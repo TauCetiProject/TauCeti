@@ -38,8 +38,9 @@ set.
 
 By `TauCeti.ContMDiffHolder.isSobolevMap`, the map `p` is therefore a Sobolev map of every exponent.
 Almost every point of `M` lies in the open simplex `κ(σ°)` of one of the simplices `σ` with `n + 1`
-vertices. These open simplices are open in `M`, so `p` is `C¹` near such a point, and any weak
-differential of `p` is almost everywhere the classical one.
+vertices (`TauCeti.IsSmoothTriangulation.ae_card_support_eq`). These open simplices are open in
+`M`, so `p` is `C¹` near such a point, and any weak differential of `p` is almost everywhere the
+classical one.
 
 ## Main results
 
@@ -47,8 +48,6 @@ differential of `p` is almost everywhere the classical one.
   exactly when its composite with `κ` is `Cⁿ` within `σ` in barycentric coordinates.
 * `TauCeti.IsSmoothTriangulation.contMDiffHolder_zero_one`: a map which is `C¹` on every closed top
   simplex is locally Lipschitz in charts.
-* `TauCeti.IsSmoothTriangulation.ae_card_support_eq`: almost every point lies in an open top
-  simplex.
 * `TauCeti.IsSmoothTriangulation.ae_eq_mfderiv`: a weak differential of a map which is `C¹` on every
   closed top simplex is almost everywhere its classical differential.
 
@@ -207,20 +206,6 @@ section Measure
 
 variable [IsManifold I 1 M]
 
-/-- In a smooth triangulation of a manifold modelled on a finite-dimensional space `E`, almost every
-point lies in the open simplex of a face with `dim E + 1` vertices. -/
-theorem ae_card_support_eq [MeasurableSpace E] [BorelSpace E] {n : ℕ∞ω}
-    (h : IsSmoothTriangulation I n κ) :
-    ∀ᶠ y in Manifold.ae I M, (κ.symm y).val.support.card = finrank ℝ E + 1 := by
-  refine Manifold.ae_iff.2 (h.isNullSet_biUnion_image_range_faceInclusion.mono fun y hy ↦ ?_)
-  let := κ.symm.chartedSpace (H := H)
-  have hle := card_le_finrank_add_one I (support_mem K (κ.symm y))
-  refine mem_iUnion₂.2 ⟨carrier K (κ.symm y), ?_, κ.symm y, mem_range_faceInclusion_carrier K _,
-    κ.apply_symm_apply y⟩
-  rw [mem_ofPred_eq, carrier_val]
-  rw [mem_ofPred_eq] at hy
-  omega
-
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [FiniteDimensional ℝ F] [IsManifold J 1 N]
 
@@ -228,7 +213,7 @@ variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 modelled on a finite-dimensional space `E`, and let `p` be `C¹` on the image of every closed simplex
 with `dim E + 1` vertices. At almost every point `y`, the map `p` is `C¹` near `y` and any given
 weak differential `Dp` of `p` is the differential of `p`. Changing `Dp` at one point gives another
-weak differential, so the equality does not hold at every point of the open simplices. -/
+weak differential, so the equality need not hold at every point of the open simplices. -/
 theorem ae_eq_mfderiv (h : IsSmoothTriangulation I 1 κ)
     (hp : ∀ σ : Face K, σ.val.card = finrank ℝ E + 1 →
       ContMDiffOn I J 1 p (κ '' range (faceInclusion K σ)))

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
@@ -107,19 +108,19 @@ theorem ContMDiffOn.exists_mul_norm_le_norm_mfderivWithin_le (hf : ContMDiffOn I
     (hinj : ∀ x ∈ s, Function.Injective (mfderivWithin I J f s x)) :
     ∃ α > 0, ∃ β, ∀ x ∈ s, ∀ v : TangentSpace I x,
       α * ‖v‖ ≤ ‖mfderivWithin I J f s x v‖ ∧ ‖mfderivWithin I J f s x v‖ ≤ β * ‖v‖ := by
-  refine hsc.induction_on
-    (p := fun t ↦ ∃ α > 0, ∃ β, ∀ x ∈ t, ∀ v : TangentSpace I x,
-      α * ‖v‖ ≤ ‖mfderivWithin I J f s x v‖ ∧ ‖mfderivWithin I J f s x v‖ ≤ β * ‖v‖)
-    ⟨1, one_pos, 0, fun x hx ↦ hx.elim⟩ ?_ ?_ fun x hx ↦ ?_
-  · rintro t u htu ⟨α, hα, β, h⟩
-    exact ⟨α, hα, β, fun x hx ↦ h x (htu hx)⟩
-  · rintro t u ⟨α, hα, β, h⟩ ⟨α', hα', β', h'⟩
-    refine ⟨min α α', lt_min hα hα', max β β', ?_⟩
-    rintro x (hx | hx) v
-    · exact ⟨(mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg v)).trans (h x hx v).1,
-        (h x hx v).2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg v))⟩
-    · exact ⟨(mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg v)).trans (h' x hx v).1,
-        (h' x hx v).2.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg v))⟩
-  · obtain ⟨α, hα, β, h⟩ :=
-      (hf x hx).exists_eventually_mul_norm_le_norm_mfderivWithin_le hs hx (hinj x hx)
-    exact ⟨_, h, α, hα, β, fun y hy ↦ hy⟩
+  -- Enlarging the pair `(α, β)`, for the reversed order on `α`, keeps the bounds.
+  have : Nonempty (Ioi (0 : ℝ)) := ⟨⟨1, one_pos⟩⟩
+  obtain ⟨⟨α, β⟩, h⟩ := hsc.exists_forall_of_forall_exists_eventually
+    (α := (Ioi (0 : ℝ))ᵒᵈ × ℝ) (r := (· ≤ ·))
+    (p := fun c x ↦ ∀ v : TangentSpace I x,
+      ((OrderDual.ofDual c.1 : Ioi (0 : ℝ)) : ℝ) * ‖v‖ ≤ ‖mfderivWithin I J f s x v‖ ∧
+        ‖mfderivWithin I J f s x v‖ ≤ c.2 * ‖v‖)
+    (fun c d hcd x hx v ↦
+      ⟨(mul_le_mul_of_nonneg_right (Subtype.coe_le_coe.2 (OrderDual.ofDual_le_ofDual.2 hcd.1))
+        (norm_nonneg v)).trans (hx v).1,
+        (hx v).2.trans (mul_le_mul_of_nonneg_right hcd.2 (norm_nonneg v))⟩)
+    fun x hx ↦ by
+      obtain ⟨α, hα, β, h⟩ :=
+        (hf x hx).exists_eventually_mul_norm_le_norm_mfderivWithin_le hs hx (hinj x hx)
+      exact ⟨(OrderDual.toDual ⟨α, hα⟩, β), h⟩
+  exact ⟨(OrderDual.ofDual α).val, (OrderDual.ofDual α).property, β, h⟩

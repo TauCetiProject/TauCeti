@@ -15,7 +15,8 @@ Checks for `TauCeti.IsSmoothTriangulation.outerDistortion_simplicialManifoldMap`
 differential of a piecewise `C¹` map (`TauCeti.IsSmoothTriangulation.ae_eq_mfderiv`).
 
 * For the identity simplicial map of a nonempty triangulated manifold, the supremum `K_p` of the
-  pointwise outer distortions is one (`TauCeti.SimplicialQuasiregularChecks.iSup_eq_one`).
+  pointwise outer distortions is one
+  (`TauCeti.SimplicialQuasiregularChecks.simplicialOuterDistortion_id_eq_one`).
 * A simplicial map which identifies some, but not all, of the vertices of a top simplex is not
   quasiregular (`TauCeti.SimplicialQuasiregularChecks.not_isQuasiregularMap`): on the open simplex
   its Jacobian vanishes and its differential does not. So degenerate simplicial maps are in general
@@ -41,12 +42,17 @@ variable {α β : Type*} [DecidableEq β]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 
-/-- The zero map at one point `x₀` and the identity elsewhere is a weak differential of the identity
-of a manifold of positive dimension. -/
-theorem hasWeakMFDerivMap_ite_id [Nontrivial E] [DecidableEq M] (x₀ : M) :
+/-- The zero map at one point `x₀` and the identity elsewhere is a weak differential of the identity.
+In positive dimension it differs from the classical differential at `x₀`. -/
+theorem hasWeakMFDerivMap_ite_id [DecidableEq M] (x₀ : M) :
     HasWeakMFDerivMap I I (id : M → M)
       (fun x ↦ if x = x₀ then 0 else ContinuousLinearMap.id ℝ (TangentSpace I x)) := by
   refine hasWeakMFDerivMap_id.congr_ae_deriv ?_
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension zero, the zero map is the identity.
+    refine Eventually.of_forall fun x ↦ ?_
+    have : Subsingleton (TangentSpace I x) := hE
+    exact ContinuousLinearMap.ext fun v ↦ Subsingleton.elim _ _
   filter_upwards [((countable_singleton x₀).isNullSet (I := I)).compl_mem_ae] with x hx
   exact (ite_eq_right hx).symm
 
@@ -62,23 +68,16 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {κ₁ : Realization K₁ ≃ₜ M} {κ₂ : Realization K₂ ≃ₜ N}
   {s : SimplicialMap K₁.toPreAbstractSimplicialComplex K₂.toPreAbstractSimplicialComplex}
 
-/-- For the identity simplicial map of a nonempty triangulated manifold, the supremum of the
+/-- For the identity simplicial map of a nonempty triangulated manifold, the supremum `K_p` of the
 pointwise outer distortions is one. -/
-theorem iSup_eq_one [DecidableEq α] [Nonempty M] (h₁ : IsSmoothTriangulation I 1 κ₁) :
-    (⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
-      letI := oM.fact_finrank_tangentSpace y
-      letI := oM.fact_finrank_tangentSpace
-        (simplicialManifoldMap κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex) y)
-      (oM.orientationAt y).outerDistortion
-        (oM.orientationAt
-          (simplicialManifoldMap κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex) y))
-        (mfderiv I I (simplicialManifoldMap κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex))
-          y).toLinearMap) = 1 := by
-  refine le_antisymm ?_ (isOrientationPreservingSimplicialMap_id oM κ₁).one_le_iSup_outerDistortion
+theorem simplicialOuterDistortion_id_eq_one [DecidableEq α] [Nonempty M]
+    (h₁ : IsSmoothTriangulation I 1 κ₁) :
+    oM.simplicialOuterDistortion oM κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex) = 1 := by
+  refine le_antisymm ?_
+    (isOrientationPreservingSimplicialMap_id oM κ₁).one_le_simplicialOuterDistortion
   have h := h₁.outerDistortion_simplicialManifoldMap (oM := oM) (oN := oM)
     (s := .id K₁.toPreAbstractSimplicialComplex) h₁
   rw [simplicialManifoldMap_id, ContinuousMap.coe_id, outerDistortion_id] at h
-  rw [simplicialManifoldMap_id, ContinuousMap.coe_id]
   exact (le_max_right _ _).trans h.ge
 
 /-- **Partially degenerate simplicial maps are not quasiregular.** If a simplicial map identifies
