@@ -73,7 +73,8 @@ theorem integral_scalarCurvature_div_two_eq_two_pi_mul_eulerChar
   have hX : finrank ℝ X = 2 := o.card_eq.symm
   have hL := o.isHermitianLine_rightAngleAlmostComplexStructure hcov
   have key := hL.integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass
-    hX o o.toVectorBundleOrientation o.exists_orthonormalBasis_rightAngleAlmostComplexStructure
+    hX o o.toVectorBundleOrientation fun x ↦
+      (o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x).imp fun _ h ↦ ⟨h.1, h.2.1⟩
   rw [o.lineCurvatureForm_rightAngleAlmostComplexStructure hcov,
     integralTopForm_smul_riemannianVolumeForm o (f := fun x ↦ -(cov.scalarCurvature x / 2))
       (cov.continuous_scalarCurvature.div_const 2).neg (HasCompactSupport.of_compactSpace _),

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Algebra.Similitude
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.Polarization
 
+import Mathlib.Algebra.Polynomial.AlgebraMap
+
 /-!
 # The adjoint of an endomorphism of a polarized periodic system
 
@@ -163,6 +165,15 @@ theorem adjoint_sub (f g : P.Hom P) : ψ.adjoint (f - g) = ψ.adjoint f - ψ.adj
 theorem adjoint_smul (r : R) (f : P.Hom P) : ψ.adjoint (r • f) = r • ψ.adjoint f := by
   simpa only [adjointAlgEquiv_apply, MulOpposite.unop_smul, MulOpposite.unop_op] using
     congrArg MulOpposite.unop (map_smul ψ.adjointAlgEquiv r f)
+
+open Polynomial in
+/-- The adjoint of a polynomial in `f` is the same polynomial in `f*`. -/
+@[simp]
+theorem adjoint_aeval (f : P.Hom P) (q : R[X]) :
+    ψ.adjoint (aeval f q) = aeval (ψ.adjoint f) q := by
+  have h := aeval_algHom_apply ψ.adjointAlgEquiv f q
+  rw [adjointAlgEquiv_apply, adjointAlgEquiv_apply, aeval_op_apply] at h
+  exact (MulOpposite.op_injective h).symm
 
 /-- An automorphism `u` of a periodic system and a unit `c` form a similitude for the adjoint, that
 is `u* u = c`, if and only if `(u m, u n) = c (m, n)` for all `m` and `n`. -/

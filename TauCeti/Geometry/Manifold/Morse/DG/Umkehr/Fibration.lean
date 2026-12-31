@@ -487,10 +487,11 @@ theorem fibrationUmkehrMap_id_of_augment_eq
   have hU := (homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq h hf hc hdense hθ H Tm T K Γ hε
     hnorm (fibrationLocalSystem R p y₀) (-j)).trans
       (congrArg (fun w ↦ homologyMap (w ≫ _) (-j : ℤ)) (dgMorseComplexFunctor_map ..))
-  exact CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero' _ _ (sub_self _) _ _ _
-    ((hX.negBarraudCorneaCocycle hf hdense hθ hc S)
+  exact (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
+    (-j)).map_comp_shift_eq_of_shiftFunctorZero'
+    (congrArg _ ((Iso.inv_comp_eq _).2 ((hX.negBarraudCorneaCocycle hf hdense hθ hc S)
       |>.twistedCochainComplexIsoToRowFinite_hom_coefficientCochainComplexMap _ _
-        ((DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p y₀))) (-j) hU
+        ((DGLocalSystem.pullbackId R).inv.app (fibrationLocalSystem R p y₀))).symm)) hU
 
 end IsMorseSmale
 
@@ -638,9 +639,12 @@ theorem fibrationUmkehrMap_comp_homologyMap_eq_smul
   -- complexes in `hr` and in the direct map agree with the twisted complexes of the identification
   -- only up to unfolding, so the conjugation lemma is applied as a term.
   rw [rowFiniteMorseUmkehrHom_def]
-  exact CochainComplex.homologyMap_conj_comp_eq_smul_of_shiftFunctorZero' _ _ _ _ _ _ ((hX₀.neg
-    hf₀).dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ (hX₁.neg hf₁) _ _ _ _ _
-      _ _ _ _ _ _ g hg H Tm' T' (fibrationLocalSystem R p' y₀)) r (-j) hr
+  rw [← CochainComplex.shiftFunctorZero'_eq] at hr
+  exact (homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
+    (-j)).map_comp_shift_comp_eq_smul_of_shiftFunctorZero'
+    (((homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) (-j)).mapIso _).inv_hom_id)
+    (congrArg _ ((hX₀.neg hf₀).dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ
+      (hX₁.neg hf₁) _ _ _ _ _ _ _ _ _ _ _ g hg H Tm' T' (fibrationLocalSystem R p' y₀))) hr
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
 /-- **The transfer law from the chains at the points of index `0`, over any ring.** For manifolds of
