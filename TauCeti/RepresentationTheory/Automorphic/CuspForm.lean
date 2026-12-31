@@ -207,16 +207,23 @@ theorem rightTranslate_mem_cuspForms {height' : G × D → ℝ} {h' : ∀ x, 1 �
       rightTranslate_mem_cuspidalFunctions
         ((coe_mem_cuspForms_iff (f := ⟨f, hfa.left⟩)).mp hf).2 y⟩
 
+/-- When `a` normalises `K`, right translation by `(a, t)` keeps `K` and takes cusp forms to cusp
+forms for any `height'` with `HasModerateGrowth height' (fun x ↦ height (x * (a, t)))`. -/
+theorem rightTranslate_mk_mem_cuspForms_of_mem_normalizer {height' : G × D → ℝ}
+    {h' : ∀ x, 1 ≤ height' x} (hf : f ∈ cuspForms I Γ K N h) {a : G}
+    (ha : a ∈ Subgroup.normalizer (K : Set G)) (t : D)
+    (hy : HasModerateGrowth height' fun x ↦ height (x * (a, t))) :
+    rightTranslate I G D (a, t) f ∈ cuspForms I Γ K N h' := by
+  have hK : MulAut.conj a • K = K := Subgroup.mem_normalizer_iff_map_conj_eq.mp ha
+  simpa only [hK] using rightTranslate_mem_cuspForms (h' := h') hf (a, t) hy
+
 /-- Right translation by `K` and by `D` preserves the cusp forms for a height on the topological
 group `G × D`. -/
 theorem rightTranslate_mk_mem_cuspForms {H : GroupHeight (G × D)}
     (hf : f ∈ cuspForms I Γ K N H.one_le) (k : K) (t : D) :
-    rightTranslate I G D (k.val, t) f ∈ cuspForms I Γ K N H.one_le := by
-  have h := rightTranslate_mem_cuspForms (h' := H.one_le) hf (k.val, t)
+    rightTranslate I G D (k.val, t) f ∈ cuspForms I Γ K N H.one_le :=
+  rightTranslate_mk_mem_cuspForms_of_mem_normalizer hf (Subgroup.le_normalizer k.property) t
     (H.hasModerateGrowth_self_comp_mul_right _)
-  have hK : MulAut.conj k.val • K = K :=
-    Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.le_normalizer k.property)
-  rwa [hK] at h
 
 /-- If the right translates of the height by `y` and `y⁻¹` have moderate growth in the height, right
 translation by `y` carries the cusp forms for `K` onto the cusp forms for `y.1 K y.1⁻¹`. -/
@@ -241,12 +248,8 @@ def cuspFormsSubrepresentation (h : ∀ x, 1 ≤ height x)
     Subrepresentation ((rightTranslate I G D).comp
       ((Subgroup.normalizer (K : Set G)).subtype.prodMap (MonoidHom.id D))) where
   toSubmodule := cuspForms I Γ K N h
-  apply_mem_toSubmodule y f hf := by
-    have hK : MulAut.conj y.1.val • K = K :=
-      Subgroup.mem_normalizer_iff_map_conj_eq.mp y.1.property
-    simpa only [hK, MonoidHom.comp_apply, MonoidHom.coe_prodMap, Prod.map_apply',
-      Subgroup.subtype_apply, MonoidHom.id_apply] using
-        rightTranslate_mem_cuspForms (h' := h) hf (y.1.val, y.2) (hy y)
+  apply_mem_toSubmodule y _ hf :=
+    rightTranslate_mk_mem_cuspForms_of_mem_normalizer hf y.1.property y.2 (hy y)
 
 variable {hy : ∀ y : Subgroup.normalizer (K : Set G) × D,
   HasModerateGrowth height fun x ↦ height (x * (y.1.val, y.2))}

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
-public import TauCeti.RepresentationTheory.Automorphic.Form
+public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Basic
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
@@ -38,8 +38,9 @@ translation.
   and the centre of the enveloping algebra and is `O(H ^ N)` has all derivatives `O(H ^ N)`.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite`:
   the automorphic forms are the `K`-finite smooth automorphic forms.
-* `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.lie`: the Lie algebra preserves automorphic
-  forms.
+* `TauCeti.adelicSmoothFunctions.IsAutomorphicForm.lie`,
+  `TauCeti.adelicSmoothFunctions.lie_mem_cuspForms`: the Lie algebra preserves automorphic forms and
+  cusp forms.
 * `TauCeti.adelicSmoothFunctions.automorphicForms_eq_smoothAutomorphicForms`: if `K` is finite,
   the two notions agree.
 
@@ -150,6 +151,21 @@ theorem IsAutomorphicForm.lie (hf : IsAutomorphicForm Γ C.fixedSubgroup H f)
   have h := (kFiniteFunctions I D C.fixedSubgroup.subtype).lie_mem (x := X)
     (mem_kFiniteFunctions.2 hf.2)
   exact mem_kFiniteFunctions.1 h
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- **The Lie algebra preserves cusp forms.** -/
+theorem lie_mem_cuspForms [IsTopologicalGroup G] [IsTopologicalGroup D]
+    {ι : Type*} {N : ι → Subgroup (G × D)}
+    [∀ i, LocallyCompactSpace (N i)] [∀ i, SecondCountableTopology (N i)] [∀ i, T2Space (N i)]
+    [∀ i, DiscreteTopology (Γ.subgroupOf (N i))] [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
+    (hf : f ∈ cuspForms I Γ C.fixedSubgroup N H.one_le) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    ⁅X, f⁆ ∈ cuspForms I Γ C.fixedSubgroup N H.one_le := by
+  have hfa := (mem_cuspForms.1 hf).1
+  have hX := hfa.lie C X
+  rw [lie_eq_derivedAction] at hX ⊢
+  exact (coe_mem_cuspForms_iff (f := ⟨_, derivedAction_mem_leftInvariant hfa.left X⟩)).2
+    ⟨hX, derivedAction_mem_cuspidalFunctions
+      ((coe_mem_cuspForms_iff (f := ⟨f, hfa.left⟩)).1 hf).2 X⟩
 
 end Lie
 

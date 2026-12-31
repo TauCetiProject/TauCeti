@@ -136,12 +136,6 @@ theorem height_mul_le : d.height (g * h) ≤ d.height g * d.height h := by
   rw [height, map_mul]
   exact AdelicPoints.height_mul_le d.embedding.coord _ _
 
-/-- A right translate of the height has moderate growth in the height. -/
-theorem hasModerateGrowth_height_mul_right :
-    HasModerateGrowth d.height fun x ↦ d.height (x * h) :=
-  have h₀ x := zero_le_one.trans (d.one_le_height x)
-  (HasModerateGrowth.height h₀).comp_mul_right h₀ d.height_mul_le h
-
 /-- The height of the data as a height on the topological group `∏_w G(K_w) × G(𝔸_{K,f})`. -/
 def groupHeight :
     GroupHeight ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) where
@@ -154,6 +148,11 @@ def groupHeight :
 @[simp]
 theorem coe_groupHeight : ⇑d.groupHeight = d.height :=
   (rfl)
+
+/-- A right translate of the height has moderate growth in the height. -/
+theorem hasModerateGrowth_height_mul_right :
+    HasModerateGrowth d.height fun x ↦ d.height (x * h) :=
+  d.coe_groupHeight ▸ d.groupHeight.hasModerateGrowth_self_comp_mul_right h
 
 /-- The height from any other matrix embedding is bounded by a polynomial in the first. -/
 theorem hasModerateGrowth_height (d' : AutomorphicData K H) :

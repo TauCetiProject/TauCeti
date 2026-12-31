@@ -27,7 +27,7 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
 
 As `exp X` lies in the identity component, `K` meets every connected component of `G`
-(`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup`).
+(`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup_eq_top`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
 the identification of `𝔭` with `𝔭_H` by the differential of the covering homomorphism
@@ -91,7 +91,7 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
 omit [T2Space G] in
 /-- **The maximal compact subgroup meets every connected component**, since `exp X` lies in the
 identity component. -/
-theorem connectedComponentOfOne_sup_fixedSubgroup [IsTopologicalGroup G] :
+theorem connectedComponentOfOne_sup_fixedSubgroup_eq_top [IsTopologicalGroup G] :
     Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
   have := I.t2Space_of_lieGroup (G := G) ∞
   refine eq_top_iff.2 fun g _ ↦ ?_
