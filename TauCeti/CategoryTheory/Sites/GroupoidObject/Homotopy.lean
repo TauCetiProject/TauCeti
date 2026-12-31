@@ -121,11 +121,17 @@ def trans (η : Homotopy F F') (θ : Homotopy F' F'') : Homotopy F F'' where
     simp only [compArrows_app_apply]
     exact h₁.symm.trans (h₂.trans h₃.symm)
 
-/-- The composite homotopy attaches to `x` the composite of the arrows `η x` and `θ x`. -/
+/-- The family of arrows of the composite homotopy is the composite of the families of arrows of
+`η` and `θ`. -/
 @[simp]
+lemma trans_hom (η : Homotopy F F') (θ : Homotopy F' F'') :
+    (η.trans θ).hom = G'.compArrows η.hom θ.hom (by ext U x; simp) :=
+  (rfl)
+
+/-- The composite homotopy attaches to `x` the composite of the arrows `η x` and `θ x`. -/
 lemma trans_hom_app_apply (η : Homotopy F F') (θ : Homotopy F' F'') {U : Cᵒᵖ} (x : G.X.obj U) :
-    (η.trans θ).hom.app U x = G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom]) :=
-  G'.compArrows_app_apply _ _ _ x
+    (η.trans θ).hom.app U x = G'.c (η.hom.app U x) (θ.hom.app U x) (by rw [t_hom, s_hom]) := by
+  simp
 
 end Homotopy
 
