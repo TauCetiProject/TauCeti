@@ -9,9 +9,10 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PositiveTwist
 
 /-!
-# Continuing solutions of a Frobenius equation to the punctured disc
+# Solutions of Frobenius equations on the punctured disc
 
 Let `B_[r,s]` be the ring of functions on the relative period annulus with exponents in `[r, s]`
 (`TauCeti.RamifiedWittVector.IntervalRing`), and let `B_(0,r]` be the ring of functions on the
@@ -30,15 +31,22 @@ punctured disc. The equation itself gives the extension. If `x` is defined for e
 agrees with `x` on the overlap, because it does on the circle with exponent `r`, and so the two
 functions glue. The matrix `M` need not be invertible.
 
+Let `V` be a matrix over `B_(0,q r]` that is invertible on the circle with exponent `r`. For
+`M = π ^ (-n) V` and large `n` the equation has a solution over the fundamental annulus for every
+`y` (`TauCeti.RamifiedWittVector.exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le`), and hence
+also on the punctured disc.
+
 ## Main results
 
 * `TauCeti.RamifiedWittVector.existsUnique_mulVec_puncturedDiscFrobenius_sub_eq`: existence and
   uniqueness of the extension.
+* `TauCeti.RamifiedWittVector.exists_forall_mulVec_puncturedDiscFrobenius_sub_eq`: solutions of
+  `π ^ (-n) V φ(x) - x = y` on the punctured disc for all sufficiently large `n`.
 
 ## References
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  §6.2, for the use of such equations.
+  §6.2, for the use of such equations, and Proposition 6.2.2, for the twist by a large `n`.
 -/
 
 public section
@@ -178,5 +186,34 @@ theorem existsUnique_mulVec_puncturedDiscFrobenius_sub_eq {M : Matrix κ κ (D r
   simpa only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply,
     intervalRingRestrict_puncturedDiscToInterval, puncturedDiscToInterval_puncturedDiscRestrict]
     using congrFun hx i
+
+/-- **The twisted Frobenius equation on a punctured disc.** Let `V` be a matrix over `B_(0,q r]`
+that is invertible on the circle with exponent `r`, for instance an invertible matrix. For all
+sufficiently large `n`, every vector `y` over `B_(0,r]` is `π ^ (-n) V φ(x) - x` for a vector `x`
+over `B_(0,q r]`. The bound on `n` does not depend on `y`. -/
+theorem exists_forall_mulVec_puncturedDiscFrobenius_sub_eq [DecidableEq κ]
+    {V : Matrix κ κ (D (q * r))}
+    (hV : IsUnit (V.map (puncturedDiscToInterval hr le_rfl r≤qr))) :
+    ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∀ y : κ → D r, ∃ x : κ → D (q * r),
+      puncturedDiscUniformizer hpow hπ hc r ^ (-n) •
+          V.map (puncturedDiscRestrict hpow hπ hc r≤qr) *ᵥ
+            (puncturedDiscFrobenius hpow hπ hc r ∘ x) -
+        puncturedDiscRestrict hpow hπ hc r≤qr ∘ x = y := by
+  obtain ⟨N, hN⟩ := exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le
+    (U := V.map (puncturedDiscToInterval hr r≤qr le_rfl)) (by
+      convert hV using 1
+      ext i j
+      simp [boundaryRestrict_apply])
+  refine ⟨N, fun n hn y ↦ ?_⟩
+  obtain ⟨C, hC⟩ := hN n hn
+  obtain ⟨x, hx, -⟩ := hC (puncturedDiscToInterval hr le_rfl le_rfl ∘ y)
+  obtain ⟨X, ⟨-, hX⟩, -⟩ := existsUnique_mulVec_puncturedDiscFrobenius_sub_eq hr
+    (M := puncturedDiscUniformizer hpow hπ hc r ^ (-n) •
+      V.map (puncturedDiscRestrict hpow hπ hc r≤qr)) (y := y) (x := x) (by
+    rw [← hx, ← Matrix.smul_mulVec]
+    congr 2
+    ext i j
+    simp [Units.smul_def, boundaryRestrict_apply])
+  exact ⟨X, by rwa [Matrix.smul_mulVec] at hX⟩
 
 end TauCeti.RamifiedWittVector
