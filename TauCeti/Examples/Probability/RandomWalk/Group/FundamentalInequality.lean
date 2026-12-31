@@ -66,9 +66,8 @@ private theorem lift_intGenerators_injective : Function.Injective intGenerators.
 @[simp]
 theorem wordLength_intGenerators (g : Multiplicative ℤ) :
     intGenerators.wordLength g = g.toAdd.natAbs := by
-  have h := intGenerators.wordLength_lift_of_lift_injective lift_intGenerators_injective
-    (FreeGroup.of () ^ g.toAdd)
-  simpa [FreeGroup.norm_of_zpow, ← ofAdd_zsmul] using h
+  simpa [← ofAdd_zsmul] using
+    intGenerators.wordLength_val_zpow_of_lift_injective lift_intGenerators_injective () g.toAdd
 
 /-- **Growth of the integers.** For the generator `1` of `ℤ`, the ball of radius `n` has `2n + 1`
 elements. -/

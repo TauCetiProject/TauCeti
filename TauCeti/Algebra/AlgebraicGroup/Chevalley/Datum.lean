@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgeb
 public import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Algebra.Lie.Sl2.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
 # Chevalley data and their group schemes
@@ -394,6 +395,24 @@ theorem span_range_basis_eq_top :
   rw [AddMonoidHom.coe_toIntLinearMap, AddSubgroup.coe_subtype, Subtype.range_coe,
     D.span_lattice_eq_top] at h
   exact h.symm
+
+/-- **The weight basis as a rational basis of the representation space.** -/
+noncomputable def rationalBasis : Module.Basis (Fin D.dim) ℚ D.carrier :=
+  D.basis.ofFractionRingOfSpan D.lattice.subtype.toIntLinearMap
+    D.lattice.subtype_injective <| by
+    rw [AddMonoidHom.coe_toIntLinearMap, AddSubgroup.coe_subtype, Subtype.range_coe,
+      D.span_lattice_eq_top]
+
+/-- The vectors of the rational basis are the vectors of the weight basis. -/
+@[simp]
+theorem rationalBasis_apply (j : Fin D.dim) : D.rationalBasis j = (D.basis j : D.carrier) :=
+  D.basis.ofFractionRingOfSpan_apply D.lattice.subtype.toIntLinearMap _ _ j
+
+/-- On the lattice, the rational coordinates are the integral coordinates in the weight basis. -/
+@[simp]
+theorem rationalBasis_repr_coe (m : D.lattice) (j : Fin D.dim) :
+    D.rationalBasis.repr (m : D.carrier) j = (D.basis.repr m j : ℚ) :=
+  D.basis.ofFractionRingOfSpan_repr_apply D.lattice.subtype.toIntLinearMap _ _ m j
 
 /-- **The numbered root generators act nilpotently.** Each of them raises weights by a nonzero
 root, and the representation is spanned by finitely many weight vectors. -/

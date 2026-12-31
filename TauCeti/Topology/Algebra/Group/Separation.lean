@@ -25,7 +25,9 @@ A group with a topology for which the translations and the inversion are continu
 A topological group is also Hausdorff as soon as some map to a `T1` space, continuous at `1`,
 separates `1` from the points near it
 (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`), for instance a map with a left
-inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`).
+inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`). It is Hausdorff,
+too, as soon as every element of the closure of `1` has a conjugate in a fixed T0 subset
+(`IsTopologicalGroup.t2Space_of_forall_mem_closure_exists_conj_mem`).
 
 In a Hausdorff group, any finitely many distinct elements translate a suitable open neighbourhood
 of `1` to pairwise disjoint sets
@@ -103,6 +105,24 @@ theorem t2Space_of_continuousAt_of_eventually_eq {X : Type*} [TopologicalSpace X
     T2Space G :=
   t2Space_of_continuousAt_of_eventually_ne hφ <|
     h.mono fun x hx hx1 he ↦ hx1 (by rw [← hx, he, h.self_of_nhds])
+
+/-- A topological group is Hausdorff if every element of the closure of `1` has a conjugate in a
+fixed T0 subset. -/
+@[to_additive /-- A topological additive group is Hausdorff if every element of the closure of `0`
+has a conjugate in a fixed T0 subset. -/]
+theorem t2Space_of_forall_mem_closure_exists_conj_mem {J : Set G} [T0Space J]
+    (h : ∀ x ∈ closure ({1} : Set G), ∃ s : G, s * x * s⁻¹ ∈ J) : T2Space G := by
+  have : T1Space G := IsTopologicalGroup.t1Space G <| isClosed_of_closure_subset fun x hx ↦ by
+    obtain ⟨s, hs⟩ := h x hx
+    obtain ⟨r, hr⟩ := h 1 (subset_closure rfl)
+    have h1 : (1 : G) ∈ J := by simpa using hr
+    -- `x` is inseparable from `1`, hence so is its conjugate, also as a point of `J`.
+    have hx1 : Inseparable 1 x := (specializes_iff_mem_closure.mpr hx).inseparable
+    have hc : Inseparable 1 (s * x * s⁻¹) := by
+      simpa using hx1.map ((continuous_const_mul s).mul_const s⁻¹)
+    have heq : (⟨1, h1⟩ : J) = ⟨s * x * s⁻¹, hs⟩ := ((subtype_inseparable_iff _ _).mpr hc).eq
+    exact conj_eq_one_iff.mp (congrArg Subtype.val heq).symm
+  infer_instance
 
 /-- A topological group is completely regular for its given topology. -/
 @[to_additive /-- A topological additive group is completely regular for its given topology. -/]

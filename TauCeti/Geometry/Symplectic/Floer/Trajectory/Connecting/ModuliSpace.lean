@@ -36,7 +36,7 @@ to the set `K` instead.
   modulo translation.
 * **Translates.** Being near a given map after a fixed translation is an open condition on
   trajectories (`TauCeti.SymplecticForm.preimage_translationFlow_mem_nhds`), and if translates of
-  trajectories converge in the compact-open topology to a `C¹` map, they converge to it in `C¹`,
+  trajectories converge in the compact-open topology to a map, they converge to it in `C¹`,
   locally uniformly
   (`TauCeti.SymplecticForm.tendstoLocallyUniformly_of_tendsto_translationFlow`).
 * **Uniform closeness.** If `K` is compact, `ω` tames `J` on `K` and the one-periodic orbits in `K`
@@ -154,16 +154,15 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V}
 
 /-- If the translates by `c_k` of connecting trajectories `w_k` between the same orbits converge to
-a `C¹` map in the compact-open topology, then they converge in `C¹`, locally uniformly. -/
+a map in the compact-open topology, then they converge in `C¹`, locally uniformly. -/
 theorem tendstoLocallyUniformly_of_tendsto_translationFlow
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     {w : ι → ω.connectingTrajectorySpace H J K x₀ x₁} {c : ι → ℝ} {f : C(ℝ × ℝ, V)}
-    (hf : ContDiff ℝ 1 f)
     (h : Tendsto (fun k ↦ translationFlow ((1, 0) : ℝ × ℝ) (c k) (w k).val) l (𝓝 f)) :
     TendstoLocallyUniformly (fun k z ↦ (w k).val (z + (c k, 0))) f l ∧
       TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (w k).val (z + (c k, 0))) (fderiv ℝ f) l := by
@@ -174,8 +173,8 @@ theorem tendstoLocallyUniformly_of_tendsto_translationFlow
     funext₂ fun k z ↦ (fderiv_comp_add_right _).symm
   rw [heq]
   exact ⟨h', IsConnectingTrajectory.tendstoLocallyUniformly_fderiv
-    (fun k ↦ (isConnectingTrajectory_val (w k)).comp_add_right (c k)) hH hHper hJ hJper hK hJt hx₀
-    hx₁ hf fun z ↦ TendstoLocallyUniformly.tendsto_at h' z⟩
+    (fun k ↦ (isConnectingTrajectory_val (w k)).comp_add_right (c k)) hH hHper hJ hK hJt hx₀ hx₁
+    fun z ↦ TendstoLocallyUniformly.tendsto_at h' z⟩
 
 /-- **Nearby trajectories are uniformly close.** Let `K` be a compact set on which `ω` tames `J` and
 in which all one-periodic orbits are nondegenerate, for a Hamiltonian whose suspended vector field
