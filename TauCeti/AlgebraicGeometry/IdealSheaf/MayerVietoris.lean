@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
@@ -147,16 +148,22 @@ private lemma toPushforwardSubscheme_inf_eq_zero {T : X.Modules} (x : T ⟶ Sche
   exact ⟨I.subschemeι_app_eq_zero_iff.mp hI', J.subschemeι_app_eq_zero_iff.mp hJ'⟩
 
 variable (I J) in
+/-- The square of restrictions of functions from `V(I ⊓ J)` to `V(I)` and `V(J)`, and from these to
+`V(I ⊔ J)`, commutes. -/
+theorem commSq_pushforwardSubschemeMap :
+    CommSq (pushforwardSubschemeMap (inf_le_left : I ⊓ J ≤ I))
+      (pushforwardSubschemeMap (inf_le_right : I ⊓ J ≤ J))
+      (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
+      (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J)) :=
+  ⟨by simp only [pushforwardSubschemeMap_comp]⟩
+
+variable (I J) in
 /-- **The Mayer–Vietoris sequence of two closed subschemes**
 `ι_* 𝒪_{V(I ⊓ J)} ⟶ ι_* 𝒪_{V(I)} ⊞ ι_* 𝒪_{V(J)} ⟶ ι_* 𝒪_{V(I ⊔ J)}`, whose maps are the
-restrictions of functions, with a sign on `ι_* 𝒪_{V(J)}` in the first map. -/
-@[expose] def mayerVietoris : ShortComplex X.Modules where
-  f := biprod.lift (pushforwardSubschemeMap inf_le_left) (-pushforwardSubschemeMap inf_le_right)
-  g := biprod.desc (pushforwardSubschemeMap (le_sup_left : I ≤ I ⊔ J))
-    (pushforwardSubschemeMap (le_sup_right : J ≤ I ⊔ J))
-  zero := by
-    rw [← cancel_epi (I ⊓ J).toPushforwardSubscheme]
-    simp
+restrictions of functions, with a sign on `ι_* 𝒪_{V(J)}` in the first map: the short complex of the
+square `commSq_pushforwardSubschemeMap`. -/
+@[expose] def mayerVietoris : ShortComplex X.Modules :=
+  (commSq_pushforwardSubschemeMap I J).shortComplex
 
 variable (I J) in
 /-- The first term of the Mayer–Vietoris sequence is `ι_* 𝒪_{V(I ⊓ J)}`. -/
@@ -215,8 +222,7 @@ variable (I J)
 theorem shortExact_mayerVietoris : (mayerVietoris I J).ShortExact :=
   -- A function vanishing on `V(I)` and on `V(J)` vanishes on `V(I ⊓ J)`, and one vanishing on
   -- `V(I ⊔ J)` is locally a sum of a section of `I` and a section of `J`.
-  CommSq.shortExact_shortComplex_of_quotients
-    ⟨by rw [← cancel_epi (I ⊓ J).toPushforwardSubscheme]; simp⟩
+  (commSq_pushforwardSubschemeMap I J).shortExact_shortComplex_of_quotients
     (I ⊓ J).toPushforwardSubscheme I.toPushforwardSubscheme J.toPushforwardSubscheme
     (I ⊔ J).toPushforwardSubscheme (toPushforwardSubscheme_pushforwardSubschemeMap _)
     (toPushforwardSubscheme_pushforwardSubschemeMap _)

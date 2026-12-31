@@ -11,8 +11,10 @@ public import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
 public import TauCeti.AlgebraicGeometry.Scheme.WittVector.BoundedTorsion
 import TauCeti.Algebra.Homology.ShortComplex.SerreClass
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
 /-!
@@ -132,27 +134,29 @@ private theorem exact_wittIdealSheafι_wittVectorSheafRestrict_sup (I J : X.Idea
         rw [Category.assoc, wittVectorSheafRestrict_pushforwardWittVectorSheafMap,
           wittIdealSheafι_wittVectorSheafRestrict_of_le p le_sup_right])).Exact := by
   refine TopCat.Sheaf.exact_of_isBasis X.isBasis_affineOpens fun V hV s hs ↦ ?_
-  have hker (K : X.IdealSheafData) : RingHom.ker (K.subschemeι.app V).hom = K.ideal ⟨V, hV⟩ :=
-    K.ker_subschemeι_app ⟨V, hV⟩
-  -- Over the affine open `V`, a Witt vector on `X` restricts to zero on `V(I ⊔ J)` exactly when its
-  -- coordinates lie in `I(V) + J(V)`, that is, when it lies in `W(I(V)) + W(J(V))`.
-  have hcomap : (RingHom.ker (WittVector.map (p := p) ((inclusion (le_sup_left : I ≤ I ⊔ J)).appLE
-      (I.subschemeι ⁻¹ᵁ V) ((I ⊔ J).subschemeι ⁻¹ᵁ V)
-        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]))).hom)).comap
-        (WittVector.map (p := p) (I.subschemeι.app V).hom) =
-      RingHom.ker (WittVector.map (p := p) (I.subschemeι.app V).hom) ⊔
-        WittVector.ideal p (J.ideal ⟨V, hV⟩) := by
-    have hι := Scheme.Hom.comp_appLE (inclusion (le_sup_left : I ≤ I ⊔ J)) I.subschemeι V
-      ((I ⊔ J).subschemeι ⁻¹ᵁ V) (le_of_eq (by rw [inclusion_subschemeι]))
-    simp only [inclusion_subschemeι, Scheme.Hom.appLE_eq_app] at hι
-    rw [RingHom.comap_ker, ← WittVector.map_comp]
-    refine (congrArg (fun f ↦ RingHom.ker (WittVector.map (p := p) (CommRingCat.Hom.hom f)))
-      hι.symm).trans ?_
-    simp only [WittVector.ker_map, hker, ideal_sup, Pi.sup_apply, WittVector.ideal_sup]
-  -- So a section of `ι_* WO_{V(I)}` restricting to zero on `V(I ⊔ J)` lifts to `W(J(V))`.
-  obtain ⟨b, hb, rfl⟩ := Ideal.exists_of_comap_eq_ker_sup _
-    (WittVector.map_surjective _ (I.subschemeι_app_surjective ⟨V, hV⟩)) hcomap
-    (RingHom.mem_ker.2 ((pushforwardWittVectorSheafMap_hom_app_apply p _ V s).symm.trans hs))
+  have h : I ≤ I ⊔ J := le_sup_left
+  -- Over the affine open `V`, the functions on `V(I)` restricting to zero on `V(I ⊔ J)` are the
+  -- restrictions of the sections of `I ⊔ J`, hence of those of `J`, as `I` restricts to zero.
+  have hker : RingHom.ker ((inclusion h).appLE (I.subschemeι ⁻¹ᵁ V) ((I ⊔ J).subschemeι ⁻¹ᵁ V)
+      (inclusion_preimage_subschemeι_preimage h V).ge).hom =
+        (J.ideal ⟨V, hV⟩).map (I.subschemeι.app V).hom := by
+    have hI : (I.ideal ⟨V, hV⟩).map (I.subschemeι.app V).hom = ⊥ :=
+      (Ideal.map_eq_bot_iff_le_ker _).2 (I.ker_subschemeι_app ⟨V, hV⟩).ge
+    rw [← Scheme.Hom.ker_ideal_eq_ker_appLE (inclusion h) (hV.preimage I.subschemeι)
+      (inclusion_preimage_subschemeι_preimage h V), Scheme.Hom.ker_apply,
+      ker_inclusion_app h ⟨V, hV⟩, ideal_sup, Pi.sup_apply, Ideal.map_sup, hI, bot_sup_eq]
+  have hsurj := I.subschemeι_app_surjective ⟨V, hV⟩
+  -- So the Witt vectors on `V(I)` restricting to zero on `V(I ⊔ J)` are the image of `W(J(V))`.
+  have hkerW : RingHom.ker (WittVector.map (p := p) ((inclusion h).appLE (I.subschemeι ⁻¹ᵁ V)
+      ((I ⊔ J).subschemeι ⁻¹ᵁ V) (inclusion_preimage_subschemeι_preimage h V).ge).hom) =
+        (WittVector.ideal p (J.ideal ⟨V, hV⟩)).map (WittVector.map (I.subschemeι.app V).hom) := by
+    rw [WittVector.ker_map, hker, WittVector.map_map_ideal_of_surjective _ hsurj]
+  -- Sections of the abelian-group sheaf `ι_* WO_{V(I)}` over `V` are by definition Witt vectors
+  -- over `Γ(V(I), ι⁻¹ V)`, and the zero section is the zero Witt vector. No rewrite lemma makes
+  -- this identification, so `hs` is read as an equation of Witt vectors by `Eq.trans`.
+  obtain ⟨b, hb, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ (WittVector.map_surjective _ hsurj)).1
+    (hkerW.le (RingHom.mem_ker.2
+      ((pushforwardWittVectorSheafMap_hom_app_apply p h V s).symm.trans hs)))
   obtain ⟨t, rfl⟩ := (J.mem_range_wittIdealSheafι_app_iff_forall_coeff_mem p ⟨V, hV⟩ b).2
     (WittVector.mem_ideal_iff.1 hb)
   -- on sections, the composite `WJ ⟶ WO_X ⟶ ι_* WO_{V(I)}` applies the two maps in turn
