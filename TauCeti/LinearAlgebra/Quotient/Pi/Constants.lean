@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import TauCeti.LinearAlgebra.Pi.FunLeftSingle
+public import TauCeti.LinearAlgebra.Pi.FunLeft.Single
 
 /-!
 # Functions modulo constants
