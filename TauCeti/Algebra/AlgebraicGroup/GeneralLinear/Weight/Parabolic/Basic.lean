@@ -346,6 +346,7 @@ theorem weightParabolicDefiningHopfIdeal_eq_bot {w : Fin N → α} (h : ∀ i j,
 
 /-- Over a nontrivial ring, the weight parabolic of `w` is the whole group `GL_N` exactly when the
 weights are all equal. -/
+@[simp]
 theorem weightParabolicDefiningHopfIdeal_eq_bot_iff [Nontrivial R] {w : Fin N → α} :
     weightParabolicDefiningHopfIdeal R w = ⊥ ↔ ∀ i j, w i = w j := by
   refine ⟨fun h ↦ ?_, weightParabolicDefiningHopfIdeal_eq_bot R⟩
