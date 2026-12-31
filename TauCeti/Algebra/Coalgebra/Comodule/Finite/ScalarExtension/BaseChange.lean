@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Basic
@@ -27,6 +28,8 @@ is a bialgebra, the functor is monoidal: the comparisons are the canonical equiv
 * `TauCeti.FGComoduleCat.baseChange`: the scalar extension of finite comodules as a functor.
 * `TauCeti.FGComoduleCat.baseChangeCompForget₂Iso`: scalar extension followed by the functor that
   forgets the coaction is `TauCeti.FGComoduleCat.scalarExtensionFunctor`.
+* `TauCeti.FGComoduleCat.baseChangeCompCorestrictIso`: scalar extension commutes with corestriction,
+  also after identifying the scalar extensions of the coalgebras with given coalgebras over `A`.
 * `TauCeti.FGComoduleCat.instMonoidalBaseChange`: its monoidal structure for a bialgebra.
 
 ## Main results
@@ -52,7 +55,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w x
+universe u v w x y v' y'
 
 namespace FGComoduleCat
 
@@ -126,6 +129,54 @@ theorem baseChangeCompForget₂Iso_inv_app (M : FGComoduleCat.{u, v, w} R C) :
   (rfl)
 
 end CommSemiring
+
+section Corestrict
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  {D : Type y} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+  (A : Type x) [CommSemiring A] [Algebra R A]
+
+variable {C' : Type v'} [AddCommMonoid C'] [Module A C'] [Coalgebra A C']
+  {D' : Type y'} [AddCommMonoid D'] [Module A D'] [Coalgebra A D']
+
+/-- Let `eC : A ⊗ C → C'` and `eD : A ⊗ D → D'` be coalgebra maps, for example identifications of
+the scalar extensions of `C` and `D`, and let `g : C' → D'` be compatible with the scalar extension
+of `f : C → D`. Then scalar extension, as a functor to comodules over `C'` and `D'`, carries
+corestriction along `f` to corestriction along `g`. The components are identity maps. This is the
+restriction of `TauCeti.ComoduleCat.baseChangeCompCorestrictIso` to finite comodules. -/
+noncomputable def baseChangeCompCorestrictIso (f : C →ₗc[R] D) (eC : A ⊗[R] C →ₗc[A] C')
+    (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f)) :
+    (baseChange.{u, v, w, x} R C A ⋙ corestrict eC) ⋙ corestrict g ≅
+      corestrict f ⋙ baseChange R D A ⋙ corestrict eD :=
+  -- Both functors are the restrictions of the functors on all comodules, by `baseChange_obj_obj`,
+  -- `baseChange_map_hom`, `corestrict_obj_obj` and `corestrict_map_hom`, which hold by definition.
+  NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _
+      ((ComoduleCat.baseChangeCompCorestrictIso A f eC eD g h).app M.obj))
+    fun i ↦ ObjectProperty.hom_ext _
+      ((ComoduleCat.baseChangeCompCorestrictIso A f eC eD g h).hom.naturality i.hom)
+
+/-- The components of `baseChangeCompCorestrictIso` are the identity on the underlying modules. -/
+@[simp]
+theorem baseChangeCompCorestrictIso_hom_app_toLinearMap (f : C →ₗc[R] D)
+    (eC : A ⊗[R] C →ₗc[A] C') (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : FGComoduleCat.{u, v, w} R C) :
+    ((baseChangeCompCorestrictIso A f eC eD g h).hom.app M).hom.toLinearMap = LinearMap.id :=
+  ComoduleCat.baseChangeCompCorestrictIso_hom_app_toLinearMap A f eC eD g h M.obj
+
+/-- The components of the inverse of `baseChangeCompCorestrictIso` are the identity on the
+underlying modules. -/
+@[simp]
+theorem baseChangeCompCorestrictIso_inv_app_toLinearMap (f : C →ₗc[R] D)
+    (eC : A ⊗[R] C →ₗc[A] C') (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
+    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
+    (M : FGComoduleCat.{u, v, w} R C) :
+    ((baseChangeCompCorestrictIso A f eC eD g h).inv.app M).hom.toLinearMap = LinearMap.id :=
+  ComoduleCat.baseChangeCompCorestrictIso_inv_app_toLinearMap A f eC eD g h M.obj
+
+end Corestrict
 
 /-- Scalar extension of finite comodules is an additive functor. -/
 instance additive_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
