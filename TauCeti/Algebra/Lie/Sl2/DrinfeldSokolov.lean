@@ -329,16 +329,10 @@ theorem ofEigenspaceAd_layer_one_le_range_ad_e (t : IsSl2Triple h e f) :
   obtain ⟨u, hu, z, hz, rfl⟩ :=
     Submodule.mem_sup.1 (t.ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f 1 hy)
   -- The kernel of `ad f` has nonpositive weights, so `z = 0`.
-  have hle : (ad K 𝔤 f).ker ≤ ⨆ j ∈ {j : ℤ | j ≤ 0}, (ad K 𝔤 h).eigenspace (j : K) := by
-    rw [ad_eq_toEnd, t.ker_toEnd_f_eq_iSup_inf_eigenspace]
-    exact iSup_le fun n ↦ inf_le_right.trans (le_iSup₂_of_le (-n : ℤ) (by simp) (by simp))
-  have hind := (ad K 𝔤 h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K))
-    Int.cast_injective
-  have hdisj := hind.disjoint_biSup_biSup (s := {j | 1 ≤ j}) (t := {j | j ≤ 0})
-    (Set.disjoint_left.2 fun j hj hj' ↦ by simp at hj hj'; omega)
-  have hz' := (add_mem_cancel_left hu.1).1 hy
-  rw [LieFiltration.ofEigenspaceAd_layer] at hz'
-  rw [Submodule.disjoint_def.1 hdisj z hz' (hle hz), add_zero]
+  have hdisj := (t.isCompl_ofEigenspaceAd_layer_layer_neg (K := K) 0).disjoint
+  rw [zero_add, neg_zero] at hdisj
+  rw [Submodule.disjoint_def.1 hdisj z ((add_mem_cancel_left hu.1).1 hy)
+    (t.symm.ker_ad_e_le_layer_zero hz), add_zero]
   exact hu.2
 
 /-- **Bracketing with `f` lowers the weights on `[e, 𝔤]` by at most `2`.** If `y ∈ B ⊗ [e, 𝔤]` and

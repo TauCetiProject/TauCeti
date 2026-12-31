@@ -706,8 +706,8 @@ variable (κ) in
 /-- **The gradient current** of a function `g` on connections at `d + A dt`: the current
 `X = ∑ i, ∇_i g ⊗ b i`, where `∇_i g` are the components of the gradient of `g` in the coordinates
 `κ(A, b i)`. It satisfies `g(A + ε B) = g(A) + ε Res κ(B, X) dt` for all `B`
-(`TauCeti.CurrentAlgebra.snd_evalFirstOrder`), which determines it if `κ` identifies `L` with its
-dual. -/
+(`TauCeti.CurrentAlgebra.snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent`), which
+determines it if `κ` identifies `L` with its dual. -/
 def gradientCurrent (A : currentAlgebra k L) :
     LaurentCoordinateAlgebra ι k →ₗ[k] currentAlgebra k L :=
   (∑ i, (TensorProduct.mk k k⸨X⸩ L).flip (b i) ∘ₗ LinearMap.proj i) ∘ₗ
@@ -770,7 +770,8 @@ theorem gradientCurrent_hamiltonian (A x : currentAlgebra k L) :
 
 variable (κ) in
 /-- **The linear term of `g(A + ε B)` is the residue pairing of `B` with the gradient current**. -/
-theorem snd_evalFirstOrder (A B : currentAlgebra k L) (g : LaurentCoordinateAlgebra ι k) :
+theorem snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent (A B : currentAlgebra k L)
+    (g : LaurentCoordinateAlgebra ι k) :
     (evalFirstOrder b κ A B g).snd = residueProductPairing k L κ B (gradientCurrent b κ A g) := by
   rw [evalFirstOrder, snd_evalFirstOrder_eq_sum_residueProductPairing, gradientCurrent_apply,
     map_sum]
@@ -792,8 +793,9 @@ theorem evalFirstOrder_adConnection_gradientCurrent (A : currentAlgebra k L)
   -- The bracket of `f` with a linear function `H_x` is given by the vector field of `H_x`.
   have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A
     (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) f)
-  rw [snd_evalFirstOrder, ← LieDerivation.adConnection_apply,
-    residueProductPairing_adConnection_left hκ, ← (isSymm_residueProductPairing k L hκs).eq,
+  rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left hκ,
+    ← (isSymm_residueProductPairing k L hκs).eq,
     residueProductPairing_single_tmul_right, hamiltonian_single_tmul,
     ← PoissonBracket.apply_skew] at h
   simp only [map_neg, snd_add, snd_inl, snd_inr, zero_add, neg_inj, one_mul, sub_sub_cancel] at h
@@ -806,7 +808,8 @@ theorem evalConnection_affinePoisson (A : currentAlgebra k L) (f g : LaurentCoor
     evalConnection b κ A (affinePoisson b hκ hκs f g) = residueProductPairing k L κ
       ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f))
         (gradientCurrent b κ A g) := by
-  rw [← snd_evalFirstOrder, evalFirstOrder_adConnection_gradientCurrent b hκ hκs]
+  rw [← snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    evalFirstOrder_adConnection_gradientCurrent b hκ hκs]
   simp
 
 end Gradient

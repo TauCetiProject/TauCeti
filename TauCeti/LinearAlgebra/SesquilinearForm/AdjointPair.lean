@@ -378,11 +378,15 @@ theorem orthogonal_flip_ker (hB : Function.Bijective B.flip) (h : IsAdjointPair 
   · -- A functional which kills the range of `f` but not `x` is `B (·) y` for some `y ∈ ker g`.
     obtain ⟨φ, hφx, hφ⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hxf inferInstance
     obtain ⟨y, rfl⟩ := hB.surjective φ
-    refine hφx (hx y (hB.injective.eq_iff' (map_zero _) |>.1 (ext fun z ↦ ?_)))
-    exact (h z y).symm.trans <| (Submodule.mem_bot K).1 <|
+    refine hφx (BilinForm.mem_orthogonal_iff.1 hx y (mem_ker.2 ?_))
+    refine hB.injective (ext fun z ↦ ?_)
+    have hz : B.flip y (f z) = 0 := (Submodule.mem_bot K).1 <|
       hφ ▸ Submodule.mem_map_of_mem (mem_range_self f z)
-  · rintro _ ⟨x, rfl⟩ y hy
-    exact (h x y).trans (by rw [mem_ker.1 hy, map_zero])
+    rw [BilinForm.flip_apply, ← h z y, ← BilinForm.flip_apply, hz, map_zero,
+      LinearMap.zero_apply]
+  · rintro _ ⟨x, rfl⟩
+    refine BilinForm.mem_orthogonal_iff.2 fun y hy ↦ ?_
+    rw [BilinForm.flip_apply, h x y, mem_ker.1 hy, map_zero]
 
 /-- For a nondegenerate bilinear form on a finite-dimensional space, adjoint endomorphisms have
 kernels of the same dimension: `B` identifies `g` with the transpose of `f`. -/

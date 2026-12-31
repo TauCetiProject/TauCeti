@@ -155,9 +155,9 @@ theorem evalFirstOrder_restrictSlice {q r : ν → K⸨X⸩} (hq : ∃ N, IsPole
     (φ := (LaurentCoordinateAlgebra.evalFirstOrder q r hq hr).comp (restrictSlice c κ f p))
     ((LaurentCoordinateAlgebra.continuous_evalFirstOrder hq hr).comp
       (continuous_restrictSlice c κ f p)) (continuous_evalFirstOrder c κ _ _) fun i j ↦ ?_) g
-  rcases eq_or_ne j 0 with rfl | hj <;> ext <;>
-    simp [sliceConnection_def, HahnSeries.coeff_one, mul_comm, algebraMap_eq_inl, fst_sum, snd_sum,
-      *]
+  rcases eq_or_ne j 0 with rfl | hj
+  · ext <;> simp [sliceConnection_def, mul_comm, algebraMap_eq_inl, fst_sum, snd_sum]
+  · ext <;> simp [sliceConnection_def, HahnSeries.coeff_one, mul_comm, fst_sum, snd_sum, hj]
 
 /-- **The gradient of the restriction to the slice**: the gradient at `q` of the restriction of `g`
 consists of the pairings `κ(X, p j)` of the gradient current `X` of `g` at the connection
@@ -167,7 +167,8 @@ theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν] (h
     gradient q hq (restrictSlice c κ f p g) j =
       κ.baseChange K⸨X⸩ (gradientCurrent c κ (sliceConnection f p q) g) (1 ⊗ₜ p j) := by
   ext n
-  rw [coeff_gradient, evalFirstOrder_restrictSlice, snd_evalFirstOrder,
+  rw [coeff_gradient, evalFirstOrder_restrictSlice,
+    snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
     Fintype.sum_eq_single j fun i hi ↦ by rw [Pi.single_eq_of_ne hi, TensorProduct.zero_tmul],
     Pi.single_eq_same, ← (isSymm_residueProductPairing K 𝔤 hκs).eq,
     residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel, coeff_baseChange_one_tmul]

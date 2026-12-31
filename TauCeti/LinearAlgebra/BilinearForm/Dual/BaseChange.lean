@@ -129,14 +129,17 @@ theorem baseChange_eq_sum_dualBasis {κ : Type*} [Fintype κ] [DecidableEq κ]
 omit [Finite ι] [DecidableEq ι] in
 /-- **The orthogonal complement of a subspace after base change**: for a family `p` which spans the
 subspace `W` of `V`, an element `x` of `R ⊗[K] V` lies in the extension of
-`{v | ∀ w ∈ W, B v w = 0}` exactly when `B_R (x, 1 ⊗ p j) = 0` for all `j`, over any commutative `K`-algebra `R`. -/
+`{v | ∀ w ∈ W, B v w = 0}` exactly when `B_R (x, 1 ⊗ p j) = 0` for all `j`, over any commutative
+`K`-algebra `R`. -/
 theorem mem_baseChange_orthogonal_flip_iff (B : LinearMap.BilinForm K V) {W : Submodule K V}
     {p : ι → V} (hp : Submodule.span K (Set.range p) = W) {x : R ⊗[K] V} :
     x ∈ (B.flip.orthogonal W).baseChange R ↔ ∀ j, B.baseChange R x (1 ⊗ₜ p j) = 0 := by
   have hW : B.flip.orthogonal W = ⨅ j, ker (B.flip (p j)) := by
     ext v
-    rw [Submodule.mem_iInf, ← hp]
-    exact Submodule.span_le (p := ker (B v)) |>.trans Set.range_subset_iff
+    have hv : v ∈ B.flip.orthogonal W ↔ W ≤ ker (B v) := by
+      simp only [mem_orthogonal_iff, flip_apply, IsMemLE.le_iff_mem_imp_mem, LinearMap.mem_ker]
+    rw [hv, ← hp, Submodule.span_le, Set.range_subset_iff, Submodule.mem_iInf]
+    simp only [SetLike.mem_coe, LinearMap.mem_ker, flip_apply]
   -- The pairing with `1 ⊗ p j` is the extension of the functional `B (·) (p j)`.
   have hj (j : ι) : TensorProduct.rid K R ((B.flip (p j)).baseChange R x) =
       B.baseChange R x (1 ⊗ₜ p j) := by

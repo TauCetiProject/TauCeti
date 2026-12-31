@@ -151,7 +151,7 @@ end LieFiltration
 
 end TauCeti
 
-open TauCeti in
+open TauCeti LinearMap.BilinForm in
 /-- **An invariant form pairs weights with positive sum to zero**: `Φ x y = 0` if `x` has weight at
 least `i` and `y` has weight at least `j` for `ad h`, where `0 < i + j`. -/
 theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_ofEigenspaceAd_layer {R L : Type*}
@@ -160,10 +160,14 @@ theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_ofEigenspaceAd_lay
     (hx : x ∈ (LieFiltration.ofEigenspaceAd R h).layer i)
     (hy : y ∈ (LieFiltration.ofEigenspaceAd R h).layer j) : Φ x y = 0 := by
   suffices hle : (LieFiltration.ofEigenspaceAd R h).layer i ≤
-      Φ.flip.orthogonal ((LieFiltration.ofEigenspaceAd R h).layer j) from hle hx y hy
-  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun m hm u hu v hv ↦ ?_
-  suffices hle : (LieFiltration.ofEigenspaceAd R h).layer j ≤ LinearMap.ker (Φ u) from hle hv
-  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun n hn v hv ↦ ?_
+      Φ.flip.orthogonal ((LieFiltration.ofEigenspaceAd R h).layer j) by
+    simpa only [LinearMap.BilinForm.flip_apply] using mem_orthogonal_iff.1 (hle hx) y hy
+  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun m hm u hu ↦
+    mem_orthogonal_iff.2 fun w hw ↦ ?_
+  rw [LinearMap.BilinForm.flip_apply]
+  suffices hle : (LieFiltration.ofEigenspaceAd R h).layer j ≤ LinearMap.ker (Φ u) from
+    LinearMap.mem_ker.1 (hle hw)
+  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun n hn v hv ↦ LinearMap.mem_ker.2 ?_
   exact (hΦ.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
     (.of_ne_zero (by exact_mod_cast (by omega : m + n ≠ 0))) hu hv
 
