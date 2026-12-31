@@ -64,8 +64,9 @@ each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
 locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
-`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
-positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
+`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  A cell of `μ / ν` is a
+cell of a row of `μ` that does not lie in `ν` (`YoungDiagram.mem_cells_sdiff`).  Every column of a
+diagram has positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`), and a product over the columns groups by column
 height (`YoungDiagram.prod_colLen_eq_prod_pow`); in particular its columns all have even length
@@ -473,6 +474,14 @@ theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν
 theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
     (μ.cells \ ν.cells).card = μ.card - ν.card :=
   Finset.card_sdiff_of_subset (cells_subset_iff.mpr h)
+
+/-- A cell `(i, j)` lies in the skew shape `μ / ν` exactly when its column `j` is at least the
+length of row `i` of `ν` and less than the length of row `i` of `μ`. No inclusion of `ν` in `μ`
+is needed. -/
+theorem mem_cells_sdiff {μ ν : YoungDiagram} {i j : ℕ} :
+    (i, j) ∈ μ.cells \ ν.cells ↔ ν.rowLen i ≤ j ∧ j < μ.rowLen i := by
+  simp only [Finset.mem_sdiff, mem_cells, mem_iff_lt_rowLen]
+  exact ⟨fun h => ⟨Nat.not_lt.mp h.2, h.1⟩, fun h => ⟨h.2, Nat.not_lt.mpr h.1⟩⟩
 
 /-- A column of a sub-diagram is no longer than the corresponding column. -/
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by

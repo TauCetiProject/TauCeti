@@ -95,6 +95,10 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
   to a free position adds a rim hook with that bottom row, every rim hook arises this way, and it is
   determined by its bottom row and size.  So the rim hooks of size `s` that can be added to `ν`
   correspond to the beads of `ν` that can move up `s` places.
+* `YoungDiagram.exists_isRimHook_of_rowLen`: every sequence of positive row lengths is realised by
+  a rim hook occupying a prescribed block of rows.
+* `YoungDiagram.IsRimHook.exists_cells_sdiff_eq_image_add_of_rowLen_eq`: two rim hooks with the
+  same numbers of cells in consecutive rows have cell sets that differ by a translation of `ℤ²`.
 
 ## References
 
@@ -759,5 +763,379 @@ theorem _root_.Relation.ReflTransGen.le_of_removesHook (h : ReflTransGen (Remove
     ν ≤ μ :=
   reflTransGen_le_of_le (r := (· ≥ ·)) (r' := RemovesHook p)
     (fun _ _ step ↦ step.isRimHook.le) _ _ h
+
+/-! ### Rim hooks with prescribed row lengths -/
+
+/-- The length function of `ℓ : Fin k → ℕ`, extended by `0`. -/
+private def extendRowLen {k : ℕ} (ℓ : Fin k → ℕ) (t : ℕ) : ℕ :=
+  if ht : t < k then ℓ ⟨t, ht⟩ else 0
+
+private theorem extendRowLen_of_lt {k : ℕ} (ℓ : Fin k → ℕ) {t : ℕ} (ht : t < k) :
+    extendRowLen ℓ t = ℓ ⟨t, ht⟩ :=
+  dite_eq_left ht
+
+/-- The column at which the `t`-th occupied row of a rim hook with row lengths `ℓ` begins, when
+the bottom occupied row begins at column `0`. -/
+private def rimHookStart {k : ℕ} (ℓ : Fin k → ℕ) (t : ℕ) : ℕ :=
+  ∑ s ∈ Finset.range k, if t < s then extendRowLen ℓ s - 1 else 0
+
+private theorem rimHookStart_succ {k : ℕ} (ℓ : Fin k → ℕ) {t : ℕ} (ht : t + 1 < k) :
+    rimHookStart ℓ t = rimHookStart ℓ (t + 1) + (extendRowLen ℓ (t + 1) - 1) := by
+  have hsplit (s : ℕ) :
+      (if t < s then extendRowLen ℓ s - 1 else 0) =
+        (if t + 1 < s then extendRowLen ℓ s - 1 else 0) +
+          if s = t + 1 then extendRowLen ℓ s - 1 else 0 := by
+    by_cases hs : s = t + 1
+    · subst hs
+      simp
+    · by_cases hlt : t + 1 < s
+      · have : t < s := Nat.lt_of_succ_lt hlt
+        simp [hlt, this, hs]
+      · have : ¬ t < s := fun h => hlt (Nat.succ_le_of_lt (lt_of_le_of_ne h (Ne.symm hs)))
+        simp [hlt, this, hs]
+  simp only [rimHookStart, hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq',
+    Finset.mem_range.mpr ht, ite_true]
+
+/-- Outer row lengths of the rim hook with lengths `ℓ` occupying the rows `i0, …, i0 + k - 1`,
+with the bottom occupied row beginning at column `0`. -/
+private def rimHookOuterRowLen {k : ℕ} (ℓ : Fin k → ℕ) (i0 i : ℕ) : ℕ :=
+  if i < i0 then rimHookStart ℓ 0 + extendRowLen ℓ 0
+  else if i < i0 + k then rimHookStart ℓ (i - i0) + extendRowLen ℓ (i - i0)
+  else 0
+
+/-- Inner row lengths of the same rim hook. -/
+private def rimHookInnerRowLen {k : ℕ} (ℓ : Fin k → ℕ) (i0 i : ℕ) : ℕ :=
+  if i < i0 then rimHookOuterRowLen ℓ i0 i
+  else if i < i0 + k then rimHookStart ℓ (i - i0)
+  else 0
+
+section Construction
+
+variable {k : ℕ} {ℓ : Fin k → ℕ} {i0 : ℕ}
+
+private theorem rimHookOuterRowLen_of_lt (hi : i < i0) :
+    rimHookOuterRowLen ℓ i0 i = rimHookStart ℓ 0 + extendRowLen ℓ 0 := by
+  simp [rimHookOuterRowLen, hi]
+
+private theorem rimHookOuterRowLen_of_mem (hi : i0 ≤ i) (hi' : i < i0 + k) :
+    rimHookOuterRowLen ℓ i0 i = rimHookStart ℓ (i - i0) + extendRowLen ℓ (i - i0) := by
+  simp [rimHookOuterRowLen, Nat.not_lt.mpr hi, hi']
+
+private theorem rimHookOuterRowLen_of_ge (hi : i0 + k ≤ i) : rimHookOuterRowLen ℓ i0 i = 0 := by
+  have : ¬ i < i0 := Nat.not_lt.mpr ((Nat.le_add_right i0 k).trans hi)
+  simp [rimHookOuterRowLen, this, Nat.not_lt.mpr hi]
+
+private theorem rimHookInnerRowLen_of_lt (hi : i < i0) :
+    rimHookInnerRowLen ℓ i0 i = rimHookOuterRowLen ℓ i0 i := by
+  simp [rimHookInnerRowLen, hi]
+
+private theorem rimHookInnerRowLen_of_mem (hi : i0 ≤ i) (hi' : i < i0 + k) :
+    rimHookInnerRowLen ℓ i0 i = rimHookStart ℓ (i - i0) := by
+  simp [rimHookInnerRowLen, Nat.not_lt.mpr hi, hi']
+
+private theorem rimHookInnerRowLen_of_ge (hi : i0 + k ≤ i) : rimHookInnerRowLen ℓ i0 i = 0 := by
+  have : ¬ i < i0 := Nat.not_lt.mpr ((Nat.le_add_right i0 k).trans hi)
+  simp [rimHookInnerRowLen, this, Nat.not_lt.mpr hi]
+
+private theorem rimHookOuterRowLen_succ_le (hℓ : ∀ t, 0 < ℓ t) (hk : 0 < k) (i : ℕ) :
+    rimHookOuterRowLen ℓ i0 (i + 1) ≤ rimHookOuterRowLen ℓ i0 i := by
+  by_cases hi : i + 1 < i0
+  · have hi' : i < i0 := Nat.lt_of_succ_lt hi
+    rw [rimHookOuterRowLen_of_lt hi, rimHookOuterRowLen_of_lt hi']
+  · by_cases hi0 : i < i0
+    · have hi0eq : i + 1 = i0 := by omega
+      rw [hi0eq, rimHookOuterRowLen_of_mem (i := i0) le_rfl (Nat.lt_add_of_pos_right hk),
+        rimHookOuterRowLen_of_lt hi0, Nat.sub_self]
+    · have hi0' : i0 ≤ i := Nat.not_lt.mp hi0
+      by_cases hik : i + 1 < i0 + k
+      · have hik' : i < i0 + k := Nat.lt_of_succ_lt hik
+        have ht : i - i0 + 1 < k := by omega
+        rw [rimHookOuterRowLen_of_mem (Nat.le_succ_of_le hi0') hik,
+          rimHookOuterRowLen_of_mem hi0' hik', Nat.succ_sub hi0', Nat.succ_eq_add_one,
+          rimHookStart_succ ℓ ht]
+        have : 1 ≤ extendRowLen ℓ (i - i0) := by
+          rw [extendRowLen_of_lt ℓ (by omega)]
+          exact hℓ _
+        omega
+      · by_cases hik' : i < i0 + k
+        · have : i + 1 = i0 + k := by omega
+          rw [this, rimHookOuterRowLen_of_ge le_rfl]
+          exact Nat.zero_le _
+        · rw [rimHookOuterRowLen_of_ge (by omega), rimHookOuterRowLen_of_ge (by omega)]
+
+private theorem rimHookInnerRowLen_succ_le (hℓ : ∀ t, 0 < ℓ t) (hk : 0 < k) (i : ℕ) :
+    rimHookInnerRowLen ℓ i0 (i + 1) ≤ rimHookInnerRowLen ℓ i0 i := by
+  by_cases hi : i + 1 < i0
+  · have hi' : i < i0 := Nat.lt_of_succ_lt hi
+    rw [rimHookInnerRowLen_of_lt hi, rimHookInnerRowLen_of_lt hi',
+      rimHookOuterRowLen_of_lt hi, rimHookOuterRowLen_of_lt hi']
+  · by_cases hi0 : i < i0
+    · have hi0eq : i + 1 = i0 := by omega
+      rw [hi0eq, rimHookInnerRowLen_of_mem (i := i0) le_rfl (Nat.lt_add_of_pos_right hk),
+        rimHookInnerRowLen_of_lt hi0, rimHookOuterRowLen_of_lt hi0, Nat.sub_self]
+      exact Nat.le_add_right _ _
+    · have hi0' : i0 ≤ i := Nat.not_lt.mp hi0
+      by_cases hik : i + 1 < i0 + k
+      · have hik' : i < i0 + k := Nat.lt_of_succ_lt hik
+        have ht : i - i0 + 1 < k := by omega
+        rw [rimHookInnerRowLen_of_mem (Nat.le_succ_of_le hi0') hik,
+          rimHookInnerRowLen_of_mem hi0' hik', Nat.succ_sub hi0', Nat.succ_eq_add_one,
+          rimHookStart_succ ℓ ht]
+        have : 1 ≤ extendRowLen ℓ (i - i0 + 1) := by
+          rw [extendRowLen_of_lt ℓ ht]
+          exact hℓ _
+        omega
+      · by_cases hik' : i < i0 + k
+        · have : i + 1 = i0 + k := by omega
+          rw [this, rimHookInnerRowLen_of_ge le_rfl]
+          exact Nat.zero_le _
+        · rw [rimHookInnerRowLen_of_ge (by omega), rimHookInnerRowLen_of_ge (by omega)]
+
+/-- The constructed inner diagram is contained in the constructed outer diagram. -/
+private theorem le_of_constructed_rowLen
+    {μ ν : YoungDiagram} (hμ : ∀ i, μ.rowLen i = rimHookOuterRowLen ℓ i0 i)
+    (hν : ∀ i, ν.rowLen i = rimHookInnerRowLen ℓ i0 i) : ν ≤ μ :=
+  le_of_forall_rowLen_le fun i => by
+    rw [hν, hμ]
+    by_cases hi : i < i0
+    · rw [rimHookInnerRowLen_of_lt hi]
+    · by_cases hik : i < i0 + k
+      · have hi0 : i0 ≤ i := Nat.not_lt.mp hi
+        rw [rimHookInnerRowLen_of_mem hi0 hik, rimHookOuterRowLen_of_mem hi0 hik]
+        exact Nat.le_add_right _ _
+      · rw [rimHookInnerRowLen_of_ge (Nat.not_lt.mp hik),
+          rimHookOuterRowLen_of_ge (Nat.not_lt.mp hik)]
+
+/-- The constructed diagrams meet exactly the rows `i0, …, i0 + k - 1`. -/
+private theorem rimHookRows_of_constructed_rowLen (hk : 0 < k) (hℓ : ∀ t, 0 < ℓ t)
+    {μ ν : YoungDiagram} (hμ : ∀ i, μ.rowLen i = rimHookOuterRowLen ℓ i0 i)
+    (hν : ∀ i, ν.rowLen i = rimHookInnerRowLen ℓ i0 i) :
+    μ.rimHookRows ν = Finset.Icc i0 (i0 + k - 1) := by
+  ext i
+  rw [mem_rimHookRows, hμ, hν, Finset.mem_Icc]
+  constructor
+  · intro hlt
+    by_cases hi : i < i0
+    · rw [rimHookInnerRowLen_of_lt hi] at hlt
+      exact (lt_irrefl _ hlt).elim
+    · by_cases hik : i < i0 + k
+      · exact ⟨Nat.not_lt.mp hi, Nat.le_sub_one_of_lt hik⟩
+      · rw [rimHookInnerRowLen_of_ge (Nat.not_lt.mp hik),
+          rimHookOuterRowLen_of_ge (Nat.not_lt.mp hik)] at hlt
+        exact (lt_irrefl _ hlt).elim
+  · rintro ⟨hi0, hik⟩
+    have hik' : i < i0 + k := by omega
+    rw [rimHookInnerRowLen_of_mem hi0 hik', rimHookOuterRowLen_of_mem hi0 hik']
+    have : 0 < extendRowLen ℓ (i - i0) := by
+      rw [extendRowLen_of_lt ℓ (by omega)]
+      exact hℓ _
+    exact Nat.lt_add_of_pos_right this
+
+/-- Consecutive occupied rows of the constructed diagrams overlap in exactly one column. -/
+private theorem rowLen_succ_of_constructed_rowLen (hℓ : ∀ t, 0 < ℓ t)
+    {μ ν : YoungDiagram} (hμ : ∀ i, μ.rowLen i = rimHookOuterRowLen ℓ i0 i)
+    (hν : ∀ i, ν.rowLen i = rimHookInnerRowLen ℓ i0 i)
+    (hrows : μ.rimHookRows ν = Finset.Icc i0 (i0 + k - 1))
+    {i : ℕ} (hi : ν.rowLen i < μ.rowLen i) (hi' : ν.rowLen (i + 1) < μ.rowLen (i + 1)) :
+    μ.rowLen (i + 1) = ν.rowLen i + 1 := by
+  have hiI : i ∈ Finset.Icc i0 (i0 + k - 1) := by
+    rw [← hrows, mem_rimHookRows]
+    exact hi
+  have hiI' : i + 1 ∈ Finset.Icc i0 (i0 + k - 1) := by
+    rw [← hrows, mem_rimHookRows]
+    exact hi'
+  have hi0 : i0 ≤ i := (Finset.mem_Icc.mp hiI).1
+  have hik1 : i + 1 < i0 + k := by
+    have := (Finset.mem_Icc.mp hiI').2
+    omega
+  have hik : i < i0 + k := Nat.lt_of_succ_lt hik1
+  have ht : i - i0 + 1 < k := by omega
+  rw [hμ, hν, rimHookOuterRowLen_of_mem (Nat.le_succ_of_le hi0) hik1,
+    rimHookInnerRowLen_of_mem hi0 hik, Nat.succ_sub hi0, Nat.succ_eq_add_one,
+    rimHookStart_succ ℓ ht]
+  have : 1 ≤ extendRowLen ℓ (i - i0 + 1) := by
+    rw [extendRowLen_of_lt ℓ ht]
+    exact hℓ _
+  omega
+
+/-- The diagrams with the constructed row lengths form a rim hook with the prescribed rows and
+row lengths. -/
+private theorem isRimHook_of_constructed_rowLen (hk : 0 < k) (hℓ : ∀ t, 0 < ℓ t)
+    {μ ν : YoungDiagram} (hμ : ∀ i, μ.rowLen i = rimHookOuterRowLen ℓ i0 i)
+    (hν : ∀ i, ν.rowLen i = rimHookInnerRowLen ℓ i0 i) :
+    IsRimHook μ ν ∧ μ.rimHookRows ν = Finset.Icc i0 (i0 + k - 1) ∧
+      ∀ t : Fin k, μ.rowLen (i0 + t) - ν.rowLen (i0 + t) = ℓ t := by
+  have hrows := rimHookRows_of_constructed_rowLen hk hℓ hμ hν
+  refine ⟨⟨le_of_constructed_rowLen hμ hν, fun h => ?_, ?_,
+      fun i hi hi' => rowLen_succ_of_constructed_rowLen hℓ hμ hν hrows hi hi'⟩,
+      hrows, fun t => ?_⟩
+  · have := rowLen_lt_of_rimHookRows_eq_Icc (i := i0) hrows le_rfl (by omega)
+    rw [h] at this
+    exact lt_irrefl _ this
+  · have hset : {i | ν.rowLen i < μ.rowLen i} = Set.Icc i0 (i0 + k - 1) := by
+      ext i
+      simp only [Set.mem_ofPred_eq, ← mem_rimHookRows, hrows, Finset.mem_Icc, Set.mem_Icc]
+    rw [hset]
+    exact Set.ordConnected_Icc
+  · have ht0 : i0 ≤ i0 + t := Nat.le_add_right _ _
+    have htk : i0 + (t : ℕ) < i0 + k := Nat.add_lt_add_left t.isLt _
+    rw [hμ, hν, rimHookOuterRowLen_of_mem ht0 htk, rimHookInnerRowLen_of_mem ht0 htk,
+      Nat.add_sub_cancel_left, Nat.add_sub_cancel_left, extendRowLen_of_lt ℓ t.isLt]
+
+end Construction
+
+/-- **Every sequence of positive row lengths is realised by a rim hook.**  Let `k ≥ 1` be the
+number of rows, let `ℓ : Fin k → ℕ` give a positive number `ℓ t` of cells for each `t < k`, and
+let `i0` be the starting row. Then there are diagrams `ν ≤ μ` such that `μ / ν` is a rim hook
+occupying exactly the rows `i0, …, i0 + k - 1` and having `ℓ t` cells in row `i0 + t`.
+Rows and columns are indexed from `0`, so the last of the `k` rows is `i0 + k - 1`. -/
+theorem exists_isRimHook_of_rowLen {k : ℕ} {ℓ : Fin k → ℕ} (hk : 0 < k) (hℓ : ∀ t, 0 < ℓ t)
+    (i0 : ℕ) :
+    ∃ μ ν : YoungDiagram, IsRimHook μ ν ∧ μ.rimHookRows ν = Finset.Icc i0 (i0 + k - 1) ∧
+      ∀ t : Fin k, μ.rowLen (i0 + t) - ν.rowLen (i0 + t) = ℓ t := by
+  have houter : Antitone (rimHookOuterRowLen ℓ i0) :=
+    antitone_nat_of_succ_le (rimHookOuterRowLen_succ_le hℓ hk)
+  have hinner : Antitone (rimHookInnerRowLen ℓ i0) :=
+    antitone_nat_of_succ_le (rimHookInnerRowLen_succ_le hℓ hk)
+  obtain ⟨μ, hμ⟩ := exists_rowLen_eq (n := i0 + k) houter (rimHookOuterRowLen_of_ge le_rfl)
+  obtain ⟨ν, hν⟩ := exists_rowLen_eq (n := i0 + k) hinner (rimHookInnerRowLen_of_ge le_rfl)
+  exact ⟨μ, ν, isRimHook_of_constructed_rowLen hk hℓ hμ hν⟩
+
+/-- Along a rim hook, the inner row length drops by one less than the number of cells of the next
+row. -/
+private theorem IsRimHook.rowLen_inner_succ_add (h : IsRimHook μ ν)
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hai : a ≤ i) (hib : i < b) :
+    ν.rowLen (i + 1) + (μ.rowLen (i + 1) - ν.rowLen (i + 1)) = ν.rowLen i + 1 := by
+  have hi := rowLen_lt_of_rimHookRows_eq_Icc hab hai (Nat.le_of_lt hib)
+  have hi' := rowLen_lt_of_rimHookRows_eq_Icc hab (Nat.le_succ_of_le hai) hib
+  have hle' : ν.rowLen (i + 1) ≤ μ.rowLen (i + 1) := Nat.le_of_lt hi'
+  rw [Nat.add_sub_of_le hle', h.rowLen_succ i hi hi']
+
+/-- The inner row lengths of a rim hook `μ / ν` occupying the rows from `a` to `b` inclusive are
+determined by the first inner row length `ν.rowLen a` and the successive numbers of cells. For
+`t ≤ b - a`, each step from row `a + s - 1` to row `a + s`, `1 ≤ s ≤ t`, lowers the inner row
+length by one less than the number of cells of `μ / ν` in row `a + s`, because the two rows
+overlap in exactly one column. -/
+theorem IsRimHook.rowLen_inner_add_sum (h : IsRimHook μ ν)
+    (hab : μ.rimHookRows ν = Finset.Icc a b) {t : ℕ} (ht : t ≤ b - a) :
+    ν.rowLen (a + t) + ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
+      ν.rowLen a := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have ht' : t ≤ b - a := Nat.le_of_succ_le ht
+    have hle : a ≤ b := h.le_of_rimHookRows_eq_Icc hab
+    have hib : a + t < b := by omega
+    have hstep := h.rowLen_inner_succ_add hab (Nat.le_add_right a t) hib
+    have hpos : 1 ≤ μ.rowLen (a + t + 1) - ν.rowLen (a + t + 1) :=
+      Nat.succ_le_of_lt (Nat.sub_pos_of_lt
+        (rowLen_lt_of_rimHookRows_eq_Icc hab (by omega) (by omega)))
+    have hsum :
+        ∑ s ∈ Finset.Icc 1 (t + 1), (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
+          ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) +
+            (μ.rowLen (a + (t + 1)) - ν.rowLen (a + (t + 1)) - 1) :=
+      Finset.sum_Icc_succ_top (Nat.succ_le_succ (Nat.zero_le t)) _
+    have hidx : a + (t + 1) = a + t + 1 := by omega
+    rw [hsum, hidx, ← Nat.add_assoc, ← ih ht']
+    omega
+
+/-- If two rim hooks have the same numbers of cells in consecutive rows, the inner row lengths
+drop by the same amount from the first occupied row. -/
+private theorem IsRimHook.rowLen_inner_sub_eq_of_rowLen_eq {μ' ν' : YoungDiagram}
+    (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
+    (hlen : b - a = b' - a')
+    (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
+      μ'.rowLen (a' + t) - ν'.rowLen (a' + t))
+    {t : ℕ} (ht : t ≤ b - a) :
+    (ν.rowLen (a + t) : ℤ) - ν.rowLen a = (ν'.rowLen (a' + t) : ℤ) - ν'.rowLen a' := by
+  have hsum := h.rowLen_inner_add_sum hab ht
+  have hsum' := h'.rowLen_inner_add_sum hab' (hlen ▸ ht)
+  have hsums :
+      ∑ s ∈ Finset.Icc 1 t, (μ.rowLen (a + s) - ν.rowLen (a + s) - 1) =
+        ∑ s ∈ Finset.Icc 1 t, (μ'.rowLen (a' + s) - ν'.rowLen (a' + s) - 1) :=
+    Finset.sum_congr rfl fun s hs => by
+      have hs' : s ≤ b - a := (Finset.mem_Icc.mp hs).2.trans ht
+      rw [hrow s hs']
+  omega
+
+/-- A cell of a rim hook, written as an offset from the first occupied row, determines a cell of
+another rim hook with the same consecutive row lengths. -/
+private theorem IsRimHook.mem_cells_sdiff_of_rowLen_eq {μ' ν' : YoungDiagram}
+    (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
+    (hlen : b - a = b' - a')
+    (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
+      μ'.rowLen (a' + t) - ν'.rowLen (a' + t))
+    {t j : ℕ} (ht : t ≤ b - a)
+    (hij : (a + t, j) ∈ μ.cells \ ν.cells) :
+    (a' + t, ν'.rowLen (a' + t) + (j - ν.rowLen (a + t))) ∈ μ'.cells \ ν'.cells := by
+  obtain ⟨hiν, hiμ⟩ := mem_cells_sdiff.mp hij
+  rw [mem_cells_sdiff]
+  have hlen_t := hrow t ht
+  have hstart_t := h.rowLen_inner_sub_eq_of_rowLen_eq h' hab hab' hlen hrow ht
+  constructor
+  · omega
+  · omega
+
+/-- **Rim hooks with the same row lengths are translates.**  Let `μ / ν` be a rim hook occupying
+the rows from `a` to `b` inclusive, and let `μ' / ν'` be a rim hook occupying the rows from `a'`
+to `b'` inclusive. If the two blocks have the same number of rows (`hlen`) and, for every offset
+`t`, row `a + t` of the first has as many cells as row `a' + t` of the second (`hrow`), then
+their cell sets, placed in `ℤ × ℤ`, differ by adding a fixed vector `v : ℤ × ℤ`. The coordinates
+are integers because the translation may move cells up or to the left. -/
+theorem IsRimHook.exists_cells_sdiff_eq_image_add_of_rowLen_eq {μ' ν' : YoungDiagram}
+    (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
+    (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
+    (hlen : b - a = b' - a')
+    (hrow : ∀ t ≤ b - a, μ.rowLen (a + t) - ν.rowLen (a + t) =
+      μ'.rowLen (a' + t) - ν'.rowLen (a' + t)) :
+    ∃ v : ℤ × ℤ,
+      (μ'.cells \ ν'.cells).image (fun c => ((c.1 : ℤ), (c.2 : ℤ))) =
+        (μ.cells \ ν.cells).image (fun c => ((c.1 : ℤ) + v.1, (c.2 : ℤ) + v.2)) := by
+  refine ⟨((a' : ℤ) - a, (ν'.rowLen a' : ℤ) - ν.rowLen a), ?_⟩
+  ext c
+  simp only [Finset.mem_image]
+  constructor
+  · rintro ⟨⟨i, j⟩, hij, rfl⟩
+    obtain ⟨hiν, hiμ⟩ := mem_cells_sdiff.mp hij
+    have hi : i ∈ Finset.Icc a' b' := by
+      rw [← hab', mem_rimHookRows]
+      exact hiν.trans_lt hiμ
+    obtain ⟨t, ht, rfl⟩ : ∃ t, t ≤ b - a ∧ i = a' + t :=
+      ⟨i - a', by
+        have := Finset.mem_Icc.mp hi
+        omega, by
+        have := Finset.mem_Icc.mp hi
+        omega⟩
+    have hcell :=
+      h'.mem_cells_sdiff_of_rowLen_eq h hab' hab hlen.symm
+        (fun s hs => (hrow s (hlen.symm ▸ hs)).symm) (hlen ▸ ht) hij
+    refine ⟨_, hcell, ?_⟩
+    have hstart_t := h.rowLen_inner_sub_eq_of_rowLen_eq h' hab hab' hlen hrow ht
+    ext
+    · simp
+      omega
+    · simp
+      omega
+  · rintro ⟨⟨i, j⟩, hij, rfl⟩
+    obtain ⟨hiν, hiμ⟩ := mem_cells_sdiff.mp hij
+    have hi : i ∈ Finset.Icc a b := by
+      rw [← hab, mem_rimHookRows]
+      exact hiν.trans_lt hiμ
+    obtain ⟨t, ht, rfl⟩ : ∃ t, t ≤ b - a ∧ i = a + t :=
+      ⟨i - a, by
+        have := Finset.mem_Icc.mp hi
+        omega, by
+        have := Finset.mem_Icc.mp hi
+        omega⟩
+    have hcell := h.mem_cells_sdiff_of_rowLen_eq h' hab hab' hlen hrow ht hij
+    refine ⟨_, hcell, ?_⟩
+    have hstart_t := h.rowLen_inner_sub_eq_of_rowLen_eq h' hab hab' hlen hrow ht
+    ext
+    · simp
+      omega
+    · simp
+      omega
 
 end YoungDiagram
