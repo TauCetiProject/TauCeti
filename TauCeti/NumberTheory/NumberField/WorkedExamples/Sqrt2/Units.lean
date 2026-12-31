@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Units.Elimination.Basic
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.RealPlace
+import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.NumberTheory.NumberField.Units.Regulator.Height
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Ramification
 
@@ -33,6 +34,7 @@ with equality, `log (1 + √2) / 2 = (1 / 2) · log (1 + √2)`, so its constant
 
 * `TauCeti.NumberField.Sqrt2.one_add_mul_sub_one_eq_one`: `(1 + θ) (θ − 1) = 1`, so `1 + θ` is a
   unit (`TauCeti.NumberField.Sqrt2.isUnit_one_add`).
+* `TauCeti.NumberField.Sqrt2.exists_unit_eq_one_add_norm_eq_neg_one`: that unit has norm `-1`.
 * `TauCeti.NumberField.Sqrt2.unitCandidateEliminationCertificate_one_add_sqrt_two`: the
   elimination certificate at `1 + √2`.
 * `TauCeti.NumberField.Sqrt2.closure_sup_torsion_eq_top`: a unit with value `1 + θ` generates the
@@ -74,6 +76,20 @@ omit [NumberField K] in
 /-- `1 + θ` is a unit of `𝓞 K`. -/
 theorem isUnit_one_add (hmin : minpoly ℤ θ = X ^ 2 - 2) : IsUnit (1 + θ) :=
   IsUnit.of_mul_eq_one _ (one_add_mul_sub_one_eq_one hmin)
+
+/-- **`1 + θ` is a unit of norm `-1`.** Let `K` be a number field and `θ` an algebraic integer with
+`minpoly ℤ θ = X² − 2` (`hmin`), and suppose `θ` generates `K` over `ℚ` (`hgen`). Then `1 + θ` is a
+unit of `𝓞 K`, and its field norm is `1² − 2 · 1² = −1`. -/
+theorem exists_unit_eq_one_add_norm_eq_neg_one (hmin : minpoly ℤ θ = X ^ 2 - 2)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
+    ∃ u : (𝓞 K)ˣ, (u : 𝓞 K) = 1 + θ ∧ Algebra.norm ℚ ((u : 𝓞 K) : K) = -1 := by
+  have hnormℤ : Algebra.norm ℤ (1 + θ) = -1 := by
+    simpa using norm_int_add_mul_gen (minpoly_eq_X_sq_sub_C hmin) hgen 1 1
+  have hnorm : Algebra.norm ℚ ((1 + θ : 𝓞 K) : K) = -1 := by
+    rw [← Algebra.coe_norm_int, hnormℤ]
+    norm_num
+  obtain ⟨u, hu⟩ := isUnit_one_add hmin
+  exact ⟨u, hu, by rwa [hu]⟩
 
 /-- **The elimination certificate at `1 + √2`.** In `ℚ(√2)`, every candidate polynomial
 `X² + mX ± 1` with `|m| ≤ 2 + √2` either has no real root in `(1, 1 + √2)` or, as for
