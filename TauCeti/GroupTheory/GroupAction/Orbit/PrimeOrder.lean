@@ -14,9 +14,9 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.SetTheory.Cardinal.Finite
 
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.Group.Action.End
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Orbits of cyclic and prime-order group actions
@@ -153,11 +153,10 @@ theorem intCast_sign_toPerm_zpow_eq_one_of_prime_card (hprime : (Nat.card G).Pri
       rw [neg_eq_iff_add_eq_zero, one_add_one_eq_two, hk]
     rcases Int.units_eq_one_or (Equiv.Perm.sign (toPerm g : Equiv.Perm A) ^ s) with hs | hs <;>
       simp [hs, h]
-  · have hpow : Equiv.Perm.sign (toPerm g : Equiv.Perm A) ^ Nat.card G = 1 := by
-      rw [← map_pow, ← toPermHom_apply, ← map_pow, pow_card_eq_one', map_one, map_one]
-    have hs : Equiv.Perm.sign (toPerm g : Equiv.Perm A) = 1 :=
-      (Int.units_eq_one_or _).resolve_right fun h ↦ by simp [h, hodd.neg_one_pow] at hpow
-    simp [hs]
+  · have heven : (toPerm g : Equiv.Perm A) ∈ alternatingGroup A :=
+      Equiv.Perm.mem_alternatingGroup_of_odd_orderOf <|
+        hodd.of_dvd_nat ((orderOf_map_dvd (toPermHom G A) g).trans (orderOf_dvd_natCard g))
+    simp [Equiv.Perm.mem_alternatingGroup.mp heven]
 
 end Sign
 

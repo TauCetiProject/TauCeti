@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Basic
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.OrderOfElement.InvMulInv
-import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The presentation of the McLaughlin group holds in the ATLAS model
@@ -75,20 +74,8 @@ theorem range_presentationImage : Set.range presentationImage = {a⁻¹, b⁻¹}
     · exact ⟨⟨0, by omega⟩, presentationImage_zero _⟩
     · exact ⟨⟨1, by omega⟩, presentationImage_one _⟩
 
-/- The kernel evaluates words in these permutations through their tables, written in `25` rows of
-`11` points. -/
-private instance : Equiv.Perm.HasTable 9 11 25 a := .ofPerm a (by decide)
-
-private instance : Equiv.Perm.HasTable 9 11 25 b := .ofPerm b (by decide)
-
-private instance : Equiv.Perm.HasTable 9 11 25 a⁻¹ :=
-  -- `a` is defined as an involution, so its inverse is the same function
-  .copy (σ := a) inferInstance (Equiv.ext fun _ ↦ rfl)
-
-private instance : Equiv.Perm.HasTable 9 11 25 b⁻¹ := .ofPerm _ (by decide)
-
 /- The relators. The first two and the fourth are the orders of the generators and of their product;
-each of the others is one kernel check. -/
+each of the others is one kernel check with the tables of the generators. -/
 private abbrev x := a⁻¹
 private abbrev y := b⁻¹
 private abbrev s₁ := x * y
