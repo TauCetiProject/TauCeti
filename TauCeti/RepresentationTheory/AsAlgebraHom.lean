@@ -76,6 +76,8 @@ the group algebra to the vanishing of the norm map.
   the elements that act by zero.
 * `Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self`: an element acts as the identity
   exactly when it fixes every element of the module of `ρ`.
+* `Representation.le_ker_of_asAlgebraHom_mapRingHom_eq_one`: if an element fixed by left
+  multiplication by a subgroup acts as the identity, then the subgroup acts trivially.
 * `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
   submodule over a smaller scalar semiring when the coefficients and translates on the support
   belong to that semiring and submodule, respectively.
@@ -551,6 +553,22 @@ theorem asAlgebraHom_eq_zero_of_mul_single_eq_neg
   exact neg_add_cancel _
 
 end Vanishing
+
+section Kernel
+
+/-- An element of `O[G]` fixed by left multiplication by a subgroup `N`, if it acts as the identity
+on a representation, forces `N` to act trivially. -/
+theorem le_ker_of_asAlgebraHom_mapRingHom_eq_one {O K G V : Type*} [CommSemiring O]
+    [CommSemiring K] [Algebra O K] [Group G] [AddCommMonoid V] [Module K V]
+    (ρ : Representation K G V) {N : Subgroup G} {b : MonoidAlgebra O G}
+    (hb : ∀ n ∈ N, MonoidAlgebra.of O G n * b = b)
+    (h : ρ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O K) b) = 1) :
+    N ≤ ρ.ker := fun n hn ↦ by
+  have := congrArg (fun x ↦ ρ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O K) x))
+    (hb n hn)
+  simpa [h] using this
+
+end Kernel
 
 section Norm
 

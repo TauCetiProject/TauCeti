@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -41,6 +42,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
 
 * `TauCeti.centerAugmentation_eq_zero_or_one`: over a domain, central idempotents have
   augmentation `0` or `1`.
+* `TauCeti.centerAugmentation_centerMapDomain`: the augmentation is compatible with the map
+  `Z(R[G]) → Z(R[H])` induced by a surjection `G →* H`.
 * `TauCeti.IsBlockIdempotent.eq_of_apply_eq_one`: an `R`-algebra homomorphism `Z(R[G]) → R`
   takes the value `1` at most at one block idempotent.
 * `TauCeti.existsUnique_isBlockIdempotent_apply_eq_one`: over a field and for a finite group, a
@@ -83,6 +86,13 @@ variable {R G}
 theorem centerAugmentation_apply (b : Subalgebra.center R (MonoidAlgebra R G)) :
     centerAugmentation R G b = augmentation R G b := by
   simp [centerAugmentation, lift_one_apply]
+
+/-- The augmentation is compatible with `Z(R[G]) → Z(R[H])`. -/
+theorem centerAugmentation_centerMapDomain {H : Type*} [Monoid H] {f : G →* H}
+    (hf : Function.Surjective f) (b : Subalgebra.center R (MonoidAlgebra R G)) :
+    centerAugmentation R H (centerMapDomain R f hf b) = centerAugmentation R G b := by
+  rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
+    ← augmentation_comp_mapDomainRingHom R f, RingHom.comp_apply, mapDomainRingHom_apply]
 
 /-- Over a domain, the augmentation of a central idempotent is `0` or `1`. -/
 theorem centerAugmentation_eq_zero_or_one [IsDomain R]
