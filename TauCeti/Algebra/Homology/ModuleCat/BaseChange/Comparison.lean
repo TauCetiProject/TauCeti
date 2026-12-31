@@ -5,9 +5,12 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
 public import TauCeti.Algebra.Homology.ModuleCat.Extend
 public import TauCeti.Algebra.Homology.ModuleCat.BaseChange.Canonical
+import TauCeti.Algebra.Homology.Embedding.Extend
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -19,6 +22,13 @@ maps that induce homology isomorphisms before and after scalar extension. A chai
 complex indexed by `ℤ` to the extension by zero of a complex indexed by `ℕ` that is a homology
 isomorphism before and after scalar extension identifies the two base change maps
 (`HomologicalComplex.exists_linearEquiv_comp_homologyBaseChange_eq`).
+
+Next to vanishing differentials, homology is a kernel. If the differentials into degree `j` of two
+complexes vanish, a chain map `φ` that is a quasi-isomorphism in degree `j` after extension of
+scalars to `S` is bijective from the kernel of `S ⊗ d` to that of `S ⊗ d'`, for the differentials
+`d` and `d'` out of degree `j` (`HomologicalComplex.bijOn_ker_baseChange_of_quasiIsoAt`). The case
+of a map from a nonnegative complex to the extension by zero of a complex indexed by `ℕ`, in degree
+zero, is `HomologicalComplex.bijOn_ker_baseChange_extend_of_quasiIsoAt`.
 -/
 
 public section
@@ -165,5 +175,63 @@ theorem exists_linearEquiv_comp_homologyBaseChange_eq
       h₃.symm).trans h₂)
   exact (congrArg (fun y ↦ ι'.hom (A.hom y)) h₁).trans
     (h₂.trans (ι'.toLinearEquiv.apply_symm_apply _))
+
+/-- **Kernels after base change under a quasi-isomorphism.** Let `φ : K ⟶ L` be a chain map between
+complexes of `R`-modules whose differentials into degree `j` vanish. If `φ` is a quasi-isomorphism
+in degree `j` after extension of scalars to `S`, its base change to `S` restricts to a bijection
+between the kernels of the base changes of the differentials out of degree `j`. -/
+theorem bijOn_ker_baseChange_of_quasiIsoAt {K L : HomologicalComplex (ModuleCat.{w} R) c}
+    (φ : K ⟶ L) {i j k : ι} (hi : c.prev j = i) (hk : c.next j = k) (hK : K.d i j = 0)
+    (hL : L.d i j = 0) (S : Type v) [CommRing S] [Algebra R S]
+    [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex c).map φ) j] :
+    Set.BijOn ((φ.f j).hom.baseChange S) (LinearMap.ker ((K.d j k).hom.baseChange S))
+      (LinearMap.ker ((L.d j k).hom.baseChange S)) := by
+  let F := ModuleCat.extendScalars.{u, v, w} (algebraMap R S)
+  let e (N : ModuleCat.{w} R) := (ModuleCat.extendScalarsAlgebraMapIso (S := S) N).toLinearEquiv
+  have h := bijOn_ker_of_quasiIsoAt _ hi hk ((F.mapHomologicalComplex c).map φ)
+    (by rw [Functor.mapHomologicalComplex_obj_d, hK, F.map_zero])
+    (by rw [Functor.mapHomologicalComplex_obj_d, hL, F.map_zero])
+  -- The kernels for `F.map g` and for the base change of `g` correspond under `e`.
+  have hker {M N : ModuleCat.{w} R} (g : M ⟶ N) :
+      Set.BijOn (e M) (LinearMap.ker (F.map g).hom) (LinearMap.ker (g.hom.baseChange S)) :=
+    (e M).toEquiv.bijOn fun z ↦
+      (Eq.congr_left (ModuleCat.baseChange_extendScalarsAlgebraMapIso_hom_apply g z)).trans
+        (LinearEquiv.map_eq_zero_iff (e N))
+  refine (((hker (L.d j k)).comp h).comp ((hker (K.d j k)).symm (e _).toEquiv.invOn)).congr
+    fun w _ ↦ ?_
+  obtain ⟨z, rfl⟩ := (e (K.X j)).surjective w
+  exact (congrArg (fun y ↦ e (L.X j) (F.map (φ.f j) y)) ((e (K.X j)).symm_apply_apply z)).trans
+    (ModuleCat.baseChange_extendScalarsAlgebraMapIso_hom_apply (φ.f j) z).symm
+
+/-- Let `P` be a nonnegative complex of `R`-modules indexed by `ℤ`, `K` a complex indexed by `ℕ`
+and `χ` a chain map from `P` to the extension by zero of `K`. If `χ` is a quasi-isomorphism in
+degree zero after extension of scalars to `S`, the base change to `S` of its component `P⁰ → K⁰`
+restricts to a bijection between the kernels of `S ⊗ P⁰ → S ⊗ P¹` and `S ⊗ K⁰ → S ⊗ K¹`. -/
+theorem bijOn_ker_baseChange_extend_of_quasiIsoAt {P : CochainComplex (ModuleCat.{w} R) ℤ}
+    [P.IsStrictlyGE 0] {K : CochainComplex (ModuleCat.{w} R) ℕ} (χ : P ⟶ K.extend embeddingUpNat)
+    (S : Type v) [CommRing S] [Algebra R S]
+    [QuasiIsoAt (((ModuleCat.extendScalars (algebraMap R S)).mapHomologicalComplex
+      (.up ℤ)).map χ) 0] :
+    Set.BijOn ((χ.f 0 ≫ (K.extendXIso embeddingUpNat (embeddingUpNat_f 0)).hom).hom.baseChange S)
+      (LinearMap.ker ((P.d 0 1).hom.baseChange S))
+      (LinearMap.ker ((K.d 0 1).hom.baseChange S)) := by
+  let L : CochainComplex (ModuleCat.{w} R) ℤ := K.extend embeddingUpNat
+  let e₀ := (K.extendXIso embeddingUpNat (embeddingUpNat_f 0)).toLinearEquiv
+  let e₁ := (K.extendXIso embeddingUpNat (embeddingUpNat_f 1)).toLinearEquiv
+  have h := bijOn_ker_baseChange_of_quasiIsoAt χ (i := -1) (j := 0) (k := 1) (by simp) (by simp)
+    ((P.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _)
+    ((L.isZero_of_isStrictlyGE 0 (-1) (by simp)).eq_of_src _ _) S
+  -- The differential of the extension of `K` out of degree zero is that of `K`.
+  have hd : (K.d 0 1).hom ∘ₗ e₀.toLinearMap = e₁.toLinearMap ∘ₗ (L.d 0 1).hom :=
+    congrArg ModuleCat.Hom.hom
+      (K.extend_d_comp_extendXIso_hom embeddingUpNat (embeddingUpNat_f 0) (embeddingUpNat_f 1)).symm
+  have h' : Set.BijOn (e₀.baseChange R S _ _) (LinearMap.ker ((L.d 0 1).hom.baseChange S))
+      (LinearMap.ker ((K.d 0 1).hom.baseChange S)) :=
+    (e₀.baseChange R S _ _).toEquiv.bijOn fun z ↦ by
+      have hz := LinearMap.congr_fun (congrArg (LinearMap.baseChange S) hd) z
+      rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hz
+      exact (Eq.congr_left hz).trans (LinearEquiv.map_eq_zero_iff (e₁.baseChange R S _ _))
+  exact (h'.comp h).congr fun z _ ↦
+    (LinearMap.congr_fun (LinearMap.baseChange_comp (χ.f 0).hom e₀.toLinearMap) z).symm
 
 end HomologicalComplex
