@@ -55,7 +55,8 @@ theorem submodule (P : Submodule A N) (hP : ∀ n ∈ P, coact (R := R) (C := H)
     letI := P.toComoduleOfTower hP hinj
     IsRelativeHopfModule R H A P :=
   letI := P.toComoduleOfTower hP hinj
-  .of_injective P.subtype (Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj)
+  .of_injective P.subtype ((P.injective_rTensor_subtype_restrictScalars_iff H).mp
+      (Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj))
     ((P.comoduleSubtypeOfTower hP hinj).coact_apply_of_toLinearMap_eq
       (P.comoduleSubtypeOfTower_toLinearMap hP hinj))
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Invariants
 public import TauCeti.LinearAlgebra.Eigenspace.Character
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Submodule
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
 import TauCeti.RingTheory.Idempotents.Module
@@ -30,7 +31,7 @@ faithfully flat over the image of the orbit map, evaluation at `q` is an isomorp
 invariants of the stabilizer of `q` in the fibre of `N` at `q`. The file
 `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Open` gives conditions under which
 the idempotent `e` exists. It is automatically invariant if `H` is faithfully flat over the image of
-the orbit map (`TauCeti.ComoduleAlgebra.mem_coinvariants_of_ker_orbitAlgHom_eq_span`).
+the orbit map (`AlgHom.mem_coinvariants_of_ker_eq_span`).
 
 For `N = M ⊗ W` with a representation `W` of `G`, this is the shape of the formula of Lafforgue and
 Zhu for the part of the cohomology of the stacks of shtukas over an elliptic Langlands parameter
@@ -70,7 +71,7 @@ open scoped TensorProduct Pointwise
 namespace TauCeti.IsRelativeHopfModule
 
 open Comodule (coact fixedSubcomodule tensorPointsRepresentation)
-open ComoduleAlgebra (orbitAlgHom stabilizerHopfIdeal)
+open ComoduleAlgebra (coact_orbitAlgHom orbitAlgHom stabilizerHopfIdeal)
 
 section Eigenspace
 
@@ -164,7 +165,7 @@ stabilizer in `V`. Unlike in
 orbit. -/
 theorem bijOn_setOf_smul_eq :
     Set.BijOn π {n | n ∈ fixedSubcomodule k H N ∧ e • n = n} (fixedSubcomodule k B V) := by
-  have he := ComoduleAlgebra.mem_coinvariants_of_ker_orbitAlgHom_eq_span hidem hI
+  have he := (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span (coact_orbitAlgHom q) hidem hI
   -- The part `P = e N` of `N` over the orbit is a relative Hopf module with the same fibre at `q`.
   let P : Submodule A N := e • ⊤
   have hP {n : N} : n ∈ P ↔ e • n = n := hidem.mem_smul_top_iff_smul_eq_self
@@ -177,11 +178,12 @@ theorem bijOn_setOf_smul_eq :
     exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self e))
   have hinj : Function.Injective ((P.restrictScalars k).subtype.rTensor (H ⊗[k] H)) := by
     -- Multiplication by `e` is a projection of `N` onto `P`.
-    let r : N →ₗ[k] P.restrictScalars k := (smulTopRetraction e : N →ₗ[A] P).restrictScalars k
-    have hr : r ∘ₗ (P.restrictScalars k).subtype = .id :=
-      LinearMap.ext fun p ↦
-        LinearMap.congr_fun (hidem.smulTopRetraction_comp_subtype (S := A) (M := N)) p
-    exact (LinearMap.isPure_of_comp_eq_id hr).rTensor_injective (H ⊗[k] H)
+    have hr : (smulTopRetraction e : N →ₗ[A] P).restrictScalars k ∘ₗ P.subtype.restrictScalars k =
+        .id := by
+      rw [← LinearMap.restrictScalars_comp, hidem.smulTopRetraction_comp_subtype,
+        LinearMap.restrictScalars_id]
+    exact (P.injective_rTensor_subtype_restrictScalars_iff (H ⊗[k] H)).mpr
+      ((LinearMap.isPure_of_comp_eq_id hr).rTensor_injective _)
   let := P.toComoduleOfTower hstab hinj
   have := submodule P hstab hinj
   let i : Comodule.Hom k H P N := P.comoduleSubtypeOfTower hstab hinj
@@ -201,7 +203,8 @@ theorem bijOn_setOf_smul_eq :
     rw [← P.comoduleSubtypeOfTower_apply hstab hinj]
     refine i.mem_fixedSubcomodule_iff_of_injective_rTensor ?_ p
     rw [Submodule.comoduleSubtypeOfTower_toLinearMap]
-    exact Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj
+    exact (P.injective_rTensor_subtype_restrictScalars_iff H).mp
+      (Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj)
   refine ⟨fun n ⟨hn, hen⟩ ↦ hπP ⟨n, hP.mpr hen⟩ ▸ h.mapsTo ((hi ⟨n, hP.mpr hen⟩).mp hn),
     fun n ⟨hn, hen⟩ n' ⟨hn', hen'⟩ hnn' ↦ ?_, fun v hv ↦ ?_⟩
   · exact congrArg Subtype.val (h.injOn (x₁ := ⟨n, hP.mpr hen⟩) (x₂ := ⟨n', hP.mpr hen'⟩)
@@ -218,7 +221,7 @@ character `a ↦ q a`, to the invariants of the stabilizer in `V`. -/
 noncomputable def maxGenCharSpaceFiberEquiv :
     (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a) ≃ₗ[k] fixedSubcomodule k B V :=
   letI := Comodule.Corestrict (M := N) f.toCoalgHom
-  haveI he := ComoduleAlgebra.mem_coinvariants_of_ker_orbitAlgHom_eq_span hidem hI
+  haveI he := (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span (coact_orbitAlgHom q) hidem hI
   haveI h := bijOn_setOf_smul_eq hidem hI hfs hf π hπ
   haveI hmem (n : (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a)) :=
     And.intro n.val.property ((mem_maxGenCharSpace_iff he hidem hI).mp n.property)
