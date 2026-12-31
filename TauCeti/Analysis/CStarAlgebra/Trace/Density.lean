@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
 import Mathlib.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.LeftIdeal
+import TauCeti.Analysis.CStarAlgebra.PedersenIdeal
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
@@ -38,6 +39,8 @@ supported sequences and equal to `∞` elsewhere is densely defined but not semi
   `TauCeti.IsTrace.isDenselyDefined_iff_dense_sqIntegrable`: the three density conditions agree;
   `TauCeti.IsTrace.isDenselyDefined_of_dense_sqIntegrable` is the nontrivial implication.
 * `TauCeti.IsTrace.isDenselyDefined_add`: the sum of densely defined traces is densely defined.
+* `TauCeti.IsTrace.isDenselyDefined_comp`: the pullback of a densely defined trace along a star
+  homomorphism is densely defined.
 * `TauCeti.IsTrace.isSemifinite_of_isDenselyDefined`: a densely defined lower semicontinuous trace
   is semifinite.
 
@@ -130,6 +133,21 @@ theorem isDenselyDefined_add {σ : B → ℝ≥0∞} (hτ : IsTrace τ) (hσ : I
   exact mem_finitePart.2 ⟨(mem_finitePart.1 hb).1, ENNReal.add_lt_top.2
     ⟨(hτ.mono (mem_finitePart.1 hb).1 hba).trans_lt (mem_finitePart.1 ha).2,
       (mem_finitePart.1 hb).2⟩⟩
+
+/-- **Pullbacks of densely defined traces.** If the trace `τ` on `B` is densely defined, so is
+`τ ∘ φ` for every star homomorphism `φ : A → B`: `φ` maps the Pedersen ideal of `A`, which is dense
+in `A`, into that of `B`, which lies in the dense ideal `𝔪_τ`. -/
+theorem isDenselyDefined_comp {A F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (φ : F) : IsDenselyDefined (τ ∘ φ) := by
+  have hI : Dense (hτ.domainIdeal : Set B) := by
+    rw [hτ.coe_domainIdeal]
+    exact hd.dense_domain
+  refine (hτ.comp φ).isDenselyDefined_of_dense_sqIntegrable (dense_pedersenIdeal.mono fun x hx ↦ ?_)
+  have hφx : φ x ∈ domain τ := hτ.mem_domainIdeal.1 <|
+    pedersenIdeal_le_of_dense hI ((TwoSidedIdeal.mem_comap φ).1 (pedersenIdeal_le_comap φ hx))
+  simpa only [mem_sqIntegrable, Function.comp_apply, map_mul, map_star] using
+    hτ.domain_subset_sqIntegrable hφx
 
 /-- **Density gives semifiniteness** for lower semicontinuous traces (Dixmier 1963, Remarque 3,
 pp. 227–228): `τ(x) = sup{τ(y) : y ∈ B₊, y ≤ x, τ(y) < ∞}` for every `x ∈ B₊`. -/

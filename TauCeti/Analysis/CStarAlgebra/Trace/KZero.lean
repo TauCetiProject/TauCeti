@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Trace.Bounded
 public import TauCeti.Analysis.CStarAlgebra.Trace.Density
 public import TauCeti.Analysis.CStarAlgebra.Trace.Matrix.Projection
 public import TauCeti.Analysis.CStarAlgebra.TracePairing.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 
 /-!
 # The pairing of a densely defined trace with the projection `K₀`-group
@@ -27,12 +28,12 @@ Lemma 4.11, `TauCeti.IsTrace.sum_map_lt_top_of_isStarProjection`), so the real p
 additive map `V(B) →+ ℝ` and extend to the **trace homomorphism**
 `τ_* : K₀(B) →+ ℝ` on the projection `K₀`-group (`TauCeti.IsTrace.kZeroPairing`), with
 `τ_*([e] - [f]) = τ_n(e) - τ_m(f)` (Thomsen [WTK], formula (4.1)). For unital `B` the projection
-`K₀`-group is the operator `K₀`-group. The homomorphism is positive on classes of projections,
-and strictly positive on nonzero projections when `τ` is faithful. It extends the pairing
-`TauCeti.PositiveTracialFunctional.kZeroPairing` of positive tracial functionals: a trace that is
-finite on `B₊` has the pairing of its positive tracial functional. It is natural,
-`(τ ∘ φ)_* = τ_* ∘ φ_*` for a star homomorphism `φ` along which `τ ∘ φ` is densely defined, and
-additive and positively homogeneous in `τ`.
+`K₀`-group is the operator `K₀`-group. The homomorphism is positive on the cone `K₀(B)⁺` of
+classes of projections, and strictly positive on nonzero projections when `τ` is faithful. It
+extends the pairing `TauCeti.PositiveTracialFunctional.kZeroPairing` of positive tracial
+functionals: a trace that is finite on `B₊` has the pairing of its positive tracial functional.
+It is natural, `(τ ∘ φ)_* = τ_* ∘ φ_*` for every star homomorphism `φ` into `B`, and additive and
+positively homogeneous in `τ`.
 
 The construction follows that of the trace pairing `TauCeti.ProjectionKZero.tracePairing` of a
 tracial additive map: both are the diagonal sum `TauCeti.ProjectionMonoid.diagSumHom` on `V(B)`,
@@ -48,6 +49,8 @@ finiteness of Lemma 4.11 is what makes the real parts additive.
 ## Main statements
 
 * `TauCeti.IsTrace.kZeroPairing_of`, `TauCeti.IsTrace.kZeroPairing_of_mk`: `τ_* [p] = τ_n(p)`.
+* `TauCeti.IsTrace.kZeroPairing_nonneg_of_mem_positiveCone`: `0 ≤ τ_* x` for `x ∈ K₀(B)⁺`.
+* `TauCeti.IsTrace.kZeroPairing_orderUnit`: `τ_* [1] = τ(1)` for unital `B`.
 * `TauCeti.IsTrace.kZeroPairing_of_mk_pos`: `0 < τ_* [p]` for a faithful `τ` and `p ≠ 0`.
 * `TauCeti.IsTrace.kZeroPairing_eq_kZeroPairing_toPositiveTracialFunctional`: a bounded trace has
   the pairing of its positive tracial functional.
@@ -138,6 +141,14 @@ theorem kZeroPairing_of_mk_nonneg (hτ : IsTrace τ) (hd : IsDenselyDefined τ) 
   rw [kZeroPairing_of_mk]
   exact ENNReal.toReal_nonneg
 
+/-- **Positivity on the cone.** The trace homomorphism is nonnegative on the positive cone of
+`K₀(B)`. -/
+theorem kZeroPairing_nonneg_of_mem_positiveCone (hτ : IsTrace τ) (hd : IsDenselyDefined τ)
+    {x : ProjectionKZero B} (hx : x ∈ ProjectionKZero.positiveCone B) :
+    0 ≤ hτ.kZeroPairing hd x := by
+  obtain ⟨k, p, hp, rfl⟩ := ProjectionKZero.mem_positiveCone_iff_exists_mk.1 hx
+  exact hτ.kZeroPairing_of_mk_nonneg hd hp
+
 /-- **Faithfulness.** For a faithful densely defined trace, the trace homomorphism is strictly
 positive on the class of every nonzero matrix projection. -/
 theorem kZeroPairing_of_mk_pos (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (hf : IsFaithful τ)
@@ -161,6 +172,14 @@ theorem kZeroPairing_of_mk_one {B : Type*} [CStarAlgebra B] [PartialOrder B] [St
   rw [kZeroPairing_of_mk]
   simp
 
+/-- Over a unital C⋆-algebra, the order unit `[1]` pairs to `τ(1)`. -/
+@[simp]
+theorem kZeroPairing_orderUnit {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    {τ : B → ℝ≥0∞} (hτ : IsTrace τ) (hd : IsDenselyDefined τ) :
+    hτ.kZeroPairing hd (ProjectionKZero.orderUnit B) = (τ 1).toReal := by
+  rw [ProjectionKZero.orderUnit_def, kZeroPairing_of_mk_one, Fintype.card_fin, Nat.cast_one,
+    one_mul]
+
 /-! ### Comparisons -/
 
 /-- **Bounded traces.** A trace that is finite on `B₊` has the trace homomorphism of its positive
@@ -178,13 +197,12 @@ theorem kZeroPairing_eq_kZeroPairing_toPositiveTracialFunctional (hτ : IsTrace 
       rw [hτ.toPositiveTracialFunctional_apply_of_nonneg hfin (hp.diag_nonneg i),
         Complex.ofReal_re]
 
-/-- **Naturality.** For a star homomorphism `φ : A → B` and a densely defined trace `τ` on `B`
-whose pullback `τ ∘ φ` is densely defined, the trace homomorphism of `τ ∘ φ` is that of `τ`
-composed with `φ_* : K₀(A) → K₀(B)`. -/
+/-- **Naturality.** For a star homomorphism `φ : A → B` and a densely defined trace `τ` on `B`, the
+trace `τ ∘ φ` is densely defined and its trace homomorphism is that of `τ` composed with
+`φ_* : K₀(A) → K₀(B)`. -/
 theorem kZeroPairing_comp {F : Type*} [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B]
-    [StarHomClass F A B] (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (φ : F)
-    (hdφ : IsDenselyDefined (τ ∘ φ)) :
-    (hτ.comp φ).kZeroPairing hdφ =
+    [StarHomClass F A B] (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (φ : F) :
+    (hτ.comp φ).kZeroPairing (hτ.isDenselyDefined_comp hd φ) =
       (hτ.kZeroPairing hd).comp (ProjectionKZero.map (NonUnitalStarRingHom.ofClass φ)) := by
   refine GrothendieckAddGroup.addHom_ext fun x ↦ ?_
   induction x using ProjectionMonoid.ind with

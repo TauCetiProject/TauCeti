@@ -90,13 +90,6 @@ theorem matrixTrace_star_mul_self (hτ : IsTrace τ) (x : CStarMatrix n n B) :
   exact Finset.sum_congr rfl fun i _ ↦
     hτ.map_sum_of_nonneg _ fun k _ ↦ star_mul_self_nonneg _
 
-/-- `τ_n(xx⋆) = Σᵢ,ₖ τ(xᵢₖxᵢₖ⋆)`. -/
-theorem matrixTrace_mul_star_self (hτ : IsTrace τ) (x : CStarMatrix n n B) :
-    matrixTrace τ n (x * star x) = ∑ i, ∑ k, τ (x i k * star (x i k)) := by
-  simp only [matrixTrace_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply]
-  exact Finset.sum_congr rfl fun i _ ↦
-    hτ.map_sum_of_nonneg _ fun k _ ↦ mul_star_self_nonneg _
-
 open _root_.Matrix in
 /-- **The trace identity for rectangular matrices**: for a trace `τ` and a matrix `v` over `B`,
 `Σᵢ τ((vᴴ v)ᵢᵢ) = Σₖ τ((v vᴴ)ₖₖ)`. -/
@@ -120,9 +113,9 @@ theorem isTrace_matrixTrace (hτ : IsTrace τ) : IsTrace (matrixTrace τ n) wher
     exact Finset.sum_congr rfl fun i _ ↦
       hτ.map_nnreal_smul_of_nonneg c (CStarMatrix.diag_nonneg_of_nonneg hx i)
   map_star_mul_self x := by
-    rw [hτ.matrixTrace_star_mul_self, hτ.matrixTrace_mul_star_self, Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
-      hτ.map_star_mul_self _
+    simpa only [matrixTrace_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply,
+      Matrix.mul_apply, Matrix.conjTranspose_apply, CStarMatrix.ofMatrix_symm_apply] using
+      hτ.sum_map_conjTranspose_mul_self (CStarMatrix.ofMatrix.symm x)
 
 /-- **`𝔫_{τ_n} = M_n(𝔫_τ)`**: a matrix is square-integrable for the amplification exactly when
 all its entries are square-integrable for `τ` (Thomsen [WTK], Lemma 3.1 (e)). -/

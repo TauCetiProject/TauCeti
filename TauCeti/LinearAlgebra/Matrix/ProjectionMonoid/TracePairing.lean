@@ -54,6 +54,7 @@ type. -/
 private theorem lift_sum_mk {p : Matrix m m R} (hp : IsStarProjection p) :
     lift (fun p _ ↦ ∑ i, f (p i i)) (fun _ _ h ↦ hf h) (mk p hp) = ∑ i, f (p i i) := by
   rw [lift_mk_of_equiv _ _ hp (Fintype.equivFin m)]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply]
   exact (Fintype.equivFin m).symm.sum_comp fun i ↦ f (p i i)
 
 /-- The **diagonal sum** `[p] ↦ ∑ i, f (p i i)` on `V(R)`, as an additive monoid homomorphism,
