@@ -12,10 +12,11 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
+import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
-import TauCeti.Analysis.Convex.Hull
+import TauCeti.Analysis.Convex.Distance
 import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
@@ -44,7 +45,9 @@ For the Hausdorff pseudometric on convex bodies, the Minkowski sum with a fixed 
 image under a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a
 Hausdorff real seminormed space, a point outside a convex body `K` lies outside every body close to
 `K` (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` is an interior point
-of every body close to `K` (`ConvexBody.eventually_mem_interior_of_mem_interior`).
+of every body close to `K` (`ConvexBody.eventually_mem_interior_of_mem_interior`), since the balls
+about nearby points lie in a small neighbourhood of each such body
+(`Convex.mem_closure_of_ball_subset_cthickening`).
 
 ## Main definitions
 
@@ -260,18 +263,15 @@ theorem eventually_notMem_of_notMem {K : ConvexBody V} {x : V} (hx : x ∉ K) :
 `K` in the Hausdorff metric. -/
 theorem eventually_mem_interior_of_mem_interior {K : ConvexBody V} {x : V}
     (hx : x ∈ interior (K : Set V)) : ∀ᶠ L : ConvexBody V in 𝓝 K, x ∈ interior (L : Set V) := by
-  obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hx)
+  obtain ⟨ε, hε, hball⟩ := isOpen_iff.1 isOpen_interior x hx
   filter_upwards [ball_mem_nhds K (half_pos hε)] with L hL
-  have hKL : hausdorffDist (K : Set V) L < ε / 2 := by
-    rw [hausdorffDist_coe]
-    exact Metric.mem_ball'.mp hL
-  have h : Metric.closedBall x (ε / 2) ⊆ closure (convexHull ℝ (L : Set V)) :=
-    TauCeti.closedBall_subset_closure_convexHull_of_forall_exists_dist_le (half_pos hε).le
-      (by rwa [add_halves, K.convex.convexHull_eq]) fun a ha ↦ by
-        obtain ⟨b, hb, hab⟩ := exists_dist_lt_of_hausdorffDist_lt ha hKL hausdorffEDist_ne_top
-        exact ⟨b, hb, (dist_comm b a).trans_le hab.le⟩
-  rw [L.convex.convexHull_eq, L.isClosed.closure_eq] at h
-  exact mem_interior_iff_mem_nhds.2 (mem_of_superset (closedBall_mem_nhds x (half_pos hε)) h)
+  rw [mem_ball', ← hausdorffDist_coe] at hL
+  refine mem_interior.2 ⟨ball x (ε / 2), fun y hy ↦ L.isClosed.closure_subset
+    (L.convex.mem_closure_of_ball_subset_cthickening (half_pos hε) fun z hz ↦ ?_),
+    isOpen_ball, mem_ball_self (half_pos hε)⟩
+  exact thickening_subset_cthickening _ _ <| (mem_thickening_iff_infDist_lt L.nonempty).2 <|
+    (infDist_le_hausdorffDist_of_mem (interior_subset (hball (ball_half_subset y hy hz)))
+      hausdorffEDist_ne_top).trans_lt hL
 
 end Hausdorff
 
