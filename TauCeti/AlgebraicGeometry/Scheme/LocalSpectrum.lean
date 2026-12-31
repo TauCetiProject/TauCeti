@@ -14,6 +14,7 @@ import Mathlib.AlgebraicGeometry.Limits
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
@@ -40,10 +41,12 @@ cover `X` (`Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top`).
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
 
-Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y`
-(`Scheme.Hom.fromSpecStalk_comp_appLE`). Hence if a morphism `f` is constant on the generizations
-of `y`, the germ at `y` of the pullback of a section vanishing at `f y` is nilpotent
-(`Scheme.Hom.isNilpotent_germ_app`).
+Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y` (`Scheme.fromSpecStalk_appLE`),
+and likewise along its composite with any `f : Y ⟶ X` (`Scheme.Hom.fromSpecStalk_comp_appLE`).
+Hence if a morphism `f` is constant on the generizations of `y`, the germ at `y` of the pullback of
+a section vanishing at `f y` is nilpotent (`Scheme.Hom.isNilpotent_germ_app`). Over an affine open
+`U ∋ y`, the map `Γ(Y, U) ⟶ Γ(Spec 𝒪_{Y,y}, ⊤)` is the localization at the prime of `y`
+(`IsAffineOpen.isLocalization_appLE_fromSpecStalk`).
 
 For an affine chart `Spec B ⟶ Z` over `Spec 𝒪_{Y,y}`, the stalk algebra map through `Z`
 agrees with the base map into `B` followed by localization at the chart point
@@ -411,4 +414,33 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : T
 
 end Hom
 
+/-- Pulling a section over an open `U ∋ x` back along `Spec 𝒪_{X,x} ⟶ X` is its germ at `x`
+followed by the identification `𝒪_{X,x} ≅ Γ(Spec 𝒪_{X,x}, ⊤)`. -/
+theorem fromSpecStalk_appLE {X : Scheme.{u}} {x : X} {U : X.Opens} (hx : x ∈ U) :
+    (X.fromSpecStalk x).appLE U ⊤
+        (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hx).ge =
+      X.presheaf.germ U x hx ≫ (Scheme.ΓSpecIso (X.presheaf.stalk x)).inv := by
+  have h := Hom.fromSpecStalk_comp_appLE (𝟙 X) (U := U) hx (by
+    rw [Category.comp_id]
+    exact (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hx).ge)
+  simp only [Category.comp_id, Scheme.Hom.id_app] at h
+  exact h.trans (Category.id_comp _)
+
 end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry
+
+/-- Over an affine open `U` containing `s`, the map `Γ(S, U) ⟶ Γ(Spec 𝒪_{S,s}, ⊤)` induced by
+`Spec 𝒪_{S,s} ⟶ S` is the localization at the prime ideal of `s`. -/
+theorem IsAffineOpen.isLocalization_appLE_fromSpecStalk {S : Scheme.{u}} {U : S.Opens}
+    (hU : IsAffineOpen U) {s : S} (hs : s ∈ U) :
+    letI := ((S.fromSpecStalk s).appLE U ⊤
+      (TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top hs).ge).hom.toAlgebra
+    IsLocalization.AtPrime Γ(Spec (S.presheaf.stalk s), ⊤) (hU.primeIdealOf ⟨s, hs⟩).asIdeal := by
+  rw [Scheme.fromSpecStalk_appLE hs]
+  let := TopCat.Presheaf.algebra_section_stalk S.presheaf ⟨s, hs⟩
+  exact (IsLocalization.isLocalization_iff_of_ringEquiv _
+    (Scheme.ΓSpecIso (S.presheaf.stalk s)).symm.commRingCatIsoToRingEquiv).mp
+    (hU.isLocalization_stalk ⟨s, hs⟩)
+
+end AlgebraicGeometry
