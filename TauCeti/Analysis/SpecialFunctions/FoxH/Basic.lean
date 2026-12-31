@@ -48,6 +48,7 @@ separating-contour integral defining the Fox `H`-function.
 
 ## Main results
 
+* `TauCeti.FoxHParams.log_radius`: `log ρ = ∑ β_j log β_j - ∑ α_j log α_j`.
 * `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`, `TauCeti.FoxHParams.analyticOnNhd_foxHIntegrand`:
   the kernel and the integrand are holomorphic off `leftPoles ∪ rightPoles`.
 * `TauCeti.FoxHParams.finite_leftPoles_inter_le_re`,
@@ -184,6 +185,24 @@ theorem radius_pos : 0 < P.radius := by
       refine Real.rpow_pos_of_pos (P.pos x ?_) _
       simp only [List.mem_append] at hx ⊢
       tauto
+
+/-- The logarithm of the radius `ρ = ∏ β_j^{β_j} / ∏ α_j^{α_j}`. -/
+theorem log_radius :
+    Real.log P.radius = ((P.bTop ++ P.bBot).map fun x => x.2 * Real.log x.2).sum -
+      ((P.aTop ++ P.aBot).map fun x => x.2 * Real.log x.2).sum := by
+  have h (l : List (ℂ × ℝ)) (hl : ∀ x ∈ l, 0 < x.2) :
+      (l.map fun x => x.2 ^ x.2).prod ≠ 0 ∧
+        Real.log (l.map fun x => x.2 ^ x.2).prod = (l.map fun x => x.2 * Real.log x.2).sum := by
+    have h0 : ∀ r ∈ l.map fun x => x.2 ^ x.2, r ≠ 0 := by
+      simpa using fun a b hx => (Real.rpow_pos_of_pos (hl (a, b) hx) b).ne'
+    refine ⟨List.prod_ne_zero fun h => h0 0 h rfl, ?_⟩
+    rw [Real.log_list_prod h0, List.map_map]
+    exact congrArg List.sum (List.map_congr_left fun x hx => Real.log_rpow (hl x hx) _)
+  have hb := h (P.bTop ++ P.bBot) fun x hx =>
+    P.pos x (by simp only [List.mem_append] at hx ⊢; tauto)
+  have ha := h (P.aTop ++ P.aBot) fun x hx =>
+    P.pos x (by simp only [List.mem_append] at hx ⊢; tauto)
+  rw [radius_def, Real.log_div hb.1 ha.1, hb.2, ha.2]
 
 /-! ### Poles -/
 

@@ -314,7 +314,6 @@ theorem
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ]
         W1p V univ cylindricalWeight p,
@@ -406,7 +405,7 @@ theorem
     (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
     (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
     (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
-    huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR
+    huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ hR
     (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
 
 /-- **Floer planes converging to a broken PSS plane are glued solutions, for regular pieces.** Let
@@ -598,7 +597,6 @@ theorem
       ω hH hHs hΛH hK hnd hW hJe hJeper hKW hJet hJeq (fun _ _ ↦ ⟨rfl, rfl⟩) hx hxper hxK hxp
       hxpper hxpK hu huF hv hvp hvF hκ hux hvx hvxp huB hvB hp hpt hJ₁.continuous hGc hJ'c hG'c
       hJC hJ hJ'K hJ'L hG hG'K hG'L
-      (fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKs₂ z y)
       (fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKt₂ z y) hQ hR hw
       hwF hwK hAwxp hwu hdwu hwv hdwv⟩
 

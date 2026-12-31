@@ -474,12 +474,13 @@ theorem hasLaw_backwardMap_backwardCoalescenceTime (hf : Measurable (uncurry f))
   have := hindep.isProbabilityMeasure
   have hU : AEMeasurable (fun ω i => U i ω) P :=
     aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
-  refine ⟨aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x,
-    (hπ.eq_of_tendsto_pow_apply ?_ fun _ hA => ae_of_all _ fun y =>
-      tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x y hA).symm⟩
-  refine fun n => ae_of_all _ fun y => ?_
-  rw [← map_backwardMap_apply hf hindep hlaw hrep n y]
-  exact prob_le_one
+  refine ⟨aemeasurable_backwardMap_toNat_backwardCoalescenceTime hf hU hT x, ?_⟩
+  symm
+  simpa only [measure_univ, one_smul] using
+    hπ.eq_smul_of_tendsto_pow_apply (bound := fun _ ↦ 1) (fun n => ae_of_all _ fun y => by
+      rw [← map_backwardMap_apply hf hindep hlaw hrep n y]
+      exact prob_le_one) (by simp) fun _ hA => ae_of_all _ fun y =>
+      tendsto_pow_apply_backwardCoalescenceTime hf hindep hlaw hrep hT x y hA
 
 end Law
 

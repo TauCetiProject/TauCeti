@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.Combinatorics.SimpleGraph.StrongProduct
+public import TauCeti.Combinatorics.SimpleGraph.ShannonCapacity
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Kronecker
 
 /-!
-# Haemers' rank bound for strong graph powers
+# Haemers' rank bound for strong graph powers and Shannon capacity
 
 A matrix fits a graph if its diagonal entries are nonzero and its entries at distinct
 nonadjacent vertices vanish. Symmetry is not required.
@@ -26,6 +26,11 @@ nonadjacent vertices vanish. Symmetry is not required.
 * For a finite graph, `SimpleGraph.indepNum_strongPow_le_rank_pow` bounds the independence
   number of its `k`-th strong power by the `k`-th power of the rank of any fitting matrix over
   a field. This estimate underlies Haemers' upper bound on Shannon capacity.
+
+* `SimpleGraph.shannonCapacity_le_rank`: **Haemers' rank bound**, `Θ(G) ≤ rank B` for every
+  matrix `B` over a field that fits the finite graph `G`.
+* `SimpleGraph.shannonCapacity_le_card_sub_count_adjSpectrum`: `Θ(G) ≤ n - m(θ)`, where `m(θ)` is
+  the multiplicity of `θ ≠ 0` in the adjacency spectrum of a graph on `n` vertices.
 
 ## References
 
@@ -88,5 +93,28 @@ public theorem indepNum_strongPow_le_rank_pow {K : Type*} [Field K] (G : SimpleG
   obtain ⟨hd, ho⟩ := G.kroneckerPower_fits_strongPow B hdiag hoff k
   refine ((G.strongPow k).indepNum_le_rank (B.kroneckerPower (Fin k)) hd ho).trans ?_
   simpa only [Fintype.card_fin] using B.rank_kroneckerPower_le (Fin k)
+
+/-- **Haemers' rank bound.** If a matrix `B` over a field has nonzero diagonal and vanishes at
+distinct nonadjacent pairs of a finite graph `G`, then the Shannon capacity of `G` is at most the
+rank of `B`. -/
+public theorem shannonCapacity_le_rank (G : SimpleGraph V) {K : Type*} [Field K]
+    (B : Matrix V V K) (hdiag : ∀ x, B x x ≠ 0)
+    (hoff : ∀ x y, x ≠ y → ¬ G.Adj x y → B x y = 0) :
+    G.shannonCapacity ≤ B.rank := by
+  refine G.shannonCapacity_le fun k hk ↦ ?_
+  rw [one_div, Real.rpow_inv_le_iff_of_pos (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+    (by positivity), Real.rpow_natCast]
+  exact_mod_cast G.indepNum_strongPow_le_rank_pow B hdiag hoff k
+
+omit [Finite V] in
+/-- The Shannon capacity of a graph on `n` vertices is at most `n` minus the multiplicity of `θ` in
+the adjacency spectrum, for every `θ ≠ 0`. If `θ` is not an eigenvalue, the bound is `n`. -/
+public theorem shannonCapacity_le_card_sub_count_adjSpectrum [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] [DecidableEq V] {θ : ℝ} (hθ : θ ≠ 0) :
+    G.shannonCapacity ≤ (Fintype.card V : ℝ) - G.adjSpectrum.count θ := by
+  have h := G.shannonCapacity_le_rank (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)
+    (fun x ↦ by simpa using hθ) (fun x y hxy hadj ↦ by simp [hxy, hadj])
+  rwa [G.count_adjSpectrum_eq_card_sub_rank, Nat.cast_sub (Matrix.rank_le_card_width _),
+    sub_sub_cancel]
 
 end SimpleGraph
