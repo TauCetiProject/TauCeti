@@ -225,6 +225,11 @@ theorem IsSigma00.liftN {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.I
     φ.liftN.IsSigma00 := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsSigma00`. -/
+theorem IsSigma00.insertN {n s : ℕ} {p : Fin (n + 1)} {φ : BoundedFormula L2 α β n s}
+    (h : φ.IsSigma00) : (φ.insertN p).IsSigma00 := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsSigma00`. -/
 theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00)
     (τ : Fin s → Fin s') : (φ.renameS τ).IsSigma00 := by
@@ -234,6 +239,11 @@ theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h :
 theorem IsSigma00.liftS {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00) :
     φ.liftS.IsSigma00 := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsSigma00`. -/
+theorem IsSigma00.bindFree {p q n s : ℕ} {φ : BoundedFormula L2 (Fin p) (Fin q) n s}
+    (h : φ.IsSigma00) : φ.bindFree.IsSigma00 := by
+  induction h <;> simp [*]
 
 private theorem isSigma00_allN_imp_lt_iff {n s : ℕ}
     (ts : Fin 2 → L2.Term (α ⊕ Fin (n + 1))) (χ : BoundedFormula L2 α β (n + 1) s) :
@@ -417,6 +427,12 @@ theorem IsArithLevel.liftN {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α �
     (h : φ.IsArithLevel b k) : φ.liftN.IsArithLevel b k := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsArithLevel`. -/
+theorem IsArithLevel.insertN {b : Bool} {k n s : ℕ} {p : Fin (n + 1)}
+    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel b k) :
+    (φ.insertN p).IsArithLevel b k := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsArithLevel`. -/
 theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) (τ : Fin s → Fin s') : (φ.renameS τ).IsArithLevel b k := by
@@ -430,6 +446,16 @@ theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2
 theorem IsArithLevel.liftS {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) : φ.liftS.IsArithLevel b k := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsArithLevel`. -/
+theorem IsArithLevel.bindFree {b : Bool} {k p q n s : ℕ}
+    {φ : BoundedFormula L2 (Fin p) (Fin q) n s} (h : φ.IsArithLevel b k) :
+    φ.bindFree.IsArithLevel b k := by
+  induction h with
+  | sigma00 h => exact .sigma00 h.bindFree
+  | lift _ ih => exact .lift ih
+  | exN _ ih => simpa using .exN ih
+  | allN _ ih => simpa using .allN ih
 
 /-- Existential number closure preserves `IsSigma0 (k + 1)`. -/
 theorem IsArithLevel.exsN {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
@@ -782,6 +808,31 @@ theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α �
       exact (isSigma00_exLtN_iff _).mpr (ih.substBoundN _))
 
 end BoundExN
+
+section LeastWitness
+
+open TauCeti.SecondOrderArithmetic
+
+variable {α : Type u'} {β : Type v'}
+
+/-- `leastWitness` preserves and reflects `IsSetQF`. -/
+@[simp] theorem isSetQF_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSetQF ↔ φ.IsSetQF := by
+  simp only [leastWitness_def, isSetQF_inf_iff, isSetQF_allLtN_iff, isSetQF_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- `leastWitness` preserves and reflects `IsSigma00`. -/
+@[simp] theorem isSigma00_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSigma00 ↔ φ.IsSigma00 := by
+  simp only [leastWitness_def, isSigma00_inf_iff, isSigma00_allLtN_iff, isSigma00_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- Applying `leastWitness` to a `Σ⁰₀` formula yields a `Σ⁰₀` formula. -/
+theorem IsSigma00.leastWitness {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
+    (h : φ.IsSigma00) : φ.leastWitness.IsSigma00 :=
+  isSigma00_leastWitness_iff.mpr h
+
+end LeastWitness
 
 section Witnesses
 

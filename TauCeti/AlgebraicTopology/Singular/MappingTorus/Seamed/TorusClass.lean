@@ -215,8 +215,9 @@ theorem exists_torusClassHom_eq_singularHomologyMap {γ : SeamedPath φ}
 `u : ℝ × ℝ → F` be continuous with the seam relation `u (s, t + 1) = φ (u (s, t))` and periodic in
 `s` with period `T`. Let `p` be the loop of seamed paths `u (T s, ·)` and `q` the loop
 `u (n T s, ·)`, both at `γ`, for an integer `n`. Then the torus class of `q` is `n` times that of
-`p`: the circle of seamed paths tracing `q` is the circle tracing `p` composed with the `n`-fold
-cover `θ ↦ n • θ` of `ℝ / ℤ`, which multiplies the class of the parameter torus by `n`. -/
+`p`: the circle of seamed paths tracing `q` is the circle tracing `p` composed with the map
+`θ ↦ n • θ` of degree `n` from `ℝ / ℤ` to itself, which multiplies the class of the parameter torus
+by `n`. For `n ≠ 0` this map is a covering with `|n|` sheets, and for `n = 0` it is constant. -/
 theorem torusClassHom_ofMul_mk_eq_zsmul_of_apply_add {γ : SeamedPath φ} {u : ℝ × ℝ → F}
     (hu : Continuous u) (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t))) {T : ℝ}
     (hper : ∀ s t, u (s + T, t) = u (s, t)) (n : ℤ) {p q : Ω^ (Fin 1) (SeamedPath φ) γ}

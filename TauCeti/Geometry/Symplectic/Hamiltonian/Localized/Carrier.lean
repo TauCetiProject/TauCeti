@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.AlongMap
+public import TauCeti.Topology.ContinuousMap.ExtendZero
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -59,6 +63,10 @@ is such a family.
   vector fields of the elements of the carrier of `C^n` functions are `C^m`, for `m + 1 ≤ n`, in the
   element, the domain point and the target point together.
 * In `TauCeti.SymplecticForm`,
+  `exists_contDiff_extendZero_eq_hamiltonianVectorField_supportedInCarrierMap`: along the graphs of
+  the maps `w + e x`, these fields form a `C^m` function of `x` and the element of the carrier, with
+  values in the continuous functions on the projection of `C`.
+* In `TauCeti.SymplecticForm`,
   `ae_eq_zero_of_forall_integral_apply_hamiltonianVectorField_eq_zero_of_denseRange`: Hamiltonian
   variations from a family with dense range in `𝓓^{n}_{C}(P × V, ℝ)` detect covector fields along
   a map.
@@ -78,7 +86,7 @@ is such a family.
 public section
 
 open Set Topology Filter MeasureTheory TopologicalSpace
-open scoped Distributions
+open scoped BoundedContinuousFunction Distributions
 
 namespace TauCeti.SymplecticForm
 
@@ -145,6 +153,41 @@ theorem contDiff_hamiltonianVectorField_supportedInCarrierMap (ω : SymplecticFo
       (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
   exact (ω.contDiff_hamiltonianVectorField_uncurry h).comp
     ((contDiff_fst.prodMk contDiff_snd.fst).prodMk contDiff_snd.snd)
+
+/-- **Hamiltonian variations along graphs depend smoothly on the graph and the Hamiltonian.** Let
+`K` be the projection to `P` of the compact set `C`, let `w` be continuous on `K`, let `e` assign
+bounded continuous maps linearly and continuously to the elements of a normed space `X`, as a
+Sobolev embedding does, and let `A z y` be a family of linear maps that is `C^m` in `(z, y)`. For
+`x ∈ X` and `δK` in the separable Banach carrier of `C^n` functions supported in `C`, `m + 1 ≤ n`,
+the field `z ↦ A z (w z + e x z) (X_{δK(z, ·)}(w z + e x z))` is the extension by zero of a
+continuous function on `K`, which is a `C^m` function of `(x, δK)` with values in `C(K, W)`. -/
+theorem exists_contDiff_extendZero_eq_hamiltonianVectorField_supportedInCarrierMap
+    (ω : SymplecticForm V) {m : ℕ∞} (hmn : m + 1 ≤ n) {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {A : P → V → V →L[ℝ] W} (hA : ContDiff ℝ m (Function.uncurry A)) {w : P → V}
+    (hw : ContinuousOn w (Prod.fst '' (C : Set (P × V)))) {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] (e : X →L[ℝ] (P →ᵇ V)) [CompactSpace (Prod.fst '' (C : Set (P × V)))] :
+    ∃ N : X × SupportedInCarrier (P × V) ℝ n C → C(Prod.fst '' (C : Set (P × V)), W),
+      ContDiff ℝ m N ∧ ∀ x h z, (N (x, h)).extendZero z =
+        A z (w z + e x z) (ω.hamiltonianVectorField
+          (fun y ↦ supportedInCarrierMap (P × V) ℝ n C h (z, y)) (w z + e x z)) := by
+  -- The superposition operator of `((δK, z), y) ↦ A z y (X_{δK(z, ·)}(y))` along the graphs of
+  -- `w + e x` over the projection of `C`.
+  let f (q : (SupportedInCarrier (P × V) ℝ n C × P) × V) : W :=
+    A q.1.2 q.2 (ω.hamiltonianVectorField
+      (fun y ↦ supportedInCarrierMap (P × V) ℝ n C q.1.1 (q.1.2, y)) q.2)
+  have hf : ContDiff ℝ m f :=
+    (hA.comp (contDiff_fst.snd.prodMk contDiff_snd)).clm_apply
+      ((ω.contDiff_hamiltonianVectorField_supportedInCarrierMap hmn).comp
+        (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))
+  refine ⟨fun r ↦ ContinuousMap.mkD (fun t ↦ f ((r.2, (t : P)), w t + e r.1 t)) 0,
+    contDiff_iff_contDiffAt.2 fun r ↦ ContinuousMap.contDiffAt_mkD_comp_graph m isOpen_univ
+      hf.contDiffOn hw e (fun _ ↦ mem_univ _) 0, fun x h z ↦ ?_⟩
+  by_cases hz : z ∈ Prod.fst '' (C : Set (P × V))
+  · rw [ContinuousMap.extendZero_of_mem _ hz, ContinuousMap.mkD_apply_of_continuous]
+    exact hf.continuous.comp ((continuous_const.prodMk continuous_subtypeVal).prodMk
+      (hw.domRestrict.add ((e x).continuous.comp continuous_subtypeVal)))
+  · rw [ContinuousMap.extendZero_of_notMem _ hz, ω.hamiltonianVectorField_eq_zero_of_notMem _
+      fun hC ↦ hz ⟨_, hC, rfl⟩, map_zero]
 
 /-- The pairing of a covector field along `u` with the Hamiltonian vector field of a `C^n`
 function `h` supported in `C`, `1 ≤ n`, is bounded on the projection of `C` by `‖η‖` times the
