@@ -47,7 +47,7 @@ theorem ι_powerThickenings (i : ι) :
 
 /-- Every member of the family is supported outside the basic open of `t`. -/
 @[simp]
-theorem powerThickenings_preimage_basicOpen :
+theorem powerThickenings_preimage_basicOpen_eq_bot :
     powerThickenings t n ⁻¹ᵁ PrimeSpectrum.basicOpen t = ⊥ := by
   apply eq_bot_iff.mpr
   intro x hx
@@ -59,9 +59,9 @@ theorem powerThickenings_preimage_basicOpen :
   have hi : (Sigma.ι _ i ≫ powerThickenings t n) ⁻¹ᵁ PrimeSpectrum.basicOpen t = ⊥ := by
     rw [ι_powerThickenings, SpecMap_preimage_basicOpen]
     exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mpr h
-  have hy : y ∈ (Sigma.ι _ i ≫ powerThickenings t n) ⁻¹ᵁ PrimeSpectrum.basicOpen t := hx
-  rw [hi] at hy
-  exact hy
+  erw [Scheme.Hom.comp_preimage] at hi
+  rw [← Scheme.Hom.mem_preimage, hi] at hx
+  exact hx
 
 /-- A global function pulls back to zero precisely when it belongs to every defining
 ideal, with no finiteness condition on the family. -/
@@ -72,31 +72,53 @@ theorem powerThickenings_appTop_eq_zero_iff (r : R) :
       (Sigma.ι (fun j ↦ Spec (.of (R ⧸ Ideal.span {t ^ n j}))) i).appTop
         ((powerThickenings t n).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = 0 ↔
         t ^ n i ∣ r := by
-    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, ι_powerThickenings,
-      ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply,
-      map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective,
-      CommRingCat.ofHom_apply, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    have naturality {S : CommRingCat.{u}} (φ : CommRingCat.of R ⟶ S) :
+        (Spec.map φ).appTop ((Scheme.ΓSpecIso (.of R)).inv r) =
+          (Scheme.ΓSpecIso S).inv (φ r) :=
+      ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality φ).symm r
+    rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, ι_powerThickenings, naturality]
+    rw [map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective]
+    rw [CommRingCat.ofHom_apply, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
   exact ⟨fun h i ↦ (coord i).mp (by rw [h, map_zero]),
     fun h ↦ Scheme.zero_of_zero_cover _ (sigmaOpenCover _) fun i ↦ (coord i).mpr (h i)⟩
 
-/-- Finite families, including the empty family, give quasi-coherent direct images. -/
-theorem isQuasicoherent_powerThickenings {J : Type v} [Finite J] (n : J → ℕ) :
-    (powerThickenings t n).pushforwardStructureAlgebra.X.IsQuasicoherent := by
-  have : IsFinite (powerThickenings t n) := by
-    apply TauCeti.IsFinite.sigmaDesc
-    intro i
-    have : IsClosedImmersion
-        (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {t ^ n i})))) :=
-      IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
-    infer_instance
+/-- A finite family of power thickenings gives a finite morphism. -/
+instance isFinite_powerThickenings {J : Type v} [Finite J] (n : J → ℕ) :
+    IsFinite (powerThickenings t n) := by
+  apply TauCeti.IsFinite.sigmaDesc
+  intro i
+  have : IsClosedImmersion
+      (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {t ^ n i})))) :=
+    IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
   infer_instance
+
+-- Finite families, including the empty family, give quasi-coherent direct images.
+example {J : Type v} [Finite J] (n : J → ℕ) :
+    (powerThickenings t n).pushforwardStructureAlgebra.X.IsQuasicoherent := by
+  infer_instance
+
+/-- A power of the pulled-back section vanishes exactly when every defining power divides it. -/
+theorem powerThickenings_appTop_pow_eq_zero_iff (m : ℕ) :
+    (powerThickenings t n).appTop ((Scheme.ΓSpecIso (.of R)).inv t) ^ m = 0 ↔
+      ∀ i, t ^ n i ∣ t ^ m := by
+  rw [← map_pow, ← map_pow, powerThickenings_appTop_eq_zero_iff]
+
+/-- Nilpotence on the union requires a single power divisible by every defining power. -/
+theorem isNilpotent_powerThickenings_appTop_iff :
+    IsNilpotent ((powerThickenings t n).appTop ((Scheme.ΓSpecIso (.of R)).inv t)) ↔
+      ∃ m, ∀ i, t ^ n i ∣ t ^ m :=
+  exists_congr (powerThickenings_appTop_pow_eq_zero_iff t n)
+
+/-- A uniform bound on the orders gives a vanishing power on the whole union. -/
+theorem powerThickenings_appTop_pow_eq_zero_of_le {N : ℕ} (h : ∀ i, n i ≤ N) :
+    (powerThickenings t n).appTop ((Scheme.ΓSpecIso (.of R)).inv t) ^ N = 0 :=
+  (powerThickenings_appTop_pow_eq_zero_iff t n N).mpr fun i ↦ pow_dvd_pow t (h i)
 
 /-- The first `N` neighbourhoods are annihilated by `t ^ N`, also for `N = 0`. -/
 theorem powerThickenings_appTop_pow_eq_zero (N : ℕ) :
     (powerThickenings t (fun i : Fin N ↦ i.val + 1)).appTop
       ((Scheme.ΓSpecIso (.of R)).inv t) ^ N = 0 := by
-  rw [← map_pow, ← map_pow, powerThickenings_appTop_eq_zero_iff]
-  exact fun i ↦ pow_dvd_pow t i.isLt
+  exact powerThickenings_appTop_pow_eq_zero_of_le t _ fun i ↦ i.isLt
 
 /-- For neighbourhoods of the origin in the affine line, localization of the global
 section ring at the coordinate is zero exactly when the orders are uniformly bounded.
@@ -108,25 +130,23 @@ theorem subsingleton_localization_powerThickenings_X_iff (k : Type u) [CommRing 
         ∃ m, ∀ j, d j ≤ m := by
   let x := (powerThickenings (X : k[X]) d).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X)
   rw [IsLocalization.subsingleton_iff (M := .powers x), ← isNilpotent_iff_zero_mem_powers]
-  dsimp only [x, IsNilpotent]
+  rw [isNilpotent_powerThickenings_appTop_iff]
   refine exists_congr fun m ↦ ?_
-  rw [← map_pow, ← map_pow, powerThickenings_appTop_eq_zero_iff]
   refine forall_congr' fun j ↦ ⟨fun h ↦ le_of_not_gt fun hlt ↦ ?_, pow_dvd_pow X⟩
   simpa using X_pow_dvd_iff.mp h m hlt
 
 /-- Over any nonzero coefficient ring the disjoint union of all positive order
 neighbourhoods of the origin in the affine line has non-quasi-coherent direct image. -/
-theorem not_isQuasicoherent_powerThickenings_X (k : Type u) [CommRing k] [Nontrivial k] :
+theorem not_isQuasicoherent_pushforwardStructureAlgebra_powerThickenings_X
+    (k : Type u) [CommRing k] [Nontrivial k] :
     ¬ (powerThickenings (X : k[X]) Nat.succ).pushforwardStructureAlgebra.X.IsQuasicoherent := by
   intro h
   have hnil := (Scheme.Hom.isNilpotent_app_iff_preimage_basicOpen_eq_bot
     (powerThickenings (X : k[X]) Nat.succ)
     (isAffineOpen_top _) ((Scheme.ΓSpecIso (.of k[X])).inv X)).mpr
-      (by rw [basicOpen_eq_of_affine, powerThickenings_preimage_basicOpen])
-  let x := (powerThickenings (X : k[X]) Nat.succ).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X)
-  obtain ⟨b, hbound⟩ := (subsingleton_localization_powerThickenings_X_iff k Nat.succ).mp
-    ((IsLocalization.subsingleton_iff (M := .powers x)).mpr hnil)
-  exact Nat.not_succ_le_self b (hbound b)
+      (by rw [basicOpen_eq_of_affine, powerThickenings_preimage_basicOpen_eq_bot])
+  obtain ⟨m, hm⟩ := (isNilpotent_powerThickenings_appTop_iff (X : k[X]) Nat.succ).mp hnil
+  simpa using X_pow_dvd_iff.mp (hm m) m (Nat.lt_succ_self m)
 
 end
 

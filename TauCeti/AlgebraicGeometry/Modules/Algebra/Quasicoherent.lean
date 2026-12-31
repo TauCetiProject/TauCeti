@@ -18,10 +18,15 @@ For a quasi-compact quasi-separated morphism `f : X ⟶ S`, the actual direct im
 This bundle supplies the regular-function algebra to constructions requiring quasi-coherence,
 such as algebra pullback and relative spectra.
 
+Whenever `f_* 𝒪_X` is quasi-coherent, the pullback of a function `r` on an affine open
+is nilpotent exactly when the inverse image of `D(r)` is empty.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.isQuasicoherent_pushforwardStructureAlgebra`: the function
   algebra of a quasi-compact quasi-separated (e.g. affine) morphism is quasi-coherent;
+* `AlgebraicGeometry.Scheme.Hom.isNilpotent_app_iff_preimage_basicOpen_eq_bot` gives the
+  nilpotence criterion for a quasi-coherent direct image.
 * `AlgebraicGeometry.Scheme.Hom.isFiniteType_pushforwardStructureAlgebra` and
   `AlgebraicGeometry.Scheme.Hom.isFinitePresentation_pushforwardStructureAlgebra`: the function
   algebra of a finite morphism is of finite type, and of finite presentation when the morphism is
