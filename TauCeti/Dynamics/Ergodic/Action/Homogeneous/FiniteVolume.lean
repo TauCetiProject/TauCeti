@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Group.Action
+import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Dynamics.Ergodic.Action.Map
 
@@ -22,6 +23,10 @@ invariant probability. Ratner's orbit closure and equidistribution theorems
 use these orbits. `Subgroup.HasClosedFiniteVolumeOrbit.map_conj` changes the base
 point and conjugates the acting subgroup. This lets us compare orbits through
 a common point.
+
+`Subgroup.IsClosedConnectedWithClosedFiniteVolumeOrbit` also requires that the subgroup
+be closed and connected. This condition permits comparisons of subgroups by their Lie algebras.
+It is preserved when we translate the point and conjugate the subgroup.
 
 ## References
 
@@ -69,5 +74,26 @@ theorem HasClosedFiniteVolumeOrbit.map_conj [ContinuousConstSMul G X] [Measurabl
     (measure_map_smul_compl_orbit_map_conj g).trans ho, fun l ↦ measurePreserving_smul l _⟩
   rw [TauCeti.MulAction.orbit_smul_of_conjAct_smul_eq (conjAct_smul_eq_map g H)]
   exact hv.isClosed_orbit.smul g
+
+variable [TopologicalSpace G]
+
+/-- A closed connected subgroup whose orbit through `x` is closed and has finite volume. -/
+structure IsClosedConnectedWithClosedFiniteVolumeOrbit (H : Subgroup G) (x : X) : Prop where
+  /-- The subgroup is closed in the ambient group. -/
+  closed : IsClosed (H : Set G)
+  /-- The subgroup is connected in the induced topology. -/
+  connected : ConnectedSpace H
+  /-- The orbit is closed and carries an invariant probability. -/
+  hasClosedFiniteVolumeOrbit : HasClosedFiniteVolumeOrbit H x
+
+/-- Translation of the point and conjugation of the subgroup preserve all three conditions. -/
+theorem IsClosedConnectedWithClosedFiniteVolumeOrbit.map_conj
+    [SeparatelyContinuousMul G] [ContinuousConstSMul G X] [MeasurableConstSMul G X]
+    (hv : IsClosedConnectedWithClosedFiniteVolumeOrbit H x) (g : G) :
+    IsClosedConnectedWithClosedFiniteVolumeOrbit (H.map (MulAut.conj g).toMonoidHom) (g • x) := by
+  refine ⟨isClosed_map_conj hv.closed g, ?_, hv.hasClosedFiniteVolumeOrbit.map_conj g⟩
+  have hc : IsConnected (H : Set G) := isConnected_iff_connectedSpace.mpr hv.connected
+  exact isConnected_iff_connectedSpace.mp
+    ⟨⟨1, one_mem _⟩, isPreconnected_map_conj hc.isPreconnected g⟩
 
 end Subgroup
