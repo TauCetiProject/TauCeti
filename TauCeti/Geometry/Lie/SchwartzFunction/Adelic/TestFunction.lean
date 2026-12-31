@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 public import TauCeti.Geometry.Lie.SchwartzFunction.TestFunction
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
+public import TauCeti.Geometry.Lie.TestFunction.Adelic.Topology
 
 /-!
 # Pure tensors and test functions as adelic Schwartz functions
@@ -17,21 +18,24 @@ space, the space of adelic Schwartz functions is the algebraic tensor product of
 functions on `G` and the locally constant functions with compact support on `Gf`
 (`TauCeti.AdelicSchwartzFunction.tensorEquiv`), with `a ⊗ f` corresponding to
 `(g, h) ↦ a g * f h`. This is an isomorphism of vector spaces only; no topology on the tensor
-product is considered here.
+product is considered here. For a fixed `f` the map `a ↦ a ⊗ f` is continuous
+(`TauCeti.AdelicSchwartzFunction.continuous_tensorEquiv_tmul`).
 
-Hence every adelic test function `C_c^∞(G) ⊗ C_c^∞(Gf)` is an adelic Schwartz function
-(`TauCeti.AdelicSchwartzFunction.ofTestFunction`). The adelic Schwartz functions obtained in this
-way are those with compact support on `G × Gf`. If `G` is compact, they are all adelic Schwartz
-functions (`TauCeti.AdelicSchwartzFunction.testFunctionEquiv`).
+Hence every adelic test function `C_c^∞(G) ⊗ C_c^∞(Gf)` is an adelic Schwartz function, and the
+inclusion is a continuous linear map (`TauCeti.AdelicSchwartzFunction.ofTestFunction`). The adelic
+Schwartz functions obtained in this way are those with compact support on `G × Gf`. If `G` is
+compact, they are all adelic Schwartz functions, and the inclusion is an isomorphism of topological
+vector spaces (`TauCeti.AdelicSchwartzFunction.testFunctionEquiv`).
 
 ## Main definitions
 
 * `TauCeti.AdelicSchwartzFunction.compactlySupportedEquiv`: the adelic Schwartz functions as the
   locally constant functions with compact support from `Gf` to the Schwartz functions on `G`.
 * `TauCeti.AdelicSchwartzFunction.tensorEquiv`: the linear equivalence with the tensor product.
-* `TauCeti.AdelicSchwartzFunction.ofTestFunction`: the inclusion of the adelic test functions.
+* `TauCeti.AdelicSchwartzFunction.ofTestFunction`: the inclusion of the adelic test functions, a
+  continuous linear map.
 * `TauCeti.AdelicSchwartzFunction.testFunctionEquiv`: on a compact group `G` the inclusion is a
-  linear equivalence.
+  continuous linear equivalence.
 
 ## Main results
 
@@ -51,7 +55,7 @@ public section
 
 noncomputable section
 
-open Function LocallyConstant
+open Function LocallyConstant TopologicalSpace
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti.AdelicSchwartzFunction
@@ -141,21 +145,51 @@ theorem induction_on_tmul {p : AdelicSchwartzFunction I H Gf → Prop}
   | tmul a f => exact tmul a f
   | add s t hs ht => rw [map_add]; exact add _ _ hs ht
 
+variable (I H) in
+/-- For a fixed `f` in `C_c^∞(Gf)` the pure tensor `a ⊗ f` depends continuously on the Schwartz
+function `a`. -/
+@[fun_prop]
+theorem continuous_tensorEquiv_tmul (f : compactlySupported ℂ Gf ℂ) :
+    Continuous fun a : LieSchwartzFunction I H ↦ tensorEquiv I H Gf (a ⊗ₜ[ℂ] f) := by
+  -- For `f` of support `C` and level `J`, the map factors through the stage of `C` and `J`.
+  obtain ⟨C, J, hf⟩ := (exists_mem_biInvariantSupportedIn_iff (R := ℂ)).2
+    ⟨(f : LocallyConstant Gf ℂ).isLocallyConstant, mem_compactlySupported.1 f.property⟩
+  let r (a : LieSchwartzFunction I H) : adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf) :=
+    ⟨fun h ↦ (f : LocallyConstant Gf ℂ) h • a,
+      biInvariantSupportedIn.comp_mem hf (T := (· • a)) (zero_smul ℂ _)⟩
+  have hr : Continuous r := (continuous_pi fun h ↦ continuous_const_smul _).subtype_mk _
+  exact ((continuous_ofStage C J).comp hr).congr fun a ↦ ext fun p ↦ by simp [r, mul_comm]
+
 /-! ### Test functions -/
 
 variable [FiniteDimensional ℝ E]
 
 variable (I H Gf) in
-/-- **Adelic test functions are adelic Schwartz functions**: the inclusion of
-`C_c^∞(G) ⊗ C_c^∞(Gf)`, a linear map. -/
-def ofTestFunction : AdelicTestFunction I G Gf →ₗ[ℂ] AdelicSchwartzFunction I H Gf :=
+/-- The linear map underlying `TauCeti.AdelicSchwartzFunction.ofTestFunction`. -/
+private def ofTestFunctionₗ : AdelicTestFunction I G Gf →ₗ[ℂ] AdelicSchwartzFunction I H Gf :=
   (tensorEquiv I H Gf).toLinearMap ∘ₗ
     (LieSchwartzFunction.ofTestFunction I H).toLinearMap.rTensor (compactlySupported ℂ Gf ℂ)
+
+private theorem ofTestFunctionₗ_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf ℂ) :
+    ofTestFunctionₗ I H Gf (a ⊗ₜ[ℂ] f) =
+      tensorEquiv I H Gf (LieSchwartzFunction.ofTestFunction I H a ⊗ₜ[ℂ] f) :=
+  rfl
+
+variable (I H Gf) in
+/-- **Adelic test functions are adelic Schwartz functions**: the inclusion of
+`C_c^∞(G) ⊗ C_c^∞(Gf)`, with its inductive limit topology, into the adelic Schwartz functions is a
+continuous linear map. -/
+def ofTestFunction : AdelicTestFunction I G Gf →L[ℂ] AdelicSchwartzFunction I H Gf where
+  toLinearMap := ofTestFunctionₗ I H Gf
+  cont := (AdelicTestFunction.continuous_iff_continuous_tmul _).2 fun f ↦
+    ((continuous_tensorEquiv_tmul I H f).comp
+      (LieSchwartzFunction.ofTestFunction I H).continuous).congr fun a ↦
+        (ofTestFunctionₗ_tmul a f).symm
 
 theorem ofTestFunction_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf ℂ) :
     ofTestFunction I H Gf (a ⊗ₜ[ℂ] f) =
       tensorEquiv I H Gf (LieSchwartzFunction.ofTestFunction I H a ⊗ₜ[ℂ] f) :=
-  (rfl)
+  ofTestFunctionₗ_tmul a f
 
 /-- The inclusion of the adelic test functions preserves the underlying functions. -/
 @[simp]
@@ -175,16 +209,16 @@ theorem ofTestFunction_injective : Injective (ofTestFunction I H Gf) := fun F F'
 
 /-- **The adelic test functions are the adelic Schwartz functions with compact support.** -/
 theorem mem_range_ofTestFunction_iff {Φ : AdelicSchwartzFunction I H Gf} :
-    Φ ∈ LinearMap.range (ofTestFunction I H Gf) ↔ HasCompactSupport Φ := by
+    Φ ∈ (ofTestFunction I H Gf).range ↔ HasCompactSupport Φ := by
   constructor
   · rintro ⟨F, rfl⟩
-    rw [funext (ofTestFunction_apply F)]
+    rw [ContinuousLinearMap.coe_coe, funext (ofTestFunction_apply F)]
     exact AdelicTestFunction.hasCompactSupport_toFunction F
   · intro hc
     obtain ⟨J, hJ⟩ := Φ.exists_openSubgroup_forall_eq
     obtain ⟨F, hF⟩ := AdelicTestFunction.exists_toFunction_eq hc Φ.contMDiff_slice (J := J)
       fun u hu g h ↦ (hJ u hu g h).2
-    exact ⟨F, ext fun p ↦ by rw [ofTestFunction_apply, hF]⟩
+    exact ⟨F, ext fun p ↦ (ofTestFunction_apply F p).trans (congrFun hF p)⟩
 
 /-- The inclusion of the adelic test functions commutes with the involution. -/
 theorem involution_ofTestFunction (F : AdelicTestFunction I G Gf) :
@@ -197,23 +231,64 @@ theorem involution_ofTestFunction (F : AdelicTestFunction I G Gf) :
 variable [CompactSpace G]
 
 variable (I H Gf) in
-/-- **If `G` is compact, adelic test functions and adelic Schwartz functions agree**, for every
-height: smooth functions on `G × Gf` with a compact finite support and an open level are adelic
-Schwartz functions. -/
-def testFunctionEquiv : AdelicTestFunction I G Gf ≃ₗ[ℂ] AdelicSchwartzFunction I H Gf :=
+/-- The linear equivalence underlying `TauCeti.AdelicSchwartzFunction.testFunctionEquiv`. -/
+private def testFunctionLinearEquiv :
+    AdelicTestFunction I G Gf ≃ₗ[ℂ] AdelicSchwartzFunction I H Gf :=
   ((LieSchwartzFunction.testFunctionEquiv I H).toLinearEquiv.rTensor
     (compactlySupported ℂ Gf ℂ)).trans (tensorEquiv I H Gf)
+
+private theorem testFunctionLinearEquiv_tmul (a : LieTestFunction I G)
+    (f : compactlySupported ℂ Gf ℂ) :
+    testFunctionLinearEquiv I H Gf (a ⊗ₜ[ℂ] f) =
+      tensorEquiv I H Gf (LieSchwartzFunction.testFunctionEquiv I H a ⊗ₜ[ℂ] f) := by
+  simp [testFunctionLinearEquiv]
+
+private theorem continuous_testFunctionLinearEquiv_symm :
+    Continuous (testFunctionLinearEquiv I H Gf).symm := by
+  refine (FinalLocallyConvexTopology.continuous_iff_continuous_comp (stageFamily I H Gf)
+    (testFunctionLinearEquiv I H Gf).symm.toLinearMap).2 fun ⟨C, J⟩ ↦ ?_
+  -- On a stage, `φ` corresponds to a finite sum of `φ s ⊗ e s`, where `s` and `e s` are fixed.
+  obtain ⟨t, e, h⟩ := biInvariantSupportedIn.exists_finset_forall_apply_eq_sum ℂ
+    (LieSchwartzFunction I H) C.isCompact J.isOpen
+  have hsum (φ : adelicSchwartzStage I H (C : Set Gf) (J : Subgroup Gf)) :
+      (testFunctionLinearEquiv I H Gf).symm (ofStage C J φ) =
+        ∑ s ∈ t, (LieSchwartzFunction.testFunctionEquiv I H).symm (φ.val s) ⊗ₜ[ℂ] e s := by
+    rw [LinearEquiv.symm_apply_eq, map_sum]
+    refine ext_slice fun y ↦ ?_
+    simp only [testFunctionLinearEquiv_tmul, ContinuousLinearEquiv.apply_symm_apply, map_sum,
+      slice_tensorEquiv_tmul]
+    rw [slice_eq_slices, slices_ofStage, h φ.val φ.property]
+  refine (continuous_finsetSum t fun s _ ↦ (AdelicTestFunction.continuous_tmul_const (e s)).comp <|
+    (LieSchwartzFunction.testFunctionEquiv I H).symm.continuous.comp <|
+      (continuous_apply s).comp continuous_subtypeVal).congr fun φ ↦ ?_
+  rw [comp_apply, coe_stageFamily]
+  exact (hsum φ).symm
+
+variable (I H Gf) in
+/-- **If `G` is compact, adelic test functions and adelic Schwartz functions are the same
+topological vector space**, for every height: smooth functions on `G × Gf` with a compact finite
+support and an open level are adelic Schwartz functions. -/
+def testFunctionEquiv : AdelicTestFunction I G Gf ≃L[ℂ] AdelicSchwartzFunction I H Gf where
+  toLinearEquiv := testFunctionLinearEquiv I H Gf
+  continuous_toFun := (AdelicTestFunction.continuous_iff_continuous_tmul
+    (testFunctionLinearEquiv I H Gf).toLinearMap).2 fun f ↦
+      ((continuous_tensorEquiv_tmul I H f).comp
+        (LieSchwartzFunction.testFunctionEquiv I H).continuous).congr fun a ↦
+          (testFunctionLinearEquiv_tmul a f).symm
+  continuous_invFun := continuous_testFunctionLinearEquiv_symm
 
 @[simp]
 theorem testFunctionEquiv_apply (F : AdelicTestFunction I G Gf) (p : G × Gf) :
     testFunctionEquiv I H Gf F p = AdelicTestFunction.toFunction I G Gf F p := by
+  -- `testFunctionEquiv` has the underlying function of `testFunctionLinearEquiv` by definition.
+  change testFunctionLinearEquiv I H Gf F p = _
   induction F using TensorProduct.inductionOn with
-  | tmul a f => simp [testFunctionEquiv]
+  | tmul a f => simp [testFunctionLinearEquiv_tmul]
   | add F F' h h' => simp only [map_add, add_apply, Pi.add_apply, h, h']
 
 @[simp]
 theorem toFunction_testFunctionEquiv_symm (Φ : AdelicSchwartzFunction I H Gf) (p : G × Gf) :
     AdelicTestFunction.toFunction I G Gf ((testFunctionEquiv I H Gf).symm Φ) p = Φ p := by
-  rw [← testFunctionEquiv_apply (H := H), LinearEquiv.apply_symm_apply]
+  rw [← testFunctionEquiv_apply (H := H), ContinuousLinearEquiv.apply_symm_apply]
 
 end TauCeti.AdelicSchwartzFunction
