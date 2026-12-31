@@ -11,17 +11,18 @@ public import Mathlib.Topology.GDelta.MetrizableSpace
 import Mathlib.Algebra.MvPolynomial.Cardinal
 import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass.Fibers
-import TauCeti.Topology.MetricSpace.Lipschitz.PointwiseCompact
 
 /-!
 # Namioka's theorem on separate and joint continuity
 
-Let `X` be a locally compact and `Y` a compact space, and let `f : X × Y → Z` be continuous in each
-variable separately, with values in a pseudometrizable space. Then `f` need not be continuous, but
-Namioka's theorem says that it is continuous at every point of `A × Y` for some dense `G_δ` subset
-`A` of `X`. Equivalently, a map from `X` to the continuous functions on `Y` which is continuous for
-pointwise convergence is continuous for uniform convergence at the points of a dense `G_δ` set.
+Let `X` be a locally compact `R₁` space (for example a locally compact Hausdorff space) and `Y` a
+compact space, and let `f : X × Y → Z` be continuous in each variable separately, with values in a
+pseudometrizable space. Then `f` need not be continuous, but Namioka's theorem says that it is
+continuous at every point of `A × Y` for some dense `G_δ` subset `A` of `X`. Equivalently, a map
+from `X` to the continuous functions on `Y` which is continuous for pointwise convergence is
+continuous for uniform convergence at the points of a dense `G_δ` set.
 
 For metrizable `Y` this is a direct application of the Baire category theorem. For general `Y` we
 argue as follows. If a map `f : X → C(Y, ℝ)`, continuous for pointwise convergence, had oscillation
@@ -34,11 +35,13 @@ with `1`-Lipschitz functions.
 
 ## Main results
 
-* `ContinuousMap.dense_setOf_continuousAt_of_forall_continuous_apply`: a map from a locally compact
-  `R₁` space to `C(Y, Z)` which is continuous for pointwise convergence is continuous for uniform
-  convergence at a dense set of points.
-* `exists_isGδ_dense_forall_continuousAt`: a separately continuous function on `X × Y` is jointly
-  continuous at every point of `A × Y` for some dense `G_δ` set `A`.
+* `ContinuousMap.dense_setOfPred_continuousAt_of_forall_continuous_apply`: a map from a locally
+  compact `R₁` space to `C(Y, Z)`, with `Y` compact and `Z` pseudometrizable, which is
+  continuous for pointwise convergence is continuous for uniform convergence at a dense set of
+  points.
+* `exists_isGδ_dense_forall_continuousAt`: a separately continuous function on `X × Y`, with
+  `X` locally compact `R₁`, `Y` compact and pseudometrizable target, is jointly continuous at every
+  point of `A × Y` for some dense `G_δ` set `A`.
 
 ## References
 
@@ -123,8 +126,8 @@ private theorem exists_seq_forall_lt_dist [RegularSpace X] {f : X → C(Y, ℝ)}
       rw [hσ, h, Function.update_of_ne (by omega), ih]
 
 /-- A family of continuous real functions on a compact space, depending continuously on a point of
-a locally compact space for the topology of pointwise convergence, is uniformly almost constant on
-some nonempty open subset of any given one. -/
+a locally compact `R₁` space for the topology of pointwise convergence, is uniformly almost constant
+on some nonempty open subset of any given one. -/
 private theorem exists_isOpen_forall_dist_le [R1Space X] [LocallyCompactSpace X]
     {f : X → C(Y, ℝ)} (hf : ∀ y, Continuous fun x ↦ f x y) {U : Set X} (hU : IsOpen U)
     (hne : U.Nonempty) {ε : ℝ} (hε : 0 < ε) :
@@ -161,7 +164,7 @@ private theorem exists_isOpen_forall_dist_le [R1Space X] [LocallyCompactSpace X]
   exact hlt.not_gt hp
 
 /-- **Namioka's theorem** for real functions. -/
-private theorem dense_setOf_continuousAt_real [R1Space X] [LocallyCompactSpace X]
+private theorem dense_setOfPred_continuousAt_real [R1Space X] [LocallyCompactSpace X]
     {f : X → C(Y, ℝ)} (hf : ∀ y, Continuous fun x ↦ f x y) : Dense {x | ContinuousAt f x} := by
   let O (n : ℕ) : Set X := ⋃₀ {V | IsOpen V ∧
     ∀ x ∈ V, ∀ x' ∈ V, dist (f x) (f x') ≤ 2 * (1 / ((n : ℝ) + 1))}
@@ -182,7 +185,7 @@ namespace ContinuousMap
 `Y` a compact space and `Z` a pseudometrizable space. If `f : X → C(Y, Z)` is continuous for the
 topology of pointwise convergence, then it is continuous for the topology of uniform convergence at
 a dense set of points. This set is a `G_δ` by `IsGδ.setOfPred_continuousAt`. -/
-theorem dense_setOf_continuousAt_of_forall_continuous_apply [R1Space X] [LocallyCompactSpace X]
+theorem dense_setOfPred_continuousAt_of_forall_continuous_apply [R1Space X] [LocallyCompactSpace X]
     [TopologicalSpace Z] [TopologicalSpace.PseudoMetrizableSpace Z] {f : X → C(Y, Z)}
     (hf : ∀ y, Continuous fun x ↦ f x y) : Dense {x | ContinuousAt f x} := by
   let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric Z
@@ -191,21 +194,23 @@ theorem dense_setOf_continuousAt_of_forall_continuous_apply [R1Space X] [Locally
     have hc : Continuous f := continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
     exact dense_univ.mono fun x _ ↦ hc.continuousAt
   -- Test `Z` against the compact space `L` of `1`-Lipschitz functions vanishing at `z₀`.
-  let L := {l : Z → ℝ | LipschitzWith 1 l ∧ l z₀ ∈ ({0} : Set ℝ)}
+  let L := {l : C(Z, ℝ) | LipschitzWith 1 l ∧ l z₀ ∈ ({0} : Set ℝ)}
   have : CompactSpace L :=
-    isCompact_iff_compactSpace.1 (isCompact_singleton.setOf_lipschitzWith_apply_mem 1 z₀)
+    isCompact_iff_compactSpace.1
+      (TauCeti.isCompact_setOf_lipschitzWith_apply_mem 1 z₀ isCompact_singleton)
   have hL : Continuous fun p : L × Z ↦ p.1.val p.2 :=
     continuous_prod_of_continuous_lipschitzWith' _ 1 (fun l ↦ l.property.1)
-      fun z ↦ (continuous_apply z).comp continuous_subtypeVal
+      fun z ↦ (continuous_eval_const z).comp continuous_subtypeVal
   let F (x : X) : C(Y × L, ℝ) := ⟨fun p ↦ p.2.val (f x p.1),
     hL.comp (continuous_snd.prodMk ((f x).continuous.comp continuous_fst))⟩
   have hF : ∀ p, Continuous fun x ↦ F x p := fun p ↦ p.2.property.1.continuous.comp (hf p.1)
-  refine (dense_setOf_continuousAt_real hF).mono fun x hx ↦ ?_
+  refine (dense_setOfPred_continuousAt_real hF).mono fun x hx ↦ ?_
   refine tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg) (fun x' ↦ ?_)
     (tendsto_iff_dist_tendsto_zero.1 hx)
   refine (dist_le dist_nonneg).2 fun y ↦ ?_
-  let l : L := ⟨fun z ↦ dist z (f x y) - dist z₀ (f x y), .of_le_add fun z z' ↦ by
-    linarith [dist_triangle z z' (f x y)], sub_self _⟩
+  let l : L := ⟨⟨fun z ↦ dist z (f x y) - dist z₀ (f x y), by fun_prop⟩, .of_le_add fun z z' ↦ by
+    simp only [coe_mk]
+    linarith [dist_triangle z z' (f x y)], by simp⟩
   simpa [F, l, Real.dist_eq] using dist_apply_le_dist (f := F x') (g := F x) (y, l)
 
 end ContinuousMap
@@ -220,7 +225,7 @@ theorem exists_isGδ_dense_forall_continuousAt [R1Space X] [LocallyCompactSpace 
   let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric Z
   let F (x : X) : C(Y, Z) := ⟨fun y ↦ f (x, y), hY x⟩
   refine ⟨{x | ContinuousAt F x}, .setOfPred_continuousAt F,
-    ContinuousMap.dense_setOf_continuousAt_of_forall_continuous_apply hX, fun x hx y ↦ ?_⟩
+    ContinuousMap.dense_setOfPred_continuousAt_of_forall_continuous_apply hX, fun x hx y ↦ ?_⟩
   have h := ContinuousMap.tendsto_iff_tendstoUniformly.1
     (Tendsto.comp hx (continuousAt_fst (p := (x, y))))
   exact h.tendsto_comp (F x).continuous.continuousAt continuousAt_snd

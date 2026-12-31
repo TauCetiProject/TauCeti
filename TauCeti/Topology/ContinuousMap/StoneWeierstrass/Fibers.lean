@@ -50,6 +50,8 @@ theorem StarSubalgebra.mem_topologicalClosure_iff_forall_apply_eq
   let Φ : C(Quotient r, 𝕜) →⋆ₐ[𝕜] C(Y, 𝕜) := compStarAlgHom' 𝕜 𝕜 q
   let lift (f : C(Y, 𝕜)) (hf : ∀ y y', (∀ f ∈ A, f y = f y') → f y = f y') : C(Quotient r, 𝕜) :=
     ⟨Quotient.lift f hf, f.continuous.quotient_lift hf⟩
+  have hlift (f : C(Y, 𝕜)) (hf) (y : Y) : lift f hf (Quotient.mk r y) = f y := rfl
+  have hΦ (f : C(Y, 𝕜)) (hf) : Φ (lift f hf) = f := ContinuousMap.ext (hlift f hf)
   -- The functions on `Q` whose pullback lies in `A` separate the points of `Q`.
   have hsep : (A.comap Φ).SeparatesPoints := by
     intro a b hab
@@ -58,11 +60,15 @@ theorem StarSubalgebra.mem_topologicalClosure_iff_forall_apply_eq
     obtain ⟨f, hf, hne⟩ : ∃ f ∈ A, f y ≠ f y' := by
       by_contra! h
       exact hab (Quotient.sound h)
-    exact ⟨_, ⟨lift f fun _ _ h ↦ h f hf, show Φ _ ∈ A from hf, rfl⟩, hne⟩
+    have hf' : ∀ y y', (∀ f ∈ A, f y = f y') → f y = f y' := fun _ _ h ↦ h f hf
+    refine ⟨_, ⟨lift f hf', ?_, rfl⟩, ?_⟩
+    · rwa [SetLike.mem_coe, StarSubalgebra.mem_toSubalgebra, StarSubalgebra.mem_comap, hΦ]
+    · simpa only [hlift] using hne
   -- So every continuous function on `Q` is a limit of them; pull back to `Y`.
   have hmem : lift g hg ∈ (A.comap Φ).topologicalClosure := by
     rw [starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep]
     trivial
+  rw [← hΦ g hg]
   exact map_mem_closure (f := Φ) (continuous_precomp q) hmem fun _ h ↦ h
 
 /-- **The Stone–Weierstrass theorem for rational subalgebras.** A continuous real function on a
