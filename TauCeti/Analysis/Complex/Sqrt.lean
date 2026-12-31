@@ -336,6 +336,14 @@ theorem sqrt_ofReal_of_nonpos {x : ℝ} (hx : x ≤ 0) : sqrt x = √(-x) * I :=
 theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
 
+/-- `(1 + √(1 − z))/2` has positive real part. -/
+theorem half_add_sqrt_one_sub_re_pos (z : ℂ) : 0 < (1 / 2 + sqrt (1 - z) / 2).re := by
+  have h := sqrt_re_nonneg (1 - z)
+  have h2 : (1 / 2 + sqrt (1 - z) / 2).re = (1 + (sqrt (1 - z)).re) / 2 := by
+    rw [← add_div, div_ofNat_re, add_re, one_re]
+  rw [h2]
+  positivity
+
 end Complex
 
 namespace Nat

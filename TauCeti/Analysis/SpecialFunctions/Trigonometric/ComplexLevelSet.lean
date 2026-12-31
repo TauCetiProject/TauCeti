@@ -161,4 +161,14 @@ theorem exists_sphere_sin_pi_mul_sub_ne_zero (d c : ℂ) :
   apply mul_left_cancel₀ (show (π : ℂ) ≠ 0 by simp)
   linear_combination -hn
 
+/-- The only zero of sine in the open strip `|Re z| < π` is the origin. -/
+theorem sin_ne_zero_of_abs_re_lt {z : ℂ} (hz : |z.re| < π) (hz₀ : z ≠ 0) : sin z ≠ 0 := by
+  intro hs
+  obtain ⟨n, rfl⟩ := sin_eq_zero_iff.mp hs
+  have hn : n ≠ 0 := by rintro rfl; simp at hz₀
+  have h : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+  simp only [mul_re, intCast_re, ofReal_re, intCast_im, zero_mul, sub_zero, abs_mul,
+    abs_of_pos Real.pi_pos] at hz
+  exact hz.not_ge (le_mul_of_one_le_left Real.pi_pos.le h)
+
 end Complex

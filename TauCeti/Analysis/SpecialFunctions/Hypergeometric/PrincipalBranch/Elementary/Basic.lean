@@ -9,12 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import TauCeti.Analysis.Complex.Sqrt
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Complex.SqrtDeriv
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Quadratic.Transformation
@@ -50,6 +52,8 @@ square root and power, and Mathlib's `Complex.arctan`:
   `a ∉ {0, −1, −2, …}` (15.4.19).
 
 In 15.4.6 and 15.4.17–15.4.19 the regularized forms hold for every `a`.
+The punctured parameter limits in 15.4.17–15.4.19 extend the ordinary identities across exceptional
+lower parameters. At zero in 15.4.19 we take the limit after multiplication by the lower parameter.
 
 The identities with a factor in front of `F` hold for all `z` of the domain, including `z = 0`,
 where the quotient form of the elementary side would be Lean's junk value `0` while
@@ -320,14 +324,6 @@ theorem gaussHypergeometric_sq_15_4_9 {a z : ℂ} (hz : 1 - z ^ 2 ∈ slitPlane)
   have ha' : 2 - 4 * a ≠ 0 := fun h => ha (by linear_combination -h / 4)
   rw [eq_div_iff (mul_ne_zero ha' hz₀), mul_comm, mul_gaussHypergeometric_sq_15_4_9 a hz]
 
-/-- `(1 + √(1 − z))/2` has positive real part. -/
-private theorem half_add_sqrt_one_sub_re_pos (z : ℂ) : 0 < (1 / 2 + sqrt (1 - z) / 2).re := by
-  have h := sqrt_re_nonneg (1 - z)
-  have h2 : (1 / 2 + sqrt (1 - z) / 2).re = (1 + (sqrt (1 - z)).re) / 2 := by
-    rw [← add_div, div_ofNat_re, add_re, one_re]
-  rw [h2]
-  positivity
-
 /-- **DLMF 15.4.17** on the cut plane:
 `F(a, 1/2 + a; 1 + 2a; z) = (1/2 + √(1 − z)/2)^{−2a}` for `1 − z ∈ slitPlane` and
 `1 + 2a ∉ {0, −1, −2, …}`. -/
@@ -362,9 +358,7 @@ theorem gaussHypergeometric_15_4_17 {a z : ℂ} (ha : ∀ k : ℕ, 1 + 2 * a ≠
       linear_combination -hsq] at hw
     have hy1' : ‖1 / 2 - sqrt (1 - w) / 2‖ < 1 := mem_ball_zero_iff.1 hy1
     rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ ha (mem_ball_zero_iff.1 hw1), hw,
-      ← gaussHypergeometric_eq_ordinaryHypergeometric _ _ ha hy1', gaussHypergeometric_def,
-      regularizedGaussHypergeometric_comm, ← gaussHypergeometric_def,
-      gaussHypergeometric_eq_one_sub_cpow_neg _ ha (one_sub_mem_slitPlane_of_norm_lt_one hy1')]
+      ordinaryHypergeometric_eq_one_sub_cpow_neg _ ha hy1']
     congr 1
     ring
 
@@ -389,6 +383,7 @@ theorem regularizedGaussHypergeometric_15_4_17 (a : ℂ) {z : ℂ} (hz : 1 - z �
       (1 / 2 + sqrt (1 - z) / 2) ^ (-(2 * a)) * (Gamma (1 + 2 * a))⁻¹ :=
     (Continuous.const_cpow (by fun_prop) (.inl hx)).mul
       (differentiable_one_div_Gamma.continuous.comp (by fun_prop))
+  rw [div_eq_mul_inv _ (Gamma (1 + 2 * a))]
   refine congrFun (hl.ext_on hdense hr fun a ha => ?_) a
   rw [← div_eq_mul_inv, ← gaussHypergeometric_15_4_17 ha hz, gaussHypergeometric_def,
     mul_div_cancel_left₀ _ (Gamma_ne_zero ha)]
@@ -403,9 +398,11 @@ theorem regularizedGaussHypergeometric_15_4_18 (a : ℂ) {z : ℂ} (hz : 1 - z �
   have h := regularizedGaussHypergeometric_15_4_17 (a - 1 / 2) hz
   rw [show 1 / 2 + (a - 1 / 2) = a by ring, show 1 + 2 * (a - 1 / 2) = 2 * a by ring,
     show -(2 * (a - 1 / 2)) = 1 - 2 * a by ring] at h
-  rw [regularizedGaussHypergeometric_euler, show 2 * a - a - (1 / 2 + a) = -2⁻¹ by ring,
-    show 2 * a - a = a by ring, show 2 * a - (1 / 2 + a) = a - 1 / 2 by ring,
-    regularizedGaussHypergeometric_comm, h, cpow_neg, ← sqrt]
+  have he : 2 * a - a - (1 / 2 + a) = -2⁻¹ := by ring
+  rw [regularizedGaussHypergeometric_euler, he]
+  rw [show 2 * a - a = a by ring, show 2 * a - (1 / 2 + a) = a - 1 / 2 by ring,
+    regularizedGaussHypergeometric_comm, h]
+  rw [cpow_neg, ← sqrt]
   ring
 
 /-- **DLMF 15.4.18** on the cut plane:
@@ -445,5 +442,54 @@ theorem gaussHypergeometric_15_4_19 {a : ℂ} (b : ℂ) {z : ℂ} (ha : ∀ k : 
   have hΓ := Gamma_ne_zero ha
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_15_4_19 a b hz, Gamma_add_one a ha₀]
   field_simp
+
+/-- **DLMF 15.4.17** as a parameter limit, including when `1 + 2a` is a nonpositive integer. -/
+theorem tendsto_gaussHypergeometric_15_4_17 (a : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    Tendsto (fun u => gaussHypergeometric u (1 / 2 + u) (1 + 2 * u) z) (𝓝[≠] a)
+      (𝓝 ((1 / 2 + sqrt (1 - z) / 2) ^ (-(2 * a)))) := by
+  have hc : Continuous fun u : ℂ => (1 / 2 + sqrt (1 - z) / 2) ^ (-(2 * u)) :=
+    Continuous.const_cpow (by fun_prop) (.inl (ne_zero_of_re_pos (half_add_sqrt_one_sub_re_pos z)))
+  refine (hc.continuousWithinAt (x := a)).tendsto.congr' ?_
+  have ht := (((hasDerivAt_id' a).const_mul 2).const_add 1).tendsto_nhdsNE (by norm_num)
+  filter_upwards [ht.eventually (eventually_Gamma_ne_zero_nhdsNE _)] with u hu
+  exact (gaussHypergeometric_15_4_17 (by simpa only [Ne, Gamma_eq_zero_iff, not_exists] using hu)
+    hz).symm
+
+/-- **DLMF 15.4.18** as a parameter limit, including when `2a` is a nonpositive integer. -/
+theorem tendsto_gaussHypergeometric_15_4_18 (a : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    Tendsto (fun u => gaussHypergeometric u (1 / 2 + u) (2 * u) z) (𝓝[≠] a)
+      (𝓝 ((1 / 2 + sqrt (1 - z) / 2) ^ (1 - 2 * a) / sqrt (1 - z))) := by
+  have hc : Continuous fun u : ℂ => (1 / 2 + sqrt (1 - z) / 2) ^ (1 - 2 * u) :=
+    Continuous.const_cpow (by fun_prop) (.inl (ne_zero_of_re_pos (half_add_sqrt_one_sub_re_pos z)))
+  refine ((hc.div_const (sqrt (1 - z))).continuousWithinAt (x := a)).tendsto.congr' ?_
+  have ht := ((hasDerivAt_id' a).const_mul 2).tendsto_nhdsNE (by norm_num)
+  filter_upwards [ht.eventually (eventually_Gamma_ne_zero_nhdsNE _)] with u hu
+  exact (gaussHypergeometric_15_4_18 (by simpa only [Ne, Gamma_eq_zero_iff, not_exists] using hu)
+    hz).symm
+
+/-- **DLMF 15.4.19** as a parameter limit after multiplication by the lower parameter.
+At `a = 0` this gives the coefficient of the possible simple pole. -/
+theorem tendsto_mul_gaussHypergeometric_15_4_19 (a b : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    Tendsto (fun u => u * gaussHypergeometric (u + 1) b u z) (𝓝[≠] a)
+      (𝓝 ((a - (a - b) * z) * (1 - z) ^ (-1 - b))) := by
+  have hc : Continuous fun u : ℂ => (u - (u - b) * z) * (1 - z) ^ (-1 - b) := by fun_prop
+  refine (hc.continuousWithinAt (x := a)).tendsto.congr' ?_
+  filter_upwards [eventually_Gamma_ne_zero_nhdsNE a] with u hu
+  have h : ∀ k : ℕ, u ≠ -k := by simpa only [Ne, Gamma_eq_zero_iff, not_exists] using hu
+  have hu₀ : u ≠ 0 := by simpa using h 0
+  rw [gaussHypergeometric_15_4_19 b h hz]
+  field_simp
+
+/-- **DLMF 15.4.19** as a parameter limit at any nonzero `a`, including negative integers. -/
+theorem tendsto_gaussHypergeometric_15_4_19 {a : ℂ} (b : ℂ) {z : ℂ} (ha : a ≠ 0)
+    (hz : 1 - z ∈ slitPlane) :
+    Tendsto (fun u => gaussHypergeometric (u + 1) b u z) (𝓝[≠] a)
+      (𝓝 ((1 - (1 - b / a) * z) * (1 - z) ^ (-1 - b))) := by
+  have hc : ContinuousAt (fun u : ℂ => (1 - (1 - b / u) * z) * (1 - z) ^ (-1 - b)) a := by
+    fun_prop (disch := assumption)
+  refine hc.continuousWithinAt.tendsto.congr' ?_
+  filter_upwards [eventually_Gamma_ne_zero_nhdsNE a] with u hu
+  exact (gaussHypergeometric_15_4_19 b (by simpa only [Ne, Gamma_eq_zero_iff, not_exists] using hu)
+    hz).symm
 
 end Complex

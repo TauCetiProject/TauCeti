@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.Complex.Sqrt
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary
+import TauCeti.Analysis.Complex.IPow
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.AddSqrt
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Pow
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
@@ -80,33 +82,6 @@ variable {z : ℂ}
 
 /-! ### Argument `−z²` -/
 
-private theorem sqrt_one_add_sq_add_mul_sub (z : ℂ) :
-    (sqrt (1 + z ^ 2) + z) * (sqrt (1 + z ^ 2) - z) = 1 := by
-  linear_combination sq_sqrt (1 + z ^ 2)
-
-private theorem pfaff_neg_sq_arg (z : ℂ) :
-    -z ^ 2 / (-z ^ 2 - 1) = (z / sqrt (1 + z ^ 2)) ^ 2 := by
-  rw [div_pow, sq_sqrt, ← neg_add', neg_div_neg_eq, add_comm]
-
-private theorem one_sub_div_sqrt_sq_mem_slitPlane (hz : 1 + z ^ 2 ∈ slitPlane) :
-    1 - (z / sqrt (1 + z ^ 2)) ^ 2 ∈ slitPlane := by
-  rw [← pfaff_neg_sq_arg]
-  exact one_sub_div_sub_one_mem_slitPlane (by rwa [sub_neg_eq_add])
-
-/-- `(1 + z/√(1 + z²))^s = (√(1 + z²) + z)^s / √(1 + z²)^s`. -/
-private theorem one_add_div_sqrt_cpow (hz : 1 + z ^ 2 ∈ slitPlane) (s : ℂ) :
-    (1 + z / sqrt (1 + z ^ 2)) ^ s = (sqrt (1 + z ^ 2) + z) ^ s / sqrt (1 + z ^ 2) ^ s := by
-  have hS := (sqrt_re_pos_iff _).2 hz
-  have h : 0 ≤ (sqrt (1 + z ^ 2) + z).re := by
-    simpa only [add_comm z] using (add_sqrt_one_add_sq_re_pos hz).le
-  rw [← TauCeti.div_cpow_of_re_nonneg_of_re_pos h hS, add_div,
-    div_self (ne_zero_of_re_pos hS)]
-
-/-- `(1 − z/√(1 + z²))^s = (√(1 + z²) − z)^s / √(1 + z²)^s`. -/
-private theorem one_sub_div_sqrt_cpow (hz : 1 + z ^ 2 ∈ slitPlane) (s : ℂ) :
-    (1 - z / sqrt (1 + z ^ 2)) ^ s = (sqrt (1 + z ^ 2) - z) ^ s / sqrt (1 + z ^ 2) ^ s := by
-  simpa [neg_div, ← sub_eq_add_neg] using one_add_div_sqrt_cpow (z := -z) (by simpa using hz) s
-
 /-- Pfaff's transformation at the argument `−z²`. -/
 private theorem gaussHypergeometric_neg_sq_pfaff (a b c : ℂ) (hz : 1 + z ^ 2 ∈ slitPlane) :
     gaussHypergeometric a b c (-z ^ 2) = sqrt (1 + z ^ 2) ^ (-(2 * a)) *
@@ -117,27 +92,20 @@ private theorem gaussHypergeometric_neg_sq_pfaff (a b c : ℂ) (hz : 1 + z ^ 2 �
     rw [← cpow_add _ _ (ne_zero_of_re_pos hS)]
     ring_nf
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_pfaff a b c
-    (by rwa [sub_neg_eq_add]), pfaff_neg_sq_arg, sub_neg_eq_add, hpow, gaussHypergeometric_def,
-    mul_left_comm]
+    (by rwa [sub_neg_eq_add]), neg_sq_div_neg_sq_sub_one, sub_neg_eq_add, hpow,
+    gaussHypergeometric_def, mul_left_comm]
 
 /-- **DLMF 15.4.11**: `F(−a, a; 1/2; −z²) = ((√(1 + z²) + z)^{2a} + (√(1 + z²) − z)^{2a})/2` for
 `1 + z² ∈ slitPlane`. -/
 theorem gaussHypergeometric_neg_sq_15_4_11 (a : ℂ) (hz : 1 + z ^ 2 ∈ slitPlane) :
     gaussHypergeometric (-a) a (1 / 2) (-z ^ 2) =
       ((sqrt (1 + z ^ 2) + z) ^ (2 * a) + (sqrt (1 + z ^ 2) - z) ^ (2 * a)) / 2 := by
-  have hS : sqrt (1 + z ^ 2) ^ (-(2 * a)) ≠ 0 :=
+  have hS : sqrt (1 + z ^ 2) ^ (2 * a) ≠ 0 :=
     cpow_ne_zero_iff.2 (.inl (ne_zero_of_re_pos ((sqrt_re_pos_iff _).2 hz)))
-  have hinv := inv_eq_of_mul_eq_one_right (sqrt_one_add_sq_add_mul_sub z)
-  have hpow (s : ℂ) : (sqrt (1 + z ^ 2) - z) ^ s = (sqrt (1 + z ^ 2) + z) ^ (-s) := by
-    rw [← hinv, cpow_neg, inv_cpow _ _ (slitPlane_arg_ne_pi ?_)]
-    rw [add_comm]
-    exact mem_slitPlane_iff.2 (.inl (add_sqrt_one_add_sq_re_pos hz))
-  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_comm, ← gaussHypergeometric_def,
-    gaussHypergeometric_neg_sq_pfaff _ _ _ hz, sub_neg_eq_add,
-    gaussHypergeometric_sq_15_4_7 a (one_sub_div_sqrt_sq_mem_slitPlane hz),
-    one_add_div_sqrt_cpow hz, one_sub_div_sqrt_cpow hz, hpow, hpow, neg_neg]
+  rw [gaussHypergeometric_neg_sq_pfaff (-a) a _ hz, sub_eq_add_neg (1 / 2 : ℂ) a]
+  rw [gaussHypergeometric_sq_15_4_7 (-a) (one_sub_div_sqrt_sq_mem_slitPlane hz)]
+  simp only [mul_neg, neg_neg, one_add_div_sqrt_cpow hz, one_sub_div_sqrt_cpow hz]
   field_simp
-  ring
 
 /-- **DLMF 15.4.13**:
 `F(a, 1 − a; 1/2; −z²) = ((√(1 + z²) + z)^{2a − 1} + (√(1 + z²) − z)^{2a − 1})/(2 √(1 + z²))` for
@@ -149,10 +117,11 @@ theorem gaussHypergeometric_neg_sq_15_4_13 (a : ℂ) (hz : 1 + z ^ 2 ∈ slitPla
   -- Euler's transformation takes this to 15.4.11 at `a - 1/2`
   have h := gaussHypergeometric_neg_sq_15_4_11 (a - 1 / 2) hz
   rw [show 2 * (a - 1 / 2) = 2 * a - 1 by ring] at h
-  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_euler, mul_left_comm,
-    ← gaussHypergeometric_def, show 1 / 2 - a = -(a - 1 / 2) by ring,
-    show 1 / 2 - (1 - a) = a - 1 / 2 by ring, h, sub_neg_eq_add,
-    show -(a - 1 / 2) - (1 - a) = -2⁻¹ by ring, cpow_neg, ← sqrt]
+  have he : (1 / 2 : ℂ) - a - (1 - a) = -2⁻¹ := by ring
+  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_euler, he]
+  rw [mul_left_comm, ← gaussHypergeometric_def, ← neg_sub a (1 / 2),
+    show 1 / 2 - (1 - a) = a - 1 / 2 by ring, h]
+  rw [sub_neg_eq_add, cpow_neg, ← sqrt]
   ring
 
 /-- **DLMF 15.4.15**, multiplied out: `(2 − 4a) z F(a, 1 − a; 3/2; −z²)` is
@@ -162,9 +131,11 @@ theorem mul_gaussHypergeometric_neg_sq_15_4_15 (a : ℂ) (hz : 1 + z ^ 2 ∈ sli
       (sqrt (1 + z ^ 2) + z) ^ (1 - 2 * a) - (sqrt (1 + z ^ 2) - z) ^ (1 - 2 * a) := by
   have hS := ne_zero_of_re_pos ((sqrt_re_pos_iff _).2 hz)
   have h := mul_gaussHypergeometric_sq_15_4_9 a (one_sub_div_sqrt_sq_mem_slitPlane hz)
-  rw [one_add_div_sqrt_cpow hz, one_sub_div_sqrt_cpow hz, ← sub_div,
-    eq_div_iff (cpow_ne_zero_iff.2 (.inl hS)), sub_eq_add_neg 1 (2 * a), cpow_add _ _ hS,
-    cpow_one, ← sub_eq_add_neg] at h
+  simp only [one_add_div_sqrt_cpow hz, one_sub_div_sqrt_cpow hz, ← sub_div] at h
+  have he : sqrt (1 + z ^ 2) ^ (1 - 2 * a) =
+      sqrt (1 + z ^ 2) * sqrt (1 + z ^ 2) ^ (-(2 * a)) := by
+    rw [sub_eq_add_neg, cpow_add _ _ hS, cpow_one]
+  rw [eq_div_iff (cpow_ne_zero_iff.2 (.inl hS)), he] at h
   rw [← h, gaussHypergeometric_neg_sq_pfaff _ _ _ hz, show 3 / 2 - (1 - a) = 1 / 2 + a by ring]
   field_simp
 
@@ -184,36 +155,8 @@ theorem gaussHypergeometric_neg_sq_15_4_15 {a : ℂ} (hz : 1 + z ^ 2 ∈ slitPla
 private theorem abs_re_lt_pi (hz : |z.re| < π / 2) : |z.re| < π :=
   hz.trans (half_lt_self Real.pi_pos)
 
-/-- For `|Re z| < π`, `(cos z + i sin z)^s = e^{i s z}`. -/
-private theorem cos_add_I_mul_sin_cpow (hz : |z.re| < π) (s : ℂ) :
-    (cos z + I * sin z) ^ s = exp (s * z * I) := by
-  have h := abs_lt.1 hz
-  rw [mul_comm I, cos_add_sin_I, TauCeti.exp_cpow (by simpa using h.1) (by simpa using h.2.le),
-    mul_assoc]
-
-/-- For `|Re z| < π`, `(cos z − i sin z)^s = e^{−i s z}`. -/
-private theorem cos_sub_I_mul_sin_cpow (hz : |z.re| < π) (s : ℂ) :
-    (cos z - I * sin z) ^ s = exp (-(s * z) * I) := by
-  simpa [← sub_eq_add_neg] using cos_add_I_mul_sin_cpow (z := -z) (by simpa using hz) s
-
-private theorem I_mul_sq (w : ℂ) : (I * w) ^ 2 = -w ^ 2 := by
-  rw [mul_pow, I_sq, neg_one_mul]
-
-private theorem one_add_I_mul_sin_sq (z : ℂ) : 1 + (I * sin z) ^ 2 = cos z ^ 2 := by
-  rw [I_mul_sq, ← sub_eq_add_neg, cos_sq']
-
 private theorem neg_I_mul_sin_sq (z : ℂ) : -(I * sin z) ^ 2 = sin z ^ 2 := by
   rw [I_mul_sq, neg_neg]
-
-/-- For `|Re z| < π/2`, the point `i sin z` lies in the domain `1 + w² ∈ slitPlane`. -/
-private theorem one_add_I_mul_sin_sq_mem_slitPlane (hz : |z.re| < π / 2) :
-    1 + (I * sin z) ^ 2 ∈ slitPlane := by
-  rw [one_add_I_mul_sin_sq, sq]
-  exact TauCeti.mul_mem_slitPlane_of_re_pos (cos_re_pos (abs_lt.1 hz)) (cos_re_pos (abs_lt.1 hz))
-
-private theorem sqrt_one_add_I_mul_sin_sq (hz : |z.re| < π / 2) :
-    sqrt (1 + (I * sin z) ^ 2) = cos z := by
-  rw [one_add_I_mul_sin_sq, sqrt_sq_of_re_pos (cos_re_pos (abs_lt.1 hz))]
 
 /-- **DLMF 15.4.12**: `F(−a, a; 1/2; sin² z) = cos (2 a z)` for `|Re z| < π/2`. -/
 theorem gaussHypergeometric_sin_sq_15_4_12 (a : ℂ) (hz : |z.re| < π / 2) :
@@ -242,10 +185,6 @@ theorem sin_mul_gaussHypergeometric_one_half_one_half_three_halves_sin_sq (hz : 
     log_exp (by simp; linarith [Real.pi_pos]) (by simp; linarith [Real.pi_pos])] at h
   exact mul_right_cancel₀ I_ne_zero (by linear_combination h)
 
-private theorem sin_ne_zero_of_abs_re_lt (hz : |z.re| < π / 2) (hz₀ : z ≠ 0) : sin z ≠ 0 :=
-  left_ne_zero_of_mul
-    ((sin_mul_gaussHypergeometric_one_half_one_half_three_halves_sin_sq hz).symm ▸ hz₀)
-
 /-- **DLMF 15.4.16**, multiplied out:
 `(2 a − 1) sin z F(a, 1 − a; 3/2; sin² z) = sin ((2 a − 1) z)` for `|Re z| < π/2`. -/
 theorem mul_gaussHypergeometric_sin_sq_15_4_16 (a : ℂ) (hz : |z.re| < π / 2) :
@@ -267,35 +206,10 @@ theorem gaussHypergeometric_sin_sq_15_4_16 {a : ℂ} (hz : |z.re| < π / 2) (hz�
     gaussHypergeometric a (1 - a) (3 / 2) (sin z ^ 2) =
       sin ((2 * a - 1) * z) / ((2 * a - 1) * sin z) := by
   have ha' : 2 * a - 1 ≠ 0 := fun h => ha (by linear_combination h / 2)
-  rw [eq_div_iff (mul_ne_zero ha' (sin_ne_zero_of_abs_re_lt hz hz₀)), mul_comm,
+  rw [eq_div_iff (mul_ne_zero ha' (sin_ne_zero_of_abs_re_lt (abs_re_lt_pi hz) hz₀)), mul_comm,
     mul_gaussHypergeometric_sin_sq_15_4_16 a hz]
 
 /-! ### Argument `−tan² z` -/
-
-/-- For `|Re z| < π/2`, `1 + tan² z = cos⁻² z` lies in the slit plane. -/
-private theorem one_sub_I_mul_tan_sq_mem_slitPlane (hz : |z.re| < π / 2) :
-    1 - (I * tan z) ^ 2 ∈ slitPlane := by
-  have hc := cos_re_pos (abs_lt.1 hz)
-  rw [I_mul_sq, sub_neg_eq_add, ← inv_mem_slitPlane_iff,
-    inv_one_add_tan_sq (ne_zero_of_re_pos hc), sq]
-  exact TauCeti.mul_mem_slitPlane_of_re_pos hc hc
-
-/-- For `|Re z| < π/2`, `(1 + i tan z)^s = e^{i s z} / cos^s z`. -/
-private theorem one_add_I_mul_tan_cpow (hz : |z.re| < π / 2) (s : ℂ) :
-    (1 + I * tan z) ^ s = exp (s * z * I) / cos z ^ s := by
-  have hc := cos_re_pos (abs_lt.1 hz)
-  have hre : 0 ≤ (cos z + I * sin z).re := by
-    rw [mul_comm I, cos_add_sin_I, exp_re]
-    exact mul_nonneg (Real.exp_pos _).le (by
-      simpa using (Real.cos_pos_of_mem_Ioo (abs_lt.1 hz)).le)
-  rw [← cos_add_I_mul_sin_cpow (abs_re_lt_pi hz),
-    ← TauCeti.div_cpow_of_re_nonneg_of_re_pos hre hc, add_div,
-    div_self (ne_zero_of_re_pos hc), mul_div_assoc, ← tan_eq_sin_div_cos]
-
-/-- For `|Re z| < π/2`, `(1 − i tan z)^s = e^{−i s z} / cos^s z`. -/
-private theorem one_sub_I_mul_tan_cpow (hz : |z.re| < π / 2) (s : ℂ) :
-    (1 - I * tan z) ^ s = exp (-(s * z) * I) / cos z ^ s := by
-  simpa [← sub_eq_add_neg] using one_add_I_mul_tan_cpow (z := -z) (by simpa using hz) s
 
 /-- **DLMF 15.4.8**: `F(a, 1/2 + a; 1/2; −tan² z) = cos^{2a} z cos (2 a z)` for
 `|Re z| < π/2`. -/
@@ -303,8 +217,8 @@ theorem gaussHypergeometric_neg_tan_sq_15_4_8 (a : ℂ) (hz : |z.re| < π / 2) :
     gaussHypergeometric a (1 / 2 + a) (1 / 2) (-tan z ^ 2) =
       cos z ^ (2 * a) * cos (2 * a * z) := by
   have h := gaussHypergeometric_sq_15_4_7 a (one_sub_I_mul_tan_sq_mem_slitPlane hz)
-  rw [I_mul_sq, one_add_I_mul_tan_cpow hz, one_sub_I_mul_tan_cpow hz, cpow_neg, div_inv_eq_mul,
-    div_inv_eq_mul, neg_mul (2 * a), neg_neg] at h
+  simp only [I_mul_sq, one_add_I_mul_tan_cpow hz, one_sub_I_mul_tan_cpow hz] at h
+  simp only [cpow_neg, div_inv_eq_mul, neg_mul (2 * a), neg_neg] at h
   rw [h, cos.eq_1 (2 * a * z)]
   ring
 
@@ -330,7 +244,7 @@ theorem gaussHypergeometric_neg_tan_sq_15_4_10 {a : ℂ} (hz : |z.re| < π / 2) 
     gaussHypergeometric a (1 / 2 + a) (3 / 2) (-tan z ^ 2) =
       cos z ^ (2 * a) * sin ((1 - 2 * a) * z) / ((1 - 2 * a) * sin z) := by
   have ha' : 1 - 2 * a ≠ 0 := fun h => ha (by linear_combination -h / 2)
-  rw [eq_div_iff (mul_ne_zero ha' (sin_ne_zero_of_abs_re_lt hz hz₀)), mul_comm,
+  rw [eq_div_iff (mul_ne_zero ha' (sin_ne_zero_of_abs_re_lt (abs_re_lt_pi hz) hz₀)), mul_comm,
     mul_gaussHypergeometric_neg_tan_sq_15_4_10 a hz]
 
 /-- The case `a = 1/2` of DLMF 15.4.10, multiplied out: `tan z F(1/2, 1; 3/2; −tan² z) = z` for
