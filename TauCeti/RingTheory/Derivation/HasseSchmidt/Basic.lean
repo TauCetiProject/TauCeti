@@ -1018,7 +1018,7 @@ theorem zerothAlgHom_productMap (D : HasseSchmidtDerivation R A B n)
 /-- The product of two constant Hasse–Schmidt derivations is the constant Hasse–Schmidt derivation
 of their tensor product lift. -/
 @[simp]
-theorem productMap_toHasseSchmidtDerivation (f : A →ₐ[R] B) (g : A' →ₐ[R] B) :
+theorem _root_.AlgHom.productMap_toHasseSchmidtDerivation (f : A →ₐ[R] B) (g : A' →ₐ[R] B) :
     productMap (f.toHasseSchmidtDerivation n) (g.toHasseSchmidtDerivation n) =
       (Algebra.TensorProduct.lift f g (fun _ _ ↦ Commute.all _ _)).toHasseSchmidtDerivation n := by
   ext : 1
