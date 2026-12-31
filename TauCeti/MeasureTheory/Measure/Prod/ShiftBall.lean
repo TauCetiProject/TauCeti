@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
-import TauCeti.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
 # Product measure of a family of translated balls
@@ -49,7 +49,17 @@ theorem volume_prod_setOf_abs_add_sub_lt {X : Type*} [MeasurableSpace X] {μ : M
 section Average
 
 variable {E : Type*} [SeminormedAddCommGroup E] [SecondCountableTopology E] [MeasurableSpace E]
-  [BorelSpace E] (ν ρ : Measure E) [ν.IsAddLeftInvariant]
+  [OpensMeasurableSpace E] [MeasurableAdd E] (ν ρ : Measure E) [ν.IsAddLeftInvariant]
+
+omit [SecondCountableTopology E] [OpensMeasurableSpace E] in
+/-- Tonelli's theorem for the relation `-x + c ∈ S`, which for a ball `S` about `0` bounds the
+distance from `x` to `c`: the masses `ρ {x | -x + c ∈ S}` integrate over `c` against `ν` to
+`ν S * ρ univ`. -/
+private theorem lintegral_measure_setOf_neg_add_mem [SFinite ν] [SFinite ρ] {S : Set E}
+    (hS : MeasurableSet S) (hS' : MeasurableSet {p : E × E | -p.1 + p.2 ∈ S}) :
+    ∫⁻ c, ρ {x | -x + c ∈ S} ∂ν = ν S * ρ univ := by
+  simpa using lintegral_measure_vadd_mem ρ (f := fun x : E ↦ -x) hS'
+    (fun x ↦ measurePreserving_add_left ν (-x)) hS univ
 
 /-- **Averaging the mass of closed balls over their centre.** Let `ν` be an s-finite
 translation-invariant measure on a second-countable seminormed group, for instance a Haar measure on
@@ -60,8 +70,10 @@ s-finiteness hypothesis can be dropped: on `ℝ` with `r = 0` the identity fails
 Lebesgue measure and the other is the counting measure. -/
 theorem lintegral_measure_closedBall [SFinite ν] [SFinite ρ] (r : ℝ) :
     ∫⁻ c, ρ (Metric.closedBall c r) ∂ν = ν (Metric.closedBall 0 r) * ρ univ := by
-  simpa [mul_comm] using
-    lintegral_measure_inter_vadd_neg ν ρ univ (Metric.isClosed_closedBall (x := 0)).measurableSet
+  have hS : IsClosed (Metric.closedBall (0 : E) r) := Metric.isClosed_closedBall
+  rw [← lintegral_measure_setOf_neg_add_mem ν ρ hS.measurableSet
+    (hS.preimage (continuous_fst.neg.add continuous_snd)).measurableSet]
+  simp [Metric.closedBall, dist_eq_norm_neg_add]
 
 /-- **Averaging the mass of balls over their centre.** Let `ν` be a translation-invariant measure on
 a second-countable seminormed group, for instance a Haar measure on a finite-dimensional real normed
@@ -85,8 +97,10 @@ theorem lintegral_measure_ball (r : ℝ) :
       ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hν x).trans_lt hfin.1.lt_top⟩⟩
     have : IsLocallyFiniteMeasure ρ :=
       ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hfin.2 x).lt_top⟩⟩
-    simpa [mul_comm] using
-      lintegral_measure_inter_vadd_neg ν ρ univ (Metric.isOpen_ball (x := 0)).measurableSet
+    have hS : IsOpen (Metric.ball (0 : E) r) := Metric.isOpen_ball
+    rw [← lintegral_measure_setOf_neg_add_mem ν ρ hS.measurableSet
+      (hS.preimage (continuous_fst.neg.add continuous_snd)).measurableSet]
+    simp [Metric.ball, dist_eq_norm_neg_add]
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp
   rcases eq_or_ne ρ 0 with rfl | hρ0

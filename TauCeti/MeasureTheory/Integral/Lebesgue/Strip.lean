@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
@@ -64,21 +65,23 @@ This is the passage from the energy identity on finite rectangles to the energy 
 holomorphic strip or a Floer cylinder, whose energy is the difference of the limiting actions at
 its two ends, and of a Floer half-cylinder at either end.
 
-Let a measure on the strip be invariant under the translation `(s, t) ↦ (s + c, t)` with `c ≠ 0`,
-and let a function have period `c` in the first variable at almost every point of the strip. Its
-integrals over the sets `A × T` define a measure on `ℝ` invariant under translation by `c`. If its
-integral over the strip is finite, this measure is finite and hence zero, by recurrence, so the
-integral over the strip vanishes (`TauCeti.setLIntegral_univ_prod_eq_zero_of_periodic`). For
-Lebesgue measure and a closed strip `ℝ × [a, b]` of the plane, periodicity on the open strip
-`ℝ × (a, b)` is enough (`TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`). For the energy
+Let `μ` be a measure invariant under the translation `(s, t) ↦ (s + c, t)` with `c ≠ 0`, and let a
+function have period `c` in the first variable almost everywhere for the restriction of `μ` to the
+strip `ℝ × T`. Its integrals over the sets `A × T` define a measure on `ℝ` invariant under
+translation by `c`. If its integral over the strip is finite, this measure is finite and hence zero,
+so the integral over the strip vanishes (`TauCeti.setLIntegral_univ_prod_eq_zero_of_periodic`). For
+Lebesgue measure and a closed strip `ℝ × [a, b]` of the plane, periodicity almost everywhere for the
+restriction to the open strip `ℝ × (a, b)` is enough
+(`TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`). For the energy
 density of a Floer cylinder this says that a finite-energy cylinder invariant under a nontrivial
 translation has zero energy.
 
 For a function on `α × ℝ` of period `c` in the second variable, as the energy density of a Floer
-cylinder is, the integrals over all horizontal bands `S × [τ, τ + c]` of width `c` agree
-(`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`), with no measurability, s-finiteness, or sign
-assumption. It is enough that the function is periodic over almost every point of `S`. Likewise,
-translating `T` by a period does not change the integral
+cylinder is, the integrals over all horizontal bands `S × [τ, τ + c]` agree
+(`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`), with no measurability or s-finiteness
+assumption; for `c ≤ 0` the bands are null or empty and both integrals vanish. It is enough that the
+function is periodic almost everywhere for the restriction of the product measure to `S × ℝ`.
+Likewise, translating `T` by a period does not change the integral
 (`TauCeti.setLIntegral_prod_preimage_add_eq_of_periodic`); this moves the energy of a Floer
 half-cylinder between the strips `[-1, 0]` and `[0, 1]`.
 
@@ -345,27 +348,10 @@ theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [Me
 
 /-! ### Periodic functions on a strip -/
 
-/-- A finite measure on `ℝ` invariant under the translation by some `c ≠ 0` is zero: by recurrence,
-a period interval of positive measure would contain two points differing by a nonzero multiple of
-`c`. -/
-private theorem eq_zero_of_measurePreserving_add_right {ρ : Measure ℝ} [IsFiniteMeasure ρ] {c : ℝ}
-    (hc : c ≠ 0) (hρ : MeasurePreserving (· + c) ρ ρ) : ρ = 0 := by
-  have hc' : 0 < |c| := abs_pos.2 hc
-  rw [← Measure.measure_univ_eq_zero, ← iUnion_Ioc_add_zsmul hc' 0]
-  refine measure_iUnion_null fun n ↦ ?_
-  by_contra h
-  obtain ⟨x, hx, m, hm, hmx⟩ :=
-    hρ.exists_mem_iterate_mem measurableSet_Ioc.nullMeasurableSet h
-  rw [add_right_iterate, add_smul, one_smul, ← add_assoc] at hmx
-  rw [add_smul, one_smul, ← add_assoc] at hx
-  have hlt : |m • c| < |c| := abs_lt.2 ⟨by linarith [hx.2, hmx.1], by linarith [hx.1, hmx.2]⟩
-  rw [abs_nsmul] at hlt
-  exact hlt.not_ge (le_self_nsmul hc'.le hm)
-
 /-- **Periodic functions on a strip.** Let `μ` be a measure on `ℝ × β` invariant under the
 translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`, and let `f` satisfy `f (s + c, t) = f (s, t)`
-at almost every point of a strip `ℝ × T`. If the integral of `f` over the strip is finite, then it
-is zero. No measurability of `f` or `T` is assumed. -/
+almost everywhere for the restriction of `μ` to a strip `ℝ × T`. If the integral of `f` over the
+strip is finite, then it is zero. No measurability of `f` or `T` is assumed. -/
 theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace β]
     {μ : Measure (ℝ × β)} {T : Set β} {f : ℝ × β → ℝ≥0∞} {c : ℝ} (hc : c ≠ 0)
     (hμ : MeasurePreserving (fun z : ℝ × β ↦ (z.1 + c, z.2)) μ μ)
@@ -385,14 +371,18 @@ theorem setLIntegral_univ_prod_eq_zero_of_periodic {β : Type*} [MeasurableSpace
     exact (lintegral_congr_ae (ae_restrict_of_ae_restrict_of_subset
       (prod_mono (subset_univ _) subset_rfl) hf)).symm.trans
         (hμ.setLIntegral_comp_preimage_emb hshift f (A ×ˢ T))
-  rw [← hρ .univ, eq_zero_of_measurePreserving_add_right hc hinv, FunLike.coe_zero,
-    Pi.zero_apply]
+  rw [← hρ .univ, Measure.measure_univ_eq_zero]
+  -- A nonzero finite measure on `ℝ` is not invariant under a nontrivial translation.
+  by_contra h
+  have : NeZero ρ := ⟨h⟩
+  exact hc (ρ.eq_of_map_add_const_eq (by simpa using hinv.map_eq))
 
 /-- **Periodic functions on a closed strip of the plane.** Let `c ≠ 0` and `f (s + c, t) = f (s, t)`
-for all `s` and all `t` in the open interval `(a, b)`. If the integral of `f` over the closed strip
-`ℝ × [a, b]` is finite, then it is zero. No measurability of `f` is assumed. -/
+almost everywhere for the restriction of Lebesgue measure to the open strip `ℝ × (a, b)`. If the
+integral of `f` over the closed strip `ℝ × [a, b]` is finite, then it is zero. No measurability of
+`f` is assumed. -/
 theorem setLIntegral_univ_prod_Icc_eq_zero_of_periodic {f : ℝ × ℝ → ℝ≥0∞} {a b c : ℝ} (hc : c ≠ 0)
-    (hf : ∀ s, ∀ t ∈ Ioo a b, f (s + c, t) = f (s, t))
+    (hf : ∀ᵐ z ∂volume.restrict ((univ : Set ℝ) ×ˢ Ioo a b), f (z.1 + c, z.2) = f z)
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc a b, f z ≠ ∞) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc a b, f z = 0 := by
   -- The open and closed strips differ by the null set `ℝ × {a, b}`.
@@ -401,30 +391,28 @@ theorem setLIntegral_univ_prod_Icc_eq_zero_of_periodic {f : ℝ × ℝ → ℝ�
     exact Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Icc
   refine setLIntegral_univ_prod_eq_zero_of_periodic hc
     ((measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)) ?_ hfin
-  rw [← Measure.restrict_congr_set hae]
-  exact (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Ioo)).mono
-    fun z hz ↦ hf z.1 z.2 hz.2
+  rwa [← Measure.restrict_congr_set hae]
 
-/-- **Translating by a period over part of the strip.** If `g (s, ·)` has period `c` for almost
-every `s ∈ S`, the integral of `g` over `S × (T - c)` is its integral over `S × T`, for every
-`T ⊆ ℝ` and every measure `μ` on `α`. No measurability of `g`, `S` or `T` and no s-finiteness of
-`μ` is needed. -/
+/-- **Translating by a period over part of the strip.** If `g (s, t + c) = g (s, t)` almost
+everywhere for the restriction of the product measure to `S × ℝ`, the integral of `g` over
+`S × (T - c)` is its integral over `S × T`, for every `T ⊆ ℝ` and every measure `μ` on `α`. No
+measurability of `g`, `S` or `T` and no s-finiteness of `μ` is needed. -/
 theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
-    (hper : ∀ᵐ s ∂μ.restrict S, ∀ t, g (s, t + c) = g (s, t)) (T : Set ℝ) :
+    (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + c) = g z) (T : Set ℝ) :
     ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g z ∂μ.prod volume = ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
   rw [← setLIntegral_prod_preimage_add_right μ volume c S T]
-  have hfst : MapsTo Prod.fst (S ×ˢ ((· + c) ⁻¹' T)) S := fun _ hz ↦ hz.1
-  exact lintegral_congr_ae (((Measure.quasiMeasurePreserving_fst.restrict hfst).ae hper).mono
-    fun z hz ↦ (hz z.2).symm)
+  exact lintegral_congr_ae ((ae_restrict_of_ae_restrict_of_subset
+    (prod_mono subset_rfl (subset_univ _)) hper).mono fun _ hz ↦ hz.symm)
 
-/-- **Functions periodic in the second variable.** If `g (s, ·)` has period `c` for almost every
-`s ∈ S`, the integrals of `g` over all horizontal bands `S × [τ, τ + c]` of width `c` agree, for any
-measure `μ` on `α` and any `S : Set α`. No measurability, s-finiteness, or sign assumption is
-needed. -/
+/-- **Functions periodic in the second variable.** If `g (s, t + c) = g (s, t)` almost everywhere
+for the restriction of the product measure to `S × ℝ`, the integrals of `g` over all horizontal bands
+`S × [τ, τ + c]` agree, for any measure `μ` on `α` and any `S : Set α`. No measurability or
+s-finiteness is needed. The bands have width `c` if `c ≥ 0`; for `c ≤ 0` they are null or empty, and
+both integrals are zero. -/
 theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
-    (hper : ∀ᵐ s ∂μ.restrict S, ∀ t, g (s, t + c) = g (s, t)) (τ₁ τ₂ : ℝ) :
+    (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + c) = g z) (τ₁ τ₂ : ℝ) :
     ∫⁻ z in S ×ˢ Icc τ₁ (τ₁ + c), g z ∂μ.prod volume =
       ∫⁻ z in S ×ˢ Icc τ₂ (τ₂ + c), g z ∂μ.prod volume := by
   rw [setLIntegral_congr (Measure.set_prod_ae_eq .rfl Ioc_ae_eq_Icc.symm),
@@ -434,17 +422,26 @@ theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace �
   let ρ : Measure ℝ := (((μ.prod volume).restrict (S ×ˢ univ)).withDensity g).snd
   have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in S ×ˢ A, g z ∂μ.prod volume := by
     rw [Measure.snd_withDensity_restrict_set_prod_apply _ g S univ hA, inter_univ]
-  -- Both intervals are fundamental domains for the translations by multiples of `c`.
+  -- The measure `ρ` is invariant under translation by `c`, hence by all integer multiples of `c`.
+  have hinv : MeasurePreserving (· + c) ρ ρ :=
+    ⟨measurable_add_const c, Measure.ext fun A hA ↦ by
+      rw [Measure.map_apply (measurable_add_const c) hA, hρ (measurable_add_const c hA), hρ hA]
+      exact setLIntegral_prod_preimage_add_eq_of_periodic hper A⟩
+  have hnat (n : ℕ) : MeasurePreserving (MeasurableEquiv.addRight (n • c)) ρ ρ := by
+    have h := hinv.iterate n
+    rw [add_right_iterate] at h
+    exact h
+  -- Both intervals are fundamental domains for these translations.
   have : VAddInvariantMeasure (AddSubgroup.zmultiples c) ℝ ρ := by
     refine ⟨fun ⟨x, hx⟩ A hA ↦ ?_⟩
-    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hx
-    have hpre : (fun t : ℝ ↦ (⟨n • c, hx⟩ : AddSubgroup.zmultiples c) +ᵥ t) ⁻¹' A =
-        (· + n • c) ⁻¹' A := by
+    have hpre : (fun t : ℝ ↦ (⟨x, hx⟩ : AddSubgroup.zmultiples c) +ᵥ t) ⁻¹' A = (· + x) ⁻¹' A := by
       ext t
       simp only [mem_preimage, AddSubgroup.mk_vadd, vadd_eq_add, add_comm]
-    rw [hpre, hρ (measurable_add_const _ hA), hρ hA]
-    exact setLIntegral_prod_preimage_add_eq_of_periodic (hper.mono fun s hs ↦
-      Periodic.zsmul (f := fun t ↦ g (s, t)) hs n) A
+    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hx
+    rw [hpre]
+    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+    · simpa using (hnat m).measure_preimage hA.nullMeasurableSet
+    · simpa [sub_eq_add_neg] using (hnat m).symm.measure_preimage hA.nullMeasurableSet
   rw [← hρ measurableSet_Ioc, ← hρ measurableSet_Ioc]
   exact (isAddFundamentalDomain_Ioc hc τ₁ ρ).measure_eq (isAddFundamentalDomain_Ioc hc τ₂ ρ)
 

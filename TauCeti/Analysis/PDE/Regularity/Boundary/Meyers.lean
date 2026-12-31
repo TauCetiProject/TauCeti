@@ -89,7 +89,7 @@ The local estimate up to the boundary
 (`TauCeti.PDE.exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence`) bounds the
 `(2+ε)`-mean of the gradient of the zero extension of `u` on every ball `B(y, r₀/2)` by its
 `L²` mean and the `(2+ε)`-mean of `F` on `B(y, r₀)`. Integrating over all centres `y`
-(`TauCeti.lintegral_rpow_le_of_forall_setLAverage_rpow_le`) turns it into a global bound that
+(`TauCeti.lintegral_rpow_le_of_ae_setLAverage_rpow_le`) turns it into a global bound that
 still involves the `L²` norm of the gradient. The energy estimate `λ ‖∇u‖₂ ≤ ‖F‖₂`, from testing
 the equation with `u`, removes it from the right-hand side.
 
@@ -215,9 +215,9 @@ theorem exists_lintegral_enorm_gradient_rpow_le_divergence :
       (ae_of_all _ fun x => by
         by_cases hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι)) <;> simp [k, hx]) hr
   -- Meyers' estimates on the balls of radius `r₀` integrate to a global one.
-  have hglob := lintegral_rpow_le_of_forall_setLAverage_rpow_le (μ := mu) (g := g) (k := k)
-    two_pos (by linarith : (2 : ℝ) ≤ 2 + ε) hr₀ (C := C)
-    fun y => hC h hK ha hF hu hdens le_rfl (x₀ := y)
+  have hglob := lintegral_rpow_le_of_ae_setLAverage_rpow_le (μ := mu) (g := g) (k := k)
+    two_pos (by linarith : (2 : ℝ) ≤ 2 + ε) hr₀ measure_ball_lt_top.ne (C := C)
+    (ae_of_all _ fun y => hC h hK ha hF hu hdens le_rfl (x₀ := y))
   rw [show (2 + ε) / 2 - 1 = ε / 2 by ring, hgΩ (2 + ε) (by positivity), hgΩ 2 two_pos,
     hkΩ (2 + ε) (by positivity)] at hglob
   -- The energy estimate bounds the remaining `L²` norm of the gradient.

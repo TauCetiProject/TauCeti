@@ -86,7 +86,8 @@ theorem lintegral_ball_floerEnergyDensity_comp_add_le {H : ℝ → V → ℝ}
   rw [hpre] at htr
   simp only [floerEnergyDensity_constSmooth] at htr
   refine (lintegral_mono_set hsub).trans (le_of_eq_of_le ?_
-    (htr.le.trans (setLIntegral_univ_prod_Icc_neg_one_two_le hgper)))
+    (htr.le.trans (setLIntegral_univ_prod_Icc_neg_one_two_le
+      (.of_forall fun z ↦ hgper z.1 z.2))))
   refine lintegral_congr fun w ↦ congrArg ENNReal.ofReal ?_
   exact (ω.floerEnergyDensity_cylindrical_comp_add_right H u s₀ w).trans
     (ω.floerEnergyDensity_comp_add_right _ _ u _ w).symm

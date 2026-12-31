@@ -54,7 +54,7 @@ provides whatever the shape of `V_δ`. Together the two estimates bound the
 `W^{2,2}(V)` norm of `u`: this is the classical estimate
 `‖u‖_{H²(V)} ≤ C (‖f‖_{L²(Ω)} + ‖u‖_{L²(Ω)})`, with the dependence on `dist(V, ∂Ω)` explicit. `V`
 need not be bounded. The estimates on the balls `B(z, r)` of a fixed radius `r ∼ δ` that meet `V`
-are averaged over their centres (`TauCeti.eLpNorm_restrict_le_of_forall_ball_inter_nonempty`),
+are averaged over their centres (`TauCeti.eLpNorm_restrict_le_of_ae_ball_inter_nonempty`),
 which replaces a covering of `V` by balls with bounded overlap, and the local second derivatives
 on these balls glue to weak derivatives on `V`
 (`TauCeti.exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty`).
@@ -316,13 +316,10 @@ theorem exists_toReal_eLpNorm_gradient_le_of_thickening [DecidableEq ι] (M : �
   have hsub : ∀ z, (Metric.ball z (δ / 3) ∩ V).Nonempty → Metric.ball z (2 * (δ / 3)) ⊆ T :=
     fun z hz => ball_subset_thickening_of_inter_nonempty hz (by linarith)
   -- Average Caccioppoli's inequality on these balls over their centres.
-  have hest := eLpNorm_restrict_le_of_forall_ball_inter_nonempty (μ := mu) (p := 2) one_le_two
-    ENNReal.ofNat_ne_top V.isOpen.measurableSet Metric.isOpen_thickening.measurableSet
-    ((Lp.aestronglyMeasurable (W1p.gradient u)).mono_measure
-      (Measure.restrict_mono ((Metric.self_subset_thickening hδ _).trans hΩ) le_rfl))
-    ((Lp.aestronglyMeasurable (W1p.value u)).mono_measure (Measure.restrict_mono hΩ le_rfl))
-    ((Lp.aestronglyMeasurable f).mono_measure (Measure.restrict_mono hΩ le_rfl))
-    (c₁ := C₀ / (δ / 3)) (c₂ := C₀ * (δ / 3) / lam) one_le_two hr fun z hz => ⟨hsub z hz, ?_⟩
+  have hest := eLpNorm_restrict_le_of_ae_ball_inter_nonempty (ν := mu) (μ := mu) (V := V) (T := T)
+    (g := W1p.gradient u) (f₁ := W1p.value u) (f₂ := f) (p := 2) one_le_two
+    (c₁ := C₀ / (δ / 3)) (c₂ := C₀ * (δ / 3) / lam) one_le_two hr
+    (ae_of_all _ fun z hz => ⟨hsub z hz, ?_⟩)
   · have hlam := ha.pos
     rw [finrank_euclideanSpace] at hest
     exact ENNReal.toReal_le_of_le_ofReal (by positivity) (hest.trans
@@ -483,10 +480,8 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
     fun z hz => ball_subset_thickening_of_inter_nonempty hz (by linarith)
   -- Glue the local second derivatives and average their bounds.
   obtain ⟨G₀, hGV, hglob⟩ := exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty
-    one_le_two ENNReal.ofNat_ne_top Metric.isOpen_thickening.measurableSet
-    ((Lp.aestronglyMeasurable f).mono_measure (Measure.restrict_mono hΩ le_rfl))
-    ((Lp.aestronglyMeasurable (W1p.value u)).mono_measure (Measure.restrict_mono hΩ le_rfl))
-    (c₁ := c₀ / lam) (c₂ := c₀ / (δ / 5) ^ 2) (κ := 4) hr (by norm_num) fun z hz => by
+    one_le_two (T := T) (f₁ := f) (f₂ := W1p.value u) (c₁ := c₀ / lam)
+    (c₂ := c₀ / (δ / 5) ^ 2) (κ := 4) hr (by norm_num) fun z hz => by
       have hzΩ := (hsub z hz).trans hΩ
       obtain ⟨G, hG, hGd⟩ := hball mu hr hzΩ (ha.mono_set (hsub z hz)) (hK z _ (hsub z hz)) hb hc
         (ae_restrict_of_ae_restrict_of_subset (hsub z hz) hβ)

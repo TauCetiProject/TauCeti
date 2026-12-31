@@ -495,10 +495,7 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le {
       (mul_add_le_of_sub_mul hκ0 C₁ G hf.aestronglyMeasurable.restrict
         hu2.aestronglyMeasurable.restrict)
   -- Integrating the interior estimates over all centres.
-  have hgm : AEStronglyMeasurable (fun x => R * ‖f x‖ + 2 * √κ * ‖W1p.value u x‖) volume :=
-    (hf.aestronglyMeasurable.norm.const_mul R).add (hu2.aestronglyMeasurable.norm.const_mul _)
-  have hglob := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add hp1 hp_top
-    hgrad.aestronglyMeasurable hG.aestronglyMeasurable hgm (by norm_num : (1 : ℝ) ≤ 4)
+  have hglob := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add hp1 (by norm_num : (1 : ℝ) ≤ 4)
     (half_pos hR) (Eventually.of_forall hlocal)
   refine add_le_mul_add_of_le (hglob.trans_eq ?_)
     ((eLpNorm_mul_norm_add_mul_norm_le (c := 2 * √κ) hp1 hR.le (by positivity)
@@ -710,8 +707,7 @@ theorem exists_memLp_gradient_and_memLp_value_of_vmoModulus_le {p : ℝ≥0∞} 
   -- Integrating the local bounds over all centres.
   have hk : MemLp (fun x => R * ‖f x - κ * W1p.value u x‖ + R⁻¹ * ‖W1p.value u x‖) p volume :=
     (hFp.norm.const_mul R).add (hup.norm.const_mul R⁻¹)
-  have hglob := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (one_le_two.trans hp.le) hp_top
-    (W1p.memLp_gradient u).aestronglyMeasurable hG.aestronglyMeasurable hk.aestronglyMeasurable
+  have hglob := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (one_le_two.trans hp.le)
     (by norm_num : (1 : ℝ) ≤ 4) (half_pos hR) (Eventually.of_forall hlocal)
   exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
     (hglob.trans_lt (ENNReal.mul_lt_top

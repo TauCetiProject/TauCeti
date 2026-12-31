@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
@@ -401,15 +402,15 @@ theorem setIntegral_abs_mul_le {g : ℝ → ℝ} (hg : ContinuousOn g (Icc a₁ 
 
 /-! ### Periodicity in the second coordinate -/
 
-/-- For a function of period one in `t`, the integral over `ℝ × [-1, 2]` is at most three times
-the integral over the strip `ℝ × [0, 1]`. -/
+/-- For a function which has period one in `t` almost everywhere in the plane, the integral over
+`ℝ × [-1, 2]` is at most three times the integral over the strip `ℝ × [0, 1]`. -/
 theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) :
+    (hg : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z) :
     ∫⁻ z in univ ×ˢ Icc (-1) 2, g z ≤ 3 * ∫⁻ z in univ ×ˢ Icc 0 1, g z := by
   have hstrip (τ : ℝ) :
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc τ (τ + 1), g z = ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z := by
     simpa only [zero_add, Measure.volume_eq_prod] using
-      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (.of_forall hg) τ 0
+      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (ae_restrict_of_ae hg) τ 0
   have hU : (univ : Set ℝ) ×ˢ Icc (-1 : ℝ) 2 ⊆ ((univ : Set ℝ) ×ˢ Icc (-1) (-1 + 1)) ∪
       ((univ : Set ℝ) ×ˢ Icc 0 1) ∪ ((univ : Set ℝ) ×ˢ Icc 1 (1 + 1)) := by
     rintro ⟨s, t⟩ ⟨-, ht₁, ht₂⟩
@@ -430,31 +431,46 @@ theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞
         rw [hstrip, hstrip]
         ring
 
-/-- For a function of period one in `t` and `1 ≤ p < ∞`, the `Lᵖ` norm over `ℝ × [-1, 2]` is at
-most three times the `Lᵖ` norm over the strip `ℝ × [0, 1]`. -/
-theorem eLpNorm_restrict_univ_prod_Icc_neg_one_two_le {F : Type*} [NormedAddCommGroup F]
-    {f : ℝ × ℝ → F} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hfm : AEStronglyMeasurable f volume) (hf : ∀ s t, f (s, t + 1) = f (s, t)) :
+/-- For a function which has period one in `t` almost everywhere in the plane and `1 ≤ p ≤ ∞`, the
+`Lᵖ` norm over `ℝ × [-1, 2]` is at most three times the `Lᵖ` norm over the strip `ℝ × [0, 1]`. No
+measurability is assumed. -/
+theorem eLpNorm_restrict_univ_prod_Icc_neg_one_two_le {F : Type*} [TopologicalSpace F]
+    [TopologicalSpace.PseudoMetrizableSpace F] [ContinuousENorm F] {f : ℝ × ℝ → F} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hf : ∀ᵐ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z) :
     eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 2)) ≤
       3 * eLpNorm f p (volume.restrict (univ ×ˢ Icc 0 1)) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
-  have hexp : 0 ≤ 1 / p.toReal := by positivity
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hfm.restrict,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hfm.restrict]
-  have h := setLIntegral_univ_prod_Icc_neg_one_two_le (g := fun z ↦ ‖f z‖ₑ ^ p.toReal)
-    fun s t ↦ by simp only [hf]
-  calc (∫⁻ z in univ ×ˢ Icc (-1) 2, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal)
-      ≤ (3 * ∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
-        ENNReal.rpow_le_rpow h hexp
-    _ = 3 ^ (1 / p.toReal) * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ hexp
-    _ ≤ 3 * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
-        gcongr
-        calc (3 : ℝ≥0∞) ^ (1 / p.toReal) ≤ 3 ^ (1 : ℝ) :=
-              ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
-                ((div_le_one (by linarith)).2 hp1)
-          _ = 3 := ENNReal.rpow_one 3
+  -- Translation by `(0, 1)` does not change the norm over a strip.
+  have hshift (a : ℝ) : eLpNorm f p (volume.restrict ((univ : Set ℝ) ×ˢ Icc (a + 1) (a + 2))) =
+      eLpNorm f p (volume.restrict ((univ : Set ℝ) ×ˢ Icc a (a + 1))) := by
+    have hφ := measurePreserving_add_right (volume : Measure (ℝ × ℝ)) ((0 : ℝ), (1 : ℝ))
+    have hpre : (· + ((0 : ℝ), (1 : ℝ))) ⁻¹' ((univ : Set ℝ) ×ˢ Icc (a + 1) (a + 2)) =
+        univ ×ˢ Icc a (a + 1) := by
+      ext ⟨s, t⟩
+      simp only [mem_preimage, Prod.mk_add_mk, mem_prod, mem_univ, mem_Icc, true_and]
+      constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+    rw [← (hφ.restrict_preimage_emb (measurableEmbedding_addRight _) _).map_eq, hpre,
+      (measurableEmbedding_addRight _).eLpNorm_map_measure]
+    exact eLpNorm_congr_ae ((ae_restrict_of_ae hf).mono fun z hz ↦ by simpa [Prod.add_def] using hz)
+  have hU : (univ : Set ℝ) ×ˢ Icc (-1 : ℝ) 2 =
+      (univ ×ˢ Icc (-1) 0 ∪ univ ×ˢ Icc 0 1) ∪ univ ×ˢ Icc 1 2 := by
+    rw [← prod_union, ← prod_union, Icc_union_Icc_eq_Icc (by norm_num) (by norm_num),
+      Icc_union_Icc_eq_Icc (by norm_num) (by norm_num)]
+  have h₀ := hshift 0
+  have h₁ := hshift (-1)
+  norm_num at h₀ h₁
+  calc eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 2))
+      ≤ eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 0) +
+          volume.restrict (univ ×ˢ Icc 0 1) + volume.restrict (univ ×ˢ Icc 1 2)) := by
+        rw [hU]
+        exact eLpNorm_mono_measure f ((Measure.restrict_union_le _ _).trans
+          (add_le_add_left (Measure.restrict_union_le _ _) _))
+    _ ≤ eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 0)) +
+          eLpNorm f p (volume.restrict (univ ×ˢ Icc 0 1)) +
+          eLpNorm f p (volume.restrict (univ ×ˢ Icc 1 2)) :=
+        (eLpNorm_add_measure_le f hp).trans (add_le_add_left (eLpNorm_add_measure_le f hp) _)
+    _ = 3 * eLpNorm f p (volume.restrict (univ ×ˢ Icc 0 1)) := by
+        rw [← h₁, h₀]
+        ring
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function `ξ : ℝ × ℝ → E` of period one in the second coordinate whose `L²` norm

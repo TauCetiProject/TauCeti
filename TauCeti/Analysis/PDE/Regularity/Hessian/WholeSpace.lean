@@ -119,8 +119,8 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_dist_lt_abs_sub_l
     rw [hr_def, hc₁_def, hc₂_def]
     field_simp
     ring
-  have hglobal := lpNorm_le_of_ae_lpNorm_restrict_ball_le_add hp.le hp_top
-    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top f)
+  have hglobal := lpNorm_le_of_ae_lpNorm_restrict_ball_le_add hp.le
+    (Lp.memLp_of_restrict_coe_opens_top f)
     (Lp.memLp_of_restrict_coe_opens_top _) (by positivity) (by positivity) hr
     (Eventually.of_forall hlocal)
   rw [finrank_euclideanSpace_fin, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top,

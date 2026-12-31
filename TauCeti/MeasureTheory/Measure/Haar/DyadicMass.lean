@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.TypeStar
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
 
 /-!
@@ -39,14 +40,7 @@ private theorem ae_tsum_pow_mul_measure_closedBall_lt_top_of_isFiniteMeasure
     ∀ᵐ p ∂ν,
       (∑' n : ℕ, (2 : ℝ≥0∞) ^ (n * (finrank ℝ E - 1)) *
         μ (closedBall p (R / (2 : ℝ) ^ n))) < ∞ := by
-  have hmeas (r : ℝ) : MeasurableSet {z : E × E | dist z.1 z.2 ≤ r} :=
-    (isClosed_le (continuous_fst.dist continuous_snd) continuous_const).measurableSet
-  have hsection (p : E) (r : ℝ) :
-      Prod.mk p ⁻¹' {z : E × E | dist z.1 z.2 ≤ r} = closedBall p r := by
-    ext q
-    simp only [mem_preimage, mem_ofPred_eq, mem_closedBall, dist_comm p q]
-  have hball (r : ℝ) : Measurable fun p : E ↦ μ (closedBall p r) := by
-    simpa only [hsection] using measurable_measure_prodMk_left (ν := μ) (hmeas r)
+  have hball (r : ℝ) := (upperSemicontinuous_measure_closedBall μ r).measurable
   have hscale (n : ℕ) :
       ν (closedBall (0 : E) (R / (2 : ℝ) ^ n)) =
         ((2 : ℝ≥0∞)⁻¹) ^ (n * finrank ℝ E) * ν (closedBall (0 : E) R) := by

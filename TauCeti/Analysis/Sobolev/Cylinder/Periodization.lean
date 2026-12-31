@@ -159,7 +159,8 @@ theorem memLpLoc_univ_of_periodic {f : ℝ × ℝ → W} (hf : StronglyMeasurabl
   refine MemLp.restrict_of_subset_iUnion (t := fun i : (t : Set K) ↦ Metric.ball (i : ℝ × ℝ) 1)
     (fun z hz ↦ ?_) fun i ↦ (memLp_iff_eLpNorm_of_ne_zero (by
       exact_mod_cast (zero_lt_one.trans_le hp).ne')).2 <|
-      (eLpNorm_restrict_ball_le_two_mul_of_periodic hf hper hp _).trans_lt
+      (eLpNorm_restrict_ball_le_two_mul_of_periodic hf.aestronglyMeasurable
+        (.of_forall fun y ↦ hper y.1 y.2) hp _).trans_lt
         (ENNReal.mul_lt_top (by simp) h.eLpNorm_lt_top)
   obtain ⟨i, hi, hzi⟩ := mem_iUnion₂.1 (ht hz)
   exact mem_iUnion.2 ⟨⟨i, hi⟩, hzi⟩

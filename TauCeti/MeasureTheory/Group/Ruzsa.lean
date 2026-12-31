@@ -68,25 +68,23 @@ of a group, `μ (X⁻¹ * Z) * μ Y ≤ μ (X⁻¹ * Y) * μ (Y⁻¹ * Z)`. -/
 theorem ruzsa_triangle_inequality_invMul_invMul_invMul (μ : Measure G) [SFinite μ]
     [μ.IsMulLeftInvariant] (X Y Z : Set G) :
     μ (X⁻¹ * Z) * μ Y ≤ μ (X⁻¹ * Y) * μ (Y⁻¹ * Z) := by
-  set P := toMeasurable μ (X⁻¹ * Y)
   set Q := toMeasurable μ (Y⁻¹ * Z)
-  have hP : MeasurableSet P := measurableSet_toMeasurable μ _
   have hQ : MeasurableSet Q := measurableSet_toMeasurable μ _
   -- Every `w = x⁻¹ * z` has the representations `(x⁻¹ * y) * (y⁻¹ * z)` with `y ∈ Y`.
-  have hrepr : X⁻¹ * Z ⊆ {w | μ Y ≤ μ (P ∩ w • Q⁻¹)} := by
+  have hrepr : X⁻¹ * Z ⊆ {w | μ Y ≤ μ (X⁻¹ * Y ∩ w • Q⁻¹)} := by
     rintro _ ⟨x, hx, z, hz, rfl⟩
     refine (measure_smul μ x Y).symm.trans_le (measure_mono ?_)
     rintro _ ⟨y, hy, rfl⟩
-    refine ⟨subset_toMeasurable μ _ (mul_mem_mul hx hy), ?_⟩
+    refine ⟨mul_mem_mul hx hy, ?_⟩
     rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, mem_inv]
     refine subset_toMeasurable μ _ ⟨y⁻¹, inv_mem_inv.2 hy, z, hz, ?_⟩
     simp [mul_assoc]
   calc μ (X⁻¹ * Z) * μ Y = μ Y * μ (X⁻¹ * Z) := mul_comm _ _
-    _ ≤ μ Y * μ {w | μ Y ≤ μ (P ∩ w • Q⁻¹)} := by gcongr
-    _ ≤ ∫⁻ w, μ (P ∩ w • Q⁻¹) ∂μ :=
-      mul_meas_ge_le_lintegral (measurable_measure_inter_smul_inv hP hQ) _
+    _ ≤ μ Y * μ {w | μ Y ≤ μ (X⁻¹ * Y ∩ w • Q⁻¹)} := by gcongr
+    _ ≤ ∫⁻ w, μ (X⁻¹ * Y ∩ w • Q⁻¹) ∂μ :=
+      mul_meas_ge_le_lintegral (measurable_measure_inter_smul_inv _ hQ) _
     _ = μ (X⁻¹ * Y) * μ (Y⁻¹ * Z) := by
-      rw [lintegral_measure_inter_smul_inv μ μ P hQ, measure_toMeasurable, measure_toMeasurable]
+      rw [lintegral_measure_inter_smul_inv μ μ _ hQ, measure_toMeasurable]
 
 /-- **Ruzsa's triangle inequality** for a right-invariant measure: for arbitrary sets `X`, `Y`, `Z`
 of a group, `μ (X * Z⁻¹) * μ Y ≤ μ (X * Y⁻¹) * μ (Y * Z⁻¹)`. -/

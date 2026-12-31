@@ -874,8 +874,8 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le {p : ℝ≥0�
     gcongr
     exact le_self_add
   -- Average the interior estimates over all centres.
-  refine (eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add hp1 hp_top hgrad.aestronglyMeasurable hG
-    hval (by norm_num) (half_pos hR) (Eventually.of_forall hlocal)).trans_eq ?_
+  refine (eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add hp1
+    (by norm_num) (half_pos hR) (Eventually.of_forall hlocal)).trans_eq ?_
   rw [ENNReal.ofReal_mul hc0, mul_assoc (ENNReal.ofReal c), ← mul_add, ← mul_assoc]
   congr 1
   simp [hc_def, ENNReal.ofReal_mul, ENNReal.ofReal_add]

@@ -436,7 +436,7 @@ private theorem exists_cutoff (T : ℝ) : ∃ χ : ℝ × ℝ → ℝ, ContDiff 
   · exact (hχ.continuous_fderiv (by simp)).bounded_above_of_compact_support
       (hχc.fderiv (𝕜 := ℝ))
 
-private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞) (T : ℝ) :
+private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (T : ℝ) :
     ∃ (χ : ℝ × ℝ → ℝ) (A : ℝ),
     (∀ z ∈ Icc (-T) T ×ˢ Icc (0 : ℝ) 1, χ z = 1) ∧
     (∀ z, χ z ≠ 0 → z ∈ Icc (-(|T| + 2)) (|T| + 2) ×ˢ Icc (-1 : ℝ) 2) ∧
@@ -449,9 +449,8 @@ private theorem cutoff_estimates {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ �
   set P : Set (ℝ × ℝ) := univ ×ˢ Icc (-1 : ℝ) 2
   have hP : MeasurableSet P := MeasurableSet.univ.prod measurableSet_Icc
   have hξ2 := (mem_testSection_iff.1 hξ).1
-  have hjm : AEStronglyMeasurable (jet ξ) volume :=
-    (continuous_jet (hξ2.of_le (by norm_num))).aestronglyMeasurable
-  have hper := TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le hp hp' hjm (jet_add_one hξ)
+  have hper := TauCeti.eLpNorm_restrict_univ_prod_Icc_neg_one_two_le (f := jet ξ) hp
+    (.of_forall fun z ↦ jet_add_one hξ z.1 z.2)
   have hf : ContDiff ℝ 2 (fun z ↦ χ z • ξ z) := hχ.smul hξ2
   refine ⟨hf, ?_, ?_⟩
   · have hsub : Function.support (fun z ↦ χ z • ξ z) ⊆ P := fun z hz ↦
@@ -497,7 +496,7 @@ private theorem mem_closure_image_jetLp (x : W1p V p) (hx : ‖x‖ < 2) :
 `[-T, T] × [0, 1]` is a compact operator from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`. -/
 theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] (hp : p ≠ ∞)
     (T : ℝ) : IsCompactOperator ((restrictValue (V := V) p T).comp (W1p V p).subtypeL) := by
-  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) Fact.out hp T
+  obtain ⟨χ, A, hχT, hχB, hest⟩ := cutoff_estimates (V := V) Fact.out T
   set rect : Set (ℝ × ℝ) := Icc (-T) T ×ˢ Icc 0 1
   set S := {f : Lp V p (volume : Measure (ℝ × ℝ)) | ∃ ξ ∈ testSection V,
       eLpNorm (jet ξ) p stripMeasure ≤ 2 ∧ f =ᵐ[volume] fun z ↦ χ z • ξ z}

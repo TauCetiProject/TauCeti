@@ -199,12 +199,10 @@ the direction `v`, with `B(z, κ r) ⊆ T` and
 Then `u` has a weak derivative `G` in the direction `v` on `V`, with
 `‖G‖_{Lᵖ(V)} ≤ 2 κ ^ dim E (c₁ ‖f₁‖_{Lᵖ(T)} + c₂ ‖f₂‖_{Lᵖ(T)})`. The local derivatives glue by
 `TauCeti.exists_hasWeakLineDerivOn_iSup`, and their bounds average by
-`TauCeti.eLpNorm_restrict_le_of_forall_ball_inter_nonempty`. -/
+`TauCeti.eLpNorm_restrict_le_of_ae_ball_inter_nonempty`. -/
 theorem exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty [μ.IsAddHaarMeasure]
     {G₁ G₂ : Type*} [NormedAddCommGroup G₁] [NormedAddCommGroup G₂] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
-    (hp : p ≠ ∞) {V : Opens E} {T : Set E} (hT : MeasurableSet T) {f₁ : E → G₁} {f₂ : E → G₂}
-    (hf₁ : AEStronglyMeasurable f₁ (μ.restrict T)) (hf₂ : AEStronglyMeasurable f₂ (μ.restrict T))
-    {r κ c₁ c₂ : ℝ} (hr : 0 < r) (hκ : 1 ≤ κ)
+    {V : Opens E} {T : Set E} {f₁ : E → G₁} {f₂ : E → G₂} {r κ c₁ c₂ : ℝ} (hr : 0 < r) (hκ : 1 ≤ κ)
     (h : ∀ z, (Metric.ball z r ∩ V).Nonempty → Metric.ball z (κ * r) ⊆ T ∧
       ∃ G : E → F, HasWeakLineDerivOn μ ⟨Metric.ball z r, Metric.isOpen_ball⟩ u G v ∧
         eLpNorm G p (μ.restrict (Metric.ball z r)) ≤
@@ -223,9 +221,8 @@ theorem exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty [μ.I
   have hGV := hG₀.mono (Ω' := V) fun x hx ↦
     Opens.mem_iSup.2 ⟨⟨x, x, Metric.mem_ball_self hr, hx⟩, Metric.mem_ball_self hr⟩
   refine ⟨G₀, hGV, ?_⟩
-  exact eLpNorm_restrict_le_of_forall_ball_inter_nonempty hp1 hp V.isOpen.measurableSet hT
-    hGV.locallyIntegrableOn_deriv.aestronglyMeasurable hf₁ hf₂ hκ hr
-    fun z hz ↦ ⟨hsub z hz, (eLpNorm_congr_ae (hG₀z ⟨z, hz⟩)).trans_le (hGle z hz)⟩
+  exact eLpNorm_restrict_le_of_ae_ball_inter_nonempty (ν := μ) hp1 hκ hr (ae_of_all _
+    fun z hz ↦ ⟨hsub z hz, (eLpNorm_congr_ae (hG₀z ⟨z, hz⟩)).trans_le (hGle z hz)⟩)
 
 omit [FiniteDimensional ℝ E] in
 /-- Existence of a weak Fréchet derivative is local. Local fields are not required to agree

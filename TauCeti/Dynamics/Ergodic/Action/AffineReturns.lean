@@ -130,7 +130,7 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
   have hK : IsClosed K :=
     (hWc.mul_left_of_isCompact (hw.mul hw)).preimage continuous_subtypeVal
   obtain ⟨A, hA, ha, he⟩ := exists_measure_visits_le m (f := id)
-    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) hq.compl hK.measurableSet
+    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) hq.compl (D := K)
     ((mul_comm _ _).trans_lt hle)
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
   have hgN : g ∈ Subgroup.normalizer (N : Set G) := by

@@ -245,14 +245,15 @@ private theorem setLIntegral_Ioo_rpow_two_le {g : ℝ × ℝ → V} (hgm : Stron
     (fun s t ↦ by simp only [hgper]) c
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- **Summing the window estimates.** If `∫ ‖g‖²` over every window `(c - 1, c + 1) × [0, 1]` is
-at most `A` times three times `∫ ‖g‖ᵠ` over `(c - 2, c + 2) × [0, 1]`, with `A` finite and `∫ ‖g‖ᵠ`
-finite over the strip, then `∫ ‖g‖²` is finite over the strip: integrating over the centre `c`
-turns each window of radius `r` into `2 r` times the strip. -/
-private theorem lintegral_rpow_two_ne_top_of_forall_window {g : ℝ × ℝ → V}
+/-- **Summing the window estimates.** If, for almost every `c`, `∫ ‖g‖²` over the window
+`(c - 1, c + 1) × [0, 1]` is at most `A` times three times `∫ ‖g‖ᵠ` over
+`(c - 2, c + 2) × [0, 1]`, with `A` finite and `∫ ‖g‖ᵠ` finite over the strip, then `∫ ‖g‖²` is
+finite over the strip: integrating over the centre `c` turns each window of radius `r` into `2 r`
+times the strip. -/
+private theorem lintegral_rpow_two_ne_top_of_ae_window {g : ℝ × ℝ → V}
     {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
     (hN : ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure ≠ ∞)
-    (hwin : ∀ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤
+    (hwin : ∀ᵐ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤
       A * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖g z‖ₑ ^ q)) :
     ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure ≠ ∞ := by
   have h1 := lintegral_setLIntegral_Ioo_sub_add_prod volume
@@ -266,7 +267,7 @@ private theorem lintegral_rpow_two_ne_top_of_forall_window {g : ℝ × ℝ → V
     calc 2 * ∫⁻ z, ‖g z‖ₑ ^ (2 : ℝ) ∂stripMeasure
         = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) := h1.symm
       _ ≤ ∫⁻ c, A * (3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖g z‖ₑ ^ q) :=
-        lintegral_mono hwin
+        lintegral_mono_ae hwin
       _ = A * (3 * (4 * ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure)) := by
         rw [lintegral_const_mul' _ _ hA, lintegral_const_mul' _ _ (by norm_num), h2]
   intro htop
@@ -310,12 +311,12 @@ theorem memLp_two_of_forall_integral_inner_firstOrderJetCoeff_eq_zero {J₀ : V 
   have hN : ∫⁻ z, ‖g z‖ₑ ^ (q : ℝ) ∂stripMeasure ≠ ∞ := by
     rw [← eLpNorm_nnreal_pow_eq_lintegral hq0 hgm.aestronglyMeasurable]
     exact ENNReal.rpow_ne_top_of_nonneg (by positivity) hgq.eLpNorm_ne_top
-  have hfin := lintegral_rpow_two_ne_top_of_forall_window (ENNReal.mul_ne_top
+  have hfin := lintegral_rpow_two_ne_top_of_ae_window (ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.coe_ne_top)
     (ENNReal.rpow_ne_top_of_nonneg (div_nonneg (by
       have : (q : ℝ) ≤ 2 := by exact_mod_cast hq2
       linarith) (by positivity)) (ENNReal.mul_ne_top (by norm_num) hN))) hN
-    (setLIntegral_Ioo_rpow_two_le hgm hgper hq hq2 fun c ↦ hC _ (hweak c))
+    (.of_forall (setLIntegral_Ioo_rpow_two_le hgm hgper hq hq2 fun c ↦ hC _ (hweak c)))
   have h2 := eLpNorm_nnreal_pow_eq_lintegral (f := g) (μ := stripMeasure) (p := 2) two_ne_zero
     hgm.aestronglyMeasurable
   simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat] at h2

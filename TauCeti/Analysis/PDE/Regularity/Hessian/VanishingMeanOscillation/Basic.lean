@@ -767,8 +767,8 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (hp
     rw [show 2 * (r₀ / 2) = r₀ by ring]
     exact (hmain (x₀ := y) hloc (ae_restrict_of_ae hell) hη hr₀ (fun x _ => trivial) u f
       (ae_restrict_of_ae heq)).trans_eq (by ring)
-  have hglobal := lpNorm_le_of_ae_lpNorm_restrict_ball_le_add (Fact.out : 1 ≤ p) hp_top
-    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top f)
+  have hglobal := lpNorm_le_of_ae_lpNorm_restrict_ball_le_add (Fact.out : 1 ≤ p)
+    (Lp.memLp_of_restrict_coe_opens_top f)
     (Lp.memLp_of_restrict_coe_opens_top _) (by positivity) (by positivity) (half_pos hr₀)
     (Filter.Eventually.of_forall hlocal)
   rw [finrank_euclideanSpace_fin, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top,

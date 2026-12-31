@@ -642,21 +642,21 @@ private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → �
 
 omit [FiniteDimensional ℂ F] in
 /-- **Integrating the window estimates over the centre.** Let `J = ∫ ‖jet ξ‖ᵖ` be finite and
-`N = ∫ ‖f‖ᵖ`, and suppose that for every centre `c` the window estimates hold: `jet ξ` on the window
-of radius `1` is controlled by `f` and `ξ` on the window of radius `2`, the `Lᵖ` norm of `ξ` there
-by `ε` times that of the jet on the window of radius `3` plus a power of the `L²` norm of `ξ`, and
-that power by `∫ w_c² ‖f‖ᵖ`. Integrating over `c` turns windows of radius `r` into `2 r` times the
-whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet term on the right is absorbed:
-`J ≤ (4 A + A E K I) N`. -/
+`N = ∫ ‖f‖ᵖ`, and suppose that for almost every centre `c` the window estimates hold: `jet ξ` on
+the window of radius `1` is controlled by `f` and `ξ` on the window of radius `2`, the `Lᵖ` norm of
+`ξ` there by `ε` times that of the jet on the window of radius `3` plus a power of the `L²` norm of
+`ξ`, and that power by `∫ w_c² ‖f‖ᵖ`. Integrating over `c` turns windows of radius `r` into `2 r`
+times the whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet term on the right is
+absorbed: `J ≤ (4 A + A E K I) N`. -/
 private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ → F}
     (hfm : Measurable fun z ↦ ‖f z‖ₑ ^ (p : ℝ)) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
     (hεA : A * (ε * A') * 6 ≤ 1)
     (hI : ∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2) = I)
     (hJ : ∫⁻ z, ‖jet ξ z‖ₑ ^ (p : ℝ) ∂stripMeasure ≠ ∞)
-    (h₁ : ∀ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) ≤
+    (h₁ : ∀ᵐ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) ≤
       A * ((∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ)) +
         ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ)))
-    (h₂ : ∀ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ) ≤
+    (h₂ : ∀ᵐ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖ξ z‖ₑ ^ (p : ℝ) ≤
       ε * A' * (∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) +
         E * K *
           ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure) :
@@ -683,7 +683,7 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
             (ε * A' * (∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ)) +
               E * K * ∫⁻ z, ENNReal.ofReal (slowWeight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ)
                 ∂stripMeasure)) :=
-          lintegral_mono fun c ↦ (h₁ c).trans (by gcongr; exact h₂ c)
+          lintegral_mono_ae (h₁.mp (h₂.mono fun c h₂ h₁ ↦ h₁.trans (by gcongr)))
       _ = A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
           refine (lintegral_const_mul _ ?_).trans ?_
           · exact (hw 2 _).add (((hw 3 _).const_mul _).add (hW.const_mul _))
@@ -747,13 +747,13 @@ theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F �
     rw [← eLpNorm_nnreal_pow_eq_lintegral hp0 (continuous_jet hξ1).aestronglyMeasurable]
     exact ENNReal.rpow_ne_top_of_nonneg hq0.le (memLp_jet hξ p).eLpNorm_ne_top
   have hmain := lintegral_jet_rpow_le_of_window (hf.eNorm.measurable.pow_const _) hεA rfl hJ
-    (setLIntegral_window_jet_le hp1 hMc hM hBK hCZ hξ1 hper) fun c ↦
+    (.of_forall (setLIntegral_window_jet_le hp1 hMc hM hBK hCZ hξ1 hper)) (.of_forall fun c ↦
       (setLIntegral_window_rpow_le hp hξ1.continuous (hMor ξ hξ1 hper) hε0 hεt c).trans (by
         gcongr
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), mul_assoc]
         gcongr
         exact rpow_setLIntegral_window_sq_le hp hξ1 hf c
-          (eLpNorm_weight_smul_jet_le hM0 h2 hξ c))
+          (eLpNorm_weight_smul_jet_le hM0 h2 hξ c)))
   refine eLpNorm_le_of_lintegral_rpow_le (by exact_mod_cast hp0) ENNReal.coe_ne_top
     (continuous_jet hξ1).aestronglyMeasurable ?_
   rwa [ENNReal.coe_toReal, ENNReal.mul_rpow_of_nonneg _ _ hq0.le,

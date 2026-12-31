@@ -656,7 +656,8 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
   have hstrip : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc c (c + 1), g z =
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z := by
     simpa only [zero_add, Measure.volume_eq_prod] using
-      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume) (.of_forall hg) c 0
+      setLIntegral_prod_Icc_add_eq_of_periodic (μ := volume)
+        (.of_forall fun z ↦ hg z.1 z.2) c 0
   rw [hstrip]
   exact ω.lintegral_floerEnergyDensity_continuationHomotopy_le hJ hH₀ hH₁ isOpen_univ
     hu.contDiffOn (subset_univ _) (fun s ↦ by simpa using hper s 0) hfloer hh hhi hbot htop

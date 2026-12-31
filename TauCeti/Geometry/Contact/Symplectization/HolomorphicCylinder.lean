@@ -282,7 +282,7 @@ theorem _root_.TauCeti.IsContDiffCylinderOn.omegaEnergy_restrict_Icc_add
       ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) := by
   rw [omegaEnergy_def, omegaEnergy_def, Measure.volume_eq_prod]
   simpa only [zero_add] using setLIntegral_prod_Icc_add_eq_of_periodic (c := 1)
-    (.of_forall fun s t ↦ by
+    (.of_forall fun ⟨s, t⟩ ↦ by
       have hω := hu.function_periodic_snd.mpullback_apply ω.val ![(1, 0), (0, 1)] (s, t)
       rw [Prod.mk_add_mk, add_zero] at hω
       simp only [omegaEnergyDensity_cylinderMapDeriv_eq_mpullback]
@@ -296,7 +296,7 @@ theorem _root_.TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add
   rw [endEnergy_def, endEnergy_def, Measure.volume_eq_prod]
   refine biSup_congr fun φ _ ↦ by
     simpa only [zero_add] using setLIntegral_prod_Icc_add_eq_of_periodic (c := 1)
-      (.of_forall fun s t ↦ by
+      (.of_forall fun ⟨s, t⟩ ↦ by
         have hα (v : ℝ × ℝ) : α.val (f (s, t + 1)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t + 1) v] =
             α.val (f (s, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f (s, t) v] := by
           have h := hu.function_periodic_snd.apply_mfderiv (α := α.val) v (s, t)

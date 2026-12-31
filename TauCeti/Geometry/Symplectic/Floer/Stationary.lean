@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
@@ -47,10 +48,8 @@ of a `C¹` map is continuous
 on the strip `ℝ × [0, 1]` has zero energy exactly when it is stationary there
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`).
 
-A solution of finite energy that is invariant under a translation by `c ≠ 0` has the same energy
-over each of the infinitely many disjoint period rectangles of the strip, so its energy is zero
-(`SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`, from
-`TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`), and it is stationary. Hence a
+A solution of finite energy that is invariant under a translation by `c ≠ 0` has zero energy
+(`SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`), and it is stationary. Hence a
 nonstationary finite-energy solution is fixed by no nontrivial translation
 (`SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`).
 
@@ -349,36 +348,11 @@ theorem IsNondegenerate.apply_eq_apply_boundary_of_setLIntegral_eq_zero
     ContinuousLinearMap.smulRight_zero] at hr'
   exact hr'.hasMFDerivWithinAt
 
-omit [FiniteDimensional ℝ E] in
-/-- **Translation-invariant maps have zero energy.** Suppose that `u` has finite energy over the
-strip `ℝ × [0, 1]` for the cylindrical perturbation `K = H_t dt`, and is invariant there under the
-translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u` vanishes. No Floer
-equation, regularity of `u` or `H`, or nondegeneracy of `ω` is needed; for a Floer cylinder,
-`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff` then shows that
-`u` is stationary. -/
-theorem lintegral_floerEnergyDensity_eq_zero_of_periodic
-    (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
-    {c : ℝ} (hc : c ≠ 0) (hper : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
-    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
-  set f : ℝ × ℝ → ENNReal := fun z ↦
-    ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-  -- The energy density is invariant on the open strip, where the translate agrees with `u` nearby.
-  have hf : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, f (s + c, t) = f (s, t) := by
-    intro s t ht
-    have hev : (fun w ↦ u (w + (c, 0))) =ᶠ[𝓝 (s, t)] u :=
-      Filter.mem_of_superset ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ s, ht⟩)
-        fun ⟨a, b⟩ hw ↦ by simpa using hper a b (Ioo_subset_Icc_self hw.2)
-    have h := ω.floerEnergyDensity_cylindrical_comp_add_right H u c (s, t)
-    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hev, Prod.mk_add_mk, add_zero] at h
-    simp only [f, ← h]
-  exact setLIntegral_univ_prod_Icc_eq_zero_of_periodic hc hf hfin
-
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`, if
 `u` has finite energy over the strip `ℝ × [0, 1]` and is not stationary there, then the only
-translation `(s, t) ↦ (s + c, t)` leaving `u` invariant on the strip is the identity, `c = 0`. -/
+translation `(s, t) ↦ (s + c, t)` leaving `u` invariant on the open strip `ℝ × (0, 1)` is the
+identity, `c = 0`. -/
 theorem IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
@@ -389,12 +363,12 @@ theorem IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_period
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
     (hns : ∃ s, ∃ t ∈ Icc (0 : ℝ) 1, u (s, t) ≠ u (0, t))
-    {c : ℝ} (hper : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
+    {c : ℝ} (hper : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
     c = 0 := by
   by_contra hc
   obtain ⟨s, t, ht, hne⟩ := hns
   exact hne ((hω.lintegral_floerEnergyDensity_eq_zero_iff hH hu hJ hfloer).1
-    (lintegral_floerEnergyDensity_eq_zero_of_periodic hfin hc hper) s t ht)
+    (ω.lintegral_floerEnergyDensity_eq_zero_of_periodic hfin hc hper) s t ht)
 
 end Energy
 

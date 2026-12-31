@@ -944,11 +944,8 @@ private theorem norm_iteratedGradient_le_of_lpNorm_inter_ball_le {p : ℝ≥0∞
   have hh : MemLp h p (volume.restrict (H : Set E)) :=
     ((Lp.memLp G).norm.const_mul _).add ((Lp.memLp U).norm.const_mul _)
   -- Sum the ball estimates over the whole space.
-  have hcov := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (μ := volume) (Fact.out : 1 ≤ p)
-    hp_top ((aestronglyMeasurable_indicator_iff hHm).2 (Lp.aestronglyMeasurable D).norm)
-    ((aestronglyMeasurable_indicator_iff hHm).2 (Lp.aestronglyMeasurable f))
-    ((aestronglyMeasurable_indicator_iff hHm).2 hh.aestronglyMeasurable) one_le_two
-    (half_pos hr₀) (Filter.Eventually.of_forall fun y =>
+  have hcov := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (ν := volume) (Fact.out : 1 ≤ p)
+    one_le_two (half_pos hr₀) (Filter.Eventually.of_forall fun y =>
       eLpNorm_indicator_norm_le_of_lpNorm_inter_ball_le hr₀ u f (hloc y))
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
     eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,

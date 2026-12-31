@@ -10,7 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 
 /-!
 # Translations of Floer cylinders
@@ -45,10 +45,10 @@ stationary there exactly when its `s`-derivative vanishes there
 (`TauCeti.fderiv_fst_eqOn_zero_iff`). In particular a nonstationary solution with loops of period
 one has nonzero energy (`SymplecticForm.lintegral_floerEnergyDensity_ne_zero`).
 
-A solution of finite energy that is invariant under a translation by `c ≠ 0` has the same energy
-over each of the infinitely many disjoint period rectangles of the strip, so its energy is zero
-(`SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`, from
-`TauCeti.setLIntegral_univ_prod_Icc_eq_zero_of_periodic`), and it is stationary. Hence a
+A solution of finite energy that is invariant under a translation by `c ≠ 0` has zero energy
+(`SymplecticForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`, a case of the statement
+`SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic` for maps into a manifold), and it
+is stationary. Hence a
 nonstationary finite-energy solution is fixed by no nontrivial translation
 (`SymplecticForm.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`). The stationary
 cylinders, where the action is not free, are treated separately in Floer theory through their
@@ -268,34 +268,25 @@ theorem lintegral_floerEnergyDensity_ne_zero (ω : SymplecticForm V)
     (contDiff_uncurry_cylindrical hH) hU hu hRU hJ hfloer hper hE s t)
 
 /-- **Translation-invariant maps of finite energy have zero energy.** Suppose that `u` has finite
-energy over the strip `ℝ × [0, 1]` and is invariant there under the translation
-`(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u` vanishes. No Floer equation or
-regularity of `u` or `H` is needed; for a Floer cylinder,
+energy over the strip `ℝ × [0, 1]` and is invariant on the open strip `ℝ × (0, 1)` under the
+translation `(s, t) ↦ (s + c, t)` for some `c ≠ 0`. Then the energy of `u` vanishes. No Floer
+equation or regularity of `u` or `H` is needed; for a Floer cylinder,
 `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff` then shows that `u` is
 stationary. -/
 theorem lintegral_floerEnergyDensity_eq_zero_of_periodic (ω : SymplecticForm V)
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
-    {c : ℝ} (hc : c ≠ 0) (hper : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
+    {c : ℝ} (hc : c ≠ 0) (hper : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
-  set f : ℝ × ℝ → ENNReal := fun z ↦
-    ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)
-  -- The energy density is invariant on the open strip, where the translate agrees with `u` nearby.
-  have hf : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, f (s + c, t) = f (s, t) := by
-    intro s t ht
-    have hev : (fun w ↦ u (w + (c, 0))) =ᶠ[𝓝 (s, t)] u :=
-      Filter.mem_of_superset ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ s, ht⟩)
-        fun ⟨a, b⟩ hw ↦ by simpa using hper a b (Ioo_subset_Icc_self hw.2)
-    have h := floerEnergyDensity_cylindrical_comp_add_right ω H u c (s, t)
-    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ hev, Prod.mk_add_mk, add_zero] at h
-    simp only [f, ← h]
-  exact setLIntegral_univ_prod_Icc_eq_zero_of_periodic hc hf hfin
+  simp only [← floerEnergyDensity_constSmooth] at hfin ⊢
+  exact ω.constSmooth.lintegral_floerEnergyDensity_eq_zero_of_periodic hfin hc hper
 
 /-- **Translations act freely on nonstationary finite-energy Floer cylinders.** Under the
 hypotheses of `TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_zero_iff`, if `u` has finite
 energy over the strip `ℝ × [0, 1]` and is not stationary there, then the only translation
-`(s, t) ↦ (s + c, t)` leaving `u` invariant on the strip is the identity, `c = 0`. -/
+`(s, t) ↦ (s + c, t)` leaving `u` invariant on the open strip `ℝ × (0, 1)` is the identity,
+`c = 0`. -/
 theorem eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic (ω : SymplecticForm V)
     {J : ℝ × ℝ → AlmostComplexStructure V} (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U)
     (hu : ContDiffOn ℝ 1 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
@@ -306,7 +297,7 @@ theorem eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic (ω : Symplec
     (hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤)
     (hns : ∃ s, ∃ t ∈ Icc (0 : ℝ) 1, u (s, t) ≠ u (0, t))
-    {c : ℝ} (hper : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
+    {c : ℝ} (hper : ∀ s, ∀ t ∈ Ioo (0 : ℝ) 1, u (s + c, t) = u (s, t)) :
     c = 0 := by
   by_contra hc
   obtain ⟨s, t, ht, hne⟩ := hns

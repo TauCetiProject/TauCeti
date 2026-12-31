@@ -327,8 +327,8 @@ private theorem halfCylinder_comp_neg (hHper : Periodic H 1)
       fun _ _ ↦ rfl]
   have h := setLIntegral_prod_preimage_add_eq_of_periodic (μ := volume) (c := 1)
     (g := fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z))
-    ((ae_restrict_mem measurableSet_Iio).mono fun s hs t ↦ by
-      rw [ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Iio hper hs t])
+    ((ae_restrict_mem (measurableSet_Iio.prod .univ)).mono fun z hz ↦ by
+      rw [ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Iio hper hz.1 z.2])
     (Icc (0 : ℝ) 1)
   rw [← Measure.volume_eq_prod] at h
   rwa [h]

@@ -218,7 +218,7 @@ private theorem lintegral_ball_floerEnergyDensity_comp_add_le (hHper : Periodic 
     _ = ∫⁻ z in univ ×ˢ Icc (-1) 2, (Ioo a b ×ˢ univ).indicator g z := by
         rw [setLIntegral_indicator hmeas, prod_inter_prod, univ_inter, inter_univ]
     _ ≤ 3 * ∫⁻ z in univ ×ˢ Icc 0 1, (Ioo a b ×ˢ univ).indicator g z :=
-        setLIntegral_univ_prod_Icc_neg_one_two_le hgper
+        setLIntegral_univ_prod_Icc_neg_one_two_le (.of_forall fun z ↦ hgper z.1 z.2)
     _ = 3 * ∫⁻ z in Ioo a b ×ˢ Icc 0 1, g z := by
         rw [setLIntegral_indicator hmeas, prod_inter_prod, univ_inter, inter_univ]
 
