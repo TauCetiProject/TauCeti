@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.NonUMD
 public import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
-import TauCeti.Analysis.Normed.Module.UMD.Bochner
+import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 
 /-!
 # Infinite-dimensional L¹ spaces fail UMD
@@ -21,7 +21,7 @@ The disjoint-indicator embedding realizes scalar ℓ¹ inside any infinite-dimen
 scalar L¹ space. Its infinite cube constant therefore transfers without loss.
 
 A cube bound at exponent one on a space with a vector of nonzero norm would pass to the
-scalar field and then to scalar L¹ spaces. So no such space has a finite cube constant at
+scalar field and then to scalar ℓ¹. So no such space has a finite cube constant at
 exponent one (`beta_one_eq_top`), nor, by duality, at exponent infinity
 (`beta_top_eq_top`).
 
@@ -73,16 +73,13 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Every space with a vector of nonzero norm has infinite UMD cube constant at exponent one. -/
 @[simp] theorem beta_one_eq_top [NontrivialTopology E] : beta 𝕜 E 1 = ∞ := by
-  by_contra hfin
-  obtain ⟨C, hC⟩ := beta_ne_top_iff.mp hfin
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   obtain ⟨e, he⟩ := exists_norm_eq E (zero_le_one : (0 : ℝ) ≤ 1)
-  -- A bound passes to a scalar line, and from there to a scalar `L¹` space.
-  have hL : CubeBound 𝕜 (Lp 𝕜 1 (Measure.count : Measure ℕ)) 1 C :=
-    (hC.of_linearIsometry (LinearIsometry.toSpanSingleton 𝕜 E he)).bochner ENNReal.one_ne_top
-  refine beta_ne_top_iff.mpr ⟨C, hL⟩ (beta_bochner_one_eq_top_of_disjoint_sets le_rfl fun n ↦
-    ⟨fun i ↦ {(i : ℕ)}, fun i ↦ .of_discrete, fun i ↦ by simp, fun i ↦ by simp, fun i j hij ↦ ?_⟩)
-  simpa [Function.onFun, Fin.val_inj] using hij
+  refine top_unique (le_trans ?_ ((LinearIsometry.toSpanSingleton 𝕜 E he).beta_le 1))
+  have h : beta 𝕜 𝕜 1 = ∞ := by
+    simpa only [beta_lp ENNReal.one_ne_top, iSup_const] using
+      beta_lp_one_eq_top (𝕜 := 𝕜) (ι := ℕ) (p := 1) le_rfl
+  exact h.ge
 
 /-- Every space with a vector of nonzero norm has infinite UMD cube constant at exponent
 infinity. -/

@@ -7,12 +7,16 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.AlmostEverywhere
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.DoubleTruncation
 import TauCeti.Analysis.InnerProductSpace.Complexification
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.Analysis.Normed.Module.UMD.L1
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # The principal value on `Lᵖ` and the `L²` Hilbert transform
@@ -47,12 +51,14 @@ space excludes `p = 1` and `p = ∞` (`TauCeti.UMD.CubeBound.one_lt_and_lt_top`)
   integrals over `ε < |t| < R` converge to it in `Lᵖ`.
 * `TauCeti.hilbertTransform_ae_eq_of_fourier`: the principal value is every bounded operator on
   `Lᵖ` with symbol `-i sign ξ`.
-* `TauCeti.hilbertTransform_ae_eq_rieszTransform`, `TauCeti.toLp_hilbertTransform`: on `L²` the
+* `MeasureTheory.MemLp.hilbertTransform_ae_eq_rieszTransform`,
+  `MeasureTheory.MemLp.toLp_hilbertTransform`: on `L²` the
   principal value is `TauCeti.rieszTransform F 1`.
-* `TauCeti.fourier_toLp_hilbertTransform_ae_eq`, `TauCeti.eLpNorm_two_hilbertTransform`,
-  `TauCeti.hilbertTransform_hilbertTransform_ae_eq_neg_of_memLp_two`,
+* `MeasureTheory.MemLp.fourier_toLp_hilbertTransform_ae_eq`, `TauCeti.eLpNorm_two_hilbertTransform`,
   `TauCeti.integral_inner_hilbertTransform_left`: on `L²` the principal value has the symbol
-  `-i sign ξ`, preserves the norm, has square `-1` and is skew-adjoint.
+  `-i sign ξ`, preserves the norm and is skew-adjoint.
+* `TauCeti.hilbertTransform_hilbertTransform_ae_eq_neg_of_randomBound`,
+  `TauCeti.hilbertTransform_hilbertTransform_ae_eq_neg_of_memLp`: inversion on `Lᵖ`.
 
 ## References
 
@@ -74,24 +80,6 @@ namespace TauCeti
 section UMD
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {p : ℝ≥0∞} {A B : ℝ≥0} {f : ℝ → X}
-
-/-- For `f ∈ Lᵖ`, `1 ≤ p < ∞`, a limit of the integrals over `ε < |t| < R` is the principal
-value. -/
-private theorem hasHilbertTransformAt_of_tendsto (hp : 1 ≤ p) (hp_top : p ≠ ∞)
-    (hf : MemLp f p) {x : ℝ} {L : X}
-    (h : Tendsto (fun u : ℝ × ℝ ↦ ∫ t in {t : ℝ | u.1 < |t| ∧ |t| < u.2},
-      (Real.pi * t)⁻¹ • f (x - t)) (𝓝[>] 0 ×ˢ atTop) (𝓝 L)) :
-    HasHilbertTransformAt f L x :=
-  (hasHilbertTransformAt_iff_tendsto_integral_hilbertKernel
-    (eventually_nhdsWithin_of_forall fun _ hε ↦
-      integrableOn_inv_sub_smul_of_memLp hp hp_top hf x hε)).2 h
-
-/-- In a space that is not complete every Bochner integral is `0`, and so is every principal
-value. -/
-private theorem hasHilbertTransformAt_zero_of_not_completeSpace (hX : ¬CompleteSpace X)
-    (f : ℝ → X) (x : ℝ) : HasHilbertTransformAt f 0 x := by
-  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def,
-    integral_of_not_completeSpace hX]
 
 variable [CompleteSpace X] (hp : 1 ≤ p) (hA : UMD.RandomBound X false p A)
   (hB : UMD.RandomBound X true p B) (hf : MemLp f p)
@@ -154,7 +142,7 @@ theorem eLpNorm_hilbertTransform_le_of_randomBound :
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hA₀ : A ≠ 0 := fun h ↦ by simpa [h] using hA.one_le hp₀
   have hB₀ : B ≠ 0 := fun h ↦ by simpa [h] using hB.one_le hp₀
-  have hf_top : eLpNorm f p volume = ∞ := 
+  have hf_top : eLpNorm f p volume = ∞ :=
     not_lt_top_iff.1 ((memLp_iff_eLpNorm_of_ne_zero hp₀).not.1 hf)
   rw [hf_top, ENNReal.mul_top (by simp [hA₀, hB₀])]
   exact le_top
@@ -167,6 +155,28 @@ theorem tendsto_eLpNorm_integral_hilbertKernel_sub_hilbertTransform_of_randomBou
       ∫ t in {t : ℝ | u.1 < |t| ∧ |t| < u.2}, (Real.pi * t)⁻¹ • f (x - t)) -
         hilbertTransform f) p volume) (𝓝[>] 0 ×ˢ atTop) (𝓝 0) :=
   (hilbertTransform_spec hp hA hB hf).2.2.2
+
+/-- The Hilbert transform squares to minus the identity almost everywhere on `Lᵖ` for
+spaces with finite randomized UMD constants at `p ≥ 1`. -/
+theorem hilbertTransform_hilbertTransform_ae_eq_neg_of_randomBound :
+    hilbertTransform (hilbertTransform f) =ᵐ[volume] -f := by
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · exact .of_forall fun _ ↦ Subsingleton.elim _ _
+  obtain ⟨hp₁, hp_top⟩ := (hB.cubeBound hA).one_lt_and_lt_top hp
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have : Fact (p ≠ ∞) := ⟨hp_top.ne⟩
+  obtain ⟨H, -, hsq, -, hlim⟩ :=
+    exists_real_hilbertTransform_tendsto_annularIntegralLp hp₁ hA hB
+  have heq (g : Lp X p (volume : Measure ℝ)) : hilbertTransform g =ᵐ[volume] H g := by
+    filter_upwards [ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure hp₁ hp_top.ne hA hB
+      (Lp.memLp g) (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans hp₁).ne' (hlim g))]
+      with x hx
+    exact (hasHilbertTransformAt_of_tendsto hp hp_top.ne (Lp.memLp g) hx).hilbertTransform_eq
+  have hfg : hilbertTransform f =ᵐ[volume] H (hf.toLp f) :=
+    (EventuallyEq.of_eq (funext (hilbertTransform_congr_ae hf.coeFn_toLp.symm))).trans (heq _)
+  refine (EventuallyEq.of_eq (funext (hilbertTransform_congr_ae hfg))).trans ((heq _).trans ?_)
+  rw [← ContinuousLinearMap.comp_apply, hsq]
+  exact (Lp.coeFn_neg _).trans hf.coeFn_toLp.neg
 
 end UMD
 
@@ -188,25 +198,21 @@ theorem hilbertTransform_ae_eq_of_fourier {X : Type*} [NormedAddCommGroup X] [No
   by_cases hX : CompleteSpace X
   swap
   · -- without completeness both sides are zero
-    have hH0 : ⇑H = ⇑(0 : Lp X p (volume : Measure ℝ) →L[ℂ] Lp X p (volume : Measure ℝ)) := by
-      refine (SchwartzMap.denseRange_toLpCLM hp_top).equalizer H.continuous
-        (ContinuousLinearMap.continuous _) (funext fun g ↦ Lp.ext ?_)
+    have hH0 : H = 0 := by
+      refine ContinuousLinearMap.ext_schwartzMap_toLp hp_top fun g ↦ Lp.ext ?_
       refine (hH g).trans (.trans (.of_eq (funext fun x ↦ ?_)) (Lp.coeFn_zero X p volume).symm)
       simp [Real.fourierInv_eq, integral_of_not_completeSpace hX]
     rw [hH0]
     filter_upwards [Lp.coeFn_zero X p volume] with x hx
     rw [(hasHilbertTransformAt_zero_of_not_completeSpace hX f x).hilbertTransform_eq]
     exact hx.symm
-  have hlim : Tendsto (fun u : ℝ × ℝ ↦ eLpNorm ((fun x ↦
-      ∫ t in {t : ℝ | u.1 < |t| ∧ |t| < u.2}, (Real.pi * t)⁻¹ • f (x - t)) -
-        (H (hf.toLp f) : ℝ → X)) p volume) (𝓝[>] 0 ×ˢ atTop) (𝓝 0) := by
-    refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
-      (H.tendsto_hilbertAnnularIntegralLp_of_fourier hp hp_top hC hH (hf.toLp f))).congr' ?_
-    filter_upwards [tendsto_fst.eventually self_mem_nhdsWithin] with u hu
-    exact eLpNorm_congr_ae ((hilbertAnnularIntegralLp_ae_eq_strict p hu hf).sub .rfl)
-  filter_upwards [ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure hp hp_top
+  have hlim := tendstoInMeasure_of_tendsto_Lp
+    (H.tendsto_hilbertAnnularIntegralLp_of_fourier hp hp_top hC hH (hf.toLp f))
+  have heq := ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure hp hp_top
     (hC.randomBound hp.le hp_top false) (hC.randomBound hp.le hp_top true) hf
-    (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans hp).ne' hlim)] with x hx
+    (hlim.congr' (tendsto_fst.eventually self_mem_nhdsWithin |>.mono fun _ hu ↦
+      hilbertAnnularIntegralLp_ae_eq_strict p hu hf) .rfl)
+  filter_upwards [heq] with x hx
   exact (hasHilbertTransformAt_of_tendsto hp.le hp_top hf hx).hilbertTransform_eq
 
 /-! ### Values in a Hilbert space -/
@@ -225,21 +231,20 @@ they are `0`. -/
 theorem ae_hasHilbertTransformAt_of_memLp (hp : 1 < p) (hf : MemLp f p) :
     ∀ᵐ x, HasHilbertTransformAt f (hilbertTransform f x) x := by
   wlog hp_top : p ≠ ∞ generalizing p f
-  · -- A bounded function is in `L²` on every ball, and existence at `x` is a local property.
+  · -- The restriction to a ball is in L², so its positive truncations converge absolutely.
     obtain rfl := not_ne_iff.1 hp_top
-    have h2 (n : ℕ) : MemLp ((Metric.ball (0 : ℝ) n).indicator f) 2 := by
-      have := isFiniteMeasure_restrict.2
-        (measure_ball_lt_top (μ := volume) (x := (0 : ℝ)) (r := n)).ne
-      exact (memLp_indicator_iff_restrict measurableSet_ball.nullMeasurableSet).2
-        ((hf.restrict _).mono_exponent le_top)
+    have h2 (n : ℕ) : MemLp ((Metric.ball (0 : ℝ) n).indicator f) 2 :=
+      memLp_indicator_of_memLp_top hf measurableSet_ball.nullMeasurableSet
+        (measure_ball_lt_top (μ := volume) (x := (0 : ℝ)) (r := n)).ne 2
     filter_upwards [ae_all_iff.2 fun n ↦ this ENNReal.one_lt_two (h2 n) ENNReal.ofNat_ne_top]
       with x hx
     obtain ⟨n, hn⟩ := exists_nat_gt ‖x‖
     refine hasHilbertTransformAt_hilbertTransform_iff.2
-      (exists_hasHilbertTransformAt_of_eventuallyEq ?_ ⟨_, hx n⟩
+      (EventuallyEq.exists_hasHilbertTransformAt ?_ ⟨_, hx n⟩
         (eventually_nhdsWithin_of_forall fun ε hε ↦
           integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top (h2 n) x hε))
-    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hn)] with y hy
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (Metric.isOpen_ball.mem_nhds
+      (mem_ball_zero_iff.2 hn))] with y hy
     exact (indicator_of_mem hy f).symm
   by_cases hF : CompleteSpace F
   swap
@@ -262,6 +267,15 @@ theorem memLp_hilbertTransform (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p
   exact memLp_hilbertTransform_of_randomBound hp.le (hC.real.randomBound hp.le hp_top false)
     (hC.real.randomBound hp.le hp_top true) hf
 
+/-- On `Lᵖ` with values in a real or complex Hilbert space, `1 < p < ∞`, the Hilbert transform
+squares to minus the identity almost everywhere. -/
+theorem hilbertTransform_hilbertTransform_ae_eq_neg_of_memLp [CompleteSpace F]
+    (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p) :
+    hilbertTransform (hilbertTransform f) =ᵐ[volume] -f := by
+  obtain ⟨C, hC⟩ := UMD.exists_cubeBound_hilbert (𝕜 := 𝕜) (E := F) hp hp_top
+  exact hilbertTransform_hilbertTransform_ae_eq_neg_of_randomBound hp.le
+    (hC.real.randomBound hp.le hp_top false) (hC.real.randomBound hp.le hp_top true) hf
+
 end InnerProductSpace
 
 /-! ### The operator on `L²` -/
@@ -273,7 +287,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 /-- **The principal value is the `L²` Hilbert transform.** For `f ∈ L²` with values in a complex
 Hilbert space, the principal value of the Hilbert transform of `f` agrees almost everywhere with
 `TauCeti.rieszTransform F 1`, the Fourier multiplier with symbol `-i sign ξ`. -/
-theorem hilbertTransform_ae_eq_rieszTransform (hf : MemLp f 2) :
+theorem _root_.MeasureTheory.MemLp.hilbertTransform_ae_eq_rieszTransform (hf : MemLp f 2) :
     hilbertTransform f =ᵐ[volume] rieszTransform F (1 : ℝ) (hf.toLp f) := by
   refine hilbertTransform_ae_eq_of_fourier (UMD.cubeBound_one_at_two (𝕜 := ℂ)).real _
     (fun g ↦ ?_) hf
@@ -285,52 +299,37 @@ theorem hilbertTransform_ae_eq_rieszTransform (hf : MemLp f 2) :
   rw [hξ]
 
 /-- The class in `L²` of the principal value is `TauCeti.rieszTransform F 1`. -/
-theorem toLp_hilbertTransform (hf : MemLp f 2) (hHf : MemLp (hilbertTransform f) 2) :
-    hHf.toLp (hilbertTransform f) = rieszTransform F (1 : ℝ) (hf.toLp f) :=
-  Lp.ext (hHf.coeFn_toLp.trans (hilbertTransform_ae_eq_rieszTransform hf))
+theorem _root_.MeasureTheory.MemLp.toLp_hilbertTransform (hf : MemLp f 2) :
+    (memLp_hilbertTransform ℂ ENNReal.one_lt_two ENNReal.ofNat_ne_top hf).toLp _ =
+      rieszTransform F (1 : ℝ) (hf.toLp f) :=
+  Lp.ext (MemLp.coeFn_toLp _ |>.trans hf.hilbertTransform_ae_eq_rieszTransform)
 
-/-- **The Hilbert transform as a multiplier on `L²`**: the Fourier transform of `H f` is
-`-i sign ξ` times the Fourier transform of `f`. -/
-theorem fourier_toLp_hilbertTransform_ae_eq (hf : MemLp f 2) (hHf : MemLp (hilbertTransform f) 2) :
-    (𝓕 (hHf.toLp (hilbertTransform f)) : Lp F 2 (volume : Measure ℝ)) =ᵐ[volume]
+/-- The Fourier transform of `H f` is `-i sign ξ` times the Fourier transform of `f`. -/
+theorem _root_.MeasureTheory.MemLp.fourier_toLp_hilbertTransform_ae_eq (hf : MemLp f 2) :
+    (𝓕 ((memLp_hilbertTransform ℂ ENNReal.one_lt_two ENNReal.ofNat_ne_top hf).toLp _) :
+      Lp F 2 (volume : Measure ℝ)) =ᵐ[volume]
       fun ξ ↦ (-Complex.I * Real.sign ξ) • (𝓕 (hf.toLp f) : Lp F 2 (volume : Measure ℝ)) ξ := by
-  rw [toLp_hilbertTransform hf hHf, fourier_rieszTransform]
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) (rieszSymbolLp (1 : ℝ))
-    (𝓕 (hf.toLp f) : Lp F 2 (volume : Measure ℝ)), coeFn_rieszSymbolLp (1 : ℝ)] with ξ h₁ h₂
-  rw [h₁, Pi.smul_apply', h₂, rieszSymbol_real]
-  simp
+  have hs : rieszSymbolLp (1 : ℝ) = (memLp_rieszSymbol (1 : ℝ) volume).toLp _ :=
+    Lp.ext ((coeFn_rieszSymbolLp _).trans (MemLp.coeFn_toLp _).symm)
+  rw [hf.toLp_hilbertTransform, rieszTransform_def, hs]
+  simpa only [rieszSymbol_real, one_mul] using
+    Lp.coeFn_fourier_fourierMultiplierCLM_toLp (hf.toLp f) (memLp_rieszSymbol (1 : ℝ) volume)
 
 /-- `TauCeti.eLpNorm_two_hilbertTransform` for a complex Hilbert space. -/
 private theorem eLpNorm_two_hilbertTransform_complex (hf : MemLp f 2) :
     eLpNorm (hilbertTransform f) 2 volume = eLpNorm f 2 volume := by
-  rw [eLpNorm_congr_ae (hilbertTransform_ae_eq_rieszTransform hf), ← Lp.eNorm_def,
+  rw [eLpNorm_congr_ae hf.hilbertTransform_ae_eq_rieszTransform, ← Lp.eNorm_def,
     ← Lp.eNorm_toLp, ← ofReal_norm, ← ofReal_norm, norm_rieszTransform_real_apply, abs_one,
     one_mul]
-
-/-- `TauCeti.hilbertTransform_hilbertTransform_ae_eq_neg_of_memLp_two` for a complex Hilbert
-space. -/
-private theorem hilbertTransform_hilbertTransform_ae_eq_neg_complex (hf : MemLp f 2) :
-    hilbertTransform (hilbertTransform f) =ᵐ[volume] -f := by
-  have hHf := memLp_hilbertTransform ℂ ENNReal.one_lt_two ENNReal.ofNat_ne_top hf
-  refine (hilbertTransform_ae_eq_rieszTransform hHf).trans ?_
-  rw [toLp_hilbertTransform hf hHf, rieszTransform_one_rieszTransform_one_apply]
-  exact (Lp.coeFn_neg _).trans hf.coeFn_toLp.neg
 
 /-- `TauCeti.integral_inner_hilbertTransform_left` for a complex Hilbert space. -/
 private theorem integral_inner_hilbertTransform_left_complex (hf : MemLp f 2) (hg : MemLp g 2) :
     ∫ x, inner ℂ (hilbertTransform f x) (g x) = -∫ x, inner ℂ (f x) (hilbertTransform g x) := by
-  have h : inner ℂ (rieszTransform F (1 : ℝ) (hf.toLp f)) (hg.toLp g) =
-      -inner ℂ (hf.toLp f) (rieszTransform F (1 : ℝ) (hg.toLp g)) := by
-    rw [← ContinuousLinearMap.adjoint_inner_right, adjoint_rieszTransform,
-      _root_.neg_apply, inner_neg_right]
-  rw [L2.inner_def, L2.inner_def] at h
-  convert h using 1
-  · refine integral_congr_ae ?_
-    filter_upwards [hilbertTransform_ae_eq_rieszTransform hf, hg.coeFn_toLp] with x h₁ h₂
-    rw [h₁, h₂]
-  · refine congrArg _ (integral_congr_ae ?_)
-    filter_upwards [hilbertTransform_ae_eq_rieszTransform hg, hf.coeFn_toLp] with x h₁ h₂
-    rw [h₁, h₂]
+  have hHf := memLp_hilbertTransform ℂ ENNReal.one_lt_two ENNReal.ofNat_ne_top hf
+  rw [← L2.toLp_inner_of_ae_eq hHf hg.coeFn_toLp,
+    ← L2.toLp_inner_of_ae_eq hf hg.hilbertTransform_ae_eq_rieszTransform.symm,
+    hf.toLp_hilbertTransform, ← ContinuousLinearMap.adjoint_inner_right, adjoint_rieszTransform,
+    _root_.neg_apply, inner_neg_right]
 
 end L2
 
@@ -355,11 +354,10 @@ private theorem exists_linearIsometry_comp_hilbertTransform_ae_eq [CompleteSpace
           hilbertTransform (T ∘ f) =ᵐ[volume] T ∘ hilbertTransform f := by
   -- the real inner product `re ⟪x, y⟫`, on the given real normed space
   let : InnerProductSpace ℝ F :=
-    { inner x y := RCLike.re (inner 𝕜 x y)
-      norm_sq_eq_re_inner x := norm_sq_eq_re_inner (𝕜 := 𝕜) x
-      conj_inner_symm x y := inner_re_symm (𝕜 := 𝕜) y x
-      add_left x y z := by rw [inner_add_left, map_add]
+    { InnerProductSpace.rclikeToReal 𝕜 F with
+      toNormedSpace := inferInstance
       smul_left x y r := by
+        change RCLike.re (inner 𝕜 (r • x) y) = _ * RCLike.re (inner 𝕜 x y)
         rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_real_left, RCLike.smul_re,
           conj_trivial] }
   let T := WithLp.complexificationOfRealₗᵢ F
@@ -376,24 +374,9 @@ private theorem exists_linearIsometry_comp_hilbertTransform_ae_eq [CompleteSpace
 theorem eLpNorm_two_hilbertTransform [CompleteSpace F] (hf : MemLp f 2) :
     eLpNorm (hilbertTransform f) 2 volume = eLpNorm f 2 volume := by
   obtain ⟨G, _, _, _, T, -, hT⟩ := exists_linearIsometry_comp_hilbertTransform_ae_eq 𝕜 (F := F)
-  have hTn (g : ℝ → F) (hg : MemLp g 2) : eLpNorm (T ∘ g) 2 volume = eLpNorm g 2 volume :=
-    eLpNorm_congr_norm_ae (T.continuous.comp_aestronglyMeasurable hg.aestronglyMeasurable)
-      hg.aestronglyMeasurable (.of_forall fun x ↦ T.norm_map _)
-  rw [← hTn _ (memLp_hilbertTransform 𝕜 ENNReal.one_lt_two ENNReal.ofNat_ne_top hf),
-    ← eLpNorm_congr_ae (hT f hf).2,
-    eLpNorm_two_hilbertTransform_complex (hT f hf).1, hTn f hf]
-
-/-- **The square of the Hilbert transform on `L²`** is `-1`, for values in a real or complex Hilbert
-space: `H (H f) = -f` almost everywhere. -/
-theorem hilbertTransform_hilbertTransform_ae_eq_neg_of_memLp_two [CompleteSpace F]
-    (hf : MemLp f 2) : hilbertTransform (hilbertTransform f) =ᵐ[volume] -f := by
-  obtain ⟨G, _, _, _, T, -, hT⟩ := exists_linearIsometry_comp_hilbertTransform_ae_eq 𝕜 (F := F)
-  filter_upwards [(hT _ (memLp_hilbertTransform 𝕜 ENNReal.one_lt_two ENNReal.ofNat_ne_top hf)).2,
-    hilbertTransform_hilbertTransform_ae_eq_neg_complex (hT f hf).1] with x h₁ h₂
-  refine T.injective ?_
-  rw [Pi.neg_apply, map_neg, ← Function.comp_apply (f := T), ← h₁,
-    ← hilbertTransform_congr_ae (hT f hf).2]
-  exact h₂
+  exact (T.eLpNorm_comp (hilbertTransform f) 2 volume).symm.trans <|
+    (eLpNorm_congr_ae (hT f hf).2.symm).trans <|
+      (eLpNorm_two_hilbertTransform_complex (hT f hf).1).trans (T.eLpNorm_comp f 2 volume)
 
 /-- **The Hilbert transform is skew-adjoint on `L²`**, for values in a real or complex inner product
 space: `∫ ⟪H f, g⟫ = -∫ ⟪f, H g⟫`. -/

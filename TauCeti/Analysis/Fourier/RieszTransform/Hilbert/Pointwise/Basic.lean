@@ -45,9 +45,9 @@ values in `[0, ∞]`, it dominates the principal value at every point
 The substitution `y = x - t` centres the truncation at `x`
 (`TauCeti.hilbertTruncated_eq_integral_hilbertKernel`). Where the truncations converge absolutely,
 the principal value commutes with continuous linear maps
-(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`). Whether the principal value
-exists at `x` depends only on `f` near `x`
-(`TauCeti.exists_hasHilbertTransformAt_of_eventuallyEq`).
+(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`). Existence transfers from a function
+agreeing on a punctured neighbourhood of `x` whose truncations converge absolutely for all
+sufficiently small positive cutoffs (`Filter.EventuallyEq.exists_hasHilbertTransformAt`).
 
 For `0 ≤ ε`, folding the truncated integral along `y = x ∓ t` writes it as an integral of the
 odd difference of `f` around `x`:
@@ -347,6 +347,13 @@ theorem maximalHilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) 
 
 end Smul
 
+/-- In a space that is not complete every Bochner integral is `0`, and so is every principal
+value. -/
+theorem hasHilbertTransformAt_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
+    (f : ℝ → E) (x : ℝ) : HasHilbertTransformAt f 0 x := by
+  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def,
+    integral_of_not_completeSpace hE]
+
 /-- The truncated Hilbert transform is additive on functions whose truncated integrals at `x`
 converge absolutely. -/
 theorem hilbertTruncated_add
@@ -400,18 +407,19 @@ theorem maximalHilbertTransform_add_le
     (enorm_hilbertTruncated_le_maximalHilbertTransform f ε x)
     (enorm_hilbertTruncated_le_maximalHilbertTransform g ε x))
 
-/-- **Existence of the principal value is local.** If `f` and `g` agree near `x`, the principal
+/-- If `f` and `g` agree on a punctured neighbourhood of `x`, the principal
 value of `g` at `x` exists and the truncated integrals of `g` at `x` converge absolutely for all
 small `ε > 0`, then the principal value of `f` at `x` exists. Nothing is assumed on `f` away from
 `x`: where its truncated integrals do not converge absolutely, they are `0`. -/
-theorem exists_hasHilbertTransformAt_of_eventuallyEq (hfg : f =ᶠ[𝓝 x] g)
+theorem _root_.Filter.EventuallyEq.exists_hasHilbertTransformAt (hfg : f =ᶠ[𝓝[≠] x] g)
     (hg : ∃ L, HasHilbertTransformAt g L x)
     (hgi : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • g y) {y : ℝ | ε < |x - y|}) :
     ∃ L, HasHilbertTransformAt f L x := by
   by_cases hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}
   · obtain ⟨L, hL⟩ := hg
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hfg
-    -- `f - g` vanishes near `x`, so its truncations are constant for small `ε`.
+    obtain ⟨δ, hδ, hball⟩ :=
+      Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hfg)
+    -- `f - g` vanishes off the centre near `x`, so its truncations are constant for small `ε`.
     have hsub : HasHilbertTransformAt (f - g) (hilbertTruncated (f - g) (δ / 2) x) x := by
       refine hasHilbertTransformAt_iff_tendsto.2 (tendsto_const_nhds.congr' ?_)
       filter_upwards [Ioo_mem_nhdsGT (half_pos hδ)] with ε hε
@@ -421,7 +429,8 @@ theorem exists_hasHilbertTransformAt_of_eventuallyEq (hfg : f =ᶠ[𝓝 x] g)
       have hy' : dist y x < δ := by
         rw [dist_comm, Real.dist_eq]
         exact (not_lt.1 hy.2).trans_lt (half_lt_self hδ)
-      rw [Pi.sub_apply, hball hy', sub_self, smul_zero]
+      have hyx : y ≠ x := (sub_ne_zero.mp (abs_pos.mp (hε.1.trans hy.1))).symm
+      rw [Pi.sub_apply, hball hy' hyx, sub_self, smul_zero]
     refine ⟨_, sub_add_cancel f g ▸ hsub.add hL ?_ hgi⟩
     filter_upwards [hf, hgi] with ε hfε hgε
     simpa only [Pi.sub_apply, Pi.sub_def, smul_sub] using hfε.sub hgε
