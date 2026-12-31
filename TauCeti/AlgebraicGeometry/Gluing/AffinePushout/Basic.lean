@@ -119,9 +119,7 @@ private theorem existsUnique_comap_pullbackFst_of_notMem_zeroLocus
   rw [← hf]
   exact f.existsUnique_apply_eq_of_isIso_morphismRestrict U hx
 
-/-- Every point of the spectrum of a ring pullback lies on one of the two branches
-when the first map is surjective. -/
-theorem surjective_sumElim_comap_pullback (hp : Surjective p) :
+private theorem surjective_sumElim_comap_pullback (hp : Surjective p) :
     Surjective (Sum.elim (comap (p.pullbackFst q)) (comap (p.pullbackSnd q))) := by
   intro x
   by_cases hx : x ∈ zeroLocus (RingHom.ker (p.pullbackSnd q))

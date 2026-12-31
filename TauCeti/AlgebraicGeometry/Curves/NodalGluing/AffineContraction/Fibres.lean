@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.AffineContraction.Bas
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
+import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
 # Connected fibres of an affine branch contraction
@@ -64,12 +65,15 @@ theorem preimage_singleton_affineBranchContraction_of_notMem_range
     (affineBranchContraction εA εB).base ⁻¹' {a} =
       {comap (εA.pullbackFst εB) a} := by
   -- The algebra pullback and its projections have the same underlying ring data.
-  have hcover := (εA : A →+* R).surjective_sumElim_comap_pullback
+  have hpush := (εA : A →+* R).isPushout_base_SpecMap_pullback
     (εB : B →+* R) εA.augmentation_surjective
   refine Set.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩
   · exact affineBranchContraction_pullbackFst_apply εA εB a
   · intro x hx
-    obtain ⟨b | b, rfl⟩ := hcover x
+    have hcover : x ∈ Set.range (comap (εA.pullbackFst εB : εA.pullback εB →+* A)) ∪
+        Set.range (comap (εA.pullbackSnd εB : εA.pullback εB →+* B)) :=
+      (TauCeti.TopCat.range_union_range_of_isPushout hpush).ge (Set.mem_univ x)
+    obtain ⟨b, rfl⟩ | ⟨b, rfl⟩ := hcover
     · exact congrArg (comap (εA.pullbackFst εB : εA.pullback εB →+* A))
         ((affineBranchContraction_pullbackFst_apply εA εB b).symm.trans hx)
     · exact (ha ⟨_, (affineBranchContraction_pullbackSnd_apply εA εB b).symm.trans hx⟩).elim
