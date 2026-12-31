@@ -68,7 +68,7 @@ def pullback (hσ : ∀ b, D' (σ b) = v * σ (D b)) (w : B') : D.OperatorRing �
   lift (CRingHom.comp σ) (C (↑v⁻¹ : B') * (X + C w)) fun b ↦ by
     have h : (↑v⁻¹ : B') * D' (σ b) = σ (D b) := by rw [hσ, v.inv_mul_cancel_left]
     simp only [RingHom.comp_apply, CRingHom_eq_C, AlgHom.id_apply, toSigmaDerivation_apply]
-    rw [mul_assoc, OperatorRing.X_add_C_mul_C, mul_add, OperatorRing.C_mul_left_comm, ← C_mul, h]
+    rw [mul_assoc, OperatorRing.X_add_C_mul_C, mul_add, C_mul_left_comm, ← C_mul, h]
 
 variable (hσ : ∀ b, D' (σ b) = v * σ (D b))
 
@@ -79,6 +79,12 @@ theorem pullback_C (w : B') (b : B) : pullback hσ w (C b) = C (σ b) :=
 @[simp]
 theorem pullback_X (w : B') : pullback hσ w X = C (↑v⁻¹ : B') * (X + C w) :=
   lift_X ..
+
+/-- The image of `b Xᵏ`, in terms of the image `v⁻¹ (X + w)` of `X`. -/
+@[simp]
+theorem pullback_monomial (w : B') (k : ℕ) (b : B) :
+    pullback hσ w (monomial k b) = C (σ b) * pullback hσ w X ^ k := by
+  rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, pullback_C]
 
 /-- The image of `X` in the form `v * pullback X = X + w`. -/
 theorem C_mul_pullback_X (w : B') : C (v : B') * pullback hσ w X = X + C w := by
@@ -134,25 +140,18 @@ theorem C_mul_pullback_add_logDeriv (w : B') (s : B'ˣ) (P : D.OperatorRing) :
         (X + C w) * (C (s : B') : D'.OperatorRing) := by
       rw [OperatorRing.X_add_C_mul_C, ← D'.val_smul_logDeriv, smul_eq_mul, C_mul, ← mul_add,
         add_assoc, ← map_add C]
-    rw [pullback_X, pullback_X, mul_assoc, ← hs, OperatorRing.C_mul_left_comm]
+    rw [pullback_X, pullback_X, mul_assoc, ← hs, C_mul_left_comm]
   | add P Q hP hQ => rw [map_add, map_add, mul_add, add_mul, hP, hQ]
   | mul P Q hP hQ => rw [map_mul, map_mul, ← mul_assoc, hP, mul_assoc, hQ, mul_assoc]
 
 /-- The change of variables with `w = 0` is compatible with the actions on functions: `σ` carries
 `P • b` to the action of the image of `P` on `σ b`. -/
 theorem pullback_smul_map (P : D.OperatorRing) (b : B) :
-    pullback hσ 0 P • σ b = σ (P • b) := by
-  induction P using induction_on_mul generalizing b with
-  | C a => simp [C_smul]
-  | X => simp [mul_smul, C_smul, hσ, -C_mul_monomial]
-  | add P Q hP hQ => rw [map_add, add_smul, add_smul, hP, hQ, map_add]
-  | mul P Q hP hQ => rw [map_mul, mul_smul, mul_smul, hQ, hP]
+    pullback hσ 0 P • σ b = σ (P • b) :=
+  (map_smul_of_map_C_smul_of_map_X_smul σ (pullback hσ 0) (fun a c ↦ by simp [C_smul])
+    (fun c ↦ by simp [mul_smul, C_smul, hσ]) P b).symm
 
 /-! ### Degree and leading coefficients -/
-
-private theorem pullback_monomial (w : B') (k : ℕ) (b : B) :
-    pullback hσ w (monomial k b) = C (σ b) * pullback hσ w X ^ k := by
-  rw [← C_mul_X_pow_eq_monomial, map_mul, map_pow, pullback_C]
 
 private theorem natDegree_pullback_X_pow_le (w : B') (k : ℕ) :
     (pullback hσ w X ^ k).natDegree ≤ k := by

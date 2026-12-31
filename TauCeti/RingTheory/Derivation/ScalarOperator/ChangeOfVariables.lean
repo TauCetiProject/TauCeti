@@ -15,20 +15,25 @@ public import TauCeti.RingTheory.Derivation.ScalarOperator.Basic
 Let `B` and `B'` be commutative rings with derivations `D` and `D'`, and let `σ : B →+* B'` satisfy
 the chain rule `D' (σ b) = v σ(D b)` for a unit `v` of `B'`, as the substitution `f ↦ f ∘ g` of a
 function `g` of one variable does for `v = g'`. This file shows that the scalar differential
-operator `L` obtained by elimination from a system `y' + A y = 0` (`Derivation.scalarOperator`) is
-compatible with the pullback of the system to `y' + v σ(A) y = 0`: up to a diagonal gauge
-transformation and a scalar matrix `w`, the operator of the pullback is `vⁿ L'`, where `n = m + 1`
-is the order of the system and `L'` is the image of `L` under
+operator `L` of a matrix `A` (`Derivation.scalarOperator`) is compatible with the pullback `v σ(A)`
+of the matrix: up to a diagonal gauge transformation and a scalar matrix `w`, the operator of the
+pullback is `vⁿ L'`, where `n = m + 1` is the order of `A` and `L'` is the image of `L` under
 `Derivation.OperatorRing.pullback`, that is, under `σ` on the coefficients and `X ↦ v⁻¹ (X + w)`.
 
-If `n` is invertible in `B'`, one can choose `w` such that `L`
-transforms as an operator `ω^((1 - n) / 2) → ω^((1 + n) / 2)` between powers of the line bundle `ω`
-of differentials (`Derivation.OperatorRing.densityPullback`).
+This is an identity of operators for every square matrix `A`. If `A` is unit upper Hessenberg, `L`
+is the result of eliminating all unknowns but the last from the system `y' + A y = 0`
+(`Derivation.matrixConnection_eq_zero_iff`), and the gauge transform of the pullback is again unit
+upper Hessenberg. In this case the identity says that elimination commutes with the change of
+variables. For other matrices `L` need not describe the solutions of the system.
+
+If `n` is invertible in `B'`, one can choose `w` such that `L` transforms as an operator
+`ω^((1 - n) / 2) → ω^((1 + n) / 2)` between powers of the line bundle `ω` of differentials
+(`Derivation.OperatorRing.densityPullback`).
 
 ## Main results
 
-* `Derivation.scalarOperator_matrixGauge_diagonal_smul_map`: elimination commutes with changes of
-  variables, for any scalar matrix `w`.
+* `Derivation.scalarOperator_matrixGauge_diagonal_smul_map`: the scalar operator of a matrix is
+  compatible with changes of variables, for any scalar matrix `w`.
 * `Derivation.scalarOperator_matrixGauge_diagonal_densityShift`: the case of operators between
   densities.
 
@@ -66,7 +71,9 @@ private theorem scalarOperator_matrixGauge_diagonal_smul_map_of_hessenberg (w : 
         (OperatorRing.pullback hσ w ∘ D.eliminationVector A)) i =
       C ((v : B') ^ (i.rev : ℕ)) * (C (v : B') *
         OperatorRing.pullback hσ w (D.matrixConnection A (D.eliminationVector A) i)) := by
-    rw [matrixConnection_matrixGauge, hg, matrixConnection_smul_map_add_scalar hσ]
+    rw [matrixConnection_matrixGauge, hg]
+    exact congrArg _
+      (matrixConnection_smul_map_add_scalar hσ (OperatorRing.pullback hσ w).toSemilinearMap A _ i)
   have hP := D'.eq_eliminationVector
     (D'.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar v w
       (hA.map (map_zero σ) (map_one σ)))
@@ -79,11 +86,12 @@ private theorem scalarOperator_matrixGauge_diagonal_smul_map_of_hessenberg (w : 
   simp only [Fin.rev_zero, Fin.val_last, map_pow, map_neg, map_one]
   ring
 
-/-- **Elimination commutes with changes of variables.** Let `A` be a matrix of order `m + 1` with
-scalar operator `L`. The gauge transform of the pullback `v σ(A) + w` by the diagonal matrix
+/-- **The scalar operator under a change of variables.** Let `A` be any matrix of order `m + 1`,
+with scalar operator `L`. The gauge transform of the pullback `v σ(A) + w` by the diagonal matrix
 `(vᵐ, …, v, 1)` has the scalar operator `vᵐ⁺¹ L'`, where `L'` is the image of `L` under the change
 of variables by `(σ, v, w)`. If `A` is unit upper Hessenberg, so is this gauge transform
-(`Derivation.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar`). -/
+(`Derivation.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar`), and the theorem says that
+elimination commutes with the change of variables. -/
 theorem scalarOperator_matrixGauge_diagonal_smul_map (w : B')
     (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D'.scalarOperator (D'.matrixGauge (GeneralLinearGroup.diagonal fun i ↦ v ^ (i.rev : ℕ))
@@ -104,11 +112,13 @@ theorem scalarOperator_matrixGauge_diagonal_smul_map (w : B')
   simp only [GeneralLinearGroup.coe_diagonal_apply, Matrix.sub_apply, mul_diagonal, diagonal_mul,
     Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, h₁ i j hij]
 
-/-- **Elimination commutes with changes of variables**, for the normalization that preserves the
-operators without a term of degree `m` (`Derivation.OperatorRing.coeff_densityPullback`). Let `A` be
-a matrix of order `m + 1`, with `m + 1` invertible in `B'`. The gauge transform by the diagonal
-matrix `(vᵐ, …, v, 1)` of the pullback `v σ(A)`, corrected by the scalar matrix `densityShift m v`,
-has as scalar operator the transform of that of `A`. -/
+/-- **The scalar operator under a change of variables**, for the normalization that preserves, among
+the operators of degree at most `m + 1`, those without a term of degree `m`
+(`Derivation.OperatorRing.coeff_densityPullback`). Let `A` be any matrix of order `m + 1`, with
+`m + 1` invertible in `B'`. The gauge transform by the diagonal matrix `(vᵐ, …, v, 1)` of the
+pullback `v σ(A)`, corrected by the scalar matrix `densityShift m v`, has as scalar operator the
+transform of that of `A`. As in `Derivation.scalarOperator_matrixGauge_diagonal_smul_map`, this is a
+statement about elimination if `A` is unit upper Hessenberg. -/
 theorem scalarOperator_matrixGauge_diagonal_densityShift [Invertible ((m + 1 : ℕ) : B')]
     (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D'.scalarOperator (D'.matrixGauge (GeneralLinearGroup.diagonal fun i ↦ v ^ (i.rev : ℕ))

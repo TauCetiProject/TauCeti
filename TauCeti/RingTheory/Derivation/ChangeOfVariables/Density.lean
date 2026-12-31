@@ -30,7 +30,7 @@ defined without one. It is `vⁿ L'`, where `L'` is the change of variables
 
 ## Main definitions
 
-* `Derivation.densityShift D m v`: the element `(m / 2) v' / v`, for `m + 1` invertible.
+* `Derivation.densityShift m D v`: the element `(m / 2) v' / v`, for `m + 1` invertible.
 * `Derivation.OperatorRing.densityPullback m`: the transformation of operators of order `m + 1` from
   densities of weight `-m / 2` to densities of weight `m / 2 + 1`, for `m + 1` invertible.
 
@@ -159,7 +159,7 @@ theorem densityPullback_congr {σ' : B →+* B'} {v' : B'ˣ} (hσσ' : σ = σ')
 theorem densityPullback_C_mul (b : B) (L : D.OperatorRing) :
     densityPullback m hσ (C b * L) = C (σ b) * densityPullback m hσ L := by
   rw [densityPullback_apply, densityPullback_apply, map_mul, pullback_C,
-    OperatorRing.C_mul_left_comm]
+    C_mul_left_comm]
 
 /-- If `σ` commutes with the derivations, that is, for `v = 1`, the change of variables applies `σ`
 to the coefficients. -/

@@ -143,22 +143,23 @@ variable {R' B' : Type*} [CommSemiring R'] [CommRing B'] [Algebra R' B'] {D}
   {D' : Derivation R' B' B'} {σ : B →+* B'} {v : B'ˣ} (hσ : ∀ b, D' (σ b) = v * σ (D b))
 
 /-- **The connection operator under a change of variables.** Pulling `D + A` back along `σ` gives
-`D' + v σ(A)`. With an additional scalar matrix `w`, its operator on the image of a vector `P` of
-differential operators under the change of variables by `(σ, v, w)` is `v` times the image of
-`(D + A) P`. -/
-theorem matrixConnection_smul_map_add_scalar (w : B') (A : Matrix ι ι B) (P : ι → D.OperatorRing)
-    (i : ι) :
-    D'.matrixConnection ((v : B') • A.map σ + Matrix.scalar ι w)
-        (OperatorRing.pullback hσ w ∘ P) i =
-      C (v : B') * OperatorRing.pullback hσ w (D.matrixConnection A P i) := by
-  have hsum : ∑ j, (C (Matrix.scalar ι w i j) : D'.OperatorRing) * OperatorRing.pullback hσ w (P j)
-      = C w * OperatorRing.pullback hσ w (P i) := by
+`D' + v σ(A)`. Let `f` be a map of modules over the differential operators which is semilinear along
+the change of variables by `(σ, v, w)`, for instance this change of variables itself, or `σ` if
+`w = 0` (`Derivation.OperatorRing.pullback_smul_map`). With `w` as an additional scalar matrix, the
+operator of the pullback on `f(y)` is `v` times the image of `(D + A) y`. -/
+theorem matrixConnection_smul_map_add_scalar {M' : Type*} [AddCommGroup M']
+    [Module D'.OperatorRing M'] {w : B'} (f : M →ₛₗ[OperatorRing.pullback hσ w] M')
+    (A : Matrix ι ι B) (y : ι → M) (i : ι) :
+    D'.matrixConnection ((v : B') • A.map σ + Matrix.scalar ι w) (f ∘ y) i =
+      (C (v : B') : D'.OperatorRing) • f (D.matrixConnection A y i) := by
+  have hsum : ∑ j, (C (Matrix.scalar ι w i j) : D'.OperatorRing) • f (y j) =
+      (C w : D'.OperatorRing) • f (y i) := by
     rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hj ↦ by simp [hj.symm]]
     simp
   simp only [matrixConnection_apply, Function.comp_apply, Matrix.add_apply, Matrix.smul_apply,
-    Matrix.map_apply, smul_eq_mul, map_add, map_sum, map_mul, add_mul, Finset.sum_add_distrib,
-    hsum, mul_add, OperatorRing.pullback_C, ← mul_assoc, OperatorRing.C_mul_pullback_X,
-    Finset.mul_sum, C_mul]
+    Matrix.map_apply, smul_eq_mul, map_add, map_sum, map_smulₛₗ, add_smul, Finset.sum_add_distrib,
+    hsum, smul_add, OperatorRing.pullback_C, ← mul_smul, OperatorRing.C_mul_pullback_X,
+    Finset.smul_sum, C_mul]
   abel
 
 end ChangeOfVariables

@@ -51,6 +51,8 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
   coefficient in degree `n` on the right by `σⁿ b`.
 * `TauCeti.OreExtension.lift_C`, `TauCeti.OreExtension.lift_X`, and
   `TauCeti.OreExtension.ringHom_ext`: the universal property for ring homomorphisms.
+* `TauCeti.OreExtension.map_smul_of_map_C_smul_of_map_X_smul`: semilinearity of maps of modules can be checked on the
+  coefficients and the variable.
 * `TauCeti.OreExtension.liftAlgHom_C`, `TauCeti.OreExtension.liftAlgHom_X`, and
   `TauCeti.OreExtension.algHom_ext`: the universal property for `k`-algebra homomorphisms.
 
@@ -480,6 +482,12 @@ theorem C_mul (a b : R) : C (σ := σ) (δ := δ) (a * b) = C a * C b := by
 theorem smul_eq_C_mul (a : R) (p : OreExtension σ δ) : a • p = C a * p := by
   rw [← monomial_zero_left, monomial_mul_apply, pow_zero, one_apply_eq_self]
 
+/-- Over a commutative semiring, constants can be exchanged in front of an Ore polynomial. -/
+theorem C_mul_left_comm {R : Type*} [CommSemiring R] [Algebra k R] {σ : R →ₐ[k] R}
+    {δ : SigmaDerivation σ} (a b : R) (p : OreExtension σ δ) :
+    C a * (C b * p) = C b * (C a * p) := by
+  simp only [← smul_eq_C_mul, smul_comm a b]
+
 /-- Left scalar multiplication by `R` associates with multiplication in `R[X; σ, δ]`. -/
 instance instIsScalarTowerSelf : IsScalarTower R (OreExtension σ δ) (OreExtension σ δ) where
   smul_assoc a p q := by rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_mul, smul_eq_mul, mul_assoc]
@@ -764,6 +772,21 @@ theorem ringHom_ext {f g : OreExtension σ δ →+* S}
   | zero => simp
   | add n a p _ _ ih =>
       simp only [map_add, ih, ← C_mul_X_pow_eq_monomial, map_mul, map_pow, hC, hX]
+
+/-- An additive map `f` from a module over an Ore extension to a module over `S` is semilinear along
+a ring homomorphism `φ` as soon as it is compatible with the actions of the coefficients and of the
+Ore variable. -/
+theorem map_smul_of_map_C_smul_of_map_X_smul {M N F : Type*} [AddCommMonoid M] [Module (OreExtension σ δ) M]
+    [AddCommMonoid N] [Module S N] [FunLike F M N] [AddMonoidHomClass F M N] (f : F)
+    (φ : OreExtension σ δ →+* S)
+    (hC : ∀ a m, f ((C a : OreExtension σ δ) • m) = φ (C a) • f m)
+    (hX : ∀ m, f ((X : OreExtension σ δ) • m) = φ X • f m) (p : OreExtension σ δ) (m : M) :
+    f (p • m) = φ p • f m := by
+  induction p using induction_on_mul generalizing m with
+  | C a => exact hC a m
+  | X => exact hX m
+  | add p q hp hq => rw [add_smul, map_add, hp, hq, map_add, add_smul]
+  | mul p q hp hq => rw [mul_smul, hp, hq, map_mul, mul_smul]
 
 variable [Algebra k S]
 
