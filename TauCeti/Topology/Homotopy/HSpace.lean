@@ -108,11 +108,14 @@ theorem isHMap_e_prodMk :
 /-- The pairing `z ↦ (f z, g z)` of two H-maps is an H-map. -/
 theorem IsHMap.prodMk {f : C(Z, X)} {g : C(Z, Y)} (hf : f.IsHMap) (hg : g.IsHMap) :
     (f.prodMk g).IsHMap :=
+  -- the multiplication of `X × Y` is by definition componentwise, so both composites in the
+  -- statement are by definition pairings of the composites for `f` and `g`
   isHMap_iff.2 ((isHMap_iff.1 hf).prodMk (isHMap_iff.1 hg))
 
 /-- The product `(x, y) ↦ (f x, g y)` of two H-maps is an H-map. -/
 theorem IsHMap.prodMap {W : Type*} [TopologicalSpace W] [HSpace W] {f : C(X, Z)} {g : C(Y, W)}
     (hf : f.IsHMap) (hg : g.IsHMap) : (f.prodMap g).IsHMap :=
+  -- `f × g` is by definition the pairing of `f ∘ fst` and `g ∘ snd`
   (hf.comp (isHMap_fst X Y)).prodMk (hg.comp (isHMap_snd X Y))
 
 end ContinuousMap
@@ -196,6 +199,7 @@ theorem homotopic_tensorHom_hmulHom_prod (Y : Type w) [TopologicalSpace Y] [HSpa
         hmulHom (X × Y)).hom =
       (HSpace.hmul.comp ((ContinuousMap.id X).prodMk (.const X HSpace.e))).prodMap
         (HSpace.hmul.comp ((ContinuousMap.const Y HSpace.e).prodMk (.id Y))) :=
+    -- the multiplication of `X × Y` is by definition componentwise
     ContinuousMap.ext fun x ↦ (congrArg (hmulHom (X × Y)) (TopCat.tensor_apply _ _ x)).trans
       (hmulHom_apply ((x.1, HSpace.e), (HSpace.e, x.2)))
   exact h ▸ ContinuousMap.Homotopic.prodMap ⟨HSpace.hmulE.toHomotopy⟩ ⟨HSpace.eHmul.toHomotopy⟩

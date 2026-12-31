@@ -28,8 +28,8 @@ with `r ≠ 0`, span the kernel of `M ⊗ N → M ⊗ P` (`TauCeti.ker_lTensor_e
 `P` is projective that kernel is `Tor₁^R(M, P ⧸ N)`, and the elements are those of Mac Lane's
 presentation of the torsion product. The proof writes an element of the kernel as a finite sum
 `∑ᵢ mᵢ ⊗ nᵢ` for which `∑ᵢ mᵢ ⊗ f nᵢ` vanishes for the trivial reason
-(`TauCeti.lTensor_eq_zero_iff_exists_vanishesTrivially`), and diagonalises the resulting finite system
-of relations by the Smith normal form.
+(`TauCeti.lTensor_eq_zero_iff_exists_vanishesTrivially`), and diagonalises the resulting finite
+system of relations by the Smith normal form.
 
 ## References
 
