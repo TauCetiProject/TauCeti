@@ -324,9 +324,10 @@ private theorem exists_forall_seminorm_le_pow {S : Type*} {a : S → G}
   | smul c u hu =>
     obtain ⟨q, hq, n, h⟩ := hu
     refine ⟨‖c‖₊ • q, hq.const_smul ‖c‖₊, n, fun s f ↦ ?_⟩
-    rw [← norm_weighted, weighted_smul, norm_smul, norm_weighted, smul_apply,
-      NNReal.smul_def, smul_eq_mul, coe_nnNorm, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (h s f) (norm_nonneg c)
+    rw [← norm_weighted, weighted_smul, norm_smul, norm_weighted]
+    calc _ ≤ ‖c‖ * (A s ^ n * q f) := mul_le_mul_of_nonneg_left (h s f) (norm_nonneg c)
+      _ = A s ^ n * (‖c‖₊ • q) f := by
+        simp only [smul_apply, NNReal.smul_def, smul_eq_mul, coe_nnNorm, mul_left_comm]
   | mul_ι u Y hu => exact exists_seminorm_mul_ι_le_pow hA (hAd Y) hu
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -361,9 +362,12 @@ private theorem norm_weighted_one_sub_apply_le_iff (g : G) (f f' : UniformGrowth
     ‖(weighted 1 (contRepresentation I H Γ J N g f) - weighted 1 f') x‖ ≤ c ↔
       ‖(toSmooth I H Γ J N f).val (x * (g, 1)) - (toSmooth I H Γ J N f').val x‖ ≤ c * H x ^ N := by
   have hx := Real.rpow_pos_of_pos (H.pos x) N
-  rw [← toSmooth_contRepresentation_val, ← map_sub, weighted_apply, map_one, one_apply_eq_self,
-    norm_div, Complex.norm_real, Real.norm_of_nonneg hx.le, div_le_iff₀ hx, map_sub,
-    AddSubgroupClass.coe_sub, Pi.sub_apply]
+  have h : (weighted 1 (contRepresentation I H Γ J N g f) - weighted 1 f') x =
+      ((toSmooth I H Γ J N f).val (x * (g, 1)) - (toSmooth I H Γ J N f').val x) /
+        (H x ^ N : ℝ) := by
+    simp only [FunLike.coe_sub, Pi.sub_apply, weighted_apply, map_one, one_apply_eq_self,
+      toSmooth_contRepresentation_val, sub_div]
+  rw [h, norm_div, Complex.norm_real, Real.norm_of_nonneg hx.le, div_le_iff₀ hx]
 
 /-- Orbit maps are continuous at the identity for the seminorm `p_1`. -/
 private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
@@ -467,8 +471,14 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
       F.val x + t • F'.val x := by
     simp only [F, F', map_add, LinearMap.map_smul_of_tower, Subalgebra.coe_add, Pi.add_apply,
       Subalgebra.coe_smul, Pi.smul_apply]
-  rw [zero_add, contRepresentation_mulInvariantExp_zero_smul, ← LinearMap.map_smul_of_tower,
-    sub_sub, ← map_add, norm_weighted_one_sub_apply_le_iff, hval, ← sub_sub, sub_right_comm]
+  have hsub : weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) ((0 + t) • X)) f) -
+      weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) ((0 : ℝ) • X)) f) -
+        t • weighted 1 (lieDeriv I H Γ J N f X) =
+      weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) (t • X)) f) -
+        weighted 1 (f + t • lieDeriv I H Γ J N f X) := by
+    simp only [zero_add, contRepresentation_mulInvariantExp_zero_smul, map_add,
+      LinearMap.map_smul_of_tower, sub_sub]
+  rw [hsub, norm_weighted_one_sub_apply_le_iff, hval, sub_add_eq_sub_sub_swap]
   exact h.trans_eq (by ring)
 
 /-- Orbit maps are differentiable along exponential lines for every seminorm `p_u`, with derivative
@@ -613,8 +623,8 @@ theorem tendsto_slope_contRepresentation [T2Space G] (f : UniformGrowthStage I H
   refine (withSeminorms I H Γ J N).tendsto_nhds_iff_tendsto_zero.2 fun u ↦ ?_
   have h := tendsto_iff_norm_sub_tendsto_zero.1 (hasDerivAt_weighted u f X).tendsto_slope_zero
   refine h.congr fun t ↦ ?_
-  rw [zero_add, contRepresentation_mulInvariantExp_zero_smul, ← map_sub,
-    ← LinearMap.map_smul_of_tower, ← map_sub, norm_weighted, seminormFamily_apply, lieDeriv_apply]
+  simp only [zero_add, contRepresentation_mulInvariantExp_zero_smul, seminormFamily_apply,
+    ← norm_weighted, map_sub, LinearMap.map_smul_of_tower, lieDeriv_apply]
 
 /-- **Orbit maps are smooth**: for every `f` in the stage and every continuous real linear map `T`
 from the stage to a normed space, `g ↦ T (R(g) f)` is smooth on `G`. Here `T` may for instance be
