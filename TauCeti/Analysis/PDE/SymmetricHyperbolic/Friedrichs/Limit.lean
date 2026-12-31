@@ -85,18 +85,6 @@ private theorem norm_bracket_sub_lt {μ ε : ℝ} (hμ : 0 < μ) {d d' w : Fin n
         (add_le_add ((norm_sub_le _ _).trans (add_le_add h1 h2)) hB.le)) hf.le)
     _ < ε * (μ⁻¹ + n + 3) := by nlinarith
 
-/-- A matrix field continuous on `[0, T] × ℝⁿ`, applied to vectors, is continuous on
-`[0, T] × (ℝⁿ × ℝᴺ)`. -/
-private theorem continuousOn_mulVec_of_continuousOn
-    {P : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-    (hP : ContinuousOn (uncurry P) (Icc 0 T ×ˢ univ)) :
-    ContinuousOn (fun q : ℝ × EuclideanSpace ℝ (Fin n) × (Fin N → ℝ) ↦ P q.1 q.2.1 *ᵥ q.2.2)
-      (Icc 0 T ×ˢ univ) :=
-  (hP.comp (f := fun q : ℝ × EuclideanSpace ℝ (Fin n) × (Fin N → ℝ) ↦ (q.1, q.2.1))
-    (continuous_fst.prodMk continuous_snd.fst).continuousOn
-    fun q (hq : q ∈ Icc 0 T ×ˢ univ) ↦ ⟨hq.1, mem_univ _⟩).matrix_mulVec
-    continuous_snd.snd.continuousOn
-
 /-- Points `y c → x` paired with values `ζ c m` that approximate `ζ₀ (m k)` uniformly in `m`
 approximate the pairs `(x, ζ₀ (m k))` uniformly in `m`. -/
 private theorem eventually_forall_dist_prodMk_lt {k : ι → ℝ} {y : ι → EuclideanSpace ℝ (Fin n)}
@@ -159,7 +147,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
   have hε' : 0 < ε' := by positivity
   -- Coefficient terms: the sampled `Aⁱ`, `B`, `F` applied to these values approximate the limits.
   have eA (i : Fin n) := eventually_forall_norm_sub_lt_of_continuousOn (k := fun c ↦ μ * h c)
-    (φ := fun s q ↦ S.A i s q.1 *ᵥ q.2) (continuousOn_mulVec_of_continuousOn (hA i))
+    (φ := fun s q ↦ S.A i s q.1 *ᵥ q.2) (by fun_prop (disch := exact fun _ h ↦ ⟨h.1, trivial⟩))
     (y₀ := fun s ↦ (x, w i s x)) (continuousOn_const.prodMk (hcont (hw i)))
     (y := fun c m ↦ (gridPoint (h c) (interpIndex (h c) x), (1 / 2 : ℝ) •
       (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x) +
@@ -168,7 +156,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
       (((eW i) δ hδ).and ((eW' i) δ hδ)).mono fun c hc m hm ↦
       one_div (2 : ℝ) ▸ norm_two_inv_smul_add_sub_lt (hc.1 m hm) (hc.2 m hm)) hε'
   have eB := eventually_forall_norm_sub_lt_of_continuousOn (k := fun c ↦ μ * h c)
-    (φ := fun s q ↦ S.B s q.1 *ᵥ q.2) (continuousOn_mulVec_of_continuousOn hB)
+    (φ := fun s q ↦ S.B s q.1 *ᵥ q.2) (by fun_prop (disch := exact fun _ h ↦ ⟨h.1, trivial⟩))
     (y₀ := fun s ↦ (x, u s x)) (continuousOn_const.prodMk (hcont hu))
     (y := fun c m ↦ (gridPoint (h c) (interpIndex (h c) x), V c m (interpIndex (h c) x)))
     (eventually_forall_dist_prodMk_lt hJ (ζ₀ := fun s ↦ u s x) eU) hε'
