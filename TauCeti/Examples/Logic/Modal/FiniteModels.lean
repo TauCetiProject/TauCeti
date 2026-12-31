@@ -165,7 +165,8 @@ example : Proves (ModalSystem.K4.axioms : Set (Formula α)) (four p) :=
   .ax (by rw [ModalSystem.axioms_K4, ax4_def]; exact ⟨var p, rfl⟩)
 
 -- ... but not of K: the path `0 → 1 → 2` on `Fin 3`, with `p` true only at `1`, refutes it.
-example [DecidableEq α] : ¬Proves (ModalSystem.K.axioms : Set (Formula α)) (four p) := by
+example : ¬Proves (ModalSystem.K.axioms : Set (Formula α)) (four p) := by
+  classical
   intro h
   have hv := (ModalSystem.proves_iff_forall_fin .K (four p)).mp h 3
     (by simp [four]) (fun i j => j.val = i.val + 1) (ModalSystem.frameClass_K _ _)
@@ -173,7 +174,8 @@ example [DecidableEq α] : ¬Proves (ModalSystem.K.axioms : Set (Formula α)) (f
   simp [Fin.forall_fin_succ] at this
 
 -- ... and not of T: the reflexive closure of that path, with `p` true at `0` and `1`, refutes it.
-example [DecidableEq α] : ¬Proves (ModalSystem.T.axioms : Set (Formula α)) (four p) := by
+example : ¬Proves (ModalSystem.T.axioms : Set (Formula α)) (four p) := by
+  classical
   intro h
   have hv := (ModalSystem.proves_iff_forall_fin .T (four p)).mp h 3
     (by simp [four]) (fun i j => i.val ≤ j.val ∧ j.val ≤ i.val + 1)
@@ -190,9 +192,10 @@ theorem proves_S5_five : Proves (ModalSystem.S5.axioms : Set (Formula α))
 
 -- So, as it has seven subformulas, the finite universal model property makes it valid on the
 -- universal frame on `Fin n` for every `n ≤ 2 ^ 7 = 128` ...
-example [DecidableEq α] (n : ℕ) (hn : n ≤ 128) :
-    FrameValid (fun _ _ : Fin n => True) (imp (var p).dia (box (var p).dia)) :=
-  (proves_S5_iff_forall_fin_universal _).mp (proves_S5_five p) n
+example (n : ℕ) (hn : n ≤ 128) :
+    FrameValid (fun _ _ : Fin n => True) (imp (var p).dia (box (var p).dia)) := by
+  classical
+  exact (proves_S5_iff_forall_fin_universal _).mp (proves_S5_five p) n
     (hn.trans_eq (by simp [neg_def, dia_def]))
 
 -- ... and, by soundness, on every universal frame.
