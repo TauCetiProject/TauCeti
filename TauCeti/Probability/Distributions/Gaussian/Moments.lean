@@ -66,6 +66,11 @@ open MeasureTheory ProbabilityTheory Real
 
 namespace TauCeti.Probability
 
+/-- The deviation from the mean is integrable under a Gaussian law. -/
+theorem integrable_sub_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    Integrable (fun x ↦ x - m) (gaussianReal m v) :=
+  IsGaussian.integrable_fun_id.sub (integrable_const m)
+
 /-- The absolute value is integrable under every real Gaussian law. -/
 theorem integrable_abs_gaussianReal (μ : ℝ) (v : ℝ≥0) :
     Integrable (fun x : ℝ => |x|) (gaussianReal μ v) := by
