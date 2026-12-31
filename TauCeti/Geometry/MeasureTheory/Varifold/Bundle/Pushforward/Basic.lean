@@ -55,8 +55,11 @@ empty and `f_# V = 0`.
 * `TauCeti.grassmannBundle.support_weight_pushforward_subset`,
   `TauCeti.grassmannBundle.support_weight_pushforward_eq`: the support of `f_# V`.
 * `TauCeti.grassmannBundle.isFiniteMeasureOnCompacts_pushforward`: `f_# V` is a varifold when `f` is
-  proper on the support of `V`.
-* `TauCeti.grassmannBundle.varifoldTendsto_pushforward`: continuity under varifold convergence.
+  proper on the support of `V`; `TauCeti.grassmannBundle.pushforward_lt_top_of_isCompact` is the
+  statement for a single compact set.
+* `TauCeti.grassmannBundle.varifoldTendsto_pushforward`: continuity under varifold convergence;
+  `TauCeti.grassmannBundle.tendsto_integral_pushforward` is the statement for a single test
+  function.
 
 The corresponding theory for open subsets of Euclidean spaces, with planes in a fixed space, is
 `TauCeti.Geometry.MeasureTheory.Varifold.Pushforward`.
@@ -386,18 +389,17 @@ theorem support_weight_pushforward_eq [HereditarilyLindelofSpace B] [T2Space B']
     (image_support_subset_support_weight_pushforward hf hA hinj)
 
 omit [MeasurableSpace B'] [BorelSpace B'] in
-/-- **The push-forward is a varifold**: if `f` is proper on the support of `V`, that is, the points
-of the support that `f` sends into a compact set form a compact set, then `f_# V` is finite on
-compact sets. -/
-theorem isFiniteMeasureOnCompacts_pushforward [FiniteDimensional ℝ F]
+/-- The push-forward of a varifold gives finite measure to a compact set `K` of planes, provided
+that the points of the support of `V` that `f` sends to base points of `K` form a compact set. -/
+theorem pushforward_lt_top_of_isCompact [FiniteDimensional ℝ F]
     [HereditarilyLindelofSpace B] [T2Space B'] [IsFiniteMeasureOnCompacts V]
-    (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
-    IsFiniteMeasureOnCompacts (pushforward F' f A V) := by
+    {K : Set (grassmannBundle F' E' k)} (hK : IsCompact K)
+    (hprop : IsCompact (f ⁻¹' (proj '' K) ∩ (weight V).support)) :
+    pushforward F' f A V K < ∞ := by
   borelize B'
-  refine ⟨fun K hK ↦ ?_⟩
   have hK' : IsCompact (proj '' K) := hK.image continuous_proj
   have hS : IsCompact (proj ⁻¹' (f ⁻¹' (proj '' K) ∩ (weight V).support) :
-      Set (grassmannBundle F E k)) := (isProperMap_proj F E k).isCompact_preimage (hprop _ hK')
+      Set (grassmannBundle F E k)) := (isProperMap_proj F E k).isCompact_preimage hprop
   refine (measure_mono (subset_preimage_image proj K)).trans_lt ?_
   rw [← weight_apply hK'.measurableSet, weight_pushforward_apply hf hA hK'.measurableSet]
   have hle : V.restrict (proj ⁻¹' (f ⁻¹' (proj '' K))) ≤
@@ -408,6 +410,16 @@ theorem isFiniteMeasureOnCompacts_pushforward [FiniteDimensional ℝ F]
   refine (lintegral_mono' hle le_rfl).trans_lt ?_
   exact setLIntegral_lt_top_of_isCompact hS.measure_lt_top.ne hS
     (continuous_real_toNNReal.comp (continuous_jacobian hf hA))
+
+omit [MeasurableSpace B'] [BorelSpace B'] in
+/-- **The push-forward is a varifold**: if `f` is proper on the support of `V`, that is, the points
+of the support that `f` sends into a compact set form a compact set, then `f_# V` is finite on
+compact sets. -/
+theorem isFiniteMeasureOnCompacts_pushforward [FiniteDimensional ℝ F]
+    [HereditarilyLindelofSpace B] [T2Space B'] [IsFiniteMeasureOnCompacts V]
+    (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ (weight V).support)) :
+    IsFiniteMeasureOnCompacts (pushforward F' f A V) :=
+  ⟨fun _ hK ↦ pushforward_lt_top_of_isCompact hf hA hK (hprop _ (hK.image continuous_proj))⟩
 
 end Weight
 
@@ -432,25 +444,24 @@ private theorem continuous_jacobian_mul_comp_imagePlane {φ : grassmannBundle F'
       · simp
   simpa only [smul_dite, smul_zero] using h
 
-/-- **Continuity of the push-forward under varifold convergence.** Let `V_n → V` be varifolds whose
-supports all lie in a set `C` on which `f` is proper: the points of `C` that `f` sends into a
-compact set form a compact set. Then `f_# V_n → f_# V`. -/
-theorem varifoldTendsto_pushforward [FiniteDimensional ℝ F] [T2Space B]
+/-- **Continuity of the push-forward against one test function.** Let `V_n → V` be varifolds whose
+supports all lie in a set `C`, and let `φ` be a compactly supported continuous function on `G_k(E')`
+such that the points of `C` that `f` sends to base points of the support of `φ` form a compact set.
+Then `∫ φ d(f_# V_n) → ∫ φ d(f_# V)`. -/
+theorem tendsto_integral_pushforward [FiniteDimensional ℝ F] [T2Space B]
     [HereditarilyLindelofSpace B] [LocallyCompactSpace B] [MeasurableSpace B] [BorelSpace B]
     {V : ℕ → Measure (grassmannBundle F E k)} {V₀ : Measure (grassmannBundle F E k)}
-    (h : VarifoldTendsto V V₀) {C : Set B}
-    (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ C))
+    (h : VarifoldTendsto V V₀) (φ : C_c(grassmannBundle F' E' k, ℝ)) {C : Set B}
+    (hprop : IsCompact (f ⁻¹' (proj '' tsupport φ) ∩ C))
     (hV : ∀ n, (weight (V n)).support ⊆ C) (hV₀ : (weight V₀).support ⊆ C) :
-    VarifoldTendsto (fun n ↦ pushforward F' f A (V n)) (pushforward F' f A V₀) := by
-  refine varifoldTendsto_iff.2 fun φ ↦ ?_
-  let K : Set B' := proj '' tsupport φ
-  have hK : IsCompact K := φ.hasCompactSupport.isCompact.image continuous_proj
+    Tendsto (fun n ↦ ∫ q, φ q ∂pushforward F' f A (V n)) atTop
+      (𝓝 (∫ q, φ q ∂pushforward F' f A V₀)) := by
   -- The planes over `C` that `f` sends over the support of `φ` form a compact set; cut off outside
   -- it.
   have : LocallyCompactSpace (grassmannBundle F E k) := inferInstance
   have : T2Space (grassmannBundle F E k) := inferInstance
   obtain ⟨χ, hχ, -, hχc, -⟩ := exists_continuous_one_zero_of_isCompact
-    ((isProperMap_proj F E k).isCompact_preimage (hprop K hK)) isClosed_empty (disjoint_empty _)
+    ((isProperMap_proj F E k).isCompact_preimage hprop) isClosed_empty (disjoint_empty _)
   obtain ⟨M, hM⟩ := φ.hasCompactSupport.exists_bound_of_continuous φ.continuous
   let T : C_c(grassmannBundle F E k, ℝ) :=
     ⟨⟨fun p ↦ χ p * if h : jacobian f A p ≠ 0 then
@@ -463,7 +474,7 @@ theorem varifoldTendsto_pushforward [FiniteDimensional ℝ F] [T2Space B]
       (integral_congr_ae ?_)
     filter_upwards [ae_mem_support_weight (V := U)] with p hp
     simp only [T, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk]
-    by_cases hpK : f (proj p) ∈ K
+    by_cases hpK : f (proj p) ∈ proj '' tsupport φ
     · rw [hχ ⟨hpK, hU hp⟩, Pi.one_apply, one_mul]
     · split_ifs with hJ
       · rw [image_eq_zero_of_notMem_tsupport fun hmem ↦
@@ -471,6 +482,19 @@ theorem varifoldTendsto_pushforward [FiniteDimensional ℝ F] [T2Space B]
       · rw [mul_zero]
   simp_rw [key _ (hV _), key _ hV₀]
   exact h.tendsto_integral T
+
+/-- **Continuity of the push-forward under varifold convergence.** Let `V_n → V` be varifolds whose
+supports all lie in a set `C` on which `f` is proper: the points of `C` that `f` sends into a
+compact set form a compact set. Then `f_# V_n → f_# V`. -/
+theorem varifoldTendsto_pushforward [FiniteDimensional ℝ F] [T2Space B]
+    [HereditarilyLindelofSpace B] [LocallyCompactSpace B] [MeasurableSpace B] [BorelSpace B]
+    {V : ℕ → Measure (grassmannBundle F E k)} {V₀ : Measure (grassmannBundle F E k)}
+    (h : VarifoldTendsto V V₀) {C : Set B}
+    (hprop : ∀ K : Set B', IsCompact K → IsCompact (f ⁻¹' K ∩ C))
+    (hV : ∀ n, (weight (V n)).support ⊆ C) (hV₀ : (weight V₀).support ⊆ C) :
+    VarifoldTendsto (fun n ↦ pushforward F' f A (V n)) (pushforward F' f A V₀) :=
+  varifoldTendsto_iff.2 fun φ ↦ tendsto_integral_pushforward hf hA h φ
+    (hprop _ (φ.hasCompactSupport.isCompact.image continuous_proj)) hV hV₀
 
 end
 
