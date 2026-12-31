@@ -284,7 +284,7 @@ namespace ExcessIntervalFlow
 
 section Necessary
 
-variable [PartialOrder K] [IsOrderedAddMonoid K] {lo hi : Assignment Q K} {a b : V → K}
+variable [Preorder K] [AddLeftMono K] {lo hi : Assignment Q K} {a b : V → K}
 
 /-- In a feasible interval-excess problem, the lower vertex bounds on any vertex set are at most
 the cut bound of its complement. -/

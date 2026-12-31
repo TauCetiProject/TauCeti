@@ -44,15 +44,18 @@ quotient sheaf has values in `Type v`.
 * `TauCeti.CategoryTheory.quotientSheaf.isLocallySurjective_π`: `π` is `J`-locally surjective.
 * `TauCeti.CategoryTheory.quotientSheaf.isIso_π_self`: for the pre-relation `(s, s)`, `π` is an
   isomorphism, with inverse `TauCeti.CategoryTheory.quotientSheaf.inv_π_self`.
+* `TauCeti.CategoryTheory.quotientSheaf.kernelPair_of_equivalence`: with sheafification,
+  jointly monic legs defining an equivalence on every set of points give the kernel pair
+  of the projection to the quotient sheaf.
 * `TauCeti.CategoryTheory.quotientSheaf.kernelPair`: for an equivalence relation, `h_R ⇉ h_U` is
   the kernel pair of `π`, that is, `h_R = h_U ×_{U/R} h_U`.
 
 ## Implementation notes
 
 The kernel pair is computed in presheaves, where it is
-`TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_uliftπ`, and carried to sheaves because
-sheafification preserves finite limits. For schemes and the fppf topology this replaces the local
-argument of Stacks, Lemma 39.20.4.
+`TauCeti.CategoryTheory.quotientPresheaf.isKernelPair_uliftπ_of_equivalence`. It passes to
+sheaves because sheafification preserves finite limits. For schemes and the fppf topology
+this replaces the local argument of Stacks, Lemma 39.20.4.
 
 ## References
 
@@ -198,16 +201,24 @@ theorem quotientSheaf.isLocallySurjective_π [HasSheafify J (Type (max v w))] :
     Sheaf.IsLocallySurjective (quotientSheaf.π.{w} J s t) :=
   (Sheaf.isLocallySurjective_iff_epi _).2 inferInstance
 
+/-- On a subcanonical site with sheafification, jointly monic legs defining an equivalence
+on every set of points give the kernel pair of the projection to the quotient sheaf. -/
+theorem quotientSheaf.kernelPair_of_equivalence [HasSheafify J (Type (max v w))]
+    [JointlyMono₂ t s] (h : ∀ T, _root_.Equivalence (Rel.ofPairHom t s T)) :
+    IsKernelPair (quotientSheaf.π.{w} J s t) (J.uliftYoneda.{w}.map t)
+      (J.uliftYoneda.{w}.map s) := by
+  rw [quotientSheaf.π_def]
+  -- Forgetting `J.uliftYoneda.map` gives `uliftYoneda.map`, the projections of `uliftπ`.
+  apply IsKernelPair.comp_sheafificationIso_hom
+  exact (quotientPresheaf.isKernelPair_uliftπ_of_equivalence.{w} h).map (presheafToSheaf J _)
+
 /-- For an equivalence relation `(t, s)`, `h_R ⇉ h_U` is the kernel pair of the projection onto
 the quotient sheaf: `h_R = h_U ×_{U/R} h_U` (for schemes and the fppf topology, Stacks,
 Lemma 39.20.4 (045Y), and the injectivity of `R ⟶ U × U`). -/
 theorem quotientSheaf.kernelPair [HasSheafify J (Type (max v w))]
     (h : IsEquivalenceRelation t s) :
     IsKernelPair (quotientSheaf.π.{w} J s t) (J.uliftYoneda.{w}.map t)
-      (J.uliftYoneda.{w}.map s) := by
-  unfold quotientSheaf.π
-  -- Forgetting `J.uliftYoneda.map` gives `uliftYoneda.map`, the projections of `uliftπ`.
-  apply IsKernelPair.comp_sheafificationIso_hom
-  exact (quotientPresheaf.isKernelPair_uliftπ.{w} h).map (presheafToSheaf J _)
+      (J.uliftYoneda.{w}.map s) :=
+  quotientSheaf.kernelPair_of_equivalence h.equivalence_ofPairHom
 
 end TauCeti.CategoryTheory

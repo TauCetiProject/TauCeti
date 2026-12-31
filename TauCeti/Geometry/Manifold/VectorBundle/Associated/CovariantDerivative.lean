@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
@@ -105,10 +106,13 @@ by any one-form with values in the Lie algebra.
 * `TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`: the local expression
   `∇[s, u] = [s, du + (s^* A)_F u]` at `x`, for every local section `s` of `P` and `u : B → F`
   differentiable at `x`.
+* `TauCeti.AssociatedBundle.exists_eventually_eq_mk_symm_one_covariantDerivative_eq`: a section
+  differentiable at `x` and its covariant derivative, read in the preferred section of `P` at `x`.
 * `TauCeti.AssociatedBundle.covariantDerivative_bilinearMap`: the Leibniz rule for an equivariant
   bilinear map.
 * `TauCeti.AssociatedBundle.covariantDerivative_continuousLinearMap`: the induced connections
   commute with an equivariant real-linear map.
+* `TauCeti.AssociatedBundle.hom_continuousLinearMap_eq_zero`: equivariant linear maps are parallel.
 * `TauCeti.AssociatedBundle.isCliffordCompatible_covariantDerivative`: the induced connections are
   Clifford compatible with an equivariant multiplication.
 * `TauCeti.AssociatedBundle.covariantDerivative_const_smul`: the induced connection is linear over
@@ -137,6 +141,8 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti.AssociatedBundle
 
+open PrincipalBundle (localPotential localPotential_apply)
+
 variable {B G F : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
@@ -149,22 +155,6 @@ variable {B G F : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
 /-! ### The local data in the preferred charts -/
-
-/-- The local potential of a `𝔤`-valued one-form `A` along the preferred section of `P` at `x`,
-at the point `x`, as a linear map on the tangent space. -/
-private def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
-    EB →L[ℝ] EG :=
-  (SmoothForm.degreeOneEquiv A (PrincipalBundle.preferredSection G P x x)).comp
-    (mfderiv IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) x)
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
-private theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (x : B) (v : TangentSpace IB x) :
-    localPotential A x v =
-      mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) A.val x
-        ![v] := by
-  rw [mpullback_apply_one]
-  exact SmoothForm.degreeOneEquiv_apply_apply_vec A _ _
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
@@ -378,6 +368,31 @@ private theorem covariantDerivative_apply_eq_symmL
     hσ.self_of_nhds, map_add, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The first term is the composite of the chart inverse with the derivative, evaluated at `v`.
   rfl
+
+/-- **A section in the preferred frame.** A section `σ` of `P ×_G F` differentiable at `x` is
+`[s, a]` near `x`, with `s` the preferred section of `P` at `x` and `a` differentiable at `x`. Its
+covariant derivative at `x` is then `∇^A_v σ = [s x, da(v) + ξ_F (a x)]`, where `ξ = (s^* A)(v)`
+is the local potential of `A` along `s`. Along the preferred section this holds for every one-form
+`A`; for a connection form it holds along every local section
+(`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`). -/
+theorem exists_eventually_eq_mk_symm_one_covariantDerivative_eq [∀ b, Nonempty (P b)]
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    {σ : ∀ y, AssociatedBundle G P F y} {x : B}
+    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (σ y)) x) :
+    ∃ a : B → F, MDifferentiableAt IB 𝓘(ℝ, F) a x ∧
+      (∀ᶠ y in 𝓝 x, σ y = mk G ((trivializationAt G P x).symm y 1) (a y)) ∧
+      ∀ v : TangentSpace IB x, covariantDerivative A σ x v =
+        mk G ((trivializationAt G P x).symm x 1) (mvfderiv IB a x v + fundamentalLinearMap IG G F
+          (mpullback (F := EG) IB (IB.prod IG) (fun y ↦
+            ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩) A.val x ![v])
+          (a x)) := by
+  have hx := mem_baseSet_trivializationAt G P x
+  have ha := (mdifferentiableAt_section_iff IB σ).1 hσ
+  refine ⟨_, ha, eventually_eq_mk_symm_one_trivializationAt_snd hx σ, fun v ↦ ?_⟩
+  -- The preferred section has coordinate `1` in the preferred trivialization of `P`.
+  rw [covariantDerivative_apply_eq_symmL A ha (.of_forall fun _ ↦ rfl), localPotential_apply,
+    PrincipalBundle.preferredSection_def, mk_eq_symmL (𝕜 := ℝ) hx,
+    Trivialization.apply_mk_symm _ hx, one_smul]
 
 /-! ### Complex linearity -/
 
@@ -656,6 +671,22 @@ theorem covariantDerivative_continuousLinearMap
   congr 1
   exact (congrArg₂ (· + ·) (L.mvfderiv_comp_apply hu v)
     (L.map_fundamentalLinearMap hL _ _).symm).trans (map_add L _ _).symm
+
+/-- **Equivariant linear maps are parallel.** Let `L : F₁ → F₂` be an equivariant continuous linear
+map of representations of `G`. The induced homomorphism `P ×_G F₁ → P ×_G F₂` of associated bundles
+is parallel for the connections induced by a one-form `A` on the total space of `P`. -/
+@[simp]
+theorem hom_continuousLinearMap_eq_zero
+    [ContMDiffVectorBundle 1 F₁ (AssociatedBundle G P F₁) IB]
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (L : F₁ →L[ℝ] F₂) (hL : ∀ (g : G) v, L (g • v) = g • L v) (x : B) :
+    (covariantDerivative (F := F₁) A).hom (covariantDerivative (F := F₂) A)
+      (fun y ↦ continuousLinearMap (P := P) L hL y) x = 0 := by
+  ext v w
+  rw [CovariantDerivative.hom_apply_eq_extend _ _
+    ((contMDiff_continuousLinearMap (n := 1) L hL).mdifferentiableAt one_ne_zero)]
+  simpa [sub_eq_zero] using covariantDerivative_continuousLinearMap A L hL
+    (FiberBundle.mdifferentiableAt_extend IB F₁ w) v
 
 end LinearMap
 

@@ -62,6 +62,10 @@ Hecke operator of `η_j` (`HeckeRing.GLn.minusculeDiag`) that they use.
   subfield `K₀`.
 * `TauCeti.heckeElement_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(γᵀ) ∈ GU⁺`;
   `TauCeti.heckeElement_minusculeDiag_mem_unitarySimilitudesPlus`: `c_w^{-j} j_w(η_jᵀ) ∈ GU⁺`.
+* `TauCeti.heckeElement_minusculeDiag_mul`: `c_w^{-j} j_w(η_jᵀ)` is multiplicative in `π`;
+  `TauCeti.heckeElement_minusculeDiag_mem_similitudePrincipalLevel`: for a unit of `𝒪_w` it lies
+  in `K(𝔑)`, when `𝔑` lies neither in `w` nor in a place above the conjugate of the place of `K₀`
+  below `w`.
 * `TauCeti.map_proj_inv_heckeElement`: the component of `(c_w^{-j} j_w(γᵀ))⁻¹` at `w` is `γ` when
   the place of `K₀` below `w` is split;
   `TauCeti.map_proj_inv_heckeElement_of_ne`: its components at the places other than `w` that do
@@ -226,6 +230,47 @@ theorem heckeElement_minusculeDiag_mem_unitarySimilitudesPlus [IsCMField K₀]
     (HeckeRing.GLn.map_minusculeDiagLift hπ n j) fun hj ↦ by
       -- `η_0 = 1`
       simp [hj, HeckeRing.GLn.minusculeDiagLift_def, residueKer_one]
+
+/-- `c_w^{-j} j_w(η_jᵀ)`, for `η_j = diag(π 1_j, 1_{n - j})`, is multiplicative in `π`. -/
+theorem heckeElement_minusculeDiag_mul (π π' : (w.adicCompletion E)ˣ) (n j : ℕ) :
+    heckeElement K₀ hw (π * π') j (HeckeRing.GLn.minusculeDiag (π * π') n j) =
+      heckeElement K₀ hw π j (HeckeRing.GLn.minusculeDiag π n j) *
+        heckeElement K₀ hw π' j (HeckeRing.GLn.minusculeDiag π' n j) := by
+  -- `c_w` is central and multiplicative in `π`
+  have h (g : GL (Fin n) 𝔸ᶠ[E]) : Commute (centralScalar E K₀ (Fin n) w π' ^ j)⁻¹ g :=
+    ((commute_centralScalar w π' g).pow_left j).inv_left
+  have hc : (centralScalar E K₀ (Fin n) w (π * π') ^ j)⁻¹ =
+      (centralScalar E K₀ (Fin n) w π ^ j)⁻¹ * (centralScalar E K₀ (Fin n) w π' ^ j)⁻¹ := by
+    rw [centralScalar_mul, (commute_centralScalar w π (centralScalar E K₀ (Fin n) w π')).mul_pow,
+      _root_.mul_inv_rev, (h _).eq]
+  simp only [heckeElement_def, HeckeRing.GLn.transposeMulEquiv_minusculeDiag]
+  rw [HeckeRing.GLn.minusculeDiag_mul, map_mul, Subgroup.coe_mul, hc]
+  exact (h _).mul_mul_mul_comm _ _
+
+/-- For a unit `u` of `𝒪_w`, `c_w^{-j} j_w(diag(u 1_j, 1_{n - j})ᵀ)` lies in `K(𝔑)`, when `𝔑` lies
+neither in `w` nor in a place of `E` above the conjugate of the place of `K₀` below `w`, in
+particular at a safe place (`TauCeti.IsSafePlace`). -/
+theorem heckeElement_minusculeDiag_mem_similitudePrincipalLevel [IsCMField K₀]
+    [Algebra.IsQuadraticExtension ℚ K₀] {n : ℕ} {𝔑 : Ideal (𝓞 E)} (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
+    (h𝔑' : ∀ v : HeightOneSpectrum (𝓞 E),
+      v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace → ¬ 𝔑 ≤ v.asIdeal)
+    (u : (w.adicCompletionIntegers E)ˣ) (j : ℕ) :
+    heckeElement K₀ hw (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u) j
+      (HeckeRing.GLn.minusculeDiag
+        (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u) n j) ∈
+        similitudePrincipalLevel E (Fin n) 𝔑 := by
+  have hu (u : (w.adicCompletionIntegers E)ˣ) :
+      (Units.map (algebraMap _ (w.adicCompletion E)).toMonoidHom u : w.adicCompletion E) ∈
+        w.adicCompletionIntegers E := by simp
+  rw [heckeElement_def, HeckeRing.GLn.transposeMulEquiv_minusculeDiag]
+  refine mul_mem (inv_mem (pow_mem (centralScalar_mem_similitudePrincipalLevel h𝔑' (hu u)
+    (by rw [← map_inv]; exact hu u⁻¹)) j)) (dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑
+      (h𝔑' _ (under_conjPlace_eq_conjPlace_under ..))
+      ⟨GeneralLinearGroup.diagonal fun i ↦ if (i : ℕ) < j then u else 1, ?_⟩)
+  rw [TauCeti.map_diagGL, HeckeRing.GLn.minusculeDiag_def]
+  congr 1
+  funext i
+  split_ifs <;> simp
 
 /-! ### The elements `τ_{w,j}` of the group ring -/
 

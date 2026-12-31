@@ -483,4 +483,17 @@ theorem iterate_derivative_jacobi_zero_zero_eq_gegenbauer (k j : ℕ) :
     simpa only [map_mul, map_pow, map_ofNat, map_natCast] using congrArg (algebraMap ℚ R) hodd
   rw [← gegenbauer_half_eq_jacobi, iterate_derivative_gegenbauer, hscale, add_comm _ (k : R)]
 
+/-- The coefficient of `Xʲ`, `j ≤ n`, in the Legendre polynomial `Pₙ = Pₙ^{(0,0)}` is nonzero when
+`n − j` is even, over every nontrivial commutative `ℚ`-algebra. -/
+theorem coeff_jacobi_zero_zero_ne_zero [Nontrivial R]
+    {n j : ℕ} (hj : j ≤ n) (h : Even (n - j)) : (jacobi (0 : R) 0 n).coeff j ≠ 0 := by
+  obtain ⟨k, hk⟩ := h
+  have hjk : j = n - 2 * k := by omega
+  have hasc : (ascPochhammer R (n - k)).smeval (algebraMap ℚ R (1 / 2)) ≠ 0 := by
+    rw [← eval_eq_smeval, ascPochhammer_eval₂ (algebraMap ℚ R), eval₂_at_apply]
+    exact (_root_.map_ne_zero _).2 (ascPochhammer_pos _ _ (by norm_num)).ne'
+  -- the coefficient of `Cₙ^{(1/2)}` is `(-1)ᵏ 2ⁿ⁻²ᵏ (1/2)ₙ₋ₖ / (k! (n − 2k)!)`
+  rw [← gegenbauer_half_eq_jacobi, hjk, coeff_gegenbauer _ (by omega)]
+  exact (isUnit_one.neg.pow k).mul_right_eq_zero.not.2 (smul_ne_zero (by positivity) hasc)
+
 end Polynomial

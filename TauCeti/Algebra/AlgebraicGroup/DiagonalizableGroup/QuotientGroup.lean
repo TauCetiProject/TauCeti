@@ -7,8 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
+import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Quotient groups of diagonalizable affine groups
@@ -39,6 +45,12 @@ geometrically reduced groups.
   coinvariants of a Hopf ideal in a diagonalizable coordinate algebra are of finite type.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.coinvariants`: the quotient of a
   diagonalizable group by a closed subgroup is diagonalizable.
+* `BialgHom.exists_surjective_mapDomainBialgHom_comp_eq`: a morphism from a
+  diagonalizable group `D(X)` to an affine group factors as a quotient map `D(X) → D(M)` followed
+  by a closed immersion.
+* `BialgHom.exists_fg_mapDomainBialgHom_comp_eq`: over a commutative semiring, a morphism from
+  `D(X)` to an affine monoid of finite type factors through `D(M)` for a finitely generated subgroup
+  `M` of `X`.
 
 ## References
 
@@ -95,5 +107,78 @@ theorem coinvariants (hH : DiagonalizableGroup.groupLikeSpannedProperty k H)
     (CommHopfAlgCat.hopfSubalgebraι_injective hI.isHopfSubalgebra_coinvariants) hH
 
 end DiagonalizableGroup.groupLikeSpannedProperty
+
+namespace DiagonalizableGroup
+
+/-- **The image of a diagonalizable group.** Every morphism `f : H → k[X]` of Hopf algebras over a
+field is a surjective morphism onto `k[M]` followed by the inclusion, for a subgroup `M` of `X`.
+Contravariantly, a morphism from the diagonalizable group `D(X)` to `Spec H` factors as the quotient
+map `D(X) → D(M)` followed by a closed immersion. -/
+theorem _root_.BialgHom.exists_surjective_mapDomainBialgHom_comp_eq {k H X : Type*} [Field k]
+    [Ring H] [HopfAlgebra k H] [Group X] (f : H →ₐc[k] MonoidAlgebra k X) :
+    ∃ (M : Subgroup X) (g : H →ₐc[k] MonoidAlgebra k M), Function.Surjective g ∧
+      (MonoidAlgebra.mapDomainBialgHom k M.subtype).comp g = f := by
+  classical
+  let M : Subgroup X :=
+    { carrier := {x | MonoidAlgebra.single x 1 ∈ Set.range f}
+      mul_mem' := by
+        rintro x y ⟨a, ha⟩ ⟨b, hb⟩
+        exact ⟨a * b, by rw [map_mul, ha, hb, MonoidAlgebra.single_mul_single, one_mul]⟩
+      one_mem' := ⟨1, by rw [map_one, MonoidAlgebra.one_def]⟩
+      inv_mem' := by
+        rintro x ⟨a, ha⟩
+        exact ⟨HopfAlgebra.antipode k a, by
+          rw [BialgHomClass.map_antipode, ha, MonoidAlgebra.antipode_single,
+            HopfAlgebra.antipode_one]⟩ }
+  have hf (h : H) : f h ∈ (MonoidAlgebra.mapDomainBialgHom k M.subtype :
+      MonoidAlgebra k M →ₐ[k] MonoidAlgebra k X).range := by
+    refine (isInternal_weightSpace H f.toCoalgHom).induction (fun x c hc ↦ ?_)
+      (by rw [map_zero]; exact zero_mem _) (fun a b ha hb ↦ by rw [map_add]; exact add_mem ha hb) h
+    have hc' : f c = Coalgebra.counit (R := k) c • MonoidAlgebra.single x (1 : k) :=
+      map_eq_counit_smul_single_of_mem_weightSpace f.toCoalgHom hc
+    rw [hc']
+    by_cases h0 : Coalgebra.counit (R := k) c = 0
+    · rw [h0, zero_smul]
+      exact zero_mem _
+    · have hx : x ∈ M := ⟨(Coalgebra.counit (R := k) c)⁻¹ • c, by
+        rw [map_smul, hc', inv_smul_smul₀ h0]⟩
+      exact Subalgebra.smul_mem _
+        ((AlgHom.mem_range _).2 ⟨MonoidAlgebra.single ⟨x, hx⟩ 1, by simp⟩) _
+  have hinj := MonoidAlgebra.mapDomainBialgHom_injective_of_injective k M.subtype_injective
+  have hcomp := f.codRestrictOfInjective_comp _ hinj hf
+  refine ⟨M, f.codRestrictOfInjective _ hinj hf, ?_, hcomp⟩
+  refine LinearMap.surjective_of_span_range_eq_top
+    (f.codRestrictOfInjective _ hinj hf : H →ₐ[k] MonoidAlgebra k M).toLinearMap
+    (MonoidAlgebra.basis M k).span_eq fun x ↦ ?_
+  obtain ⟨a, ha⟩ := x.property
+  refine ⟨a, hinj ?_⟩
+  rw [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, BialgHom.codRestrictOfInjective_comp_apply,
+    ha]
+  simp
+
+/-- **Reduction to finitely generated character groups.** Let `H` be a bialgebra of finite type over
+a commutative semiring `R`. Every morphism `f : H → R[X]` of bialgebras is a morphism to `R[M]`
+followed by the inclusion, for a finitely generated subgroup `M` of `X`. Over a field and for a Hopf
+algebra `H`, the subgroup can be chosen so that the first morphism is surjective, by
+`BialgHom.exists_surjective_mapDomainBialgHom_comp_eq`. -/
+theorem _root_.BialgHom.exists_fg_mapDomainBialgHom_comp_eq {R H X : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [Algebra.FiniteType R H] [Group X]
+    (f : H →ₐc[R] MonoidAlgebra R X) :
+    ∃ (M : Subgroup X) (_ : M.FG) (g : H →ₐc[R] MonoidAlgebra R M),
+      (MonoidAlgebra.mapDomainBialgHom R M.subtype).comp g = f := by
+  classical
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := H)
+  obtain ⟨M, hM, hsM⟩ := MonoidAlgebra.exists_fg_forall_mem_range_mapDomain (s.image f)
+  let i := MonoidAlgebra.mapDomainBialgHom R M.subtype
+  have hle : Algebra.adjoin R (s : Set H) ≤
+      (i : MonoidAlgebra R M →ₐ[R] MonoidAlgebra R X).range.comap (f : H →ₐ[R] _) :=
+    Algebra.adjoin_le fun h hh ↦ by
+      obtain ⟨y, hy⟩ := hsM _ (Finset.mem_image_of_mem f hh)
+      exact ⟨y, (congrFun (MonoidAlgebra.coe_mapDomainBialgHom R M.subtype) y).trans hy⟩
+  have hinj := MonoidAlgebra.mapDomainBialgHom_injective_of_injective R M.subtype_injective
+  exact ⟨M, hM, f.codRestrictOfInjective i hinj fun h ↦ hle (hs ▸ Algebra.mem_top),
+    f.codRestrictOfInjective_comp _ _ _⟩
+
+end DiagonalizableGroup
 
 end TauCeti

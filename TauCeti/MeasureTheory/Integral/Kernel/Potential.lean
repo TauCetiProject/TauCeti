@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
+import TauCeti.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -22,7 +23,9 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 An integrable kernel translated by a measurable family of shifts can be integrated against
 integrable weights. Almost everywhere convergence of the shifts and `L¹` convergence of the
-weights imply `L¹` convergence of these potentials. A quantitative estimate
+weights imply `L¹` convergence of these potentials. For a kernel `p t x` in time and space the
+integrability over the times in a set `s` follows from that of the masses `∫ ‖p t x‖ dx` over `s`
+(`MeasureTheory.integrable_prod_indicator_comp_sub_mul`). A quantitative estimate
 separates the weight error from the kernel translation error. The convergence results hold along
 any filter with a countable basis; the quantitative estimates need no topology on the shift group.
 
@@ -56,7 +59,7 @@ countably many atoms of `ν` (`MeasureTheory.ae_setIntegral_nonneg_of_nonneg_of_
 
 public section
 
-open Filter
+open Filter Set
 open scoped ENNReal Topology
 
 namespace MeasureTheory
@@ -161,6 +164,31 @@ theorem integral_comp_sub_mul [NormedRing K] [NormedSpace ℝ K] [SFinite μ] {k
     {c : α → G} {v : α → K} (hc : AEMeasurable c μ) (hv : Integrable v μ) :
     Integrable (fun z ↦ ∫ t, k (z - c t) * v t ∂μ) ν :=
   (hk.integrable_prod_comp_sub_mul hc hv).integral_prod_right
+
+/-- A kernel `p t x` in time and space, cut off to the times in `s`, is an integrable convolution
+kernel when its masses `∫ ‖p t x‖ dx` are integrable over `s`: for integrable weights and
+a.e.-measurable shifts in space and time, its weighted translates are jointly integrable. -/
+theorem _root_.MeasureTheory.integrable_prod_indicator_comp_sub_mul {H : Type*} [AddGroup H]
+    [MeasurableSpace H] [MeasurableSub₂ H] {τ : Measure H} [SFinite τ] [τ.IsAddRightInvariant]
+    [NormedRing K] {p : H → G → K} {s : Set H} (hs : MeasurableSet s)
+    (hp : AEStronglyMeasurable (Function.uncurry p) ((τ.restrict s).prod ν))
+    (hC : ∫⁻ t in s, ∫⁻ x, ‖p t x‖ₑ ∂ν ∂τ ≠ ∞)
+    {c : α → G × H} {v : α → K} (hc : AEMeasurable c μ) (hv : Integrable v μ) :
+    Integrable (fun q : α × (G × H) ↦
+      (univ ×ˢ s).indicator (fun z : G × H ↦ p z.2 z.1) (q.2 - c q.1) * v q.1)
+      (μ.prod (ν.prod τ)) := by
+  have hk : Integrable ((univ ×ˢ s).indicator fun z : G × H ↦ p z.2 z.1) (ν.prod τ) := by
+    rw [integrable_indicator_iff (MeasurableSet.univ.prod hs), IntegrableOn,
+      ← Measure.prod_restrict_eq_univ_prod_of_measurableSet _ _ hs]
+    refine Integrable.swap (f := Function.uncurry p) ⟨hp, ?_⟩
+    rw [hasFiniteIntegral_iff_eNorm, lintegral_prod _ hp.eNorm]
+    exact hC.lt_top
+  have := TauCeti.measurableAdd_of_measurableSub (G := G)
+  have := TauCeti.measurableAdd_of_measurableSub (G := H)
+  have : MeasurableSub₂ (G × H) :=
+    ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk
+      (measurable_fst.snd.sub measurable_snd.snd)⟩
+  exact hk.integrable_prod_comp_sub_mul hc hv
 
 /-- The translation error weighted by an integrable function is integrable. -/
 theorem integrable_integral_norm_comp_sub_sub_mul_norm [NormedAddCommGroup K] {V : Type*}

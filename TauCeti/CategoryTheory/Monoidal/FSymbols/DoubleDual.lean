@@ -32,6 +32,7 @@ Write `a'`, `b'` and `c'` for the duals of `a`, `b` and `c`. With
 
 * `TauCeti.FSymbols.IsDuality.rightMate_rightMate_basis`: `D^{ab}_c` is the matrix of the double
   right adjoint mate.
+* `TauCeti.FSymbols.IsDuality.doubleDual_self_bar_unit`: `D^{aā}_u = 1`.
 
 ## References
 
@@ -63,6 +64,18 @@ def rotation {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι) :
   (↑(h.scalar a')⁻¹ : R) •
     P.rotation a a' b c c' ⟨0, h.N_bar_self_unit_pos ha⟩ ⟨0, h.N_self_bar_unit_pos hc⟩
 
+/-- The matrix `Ρ^{abc}` in terms of `TauCeti.PreFSymbols.rotation`. The indices `i₀` and `k₀` are
+arbitrary, because the fusion spaces have rank one. -/
+theorem rotation_eq_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι)
+    (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) :
+    h.rotation ha hc b = (↑(h.scalar a')⁻¹ : R) • P.rotation a a' b c c' i₀ k₀ := by
+  subst ha hc
+  obtain rfl : i₀ = ⟨0, h.N_bar_self_unit_pos rfl⟩ :=
+    Fin.ext (Nat.lt_one_iff.1 (i₀.isLt.trans_eq (h.N_bar_self_unit a)))
+  obtain rfl : k₀ = ⟨0, h.N_self_bar_unit_pos rfl⟩ :=
+    Fin.ext (Nat.lt_one_iff.1 (k₀.isLt.trans_eq (h.N_self_bar_unit c)))
+  rw [rotation]
+
 /-- The entries of `Ρ^{abc}`. -/
 theorem rotation_apply {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : ι)
     (i₀ : Fin (N.N a' a N.unit)) (k₀ : Fin (N.N c c' N.unit)) (i : Fin (N.N a b c))
@@ -70,12 +83,7 @@ theorem rotation_apply {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b :
     h.rotation ha hc b i m = (↑(h.scalar a')⁻¹ : R) * ∑ k : Fin (N.N a' c b),
       P.Finv a' a b b ⟨c, i, k⟩ ⟨N.unit, i₀, N.unitLeft b⟩ *
         P.Finv a' c c' a' ⟨N.unit, k₀, N.unitRight a'⟩ ⟨b, k, m⟩ := by
-  subst ha hc
-  obtain rfl : i₀ = ⟨0, h.N_bar_self_unit_pos rfl⟩ :=
-    Fin.ext (Nat.lt_one_iff.1 (i₀.isLt.trans_eq (h.N_bar_self_unit a)))
-  obtain rfl : k₀ = ⟨0, h.N_self_bar_unit_pos rfl⟩ :=
-    Fin.ext (Nat.lt_one_iff.1 (k₀.isLt.trans_eq (h.N_self_bar_unit c)))
-  rw [rotation, Matrix.smul_apply, PreFSymbols.rotation_apply, smul_eq_mul]
+  rw [h.rotation_eq_smul ha hc b i₀ k₀, Matrix.smul_apply, PreFSymbols.rotation_apply, smul_eq_mul]
 
 /-- The matrix `D^{ab}_c` of the double dual on `S a ⊗ S b ⟶ S c`:
 `(s_{a'} s_{b'} s_c) / (s_a s_b s_{c'}) • Ρ^{abc} * Ρ^{bc'a'} * Ρ^{c'ab'}`, where `a'`, `b'` and
@@ -145,5 +153,57 @@ theorem rightMate_rightMate_basis {a a' b b' c c' : ι} (ha : bar a = a') (ha' :
   rw [Finset.sum_comm]
   simp only [← Finset.sum_smul, doubleDual_eq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
     Finset.mul_sum, mul_assoc]
+
+include φ hS hP in
+/-- The double dual of `φ^{aā→u}` is itself, for a category with F-symbols `P`. -/
+private theorem doubleDual_self_bar_unit_of_fusionBasis (a : ι) :
+    h.doubleDual a (bar a) N.unit = 1 := by
+  have hu := h.bar_unit
+  refine Matrix.ext fun i k ↦ ?_
+  let p := h.pairing φ hS hP (rfl : bar a = bar a)
+  let p' := h.pairing φ hS hP (h.involutive a)
+  let q := h.pairing φ hS hP hu
+  have hi : φ.basis a (bar a) N.unit i = ε_ (S (bar a)) (S a) ≫ φ.unitIso.hom := by
+    rw [h.pairing_evaluation φ hS hP (h.involutive a) i, φ.evaluation_def, Category.assoc,
+      Iso.inv_hom_id, Category.comp_id]
+  have hq : ε_ (S N.unit) (S N.unit) = φ.unitIso.inv ▷ S N.unit ≫ (λ_ _).hom ≫ φ.unitIso.inv := by
+    refine (h.pairing_evaluation φ hS hP hu (N.unitLeft N.unit)).trans ?_
+    rw [φ.evaluation_def, φ.basis_unitLeft, Category.assoc]
+  -- The unit isomorphism is compatible with the pairings, and evaluations are dual to
+  -- coevaluations.
+  have hunit : rightMate exactPairingUnit q φ.unitIso.hom = φ.unitIso.inv := by
+    refine @rightHom_ext C _ _ _ _ _ exactPairingUnit _ _ ?_
+    rw [rightMate_comp_evaluation, hq, TauCeti.ExactPairing.unit_evaluation,
+      whisker_exchange_assoc, leftUnitor_naturality_assoc, Iso.hom_inv_id, Category.comp_id,
+      unitors_equal]
+  have hunit' : rightMate q exactPairingUnit φ.unitIso.inv = φ.unitIso.hom := by
+    refine @rightHom_ext C _ _ _ _ _ q _ _ ?_
+    rw [rightMate_comp_evaluation, hq, TauCeti.ExactPairing.unit_evaluation,
+      ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp,
+      ← unitors_equal, leftUnitor_naturality]
+  have hε : rightMate (@tensor C _ _ _ _ _ _ p p') exactPairingUnit (ε_ (S (bar a)) (S a)) =
+      η_ (S a) (S (bar a)) := rightMate_evaluation p' p
+  have hη : rightMate exactPairingUnit (@tensor C _ _ _ _ _ _ p p') (η_ (S a) (S (bar a))) =
+      ε_ (S (bar a)) (S a) := rightMate_coevaluation p p'
+  have key := h.rightMate_rightMate_basis φ hS hP rfl (h.involutive a) (h.involutive a) rfl hu hu i
+  rw [hi, comp_rightMate _ exactPairingUnit, comp_rightMate _ exactPairingUnit,
+    hε, hη, hunit, hunit'] at key
+  have key' := congrArg (fun f ↦ (φ.basis a (bar a) N.unit).repr f k) (hi.trans key)
+  simpa only [Basis.repr_sum_self, Basis.repr_self, Finsupp.single_apply, Matrix.one_apply,
+    @eq_comm _ i k] using key'.symm
+
+end TauCeti.FSymbols.IsDuality
+
+namespace TauCeti.FSymbols.IsDuality
+
+variable {R : Type w} [CommRing R] {ι : Type u'} [Fintype ι] [DecidableEq ι]
+  {N : FusionRules ι} {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar)
+
+/-- `D^{aā}_u = 1`. -/
+@[simp]
+theorem doubleDual_self_bar_unit (a : ι) :
+    h.doubleDual a (bar a) N.unit = 1 :=
+  h.doubleDual_self_bar_unit_of_fusionBasis P.standardFusionBasis Model.isSplitSimpleFamily_simple
+    P.standardFusionBasis_fSymbols a
 
 end TauCeti.FSymbols.IsDuality

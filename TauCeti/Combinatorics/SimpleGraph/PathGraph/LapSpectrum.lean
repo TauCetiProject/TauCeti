@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.NodalDomain
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosPiMulDiv
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
@@ -38,14 +39,15 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `SimpleGraph.card_filter_lapEigenvalues_pathGraph_lt` : exactly `j` Laplacian eigenvalues of
   `Pₙ` lie below `2 - 2 cos (π j / n)`, for `j < n`.
 - `SimpleGraph.ncard_isWeakNodalDomain_pathCosVec_one` : for `n ≥ 2`, the Fiedler vector
-  `pathCosVec n 1` has exactly two weak nodal domains, attaining the Davies–Leydold–Stadler weak
-  nodal domain bound `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
+  `pathCosVec n 1` has exactly two weak nodal domains, attaining the
+  Davies–Gladwell–Leydold–Stadler weak nodal domain bound `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
 
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4.
-* E. B. Davies, J. Leydold and P. F. Stadler, *Discrete nodal domain theorems*, Linear Algebra
-  Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the weak part) and §4.
+* E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
+  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the weak part) and
+  §4.
 * M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application to
   graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
@@ -163,25 +165,6 @@ theorem dotProduct_mulVec_lapMatrix_pathGraph {R : Type*} [Ring R] {m : ℕ} (x 
   refine sum_congr rfl fun k _ ↦ ?_
   rw [Sym2.lift_mk, ← neg_sub, neg_sq]
 
-/-- The path Laplacian values `2 - 2 cos (π j / n)` are strictly increasing in `j < n`, since
-`cos` is strictly antitone on `[0, π]`. -/
-private lemma strictMonoOn_lapPathValue {n : ℕ} :
-    StrictMonoOn (fun j : ℕ => 2 - 2 * cos (π * j / n)) (Set.Iio n) := by
-  intro a ha b hb hab
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hb
-  have hI : ∀ k : ℕ, k < n → π * k / n ∈ Set.Icc 0 π := by
-    intro k hk
-    refine ⟨by positivity, ?_⟩
-    rw [div_le_iff₀ hn0]
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast hk.le
-    exact (mul_le_mul_iff_right₀ pi_pos).2 hk'
-  have hangle : π * a / n < π * b / n := by
-    rw [div_lt_div_iff_of_pos_right hn0]
-    have hab' : (a : ℝ) < b := by exact_mod_cast hab
-    exact (mul_lt_mul_iff_right₀ pi_pos).2 hab'
-  have hcos := Real.strictAntiOn_cos (hI a ha) (hI b hb) hangle
-  linarith
-
 /-- **The Laplacian spectrum of the path** (Brouwer–Haemers, §1.4.4): `L(Pₙ)` has the `n`
 simple eigenvalues `2 - 2 cos (π j / n)` for `j = 0, …, n - 1`. -/
 theorem lapSpectrum_pathGraph (n : ℕ) :
@@ -194,7 +177,8 @@ theorem lapSpectrum_pathGraph (n : ℕ) :
       ⟨pathCosVec n j, pathCosVec_ne_zero hj, lapMatrix_pathGraph_mulVec_pathCosVec n j⟩
   have hinj : ∀ a ∈ Multiset.range n, ∀ b ∈ Multiset.range n, g a = g b → a = b := by
     intro a ha b hb hab
-    exact strictMonoOn_lapPathValue.injOn (Multiset.mem_range.1 ha) (Multiset.mem_range.1 hb) hab
+    exact (strictMonoOn_two_sub_two_mul_cos n).injOn (Multiset.mem_range.1 ha).le
+      (Multiset.mem_range.1 hb).le hab
   have hnodup : ((Multiset.range n).map g).Nodup := (Multiset.nodup_range n).map_on hinj
   symm
   refine Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset hnodup).2 ?_) (by simp)
@@ -382,8 +366,8 @@ theorem isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 0 < n) (D : Set (Fin n)
     · exact isWeakNodalDomain_pathCosVec_one_nonpos hn
 
 /-- **The Fiedler vector of the path has exactly two weak nodal domains**: the path example of
-Davies, Leydold and Stadler (§4) at `k = 2`, where the eigenvector of the second smallest
-eigenvalue attains the weak nodal domain bound. -/
+Davies, Gladwell, Leydold and Stadler (§4) at `k = 2`, where the eigenvector of the second
+smallest eigenvalue attains the weak nodal domain bound. -/
 theorem ncard_isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 2 ≤ n) :
     {D | IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D}.ncard = 2 := by
   have hset : {D | IsWeakNodalDomain (pathGraph n) (pathCosVec n 1) D}
@@ -412,14 +396,14 @@ private lemma filter_range_lapPathValue_lt {n j : ℕ} (hj : j < n) :
     intro k hk
     simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply] at hk
     rw [Multiset.mem_range]
-    exact (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 hk.1) (Set.mem_Iio.2 hj)).1 hk.2
+    exact ((strictMonoOn_two_sub_two_mul_cos n).lt_iff_lt hk.1.le hj.le).1 hk.2
   · refine Multiset.card_le_card ?_
     rw [Multiset.le_iff_subset (Multiset.nodup_range j)]
     intro k hk
     rw [Multiset.mem_range] at hk
     simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply]
     exact ⟨hk.trans hj,
-      (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 (hk.trans hj)) (Set.mem_Iio.2 hj)).2 hk⟩
+      ((strictMonoOn_two_sub_two_mul_cos n).lt_iff_lt (hk.trans hj).le hj.le).2 hk⟩
 
 /-- Exactly `j` Laplacian eigenvalues of `Pₙ` lie strictly below `2 - 2 cos (π j / n)`,
 the `(j+1)`-th smallest eigenvalue `ν_{n-j}`, for every `j < n`. -/
@@ -459,8 +443,8 @@ theorem algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
   · simpa using card_filter_lapEigenvalues_pathGraph_lt (j := 1) (by omega)
 
 /-- Exactly one Laplacian eigenvalue of `Pₙ` lies strictly below its algebraic connectivity,
-so the two weak nodal domains of `pathCosVec n 1` attain the Davies–Leydold–Stadler bound
-`#{i | νᵢ < a(Pₙ)} + 1 = 2` (Theorem 2, the weak part). -/
+so the two weak nodal domains of `pathCosVec n 1` attain the Davies–Gladwell–Leydold–Stadler
+bound `#{i | νᵢ < a(Pₙ)} + 1 = 2` (Theorem 2, the weak part). -/
 theorem card_filter_lapEigenvalues_lt_algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
     #{i | (pathGraph n).lapEigenvalues i < (pathGraph n).algebraicConnectivity} = 1 := by
   rw [algebraicConnectivity_pathGraph hn]

@@ -19,6 +19,10 @@ continuous if and only if its restriction to each fiber is continuous
 functions (`IsLocallyConstant.continuous_iff₂`) and for maps into a sigma space landing in each
 corresponding summand (`IsLocallyConstant.continuous_iff_of_eq_sigmaMk`).
 
+For any family of subsets, a locally constant choice of an index containing each point exists
+exactly when the projection from the disjoint union has a continuous section
+(`TauCeti.exists_isLocallyConstant_index_iff_exists_continuous_section`).
+
 This file also packages the fibers of `f : LocallyConstant X α` as elements of `Clopens X`
 (`LocallyConstant.fiberClopens`). They are pairwise disjoint (`pairwise_disjoint_fiberClopens`),
 their underlying open sets `(f.fiberClopens a).toOpens` can index restrictions of sheaves and cover
@@ -30,6 +34,10 @@ fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`,
 `X`, `LocallyConstant.fiberOpen f y` is the fiber over `y` as an open subset of `X`
 (`LocallyConstant.mem_fiberOpen_iff`); these fibers lie in `U` and cover it
 (`LocallyConstant.fiberOpen_le`, `LocallyConstant.mem_fiberOpen`).
+
+For distinct values `a` and `b`, any clopen set with decidable membership is the fiber over `a`
+of a locally constant function taking the value `b` elsewhere
+(`LocallyConstant.exists_fiberClopens_eq`).
 
 When `f` takes a constant value `b₀` off a compact set, its fibers over the other values are compact
 open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoint elements of
@@ -71,6 +79,34 @@ theorem continuous_iff_of_eq_sigmaMk {X α : Type*} {Z : α → Type*}
   refine forall_congr' fun a ↦ ?_
   rw [(Topology.IsEmbedding.sigmaMk (σ := Z) (i := a)).continuous_iff]
   exact ⟨fun h' ↦ h'.congr (hg a), fun h' ↦ h'.congr fun x ↦ (hg a x).symm⟩
+
+end IsLocallyConstant
+
+namespace TauCeti
+
+/-- A locally constant choice of an index containing each point is equivalent to a continuous
+section of the projection from the disjoint union. The subsets need not be open. -/
+theorem exists_isLocallyConstant_index_iff_exists_continuous_section {X : Type*}
+    [TopologicalSpace X] {ι : Type*} (U : ι → Set X) :
+    (∃ g : X → ι, (∀ x, x ∈ U (g x)) ∧ IsLocallyConstant g) ↔
+      ∃ s : X → Σ i, U i, Continuous s ∧ ∀ x, (s x).2.val = x := by
+  constructor
+  · rintro ⟨g, hg, hloc⟩
+    let s : X → Σ i, U i := fun x ↦ ⟨g x, x, hg x⟩
+    refine ⟨s, ?_, fun _ ↦ rfl⟩
+    let h : ∀ i, {x : X // g x = i} → U i := fun i x ↦
+      ⟨x.val, (congrArg (fun j ↦ x.val ∈ U j) x.property).mp (hg x.val)⟩
+    exact (hloc.continuous_iff_of_eq_sigmaMk (g := s) h
+      (fun _ x ↦ Sigma.subtype_ext x.property rfl)).2 fun _ ↦
+        continuous_subtypeVal.subtype_mk _
+  · rintro ⟨s, hs, hsec⟩
+    refine ⟨fun x ↦ (s x).1, fun x ↦ ?_, IsLocallyConstant.iff_isOpen_fiber.mpr fun i ↦
+      (isOpen_sigma_fst_preimage {i}).preimage hs⟩
+    simpa only [hsec x] using (s x).2.property
+
+end TauCeti
+
+namespace IsLocallyConstant
 
 /-- A map out of `X` is continuous if and only if its restriction to each joint fiber of two
 locally constant functions `f₁ : X → α` and `f₂ : X → β` is continuous. -/
@@ -153,6 +189,20 @@ theorem mem_fiberClopens {f : LocallyConstant X α} {a : α} {x : X} :
 theorem coe_fiberClopens (f : LocallyConstant X α) (a : α) :
     (f.fiberClopens a : Set X) = f ⁻¹' {a} :=
   (rfl)
+
+/-- Given distinct values `a` and `b` and decidable membership in a clopen set `U`, there is a
+locally constant function with fiber `U` over `a` that takes the value `b` outside `U`. -/
+theorem exists_fiberClopens_eq (U : Clopens X) {a b : α} (hab : a ≠ b)
+    [∀ x : X, Decidable (x ∈ U)] :
+    ∃ f : LocallyConstant X α, f.fiberClopens a = U ∧ ∀ x, f x = if x ∈ U then a else b := by
+  let f := (ofIsClopen U.isClopen).map fun i ↦ if i = 0 then a else b
+  have value (x : X) : f x = if x ∈ U then a else b := by
+    have h0 : ofIsClopen U.isClopen x = 0 ↔ x ∈ U :=
+      Set.ext_iff.mp (ofIsClopen_fiber_zero U.isClopen) x
+    simp only [f, LocallyConstant.map_apply, Function.comp_apply, h0]
+  refine ⟨f, SetLike.ext fun x ↦ ?_, value⟩
+  rw [mem_fiberClopens, value]
+  by_cases hx : x ∈ U <;> simp [hx, hab.symm]
 
 /-- A property holds at every point of the fiber of `f` over `a` if and only if it holds at every
 `x` with `f x = a`. -/

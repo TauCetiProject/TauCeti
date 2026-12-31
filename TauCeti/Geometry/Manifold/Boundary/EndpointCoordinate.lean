@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Data.Set.Card
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -41,6 +42,11 @@ oriented endpoints are counted
   there when `ε s = 1` and a local maximum when `ε s = -1`
   (`TauCeti.exists_orientingCoordinate_of_tendsto_atBot`): the orientation points into the space
   at `q` in the first case and out of it in the second.
+* **Counting.** In a compact space assembled this way, with half-open charts at the endpoints
+  (`TauCeti.HasHalfOpenCharts`) and coordinates there (`TauCeti.IsCoordinateNear`), the endpoints
+  where the orientation points out are as many as those where it points in: their signs
+  (`TauCeti.IsEndpointSign`) sum to zero
+  (`TauCeti.finsum_mem_eq_zero_of_forall_exists_coordinate`).
 
 ## Main results
 
@@ -52,6 +58,8 @@ oriented endpoints are counted
   function tending to `∓∞` there.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_comp_atBot`: the same, for a function read
   through maps to other spaces and tending to `∓∞` along a set of an ambient space.
+* `TauCeti.finsum_mem_eq_zero_of_forall_exists_coordinate`: the signs of the endpoints of a compact
+  oriented one-dimensional space, read off coordinates at the endpoints, sum to zero.
 -/
 
 public section
@@ -111,6 +119,63 @@ abbrev IsPullbackCoordinates {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (
     (g : Z → Z → ℝ) (Uref : Y → Set Y) : Prop :=
   ∀ z ∈ π ⁻¹' S, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ π ⁻¹' S ∧
     ContinuousOn (fun w ↦ g (π z) (π w)) (Uref z) ∧ InjOn (fun w ↦ g (π z) (π w)) (Uref z)
+
+/-- A coordinate `ψ` of a space `Y` near a point `x`, read against functions `G` on a space `Z`
+through a map `π : Y → Z`: `ψ` is continuous and injective on an open neighbourhood `V` of `x`,
+whose other points `z` are sent into a set `S`, and near each of them `ψ` orders `Y` as
+`w ↦ G (π z) (π w)` does. These are the coordinates at the points outside `π ⁻¹' S` in
+`TauCeti.exists_isOrientingCoordinates_of_forall_notMem`, for coordinates of the points of
+`π ⁻¹' S` as in `TauCeti.IsPullbackCoordinates`. -/
+structure IsCoordinateNear {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (S : Set Z)
+    (G : Z → Z → ℝ) (x : Y) (V : Set Y) (ψ : Y → ℝ) : Prop where
+  /-- The domain of the coordinate is open. -/
+  isOpen : IsOpen V
+  /-- The domain of the coordinate contains the point. -/
+  mem : x ∈ V
+  /-- The coordinate is continuous on its domain. -/
+  continuousOn : ContinuousOn ψ V
+  /-- The coordinate is injective on its domain. -/
+  injOn : InjOn ψ V
+  /-- The other points of the domain are sent into `S`, and near them the coordinate orders the
+  space as `G` does. -/
+  forall_ne : ∀ z ∈ V, z ≠ x →
+    π z ∈ S ∧ ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ G (π z) (π z) < G (π z) (π w))
+
+/-- The sign `σ` of an endpoint `x` of a space, read off a coordinate `ψ` at `x`: it is `1` with a
+local maximum of `ψ` at `x`, where the orientation points out of the space, and `-1` with a local
+minimum, where it points into the space. -/
+def IsEndpointSign {Y : Type*} [TopologicalSpace Y] (x : Y) (ψ : Y → ℝ) (σ : ℤ) : Prop :=
+  σ = 1 ∧ IsLocalMax ψ x ∨ σ = -1 ∧ IsLocalMin ψ x
+
+/-- An endpoint sign is `1` with a local maximum of the coordinate, or `-1` with a local minimum. -/
+theorem isEndpointSign_iff {Y : Type*} [TopologicalSpace Y] {x : Y} {ψ : Y → ℝ} {σ : ℤ} :
+    IsEndpointSign x ψ σ ↔ σ = 1 ∧ IsLocalMax ψ x ∨ σ = -1 ∧ IsLocalMin ψ x :=
+  (Iff.rfl)
+
+/-- The endpoint sign read off `ψ` is `1` exactly with a local maximum of `ψ`. -/
+@[simp]
+theorem isEndpointSign_one {Y : Type*} [TopologicalSpace Y] {x : Y} {ψ : Y → ℝ} :
+    IsEndpointSign x ψ 1 ↔ IsLocalMax ψ x := by
+  simp [isEndpointSign_iff]
+
+/-- The endpoint sign read off `ψ` is `-1` exactly with a local minimum of `ψ`. -/
+@[simp]
+theorem isEndpointSign_neg_one {Y : Type*} [TopologicalSpace Y] {x : Y} {ψ : Y → ℝ} :
+    IsEndpointSign x ψ (-1) ↔ IsLocalMin ψ x := by
+  simp [isEndpointSign_iff]
+
+/-- Every point `x` of a set `B` of a space `Y` has a half-open chart: a neighbourhood `N` of `x`
+homeomorphic to a half-open interval `[0, δ)` by a homeomorphism sending `0` to `x`. -/
+def HasHalfOpenCharts {Y : Type*} [TopologicalSpace Y] (B : Set Y) : Prop :=
+  ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+    (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = x
+
+/-- A set has half-open charts when each of its points has a neighbourhood homeomorphic to a
+half-open interval `[0, δ)` by a homeomorphism sending `0` to it. -/
+theorem hasHalfOpenCharts_iff {Y : Type*} [TopologicalSpace Y] {B : Set Y} :
+    HasHalfOpenCharts B ↔ ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = x :=
+  (Iff.rfl)
 
 /-- **Pulling orienting coordinates back along a map injective on an open set.** Let `S` be a set
 of a space `Z` oriented by coordinates `g x` (functions on `Z`, continuous at the points of their
@@ -421,5 +486,48 @@ theorem exists_orientingCoordinate_of_tendsto_comp_atBot {X Y Z : Type*} [Topolo
     exact ⟨hwP, hwc.tendsto.comp hπw, hπw.eventually hwB⟩
   exact exists_orientingCoordinate_of_tendsto_atBot hP' hqP hUref hN hδ e he hε hs hnear
     (hlim.comp hval)
+
+/-! ### The oriented count of the endpoints -/
+
+/-- **The signs of the endpoints of a compact oriented one-dimensional space sum to zero.** Let `Y`
+be a compact Hausdorff space with a set `B` of endpoints, described by local models as in
+`TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico`: a
+half-open interval at each point of `B`, and an open subset of a one-dimensional real normed space
+at each other point. Let `ref z` be coordinates near the points `z ∉ B`, any two of which order `Y`
+alike near each common point. If each `x ∈ B` has a coordinate `ψ` near it, ordering `Y` like
+`ref z` near every other point `z` (`TauCeti.IsCoordinateNear`), and `σ x` is `1` with a local
+maximum of `ψ` at `x`, or `-1` with a local minimum (`TauCeti.IsEndpointSign`), then the signs
+`σ x` of the points `x ∈ B` sum to `0`. The sign is `1` where the orientation points out of `Y` and
+`-1` where it points into `Y`. -/
+theorem finsum_mem_eq_zero_of_forall_exists_coordinate {Y : Type*} [TopologicalSpace Y]
+    [CompactSpace Y] [T2Space Y] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {B : Set Y}
+    (hF : Module.finrank ℝ F = 1)
+    (hB : HasHalfOpenCharts B) (hY : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N))
+    {ref : Y → Y → ℝ} {Uref : Y → Set Y}
+    (hUref : ∀ z ∉ B, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ Bᶜ ∧ ContinuousOn (ref z) (Uref z) ∧
+      InjOn (ref z) (Uref z))
+    (hcoh : ∀ x ∉ B, ∀ z ∈ Uref x, ∀ᶠ w in 𝓝 z, (ref x z < ref x w ↔ ref z z < ref z w))
+    {σ : Y → ℤ}
+    (hσ : ∀ x ∈ B, ∃ (V : Set Y) (ψ : Y → ℝ), IsCoordinateNear id Bᶜ ref x V ψ ∧
+      IsEndpointSign x ψ (σ x)) :
+    ∑ᶠ x ∈ B, σ x = 0 := by
+  rw [hasHalfOpenCharts_iff] at hB
+  have hBfin : B.Finite := finite_of_forall_exists_homeomorph_Ico hF hB hY
+  obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_of_forall_notMem (P' := Bᶜ) hUref hcoh
+    (fun x ψ ↦ IsEndpointSign x ψ (σ x)) fun x hx ↦
+      have ⟨V, ψ, hψ, hs⟩ := hσ x (not_not.1 hx)
+      ⟨V, ψ, hψ.isOpen, hψ.mem, hψ.continuousOn, hψ.injOn, hψ.forall_ne, hs⟩
+  have hQ' (x : Y) (hx : x ∈ B) := isEndpointSign_iff.1 (hQ x (not_not.2 hx))
+  -- The points of sign `1` are those where the coordinate has a local maximum.
+  have hdir (x : Y) (hx : x ∈ B) :=
+    hφ.isLocalMax_iff_and_isLocalMin_iff_of_forall_exists_homeomorph_Ico hF hB hY hx
+      (A := σ x = 1) (A' := σ x = -1) ((hQ' x hx).imp And.left And.left)
+      (fun h ↦ (hQ' x hx).elim And.right fun h' ↦ by omega)
+      (fun h ↦ (hQ' x hx).elim (fun h' ↦ by omega) And.right)
+  have hcount :=
+    ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico hF hB hY hφ
+  rw [sep_ext_iff.2 fun x hx ↦ (hdir x hx).1, sep_ext_iff.2 fun x hx ↦ (hdir x hx).2] at hcount
+  rw [finsum_mem_eq_ncard_sub_ncard hBfin fun x hx ↦ (hQ' x hx).imp And.left And.left, hcount,
+    sub_self]
 
 end TauCeti

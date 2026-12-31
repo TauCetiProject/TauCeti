@@ -55,8 +55,9 @@ theorem conePolarMass_nonneg (ν : Measure Γ) (m : ℕ) (u : ℝ → Γ → ℝ
   intro r hr
   exact mul_nonneg (pow_nonneg (le_of_lt (mem_Ioi.mp hr)) _) (integral_nonneg (fun _ ↦ sq_nonneg _))
 
-/-- A link Rayleigh lower bound and the radial Hardy bound give a lower bound
-for the polar energy of any profile with integrable energy terms. -/
+/-- A link Rayleigh lower bound and the radial Hardy bound give a lower bound for the polar energy
+of any profile that is `C¹` with compact support along almost every ray and has integrable energy
+terms. -/
 theorem conePolarEnergy_lower_bound (ν : Measure Γ) [SFinite ν] (q : (Γ → ℝ) → ℝ)
     (m : ℕ) (u : ℝ → Γ → ℝ) (c_link : ℝ)
     (h_regular : ∀ᵐ x ∂ν, ContDiff ℝ 1 (u · x) ∧ HasCompactSupport (u · x))

@@ -95,6 +95,8 @@ corepresented by its algebra.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
   shrunken values back to the original presheaf, with computation rule
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
+* `CategoryTheory.Functor.RepresentableBy.representableByUliftFunctorEquiv_symm_homEquiv_apply`:
+  a representation of `F`, viewed as one of the universe-lifted presheaf, on points.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.ofIso_homEquiv_apply` and
@@ -108,8 +110,9 @@ corepresented by its algebra.
   induced by a transformation of functors, compatible with identities and composition.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
   two corepresenting objects classifies the universal element of the second.
-* `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
-  the inverse comparison identifies the two corepresentations.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom_comp`,
+  `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
+  the comparison or with its inverse identifies the two corepresentations.
 * `CategoryTheory.Functor.CorepresentableBy.uliftCoyoneda`: the corepresentation of the
   universe-lifted co-Yoneda functor, with `uliftCoyoneda_homEquiv_apply`,
   `uliftCoyoneda_homEquiv_symm_apply` and `uliftCoyoneda_map_app_homEquiv`.
@@ -226,6 +229,13 @@ noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Ty
   homEquiv_comp _ _ := Subsingleton.elim _ _
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
+
+/-- A representation of `F`, viewed as a representation of the universe-lifted presheaf, classifies
+a morphism by the universe lift of its class. Not `@[simp]`: `simp` first unfolds the left-hand side
+by Mathlib's projection lemma `representableByUliftFunctorEquiv_symm_apply_homEquiv`. -/
+theorem representableByUliftFunctorEquiv_symm_homEquiv_apply {T : C} (f : T ⟶ Y) :
+    (representableByUliftFunctorEquiv.{w'}.symm R).homEquiv f = ULift.up (R.homEquiv f) :=
+  (rfl)
 
 /-- An object represents its Yoneda presheaf after lifting the universe of its values. -/
 def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X :=
@@ -548,6 +558,12 @@ theorem homEquiv_uniqueUpToIso_hom {A' : C} (e' : Y.CorepresentableBy A') :
   rw [uniqueUpToIso_hom, Coyoneda.fullyFaithful_preimage]
   -- the preimage under coyoneda is the image of `𝟙 A'` under `e.homEquiv.symm ∘ e'.homEquiv`
   exact e.homEquiv.apply_symm_apply _
+
+/-- The comparison `uniqueUpToIso` of two corepresenting objects carries the corepresentation `e'`
+to the corepresentation `e`: precomposition with it does not change the classified element. -/
+lemma homEquiv_uniqueUpToIso_hom_comp {A' : C} (e' : Y.CorepresentableBy A') {B : C} (f : A' ⟶ B) :
+    e.homEquiv ((e.uniqueUpToIso e').hom ≫ f) = e'.homEquiv f := by
+  rw [e.homEquiv_comp, e.homEquiv_uniqueUpToIso_hom, ← e'.homEquiv_comp, Category.id_comp]
 
 /-- The comparison `uniqueUpToIso` of two corepresenting objects carries the corepresentation `e` to
 the corepresentation `e'`: precomposition with its inverse does not change the classified

@@ -39,8 +39,10 @@ convex for `2 ≤ p` and concave for `p ≤ 2`
 * `TauCeti.matrixLpGauge_columnSquare_le_randomSumGauge`,
   `TauCeti.matrixLpGauge_rowSquare_le_randomSumGauge`: the lower bounds for `2 ≤ p`.
 * `TauCeti.randomSumGauge_le_matrixLpGauge_columnSquare`,
-  `TauCeti.randomSumGauge_le_matrixLpGauge_rowSquare`,
-  `TauCeti.randomSumGauge_le_rowColumnSumGauge`: the upper bounds for `p ≤ 2`.
+  `TauCeti.randomSumGauge_le_matrixLpGauge_rowSquare`: the upper bounds by the column and row square
+  functions for `p ≤ 2`.
+* `TauCeti.randomSumGauge_le_rowColumnSumGauge`: the upper bound by the row/column sum gauge for
+  `1 ≤ p ≤ 2`.
 * `TauCeti.randomSumGauge_two_eq_matrixLpGauge_columnSquare`,
   `TauCeti.randomSumGauge_two_eq_matrixLpGauge_rowSquare`: the identities at `p = 2`.
 

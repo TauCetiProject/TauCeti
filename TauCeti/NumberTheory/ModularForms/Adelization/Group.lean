@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The adelic group `GL₂(𝔸)` over `ℚ`
@@ -31,6 +32,9 @@ element of `GL₂(ℚ)^+` whose finite part lies in `J`.
 
 ## Main results
 
+* `TauCeti.AdelicGL2.continuous_glEquiv`, `TauCeti.AdelicGL2.continuous_glEquiv_symm`: the
+  isomorphism `glEquiv` is a homeomorphism.
+* `TauCeti.AdelicGL2.glEquiv_ofRat_mul_ofReal_mul_ofFinite`: the components of a product `γ g u`.
 * `TauCeti.AdelicGL2.exists_ofRat_mul_ofReal_mul_ofFinite_eq`: the decomposition.
 * `TauCeti.AdelicGL2.ofRat_mul_ofReal_mul_ofFinite_eq_iff`: when two products agree.
 -/
@@ -47,6 +51,18 @@ namespace AdelicGL2
 /-- **`GL₂(𝔸) = GL₂(ℝ) × GL₂(𝔸_f)`** over `ℚ`. -/
 def glEquiv : GL (Fin 2) (AdeleRing ℤ ℚ) ≃* GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ) :=
   (GeneralLinearGroup.mapEquiv (Fin 2) AdeleRing.ratEquiv).trans (prodEquivGL _ _ _)
+
+/-- The isomorphism `GL₂(𝔸) ≃ GL₂(ℝ) × GL₂(𝔸_f)` is continuous. -/
+@[fun_prop]
+theorem continuous_glEquiv : Continuous glEquiv :=
+  continuous_prodEquivGL.comp
+    (GeneralLinearGroup.continuous_mapEquiv _ AdeleRing.continuous_ratEquiv)
+
+/-- The inverse of the isomorphism `GL₂(𝔸) ≃ GL₂(ℝ) × GL₂(𝔸_f)` is continuous. -/
+@[fun_prop]
+theorem continuous_glEquiv_symm : Continuous glEquiv.symm :=
+  (GeneralLinearGroup.continuous_mapEquiv AdeleRing.ratEquiv.symm
+    AdeleRing.continuous_ratEquiv_symm).comp continuous_prodEquivGL_symm
 
 /-- The entries of the real component of an element of `GL₂(𝔸)` are the real components of its
 entries. -/
@@ -107,6 +123,14 @@ theorem glEquiv_ofFinite (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     glEquiv (ofFinite u) = (1, u) := by
   simp [ofFinite]
 
+/-- The components of the product `γ g u` are `γ g` in `GL₂(ℝ)` and `γ u` in `GL₂(𝔸_f)`. -/
+theorem glEquiv_ofRat_mul_ofReal_mul_ofFinite (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ)
+    (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    glEquiv (ofRat γ * ofReal g * ofFinite u) =
+      (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g,
+        GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u) := by
+  simp only [map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk, mul_one]
+
 /-- The components of the scalar matrix of an idele are the scalar matrices of its components. -/
 @[simp]
 theorem glEquiv_scalar (z : (AdeleRing ℤ ℚ)ˣ) :
@@ -143,10 +167,18 @@ theorem ofRat_mul_ofReal_mul_ofFinite_eq_iff {γ γ' : GL (Fin 2) ℚ} {g g' : G
     ofRat γ * ofReal g * ofFinite u = ofRat γ' * ofReal g' * ofFinite u' ↔
       g' = GeneralLinearGroup.map (algebraMap ℚ ℝ) (γ'⁻¹ * γ) * g ∧
         u' = GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (γ'⁻¹ * γ) * u := by
-  rw [← glEquiv.injective.eq_iff]
-  simp only [map_mul, map_inv, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk,
-    mul_one, one_mul, Prod.mk.injEq, mul_assoc, eq_inv_mul_iff_mul_eq]
+  rw [← glEquiv.injective.eq_iff, glEquiv_ofRat_mul_ofReal_mul_ofFinite,
+    glEquiv_ofRat_mul_ofReal_mul_ofFinite, Prod.mk.injEq]
+  simp only [map_mul, map_inv, mul_assoc, eq_inv_mul_iff_mul_eq]
   exact and_congr eq_comm eq_comm
+
+/-- For every `a ∈ GL₂(ℝ)` there is `δ ∈ GL₂(ℚ)` whose determinant has the sign of `det a`. -/
+theorem exists_rat_det_mul_det_pos (a : GL (Fin 2) ℝ) :
+    ∃ δ : GL (Fin 2) ℚ, 0 < ((δ.det.val : ℚ) : ℝ) * a.det.val := by
+  rcases a.det.ne_zero.lt_or_gt with ha | ha
+  · refine ⟨GeneralLinearGroup.diagonal ![-1, 1], ?_⟩
+    simpa [GeneralLinearGroup.val_det_apply] using ha
+  · exact ⟨1, by simpa using ha⟩
 
 /-- **`GL₂(𝔸) = GL₂(ℚ) · (GL₂⁺(ℝ) × J)`** for every open subgroup `J` of `GL₂(𝔸_f)` whose
 determinants contain the everywhere-integral units `Ô^×`. -/
@@ -158,11 +190,7 @@ theorem exists_ofRat_mul_ofReal_mul_ofFinite_eq
       ofRat γ * ofReal g * ofFinite u = x := by
   obtain ⟨⟨a, b⟩, rfl⟩ := glEquiv.symm.surjective x
   -- A rational matrix whose determinant has the sign of `det a`.
-  obtain ⟨δ, hδ⟩ : ∃ δ : GL (Fin 2) ℚ, 0 < ((δ.det.val : ℚ) : ℝ) * a.det.val := by
-    rcases a.det.ne_zero.lt_or_gt with ha | ha
-    · refine ⟨GeneralLinearGroup.diagonal ![-1, 1], ?_⟩
-      simpa [GeneralLinearGroup.val_det_apply] using ha
-    · exact ⟨1, by simpa using ha⟩
+  obtain ⟨δ, hδ⟩ := exists_rat_det_mul_det_pos a
   obtain ⟨q, hq, u, hu, hqu⟩ := AdelicExamples.GL2.exists_glpos_mul_eq hJ hdet
     ((GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) δ)⁻¹ * b)
   refine ⟨δ * q, (GeneralLinearGroup.map (algebraMap ℚ ℝ) (δ * q))⁻¹ * a, ⟨u, hu⟩, ?_, ?_⟩

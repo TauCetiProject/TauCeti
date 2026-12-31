@@ -17,7 +17,7 @@ of block form whose vertical restriction is tamed by the vertical form. Taubes w
 square-zero torus of `X_φ`, taken with multiplicity `m`, by the local weight `w_(ε, i)(m)` of its
 label `(ε, i)`, which is read off from the determinant signs of its normal operator twisted by the
 four real line bundles of the torus (`TauCeti.embeddedTorusWeight`). This file computes the count
-of embedded `J`-holomorphic curves in the cross classes `χ c = -[ℝ / ℤ] × c` with these weights.
+of embedded `J`-holomorphic curves in the cross classes `χ c = [ℝ / ℤ] × c` with these weights.
 
 The orbit torus of a periodic point `x` of least period `d` has the label that its linearized return
 map `D = d(φ^[d])_x` prescribes, `ε = sgn det (1 - D)` and `i = 1` or `0` according as
@@ -81,10 +81,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y)
   (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) (hσc : σ.IsClosed) (hσn : σ.IsNondegenerate)
 
-private theorem finrank_eq_two (hW : finrank ℝ (ℝ × (ℝ × E)) = 4) : finrank ℝ E = 2 := by
-  simp only [finrank_prod, finrank_self] at hW
-  omega
-
 section AllPeriods
 
 variable (hφ : ∀ N, IsNondegenerateUpToPeriod I φ N)
@@ -100,7 +96,7 @@ orbit of `φ`, and suppose that along the orbit torus of each `x i` the vertical
 does not depend on `s`. Weight each embedded torus by the label that the determinant signs of its
 twisted normal operators define. Then for every class `c ∈ H₁(Y_φ; ℤ)`, torsion classes included,
 the weighted count of the configurations of embedded `J`-holomorphic curves in the class
-`χ c = -[ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
+`χ c = [ℝ / ℤ] × c` is the coefficient at `c` of the Euler product
 `∏ᵢ (1 - σ' i e^[γ_(x i)]) ^ (-(ε i σ' i))`, with `D i = d(φ^[d i])_(x i)`,
 `ε i = sgn det (1 - D i)` and `σ' i = -1` if `det (1 + D i) < 0`, `σ' i = 1` otherwise. -/
 theorem configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_eulerProduct
@@ -119,7 +115,7 @@ theorem configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_eulerProd
               then -1 else 1))).coeff c :=
   configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_eulerProduct hJs hJV
     hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedTorusWeight_range_orbitTorus_of_block hJs hJV hJtame
-      hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two hW) hσc hσn c
+      hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn c
 
 include hJs hJtame hd hmin hrep hφ hJx hσc hσn in
 /-- **Taubes's count in the class `χ c`, with the weights of the normal operators, is a coefficient
@@ -140,7 +136,8 @@ theorem intCast_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_o
             fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))).coeff c :=
   intCast_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_orbitZeta hJs
     hJV hJtame hxd hφ hd hmin hrep (fun i ↦ embeddedTorusWeight_range_orbitTorus_of_block hJs hJV
-      hJtame hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two hW) hσc hσn K c
+      hJtame hW (hxd i) (hd i) (hmin i) (hJx i)) (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn
+        K c
 
 end AllPeriods
 
@@ -168,7 +165,7 @@ and suppose that along the orbit torus of each `x i` with `d i ≤ T` the vertic
 does not depend on `s`. Weight each embedded torus by the label that the determinant signs of its
 twisted normal operators define. Then over a field `k` of characteristic zero, for every `a ≤ T`,
 the sum of the weighted counts of the configurations of embedded `J`-holomorphic curves in the
-classes `χ c = -[ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the
+classes `χ c = [ℝ / ℤ] × c`, over the classes `c ∈ H₁(Y_ψ; ℤ)` of time period `a`, is the
 coefficient of `tᵃ` in the Lefschetz zeta function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`. For `ψ`
 nondegenerate up to every period, `T = a` gives every coefficient. -/
 theorem finsum_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_lefschetzZeta_of_le
@@ -193,7 +190,7 @@ theorem finsum_configurationCount_embeddedTorusWeight_circleCrossHom_eq_coeff_le
           {S | IsEmbeddedPseudoholomorphicImage J S} (circleCrossHom ψ c) : ℤ) : k) =
       PowerSeries.coeff a (f.lefschetzZeta k) :=
   finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta_of_le hJs hJV
-    hJtame hxd hd hmin hrep (finrank_eq_two hW) hσc hσn k hf hψT (fun i hi ↦
+    hJtame hxd hd hmin hrep (finrank_eq_two_of_finrank_prod_prod hW) hσc hσn k hf hψT (fun i hi ↦
       embeddedTorusWeight_range_orbitTorus_of_block hJs hJV hJtame hW (hxd i) (hd i) (hmin i)
         (hJx i hi)) ha
 

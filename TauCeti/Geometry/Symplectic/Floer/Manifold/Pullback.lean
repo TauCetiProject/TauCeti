@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
@@ -41,6 +42,8 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
   that is `Cⁿ`, `n ≠ 0`, jointly in the domain and target points is differentiable in each of them.
 * `TauCeti.Floer.contMDiff_perturbationOfComponents`: the datum on `ℂ` with `Cⁿ` components is
   `Cⁿ`.
+* `TauCeti.Floer.contMDiff_uncurry_of_perturbationPullback_eq`: a Hamiltonian on a manifold read
+  off a component of a pulled-back perturbation along a line is as regular as the perturbation.
 * `SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_perturbationPullback`: the Hamiltonian
   vector fields of the components of `φ^*K` are differentiable sections where those of `K` are.
 * `SmoothTwoForm.perturbedMFDeriv_perturbationPullback`,
@@ -50,7 +53,7 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
   derivative, and the energy density, the area density and the curvature as two-forms on the
   domain. Consequently holomorphic changes of coordinates preserve the Floer equation
   (`SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_perturbationPullback`); for the exchange
-  `w ↦ 1 - w`, see `TauCeti.Geometry.Symplectic.Floer.Manifold.Exchange`.
+  `w ↦ 1 - w`, see `TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection`.
 * `SmoothTwoForm.integral_floerEnergyDensity_image`,
   `SmoothTwoForm.integral_eval₂_mfderiv_stdComplexLine_image`,
   `SmoothTwoForm.integral_hamiltonianCurvature_image`,
@@ -123,6 +126,33 @@ theorem contMDiff_perturbationOfComponents {E H M : Type*} [NormedAddCommGroup E
     simp [mul_comm]
   rw [h]
   exact ((hKs.comp he).smul contMDiff_const).add ((hKt.comp he).smul contMDiff_const)
+
+/-- **Hamiltonians on a manifold read off a perturbation are as regular.** Let `K_s` and `K_t` be
+`Cⁿ` jointly on `U × M`, and let `φ` be a `C^{n + 1}` change of coordinates which maps the line
+`s = s₀` into `U`. If on that line a component of the pullback `φ^*K` is `G(t)`, then `G` is `Cⁿ`
+jointly in `(t, x)`. This is the form for functions on a manifold of
+`TauCeti.Floer.contDiff_uncurry_of_perturbationPullback_eq`. -/
+theorem contMDiff_uncurry_of_perturbationPullback_eq {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {U : Set (ℝ × ℝ)} {φ : ℝ × ℝ → ℝ × ℝ} {Ks Kt : ℝ × ℝ → M → ℝ}
+    {G : ℝ → M → ℝ} {s₀ : ℝ} {v : ℝ × ℝ} {n : WithTop ℕ∞} (hφ : ContDiff ℝ (n + 1) φ)
+    (hφU : ∀ t, φ (s₀, t) ∈ U)
+    (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Ks) (U ×ˢ Set.univ))
+    (hKt : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Kt) (U ×ˢ Set.univ))
+    (h : ∀ t, perturbationPullback φ Ks Kt v (s₀, t) = G t) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry G) := by
+  have hχ : ContDiff ℝ n fun t : ℝ ↦ ((s₀, t) : ℝ × ℝ) := contDiff_const.prodMk contDiff_id
+  have hφ' : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
+      fun q : ℝ × M ↦ (φ (s₀, q.1), q.2) :=
+    (((hφ.of_le le_self_add).comp hχ).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
+  have hdφ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ × ℝ) n fun q : ℝ × M ↦ fderiv ℝ φ (s₀, q.1) v :=
+    (((hφ.fderiv_right le_rfl).clm_apply contDiff_const).comp hχ).contMDiff.comp contMDiff_fst
+  have hmem (q : ℝ × M) : (φ (s₀, q.1), q.2) ∈ U ×ˢ (Set.univ : Set M) :=
+    ⟨hφU q.1, Set.mem_univ _⟩
+  refine (((contDiff_fst.contMDiff.comp hdφ).mul (hKs.comp_contMDiff hφ' hmem)).add
+    ((contDiff_snd.contMDiff.comp hdφ).mul (hKt.comp_contMDiff hφ' hmem))).congr fun q ↦ ?_
+  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
+  rfl
 
 end TauCeti.Floer
 
@@ -306,10 +336,9 @@ theorem integral_eval₂_mfderiv_stdComplexLine_image (ω : SmoothTwoForm I M)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) =
       ∫ w in s, SmoothBundleForm.eval₂ ω ((u ∘ φ) w)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ φ) w stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ φ) w stdComplexLineImag) :=
-  integral_image_eq_integral_of_eq_abs_det_smul hs hinj hφ fun w hw ↦ by
-    rw [abs_of_nonneg (hdet w hw), smul_eq_mul,
-      ω.eval₂_mfderiv_comp_stdComplexLine (hφ w hw) (hu w hw)]
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ φ) w stdComplexLineImag) := by
+  simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using
+    integral_apply_mfderiv_image ω.val hs hinj hφ hdet hu
 
 /-- **Invariance of the integrated curvature under changes of coordinates.** For a `C²` change of
 coordinates `φ` that is injective and orientation preserving on a measurable set `s`, the integral

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
@@ -13,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegralClosure.Units
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -44,11 +46,15 @@ Completeness is used only for the finiteness.
 * `TauCeti.IntegralOrder.isIntegral_or_isIntegral_of_mul_eq_one`: of two inverse elements of `D` one
   is integral.
 * `TauCeti.IntegralOrder.isIntegral_iff_isIntegral_norm`: `x` is integral iff `N(x)` is.
+* `TauCeti.IntegralOrder.isIntegral_and_isIntegral_inv_iff_exists_norm_eq`: `x` and `x⁻¹` are both
+  integral iff `N(x)` is a unit of `R`.
 * `TauCeti.IntegralOrder.le_integralElements_iff_isIntegral`: `integralElements R K D` is the
   largest subalgebra of `D` that is integral over `R`.
 * `TauCeti.IntegralOrder.IsOrder.le_integralElements`: it contains every order.
 * `TauCeti.IntegralOrder.units_conj_mem_integralElements_iff`: `integralElements R K D` is stable
   under conjugation.
+* `TauCeti.IntegralOrder.units_mem_conjStabilizer_integralElements`: every unit of `D` lies in the
+  normalizer `Submodule.conjStabilizer` of `integralElements R K D`.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralElements`: over a complete discrete valuation
   ring, `integralElements R K D` is the unique maximal order.
 
@@ -129,6 +135,17 @@ theorem isIntegral_iff_isIntegral_norm {x : D} :
     exact Matrix.isIntegral_inv_of_isIntegral_charpoly_coeff _
       (Matrix.isIntegral_charpoly_coeff _ ((hf _).2 hu)) (hinv ▸ hx)
 
+/-- **Units of the valuation ring by the norm.** A unit `x` of `D` and its inverse are both integral
+over `R` exactly when the determinant of left multiplication by `x` is a unit of `R`. -/
+theorem isIntegral_and_isIntegral_inv_iff_exists_norm_eq {x : Dˣ} :
+    IsIntegral R (x : D) ∧ IsIntegral R (↑x⁻¹ : D) ↔
+      ∃ u : Rˣ, Algebra.norm K (x : D) = algebraMap R K u := by
+  rw [isIntegral_iff_isIntegral_norm K, isIntegral_iff_isIntegral_norm K (x := (↑x⁻¹ : D))]
+  have h := IsIntegralClosure.mem_range_unitsMap_algebraMap_iff R (A := R)
+    (x := Units.map (Algebra.norm K : D →* K) x)
+  simp only [← map_inv, Units.coe_map] at h
+  simp only [← h, MonoidHom.mem_range, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, eq_comm]
+
 /-- The product of two integral elements of `D` is integral, since the norm is multiplicative. -/
 private theorem isIntegral_mul {x y : D} (hx : IsIntegral R x) (hy : IsIntegral R y) :
     IsIntegral R (x * y) := by
@@ -204,6 +221,13 @@ theorem units_conj_mem_integralElements_iff (u : Dˣ) {x : D} :
   simpa only [mem_integralElements, MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
     ConjAct.ofConjAct_toConjAct] using
     isIntegral_algEquiv (MulSemiringAction.toAlgEquiv R D (ConjAct.toConjAct u)) (x := x)
+
+/-- Every unit of a division algebra normalizes its valuation ring. -/
+theorem units_mem_conjStabilizer_integralElements (u : Dˣ) :
+    u ∈ (Subalgebra.toSubmodule (integralElements R K D)).conjStabilizer :=
+  Submodule.mem_conjStabilizer_iff.2
+    ⟨fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u).2 hy,
+      fun y hy ↦ by simpa using (units_conj_mem_integralElements_iff K u⁻¹).2 hy⟩
 
 /-- The integral elements of `D` span `D` over `K`. -/
 theorem span_integralElements_eq_top :

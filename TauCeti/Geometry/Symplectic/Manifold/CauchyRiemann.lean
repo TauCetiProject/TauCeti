@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.Energy
@@ -15,6 +16,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # The Cauchy–Riemann section of a map between almost complex manifolds
@@ -35,7 +37,9 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   vanishes exactly when `u` is pseudoholomorphic there in the sense of
   `TauCeti.IsPseudoholomorphicAt` (`TauCeti.cauchyRiemannSection_eq_zero_iff`), and a
   differentiable map is pseudoholomorphic exactly when its Cauchy–Riemann section vanishes
-  everywhere (`TauCeti.isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero`).
+  everywhere (`TauCeti.isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero`). For a map of
+  class `C¹` it is enough that it vanishes almost everywhere
+  (`TauCeti.isPseudoholomorphic_iff_ae_cauchyRiemannSection_eq_zero`).
   Differentiability cannot be dropped: Mathlib's `mfderiv` is `0` where `u` is not
   differentiable, so there `∂bar_J u` is `0` as well
   (`TauCeti.cauchyRiemannSection_eq_zero_of_not_mdifferentiableAt`).
@@ -48,7 +52,9 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`); the target chart may
   be centred at any point whose chart contains the image
   (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem`), as for
-  a family of maps read in one fixed chart. Conversely, when the
+  a family of maps read in one fixed chart. On a Riemann surface this is the equation
+  `∂ₛv + J_y(v) ∂ₜv = 0` for the coordinate expression `v`
+  (`TauCeti.IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem`). Conversely, when the
   target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
   chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
   (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`). At a coordinate solution, the
@@ -90,6 +96,7 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
 
 public section
 
+open Bundle Filter
 open scoped Manifold ContDiff Topology
 
 noncomputable section
@@ -227,6 +234,38 @@ theorem isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero (hu : MDiffe
   rw [isPseudoholomorphic_iff]
   exact forall_congr' fun x ↦ (cauchyRiemannSection_eq_zero_iff (hu x)).symm
 
+/-- **The Cauchy–Riemann equation almost everywhere.** A map of class `C¹` is pseudoholomorphic
+exactly when its Cauchy–Riemann section vanishes almost everywhere. -/
+theorem isPseudoholomorphic_iff_ae_cauchyRiemannSection_eq_zero [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (hu : ContMDiff I I' 1 u) :
+    IsPseudoholomorphic j J u ↔ ∀ᶠ x in Manifold.ae I M, cauchyRiemannSection j J u x = 0 := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have : IsManifold I' 1 M' := .of_le (n := ∞) (by simp)
+  have hd := hu.mdifferentiable one_ne_zero
+  refine ⟨fun h ↦ .of_forall ((isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero hd).1 h),
+    fun h ↦ isPseudoholomorphic_iff.2 fun x ↦
+      isPseudoholomorphicAt_iff_mfderiv.2 ⟨hd x, fun v ↦ ?_⟩⟩
+  -- Both sides of `du (j v) = J (du v)` are continuous in the tangent vector `v`, as sections of
+  -- the pullback of `TM'` to `TM`.
+  have hT := hu.continuous_tangentMap le_rfl
+  let g : C(TangentBundle I M, M') :=
+    ⟨fun p ↦ u p.proj, hu.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))⟩
+  have ha : Continuous fun p ↦ TotalSpace.mk' E' (E := g *ᵖ (TangentSpace I' : M' → Type _)) p
+      (mfderiv I I' u p.proj (j p.proj p.snd)) :=
+    (inducing_pullbackTotalSpaceEmbedding E' _ g).continuous_iff.2 (continuous_id.prodMk
+      (hT.comp (j.contMDiff_apply (V := fun p : TangentBundle I M ↦ p.snd)
+        (contMDiff_id (n := 0))).continuous))
+  have hb : Continuous fun p ↦ TotalSpace.mk' E' (E := g *ᵖ (TangentSpace I' : M' → Type _)) p
+      (J (u p.proj) (mfderiv I I' u p.proj p.snd)) :=
+    (inducing_pullbackTotalSpaceEmbedding E' _ g).continuous_iff.2 (continuous_id.prodMk
+      ((J.contMDiff_apply (V := fun p : TangentBundle I' M' ↦ p.snd)
+        (contMDiff_id (n := 0))).continuous.comp hT))
+  -- They agree over a dense set of base points.
+  refine (ha.continuousAt (x := ⟨x, v⟩)).section_eq_of_frequently_eq hb.continuousAt
+    ((mem_closure_iff_frequently.1 (((Manifold.dense_of_mem_ae h).preimage
+      (FiberBundle.isOpenMap_proj E (TangentSpace I : M → Type _))) ⟨x, v⟩)).mono fun p hp ↦ ?_)
+  exact ((cauchyRiemannSection_eq_zero_iff (hd p.proj)).1 hp).mfderiv_apply_commute _
+
 /-- Reversing both almost complex structures does not change the Cauchy–Riemann section. -/
 @[simp]
 theorem cauchyRiemannSection_neg_neg (j : SmoothAlmostComplexStructure I M)
@@ -277,6 +316,29 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_m
   rw [mfderiv_comp z hu.mdifferentiableAt hsymm]
   exact (congrArg (mfderiv I I' u _) (j.mfderiv_extChartAt_symm_inChart_apply x hz v)).trans
     (hu.mfderiv_apply_commute _)
+
+open scoped TauCeti.ComplexManifold in
+/-- **The equation `∂ₛv + J_y(v) ∂ₜv = 0` in charts.** The coordinate expression `v` of a map `f`
+from a Riemann surface, in the chart at `c` and in the chart at any point `y` of the target, solves
+`∂ₛv + J_y(v) ∂ₜv = 0` at every chart point `z` whose point is one where `f` is pseudoholomorphic
+and lands in the chart at `y`. -/
+theorem IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem {S : Type*}
+    [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] {f : S → M'} {c : S} (y : M')
+    {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) c).target)
+    (hf : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f
+      ((extChartAt 𝓘(ℝ, ℂ) c).symm z))
+    (hw : f ((extChartAt 𝓘(ℝ, ℂ) c).symm z) ∈ (extChartAt I' y).source) :
+    fderiv ℝ (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z 1 +
+      J.inChart y ((extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z)
+        (fderiv ℝ (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z Complex.I) = 0 := by
+  have h := congrArg (fun T : ℂ →L[ℝ] E' ↦ T 1)
+    (hf.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem y hz hw)
+  simp only [cauchyRiemannOperator_apply,
+    SmoothAlmostComplexStructure.inChart_ofComplexManifold hz, zero_apply,
+    _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one, sub_eq_zero] at h
+  have hm : (extChartAt I' y ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z ∈ (extChartAt I' y).target :=
+    (extChartAt I' y).map_source hw
+  rw [h, J.inChart_inChart y hm, add_neg_cancel]
 
 /-- Away from the chart centre, the coordinate expression of `u` in the charts at `x` and at `u x`
 solves the Cauchy–Riemann equation at every chart point `z` whose point `y` is one where `u` is

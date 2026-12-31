@@ -14,6 +14,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Set.Finite.Range
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.SetTheory.Cardinal.NatCard
 
@@ -58,6 +59,8 @@ ring.
 * `ENat.card_bool`: the extended cardinality of `Bool` is two.
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
+* `ENat.natCast_le_card_iff`: a lower bound on the extended cardinality of a `Fintype` is one on
+  its `Fintype.card`.
 * `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
   at most one element.
 * `ENat.three_le_card_of_ne`: a type with three distinct elements has extended cardinality at
@@ -71,17 +74,22 @@ ring.
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
 * `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
   prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
-* `TauCeti.sum_natCard_and_of_existsUnique`: sorting the elements with `P a` by the unique index
-  `i` with `Q a i`, the counts of the classes add up to the count of `{a // P a}`.
+* `TauCeti.sum_natCard_and_of_existsUnique`: if only finitely many `a` satisfy `P a`, sorting them
+  by the unique index `i` with `Q a i`, for `i` in a finite type, the counts of the classes add up
+  to the count of `{a // P a}`.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
   both sides are `0` if infinitely many fibres are nonempty.
+* `Nat.cast_card_sigma_eq_finsum`: the same formula in an additive monoid with one, for a finite
+  sigma type.
 * `Nat.card_sigma_of_forall_card_eq`: `Nat.card (Sigma β) = d * Nat.card α` when every fibre has
   `Nat.card` equal to `d`, for arbitrary (possibly infinite) types, where `Nat.card` of an infinite
   type is `0`.
 * `Nat.card_subtype_of_forall_eq`: on a type with a single member `a`, a subtype `{b // P b}` has
   cardinality `1` or `0` according as `P a` holds.
+* `Nat.card_subtype_val_eq`: the elements of a subtype `{x // r x}` with value `a` number `1` or `0`
+  according as `r a` holds.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
 * `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
@@ -92,6 +100,8 @@ ring.
   additive monoid with one is finite, since `Nat.card` vanishes on infinite types.
 * `TauCeti.isUnit_natCard_pi_iff`: the cardinality of a product `∀ i, X i` over a finite index
   type is a unit of a commutative semiring exactly when the cardinality of every factor is.
+* `TauCeti.isUnit_one_sub_inv_natCard_pow`: `1 - (Nat.card α)⁻¹ ^ d` is a unit of a division ring
+  of characteristic zero, for a nontrivial type `α` and `d ≠ 0`.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
@@ -113,6 +123,12 @@ public section
 
 theorem ENat.card_bool : ENat.card Bool = 2 := by
   simp [ENat.card_eq_coe_fintype_card]
+
+/-- A natural number is at most the extended cardinality of a `Fintype` exactly when it is at most
+its `Fintype.card`. -/
+theorem ENat.natCast_le_card_iff {α : Type*} [Fintype α] {n : ℕ} :
+    (n : ℕ∞) ≤ ENat.card α ↔ n ≤ Fintype.card α := by
+  rw [ENat.card_eq_coe_fintype_card, ENat.natCast_le_natCast]
 
 /-- A bound on extended cardinalities gives an embedding into a finite type. -/
 theorem Function.Embedding.nonempty_of_enatCard_le {α β : Type*} [Finite β]
@@ -155,6 +171,17 @@ theorem card_sigma_eq_finsum {ι : Type*} (β : ι → Type*) [∀ i, Finite (β
   · have : Infinite s := Set.infinite_coe_iff.mpr hs
     have (i : s) : Nonempty (β i) := (Nat.card_ne_zero.mp i.property).1
     rw [Nat.card_eq_zero_of_infinite, finsum_of_infinite_support hs]
+
+/-- In an additive monoid with one, the cardinality of a finite sigma type is the finite sum of the
+fibre cardinalities. -/
+theorem cast_card_sigma_eq_finsum {ι : Type*} (β : ι → Type*) (R : Type*) [AddCommMonoidWithOne R]
+    [Finite (Σ i, β i)] : (Nat.card (Σ i, β i) : R) = ∑ᶠ i, (Nat.card (β i) : R) := by
+  have (i : ι) : Finite (β i) := .of_injective (Sigma.mk i) sigma_mk_injective
+  rw [card_sigma_eq_finsum]
+  exact (castAddMonoidHom R).map_finsum <|
+    (Set.finite_range (Sigma.fst : (Σ i, β i) → ι)).subset fun i hi ↦
+      have ⟨x⟩ := (Nat.card_ne_zero.1 hi).1
+      ⟨⟨i, x⟩, rfl⟩
 
 /-- **A sigma type with constant fibre cardinality.** If every fibre `β a` has `Nat.card` equal to
 `d`, then `Nat.card (Sigma β) = d * Nat.card α`. This holds for arbitrary types, with `Nat.card` of
@@ -229,6 +256,16 @@ theorem card_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a) (P :
   · have : IsEmpty {b // P b} := ⟨fun b ↦ h (ha b.val ▸ b.property)⟩
     exact Nat.card_of_isEmpty
 
+/-- The elements of a subtype whose value is a fixed `a` are counted by whether `a` lies in the
+subtype. -/
+theorem card_subtype_val_eq {α : Type*} {r : α → Prop} (a : α) [Decidable (r a)] :
+    Nat.card {x : {x // r x} // x.val = a} = if r a then 1 else 0 := by
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter r (· = a))]
+  split_ifs with h
+  · exact Nat.card_eq_one_iff_exists.2 ⟨⟨a, h, rfl⟩, fun ⟨_, _, hx⟩ ↦ Subtype.ext hx⟩
+  · have : IsEmpty {x // r x ∧ x = a} := ⟨fun ⟨_, hx, hxa⟩ ↦ h (hxa ▸ hx)⟩
+    exact Nat.card_of_isEmpty
+
 end Nat
 
 namespace TauCeti
@@ -257,9 +294,9 @@ theorem natCard_apply_eq {ι k : Type*} [Fintype ι] (i : ι) (x : k) :
     Nat.card_eq_fintype_card (α := {j // j ≠ i}), Fintype.card_subtype_compl,
     Fintype.card_subtype_eq]
 
-/-- **Sorting by a unique index.** If every `a` with `P a` satisfies `Q a i` for exactly one
-index `i` of a finite type, then the numbers of elements with `P a ∧ Q a i` add up to the number
-of elements with `P a`. -/
+/-- **Sorting by a unique index.** If only finitely many `a` satisfy `P a`, and each of them
+satisfies `Q a i` for exactly one index `i` of a finite type, then the numbers of elements with `P a
+∧ Q a i` add up to the number of elements with `P a`. -/
 theorem sum_natCard_and_of_existsUnique {α ι : Type*} [Fintype ι] (P : α → Prop)
     (Q : α → ι → Prop) [Finite {a // P a}] (h : ∀ a, P a → ∃! i, Q a i) :
     ∑ i, Nat.card {a // P a ∧ Q a i} = Nat.card {a // P a} := by
@@ -350,6 +387,16 @@ theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : T
     [CommSemiring R] : IsUnit (Nat.card (∀ i, X i) : R) ↔ ∀ i, IsUnit (Nat.card (X i) : R) := by
   let := Fintype.ofFinite ι
   rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
+
+/-- In a division ring of characteristic zero, `1 - q⁻¹ ^ d` is a unit for `q = Nat.card α` the
+cardinality of a nontrivial type and `d ≠ 0`. If `α` is infinite, then `q⁻¹ = 0`. -/
+theorem isUnit_one_sub_inv_natCard_pow (α : Type*) [Nontrivial α] {K : Type*} [DivisionRing K]
+    [CharZero K] {d : ℕ} (hd : d ≠ 0) : IsUnit (1 - (Nat.card α : K)⁻¹ ^ d) := by
+  have hα : Nat.card α ≠ 1 := fun h ↦ not_subsingleton α (Nat.card_eq_one_iff_unique.1 h).1
+  have hpow : Nat.card α ^ d ≠ 1 := by simp [hd, hα]
+  refine (sub_ne_zero.mpr ?_).isUnit
+  rw [inv_pow, ne_comm, inv_ne_one]
+  exact_mod_cast hpow
 
 end TauCeti
 

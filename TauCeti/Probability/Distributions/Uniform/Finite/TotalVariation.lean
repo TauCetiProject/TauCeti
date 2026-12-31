@@ -19,6 +19,9 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 /-!
 # Total variation distance between finite uniform laws
 
+The uniform law on a finite type with `n` points gives each of them mass `1 / n`, so the total
+variation distance from a finite measure `ν` to it is `∑ x, |ν {x} - 1 / n|`.
+
 In a measurable space with measurable singletons, the uniform laws on two nonempty finite sets `s`
 and `t` overlap exactly on `s ∩ t`, where the smaller of their masses is `1 / max #s #t`. Hence
 half the total variation distance between them is `1 - #(s ∩ t) / max #s #t`. The space itself
@@ -31,6 +34,8 @@ total variation distance at least `1` from the uniform law.
 
 ## Main statements
 
+* `MeasureTheory.tvDist_uniformOfFinset_univ`: the distance from a finite measure on a finite type
+  to the uniform law, as a sum over the points.
 * `MeasureTheory.tvDist_uniformOn_coe_finset`: half the distance between the uniform laws on two
   nonempty finite sets `s` and `t` is `1 - #(s ∩ t) / max #s #t`.
 * `MeasureTheory.one_le_tvDist_uniformOfFinset_univ_of_ae_mem_smul`: a probability measure carried
@@ -41,6 +46,17 @@ total variation distance at least `1` from the uniform law.
 public section
 
 namespace MeasureTheory
+
+/-- **Total variation distance to a uniform law.** On a finite type with `n` points it is
+`∑ x, |ν {x} - 1 / n|`. -/
+theorem tvDist_uniformOfFinset_univ {α : Type*} [Fintype α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (ν : Measure α) [IsFiniteMeasure ν] :
+    tvDist ν (Measure.uniformOfFinset Finset.univ) =
+      ∑ x, |ν.real {x} - (Fintype.card α : ℝ)⁻¹| := by
+  have : IsFiniteMeasure (Measure.uniformOfFinset (Finset.univ : Finset α)) := by
+    rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+    infer_instance
+  simp [tvDist_eq_tsum_abs_singleton]
 
 open ProbabilityTheory Finset in
 /-- **Total variation between uniform laws.** Half the total variation distance between the

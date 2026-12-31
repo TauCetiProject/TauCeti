@@ -110,9 +110,12 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
+* `Real.cosh_add_one_div_cosh_sub_one` — `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`,
+  written with `sinh (x / 2) / cosh (x / 2)`.
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
 * `Real.sinh_le_mul_exp_sq_div_six` — `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`. It bounds the
@@ -387,6 +390,16 @@ theorem cosh_eq_one_add_two_mul_sinh_half_sq (x : ℝ) : cosh x = 1 + 2 * sinh (
   rw [show 2 * (x / 2) = x by ring, cosh_sq] at h
   linarith
 
+/-- The half-argument form of `(cosh x + 1) / (cosh x - 1)`: it is the reciprocal of
+`tanh² (x / 2) = (sinh (x / 2) / cosh (x / 2)) ^ 2`, since `cosh x + 1 = 2 cosh² (x / 2)` and
+`cosh x - 1 = 2 sinh² (x / 2)`. -/
+theorem cosh_add_one_div_cosh_sub_one (x : ℝ) :
+    (cosh x + 1) / (cosh x - 1) = ((sinh (x / 2) / cosh (x / 2)) ^ 2)⁻¹ := by
+  rw [div_pow, inv_div, cosh_eq_one_add_two_mul_sinh_half_sq,
+    show 1 + 2 * sinh (x / 2) ^ 2 + 1 = 2 * cosh (x / 2) ^ 2 by rw [cosh_sq]; ring,
+    show 1 + 2 * sinh (x / 2) ^ 2 - 1 = 2 * sinh (x / 2) ^ 2 by ring,
+    mul_div_mul_left _ _ two_ne_zero]
+
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/
 theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
@@ -398,6 +411,15 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [sq_abs, sq_abs] at hsq
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
+
+/-- The lower bound `x² / (1 + x²) ≤ tanh² x`. -/
+theorem sq_div_one_add_sq_le_tanh_sq (x : ℝ) : x ^ 2 / (1 + x ^ 2) ≤ tanh x ^ 2 := by
+  -- `t / (1 + t)` is increasing, and `x² ≤ sinh² x`.
+  have h : x ^ 2 ≤ sinh x ^ 2 := by
+    rw [← sq_abs x, ← sq_abs (sinh x), abs_sinh]
+    exact pow_le_pow_left₀ (abs_nonneg x) (self_le_sinh_iff.2 (abs_nonneg x)) 2
+  rw [tanh_eq_sinh_div_cosh, div_pow, cosh_sq', div_le_div_iff₀ (by positivity) (by positivity)]
+  linarith
 
 /-- `sinh u / u ≥ 1` for `u ≠ 0`. -/
 theorem one_le_sinh_div_self {u : ℝ} (hu : u ≠ 0) : 1 ≤ sinh u / u := by
@@ -784,6 +806,41 @@ theorem isEquivalent_tanh : tanh ~[𝓝 0] id := by
   have h : (fun z ↦ tanh z - z) =o[𝓝 0] fun z ↦ z := by
     simpa using (hasDerivAt_tanh 0 (by simp)).isLittleO
   exact h
+
+/-- The function `z ↦ cosh (π * z) + cos (π * a)` vanishes at `(1 - a) i`. -/
+theorem cosh_add_cos_eq_zero (a : ℂ) : cosh (π * ((1 - a) * I)) + cos (π * a) = 0 := by
+  rw [← mul_assoc, cosh_mul_I, mul_sub, mul_one, cos_pi_sub, neg_add_cancel]
+
+/-- The zeros of `cosh (π * z) + cos (π * a)` in a full period strip for `|a| < 1`. -/
+theorem cosh_add_cos_eq_zero_iff {a : ℝ} (ha : |a| < 1) {z : ℂ}
+    (h0 : 0 ≤ z.im) (h2 : z.im ≤ 2) :
+    cosh (π * z) + cos (π * a) = 0 ↔ z = (1 - a) * I ∨ z = (1 + a) * I := by
+  constructor
+  · intro hz
+    have unique (b : ℝ) (hb : |b| < 1) (m : ℤ)
+        (hm : (1 - b : ℂ) = 2 * m - z * I) : z = (1 - b) * I := by
+      obtain ⟨hb₁, hb₂⟩ := abs_lt.1 hb
+      have him : 1 - b = 2 * m + z.im := by simpa using congrArg re hm
+      obtain rfl : m = 0 := by
+        have h₁ : (-1 : ℝ) < m := by linarith
+        have h₂ : (m : ℝ) < 1 := by linarith
+        norm_cast at h₁ h₂
+        lia
+      push_cast at hm
+      linear_combination -I * hm + z * I_sq
+    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+    have h : cos (π * z * I) = cos (π - π * a) := by
+      rw [cos_mul_I, cos_pi_sub]
+      linear_combination hz
+    obtain ⟨k, hk | hk⟩ := cos_eq_cos_iff.1 h
+    · right
+      have hk' : (1 - a : ℂ) = 2 * k + z * I := mul_left_cancel₀ hπ (by linear_combination hk)
+      simpa only [ofReal_neg, sub_neg_eq_add] using
+        unique (-a) (by rwa [abs_neg]) (1 - k) (by push_cast; linear_combination -hk')
+    · exact Or.inl (unique a ha k (mul_left_cancel₀ hπ (by linear_combination hk)))
+  · rintro (rfl | rfl)
+    · exact cosh_add_cos_eq_zero a
+    · simpa only [sub_neg_eq_add, mul_neg, cos_neg] using cosh_add_cos_eq_zero (-(a : ℂ))
 
 end Complex
 

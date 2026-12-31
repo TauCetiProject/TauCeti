@@ -53,8 +53,12 @@ the bracket is jointly continuous, so is the reduced bracket for the quotient to
 * `TauCeti.PoissonBracket.mem_normalizer_span_iff`,
   `TauCeti.PoissonBracket.mem_normalizer_closure_span_iff`: membership in the normalizer is tested
   on generators, or on topological generators.
+* `TauCeti.PoissonBracket.IsPoissonHom.map_mem_normalizer_iff`: compatibility of normalizers with
+  surjective Poisson homomorphisms.
 * `TauCeti.PoissonBracket.isCoisotropic_iff_subset_normalizer`: coisotropic ideals are those
   contained in their normalizers.
+* `TauCeti.PoissonBracket.IsCoisotropic.apply_mem_sup`: for coisotropic ideals `I` and `J`, the
+  elements of `N(I)` which lie in `I ⊔ J` are closed under the bracket.
 * `TauCeti.PoissonBracket.continuous_reduction`: joint continuity of the reduced bracket.
 
 ## References
@@ -185,6 +189,20 @@ variable (I) in
 abbrev normalizerBracket : PoissonBracket R (π.normalizer I) :=
   π.restrict (π.normalizer I) fun _ ha _ ↦ π.apply_mem_normalizer ha
 
+variable {π} in
+/-- **Normalizers and Poisson homomorphisms.** For a surjective Poisson homomorphism `f`, an element
+`b` lies in the normalizer of the preimage of an ideal `J` exactly when `f b` lies in the normalizer
+of `J`. -/
+theorem IsPoissonHom.map_mem_normalizer_iff {f : A →ₐ[R] B}
+    (hf : IsPoissonHom π ρ f) (hs : Function.Surjective f) {J : Ideal B} {b : A} :
+    f b ∈ ρ.normalizer J ↔ b ∈ π.normalizer (J.comap f) := by
+  refine ⟨fun h a ha ↦ ?_, fun h c hc ↦ ?_⟩
+  · rw [Ideal.mem_comap, RingHom.coe_coe, hf.map_apply]
+    exact h _ ha
+  · obtain ⟨a, rfl⟩ := hs c
+    rw [← hf.map_apply]
+    exact h a hc
+
 /-- Membership in the normalizer can be tested on generators of the ideal. -/
 theorem mem_normalizer_span_iff {s : Set A} {b : A} :
     b ∈ π.normalizer (Ideal.span s) ↔ ∀ a ∈ s, π a b ∈ Ideal.span s := by
@@ -219,6 +237,21 @@ theorem isCoisotropic_span_iff {s : Set A} :
   refine ⟨fun h a ha b hb ↦ h a (Ideal.subset_span ha) b (Ideal.subset_span hb),
     fun h a ha b hb ↦ π.mem_normalizer_span_iff.2 (fun a ha ↦ ?_) a ha⟩
   exact (π a).apply_mem_of_mem_span le_rfl (h a ha) hb
+
+variable {π} in
+/-- Let `I` and `J` be coisotropic ideals. The bracket of two elements of `I ⊔ J` which lie in the
+normalizer of `I` is again in `I ⊔ J`. -/
+theorem IsCoisotropic.apply_mem_sup {J : Ideal A} (hI : π.IsCoisotropic I) (hJ : π.IsCoisotropic J)
+    {a b : A} (ha : a ∈ π.normalizer I) (hb : b ∈ π.normalizer I) (haIJ : a ∈ I ⊔ J)
+    (hbIJ : b ∈ I ⊔ J) : π a b ∈ I ⊔ J := by
+  obtain ⟨i, hi, j, hj, rfl⟩ := Submodule.mem_sup.1 haIJ
+  obtain ⟨i', hi', j', hj', rfl⟩ := Submodule.mem_sup.1 hbIJ
+  have h : π (i + j) (i' + j') = (π (i + j) i' + π i (i' + j') - π i i') + π j j' := by
+    simp only [map_add, add_apply]
+    ring
+  rw [h]
+  exact Submodule.add_mem_sup
+    (sub_mem (add_mem (π.apply_mem_comm.1 (ha i' hi')) (hb i hi)) (hI i hi i' hi')) (hJ j hj j' hj')
 
 section Topology
 

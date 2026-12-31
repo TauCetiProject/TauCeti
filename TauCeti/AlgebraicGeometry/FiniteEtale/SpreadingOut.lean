@@ -21,8 +21,10 @@ import TauCeti.RingTheory.Etale.Localization
 Let `W` be a retrocompact open of a scheme `X` and `x` a point of `X`. A finite étale cover of `W`
 and a finite étale cover of the local scheme `Spec 𝒪_{X,x}` that agree over
 `W ×_X Spec 𝒪_{X,x}` glue to a finite étale cover of an open neighbourhood of `x` containing `W`
-(`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`; Stacks, Lemma
-32.20.3 (0BQ5), existence, for finite étale covers).
+(`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`). This is weaker than
+Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers: there the glued cover induces the given
+identification over the overlap, while the statement here says only that its two restrictions are
+isomorphic to the given covers.
 
 The proof presents `Spec 𝒪_{X,x}` as the cofiltered limit of the spectra of the principal
 localizations `Γ(A)[1/f]`, `f(x) ≠ 0`, of an affine open neighbourhood `A` of `x`
@@ -34,7 +36,8 @@ Isomorphisms of finite étale covers descend along such limits
 (`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`, from the descent of
 isomorphisms of finitely presented schemes,
 `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`, Stacks 01ZM and 081E), which applies
-to the base change of the limit to the quasi-compact open `W` (`IsLimit.pullbackOver`). So the two
+to the base change of the limit to the retrocompact open `W` (`IsLimit.pullbackOver`): `W` itself
+need not be quasi-compact, but its preimage in each affine stage is. So the two
 covers agree over `W ∩ D(f')` for a smaller principal open `D(f')` of `x`, and they glue along it
 (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback`).
 
@@ -50,11 +53,12 @@ extends it to an open strictly larger than `W`, a contradiction.
 
 * `TauCeti.FiniteEtaleScheme.exists_pullback_localizationAwaySpecCone_iso`: a finite étale cover
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
-* `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
-  finite étale cover from `Spec 𝒪_{X,x}` to an open neighbourhood of `x`.
+* `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: a finite étale
+  cover of `Spec 𝒪_{X,x}` and a finite étale cover of a retrocompact open `W` that agree over the
+  overlap spread out to an open containing `W` and `x`.
 * `TauCeti.FiniteEtaleScheme.exists_essImage_pullback_homOfLE_of_fromSpecStalk`: a finite étale
-  cover of `W` whose restriction to the preimage of `W` in `Spec 𝒪_{X,x}` extends to
-  `Spec 𝒪_{X,x}` extends to an open containing `W` and `x`.
+  cover of a retrocompact open `W` whose restriction to the preimage of `W` in `Spec 𝒪_{X,x}`
+  extends to `Spec 𝒪_{X,x}` extends to an open containing `W` and `x`.
 * `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a scheme with Noetherian
   underlying topological space, if purity holds for the local rings at all points outside an open
   `U`, every finite étale cover of `U` extends to `X`.
@@ -109,7 +113,7 @@ theorem exists_pullback_localizationAwaySpecCone_iso
     ⟨?_ ≪≫ eB⟩⟩
   apply ObjectProperty.isoMk
   -- `Over.pullback` bundles `pullback.snd` and `algSpec` bundles `Spec.algebraMap`, so the objects
-  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `essSurj_pullback_of_essSurj_baseChange`.
+  -- are those of `pullbackSpecIsoOfAlgEquiv`, as in `baseChangeOpCompSpecIso`.
   rw [pullback_obj_obj, spec_obj_obj, spec_obj_obj]
   exact TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv (F.obj s) B₀ S B.unop.obj e.symm
 
@@ -201,13 +205,13 @@ end Glue
 
 /-- **Spreading out a finite étale cover from the local scheme at a point.** Let `W` be a
 retrocompact open of a scheme `X`, `x` a point of `X`, and `T = W ×_X Spec 𝒪_{X,x}`. If a finite
-étale cover `V` of `W` and a finite étale cover `Y` of `Spec 𝒪_{X,x}` agree over `T`, they glue
-to a finite étale cover `V'` of an open `W' ⊇ W` containing `x`: the restriction of `V'` to `W`
-is `V`, and its pullback to `Spec 𝒪_{X,x}` is `Y`.
+étale cover `V` of `W` and a finite étale cover `Y` of `Spec 𝒪_{X,x}` agree over `T`, by an
+isomorphism `e`, then there is a finite étale cover `V'` of an open `W' ⊇ W` containing `x` whose
+restriction to `W` is isomorphic to `V` and whose pullback to `Spec 𝒪_{X,x}` is isomorphic to `Y`.
 
-This is the existence part of Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers; that the
-glued scheme is again finite étale is the corresponding case of Lemma 32.20.4 (0EY3). -/
-@[stacks 0BQ5 "Existence of the glued scheme, for finite étale covers."]
+The statement does not say that these two isomorphisms induce `e` over `T`. With that compatibility
+it would be the essential surjectivity in Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers;
+that the glued scheme is again finite étale is the corresponding case of Lemma 32.20.4 (0EY3). -/
 theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.Opens}
     [QuasiCompact W.ι] {x : X} {T : Scheme.{u}} {a : T ⟶ W}
     {b : T ⟶ Spec (X.presheaf.stalk x)} (h : IsPullback a b W.ι (X.fromSpecStalk x))

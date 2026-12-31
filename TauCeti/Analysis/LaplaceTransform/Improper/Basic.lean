@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -46,14 +48,34 @@ convention, and they would converge.
 
 * `TauCeti.hasLaplace_iff_hasImproperLaplace_and_integrableOn`: the absolutely convergent transform
   is the improper transform together with absolute convergence.
+* `TauCeti.hasImproperLaplace_ofReal_integral`, `TauCeti.improperLaplace_ofReal_eq_integral`: at a
+  real point where the real Laplace integral `∫₀^∞ e^{-xt} f(t) dt` converges absolutely, the
+  improper transform is that integral.
 * `TauCeti.HasImproperLaplace.improperLaplace_eq`,
   `TauCeti.improperLaplace_of_not_improperLaplaceConvergent`: the value of `improperLaplace` where
   the integral converges, and `0` where it diverges.
+* `MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_ae_eq_zero_Ioi`: a locally integrable
+  function vanishing almost everywhere on a half-line `(T, ∞)` has a Laplace integral converging
+  at every `s`, to its truncation at `T`.
+* `IntervalIntegrable.intervalIntegral_cexp_neg_mul_smul_eq_add`: the integration by parts that
+  writes the truncated integral at `s` through `φ - c`, for any constant `c`.
+* `TauCeti.HasImproperLaplace.exists_norm_intervalIntegral_le_mul_exp`: convergence at `s₀` with
+  `Re s₀ > 0` bounds the primitive `∫₀^t f(u) du` by a constant times `e^{Re(s₀) t}`.
 * `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive`: the representation of the
-  improper transform at `s` through the absolutely convergent transform of `φ` at `s - s₀`, when
-  `‖φ(t)‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
+  improper transform at `s` through the absolutely convergent transform of `φ - c` at `s - s₀`,
+  when `‖φ(t) - c‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
 * `TauCeti.HasImproperLaplace.exists_hasLaplace_primitive`: the same when the improper integral
   converges at `s₀`, so that `φ` is bounded.
+* `MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_norm_intervalIntegral_sub_le`: if
+  `‖∫₀^t f(u) du - c‖ ≤ C e^{ωt}` on `[0, ∞)`, the improper Laplace integral of `f` converges for
+  `Re s > ω`.
+* `TauCeti.HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le`: the explicit bound
+  `C (1 + R / δ) e^{-δT}` for the error of the truncation at `T`, where `δ ≤ Re (s - s₀)` and
+  `‖s - s₀‖ ≤ R`.
+* `TauCeti.HasImproperLaplace.exists_norm_intervalIntegral_sub_le_mul_exp`: convergence at `s₀` with
+  `Re s₀ < 0` bounds `∫₀^t f(u) du - ∫₀^∞ f` by a constant times `e^{Re(s₀) t}`.
+* `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`: the representation
+  through `φ` when `φ` is only `O(e^{σt})` as `t → ∞`.
 * `TauCeti.ImproperLaplaceConvergent.of_re_lt`: convergence at `s₀` gives convergence at every `s`
   with `Re s > Re s₀`.
 
@@ -64,8 +86,9 @@ convention, and they would converge.
 * W. Arendt, C. J. K. Batty, M. Hieber, F. Neubrander, *Vector-valued Laplace Transforms and Cauchy
   Problems*, 2nd ed., Birkhäuser (2011), §1.4, Proposition 1.4.1, p. 28.
 * Adapted from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), files
-  `SFIT/Laplace/Basic/Defs.lean`, `SFIT/Laplace/Basic/Primitive.lean` and
-  `SFIT/Laplace/Basic/Abscissa.lean`.
+  `SFIT/Laplace/Basic/Defs.lean`, `SFIT/Laplace/Basic/Primitive.lean`,
+  `SFIT/Laplace/Basic/Abscissa.lean` and, for functions vanishing on a half-line,
+  `SFIT/Laplace/Analyticity.lean`.
 -/
 
 public section
@@ -73,7 +96,7 @@ public section
 noncomputable section
 
 open Complex Filter MeasureTheory Set
-open scoped Topology
+open scoped Interval Topology
 
 namespace TauCeti
 
@@ -137,6 +160,13 @@ theorem hasImproperLaplace_iff :
     HasImproperLaplace f s F ↔ LocallyIntegrableOn f (Ici 0) ∧
       Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) atTop (𝓝 F) :=
   ⟨fun h ↦ ⟨h.locallyIntegrableOn, h.tendsto⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- At `s = 0` the improper Laplace integral is the improper integral `∫₀^∞ f`: it converges to `F`
+exactly when `f` is locally integrable on `[0, ∞)` and its primitive `∫₀^T f(t) dt` tends to `F`. -/
+theorem hasImproperLaplace_zero_iff :
+    HasImproperLaplace f 0 F ↔ LocallyIntegrableOn f (Ici 0) ∧
+      Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 F) := by
+  simp [hasImproperLaplace_iff]
 
 /-- The value of a convergent improper Laplace integral is unique. -/
 @[grind →]
@@ -232,6 +262,37 @@ theorem HasImproperLaplace.sub (hf : HasImproperLaplace f s F) (hg : HasImproper
     HasImproperLaplace (f - g) s (F - G) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
+/-! ### Functions vanishing on a half-line -/
+
+/-- If `f` is locally integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)`, then its
+improper Laplace integral converges at every `s`, to the truncated integral
+`∫₀^T e^{-st} f(t) dt`. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_ae_eq_zero_Ioi
+    (hf : LocallyIntegrableOn f (Ici 0)) {T : ℝ} (hfT : ∀ᵐ t ∂volume.restrict (Ioi T), f t = 0)
+    (s : ℂ) : HasImproperLaplace f s (∫ t in (0 : ℝ)..T, cexp (-s * t) • f t) := by
+  -- the integrand vanishes almost everywhere on every interval to the right of `T`
+  have hzero {a b : ℝ} (ha : T ≤ a) (hb : T ≤ b) :
+      ∫ t in a..b, cexp (-s * t) • f t = 0 := by
+    refine intervalIntegral.integral_zero_ae ?_
+    have hsub : Ι a b ⊆ Ioi T := fun t ht ↦ lt_of_le_of_lt (le_min ha hb) ht.1
+    filter_upwards [ae_imp_of_ae_restrict (ae_restrict_of_ae_restrict_of_subset hsub hfT)]
+      with t ht ht'
+    rw [ht ht', smul_zero]
+  have hT₀ : ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t =
+      ∫ t in (0 : ℝ)..max T 0, cexp (-s * t) • f t := by
+    rcases le_total 0 T with hT | hT
+    · rw [max_eq_left hT]
+    · rw [max_eq_right hT, intervalIntegral.integral_same, intervalIntegral.integral_symm,
+        hzero le_rfl hT, neg_zero]
+  refine ⟨hf, tendsto_const_nhds.congr' ?_⟩
+  filter_upwards [eventually_ge_atTop (max T 0)] with T' hT'
+  have h₀ : 0 ≤ max T 0 := le_max_right T 0
+  rw [hT₀, ← intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_cexp_neg_mul_smul s h₀)
+    ((hf.intervalIntegrable_cexp_neg_mul_smul s (h₀.trans hT')).mono_set
+      (uIcc_subset_uIcc (mem_uIcc_of_le h₀ hT') right_mem_uIcc)),
+    hzero (le_max_left T 0) ((le_max_left T 0).trans hT'), add_zero]
+
 /-! ### Comparison with the absolutely convergent transform -/
 
 /-- An absolutely convergent Laplace transform is an improper one, with the same value. -/
@@ -250,6 +311,24 @@ theorem hasLaplace_iff_hasImproperLaplace_and_integrableOn :
       HasImproperLaplace f s F ∧ IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ioi 0) := by
   refine ⟨fun h ↦ ⟨h.hasImproperLaplace, h.integrable⟩, fun ⟨h, hint⟩ ↦ ?_⟩
   exact h.unique hint.hasLaplace.hasImproperLaplace ▸ hint.hasLaplace
+
+/-- At a real point `x` where `t ↦ e^{-xt} f(t)` is integrable on `(0, ∞)`, the improper Laplace
+integral of `f` converges to the Lebesgue integral `∫₀^∞ e^{-xt} f(t) dt`. -/
+theorem hasImproperLaplace_ofReal_integral {x : ℝ}
+    (hi : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
+    HasImproperLaplace f x (∫ t in Ioi 0, Real.exp (-(x * t)) • f t) := by
+  have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • f t = Real.exp (-(x * t)) • f t := by
+    rw [← ofReal_neg, ← ofReal_mul, ← ofReal_exp, coe_smul, neg_mul]
+  have hi' : IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • f t) (Ioi 0) := by
+    simpa only [hreal] using hi
+  simpa only [hreal] using hi'.hasLaplace.hasImproperLaplace
+
+/-- At a real point `x` where `t ↦ e^{-xt} f(t)` is integrable on `(0, ∞)`, the improper Laplace
+transform of `f` is the Lebesgue integral `∫₀^∞ e^{-xt} f(t) dt`. -/
+theorem improperLaplace_ofReal_eq_integral {x : ℝ}
+    (hi : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
+    improperLaplace f x = ∫ t in Ioi 0, Real.exp (-(x * t)) • f t :=
+  (hasImproperLaplace_ofReal_integral hi).improperLaplace_eq
 
 /-- For a real function that is nonnegative almost everywhere on `(0, ∞)`, convergence of the
 improper Laplace integral at a real point is absolute convergence. -/
@@ -282,41 +361,109 @@ theorem HasImproperLaplace.exists_norm_primitive_le (h : HasImproperLaplace f s�
   (h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul
     s₀).exists_forall_ge_norm_le_of_tendsto h.tendsto
 
+/-- **Integration by parts against the primitive.** If `T ≥ 0`, `f` is integrable on `[0, T]` and
+`φ(t) = ∫₀^t e^{-s₀u} f(u) du`, then for all `s, s₀ : ℂ` and `c : E`,
+`∫₀^T e^{-st} f(t) dt = e^{-(s-s₀)T} (φ(T) - c) + c + (s - s₀) ∫₀^T e^{-(s-s₀)t} (φ(t) - c) dt`. -/
+theorem _root_.IntervalIntegrable.intervalIntegral_cexp_neg_mul_smul_eq_add {T : ℝ}
+    (hf : IntervalIntegrable f volume 0 T) (s s₀ : ℂ) (c : E) (hT : 0 ≤ T) :
+    ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t =
+      cexp (-(s - s₀) * T) • ((∫ u in (0 : ℝ)..T, cexp (-s₀ * u) • f u) - c) + c +
+        (s - s₀) • ∫ t in (0 : ℝ)..T,
+          cexp (-(s - s₀) * t) • ((∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) - c) := by
+  set ψ : ℝ → E := fun t ↦ (∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) - c
+  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := ψ) (s - s₀) hT
+    ((intervalIntegrable_cexp_neg_mul_smul_iff s₀).mpr hf) fun t _ ↦ by
+      simp only [ψ, intervalIntegral.integral_same, zero_sub]
+      abel
+  have hψ0 : ψ 0 = -c := by simp [ψ]
+  rw [hψ0, sub_neg_eq_add] at hparts
+  rw [← hparts]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  have hexp_add : -(s - s₀) * t + -s₀ * t = -s * t := by ring
+  simp only [smul_smul, ← Complex.exp_add, hexp_add]
+
+/-- If the improper Laplace integral of `f` converges at `s₀` with `Re s₀ > 0`, then the primitive
+`t ↦ ∫₀^t f(u) du` is at most a constant times `e^{Re(s₀) t}` on `[0, ∞)`. -/
+theorem HasImproperLaplace.exists_norm_intervalIntegral_le_mul_exp
+    (h : HasImproperLaplace f s₀ F) (hs₀ : 0 < s₀.re) :
+    ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, f u‖ ≤ C * Real.exp (s₀.re * t) := by
+  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
+  refine ⟨C + ‖s₀‖ * (C / s₀.re), fun t ht ↦ ?_⟩
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 le_rfl)
+  have hexp (u : ℝ) : ‖Complex.exp (-(0 - s₀) * u)‖ = Real.exp (s₀.re * u) := by
+    simp [Complex.norm_exp]
+  have hparts := (h.locallyIntegrableOn.integrableOn_uIcc_of_Ici ht).intervalIntegrable
+    |>.intervalIntegral_cexp_neg_mul_smul_eq_add 0 s₀ 0 ht
+  have hint : ‖∫ u in (0 : ℝ)..t, Complex.exp (-(0 - s₀) * u) •
+      ∫ v in (0 : ℝ)..u, Complex.exp (-s₀ * v) • f v‖ ≤ C / s₀.re * Real.exp (s₀.re * t) := by
+    calc _ ≤ ∫ u in (0 : ℝ)..t, C * Real.exp (s₀.re * u) :=
+          intervalIntegral.norm_integral_le_of_norm_le ht
+            (ae_of_all _ fun u hu ↦ by
+              rw [norm_smul, hexp, mul_comm]
+              gcongr
+              exact hC u hu.1.le)
+            ((by fun_prop : Continuous fun u ↦ C * Real.exp (s₀.re * u)).intervalIntegrable _ _)
+      _ = C / s₀.re * (Real.exp (s₀.re * t) - 1) := by
+          rw [intervalIntegral.integral_const_mul, integral_exp_mul hs₀.ne', mul_zero,
+            Real.exp_zero]
+          ring
+      _ ≤ _ := by gcongr; linarith
+  simp only [neg_zero, zero_mul, Complex.exp_zero, one_smul, sub_zero, add_zero] at hparts
+  rw [hparts]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, hexp, zero_sub, norm_neg, add_mul, mul_assoc ‖s₀‖, mul_comm C]
+  rw [zero_sub] at hint
+  gcongr
+  exact hC t ht
+
 /-- **The fundamental representation, under a growth bound.** If `f` is locally integrable on
-`[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` satisfies `‖φ(t)‖ ≤ C e^{σt}` for
-`t ≥ 0`, then for `Re (s - s₀) > σ` the Laplace transform of `φ` converges absolutely at `s - s₀`,
-the improper Laplace integral of `f` converges at `s`, and `𝓛f(s) = (s - s₀) 𝓛φ(s - s₀)`. -/
+`[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` satisfies `‖φ(t) - c‖ ≤ C e^{σt}` for
+`t ≥ 0`, then for `Re (s - s₀) > σ` the Laplace transform of `φ - c` converges absolutely at
+`s - s₀`, the improper Laplace integral of `f` converges at `s`, and
+`𝓛f(s) = c + (s - s₀) 𝓛(φ - c)(s - s₀)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive
-    (hf : LocallyIntegrableOn f (Ici 0)) {C σ : ℝ}
-    (hC : ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u‖ ≤ C * Real.exp (σ * t))
+    (hf : LocallyIntegrableOn f (Ici 0)) {c : E} {C σ : ℝ}
+    (hC : ∀ t : ℝ, 0 ≤ t →
+      ‖(∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) - c‖ ≤ C * Real.exp (σ * t))
     (hs : σ < (s - s₀).re) :
-    ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (s - s₀) G ∧
-      HasImproperLaplace f s ((s - s₀) • G) := by
-  set φ : ℝ → E := fun t ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u
-  have hφ : HasLaplace φ (s - s₀) _ := (integrable_cexp_neg_mul_smul_of_norm_le_mul_exp
-    (((hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀).mono
+    ∃ G : E,
+      HasLaplace (fun t : ℝ ↦ (∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) - c) (s - s₀) G ∧
+        HasImproperLaplace f s (c + (s - s₀) • G) := by
+  set ψ : ℝ → E := fun t ↦ (∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) - c
+  have hψ : HasLaplace ψ (s - s₀) _ := (integrable_cexp_neg_mul_smul_of_norm_le_mul_exp
+    ((((hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀).sub continuousOn_const).mono
       Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi)
     ((ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦ hC t (le_of_lt ht)) hs).hasLaplace
-  refine ⟨_, hφ, hf, ?_⟩
-  -- the boundary term `e^{-(s-s₀)T} φ(T)` is at most `C e^{-(Re (s-s₀) - σ)T}`, so it tends to `0`
-  have hbdry : Tendsto (fun T : ℝ ↦ cexp (-(s - s₀) * T) • φ T) atTop (𝓝 0) := by
+  refine ⟨_, hψ, hf, ?_⟩
+  -- the boundary term `e^{-(s-s₀)T} ψ(T)` is at most `C e^{-(Re (s-s₀) - σ)T}`, so it tends to `0`
+  have hbdry : Tendsto (fun T : ℝ ↦ cexp (-(s - s₀) * T) • ψ T) atTop (𝓝 0) := by
     have hlim : Tendsto (fun T : ℝ ↦ C * Real.exp (-((s - s₀).re - σ) * T)) atTop (𝓝 0) := by
       simpa only [neg_mul] using Real.tendsto_const_mul_exp_neg_mul_atTop C (sub_pos.mpr hs)
     refine squeeze_zero_norm' ?_ hlim
     filter_upwards [eventually_ge_atTop 0] with T hT
     exact norm_cexp_neg_mul_smul_le_mul_exp (hC T hT)
-  have hlim := hbdry.add (hφ.hasImproperLaplace.tendsto.const_smul (s - s₀))
+  have hlim := (hbdry.add (hψ.hasImproperLaplace.tendsto.const_smul (s - s₀))).const_add c
   rw [zero_add] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
-  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := φ) (s - s₀) hT
-    (hf.intervalIntegrable_cexp_neg_mul_smul s₀ hT) fun t _ ↦ by simp [φ]
-  have hφ0 : φ 0 = 0 := intervalIntegral.integral_same
-  rw [hφ0, sub_zero] at hparts
-  rw [← hparts]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  have hexp_add : -(s - s₀) * t + -s₀ * t = -s * t := by ring
-  simp only [smul_smul, ← Complex.exp_add, hexp_add]
+  rw [(hf.integrableOn_uIcc_of_Ici hT).intervalIntegrable.intervalIntegral_cexp_neg_mul_smul_eq_add
+    s s₀ c hT]
+  abel
+
+/-- **Convergence from the growth of the primitive.** Let `f` be locally integrable on `[0, ∞)`
+and `‖Φ(t) - c‖ ≤ C e^{ωt}` for `t ≥ 0`, where `Φ(t) = ∫₀^t f(u) du`. Then for `Re s > ω` the
+improper Laplace integral of `f` converges at `s`, to `c + s ∫₀^∞ e^{-st} (Φ(t) - c) dt`. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.hasImproperLaplace_of_norm_intervalIntegral_sub_le
+    (hf : LocallyIntegrableOn f (Ici 0)) {c : E} {C ω : ℝ}
+    (hC : ∀ t : ℝ, 0 ≤ t → ‖(∫ u in (0 : ℝ)..t, f u) - c‖ ≤ C * Real.exp (ω * t))
+    (hs : ω < s.re) :
+    HasImproperLaplace f s
+      (c + s • ∫ t : ℝ in Ioi 0, cexp (-s * t) • ((∫ u in (0 : ℝ)..t, f u) - c)) := by
+  obtain ⟨G, hG, hF⟩ := hf.exists_hasLaplace_primitive (s₀ := 0) (s := s)
+    (by simpa only [neg_zero, zero_mul, Complex.exp_zero, one_smul] using hC)
+    (by simpa only [sub_zero] using hs)
+  simp only [neg_zero, zero_mul, Complex.exp_zero, one_smul, sub_zero] at hG hF
+  rwa [hG.integral_eq]
 
 /-- **The fundamental representation.** If the improper Laplace integral of `f` converges at `s₀`
 and `φ(t) = ∫₀^t e^{-s₀u} f(u) du`, then for `Re s > Re s₀` the Laplace transform of `φ` converges
@@ -327,8 +474,91 @@ theorem HasImproperLaplace.exists_hasLaplace_primitive (h : HasImproperLaplace f
     ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (s - s₀) G ∧
       HasImproperLaplace f s ((s - s₀) • G) := by
   obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
-  exact h.locallyIntegrableOn.exists_hasLaplace_primitive (σ := 0)
-    (fun t ht ↦ by simpa using hC t ht) (by simpa using hs)
+  simpa only [sub_zero, zero_add] using h.locallyIntegrableOn.exists_hasLaplace_primitive (c := 0)
+    (σ := 0) (fun t ht ↦ by simpa using hC t ht) (by simpa using hs)
+
+/-- **The error of a truncated transform.** If the improper Laplace integral of `f`
+converges at `s₀`, its primitive `t ↦ ∫₀^t e^{-s₀u} f(u) du` is bounded by `C` on `[0, ∞)`,
+`δ ≤ Re (s - s₀)` with `0 < δ`, and `‖s - s₀‖ ≤ R`, then the truncation at `T ≥ 0` differs from
+the transform at `s` by at most `C (1 + R / δ) e^{-δT}`. -/
+theorem HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le
+    (h : HasImproperLaplace f s₀ F) {C δ R : ℝ}
+    (hC : ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u‖ ≤ C) (hδ : 0 < δ)
+    (hs : s₀.re + δ ≤ s.re) (hR : ‖s - s₀‖ ≤ R) {T : ℝ} (hT : 0 ≤ T) :
+    ‖improperLaplace f s - ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t‖ ≤
+      C * (1 + R / δ) * Real.exp (-δ * T) := by
+  set φ : ℝ → E := fun t ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 le_rfl)
+  have hR0 : 0 ≤ R := (norm_nonneg _).trans hR
+  have hre : δ ≤ (s - s₀).re := by rw [sub_re]; linarith
+  obtain ⟨G, hG, hF⟩ := h.exists_hasLaplace_primitive (by linarith : s₀.re < s.re)
+  have hb : ∀ᵐ t ∂volume.restrict (Ioi T), ‖φ t‖ ≤ C * Real.exp (0 * t) :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      rw [zero_mul, Real.exp_zero, mul_one]
+      exact hC t (hT.trans (le_of_lt ht))
+  -- the tail `G - ∫₀^T e^{-(s-s₀)t} φ(t) dt` of the absolutely convergent transform of `φ`
+  have htail : G - ∫ t in (0 : ℝ)..T, cexp (-(s - s₀) * t) • φ t =
+      ∫ t in Ioi T, cexp (-(s - s₀) * t) • φ t := by
+    rw [← hG.integral_eq, ← intervalIntegral.integral_interval_add_Ioi hG.integrable
+      (IntegrableOn.mono_set hG.integrable (Ioi_subset_Ioi hT)), add_sub_cancel_left]
+  have htail_le := norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp hb (by linarith)
+  have hbdry : ‖cexp (-(s - s₀) * T) • φ T‖ ≤ C * Real.exp (-((s - s₀).re - 0) * T) :=
+    norm_cexp_neg_mul_smul_le_mul_exp (by rw [zero_mul, Real.exp_zero, mul_one]; exact hC T hT)
+  rw [sub_zero] at htail_le hbdry
+  have hexp : Real.exp (-(s - s₀).re * T) ≤ Real.exp (-δ * T) := by gcongr
+  rw [hF.improperLaplace_eq, (h.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable
+    |>.intervalIntegral_cexp_neg_mul_smul_eq_add s s₀ 0 hT]
+  simp only [sub_zero, add_zero]
+  calc ‖(s - s₀) • G - (cexp (-(s - s₀) * T) • φ T +
+          (s - s₀) • ∫ t in (0 : ℝ)..T, cexp (-(s - s₀) * t) • φ t)‖
+      = ‖(s - s₀) • (∫ t in Ioi T, cexp (-(s - s₀) * t) • φ t) - cexp (-(s - s₀) * T) • φ T‖ := by
+        rw [← htail, smul_sub]
+        congr 1
+        abel
+    _ ≤ ‖s - s₀‖ * (C * Real.exp (-(s - s₀).re * T) / (s - s₀).re) +
+          C * Real.exp (-(s - s₀).re * T) := by
+        refine norm_sub_le_of_le ?_ hbdry
+        rw [norm_smul]
+        gcongr
+    _ ≤ R * (C * Real.exp (-δ * T) / δ) + C * Real.exp (-δ * T) := by
+        gcongr
+        exact div_nonneg (by positivity) (hδ.trans_le hre).le
+    _ = C * (1 + R / δ) * Real.exp (-δ * T) := by
+        field_simp
+        ring
+
+/-- If the improper Laplace integral of `f` converges at `s₀` with `Re s₀ < 0`, then the primitive
+`Φ(t) = ∫₀^t f(u) du` tends to `∫₀^∞ f = improperLaplace f 0`, and the difference is at most a
+constant times `e^{Re(s₀) t}` on `[0, ∞)`. -/
+theorem HasImproperLaplace.exists_norm_intervalIntegral_sub_le_mul_exp
+    (h : HasImproperLaplace f s₀ F) (hs₀ : s₀.re < 0) :
+    ∃ C : ℝ, ∀ t : ℝ, 0 ≤ t →
+      ‖(∫ u in (0 : ℝ)..t, f u) - improperLaplace f 0‖ ≤ C * Real.exp (s₀.re * t) := by
+  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
+  refine ⟨C * (1 + ‖s₀‖ / -s₀.re), fun t ht ↦ ?_⟩
+  have hle := h.norm_improperLaplace_sub_intervalIntegral_le hC (neg_pos.mpr hs₀) (s := 0)
+    (R := ‖s₀‖) (by simp) (by simp) ht
+  rw [norm_sub_rev]
+  simpa using hle
+
+/-- **Convergence under a growth bound on the primitive.** If `f` is locally integrable on
+`[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` is `O(e^{σt})` as `t → ∞`, then for
+`Re (s - s₀) > σ` the Laplace transform of `φ` converges absolutely at `s - s₀`, the improper
+Laplace integral of `f` converges at `s`, and `𝓛f(s) = (s - s₀) 𝓛φ(s - s₀)`. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO
+    (hf : LocallyIntegrableOn f (Ici 0)) {σ : ℝ}
+    (hφ : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) =O[atTop]
+      fun t ↦ Real.exp (σ * t))
+    (hs : σ < (s - s₀).re) :
+    ∃ G : E, HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u) (s - s₀) G ∧
+      HasImproperLaplace f s ((s - s₀) • G) := by
+  -- the continuous primitive is `O(e^{σt})` on all of `[0, ∞)`, not just eventually
+  obtain ⟨C, hC⟩ := Asymptotics.isBigO_principal.mp
+    (hφ.isBigO_principal_Ici_of_continuousOn (a := 0)
+      (hf.continuousOn_intervalIntegral_cexp_neg_mul_smul s₀) (by fun_prop)
+      fun t _ ↦ norm_ne_zero_iff.mpr (Real.exp_pos _).ne')
+  simpa only [sub_zero, zero_add] using hf.exists_hasLaplace_primitive (c := 0) (C := C)
+    (fun t ht ↦ by simpa [Real.norm_of_nonneg (Real.exp_pos _).le] using hC t ht) hs
 
 /-- **Convergence persists to the right**: if the improper Laplace integral of `f` converges at
 `s₀`, it converges at every `s` with `Re s > Re s₀`. -/

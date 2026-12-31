@@ -270,18 +270,13 @@ theorem extendedAffineWeylGroupMulEquiv_symm_apply_right (f : P.extendedAffineWe
         (P.extendedAffineWeylGroupToQuotient f) := by
   rw [MulEquiv.eq_symm_apply, fundamentalAlcoveStabilizerEquivQuotient_apply]
   set x := (P.extendedAffineWeylGroupMulEquiv b).symm f
-  have hf : f = ⟨x.left, P.affineWeylGroup_le_extendedAffineWeylGroup x.left.property⟩ *
+  have hf : f = Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x.left *
       ⟨x.right, P.fundamentalAlcoveStabilizer_le_extendedAffineWeylGroup b x.right.property⟩ := by
     apply Subtype.ext
-    rw [Subgroup.coe_mul, ← coe_extendedAffineWeylGroupMulEquiv_apply,
+    rw [Subgroup.coe_mul, Subgroup.coe_inclusion, ← coe_extendedAffineWeylGroupMulEquiv_apply,
       MulEquiv.apply_symm_apply]
-  -- The `W_aff`-factor lies in the kernel of `W_ext → P∨ / Q∨`.
-  have hleft : P.extendedAffineWeylGroupToQuotient
-      ⟨x.left, P.affineWeylGroup_le_extendedAffineWeylGroup x.left.property⟩ = 1 := by
-    rw [← MonoidHom.mem_ker, ker_extendedAffineWeylGroupToQuotient, Subgroup.mem_subgroupOf]
-    exact x.left.property
-  rw [hf, map_mul, hleft, one_mul, fundamentalAlcoveStabilizerToQuotient_apply,
-    extendedAffineWeylGroupToQuotient_apply]
+  rw [hf, map_mul, extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup, one_mul,
+    fundamentalAlcoveStabilizerToQuotient_apply, extendedAffineWeylGroupToQuotient_apply]
 
 /-- The `W_aff`-component of the inverse of `W_aff ⋊ Ω ≃* W_ext` at `f` is `f ω⁻¹`, where `ω` is
 its `Ω`-component. -/

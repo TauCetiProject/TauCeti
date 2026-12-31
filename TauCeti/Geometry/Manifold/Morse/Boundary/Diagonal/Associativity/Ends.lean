@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.EndpointCoordinate
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Gluing
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Records
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LeafBroken
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Manifold
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.ZeroLength
 import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Topology.Closure
+import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Geometry.Manifold.Metrizable
 
 /-!
@@ -42,20 +47,45 @@ the Y-slices in `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.ChainMap`, th
 slice is compactified by recording each tree `x` by the point of the `X₀`-orbit of its root vertex
 on the level `max (f₀ x.2) c₀`, the tree `x` itself, and the points of the orbits of the vertices
 at which its three leaves start, under `X₁`, `X₂` and `X₃`, on the levels `min (fᵢ v) cᵢ`,
-for levels `c₀` just below `f₀ p` and `cᵢ` just above the leaves. The limits of these records are
-records of trees or of trees broken once, at the root or at a leaf, where the half-open gluing
-charts of `RootBroken` and `LeafBroken` transfer to the records. Away from the ends the tree slice
-is a one-dimensional manifold at nonzero lengths
+for levels `c₀` just below `f₀ p` and `cᵢ` just above the leaves (`treeRecord`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Records`). The limits of these
+records are records of trees or of trees broken once, at the root or at a leaf, where the half-open
+gluing charts of `RootBroken` and `LeafBroken` transfer to the records. Away from the ends the tree
+slice is a one-dimensional manifold at nonzero lengths
 (`IsMorseSmaleTree.exists_morseTreeSlice_fst_ne_zero_isManifold`) and an arc at length zero
 (`IsMorseSmaleTree.exists_morseTreeSlice_inter_eq_image_of_fst_eq_zero`). So the closure of the
 records is a compact space locally modelled on the half-line, whose endpoints are the records of
 the broken trees and of the trees of lengths `±T`, and these are evenly many
 (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
 
+The records of trees, their closure and its endpoints are also used in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.SignedEnds`, where the endpoints
+are counted with signs: there the points of the closure which are records of trees form an open set
+(`IsMorseSmaleTree.isOpen_setOf_mem_morseTreeSlice`) surrounding every point
+(`IsMorseSmaleTree.eventually_mem_morseTreeSlice`), and the ends are finitely many
+(`IsMorseSmaleTree.finite_endTreeRecords`).
+
+## Main definitions
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `truncTreeRecords`, `brokenTreeRecords`, `endTreeRecords`: the sets of the records of the trees of
+  lengths in `[-T, T]` (`mem_truncTreeRecords_iff`), of the broken trees
+  (`mem_brokenTreeRecords_iff`), and of the ends of the truncated tree slice
+  (`mem_endTreeRecords_iff`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `tendsto_treeRecord`: along trees whose records tend to a point, the components of the records
+  tend to those of the point.
+* `IsMorseSmaleTree.closure_truncTreeRecords_subset`: the limits of records of trees of bounded
+  length are records of trees or of broken trees.
+* `IsMorseSmaleTree.eventually_endTreeRecords_subset_closure_and_hasHalfOpenCharts` and
+  `IsMorseSmaleTree.exists_nhds_homeomorph_of_notMem_endTreeRecords`: the closure of the records is
+  locally modelled on the half-line, with the ends as endpoints.
+* `IsMorseSmaleTree.exists_finsum_mem_endTreeRecords_eq`: a sum over the ends splits by their kind.
 * `IsMorseSmaleTree.even_ncard_ends_morseTreeSlice`: the broken trees are evenly many.
 * `IsMorseSmaleTree.morseCupProduct_morseCupProduct_add_eq`: the associativity homotopy formula of
   the mod-two Morse cup product.
@@ -94,40 +124,6 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGra
   (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hX₃ : IsAdaptedPseudoGradient f₃ X₃)
   (hY : IsAdaptedPseudoGradient g Y) (hY' : IsAdaptedPseudoGradient g' Y') (c₀ c₁ c₂ c₃ : ℝ)
 
-/-- The record of a tree `x`: the point of the `X₀`-orbit of its root vertex on the level
-`max (f₀ x.2) c₀`, the tree itself, and the points of the orbits of the vertices at which its leaves
-start under `X₁`, `X₂` and `X₃` on the levels `min (fᵢ v) cᵢ`. -/
-private noncomputable def treeRecord (x : ℝ × M) : M × (ℝ × M) × M × M × M :=
-  (hX₀.upperLevelPoint c₀ x.2, x, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY x),
-    hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' x),
-    hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' x))
-
-/-- The record of a tree broken at the root, from a point of the broken trajectory and the rigid
-tree. -/
-private noncomputable def rootRecord (w : M × (ℝ × M)) : M × (ℝ × M) × M × M × M :=
-  (w.1, w.2, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.2),
-    hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.2),
-    hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' w.2))
-
-/-- The record of a tree broken at the first leaf, from the rigid tree and a point of the broken
-trajectory. -/
-private noncomputable def firstLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
-  (hX₀.upperLevelPoint c₀ w.1.2, w.1, w.2,
-    hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.1),
-    hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' w.1))
-
-/-- The record of a tree broken at the second leaf, from the rigid tree and a point of the broken
-trajectory. -/
-private noncomputable def secondLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
-  (hX₀.upperLevelPoint c₀ w.1.2, w.1, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.1), w.2,
-    hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' w.1))
-
-/-- The record of a tree broken at the third leaf, from the rigid tree and a point of the broken
-trajectory. -/
-private noncomputable def thirdLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
-  (hX₀.upperLevelPoint c₀ w.1.2, w.1, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.1),
-    hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.1), w.2)
-
 /-- The trees broken at the root, recorded by a point on the level `c₀` of the trajectory of `X₀`
 from `p` to `a` and the rigid tree from `a`. -/
 private def rootPairs (p q r s : M) : Set (M × (ℝ × M)) :=
@@ -165,7 +161,7 @@ private def thirdLeafPairs (p q r s : M) : Set ((ℝ × M) × M) :=
     w.2 ∈ hX₃.flow.unstableSet d ∩ hX₃.flow.stableSet s ∧ f₃ w.2 = c₃}
 
 /-- The records of the trees broken at the root or at a leaf. -/
-private noncomputable def brokenTreeRecords (p q r s : M) : Set (M × (ℝ × M) × M × M × M) :=
+noncomputable def brokenTreeRecords (p q r s : M) : Set (M × (ℝ × M) × M × M × M) :=
   rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ '' rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s ∪
     firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
       firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s ∪
@@ -174,19 +170,96 @@ private noncomputable def brokenTreeRecords (p q r s : M) : Set (M × (ℝ × M)
     thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ '' thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s
 
 /-- The records of the trees from `p` to `q`, `r` and `s` of lengths in `[-T, T]`. -/
-private noncomputable def truncTreeRecords (p q r s : M) (T : ℝ) : Set (M × (ℝ × M) × M × M × M) :=
+noncomputable def truncTreeRecords (p q r s : M) (T : ℝ) : Set (M × (ℝ × M) × M × M × M) :=
   treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
     (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {x | |x.1| ≤ T})
 
 /-- The records of the ends of the tree slice from `p` to `q`, `r` and `s` truncated at lengths
 `±T`: the records of the trees broken at the root or at a leaf, and those of the trees of length
 `T` or `-T`. -/
-private noncomputable def endTreeRecords (p q r s : M) (T : ℝ) : Set (M × (ℝ × M) × M × M × M) :=
+noncomputable def endTreeRecords (p q r s : M) (T : ℝ) : Set (M × (ℝ × M) × M × M × M) :=
   brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s ∪
     (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
         (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = T}) ∪
       treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
         (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = -T}))
+
+/-- **The records of broken trees.** A record of a broken tree is the record of a rigid tree and a
+point, on the level `c₀` or `cᵢ`, of a trajectory between critical points of consecutive indices: a
+trajectory of `X₀` from `p` to the root of the tree, or a trajectory of `Xᵢ` from the end of its
+`i`-th leaf to `q`, `r` or `s`. -/
+theorem mem_brokenTreeRecords_iff {p q r s : M} {u : M × (ℝ × M) × M × M × M} :
+    u ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s ↔
+      (∃ a y x, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
+        y ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ y = c₀ ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a q r s ∧
+        rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ (y, x) = u) ∨
+      (∃ b x y, manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ b +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1 ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p b r s ∧
+        y ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q ∧ f₁ y = c₁ ∧
+        firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ (x, y) = u) ∨
+      (∃ c x y, manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ c + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ c = manifoldMorseIndex 𝓘(ℝ, E) f₂ r + 1 ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q c s ∧
+        y ∈ hX₂.flow.unstableSet c ∩ hX₂.flow.stableSet r ∧ f₂ y = c₂ ∧
+        secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ (x, y) = u) ∨
+      ∃ d x y, manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ d ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₃ d = manifoldMorseIndex 𝓘(ℝ, E) f₃ s + 1 ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r d ∧
+        y ∈ hX₃.flow.unstableSet d ∩ hX₃.flow.stableSet s ∧ f₃ y = c₃ ∧
+        thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ (x, y) = u := by
+  constructor
+  · rintro (((⟨⟨y, x⟩, ⟨a, h⟩, hu⟩ | ⟨⟨x, y⟩, ⟨b, h⟩, hu⟩) | ⟨⟨x, y⟩, ⟨b, h⟩, hu⟩) |
+      ⟨⟨x, y⟩, ⟨b, h⟩, hu⟩) <;> grind
+  · rintro (⟨a, y, x, h⟩ | ⟨b, x, y, h⟩ | ⟨b, x, y, h⟩ | ⟨b, x, y, h⟩)
+    · exact .inl (.inl (.inl ⟨(y, x), ⟨a, by tauto⟩, by tauto⟩))
+    · exact .inl (.inl (.inr ⟨(x, y), ⟨b, by tauto⟩, by tauto⟩))
+    · exact .inl (.inr ⟨(x, y), ⟨b, by tauto⟩, by tauto⟩)
+    · exact .inr ⟨(x, y), ⟨b, by tauto⟩, by tauto⟩
+
+variable {hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃}
+
+/-- The records of the truncated tree slice are those of the trees of lengths in `[-T, T]`. -/
+theorem mem_truncTreeRecords_iff {p q r s : M} {T : ℝ} {u : M × (ℝ × M) × M × M × M} :
+    u ∈ truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T ↔
+      ∃ x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s,
+        |x.1| ≤ T ∧ treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ x = u := by
+  simp only [truncTreeRecords, mem_image, mem_inter_iff, mem_ofPred_eq, and_assoc]
+
+/-- The records of the ends are those of broken trees and those of the trees of length `±T`. -/
+theorem mem_endTreeRecords_iff {p q r s : M} {T : ℝ} {u : M × (ℝ × M) × M × M × M} :
+    u ∈ endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T ↔
+      u ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s ∨
+        ∃ x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s,
+          (x.1 = T ∨ x.1 = -T) ∧ treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ x = u := by
+  simp only [endTreeRecords, mem_union, mem_image, mem_inter_iff, mem_ofPred_eq]
+  grind
+
+/-- The tree of a record of a tree of the truncated slice lies on the slice. -/
+theorem snd_fst_mem_morseTreeSlice_of_mem_truncTreeRecords {p q r s : M} {T : ℝ}
+    {u : M × (ℝ × M) × M × M × M}
+    (hu : u ∈ truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) :
+    u.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s := by
+  obtain ⟨y, hy, -, rfl⟩ := mem_truncTreeRecords_iff.1 hu
+  rwa [treeRecord_apply]
+
+/-- **The components of the records of trees converge.** If a component `π` of the records is
+continuous at `u`, and `ρ` reads it off from the trees, then `ρ` tends to `π u` along the trees
+whose records tend to `u`. -/
+theorem tendsto_treeRecord {p q r s : M} {T : ℝ} {N : Type*} [TopologicalSpace N]
+    {u : M × (ℝ × M) × M × M × M} {π : M × (ℝ × M) × M × M × M → N} (hπ : ContinuousAt π u)
+    {ρ : ℝ × M → N} (hρ : ∀ x, π (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ x) = ρ x) :
+    Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ ρ v.2.1)
+      (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 (π u)) := by
+  refine hπ.continuousWithinAt.tendsto.congr' (eventually_nhdsWithin_of_forall fun v hv ↦ ?_)
+  obtain ⟨y, -, -, rfl⟩ := mem_truncTreeRecords_iff.1 hv
+  rw [hρ, treeRecord_apply]
 
 end Records
 
@@ -199,10 +272,23 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
   {p q r s : M} {c₀ c₁ c₂ c₃ T : ℝ}
 
+/-- The closure of the records of the trees of lengths in `[-T, T]` is compact, as the lengths of
+its points lie in `[-T, T]` too. -/
+instance compactSpace_closure_truncTreeRecords :
+    CompactSpace (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) := by
+  have hK : IsCompact (univ ×ˢ ((Icc (-T) T ×ˢ univ) ×ˢ univ) :
+      Set (M × (ℝ × M) × M × M × M)) :=
+    isCompact_univ.prod ((isCompact_Icc.prod isCompact_univ).prod isCompact_univ)
+  refine isCompact_iff_compactSpace.1
+    (hK.of_isClosed_subset isClosed_closure (closure_minimal (fun u hu ↦ ?_) hK.isClosed))
+  obtain ⟨y, -, hyT, rfl⟩ := mem_truncTreeRecords_iff.1 hu
+  rw [treeRecord_apply]
+  exact ⟨mem_univ _, ⟨abs_le.1 hyT, mem_univ _⟩, mem_univ _⟩
+
 /-- **The limits of records of trees of bounded length.** For `ind p = ind q + ind r + ind s`, the
 limits of records of trees of lengths in `[-T, T]` are records of such trees or of trees broken at
 the root or at a leaf. -/
-private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+theorem closure_truncTreeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
     (h₃ : hX₃.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
     (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
@@ -218,15 +304,16 @@ private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX�
   have := Manifold.metrizableSpace 𝓘(ℝ, E) M
   intro u hu
   obtain ⟨v, hvP, hvu⟩ := mem_closure_iff_seq_limit.1 hu
-  choose x hxS hxv using hvP
+  choose x hxS hxT hxv using fun n ↦ mem_truncTreeRecords_iff.1 (hvP n)
   obtain rfl : (fun n ↦ treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ (x n)) = v := funext hxv
+  simp only [treeRecord_apply] at hvu
   set y := u.2.1
   have hx : Tendsto x atTop (𝓝 y) := ((continuous_fst.comp continuous_snd).tendsto u).comp hvu
-  have hx' n := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' (hxS n).1
+  have hx' n := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' (hxS n)
   have hyT : |y.1| ≤ T := (isClosed_le (continuous_abs.comp continuous_fst)
-    continuous_const).mem_of_tendsto hx (.of_forall fun n ↦ (hxS n).2)
+    continuous_const).mem_of_tendsto hx (.of_forall hxT)
   have hyS : y ∈ closure (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :=
-    mem_closure_of_tendsto hx (.of_forall fun n ↦ (hxS n).1)
+    mem_closure_of_tendsto hx (.of_forall hxS)
   have hq₀ : Tendsto (fun n ↦ (x n).2) atTop (𝓝 y.2) := (continuous_snd.tendsto y).comp hx
   have h₀u : Tendsto (fun n ↦ hX₀.upperLevelPoint c₀ (x n).2) atTop (𝓝 u.1) :=
     (continuous_fst.tendsto u).comp hvu
@@ -252,8 +339,8 @@ private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX�
   rcases h.closure_morseTreeSlice_subset h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hyS with
     ((((hy | hy) | hy) | hy) | hy)
   · obtain ⟨hyp, hyq, hyr, hys⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy
-    refine Or.inl ⟨y, ⟨hy, hyT⟩, ?_⟩
-    rw [treeRecord, hup hyp, hlow₁ hyq, hlow₂ hyr, hlow₃ hys]
+    refine Or.inl (mem_truncTreeRecords_iff.2 ⟨y, hy, hyT, ?_⟩)
+    rw [treeRecord_apply, hup hyp, hlow₁ hyq, hlow₂ hyr, hlow₃ hys]
   · -- Breaking at the root, at a critical point `a` below the level `c₀`.
     obtain ⟨a, ⟨hpa, z, hz⟩, hya⟩ := mem_iUnion₂.1 hy
     obtain ⟨hya', hyq, hyr, hys⟩ :=
@@ -262,7 +349,7 @@ private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX�
     obtain ⟨hw, hwc⟩ := h₀.mem_of_tendsto_upperLevelPoint_of_mem_unstableSet hf₀ hpa.symm hya'
       hac hc₀ (fun n ↦ (hx' n).1) hq₀ h₀u
     refine Or.inr (Or.inl (Or.inl (Or.inl ⟨(u.1, y), ⟨a, hpa.symm, by omega, hw, hwc, hya⟩, ?_⟩)))
-    rw [rootRecord, hlow₁ hyq, hlow₂ hyr, hlow₃ hys]
+    rw [rootRecord_apply, hlow₁ hyq, hlow₂ hyr, hlow₃ hys]
   · -- Breaking at the first leaf, at a critical point `b` above the level `c₁`.
     obtain ⟨b, ⟨hbq, z, hz⟩, hyb⟩ := mem_iUnion₂.1 hy
     obtain ⟨hyp, hyb', hyr, hys⟩ :=
@@ -271,7 +358,7 @@ private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX�
       (hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁ hbq hz).2 (fun n ↦ (hx' n).2.1)
       hq₁ h₁u
     refine Or.inr (Or.inl (Or.inl (Or.inr ⟨(y, u.2.2.1), ⟨b, by omega, hbq, hyb, hw, hwc⟩, ?_⟩)))
-    rw [firstLeafRecord, hup hyp, hlow₂ hyr, hlow₃ hys]
+    rw [firstLeafRecord_apply, hup hyp, hlow₂ hyr, hlow₃ hys]
   · -- Breaking at the second leaf, at a critical point `c` above the level `c₂`.
     obtain ⟨c, ⟨hcr, z, hz⟩, hyc⟩ := mem_iUnion₂.1 hy
     obtain ⟨hyp, hyq, hyc', hys⟩ :=
@@ -280,7 +367,7 @@ private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX�
       (hX₂.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₂ hcr hz).2
       (fun n ↦ (hx' n).2.2.1) hq₂ h₂u
     refine Or.inr (Or.inl (Or.inr ⟨(y, u.2.2.2.1), ⟨c, by omega, hcr, hyc, hw, hwc⟩, ?_⟩))
-    rw [secondLeafRecord, hup hyp, hlow₁ hyq, hlow₃ hys]
+    rw [secondLeafRecord_apply, hup hyp, hlow₁ hyq, hlow₃ hys]
   · -- Breaking at the third leaf, at a critical point `d` above the level `c₃`.
     obtain ⟨d, ⟨hds, z, hz⟩, hyd⟩ := mem_iUnion₂.1 hy
     obtain ⟨hyp, hyq, hyr, hyd'⟩ :=
@@ -289,7 +376,7 @@ private theorem closure_treeRecords_subset (h : IsMorseSmaleTree hX₀ hX₁ hX�
       (hX₃.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₃ hds hz).2
       (fun n ↦ (hx' n).2.2.2) hq₃ h₃u
     refine Or.inr (Or.inr ⟨(y, u.2.2.2.2), ⟨d, by omega, hds, hyd, hw, hwc⟩, ?_⟩)
-    rw [thirdLeafRecord, hup hyp, hlow₁ hyq, hlow₂ hyr]
+    rw [thirdLeafRecord_apply, hup hyp, hlow₁ hyq, hlow₂ hyr]
 
 section BrokenCount
 
@@ -356,43 +443,6 @@ end BrokenCount
 
 section Endpoints
 
-variable (hX₀ hX₁ hX₂ hX₃ hY hY') in
-/-- The components of the records of trees are continuous where the vertices lie on the unstable
-and stable manifolds. -/
-private theorem continuousOn_components (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p) (hc₁ : f₁ q < c₁) (hc₂ : f₂ r < c₂)
-    (hc₃ : f₃ s < c₃) :
-    ContinuousOn (fun y : ℝ × M ↦ hX₀.upperLevelPoint c₀ y.2) {y | y.2 ∈ hX₀.flow.unstableSet p} ∧
-      ContinuousOn (fun y ↦ hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY y))
-        {y | morseTreeFirstLeafStart hY y ∈ hX₁.flow.stableSet q} ∧
-      ContinuousOn (fun y ↦ hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' y))
-        {y | morseTreeSecondLeafStart hY hY' y ∈ hX₂.flow.stableSet r} ∧
-      ContinuousOn (fun y ↦ hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' y))
-        {y | morseTreeThirdLeafStart hY' y ∈ hX₃.flow.stableSet s} :=
-  ⟨(hX₀.continuousOn_upperLevelPoint hc₀).comp continuous_snd.continuousOn fun _ h ↦ h,
-    (hX₁.continuousOn_lowerLevelPoint hf₁ hc₁).comp
-      (continuous_morseTreeFirstLeafStart hY).continuousOn
-      fun _ h ↦ h,
-    (hX₂.continuousOn_lowerLevelPoint hf₂ hc₂).comp
-      (continuous_morseTreeSecondLeafStart hY hY').continuousOn fun _ h ↦ h,
-    (hX₃.continuousOn_lowerLevelPoint hf₃ hc₃).comp
-      (continuous_morseTreeThirdLeafStart hY').continuousOn
-      fun _ h ↦ h⟩
-
-variable (hX₀ hX₁ hX₂ hX₃ hY hY') in
-/-- The record of a tree depends continuously on the tree. -/
-private theorem continuousOn_treeRecord (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p) (hc₁ : f₁ q < c₁) (hc₂ : f₂ r < c₂)
-    (hc₃ : f₃ s < c₃) : ContinuousOn (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃)
-      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
-  obtain ⟨hU, hL₁, hL₂, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
-    hc₀ hc₁ hc₂ hc₃
-  have hm (z : ℝ × M) (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :=
-    mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hz
-  exact (hU.mono fun z hz ↦ (hm z hz).1).prodMk (continuousOn_id.prodMk
-    ((hL₁.mono fun z hz ↦ (hm z hz).2.1).prodMk ((hL₂.mono fun z hz ↦ (hm z hz).2.2.1).prodMk
-      (hL₃.mono fun z hz ↦ (hm z hz).2.2.2))))
-
 /-- **Trees broken at the root are endpoints of the compactified truncated tree slice.** -/
 private theorem exists_homeomorph_Ico_of_mem_rootPairs (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
     (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
@@ -413,7 +463,7 @@ private theorem exists_homeomorph_Ico_of_mem_rootPairs (h : IsMorseSmaleTree hX�
   obtain ⟨a, hpa, haqrs, ha₁, ha₁c, hx⟩ := hw
   dsimp only at ha₁ ha₁c hx hT
   obtain ⟨hxa, hxq, hxr, hxs⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx
-  obtain ⟨-, hL₁, hL₂, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨-, hL₁, hL₂, hL₃⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- Near `x`, the root vertices lie below the level `c₀`, and the lengths in `(-T, T)`.
   have hxc : f₀ x.2 < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hxa hcont₀.continuousAt
@@ -434,23 +484,26 @@ private theorem exists_homeomorph_Ico_of_mem_rootPairs (h : IsMorseSmaleTree hX�
   obtain ⟨N, δ, hδ, e, he, hNR, hN⟩ := h.exists_homeomorph_Ico_of_root h₀ hf₀ hpa haqrs ha₁ hx
   refine exists_homeomorph_Ico_closure_image_of_homeomorph_Ico_prod hfin
     (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃) (fun u ↦ (u.1, u.2.1))
-    (continuous_fst.prodMk (continuous_fst.comp continuous_snd)) (fun _ _ ↦ rfl)
-    (continuousOn_fst.prodMk (continuousOn_snd.prodMk
+    (continuous_fst.prodMk (continuous_fst.comp continuous_snd))
+    (fun _ _ ↦ by simp only [treeRecord_apply])
+    ((continuousOn_fst.prodMk (continuousOn_snd.prodMk
       ((hL₁.comp continuousOn_snd fun v hv ↦ (hR v hv).1).prodMk
         ((hL₂.comp continuousOn_snd fun v hv ↦ (hR v hv).2.1).prodMk
-          (hL₃.comp continuousOn_snd fun v hv ↦ (hR v hv).2.2)))))
-    (fun _ _ ↦ rfl) ?_ ?_ hδ e he hNR hN
+          (hL₃.comp continuousOn_snd fun v hv ↦ (hR v hv).2.2))))).congr
+            fun _ _ ↦ rootRecord_apply ..)
+    (fun _ _ ↦ by simp only [rootRecord_apply]) ?_ ?_ hδ e he hNR hN
   · filter_upwards [(continuous_snd.tendsto (a₁, x)).eventually hev] with v ⟨hvc, hvT⟩ hvR hva
     obtain ⟨hvS, hv₁, t, ht⟩ := hvR.resolve_left hva
     refine ⟨⟨hvS, hvT.le⟩, ?_⟩
-    rw [rootRecord, treeRecord, hX₀.upperLevelPoint_eq_of_flow_eq
+    rw [rootRecord_apply, treeRecord_apply, hX₀.upperLevelPoint_eq_of_flow_eq
       (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hvS).1 hc₀ hvc
       (hv₁.trans ha₁c) ht]
   · filter_upwards [hev] with y hy hyQ
     obtain ⟨hyc, -⟩ := hy
     obtain ⟨hyS, -⟩ := hyQ
     have hyp := (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hyS).1
-    refine ⟨Or.inr ⟨hyS, ?_, hX₀.exists_flow_upperLevelPoint_eq c₀ y.2⟩, rfl⟩
+    rw [treeRecord_apply]
+    refine ⟨Or.inr ⟨hyS, ?_, hX₀.exists_flow_upperLevelPoint_eq c₀ y.2⟩, rootRecord_apply ..⟩
     exact (hX₀.apply_upperLevelPoint_of_mem_unstableSet hyp hc₀ hyc).trans ha₁c.symm
 
 /-- **Trees broken at a leaf are endpoints** of the compactified truncated tree slice: the argument
@@ -521,7 +574,7 @@ private theorem exists_homeomorph_Ico_of_mem_firstLeafPairs
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨_, hb⟩ := by
   obtain ⟨x, a₁⟩ := w
   obtain ⟨b, hrig, hb, hx, ha₁, ha₁c⟩ := hw
-  obtain ⟨hU, -, hL₂, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨hU, -, hL₂, hL₃⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- The other vertices lie on `W^u(p)` and on the stable manifolds of the other leaves.
   set D : Set (ℝ × M) := {y | y.2 ∈ hX₀.flow.unstableSet p ∧
@@ -537,9 +590,12 @@ private theorem exists_homeomorph_Ico_of_mem_firstLeafPairs
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.1)
     (fun y ↦ hSD y)
     (fun m y ↦ firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ (y, m)) (get := fun u ↦ u.2.2.1)
-    (by fun_prop) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
-    ((hU.comp hs fun _ hw ↦ hw.1).prodMk (hs.prodMk (continuousOn_fst.prodMk
-      ((hL₂.comp hs fun _ hw ↦ hw.2.1).prodMk (hL₃.comp hs fun _ hw ↦ hw.2.2)))))
+    (by fun_prop) (fun _ _ ↦ by simp only [firstLeafRecord_apply])
+    (fun _ _ ↦ by simp only [firstLeafRecord_apply])
+    (fun _ ↦ by simp only [treeRecord_apply, firstLeafRecord_apply])
+    (((hU.comp hs fun _ hw ↦ hw.1).prodMk (hs.prodMk (continuousOn_fst.prodMk
+      ((hL₂.comp hs fun _ hw ↦ hw.2.1).prodMk (hL₃.comp hs fun _ hw ↦ hw.2.2))))).congr
+        fun _ _ ↦ firstLeafRecord_apply ..)
     (hSD x hx) (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx).2.1 ha₁c hT
     (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hrig.le hx)
     (h.exists_homeomorph_Ico_of_firstLeaf_of_neg h₁ hf₀ hf₁ hrig hb ha₁ hx)
@@ -563,7 +619,7 @@ private theorem exists_homeomorph_Ico_of_mem_secondLeafPairs
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨_, hb⟩ := by
   obtain ⟨x, a₁⟩ := w
   obtain ⟨b, hrig, hb, hx, ha₁, ha₁c⟩ := hw
-  obtain ⟨hU, hL₁, -, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨hU, hL₁, -, hL₃⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- The other vertices lie on `W^u(p)` and on the stable manifolds of the other leaves.
   set D : Set (ℝ × M) := {y | y.2 ∈ hX₀.flow.unstableSet p ∧
@@ -579,9 +635,12 @@ private theorem exists_homeomorph_Ico_of_mem_secondLeafPairs
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.1)
     (fun y ↦ hSD y)
     (fun m y ↦ secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ (y, m)) (get := fun u ↦ u.2.2.2.1)
-    (by fun_prop) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
-    ((hU.comp hs fun _ hw ↦ hw.1).prodMk (hs.prodMk ((hL₁.comp hs fun _ hw ↦ hw.2.1).prodMk
-      (continuousOn_fst.prodMk (hL₃.comp hs fun _ hw ↦ hw.2.2)))))
+    (by fun_prop) (fun _ _ ↦ by simp only [secondLeafRecord_apply])
+    (fun _ _ ↦ by simp only [secondLeafRecord_apply])
+    (fun _ ↦ by simp only [treeRecord_apply, secondLeafRecord_apply])
+    (((hU.comp hs fun _ hw ↦ hw.1).prodMk (hs.prodMk ((hL₁.comp hs fun _ hw ↦ hw.2.1).prodMk
+      (continuousOn_fst.prodMk (hL₃.comp hs fun _ hw ↦ hw.2.2))))).congr
+        fun _ _ ↦ secondLeafRecord_apply ..)
     (hSD x hx) (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx).2.2.1 ha₁c hT
     (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hrig.le hx)
     (h.exists_homeomorph_Ico_of_secondLeaf_of_neg h₂ hf₀ hf₂ hrig hb ha₁ hx)
@@ -605,7 +664,7 @@ private theorem exists_homeomorph_Ico_of_mem_thirdLeafPairs
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨_, hb⟩ := by
   obtain ⟨x, a₁⟩ := w
   obtain ⟨b, hrig, hb, hx, ha₁, ha₁c⟩ := hw
-  obtain ⟨hU, hL₁, hL₂, -⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨hU, hL₁, hL₂, -⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- The other vertices lie on `W^u(p)` and on the stable manifolds of the other leaves.
   set D : Set (ℝ × M) := {y | y.2 ∈ hX₀.flow.unstableSet p ∧
@@ -621,9 +680,12 @@ private theorem exists_homeomorph_Ico_of_mem_thirdLeafPairs
     (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).2.2.2)
     (fun y ↦ hSD y)
     (fun m y ↦ thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ (y, m)) (get := fun u ↦ u.2.2.2.2)
-    (by fun_prop) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
-    ((hU.comp hs fun _ hw ↦ hw.1).prodMk (hs.prodMk ((hL₁.comp hs fun _ hw ↦ hw.2.1).prodMk
-      ((hL₂.comp hs fun _ hw ↦ hw.2.2).prodMk continuousOn_fst))))
+    (by fun_prop) (fun _ _ ↦ by simp only [thirdLeafRecord_apply])
+    (fun _ _ ↦ by simp only [thirdLeafRecord_apply])
+    (fun _ ↦ by simp only [treeRecord_apply, thirdLeafRecord_apply])
+    (((hU.comp hs fun _ hw ↦ hw.1).prodMk (hs.prodMk ((hL₁.comp hs fun _ hw ↦ hw.2.1).prodMk
+      ((hL₂.comp hs fun _ hw ↦ hw.2.2).prodMk continuousOn_fst)))).congr
+        fun _ _ ↦ thirdLeafRecord_apply ..)
     (hSD x hx) (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx).2.2.2 ha₁c hT
     (h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hrig.le hx)
     (h.exists_homeomorph_Ico_of_thirdLeaf_of_neg h₃ hf₀ hf₃ hrig hb ha₁ hx)
@@ -649,16 +711,20 @@ private theorem mem_of_mem_brokenTreeRecords (u : M × (ℝ × M) × M × M × M
         morseTreeThirdLeafStart hY' u.2.1 ∉ hX₃.flow.stableSet s) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro ⟨w, ⟨a, hpa, -, -, -, hw⟩, rfl⟩ hp
+    rw [rootRecord_apply] at hp
     exact (Flow.disjoint_unstableSet (by rintro rfl; omega)).notMem_of_mem_left hp
       (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hw).1
   · rintro ⟨w, ⟨b, -, hbq, hw, -⟩, rfl⟩
     obtain ⟨hp, hb, -⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hw
+    rw [firstLeafRecord_apply]
     exact ⟨hp, (Flow.disjoint_stableSet (by rintro rfl; omega)).notMem_of_mem_left hb⟩
   · rintro ⟨w, ⟨c, -, hcr, hw, -⟩, rfl⟩
     obtain ⟨hp, hq, hc, -⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hw
+    rw [secondLeafRecord_apply]
     exact ⟨hp, hq, (Flow.disjoint_stableSet (by rintro rfl; omega)).notMem_of_mem_left hc⟩
   · rintro ⟨w, ⟨d, -, hds, hw, -⟩, rfl⟩
     obtain ⟨hp, hq, hr, hd⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hw
+    rw [thirdLeafRecord_apply]
     exact ⟨hp, hq, hr, (Flow.disjoint_stableSet (by rintro rfl; omega)).notMem_of_mem_left hd⟩
 
 /-- **The truncated tree slice is one-dimensional at the trees of length in `(-T, T)`.** For
@@ -689,8 +755,9 @@ private theorem exists_nhds_homeomorph_of_abs_lt (h : IsMorseSmaleTree hX₀ hX�
   have key := fun (A : Set (ℝ × M)) (hA : A ∈ 𝓝[S] y) (hAS : A ⊆ S) (V : Set ℝ) (hV : IsOpen V)
       (e : V ≃ₜ A) ↦ exists_nhds_homeomorph_of_leftInvOn_of_mem_nhdsWithin
     (isOpen_lt (continuous_abs.comp continuous_fst) continuous_const)
-    (continuous_fst.comp continuous_snd).continuousOn (fun _ _ ↦ rfl) (hρ.mono inter_subset_left) hB
-    hP hy hA hAS hV e
+    (continuous_fst.comp continuous_snd).continuousOn
+    (fun _ _ ↦ by simp only [comp_apply, treeRecord_apply]) (hρ.mono inter_subset_left) hB hP hy hA
+    hAS hV e
   by_cases hy₀ : y.1 = 0
   · -- Near a tree of length zero the tree slice is an arc parametrized by the length.
     obtain ⟨U, hUo, hyU, ε, -, γ, hγ, -, heq⟩ :=
@@ -720,168 +787,342 @@ end Endpoints
 
 /-! ### Counting the ends -/
 
-/-- **The broken records count the broken trees.** The records of the trees broken at the root
-and at each leaf are finitely many, and as many as these broken trees, when the rigid tree slices
-are finite. -/
-private theorem finite_and_ncard_brokenRecords (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
+section Counting
+
+variable (hX₀ hX₁ hX₂ hX₃ hY hY') (p : criticalPoints 𝓘(ℝ, E) f₀)
+  (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
+  (s : criticalPoints 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p)
+  (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
+  (hc₁ : f₁ q < c₁) (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
+  (hc₂ : f₂ r < c₂) (hgap₂ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₂, f₂ r < f₂ x → c₂ < f₂ x)
+  (hc₃ : f₃ s < c₃) (hgap₃ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₃, f₃ s < f₃ x → c₃ < f₃ x)
+include hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
+
+/-- **The broken records correspond to the broken trees.** Moving the point of the broken trajectory
+to the level `c₀` or `cᵢ` and completing it to a record is a bijection from the trees broken at the
+root, respectively at each leaf, onto their records. -/
+private theorem bijOn_brokenRecords :
+    BijOn (fun x ↦ rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ (hX₀.levelPoint c₀ x.2.1, x.2.2))
+        (morseRootBrokenTreeSet f₁ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₀ p q r s)
+        (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
+          rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s) ∧
+      BijOn (fun x ↦ firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ (x.2.1, hX₁.levelPoint c₁ x.2.2))
+        (morseFirstLeafBrokenTreeSet f₀ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₁ p q r s)
+        (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
+          firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s) ∧
+      BijOn (fun x ↦ secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ (x.2.1, hX₂.levelPoint c₂ x.2.2))
+        (morseSecondLeafBrokenTreeSet f₀ f₁ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₂ p q r s)
+        (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
+          secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s) ∧
+      BijOn (fun x ↦ thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ (x.2.1, hX₃.levelPoint c₃ x.2.2))
+        (morseThirdLeafBrokenTreeSet f₀ f₁ f₂ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₃ p q r s)
+        (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ ''
+          thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s) := by
+  exact ⟨(rootRecord_injective hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃).injOn.bijOn_image.comp
+      (bijOn_rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀),
+    (firstLeafRecord_injective hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃).injOn.bijOn_image.comp
+      (bijOn_firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₁ hgap₁),
+    (secondLeafRecord_injective hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃).injOn.bijOn_image.comp
+      (bijOn_secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₂ hgap₂),
+    (thirdLeafRecord_injective hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂).injOn.bijOn_image.comp
+      (bijOn_thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₃ hgap₃)⟩
+
+/-- **The broken records are the records of the broken trees**: of the trees broken at the root or
+at a leaf, with the point of the broken trajectory moved to the level `c₀` or `cᵢ`. -/
+theorem brokenTreeRecords_eq :
+    brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s =
+      (fun x ↦ rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ (hX₀.levelPoint c₀ x.2.1, x.2.2)) ''
+          morseRootBrokenTreeSet f₁ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₀ p q r s ∪
+        (fun x ↦ firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ (x.2.1, hX₁.levelPoint c₁ x.2.2)) ''
+          morseFirstLeafBrokenTreeSet f₀ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₁
+            p q r s ∪
+        (fun x ↦ secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ (x.2.1, hX₂.levelPoint c₂ x.2.2)) ''
+          morseSecondLeafBrokenTreeSet f₀ f₁ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₂
+            p q r s ∪
+        (fun x ↦ thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ (x.2.1, hX₃.levelPoint c₃ x.2.2)) ''
+          morseThirdLeafBrokenTreeSet f₀ f₁ f₂ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₃
+            p q r s := by
+  obtain ⟨hb₀, hb₁, hb₂, hb₃⟩ := bijOn_brokenRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁
+    hgap₁ hc₂ hgap₂ hc₃ hgap₃
+  rw [brokenTreeRecords, hb₀.image_eq, hb₁.image_eq, hb₂.image_eq, hb₃.image_eq]
+
+/-- The records of the broken trees are finitely many when the rigid tree slices are finite. -/
+theorem finite_brokenTreeRecords (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
     (h₂ : hX₂.IsMorseSmale) (h₃ : hX₃.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂) (hf₃ : IsMorse 𝓘(ℝ, E) f₃)
-    (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁)
-    (r : criticalPoints 𝓘(ℝ, E) f₂) (s : criticalPoints 𝓘(ℝ, E) f₃)
     (hfinT : ∀ a b c d : M, manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 =
       manifoldMorseIndex 𝓘(ℝ, E) f₁ b + manifoldMorseIndex 𝓘(ℝ, E) f₂ c +
-        manifoldMorseIndex 𝓘(ℝ, E) f₃ d → (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d).Finite)
-    (hc₀ : c₀ < f₀ p) (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
-    (hc₁ : f₁ q < c₁) (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
-    (hc₂ : f₂ r < c₂) (hgap₂ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₂, f₂ r < f₂ x → c₂ < f₂ x)
-    (hc₃ : f₃ s < c₃) (hgap₃ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₃, f₃ s < f₃ x → c₃ < f₃ x) :
-    ((rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
-        rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s).Finite ∧
-      (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
-        rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s).ncard =
-        (morseRootBrokenTreeSet f₁ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₀
-          p q r s).ncard) ∧
-    ((firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
-        firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s).Finite ∧
-      (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
-        firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s).ncard =
-        (morseFirstLeafBrokenTreeSet f₀ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₁
-          p q r s).ncard) ∧
-    ((secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
-        secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s).Finite ∧
-      (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
-        secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s).ncard =
-        (morseSecondLeafBrokenTreeSet f₀ f₁ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₂
-          p q r s).ncard) ∧
-    ((thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ ''
-        thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s).Finite ∧
-      (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ ''
-        thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s).ncard =
-        (morseThirdLeafBrokenTreeSet f₀ f₁ f₂ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₃
-          p q r s).ncard) := by
-  -- Moving the point of the broken trajectory to the level `cᵢ` is a bijection onto the pairs, and
-  -- completing a pair to a record is injective.
-  have hb₀ := bijOn_rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀
-  have hb₁ := bijOn_firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₁ hgap₁
-  have hb₂ := bijOn_secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₂ hgap₂
-  have hb₃ := bijOn_thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₃ hgap₃
-  have hinj₀ : Injective (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃) := fun _ _ h ↦
-    Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.1) h)
-      (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
-  have hinj₁ : Injective (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃) := fun _ _ h ↦
-    Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
-      (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.2.1) h)
-  have hinj₂ : Injective (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃) := fun _ _ h ↦
-    Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
-      (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.2.2.1) h)
-  have hinj₃ : Injective (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂) := fun _ _ h ↦
-    Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
-      (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.2.2.2) h)
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · exact ((finite_morseRootBrokenTreeSet h₀ hf₀ p q r s fun _ h' ↦
-      hfinT _ _ _ _ h').image _ |>.subset hb₀.surjOn).image _
-  · rw [ncard_image_of_injective _ hinj₀, ← hb₀.image_eq, hb₀.injOn.ncard_image]
-  · exact ((finite_morseFirstLeafBrokenTreeSet h₁ hf₁ p q r s fun _ h' ↦
-      hfinT _ _ _ _ h').image _ |>.subset hb₁.surjOn).image _
-  · rw [ncard_image_of_injective _ hinj₁, ← hb₁.image_eq, hb₁.injOn.ncard_image]
-  · exact ((finite_morseSecondLeafBrokenTreeSet h₂ hf₂ p q r s fun _ h' ↦
-      hfinT _ _ _ _ h').image _ |>.subset hb₂.surjOn).image _
-  · rw [ncard_image_of_injective _ hinj₂, ← hb₂.image_eq, hb₂.injOn.ncard_image]
-  · exact ((finite_morseThirdLeafBrokenTreeSet h₃ hf₃ p q r s fun _ h' ↦
-      hfinT _ _ _ _ h').image _ |>.subset hb₃.surjOn).image _
-  · rw [ncard_image_of_injective _ hinj₃, ← hb₃.image_eq, hb₃.injOn.ncard_image]
+        manifoldMorseIndex 𝓘(ℝ, E) f₃ d →
+          (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d).Finite) :
+    (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite := by
+  rw [brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃]
+  exact ((((finite_morseRootBrokenTreeSet h₀ hf₀ p q r s fun _ ↦ hfinT _ _ _ _).image _).union
+    ((finite_morseFirstLeafBrokenTreeSet h₁ hf₁ p q r s fun _ ↦ hfinT _ _ _ _).image _)).union
+    ((finite_morseSecondLeafBrokenTreeSet h₂ hf₂ p q r s fun _ ↦ hfinT _ _ _ _).image _)).union
+    ((finite_morseThirdLeafBrokenTreeSet h₃ hf₃ p q r s fun _ ↦ hfinT _ _ _ _).image _)
 
-/-- No tree is recorded as a broken tree: each kind of broken tree misses one of the unstable and
-stable manifolds on which the vertices of a tree lie. -/
-private theorem treeRecord_notMem_brokenTreeRecords {y : ℝ × M}
-    (hy : y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
-    treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ y ∉
-      brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s := by
+end Counting
+
+/-- **The tree in a broken record is not a tree from `p` to `q`, `r` and `s`**: each kind of broken
+tree misses one of the unstable and stable manifolds on which the vertices of such a tree lie. In
+particular the record of a tree is not a broken record. -/
+theorem notMem_morseTreeSlice_of_mem_brokenTreeRecords {u : M × (ℝ × M) × M × M × M}
+    (hu : u ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s) :
+    u.2.1 ∉ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s := fun hy ↦ by
   obtain ⟨h₀', h₁', h₂', h₃'⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy
-  have hcls := mem_of_mem_brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s c₀ c₁ c₂ c₃
-    (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ y)
-  rintro (((hu | hu) | hu) | hu)
+  have hcls := mem_of_mem_brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s c₀ c₁ c₂ c₃ u
+  rcases hu with (((hu | hu) | hu) | hu)
   · exact hcls.1 hu h₀'
   · exact (hcls.2.1 hu).2 h₁'
   · exact (hcls.2.2.1 hu).2.2 h₂'
   · exact (hcls.2.2.2 hu).2.2.2 h₃'
 
-/-- **The number of ends of the truncated tree slice.** The records of the ends of the tree slice
-truncated at lengths `±T`, for `T ≠ 0`, are as many as the trees broken at the root and at each
-leaf and the trees of lengths `T` and `-T` together, when all of these are finitely many. -/
-private theorem ncard_endTreeRecords (hT : T ≠ 0)
-    (hfin₀ : (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
-      rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s).Finite)
-    (hfin₁ : (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
-      firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s).Finite)
-    (hfin₂ : (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
-      secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s).Finite)
-    (hfin₃ : (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ ''
-      thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s).Finite)
+section ClosureRecords
+
+variable (hcl : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) ⊆
+  truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T ∪
+    brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s)
+  (hBfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite)
+include hcl
+
+/-- **The unbroken records in the closure are records of trees.** When the closure of the records of
+the trees of lengths in `[-T, T]` adds only broken records (`closure_truncTreeRecords_subset`), its
+points which are records of trees of the tree slice are those which are not broken records. -/
+theorem mem_morseTreeSlice_iff_notMem_brokenTreeRecords
+    (w : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) :
+    w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ↔
+      w.val ∉ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s := by
+  refine ⟨fun hw hB ↦ notMem_morseTreeSlice_of_mem_brokenTreeRecords hB hw, fun hw ↦ ?_⟩
+  obtain ⟨y, hyS, -, hyw⟩ := mem_truncTreeRecords_iff.1 ((hcl w.property).resolve_right hw)
+  rwa [← hyw, treeRecord_apply]
+
+/-- **The records of trees in the closure.** When the closure of the records of the trees of lengths
+in `[-T, T]` adds only broken records, its points `w` whose tree `w.2.1` lies in the tree slice are
+the records of these trees, of lengths in `[-T, T]`. -/
+theorem eq_treeRecord_and_abs_le_of_mem_morseTreeSlice
+    (w : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))
+    (hw : w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :
+    w.val = treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ w.val.2.1 ∧ |w.val.2.1.1| ≤ T := by
+  obtain ⟨y, -, hyT, hyw⟩ := mem_truncTreeRecords_iff.1 ((hcl w.property).resolve_right
+    ((mem_morseTreeSlice_iff_notMem_brokenTreeRecords hcl w).1 hw))
+  rw [← hyw, treeRecord_apply]
+  exact ⟨(treeRecord_apply ..).symm, hyT⟩
+
+include hBfin in
+/-- **The records of trees form an open set of the closure.** When the closure of the records of the
+trees of lengths in `[-T, T]` adds only finitely many broken records, its points which are records
+of trees of the tree slice form an open set. -/
+theorem isOpen_setOf_mem_morseTreeSlice :
+    IsOpen {w : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) |
+      w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s} := by
+  simp_rw [mem_morseTreeSlice_iff_notMem_brokenTreeRecords hcl]
+  exact (hBfin.isClosed.preimage continuous_subtypeVal).isOpen_compl
+
+include hBfin in
+/-- **The records of trees surround every point of the closure.** When the closure of the records of
+the trees of lengths in `[-T, T]` adds only finitely many broken records, near each of its points
+the other points are records of trees of the tree slice. -/
+theorem eventually_mem_morseTreeSlice
+    (x : closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) :
+    ∀ᶠ w in 𝓝[≠] x, w.val.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
+  ((isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset (π := fun u ↦ u.2.1)
+    (fun _ _ ↦ by rw [treeRecord_apply]) hcl
+    (fun _ hu hS ↦ notMem_morseTreeSlice_of_mem_brokenTreeRecords hu hS.1) hBfin).2.2.2 x).mono
+      fun _ hw ↦ hw.1
+
+end ClosureRecords
+
+/-- The records of the trees of length `t` correspond to the points `v` with `(t, v)` in the tree
+slice. -/
+private theorem bijOn_treeRecord_mk (t : ℝ) :
+    BijOn (fun v ↦ treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ (t, v))
+      {v | (t, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}
+      (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
+        (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = t})) := by
+  refine ⟨fun v hv ↦ ⟨(t, v), ⟨hv, rfl⟩, rfl⟩, fun _ _ _ _ h ↦
+    congrArg Prod.snd (treeRecord_injective hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ h), ?_⟩
+  rintro _ ⟨⟨t', v⟩, ⟨hv, rfl : t' = t⟩, rfl⟩
+  exact ⟨v, hv, rfl⟩
+
+/-- The ends of the truncated tree slice are finitely many when the broken trees and the trees of
+lengths `±T` are. -/
+theorem finite_endTreeRecords
+    (hBfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite)
     (hfinp : {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite)
     (hfinm : {v | (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite) :
-    (endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).ncard =
-      (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
-          rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s).ncard +
+    (endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).Finite :=
+  hBfin.union ((hfinp.image fun v ↦ treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ (T, v)).union
+    (hfinm.image fun v ↦ treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ (-T, v)) |>.subset <|
+      union_subset_union (bijOn_treeRecord_mk T).image_eq.ge (bijOn_treeRecord_mk (-T)).image_eq.ge)
+
+/-- **The six families of ends are disjoint**: the records of the trees broken at the root and at
+each leaf, and of the trees of lengths `T` and `-T`, for `T ≠ 0`. -/
+private theorem disjoint_endTreeRecords (hT : T ≠ 0) :
+    Disjoint (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ '' rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s)
         (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
-          firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s).ncard +
+          firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s) ∧
+      Disjoint (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
+            rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s ∪
+          firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
+            firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s)
         (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
-          secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s).ncard +
+          secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s) ∧
+      Disjoint (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ ''
+            rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s ∪
+          firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
+            firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s ∪
+          secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
+            secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s)
         (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ ''
-          thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s).ncard +
-        ({v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.ncard +
-          {v | (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.ncard) := by
-  set S := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s
-  set ρ := treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃
-  -- The records of the trees of length `t` are those of the points `v` with `(t, v) ∈ S`.
-  have hedge (t : ℝ) : ρ '' (S ∩ {y | y.1 = t}) = (fun v ↦ ρ (t, v)) '' {v | (t, v) ∈ S} := by
-    ext u
-    constructor
-    · rintro ⟨⟨t', v⟩, ⟨hv, rfl : t' = t⟩, rfl⟩
-      exact ⟨v, hv, rfl⟩
-    · rintro ⟨v, hv, rfl⟩
-      exact ⟨(t, v), ⟨hv, rfl⟩, rfl⟩
-  have hedge_inj (t : ℝ) : Injective fun v ↦ ρ (t, v) := fun _ _ h ↦
-    congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1.2) h
+          thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s) ∧
+      Disjoint (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s)
+        (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
+          (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = T})) ∧
+      Disjoint (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s ∪
+          treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
+            (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = T}))
+        (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
+          (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = -T})) := by
   have hcls := mem_of_mem_brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s c₀ c₁ c₂ c₃
-  set R₀ := rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ '' rootPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₀ p q r s
-  set R₁ := firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ ''
-    firstLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₁ p q r s
-  set R₂ := secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ ''
-    secondLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₂ p q r s
-  set R₃ := thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ ''
-    thirdLeafPairs hX₀ hX₁ hX₂ hX₃ hY hY' c₃ p q r s
-  have d₁ : Disjoint R₀ R₁ := disjoint_left.2 fun u hu hu' ↦ (hcls u).1 hu ((hcls u).2.1 hu').1
-  have d₂ : Disjoint (R₀ ∪ R₁) R₂ := disjoint_left.2 fun u hu hu' ↦ by
-    rcases hu with hu | hu
+  refine ⟨disjoint_left.2 fun u hu hu' ↦ (hcls u).1 hu ((hcls u).2.1 hu').1,
+    disjoint_left.2 fun u hu hu' ↦ ?_, disjoint_left.2 fun u hu hu' ↦ ?_,
+    disjoint_right.2 ?_, disjoint_right.2 ?_⟩
+  · rcases hu with hu | hu
     · exact (hcls u).1 hu ((hcls u).2.2.1 hu').1
     · exact ((hcls u).2.1 hu).2 ((hcls u).2.2.1 hu').2.1
-  have d₃ : Disjoint (R₀ ∪ R₁ ∪ R₂) R₃ := disjoint_left.2 fun u hu hu' ↦ by
-    rcases hu with (hu | hu) | hu
+  · rcases hu with (hu | hu) | hu
     · exact (hcls u).1 hu ((hcls u).2.2.2 hu').1
     · exact ((hcls u).2.1 hu).2 ((hcls u).2.2.2 hu').2.1
     · exact ((hcls u).2.2.1 hu).2.2 ((hcls u).2.2.2 hu').2.2.1
-  have d₄ : Disjoint (R₀ ∪ R₁ ∪ R₂ ∪ R₃)
-      (ρ '' (S ∩ {y | y.1 = T}) ∪ ρ '' (S ∩ {y | y.1 = -T})) := by
-    refine disjoint_right.2 fun u hu ↦ ?_
-    rcases hu with ⟨y, ⟨hyS, -⟩, rfl⟩ | ⟨y, ⟨hyS, -⟩, rfl⟩ <;>
-      exact treeRecord_notMem_brokenTreeRecords hyS
-  have d₅ : Disjoint (ρ '' (S ∩ {y | y.1 = T})) (ρ '' (S ∩ {y | y.1 = -T})) := by
-    refine disjoint_left.2 fun u hu hu' ↦ ?_
-    obtain ⟨y, ⟨-, hy⟩, rfl⟩ := hu
-    obtain ⟨y', ⟨-, hy'⟩, hyy'⟩ := hu'
-    obtain rfl : y' = y := congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) hyy'
-    have h₁ : y'.1 = T := hy
-    have h₂ : y'.1 = -T := hy'
-    exact hT (by linarith)
-  have hE : endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T =
-      R₀ ∪ R₁ ∪ R₂ ∪ R₃ ∪ (ρ '' (S ∩ {y | y.1 = T}) ∪ ρ '' (S ∩ {y | y.1 = -T})) := rfl
-  rw [hE, ncard_union_eq d₄ (((hfin₀.union hfin₁).union hfin₂).union hfin₃)
-      ((hedge T ▸ hfinp.image _).union (hedge (-T) ▸ hfinm.image _)),
-    ncard_union_eq d₅ (hedge T ▸ hfinp.image _) (hedge (-T) ▸ hfinm.image _),
-    ncard_union_eq d₃ ((hfin₀.union hfin₁).union hfin₂) hfin₃,
-    ncard_union_eq d₂ (hfin₀.union hfin₁) hfin₂, ncard_union_eq d₁ hfin₀ hfin₁, hedge, hedge,
-    ncard_image_of_injective _ (hedge_inj T), ncard_image_of_injective _ (hedge_inj (-T))]
+  · rintro _ ⟨y, ⟨hyS, -⟩, rfl⟩
+    exact fun hu ↦ notMem_morseTreeSlice_of_mem_brokenTreeRecords hu (by rwa [treeRecord_apply])
+  · rintro _ ⟨y, ⟨hyS, hy⟩, rfl⟩ (hu | ⟨y', ⟨-, hy'⟩, hyy'⟩)
+    · exact notMem_morseTreeSlice_of_mem_brokenTreeRecords hu (by rwa [treeRecord_apply])
+    · obtain rfl : y' = y := treeRecord_injective hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ hyy'
+      have h₁ : y'.1 = T := hy'
+      have h₂ : y'.1 = -T := hy
+      exact hT (by linarith)
+
+/-- **Prescribing a function on the ends of the truncated tree slice, and summing it.** Given
+weights of the trees broken at the root and at each leaf and of the trees of lengths `T` and `-T`,
+for `T ≠ 0`, some function `σ` of the records takes these values at the records of these trees. When
+these trees are finitely many, its sum over the records of the ends of the tree slice truncated at
+lengths `±T` is the sum of the weights. -/
+theorem exists_finsum_mem_endTreeRecords_eq (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
+    (s : criticalPoints 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p)
+    (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
+    (hc₁ : f₁ q < c₁) (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
+    (hc₂ : f₂ r < c₂) (hgap₂ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₂, f₂ r < f₂ x → c₂ < f₂ x)
+    (hc₃ : f₃ s < c₃) (hgap₃ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₃, f₃ s < f₃ x → c₃ < f₃ x)
+    (hT : T ≠ 0) (hfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite)
+    (hfinp : {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite)
+    (hfinm : {v | (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite)
+    {A : Type*} [AddCommMonoid A] (a₀ : criticalPoints 𝓘(ℝ, E) f₀ × M × (ℝ × M) → A)
+    (a₁ : criticalPoints 𝓘(ℝ, E) f₁ × (ℝ × M) × M → A)
+    (a₂ : criticalPoints 𝓘(ℝ, E) f₂ × (ℝ × M) × M → A)
+    (a₃ : criticalPoints 𝓘(ℝ, E) f₃ × (ℝ × M) × M → A) (ap am : M → A) :
+    ∃ σ : M × (ℝ × M) × M × M × M → A,
+      (∀ x ∈ morseRootBrokenTreeSet f₁ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₀ p q r s,
+        σ (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ (hX₀.levelPoint c₀ x.2.1, x.2.2)) = a₀ x) ∧
+      (∀ x ∈ morseFirstLeafBrokenTreeSet f₀ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₁
+        p q r s, σ (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃
+          (x.2.1, hX₁.levelPoint c₁ x.2.2)) = a₁ x) ∧
+      (∀ x ∈ morseSecondLeafBrokenTreeSet f₀ f₁ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₂
+        p q r s, σ (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃
+          (x.2.1, hX₂.levelPoint c₂ x.2.2)) = a₂ x) ∧
+      (∀ x ∈ morseThirdLeafBrokenTreeSet f₀ f₁ f₂ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₃
+        p q r s, σ (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂
+          (x.2.1, hX₃.levelPoint c₃ x.2.2)) = a₃ x) ∧
+      (∀ v, (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+        σ (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ (T, v)) = ap v) ∧
+      (∀ v, (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s →
+        σ (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ (-T, v)) = am v) ∧
+      ∑ᶠ u ∈ endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T, σ u =
+        ∑ᶠ x ∈ morseRootBrokenTreeSet f₁ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₀ p q r s,
+          a₀ x +
+        ∑ᶠ x ∈ morseFirstLeafBrokenTreeSet f₀ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₁
+          p q r s, a₁ x +
+        ∑ᶠ x ∈ morseSecondLeafBrokenTreeSet f₀ f₁ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₂
+          p q r s, a₂ x +
+        ∑ᶠ x ∈ morseThirdLeafBrokenTreeSet f₀ f₁ f₂ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₃
+          p q r s, a₃ x +
+        ∑ᶠ v ∈ {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}, ap v +
+        ∑ᶠ v ∈ {v | (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}, am v := by
+  obtain ⟨hb₀, hb₁, hb₂, hb₃⟩ := bijOn_brokenRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁
+    hgap₁ hc₂ hgap₂ hc₃ hgap₃
+  have hbp := bijOn_treeRecord_mk (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hX₃ := hX₃) (hY := hY)
+    (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁) (c₂ := c₂) (c₃ := c₃) T
+  have hbm := bijOn_treeRecord_mk (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hX₃ := hX₃) (hY := hY)
+    (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁) (c₂ := c₂) (c₃ := c₃)
+    (-T)
+  obtain ⟨d₁, d₂, d₃, d₄, d₅⟩ := disjoint_endTreeRecords (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+    (hX₃ := hX₃) (hY := hY) (hY' := hY') (p := p) (q := q) (r := r) (s := s) (c₀ := c₀) (c₁ := c₁)
+    (c₂ := c₂) (c₃ := c₃) hT
+  rw [endTreeRecords, ← union_assoc]
+  rw [brokenTreeRecords] at hfin d₄ d₅ ⊢
+  have hfin₂ := hfin.subset subset_union_left
+  have hfin₁ := hfin₂.subset subset_union_left
+  -- Add the six families one after the other, extending the function to each new one.
+  obtain ⟨σ₀, -, v₀, t₀⟩ := hb₀.exists_eqOn_and_finsum_mem_union_eq (empty_disjoint _) finite_empty
+    (hfin₁.subset subset_union_left) (fun _ ↦ 0) a₀
+  rw [empty_union, finsum_mem_empty, zero_add] at t₀
+  obtain ⟨σ₁, e₁, v₁, t₁⟩ := hb₁.exists_eqOn_and_finsum_mem_union_eq d₁
+    (hfin₁.subset subset_union_left) (hfin₁.subset subset_union_right) σ₀ a₁
+  obtain ⟨σ₂, e₂, v₂, t₂⟩ := hb₂.exists_eqOn_and_finsum_mem_union_eq d₂ hfin₁
+    (hfin₂.subset subset_union_right) σ₁ a₂
+  obtain ⟨σ₃, e₃, v₃, t₃⟩ := hb₃.exists_eqOn_and_finsum_mem_union_eq d₃ hfin₂
+    (hfin.subset subset_union_right) σ₂ a₃
+  obtain ⟨σ₄, e₄, v₄, t₄⟩ := hbp.exists_eqOn_and_finsum_mem_union_eq d₄ hfin
+    (hbp.image_eq ▸ hfinp.image _) σ₃ ap
+  obtain ⟨σ₅, e₅, v₅, t₅⟩ := hbm.exists_eqOn_and_finsum_mem_union_eq d₅
+    (hfin.union (hbp.image_eq ▸ hfinp.image _)) (hbm.image_eq ▸ hfinm.image _) σ₄ am
+  -- Each extension keeps the earlier values.
+  have e₃₅ := (e₅.mono subset_union_left).trans e₄
+  have e₂₅ := (e₃₅.mono subset_union_left).trans e₃
+  have e₁₅ := (e₂₅.mono subset_union_left).trans e₂
+  have e₀₅ := (e₁₅.mono subset_union_left).trans e₁
+  refine ⟨σ₅, fun x hx ↦ (e₀₅ (hb₀.mapsTo hx)).trans (v₀ x hx),
+    fun x hx ↦ (e₁₅ (.inr (hb₁.mapsTo hx))).trans (v₁ x hx),
+    fun x hx ↦ (e₂₅ (.inr (hb₂.mapsTo hx))).trans (v₂ x hx),
+    fun x hx ↦ (e₃₅ (.inr (hb₃.mapsTo hx))).trans (v₃ x hx),
+    fun v hv ↦ (e₅ (.inr (hbp.mapsTo hv))).trans (v₄ v hv), v₅, ?_⟩
+  rw [t₅, t₄, t₃, t₂, t₁, t₀]
+
+/-- **The number of ends of the truncated tree slice.** The records of the ends of the tree slice
+truncated at lengths `±T`, for `T ≠ 0`, are as many as the trees broken at the root and at each
+leaf and the trees of lengths `T` and `-T` together, when all of these are finitely many. -/
+private theorem ncard_endTreeRecords (p : criticalPoints 𝓘(ℝ, E) f₀)
+    (q : criticalPoints 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₂)
+    (s : criticalPoints 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p)
+    (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
+    (hc₁ : f₁ q < c₁) (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
+    (hc₂ : f₂ r < c₂) (hgap₂ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₂, f₂ r < f₂ x → c₂ < f₂ x)
+    (hc₃ : f₃ s < c₃) (hgap₃ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₃, f₃ s < f₃ x → c₃ < f₃ x)
+    (hT : T ≠ 0) (hfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite)
+    (hfinp : {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite)
+    (hfinm : {v | (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.Finite) :
+    (endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T).ncard =
+      (morseRootBrokenTreeSet f₁ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₀ p q r s).ncard +
+        (morseFirstLeafBrokenTreeSet f₀ f₂ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₁
+          p q r s).ncard +
+        (morseSecondLeafBrokenTreeSet f₀ f₁ f₃ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₂
+          p q r s).ncard +
+        (morseThirdLeafBrokenTreeSet f₀ f₁ f₂ (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY') hX₃
+          p q r s).ncard +
+        {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.ncard +
+        {v | (-T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.ncard := by
+  obtain ⟨σ, v₀, v₁, v₂, v₃, vp, vm, hsum⟩ := exists_finsum_mem_endTreeRecords_eq p q r s hc₀ hgap₀
+    hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hT hfin hfinp hfinm (A := ℕ) 1 1 1 1 1 1
+  -- The function with value `1` at all the ends sums to their number.
+  have h1 : ∀ u ∈ endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T, σ u = 1 := by
+    intro u hu
+    rw [mem_endTreeRecords_iff, brokenTreeRecords_eq hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁
+      hgap₁ hc₂ hgap₂ hc₃ hgap₃] at hu
+    obtain ((((⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩) | ⟨x, hx, rfl⟩) | ⟨x, hx, rfl⟩) |
+      ⟨⟨_, v⟩, hv, rfl | rfl, rfl⟩) := hu
+    exacts [v₀ x hx, v₁ x hx, v₂ x hx, v₃ x hx, vp v hv, vm v hv]
+  simpa only [finsum_mem_congr rfl h1, Pi.one_apply, finsum_one] using hsum
 
 /-- **The ends of the truncated tree slice are endpoints.** The record of a tree broken at the root
 or at a leaf, or of a tree of length `T` or `-T`, has a neighbourhood in the closure of the records
@@ -919,7 +1160,8 @@ private theorem exists_homeomorph_Ico_of_mem_endTreeRecords
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨u, hb⟩ := by
   have hρQ := (continuousOn_treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃ hc₀ hc₁ hc₂ hc₃).mono
       (inter_subset_left (t := {x : ℝ × M | |x.1| ≤ T}))
-  rcases hu with ((((hu | hu) | hu) | hu) | hu | hu)
+  rcases mem_endTreeRecords_iff.1 hu with
+    (((hu | hu) | hu) | hu) | ⟨⟨t, v⟩, hyS, (rfl : t = T) | (rfl : t = -T), rfl⟩
   · obtain ⟨w, hw, rfl⟩ := hu
     obtain ⟨a, -, haqrs, ha, -, hx⟩ := id hw
     exact exists_homeomorph_Ico_of_mem_rootPairs h h₀ hf₀ hf₁ hf₂ hf₃ hc₀ hc₁ hc₂ hc₃ hfin hw
@@ -939,20 +1181,20 @@ private theorem exists_homeomorph_Ico_of_mem_endTreeRecords
     exact exists_homeomorph_Ico_of_mem_thirdLeafPairs h h₃ hf₀ hf₁ hf₂ hf₃ hc₀ hc₁ hc₂ hc₃
       hgap₃ hfin hw (hbound ⟨p, hp⟩ ⟨q, hq⟩ ⟨r, hr⟩
         ⟨d, hX₃.mem_criticalPoints_of_mem_unstableSet hd.1⟩ hrig _ hx)
-  · obtain ⟨⟨t, v⟩, ⟨hyS, rfl : t = T⟩, rfl⟩ := hu
-    obtain ⟨N, δ, hδ, e, he, hNQ, hN⟩ := hedge _ (mem_insert _ _) v hyS
+  · obtain ⟨N, δ, hδ, e, he, hNQ, hN⟩ := hedge _ (mem_insert _ _) v hyS
     exact exists_homeomorph_Ico_closure_image_of_homeomorph_Ico
-      (continuous_fst.comp continuous_snd) (fun _ _ ↦ rfl) hρQ hfin hδ e he hNQ hN
-  · obtain ⟨⟨t, v⟩, ⟨hyS, rfl : t = -T⟩, rfl⟩ := hu
-    obtain ⟨N, δ, hδ, e, he, hNQ, hN⟩ := hedge _ (mem_insert_of_mem _ rfl) v hyS
+      (continuous_fst.comp continuous_snd)
+      (fun _ _ ↦ by simp only [comp_apply, treeRecord_apply]) hρQ hfin hδ e he hNQ hN
+  · obtain ⟨N, δ, hδ, e, he, hNQ, hN⟩ := hedge _ (mem_insert_of_mem _ rfl) v hyS
     exact exists_homeomorph_Ico_closure_image_of_homeomorph_Ico
-      (continuous_fst.comp continuous_snd) (fun _ _ ↦ rfl) hρQ hfin hδ e he hNQ hN
+      (continuous_fst.comp continuous_snd)
+      (fun _ _ ↦ by simp only [comp_apply, treeRecord_apply]) hρQ hfin hδ e he hNQ hN
 
 /-- **The truncated tree slice is one-dimensional away from its ends.** For
 `ind p = ind q + ind r + ind s` and `T > 0`, every point of the closure of the records of the trees
 of lengths in `[-T, T]` other than the records of the ends has a neighbourhood there homeomorphic
 to an open subset of `ℝ`. -/
-private theorem exists_nhds_homeomorph_of_notMem_endTreeRecords
+theorem exists_nhds_homeomorph_of_notMem_endTreeRecords
     (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY') (h₀ : hX₀.IsMorseSmale)
     (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale) (h₃ : hX₃.IsMorseSmale)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
@@ -969,37 +1211,31 @@ private theorem exists_nhds_homeomorph_of_notMem_endTreeRecords
       ∃ N ∈ 𝓝 x, ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   set S := hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s
   set ρ := treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃
-  set Bk := brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s
-  have hcl := h.closure_treeRecords_subset (T := T) h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁
-    hgap₁ hc₂ hgap₂ hc₃ hgap₃
-  -- The records of the trees of lengths in `(-T, T)` are the records in the closure of length in
-  -- `(-T, T)` which are not broken, an open subset of the closure.
+  have hcl := h.closure_truncTreeRecords_subset (T := T) h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀
+    hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
+  -- The records of the trees of lengths in `(-T, T)` are the records of trees in the closure of
+  -- length in `(-T, T)`, an open subset of the closure.
   have hopen : IsOpen ((↑) ⁻¹' (ρ '' (S ∩ {y | |y.1| < T})) :
       Set (closure (ρ '' (S ∩ {x | |x.1| ≤ T})))) := by
     have heq : ((↑) ⁻¹' (ρ '' (S ∩ {y | |y.1| < T})) :
         Set (closure (ρ '' (S ∩ {x | |x.1| ≤ T})))) =
-        (↑) ⁻¹' ({u : M × (ℝ × M) × M × M × M | |u.2.1.1| < T} ∩ Bkᶜ) := by
-      ext ⟨u, hu⟩
-      simp only [mem_preimage, mem_inter_iff, mem_compl_iff, mem_ofPred_eq]
-      constructor
-      · rintro ⟨y, ⟨hyS, hyT⟩, rfl⟩
-        exact ⟨hyT, treeRecord_notMem_brokenTreeRecords hyS⟩
-      · rintro ⟨huT, huB⟩
-        obtain ⟨y, ⟨hyS, -⟩, rfl⟩ := (hcl hu).resolve_right huB
-        exact ⟨y, ⟨hyS, huT⟩, rfl⟩
-    rw [heq]
-    exact ((isOpen_lt (continuous_abs.comp (continuous_fst.comp (continuous_fst.comp
-      continuous_snd))) continuous_const).inter hBfin.isClosed.isOpen_compl).preimage
-        continuous_subtypeVal
+          {w | w.val.2.1 ∈ S} ∩ {w | |w.val.2.1.1| < T} := by
+      ext w
+      refine ⟨?_, fun hw ↦
+        ⟨_, hw, (eq_treeRecord_and_abs_le_of_mem_morseTreeSlice hcl w hw.1).1.symm⟩⟩
+      obtain ⟨u, hu⟩ := w
+      rintro ⟨y, hy, rfl : ρ y = u⟩
+      have hy' : (ρ y).2.1 = y := by simp only [ρ, treeRecord_apply]
+      simpa only [mem_inter_iff, mem_ofPred_eq, hy'] using hy
+    exact heq ▸ (isOpen_setOf_mem_morseTreeSlice hcl hBfin).inter (isOpen_lt (continuous_abs.comp
+      (continuous_fst.comp (continuous_fst.comp (continuous_snd.comp continuous_subtypeVal))))
+        continuous_const)
   intro x hx
-  simp only [endTreeRecords, mem_union, not_or] at hx
-  obtain ⟨y, ⟨hyS, hyT⟩, hyx⟩ := (hcl x.property).resolve_right hx.1
+  rw [mem_endTreeRecords_iff, not_or] at hx
+  obtain ⟨y, hyS, hyT, hyx⟩ := mem_truncTreeRecords_iff.1 ((hcl x.property).resolve_right hx.1)
   -- The tree has length in `(-T, T)`, since the trees of lengths `±T` are ends.
-  have hyT' : |y.1| < T := by
-    refine lt_of_le_of_ne hyT fun heq ↦ ?_
-    rcases abs_eq hT.le |>.1 heq with h' | h'
-    · exact hx.2.1 ⟨y, ⟨hyS, h'⟩, hyx⟩
-    · exact hx.2.2 ⟨y, ⟨hyS, h'⟩, hyx⟩
+  have hyT' : |y.1| < T :=
+    lt_of_le_of_ne hyT fun heq ↦ hx.2 ⟨y, hyS, (abs_eq hT.le).1 heq, hyx⟩
   obtain rfl : x = ⟨ρ y, subset_closure (mem_image_of_mem _ ⟨hyS, hyT⟩)⟩ := Subtype.ext hyx.symm
   exact exists_nhds_homeomorph_of_abs_lt h hf₀ hf₁ hf₂ hf₃ hc₀ hc₁ hc₂ hc₃ hind hopen ⟨hyS, hyT'⟩
 
@@ -1049,6 +1285,43 @@ private theorem eventually_truncation (hL : IsMorseSmaleTriple hX₀ hY hX₃)
   rcases ht with rfl | rfl
   exacts [hcR, hcL]
 
+/-- **The ends of the truncated tree slice are endpoints.** In the setting of
+`even_ncard_ends_morseTreeSlice`, with levels `c₀` just below `f₀ p` and `cᵢ` just above the leaves,
+for all large `T` the records of the ends of the tree slice truncated at lengths `±T` lie in the
+closure of the records of the trees of lengths in `[-T, T]`, and have half-open charts there
+(`TauCeti.HasHalfOpenCharts`). -/
+theorem eventually_endTreeRecords_subset_closure_and_hasHalfOpenCharts
+    (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+    (hL : IsMorseSmaleTriple hX₀ hY hX₃) (hL' : IsMorseSmaleTriple hY hX₁ hX₂)
+    (hR : IsMorseSmaleTriple hX₀ hX₁ hY') (hR' : IsMorseSmaleTriple hY' hX₂ hX₃)
+    (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+    (h₃ : hX₃.IsMorseSmale) (hYs : hY.IsMorseSmale) (hY's : hY'.IsMorseSmale)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hg : IsMorse 𝓘(ℝ, E) g) (hg' : IsMorse 𝓘(ℝ, E) g')
+    {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
+    {r : criticalPoints 𝓘(ℝ, E) f₂} {s : criticalPoints 𝓘(ℝ, E) f₃}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)
+    (hc₀ : c₀ < f₀ p) (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀)
+    (hc₁ : f₁ q < c₁) (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x)
+    (hc₂ : f₂ r < c₂) (hgap₂ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₂, f₂ r < f₂ x → c₂ < f₂ x)
+    (hc₃ : f₃ s < c₃) (hgap₃ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₃, f₃ s < f₃ x → c₃ < f₃ x) :
+    ∀ᶠ T in atTop, endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T ⊆
+        closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) ∧
+      HasHalfOpenCharts (Subtype.val ⁻¹' endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T
+        : Set (closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T))) := by
+  have hBfin := finite_brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂
+    hgap₂ hc₃ hgap₃ h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ fun a b c d habcd ↦
+      h.finite_morseTreeSlice hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg' habcd.le
+  refine (eventually_truncation (hX₂ := hX₂) hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg
+    hg' hind).mono fun T ⟨hbound, _, _, hedge, _⟩ ↦ ?_
+  have key {u} (hu : u ∈ endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) :=
+    exists_homeomorph_Ico_of_mem_endTreeRecords h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ p.property
+      q.property r.property s.property hc₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
+      (hBfin.subset fun u hu ↦ (h.closure_truncTreeRecords_subset h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind
+        hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hu.1).resolve_left hu.2) hbound hedge hu
+  exact ⟨fun u hu ↦ (key hu).1, hasHalfOpenCharts_iff.2 fun x hx ↦ (key hx).2⟩
+
 /-- **Broken metric flow trees come in pairs.** Let `X₀`, `X₁`, `X₂`, `X₃`, `Y` and `Y'` be
 Morse–Smale pseudo-gradients adapted to Morse functions `f₀`, `f₁`, `f₂`, `f₃`, `g` and `g'` on a
 compact boundaryless manifold, Morse–Smale for trees, with the triples `(X₀; Y, X₃)`, `(Y; X₁, X₂)`,
@@ -1085,46 +1358,26 @@ theorem even_ncard_ends_morseTreeSlice (h : IsMorseSmaleTree hX₀ hX₁ hX₂ h
   obtain ⟨c₁, hc₁, hgap₁⟩ := hf₁.exists_gt_forall_gt (f₁ q)
   obtain ⟨c₂, hc₂, hgap₂⟩ := hf₂.exists_gt_forall_gt (f₂ r)
   obtain ⟨c₃, hc₃, hgap₃⟩ := hf₃.exists_gt_forall_gt (f₃ s)
-  obtain ⟨T, hbound, hTr, hTl, hedge, hT₀⟩ := (eventually_truncation (hX₂ := hX₂) hL hL' hR hR'
-    h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg' hind).exists
+  have hBfin := finite_brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂
+    hgap₂ hc₃ hgap₃ h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ fun a b c d habcd ↦
+      h.finite_morseTreeSlice hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg' habcd.le
+  obtain ⟨T, ⟨-, hTr, hTl, -, hT₀⟩, hpfin, hmfin, hsub, hchart⟩ :=
+    ((eventually_truncation (hX₂ := hX₂) hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁ hf₂ hf₃ hg hg'
+      hind).and <| (eventually_finite_setOf_mk_mem_morseTreeSlice_atTop (hY := hY) hR hR' h₀ h₁
+      h₂ h₃ hY's hf₀ hf₁ hf₂ hf₃ hg' hind).and <| (tendsto_neg_atTop_atBot.eventually
+      (eventually_finite_setOf_mk_mem_morseTreeSlice_atBot (hY' := hY') hL hL' h₀ h₁ h₂ h₃ hYs hf₀
+        hf₁ hf₂ hf₃ hg hind)).and <|
+      h.eventually_endTreeRecords_subset_closure_and_hasHalfOpenCharts hL hL' hR hR' h₀ h₁ h₂ h₃ hYs
+        hY's hf₀ hf₁ hf₂ hf₃ hg hg' hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃).exists
   set P := truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T
-  obtain ⟨⟨hfin₀, hn₀⟩, ⟨hfin₁, hn₁⟩, ⟨hfin₂, hn₂⟩, ⟨hfin₃, hn₃⟩⟩ :=
-    finite_and_ncard_brokenRecords h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ p q r s
-      (fun a b c d habcd ↦ h.finite_morseTreeSlice hL hL' hR hR' h₀ h₁ h₂ h₃ hYs hY's hf₀ hf₁
-        hf₂ hf₃ hg hg' habcd.le) hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃
-  have hBfin : (brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s).Finite :=
-    ((hfin₀.union hfin₁).union hfin₂).union hfin₃
-  have hfin : (closure P \ P).Finite := hBfin.subset fun u hu ↦
-    (h.closure_treeRecords_subset h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂
-      hc₃ hgap₃ hu.1).resolve_left hu.2
-  -- The closure of the records is compact: its lengths lie in `[-T, T]`.
-  have hK : IsCompact (univ ×ˢ ((Icc (-T) T ×ˢ univ) ×ˢ univ) :
-      Set (M × (ℝ × M) × M × M × M)) :=
-    isCompact_univ.prod ((isCompact_Icc.prod isCompact_univ).prod isCompact_univ)
-  have hPK : P ⊆ univ ×ˢ ((Icc (-T) T ×ˢ univ) ×ˢ univ) := by
-    rintro _ ⟨y, ⟨-, hyT⟩, rfl⟩
-    exact ⟨mem_univ _, ⟨abs_le.1 hyT, mem_univ _⟩, mem_univ _⟩
-  have : CompactSpace (closure P) := isCompact_iff_compactSpace.1
-    (hK.of_isClosed_subset isClosed_closure (closure_minimal hPK hK.isClosed))
-  -- It is locally modelled on the half-line, with the records of the ends as endpoints.
-  have hendpoint (u) (hu : u ∈ endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) :=
-    exists_homeomorph_Ico_of_mem_endTreeRecords h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ p.property
-      q.property r.property s.property hc₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hfin hbound hedge hu
+  -- The closure of the records is locally modelled on the half-line, with the ends as endpoints.
   have hE := even_ncard_of_forall_exists_homeomorph_Ico (X := closure P) (F := ℝ)
     (B := (Subtype.val : closure P → M × (ℝ × M) × M × M × M) ⁻¹'
       endTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) (Module.finrank_self ℝ)
-    (fun x hx ↦ by
-      obtain ⟨_, N, hN, δ, hδ, e, he⟩ := hendpoint x hx
-      exact ⟨N, hN, δ, hδ, e, he⟩)
+    (hasHalfOpenCharts_iff.1 hchart)
     (exists_nhds_homeomorph_of_notMem_endTreeRecords h h₀ h₁ h₂ h₃ hf₀ hf₁ hf₂ hf₃ hind hc₀
       hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hBfin hT₀)
   -- Count the endpoints: the trees of lengths `±T` count the trees broken along an internal edge.
-  have hRfin := finite_morseRightBrokenTreeSet hg' p q r s
-    (fun e he ↦ hR.finite_morseYSlice h₀ h₁ hY's hf₀ hf₁ hg' he.le)
-    (fun e he ↦ hR'.finite_morseYSlice hY's h₂ h₃ hg' hf₂ hf₃ he.le)
-  have hLfin := finite_morseLeftBrokenTreeSet hg p q r s
-    (fun e he ↦ hL.finite_morseYSlice h₀ hYs h₃ hf₀ hg hf₃ he.le)
-    (fun e he ↦ hL'.finite_morseYSlice hYs h₁ h₂ hg hf₁ hf₂ he.le)
   have hnp : {v | (T, v) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s}.ncard =
       (morseRightBrokenTreeSet f₀ f₁ f₂ f₃ g' (hX₀.morseYSlice hX₁ hY')
         (hY'.morseYSlice hX₂ hX₃) p q r s).ncard := by
@@ -1135,11 +1388,9 @@ theorem even_ncard_ends_morseTreeSlice (h : IsMorseSmaleTree hX₀ hX₁ hX₂ h
     rw [ncard_def, ncard_def, hTl]
   rw [ncard_preimage_of_injective_subset_range Subtype.val_injective (by
       rw [Subtype.range_coe]
-      exact fun u hu ↦ (hendpoint u hu).1),
-    ncard_endTreeRecords hT₀.ne' hfin₀ hfin₁ hfin₂ hfin₃
-      (encard_ne_top_iff.1 (hTr ▸ hRfin.encard_lt_top.ne))
-      (encard_ne_top_iff.1 (hTl ▸ hLfin.encard_lt_top.ne)),
-    hn₀, hn₁, hn₂, hn₃, hnp, hnm] at hE
+      exact hsub),
+    ncard_endTreeRecords p q r s hc₀ hgap₀ hc₁ hgap₁ hc₂ hgap₂ hc₃ hgap₃ hT₀.ne' hBfin hpfin hmfin,
+    hnp, hnm] at hE
   convert hE using 1
   ring
 

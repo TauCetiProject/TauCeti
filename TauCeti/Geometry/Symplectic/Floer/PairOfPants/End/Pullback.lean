@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
@@ -37,7 +38,10 @@ a map `u : S → M` to `u ∘ φ'_q`:
   `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le`);
 * its energy over a part `s` of a band of angular width one beyond `max T₀ 0` is the energy of `u`
   over `φ'_q(s)`
-  (`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
+  (`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`,
+  and for Bochner integrals over a part `s` of a band `[T₀, ∞) × [t₀, t₀ + 1)`, for data which are
+  cylindrical on the end translated by a vector `v`,
+  `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_image_positiveEndChart_add`),
   and more generally, when `u` is only defined on an open set `U` containing the part `±s > a`
   of the end, for `a ≥ T₀`, on a part `s` of a band beyond `a`
   (`SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset_of_isOpen`);
@@ -308,7 +312,7 @@ theorem floerEnergyDensity_comp_positiveEndChart {q : Puncture}
 image.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and
 let `u` be differentiable on an open set `U` which contains the part `±s > a` of the end `q`, for
 some `a ≥ T₀`. The energy of `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s`
-of a band `(a, ∞) × (t₀, t₀ + 1)` of angular width one is the energy of `u` over the image
+of a band `(a, ∞) × [t₀, t₀ + 1)` of angular width one is the energy of `u` over the image
 `φ'_q(s)`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset_of_isOpen (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -317,7 +321,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset_of_is
     {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
     (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u U) {a : ℝ} (haT : T₀ ≤ a)
     (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi a ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi a ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) =
       ∫⁻ z in positiveEndChart q '' s, ENNReal.ofReal (ω.floerEnergyDensity
@@ -335,15 +339,14 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset_of_is
     exact floerEnergyDensity_comp_positiveEndChart hKH hH hHd (haT.trans (hst hζ).1.le)
       ((hu _ hζU).mdifferentiableAt (hU.mem_nhds hζU))
   exact (lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hs
-    ((injOn_positiveEndChart q t₀).mono
-      (hst.trans (prod_mono (subset_univ _) Ioo_subset_Ico_self)))
+    ((injOn_positiveEndChart q t₀).mono (hst.trans (prod_mono (subset_univ _) subset_rfl)))
     (fun ζ _ ↦ (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ) hdens).symm
 
 /-- **The energy of a part of an end of a Floer solution on an open set.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable on
 an open set `U` which contains the part `±s > a` of the end `q`, for some `a ≥ T₀`. The energy of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
-`(a, ∞) × (t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `U`. -/
+`(a, ∞) × [t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `U`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -351,7 +354,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_is
     {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
     (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u U) {a : ℝ} (haT : T₀ ≤ a)
     (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi a ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi a ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
       ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
@@ -366,7 +369,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_is
 /-- **The energy of a part of an end of a Floer pair of pants is the energy of its image.** Let
 `K` be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be
 differentiable on `S`. The energy of `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable
-subset `s` of a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is the energy of `u` over
+subset `s` of a band `(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one is the energy of `u` over
 the image `φ'_q(s)`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -374,7 +377,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset (q : 
     (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
     {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) =
       ∫⁻ z in positiveEndChart q '' s, ENNReal.ofReal (ω.floerEnergyDensity
@@ -385,17 +388,53 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset (q : 
     (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right T₀ 0).trans_lt hζ))
     hs hst
 
+/-- **The energy of a pair of pants over a piece of a translated end is that of the end.** Let `K`,
+read at `w + v` for a translation `v`, be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for `H_q`
+of period one and differentiable in `M`. For a measurable subset `s` of a band
+`[T₀, ∞) × [t₀, t₀ + 1)` of angular width one and a map `u` differentiable at the points
+`φ'_q(ζ) + v`, `ζ ∈ s`, the energy of `u` over the set of these points is the energy over `s`
+of `ζ ↦ u(φ'_q(ζ) + v)`, for the end Hamiltonian `H'_q(t) dt`. -/
+theorem setIntegral_floerEnergyDensity_image_positiveEndChart_add {q : Puncture} {v : ℝ × ℝ}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K (w + Complex.equivRealProdCLM.symm v) x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t)) {u : ℝ × ℝ → M}
+    {s : Set (ℝ × ℝ)}
+    (hu : ∀ ζ ∈ s, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (positiveEndChart q ζ + v))
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ici T₀ ×ˢ Ico t₀ (t₀ + 1)) :
+    ∫ z in (fun ζ ↦ positiveEndChart q ζ + v) '' s, ω.floerEnergyDensity
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
+      ∫ z in s, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (fun ζ ↦ u (positiveEndChart q ζ + v)) z := by
+  have hφ (ζ : ℝ × ℝ) : DifferentiableAt ℝ (positiveEndChart q) ζ :=
+    (contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ
+  refine integral_image_eq_integral_of_eq_abs_det_smul hs
+    ((add_left_injective _).comp_injOn
+      ((injOn_positiveEndChart q t₀).mono (hst.trans (prod_mono (subset_univ _) subset_rfl))))
+    (fun ζ _ ↦ (hφ ζ).add_const _) fun ζ hζ ↦ ?_
+  -- Read at `w + v`, the datum and the map are cylindrical on the end in its usual position.
+  have hub : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (z + v)) (positiveEndChart q ζ) :=
+    (hu ζ hζ).comp (positiveEndChart q ζ) (differentiableAt_id.add_const v).mdifferentiableAt
+  have h := ω.floerEnergyDensity_comp_positiveEndChart
+    (K := fun w ↦ K (w + Complex.equivRealProdCLM.symm v)) hKH hH hHd (hst hζ).1 hub
+  have htr := ω.floerEnergyDensity_comp_add_right
+    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u v (positiveEndChart q ζ)
+  simp only [map_add] at htr
+  rw [fderiv_add_const, abs_of_pos (det_fderiv_positiveEndChart_pos q ζ), smul_eq_mul, ← htr]
+  exact h
+
 /-- **The energy of a part of an end of a Floer pair of pants.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable on `S`. The
 energy of `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
     {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
       ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
@@ -423,13 +462,13 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen (q : 
       ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) := by
-  -- The closed band differs from the open one by a null set.
-  have hae : (Ioi a ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] Ioi a ×ˢ Ioo 0 1 := by
+  -- The closed band differs from the half-open one by a null set.
+  have hae : (Ioi a ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] Ioi a ×ˢ Ico 0 1 := by
     rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ioo_ae_eq_Icc.symm
+    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm
   rw [setLIntegral_congr hae]
   exact setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q hKH hH hHd
-    hU hu haT haU (measurableSet_Ioi.prod measurableSet_Ioo) (by rw [zero_add])
+    hU hu haT haU (measurableSet_Ioi.prod measurableSet_Ico) (by rw [zero_add])
 
 /-- **A map that agrees with a Floer solution near an end.** Let the perturbation `K` be
 `H_q(t) dt` on the end `q` beyond the height `T₀`, and let `w` solve the Floer equation of `K` and
@@ -526,7 +565,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add {q : Punct
 image.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and
 let `u` be differentiable on an open set `U` which contains the part `±s > a` of the end `q`, for
 some `a ≥ T₀`. Let `R` be a height and `s` a measurable set whose translate `s + (R, 0)` lies in a
-band `(a, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+band `(a, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is the energy of `u` over the
 image of `s` under `z ↦ φ'_q(z + (R, 0))`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq_of_isOpen (q : Puncture)
@@ -537,7 +576,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq_of_isOpen (
     (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u U) {a : ℝ} (haT : T₀ ≤ a)
     (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U)
     (R : ℝ) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi a ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi a ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) =
       ∫⁻ z in (fun z ↦ positiveEndChart q (z + (R, 0))) '' s, ENNReal.ofReal
@@ -556,7 +595,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq_of_isOpen (
 /-- **The energy of a translated end of a Floer pair of pants is the energy of its image.** Let `K`
 be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be
 differentiable on `S`. Let `R` be a height and `s` a measurable set whose translate `s + (R, 0)`
-lies in a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the
+lies in a band `(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the
 translated end `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is the energy of
 `u` over the image of `s` under `z ↦ φ'_q(z + (R, 0))`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq (q : Puncture)
@@ -565,7 +604,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq (q : Punctu
     (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
     {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal)
     (R : ℝ) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) =
       ∫⁻ z in (fun z ↦ positiveEndChart q (z + (R, 0))) '' s, ENNReal.ofReal
@@ -580,7 +619,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq (q : Punctu
 `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable on
 an open set `U` which contains the part `±s > a` of the end `q`, for some `a ≥ T₀`. Let `R` be a
 height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
-`(a, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+`(a, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is at most the energy of `u`
 over `U`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le_of_isOpen (q : Puncture)
@@ -591,7 +630,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le_of_isOpen (
     (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u U) {a : ℝ} (haT : T₀ ≤ a)
     (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U)
     (R : ℝ) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi a ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi a ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) ≤
       ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
@@ -606,7 +645,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le_of_isOpen (
 /-- **The energy of a translated end of a Floer pair of pants.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable on `S`. Let `R`
 be a height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is at most the energy of `u`
 over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le (q : Puncture)
@@ -615,7 +654,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le (q : Punctu
     (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
     {u : ℝ × ℝ → M} (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal)
     (R : ℝ) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) ≤
       ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
@@ -662,6 +701,45 @@ theorem timeDependentFlowOf_positiveEndHamiltonian
       rwa [h, neg_mul_neg, one_mul, neg_one_smul, neg_eq_zero_sub r] at h'
     rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX hX' hrev, h, neg_one_mul, sub_zero,
       zero_sub]
+
+variable [CompleteSpace E] [BoundarylessManifold I M] [CompactSpace M]
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+    (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
+  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+    (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
+
+include hX' in
+/-- On a compact manifold the flow of the end Hamiltonian of a positive end is defined at all
+times. -/
+theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
+    p ∈ timeDependentFlowDomain
+      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
+  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
+
+variable {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+include hX hX'
+
+/-- **The orbits of the end Hamiltonian of a positive end.** On a compact manifold, the trajectory
+of the end Hamiltonian `H'_q(t) = ±H_q(±t)` through the starting point of a one-periodic orbit `x`
+of `H_q` is `t ↦ x(±t)`. -/
+theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
+    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
+      (x.val 0) = x.val (q.endSign * t) := by
+  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
+  exact timeDependentFlowOf_contractiblePeriodicSolutions_apply hX x 0 _
+
+/-- On a compact manifold, the starting point of a one-periodic orbit of `H_q` is fixed by the
+time-one map of the end Hamiltonian of the positive end. -/
+theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
+    IsFixedPt (timeDependentFlowOf
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
+  have h := periodic_comp_endSign_mul (q := q)
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
+  dsimp only at h
+  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
 
 end Flow
 

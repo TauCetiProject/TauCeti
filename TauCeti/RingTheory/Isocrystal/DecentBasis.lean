@@ -19,6 +19,7 @@ import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Newton slopes of a decent basis
@@ -237,7 +238,7 @@ theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x)
   have h := repr_iterate x (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
-  have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   have hv' := congrArg v h
   rw [map_mul, map_mul, hvσ, mul_comm (v c)] at hv'
   exact hi (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
@@ -398,7 +399,8 @@ multiplicity of `q` among the Newton slopes of `Φ`. -/
 theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
     (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
     q.den ∣ #{i | s i = q} :=
-  TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 (hs.exists_int_card_mul_eq hv hπ) q
+  Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1
+    (fun i _ ↦ hs.exists_int_card_mul_eq hv hπ i) q
 
 /-- **Newton slopes form a Newton vector.** Let `π` be a uniformizer of a rank-one discrete
 valuation which `σ` preserves. Then a decreasing tuple of Newton slopes of `Φ` is a Newton

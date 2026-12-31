@@ -7,8 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
--- Proof-only: the degree of a place in terms of its restriction and relative degree.
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 -- Proof-only: total ramification in a radical extension.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 -- Proof-only: every place of `k(x)` has a place of `F` above it.
@@ -76,14 +74,11 @@ theorem finrank_ratFunc_eq_of_pow_eq_of_coprime (hc : n.Coprime f.natDegree)
 theorem finiteDimensional_ratFunc_of_pow_eq_of_coprime (hc : n.Coprime f.natDegree)
     (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ n = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) f)) :
-    FiniteDimensional (RatFunc k) F := by
-  refine Module.finite_of_finrank_pos ?_
-  rw [finrank_ratFunc_eq_of_pow_eq_of_coprime hc hgen hy, Nat.pos_iff_ne_zero]
-  -- For `n = 0` the coprimality forces `deg f = 1`, while the equation forces `f = 1`.
-  rintro rfl
-  rw [pow_zero, eq_comm, map_eq_one_iff _ (algebraMap (RatFunc k) F).injective,
-    map_eq_one_iff _ (IsFractionRing.injective k[X] (RatFunc k))] at hy
-  simp [hy] at hc
+    FiniteDimensional (RatFunc k) F :=
+  finiteDimensional_of_pow_eq_of_adjoin_eq_top
+    ((Place.infty k).valuation.ne_zero_of_pow_eq_of_gcd_ord_eq_one hy
+      (by rw [Place.ord_valuation]; exact Place.gcd_ord_infty_algebraMap_eq_one_of_coprime hc))
+    hy hgen
 
 variable [Algebra k F] [IsScalarTower k (RatFunc k) F]
 
@@ -119,8 +114,8 @@ theorem Place.existsUnique_restrict_eq_infty_of_pow_eq_of_coprime (hc : n.Coprim
   have htot := P.isTotallyRamified_of_pow_eq_of_coprime hc hgen hy hP
   refine ⟨P, hP, ?_, fun Q hQ ↦ Place.eq_of_isTotallyRamified k (RatFunc k) htot
     (hQ.trans hP.symm)⟩
-  rw [Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k), hP,
-    Place.degree_infty, Place.relativeDegree_eq_one_of_isTotallyRamified k (RatFunc k) htot]
+  rw [Place.degree_eq_degree_restrict_of_isTotallyRamified k (RatFunc k) htot, hP,
+    Place.degree_infty]
 
 /-- **`y ^ n = f(x)` has exact constants** when `n` is coprime to `deg f`: `k` is algebraically
 closed in `F`. No hypothesis on `f` or on the characteristic is needed. -/

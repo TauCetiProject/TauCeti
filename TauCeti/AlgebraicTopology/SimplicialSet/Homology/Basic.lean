@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Finsupp
+public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -20,9 +22,10 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 This file records how the coproduct inclusion associated to a simplex behaves under the
 simplicial operators and under a morphism of coefficient objects, and how the degreewise
 components of the chain maps induced by maps of simplicial sets compose with each other and with
-changes of coefficients. For modules over a ring, it evaluates the boundary of the chain of a
-simplex as the alternating sum of the chains of its faces (`SSet.ιChainComplex_d_apply`), and
-records that simplicial chain modules with semisimple coefficients are semisimple and, over a
+changes of coefficients. Simplicial chains are linear in the coefficients
+(`SSet.chainComplexFunctor_linear`). For modules over a ring, it evaluates the boundary of the
+chain of a simplex as the alternating sum of the chains of its faces (`SSet.ιChainComplex_d_apply`),
+and records that simplicial chain modules with semisimple coefficients are semisimple and, over a
 commutative ring, those with flat coefficients are flat. Simplicial chains with projective
 coefficients are projective, both as modules and, for coefficients in any preadditive category with
 coproducts, as objects of that category.
@@ -74,6 +77,14 @@ lemma ιChainComplex_chainComplexFunctor_map_app_f (f : R ⟶ R') {n : ℕ} (x :
       f ≫ X.ιChainComplex x := by
   dsimp [chainComplexFunctor, ιChainComplex, chainComplex]
   simp
+
+/-- Simplicial chains are linear in their coefficient object: a scalar multiple `r • φ` of a
+coefficient map induces `r` times the map induced by `φ`. -/
+instance chainComplexFunctor_linear {k : Type*} [Semiring k] [Linear k C] :
+    (chainComplexFunctor.{w} C).Linear k where
+  map_smul φ r := by
+    ext X m x
+    simp [Linear.comp_smul]
 
 /-- The identity of a simplicial set induces the identity chain map. -/
 lemma chainComplexMap_id (X : SSet.{w}) (R : C) : chainComplexMap (𝟙 X) R = 𝟙 _ :=

@@ -323,6 +323,18 @@ theorem trace_sub {S : E →L[𝕜] E} (hS : S ∈ ((traceClass 𝕜).operatorGa
     (S - T).trace = S.trace - T.trace := by
   rw [sub_eq_add_neg, trace_add hS (Submodule.neg_mem _ hT), trace_neg, sub_eq_add_neg]
 
+/-- The trace of a finite sum of trace-class operators is the sum of their traces. -/
+theorem trace_sum {ι : Type*} (s : Finset ι) {S : ι → E →L[𝕜] E}
+    (hS : ∀ i ∈ s, S i ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) :
+    (∑ i ∈ s, S i).trace = ∑ i ∈ s, (S i).trace := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at hS
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, trace_add hS.1 (Submodule.sum_mem _ hS.2),
+      ih hS.2]
+
 /-- **The trace is bounded by the trace norm**: `|Tr T| ≤ ∑ₙ aₙ(T)`. Outside the trace class the
 right-hand side is infinite. -/
 theorem enorm_trace_le (T : E →L[𝕜] E) : ‖T.trace‖ₑ ≤ T.nuclearENorm := by

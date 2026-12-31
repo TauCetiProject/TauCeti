@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Legendre.Equation
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -56,6 +58,11 @@ zero; and the associated Legendre equation, on the whole of `D`, respectively `U
   `Complex.analyticOnNhd_associatedLegendreP`: holomorphy in the variable.
 * `Complex.differentiable_ferrersP_degree`, `Complex.differentiable_ferrersP_order` and their
   `associatedLegendreP` versions: entire in the degree, and entire in the order for `z ≠ 1`.
+* `Complex.ferrersP_eq_mul_regularizedGaussHypergeometric`: for `1 - z ∈ slitPlane`,
+  `ferrersP ν μ = 2^μ w` with `w` the solution `Complex.generalizedLegendre_solution` at equal
+  orders `μ₁ = μ₂ = μ` (DLMF 14.29.1, 15.8.1).
+* `Complex.associatedLegendreP_cosh`: at `cosh t` the hypergeometric argument of `P^μ_ν` is
+  `-sinh²(t / 2)`.
 * `Complex.ferrersP_conj`, `Complex.associatedLegendreP_conj`:
   `f (conj ν) (conj μ) (conj z) = conj (f ν μ z)` (DLMF §14.2(ii), §14.21(i));
   `Complex.ferrersP_ofReal_im`, `Complex.associatedLegendreP_ofReal_im`: for real `ν`, `μ` the
@@ -116,6 +123,35 @@ theorem ferrersP_def (ν μ z : ℂ) :
     ferrersP ν μ z = ((1 + z) / (1 - z)) ^ (μ / 2) *
       regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) ((1 - z) / 2) := (rfl)
 
+/-- **The solution at equal orders is a Ferrers function** (DLMF 14.29.1, 14.3.1, 15.8.1). For
+`1 − z ∈ slitPlane`,
+`ferrersP ν μ z = 2^μ (1 − z)^{−μ/2} (1 + z)^{−μ/2} 𝐅(ν + 1 − μ, −ν − μ; 1 − μ; (1 − z)/2)`, so the
+solution of `generalizedLegendre_solution` with `μ₁ = μ₂ = μ` is `2^{−μ} ferrersP ν μ`; here
+`𝐅 = regularizedGaussHypergeometric`. On the cut `(−∞, −1]` both sides are `0`, the value of `𝐅`
+off its cut plane. -/
+theorem ferrersP_eq_mul_regularizedGaussHypergeometric (ν μ : ℂ) {z : ℂ}
+    (hz₁ : 1 - z ∈ slitPlane) :
+    ferrersP ν μ z = 2 ^ μ * ((1 - z) ^ (-μ / 2) * (1 + z) ^ (-μ / 2) *
+      regularizedGaussHypergeometric (ν + 1 - μ) (-ν - μ) (1 - μ) ((1 - z) / 2)) := by
+  by_cases hz₂ : 1 + z ∈ slitPlane
+  swap
+  · have ht : 1 - (1 - z) / 2 ∉ slitPlane := one_sub_one_sub_div_two_mem_slitPlane_iff.not.2 hz₂
+    simp only [ferrersP_def, regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane ht,
+      mul_zero]
+  -- Euler's transformation turns `𝐅(ν + 1 − μ, −ν − μ; 1 − μ; t)` into
+  -- `(1 − t)^μ 𝐅(−ν, ν + 1; 1 − μ; t)`, with `1 − t = (1 + z)/2`.
+  have he := regularizedGaussHypergeometric_euler (ν + 1 - μ) (-ν - μ) (1 - μ) ((1 - z) / 2)
+  rw [show 1 - μ - (ν + 1 - μ) - (-ν - μ) = μ by ring, show 1 - μ - (ν + 1 - μ) = -ν by ring,
+    show 1 - μ - (-ν - μ) = ν + 1 by ring, show 1 - (1 - z) / 2 = (1 + z) / 2 by ring,
+    regularizedGaussHypergeometric_comm (-ν)] at he
+  have hpow := cpow_neg_mul_div_ofReal_cpow_add (μ / 2) (μ / 2) (1 + z)
+    (r := 2) (by norm_num) (Or.inl (slitPlane_ne_zero hz₂))
+  rw [add_halves, ofReal_ofNat] at hpow
+  rw [ferrersP_def, one_add_div_one_sub_cpow hz₁ hz₂, he, neg_div,
+    ← div_mul_cancel₀ ((1 + z) ^ (μ / 2)) (cpow_ne_zero_iff.mpr (Or.inl two_ne_zero)),
+    ← hpow]
+  ring
+
 /-- The **associated Legendre function of the first kind** `P^μ_ν(z)` of degree `ν` and order `μ`
 (DLMF 14.3.6): `((z + 1) / (z - 1))^{μ/2} 𝐅(ν + 1, -ν; 1 - μ; (1 - z) / 2)`, with the principal
 power and the principal branch `𝐅` of the regularized Gauss hypergeometric function. It is
@@ -132,6 +168,20 @@ the same function `𝐅(ν + 1, -ν; 1; (1 - z) / 2)`, at every `z`. -/
 theorem associatedLegendreP_zero_eq_ferrersP (ν z : ℂ) :
     associatedLegendreP ν 0 z = ferrersP ν 0 z := by
   simp [associatedLegendreP_def, ferrersP_def]
+
+/-- The associated Legendre function of the first kind at `cosh t`, with its hypergeometric
+argument `(1 - cosh t) / 2` written as `-sinh²(t / 2)`:
+`P^μ_ν(cosh t) = ((cosh t + 1) / (cosh t - 1))^{μ/2} 𝐅(ν + 1, -ν; 1 - μ; -sinh²(t / 2))`,
+for every real `t`. -/
+theorem associatedLegendreP_cosh (ν μ : ℂ) (t : ℝ) :
+    associatedLegendreP ν μ (Real.cosh t) =
+      (((Real.cosh t : ℂ) + 1) / ((Real.cosh t : ℂ) - 1)) ^ (μ / 2) *
+        regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) (-(Real.sinh (t / 2) : ℂ) ^ 2) := by
+  rw [associatedLegendreP_def]
+  congr 2
+  rw [Real.cosh_eq_one_add_two_mul_sinh_half_sq]
+  simp only [ofReal_add, ofReal_mul, ofReal_pow, ofReal_one, ofReal_ofNat]
+  ring
 
 /-! ### Holomorphy -/
 
@@ -189,32 +239,18 @@ private theorem regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPl
   regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane
     (mt one_sub_one_sub_div_two_mem_slitPlane_iff.1 hz)
 
-/-- Along any holomorphic curve `t ↦ (ν(t), μ(t))` of parameters, the hypergeometric factor of
-both functions is holomorphic, at every `z`; off `1 + z ∈ slitPlane` it is identically `0`. -/
-private theorem differentiable_regularizedGaussHypergeometric_legendre_comp (z : ℂ)
-    {g : ℂ → ℂ × ℂ} (hg : Differentiable ℂ g) :
-    Differentiable ℂ fun t =>
-      regularizedGaussHypergeometric ((g t).1 + 1) (-(g t).1) (1 - (g t).2) ((1 - z) / 2) := by
-  by_cases hz : 1 + z ∈ slitPlane
-  · intro t
-    have h : DifferentiableAt ℂ (fun s => ((g s).1, (g s).2, z)) t := by fun_prop
-    exact (analyticAt_regularizedGaussHypergeometric_legendre (ν := (g t).1) (μ := (g t).2)
-      hz).differentiableAt.comp t h
-  · simp only [regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz]
-    exact differentiable_const 0
-
 /-- At every `z`, `ferrersP ν μ z` is entire in the degree `ν`. -/
 theorem differentiable_ferrersP_degree (μ z : ℂ) : Differentiable ℂ fun ν => ferrersP ν μ z := by
   simp only [ferrersP_def]
-  exact (differentiable_regularizedGaussHypergeometric_legendre_comp z
-    (g := fun ν => (ν, μ)) (by fun_prop)).const_mul _
+  exact ((differentiable_fun_id.add_const 1).regularizedGaussHypergeometric
+    differentiable_fun_id.neg (differentiable_const (1 - μ)) ((1 - z) / 2)).const_mul _
 
 /-- At every `z`, `P^μ_ν(z)` is entire in the degree `ν`. -/
 theorem differentiable_associatedLegendreP_degree (μ z : ℂ) :
     Differentiable ℂ fun ν => associatedLegendreP ν μ z := by
   simp only [associatedLegendreP_def]
-  exact (differentiable_regularizedGaussHypergeometric_legendre_comp z
-    (g := fun ν => (ν, μ)) (by fun_prop)).const_mul _
+  exact ((differentiable_fun_id.add_const 1).regularizedGaussHypergeometric
+    differentiable_fun_id.neg (differentiable_const (1 - μ)) ((1 - z) / 2)).const_mul _
 
 /-- For a base `b` that is nonzero wherever `1 + z ∈ slitPlane`, the product
 `b^{μ/2} 𝐅(ν + 1, -ν; 1 - μ; (1 - z) / 2)` of both functions is entire in the order `μ`. -/
@@ -224,8 +260,9 @@ private theorem differentiable_cpow_mul_legendre_order (ν : ℂ) {z b : ℂ}
       b ^ (μ / 2) * regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) ((1 - z) / 2) := by
   by_cases hz₂ : 1 + z ∈ slitPlane
   · exact ((differentiable_id.div_const 2).const_cpow (Or.inl (hb hz₂))).mul
-      (differentiable_regularizedGaussHypergeometric_legendre_comp z
-        (g := fun μ => (ν, μ)) (by fun_prop))
+      ((differentiable_const (ν + 1)).regularizedGaussHypergeometric
+        (differentiable_const (-ν)) (differentiable_const 1 |>.sub differentiable_fun_id)
+        ((1 - z) / 2))
   · simp only [regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂, mul_zero]
     exact differentiable_const 0
 

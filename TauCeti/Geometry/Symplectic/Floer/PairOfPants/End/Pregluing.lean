@@ -57,7 +57,8 @@ other end of the cylinder `v`.
   center of the end where `s > R + 1` (`TauCeti.Floer.preglueEnd_eventuallyEq_of_add_one_lt`).
 * **It is smooth.** For `R ≥ 1` the pre-glued pair of pants of `Cⁿ` data is `Cⁿ` on `S`
   (`TauCeti.Floer.contDiffOn_preglueEnd`): near each point it is the translated pre-glued
-  cylinder composed with a local inverse of the end chart.
+  cylinder composed with a local inverse of the end chart. For `R > 1` it is also `Cⁿ` in `R` and
+  the point together (`TauCeti.Floer.contDiffOn_uncurry_preglueEnd`).
 * **Its ends.** For `R > 1`, on an end `p ≠ q` it agrees with `u` near every point of positive
   longitudinal coordinate (`TauCeti.Floer.preglueEnd_eventuallyEq_of_ne`,
   `TauCeti.Floer.preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne`), and in the positive end
@@ -65,9 +66,10 @@ other end of the cylinder `v`.
   `R + 1` (`TauCeti.Floer.preglueEnd_comp_positiveEndChart_eventuallyEq`). So its end loops
   converge to those of `u` on the ends `p ≠ q` and to those of `v` as `s → ∞` on the end `q`
   (`TauCeti.Floer.tendstoUniformlyOn_preglueEnd_positiveEndChart`), with the same behaviour of the
-  slice defects (`TauCeti.Floer.tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart`), and if
-  `u` solves the Floer equation of a pair-of-pants datum far out on the ends `p ≠ q` and `v` the
-  equation of the end `q`, then it solves the Floer equation far out on every end
+  derivatives (`TauCeti.Floer.tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub`) and of
+  the slice defects (`TauCeti.Floer.tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart`),
+  and if `u` solves the Floer equation of a pair-of-pants datum far out on the ends `p ≠ q` and `v`
+  the equation of the end `q`, then it solves the Floer equation far out on every end
   (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueEnd`), since a map whose end
   solves the equation of the end in the positive end chart solves that of the pair of pants
   (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff`). The
@@ -229,10 +231,26 @@ theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
   rw [preglueEnd_def, preglueEnd_def]
   split_ifs
   · -- The pre-glued map reads `u` only at the point itself, through the end chart.
-    refine preglue_apply_eq_of_apply_eq ?_
+    refine preglue_congr_left ?_
     simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
       positiveEndChart_endSign_mul_endCoord hz, h]
   · exact h
+
+/-- The pre-glued pair of pants only depends on the value of the cylinder `v` at the point
+`(s - 2R, t)`, for the positive end coordinates `(s, t)` of the end `q`. -/
+theorem preglueEnd_apply_eq_of_apply_eq_right {v' : ℝ × ℝ → V}
+    (h : v (positiveEndCoord q z - (2 * R, 0)) = v' (positiveEndCoord q z - (2 * R, 0))) :
+    preglueEnd q x u v R z = preglueEnd q x u v' R z := by
+  have hpt : ((q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
+      q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im) : ℝ × ℝ) - (R, 0) =
+        positiveEndCoord q z - (2 * R, 0) := by
+    ext <;> simp only [Prod.fst_sub, Prod.snd_sub, fst_positiveEndCoord, snd_positiveEndCoord]
+    ring
+  rw [preglueEnd_def, preglueEnd_def]
+  split_ifs
+  · -- The pre-glued map reads `v` only at the translated point.
+    rw [← sub_left_inj (a := x _), preglue_sub, preglue_sub, hpt, h]
+  · rfl
 
 /-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on
 the germ of `u`. -/
@@ -308,6 +326,24 @@ theorem contDiffOn_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Peri
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hv.contDiffAt
     ).contDiffWithinAt
 
+/-- **The pre-glued pair of pants is smooth in the gluing parameter and the point together.** If `u`
+is `Cⁿ` on `S`, and the loop `x` and the map `v` are `Cⁿ` and of period one in `t`, then
+`(R, z) ↦ preglueEnd q x u v R z` is `Cⁿ` on `(1, ∞) × S`. -/
+theorem contDiffOn_uncurry_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Periodic x 1)
+    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hv : ContDiff ℝ n v)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) :
+    ContDiffOn ℝ n (uncurry (preglueEnd q x u v)) (Ioi 1 ×ˢ thricePuncturedSphereReal) := by
+  rintro ⟨R, z⟩ ⟨hR, hz⟩
+  have hu' := hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
+  have hy := positiveEndChart_endSign_mul_endCoord (ne_endCenter hz q)
+  rw [← hy] at hu'
+  have h := contDiffAt_uncurry_preglueEndChart (isEndChart_positiveEndChart q)
+    (contDiff_positiveEndChart q _).contDiffAt (det_fderiv_positiveEndChart_pos q _).ne' hx hxper
+    (hu'.comp _ (contDiff_positiveEndChart q _).contDiffAt) hv.contDiffAt hvper hR
+  rw [hy] at h
+  rw [show preglueEnd q x u v = _ from funext fun R ↦ preglueEnd_eq_preglueEndChart q x u v R]
+  exact h.contDiffWithinAt
+
 /-- **The pre-glued pair of pants is smooth on the end chart.** If `u` is `Cⁿ` on `S`, the loop `x`
 and the map `v` are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued pair of pants read in
 the positive end chart of `q` is `Cⁿ` on the half-plane `s > 0`. -/
@@ -382,6 +418,35 @@ theorem tendstoUniformlyOn_preglueEnd_positiveEndChart {q : Puncture} {x : Punct
     filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
       (ζ := (s, t)) hs hR).eq_of_nhds).symm
+
+/-- **The derivative of the pre-glued pair of pants at the ends.** Read in the positive end charts,
+let the derivative of `u` along every end `p ≠ q` be asymptotic to `A_p(t)`, uniformly in `t`, and
+let the derivative of `v` be asymptotic to `B(t)` as `s → ∞`. If `v` and the loop `x` have period
+one in `t`, then for `R > 1` the derivative of the pre-glued pair of pants `preglueEnd q x u v R`
+is asymptotic to `A_p(t)` along every end `p ≠ q`, and to `B(t)` along the end `q`. -/
+theorem tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub {q : Puncture}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} (hxp : Periodic x 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    {A : Puncture → ℝ → ℝ × ℝ →L[ℝ] V} {B : ℝ → ℝ × ℝ →L[ℝ] V}
+    (hu : ∀ p ≠ q, TendstoUniformly
+      (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart p) (s, t) - A p t) (fun _ ↦ 0) atTop)
+    (hv : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) - B t) (fun _ ↦ 0) atTop) {R : ℝ}
+    (hR : 1 < R) (p : Puncture) :
+    TendstoUniformly (fun s t ↦ fderiv ℝ (preglueEnd q x u v R ∘ positiveEndChart p) (s, t) -
+      update A q B p t) (fun _ ↦ 0) atTop := by
+  rcases eq_or_ne p q with rfl | hpq
+  · -- Beyond the height `R + 1` the pre-glued map is the translate of `v` by `2R`.
+    have h : TendstoUniformly (fun s t ↦ fderiv ℝ v (s - 2 * R, t) - B t) (fun _ ↦ 0) atTop :=
+      fun U hU ↦ (map_sub_atTop_eq (2 * R)).le (hv U hU)
+    refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 h).congr ?_)
+    filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
+    beta_reduce
+    rw [(preglueEnd_comp_positiveEndChart_eventuallyEq (ζ := (s, t)) hxp hvp (by linarith)
+      hs).fderiv_eq, fderiv_comp_sub, update_self, Prod.mk_sub_mk, sub_zero]
+  · refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 (hu p hpq)).congr ?_)
+    filter_upwards [eventually_gt_atTop 0] with s hs t _
+    beta_reduce
+    rw [(preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (ζ := (s, t)) hpq hs hR).fderiv_eq,
+      update_of_ne hpq]
 
 /-- **The slice defects of the pre-glued pair of pants on the glued end.** For a family `X` of
 vector fields, if the slice defects of `v` for `X` tend uniformly to zero as `s → ∞`, with `v` and

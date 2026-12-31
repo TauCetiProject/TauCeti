@@ -70,6 +70,8 @@ along `Sᵏ⁻¹ × Sⁿ⁻ᵏ⁻¹`, and `M × [0, 1]` along `∂M × {0, 1}`.
   quadrant, the depth of a point counts the vanishing coordinates of its image in any chart.
 * `ModelWithCorners.depth_eq_card_filter_chartAt`: the same count in a preferred chart, as the
   cardinality of a finset.
+* `ModelWithCorners.depth_eq_of_forall_chartAt_apply_eq_zero_iff`: two points at which the same
+  coordinates vanish in a preferred chart have the same depth.
 * `ModelWithCorners.finrank_sub_depth_le_of_mfderiv_injective`: a map with injective differential
   does not decrease the dimension of the largest linear subspace in the cone.
 * `IsLocalDiffeomorphAt.depth_eq`, `Diffeomorph.depth_eq`: (local) diffeomorphisms preserve the
@@ -505,6 +507,18 @@ theorem depth_eq_card_filter_chartAt_of_range_eq (hr : r ≠ 0)
     OpenPartialHomeomorph.extend_coe, Function.comp_apply,
     depthAt_eq_natCard_of_range_eq hJ (mem_range_self _), Nat.card_eq_fintype_card,
     Fintype.card_subtype]
+
+/-- On a `C^r` manifold, `r ≠ 0`, over a model whose range is cut out by the nonnegativity of the
+coordinates of `S`, two points of the source of the preferred chart at `x` have the same depth if
+the same coordinates of `S` vanish at their images in that chart. -/
+theorem depth_eq_of_forall_chartAt_apply_eq_zero_iff (hr : r ≠ 0)
+    (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) {x y z : M} (hy : y ∈ (chartAt H x).source)
+    (hz : z ∈ (chartAt H x).source)
+    (h : ∀ i ∈ S, J (chartAt H x y) i = 0 ↔ J (chartAt H x z) i = 0) : J.depth y = J.depth z := by
+  classical
+  rw [depth_eq_card_filter_chartAt_of_range_eq hr hJ hy,
+    depth_eq_card_filter_chartAt_of_range_eq hr hJ hz]
+  exact congrArg _ (Finset.filter_congr fun i _ ↦ and_congr_right (h i))
 
 end Region
 

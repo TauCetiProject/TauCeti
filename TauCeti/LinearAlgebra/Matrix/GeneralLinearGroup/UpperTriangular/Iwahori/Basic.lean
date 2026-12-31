@@ -37,6 +37,12 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.iwahori`, `TauCeti.iwahoriOne`: the subgroups `Iw` and `Iw₁` of `GL_m(R)`.
 * `TauCeti.comap_generalLinearGroupMap_residue_upperTriangularGroup`: `Iw` is the preimage of
   the upper-triangular subgroup of `GL_m(k)`.
+* `TauCeti.comap_generalLinearGroupMap_iwahori`, `TauCeti.map_map_algebraMap_iwahori_le`: `Iw` is
+  the preimage of `Iw` under a local homomorphism of local rings, and such a homomorphism maps `Iw`
+  into `Iw`, also inside `GL_m` of algebras over the two rings.
+* `TauCeti.map_iwahori_of_surjective`, `TauCeti.map_map_algebraMap_iwahori_of_surjective`: a
+  surjective homomorphism of local rings maps `Iw` onto `Iw`, also inside `GL_m` of algebras over
+  the two rings.
 * `TauCeti.index_iwahori`: `[GL_m(R) : Iw]` is the index of the upper-triangular subgroup of
   `GL_m(k)`.
 * `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
@@ -132,6 +138,57 @@ theorem comap_generalLinearGroupMap_residue_upperUnitriangularGroup :
     (upperUnitriangularGroup m (ResidueField R)).comap (GeneralLinearGroup.map (residue R)) =
       iwahoriOne m R := by
   rw [comap_generalLinearGroupMap_upperUnitriangularGroup, ker_residue]
+
+/-- The kernel of change of scalars to a nontrivial ring is contained in the standard Iwahori. -/
+theorem _root_.RingHom.ker_map_le_iwahori {S : Type*} [CommRing S] [Nontrivial S] (f : R →+* S) :
+    (GeneralLinearGroup.map f : GL m R →* GL m S).ker ≤ iwahori m R := by
+  refine (MonoidHom.ker_le_comap _ (upperTriangularGroup m S)).trans ?_
+  rw [comap_generalLinearGroupMap_upperTriangularGroup]
+  exact upperTriangularCongruenceSubgroup_mono (IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top f))
+
+/-- The preimage of the Iwahori subgroup under entrywise application of a local homomorphism of
+local rings is the Iwahori subgroup. -/
+theorem comap_generalLinearGroupMap_iwahori {S : Type*} [CommRing S] [IsLocalRing S] (f : R →+* S)
+    [IsLocalHom f] : (iwahori m S).comap (GeneralLinearGroup.map f) = iwahori m R := by
+  rw [iwahori, comap_generalLinearGroupMap_upperTriangularCongruenceSubgroup, maximalIdeal_comap]
+
+/-- A surjective homomorphism of local rings maps the Iwahori subgroup onto the Iwahori subgroup. -/
+theorem map_iwahori_of_surjective {S : Type*} [CommRing S] [IsLocalRing S] {f : R →+* S}
+    (hf : Function.Surjective f) :
+    (iwahori m R).map (GeneralLinearGroup.map f) = iwahori m S := by
+  have : IsLocalHom f := .of_surjective f hf
+  rw [iwahori, ← maximalIdeal_comap f, map_upperTriangularCongruenceSubgroup_comap hf]
+
+/-- Let `K` and `L` be algebras over local rings `R` and `S`, for instance their fraction fields,
+and let `g : K → L` extend a local homomorphism `f : R → S`. Then `g` maps the Iwahori subgroup of
+`GL_m(R)`, as a subgroup of `GL_m(K)`, into the one of `GL_m(S)`, as a subgroup of `GL_m(L)`. If `f`
+is surjective, the image is the whole subgroup
+(`TauCeti.map_map_algebraMap_iwahori_of_surjective`). -/
+theorem map_map_algebraMap_iwahori_le {S K L : Type*} [CommRing S] [IsLocalRing S]
+    [CommRing K] [Algebra R K] [CommRing L] [Algebra S L] {f : R →+* S} [IsLocalHom f] {g : K →+* L}
+    (hg : ∀ x, g (algebraMap R K x) = algebraMap S L (f x)) :
+    ((iwahori m R).map (GeneralLinearGroup.map (algebraMap R K))).map (GeneralLinearGroup.map g) ≤
+      (iwahori m S).map (GeneralLinearGroup.map (algebraMap S L)) := by
+  have h : g.comp (algebraMap R K) = (algebraMap S L).comp f := RingHom.ext hg
+  rw [Subgroup.map_map, ← GeneralLinearGroup.map_comp, h, GeneralLinearGroup.map_comp,
+    ← Subgroup.map_map]
+  exact Subgroup.map_mono <|
+    Subgroup.map_le_iff_le_comap.2 (comap_generalLinearGroupMap_iwahori f).ge
+
+/-- Let `K` and `L` be algebras over local rings `R` and `S`, for instance their fraction fields,
+and let `g : K → L` extend a surjective homomorphism `f : R → S`. Then `g` maps the Iwahori
+subgroup of `GL_m(R)`, as a subgroup of `GL_m(K)`, onto the one of `GL_m(S)`, as a subgroup of
+`GL_m(L)`. In particular the Iwahori subgroup is stable under an endomorphism of `K` which
+restricts to a surjective endomorphism of `R`, such as a Frobenius lift
+(`TauCeti.IsLocalRing.surjective_of_residue_eq_pow`). -/
+theorem map_map_algebraMap_iwahori_of_surjective {S K L : Type*} [CommRing S] [IsLocalRing S]
+    [CommRing K] [Algebra R K] [CommRing L] [Algebra S L] {f : R →+* S} {g : K →+* L}
+    (hg : ∀ x, g (algebraMap R K x) = algebraMap S L (f x)) (hf : Function.Surjective f) :
+    ((iwahori m R).map (GeneralLinearGroup.map (algebraMap R K))).map (GeneralLinearGroup.map g) =
+      (iwahori m S).map (GeneralLinearGroup.map (algebraMap S L)) := by
+  have h : g.comp (algebraMap R K) = (algebraMap S L).comp f := RingHom.ext hg
+  rw [← map_iwahori_of_surjective hf, Subgroup.map_map, Subgroup.map_map,
+    ← GeneralLinearGroup.map_comp, ← GeneralLinearGroup.map_comp, h]
 
 /-- The index of the Iwahori subgroup in `GL_m(R)` is the index of the upper-triangular subgroup
 in `GL_m` of the residue field. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Basic
+public import Mathlib.ModelTheory.LanguageMap
 public import Mathlib.Data.Set.Lattice.Image
 public import Mathlib.Basic.Countable.Basic
 
@@ -32,6 +32,8 @@ are the translations of the symbols shared by the two formulas (`relSym_inter`).
 
 * `FirstOrder.Language.GraphRelation`: the relation symbols of the graph language.
 * `FirstOrder.Language.graphLanguage`: the graph language, which is relational.
+* `FirstOrder.Language.graphLanguageEquiv`: a relational language is equivalent to its graph
+  language by sending each relation symbol to its base symbol.
 * `FirstOrder.Language.graphExpansion`: the graph expansion of an `L`-structure.
 * `FirstOrder.Language.baseRelSym`, `FirstOrder.Language.graphRelSym`: the graph-language symbol
   of a relation symbol and of a function symbol of `L`, as arity-tagged symbols.
@@ -87,6 +89,33 @@ abbrev graphLanguage : Language.{u, max u v} where
 
 instance isRelational_graphLanguage : L.graphLanguage.IsRelational :=
   fun _ => inferInstanceAs (IsEmpty PEmpty)
+
+/-- The graph language of a relational language is equivalent to the original language:
+each relation symbol is sent to its base symbol. -/
+def graphLanguageEquiv [L.IsRelational] : L ≃ᴸ L.graphLanguage where
+  toLHom := ⟨fun {_} f => isEmptyElim f, fun {_} R => .base R⟩
+  invLHom := ⟨fun {_} f => PEmpty.elim f, fun {_} R =>
+    match R with
+    | .base r => r
+    | .graph f => isEmptyElim f⟩
+  left_inv := LHom.funext (funext fun _ => Subsingleton.elim _ _) (funext fun _ => rfl)
+  right_inv := by
+    refine LHom.funext (funext fun _ => Subsingleton.elim _ _) (funext fun n => funext ?_)
+    rintro (R | f)
+    · rfl
+    · exact isEmptyElim f
+
+/-- The forward map of `graphLanguageEquiv` sends each relation to its base symbol. -/
+@[simp]
+theorem graphLanguageEquiv_toLHom_onRelation [L.IsRelational] {n : ℕ} (R : L.Relations n) :
+    L.graphLanguageEquiv.toLHom.onRelation R = GraphRelation.base R :=
+  (rfl)
+
+/-- The inverse of `graphLanguageEquiv` recovers the original relation from its base symbol. -/
+@[simp]
+theorem graphLanguageEquiv_invLHom_onRelation_base [L.IsRelational] {n : ℕ}
+    (R : L.Relations n) : L.graphLanguageEquiv.invLHom.onRelation (GraphRelation.base R) = R :=
+  (rfl)
 
 variable {L}
 

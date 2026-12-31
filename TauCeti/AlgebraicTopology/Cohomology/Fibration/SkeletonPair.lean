@@ -39,6 +39,8 @@ page is the page numbered `1`, and the classical position `(s, t)` is the positi
 
 ## Main results
 
+* `TauCeti.TopCat.isZero_singularCohomology_preimageSkeletonPair_of_lt`: for a Serre fibration,
+  `Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R, M) = 0` below the cell dimension `n`.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_inv_comp_d`: the
   first differential is the connecting map of the triple of the preimages of the skeleta.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso_inv_comp_d`: the
@@ -156,6 +158,17 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_inv_com
     (preimageSkeleton_eq_preimage_skeletonLT p (n + 1 + 1) _ (by lia)) m _ rfl,
     eqToHom_refl, Category.id_comp]
   simp only [eqToHom_trans_assoc]
+
+/-- **The skeletal pairs of a Serre fibration have no cohomology below the cell dimension**:
+`Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R, M) = 0` for `m < n`. -/
+theorem isZero_singularCohomology_preimageSkeletonPair_of_lt (hp : serreFibrations p) (n : ℕ)
+    {m : ℕ} (hm : m < n) :
+    IsZero ((preimageSkeletonPair p C n).singularCohomology (ModuleCat.of R R) k M m) := by
+  have h := isZero_singularCohomology_preimageSkeleton hp R k M C (n : ℤ) m (by lia)
+  rwa [TopPair.ofInclusion_congr _
+    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
+    (preimageSkeleton_eq_preimage_skeletonLT p n _ rfl)
+    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) _ (by lia))] at h
 
 end SkeletonPair
 

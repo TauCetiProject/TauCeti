@@ -62,8 +62,10 @@ def Linearization.ofDescentData {I : Type*} (D : modulesPseudofunctor.DescentDat
     (i : I) : Linearization G X (D.obj i) where
   iso := D.iso (γ[G,X].left ≫ p) γ[G,X].left (snd G X).left rfl hp.symm
   -- The proofs by tactics are elaborated last, so that the maps are those of the goal.
-  cocycle := D.pullHom_comp_pullHom_of_eq_hom (by exact hp) (by rfl) _ _ _ _ _ _
-  unit := D.pullHom_eq_id_of_eq_hom (by exact hp) (by rfl) _ _
+  cocycle := (modulesPullHom_comp_modulesPullHom_eq_iff _ _ _).mpr
+    (D.pullHom_comp_pullHom_of_eq_hom (by exact hp) (by rfl) _ _ _ _ _ _)
+  unit := (modulesPullHom_eq_id_iff _).mpr
+    (D.pullHom_eq_id_of_eq_hom (by exact hp) (by rfl) _ _)
 
 /-- The isomorphism of the linearisation given by a descent datum is its transition isomorphism. -/
 @[simp]

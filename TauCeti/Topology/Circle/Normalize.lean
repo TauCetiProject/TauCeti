@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Path
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -60,11 +61,15 @@ vanish somewhere and is continuous wherever they do not.
 * `Complex.continuousAt_circleDirection`, `ContinuousOn.circleDirection`: the direction is
   continuous away from `0`.
 * `ContinuousMap.normalizeToCircle_apply`: radial normalization is the pointwise direction.
+* `ContinuousMap.homotopic_of_circleDirection_homotopy` gives a homotopy between the normalized
+  endpoints of a nowhere-zero complex family.
 -/
 
 public section
 
 noncomputable section
+
+open scoped unitInterval
 
 namespace ContinuousMap
 
@@ -240,6 +245,14 @@ variable {X : Type*} [TopologicalSpace X]
 theorem normalizeToCircle_apply (f : C(X, ℂ)) (hf : ∀ x, f x ≠ 0) (x : X) :
     f.normalizeToCircle hf x = (f x).circleDirection :=
   Circle.ext <| by rw [coe_normalizeToCircle_apply, Complex.coe_circleDirection (hf x)]
+
+/-- The endpoint directions of a nowhere-zero continuous complex family are homotopic. -/
+theorem homotopic_of_circleDirection_homotopy (F : C(I × X, ℂ)) (hne : ∀ w, F w ≠ 0)
+    {f g : C(X, Circle)} (h₀ : ∀ z, f z = (F (0, z)).circleDirection)
+    (h₁ : ∀ z, g z = (F (1, z)).circleDirection) : f.Homotopic g :=
+  ⟨{ toContinuousMap := F.normalizeToCircle hne
+     map_zero_left := fun z ↦ (F.normalizeToCircle_apply hne (0, z)).trans (h₀ z).symm
+     map_one_left := fun z ↦ (F.normalizeToCircle_apply hne (1, z)).trans (h₁ z).symm }⟩
 
 end ContinuousMap
 

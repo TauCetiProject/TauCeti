@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.MonomialOrder
+public import TauCeti.Data.Finsupp.MonomialOrder.Basic
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Algebra.Order.Monoid.Prod
-public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Algebra.Order.Group.Equiv
 
 /-!
@@ -21,7 +20,7 @@ weights and infinitely many variables. It can therefore be used with polynomial 
 and Gröbner bases, while retaining the maximal-weight convention for initial forms.
 
 The construction embeds exponents into the lexicographic product of their weight and their
-original ordered exponent. Both factors are well ordered.
+original ordered exponent (`MonomialOrder.ofLeftInverse`). Both factors are well ordered.
 
 ## References
 
@@ -38,38 +37,30 @@ namespace MonomialOrder
 variable {σ : Type*}
 
 /-- Compare nonnegative integral weights first, breaking ties using `m`. -/
-noncomputable def weightRefinement (m : MonomialOrder σ) (w : σ → ℕ) : MonomialOrder σ := by
-  let f : (σ →₀ ℕ) →+ (ℕ ×ₗ m.syn) :=
-    (toLexAddEquiv (ℕ × m.syn)).toAddMonoidHom.comp
-      ((weight w).prod m.toSyn.toAddMonoidHom)
-  exact
-    { syn := AddMonoidHom.mrange f
-      isOrderedAddMonoid_syn :=
-        { add_le_add_left := fun a b h c ↦
-            add_le_add_left (α := ℕ ×ₗ m.syn) h c.val }
-      toSyn := AddEquiv.ofLeftInverse' f (g := fun x ↦ m.toSyn.symm (ofLex x).2)
-        (fun a ↦ m.toSyn.symm_apply_apply a)
-      toSyn_monotone := by
-        intro a b hab
-        apply Prod.Lex.le_iff.2
-        have hw : weight w a ≤ weight w b := by
-          obtain ⟨c, rfl⟩ := exists_add_of_le hab
-          simp
-        rcases lt_or_eq_of_le hw with h | h
-        · exact Or.inl h
-        · exact Or.inr ⟨h, m.toSyn_monotone hab⟩ }
+noncomputable def weightRefinement (m : MonomialOrder σ) (w : σ → ℕ) : MonomialOrder σ :=
+  ofLeftInverse
+    ((toLexAddEquiv (ℕ × m.syn)).toAddMonoidHom.comp ((weight w).prod m.toSyn.toAddMonoidHom))
+    (fun x ↦ m.toSyn.symm (ofLex x).2) m.toSyn.symm_apply_apply <| by
+      intro a b hab
+      apply Prod.Lex.le_iff.2
+      have hw : weight w a ≤ weight w b := by
+        obtain ⟨c, rfl⟩ := exists_add_of_le hab
+        simp
+      rcases lt_or_eq_of_le hw with h | h
+      · exact Or.inl h
+      · exact Or.inr ⟨h, m.toSyn_monotone hab⟩
 
 /-- The weak comparison in a weight refinement. -/
 theorem weightRefinement_le_iff (m : MonomialOrder σ) (w : σ → ℕ) {a b : σ →₀ ℕ} :
     a ≼[m.weightRefinement w] b ↔
       weight w a < weight w b ∨ weight w a = weight w b ∧ a ≼[m] b :=
-  Prod.Lex.le_iff
+  (ofLeftInverse_le_iff ..).trans Prod.Lex.le_iff
 
 /-- The strict comparison in a weight refinement. -/
 theorem weightRefinement_lt_iff (m : MonomialOrder σ) (w : σ → ℕ) {a b : σ →₀ ℕ} :
     a ≺[m.weightRefinement w] b ↔
       weight w a < weight w b ∨ weight w a = weight w b ∧ a ≺[m] b :=
-  Prod.Lex.lt_iff
+  (ofLeftInverse_lt_iff ..).trans Prod.Lex.lt_iff
 
 /-- A comparison in the refined order never decreases weight. -/
 theorem weight_le_of_weightRefinement_le (m : MonomialOrder σ) (w : σ → ℕ)

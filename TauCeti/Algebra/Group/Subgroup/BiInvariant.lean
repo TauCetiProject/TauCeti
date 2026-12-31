@@ -23,6 +23,7 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 ## Main results
 
 * `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
+* `Subgroup.biInvariant_iff_forall_mul_eq`: the two one-sided invariances.
 * `Subgroup.biInvariant_bot`, `Subgroup.biInvariant_top_iff`: the trivial and the full subgroup.
 * `Subgroup.BiInvariant.comp_eq_of_forall_mem_doubleCoset`: a map sending every `x` into its
   double coset `K x K` fixes every bi-invariant function.
@@ -70,6 +71,13 @@ theorem BiInvariant.mul_left (hf : K.BiInvariant f) (x : G) {a : G} (ha : a ∈ 
 theorem BiInvariant.mul_right (hf : K.BiInvariant f) (x : G) {b : G} (hb : b ∈ K) :
     f (x * b) = f x := by
   simpa using hf 1 ⟨b, hb⟩ x
+
+/-- A function is bi-invariant exactly when it is invariant under left translation and under right
+translation. -/
+theorem biInvariant_iff_forall_mul_eq :
+    K.BiInvariant f ↔ ∀ u ∈ K, ∀ x, f (u * x) = f x ∧ f (x * u) = f x :=
+  ⟨fun hf _ hu x ↦ ⟨hf.mul_left x hu, hf.mul_right x hu⟩, fun hf a b x ↦ by
+    rw [(hf b b.property _).2, (hf a a.property x).1]⟩
 
 /-- Every function is bi-invariant for the trivial subgroup. -/
 @[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by

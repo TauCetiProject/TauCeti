@@ -38,6 +38,8 @@ uniform symbol `b` (`IsUniform`) of order `m`, dropping the compact spatial supp
 * `uniformSharp`, `IsUniform.uniformSharp`, `coefficient_uniformSharp_congr`,
   `spatialDeriv_uniformSharp`, `frequencyDeriv_uniformSharp`: composition symbol, preservation of
   `IsUniform`, order independence, and Leibniz rules.
+* `IsUniformFamily.uniformSharp`: the composition symbols of uniform families are a uniform family,
+  that is, the estimates of `a # b` hold with constants depending only on those of `a` and `b`.
 * `IsUniformlySmoothing.uniformSharp_right`, `IsUniformlySmoothing.uniformSharp_left`,
   `IsUniformlySmoothing.isSmoothing_uniformSharp_left`: ideal closure under `uniformSharp`.
 * `quantizeSchwartzValue_uniformSharp`, `quantizeUniformCLM_uniformSharp`, `uniformSharp_eq_sharp`:
@@ -84,16 +86,17 @@ private def uniformCompCoeff (p : CoordinateSpace n × CoordinateSpace n) : V �
 
 variable {a b}
 
-private theorem IsUniform.exists_norm_uniformCompIntegrand_le (hb : b.IsUniform)
+private theorem IsUniformFamily.exists_norm_uniformCompIntegrand_le {ι : Type*}
+    {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m} (hb : IsUniformFamily b)
     {K : Set (CoordinateSpace n)}
-    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
-      ‖((Symbol.oneSubFrequencyLaplacian (m := m'))^[n + 1] a).coefficient (x, ξ)‖ ≤
+    (ha : ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
+      ‖((Symbol.oneSubFrequencyLaplacian (m := m'))^[n + 1] (a i)).coefficient (x, ξ)‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2)) (r : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η, ‖uniformCompIntegrand a b (x, ξ) η‖ ≤
+    ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ η, ‖uniformCompIntegrand (a i) (b i) (x, ξ) η‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
   obtain ⟨Ca, hCa0, hCa⟩ := ha
   obtain ⟨Cb, hCb0, hCb⟩ := hb.exists_norm_fourier_weightedSlice_le (r + |m'|)
-  refine ⟨Ca * 2 ^ (|m'| / 2) * (2 * π) ^ |m'| * Cb, by positivity, fun x hx ξ η ↦ ?_⟩
+  refine ⟨Ca * 2 ^ (|m'| / 2) * (2 * π) ^ |m'| * Cb, by positivity, fun i x hx ξ η ↦ ?_⟩
   have hshift := one_add_norm_smul_sq_rpow_le (c := 2 * π) (by linarith [Real.two_le_pi]) |m'| η
   rw [abs_abs] at hshift
   have hpeetre := (one_add_norm_add_sq_rpow_le_mul m' ξ ((2 * π) • η)).trans
@@ -102,9 +105,20 @@ private theorem IsUniform.exists_norm_uniformCompIntegrand_le (hb : b.IsUniform)
       (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by rw [← Real.rpow_add (by positivity)]; ring_nf
   have hη : (1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(r + |m'|) / 2) =
       (1 + ‖η‖ ^ 2) ^ (-r / 2) := by rw [← Real.rpow_add (by positivity)]; ring_nf
-  exact (opNorm_comp_le _ _).trans ((mul_le_mul ((hCa x hx _).trans
-    (mul_le_mul_of_nonneg_left hpeetre hCa0)) (hCb x ξ η) (norm_nonneg _)
+  exact (opNorm_comp_le _ _).trans ((mul_le_mul ((hCa i x hx _).trans
+    (mul_le_mul_of_nonneg_left hpeetre hCa0)) (hCb i x ξ η) (norm_nonneg _)
     (by positivity)).trans_eq (by rw [← hξ, ← hη]; ring))
+
+private theorem IsUniform.exists_norm_uniformCompIntegrand_le (hb : b.IsUniform)
+    {K : Set (CoordinateSpace n)}
+    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
+      ‖((Symbol.oneSubFrequencyLaplacian (m := m'))^[n + 1] a).coefficient (x, ξ)‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2)) (r : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η, ‖uniformCompIntegrand a b (x, ξ) η‖ ≤
+      C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) :=
+  let ⟨C, hC0, hC⟩ := (hb.isUniformFamily_const (ι := Unit)).exists_norm_uniformCompIntegrand_le
+    (a := fun _ ↦ a) (ha.imp fun _ hC ↦ ⟨hC.1, fun _ ↦ hC.2⟩) r
+  ⟨C, hC0, hC ()⟩
 
 private theorem IsUniform.continuous_uniformCompIntegrand (hb : b.IsUniform) :
     Continuous fun q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n ↦
@@ -152,18 +166,19 @@ private theorem IsUniform.continuous_uniformCompCoeff (hb : b.IsUniform) :
     continuous_snd.continuousAt.preimage_mem_nhds (Metric.closedBall_mem_nhds p₀.2 one_pos)]
     with p hp₁ hp₂ using .of_forall (hC p hp₁ hp₂)
 
-private theorem IsUniform.exists_norm_uniformCompCoeff_le (hb : b.IsUniform)
+private theorem IsUniformFamily.exists_norm_uniformCompCoeff_le {ι : Type*}
+    {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m} (hb : IsUniformFamily b)
     {K : Set (CoordinateSpace n)}
-    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
-      ‖((Symbol.oneSubFrequencyLaplacian (m := m'))^[n + 1] a).coefficient (x, ξ)‖ ≤
+    (ha : ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
+      ‖((Symbol.oneSubFrequencyLaplacian (m := m'))^[n + 1] (a i)).coefficient (x, ξ)‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2)) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
-      ‖uniformCompCoeff a b (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
+    ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
+      ‖uniformCompCoeff (a i) (b i) (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
   obtain ⟨C, hC0, hC⟩ := hb.exists_norm_uniformCompIntegrand_le ha ((n : ℝ) + 1)
   exact ⟨C * ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2),
-    mul_nonneg hC0 (integral_nonneg fun _ ↦ by positivity), fun x hx ξ ↦
+    mul_nonneg hC0 (integral_nonneg fun _ ↦ by positivity), fun i x hx ξ ↦
     (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
-      (C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall fun η ↦ hC x hx ξ η)).trans_eq
+      (C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall fun η ↦ hC i x hx ξ η)).trans_eq
       (by rw [integral_const_mul]; ring)⟩
 
 private theorem uniformCompIntegrand_eq_bilinear (a : Symbol n W U m') (b : Symbol n V W m)
@@ -300,27 +315,30 @@ private theorem contDiff_uniformCompCoeff (hb : b.IsUniform) :
       (ContDiff.sum fun j _ ↦ ((ih (a := frequencyDeriv j a) hb).add
         (ih (a := a) (hb.frequencyDeriv j))).const_smul (v.2 j))
 
-private theorem exists_bound_uniformCompCoeff (P : ∀ {m' : ℝ}, Symbol n W U m' → Prop)
-    (hPspatial : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (spatialDeriv j a))
-    (hPfrequency : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (frequencyDeriv j a))
+private theorem exists_bound_uniformCompCoeff {ι : Type*}
+    (P : ∀ {m' : ℝ}, (ι → Symbol n W U m') → Prop)
+    (hPspatial : ∀ {m' : ℝ} {a : ι → Symbol n W U m'}, P a → ∀ j, P fun i ↦ spatialDeriv j (a i))
+    (hPfrequency : ∀ {m' : ℝ} {a : ι → Symbol n W U m'}, P a →
+      ∀ j, P fun i ↦ frequencyDeriv j (a i))
     {K : Set (CoordinateSpace n)}
-    (hP : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
-      ‖((oneSubFrequencyLaplacian (m := m'))^[n + 1] a).coefficient (x, ξ)‖ ≤
+    (hP : ∀ {m' : ℝ} {a : ι → Symbol n W U m'}, P a → ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ,
+      ‖((oneSubFrequencyLaplacian (m := m'))^[n + 1] (a i)).coefficient (x, ξ)‖ ≤
         C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
-    (ha : P a) (hb : b.IsUniform) (α β : List (Fin n)) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (uniformCompCoeff a b) x ξ‖ ≤
+    {a : ι → Symbol n W U m'} {b : ι → Symbol n V W m} (ha : P a) (hb : IsUniformFamily b)
+    (α β : List (Fin n)) :
+    ∃ C, 0 ≤ C ∧ ∀ i, ∀ x ∈ K, ∀ ξ, ‖mixedDeriv α β (uniformCompCoeff (a i) (b i)) x ξ‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz (ι := Unit) 0 P hPspatial hPfrequency
-    (fun b ↦ (b ()).IsUniform) (fun hb j ↦ hb.spatialDeriv j) (fun hb j ↦ hb.frequencyDeriv j)
-    (fun a b _ _ ↦ uniformCompCoeff a (b ()))
-    (fun _ _ hb _ ↦ contDiff_uniformCompCoeff hb)
-    (fun _ _ hb j _ ↦ coordinateDeriv_fst_uniformCompCoeff hb j)
-    (fun _ _ hb j _ ↦ coordinateDeriv_snd_uniformCompCoeff hb j)
+  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz 0 P hPspatial hPfrequency
+    IsUniformFamily (fun hb j ↦ hb.spatialDeriv j) (fun hb j ↦ hb.frequencyDeriv j)
+    (fun a b _ i ↦ uniformCompCoeff (a i) (b i))
+    (fun _ _ hb i ↦ contDiff_uniformCompCoeff (hb.isUniform i))
+    (fun _ _ hb j i ↦ coordinateDeriv_fst_uniformCompCoeff (hb.isUniform i) j)
+    (fun _ _ hb j i ↦ coordinateDeriv_snd_uniformCompCoeff (hb.isUniform i) j)
     (fun _ ha _ hb ↦ by
       obtain ⟨C, hC0, hC⟩ := hb.exists_norm_uniformCompCoeff_le (hP ha)
-      exact ⟨C, hC0, fun _ x hx ξ ↦ by simpa only [sub_zero] using hC x hx ξ⟩)
-    a ha (b := fun _ ↦ b) hb α β
-  exact ⟨C, hC0, fun x hx ξ ↦ by simpa only [sub_zero] using hC () x hx ξ⟩
+      exact ⟨C, hC0, fun i x hx ξ ↦ by simpa only [sub_zero] using hC i x hx ξ⟩)
+    a ha hb α β
+  exact ⟨C, hC0, fun i x hx ξ ↦ by simpa only [sub_zero] using hC i x hx ξ⟩
 
 end Integrand
 
@@ -337,9 +355,13 @@ functions to `Op(a) ∘ Op(b)`. -/
 def uniformSharp (hb : b.IsUniform) : Symbol n V U (m' + m) where
   coefficient := uniformCompCoeff a b
   contDiff_coefficient := contDiff_uniformCompCoeff hb
-  exists_bound K hK := exists_bound_uniformCompCoeff (fun _ ↦ True) (fun _ _ ↦ trivial)
-    (fun _ _ ↦ trivial)
-    (fun {_} a' _ ↦ (oneSubFrequencyLaplacian^[n + 1] a').exists_bound_coefficient K hK) trivial hb
+  exists_bound K hK α β :=
+    let ⟨C, hC0, hC⟩ := exists_bound_uniformCompCoeff (ι := Unit) (fun _ ↦ True)
+      (fun _ _ ↦ trivial) (fun _ _ ↦ trivial)
+      (fun {_} a' _ ↦ ((oneSubFrequencyLaplacian^[n + 1] (a' ())).exists_bound_coefficient K
+        hK).imp fun _ hC ↦ ⟨hC.1, fun _ ↦ hC.2⟩) (a := fun _ ↦ a) trivial
+      hb.isUniformFamily_const α β
+    ⟨C, hC0, hC ()⟩
 
 theorem coefficient_uniformSharp (hb : b.IsUniform) (x ξ : CoordinateSpace n) :
     (a.uniformSharp b hb).coefficient (x, ξ) =
@@ -386,14 +408,23 @@ theorem frequencyDeriv_uniformSharp (hb : b.IsUniform) (j : Fin n) :
   rw [coefficient_add, Pi.add_apply, coefficient_inclusion,
     coefficient_inclusion, coefficient_frequencyDeriv_uniformSharp]
 
+/-- **Composition preserves uniform symbol estimates, with common constants.** If the symbol
+estimates of the families `aᵢ` and `bᵢ` hold with constants independent of the position and of `i`,
+so do those of the composition symbols `aᵢ # bᵢ`. -/
+theorem IsUniformFamily.uniformSharp {ι : Type*} {a : ι → Symbol n W U m'}
+    {b : ι → Symbol n V W m} (ha : IsUniformFamily a) (hb : IsUniformFamily b) :
+    IsUniformFamily fun i ↦ (a i).uniformSharp (b i) (hb.isUniform i) :=
+  isUniformFamily_iff.2 fun α β ↦ by
+  obtain ⟨C, -, hC⟩ := exists_bound_uniformCompCoeff IsUniformFamily
+    (fun ha' j ↦ ha'.spatialDeriv j) (fun ha' j ↦ ha'.frequencyDeriv j) (K := Set.univ)
+    (fun ha' ↦ (ha'.iterate_oneSubFrequencyLaplacian (n + 1)).exists_bound_coefficient.imp
+      fun _ hC ↦ ⟨hC.1, fun i x _ ξ ↦ hC.2 i x ξ⟩) ha hb α β
+  exact ⟨C, fun i x ξ ↦ hC i x (Set.mem_univ x) ξ⟩
+
 /-- **Composition preserves uniform symbol estimates.** -/
 theorem IsUniform.uniformSharp (ha : a.IsUniform) (hb : b.IsUniform) :
-    (a.uniformSharp b hb).IsUniform := isUniform_iff.2 fun α β ↦ by
-  obtain ⟨C, hC0, hC⟩ := exists_bound_uniformCompCoeff IsUniform (fun ha' j ↦ ha'.spatialDeriv j)
-    (fun ha' j ↦ ha'.frequencyDeriv j) (K := Set.univ)
-    (fun ha' ↦ (ha'.iterate_oneSubFrequencyLaplacian (n + 1)).exists_bound_coefficient.imp
-      fun _ hC ↦ ⟨hC.1, fun x _ ξ ↦ hC.2 x ξ⟩) ha hb α β
-  exact ⟨C, hC0, fun x ξ ↦ hC x (Set.mem_univ x) ξ⟩
+    (a.uniformSharp b hb).IsUniform :=
+  (ha.isUniformFamily_const.uniformSharp (ι := Unit) hb.isUniformFamily_const).isUniform ()
 
 theorem HasCompactSpatialSupport.uniformSharp (ha : a.HasCompactSpatialSupport) (hb : b.IsUniform) :
     (a.uniformSharp b hb).HasCompactSpatialSupport :=
