@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Operator.CodRestrict
 
 /-!
 # Homogeneous Besov norms from an arbitrary smooth homogeneous dyadic partition
@@ -109,12 +110,12 @@ private def weightedDyadicBlocksPi (ψ : ℤ → E → ℝ) :
 private theorem exists_lp_eq_weightedDyadicBlocksPi_and_norm_le (hψ : IsHomogeneousDyadicFamily ψ) :
     ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
       ∃ v : lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q,
-        (∀ j, (v j : 𝓢'(E, F)) = weightedDyadicBlocksPi ψ u j) ∧ ‖v‖ ≤ C * ‖u‖ := by
+        lp.toTemperedDistributionPi v = weightedDyadicBlocksPi ψ u ∧ ‖v‖ ≤ C * ‖u‖ := by
   obtain ⟨C, -, hC⟩ :=
     φ.isHomogeneousDyadicPartition_littlewoodPaley.exists_lp_eq_smul_and_norm_le (F := F) hψ s
   refine ⟨C, fun u ↦ ?_⟩
   obtain ⟨v, hv, hvn⟩ := hC u.weightedBlocks (coe_weightedBlocks_apply' u)
-  exact ⟨v, fun j ↦ by simpa [weightedDyadicBlocksPi, toDistrₗ_apply] using hv j,
+  exact ⟨v, funext fun j ↦ by simpa [weightedDyadicBlocksPi, toDistrₗ_apply] using hv j,
     by rwa [← norm_weightedBlocks]⟩
 
 /-- **The blocks of a homogeneous dyadic family on a homogeneous Besov space:** the continuous
@@ -124,8 +125,8 @@ seminorm of `\dot B^s_{p,q}`
 (`TauCeti.HomogeneousBesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`). -/
 def weightedDyadicBlocks (hψ : IsHomogeneousDyadicFamily ψ) :
     HomogeneousBesovSpace F φ s p q →L[ℂ] lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q :=
-  lp.liftToTemperedDistributionCLM (weightedDyadicBlocksPi ψ)
-    (exists_lp_eq_weightedDyadicBlocksPi_and_norm_le hψ)
+  (weightedDyadicBlocksPi ψ).mkContinuousCodRestrictOfInjective lp.toTemperedDistributionPi
+    lp.toTemperedDistributionPi_injective (exists_lp_eq_weightedDyadicBlocksPi_and_norm_le hψ)
 
 /-- The `j`-th entry of `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks` is the `Lᵖ` function
 `2^{js} ψⱼ(D) u`. -/
@@ -134,7 +135,9 @@ theorem coe_weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
     (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
     (weightedDyadicBlocks hψ u j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
-  simp [weightedDyadicBlocks, weightedDyadicBlocksPi, toDistrₗ_apply]
+  rw [← lp.toTemperedDistributionPi_apply, weightedDyadicBlocks,
+    LinearMap.mkContinuousCodRestrictOfInjective_comp_apply]
+  simp [weightedDyadicBlocksPi, toDistrₗ_apply]
 
 /-- The entries `2^{js} ψⱼ(D) u` characterise
 `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`. -/

@@ -133,9 +133,6 @@ function by a function of temperate growth multiplies the function pointwise
 * `lp.ext_toTemperedDistribution` and `lp.toTemperedDistributionPi`: an element of `ℓ^q(ι, Lᵖ)` is
   determined by the tempered distributions of its entries, which form an injective linear map
   into sequences of tempered distributions.
-* `lp.liftToTemperedDistributionCLM`: a linear map into sequences of tempered distributions whose
-  values are represented in `ℓ^q(ι, Lᵖ)`, with a norm bound, as a continuous linear map into
-  `ℓ^q(ι, Lᵖ)`.
 
 ## References
 
@@ -779,35 +776,5 @@ theorem toTemperedDistributionPi_apply (v : lp (fun _ : ι ↦ Lp F p μ) q) (j 
 theorem toTemperedDistributionPi_injective [FiniteDimensional ℝ E] :
     Function.Injective (toTemperedDistributionPi (ι := ι) (F := F) (μ := μ) (p := p) (q := q)) :=
   fun _ _ h ↦ ext_toTemperedDistribution fun j ↦ congrFun h j
-
-variable [FiniteDimensional ℝ E] [Fact (1 ≤ q)] {X : Type*} [SeminormedAddCommGroup X]
-  [NormedSpace ℂ X]
-
-/-- **Lifting a linear map to `ℓ^q(ι, Lᵖ)`.** Let `T` be a linear map from a seminormed space `X`
-into sequences of tempered distributions. If every `T x` is the sequence of entries of some
-`v ∈ ℓ^q(ι, Lᵖ)` with `‖v‖ ≤ C ‖x‖`, then `x ↦ v` is a continuous linear map `X → ℓ^q(ι, Lᵖ)`. -/
-noncomputable def liftToTemperedDistributionCLM (T : X →ₗ[ℂ] (ι → 𝓢'(E, F)))
-    (hT : ∃ C : ℝ, ∀ x, ∃ v : lp (fun _ : ι ↦ Lp F p μ) q,
-      (∀ j, (v j : 𝓢'(E, F)) = T x j) ∧ ‖v‖ ≤ C * ‖x‖) :
-    X →L[ℂ] lp (fun _ : ι ↦ Lp F p μ) q :=
-  have hmem (x : X) :
-      T x ∈ LinearMap.range (toTemperedDistributionPi (F := F) (μ := μ) (p := p) (q := q)) :=
-    let ⟨_, hC⟩ := hT
-    (hC x).imp fun _ hv ↦ funext hv.1
-  (LinearMap.codRestrictOfInjective T toTemperedDistributionPi toTemperedDistributionPi_injective
-    hmem).mkContinuousOfExistsBound <| hT.imp fun _ hC x ↦ by
-      obtain ⟨v, hv, hvn⟩ := hC x
-      rwa [toTemperedDistributionPi_injective
-        ((LinearMap.codRestrictOfInjective_comp_apply ..).trans (funext hv).symm)]
-
-/-- The entries of `lp.liftToTemperedDistributionCLM T hT x` are the tempered distributions
-`T x j`. -/
-@[simp]
-theorem coe_liftToTemperedDistributionCLM_apply {T : X →ₗ[ℂ] (ι → 𝓢'(E, F))}
-    (hT : ∃ C : ℝ, ∀ x, ∃ v : lp (fun _ : ι ↦ Lp F p μ) q,
-      (∀ j, (v j : 𝓢'(E, F)) = T x j) ∧ ‖v‖ ≤ C * ‖x‖) (x : X) (j : ι) :
-    (liftToTemperedDistributionCLM T hT x j : 𝓢'(E, F)) = T x j := by
-  rw [liftToTemperedDistributionCLM, LinearMap.mkContinuousOfExistsBound_apply,
-    ← toTemperedDistributionPi_apply, LinearMap.codRestrictOfInjective_comp_apply]
 
 end lp
