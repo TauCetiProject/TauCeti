@@ -55,7 +55,7 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 * `MeasureTheory.average_of_not_completeSpace`: `⨍ x, f x ∂μ = 0` when `¬CompleteSpace E`.
 * `MeasureTheory.average_undef`: `⨍ x, f x ∂μ = 0` when `¬Integrable f μ`.
 * `MeasureTheory.setAverage_singleton`: the average over a point of positive finite mass is the
-  value there.
+  value there, for a function with values in a Banach space.
 
 * `ConvexOn.map_average_le_of_monotoneOn_Ici`: for `g` almost everywhere at least `a` over a
   finite nonzero measure, `Φ (⨍ g) ≤ ⨍ Φ ∘ g` when `Φ` is convex and monotone on `[a, ∞)` and
@@ -162,7 +162,8 @@ theorem average_undef {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     ⨍ x, f x ∂μ = 0 := by
   rw [average_eq, integral_undef h, smul_zero]
 
-/-- The average over a point of positive finite mass is the value there. -/
+/-- The average over a point of positive finite mass is the value there, for a function with values
+in a Banach space. -/
 theorem setAverage_singleton {α E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {t : α} (h : α → E)
     (h0 : μ {t} ≠ 0) (htop : μ {t} ≠ ⊤) : ⨍ u in {t}, h u ∂μ = h t := by

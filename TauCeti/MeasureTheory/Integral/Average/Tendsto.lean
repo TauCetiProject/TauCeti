@@ -28,12 +28,13 @@ Continuity at a point also makes the average norm of the deviation over shrinkin
 zero, for any measure, and upper semicontinuity at a point bounds the limit superior of the averages
 of an extended nonnegative function over shrinking balls by its value there.
 
-On a linear order, let `h` be integrable on an interval `(a, t]` of finite measure, with `a < t`.
-If `{t}` has positive mass, then the averages of `h` over the intervals `(s, t]` converge to its
-average over `{t}` as `s` increases to `t`. For values in a complete space this average is `h t`.
-If the order topology is second countable, then for a σ-finite measure and almost every `t`, if `t`
-has an immediate predecessor `p`, then `(p, t] = {t}` and the average of `h` over `(p, t]` is `h t`,
-with no integrability assumption.
+On a linear order with a first-countable order topology whose open sets are measurable, let `h` be
+integrable on an interval `(a, t]` of finite measure, with `a < t`. If `{t}` has positive mass, then
+the averages of `h` over the intervals `(s, t]` converge to its average over `{t}` as `s` increases
+to `t`. If `h` has values in a Banach space, this average is `h t`. If moreover the order topology
+is second countable, then for a σ-finite measure and almost every `t`, if `t` has an immediate
+predecessor `p`, then `(p, t] = {t}` and the average of `h` over `(p, t]` is `h t`, with no
+integrability assumption.
 
 ## Main results
 
@@ -51,12 +52,13 @@ with no integrability assumption.
 * `TauCeti.tendsto_measureReal_inter_of_monotone`, `TauCeti.tendsto_setAverage_inter_of_monotone`:
   along an increasing sequence of sets covering `s`, the measures of and averages over the pieces
   of `s` converge to those over `s`.
-* `MeasureTheory.IntegrableOn.tendsto_setAverage_Ioc_nhdsLT`: convergence of the averages over
-  `(s, t]` to the average over `{t}`, for a function integrable on some `(a, t]` of finite measure
-  and `{t}` of positive mass.
+* `MeasureTheory.IntegrableOn.tendsto_setAverage_Ioc_nhdsLT`: on a linear order with a
+  first-countable order topology, convergence of the averages over `(s, t]` to the average over
+  `{t}`, for a function integrable on some `(a, t]` of finite measure, with `a < t`, and `{t}` of
+  positive mass.
 * `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`: for a σ-finite measure on a linear order with a
-  second-countable order topology, the average over `(p, t]` is the value at `t`, for almost every
-  `t` with an immediate predecessor `p`.
+  second-countable order topology, the average over `(p, t]` of a function with values in a Banach
+  space is the value at `t`, for almost every `t` with an immediate predecessor `p`.
 -/
 
 public section
@@ -149,9 +151,10 @@ variable {R E : Type*} [MeasurableSpace R] {μ : Measure R} [NormedAddCommGroup 
 
 variable [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
 
-/-- **Averages over `(s, t]` at an atom.** If `h` is integrable on an interval `(a, t]` of finite
-measure and `t` is an atom, then the averages of `h` over `(s, t]` converge to its average over
-`{t}` as `s` increases to `t`. In a complete space the limit is `h t`, by
+/-- **Averages over `(s, t]` at an atom.** On a linear order with a first-countable order topology
+whose open sets are measurable, let `h` be integrable on an interval `(a, t]` of finite measure,
+with `a < t`. If `t` is an atom, then the averages of `h` over `(s, t]` converge to its average over
+`{t}` as `s` increases to `t`. If `h` has values in a Banach space, the limit is `h t`, by
 `MeasureTheory.setAverage_singleton`. -/
 theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [OpensMeasurableSpace R]
     [FirstCountableTopology R] (hh : IntegrableOn h (Ioc a t) μ) (hat : a < t)

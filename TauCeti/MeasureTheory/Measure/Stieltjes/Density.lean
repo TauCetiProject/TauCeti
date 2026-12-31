@@ -179,7 +179,9 @@ axis, and on `ℝ≥0` the backward shifts `t - ε n`, with `ε n > 0` convergin
 
 If `g t` is the limit of `(v t - v (p n t))⁻¹ • (f t - f (p n t))` whenever this limit exists and
 has norm at most one, then `f t - f s = ∫ u in (s, t], g u dv` for all `s ≤ t`. The value of `g` at
-the other times is not constrained: they form a null set for `dv`. -/
+the other times is not constrained: they form a null set for `dv`. For a function with a given
+density, without the Radon–Nikodým property, see
+`Monotone.ae_tendsto_inv_smul_sub_of_tendsto_nhdsLT`. -/
 theorem setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub (hF : HasRNP F)
     (hv_rc : IsRightContinuous v) (hfv : ∀ s t, s ≤ t → ‖f t - f s‖ ≤ v t - v s)
     {p : α → ι → ι} (hp : ∀ q t, q ⋖ t → ∀ᶠ n in l, p n t = q)
@@ -195,14 +197,8 @@ theorem setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub (hF : HasRNP F)
     (memLp_top_of_bound hm.aestronglyMeasurable 1 (.of_forall h1)).locallyIntegrable le_top
   rw [← hint s t hst]
   refine setIntegral_congr_ae measurableSet_Ioc ?_
-  filter_upwards [hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hloc hint,
-    hv.ae_inv_smul_sub_eq_of_covBy hv_rc fun q t hq ↦ hint q t hq.le] with u hu hup hus
-  refine hg u _ (h1 u) ?_
-  by_cases hcov : ∃ q, q ⋖ u
-  · obtain ⟨q, hq⟩ := hcov
-    refine tendsto_const_nhds.congr' ((hp q u hq).mono fun n hn ↦ ?_)
-    simp only [hn, hup q hq]
-  · exact hu.comp (hp' u hus.1.not_isMin (not_exists.1 hcov))
+  filter_upwards [hv.ae_tendsto_inv_smul_sub_of_tendsto_nhdsLT hv_rc hloc hint hp hp'] with u hu _
+  exact hg u _ (h1 u) hu
 
 end Limit
 

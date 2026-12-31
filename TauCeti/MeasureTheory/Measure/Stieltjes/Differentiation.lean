@@ -18,11 +18,11 @@ import TauCeti.Probability.Process.HittingTime.InverseClock
 # Differentiation from the left for Stieltjes measures
 
 Let `f` be a Stieltjes function on a time axis which is a conditionally complete linear order with a
-second-countable order topology, for instance `ℝ` or `ℝ≥0`, and let `h` be locally integrable for
-the Stieltjes measure `df`. For `df`-almost every time `t`, the averages of `h` over the intervals
-`(s, t]` converge to `h t` as `s` increases to `t`. The intervals lie on one side of `t` and `df`
-need not be doubling, so this is not an instance of the differentiation theorem for a Vitali family
-given by balls.
+second-countable order topology, for instance `ℝ` or `ℝ≥0`, and let `h` have values in a Banach
+space and be locally integrable for the Stieltjes measure `df`. For `df`-almost every time `t`, the
+averages of `h` over the intervals `(s, t]` converge to `h t` as `s` increases to `t`. The intervals
+lie on one side of `t` and `df` need not be doubling, so this is not an instance of the
+differentiation theorem for a Vitali family given by balls.
 
 The time axis may have gaps. If `p` is the immediate predecessor of `t` then no times increase
 strictly to `t`, and the statement is replaced by its discrete form, which holds for every σ-finite
@@ -33,7 +33,8 @@ It follows that a density is a derivative from the left. Let `v` be nondecreasin
 right-continuous, and let `g` have the locally integrable density `h` for `dv`, that is
 `g t - g s = ∫ u in (s, t], h u dv` for `s ≤ t`. Then for `dv`-almost every `t` the quotients
 `(v t - v s)⁻¹ • (g t - g s)` converge to `h t` as `s` increases to `t`, and the quotient at the
-immediate predecessor of `t`, if there is one, equals `h t`.
+immediate predecessor of `t`, if there is one, equals `h t`. So `h` can be computed from `g` and `v`
+along any times which approximate `t` from the left, and equal its predecessor if there is one.
 
 The proof has two parts. At an atom of `df` the averages converge by continuity of measures. The
 other times are considered in an interval `(a, b]`, and reached through the inverse `T x = inf {t ≥
@@ -45,8 +46,12 @@ line applies.
 ## Main results
 
 * `StieltjesFunction.ae_tendsto_setAverage_Ioc_nhdsLT`: convergence of the averages over `(s, t]`.
+* `StieltjesFunction.ae_tendsto_setAverage_Ioc_nhdsLT_of_integrableOn`: the same convergence at the
+  times of an interval `(a, b]`, for a function which is only integrable on this interval.
 * `Monotone.ae_tendsto_inv_smul_sub_nhdsLT`, `Monotone.ae_inv_smul_sub_eq_of_covBy`: a function with
   a density `h` for `dv` has the derivative `h` from the left, almost everywhere.
+* `Monotone.ae_tendsto_inv_smul_sub_of_tendsto_nhdsLT`: the density is the limit of the difference
+  quotients along times which approximate almost every time from the left.
 
 ## References
 
@@ -90,8 +95,11 @@ private theorem setAverage_Ioc_eq_slope [Nonempty R] (f : StieltjesFunction R) {
 
 variable [CompleteSpace E]
 
-/-- Differentiation from the left on an interval `(a, b]` on which the function is integrable. -/
-private theorem ae_tendsto_setAverage_Ioc_nhdsLT_of_integrableOn (f : StieltjesFunction R)
+/-- **Differentiation from the left on an interval.** If `h` has values in a Banach space and is
+integrable on `(a, b]` for the Stieltjes measure of `f`, then for almost every time `t` in `(a, b]`
+the averages of `h` over the intervals `(s, t]` converge to `h t` as `s` increases to `t`. Nothing
+is assumed on `h` outside `(a, b]`. -/
+theorem ae_tendsto_setAverage_Ioc_nhdsLT_of_integrableOn (f : StieltjesFunction R)
     {h : R → E} {a b : R} (hh : IntegrableOn h (Ioc a b) f.toMeasure) :
     ∀ᵐ t ∂f.toMeasure, t ∈ Ioc a b →
       Tendsto (fun s ↦ ⨍ u in Ioc s t, h u ∂f.toMeasure) (𝓝[<] t) (𝓝 (h t)) := by
@@ -126,11 +134,11 @@ private theorem ae_tendsto_setAverage_Ioc_nhdsLT_of_integrableOn (f : StieltjesF
     exact (hh.mono_set (Ioc_subset_Ioc_right hab.2)).tendsto_setAverage_Ioc_nhdsLT hab.1
       (by simp) h0
 
-/-- **Differentiation from the left for Stieltjes measures.** If `h` is locally integrable for the
-Stieltjes measure of `f`, then for almost every time `t` the averages of `h` over the intervals
-`(s, t]` converge to `h t` as `s` increases to `t`. The time axis need not have a least element. At
-a time without earlier times arbitrarily close to it the statement is void; see
-`MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`. -/
+/-- **Differentiation from the left for Stieltjes measures.** If `h` has values in a Banach space
+and is locally integrable for the Stieltjes measure of `f`, then for almost every time `t` the
+averages of `h` over the intervals `(s, t]` converge to `h t` as `s` increases to `t`. The time axis
+need not have a least element. At a time without earlier times arbitrarily close to it the statement
+is void; see `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`. -/
 theorem ae_tendsto_setAverage_Ioc_nhdsLT (f : StieltjesFunction R) {h : R → E}
     (hh : LocallyIntegrable h f.toMeasure) :
     ∀ᵐ t ∂f.toMeasure,
@@ -155,10 +163,11 @@ variable {ι F : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace 
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f h : ι → F} {v : ι → ℝ}
 
-/-- Let `v` be nondecreasing and right-continuous. If the jumps of `f` over the gaps `(p, t] = {t}`
-of the time axis are the integrals of `h` for the Stieltjes measure of `v`, as when `h` is a density
-of `f`, then at almost every time `t` with an immediate predecessor `p`, the quotient
-`(v t - v p)⁻¹ • (f t - f p)` is `h t`. Closed intervals need not be compact. -/
+/-- Let `v` be nondecreasing and right-continuous, and let `f` and `h` have values in a Banach
+space. If the jumps of `f` over the gaps `(p, t] = {t}` of the time axis are the integrals of `h`
+for the Stieltjes measure of `v`, as when `h` is a density of `f`, then at almost every time `t`
+with an immediate predecessor `p`, the quotient `(v t - v p)⁻¹ • (f t - f p)` is `h t`. Closed
+intervals need not be compact. -/
 theorem ae_inv_smul_sub_eq_of_covBy {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
     [CompleteSpace F] {f h : ι → F} {v : ι → ℝ} (hv : Monotone v) (hv_rc : IsRightContinuous v)
@@ -178,9 +187,9 @@ private theorem setAverage_Ioc_eq_inv_smul_sub (hv : Monotone v) (hv_rc : IsRigh
   rw [setAverage_eq, hf s t hst, hv.measureReal_stieltjesMeasureOfMono_Ioc hv_rc hst]
 
 /-- **Derivative from the left with respect to a clock.** Let `v` be nondecreasing and
-right-continuous. If `f` has a locally integrable density `h` for the Stieltjes measure of `v`, then
-at almost every time `t` the quotients `(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s`
-increases to `t`. -/
+right-continuous, and let `f` have values in a Banach space. If `f` has a locally integrable density
+`h` for the Stieltjes measure of `v`, then at almost every time `t` the quotients
+`(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s` increases to `t`. -/
 theorem ae_tendsto_inv_smul_sub_nhdsLT [CompleteSpace F] (hv : Monotone v)
     (hv_rc : IsRightContinuous v) (hh : LocallyIntegrable h (stieltjesMeasureOfMono v))
     (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s) :
@@ -193,5 +202,28 @@ theorem ae_tendsto_inv_smul_sub_nhdsLT [CompleteSpace F] (hv : Monotone v)
   refine ht.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact hv.setAverage_Ioc_eq_inv_smul_sub hv_rc hf (le_of_lt hs)
+
+/-- **A density as a limit of difference quotients along approximating times.** Let `v` be
+nondecreasing and right-continuous, and let `f` have values in a Banach space and a locally
+integrable density `h` for the Stieltjes measure of `v`. Let `p n t` be times approximating `t`
+along a filter: `p n t` is eventually the immediate predecessor of `t` if there is one, and it
+converges to `t` strictly from the left if `t` is not minimal and has no predecessor. Then at almost
+every time `t` the quotients `(v t - v (p n t))⁻¹ • (f t - f (p n t))` converge to `h t`. Nothing is
+assumed at the initial time, if there is one: it has no mass. -/
+theorem ae_tendsto_inv_smul_sub_of_tendsto_nhdsLT [CompleteSpace F] (hv : Monotone v)
+    (hv_rc : IsRightContinuous v) (hh : LocallyIntegrable h (stieltjesMeasureOfMono v))
+    (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s)
+    {α : Type*} {l : Filter α} {p : α → ι → ι} (hp : ∀ q t, q ⋖ t → ∀ᶠ n in l, p n t = q)
+    (hp' : ∀ t, ¬ IsMin t → (∀ q, ¬ q ⋖ t) → Tendsto (p · t) l (𝓝[<] t)) :
+    ∀ᵐ t ∂stieltjesMeasureOfMono v,
+      Tendsto (fun n ↦ (v t - v (p n t))⁻¹ • (f t - f (p n t))) l (𝓝 (h t)) := by
+  filter_upwards [hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hh hf,
+    hv.ae_inv_smul_sub_eq_of_covBy hv_rc fun q t hq ↦ hf q t hq.le,
+    measure_eq_zero_iff_ae_notMem.1 (stieltjesMeasureOfMono_botSet v)] with t ht htp hbot
+  by_cases hcov : ∃ q, q ⋖ t
+  · obtain ⟨q, hq⟩ := hcov
+    refine tendsto_const_nhds.congr' ((hp q t hq).mono fun n hn ↦ ?_)
+    simp only [hn, htp q hq]
+  · exact ht.comp (hp' t (fun hmin ↦ hbot hmin.isBot) (not_exists.1 hcov))
 
 end Monotone

@@ -32,10 +32,11 @@ to `(a, b]`.
 ## Main results
 
 * `StieltjesFunction.preimage_hittingAfter_Ioi_Ioc_ae_eq`: the preimage of `(a, b]` under the
-  inverse clock is `(f a, f b]`, up to a null set.
+  inverse clock is `(f a, f b]`, up to a null set, for every measure on the levels without point
+  masses.
 * `StieltjesFunction.map_restrict_Ioc_hittingAfter_Ioi`, `StieltjesFunction.map_hittingAfter_Ioi`:
-  the image of Lebesgue measure under the inverse clock, on the levels between `f a` and `f b` and
-  on all levels.
+  the image of Lebesgue measure under the inverse clock, on the levels between `f a` and `f b`, and
+  on all the levels `s ≥ f ⊥` that `f` exceeds at some time.
 * `StieltjesFunction.lintegral_toMeasure_eq_lintegral_hittingAfter_Ioi`,
   `StieltjesFunction.integral_toMeasure_eq_integral_hittingAfter_Ioi`: the substitution formulas.
 * `StieltjesFunction.setLIntegral_Ioc_toMeasure_eq_setLIntegral_hittingAfter_Ioi`,
@@ -63,11 +64,12 @@ variable {R : Type*} [ConditionallyCompleteLinearOrder R] [TopologicalSpace R] [
 
 /-- **The preimage of an interval under the inverse clock.** Let `t₀ ≤ a`. The levels `s ≥ f t₀`
 that `f` exceeds at some time after `t₀`, and whose inverse `inf {t ≥ t₀ | s < f t}` is in `(a, b]`,
-form the interval `(f a, f b]`, up to a Lebesgue null set. -/
+form the interval `(f a, f b]`, up to a null set. This holds for Lebesgue measure and for every
+measure without point masses. -/
 theorem preimage_hittingAfter_Ioi_Ioc_ae_eq [Nonempty R] (f : StieltjesFunction R) {t₀ a : R}
-    (h₀ : t₀ ≤ a) (b : R) :
+    (h₀ : t₀ ≤ a) (b : R) {μ : Measure ℝ} [NullSingletonClass μ] :
     ((fun s ↦ (hittingAfter f (Ioi s) t₀).untopA) ⁻¹' Ioc a b ∩
-      {s | f t₀ ≤ s ∧ hittingAfter f (Ioi s) t₀ ≠ ⊤} : Set ℝ) =ᵐ[volume] Ioc (f a) (f b) := by
+      {s | f t₀ ≤ s ∧ hittingAfter f (Ioi s) t₀ ≠ ⊤} : Set ℝ) =ᵐ[μ] Ioc (f a) (f b) := by
   have hc := isRightContinuous_iff_continuousWithinAt_Ici.2 f.right_continuous
   filter_upwards [Ioo_ae_eq_Ioc (a := f a) (b := f b), Ioc_ae_eq_Icc (a := f a) (b := f b)]
     with s hIoo hIcc
