@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.Defs
-public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Vertical-strip asymptotic combinators
@@ -30,6 +29,8 @@ and `‖f z‖ ≤ C * ‖u z‖` (for `T ≤ |z.im|`) into both `IsBigO` forms 
 * `Asymptotics.isBigO_one_vertical_of_exists`, `Asymptotics.isBigO_one_vertical_strip_of_exists`,
   `Asymptotics.isBigO_inv_vertical_of_exists`, `Asymptotics.isBigO_inv_vertical_strip_of_exists`:
   `O(1)` and `O(|t|⁻¹)` specializations.
+* `Asymptotics.isBigO_norm_rpow_of_norm_le`: an everywhere valid bound by a multiple of
+  `(1 + ‖x‖) ^ p` is `O(‖x‖ ^ p)` at infinity, for every real `p`; on a vertical line, `x = Im z`.
 -/
 
 public section
@@ -107,5 +108,16 @@ theorem isBigO_inv_vertical_strip_of_exists {E : Type*} [Norm E] {s : Set ℝ}
   refine isBigO_vertical_strip_of_exists hs ⟨C, T, fun z hre ht ↦ ?_⟩
   rw [Real.norm_eq_abs, abs_inv, abs_abs, ← div_eq_mul_inv]
   exact hCT z hre ht
+
+/-- A function bounded by a multiple of `(1 + ‖x‖) ^ p` is `O(‖x‖ ^ p)` at infinity, for every
+real exponent `p`. -/
+theorem isBigO_norm_rpow_of_norm_le {E F : Type*} [SeminormedAddGroup E] [ProperSpace E] [Norm F]
+    {g : E → F} {C p : ℝ} (hg : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ p) :
+    g =O[cocompact E] fun x ↦ ‖x‖ ^ p := by
+  have h := (TauCeti.isTheta_one_add_rpow_rpow_atTop one_pos p).isBigO.comp_tendsto
+    (tendsto_norm_cocompact_atTop (E := E))
+  simp only [Function.comp_def, Real.rpow_one, one_mul] at h
+  exact (IsBigO.of_bound C (.of_forall fun x ↦ by
+    rw [Real.norm_of_nonneg (by positivity)]; exact hg x)).trans h
 
 end Asymptotics

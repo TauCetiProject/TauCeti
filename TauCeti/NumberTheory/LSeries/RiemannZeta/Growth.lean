@@ -52,6 +52,8 @@ the convexity exponent.
   every height.
 * `TauCeti.exists_norm_LFunctionTrivChar₁_one_le_rpow_of_norm_sub_le`: the same polynomial growth
   on closed discs of a fixed radius centred on a vertical line.
+* `TauCeti.exists_isBigO_riemannZeta_abs_rpow`: `ζ(σ + it) = O(|t| ^ B)` as `|t| → ∞`, uniformly
+  for `σ` in a bounded interval.
 
 ## References
 
@@ -260,5 +262,31 @@ theorem exists_norm_LFunctionTrivChar₁_one_le_rpow_of_norm_sub_le (σ₀ R : �
     · exact le_max_left _ _
   simpa only [one_mul] using le_mul_rpow_mul_rpow_of_norm_sub_le
     (zero_le_one.trans (le_max_right _ _)) zero_le_one (le_max_right _ _) hstrip hs₀ hw
+
+/-- On every vertical strip `a ≤ σ ≤ b` the Riemann zeta function has polynomial growth:
+`ζ(σ + it) = O(|t| ^ B)` as `|t| → ∞`, uniformly in `σ`, for some `B`. -/
+theorem exists_isBigO_riemannZeta_abs_rpow (a b : ℝ) :
+    ∃ B : ℝ, (fun q : ℝ × ℝ ↦ riemannZeta (q.1 + q.2 * I))
+      =O[𝓟 (Icc a b) ×ˢ cocompact ℝ] fun q ↦ |q.2| ^ B := by
+  obtain ⟨C, B, hC⟩ := exists_norm_LFunctionTrivChar₁_one_le_rpow a b
+  refine ⟨max B 0, .of_bound (|C| * 2 ^ max B 0) ?_⟩
+  filter_upwards [prod_mem_prod (mem_principal_self _)
+    (tendsto_norm_cocompact_atTop.eventually_ge_atTop (2 : ℝ))] with q ⟨hq₁, hq₂⟩
+  have ht : 2 ≤ |q.2| := hq₂
+  set s : ℂ := q.1 + q.2 * I with hs
+  have him : s.im = q.2 := by simp [hs]
+  have hs1 : 1 ≤ ‖s - 1‖ := by
+    have := abs_im_le_norm (s - 1)
+    rw [sub_im, one_im, sub_zero, him] at this
+    linarith
+  have hne : s ≠ 1 := sub_ne_zero.mp (norm_pos_iff.mp (one_pos.trans_le hs1))
+  have h := hC s (by simpa [hs] using hq₁.1) (by simpa [hs] using hq₁.2)
+  rw [LFunctionTrivChar₁_one_apply_of_ne_one hne, norm_mul, him] at h
+  rw [Real.norm_of_nonneg (by positivity), mul_assoc, ← Real.mul_rpow zero_le_two (abs_nonneg _)]
+  refine ((le_mul_of_one_le_left (norm_nonneg _) hs1).trans h).trans ?_
+  gcongr ?_ * ?_
+  · exact le_abs_self C
+  · exact (Real.rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)).trans
+      (Real.rpow_le_rpow (by linarith) (by linarith) (le_max_right _ _))
 
 end TauCeti

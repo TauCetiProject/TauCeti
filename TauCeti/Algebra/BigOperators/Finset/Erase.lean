@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Order.Interval.Finset.Defs
 
 /-!
@@ -50,6 +50,8 @@ product over the same interval of the subtype without that element, times the re
 * `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
   a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
   the other entries of `m`.
+* `Finset.prod_smul_sum_inv_smul`: `(∏ f) • ∑ (f k)⁻¹ • c k = ∑ (∏_{j ≠ k} f j) • c k`, that is,
+  clearing the denominators of a sum with nonzero denominators `f k`.
 -/
 
 public section
@@ -187,6 +189,22 @@ theorem prod_comp_eq_prod_erase {ι κ M : Type*} [Fintype ι] [Fintype κ] [Dec
   simpa [eq_comm] using Set.ext_iff.mp hrange i
 
 end Function.Injective
+
+namespace Finset
+
+/-- **Clearing denominators.** The sum of the `(f k)⁻¹ • c k`, multiplied by the product of all the
+nonzero denominators `f k`, is the sum of the `c k` multiplied by the products of the other
+denominators. -/
+theorem prod_smul_sum_inv_smul {ι K M : Type*} [DecidableEq ι] [CommGroupWithZero K]
+    [AddCommMonoid M] [DistribMulAction K M] {s : Finset ι} {f : ι → K} (c : ι → M)
+    (hf : ∀ k ∈ s, f k ≠ 0) :
+    (∏ k ∈ s, f k) • ∑ k ∈ s, (f k)⁻¹ • c k = ∑ k ∈ s, (∏ j ∈ s.erase k, f j) • c k := by
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [← Finset.prod_erase_mul s _ hk, mul_smul, smul_smul (f k), mul_inv_cancel₀ (hf k hk),
+    one_smul]
+
+end Finset
 
 namespace Fintype
 
