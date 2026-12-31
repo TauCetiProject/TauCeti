@@ -15,7 +15,8 @@ public import TauCeti.Combinatorics.Enumerative.LatticePoint.Parallelepiped
 
 A family `α` of vectors of natural numbers is a family of *quasigenerators* of a set
 `F ⊆ (ι → ℕ)` when the `αₖ` are linearly independent
-over `ℚ` and `F` is the simplicial monoid `M(α)` of the family. Linear independence makes `M(α)` the set of lattice points of the simplicial
+over `ℚ` and `F` is the simplicial monoid `M(α)` of the family.
+Linear independence makes `M(α)` the set of lattice points of the simplicial
 cone spanned by the `αₖ`, so a family of quasigenerators is a choice of one nonzero lattice point
 on each ray of that cone, up to the positive rational rescaling that replaces a lattice point by
 another lattice point of the same ray.
