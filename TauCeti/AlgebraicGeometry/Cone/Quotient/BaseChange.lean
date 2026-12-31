@@ -114,9 +114,8 @@ lemma eq_pullbackAction (m : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj 
       𝐒((GradedQuasicoherentAlgebra.pullback g).obj A))
     (h : IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
       (gradedRelativeSpecPullbackFst A g)) : m = pullbackAction F A g :=
-  _root_.CategoryTheory.AddModObj.ext_of_isCompatibleAlong
-    (fun T ↦ (bijective_map_comp_gradedRelativeSpecPullbackFst A g T).1) _ _ h
-    (isCompatibleAlong_pullbackAction F A g)
+  h.addModObj_unique (isCompatibleAlong_pullbackAction F A g)
+    fun T ↦ (bijective_map_comp_gradedRelativeSpecPullbackFst A g T).1
 
 end Action
 
@@ -257,7 +256,7 @@ theorem vertexCompBaseChangeIso_hom_as_app_toNatTrans_app [IsIso A.obj.toMon.one
           eqToHom (vertex_app_obj F A ((Over.map g).obj T)).symm := by
   have hk := vertexπCompBaseChangeIso_hom_as_app_toNatTrans_app h T
   rw [← baseChangeVertexIso_hom] at hk
-  exact StrongTrans.eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
+  exact StrongTrans.whiskerRightIso_eqToIso_trans_trans_eqToIso_hom_as_app_toNatTrans_app
     (i := vertexπCompBaseChangeIso h) (vertex_def _ _) (by rw [← vertex_def])
     (by rw [vertexCompBaseChangeIso]) (.mk (op T)) ((ofPresheaf.objEquiv (op T)).symm (toUnit T))
     (vertex_app_obj _ _ T) rfl (vertex_app_obj F A ((Over.map g).obj T)).symm rfl

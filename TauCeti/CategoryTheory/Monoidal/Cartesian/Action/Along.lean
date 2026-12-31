@@ -35,7 +35,7 @@ If `G` is a group object, a morphism which is multiplicative on points is unital
   multiplications, or additions, and the actions.
 * `TauCeti.CategoryTheory.ModObj.ofBijective`, `TauCeti.CategoryTheory.AddModObj.ofBijective`: the
   pulled-back action, with `TauCeti.CategoryTheory.ModObj.isCompatibleAlong_ofBijective`, and its
-  uniqueness `CategoryTheory.ModObj.ext_of_isCompatibleAlong`.
+  uniqueness `TauCeti.CategoryTheory.ModObj.IsCompatibleAlong.modObj_unique`.
 * `TauCeti.CategoryTheory.AddModObj.IsCompatibleAlong.smulVAddDistribClass`: the pulled-back action
   of an additive monoid object distributes over the action of a monoid object if the given action
   does.
@@ -85,11 +85,11 @@ most one action of `G'` on `X'` which is compatible with the action of `G` on `X
 @[to_additive
 /-- If the points of `X'` over `T` map injectively to the points of `X` over `P.obj T`, there is at
 most one action of `G'` on `X'` which is compatible with the action of `G` on `X`. -/]
-lemma _root_.CategoryTheory.ModObj.ext_of_isCompatibleAlong [MonObj G'] [MonObj G]
-    [ModObj G X] {p : P.obj G' ⟶ G} {q : P.obj X' ⟶ X}
-    (hq : ∀ T : D, Function.Injective fun x : T ⟶ X' ↦ P.map x ≫ q)
-    (m₁ m₂ : ModObj G' X') (h₁ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₁ _ _ p q)
-    (h₂ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₂ _ _ p q) : m₁ = m₂ := by
+lemma IsCompatibleAlong.modObj_unique [MonObj G'] [MonObj G] [ModObj G X] {p : P.obj G' ⟶ G}
+    {q : P.obj X' ⟶ X} {m₁ m₂ : ModObj G' X'}
+    (h₁ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₁ _ _ p q)
+    (h₂ : @IsCompatibleAlong _ _ _ _ _ _ _ _ _ _ _ _ m₂ _ _ p q)
+    (hq : ∀ T : D, Function.Injective fun x : T ⟶ X' ↦ P.map x ≫ q) : m₁ = m₂ := by
   -- compatibility at the universal point determines the action morphism
   have key (m : ModObj G' X') (h : IsCompatibleAlong p q) :
       P.map m.smul ≫ q = (P.map (fst G' X') ≫ p) • (P.map (snd G' X') ≫ q) := by
@@ -171,14 +171,15 @@ private lemma map_pointsMulAction_smul (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') �
 /-- **The pulled-back action.** If `p : P.obj G' ⟶ G` is unital and multiplicative on points and the
 points of `X'` over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then the
 action of `G` on `X` induces an action of `G'` on `X'`. It is the unique action for which `p` and
-`q` are compatible (`CategoryTheory.ModObj.ext_of_isCompatibleAlong`). If `G` is a group object, the
-first hypothesis follows from the second (`map_one_comp_of_map_mul_comp`). -/
+`q` are compatible (`TauCeti.CategoryTheory.ModObj.IsCompatibleAlong.modObj_unique`). If `G` is a
+group object, the first hypothesis follows from the second (`map_one_comp_of_map_mul_comp`). -/
 @[to_additive (attr := implicit_reducible) AddModObj.ofBijective
 /-- **The pulled-back action.** If `p : P.obj G' ⟶ G` preserves zero and is additive on points and
 the points of `X'` over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then
 the action of `G` on `X` induces an action of `G'` on `X'`. It is the unique action for which `p`
-and `q` are compatible (`CategoryTheory.AddModObj.ext_of_isCompatibleAlong`). If `G` is a group
-object, the first hypothesis follows from the second (`map_zero_comp_of_map_add_comp`). -/]
+and `q` are compatible (`TauCeti.CategoryTheory.AddModObj.IsCompatibleAlong.addModObj_unique`). If
+`G` is a group object, the first hypothesis follows from the second
+(`map_zero_comp_of_map_add_comp`). -/]
 noncomputable def ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
     (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p))
     (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) : ModObj G' X' :=

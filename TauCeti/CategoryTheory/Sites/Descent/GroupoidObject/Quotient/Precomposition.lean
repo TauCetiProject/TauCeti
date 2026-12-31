@@ -120,7 +120,7 @@ lemma ofObjectsCompToPrecompIso_hom_as_app_toNatTrans_app_arr {a : LocallyDiscre
       (ofPresheafPrecompCompPrecompToPseudofunctorIso_inv_as_app_toNatTrans_app_arr P G _).trans <|
         (congrArg ((G.precomp P).e.app a.as) hx.symm).trans
           (toPseudofunctor_eqToHom_arr (G := G.precomp P) _).symm
-  have h₂ := Cat.whiskerRight_comp_cancel_app
+  have h₂ := Cat.pasteSquareCancel_app
     (F.ofObjectsCompToPseudofunctorMapIso.hom.as.app a)
     ((ofPresheafPrecompCompPrecompToPseudofunctorIso P G).inv.as.app a)
     ((whiskerRightIso (eqToIso hE.symm) E.inv ≪≫ E.unit.symm).hom.as.app a) x
@@ -232,7 +232,7 @@ lemma πCompMapAlongIso_hom_as_app_toNatTrans_app {a : LocallyDiscrete Dᵒᵖ}
   rw [πCompMapAlongIso_def]
   -- composites, whiskerings and associators of modifications are computed componentwise by
   -- definition, so the component on the left is the left-hand side of the lemma in `Cat`
-  refine (Cat.whiskerLeft_comp_whiskerRight_app ((unitCompMapAlongIso J K P F).hom.as.app a)
+  refine (Cat.pasteSquareSquareTriangle_app ((unitCompMapAlongIso J K P F).hom.as.app a)
     ((ofObjectsCompToPrecompIso P F).hom.as.app a)
     ((P.op.toPseudofunctor.whiskerLeftComp (ofObjects G) (unit J G)).inv.as.app a) x).trans
       (congrArg (_ ≫ ·) ?_)

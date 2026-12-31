@@ -28,7 +28,7 @@ conditions (`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
 `Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), pasting a modification square with
 equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), the pasting of
 three squares (`Cat.pasteThreeSquares_app`) and of whiskered 2-cells
-(`Cat.whiskerLeft_comp_whiskerRight_app`, `Cat.whiskerRight_comp_cancel_app`), and the
+(`Cat.pasteSquareSquareTriangle_app`, `Cat.pasteSquareCancel_app`), and the
 condition on an invertible modification with unitor components from a composite of two such
 transformations to the identity
 (`Cat.rightUnitor_trans_leftUnitor_symm_comp_modification`). The statements quantify over
@@ -53,7 +53,7 @@ is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An inverti
 into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
 Composing an invertible modification with equalities of its source and target composes its
 components with transports
-(`Pseudofunctor.StrongTrans.eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app`).
+(`Pseudofunctor.StrongTrans.whiskerRightIso_eqToIso_trans_trans_eqToIso_hom_as_app_toNatTrans_app`).
 Compatibility of whiskered modifications with a `2`-cell, and the restriction of a `2`-cell along a
 strong transformation, can be checked on components
 (`Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff`,
@@ -198,7 +198,7 @@ lemma pasteThreeSquares_app {A B' C' D' E' F' G' H' : Cat.{v, u}} {v' : A ⟶ B'
 /-- The components in `Cat` of the pasting of a 2-cell `i : η ≫ m ⟶ t ≫ n`, whiskered by `o`, a
 2-cell `j : o ≫ t ⟶ c ≫ d ≫ k`, whiskered by `n`, and a 2-cell `l : k ≫ n ⟶ m'`, whiskered by `d`
 and `c`. -/
-lemma whiskerLeft_comp_whiskerRight_app {A B C D E₀ E H : Cat.{v, w}} {o : A ⟶ B} {η : B ⟶ C}
+lemma pasteSquareSquareTriangle_app {A B C D E₀ E H : Cat.{v, w}} {o : A ⟶ B} {η : B ⟶ C}
     {m : C ⟶ H} {t : B ⟶ E} {n : E ⟶ H} {c : A ⟶ D} {d : D ⟶ E₀} {k : E₀ ⟶ E}
     {m' : E₀ ⟶ H} (i : η ≫ m ⟶ t ≫ n) (j : o ≫ t ⟶ c ≫ d ≫ k) (l : k ≫ n ⟶ m') (x : A) :
     ((α_ _ _ _).hom ≫ o ◁ i ≫ (α_ _ _ _).inv ≫ j ▷ n ≫ (α_ _ _ _).hom ≫
@@ -210,7 +210,7 @@ lemma whiskerLeft_comp_whiskerRight_app {A B C D E₀ E H : Cat.{v, w}} {o : A �
 /-- The components in `Cat` of the 2-cell `o ≫ f ≫ i ⟶ c ≫ d ≫ k` obtained from 2-cells
 `α : o ≫ f ⟶ c ≫ o'` and `β : o' ⟶ d ≫ k ≫ h` by composing with `i` and cancelling `h ≫ i` with
 `u : h ≫ i ⟶ 𝟙 _`. -/
-lemma whiskerRight_comp_cancel_app {A B D E₀ E F : Cat.{v, w}} {o : A ⟶ B} {f : B ⟶ F} {i : F ⟶ E}
+lemma pasteSquareCancel_app {A B D E₀ E F : Cat.{v, w}} {o : A ⟶ B} {f : B ⟶ F} {i : F ⟶ E}
     {c : A ⟶ D} {o' : D ⟶ F} {d : D ⟶ E₀} {k : E₀ ⟶ E} {h : E ⟶ F}
     (α : o ≫ f ⟶ c ≫ o') (β : o' ⟶ d ≫ k ≫ h) (u : h ≫ i ⟶ 𝟙 _) (x : A) :
     ((α_ _ _ _).inv ≫ (α ≫ c ◁ β) ▷ i ≫ (α_ _ _ _).hom ≫ c ◁ ((α_ _ _ _).hom ≫
@@ -457,7 +457,7 @@ theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
 composed with equalities of its source and of its target. The composite `e` and the endpoints `y`
 and `z` of the component `k` of `i` are arguments with defining equations, so that the lemma applies
 by unification without unfolding the strong transformations. -/
-lemma eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
+lemma whiskerRightIso_eqToIso_trans_trans_eqToIso_hom_as_app_toNatTrans_app
     {K : Type u₁} [Bicategory.{w₁, v₁} K] {F₁ F₂ F₃ : K ⥤ᵖ Cat.{v, w}} {a a' : F₁ ⟶ F₂}
     {b : F₂ ⟶ F₃} {c c' : F₁ ⟶ F₃} {e : a ≫ b ≅ c} {i : a' ≫ b ≅ c'} (ha : a = a') (hc : c' = c)
     (he : e = Bicategory.whiskerRightIso (eqToIso ha) b ≪≫ i ≪≫ eqToIso hc) (U : K) (x : F₁.obj U)
