@@ -76,6 +76,11 @@ theorem of_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
   { toLocallyOfFiniteType := locallyOfFiniteType_of_comp f g
     toFormallyUnramified := FormallyUnramified.of_comp f g }
 
+/-- If a composite `f ≫ g` is unramified, so is `f`, for every morphism `g`. -/
+instance hasOfPostcompProperty_top :
+    MorphismProperty.HasOfPostcompProperty @Unramified.{u} ⊤ :=
+  ⟨fun f g _ (_ : Unramified (f ≫ g)) ↦ .of_comp f g⟩
+
 instance : MorphismProperty.IsStableUnderComposition @Unramified := by
   rw [unramified_eq]
   exact MorphismProperty.IsStableUnderComposition.inf

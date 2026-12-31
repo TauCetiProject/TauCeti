@@ -22,7 +22,7 @@ holds on every horizontal line of integration
 `ψₙ(X/√2) = exp(X²/4 + b²/2 - X b) / (√(2π) √(n! √π)) ∫ (b + i s)ⁿ exp(-s²/2 + i (b - X) s) ds`.
 
 The free height `b` of the line is what saddle-point asymptotics choose, for instance at the
-turning point (`TauCeti.tendsto_hermiteFunction_edge`).
+turning point (`TauCeti.tendsto_edgeHermiteFunction_self`).
 
 ## Main results
 

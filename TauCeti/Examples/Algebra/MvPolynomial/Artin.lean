@@ -7,7 +7,7 @@ module
 
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.MvPolynomial.Motzkin
-import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin
+import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin.Basic
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.Ring.SumsOfSquares
 import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands

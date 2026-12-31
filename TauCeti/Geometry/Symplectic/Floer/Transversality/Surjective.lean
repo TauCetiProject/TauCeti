@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.OpenStrip
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
 import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.MeasureTheory.Function.Lp.Dual.SupSpan
-import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # The universal linearized Floer operator on the cylinder and on the strip is onto
@@ -33,6 +33,12 @@ Since the range of `D_u` has finite codimension, finitely many Hamiltonian varia
 suffice
 (`exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top`, in the
 namespace `TauCeti.SymplecticForm`).
+More generally, any set of elements of `Lᵖ` spans it together with the range of `D_u`, as soon as
+the covector fields that annihilate the set and the range vanish on some nonempty open subset of
+the open strip
+(`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`): such a
+covector field annihilates the Hamiltonian variations over that subset. This serves other kinds of
+variations, such as those of `K_t`.
 This is the surjectivity of the universal operator on which the Sard–Smale construction of regular
 Floer data rests, for the free Hamiltonian directions of an inhomogeneous core. The exponents
 `p > 2` matter there: the nonlinear Floer section `TauCeti.SymplecticForm.floerSection` is defined
@@ -78,7 +84,8 @@ argument follow the Morse analogue
 * **Weak cokernel elements.** For a smooth map `ξ` with compact support in the open strip
   `ℝ × (0, 1)`, `D_u ξ` lies in the range of `D`: on the cylinder `ξ` periodizes to a test section
   (`TauCeti.CylinderSobolev.comp_fract_mem_testSection`) that agrees with `ξ` on the open strip,
-  which carries the strip measure (`TauCeti.StripSobolev.ae_mem_openStrip`). So `η` annihilates
+  which carries the strip measure (`TauCeti.StripSobolev.ae_mem_openStrip`); this is
+  `TauCeti.SymplecticForm.exists_floerSobolevOperator_ae_eq_floerLinearization`. So `η` annihilates
   `D_u ξ` for every such `ξ`, and every variation term supported in `W` over `U`: it is a weak
   cokernel element of the universal operator on the open strip. Such elements vanish
   (`ae_eq_zero_of_integral_floerLinearization_of_integral_floerOperator_add_sub` in the namespace
@@ -190,11 +197,6 @@ theorem hamiltonianVariations_mono {p : ℝ≥0∞} {W W' : Set ((ℝ × ℝ) ×
 
 end VariationTerm
 
-/-- Integrals over the strip are integrals over the open strip `ℝ × (0, 1)`. -/
-private theorem integral_stripMeasure (f : ℝ × ℝ → ℝ) :
-    ∫ z, f z ∂stripMeasure = ∫ z in univ ×ˢ Ioo (0 : ℝ) 1, f z := by
-  rw [stripMeasure_eq_restrict_univ_prod_Ioo]
-
 section Surjective
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -221,24 +223,12 @@ private theorem integral_floerOperator_add_sub_eq_zero (hU : IsOpen U)
   have h0 := hη _ (mem_hamiltonianVariations.2
     ⟨δK, h₁, h₂, h₃.trans inter_subset_left, hmem.coeFn_toLp⟩)
   -- Off `U`, hence off the open strip, the variation does not change the Floer operator.
-  rwa [integral_congr_ae (hmem.coeFn_toLp.mono fun z hz ↦ by rw [hz]), integral_stripMeasure,
+  rwa [integral_congr_ae (hmem.coeFn_toLp.mono fun z hz ↦ by rw [hz]),
+    stripMeasure_eq_restrict_univ_prod_Ioo,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
       beta_reduce
       rw [ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦ image_eq_zero_of_notMem_tsupport
         (f := uncurry δK) (x := (z, y)) fun hy ↦ hz (hUΩ (h₃ hy).2.1), map_zero]] at h0
-
-/-- **Annihilating the linearized operator.** A covector field `η` on the strip annihilating a
-representative `g` of `D_u ξ`, `∫ η g = 0`, for a map `ξ` supported in the open strip
-`ℝ × (0, 1)`, annihilates `D_u ξ` integrated over the plane. -/
-private theorem integral_floerLinearization_eq_zero_of_ae_eq {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    {ξ g : ℝ × ℝ → V} (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
-    (hg : g =ᵐ[stripMeasure] ω.floerLinearization J Ks Kt u ξ)
-    (hη : ∫ z, η z (g z) ∂stripMeasure = 0) :
-    ∫ z, η z (ω.floerLinearization J Ks Kt u ξ z) = 0 := by
-  -- Off the open strip, which carries the strip measure, `D_u ξ` vanishes.
-  rwa [integral_congr_ae (hg.mono fun z hz ↦ by rw [hz]), integral_stripMeasure,
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-      rw [ω.floerLinearization_of_notMem_tsupport J Ks Kt u fun h ↦ hz (hξΩ h), map_zero]] at hη
 
 /-- **The universal linearized Floer operator is onto.** Let `V` be a finite-dimensional uniformly
 convex real normed space, such as an inner product space, with a symplectic form `ω`, and let the
@@ -326,16 +316,59 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
     (hUΩ : U ⊆ univ ×ˢ Ioo (0 : ℝ) 1) (hW : ∀ z ∈ U, W ∈ 𝓝 (z, u z)) :
     (ω.floerSobolevOperator p J Ks Kt u).range ⊔
       Submodule.span ℝ (ω.hamiltonianVariations J Ks Kt u p W) = ⊤ := by
-  refine range_sup_span_hamiltonianVariations_eq_top hp hp_top hJ hJJ hKs hKt hu
-    (fun ξ hξ hξc hξS ↦ ?_) hDc hDf hU hUne hUΩ hW
-  -- The periodization of `ξ` is a test section of the cylinder, agreeing with `ξ` near every point
-  -- of the open strip, which carries the strip measure.
-  set ξp : testSection V := ⟨_, comp_fract_mem_testSection (hξ.of_le (by norm_num)) hξc hξS⟩
-  refine ⟨⟨jetLp p (testSection V) ξp, jetLp_mem_jetClosure ξp⟩, ?_⟩
-  filter_upwards [floerSobolevOperator_jetLp_ae_eq ω (p := p) hM ξp, ae_mem_openStrip]
-    with z hz hzΩ
-  rw [ContinuousLinearMap.coe_coe, hz, ω.floerLinearization_congr_of_eventuallyEq J Ks Kt u
-    (apply_fract_snd_eventuallyEq_self hzΩ.2)]
+  exact range_sup_span_hamiltonianVariations_eq_top hp hp_top hJ hJJ hKs hKt hu
+    (fun _ hξ hξc hξS ↦ exists_floerSobolevOperator_ae_eq_floerLinearization hM
+      (hξ.of_le (by norm_num)) hξc hξS) hDc hDf hU hUne hUΩ hW
+
+/-- **Unique continuation for the cokernel of the linearized Floer operator.** Let `V` be a
+finite-dimensional uniformly convex real normed space with a symplectic form `ω`, and let the Floer
+data `(J, K_s, K_t)` and the map `u` be regular over the open strip `ℝ × (0, 1)`: `J` is `C²` and
+`K_s`, `K_t` are `C³` near the graph of `u`, `u` is `C²`, and `J(z, u z)² = -1`. Let `1 < p < ∞`.
+Suppose that the linearized operator `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` has essentially
+bounded coefficients and closed range of finite codimension. Let `T` be a set of elements of `Lᵖ`
+such that every covector field `η ∈ L^{p'}` with `∫ η g = 0` for all `g` in the range of `D_u` and
+in `T` vanishes almost everywhere on the nonempty open subset `U` of the open strip. Then the range
+of `D_u` and `T` span `Lᵖ`. -/
+theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero
+    [UniformConvexSpace V] (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hJ : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 (uncurry J) (z, u z))
+    (hJJ : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, J z (u z) ∘L J z (u z) = -ContinuousLinearMap.id ℝ V)
+    (hKs : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 3 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 3 (uncurry Kt) (z, u z))
+    (hu : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 u z)
+    (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure)
+    (hDc : IsClosed ((ω.floerSobolevOperator p J Ks Kt u).range : Set (Lp V p stripMeasure)))
+    (hDf : (ω.floerSobolevOperator p J Ks Kt u).range.CoFG)
+    (hU : IsOpen U) (hUne : U.Nonempty) (hUΩ : U ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
+    {T : Set (Lp V p stripMeasure)}
+    (hT : ∀ η : Lp (StrongDual ℝ V) p.conjExponent stripMeasure,
+      (∀ g ∈ (ω.floerSobolevOperator p J Ks Kt u).range, ∫ z, η z (g z) ∂stripMeasure = 0) →
+      (∀ g ∈ T, ∫ z, η z (g z) ∂stripMeasure = 0) → ∀ᵐ z ∂stripMeasure, z ∈ U → η z = 0) :
+    (ω.floerSobolevOperator p J Ks Kt u).range ⊔ Submodule.span ℝ T = ⊤ := by
+  refine Lp.sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hDc hDf fun η hηD hηT ↦ ?_
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
+  -- The functional of `η` annihilates the range of `D_u` and all variations of `K_s` over `U`,
+  -- which span `Lᵖ`.
+  let Λ := Lp.strongDualEquiv ℝ stripMeasure p.conjExponent p hp hp_top η
+  have hspan := range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
+    (W := U ×ˢ univ) hp hp_top hJ hJJ hKs hKt hu hM hDc hDf hU hUne hUΩ fun z hz ↦
+      (hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
+  have hΛ : ⊤ ≤ LinearMap.ker (Λ : Lp V p stripMeasure →ₗ[ℝ] ℝ) := by
+    rw [← hspan, sup_le_iff, Submodule.span_le]
+    refine ⟨fun g hg ↦ (Lp.strongDualEquiv_apply hp hp_top η g).trans (hηD g hg), fun g hg ↦
+      (Lp.strongDualEquiv_apply hp hp_top η g).trans (integral_eq_zero_of_ae ?_)⟩
+    obtain ⟨δK, -, -, hδK, hg⟩ := mem_hamiltonianVariations.1 hg
+    filter_upwards [hT η hηD hηT, hg] with z h₁ h₂
+    by_cases hz : z ∈ U
+    · rw [h₁ hz, zero_apply, Pi.zero_apply]
+    · rw [h₂, ω.floerOperator_add_sub_eq_zero J Ks Kt δK u fun y ↦
+        image_eq_zero_of_notMem_tsupport (f := uncurry δK) (x := (z, y)) fun hy ↦ hz (hδK hy).1,
+        map_zero, Pi.zero_apply]
+  have hη : η = 0 := (Lp.strongDualEquiv (H := V) ℝ stripMeasure p.conjExponent p hp
+    hp_top).map_eq_zero_iff.1 (ContinuousLinearMap.ext fun g ↦ hΛ (Submodule.mem_top (x := g)))
+  rw [hη]
+  exact Lp.coeFn_zero _ _ _
 
 /-- **Finitely many Hamiltonian variations make the linearized Floer operator onto.** Under the
 hypotheses of

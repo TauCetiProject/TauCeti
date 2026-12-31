@@ -135,17 +135,12 @@ private theorem mul_sum_abs_le_mul_norm_sum (hψ₀ : ∀ t, 0 < t → 0 ≤ ψ 
   set g := ∑ n ∈ F, b n • u n
   -- On `A k` with `k ∈ F`, the sum takes the single value `b k c k`.
   have hg : ∀ᵐ x ∂μ, ∀ k ∈ F, x ∈ A k → (g : α → ℝ) x = b k * c k := by
-    have hcoe : ((g : _) : α →ₘ[μ] ℝ) = ∑ n ∈ F, b n • ((u n : _) : α →ₘ[μ] ℝ) := by
-      simp [g]
-    filter_upwards [AEEqFun.coeFn_finsetSum F (fun n ↦ b n • ((u n : _) : α →ₘ[μ] ℝ)),
-      ae_all_iff.2 fun n ↦ AEEqFun.coeFn_smul (b n) ((u n : _) : α →ₘ[μ] ℝ),
-      ae_all_iff.2 hu] with x hsum hsmul hind k hk hxk
-    have hterm (n : ℕ) : (b n • ((u n : _) : α →ₘ[μ] ℝ) : α →ₘ[μ] ℝ) x =
-        b n * (A n).indicator (fun _ ↦ c n) x := by simp [hsmul, hind, c]
+    filter_upwards [coeFn_finsetSum_smul F b u, ae_all_iff.2 hu] with x hsum hind k hk hxk
     have hzero (n : ℕ) (hnk : n ≠ k) : (A n).indicator (fun _ ↦ c n) x = 0 :=
       indicator_of_notMem (disjoint_left.1 (hdisj hnk.symm) hxk) _
     calc (g : α → ℝ) x = ∑ n ∈ F, b n * (A n).indicator (fun _ ↦ c n) x := by
-          simp [hcoe, hsum, hterm]
+          rw [hsum]
+          exact Finset.sum_congr rfl fun n _ ↦ by rw [hind n]
       _ = b k * (A k).indicator (fun _ ↦ c k) x :=
           Finset.sum_eq_single_of_mem k hk fun n _ hnk ↦ by simp [hzero n hnk]
       _ = b k * c k := by simp [hxk]
@@ -210,16 +205,14 @@ private theorem exists_disjoint_of_setLIntegral_le (hψ : ConcaveOn ℝ (Ioi 0) 
   refine ⟨u, hnonneg, hu1, fun i j hij ↦ ?_,
     ⟨φ, fun h0 ↦ ha.not_ge (ge_of_tendsto' h0 hφa)⟩, a / C, div_pos ha (ha.trans_le haC),
     fun F b ↦ ?_⟩
-  · refine le_antisymm ?_ (le_inf (hnonneg i) (hnonneg j))
-    rw [← coeFn_le]
-    filter_upwards [coeFn_inf (u i) (u j), hu i, hu j,
-      AEEqFun.coeFn_zero (μ := μ) (β := ℝ)] with x hinf hi hj h0
-    rw [hinf, Submodule.coe_zero, h0, Pi.inf_apply, hi, hj, Pi.zero_apply]
+  · dsimp only
+    rw [← abs_of_nonneg (hnonneg i), ← abs_of_nonneg (hnonneg j)]
+    refine abs_inf_abs_eq_zero_of_ae_eq_zero_or_eq_zero ?_
+    filter_upwards [hu i, hu j] with x hi hj
+    rw [hi, hj]
     by_cases hxi : x ∈ A i
-    · rw [indicator_of_notMem (disjoint_left.1 (hdisj hij) hxi)]
-      exact inf_le_right
-    · rw [indicator_of_notMem hxi]
-      exact inf_le_left
+    · exact Or.inr (indicator_of_notMem (disjoint_left.1 (hdisj hij) hxi) _)
+    · exact Or.inl (indicator_of_notMem hxi _)
   · rw [div_mul_eq_mul_div, div_le_iff₀ (ha.trans_le haC), mul_comm _ (C : ℝ)]
     exact mul_sum_abs_le_mul_norm_sum hψ₀ hA hdisj hA0 hAfin hAs hC hψa hu F b
 

@@ -632,8 +632,8 @@ end VerticalDisc
 
 section Tube
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {J : SmoothAlmostComplexStructure 𝓘(ℝ, F) F}
 
 /-- **Positive multiplicities along the image of a linear map.** Let `ι : E → F` be real

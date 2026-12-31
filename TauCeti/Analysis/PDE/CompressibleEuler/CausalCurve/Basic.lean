@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz.Union
 import TauCeti.Topology.Order.Interval.Basic
@@ -21,7 +22,10 @@ on them, and the existence of straight causal curves near a point.
 
 ## Main results
 
-* `TauCeti.CompressibleEuler.IsCausalCurve.union`: concatenation of causal curves.
+* `TauCeti.CompressibleEuler.IsCausalCurve.union` and
+  `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_union_eqOn`: concatenation of causal curves.
+* `TauCeti.CompressibleEuler.IsPastInextendible.inter_Iic`: the part of a past-inextendible curve
+  before one of its times is past-inextendible.
 * `TauCeti.CompressibleEuler.isCausalCurve_of_forall_Icc`: a curve which is causal on every compact
   subinterval is causal.
 * `TauCeti.CompressibleEuler.IsCausalCurve.mono_cone` and
@@ -139,6 +143,40 @@ theorem IsCausalCurve.union (h₁ : IsCausalCurve κ D J₁ x) (h₂ : IsCausalC
     exact ht₁ (ht.resolve_right fun h' ↦ (hb₂.2 h').not_gt h)
   · rw [← differentiableWithinAt_congr_set (hright h), ← derivWithin_congr_set (hright h)]
     exact ht₂ (ht.resolve_left fun h' ↦ (hb₁.2 h').not_gt h)
+
+/-- **Concatenation of past causal curves.** Let `x` be a past causal curve on `J` ending at `q`,
+and `z` one on `K` ending at `p` which starts at `q`: the least time of `K` is that of `q`, and `z`
+passes through `q` at this time. Then some past causal curve on `J ∪ K` ending at `p` agrees with
+`x` on `J` and with `z` on `K`. -/
+theorem IsPastCausalCurve.exists_union_eqOn {q : ℝ × E} {K : Set ℝ} {z : ℝ → E}
+    (hx : IsPastCausalCurve κ D q J x) (hz : IsPastCausalCurve κ D p K z) (hK : IsLeast K q.1)
+    (hzq : z q.1 = q.2) :
+    ∃ y, IsPastCausalCurve κ D p (J ∪ K) y ∧ EqOn y x J ∧ EqOn y z K := by
+  -- Follow `x` up to the time of `q`, and `z` afterwards.
+  set y : ℝ → E := fun t ↦ if t ≤ q.1 then x t else z t
+  have hyx : EqOn y x J := fun t ht ↦ ite_eq_left (hx.isGreatest.2 ht)
+  have hyz : EqOn y z K := (eqOn_ite_le_Ici (hx.apply_fst.trans hzq.symm)).mono hK.2
+  have hqp : q.1 ≤ p.1 := hz.isGreatest.2 hK.1
+  exact ⟨y, ⟨(hx.toIsCausalCurve.congr hyx).union (hz.toIsCausalCurve.congr hyz) hx.isGreatest hK,
+    ⟨.inr hz.isGreatest.1, fun t ht ↦ ht.elim (fun h ↦ (hx.isGreatest.2 h).trans hqp)
+      fun h ↦ hz.isGreatest.2 h⟩, (hyz hz.isGreatest.1).trans hz.apply_fst⟩, hyx, hyz⟩
+
+/-- The part of a past-inextendible past causal curve before one of its times `τ` is a
+past-inextendible past causal curve ending at `(τ, x τ)`. -/
+theorem IsPastInextendible.inter_Iic (hx : IsPastCausalCurve κ D p J x)
+    (hinext : IsPastInextendible κ D p J x) {τ : ℝ} (hτ : τ ∈ J) :
+    IsPastInextendible κ D (τ, x τ) (J ∩ Iic τ) x := by
+  refine isPastInextendible_iff.2 fun J' y hy hsub hyx ↦ ?_
+  -- Follow `y` up to the time `τ` and `x` afterwards. This extends `x`, so it lives on `J`.
+  obtain ⟨z, hz, hzy, hzx⟩ := hy.exists_union_eqOn
+    (hx.restrict (hx.ordConnected.inter ordConnected_Ici) inter_subset_left
+      ⟨hx.isGreatest.1, hx.isGreatest.2 hτ⟩ (fun t ht ↦ hx.mem t ht.1) fun _ _ ↦ rfl)
+    ⟨⟨hτ, le_rfl⟩, fun _ ht ↦ ht.2⟩ rfl
+  have hJ : J' ∪ (J ∩ Ici τ) = J := isPastInextendible_iff.1 hinext _ _ hz
+    (fun t ht ↦ (le_total t τ).elim (fun h ↦ .inl (hsub ⟨ht, h⟩)) fun h ↦ .inr ⟨ht, h⟩)
+    fun t ht ↦ (le_total t τ).elim (fun h ↦ (hzy (hsub ⟨ht, h⟩)).trans (hyx ⟨ht, h⟩))
+      fun h ↦ hzx ⟨ht, h⟩
+  exact Subset.antisymm (fun t ht ↦ ⟨hJ ▸ Or.inl ht, hy.isGreatest.2 ht⟩) hsub
 
 /-! ### Straight causal curves -/
 

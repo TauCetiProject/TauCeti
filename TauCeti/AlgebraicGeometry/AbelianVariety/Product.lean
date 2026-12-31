@@ -262,17 +262,25 @@ lemma isClosedImmersion_toSchemeHom_lift_of_snd {A B C : AbelianVariety K}
     infer_instance
   exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (snd A B))
 
+/-- Two points of a product, with values in any scheme over `K`, agree if their two components
+do. -/
+lemma toOver_hom_ext {A B : AbelianVariety K} {T : Over (Spec (.of K))}
+    {x y : T ⟶ (prod A B).toOver}
+    (hfst : x ≫ Hom.toOverHom (fst A B) = y ≫ Hom.toOverHom (fst A B))
+    (hsnd : x ≫ Hom.toOverHom (snd A B) = y ≫ Hom.toOverHom (snd A B)) : x = y := by
+  rw [← cancel_mono (eqToHom (prod_toOver A B))]
+  apply CartesianMonoidalCategory.hom_ext
+  · simpa only [toOverHom_fst, ← Category.assoc] using hfst
+  · simpa only [toOverHom_snd, ← Category.assoc] using hsnd
+
 /-- Homomorphisms into a product are determined by their two projections. -/
 @[ext]
 lemma hom_ext {A B C : AbelianVariety K} {f g : C ⟶ prod A B} (hfst : f ≫ fst A B = g ≫ fst A B)
     (hsnd : f ≫ snd A B = g ≫ snd A B) : f = g := by
   apply Hom.toOverHom_injective
-  rw [← cancel_mono (eqToHom (prod_toOver A B))]
-  apply CartesianMonoidalCategory.hom_ext
-  · have h := congrArg Hom.toOverHom hfst
-    simpa only [Hom.toOverHom_comp, toOverHom_fst, ← Category.assoc] using h
-  · have h := congrArg Hom.toOverHom hsnd
-    simpa only [Hom.toOverHom_comp, toOverHom_snd, ← Category.assoc] using h
+  apply toOver_hom_ext
+  · simpa only [Hom.toOverHom_comp] using congrArg Hom.toOverHom hfst
+  · simpa only [Hom.toOverHom_comp] using congrArg Hom.toOverHom hsnd
 
 /-- Precomposing a pairing composes each of its components. -/
 @[reassoc, simp]
