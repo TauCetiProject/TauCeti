@@ -120,8 +120,7 @@ invertible in `R`. Suppose that `V ↦ T_V(A)` is equivariantly exact on the rep
 Let `P` be the image of `K`, and let `V` be a representation of `G^I` such that `K` acts
 FG-continuously on `T_V(A)` through each leg. Let `X` be a left resolution of `V` by finite
 projective representations, such that `P^I` acts trivially on the values of `T` at its terms.
-Suppose that, for a t-structure on
-`C`,
+Suppose that, for a t-structure on `C`,
 
 * the objects `T_Z(A)` are in degrees at most `a`, for all syzygies `Z` of `X`, that is, for the
   factorizations of `X_{n + 1} ⟶ X_n` as a surjection onto a finite projective representation `Z`
