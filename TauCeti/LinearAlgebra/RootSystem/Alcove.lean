@@ -792,7 +792,7 @@ theorem Base.exists_forall_isPos_root'_mem_Ioo [Finite ι] :
   · exact ⟨0, fun i ↦ isEmptyElim i⟩
   obtain ⟨x, -, hx⟩ := exists_mem_fundamentalAlcove_root'_eq_height_div b
   refine ⟨x, fun i hi ↦ ?_⟩
-  have hpos : (0 : R) < b.height i := Int.cast_pos.mpr hi
+  have hpos : (0 : R) < b.height i := Int.cast_pos.mpr (b.isPos_iff.mp hi)
   have hle : (b.height i : R) ≤ b.height b.highestRoot :=
     Int.cast_le.mpr (b.height_le_height_highestRoot i)
   have hD : (0 : R) < b.height b.highestRoot + 1 := by linarith

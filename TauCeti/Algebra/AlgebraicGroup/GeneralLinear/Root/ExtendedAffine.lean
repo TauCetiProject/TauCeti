@@ -15,7 +15,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
-public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
@@ -81,9 +80,10 @@ The coordinates also give:
   (`MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`), and the map from the
   conjugacy classes of the group to the `σ`-conjugacy classes of `GL_n`
   (`TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`), for which the translation by `x` is lifted to the
-  diagonal matrix with entries `u ^ x i`. For a uniformizer `u` it preserves the Kottwitz classes
-  (`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLiftInv`). In particular conjugate
-  elements have `σ`-conjugate lifts (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`);
+  diagonal matrix with entries `u ^ x i`. In particular conjugate elements have `σ`-conjugate lifts
+  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`). If `σ` preserves a discrete valuation
+  with the uniformizer `u`, the map preserves the Kottwitz classes
+  (`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLiftInv`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_mul_iwahoriWeylLift_mem_doubleCoset`), and its special
@@ -811,8 +811,9 @@ variable (n σ) in
 /-- The map from the conjugacy classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy
 classes of `GL_n(R)`, for an element `u` fixed by `σ`. The class of the translation by `x` is sent
 to the class of the diagonal matrix with entries `u ^ x i`. So this map is given by the lifts for
-`u⁻¹`, as `TauCeti.GeneralLinear.iwahoriWeylLift u` has the entries `u ^ (-x i)`. For a uniformizer
-`u` this is the sign for which the map preserves Newton points and Kottwitz classes. -/
+`u⁻¹`, as `TauCeti.GeneralLinear.iwahoriWeylLift u` has the entries `u ^ (-x i)`. If `σ` preserves a
+discrete valuation with the uniformizer `u`, this is the sign for which the map preserves Newton
+points and Kottwitz classes. -/
 noncomputable def mapIwahoriWeylLiftInv :
     (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses →
       (Matrix.GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses :=
@@ -851,7 +852,7 @@ theorem mapIwahoriWeylLiftInv_mk_cocharacterTranslation (x : ULift.{u} (Fin n) �
       .mk _ (Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ x (.up i)) := by
   simp
 
-/-- **The map on classes preserves Kottwitz classes.** If the Kottwitz class of `c` in
+/-- **The map on classes preserves Kottwitz classes**, if `σ` preserves the valuation. If the Kottwitz class of `c` in
 `π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` for a uniformizer `u` has
 the Kottwitz invariant `∑ i, x i`. -/
 theorem kottwitzInvariant_mapIwahoriWeylLiftInv {Γ : Type*} [Monoid Γ] {v : Valuation R ℤᵐ⁰}

@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Descent
-import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Frobenius
 
 /-!
 # Existence of straight elements in the cosets of the affine Weyl group
@@ -162,7 +161,7 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
     simpa using congr($hgf y)
   have huw (y) : (u * w).val.toAffineMap.baseChange ℚ y =
       f (w.val.toAffineMap.baseChange ℚ y) := by
-    rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply, huf]
+    rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul_apply, huf]
   have hν := hF.newtonPoint_mul_eq (hF.exists_isNormTranslation (u * w))
     (by rwa [Subgroup.subtype_apply]) (by rw [Subgroup.subtype_apply, huf, hfq])
     (by rw [Subgroup.subtype_apply, huf, hfν])

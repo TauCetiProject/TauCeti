@@ -136,6 +136,13 @@ theorem baseChange_toAffineMap_mul (f g : M ≃ᵃ[R] M) :
       (f.toAffineMap.baseChange S).comp (g.toAffineMap.baseChange S) := by
   rw [mul_def, coe_trans_to_affineMap, AffineMap.baseChange_comp]
 
+/-- The base change of a product of affine automorphisms acts on a point by the base changes of the
+two factors, one after the other. -/
+theorem baseChange_toAffineMap_mul_apply (f g : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
+    (f * g).toAffineMap.baseChange S y =
+      f.toAffineMap.baseChange S (g.toAffineMap.baseChange S y) := by
+  rw [baseChange_toAffineMap_mul, AffineMap.comp_apply]
+
 variable {S} in
 /-- If the base change of an affine automorphism `f` is the affine automorphism `g`, the base change
 of `f⁻¹` is `g⁻¹`. -/
@@ -145,8 +152,8 @@ theorem baseChange_toAffineMap_inv {f : M ≃ᵃ[R] M} {g : S ⊗[R] M ≃ᵃ[S]
   -- the two maps agree at every value `g y`
   refine AffineMap.ext fun y ↦ ?_
   obtain ⟨y, rfl⟩ := g.surjective y
-  have hy := congr($(baseChange_toAffineMap_mul S f⁻¹ f) y)
-  rw [inv_mul_cancel, baseChange_toAffineMap_one, AffineMap.comp_apply, h] at hy
+  have hy := baseChange_toAffineMap_mul_apply S f⁻¹ f y
+  rw [inv_mul_cancel, baseChange_toAffineMap_one, h] at hy
   simpa [inv_def] using hy.symm
 
 end AffineEquiv

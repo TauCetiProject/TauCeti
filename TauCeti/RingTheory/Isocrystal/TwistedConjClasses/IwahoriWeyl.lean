@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 import TauCeti.Logic.Equiv.Fin.Rotate
-import TauCeti.RingTheory.Isocrystal.NewtonVector
 
 /-!
 # Newton slopes of monomial matrices

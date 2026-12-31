@@ -28,10 +28,12 @@ integer at `y` (`RootPairing.finite_separatingAffineRoots`).
 
 * `RootPairing.ncard_separatingAffineRoots_affineCoreflection_lt`
 * `RootPairing.exists_list_prod_affineCoreflection_apply_mem`
-* `RootPairing.exists_mem_forall_affineCoreflection_notMem`: the orbit of a point under a group `G`
-  of affine automorphisms contains a point which no reflection in `G` brings closer to `x`.
-* `RootPairing.exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty`: no affine
-  root separates `x` from some image of a given point under the affine Weyl group.
+* `RootPairing.exists_mem_forall_affineCoreflection_notMem`: if finitely many affine roots separate
+  `x` from `y`, the orbit of `y` under a group `G` of affine automorphisms contains a point such
+  that no reflection in an affine root hyperplane separating `x` from it belongs to `G`.
+* `RootPairing.exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty`: for a finite root pairing
+  over an Archimedean ring, every point `y` has an image under the affine Weyl group which no affine
+  root separates from `x`.
 
 ## References
 
@@ -188,7 +190,7 @@ theorem exists_mem_forall_affineCoreflection_notMem (G : Subgroup (N ≃ᵃ[R] N
     ∃ f ∈ G, ∀ j (k : ℤ), (j, k) ∈ P.separatingAffineRoots x (f y) →
       P.affineCoreflection j k ∉ G := by
   let S := {f : G | (P.separatingAffineRoots x (f.val y)).Finite}
-  have : Nonempty S := ⟨1, hfin⟩
+  have : Nonempty S := ⟨1, by simpa [S] using hfin⟩
   let f := Function.argmin fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard
   refine ⟨f.val, f.val.property, fun j k h hG ↦ ?_⟩
   have hmul : (P.affineCoreflection j k * f.val.val) y =
@@ -202,9 +204,10 @@ theorem exists_mem_forall_affineCoreflection_notMem (G : Subgroup (N ≃ᵃ[R] N
   exact (ncard_separatingAffineRoots_affineCoreflection_lt h f.property).not_ge hle
 
 variable (P) in
-/-- **For all points `x` and `y`, no affine root separates `x` from some image of `y`** under the
-affine Weyl group. If `x` lies in an alcove, this image lies in the closure of the alcove. The
-pairing may be reducible. -/
+/-- **Descent in the orbit of the affine Weyl group.** Let the root pairing be finite and the
+coefficient ring Archimedean. Then for all points `x` and `y` there is an image of `y` under the
+affine Weyl group which no affine root separates from `x`. If `x` lies in an alcove, this image lies
+in the closure of the alcove. The pairing may be reducible. -/
 theorem exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty [Finite ι] [Archimedean R]
     (x y : N) :
     ∃ f ∈ P.affineWeylGroup, P.separatingAffineRoots x (f y) = ∅ := by

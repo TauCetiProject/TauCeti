@@ -35,10 +35,12 @@ translates its axis: it is the only vector fixed by the linear part of `w F` suc
   elements of `G` are periodic under `σ`.
 * `MonoidHom.IsAffineFrobenius.newtonPoint_eq_iff`: the characterization of the Newton point by the
   axis of `w F`, for `w` with an admissible exponent.
-* `MonoidHom.IsAffineFrobenius.newtonPoint_mul_eq`: multiplication by an element which fixes the
-  points `y` and `w F y = y + ν` keeps the Newton point `ν` of `w`.
-* `MonoidHom.IsAffineFrobenius.baseChange_mul_mul_inv_apply_eq`: if `y` is on the axis of `w F`,
-  then `g y` is on the axis of `g w σ(g)⁻¹ F`.
+* `MonoidHom.IsAffineFrobenius.newtonPoint_mul_eq`: if `u` fixes the points `y` and
+  `w F y = y + ν`, for the Newton point `ν` of `w`, and `u w` has an admissible exponent, then `ν`
+  is also the Newton point of `u w`.
+* `MonoidHom.IsAffineFrobenius.baseChange_mul_mul_inv_apply_eq`: if `w F` moves `y` by the Newton
+  point of `w`, and `g` is periodic under `σ`, then `g w σ(g)⁻¹ F` moves `g y` by the Newton point
+  of `g w σ(g)⁻¹`.
 
 ## References
 
@@ -141,21 +143,29 @@ theorem newtonPoint_mul_eq (h : ρ.IsAffineFrobenius σ F) {u w : G}
     rw [AffineMap.baseChange_apply_add, hu, AffineEquiv.linear_toAffineMap] at h
     exact add_left_cancel h
   refine (h.newtonPoint_eq_iff huw).mpr ⟨?_, y, ?_⟩
-  · rw [map_mul, AffineEquiv.linear_mul, LinearEquiv.mul_eq_trans, LinearEquiv.coe_trans,
+  · simp only [map_mul, AffineEquiv.linear_mul, LinearEquiv.mul_eq_trans, LinearEquiv.coe_trans,
       LinearMap.baseChange_comp, LinearMap.comp_apply, hlin, huν]
-  · rw [map_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply, hy, hu']
+  · rw [map_mul, AffineEquiv.baseChange_toAffineMap_mul_apply, hy, hu']
 
-/-- The equation `w F y = y + ν` for the Newton point `ν` of `w` is preserved by `σ`-conjugation:
-the element `g w σ(g)⁻¹` satisfies it at the point `g y`. -/
+/-- **The axis of a `σ`-conjugate.** Let `w F y = y + ν` for the Newton point `ν` of `w`, and let
+`g` be periodic under `σ`. Then `g w σ(g)⁻¹ F` moves the point `g y` by the Newton point of
+`g w σ(g)⁻¹`, which is the image of `ν` under the linear part of `g`. -/
 theorem baseChange_mul_mul_inv_apply_eq {G : Type*} [Group G] {ρ : G →* N ≃ᵃ[ℤ] N} {σ : G →* G}
     (h : ρ.IsAffineFrobenius σ F) {g w : G} (hg : g ∈ periodicPts σ) {y : ℚ ⊗[ℤ] N}
     (hy : (ρ w).toAffineMap.baseChange ℚ (F y) = y + ρ.newtonPoint σ w) :
     (ρ (g * w * (σ g)⁻¹)).toAffineMap.baseChange ℚ (F ((ρ g).toAffineMap.baseChange ℚ y)) =
       (ρ g).toAffineMap.baseChange ℚ y + ρ.newtonPoint σ (g * w * (σ g)⁻¹) := by
-  -- The factor `σ(g)⁻¹` cancels, and `g` moves `y + ν` by its linear part at `ν`.
-  rw [← h.map_apply, ← AffineMap.comp_apply, ← AffineEquiv.baseChange_toAffineMap_mul, ← map_mul,
-    inv_mul_cancel_right, map_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply, hy,
-    AffineMap.baseChange_apply_add, newtonPoint_mul_mul_inv _ _ hg, AffineEquiv.linear_toAffineMap]
+  have hmul (a b : G) (z : ℚ ⊗[ℤ] N) : (ρ (a * b)).toAffineMap.baseChange ℚ z =
+      (ρ a).toAffineMap.baseChange ℚ ((ρ b).toAffineMap.baseChange ℚ z) := by
+    rw [map_mul, AffineEquiv.baseChange_toAffineMap_mul_apply]
+  -- The factor `σ(g)⁻¹` cancels against `F g = σ(g) F`.
+  have hcancel : (ρ (g * w * (σ g)⁻¹)).toAffineMap.baseChange ℚ
+      (F ((ρ g).toAffineMap.baseChange ℚ y)) =
+        (ρ g).toAffineMap.baseChange ℚ ((ρ w).toAffineMap.baseChange ℚ (F y)) := by
+    rw [← h.map_apply, ← hmul, inv_mul_cancel_right, hmul]
+  -- The element `g` moves `y + ν` to `g y` plus the image of `ν` under its linear part.
+  rw [hcancel, hy, AffineMap.baseChange_apply_add, newtonPoint_mul_mul_inv _ _ hg,
+    AffineEquiv.linear_toAffineMap]
 
 end IsAffineFrobenius
 

@@ -27,11 +27,11 @@ are `σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the I
   element of the Iwahori–Weyl group.
 * `TauCeti.GeneralLinear.dominantNewtonPoint_eq_of_hasNewtonSlopes`: elements whose lifts have the
   same Newton slopes have the same dominant Newton point.
-* `TauCeti.GeneralLinear.hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint`: the Newton
-  slopes of a lift are the negatives of the coordinates of the dominant Newton point.
-* `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`: the map on classes
-  `TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`, which is given by the lifts for `u⁻¹`, preserves
-  the Newton points.
+* `TauCeti.GeneralLinear.hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint`: the negatives
+  of the coordinates of the dominant Newton point of `w` are a tuple of Newton slopes of the lift.
+* `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`: the coordinates of the dominant
+  Newton point of a class are a tuple of Newton slopes of its image under
+  `TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`, the map given by the lifts for `u⁻¹`.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: if `σ` has elements of
   every minimal period, the lifts of two elements are `σ`-conjugate if and only if the elements have
   the same dominant Newton point.
@@ -120,8 +120,9 @@ theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
   rw [← b.dominantNewtonPoint_mul_mul_inv (e w') (g := e (.inr τ⁻¹)) (by simp),
     b.dominantNewtonPoint_eq_tmul hx, b.dominantNewtonPoint_eq_tmul ht]
 
-/-- **The Newton slopes of the lift of `w` for `u`** are the negatives of the coordinates of the
-dominant Newton point of `w`. Here `σ` fixes the element `u`. -/
+/-- **Newton slopes of a lift from the dominant Newton point.** The negatives of the coordinates of
+the dominant Newton point of `w` are a tuple of Newton slopes of the lift of `w` for `u`. Here `σ`
+fixes the element `u`. -/
 theorem hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint
     (b : (diagonalRootDatum.{v} n).Base)
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
@@ -145,8 +146,10 @@ theorem hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint
     (hasNewtonSlopes_mk_iwahoriWeylLift hu hx) using 2 with i
   simp [TensorProduct.piScalarRight_apply, hτ, div_eq_mul_inv, mul_comm]
 
-/-- **The map on classes preserves Newton points.** The Newton slopes of the image of a class `c`
-are the coordinates of the dominant Newton point of `c`. -/
+/-- **Newton slopes of the image of a class.** The coordinates of the dominant Newton point of a
+class `c` are a tuple of Newton slopes of the image of `c`. If `σ` preserves a valuation `v` with
+`v u ≠ 1`, the image has no other Newton slopes up to order, and so the map on classes preserves
+Newton points. -/
 theorem hasNewtonSlopes_mapIwahoriWeylLiftInv (b : (diagonalRootDatum.{v} n).Base)
     (c : (MonoidHom.id (diagonalRootDatum.{v} n).extendedAffineWeylGroup).TwistedConjClasses) :
     (mapIwahoriWeylLiftInv n σ hu c).HasNewtonSlopes (u : L) fun i ↦
