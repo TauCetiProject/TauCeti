@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.BarTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.BalancedTensor
-public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.BarResolution
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Bar.Resolution
 
 /-!
 # The box tensor product with a type `DA` bimodule computes the bar tensor product
@@ -20,9 +20,9 @@ product** of `M` and `P` is the ordinary tensor product over `B`
 `Bar M ⊗_B (B ⊠ P)`
 
 of the normalized bar resolution of `M`, a differential right `B`-module, with the bimodule `B ⊠ P`
-induced by `P` (`TauCeti.TypeDAStructure.inducedModule`). It is an `A∞` right module over `A`
-(`TauCeti.TypeDAStructure.barTensorModule`). This file compares it with the box tensor product over
-the idempotents: when `1` is a strict unit of `M` acting as the identity,
+induced by `P` (`TauCeti.TypeDAStructure.inducedAInfinityModule`). It is an `A∞` right module over
+`A` (`TauCeti.TypeDAStructure.barTensorModule`). This file compares it with the box tensor product
+over the idempotents: when `1` is a strict unit of `M` acting as the identity,
 
 `M ⊠_I P ≃ Bar M ⊗_B (B ⊠ P)`
 
@@ -93,7 +93,7 @@ noncomputable abbrev barTensorModule :
     UngradedAInfinityRightModule dA
       (BalancedTensorProduct R B (Mm.NormalizedBarCarrier ιB) P.toTypeD.inducedModule) :=
   balancedTensor (Mm.isUngradedDGRightModule_normalizedBarDifferential ιB hdB)
-    (P.isLeftDG_inducedModule hdB hdι)
+    (P.isLeftDG_inducedAInfinityModule hdB hdι)
 
 /-- The operation `m₁` of the bar tensor product of `M` and `P` is the differential of the bar
 tensor product of `M` with the type `D` structure underlying `P`. -/
@@ -116,7 +116,7 @@ noncomputable def typeABoxTensorToBarTensor :
     UngradedAInfinityRightModuleHom (P.typeABoxTensorModule hMu hdι (.inl hP))
       (P.barTensorModule Mm hdB hdι) :=
   (P.typeABoxTensorToBalancedTensor (Mm.isUngradedDGRightModule_normalizedBarDifferential ιB hdB)
-    hdB hidem hdι (.inl hP)).comp (typeABoxTensorBarSection hP hdB hMu hdι)
+    hdB hidem hdι).comp (typeABoxTensorBarSection hP hdB hMu hdι)
 
 /-- The components of the comparison morphism are those induced by the section `s`, read in the
 tensor product over `B`: `T_{n+1}(ψ, a) = ∑ y, ((s ⊠ P)_{n+1}(ψ, a)) y ⊗ (1 ⊗ y)`. -/
@@ -136,7 +136,7 @@ noncomputable def barTensorToTypeABoxTensor :
       (P.typeABoxTensorModule hMu hdι (.inl hP)) :=
   (typeABoxTensorBarAugmentation hP hdB hMu hdι).comp
     (P.balancedTensorToTypeABoxTensor
-      (Mm.isUngradedDGRightModule_normalizedBarDifferential ιB hdB) hdB hidem hdι (.inl hP))
+      (Mm.isUngradedDGRightModule_normalizedBarDifferential ιB hdB) hdB hidem hdι)
 
 /-- The components of `U` are those induced by the augmentation, on the row vector in `Bar M`
 corresponding to an element of the tensor product over `B`. -/
@@ -160,7 +160,7 @@ theorem barTensorToTypeABoxTensor_comp_typeABoxTensorToBarTensor
       .id (P.typeABoxTensorModule hMu hdι (.inl hP)) := by
   rw [barTensorToTypeABoxTensor, typeABoxTensorToBarTensor,
     UngradedAInfinityRightModuleHom.comp_assoc, ← UngradedAInfinityRightModuleHom.comp_assoc _ _
-      (P.balancedTensorToTypeABoxTensor _ hdB hidem hdι _),
+      (P.balancedTensorToTypeABoxTensor _ hdB hidem hdι),
     balancedTensorToTypeABoxTensor_comp_typeABoxTensorToBalancedTensor,
     UngradedAInfinityRightModuleHom.id_comp,
     typeABoxTensorBarAugmentation_comp_typeABoxTensorBarSection hP hdB hMu hdι hu hone]
@@ -179,8 +179,8 @@ noncomputable def barTensorHomotopy :
       simp only [typeABoxTensorToBarTensor, barTensorToTypeABoxTensor,
         UngradedAInfinityRightModuleHom.comp_assoc])).trans
     (((typeABoxTensorBarHomotopy hP hdB hMu hdι).compLeft
-      (P.balancedTensorToTypeABoxTensor hN hdB hidem hdι (.inl hP))).compRight
-        (P.typeABoxTensorToBalancedTensor hN hdB hidem hdι (.inl hP)))).trans
+      (P.balancedTensorToTypeABoxTensor hN hdB hidem hdι)).compRight
+        (P.typeABoxTensorToBalancedTensor hN hdB hidem hdι))).trans
     (.ofEq (by rw [UngradedAInfinityRightModuleHom.id_comp,
       typeABoxTensorToBalancedTensor_comp_balancedTensorToTypeABoxTensor]))
 
@@ -199,10 +199,10 @@ theorem barTensorHomotopy_map_apply (n : ℕ) (a : Fin n → A)
     UngradedAInfinityRightModuleHom.Homotopy.ofEq_map, Pi.zero_apply, zero_add, add_zero]
   rw [UngradedAInfinityRightModuleHom.Homotopy.compRight_map,
     UngradedAInfinityRightModuleHom.compMap_apply_of_map_add_one_eq_zero_left _ _
-      (P.typeABoxTensorToBalancedTensor_map_add_one _ hdB hidem hdι _),
+      (P.typeABoxTensorToBalancedTensor_map_add_one _ hdB hidem hdι),
     typeABoxTensorToBalancedTensor_map_zero, UngradedAInfinityRightModuleHom.Homotopy.compLeft_map,
     UngradedAInfinityRightModuleHom.compMap_apply_of_map_add_one_eq_zero_right _ _
-      (P.balancedTensorToTypeABoxTensor_map_add_one _ hdB hidem hdι _),
+      (P.balancedTensorToTypeABoxTensor_map_add_one _ hdB hidem hdι),
     balancedTensorToTypeABoxTensor_map_zero]
 
 /-! ### Strict units -/
@@ -214,14 +214,14 @@ variable {T : Type*} [DecidableEq T] {ιA : T → A} {idemA : Y → T}
 /-- The bar tensor product is strictly unital for the idempotents of `A` when `P` is. -/
 theorem isStrictlyUnital_barTensorModule (hPu : P.IsStrictlyUnital ιA idemA) :
     (P.barTensorModule Mm hdB hdι).IsStrictlyUnital ιA :=
-  (P.isStrictlyUnital_inducedModule hdB hdι hPu).balancedTensor _ _
+  (P.isStrictlyUnital_inducedAInfinityModule hdB hdι hPu).balancedTensor _ _
 
 /-- The comparison morphism `M ⊠_I P → Bar M ⊗_B (B ⊠ P)` is strictly unital for the idempotents of
 `A` when `P` is. -/
 theorem isStrictlyUnital_typeABoxTensorToBarTensor (hPu : P.IsStrictlyUnital ιA idemA) :
     (typeABoxTensorToBarTensor hP hdB hidem hMu hdι).IsStrictlyUnital ιA :=
   (UngradedAInfinityRightModuleHom.isStrictlyUnital_of_map_add_one_eq_zero
-    (P.typeABoxTensorToBalancedTensor_map_add_one _ hdB hidem hdι _)).comp
+    (P.typeABoxTensorToBalancedTensor_map_add_one _ hdB hidem hdι)).comp
     (isStrictlyUnital_typeABoxTensorBarSection hP hdB hMu hdι hPu)
 
 /-- The comparison morphism `Bar M ⊗_B (B ⊠ P) → M ⊠_I P` is strictly unital for the idempotents of
@@ -230,7 +230,7 @@ theorem isStrictlyUnital_barTensorToTypeABoxTensor (hPu : P.IsStrictlyUnital ιA
     (barTensorToTypeABoxTensor hP hdB hidem hMu hdι).IsStrictlyUnital ιA :=
   (isStrictlyUnital_typeABoxTensorBarAugmentation hP hdB hMu hdι hPu).comp
     (UngradedAInfinityRightModuleHom.isStrictlyUnital_of_map_add_one_eq_zero
-      (P.balancedTensorToTypeABoxTensor_map_add_one _ hdB hidem hdι _))
+      (P.balancedTensorToTypeABoxTensor_map_add_one _ hdB hidem hdι))
 
 /-- The homotopy between `Bar M ⊗_B (B ⊠ P) → M ⊠_I P → Bar M ⊗_B (B ⊠ P)` and the identity is
 strictly unital for the idempotents of `A` when `P` is. -/
@@ -254,15 +254,15 @@ theorem balancedRTensor_normalizedBarMap_comp_typeABoxTensorToBarTensor
     (UngradedAInfinityRightModuleHom.balancedRTensor
         (Mm.isUngradedDGRightModule_normalizedBarDifferential ιB hdB)
         (Mm'.isUngradedDGRightModule_normalizedBarDifferential ιB hdB)
-        (P.isLeftDG_inducedModule hdB hdι) (f.normalizedBarMap hf)
+        (P.isLeftDG_inducedAInfinityModule hdB hdι) (f.normalizedBarMap hf)
         (UngradedAInfinityRightModuleHom.normalizedBarMap_normalizedBarDifferential hf hdB)).comp
           (typeABoxTensorToBarTensor hP hdB hidem hMu hdι) =
       (typeABoxTensorToBarTensor hP hdB hidem hMu' hdι).comp
         (P.typeABoxTensorHom f hMu hMu' hdι hf (.inl hP) (.inl hP) (.inl hP)) := by
   rw [typeABoxTensorToBarTensor, typeABoxTensorToBarTensor,
     ← UngradedAInfinityRightModuleHom.comp_assoc,
-    P.balancedRTensor_comp_typeABoxTensorToBalancedTensor _ _ hdB hidem hdι (.inl hP) (.inl hP) _ _
-      (.inl hP),
+    P.balancedRTensor_comp_typeABoxTensorToBalancedTensor (hdB := hdB) (hidem := hidem)
+      (hdι := hdι),
     UngradedAInfinityRightModuleHom.comp_assoc, UngradedAInfinityRightModuleHom.comp_assoc,
     typeABoxTensorHom_normalizedBarMap_comp_typeABoxTensorBarSection hP hdB hMu hdι hMu' hf]
 

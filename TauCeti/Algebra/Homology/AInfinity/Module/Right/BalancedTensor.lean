@@ -135,9 +135,7 @@ private theorem balancedTensorAct_stasheff (hM : IsUngradedDGRightModule dB dM)
   | ha z z' hz hz' =>
     rw [← ungradedStasheffCompMultilinear_apply] at hz hz' ⊢
     simp only [map_add]
-    rw [← add_zero (0 : BalancedTensorProduct R B M Q)]
-    nth_rw 1 [← hz]
-    rw [← hz']
+    refine Eq.trans ?_ ((congrArg₂ (· + ·) hz hz').trans (add_zero 0))
     abel
   | ht m q =>
     have hdiff : ungradedStasheffDiff (balancedTensorAct hM hQ) dA n a
@@ -156,14 +154,18 @@ private theorem balancedTensorAct_stasheff (hM : IsUngradedDGRightModule dB dM)
           BalancedTensorProduct.tmul_sum]
         refine Finset.sum_congr rfl fun l _ => ?_
         rw [balancedTensorAct_tmul, ite_eq_right l.pos.ne', add_zero]
-    have h := Qm.stasheff n a q
+    -- The terms `m ⊗ (…)` add up to `m ⊗` the `A∞` relation of `Q`, and the two terms
+    -- `dM m ⊗ m_{n+1}(q, a)`, from the cuts `k = 0` and `k = n`, cancel in characteristic two.
+    have h := congrArg (BalancedTensorProduct.tmul R B m) (Qm.stasheff n a q)
     rw [ungradedStasheffComp_def] at h ⊢
-    rw [Finset.sum_congr rfl fun k _ => balancedTensorAct_comp_tmul hM hQ k a m q,
-      Finset.sum_add_distrib, Finset.sum_add_distrib, sum_ite_val_eq, sum_ite_val_eq,
-      dite_eq_left n.lt_succ_self, dite_eq_left n.succ_pos, hdiff, hmul,
-      ← BalancedTensorProduct.tmul_sum, add_assoc (BalancedTensorProduct.tmul R B m _),
-      add_self_eq_zero_of_charTwo R, add_zero, ← BalancedTensorProduct.tmul_add,
-      ← BalancedTensorProduct.tmul_add, h, BalancedTensorProduct.tmul_zero]
+    simp only [BalancedTensorProduct.tmul_add, BalancedTensorProduct.tmul_zero] at h
+    have hx := add_self_eq_zero_of_charTwo R
+      (BalancedTensorProduct.tmul R B (dM m) (Qm.act n a q))
+    simp only [Finset.sum_congr rfl fun k _ => balancedTensorAct_comp_tmul hM hQ k a m q,
+      Finset.sum_add_distrib, sum_ite_val_eq, dite_eq_left n.lt_succ_self,
+      dite_eq_left n.succ_pos, hdiff, hmul, ← BalancedTensorProduct.tmul_sum]
+    refine Eq.trans ?_ ((congrArg₂ (· + ·) h hx).trans (add_zero 0))
+    abel
 
 /-- **The `A∞` module `M ⊗_B Q` over `A`** of a differential right `B`-module `(M, dM)` and an `A∞`
 right module `Q` over `A` which is left differential graded over `B`, over a ring of characteristic

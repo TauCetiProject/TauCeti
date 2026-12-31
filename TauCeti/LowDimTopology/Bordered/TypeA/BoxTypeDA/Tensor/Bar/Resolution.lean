@@ -123,7 +123,7 @@ theorem typeABoxTensorBarAugmentation_comp_typeABoxTensorBarSection
     (typeABoxTensorBarAugmentation hP hdB hMu hdι).comp (typeABoxTensorBarSection hP hdB hMu hdι) =
       UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι (.inl hP)) := by
   rw [typeABoxTensorBarAugmentation, typeABoxTensorBarSection,
-    ← typeABoxTensorHom_comp _ _ _ _ _ _ _ _ _ _ _ _ _ (.inl hP)]
+    ← typeABoxTensorHom_comp (hgf := .inl hP)]
   simp only [normalizedBarAugmentation_comp_normalizedBarSection hdB hMu hu hone,
     typeABoxTensorHom_id]
 
@@ -172,8 +172,8 @@ theorem typeABoxTensorHom_normalizedBarMap_comp_typeABoxTensorBarSection {M' : T
       (typeABoxTensorBarSection hP hdB hMu' hdι).comp
         (P.typeABoxTensorHom f hMu hMu' hdι hf (.inl hP) (.inl hP) (.inl hP)) := by
   rw [typeABoxTensorBarSection, typeABoxTensorBarSection,
-    ← typeABoxTensorHom_comp _ _ _ _ _ _ _ _ _ _ _ _ _ (.inl hP),
-    ← typeABoxTensorHom_comp _ _ _ _ _ _ _ _ _ _ _ _ _ (.inl hP)]
+    ← typeABoxTensorHom_comp (hgf := .inl hP),
+    ← typeABoxTensorHom_comp (hgf := .inl hP)]
   simp only [UngradedAInfinityRightModuleHom.normalizedBarMap_comp_normalizedBarSection]
 
 section StrictUnit
