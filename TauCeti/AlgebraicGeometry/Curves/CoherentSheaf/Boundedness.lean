@@ -160,7 +160,6 @@ theorem exists_forall_acyclicallyGenerates (μ : ℚ) :
         A.AcyclicallyGenerates ((toModules X).obj F) := by
   have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   obtain ⟨n, hn⟩ := exists_nat_gt (-(μ + eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2))
   obtain ⟨A, P, hAP, hP⟩ := exists_acyclicallyGenerates_invertibleSheaf k (X := X) n
   have hP' : (P.eulerDegree k : ℚ) ≤ -n := by exact_mod_cast hP

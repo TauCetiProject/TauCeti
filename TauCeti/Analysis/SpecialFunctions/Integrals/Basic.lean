@@ -24,6 +24,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -35,6 +36,7 @@ Interval integrals of elementary functions in closed form or as series, continui
 
 ## Main declarations
 
+* `TauCeti.lintegral_Ioo_neg_enorm`: the lower integral of `|h|` over `(-c, c)` for `0 ≤ c`.
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
 * `TauCeti.integral_rpow_sub_one_mul_pow`: the moments of `t ^ (a - 1)` from zero to any endpoint,
   for `0 < a + n`.
@@ -130,6 +132,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   normalized Poisson kernel on an oriented interval, with half weight at each endpoint.
 * `Real.integral_one_div_add_sq`: `∫ t in 0..b, 1 / (a + t)² = a⁻¹ - (a + b)⁻¹` for
   `0 ∉ [[a, a + b]]`.
+* `TauCeti.integral_one_div_add_mul_sq`:
+  `∫ t in c..d, 1 / (a + t * r)² = (d - c) / ((a + c * r) * (a + d * r))` for
+  `0 ∉ [[a + c * r, a + d * r]]`.
 * `TauCeti.integral_sub_inv`: `∫ t in a..b, (t - c)⁻¹ = log |b - c| - log |a - c|` for
   `c ∉ uIcc a b`.
 * `Complex.hasSum_integral_exp_mul_cos_mul_cexp`: `∫ θ in -π..π, e^{z cos θ} exp (n θ i)` as the
@@ -213,11 +218,9 @@ theorem integral_sqrt_sub_const (a b : ℝ) :
 /-- `∫ x in a..b, (K * (x - a) + D) = K * (b - a)^2 / 2 + D * (b - a)`. -/
 theorem integral_mul_sub_add (K D a b : ℝ) :
     ∫ x in a..b, (K * (x - a) + D) = K * (b - a) ^ 2 / 2 + D * (b - a) := by
-  rw [intervalIntegral.integral_add
-      ((by fun_prop : Continuous fun x : ℝ ↦ K * (x - a)).intervalIntegrable _ _)
-      intervalIntegrable_const,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right (fun x ↦ x),
-    integral_id, intervalIntegral.integral_const, smul_eq_mul]
+  rw [show (fun x ↦ K * (x - a) + D) = (fun x ↦ K * x + (D - K * a)) by
+    funext x
+    ring, intervalIntegral.integral_mul_add]
   ring
 
 /-- `∫ x in a..b, (x - a) = (b - a)^2 / 2`. -/
@@ -294,7 +297,20 @@ theorem integral_abs_sub_rpow_of_le {r c a b : ℝ}
     intervalIntegral.integral_congr hh,
     TauCeti.integral_sub_rpow hr a c, TauCeti.integral_sub_const_rpow hr c b, add_div]
 
-open MeasureTheory Set intervalIntegral in
+open MeasureTheory Set in
+open scoped ENNReal in
+/-- The lower integral of `|h|` over `(-c, c)` is `c ^ 2`. -/
+theorem lintegral_Ioo_neg_enorm {c : ℝ} (hc : 0 ≤ c) :
+    ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
+      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
+  simp only [Real.norm_eq_abs]
+  have h := integral_abs_sub_rpow_of_le (r := 1) (by norm_num) (neg_nonpos.mpr hc) hc
+  norm_num [Real.rpow_two] at h
+  rw [h]
+
+open MeasureTheory Set _root_.intervalIntegral in
 /-- For `0 ≤ a < 1`, `h ≥ 0` and `L ≥ 0`,
 `∫_0^L | |x + h|^(-a) - |x|^(-a) | ≤ h^(1 - a) / (1 - a)`. -/
 private theorem integral_zero_abs_abs_add_rpow_neg_sub_le {a h L : ℝ} (ha0 : 0 ≤ a) (ha : a < 1)
@@ -322,7 +338,7 @@ private theorem integral_zero_abs_abs_add_rpow_neg_sub_le {a h L : ℝ} (ha0 : 0
     ← integral_add_adjacent_intervals (hg h L) (hg L (L + h)), h0h]
   linarith
 
-open MeasureTheory Set intervalIntegral in
+open MeasureTheory Set _root_.intervalIntegral in
 /-- For `0 ≤ a < 1`, `h ≥ 0` and `L ≥ 0`,
 `∫_{-L-h}^L | |x + h|^(-a) - |x|^(-a) | ≤ 4 h^(1 - a) / (1 - a)`. -/
 private theorem integral_abs_abs_add_rpow_neg_sub_le_of_nonneg {a h L : ℝ} (ha0 : 0 ≤ a)
@@ -364,7 +380,7 @@ private theorem integral_abs_abs_add_rpow_neg_sub_le_of_nonneg {a h L : ℝ} (ha
     ← integral_add_adjacent_intervals (hF (-h) 0) (hF 0 L), hleft]
   linarith
 
-open MeasureTheory Set intervalIntegral in
+open MeasureTheory Set _root_.intervalIntegral in
 /-- **The `L¹` modulus of continuity of `|x| ^ (-a)`.** For `0 ≤ a < 1`, translating the power
 `|x| ^ (-a)` by `h` changes it by at most `4 |h| ^ (1 - a) / (1 - a)` in `L¹` of every interval:
 `∫_u^v | |x + h| ^ (-a) - |x| ^ (-a) | ≤ 4 |h| ^ (1 - a) / (1 - a)`. -/
@@ -497,7 +513,7 @@ theorem integrable_one_div_sqrt_one_sub_sq :
   rw [Real.sqrt_eq_zero_of_nonpos hx']
   simp
 
-open MeasureTheory Set intervalIntegral in
+open MeasureTheory Set _root_.intervalIntegral in
 /-- The integral of `1 / √(1 - x²)` is `arcsin`, between any two points (outside `(-1, 1)` the
 integrand is `0` and `arcsin` is constant). -/
 theorem integral_one_div_sqrt_one_sub_sq {a b : ℝ} :
@@ -509,7 +525,7 @@ theorem integral_one_div_sqrt_one_sub_sq {a b : ℝ} :
   have h2 : x ≠ 1 := fun h => hx.2 (by simp [h])
   simpa [one_div] using Real.hasDerivAt_arcsin h1 h2
 
-open MeasureTheory Real Set intervalIntegral in
+open MeasureTheory Real Set _root_.intervalIntegral in
 /-- Integration by parts against `(1 - x ^ 2) ^ (3 / 2)`: the moments
 `Jₙ = ∫ x in -1..1, x ^ n * √(1 - x ^ 2)` of the semicircle height satisfy
 `(n + 4) Jₙ₊₂ = (n + 1) Jₙ`. -/
@@ -1202,6 +1218,28 @@ theorem integral_sub_inv {a b c : ℝ} (hc : c ∉ uIcc a b) :
     log_div (fun h ↦ h0 (h ▸ right_mem_uIcc)) (fun h ↦ h0 (h ▸ left_mem_uIcc)),
     log_abs, log_abs]
 
+open Set _root_.intervalIntegral in
+/-- The reciprocal-square kernel with a linear argument integrates to
+`(d - c) / ((a + c * r) * (a + d * r))` whenever `a + t * r` does not vanish on `[[c, d]]`,
+that is, `0 ∉ [[a + c * r, a + d * r]]`. Includes `r = 0` and reversed limits. -/
+theorem integral_one_div_add_mul_sq {a c d r : ℝ} (h : (0 : ℝ) ∉ uIcc (a + c * r) (a + d * r)) :
+    ∫ t : ℝ in c..d, 1 / (a + t * r) ^ 2 = (d - c) / ((a + c * r) * (a + d * r)) := by
+  have hc : a + c * r ≠ 0 := fun h0 ↦ h (h0 ▸ left_mem_uIcc)
+  have hd : a + d * r ≠ 0 := fun h0 ↦ h (h0 ▸ right_mem_uIcc)
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [mul_zero, add_zero, integral_const, smul_eq_mul, sq]
+    field_simp
+  · rw [integral_comp_mul_right (fun u : ℝ ↦ 1 / (a + u) ^ 2) hr,
+      integral_comp_add_left (fun u : ℝ ↦ 1 / u ^ 2) a, smul_eq_mul]
+    simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
+    rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
+    simp only [Nat.cast_ofNat, Int.cast_neg, Int.cast_ofNat,
+      show (-2 : ℤ) + 1 = -1 by decide, show (-2 : ℝ) + 1 = -1 by norm_num, zpow_neg_one]
+    have hc' : a + r * c ≠ 0 := by rwa [mul_comm]
+    have hd' : a + r * d ≠ 0 := by rwa [mul_comm]
+    field_simp [hc, hd, hc', hd', hr]
+    ring
+
 end TauCeti
 
 namespace Real
@@ -1231,11 +1269,12 @@ open Set intervalIntegral in
 is, when `0 ∉ [[a, a + b]]`. -/
 theorem integral_one_div_add_sq {a b : ℝ} (h : (0 : ℝ) ∉ uIcc a (a + b)) :
     ∫ t : ℝ in 0..b, 1 / (a + t) ^ 2 = a⁻¹ - (a + b)⁻¹ := by
-  rw [integral_comp_add_left (fun x : ℝ ↦ 1 / x ^ 2), add_zero]
-  simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
-  rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
-  norm_num
-  ring
+  have ha : a ≠ 0 := fun h0 ↦ h (h0 ▸ left_mem_uIcc)
+  have hab : a + b ≠ 0 := fun h0 ↦ h (h0 ▸ right_mem_uIcc)
+  have h1 := TauCeti.integral_one_div_add_mul_sq (a := a) (c := 0) (d := b) (r := 1)
+    (by simpa using h)
+  simp only [mul_one, add_zero, sub_zero] at h1
+  rw [h1, inv_sub_inv ha hab, add_sub_cancel_left]
 
 end Real
 

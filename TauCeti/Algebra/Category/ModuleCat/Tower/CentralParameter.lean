@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Summation
 
+import Mathlib.Topology.Algebra.InfiniteSum.Module
+
 /-!
 # Completion along left ideals and a central parameter
 
@@ -46,8 +48,11 @@ not commute with inverse limits in general.
 * `TauCeti.ModuleTower.smul_lim_supPow_injective`: the parameter acts injectively.
 * `TauCeti.ModuleTower.isInducing_smul_lim_supPow`: division by the parameter is continuous.
 * `TauCeti.ModuleTower.summable_supPow_pow_smul`,
+  `TauCeti.ModuleTower.tsum_supPow_pow_smul_eq_sum_add`,
   `TauCeti.ModuleTower.eq_zero_of_forall_exists_pow_smul_eq`: `Â_h` is `h`-adically complete and
   separated.
+* `TauCeti.ModuleTower.limπ_supPow_const_eq_zero_iff`: for a constant family `Jₙ = I`, the kernel of
+  the projection to `A ⧸ (I + A hⁿ)` consists of the multiples of `hⁿ`.
 * `TauCeti.ModuleTower.isOpenQuotientMap_limQuotientsMap_supPow`: the specialization is an open
   quotient map.
 * `TauCeti.ModuleTower.limQuotientsMap_supPow_eq_zero_iff`: its kernel consists of the multiples
@@ -107,6 +112,13 @@ theorem supPow_max_le (hJ : Antitone J) (m r : ℕ) :
   sup_le ((hJ (le_max_left m r)).trans le_sup_left) <| le_sup_right.trans <|
     (supPow_antitone (J := fun _ ↦ ⊥) h antitone_const (le_max_right m r)).trans
       (sup_le_sup_right bot_le _)
+
+/-- For a fixed left ideal `I`, the left ideals `I + A hⁿ` and `I + A hⁿ⁺¹` differ by elements of
+`Jₙ + A hⁿ`, for any family `Jₙ`. -/
+theorem supPow_const_le_sup (I : Submodule A A) (n : ℕ) :
+    supPow (fun _ ↦ I) h n ≤ supPow J h n ⊔ supPow (fun _ ↦ I) h (n + 1) :=
+  sup_le ((le_supPow (J := fun _ ↦ I) (n + 1)).trans le_sup_right)
+    ((le_sup_right : _ ≤ supPow J h n).trans le_sup_left)
 
 /-- If a ring homomorphism `σ` sends `h` to `h'` and carries a left ideal `I` into `I'`, then it
 carries `I + A hʳ` into `I' + B h'ʳ` for every `r`. -/
@@ -182,6 +194,18 @@ theorem summable_supPow_pow_smul (hc : ∀ a, Commute h a)
   filter_upwards [Filter.eventually_ge_atTop n] with i hi
   exact limπ_supPow_pow_smul_eq_zero hJ hc hi (g i)
 
+/-- The sum of a power series in `h` with coefficients in the completion is congruent to its `n`-th
+partial sum modulo `hⁿ`, for every `n`. By
+`TauCeti.ModuleTower.eq_zero_of_forall_exists_pow_smul_eq` this determines it. -/
+theorem tsum_supPow_pow_smul_eq_sum_add (hc : ∀ a, Commute h a)
+    (g : ℕ → (quotients _ (supPow_antitone h hJ)).lim) (n : ℕ) :
+    ∑' i, h ^ i • g i =
+      ∑ i ∈ Finset.range n, h ^ i • g i + h ^ n • ∑' i, h ^ i • g (i + n) := by
+  have := IsLinearTopology.continuousConstSMul A (quotients _ (supPow_antitone h hJ)).lim
+  rw [← (summable_supPow_pow_smul hJ hc g).sum_add_tsum_nat_add n,
+    ← (summable_supPow_pow_smul hJ hc fun i ↦ g (i + n)).tsum_const_smul]
+  simp only [← mul_smul, ← pow_add, add_comm n]
+
 /-- If `h x ∈ Jₙ₊₁` implies `x ∈ Jₙ` in `A`, the `n`-th coordinate of a point `x` of the completion
 vanishes as soon as the coordinate of `h x` of index `n + 1` does. -/
 theorem limπ_supPow_eq_zero_of_limπ_smul_eq_zero (hc : ∀ a, Commute h a)
@@ -223,6 +247,45 @@ theorem isInducing_smul_lim_supPow (hc : ∀ a, Commute h a)
   · rw [SetLike.mem_coe] at hx
     rw [Set.mem_preimage, DistribSMul.toAddMonoidHom_apply, SetLike.mem_coe]
     exact Submodule.smul_mem _ h hx
+
+/-- **The multiples of the powers of the parameter for a constant family.** For a left ideal `I`, a
+point of `lim A ⧸ (I + A hᵏ)` is a multiple of `hⁿ` exactly when its coordinate of index `n`, in
+`A ⧸ (I + A hⁿ)`, vanishes. For a constant family no regularity of `h` modulo `I` is needed. -/
+theorem limπ_supPow_const_eq_zero_iff {I : Submodule A A} (hc : ∀ a, Commute h a) (n : ℕ)
+    {x : (quotients _ (supPow_antitone h (antitone_const : Antitone fun _ : ℕ ↦ I))).lim} :
+    (quotients _ (supPow_antitone h (antitone_const : Antitone fun _ : ℕ ↦ I))).limπ n x = 0 ↔
+      ∃ y, h ^ n • y = x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ limπ_supPow_pow_smul_eq_zero antitone_const hc le_rfl y⟩
+  have hI (k : ℕ) : (supPow (fun _ ↦ I) h k).comap LinearMap.id ≤
+      Submodule.span A {h ^ k} ⊔ (supPow (fun _ ↦ I) h (k + 1)).comap LinearMap.id := by
+    rw [Submodule.comap_id, Submodule.comap_id, supPow_def (n := k)]
+    exact sup_le ((le_supPow (J := fun _ ↦ I) (k + 1)).trans le_sup_right) le_sup_left
+  -- Representatives `aₖ` of the coordinates of `x` with `aₖ₊₁ - aₖ = uₖ hᵏ`.
+  obtain ⟨a, ha, ha'⟩ :=
+    exists_seq_quotientsπ_eq_limπ LinearMap.id Function.surjective_id hI x
+  simp only [LinearMap.id_apply] at ha
+  choose u hu using fun k ↦ Submodule.mem_span_singleton.1 (ha' k)
+  simp only [smul_eq_mul] at hu
+  rw [← ha n, quotientsπ_eq_zero_iff] at hx
+  obtain ⟨i, hi, b, hib⟩ := mem_supPow_iff.1 hx
+  -- The partial quotients of `aₙ₊ₖ - i` by `hⁿ`, where `aₙ = i + b hⁿ` with `i ∈ I`.
+  let d (k : ℕ) : A := b + ∑ j ∈ Finset.range k, u (n + j) * h ^ j
+  have hd (k : ℕ) : h ^ n * d k = a (n + k) - i := by
+    induction k with
+    | zero => simp [d, ← hib, ((hc b).pow_left n).eq]
+    | succ k ih =>
+      have hdk : d (k + 1) = d k + u (n + k) * h ^ k := by
+        simp only [d, Finset.sum_range_succ, add_assoc]
+      rw [hdk, mul_add, ih, ← mul_assoc, ((hc _).pow_left n).eq, mul_assoc, ← pow_add, hu (n + k),
+        ← add_assoc]
+      abel
+  refine ⟨⟨fun k ↦ quotientsπ _ _ k (d k), (mem_lim _).2 fun k ↦ ?_⟩, lim_ext _ fun k ↦ ?_⟩
+  · rw [transition_quotientsπ, quotientsπ_eq_quotientsπ_iff]
+    simpa [d, Finset.sum_range_succ] using
+      mul_pow_mem_supPow (J := fun _ ↦ I) (h := h) (u (n + k)) k
+  · rw [map_smul, limπ_apply, ← map_smul, smul_eq_mul, hd, map_sub,
+      quotientsπ_eq_limπ_of_le (Nat.le_add_left k n) (ha (n + k)),
+      (quotientsπ_eq_zero_iff _ _).2 (le_supPow (J := fun _ ↦ I) k hi), sub_zero]
 
 end Parameter
 
@@ -286,35 +349,14 @@ private theorem exists_sub_mul_mem {n : ℕ}
 
 include hσJ
 
-/-- Lifts of the coordinates of a point of `lim B ⧸ J'ₙ` to `A` can be chosen to be compatible
-modulo the `Jₙ`. -/
-private theorem exists_lift_seq (hσ : Function.Surjective σ)
-    (y : (quotients J' hJ').lim) : ∃ a : ℕ → A,
-      (∀ n, quotientsπ J' hJ' n (σ (a n)) = limπ _ n y) ∧ ∀ n, a (n + 1) - a n ∈ J n := by
-  have hstep (n : ℕ) (a : {a : A // quotientsπ J' hJ' n (σ a) = limπ _ n y}) :
-      ∃ a' : {a : A // quotientsπ J' hJ' (n + 1) (σ a) = limπ _ (n + 1) y},
-        (a' : A) - a ∈ J n := by
-    obtain ⟨b, hb⟩ := quotientsπ_surjective J' hJ' (n + 1) (limπ _ (n + 1) y)
-    obtain ⟨b, rfl⟩ := hσ b
-    have hba : σ (b - a) ∈ J' n := by
-      rw [map_sub, ← quotientsπ_eq_quotientsπ_iff J' hJ', a.property,
-        quotientsπ_eq_limπ_of_le n.le_succ hb]
-    obtain ⟨d, hd⟩ := exists_sub_mul_mem (hσJ n).le hba
-    refine ⟨⟨b - d * h, ?_⟩, by rwa [sub_right_comm]⟩
-    rw [← hb, quotientsπ_eq_quotientsπ_iff, ← map_sub, sub_sub_cancel_left, map_neg, neg_mem_iff]
-    exact map_mul_mem (hσJ (n + 1)).ge d
-  obtain ⟨b, hb⟩ := quotientsπ_surjective J' hJ' 0 (limπ _ 0 y)
-  obtain ⟨b, rfl⟩ := hσ b
-  choose next hnext using hstep
-  let a (n : ℕ) : {a : A // quotientsπ J' hJ' n (σ a) = limπ _ n y} := Nat.rec ⟨b, hb⟩ next n
-  exact ⟨fun n ↦ (a n).val, fun n ↦ (a n).property, fun n ↦ hnext n (a n)⟩
-
 /-- **The specialization of the completion is surjective.** -/
 theorem limQuotientsMap_supPow_surjective (hσ : Function.Surjective σ) :
     Function.Surjective (limQuotientsMap (supPow_antitone h hJ) hJ' σ.toSemilinearMap
       (exists_supPow_le_comap hJ' fun n ↦ (hσJ n).ge)) := by
   intro y
-  obtain ⟨a, ha, ha'⟩ := exists_lift_seq hJ' hσJ hσ y
+  -- Lifts of the coordinates can be chosen compatible modulo the `Jₙ`, as `A h ⊆ σ⁻¹(J'ₙ₊₁)`.
+  obtain ⟨a, ha, ha'⟩ := exists_seq_quotientsπ_eq_limπ σ.toSemilinearMap hσ (I := J)
+    (fun n ↦ (hσJ n).le.trans (sup_le_sup_left (le_sup_right.trans (hσJ (n + 1)).ge) _)) y
   refine ⟨⟨fun n ↦ quotientsπ _ _ n (a n), (mem_lim _).2 fun n ↦ ?_⟩, lim_ext _ fun n ↦ ?_⟩
   · rw [transition_quotientsπ, quotientsπ_eq_quotientsπ_iff]
     exact le_supPow n (ha' n)

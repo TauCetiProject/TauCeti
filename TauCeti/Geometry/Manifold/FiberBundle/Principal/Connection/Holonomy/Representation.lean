@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Topology.Covering.DeckChange
+import TauCeti.Geometry.Lie.Tangent.Bracket
 
 /-!
 # The flat principal bundle of a representation of the deck group of a covering
@@ -53,8 +54,10 @@ preferred section composed with `p`, so it is continuous for the leaf topology
 (`MonoidHom.continuous_flatBundleLift`). For the universal cover, it is hence the horizontal lift
 of the universal cover based at `[e₀, 1]`, which sends the deck translate `γ • e₀` of the
 constant-path point `e₀` to `[e₀, 1]` times the inverse of the holonomy of `γ`
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`). So the
-holonomy of the flat connection based at `[e₀, 1]` is `ρ` (`MonoidHom.holonomy_flatConnection`).
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`;
+`MonoidHom.flatBundleLift_eq_universalCoverLift`). So the map `e ↦ [e, 1]` is smooth
+(`MonoidHom.contMDiff_flatBundleLift`), and the holonomy of the flat connection based at `[e₀, 1]`
+is `ρ` (`MonoidHom.holonomy_flatConnection`).
 
 **Other bundles.** Let `Ψ` be a smooth map from the total space of a principal `G`-bundle `P` over
 `X` to the flat bundle of `ρ`, equivariant for the right actions and preserving the fibres. The
@@ -83,6 +86,7 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 * `MonoidHom.eq_flatConnection`: the flat connection is the unique connection form with vanishing
   potentials along the preferred sections.
 * `MonoidHom.gaugeCurvature_flatConnection`: the flat connection is flat.
+* `MonoidHom.contMDiff_flatBundleLift`: for the universal cover, the map `e ↦ [e, 1]` is smooth.
 * `MonoidHom.holonomy_flatConnection`: for the universal cover, its holonomy based at `[e₀, 1]` is
   `ρ`.
 * `MonoidHom.holonomy_mpullback_flatConnection`: the pullback of the flat connection along a smooth
@@ -532,6 +536,21 @@ variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topologic
   [PathConnectedSpace X] {x₀ : X} (ρ : FundamentalGroup X x₀ →* G)
   [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X] [SigmaCompactSpace X]
 
+/-- **The canonical lift to the flat bundle is the horizontal lift.** For the universal cover of
+`X`, the map `e ↦ [e, 1]` to the flat bundle of `ρ` is continuous for the leaf topology of the flat
+connection, so it is the horizontal lift of the universal cover based at the point `[e₀, 1]` over
+the constant-path point `e₀`. -/
+theorem flatBundleLift_eq_universalCoverLift
+    (hq : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj :
+      WithHorizontalLeafTopology (ρ.flatConnection isQuotientCoveringMap IB IG) → X) Gᵐᵒᵖ) :
+    ρ.flatBundleLift isQuotientCoveringMap =
+      WithHorizontalLeafTopology.universalCoverLift hq
+        (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
+        ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)) :=
+  WithHorizontalLeafTopology.eq_universalCoverLift hq _ _
+    (ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG)
+    (ρ.proj_flatBundleLift isQuotientCoveringMap) rfl
+
 /-- **The holonomy of the flat connection is `ρ`.** For the universal cover of `X` and a
 homomorphism `ρ : π₁(X, x₀) →* G`, the holonomy representation of the flat connection of `ρ`, based
 at the point `[e₀, 1]` of the flat bundle over the constant-path point `e₀` of the universal cover,
@@ -547,15 +566,22 @@ theorem holonomy_flatConnection
       (ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
       ((ρ.proj_flatBundleLift _ _).trans (proj_basepointLift x₀)) = ρ := by
   refine MonoidHom.ext fun γ ↦ ?_
-  have hx := (ρ.proj_flatBundleLift isQuotientCoveringMap _).trans (proj_basepointLift x₀)
-  -- The map `e ↦ [e, 1]` is the horizontal lift of the universal cover based at `[e₀, 1]`.
-  have hs := WithHorizontalLeafTopology.eq_universalCoverLift hq _ hx
-    (ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG)
-    (ρ.proj_flatBundleLift isQuotientCoveringMap) rfl
-  have h := (congrFun hs _).trans
-    (WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift hq _ hx γ)
+  have h := (congrFun (ρ.flatBundleLift_eq_universalCoverLift hq) _).trans
+    (WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift hq _ _ γ)
   rw [flatBundleLift_smul, op_smul_eq_op_smul_iff] at h
   exact inv_injective h.symm
+
+variable (IB IG) in
+/-- **The canonical lift to a flat bundle is smooth**: the map `e ↦ [e, 1]` from the universal cover
+of `X` to the total space of the flat bundle of a homomorphism `ρ : π₁(X, x₀) →* G` is smooth. -/
+theorem contMDiff_flatBundleLift [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] :
+    ContMDiff IB (IB.prod IG) ∞ (ρ.flatBundleLift isQuotientCoveringMap) := by
+  have : LieGroup IG (minSmoothness ℝ 3) G := .of_le (n := ∞) (by simp)
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
+  rw [ρ.flatBundleLift_eq_universalCoverLift
+    (ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ)]
+  exact WithHorizontalLeafTopology.contMDiff_universalCoverLift
+    (ρ.isConnectionForm_flatConnection _) (ρ.gaugeCurvature_flatConnection _ hβ) _ _ _
 
 /-! ### Flat connections with prescribed holonomy on other bundles -/
 

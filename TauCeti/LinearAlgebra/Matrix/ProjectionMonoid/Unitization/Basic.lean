@@ -113,6 +113,11 @@ theorem mem_iff (x : ProjectionKZero (Unitization R A)) :
     x ∈ UnitizationKZero R A ↔ augmentation R A x = 0 :=
   Iff.rfl
 
+/-- The augmentation kills `K₀(A)`. -/
+@[simp]
+theorem augmentation_coe (x : UnitizationKZero R A) : augmentation R A x = 0 :=
+  (mem_iff _).1 x.property
+
 /-- A projection `e` over `A⁺` with scalar part the projection `p` over `R` gives the class
 `[e] − [p]` of `K₀(A)`. -/
 theorem of_mk_sub_inl_of_mk_mem {m : Type*} [Fintype m] {e : Matrix m m (Unitization R A)}
@@ -162,8 +167,7 @@ theorem prodEquiv_symm_apply (y : UnitizationKZero R A × ProjectionKZero R) :
 /-- The split decomposition sends an element `y` of `K₀(A)` to `(y, 0)`. -/
 @[simp]
 theorem prodEquiv_apply_coe (y : UnitizationKZero R A) : prodEquiv R A y = (y, 0) := by
-  have hy : augmentation R A y = 0 := y.property
-  ext <;> simp [hy]
+  ext <;> simp
 
 /-- The split decomposition sends the scalar class `K₀(ι) z` to `(0, z)`. -/
 @[simp]
@@ -265,7 +269,7 @@ theorem map_zero : map (0 : A →⋆ₙₐ[R] B) = 0 := by
     NonUnitalStarRingHom.ext fun u ↦ by ext <;> simp
   ext v
   rw [coe_map, h, ProjectionKZero.map_comp, ← augmentation_def, ← inl_def]
-  simp [(mem_iff _).1 v.property]
+  simp
 
 /-- **Complexes.** If `ψ ∘ φ = 0`, the composite `K₀(A) → K₀(B) → K₀(C)` of the induced
 homomorphisms is zero. -/

@@ -50,6 +50,10 @@ and `2 / θ`.
 * `ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one`: under the same hypotheses, the
   triple `(2 / (1 + θ), q, 1)`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
+* `ENNReal.HolderTriple.one_le_mul_two`: in a triple `(p, q, r)` with `1 ≤ p, q`, also `1 ≤ 2 r`.
+  For a triple `(p, q, s / 2)` with `s` real this is `1 ≤ s`
+  (`ENNReal.HolderTriple.one_le_of_ofReal_div_two`), and the relation between the exponents reads
+  `s / p + s / q = 2` in `ℝ` (`ENNReal.HolderTriple.mul_toReal_inv_add_mul_toReal_inv_eq_two`).
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div_of_le`: for `a ≤ i`, the triple
@@ -72,6 +76,7 @@ and `2 / θ`.
 * `ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le`: `1/p + 1/q < 1` and `q ≤ p` force `2 < p`.
 * `ENNReal.conjExponent_le_of_inv_add_inv_le_one`: `1/p + 1/q ≤ 1` forces `p' ≤ q` for the
   conjugate exponent `p'` of `p`.
+* `ENNReal.inv_add_inv_div_two_le_one`: an exponent `p ≥ 3` satisfies `1/p + 1/(p/2) ≤ 1`.
 * `ENNReal.inv_add_inv_lt_one_of_two_lt`: an exponent `p > 2` satisfies `1/p + 1/p < 1`.
 * `ENNReal.one_lt_conjExponent`, `ENNReal.conjExponent_ne_top`, `ENNReal.inv_toReal_conjExponent`,
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`;
@@ -88,6 +93,8 @@ and `2 / θ`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
 * `ENNReal.HolderConjugate.two_le`: the conjugate of an exponent `p ≤ 2` is at least `2`.
+* `ENNReal.HolderConjugate.inv_ofReal_one_sub_toReal_inv`: for `1 ≤ p`, the exponent
+  `(1 - 1/p)⁻¹`, with `1 - 1/p` computed in `ℝ`, is conjugate to `p`.
 * `ENNReal.HolderConjugate.le_inv_one_sub_inv`,
   `ENNReal.HolderConjugate.inv_toReal_sub_inv_toReal_inv_one_sub_inv`: for `1 ≤ p ≤ q`, the
   conjugate `q'` of `q` is at most the conjugate `p' = (1 - 1/p)⁻¹` of `p`, and
@@ -337,6 +344,15 @@ theorem conjExponent_le_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : p.
   exact ENNReal.inv_le_inv.1 (ENNReal.le_of_add_le_add_left
     (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le hp1).ne') (h1 ▸ hpq))
 
+/-- For `p ≥ 3`, the exponents `p` and `p / 2` satisfy the Hölder condition
+`1/p + 1/(p/2) ≤ 1`. -/
+theorem inv_add_inv_div_two_le_one (hp : 3 ≤ p) : p⁻¹ + (p / 2)⁻¹ ≤ 1 := by
+  rw [ENNReal.inv_div (.inl ENNReal.ofNat_ne_top) (.inl two_ne_zero), ← one_div,
+    ENNReal.div_add_div_same]
+  refine ENNReal.div_le_of_le_mul ?_
+  rw [one_mul]
+  exact le_of_eq_of_le (by norm_num) hp
+
 /-- The exponent conjugate to a finite exponent is greater than `1`. -/
 theorem one_lt_conjExponent (hp : p ≠ ⊤) : 1 < p.conjExponent :=
   ENNReal.lt_add_right ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top hp))
@@ -431,6 +447,38 @@ instance fact_one_le_inv_four_add_inv_two : Fact (1 ≤ (4⁻¹ + 2⁻¹ : ℝ�
 
 end ENNReal
 
+namespace ENNReal.HolderTriple
+
+variable {p q : ℝ≥0∞}
+
+/-- If `1/p + 1/q = 1/r` with `1 ≤ p` and `1 ≤ q`, then `1 ≤ 2 r`. -/
+theorem one_le_mul_two {r : ℝ≥0∞} [HolderTriple p q r] (hp : 1 ≤ p) (hq : 1 ≤ q) : 1 ≤ r * 2 := by
+  have hr : r⁻¹ ≤ 2 := by
+    rw [← HolderTriple.inv_add_inv_eq_inv p q r, ← one_add_one_eq_two]
+    exact add_le_add (ENNReal.inv_le_one.2 hp) (ENNReal.inv_le_one.2 hq)
+  calc (1 : ℝ≥0∞) = 2⁻¹ * 2 := (ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+    _ ≤ r * 2 := by
+      gcongr
+      exact ENNReal.inv_le_iff_inv_le.1 hr
+
+/-- If `1/p + 1/q = 2/s` for a real number `s`, with `1 ≤ p` and `1 ≤ q`, then `1 ≤ s`. -/
+theorem one_le_of_ofReal_div_two {s : ℝ} [HolderTriple p q (ENNReal.ofReal (s / 2))] (hp : 1 ≤ p)
+    (hq : 1 ≤ q) : 1 ≤ s := by
+  have h := one_le_mul_two (r := ENNReal.ofReal (s / 2)) hp hq
+  rwa [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul' zero_le_two, div_mul_cancel₀ _ two_ne_zero,
+    ENNReal.one_le_ofReal] at h
+
+/-- The relation `1/p + 1/q = 2/s` for a real number `s > 0`, read in `ℝ` as `s/p + s/q = 2`.
+Infinite exponents are allowed, with `1/∞ = 0`. -/
+theorem mul_toReal_inv_add_mul_toReal_inv_eq_two {s : ℝ}
+    [HolderTriple p q (ENNReal.ofReal (s / 2))] (hs : 0 < s) :
+    s * p.toReal⁻¹ + s * q.toReal⁻¹ = 2 := by
+  rw [← mul_add, ENNReal.toReal_inv_add_inv_eq_inv (ENNReal.ofReal_pos.2 (half_pos hs)).ne'
+    (HolderTriple.inv_add_inv_eq_inv p q _), ENNReal.toReal_ofReal (half_pos hs).le]
+  field_simp
+
+end ENNReal.HolderTriple
+
 namespace ENNReal.HolderConjugate
 
 /-- The exponent conjugate to `p > 2` is less than `2`. -/
@@ -460,6 +508,14 @@ theorem two_lt {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : p < 2) : 2 < q := 
 /-- The exponent conjugate to `p ≤ 2` is at least `2`. -/
 theorem two_le {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : p ≤ 2) : 2 ≤ q :=
   not_lt.1 fun hq => (two_lt (p := q) (q := p) hq).not_ge hp
+
+/-- For `1 ≤ p`, the exponent `(1 - 1/p)⁻¹` is conjugate to `p`, where `1 - 1/p` is computed in `ℝ`
+with `1/∞ = 0`. For `p = 1` it is `∞`, and for `p = ∞` it is `1`. -/
+theorem inv_ofReal_one_sub_toReal_inv {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    (ENNReal.ofReal (1 - p.toReal⁻¹))⁻¹.HolderConjugate p := by
+  rw [ENNReal.ofReal_sub _ (inv_nonneg.2 ENNReal.toReal_nonneg), ENNReal.ofReal_one,
+    ← ENNReal.toReal_inv, ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 (one_pos.trans_le hp).ne')]
+  exact (ENNReal.HolderConjugate.inv_one_sub_inv' hp).symm
 
 /-- For `p ≤ q`, the exponent `q'` conjugate to `q` is at most the exponent `(1 - 1/p)⁻¹`
 conjugate to `p`. -/

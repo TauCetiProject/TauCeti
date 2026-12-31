@@ -47,7 +47,6 @@ instance {K : Type u} [DivisionRing K] [TopologicalSpace K] [IsTopologicalDivisi
     IsTopologicalDivisionRing (ULift.{v} K) where
   toContinuousInv₀ := inferInstance
 
-
 namespace DivisionRing
 
 /-- In a division ring with continuous translations and left multiplications, if the topology

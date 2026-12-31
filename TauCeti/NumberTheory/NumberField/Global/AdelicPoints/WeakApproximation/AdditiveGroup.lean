@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.Topology.DenseRange
 
@@ -40,7 +40,6 @@ places. -/
 theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
     (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum (𝓞 K))) :
     HasWeakApproximation (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf := by
-  let e := AdditiveGroup.gaPointsContinuousMulEquiv K (CompletionsProd (𝓞 K) K Sinf Sf)
   -- The diagonal `K → K_S` is the diagonal of `weakApproximation_denseRange`, with the infinite
   -- factors first.
   have hd : ⇑(algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
@@ -52,20 +51,8 @@ theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
   have hK : DenseRange (algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf)) := by
     rw [hd, HomeomorphClass.comp_denseRange_iff]
     exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
-  -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point corresponding to `a ∈ K` goes to the diagonal image
-  -- of `a`.
-  have he : (⇑e ∘ completionsProdDiagonal (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf) ∘
-      (AdditiveGroup.gaPointsMulEquiv.symm ∘ Multiplicative.ofAdd) =
-        Homeomorph.ofAdd ∘ algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf) := by
-    funext a
-    -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
-    simp [e, completionsProdDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
-      -AlgHom.mapValue_apply]
-  -- Transfer along `e`, drop the bijection `K ≃ 𝔾ₐ(K)`, and rewrite by `he`.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e,
-    ← (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp
-      Multiplicative.ofAdd.surjective).denseRange_comp_iff, he,
-    HomeomorphClass.comp_denseRange_iff]
-  exact hK
+  rw [hasWeakApproximation_def, completionsProdDiagonal_def]
+  exact AlgHom.denseRange_mapValue_of_algEquiv_mvPolynomial
+    (SymmetricAlgebra.equivMvPolynomial (Module.Basis.singleton Unit K)) hK
 
 end TauCeti.AdelicPoints

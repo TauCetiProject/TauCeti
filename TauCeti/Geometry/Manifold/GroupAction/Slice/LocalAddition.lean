@@ -195,7 +195,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M]
   [ChartedSpace HM M] [IsManifold IM ∞ M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
 
-/-- **The tube for an equivariant local addition.** Let `G` act properly on a boundaryless manifold
+/-- **The tube for an equivariant local addition.** Let `G` act properly on a manifold
 `M`, let `K` be the stabilizer of `x`, with a Lie group structure, and let `L : V → T_x M` be a
 linear map from a finite-dimensional representation `V` of `K` intertwining the action of `K` on
 `V` with its tangent representation at `x`: `L (k • v) = dk_x (L v)`. Let `η` be a map from the
@@ -211,7 +211,7 @@ Then there are a `K`-invariant open neighbourhood `W` of `0` in `V` and a partia
 `Φ [g, v] = g • η (L v)`, with target the open `G`-invariant neighbourhood `G • η (L W)` of the
 orbit `G • x`, and with `G`-equivariant inverse. -/
 theorem exists_partialDiffeomorph_smul_localAddition [CompleteSpace EM] [ProperSMul G M]
-    [BoundarylessManifold IM M] {x : M} (hK : (K : Set G) = stabilizer G x)
+    {x : M} (hK : (K : Set G) = stabilizer G x)
     (L : V →L[ℝ] TangentSpace IM x)
     (hL : ∀ (k : K) (v : V), L (k • v) = mfderiv IM IM (fun y : M ↦ (k : G) • y) x (L v))
     {η : TangentBundle IM M → M} (hη0 : η ⟨x, 0⟩ = x)

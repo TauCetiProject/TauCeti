@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
+public import TauCeti.Topology.Algebra.Field
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
+import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
-public import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 
 /-!
 # Points of projective space in homogeneous coordinates
@@ -34,11 +35,15 @@ the points, `v ↦ projPoint v` is continuous on the nonzero vectors: on the sta
 `D₊(X_k)` it is the chart map applied to the evaluation `X_i / X_k ↦ v i / v k`. So
 `ℙ(K^ι)(K)` is a continuous image of the nonzero vectors of `K^ι`.
 
-Over a nonarchimedean local field `K` every point has homogeneous coordinates in the valuation
-ring with one coordinate equal to `1`: divide by a coordinate of largest valuation. These
-coordinate vectors form a compact set, so `ℙ(K^ι)(K)` is compact. This is the projective case
-of the compactness of the points of a proper scheme over a local field. The same normalization
-argument applies over a lifted proper normed field, in particular over the complex numbers.
+Suppose that `K` has a compact subset `B` such that every nonzero vector `v` of `K^ι` has a nonzero
+coordinate `v k` with all quotients `v i / v k` in `B`. Then every point has homogeneous
+coordinates in `B` with one coordinate equal to `1`. These coordinate vectors form a compact set, so
+`ℙ(K^ι)(K)` is compact
+(`TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isCompact`). This applies to a
+nonarchimedean local field, with `B` the valuation ring, dividing by a coordinate of largest
+valuation; and to a normed field with compact closed balls, such as `ℂ`, and its universe lifts,
+with `B` the closed unit ball, dividing by a coordinate of largest norm. This is the projective case
+of the compactness of the points of a proper scheme over a locally compact field.
 
 ## Main declarations
 
@@ -49,9 +54,19 @@ argument applies over a lifted proper normed field, in particular over the compl
   coordinates, which may be chosen with a coordinate equal to `1`.
 * `TauCeti.SchemePointTopology.continuous_projPoint`: over a topological field, the point
   depends continuously on its nonzero coordinate vector.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isCompact`: the compactness
+  criterion above.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_equiv`: compactness is
+  preserved by reindexing coordinates.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_ulift_normedField`: compactness
+  over a lifted proper normed field.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_complex`: compactness over
+  lifted complex coefficients.
+* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_properSpace`: over a normed field
+  `K` with compact closed balls, such as `ℂ`, the `K`-points of `Proj (Sym_K M)` form a
+  compact space for every finite-dimensional `M`.
 * `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`:
-  over a nonarchimedean local field `K`, the `K`-points of `Proj (Sym_K (ι → K))` form a compact
-  space.
+  the same over a nonarchimedean local field.
 
 ## References
 
@@ -226,7 +241,25 @@ theorem continuous_projEval {R : Type*} [CommSemiring R] [TopologicalSpace R]
     simp only [map_add]
     exact ha.add hb
 
-variable [TopologicalSpace K] [IsTopologicalDivisionRing K]
+variable [TopologicalSpace K]
+
+/-- **Affine coordinates are continuous.** The point whose homogeneous coordinates are `1` at `k`
+and those of `w` elsewhere depends continuously on `w`. Inversion need not be continuous on `K`. -/
+theorem continuous_projPoint_update [IsTopologicalSemiring K] [DecidableEq ι] (k : ι) :
+    Continuous fun w : ι → K ↦
+      projPoint (Function.update w k 1) (Function.ne_iff.mpr ⟨k, by simp⟩) := by
+  have hk (w : ι → K) : Function.update w k 1 k ≠ 0 := by simp
+  have h : Continuous fun w : ι → K ↦
+      projChartEval (Function.update w k 1) (IsUnit.mk0 _ (hk w)) := by
+    refine PointTopology.continuous_iff.2 fun z ↦ ?_
+    obtain ⟨n, a, ha, rfl⟩ := Away.mk_surjective _ (projCoord_mem k) z
+    simp only [projChartEval_awayMk, Function.update_self, one_pow, Ring.inverse_one, mul_one]
+    exact (continuous_projEval a).comp (continuous_id.update k continuous_const)
+  exact ((continuous_chartPoint (R := K) (projToSpec K (ι → K))
+    (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
+    (awayι_projCoord_projToSpec k)).comp h).congr fun w ↦ (projPoint_eq_chartPoint (hk w)).symm
+
+variable [IsTopologicalDivisionRing K]
 
 variable [DecidableEq ι] in
 /-- On the coordinate vectors with `v k ≠ 0`, the chart evaluation `X_i / X_k ↦ v i / v k`
@@ -273,61 +306,60 @@ theorem continuous_projPoint :
   exact ((Inseparable.all w e).specializes.map_of_continuousOn (hchart j) hj one_ne_zero).trans
     ((Inseparable.all e v).specializes.map_of_continuousOn (hchart i) one_ne_zero hi)
 
-/-- A compact set of nonzero homogeneous coordinates covering the projective points makes
-those points compact. -/
-theorem compactSpace_points_projToSpec_of_compact_coordinates (S : Set (ι → K))
-    (hS : IsCompact S) (hS0 : S ⊆ {v | v ≠ 0})
-    (hSc : ∀ x : Points (R := K) (projToSpec K (ι → K)),
-      ∃ v : {v : ι → K // v ≠ 0}, v.val ∈ S ∧ projPoint v.val v.property = x) :
-    CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
-  have : CompactSpace S := isCompact_iff_compactSpace.mp hS
-  let g : S → {v : ι → K // v ≠ 0} := Set.inclusion hS0
-  have hg : Continuous g := continuous_inclusion hS0
-  let f : S → Points (R := K) (projToSpec K (ι → K)) :=
-    (fun v : {v : ι → K // v ≠ 0} ↦ projPoint v.val v.property) ∘ g
-  have hf : Continuous f := continuous_projPoint.comp hg
-  have hsurj : Function.Surjective f := by
-    intro x
-    obtain ⟨v, hv, hx⟩ := hSc x
-    exact ⟨⟨v.val, hv⟩, hx⟩
-  exact hsurj.compactSpace hf
-
-omit [Fintype ι] in
-/-- A compact coordinate set containing every vector after normalization at some
-nonzero coordinate makes the projective points compact. -/
-theorem compactSpace_points_projToSpec_of_compact_normalization [Finite ι] (B : Set K)
-    (hB : IsCompact B)
-    (h : ∀ v : ι → K, v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B) :
-    CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
-  classical
-  have := Fintype.ofFinite ι
-  let S : Set (ι → K) := ⋃ k, Set.univ.pi (fun i ↦ if i = k then {1} else B)
-  have hS : IsCompact S := isCompact_iUnion fun k ↦
-    isCompact_univ_pi fun i ↦ by
-      split_ifs
-      · exact isCompact_singleton
-      · exact hB
-  have hS0 : S ⊆ {v | v ≠ 0} := by
-    intro v hv
-    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp hv
-    have hk' : v k = 1 := by simpa using (hk k (Set.mem_univ _))
-    intro hv0
-    exact zero_ne_one (by simpa only [hv0, Pi.zero_apply] using hk')
-  refine compactSpace_points_projToSpec_of_compact_coordinates S hS hS0 fun x ↦ ?_
-  obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq x
-  obtain ⟨k, hk, hBv⟩ := h v hv
-  have hc : (v k)⁻¹ ≠ 0 := inv_ne_zero hk
-  refine ⟨⟨(v k)⁻¹ • v, smul_ne_zero hc hv⟩, Set.mem_iUnion.mpr ⟨k, ?_⟩,
-    projPoint_smul hv hc⟩
-  intro i _
-  by_cases hi : i = k
-  · subst i
-    simp [hk]
-  · simpa [hi, Pi.smul_apply, smul_eq_mul, inv_mul_eq_div] using hBv i
-
 end Topology
 
 end Coordinates
+
+section Compact
+
+variable [TopologicalSpace K] [IsTopologicalSemiring K]
+
+/-- The compactness criterion `compactSpace_points_projToSpec_of_isCompact` for `K^ι`. -/
+private theorem compactSpace_points_projToSpec_pi [Finite ι] {B : Set K} (hB : IsCompact B)
+    (hdiv : ∀ v : ι → K, v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B) :
+    CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Every point has homogeneous coordinates which are `1` at some `k` and in `B` elsewhere.
+  have hS := isCompact_iUnion fun k : ι ↦
+    (isCompact_univ_pi fun _ : ι ↦ hB).image (continuous_projPoint_update (K := K) k)
+  refine ⟨hS.of_isClosed_subset isClosed_univ fun x _ ↦ ?_⟩
+  obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq x
+  obtain ⟨k, hvk, hk⟩ := hdiv v hv
+  have hc : (v k)⁻¹ ≠ 0 := inv_ne_zero hvk
+  have hu : Function.update ((v k)⁻¹ • v) k 1 = (v k)⁻¹ • v := by simp [hvk]
+  refine Set.mem_iUnion.2 ⟨k, (v k)⁻¹ • v, fun i _ ↦ ?_, ?_⟩
+  · simpa only [Pi.smul_apply, smul_eq_mul, inv_mul_eq_div] using hk i
+  · simpa only [hu] using projPoint_smul hv hc
+
+/-- **A compactness criterion for projective space.** Let `K` be a field with a ring topology and
+`B` a compact subset of `K`, and let `M` be a `K`-vector space of finite dimension `n`. Suppose that
+every nonzero vector `v` of `Kⁿ` has a nonzero coordinate `v k` with all quotients `v i / v k` in
+`B`. Then the `K`-points of `Proj (Sym_K M)` form a compact space for the chart topology. For a
+normed field with compact closed balls, take `B` to be the closed unit ball and `v k` a coordinate
+of largest norm. -/
+theorem compactSpace_points_projToSpec_of_isCompact {B : Set K} (hB : IsCompact B)
+    (M : Type u) [AddCommGroup M] [Module K M] [Module.Finite K M]
+    (hdiv : ∀ v : Fin (Module.finrank K M) → K, v ≠ 0 → ∃ k, v k ≠ 0 ∧ ∀ i, v i / v k ∈ B) :
+    CompactSpace (Points (R := K) (projToSpec K M)) := by
+  -- Choose coordinates on `M`, indexed by a type in the universe of `K`.
+  let n := Module.finrank K M
+  have := compactSpace_points_projToSpec_pi (ι := ULift.{u} (Fin n)) hB fun v hv ↦ by
+    obtain ⟨k, hk, h⟩ := hdiv (fun i ↦ v ⟨i⟩)
+      fun h ↦ hv (funext fun i ↦ congrFun h i.down)
+    exact ⟨⟨k⟩, hk, fun i ↦ h i.down⟩
+  let e : (ULift.{u} (Fin n) → K) ≃ₗ[K] M :=
+    ((Module.finBasis K M).reindex Equiv.ulift.symm).equivFun.symm
+  let p := Proj.symmetricAlgebraMapIso K e
+  have hp : p.hom ≫ projToSpec K (ULift.{u} (Fin n) → K) = projToSpec K M :=
+    Proj.symmetricAlgebraMapIso_hom_projToSpec K e
+  have hp' : p.inv ≫ projToSpec K M = projToSpec K (ULift.{u} (Fin n) → K) := by
+    rw [Iso.inv_comp_eq, hp]
+  refine Function.Surjective.compactSpace
+    (continuous_map_of_isOpenImmersion (R := K) p.inv hp') fun y ↦ ⟨map p.hom hp y, Subtype.ext ?_⟩
+  rw [map_val, map_val, Category.assoc, p.hom_inv_id, Category.comp_id]
+
+end Compact
 
 section Reindex
 
@@ -355,28 +387,36 @@ theorem compactSpace_points_projToSpec_of_equiv {ι : Type} {ι' : Type u} (e : 
 
 end Reindex
 
-section LocalField
+section Instances
+
+variable (M : Type u) [AddCommGroup M]
+
+/-- **Projective space over a normed field with compact closed balls is compact.** This applies to
+`ℝ`, to `ℂ`, and to their universe lifts, such as `ULift ℂ`, the coefficient field of complex
+schemes in a higher universe. -/
+instance compactSpace_points_projToSpec_of_properSpace {K : Type u} [NormedField K] [ProperSpace K]
+    [Module K M] [Module.Finite K M] : CompactSpace (Points (R := K) (projToSpec K M)) :=
+  compactSpace_points_projToSpec_of_isCompact (isCompact_closedBall (0 : K) 1) M
+    fun v hv ↦ by simpa only [mem_closedBall_zero_iff] using
+      exists_ne_zero_and_forall_norm_div_le_one hv
 
 open ValuativeRel
 
-variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
 /-- **Projective space over a nonarchimedean local field is compact.** For a nonarchimedean local
-field `K`, the `K`-points of `ℙ(K^ι) = Proj (Sym_K (ι → K))` form a compact space for the chart
-topology. -/
-instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Finite ι] :
-    CompactSpace (Points (R := K) (projToSpec K (ι → K))) := by
-  classical
-  have := Fintype.ofFinite ι
-  refine compactSpace_points_projToSpec_of_compact_normalization
-    {x | valuation K x ≤ 1} (IsNonarchimedeanLocalField.isCompact_closedBall K 1) fun v hv ↦ ?_
+field `K` and a finite-dimensional `K`-vector space `M`, the `K`-points of `Proj (Sym_K M)` form a
+compact space for the chart topology. -/
+instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Module K M] [Module.Finite K M] :
+    CompactSpace (Points (R := K) (projToSpec K M)) := by
+  refine compactSpace_points_projToSpec_of_isCompact
+    (IsNonarchimedeanLocalField.isCompact_closedBall K 1) M fun v hv ↦ ?_
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
+  -- Divide by a coordinate of largest valuation.
   obtain ⟨k, -, hvk, hdiv⟩ := (valuation K).valuationSubring.exists_ne_zero_and_div_mem
     (s := Finset.univ) (g := v) ⟨i₀, Finset.mem_univ _, hi₀⟩
-  exact ⟨k, hvk, fun i ↦
-    (Valuation.mem_valuationSubring_iff _ _).1 (hdiv i (Finset.mem_univ _))⟩
+  exact ⟨k, hvk, fun i ↦ (Valuation.mem_valuationSubring_iff _ _).1 (hdiv i (Finset.mem_univ _))⟩
 
-end LocalField
+end Instances
 
 section NormedField
 
@@ -390,7 +430,7 @@ theorem compactSpace_points_projToSpec_ulift_normedField {L : Type} [NormedField
   let B := (ULift.down : ULift.{u} L → L) ⁻¹' Metric.closedBall 0 1
   have hB : IsCompact B :=
     Homeomorph.ulift.isCompact_preimage.mpr (isCompact_closedBall _ _)
-  apply compactSpace_points_projToSpec_of_compact_normalization B hB
+  apply compactSpace_points_projToSpec_pi hB
   intro v hv
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
   obtain ⟨k, -, hk⟩ := Finset.exists_max_image Finset.univ (fun j : ι ↦ ‖(v j).down‖)
