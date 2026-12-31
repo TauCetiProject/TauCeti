@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
-public import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Geometry.Sphere.Connected
 
 /-!
@@ -80,14 +80,12 @@ theorem IsSurgeryFactor.of_homeomorph_sphere_prod_circle
 
 /-- `S² × S¹`, the orientable two-sphere bundle over the circle, charted on `ℝ³` by the Euclidean
 product charts `TauCeti.prodEuclideanChartedSpace`, is a surgery factor: its second projection is a
-trivial two-sphere bundle. -/
+trivial two-sphere bundle. The charts are passed explicitly, since instance search cannot match
+`Fin 3` with the `Fin (2 + 1)` of the product charts. -/
 theorem isSurgeryFactor_sphere_prod_circle :
-    letI : ChartedSpace (EuclideanSpace ℝ (Fin 3)) (↑S² × Circle) :=
-      prodEuclideanChartedSpace (n := 2) (m := 1)
-    IsSurgeryFactor (↑S² × Circle) :=
-  letI : ChartedSpace (EuclideanSpace ℝ (Fin 3)) (↑S² × Circle) :=
-    prodEuclideanChartedSpace (n := 2) (m := 1)
-  .of_homeomorph_sphere_prod_circle (.refl _)
+    @IsSurgeryFactor (↑S² × Circle) _ (prodEuclideanChartedSpace (n := 2) (m := 1)) :=
+  @IsSurgeryFactor.of_homeomorph_sphere_prod_circle _ _
+    (prodEuclideanChartedSpace (n := 2) (m := 1)) (.refl _)
 
 /-- Each quotient or bundle in a surgery presentation has connected total space. -/
 theorem IsSurgeryFactor.connectedSpace

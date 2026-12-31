@@ -28,7 +28,8 @@ product `X × S¹` is simply connected (`TauCeti.not_simplyConnectedSpace_prod_c
 * `TauCeti.prodCircleFundamentalGroupMulEquiv_fromPath`: it sends the class of a loop to the degree
   of the loop's circle coordinate.
 * `TauCeti.prodCircleFundamentalGroupMulEquiv_fromPath_prod_expLoop`: the loop
-  `t ↦ (x, exp(2πit))` is sent to the generator `1`.
+  `t ↦ (x, exp(2πit))` is sent to the generator `1`, and
+  `TauCeti.prodCircleFundamentalGroupMulEquiv_symm_ofAdd_one` is its inverse form.
 * `TauCeti.not_simplyConnectedSpace_prod_circle`: a product `X × S¹` is never simply connected.
 
 ## References
@@ -88,6 +89,14 @@ theorem prodCircleFundamentalGroupMulEquiv_fromPath_prod_expLoop (x : X) :
   rw [prodCircleFundamentalGroupMulEquiv_fromPath,
     Circle.degree_congr (((Path.refl x).prod Circle.expLoop).map continuous_snd) Circle.expLoop
       fun _ ↦ rfl, Circle.degree_expLoop]
+
+/-- The class of the loop `t ↦ (x, exp(2πit))` is the generator of `π₁(X × S¹, (x, 1))`
+corresponding to `1` under `TauCeti.prodCircleFundamentalGroupMulEquiv`. -/
+theorem prodCircleFundamentalGroupMulEquiv_symm_ofAdd_one (x : X) :
+    (prodCircleFundamentalGroupMulEquiv x 1).symm (Multiplicative.ofAdd 1) =
+      FundamentalGroup.fromPath
+        (Path.Homotopic.Quotient.mk ((Path.refl x).prod Circle.expLoop)) :=
+  (MulEquiv.symm_apply_eq _).2 (prodCircleFundamentalGroupMulEquiv_fromPath_prod_expLoop x).symm
 
 end SimplyConnected
 
