@@ -224,10 +224,11 @@ theorem baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero (k : ℕ) (v
     sub_neg_eq_add, smul_add, smul_smul, Complex.I_mul_I]
   linear_combination (norm := module) (-1 : ℂ) • hθθ + hθ'θ' + hθθ' + hθ'θ
 
-/-- **Forms of type `(n,q)` have full holomorphic degree.** In dimension at most `2n`, for an
-orthogonal `J`, exterior multiplication by the `(0,1)`-part of a vector kills the complexified
-multivectors of type `(q,n)`, the metric duals of the forms of type `(n,q)`: the product would
-have type `(q, n + 1)`. -/
+omit hJ in
+/-- **Forms of type `(n,q)` have full holomorphic degree.** In dimension at most `2n`, exterior
+multiplication by the `(0,1)`-part of a vector kills the complexified multivectors of type
+`(q,n)`, the metric duals of the forms of type `(n,q)`: the product would have type
+`(q, n + 1)`. -/
 theorem complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule {n q k : ℕ}
     (hn : finrank ℝ V ≤ 2 * n) (v : V) {x : ℂ ⊗[ℝ] ⋀[ℝ]^k V}
     (hx : x ∈ typeSubmodule k J.toLinearMap q n) :
@@ -235,7 +236,7 @@ theorem complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule {n q k
   have hmem := complexWedgeLeft_mem_typeSubmodule_add_one_right
     (J.antiholomorphicPart_mem_eigenspace_baseChange_neg_I v) hx
   have hbot := typeSubmodule_eq_bot_of_finrank_lt_two_mul_right (k := k + 1) (p := q) (q := n + 1)
-    (inner_apply_left hJ) (apply_apply J) (by omega)
+    (apply_apply J) (by omega)
   rwa [hbot, Submodule.mem_bot] at hmem
 
 /-- **The curvature lower bound on forms of type `(n,q)`**, the scalar case of the curvature
@@ -266,7 +267,7 @@ theorem mul_sesqComplexification_le_baseChange_curvatureCommutator {γ : ⋀[ℝ
     rw [hn, Nat.cast_mul, Nat.cast_ofNat]
     linarith
   have hline (i) := baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero hJ k (b i)
-    (complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule hJ hn.le (b i) hx)
+    (complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule hn.le (b i) hx)
   have hr (r : ℝ) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(k + 2) V) : (r : ℂ) • y = r • y := algebraMap_smul ℂ r y
   have hexp : (J.curvatureCommutator k γ).baseChange ℂ x =
       ((q * a : ℝ) : ℂ) • x + ∑ i, (μ i : ℂ) • complexWedgeLeft (k + 1) (J.holomorphicPart (b i))
