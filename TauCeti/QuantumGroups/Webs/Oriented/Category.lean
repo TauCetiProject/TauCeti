@@ -72,13 +72,12 @@ theorem toFree_def {s t : WebBoundary ℕ} (f : WebExpr ℕ s t) :
     toFree 𝕜 f = (Free.embedding 𝕜 _).map f.toPNat.toDiagram := (rfl)
 
 @[simp] theorem toFree_id (s : WebBoundary ℕ) : toFree 𝕜 (WebExpr.id s) = 𝟙 (word 𝕜 s) := by
-  rw [toFree, WebExpr.toPNat_id, WebExpr.toDiagram_id]
-  exact (Free.embedding 𝕜 _).map_id _
+  rw [toFree_def, WebExpr.toPNat_id, WebExpr.toDiagram_id, CategoryTheory.Functor.map_id]
 
 @[simp] theorem toFree_comp {s t r : WebBoundary ℕ} (f : WebExpr ℕ s t) (g : WebExpr ℕ t r) :
     toFree 𝕜 (WebExpr.comp f g) = toFree 𝕜 f ≫ toFree 𝕜 g := by
-  rw [toFree, WebExpr.toPNat_comp, WebExpr.toDiagram_comp]
-  exact (Free.embedding 𝕜 _).map_comp _ _
+  rw [toFree_def, WebExpr.toPNat_comp, WebExpr.toDiagram_comp, Functor.map_comp, ← toFree_def,
+    ← toFree_def]
 
 /-- The tensor product of raw webs is the tensor product of their morphisms, conjugated by the
 canonical comparisons for concatenated words. -/
@@ -87,15 +86,19 @@ canonical comparisons for concatenated words. -/
     toFree 𝕜 (WebExpr.tensor f g) =
       eqToHom (congrArg (fun v ↦ (Free.embedding 𝕜 _).obj (WebDiagramCat.boundary v))
           (WebBoundary.toPNat_append s s')) ≫
-        (Free.embedding 𝕜 _).map
+        (Free.embedding 𝕜 (WebDiagramCat ℕ+)).map
           (listTensorAppendIso (fun x ↦ WebDiagramCat.strand x.1 x.2) s.toPNat s'.toPNat).hom ≫
         (toFree 𝕜 f ⊗ₘ toFree 𝕜 g) ≫
-        (Free.embedding 𝕜 _).map
+        (Free.embedding 𝕜 (WebDiagramCat ℕ+)).map
           (listTensorAppendIso (fun x ↦ WebDiagramCat.strand x.1 x.2) t.toPNat t'.toPNat).inv ≫
         eqToHom (congrArg (fun v ↦ (Free.embedding 𝕜 _).obj (WebDiagramCat.boundary v))
           (WebBoundary.toPNat_append t t').symm) := by
-  rw [toFree, WebExpr.toPNat_tensor, WebExpr.toDiagram_cast, WebExpr.toDiagram_tensor]
-  simp only [Functor.map_comp, eqToHom_map, Free.embedding_map_tensorHom, Category.assoc]
+  rw [toFree_def, WebExpr.toPNat_tensor, WebExpr.toDiagram_cast, WebExpr.toDiagram_tensor]
+  simp only [Functor.map_comp, eqToHom_map, Free.embedding_map_tensorHom, Category.assoc,
+    toFree_def]
+  -- The two sides now differ only in the middle objects of the composites: `E.obj (X ⊗ Y)` and
+  -- `E.obj X ⊗ E.obj Y`, for `E := Free.embedding 𝕜 _`, agree by unfolding the type synonym `Free`,
+  -- since `E` is strict monoidal on objects.
   rfl
 
 /-- Transport of a raw web along equalities of its boundary words is conjugation by `eqToHom`. -/
@@ -275,28 +278,26 @@ variable {s t r : WebBoundary ℕ} (hs : (WebExpr.id s).IsRank N)
     (ht : (WebExpr.id t).IsRank N)
   (hr : (WebExpr.id r).IsRank N)
 
-@[simp] theorem web_id : web 𝕜 hs hs (WebExpr.id s) = 𝟙 _ := by
-  ext
-  rw [web, InducedCategory.homMk_hom, toFree_id]
-  exact CategoryTheory.Functor.map_id _ _
-
-@[simp] theorem web_comp (f : WebExpr ℕ s t) (g : WebExpr ℕ t r) :
-    web 𝕜 hs hr (WebExpr.comp f g) = web 𝕜 hs ht f ≫ web 𝕜 ht hr g := by
-  ext
-  rw [web, InducedCategory.homMk_hom, toFree_comp, InducedCategory.comp_hom]
-  exact CategoryTheory.Functor.map_comp _ _ _
-
 @[simp] theorem web_hom (f : WebExpr ℕ s t) :
     (web 𝕜 hs ht f).hom = (toMonoidalQuotient (ideal 𝕜 N)).map (toFree 𝕜 f) := (rfl)
 
 @[simp] theorem comb_hom (c : WebExpr ℕ s t →₀ ℤ[T;T⁻¹]) :
     (comb 𝕜 hs ht c).hom = (toMonoidalQuotient (ideal 𝕜 N)).map (combToFree 𝕜 c) := (rfl)
 
+@[simp] theorem web_id : web 𝕜 hs hs (WebExpr.id s) = 𝟙 _ := by
+  ext
+  rw [web_hom, toFree_id, CategoryTheory.Functor.map_id, InducedCategory.id_hom]
+
+@[simp] theorem web_comp (f : WebExpr ℕ s t) (g : WebExpr ℕ t r) :
+    web 𝕜 hs hr (WebExpr.comp f g) = web 𝕜 hs ht f ≫ web 𝕜 ht hr g := by
+  ext
+  rw [web_hom, toFree_comp, Functor.map_comp, InducedCategory.comp_hom, web_hom, web_hom]
+
 @[simp] theorem comb_single (f : WebExpr ℕ s t) (a : ℤ[T;T⁻¹]) :
     comb 𝕜 hs ht (Finsupp.single f a) = algebraMap ℤ[T;T⁻¹] 𝕜 a • web 𝕜 hs ht f := by
   apply (InducedCategory.homLinearEquiv (R := 𝕜)).injective
   rw [map_smul, InducedCategory.homLinearEquiv_apply, InducedCategory.homLinearEquiv_apply,
-    comb_hom, web, InducedCategory.homMk_hom, combToFree_single, Functor.map_smul]
+    comb_hom, web_hom, combToFree_single, Functor.map_smul]
 
 /-- Transport of a raw web along equalities of its boundary words is conjugation by `eqToHom`. -/
 @[simp] theorem web_cast {s' t' : WebBoundary ℕ} (es : s = s') (et : t = t') (f : WebExpr ℕ s t)
@@ -310,7 +311,7 @@ variable {s t r : WebBoundary ℕ} (hs : (WebExpr.id s).IsRank N)
 theorem comb_eq_zero {c : WebExpr ℕ s t →₀ ℤ[T;T⁻¹]} (hc : IsRelation N c) :
     comb 𝕜 hs ht c = 0 := by
   apply InducedCategory.homAddEquiv.injective
-  rw [map_zero]
+  rw [map_zero, InducedCategory.homAddEquiv_apply, comb_hom]
   exact (MorphismIdeal.quotientFunctor_map_eq_zero_iff _).2 (combToFree_mem_ideal (𝕜 := 𝕜) hc)
 
 /-- A web that is not of rank `N`, that is, has an edge labelled above `N`, is zero in
@@ -318,7 +319,7 @@ theorem comb_eq_zero {c : WebExpr ℕ s t →₀ ℤ[T;T⁻¹]} (hc : IsRelation
 theorem web_eq_zero_of_not_isRank {f : WebExpr ℕ s t} (hf : ¬ f.IsRank N) :
     web 𝕜 hs ht f = 0 := by
   apply InducedCategory.homAddEquiv.injective
-  rw [map_zero]
+  rw [map_zero, InducedCategory.homAddEquiv_apply, web_hom]
   exact (MorphismIdeal.quotientFunctor_map_eq_zero_iff _).2 (toFree_mem_ideal_of_not_isRank hf)
 
 /-- **Digon relation**: `s_(k,l) ≫ m_(k,l) = [k + l choose l] id_(k+l)`. -/
