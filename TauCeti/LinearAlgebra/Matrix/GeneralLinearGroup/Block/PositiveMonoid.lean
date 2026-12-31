@@ -71,6 +71,13 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   block `i` of a block-diagonal matrix by `ϖ ^ a i`.
 * `TauCeti.blockCocharacter_mul_mul_inv_apply`: conjugation by `ν_a(ϖ)` multiplies the entry
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup`: conjugation by `ν_a(ϖ)`
+  preserves the block unitriangular matrices.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`,
+  `TauCeti.inv_blockCocharacter_mul_mul_mem_map_ker`: if `ϖ` is the image of `π ∈ O` and `a` drops
+  by at least `k` between any two blocks, then conjugation by `ν_a(ϖ)` maps the block upper
+  unitriangular matrices of level `J` to matrices of level `π ^ k J`, and conjugation by
+  `ν_a(ϖ)⁻¹` does so for the block lower unitriangular matrices.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.
@@ -204,6 +211,66 @@ theorem commute_blockCocharacter {g : GL I L} (hg : g ∈ leviSubgroup b L) (ϖ 
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_blockCocharacter]
   exact commute_diagonal_of_apply_eq_zero (fun i j h ↦ hg i j fun e ↦ h (by rw [e])) |>.eq
+
+section Unitriangular
+
+variable {γ : Type*} [LinearOrder γ] {lev : I → γ} [Algebra O L] {J : Ideal O}
+
+/-- Conjugation by a block-central cocharacter preserves the block unitriangular matrices. -/
+theorem blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (ϖ : Lˣ) (a : β → ℤ) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup lev L) :
+    blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈ unitriangularSubgroup lev L := by
+  have h : blockCocharacter b ϖ a ∈ leviSubgroup lev L := by
+    rw [blockCocharacter_def]
+    exact diagGL_mem_leviSubgroup lev _
+  exact (Subgroup.mem_normalizer_iff.1
+    (leviSubgroup_le_normalizer_unitriangularSubgroup L lev h) u).1 hu
+
+/-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
+of `lev`. Then conjugation by `ν_a(ϖ)` maps the block unitriangular matrices of level `J` to
+matrices of level `π ^ k J`. -/
+theorem blockCocharacter_mul_mul_inv_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
+    {a : β → ℤ} {k : ℕ} (hk : ∀ ⦃i j⦄, lev i < lev j → (k : ℤ) ≤ a (b i) - a (b j)) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup lev L)
+    (huJ : u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap O L))) :
+    blockCocharacter b ϖ a * u * (blockCocharacter b ϖ a)⁻¹ ∈
+      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu] at huJ
+  rw [mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
+    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ a hu)]
+  intro i j hij
+  obtain ⟨x, hx, hxu⟩ := huJ hij
+  obtain ⟨n, hn⟩ := Int.le.dest (hk hij)
+  have hpow : ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) = algebraMap O L (π ^ k * π ^ n) := by
+    have he : ϖ ^ (a (b i) - a (b j)) = ϖ ^ (k + n) := by
+      rw [← hn, ← Nat.cast_add, zpow_natCast]
+    simp only [he, pow_add, Units.val_mul, Units.val_pow_eq_pow_val, map_mul, map_pow, hπ]
+  refine ⟨π ^ k * (π ^ n * x),
+    Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _) (J.mul_mem_left _ hx), ?_⟩
+  calc algebraMap O L (π ^ k * (π ^ n * x)) = ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * u i j := by
+        rw [hpow, ← hxu, ← map_mul, mul_assoc]
+    _ = _ := by rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply]
+
+/-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
+of `lev`. Then conjugation by `ν_a(ϖ)⁻¹` maps the block lower unitriangular matrices of level `J` to
+matrices of level `π ^ k J`. -/
+theorem inv_blockCocharacter_mul_mul_mem_map_ker {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
+    {a : β → ℤ} {k : ℕ} (hk : ∀ ⦃i j⦄, lev i < lev j → (k : ℤ) ≤ a (b i) - a (b j)) {u : GL I L}
+    (hu : u ∈ unitriangularSubgroup (toDual ∘ lev) L)
+    (huJ : u ∈ (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
+      (GeneralLinearGroup.map (algebraMap O L))) :
+    (blockCocharacter b ϖ a)⁻¹ * u * blockCocharacter b ϖ a ∈
+      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (Ideal.span {π ^ k} * J))).ker.map
+        (GeneralLinearGroup.map (algebraMap O L)) := by
+  have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -a) (k := k) hπ
+    (fun i j hij ↦ by
+      rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg]
+      exact hk (toDual_lt_toDual.1 hij)) hu huJ
+  rwa [blockCocharacter_neg, inv_inv] at h
+
+end Unitriangular
 
 section BlockDiagonal
 

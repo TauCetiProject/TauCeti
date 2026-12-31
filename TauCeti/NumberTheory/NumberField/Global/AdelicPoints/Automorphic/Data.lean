@@ -9,9 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ModerateGrowth
 public import TauCeti.Topology.Algebra.Group.Height
-public import TauCeti.Topology.Algebra.Group.Subgroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # Auxiliary choices for automorphic forms
@@ -61,8 +60,8 @@ an integral model and a maximal compact subgroup at each infinite place. -/
 instance [Algebra.FiniteType K H] : Nonempty (AutomorphicData K H) := by
   obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion K H))
   obtain ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := 𝓞 K) (K := K) (H := H) ∅
-  choose L _ hL using fun w : InfinitePlace K ↦ MonoidHom.exists_le_maximal_isCompact
-    (e.complexMatrix w) (e.isClosedEmbedding_complexMatrix w).isProperMap (K := ⊥) (by simp)
+  choose L _ hL using fun w : InfinitePlace K ↦
+    exists_le_maximal_isCompact_infiniteLocalPoints (H := H) w (P := ⊥) (by simp)
   exact ⟨e, M, L, hL⟩
 
 /-- Automorphic data exist exactly when `Spec H` is of finite type over `K`. -/

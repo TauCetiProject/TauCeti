@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Quaternion
 -- property saying that an `ℝ`-algebra map out of `ℂ` is exactly a square root of `-1`, and for
 -- `Complex.conjAe`, the conjugation this file realizes by `j`.
 public import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Central.Quaternion
 import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.LinearAlgebra.Complex.Module
@@ -42,6 +43,8 @@ anticommutes with `i`, which is why `j` is an explicit witness for complex conju
 * `TauCeti.Quaternion.jUnit`: the quaternion `j`, as a unit of the division ring `ℍ[ℝ]`.
 
 ## Main statements
+
+* `TauCeti.Quaternion.finite_ofComplex`: the quaternions are finite over the complex subfield.
 
 * `TauCeti.Quaternion.conj_jUnit_ofComplex_I`: conjugation by `j` negates `i`.
 * `TauCeti.Quaternion.exists_unit_conj_of_mul_self_eq_neg_one`: any two square roots of `-1` in
@@ -97,6 +100,14 @@ def jUnit : ℍ[ℝ]ˣ where
 theorem coe_jUnit : (jUnit : ℍ[ℝ]) = ⟨0, 0, 1, 0⟩ := (rfl)
 
 theorem coe_inv_jUnit : ((jUnit⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) = ⟨0, 0, -1, 0⟩ := (rfl)
+
+/-- The Hamilton quaternions are finite as a left module over the complex subfield. -/
+theorem finite_ofComplex :
+    letI := ofComplex.toRingHom.toModule
+    Module.Finite ℂ ℍ := by
+  let := ofComplex.toRingHom.toModule
+  let := ofComplex.isScalarTower_compHom (M := ℍ)
+  exact Module.Finite.of_restrictScalars_finite ℝ ℂ ℍ
 
 /-- The coordinates of `i`: the image of `Complex.I` under the standard embedding. -/
 theorem ofComplex_I : ofComplex Complex.I = (⟨0, 1, 0, 0⟩ : ℍ[ℝ]) := by

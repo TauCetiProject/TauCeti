@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.Regular
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.RegularSubcomodule
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
 
 /-!
 # Matrix coefficients of the regular comodule
@@ -34,6 +35,9 @@ generated-coefficient condition.
   whole coalgebra.
 * `TauCeti.Comodule.regular_matrixCoefficientSubalgebra_eq_top`: for a bialgebra or algebra
   coalgebra, regular coefficients generate the whole algebra.
+* `TauCeti.Comodule.matrixCoefficient_mem_of_comul_mem_range_lTensor`: over a field, the matrix
+  coefficients of an element of a left coideal, in a subcomodule of the regular comodule, are in the
+  left coideal.
 * `TauCeti.Subcomodule.toSubmodule_le_matrixCoefficientSubmodule`: a subcomodule of the
   regular comodule is contained in the coefficient space of the comodule it carries.
 * `TauCeti.Subcoalgebra.le_matrixCoefficientSubalgebra_toRegularSubcomodule`: a subcoalgebra is
@@ -198,6 +202,31 @@ theorem regularObj_matrixCoefficientSubalgebra_eq_top :
 
 end Algebra
 
+section Field
+
+variable {K : Type u} [Field K] [AddCommGroup C] [Module K C] [Coalgebra K C]
+
+/-- If a subspace `P` of a coalgebra `C` is a left coideal, that is `Δ(P) ⊆ C ⊗ P`, then the matrix
+coefficients of an element of `P`, in a subcomodule of the regular comodule, are in `P`. -/
+theorem matrixCoefficient_mem_of_comul_mem_range_lTensor {P : Submodule K C}
+    (hP : ∀ c ∈ P, Coalgebra.comul (R := K) c ∈ LinearMap.range (P.subtype.lTensor C))
+    {M : Subcomodule K C C} (φ : Module.Dual K M) {m : M} (hm : (m : C) ∈ P) :
+    matrixCoefficient (R := K) (C := C) φ m ∈ P := by
+  -- Extend `φ` to a functional `ψ` on `C`, so that the coefficient is computed by `Δ` itself.
+  obtain ⟨ψ, rfl⟩ := LinearMap.dualMap_surjective_of_injective
+    (f := (Subcomodule.subtype M).toLinearMap) (Subcomodule.subtype_injective M) φ
+  obtain ⟨t, ht⟩ := hP _ hm
+  rw [LinearMap.dualMap_apply', ← matrixCoefficient_map, matrixCoefficient_def, instSelf_coact,
+    Subcomodule.subtype_apply, ← ht, ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
+    LinearMap.id_comp]
+  -- The contraction of `t` in the left factor is an element of `P`.
+  have h := LinearMap.congr_fun (CoassocSimps.lid_comp_map ψ P.subtype) t
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  rw [h]
+  exact Submodule.coe_mem _
+
+end Field
+
 end Comodule
 
 namespace Subcomodule
@@ -248,23 +277,10 @@ theorem matrixCoefficientSubmodule_toRegularSubcomodule (D : Subcoalgebra K C) :
       D.toSubmodule := by
   refine le_antisymm (Comodule.matrixCoefficientSubmodule_le fun φ d ↦ ?_)
     D.toRegularSubcomodule.toSubmodule_le_matrixCoefficientSubmodule
-  -- Extend `φ` to a functional on `C`, so that the coefficient is computed by `Δ` itself.
-  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective
-    (SMulMemClass.subtype D.toRegularSubcomodule)
-    (LinearMap.ker_eq_bot.2 Subtype.val_injective)
-  have hφ : φ = (φ ∘ₗ g) ∘ₗ (Subcomodule.subtype D.toRegularSubcomodule).toLinearMap := by
-    rw [LinearMap.comp_assoc, Subcomodule.subtype_toLinearMap, hg, LinearMap.comp_id]
-  rw [hφ, ← Comodule.matrixCoefficient_map]
-  simp only [Comodule.matrixCoefficient_def, Comodule.instSelf_coact, Subcomodule.subtype_apply]
-  obtain ⟨t, ht⟩ := D.comul_mem d.property
-  rw [← ht]
-  clear ht
-  induction t using TensorProduct.inductionOn with
-  | tmul x y =>
-    simpa using D.toSubmodule.smul_mem _ y.property
-  | add x y hx hy =>
-    rw [map_add, map_add, map_add]
-    exact add_mem hx hy
+  refine Comodule.matrixCoefficient_mem_of_comul_mem_range_lTensor (fun c hc ↦ ?_) φ d.property
+  have h := D.comul_mem hc
+  rw [← LinearMap.lTensor_comp_rTensor] at h
+  exact LinearMap.range_comp_le_range _ _ h
 
 end Subcoalgebra
 
