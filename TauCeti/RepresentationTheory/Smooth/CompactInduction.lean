@@ -363,8 +363,8 @@ theorem exists_compactInductionCutoff_eq_zero {f : σ.compactInduction.toSubmodu
   by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G))
   · refine (compactInductionCutoff_apply_of_mem _ f hx).trans ?_
     obtain ⟨_, ⟨k, hk, rfl⟩, hxk⟩ := hx
-    have h0 : f.val.val (g * k) = 0 :=
-      (congrArg (fun f : σ.coindV H.subtype ↦ f.val g) (mem_stabilizer.1 (hK hk))).trans hf
+    have h0 : f.val.val (g * k) = 0 := by
+      rw [← coe_coind_apply, mem_stabilizer.1 (hK hk), hf]
     have h := f.val.property ⟨_, QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxk.symm⟩ (g * k)
     rw [h0, map_zero] at h
     exact (congrArg f.val.val (inv_mul_cancel_right x (g * k))).symm.trans h

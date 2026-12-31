@@ -42,6 +42,8 @@ tower over level `K₀`.
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
   by `g` fixes a compact open subgroup exactly when `g` normalizes it.
+* `TauCeti.CompactOpenSubgroup.infTrace_normalizerConj_smul`: conjugation commutes with taking the
+  trace on `H ⊓ N` of a compact open subgroup of `N`.
 * `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_one`,
   `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_comp`: conjugation by `1` is the
   identity functor, and conjugation by `g` followed by conjugation by `h` is conjugation by `g * h`.
@@ -178,6 +180,21 @@ end Conj
 end ContinuousAut
 
 namespace CompactOpenSubgroup
+
+/-- Let `g` normalize `N` and `H ⊓ N`, for `H` closed. The trace on `H ⊓ N` of the conjugate
+`g U g⁻¹` of a compact open subgroup `U` of `N` is the conjugate of the trace of `U`. The element
+`g` is given as an element `x` of one normalizer and `y` of the other. -/
+theorem infTrace_normalizerConj_smul [SeparatelyContinuousMul G] {N H : Subgroup G}
+    (hH : IsClosed (H : Set G)) {x : Subgroup.normalizer (N : Set G)}
+    {y : Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G)} (hxy : (x : G) = y)
+    (U : CompactOpenSubgroup N) :
+    (N.normalizerConj x • U).infTrace hH = (H ⊓ N).normalizerConj y • U.infTrace hH := by
+  ext z
+  rw [mem_comap, ContinuousAut.mem_smul_compactOpenSubgroup_iff,
+    ContinuousAut.mem_smul_compactOpenSubgroup_iff, mem_comap]
+  refine iff_of_eq (congrArg (· ∈ U) (Subtype.ext ?_))
+  rw [Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inclusion, Subgroup.coe_inclusion,
+    Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inv, Subgroup.coe_inv, hxy]
 
 /-! ### Conjugation as an automorphism of the index category -/
 

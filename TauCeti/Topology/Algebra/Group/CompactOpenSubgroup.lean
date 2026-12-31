@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import Mathlib.Topology.Separation.Connected
 
 /-!
 # The refinement index of compact open subgroups
@@ -37,8 +38,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   `TauCeti.CompactOpenAddSubgroup G`.
 * `TauCeti.CompactOpenSubgroup.mapOpenSubgroup`: an open subgroup of a compact open subgroup, as a
   compact open subgroup of the ambient group.
-* `TauCeti.CompactOpenSubgroup.comap`: the preimage of a compact open subgroup under a closed
-  embedding of groups.
+* `TauCeti.CompactOpenSubgroup.comap`: the preimage of a compact open subgroup under a proper
+  homomorphism.
 * `TauCeti.CompactOpenSubgroup.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`,
   for `H` closed.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
@@ -50,6 +51,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   in another is finite.
 * `TauCeti.CompactOpenSubgroup.relIndex_infTrace`: the relative index of two traces on `H ⊓ N`,
   computed in `N`.
+* `TauCeti.CompactOpenSubgroup.nonarchimedeanGroup`: a totally disconnected topological group with a
+  compact open subgroup is nonarchimedean.
 * `ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker`: a compact kernel of a homomorphism
   from an open subgroup to a discrete group is a compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
@@ -194,33 +197,33 @@ instance finite_quotient_subgroupOf [SeparatelyContinuousMul G] :
   have := U.toSubgroup.toSubmonoid.separatelyContinuousMul
   Subgroup.quotient_finite_of_isOpen _ (Subgroup.subgroupOf_isOpen _ _ V.isOpen)
 
-/-! ### Preimages under closed embeddings -/
+/-! ### Preimages under proper homomorphisms -/
 
 section Comap
 
 variable {G' : Type*} [Group G'] [TopologicalSpace G']
 
-/-- The preimage of a compact open subgroup under a homomorphism that is a closed embedding is a
-compact open subgroup. -/
-@[to_additive /-- The preimage of a compact open additive subgroup under a homomorphism that is a
-closed embedding is a compact open additive subgroup. -/]
-def comap (f : G' →* G) (hf : IsClosedEmbedding f) : CompactOpenSubgroup G' :=
+/-- The preimage of a compact open subgroup under a proper homomorphism, for instance a closed
+embedding, is a compact open subgroup. -/
+@[to_additive /-- The preimage of a compact open additive subgroup under a proper homomorphism, for
+instance a closed embedding, is a compact open additive subgroup. -/]
+def comap (f : G' →* G) (hf : IsProperMap f) : CompactOpenSubgroup G' :=
   ⟨U.toOpenSubgroup.comap f hf.continuous, hf.isCompact_preimage U.isCompact⟩
 
 @[to_additive (attr := simp)]
-theorem mem_comap {f : G' →* G} {hf : IsClosedEmbedding f} {x : G'} :
+theorem mem_comap {f : G' →* G} {hf : IsProperMap f} {x : G'} :
     x ∈ U.comap f hf ↔ f x ∈ U :=
   Iff.rfl
 
 @[to_additive (attr := simp)]
-theorem toSubgroup_comap (f : G' →* G) (hf : IsClosedEmbedding f) :
+theorem toSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
     (U.comap f hf).toSubgroup = U.toSubgroup.comap f :=
   (rfl)
 
 /-- Taking preimages of compact open subgroups is monotone. -/
 @[to_additive /-- Taking preimages of compact open additive subgroups is monotone. -/]
 theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
-    (hf : IsClosedEmbedding f) : U.comap f hf ≤ V.comap f hf :=
+    (hf : IsProperMap f) : U.comap f hf ≤ V.comap f hf :=
   fun _ hx ↦ h hx
 
 /-- For `H` closed, the trace on `H ⊓ N` of a compact open subgroup of `N`. -/
@@ -228,9 +231,11 @@ theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
 `N`. -/]
 abbrev infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
     CompactOpenSubgroup (H ⊓ N : Subgroup G) :=
-  U.comap (Subgroup.inclusion inf_le_right) ⟨.inclusion inf_le_right, by
-    rw [← MonoidHom.coe_range, Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
-    exact hH.preimage continuous_subtypeVal⟩
+  have h : IsClosedEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) :=
+    ⟨.inclusion inf_le_right, by
+      rw [← MonoidHom.coe_range, Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
+      exact hH.preimage continuous_subtypeVal⟩
+  U.comap (Subgroup.inclusion inf_le_right) h.isProperMap
 
 /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/
 @[to_additive /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/]
@@ -242,6 +247,17 @@ theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
     Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
 
 end Comap
+
+/-! ### Totally disconnected groups -/
+
+/-- A totally disconnected topological group with a compact open subgroup is nonarchimedean. -/
+@[to_additive /-- A totally disconnected topological additive group with a compact open additive
+subgroup is nonarchimedean. -/]
+theorem nonarchimedeanGroup [IsTopologicalGroup G] [TotallyDisconnectedSpace G]
+    (U : CompactOpenSubgroup G) : NonarchimedeanGroup G :=
+  have : LocallyCompactSpace G :=
+    U.isCompact.locallyCompactSpace_of_mem_nhds_of_group U.mem_nhds_one
+  inferInstance
 
 /-! ### Common refinements -/
 

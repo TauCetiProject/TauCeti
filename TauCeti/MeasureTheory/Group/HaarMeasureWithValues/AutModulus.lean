@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
+import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
 
 /-!
 # The modulus of an automorphism with values in a ring of coefficients
@@ -18,8 +19,9 @@ the same unit `mod_A(φ)` of `A`: `μ(φ(K)) = mod_A(φ) μ(K)` for every compac
 the version with coefficients in `A` of the rational modulus `TauCeti.ContinuousAut.modulus`. If
 that is `n / m`, then `mod_A(φ) m = n` in `A`.
 
-If `N` is a locally profinite subgroup of a topological group and `P` a subgroup of its normalizer,
-then the modulus of `u ↦ p u p⁻¹` on `N` is a smooth character `P →* Aˣ`. In contrast to
+Let `N` be a locally profinite subgroup of a topological group which has a compact open subgroup of
+pro-order invertible in `A`, and let `P` be a subgroup of the normalizer of `N`. Then the modulus of
+`u ↦ p u p⁻¹` on `N` is a smooth character `P →* Aˣ`. In contrast to
 `Subgroup.modulusChar`, no integer `q` is chosen of which all moduli are powers. If all rational
 moduli are powers of an integer `q > 1`, and `u` is a unit of `A` whose value is `q`, then the two
 characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
@@ -51,6 +53,7 @@ characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 public section
 
 open TopologicalSpace
+open scoped Pointwise
 
 namespace TauCeti.HaarMeasureWithValues
 
@@ -58,29 +61,32 @@ variable {A G : Type*} [Group G] [TopologicalSpace G]
 
 section Pullback
 
+/-- As a compact open set, the image of `K` under `φ` is `φ • K`. -/
+private theorem map_eq_smul (φ : ContinuousAut G) (K : CompactOpens G) :
+    K.map φ φ.continuous φ.toHomeomorph.isOpenMap = φ • K :=
+  CompactOpens.ext <| by
+    rw [CompactOpens.coe_map, CompactOpens.coe_smul, ← Set.image_smul]
+    simp only [ContinuousAut.smul_def]
+
 variable [AddCommMonoid A] [ContinuousConstSMul G G]
 
 /-- The pullback `K ↦ μ(φ(K))` of a Haar measure `μ` along a continuous automorphism `φ`. -/
 private def pullback (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) :
     HaarMeasureWithValues A G where
-  toFun K := μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap)
-  map_bot' := by
-    rw [← μ.apply_bot]
-    exact congrArg μ (CompactOpens.ext (by simp))
-  map_sup' K L hKL := by
-    rw [← μ.apply_sup]
-    · exact congrArg μ (CompactOpens.ext (by simp [Set.image_union]))
-    · simpa using (Set.disjoint_image_iff φ.injective).2 hKL
+  toCompactOpensAddContent :=
+    compactOpensAddContentRep ℕ (ContinuousAut G) A G φ⁻¹ μ.toCompactOpensAddContent
   map_smul' g K := by
-    rw [← μ.apply_smul (φ g) (K.map φ _ _)]
-    refine congrArg μ (CompactOpens.ext ?_)
-    simp only [CompactOpens.coe_map, CompactOpens.coe_smul]
-    exact Set.image_smul_distrib φ g K
+    have h : φ • g • K = φ g • φ • K := CompactOpens.ext <| by
+      simpa only [CompactOpens.coe_smul, ← Set.image_smul (a := φ), ContinuousAut.smul_def] using
+        Set.image_smul_distrib φ g K
+    refine (compactOpensAddContentRep_apply_apply _ _ _).trans <|
+      .trans ?_ (compactOpensAddContentRep_apply_apply _ _ _).symm
+    rw [inv_inv, h, μ.apply_smul]
 
 private theorem pullback_apply (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G)
     (K : CompactOpens G) :
-    pullback φ μ K = μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) :=
-  rfl
+    pullback φ μ K = μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) := by
+  rw [pullback, compactOpensAddContentRep_apply_apply, inv_inv, map_eq_smul]
 
 end Pullback
 
@@ -206,8 +212,9 @@ variable [IsTopologicalGroup G] [Semiring A] {N P : Subgroup G}
   (hU₀ : IsCompact (U₀ : Set N)) (h : HasUnitProOrder A U₀)
 
 variable (A) in
-/-- The **conjugation modulus with coefficients** of a locally profinite subgroup `N` of `G`, as a
-character of a subgroup `P` of the normalizer of `N`: the modulus of `u ↦ p u p⁻¹` on `N`. -/
+/-- The **conjugation modulus with coefficients** of a subgroup `N` of `G` with a compact open
+subgroup `U₀` of invertible pro-order, as a character of a subgroup `P` of the normalizer of `N`:
+the modulus of `u ↦ p u p⁻¹` on `N`. -/
 noncomputable def conjModulus : P →* Aˣ :=
   (autModulus A hU₀ h).comp (N.normalizerConjHom.comp (Subgroup.inclusion hP))
 

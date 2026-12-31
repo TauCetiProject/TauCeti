@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 
 /-!
 # The averaging projectors of the compact open subgroups of a subgroup
 
 Let `ρ` be a smooth representation of a group `G` and `N` a subgroup of `G`. Every compact open
 subgroup `U` of `N` whose pro-order is invertible in the coefficient ring has an averaging projector
-`e_U` (`Representation.smoothAverage`) for the restriction of `ρ` to `U`. This file writes it as an
-endomorphism `Representation.averageOver ρ U hU` of the representation of `G`, so that the
-projectors of different `U` can be compared with each other and with the action of `G`.
+`e_U` (`Representation.smoothAverage`) for the restriction of `ρ` to `U`. This file writes it as a
+linear endomorphism `Representation.averageOver ρ U hU` of the module underlying `ρ`, so that the
+projectors of different `U` can be compared with each other and with the action of `G`. In general
+it does not commute with the action of `G`: conjugation carries it to the projector of a conjugate
+of `U`.
 
 ## Main definitions
 
@@ -28,12 +30,15 @@ projectors of different `U` can be compared with each other and with the action 
   of `U` on both sides.
 * `Representation.averageOver_averageOver_of_le`, `Representation.averageOver_averageOver_of_ge`:
   `e_{U'} e_U = e_U e_{U'} = e_{U'}` for `U ≤ U'`.
+* `Representation.averageOver_normalizerConj_smul`: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U` for `g` in the
+  normalizer of `N`.
 * `Representation.IntertwiningMap.map_averageOver`: `e_U` commutes with intertwining maps.
 -/
 
 public section
 
 open TauCeti
+open scoped Pointwise
 
 noncomputable section
 
@@ -42,8 +47,8 @@ namespace Representation
 variable {A G E : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup E] [Module A E] {N : Subgroup G} (ρ : Representation A G E) [IsSmooth ρ]
 
-/-- The averaging projector `e_U` of a compact open subgroup `U` of `N`, acting on a smooth
-representation of `G`. -/
+/-- The averaging projector `e_U` of a compact open subgroup `U` of `N`, as a linear endomorphism of
+the module underlying a smooth representation of `G`. -/
 def averageOver (U : CompactOpenSubgroup N) (hU : HasUnitProOrder A U.toSubgroup) : E →ₗ[A] E :=
   smoothAverage ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU
 
@@ -101,6 +106,26 @@ theorem IntertwiningMap.map_averageOver {E' : Type*} [AddCommGroup E'] [Module A
   simpa only [IntertwiningMap.coe_res] using
     IntertwiningMap.map_smoothAverage ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU
       ((T.res N.subtype).res U.toSubgroup.subtype) f
+
+/-- **Conjugation of averaging projectors.** For `g` in the normalizer of `N`, conjugating `U` by
+`g` conjugates its averaging projector: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U`. -/
+@[simp]
+theorem averageOver_normalizerConj_smul (g : Subgroup.normalizer (N : Set G)) :
+    averageOver ρ (N.normalizerConj g • U) (hU.smul_compactOpenSubgroup _) (ρ g f) =
+      ρ g (averageOver ρ U hU f) := by
+  have hmap : U.toSubgroup.map ((N.normalizerConj g).toMulEquiv : N →* N) =
+      (N.normalizerConj g • U).toSubgroup :=
+    (ContinuousAut.smul_compactOpenSubgroup_toSubgroup (N.normalizerConj g) U).symm
+  -- conjugation as an isomorphism `U ≃* g U g⁻¹`
+  let e := ((N.normalizerConj g).toMulEquiv.subgroupMap U.toSubgroup).trans
+    (MulEquiv.subgroupCongr hmap)
+  have he (u : U.toSubgroup) : ((e u : N) : G) = g * (u : N) * (g : G)⁻¹ := by
+    rw [MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MulEquiv.coe_subgroupMap_apply]
+    exact N.coe_normalizerConj_apply g u
+  rw [averageOver_def, averageOver_def]
+  refine (map_smoothAverage_of_surjective hU _ e.surjective (ρ g) (fun u v ↦ ?_) f).symm
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply]
+  rw [he, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
 
 /-- A vector and its average over `U` have the same class in the coinvariants of `N`. -/
 theorem averageOver_sub_mem_ker :

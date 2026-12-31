@@ -19,6 +19,10 @@ representation, which can be larger than the relations within `U`.
 More generally, for a surjective intertwining map `f : V → W` the kernel of the composite
 `V → W → W_G` is the kernel of `f` plus the augmentation submodule of `V`
 (`Representation.IntertwiningMap.ker_coinvariantsMk_comp_of_surjective`).
+
+A surjective linear map out of `V` that is constant on the orbits, and whose kernel is contained in
+the augmentation submodule, identifies `V_G` with its target
+(`Representation.Coinvariants.lift_bijective`).
 -/
 
 public section
@@ -42,6 +46,18 @@ theorem ker_coinvariantsMk_comp_of_surjective (f : IntertwiningMap ρ σ)
   rw [LinearMap.mem_ker, LinearMap.comp_apply, Coinvariants.mk_eq_zero, Submodule.mem_comap]
 
 end Representation.IntertwiningMap
+
+/-- **Recognition of the coinvariants.** A surjective linear map `f` that is constant on the orbits
+of `G`, and whose kernel is contained in the augmentation submodule, induces a bijection from the
+coinvariants to its target. -/
+theorem Representation.Coinvariants.lift_bijective {k G V W : Type*} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {f : V →ₗ[k] W} (h : ∀ g, f ∘ₗ ρ g = f) (hker : LinearMap.ker f ≤ Coinvariants.ker ρ)
+    (hf : Function.Surjective f) : Function.Bijective (Coinvariants.lift ρ f h) := by
+  -- `Coinvariants.lift` is by definition `Submodule.liftQ` for the augmentation submodule.
+  refine ⟨LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot (Coinvariants.ker ρ) f _ hker),
+    LinearMap.range_eq_top.1 ?_⟩
+  exact (Submodule.range_liftQ (Coinvariants.ker ρ) f _).trans (LinearMap.range_eq_top.2 hf)
 
 namespace Subrepresentation
 

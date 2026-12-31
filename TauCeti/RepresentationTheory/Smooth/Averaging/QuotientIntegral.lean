@@ -41,13 +41,15 @@ computation of the Jacquet module of a compactly induced representation.
 
 * `Representation.quotientIntegral_eq`: the formula for the integral on a compact open subgroup.
 * `Representation.quotientIntegral_apply`: the integral is invariant under `N`.
-* `Representation.quotientIntegral_apply_eq_smul`: for `N` normal and `h ∈ H`, if an endomorphism
-  `T` of `W` satisfies `T (p v) = p (σ h v)`, then the integral of `ρ h f` is `T` of the integral of
-  `f`, scaled by `TauCeti.HaarMeasureWithValues.relConjModulus`.
+* `Representation.IsSupportedOver.normalizerConj_smul`: if `H` normalizes `N` and `f` is supported
+  on `(H ∩ N) U`, then `ρ h f` is supported on `(H ∩ N) h U h⁻¹` for `h ∈ H`.
+* `Representation.quotientIntegral_apply_eq_smul`: for `H` normalizing `N` and `h ∈ H`, if an
+  endomorphism `T` of `W` satisfies `T (p v) = p (σ h v)`, then the integral of `ρ h f` is `T` of
+  the integral of `f`, scaled by `TauCeti.HaarMeasureWithValues.relConjModulus`.
 * `Representation.quotientIntegral_map`: the integral is natural in the representations and in `p`.
-* `Representation.exists_forall_map_apply_averageOver_eq_zero`: if the kernel of `p` is spanned
-  by the vectors `σ m v - v` with `m ∈ H ∩ N`, and the integral of `f` is zero, then for some `U`
-  the function `n ↦ ev (ρ n (e_U f))` vanishes identically on `N`.
+* `Representation.exists_forall_map_apply_averageOver_eq_zero`: if `σ` is smooth, the kernel of `p`
+  is spanned by the vectors `σ m v - v` with `m ∈ H ∩ N`, and the integral of `f` is zero, then for
+  some `U` the function `n ↦ ev (ρ n (e_U f))` vanishes identically on `N`.
 
 ## References
 
@@ -66,20 +68,18 @@ noncomputable section
 
 namespace Representation
 
-variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
-  [AddCommGroup W] [Module A W] {N H : Subgroup G}
-
 /-! ### Averages of vectors supported on `(H ∩ N) U` -/
 
 section Support
 
-variable {E Z : Type*} [AddCommGroup E] [Module A E] [Zero Z] (ρ : Representation A G E)
+variable {A G E Z : Type*} [Semiring A] [Group G] [TopologicalSpace G] [AddCommMonoid E]
+  [Module A E] [Zero Z] {N : Subgroup G} (ρ : Representation A G E)
 
 /-- The function `n ↦ ev (ρ n f)` on `N` is supported on `(H ∩ N) U`. -/
 def IsSupportedOver (H : Subgroup G) (ev : E → Z) (U : CompactOpenSubgroup N) (f : E) : Prop :=
   ∀ n : N, ev (ρ n f) ≠ 0 → ∃ u ∈ U, (n * (u : N)⁻¹ : G) ∈ H
 
-variable {ρ} {ev : E → Z} {U U' : CompactOpenSubgroup N} {f : E}
+variable {ρ} {H : Subgroup G} {ev : E → Z} {U U' : CompactOpenSubgroup N} {f : E}
 
 /-- The definition of `Representation.IsSupportedOver`. -/
 theorem isSupportedOver_iff : IsSupportedOver ρ H ev U f ↔
@@ -97,7 +97,32 @@ theorem IsSupportedOver.apply (h : IsSupportedOver ρ H ev U f) {u : N} (hu : u 
   obtain ⟨u', hu', hH⟩ := h (n * u) (by simpa using hn)
   exact ⟨u' * u⁻¹, mul_mem hu' (inv_mem hu), by simpa [mul_assoc] using hH⟩
 
+/-- **Conjugation of supports.** Let `H` normalize `N` and let `ev` be `H`-equivariant. If `f` is
+supported on `(H ∩ N) U`, then `ρ h f` is supported on `(H ∩ N) h U h⁻¹` for `h ∈ H`. -/
+theorem IsSupportedOver.normalizerConj_smul [SeparatelyContinuousMul G] {V : Type*}
+    [AddCommMonoid V] [Module A V] {σ : Representation A H V} {ev : E → V}
+    (hHN : H ≤ Subgroup.normalizer (N : Set G)) (hev : ∀ (h : H) f, ev (ρ h f) = σ h (ev f)) (h : H)
+    (hfU : IsSupportedOver ρ H ev U f) :
+    IsSupportedOver ρ H ev (N.normalizerConj (Subgroup.inclusion hHN h) • U) (ρ h f) :=
+  fun n hn ↦ by
+  set c := N.normalizerConj (Subgroup.inclusion hHN h)
+  have hn' : ((c.symm n : N) : G) = (h : G)⁻¹ * n * h := N.coe_normalizerConj_symm_apply _ _
+  have e : ρ n (ρ h f) = ρ h (ρ (c.symm n) f) := by
+    rw [hn', ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_assoc (h : G)⁻¹,
+      mul_inv_cancel_left]
+  obtain ⟨u, hu, hH⟩ := hfU (c.symm n) fun h0 ↦ hn (by rw [e, hev, h0, map_zero])
+  have hnu : (n * (c u : N)⁻¹ : G) = h * (c.symm n * (u : N)⁻¹) * (h : G)⁻¹ := by
+    have hu' : ((c u : N) : G) = h * u * (h : G)⁻¹ := N.coe_normalizerConj_apply _ _
+    rw [Subgroup.coe_inv, Subgroup.coe_inv, hn', hu']
+    group
+  refine ⟨c u, ContinuousAut.mem_smul_compactOpenSubgroup_iff.2 ?_, hnu ▸ ?_⟩
+  · rwa [ContinuousMulEquiv.symm_apply_apply]
+  · exact H.mul_mem (H.mul_mem h.property hH) (H.inv_mem h.property)
+
 end Support
+
+variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] {N H : Subgroup G}
 
 section Average
 
@@ -143,55 +168,6 @@ private theorem map_averageOver_eq_smul (hev : ∀ (h : H) f, ev (ρ h f) = σ h
     simpa [Subgroup.mem_subgroupOf] using hu'
 
 end Average
-
-section Conj
-
-variable {E : Type*} [AddCommGroup E] [Module A E] [IsTopologicalGroup G]
-  {ρ : Representation A G E} {σ : Representation A H V} {ev : E →ₗ[A] V}
-  {U : CompactOpenSubgroup N} {f : E} [N.Normal]
-
-variable (N) in
-/-- Conjugation by `h ∈ H` on the normal subgroup `N`. -/
-private abbrev conjAut (h : H) : ContinuousAut N :=
-  N.normalizerConj (Subgroup.inclusion Subgroup.le_normalizer_of_normal h)
-
-variable (ρ f) in
-/-- Conjugating `U` by `h` conjugates its averaging projector: `e_{h U h⁻¹} ρ(h) = ρ(h) e_U`. -/
-private theorem averageOver_conjAut_smul [IsSmooth ρ] (hU : HasUnitProOrder A U.toSubgroup)
-    (h : H) : averageOver ρ (conjAut N h • U) (hU.smul_compactOpenSubgroup _) (ρ h f) =
-      ρ h (averageOver ρ U hU f) := by
-  have hmap : U.toSubgroup.map (conjAut N h).toMulEquiv.toMonoidHom =
-      (conjAut N h • U).toSubgroup :=
-    (ContinuousAut.smul_compactOpenSubgroup_toSubgroup (conjAut N h) U).symm
-  -- conjugation as an isomorphism `U ≃* h U h⁻¹`
-  let e := ((conjAut N h).toMulEquiv.subgroupMap U.toSubgroup).trans (MulEquiv.subgroupCongr hmap)
-  have he (u : U.toSubgroup) : ((e u : N) : G) = h * (u : N) * (h : G)⁻¹ :=
-    N.coe_normalizerConj_apply _ _
-  rw [averageOver_def, averageOver_def]
-  refine (map_smoothAverage_of_surjective hU _ e.surjective (ρ h) (fun u v ↦ ?_) f).symm
-  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply]
-  rw [he, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
-
-/-- If `f` is supported on `(H ∩ N) U`, then `ρ h f` is supported on `(H ∩ N) h U h⁻¹`. -/
-private theorem IsSupportedOver.conjAut_smul (hev : ∀ (h : H) f, ev (ρ h f) = σ h (ev f)) (h : H)
-    (hfU : IsSupportedOver ρ H ev U f) : IsSupportedOver ρ H ev (conjAut N h • U) (ρ h f) :=
-  fun n hn ↦ by
-  have hn' : (((conjAut N h).symm n : N) : G) = (h : G)⁻¹ * n * h :=
-    N.coe_normalizerConj_symm_apply _ _
-  have e : ρ n (ρ h f) = ρ h (ρ ((conjAut N h).symm n) f) := by
-    rw [hn', ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_assoc (h : G)⁻¹,
-      mul_inv_cancel_left]
-  obtain ⟨u, hu, hH⟩ := hfU ((conjAut N h).symm n) fun h0 ↦ hn (by rw [e, hev, h0, map_zero])
-  have hnu : (n * (conjAut N h u : N)⁻¹ : G) =
-      h * ((conjAut N h).symm n * (u : N)⁻¹) * (h : G)⁻¹ := by
-    have hu' : ((conjAut N h u : N) : G) = h * u * (h : G)⁻¹ := N.coe_normalizerConj_apply _ _
-    rw [Subgroup.coe_inv, Subgroup.coe_inv, hn', hu']
-    group
-  refine ⟨conjAut N h u, ContinuousAut.mem_smul_compactOpenSubgroup_iff.2 ?_, hnu ▸ ?_⟩
-  · rwa [ContinuousMulEquiv.symm_apply_apply]
-  · exact H.mul_mem (H.mul_mem h.property hH) (H.inv_mem h.property)
-
-end Conj
 
 /-! ### The integral -/
 
@@ -310,23 +286,22 @@ theorem quotientIntegral_eq_zero {f : E} (h0 : ∀ n : N, ev (ρ n f) = 0) :
   rw [quotientIntegral_eq ρ hN hf hev hp hH h₀ h₀ fun n hn ↦ absurd (h0 n) hn,
     map_averageOver_eq_zero ρ h₀ ev fun u _ ↦ h0 u, map_zero, smul_zero]
 
-/-- **Equivariance of the integral under `H`.** Let `h ∈ H`, and let `T` be an endomorphism of `W`
-with `T (p v) = p (σ h v)` for all `v`. Then the integral of `ρ h f` is `T` of the integral of `f`,
-scaled by the relative conjugation modulus. -/
-theorem quotientIntegral_apply_eq_smul [N.Normal] (h : H) (T : W →ₗ[A] W)
-    (hT : ∀ v, T (p v) = p (σ h v)) (f : E) :
+/-- **Equivariance of the integral under `H`.** Let `H` normalize `N`, let `h ∈ H`, and let `T`
+be an endomorphism of `W` with `T (p v) = p (σ h v)` for all `v`. Then the integral of `ρ h f` is
+`T` of the integral of `f`, scaled by the relative conjugation modulus. -/
+theorem quotientIntegral_apply_eq_smul (hHN : H ≤ Subgroup.normalizer (N : Set G)) (h : H)
+    (T : W →ₗ[A] W) (hT : ∀ v, T (p v) = p (σ h v)) (f : E) :
     quotientIntegral ρ hN hf hev hp hH h₀ (ρ h f) =
-      relConjModulus hH h₀ h • T (quotientIntegral ρ hN hf hev hp hH h₀ f) := by
+      relConjModulus hHN hH h₀ h • T (quotientIntegral ρ hN hf hev hp hH h₀ f) := by
   obtain ⟨U, hU, -, hfU, -⟩ := exists_isSupportedOver ρ hN hf isCompact_empty f f
   -- compute the left side on `h U h⁻¹` and the right side on `U`
   have hl := quotientIntegral_eq ρ hN hf hev hp hH h₀ (hU.smul_compactOpenSubgroup _)
-    (hfU.conjAut_smul hev h)
+    (hfU.normalizerConj_smul hHN hev h)
   have hr := quotientIntegral_eq ρ hN hf hev hp hH h₀ hU hfU
-  have hvol := quotientVolume_normalizerConj_smul hH h₀ h hU
-  have hav : p (ev (averageOver ρ (conjAut N h • U) (hU.smul_compactOpenSubgroup _) (ρ h f))) =
-      T (p (ev (averageOver ρ U hU f))) := by
-    rw [averageOver_conjAut_smul ρ f hU h, hev, hT]
-  rw [hl, hr, hvol, hav, map_smul, mul_smul, Units.smul_def]
+  have hvol := quotientVolume_normalizerConj_smul hHN hH h₀ h hU
+  have hav := averageOver_normalizerConj_smul ρ hU f (Subgroup.inclusion hHN h)
+  rw [Subgroup.coe_inclusion] at hav
+  rw [hl, hr, hvol, hav, hev, ← hT, map_smul, mul_smul, Units.smul_def]
 
 /-- **Naturality of the integral.** Let `T : E → E'` be a map of representations of `G`, and let
 `a : V → V'` and `b : W → W'` be linear maps compatible with `T` through `ev` and `p`. Then the
@@ -357,26 +332,19 @@ private theorem exists_forall_mem_coinvariantsKer_infTrace {v : V}
     ∃ U : CompactOpenSubgroup N, ∀ U' : CompactOpenSubgroup N, U ≤ U' → v ∈ Coinvariants.ker
       ((σ.comp (Subgroup.inclusion (inf_le_left : H ⊓ N ≤ H))).comp
         (U'.infTrace hH).toSubgroup.subtype) := by
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨⟨m, x⟩, rfl⟩ := hx
-    obtain ⟨U, -, h⟩ := hN {⟨m, m.property⟩} isCompact_singleton
-    exact ⟨U, fun U' hU' ↦ Coinvariants.sub_mem_ker
-      (⟨⟨m, m.val.property, m.property⟩, (CompactOpenSubgroup.mem_comap _).2 (hU' (h rfl))⟩ :
-        (U'.infTrace hH).toSubgroup) x⟩
-  | zero => exact ⟨(hN ∅ isCompact_empty).choose, fun _ _ ↦ zero_mem _⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨U₁, h₁⟩ := hx
-    obtain ⟨U₂, h₂⟩ := hy
-    obtain ⟨U, -, h⟩ := hN (U₁ ∪ U₂) (U₁.isCompact.union U₂.isCompact)
-    exact ⟨U, fun U' hU' ↦ add_mem (h₁ U' fun _ hx ↦ hU' (h (.inl hx)))
-      (h₂ U' fun _ hx ↦ hU' (h (.inr hx)))⟩
-  | smul a x _ hx => exact hx.imp fun U h U' hU' ↦ Submodule.smul_mem _ a (h U' hU')
+  -- `v` is a finite linear combination of vectors `σ m x - x`; take `U` to contain all the `m`
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hv
+  let m (i : N.subgroupOf H × V) : N := ⟨i.1, i.1.property⟩
+  obtain ⟨U, -, hU⟩ := hN (m '' (c.support : Set (N.subgroupOf H × V)))
+    (c.support.finite_toSet.image _).isCompact
+  refine ⟨U, fun U' hU' ↦ Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ ?_⟩
+  exact Coinvariants.sub_mem_ker (⟨⟨i.1, i.1.val.property, i.1.property⟩,
+    (CompactOpenSubgroup.mem_comap _).2 (hU' (hU ⟨i, hi, rfl⟩))⟩ : (U'.infTrace hH).toSubgroup) i.2
 
-/-- **The kernel of the integral.** Suppose that the kernel of `p` is spanned by the vectors
-`σ m v - v` with `m ∈ H ∩ N`. If the integral of `f` is zero, then for some compact open subgroup
-`U` of `N` the function `n ↦ ev (ρ n (e_U f))` vanishes identically on `N`. The average `e_U f`
-itself need not be zero. -/
+/-- **The kernel of the integral.** Let `σ` be smooth, and suppose that the kernel of `p` is spanned
+by the vectors `σ m v - v` with `m ∈ H ∩ N`. If the integral of `f` is zero, then for some compact
+open subgroup `U` of `N` the function `n ↦ ev (ρ n (e_U f))` vanishes identically on `N`. The
+average `e_U f` itself need not be zero. -/
 theorem exists_forall_map_apply_averageOver_eq_zero [IsSmooth σ]
     (hker : ∀ v, p v = 0 → v ∈ Coinvariants.ker (σ.comp (N.subgroupOf H).subtype)) {f : E}
     (h0 : quotientIntegral ρ hN hf hev hp hH h₀ f = 0) :

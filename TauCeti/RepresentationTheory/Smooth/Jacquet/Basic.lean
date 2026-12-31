@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.RepresentationTheory.Coinvariants.Quotient
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
@@ -26,7 +27,7 @@ functor, which exists over every commutative ring of coefficients. For a represe
 * `TauCeti.SmoothRep.jacquetFunctor`: the functor `V ↦ V_N` from smooth representations of `P` to
   smooth representations of `M`.
 * `TauCeti.SmoothRep.jacquetMk`: the projection `V ⟶ V_N`, a morphism of representations of `M`.
-* `TauCeti.SmoothRep.jacquetObjIso`: a surjective `M`-equivariant map out of `V` with kernel `V(N)`
+* `Subgroup.jacquetObjIso`: a surjective `M`-equivariant map out of `V` with kernel `V(N)`
   identifies `V_N` with its target.
 
 ## Main results
@@ -161,23 +162,12 @@ variable {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M} (T : V.obj →ₗ[A] W.
   (hker : ∀ v, T v = 0 → v ∈ Coinvariants.ker (V.obj.ρ.comp N.subtype))
   (hsurj : Function.Surjective T)
 
-omit [SeparatelyContinuousMul P] [N.Normal] in
-include hker hsurj in
-private theorem bijective_lift (h : ∀ n, T ∘ₗ (V.obj.ρ.comp N.subtype) n = T) :
-    Function.Bijective (Coinvariants.lift (V.obj.ρ.comp N.subtype) T h) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-    rw [Coinvariants.lift_mk] at hx
-    exact (Coinvariants.mk_eq_zero _).2 (hker v hx)
-  · obtain ⟨v, rfl⟩ := hsurj y
-    exact ⟨Coinvariants.mk _ v, Coinvariants.lift_mk _ T h v⟩
-
 omit [N.Normal] in
-/-- The linear equivalence underlying `TauCeti.SmoothRep.jacquetObjIso`. -/
+/-- The linear equivalence underlying `Subgroup.jacquetObjIso`. -/
 private noncomputable def jacquetObjEquiv : Coinvariants (V.obj.ρ.comp N.subtype) ≃ₗ[A] W.obj :=
   .ofBijective (Coinvariants.lift _ T fun n ↦ LinearMap.ext fun v ↦ by
     rw [LinearMap.comp_apply, MonoidHom.comp_apply, N.subtype_apply, hTN])
-      (bijective_lift N T hker hsurj _)
+      (Coinvariants.lift_bijective _ hker hsurj)
 
 omit [SeparatelyContinuousMul P] [N.Normal] in
 private theorem jacquetObjEquiv_mk (v : V.obj) :
@@ -189,7 +179,7 @@ variable (hT : ∀ m v, T (V.obj.ρ (φ m) v) = W.obj.ρ m (T v))
 /-- **Recognition of the Jacquet module.** A surjective linear map `T : V → W` which is equivariant
 for `M` and constant on the orbits of `N`, and whose kernel is contained in `V(N)`, identifies the
 Jacquet module `V_N` with `W`. -/
-noncomputable def jacquetObjIso : (jacquetFunctor A N φ).obj V ≅ W :=
+noncomputable def _root_.Subgroup.jacquetObjIso : (jacquetFunctor A N φ).obj V ≅ W :=
   mkIso (jacquetObjEquiv N T hTN hker hsurj) fun m ↦ LinearMap.ext fun x ↦ by
     obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
     refine (congrArg (jacquetObjEquiv N T hTN hker hsurj)
@@ -197,20 +187,20 @@ noncomputable def jacquetObjIso : (jacquetFunctor A N φ).obj V ≅ W :=
     exact (jacquetObjEquiv_mk N T hTN hker hsurj _).trans <| (hT m v).trans <|
       (congrArg (W.obj.ρ m) (jacquetObjEquiv_mk N T hTN hker hsurj v)).symm
 
-/-- The isomorphism `TauCeti.SmoothRep.jacquetObjIso` sends the class of `v` to `T v`. -/
+/-- The isomorphism `Subgroup.jacquetObjIso` sends the class of `v` to `T v`. -/
 @[simp]
-theorem jacquetObjIso_hom_hom_hom_apply_mk (v : V.obj) :
-    (jacquetObjIso N φ T hTN hker hsurj hT).hom.hom.hom
+theorem _root_.Subgroup.jacquetObjIso_hom_hom_hom_apply_mk (v : V.obj) :
+    (N.jacquetObjIso φ T hTN hker hsurj hT).hom.hom.hom
       (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) = T v := by
-  rw [jacquetObjIso]
+  rw [Subgroup.jacquetObjIso]
   exact (mkIso_hom_hom_hom_apply _ _ _).trans (jacquetObjEquiv_mk N T hTN hker hsurj v)
 
-/-- The inverse of `TauCeti.SmoothRep.jacquetObjIso` sends `T v` to the class of `v`. -/
+/-- The inverse of `Subgroup.jacquetObjIso` sends `T v` to the class of `v`. -/
 @[simp]
-theorem jacquetObjIso_inv_hom_hom_apply (v : V.obj) :
-    (jacquetObjIso N φ T hTN hker hsurj hT).inv.hom.hom (T v) =
+theorem _root_.Subgroup.jacquetObjIso_inv_hom_hom_apply (v : V.obj) :
+    (N.jacquetObjIso φ T hTN hker hsurj hT).inv.hom.hom (T v) =
       Coinvariants.mk (V.obj.ρ.comp N.subtype) v := by
-  rw [jacquetObjIso]
+  rw [Subgroup.jacquetObjIso]
   exact (mkIso_inv_hom_hom_apply _ _ _).trans <|
     (LinearEquiv.symm_apply_eq _).2 (jacquetObjEquiv_mk N T hTN hker hsurj v).symm
 
