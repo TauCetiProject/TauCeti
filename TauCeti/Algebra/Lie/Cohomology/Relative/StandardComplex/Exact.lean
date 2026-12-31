@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Basic
 public import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 import TauCeti.Algebra.Lie.Cohomology.StandardComplex.Exact
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.FreeModule.LinearOrder
 
 /-!
 # Exactness of the relative standard complex
@@ -37,7 +39,8 @@ augmented relative standard complex is then a resolution of the trivial module `
 
 The relative standard complex of `(𝔤, 𝔟)`, tensored with a finite-dimensional irreducible module, is
 the standard resolution from which the weak Bernstein–Gelfand–Gelfand resolution is cut out by its
-central character (`TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Tensor`).
+central character (`TauCeti.Algebra.Lie.HighestWeight.Verma.WeakBGG`); the tensor product is formed
+in `TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Tensor`.
 
 ## Main definitions
 
@@ -46,6 +49,8 @@ central character (`TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Tens
 
 ## Main results
 
+* `TauCeti.LieAlgebra.relativeStandardComplex.free_of_isCompl`: the terms of the relative standard
+  complex are free `R`-modules.
 * `TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl_d`: the identification carries the
   differential of the standard complex of `N` to the differential of the relative standard complex.
 * `TauCeti.LieAlgebra.relativeStandardComplex.exact_d`: the differentials of the relative standard
@@ -115,6 +120,18 @@ theorem equivOfIsCompl_tmul_ιMulti (hNH : IsCompl N.toSubmodule H.toSubmodule) 
   funext i
   exact
     LieSubmodule.quotientEquivOfIsCompl_symm_apply H.toLieSubmodule N.toSubmodule hNH.symm (v i)
+
+variable (H) in
+/-- **The terms of the relative standard complex are free `R`-modules** when `H` has a complement in
+`L` which is a Lie subalgebra, both free as `R`-modules: they are identified with `U(N) ⊗ ⋀ᵏ N`, and
+`U(N)` is free by the Poincaré–Birkhoff–Witt theorem. -/
+theorem free_of_isCompl (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
+    Module.Free R
+      (BalancedExtension (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R H.incl))
+        (⋀[R]^k (Q H))) := by
+  obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R N
+  have : Module.Free R (_root_.UniversalEnvelopingAlgebra R N) := .of_basis b.pbwBasis
+  exact .of_equiv ((equivOfIsCompl hNH k).restrictScalars R)
 
 /-- **The identification commutes with the differentials.** Through `equivOfIsCompl`, the
 differential of the standard complex of a complement `N` of `H` is the differential of the relative

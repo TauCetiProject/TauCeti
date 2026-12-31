@@ -203,4 +203,32 @@ theorem hasFiltrationFactors_iff_exists_chain :
       rw [← Fin.snoc_init_self μ, hsnoc]
       exact h.step hle e
 
+section Annihilator
+
+variable {Z : Type*} [CommRing Z] [SMul Z A] [Module Z M] [IsScalarTower Z A M]
+  [∀ i, Module Z (V i)] [∀ i, IsScalarTower Z A (V i)]
+
+/-- **A module with a finite filtration is killed by the product of annihilators of its
+factors.** Let `N` have a filtration with factors `V i`, `i ∈ s`, and let `I i` be an ideal of `Z`
+killing `V i`. Then the product of the `I i`, over `i ∈ s` counted with multiplicity, kills `N`. -/
+theorem HasFiltrationFactors.smul_eq_zero_of_mem_prod
+    (hN : N.HasFiltrationFactors V s) {I : ι → Ideal Z}
+    (hI : ∀ i ∈ s, I i ≤ Module.annihilator Z (V i)) {z : Z} (hz : z ∈ (s.map I).prod) {x : M}
+    (hx : x ∈ N) : z • x = 0 := by
+  induction hN generalizing z x with
+  | bot => rw [(mem_bot A).mp hx, smul_zero]
+  | @step P Q s i _ _ e ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons] at hz
+    -- An element of `I i` kills `V i ≃ Q / P`, so it maps `Q` into `P`.
+    have hi {a : Z} (ha : a ∈ I i) : a • x ∈ P := by
+      have ha' := hI i (Multiset.mem_cons_self i s) ha
+      rw [← (e.restrictScalars Z).annihilator_eq, annihilator_subquotient, mem_colon] at ha'
+      exact ha' x hx
+    induction hz using Submodule.mul_induction_on' with
+    | mem_mul_mem a ha b hb =>
+      rw [mul_comm, mul_smul, ih (fun j hj ↦ hI j (Multiset.mem_cons_of_mem hj)) hb (hi ha)]
+    | add a _ b _ ha hb => rw [add_smul, ha, hb, add_zero]
+
+end Annihilator
+
 end Submodule

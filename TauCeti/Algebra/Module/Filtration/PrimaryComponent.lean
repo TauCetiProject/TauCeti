@@ -27,14 +27,8 @@ in the previous step of the filtration and a part in the primary component.
 This is how the generalized eigenspaces of the centre of a universal enveloping algebra inherit
 Verma flags (`TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter`).
 
-A simpler fact holds for every filtration: `N` is killed by the product, over the factors counted
-with multiplicity, of ideals killing them. For a module with a Verma flag, this makes it the sum of
-the generalized eigenspaces of the centre (`TauCeti.HasVermaFlag.iSup_generalizedCharacter_eq_top`).
-
 ## Main results
 
-* `Submodule.HasFiltrationFactors.smul_eq_zero_of_mem_prod`: the product of annihilators of the
-  factors kills the filtered submodule.
 * `Submodule.HasFiltrationFactors.inf_primaryComponent`: the factors of the induced filtration of
   the part of `N` in the `q`-primary component.
 -/
@@ -47,27 +41,6 @@ variable {Z A ι M : Type*} [CommRing Z] [Ring A] [SMul Z A]
   [AddCommGroup M] [Module Z M] [Module A M] [IsScalarTower Z A M]
   {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module Z (V i)] [∀ i, Module A (V i)]
   [∀ i, IsScalarTower Z A (V i)]
-
-/-- **A module with a finite filtration is killed by the product of annihilators of its
-factors.** Let `N` have a filtration with factors `V i`, `i ∈ s`, and let `I i` be an ideal of `Z`
-killing `V i`. Then the product of the `I i`, over `i ∈ s` counted with multiplicity, kills `N`. -/
-theorem HasFiltrationFactors.smul_eq_zero_of_mem_prod {N : Submodule A M} {s : Multiset ι}
-    (hN : N.HasFiltrationFactors V s) {I : ι → Ideal Z}
-    (hI : ∀ i ∈ s, I i ≤ Module.annihilator Z (V i)) {z : Z} (hz : z ∈ (s.map I).prod) {x : M}
-    (hx : x ∈ N) : z • x = 0 := by
-  induction hN generalizing z x with
-  | bot => rw [(mem_bot A).mp hx, smul_zero]
-  | @step P Q s i _ _ e ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons] at hz
-    -- An element of `I i` kills `V i ≃ Q / P`, so it maps `Q` into `P`.
-    have hi {a : Z} (ha : a ∈ I i) : a • x ∈ P := by
-      have ha' := hI i (Multiset.mem_cons_self i s) ha
-      rw [← (e.restrictScalars Z).annihilator_eq, annihilator_subquotient, mem_colon] at ha'
-      exact ha' x hx
-    induction hz using Submodule.mul_induction_on' with
-    | mem_mul_mem a ha b hb =>
-      rw [mul_comm, mul_smul, ih (fun j hj ↦ hI j (Multiset.mem_cons_of_mem hj)) hb (hi ha)]
-    | add a _ b _ ha hb => rw [add_smul, ha, hb, add_zero]
 
 /-- **The primary component of a module with a finite filtration.** Let `N` have a filtration with
 factors `V i`, `i ∈ s`, and let `T` be the `q`-primary component of `M`, for an ideal `q` of `Z`.

@@ -213,6 +213,14 @@ theorem _root_.LieModuleEquiv.coe_generalizedCharacterEquiv_apply (e : M ≃ₗ�
     (e.generalizedCharacterEquiv χ m : N) = e m :=
   (rfl)
 
+/-- The restriction of `e` to the generalized `χ`-eigenspaces of the centre is, as a homomorphism,
+the restriction `LieModuleHom.generalizedCharacterMap` of `e`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.toLieModuleHom_generalizedCharacterEquiv (e : M ≃ₗ⁅R,L⁆ N)
+    (χ : Subalgebra.center R U →ₐ[R] R) :
+    (e.generalizedCharacterEquiv χ).toLieModuleHom = e.toLieModuleHom.generalizedCharacterMap χ :=
+  (rfl)
+
 /-- The inverse of the restriction of `e` to the generalized `χ`-eigenspaces of the centre is the
 restriction of `e.symm`. -/
 @[simp]

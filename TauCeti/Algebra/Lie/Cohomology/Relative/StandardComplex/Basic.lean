@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Cohomology.Relative.Basic
 public import TauCeti.Algebra.Lie.ExteriorPower.LieModule
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.FrobeniusReciprocity
+import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 
 /-!
@@ -321,20 +322,14 @@ namespace relativeStandardComplex
 
 variable {R H}
 
-/-- `H` acts trivially on `⋀⁰(L/H)`. -/
-private theorem lie_exteriorPower_zero (y : H) (t : ⋀[R]^0 Q) : ⁅y, t⁆ = 0 := by
-  rw [← (exteriorPower.zeroEquiv R Q).symm_apply_apply t, exteriorPower.zeroEquiv_symm_apply,
-    exteriorPower.LieAction.lie_def, map_smul, ← exteriorPower.LieAction.lie_def,
-    exteriorPower.LieAction.lie_ιMulti, Finset.univ_eq_empty, Finset.sum_empty, smul_zero]
-
 /-- `U(H)` acts on `⋀⁰(L/H)` through the counit. -/
 private theorem smul_exteriorPower_zero (r : UH) (t : ⋀[R]^0 Q) :
     r • t = Coalgebra.counit (R := R) r • t := by
   have h := UniversalEnvelopingAlgebra.apply_eq_algebraMap_counit_of_ι_eq_zero
     (A := Module.End R (⋀[R]^0 Q)) (UniversalEnvelopingAlgebra.representation R H (⋀[R]^0 Q))
     (fun y ↦ LinearMap.ext fun t ↦ by
-      rw [UniversalEnvelopingAlgebra.representation_ι_apply, lie_exteriorPower_zero,
-        LinearMap.zero_apply]) r
+      rw [UniversalEnvelopingAlgebra.representation_ι_apply,
+        exteriorPower.LieAction.lie_exteriorPower_zero, LinearMap.zero_apply]) r
   rw [UniversalEnvelopingAlgebra.asModule_smul_def, h, Module.algebraMap_end_apply]
 
 variable (R H) in
@@ -343,18 +338,14 @@ variable (R H) in
 `U(L)`-linear for the action of `U(L)` on `R` through the counit
 (`TauCeti.LieAlgebra.relativeStandardComplex.ε_smul`). -/
 noncomputable def ε : BalancedExtension Φ (⋀[R]^0 Q) →ₗ[R] R :=
-  -- `R` is a `U(L)`-module through the counit, and the augmentation is the `U(L)`-linear map
-  -- induced by `⋀⁰(L/H) ≃ R`. The two `change`s unfold this action of `U(L)` on `R`.
-  letI : Module U R := Module.compHom R (Bialgebra.counitAlgHom R U : U →+* R)
-  haveI : IsScalarTower R U R := ⟨fun r u s ↦ by
-    change Coalgebra.counit (r • u) * s = r • (Coalgebra.counit u * s)
-    rw [map_smul, smul_eq_mul, smul_eq_mul, mul_assoc]⟩
-  (BalancedExtension.lift
-    { toFun := exteriorPower.zeroEquiv R Q
-      map_add' := map_add _
-      map_smul' := fun r t ↦ by
-        change exteriorPower.zeroEquiv R Q (r • t) = Coalgebra.counit (Φ r) * _
-        rw [smul_exteriorPower_zero, map_smul, RingHom.coe_coe,
+  -- The `U(L)`-linear map to `R`, on which `U(L)` acts through the counit, induced by
+  -- `⋀⁰(L/H) ≃ R`.
+  (BialgebraModule.trivialEquiv R U).toLinearMap ∘ₗ (BalancedExtension.lift
+    { toFun := fun t ↦ (BialgebraModule.trivialEquiv R U).symm (exteriorPower.zeroEquiv R Q t)
+      map_add' := fun _ _ ↦ by rw [map_add, map_add]
+      map_smul' := fun r t ↦ (BialgebraModule.trivialEquiv R U).injective <| by
+        rw [BialgebraModule.trivialEquiv_smul, LinearEquiv.apply_symm_apply,
+          LinearEquiv.apply_symm_apply, smul_exteriorPower_zero, map_smul, RingHom.coe_coe,
           UniversalEnvelopingAlgebra.counit_map, smul_eq_mul] }).restrictScalars R
 
 /-- The augmentation sends `u ⊗ y` to `ε(u) y`, identifying `⋀⁰(L/H)` with `R`. -/
@@ -362,8 +353,9 @@ noncomputable def ε : BalancedExtension Φ (⋀[R]^0 Q) →ₗ[R] R :=
 theorem ε_tmul (u : U) (y : ⋀[R]^0 Q) :
     ε R H (BalancedExtension.tmul Φ u y) =
       Coalgebra.counit (R := R) u * exteriorPower.zeroEquiv R Q y := by
-  let : Module U R := Module.compHom R (Bialgebra.counitAlgHom R U : U →+* R)
-  exact BalancedExtension.lift_tmul _ u y
+  rw [ε, LinearMap.comp_apply, LinearMap.restrictScalars_apply, BalancedExtension.lift_tmul,
+    LinearEquiv.coe_toLinearMap, BialgebraModule.trivialEquiv_smul]
+  exact congrArg _ (LinearEquiv.apply_symm_apply _ _)
 
 /-- **The augmentation is `U(L)`-linear** for the action of `U(L)` on `R` through the counit. -/
 theorem ε_smul (u : U) (z : BalancedExtension Φ (⋀[R]^0 Q)) :

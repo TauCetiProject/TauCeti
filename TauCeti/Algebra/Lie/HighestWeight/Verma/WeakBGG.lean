@@ -71,6 +71,8 @@ cuts the resolution of `M` into its central-character blocks.
   `TauCeti.generalizedCharacterMap_tensorε_surjective`: the generalized `χ`-eigenspaces of the
   terms of the standard resolution of `M` form a resolution of the generalized `χ`-eigenspace of
   `M`.
+* `TauCeti.IsHighestWeightVector.generalizedCharacter_eq_top`: an irreducible module with a highest
+  weight vector of weight `lam` is its own generalized `chi_lam`-eigenspace.
 * `TauCeti.IsHighestWeightVector.tensorε_comp_incl_surjective`: for `M` irreducible of highest
   weight `lam` and `χ = chi_lam`, this is a resolution of `M`.
 
@@ -277,10 +279,10 @@ theorem exact_generalizedCharacterMap_tensorD_zero_tensorε
     (iSup_generalizedCharacter_tensor_eq_top b 1) χ
 
 variable (b M) in
-/-- **The central-character blocks of the standard resolution are resolutions.** For a
-finite-dimensional `L`-module `M` and a character `χ` of the centre of `U(L)`, the augmentation maps
-the generalized `χ`-eigenspace of `M ⊗ (U(L) ⊗_{U(𝔟)} ⋀⁰(L/𝔟))` onto the generalized
-`χ`-eigenspace of `M`. -/
+/-- **The augmentation of a central-character block of the standard resolution is surjective.**
+For a finite-dimensional `L`-module `M` and a character `χ` of the centre of `U(L)`, the
+augmentation maps the generalized `χ`-eigenspace of `M ⊗ (U(L) ⊗_{U(𝔟)} ⋀⁰(L/𝔟))` onto the
+generalized `χ`-eigenspace of `M`. -/
 theorem generalizedCharacterMap_tensorε_surjective
     (χ : Subalgebra.center K (_root_.UniversalEnvelopingAlgebra K L) →ₐ[K] K) :
     Function.Surjective ((tensorε 𝔟 M).generalizedCharacterMap χ) :=
@@ -294,7 +296,7 @@ variable [LieModule.IsIrreducible K L M] {lam : Dual K H} {v : M}
 omit [FiniteDimensional K M] in
 /-- An irreducible module with a highest weight vector of weight `lam` is its own generalized
 eigenspace for the central character of `lam`. -/
-private theorem generalizedCharacter_eq_top (hv : IsHighestWeightVector b lam v) :
+theorem generalizedCharacter_eq_top (hv : IsHighestWeightVector b lam v) :
     generalizedCharacter K L M (vermaCentralCharacter b lam) = ⊤ :=
   isGeneralizedCharacterFinite_iff_generalizedCharacter_eq_top.mp
     (hv.hasInfinitesimalCharacter

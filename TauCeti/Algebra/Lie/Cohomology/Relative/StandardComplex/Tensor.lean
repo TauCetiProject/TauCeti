@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Lie.TensorProduct
 public import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Basic
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Exact
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The relative standard resolution of a Lie module
@@ -19,15 +20,16 @@ module over `L`. Tensoring the relative standard complex `U(L) ⊗_{U(H)} ⋀•
 `⋯ → V ⊗ (U(L) ⊗_{U(H)} (L/H)) → V ⊗ (U(L) ⊗_{U(H)} ⋀⁰(L/H)) → V`,
 augmented by `v ⊗ z ↦ ε(z) v` for the augmentation `ε` of the relative standard complex. The
 augmented complex is exact in degree zero. When `H` has a complement in `L` which is a Lie
-subalgebra, both free as `R`-modules, and `V` is flat over `R`, it is exact in every degree: it is
-then a resolution of `V`.
+subalgebra, both free as `R`-modules, it is exact in every degree: it is then a resolution of `V`.
+No flatness of `V` is needed, since the augmented relative standard complex is then an exact complex
+of free `R`-modules resolving `R`, so it splits over `R` and stays exact after tensoring.
 
 By the tensor identity `LieSubalgebra.balancedExtensionTensorEquiv`, the term
 `V ⊗ (U(L) ⊗_{U(H)} ⋀ᵏ(L/H))` is the module `U(L) ⊗_{U(H)} (V ⊗ ⋀ᵏ(L/H))` induced from the diagonal
 action of `H`. For a Borel subalgebra of a semisimple Lie algebra and a finite-dimensional
 irreducible module `V`, the weak Bernstein–Gelfand–Gelfand resolution of `V` is cut out of this
 resolution by a central character
-(`TauCeti.IsHighestWeightVector.exact_generalizedCharacterMap_tensorD`).
+(`TauCeti.exact_generalizedCharacterMap_tensorD`).
 
 ## Main definitions
 
@@ -41,8 +43,9 @@ resolution by a central character
 * `TauCeti.LieAlgebra.relativeStandardComplex.exact_tensorD_zero_tensorε`,
   `TauCeti.LieAlgebra.relativeStandardComplex.tensorε_surjective`: the augmented complex is exact
   in degree zero.
-* `TauCeti.LieAlgebra.relativeStandardComplex.exact_tensorD`: for `V` flat over `R`, it is exact
-  in positive degrees.
+* `TauCeti.LieAlgebra.relativeStandardComplex.tensorε_comp_tensorD`: the augmentation vanishes on
+  the image of the differential.
+* `TauCeti.LieAlgebra.relativeStandardComplex.exact_tensorD`: it is exact in positive degrees.
 
 ## References
 
@@ -131,8 +134,24 @@ noncomputable def tensorε : V ⊗[R] BalancedExtension Φ (⋀[R]^0 Q) →ₗ�
 `ε(z) v`. -/
 @[simp]
 theorem tensorε_tmul (v : V) (z : BalancedExtension Φ (⋀[R]^0 Q)) :
-    tensorε H V (v ⊗ₜ z) = ε R H z • v :=
-  (rfl)
+    tensorε H V (v ⊗ₜ z) = ε R H z • v := by
+  simp [tensorε]
+
+/-- The augmentation of the relative standard complex tensored with `V` vanishes on the image of
+the differential. -/
+@[simp]
+theorem tensorε_tensorD (m : V ⊗[R] BalancedExtension Φ (⋀[R]^1 Q)) :
+    tensorε H V (tensorD H V 0 m) = 0 := by
+  induction m using TensorProduct.inductionOn with
+  | tmul v z => rw [tensorD_tmul, tensorε_tmul, ε_d, zero_smul]
+  | add m m' hm hm' => rw [map_add, map_add, hm, hm', add_zero]
+
+variable (H V) in
+/-- **The augmentation of the relative standard complex tensored with `V` composes to zero with the
+differential.** -/
+@[simp]
+theorem tensorε_comp_tensorD : (tensorε H V).comp (tensorD H V 0) = 0 :=
+  LieModuleHom.ext tensorε_tensorD
 
 variable (H V) in
 /-- The augmentation of the relative standard complex tensored with `V` is surjective. -/
@@ -150,14 +169,50 @@ theorem exact_tensorD_zero_tensorε : Function.Exact (tensorD H V 0) (tensorε H
   rw [← toLinearMap_tensorD] at h
   exact h.comp_injective _ (TensorProduct.rid R V).injective (map_zero _)
 
+section Free
+
+variable {N : LieSubalgebra R L} [Module.Free R N] [Module.Free R H]
+
+/-- The image of each differential of the relative standard complex is a direct summand of the
+`R`-module it lies in, when `H` has a complement in `L` which is a Lie subalgebra, both free as
+`R`-modules: the augmented complex is an exact complex of free modules resolving `R`. -/
+private theorem isComplemented_range_d (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
+    IsComplemented (LinearMap.range ((d R H k).restrictScalars R)) := by
+  induction k with
+  | zero =>
+    -- The image of `d 0` is the kernel of the augmentation, a surjection onto `R`.
+    rw [(exact_d_zero_ε R H).linearMap_ker_eq.symm]
+    exact LinearMap.isComplemented_ker_of_surjective _ (ε_surjective R H)
+  | succ k ih =>
+    -- The image of `d (k + 1)` is the kernel of `d k` onto its image, a summand of a free module.
+    have := free_of_isCompl H hNH k
+    have := Module.Projective.of_isCompl ih.choose_spec
+    rw [((exact_d hNH k).rangeRestrict (f := (d R H (k + 1)).restrictScalars R)
+      (g := (d R H k).restrictScalars R)).linearMap_ker_eq.symm]
+    exact LinearMap.isComplemented_ker_of_surjective _ (LinearMap.surjective_rangeRestrict _)
+
 variable (V) in
-/-- **The relative standard complex tensored with a flat module is exact in positive degrees**,
-when `H` has a complement in `L` which is a Lie subalgebra, both free as `R`-modules. -/
-theorem exact_tensorD [Module.Flat R V] {N : LieSubalgebra R L} [Module.Free R N] [Module.Free R H]
-    (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
+/-- **The relative standard complex tensored with a Lie module is exact in positive degrees**, when
+`H` has a complement in `L` which is a Lie subalgebra, both free as `R`-modules. No flatness of `V`
+is needed: the augmented relative standard complex is split exact over `R`. -/
+theorem exact_tensorD (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
     Function.Exact (tensorD H V (k + 1)) (tensorD H V k) := by
-  have h := Module.Flat.lTensor_exact V (f := (d R H (k + 1)).restrictScalars R)
-    (g := (d R H k).restrictScalars R) (exact_d hNH k)
-  rwa [← toLinearMap_tensorD, ← toLinearMap_tensorD] at h
+  set g := (d R H k).restrictScalars R
+  have h := lTensor_exact V (f := (d R H (k + 1)).restrictScalars R)
+    ((exact_d hNH k).rangeRestrict (g := g)) g.surjective_rangeRestrict
+  -- Tensoring with `V` keeps the inclusion of the image of `d k` injective, as it is split.
+  obtain ⟨p, hp⟩ := isComplemented_range_d hNH k
+  have hinj : Function.Injective ((LinearMap.range g).subtype.lTensor V) :=
+    Function.LeftInverse.injective (g := ((LinearMap.range g).projectionOnto p hp).lTensor V)
+      fun x ↦ by
+        rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+          show (LinearMap.range g).projectionOnto p hp ∘ₗ (LinearMap.range g).subtype = .id by
+            ext; simp,
+          LinearMap.lTensor_id, LinearMap.id_apply]
+  have h' := h.comp_injective _ hinj (map_zero _)
+  rwa [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.subtype_comp_rangeRestrict,
+    ← toLinearMap_tensorD, ← toLinearMap_tensorD] at h'
+
+end Free
 
 end TauCeti.LieAlgebra.relativeStandardComplex
