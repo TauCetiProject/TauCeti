@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
 
 /-!
@@ -46,6 +47,9 @@ grading of `V` is assumed. The sum of the spans over all contents is the `A`-spa
   words of given content, so their span is finitely generated.
 * `TauCeti.iSup_contentWordLattice`: the sum of the lattices is `TauCeti.wordLattice`, the span of
   all words.
+* `TauCeti.mem_smul_contentWordLattice_of_sub_mem`: if the words of different content lie in
+  independent submodules, then congruences modulo an ideal multiple of `TauCeti.wordLattice` can be
+  checked in each content separately.
 * `TauCeti.apply_mem_contentWordLattice`, `TauCeti.apply_mem_contentWordClasses`: the operators map
   the lattices and the classes into those of the next content.
 * `TauCeti.span_range_contentWordClassRep`: for a commutative local ring, the chosen words span
@@ -201,6 +205,38 @@ theorem apply_mem_smul_contentWordLattice {J : Ideal A} {β : I →₀ ℕ} {x :
 end Lattice
 
 end AddCommMonoid
+
+section Independent
+
+variable [Semiring K] [AddCommGroup V] [Module K V] {F : I → Module.End K V} {u : V}
+  {A : Type*} [Ring A] [Module A V]
+
+/-- Let `P_γ` be independent `A`-submodules of `V` such that the words of content `γ` lie in `P_γ`.
+Let `x ∈ P_β`, and let `y` be in the sum of the `P_γ` with `γ ≠ β`. If `x` and `y` are congruent
+modulo `J` times the lattice of all words, then `x` is in `J` times the lattice of content `β`. For
+`y = 0` this says that `J • wordLattice A F u` meets `P_β` in `J • contentWordLattice A F u β`. -/
+theorem mem_smul_contentWordLattice_of_sub_mem {P : (I →₀ ℕ) → Submodule A V} (hP : iSupIndep P)
+    (hF : ∀ γ x, IsOperatorWord F u γ x → x ∈ P γ) {J : Ideal A} {β : I →₀ ℕ} {x y : V}
+    (hx : x ∈ P β) (hy : y ∈ ⨆ γ ≠ β, P γ) (h : x - y ∈ J • wordLattice A F u) :
+    x ∈ J • contentWordLattice A F u β := by
+  classical
+  have hle (γ : I →₀ ℕ) : J • contentWordLattice A F u γ ≤ P γ :=
+    Submodule.smul_le_right.trans (contentWordLattice_le_iff.2 (hF γ))
+  -- Replace `P β` by the smaller submodule: `x` is in the sum of the new family and in `P β`.
+  have hinf := hP.iSup_inf_eq_of_le (f := Function.update P β (J • contentWordLattice A F u β))
+    (update_le_iff.2 ⟨hle β, fun _ _ => le_rfl⟩) β
+  rw [Function.update_self] at hinf
+  rw [← hinf]
+  refine ⟨?_, hx⟩
+  rw [← iSup_contentWordLattice, Submodule.smul_iSup] at h
+  have h1 := iSup_mono (le_update_iff.2 ⟨le_rfl, fun γ _ => hle γ⟩ :
+    (fun γ => J • contentWordLattice A F u γ) ≤
+      Function.update P β (J • contentWordLattice A F u β)) h
+  have h2 : ⨆ γ ≠ β, P γ ≤ ⨆ γ, Function.update P β (J • contentWordLattice A F u β) γ :=
+    iSup₂_le fun γ hγ => (Function.update_of_ne hγ _ P).ge.trans (le_iSup _ γ)
+  simpa using add_mem h1 (h2 hy)
+
+end Independent
 
 /-! ### The classes of the words -/
 
