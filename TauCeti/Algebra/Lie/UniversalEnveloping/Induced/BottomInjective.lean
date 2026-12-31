@@ -21,9 +21,8 @@ map. This left inverse is additive, but in general not `U(B)`-linear, so it does
 bottom map as a map of left `U(B)`-modules. Over a field every Lie subalgebra has such a
 complement, so the bottom map is injective for every Lie subalgebra.
 
-For a complement that is itself a Lie subalgebra, the injectivity is
-`LieSubalgebra.balancedExtension_one_tmul_injective`. An embedding of `W` into the restriction of a
-Lie `L`-module gives injectivity by Frobenius reciprocity, without any complement
+An embedding of `W` into the restriction of a Lie `L`-module gives injectivity by Frobenius
+reciprocity, without any complement
 (`LieSubalgebra.balancedExtension_one_tmul_injective_of_embedding`).
 
 This is a modified port of `VOA/Maintained/Foundations/Foundations/PBWTheorem/Induced.lean`
@@ -32,8 +31,8 @@ It uses Tau Ceti's balanced tensor product and relative PBW basis.
 
 ## Main results
 
-* `LieSubalgebra.balancedExtension_one_tmul_injective_of_isCompl`: the bottom map is injective
-  if `B` and a module complement of `B` are free over `R`.
+* `LieSubalgebra.balancedExtension_one_tmul_injective`: the bottom map is injective if `B` and a
+  module complement of `B` are free over `R`.
 * `LieSubalgebra.balancedExtension_one_tmul_injective_of_field`: over a field, the bottom map is
   injective for every Lie subalgebra.
 
@@ -58,7 +57,7 @@ local notation "Φ" => RingHomClass.toRingHom (TauCeti.UniversalEnvelopingAlgebr
 /-- If a Lie subalgebra `B` and a module complement of `B` are free over `R`, the bottom map
 `w ↦ 1 ⊗ w` of the module induced from any left `U(B)`-module is injective. The complement need
 not be a Lie subalgebra. -/
-theorem balancedExtension_one_tmul_injective_of_isCompl {A : Submodule R L}
+theorem balancedExtension_one_tmul_injective {A : Submodule R L}
     (hA : IsCompl A (B : Submodule R L)) [Module.Free R A] [Module.Free R B]
     {W : Type*} [AddCommGroup W] [Module (_root_.UniversalEnvelopingAlgebra R B) W] :
     Function.Injective (BalancedExtension.tmul Φ 1 : W → BalancedExtension Φ W) := by
@@ -78,6 +77,6 @@ theorem balancedExtension_one_tmul_injective_of_field
     {W : Type*} [AddCommGroup W] [Module (_root_.UniversalEnvelopingAlgebra K B) W] :
     Function.Injective (BalancedExtension.tmul Φ 1 : W → BalancedExtension Φ W) :=
   have ⟨_, hA⟩ := Submodule.exists_isCompl (B : Submodule K L)
-  B.balancedExtension_one_tmul_injective_of_isCompl hA.symm
+  B.balancedExtension_one_tmul_injective hA.symm
 
 end LieSubalgebra
