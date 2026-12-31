@@ -770,10 +770,6 @@ theorem _root_.Relation.ReflTransGen.le_of_removesHook (h : ReflTransGen (Remove
 private def extendRowLen {k : ℕ} (ℓ : Fin k → ℕ) (t : ℕ) : ℕ :=
   if ht : t < k then ℓ ⟨t, ht⟩ else 0
 
-private theorem extendRowLen_of_lt {k : ℕ} (ℓ : Fin k → ℕ) {t : ℕ} (ht : t < k) :
-    extendRowLen ℓ t = ℓ ⟨t, ht⟩ :=
-  dite_eq_left ht
-
 /-- The column at which the `t`-th occupied row of a rim hook with row lengths `ℓ` begins, when
 the bottom occupied row begins at column `0`. -/
 private def rimHookStart {k : ℕ} (ℓ : Fin k → ℕ) (t : ℕ) : ℕ :=
@@ -854,7 +850,7 @@ private theorem rimHookOuterRowLen_succ_le (hℓ : ∀ t, 0 < ℓ t) (hk : 0 < k
           rimHookOuterRowLen_of_mem hi0' hik', Nat.succ_sub hi0', Nat.succ_eq_add_one,
           rimHookStart_succ ℓ ht]
         have : 1 ≤ extendRowLen ℓ (i - i0) := by
-          rw [extendRowLen_of_lt ℓ (by omega)]
+          rw [dite_eq_left (p := fun h => ℓ ⟨_, h⟩) (by omega)]
           exact hℓ _
         omega
       · by_cases hik' : i < i0 + k
@@ -882,7 +878,7 @@ private theorem rimHookInnerRowLen_succ_le (hℓ : ∀ t, 0 < ℓ t) (hk : 0 < k
           rimHookInnerRowLen_of_mem hi0' hik', Nat.succ_sub hi0', Nat.succ_eq_add_one,
           rimHookStart_succ ℓ ht]
         have : 1 ≤ extendRowLen ℓ (i - i0 + 1) := by
-          rw [extendRowLen_of_lt ℓ ht]
+          rw [dite_eq_left (p := fun h => ℓ ⟨_, h⟩) ht]
           exact hℓ _
         omega
       · by_cases hik' : i < i0 + k
@@ -927,7 +923,7 @@ private theorem rimHookRows_of_constructed_rowLen (hk : 0 < k) (hℓ : ∀ t, 0 
     have hik' : i < i0 + k := by omega
     rw [rimHookInnerRowLen_of_mem hi0 hik', rimHookOuterRowLen_of_mem hi0 hik']
     have : 0 < extendRowLen ℓ (i - i0) := by
-      rw [extendRowLen_of_lt ℓ (by omega)]
+      rw [dite_eq_left (p := fun h => ℓ ⟨_, h⟩) (by omega)]
       exact hℓ _
     exact Nat.lt_add_of_pos_right this
 
@@ -954,7 +950,7 @@ private theorem rowLen_succ_of_constructed_rowLen (hℓ : ∀ t, 0 < ℓ t)
     rimHookInnerRowLen_of_mem hi0 hik, Nat.succ_sub hi0, Nat.succ_eq_add_one,
     rimHookStart_succ ℓ ht]
   have : 1 ≤ extendRowLen ℓ (i - i0 + 1) := by
-    rw [extendRowLen_of_lt ℓ ht]
+    rw [dite_eq_left (p := fun h => ℓ ⟨_, h⟩) ht]
     exact hℓ _
   omega
 
@@ -980,7 +976,7 @@ private theorem isRimHook_of_constructed_rowLen (hk : 0 < k) (hℓ : ∀ t, 0 < 
   · have ht0 : i0 ≤ i0 + t := Nat.le_add_right _ _
     have htk : i0 + (t : ℕ) < i0 + k := Nat.add_lt_add_left t.isLt _
     rw [hμ, hν, rimHookOuterRowLen_of_mem ht0 htk, rimHookInnerRowLen_of_mem ht0 htk,
-      Nat.add_sub_cancel_left, Nat.add_sub_cancel_left, extendRowLen_of_lt ℓ t.isLt]
+      Nat.add_sub_cancel_left, Nat.add_sub_cancel_left, dite_eq_left (p := fun h => ℓ ⟨_, h⟩) t.isLt]
 
 end Construction
 
