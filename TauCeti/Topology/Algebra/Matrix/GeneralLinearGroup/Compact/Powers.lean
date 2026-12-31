@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Basic
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
