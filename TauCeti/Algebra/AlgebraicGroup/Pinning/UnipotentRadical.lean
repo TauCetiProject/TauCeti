@@ -90,9 +90,7 @@ theorem isPositiveRoot_of_mem_lieSubalgebra
     (Derivation.mem_nontrivialAdjointWeights ..).mpr
       ⟨fun h ↦ hα (ofAdd_eq_one.mp h), fun h ↦ hx₀ ((Submodule.eq_bot_iff _).mp h x hx)⟩
   refine (T.isPositiveRoot_iff B α).mpr ⟨hw, fun y hy ↦ ?_⟩
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ⟨x, hx⟩ (by simpa using hx₀)).mp
-    (T.finrank_adjointWeightSpace_eq_one hH hw) ⟨y, hy⟩
-  obtain rfl : c • x = y := congrArg Subtype.val hc
+  obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hα hx hx₀ hy
   rw [map_smul]
   exact (B.lieSubalgebra (B := k)).smul_mem c hxB
 
@@ -176,13 +174,11 @@ theorem IsPositiveRoot.not_neg
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))]
     {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : ¬ T.IsPositiveRoot B (-α) := by
   intro hα'
-  have hw := (Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp hα).1
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw.2
-  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH
-    (fun h ↦ hw.1 (ofAdd_eq_one.mpr h)) hx hx₀
+  obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
+  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα.ne_zero hx hx₀
   have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-    have h := Derivation.lie_mem_adjointWeightSpace_mul (β := (Multiplicative.ofAdd α)⁻¹) hx hy
-    rwa [mul_inv_cancel] at h
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
   have hU := LieSubalgebra.lie_mem _
     (hα.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hx)
     (hα'.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hy)

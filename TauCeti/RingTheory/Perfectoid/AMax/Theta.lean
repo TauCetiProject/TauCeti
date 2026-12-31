@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax
 import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Ideal.ApproxKernel
@@ -112,8 +112,7 @@ theorem exists_eq_algebraMap_add_xiDivP_sub_mul (ε : S) (b : WittVector p S) (z
   have : IsAdicComplete I (AMax p ε) :=
     (IsAdicComplete.span_natCast_iff (S := AMax p ε) p).mpr inferInstance
   have hM : IsDerivedComplete I (WittVector p S × AMax p ε) :=
-    .of_exact LinearMap.inl_injective Function.Exact.inl_snd LinearMap.snd_surjective
-      .of_isAdicComplete .of_isAdicComplete
+    .prod .of_isAdicComplete .of_isAdicComplete
   -- modulo `p`, `x` is a polynomial `P` in `ξ / p`; divide `P` by `X - b`
   have happrox (x : AMax p ε) :
       ∃ (m : WittVector p S × AMax p ε) (y : AMax p ε), x = u m + (p : WittVector p S) • y := by

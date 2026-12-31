@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Dense
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.Triple
@@ -80,6 +81,11 @@ the connecting morphism.
 * `TauCeti.existsUnique_localHomologyRestriction_range_eq_of_invariant`: a transport-invariant
   family of local classes of the interior, with coefficients in any module, is the family of
   interior local images of exactly one class of `Hₙ(X, ∂X)`.
+* `TauCeti.localHomology_range_ext_of_isCollared`: a class of `Hₙ(X, ∂X)`, with coefficients in any
+  module, is determined by its interior local images.
+* `TauCeti.exists_units_smul_eq_of_forall_span_eq_top`: with coefficients in a Dedekind-finite ring
+  `K`, such as a commutative ring, two classes of `Hₙ(X, ∂X; K)` generating the local homology at
+  every interior point differ by a unit of `K` when the interior is connected.
 * `TauCeti.existsUnique_span_localHomologyRestriction_range_eq_top`: when the coefficients form a
   Dedekind-finite ring whose only unit is `1`, exactly one class of `Hₙ(X, ∂X)` generates the
   local homology at every interior point.
@@ -224,6 +230,58 @@ theorem existsUnique_localHomologyRestriction_range_eq_of_invariant (hf : IsColl
       (hc.isOpen_collarPart t).isClosed_compl (hc.compl_collarPart_subset_range hιf ht)
       (hc.isCompact_preimage_compl_collarPart hι.isInducing hιf ht) h)
     _ fun t ht ↦ exists_localHomologyRestriction_compl_collarPart_eq R hn hι hιf hc α hα ht
+
+include hn hι hιf in
+/-- **Relative classes are determined by their interior local classes.** Let `ι : M → X` be an open
+embedding of an `n`-manifold `M` into a compact `T₁` space `X` whose complement is collared. Two
+classes of `Hₙ(X, ∂X; R)` with the same image in the local homology `Hₙ(X, X ∖ {ι x}; R)` at every
+interior point `ι x` are equal. -/
+theorem localHomology_range_ext_of_isCollared (hf : IsCollared f)
+    {γ γ' : (localHomology R (range ι) n : ModuleCat.{w} Λ)}
+    (h : ∀ x : M, localHomologyRestriction R (singleton_subset_iff.2 (mem_range_self x)) n γ =
+      localHomologyRestriction R (singleton_subset_iff.2 (mem_range_self x)) n γ') :
+    γ = γ' := by
+  -- The difference and `0` both have the local classes `0`, a transport-invariant family.
+  refine sub_eq_zero.1 ((existsUnique_localHomologyRestriction_range_eq_of_invariant R hn hι hιf hf
+    (fun _ ↦ 0) fun _ ↦ map_zero _).unique (fun x ↦ ?_) fun x ↦ ?_)
+  · rw [map_sub, h x, sub_self, map_zero]
+  · rw [map_zero, map_zero]
+
+section DedekindFinite
+
+variable (K : Type w) [Ring K] [IsDedekindFiniteMonoid K]
+
+include hn hι hιf in
+/-- **Relative fundamental classes over a connected interior differ by a unit.** Let `ι : M → X` be
+an open embedding of a connected `n`-manifold `M` into a compact Hausdorff space `X` whose
+complement `∂X = X ∖ ι(M)` is collared. With coefficients in a ring `K` in which one-sided inverses
+are inverses, such as a commutative ring, any two classes of `Hₙ(X, ∂X; K)` that generate the local
+homology `Hₙ(X, X ∖ {ι x}; K) ≅ K` at every interior point are unit multiples of one another. For
+`K = ℤ` they agree up to sign: these are the fundamental classes of the two orientations. -/
+theorem exists_units_smul_eq_of_forall_span_eq_top [T2Space X] [PreconnectedSpace M]
+    (hf : IsCollared f) {γ γ' : (localHomology (ModuleCat.of K K) (range ι) n : ModuleCat.{w} K)}
+    (hγ : ∀ x : M, Submodule.span K
+      {localHomologyRestriction (ModuleCat.of K K) (singleton_subset_iff.2 (mem_range_self x)) n
+        γ} = ⊤)
+    (hγ' : ∀ x : M, Submodule.span K
+      {localHomologyRestriction (ModuleCat.of K K) (singleton_subset_iff.2 (mem_range_self x)) n
+        γ'} = ⊤) :
+    ∃ u : Kˣ, γ' = (u : K) • γ := by
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+  · exact ⟨1, localHomology_range_ext_of_isCollared _ hn hι hιf hf fun x ↦ hM.elim x⟩
+  -- In the local homology at `ι x₀`, a copy of `K`, both classes are generators.
+  let e := (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of K K) hι x₀ n).symm.toLinearEquiv.trans
+    (localHomologySingletonLinearEquiv (ModuleCat.of K K) hn (LinearEquiv.refl K K) x₀)
+  obtain ⟨u, hu⟩ := e.exists_units_smul_eq_of_span_singleton_eq_top (hγ x₀) (hγ' x₀)
+  refine ⟨u, localHomology_range_ext_of_isCollared _ hn hι hιf hf fun x ↦ ?_⟩
+  -- The local class of `γ' - u • γ` vanishes at `ι x₀`, so it vanishes everywhere.
+  rw [← sub_eq_zero, ← map_sub]
+  refine localHomologyRestriction_eq_zero_of_isOpenEmbedding (E := E) _ hι mem_range_self
+    isPreconnected_univ (mem_univ x₀) (mem_univ x) ?_
+  rw [map_sub, map_smul, sub_eq_zero]
+  exact hu.symm
+
+end DedekindFinite
 
 section SubsingletonUnits
 

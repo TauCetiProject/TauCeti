@@ -65,9 +65,10 @@ private theorem abs_inv_smul_cos_arctan_cpow_mul_exp (a b : ℂ) (x : ℝ) :
   rw [Real.tan_arctan, mul_comm _ I] at h1
   rw [Real.tan_neg, Real.tan_arctan, Real.cos_neg, ofReal_neg, mul_comm _ I, mul_neg,
     ← sub_eq_add_neg] at h2
-  rw [h1, h2, mul_mul_mul_comm, ← cpow_add _ _ hc, ← exp_add, abs_of_pos (by positivity),
-    ← one_div, ← Real.cos_sq_arctan, real_smul, ← mul_assoc, ofReal_pow, ← cpow_ofNat,
-    ← cpow_add _ _ hc]
+  have hj : ofReal |(1 + x ^ 2)⁻¹| = (Real.cos (Real.arctan x) : ℂ) ^ (2 : ℂ) := by
+    rw [abs_of_pos (by positivity), ← one_div, ← Real.cos_sq_arctan, ofReal_pow, cpow_ofNat]
+  conv_lhs => rw [real_smul, hj, ← mul_assoc, ← cpow_add _ _ hc]
+  conv_rhs => rw [h1, h2, mul_mul_mul_comm, ← cpow_add _ _ hc, ← exp_add]
   congr 2 <;> push_cast <;> ring
 
 /-- **The Fourier integral of a power of the cosine**: for `Re a > 0` and every complex `b`,

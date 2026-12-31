@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Order.LeadingCoefficient
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.ResToImagAxis
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 
 /-!
@@ -37,11 +38,18 @@ The radial statements hold for matrices over any ring `R` with an algebra map to
 * `TauCeti.UpperHalfPlane.leadingCoeffAtInfty_comp_smul_mul_T_zpow`: replacing `σ` by `σ T ^ n`
   multiplies the leading coefficient by `exp (2 π i v n)`.
 * `TauCeti.UpperHalfPlane.isBigO_vertical_iff_le_orderAtInfty`: the comparison rule at `∞`.
+* `TauCeti.UpperHalfPlane.orderAtInfty_eq_of_tendsto_vertical`,
+  `TauCeti.UpperHalfPlane.leadingCoeffAtInfty_eq_of_tendsto_vertical`: a nonzero limit along one
+  vertical line determines the order and the leading coefficient.
+* `TauCeti.UpperHalfPlane.eq_zero_of_tendsto_rpow_mul_exp_mul_norm`: the leading term along a
+  vertical line contains no power of `t`, also for functions that are periodic up to a constant.
+  `TauCeti.UpperHalfPlane.eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_meromorphicAt` is the version
+  for a periodic function that is meromorphic at the cusp.
 * `TauCeti.UpperHalfPlane.isBigO_exp_mul_radial_sub`: the radial expansion with its remainder.
 * `TauCeti.UpperHalfPlane.isTheta_radial`: the exact radial rate.
 * `TauCeti.UpperHalfPlane.isBigO_radial_iff_le_orderAtInfty`: the comparison rule at a finite cusp.
 * `TauCeti.IsWeakForm.isBigO_radial_iff_le_orderAtInfty`: the comparison rule for weakly holomorphic
-  modular functions on finite-index subgroups of `SL(2, ℤ)`.
+  modular functions on subgroups of `SL(2, ℤ)` of positive strict level.
 
 ## References
 
@@ -55,7 +63,7 @@ public section
 
 open UpperHalfPlane Filter Function Asymptotics Complex Topology OnePoint
 open Matrix.SpecialLinearGroup (mapGL)
-open scoped Real MatrixGroups ModularForm
+open scoped Real MatrixGroups ModularForm Manifold
 
 namespace TauCeti.UpperHalfPlane
 
@@ -111,6 +119,118 @@ theorem isBigO_vertical_iff_le_orderAtInfty {f : ℍ → ℂ} {h : ℝ} (hh : 0 
   · refine (((isBigO_exp_iff_le_orderAtInfty hh hper hf s).mpr hs).comp_tendsto hv).congr' .rfl
       (him.mono fun t ht ↦ ?_)
     rw [comp_apply, ht]
+
+/-- **The order at infinity is detected on one vertical line.** For a function meromorphic at the
+cusp, a nonzero limit of `exp (-2 π i v τ) f τ` along a single vertical line `τ = x + i t` already
+shows that `f` has order `v` at infinity. -/
+theorem orderAtInfty_eq_of_tendsto_vertical {f : ℍ → ℂ} {h v : ℝ} {a : ℂ} (hh : 0 < h)
+    (hper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) (x : ℝ)
+    (ha : a ≠ 0)
+    (hlim : Tendsto (fun t : ℝ ↦ cexp (-(2 * π * I * v * (x + t * I))) * f (ofComplex (x + t * I)))
+      atTop (𝓝 a)) : orderAtInfty f = v := by
+  have hv := tendsto_ofComplex_add_mul_I_atTop_atImInfty x
+  have hlim' : Tendsto ((fun τ : ℍ ↦ cexp (-(2 * π * I * v * τ)) * f τ) ∘
+      fun t : ℝ ↦ ofComplex (x + t * I)) atTop (𝓝 a) :=
+    hlim.congr' ((eventually_gt_atTop 0).mono fun t ht ↦ by
+      rw [comp_apply, coe_ofComplex_add_mul_I ht])
+  refine le_antisymm (le_of_not_gt fun hlt ↦ ha (tendsto_nhds_unique hlim'
+      ((tendsto_cexp_mul_zero_of_lt_orderAtInfty hlt).comp hv)))
+    ((isBigO_vertical_iff_le_orderAtInfty hh hper hf x v).mp ?_)
+  refine (isBigO_map.mp (isTheta_exp_of_tendsto_cexp_mul ha
+    (tendsto_map'_iff.mpr hlim')).isBigO).congr' .rfl ((eventually_gt_atTop 0).mono fun t ht ↦ ?_)
+  rw [comp_apply, im_ofComplex_add_mul_I ht]
+
+/-- For a function meromorphic at the cusp, a nonzero limit of `exp (-2 π i v τ) f τ` along a single
+vertical line `τ = x + i t` is the leading coefficient of `f`. -/
+theorem leadingCoeffAtInfty_eq_of_tendsto_vertical {f : ℍ → ℂ} {h v : ℝ} {a : ℂ} (hh : 0 < h)
+    (hper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) (x : ℝ)
+    (ha : a ≠ 0)
+    (hlim : Tendsto (fun t : ℝ ↦ cexp (-(2 * π * I * v * (x + t * I))) * f (ofComplex (x + t * I)))
+      atTop (𝓝 a)) : leadingCoeffAtInfty f = a := by
+  refine tendsto_nhds_unique ((tendsto_cexp_mul_leadingCoeffAtInfty hh hper hf).comp
+    (tendsto_ofComplex_add_mul_I_atTop_atImInfty x)) (hlim.congr' ?_)
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  rw [comp_apply, orderAtInfty_eq_of_tendsto_vertical hh hper hf x ha hlim, EReal.toReal_coe,
+    coe_ofComplex_add_mul_I ht]
+
+/-- **No power of `t` occurs along a vertical line**, for periodic functions. Let `F` be
+`h`-periodic and meromorphic at the cusp. If `t ^ s exp (b t) ‖F (x + i t)‖` has a nonzero limit as
+`t → ∞`, then `s = 0`. -/
+theorem eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_meromorphicAt {F : ℍ → ℂ} {h : ℝ}
+    (hh : 0 < h) (hper : Periodic (F ∘ ofComplex) h) (hmer : MeromorphicAt (cuspFunction h F) 0)
+    {x s b r : ℝ} (hr : r ≠ 0) (hlim : Tendsto (fun t : ℝ ↦ t ^ s * Real.exp (b * t) *
+      ‖F (ofComplex (x + t * I))‖) atTop (𝓝 r)) : s = 0 := by
+  have hline := tendsto_ofComplex_add_mul_I_atTop_atImInfty x
+  have hlead := ((tendsto_cexp_mul_leadingCoeffAtInfty hh hper hmer).comp hline).norm
+  set v := (orderAtInfty F).toReal
+  have hL : ‖leadingCoeffAtInfty F‖ ≠ 0 := norm_ne_zero_iff.2 fun hL ↦ by
+    have h0 := (orderAtInfty_eq_top_iff_eventuallyEq_zero hh hper hmer).mp
+      ((leadingCoeffAtInfty_eq_zero_iff hh hper hmer).mp hL)
+    refine hr (tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_))
+    exact (hline.eventually h0).mono fun t ht ↦ by simp [ht]
+  refine (Real.eq_zero_and_eq_zero_of_tendsto_rpow_mul_exp (b := b - 2 * π * v)
+    (div_ne_zero hr hL) ((hlim.div hlead hL).congr' ?_)).1
+  filter_upwards [eventually_gt_atTop 0, hlim.eventually_ne hr] with t ht hF
+  have hv : ‖cexp (-(2 * π * I * v * (ofComplex (x + t * I) : ℍ)))‖ = Real.exp (2 * π * v * t) := by
+    rw [coe_ofComplex_add_mul_I ht, Complex.norm_exp]
+    simp
+  replace hF := right_ne_zero_of_mul hF
+  simp only [Pi.div_apply, comp_apply, norm_mul, hv]
+  rw [show b * t = (b - 2 * π * v) * t + 2 * π * v * t by ring, Real.exp_add]
+  field_simp
+
+/-- **No power of `t` occurs along a vertical line.** Let `f` be holomorphic on the upper half-plane
+with `f (τ + h) = μ f(τ)` for a constant `μ`, of at most exponential growth on the half-strip
+`0 ≤ Re τ ≤ h`. If `t ^ s exp (b t) ‖f (x + i t)‖` has a nonzero limit as `t → ∞`, then `s = 0`. -/
+theorem eq_zero_of_tendsto_rpow_mul_exp_mul_norm {f : ℍ → ℂ} (hhol : MDiff f) {h : ℝ} (hh : 0 < h)
+    {μ : ℂ} (hμ : ∀ τ : ℍ, f (h +ᵥ τ) = μ * f τ) {A B C : ℝ}
+    (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ h → C ≤ τ.im → ‖f τ‖ ≤ A * Real.exp (B * τ.im))
+    {x s b r : ℝ} (hr : r ≠ 0) (hlim : Tendsto (fun t : ℝ ↦ t ^ s * Real.exp (b * t) *
+      ‖f (ofComplex (x + t * I))‖) atTop (𝓝 r)) : s = 0 := by
+  have hμ0 : μ ≠ 0 := by
+    rintro rfl
+    refine hr (tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun t ↦ ?_))
+    have h0 : f (ofComplex (x + t * I)) = 0 := by simpa using hμ (-h +ᵥ ofComplex (x + t * I))
+    rw [h0, norm_zero, mul_zero]
+  -- an exponential factor turns `f` into a periodic function `F`
+  set κ : ℂ := Complex.log μ / (2 * π * I * h)
+  set F : ℍ → ℂ := fun τ ↦ cexp (-(2 * π * I * κ * τ)) * f τ
+  have hF (τ : ℍ) : ‖F τ‖ = Real.exp (2 * π * (κ.im * τ.re + κ.re * τ.im)) * ‖f τ‖ := by
+    simp only [F, norm_mul, Complex.norm_exp]
+    congr 2
+    simp
+    ring
+  have hper : Periodic (F ∘ ofComplex) h := UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    have hκ : 2 * π * I * κ * h = Complex.log μ := by
+      have : (h : ℂ) ≠ 0 := ofReal_ne_zero.2 hh.ne'
+      simp only [κ]
+      field_simp
+    simp only [F, hμ, coe_vadd]
+    rw [mul_add, hκ, neg_add, Complex.exp_add, Complex.exp_neg, Complex.exp_log hμ0]
+    field_simp
+  have hmer : MeromorphicAt (cuspFunction h F) 0 := by
+    refine meromorphicAt_cuspFunction_of_isBigO_exp hh hper (.of_forall fun τ ↦ ?_)
+      (isBigO_exp_of_periodic_of_strip_bound (A := Real.exp (2 * π * (|κ.im| * h)) * A)
+        (B := 2 * π * κ.re + B) (C := C) hh hper fun τ h₀ h₁ hτ ↦ ?_)
+    · exact ((Complex.differentiable_exp.comp ((differentiable_id.const_mul _).neg)).mdifferentiable
+        |>.comp mdifferentiable_coe).mul hhol τ
+    · rw [hF, add_mul, Real.exp_add, mul_mul_mul_comm, ← Real.exp_add]
+      refine mul_le_mul (Real.exp_le_exp.2 ?_) (hbound τ h₀ h₁ hτ) (norm_nonneg _)
+        (Real.exp_pos _).le
+      rw [mul_add, ← mul_assoc _ κ.re]
+      gcongr
+      exact le_abs_self _
+  refine eq_zero_of_tendsto_rpow_mul_exp_mul_norm_of_meromorphicAt hh hper hmer (x := x)
+    (b := b - 2 * π * κ.re) (mul_ne_zero hr (Real.exp_pos (2 * π * (κ.im * x))).ne')
+    ((hlim.mul_const _).congr' ((eventually_gt_atTop 0).mono fun t ht ↦ ?_))
+  have hre : (ofComplex (x + t * I) : ℍ).re = x := by
+    rw [← coe_re, coe_ofComplex_add_mul_I ht]
+    simp
+  beta_reduce
+  rw [hF, hre, im_ofComplex_add_mul_I ht,
+    show b * t = (b - 2 * π * κ.re) * t + 2 * π * (κ.re * t) by ring, mul_add (2 * π),
+    Real.exp_add, Real.exp_add]
+  ring
 
 /-! ### Radial approach to a cusp -/
 
@@ -221,11 +341,12 @@ namespace TauCeti.IsWeakForm
 variable {Γ : Subgroup SL(2, ℤ)} {f : ℍ → ℂ}
 
 /-- **Radial growth bounds the pole of a modular function.** Let `f` be a weakly holomorphic modular
-function on a finite-index subgroup `Γ` of `SL(2, ℤ)`, and let `σ = [a, b; c, d]` with `c ≠ 0`. Then
+function on a subgroup `Γ` of `SL(2, ℤ)` of positive strict level, for instance of finite index, and
+let `σ = [a, b; c, d]` with `c ≠ 0`. Then
 `f (a / c + i y) = O(exp (M / y))` as `y → 0⁺` exactly when `f` has order at least
 `-(M c ^ 2 / (2 π))` at the cusp `σ ∞`. -/
-theorem isBigO_radial_iff_le_orderAtInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ 0 f) {σ : SL(2, ℤ)}
-    (hc : σ 1 0 ≠ 0) (M : ℝ) :
+theorem isBigO_radial_iff_le_orderAtInfty [NeZero Γ.strictLevel] (hf : IsWeakForm Γ 0 f)
+    {σ : SL(2, ℤ)} (hc : σ 1 0 ≠ 0) (M : ℝ) :
     ((fun y : ℝ ↦ f (ofComplex ((σ 0 0 / σ 1 0 : ℝ) + y * I))) =O[𝓝[>] 0]
       fun y ↦ Real.exp (M / y)) ↔
       ((-(M * σ 1 0 ^ 2 / (2 * π)) : ℝ) : EReal) ≤ orderAtInfty fun τ ↦ f (σ • τ) := by
@@ -233,6 +354,6 @@ theorem isBigO_radial_iff_le_orderAtInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ 0
   have hmer := hf.meromorphicAt_cuspFunction_slash σ
   rw [ModularForm.SL_slash_zero] at hper hmer
   simpa using UpperHalfPlane.isBigO_radial_iff_le_orderAtInfty (σ := σ) (by simpa using hc)
-    (by exact_mod_cast Γ.strictLevel_pos) hper hmer M
+    (Nat.cast_pos.2 (NeZero.pos _)) hper hmer M
 
 end TauCeti.IsWeakForm
