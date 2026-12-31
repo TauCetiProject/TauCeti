@@ -159,12 +159,7 @@ theorem not_isCompleteDVRBase_of_discreteTopology [DiscreteTopology O] :
 base, for any `p`. -/
 theorem not_isCompleteDVRBase_of_indiscreteTopology [IndiscreteTopology O] :
     ¬ IsCompleteDVRBase p O := fun h ↦ by
-  -- The maximal ideal would be open, hence empty or everything.
-  have hopen := (IndiscreteTopology.isOpen_iff _).mp (h.isAdic.isOpen_pow 1)
-  rw [pow_one] at hopen
-  rcases hopen with h₀ | h₁
-  · exact (Set.eq_empty_iff_forall_notMem.mp h₀) 0 (maximalIdeal O).zero_mem
-  · exact (maximalIdeal.isMaximal O).ne_top (Ideal.eq_top_of_isUnit_mem _
-      (Set.eq_univ_iff_forall.mp h₁ 1) isUnit_one)
+  have := h.t2Space
+  exact not_subsingleton O (subsingleton_iff_indiscreteTopology.mpr inferInstance)
 
 end TauCeti

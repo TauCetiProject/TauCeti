@@ -13,6 +13,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 import TauCeti.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.PowerSeries.ResidueField
 
 /-!
 # Power series over a field as a complete discrete valuation base
@@ -55,10 +56,9 @@ the field is perfect of the given characteristic. -/
 @[simp]
 theorem isCompleteDVRBase_powerSeries_iff :
     IsCompleteDVRBase p k⟦X⟧ ↔ CharP k p ∧ PerfectField k := by
-  refine ⟨IsCompleteDVRBase.charP_and_perfectField_of_powerSeries, fun ⟨hc, _⟩ ↦ ?_⟩
-  rw [isCompleteDVRBase_iff_of_irreducible (irreducible_X (R := k)),
-    residueFieldOfPowerSeries.toRingHom.charP_iff residueFieldOfPowerSeries.injective p]
-  exact ⟨WithPiTopology.isAdic_span_X, inferInstance, hc,
+  refine ⟨IsCompleteDVRBase.charP_and_perfectField_of_powerSeries, fun ⟨_, _⟩ ↦ ?_⟩
+  rw [isCompleteDVRBase_iff_of_irreducible (irreducible_X (R := k))]
+  exact ⟨WithPiTopology.isAdic_span_X, inferInstance, inferInstance,
     PerfectField.of_ringEquiv residueFieldOfPowerSeries.symm⟩
 
 /-- Power series over a discrete perfect field of characteristic `p`, with the coefficientwise

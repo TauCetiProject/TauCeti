@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.DiscreteValuationRing.CompleteBase.Basic
-import Mathlib.Algebra.CharP.Algebra
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Huber.Padic.Basic
 
 /-!
@@ -36,14 +36,9 @@ characteristic `ℓ`. -/
 @[simp]
 theorem isCompleteDVRBase_padicInt_iff {ℓ : ℕ} [Fact ℓ.Prime] :
     IsCompleteDVRBase p ℤ_[ℓ] ↔ p = ℓ := by
-  have hchar : CharP (ResidueField ℤ_[ℓ]) p ↔ CharP (ZMod ℓ) p :=
-    (PadicInt.residueField : ResidueField ℤ_[ℓ] ≃+* ZMod ℓ).toRingHom.charP_iff
-      PadicInt.residueField.injective p
-  rw [isCompleteDVRBase_iff, hchar]
-  refine ⟨fun ⟨_, _, hc, _⟩ ↦ CharP.eq (ZMod ℓ) hc (ZMod.charP ℓ), ?_⟩
+  refine ⟨fun h ↦ CharP.eq _ h.charP_residue PadicInt.charP_residueField, ?_⟩
   rintro rfl
-  exact ⟨Huber.PadicInt.isAdic_maximalIdeal, inferInstance, ZMod.charP p,
-    PerfectField.of_ringEquiv PadicInt.residueField.symm⟩
+  exact ⟨Huber.PadicInt.isAdic_maximalIdeal, inferInstance, inferInstance, inferInstance⟩
 
 /-- The `p`-adic integers are a complete discrete valuation base for residue characteristic `p`. -/
 theorem isCompleteDVRBase_padicInt [Fact p.Prime] : IsCompleteDVRBase p ℤ_[p] :=
