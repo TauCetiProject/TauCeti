@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-import Mathlib.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -199,14 +198,8 @@ theorem card_mul_card_quotient_center :
 /-- The outer automorphism group is trivial exactly when every automorphism is inner. -/
 theorem subsingleton_iff :
     Subsingleton (OuterAut G) ↔ ∀ φ : MulAut G, ∃ g : G, MulAut.conj g = φ := by
-  constructor
-  · intro h φ
-    exact mk_eq_one_iff.mp (h.elim _ _)
-  · intro h
-    have eq_one (a : OuterAut G) : a = 1 := by
-      obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
-      exact mk_eq_one_iff.mpr (h φ)
-    exact ⟨fun a b ↦ (eq_one a).trans (eq_one b).symm⟩
+  exact QuotientGroup.subsingleton_iff.trans
+    (MonoidHom.range_eq_top (f := (MulAut.conj : G →* MulAut G)))
 
 /-- Two automorphisms have the same outer class exactly when they differ by an inner
 automorphism. -/

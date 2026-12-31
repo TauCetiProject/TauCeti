@@ -193,7 +193,7 @@ theorem card_range_conj : Nat.card (MulAut.conj : Q₈ →* MulAut Q₈).range =
 /-- `OuterAut Q₈` has order `24 / 4 = 6`. -/
 theorem card_outerAut : Nat.card (OuterAut Q₈) = 6 := by
   have h := OuterAut.card_mul_card_quotient_center (G := Q₈)
-  change Nat.card (OuterAut Q₈) * (Subgroup.center Q₈).index = Nat.card (MulAut Q₈) at h
+  rw [← Subgroup.index_eq_card (Subgroup.center Q₈)] at h
   rw [index_center_quaternionGroup (by decide), card_mulAut] at h
   omega
 
