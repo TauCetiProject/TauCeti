@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Data.PNat.Defs
 public import Mathlib.GroupTheory.Finiteness
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.ResiduallyFinite
-import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.RingTheory.Filtration
 import TauCeti.GroupTheory.Finiteness
 
 /-!
@@ -31,6 +32,8 @@ recognizes that a surjection between free groups of the same finite rank is an i
   positive order is trivial.
 * `TauCeti.iInf_range_powMonoidHom_eq_bot`: in the abelian case the positive power images
   have trivial intersection.
+* `CommGroup.exists_notMem_range_powMonoidHom`: an element of a finitely generated commutative group
+  whose order is a multiple of `q ≠ 1`, for example `0`, is not a `q ^ n`-th power for some `n`.
 * `Group.ResiduallyFinite.injective_of_surjective`: a surjective endomorphism of a finitely
   generated residually finite group is injective.
 
@@ -86,3 +89,26 @@ theorem TauCeti.iInf_range_powMonoidHom_eq_bot (A : Type*) [CommGroup A]
   intro n
   simpa only [powMonoidHom_apply] using
     MonoidHom.mem_range.mp (Subgroup.mem_iInf.mp hx n)
+
+/-- **Elements that are not divisible by all powers of `q`.** Let `G` be a finitely generated
+commutative group and let `q ≠ 1` divide the order of `a`, for example `a` of infinite order (then
+`orderOf a = 0`). Then `a` is not a `q ^ n`-th power for some `n`. -/
+theorem CommGroup.exists_notMem_range_powMonoidHom {G : Type*} [CommGroup G] [IsMulFG G] {a : G}
+    {q : ℕ} (hq : q ≠ 1) (hqa : q ∣ orderOf a) :
+    ∃ n : ℕ, a ∉ (powMonoidHom (q ^ n) : G →* G).range := by
+  by_contra! hall
+  -- By Krull's intersection theorem, `a` is fixed by a multiple of `q`.
+  obtain ⟨⟨r, hr⟩, hra⟩ := (Ideal.mem_iInf_smul_pow_eq_bot_iff (R := ℤ) (M := Additive G)
+    (Ideal.span {(q : ℤ)}) (Additive.ofMul a)).1 <| (Submodule.mem_iInf _).2 fun i ↦ by
+      obtain ⟨b, hb⟩ := hall i
+      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+        Submodule.mem_smul_pointwise_iff_exists]
+      exact ⟨Additive.ofMul b, Submodule.mem_top, by
+        rw [← hb, ← Nat.cast_pow, natCast_zsmul, powMonoidHom_apply, ofMul_pow]⟩
+  obtain ⟨m, rfl⟩ := Ideal.mem_span_singleton.1 hr
+  have h1 : a ^ ((q : ℤ) * m - 1) = 1 := by
+    rw [zpow_sub_one, mul_inv_eq_one]
+    simpa only [toMul_zsmul, toMul_ofMul] using congrArg Additive.toMul hra
+  have h2 := (Int.natCast_dvd_natCast.2 hqa).trans (orderOf_dvd_iff_zpow_eq_one.2 h1)
+  have h3 : (q : ℤ) ∣ 1 := by simpa using (dvd_mul_right (q : ℤ) m).sub h2
+  exact hq (Nat.dvd_one.1 (by exact_mod_cast h3))

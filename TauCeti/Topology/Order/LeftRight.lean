@@ -8,8 +8,6 @@ module
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Order.LeftRightNhds
-import Mathlib.Topology.Order.AtTopBotIxx
-import Mathlib.Topology.Order.Separable
 import TauCeti.Topology.Closure
 
 /-!
@@ -53,11 +51,15 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
   then `A ∩ Iic u` is eventually equal to `A ∩ Iio t` along `𝓝[<] t`.
 * `Dense.nhdsWithin_inter_Iio_neBot` and `Dense.nhdsWithin_inter_Ioi_neBot`: a dense set accumulates
   at `a` from each side on which `a` is not isolated.
+* `Set.Countable.isCountablyGenerated_nhdsWithin_of_subset_Iio` and
+  `Set.Countable.isCountablyGenerated_nhdsWithin_of_subset_Ioi`: at a point at which a countable set
+  accumulates from one side, the neighbourhoods within any set on that side are countably generated.
 * `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
   `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Ioi`: the one-sided neighbourhoods along a
   countable set are countably generated.
-* `Dense.isCountablyGenerated_nhdsLT` and `Dense.isCountablyGenerated_nhdsGT`: the one-sided
-  neighbourhoods are countably generated if there is a countable dense set.
+* `Set.Countable.isCountablyGenerated_nhdsLT` and `Set.Countable.isCountablyGenerated_nhdsGT`: the
+  one-sided neighbourhoods are countably generated at a point at which a countable set, for example
+  a countable dense set, accumulates from that side.
 * `TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT`: a strictly decreasing sequence tending to
   `a` along a countably generated filter finer than `𝓝[>] a`.
 * `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
@@ -173,6 +175,23 @@ theorem Dense.nhdsWithin_inter_Iio_neBot {X : Type*} [Preorder X] [TopologicalSp
   rw [inter_comm, nhdsWithin_inter', ← frequently_mem_iff_neBot]
   exact hs.frequently_mem_nhdsWithin (isOpen_Iio' a)
 
+/-- If a countable set accumulates at `a` from the left, then the neighbourhoods of `a` within any
+set of points before `a` are countably generated. -/
+@[to_dual /-- If a countable set accumulates at `a` from the right, then the neighbourhoods of `a`
+within any set of points after `a` are countably generated. -/]
+theorem Set.Countable.isCountablyGenerated_nhdsWithin_of_subset_Iio {X : Type*}
+    [LinearOrder X] [TopologicalSpace X] [OrderTopology X] {s u : Set X} (hs : s.Countable) {a : X}
+    (h : (𝓝[s ∩ Iio a] a).NeBot) (hu : u ⊆ Iio a) : (𝓝[u] a).IsCountablyGenerated := by
+  obtain ⟨b, -, hb⟩ := h.nonempty_of_mem self_mem_nhdsWithin
+  have hbasis := nhdsLT_basis_of_exists_lt ⟨b, hb⟩
+  rw [inter_comm, nhdsWithin_inter', hbasis.inf_principal_neBot_iff] at h
+  -- The intervals `(v, a)`, for `v ∈ s` with `v < a`, already form a basis.
+  have hbasis' := (hbasis.restrict (q := (· ∈ s)) fun c hc ↦
+    let ⟨v, hv, hvs⟩ := h hc
+    ⟨v, hv.2, hvs, Ioo_subset_Ioo_left hv.1.le⟩).inf_principal u
+  rw [← nhdsWithin_inter', inter_eq_right.2 hu] at hbasis'
+  exact HasCountableBasis.isCountablyGenerated ⟨hbasis', hs.mono fun _ hv ↦ hv.2⟩
+
 /-- The neighbourhoods of a point from the left along a countable set are countably generated. The
 space need not be first countable. -/
 @[to_dual /-- The neighbourhoods of a point from the right along a countable set are countably
@@ -183,32 +202,19 @@ theorem Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio {X : Type*} [Lin
   rcases eq_or_neBot (𝓝[s ∩ Iio a] a) with h | h
   · rw [h]
     exact isCountablyGenerated_bot
-  -- The sets `s ∩ (v, a)`, for `v ∈ s` with `v < a`, form a basis.
-  refine HasCountableBasis.isCountablyGenerated (p := (· ∈ s ∩ Iio a))
-    (s := fun v ↦ s ∩ Iio a ∩ Ioi v) ⟨⟨fun U ↦ ⟨fun hU ↦ ?_, ?_⟩⟩, hs.mono inter_subset_left⟩
-  · obtain ⟨W, hW, hWU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-    obtain ⟨b, hb⟩ := h.nonempty_of_mem self_mem_nhdsWithin
-    obtain ⟨u, hua, huW⟩ := exists_Ioc_subset_of_mem_nhds hW ⟨b, hb.2⟩
-    obtain ⟨v, hv, huv⟩ := h.nonempty_of_mem
-      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hua)))
-    exact ⟨v, hv, fun x hx ↦ hWU ⟨huW ⟨lt_trans huv hx.2, le_of_lt hx.1.2⟩, hx.1⟩⟩
-  · rintro ⟨v, hv, hvU⟩
-    exact mem_of_superset
-      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hv.2))) hvU
+  · exact hs.isCountablyGenerated_nhdsWithin_of_subset_Iio h inter_subset_right
 
-/-- In a linear order with a countable dense set, the neighbourhoods of a point from the left are
-countably generated. -/
-@[to_dual /-- In a linear order with a countable dense set, the neighbourhoods of a point from the
-right are countably generated. -/]
-theorem Dense.isCountablyGenerated_nhdsLT {X : Type*} [LinearOrder X] [TopologicalSpace X]
-    [OrderTopology X] {s : Set X} (hs : Dense s) (hsc : s.Countable) (a : X) :
-    (𝓝[<] a).IsCountablyGenerated := by
+/-- If a countable set accumulates at `a` from the left, unless `a` is isolated on the left, then
+the neighbourhoods of `a` from the left are countably generated. -/
+@[to_dual /-- If a countable set accumulates at `a` from the right, unless `a` is isolated on the
+right, then the neighbourhoods of `a` from the right are countably generated. -/]
+theorem Set.Countable.isCountablyGenerated_nhdsLT {X : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] {s : Set X} (hs : s.Countable) {a : X}
+    (ha : (𝓝[<] a).NeBot → (𝓝[s ∩ Iio a] a).NeBot) : (𝓝[<] a).IsCountablyGenerated := by
   rcases eq_or_neBot (𝓝[<] a) with h | h
   · rw [h]
     exact isCountablyGenerated_bot
-  have : TopologicalSpace.SeparableSpace X := ⟨s, hsc, hs⟩
-  rw [← map_coe_Iio_atTop a (fun b hb ↦ h.ne (nhdsLT_eq_bot_iff.2 (.inr ⟨b, hb⟩)))]
-  infer_instance
+  · exact hs.isCountablyGenerated_nhdsWithin_of_subset_Iio (ha h) subset_rfl
 
 /-- Along a nontrivial countably generated filter finer than the right neighbourhoods of `a`, there
 is a strictly decreasing sequence, which can be chosen with any property that holds eventually. -/
