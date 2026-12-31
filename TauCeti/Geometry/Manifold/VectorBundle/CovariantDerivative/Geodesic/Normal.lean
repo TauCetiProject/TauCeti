@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.Differential
+public import TauCeti.Topology.VectorBundle.Radial
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Maps.IsInducing
@@ -59,6 +60,8 @@ notion with the exponential map a diffeomorphism; the comparison is
 * `CovariantDerivative.starConvex_segmentDomain` and `CovariantDerivative.subset_segmentDomain`: the
   segment domain of `A` is the largest star-shaped subset of the domain of `exp_p` which `exp_p`
   maps into `A`.
+* `CovariantDerivative.setOfPred_mem_segmentDomain_eq_radialCore`: the segment domains of `A` are
+  the fibres of the radial core of the vectors in the domain of `exp` which `exp` maps into `A`.
 * `CovariantDerivative.isOpen_setOfPred_mem_segmentDomain`: the segment domains of an open set at
   all points form an open subset of the tangent bundle.
 * `CovariantDerivative.IsNormalDomain.contMDiffAt_log` and
@@ -329,32 +332,35 @@ omit [I.Boundaryless] in
 theorem zero_mem_segmentDomain_iff : (0 : TangentSpace I p) ∈ cov.segmentDomain p A ↔ p ∈ A :=
   ⟨cov.mem_of_mem_segmentDomain, fun hp ↦ ⟨cov.zero_mem_expDomain p, fun t _ ↦ by simpa using hp⟩⟩
 
+/-- **The segment domains are the fibres of a radial core**: a tangent vector lies in the segment
+domain of `A` exactly when its whole radial segment lies in the part of the domain of the
+exponential map which the exponential map sends into `A`. -/
+theorem setOfPred_mem_segmentDomain_eq_radialCore (A : Set M) :
+    {z : TangentBundle I M | z.snd ∈ cov.segmentDomain z.proj A} =
+      VectorBundle.radialCore ({z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} ∩
+        (fun z ↦ cov.exp z.proj z.snd) ⁻¹' A) :=
+  Subset.antisymm
+    (fun _ hz ↦ VectorBundle.mem_radialCore.2 fun t ht ↦
+      ⟨starConvex_zero_iff.1 (cov.starConvex_expDomain _) hz.1 ht.1 ht.2, hz.2 t ht⟩)
+    fun _ hz ↦ ⟨(VectorBundle.radialCore_subset _ hz).1,
+      fun t ht ↦ (VectorBundle.mem_radialCore.1 hz t ht).2⟩
+
 /-- **The segment domain is star-shaped** about the zero vector. -/
 theorem starConvex_segmentDomain (p : M) (A : Set M) :
-    StarConvex ℝ (0 : TangentSpace I p) (cov.segmentDomain p A) :=
-  starConvex_zero_iff.2 fun v hv t ht₀ ht₁ ↦
-    ⟨starConvex_zero_iff.1 (cov.starConvex_expDomain p) hv.1 ht₀ ht₁, fun s hs ↦ by
-      rw [smul_smul]
-      exact hv.2 (s * t) (unitInterval.mul_mem hs ⟨ht₀, ht₁⟩)⟩
+    StarConvex ℝ (0 : TangentSpace I p) (cov.segmentDomain p A) := by
+  have h := VectorBundle.starConvex_radialCore
+    ({z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} ∩
+      (fun z ↦ cov.exp z.proj z.snd) ⁻¹' A) p
+  rwa [← cov.setOfPred_mem_segmentDomain_eq_radialCore A] at h
 
 /-- The tangent vectors whose geodesic segment stays in an open set form an open subset of the
 tangent bundle. -/
 theorem isOpen_setOfPred_mem_segmentDomain (hA : IsOpen A) :
     IsOpen {z : TangentBundle I M | z.snd ∈ cov.segmentDomain z.proj A} := by
-  let D : Set (TangentBundle I M × ℝ) := {x | x.2 ∈ cov.geodesicInterval x.1.proj x.1.snd} ∩
-    (fun x ↦ cov.maximalGeodesic x.1.proj x.1.snd x.2) ⁻¹' A
-  have hD : IsOpen D := (cov.contMDiffOn_maximalGeodesic (n := 1) le_rfl).continuousOn
-    |>.isOpen_inter_preimage cov.isOpen_setOfPred_mem_geodesicInterval hA
-  have hmem (z : TangentBundle I M) :
-      z.snd ∈ cov.segmentDomain z.proj A ↔ ∀ t ∈ Icc (0 : ℝ) 1, (z, t) ∈ D := by
-    simp only [mem_segmentDomain, CovariantDerivative.exp_smul,
-      CovariantDerivative.mem_expDomain_iff]
-    exact ⟨fun h t ht ↦ ⟨(cov.ordConnected_geodesicInterval _ _).out
-      (cov.zero_mem_geodesicInterval _ _) h.1 ht, h.2 t ht⟩,
-      fun h ↦ ⟨(h 1 (right_mem_Icc.2 zero_le_one)).1, fun t ht ↦ (h t ht).2⟩⟩
-  simp only [hmem]
-  exact isOpen_iff_eventually.2 fun z hz ↦ isCompact_Icc.eventually_forall_of_forall_eventually
-    fun t ht ↦ hD.mem_nhds (hz t ht)
+  rw [cov.setOfPred_mem_segmentDomain_eq_radialCore]
+  exact VectorBundle.isOpen_radialCore <|
+    (cov.contMDiffOn_exp_tangentBundle (n := 1) le_rfl).continuousOn.isOpen_inter_preimage
+      cov.isOpen_setOfPred_mem_expDomain hA
 
 end SegmentDomain
 
