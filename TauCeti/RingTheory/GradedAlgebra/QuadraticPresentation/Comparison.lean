@@ -47,7 +47,10 @@ private def toCover : RelativeQuadraticAlgebra R →ₐ[k] G.quadraticCover := b
   have he : BalancedTensorProduct.mapAlong b f f (presentationGeneratorEquiv_op_smul e h₀ h₁)
       (presentationGeneratorEquiv_smul e h₀ h₁) =
       (presentationSquareEquiv e h₀ h₁).toLinearMap :=
-    BalancedTensorProduct.hom_ext fun x y ↦ by simp [f]
+    BalancedTensorProduct.hom_ext fun x y ↦ by
+      rw [LinearEquiv.coe_toLinearMap, presentationSquareEquiv_tmul]
+      exact BalancedTensorProduct.mapAlong_tmul b f f (presentationGeneratorEquiv_op_smul e h₀ h₁)
+        (presentationGeneratorEquiv_smul e h₀ h₁) x y
   refine mapBase R G.degreeTwoRelations b f (presentationGeneratorEquiv_smul e h₀ h₁)
     (presentationGeneratorEquiv_op_smul e h₀ h₁) fun z hz ↦ ?_
   rw [he, LinearEquiv.coe_toLinearMap]
