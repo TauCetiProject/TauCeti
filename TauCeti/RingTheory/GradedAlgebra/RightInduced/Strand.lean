@@ -92,6 +92,8 @@ theorem smul_mem_quadraticStrand (D : Coefficient k S₀) (n : ℕ) (s : S₀ᵐ
   · let P : Submodule k (BalancedTensorProduct k S₀ (word G D (n + 1)).space V) :=
       Submodule.map₂ (BalancedTensorProduct.mk k S₀) (quadraticStrand G D (n + 1)) ⊤
     rw [quadraticStrand_succ_succ] at hx ⊢
+    -- Expose both conditions on the balanced tensor. Rewriting membership alone cannot
+    -- identify the module instances on the recursive word and its tensor presentation.
     change x ∈ P ∧ lastFace G (word G D n).space x = 0 at hx
     change s • x ∈ P ∧ lastFace G (word G D n).space (s • x) = 0
     refine ⟨?_, ?_⟩
@@ -104,19 +106,20 @@ theorem smul_mem_quadraticStrand (D : Coefficient k S₀) (n : ℕ) (s : S₀ᵐ
     · exact (lastFace_op_smul G (word G D n).space s x).trans
         ((congrArg (s • ·) hx.2).trans (smul_zero s))
 
-variable (D : Coefficient k S₀) (n : ℕ)
-
 /-- The quadratic strand with its ambient right degree-zero action. -/
-def rightStrand : Submodule S₀ᵐᵒᵖ (word G D n).space where
+def rightStrand (D : Coefficient k (G.piece 0)) (n : ℕ) :
+    Submodule S₀ᵐᵒᵖ (word G D n).space where
   carrier := quadraticStrand G D n
   add_mem' := (quadraticStrand G D n).add_mem
   zero_mem' := (quadraticStrand G D n).zero_mem
   smul_mem' s x hx := smul_mem_quadraticStrand G D n s (x := x) hx
 
-@[simp] theorem mem_rightStrand (x : (word G D n).space) :
+@[simp] theorem mem_rightStrand (D : Coefficient k (G.piece 0)) (n : ℕ)
+    (x : (word G D n).space) :
     x ∈ rightStrand G D n ↔ x ∈ quadraticStrand G D n := Iff.rfl
 
 /-- Right-linear functionals on the strand with values in the degree-zero ring. -/
-abbrev strandDual := BimoduleRightDual S₀ (rightStrand G D n)
+abbrev strandDual (D : Coefficient k (G.piece 0)) (n : ℕ) :=
+  BimoduleRightDual S₀ (rightStrand G D n)
 
 end TauCeti.InternalGrading.RightInduced
