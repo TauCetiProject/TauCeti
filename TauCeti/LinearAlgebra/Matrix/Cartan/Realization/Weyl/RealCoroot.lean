@@ -459,6 +459,21 @@ theorem apply_realCoroot_nonneg {μ : Dual K H} (hμ : R.IsDominant μ) {β : Du
     (hpos : β ∈ R.posRootCone) : 0 ≤ μ (ν β) :=
   not_lt.mp (R.not_apply_realCoroot_lt_zero hdiag hoff hzero hμ hpos)
 
+include hoff hzero in
+/-- A strictly dominant weight pairs strictly positively with every positive real coroot. -/
+theorem apply_realCoroot_pos {μ : Dual K H} (hμ : ∀ i, 0 < μ (R.coroot i))
+    {β : Dual K H} (hβ : β ∈ Φ) (hp : β ∈ R.posRootCone) : 0 < μ (ν β) := by
+  classical
+  have hd := R.isDominant_iff.mpr fun i ↦ (hμ i).le
+  refine (R.apply_realCoroot_nonneg hdiag hoff hzero hd hp).lt_of_ne fun he ↦ ?_
+  have hs : R.realReflection hβ ∈ MulAction.stabilizer W μ :=
+    MulAction.mem_stabilizer_iff.mpr ((R.realReflection_smul_eq_self_iff hβ μ).mpr he.symm)
+  have hempty : {i | μ (R.coroot i) = 0} = ∅ := Set.eq_empty_of_forall_notMem fun i ↦ (hμ i).ne'
+  rw [← R.parabolic_eq_stabilizer hdiag hoff hzero hd, hempty,
+    CoxeterSystem.parabolic_empty, Subgroup.mem_bot] at hs
+  exact R.neg_notMem_posRootCone_of_mem_realRoots _ hβ hp
+    (by rw [← R.realReflection_smul_self hβ, hs, one_smul]; exact hp)
+
 /-! ### Kac's description of the Tits cone -/
 
 section TitsCone
