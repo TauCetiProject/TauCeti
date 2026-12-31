@@ -189,14 +189,16 @@ theorem condensedEquivCocycleInvariants_apply_of_eq_ofCocycle {B : Type u} [Comm
     ((Pi.evalAlgHom k (fun _ : CrossedCocycle ((φ (.of k B)).comp (q.comp i)) ↦ B)
       (c.comapOfEq i rfl)).comp (Pi.evalAlgHom k _ (CommAlgCat.of k B))).comp
         (cocycleInvariants 𝐏[k, d] φ hφ (q.comp i)).val
-  suffices condensedEquivCocycleInvariants h hq Θ = ev from DFunLike.congr_fun this F
+  -- By definition, `ev` is this evaluation.
+  have hev (F) : ev F = F.val (.of k B) (c.comapOfEq i rfl) := rfl
+  suffices condensedEquivCocycleInvariants h hq Θ = ev by rw [this, hev]
   refine (comp_cocycleComparison_bijective φ hφ (q.comp i) B).injective (AlgHom.ext fun x ↦ ?_)
   have hΘ : ExcursionFamily.homEquiv.symm (Θ.val.comap i rfl) =
       evalCocycle (c.comapOfEq i rfl) := by
     rw [hc, ExcursionFamily.comap_ofCocycle]
     exact ExcursionFamily.homEquiv_symm_ofCocycle (R := .of k B) (c.comapOfEq i rfl)
   exact (condensedEquivCocycleInvariants_apply_cocycleComparison h hq _ x).trans <|
-    (DFunLike.congr_fun hΘ x).trans (evalCocycle_apply _ x)
+    (DFunLike.congr_fun hΘ x).trans <| (evalCocycle_apply _ x).trans (hev _).symm
 
 end Discretization
 

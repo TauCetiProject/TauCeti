@@ -174,7 +174,8 @@ theorem fgContinuousOnCompacts_linearMap_apply_of_character_of_nondegenerate
   obtain ⟨c, hc⟩ := ρ.exists_forall_apply_eq_sum_character_of_nondegenerate hρ φ
   simp only [hc, Finsupp.sum]
   refine .sum fun h _ ↦ ?_
-  exact (hχ.comp (continuous_const_smul (MulOpposite.op h))).map (LinearMap.mulLeft R (c h))
+  simpa only [op_smul_eq_mul, LinearMap.mulLeft_apply] using
+    (hχ.comp (continuous_const_smul (MulOpposite.op h))).map (LinearMap.mulLeft R (c h))
 
 /-- **The linear functionals of a semisimple representation are as FG-continuous as its character**,
 in characteristic zero: if the character is FG-continuous over `R` on compact subsets of `G`, then
@@ -196,7 +197,9 @@ theorem MonoidHom.forall_fgContinuousOnCompacts_apply_iff_trace {n : Type*} [Fin
     [(Representation.ofGL r).IsSemisimpleRepresentation] :
     (∀ i j, FGContinuousOnCompacts R fun g ↦ (r g).val i j) ↔
       FGContinuousOnCompacts R fun g ↦ (r g).val.trace := by
-  refine ⟨fun h ↦ .sum fun i _ ↦ h i i, fun h i j ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun h i j ↦ ?_⟩
+  · simp only [Matrix.trace, Matrix.diag_apply]
+    exact .sum fun i _ ↦ h i i
   have hχ : (Representation.ofGL r).character = fun g ↦ (r g).val.trace :=
     funext (Representation.character_ofGL_apply r)
   simpa using (Representation.ofGL r).fgContinuousOnCompacts_linearMap_apply_of_character

@@ -364,7 +364,7 @@ private theorem exists_map_comp_eq_conj_comp {A₀ : CommAlgCat.{a} k}
 with the same component in `Q` is an image of `t₀`. If the value at `t₀` of an invariant function
 `f` is a polynomial over `k` in the entries of the words in `t₀`, then a nonzero multiple of it is
 the value at `t₀` of a polynomial in the traces of words. -/
-private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAlgCat.{a} k}
+private theorem exists_mem_adjoin_range_wordTrace_nsmul_apply_eq {A₀ : CommAlgCat.{a} k}
     {t₀ : Fin n → (points (pointsFunctor (H := coordinateHopfAlgebra k d))
         (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _)).obj A₀}
     (h₀ : ∀ {R : CommAlgCat.{a} k} (x : Fin n → (points (pointsFunctor
@@ -376,10 +376,8 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
         (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) n)
     (hf : f.val A₀ t₀ ∈ Algebra.adjoin k {c | ∃ (w : FreeGroup (Fin n)) (i j : Fin d),
       c = (FreeGroup.lift (fun l ↦ pointsMulEquiv d (t₀ l).left) w).val i j}) :
-    ∃ N : ℕ, N ≠ 0 ∧ N • f.val A₀ t₀ ∈
-      (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map
-        (((Pi.evalAlgHom k _ t₀).comp (Pi.evalAlgHom k _ A₀)).comp
-          (invariants _ _ (map_one_apply _) n).val) := by
+    ∃ N : ℕ, N ≠ 0 ∧ ∃ h ∈ Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n))),
+      N • f.val A₀ t₀ = h.val A₀ t₀ := by
   let A : CommAlgCat.{a} k := .of k (A₀ ⊗[ℤ] ℚ)
   let : Algebra ℚ A := Algebra.TensorProduct.rightAlgebra
   let j : A₀ ⟶ A := CommAlgCat.ofHom Algebra.TensorProduct.includeLeft
@@ -401,15 +399,17 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
     (pointsMulEquiv d).symm (Matrix.GeneralLinearGroup.map (algebraMap ℚ A) g⁻¹)
   choose θ hθ using fun g ↦ exists_map_comp_eq_conj_comp h₀ (t := t) rfl (p g)
   -- It is sufficient to find a rational combination of images in `A₀ ⊗ ℚ`.
-  let S := (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map
-    (((Pi.evalAlgHom k _ t₀).comp (Pi.evalAlgHom k _ A₀)).comp
-      (invariants _ _ (map_one_apply _) n).val)
+  let ev := ((Pi.evalAlgHom k _ t₀).comp (Pi.evalAlgHom k _ A₀)).comp
+    (invariants _ (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) n).val
+  -- By definition, `ev` is the evaluation at `t₀`.
+  have hev (h) : ev h = h.val A₀ t₀ := rfl
+  let S := (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map ev
   suffices h : j.hom (f.val A₀ t₀) ∈ Submodule.span ℚ (S.map j.hom : Set A) by
-    rw [Subalgebra.coe_map, show ⇑j.hom = (· ⊗ₜ[ℤ] (1 : ℚ)) from
+    rw [Subalgebra.coe_map, show ⇑j.hom = (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap from
       funext Algebra.TensorProduct.includeLeft_apply] at h
-    obtain ⟨N, hN, h⟩ :=
-      S.toSubmodule.toAddSubgroup.tmul_one_mem_rat_span_iff_exists_nsmul_mem.1 h
-    exact ⟨N, hN.ne', h⟩
+    obtain ⟨N, hN, h, hh, e⟩ :=
+      (S.toSubmodule.toAddSubgroup.map_mem_rat_span_image_iff_exists_nsmul_mem _).1 h
+    exact ⟨N, hN.ne', h, hh, e.symm.trans (hev h)⟩
   refine mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)
       (fun v w ↦ by rw [map_mul, Units.val_mul]) (fun g ↦ (θ g).hom) (fun g w ↦ ?_) _
       (fun w ↦ ?_) (j.hom (f.val A₀ t₀)) ?_ fun g ↦ ?_
@@ -419,11 +419,9 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
       ← Matrix.GeneralLinearGroup.val_map_apply, map_pointsMulEquiv_eq_conj (congrFun (hθ g) l)]
     simp only [p, MulEquiv.apply_symm_apply, Units.val_mul, ← map_inv, inv_inv,
       Matrix.GeneralLinearGroup.val_map_apply]
-  · refine ⟨_, ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, rfl⟩, (hj (wordTrace w)).trans ?_⟩
+  · refine ⟨_, ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, hev _⟩, (hj (wordTrace w)).trans ?_⟩
     exact (wordTrace_apply w A t).trans (by rw [hX])
-  · have : j.hom (f.val A₀ t₀) ∈ (Algebra.adjoin k _).map j.hom := ⟨_, hf, rfl⟩
-    rw [AlgHom.map_adjoin] at this
-    refine Algebra.adjoin_mono ?_ this
+  · refine Algebra.adjoin_mono ?_ ((AlgHom.map_adjoin j.hom _).le ⟨_, hf, rfl⟩)
     rintro _ ⟨_, ⟨w, i, l, rfl⟩, rfl⟩
     exact ⟨w, i, l, (Matrix.GeneralLinearGroup.map_apply ..).symm⟩
   · rw [hj]
@@ -444,13 +442,15 @@ theorem exists_mem_adjoin_range_wordTrace_nsmul_eq
       ∀ (R : CommAlgCat.{a} k) x, (∀ i, (x i).right = s i) → N • f.val R x = h.val R x := by
   have : Small.{a} (⨂[k] _ : Fin n, coordinateHopfAlgebra k d) :=
     Algebra.FiniteType.small (R := k)
-  obtain ⟨N, hN, h, hh, e⟩ := exists_nsmul_apply_mem_map_adjoin_range_wordTrace
+  obtain ⟨N, hN, h, hh, e⟩ := exists_mem_adjoin_range_wordTrace_nsmul_apply_eq
     (t₀ := genericTuple (H := coordinateHopfAlgebra k d) (fun _ ↦ (1 : Q →* MulAut _))
       (map_one_apply _) s)
     (fun x hx ↦ exists_map_genericTuple_eq fun l ↦ (hx l).trans (genericTuple_right s l)) f
     (mem_adjoin_entries_genericTuple s _)
-  exact ⟨N, hN, h, hh, fun R x hx ↦ eq_of_genericTuple_eq
-    (mem_invariants.mp (N • f).property).1 (mem_invariants.mp h.property).1 e.symm hx⟩
+  -- The values of `N • f` are the multiples of the values of `f`.
+  have hNf (R) (x) : (N • f).val R x = N • f.val R x := by simp
+  exact ⟨N, hN, h, hh, fun R x hx ↦ (hNf R x).symm.trans <| eq_of_genericTuple_eq
+    (mem_invariants.mp (N • f).property).1 (mem_invariants.mp h.property).1 ((hNf _ _).trans e) hx⟩
 
 /-- **Traces of words generate the invariant functions on tuples in `GL_d`**: if `Q` acts trivially
 and `k` is a commutative `ℚ`-algebra, each invariant function is equal to a polynomial in the traces
@@ -463,8 +463,8 @@ theorem exists_mem_adjoin_range_wordTrace_eq [Algebra ℚ k]
       ∀ (R : CommAlgCat.{a} k) x, (∀ i, (x i).right = s i) → f.val R x = h.val R x := by
   obtain ⟨N, hN, h, hh, e⟩ := exists_mem_adjoin_range_wordTrace_nsmul_eq f s
   refine ⟨algebraMap ℚ k (N : ℚ)⁻¹ • h, Subalgebra.smul_mem _ hh _, fun R x hx ↦ ?_⟩
-  exact (algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 hN) _).symm.trans
-    (congrArg (algebraMap ℚ k (N : ℚ)⁻¹ • ·) (e R x hx))
+  rw [Subalgebra.coe_smul, Pi.smul_apply, Pi.smul_apply, ← e R x hx,
+    algebraMap_inv_natCast_smul_nsmul (Nat.cast_ne_zero.2 hN)]
 
 /-- **The first fundamental theorem for tuples in `GL_d`**: over a commutative `ℚ`-algebra and for
 trivial `Q`, the traces of words generate the algebra of invariant functions on tuples. -/
