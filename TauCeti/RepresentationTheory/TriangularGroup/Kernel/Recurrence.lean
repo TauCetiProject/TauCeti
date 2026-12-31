@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel.Vanishing
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Whittaker.Recurrences
 import TauCeti.RepresentationTheory.TriangularGroup.WhittakerKernel
 
