@@ -54,8 +54,12 @@ the Artin symbol is not formalized here.
 * `TauCeti.redeiValue_congr`: isomorphic Galois number fields have the same Rédei values.
 * `TauCeti.IsRedeiAdmissible.swap_left`, `TauCeti.IsRedeiAdmissible.swap_right`: admissibility is
   invariant under all permutations of `(a, b, c)`.
+* `TauCeti.IsRedeiAdmissible.not_isSquare_left`: the first entry of an admissible triple is not a
+  square in `ℚ`.
 * `TauCeti.IsRedeiAdmissible.pos_of_neg`: if the last entry of an admissible triple is negative,
   the other two are positive; together with the swap lemmas, at most one entry is negative.
+* `TauCeti.IsRedeiAdmissible.not_dvd_of_dvd_of_dvd`: no natural number other than `1` divides
+  all three entries of an admissible triple.
 
 ## References
 
@@ -346,6 +350,12 @@ theorem swap_right (h : IsRedeiAdmissible a b c) : IsRedeiAdmissible a c b where
     rw [Int.gcd_assoc, Int.gcd_comm (Multiquadratic.fundamentalDiscriminant c), ← Int.gcd_assoc,
       h.gcd_fundamentalDiscriminant_eq_one]
 
+/-- The first entry of an admissible triple is not a square in `ℚ`. By
+`TauCeti.IsRedeiAdmissible.swap_left` and `TauCeti.IsRedeiAdmissible.swap_right`, neither are the
+others. -/
+theorem not_isSquare_left (h : IsRedeiAdmissible a b c) : ¬IsSquare (a : ℚ) :=
+  h.squarefree₁.isSquare_intCast_rat_iff_eq_one.not.mpr h.ne_one₁
+
 /-- **A negative last entry forces the others positive.** If the last entry of an admissible
 triple is negative, the first two are positive: the conic `a x² + c y² = 1` has no real point when
 `a, c < 0`. Together with `TauCeti.IsRedeiAdmissible.swap_left` and
@@ -356,6 +366,16 @@ theorem pos_of_neg (h : IsRedeiAdmissible a b c) (hc : c < 0) : 0 < a ∧ 0 < b 
       (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₁₃).resolve_right hc',
     by exact_mod_cast
       (pos_or_pos_of_conicSymbol_eq_one h.conicSymbol_eq_one₂₃).resolve_right hc'⟩
+
+/-- No natural number other than `1` divides all entries of an admissible triple. -/
+theorem not_dvd_of_dvd_of_dvd (h : IsRedeiAdmissible a b c) {p : ℕ} (hp : p ≠ 1)
+    (hpb : (p : ℤ) ∣ b) (hpc : (p : ℤ) ∣ c) : ¬(p : ℤ) ∣ a := fun hpa ↦ by
+  have hdvd := Int.dvd_coe_gcd
+    (Int.dvd_coe_gcd (hpa.trans (Multiquadratic.dvd_fundamentalDiscriminant a))
+      (hpb.trans (Multiquadratic.dvd_fundamentalDiscriminant b)))
+    (hpc.trans (Multiquadratic.dvd_fundamentalDiscriminant c))
+  rw [h.gcd_fundamentalDiscriminant_eq_one] at hdvd
+  exact hp (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) hdvd)
 
 end IsRedeiAdmissible
 

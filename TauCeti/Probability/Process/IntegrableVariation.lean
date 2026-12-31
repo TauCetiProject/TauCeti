@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.FiniteVariation
+import TauCeti.MeasureTheory.Function.BoundedVariation
+import TauCeti.Probability.Process.FiniteVariation.Localization
+import TauCeti.Probability.Process.LocalProperty.Measurability
+import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -30,7 +35,10 @@ Integrable variation bounds the expected total variation over the whole time set
 `[⊥, t]`. When the time set has a countable cofinal subset (`atTop` is countably generated), as `ℕ`
 and `ℝ≥0` do, a process of finite variation whose variation on each `[⊥, t]` has finite expectation
 has locally integrable variation
-(`HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top`).
+(`HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top`). If the
+measure is σ-finite on the initial σ-algebra, it suffices that these variations are bounded by
+finite constants, up to random variables with finite integrals
+(`HasFiniteVariation.hasLocallyIntegrableVariation_of_eVariationOn_Iic_le`).
 
 ## Main definitions
 
@@ -52,6 +60,15 @@ has locally integrable variation
   negation, scalar multiples and continuous linear maps.
 * `TauCeti.HasIntegrableVariation.add` and `TauCeti.HasIntegrableVariation.sub`: sums and
   differences of processes of integrable variation.
+* `TauCeti.HasLocallyIntegrableVariation.add` and `TauCeti.HasLocallyIntegrableVariation.sub`: sums
+  and differences of processes of locally integrable variation.
+* `TauCeti.HasLocallyIntegrableVariation.locally_integrable` and
+  `TauCeti.HasLocallyIntegrableVariation.locally_integrable_of_isStronglyPredictable`: a process of
+  locally integrable variation with an integrable initial value is locally integrable at every time,
+  if its values are almost everywhere strongly measurable and the time set is second-countable, or
+  if it is predictable.
+* `TauCeti.hasLocallyIntegrableVariation_of_integrable`: in discrete time, every process which is
+  integrable at every time has locally integrable variation.
 
 ## Implementation notes
 
@@ -59,7 +76,11 @@ The lower Lebesgue integral need not be subadditive when neither function is mea
 of two processes of integrable variation is treated under the sufficient assumption that the total
 variation of the first one is almost everywhere measurable. On a second-countable time set with its
 order topology, this holds for a process of finite variation with strongly measurable values, by
-`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`.
+`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`. For locally integrable variation on such a
+time set, it suffices that the values of the first process are almost everywhere strongly
+measurable: almost all its paths are right-continuous
+(`TauCeti.HasLocallyIntegrableVariation.ae_isRightContinuous`), so the values of the stopped
+processes are almost everywhere strongly measurable too.
 
 ## References
 
@@ -175,6 +196,18 @@ theorem HasIntegrableVariation.stopIndicator [OrderClosedTopology ι]
     (lintegral_mono fun ω ↦ eVariationOn_stopIndicator_le τ X ω isLowerSet_univ).trans_lt
       hX.lintegral_eVariationOn_lt_top
 
+/-- The processes of integrable variation form a stable class. -/
+theorem _root_.MeasureTheory.Filtration.isStable_hasIntegrableVariation [OrderClosedTopology ι]
+    (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ HasIntegrableVariation X P :=
+  isStable_iff_stopIndicator.2 fun _ hX τ _ ↦ hX.stopIndicator τ
+
+/-- The processes of locally integrable variation form a stable class. -/
+theorem _root_.MeasureTheory.Filtration.isStable_hasLocallyIntegrableVariation [OrderTopology ι]
+    (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ HasLocallyIntegrableVariation X 𝓕 P :=
+  (𝓕.isStable_hasIntegrableVariation P).locally
+
 /-- On a time set with a countable cofinal subset (`atTop` is countably generated), such as `ℕ` or
 `ℝ≥0`, if the variation of a process of finite variation on every `[⊥, t]` has finite expectation,
 then the process has locally integrable variation: deterministic times localize it. -/
@@ -182,15 +215,33 @@ theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariation
     [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated] (hX : HasFiniteVariation X)
     (h : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
     HasLocallyIntegrableVariation X 𝓕 P := by
-  by_cases hmax : ∃ m : ι, IsMax m
-  · obtain ⟨m, hm⟩ := hmax
-    refine HasIntegrableVariation.hasLocallyIntegrableVariation ⟨hX, ?_⟩
-    simpa [hm.isTop.Iic_eq] using h m
-  · have : NoMaxOrder ι := ⟨fun a ↦ not_isMax_iff.1 fun ha ↦ hmax ⟨a, ha⟩⟩
-    obtain ⟨T, hTmono, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-    refine hasLocallyIntegrableVariation_iff.2 ⟨fun n _ ↦ T n,
-      isLocalizingSequence_coe 𝓕 P hTmono hT, fun n ↦ ?_⟩
-    simpa [hX.hasIntegrableVariation_stopIndicator_iff, Iic_def] using h (T n)
+  obtain ⟨T, hT, hT_min⟩ := exists_isLocalizingSequence_const 𝓕 P
+  refine hasLocallyIntegrableVariation_iff.2 ⟨_, hT, fun n ↦ ?_⟩
+  obtain ⟨t, ht⟩ := hT_min n
+  refine (hX.hasIntegrableVariation_stopIndicator_iff _).2 <|
+    (lintegral_mono fun ω ↦ eVariationOn.mono _ fun s hs ↦ ?_).trans_lt (h t)
+  exact min_eq_right_iff.1 (WithTop.coe_inj.1 ((ht s).symm.trans (min_eq_left hs)))
+
+/-- Let `P` be σ-finite on the initial σ-algebra, on a time set with a countable cofinal subset. If
+the variation of a process of finite variation on every `[⊥, t]` is almost surely at most a finite
+constant plus a random variable with finite integral, then the process has locally integrable
+variation. The constants need not be integrable. -/
+theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_eVariationOn_Iic_le
+    [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated] [SigmaFinite (P.trim (𝓕.le ⊥))]
+    (hX : HasFiniteVariation X) {r : ι → ℝ≥0∞} (hr : ∀ t, r t ≠ ∞) {C : ι → Ω → ℝ≥0∞}
+    (hC : ∀ t, ∫⁻ ω, C t ω ∂P < ∞)
+    (hle : ∀ t, ∀ᵐ ω ∂P, eVariationOn (X · ω) (Iic t) ≤ r t + C t ω) :
+    HasLocallyIntegrableVariation X 𝓕 P := by
+  obtain ⟨T, hT, hT_min⟩ := exists_isLocalizingSequence_const 𝓕 P
+  choose t ht using hT_min
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 <|
+    hT.locally_lintegral_eVariationOn_lt_top_of_le (X := X) (fun n ↦ hr (t n)) (fun n ↦ hC (t n))
+      fun n ↦ by
+        filter_upwards [hle (t n)] with ω hω
+        rw [eVariationOn_stopIndicator _ _ _ isLowerSet_univ, univ_inter]
+        refine (eVariationOn.mono _ fun s hs ↦ ?_).trans hω
+        exact min_eq_right_iff.1 (WithTop.coe_inj.1 ((ht n s).symm.trans (min_eq_left hs)))
+  exact hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ⟨hX.stopIndicator (τ n), h n⟩⟩
 
 end Stopping
 
@@ -278,13 +329,50 @@ end HasIntegrableVariation
 
 namespace HasLocallyIntegrableVariation
 
-variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E] [AddGroup E]
-  [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] {X : ι → Ω → E}
+variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E]
+  {X Y : ι → Ω → E}
+
+/-- Almost every path of a process of locally integrable variation is right-continuous. -/
+theorem ae_isRightContinuous [Zero E] (hX : HasLocallyIntegrableVariation X 𝓕 P) :
+    ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
+  ((hasLocallyIntegrableVariation_def.1 hX).mono
+    fun _ hY ↦ hY.hasFiniteVariation.isRightContinuous).ae_isRightContinuous
+
+/-- The sum of two processes of locally integrable variation has locally integrable variation,
+provided that the values of the first one are almost everywhere strongly measurable. -/
+protected theorem add [SecondCountableTopology ι] [AddZeroClass E] [IsIsometricVAdd E E]
+    [IsIsometricVAdd Eᵃᵒᵖ E] [ContinuousAdd E] (hX : HasLocallyIntegrableVariation X 𝓕 P)
+    (hY : HasLocallyIntegrableVariation Y 𝓕 P) (hXm : ∀ t, AEStronglyMeasurable (X t) P) :
+    HasLocallyIntegrableVariation (X + Y) 𝓕 P := by
+  have hXc := hX.ae_isRightContinuous
+  obtain ⟨τ, hτ, hτX⟩ := hasLocallyIntegrableVariation_iff.1 hX
+  obtain ⟨σ, hσ, hσY⟩ := hasLocallyIntegrableVariation_iff.1 hY
+  refine hasLocallyIntegrableVariation_iff.2 ⟨_, hτ.min hσ, fun n ↦ ?_⟩
+  have h_stop := (hτ.min hσ).isStoppingTime n
+  have h_stable {Z : ι → Ω → E} {ρ : Ω → WithTop ι} (hρ : min τ σ n ≤ ρ) :=
+    (𝓕.isStable_hasIntegrableVariation P).stopIndicator_of_le (X := Z) h_stop hρ
+  rw [stopIndicator_add]
+  exact (h_stable (fun _ ↦ min_le_left _ _) (hτX n)).add
+    (h_stable (fun _ ↦ min_le_right _ _) (hσY n))
+    (aemeasurable_eVariationOn_of_ae_isRightContinuousOn
+      (fun t _ ↦ aestronglyMeasurable_stopIndicator hXm hXc h_stop t)
+      (hXc.mono fun _ hω ↦ hω.stopIndicator.isRightContinuousOn))
+
+section AddGroup
+
+variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
 
 /-- The negation of a process of locally integrable variation has locally integrable variation. -/
 protected theorem neg (hX : HasLocallyIntegrableVariation X 𝓕 P) :
     HasLocallyIntegrableVariation (-X) 𝓕 P :=
   isometry_neg.lipschitzWith.comp_hasLocallyIntegrableVariation hX
+
+/-- The difference of two processes of locally integrable variation has locally integrable
+variation, provided that the values of the first one are almost everywhere strongly measurable. -/
+protected theorem sub [SecondCountableTopology ι] [ContinuousAdd E]
+    (hX : HasLocallyIntegrableVariation X 𝓕 P) (hY : HasLocallyIntegrableVariation Y 𝓕 P)
+    (hXm : ∀ t, AEStronglyMeasurable (X t) P) : HasLocallyIntegrableVariation (X - Y) 𝓕 P :=
+  sub_eq_add_neg X Y ▸ hX.add hY.neg hXm
 
 /-- Subtracting a random variable `c`, constant in time, from a process of locally integrable
 variation gives a process of locally integrable variation. With `c = X ⊥` this removes the initial
@@ -295,6 +383,8 @@ theorem sub_const [ContinuousAdd E] (hX : HasLocallyIntegrableVariation X 𝓕 P
   refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ?_⟩
   rw [stopIndicator_comp₂ (τ n) X (fun _ ↦ c) (· - ·) (sub_zero 0), stopIndicator_const]
   exact (h n).sub_const _
+
+end AddGroup
 
 end HasLocallyIntegrableVariation
 
@@ -342,23 +432,88 @@ theorem HasLocallyIntegrableVariation.continuousLinearMap_comp [OrderBot ι] [Or
 
 end ContinuousLinearMap
 
+/-! ### Integrability of the values -/
+
+section Integrable
+
+variable [NormedAddCommGroup E] {X : ι → Ω → E}
+
+/-- If a process of integrable variation is integrable at some time `s`, then it is integrable at
+every time `t` at which it is almost everywhere strongly measurable. -/
+theorem HasIntegrableVariation.integrable (hX : HasIntegrableVariation X P) {s t : ι}
+    (hs : Integrable (X s) P) (ht : AEStronglyMeasurable (X t) P) : Integrable (X t) P := by
+  have h_sub : Integrable (X t - X s) P := by
+    refine ⟨ht.sub hs.aestronglyMeasurable, ?_⟩
+    refine (lintegral_mono fun ω ↦ ?_).trans_lt hX.lintegral_eVariationOn_lt_top
+    rw [Pi.sub_apply, ← eDist_eq_eNorm_sub]
+    exact eVariationOn.edist_le (X · ω) (mem_univ t) (mem_univ s)
+  simpa only [sub_add_cancel] using h_sub.add hs
+
+namespace HasLocallyIntegrableVariation
+
+variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ}
+
+/-- A process of locally integrable variation with an integrable initial value is locally integrable
+at every time, if stopping it gives almost everywhere strongly measurable values. -/
+private theorem locally_integrable_of_stopIndicator (hX : HasLocallyIntegrableVariation X 𝓕 P)
+    (hXm : ∀ τ, IsStoppingTime 𝓕 τ → ∀ t, AEStronglyMeasurable (stopIndicator τ X t) P)
+    (h_bot : Integrable (X ⊥) P) : Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 X P := by
+  obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n t ↦
+    (h n).integrable (s := ⊥) ?_ (hXm _ (hτ.isStoppingTime n) t)⟩
+  rw [stopIndicator_bot]
+  exact h_bot.indicator (𝓕.le ⊥ _ ((hτ.isStoppingTime n).measurableSet_gt ⊥))
+
+/-- On a second-countable time set, a process of locally integrable variation whose values are
+almost everywhere strongly measurable and whose initial value is integrable is locally integrable at
+every time. The process need not be adapted. -/
+theorem locally_integrable [SecondCountableTopology ι] (hX : HasLocallyIntegrableVariation X 𝓕 P)
+    (hXm : ∀ t, AEStronglyMeasurable (X t) P) (h_bot : Integrable (X ⊥) P) :
+    Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 X P :=
+  hX.locally_integrable_of_stopIndicator
+    (fun _ hτ t ↦ aestronglyMeasurable_stopIndicator hXm hX.ae_isRightContinuous hτ t) h_bot
+
+/-- A predictable process of locally integrable variation whose initial value is integrable is
+locally integrable at every time. The time set need not be second-countable. -/
+theorem locally_integrable_of_isStronglyPredictable (hX : HasLocallyIntegrableVariation X 𝓕 P)
+    (hX_pred : IsStronglyPredictable 𝓕 X) (h_bot : Integrable (X ⊥) P) :
+    Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 X P :=
+  hX.locally_integrable_of_stopIndicator (fun _ hτ t ↦
+    (((hX_pred.stopIndicator hτ).stronglyMeasurable_apply t).mono (𝓕.le t)).aestronglyMeasurable)
+    h_bot
+
+end HasLocallyIntegrableVariation
+
+end Integrable
+
+/-! ### Discrete time -/
+
+section Discrete
+
+variable [OrderBot ι] [OrderTopology ι] [SuccOrder ι] [LocallyFiniteOrder ι]
+  [NormedAddCommGroup E] {X : ι → Ω → E}
+
+/-- On a locally finite successor order such as `ℕ`, every process with integrable increments has
+locally integrable variation. The process need not be adapted, and its values need not be
+integrable. -/
+theorem hasLocallyIntegrableVariation_of_integrable_succ_sub (𝓕 : Filtration ι mΩ)
+    (hX : ∀ t, Integrable (X (Order.succ t) - X t) P) : HasLocallyIntegrableVariation X 𝓕 P := by
+  refine (hasFiniteVariation_of_locallyFiniteOrder X)
+    |>.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top fun t ↦ ?_
+  -- The variation up to `t` is the sum of the norms of the increments before `t`.
+  have h_var (ω : Ω) : eVariationOn (X · ω) (Iic t) =
+      ∑ s ∈ Finset.Ico ⊥ t, ‖(X (Order.succ s) - X s) ω‖ₑ := by
+    simp only [← Icc_bot, eVariationOn.Icc_eq_sum_edist_succ, eDist_eq_eNorm_sub, Pi.sub_apply]
+  simp only [h_var]
+  rw [lintegral_finsetSum' _ fun s _ ↦ (hX s).aestronglyMeasurable.eNorm]
+  exact ENNReal.sum_lt_top.2 fun s _ ↦ (hX s).hasFiniteIntegral
+
+/-- On a locally finite successor order such as `ℕ`, every process which is integrable at every time
+has locally integrable variation. The process need not be adapted. -/
+theorem hasLocallyIntegrableVariation_of_integrable (𝓕 : Filtration ι mΩ)
+    (hX : ∀ t, Integrable (X t) P) : HasLocallyIntegrableVariation X 𝓕 P :=
+  hasLocallyIntegrableVariation_of_integrable_succ_sub 𝓕 fun t ↦ (hX (Order.succ t)).sub (hX t)
+
+end Discrete
+
 end TauCeti
-
-namespace MeasureTheory.Filtration
-
-open TauCeti
-
-variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
-  [TopologicalSpace ι] [TopologicalSpace E] [WeakPseudoEMetricSpace E] [Zero E]
-
-/-- The processes of integrable variation form a stable class. -/
-theorem isStable_hasIntegrableVariation [OrderClosedTopology ι] (𝓕 : Filtration ι mΩ)
-    (P : Measure Ω) : IsStable 𝓕 fun X : ι → Ω → E ↦ HasIntegrableVariation X P :=
-  isStable_iff_stopIndicator.2 fun _ hX τ _ ↦ hX.stopIndicator τ
-
-/-- The processes of locally integrable variation form a stable class. -/
-theorem isStable_hasLocallyIntegrableVariation [OrderTopology ι] (𝓕 : Filtration ι mΩ)
-    (P : Measure Ω) : IsStable 𝓕 fun X : ι → Ω → E ↦ HasLocallyIntegrableVariation X 𝓕 P :=
-  (𝓕.isStable_hasIntegrableVariation P).locally
-
-end MeasureTheory.Filtration
