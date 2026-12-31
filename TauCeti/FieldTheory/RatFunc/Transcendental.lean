@@ -13,7 +13,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Automorphism
 import TauCeti.FieldTheory.RatFunc.Basic
-import TauCeti.FieldTheory.RatFunc.Polynomial.MonodromyPoly
+import TauCeti.FieldTheory.RatFunc.Polynomial.Monodromy.Poly
 import TauCeti.FieldTheory.Separable.SimpleRoot
 
 /-!

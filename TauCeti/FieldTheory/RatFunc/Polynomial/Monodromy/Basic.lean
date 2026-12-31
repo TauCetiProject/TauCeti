@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.Algebra.Polynomial.Indecomposable
-public import TauCeti.FieldTheory.RatFunc.Polynomial.MonodromyPoly
+public import TauCeti.FieldTheory.RatFunc.Polynomial.Monodromy.Poly
 import TauCeti.FieldTheory.GaloisGroups.Blocks
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
