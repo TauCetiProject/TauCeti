@@ -66,6 +66,8 @@ maps valued in an arbitrary module.
   a linear automorphism `τ` with `B (τ x) y = B y x`.
 * `IsSMulRegular.isSymm_smul_iff`: rescaling by a scalar acting injectively on `R`
   preserves and reflects symmetry.
+* `LinearMap.BilinForm.isAlt_units_smul_iff`: rescaling by a unit preserves and reflects
+  alternation.
 * `LinearMap.BilinForm.exists_smul_eq_of_forall_dvd`: a form all of whose values are divisible
   by a regular element `a` is `a` times a form.
 * `LinearMap.BilinForm.eq_of_smul_eq`: rescaling by a left-regular element determines a bilinear
@@ -254,6 +256,12 @@ theorem _root_.IsSMulRegular.isSymm_smul_iff {α R M : Type*} [CommSemiring R] [
     {C : LinearMap.BilinForm R M} : (a • C).IsSymm ↔ C.IsSymm :=
   ⟨fun hC ↦ ⟨fun x y ↦ ha (by simpa only [LinearMap.smul_apply] using hC.eq x y)⟩,
     IsSymm.smul a⟩
+
+/-- Scaling a bilinear form by a unit does not change whether it is alternating. -/
+@[simp]
+theorem isAlt_units_smul_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (u : Rˣ) (B : LinearMap.BilinForm R M) : (u • B).IsAlt ↔ B.IsAlt :=
+  ⟨fun h ↦ by simpa using h.smul u⁻¹, fun h ↦ h.smul u⟩
 
 /-- If `a` is a regular element dividing every value of `B`, then `B` is `a` times a bilinear
 form. -/

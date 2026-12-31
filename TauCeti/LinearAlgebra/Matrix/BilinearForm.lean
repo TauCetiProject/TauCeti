@@ -17,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Even
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Prod
@@ -94,8 +95,8 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
   `∑ₖ Wᵢₖ eₖ`.
 * `Matrix.isAlt_toBilin'_iff`: alternation is skew-symmetry and a zero diagonal over any
   commutative ring.
-* `LinearMap.BilinForm.isAlt_units_smul_iff` and `Matrix.isAlt_toBilin'_units_smul_iff`: scaling
-  by a unit preserves alternation.
+* `Matrix.isAlt_toBilin'_units_smul_iff`: scaling a matrix by a unit preserves alternation of its
+  form.
 * `Matrix.isAlt_toBilin'_one_iff`: for `R` nontrivial, the standard form on `n → R` is alternating
   exactly when `n` is empty.
 * `Matrix.equivalent_toBilin'_iff_exists_mul_mul_transpose_eq`: the forms of two matrices are
@@ -221,12 +222,6 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] 
   have hi : c * b.repr x i = 0 := by
     simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using congrFun h1 i
   simpa using mem_nonZeroDivisors_iff_left.mp hc (b.repr x i) hi
-
-/-- Scaling a bilinear form by a unit does not change whether it is alternating. -/
-@[simp]
-theorem isAlt_units_smul_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    (u : Rˣ) (B : LinearMap.BilinForm R M) : (u • B).IsAlt ↔ B.IsAlt :=
-  ⟨fun h ↦ by simpa using h.smul u⁻¹, fun h ↦ h.smul u⟩
 
 end LinearMap.BilinForm
 
