@@ -25,7 +25,7 @@ measure.
 * `MeasureTheory.Measure.comap_inl_map_inl_add_map_inr`,
   `MeasureTheory.Measure.comap_inr_map_inl_add_map_inr`,
   `MeasureTheory.Measure.map_inl_comap_add_map_inr_comap`: the two constructions are inverse.
-* `MeasureTheory.Measure.sumMeasurableEquiv`: the measurable equivalence
+* `MeasureTheory.Measure.prodMeasurableEquivSumType`: the measurable equivalence
   `Measure α × Measure β ≃ᵐ Measure (α ⊕ β)`.
 -/
 
@@ -64,7 +64,7 @@ theorem map_inl_comap_add_map_inr_comap (ξ : Measure (α ⊕ β)) :
 
 /-- **Pairs of measures are measures on the disjoint union**: `(μ, ν)` corresponds to
 `μ.map Sum.inl + ν.map Sum.inr`, measurably in both directions. -/
-noncomputable def sumMeasurableEquiv : Measure α × Measure β ≃ᵐ Measure (α ⊕ β) where
+noncomputable def prodMeasurableEquivSumType : Measure α × Measure β ≃ᵐ Measure (α ⊕ β) where
   toFun p := p.1.map Sum.inl + p.2.map Sum.inr
   invFun ξ := (ξ.comap Sum.inl, ξ.comap Sum.inr)
   left_inv p := by simp
@@ -74,11 +74,11 @@ noncomputable def sumMeasurableEquiv : Measure α × Measure β ≃ᵐ Measure (
   measurable_invFun := (measurable_comap .inl).prodMk (measurable_comap .inr)
 
 @[simp]
-theorem sumMeasurableEquiv_apply (p : Measure α × Measure β) :
-    sumMeasurableEquiv p = p.1.map Sum.inl + p.2.map Sum.inr := (rfl)
+theorem prodMeasurableEquivSumType_apply (p : Measure α × Measure β) :
+    prodMeasurableEquivSumType p = p.1.map Sum.inl + p.2.map Sum.inr := (rfl)
 
 @[simp]
-theorem sumMeasurableEquiv_symm_apply (ξ : Measure (α ⊕ β)) :
-    sumMeasurableEquiv.symm ξ = (ξ.comap Sum.inl, ξ.comap Sum.inr) := (rfl)
+theorem prodMeasurableEquivSumType_symm_apply (ξ : Measure (α ⊕ β)) :
+    prodMeasurableEquivSumType.symm ξ = (ξ.comap Sum.inl, ξ.comap Sum.inr) := (rfl)
 
 end MeasureTheory.Measure

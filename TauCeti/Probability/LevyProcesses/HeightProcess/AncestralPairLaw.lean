@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.MeasureTheory.Measure.Sum
+import TauCeti.MeasureTheory.Measure.SumType
 import TauCeti.Probability.RandomMeasure.Determination
 
 /-!
@@ -494,10 +494,11 @@ theorem IsAncestralPairLaw.unique {M M' : Measure (Measure ℝ × Measure ℝ)}
     (hM : IsAncestralPairLaw α a M) (hM' : IsAncestralPairLaw α a M') : M = M' := by
   have := hM.isFiniteMeasure
   -- the Laplace functionals of the encoded laws agree on natural combinations of indicators
-  have henc : M.map Measure.sumMeasurableEquiv = M'.map Measure.sumMeasurableEquiv := by
+  have henc :
+      M.map Measure.prodMeasurableEquivSumType = M'.map Measure.prodMeasurableEquivSumType := by
     refine Measure.map_eq_of_laplaceFunctional_sum_indicator_eq
-      Measure.sumMeasurableEquiv.measurable.aemeasurable
-      Measure.sumMeasurableEquiv.measurable.aemeasurable fun k A hA _ c ↦ ?_
+      Measure.prodMeasurableEquivSumType.measurable.aemeasurable
+      Measure.prodMeasurableEquivSumType.measurable.aemeasurable fun k A hA _ c ↦ ?_
     set h : ℝ ⊕ ℝ → ℝ≥0∞ := fun x ↦ ∑ i, (A i).indicator (fun _ ↦ (c i : ℝ≥0∞)) x
     have hh : Measurable h := Finset.measurable_fun_sum _ fun i _ ↦
       measurable_const.indicator (hA i)
@@ -509,17 +510,18 @@ theorem IsAncestralPairLaw.unique {M M' : Measure (Measure ℝ × Measure ℝ)}
         rintro _ ⟨r, rfl⟩
         exact ENNReal.toReal_mono (by simp) (hle _)⟩
     have hL {N : Measure (Measure ℝ × Measure ℝ)} (hN : IsAncestralPairLaw α a N) :
-        N.laplaceFunctional Measure.sumMeasurableEquiv h = ENNReal.ofReal (exp (-∫ r in (0 : ℝ)..a,
-          ancestralExponent α (h (Sum.inl r)).toReal (h (Sum.inr r)).toReal)) := by
+        N.laplaceFunctional Measure.prodMeasurableEquivSumType h =
+          ENNReal.ofReal (exp (-∫ r in (0 : ℝ)..a,
+            ancestralExponent α (h (Sum.inl r)).toReal (h (Sum.inr r)).toReal)) := by
       rw [Measure.laplaceFunctional_def]
       refine (lintegral_congr fun p ↦ ?_).trans (hN.lintegral_expNeg
         (hh.comp measurable_inl).ennreal_toReal (hh.comp measurable_inr).ennreal_toReal
         (fun _ ↦ ENNReal.toReal_nonneg) (fun _ ↦ ENNReal.toReal_nonneg) (hbdd _) (hbdd _))
       simp only [ENNReal.ofReal_toReal (hne _)]
-      rw [Measure.sumMeasurableEquiv_apply, lintegral_add_measure, lintegral_map hh measurable_inl,
-        lintegral_map hh measurable_inr]
+      rw [Measure.prodMeasurableEquivSumType_apply, lintegral_add_measure,
+        lintegral_map hh measurable_inl, lintegral_map hh measurable_inr]
     rw [hL hM, hL hM']
-  exact Measure.sumMeasurableEquiv.map_measurableEquiv_injective henc
+  exact Measure.prodMeasurableEquivSumType.map_measurableEquiv_injective henc
 
 /-- For `1 < α < 2` and `a ≥ 0`, the ancestral pair law at height `a` is `ancestralPairLaw α a`. -/
 theorem isAncestralPairLaw_iff (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a)
