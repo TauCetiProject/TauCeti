@@ -40,8 +40,8 @@ lower bound below holds without the assumption that `μ` is mod-`p` abelian and 
   This part holds over every commutative ring for which the cotangent space of `G` at the identity
   is projective.
 * *Upper bound.* `S_μ` lies in the Finkelberg–Mirković bound
-  (`positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound`), and the condition
-  for the module `∇(ω)` of a minuscule weight `ω` can be differentiated
+  (`positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE`), and the
+  condition for the module `∇(ω)` of a minuscule weight `ω` can be differentiated
   (`mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound`). The best of the
   resulting bounds, over a family of minuscule test weights `ω_j` and the weights `x` in their Weyl
   orbits with `⟨x, α_i^∨⟩ = -1`, is `⟨α_i, lam⟩ - k_{α_i}`, because `μ` is mod-`p` abelian
@@ -370,7 +370,7 @@ theorem loopGrassmannianDeformation_mem_finkelbergMirkovicBound_iff_mem_lattice 
       f ∈ lattice k R (P.toLinearMap (P.root i) lam -
         P.flip.saturatedStringLength b.flip μ lam i) :=
   D.loopGrassmannianDeformation_mem_iff_mem_lattice hω hμ hlam hle hξ hξ₀ hψ
-    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound hψ
+    (D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
       (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
       (P.flip.rootLE_refl b.flip μ)) le_rfl
 
@@ -395,7 +395,7 @@ private theorem exists_positiveLoopOrbitClosure_le_finkelbergMirkovicBound :
     P.pairing_ofAdd_root_twoWeylCocharacter_pos b
       ((mem_posRoots _ _ _).mpr (b.isPos_of_mem_support hi))
   exact ⟨‹_›, ‹_›, _, hψ,
-    D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound hψ
+    D.positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE hψ
       (Base.ModPAbelianLabelling.mem_dominantChamber_of_mem_modPAbelianCoweights hμ)
       (P.flip.rootLE_refl b.flip μ)⟩
 

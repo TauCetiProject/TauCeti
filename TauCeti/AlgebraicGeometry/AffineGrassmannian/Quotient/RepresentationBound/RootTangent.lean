@@ -233,7 +233,8 @@ theorem mem_lattice_of_loopGrassmannianDeformation_mem_finkelbergMirkovicBound
   have := D.algebraSmooth
   have hW (i : ι) (_ : i ∈ b.support) := D.exists_mem_weylGroup_forall_apply_ofAdd_eq i
   -- The module `∇(ν)` is not zero, and all its weights are minuscule.
-  obtain ⟨χ, hχ, -⟩ := D.existsUnique_groupLike_liftBialgHom_eq_single hψ (.ofAdd ν)
+  obtain ⟨χ, hχ, -⟩ := D.existsUnique_groupLike_liftBialgHom_eq_single (ψ := ψ⁻¹)
+    (fun i ↦ by simpa using P.pairing_ofAdd_root_ne_zero_of_forall_mem_support hψ i) (.ofAdd ν)
   have hf := D.mem_lattice_of_loopGrassmannianDeformation_mem_representationBound
     (fun y hy ↦ isMinuscule_iff.mp
       (BialgHom.isMinuscule_of_weightSpace_oppositeParabolicInduced_ne_bot (P := P)

@@ -77,8 +77,9 @@ studied in `TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound`.
   of `μ` contains the orbit of `t^lam` if `lam` is dominant and `lam ≤ μ`.
 * `TauCeti.HopfAlgebra.positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE`: it
   then also contains the closure of this orbit.
-* `positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound`, in the namespace
-  `TauCeti.SplitMaximalTorus.RootGroups`: the same for a group with a system of root groups.
+* `positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE`, in the
+  namespace `TauCeti.SplitMaximalTorus.RootGroups`: the same for a group with a system of root
+  groups.
 
 ## References
 
@@ -329,13 +330,15 @@ namespace TauCeti.SplitMaximalTorus.RootGroups
 universe u v w
 
 /-- **The affine Schubert variety of `lam` lies in the Finkelberg–Mirković bound of `μ`**, for a
-connected group of finite type over a field with a system of root groups, if `lam` is dominant and
-`μ - lam` is a sum of simple coroots. This is
+connected group of finite type over a field with a system of root groups, if the cocharacter `ψ`
+defining the bound is positive on the simple roots, `lam` is dominant and `μ - lam` is a sum of
+simple coroots. This is
 `positiveLoopOrbitClosure_loopPoint_le_finkelbergMirkovicBound_of_rootLE`, whose hypotheses on `G`
 follow from the root groups. -/
-theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound {k : Type u}
-    [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [ConnectedSpace (PrimeSpectrum H)]
-    {r : ℕ} {ι : Type v} [Finite ι] {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
+theorem positiveLoopOrbitClosure_loopPoint_cocharacter_le_finkelbergMirkovicBound_of_rootLE
+    {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} {ι : Type v} [Finite ι] {Y : Type w}
+    [AddCommGroup Y] {T : SplitMaximalTorus k H r}
     {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} [P.IsReduced] (D : T.RootGroups P) {b : P.Base}
     {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
     (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {μ lam : Y}

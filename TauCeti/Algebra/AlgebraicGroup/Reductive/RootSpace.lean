@@ -19,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
@@ -272,15 +271,8 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
     Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
-  -- The torus is smooth, as the lemma on regular cocharacters requires.
-  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
-    rw [← T.definingIdeal_eq_kerOfSurjective]
-    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
-  rw [T.definingIdeal_eq_kerOfSurjective]
-  refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective
-    (fun x hx ↦ ?_) hψ
-  rw [← T.definingIdeal_eq_kerOfSurjective]
-  exact (T.mem_adjointWeightSpace_one_iff hH).mp hx
+  exact T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem_lieSubalgebra
+    (fun _ hx ↦ (T.mem_adjointWeightSpace_one_iff hH).mp hx) hψ
 
 omit [IsAlgClosed k] in
 /-- **A split maximal torus of a reductive group contains every central closed subgroup**, over a

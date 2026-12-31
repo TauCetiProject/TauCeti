@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.OffDiagonal
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
@@ -23,6 +26,10 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 The Lie algebra of a split maximal torus `T` of an affine group `G` is the image of the differential
 of the inclusion of `T`, and it is abelian. This holds over every commutative ring.
+
+Let `G` be smooth and connected over a field. If `Lie T` contains all tangent vectors of `G` of
+weight zero for `T`, then `T` is the centralizer of each of its regular cocharacters, those which
+pair to a nonzero integer with every nontrivial adjoint weight.
 
 Over an algebraically closed field of characteristic zero, `T` accounts for all semisimple tangent
 vectors which commute with it: a tangent vector `d` of `G` that is fixed by the adjoint action of
@@ -38,6 +45,8 @@ by maximality.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal`: `Lie T` is the image of the differential
   of the inclusion of `T`.
 * `TauCeti.SplitMaximalTorus.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal`: `Lie T` is abelian.
+* `leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem_lieSubalgebra`, in the namespace
+  `TauCeti.SplitMaximalTorus`: the centralizer of a regular cocharacter.
 * `TauCeti.SplitMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential`: semisimple tangent
   vectors fixed by a maximal torus are tangent to it.
 
@@ -140,6 +149,26 @@ theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
   obtain ⟨x, rfl⟩ := hx
   obtain ⟨y, rfl⟩ := hy
   rw [← LieHom.map_lie, trivial_lie_zero, map_zero]
+
+/-- **The centralizer of a regular cocharacter of a split maximal torus.** Let `T` be a split
+maximal torus of a smooth connected affine group over a field, and suppose that the zero weight
+space of `T` on the Lie algebra is contained in `Lie T`. If `⟨χ, ψ⟩ ≠ 0` for every nontrivial
+adjoint weight `χ` of `T`, then `Z(ψ) = T`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem_lieSubalgebra {k : Type u}
+    [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
+    [ConnectedSpace (PrimeSpectrum H)] {r : ℕ} (T : SplitMaximalTorus k H r)
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1,
+      Derivation.cotangentLinearEquiv (B := k) x ∈ T.definingIdeal.lieSubalgebra (B := k))
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (hψ : ∀ χ ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
+      DiagonalizableGroup.pairing χ ψ ≠ 0) :
+    Cocharacter.leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
+  -- The torus is smooth, as the lemma on diagonalizable subgroups requires.
+  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
+    rw [← T.definingIdeal_eq_kerOfSurjective]
+    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
+  rw [T.definingIdeal_eq_kerOfSurjective] at h₁ ⊢
+  exact BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective h₁ hψ
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}

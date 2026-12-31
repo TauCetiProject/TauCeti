@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 
 /-!
 # Centralizers of regular cocharacters in a group with root groups
@@ -49,15 +48,11 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
     (hψ : ∀ i, pairing (.ofAdd (P.root i)) ψ ≠ 0) :
     leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
   have := D.algebraSmooth
-  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
-    rw [← T.definingIdeal_eq_kerOfSurjective]
-    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
-  rw [T.definingIdeal_eq_kerOfSurjective]
-  refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective
+  refine T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal_of_forall_mem_lieSubalgebra
     (fun x hx ↦ ?_) fun χ hχ ↦ ?_
   · rw [D.adjointWeightSpace_one] at hx
     obtain ⟨y, rfl⟩ := hx
-    rw [BialgHom.lieSubalgebra_kerOfSurjective, Derivation.cotangentLinearEquiv_dualCotangentMap]
+    rw [T.lieSubalgebra_definingIdeal, Derivation.cotangentLinearEquiv_dualCotangentMap]
     exact ⟨_, derivationCompLieHom_apply _ _⟩
   · obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root hχ
     exact hψ i
