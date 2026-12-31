@@ -37,7 +37,9 @@ private theorem isUnit_natCast_unramified {m : ℕ} (hm : m.Coprime (ringChar �
     ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm)
   simpa only [map_natCast] using hu.map (algebraMap 𝒪[K] 𝒪[Unramified K])
 
-private theorem primitiveRoots_nonempty_unramified {m : ℕ}
+/-- The maximal unramified extension contains a primitive root of each order prime to
+the residue characteristic. -/
+theorem primitiveRoots_nonempty_unramified {m : ℕ}
     (hm : m.Coprime (ringChar 𝓀[K])) : (primitiveRoots m (Unramified K)).Nonempty := by
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
   have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K hm

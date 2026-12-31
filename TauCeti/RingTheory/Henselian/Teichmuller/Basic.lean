@@ -106,9 +106,15 @@ noncomputable def teichmullerUnits (j : F →+* ResidueField R) : Fˣ →* Rˣ :
   Units.ext (j.residue_teichmullerUnits u)
 
 /-- A Teichmüller unit lifted from `F` has order dividing `#F - 1`. -/
-theorem teichmullerUnits_pow_card_sub_one (j : F →+* ResidueField R) (u : Fˣ) :
+@[simp] theorem teichmullerUnits_pow_card_sub_one (j : F →+* ResidueField R) (u : Fˣ) :
     j.teichmullerUnits u ^ (Nat.card F - 1) = 1 := by
   rw [← map_pow, ← Nat.card_units, pow_card_eq_one', map_one]
+
+/-- The torsion rule for a Teichmüller unit with a `Fintype.card` exponent. -/
+@[simp] theorem teichmullerUnits_pow_fintype_card_sub_one {f : Fintype F}
+    (j : F →+* ResidueField R) (u : Fˣ) :
+    j.teichmullerUnits u ^ (@Fintype.card F f - 1) = 1 := by
+  rw [Fintype.card_eq_nat_card, teichmullerUnits_pow_card_sub_one]
 
 /-- The Teichmüller unit is the unique root of unity of order dividing `#F - 1` above the
 image of the given unit. -/

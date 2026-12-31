@@ -50,14 +50,17 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 variable {F : Type*} [Field F] [_root_.Finite F]
 
-private theorem coprime_fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified K]) :
+/-- The order `#F - 1` is prime to the residue characteristic of the local field. -/
+theorem coprime_fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified K]) :
     (Nat.card F - 1).Coprime (ringChar 𝓀[K]) := by
   have : CharP 𝓀[Unramified K] (ringChar 𝓀[K]) :=
     charP_of_injective_algebraMap' 𝓀[K] _
   have : CharP F (ringChar 𝓀[K]) := ι.charP ι.injective _
   exact natCard_sub_one_coprime_char F (ringChar 𝓀[K])
 
-private abbrev fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified K]) :
+/-- The prime-to-residue-characteristic index `#F - 1` of the Tate-module projection
+defining the fundamental character. -/
+abbrev fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified K]) :
     {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} :=
   ⟨Nat.card F - 1, (Nat.sub_pos_of_lt Finite.one_lt_card).ne', coprime_fundamentalCharacterLevel ι⟩
 
@@ -79,7 +82,9 @@ private theorem fundamentalCharacter_apply (ι : F →+* 𝓀[Unramified K])
           (PrimeToPTateModule.proj (fundamentalCharacterLevel ι)
             (quotientWildInertiaSubgroupEquiv K x))) := (rfl)
 
-private theorem coe_fundamentalCharacter (ι : F →+* 𝓀[Unramified K])
+/-- In the chosen residue embedding, the fundamental character is the reduction of the
+tame Tate-module projection at order `#F - 1`. -/
+theorem coe_fundamentalCharacter (ι : F →+* 𝓀[Unramified K])
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     ι (fundamentalCharacter ι x : Fˣ) =
       ((rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)
@@ -289,11 +294,18 @@ theorem fundamentalCharacterTeichmuller_comp (ι : F →+* 𝓀[Unramified K])
     unitsMap_fundamentalCharacter_comp]
 
 /-- Every value of the Teichmüller lift has order dividing `#F - 1`. -/
-theorem fundamentalCharacterTeichmuller_pow_card_sub_one
+@[simp] theorem fundamentalCharacterTeichmuller_pow_card_sub_one
     (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     fundamentalCharacterTeichmuller ι j x ^ (Nat.card F - 1) = 1 := by
   rw [fundamentalCharacterTeichmuller_apply, j.teichmullerUnits_pow_card_sub_one]
+
+/-- The torsion rule for the Teichmüller fundamental character with a `Fintype.card` exponent. -/
+@[simp] theorem fundamentalCharacterTeichmuller_pow_fintype_card_sub_one {f : Fintype F}
+    (ι : F →+* 𝓀[Unramified K]) (j : F →+* ResidueField R)
+    (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
+    fundamentalCharacterTeichmuller ι j x ^ (@Fintype.card F f - 1) = 1 := by
+  rw [Fintype.card_eq_nat_card, fundamentalCharacterTeichmuller_pow_card_sub_one]
 
 /-- The Teichmüller lift of a fundamental character is locally constant. -/
 theorem isLocallyConstant_fundamentalCharacterTeichmuller
