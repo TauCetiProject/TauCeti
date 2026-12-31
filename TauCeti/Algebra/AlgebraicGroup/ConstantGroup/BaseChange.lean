@@ -106,9 +106,9 @@ theorem lift_ofId_comp_eval {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semirin
         (tensorCoordinateRingAlgEquiv R R H Γ).toAlgHom := by
   ext x <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
 
-/-- The homomorphism from `H ⊗ O(Γ_R)` with components `n` and `g` sends the element that corresponds
-to a function `f : Γ → H` to the sum of the products `g (δ γ) * n (f γ)` over `γ`, where `δ γ` is
-the indicator function of `γ`. -/
+/-- The homomorphism from `H ⊗ O(Γ_R)` with components `n` and `g` sends the element that
+corresponds to a function `f : Γ → H` to the sum of the products `g (δ γ) * n (f γ)` over `γ`,
+where `δ γ` is the indicator function of `γ`. -/
 theorem lift_eq_sum {R Γ H A : Type*} [CommRing R] [Fintype Γ] [Semiring H] [Algebra R H]
     [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (g : coordinateRing R Γ →ₐ[R] A)
     (t : H ⊗[R] coordinateRing R Γ) :

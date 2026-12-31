@@ -169,7 +169,7 @@ theorem pointHom_eq_one_of_connected {G : Type v} [Group G] [Finite G]
   intro p
   apply (pointsMulEquiv k G).injective
   rw [pointsMulEquiv_pointHom, one_apply, map_one, BialgHom.mapDomain_apply]
-  exact point_comp_eq_one_of_connected G hconnected f p.ofConv
+  exact point_comp_eq_one_of_connected G hconnected.toPreconnectedSpace f p.ofConv
 
 end
 

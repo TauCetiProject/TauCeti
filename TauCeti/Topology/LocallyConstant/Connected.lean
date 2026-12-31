@@ -137,17 +137,12 @@ only if `X` is preconnected. -/
 theorem LocallyConstant.const_surjective_iff {X Y : Type*} [TopologicalSpace X] [Nontrivial Y] :
     Function.Surjective (LocallyConstant.const X : Y → LocallyConstant X Y) ↔
       PreconnectedSpace X := by
-  refine ⟨fun h ↦ preconnectedSpace_iff_clopen.mpr fun s hs ↦ ?_, fun _ f ↦ ?_⟩
+  refine ⟨fun h ↦ preconnectedSpace_of_forall_constant fun f hf x y ↦ ?_, fun _ f ↦ ?_⟩
   · obtain ⟨a, b, hab⟩ := exists_pair_ne Y
-    classical
-    -- The function with value `a` on `s` and `b` outside `s` is constant.
-    obtain ⟨c, hc⟩ := h ((LocallyConstant.ofIsClopen hs).map ![a, b])
-    by_contra! hne
-    obtain ⟨⟨x, hx⟩, hu⟩ := hne
-    obtain ⟨y, hy⟩ := (Set.ne_univ_iff_exists_notMem s).mp hu
-    have hca : c = a := by simpa [LocallyConstant.ofIsClopen, hx] using DFunLike.congr_fun hc x
-    have hcb : c = b := by simpa [LocallyConstant.ofIsClopen, hy] using DFunLike.congr_fun hc y
-    exact hab (hca.symm.trans hcb)
-  · obtain hX | ⟨⟨x⟩⟩ := isEmpty_or_nonempty X
-    · exact ⟨Classical.arbitrary Y, LocallyConstant.ext fun x ↦ hX.elim x⟩
-    · exact ⟨f x, (f.eq_const x).symm⟩
+    -- The composite of `f` with an injective map `i` from `Bool` to `Y` is constant.
+    let i (t : Bool) : Y := cond t b a
+    have hi : Function.Injective i := Bool.injective_iff.mpr hab
+    obtain ⟨c, hc⟩ := h (.map i ⟨f, (IsLocallyConstant.iff_continuous f).mpr hf⟩)
+    have hc' (z : X) : c = i (f z) := by simpa using DFunLike.congr_fun hc z
+    exact hi ((hc' x).symm.trans (hc' y))
+  · exact f.exists_eq_const.imp fun _ h ↦ h.symm

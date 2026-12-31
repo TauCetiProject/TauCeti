@@ -16,7 +16,7 @@ The counit of a commutative bialgebra over an integral domain defines a point of
 spectrum. For a Hopf algebra over a field, this is the identity point of the represented affine
 group.
 
-Over any commutative ring, if the spectrum of the bialgebra is connected, then an idempotent on
+Over any commutative semiring, if the spectrum of the bialgebra is connected, then an idempotent on
 which the counit is zero is itself zero.
 
 ## Main declarations
@@ -65,7 +65,7 @@ end BialgHom
 
 /-- If the spectrum of a bialgebra is connected or empty, then `0` is its only idempotent with
 counit `0`. -/
-theorem IsIdempotentElem.eq_zero_of_counit_eq_zero {k H : Type*} [CommRing k] [CommRing H]
+theorem IsIdempotentElem.eq_zero_of_counit_eq_zero {k H : Type*} [CommSemiring k] [CommRing H]
     [Bialgebra k H] [PreconnectedSpace (PrimeSpectrum H)] {e : H} (he : IsIdempotentElem e)
     (h0 : Coalgebra.counit (R := k) e = 0) : e = 0 := by
   rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | rfl
