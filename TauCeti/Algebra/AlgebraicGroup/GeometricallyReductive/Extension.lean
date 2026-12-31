@@ -72,12 +72,6 @@ attribute [local instance] ComoduleAlgebra.symmetricAlgebra
 
 variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{v} k} {p : Q ⟶ G} {i : G ⟶ N}
 
-/-- In a short exact sequence `1 → N → G → Q → 1`, the quotient `Q` is geometrically reductive if
-`G` is. -/
-theorem isGeometricallyReductive_left (h : IsShortExact p i)
-    (hG : IsGeometricallyReductive k G) : IsGeometricallyReductive k Q :=
-  p.hom.isGeometricallyReductive_of_injective h.faithfullyFlat.injective hG
-
 /-- If `N` is geometrically reductive, then a nonzero `G`-invariant functional `φ` on `V` has an
 `N`-invariant polynomial function of positive degree that does not vanish at it. -/
 private theorem exists_mem_fixedSubcomodule (h : IsShortExact p i)
@@ -162,23 +156,20 @@ theorem _root_.TauCeti.Bialgebra.IsGeometricallyReductive.of_isShortExact (h : I
       (HomogeneousIdeal.mem_irrelevant_of_mem _ he hEe)]
   exact pow_ne_zero _ hF0
 
-/-- In a short exact sequence `1 → N → G → Q → 1`, the subgroup `N` is geometrically reductive if
-`G` is. -/
-theorem isGeometricallyReductive_right (h : IsShortExact p i)
-    (hG : IsGeometricallyReductive k G) : IsGeometricallyReductive k N :=
-  h.kernelIso.inv.hom.isGeometricallyReductive_of_injective
-    (CommHopfAlgCat.ofIso h.kernelIso.symm).injective
-    ((kernelHopfIdeal p).isGeometricallyReductive_quotient_of_faithfullyFlat
-      (p.faithfullyFlat_val_coinvariants_kernelHopfIdeal h.faithfullyFlat)
-      p.canonicalMap_kernelHopfIdeal_injective hG)
-
 /-- **Geometric reductivity in a short exact sequence.** If `1 → N → G → Q → 1` is a short exact
 sequence of affine groups over a field, then `G` is geometrically reductive exactly when `Q` and `N`
 are. -/
 theorem isGeometricallyReductive_iff (h : IsShortExact p i) :
-    IsGeometricallyReductive k G ↔ IsGeometricallyReductive k Q ∧ IsGeometricallyReductive k N :=
-  ⟨fun hG ↦ ⟨h.isGeometricallyReductive_left hG, h.isGeometricallyReductive_right hG⟩,
-    fun hQN ↦ IsGeometricallyReductive.of_isShortExact h hQN.1 hQN.2⟩
+    IsGeometricallyReductive k G ↔ IsGeometricallyReductive k Q ∧ IsGeometricallyReductive k N := by
+  refine ⟨fun hG ↦ ⟨?_, ?_⟩, fun hQN ↦ .of_isShortExact h hQN.1 hQN.2⟩
+  -- `O(Q)` is a sub-bialgebra of `O(G)`.
+  · exact p.hom.isGeometricallyReductive_of_injective h.faithfullyFlat.injective hG
+  -- `N` is the kernel of `G → Q`, and `G` is an `N`-torsor over `Q`.
+  · exact h.kernelIso.inv.hom.isGeometricallyReductive_of_injective
+      (CommHopfAlgCat.ofIso h.kernelIso.symm).injective
+      ((kernelHopfIdeal p).isGeometricallyReductive_quotient_of_faithfullyFlat
+        (p.faithfullyFlat_val_coinvariants_kernelHopfIdeal h.faithfullyFlat)
+        p.canonicalMap_kernelHopfIdeal_injective hG)
 
 /-- If the quotient `Q` in a short exact sequence `1 → N → G → Q → 1` is a finite group scheme, then
 `G` is geometrically reductive exactly when `N` is. -/
