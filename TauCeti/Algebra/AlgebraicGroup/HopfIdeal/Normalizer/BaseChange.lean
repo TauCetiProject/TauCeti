@@ -39,6 +39,9 @@ On points over an `L`-algebra `A`, a point of `G_L` is the same as a point of `G
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §1.j, pp. 31–33.
+* The comparison of the two universal conditions follows the proof of
+  `TauCeti.HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff` in
+  `TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint`.
 -/
 
 public section
@@ -49,7 +52,9 @@ namespace TauCeti.CommHopfAlgCat
 
 universe u v w x
 
-variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L]
+section CommRing
+
+variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
   {H : _root_.CommHopfAlgCat.{v} k}
 
 /-- The normalizing condition for one test point, transported along base change. For an
@@ -79,6 +84,11 @@ private theorem conj_mem_baseChangeHopfIdeal_iff (J : HopfIdeal k H)
     map_inv, MulEquiv.apply_symm_apply, ← AlgHom.mapValue_baseChangePointsMulEquiv,
     MulEquiv.apply_symm_apply]
 
+end CommRing
+
+variable {k : Type u} {L : Type w} [Field k] [Field L] [Algebra k L]
+  {H : _root_.CommHopfAlgCat.{v} k}
+
 /-- **Points of the normalizer under base change.** A point `g` of `G_L` with values in an
 `L`-algebra `A` lies in the normalizer of `K_L` exactly when the corresponding point of `G`, with
 values in `A` viewed as a `k`-algebra, lies in the normalizer of `K`. -/
@@ -103,14 +113,9 @@ theorem baseChangePointsMulEquiv_symm_mem_quotientPointsSubgroup_normalizer_iff
       (hg (CommAlgCat.of k C) (CommAlgCat.ofHom (φ.hom.restrictScalars k)) _)
   · -- A test extension `φ : A → C` over `k` becomes one over `L` through `A`.
     intro hg C φ h
-    let _ : Algebra L C := (φ.hom.toRingHom.comp (algebraMap L A)).toAlgebra
-    have : IsScalarTower k L C := IsScalarTower.of_algebraMap_eq fun r ↦ by
-      rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
-        ← IsScalarTower.algebraMap_apply k L A]
-      exact (φ.hom.commutes r).symm
-    let φL : A →ₐ[L] C :=
-      { φ.hom.toRingHom with
-        commutes' := fun _ ↦ rfl }
+    let _ : Algebra L C := (φ.hom.domRestrict L).toRingHom.toAlgebra
+    have : IsScalarTower k L C := IsScalarTower.of_algHom (φ.hom.domRestrict L)
+    let φL : A →ₐ[L] C := φ.hom.extendScalars L
     have hφ : φL.restrictScalars k = φ.hom := AlgHom.ext fun _ ↦ rfl
     have key := conj_mem_baseChangeHopfIdeal_iff J φL g
       (AlgHom.baseChangePointsMulEquiv (k := k) (K := L) (A := H) (R := C) h)
