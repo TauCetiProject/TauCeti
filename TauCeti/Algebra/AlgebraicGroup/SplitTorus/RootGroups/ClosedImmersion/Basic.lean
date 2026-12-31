@@ -9,8 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImm
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.LinearAlgebra.RootSystem.IntegralValues
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
 
 /-!
