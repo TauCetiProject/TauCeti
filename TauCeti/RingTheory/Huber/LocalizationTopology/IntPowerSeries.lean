@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Huber.Pair
-import TauCeti.RingTheory.PowerSeries.Adic.Hom
+import TauCeti.RingTheory.PowerSeries.BoundedHom
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -24,8 +24,6 @@ morphisms, even if the target plus ring is unbounded.
 
 ## Main results
 
-* `RingHom.ext_powerSeries_of_isBounded` gives uniqueness for bounded maps to a Hausdorff
-  ring agreeing on the constants and on `X`, with topologically nilpotent image of `X`.
 * `TauCeti.Huber.Pair.exists_hom_intPowerSeries` constructs evaluation at a
   pseudouniformizer of a complete Hausdorff Huber pair for any source pair with this basis.
 * `TauCeti.Huber.Pair.hom_ext_intPowerSeries` shows that the image of `X` determines
@@ -43,28 +41,31 @@ public section
 
 open Filter Topology PowerSeries
 
-/-- Two homomorphisms from a power series ring into a ring with Hausdorff additive group
-topology agree if their ranges are bounded, they agree on constants and on `X`, and the
-common image of `X` is topologically nilpotent. -/
-theorem RingHom.ext_powerSeries_of_isBounded {R B : Type*} [Semiring R] [Ring B]
-    [TopologicalSpace B] [IsTopologicalAddGroup B] [T2Space B] (p q : R⟦X⟧ →+* B)
-    (hp : TauCeti.Huber.IsBounded (Set.range p)) (hq : TauCeti.Huber.IsBounded (Set.range q))
-    (hC : ∀ r, p (C r) = q (C r)) (hX : p X = q X)
-    (ht : IsTopologicallyNilpotent (p X)) : p = q := by
-  apply RingHom.ext
-  intro b
-  let tail (n : ℕ) : R⟦X⟧ := PowerSeries.mk fun i ↦ coeff (i + n) b
-  have h₁ := hp.tendsto_mul (a := fun n : ℕ ↦ p X ^ n) (b := fun n ↦ p (tail n))
-    (l := atTop) ht (Eventually.of_forall fun n ↦ Set.mem_range_self (tail n))
-  have h₂ := hq.tendsto_mul (a := fun n : ℕ ↦ p X ^ n) (b := fun n ↦ q (tail n))
-    (l := atTop) ht (Eventually.of_forall fun n ↦ Set.mem_range_self (tail n))
-  have heq (n : ℕ) : p b - q b = p X ^ n * p (tail n) - p X ^ n * q (tail n) := by
-    rw [← mul_sub]
-    exact RingHom.powerSeries_sub_eq_pow_mul_shift hC hX b n
-  apply sub_eq_zero.mp
-  have hz : Tendsto (fun n ↦ p X ^ n * p (tail n) - p X ^ n * q (tail n)) atTop (𝓝 0) := by
-    simpa only [sub_zero] using h₁.sub h₂
-  exact tendsto_nhds_unique_of_forall tendsto_const_nhds hz heq
+namespace TauCeti.Huber
+
+/-- Under the away neighborhood basis the power-bounded elements are precisely the
+image of the integer power series ring. -/
+private theorem powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis {L : Type*}
+    [CommRing L] [Algebra ℤ⟦X⟧ L] [IsLocalization.Away (X : ℤ⟦X⟧) L]
+    [TopologicalSpace L] [NonarchimedeanAddGroup L]
+    (h : (𝓝 (0 : L)).HasBasis (fun _ : ℕ ↦ True)
+      fun n ↦ (awayNhd (X : ℤ⟦X⟧) L n : Set L)) :
+    powerBoundedSubring L = (algebraMap ℤ⟦X⟧ L).range := by
+  let i := algebraMap ℤ⟦X⟧ L
+  have hi : Function.Injective i := IsLocalization.injective L
+    (Submonoid.powers_le.mpr (PowerSeries.X_mem_nonZeroDivisors ℤ))
+  let j := RingEquiv.ofBijective i.rangeRestrict
+    ⟨fun _ _ hij ↦ hi (congrArg Subtype.val hij), i.rangeRestrict_surjective⟩
+  let q := Ideal.quotientEquiv (Ideal.span {(X : ℤ⟦X⟧)}) (Ideal.span {j X}) j
+    (by rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe])
+  let r := q.symm.trans (PowerSeries.quotientSpanXAlgEquiv ℤ ℤ).toRingEquiv
+  have hp := isPseudoUniformizer_algebraMap_of_hasBasis h
+  exact powerBoundedSubring_eq_of_isReduced_quotient (ϖ := j X)
+      (isOpen_range_algebraMap_of_hasBasis h) (isBounded_range_algebraMap_of_hasBasis h)
+      hp.isTopologicallyNilpotent hp.isUnit.isRegular.left
+      (isReduced_of_injective r r.injective)
+
+end TauCeti.Huber
 
 namespace TauCeti.Huber.Pair
 
@@ -112,22 +113,8 @@ theorem exists_hom_intPowerSeries [UniformSpace A] [IsTopologicalRing A]
     rw [Set.mem_preimage, hf, map_mul, map_pow, he]
     exact hn (Set.mul_mem_mul (Set.mem_singleton _) (ev g).property)
   · intro x hx
-    -- The coefficient image modulo the image of X is ℤ, hence reduced.
-    have hplus : S.plus ≤ (algebraMap ℤ⟦X⟧ L).range := by
-      let i := algebraMap ℤ⟦X⟧ L
-      have hi : Function.Injective i := IsLocalization.injective L
-        (Submonoid.powers_le.mpr (PowerSeries.X_mem_nonZeroDivisors ℤ))
-      let j := RingEquiv.ofBijective i.rangeRestrict
-        ⟨fun _ _ hij ↦ hi (congrArg Subtype.val hij), i.rangeRestrict_surjective⟩
-      let q := Ideal.quotientEquiv (Ideal.span {(X : ℤ⟦X⟧)}) (Ideal.span {j X}) j
-        (by rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe])
-      let r := q.symm.trans (PowerSeries.quotientSpanXAlgEquiv ℤ ℤ).toRingEquiv
-      have hp := isPseudoUniformizer_algebraMap_of_hasBasis h
-      exact S.isRingOfIntegralElements.le_powerBoundedSubring.trans_eq
-        (powerBoundedSubring_eq_of_isReduced_quotient (ϖ := j X)
-          (isOpen_range_algebraMap_of_hasBasis h) (isBounded_range_algebraMap_of_hasBasis h)
-          hp.isTopologicallyNilpotent hp.isUnit.isRegular.left
-          (isReduced_of_injective r r.injective))
+    have hplus := S.isRingOfIntegralElements.le_powerBoundedSubring.trans_eq
+      (powerBoundedSubring_eq_range_intPowerSeries_of_hasBasis h)
     obtain ⟨g, rfl⟩ := hplus hx
     rw [hf]
     exact hP (ev g).property
