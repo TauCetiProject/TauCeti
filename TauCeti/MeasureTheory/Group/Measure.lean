@@ -293,37 +293,37 @@ theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [Me
     μ.real {x} = μ.real {1} := by
   rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
 
-/-- An s-finite left-invariant measure on an uncountable group with measurable singletons
-gives every point mass zero. -/
-@[to_additive /-- An s-finite left-invariant measure on an uncountable additive group with
-measurable singletons gives every point mass zero. -/]
-theorem nullSingletonClass_of_isMulLeftInvariant {G : Type*} [Group G] [Uncountable G]
-    [MeasurableSpace G] [MeasurableSingletonClass G]
-    (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] : NullSingletonClass μ := by
+private theorem nullSingletonClass_of_injective_eval {ι X : Type*} [Uncountable ι]
+    [MeasurableSpace X] [MeasurableSingletonClass X] (μ : Measure X) [SFinite μ]
+    (f : ι → X → X) (hf : ∀ i, μ.map (f i) = μ)
+    (hinj : ∀ x, Function.Injective fun i ↦ f i x) : NullSingletonClass μ := by
   refine ⟨fun x ↦ ?_⟩
   by_contra hx
-  apply Set.not_countable_univ (α := G)
-  refine μ.countable_positiveSingletons.mono fun y _ ↦ ?_
-  rw [mem_positiveSingletons_iff]
-  have h := map_mul_left_eq_self μ (y * x⁻¹)
-  rwa [← h, map_apply_of_aemeasurable (aemeasurable_of_map_eq_self h) (measurableSet_singleton y),
-    Set.preimage_mul_left_singleton, mul_inv_rev, inv_inv, inv_mul_cancel_right]
+  apply Set.not_countable_univ (α := ι)
+  refine (μ.countable_positiveSingletons.preimage (hinj x)).mono fun i _ ↦ ?_
+  have h := le_map_apply_image (aemeasurable_of_map_eq_self (hf i)) {x}
+  rw [hf i, Set.image_singleton] at h
+  exact (mem_positiveSingletons_iff μ _).2 (lt_of_lt_of_le (pos_of_ne_zero hx) h).ne'
 
-/-- An s-finite right-invariant measure on an uncountable group with measurable singletons
-gives every point mass zero. -/
-@[to_additive /-- An s-finite right-invariant measure on an uncountable additive group with
-measurable singletons gives every point mass zero. -/]
-theorem nullSingletonClass_of_isMulRightInvariant {G : Type*} [Group G] [Uncountable G]
-    [MeasurableSpace G] [MeasurableSingletonClass G]
-    (μ : Measure G) [SFinite μ] [μ.IsMulRightInvariant] : NullSingletonClass μ := by
-  refine ⟨fun x ↦ ?_⟩
-  by_contra hx
-  apply Set.not_countable_univ (α := G)
-  refine μ.countable_positiveSingletons.mono fun y _ ↦ ?_
-  rw [mem_positiveSingletons_iff]
-  have h := map_mul_right_eq_self μ (x⁻¹ * y)
-  rwa [← h, map_apply_of_aemeasurable (aemeasurable_of_map_eq_self h) (measurableSet_singleton y),
-    Set.preimage_mul_right_singleton, mul_inv_rev, inv_inv, mul_inv_cancel_left]
+/-- An s-finite left-invariant measure on an uncountable type with right cancellation
+and measurable singletons gives every point mass zero. -/
+@[to_additive /-- An s-finite left-invariant measure on an uncountable type with right
+cancellation for addition and measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulLeftInvariant {G : Type*} [Mul G] [IsRightCancelMul G]
+    [Uncountable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] : NullSingletonClass μ :=
+  nullSingletonClass_of_injective_eval μ (fun i ↦ (i * ·)) (map_mul_left_eq_self μ)
+    fun _ _ _ h ↦ mul_right_cancel h
+
+/-- An s-finite right-invariant measure on an uncountable type with left cancellation
+and measurable singletons gives every point mass zero. -/
+@[to_additive /-- An s-finite right-invariant measure on an uncountable type with left
+cancellation for addition and measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulRightInvariant {G : Type*} [Mul G] [IsLeftCancelMul G]
+    [Uncountable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulRightInvariant] : NullSingletonClass μ :=
+  nullSingletonClass_of_injective_eval μ (fun i ↦ (· * i)) (map_mul_right_eq_self μ)
+    fun _ _ _ h ↦ mul_left_cancel h
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to

@@ -219,11 +219,14 @@ theorem posConvolution_assoc_ae [CompleteSpace F] [CompleteSpace F'']
     (hvi.norm.ae_convolution_exists (.mul ℝ ℝ) hwi.norm) h
 
 open ContinuousLinearMap (lsmul) in
-/-- If the vector-valued function `f` and scalar kernels `k` and `r` are all integrable on
-`(0, T]`, then `(f * k) * r = f * (k * r)` almost everywhere there, even if the target space
+/-- If the vector-valued function `f` and kernels `k` and `r` in a complete commutative
+real normed algebra are integrable on `(0, T]`, then
+`(f * k) * r = f * (k * r)` almost everywhere there, even if the target space
 is incomplete. -/
-theorem IntegrableOn.posConvolution_lsmul_assoc_ae {𝕜 V : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
+theorem IntegrableOn.posConvolution_lsmul_assoc_ae {𝕜 V : Type*}
+    [NormedCommRing 𝕜] [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [Module 𝕜 V] [IsBoundedSMul 𝕜 V]
+    [IsScalarTower ℝ 𝕜 V]
     {f : ℝ → V} {k r : ℝ → 𝕜}
     (hf : IntegrableOn f (Ioc 0 T) μ) (hk : IntegrableOn k (Ioc 0 T) μ)
     (hr : IntegrableOn r (Ioc 0 T) μ) :
