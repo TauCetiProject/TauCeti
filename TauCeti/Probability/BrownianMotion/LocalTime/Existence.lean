@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.LocalTime.Basic
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.HalfLine
@@ -80,9 +81,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 /-- The fourth power of the root, in extended nonnegative reals. Both sides vanish for `x < 0`. -/
 private theorem ofReal_sqrt_rpow_four (x : ℝ) :
     ENNReal.ofReal √x ^ (4 : ℝ) = ENNReal.ofReal x ^ 2 := by
-  rw [ENNReal.rpow_ofNat, show 4 = 2 * 2 from rfl, pow_mul,
-    ← ENNReal.ofReal_pow (Real.sqrt_nonneg x), Real.sq_sqrt', ENNReal.ofReal_max]
-  simp
+  rw [ENNReal.rpow_ofNat, show 4 = 2 * 2 from rfl, pow_mul, ENNReal.ofReal_sqrt_sq]
 
 /-- The squared difference of the indicators of the half-lines above `a ≤ b` is dominated by every
 nonnegative function that is one on `[a, b]`. -/

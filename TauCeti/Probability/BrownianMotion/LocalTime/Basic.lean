@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Completion
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -92,44 +93,6 @@ theorem ae_nonneg (hL : IsBrownianLocalTime P B L) : ∀ᵐ ω ∂P, ∀ t a, 0 
   filter_upwards [hL.ae_monotone, hL.ae_zero] with ω hmono h0 t a
   exact (h0 a).ge.trans (hmono a bot_le)
 
-/-- Almost surely, a process with a local time spends no time at any fixed level. The paths need not
-be measurable. -/
-theorem ae_timeMeasure_setOf_eq_zero (hL : IsBrownianLocalTime P B L) :
-    ∀ᵐ ω ∂P, ∀ t a, timeMeasure t {s | B s ω = a} = 0 := by
-  filter_upwards [hL.ae_lintegral_eq] with ω hω t a
-  have hle : ∫⁻ _, 1 ∂timeMeasure t ≤ ∫⁻ s, ({a}ᶜ : Set ℝ).indicator 1 (B s ω) ∂timeMeasure t := by
-    rw [hω t _ measurable_const,
-      hω t _ (measurable_one.indicator (measurableSet_singleton a).compl)]
-    exact lintegral_mono_ae <| (Measure.ae_ne volume a).mono fun x hx ↦ by simp [hx]
-  have hae : (fun s ↦ ({a}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ≥0∞) (B s ω)) =ᵐ[timeMeasure t] 1 := by
-    have hle1 (s : ℝ≥0) : ({a}ᶜ : Set ℝ).indicator (1 : ℝ → ℝ≥0∞) (B s ω) ≤ 1 :=
-      indicator_le_self _ _ _
-    refine ae_eq_of_ae_le_of_lintegral_le (ae_of_all _ hle1) ?_ aemeasurable_const hle
-    refine ((lintegral_mono hle1).trans_lt ?_).ne
-    simp [timeMeasure_univ]
-  refine measure_eq_zero_iff_ae_notMem.2 (hae.mono fun s hs hsa ↦ ?_)
-  rw [mem_ofPred_eq] at hsa
-  simp [hsa] at hs
-
-/-- Let `P` be s-finite, and let `B` be a process with a local time which is measurable in the time
-and the outcome together, up to a null set. Then `B` differs from a fixed level at almost every pair
-of a time in `(0, T]` and an outcome. Hence the values of an integrand on the level set `{B = a}` do
-not affect its stochastic integrals. -/
-theorem ae_prod_ne [SFinite P] (hL : IsBrownianLocalTime P B L) {T : ℝ≥0}
-    (hB : AEMeasurable (Function.uncurry B) ((timeMeasure T).prod P)) (a : ℝ) :
-    ∀ᵐ z ∂(timeMeasure T).prod P, B z.1 z.2 ≠ a := by
-  have hm : MeasurableSet {z | hB.mk _ z ≠ a} :=
-    hB.measurable_mk (measurableSet_singleton a).compl
-  have hne : ∀ᵐ z ∂(timeMeasure T).prod P, hB.mk _ z ≠ a := by
-    rw [Measure.ae_prod_iff_ae_ae hm, Measure.ae_ae_comm hm]
-    filter_upwards [hL.ae_timeMeasure_setOf_eq_zero, Measure.ae_ae_snd_of_ae_prod _ _ hB.ae_eq_mk]
-      with ω hω hmk
-    filter_upwards [hmk, measure_eq_zero_iff_ae_notMem.1 (hω T a)] with s hs hsa
-    rw [← hs]
-    exact hsa
-  filter_upwards [hne, hB.ae_eq_mk] with z hz hzB
-  exact fun h ↦ hz (hzB.symm.trans h)
-
 /-- Being a local time depends on the process and on the candidate only up to
 indistinguishability. -/
 theorem congr (hL : IsBrownianLocalTime P B L) (hB : B ≡ᵐ[P] B')
@@ -178,9 +141,7 @@ theorem smul (hL : IsBrownianLocalTime P B L) {c : ℝ≥0} (hc : c ≠ 0) :
     have hc0 : 0 < √(c : ℝ) := Real.sqrt_pos.2 (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc))
     filter_upwards [hL.ae_lintegral_eq] with ω hω t f hf
     have hscale (g : ℝ → ℝ≥0∞) : ∫⁻ a, g (√c * a) = ENNReal.ofReal (√c)⁻¹ * ∫⁻ a, g a := by
-      rw [← (measurableEmbedding_mulLeft₀ hc0.ne').lintegral_map,
-        Real.map_volume_mul_left hc0.ne', lintegral_smul_measure, smul_eq_mul,
-        abs_of_pos (inv_pos.2 hc0)]
+      simpa [abs_of_pos hc0] using Measure.lintegral_comp_mul_add volume g hc0.ne' 0
     have hconst : ENNReal.ofReal (√c)⁻¹ * ENNReal.ofReal (√c)⁻¹ = (c : ℝ≥0∞)⁻¹ := by
       rw [← ENNReal.ofReal_mul (inv_nonneg.2 hc0.le), ← mul_inv,
         Real.mul_self_sqrt c.coe_nonneg, ENNReal.ofReal_inv_of_pos (Real.sqrt_pos.1 hc0),
@@ -228,6 +189,35 @@ theorem ae_map_timeMeasure_eq_withDensity (hL : IsBrownianLocalTime P B L) :
   ext s hs
   rw [← hω t s hs, ← lintegral_indicator_one hs,
     lintegral_map' (measurable_one.indicator hs).aemeasurable (hBω t)]
+
+/-- Almost surely, a process with a local time spends no time at any fixed level. The paths need not
+be measurable. -/
+theorem ae_timeMeasure_setOf_eq_zero (hL : IsBrownianLocalTime P B L) :
+    ∀ᵐ ω ∂P, ∀ t a, timeMeasure t {s | B s ω = a} = 0 := by
+  filter_upwards [hL.ae_map_timeMeasure_eq_withDensity, hL.ae_aemeasurable] with ω hω hB t a
+  have h : (timeMeasure t).map (B · ω) {a} = 0 := by
+    rw [hω t]
+    exact withDensity_absolutelyContinuous _ _ (measure_singleton a)
+  rwa [Measure.map_apply_of_aemeasurable (hB t) (measurableSet_singleton a)] at h
+
+/-- Let `P` be s-finite, and let `B` be a process with a local time which is measurable in the time
+and the outcome together, up to a null set. Then `B` differs from a fixed level at almost every pair
+of a time in `(0, T]` and an outcome. Hence the values of an integrand on the level set `{B = a}` do
+not affect its stochastic integrals. -/
+theorem ae_prod_ne [SFinite P] (hL : IsBrownianLocalTime P B L) {T : ℝ≥0}
+    (hB : AEMeasurable (Function.uncurry B) ((timeMeasure T).prod P)) (a : ℝ) :
+    ∀ᵐ z ∂(timeMeasure T).prod P, B z.1 z.2 ≠ a := by
+  have hm : MeasurableSet {z | hB.mk _ z ≠ a} :=
+    hB.measurable_mk (measurableSet_singleton a).compl
+  have hne : ∀ᵐ z ∂(timeMeasure T).prod P, hB.mk _ z ≠ a := by
+    rw [Measure.ae_prod_iff_ae_ae hm, Measure.ae_ae_comm hm]
+    filter_upwards [hL.ae_timeMeasure_setOf_eq_zero, Measure.ae_ae_snd_of_ae_prod _ _ hB.ae_eq_mk]
+      with ω hω hmk
+    filter_upwards [hmk, measure_eq_zero_iff_ae_notMem.1 (hω T a)] with s hs hsa
+    rw [← hs]
+    exact hsa
+  filter_upwards [hne, hB.ae_eq_mk] with z hz hzB
+  exact fun h ↦ hz (hzB.symm.trans h)
 
 /-- **Recognizing a local time.** Let almost every path be almost everywhere measurable on every
 finite horizon. A family `L` that is almost surely jointly continuous and nonnegative, and such that
@@ -304,14 +294,12 @@ all times and levels simultaneously. -/
 theorem ae_eq (hL : IsBrownianLocalTime P B L) (hL' : IsBrownianLocalTime P B L') :
     ∀ᵐ ω ∂P, ∀ t a, L t a ω = L' t a ω := by
   filter_upwards [hL.ae_continuous, hL'.ae_continuous, hL.ae_nonneg, hL'.ae_nonneg,
-    hL.ae_lintegral_indicator_eq, hL'.ae_lintegral_indicator_eq] with ω hc hc' h0 h0' ho ho' t a
-  have hdens : (volume.withDensity fun a ↦ ENNReal.ofReal (L t a ω)) =
-      volume.withDensity fun a ↦ ENNReal.ofReal (L' t a ω) := by
-    ext s hs
-    rw [← ho t s hs, ho' t s hs]
+    hL.ae_map_timeMeasure_eq_withDensity, hL'.ae_map_timeMeasure_eq_withDensity]
+    with ω hc hc' h0 h0' hω hω' t a
   have hct : Continuous (L t · ω) := hc.comp (Continuous.prodMk_right t)
   have hct' : Continuous (L' t · ω) := hc'.comp (Continuous.prodMk_right t)
-  exact congrFun (continuous_eq_of_withDensity_ofReal_eq hct hct' (h0 t) (h0' t) hdens) a
+  exact congrFun (continuous_eq_of_withDensity_ofReal_eq hct hct' (h0 t) (h0' t)
+    ((hω t).symm.trans (hω' t))) a
 
 end IsBrownianLocalTime
 
