@@ -122,7 +122,8 @@ theorem quotientStabilizerHomeomorph_smul (b : X)
   simpa only [← Homeomorph.coe_toEquiv, quotientStabilizerHomeomorph_toEquiv] using
     quotientStabilizerEquiv_smul G b g q
 
-/-- A continuous open orbit map identifies the quotient by the stabilizer with the space. -/
+/-- For a transitive action, a continuous open orbit map identifies the quotient by the
+stabilizer with the whole space. -/
 noncomputable def quotientStabilizerHomeomorphOfOpenMap (b : X)
     (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) :
     G ⧸ stabilizer G b ≃ₜ X :=
@@ -131,6 +132,14 @@ noncomputable def quotientStabilizerHomeomorphOfOpenMap (b : X)
     (IsOpenMap.of_comp (QuotientGroup.isQuotientMap_mk _).continuous
       (QuotientGroup.isQuotientMap_mk _).surjective <| by
         simpa only [Function.comp_def, quotientStabilizerEquiv_mk] using ho)
+
+/-- The underlying equivalence of the open orbit homeomorphism is the algebraic
+orbit-stabilizer equivalence. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_toEquiv (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) :
+    (quotientStabilizerHomeomorphOfOpenMap G b hc ho).toEquiv = quotientStabilizerEquiv G b :=
+  (rfl)
 
 /-- The open orbit homeomorphism evaluates a coset by acting on the base point. -/
 @[simp]

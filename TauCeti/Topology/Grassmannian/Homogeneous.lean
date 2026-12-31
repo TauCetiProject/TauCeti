@@ -83,7 +83,8 @@ theorem _root_.Matrix.GeneralLinearGroup.smul_frameSpan (g : GL (Fin N) 𝕜)
 
 /-- A family of invertible matrices acts continuously on planes whenever the underlying
 matrices vary continuously. -/
-theorem continuous_generalLinear_smul [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
+theorem _root_.Continuous.generalLinear_smul_finiteGrassmannian
+    [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
     {X : Type*} [TopologicalSpace X] {g : X → GL (Fin N) 𝕜}
     (hg : Continuous fun x ↦ (g x).val) :
     Continuous fun p : X × finiteGrassmannian 𝕜 r N ↦ g p.1 • p.2 := by
@@ -103,7 +104,7 @@ theorem continuous_generalLinear_smul [TopologicalSpace 𝕜] [IsTopologicalRing
 
 instance [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] :
     ContinuousSMul (GL (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where
-  continuous_smul := continuous_generalLinear_smul (g := id) Units.continuous_val
+  continuous_smul := Units.continuous_val.generalLinear_smul_finiteGrassmannian (g := id)
 
 /-- The general linear stabilizer of the standard plane is the block upper triangular subgroup. -/
 theorem mem_stabilizer_standardPlane_generalLinear_iff (h : r ≤ N) (g : GL (Fin N) 𝕜) :
@@ -185,7 +186,8 @@ instance : MulAction (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) :
 
 instance [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] :
     ContinuousSMul (unitaryGroup (Fin N) 𝕜) (finiteGrassmannian 𝕜 r N) where
-  continuous_smul := continuous_generalLinear_smul (g := Unitary.toUnits) continuous_subtypeVal
+  continuous_smul :=
+    continuous_subtypeVal.generalLinear_smul_finiteGrassmannian (g := Unitary.toUnits)
 
 /-- On underlying subspaces the unitary action is the pointwise action of the associated
 invertible matrix. -/
