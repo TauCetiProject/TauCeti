@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.Carrier
 
 /-!
 # Composition and identity for restriction to slices
@@ -73,13 +74,15 @@ theorem overMap_obj_val_obj_carrier (f : X ⟶ Y)
       ↑(M.val.obj (Opposite.op ((Over.map f).obj U.unop))) :=
   rfl
 
-/-- Restriction of scalars along a slice morphism preserves the type of sections. -/
+/-- Restriction of scalars along a slice morphism preserves the type of sections.
+We register only this specialization for `simp` because rewriting arbitrary carriers
+can prevent the simplification of maps and scalar actions on ordinary modules. -/
 @[defeq, simp]
 theorem over_restrictScalars_obj_carrier {V W : (Over Z)ᵒᵖ} (i : V ⟶ W)
     (M : SheafOfModules.{v} (R.over Z)) :
     (↑((ModuleCat.restrictScalars ((R.over Z).obj.map i).hom).obj (M.val.obj W)) : Type v) =
       ↑(M.val.obj W) :=
-  rfl
+  ModuleCat.restrictScalars_obj_carrier ((R.over Z).obj.map i).hom (M.val.obj W)
 
 /-- The hom of the composition comparison on sections. -/
 @[simp]
