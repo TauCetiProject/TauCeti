@@ -46,8 +46,9 @@ additive subgroups (`Valuation.leAddSubgroup`) these balls are compact
 of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`).
 
 For a uniformizer `ϖ` and `m : ℤ`, the normalized absolute value of `ϖ ^ m` is `q ^ (-m)`
-(`TauCeti.IsUniformizer.coe_normalizedAbsoluteValue_zpow`), and `ϖ ^ m x` is a unit of `𝒪[K]`
-exactly when `x` has valuation `uniformizer K ^ (-m)`
+(`TauCeti.IsUniformizer.coe_normalizedAbsoluteValue_zpow`), `ϖ ^ m` lies in `𝒪[K]` exactly when
+`0 ≤ m` (`TauCeti.IsUniformizer.zpow_mem_integer_iff`), and `ϖ ^ m x` is a unit of `𝒪[K]` exactly
+when `x` has valuation `uniformizer K ^ (-m)`
 (`TauCeti.IsUniformizer.valuation_zpow_mul_eq_one_iff`).
 -/
 
@@ -224,6 +225,12 @@ theorem IsUniformizer.coe_normalizedAbsoluteValue_zpow {ϖ : Kˣ} (hϖ : IsUnifo
     ((normalizedAbsoluteValue K ((ϖ ^ m : Kˣ) : K) : ℚ≥0) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ (-m) := by
   rw [coe_normalizedAbsoluteValue_eq_zpow,
     normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def ϖ).1 hϖ), toAdd_ofAdd]
+
+/-- For a uniformizer `ϖ`, `ϖ ^ m` lies in `𝒪[K]` exactly when `m` is nonnegative. -/
+theorem IsUniformizer.zpow_mem_integer_iff {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) {m : ℤ} :
+    ((ϖ ^ m : Kˣ) : K) ∈ 𝒪[K] ↔ 0 ≤ m := by
+  rw [Valuation.mem_integer_iff, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.valuation_eq,
+    zpow_le_one_iff_right_of_lt_one₀ uniformizer_pos uniformizer_lt_one]
 
 /-- For a uniformizer `ϖ`, `ϖ ^ m x` is a unit of `𝒪[K]` exactly when `x` has valuation
 `uniformizer K ^ (-m)`. -/

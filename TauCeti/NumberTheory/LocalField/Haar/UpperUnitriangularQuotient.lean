@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Data.NNRat.BigOperators
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.SpecificLimits.BilateralGeometric
 import TauCeti.Data.Int.Sign
+import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
+import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.Character
+import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -22,15 +28,17 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 Let `F` be a nonarchimedean local field with uniformizer `π`, `K = GL_m(𝒪[F])`, and `N` the group of
 upper unitriangular matrices. By the Iwasawa decomposition, `N \ GL_m(F)` is the union of the
-compact cells `N π^a K`, for `a ∈ ℤ^m` and `π^a = diag(π^{a₁}, …, π^{a_m})`. This file bounds the
-measure of the cells for a `GL_m(F)`-invariant measure and deduces a criterion for the finiteness of
-integrals over `N \ GL_m(F)`.
+compact cells `N π^a K`, for `a ∈ ℤ^m` and `π^a = diag(π^{a₁}, …, π^{a_m})`. This file computes the
+measure of the cells for a `GL_m(F)`-invariant measure, writes the integral of a function that is
+constant on the cells as a sum over `ℤ^m`, and proves a criterion for the finiteness of integrals
+over `N \ GL_m(F)`.
 
-The measure of `N π^a K` is a constant times `∏_{i < j} |π| ^ (aⱼ - aᵢ)`, the inverse of the value
-at `π^a` of the modular character `b ↦ |det Ad b|` of the Borel subgroup. The bound here,
-`C ^ (∑ᵢ |aᵢ|)`, is weaker. It only uses the invariance: a compact set containing all `π^e K`, for
-`e` with entries `-1`, `0` and `1`, is covered by finitely many translates `K g`, so the measure of
-`N π^{a + e} K` is at most a constant times that of `N π^a K`.
+The measure of `N π^a K` is that of `N K` times `∏_{i < j} |π| ^ (aⱼ - aᵢ)`, the inverse of the
+value at `π^a` of the modular character `b ↦ |det Ad b|` of the Borel subgroup. The criterion for
+finiteness only needs the weaker bound `C ^ (∑ᵢ |aᵢ|)`, which follows directly from the invariance,
+for any `σ`-algebra on `GL_m(F)`: a compact set containing all `π^e K`, for `e` with entries `-1`,
+`0` and `1`, is covered by finitely many translates `K g`, so the measure of `N π^{a + e} K` is at
+most a constant times that of `N π^a K`.
 
 ## Main definitions
 
@@ -40,6 +48,13 @@ at `π^a` of the modular character `b ↦ |det Ad b|` of the Borel subgroup. The
 
 * `TauCeti.UpperUnitriangularQuotient.iUnion_iwasawaCell`: the cells cover `N \ GL_m(F)`.
 * `TauCeti.UpperUnitriangularQuotient.pairwise_disjoint_iwasawaCell`: different cells are disjoint.
+* `TauCeti.UpperUnitriangularQuotient.isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top`: an
+  invariant measure that is finite on one cell is finite on compact sets.
+* `TauCeti.UpperUnitriangularQuotient.measure_iwasawaCell`,
+  `TauCeti.UpperUnitriangularQuotient.measureReal_iwasawaCell_fin`: the measure of the cells.
+* `TauCeti.UpperUnitriangularQuotient.integrable_iff_summable_iwasawaCell`,
+  `TauCeti.UpperUnitriangularQuotient.hasSum_integral_iwasawaCell`: integration of functions that
+  are constant on the cells.
 * `TauCeti.UpperUnitriangularQuotient.exists_forall_measure_iwasawaCell_le`: the growth of the
   measure of the cells.
 * `TauCeti.UpperUnitriangularQuotient.exists_forall_lintegral_lt_top_of_lt`: a function on
@@ -113,6 +128,122 @@ theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
     (toAdd_normalizedValuation_eq_iff_valuation_eq _ _).2 hv
 
 variable [MeasurableSpace (GL m F)]
+
+/-! ### The measure of the cells and integration over them -/
+
+section Measure
+
+/-- For a `GL_m(F)`-invariant measure on `N \ GL_m(F)`, if one of the cells has finite measure, then
+so have all compact sets. -/
+theorem isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top {π : Fˣ} {a : m → ℤ}
+    {ρ : Measure (UpperUnitriangularQuotient m F)}
+    [SMulInvariantMeasure (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) ρ]
+    (h : ρ (iwasawaCell π a) ≠ ∞) : IsFiniteMeasureOnCompacts ρ := by
+  have hopen : IsOpen (iwasawaCell (F := F) π a) := by
+    rw [iwasawaCell, ← Set.image_image (Quotient.mk _), Set.image_mul_left]
+    exact isOpenMap_quotient_mk'_mul _
+      ((isOpen_integralGL_integer F m).preimage (continuous_const_mul _))
+  have : ContinuousConstSMul (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) :=
+    ⟨fun g ↦ isQuotientMap_quot_mk.continuous_iff.2
+      (continuous_quot_mk.comp (continuous_const_smul g))⟩
+  have : MulAction.IsPretransitive (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) := by
+    refine ⟨fun p q ↦ ?_⟩
+    induction p, q using Quotient.inductionOn₂ with | _ g g'
+    exact ⟨.op (g⁻¹ * g'), by simp [MulAction.orbitRel.Quotient.smul_mk]⟩
+  have := isLocallyFiniteMeasure_of_smulInvariant (GL m F)ᵐᵒᵖ hopen
+    ⟨_, Set.mem_image_of_mem _ (one_mem _)⟩ h
+  infer_instance
+
+variable [BorelSpace (GL m F)]
+
+/-- **The measure of the cells.** For a `GL_m(F)`-invariant measure on `N \ GL_m(F)`, the measure
+of `N π^a K` is `|∏_{i < j} π^{aᵢ - aⱼ}|⁻¹` times that of `N K`. If the measure is not finite on
+compact sets, then both are infinite. -/
+theorem measure_iwasawaCell (π : Fˣ) (a : m → ℤ) (ρ : Measure (UpperUnitriangularQuotient m F))
+    [SMulInvariantMeasure (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) ρ] :
+    ρ (iwasawaCell π a) = ((normalizedAbsoluteValue F
+      (borelModulusChar (MonoidHom.id Fˣ) fun i ↦ π ^ a i : Fˣ) : ℝ≥0) : ℝ≥0∞)⁻¹ *
+        ρ (iwasawaCell π 0) := by
+  have hc : ((normalizedAbsoluteValue F
+      (borelModulusChar (MonoidHom.id Fˣ) fun i ↦ π ^ a i : Fˣ) : ℝ≥0) : ℝ≥0∞)⁻¹ ≠ 0 := by simp
+  by_cases hρ : IsFiniteMeasureOnCompacts ρ
+  swap
+  · rw [of_not_not (mt isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top hρ),
+      of_not_not (mt isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top hρ),
+      ENNReal.mul_top hc]
+  have hcell (b : m → ℤ) : iwasawaCell π b = Quotient.mk _ ''
+      (GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) • (integralGL 𝒪[F] F m : Set (GL m F))) := by
+    ext q
+    simp [mem_iwasawaCell, Set.mem_smul_set]
+  have h := Subgroup.measure_image_smul_eq_mulEquivHaarChar_inv_mul (upperUnitriangularGroup m F) ρ
+    (by simp [GeneralLinearGroup.modularCharacter_eq_one])
+    ⟨_, UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ a i⟩ (integralGL 𝒪[F] F m)
+  rw [mulEquivHaarChar_normalizerConj_eq_conjModulus,
+    conjModulus_upperUnitriangularGroup_diagonal] at h
+  rw [hcell, hcell, h]
+  simp
+
+/-- **The measure of the cells for `GLₙ`**: with the coordinates numbered `0, …, n - 1` and `q` the
+order of the residue field, the measure of `N π^a K` is `q ^ (∑ᵢ (n - 1 - 2 i) aᵢ)` times that of
+`N K`. -/
+theorem measureReal_iwasawaCell_fin {n : ℕ} [MeasurableSpace (GL (Fin n) F)]
+    [BorelSpace (GL (Fin n) F)] {π : Fˣ} (hπ : IsUniformizer F π) (a : Fin n → ℤ)
+    (ρ : Measure (UpperUnitriangularQuotient (Fin n) F))
+    [SMulInvariantMeasure (GL (Fin n) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin n) F) ρ] :
+    ρ.real (iwasawaCell π a) =
+      (Nat.card 𝓀[F] : ℝ) ^ (∑ i : Fin n, ((n : ℤ) - 1 - 2 * (i : ℤ)) * a i) *
+        ρ.real (iwasawaCell π 0) := by
+  have hq : (Nat.card 𝓀[F] : ℝ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
+  rw [measureReal_def, measure_iwasawaCell, normalizedAbsoluteValue_borelModulusChar,
+    ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.coe_toReal, measureReal_def]
+  congr 1
+  have hcast (x : ℚ≥0) : ((x : ℝ≥0) : ℝ) = x := map_nnratCast NNReal.toRealHom x
+  rw [hcast, NNRat.cast_prod, ← Finset.prod_inv_distrib,
+    ← Finset.prod_zpow_eq_zpow_sum_of_isUnit _ hq.isUnit]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [NNRat.cast_zpow, hπ.coe_normalizedAbsoluteValue_zpow, ← _root_.zpow_mul, ← _root_.zpow_neg]
+  congr 1
+  ring
+
+variable {E : Type*} [NormedAddCommGroup E] {f : UpperUnitriangularQuotient m F → E}
+  {c : (m → ℤ) → E}
+
+/-- A function on `N \ GL_m(F)` that is constant on the cells, with value `c a` on that of `a`, is
+integrable exactly when the sum of `‖c a‖`, weighted by the measures of the cells, converges. -/
+theorem integrable_iff_summable_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π)
+    (ρ : Measure (UpperUnitriangularQuotient m F)) [IsFiniteMeasureOnCompacts ρ]
+    (hf : ∀ a, ∀ q ∈ iwasawaCell π a, f q = c a) :
+    Integrable f ρ ↔ Summable fun a ↦ ρ.real (iwasawaCell π a) * ‖c a‖ := by
+  have hmeas (a : m → ℤ) := (isCompact_iwasawaCell (F := F) π a).measurableSet
+  have hon (a : m → ℤ) : IntegrableOn f (iwasawaCell π a) ρ :=
+    (integrableOn_const (isCompact_iwasawaCell π a).measure_lt_top.ne).congr_fun
+      (fun q hq ↦ (hf a q hq).symm) (hmeas a)
+  have hint (a : m → ℤ) : ∫ q in iwasawaCell π a, ‖f q‖ ∂ρ = ρ.real (iwasawaCell π a) * ‖c a‖ := by
+    rw [setIntegral_congr_fun (g := fun _ ↦ ‖c a‖) (hmeas a)
+      fun q hq ↦ congrArg norm (hf a q hq), setIntegral_const, smul_eq_mul]
+  rw [← integrableOn_univ, ← iUnion_iwasawaCell hπ]
+  simp only [← hint]
+  exact ⟨fun h ↦ (hasSum_integral_iUnion hmeas (pairwise_disjoint_iwasawaCell hπ) h.norm).summable,
+    integrableOn_iUnion_of_summable_integral_norm hon⟩
+
+/-- **Integration over the Iwasawa decomposition.** The integral over `N \ GL_m(F)` of an integrable
+function that is constant on the cells, with value `c a` on that of `a`, is the sum of the `c a`,
+weighted by the measures of the cells. -/
+theorem hasSum_integral_iwasawaCell [NormedSpace ℝ E] [CompleteSpace E] {π : Fˣ}
+    (hπ : IsUniformizer F π)
+    (ρ : Measure (UpperUnitriangularQuotient m F))
+    (hf : ∀ a, ∀ q ∈ iwasawaCell π a, f q = c a) (hi : Integrable f ρ) :
+    HasSum (fun a ↦ ρ.real (iwasawaCell π a) • c a) (∫ q, f q ∂ρ) := by
+  have hmeas (a : m → ℤ) := (isCompact_iwasawaCell (F := F) π a).measurableSet
+  have h := hasSum_integral_iUnion hmeas (pairwise_disjoint_iwasawaCell hπ)
+    (hi.integrableOn (μ := ρ))
+  rw [iUnion_iwasawaCell hπ, setIntegral_univ] at h
+  refine h.congr_fun fun a ↦ ?_
+  rw [setIntegral_congr_fun (hmeas a) (hf a), setIntegral_const]
+
+end Measure
+
+/-! ### A criterion for finite integrals -/
 
 /-- **Growth of the measure of the cells.** For a `GL_m(F)`-invariant measure on `N \ GL_m(F)`, the
 measure of the cell of `a` is at most `B ^ N` times that of the cell of `0`, if `|aᵢ| ≤ N` for
