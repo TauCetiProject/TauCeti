@@ -7,8 +7,13 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.Condensation.SubexponentialMass
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.Asymptotics.RegularVariation.Series
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Regularly varying mass functions on `ℕ`
@@ -23,10 +28,13 @@ letter: such statements need the ratios of individual masses, which the tails do
 The masses then form a regularly varying sequence with index `-(1 + θ)`, and conversely every
 measure whose masses form such a sequence arises in this way. So the uniform convergence theorem
 and Potter's bounds apply to the ratios `p j / p k`. A probability law with regularly varying masses
-is subexponential.
+is subexponential. For `θ > 0` the tail `μ (k, ∞)` is comparable with the single mass `p k`, being
+asymptotic to `k p k / θ`, and the moments of order `r` are finite for `r < θ` and infinite for
+`r > θ`.
 
-The definition and the statements on ratios of masses are for an arbitrary measure on `ℕ` and an
-arbitrary real `θ`. Only subexponentiality asks for total mass `1`.
+The definition and the statements on ratios of masses and on tails are for an arbitrary measure on
+`ℕ` and an arbitrary real `θ`. Subexponentiality asks for total mass `1`, and finiteness of the
+moments asks for finite masses at all integers, that is, for `μ` to be σ-finite.
 
 ## Main definitions
 
@@ -49,6 +57,13 @@ arbitrary real `θ`. Only subexponentiality asks for total mass `1`.
   `j ≥ k`.
 * `TauCeti.Condensation.MassRV.of_tendsto_div`: if the ratio of the masses of `ν` and `μ` tends to
   `a ≠ 0`, then `ν` has regularly varying masses with the slow factor `a * L`.
+* `TauCeti.Condensation.MassRV.tendsto_measureReal_Ioi_div_natCast_mul`: for `θ > 0`, the tail
+  `μ (k, ∞)` is asymptotic to `k μ {k} / θ`.
+  `TauCeti.Condensation.MassRV.tendsto_measureReal_Ioi_div_div_mul_rpow`: it is also asymptotic to
+  `L k / (θ k ^ θ)`.
+* `TauCeti.Condensation.MassRV.integrable_rpow` and
+  `TauCeti.Condensation.MassRV.not_integrable_rpow`: `k ↦ k ^ r` is integrable for `r < θ`, when
+  `μ` is σ-finite, and not integrable for `r > θ`.
 * `TauCeti.Condensation.MassRV.longTailedMass` and
   `TauCeti.Condensation.MassRV.subexponentialMass`: regularly varying masses are long-tailed, and
   those of a probability law are subexponential.
@@ -57,7 +72,7 @@ arbitrary real `θ`. Only subexponentiality asks for total mass `1`.
 
 * N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
   Mathematics and its Applications 27, Cambridge University Press, 1987, Theorem 1.5.2 for the
-  uniform convergence and Theorem 1.5.6 for Potter's bounds.
+  uniform convergence, Theorem 1.5.6 for Potter's bounds, and Proposition 1.5.10 for the tails.
 * S. Foss, D. Korshunov and S. Zachary, *An Introduction to Heavy-Tailed and Subexponential
   Distributions*, second edition, Springer (2013), Theorem 4.14 (p. 85), for the dyadic criterion
   behind subexponentiality.
@@ -197,6 +212,95 @@ theorem subexponentialMass [IsProbabilityMeasure μ] (h : MassRV μ θ L) : Sube
   have hmem : (n : ℝ) / j ∈ Set.Icc (1 / 2 : ℝ) 1 :=
     ⟨by rw [le_div_iff₀ hj]; linarith, (div_le_one hj).2 (Nat.cast_le.2 hnj.le)⟩
   exact (inv_mul_le_iff₀ hC0).2 (hn j hnj.le n hmem)
+
+/-! ### Tails and moments -/
+
+/-- **The tail of a regularly varying mass function.** If `MassRV μ θ L` with `θ > 0`, then
+`μ (k, ∞) ∼ k μ {k} / θ`: the ratio of the tail `μ.real (Set.Ioi k)` and `k μ.real {k}` tends to
+`θ⁻¹`. -/
+theorem tendsto_measureReal_Ioi_div_natCast_mul (h : MassRV μ θ L) (hθ : 0 < θ) :
+    Tendsto (fun k : ℕ ↦ μ.real (Set.Ioi k) / (k * μ.real {k})) atTop (𝓝 θ⁻¹) := by
+  set p : ℕ → ℝ := fun k ↦ μ.real {k}
+  have hρ : -(1 + θ) < -1 := by linarith
+  have hs : Summable p := h.isRegularlyVarying.summable_of_natCeil hρ
+  obtain ⟨K, hK⟩ := eventually_atTop.1 h.eventually_pos
+  -- Beyond `K` the masses are positive, hence finite, so for `k ≥ K` the tail is the series of the
+  -- masses beyond `k`.
+  have htail : ∀ k ≥ K, μ.real (Set.Ioi k) = ∑' j, p (j + (k + 1)) := by
+    intro k hk
+    have hfin (x : ℕ) : (Set.Ioi k).indicator (fun x ↦ μ {x}) x ≠ ⊤ := by
+      by_cases hx : x ∈ Set.Ioi k
+      · rw [Set.indicator_of_mem hx]
+        exact (ENNReal.toReal_pos_iff.1 (hK x (hk.trans (Set.mem_Ioi.1 hx).le))).2.ne
+      · simp [hx]
+    have hind : (fun x ↦ ((Set.Ioi k).indicator (fun x ↦ μ {x}) x).toReal) =
+        (Set.Ioi k).indicator p := by
+      ext x
+      by_cases hx : x ∈ Set.Ioi k <;> simp [hx, p, measureReal_def]
+    rw [measureReal_def, ← μ.tsum_indicator_apply_singleton _ .of_discrete,
+      ENNReal.tsum_toReal_eq hfin, hind, ← (hs.indicator _).sum_add_tsum_nat_add (k + 1),
+      Finset.sum_eq_zero fun i hi ↦ Set.indicator_of_notMem
+        (by simpa using Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) _, zero_add]
+    exact tsum_congr fun j ↦ Set.indicator_of_mem (Set.mem_Ioi.2 (by omega)) _
+  -- The series of the masses from `k` on is `p k` plus the tail.
+  have hsplit (k : ℕ) : ∑' j, p (j + k) = p k + ∑' j, p (j + (k + 1)) := by
+    rw [((summable_nat_add_iff k).2 hs).tsum_eq_zero_add, zero_add]
+    exact congrArg (p k + ·) (tsum_congr fun j ↦ by rw [add_right_comm, add_assoc])
+  have hlim := (h.isRegularlyVarying.tendsto_tsum_nat_add_div_of_natCeil
+    (a := fun k ↦ μ.real {k}) hρ).sub tendsto_inv_atTop_nhds_zero_nat
+  rw [show (-(-(1 + θ) + 1))⁻¹ - 0 = θ⁻¹ by ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop K] with k hk
+  rw [htail k hk, hsplit, add_div, div_mul_cancel_right₀ (hK k hk).ne', add_sub_cancel_left]
+
+/-- **The tail against the slow factor.** If `MassRV μ θ L` with `θ > 0`, then
+`μ (k, ∞) ∼ L k / (θ k ^ θ)`. -/
+theorem tendsto_measureReal_Ioi_div_div_mul_rpow (h : MassRV μ θ L) (hθ : 0 < θ) :
+    Tendsto (fun k : ℕ ↦ μ.real (Set.Ioi k) / (L k / (θ * (k : ℝ) ^ θ))) atTop (𝓝 1) := by
+  have hL : ∀ᶠ k : ℕ in atTop, 0 < L k :=
+    tendsto_natCast_atTop_atTop.eventually h.slowlyVarying.eventually_pos
+  have hlim := ((h.tendsto_measureReal_Ioi_div_natCast_mul hθ).mul h.tendsto_div).const_mul θ
+  rw [mul_one, mul_inv_cancel₀ hθ.ne'] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hL, h.eventually_pos, eventually_gt_atTop 0] with k hLk hpk hk
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
+  rw [Real.rpow_add hk', Real.rpow_one]
+  field_simp
+
+/-- **Moments below the parameter.** If `MassRV μ θ L` and `μ` is σ-finite, then `k ↦ k ^ r` is
+integrable with respect to `μ` for every real `r < θ`. -/
+theorem integrable_rpow [SigmaFinite μ] (h : MassRV μ θ L) {r : ℝ} (hr : r < θ) :
+    Integrable (fun k : ℕ ↦ (k : ℝ) ^ r) μ := by
+  have hint := integrable_sum_dirac_iff (f := fun k : ℕ ↦ (k : ℝ) ^ r) (x := fun k ↦ k)
+    (c := fun k ↦ μ {k}) fun _ ↦ measure_singleton_lt_top.ne
+  rw [μ.sum_smul_dirac] at hint
+  refine hint.2 ?_
+  have hε : 0 < (θ - r) / 2 := by linarith
+  refine Summable.of_norm_bounded_eventually_nat
+    (Real.summable_nat_rpow.2 (show -(1 + θ) + (θ - r) / 2 + r < -1 by linarith)) ?_
+  filter_upwards [h.isRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil
+    (a := fun k : ℕ ↦ μ.real {k}) hε, eventually_gt_atTop 0] with k hk hk0
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk0
+  rw [Real.rpow_add hk', ← measureReal_def, Real.norm_of_nonneg (by positivity),
+    Real.norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_right hk.2 (by positivity)
+
+/-- **Moments above the parameter.** If `MassRV μ θ L`, then `k ↦ k ^ r` is not integrable with
+respect to `μ` for any real `r > θ`. -/
+theorem not_integrable_rpow (h : MassRV μ θ L) {r : ℝ} (hr : θ < r) :
+    ¬ Integrable (fun k : ℕ ↦ (k : ℝ) ^ r) μ := by
+  intro hi
+  have hε : 0 < (r - θ) / 2 := by linarith
+  have hs : Summable fun k : ℕ ↦ (k : ℝ) ^ (-(1 + θ) - (r - θ) / 2 + r) := by
+    refine Summable.of_norm_bounded_eventually_nat
+      (summable_measureReal_mul_norm_of_integrable hi) ?_
+    filter_upwards [h.isRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil
+      (a := fun k : ℕ ↦ μ.real {k}) hε, eventually_gt_atTop 0] with k hk hk0
+    have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk0
+    rw [Real.rpow_add hk', Real.norm_of_nonneg (by positivity),
+      Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_right hk.1 (by positivity)
+  linarith [Real.summable_nat_rpow.1 hs]
 
 end MassRV
 
