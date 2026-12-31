@@ -25,10 +25,11 @@ fixed by `K`, the subgroup `K` is compact, and the matrix coefficients of `l` gi
 map from `ρ` to the permutation representation on `G ⧸ K`
 (`Representation.cosetMatrixCoefficient`).
 
-Suppose moreover that `G` has a compact open subgroup. Then such `K` and `l` exist if `ρ` is
-irreducible, and the map has a left inverse `[g K] ↦ ρ(g) v` for a suitable vector `v` fixed by `K`.
-So `ρ` is a direct summand of the permutation representation on `G ⧸ K`, which is projective. The
-smooth dual of `ρ` is again irreducible and compact, and therefore `ρ` is injective as well.
+Suppose moreover that the compact open subgroups of `G` form a neighbourhood basis of `1`. Then
+such `K` and `l` exist if `ρ` is irreducible, and the map has a left inverse `[g K] ↦ ρ(g) v` for a
+suitable vector `v` fixed by `K`. So `ρ` is a direct summand of the permutation representation on
+`G ⧸ K`, which is projective. The smooth dual of `ρ` is again irreducible and compact, and therefore
+`ρ` is injective as well.
 
 ## Main results
 
@@ -37,7 +38,7 @@ smooth dual of `ρ` is again irreducible and compact, and therefore `ρ` is inje
 * `TauCeti.SmoothRep.projective_of_hasCompactMatrixCoefficients` and
   `TauCeti.SmoothRep.injective_of_hasCompactMatrixCoefficients`: an irreducible compact
   representation over a star-ordered field is projective and injective among the smooth
-  representations, if the group has a compact open subgroup.
+  representations, if the compact open subgroups form a neighbourhood basis of `1`.
 
 ## References
 
@@ -115,30 +116,19 @@ namespace TauCeti.SmoothRep
 variable {𝕜 : Type u} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [StarOrderedRing 𝕜]
   {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
-variable (𝕜) in
-/-- A star-ordered field has characteristic zero, so every compact open subgroup has invertible
-pro-order in it. -/
-private theorem hasUnitProOrder_of_isCompact {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) :
-    HasUnitProOrder 𝕜 U₀ :=
-  have : CompactSpace U₀ := isCompact_iff_compactSpace.1 hU₀
-  have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
-  have : SeparatelyContinuousMul U₀ := (U₀ : Subgroup G).toSubmonoid.separatelyContinuousMul
-  hasUnitProOrder_of_algebra 𝕜
-
 /-- **An irreducible compact representation over a star-ordered field**, for instance over `ℚ`, `ℝ`
-or `ℂ`, **is projective** in the category of smooth representations, if `G`
-has a compact open subgroup. -/
-theorem projective_of_hasCompactMatrixCoefficients {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G)) (W : SmoothRep.{max u v} 𝕜 G)
-    [HasCompactMatrixCoefficients W.obj.ρ] [W.obj.ρ.IsIrreducible] :
-    CategoryTheory.Projective W := by
-  have hA := hasUnitProOrder_of_isCompact 𝕜 hU₀
+or `ℂ`, **is projective** in the category of smooth representations, if the
+compact open subgroups of `G` form a neighbourhood basis of `1`. -/
+theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
+    (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
+    [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective W := by
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   -- The smooth dual is irreducible, so it contains a nonzero linear form.
-  have := (IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hU₀ hA).nontrivial
+  have := (IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG).nontrivial
   obtain ⟨⟨l, hls⟩, hl0⟩ := exists_ne (0 : W.obj.ρ.dual.smoothVectors.toSubmodule)
   obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hls
-  obtain ⟨K, ⟨hK, hKu⟩, hKU⟩ := hA.exists_openSubgroup_le hU₀ U
+  obtain ⟨K, hK, hKu, hKU⟩ := hG.exists_le U
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hKl : (K : Subgroup G) ≤ W.obj.ρ.dual.stabilizer l := fun _ hx ↦ hU (hKU hx)
   obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K
@@ -150,31 +140,29 @@ theorem projective_of_hasCompactMatrixCoefficients {U₀ : OpenSubgroup G}
       retract := ObjectProperty.hom_ext _ (Rep.hom_ext h) }
   exact r.projective
 
-private theorem projective_smoothDualObj {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G)) (W : SmoothRep.{max u v} 𝕜 G)
-    [HasCompactMatrixCoefficients W.obj.ρ] [W.obj.ρ.IsIrreducible] :
-    CategoryTheory.Projective (smoothDualObj.{v} W) := by
-  have hA := hasUnitProOrder_of_isCompact 𝕜 hU₀
+private theorem projective_smoothDualObj (hG : HasCofinalUnitProOrder 𝕜 G)
+    (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
+    [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective (smoothDualObj.{v} W) := by
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have hW : IsAdmissible W.obj.ρ :=
     HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   have : HasCompactMatrixCoefficients (smoothDualObj.{v} W).obj.ρ :=
     HasCompactMatrixCoefficients.smoothDual (ρ := W.obj.ρ) hU₀ hA
   have : (smoothDualObj.{v} W).obj.ρ.IsIrreducible :=
-    IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hU₀ hA
-  exact projective_of_hasCompactMatrixCoefficients hU₀ (smoothDualObj.{v} W)
+    IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG
+  exact projective_of_hasCompactMatrixCoefficients hG (smoothDualObj.{v} W)
 
 /-- **An irreducible compact representation over a star-ordered field**, for instance over `ℚ`, `ℝ`
-or `ℂ`, **is injective** in the category of smooth representations, if `G`
-has a compact open subgroup. -/
-theorem injective_of_hasCompactMatrixCoefficients {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G)) (W : SmoothRep.{max u v} 𝕜 G)
-    [HasCompactMatrixCoefficients W.obj.ρ] [W.obj.ρ.IsIrreducible] :
-    CategoryTheory.Injective W := by
-  have hA := hasUnitProOrder_of_isCompact 𝕜 hU₀
+or `ℂ`, **is injective** in the category of smooth representations, if the
+compact open subgroups of `G` form a neighbourhood basis of `1`. -/
+theorem injective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
+    (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
+    [W.obj.ρ.IsIrreducible] : CategoryTheory.Injective W := by
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
-  have := projective_smoothDualObj hU₀ W
+  have := projective_smoothDualObj hG W
   -- `W` is admissible, so it is isomorphic to its smooth bidual.
-  exact .of_iso (smoothBidualIso.{v} hU₀ hA W).symm
+  exact .of_iso (smoothBidualIso.{v} hG W).symm
     (injective_smoothDualObj hU₀ hA (smoothDualObj.{v} W))
 
 end TauCeti.SmoothRep
