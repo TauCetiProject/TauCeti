@@ -16,8 +16,10 @@ This file develops the canonical encoding of rational numbers inside any model o
 arithmetic axioms and `Σ⁰₀` induction, using the quadratic pairing map `L2.pair` [S, II.4.2].
 
 A triple `(a, b, d)` with `0 < d` represents the signed fraction `(a - b) / d` via the nested
-pair code `q = ((a, b), d)` (`L2.RatRep`). Two representatives are equivalent when their
-cross-multiplied expressions agree: `a₁ · d₂ + b₂ · d₁ = a₂ · d₁ + b₁ · d₂` (`L2.RatEq`). A
+pair code `q = ((a, b), d)` (`L2.RatRep`). Two representatives are compared by cross-multiplication:
+`L2.RatEq` (`a₁ · d₂ + b₂ · d₁ = a₂ · d₁ + b₁ · d₂`), `L2.RatLt`
+(`a₁ · d₂ + b₂ · d₁ < a₂ · d₁ + b₁ · d₂`), and `L2.RatLe`
+(`a₁ · d₂ + b₂ · d₁ ≤ a₂ · d₁ + b₁ · d₂`). A
 code `q` is a canonical coded rational (`L2.IsCodedRat`) when it is the `<`-least representative
 in its `L2.RatEq`-equivalence class.
 
@@ -33,6 +35,8 @@ coded rationals forms a coded set (`L2.exists_codedSet_isCodedRat`).
   representative predicate and its `Σ⁰₀` formula.
 * `TauCeti.SecondOrderArithmetic.L2.RatEq` and `L2.ratEqFormula`: cross-multiplied rational
   equivalence predicate and its `Σ⁰₀` formula.
+* `TauCeti.SecondOrderArithmetic.L2.RatLt` and `L2.RatLe`: cross-multiplied strict and non-strict
+  order predicates on signed rational representatives.
 * `TauCeti.SecondOrderArithmetic.L2.IsCodedRat` and `L2.isCodedRatFormula`: canonical coded
   rational predicate and its `Σ⁰₀` formula.
 
@@ -101,6 +105,42 @@ theorem ratEq_symm {N : Type w} [L2.Structure N] {a₁ b₁ d₁ a₂ b₂ d₂ 
     (h : RatEq a₁ b₁ d₁ a₂ b₂ d₂) : RatEq a₂ b₂ d₂ a₁ b₁ d₁ :=
   h.symm
 
+/-- Strict order on signed rational representatives `(a₁ - b₁) / d₁ < (a₂ - b₂) / d₂`, expressed
+without subtraction as `a₁ · d₂ + b₂ · d₁ < a₂ · d₁ + b₁ · d₂` [S, II.4.2]. -/
+def RatLt {N : Type w} [L2.Structure N] (a₁ b₁ d₁ a₂ b₂ d₂ : N) : Prop :=
+  lt (add (mul a₁ d₂) (mul b₂ d₁)) (add (mul a₂ d₁) (mul b₁ d₂))
+
+theorem ratLt_def {N : Type w} [L2.Structure N] (a₁ b₁ d₁ a₂ b₂ d₂ : N) :
+    RatLt a₁ b₁ d₁ a₂ b₂ d₂ ↔ lt (add (mul a₁ d₂) (mul b₂ d₁)) (add (mul a₂ d₁) (mul b₁ d₂)) :=
+  (Iff.rfl)
+
+/-- In a `CompatibleArith` structure, `L2.RatLt` agrees with
+`a₁ * d₂ + b₂ * d₁ < a₂ * d₁ + b₁ * d₂`. -/
+@[simp] theorem ratLt_iff {M : Type w} [Zero M] [One M] [Add M] [Mul M] [LT M]
+    [CompatibleArith M] (a₁ b₁ d₁ a₂ b₂ d₂ : M) :
+    RatLt a₁ b₁ d₁ a₂ b₂ d₂ ↔ a₁ * d₂ + b₂ * d₁ < a₂ * d₁ + b₁ * d₂ := by
+  simp only [ratLt_def, add_eq, mul_eq, lt_iff]
+
+/-- Non-strict order on signed rational representatives `(a₁ - b₁) / d₁ ≤ (a₂ - b₂) / d₂`,
+expressed without subtraction as `a₁ · d₂ + b₂ · d₁ ≤ a₂ · d₁ + b₁ · d₂` [S, II.4.2]. -/
+def RatLe {N : Type w} [L2.Structure N] (a₁ b₁ d₁ a₂ b₂ d₂ : N) : Prop :=
+  le (add (mul a₁ d₂) (mul b₂ d₁)) (add (mul a₂ d₁) (mul b₁ d₂))
+
+theorem ratLe_def {N : Type w} [L2.Structure N] (a₁ b₁ d₁ a₂ b₂ d₂ : N) :
+    RatLe a₁ b₁ d₁ a₂ b₂ d₂ ↔ le (add (mul a₁ d₂) (mul b₂ d₁)) (add (mul a₂ d₁) (mul b₁ d₂)) :=
+  (Iff.rfl)
+
+/-- In a `CompatibleArith` partial order, `L2.RatLe` agrees with
+`a₁ * d₂ + b₂ * d₁ ≤ a₂ * d₁ + b₁ * d₂`. -/
+@[simp] theorem ratLe_iff {M : Type w} [Zero M] [One M] [Add M] [Mul M] [PartialOrder M]
+    [CompatibleArith M] (a₁ b₁ d₁ a₂ b₂ d₂ : M) :
+    RatLe a₁ b₁ d₁ a₂ b₂ d₂ ↔ a₁ * d₂ + b₂ * d₁ ≤ a₂ * d₁ + b₁ * d₂ := by
+  simp only [ratLe_def, add_eq, mul_eq, le_iff]
+
+theorem ratLe_iff_ratLt_or_ratEq {N : Type w} [L2.Structure N] (a₁ b₁ d₁ a₂ b₂ d₂ : N) :
+    RatLe a₁ b₁ d₁ a₂ b₂ d₂ ↔ RatLt a₁ b₁ d₁ a₂ b₂ d₂ ∨ RatEq a₁ b₁ d₁ a₂ b₂ d₂ := by
+  rw [ratLe_def, ratLt_def, ratEq_def, le_def]
+
 /-- `q` is a canonical coded rational if it represents some signed fraction `(a - b) / d` with
 `0 < d` and no strictly smaller code represents an equivalent fraction [S, II.4.2]. -/
 def IsCodedRat {N : Type w} [L2.Structure N] (q : N) : Prop :=
@@ -160,6 +200,16 @@ theorem ratEq_trans {a₁ b₁ d₁ a₂ b₂ d₂ a₃ b₃ d₃ : N} (hd₂ : 
   have hmul : (a₁ * d₃ + b₃ * d₁) * d₂ = (a₃ * d₁ + b₁ * d₃) * d₂ :=
     add_right_cancel hB hI hcancel
   exact mul_right_cancel₀ hB hI hd₂ hmul
+
+/-- `L2.RatLt` is irreflexive in any model of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem ratLt_irrefl (a b d : N) : ¬ RatLt a b d a b d :=
+  lt_irrefl hB hI _
+
+/-- `L2.RatLt` satisfies trichotomy modulo `L2.RatEq` in any model of `basicAxioms` and `Σ⁰₀`
+induction. -/
+theorem ratLt_trichotomy (a₁ b₁ d₁ a₂ b₂ d₂ : N) :
+    RatLt a₁ b₁ d₁ a₂ b₂ d₂ ∨ RatEq a₁ b₁ d₁ a₂ b₂ d₂ ∨ RatLt a₂ b₂ d₂ a₁ b₁ d₁ :=
+  lt_trichotomy hB hI _ _
 
 /-- Two canonical coded rationals representing equivalent triples are equal. -/
 theorem IsCodedRat.eq_of_ratEq {q₁ q₂ a₁ b₁ d₁ a₂ b₂ d₂ : N}
