@@ -41,6 +41,8 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
   of `δ_P`.
 * `Subgroup.val_modulusChar_eq_conjModulus`: over a division semiring, the character for `u = q`
   is the conjugation modulus.
+* `Subgroup.modulusChar_mul_natCast_eq_one`: in a semiring, the character for `u = q` takes the
+  value `n⁻¹` where the conjugation modulus is the inverse of a natural number `n`.
 * `Subgroup.modulusChar_inv`: the character for `u⁻¹` is the inverse of the character for `u`.
 * `Subgroup.unitsMap_comp_modulusChar`: compatibility with changes of coefficients.
 * `Subgroup.modulusChar_apply_eq_one_of_mem`: the character is trivial on the elements of `N` that
@@ -181,6 +183,29 @@ theorem val_modulusChar_eq_conjModulus {K : Type*} [DivisionSemiring K] {u : Kˣ
   have hq₀ : ((q : ℚ≥0).num : K) ≠ 0 := by simp [← hu]
   rw [modulusChar_apply, conjModulus_eq_zpow_modulusExponent hP hq h, Units.val_zpow_eq_zpow_val,
     hu, NNRat.cast_zpow_of_ne_zero _ _ hq₀, NNRat.cast_natCast]
+
+variable (N) in
+/-- If the conjugation modulus of `p` is the inverse of a natural number `n`, then so is the value
+at `p` of the modulus character for `u = q`, in every semiring in which `q` is invertible. -/
+theorem modulusChar_mul_natCast_eq_one {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) {p : P}
+    {n : ℕ} (hn : N.conjModulus (inclusion hP p) * n = 1) :
+    (N.modulusChar hP hq h u p : A) * n = 1 := by
+  obtain ⟨k, hk⟩ := h p
+  have hnk : (n : ℚ≥0) = (q : ℚ≥0) ^ (-k) := by
+    rw [zpow_neg, ← hk]
+    exact eq_inv_of_mul_eq_one_right hn
+  -- `n` is a natural number, so the exponent `-k` is nonnegative.
+  obtain ⟨j, hj⟩ : ∃ j : ℕ, -k = j := Int.eq_ofNat_of_zero_le <| by
+    by_contra! hneg
+    have h₁ : (q : ℚ≥0) ^ (-k) < 1 := zpow_lt_one_of_neg₀ (by exact_mod_cast hq) hneg
+    rw [← hnk, Nat.cast_lt_one] at h₁
+    simp [h₁] at hn
+  obtain rfl : n = q ^ j := by
+    rw [hj, zpow_natCast] at hnk
+    exact_mod_cast hnk
+  have huk : u ^ k * u ^ j = 1 := by
+    rw [← zpow_natCast u j, ← hj, zpow_neg, mul_inv_cancel]
+  simpa [modulusChar_apply_of_conjModulus_eq hP hq h u hk, hu] using congrArg Units.val huk
 
 end SeparatelyContinuousMul
 

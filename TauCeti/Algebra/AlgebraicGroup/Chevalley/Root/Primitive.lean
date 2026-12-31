@@ -30,6 +30,8 @@ positive-root product uniqueness (`TauCeti.Algebra.AlgebraicGroup.Chevalley.Orde
   simple-root operator on `D.lattice` hits a primitive vector.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_isPrimitive_chevalleySystem_apply`: every root vector
   of the Chevalley system maps some lattice vector to a primitive lattice vector.
+* `TauCeti.DynkinType.ChevalleyDatum.exists_repr_integralDividedPower_one_ne_zero`: every root
+  vector of the Chevalley system has a nonzero matrix entry in the weight basis.
 * `ChevalleyDatum.smul_baseChange_kostantRootOperator_chevalleySystem_eq_zero_iff`:
   base-changed root operators of `D` have trivial scalar annihilators over every commutative ring.
 
@@ -104,6 +106,22 @@ theorem exists_isPrimitive_chevalleySystem_apply (γ : Fin t.numRoots) :
   simpa only [LieAlgebra.Basis.rootGenerator_inl] using
     (coe_kostantRootOperator_apply (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
       D.representation D.lattice D.representation_mem_lattice (.inl j) m).symm
+
+/-- **Every root vector of the Chevalley system has a nonzero matrix entry** in the weight basis. -/
+theorem exists_repr_integralDividedPower_one_ne_zero (γ : Fin t.numRoots) :
+    ∃ j k : Fin D.dim, D.basis.repr (integralDividedPower (D.representation
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleySystem ht γ))) D.lattice 1
+      (dividedPower_chevalleySystem_smul_mem D.representation D.lattice
+        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ 1)
+      (D.basis j)) k ≠ 0 := by
+  obtain ⟨m, w, hmw, hw⟩ := D.exists_isPrimitive_chevalleySystem_apply γ
+  by_contra! h
+  refine hw.ne_zero (Subtype.ext ?_)
+  rw [← hmw, ← Module.End.smul_def, ← coe_integralDividedPower_one_apply _ D.lattice
+      (dividedPower_chevalleySystem_smul_mem D.representation D.lattice
+        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator γ 1),
+    D.basis.ext (f₂ := 0) fun j => D.basis.repr.map_eq_zero_iff.mp (Finsupp.ext (h j)),
+    LinearMap.zero_apply]
 
 /-- Every all-root operator on the lattice of a Chevalley datum remains faithful after base change
 to any commutative ring, including nonreduced rings and rings of small characteristic. -/

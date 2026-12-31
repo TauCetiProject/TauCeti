@@ -27,7 +27,9 @@ are the coordinates of a single map in that class (`Module.Basis.exists_memWkpLo
 For maps on `ℂ`, a weak derivative `D` is likewise tested through its two partial derivatives
 `z ↦ D z 1` and `z ↦ D z I`: `TauCeti.memWkpLoc_succ_iff_apply_one_apply_I` characterises
 `W^{k+1,q}_loc(U)` by local `L^q` membership and these two partial derivatives lying in
-`W^{k,q}_loc(U)`, for an arbitrary codomain.
+`W^{k,q}_loc(U)`, for an arbitrary codomain. In the other direction,
+`TauCeti.exists_hasWeakFDerivOn_eLpNorm_le_add` assembles a weak derivative, with an `L^q` bound,
+from weak derivatives along `1` and `I`.
 
 On an open set, the precise representative of a locally `Lᵖ` map is reconstructed from the
 precise representatives of its coordinates wherever these are continuous
@@ -129,6 +131,40 @@ theorem MemLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn {ξ : ℂ → V} {D : ℂ →
   refine memWkpLoc_succ_iff.2 ⟨hξ, D, hD, ?_⟩
   rw [ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM D]
   exact (h1.clm_comp _).add (hI.clm_comp _)
+
+/-- **A weak derivative from two weak partial derivatives.** If `u` on an open set of `ℂ` has weak
+derivatives `g₁` and `gI` along `1` and `I`, then it has a weak Fréchet
+derivative there, whose `L^q` norm is at most the sum of the `L^q` norms of `g₁` and `gI`. -/
+theorem exists_hasWeakFDerivOn_eLpNorm_le_add [Fact (1 ≤ q)] {W : Opens ℂ} {u g₁ gI : ℂ → V}
+    (hg₁ : HasWeakLineDerivOn volume W u g₁ 1) (hgI : HasWeakLineDerivOn volume W u gI I) :
+    ∃ D : ℂ → ℂ →L[ℝ] V, HasWeakFDerivOn volume W u D ∧
+      eLpNorm D q (volume.restrict W) ≤
+        eLpNorm g₁ q (volume.restrict W) + eLpNorm gI q (volume.restrict W) := by
+  have := hg₁.completeSpace
+  let D : ℂ → ℂ →L[ℝ] V := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
+  have hD1 (z : ℂ) : D z 1 = g₁ z := by simp [D]
+  have hDI (z : ℂ) : D z I = gI z := by simp [D]
+  refine ⟨D, Complex.basisOneI.hasWeakFDerivOn_of_forall hg₁.locallyIntegrableOn fun i => ?_, ?_⟩
+  · fin_cases i
+    · simpa [hD1] using hg₁
+    · simpa [hDI] using hgI
+  · have hm₁ := hg₁.locallyIntegrableOn_deriv.aestronglyMeasurable
+    have hmI := hgI.locallyIntegrableOn_deriv.aestronglyMeasurable
+    have hmD : AEStronglyMeasurable D (volume.restrict W) :=
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ V reCLM).continuous.comp_aestronglyMeasurable
+        hm₁).add
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ V imCLM).continuous.comp_aestronglyMeasurable
+        hmI)
+    calc eLpNorm D q (volume.restrict W)
+        ≤ eLpNorm (fun z => ‖g₁ z‖ + ‖gI z‖) q (volume.restrict W) := by
+          refine eLpNorm_mono_real hmD fun z => ?_
+          refine (norm_add_le _ _).trans_eq ?_
+          simp [ContinuousLinearMap.norm_smulRight_apply]
+      _ ≤ eLpNorm (fun z => ‖g₁ z‖) q (volume.restrict W) +
+          eLpNorm (fun z => ‖gI z‖) q (volume.restrict W) :=
+          eLpNorm_add_le (f := fun z => ‖g₁ z‖) (g := fun z => ‖gI z‖) Fact.out
+      _ = eLpNorm g₁ q (volume.restrict W) + eLpNorm gI q (volume.restrict W) := by
+          rw [eLpNorm_norm _ hm₁, eLpNorm_norm _ hmI]
 
 /-- **Local Sobolev classes through partial derivatives.** A map lies in `W^{k+1,q}_loc(U)`
 exactly when it is locally `L^q` on `U` and has a weak derivative on the interior of `U` whose

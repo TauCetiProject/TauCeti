@@ -42,8 +42,12 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
   along increasing nets of positive elements of a lower semicontinuous trace.
 * `LowerSemicontinuousOn.comp_abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
+* `LowerSemicontinuousOn.comp_nonUnitalStarAlgHom`: lower semicontinuity on the positive cone
+  is preserved by pullback along star homomorphisms.
 * `TauCeti.IsTrace.isSemifinite_of_lt_top`, `TauCeti.isDenselyDefined_of_lt_top`: traces finite
   on `B₊` are semifinite and densely defined.
+* `TauCeti.IsDenselyDefined.mono`, `TauCeti.IsDenselyDefined.const_mul`: density passes to maps
+  with a larger finite part and to finite multiples.
 
 ## References
 
@@ -82,6 +86,19 @@ theorem isDenselyDefined_iff : IsDenselyDefined τ ↔ {x : B | 0 ≤ x} ⊆ clo
   Iff.rfl
 
 omit [StarOrderedRing B] in
+/-- A map whose finite part contains that of a densely defined map is densely defined. -/
+theorem IsDenselyDefined.mono {σ : B → ℝ≥0∞} (hτ : IsDenselyDefined τ)
+    (h : finitePart τ ⊆ finitePart σ) : IsDenselyDefined σ :=
+  hτ.trans (closure_mono h)
+
+omit [StarOrderedRing B] in
+/-- A multiple `c τ` of a densely defined map by `c ∈ [0, ∞)` is densely defined. -/
+theorem IsDenselyDefined.const_mul (hd : IsDenselyDefined τ) (c : ℝ≥0) :
+    IsDenselyDefined fun x ↦ (c : ℝ≥0∞) * τ x :=
+  hd.mono fun _ hx ↦ mem_finitePart.2
+    ⟨(mem_finitePart.1 hx).1, ENNReal.mul_lt_top ENNReal.coe_lt_top (mem_finitePart.1 hx).2⟩
+
+omit [StarOrderedRing B] in
 /-- A trace finite on `B₊` is densely defined. -/
 theorem isDenselyDefined_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) : IsDenselyDefined τ :=
   fun x hx ↦ subset_closure (mem_finitePart.2 ⟨hx, hfin x hx⟩)
@@ -98,6 +115,16 @@ theorem _root_.LowerSemicontinuousOn.comp_abs_nnrpow
 theorem lowerSemicontinuous_star_mul_self (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
     LowerSemicontinuous fun x : B ↦ τ (star x * x) := by
   simpa only [CFC.abs_nnrpow_two] using hlsc.comp_abs_nnrpow 2
+
+open scoped _root_.CStarAlgebra in
+/-- The pullback `τ ∘ φ` of a map lower semicontinuous on `B₊` along a star homomorphism of
+C⋆-algebras is lower semicontinuous on `A₊`. -/
+theorem _root_.LowerSemicontinuousOn.comp_nonUnitalStarAlgHom {A F : Type*}
+    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [FunLike F A B]
+    [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+    (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (φ : F) :
+    LowerSemicontinuousOn (τ ∘ φ) {x : A | 0 ≤ x} :=
+  hlsc.comp (map_continuous φ).continuousOn fun _ hx ↦ map_nonneg φ hx
 
 namespace IsTrace
 

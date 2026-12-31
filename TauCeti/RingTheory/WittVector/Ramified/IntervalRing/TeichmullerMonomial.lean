@@ -153,6 +153,11 @@ theorem algebraMap_self_pow_mul_teichmullerMonomial (n : ℕ) (i : ℤ) (a : A) 
   | succ n ih =>
     rw [pow_succ', mul_assoc, ih, algebraMap_self_mul_teichmullerMonomial, Nat.cast_succ, add_assoc]
 
+/-- Multiplication by an integer power `πⁿ` raises the exponent of `π` in a monomial by `n`. -/
+theorem intervalRingUniformizer_zpow_mul_teichmullerMonomial (n i : ℤ) (a : A) :
+    ((u ^ n : Bˣ) : B) * t i a = t (n + i) a := by
+  rw [← teichmullerMonomial_one_right, teichmullerMonomial_mul_teichmullerMonomial, one_mul]
+
 /-- For `n : ℕ`, the monomial `πⁿ [a]` is the bounded vector `V ^ n [a ^ (qⁿ)]`. -/
 theorem teichmullerMonomial_natCast (n : ℕ) (a : A) :
     t n a = algebraMap Wᵇ B ((V ^ n) (τ (a ^ q ^ n))) := by

@@ -25,6 +25,8 @@ As in `TauCeti.IsNondegenerate`, an `H`-module is a module over the unitization 
 ## Main definitions
 
 * `TauCeti.IsNondegenerate.moduleOfLeftAction U hM`: the action of `U` on `M`.
+* `TauCeti.IsNondegenerate.leftActionAlgHom U hM`: the same action as a homomorphism of algebras
+  `U → End_A(M)`.
 
 ## Main results
 
@@ -158,5 +160,47 @@ theorem map_moduleOfLeftAction_smul {N : Type*} [AddCommMonoid N] [Module (Uniti
     f (u • m) = u • f m := by
   rw [hM.moduleOfLeftAction_smul u (hM.localUnit_smul m), hf,
     hN.moduleOfLeftAction_smul u (e := hM.localUnit m) (by rw [← hf, localUnit_smul])]
+
+section AlgHom
+
+variable [Module A M] [IsScalarTower A (Unitization A H) M] (U) [Algebra A U] [IsScalarTower A U H]
+
+/-- The action of an `A`-algebra `U` on a nondegenerate `H`-module `M`, as a homomorphism of
+algebras `U → End_A(M)`. It is the action of `TauCeti.IsNondegenerate.moduleOfLeftAction`. -/
+noncomputable def leftActionAlgHom (hM : IsNondegenerate A H M) : U →ₐ[A] Module.End A M :=
+  letI := hM.moduleOfLeftAction U
+  haveI := hM.isScalarTower_moduleOfLeftAction (U := U)
+  Algebra.lsmul A A M
+
+variable {U}
+
+/-- `leftActionAlgHom` is the scalar multiplication of `moduleOfLeftAction`. -/
+theorem leftActionAlgHom_apply (hM : IsNondegenerate A H M) (u : U) (m : M) :
+    letI := hM.moduleOfLeftAction U
+    hM.leftActionAlgHom U u m = u • m :=
+  (rfl)
+
+/-- `u` acts on `m` as `u e ∈ H`, for any `e ∈ H` that fixes `m`. -/
+theorem leftActionAlgHom_apply_of_smul_eq (hM : IsNondegenerate A H M) (u : U) {e : H} {m : M}
+    (he : (e : Unitization A H) • m = m) :
+    hM.leftActionAlgHom U u m = ((u • e : H) : Unitization A H) • m := by
+  rw [leftActionAlgHom_apply, hM.moduleOfLeftAction_smul u he]
+
+/-- `u (x m) = (u x) m` for `x ∈ H`. -/
+@[simp]
+theorem leftActionAlgHom_apply_inr_smul (hM : IsNondegenerate A H M) (u : U) (x : H) (m : M) :
+    hM.leftActionAlgHom U u ((x : Unitization A H) • m) = ((u • x : H) : Unitization A H) • m := by
+  rw [leftActionAlgHom_apply, moduleOfLeftAction_smul_inr_smul]
+
+/-- A map between nondegenerate modules that commutes with the action of `H` commutes with the
+action of `U`. The map need not be additive. -/
+theorem map_leftActionAlgHom {N : Type*} [AddCommMonoid N] [Module (Unitization A H) N]
+    [Module A N] [IsScalarTower A (Unitization A H) N] (hM : IsNondegenerate A H M)
+    (hN : IsNondegenerate A H N) (f : M → N)
+    (hf : ∀ (x : H) (m : M), f ((x : Unitization A H) • m) = (x : Unitization A H) • f m)
+    (u : U) (m : M) : f (hM.leftActionAlgHom U u m) = hN.leftActionAlgHom U u (f m) := by
+  rw [leftActionAlgHom_apply, leftActionAlgHom_apply, hM.map_moduleOfLeftAction_smul hN f hf]
+
+end AlgHom
 
 end TauCeti.IsNondegenerate

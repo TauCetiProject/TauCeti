@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Hilbertian.Basic
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.Data.Multiset.Map
 
 /-!
@@ -230,19 +231,8 @@ private theorem irreducible_specialize_of_forall_eval_minpoly_ne_zero {f : (RatF
   -- Some coefficient of `Q` lies outside `K(T)`, since `f` is irreducible.
   obtain ⟨k, hk⟩ : ∃ k, (J.map fun y ↦ X - C y).prod.coeff k ∉ φ.range := by
     by_contra! hall
-    obtain ⟨P, hP⟩ := (lifts_iff_coeff_lifts _).mpr fun k ↦ RingHom.mem_range.mp (hall k)
-    rw [coe_mapRingHom] at hP
-    have hPdeg : P.natDegree = h.natDegree := by
-      rw [← natDegree_map φ, hP, natDegree_multiset_prod_X_sub_C_eq_card, hcardJ]
-    obtain ⟨u, hu⟩ : P ∣ f := by
-      rw [← map_dvd_map' φ, hP, hfsplit.eq_prod_roots]
-      exact (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map hJ)).mul_left _
-    have hfdeg : f.natDegree = P.natDegree + u.natDegree :=
-      hu ▸ natDegree_mul (left_ne_zero_of_mul (hu ▸ hf.ne_zero))
-        (right_ne_zero_of_mul (hu ▸ hf.ne_zero))
-    rcases hf.isUnit_or_isUnit hu with hunit | hunit <;>
-    · have := natDegree_eq_zero_of_isUnit hunit
-      omega
+    apply prod_X_sub_C_notMem_lifts_of_irreducible hf hJ (by omega) (by omega)
+    exact (lifts_iff_coeff_lifts _).mpr fun k ↦ RingHom.mem_range.mp (hall k)
   -- The specialized minimal polynomial of the coefficient `Q_k` has the root `h_k ∈ K`.
   obtain ⟨hpreg, hproot⟩ := hc J hJ k hk
   obtain ⟨pA, hpA, hpres⟩ := hA _ hpreg

@@ -76,8 +76,10 @@ The endomorphisms of an invertible object `X` are the scalars `𝟙_ C ⟶ 𝟙_
 (`CategoryTheory.MonoidalCategory.endTensorUnitMulEquiv`). So in a braided monoidal category the
 self-braiding `β_ X X` is the action of a unique scalar on the invertible object `X ⊗ X`
 (`CategoryTheory.MonoidalCategory.selfBraidingScalar`). In a symmetric monoidal category this
-scalar squares to the identity. In a derived category of modules with the Koszul sign rule it is
-`-1` on the shift `𝟙[1]` of the unit; that computation is not part of this file.
+scalar squares to the identity, and it is multiplicative in `X`. In a derived category of modules
+with the Koszul sign rule it is `-1` on the shift `𝟙[1]` of the unit
+(`CategoryTheory.MonoidalCategory.selfBraidingScalar_shift_one_tensorUnit`, in
+`TauCeti.CategoryTheory.Monoidal.Braided.Shift`).
 
 ## Main definitions
 
@@ -109,12 +111,19 @@ scalar squares to the identity. In a derived category of modules with the Koszul
 * `CategoryTheory.isIso_curry_of_iso`: in a closed monoidal category, an isomorphism
   `X ⊗ Y ≅ 𝟙_ C` with an invertible object `X` is a perfect pairing;
 * `CategoryTheory.MonoidalCategory.eq_selfBraidingScalar_iff`: uniqueness of the scalar acting as
-  the self-braiding, and `CategoryTheory.MonoidalCategory.selfBraidingScalar_comp_self`: it squares
-  to the identity in a symmetric monoidal category.
+  the self-braiding;
+* `CategoryTheory.MonoidalCategory.selfBraidingScalar_eq_of_iso`: isomorphic invertible objects have
+  the same scalar;
+* `CategoryTheory.MonoidalCategory.selfBraidingScalar_comp_self` and
+  `CategoryTheory.MonoidalCategory.selfBraidingScalar_tensorObj`: in a symmetric monoidal category
+  the scalar squares to the identity, and the scalar of `X ⊗ Y` is the product of those of `X` and
+  `Y`.
 
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §2.11.
+* P. Balmer, *Spectra, spectra, spectra – tensor triangular spectra versus Zariski spectra of
+  endomorphism rings*, Algebr. Geom. Topol. 10 (2010), Remark 2.7.
 -/
 
 public section
@@ -454,6 +463,15 @@ theorem selfBraidingScalar_tensorUnit : selfBraidingScalar (𝟙_ C) = 𝟙 _ :=
   rw [eq_comm, eq_selfBraidingScalar_iff]
   simp [unitors_inv_equal]
 
+variable {X} in
+/-- Isomorphic invertible objects have the same self-braiding scalar. -/
+theorem selfBraidingScalar_eq_of_iso {Y : C} [IsInvertible Y] (e : X ≅ Y) :
+    selfBraidingScalar X = selfBraidingScalar Y := by
+  rw [eq_selfBraidingScalar_iff, ← cancel_epi (e.hom ⊗ₘ e.hom),
+    BraidedCategory.braiding_naturality, braiding_eq_selfBraidingScalar X]
+  have h := End.scalarRightHom_naturality (.of (selfBraidingScalar X)) (e.hom ⊗ₘ e.hom)
+  simpa only [TauCeti.scalarRightHom_apply_asHom] using h
+
 end Braided
 
 /-- In a symmetric monoidal category the self-braiding of an invertible object squares to the
@@ -466,6 +484,24 @@ theorem selfBraidingScalar_comp_self {C : Type*} [Category* C] [MonoidalCategory
   dsimp
   rw [whiskerLeft_comp, whiskerLeft_selfBraidingScalar]
   simp
+
+/-- In a symmetric monoidal category, the self-braiding scalar is multiplicative. This fails in a
+braided category, where the double braiding of `X` and `Y` also contributes. -/
+@[simp]
+theorem selfBraidingScalar_tensorObj {C : Type*} [Category* C] [MonoidalCategory C]
+    [SymmetricCategory C] (X Y : C) [IsInvertible X] [IsInvertible Y] :
+    selfBraidingScalar (X ⊗ Y) = selfBraidingScalar X ≫ selfBraidingScalar Y := by
+  symm
+  have hβ (Z : C) [IsInvertible Z] :
+      (β_ Z Z).hom = (TauCeti.scalarRightHom (Z ⊗ Z) (.of (selfBraidingScalar Z))).asHom := by
+    rw [TauCeti.scalarRightHom_apply_asHom, braiding_eq_selfBraidingScalar Z]
+  have : IsIso (tensorμ X X Y Y) := ⟨tensorδ X X Y Y, by simp, by simp⟩
+  -- The middle interchange takes the product of the two self-braidings to the one of `X ⊗ Y`.
+  rw [eq_selfBraidingScalar_iff, ← cancel_epi (tensorμ X X Y Y),
+    SymmetricCategory.tensorμ_braid_swap, hβ X, hβ Y, tensorHom_def',
+    End.scalarRightHom_whiskerRight, End.whiskerLeft_scalarRightHom, Category.assoc,
+    End.scalarRightHom_naturality, Category.assoc, End.scalarRightHom_naturality_assoc]
+  simp [TauCeti.scalarRightHom_apply_asHom]
 
 end MonoidalCategory
 

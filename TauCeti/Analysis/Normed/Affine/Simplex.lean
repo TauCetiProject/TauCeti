@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+public import Mathlib.Analysis.Normed.Affine.Simplex
+public import Mathlib.Topology.MetricSpace.Similarity
 public import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Analysis.Convex.Topology
@@ -46,6 +48,10 @@ space also contains simplices so large that no set of a given diameter meets all
 
 ## Main results
 
+* `Affine.Triangle.isoscelesAt_iff_forall_dist_eq` characterizes an apex by equal legs.
+* `Affine.Triangle.isosceles_iff_not_scalene` characterizes triangles with an apex.
+* `Affine.Triangle.equilateral_iff_isoscelesAt_and_isoscelesAt` detects nonunique apexes.
+* `Similar.isoscelesAt_iff` transports apex indices between similar triangles.
 * `Affine.Triangle.dist_points_le`: a triangle with sides at most `δ` has all distances between
   its vertices at most `δ`.
 * `Affine.Simplex.interior_closedInterior`: the topological interior of a full-dimensional closed
@@ -76,6 +82,107 @@ space also contains simplices so large that no set of a given diameter meets all
 public section
 
 namespace Affine.Triangle
+
+section Isosceles
+
+variable {i j k : Fin 3}
+
+variable {R V P : Type*} [Ring R] [SeminormedAddCommGroup V] [PseudoMetricSpace P]
+  [Module R V] [NormedAddTorsor V P]
+
+/-- The two legs from vertex `i` have equal length. -/
+def IsoscelesAt (t : Triangle R P) (i : Fin 3) : Prop :=
+  Function.IsConstOn (fun j ↦ dist (t.points i) (t.points j)) {j | i ≠ j}
+
+/-- An isosceles triangle has at least one apex. This includes equilateral triangles. -/
+def Isosceles (t : Triangle R P) : Prop :=
+  ∃ i, t.IsoscelesAt i
+
+variable {t : Triangle R P}
+
+lemma isosceles_iff_exists_isoscelesAt : t.Isosceles ↔ ∃ i, t.IsoscelesAt i := (Iff.rfl)
+
+/-- An apex is equidistant from any two vertices distinct from it. -/
+lemma isoscelesAt_iff_forall_dist_eq :
+    t.IsoscelesAt i ↔ ∀ ⦃j⦄, i ≠ j → ∀ ⦃k⦄, i ≠ k →
+      dist (t.points i) (t.points j) = dist (t.points i) (t.points k) := (Iff.rfl)
+
+lemma IsoscelesAt.dist_eq (h : t.IsoscelesAt i) (hij : i ≠ j) (hik : i ≠ k) :
+    dist (t.points i) (t.points j) = dist (t.points i) (t.points k) :=
+  h hij hik
+
+/-- It suffices to compare the legs in either order. -/
+lemma isoscelesAt_iff_dist_eq (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    t.IsoscelesAt i ↔ dist (t.points i) (t.points j) = dist (t.points i) (t.points k) := by
+  have h : {a | i ≠ a} = ({j, k} : Set (Fin 3)) := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    omega
+  rw [IsoscelesAt, h, Function.isConstOn_pair]
+
+/-- The existence of an apex is precisely the failure of Mathlib's scalene condition. -/
+lemma isosceles_iff_not_scalene : t.Isosceles ↔ ¬t.Scalene := by
+  rw [isosceles_iff_exists_isoscelesAt, Fin.exists_fin_succ, Fin.exists_fin_two,
+    scalene_iff_dist_ne_and_dist_ne_and_dist_ne]
+  have h01 : (0 : Fin 3) ≠ 1 := by decide
+  have h02 : (0 : Fin 3) ≠ 2 := by decide
+  have h12 : (1 : Fin 3) ≠ 2 := by decide
+  rw [show (0 : Fin 2).succ = 1 by decide, show (1 : Fin 2).succ = 2 by decide]
+  rw [isoscelesAt_iff_dist_eq h01 h02 h12, isoscelesAt_iff_dist_eq h01.symm h12 h02,
+    isoscelesAt_iff_dist_eq h02.symm h12.symm h01]
+  simp only [dist_comm (t.points 1) (t.points 0), dist_comm (t.points 2)]
+  tauto
+
+/-- Every vertex of an equilateral triangle is an apex. -/
+lemma _root_.Affine.Simplex.Equilateral.isoscelesAt (h : t.Equilateral) (i : Fin 3) :
+    t.IsoscelesAt i :=
+  fun _ hij _ hik ↦ h.dist_eq hij hik
+
+/-- Two specified distinct vertices are both apexes exactly in the equilateral case. -/
+lemma equilateral_iff_isoscelesAt_and_isoscelesAt (hij : i ≠ j) :
+    t.Equilateral ↔ t.IsoscelesAt i ∧ t.IsoscelesAt j := by
+  refine ⟨fun h ↦ ⟨h.isoscelesAt i, h.isoscelesAt j⟩, fun ⟨hi, hj⟩ ↦ ?_⟩
+  obtain ⟨k, hki, hkj⟩ := Fin.exists_ne_and_ne_of_two_lt i j (by decide)
+  rw [equilateral_iff_dist_eq_and_dist_eq hij hki.symm hkj.symm]
+  exact ⟨hi.dist_eq hij hki.symm, (dist_comm _ _).trans (hj.dist_eq hij.symm hkj.symm)⟩
+
+/-- A non-equilateral isosceles triangle has a unique apex. -/
+lemma Isosceles.existsUnique_isoscelesAt (h : t.Isosceles) (hne : ¬t.Equilateral) :
+    ∃! i, t.IsoscelesAt i := by
+  obtain ⟨i, hi⟩ := h
+  exact ⟨i, hi, fun j hj ↦ by
+    by_contra hji
+    exact hne ((equilateral_iff_isoscelesAt_and_isoscelesAt hji).mpr ⟨hj, hi⟩)⟩
+
+/-- Relabelling transports the apex along the same permutation. -/
+@[simp] lemma isoscelesAt_reindex_iff (e : Equiv.Perm (Fin 3)) :
+    IsoscelesAt (t.reindex e) i ↔ t.IsoscelesAt (e.symm i) := by
+  constructor
+  · intro h j hj k hk
+    have hj' : i ≠ e j := fun he ↦ hj (e.symm_apply_eq.mpr he)
+    have hk' : i ≠ e k := fun he ↦ hk (e.symm_apply_eq.mpr he)
+    simpa using h.dist_eq hj' hk'
+  · intro h j hj k hk
+    simpa using h.dist_eq (e.symm.injective.ne hj) (e.symm.injective.ne hk)
+
+@[simp] lemma isosceles_reindex_iff (e : Equiv.Perm (Fin 3)) :
+    Isosceles (t.reindex e) ↔ t.Isosceles := by
+  simp only [isosceles_iff_exists_isoscelesAt, isoscelesAt_reindex_iff, e.symm.exists_congr_right]
+
+variable {S W Q : Type*} [Ring S] [SeminormedAddCommGroup W] [PseudoMetricSpace Q]
+  [Module S W] [NormedAddTorsor W Q] {u : Triangle S Q}
+
+/-- Similar vertex families have the same apex indices. -/
+lemma _root_.Similar.isoscelesAt_iff (h : Similar t.points u.points) :
+    t.IsoscelesAt i ↔ u.IsoscelesAt i := by
+  obtain ⟨r, hr, hd⟩ := h.exists_pos_dist_eq
+  simp only [isoscelesAt_iff_forall_dist_eq, hd, mul_right_inj' hr.ne']
+
+lemma _root_.Similar.isosceles_iff (h : Similar t.points u.points) :
+    t.Isosceles ↔ u.Isosceles :=
+  exists_congr fun _ ↦ h.isoscelesAt_iff
+
+end Isosceles
 
 variable {k V P : Type*} [Ring k] [AddCommGroup V] [Module k V] [AddTorsor V P]
   [PseudoMetricSpace P]

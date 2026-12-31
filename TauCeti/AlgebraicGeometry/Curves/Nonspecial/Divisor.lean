@@ -5,10 +5,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Twist
+public import TauCeti.AlgebraicGeometry.Curves.Nonspecial.DistinctPoints
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
-public import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyConnected
 
 /-!
 # A nonspecial effective divisor of degree equal to the genus
@@ -56,13 +56,9 @@ theorem exists_isEffectiveCartier_genus_nonspecial [IsSepClosed k] :
   have : FiniteDimensional k (Cohomology (trivial X).obj 1) :=
     finite_cohomology_of_isProper k (trivial X).obj 1
   obtain ⟨L, hzero, hone⟩ := exists_nonspecial_finrank_cohomology_zero_eq_one (k := k) (X := X)
-  have hfinrank : finrank k (Cohomology L.obj 1) = 0 := by
-    let : Subsingleton (Cohomology L.obj 1) := hone
-    exact Module.finrank_zero_of_subsingleton
   have hdeg : L.eulerDegree k = X.genus k := by
-    simp only [eulerDegree_eq_finrank_sub, hzero, hfinrank,
-      finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral, Scheme.genus_def]
-    omega
+    rw [L.eulerDegree_eq_of_subsingleton k, hzero]
+    simp
   obtain ⟨s, hs⟩ := (finrank_cohomology_zero_pos_iff_of_isProper k L.obj).mp (by omega)
   obtain ⟨I, hI, hclass, hdegree⟩ := L.exists_isEffectiveCartier_eulerDegree_eq_of_ne_zero k s hs
   have hdual : LineBundleClass.mk hI.toInvertibleSheaf.dual = LineBundleClass.mk L := by
