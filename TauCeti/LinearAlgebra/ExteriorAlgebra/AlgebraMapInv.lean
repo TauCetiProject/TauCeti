@@ -49,6 +49,8 @@ involution and reversion, and cyclic.
   `f m * g n - f n * g m`.
 * `Module.Basis.exteriorAlgebra_repr_empty`: the constant term is the coordinate at the empty index
   set in the basis `Module.Basis.ExteriorAlgebra` attached to any basis of `M`.
+* `Module.Basis.eq_zero_of_contractLeft_coord_eq_zero`: an element of positive degree killed by
+  every coordinate contraction is zero.
 -/
 
 public section
@@ -164,5 +166,16 @@ theorem _root_.Module.Basis.exteriorAlgebra_repr_empty {I : Type*} [LinearOrder 
   · rw [Finsupp.single_apply, ite_eq_right hs.ne_empty.symm, eq_comm]
     obtain ⟨i, hi⟩ := hs
     exact List.prod_eq_zero (List.mem_map.mpr ⟨i, (Finset.mem_sort _).mpr hi, by simp⟩)
+
+/-- **An element of positive degree killed by every coordinate contraction is zero.** This holds
+over any commutative ring, with no torsion hypothesis, and for a basis indexed by any type. -/
+theorem _root_.Module.Basis.eq_zero_of_contractLeft_coord_eq_zero {I : Type*}
+    (b : Module.Basis I R M) {n : ℕ} {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^(n + 1) M)
+    (h : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) : x = 0 := by
+  classical
+  let : LinearOrder I := linearOrderOfSTO WellOrderingRel
+  -- Such an element is a scalar, and its constant term is zero.
+  rw [b.eq_algebraMap_of_contractLeft_coord_eq_zero x h, b.exteriorAlgebra_repr_empty,
+    algebraMapInv_eq_zero_of_mem_exteriorPower n.succ_ne_zero hx, map_zero]
 
 end ExteriorAlgebra

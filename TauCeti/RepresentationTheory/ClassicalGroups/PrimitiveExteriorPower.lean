@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -24,10 +23,11 @@ makes the two basic operators on its exterior powers equivariant: the contractio
 the inverse form `Ω = ∑ i, fᵢ ∧ eᵢ`. They satisfy `κ ∘ L - L ∘ κ = r - n` on `⋀ⁿ V`.
 
 The **primitive part** `Pₙ ⊆ ⋀ⁿ V` is the subrepresentation of the elements killed by the
-contraction. For `n ≤ r` it contains the vector `e₁ ∧ ⋯ ∧ eₙ`, which is an eigenvector of the upper
-triangular elements of the group, of weight `ε₁ + ⋯ + εₙ`. Over a field of characteristic zero and
-for `n < r`, the contraction `⋀ⁿ⁺² V → ⋀ⁿ V` is surjective, `⋀ⁿ⁺² V` is the direct sum of
-`L (⋀ⁿ V)` and `Pₙ₊₂`, and `dim Pₙ₊₂ = C(2r, n + 2) - C(2r, n)`.
+contraction. For `n ≤ r` it contains the vector `e₁ ∧ ⋯ ∧ eₙ`, which is an eigenvector of the
+elements of block form `[[A, B], [0, D]]` with `A` upper triangular, of weight `ε₁ + ⋯ + εₙ`. These
+elements form the Borel subgroup stabilizing the flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, eᵣ⟩`. Over a
+field of characteristic zero and for `n < r`, the contraction `⋀ⁿ⁺² V → ⋀ⁿ V` is surjective,
+`⋀ⁿ⁺² V` is the direct sum of `L (⋀ⁿ V)` and `Pₙ₊₂`, and `dim Pₙ₊₂ = C(2r, n + 2) - C(2r, n)`.
 
 In characteristic zero the representations `Pₙ` with `1 ≤ n ≤ r` are the fundamental
 representations of the symplectic group. Their irreducibility is not proved here.
@@ -128,10 +128,9 @@ def primitiveExteriorPower (n : ℕ) :
   toSubmodule := (isAlt_stdSymplecticBilinForm k r).primitiveExteriorPower n
   apply_mem_toSubmodule g x hx := by
     have hB := isAlt_stdSymplecticBilinForm k r
-    rw [LinearMap.BilinForm.IsAlt.mem_primitiveExteriorPower] at hx ⊢
-    rw [Representation.exteriorPower_apply, exteriorPower.coe_map,
-      hB.exteriorContraction_map hB _ (Representation.isInvariantForm_iff_isIsometry.1
-        (isInvariantForm_stdSymplecticBilinForm k r) g).apply, hx, map_zero]
+    rw [Representation.exteriorPower_apply]
+    exact hB.map_mem_primitiveExteriorPower hB _ (Representation.isInvariantForm_iff_isIsometry.1
+      (isInvariantForm_stdSymplecticBilinForm k r) g).apply hx
 
 @[simp]
 theorem primitiveExteriorPower_toSubmodule (n : ℕ) :
@@ -139,16 +138,27 @@ theorem primitiveExteriorPower_toSubmodule (n : ℕ) :
       (isAlt_stdSymplecticBilinForm k r).primitiveExteriorPower n :=
   (rfl)
 
+@[simp]
+theorem mem_primitiveExteriorPower {n : ℕ} {x : ⋀[k]^n (Fin r ⊕ Fin r → k)} :
+    x ∈ primitiveExteriorPower k r n ↔ (isAlt_stdSymplecticBilinForm k r).exteriorContraction
+      (x : ExteriorAlgebra k (Fin r ⊕ Fin r → k)) = 0 := by
+  rw [← Subrepresentation.mem_toSubmodule, primitiveExteriorPower_toSubmodule,
+    LinearMap.BilinForm.IsAlt.mem_primitiveExteriorPower]
+
 /-- In degree `n + 2` the primitive part is the kernel of the contraction. -/
 theorem primitiveExteriorPower_add_two (n : ℕ) :
-    primitiveExteriorPower k r (n + 2) = (symplecticExteriorContraction k r n).ker :=
-  Subrepresentation.toSubmodule_injective <|
-    (isAlt_stdSymplecticBilinForm k r).primitiveExteriorPower_add_two n
+    primitiveExteriorPower k r (n + 2) = (symplecticExteriorContraction k r n).ker := by
+  apply Subrepresentation.toSubmodule_injective
+  rw [primitiveExteriorPower_toSubmodule, Representation.IntertwiningMap.ker_toSubmodule,
+    symplecticExteriorContraction_toLinearMap,
+    LinearMap.BilinForm.IsAlt.primitiveExteriorPower_add_two]
 
 /-- In the degrees `0` and `1` the primitive part is everything. -/
-theorem primitiveExteriorPower_eq_top {n : ℕ} (hn : n < 2) : primitiveExteriorPower k r n = ⊤ :=
-  Subrepresentation.toSubmodule_injective <|
-    (isAlt_stdSymplecticBilinForm k r).primitiveExteriorPower_eq_top hn
+theorem primitiveExteriorPower_eq_top_of_lt_two {n : ℕ} (hn : n < 2) :
+    primitiveExteriorPower k r n = ⊤ := by
+  apply Subrepresentation.toSubmodule_injective
+  rw [primitiveExteriorPower_toSubmodule, Subrepresentation.toSubmodule_top,
+    LinearMap.BilinForm.IsAlt.primitiveExteriorPower_eq_top_of_lt_two _ hn]
 
 /-- **The commutator formula** `κ ∘ L - L ∘ κ = r - (n + 2)` in degree `n + 2`. The coefficient is
 an integer, not a truncated difference of natural numbers. -/
@@ -162,13 +172,22 @@ theorem symplecticExteriorContraction_symplecticExteriorLefschetz (n : ℕ)
 
 /-- On the primitive part of degree `n`, in particular on everything for `n < 2`, the contraction
 undoes the Lefschetz map up to the factor `r - n`. -/
-theorem symplecticExteriorContraction_symplecticExteriorLefschetz_of_mem {n : ℕ}
-    {x : ⋀[k]^n (Fin r ⊕ Fin r → k)} (hx : x ∈ primitiveExteriorPower k r n) :
+theorem symplecticExteriorContraction_symplecticExteriorLefschetz_of_mem_primitiveExteriorPower
+    {n : ℕ} {x : ⋀[k]^n (Fin r ⊕ Fin r → k)} (hx : x ∈ primitiveExteriorPower k r n) :
     symplecticExteriorContraction k r n (symplecticExteriorLefschetz k r n x) =
       ((r : ℤ) - n) • x := by
   have hB := isAlt_stdSymplecticBilinForm k r
-  simpa using hB.exteriorPowerContraction_symplecticLefschetz_of_mem_primitive
+  rw [← Subrepresentation.mem_toSubmodule, primitiveExteriorPower_toSubmodule] at hx
+  simpa using hB.exteriorPowerContraction_symplecticLefschetz_of_mem_primitiveExteriorPower
     (toMatrix_basisFun_stdSymplecticBilinForm k r) hx
+
+/-- **The Lefschetz map `L : ⋀ⁿ V → ⋀ⁿ⁺² V` is injective for `n < r`**, over a ring without
+`ℤ`-torsion. -/
+theorem symplecticExteriorLefschetz_injective [HasUniqueDiv k] {n : ℕ} (hn : n < r) :
+    Function.Injective (symplecticExteriorLefschetz k r n) := by
+  rw [← Representation.IntertwiningMap.coe_toLinearMap, symplecticExteriorLefschetz_toLinearMap]
+  exact (Pi.basisFun k (Fin r ⊕ Fin r)).symplecticLefschetz_injective
+    (toMatrix_basisFun_stdSymplecticBilinForm k r) (by simpa using hn)
 
 /-! ### The highest vector -/
 
@@ -185,16 +204,32 @@ theorem primitiveHighestVector_eq_ιMulti {n : ℕ} (hn : n ≤ r) :
   (rfl)
 
 /-- The vector `e₁ ∧ ⋯ ∧ eₙ` is primitive. -/
-theorem primitiveHighestVector_mem {n : ℕ} (hn : n ≤ r) :
-    primitiveHighestVector k r hn ∈ primitiveExteriorPower k r n :=
-  (isAlt_stdSymplecticBilinForm k r).ιMulti_mem_primitiveExteriorPower fun i j _ ↦ by
-    rw [stdSymplecticBilinForm_single_single, Matrix.J, Matrix.fromBlocks_apply₁₁,
-      Matrix.zero_apply]
+theorem primitiveHighestVector_mem_primitiveExteriorPower {n : ℕ} (hn : n ≤ r) :
+    primitiveHighestVector k r hn ∈ primitiveExteriorPower k r n := by
+  rw [← Subrepresentation.mem_toSubmodule, primitiveExteriorPower_toSubmodule,
+    primitiveHighestVector_eq_ιMulti]
+  refine (isAlt_stdSymplecticBilinForm k r).ιMulti_mem_primitiveExteriorPower fun i j _ ↦ ?_
+  rw [stdSymplecticBilinForm_single_single, Matrix.J, Matrix.fromBlocks_apply₁₁, Matrix.zero_apply]
 
-/-- **The vector `e₁ ∧ ⋯ ∧ eₙ` is an eigenvector of the upper triangular elements** of the
-symplectic group. If `g` has block form `[[A, B], [0, D]]` with `A` upper triangular, then `g`
-multiplies `e₁ ∧ ⋯ ∧ eₙ` by the product of the first `n` diagonal entries of `A`. On the diagonal
-torus this is the weight `ε₁ + ⋯ + εₙ`. -/
+/-- The vector `e₁ ∧ ⋯ ∧ eₙ` is nonzero, over any nontrivial commutative ring. -/
+theorem primitiveHighestVector_ne_zero [Nontrivial k] {n : ℕ} (hn : n ≤ r) :
+    primitiveHighestVector k r hn ≠ 0 := by
+  -- The projection to the coordinates `e₁, …, eₙ` carries it to a generator of the top power.
+  let p := LinearMap.funLeft k k fun i : Fin n ↦ (Sum.inl (i.castLE hn) : Fin r ⊕ Fin r)
+  have hp : (p ∘ fun i : Fin n ↦ Pi.single (.inl (i.castLE hn)) 1) = Pi.basisFun k (Fin n) := by
+    ext i j
+    simp [p, Pi.single_apply]
+  intro h
+  have h1 := congrArg (Pi.basisFun k (Fin n)).exteriorPowerTopEquiv
+    (congrArg (exteriorPower.map n p) h)
+  rw [primitiveHighestVector_eq_ιMulti, exteriorPower.map_apply_ιMulti, hp,
+    Basis.exteriorPowerTopEquiv_apply_ιMulti, Basis.det_self, map_zero, map_zero] at h1
+  exact one_ne_zero h1
+
+/-- **The vector `e₁ ∧ ⋯ ∧ eₙ` is an eigenvector of the Borel subgroup** of the symplectic group
+stabilizing the flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, eᵣ⟩`. If `g` has block form `[[A, B], [0, D]]`
+with `A` upper triangular, then `g` multiplies `e₁ ∧ ⋯ ∧ eₙ` by the product of the first `n`
+diagonal entries of `A`. On the diagonal torus this is the weight `ε₁ + ⋯ + εₙ`. -/
 theorem stdSymplecticRep_exteriorPower_primitiveHighestVector {n : ℕ} (hn : n ≤ r)
     {g : Matrix.symplecticGroup (Fin r) k} (hA : g.val.toBlocks₁₁.IsUpperTriangular)
     (hC : g.val.toBlocks₂₁ = 0) :
@@ -231,37 +266,24 @@ end CommRing
 
 section Field
 
-variable (K : Type u) {r : ℕ} [Field K]
-
-/-- The vector `e₁ ∧ ⋯ ∧ eₙ` is nonzero. -/
-theorem primitiveHighestVector_ne_zero {n : ℕ} (hn : n ≤ r) :
-    primitiveHighestVector K r hn ≠ 0 := by
-  rw [primitiveHighestVector_eq_ιMulti, exteriorPower.ιMulti_ne_zero_iff]
-  simpa [Function.comp_def] using (Pi.basisFun K (Fin r ⊕ Fin r)).linearIndependent.comp
-    (fun i : Fin n ↦ .inl (i.castLE hn)) (Sum.inl_injective.comp (Fin.castLE_injective hn))
-
-variable [CharZero K]
+variable (K : Type u) {r : ℕ} [Field K] [CharZero K]
 
 /-- **The contraction `κ : ⋀ⁿ⁺² V → ⋀ⁿ V` is surjective for `n < r`**, in characteristic zero. -/
 theorem symplecticExteriorContraction_surjective {n : ℕ} (hn : n < r) :
-    Function.Surjective (symplecticExteriorContraction K r n) :=
-  (isAlt_stdSymplecticBilinForm K r).exteriorPowerContraction_surjective
-    (toMatrix_basisFun_stdSymplecticBilinForm K r) (by simpa using hn)
-
-/-- **The Lefschetz map `L : ⋀ⁿ V → ⋀ⁿ⁺² V` is injective for `n < r`**, in characteristic zero. -/
-theorem symplecticExteriorLefschetz_injective {n : ℕ} (hn : n < r) :
-    Function.Injective (symplecticExteriorLefschetz K r n) :=
-  (Pi.basisFun K (Fin r ⊕ Fin r)).symplecticLefschetz_injective
+    Function.Surjective (symplecticExteriorContraction K r n) := by
+  rw [← Representation.IntertwiningMap.coe_toLinearMap, symplecticExteriorContraction_toLinearMap]
+  exact (isAlt_stdSymplecticBilinForm K r).exteriorPowerContraction_surjective
     (toMatrix_basisFun_stdSymplecticBilinForm K r) (by simpa using hn)
 
 /-- **The exterior power `⋀ⁿ⁺² V` is the direct sum of the image of `⋀ⁿ V` under the Lefschetz map
 and the primitive part**, as representations of the symplectic group, for `n < r` and in
 characteristic zero. -/
 theorem isCompl_range_symplecticExteriorLefschetz_primitiveExteriorPower {n : ℕ} (hn : n < r) :
-    IsCompl (symplecticExteriorLefschetz K r n).range (primitiveExteriorPower K r (n + 2)) :=
-  Subrepresentation.isCompl_toSubmodule.1 <|
-    (isAlt_stdSymplecticBilinForm K r).isCompl_range_symplecticLefschetz_primitiveExteriorPower
-      (toMatrix_basisFun_stdSymplecticBilinForm K r) (by simpa using hn)
+    IsCompl (symplecticExteriorLefschetz K r n).range (primitiveExteriorPower K r (n + 2)) := by
+  rw [← Subrepresentation.isCompl_toSubmodule, Representation.IntertwiningMap.range_toSubmodule,
+    symplecticExteriorLefschetz_toLinearMap, primitiveExteriorPower_toSubmodule]
+  exact (isAlt_stdSymplecticBilinForm K r).isCompl_range_symplecticLefschetz_primitiveExteriorPower
+    (toMatrix_basisFun_stdSymplecticBilinForm K r) (by simpa using hn)
 
 /-- **The dimension of the primitive part**: `dim Pₙ₊₂ + C(2r, n) = C(2r, n + 2)` for `n < r`, in
 characteristic zero. -/

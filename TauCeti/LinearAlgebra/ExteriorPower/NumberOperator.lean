@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.KoszulComplex.Basic
 import Mathlib.Data.Finset.Prod
-import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
 # Number operators on exterior powers
@@ -18,9 +16,7 @@ by its coordinate functional. On degree `p`, the number operator `∑ i, εᵢ �
 `p • Id`; in the exterior algebra this reads `∑ i, bᵢ ∧ ιᵢ x = p • x` for `x` of degree `p`.
 The increasing-pair operator `∑ i < j, εⱼ εᵢ ιᵢ ιⱼ` is
 `p.choose 2 • Id`. These identities count occupied coordinates, with no division by
-two, and hold over any commutative ring. Moreover, an element of positive degree killed by all
-the contractions `ιᵢ` is zero (`Module.Basis.eq_zero_of_contractLeft_coord_eq_zero`); this holds
-for a basis indexed by an arbitrary type.
+two, and hold over any commutative ring.
 
 For an orthonormal basis the contractions are adjoints of exterior multiplication.
 The identities then give the one- and two-contraction norm sums used in curvature
@@ -77,19 +73,6 @@ theorem sum_ι_mul_contractLeft_coord {n : ℕ} {x : _root_.ExteriorAlgebra R M}
   | succ n =>
     simpa [add_mul] using congrArg Subtype.val
       (LinearMap.congr_fun (b.sum_wedgeLeft_comp_koszulDifferential_coord n) ⟨x, hx⟩)
-
-omit [Fintype ι] [LinearOrder ι] in
-/-- **An element of positive degree killed by every coordinate contraction is zero.** No torsion
-hypothesis is needed, although the number operator only shows that a multiple of it vanishes: such
-an element is a scalar (`Module.Basis.eq_algebraMap_of_contractLeft_coord_eq_zero`), and its
-constant term is zero. -/
-theorem eq_zero_of_contractLeft_coord_eq_zero {n : ℕ} {x : _root_.ExteriorAlgebra R M}
-    (hx : x ∈ ⋀[R]^(n + 1) M)
-    (h : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) : x = 0 := by
-  classical
-  let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
-  rw [b.eq_algebraMap_of_contractLeft_coord_eq_zero x h, b.exteriorAlgebra_repr_empty,
-    _root_.ExteriorAlgebra.algebraMapInv_eq_zero_of_mem_exteriorPower n.succ_ne_zero hx, map_zero]
 
 /-- The increasing-pair creation/contraction sum is multiplication by the binomial
 coefficient of the degree. The ordering counts each unordered pair exactly once. -/

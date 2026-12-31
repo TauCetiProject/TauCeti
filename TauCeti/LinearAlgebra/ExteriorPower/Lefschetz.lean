@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.ExteriorAlgebra.AlternatingContraction
 import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.NumberOperator
@@ -44,7 +45,7 @@ surjective, `⋀ⁿ⁺² M = L (⋀ⁿ M) ⊕ Pⁿ⁺²`, and `dim Pⁿ⁺² = C
 
 ## Main results
 
-* `Module.Basis.symplecticBivector_eq`: `Ω` depends only on the form.
+* `Module.Basis.symplecticBivector_eq_of_toMatrix_eq_J`: `Ω` depends only on the form.
 * `Module.Basis.symplecticLefschetz_map_of_isIsometry`: isometries commute with `L`.
 * `LinearMap.BilinForm.IsAlt.exteriorContraction_symplecticBivector_mul`: the commutator formula.
 * `Module.Basis.symplecticLefschetz_injective`: injectivity of `L` below the middle degree.
@@ -110,7 +111,7 @@ theorem exteriorPowerContraction_ιMulti {n : ℕ} (v : Fin (n + 2) → M) :
 
 /-- The **primitive subspace** of the `n`-th exterior power of a module with an alternating form:
 the elements killed by the contraction. It is everything for `n < 2`
-(`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_eq_top`), and the kernel of
+(`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_eq_top_of_lt_two`), and the kernel of
 `LinearMap.BilinForm.IsAlt.exteriorPowerContraction` in the degrees at least two
 (`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_add_two`). -/
 def primitiveExteriorPower (n : ℕ) : Submodule R (⋀[R]^n M) :=
@@ -122,7 +123,8 @@ theorem mem_primitiveExteriorPower {n : ℕ} {x : ⋀[R]^n M} :
   (Iff.rfl)
 
 /-- In the degrees `0` and `1` every element is primitive. -/
-theorem primitiveExteriorPower_eq_top {n : ℕ} (hn : n < 2) : hB.primitiveExteriorPower n = ⊤ :=
+theorem primitiveExteriorPower_eq_top_of_lt_two {n : ℕ} (hn : n < 2) :
+    hB.primitiveExteriorPower n = ⊤ :=
   eq_top_iff.2 fun x _ ↦ (hB.mem_primitiveExteriorPower).2 <|
     hB.exteriorContraction_eq_zero_of_lt_two hn x.property
 
@@ -152,7 +154,7 @@ variable {R M N ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 /-- The bivector `Ω = ∑ i, fᵢ ∧ eᵢ` of a basis `b` indexed by `ι ⊕ ι`, where `eᵢ = b (inl i)` and
 `fᵢ = b (inr i)`. When `b` is a symplectic basis of a form `B`, that is `B` has matrix `Matrix.J`
 in `b`, this is the inverse form of `B` and depends only on `B`
-(`Module.Basis.symplecticBivector_eq`). -/
+(`Module.Basis.symplecticBivector_eq_of_toMatrix_eq_J`). -/
 def symplecticBivector (b : Basis (ι ⊕ ι) R M) : ⋀[R]^2 M :=
   ∑ i, exteriorPower.ιMulti R 2 ![b (.inr i), b (.inl i)]
 
@@ -204,7 +206,7 @@ theorem contractLeft_symplecticBivector (hb : LinearMap.BilinForm.toMatrix b B =
   abel
 
 /-- **The bivector of a symplectic basis depends only on the form.** -/
-theorem symplecticBivector_eq (c : Basis (ι ⊕ ι) R M)
+theorem symplecticBivector_eq_of_toMatrix_eq_J (c : Basis (ι ⊕ ι) R M)
     (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι R)
     (hc : LinearMap.BilinForm.toMatrix c B = Matrix.J ι R) :
     b.symplecticBivector = c.symplecticBivector := by
@@ -227,7 +229,7 @@ theorem map_symplecticBivector_of_isIsometry
   obtain ⟨e, rfl⟩ : ∃ e : M ≃ₗ[R] M, e.toLinearMap = f :=
     ⟨LinearMap.equivOfIsUnitDet hdet, LinearMap.coe_equivOfIsUnitDet hdet⟩
   rw [map_symplecticBivector]
-  refine (b.map e).symplecticBivector_eq (B := B) b ?_ hb
+  refine (b.map e).symplecticBivector_eq_of_toMatrix_eq_J (B := B) b ?_ hb
   rw [← hb]
   ext i j
   simp only [LinearMap.BilinForm.toMatrix_apply, map_apply]
@@ -259,6 +261,15 @@ theorem exteriorPowerContraction_map {N : Type*} [AddCommGroup N] [Module R N]
     hC.exteriorPowerContraction n (exteriorPower.map (n + 2) f x) =
       exteriorPower.map n f (hB.exteriorPowerContraction n x) :=
   Subtype.ext <| by simp [exteriorPower.coe_map, hB.exteriorContraction_map hC f hf]
+
+/-- An isometry carries primitive elements to primitive elements. -/
+theorem map_mem_primitiveExteriorPower {N : Type*} [AddCommGroup N] [Module R N]
+    {C : LinearMap.BilinForm R N} (hB : B.IsAlt) (hC : C.IsAlt) (f : M →ₗ[R] N)
+    (hf : ∀ v w, C (f v) (f w) = B v w) {n : ℕ} {x : ⋀[R]^n M}
+    (hx : x ∈ hB.primitiveExteriorPower n) :
+    exteriorPower.map n f x ∈ hC.primitiveExteriorPower n := by
+  rw [mem_primitiveExteriorPower] at hx ⊢
+  rw [exteriorPower.coe_map, hB.exteriorContraction_map hC f hf, hx, map_zero]
 
 /-- **The commutator of the contraction with the Lefschetz operator.** On an element `x` of degree
 `n`, `κ (Ω ∧ x) = Ω ∧ κ x + (r - n) x`, where `2 * r` is the rank of the module. The coefficient is
@@ -292,7 +303,7 @@ theorem exteriorPowerContraction_symplecticLefschetz (hB : B.IsAlt)
 /-- On a primitive element of degree `n` the contraction undoes the Lefschetz operator up to the
 factor `r - n`, where `2 * r` is the rank of the module. In particular this holds for every element
 of degree `0` or `1`. -/
-theorem exteriorPowerContraction_symplecticLefschetz_of_mem_primitive (hB : B.IsAlt)
+theorem exteriorPowerContraction_symplecticLefschetz_of_mem_primitiveExteriorPower (hB : B.IsAlt)
     (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι R) {n : ℕ} {x : ⋀[R]^n M}
     (hx : x ∈ hB.primitiveExteriorPower n) :
     hB.exteriorPowerContraction n (b.symplecticLefschetz n x) =
@@ -302,8 +313,7 @@ theorem exteriorPowerContraction_symplecticLefschetz_of_mem_primitive (hB : B.Is
       hB.exteriorContraction_symplecticBivector_mul hb x.property
 
 /-- The inductive step behind the injectivity of `κ ∘ L`: below the middle degree `κ ∘ L + c` is
-injective for every natural number `c`. Applying `κ` to a kernel element `x` gives an element `κ x`
-of the kernel for a larger `c`, two degrees lower. -/
+injective for every natural number `c`. -/
 private theorem eq_zero_of_exteriorContraction_symplecticBivector_mul_add
     [HasUniqueDiv (ExteriorAlgebra R M)] (hB : B.IsAlt)
     (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι R) {n : ℕ} (hn : n < Fintype.card ι)
@@ -315,6 +325,7 @@ private theorem eq_zero_of_exteriorContraction_symplecticBivector_mul_add
     rw [← h, hB.exteriorContraction_symplecticBivector_mul hb hx, hd]
     push_cast
     module
+  -- `κ x` satisfies the hypothesis for a larger `c`, two degrees lower.
   have hκ : hB.exteriorContraction x = 0 := by
     match n, hn, hx, ih with
     | 0, _, hx, _ => exact hB.exteriorContraction_eq_zero_of_lt_two (by omega) hx
