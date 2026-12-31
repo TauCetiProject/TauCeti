@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective

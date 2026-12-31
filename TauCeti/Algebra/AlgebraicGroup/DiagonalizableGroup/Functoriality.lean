@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.RingTheory.Pure.Basic
 
 /-!
 # Functoriality of the diagonalizable group in the abelian group
@@ -48,6 +51,8 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   compatible with homomorphisms `B → A` of `R`-algebras.
 * `TauCeti.DiagonalizableGroup.toConv_mapDomainBialgHom_pow_comp`: the homomorphisms to an affine
   group obtained from `D(φ ^ n)` are the `n`-th powers of those obtained from `D(φ)`.
+* `BialgHom.isCentralPoint_mapDomainBialgHom_comp_iff`: for injective `φ`, a homomorphism
+  `D(G) → H` to an affine group is central if and only if its composite with `D(φ)` is central.
 
 ## References
 
@@ -283,5 +288,19 @@ theorem groupLikePoint_ofConv_mapAlgHom {S : Type*} [CommSemiring S] [Algebra R 
 end GroupLikePoint
 
 end DiagonalizableGroup
+
+/-- An injective map of character groups does not change whether a composite `D(Y) → D(X) → G` is
+central. Here `G` may be an affine monoid, and `X` and `Y` commutative monoids. -/
+theorem _root_.BialgHom.isCentralPoint_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommRing R]
+    [CommRing H] [Bialgebra R H] [CommMonoid X] [CommMonoid Y] (π : H →ₐc[R] MonoidAlgebra R X)
+    {f : X →* Y} (hf : Function.Injective f) :
+    HopfAlgebra.IsCentralPoint
+        (toConv ((MonoidAlgebra.mapDomainBialgHom R f).comp π).toAlgHom) ↔
+      HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) := by
+  -- The restriction of coefficients along `f` is a linear left inverse.
+  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
+    ((LinearMap.isPure_of_comp_eq_id
+      (MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf)).rTensor_injective H)
+    (g := toConv π.toAlgHom), AlgHom.mapValue_apply, ofConv_toConv, BialgHom.comp_toAlgHom]
 
 end TauCeti

@@ -12,7 +12,7 @@ import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-import TauCeti.RingTheory.Unramified.Diagonal
+import TauCeti.RingTheory.Norm.Unramified
 
 /-!
 # The completed maximal unramified extension in an unramified tower

@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.WeilRestriction
+public import TauCeti.Algebra.Coalgebra.Comodule.End
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
@@ -33,6 +35,9 @@ For `ℂ / ℝ` this is the tautological representation of the Deligne torus.
 
 ## Main results
 
+* `TauCeti.Algebra.WeilRestriction.isIndecomposableModule_multiplicativeGroupComodule`: if `0` and
+  `1` are the only idempotents of `B` and `B` is nonzero, then the regular representation is
+  indecomposable as a module over its endomorphism ring.
 * `TauCeti.Algebra.WeilRestriction.comm_endOfPoint_multiplicativeGroupComodule`: points act by
   multiplication by their units.
 * `TauCeti.Algebra.WeilRestriction.det_pointsMulEquiv_multiplicativeGroupComodule`: the
@@ -109,6 +114,25 @@ theorem multiplicativeGroupMulLeft_apply (x y : B) :
     multiplicativeGroupMulLeft A x y = x * y :=
   letI := Comodule.groupLike (R := B) (C := B[T;T⁻¹]) (M := B) (MultiplicativeGroup.groupLikeT B)
   lsmulHom_apply A B[T;T⁻¹] B x y
+
+/-- **The regular representation of `Res_{B/A} 𝔾ₘ` is indecomposable as a module over its
+endomorphism ring** if `B` is indecomposable as a module over itself, that is, if `B` is nonzero and
+`0` and `1` are its only idempotents. -/
+theorem isIndecomposableModule_multiplicativeGroupComodule (hB : IsIndecomposableModule B B) :
+    letI := multiplicativeGroupComodule A B
+    IsIndecomposableModule (Comodule.Hom A (WeilRestriction A B B[T;T⁻¹]) B B) B := by
+  let _ := multiplicativeGroupComodule A B
+  have := hB.nontrivial
+  -- A submodule which is stable under all endomorphisms is an ideal.
+  let I (N : Submodule (Comodule.Hom A (WeilRestriction A B B[T;T⁻¹]) B B) B) : Ideal B :=
+    { N with smul_mem' x y hy := by simpa using N.smul_mem (multiplicativeGroupMulLeft A x) hy }
+  have hI (N) : (I N).restrictScalars A = N.restrictScalars A := Submodule.ext fun _ ↦ .rfl
+  have hbot (N) (hN : I N = ⊥) : N = ⊥ := by
+    rw [← Submodule.restrictScalars_eq_bot_iff A, ← hI, hN, Submodule.restrictScalars_bot]
+  refine isIndecomposableModule_of_forall_isCompl fun N P hNP ↦ ?_
+  refine (hB.eq_bot_or_eq_bot ((Submodule.isCompl_restrictScalars_iff A).1 ?_)).imp
+    (hbot N) (hbot P)
+  rwa [hI, hI, Submodule.isCompl_restrictScalars_iff]
 
 variable {R : Type*} [CommRing R] [Algebra A R]
 
