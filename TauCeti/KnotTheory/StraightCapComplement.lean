@@ -99,26 +99,37 @@ theorem shiftedHeight_bounds (s : I) (x : Sphere) (hx : 0 ≤ height x) :
   · dsimp [shiftedHeight]
     nlinarith [mul_nonneg s.property.1 hx]
 
-theorem capScale_sq (s : I) (x : Sphere) (hx : 0 ≤ height x) :
+/-- Squared height shrinks for both signs of the original height. -/
+theorem shiftedHeight_sq_le (s : I) (x : Sphere) :
+    shiftedHeight s x ^ 2 ≤ height x ^ 2 := by
+  have h0 : 0 ≤ 1 - (s : ℝ) := sub_nonneg.mpr s.property.2
+  have h1 : 1 - (s : ℝ) ≤ 1 := sub_le_self _ s.property.1
+  have hsq : (1 - (s : ℝ)) ^ 2 ≤ 1 := by
+    nlinarith [mul_nonneg h0 (sub_nonneg.mpr h1)]
+  dsimp [shiftedHeight]
+  rw [mul_pow]
+  nlinarith [mul_nonneg (sub_nonneg.mpr hsq) (sq_nonneg (height x))]
+
+theorem capScale_sq (s : I) (x : Sphere) :
     capScale s x ^ 2 =
       1 + (height x ^ 2 - shiftedHeight s x ^ 2) / ‖first x‖ ^ 2 := by
-  obtain ⟨h0, h1⟩ := shiftedHeight_bounds s x hx
-  have hn : 0 ≤ height x ^ 2 - shiftedHeight s x ^ 2 := by nlinarith
+  have hn : 0 ≤ height x ^ 2 - shiftedHeight s x ^ 2 :=
+    sub_nonneg.mpr (shiftedHeight_sq_le s x)
   exact Real.sq_sqrt (by linarith [div_nonneg hn (sq_nonneg ‖first x‖)])
 
-theorem capScale_pos (s : I) (x : Sphere) (hx : 0 ≤ height x) :
+theorem capScale_pos (s : I) (x : Sphere) :
     0 < capScale s x := by
-  obtain ⟨h0, h1⟩ := shiftedHeight_bounds s x hx
-  have hn : 0 ≤ height x ^ 2 - shiftedHeight s x ^ 2 := by nlinarith
+  have hn : 0 ≤ height x ^ 2 - shiftedHeight s x ^ 2 :=
+    sub_nonneg.mpr (shiftedHeight_sq_le s x)
   exact Real.sqrt_pos.2 (by linarith [div_nonneg hn (sq_nonneg ‖first x‖)])
 
 /-- The rescaling exactly compensates for the shrinking imaginary coordinate. -/
-theorem capAffine_norm_sq (s : I) (x : Sphere) (hx : 0 ≤ height x)
-    (hw : first x ≠ 0) : ‖capAffine s x‖ ^ 2 = ‖x.val‖ ^ 2 := by
+theorem capAffine_norm_sq (s : I) (x : Sphere) (hw : first x ≠ 0) :
+    ‖capAffine s x‖ ^ 2 = ‖x.val‖ ^ 2 := by
   have hnorm : ‖first x‖ ≠ 0 := norm_ne_zero_iff.mpr hw
   have hscale : capScale s x ^ 2 * ‖first x‖ ^ 2 =
       ‖first x‖ ^ 2 + height x ^ 2 - shiftedHeight s x ^ 2 := by
-    rw [capScale_sq s x hx, add_mul, one_mul,
+    rw [capScale_sq s x, add_mul, one_mul,
       div_mul_cancel₀ _ (pow_ne_zero 2 hnorm)]
     ring
   have hz := Complex.sq_norm_sub_sq_im x.val.snd
@@ -128,15 +139,15 @@ theorem capAffine_norm_sq (s : I) (x : Sphere) (hx : 0 ≤ height x)
   change ‖capScale s x • first x‖ ^ 2 +
     ‖Complex.mk (realHeight x) (shiftedHeight s x)‖ ^ 2 =
       ‖first x‖ ^ 2 + ‖x.val.snd‖ ^ 2
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (capScale_pos s x hx), mul_pow]
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (capScale_pos s x), mul_pow]
   dsimp [height, realHeight] at hz hz'
   nlinarith [hscale]
 
 /-- The explicit cap map lies on the actual sphere. -/
-theorem capAffine_mem_sphere (s : I) (x : Sphere) (hx : 0 ≤ height x)
-    (hw : first x ≠ 0) : capAffine s x ∈ sphere (0 : Ambient) 1 := by
+theorem capAffine_mem_sphere (s : I) (x : Sphere) (hw : first x ≠ 0) :
+    capAffine s x ∈ sphere (0 : Ambient) 1 := by
   rw [mem_sphere_zero_iff_norm]
-  have hn := capAffine_norm_sq s x hx hw
+  have hn := capAffine_norm_sq s x hw
   have hxnorm : ‖x.val‖ = 1 := (mem_sphere_zero_iff_norm.mp x.property)
   rw [hxnorm] at hn
   nlinarith [norm_nonneg (capAffine s x)]
@@ -182,7 +193,7 @@ theorem deformationAmbient_mem_sphere {K : Set Sphere} (hK : CapAgreement K)
   classical
   dsimp [deformationAmbient]
   split_ifs with hp
-  · exact capAffine_mem_sphere p.1 p.2.val hp (first_ne_zero_of_nonneg hK p.2 hp)
+  · exact capAffine_mem_sphere p.1 p.2.val (first_ne_zero_of_nonneg hK p.2 hp)
   · exact p.2.val.property
 
 /-- The actual sphere-valued deformation. -/
@@ -201,7 +212,7 @@ theorem deformation_mem_exterior {K : Set Sphere} (hK : CapAgreement K)
     have hw := (hK (deformation hK p) ht).1 hk
     change (deformation hK p).val.fst = 0 at hw
     simp only [deformation, deformationAmbient, if_pos hp, capAffine] at hw
-    exact (smul_ne_zero (ne_of_gt (capScale_pos p.1 p.2.val hp))
+    exact (smul_ne_zero (ne_of_gt (capScale_pos p.1 p.2.val))
       (first_ne_zero_of_nonneg hK p.2 hp)) hw
   · simpa [deformation, deformationAmbient, hp, exterior] using p.2.property
 
@@ -426,11 +437,6 @@ def seamLoop : Path basepoint basepoint :=
 def exteriorLoop : Path (inclusion greatCircle basepoint) (inclusion greatCircle basepoint) :=
   seamLoop.map (inclusion greatCircle).continuous
 
-/-- The actual strong deformation fixes the specified loop pointwise at every time. -/
-theorem greatCircle_loop_fixed (s t : I) :
-    strongHomotopy greatCircle_capAgreement (s, exteriorLoop t) = exteriorLoop t :=
-  strongHomotopy_fixed greatCircle_capAgreement s (seamLoop t)
-
 /-- The included loop reads as the actual positive circle loop, with its actual endpoint cast. -/
 theorem firstPhase_exteriorLoop :
     (exteriorLoop.map firstPhase.continuous).cast
@@ -463,9 +469,6 @@ theorem seamLoop_winding :
   rw [ContinuousMap.mapOfEq_fromPath_mk, lowerPhase_seamLoop]
   exact Circle.fundamentalGroupMulEquiv_expLoop
 
-private theorem inv_sqrt_two_sq : (1 / Real.sqrt 2) ^ 2 = (1 / 2 : ℝ) := by
-  rw [div_pow, one_pow, Real.sq_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
-
 /-- The literal strictly-upper point `(1/√2, i/√2)` on the actual sphere. -/
 def upperPoint : Sphere :=
   ⟨WithLp.toLp 2 (((1 / Real.sqrt 2 : ℝ) : ℂ), Complex.I / (Real.sqrt 2 : ℂ)), by
@@ -476,7 +479,9 @@ def upperPoint : Sphere :=
       rw [WithLp.prod_norm_sq_eq_of_L2]
       simp only [WithLp.toLp_fst, WithLp.toLp_snd, Complex.norm_real, norm_div,
         Complex.norm_I, abs_of_pos hpos, abs_of_pos (one_div_pos.mpr hpos)]
-      nlinarith [inv_sqrt_two_sq]
+      have hr : (1 / Real.sqrt 2) ^ 2 = (1 / 2 : ℝ) := by
+        rw [div_pow, one_pow, Real.sq_sqrt (by norm_num : 0 ≤ (2 : ℝ))]
+      nlinarith [hr]
     nlinarith [norm_nonneg (WithLp.toLp 2
       (((1 / Real.sqrt 2 : ℝ) : ℂ), Complex.I / (Real.sqrt 2 : ℂ)))]⟩
 
