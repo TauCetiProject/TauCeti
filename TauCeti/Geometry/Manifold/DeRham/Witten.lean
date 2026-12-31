@@ -59,6 +59,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.wittenExtDerivₗ_apply`: `d_t φ = dφ + t df ∧ φ`.
 * `TauCeti.wittenExtDerivₗ_eq_add_smul`: `d_t = d + t ε_f` as linear maps.
 * `TauCeti.expSMulEquiv_expSMulEquiv_of_forall_add_eq`: multiplications by exponentials compose.
+* `TauCeti.wittenExtDerivₗ_expSMulEquiv_of_forall_add_eq`: if `t f + r g = s h`, multiplication by
+  `e^{r g}` carries `d_s` for `h` to `d_t` for `f`.
 * `ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg`: conjugation by `e^{-t g}` turns `d_t` for `f`
   into `d_t` for `f - g`.
 * `TauCeti.wittenExtDerivₗ_comp_wittenExtDerivₗ`, `TauCeti.wittenExtDerivₗ_wittenExtDerivₗ`:
@@ -67,6 +69,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
   de Rham complex.
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
+* `ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_sub`: multiplication by `e^{(s - t) f}` carries `d_s`
+  to `d_t`.
 * `TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`: `α` is `d_t`-exact
   exactly when `e^{t f} α` is exact.
 * `TauCeti.expSMulEquiv_mem_closedForms_iff`: `e^{t f} α` is closed exactly when `d_t α = 0`.
@@ -203,18 +207,34 @@ theorem expSMulEquiv_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ 
       mextDerivₗ I k (expSMulEquiv k f t φ) := by
   rw [wittenExtDerivₗ_def, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]
 
+/-- **Multiplication by an exponential intertwines Witten differentials**: if `t f + r g = s h`,
+then multiplication by `e^{r g}` carries the Witten differential of `h` with parameter `s` to that
+of `f` with parameter `t`, `d_{f,t} (e^{r g} φ) = e^{r g} d_{h,s} φ`. -/
+theorem wittenExtDerivₗ_expSMulEquiv_of_forall_add_eq {f g h : C^∞⟮I, M; ℝ⟯} {t r s : ℝ}
+    (hfg : ∀ x, t * f x + r * g x = s * h x) (φ : SmoothForm I M ℝ k) :
+    wittenExtDerivₗ f t k (expSMulEquiv k g r φ) =
+      expSMulEquiv (k + 1) g r (wittenExtDerivₗ h s k φ) := by
+  refine (expSMulEquiv (k + 1) f t).injective ?_
+  rw [expSMulEquiv_wittenExtDerivₗ, expSMulEquiv_expSMulEquiv_of_forall_add_eq hfg,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq hfg, expSMulEquiv_wittenExtDerivₗ]
+
 /-- Conjugation by `e^{-t g}` turns the Witten differential of `f` into that of `f - g`:
 `d_{f,t} (e^{-t g} φ) = e^{-t g} d_{f-g,t} φ`. -/
 theorem _root_.ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_neg (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ)
     (φ : SmoothForm I M ℝ k) :
     wittenExtDerivₗ f t k (expSMulEquiv k g (-t) φ) =
-      expSMulEquiv (k + 1) g (-t) (wittenExtDerivₗ (f - g) t k φ) := by
-  have h (x : M) : t * f x + -t * g x = t * (f - g) x := by
+      expSMulEquiv (k + 1) g (-t) (wittenExtDerivₗ (f - g) t k φ) :=
+  wittenExtDerivₗ_expSMulEquiv_of_forall_add_eq (fun x ↦ by
     rw [ContMDiffMap.coe_sub, Pi.sub_apply]
-    ring
-  refine (expSMulEquiv (k + 1) f t).injective ?_
-  rw [expSMulEquiv_wittenExtDerivₗ, expSMulEquiv_expSMulEquiv_of_forall_add_eq h,
-    expSMulEquiv_expSMulEquiv_of_forall_add_eq h, expSMulEquiv_wittenExtDerivₗ]
+    ring) φ
+
+/-- **Change of parameter**: multiplication by `e^{(s - t) f}` carries the Witten differential `d_s`
+to `d_t`. -/
+theorem _root_.ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_sub (f : C^∞⟮I, M; ℝ⟯) (s t : ℝ)
+    (φ : SmoothForm I M ℝ k) :
+    wittenExtDerivₗ f t k (expSMulEquiv k f (s - t) φ) =
+      expSMulEquiv (k + 1) f (s - t) (wittenExtDerivₗ f s k φ) :=
+  wittenExtDerivₗ_expSMulEquiv_of_forall_add_eq (fun x ↦ by ring) φ
 
 /-- **Witten-exact forms are the `e^{-t f}`-multiples of exact forms**: a `(k + 1)`-form `α` is
 `d_t g` for some `k`-form `g` exactly when `e^{t f} α` is exact. -/
@@ -348,6 +368,14 @@ theorem wittenComplexIso_hom_f (k : ℕ) :
     (wittenComplexIso f t).hom.f k ≫ (deRhamComplexXIso I k).hom =
       (wittenComplexXIso f t k).hom ≫ ModuleCat.ofHom (expSMulEquiv k f t).toLinearMap := by
   simp [wittenComplexIso]
+
+/-- The isomorphism of the Witten complex with the de Rham complex, evaluated on an element: it is
+multiplication by `e^{t f}`. -/
+theorem wittenComplexIso_hom_f_apply (k : ℕ) (x : (wittenComplex f t).X k) :
+    (deRhamComplexXIso I k).hom ((wittenComplexIso f t).hom.f k x) =
+      expSMulEquiv k f t ((wittenComplexXIso f t k).hom x) := by
+  rw [← ModuleCat.comp_apply, wittenComplexIso_hom_f, ModuleCat.comp_apply,
+    ConcreteCategory.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- **The cohomology of the Witten differential is de Rham cohomology**, for every smooth
 function `f` and every parameter `t`. -/
