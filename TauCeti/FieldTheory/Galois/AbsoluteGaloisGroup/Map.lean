@@ -66,12 +66,13 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
 * `AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap`: along compatible embeddings of normal
   extensions `E/K` and `M/L`, the image of `g ∈ G_L` in `G_K` acts on `E` as `g` acts on `M`.
-* `AlgHom.restrictNormalHom_absoluteGaloisGroupMap`: for `M` normal over `K` and over `L`, the
-  images of `g ∈ G_L` in `Gal(M/K)` through `G_K` and through `Gal(M/L)` agree.
+* `AlgHom.restrictNormalHom_absoluteGaloisGroupMap`: for `M` normal over `K` and over `L`, with
+  embeddings `ι : M → Kˢ` and `κ : M → Lˢ` such that `τ ∘ ι = κ`, the images of `g ∈ G_L` in
+  `Gal(M/K)` through `G_K` and through `Gal(M/L)` agree.
 * `AlgHom.bijective_separableClosure`: `τ` is bijective when `L` is separable over `K`.
-* `AlgHom.exists_finiteGaloisIntermediateField_ge`: for `L/K` finite separable, every finite
-  extension of `K` in `Kˢ` lies, through `τ`, in a finite Galois extension of `L` that is Galois
-  over `K`.
+* `AlgHom.exists_finiteGaloisIntermediateField_comp_eq_val`: for `L/K` finite separable, every
+  finite extension of `K` in `Kˢ` embeds, compatibly with `τ`, in a finite Galois extension of `L`
+  in `Lˢ` that is Galois over `K`.
 * `AlgHom.doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`: embeddings of `Kˢ` in `Lˢ` that
   extend, on `E`, to one extension `M` of `L` lie in one double coset of the image of `G_L`.
 * `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
@@ -231,14 +232,14 @@ theorem _root_.AlgHom.bijective_separableClosure [Algebra.IsSeparable K L]
     mem_separableClosure_iff.2 (Algebra.IsSeparable.isSeparable K y)⟩
 
 /-- **Extensions of `L` that are Galois over `K` are cofinal in `Kˢ`.** Let `L/K` be finite
-separable. Every finite extension `M` of `K` in `Kˢ` is contained in `ι(N)`, for a finite Galois
-extension `N` of `L` in `Lˢ` that is Galois over `K`, and the embedding `ι : N → Kˢ` that is inverse
-to `τ`. -/
-theorem _root_.AlgHom.exists_finiteGaloisIntermediateField_ge [FiniteDimensional K L]
+separable. For every finite extension `M` of `K` in `Kˢ` there is a finite Galois extension `N` of
+`L` in `Lˢ` that is Galois over `K`, with the embedding `ι : N → Kˢ` that is inverse to `τ`, such
+that the inclusion `M → Kˢ` factors through `ι`. -/
+theorem _root_.AlgHom.exists_finiteGaloisIntermediateField_comp_eq_val [FiniteDimensional K L]
     [Algebra.IsSeparable K L] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
     (M : IntermediateField K (SeparableClosure K)) [FiniteDimensional K M] :
-    ∃ (N : FiniteGaloisIntermediateField L (SeparableClosure L)) (ι : N →ₐ[K] SeparableClosure K),
-      IsGalois K N ∧ (∀ x, τ (ι x) = x) ∧ M ≤ ι.fieldRange := by
+    ∃ (N : FiniteGaloisIntermediateField L (SeparableClosure L)) (ι : N →ₐ[K] SeparableClosure K)
+      (k : M →ₐ[K] N), IsGalois K N ∧ (∀ x, τ (ι x) = x) ∧ ι.comp k = M.val := by
   have hτ := τ.bijective_separableClosure
   have : IsGalois K (SeparableClosure L) := .of_algEquiv (AlgEquiv.ofBijective τ hτ)
   have : FiniteDimensional K (M.map τ) := (M.equivMap τ).toLinearEquiv.finiteDimensional
@@ -246,7 +247,9 @@ theorem _root_.AlgHom.exists_finiteGaloisIntermediateField_ge [FiniteDimensional
   obtain ⟨ι, hι⟩ := (AlgHom.range_comp_left_of_injective τ τ.injective).ge fun x ↦
     hτ.surjective (N.toIntermediateField.val.restrictScalars K x)
   replace hι (x : N) : τ (ι x) = x := DFunLike.congr_fun hι x
-  exact ⟨N, ι, hN, hι, fun x hx ↦ ⟨⟨τ x, hMN ⟨x, hx, rfl⟩⟩, τ.injective (hι _)⟩⟩
+  have hM (x : M) : ι ⟨τ x, hMN ⟨x, x.property, rfl⟩⟩ = M.val x := τ.injective (hι _)
+  obtain ⟨k, hk⟩ := (AlgHom.range_comp_left_of_injective ι ι.injective).ge fun x ↦ ⟨_, hM x⟩
+  exact ⟨N, ι, k, hN, hι, hk⟩
 
 /-- The restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K` to the separable closures: an element
 of `Kᵃˡᵍ` separable over `K` has image separable over `K`, hence over `L`. -/
