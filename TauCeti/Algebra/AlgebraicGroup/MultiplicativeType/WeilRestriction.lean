@@ -89,8 +89,8 @@ theorem multiplicativeTypeCommHopfAlgProperty.weilRestriction
     (MulAction.exists_smul_eq (AlgebraicClosure L ≃ₐ[K] AlgebraicClosure L) _)
     hH.span_groupLike_algebraicClosure_eq_top)
 
--- `implicit_reducible` lets `simp` identify the characters of `T.weilRestriction K` with those of its
--- coordinate ring, so that the results for affine group schemes apply to them
+-- `implicit_reducible` lets `simp` identify the characters of `T.weilRestriction K` with those of
+-- its coordinate ring, so that the results for affine group schemes apply to them
 /-- The Weil restriction of a group of multiplicative type along a finite separable extension. -/
 @[expose, implicit_reducible]
 noncomputable def MultiplicativeTypeCommHopfAlgCat.weilRestriction
