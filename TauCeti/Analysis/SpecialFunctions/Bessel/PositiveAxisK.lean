@@ -856,7 +856,7 @@ theorem isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero :
 theorem isLittleO_re_positiveAxisBesselK_zero_div_add_log_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     (fun t : ℝ ↦ (positiveAxisBesselK 0 (t / θ)).re + Real.log t) =o[𝓝[>] 0]
       Real.log := by
-  have hlog := TauCeti.Real.isLittleO_const_log_nhdsGT_zero (c := Real.log θ)
+  have hlog := Real.isLittleO_const_log_nhdsGT_zero (c := Real.log θ)
   have hdiv : (fun t : ℝ ↦ Real.log (t / θ)) =ᶠ[𝓝[>] 0] fun t ↦ Real.log t - Real.log θ := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     exact Real.log_div ht.ne' hθ.ne'

@@ -12,7 +12,7 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
-# Asymptotics of the scale `x / log x`
+# Logarithmic asymptotics at zero and infinity
 
 The Chebyshev scale `x / log x` (and more generally `x / log x ^ n`) diverges, and it can be
 inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logarithms gives
@@ -24,7 +24,13 @@ see a constant factor in `f`, and how a scale separation `log Y * (log m + log Y
 controls `log m` and `log Y` by `log U` once `Y` is large. For the scale `√(x log x)`, which also
 tends to infinity, `log √(x log x) ∼ log x / 2`.
 
+As `t → 0⁺`, we compare `log t` with constants and with affine functions of `log t`.
+
 ## Main declarations
+
+* `Real.isLittleO_const_log_nhdsGT_zero` — every constant is `o(log t)` as `t → 0⁺`.
+* `Real.isBigO_log_const_mul_log_add_const_nhdsGT_zero` — for `r ≠ 0`,
+  `log t = O(r * log t + c)` as `t → 0⁺`.
 
 * `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
   `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
@@ -67,7 +73,7 @@ public section
 
 open Asymptotics Filter Topology
 
-namespace TauCeti.Real
+namespace Real
 
 /-- Every constant is negligible compared with the logarithm as the argument tends to
 zero from the right. -/
@@ -81,6 +87,10 @@ theorem isBigO_log_const_mul_log_add_const_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) 
     Real.log =O[𝓝[>] 0] fun t ↦ r * Real.log t + c :=
   ((isBigO_refl _ _).const_mul_right hr).trans
     (isLittleO_const_log_nhdsGT_zero.const_mul_right hr).right_isBigO_add'
+
+end Real
+
+namespace TauCeti.Real
 
 /-- Every positive real power dominates the logarithm at infinity. -/
 theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :

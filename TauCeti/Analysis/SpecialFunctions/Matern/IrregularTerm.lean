@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Matern
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.RingTheory.Polynomial.DegreeLT
@@ -109,18 +110,15 @@ private lemma maternCorrelation_sub_isLittleO_of_nonpos {ν θ : ℝ} (hν : ν 
 private lemma irregularCoeff_add_one (ν θ : ℝ) :
     Real.Gamma (-(ν + 1)) / Real.Gamma (ν + 1) * (2 * θ) ^ (-(2 * (ν + 1))) * (2 * (ν + 1)) =
       -(2 * ν * θ ^ 2)⁻¹ * (Real.Gamma (-ν) / Real.Gamma ν * (2 * θ) ^ (-(2 * ν))) := by
-  have hΓ₁ : Real.Gamma (-1) = 0 := by simpa using Real.Gamma_neg_nat_eq_zero 1
-  rcases eq_or_ne ν 0 with rfl | hν
-  · simp [hΓ₁]
+  rw [Real.Gamma_neg_add_one_div_Gamma_add_one]
   rcases eq_or_ne (ν + 1) 0 with hν₁ | hν₁
   · obtain rfl : ν = -1 := by linarith
-    simp [hΓ₁]
+    have h : Real.Gamma (-1) = 0 := by simpa using Real.Gamma_neg_nat_eq_zero 1
+    simp [h]
   rcases eq_or_ne θ 0 with rfl | hθ
   · simp [Real.zero_rpow, hν₁]
-  have hΓ : Real.Gamma (-ν) = -(ν + 1) * Real.Gamma (-(ν + 1)) := by
-    rw [← Real.Gamma_add_one (neg_ne_zero.2 hν₁), neg_add, neg_add_cancel_right]
   have hexp : -(2 * (ν + 1)) = -(2 * ν) - (2 : ℕ) := by push_cast; ring
-  rw [hΓ, Real.Gamma_add_one hν, hexp, Real.rpow_sub_natCast (mul_ne_zero two_ne_zero hθ)]
+  rw [hexp, Real.rpow_sub_natCast (mul_ne_zero two_ne_zero hθ)]
   field_simp
 
 /-- **The principal irregular term at an order which is not a positive integer.** Let `θ > 0`, and

@@ -24,7 +24,7 @@ import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
-# Iterated derivatives of polynomial functions and Taylor polynomials of rational functions
+# Polynomial derivatives and primitives, and Taylor polynomials of rational functions
 
 The `n`-th derivative of the function `x ↦ p.eval x` is the function of the `n`-th formal
 derivative of `p`. Where `Q` does not vanish, the derivative of the rational function `P / Q` is
@@ -35,7 +35,13 @@ order `m` at `a` is characterized algebraically by `T * Q ≡ P` modulo `(X - a)
 congruence is how analytic Taylor coefficients enter polynomial identities, for example the
 partial-fraction expansion of a rational function with a pole of order `m` at `a`.
 
+In characteristic zero, `a t q(t²)` has a primitive of the form `p(t²)` with any prescribed
+value at zero.
+
 ## Main results
+
+* `Polynomial.exists_hasDerivAt_eval_sq` constructs this primitive with `deg p < m + 1`
+  when `deg q < m`.
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
 * `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
