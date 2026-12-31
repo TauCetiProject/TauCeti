@@ -892,14 +892,14 @@ theorem normalSpan_inter_eq_sup (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
       have hflatY : A.flat (A.indicesContaining (ofDual Y.val)) = ofDual Y.val :=
         flat_indicesContaining Y
       have hX : vectorSpan K (ofDual X.val) =
-          (span K (A.normalDual '' (A.indicesContaining (ofDual X.val) : Set ι)))
-              .dualCoannihilator := by
+          (span K (A.normalDual ''
+            (A.indicesContaining (ofDual X.val) : Set ι))).dualCoannihilator := by
         have h := vectorSpan_flat_eq_dualCoannihilator
           (hflatX ▸ IntersectionPoset.nonempty X)
         rwa [hflatX] at h
       have hY : vectorSpan K (ofDual Y.val) =
-          (span K (A.normalDual '' (A.indicesContaining (ofDual Y.val) : Set ι)))
-              .dualCoannihilator := by
+          (span K (A.normalDual ''
+            (A.indicesContaining (ofDual Y.val) : Set ι))).dualCoannihilator := by
         have h := vectorSpan_flat_eq_dualCoannihilator
           (hflatY ▸ IntersectionPoset.nonempty Y)
         rwa [hflatY] at h
