@@ -5,6 +5,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.MeasureTheory.Integral.IntegerSeries
 import TauCeti.Analysis.Distribution.Rectifiable.Mass

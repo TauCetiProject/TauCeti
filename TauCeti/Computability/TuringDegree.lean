@@ -99,6 +99,7 @@ the degrees of sets faithfully.
   equivalent to the corresponding section, and has the same degree.
 * `Set.Finite.oracle_turingEquivalent_of_symmDiff`: sets with finite symmetric difference have
   Turing equivalent oracles.
+* `Set.col_turingReducible`: every column `J.col a` of a set is Turing reducible to `J`.
 * `TauCeti.toAntisymmetrization_eq_bot_iff`: the least degree consists of the partial
   computable functions.
 * `Function.turingEquivalent_oracle_preimage_unpair_graph`: graph coding, a total function is
@@ -434,6 +435,14 @@ theorem _root_.Set.Finite.oracle_turingEquivalent_of_symmDiff {A B : Set ℕ}
         (hST.1.computablePred.not.oracle_turingReducible _))
       (hST.2.computablePred.oracle_turingReducible _)
   exact ⟨hle (symmDiff_comm A B ▸ h), hle h⟩
+
+/-- Every column `J.col a` is Turing reducible to `J`. -/
+theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
+    TuringReducible (J.col a).oracle J.oracle := by
+  have hcol : J.col a = Nat.pair a ⁻¹' J := Set.ext fun _ => mem_col
+  rw [hcol]
+  exact J.oracle_preimage_turingReducible
+    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
 
 end Set
 

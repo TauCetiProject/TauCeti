@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.SeparableClosure
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Semilocal
 
@@ -104,32 +105,12 @@ theorem exists_absoluteGaloisGroupMap_apply_eq_of_mem_stabilizer
     ⟨inferInstance, inferInstance⟩
   let τ' : w.adicCompletion E →ₐ[u.adicCompletion F] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
-  -- The embedding `j : E → E_w → K_vˢ` is `K`-linear, because both squares of completions commute.
-  have hFE (x : F) : algebraMap E (w.adicCompletion E) (algebraMap F E x) =
-      algebraMap (u.adicCompletion F) (w.adicCompletion E)
-        (algebraMap F (u.adicCompletion F) x) := by
-    rw [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact (HeightOneSpectrum.adicCompletionExtension_coe F E u w x).symm
-  have hKF (x : K) : algebraMap F (u.adicCompletion F) (algebraMap K F x) =
-      algebraMap (v.adicCompletion K) (u.adicCompletion F)
-        (algebraMap K (v.adicCompletion K) x) := by
-    rw [HeightOneSpectrum.algebraMap_adicCompletionExtensionAlgebra]
-    exact (HeightOneSpectrum.adicCompletionExtension_coe K F v u x).symm
-  have hcomm (x : K) : τ' (algebraMap E (w.adicCompletion E) (algebraMap K E x)) =
-      algebraMap K (SeparableClosure (v.adicCompletion K)) x := by
-    rw [IsScalarTower.algebraMap_apply K F E, hFE, hKF, τ'.commutes,
-      IsScalarTower.algebraMap_apply K (v.adicCompletion K) (SeparableClosure _)]
-    exact κ.commutes _
-  let j : E →ₐ[K] SeparableClosure (v.adicCompletion K) :=
-    { τ'.toRingHom.comp (algebraMap E (w.adicCompletion E)) with commutes' := hcomm }
-  -- Extend `j`, read on the image of `ι`, to `τ : Kˢ →ₐ[K] K_vˢ`.
-  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (K := K) ι.fieldRange
-    (E := SeparableClosure K) (M := SeparableClosure (v.adicCompletion K))
-    (j.comp (ι.equivFieldRange.symm : ι.fieldRange →ₐ[K] E))
-  -- `τ.domRestrict` evaluates on `ι.equivFieldRange x` as `τ` on `ι x`, by definition.
-  have hτι (x : E) : τ (ι x) = τ' (algebraMap E (w.adicCompletion E) x) :=
-    (congrArg (fun φ : ι.fieldRange →ₐ[K] _ ↦ φ (ι.equivFieldRange x)) hτ).trans
-      (congrArg j (ι.equivFieldRange.symm_apply_apply x))
+  -- Extend the restriction of `τ'` to `E` along `ι` to `τ : Kˢ →ₐ[K] K_vˢ`.
+  have : IsScalarTower K (u.adicCompletion F) (w.adicCompletion E) :=
+    .to₁₃₄ K F (u.adicCompletion F) (w.adicCompletion E)
+  have : IsScalarTower K (u.adicCompletion F) (SeparableClosure (v.adicCompletion K)) :=
+    .to₁₃₄ K (v.adicCompletion K) (u.adicCompletion F) _
+  obtain ⟨τ, hτι⟩ := IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable ι τ'
   refine ⟨τ, fun σ hσ ↦ ?_⟩
   -- The automorphism of `E_w` induced by `σ` extends along `τ'` to an automorphism `g₀` of the
   -- normal extension `K_vˢ` of `F_u`, in particular over `K_v`.

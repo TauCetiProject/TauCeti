@@ -22,6 +22,9 @@ This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`
   in the union of cosets `i(Γ) · j(ι) · K`.
 * `MonoidHom.surjective_mk_range_symm`: for two homomorphisms into `G`, meeting every left coset of
   the range of the other is a symmetric relation.
+* `MonoidHom.bijective_mul_iff_bijective_mk`: for an injective homomorphism `p : M →* G`, a family
+  `f` represents the left cosets of the range of `p` exactly when every element of `G` is
+  `f i * p m` for exactly one `i` and one `m`.
 
 ## Provenance
 
@@ -43,6 +46,29 @@ theorem MonoidHom.surjective_mk_range_symm {G A B : Type*} [Group G] [Group A] [
   obtain ⟨a, ha⟩ := h (x⁻¹ : G)
   obtain ⟨b, hb⟩ := QuotientGroup.eq.1 ha
   exact ⟨b⁻¹, QuotientGroup.eq.2 ⟨a⁻¹, by simp [hb]⟩⟩
+
+/-- **Coset representatives and unique factorization.** Let `p : M →* G` be injective with range
+`H`. Every element of `G` is `f i * p m` for exactly one `i` and exactly one `m` if and only if
+every left coset of `H` contains `f i` for exactly one `i`. -/
+theorem MonoidHom.bijective_mul_iff_bijective_mk {G M ι : Type*} [Group G] [Group M] {p : M →* G}
+    (hp : Function.Injective p) {H : Subgroup G} (hH : p.range = H) {f : ι → G} :
+    Function.Bijective (fun x : ι × M ↦ f x.1 * p x.2) ↔
+      Function.Bijective fun i ↦ (f i : G ⧸ H) := by
+  subst hH
+  have hmk (i) (m : M) : (f i * p m : G ⧸ p.range) = f i :=
+    QuotientGroup.mk_mul_of_mem _ ⟨m, rfl⟩
+  refine ⟨fun hf ↦ ⟨fun i j h ↦ ?_, fun u ↦ ?_⟩, fun hf ↦ ⟨fun ⟨i, m⟩ ⟨j, n⟩ h ↦ ?_, fun g ↦ ?_⟩⟩
+  · obtain ⟨m, hm⟩ := QuotientGroup.eq.1 h
+    exact congrArg Prod.fst <| hf.1 (a₁ := (i, m)) (a₂ := (j, 1)) (by simp [hm])
+  · induction u using QuotientGroup.induction_on with | H g => ?_
+    obtain ⟨⟨i, m⟩, rfl⟩ := hf.2 g
+    exact ⟨i, (hmk i m).symm⟩
+  · obtain rfl : i = j := hf.1 <| by
+      simpa only [hmk] using congrArg (QuotientGroup.mk (s := p.range)) h
+    exact Prod.ext rfl (hp (mul_left_cancel h))
+  · obtain ⟨i, hi⟩ := hf.2 g
+    obtain ⟨m, hm⟩ := QuotientGroup.eq.1 hi
+    exact ⟨(i, m), by simp [hm]⟩
 
 /-- Given `(y : G ⧸ K) = x` and a splitting of every `κ ∈ K` as `β c * κ'` with `β c ∈ K` and
 `κ'` commuting with the image of `β : A →* G`, there exists a fixed shift `c : A` such that
