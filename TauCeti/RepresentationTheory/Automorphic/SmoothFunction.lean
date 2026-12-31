@@ -421,6 +421,12 @@ theorem rightTranslate_one_mk (t : D) :
   refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
   simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
 
+/-- Right translations in the finite and in the archimedean variable commute. -/
+theorem finiteRightTranslate_rightTranslate (t : D) (g : G) (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t (rightTranslate I G D (g, 1) f) =
+      rightTranslate I G D (g, 1) (finiteRightTranslate I G D t f) :=
+  Subtype.ext (funext fun _ ↦ by simp)
+
 end Translation
 
 section LeftInvariant
