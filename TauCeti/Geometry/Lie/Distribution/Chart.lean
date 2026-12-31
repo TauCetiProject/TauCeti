@@ -59,9 +59,9 @@ private theorem inChartAux_apply (x : M) (T : CompactlySupportedDistribution I M
   rfl
 
 variable (I) in
-/-- A compactly supported distribution `T` on `M` in the chart at `x`, as a real distribution on the
-image of the chart: the pullback of `T` along extension by zero from the chart. It is linear
-in `T`. -/
+/-- A compactly supported distribution `T` on `M` in the chart at `x`, as a complex-valued
+distribution on the image of the chart: its value on a real test function there is the value of `T`
+on the extension by zero of that function. It is linear in `T`. -/
 def inChart (x : M) : CompactlySupportedDistribution I M →ₗ[ℂ] 𝓓'(extChartTargetOpens I x, ℂ) where
   toFun := inChartAux x
   map_add' S T := by ext θ; simp [inChartAux_apply]
