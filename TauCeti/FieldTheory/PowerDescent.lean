@@ -213,10 +213,9 @@ theorem natCard_ker_powerClassMap_eq_one_or_eq_two {n : ℕ} {ρ : L ≃ₐ[K] L
       y ^ n = algebraMap K L u := by
     rintro ⟨q, hq⟩
     obtain ⟨u, rfl⟩ := powerClassHom_surjective Kˣ n q
-    rw [MonoidHom.mem_ker, powerClassHom_apply, powerClassMap_mk, ← powerClassHom_apply,
-      Units.powerClassHom_eq_one_iff_exists_pow] at hq
-    obtain ⟨y, hy⟩ := hq
-    exact ⟨u, y, rfl, by simpa using hy⟩
+    obtain ⟨y, hy⟩ := (mem_powerSubgroup_iff n).1
+      ((powerClassHom_mem_ker_powerClassMap_iff n _).1 hq)
+    exact ⟨u, y, rfl, by simpa using congrArg Units.val hy⟩
   choose u y hu hy using hroot
   rcases eq_or_ne n 0 with rfl | hn
   · -- For `n = 0` the map is injective: `y ^ 0 = u` forces `u = 1`.

@@ -50,8 +50,9 @@ The odd part of `n` contributes nothing, by the local-global principle for odd e
 
 All are in the namespace `NumberField`.
 
-* `map_mem_range_powMonoidHom_of_isCyclotomicExtension_four`: an element of `Kˣ` that is an `n`-th
-  power in `K_v` at all finite places `v` outside a finite set is an `n`-th power in `K(μ₄)`.
+* `map_mem_range_powMonoidHom_of_sq_eq_neg_one`: an element of `Kˣ` that is an `n`-th power in
+  `K_v` at all finite places `v` outside a finite set is an `n`-th power in every extension of
+  number fields containing a square root of `-1`, such as `K(μ₄)`.
 * `powerClassHom_mem_iInf_ker_powerClassMap_adicCompletion_iff`: the class of `x ∈ Kˣ` lies in
   `Sha¹_S(K, μ_n)` iff `x` is an `n`-th power in `K_v` for every finite `v ∉ S`.
 * `powerClassReduce_mem_iInf_ker_powerClassMap_adicCompletion`: reduction of the exponent maps
@@ -90,37 +91,34 @@ private theorem eq_one_of_forall_mem_range_powMonoidHom_zero
   refine Units.ext <| (algebraMap K (v.adicCompletion K)).injective ?_
   simpa using (congrArg Units.val hc).symm
 
-/-- The case `n = 2 ^ r` of `map_mem_range_powMonoidHom_of_isCyclotomicExtension_four`: the root
-found in `E(μ_{2 ^ r})` descends to `E`, which contains a square root of `-1`. -/
-private theorem map_mem_range_powMonoidHom_two_pow (r : ℕ) (E : Type*) [Field E] [Algebra K E]
-    [IsCyclotomicExtension {4} K E] {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {x : Kˣ}
+/-- The case `n = 2 ^ r` of `map_mem_range_powMonoidHom_of_sq_eq_neg_one`: the root found in
+`E(μ_{2 ^ r})` descends to `E`, which contains a square root of `-1`. -/
+private theorem map_mem_range_powMonoidHom_two_pow (r : ℕ) {E : Type*} [Field E] [NumberField E]
+    [Algebra K E] (hi : ∃ i : E, i ^ 2 = -1) {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite)
+    {x : Kˣ}
     (hx : ∀ v ∉ S,
       Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
         (powMonoidHom (2 ^ r) : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
     Units.map (algebraMap K E).toMonoidHom x ∈ (powMonoidHom (2 ^ r) : Eˣ →* Eˣ).range := by
-  have : NumberField E := IsCyclotomicExtension.numberField {4} K E
   let L := CyclotomicField (2 ^ r) E
   obtain ⟨y, hy⟩ := map_mem_range_powMonoidHom_of_isPrimitiveRoot (L := L)
     (IsCyclotomicExtension.zeta_spec (2 ^ r) E L) hS hx
-  have hi : IsCyclotomicExtension.zeta 4 K E ^ 2 = -1 :=
-    ((IsCyclotomicExtension.zeta_spec 4 K E).pow (by norm_num)
-      (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
   obtain ⟨z, hz⟩ := TauCeti.exists_pow_eq_of_isCyclotomicExtension (p := 2) (M := E) (L := L)
-    (e := r) le_rfl (.inr ⟨_, hi⟩) (x := algebraMap K E x) (y := (y : L)) <| by
+    (e := r) le_rfl (.inr hi) (x := algebraMap K E x) (y := (y : L)) <| by
       rw [← IsScalarTower.algebraMap_apply]
       simpa using congrArg Units.val hy
   rw [← QuotientGroup.eq_one_iff, powMonoidHom_range_mk_eq_one_iff_exists_pow]
   exact ⟨z, by simpa using hz⟩
 
 /-- **Local `n`-th powers become global after adjoining `i`.** Let `S` be a finite set of finite
-places of a number field `K`, and `E` a fourth cyclotomic extension of `K`. If `x ∈ Kˣ` is an
-`n`-th power in `K_vˣ` for every finite place `v ∉ S`, then the image of `x` is an `n`-th power in
-`Eˣ`.
+places of a number field `K`, and `E` an extension of `K` that is a number field containing a
+square root of `-1`, such as `K(μ₄)`. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for every finite
+place `v ∉ S`, then the image of `x` is an `n`-th power in `Eˣ`.
 
 Adjoining `i` is needed: `16` is an eighth power in `ℚ_p` for every odd prime `p`, and in
 `ℚ(i)`, where `16 = (1 + i) ^ 8`, but not in `ℚ`. -/
-theorem map_mem_range_powMonoidHom_of_isCyclotomicExtension_four {n : ℕ} (E : Type*) [Field E]
-    [Algebra K E] [IsCyclotomicExtension {4} K E] {S : Set (HeightOneSpectrum (𝓞 K))}
+theorem map_mem_range_powMonoidHom_of_sq_eq_neg_one {n : ℕ} {E : Type*} [Field E]
+    [NumberField E] [Algebra K E] (hi : ∃ i : E, i ^ 2 = -1) {S : Set (HeightOneSpectrum (𝓞 K))}
     (hS : S.Finite) {x : Kˣ}
     (hx : ∀ v ∉ S,
       Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
@@ -147,7 +145,7 @@ theorem map_mem_range_powMonoidHom_of_isCyclotomicExtension_four {n : ℕ} (E : 
     exact ⟨c, by simpa using congrArg Units.val hc⟩
   rw [← hcop.lcm_eq_mul, ← range_powMonoidHom_inf_range_powMonoidHom]
   obtain ⟨z, rfl⟩ := hodd
-  exact ⟨map_mem_range_powMonoidHom_two_pow r E hS (hloc _ (dvd_mul_right _ _)),
+  exact ⟨map_mem_range_powMonoidHom_two_pow r hi hS (hloc _ (dvd_mul_right _ _)),
     ⟨Units.map (algebraMap K E).toMonoidHom z, by simp⟩⟩
 
 /-- The class of `x ∈ Kˣ` lies in `Sha¹_S(K, μ_n)` exactly when `x` is an `n`-th power in `K_vˣ` for
@@ -158,9 +156,8 @@ theorem powerClassHom_mem_iInf_ker_powerClassMap_adicCompletion_iff {n : ℕ}
       (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K))).ker ↔
     ∀ v ∉ S, Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
         (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range := by
-  simp only [Subgroup.mem_iInf, MonoidHom.mem_ker, powerClassHom_apply, powerClassMap_mk,
-    QuotientGroup.eq_one_iff, powerSubgroup_eq_range_powMonoidHom]
-  rfl
+  simp only [Subgroup.mem_iInf, powerClassHom_mem_ker_powerClassMap_iff,
+    powerSubgroup_eq_range_powMonoidHom, RingHom.toMonoidHom_eq_coe]
 
 /-- For `m ∣ n`, the reduction `Kˣ ⧸ (Kˣ)ⁿ → Kˣ ⧸ (Kˣ)ᵐ` maps `Sha¹_S(K, μ_n)` to
 `Sha¹_S(K, μ_m)`. -/
@@ -171,9 +168,8 @@ theorem powerClassReduce_mem_iInf_ker_powerClassMap_adicCompletion {m n : ℕ} (
       (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K))).ker) :
     powerClassReduce h q ∈ ⨅ (v) (_ : v ∉ S), (powerClassMap m
       (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K))).ker := by
-  simp only [Subgroup.mem_iInf, MonoidHom.mem_ker] at hq ⊢
-  intro v hv
-  rw [powerClassMap_powerClassReduce, hq v hv, map_one]
+  simp only [Subgroup.mem_iInf] at hq ⊢
+  exact fun v hv ↦ powerClassReduce_mem_ker_powerClassMap h (hq v hv)
 
 /-- For `n = 0`, the classes of `Kˣ ⧸ (Kˣ)⁰` that are `0`-th powers at one finite place are
 trivial. -/
@@ -228,6 +224,9 @@ theorem natCard_iInf_ker_powerClassMap_adicCompletion_eq_one_or_eq_two (n : ℕ)
       (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K))).ker
   -- Over `E = K(μ₄)`, the kernel `H` on `2 ^ r`-th power classes has at most two elements.
   let E := CyclotomicField 4 K
+  have : NumberField E := IsCyclotomicExtension.numberField {4} K E
+  have hi : ∃ i : E, i ^ 2 = -1 := ⟨_, ((IsCyclotomicExtension.zeta_spec 4 K E).pow (by norm_num)
+    (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right⟩
   obtain ⟨ρ, hρinv, hρfix⟩ := hK.exists_apply_eq_inv_and_mem_range_of_apply_eq r E
   have hE := natCard_ker_powerClassMap_eq_one_or_eq_two (n := 2 ^ r) hρfix hρinv
   set H := (powerClassMap (2 ^ r) (Units.map (algebraMap K E : K →* E))).ker
@@ -238,9 +237,9 @@ theorem natCard_iInf_ker_powerClassMap_adicCompletion_eq_one_or_eq_two (n : ℕ)
     intro q hq
     obtain ⟨x, rfl⟩ := powerClassHom_surjective Kˣ _ q
     rw [powerClassHom_mem_iInf_ker_powerClassMap_adicCompletion_iff] at hq
-    rw [MonoidHom.mem_ker, powerClassHom_apply, powerClassMap_mk, QuotientGroup.eq_one_iff,
-      powerSubgroup_eq_range_powMonoidHom]
-    exact map_mem_range_powMonoidHom_of_isCyclotomicExtension_four E hS hq
+    rw [powerClassHom_mem_ker_powerClassMap_iff, powerSubgroup_eq_range_powMonoidHom,
+      ← RingHom.toMonoidHom_eq_coe]
+    exact map_mem_range_powMonoidHom_of_sq_eq_neg_one hi hS hq
   -- The `m`-part of every class of `Sha` is trivial, so a class is determined by its `2 ^ r`-part.
   have h2 : 2 ^ r ∣ 2 ^ r * m := dvd_mul_right _ _
   have hm' : m ∣ 2 ^ r * m := dvd_mul_left _ _

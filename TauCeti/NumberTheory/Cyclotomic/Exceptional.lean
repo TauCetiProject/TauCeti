@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
@@ -146,8 +147,8 @@ theorem exists_apply_eq_inv_and_mem_range_of_apply_eq (h : IsExceptional F) (ν 
     (algebraMap E L).injective <| by
       rw [AlgEquiv.restrictNormal_commutes, hσ _ (by rw [← map_pow, hζ, map_one]), map_inv₀]
   refine ⟨ρ, fun ζ hζ ↦ hρ ζ (by rw [pow_add, pow_mul, hζ, one_pow]), fun z hz ↦ ?_⟩
-  -- `ρ` inverts a primitive fourth root of unity, so it is not the identity, and it generates
-  -- `Gal(E / F)`, which embeds in `(ZMod 4)ˣ`.
+  -- `ρ` inverts a primitive fourth root of unity, so it is the nontrivial automorphism of the
+  -- quadratic extension `E / F`.
   have hζ4 := IsCyclotomicExtension.zeta_spec 4 F E
   have hρ1 : ρ ≠ 1 := by
     intro h1
@@ -158,17 +159,12 @@ theorem exists_apply_eq_inv_and_mem_range_of_apply_eq (h : IsExceptional F) (ν 
     nth_rw 2 [h4]
     exact mul_inv_cancel₀ (hζ4.ne_zero (by norm_num))
   have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {4} F E
-  have hcard : Nat.card Gal(E/F) ≤ 2 :=
-    (Nat.card_le_card_of_injective _ (hζ4.autToPow_injective F)).trans (by
-      rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
-      decide)
-  have htop : Subgroup.zpowers ρ = ⊤ := Subgroup.eq_top_of_le_card _ <| hcard.trans <| by
-    rw [Nat.card_zpowers]
-    have := orderOf_pos ρ
-    have : orderOf ρ ≠ 1 := fun h1 ↦ hρ1 (orderOf_eq_one_iff.1 h1)
-    omega
-  exact (IsGalois.mem_range_algebraMap_iff_fixed z).2 fun τ ↦
-    smul_eq_self_of_mem_zpowers (a := z) (htop ▸ Subgroup.mem_top τ) hz
+  have : Algebra.IsQuadraticExtension F E := by
+    refine ⟨le_antisymm ((IsCyclotomicExtension.finrank_le_totient (n := 4) F E).trans
+      (by decide)) ?_⟩
+    rw [← IsGalois.card_aut_eq_finrank]
+    exact Finite.one_lt_card_iff_nontrivial.2 ⟨ρ, 1, hρ1⟩
+  exact (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self F E hρ1).2 hz
 
 /-- **Exceptionality descends to the base.** If an extension `E` of `F` is exceptional, so is
 `F`. The converse fails: `ℚ` is exceptional but `ℚ(i)` is not. -/
