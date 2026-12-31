@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Algebra.GroupAction.DiagonalOrbits
+import TauCeti.Geometry.Manifold.MFDeriv.Prod.Map
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.Descent
 
@@ -85,11 +86,11 @@ private theorem mfderiv_eq_zero_and_snd_eq_zero (hρ : IsSubmersion IN IB ∞ ρ
     exact hu
   obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hu'
   rw [InfinitesimalAction.fundamental_apply, fundamentalVectorField_prod] at hξ
-  have hmap := Manifold.mfderiv_prodMap_apply (p := (n, s)) (mdifferentiableAt_id (I := IN))
-    (i.contMDiff.mdifferentiableAt (by simp)) (Manifold.tangentSpaceProdEquiv (n, s) u)
-  rw [ContinuousLinearEquiv.symm_apply_apply, mfderiv_id] at hmap
+  have hmap := Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_apply (p := (n, s))
+    (mdifferentiableAt_id (I := IN)) (i.contMDiff.mdifferentiableAt (by simp)) u
+  rw [mfderiv_id] at hmap
   have hcomp := (Manifold.tangentSpaceProdEquiv_prodVectorField _ _ _).symm.trans <|
-    (congrArg _ (hξ.trans hmap)).trans (ContinuousLinearEquiv.apply_symm_apply _ _)
+    (congrArg _ hξ).trans hmap
   have h₁ : fundamentalVectorField IN ξ n = (Manifold.tangentSpaceProdEquiv (n, s) u).1 :=
     (congrArg Prod.fst hcomp).trans (ContinuousLinearMap.id_apply _)
   have h₂ : fundamentalVectorField IM ξ (i s) =
@@ -200,12 +201,11 @@ theorem exists_smoothEmbedding_prod_apply_eq (hρ : IsSubmersion IN IB ∞ ρ) (
       rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hcomp, mfderiv_comp_apply (n, s)
         (hπ.contMDiff.mdifferentiableAt (by simp)) (hidi.mdifferentiableAt (by simp))] at hu
       obtain ⟨h₁, h₂⟩ := mfderiv_eq_zero_and_snd_eq_zero (I := I) hρ hρfib hπ hπfib i hfix n s u hu
-      have h := TauCeti.Manifold.mfderiv_prodMap_apply (p := (n, s))
-        (hρ.contMDiff.mdifferentiableAt (by simp)) (mdifferentiableAt_id (I := JS))
-        (TauCeti.Manifold.tangentSpaceProdEquiv (n, s) u)
-      rw [ContinuousLinearEquiv.symm_apply_apply, mfderiv_id] at h
-      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, h]
-      exact (congrArg _ (Prod.ext h₁ h₂)).trans (map_zero _)
+      have h := TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_apply (p := (n, s))
+        (hρ.contMDiff.mdifferentiableAt (by simp)) (mdifferentiableAt_id (I := JS)) u
+      rw [mfderiv_id] at h
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+      exact (ContinuousLinearEquiv.map_eq_zero_iff _).1 (h.trans (Prod.ext h₁ h₂))
     · rw [mfderiv_comp (n, s) (hsm.mdifferentiableAt (by simp))
         (hρS.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp]
       exact LinearMap.ker_le_ker_comp _ _

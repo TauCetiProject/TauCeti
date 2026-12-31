@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod.Map
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
@@ -243,11 +244,9 @@ theorem mpullback_prodMap_connectionTwistedProd {EN₀ HN₀ : Type*} [NormedAdd
   have hc (u : TangentSpace (IN₀.prod J₀) p) : Manifold.tangentSpaceProdEquiv (Prod.map φ ψ p)
       (mfderiv (IN₀.prod J₀) (IN.prod J) (Prod.map φ ψ) p u) =
       (mfderiv IN₀ IN φ p.1 (Manifold.tangentSpaceProdEquiv p u).1,
-        mfderiv J₀ J ψ p.2 (Manifold.tangentSpaceProdEquiv p u).2) := by
-    have h := Manifold.mfderiv_prodMap_apply (p := p) (hφ.mdifferentiableAt (by simp))
-      (hψ.mdifferentiableAt (by simp)) (Manifold.tangentSpaceProdEquiv p u)
-    rw [ContinuousLinearEquiv.symm_apply_apply] at h
-    exact (congrArg _ h).trans (ContinuousLinearEquiv.apply_symm_apply _ _)
+        mfderiv J₀ J ψ p.2 (Manifold.tangentSpaceProdEquiv p u).2) :=
+    Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_apply (hφ.mdifferentiableAt (by simp))
+      (hψ.mdifferentiableAt (by simp)) u
   have hdμ (ξ : V) (v : TangentSpace J₀ p.2) :
       mvfderiv J₀ (fun x ↦ (μ ∘ ψ) x ξ) p.2 v =
         mvfderiv J (fun x ↦ μ x ξ) (ψ p.2) (mfderiv J₀ J ψ p.2 v) :=
@@ -343,20 +342,8 @@ theorem isMomentMap_connectionTwistedProd [CompleteSpace EN] (h : σ.Hamiltonian
   contMDiff ξ := (h.contMDiff ξ).comp contMDiff_snd
   isHamiltonianVectorField ξ := isHamiltonianVectorField_iff.2 fun p w ↦ by
     -- The infinitesimal action of `ξ` at `p` is `(0, ξ_M(p.2))`, and `A(0) = 0`.
-    have hξ : Manifold.tangentSpaceProdEquiv p
-        (((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
-          (InfinitesimalAction.fundamental I G J M)) ξ p) =
-          (0, fundamentalVectorField J ξ p.2) := by
-      rw [InfinitesimalAction.prod_apply, Manifold.tangentSpaceProdEquiv_prodVectorField,
-        InfinitesimalAction.zero_apply, InfinitesimalAction.fundamental_apply, Pi.zero_apply]
-    have hξ₁ : (Manifold.tangentSpaceProdEquiv p
-        (((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
-          (InfinitesimalAction.fundamental I G J M)) ξ p)).1 = 0 := congrArg Prod.fst hξ
-    have hξ₂ : (Manifold.tangentSpaceProdEquiv p
-        (((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
-          (InfinitesimalAction.fundamental I G J M)) ξ p)).2 = fundamentalVectorField J ξ p.2 :=
-      congrArg Prod.snd hξ
-    rw [h.eval₂_connectionTwistedProd_eq_add, hξ₁, hξ₂, SmoothBundleForm.eval₂_zero_left, zero_add,
+    rw [InfinitesimalAction.zero_prod_fundamental_apply, h.eval₂_connectionTwistedProd_eq_add,
+      ContinuousLinearEquiv.apply_symm_apply, SmoothBundleForm.eval₂_zero_left, zero_add,
       fundamentalVectorField_apply_val_zero A p.1 p.2, add_zero, SmoothBundleForm.eval₂_add_right]
     -- `ξ_M` is `σ`-orthogonal to `A(u)_M`. The value `A(u)` lies in `E`, which is
     -- `GroupLieAlgebra I G` by definition; the two types are written differently, so the
@@ -485,10 +472,8 @@ theorem of_mpullback_eq_connectionTwistedProd [CompleteSpace EN] [MulAction G Y]
       (fun ξ p ↦ ⟨((0 : InfinitesimalAction (GroupLieAlgebra I G) IN N).prod
         (InfinitesimalAction.fundamental I G J M)) ξ p, DFunLike.congr_fun mfderiv_id _, ?_⟩)
       (funext fun p ↦ (hμY p.1 p.2).symm)
-    rw [InfinitesimalAction.prod_apply, InfinitesimalAction.zero_apply,
-      InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply,
-      ← Manifold.tangentSpaceProdEquiv_symm_eq_prodVectorField,
-      Manifold.tangentSpaceProdEquiv_symm_apply, Pi.zero_apply]
+    rw [InfinitesimalAction.zero_prod_fundamental_apply, InfinitesimalAction.fundamental_apply,
+      Manifold.tangentSpaceProdEquiv_symm_apply]
     exact mfderiv_zero_fundamentalVectorField_of_map_smul
       (hπ.contMDiff.mdifferentiableAt (by simp))
       (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) p.2 1)
