@@ -166,11 +166,13 @@ finite-dimensional model. The differential at `1` of the inclusion `K → G'`, a
 algebras, is injective. -/
 theorem injective_groupLieAlgebraMap_subtype (K : Subgroup G') [ChartedSpace H K]
     [LieGroup I ∞ K] : Function.Injective (K.subtype.groupLieAlgebraMap I I') := by
+  have hι : ⇑(ContinuousMonoidHom.subgroupSubtype K) = K.subtype :=
+    funext (ContinuousMonoidHom.subgroupSubtype_apply K)
   have : DiscreteTopology (ContinuousMonoidHom.subgroupSubtype K).ker := by
-    rw [(MonoidHom.ker_eq_bot_iff _).2 Subtype.val_injective]
+    rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_subgroupSubtype, K.ker_subtype]
     infer_instance
   intro X Y h
-  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at h
+  rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply, ← hι] at h
   exact ContinuousMonoidHom.injective_mfderiv_of_discreteTopology_ker (I := I) (I' := I')
     (ContinuousMonoidHom.subgroupSubtype K) 1 h
 

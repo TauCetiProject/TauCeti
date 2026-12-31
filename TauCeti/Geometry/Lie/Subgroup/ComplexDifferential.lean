@@ -80,7 +80,8 @@ theorem coe_liftBaseChange_complexLieSubtype :
 
 /-- The homomorphism `𝔨 → 𝔤_ℂ` is injective. -/
 theorem complexLieSubtype_injective : Function.Injective (complexLieSubtype I J K) := by
-  rw [← LieHom.coe_toLinearMap, coe_complexLieSubtype, LieAlgebra.coe_includeRight]
+  rw [← LieHom.coe_toLinearMap, coe_complexLieSubtype, LinearMap.coe_comp,
+    LieAlgebra.coe_includeRight, ContinuousLinearMap.coe_coe]
   exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
     (Lie.injective_groupLieAlgebraMap_subtype K)
 
