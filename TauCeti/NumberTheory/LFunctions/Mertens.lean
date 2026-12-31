@@ -72,7 +72,8 @@ primes. The resulting expansion is that of Lebacque, Proposition 2.
 
 For the product, the constant `B_K` is computed from the behaviour of the prime zeta sum
 `P(s) = ∑_𝔭 N𝔭 ^ (-s)` as `s → 1⁺` (Lebacque, Proposition 3). Abel summation writes
-`P(s) = (s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`. The second theorem and the Abelian
+`P(s) = (s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`
+(`TauCeti.hasSum_absNorm_rpow_primes`). The second theorem and the Abelian
 limit `TauCeti.tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero` handle the part
 `∑_{N𝔭 ≤ t} 1 / N𝔭 - log log t → B_K`. Mathlib's
 `Real.eulerMascheroniConstant_eq_neg_integral_log_log` evaluates the `log log t` part exactly:
@@ -575,137 +576,6 @@ open IsDedekindDomain
 
 /-! ### Mertens' product -/
 
-/-- The summatory function `∑_{N𝔭 ≤ t} 1 / N𝔭` of Mertens' second theorem is monotone. -/
-private theorem monotone_primeSummatory_inv_absNorm :
-    Monotone (primeSummatory K fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) :=
-  summatory_mono _ fun _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _)
-
-/-- For `σ > 1` and `t ≥ 0`, `∑_{N𝔭 ≤ t} 1 / N𝔭 ≤ t ^ (σ - 1) ∑_𝔭 N𝔭 ^ (-σ)`, since
-`1 / N𝔭 = N𝔭 ^ (σ - 1) N𝔭 ^ (-σ)` and `N𝔭 ≤ t` in the sum. -/
-private theorem primeSummatory_inv_absNorm_le {σ t : ℝ} (hσ : 1 < σ) (ht : 0 ≤ t) :
-    primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t ≤
-      t ^ (σ - 1) * ∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) := by
-  rw [primeSummatory_apply]
-  calc ∑ v ∈ primesLE K t, (Ideal.absNorm v.asIdeal : ℝ)⁻¹
-      ≤ ∑ v ∈ primesLE K t, t ^ (σ - 1) * (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) := by
-        refine Finset.sum_le_sum fun v hv ↦ ?_
-        have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal :=
-          zero_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
-        rw [← Real.rpow_neg_one, show (-1 : ℝ) = σ - 1 + -σ by ring, Real.rpow_add hN]
-        exact mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow hN.le
-            ((mem_normLE fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal).mp hv)
-            (by linarith))
-          (Real.rpow_nonneg hN.le _)
-    _ = t ^ (σ - 1) * ∑ v ∈ primesLE K t, (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) :=
-        (Finset.mul_sum _ _ _).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left
-        ((summable_absNorm_rpow_primes_of_one_lt hσ).sum_le_tsum _
-          fun v _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-        (Real.rpow_nonneg ht _)
-
-/-- For `s > 1`, `t ↦ t ^ (-s) ∑_{N𝔭 ≤ t} 1 / N𝔭` is integrable on `(1, ∞)`: by
-`primeSummatory_inv_absNorm_le` at `σ = (1 + s) / 2` it is `O(t ^ (-(1 + s) / 2))`. -/
-private theorem integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm {s : ℝ} (hs : 1 < s) :
-    IntegrableOn (fun t ↦ t ^ (-s) *
-      primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) (Set.Ioi 1) := by
-  set σ : ℝ := (1 + s) / 2 with hσdef
-  have hσ : 1 < σ := by rw [hσdef]; linarith
-  set Z := ∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ)
-  refine ((integrableOn_Ioi_rpow_of_lt (show -s + (σ - 1) < -1 by rw [hσdef]; linarith)
-    zero_lt_one).const_mul Z).mono' ?_ ?_
-  · exact ((measurable_id.pow_const _).mul
-      (monotone_primeSummatory_inv_absNorm K).measurable).aestronglyMeasurable
-  · refine (ae_restrict_mem measurableSet_Ioi).mono fun t (ht : 1 < t) ↦ ?_
-    have ht0 : (0 : ℝ) < t := zero_lt_one.trans ht
-    rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht0.le _)
-      (summatory_nonneg _ fun _ _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _))), Real.rpow_add ht0]
-    calc t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t
-        ≤ t ^ (-s) * (t ^ (σ - 1) * Z) := mul_le_mul_of_nonneg_left
-          (primeSummatory_inv_absNorm_le K hσ ht0.le) (Real.rpow_nonneg ht0.le _)
-      _ = Z * (t ^ (-s) * t ^ (σ - 1)) := by ring
-
-/-- Abel summation of the weight `1 / N𝔭` against `t ^ (1 - s)`: for every cutoff `x`,
-`∑_{N𝔭 ≤ x} N𝔭 ^ (-s) = x ^ (1 - s) P(x) + (s - 1) ∫_2^x t ^ (-s) P(t) dt` with
-`P(t) = ∑_{N𝔭 ≤ t} 1 / N𝔭`. -/
-private theorem primeSummatory_absNorm_rpow_neg_eq {s : ℝ} (x : ℝ) :
-    primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s)) x =
-      x ^ (1 - s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x +
-        (s - 1) * ∫ t in Set.Ioc 2 x,
-          t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t := by
-  have hderiv : deriv (fun u : ℝ ↦ u ^ (1 - s)) = fun t ↦ (1 - s) * t ^ (-s) := by
-    funext t
-    rw [Real.deriv_rpow_const, show 1 - s - 1 = -s by ring]
-  have hdiff : ∀ t ∈ Set.Icc 2 x, DifferentiableAt ℝ (fun u : ℝ ↦ u ^ (1 - s)) t :=
-    fun t ht ↦ (Real.hasDerivAt_rpow_const
-      (Or.inl (by linarith [ht.1] : (0 : ℝ) < t).ne')).differentiableAt
-  have hcont : ContinuousOn (fun t : ℝ ↦ (1 - s) * t ^ (-s)) (Set.Icc 2 x) :=
-    continuousOn_const.mul (continuousOn_id.rpow_const fun t ht ↦
-      Or.inl (by linarith [ht.1] : (0 : ℝ) < t).ne')
-  have key := primeSummatory_mul_eq_sub_integral_mul K
-    (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x hdiff
-    (by rw [hderiv]; exact hcont.integrableOn_Icc)
-  have hw : (fun v : HeightOneSpectrum (𝓞 K) ↦
-      (Ideal.absNorm v.asIdeal : ℝ)⁻¹ * (Ideal.absNorm v.asIdeal : ℝ) ^ (1 - s)) =
-      fun v ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s) := by
-    funext v
-    have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal :=
-      zero_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
-    rw [← Real.rpow_neg_one, ← Real.rpow_add hN]
-    ring_nf
-  rw [hw] at key
-  rw [key, hderiv]
-  simp_rw [mul_assoc]
-  rw [integral_const_mul]
-  ring
-
-/-- For `s > 1`, the series `∑_𝔭 N𝔭 ^ (-s)` converges to
-`(s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`, by Abel summation of the weight `1 / N𝔭` against
-`t ^ (1 - s)`. -/
-private theorem hasSum_absNorm_rpow_primes {s : ℝ} (hs : 1 < s) :
-    HasSum (fun v : HeightOneSpectrum (𝓞 K) ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s))
-      ((s - 1) * ∫ t in Set.Ioi 1,
-        t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) := by
-  set P := primeSummatory K fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹
-  have hint := integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm K hs
-  -- Let the cutoff `x` of the Abel summation `primeSummatory_absNorm_rpow_neg_eq` tend to `∞`.
-  set σ : ℝ := (1 + s) / 2 with hσdef
-  have hσ : 1 < σ := by rw [hσdef]; linarith
-  set Z := ∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ)
-  have hsum := summable_absNorm_rpow_primes_of_one_lt (K := K) hs
-  have hboundary : Tendsto (fun x : ℝ ↦ x ^ (1 - s) * P x) atTop (𝓝 0) := by
-    have hdecay : Tendsto (fun x : ℝ ↦ Z * x ^ (-((s - 1) / 2))) atTop (𝓝 0) := by
-      simpa using (tendsto_rpow_neg_atTop (by linarith : 0 < (s - 1) / 2)).const_mul Z
-    refine squeeze_zero' ?_ ?_ hdecay
-    · filter_upwards [eventually_gt_atTop 0] with x hx
-      exact mul_nonneg (Real.rpow_nonneg hx.le _)
-        (summatory_nonneg _ fun _ _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _))
-    · filter_upwards [eventually_ge_atTop 1] with x hx
-      have hx0 : (0 : ℝ) < x := zero_lt_one.trans_le hx
-      calc x ^ (1 - s) * P x ≤ x ^ (1 - s) * (x ^ (σ - 1) * Z) :=
-            mul_le_mul_of_nonneg_left (primeSummatory_inv_absNorm_le K hσ hx0.le)
-              (Real.rpow_nonneg hx0.le _)
-        _ = Z * (x ^ (1 - s) * x ^ (σ - 1)) := by ring
-        _ = Z * x ^ (-((s - 1) / 2)) := by
-          rw [← Real.rpow_add hx0, hσdef]
-          ring_nf
-  have hintegral : Tendsto (fun x : ℝ ↦ ∫ t in Set.Ioc 2 x, t ^ (-s) * P t) atTop
-      (𝓝 (∫ t in Set.Ioi 2, t ^ (-s) * P t)) := by
-    refine (intervalIntegral_tendsto_integral_Ioi 2
-      (hint.mono_set (Set.Ioi_subset_Ioi one_le_two)) tendsto_id).congr' ?_
-    filter_upwards [eventually_ge_atTop 2] with x hx
-    exact intervalIntegral.integral_of_le hx
-  have hrhs := hboundary.add (hintegral.const_mul (s - 1))
-  rw [zero_add] at hrhs
-  rw [hsum.hasSum_iff, tendsto_nhds_unique (hsum.hasSum.tendsto_summatory _)
-    (hrhs.congr fun x ↦ (primeSummatory_absNorm_rpow_neg_eq K x).symm)]
-  -- The integrand vanishes on `(1, 2)`, where no prime has norm below the cutoff.
-  rw [← integral_Ici_eq_integral_Ioi, ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
-    measurableSet_Ioi (Set.Ici_subset_Ioi.mpr one_lt_two)]
-  intro t ht
-  exact mul_eq_zero_of_right _
-    (summatory_eq_zero_of_lt _ two_le_absNorm_asIdeal_real (not_le.mp ht.2) _)
-
 /-- **The prime zeta sum near `s = 1`, with its constant.** As `s → 1⁺`,
 `∑_𝔭 N𝔭 ^ (-s) = log (1 / (s - 1)) + B_K - γ + o(1)`, where `B_K = mertensConstant K` and `γ` is
 Euler's constant. This refines `TauCeti.primeIdealZetaSum_univ_sub_log_one_div_sub_one_isBigO`,
@@ -715,8 +585,9 @@ theorem tendsto_primeIdealZetaSum_univ_sub_log_one_div_sub_one :
       Real.log (1 / (s - 1))) (𝓝[>] 1)
       (𝓝 (mertensConstant K - Real.eulerMascheroniConstant)) := by
   set P := primeSummatory K fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹
+  have hP : Monotone P := summatory_mono _ fun _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _)
   have hg : LocallyIntegrableOn (fun t ↦ P t - Real.log (Real.log t)) (Set.Ici 1) :=
-    ((monotone_primeSummatory_inv_absNorm K).locallyIntegrable.locallyIntegrableOn _).sub
+    (hP.locallyIntegrable.locallyIntegrableOn _).sub
       locallyIntegrableOn_log_log
   have habel := tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero zero_lt_one hg
     (tendsto_primeSummatory_inv_absNorm_sub_log_log K)
@@ -728,16 +599,19 @@ theorem tendsto_primeIdealZetaSum_univ_sub_log_one_div_sub_one :
   refine ((habel.comp hshift).sub_const Real.eulerMascheroniConstant).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
   have hγ := Real.eulerMascheroniConstant_eq_neg_integral_log_log hs
-  have hsplit : ∫ t in Set.Ioi 1, t ^ (-(s - 1) - 1) • (P t - Real.log (Real.log t)) =
+  have hzeta : (Set.univ : Set (HeightOneSpectrum (𝓞 K))).primeIdealZetaSum s =
+      (s - 1) * ∫ t in Set.Ioi 1, t ^ (-s) * P t := by
+    rw [Set.primeIdealZetaSum_univ, (hasSum_absNorm_rpow_primes hs).tsum_eq]
+  have hsplit : ∫ t in Set.Ioi 1, t ^ (-(s - 1) - 1) * (P t - Real.log (Real.log t)) =
       (∫ t in Set.Ioi 1, t ^ (-s) * P t) -
         ∫ t in Set.Ioi 1, Real.log (Real.log t) * t ^ (-s) := by
-    rw [← integral_sub (integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm K hs)
+    rw [← integral_sub (integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm (K := K) hs)
       (Real.integrableOn_log_log_mul_rpow hs)]
     refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    rw [smul_eq_mul, show -(s - 1) - 1 = -s by ring]
+    rw [show -(s - 1) - 1 = -s by ring]
     ring
-  rw [Function.comp_apply, smul_eq_mul, hsplit, Set.primeIdealZetaSum_univ,
-    (hasSum_absNorm_rpow_primes K hs).tsum_eq, one_div, Real.log_inv]
+  simp only [Function.comp_apply, smul_eq_mul, one_div, Real.log_inv]
+  rw [hsplit, hzeta]
   linear_combination (-1 : ℝ) * hγ
 
 /-- **Mertens' constant of a number field in closed form** (Rosen; Lebacque, Proposition 3):
@@ -830,8 +704,9 @@ theorem isBigO_tsum_sub_primeSummatory_neg_log_one_sub_sub_inv_absNorm :
     split_ifs
     · exact le_rfl
     · exact (neg_log_one_sub_inv_absNorm_sub_inv_absNorm_pos v).le
-  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _), mul_comm,
-    ← htail.tsum_eq, ← tsum_mul_left]
+  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _),
+    ← htail.tsum_eq, mul_comm (∑' v : HeightOneSpectrum (𝓞 K), _) (x ^ (-(1 / 2 : ℝ))),
+    ← tsum_mul_left]
   refine htail.summable.tsum_le_tsum (fun v ↦ ?_) (hZ.mul_left _)
   split_ifs with hv
   · exact mul_nonneg (Real.rpow_nonneg hx0.le _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)

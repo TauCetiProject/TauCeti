@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.NumberField.DirichletDensityBounds
 -- `NumberField.Set.HasDirichletDensity` is not exposed and Mathlib exports no lemma unfolding it;
 -- its defining limit is needed to compare it with the logarithmic normalization.
 import all Mathlib.NumberTheory.NumberField.DirichletDensity
 import TauCeti.Analysis.SpecialFunctions.Log.OneDivSub
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.AbelSummation
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.DedekindZeta.Tail
@@ -47,6 +49,10 @@ The proof has two inputs, and neither suffices alone.
 * `TauCeti.tendsto_primeIdealZetaSum_univ_atTop`: `P(s) → ∞` as `s → 1⁺`.
 * `TauCeti.tendsto_primeIdealZetaSum_univ_div_log_one_div_sub_one`:
   `P(s) / log (1 / (s - 1)) → 1` as `s → 1⁺`.
+* `TauCeti.hasSum_absNorm_rpow_primes` and
+  `TauCeti.integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm`: for `s > 1`, the series `P(s)`
+  converges to the absolutely convergent integral
+  `(s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`, by Abel summation.
 * `NumberField.Set.hasDirichletDensity_iff_tendsto_div_log_one_div_sub_one`: a set of primes has
   Dirichlet density `δ` exactly when `P_S(s) / log (1 / (s - 1)) → δ`.
 * `NumberField.Set.isLowerDirichletDensityBound_iff_eventually_lt_div_log_one_div_sub_one` and
@@ -61,6 +67,8 @@ The proof has two inputs, and neither suffices alone.
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §13.
 * J.-P. Serre, *A Course in Arithmetic*, Chapter VI, §4.1.
+* P. Lebacque, *Generalised Mertens and Brauer–Siegel theorems*, Acta Arith. 130 (2007), §4.1,
+  Proposition 3, for the use of the integral formula for `P(s)`.
 * The same argument (Sharifi, *Algebraic Number Theory*, 7.1.12) is formalized in the
   Birkbeck–Brasca Chebotarev density project, <https://github.com/CBirkbeck/chebotarev-density>
   (Apache-2.0), commit `8575c9df1ae0a61120ab5c964c7911414254bec7`, file
@@ -78,7 +86,7 @@ The proof has two inputs, and neither suffices alone.
 
 public section
 
-open Filter Asymptotics IsDedekindDomain NumberField
+open Asymptotics Filter IsDedekindDomain MeasureTheory NumberField
 open scoped Topology
 
 namespace TauCeti
@@ -180,6 +188,135 @@ theorem tendsto_primeIdealZetaSum_univ_div_log_one_div_sub_one :
     (Real.tendsto_log_one_div_sub_atTop 1)
     ⟨C, hC.mono fun s hs ↦ by linarith [(abs_le.mp hs).2]⟩
     ⟨C, hC.mono fun s hs ↦ by linarith [(abs_le.mp hs).1]⟩
+
+/-! ### The all-prime sum as an integral -/
+
+/-- For `σ > 1` and `t ≥ 0`, `∑_{N𝔭 ≤ t} 1 / N𝔭 ≤ t ^ (σ - 1) ∑_𝔭 N𝔭 ^ (-σ)`, since
+`1 / N𝔭 = N𝔭 ^ (σ - 1) N𝔭 ^ (-σ)` and `N𝔭 ≤ t` in the sum. -/
+private theorem primeSummatory_inv_absNorm_le {σ t : ℝ} (hσ : 1 < σ) (ht : 0 ≤ t) :
+    primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t ≤
+      t ^ (σ - 1) * ∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) := by
+  rw [primeSummatory_apply]
+  calc ∑ v ∈ primesLE K t, (Ideal.absNorm v.asIdeal : ℝ)⁻¹
+      ≤ ∑ v ∈ primesLE K t, t ^ (σ - 1) * (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) := by
+        refine Finset.sum_le_sum fun v hv ↦ ?_
+        have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal :=
+          zero_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
+        rw [← Real.rpow_neg_one, show (-1 : ℝ) = σ - 1 + -σ by ring, Real.rpow_add hN]
+        exact mul_le_mul_of_nonneg_right
+          (Real.rpow_le_rpow hN.le
+            ((mem_normLE fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal).mp hv)
+            (by linarith))
+          (Real.rpow_nonneg hN.le _)
+    _ = t ^ (σ - 1) * ∑ v ∈ primesLE K t, (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) :=
+        (Finset.mul_sum _ _ _).symm
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+        ((summable_absNorm_rpow_primes_of_one_lt hσ).sum_le_tsum _
+          fun v _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
+        (Real.rpow_nonneg ht _)
+
+/-- For `σ > 1` and `t > 0`, `t ^ a ∑_{N𝔭 ≤ t} 1 / N𝔭 ≤ (∑_𝔭 N𝔭 ^ (-σ)) t ^ (a + (σ - 1))`. -/
+private theorem rpow_mul_primeSummatory_inv_absNorm_le (a : ℝ) {σ t : ℝ} (hσ : 1 < σ) (ht : 0 < t) :
+    t ^ a * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t ≤
+      (∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ)) *
+        t ^ (a + (σ - 1)) :=
+  (mul_le_mul_of_nonneg_left (primeSummatory_inv_absNorm_le hσ ht.le)
+    (Real.rpow_nonneg ht.le _)).trans_eq (by rw [Real.rpow_add ht]; ring)
+
+/-- For `s > 1`, `t ↦ t ^ (-s) ∑_{N𝔭 ≤ t} 1 / N𝔭` is integrable on `(1, ∞)`: with
+`σ = (1 + s) / 2 > 1` it is at most `(∑_𝔭 N𝔭 ^ (-σ)) t ^ (-(1 + s) / 2)`. -/
+theorem integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm {s : ℝ} (hs : 1 < s) :
+    IntegrableOn (fun t ↦ t ^ (-s) *
+      primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) (Set.Ioi 1) := by
+  set σ : ℝ := (1 + s) / 2 with hσdef
+  have hσ : 1 < σ := by rw [hσdef]; linarith
+  set Z := ∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ)
+  refine ((integrableOn_Ioi_rpow_of_lt (show -s + (σ - 1) < -1 by rw [hσdef]; linarith)
+    zero_lt_one).const_mul Z).mono' ?_ ?_
+  · exact ((measurable_id.pow_const _).mul
+      (summatory_mono _ fun _ ↦ inv_nonneg.mpr
+        (Nat.cast_nonneg _)).measurable).aestronglyMeasurable
+  · refine (ae_restrict_mem measurableSet_Ioi).mono fun t (ht : 1 < t) ↦ ?_
+    have ht0 : (0 : ℝ) < t := zero_lt_one.trans ht
+    rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht0.le _)
+      (summatory_nonneg _ fun _ _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _)))]
+    exact rpow_mul_primeSummatory_inv_absNorm_le (-s) hσ ht0
+
+/-- Abel summation of the weight `1 / N𝔭` against `t ^ (1 - s)`: for every cutoff `x`,
+`∑_{N𝔭 ≤ x} N𝔭 ^ (-s) = x ^ (1 - s) P(x) + (s - 1) ∫_2^x t ^ (-s) P(t) dt` with
+`P(t) = ∑_{N𝔭 ≤ t} 1 / N𝔭`. -/
+private theorem primeSummatory_absNorm_rpow_neg_eq {s : ℝ} (x : ℝ) :
+    primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s)) x =
+      x ^ (1 - s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x +
+        (s - 1) * ∫ t in Set.Ioc 2 x,
+          t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t := by
+  have hderiv : deriv (fun u : ℝ ↦ u ^ (1 - s)) = fun t ↦ (1 - s) * t ^ (-s) := by
+    funext t
+    rw [Real.deriv_rpow_const, show 1 - s - 1 = -s by ring]
+  have hdiff : ∀ t ∈ Set.Icc 2 x, DifferentiableAt ℝ (fun u : ℝ ↦ u ^ (1 - s)) t :=
+    fun t ht ↦ (Real.hasDerivAt_rpow_const
+      (Or.inl (by linarith [ht.1] : (0 : ℝ) < t).ne')).differentiableAt
+  have hcont : ContinuousOn (fun t : ℝ ↦ (1 - s) * t ^ (-s)) (Set.Icc 2 x) :=
+    continuousOn_const.mul (continuousOn_id.rpow_const fun t ht ↦
+      Or.inl (by linarith [ht.1] : (0 : ℝ) < t).ne')
+  have key := primeSummatory_mul_eq_sub_integral_mul K
+    (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x hdiff
+    (by rw [hderiv]; exact hcont.integrableOn_Icc)
+  have hw : (fun v : HeightOneSpectrum (𝓞 K) ↦
+      (Ideal.absNorm v.asIdeal : ℝ)⁻¹ * (Ideal.absNorm v.asIdeal : ℝ) ^ (1 - s)) =
+      fun v ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s) := by
+    funext v
+    have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal :=
+      zero_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
+    rw [← Real.rpow_neg_one, ← Real.rpow_add hN]
+    ring_nf
+  rw [hw] at key
+  rw [key, hderiv]
+  simp_rw [mul_assoc]
+  rw [integral_const_mul]
+  ring
+
+/-- For `s > 1`, the series `∑_𝔭 N𝔭 ^ (-s)` converges to
+`(s - 1) ∫_1^∞ t ^ (-s) (∑_{N𝔭 ≤ t} 1 / N𝔭) dt`, by Abel summation of the weight `1 / N𝔭` against
+`t ^ (1 - s)`. -/
+theorem hasSum_absNorm_rpow_primes {s : ℝ} (hs : 1 < s) :
+    HasSum (fun v : HeightOneSpectrum (𝓞 K) ↦ (Ideal.absNorm v.asIdeal : ℝ) ^ (-s))
+      ((s - 1) * ∫ t in Set.Ioi 1,
+        t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) := by
+  set P := primeSummatory K fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹
+  have hint := integrableOn_rpow_neg_mul_primeSummatory_inv_absNorm (K := K) hs
+  -- Let the cutoff `x` of the Abel summation `primeSummatory_absNorm_rpow_neg_eq` tend to `∞`.
+  set σ : ℝ := (1 + s) / 2 with hσdef
+  have hσ : 1 < σ := by rw [hσdef]; linarith
+  set Z := ∑' v : HeightOneSpectrum (𝓞 K), (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ)
+  have hsum := summable_absNorm_rpow_primes_of_one_lt (K := K) hs
+  have hboundary : Tendsto (fun x : ℝ ↦ x ^ (1 - s) * P x) atTop (𝓝 0) := by
+    have hdecay : Tendsto (fun x : ℝ ↦ Z * x ^ (-((s - 1) / 2))) atTop (𝓝 0) := by
+      simpa using (tendsto_rpow_neg_atTop (by linarith : 0 < (s - 1) / 2)).const_mul Z
+    refine squeeze_zero' ?_ ?_ hdecay
+    · filter_upwards [eventually_gt_atTop 0] with x hx
+      exact mul_nonneg (Real.rpow_nonneg hx.le _)
+        (summatory_nonneg _ fun _ _ ↦ inv_nonneg.mpr (Nat.cast_nonneg _))
+    · filter_upwards [eventually_ge_atTop 1] with x hx
+      refine (rpow_mul_primeSummatory_inv_absNorm_le (1 - s) hσ
+        (zero_lt_one.trans_le hx)).trans_eq ?_
+      rw [show 1 - s + (σ - 1) = -((s - 1) / 2) by rw [hσdef]; ring]
+  have hintegral : Tendsto (fun x : ℝ ↦ ∫ t in Set.Ioc 2 x, t ^ (-s) * P t) atTop
+      (𝓝 (∫ t in Set.Ioi 2, t ^ (-s) * P t)) := by
+    refine (intervalIntegral_tendsto_integral_Ioi 2
+      (hint.mono_set (Set.Ioi_subset_Ioi one_le_two)) tendsto_id).congr' ?_
+    filter_upwards [eventually_ge_atTop 2] with x hx
+    exact intervalIntegral.integral_of_le hx
+  have hrhs := hboundary.add (hintegral.const_mul (s - 1))
+  rw [zero_add] at hrhs
+  rw [hsum.hasSum_iff, tendsto_nhds_unique (hsum.hasSum.tendsto_summatory _)
+    (hrhs.congr fun x ↦ (primeSummatory_absNorm_rpow_neg_eq x).symm)]
+  -- The integrand vanishes on `(1, 2)`, where no prime has norm below the cutoff.
+  rw [← integral_Ici_eq_integral_Ioi, ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
+    measurableSet_Ioi (Set.Ici_subset_Ioi.mpr one_lt_two)]
+  intro t ht
+  exact mul_eq_zero_of_right _
+    (summatory_eq_zero_of_lt _ two_le_absNorm_asIdeal_real (not_le.mp ht.2) _)
 
 end TauCeti
 

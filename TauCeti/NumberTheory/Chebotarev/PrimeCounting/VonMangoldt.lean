@@ -224,8 +224,9 @@ theorem natCast_frobeniusPrimeCount (C : ConjClasses (L ≃ₐ[K] L)) (x : ℝ) 
 
 /-- The Frobenius `ψ` function is nonnegative. -/
 theorem frobeniusPsi_nonneg (C : ConjClasses (L ≃ₐ[K] L)) (x : ℝ) :
-    0 ≤ frobeniusPsi K L C x :=
-  primePowerSummatory_nonneg K _ fun A _ ↦ frobeniusPrimePowerWeight_nonneg C A
+    0 ≤ frobeniusPsi K L C x := by
+  rw [frobeniusPsi_apply]
+  exact Finset.sum_nonneg fun A _ ↦ frobeniusPrimePowerWeight_nonneg C A
 
 /-- The Frobenius `ψ` function is monotone in its inclusive cutoff. -/
 theorem frobeniusPsi_mono (C : ConjClasses (L ≃ₐ[K] L)) :

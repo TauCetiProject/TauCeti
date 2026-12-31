@@ -5,17 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.AtTopBot.Finset
 public import Mathlib.Order.Northcott
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import Mathlib.Topology.Algebra.Order.Floor
 public import Mathlib.Topology.UniformSpace.Real
-import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 
 /-!
 # Finite real-cutoff carriers for Northcott functions
@@ -28,15 +23,12 @@ order bounded below (identifying `summatory (fun n : ℕ ↦ n)` for zero-vanish
 partial sum over `Finset.Icc 1 ⌊x⌋₊`), the conversion between a norm-truncated `finprod` and a
 finite product over `normLE`, the convergence of `summatory` to the sum of the series as the cutoff
 grows (`HasSum.tendsto_summatory`), and the `HasSum` equivalence identifying the tail of a series
-above a cutoff with the total sum minus `summatory`. In addition, unshifted natural cutoffs
-`(N i : R) ≤ x` select finitely many indices in any ordered archimedean additive commutative monoid
-with one that has `0 ≤ 1` and characteristic zero (`finite_setOf_natCast_le`), and shifted cutoffs
-`(N i : R) + c ≤ x` do so in any ordered archimedean additive commutative group with one that has
-`0 ≤ 1` and `1 ≠ 0` (`finite_setOf_natCast_add_le`). No multiplication on `R` is needed. For any
-Northcott function `f` into a linearly ordered topological space with closed upper rays
-(`ClosedIciTopology`), the sublevel sets `{i | f i ≤ t}` are eventually constant as `t → r⁺`
-(`Northcott.eventuallyEq_setOf_le_nhdsGE`), and the values of a Northcott function into a linear
-order without maximum leave a gap above every point (`Northcott.exists_gt_forall_lt_imp_le`).
+above a cutoff with the total sum minus `summatory`. In addition, for a Northcott function
+`N : ι → ℕ`, unshifted natural cutoffs `(N i : R) ≤ x` select finitely many indices in any ordered
+archimedean additive commutative monoid with one that has `0 ≤ 1` and characteristic zero
+(`finite_setOf_natCast_le`), and shifted cutoffs `(N i : R) + c ≤ x` do so in any ordered
+archimedean additive commutative group with one that has `0 ≤ 1` and `1 ≠ 0`
+(`finite_setOf_natCast_add_le`). No multiplication on `R` is needed.
 -/
 
 public section
@@ -63,9 +55,9 @@ instance instNorthcottId' {α : Type*} [Preorder α] [LocallyFiniteOrderBot α] 
 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N]
 
-/-- Only finitely many indices have `N`-value at most a fixed bound in an ordered archimedean
-additive commutative monoid with one that has `0 ≤ 1` and characteristic zero, for instance in an
-ordered archimedean semiring of characteristic zero. -/
+/-- For a Northcott function `N : ι → ℕ`, only finitely many indices have `N`-value at most a fixed
+bound in an ordered archimedean additive commutative monoid with one that has `0 ≤ 1` and
+characteristic zero, for instance in an ordered archimedean semiring of characteristic zero. -/
 theorem finite_setOf_natCast_le {R : Type*} [AddCommMonoidWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [CharZero R] [Archimedean R] (x : R) :
     {i : ι | (N i : R) ≤ x}.Finite := by
@@ -73,9 +65,9 @@ theorem finite_setOf_natCast_le {R : Type*} [AddCommMonoidWithOne R] [PartialOrd
   rw [nsmul_one] at hn
   exact (Northcott.finite_le (h := N) n).subset fun _ hi ↦ Nat.cast_le.1 (hi.trans hn)
 
-/-- Only finitely many indices have shifted `N`-value `(N i : R) + c` at most a fixed bound `x` in
-an ordered archimedean additive commutative group with one that has `0 ≤ 1` and `1 ≠ 0`, for
-instance in a nontrivial ordered archimedean ring. -/
+/-- For a Northcott function `N : ι → ℕ`, only finitely many indices have shifted `N`-value
+`(N i : R) + c` at most a fixed bound `x` in an ordered archimedean additive commutative group with
+one that has `0 ≤ 1` and `1 ≠ 0`, for instance in a nontrivial ordered archimedean ring. -/
 theorem finite_setOf_natCast_add_le {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] [Archimedean R] (c x : R) :
     {i : ι | (N i : R) + c ≤ x}.Finite :=
@@ -137,6 +129,11 @@ theorem normLE_eq_empty_of_lt {b x : ℝ} (hb : ∀ i, b ≤ (N i : ℝ)) (hx : 
   Finset.eq_empty_of_forall_notMem fun i hi ↦
     not_le_of_gt hx ((hb i).trans ((mem_normLE N).mp hi))
 
+/-- Below the cutoff `0` the carrier is empty, since `N` takes natural values. -/
+@[simp]
+theorem normLE_eq_empty_of_neg {x : ℝ} (hx : x < 0) : normLE N x = ∅ :=
+  normLE_eq_empty_of_lt N (b := 0) (fun _ ↦ Nat.cast_nonneg _) hx
+
 /-! ### Generic summatory functions -/
 
 /-- The inclusive summatory function of a weight `w`: the sum of `w` over all indices of
@@ -154,6 +151,19 @@ theorem summatory_apply {M : Type*} [AddCommMonoid M] (w : ι → M) (x : ℝ) :
 theorem summatory_zero {M : Type*} [AddCommMonoid M] (x : ℝ) :
     summatory N (0 : ι → M) x = 0 := by
   simp [summatory_apply]
+
+/-- Two weights that agree on the indices in the cutoff `normLE N x` have the same summatory
+function at `x`. -/
+theorem summatory_congr {M : Type*} [AddCommMonoid M] {w₁ w₂ : ι → M} {x : ℝ}
+    (h : ∀ i ∈ normLE N x, w₁ i = w₂ i) : summatory N w₁ x = summatory N w₂ x := by
+  rw [summatory_apply, summatory_apply]
+  exact Finset.sum_congr rfl h
+
+/-- An additive homomorphism commutes with summatory functions. -/
+theorem summatory_map {F M P : Type*} [AddCommMonoid M] [AddCommMonoid P] [FunLike F M P]
+    [AddMonoidHomClass F M P] (φ : F) (w : ι → M) (x : ℝ) :
+    φ (summatory N w x) = summatory N (fun i ↦ φ (w i)) x := by
+  rw [summatory_apply, summatory_apply, map_sum]
 
 /-- Summation distributes over pointwise addition of weights. -/
 theorem summatory_add {M : Type*} [AddCommMonoid M] (w₁ w₂ : ι → M) (x : ℝ) :
@@ -178,8 +188,8 @@ theorem summatory_sub {M : Type*} [SubtractionCommMonoid M] (w₁ w₂ : ι → 
 /-- Left multiplication by a constant can be pulled out of a summatory function. -/
 theorem summatory_const_mul {R : Type*} [NonUnitalNonAssocSemiring R] (c : R) (w : ι → R)
     (x : ℝ) :
-    summatory N (fun i ↦ c * w i) x = c * summatory N w x := by
-  simp [summatory_apply, Finset.mul_sum]
+    summatory N (fun i ↦ c * w i) x = c * summatory N w x :=
+  (summatory_map N (AddMonoidHom.mulLeft c) w x).symm
 
 /-- At a uniform lower-bound cutoff, twisting a weight by a function of its `N`-value multiplies
 the summatory function by the value of the twist at that cutoff. -/
@@ -196,6 +206,7 @@ theorem summatory_eq_zero_of_lt {M : Type*} [AddCommMonoid M] {b x : ℝ}
   simp [summatory_apply, normLE_eq_empty_of_lt N hb hx]
 
 /-- A summatory function vanishes below the cutoff `0`, since `N` takes natural values. -/
+@[simp]
 theorem summatory_eq_zero_of_neg {M : Type*} [AddCommMonoid M] {x : ℝ} (hx : x < 0) (w : ι → M) :
     summatory N w x = 0 :=
   summatory_eq_zero_of_lt N (b := 0) (fun _ ↦ Nat.cast_nonneg _) hx w
@@ -234,15 +245,6 @@ theorem summatory_le_summatory {M : Type*} [AddCommMonoid M] [Preorder M] [AddLe
   rw [summatory_apply, summatory_apply]
   exact Finset.sum_le_sum h
 
-/-- A coefficientwise majorant on the indices in the cutoff `normLE N X` bounds the difference of
-the corresponding summatory functions at `X`. The majorant is real-valued; the two weights may take
-values in any seminormed additive commutative group. -/
-theorem norm_summatory_sub_le {E : Type*} [SeminormedAddCommGroup E]
-    {c d : ι → E} {b : ι → ℝ} {X : ℝ} (h : ∀ i ∈ normLE N X, ‖d i - c i‖ ≤ b i) :
-    ‖summatory N d X - summatory N c X‖ ≤ summatory N b X := by
-  rw [← summatory_sub, summatory_apply, summatory_apply]
-  exact norm_sum_le_of_le _ h
-
 /-- A summatory function with nonnegative weight is monotone in the cutoff. -/
 theorem summatory_mono {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
     {w : ι → M} (hw : ∀ i, 0 ≤ w i) : Monotone (summatory N w) := by
@@ -275,28 +277,6 @@ theorem eventually_summatory_sub_eq {M : Type*} [AddCommGroup M] (w₁ w₂ : ι
   simpa only [summatory_sub, Pi.sub_apply] using
     eventually_summatory_eq_sum N (w₁ - w₂) u fun i hi ↦ sub_eq_zero.mpr (h i hi)
 
-/-- Finitely many weight changes preserve the normalized summatory limit whenever the reciprocal
-of the denominator tends to zero. -/
-theorem tendsto_summatory_div_of_eventuallyEq {𝕜 : Type*} [DivisionRing 𝕜] [TopologicalSpace 𝕜]
-    [ContinuousAdd 𝕜] [ContinuousConstSMul 𝕜 𝕜] {c d : ι → 𝕜} {D : ℝ → 𝕜} {C : 𝕜}
-    (hD : Tendsto (fun X ↦ (D X)⁻¹) atTop (𝓝 0)) (hcd : c =ᶠ[cofinite] d)
-    (hc : Tendsto (fun X ↦ summatory N c X / D X) atTop (𝓝 C)) :
-    Tendsto (fun X ↦ summatory N d X / D X) atTop (𝓝 C) := by
-  classical
-  have hfinite : {i | c i ≠ d i}.Finite := mem_cofinite.mp hcd
-  let u := hfinite.toFinset
-  let K := ∑ i ∈ u, (d i - c i)
-  have he : ∀ᶠ X in atTop, summatory N d X - summatory N c X = K :=
-    eventually_summatory_sub_eq N d c u fun i hi ↦
-      (not_not.mp fun h ↦ hi (hfinite.mem_toFinset.mpr h)).symm
-  have hK : Tendsto (fun X ↦ K / D X) atTop (𝓝 0) := by
-    simpa only [div_eq_mul_inv, smul_eq_mul, mul_zero] using hD.const_smul K
-  have hlim : Tendsto (fun X ↦ summatory N c X / D X + K / D X) atTop (𝓝 C) := by
-    simpa only [add_zero] using hc.add hK
-  apply hlim.congr'
-  filter_upwards [he] with X hX
-  rw [← add_div, ← hX, add_comm, sub_add_cancel]
-
 /-- If two sets have finite symmetric difference, their indicator-weighted summatory functions
 have eventually constant difference. -/
 theorem eventually_summatory_indicator_sub_eq {M : Type*} [AddCommGroup M] (w : ι → M)
@@ -323,16 +303,27 @@ theorem _root_.HasSum.tendsto_summatory {M : Type*} [AddCommMonoid M] [Topologic
   (h.comp (tendsto_normLE_atTop N)).congr fun x ↦ (summatory_apply N w x).symm
 
 /-- A weight `w` has sum `a` if and only if zeroing out the terms of `N`-value at most `x` leaves
-a series with sum `a - summatory N w x`. -/
+a series with sum `a - summatory N w x`. This is Mathlib's `Finset.hasSum_iff_compl` for the finite
+set `normLE N x`, with the tail written as an extension by zero and only translations of `G` assumed
+continuous. -/
 theorem hasSum_iff_ite_le_zero_sub_summatory {G : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] {w : ι → G} {a : G} (x : ℝ) :
+    [SeparatelyContinuousAdd G] {w : ι → G} {a : G} (x : ℝ) :
     HasSum w a ↔
       HasSum (fun i : ι ↦ if (N i : ℝ) ≤ x then 0 else w i) (a - summatory N w x) := by
-  rw [summatory_apply, ((normLE N x).hasSum w).hasSum_iff_compl, hasSum_subtype_iff_indicator]
-  have hfun : (normLE N x : Set ι)ᶜ.indicator w = fun i : ι ↦ if (N i : ℝ) ≤ x then 0 else w i := by
-    ext i
-    by_cases hi : (N i : ℝ) ≤ x <;> simp [hi]
-  rw [hfun]
+  classical
+  -- Once a finite set contains the carrier, its tail sum is a fixed translate of its full sum.
+  have hsum : ∀ᶠ s : Finset ι in atTop,
+      ∑ i ∈ s, (if (N i : ℝ) ≤ x then 0 else w i) = ∑ i ∈ s, w i - summatory N w x := by
+    filter_upwards [eventually_ge_atTop (normLE N x)] with s hs
+    have hhead : ∑ i ∈ s, (if (N i : ℝ) ≤ x then w i else 0) = summatory N w x := by
+      rw [summatory_apply, ← Finset.sum_filter]
+      exact Finset.sum_congr (by ext i; simpa using fun hi ↦ hs ((mem_normLE N).mpr hi))
+        fun _ _ ↦ rfl
+    rw [eq_sub_iff_add_eq, ← hhead, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+  rw [HasSum, HasSum, SummationFilter.unconditional_filter, tendsto_congr' hsum]
+  exact ⟨fun h ↦ by simpa only [sub_eq_add_neg] using h.add_const (-summatory N w x),
+    fun h ↦ by simpa only [sub_add_cancel] using h.add_const (summatory N w x)⟩
 
 /-! ### Identity height on natural numbers -/
 
@@ -359,40 +350,3 @@ theorem summatory_id_eq_sum_Icc {M : Type*} [AddCommMonoid M] {w : ℕ → M} (h
       exact hw0
 
 end TauCeti
-
-/-! ### Right-constancy of sublevel sets -/
-
-namespace Northcott
-
-open Filter
-open scoped Topology
-
-/-- For a Northcott function into a linearly ordered topological space with closed upper rays, the
-sublevel sets `{i | f i ≤ t}` are eventually equal to `{i | f i ≤ r}` as `t → r⁺`. -/
-theorem eventuallyEq_setOf_le_nhdsGE {ι α : Type*} [LinearOrder α] [TopologicalSpace α]
-    [ClosedIciTopology α] (f : ι → α) [Northcott f] (r : α) :
-    (fun t ↦ {i : ι | f i ≤ t}) =ᶠ[𝓝[≥] r] fun _ ↦ {i : ι | f i ≤ r} := by
-  by_cases hs : {i : ι | r < f i}.Nonempty
-  · obtain ⟨i₀, hi₀, hmin⟩ := exists_min_image f _ hs
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hi₀)] with t hrt ht
-    ext i
-    simp only [Set.mem_ofPred_eq]
-    exact ⟨fun h ↦ le_of_not_gt fun hi ↦ (ht.trans_le (hmin i hi)).not_ge h,
-      fun h ↦ h.trans hrt⟩
-  · filter_upwards [self_mem_nhdsWithin] with t hrt
-    ext i
-    have hi : f i ≤ r := not_lt.1 fun h ↦ hs ⟨i, h⟩
-    simp [hi, hi.trans hrt]
-
-/-- **A gap above every value.** The values of a Northcott function `f` into a linear order with no
-maximum are discrete from above: above every `r` there is `r' > r` such that no value `f i` lies in
-the open interval `(r, r')`. -/
-theorem exists_gt_forall_lt_imp_le {ι α : Type*} [LinearOrder α] [NoMaxOrder α] (f : ι → α)
-    [Northcott f] (r : α) : ∃ r' > r, ∀ i, r < f i → r' ≤ f i := by
-  rcases ({i | r < f i} : Set ι).eq_empty_or_nonempty with hs | hs
-  · obtain ⟨r', hr'⟩ := exists_gt r
-    exact ⟨r', hr', fun i hi ↦ absurd (hs ▸ hi : i ∈ (∅ : Set ι)) (Set.notMem_empty i)⟩
-  · obtain ⟨a, ha, hmin⟩ := exists_min_image f _ hs
-    exact ⟨f a, ha, hmin⟩
-
-end Northcott
