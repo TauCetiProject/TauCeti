@@ -41,7 +41,9 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
 * `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv_map_coordinateMap` and
   `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_coordinateMap`: naturality in the group,
   in each tensor order.
-
+* `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv_map_algHom` and
+  `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_algHom`: naturality in the algebra `H`,
+  in each tensor order.
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
   `K ⊗[k] (G → k) ≃ (G → K)`.
 * `TauCeti.ConstantGroup.functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul`: it sends `a ⊗ f`
@@ -96,6 +98,20 @@ theorem tensorCoordinateRingAlgEquiv_map_coordinateMap {R : Type*} (S : Type*) [
     rw [Algebra.TensorProduct.map_tmul, tensorCoordinateRingAlgEquiv_tmul,
       tensorCoordinateRingAlgEquiv_tmul, functionAlgEquiv_coordinateMap_apply, AlgHom.id_apply]
 
+/-- The identification of `H ⊗ O(Γ_R)` with the functions `Γ → H` is natural in the algebra `H`. -/
+theorem tensorCoordinateRingAlgEquiv_map_algHom {R : Type*} (S : Type*) [CommRing R]
+    [CommSemiring S] [Algebra R S] {H H' Γ : Type*} [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Semiring H'] [Algebra R H'] [Algebra S H'] [IsScalarTower R S H']
+    [Finite Γ] (φ : H →ₐ[S] H') (t : H ⊗[R] coordinateRing R Γ) (γ : Γ) :
+    tensorCoordinateRingAlgEquiv R S H' Γ (Algebra.TensorProduct.map φ (AlgHom.id R _) t) γ =
+      φ (tensorCoordinateRingAlgEquiv R S H Γ t γ) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  | tmul x a =>
+    rw [Algebra.TensorProduct.map_tmul, tensorCoordinateRingAlgEquiv_tmul,
+      tensorCoordinateRingAlgEquiv_tmul, AlgHom.id_apply]
+    exact ((φ.restrictScalars R).map_smul_of_tower _ _).symm
+
 /-- Lifting a point and evaluation at `γ` amounts to applying the point to the `γ`-component. -/
 theorem lift_ofId_comp_eval {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
     [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
@@ -128,6 +144,16 @@ theorem coordinateRingTensorAlgEquiv_map_coordinateMap {R Γ Δ H : Type*} [Comm
   rw [coordinateRingTensorAlgEquiv, coordinateRingTensorAlgEquiv, AlgEquiv.trans_apply,
     AlgEquiv.trans_apply, Algebra.TensorProduct.comm_comp_map_apply,
     tensorCoordinateRingAlgEquiv_map_coordinateMap]
+
+/-- The identification of `O(Γ_R) ⊗ H` with the functions `Γ → H` is natural in the algebra `H`. -/
+theorem coordinateRingTensorAlgEquiv_map_algHom {R Γ H H' : Type*} [CommRing R] [Finite Γ]
+    [Semiring H] [Algebra R H] [Semiring H'] [Algebra R H'] (φ : H →ₐ[R] H')
+    (t : coordinateRing R Γ ⊗[R] H) (γ : Γ) :
+    coordinateRingTensorAlgEquiv R Γ H' (Algebra.TensorProduct.map (AlgHom.id R _) φ t) γ =
+      φ (coordinateRingTensorAlgEquiv R Γ H t γ) := by
+  rw [coordinateRingTensorAlgEquiv, coordinateRingTensorAlgEquiv, AlgEquiv.trans_apply,
+    AlgEquiv.trans_apply, Algebra.TensorProduct.comm_comp_map_apply,
+    tensorCoordinateRingAlgEquiv_map_algHom]
 
 /-- Evaluation with the coordinate ring as the first tensor factor. -/
 theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]

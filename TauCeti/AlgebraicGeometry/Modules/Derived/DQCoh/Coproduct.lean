@@ -263,7 +263,7 @@ private theorem preservesDQCohCoproducts_of_eq_finset_sup_basicOpen {B : Scheme.
   classical
   induction s using Finset.induction_on generalizing T with
   | empty =>
-    have := j.isAffine_of_isAffineOpen_opensRange (by
+    have := j.isAffine_iff_isAffineOpen_opensRange.mpr (by
       rw [hj, Finset.sup_empty]
       exact isAffineOpen_bot B)
     exact preservesDQCohCoproducts_of_isAffine j
@@ -273,8 +273,8 @@ private theorem preservesDQCohCoproducts_of_eq_finset_sup_basicOpen {B : Scheme.
     let W := j ⁻¹ᵁ (s.sup fun k ↦ B.basicOpen (b k))
     have hAW : A ⊔ W = ⊤ := by
       rw [← j.preimage_sup]
-      exact j.preimage_eq_top_of_opensRange_le hj.le
-    have : IsAffine A := (A.ι ≫ j).isAffine_of_isAffineOpen_opensRange (by
+      exact j.preimage_eq_top_iff_opensRange_le.mpr hj.le
+    have : IsAffine A := (A.ι ≫ j).isAffine_iff_isAffineOpen_opensRange.mpr (by
       rw [j.opensRange_preimage_ι_comp_of_le (le_sup_left.trans hj.ge)]
       exact (isAffineOpen_top B).basicOpen (b a))
     have : IsAffineHom A.ι := IsAffineHom.of_comp A.ι j
@@ -307,7 +307,7 @@ private theorem preservesDQCohCoproducts_of_isAffine_target {X Y : Scheme.{u}}
   obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨(), fun j _ hj ↦ by
-      have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
+      have := j.isAffine_iff_isAffineOpen_opensRange.mpr (hj ▸ hU)
       exact preservesDQCohCoproducts_of_isAffine (j ≫ f)⟩) (by
       intro T j _ _ A B hA' _ hAB _ _ _ hA hB _
       have : CompactSpace A := isCompact_iff_compactSpace.mp hA'

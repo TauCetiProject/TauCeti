@@ -26,6 +26,10 @@ of the sine addition formula, and writes
   `e^{επi} = -1` and `e^{w + επi} = -e^w` for `ε = ±1`.
 * `Complex.exp_mul_sin_add_exp_mul_sin`:
   `e^{-επia} sin(π(b − a)) + e^{επi(b−a)} sin(πa) = sin(πb)` for `ε = ±1`.
+* `Complex.exp_neg_add_mul_I_mul`, `Complex.exp_neg_sub_mul_I_mul`:
+  `e^{−(a ± ib)t} = e^{−at} (cos(bt) ∓ i sin(bt))`.
+* `Complex.one_sub_exp_neg_mul_mul_cos_mul_div`: `(1 − e^{−at} cos(bt))/t` is the half-sum of
+  `(1 − e^{−(a + ib)t})/t` and `(1 − e^{−(a − ib)t})/t`.
 * `Complex.neg_two_mul_I_mul_sin`: `−2i sin x = e^{−ix} − e^{ix}`.
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
@@ -48,6 +52,8 @@ of the sine addition formula, and writes
   `iᵏ e^{ix} = e^{i(x + kπ/2)}` and `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`.
 * `Complex.I_pow_mul_exp_add_neg_I_pow_mul_exp`, `Complex.I_pow_mul_exp_sub_neg_I_pow_mul_exp`:
   `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)` and `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`.
+* `Complex.cos_re`, `Complex.cos_re_pos`: `Re cos z = cos (Re z) cosh (Im z)`, which is positive for
+  `|Re z| < π/2`.
 
 ## References
 
@@ -104,6 +110,28 @@ end Complex
 open scoped Real
 
 namespace Complex
+
+/-- `e^{−(a + ib)t} = e^{−at} (cos(bt) − i sin(bt))`. -/
+theorem exp_neg_add_mul_I_mul (a b t : ℂ) :
+    exp (-((a + b * I) * t)) =
+      exp (-(a * t)) * (cos (b * t) - sin (b * t) * I) := by
+  rw [show -((a + b * I) * t) = -(a * t) + -(b * t) * I by ring, exp_add_mul_I,
+    cos_neg, sin_neg, neg_mul, ← sub_eq_add_neg]
+
+/-- `e^{−(a − ib)t} = e^{−at} (cos(bt) + i sin(bt))`. -/
+theorem exp_neg_sub_mul_I_mul (a b t : ℂ) :
+    exp (-((a - b * I) * t)) =
+      exp (-(a * t)) * (cos (b * t) + sin (b * t) * I) := by
+  rw [show -((a - b * I) * t) = -(a * t) + b * t * I by ring, exp_add_mul_I]
+
+/-- `(1 − e^{−at} cos(bt))/t` is the half-sum of `(1 − e^{−(a + ib)t})/t` and
+`(1 − e^{−(a − ib)t})/t`. -/
+theorem one_sub_exp_neg_mul_mul_cos_mul_div (a b t : ℂ) :
+    (1 - exp (-(a * t)) * cos (b * t)) / t =
+      2⁻¹ * ((1 - exp (-((a + b * I) * t))) / t) +
+        2⁻¹ * ((1 - exp (-((a - b * I) * t))) / t) := by
+  rw [exp_neg_add_mul_I_mul, exp_neg_sub_mul_I_mul]
+  ring
 
 /-- `−2i sin x = e^{−ix} − e^{ix}`. -/
 theorem neg_two_mul_I_mul_sin (x : ℂ) : -2 * I * sin x = exp (-(x * I)) - exp (x * I) := by
@@ -293,5 +321,15 @@ theorem I_pow_mul_exp_sub_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
     I ^ k * exp (x * I) - (-I) ^ k * exp (-x * I) = 2 * I * sin (x + k * π / 2) := by
   rw [I_pow_mul_exp_mul_I, neg_I_pow_mul_exp_neg_mul_I, mul_right_comm, two_sin]
   linear_combination (exp ((x + k * π / 2) * I) - exp (-(x + k * π / 2) * I)) * I_sq
+
+/-- The real part of `cos z` is `cos (Re z) cosh (Im z)`. -/
+theorem cos_re (z : ℂ) : (cos z).re = Real.cos z.re * Real.cosh z.im := by
+  rw [cos_eq]
+  simp [cos_ofReal_re, cosh_ofReal_re]
+
+/-- On the open strip `|Re z| < π/2` the cosine has positive real part. -/
+theorem cos_re_pos {z : ℂ} (hz : z.re ∈ Set.Ioo (-(π / 2)) (π / 2)) : 0 < (cos z).re := by
+  rw [cos_re]
+  exact mul_pos (Real.cos_pos_of_mem_Ioo hz) (Real.cosh_pos _)
 
 end Complex

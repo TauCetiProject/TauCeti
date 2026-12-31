@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.EndLie.Conj
 public import TauCeti.Geometry.Lie.Tangent.Differential
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+public import TauCeti.RepresentationTheory.Continuous.GFinite.DerivedAction
 public import TauCeti.RepresentationTheory.GKModule.Basic
 
 /-!
@@ -43,6 +44,12 @@ harmonic analysis is a `TauCeti.GKModule` `M` with `M.IsCompatible ι` and
 
 ## Main statements
 
+* `TauCeti.GKModule.IsCompatible.isContinuousGFinite`: the action of `K` on a compatible
+  `(𝔤, K)`-module is continuous and locally finite.
+* `TauCeti.GKModule.isCompatible_iff_derivedAction`: compatibility says that the derived action of
+  `Lie K` is the action through `ι`.
+* `TauCeti.GKModule.IsCompatible.map_lie`: a `K`-equivariant map between compatible modules commutes
+  with the action of `Lie K`.
 * `TauCeti.GKModule.isCompatible_glStd`: `glStd V` is compatible with the differentiated inclusion
   of `GL(V)` in itself.
 
@@ -76,6 +83,69 @@ structure IsCompatible (M : GKModule Ad V) (ι : GroupLieAlgebra I K →ₗ[ℝ]
   /-- The differential of the `K`-action at `1` is the action of `Lie K` through `ι`. -/
   mfderiv_apply (f : Module.Dual k V) (v : V) (X : GroupLieAlgebra I K) :
     mfderiv I 𝓘(ℝ, k) (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆
+
+omit [IsScalarTower ℝ k 𝔤] in
+/-- The action of `K` on a compatible `(𝔤, K)`-module is continuous and locally finite. -/
+theorem IsCompatible.isContinuousGFinite {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
+    (hM : M.IsCompatible ι) : M.ρ.IsContinuousGFinite where
+  isGFinite := M.isGFinite
+  continuous_dual_apply f v := (hM.contMDiff f v).continuous
+
+omit [IsScalarTower ℝ k 𝔤] in
+/-- The differential of the `K`-action at `1` is the action of `Lie K` through `ι`, for the
+derivative with values in `k`. -/
+theorem IsCompatible.mvfderiv_apply {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
+    (hM : M.IsCompatible ι) (f : Module.Dual k V) (v : V) (X : GroupLieAlgebra I K) :
+    mvfderiv I (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆ := by
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    hM.mfderiv_apply]
+
+omit [IsScalarTower ℝ k 𝔤] in
+/-- **A `K`-equivariant map between compatible `(𝔤, K)`-modules commutes with `Lie K`.** -/
+theorem IsCompatible.map_lie {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W]
+    [LieModule k 𝔤 W] {M : GKModule Ad V} {N : GKModule Ad W} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
+    (hM : M.IsCompatible ι) (hN : N.IsCompatible ι) (φ : M.ρ.IntertwiningMap N.ρ)
+    (X : GroupLieAlgebra I K) (v : V) : φ ⁅ι X, v⁆ = ⁅ι X, φ v⁆ := by
+  refine Module.eval_apply_injective k (LinearMap.ext fun f ↦ ?_)
+  rw [Module.Dual.eval_apply, Module.Dual.eval_apply, ← hN.mvfderiv_apply]
+  simpa [φ.isIntertwining] using (hM.mvfderiv_apply (f ∘ₗ φ.toLinearMap) v X).symm
+
+section DerivedAction
+
+open Representation.IsContinuousGFinite
+open scoped TensorProduct
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {𝕜 𝔤 : Type*} [RCLike 𝕜] [LieRing 𝔤] [LieAlgebra 𝕜 𝔤] [Module ℝ 𝔤]
+  [FiniteDimensional ℝ E] [LieGroup I ∞ K] {Ad : Representation 𝕜 K 𝔤} [Ad.IsLieAction]
+  {V : Type*} [AddCommGroup V] [Module 𝕜 V] [LieRingModule 𝔤 V] [LieModule 𝕜 𝔤 V]
+  {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
+
+/-- **Compatibility in terms of the derived action**: a `(𝔤, K)`-module is compatible with `ι` when
+its `K`-action is continuous and `Lie K` acts through `ι` by the derived action. -/
+theorem isCompatible_iff_derivedAction : M.IsCompatible ι ↔
+    ∃ h : M.ρ.IsContinuousGFinite, ∀ (X : GroupLieAlgebra I K) (v : V),
+      h.derivedAction I (1 ⊗ₜ X) v = ⁅ι X, v⁆ := by
+  refine ⟨fun hM ↦ ⟨hM.isContinuousGFinite, fun X v ↦
+    derivedAction_one_tmul_apply_eq_iff _ |>.2 fun f ↦ (hM.mvfderiv_apply f v X).symm⟩, ?_⟩
+  rintro ⟨h, hX⟩
+  refine ⟨h.contMDiff_dual_apply, fun f v X ↦ ?_⟩
+  rw [h.derivedAction_one_tmul_apply_eq_iff.1 (hX X v) f,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+
+/-- On a compatible `(𝔤, K)`-module the derived action of `𝕜 ⊗ Lie K` is the action through the
+linear extension of `ι`. This is not a `simp` lemma: `ι` occurs in the left side only inside a
+proof, so `simp` cannot find it. -/
+theorem IsCompatible.derivedAction_apply [IsScalarTower ℝ 𝕜 𝔤] (hM : M.IsCompatible ι)
+    (y : 𝕜 ⊗[ℝ] GroupLieAlgebra I K) (v : V) :
+    hM.isContinuousGFinite.derivedAction I y v = ⁅ι.liftBaseChange 𝕜 y, v⁆ := by
+  obtain ⟨h, hX⟩ := isCompatible_iff_derivedAction.1 hM
+  induction y with
+  | tmul c X => rw [derivedAction_tmul_apply, hX, LinearMap.liftBaseChange_tmul, smul_lie]
+  | add y z hy hz => simp only [map_add, LinearMap.add_apply, add_lie, hy, hz]
+
+end DerivedAction
 
 section GeneralLinear
 

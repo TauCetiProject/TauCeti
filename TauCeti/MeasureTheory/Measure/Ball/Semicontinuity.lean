@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-public import Mathlib.Topology.MetricSpace.ProperSpace
-public import Mathlib.Topology.Semicontinuity.Defs
+public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -34,6 +31,9 @@ applies to `g r x = μ (closedBall x r)` for a measure `μ` finite on compact se
   the measures of the concentric balls of smaller radius.
 * `MeasureTheory.Measure.lowerSemicontinuous_measure_eball`: for every measure on an extended
   metric space, the measure of an open ball is a lower semicontinuous function of its centre.
+* `IsCompact.exists_pos_forall_le_measure_eball`: the open balls of a fixed positive radius centred
+  in a compact set have measure bounded below by a positive constant, for a measure that charges
+  every nonempty open set.
 * `MeasureTheory.Measure.isClosed_setOf_forall_measure_ball_le`: the centres at which the measures
   of open balls are bounded by upper semicontinuous functions of the centre form a closed set.
 * `MeasureTheory.Measure.upperSemicontinuousAt_measure_closedBall`: the measure of a closed ball is
@@ -87,6 +87,17 @@ theorem lowerSemicontinuous_measure_eball (μ : Measure X) (r : ℝ≥0∞) :
   refine hn.trans_le (measure_mono (eball_subset ?_ hxy.ne_top))
   calc edist x y + r' ≤ (r - r') + r' := by gcongr
     _ = r := tsub_add_cancel_of_le hr'.le
+
+/-- If a measure charges every nonempty open set, then the open balls of a fixed positive radius
+with centres in a compact set have measure at least some positive constant. -/
+theorem _root_.IsCompact.exists_pos_forall_le_measure_eball {K : Set X} (hK : IsCompact K)
+    (μ : Measure X) [μ.IsOpenPosMeasure] {r : ℝ≥0∞} (hr : r ≠ 0) :
+    ∃ m > 0, ∀ x ∈ K, m ≤ μ (eball x r) := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨1, one_pos, by simp⟩
+  obtain ⟨x, -, hx⟩ := ((lowerSemicontinuous_measure_eball μ r).lowerSemicontinuousOn K
+    ).exists_isMinOn hne hK
+  exact ⟨μ (eball x r), Metric.measure_eball_pos μ x hr, isMinOn_iff.1 hx⟩
 
 end PseudoEMetricSpace
 

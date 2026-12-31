@@ -15,6 +15,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 The native finite correction `RayClassCharacter.eulerCorrection` can vanish only on
 `Re s = 0`. On `Re s ≥ 1` its logarithmic derivative is bounded in norm by
 `log N(𝔫₀)`, where `𝔫₀` is the finite part of the presentation modulus.
+On `Re s ≥ σ > 0` the bound becomes `log N(𝔫₀) / (2 ^ σ - 1)`.
 The bound is uniform in the field and character. It controls the error contributed
 by deleted Euler factors in logarithmic-derivative zero-free-region arguments.
 
@@ -77,29 +78,35 @@ theorem logDeriv_eulerCorrection (χ : RayClassCharacter 𝔪) (𝔫 : Modulus K
     exact ((differentiable_const 1).sub ((differentiable_const _).mul
       (differentiable_neg.const_cpow (.inl P.natCast_absNorm_ne_zero)))).differentiableAt
 
+/-- The deleted Euler factors contribute a bounded logarithmic derivative on each
+half-plane `Re s ≥ σ > 0`, uniformly in the character. -/
+theorem norm_logDeriv_eulerCorrection_le_div (χ : RayClassCharacter 𝔪) (𝔫 : Modulus K)
+    {σ : ℝ} (hσ : 0 < σ) {s : ℂ} (hs : σ ≤ s.re) :
+    ‖logDeriv (χ.eulerCorrection 𝔫) s‖ ≤ Real.log (Ideal.absNorm 𝔫.finitePart) / (2 ^ σ - 1) := by
+  classical
+  rw [logDeriv_eulerCorrection χ 𝔫
+    (eulerCorrection_ne_zero χ 𝔫 (hσ.trans_le hs).ne')]
+  calc
+    _ ≤ ∑ P ∈ 𝔫.support, Real.log (Ideal.absNorm P.asIdeal) / (2 ^ σ - 1) := by
+      apply norm_sum_le_of_le 𝔫.support
+      intro P _
+      rw [← logDeriv_one_sub_mul_cpow_neg]
+      have h := norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le_div one_lt_two
+        (TauCeti.two_le_absNorm_asIdeal_real P)
+        (by simpa using χ.toUnitaryIdealWeight.norm_le_one P.asIdeal) hσ hs
+      simpa using h
+    _ ≤ _ := by
+      rw [← Finset.sum_div]
+      exact div_le_div_of_nonneg_right (sum_log_absNorm_le_log_absNorm 𝔫.finitePart_ne_bot
+        𝔫.support fun P hP ↦ (Modulus.mem_support_iff 𝔫 P).mp hP)
+        (sub_nonneg.mpr (Real.one_lt_rpow one_lt_two hσ).le)
+
 /-- On real part at least one, the correction's logarithmic derivative is bounded by the
 logarithmic norm of the presentation modulus, uniformly in the character. -/
 theorem norm_logDeriv_eulerCorrection_le (χ : RayClassCharacter 𝔪) (𝔫 : Modulus K)
     {s : ℂ} (hs : 1 ≤ s.re) :
     ‖logDeriv (χ.eulerCorrection 𝔫) s‖ ≤ Real.log (Ideal.absNorm 𝔫.finitePart) := by
-  classical
-  rw [logDeriv_eulerCorrection χ 𝔫
-    (eulerCorrection_ne_zero χ 𝔫 (zero_lt_one.trans_le hs).ne')]
-  calc
-    _ ≤ ∑ P ∈ 𝔫.support,
-        ‖χ.toMultiplicativeIdealWeight P.asIdeal * (Ideal.absNorm P.asIdeal : ℂ) ^ (-s) *
-          Complex.log (Ideal.absNorm P.asIdeal) /
-            (1 - χ.toMultiplicativeIdealWeight P.asIdeal *
-              (Ideal.absNorm P.asIdeal : ℂ) ^ (-s))‖ := norm_sum_le _ _
-    _ ≤ ∑ P ∈ 𝔫.support, Real.log (Ideal.absNorm P.asIdeal) := by
-      apply Finset.sum_le_sum
-      intro P _
-      rw [← logDeriv_one_sub_mul_cpow_neg]
-      have h := norm_logDeriv_one_sub_mul_ofReal_cpow_neg_le
-        (TauCeti.two_le_absNorm_asIdeal_real P)
-        (by simpa using χ.toUnitaryIdealWeight.norm_le_one P.asIdeal) hs
-      simpa using h
-    _ ≤ _ := sum_log_absNorm_le_log_absNorm 𝔫.finitePart_ne_bot 𝔫.support
-      (fun P hP ↦ (Modulus.mem_support_iff 𝔫 P).mp hP)
+  simpa [show (2 : ℝ) - 1 = 1 by norm_num] using
+    χ.norm_logDeriv_eulerCorrection_le_div 𝔫 zero_lt_one hs
 
 end TauCeti.GlobalNumberFields.RayClassCharacter
