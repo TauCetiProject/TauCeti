@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Sheaf
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Action
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.TwistedProduct
 
 /-!
@@ -43,45 +42,6 @@ noncomputable section
 variable (k : Type u) [CommRing k] (H : Type v) [Semiring H] [_root_.HopfAlgebra k H]
 
 open Sheaf Sheaf.MulActionSheaf
-
-/-- The fpqc group sheaf of loops, lifted to the universe of the Grassmannian. -/
-@[expose] def loopGroupSheaf : Sheaf (CommAlgCat.fpqcTopology k) GrpCat.{max (u + 1) v} where
-  obj := (unopUnop _ ⋙ loopGroup k H) ⋙ GrpCat.uliftFunctor.{u + 1}
-  property := Presheaf.isSheaf_of_isSheaf_comp _ _ (forget GrpCat)
-    (Presheaf.isSheaf_comp_of_isSheaf _ _ uliftFunctor (isSheaf_loopGroup_fpqcTopology k H))
-
-/-- The fpqc group sheaf of positive loops in the same universe as the loop sheaf. -/
-@[expose] def positiveLoopGroupSheaf :
-    Sheaf (CommAlgCat.fpqcTopology k) GrpCat.{max (u + 1) v} where
-  obj := (unopUnop _ ⋙ positiveLoopGroup k H) ⋙ GrpCat.uliftFunctor.{u + 1}
-  property := Presheaf.isSheaf_of_isSheaf_comp _ _ (forget GrpCat)
-    (Presheaf.isSheaf_comp_of_isSheaf _ _ uliftFunctor
-      (isSheaf_positiveLoopGroup_fpqcTopology k H))
-
-/-- The inclusion of positive loops as a morphism of fpqc group sheaves. -/
-abbrev positiveLoopToLoopSheaf : positiveLoopGroupSheaf k H ⟶ loopGroupSheaf k H :=
-  ObjectProperty.homMk (Functor.whiskerRight (positiveLoopToLoopPresheaf k H)
-    GrpCat.uliftFunctor)
-
-/-- The Grassmannian with its left action by the loop sheaf. -/
-abbrev loopGrassmannianAction : MulActionSheaf (loopGroupSheaf k H) where
-  sheaf := loopGrassmannian k H
-  mulAction _ := ULift.mulAction
-  map_smul _ _ f g x := loopGrassmannian_map_smul k H f g.down x
-
-/-- The Grassmannian with its action restricted to positive loops. -/
-abbrev positiveLoopGrassmannianAction : MulActionSheaf (positiveLoopGroupSheaf k H) :=
-  (compHomFunctor (positiveLoopToLoopSheaf k H)).obj (loopGrassmannianAction k H)
-
-/-- Two loops have equal Grassmannian classes precisely when their difference is locally
-a positive loop. -/
-theorem loopGrassmannianProjection_app_eq_iff_locally (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
-    (g g' : (loopGroupSheaf k H).obj.obj A) :
-    (loopGrassmannianProjection k H).app A g = (loopGrassmannianProjection k H).app A g' ↔
-      Presheaf.imageSieve (positiveLoopToLoopSheaf k H).hom (g⁻¹ * g') ∈
-        CommAlgCat.fpqcTopology k A.unop :=
-  CategoryTheory.cosetSheaf.π_app_eq_iff_imageSieve_mem.{u + 1, max u v}
-    (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) A g.down g'.down
 
 /-- The two-factor convolution Grassmannian, the fpqc sheafification of the balanced
 quotient of `LG × Gr_G` by positive loops. -/

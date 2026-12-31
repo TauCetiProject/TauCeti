@@ -160,9 +160,15 @@ theorem orbitSheafMk_eq_iff_of_free [J.WEqualsLocallyBijective (Type w)]
   constructor
   · intro e
     obtain ⟨S, hS, hs⟩ := (orbitSheafMk_eq_orbitSheafMk_iff _ _).mp e.symm
-    exact ((compHomFunctor i).obj Y).exists_smul_eq_of_locally (𝟙 K)
-      (x := q) (y := p) hS fun _ f hf ↦
-        (hs f hf).imp fun _ h ↦ h.symm
+    obtain ⟨k, hk⟩ := ((compHomFunctor i).obj Y).exists_smul_eq_of_locally (𝟙 K)
+      (x := q) (y := p) hS fun _ f hf ↦ by
+        obtain ⟨a, ha⟩ := hs f hf
+        refine ⟨a, ?_⟩
+        rw [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, GrpCat.id_apply,
+          compHomFunctor_obj_smul]
+        exact ha.symm
+    rw [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, GrpCat.id_apply] at hk
+    exact ⟨k, (compHomFunctor_obj_smul i Y k q).symm.trans hk⟩
   · rintro ⟨g, rfl⟩
     exact orbitSheafMk_smul g q
 

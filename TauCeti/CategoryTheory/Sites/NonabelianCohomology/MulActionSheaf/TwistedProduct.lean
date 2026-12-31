@@ -41,6 +41,16 @@ abbrev twistedProductProjection :
     ((mulRight i).prod X).sheaf ⟶ twistedProduct i X :=
   ((mulRight i).prod X).toOrbitSheaf (𝟙 _)
 
+-- The first projection is a section of the underlying set sheaf. Give it the group type
+-- explicitly so that multiplication uses the group structure on G.
+omit [HasWeakSheafify J (Type w)] in
+private lemma balanced_smul {A : Cᵒᵖ} (h : K.obj.obj A)
+    (p : ((mulRight i).prod X).sheaf.obj.obj A) :
+    h • p = ((show G.obj.obj A from p.1) * (i.hom.app A h)⁻¹, h • p.2) := by
+  have e := prod_smul (X := mulRight i) (Y := X) h p.1 p.2
+  rw [prodMk_def, prodMk_def, mulRight_smul] at e
+  exact e
+
 /-- A factor from K can be moved from the first coordinate to the second. -/
 @[simp]
 theorem twistedProductProjection_app_mul (A : Cᵒᵖ)
@@ -48,7 +58,8 @@ theorem twistedProductProjection_app_mul (A : Cᵒᵖ)
     (twistedProductProjection i X).hom.app A (g * i.hom.app A h, x) =
       (twistedProductProjection i X).hom.app A (g, h • x) := by
   let p : ((mulRight i).prod X).sheaf.obj.obj A := (g * i.hom.app A h, x)
-  have e : h • p = (g, h • x) := Prod.ext (mul_inv_cancel_right g (i.hom.app A h)) rfl
+  have e : h • p = (g, h • x) :=
+    (balanced_smul i X h p).trans (Prod.ext (mul_inv_cancel_right g (i.hom.app A h)) rfl)
   let q : ((mulRight i).prod X).sheaf.obj.obj A := (g, h • x)
   rw [toOrbitSheaf_hom_app (𝟙 K) p, toOrbitSheaf_hom_app (𝟙 K) q]
   exact (orbitSheafMk_id_smul h p).symm.trans (congrArg _ e)
@@ -65,6 +76,7 @@ variable {F : Sheaf J (Type w)}
 /-- Descend a balanced morphism from `G × X` to the twisted product. -/
 def twistedProductDesc : twistedProduct i X ⟶ F :=
   orbitSheafDesc (i := 𝟙 _) φ fun A h p ↦ by
+    rw [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, GrpCat.id_apply, balanced_smul]
     let g : G.obj.obj A := p.1
     have e := hφ A (g * (i.hom.app A h)⁻¹) h p.2
     rw [inv_mul_cancel_right] at e
@@ -100,6 +112,7 @@ theorem twistedProductProjection_app_eq_iff [J.WEqualsLocallyBijective (Type w)]
   let P := (mulRight i).prod X
   have : ∀ B, IsCancelSMul (K.obj.obj B) (P.sheaf.obj.obj B) := fun B ↦
     { right_cancel' := fun a b z e ↦ by
+        rw [balanced_smul i X a z, balanced_smul i X b z] at e
         let t : G.obj.obj B := z.1
         have ht : t * (i.hom.app B a)⁻¹ = t * (i.hom.app B b)⁻¹ :=
           congrArg (fun v ↦ v.1) e
@@ -109,8 +122,11 @@ theorem twistedProductProjection_app_eq_iff [J.WEqualsLocallyBijective (Type w)]
   rw [toOrbitSheaf_hom_app (𝟙 K) p, toOrbitSheaf_hom_app (𝟙 K) q,
     orbitSheafMk_eq_iff_of_free]
   refine exists_congr fun h ↦ ?_
-  change (g' * (i.hom.app A h)⁻¹, h • x') = (g, x) ↔ _
-  rw [Prod.mk.injEq, mul_inv_eq_iff_eq_mul, eq_comm (a := g')]
+  rw [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, GrpCat.id_apply,
+    balanced_smul i X h q]
+  dsimp only [p, q]
+  -- The equality is typed in the product sheaf, whose sections are pairs.
+  erw [Prod.mk.injEq, mul_inv_eq_iff_eq_mul, eq_comm (a := g')]
 
 end Balanced
 
@@ -137,6 +153,8 @@ private def positions :
 private def toProduct :
     twistedProduct i ((compHomFunctor i).obj X) ⟶ Q ⊗ X.sheaf :=
   twistedProductDesc i _ (positions i X π) fun A g h x ↦ by
+    rw [compHomFunctor_obj_smul]
+    -- Give the section its ambient type so mul_smul uses the G-action.
     refine Prod.ext ((hπ A g (g * i.hom.app A h)).2 ?_).symm
       (mul_smul g _ (show X.sheaf.obj.obj A from x))
     rw [inv_mul_cancel_left, Presheaf.imageSieve_app]
@@ -163,6 +181,7 @@ private theorem projection_eq_of_positions_eq (A : Cᵒᵖ)
   let q : ((mulRight i).prod ((compHomFunctor i).obj X)).sheaf.obj.obj A := (g', x')
   refine (NatTrans.naturality_apply η f.op p).symm.trans
     (Eq.trans ?_ (NatTrans.naturality_apply η f.op q))
+  -- Expose the underlying monoid homomorphism for map_mul and map_inv.
   change i.hom.app _ h = (G.obj.map f.op).hom (g⁻¹ * g') at hh
   rw [map_mul, map_inv] at hh
   have hx : i.hom.app _ h • X.sheaf.obj.map f.op x' = X.sheaf.obj.map f.op x := by
@@ -170,6 +189,7 @@ private theorem projection_eq_of_positions_eq (A : Cᵒᵖ)
   have hg : G.obj.map f.op g * i.hom.app _ h = G.obj.map f.op g' := by
     rw [hh, mul_inv_cancel_left]
   let proj := (twistedProductProjection i ((compHomFunctor i).obj X)).hom.app (op B)
+  rw [← compHomFunctor_obj_smul i X h (X.sheaf.obj.map f.op x')] at hx
   exact (congrArg (fun z : X.sheaf.obj.obj (op B) ↦ proj (G.obj.map f.op g, z)) hx.symm).trans
     ((twistedProductProjection_app_mul i ((compHomFunctor i).obj X) _ (G.obj.map f.op g) h
       (X.sheaf.obj.map f.op x')).symm.trans
