@@ -147,6 +147,7 @@ theorem frameDeriv_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMu
 /-- A version of `TauCeti.frameDeriv_const_smul` without differentiability hypothesis, for a scalar
 in a division semiring such as the base field: the derivative along a vector field commutes with
 multiplication by any constant. -/
+@[simp]
 theorem frameDeriv_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
     [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] (V : ι → Π x : M, TangentSpace I x) (j : ι)
     (c : R) (f : M → F) :

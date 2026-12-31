@@ -265,6 +265,7 @@ theorem laplacian_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMul
 /-- A version of `TauCeti.AdInvariantInner.laplacian_const_smul` without smoothness hypothesis, for
 a scalar in a division semiring such as `ℝ`: the Laplacian of every function commutes with
 multiplication by a constant. -/
+@[simp]
 theorem laplacian_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
     [SMulCommClass ℝ R F] [ContinuousConstSMul R F] (c : R) (f : G → F) :
     B.laplacian (c • f) = c • B.laplacian f := by
@@ -272,6 +273,7 @@ theorem laplacian_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
   simp only [frameDeriv_const_smul_field]
 
 /-- The Laplacian commutes with negation, for every function `f`. -/
+@[simp]
 theorem laplacian_neg (f : G → F) : B.laplacian (-f) = -B.laplacian f := by
   rw [← neg_one_smul ℝ f, ← neg_one_smul ℝ (B.laplacian f), laplacian_const_smul_field]
 
