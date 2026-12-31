@@ -56,6 +56,7 @@ generalized eigenspaces of the generators alone.
 
 * `AlgHom.maxGenCharSpace_le_comap`, `AlgHom.maxGenCharSpace_eq_comap_of_injective`: functoriality
   for linear maps that intertwine two representations.
+* `AlgHom.exists_forall_apply_eq_smul`: an algebra acts on a joint eigenvector through a character.
 * `AlgHom.apply_eq_of_mem_maxGenCharSpace`: over a domain acting torsion-freely, an eigenvector of
   `ρ a` in the generalized character space for `χ` has eigenvalue `χ a`.
 * `AlgHom.maxGenCharSpace_eq_biInf_of_adjoin_eq_top`: for a character, it suffices to intersect
@@ -173,6 +174,21 @@ theorem maxGenCharSpace_eq_biInf_of_adjoin_eq_top (hρ : ∀ a b, Commute (ρ a)
 section Domain
 
 variable [IsDomain R] [IsTorsionFree R M]
+
+/-- **A joint eigenvector defines a character**: if a nonzero vector `m` is an eigenvector of every
+operator `ρ a`, then `A` acts on `m` through an algebra homomorphism `A →ₐ[R] R`. No commutativity
+is assumed. -/
+theorem exists_forall_apply_eq_smul {m : M} (hm : m ≠ 0) (h : ∀ a, ρ a m ∈ R ∙ m) :
+    ∃ χ : A →ₐ[R] R, ∀ a, ρ a m = χ a • m := by
+  choose χ hχ using fun a ↦ Submodule.mem_span_singleton.1 (h a)
+  have hinj := smul_left_injective R hm
+  refine ⟨.ofLinearMap ⟨⟨χ, fun a b ↦ hinj ?_⟩, fun c a ↦ hinj ?_⟩ (hinj ?_) fun a b ↦ hinj ?_,
+    fun a ↦ (hχ a).symm⟩
+  · simp only [hχ, map_add, add_smul, LinearMap.add_apply]
+  · simp only [hχ, map_smul, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul, mul_smul]
+  · simp only [LinearMap.coe_mk, AddHom.coe_mk, hχ, map_one, one_apply_eq_self, one_smul]
+  · simp only [LinearMap.coe_mk, AddHom.coe_mk, hχ, map_mul, mul_apply_eq_comp]
+    rw [← hχ b, map_smul, ← hχ a, smul_smul, mul_comm]
 
 variable {ρ} in
 /-- If a nonzero vector of the generalized character space for `χ` is an eigenvector of `ρ a`, then

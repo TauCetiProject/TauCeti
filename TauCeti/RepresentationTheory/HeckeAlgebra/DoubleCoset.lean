@@ -133,6 +133,13 @@ theorem indicatorDoubleCoset_one (K : Subgroup G) (A : Type*) [CommSemiring A] :
   DFunLike.coe_injective <| by
     rw [coe_indicatorDoubleCoset, TauCeti.doubleCoset_one_self, coe_one]
 
+/-- The indicator of `K g K` depends only on the double coset. -/
+theorem indicatorDoubleCoset_eq_of_mem {g h : G} [(ConjAct.toConjAct g • K).IsFiniteRelIndex K]
+    [(ConjAct.toConjAct h • K).IsFiniteRelIndex K] (hg : g ∈ doubleCoset h (K : Set G) K) :
+    indicatorDoubleCoset K A g = indicatorDoubleCoset K A h :=
+  DFunLike.coe_injective <| by
+    rw [coe_indicatorDoubleCoset, coe_indicatorDoubleCoset, DoubleCoset.doubleCoset_eq_of_mem hg]
+
 /-- The support of `indicatorDoubleCoset K A g` is contained in the double coset `K g K`. -/
 theorem support_indicatorDoubleCoset_subset (K : Subgroup G) (A : Type*) [CommSemiring A] (g : G)
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :

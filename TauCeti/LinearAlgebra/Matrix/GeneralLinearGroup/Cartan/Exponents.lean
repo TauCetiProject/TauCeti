@@ -40,6 +40,8 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents` and
   `Matrix.GeneralLinearGroup.cartanExponents_eq_iff`: characterization via the `GLₙ(R)` double
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
+* `Matrix.GeneralLinearGroup.cartanExponents_eq_cartanExponents_iff`: the exponents classify the
+  double cosets of `GLₙ(R)`.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset`: the exponents of an
   element of the double coset of `diag(π^a)` are the entries of `a` in increasing order.
 * `Matrix.GeneralLinearGroup.apply_eq_apply_diagGL_zpow_cartanExponents` and
@@ -114,6 +116,15 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
   ⟨fun h ↦ h ▸ ⟨monotone_cartanExponents g, mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g⟩,
     fun ⟨ha, hga⟩ ↦ eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ
       (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
+
+/-- **The Cartan exponents classify the double cosets of `GLₙ(R)`**: two matrices have the same
+Cartan exponents exactly when they lie in the same double coset. -/
+theorem cartanExponents_eq_cartanExponents_iff (g h : GL (Fin n) K) :
+    g.cartanExponents R = h.cartanExponents R ↔ g ∈ doubleCoset h
+      (map (n := Fin n) (algebraMap R K)).range (map (n := Fin n) (algebraMap R K)).range := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  rw [cartanExponents_eq_iff hϖ hπ, and_iff_right (monotone_cartanExponents h),
+    ← doubleCoset_eq_of_mem (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ h)]
 
 /-- The Cartan exponents of an element of the double coset of `diag(π^a)` are the entries of `a` in
 increasing order. -/

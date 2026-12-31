@@ -160,6 +160,19 @@ theorem ker_integralAdelesToZMod :
     (integralAdelesToQuotient ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
     (Int.quotientSpanNatEquivZMod N)
 
+/-- The reduction of `x` modulo `N` depends only on the components of `x` at the places
+dividing `N`. -/
+theorem integralAdelesToZMod_congr {x y : integralAdeles ℤ ℚ}
+    (h : ∀ v : HeightOneSpectrum ℤ, Ideal.span {(N : ℤ)} ≤ v.asIdeal →
+      (x : FiniteAdeleRing ℤ ℚ) v = (y : FiniteAdeleRing ℤ ℚ) v) :
+    integralAdelesToZMod N x = integralAdelesToZMod N y := by
+  rw [← sub_eq_zero, ← map_sub, ← RingHom.mem_ker, ker_integralAdelesToZMod,
+    mem_completedIdeal_iff_forall_valued_le]
+  intro v k hk hle
+  rw [AddSubgroupClass.coe_sub, sub_apply, h v (hle.trans (Ideal.pow_le_self hk.ne')), sub_self,
+    map_zero]
+  exact zero_le
+
 /-- The reduction `Ôˣ → (ℤ/N)ˣ` is surjective. -/
 theorem units_map_integralAdelesToZMod_surjective :
     Function.Surjective (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)) := by
