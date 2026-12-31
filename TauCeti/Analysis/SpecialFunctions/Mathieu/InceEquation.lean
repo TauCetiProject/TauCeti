@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ExpSeries
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.ODE.SecondOrder.NormalForm
 import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
 # Ince's equation
@@ -44,6 +46,7 @@ Ince's theorem on the coexistence of periodic solutions of Mathieu's equation is
 * `TauCeti.IsInceSolution.add`, `TauCeti.IsInceSolution.smul`, `TauCeti.IsInceRecurrence.add`,
   `TauCeti.IsInceRecurrence.smul`, with zero, negatives and differences: the solutions of the
   equation, and of the recurrence, form a linear space.
+* `TauCeti.IsInceSolution.eq_zero`: a solution with `w(z₀) = w'(z₀) = 0` vanishes identically.
 * `TauCeti.IsInceRecurrence.superGeometricDecay`: bounded solutions of the recurrence decay faster
   than every geometric sequence.
 * `TauCeti.isInceSolution_tsum_iff`: `∑ c_n e^{i(ν+2n)z}` solves Ince's equation if and only if `c`
@@ -64,6 +67,7 @@ Ince's theorem on the coexistence of periodic solutions of Mathieu's equation is
 public section
 
 open Complex Finset
+open scoped Matrix
 
 namespace TauCeti
 
@@ -103,6 +107,33 @@ theorem IsInceSolution.hasDerivAt_deriv (hw : IsInceSolution ξ η p w) (z : ℂ
       (η - p * ξ * Complex.cos (2 * z)) * w z)) z := by
   convert (hw.differentiable.deriv z).hasDerivAt using 1
   linear_combination -hw.deriv_deriv_add z
+
+/-- **Uniqueness for Ince's equation.** A solution with `w(z₀) = w'(z₀) = 0` at some point `z₀`
+vanishes identically. -/
+theorem IsInceSolution.eq_zero (hw : IsInceSolution ξ η p w) {z₀ : ℂ} (h₀ : w z₀ = 0)
+    (h₁ : deriv w z₀ = 0) : w = 0 := by
+  let M (z : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
+    !![0, 1; -(η - p * ξ * Complex.cos (2 * z)), -(ξ * Complex.sin (2 * z))]
+  have h₁₀ : Continuous fun z => -(η - p * ξ * Complex.cos (2 * z)) := by fun_prop
+  have h₁₁ : Continuous fun z => -(ξ * Complex.sin (2 * z)) := by fun_prop
+  have hc (i j : Fin 2) : Continuous fun z => M z i j := by
+    fin_cases i <;> fin_cases j
+    exacts [continuous_const, continuous_const, h₁₀, h₁₁]
+  have h : Set.EqOn (fun z => ![w z, deriv w z]) 0 Set.univ := by
+    refine isOpen_univ.eqOn_of_hasDerivAt_mulVec (M := M) isPreconnected_univ
+      (fun i j => ?_) (fun z _ => ?_) (fun z _ => ?_) (Set.mem_univ z₀) (by simp [h₀, h₁])
+    · exact (hc i j).continuousOn
+    · have hM : M z *ᵥ ![w z, deriv w z] = ![deriv w z, -(ξ * Complex.sin (2 * z) * deriv w z +
+          (η - p * ξ * Complex.cos (2 * z)) * w z)] := by
+        ext i
+        fin_cases i
+        · simp [M]
+        · simp [M]
+          ring
+      rw [hM, hasDerivAt_pi, Fin.forall_fin_two]
+      exact ⟨(hw.differentiable z).hasDerivAt, hw.hasDerivAt_deriv z⟩
+    · simp
+  exact funext fun z => by simpa using congrFun (h (Set.mem_univ z)) 0
 
 /-- Sums of solutions of Ince's equation are solutions. -/
 theorem IsInceSolution.add {u : ℂ → ℂ} (hu : IsInceSolution ξ η p u)

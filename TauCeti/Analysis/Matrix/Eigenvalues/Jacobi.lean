@@ -34,6 +34,8 @@ equation) are shown to have real simple eigenvalues.
   dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`).
 * `TauCeti.hasEigenvector_jacobiMatrix_of_recurrence`: a solution `w` of the three-term recurrence
   at `x` with `w (n + 1) = 0` and `w 0 ≠ 0` gives an eigenvector `(w₀, …, wₙ)` of `J_{n+1}`.
+* `TauCeti.jacobiMatrix_mulVec_eq_smul_iff`: when `c n = 0`, the solutions `w` of the three-term
+  recurrence with `w k = 0` for `k ≥ n` are the solutions of `J_n v = x v`.
 * `TauCeti.isHermitian_jacobiMatrix_sqrt`, `TauCeti.charpoly_jacobiMatrix_sqrt`: the real Jacobi
   matrix with diagonal `α_k` and off-diagonal entries `√β_k` is Hermitian, with characteristic
   polynomial `monicThreeTerm α β n` when the `β_k` are nonnegative.
@@ -99,6 +101,31 @@ theorem hasEigenvector_jacobiMatrix_of_recurrence {R : Type*} [CommRing R] (a b 
   · rw [Matrix.mulVecLin_apply, jacobiMatrix_mulVec_eq_smul_sub_single a b c h₀ h₁, hn, mul_zero,
       Pi.single_zero, sub_zero]
   · simpa using congrFun h 0
+
+/-- **Finitely supported solutions of a three-term recurrence are eigenvectors.** If `w k = 0` for
+`k ≥ n` and `c n = 0`, then `(w₀, …, w_{n-1})` satisfies `J_n v = x v` if and only if `w` satisfies
+the three-term recurrence with the coefficients `a`, `b`, `c` at every index. -/
+theorem jacobiMatrix_mulVec_eq_smul_iff {R : Type*} [CommRing R] (a b c : ℕ → R) {w : ℕ → R}
+    {x : R} {n : ℕ} (hw : ∀ k, n ≤ k → w k = 0) (hc : c n = 0) :
+    jacobiMatrix a b c n *ᵥ (fun i ↦ w i) = x • (fun i : Fin n ↦ w i) ↔
+      b 0 * w 0 + a 0 * w 1 = x * w 0 ∧
+      ∀ k, c (k + 1) * w k + b (k + 1) * w (k + 1) + a (k + 1) * w (k + 2) = x * w (k + 1) := by
+  have hn := hw n le_rfl
+  refine ⟨fun h ↦ ⟨?_, fun k ↦ ?_⟩, fun h ↦ funext fun ⟨i, hi⟩ ↦ ?_⟩
+  · rcases n.eq_zero_or_pos with rfl | h₀
+    · simp [hn, hw 1 zero_le_one]
+    · simpa [jacobiMatrix_mulVec_apply_zero a b c hn h₀] using congrFun h ⟨0, h₀⟩
+  · rcases lt_or_ge (k + 1) n with hk | hk
+    · simpa [jacobiMatrix_mulVec_apply_succ a b c hn hk] using congrFun h ⟨k + 1, hk⟩
+    · have hck : c (k + 1) * w k = 0 := by
+        rcases hk.eq_or_lt with rfl | hk
+        · rw [hc, zero_mul]
+        · rw [hw k (by omega), mul_zero]
+      rw [hck, hw (k + 1) hk, hw (k + 2) (by omega)]
+      simp
+  · cases i with
+    | zero => simpa [jacobiMatrix_mulVec_apply_zero a b c hn hi] using h.1
+    | succ k => simpa [jacobiMatrix_mulVec_apply_succ a b c hn hi] using h.2 k
 
 /-- The real Jacobi matrix with diagonal `α_k` and entries `√β_{k+1}` next to the diagonal in
 rows `k` and `k + 1` is symmetric, hence Hermitian. -/
