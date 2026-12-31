@@ -33,6 +33,12 @@ its denominator does not vanish on the closed upper half-plane
 (`TauCeti.sub_conj_ne_zero_of_im_nonneg`). Likewise, the closure of the mirror images of any
 family in the closed upper half-plane misses the open upper half-plane
 (`TauCeti.notMem_closure_range_conj_of_im_nonneg`).
+For the right half-plane the corresponding Möbius map is `w ↦ (w - a) / (w + conj a)`: for `a` in
+the open right half-plane its denominator does not vanish on the closed right half-plane
+(`TauCeti.add_conj_ne_zero_of_re_nonneg`), and it sends the open right half-plane into the open
+unit disc (`TauCeti.norm_sub_div_add_conj_lt_one`). Its value `ω` at `w` satisfies
+`‖1 - ω‖ ^ 2 * re w = re a * (1 - ‖ω‖ ^ 2)`
+(`TauCeti.sq_norm_one_sub_sub_div_add_conj_mul_re`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
 Conjugation maps the real axis into itself
@@ -438,6 +444,42 @@ theorem norm_sub_div_sub_conj_of_im_eq_zero {w a : ℂ} (hw : w.im = 0) (ha : a.
     rw [← Complex.norm_conj, map_sub, Complex.conj_conj, Complex.conj_eq_iff_im.2 hw]
   have hne : w - a ≠ 0 := fun h ↦ ha (by simpa [hw] using (congrArg Complex.im h).symm)
   rw [norm_div, hconj, div_self (norm_ne_zero_iff.2 hne)]
+
+/-- The mirror image `-conj a` of a point `a` of the open right half-plane across the imaginary axis
+differs from every point `w` of the closed right half-plane. -/
+theorem add_conj_ne_zero_of_re_nonneg {w a : ℂ} (hw : 0 ≤ w.re) (ha : 0 < a.re) :
+    w + conj a ≠ 0 := fun h ↦ by
+  have := congrArg Complex.re h
+  simp only [Complex.add_re, Complex.conj_re, Complex.zero_re] at this
+  linarith
+
+/-- The squared distances from `w` to `a` and to its mirror image `-conj a` across the imaginary
+axis differ by `4 * re w * re a`. -/
+theorem sq_norm_add_conj (w a : ℂ) : ‖w + conj a‖ ^ 2 = ‖w - a‖ ^ 2 + 4 * w.re * a.re := by
+  simp only [Complex.sq_norm, Complex.normSq_apply, Complex.add_re, Complex.add_im,
+    Complex.conj_re, Complex.conj_im, Complex.sub_re, Complex.sub_im]
+  ring
+
+/-- The Möbius map `w ↦ (w - a) / (w + conj a)` centred at a point `a` of the open right half-plane
+sends the open right half-plane into the open unit disc. -/
+theorem norm_sub_div_add_conj_lt_one {w a : ℂ} (hw : 0 < w.re) (ha : 0 < a.re) :
+    ‖(w - a) / (w + conj a)‖ < 1 := by
+  rw [norm_div, div_lt_one (norm_pos_iff.2 (add_conj_ne_zero_of_re_nonneg hw.le ha))]
+  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
+  rw [sq_norm_add_conj]
+  exact lt_add_of_pos_right _ (by positivity)
+
+/-- The value `ω = (w - a) / (w + conj a)` of the Möbius map centred at `a` satisfies
+`‖1 - ω‖ ^ 2 * re w = re a * (1 - ‖ω‖ ^ 2)`. -/
+theorem sq_norm_one_sub_sub_div_add_conj_mul_re {w a : ℂ} (hne : w + conj a ≠ 0) :
+    ‖1 - (w - a) / (w + conj a)‖ ^ 2 * w.re = a.re * (1 - ‖(w - a) / (w + conj a)‖ ^ 2) := by
+  have hone : 1 - (w - a) / (w + conj a) = (2 * a.re : ℝ) / (w + conj a) := by
+    rw [eq_div_iff hne, sub_mul, one_mul, div_mul_cancel₀ _ hne, ← Complex.add_conj]
+    ring
+  rw [hone, norm_div, norm_div, Complex.norm_real, Real.norm_eq_abs, div_pow, div_pow, sq_abs,
+    eq_sub_of_add_eq (sq_norm_add_conj w a).symm]
+  field_simp
+  ring
 
 /-- The union of a set `s` with its preimage under conjugation is invariant under conjugation. -/
 theorem conj_mem_union_preimage_conj {s : Set ℂ} (hz : z ∈ s ∪ conj ⁻¹' s) :

@@ -35,7 +35,7 @@ moment of `S` is bounded by a geometric series in its second moment `v = 𝔼 �
 
 For independent uniform phases or standard circular Gaussians in a complex seminormed space, the
 even moments satisfy the better bound `‖S‖_{2k} ≤ √k ‖S‖₂`
-(`TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw`), so `2e` improves to `e`:
+(`TauCeti.momentBound_sqrt_div_of_isUnitLaw_or_isStandardGaussianLaw`), so `2e` improves to `e`:
 if `0 ≤ δ` and `e δ v < 1`, then `𝔼 exp (δ ‖S‖²) ≤ (1 - e δ v)⁻¹`. The second moment depends only on
 the coefficient law, and we express it through `MeasureTheory.Measure.lawNorm`.
 
@@ -237,15 +237,17 @@ private theorem hypercontractive_sum_smul_complex
   refine ⟨(memLp_iff_eLpNorm_of_pos two_pos).2 ?_, h2, fun k hk ↦ ?_⟩
   · rw [h2, ← (UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (E := E)).lawNorm_comp]
     exact (hL2.lawNorm_ne_top _).lt_top
+  have hk' : (2 : ℝ) ≤ 2 * k := by
+    have : (1 : ℝ) ≤ k := by exact_mod_cast hk
+    linarith
   have h := hi.eLpNorm_finsetSum_smul_le_of_momentBound ha
-    (TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν'
-      two_pos (Nat.one_le_iff_ne_zero.1 hk)) x Finset.univ
-  have h2k : ENNReal.ofReal (k * 2) = 2 * k := by
-    rw [ENNReal.ofReal_mul k.cast_nonneg]
-    simp [mul_comm]
-  have hsqrt : (NNReal.sqrt k : ℝ≥0∞) = ENNReal.ofReal √k := by
-    rw [← ENNReal.ofReal_coe_nnreal, Real.coe_sqrt, NNReal.coe_natCast]
-  simpa only [h2k, hsqrt, ENNReal.ofReal_ofNat] using h
+    (TauCeti.momentBound_sqrt_div_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν'
+      two_pos hk') x Finset.univ
+  have h2k : ENNReal.ofReal (2 * k) = 2 * k := by
+    rw [ENNReal.ofReal_mul zero_le_two]
+    simp
+  rwa [h2k, mul_div_cancel_left₀ _ (two_ne_zero' ℝ), ENNReal.ofNNReal_toNNReal,
+    ENNReal.ofReal_ofNat] at h
 
 /-- **Exponential square integrability of phase and circular Gaussian sums.** If the coefficients
 `aᵢ` are independent with common law `ν`, either the uniform law on the unit circle or the standard
