@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 import Mathlib.Algebra.DirectSum.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.SupIndep
@@ -31,7 +32,9 @@ Over an arbitrary, not necessarily flat, coefficient algebra `B` the Lie algebra
 parabolic and unipotent subgroups are the scalar extensions of the corresponding steps of the weight
 filtration of the adjoint representation
 (`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
-`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
+`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`). It
+follows that the cotangent space of the dynamic unipotent subgroup is projective
+(`BialgHom.projective_cotangentSpace_quotient_unipotentDefiningHopfIdeal`).
 
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
 negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`). The
@@ -244,6 +247,15 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal
     forall_comm]
   simp only [forall_comm (α := H), hlt,
     forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+/-- **The cotangent space of the dynamic unipotent subgroup is projective**, because the formation of
+its Lie algebra commutes with every extension of scalars. No smoothness is assumed. -/
+instance projective_cotangentSpace_quotient_unipotentDefiningHopfIdeal
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    Module.Projective R
+      (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
+  HopfIdeal.projective_cotangentSpace_quotient_of_forall_mem_iff _ _ fun _ _ _ _ ↦
+    l.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
 
 /-- A homomorphism with injective differential detects the vanishing of a weight component of a
 tangent vector. -/

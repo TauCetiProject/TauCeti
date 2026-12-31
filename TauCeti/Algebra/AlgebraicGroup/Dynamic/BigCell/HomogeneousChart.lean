@@ -13,9 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HomogeneousChart.Subgroup
 
 Let `G` be an affine group with finite projective cotangent space. A cocharacter `l` of `G` has a
 dynamic unipotent subgroup `U(l)` and an opposite dynamic parabolic subgroup `P(-l)` with
-complementary Lie algebras. If the cotangent space of `U(l)` is projective, which holds when `G` is
-smooth, the inclusion of `U(l)` is therefore a chart of `P(-l) \ G` in the sense of
-`LieSubalgebra.IsHomogeneousChart`.
+complementary Lie algebras, so the inclusion of `U(l)` is a chart of `P(-l) \ G` in the sense of
+`LieSubalgebra.IsHomogeneousChart`. Smoothness of `G` is not needed.
 
 For a regular cocharacter of a split reductive group, `U(l)` is the unipotent radical `N₊` of a
 Borel subgroup and `P(-l)` is the opposite Borel subgroup `B₋`. The vector fields and the correction
@@ -25,7 +24,7 @@ cell of `B₋ \ G`, and its correction in `𝔟₋`.
 ## Main results
 
 * `BialgHom.isHomogeneousChart_unipotent_parabolic_oppositeCocharacter`: **the big cell of a
-  cocharacter is a chart**, if the cotangent space of `U(l)` is projective.
+  cocharacter is a chart**.
 
 ## References
 
@@ -48,16 +47,14 @@ variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
 /-- **The big cell of a cocharacter is a chart**: for a cocharacter `l` of `G`, the inclusion of the
 dynamic unipotent subgroup `U(l)` is a chart for the Lie algebra of the opposite dynamic parabolic
-subgroup `P(-l)`, if the cotangent space of `U(l)` is projective. This is automatic when `G` is
-smooth, since `U(l)` is then smooth. -/
-theorem isHomogeneousChart_unipotent_parabolic_oppositeCocharacter (l : H →ₐc[R] R[T;T⁻¹])
-    [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal))] :
+subgroup `P(-l)`. -/
+theorem isHomogeneousChart_unipotent_parabolic_oppositeCocharacter (l : H →ₐc[R] R[T;T⁻¹]) :
     LieSubalgebra.IsHomogeneousChart
       (((parabolicDefiningHopfIdeal l.oppositeCocharacter).lieSubalgebra (B := R)).comap
         (Derivation.cotangentDualLieEquiv (R := R) (H := H)).toLieHom)
       (toConv (Bialgebra.Quotient.mkBialgHom (R := R) l.unipotentDefiningHopfIdeal.toIdeal :
         H →ₐ[R] H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :=
-  HopfIdeal.isHomogeneousChart_mkBialgHom _ _
+  HopfIdeal.isHomogeneousChart_mkBialgHom _
     l.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter
 
 end BialgHom

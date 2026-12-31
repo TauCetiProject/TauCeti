@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HomogeneousChart.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.UniversalPoint
-import TauCeti.Algebra.Module.Projective.FiniteOfDual
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.TensorProduct.Prod
+import TauCeti.RingTheory.Finiteness.Projective
 
 /-!
 # Charts of homogeneous spaces from complementary subgroups
@@ -33,8 +33,8 @@ The example of interest is the big cell of a cocharacter, in
 * `LieSubalgebra.IsHomogeneousChart.vectorField_dualCotangentMap` and
   `LieSubalgebra.IsHomogeneousChart.correction_dualCotangentMap`: on such a chart, `Lie N` acts by
   left-invariant derivations, with zero correction.
-* `TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom`: closed subgroups with complementary Lie
-  algebras, the first with projective cotangent space.
+* `TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom`: a closed subgroup with projective cotangent
+  space whose Lie algebra is a complement of `𝔭`.
 
 ## References
 
@@ -65,7 +65,8 @@ theorem BialgHom.isHomogeneousChart_toConv [Module.Projective R (Bialgebra.Cotan
     (h : IsCompl (LinearMap.range (dualCotangentMap φ)) 𝔭.toSubmodule) :
     𝔭.IsHomogeneousChart (toConv (φ : H →ₐ[R] K)) := by
   have : Module.Finite R (Bialgebra.CotangentSpace R K) :=
-    .of_dualMap_injective (Bialgebra.cotangentSpaceMap φ) (by rwa [← dualCotangentMap_eq_dualMap])
+    .of_projective_of_forall_comp_eq_zero (Bialgebra.cotangentSpaceMap φ) fun f hf ↦
+      hφ (by rw [dualCotangentMap_eq_dualMap, LinearMap.dualMap_apply', hf, map_zero])
   -- `Lie N × 𝔭 → 𝔤` is bijective, hence so is its extension of scalars to `K`.
   let s := (dualCotangentMap φ).coprod (𝔭.incl : 𝔭 →ₗ[R] _)
   have hrange : LinearMap.range (𝔭.incl : 𝔭 →ₗ[R] _) = 𝔭.toSubmodule :=
@@ -129,14 +130,16 @@ variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
-/-- **Closed subgroups with complementary Lie algebras**: if the Lie algebras of the closed
-subgroups of `G` defined by `I` and `J` are complementary, and the cotangent space of the first
-subgroup is projective, then the inclusion of the first is a chart for the Lie algebra of the
-second. -/
-theorem TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom (I J : HopfIdeal R H)
+/-- **Closed subgroups with complementary Lie algebras**: if the Lie algebra of the closed subgroup
+of `G` defined by `I` is a complement of the Lie subalgebra `𝔮`, for instance of the Lie algebra of
+another closed subgroup, and the cotangent space of the subgroup is projective, then the inclusion
+of the subgroup is a chart for `𝔮`. Here the Lie algebra of `G` consists of the derivations at the
+identity. -/
+theorem TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom (I : HopfIdeal R H)
+    {𝔮 : LieSubalgebra R (Derivation R H (Bialgebra.CounitAlgebra R H R))}
     [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
-    (h : IsCompl (I.lieSubalgebra (B := R)).toSubmodule (J.lieSubalgebra (B := R)).toSubmodule) :
-    LieSubalgebra.IsHomogeneousChart ((J.lieSubalgebra (B := R)).comap
+    (h : IsCompl (I.lieSubalgebra (B := R)).toSubmodule 𝔮.toSubmodule) :
+    LieSubalgebra.IsHomogeneousChart (𝔮.comap
         (cotangentDualLieEquiv (R := R) (H := H)).toLieHom)
       (toConv (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal : H →ₐ[R] H ⧸ I.toIdeal)) := by
   let e : Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ[R] _ :=
@@ -157,9 +160,8 @@ theorem TauCeti.HopfIdeal.isHomogeneousChart_mkBialgHom (I J : HopfIdeal R H)
       exact ⟨_, (hπ y).symm⟩
     · refine ⟨(cotangentLinearEquiv (B := R)).symm d, e.injective ?_⟩
       rw [hπ, LinearEquiv.apply_symm_apply, hd]
-  have hcomap : ((J.lieSubalgebra (B := R)).comap
-      (cotangentDualLieEquiv (R := R) (H := H)).toLieHom).toSubmodule =
-        (J.lieSubalgebra (B := R)).toSubmodule.comap (e : _ →ₗ[R] _) := by
+  have hcomap : (𝔮.comap (cotangentDualLieEquiv (R := R) (H := H)).toLieHom).toSubmodule =
+      𝔮.toSubmodule.comap (e : _ →ₗ[R] _) := by
     ext x
     simp [e]
   refine BialgHom.isHomogeneousChart_toConv π
