@@ -26,9 +26,9 @@ form a sheaf of `A`-modules, which is contravariant in `(M, F)`.
 The construction needs no relation between `φ` and `c`, and no finiteness of `M`. Its main use is
 the following case. Let `L` be commutative and `σ` an automorphism of `L` with `φ ∘ c = c ∘ σ`, let
 `D` be a finite free `L`-module with a bijective `σ`-semilinear Frobenius `Φ`, and let `M` be the
-dual of `D` with the dual Frobenius `F ℓ = σ ∘ ℓ ∘ Φ⁻¹`. Then `φ ⊗ Φ` is a well-defined
-endomorphism of `B(U) ⊗[L] D`, an `L`-linear map `M → B(U)` is an element of `B(U) ⊗[L] D`, and it
-is equivariant exactly when this element is fixed by `φ ⊗ Φ`. Maps out of `M` are used instead of the tensor
+dual of `D` with the dual Frobenius `F ℓ = σ ∘ ℓ ∘ Φ⁻¹`. Then `φ ⊗ Φ` is a well-defined endomorphism
+of `B(U) ⊗[L] D`, an `L`-linear map `M → B(U)` is an element of `B(U) ⊗[L] D`, and it is equivariant
+exactly when this element is fixed by `φ ⊗ Φ`. Maps out of `M` are used instead of the tensor
 product because they need no choice of a basis to be glued.
 
 ## Main definitions
