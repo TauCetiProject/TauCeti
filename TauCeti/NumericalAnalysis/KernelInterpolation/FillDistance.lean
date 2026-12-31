@@ -14,7 +14,9 @@ The fill distance `fillDistance domain centres` takes the supremum of `Metric.in
 over the domain. The bound lemmas `infEDist_le_fillDistance` and `fillDistance_le_iff`
 relate it to pointwise distances. Taking the closure of the centres preserves the fill
 distance (`fillDistance_closure_right`). The fill distance is zero exactly when the closure of
-the centres contains the domain (`fillDistance_eq_zero_iff`).
+the centres contains the domain (`fillDistance_eq_zero_iff`). Each point of the domain is within
+the fill distance of some centre when the centres form a compact set of finite fill distance
+(`exists_mem_dist_le_toReal_fillDistance`).
 
 ## References
 
@@ -94,5 +96,17 @@ theorem fillDistance_eq_zero_iff {domain centres : Set α} :
 theorem fillDistance_eq_zero_of_subset {domain centres : Set α} (h : domain ⊆ centres) :
     fillDistance domain centres = 0 :=
   fillDistance_eq_zero_iff.mpr (h.trans subset_closure)
+
+/-- If a compact set of centres has finite fill distance in `domain`, then each point of `domain`
+is within the fill distance of some centre. -/
+theorem exists_mem_dist_le_toReal_fillDistance {α : Type*} [PseudoMetricSpace α]
+    {domain centres : Set α} (hc : IsCompact centres) (h : fillDistance domain centres ≠ ∞) {x : α}
+    (hx : x ∈ domain) : ∃ y ∈ centres, dist x y ≤ (fillDistance domain centres).toReal := by
+  have hle := infEDist_le_fillDistance (centres := centres) hx
+  have hne : centres.Nonempty := by
+    by_contra! hempty
+    exact h (hempty ▸ fillDistance_empty_right ⟨x, hx⟩)
+  obtain ⟨y, hy, hxy⟩ := hc.exists_infEDist_eq_edist hne x
+  exact ⟨y, hy, dist_edist x y ▸ ENNReal.toReal_mono h (hxy ▸ hle)⟩
 
 end TauCeti
