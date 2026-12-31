@@ -42,6 +42,8 @@ places is `TauCeti.AdelicPoints.prodContinuousMulEquiv`.
   the components at `S`.
 * `TauCeti.AdelicPoints.finiteAwayDiagonal`, `TauCeti.AdelicPoints.awayDiagonal`: the rational
   diagonals away from `S`.
+* `TauCeti.AdelicPoints.finiteAwayDiagonal_mapDomain`: the rational diagonal away from `S` is
+  natural in the group.
 * `TauCeti.AdelicPoints.finiteAwayContinuousMulEquiv`:
   `G(𝔸_{K,f}) ≃ₜ* (∏_{v ∈ S} G(K_v)) × G(𝔸_{K,f}^S)`.
 * `TauCeti.AdelicPoints.awayContinuousMulEquiv`: `G(𝔸_K) ≃ₜ* (∏_{v ∈ S} G(K_v)) × G(𝔸_K^S)`.
@@ -102,6 +104,24 @@ variable {R K H S}
 theorem finiteAwayDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
     finiteAwayDiagonal R K H S g h = algebraMap K (FiniteAdeleRing.Away R K S) (g h) := by
   simp [finiteAwayDiagonal]
+
+/-- The rational diagonal away from `S` is natural in the group. -/
+theorem finiteAwayDiagonal_mapDomain {H' : Type*} [Semiring H'] [Bialgebra K H'] (φ : H' →ₐc[K] H)
+    (g : WithConv (H →ₐ[K] K)) :
+    finiteAwayDiagonal R K H' S (BialgHom.mapDomain φ g) =
+      BialgHom.mapDomain φ (finiteAwayDiagonal R K H S g) := by
+  ext h
+  simp
+
+/-- The preimage in `G(K)` of the rational points of `G'` in a subgroup `W` of the points over the
+finite adeles away from `S`, under a homomorphism `G → G'`, consists of the rational points of `G`
+in the preimage of `W`. -/
+theorem comap_mapDomain_comap_finiteAwayDiagonal {A A' : Type*} [CommRing A] [HopfAlgebra K A]
+    [CommRing A'] [HopfAlgebra K A'] (φ : A' →ₐc[K] A) (W : Subgroup (FiniteAwayPoints R K A' S)) :
+    (W.comap (finiteAwayDiagonal R K A' S)).comap (BialgHom.mapDomain (A := K) φ) =
+      (W.comap (BialgHom.mapDomain φ)).comap (finiteAwayDiagonal R K A S) := by
+  ext g
+  simp only [Subgroup.mem_comap, finiteAwayDiagonal_mapDomain]
 
 @[simp]
 theorem awayDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :

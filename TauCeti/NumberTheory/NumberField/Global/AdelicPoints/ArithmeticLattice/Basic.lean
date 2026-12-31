@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.MeasureTheory.Group.Lattice
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.MeasureTheory.Group.Conjugation
@@ -239,11 +240,18 @@ semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, gives a rational 
     (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ)))) :
     RationalSemisimplePresentation G :=
   ofConnectedComponentOfOne H hH
-    (f.comp ⟨(connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype, continuous_subtypeVal⟩)
-    (fun g ↦ by
-      obtain ⟨x, hx⟩ := hf g
-      exact ⟨⟨x, by simp⟩, hx⟩)
-    (Subgroup.isClosed_connectedComponentOfOne.isClosedEmbedding_subtypeVal.isCompact_preimage hk)
+    (f.comp (ContinuousMonoidHom.subgroupSubtype _))
+    (by
+      rw [ContinuousMonoidHom.coe_comp]
+      exact hf.comp fun x ↦ ⟨⟨x, by simp⟩, rfl⟩)
+    (by
+      have hcomp : (f.comp (ContinuousMonoidHom.subgroupSubtype _)).toMonoidHom =
+          f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
+        ContinuousMonoidHom.toMonoidHom_comp _ _
+      rw [hcomp, ← MonoidHom.comap_ker, Subgroup.coe_comap]
+      have hι := (Subgroup.isClosed_connectedComponentOfOne
+        (G := WithConv (H →ₐ[ℚ] ℝ))).isClosedEmbedding_subtypeVal
+      exact hι.isCompact_preimage hk)
 
 /-- The coordinate Hopf algebra of the presentation given by a surjection from the real points. -/
 @[simp]
@@ -275,9 +283,11 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
       (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
   -- `ofSurjective` is by definition the presentation given by the restriction of `f` to `𝐇(ℝ)⁰`.
   refine (map_subtype_image_ofConnectedComponentOfOne H hH _ _ _ Λ).trans ?_
-  refine (Subgroup.map_map (Subgroup.subgroupOf _ _) f.toMonoidHom
-    (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype).symm.trans ?_
-  rw [Subgroup.map_subgroupOf_eq_of_le (by simp)]
+  have hcomp : (f.comp (ContinuousMonoidHom.subgroupSubtype _)).toMonoidHom =
+      f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
+    ContinuousMonoidHom.toMonoidHom_comp _ _
+  rw [hcomp, ← Subgroup.map_map]
+  exact congrArg (Subgroup.map f.toMonoidHom) (Subgroup.map_subgroupOf_eq_of_le (by simp))
 
 /-- Transport of a rational semisimple presentation along an isomorphism of topological groups. -/
 @[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimplePresentation G' where

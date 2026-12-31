@@ -49,24 +49,6 @@ universe u
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K] {S : Set (HeightOneSpectrum R)}
 
-/-- The rational diagonal away from `S` is natural in the group. -/
-theorem finiteAwayDiagonal_mapDomain {H H' : Type*} [Semiring H] [Bialgebra K H] [Semiring H']
-    [Bialgebra K H'] (φ : H' →ₐc[K] H) (g : WithConv (H →ₐ[K] K)) :
-    finiteAwayDiagonal R K H' S (BialgHom.mapDomain φ g) =
-      BialgHom.mapDomain φ (finiteAwayDiagonal R K H S g) := by
-  ext h
-  simp
-
-/-- The preimage in `G(K)` of the rational points of `G'` in a subgroup `W` of the points over the
-finite adeles away from `S`, under a homomorphism `G → G'`, consists of the rational points of `G`
-in the preimage of `W`. -/
-theorem comap_mapDomain_comap_finiteAwayDiagonal {H H' : Type*} [CommRing H] [HopfAlgebra K H]
-    [CommRing H'] [HopfAlgebra K H'] (φ : H' →ₐc[K] H) (W : Subgroup (FiniteAwayPoints R K H' S)) :
-    (W.comap (finiteAwayDiagonal R K H' S)).comap (BialgHom.mapDomain (A := K) φ) =
-      (W.comap (BialgHom.mapDomain φ)).comap (finiteAwayDiagonal R K H S) := by
-  ext g
-  simp only [Subgroup.mem_comap, finiteAwayDiagonal_mapDomain]
-
 variable {H H' : Type u} [CommRing H] [HopfAlgebra K H] [CommRing H'] [HopfAlgebra K H']
   [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
   {Γ : Subgroup (WithConv (H →ₐ[K] K))} {Γ' : Subgroup (WithConv (H' →ₐ[K] K))}

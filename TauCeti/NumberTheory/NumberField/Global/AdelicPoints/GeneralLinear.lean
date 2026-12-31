@@ -186,8 +186,7 @@ theorem mem_globalPoints_generalLinear_iff {T : Set (HeightOneSpectrum R)} (h : 
       (forall₂_congr fun _ _ ↦ HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff v _)
   have hint (x : K) :
       x ∈ (algebraMap (T.integer K) K).range ↔ ∀ v ∉ T, v.valuation K x ≤ 1 := by
-    rw [← Set.mem_integer_iff, RingHom.mem_range]
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+    rw [Subalgebra.range_algebraMap, Subalgebra.mem_toSubring, Set.mem_integer_iff]
   rw [mem_globalPoints_iff_forall_mem_localPoints,
     Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective Subtype.val_injective]
   simp only [hint]

@@ -16,7 +16,8 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 A lattice `Γ` in `G = PU(1, q)` is arithmetic when there are a connected semisimple group `𝐇` over
 `ℚ`, a faithful representation `𝐇 ⊆ GL_N`, and a continuous surjective homomorphism
 `p : 𝐇(ℝ)⁰ → G` with compact kernel, such that `p(𝐇(ℤ) ∩ 𝐇(ℝ)⁰)` is commensurable with `Γ`
-(`Subgroup.HasArithmeticWitness`). Since `G` is connected, this agrees with
+(`Subgroup.HasArithmeticWitness`, in the form for connected groups of
+`Subgroup.hasArithmeticWitness_iff_exists_surjective`). This agrees with
 `Subgroup.IsArithmeticLattice`, by
 `Subgroup.isArithmeticLattice_iff_isLattice_and_hasArithmeticWitness`.
 
