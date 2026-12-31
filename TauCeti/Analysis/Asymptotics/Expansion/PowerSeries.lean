@@ -171,7 +171,7 @@ theorem hasAsymptoticExpansion_pow_mul (hw : Tendsto w l (𝓝 0)) {P Q : 𝕜�
       (hf.isBigO_sub_eval_trunc N) (hg.isBigO_sub_eval_trunc N)
 
 /-- Multiplication by the small variable inserts a zero before the first coefficient. -/
-theorem HasAsymptoticExpansion.mul_self_pow {f : α → 𝕜} {c : ℕ → 𝕜}
+theorem HasAsymptoticExpansion.pow_X_mul {f : α → 𝕜} {c : ℕ → 𝕜}
     (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) c f) (hw : Tendsto w l (𝓝 0)) :
     HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => if n = 0 then 0 else c (n - 1))
       fun x => w x * f x := by
@@ -183,7 +183,7 @@ theorem HasAsymptoticExpansion.mul_self_pow {f : α → 𝕜} {c : ℕ → 𝕜}
   cases n <;> simp [coeff_zero_X_mul, coeff_succ_X_mul]
 
 /-- If the leading coefficient vanishes, division by the variable shifts the coefficients down. -/
-theorem HasAsymptoticExpansion.inv_mul_pow {f : α → 𝕜} {c : ℕ → 𝕜}
+theorem HasAsymptoticExpansion.pow_X_inv_mul {f : α → 𝕜} {c : ℕ → 𝕜}
     (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) c f)
     (hw : ∀ᶠ x in l, w x ≠ 0) (hc : c 0 = 0) :
     HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => c (n + 1))
