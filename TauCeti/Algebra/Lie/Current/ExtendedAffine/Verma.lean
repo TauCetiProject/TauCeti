@@ -311,32 +311,6 @@ theorem extendedVermaHomEquiv_symm_apply (m : {m : N // IsExtendedVermaVector Φ
     extendedVermaHomEquiv.symm m = extendedVermaLift m.property :=
   (rfl)
 
-/-- **The degree element on a mode applied to a vector**: `d x_m w = x_m d w + m x_m w` in every
-`U'`-module, for `x_m = r t^m ⊗ x`. -/
-theorem ι_degreeElement_smul_toExtendedEnveloping_envelopingι_single_smul (m : ℤ) (r : R) (x : L)
-    (w : N) :
-    dU • toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single m r ⊗ₜ x)) • w =
-      toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single m r ⊗ₜ x)) • dU • w +
-        m • toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a (single m r ⊗ₜ x)) • w := by
-  have h := ι_degreeElement_mul_sub_mul_envelopingι_single_tmul Φ hΦ hΦs a m r x
-  rw [sub_eq_iff_eq_add'] at h
-  rw [smul_smul, h, add_smul, mul_smul, smul_assoc]
-
-/-- **The commutator relation of two currents on a vector**:
-`u u' w = u' u w + ⁅u, u'⁆ w + a Res(u du') w` in every `U'`-module. -/
-theorem toExtendedEnveloping_envelopingι_smul_toExtendedEnveloping_envelopingι_smul (u u' : C)
-    (w : N) :
-    toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) •
-        toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u') • w =
-      toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u') •
-          toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a u) • w +
-        (toExtendedEnveloping Φ hΦ hΦs a (envelopingι c a ⁅u, u'⁆) • w +
-          algebraMap R UK' (a * residuePairing R L Φ u u') • w) := by
-  have h := congrArg (toExtendedEnveloping Φ hΦ hΦs a)
-    (envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u u')
-  rw [map_sub, map_mul, map_mul, map_add, AlgHom.commutes, sub_eq_iff_eq_add'] at h
-  rw [smul_smul, h, add_smul, add_smul, mul_smul]
-
 end Lift
 
 variable (Φ hΦ hΦs a χ δ) in
