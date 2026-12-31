@@ -39,7 +39,7 @@ with `1`-Lipschitz functions.
   compact `R₁` space to `C(Y, Z)`, with `Y` compact and `Z` pseudometrizable, which is
   continuous for pointwise convergence is continuous for uniform convergence at a dense set of
   points.
-* `exists_isGδ_dense_forall_continuousAt`: a separately continuous function on `X × Y`, with
+* `TauCeti.exists_isGδ_dense_forall_continuousAt`: a separately continuous function on `X × Y`, with
   `X` locally compact `R₁`, `Y` compact and pseudometrizable target, is jointly continuous at every
   point of `A × Y` for some dense `G_δ` set `A`.
 
@@ -60,11 +60,12 @@ uniform limit of rational polynomials in the functions along `s`. -/
 private theorem exists_mvPolynomial_dist_lt {f : X → C(Y, ℝ)} (hf : ∀ y, Continuous fun x ↦ f x y)
     {s : ℕ → X} {x : X} (hx : x ∈ closure (range s)) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : MvPolynomial ℕ ℚ, dist (f x) (MvPolynomial.aeval (f ∘ s) p) < ε := by
-  have h : f x ∈ closure ((MvPolynomial.aeval (R := ℚ) (f ∘ s)).range : Set C(Y, ℝ)) := by
+  have h : f x ∈ (MvPolynomial.aeval (R := ℚ) (f ∘ s)).range.topologicalClosure := by
     refine Subalgebra.mem_topologicalClosure_iff_forall_apply_eq_of_rat.2 fun y y' h ↦ ?_
     refine closure_minimal (t := {z | f z y = f z y'}) ?_ (isClosed_eq (hf y) (hf y')) hx
     rintro _ ⟨n, rfl⟩
     exact h _ ⟨.X n, by simp⟩
+  rw [← SetLike.mem_coe, Subalgebra.topologicalClosure_coe] at h
   obtain ⟨_, ⟨p, rfl⟩, hp⟩ := Metric.mem_closure_iff.1 h ε hε
   exact ⟨p, hp⟩
 
@@ -215,6 +216,8 @@ theorem dense_setOfPred_continuousAt_of_forall_continuous_apply [R1Space X] [Loc
 
 end ContinuousMap
 
+namespace TauCeti
+
 /-- **Namioka's theorem.** Let `X` be a locally compact `R₁` space, `Y` a compact space and `Z` a
 pseudometrizable space. If `f : X × Y → Z` is continuous in each variable separately, then there is
 a dense `G_δ` subset `A` of `X` such that `f` is jointly continuous at every point of `A × Y`. -/
@@ -229,6 +232,8 @@ theorem exists_isGδ_dense_forall_continuousAt [R1Space X] [LocallyCompactSpace 
   have h := ContinuousMap.tendsto_iff_tendstoUniformly.1
     (Tendsto.comp hx (continuousAt_fst (p := (x, y))))
   exact h.tendsto_comp (F x).continuous.continuousAt continuousAt_snd
+
+end TauCeti
 
 /-! The function `(x, y) ↦ 2 * x * y / (x ^ 2 + y ^ 2)` is separately continuous and jointly
 continuous at every point with `x ≠ 0`, but not at the origin. -/

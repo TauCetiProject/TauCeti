@@ -39,7 +39,8 @@ theorem StarSubalgebra.mem_topologicalClosure_iff_forall_apply_eq
     {A : StarSubalgebra 𝕜 C(Y, 𝕜)} {g : C(Y, 𝕜)} :
     g ∈ A.topologicalClosure ↔ ∀ y y', (∀ f ∈ A, f y = f y') → g y = g y' := by
   refine ⟨fun hg y y' h ↦ ?_, fun hg ↦ ?_⟩
-  · exact closure_minimal (t := {f : C(Y, 𝕜) | f y = f y'}) h
+  · rw [← SetLike.mem_coe, StarSubalgebra.topologicalClosure_coe] at hg
+    exact closure_minimal (t := {f : C(Y, 𝕜) | f y = f y'}) h
       (isClosed_eq (continuous_eval_const y) (continuous_eval_const y')) hg
   -- Pass to the quotient `Q` of `Y` by the relation that `A` does not separate two points.
   let r : Setoid Y :=
@@ -68,8 +69,10 @@ theorem StarSubalgebra.mem_topologicalClosure_iff_forall_apply_eq
   have hmem : lift g hg ∈ (A.comap Φ).topologicalClosure := by
     rw [starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep]
     trivial
+  rw [← SetLike.mem_coe, StarSubalgebra.topologicalClosure_coe] at hmem ⊢
   rw [← hΦ g hg]
-  exact map_mem_closure (f := Φ) (continuous_precomp q) hmem fun _ h ↦ h
+  exact map_mem_closure (f := Φ) (continuous_precomp q) hmem fun f hf ↦
+    (StarSubalgebra.mem_comap A Φ f).1 hf
 
 /-- **The Stone–Weierstrass theorem for rational subalgebras.** A continuous real function on a
 compact space lies in the closure of a `ℚ`-subalgebra `Q` of `C(Y, ℝ)` if and only if it takes
@@ -78,18 +81,24 @@ theorem Subalgebra.mem_topologicalClosure_iff_forall_apply_eq_of_rat
     {Q : Subalgebra ℚ C(Y, ℝ)} {g : C(Y, ℝ)} :
     g ∈ Q.topologicalClosure ↔ ∀ y y', (∀ f ∈ Q, f y = f y') → g y = g y' := by
   -- The closure of `Q` is a real subalgebra, since `ℚ` is dense in `ℝ`.
+  have halg (r : ℝ) : algebraMap ℝ C(Y, ℝ) r ∈ Q.topologicalClosure := by
+    rw [← SetLike.mem_coe, Subalgebra.topologicalClosure_coe]
+    refine map_mem_closure (continuous_algebraMap ℝ C(Y, ℝ)) (Rat.denseRange_cast (𝕜 := ℝ) r) ?_
+    rintro _ ⟨s, rfl⟩
+    rw [← eq_ratCast (algebraMap ℚ ℝ) s, ← IsScalarTower.algebraMap_apply ℚ ℝ C(Y, ℝ)]
+    exact Q.algebraMap_mem s
   let A : StarSubalgebra ℝ C(Y, ℝ) :=
     { Q.topologicalClosure.toSubsemiring with
-      algebraMap_mem' := fun r ↦ map_mem_closure
-        (f := algebraMap ℝ C(Y, ℝ)) (continuous_algebraMap ℝ C(Y, ℝ))
-        (Rat.denseRange_cast (𝕜 := ℝ) r) <| by
-          rintro _ ⟨s, rfl⟩
-          exact Q.algebraMap_mem s
+      algebraMap_mem' := halg
       star_mem' := fun {f} hf ↦ by simpa using hf }
+  -- By construction `A` has the same elements as the closure of `Q`.
+  have hAQ : (A : Set C(Y, ℝ)) = closure (Q : Set C(Y, ℝ)) := Q.topologicalClosure_coe
   refine ⟨fun hg y y' h ↦ ?_, fun hg ↦ ?_⟩
-  · exact closure_minimal (t := {f : C(Y, ℝ) | f y = f y'}) h
+  · rw [← SetLike.mem_coe, Subalgebra.topologicalClosure_coe] at hg
+    exact closure_minimal (t := {f : C(Y, ℝ) | f y = f y'}) h
       (isClosed_eq (continuous_eval_const y) (continuous_eval_const y')) hg
   · have hA : g ∈ A.topologicalClosure :=
       StarSubalgebra.mem_topologicalClosure_iff_forall_apply_eq.2 fun y y' h ↦
-        hg y y' fun f hf ↦ h f (subset_closure hf)
-    exact closure_minimal subset_rfl isClosed_closure hA
+        hg y y' fun f hf ↦ h f (SetLike.mem_coe.1 (hAQ ▸ subset_closure hf))
+    rwa [← SetLike.mem_coe, StarSubalgebra.topologicalClosure_coe, hAQ, closure_closure,
+      ← Subalgebra.topologicalClosure_coe, SetLike.mem_coe] at hA

@@ -78,7 +78,7 @@ theorem ContinuousSMul.of_continuous_smul_const {G Y : Type*} [Group G] [Topolog
     tendsto_const_nhds.congr' <| EventuallyEq.symm <|
       hasCompactSupport_iff_eventuallyEq.1 (hφc.comp_homeomorph (Homeomorph.smul g))
   -- Extend by zero to the one-point compactification of `Y` and apply Namioka's theorem there.
-  obtain ⟨A, -, hA, hAc⟩ := exists_isGδ_dense_forall_continuousAt
+  obtain ⟨A, -, hA, hAc⟩ := TauCeti.exists_isGδ_dense_forall_continuousAt
     (f := fun p : G × OnePoint Y ↦ p.2.elim 0 fun y ↦ φ (p.1 • y))
     (fun y ↦ by
       induction y using OnePoint.rec with
