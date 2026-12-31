@@ -86,11 +86,17 @@ theorem jacobian_pos {L : E →L[ℝ] F} (hL : Function.Injective L) (P : grassm
   (jacobian_nonneg L P).lt_of_ne' (jacobian_ne_zero_iff.2 hL.injOn)
 
 omit [FiniteDimensional ℝ F] in
+/-- A linear map which preserves the norm on a plane has Jacobian one along it. -/
+theorem jacobian_eq_one_of_norm_eq {L : E →L[ℝ] F} {P : grassmannian ℝ E k}
+    (h : ∀ v ∈ (P : E →L[ℝ] E).range, ‖L v‖ = ‖v‖) : jacobian L P = 1 := by
+  rw [jacobian_def, LinearMap.normDet_eq_pow_finrank_of_norm_eq (c := 1) _ fun x ↦ by
+    simpa using h x x.property, one_pow]
+
+omit [FiniteDimensional ℝ F] in
 /-- A linear isometry has Jacobian one along every plane. -/
 theorem jacobian_eq_one_of_isometry {L : E →L[ℝ] F} (hL : Isometry L) (P : grassmannian ℝ E k) :
-    jacobian L P = 1 := by
-  rw [jacobian_def, LinearMap.normDet_eq_pow_finrank_of_norm_eq (c := 1) _ fun x ↦ by
-    simpa using (AddMonoidHomClass.isometry_iff_norm L).1 hL x, one_pow]
+    jacobian L P = 1 :=
+  jacobian_eq_one_of_norm_eq fun v _ ↦ (AddMonoidHomClass.isometry_iff_norm L).1 hL v
 
 /-- The identity has Jacobian one along every plane. -/
 @[simp]
