@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.ChangeOfVariables
+import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.Prod.Covolume
 import TauCeti.Analysis.Complex.Euclidean.Space
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -44,10 +45,12 @@ Lebesgue covolume of `Λ` in `ι → ℂ` (with the product of the Lebesgue meas
   `|det Ω₁|² |det (Im τ)|` (`ZLattice.covolume_eq_normSq_det_mul_abs_det_im`).
 * **Coordinates of a basis.** For a lattice `Λ` in a complex vector space `V` with a `ℂ`-basis `b`,
   `ZLattice.basisCovolume Λ b` is the covolume of `Λ` in the coordinates of `b`. A change of basis
-  with determinant `d` divides it by `|d|²` (`ZLattice.normSq_det_mul_basisCovolume`), it is
-  multiplicative on products (`ZLattice.basisCovolume_prod`), and it is given by the same formulas
-  in terms of period matrices (`ZLattice.basisCovolume_eq_abs_det_fromRows_re_im`). If `Λ`
-  has the `ℤ`-basis `(b, bτ)`, it is `|det (Im τ)|` (`ZLattice.basisCovolume_eq_abs_det_im`).
+  with determinant `d` divides it by `|d|²` (`ZLattice.normSq_det_mul_basisCovolume`), a linear
+  isomorphism that maps `Λ` into `Λ'` changes it by the index
+  (`ZLattice.basisCovolume_eq_relIndex_mul_basisCovolume_map`), it is multiplicative on products
+  (`ZLattice.basisCovolume_prod`), and it is given by the same formulas in terms of period matrices
+  (`ZLattice.basisCovolume_eq_abs_det_fromRows_re_im`). If `Λ` has the `ℤ`-basis `(b, bτ)`, it is
+  `|det (Im τ)|` (`ZLattice.basisCovolume_eq_abs_det_im`).
 
 For an abelian variety `A(ℂ) = ℂ^g / Λ` with linear coordinates `z₁, …, z_g`, the integral of
 `(i^(g²) / 2^g) dz₁ ∧ ⋯ ∧ dz_g ∧ conj (dz₁ ∧ ⋯ ∧ dz_g)` over `A(ℂ)` is the covolume of `Λ`, so
@@ -240,6 +243,38 @@ theorem normSq_det_mul_basisCovolume [DecidableEq ι] (b' : Basis ι ℂ V) :
   rw [hA] at h
   rw [basisCovolume_def, hc, h, ← basisCovolume_def, mul_inv_cancel_left₀ h0]
 
+variable {Λ} in
+/-- **The covolume and the index.** If a `ℂ`-linear isomorphism `F : V ≃ V'` maps the full lattice
+`Λ` into the discrete subgroup `Λ'`, the covolume of `Λ` in the coordinates of a basis `b` is the
+index of `Λ` in `F⁻¹ Λ'` times the covolume of `Λ'` in the coordinates of `F b`. -/
+theorem basisCovolume_eq_relIndex_mul_basisCovolume_map {Λ' : Submodule ℤ V'} [DiscreteTopology Λ']
+    (F : V ≃ₗ[ℂ] V') (hF : Λ ≤ Λ'.comap (F.toLinearMap.restrictScalars ℤ)) :
+    basisCovolume Λ b =
+      Λ.toAddSubgroup.relIndex (Λ'.comap (F.toLinearMap.restrictScalars ℤ)).toAddSubgroup *
+        basisCovolume Λ' (b.map F) := by
+  have : IsZLattice ℝ Λ' :=
+    .of_le_comap (f := (F.restrictScalars ℝ).toLinearMap) F.surjective hF
+  -- Both lattices in the coordinates of `b` are preimages under the same map `ℂ^g → V`.
+  let L := ZLattice.comap ℝ Λ
+    (b.equivFun.symm.restrictScalars ℝ).toContinuousLinearEquiv.toLinearMap
+  let L' := ZLattice.comap ℝ Λ'
+    ((b.map F).equivFun.symm.restrictScalars ℝ).toContinuousLinearEquiv.toLinearMap
+  have hL : L.toAddSubgroup = Λ.toAddSubgroup.comap
+      b.equivFun.symm.toLinearMap.toAddMonoidHom := by
+    ext x
+    simp [L, ZLattice.comap]
+  have hL' : L'.toAddSubgroup = (Λ'.comap (F.toLinearMap.restrictScalars ℤ)).toAddSubgroup.comap
+      b.equivFun.symm.toLinearMap.toAddMonoidHom := by
+    ext x
+    simp [L', ZLattice.comap]
+  have hle : L ≤ L' := by
+    rw [← Submodule.toAddSubgroup_le, hL, hL']
+    exact AddSubgroup.comap_mono (Submodule.toAddSubgroup_mono hF)
+  rw [basisCovolume_def, basisCovolume_def]
+  refine (covolume_eq_relIndex_mul_covolume hle).trans ?_
+  rw [hL, hL', AddSubgroup.relIndex_comap,
+    AddSubgroup.map_comap_eq_self_of_surjective b.equivFun.symm.surjective]
+
 omit [IsZLattice ℝ Λ] in
 /-- **The covolume from a period matrix**: if the vectors `l k` of a `ℤ`-basis of `Λ` have
 coordinates `x k + i y k` in the basis `b`, the covolume of `Λ` in these coordinates is the absolute
@@ -276,12 +311,16 @@ theorem basisCovolume_eq_abs_det_im [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ 
 @[simp]
 theorem basisCovolume_reindex (e : ι ≃ κ) : basisCovolume Λ (b.reindex e) = basisCovolume Λ b := by
   let E : (ι → ℂ) ≃L[ℝ] (κ → ℂ) := ContinuousLinearEquiv.piCongrLeft ℝ (fun _ ↦ ℂ) e
-  have hE : MeasurePreserving E volume volume :=
-    volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) e
+  -- Mathlib has no coercion lemma for `ContinuousLinearEquiv.piCongrLeft`. It is defined from
+  -- `Equiv.piCongrLeft`, so the two functions agree by definition.
+  have hcoe : ⇑E = Equiv.piCongrLeft (fun _ ↦ ℂ) e := rfl
+  have hE : MeasurePreserving E volume volume := by
+    rw [hcoe, ← MeasurableEquiv.coe_piCongrLeft]
+    exact volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) e
   rw [basisCovolume_def, ← covolume_comap _ volume volume hE, basisCovolume_def, comap_comp]
   congr 2
   refine LinearMap.ext fun x ↦ ?_
-  have hx (i : ι) : E x (e i) = x i := Equiv.piCongrLeft_apply_apply (fun _ ↦ ℂ) e x i
+  have hx (i : ι) : E x (e i) = x i := by rw [hcoe, Equiv.piCongrLeft_apply_apply]
   simp [Basis.equivFun_symm_apply, ← e.sum_comp, hx]
 
 /-- **The covolume of a product of lattices** in the coordinates of a product basis. -/
@@ -291,18 +330,20 @@ theorem basisCovolume_prod (Λ' : Submodule ℤ V') [DiscreteTopology Λ'] [IsZL
     basisCovolume (Λ.prod Λ') (b.prod b') = basisCovolume Λ b * basisCovolume Λ' b' := by
   let E : (ι ⊕ ι' → ℂ) ≃L[ℝ] (ι → ℂ) × (ι' → ℂ) :=
     ContinuousLinearEquiv.sumPiEquivProdPi ℝ ι ι' fun _ ↦ ℂ
-  have hE : MeasurePreserving E volume (volume.prod volume) :=
-    volume_measurePreserving_sumPiEquivProdPi fun _ ↦ ℂ
+  -- Mathlib has no coercion lemma for `ContinuousLinearEquiv.sumPiEquivProdPi`. It is defined from
+  -- `Equiv.sumPiEquivProdPi`, so the two functions agree by definition.
+  have hcoe : ⇑E = Equiv.sumPiEquivProdPi fun _ ↦ ℂ := rfl
+  have hE : MeasurePreserving E volume (volume.prod volume) := by
+    rw [hcoe, ← MeasurableEquiv.coe_sumPiEquivProdPi]
+    exact volume_measurePreserving_sumPiEquivProdPi fun _ ↦ ℂ
   have hH : (volume.prod volume : Measure ((ι → ℂ) × (ι' → ℂ))).IsAddHaarMeasure :=
     Measure.prod.instIsAddHaarMeasure _ _
   rw [basisCovolume_def, basisCovolume_def, basisCovolume_def, ← covolume_prod,
     ← covolume_comap _ _ volume hE]
   congr 1
   ext x
-  -- Mathlib has no evaluation lemma for `ContinuousLinearEquiv.sumPiEquivProdPi`; the coordinates
-  -- of its values are those of `x` by definition.
-  have h₁ (i : ι) : (E x).1 i = x (.inl i) := rfl
-  have h₂ (i : ι') : (E x).2 i = x (.inr i) := rfl
+  have h₁ (i : ι) : (E x).1 i = x (.inl i) := by rw [hcoe, Equiv.sumPiEquivProdPi_apply]
+  have h₂ (i : ι') : (E x).2 i = x (.inr i) := by rw [hcoe, Equiv.sumPiEquivProdPi_apply]
   simp [ZLattice.comap, Basis.equivFun_symm_apply, h₁, h₂, Prod.fst_sum, Prod.snd_sum]
 
 end Lattice

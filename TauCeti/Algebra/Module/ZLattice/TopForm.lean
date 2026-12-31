@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.ZLattice.PeriodMatrix
 public import TauCeti.LinearAlgebra.Complex.WedgeConj
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Module.ZLattice.Basic
-import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.Rank
 
 /-!
@@ -154,31 +153,9 @@ theorem topFormInner_compLinearMap {Λ' : Submodule ℤ V'} [DiscreteTopology Λ
     .of_le_comap (f := (F.restrictScalars ℝ).toLinearMap) F.surjective hF
   by_cases h : Nonempty (Basis ι ℂ V)
   · obtain ⟨b⟩ := h
-    let L := ZLattice.comap ℝ Λ
-      (b.equivFun.symm.restrictScalars ℝ).toContinuousLinearEquiv.toLinearMap
-    let L' := ZLattice.comap ℝ Λ'
-      ((b.map F).equivFun.symm.restrictScalars ℝ).toContinuousLinearEquiv.toLinearMap
-    have hL' : L'.toAddSubgroup = (Λ'.comap (F.toLinearMap.restrictScalars ℤ)).toAddSubgroup.comap
-        b.equivFun.symm.toLinearMap.toAddMonoidHom := by
-      ext x
-      simp [L', ZLattice.comap]
-    have hL : L.toAddSubgroup = Λ.toAddSubgroup.comap
-        b.equivFun.symm.toLinearMap.toAddMonoidHom := by
-      ext x
-      simp [L, ZLattice.comap]
-    have hle : L ≤ L' := by
-      rw [← Submodule.toAddSubgroup_le, hL, hL']
-      exact AddSubgroup.comap_mono (Submodule.toAddSubgroup_mono hF)
-    have hi : L.toAddSubgroup.relIndex L'.toAddSubgroup =
-        Λ.toAddSubgroup.relIndex (Λ'.comap (F.toLinearMap.restrictScalars ℤ)).toAddSubgroup := by
-      rw [hL, hL', AddSubgroup.relIndex_comap,
-        AddSubgroup.map_comap_eq_self_of_surjective b.equivFun.symm.surjective]
-    have hc : basisCovolume Λ b =
-        L.toAddSubgroup.relIndex L'.toAddSubgroup * basisCovolume Λ' (b.map F) := by
-      rw [basisCovolume_def, basisCovolume_def]
-      exact covolume_eq_relIndex_mul_covolume hle
     have hb : (b.map F : ι → V') = F ∘ b := funext (b.map_apply F)
-    rw [topFormInner_apply Λ b, topFormInner_apply Λ' (b.map F), hc, hi, hb]
+    rw [topFormInner_apply Λ b, topFormInner_apply Λ' (b.map F),
+      basisCovolume_eq_relIndex_mul_basisCovolume_map b F hF, hb]
     push_cast
     simp only [AlternatingMap.compLinearMap_apply, LinearEquiv.coe_toLinearMap, Function.comp_def]
     ring

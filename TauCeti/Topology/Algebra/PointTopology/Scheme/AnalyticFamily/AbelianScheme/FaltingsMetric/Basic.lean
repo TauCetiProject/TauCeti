@@ -41,6 +41,8 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 
 ## Main results
 
+* `uniformizationFormEquiv_map`: pulling back along a homomorphism is composition with its linear
+  lift to the uniformising spaces.
 * `faltingsForm_eq_topFormInner`: the formula for every uniformisation.
 * `faltingsForm_apply`: the formula `⟨α, β⟩ = conj (α(b)) β(b) covol(Λ)` for a `ℂ`-basis `b` of the
   tangent space.
@@ -66,7 +68,7 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
 open TauCeti.SchemePointTopology
 
-variable {A : AbelianScheme (Spec (.of ℂ))}
+variable {A B : AbelianScheme (Spec (.of ℂ))}
 
 /-! ### Forms on a uniformising space -/
 
@@ -101,6 +103,21 @@ theorem uniformizationFormEquiv_apply (h : IsUniformization e) {n : ℕ}
       fun i ↦ toAbelianVarietyTangentSpaceEquiv h (v i) := by
   simp only [uniformizationFormEquiv_eq_compLinearMap, AlternatingMap.compLinearMap_apply,
     LinearEquiv.coe_toLinearMap]
+
+/-- **Pullback of forms on uniformising spaces.** For a homomorphism `f : A ⟶ B`, the pullback along
+`f` of an element of an exterior power of the cotangent space corresponds to the composite of its
+alternating form with the `ℂ`-linear lift of `f` to the uniformising spaces. -/
+theorem uniformizationFormEquiv_map {e' : V' →+ Additive (Points (R := ℂ) B.toOver.hom)}
+    (h : IsUniformization e) (h' : IsUniformization e') (f : A ⟶ B) {n : ℕ}
+    (α : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
+    uniformizationFormEquiv h n
+        (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom f)) α) =
+      (uniformizationFormEquiv h' n α).compLinearMap (h.linearLift h' (toOverHom f)) := by
+  ext v
+  rw [uniformizationFormEquiv_apply, AbelianVariety.exteriorPowerCotangentEquiv_map,
+    AlternatingMap.compLinearMap_apply, AlternatingMap.compLinearMap_apply,
+    uniformizationFormEquiv_apply]
+  exact congrArg _ (funext fun i ↦ (toAbelianVarietyTangentSpaceEquiv_linearLift h h' f (v i)).symm)
 
 end Uniformization
 

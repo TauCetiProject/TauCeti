@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.FaltingsMetric.Basic
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Isogeny
 
 /-!
@@ -54,38 +53,18 @@ theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
     A.faltingsForm n (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom f)) α)
         (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom f)) β) =
       AbelianVariety.deg (toAbelianVarietyHom f) * B.faltingsForm n α β := by
-  have hf' := (isIsogeny_toAbelianVarietyHom_iff f).2 hf
   have hA := A.isUniformization_uniformization
   have hB := B.isUniformization_uniformization
-  -- The linear lift of `f` to the uniformising spaces is an isomorphism, as the tangent map is.
-  have hbij : Function.Bijective (hA.linearLift hB (toOverHom f)) := by
-    have h : hA.linearLift hB (toOverHom f) = (toAbelianVarietyTangentSpaceEquiv hB).symm ∘
-        AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) ∘
-          toAbelianVarietyTangentSpaceEquiv hA := funext fun v ↦ by
-      rw [Function.comp_apply, Function.comp_apply, LinearEquiv.eq_symm_apply,
-        toAbelianVarietyTangentSpaceEquiv_linearLift]
-    rw [h]
-    have hd := AbelianVariety.tangentSpaceMap_bijective_of_natCast_deg_ne_zero (K := ℂ)
-      (Nat.cast_ne_zero.2 (AbelianVariety.deg_pos hf').ne')
-    exact (LinearEquiv.bijective _).comp (hd.comp (LinearEquiv.bijective _))
-  let F := LinearEquiv.ofBijective _ hbij
+  -- The linear lift of `f` to the uniformising spaces is an isomorphism.
+  let F := LinearEquiv.ofBijective _ (hf.linearLift_bijective hA hB)
   have hF : F.toLinearMap = hA.linearLift hB (toOverHom f) :=
     LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply _ v
-  have hpull (x : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
-      uniformizationFormEquiv hA n
-          (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom f)) x) =
-        (uniformizationFormEquiv hB n x).compLinearMap F.toLinearMap := by
-    ext v
-    rw [hF, uniformizationFormEquiv_apply, AbelianVariety.exteriorPowerCotangentEquiv_map,
-      AlternatingMap.compLinearMap_apply, AlternatingMap.compLinearMap_apply,
-      uniformizationFormEquiv_apply]
-    exact congrArg _ (funext fun i ↦
-      (toAbelianVarietyTangentSpaceEquiv_linearLift hA hB f (v i)).symm)
   have hle : A.periodLattice ≤ B.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) := by
     rw [hF]
     exact fun v hv ↦ hA.linearLift_mem_ker hB (toOverHom f) hv
-  rw [faltingsForm_def, faltingsForm_def, hpull, hpull, topFormInner_compLinearMap F hle,
-    hF, hf.relIndex_periodLattice_eq_deg]
+  rw [faltingsForm_def, faltingsForm_def, uniformizationFormEquiv_map hA hB,
+    uniformizationFormEquiv_map hA hB, ← hF, topFormInner_compLinearMap F hle, hF,
+    hf.relIndex_periodLattice_eq_deg]
 
 /-- **Isomorphisms preserve the Faltings metric.** -/
 @[simp]
