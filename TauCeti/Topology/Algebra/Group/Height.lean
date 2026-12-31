@@ -54,6 +54,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   exponent `N`, with `M` depending on `N`.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_le`: multiplication by a compact set changes a height
   by a bounded factor.
+* `TauCeti.GroupHeight.exists_forall_mem_mul_rpow_le`: left multiplication by a compact set raises
+  a real power of a height, also a negative one, by at most a bounded factor.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
   product is comparable to its restriction to the first factor.
 -/
@@ -258,6 +260,24 @@ theorem exists_forall_mem_mul_le {K : Set G} (hK : IsCompact K) :
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hk (H.nonneg x)) hC.le
   exact ⟨C * A, mul_pos hC hA, fun k hk x ↦ ⟨⟨hl (h₁ hk) x, by simpa using hl (h₂ hk) (k * x)⟩,
     hr (h₁ hk) x, by simpa using hr (h₂ hk) (x * k)⟩⟩
+
+/-- **Left multiplication by a compact set raises every real power of a height**, also a negative
+one, by at most a bounded factor. -/
+theorem exists_forall_mem_mul_rpow_le {K : Set G} (hK : IsCompact K) (N : ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ k ∈ K, ∀ x, H (k * x) ^ N ≤ C * H x ^ N := by
+  obtain ⟨C, hC, h⟩ := H.exists_forall_mem_mul_le hK
+  refine ⟨C ^ |N|, by positivity, fun k hk x ↦ ?_⟩
+  obtain ⟨hle, hge⟩ := (h k hk x).1
+  rcases le_total 0 N with hN | hN
+  · rw [abs_of_nonneg hN, ← Real.mul_rpow hC.le (H.nonneg x)]
+    exact Real.rpow_le_rpow (H.nonneg _) hle hN
+  · calc H (k * x) ^ N = C ^ (-N) * (C * H (k * x)) ^ N := by
+          rw [Real.mul_rpow hC.le (H.nonneg _), ← mul_assoc, ← Real.rpow_add hC]
+          simp
+      _ ≤ C ^ |N| * H x ^ N := by
+          rw [abs_of_nonpos hN]
+          gcongr ?_ * ?_
+          exact Real.rpow_le_rpow_of_nonpos (H.pos x) hge hN
 
 /-- **A height on a product is comparable to its restriction to the first factor** as long as the
 second variable stays in a compact set. -/

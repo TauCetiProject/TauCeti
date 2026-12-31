@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Hecke operators of a representation
@@ -51,9 +52,13 @@ back along homomorphisms with commuting images on supports commute
 (`Representation.heckeOperator_apply_mem_weightSpace`), and intertwiners carry the Hecke operators
 of one representation to those of another (`Representation.heckeOperator_apply_map`), with
 `σ`-semilinear intertwiners carrying `ρ(f)` to `ρ'(σ ∘ f)`
-(`Representation.heckeOperator_apply_map_semilinear`). The operator of the indicator of a union of
-left cosets of `K` meeting infinitely many of them is `0`
-(`Representation.heckeOperator_indicator_eq_zero_of_infinite`).
+(`Representation.heckeOperator_apply_map_semilinear`). For functions supported on finitely many
+cosets they restrict to subrepresentations (`Representation.coe_heckeOperator_toRepresentation`).
+The operator of the indicator of a union of left cosets of `K` meeting infinitely many of them is
+`0` (`Representation.heckeOperator_indicator_eq_zero_of_infinite`), and so is, over a ring without
+zero divisors on a torsion-free module, the operator of any function which is nonzero at the chosen
+representatives of infinitely many cosets
+(`Representation.heckeOperator_eq_zero_of_infinite_support`).
 For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]`, the operator of the
 indicator of `K g K`, preserves `W^K` (`Representation.doubleCosetOperator_apply_mem_weightSpace`),
 and intertwiners carry it to the double coset operator of the other representation
@@ -406,6 +411,26 @@ theorem heckeOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
     (L : W →ₗ[A] W') (hL : ∀ g, f g ≠ 0 → ∀ x, L (ρ g x) = ρ' g (L x)) (v : W) :
     L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) :=
   heckeOperator_apply_map_semilinear hf_fin L hL v
+
+/-- The Hecke operator of a function supported on finitely many cosets of `K`, on a
+subrepresentation, coerces to the one on the whole space. -/
+theorem coe_heckeOperator_toRepresentation (S : Subrepresentation ρ)
+    (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite) (v : S.toSubmodule) :
+    (S.toRepresentation.heckeOperator K f v : W) = ρ.heckeOperator K f v :=
+  heckeOperator_apply_map hf_fin S.toSubmodule.subtype (fun g _ v ↦ by simp) v
+
+/-- **Functions supported on infinitely many cosets.** Over a ring without zero divisors, on a
+torsion-free module, the Hecke operator of `f` is `0` if `f` does not vanish at the chosen
+representatives of infinitely many cosets of `K`: it is a sum with infinitely many nonzero terms. -/
+theorem heckeOperator_eq_zero_of_infinite_support [IsCancelMulZero A] [Module.IsTorsionFree A W]
+    (hf : (support fun q : G ⧸ K ↦ f q.out).Infinite) : ρ.heckeOperator K f = 0 := by
+  rcases subsingleton_or_nontrivial W with hW | hW
+  · exact Subsingleton.elim _ _
+  obtain ⟨v, hv⟩ := exists_ne (0 : W)
+  rw [heckeOperator_def]
+  refine finsum_of_infinite_support (hf.mono fun q hq ↦ mem_support.2 fun h ↦ ?_)
+  have h' : f q.out • ρ q.out v = 0 := by simpa using LinearMap.congr_fun h v
+  exact ρ.apply_ne_zero q.out hv ((smul_eq_zero_iff_right (mem_support.1 hq)).1 h')
 
 /-- **The indicator of a set meeting infinitely many cosets.** If `S` is a union of left cosets
 of `K` (`S K ⊆ S`) meeting infinitely many of them, the Hecke operator of its indicator is `0`,

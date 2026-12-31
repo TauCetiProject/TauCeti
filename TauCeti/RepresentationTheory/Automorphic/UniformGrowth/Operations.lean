@@ -67,6 +67,15 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace UniformGrowthStage
 
+/-- A linear map between stages which is bounded for the seminorms is continuous. -/
+theorem continuous_of_forall_exists_seminorm_le
+    (T : UniformGrowthStage I H Γ J N →ₗ[ℂ] UniformGrowthStage I H' Γ' J' N')
+    (hT : ∀ u, ∃ v, ∃ C : ℝ, ∀ f, seminorm u (T f) ≤ C * seminorm v f) : Continuous T :=
+  (withSeminorms I H Γ J N).continuous_of_isBounded (withSeminorms I H' Γ' J' N') T
+    (Seminorm.IsBounded.of_real fun u ↦ by
+      obtain ⟨v, C, h⟩ := hT u
+      exact ⟨{v}, C, fun f ↦ by simpa using h f⟩)
+
 /-- An operator on smooth functions of finite level which maps one stage to another and is bounded
 for the seminorms, as a continuous linear map between the stages. -/
 def restrictL
@@ -76,10 +85,7 @@ def restrictL
       seminorm u (restrict T hT f) ≤ C * seminorm v f) :
     UniformGrowthStage I H Γ J N →L[ℂ] UniformGrowthStage I H' Γ' J' N' where
   toLinearMap := restrict T hT
-  cont := (withSeminorms I H Γ J N).continuous_of_isBounded (withSeminorms I H' Γ' J' N') _
-    (Seminorm.IsBounded.of_real fun u ↦ by
-      obtain ⟨v, C, h⟩ := hb u
-      exact ⟨{v}, C, fun f ↦ by simpa using h f⟩)
+  cont := continuous_of_forall_exists_seminorm_le _ hb
 
 @[simp]
 theorem restrictL_apply
