@@ -393,7 +393,7 @@ theorem IsRecurrenceSolution.frequently_ne_zero [NonUnitalNonAssocSemiring K] [N
 
 /-- **Rescaling a solution.** If `a'ₙ s(n - 1) = s(n + 1) aₙ` and `b'ₙ s(n) = s(n + 1) bₙ` for
 `n ≥ 1`, then multiplication by `s` turns the solutions for `a, b` into solutions for `a', b'`. -/
-theorem IsRecurrenceSolution.mul_left_of_rescaling [CommSemiring K] {a b a' b' s f : ℕ → K}
+theorem IsRecurrenceSolution.mul_left_of_rescaling [NonUnitalSemiring K] {a b a' b' s f : ℕ → K}
     (hf : IsRecurrenceSolution a b f)
     (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a' n * s (n - 1) = s (n + 1) * a n)
     (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b' n * s n = s (n + 1) * b n) :
