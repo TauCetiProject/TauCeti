@@ -9,7 +9,10 @@ public import TauCeti.Statistics.MissingData.MissingAtRandom
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 
 import Mathlib.MeasureTheory.Function.UniformIntegrable
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L1Space.Division
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.Probability.Kernel.Disintegration.AEStronglyMeasurable
 
@@ -34,7 +37,7 @@ Cauchy–Schwarz inequality the bias is at most `δ⁻¹ ‖π - π₀‖₂ ‖
 
 * `Measurable.aipwScore`, `MeasureTheory.Integrable.aipwScore_observe`: measurability and
   integrability of the estimating function.
-* `AEMeasurable.exists_eLpNorm_aipwScore_sub_lt`: continuity in the nuisances in L².
+* `AEMeasurable.exists_eLpNorm_aipwScore_sub_lt`: continuity in the nuisances in Lᵖ for `1 ≤ p`.
 * `TauCeti.integral_aipwScore_sub`: the mixed-bias identity.
 * `TauCeti.integral_aipwScore_eq`: double robustness.
 * `TauCeti.abs_integral_aipwScore_sub_le`: the product bound on the bias.
@@ -127,12 +130,14 @@ theorem _root_.MeasureTheory.Integrable.aipwScore_observe {Q : Measure (Bool × 
   exact hm.add (integrable_ite_div hY hm hπm hδ hπ)
 
 /-- Multiplying an integrable function by `π₀(X) / π(X)`, with `π₀ ∈ [0, 1]` a propensity and
-`π(X) ≥ δ > 0` almost surely, keeps it integrable. -/
+`π(X)` a.e. measurable with `π(X) ≥ δ > 0` almost surely, keeps it integrable. -/
 private theorem integrable_div_mul {Q : Measure (Bool × X × ℝ)} {π₀ π : X → ℝ}
-    (hmar : IsMissingAtRandom Q π₀) (hπm : Measurable π) {δ : ℝ} (hδ : 0 < δ)
+    (hmar : IsMissingAtRandom Q π₀)
+    (hπm : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q) {δ : ℝ} (hδ : 0 < δ)
     (hπ : ∀ᵐ w ∂Q, δ ≤ π w.2.1) {f : Bool × X × ℝ → ℝ} (hf : Integrable f Q) :
     Integrable (fun w ↦ π₀ w.2.1 / π w.2.1 * f w) Q := by
-  refine hf.bdd_mul (c := δ⁻¹) ((hmar.measurable.div hπm).comp (by fun_prop)).aestronglyMeasurable
+  refine hf.bdd_mul (c := δ⁻¹)
+    (((hmar.measurable.comp (by fun_prop)).aemeasurable).div hπm).aestronglyMeasurable
     (hπ.mono fun w hw ↦ ?_)
   have hπ0 : 0 < π w.2.1 := hδ.trans_le hw
   rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (hmar.nonneg _) hπ0.le),
@@ -141,36 +146,24 @@ private theorem integrable_div_mul {Q : Measure (Bool × X × ℝ)} {π₀ π : 
     _ = δ⁻¹ * δ := (inv_mul_cancel₀ hδ.ne').symm
     _ ≤ δ⁻¹ * π w.2.1 := by gcongr
 
-/-- A function `f` with `f(X)` almost everywhere measurable for `Q` has a measurable version. -/
-private theorem exists_measurable_ae_eq {Q : Measure (Bool × X × ℝ)} [IsFiniteMeasure Q]
-    {f : X → ℝ} (hf : AEStronglyMeasurable (fun w : Bool × X × ℝ ↦ f w.2.1) Q) :
-    ∃ g : X → ℝ, Measurable g ∧ ∀ᵐ w ∂Q, f w.2.1 = g w.2.1 := by
-  -- the equivalence that moves `X` to the front
-  let e : Bool × X × ℝ ≃ᵐ X × Bool × ℝ :=
-    (MeasurableEquiv.prodAssoc.symm.trans (.prodCongr .prodComm (.refl ℝ))).trans .prodAssoc
-  have h := aestronglyMeasurable_comp_fst_iff.1
-    ((e.measurableEmbedding.aestronglyMeasurable_map_iff (g := fun p ↦ f p.1)).2 hf)
-  have hfg : ∀ᵐ w ∂Q, f w.2.1 = h.mk f w.2.1 :=
-    ae_of_ae_map e.measurable.aemeasurable (ae_of_ae_map measurable_fst.aemeasurable h.ae_eq_mk)
-  exact ⟨h.mk f, h.stronglyMeasurable_mk.measurable, hfg⟩
-
 /-- **The mixed-bias identity.** Let `Q` be missing at random with propensity `π₀`, let `Y` be
 integrable, and let `m₀(X)` be an integrable version of `E[Y | X]`. For every `m` with `m(X)`
-integrable and every measurable `π` with `π(X) ≥ δ > 0` almost surely,
+integrable and every a.e. measurable `π(X)` with `π(X) ≥ δ > 0` almost surely,
 `E φ_{m,π} - E Y = E[(π₀ - π)(m₀ - m) / π]`. -/
 theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (π₀ m₀ m π : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
-    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hπm : Measurable π)
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q)
+    (hπm : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q)
     (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
     ∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q =
       ∫ w, (π₀ w.2.1 - π w.2.1) * (m₀ w.2.1 - m w.2.1) / π w.2.1 ∂Q := by
   have hkb : ∀ {f : Bool × X × ℝ → ℝ}, Integrable f Q →
       Integrable (fun w ↦ π₀ w.2.1 / π w.2.1 * f w) Q := integrable_div_mul hmar hπm hδ hπ
-  have hitei := integrable_ite_div hY hm (hπm.comp (by fun_prop)).aemeasurable hδ hπ
+  have hitei := integrable_ite_div hY hm hπm hδ hπ
   -- Missingness at random: `E[1{R = 1} (Y - m(X)) / π(X)] = E[π₀(X) (Y - m(X)) / π(X)]`.
   have h1 : ∫ w, (if w.1 then (w.2.2 - m w.2.1) / π w.2.1 else 0) ∂Q =
       ∫ w, π₀ w.2.1 / π w.2.1 * w.2.2 ∂Q - ∫ w, π₀ w.2.1 / π w.2.1 * m w.2.1 ∂Q := by
@@ -181,13 +174,19 @@ theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure
     ring
   -- The regression identities: `E[π₀(X) Y / π(X)] = E[π₀(X) m₀(X) / π(X)]` and `E Y = E m₀(X)`.
   have hX : Measurable fun w : Bool × X × ℝ ↦ w.2.1 := by fun_prop
-  obtain ⟨g, hg, he⟩ := exists_measurable_ae_eq hm₀i.aestronglyMeasurable
-  have h2 := MeasureTheory.integral_comp_mul_eq_of_forall_setIntegral_preimage_eq hX hY hg
+  obtain ⟨g, hg, he⟩ := hm₀i.aestronglyMeasurable.exists_stronglyMeasurable_ae_eq_snd_fst
+  obtain ⟨q, hq, heq⟩ := hπm.aestronglyMeasurable.exists_stronglyMeasurable_ae_eq_snd_fst
+  have hw : ∀ᵐ w ∂Q, π₀ w.2.1 / π w.2.1 * w.2.2 = π₀ w.2.1 / q w.2.1 * w.2.2 :=
+    heq.mono fun w h ↦ by rw [h]
+  have h2 := MeasureTheory.integral_comp_mul_eq_of_forall_setIntegral_preimage_eq hX hY
+    hg.measurable
     (hm₀i.congr he) (fun A hA ↦ (hreg A hA).trans (integral_congr_ae (ae_restrict_of_ae he)))
-    (f := fun x ↦ π₀ x / π x) (hmar.measurable.div hπm) (hkb hY)
+    (f := fun x ↦ π₀ x / q x) (hmar.measurable.div hq.measurable) ((hkb hY).congr hw)
   have h2' : ∫ w, π₀ w.2.1 / π w.2.1 * w.2.2 ∂Q =
-      ∫ w, π₀ w.2.1 / π w.2.1 * m₀ w.2.1 ∂Q :=
-    h2.trans (integral_congr_ae (he.mono fun w hw ↦ by simp only [hw]))
+      ∫ w, π₀ w.2.1 / π w.2.1 * m₀ w.2.1 ∂Q := by
+    refine (integral_congr_ae hw).trans (h2.trans (integral_congr_ae ?_))
+    filter_upwards [he, heq] with w h₁ h₂
+    simp only [h₁, h₂]
   have h3 : ∫ w, w.2.2 ∂Q = ∫ w, m₀ w.2.1 ∂Q := by
     simpa using hreg Set.univ MeasurableSet.univ
   have hrhs : ∫ w, (π₀ w.2.1 - π w.2.1) * (m₀ w.2.1 - m w.2.1) / π w.2.1 ∂Q =
@@ -211,7 +210,7 @@ theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure
 integrable, and let `m₀(X)` be an integrable version of `E[Y | X]`. The augmented estimating
 function is unbiased for `E Y` when the propensity is correct and bounded below almost surely
 by a positive constant, for every `m` with `m(X)` integrable, and when the regression is correct,
-for every measurable propensity bounded below almost surely by a positive constant. The second case
+for every a.e. measurable `π(X)` bounded below almost surely by a positive constant. This case
 needs no lower bound on `π₀`. -/
 theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (π₀ m₀ : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
@@ -222,10 +221,12 @@ theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure 
     (∀ δ > 0, (∀ᵐ w ∂Q, δ ≤ π₀ w.2.1) → ∀ m : X → ℝ,
       Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q →
         ∫ w, aipwScore m π₀ (observe w) ∂Q = ∫ w, w.2.2 ∂Q) ∧
-    ∀ π : X → ℝ, Measurable π → ∀ δ' > 0, (∀ᵐ w ∂Q, δ' ≤ π w.2.1) →
+    ∀ π : X → ℝ, AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q →
+      ∀ δ' > 0, (∀ᵐ w ∂Q, δ' ≤ π w.2.1) →
       ∫ w, aipwScore m₀ π (observe w) ∂Q = ∫ w, w.2.2 ∂Q := by
   refine ⟨fun δ hδ hπ₀ m hm ↦ ?_, fun π hπm δ' hδ' hπ ↦ ?_⟩
-  · have := integral_aipwScore_sub Q π₀ m₀ m π₀ hmar hY hreg hm hmar.measurable δ hδ
+  · have := integral_aipwScore_sub Q π₀ m₀ m π₀ hmar hY hreg hm
+      (hmar.measurable.comp (by fun_prop)).aemeasurable δ hδ
       hπ₀ hm₀i
     simpa [sub_eq_zero] using this
   · have := integral_aipwScore_sub Q π₀ m₀ m₀ π hmar hY hreg hm₀i hπm δ' hδ' hπ hm₀i
@@ -239,7 +240,8 @@ theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFinite
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
-    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hπm : Measurable π)
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q)
+    (hπm : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q)
     (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
     ENNReal.ofReal |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q| ≤
@@ -260,16 +262,12 @@ theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFinite
         gcongr
         rw [Real.eNorm_eq_ofReal_abs, abs_of_pos (inv_pos.2 (hδ.trans_le hw))]
         exact ENNReal.ofReal_le_ofReal (inv_anti₀ hδ hw)
-    _ = ENNReal.ofReal δ⁻¹ *
-        eLpNorm (fun w : Bool × X × ℝ ↦ (π w.2.1 - π₀ w.2.1) * (m w.2.1 - m₀ w.2.1)) 1 Q := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          eLpNorm_one_eq_lintegral_eNorm (.fun_mul (by fun_prop) hmd)]
     _ ≤ ENNReal.ofReal δ⁻¹ * (eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q *
         eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q) := by
-        gcongr
-        simpa using eLpNorm_le_eLpNorm_mul_eLpNorm (p := 2) (q := 2) (r := 1) (μ := Q)
-          (fun a b : ℝ ↦ a * b) 1 continuous_mul (by fun_prop) hmd
-          (ae_of_all _ fun w ↦ by simp)
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        simp_rw [eNorm_mul]
+        exact mul_le_mul_right (lintegral_enorm_mul_enorm_le (p := 2) (q := 2)
+          (hπm.sub (hπ₀m.comp (by fun_prop)).aemeasurable).aestronglyMeasurable hmd) _
     _ = _ := by rw [mul_assoc]
 
 omit [MeasurableSpace X] in
@@ -338,23 +336,24 @@ private theorem aestronglyMeasurable_aipwScore_sub {m π : X → ℝ}
   ring
 
 /-- **Continuity of the estimating function in the nuisances.** Let the residual `Y - m₀(X)` be
-square integrable, `π₀(X)` a.e. measurable and `δ > 0`. Then `φ_{m,π}` is close to `φ_{m₀,π₀}`
-in `L²(Q)` when `m(X)` and `π(X)` are close to `m₀(X)` and `π₀(X)` in `L²(Q)` and
+in `Lᵖ(Q)` for `1 ≤ p`, `π₀(X)` a.e. measurable and `δ > 0`. Then `φ_{m,π}` is close to `φ_{m₀,π₀}`
+in `Lᵖ(Q)` when `m(X)` and `π(X)` are close to `m₀(X)` and `π₀(X)` in `Lᵖ(Q)` and
 `π(X) ≥ δ` almost surely. -/
 theorem _root_.AEMeasurable.exists_eLpNorm_aipwScore_sub_lt
     (hπ₀ : AEMeasurable (fun w : Bool × X × ℝ ↦ π₀ w.2.1) Q)
-    (hres : MemLp (fun w : Bool × X × ℝ ↦ w.2.2 - m₀ w.2.1) 2 Q) (hδ : 0 < δ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hres : MemLp (fun w : Bool × X × ℝ ↦ w.2.2 - m₀ w.2.1) p Q) (hδ : 0 < δ)
     {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ η : ℝ≥0∞, 0 < η ∧ ∀ m π : X → ℝ, (∀ᵐ w ∂Q, δ ≤ π w.2.1) →
-      eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q < η →
-      eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q < η →
-        eLpNorm (fun w ↦ aipwScore m π (observe w) - aipwScore m₀ π₀ (observe w)) 2 Q < ε := by
+      eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) p Q < η →
+      eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) p Q < η →
+        eLpNorm (fun w ↦ aipwScore m π (observe w) - aipwScore m₀ π₀ (observe w)) p Q < ε := by
   -- if `π₀(X) ≥ δ` fails, then no `π(X) ≥ δ` is close to `π₀(X)`
-  by_cases h0 : eLpNorm (fun w : Bool × X × ℝ ↦ max (δ - π₀ w.2.1) 0) 2 Q = 0
+  by_cases h0 : eLpNorm (fun w : Bool × X × ℝ ↦ max (δ - π₀ w.2.1) 0) p Q = 0
   swap
   · exact ⟨_, pos_iff_ne_zero.2 h0, fun _ _ hπδ _ hv ↦
       absurd (hπ₀.eLpNorm_max_sub_le hπδ) hv.not_ge⟩
-  have hπ₀δ := ae_le_of_eLpNorm_max_sub_eq_zero two_ne_zero h0
+  have hπ₀δ := ae_le_of_eLpNorm_max_sub_eq_zero (zero_lt_one.trans_le hp).ne' h0
   obtain ⟨r, hr, hrε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
   have hr3 : (r : ℝ≥0∞) / 3 ≠ 0 := (ENNReal.div_pos hr.ne' (by simp)).ne'
   -- truncate the residual at a level `M` with a small tail
@@ -370,19 +369,16 @@ theorem _root_.AEMeasurable.exists_eLpNorm_aipwScore_sub_lt
   have hr := hres.aestronglyMeasurable
   have hT : AEStronglyMeasurable T Q := hr.indicator₀
     (nullMeasurableSet_le aemeasurable_const hr.aemeasurable.nnNorm.coe_nnreal_real)
-  have hmul {c : ℝ} (hc : 0 ≤ c) {f : Bool × X × ℝ → ℝ} (hf : AEStronglyMeasurable f Q)
-      (h : eLpNorm f 2 Q ≤ r / 3 / ENNReal.ofReal c) :
-      eLpNorm (fun w ↦ c * ‖f w‖) 2 Q ≤ r / 3 := by
-    rw [← eLpNorm_norm f hf] at h
-    refine (eLpNorm_const_smul c (fun w ↦ ‖f w‖) 2 Q).trans_le ?_
-    rw [Real.eNorm_of_nonneg hc]
-    exact (mul_le_mul_right h _).trans ENNReal.mul_div_le
+  have hmul {c x : ℝ≥0∞} (h : x ≤ r / 3 / c) : c * x ≤ r / 3 :=
+    (mul_le_mul_right h _).trans ENNReal.mul_div_le
   refine (eLpNorm_mono_ae_real
     (aestronglyMeasurable_aipwScore_sub hr.aemeasurable hπ₀ hum hvm) ?_).trans
-    ((eLpNorm_add_le one_le_two).trans ((add_le_add ((eLpNorm_add_le one_le_two).trans (add_le_add
-      (hmul (by positivity) hum.aestronglyMeasurable (hu.le.trans (min_le_left _ _)))
-      (hmul (by positivity) hvm.aestronglyMeasurable (hv.le.trans (min_le_right _ _)))))
-      (hmul hδi.le hT htail)).trans_eq (ENNReal.add_thirds _)))
+    ((eLpNorm_add_le hp).trans ((add_le_add
+      ((eLpNorm_mul_norm_add_mul_norm_le hp (R := 1 + δ⁻¹) (c := M * (δ⁻¹ * δ⁻¹))
+        (by positivity) (by positivity) hum.aestronglyMeasurable hvm.aestronglyMeasurable).trans
+          (add_le_add (hmul (hu.le.trans (min_le_left _ _)))
+            (hmul (hv.le.trans (min_le_right _ _)))))
+      ((eLpNorm_const_mul_norm hδi.le hT).trans_le (hmul htail))).trans_eq (ENNReal.add_thirds _)))
   filter_upwards [hπδ, hπ₀δ] with w h h₀
   exact abs_aipwScore_observe_sub_le hδ hM.le h h₀
 
@@ -393,21 +389,20 @@ theorem IsMissingAtRandom.ofReal_mul_le_of_le_mul_abs_integral_aipwScore_sub
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q)
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
-    {m π : X → ℝ} (hπ : Measurable π) (hδ : 0 < δ) (hπδ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
-    (hu : eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q ≠ ∞) {t ε : ℝ} (ht : 0 ≤ t)
+    {m π : X → ℝ} (hπ : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q)
+    (hδ : 0 < δ) (hπδ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
+    (hu : eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q ≠ ∞) {t ε : ℝ}
     (h : ε ≤ t * |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q|) :
     ENNReal.ofReal (δ * ε) ≤
       ENNReal.ofReal t * eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q *
         eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q := by
-  have hu2 : MemLp (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q :=
-    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hu)
   have hbias := abs_integral_aipwScore_sub_le Q π₀ m₀ m π hmar hY hreg
-    (((hu2.integrable one_le_two).add hm₀i).congr (ae_of_all _ fun w ↦ sub_add_cancel _ _))
+    (hm₀i.of_eLpNorm_sub_lt_top one_le_two (lt_top_iff_ne_top.2 hu))
     hπ δ hδ hπδ hm₀i
   have hδδ : ENNReal.ofReal δ * ENNReal.ofReal δ⁻¹ = 1 := by
     rw [← ENNReal.ofReal_mul hδ.le, mul_inv_cancel₀ hδ.ne', ENNReal.ofReal_one]
   rw [ENNReal.ofReal_mul hδ.le]
-  grw [h, ENNReal.ofReal_mul ht, hbias]
+  grw [h, ENNReal.ofReal_mul' (abs_nonneg _), hbias]
   refine le_of_eq (Eq.trans ?_ (one_mul _))
   rw [← hδδ]
   ring

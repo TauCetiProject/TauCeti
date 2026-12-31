@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Moments.Sample.Chebyshev
 
@@ -225,7 +226,9 @@ private theorem tendstoInMeasure_card_mul (s : ∀ n, SampleSplit n K) (k : Fin 
   exact_mod_cast (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin n)
 
 /-- **The cross-fitting lemma.** Let `W` be i.i.d. with law `P` and let `φ h₀` be integrable.
-Suppose that for every fold, with the fitted nuisance held fixed, the fitted function converges to
+Assume deterministic splits with a fixed number of folds and a fitted score jointly measurable
+in the training sample and evaluation observation. Suppose that for every fold,
+with the fitted nuisance held fixed, the fitted function converges to
 `φ h₀` in `L²(P)`, in probability, and the difference of the means is `o_P(n^{-1/2})`. Then the
 cross-fitted average has the expansion
 `√n (crossFittedAverage - ∫ φ h₀ dP) = n^{-1/2} ∑ᵢ (φ h₀ (Wᵢ) - ∫ φ h₀ dP) + o_P(1)` of the average
@@ -278,11 +281,9 @@ theorem crossFittedAverage_asymptotically_linear
   symm
   have hint (k : Fin K) : ∫ o, G n k (fun j ↦ W j.val ω) o ∂P =
       ∫ o, φ (fit n k fun j ↦ W j.val ω) o ∂P - ∫ o, φ h₀ o ∂P := by
-    have hG2 : MemLp (G n k fun j ↦ W j.val ω) 2 P :=
-      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 (h₂ k))
     have hg2 : Integrable g P := hφ₀.congr hg
     have hf : Integrable (φ (fit n k fun j ↦ W j.val ω)) P :=
-      ((hG2.integrable one_le_two).add hg2).congr (.of_forall fun o ↦ sub_add_cancel _ (g o))
+      hg2.of_eLpNorm_sub_lt_top one_le_two (lt_top_iff_ne_top.2 (h₂ k))
     rw [integral_congr_ae hg, ← integral_sub hf hg2]
   simp only [hint]
   rw [sqrt_mul_crossFittedAverage_sub,

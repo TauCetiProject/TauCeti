@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 /-!
 # Division of integrable functions
 
-An almost sure positive lower bound on the denominator norm makes its inverse an essentially
-bounded multiplier.
+An a.e. strongly measurable denominator with norm bounded away from zero almost surely
+has an essentially bounded inverse.
 -/
 
 public section
@@ -19,7 +19,7 @@ public section
 /-- Division by an a.e. strongly measurable function whose norm is bounded away from zero almost
 everywhere preserves integrability. -/
 theorem MeasureTheory.Integrable.div_of_ae_le_norm {α 𝕜 : Type*} [MeasurableSpace α]
-    {μ : MeasureTheory.Measure α} [NormedField 𝕜]
+    {μ : MeasureTheory.Measure α} [NormedDivisionRing 𝕜]
     {f g : α → 𝕜}
     (hf : MeasureTheory.Integrable f μ) (hg : MeasureTheory.AEStronglyMeasurable g μ)
     {δ : ℝ} (hδ : 0 < δ) (hb : ∀ᵐ x ∂μ, δ ≤ ‖g x‖) :

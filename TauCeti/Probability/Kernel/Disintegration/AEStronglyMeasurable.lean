@@ -46,4 +46,21 @@ theorem aestronglyMeasurable_comp_fst_iff {α Ω E : Type*} [MeasurableSpace α]
   exact AEStronglyMeasurable.of_comp_fst (ν := (volume : Measure I))
     (hf.comp_measurable (measurable_fst.prodMk hg)) (NeZero.ne _)
 
+/-- For a finite joint law with standard Borel outer coordinates, any a.e. strongly measurable
+function of the middle coordinate has a strongly measurable version on that coordinate. -/
+theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_snd_fst
+    {A X B E : Type*} [MeasurableSpace A] [MeasurableSpace X] [MeasurableSpace B]
+    [StandardBorelSpace A] [StandardBorelSpace B] [TopologicalSpace E]
+    {Q : Measure (A × X × B)} [IsFiniteMeasure Q]
+    {f : X → E} (hf : AEStronglyMeasurable (fun w : A × X × B ↦ f w.2.1) Q) :
+    ∃ g : X → E, StronglyMeasurable g ∧ ∀ᵐ w ∂Q, f w.2.1 = g w.2.1 := by
+  -- the equivalence that moves `X` to the front
+  let e : A × X × B ≃ᵐ X × A × B :=
+    (MeasurableEquiv.prodAssoc.symm.trans (.prodCongr .prodComm (.refl B))).trans .prodAssoc
+  have h := aestronglyMeasurable_comp_fst_iff.1
+    ((e.measurableEmbedding.aestronglyMeasurable_map_iff (g := fun p ↦ f p.1)).2 hf)
+  have hfg : ∀ᵐ w ∂Q, f w.2.1 = h.mk f w.2.1 :=
+    ae_of_ae_map e.measurable.aemeasurable (ae_of_ae_map measurable_fst.aemeasurable h.ae_eq_mk)
+  exact ⟨h.mk f, h.stronglyMeasurable_mk, hfg⟩
+
 end MeasureTheory

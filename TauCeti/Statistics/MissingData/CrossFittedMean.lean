@@ -16,7 +16,8 @@ Let `(R, X, Y)` have the law `Q`, missing at random with propensity `π₀`, and
 regression of `Y` on `X`. The cross-fitted estimator of `E Y` averages the augmented
 inverse-probability-weighted estimating function `φ_{m,π}(r, x, y) = m(x) + r (y - m(x)) / π(x)`
 over the observed data, where the nuisances `m̂` and `π̂` for the observations of a fold are fitted
-to the observed data outside that fold.
+to the observed data outside that fold. The splits are deterministic with a fixed number `K`
+of folds independent of `n`.
 
 Assume i.i.d. full observations, integrable `Y`, square-integrable residual `Y - m₀(X)` and
 joint measurability of each fit in the training data and covariate. If the fitted propensities
@@ -63,6 +64,7 @@ variable [MeasurableSpace X] {Q : Measure (Bool × X × ℝ)} {m₀ π₀ : X �
 /-- **Asymptotic linearity of the cross-fitted estimator of a missing mean.** Let the full data
 `(Rᵢ, Xᵢ, Yᵢ)` be i.i.d. with law `Q`, missing at random with propensity `π₀`, let `m₀(X)` be the
 regression of integrable `Y` on `X`, and let `Y - m₀(X)` be square integrable.
+Use deterministic splits with a fixed number `K` of folds independent of `n`.
 The nuisance estimates `(m̂, π̂) = fit n k` are jointly measurable in the observed training data
 outside fold `k` and the covariate, with `π̂ ≥ δ` almost surely
 for a constant `δ > 0`. If on every fold the `L²` errors of `m̂` and `π̂` tend to `0` in probability
@@ -81,7 +83,8 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
       Measurable fun p : ((s n).training k → Bool × X × ℝ) × X ↦ (fit n k p.1).1 p.2)
     (hfitπ : ∀ n (k : Fin K),
       Measurable fun p : ((s n).training k → Bool × X × ℝ) × X ↦ (fit n k p.1).2 p.2)
-    (hδ : 0 < δ) (hπδ : ∀ n k p, ∀ᵐ w ∂Q, δ ≤ (fit n k p).2 w.2.1)
+    (hδ : 0 < δ) (hπδ : ∀ n k, ∀ᵐ ω ∂μ, ∀ᵐ w ∂Q,
+      δ ≤ (fit n k fun j ↦ observe (W j.val ω)).2 w.2.1)
     (hmconv : ∀ k : Fin K, ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun n ↦ μ {ω | ε ≤
       eLpNorm (fun w : Bool × X × ℝ ↦
         (fit n k fun j ↦ observe (W j.val ω)).1 w.2.1 - m₀ w.2.1) 2 Q}) atTop (𝓝 0))
@@ -105,8 +108,8 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
   have hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q :=
     (hY.sub (hres.integrable one_le_two)).congr (ae_of_all _ fun w ↦ sub_sub_cancel _ _)
   have := hiid.iIndepFun.isProbabilityMeasure
-  have hπ₀δ := hπ₀X.ae_le_of_tendsto_measure_eLpNorm_sub two_ne_zero
-    (fun n ω ↦ hπδ n ((s 1).fold 0) (fun j ↦ observe (W j.val ω))) (hπconv ((s 1).fold 0))
+  have hπ₀δ := ae_le_of_tendsto_measure_eLpNorm_sub two_ne_zero
+    (fun n ↦ hπδ n ((s 1).fold 0)) (hπconv ((s 1).fold 0))
   have hmean := (integral_aipwScore_eq Q π₀ m₀ hmar hY hreg hm₀i).1 δ hδ hπ₀δ m₀ hm₀i
   have hobs (n : ℕ) (k : Fin K) : Measurable fun p : ((s n).training k → Bool × X × ℝ) ×
       (Bool × X × ℝ) ↦ ((fun j ↦ observe (p.1 j), (observe p.2).2.1) :
@@ -119,20 +122,22 @@ theorem crossFittedAverage_aipwScore_asymptotically_linear {Ω : Type*} [Measura
   · intro n k
     exact ((hfitm n k).comp (hobs n k)).aipwScore ((hfitπ n k).comp (hobs n k)) (by fun_prop)
   · intro k ε hε
-    obtain ⟨η, hη, hlt⟩ := hπ₀X.exists_eLpNorm_aipwScore_sub_lt hres hδ hε
-    refine tendsto_measure_of_subset_union (hmconv k η hη) (hπconv k η hη)
-      (.of_forall fun n ω hω ↦ ?_)
+    obtain ⟨η, hη, hlt⟩ := hπ₀X.exists_eLpNorm_aipwScore_sub_lt one_le_two hres hδ hε
+    refine tendsto_measure_of_ae_subset_union (hmconv k η hη) (hπconv k η hη)
+      (.of_forall fun n ↦ (hπδ n k).mono fun ω hpos hω ↦ ?_)
     simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
     by_contra! hlt'
-    exact hω.not_gt (hlt _ _ (hπδ n k _) hlt'.1 hlt'.2)
+    exact hω.not_gt (hlt _ _ hpos hlt'.1 hlt'.2)
   · refine fun k ↦ tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
-    refine tendsto_measure_of_subset_union
+    refine tendsto_measure_of_ae_subset_union
       (hrate k (ENNReal.ofReal (δ * ε)) (ENNReal.ofReal_pos.2 (mul_pos hδ hε)))
-      (hmconv k ∞ ENNReal.zero_lt_top) (.of_forall fun n ω hω ↦ ?_)
+      (hmconv k ∞ ENNReal.zero_lt_top) (.of_forall fun n ↦ (hπδ n k).mono fun ω hpos hω ↦ ?_)
     simp only [Set.mem_union, Set.mem_ofPred_eq, sub_zero, top_le_iff] at hω ⊢
     refine or_iff_not_imp_right.2 fun hu ↦ ?_
     rw [hmean, norm_mul, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs] at hω
     exact hmar.ofReal_mul_le_of_le_mul_abs_integral_aipwScore_sub hY hm₀i hreg
-      ((hfitπ n k).comp measurable_prodMk_left) hδ (hπδ n k _) hu (Real.sqrt_nonneg _) hω
+      (((hfitπ n k).comp measurable_prodMk_left).comp
+        (measurable_fst.comp measurable_snd)).aemeasurable
+      hδ hpos hu hω
 
 end TauCeti

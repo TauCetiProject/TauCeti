@@ -1208,6 +1208,17 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
   filter_upwards [hB] with i hi
   exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
 
+/-- An event covered almost surely by two events of vanishing measure eventually
+has vanishing measure. -/
+theorem tendsto_measure_of_ae_subset_union {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι}
+    {A B C : (i : ι) → Set (Ω i)}
+    (hA : Tendsto (fun i ↦ P i (A i)) l (𝓝 0)) (hB : Tendsto (fun i ↦ P i (B i)) l (𝓝 0))
+    (hC : ∀ᶠ i in l, C i ≤ᵐ[P i] A i ∪ B i) : Tendsto (fun i ↦ P i (C i)) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using hA.add hB) (.of_forall fun _ ↦ zero_le) ?_
+  exact hC.mono fun i hi ↦ (measure_mono_ae hi).trans (measure_union_le _ _)
+
 /-- Finite families converge in measure as soon as each component does, without measurability or
 finiteness assumptions on the measure, and along an arbitrary filter. -/
 theorem TendstoInMeasure.pi {α ι κ : Type*} [Fintype κ] {E : κ → Type*} [MeasurableSpace α]
