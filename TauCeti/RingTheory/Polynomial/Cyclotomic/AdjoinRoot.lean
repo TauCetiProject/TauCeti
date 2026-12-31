@@ -29,6 +29,8 @@ the identity `1 - z = 2` reads `0 = 0`.
 * `Polynomial.aeval_root_cyclotomic`: the root of `Φ_n` in `B[X]/(Φ_n)` is a root of `Φ_n` over
   every ring `A` of which `B` is an algebra. `Polynomial.eval₂_map_root_cyclotomic` is the same for
   its image under a ring homomorphism.
+* `Polynomial.eval_root_adjoinRoot_cyclotomic`: the value of `Φ_d` at the root of `Φ_m` in
+  `R[X]/(Φ_m)` is the class of `Φ_d`.
 * `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`,
   `Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
   `n`-th root of unity, hence an `n k`-th root of unity.
@@ -62,6 +64,13 @@ polynomial over `A`. -/
 theorem aeval_root_cyclotomic (A B : Type*) [CommRing A] [CommRing B] [Algebra A B] (n : ℕ) :
     aeval (AdjoinRoot.root (cyclotomic n B)) (cyclotomic n A) = 0 := by
   rw [← aeval_map_algebraMap B, map_cyclotomic, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+
+/-- The value of `Φ_d` at the root of `Φ_m` in `R[X]/(Φ_m)` is the class of `Φ_d`. -/
+@[simp]
+theorem eval_root_adjoinRoot_cyclotomic (d m : ℕ) :
+    (cyclotomic d (AdjoinRoot (cyclotomic m R))).eval (AdjoinRoot.root _) =
+      AdjoinRoot.mk _ (cyclotomic d R) := by
+  rw [← AdjoinRoot.aeval_eq, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
 
 /-- The image of the root of `Φ_n` in `B[X]/(Φ_n)` under a ring homomorphism to `T` is a root of the
 cyclotomic polynomial over every ring `A` with a ring homomorphism to `T`. -/
