@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.DifferentialOperator
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Stabilizer
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.AdjointBundle.Gauge
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.Parallel
 
@@ -37,6 +38,8 @@ formal adjoint `d_A^*` on one-forms and on two-forms is gauge covariant,
   `d_A^*` on one-forms and on two-forms.
 * `TauCeti.AssociatedBundle.smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer`:
   hence the stabilizer of `A` preserves the Coulomb condition `d_A^* η = 0`.
+* `TauCeti.AssociatedBundle.gaugePullback_mem_range_smoothRoughLaplacian`: the stabilizer of `A`
+  preserves the range of the rough Laplacian `d_A^* d_A` on sections of `ad(P)`.
 
 ## References
 
@@ -158,6 +161,34 @@ theorem smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer
   simp only [ContMDiffSection.ext_iff,
     smoothFormalAdjoint_gaugePullback_apply_of_mem_gaugeStabilizer covT hA hu η,
     ContMDiffSection.coe_zero, Pi.zero_apply, EmbeddingLike.map_eq_zero_iff]
+
+/-- **The stabilizer preserves the range of the rough Laplacian**: if `Φ_u^* A = A`, then `Φ_u^*`
+preserves the range of the rough Laplacian `d_A^* d_A` on sections of `ad(P)`. -/
+theorem gaugePullback_mem_range_smoothRoughLaplacian [IG.Boundaryless]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A)
+    {ξ : adTensorialForms G P IB IG 0} :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+    adTensorialZeroFormsEquivSection ξ ∈ LinearMap.range
+      ((covariantDerivative (F := AdjointModule IG G) A).smoothRoughLaplacian covT) →
+    adTensorialZeroFormsEquivSection (gaugePullback u ξ) ∈ LinearMap.range
+      ((covariantDerivative (F := AdjointModule IG G) A).smoothRoughLaplacian covT) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+  -- `d_A^* d_A (Φ_u^* ζ) = ρ(u)⁻¹ (d_A^* d_A ζ)`, since `Φ_u^*` commutes with `d_A` and `d_A^*`.
+  have hΔ (ζ : adTensorialForms G P IB IG 0) (x : B) :
+      (covariantDerivative (F := AdjointModule IG G) A).smoothRoughLaplacian covT
+          (adTensorialZeroFormsEquivSection (gaugePullback u ζ)) x =
+        gaugeAction ℝ (AdjointModule IG G) x u⁻¹
+          ((covariantDerivative (F := AdjointModule IG G) A).smoothRoughLaplacian covT
+            (adTensorialZeroFormsEquivSection ζ) x) := by
+    simp only [CovariantDerivative.smoothRoughLaplacian_eq_smoothFormalAdjoint_comp,
+      LinearMap.comp_apply, smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hA,
+      ← gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hA hu]
+    exact smoothFormalAdjoint_gaugePullback_apply_of_mem_gaugeStabilizer covT hA hu _ x
+  rintro ⟨τ, hτ⟩
+  obtain ⟨ζ, rfl⟩ := adTensorialZeroFormsEquivSection.surjective τ
+  refine ⟨adTensorialZeroFormsEquivSection (gaugePullback u ζ), ContMDiffSection.ext fun x ↦ ?_⟩
+  rw [hΔ, hτ, adTensorialZeroFormsEquivSection_gaugePullback_apply]
 
 /-- **Gauge covariance of `d_A^*` on two-forms**: `d_{Φ_u^* A}^* (Φ_u^* ζ) = ρ(u)⁻¹ ∘ d_A^* ζ`, as
 `ad(P)`-valued one-forms. -/

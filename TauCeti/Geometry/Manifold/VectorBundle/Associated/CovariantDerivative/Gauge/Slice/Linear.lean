@@ -169,26 +169,6 @@ theorem smoothFormalAdjoint_adCovariantDeriv_add_eq_zero {η : adTensorialForms 
     exact (AdjointBundle.lieSection_apply_apply _ _ _).symm
   rwa [map_neg, neg_eq_zero] at hneg
 
-include hβ in
-/-- The stabilizer of `Θ` preserves the range of the rough Laplacian `d_Θ^* d_Θ` on sections of
-`ad(P)`. -/
-private theorem gaugePullback_mem_range_smoothRoughLaplacian {u : gaugeGroup G P IB IG}
-    (hu : u ∈ gaugeStabilizer Θ) {ξ : adTensorialForms G P IB IG 0} :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    adTensorialZeroFormsEquivSection ξ ∈ LinearMap.range
-      ((covariantDerivative (F := AdjointModule IG G) Θ).smoothRoughLaplacian covT) →
-    adTensorialZeroFormsEquivSection (gaugePullback u ξ) ∈ LinearMap.range
-      ((covariantDerivative (F := AdjointModule IG G) Θ).smoothRoughLaplacian covT) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rintro ⟨τ, hτ⟩
-  obtain ⟨ζ, rfl⟩ := adTensorialZeroFormsEquivSection.surjective τ
-  refine ⟨adTensorialZeroFormsEquivSection (gaugePullback u ζ), ContMDiffSection.ext fun x ↦ ?_⟩
-  rw [CovariantDerivative.smoothRoughLaplacian_eq_smoothFormalAdjoint_comp, LinearMap.comp_apply,
-    smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hΘ] at hτ ⊢
-  rw [← gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hΘ hu,
-    smoothFormalAdjoint_gaugePullback_apply_of_mem_gaugeStabilizer covT hΘ hu, hτ,
-    adTensorialZeroFormsEquivSection_gaugePullback_apply]
-
 end FormalAdjoint
 
 /-! ### The linearized slice -/
@@ -229,23 +209,28 @@ variable {η} {a : adTensorialForms G P IB IG 1}
 
 /-- A tensorial one-form `a` is in the linearized slice at `η` if and only if `d_Θ^* a = 0` and
 `d_{Θ + η} a = 0`. -/
+@[simp]
 theorem mem_linearizedSlice_iff :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     a ∈ linearizedSlice hβ hΘ covT η ↔
       (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
           (adTensorialOneFormsEquivSection a) = 0 ∧
         adCovariantExtDeriv hβ (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) a =
-          0 :=
-  .rfl
+          0 := by
+  rw [linearizedSlice, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- At `η = 0`, the linearized slice is the space of harmonic one-forms of `Θ`. -/
 @[simp]
 theorem linearizedSlice_zero :
     linearizedSlice hβ hΘ covT 0 = adHarmonicOneForms hΘ covT := by
   ext a
-  rw [mem_linearizedSlice_iff, mem_adHarmonicOneForms_iff hΘ covT hβ, ← Subtype.val_inj,
-    ← Subtype.val_inj (b := (0 : adTensorialForms G P IB IG 2)), coe_adCovariantExtDeriv,
-    coe_adCovariantExtDeriv, Submodule.coe_zero, add_zero]
+  -- At `η = 0`, the exterior derivative `d_{Θ + η}` is `d_Θ`.
+  have h : adCovariantExtDeriv hβ (hΘ.add_isAdTensorialForm
+      (mem_adTensorialForms.1 (0 : adTensorialForms G P IB IG 1).property)) a =
+        adCovariantExtDeriv hβ hΘ a := Subtype.ext <| by
+    rw [coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, Submodule.coe_zero, add_zero]
+  rw [mem_linearizedSlice_iff, mem_adHarmonicOneForms_iff hΘ covT hβ, h]
 
 /-- The elements of the gauge group which fix `Θ` and `Θ + η` preserve the linearized slice at
 `η`. -/
@@ -267,8 +252,9 @@ def linearizedSliceToCohomology : linearizedSlice hβ hΘ covT η →ₗ[ℝ]
 theorem linearizedSliceToCohomology_apply (a : linearizedSlice hβ hΘ covT η) :
     linearizedSliceToCohomology hβ hΘ covT η a =
       adCohomologyOne.mk hβ (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property))
-        ⟨a, LinearMap.mem_ker.2 ((mem_linearizedSlice_iff hβ hΘ covT).1 a.property).2⟩ :=
-  (rfl)
+        ⟨a, LinearMap.mem_ker.2 ((mem_linearizedSlice_iff hβ hΘ covT).1 a.property).2⟩ := by
+  rw [linearizedSliceToCohomology, LinearMap.comp_apply]
+  exact congrArg _ (Submodule.inclusion_apply _ a)
 
 /-- **The map from the linearized slice to the first cohomology is equivariant**: for `u` in the
 stabilizers of `Θ` and of `Θ + η`, the class of `Φ_{u⁻¹}^* a` is `u · [a]`, for the action
@@ -308,6 +294,54 @@ private theorem exists_linearizedSliceToCohomology_add_adCovariantDeriv_eq_mk
 
 end LinearizedSlice
 
+/-! ### Uniform bounds for nearby connections -/
+
+section Bounds
+
+variable {M : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace M] [ChartedSpace HB M] [IsManifold IB ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+
+/-- The covariant derivatives on `ad(P)` induced by `Θ` and by `Θ + η` are uniformly close if `η` is
+uniformly small. -/
+private theorem norm_covariantDerivative_add_sub_le [FiniteDimensional ℝ EB] [IG.Boundaryless]
+    [IsIsometricSMul G (AdjointModule IG G)]
+    {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
+    {ε : ℝ} (hε : 0 ≤ ε) {η : adTensorialForms G P IB IG 1}
+    (hη : ∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤
+      ε / (‖GroupLieAlgebra.bracketCLM IG G‖ + 1) * ‖w‖)
+    (σ : Cₛ^∞⟮IB; AdjointModule IG G, AdjointBundle IG G P⟯) (x : M) (w : TangentSpace IB x) :
+    ‖covariantDerivative (F := AdjointModule IG G) (Θ + η.val) σ x w -
+        covariantDerivative (F := AdjointModule IG G) Θ σ x w‖ ≤
+      ε * ‖σ x‖ * ‖w‖ := by
+  have hK : 0 ≤ ‖GroupLieAlgebra.bracketCLM IG G‖ := ContinuousLinearMap.opNorm_nonneg _
+  set K := ‖GroupLieAlgebra.bracketCLM IG G‖
+  calc _ ≤ K * ‖adTensorialOneFormsEquivSection η x w‖ * ‖σ x‖ :=
+        norm_covariantDerivative_add_apply_sub_le hΘ η σ x w
+    _ ≤ K * (ε / (K + 1) * ‖w‖) * ‖σ x‖ := by
+        gcongr
+        exact hη x w
+    _ = K * (ε / (K + 1)) * ‖σ x‖ * ‖w‖ := by ring
+    _ ≤ _ := by
+        gcongr
+        exact mul_div_add_one_le hε hK
+
+/-- A uniform bound on a one-form can be weakened. -/
+private theorem norm_apply_le_of_le {δ δ' : ℝ} (hδ : δ ≤ δ') {η : adTensorialForms G P IB IG 1}
+    (hη : ∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ * ‖w‖) (x : M)
+    (w : TangentSpace IB x) : ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ' * ‖w‖ :=
+  (hη x w).trans (mul_le_mul_of_nonneg_right hδ (norm_nonneg w))
+
+end Bounds
+
 /-! ### Nearby connections over a closed manifold -/
 
 section Closed
@@ -333,49 +367,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
   IsContMDiffRiemannianBundle.tangentOneOfInfty
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-include hΘ in
-omit [T2Space M] [CompactSpace M]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-/-- The covariant derivatives on `ad(P)` induced by `Θ` and by `Θ + η` are uniformly close if `η` is
-uniformly small. -/
-private theorem norm_covariantDerivative_add_sub_le {ε : ℝ} (hε : 0 ≤ ε)
-    {η : adTensorialForms G P I₀ IG 1} (hη : ∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤
-      ε / (‖GroupLieAlgebra.bracketCLM IG G‖ + 1) * ‖w‖)
-    (σ : Cₛ^∞⟮I₀; AdjointModule IG G, AdjointBundle IG G P⟯) (x : M)
-    (w : TangentSpace I₀ x) :
-    ‖covariantDerivative (F := AdjointModule IG G) (Θ + η.val) σ x w -
-        covariantDerivative (F := AdjointModule IG G) Θ σ x w‖ ≤
-      ε * ‖σ x‖ * ‖w‖ := by
-  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
-  obtain ⟨ξ, rfl⟩ := adTensorialZeroFormsEquivSection.surjective σ
-  rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hΘ,
-    covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ
-      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)),
-    adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply hβ hΘ, add_sub_cancel_left]
-  have hK : 0 ≤ ‖GroupLieAlgebra.bracketCLM IG G‖ := ContinuousLinearMap.opNorm_nonneg _
-  set K := ‖GroupLieAlgebra.bracketCLM IG G‖
-  calc _ ≤ K * ‖adTensorialOneFormsEquivSection η x w‖ * ‖adTensorialZeroFormsEquivSection ξ x‖ :=
-        AdjointBundle.norm_lie_le _ _
-    _ ≤ K * (ε / (K + 1) * ‖w‖) * ‖adTensorialZeroFormsEquivSection ξ x‖ := by
-        gcongr
-        exact hη x w
-    _ = K * (ε / (K + 1)) * ‖adTensorialZeroFormsEquivSection ξ x‖ * ‖w‖ := by ring
-    _ ≤ _ := by
-        gcongr
-        exact mul_div_add_one_le hε hK
-
-omit [T2Space M] [CompactSpace M] [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
-/-- A uniform bound on a one-form can be weakened. -/
-private theorem norm_apply_le_of_le {δ δ' : ℝ} (hδ : δ ≤ δ') {η : adTensorialForms G P I₀ IG 1}
-    (hη : ∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ * ‖w‖) (x : M)
-    (w : TangentSpace I₀ x) : ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ' * ‖w‖ :=
-  (hη x w).trans (mul_le_mul_of_nonneg_right hδ (norm_nonneg w))
 
 /-- **Rigidity of the linearized Coulomb gauge.** Let `Θ` be a connection form on a principal bundle
 over a closed Riemannian manifold, with an `Ad`-invariant inner product on the Lie algebra. For

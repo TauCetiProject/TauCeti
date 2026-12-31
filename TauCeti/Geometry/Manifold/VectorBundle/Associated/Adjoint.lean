@@ -48,9 +48,10 @@ associated bundle: it is nondegenerate when `β` is
 (`ContMDiff.bilinMap_associatedBundle`). It is `ad`-invariant on each fibre,
 `β_b (⁅x, y⁆, z) = -β_b (y, ⁅x, z⁆)` (`TauCeti.AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie`).
 In particular the bracket is skew-adjoint for the fibre metric of an `Ad`-invariant inner product
-(`TauCeti.AdjointBundle.inner_lie_left`), and its norm is bounded by that of the bracket of `𝔤`
-(`TauCeti.AdjointBundle.norm_lie_le`). Like the bracket, the fibre pairing of an `Ad`-invariant
-real bilinear form `κ` is a smooth section of the bundle of bilinear forms of `ad(P)`
+(`TauCeti.AdjointBundle.inner_lie_left`). For the fibre norm of any `Ad`-invariant norm, the norm
+of the bracket is bounded by that of the bracket of `𝔤` (`TauCeti.AdjointBundle.norm_lie_le`).
+Like the bracket, the fibre pairing of an `Ad`-invariant real bilinear form `κ` is a smooth section
+of the bundle of bilinear forms of `ad(P)`
 (`TauCeti.AssociatedBundle.adPairingSection`), with `κ ([p, u], [p, v]) = κ (u, v)`
 (`TauCeti.AssociatedBundle.adPairingSection_mk_mk`). It is symmetric when `κ` is
 (`TauCeti.AssociatedBundle.adPairingSection_comm`), and the pairing of `⁅x, z⁆` and `y` is
@@ -176,10 +177,9 @@ theorem inner_lie_left {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ
       isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul, neg_neg]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
-/-- **The norm of a bracket in a fibre of the adjoint bundle**, for the fibre metric induced by an
-`Ad`-invariant inner product: `‖⁅x, y⁆‖ ≤ C ‖x‖ ‖y‖`, where `C` is the norm of the bracket of
-`𝔤`. -/
-theorem norm_lie_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+/-- **The norm of a bracket in a fibre of the adjoint bundle**, for the fibre norm induced by an
+`Ad`-invariant norm on `𝔤`: `‖⁅x, y⁆‖ ≤ C ‖x‖ ‖y‖`, where `C` is the norm of the bracket of `𝔤`. -/
+theorem norm_lie_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] {I : ModelWithCorners ℝ E H} [LieGroup I ∞ G]
     [IsIsometricSMul G (AdjointModule I G)] {b : B} (x y : AdjointBundle I G P b) :
     ‖⁅x, y⁆‖ ≤ ‖GroupLieAlgebra.bracketCLM I G‖ * ‖x‖ * ‖y‖ := by

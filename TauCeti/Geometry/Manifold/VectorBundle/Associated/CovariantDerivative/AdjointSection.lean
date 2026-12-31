@@ -46,6 +46,8 @@ corresponding statement is
 * `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_adCovariantDeriv_add`,
   `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply`: the formula
   `d_{A + η} ξ = d_A ξ + [η, ξ]`, for sections and at a tangent vector.
+* `TauCeti.AssociatedBundle.norm_covariantDerivative_add_apply_sub_le`: for an `Ad`-invariant norm
+  on the Lie algebra, `‖∇^{A + η}_w σ - ∇^A_w σ‖ ≤ C ‖η(w)‖ ‖σ‖`, with `C` the norm of the bracket.
 
 ## References
 
@@ -231,8 +233,8 @@ theorem adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply [FiniteDimens
         (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ) x w =
       adTensorialOneFormsEquivSection (adCovariantDeriv hβ hA ξ) x w +
         ⁅adTensorialOneFormsEquivSection η x w, adTensorialZeroFormsEquivSection ξ x⁆ := by
-  rw [adTensorialOneFormsEquivSection_adCovariantDeriv_add hβ hA, ContMDiffSection.coe_add,
-    Pi.add_apply, add_apply, ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_apply,
+  rw [adTensorialOneFormsEquivSection_adCovariantDeriv_add hβ hA]
+  simp only [ContMDiffSection.coe_add, Pi.add_apply, add_apply, ContMDiffSection.clmApply_apply,
     oneFormAction_apply, infinitesimalAction_adjointModule_apply]
 
 /-! ### Norms -/
@@ -272,6 +274,26 @@ theorem norm_adTensorialOneFormsEquivSection_proj_apply_mfderiv (η : adTensoria
     ‖adTensorialOneFormsEquivSection η (ManifoldTotalSpace.proj G P y)
         (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) y v)‖ = ‖η.val.val y ![v]‖ := by
   rw [adTensorialOneFormsEquivSection_proj_apply_mfderiv, norm_mk_of]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
+/-- **The covariant derivatives of two connections differ by a bracket bounded by `η`**: the
+covariant derivatives which `A` and `A + η` induce on `ad(P)` satisfy
+`‖∇^{A + η}_w σ - ∇^A_w σ‖ ≤ C ‖η(w)‖ ‖σ‖`, where `C` is the norm of the bracket of `𝔤`. -/
+theorem norm_covariantDerivative_add_apply_sub_le [FiniteDimensional ℝ EB] [IG.Boundaryless]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (η : adTensorialForms G P IB IG 1) (σ : Cₛ^∞⟮IB; AdjointModule IG G, AdjointBundle IG G P⟯)
+    (x : B) (w : TangentSpace IB x) :
+    ‖covariantDerivative (F := AdjointModule IG G) (A + η.val) σ x w -
+        covariantDerivative (F := AdjointModule IG G) A σ x w‖ ≤
+      ‖GroupLieAlgebra.bracketCLM IG G‖ * ‖adTensorialOneFormsEquivSection η x w‖ * ‖σ x‖ := by
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
+  obtain ⟨ξ, rfl⟩ := adTensorialZeroFormsEquivSection.surjective σ
+  -- `∇^{A + η}_w σ - ∇^A_w σ = ⁅η(w), σ⁆`.
+  rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hA,
+    covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ
+      (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)),
+    adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply hβ hA, add_sub_cancel_left]
+  exact AdjointBundle.norm_lie_le _ _
 
 end Norm
 
