@@ -11,7 +11,7 @@ public import TauCeti.Data.Fin.Parity
 public import Mathlib.CategoryTheory.Equivalence
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Fintype.Fin
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Open 1-trusses and the augmented simplex category
@@ -129,6 +129,7 @@ lemma mem_reg_iff_even_framePos [Fintype T] [Nonempty T] (h : t.IsOpen) {a : T} 
   omega
 
 /-- Numbering of the singular elements of an open 1-truss with `2k + 1` elements. -/
+@[expose]
 noncomputable def openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : ℕ}
     (hk : Fintype.card T = 2 * k + 1) : t.sing ≃ Fin k :=
   { toFun a :=
@@ -228,6 +229,7 @@ lemma isOpen_iff (X : TBord) : X.IsOpen ↔ X.dim = 1 ∧ Odd X.card :=
   coord_isOpen_iff
 
 /-- The open 1-truss of length `k`: the coordinate 1-truss `𝕋(2k + 1, 1)`. -/
+@[expose]
 def openOfCard (k : ℕ) : TBord :=
   ⟨2 * k + 1, 1, Nat.succ_ne_zero _⟩
 
@@ -296,6 +298,7 @@ abbrev Open : Type :=
 namespace Open
 
 /-- The open 1-truss of length `k`, as an object of the open subcategory. -/
+@[expose]
 def ofLength (k : ℕ) : Open :=
   ⟨openOfCard k, isOpen_openOfCard k⟩
 
@@ -307,6 +310,7 @@ lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
   length_openOfCard k
 
 /-- Numbering of the singular elements of an open object of `TBord`. -/
+@[expose]
 noncomputable def singEquivFin (X : Open) : X.obj.truss.sing ≃ Fin (length X.obj) :=
   X.obj.truss.openSingEquivFin X.property (card_carrier_eq_two_mul_length_add_one X.property)
 
@@ -356,6 +360,7 @@ lemma singFun_eq_of_singOrderHom {X Y : Open} (f : X ⟶ Y) (a : X.obj.truss.sin
   simp [singOrderHom_apply]
 
 /-- The singular function of an open 1-truss determined by a monotone map of finite ordinals. -/
+@[expose]
 noncomputable def singFunOfSingOrderHom {X Y : Open}
     (g : Fin (length X.obj) →o Fin (length Y.obj)) : X.obj.truss.sing → Y.obj.truss.sing :=
   fun a => (singEquivFin Y).symm (g (singEquivFin X a))
@@ -371,6 +376,7 @@ lemma isSingFun_singFunOfSingOrderHom {X Y : Open}
 
 /-- A monotone map of finite ordinals determines a bordism of the corresponding open
 1-trusses. -/
+@[expose]
 noncomputable def homOfSingOrderHom {X Y : Open}
     (g : Fin (length X.obj) →o Fin (length Y.obj)) : X ⟶ Y :=
   ObjectProperty.homMk ⟨_, (isSingFun_singFunOfSingOrderHom g).isBordism⟩
@@ -505,6 +511,7 @@ instance : toSimplex.IsEquivalence where
 /-- **Open 1-trusses and the augmented simplex category.** Sending an open 1-truss of length
 `k` to the object with `k` elements, and a bordism to its singular function, is an equivalence
 of categories. -/
+@[expose]
 noncomputable def equivAugmentedSimplexCategory :
     Open ≌ _root_.AugmentedSimplexCategory :=
   toSimplex.asEquivalence
