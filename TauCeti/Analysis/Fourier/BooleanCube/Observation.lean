@@ -32,11 +32,11 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-namespace TauCeti
-
 variable {ι E Ω : Type*} [Fintype ι] [DecidableEq ι]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+namespace TauCeti
 
 /-- A vector-valued Walsh coefficient is the integral against the corresponding
 character under uniform probability on the Boolean cube. -/
@@ -74,10 +74,14 @@ theorem walshCoeff_eq_integral_of_condExp_eq_comp
         hs.aestronglyMeasurable hsf hf).symm
     _ = _ := integral_condExp hm
 
+end TauCeti
+
+open TauCeti
+
 /-- The first-order projection of a function pulled back along a uniform Boolean observation
 is the pullback of its Rademacher projection, pointwise. -/
-theorem sum_walsh_smul_integral_comp_eq_rademacherProjection
-    {r : Ω → (ι → ZMod 2)} (hr : MeasurePreserving r μ (uniformOn Set.univ))
+theorem ProbabilityTheory.HasLaw.sum_walsh_smul_integral_comp_eq_rademacherProjection
+    {r : Ω → (ι → ZMod 2)} (hr : HasLaw r (uniformOn Set.univ) μ)
     (g : (ι → ZMod 2) → E) (ω : Ω) :
     ∑ i, walsh {i} (r ω) • ∫ η, walsh {i} (r η) • g (r η) ∂μ =
       rademacherProjection g (r ω) := by
@@ -85,7 +89,9 @@ theorem sum_walsh_smul_integral_comp_eq_rademacherProjection
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [walshCoeff_eq_integral]
   exact congrArg (walsh {i} (r ω) • ·)
-    (hr.hasLaw.integral_comp (f := fun x ↦ walsh {i} x • g x) .of_discrete)
+    (hr.integral_comp (f := fun x ↦ walsh {i} x • g x) .of_discrete)
+
+namespace MeasureTheory.MeasurePreserving
 
 /-- A bound for the Rademacher projection on the cube holds along every uniform Boolean
 observation, with the same constant, even for inputs depending on additional randomness. -/
@@ -110,4 +116,4 @@ theorem eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound
   rw [← eLpNorm_comp_measurePreserving (.of_discrete : AEStronglyMeasurable g _) hr, ← hg]
   exact eLpNorm_condExp_le_eLpNorm f hp
 
-end TauCeti
+end MeasureTheory.MeasurePreserving

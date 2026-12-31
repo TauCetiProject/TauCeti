@@ -21,6 +21,7 @@ about conditional expectations on a cube apply to signs that are only a.e. measu
 
 The forward law uses the integer sign realization
 `TauCeti.Probability.uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure`.
+The converse uses `MeasurableEmbedding.mod0MeasureIso` to invert the Walsh map almost everywhere.
 -/
 
 public section
@@ -55,19 +56,13 @@ theorem ProbabilityTheory.iIndepFun.exists_measurePreserving_walsh_singleton [Fi
     refine ⟨fun x y h ↦ funext fun i ↦ walsh_singleton_eq_walsh_singleton_iff.mp
       (congrFun h i), .of_discrete, fun s _ ↦ ?_⟩
     exact (Set.toFinite s).image W |>.measurableSet
-  obtain ⟨d, hd, hdW⟩ := he.exists_measurable_extend measurable_id (fun _ ↦ inferInstance)
-  have hW : HasLaw W (Measure.pi fun _ ↦ rademacherMeasure) (uniformOn Set.univ) :=
-    measurePreserving_walsh_singleton.hasLaw
+  let e := he.mod0MeasureIso (measurePreserving_walsh_singleton (ι := ι)).map_eq
   have hX := hi.hasLaw_pi hξ
-  have hr := HasLaw.comp_of_hasLaw_comp hd.aemeasurable hW hX
-    (ν := uniformOn Set.univ) (HasLaw.id.congr (.of_forall fun x ↦ congrFun hdW x))
-  refine ⟨_, (hr.congr hr.aemeasurable.ae_eq_mk.symm).measurePreserving
-    hr.aemeasurable.measurable_mk, ?_⟩
-  have hrange : ∀ᵐ ω ∂μ, (fun i ↦ ξ i ω) ∈ Set.range W := by
-    apply ae_of_ae_map hX.aemeasurable
-    rw [hX.map_eq, ← hW.map_eq]
-    exact ae_map_mem_range he.measurableSet_range hW.aemeasurable
-  filter_upwards [hrange, hr.aemeasurable.ae_eq_mk] with ω ⟨x, hx⟩ hω i
-  have hdx : d (W x) = x := congrFun hdW x
-  rw [← hω, ← hx, hdx]
-  exact (congrFun hx i).symm
+  have hY := (hX.congr hX.aemeasurable.ae_eq_mk.symm).measurePreserving
+    hX.aemeasurable.measurable_mk
+  refine ⟨_, e.measurePreserving_invFun.comp hY, ?_⟩
+  filter_upwards [hX.aemeasurable.ae_eq_mk, hY.quasiMeasurePreserving.ae_eq_comp e.right_inv_ae]
+    with ω hω hinv i
+  have heW : e.toFun = W := he.mod0MeasureIso_toFun _
+  rw [heW] at hinv
+  exact (congrFun hω i).trans (congrFun hinv i).symm

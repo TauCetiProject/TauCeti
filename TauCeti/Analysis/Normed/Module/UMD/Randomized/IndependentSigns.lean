@@ -49,7 +49,7 @@ theorem CubeRandomBound.eLpNorm_sum_walsh_smul_integral_le
     eLpNorm (fun ω ↦ ∑ i, walsh {i} (r ω) •
       ∫ η, walsh {i} (r η) • f η ∂μ) p μ ≤ C * eLpNorm f p μ := by
   classical
-  exact eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound hr hp
+  exact hr.eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound hp
     (hC.eLpNorm_rademacherProjection_le hp hptop) hf
 
 /-- Independent fair signs give the Rademacher projection estimate with the upper

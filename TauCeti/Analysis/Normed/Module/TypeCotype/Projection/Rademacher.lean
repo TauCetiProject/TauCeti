@@ -45,7 +45,7 @@ variable {ι Ω E : Type*} [MeasurableSpace Ω]
 
 /-- The singleton Walsh characters are their own biorthogonal tests on the uniform cube
 at every exponent. -/
-theorem TauCeti.biorthogonalAt_walsh_singleton [Finite ι] (s : ℝ≥0∞) :
+theorem ENNReal.biorthogonalAt_walsh_singleton [Finite ι] (s : ℝ≥0∞) :
     BiorthogonalAt (fun i : ι ↦ walsh {i}) (fun i ↦ walsh {i}) s (uniformOn Set.univ) := by
   let := Fintype.ofFinite ι
   have hw := measurePreserving_walsh_singleton (ι := ι)
@@ -77,12 +77,12 @@ variable [DecidableEq ι]
 
 /-- On the uniform cube the projection onto the singleton Walsh characters agrees pointwise
 with the first-order Rademacher projection. -/
-@[simp] theorem TauCeti.truncation_walsh_singleton_apply
+@[simp] theorem MeasureTheory.Lp.truncation_walsh_singleton_apply
     (f : Lp E p (uniformOn (Set.univ : Set (ι → ZMod 2)))) (x : ι → ZMod 2) :
-    ((biorthogonalAt_walsh_singleton p).truncation E Finset.univ f :
+    (p.biorthogonalAt_walsh_singleton.truncation E Finset.univ f :
       Lp E p (uniformOn Set.univ)) x =
       rademacherProjection (⇑f) x := by
-  have he := (biorthogonalAt_walsh_singleton p).coeFn_truncation_of_ae_eq_walsh
+  have he := p.biorthogonalAt_walsh_singleton.coeFn_truncation_of_ae_eq_walsh
     (r := id) (.of_forall fun _ _ ↦ rfl) (f := f) ae_eq_rfl
   rw [ae_eq_top.mpr uniformOn_univ_singleton_ne_zero, Filter.eventuallyEq_top] at he
   rw [he, rademacherProjection_apply]
@@ -110,7 +110,7 @@ theorem eNorm_truncation_le_iff_rademacherProjection (hi : iIndepFun ξ μ)
     have he := h.coeFn_truncation_of_ae_eq_walsh hsign hg.coeFn_toLp
     have hpull : ⇑(h.truncation E Finset.univ (hg.toLp _) : Lp E p μ) =ᵐ[μ]
         rademacherProjection g ∘ r :=
-      he.trans (.of_forall (sum_walsh_smul_integral_comp_eq_rademacherProjection hr g))
+      he.trans (.of_forall (hr.hasLaw.sum_walsh_smul_integral_comp_eq_rademacherProjection g))
     have hb := hC (hg.toLp _)
     rw [Lp.eNorm_toLp, ← Submodule.eNorm_coe, Lp.eNorm_def, eLpNorm_congr_ae hpull] at hb
     simp only [eLpNorm_comp_measurePreserving .of_discrete hr] at hb
@@ -119,7 +119,7 @@ theorem eNorm_truncation_le_iff_rademacherProjection (hi : iIndepFun ξ μ)
     rw [← Submodule.eNorm_coe, Lp.eNorm_def,
       eLpNorm_congr_ae (h.coeFn_truncation_of_ae_eq_walsh hsign (f := f) ae_eq_rfl),
       Lp.eNorm_def]
-    exact eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound hr Fact.out hC
+    exact hr.eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound Fact.out hC
       ((Lp.memLp f).integrable Fact.out)
 
 /-- At finite exponents the projection norm bound is equivalently the inequality for
