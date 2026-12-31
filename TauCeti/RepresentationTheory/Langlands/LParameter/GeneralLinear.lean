@@ -154,11 +154,14 @@ theorem toGL_comap {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (f : Δ →ₜ*
 variable [IsTopologicalRing R] [DiscreteTopology Q]
 
 /-- The gauge action is conjugation of homomorphisms. -/
+@[simp]
 theorem toGL_smul (g : WithConv (coordinateHopfAlgebra R d →ₐ[R] A))
-    (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) (γ : Γ) :
-    (g • φ).toGL γ = pointsMulEquiv d g * φ.toGL γ * (pointsMulEquiv d g)⁻¹ := by
-  rw [toGL_apply, smul_apply, pointsAction_one, _root_.one_apply, MulAut.one_apply,
-    _root_.map_mul, _root_.map_mul, map_inv, toGL_apply]
+    (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
+    (g • φ).toGL = (MulAut.conj (pointsMulEquiv d g) : GL (Fin d) A →* GL (Fin d) A).comp φ.toGL :=
+  MonoidHom.ext fun γ ↦ by
+    rw [toGL_apply, smul_apply, pointsAction_one, _root_.one_apply, MulAut.one_apply,
+      _root_.map_mul, _root_.map_mul, map_inv, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+      MulAut.conj_apply, toGL_apply]
 
 /-- Two L-parameters for `GL_d` with trivial action are gauge equivalent if and only if their
 homomorphisms are conjugate. -/
@@ -168,8 +171,9 @@ theorem orbitRel_iff_monoidHomConjSetoid
       monoidHomConjSetoid Γ (GL (Fin d) A) φ.toGL ψ.toGL := by
   rw [Setoid.comm', MulAction.orbitRel_apply, MulAction.mem_orbit_iff, monoidHomConjSetoid_iff,
     (pointsMulEquiv (R := R) (A := A) d).surjective.exists]
-  simp_rw [← toGL_smul]
-  exact exists_congr fun g ↦ ⟨fun h γ ↦ by rw [h], fun h ↦ toGL_injective (MonoidHom.ext h)⟩
+  exact exists_congr fun g ↦ by
+    rw [← toGL_injective.eq_iff, toGL_smul, MonoidHom.ext_iff]
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply]
 
 end ToGL
 
@@ -299,9 +303,10 @@ theorem semisimpleClassEquivCocycleInvariants_mk_apply
   refine (condensedEquivCocycleInvariants_apply_of_eq_ofCocycle h _
     ((semisimpleClassEquiv_mk φ).trans φ.val.toGL.homEquiv_evalInvariantWord) F).trans
       (congrArg _ (CrossedCocycle.ext fun x ↦ ?_))
-  exact (CrossedCocycle.comapOfEq_apply ..).trans <| (CrossedCocycle.ofMonoidHom_apply ..).trans <|
-    (toPoints_apply ..).trans <| (toPoints_apply (φ.val.toGL.comp i) x).symm.trans
-      (CrossedCocycle.ofMonoidHom_apply ..).symm
+  simp only [CrossedCocycle.comapOfEq_apply, CrossedCocycle.ofMonoidHom_apply, toPoints_comp,
+    MonoidHom.comp_apply]
+  -- `exact`, because the action of `Γ` through `η` is trivial only after unfolding.
+  exact CrossedCocycle.ofMonoidHom_apply ..
 
 end Semisimple
 

@@ -360,6 +360,21 @@ private theorem exists_map_comp_eq_conj_comp {A₀ : CommAlgCat.{a} k}
   -- The map of a composite in `GrpCat` is the composite of the functions.
   exact ⟨θ, .trans (by rw [← h, Functor.map_comp]; rfl) hφ⟩
 
+/-- If the image of `a` in `A₀ ⊗ ℚ` is a rational combination of images of elements of a subalgebra
+`S` of `A₀`, then `S` contains a nonzero multiple of `a`. -/
+private theorem exists_nsmul_mem_of_includeLeft_mem_span {A₀ : Type a} [CommRing A₀] [Algebra k A₀]
+    (S : Subalgebra k A₀) {a : A₀}
+    (h : letI : Algebra ℚ (A₀ ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+      (Algebra.TensorProduct.includeLeft : A₀ →ₐ[k] A₀ ⊗[ℤ] ℚ) a ∈ Submodule.span ℚ
+        (S.map (Algebra.TensorProduct.includeLeft : A₀ →ₐ[k] A₀ ⊗[ℤ] ℚ) : Set (A₀ ⊗[ℤ] ℚ))) :
+    ∃ N : ℕ, N ≠ 0 ∧ N • a ∈ S := by
+  let : Algebra ℚ (A₀ ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+  have hj : ⇑(Algebra.TensorProduct.includeLeft : A₀ →ₐ[k] A₀ ⊗[ℤ] ℚ) =
+      (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap := funext fun a ↦ by simp
+  rw [Subalgebra.coe_map, hj] at h
+  exact ((S.toSubmodule.toAddSubgroup.map_mem_rat_span_image_iff_exists_nsmul_mem _).1 h).imp
+    fun _ h ↦ ⟨h.1.ne', h.2⟩
+
 /-- Let `t₀` be a tuple in `GL_d ⋊ Q` over `A₀`, for the trivial action of `Q`, such that each tuple
 with the same component in `Q` is an image of `t₀`. If the value at `t₀` of an invariant function
 `f` is a polynomial over `k` in the entries of the words in `t₀`, then a nonzero multiple of it is
@@ -401,33 +416,30 @@ private theorem exists_mem_adjoin_range_wordTrace_nsmul_apply_eq {A₀ : CommAlg
   -- It is sufficient to find a rational combination of images in `A₀ ⊗ ℚ`.
   let ev := ((Pi.evalAlgHom k _ t₀).comp (Pi.evalAlgHom k _ A₀)).comp
     (invariants _ (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) n).val
-  -- By definition, `ev` is the evaluation at `t₀`.
-  have hev (h) : ev h = h.val A₀ t₀ := rfl
+  have hev (h) : ev h = h.val A₀ t₀ := rfl -- By definition, `ev` is the evaluation at `t₀`.
   let S := (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map ev
   suffices h : j.hom (f.val A₀ t₀) ∈ Submodule.span ℚ (S.map j.hom : Set A) by
-    have hjℤ : ⇑j.hom = (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap := funext fun a ↦ by
-      rw [CommAlgCat.hom_ofHom, Algebra.TensorProduct.includeLeft_apply, AlgHom.toLinearMap_apply,
-        IsScalarTower.toAlgHom_apply, Algebra.TensorProduct.algebraMap_apply,
-        Algebra.algebraMap_self_apply]
-    rw [Subalgebra.coe_map, hjℤ] at h
-    obtain ⟨N, hN, h, hh, e⟩ :=
-      (S.toSubmodule.toAddSubgroup.map_mem_rat_span_image_iff_exists_nsmul_mem _).1 h
-    exact ⟨N, hN.ne', h, hh, e.symm.trans (hev h)⟩
+    obtain ⟨N, hN, h, hh, e⟩ := exists_nsmul_mem_of_includeLeft_mem_span S h
+    exact ⟨N, hN, h, hh, e.symm.trans (hev h)⟩
   refine mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)
       (fun v w ↦ by rw [map_mul, Units.val_mul]) (fun g ↦ (θ g).hom) (fun g w ↦ ?_) _
       (fun w ↦ ?_) (j.hom (f.val A₀ t₀)) ?_ fun g ↦ ?_
-  · refine MonoidHom.map_eq_conj_of_forall_of ((Units.coeHom _).comp X)
+  · -- `θ g` conjugates the words by `g`.
+    refine MonoidHom.map_eq_conj_of_forall_of ((Units.coeHom _).comp X)
       FreeGroup.of FreeGroup.ext_hom ((θ g).hom : A →+* A) (algebraMap ℚ A) g (fun l ↦ ?_) w
     rw [MonoidHom.comp_apply, ← hX, FreeGroup.lift_apply_of, Units.coeHom_apply,
       ← Matrix.GeneralLinearGroup.val_map_apply, map_pointsMulEquiv_eq_conj (congrFun (hθ g) l)]
     simp only [p, MulEquiv.apply_symm_apply, Units.val_mul, ← map_inv, inv_inv,
       Matrix.GeneralLinearGroup.val_map_apply]
-  · refine ⟨_, ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, hev _⟩, (hj (wordTrace w)).trans ?_⟩
+  · -- The traces of the words are images of elements of `S`.
+    refine ⟨_, ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, hev _⟩, (hj (wordTrace w)).trans ?_⟩
     exact (wordTrace_apply w A t).trans (by rw [hX])
-  · refine Algebra.adjoin_mono ?_ ((AlgHom.map_adjoin j.hom _).le ⟨_, hf, rfl⟩)
+  · -- The value of `f` is a polynomial in the entries of the words.
+    refine Algebra.adjoin_mono ?_ ((AlgHom.map_adjoin j.hom _).le ⟨_, hf, rfl⟩)
     rintro _ ⟨_, ⟨w, i, l, rfl⟩, rfl⟩
     exact ⟨w, i, l, (Matrix.GeneralLinearGroup.map_apply ..).symm⟩
-  · rw [hj]
+  · -- `θ g` fixes the value of `f`, because `f` is invariant.
+    rw [hj]
     exact ((mem_invariants.mp f.property).1 (θ g) t).trans
       ((congrArg (f.val A) (hθ g)).trans ((mem_invariants.mp f.property).2 A (p g) t))
 

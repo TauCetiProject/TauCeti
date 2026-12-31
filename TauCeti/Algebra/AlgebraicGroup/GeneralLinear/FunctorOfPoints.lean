@@ -537,18 +537,22 @@ theorem toPoints_conj_comp (g : GL (Fin n) A) (ρ : Γ →* GL (Fin n) A) :
     toPoints R ((MulAut.conj g : GL (Fin n) A →* GL (Fin n) A).comp ρ) =
       (MulAut.conj (toPoints R (.id _) g)).toMonoidHom.comp (toPoints R ρ) := by
   let T := toPoints R (.id (GL (Fin n) A))
+  have hT (τ : Γ →* GL (Fin n) A) (γ : Γ) : toPoints R τ γ = T (τ γ) := by
+    rw [toPoints_apply, toPoints_apply, MonoidHom.id_apply]
   have h (x : GL (Fin n) A) : T (g * x * g⁻¹) = T g * T x * (T g)⁻¹ := by
     rw [map_mul, map_mul, map_inv]
-  exact MonoidHom.ext fun γ ↦ (congrArg T (MulAut.conj_apply g (ρ γ))).trans <|
-    (h (ρ γ)).trans (MulAut.conj_apply (T g) (T (ρ γ))).symm
+  refine MonoidHom.ext fun γ ↦ ?_
+  rw [hT, MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, h, ← hT]
+  exact (MulAut.conj_apply _ _).symm
 
 /-- `toPoints` is natural in the coefficient algebra. -/
 theorem toPoints_map_comp (f : A →ₐ[R] B) (ρ : Γ →* GL (Fin n) A) :
     toPoints R ((Matrix.GeneralLinearGroup.map (f : A →+* B)).comp ρ) =
       ((HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map
-        (CommAlgCat.ofHom f)).hom.comp (toPoints R ρ) :=
-  MonoidHom.ext fun γ ↦
-    (pointsFunctor_map_pointsMulEquiv_symm n (CommAlgCat.ofHom f) (ρ γ)).symm
+        (CommAlgCat.ofHom f)).hom.comp (toPoints R ρ) := by
+  refine MonoidHom.ext fun γ ↦ ?_
+  rw [toPoints_apply, MonoidHom.comp_apply, MonoidHom.comp_apply, toPoints_apply]
+  exact (pointsFunctor_map_pointsMulEquiv_symm n (CommAlgCat.ofHom f) (ρ γ)).symm
 
 end ToPoints
 

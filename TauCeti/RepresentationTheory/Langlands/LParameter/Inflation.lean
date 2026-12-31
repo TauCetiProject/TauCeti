@@ -145,11 +145,13 @@ theorem quotientEquiv_symm_apply
 
 /-- Two L-parameters of `Γ ⧸ N` are gauge equivalent if and only if their restrictions to `Γ`
 are. -/
-theorem orbitRel_coe_quotientEquiv_iff [IsTopologicalRing R] [DiscreteTopology Q]
+@[simp]
+theorem orbitRel_comap_mk_iff [IsTopologicalRing R] [DiscreteTopology Q]
     {ψ ψ' : LParameter ρ η A} :
-    MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ (quotientEquiv ψ).val (quotientEquiv ψ').val ↔
+    MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ (ψ.comap (QuotientTopGroup.mk N))
+        (ψ'.comap (QuotientTopGroup.mk N)) ↔
       MulAction.orbitRel (WithConv (H →ₐ[R] A)) _ ψ ψ' := by
-  simp_rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, coe_quotientEquiv, ← comap_smul,
+  simp_rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← comap_smul,
     ← coe_quotientEquiv, Subtype.val_injective.eq_iff, quotientEquiv.injective.eq_iff]
 
 end Quotient

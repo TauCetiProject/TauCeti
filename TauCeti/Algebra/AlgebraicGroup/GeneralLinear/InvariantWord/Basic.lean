@@ -278,8 +278,8 @@ theorem evalInvariantWord_eq_of_limit (q : Γ →* Q) {ρ σ : Γ →* GL (Fin n
       (map_toLaurent_pointsMulEquiv_extend l ⟨(pointsMulEquiv n).symm (ρ γ), hl γ⟩)
     rw [← hP, MulEquiv.apply_symm_apply, ← hj, ← hC, map_mul, map_mul, map_inv] at h1
     -- The homomorphism `T` followed by a homomorphism to `GL_n` is `toPoints` of the latter.
-    have hT (τ : Γ →* GL (Fin n) (LaurentPolynomial A)) : T (τ γ) = toPoints O τ γ :=
-      (DFunLike.congr_fun (toPoints_comp (.id _) τ) γ).symm
+    have hT (τ : Γ →* GL (Fin n) (LaurentPolynomial A)) : T (τ γ) = toPoints O τ γ := by
+      rw [toPoints_apply, toPoints_apply, MonoidHom.id_apply]
     exact (congrArg (fun y ↦ T _ * y * (T _)⁻¹)
       ((hT _).trans (DFunLike.congr_fun (toPoints_map_comp (j.comp C) ρ) γ)).symm).trans <|
         h1.symm.trans ((hT _).trans (DFunLike.congr_fun (toPoints_map_comp j P) γ))
