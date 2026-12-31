@@ -244,12 +244,10 @@ theorem conjModulus_eq {U₁ : OpenSubgroup N} (hU₁ : IsCompact (U₁ : Set N)
 compact open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
 theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
     (hpU : ⟨p, hp⟩ ∈ U) : conjModulus A hP hU₀ h p = 1 := by
-  have e : N.normalizerConj (Subgroup.inclusion hP p) = ContinuousAut.conj ⟨p, hp⟩ :=
-    ContinuousMulEquiv.ext fun x ↦ Subtype.ext <| by
-      simp only [Subgroup.coe_normalizerConj_apply, ContinuousAut.conj_apply,
-        Subgroup.coe_inclusion, Subgroup.coe_mul, Subgroup.coe_inv]
-  rw [conjModulus_apply, e, autModulus_conj,
-    rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU, inv_one]
+  rw [conjModulus_apply, N.normalizerConj_eq_conj (g := Subgroup.inclusion hP p) hp,
+    autModulus_conj]
+  exact inv_eq_one.2 <|
+    rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU
 
 /-- The conjugation modulus with coefficients is a smooth character: the elements of `P` close to
 `1` normalize `U₀`. -/

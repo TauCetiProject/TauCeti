@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenS
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.Index.SetMul
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.Nonarchimedean.Lattice
 
 /-!
 # Volumes in `(H ∩ N) \ N` with values in a ring of coefficients
@@ -278,23 +279,17 @@ theorem relConjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (
   rw [relConjModulus, _root_.mul_apply, _root_.inv_apply,
     conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hp hpU, one_mul, inv_eq_one]
   -- `p` normalizes `U` and `H ∩ N`, hence the trace of `U`
-  have hU : N.normalizerConj (Subgroup.inclusion hPN p) • U = U := by
-    refine .trans (congrArg (· • U) ?_)
+  have hU : N.normalizerConj (Subgroup.inclusion hPN p) • U = U :=
+    (congrArg (· • U) (N.normalizerConj_eq_conj (g := Subgroup.inclusion hPN p) hp)).trans
       (ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_of_mem hpU)
-    exact ContinuousMulEquiv.ext fun x ↦ Subtype.ext <| by
-      simp only [Subgroup.coe_normalizerConj_apply, ContinuousAut.conj_apply,
-        Subgroup.coe_inclusion, Subgroup.coe_mul, Subgroup.coe_inv]
   have hW := CompactOpenSubgroup.infTrace_normalizerConj_smul hH (x := Subgroup.inclusion hPN p)
     (y := Subgroup.inclusion hPM p)
     ((Subgroup.coe_inclusion _ _).trans (Subgroup.coe_inclusion _ _).symm) U
   rw [hU] at hW
   -- so the rational modulus of conjugation on `H ∩ N`, a locally profinite group, is `1`
-  have : NonarchimedeanGroup (H ⊓ N : Subgroup G) := ⟨fun S hS ↦ by
-    have hi : IsEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) := .inclusion inf_le_right
-    rw [hi.nhds_eq_comap, map_one] at hS
-    obtain ⟨S', hS', hS⟩ := hS
-    obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean S' hS'
-    exact ⟨V.comap _ hi.continuous, fun _ hx ↦ hS (hV hx)⟩⟩
+  have : NonarchimedeanGroup (H ⊓ N : Subgroup G) := by
+    rw [(IsEmbedding.inclusion (inf_le_right : H ⊓ N ≤ N)).eq_induced]
+    exact nonarchimedeanGroup_induced (Subgroup.inclusion inf_le_right)
   have := (U.infTrace hH).isCompact.locallyCompactSpace_of_mem_nhds_of_group
     (U.infTrace hH).mem_nhds_one
   refine conjModulus_apply_eq_one _ _ _ ((Subgroup.conjModulus_apply _ _).trans <|

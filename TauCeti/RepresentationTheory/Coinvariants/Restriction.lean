@@ -42,6 +42,8 @@ restriction of `ρ` by a theorem.
   by intertwining maps.
 * `Representation.Coinvariants.ker_compMap_subtype`: the kernel of `V_S → V_G` is the coinvariant
   kernel of the action of `G` on `V_S`.
+* `Representation.Coinvariants.exists_finite_forall_mem_ker_comp`: a vector of the coinvariant kernel
+  of `ρ` is in that of `ρ.comp ψ` as soon as the range of `ψ` contains a certain finite set.
 * `Representation.coinvariantsKer_eq_range_of_forall_map_mem_zpowers`: if `G'` acts through the
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
@@ -118,6 +120,21 @@ theorem compMap_comp_map {W : Type*} [AddCommGroup W] [Module k W] {σ : Represe
 theorem ker_compMap : LinearMap.ker (compMap ρ ψ h) = (ker ρ).map (mk ρ') := by
   rw [← Submodule.map_comap_eq_of_surjective (mk_surjective ρ') (LinearMap.ker (compMap ρ ψ h)),
     ← LinearMap.ker_comp, compMap_comp_mk, ker_mk]
+
+variable {ρ} in
+/-- **Only finitely many elements of `G` are involved** in the vanishing of the class of `v` in the
+coinvariants of `ρ`: there is a finite set `s` such that `v` is in the coinvariant kernel of
+`ρ.comp ψ` for every homomorphism `ψ` whose range contains `s`, for instance for the inclusion of a
+subgroup containing `s`. -/
+theorem exists_finite_forall_mem_ker_comp {v : V} (hv : v ∈ ker ρ) :
+    ∃ s : Set G, s.Finite ∧ ∀ {K : Type*} [Monoid K] (ψ : K →* G), s ⊆ Set.range ψ →
+      v ∈ ker (ρ.comp ψ) := by
+  -- `v` is a finite linear combination of vectors `ρ g w - w`; take `s` to consist of these `g`
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hv
+  refine ⟨Prod.fst '' (c.support : Set (G × V)), c.support.finite_toSet.image _, fun ψ hψ ↦
+    Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ ?_⟩
+  obtain ⟨k, hk⟩ := hψ ⟨i, hi, rfl⟩
+  exact mem_ker_of_eq k i.2 _ (by rw [MonoidHom.comp_apply, hk])
 
 end Representation.Coinvariants
 

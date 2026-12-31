@@ -70,6 +70,8 @@ outer Galois action on a profinite fundamental group.
   `MulAut.conjNormal g` of a normal subgroup is continuous.
 * `TauCeti.ContinuousAut.conjNormal_coe`: conjugation by an element of `N` is the inner
   automorphism of `N` by that element.
+* `Subgroup.normalizerConj_eq_conj`: an element of the normalizer of `H` that lies in `H` acts on `H`
+  by the inner automorphism of `H` by that element.
 * `TauCeti.ContinuousAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`, so the range of
   `conj` is normal.
 * `TauCeti.ContinuousAut.eq_conj_of_toMulAut_eq_conj`: an automorphism that is inner as an abstract
@@ -341,6 +343,12 @@ theorem _root_.Subgroup.normalizerConjHom_apply (g : Subgroup.normalizer (H : Se
 theorem _root_.Subgroup.toMulAut_normalizerConjHom (g : Subgroup.normalizer (H : Set G)) :
     toMulAut (H.normalizerConjHom g) = H.normalizerMonoidHom g :=
   H.toMulEquiv_normalizerConj g
+
+/-- Conjugation on `H` by an element of its normalizer that lies in `H` is the inner automorphism of
+`H` by that element. -/
+theorem _root_.Subgroup.normalizerConj_eq_conj {g : Subgroup.normalizer (H : Set G)}
+    (hg : (g : G) ∈ H) : H.normalizerConj g = conj ⟨g, hg⟩ :=
+  ContinuousMulEquiv.ext fun x ↦ Subtype.ext (by simp)
 
 /-- Under the inclusion of a subgroup, iterates of conjugation by a normalizer element
 agree with the iterates in the ambient group. -/

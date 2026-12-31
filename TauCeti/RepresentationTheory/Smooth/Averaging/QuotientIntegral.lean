@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.QuotientVolume
 public import TauCeti.RepresentationTheory.Smooth.Averaging.CompactOpenSubgroup
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
 # Integration over `(H ∩ N) \ N` with values in a representation
@@ -372,15 +373,11 @@ include hN in
 private theorem exists_forall_mem_coinvariantsKer_infTrace {v : V} (hv : v ∈ Coinvariants.ker σ) :
     ∃ U : CompactOpenSubgroup N, ∀ U' : CompactOpenSubgroup N, U ≤ U' →
       v ∈ Coinvariants.ker (σ.comp (U'.infTrace hH).toSubgroup.subtype) := by
-  -- `v` is a finite linear combination of vectors `σ m x - x`; take `U` to contain all the `m`
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hv
-  let m (i : (H ⊓ N : Subgroup G) × V) : N := Subgroup.inclusion inf_le_right i.1
-  obtain ⟨U, -, hU⟩ := hN (m '' (c.support : Set ((H ⊓ N : Subgroup G) × V)))
-    (c.support.finite_toSet.image _).isCompact
-  refine ⟨U, fun U' hU' ↦ Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ ?_⟩
-  exact Coinvariants.sub_mem_ker
-    (⟨i.1, CompactOpenSubgroup.mem_infTrace.2 (hU' (hU ⟨i, hi, rfl⟩))⟩ :
-      (U'.infTrace hH).toSubgroup) i.2
+  -- take `U` to contain the finitely many elements of `H ∩ N` that are involved
+  obtain ⟨s, hs, h⟩ := Coinvariants.exists_finite_forall_mem_ker_comp hv
+  obtain ⟨U, -, hU⟩ := hN (Subgroup.inclusion inf_le_right '' s) (hs.image _).isCompact
+  exact ⟨U, fun U' hU' ↦ h _ fun m hm ↦
+    ⟨⟨m, CompactOpenSubgroup.mem_infTrace.2 (hU' (hU ⟨m, hm, rfl⟩))⟩, rfl⟩⟩
 
 /-- **The kernel of the integral.** Let `ev : E → V` be equivariant for a smooth representation `σ`
 of `H ∩ N` on `V`, let `n ↦ ev (ρ n f)` have compact support modulo `H ∩ N`, and suppose that
