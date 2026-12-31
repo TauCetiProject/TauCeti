@@ -33,7 +33,7 @@ So `δ_P`, written with the adjoint action on the Lie algebra of `N`, is the mod
   `A`-valued Haar measures.
 * `TauCeti.relativeModulus_blockTriangularGroup`: the relative modulus of the standard parabolic
   subgroup `P` is the modulus character `δ_P`.
-* `TauCeti.relativeModulus_upperTriangularGroup`: for the upper triangular subgroup it is
+* `TauCeti.relativeModulus_blockTriangularGroup_id`: for the upper triangular subgroup it is
   `∏_{i < j} u ^ (v(p_j) - v(p_i))` in terms of the diagonal entries `p_i`.
 
 ## References
@@ -96,7 +96,7 @@ variable {m : Type*} [Fintype m] [LinearOrder m] {U₀ : OpenSubgroup (GL m F)}
 /-- **The relative modulus of the upper triangular subgroup.** For a unit `u` of `A` equal to the
 order `q` of the residue field, the relative modulus of the upper triangular subgroup of `GL m F`
 is `∏_{i < j} u ^ (v(p_j) - v(p_i))`, in terms of the diagonal entries `p_i`. -/
-theorem relativeModulus_upperTriangularGroup {u : Aˣ} (hu : (u : A) = Nat.card 𝓀[F])
+theorem relativeModulus_blockTriangularGroup_id {u : Aˣ} (hu : (u : A) = Nat.card 𝓀[F])
     (p : upperTriangularGroup m F) :
     HaarMeasureWithValues.relativeModulus A hU₀ h (isClosed_blockTriangularGroup (b := id))
         (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) =
