@@ -83,21 +83,20 @@ theorem coe_cocycles₁EquivCrossedCocycle_symm_smul (C : CrossedCocycle α) (m 
   abel
 
 /-- **`H²` obstructs lifts of crossed cocycles.** Let `f : H → H'` be an equivariant homomorphism,
-and let `c` be a crossed cocycle whose values are in the range of `f`. Let `e` be an isomorphism
-from a representation `M`, written multiplicatively, to the kernel of `f`, such that the action of
-`γ` on `M` becomes `m ↦ x * γ m * x⁻¹` for the lifts `x` of `c γ`. If `H²(Γ, M) = 0`, then `c` is
+and let `c` be a crossed cocycle such that each value `c γ` has a lift `s γ`. Let `e` be an
+isomorphism from a representation `M`, written multiplicatively, to the kernel of `f`, such that the
+action of `γ` on `M` becomes `m ↦ s γ * γ m * (s γ)⁻¹`. If `H²(Γ, M) = 0`, then `c` is
 the image of a crossed cocycle with values in `H`. -/
 theorem exists_crossedCocycle_map_eq_of_subsingleton_H2 {H H' : Type*} [Group H] [Group H']
     {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
-    (c : CrossedCocycle α') (hc : ∀ γ, ∃ x, f x = c γ) (e : Multiplicative M ≃* f.ker)
-    (he : ∀ γ x, f x = c γ → ∀ m,
-      e (.ofAdd (M.ρ γ m)) = MonoidHom.kerConj f hf γ x (e (.ofAdd m)))
+    (c : CrossedCocycle α') {s : Γ → H} (hs : ∀ γ, f (s γ) = c γ) (e : Multiplicative M ≃* f.ker)
+    (he : ∀ γ m, e (.ofAdd (M.ρ γ m)) = MonoidHom.kerConj f hf γ (s γ) (e (.ofAdd m)))
     [Subsingleton (H2 M)] : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
-  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf c hc fun s hs F hF ↦ ?_
+  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf c hs fun F hF ↦ ?_
   have he' (γ : Γ) (x : f.ker) :
       (e.symm (MonoidHom.kerConj f hf γ (s γ) x)).toAdd = M.ρ γ (e.symm x).toAdd := by
     obtain ⟨m, rfl⟩ := (Multiplicative.ofAdd.trans e.toEquiv).surjective x
-    simpa using congrArg (fun y ↦ (e.symm y).toAdd) (he γ _ (hs γ) m).symm
+    simpa using congrArg (fun y ↦ (e.symm y).toAdd) (he γ m).symm
   -- In `M` the factor system is a two-cocycle, so it is the coboundary of a function `x`.
   have hF' : (fun g : Γ × Γ ↦ (e.symm (F g.1 g.2)).toAdd) ∈ cocycles₂ M :=
     (mem_cocycles₂_iff _).2 fun γ δ ε ↦ by

@@ -88,18 +88,16 @@ theorem coe_liftEquiv_symm_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = �
   (rfl)
 
 /-- **A crossed cocycle lifts if its factor system is trivial.** Let `f` be an equivariant
-homomorphism, and let `c` be a crossed cocycle whose values are in the range of `f`. Suppose that,
-for each choice of lifts `s γ` of the values `c γ`, all factor systems with values in the kernel of
-`f`, on which `γ` acts by `x ↦ s γ * α γ x * (s γ)⁻¹`, are trivial. Then `c` is the image of a
-crossed cocycle. -/
+homomorphism, and let `c` be a crossed cocycle such that each value `c γ` has a lift `s γ`. Suppose
+that all factor systems with values in the kernel of `f`, on which `γ` acts by
+`x ↦ s γ * α γ x * (s γ)⁻¹`, are trivial. Then `c` is the image of a crossed cocycle. -/
 theorem exists_map_eq_of_forall_factorSystem {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
-    (c : CrossedCocycle α') (hc : ∀ γ, ∃ x, f x = c γ)
-    (h : ∀ s : Γ → H, (∀ γ, f (s γ) = c γ) → ∀ F : Γ → Γ → f.ker,
+    (c : CrossedCocycle α') {s : Γ → H} (hs : ∀ γ, f (s γ) = c γ)
+    (h : ∀ F : Γ → Γ → f.ker,
       (∀ γ δ ε, MonoidHom.kerConj f hf γ (s γ) (F δ ε) * F γ (δ * ε) = F γ δ * F (γ * δ) ε) →
         ∃ t : Γ → f.ker, ∀ γ δ, t γ * MonoidHom.kerConj f hf γ (s γ) (t δ) * F γ δ = t (γ * δ)) :
     ∃ c' : CrossedCocycle α, c'.map f hf = c := by
-  choose s hs using hc
-  obtain ⟨t, ht⟩ := h s hs
+  obtain ⟨t, ht⟩ := h
     (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
       simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
     fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])

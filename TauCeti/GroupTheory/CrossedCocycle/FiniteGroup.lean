@@ -86,8 +86,9 @@ each crossed cocycle whose values are in the range of `f` lifts to a crossed coc
 the source. -/
 theorem exists_map_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x))
     (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (c : CrossedCocycle α')
-    (hc : ∀ γ, ∃ x, f x = c γ) : ∃ c' : CrossedCocycle α, c'.map f hf = c :=
-  exists_map_eq_of_forall_factorSystem hf c hc fun s _ F hF ↦
+    (hc : ∀ γ, ∃ x, f x = c γ) : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
+  choose s hs using hc
+  exact exists_map_eq_of_forall_factorSystem hf c hs fun F hF ↦
     hK.exists_mul_mul_eq_of_bijective_pow_card (fun γ ↦ MonoidHom.kerConj f hf γ (s γ)) F hF
 
 /-- **Lifting of gauge transformations.** Assume that the equivariant homomorphism `f` is

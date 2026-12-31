@@ -57,28 +57,39 @@ theorem coe_moduleOfMulSelfLeBot_smul (ψ : A →+* R ⧸ I) (hI : I * I ≤ ⊥
   have h : a • n = ψ a • n := rfl
   rw [h, ← hr, Module.IsTorsionBySet.mk_smul, Submodule.coe_smul, smul_eq_mul]
 
+end Module
+
+section Zero
+
+variable {A R : Type*} [Zero A] [Ring R] {I : Ideal R} [I.IsTwoSided] [SMul A I]
+
 /-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a map
 `ψ : A → R ⧸ I` with `ψ 0 = 0`, then `I` has square zero, since the elements of `I` lift `ψ 0`. -/
-theorem mul_self_le_bot_of_forall_smul_eq [Module A I] {F : Type*} [FunLike F A (R ⧸ I)]
+theorem mul_self_le_bot_of_forall_smul_eq {F : Type*} [FunLike F A (R ⧸ I)]
     [ZeroHomClass F A (R ⧸ I)] {ψ : F} (hψ : ∀ (a : A) (r : R) (n : I),
       Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n) : I * I ≤ ⊥ :=
   Ideal.mul_le.2 fun r hr n hn ↦ by
-    simpa using (hψ 0 r ⟨n, hn⟩ (by simpa [Ideal.Quotient.eq_zero_iff_mem] using hr)).symm
+    -- Both `r` and `0` lift `ψ 0`.
+    have h := hψ 0 r ⟨n, hn⟩ (by rwa [map_zero, Ideal.Quotient.eq_zero_iff_mem])
+    simpa using h.symm.trans (hψ 0 0 ⟨n, hn⟩ (by simp))
 
-end Module
+end Zero
 
 section Algebra
 
 variable {k A R : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [Ring R] [Algebra k R]
-  {I : Ideal R} [I.IsTwoSided] [Module A I] {ψ : A →ₐ[k] R ⧸ I}
+  {I : Ideal R} [I.IsTwoSided] [SMul A I] {ψ : A →ₐ[k] R ⧸ I}
   (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
 
 include hψ in
 /-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a
 homomorphism `ψ : A → R ⧸ I` of `k`-algebras, then it is compatible with the action of `k`. -/
 theorem isScalarTower_of_forall_smul_eq : IsScalarTower k A I :=
-  .of_algebraMap_smul fun r n ↦ Subtype.ext <| by
-    rw [hψ _ (algebraMap k R r) n (by simp), Submodule.coe_smul_of_tower, Algebra.smul_def]
+  ⟨fun r a n ↦ Subtype.ext <| by
+    obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (ψ a)
+    have h : Ideal.Quotient.mk I (r • s) = ψ (r • a) := by
+      rw [← Ideal.Quotient.mkₐ_eq_mk k, map_smul, map_smul, Ideal.Quotient.mkₐ_eq_mk, hs]
+    rw [hψ _ _ n h, Submodule.coe_smul_of_tower, hψ a s n hs, smul_mul_assoc]⟩
 
 end Algebra
 

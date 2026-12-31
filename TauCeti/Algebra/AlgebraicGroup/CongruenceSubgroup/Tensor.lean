@@ -126,8 +126,8 @@ theorem tensorInclusion_lTensor_semidirectAdjoint (ρ : Θ →* Aut H)
     obtain ⟨w, hw⟩ := LinearMap.rTensor_surjective 𝔤
       (g := (Ideal.Quotient.mkₐ k I).toLinearMap) (Ideal.Quotient.mkₐ_surjective k I)
       (ψ.toLinearMap.rTensor 𝔤 y)
-    rw [Ideal.tensorInclusion_tmul hψ n hw, LinearMap.lTensor_tmul, _root_.map_smul]
-    refine Ideal.tensorInclusion_tmul hψ n ?_
+    rw [Ideal.tensorInclusion_tmul (ψ := ψ.toLinearMap) hψ n hw, LinearMap.lTensor_tmul, _root_.map_smul]
+    refine Ideal.tensorInclusion_tmul (ψ := ψ.toLinearMap) hψ n ?_
     rw [AlgHom.rTensor_semidirectAdjoint, AlgHom.rTensor_semidirectAdjoint, hw, hg]
 
 include hψ in

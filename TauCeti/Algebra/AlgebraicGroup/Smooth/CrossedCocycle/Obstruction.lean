@@ -24,7 +24,9 @@ the adjoint representation of `c`.
 
 Let `I` be an ideal of square zero in a `k`-algebra `R`, and let `ψ : A → R ⧸ I` be a homomorphism.
 The obstruction to a lift of the crossed cocycle `ψ(c)` to `R` is in `H²(Γ, I ⊗[A] (A ⊗ 𝔤))`. This
-file proves that `ψ(c)` has a lift if this group is zero. For homomorphisms to `G(R ⧸ I)`, that is,
+file proves that `ψ(c)` has a lift if this group is zero. For this statement `G` need not be formally
+smooth: it is enough that the cotangent space is finite projective and that each value of `ψ(c)` has
+a lift to `G(R)`. For homomorphisms to `G(R ⧸ I)`, that is,
 for the trivial action of `Γ` on `G`, the obstruction class itself is
 `Ideal.congruenceLiftObstruction`.
 
@@ -39,7 +41,10 @@ compare these obstruction groups with the continuous cohomology of the Weil grou
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.exists_map_mapValue_eq_of_subsingleton_H2`: lifting of crossed cocycles.
+* `TauCeti.CrossedCocycle.exists_map_mapValue_eq_of_forall_exists_of_subsingleton_H2`: lifting of
+  crossed cocycles whose values have lifts.
+* `TauCeti.CrossedCocycle.exists_map_mapValue_eq_of_subsingleton_H2`: lifting of crossed cocycles
+  with values in a formally smooth group.
 * `CategoryTheory.Functor.CorepresentableBy.formallySmooth_away_of_subsingleton_H2`: formal
   smoothness of a localization of the ring that corepresents the crossed cocycles.
 
@@ -63,18 +68,21 @@ namespace TauCeti.CrossedCocycle
 open TauCeti.HopfAlgebra TauCeti.CommHopfAlgCat
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type u} [Group Γ]
-  [Algebra.FormallySmooth k H] [Module.Finite k (Bialgebra.CotangentSpace k H)] {ρ : Γ →* Aut H}
+  [Module.Finite k (Bialgebra.CotangentSpace k H)] {ρ : Γ →* Aut H}
 
 variable {A R : Type u} [CommRing A] [Algebra k A] [CommRing R] [Algebra k R] {I : Ideal R}
 
 /-- **`H²` obstructs lifts of crossed cocycles along square-zero extensions.** Let `I` be an ideal
 of `R`, and let `A` act on `I` through `ψ : A → R ⧸ I`, so that `I` has square zero. Let `c` be a
-crossed cocycle with values in the points of a formally smooth affine group over `A`. If the second
-cohomology of `I ⊗[A] (A ⊗ 𝔤)`, with the adjoint representation of `c`, is zero, then the image of
-`c` over `R ⧸ I` is the image of a crossed cocycle over `R`. -/
-theorem exists_map_mapValue_eq_of_subsingleton_H2 [Module A I] {ψ : A →ₐ[k] R ⧸ I}
+crossed cocycle with values in the points over `A` of an affine group whose cotangent space at the
+identity is finite projective, such that the image over `R ⧸ I` of each value of `c` lifts to `R`.
+If the second cohomology of `I ⊗[A] (A ⊗ 𝔤)`, with the adjoint representation of `c`, is zero, then
+the image of `c` over `R ⧸ I` is the image of a crossed cocycle over `R`. -/
+theorem exists_map_mapValue_eq_of_forall_exists_of_subsingleton_H2
+    [Module.Projective k (Bialgebra.CotangentSpace k H)] [Module A I] {ψ : A →ₐ[k] R ⧸ I}
     (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
     (c : CrossedCocycle (pointsAction ρ A))
+    (hc : ∀ γ, ∃ g, AlgHom.mapValue (Ideal.Quotient.mkₐ k I) g = AlgHom.mapValue ψ (c γ))
     [Subsingleton (groupCohomology.H2
       (Rep.of ((Representation.trivial A Γ I).tprod c.adjointRepresentation)))] :
     ∃ c' : CrossedCocycle (pointsAction ρ R),
@@ -85,19 +93,35 @@ theorem exists_map_mapValue_eq_of_subsingleton_H2 [Module A I] {ψ : A →ₐ[k]
   have hker : congruenceSubgroup k H I =
       (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).ker :=
     Subgroup.ext fun _ ↦ mem_congruenceSubgroup_iff_mapValue_eq_one
+  choose g hg using hc
   refine groupCohomology.exists_crossedCocycle_map_eq_of_subsingleton_H2
     (M := Rep.of ((Representation.trivial A Γ I).tprod c.adjointRepresentation)) _ _
-    (fun γ ↦ AlgHom.mapValue_surjective_of_formallySmooth (Ideal.Quotient.mkₐ_surjective k I)
-      ⟨2, by rwa [Ideal.Quotient.mkₐ_ker, pow_two, Ideal.zero_eq_bot, ← le_bot_iff]⟩ _)
-    ((tensorEquivCongruenceSubgroup A hI).trans (MulEquiv.subgroupCongr hker)) fun γ x hx m ↦ ?_
+    (s := g) (by simpa using hg)
+    ((tensorEquivCongruenceSubgroup A hI).trans (MulEquiv.subgroupCongr hker)) fun γ m ↦ ?_
   refine Subtype.ext ?_
-  have hx' : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = AlgHom.mapValue ψ (c γ) := by
-    simpa using hx
-  have h := coe_tensorEquivCongruenceSubgroup_semidirectAdjoint hI hψ ρ ⟨c γ, γ⟩ hx' m
+  have h := coe_tensorEquivCongruenceSubgroup_semidirectAdjoint hI hψ ρ ⟨c γ, γ⟩ (hg γ) m
   rw [← adjointRepresentation_eq_semidirectAdjoint] at h
   rw [MonoidHom.coe_kerConj_apply]
   -- `MulEquiv.subgroupCongr` does not change the point, and `Γ` acts trivially on `I`.
   exact h
+
+/-- **`H²` obstructs lifts of crossed cocycles with values in a formally smooth group.** For a
+formally smooth affine group, each point over `R ⧸ I` lifts to `R`, so in
+`exists_map_mapValue_eq_of_forall_exists_of_subsingleton_H2` the vanishing of the second cohomology
+is enough. -/
+theorem exists_map_mapValue_eq_of_subsingleton_H2 [Algebra.FormallySmooth k H] [Module A I]
+    {ψ : A →ₐ[k] R ⧸ I}
+    (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
+    (c : CrossedCocycle (pointsAction ρ A))
+    [Subsingleton (groupCohomology.H2
+      (Rep.of ((Representation.trivial A Γ I).tprod c.adjointRepresentation)))] :
+    ∃ c' : CrossedCocycle (pointsAction ρ R),
+      c'.map _ (mapValue_pointsAction ρ (Ideal.Quotient.mkₐ k I)) =
+        c.map _ (mapValue_pointsAction ρ ψ) :=
+  have hI : I * I ≤ ⊥ := Ideal.mul_self_le_bot_of_forall_smul_eq hψ
+  exists_map_mapValue_eq_of_forall_exists_of_subsingleton_H2 hψ c fun _ ↦
+    AlgHom.mapValue_surjective_of_formallySmooth (Ideal.Quotient.mkₐ_surjective k I)
+      ⟨2, by rwa [Ideal.Quotient.mkₐ_ker, pow_two, Ideal.zero_eq_bot, ← le_bot_iff]⟩ _
 
 end TauCeti.CrossedCocycle
 

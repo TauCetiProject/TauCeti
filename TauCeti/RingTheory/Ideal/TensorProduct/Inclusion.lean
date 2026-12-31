@@ -71,14 +71,14 @@ end Semiring
 section CommRing
 
 variable {A R : Type*} [CommSemiring A] [Algebra k A] [CommRing R] [Algebra k R] {I : Ideal R}
-  [Module A I] [IsScalarTower k A I] {M : Type*} [AddCommMonoid M] [Module k M] {ψ : A →ₐ[k] R ⧸ I}
+  [Module A I] [IsScalarTower k A I] {M : Type*} [AddCommMonoid M] [Module k M] {ψ : A →ₗ[k] R ⧸ I}
   (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
 
 include hψ in
-/-- If `A` acts on the ideal `I` through `ψ : A → R ⧸ I`, then `tensorInclusion` sends `n ⊗ y` to
-`n • w` for each `w` in `R ⊗[k] M` with the same image as `y` in `(R ⧸ I) ⊗[k] M`. -/
+/-- If `A` acts on the ideal `I` through a linear map `ψ : A → R ⧸ I`, then `tensorInclusion` sends
+`n ⊗ y` to `n • w` for each `w` in `R ⊗[k] M` with the same image as `y` in `(R ⧸ I) ⊗[k] M`. -/
 theorem tensorInclusion_tmul (n : I) {y : A ⊗[k] M} {w : R ⊗[k] M}
-    (hw : (Ideal.Quotient.mkₐ k I).toLinearMap.rTensor M w = ψ.toLinearMap.rTensor M y) :
+    (hw : (Ideal.Quotient.mkₐ k I).toLinearMap.rTensor M w = ψ.rTensor M y) :
     tensorInclusion k A I M (n ⊗ₜ y) = (n : R) • w := by
   -- Multiplication by `n` is zero on `I`, so it is a linear map `μ` on `R ⧸ I`.
   let μ : R ⧸ I →ₗ[k] R := (Submodule.liftQ I (LinearMap.mulLeft R (n : R)) fun r hr ↦
