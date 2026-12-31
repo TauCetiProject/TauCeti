@@ -35,21 +35,6 @@ section
 
 variable (Ω : Type*) [Field Ω] [Algebra K Ω]
 
-/-- For an order prime to the residue characteristic, a primitive root in the ambient field
-gives a primitive root in its maximal unramified subextension. -/
-theorem primitiveRoots_nonempty_unramified {m : ℕ} [HasEnoughRootsOfUnity Ω m]
-    (hm : m.Coprime (ringChar 𝓀[K])) :
-    (primitiveRoots m (maximalUnramifiedExtension K Ω)).Nonempty := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω m
-  have hmem := mem_maximalUnramifiedExtension_of_pow_eq_one
-    (K := K) ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm) hz.pow_eq_one
-  let ζ : maximalUnramifiedExtension K Ω := ⟨z, hmem⟩
-  refine ⟨ζ, (mem_primitiveRoots (NeZero.pos m)).2 ?_⟩
-  exact IsPrimitiveRoot.of_map_of_injective
-    (f := algebraMap (maximalUnramifiedExtension K Ω) Ω)
-    hz (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
-
 /-- Inclusion into a field extension identifies the prime-to-residue-characteristic
 roots of unity of its maximal unramified subextension with those of the ambient field. -/
 def maximalUnramifiedRootsOfUnityEquiv {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
@@ -69,6 +54,15 @@ def maximalUnramifiedRootsOfUnityEquiv {m : ℕ} (hm : m.Coprime (ringChar 𝓀[
   refine ⟨rootsOfUnity.mkOfPowEq z hz, Subtype.ext (Units.ext ?_)⟩
   rw [restrictRootsOfUnity_coe_apply, rootsOfUnity.coe_mkOfPowEq]
   rfl
+
+/-- For an order prime to the residue characteristic, a primitive root in the ambient field
+gives a primitive root in its maximal unramified subextension. -/
+theorem primitiveRoots_nonempty_unramified {m : ℕ} [HasEnoughRootsOfUnity Ω m]
+    (hm : m.Coprime (ringChar 𝓀[K])) :
+    (primitiveRoots m (maximalUnramifiedExtension K Ω)).Nonempty := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
+  have := (maximalUnramifiedRootsOfUnityEquiv Ω hm).symm.hasEnoughRootsOfUnity
+  exact HasEnoughRootsOfUnity.primitiveRoots_nonempty (maximalUnramifiedExtension K Ω) m
 
 /-- The forward equivalence sends a root of unity to its image in the ambient field. -/
 @[simp] theorem coe_maximalUnramifiedRootsOfUnityEquiv_apply {m : ℕ}
