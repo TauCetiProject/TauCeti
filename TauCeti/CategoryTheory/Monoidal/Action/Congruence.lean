@@ -22,6 +22,12 @@ reflect it. Consequently it is invariant under equivariant equivalence and restr
 to invariant full subcategories. Equivariance uses Mathlib's `Functor.LeftLinear`;
 restriction uses the native full-subcategory action.
 
+Congruence invariance of an object also passes to an action of another group `H'` on `C`, with
+subgroups `K'`, if for every positive `N` there is a positive `N'` such that each element of `K' N'`
+moves the object, up to isomorphism, as some element of `K N` does
+(`congruenceInvariant_of_forall_exists_iso`). Restriction of the action along a homomorphism
+`H' →* H` which carries some such `K' N'` into each `K N` is a special case.
+
 The fixing isomorphisms are only required to exist separately for each group element.
 They carry no multiplication coherence or rational integration data. No normality or
 monotonicity of `K` is needed for these comparisons.
@@ -116,6 +122,21 @@ lemma IsObjectwiseCongruenceInvariant.of_fullyFaithful
   intro X
   exact congruenceInvariant_of_map F (h (F.obj X))
 
+/-- Congruence invariance passes from an action of `H` to an action of another group `H'` if for
+every positive `N` there is a positive `N'` such that each element of `K' N'` moves the object, up
+to isomorphism, as some element of `K N` does. For instance, it passes to the restriction of an
+action along a homomorphism `f : H' →* H` which carries some `K' N'` into each `K N`. -/
+lemma congruenceInvariant_of_forall_exists_iso {H' : Type*} [Group H'] {K' : ℕ → Subgroup H'}
+    [MonoidalLeftAction (Discrete H') C] {X : C} (hX : congruenceInvariant K X)
+    (h : ∀ N, 0 < N → ∃ N', 0 < N' ∧ ∀ g' ∈ K' N', ∃ g ∈ K N,
+      Nonempty ((Discrete.mk g') ⊙ₗ X ≅ (Discrete.mk g) ⊙ₗ X)) :
+    congruenceInvariant K' X := by
+  obtain ⟨N, hN, hX⟩ := hX
+  obtain ⟨N', hN', h⟩ := h N hN
+  refine ⟨N', hN', fun g' hg' => ?_⟩
+  obtain ⟨g, hg, ⟨i⟩⟩ := h g' hg'
+  exact (hX g hg).map i.trans
+
 /-- Objectwise congruence invariance is independent of an equivariant presentation of
 the category. Only the forward functor of the equivalence needs a specified lineator. -/
 lemma isObjectwiseCongruenceInvariant_iff_of_equivalence (e : C ≌ D)
@@ -142,6 +163,17 @@ lemma isObjectwiseCongruenceInvariant_fullSubcategory_iff :
     exact (congruenceInvariant_fullSubcategory_iff K P ⟨X, hX⟩).mp (h ⟨X, hX⟩)
   · intro h X
     exact (congruenceInvariant_fullSubcategory_iff K P X).mpr (h X.obj X.property)
+
+/-- The objects of a stable full subcategory `P` which satisfy a further stable property `Q` form an
+objectwise congruence invariant category exactly when all objects satisfying `P` and `Q` are
+congruence invariant in the ambient category. -/
+lemma isObjectwiseCongruenceInvariant_fullSubcategory_inverseImage_iff
+    (Q : ObjectProperty C) [Q.IsStableUnderLeftAction (Discrete H)] :
+    IsObjectwiseCongruenceInvariant K (Q.inverseImage P.ι).FullSubcategory ↔
+      P ⊓ Q ≤ congruenceInvariant K := by
+  rw [isObjectwiseCongruenceInvariant_fullSubcategory_iff]
+  exact ⟨fun h X hX => (congruenceInvariant_fullSubcategory_iff K P ⟨X, hX.1⟩).1 (h _ hX.2),
+    fun h X hX => (congruenceInvariant_fullSubcategory_iff K P X).2 (h _ ⟨X.property, hX⟩)⟩
 
 /-- Restricting an objectwise congruence invariant action to a stable full subcategory
 preserves objectwise congruence invariance. -/

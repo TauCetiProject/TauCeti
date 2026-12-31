@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.Order
+import Mathlib.Data.Finset.Sort
 import Mathlib.ModelTheory.Skolem
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Ultrafilter.Basic
@@ -21,6 +22,8 @@ of orders, but it is not an instance, and neither it nor a structure in an expan
 Thus, after installing `orderStructure M` and an `L`-structure on `M`, for example
 `FirstOrder.Ring.compatibleRingOfRing M` for the language of rings, the expanded structure on `M`
 interprets `≤` as the order of `M`, and results stated for ordered structures apply to it.
+The age of every infinite linear order is the class of all finite linear orders, and a
+well-ordered structure in an ordered language has no automorphism but the identity.
 
 It also shows that well-foundedness is not first-order: in any ordered language `L`, every
 infinite linearly ordered `L`-structure is elementarily equivalent to a linearly ordered
@@ -36,6 +39,11 @@ ordered structures, exactly the copies of `M` as its models.
 
 ## Main results
 
+* `FirstOrder.Language.order_age_eq_of_infinite`: the age of an infinite linear order consists of
+  all finite linear orders.
+* `FirstOrder.Language.Equiv.subsingleton_of_subsingleton_orderIso`: ordered structures with at
+  most one order isomorphism between them have at most one isomorphism between them; in
+  particular a well-ordered structure in an ordered language is rigid.
 * `FirstOrder.Language.exists_elementarilyEquivalent_not_wellFoundedLT`: every infinite linearly
   ordered structure in an ordered language is elementarily equivalent to a linearly ordered
   structure in the same universe that is not well-founded.
@@ -72,6 +80,33 @@ instance orderedStructure_sum {L : Language} {M : Type*} [L.Structure M] [LE M]
     (L.sum Language.order).OrderedStructure M :=
   -- The order symbol of `L.sum Language.order` is `Sum.inr leSymb`.
   ⟨fun x ↦ (congrFun (relMap_sumInr (L₁ := L) leSymb) x).to_iff.trans (relMap_leSymb x)⟩
+
+/-- The age of an infinite linear order, as a structure in the language of orders, is the class
+of all finite linear orders. This generalizes `FirstOrder.Language.dlo_age`, for dense linear
+orders. -/
+theorem order_age_eq_of_infinite (M : Type w) [Language.order.Structure M]
+    [M ⊨ Language.order.linearOrderTheory] [Infinite M] :
+    Language.order.age M = {N : CategoryTheory.Bundled.{w} Language.order.Structure |
+      Finite N ∧ N ⊨ Language.order.linearOrderTheory} := by
+  classical
+  ext N
+  refine ⟨fun ⟨hF, h⟩ => ⟨hF.finite, Theory.IsUniversal.models_of_embedding h.some⟩,
+    fun ⟨hF, h⟩ => ⟨Structure.FG.of_finite, ?_⟩⟩
+  let := Language.order.linearOrderOfModels M
+  let := Language.order.linearOrderOfModels N
+  exact ⟨StrongHomClass.toEmbedding (nonempty_orderEmbedding_of_finite_infinite N M).some⟩
+
+/-- Two ordered structures in an ordered language with at most one order isomorphism between them
+have at most one isomorphism between them, since an isomorphism is an order isomorphism. For
+instance, a well-ordered structure is rigid, by `OrderIso.subsingleton_of_wellFoundedLT`. -/
+instance Equiv.subsingleton_of_subsingleton_orderIso {L : Language} [L.IsOrdered] {M N : Type*}
+    [L.Structure M] [LE M] [L.OrderedStructure M] [L.Structure N] [LE N] [L.OrderedStructure N]
+    [Subsingleton (M ≃o N)] : Subsingleton (M ≃[L] N) := by
+  let := StrongHomClass.toOrderIsoClass L M N (M ≃[L] N)
+  refine ⟨fun f g => ?_⟩
+  have h := Subsingleton.elim (OrderIso.ofClass f) (OrderIso.ofClass g)
+  ext x
+  simpa using DFunLike.congr_fun h x
 
 section NonWellFounded
 

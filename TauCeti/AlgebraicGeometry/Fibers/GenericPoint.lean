@@ -52,6 +52,8 @@ a point has dimension that of the closure of its image plus `n`
   irreducible fibre is one.
 * `AlgebraicGeometry.Scheme.Hom.IsFiberGenericPoint.specializes`: the generic point of an
   irreducible fibre specializes to every point of the fibre.
+* `AlgebraicGeometry.Scheme.Hom.continuous_fiberι_genericPoint`: for an open morphism with
+  irreducible fibres, the generic point of the fibre depends continuously on the point of the base.
 * `AlgebraicGeometry.Scheme.Hom.IsFiberGenericPoint.closure_singleton_eq_preimage`: for `f`
   generalizing, the closure of the generic point `x` of an irreducible fibre is the inverse image
   of the closure of `f x`.
@@ -171,6 +173,19 @@ lemma IsFiberGenericPoint.specializes {f : X ⟶ Y} {x z : X} [IrreducibleSpace 
   obtain ⟨w, rfl⟩ : z ∈ Set.range (f.fiberι (f x)) := f.range_fiberι (f x) ▸ hz
   have h := (genericPoint_specializes w).map (f.fiberι (f x)).continuous
   rwa [← hx.eq_fiberι_genericPoint rfl] at h
+
+/-- For an open morphism with irreducible fibres, the map sending a point of the target to the
+generic point of its fibre is continuous: the inverse image of an open subset is its image under
+`f`. -/
+lemma continuous_fiberι_genericPoint (f : X ⟶ Y) [∀ y, IrreducibleSpace (f.fiber y)]
+    (hf : IsOpenMap f) : Continuous fun y ↦ f.fiberι y (genericPoint (f.fiber y)) := by
+  refine continuous_def.mpr fun U hU ↦ ?_
+  convert hf U hU using 1
+  ext y
+  refine ⟨fun hy ↦ ⟨_, hy, f.apply_fiberι _ _⟩, ?_⟩
+  rintro ⟨x, hx, rfl⟩
+  exact ((f.isFiberGenericPoint_fiberι_genericPoint (f x)).specializes
+    (by rw [f.apply_fiberι])).mem_open hU hx
 
 /-- For `f` generalizing (for instance flat), the closure of the generic point `x` of an irreducible
 fibre is the inverse image of the closure of `f x`. -/

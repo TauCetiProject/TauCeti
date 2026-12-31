@@ -12,6 +12,7 @@ public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.SetTheory.Cardinal.Order
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Data.Set.Card
+public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Combinatorics.Nullstellensatz
 
@@ -20,11 +21,14 @@ import Mathlib.Combinatorics.Nullstellensatz
 
 Over an infinite integral domain `R`, a nonzero multivariate polynomial takes a nonzero value at
 some assignment of the variables (`MvPolynomial.exists_eval_ne_zero`), the contrapositive of
-Mathlib's `MvPolynomial.funext`. Over any integral domain with more elements than the total degree
-of the polynomial, in finitely many variables, the same holds
-(`MvPolynomial.exists_eval_ne_zero_of_totalDegree_lt_card`). In characteristic zero, a nonzero
-polynomial whose degree in each variable `i` is at most `B i` takes a nonzero value at a natural
-point of the box `∏ᵢ {0, …, B i}` (`MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le`).
+Mathlib's `MvPolynomial.funext`. Over an infinite field, the points where a polynomial `f` does not
+vanish separate the elements of the localization away from `f`
+(`MvPolynomial.eq_of_forall_algHom_apply_eq_of_away`). Over any integral domain with more elements
+than the total degree of a nonzero polynomial in finitely many variables, the polynomial takes a
+nonzero value (`MvPolynomial.exists_eval_ne_zero_of_totalDegree_lt_card`). In characteristic zero, a
+nonzero polynomial whose degree in each variable `i` is at most `B i` takes a nonzero value at a
+natural point of the box `∏ᵢ {0, …, B i}`
+(`MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le`).
 Conversely, a nonzero polynomial whose degree in each variable is at most `D` vanishes at every
 point with coordinates in a subset `U` of the integral domain only if `U` has at most `D` elements
 (`MvPolynomial.finite_and_ncard_le_of_eval_eq_zero`).
@@ -46,6 +50,28 @@ theorem exists_eval_ne_zero {σ R : Type*} [CommRing R] [IsDomain R] [Infinite R
     {p : MvPolynomial σ R} (hp : p ≠ 0) : ∃ x : σ → R, eval x p ≠ 0 := by
   contrapose! hp
   exact funext fun x ↦ by simp [hp x]
+
+/-- **Rational points of a principal open subset separate functions.** Over an infinite field `K`,
+two elements of a localization `L` of `K[X]` away from one polynomial `f` are equal if they have
+the same image under every `K`-algebra homomorphism `L → K`, that is, the same value at every
+point where `f` does not vanish. If `f = 0`, then `L = 0`. -/
+theorem eq_of_forall_algHom_apply_eq_of_away {σ K L : Type*} [Field K] [Infinite K] [CommRing L]
+    [Algebra K L] [Algebra (MvPolynomial σ K) L] [IsScalarTower K (MvPolynomial σ K) L]
+    (f : MvPolynomial σ K) [IsLocalization.Away f L] {x y : L} (h : ∀ g : L →ₐ[K] K, g x = g y) :
+    x = y := by
+  rw [← sub_eq_zero]
+  obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj f (x - y)
+  -- Evaluation at a point where `f` does not vanish extends to `L`, so `p` vanishes there.
+  have h0 : p * f = 0 := MvPolynomial.funext fun v ↦ by
+    rw [map_mul, map_zero, mul_eq_zero, or_iff_not_imp_right]
+    intro hv
+    let g : L →ₐ[K] K := IsLocalization.Away.liftAlgHom f (f := aeval v) <| by
+      simpa [coe_aeval_eq_eval] using IsUnit.mk0 _ hv
+    have hg := congrArg g hp
+    rw [map_mul, map_sub, h g, sub_self, zero_mul] at hg
+    simpa [g, coe_aeval_eq_eval] using hg.symm
+  have hf := IsLocalization.Away.algebraMap_isUnit (S := L) f
+  rw [← (hf.pow n).mul_left_eq_zero, hp, ← hf.mul_left_eq_zero, ← map_mul, h0, map_zero]
 
 /-- Over an integral domain with more elements than the total degree of a nonzero polynomial `P`
 in finitely many variables, `P` takes a nonzero value: a monomial of top degree, by the

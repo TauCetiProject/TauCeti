@@ -45,7 +45,7 @@ and its manifold structure; the declarations named below are in the namespace
   (`exists_isManifold_orbitQuotient_of_isNondegenerateCriticalSubmanifold`).
 
 For `C = {a}` and `D = {b}` these are the spaces of unparametrized Morse trajectories of
-`TauCeti.Geometry.Manifold.Morse.Stable.TrajectorySpace`.
+`TauCeti.Geometry.Manifold.Morse.Stable.Trajectory.Space`.
 
 ## Main definitions
 

@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Partition.HallIdentity
@@ -43,6 +44,8 @@ automorphism count
 
 * `TauCeti.FinAbPGroupClass.sum_inv_natCard_addEquiv_toGroup`:
   `∑_{λ ⊢ n} 1 / |Aut A_λ| = p⁻ⁿ / (p⁻¹; p⁻¹)_n`.
+* `TauCeti.FinAbPGroupClass.sum_filter_card_parts_inv_natCard_addEquiv_toGroup`: the part of this
+  sum over the partitions with exactly `k` parts, that is, over the groups of rank `k`.
 * `TauCeti.FinAbPGroupClass.hasSum_card_filter_sup_eq_mul_inv_pow`: **Hall's identity**
   `∑_N #{ν ⊢ N : the largest part of ν is n} p ^ (-N) = ∑_{λ ⊢ n} 1 / |Aut A_λ|`.
 
@@ -62,6 +65,14 @@ namespace TauCeti.FinAbPGroupClass
 
 variable {p : ℕ}
 
+/-- The inverse automorphism count of a finite abelian `p`-group, as a weight of its partition. -/
+private theorem inv_natCard_addEquiv_toGroup (hp : p.Prime) (A : FinAbPGroupClass) :
+    ((Nat.card (toGroup p A ≃+ toGroup p A) : ℝ))⁻¹ =
+      (p : ℝ)⁻¹ ^ (A.2.conjugate.parts.map (· ^ 2)).sum /
+        ∏ i ∈ A.2.parts.toFinset, qPochhammer (p : ℝ)⁻¹ (p : ℝ)⁻¹ (A.2.parts.count i) := by
+  rw [natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer hp (Nat.cast_ne_zero.2 hp.ne_zero),
+    mul_inv, inv_pow, div_eq_mul_inv]
+
 /-- **The inverse automorphism counts of the finite abelian `p`-groups of order `p ^ n`** sum to
 `p⁻ⁿ / (p⁻¹; p⁻¹)_n = p⁻ⁿ / ∏_{i=1}^{n} (1 - p⁻ⁱ)`: the standard representatives
 `A_λ = toGroup p (n, λ)`, one for each partition `λ` of `n`, satisfy
@@ -72,9 +83,21 @@ theorem sum_inv_natCard_addEquiv_toGroup (hp : p.Prime) (n : ℕ) :
   have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp.one_lt
   rw [← Nat.Partition.sum_pow_div_prod_qPochhammer_eq
     (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)]
-  refine sum_congr rfl fun μ _ ↦ ?_
-  rw [natCard_addEquiv_toGroup_eq_pow_mul_prod_qPochhammer hp (Nat.cast_ne_zero.2 hp.ne_zero),
-    mul_inv, inv_pow, div_eq_mul_inv]
+  exact sum_congr rfl fun μ _ ↦ inv_natCard_addEquiv_toGroup hp ⟨_, μ⟩
+
+/-- **The inverse automorphism counts of the finite abelian `p`-groups of order `p ^ (m + k)` and
+rank `k`.** With `q = p⁻¹`, the standard representatives `A_λ = toGroup p (m + k, λ)`, one for each
+partition `λ` of `m + k` with exactly `k` parts, satisfy
+`∑_λ 1 / |Aut A_λ| = q ^ (k ^ 2 + m) [m + k - 1 m]_q / (q; q)_k`. -/
+theorem sum_filter_card_parts_inv_natCard_addEquiv_toGroup (hp : p.Prime) (m k : ℕ) :
+    ∑ μ : (m + k).Partition with Multiset.card μ.parts = k,
+        ((Nat.card (toGroup p ⟨m + k, μ⟩ ≃+ toGroup p ⟨m + k, μ⟩) : ℝ))⁻¹ =
+      (p : ℝ)⁻¹ ^ (k ^ 2 + m) * gaussianBinomial (p : ℝ)⁻¹ (m + k - 1) m /
+        qPochhammer (p : ℝ)⁻¹ (p : ℝ)⁻¹ k := by
+  have hq := RCLike.norm_natCast_inv_lt_one (K := ℝ) hp.one_lt
+  rw [← Nat.Partition.sum_filter_card_parts_pow_div_prod_qPochhammer_eq
+    (qPochhammer_ne_zero_of_norm_lt_one hq hq.le k)]
+  exact sum_congr rfl fun μ _ ↦ inv_natCard_addEquiv_toGroup hp ⟨_, μ⟩
 
 /-- **Hall's identity.** For a prime `p`, the generating function
 `f_n(X) = ∑_N #{ν ⊢ N : the largest part of ν is n} X ^ N` of the partitions with largest part

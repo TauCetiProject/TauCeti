@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.TracePowerPolynomial
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Graded
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The generic trace-zero matrix
@@ -32,6 +35,9 @@ polynomial are invariant under the adjoint action.
   trace-zero matrix is `Y`.
 * `TauCeti.charpoly_coeff_genericSlMatrix_mem_lieInvariants`: the coefficients of the
   characteristic polynomial are invariant.
+* `TauCeti.charpoly_coeff_genericSlMatrix_mem_pow`: the coefficient of `X ^ i` is homogeneous of
+  degree `card n - i`.
+* `TauCeti.trace_pow_genericSlMatrix_mem_lieInvariants`: the traces of the powers are invariant.
 -/
 
 public section
@@ -88,5 +94,23 @@ theorem charpoly_coeff_genericSlMatrix_mem_lieInvariants (i : ℕ) :
   have h := (traceDuality R n).symm.map_mem_lieInvariants_iff.2
     (charpoly_coeff_genericActionMatrix_mem_lieInvariants R (sl n R) (Pi.basisFun R n) i)
   rwa [genericSlMatrix, ← AlgHom.coe_toRingHom, Matrix.charpoly_map, Polynomial.coeff_map]
+
+/-- **The coefficients of the characteristic polynomial are homogeneous**: for `i + j = card n`, the
+coefficient of `X ^ i` is a homogeneous polynomial function of degree `j` on the dual of `sl n R`,
+since the entries of the generic trace-zero matrix are linear functions. -/
+theorem charpoly_coeff_genericSlMatrix_mem_pow {i j : ℕ} (h : i + j = Fintype.card n) :
+    (genericSlMatrix R n).charpoly.coeff i ∈ LinearMap.range (SymmetricAlgebra.ι R (sl n R)) ^ j :=
+  Matrix.charpoly_coeff_mem_graded _ (fun a b ↦ by
+    rw [genericSlMatrix_apply, pow_one]
+    exact LinearMap.mem_range_self _ _) h
+
+/-- **The traces of the powers of the generic trace-zero matrix are invariant** under the adjoint
+action. -/
+theorem trace_pow_genericSlMatrix_mem_lieInvariants (k : ℕ) :
+    (genericSlMatrix R n ^ k).trace ∈ SymmetricAlgebra.lieInvariants R (sl n R) (sl n R) := by
+  have h := (traceDuality R n).symm.map_mem_lieInvariants_iff.2
+    (tracePowerPolynomial_mem_lieInvariants (R := R) (L := sl n R) (M := n → R) k)
+  rwa [tracePowerPolynomial_eq_trace_pow_genericActionMatrix (Pi.basisFun R n),
+    ← AlgHom.coe_toRingHom, RingHom.map_trace_pow] at h
 
 end TauCeti

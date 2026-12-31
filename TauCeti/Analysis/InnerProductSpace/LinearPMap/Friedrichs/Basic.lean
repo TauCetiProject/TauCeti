@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 Let `S` be a densely defined symmetric partial linear operator on a Hilbert space `E` over
 `𝕜` (`[RCLike 𝕜]`) with lower bound `γ : ℝ`, that is `γ * ‖x‖ ^ 2 ≤ re ⟪S x, x⟫_𝕜` on its domain
 (`LinearPMap.IsSymmetricBoundedBelow S γ`). This file constructs the **Friedrichs extension** of
-`S` by completing its form (Teschl, Theorem 2.12 through Lemma 2.10; Kato, Chapter VI,
+`S` by completing its form (Teschl, Theorem 2.13 through Lemma 2.11; Kato, Chapter VI,
 Theorem 2.11).
 
 The domain of `S` carries the positive definite form
@@ -48,6 +48,8 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
   `LinearPMap.mul_norm_sq_le_re_inner_friedrichsExtension` and the uniqueness statement
   `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`; it is the closure of `S` when that closure
   is self-adjoint (`LinearPMap.friedrichsExtension_eq_closure`).
+* `LinearPMap.IsSymmetricBoundedBelow.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure`: when
+  that closure is self-adjoint, the deficiency subspaces of `S` at real `c < γ` vanish.
 * `LinearPMap.exists_seq_tendsto_inner_friedrichsExtension`: vectors of its domain are limits of
   vectors of the domain of `S`, together with the values of the quadratic forms.
 * `LinearPMap.exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow`: every densely defined
@@ -56,7 +58,7 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Lemma 2.10 and Theorem 2.12.
+  the estimate (2.48), Lemma 2.11 and Theorem 2.13.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.3,
   Theorem 2.11.
 -/
@@ -348,7 +350,7 @@ theorem inner_toFriedrichsSpace_right (u : FriedrichsSpace S γ hS) (x : S.domai
     rw [coe_eq_toFriedrichsSpace_toDomain]
     simp [inner_add_right, inner_smul_right, hS.isFormalAdjoint y.toDomain x]
 
-/-- **Closability of the form of `S`** (Teschl, Lemma 2.10): the inclusion of the form completion
+/-- **Closability of the form of `S`** (Teschl, (2.48)): the inclusion of the form completion
 into `E` is injective. -/
 theorem friedrichsInclusion_injective : Function.Injective (friedrichsInclusion hS) := by
   refine (injective_iff_map_eq_zero _).mpr fun u hu => ?_
@@ -529,6 +531,24 @@ theorem mul_norm_sq_le_re_inner_friedrichsExtension (hdense : Dense (S.domain : 
   ContinuousLinearMap.mul_norm_sq_le_re_inner_closedFormOperator _ _ _ _
     (mul_norm_sq_le_re_friedrichsForm hS) x
 
+/-- If the closure of `S` is self-adjoint, then the deficiency subspace `ker (S† - c)` vanishes for
+every real `c` below the lower bound `γ` of `S`: the adjoint `S†` is the closure of `S`, which has
+the same lower bound. -/
+theorem IsSymmetricBoundedBelow.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure
+    (hS : S.IsSymmetricBoundedBelow γ) (h : IsSelfAdjoint S.closure) {c : ℝ} (hc : c < γ) :
+    S.deficiencySubspace (c : 𝕜) = ⊥ := by
+  have hdense : Dense (S.domain : Set E) := S.closureHasCore.dense h.dense_domain
+  refine (Submodule.eq_bot_iff _).2 fun w hw ↦ ?_
+  rw [mem_deficiencySubspace_iff_adjoint hdense,
+    (h.hasCore_domain_iff_adjoint_eq S.le_closure hdense).1 S.closureHasCore,
+    ← friedrichsExtension_eq_closure hS hdense h] at hw
+  obtain ⟨hw, hval⟩ := hw
+  have hle := mul_norm_sq_le_re_inner_friedrichsExtension hS hdense ⟨w, hw⟩
+  rw [hval, inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul,
+    inner_self_eq_norm_sq] at hle
+  have hw0 : ‖w‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖w‖]
+  simpa using hw0
+
 /-- **Approximation in the form norm.** Every vector `x` of the domain of the Friedrichs extension
 `T` of `S` is the limit of a sequence `x_n` in the domain of `S` whose quadratic forms
 `⟪S x_n, x_n⟫` converge to `⟪T x, x⟫`. The images `S x_n` need not converge. -/
@@ -549,7 +569,7 @@ theorem exists_seq_tendsto_inner_friedrichsExtension (hdense : Dense (S.domain :
     simpa only [Function.comp_def, friedrichsForm_toFriedrichsSpace_left,
       friedrichsInclusion_toFriedrichsSpace] using (hform.tendsto u).comp hyu
 
-/-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.12). A densely defined symmetric
+/-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.13). A densely defined symmetric
 partial operator with lower bound `γ` on a Hilbert space has a self-adjoint extension with the same
 lower bound. -/
 theorem exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow

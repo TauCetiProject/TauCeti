@@ -106,6 +106,12 @@ theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace
   exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
     ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
 
+/-- A Fourier symbol that is Bochner measurable in operator norm belongs to `L∞`. -/
+theorem IsFourierSymbol.memLp_top (h : IsFourierSymbol μ m) (hm : AEStronglyMeasurable m μ) :
+    MemLp m ∞ μ := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h).1
+  exact memLp_top_of_bound hm B hB
+
 /-- Every fixed-vector orbit of a Fourier symbol is essentially bounded. -/
 theorem IsFourierSymbol.memLp_top_apply (hm : IsFourierSymbol μ m) (x : X) :
     MemLp (fun ξ ↦ m ξ x) ∞ μ := by
@@ -338,6 +344,25 @@ theorem _root_.ContinuousLinearMap.fourierMultiplierBound_const
   have heq : 𝓕⁻ (fun ξ ↦ A (a ξ)) = fun x ↦ A (𝓕⁻ a x) := funext (A.fourierInv_comp ha)
   rw [heq]
   exact ⟨A.comp_memLp' hap, by simpa only [eNorm_eq_nnNorm] using A.eLpNorm_comp_le⟩
+
+/-- Restricting frequencies to a set `s` with multiplier bound `C` on the input space, and then
+applying a fixed operator `A`, has multiplier bound `‖A‖ C`. -/
+theorem FourierMultiplierBound.indicator_const {s : Set V}
+    (hs : FourierMultiplierBound p (s.indicator fun _ ↦ ContinuousLinearMap.id ℂ X) C)
+    (A : X →L[ℂ] Y) : FourierMultiplierBound p (s.indicator fun _ ↦ A) (‖A‖₊ * C) := by
+  refine ((A.fourierMultiplierBound_const (V := V)).comp hs).congr (.of_eq ?_)
+  simpa only [ContinuousLinearMap.comp_id] using
+    Set.comp_indicator_const (s := s) (ContinuousLinearMap.id ℂ X) A.comp A.comp_zero
+
+/-- Applying a fixed operator `A`, and then restricting frequencies to a set `s` with multiplier
+bound `C` on the output space, has multiplier bound `‖A‖ C`. -/
+theorem FourierMultiplierBound.indicator_const_of_codomain {s : Set V}
+    (hs : FourierMultiplierBound p (s.indicator fun _ ↦ ContinuousLinearMap.id ℂ Y) C)
+    (A : X →L[ℂ] Y) : FourierMultiplierBound p (s.indicator fun _ ↦ A) (‖A‖₊ * C) := by
+  rw [mul_comm]
+  refine (hs.comp (A.fourierMultiplierBound_const (V := V))).congr (.of_eq ?_)
+  simpa only [ContinuousLinearMap.id_comp] using
+    Set.comp_indicator_const (s := s) (ContinuousLinearMap.id ℂ Y) (·.comp A) A.zero_comp
 
 /-- The identity symbol has Fourier multiplier bound one, including on the zero fibre. -/
 theorem fourierMultiplierBound_id :

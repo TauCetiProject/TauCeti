@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Dense spans of indicator classes in Bochner `Lᵖ` spaces
@@ -31,16 +33,24 @@ classes already have dense span, in the form needed to identify continuous linea
 * The sets may be restricted to a π-system `𝒞` generating the σ-algebra and containing a
   countable cover of the space by sets of finite measure
   (`IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top`); only the members of `𝒞` of
-  finite measure are used.
+  finite measure are used. Consequently every vector space of functions that contains these
+  indicator functions up to null sets approximates each `Lᵖ` function
+  (`MeasureTheory.MemLp.exists_mem_eLpNorm_sub_lt_of_isPiSystem`).
 * On the real line, for a locally finite measure, the indicator classes of the bounded intervals
   `(a, b]` span a dense subspace, since they form a π-system generating the Borel sets
   (`MeasureTheory.Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top`).
 * The elementary tensors `s ↦ φ(s) x`, for scalar `φ ∈ Lᵖ(μ)` and `x ∈ E`, span a dense subspace
-  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`).
+  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`). It is enough to let
+  `φ` run through a set with dense span in `Lᵖ(μ)`
+  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top`).
 * For `1 ≤ p < ∞`, postcomposition by a continuous semilinear map with dense range preserves
   dense range on `Lᵖ` (`ContinuousLinearMap.denseRange_compLpL`); the images of simple functions
   with support of finite measure are then already dense
   (`ContinuousLinearMap.dense_compLp_simpleFunc`).
+* For `1 ≤ p < ∞`, if the finite sums of the images of a family of semilinear maps are dense in the
+  target, the same holds for the postcompositions by these maps on `Lᵖ`
+  (`ContinuousLinearMap.denseRange_lsum_compLpL`). This allows one to extend maps on finite sums
+  to all functions with values in a closed span, even when the family is linearly dependent.
 
 Restricting the constants to a set of dense span lets the results be iterated: for instance, when
 also `1 ≤ q < ∞`, the classes `𝟙_A (𝟙_B x)` of rectangle tensors, with `A` and `B` measurable sets
@@ -208,6 +218,42 @@ theorem _root_.IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top {𝒞 
       (S.finite n).ne (hm n) _
   exact indicatorConstLp_mem_of_eq ht'.symm key
 
+/-- Let `1 ≤ p < ∞`, let `𝒞` be a generating π-system with countably many sets of finite measure
+that cover the space, and let `D` have dense span. A vector space `V` of functions that contains
+each `𝟙_s c`, for `s ∈ 𝒞` of finite measure and `c ∈ D`, up to a null set, approximates every `Lᵖ`
+function. The elements of `V` are functions, not classes modulo null sets, so this serves spaces
+whose elements carry more structure than their class. -/
+theorem MemLp.exists_mem_eLpNorm_sub_lt_of_isPiSystem {𝒞 : Set (Set α)} (h𝒞 : IsPiSystem 𝒞)
+    (hgen : m = MeasurableSpace.generateFrom 𝒞) (S : μ.FiniteSpanningSetsIn 𝒞) (hp : p ≠ ∞)
+    {D : Set E} (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) {V : Submodule 𝕜 (α → E)}
+    (hV : ∀ s ∈ 𝒞, μ s ≠ ∞ → ∀ c ∈ D, ∃ f ∈ V, f =ᵐ[μ] s.indicator fun _ ↦ c) {g : α → E}
+    (hg : MemLp g p μ) {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ f ∈ V, eLpNorm (f - g) p μ < ε := by
+  have hmem : hg.toLp g ∈ (Submodule.span 𝕜 {f : Lp E p μ | ∃ s ∈ 𝒞, ∃ (hs : MeasurableSet s)
+      (hμs : μ s ≠ ∞), ∃ c ∈ D, indicatorConstLp p hs hμs c = f}).topologicalClosure := by
+    rw [h𝒞.topologicalClosure_span_indicatorConstLp_eq_top hgen S hp hD]
+    exact Submodule.mem_top
+  obtain ⟨y, hy, hgy⟩ := EMetric.mem_closure_iff.1 hmem ε hε
+  -- every element of the span has a representative in `V`
+  suffices h : ∃ f ∈ V, f =ᵐ[μ] y by
+    obtain ⟨f, hf, hfy⟩ := h
+    refine ⟨f, hf, ?_⟩
+    rw [edist_comm, Lp.edist_def] at hgy
+    exact (eLpNorm_congr_ae (hfy.sub hg.coeFn_toLp.symm)).trans_lt hgy
+  clear hgy
+  induction hy using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨s, hs, hsm, hμs, c, hc, rfl⟩ := hy
+    obtain ⟨f, hf, hfs⟩ := hV s hs hμs c hc
+    exact ⟨f, hf, hfs.trans indicatorConstLp_coeFn.symm⟩
+  | zero => exact ⟨0, zero_mem V, (Lp.coeFn_zero E p μ).symm⟩
+  | add y y' _ _ h h' =>
+    obtain ⟨f, hf, hfy⟩ := h
+    obtain ⟨f', hf', hfy'⟩ := h'
+    exact ⟨f + f', add_mem hf hf', (hfy.add hfy').trans (Lp.coeFn_add y y').symm⟩
+  | smul c y _ h =>
+    obtain ⟨f, hf, hfy⟩ := h
+    exact ⟨c • f, V.smul_mem c hf, (hfy.const_smul c).trans (Lp.coeFn_smul c y).symm⟩
+
 /-- Let `1 ≤ p < ∞` and let `ν` be a locally finite measure on `ℝ`. The indicator classes
 `𝟙_(a, b] c` of bounded intervals, with `c ∈ E`, span a dense subspace of `Lᵖ(ν; E)`. -/
 theorem Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top {ν : Measure ℝ}
@@ -249,6 +295,26 @@ theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top [NontriviallyNo
   rw [ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
     one_smul]
 
+/-- Let `1 ≤ p < ∞`. If a set `D` of scalar functions has dense span in `Lᵖ(μ)`, then the
+elementary tensors `s ↦ φ(s) x` with `φ ∈ D` and `x ∈ E` have dense span in `Lᵖ(μ; E)`. -/
+theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] (hp : p ≠ ∞) {D : Set (Lp 𝕜 p μ)}
+    (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) :
+    (Submodule.span 𝕜 {f : Lp E p μ | ∃ φ ∈ D, ∃ x : E,
+      (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ = f}).topologicalClosure = ⊤ := by
+  set W := Submodule.span 𝕜 {f : Lp E p μ | ∃ φ ∈ D, ∃ x : E,
+    (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ = f}
+  rw [eq_top_iff, ← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top (𝕜 := 𝕜) hp]
+  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
+    W.isClosed_topologicalClosure
+  rintro _ ⟨φ, x, rfl⟩
+  -- For fixed `x` the map `φ ↦ (s ↦ φ(s) x)` is continuous, and it sends `D` into `W`.
+  simpa only [SetLike.mem_coe, ContinuousLinearMap.compLpL_apply] using
+    ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLpL p μ).continuous.apply_mem_of_dense_span
+      (Submodule.dense_iff_topologicalClosure_eq_top.2 hD) W.isClosed_topologicalClosure
+      (fun ψ hψ ↦ W.le_topologicalClosure (Submodule.subset_span
+        ⟨ψ, hψ, x, (ContinuousLinearMap.compLpL_apply _ ψ).symm⟩)) φ
+
 end MeasureTheory
 
 namespace ContinuousLinearMap
@@ -260,20 +326,35 @@ variable {α 𝕜 𝕜' E F : Type*} [MeasurableSpace α] {μ : Measure α}
   [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜' F] {σ : 𝕜 →+* 𝕜'}
   [RingHomIsometric σ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- If finite sums of vectors of the form `L i x`, for a family of continuous semilinear maps
+`L i`, are dense in `F`, then finite sums of postcompositions by the `L i` are dense in
+`Lᵖ(μ; F)` for `1 ≤ p < ∞`, over an arbitrary measure. -/
+theorem denseRange_lsum_compLpL {ι : Type*} (L : ι → E →SL[σ] F)
+    (hL : DenseRange (Finsupp.lsum 𝕜' fun i ↦ (L i).toLinearMap)) (hp : p ≠ ∞) :
+    DenseRange (Finsupp.lsum 𝕜' fun i ↦ ((L i).compLpL p μ).toLinearMap) := by
+  intro f
+  refine Lp.induction hp
+    (· ∈ closure (range (Finsupp.lsum 𝕜' fun i ↦ ((L i).compLpL p μ).toLinearMap)))
+    (fun c s hs hμs ↦ ?_) (fun _ _ _ _ _ hf hg ↦ ?_) isClosed_closure f
+  · rw [Lp.simpleFunc.coe_indicatorConst, ← TauCeti.indicatorConstLpL_apply (𝕜 := 𝕜')]
+    refine map_mem_closure (TauCeti.indicatorConstLpL 𝕜' p hs hμs.ne).continuous (hL c) ?_
+    rintro _ ⟨b, rfl⟩
+    refine ⟨∑ i ∈ b.support, Finsupp.single i (indicatorConstLp p hs hμs.ne (b i)), ?_⟩
+    rw [map_sum, Finsupp.lsum_apply, Finsupp.sum, map_sum]
+    simp [compLp_indicatorConstLp]
+  · refine map_mem_closure₂ continuous_add hf hg ?_
+    rintro _ ⟨g₁, rfl⟩ _ ⟨g₂, rfl⟩
+    exact ⟨g₁ + g₂, map_add _ _ _⟩
+
 /-- Postcomposition by a continuous semilinear map with dense range has dense range on Bochner
 `Lᵖ` spaces at every finite exponent `1 ≤ p < ∞`, over an arbitrary measure. -/
 theorem denseRange_compLpL (L : E →SL[σ] F) (hL : DenseRange L) (hp : p ≠ ∞) :
     DenseRange (L.compLpL p μ) := by
-  intro f
-  refine Lp.induction hp (· ∈ closure (range (L.compLpL p μ))) (fun c s hs hμs ↦ ?_)
-    (fun _ _ _ _ _ hf hg ↦ ?_) isClosed_closure f
-  · rw [Lp.simpleFunc.coe_indicatorConst, ← TauCeti.indicatorConstLpL_apply (𝕜 := 𝕜')]
-    refine map_mem_closure (TauCeti.indicatorConstLpL 𝕜' p hs hμs.ne).continuous (hL c) ?_
-    rintro _ ⟨e, rfl⟩
-    exact ⟨indicatorConstLp p hs hμs.ne e, by simp [compLp_indicatorConstLp]⟩
-  · refine map_mem_closure₂ continuous_add hf hg ?_
-    rintro _ ⟨g₁, rfl⟩ _ ⟨g₂, rfl⟩
-    exact ⟨g₁ + g₂, map_add _ _ _⟩
+  refine (denseRange_lsum_compLpL (μ := μ) (fun _ : Unit ↦ L) (hL.mono ?_) hp).mono ?_
+  · rintro _ ⟨x, rfl⟩
+    exact ⟨Finsupp.single () x, by simp⟩
+  · rintro _ ⟨b, rfl⟩
+    exact ⟨b (), by simp [Finsupp.sum_fintype]⟩
 
 /-- For a continuous semilinear map `L : E → F` with dense range and `1 ≤ p < ∞`, the images
 under postcomposition by `L` of the `E`-valued simple functions with support of finite measure

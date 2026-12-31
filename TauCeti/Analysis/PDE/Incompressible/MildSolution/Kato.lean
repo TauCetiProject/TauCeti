@@ -14,13 +14,14 @@ import TauCeti.Data.ENNReal.Holder
 /-!
 # Kato's theorem on mild solutions of the Navier–Stokes equations
 
-Let `E` be a real inner product space of finite dimension `d ≥ 1`. The norm of `L^d(E; E)` is
+Let `E` be a real inner product space of finite dimension `d ≥ 1` and `ν > 0`. The norm of
+`L^d(E; E)` is
 invariant under the scaling of the Navier–Stokes equations. This file proves Kato's theorem for
 initial data `u₀ ∈ L^d`: mild solutions exist locally in time, they exist on `[0, T]` for every
 `T` when `‖u₀‖_d ≤ c ν`, and they are unique in the class of paths `u : (0, T] → L^{2d}` that are
-continuous and satisfy `t^(1/4) ‖u(t)‖_{2d} → 0` as `t → 0⁺`. Such a solution is also continuous
-from `[0, T]` to `L^d` and takes the value `u₀` at `t = 0`. For `d = 3` this is the theorem in `L³`
-with the auxiliary space `L⁶`.
+continuous and satisfy `t^(1/4) ‖u(t)‖_{2d} → 0` as `t → 0⁺`. Such a solution agrees on `(0, T]`
+with a continuous path from `[0, T]` to `L^d` that takes the value `u₀` at `t = 0`. For `d = 3` this
+is the theorem in `L³` with the auxiliary space `L⁶`.
 
 In the statements `p` is the exponent `d`, given by `(finrank ℝ E : ℝ≥0∞) = p`, and `r` is the
 exponent `2d`, given by `ENNReal.HolderTriple r r p`, that is `1/r + 1/r = 1/p`. The class is
@@ -28,8 +29,8 @@ expressed by the single condition that `t ↦ t^(1/4) • u(t)` is continuous on
 `0^(1/4) = 0`, this is continuity on `(0, T]` together with the limit at `0`. The datum `u₀` is
 not assumed to be solenoidal: the integral equation makes sense for every `u₀ ∈ L^d`.
 
-The weight `t^(1/4)` comes from the heat semigroup, which maps `L^d` to `L^{2d}` with norm
-`(4πνt)^(-1/4)`. The operator `e^{νtΔ} ℙ div` maps `L^d` to `L^{2d}` with norm at most
+The weight `t^(1/4)` comes from the heat semigroup, which for `t > 0` maps `L^d` to `L^{2d}` with
+norm at most `(4πνt)^(-1/4)`. The operator `e^{νtΔ} ℙ div` maps `L^d` to `L^{2d}` with norm at most
 `C (νt)^(-3/4)`, and `L^d` to `L^d` with norm at most `C (νt)^(-1/2)`. If `u` and `v` are in the
 class, then `‖(u ⊗ v)(s)‖_d` is at most a multiple of `s^(-1/2)`, so the two Duhamel integrals are
 weakly singular and scale invariant, and the abstract theory of
@@ -88,11 +89,8 @@ private theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞
   have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
   have hp₀ : p.toReal ≠ 0 :=
     (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_finrank_eq hd)).ne'
-  have hpinv : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hr : r.toReal⁻¹ + r.toReal⁻¹ = p.toReal⁻¹ := by
-    have h := ENNReal.HolderTriple.inv_add_inv_eq_inv r r p
-    have hrinv : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top hpinv (h ▸ le_self_add)
-    rw [← ENNReal.toReal_inv, ← ENNReal.toReal_inv, ← ENNReal.toReal_add hrinv hrinv, h]
+  have hr := ENNReal.toReal_inv_add_inv_eq_inv (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+    (ENNReal.HolderTriple.inv_add_inv_eq_inv r r p)
   rw [← hp, one_div, one_div, show r.toReal⁻¹ = p.toReal⁻¹ / 2 by linarith]
   field_simp
   norm_num
@@ -125,7 +123,7 @@ private theorem exists_oseenConvolutionL_mul_bounds (hd : (Module.finrank ℝ E 
 
 variable (E p r) in
 /-- **The bilinear estimates in Kato's class.** Let `p = d` and `r = 2d`, where `d` is the dimension
-of `E`. There is a constant `C`, independent of `ν`, `t`, `u` and `v`, such that, if
+of `E`. There is a constant `C`, independent of `ν > 0`, `t ≥ 0`, `u` and `v`, such that, if
 `s^(1/4) ‖u(s)‖_r ≤ M` and `s^(1/4) ‖v(s)‖_r ≤ N` for `0 ≤ s ≤ t`, the Duhamel term
 `D(t) = ∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` satisfies
 `t^(1/4) ‖D(t)‖_r ≤ C ν^(-3/4) M N` and `‖D(t)‖_p ≤ C ν^(-1/2) M N`. -/
@@ -176,7 +174,8 @@ private theorem continuousOn_rpow_smul_tensorLpL {u v : ℝ → Lp E r (volume :
   continuousOn_rpow_two_mul_smul_bilin (X := Lp E r (volume : Measure E))
     (Y := Lp (E →L[ℝ] E) p (volume : Measure E)) (tensorLpL p) hu hv
 
-/-- In Kato's class the Duhamel integral converges in `L^r`, `r = 2d`. -/
+/-- For `ν > 0`, in Kato's class the Duhamel integral up to `t ∈ [0, T]` converges in `L^r`,
+`r = 2d`. -/
 theorem intervalIntegrable_oseenConvolutionL_tensorLpL
     (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν) {u v : ℝ → Lp E r (volume : Measure E)}
     (hu : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 T))
@@ -187,7 +186,7 @@ theorem intervalIntegrable_oseenConvolutionL_tensorLpL
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
   exact intervalIntegrable_clm_apply_bilin (by norm_num) (by norm_num) hSr hSCr hu hv ht
 
-/-- In Kato's class the Duhamel integral converges in `L^d`. -/
+/-- For `ν > 0`, in Kato's class the Duhamel integral up to `t ∈ [0, T]` converges in `L^d`. -/
 theorem intervalIntegrable_oseenConvolutionL_tensorLpL_self
     (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν) {u v : ℝ → Lp E r (volume : Measure E)}
     (hu : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 T))
@@ -199,7 +198,8 @@ theorem intervalIntegrable_oseenConvolutionL_tensorLpL_self
   exact intervalIntegrable_clm_apply_of_norm_le_rpow hSp hSCp
     (continuousOn_rpow_smul_tensorLpL hu hv) (by norm_num) (by norm_num) ht
 
-/-- **In Kato's class the Duhamel term is continuous into `L^d`**, up to the initial time. -/
+/-- **In Kato's class the Duhamel term is continuous into `L^d`**, up to the initial time, when
+`ν > 0`. -/
 theorem continuousOn_oseenDuhamel_self (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν)
     {u v : ℝ → Lp E r (volume : Measure E)}
     (hu : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 T))
@@ -218,7 +218,7 @@ theorem continuousOn_oseenDuhamel_self (hd : (Module.finrank ℝ E : ℝ≥0∞)
 /-! ### The linear estimates -/
 
 /-- **The linear estimate in Kato's class.** Let `p = d` and `r = 2d`, where `d` is the dimension of
-`E`. Then `t^(1/4) ‖e^{νtΔ} u₀‖_{2d} ≤ (4πν)^(-1/4) ‖u₀‖_d` for `u₀ ∈ L^d` and `t ≥ 0`. -/
+`E`. Then `t^(1/4) ‖e^{νtΔ} u₀‖_{2d} ≤ (4πν)^(-1/4) ‖u₀‖_d` for `u₀ ∈ L^d`, `ν > 0` and `t ≥ 0`. -/
 theorem norm_rpow_smul_heatConvolutionL_mul_apply_le (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
     (hν : 0 < ν) (u₀ : Lp E p (volume : Measure E)) (ht : 0 ≤ t) :
     ‖t ^ (1 / 4 : ℝ) • heatConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t) u₀‖ ≤
@@ -239,7 +239,8 @@ theorem norm_rpow_smul_heatConvolutionL_mul_apply_le (hd : (Module.finrank ℝ E
       field_simp
 
 /-- **The heat flow of `u₀ ∈ L^d` lies in Kato's class.** Let `p = d` and `r = 2d`, where `d` is the
-dimension of `E`. The map `t ↦ t^(1/4) e^{νtΔ} u₀` is continuous from `[0, ∞)` to `L^{2d}`, with
+dimension of `E`, and `ν > 0`. The map `t ↦ t^(1/4) e^{νtΔ} u₀` is continuous from `[0, ∞)` to
+`L^{2d}`, with
 value `0` at `t = 0`. -/
 theorem continuousOn_rpow_smul_heatConvolutionL_mul_apply (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
     (hν : 0 < ν) (u₀ : Lp E p (volume : Measure E)) :

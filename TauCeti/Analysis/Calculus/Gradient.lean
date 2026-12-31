@@ -16,6 +16,8 @@ public import TauCeti.Topology.MetricSpace.Holder
 -- bounds and the `Lᵖ` postcomposition bounds are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
+-- Private: the inner product of a projection with a vector of the subspace is used in one proof.
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -49,9 +51,13 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
+* `Submodule.norm_fderiv_apply_le_of_mem`: the absolute derivative along a projected
+  vector is bounded by the product of its length and the norm of the projected gradient.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.
+* `TauCeti.gradient_sum`: the gradient of a finite sum is the sum of the gradients at a point where
+  all summands are differentiable.
 * `TauCeti.gradient_add_const` and `TauCeti.gradient_const_add`: adding a constant does not change
   the gradient.
 * `TauCeti.hasGradientAt_inner_const_left` and `TauCeti.gradient_inner_const_left`: the functional
@@ -179,6 +185,13 @@ theorem gradient_add (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt �
     ∇ (f + g) x = ∇ f x + ∇ g x := by
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_add, fderiv_add hf hg]
+
+/-- The gradient of a finite sum is the sum of the gradients wherever all summands are
+differentiable. -/
+theorem gradient_sum {ι : Type*} {s : Finset ι} {f : ι → F → 𝕜}
+    (hf : ∀ i ∈ s, DifferentiableAt 𝕜 (f i) x) :
+    ∇ (∑ i ∈ s, f i) x = ∑ i ∈ s, ∇ (f i) x := by
+  simp only [gradient, fderiv_sum hf, map_sum]
 
 /-- Adding a constant to a function does not change its gradient. -/
 @[simp]
@@ -818,3 +831,18 @@ theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] 
     _ = MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := one_mul _
 
 end TauCeti
+
+namespace Submodule
+
+open scoped Gradient InnerProductSpace
+
+/-- The derivative in a direction belonging to a subspace is bounded by the norm of the
+projected gradient times the norm of the direction. -/
+theorem norm_fderiv_apply_le_of_mem {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] (S : Submodule 𝕜 E) [S.HasOrthogonalProjection]
+    (f : E → 𝕜) (x : E) {w : E} (hw : w ∈ S) :
+    ‖fderiv 𝕜 f x w‖ ≤ ‖S.starProjection (∇ f x)‖ * ‖w‖ := by
+  rw [← inner_gradient_left, ← inner_starProjection_left_of_mem hw (∇ f x)]
+  exact norm_inner_le_norm _ _
+
+end Submodule

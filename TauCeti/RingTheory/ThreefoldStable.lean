@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Tactic.LinearCombination
 
+import TauCeti.RingTheory.Spectrum.Maximal.Units
+
 /-!
 # Threefold stable rings
 
@@ -25,7 +27,7 @@ three elements, the pairs `(-cᵢ, 1)`, with the `cᵢ` lifting all elements of 
 every `t`; so every residue field of a threefold stable ring has at least four elements. Over a
 field each unimodular pair excludes at most one value of `t`, so a field with at least four
 elements is threefold stable. For a semilocal ring the Chinese remainder theorem glues the
-choices made in the finitely many residue fields.
+choices made in the finitely many residue fields (`TauCeti.exists_forall_isUnit_add_mul_iff`).
 
 ## Main definitions
 
@@ -157,26 +159,16 @@ theorem isThreefoldStable_of_four_le_card {K : Type*} [Field K] (hK : 4 ≤ ENat
 threefold stable: choose `t` in each residue field and glue by the Chinese remainder theorem. -/
 theorem isThreefoldStable_of_forall_four_le_card [Finite (MaximalSpectrum A)]
     (h : ∀ m : Ideal A, m.IsMaximal → 4 ≤ ENat.card (A ⧸ m)) : IsThreefoldStable A := by
-  refine isThreefoldStable_iff.mpr fun a b hab ↦ ?_
+  refine isThreefoldStable_iff.mpr fun a b hab ↦ exists_forall_isUnit_add_mul_iff.mpr fun m hm ↦ ?_
   -- in every residue field there is a residue class of `s` with all `a i + b i * s` nonzero
-  have key (m : MaximalSpectrum A) : ∃ s : A, ∀ i, a i + b i * s ∉ m.asIdeal := by
-    let := Ideal.Quotient.field m.asIdeal
-    obtain ⟨s, hs⟩ := (isThreefoldStable_of_four_le_card (h m.asIdeal m.isMaximal)).exists_isUnit
-      (a := fun i ↦ Ideal.Quotient.mk m.asIdeal (a i))
-      (b := fun i ↦ Ideal.Quotient.mk m.asIdeal (b i)) fun i ↦ (hab i).map _
-    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
-    refine ⟨s, fun i hi ↦ not_isUnit_zero (M₀ := A ⧸ m.asIdeal) ?_⟩
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_add, map_mul] at hi
-    exact hi ▸ hs i
-  choose s hs using key
-  obtain ⟨t, ht⟩ := Ideal.exists_forall_sub_mem_ideal (I := fun m : MaximalSpectrum A ↦ m.asIdeal)
-    (fun _ _ hne ↦ MaximalSpectrum.isCoprime_of_ne hne) s
-  refine ⟨t, fun i ↦ by_contra fun hu ↦ ?_⟩
-  obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits hu
-  refine hs ⟨m, hm⟩ i ?_
-  have heq : a i + b i * s ⟨m, hm⟩ = a i + b i * t - b i * (t - s ⟨m, hm⟩) := by ring
-  rw [heq]
-  exact m.sub_mem hmem (m.mul_mem_left _ (ht ⟨m, hm⟩))
+  let := Ideal.Quotient.field m
+  obtain ⟨s, hs⟩ := (isThreefoldStable_of_four_le_card (h m hm)).exists_isUnit
+    (a := fun i ↦ Ideal.Quotient.mk m (a i))
+    (b := fun i ↦ Ideal.Quotient.mk m (b i)) fun i ↦ (hab i).map _
+  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
+  refine ⟨s, fun i hi ↦ not_isUnit_zero (M₀ := A ⧸ m) ?_⟩
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_add, map_mul] at hi
+  exact hi ▸ hs i
 
 /-- **Threefold stability of a semilocal ring.** A commutative ring with finitely many maximal
 ideals is threefold stable if and only if each of its residue fields has at least four

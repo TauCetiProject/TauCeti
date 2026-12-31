@@ -10,11 +10,14 @@ public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.Polynomial.Factors
 
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.Ideal.Quotient.Totient
 import TauCeti.RingTheory.NormTrace.Pi
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -58,6 +61,10 @@ transport of that quotient along an equivalence is in
   its components at the field factors are.
 * `AdjoinRoot.exists_forall_mk_eq_primeFactors`: residues at the prime factors of a polynomial
   come from one polynomial.
+* `AdjoinRoot.ncard_degree_lt_forall_mk_mem`: the polynomials of degree less than `deg f` with
+  prescribed sets of classes at the field factors are counted by the product of the set sizes.
+* `Polynomial.ncard_degree_lt_isCoprime` counts residues coprime to a squarefree `f` by the product
+  `∏ (q ^ deg g - 1)` over its monic irreducible factors `g`, where `q = Nat.card K`.
 
 ## Motivation
 
@@ -76,6 +83,9 @@ group of `n`-th power classes as `Units.modPow`; here it is the quotient directl
 written against Lean `v4.32.0`; this is a forward port. `norm_eq_prod_norm_projFactor` is the
 source's lemma of that name at its later revision `3bfe124`.
 `exists_forall_mk_eq_primeFactors` follows from `Polynomial.exists_forall_map_dvd_sub_primeFactors`.
+
+The coprime residue count `Polynomial.ncard_degree_lt_isCoprime` is adapted from B. Braams,
+`lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`.
 -/
 
 public section
@@ -160,6 +170,31 @@ theorem isLocalRing_pow_multiplicity [DecidableEq K] {p : K[X]} (hp : p ∈ prim
     ((multiplicity_ne_zero (finiteMultiplicity_of_mem_primeFactors hp)).mpr
       (dvd_of_mem_primeFactors hp))
 
+/-- **Counting residues by their components.** For `f` squarefree and a set `s p` of classes in
+each field factor `K[X] ⧸ (p)`, the polynomials `a` of degree less than `deg f` whose class modulo
+every monic irreducible factor `p` lies in `s p` are as many as the product of the sizes of the
+`s p`. Here an infinite set has `ncard` zero. -/
+theorem ncard_degree_lt_forall_mk_mem [Fintype f.Factors] (hsq : Squarefree f)
+    (s : ∀ p : f.Factors, Set (AdjoinRoot (p : K[X]))) :
+    {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, mk (p : K[X]) a ∈ s p}.ncard =
+      ∏ p, (s p).ncard := by
+  have hf := hsq.ne_zero
+  -- Reduction modulo `f`, followed by the Chinese remainder map, is a bijection from the
+  -- polynomials of degree `< deg f` onto the product of the field factors.
+  have hbij : Set.BijOn (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a)
+      {a | a.degree < f.natDegree} Set.univ := by
+    rw [← degree_eq_natDegree hf]
+    exact ((equivPiFactors hf hsq).bijective.bijOn_univ.comp
+      (bijOn_mk_degree_lt (leadingCoeff_ne_zero.mpr hf).isUnit)).congr
+      fun a _ ↦ funext (equivPiFactors_mk hf hsq a)
+  have hset : {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors, mk (p : K[X]) a ∈ s p} =
+      {a : K[X] | a.degree < f.natDegree} ∩
+        (fun (a : K[X]) (p : f.Factors) ↦ mk (p : K[X]) a) ⁻¹' Set.univ.pi s := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_univ_pi]
+  rw [hset, (hbij.subset_right (Set.subset_univ _)).ncard_eq]
+  simp only [Set.ncard_def, Set.encard_pi_eq_prod_encard, ENat.toNat_prod]
+
 /-- The projection of `K[X] ⧸ (f)` onto the field factor `K[X] ⧸ (p)`, as a `K`-algebra map. -/
 noncomputable def projFactor (hf : f ≠ 0) (hsq : Squarefree f) (p : f.Factors) :
     AdjoinRoot f →ₐ[K] AdjoinRoot (p : K[X]) :=
@@ -234,5 +269,38 @@ theorem exists_forall_mk_eq_primeFactors [DecidableEq K] {P : K[X]}
   simpa only [Polynomial.map_id] using hw q
 
 end AdjoinRoot
+
+namespace Polynomial
+
+open UniqueFactorizationMonoid
+
+variable {K : Type*} [Field K] {f : K[X]}
+
+/- Adapted from B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/CantorZassenhaus.lean`. -/
+/-- **The number of coprime residues.** For `f` squarefree, the number of polynomials of degree less
+than `deg f` that are coprime to `f` is `∏ (q ^ deg g - 1)` over the irreducible factors `g` of `f`,
+where `q` is the number of elements of `K`. For infinite `K` both sides are `0` unless `f` is a
+constant, when both are `1`. -/
+theorem ncard_degree_lt_isCoprime [DecidableEq K] (hsq : Squarefree f) :
+    {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f}.ncard =
+      ((normalizedFactors f).map fun g ↦ Nat.card K ^ g.natDegree - 1).prod := by
+  have hf := hsq.ne_zero
+  have := Factors.finite hf
+  let := Fintype.ofFinite f.Factors
+  have hset : {a : K[X] | a.degree < f.natDegree ∧ IsCoprime a f} =
+      {a : K[X] | a.degree < f.natDegree ∧ ∀ p : f.Factors,
+        AdjoinRoot.mk (p : K[X]) a ∈ {y | y ≠ 0}} := by
+    ext a
+    simp only [Set.mem_ofPred_eq, Factors.isCoprime_iff_forall_not_dvd,
+      Ne, AdjoinRoot.mk_eq_zero]
+  rw [hset, AdjoinRoot.ncard_degree_lt_forall_mk_mem hsq,
+    Factors.normalizedFactors_eq_map_univ_val hsq, Multiset.map_map,
+    ← Finset.prod_eq_multiset_prod]
+  refine Finset.prod_congr rfl fun p _ ↦ ?_
+  rw [Function.comp_apply, ← AdjoinRoot.natCard_eq_pow_natDegree_of_monic p.monic,
+    ← Nat.card_units, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr unitsEquivNeZero.symm
+
+end Polynomial
 
 end

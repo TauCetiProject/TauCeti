@@ -10,10 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Homomorphisms from a diagonalizable group over an extension, on points
@@ -36,7 +38,12 @@ which there are several such structures.
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.mapValue_pointsHomOfBaseChange`: naturality in `B`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom`: change of the base
+  `L` along a homomorphism `L → L'`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange`: if `ν` is defined
+  over `E`, then `D(X)(B) → G(B)` is the map which it induces on points.
 * `TauCeti.DiagonalizableGroup.mapDomain_pointsHomOfBaseChange`: functoriality in `G`.
+* `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_mapDomainBialgHom_comp`: functoriality in `X`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom`: for an `L`-algebra `B`, the
   description through the points of the scalar extensions to `L`.
 * `TauCeti.DiagonalizableGroup.pointsHomOfBaseChange_comp_pointConjugationBialgEquiv`: compatibility
@@ -94,6 +101,38 @@ theorem pointsHomOfBaseChange_toAlgHom [Algebra L B] [IsScalarTower E L B]
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply, point_apply]
 
+/-- **Change of the base.** Let `ν'` be a homomorphism over `L'` which is obtained from `ν` along
+`f : L → L'`, in the sense that its coefficients are the images under `f` of those of `ν`. Then the
+homomorphism `D(X)(B) → G(B)` given by `ν'` and `φ : L' → B` is the one given by `ν` and
+`φ ∘ f`. -/
+theorem pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom {L' : Type*} [CommSemiring L']
+    [Algebra E L'] (ν' : L' ⊗[E] H →ₐc[L'] MonoidAlgebra L' X) (f : L →ₐ[E] L')
+    (hf : ∀ h, ν' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom X f (ν (1 ⊗ₜ h))) (φ : L' →ₐ[E] B) :
+    pointsHomOfBaseChange ν' φ = pointsHomOfBaseChange ν (φ.comp f) := by
+  refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  have hc (a : MonoidAlgebra L X) :
+      (MonoidAlgebra.mapAlgHom X f a).coeff = a.coeff.mapRange f (map_zero f) :=
+    Finsupp.ext fun x ↦ by simp
+  simp only [pointsHomOfBaseChange_apply, hf, hc, AlgHom.comp_apply]
+  exact Finsupp.sum_mapRange_index fun _ ↦ by simp
+
+/-- If `ν` is the base change of a homomorphism `ν₀ : D(X) → G` over `E`, then `D(X)(B) → G(B)` is
+the map induced by `ν₀`, whatever `φ` is. -/
+@[simp]
+theorem pointsHomOfBaseChange_monoidAlgebraBaseChange (ν₀ : H →ₐc[E] MonoidAlgebra E X)
+    (φ : L →ₐ[E] B) :
+    pointsHomOfBaseChange (ν₀.monoidAlgebraBaseChange L) φ = BialgHom.mapDomain ν₀ := by
+  refine MonoidHom.ext fun z ↦ ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  let := φ.toRingHom.toAlgebra
+  have : IsScalarTower E L B := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  -- The point `z` is the evaluation of `E[X]` at a character `χ`, which extends to `L[X]`.
+  obtain ⟨χ, hχ⟩ := (MonoidAlgebra.lift E B X).surjective z.ofConv
+  have hz (x : X) : z.ofConv (MonoidAlgebra.single x 1) = χ x := by simp [← hχ]
+  have hφ (a : L) : φ a = algebraMap L B a := by simp [RingHom.algebraMap_toAlgebra]
+  have key := MonoidAlgebra.lift_mapRingHom_algebraMap (S := L) χ (ν₀ h)
+  rw [MonoidAlgebra.lift_apply', hχ, ← MonoidAlgebra.mapAlgHom_ofId_apply] at key
+  simpa [pointsHomOfBaseChange_apply, hz, hφ] using key
+
 /-- **Naturality in the value algebra**: `ψ : B → B'` carries the value at `z` of the homomorphism
 for `φ` to the value at `ψ(z)` of the homomorphism for `ψ ∘ φ`. -/
 theorem mapValue_pointsHomOfBaseChange (φ : L →ₐ[E] B) (ψ : B →ₐ[E] B')
@@ -112,6 +151,20 @@ theorem mapDomain_pointsHomOfBaseChange {H' : Type*} [Semiring H'] [Bialgebra E 
       pointsHomOfBaseChange (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) f)) φ z := by
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply]
+
+/-- **Functoriality in the character group**: for `ν : D(Y)_L → G_L` and `f : Y → X`, the
+homomorphism `D(X)(B) → G(B)` given by the composite `D(X)_L → D(Y)_L → G_L` is the homomorphism
+`D(X)(B) → D(Y)(B)` induced by `f`, followed by the homomorphism `D(Y)(B) → G(B)` given by `ν`. -/
+theorem pointsHomOfBaseChange_mapDomainBialgHom_comp {Y : Type*} [CommGroup Y] (f : Y →* X)
+    (ν : L ⊗[E] H →ₐc[L] MonoidAlgebra L Y) (φ : L →ₐ[E] B)
+    (z : WithConv (MonoidAlgebra E X →ₐ[E] B)) :
+    pointsHomOfBaseChange ((MonoidAlgebra.mapDomainBialgHom L f).comp ν) φ z =
+      pointsHomOfBaseChange ν φ (BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom E f) z) := by
+  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  rw [pointsHomOfBaseChange_apply, pointsHomOfBaseChange_apply, BialgHom.comp_apply,
+    MonoidAlgebra.coeff_mapDomainBialgHom_apply,
+    Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul])]
+  simp
 
 /-- The trivial homomorphism `D(X)_L → G_L` gives the trivial homomorphism on points. -/
 @[simp]

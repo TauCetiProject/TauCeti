@@ -77,7 +77,7 @@ theorem mapsTo_prodSubspace_compl_range_prodMap :
         (Y := TopCat.of (X₁ × X₂)) (ContinuousMap.id (X₁ × X₂)))
       ((ofSubset (range j₁)ᶜ).prodSubspace (ofSubset (range j₂)ᶜ)) (range (Prod.map j₁ j₂))ᶜ := by
   rintro z hz ⟨r, rfl⟩
-  rw [prodSubspace, range_ofSubset_map, range_ofSubset_map] at hz
+  rw [prodSubspace_ofSubset] at hz
   rcases hz with hz | hz
   · exact hz ⟨r.1, rfl⟩
   · exact hz ⟨r.2, rfl⟩

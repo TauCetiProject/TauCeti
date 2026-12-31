@@ -9,8 +9,8 @@ import TauCeti.Data.ZMod.FinEquiv
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Basic
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Complex.Module
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Nat.Carry
-import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Cyclic crossed systems
@@ -34,7 +34,7 @@ fields, for example `L ⊗ K`.
 
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §2.5 and §4.7,
   for cyclic algebras over a field and their factor system with carry. The counterpart in this
-  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic.lean`.
+  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic/Basic.lean`.
 * G. Karpilovsky, *Projective Representations of Finite Groups* (1985), for crossed systems over
   noncommutative coefficients.
 -/
@@ -51,11 +51,11 @@ variable {k : Type u} {S : Type v} [CommSemiring k] [Semiring S] [_root_.Algebra
 private theorem pow_apply_mul_pow_div {σ : S ≃ₐ[k] S} {n : ℕ} {b : S}
     (hσ : ∀ s, (σ ^ n) s * b = b * s) (i : ℕ) (s : S) :
     (σ ^ i) s * b ^ (i / n) = b ^ (i / n) * (σ ^ (i % n)) s := by
-  -- Multiplication by `b` is equivariant along `σ^n` for the action of `S` on itself.
-  have h := (iterate_smul_of_equivariant (S := (b * ·)) (d := ⇑(σ ^ n))
-    (fun v y ↦ by simp only [smul_eq_mul, ← mul_assoc, hσ]) ((σ ^ (i % n)) s) 1 (i / n)).symm
-  simpa only [smul_eq_mul, mul_left_iterate, mul_one, ← AlgEquiv.coe_pow,
-    ← pow_mul, ← AlgEquiv.mul_apply, ← pow_add, Nat.div_add_mod] using h
+  -- `b` semiconjugates `t` to `σ^n(t)`, so `b^(i / n)` semiconjugates `t` to `σ^(n (i / n))(t)`.
+  have h := (SemiconjBy.pow_left_iterate (f := fun t : S ↦ t) (φ := ⇑(σ ^ n))
+    (fun t ↦ (hσ t).symm) (i / n) ((σ ^ (i % n)) s)).eq.symm
+  simpa only [← AlgEquiv.coe_pow, ← pow_mul, ← AlgEquiv.mul_apply, ← pow_add,
+    Nat.div_add_mod] using h
 
 variable (σ : S ≃ₐ[k] S) (n : ℕ) [NeZero n] (b : Sˣ) (hb : σ b = b)
   (hσ : ∀ s, (σ ^ n) s * b = b * s)
@@ -66,8 +66,7 @@ the factor of `(i, j)` is `b^((i + j) / n)`. -/
 def cyclic : CrossedSystem k S (Multiplicative (ZMod n)) where
   action g := σ ^ g.toAdd.val
   factor g h := b ^ ((g.toAdd.val + h.toAdd.val) / n)
-  factor_one_left g := by
-    rw [toAdd_one, ZMod.val_zero, zero_add, Nat.div_eq_of_lt (ZMod.val_lt _), pow_zero]
+  factor_one_one := by simp
   action_mul g h d := by
     rw [← AlgEquiv.mul_apply, ← pow_add, toAdd_mul, ZMod.val_add, Units.val_pow_eq_pow_val]
     exact pow_apply_mul_pow_div hσ _ d
@@ -195,12 +194,8 @@ noncomputable def cyclicLift :
   toFun fu := Algebra.lift ⟨(fu.val.1, fun g ↦ fu.val.2 ^ g.toAdd.val),
     fun g s ↦ by
       rw [cyclic_action, AlgEquiv.coe_pow]
-      -- `(x, y) ↦ f(x) y` intertwines `(x, y) ↦ (σ(x), u y)` with multiplication by `u`.
-      have h : Function.Semiconj (fun p : S × R ↦ fu.val.1 p.1 * p.2)
-          (Prod.map σ (fu.val.2 * ·)) (fu.val.2 * ·) :=
-        fun p ↦ by simp only [Prod.map_fst, Prod.map_snd, ← mul_assoc, fu.property.1]
-      simpa only [Prod.map_iterate, Prod.map_apply, mul_left_iterate, mul_one] using
-        (h.iterate_right g.toAdd.val (s, 1)).symm,
+      exact (SemiconjBy.pow_left_iterate (f := fu.val.1) (φ := σ) fu.property.1
+        g.toAdd.val s).eq,
     fun g h ↦ by
       rw [← pow_add]
       dsimp only

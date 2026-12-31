@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Malliavin.Isonormal
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.WhiteNoise.TimeSlab
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Space-time white noise relative to a filtration
@@ -34,12 +35,20 @@ on `ℝ × [0, L]` is the case `ν = volume.restrict (Icc 0 L)`. The definition 
 * `TauCeti.IsIsonormal.isSpaceTimeWhiteNoise`: a white noise on `ℝ × E` is a space-time white noise
   relative to its natural filtration after every time, and
   `TauCeti.IsSpaceTimeWhiteNoise.naturalFiltration_le` says that this filtration is the smallest.
+* `TauCeti.WhiteNoise.naturalFiltration_translateTime`: translating the noise in time translates its
+  natural filtration.
 * `TauCeti.exists_isSpaceTimeWhiteNoise`: a space-time white noise exists.
 * `TauCeti.IsSpaceTimeWhiteNoise.indep_blockSigma_Ioi`: the whole noise after the time `t₀ + r` is
   independent of `ℱ r`. In particular an initial datum measurable for `ℱ 0` is independent of the
   noise after `t₀` (`TauCeti.IsSpaceTimeWhiteNoise.indepFun_of_measurable`).
+* `TauCeti.IsSpaceTimeWhiteNoise.indepFun_of_measurable_blockSigma_Ioi`: a variable known at the
+  time `t₀ + r` is independent of every variable that is measurable for the noise after `t₀ + r`.
+* `TauCeti.IsSpaceTimeWhiteNoise.integral_mul_mul`: `E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫` for `X` known at
+  the time `t₀ + r` and `φ`, `ψ` supported in later times.
 * `TauCeti.IsSpaceTimeWhiteNoise.restrict`: the restriction of a space-time white noise to
   `ℝ × s`, `s ⊆ E` measurable, is a space-time white noise for the same filtration.
+* `TauCeti.IsSpaceTimeWhiteNoise.neg`: the negative of a space-time white noise is a space-time
+  white noise for the same filtration.
 * `TauCeti.IsSpaceTimeWhiteNoise.translate`: translating the noise in time by `c` gives a
   space-time white noise after `t₀ + c`.
 * `TauCeti.IsSpaceTimeWhiteNoise.restart`: a space-time white noise after `t₀` is one after
@@ -95,6 +104,35 @@ theorem naturalFiltration_apply (hW : ∀ φ, Measurable (W φ)) (t₀ : ℝ) (r
     naturalFiltration W hW t₀ r = Probability.blockSigma W (timeSlab ν (Ioc t₀ (t₀ + r))) :=
   (rfl)
 
+/-- The noise and its negative have the same natural filtration. -/
+@[simp]
+theorem naturalFiltration_neg (hW : ∀ φ, Measurable (W φ)) (t₀ : ℝ) :
+    naturalFiltration (-W) (fun φ ↦ (hW φ).neg) t₀ = naturalFiltration W hW t₀ := by
+  ext1
+  funext r
+  simp only [naturalFiltration_apply]
+  refine le_antisymm (Probability.blockSigma_le_iff.2 fun φ hφ ↦
+    (Probability.measurable_blockSigma_of_mem (Z := W) hφ).neg)
+      (Probability.blockSigma_le_iff.2 fun φ hφ ↦ ?_)
+  simpa using (Probability.measurable_blockSigma_of_mem (Z := -W) hφ).neg
+
+/-- **Translation in time.** The natural filtration after `t₀ + c` of the noise translated by `c` is
+the natural filtration after `t₀` of the original noise. -/
+@[simp]
+theorem naturalFiltration_translateTime (hW : ∀ φ, Measurable (W φ)) (t₀ c : ℝ) :
+    naturalFiltration (fun φ ↦ W (translateTime ν c φ)) (fun φ ↦ hW _) (t₀ + c) =
+      naturalFiltration W hW t₀ := by
+  ext1
+  funext r
+  simp only [naturalFiltration_apply]
+  refine le_antisymm (Probability.blockSigma_le_iff.2 fun φ hφ ↦
+    Probability.measurable_blockSigma_of_mem ?_) (Probability.blockSigma_le_iff.2 fun φ hφ ↦ ?_)
+  · simpa [add_right_comm t₀ c] using translateTime_mem_timeSlab c hφ
+  · have h := Probability.measurable_blockSigma_of_mem (Z := fun φ ↦ W (translateTime ν c φ))
+      (translateTime_mem_timeSlab (-c) hφ)
+    rw [preimage_add_const_Ioc, sub_neg_eq_add, sub_neg_eq_add, add_right_comm] at h
+    simpa using h
+
 end WhiteNoise
 
 open WhiteNoise
@@ -145,21 +183,65 @@ theorem naturalFiltration_le (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) :
 theorem indep_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (r : ℝ≥0) :
     Indep (Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))) (ℱ r) P := by
   have := hW.isProbabilityMeasure
-  refine (hW.isLinearRandomField.indep_blockSigma (ℱ.le r) _ fun φ hφ ↦ ?_).symm
+  refine (hW.isLinearRandomField.indep_blockSigma _ fun φ hφ ↦ ?_).symm
   -- Bounded time intervals suffice, because independence of `ℱ r` is a closed condition on `φ`.
   refine closure_minimal (iUnion_subset fun n φ hφ ↦ ?_) (hW.isClosed_setOf_indep (ℱ.le r))
     (timeSlab_Ioi_subset_closure _ hφ)
   exact (hW.indep_of_mem (r' := r + n) le_self_add φ (by simpa [add_assoc] using hφ)).symm
+
+/-- A random variable known at the time `t₀ + r` is independent of every variable that is measurable
+for the noise after `t₀ + r`. -/
+theorem indepFun_of_measurable_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0}
+    {S S' : Type*} [MeasurableSpace S] [MeasurableSpace S'] {X : Ω → S} {Y : Ω → S'}
+    (hX : Measurable[ℱ r] X)
+    (hY : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))] Y) : IndepFun X Y P :=
+  (IndepFun_iff_Indep _ _ _).2 <|
+    indep_of_indep_of_le (hW.indep_blockSigma_Ioi r).symm hX.comap_le hY.comap_le
 
 /-- A random variable `X` known at the time `t₀ + r` is independent of the noise after `t₀ + r`,
 jointly in all test functions. For `r = 0` this is the independence of an initial datum from the
 noise. -/
 theorem indepFun_of_measurable (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {S : Type*}
     [MeasurableSpace S] {X : Ω → S} (hX : Measurable[ℱ r] X) :
-    IndepFun X (fun ω (φ : timeSlab ν (Ioi (t₀ + r))) ↦ W φ ω) P := by
-  have h := hW.indep_blockSigma_Ioi r
-  rw [Probability.blockSigma_eq_comap_restrict] at h
-  exact (IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left h.symm hX.comap_le)
+    IndepFun X (fun ω (φ : timeSlab ν (Ioi (t₀ + r))) ↦ W φ ω) P :=
+  hW.indepFun_of_measurable_blockSigma_Ioi hX <| by
+    rw [Probability.blockSigma_eq_comap_restrict]
+    exact comap_measurable _
+
+/-- A square-integrable random variable known at the time `t₀ + r` times the noise tested against a
+function supported in the times after `t₀ + r` is square integrable. -/
+theorem memLp_two_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) (hX₂ : MemLp X 2 P) {φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
+    (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) : MemLp (X * W φ) 2 P :=
+  (hW.indepFun_of_measurable_blockSigma_Ioi hX
+    (Probability.measurable_blockSigma_of_mem hφ)).memLp_two_mul hX₂ (hW.memLp_two φ)
+
+/-- A random variable known at the time `t₀ + r` times the noise tested against a function supported
+in the times after `t₀ + r` has mean zero. If the product is not integrable, its Bochner integral is
+zero by convention. -/
+theorem integral_mul_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) {φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
+    (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) : ∫ ω, X ω * W φ ω ∂P = 0 := by
+  rw [(hW.indepFun_of_measurable_blockSigma_Ioi hX
+    (Probability.measurable_blockSigma_of_mem hφ)).integral_fun_mul_eq_mul_integral
+    (hX.mono (ℱ.le r) le_rfl).aestronglyMeasurable (hW.measurable φ).aestronglyMeasurable,
+    hW.integral_eq_zero, mul_zero]
+
+/-- **The isometry conditionally on the past.** For a random variable `X` known at the time
+`t₀ + r`, and `φ` and `ψ` supported in the times after `t₀ + r`,
+`E[X W(φ) W(ψ)] = E[X] ⟪φ, ψ⟫`. If `X` is not integrable, this holds by the convention that Bochner
+integrals of nonintegrable functions are zero. -/
+theorem integral_mul_mul (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {r : ℝ≥0} {X : Ω → ℝ}
+    (hX : Measurable[ℱ r] X) {φ ψ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)}
+    (hφ : φ ∈ timeSlab ν (Ioi (t₀ + r))) (hψ : ψ ∈ timeSlab ν (Ioi (t₀ + r))) :
+    ∫ ω, X ω * (W φ ω * W ψ ω) ∂P = (∫ ω, X ω ∂P) * inner ℝ φ ψ := by
+  have hφψ : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))]
+      fun ω ↦ W φ ω * W ψ ω :=
+    (Probability.measurable_blockSigma_of_mem (Z := W) hφ).mul
+      (Probability.measurable_blockSigma_of_mem (Z := W) hψ)
+  rw [(hW.indepFun_of_measurable_blockSigma_Ioi hX hφψ).integral_fun_mul_eq_mul_integral
+    (hX.mono (ℱ.le r) le_rfl).aestronglyMeasurable
+    ((hW.measurable φ).mul (hW.measurable ψ)).aestronglyMeasurable, hW.integral_mul]
 
 /-- **Pullback along an isometry.** If a linear isometry `U` carries the functions supported in the
 times `(t₁ + r, t₁ + r']` to functions supported in the times `(t₀ + r, t₀ + r']`, then `W ∘ U` is a
@@ -180,6 +262,15 @@ theorem restrict [SFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {s : Set
     (hs : MeasurableSet s) :
     IsSpaceTimeWhiteNoise ℱ t₀ (fun φ ↦ W (extendSpace ν hs φ)) P :=
   hW.comp_linearIsometry _ fun _ _ _ hφ ↦ (extendSpace_mem_timeSlab_iff hs).2 hφ
+
+/-- The negative of a space-time white noise is a space-time white noise relative to the same
+filtration. -/
+protected theorem neg (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) :
+    IsSpaceTimeWhiteNoise ℱ t₀ (-W) P where
+  toIsIsonormal := hW.toIsIsonormal.neg
+  measurable_of_mem _ _ h φ hφ := (hW.measurable_of_mem h φ hφ).neg
+  indep_of_mem _ _ h φ hφ := indep_of_indep_of_le_left (hW.indep_of_mem h φ hφ)
+    (measurable_neg.comp (comap_measurable (W φ))).comap_le
 
 /-- **Translation in time.** The translated noise `φ ↦ W (φ(· + c, ·))` is a space-time white noise
 after `t₀ + c`. The filtration is unchanged as a function of the elapsed time. -/

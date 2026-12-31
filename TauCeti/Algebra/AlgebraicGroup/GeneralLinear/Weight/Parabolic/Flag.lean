@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Grassmannian.Basic
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -316,6 +315,17 @@ noncomputable def fppfHomogeneousQuotientStandardWeightIsoFlagScheme (J : Finset
     _ (standardWeight_lt_iff_exists_orderEmbOfFin J)
 
 variable {n : ℕ} in
+/-- The standard partial flag isomorphism is the orbit isomorphism for the coordinate
+flag with steps indexed by the complement of `J`. -/
+theorem fppfHomogeneousQuotientStandardWeightIsoFlagScheme_def (J : Finset (Fin n)) :
+    fppfHomogeneousQuotientStandardWeightIsoFlagScheme R J =
+      fppfHomogeneousQuotientIsoFlagScheme R _
+        (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr
+          (Fin.castSucc_le_castSucc_iff.mpr ((Jᶜ.orderEmbOfFin rfl).monotone h)))
+        _ (standardWeight_lt_iff_exists_orderEmbOfFin J) :=
+  (rfl)
+
+variable {n : ℕ} in
 @[simp]
 theorem fppfHomogeneousQuotientStandardWeightIsoFlagScheme_hom (J : Finset (Fin n)) :
     (fppfHomogeneousQuotientStandardWeightIsoFlagScheme R J).hom =
@@ -341,6 +351,19 @@ noncomputable def fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme :
     eqToIso (congrArg (fun q ↦ CommAlgCat.pointsSheaf
         (TauCeti.AlgebraicGeometry.flagScheme R (Fin (n + 1) → R) q))
       (funext fun l ↦ by simp [Finset.card_compl, Fin.card_Iic]))
+
+variable (n : ℕ) in
+/-- The full flag isomorphism is the coordinate flag isomorphism with quotient ranks
+identified with `n - l` at each step `l`. -/
+theorem fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme_def :
+    fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme R n =
+      fppfHomogeneousQuotientIsoFlagScheme R (fun l : Fin n ↦ Finset.Iic l.castSucc)
+          (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr (Fin.castSucc_le_castSucc_iff.mpr h)) _
+          standardWeight_empty_lt_iff_exists_mem_Iic ≪≫
+        eqToIso (congrArg (fun q ↦ CommAlgCat.pointsSheaf
+            (TauCeti.AlgebraicGeometry.flagScheme R (Fin (n + 1) → R) q))
+          (funext fun l ↦ by simp [Finset.card_compl, Fin.card_Iic])) :=
+  (rfl)
 
 variable (n : ℕ) in
 /-- The isomorphism `GL_(n+1)/B ≅ Fl(R^(n+1))` is the orbit map of the standard full flag,

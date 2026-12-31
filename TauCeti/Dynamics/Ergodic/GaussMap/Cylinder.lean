@@ -34,6 +34,10 @@ fraction digits.
 
 ## Main statements
 
+* `TauCeti.mem_gaussCylinder_iff_map_range_gaussDigit`: an irrational point of `(0, 1)` lies in
+  the cylinder of `w` exactly when the word of its first `w.length` digits is `w`.
+* `TauCeti.mem_gaussCylinder_map_range_gaussDigit`, `TauCeti.pairwiseDisjoint_gaussCylinder`:
+  the cylinders of the words of length `n` partition the irrational points of `(0, 1)`.
 * `TauCeti.gaussCylinder_nil`: the cylinder of the empty word is the set of irrational points of
   `(0, 1)`.
 * `TauCeti.gaussCylinder_cons`: the cylinder of `a :: w` is the set of irrational points of
@@ -86,6 +90,26 @@ theorem mem_gaussCylinder {w : List ℕ} {x : ℝ} :
     x ∈ gaussCylinder w ↔
       x ∈ Ioo 0 1 ∧ Irrational x ∧ ∀ i (hi : i < w.length), gaussDigit x i = w[i] := by
   rw [gaussCylinder, mem_ofPred_eq]
+
+/-- A point lies in the cylinder of `w` if and only if it is an irrational point of `(0, 1)` and
+the word of its first `w.length` digits is `w`. -/
+theorem mem_gaussCylinder_iff_map_range_gaussDigit {w : List ℕ} {x : ℝ} :
+    x ∈ gaussCylinder w ↔
+      x ∈ gaussCylinder [] ∧ (List.range w.length).map (gaussDigit x) = w := by
+  simp [List.ext_getElem_iff, and_assoc]
+
+/-- An irrational point of `(0, 1)` lies in the cylinder of the word of its first `n` digits. -/
+theorem mem_gaussCylinder_map_range_gaussDigit {x : ℝ} (hx : x ∈ gaussCylinder []) (n : ℕ) :
+    x ∈ gaussCylinder ((List.range n).map x.gaussDigit) :=
+  mem_gaussCylinder_iff_map_range_gaussDigit.2 ⟨hx, by rw [List.length_map, List.length_range]⟩
+
+/-- Cylinders of distinct words of the same length are disjoint. -/
+theorem pairwiseDisjoint_gaussCylinder (n : ℕ) :
+    {w : List ℕ | w.length = n}.PairwiseDisjoint gaussCylinder := by
+  intro u hu w hw hne
+  refine Set.disjoint_left.2 fun x hxu hxw => hne ?_
+  rw [mem_gaussCylinder_iff_map_range_gaussDigit] at hxu hxw
+  rw [← hxu.2, ← hxw.2, hu, hw]
 
 /-- The cylinder of the empty word is the set of irrational points of `(0, 1)`. -/
 theorem gaussCylinder_nil : gaussCylinder [] = Ioo 0 1 ∩ {x | Irrational x} := by

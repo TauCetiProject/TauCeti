@@ -12,8 +12,12 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Data.Int.Cast.Lemmas
+public import Mathlib.GroupTheory.Exponent
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.GroupTheory.Subgroup.Centralizer
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
@@ -47,8 +51,14 @@ subgroup.
 
 * `TauCeti.closure_range_ofAdd_single`, `TauCeti.induction_on_ofAdd_single`: the standard
   generators `ofAdd (single i 1)` generate `Multiplicative (σ →₀ ℤ)`.
+* `TauCeti.eq_one_of_forall_monoidHom_finsupp_eq_one_iff`: homomorphisms to a group `G` detect
+  the trivial element of `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or `G` has exponent
+  zero.
+* `TauCeti.finrank_additive_multiplicative_finsupp`: for finite `σ` the free abelian group
+  `Multiplicative (σ →₀ ℤ)` has rank the cardinality of `σ`.
 * `TauCeti.freeAbelianLift_ofAdd_single`, `TauCeti.freeAbelianLift_unique`: the lift of a
-  commuting family is its unique extension.
+  commuting family sends `a` times the generator indexed by `i` to `c i ^ a`, and is the unique
+  such extension.
 * `TauCeti.comp_freeAbelianLift`, `TauCeti.freeAbelianLift_eq_freeAbelianCharEquiv_symm`: the
   lift is natural in the target group, and into a commutative group it is the inverse of
   `TauCeti.freeAbelianCharEquiv`.
@@ -164,6 +174,27 @@ theorem freeAbelianCharEquiv_comp {N : Type*} [CommGroup N] (ψ : M →* N)
     freeAbelianCharEquiv (ψ.comp χ) i = ψ (freeAbelianCharEquiv χ i) :=
   (rfl)
 
+/-- Homomorphisms to a group `G`, not necessarily commutative, detect the trivial element of the
+free abelian group `Multiplicative (σ →₀ ℤ)` exactly when `σ` is empty or no positive power kills
+all of `G`. -/
+theorem eq_one_of_forall_monoidHom_finsupp_eq_one_iff {G : Type*} [Group G] :
+    (∀ x : Multiplicative (σ →₀ ℤ), (∀ χ : Multiplicative (σ →₀ ℤ) →* G, χ x = 1) → x = 1) ↔
+      IsEmpty σ ∨ Monoid.exponent G = 0 := by
+  constructor
+  · refine fun h ↦ or_iff_not_imp_left.mpr fun hσ ↦ ?_
+    obtain ⟨i⟩ := not_isEmpty_iff.mp hσ
+    have hx := h (.ofAdd (Finsupp.single i (Monoid.exponent G : ℤ))) fun χ ↦ by
+      rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, zpow_natCast,
+        Monoid.pow_exponent_eq_one]
+    simpa using hx
+  · rintro (_ | hM) x hx
+    · exact Subsingleton.elim _ _
+    refine Multiplicative.toAdd.injective (Finsupp.ext fun i ↦ ?_)
+    have h (u : G) : u ^ x.toAdd i = 1 := by
+      simpa [zpowersHom_apply, FunLike.evalAddMonoidHom] using
+        hx ((zpowersHom G u).comp (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative)
+    simpa [hM] using Group.exponent_dvd_iff_forall_zpow_eq_one.mpr h
+
 /-! ### Generation by the standard generators -/
 
 /-- The standard generators `ofAdd (single i 1)` generate the free abelian group
@@ -190,6 +221,14 @@ theorem induction_on_ofAdd_single {p : Multiplicative (σ →₀ ℤ) → Prop}
   | mul a b _ _ ha hb => exact mul a b ha hb
   | inv a _ ha => exact inv a ha
 
+/-- The free abelian group `Multiplicative (σ →₀ ℤ)` on a finite type `σ` has rank the cardinality
+of `σ`. -/
+@[simp]
+theorem finrank_additive_multiplicative_finsupp (σ : Type*) [Fintype σ] :
+    Module.finrank ℤ (Additive (Multiplicative (σ →₀ ℤ))) = Fintype.card σ :=
+  (AddEquiv.additiveMultiplicative (σ →₀ ℤ)).toIntLinearEquiv.finrank_eq.trans
+    (Module.finrank_finsupp_self ℤ)
+
 /-! ### Lifting a commuting family -/
 
 section lift
@@ -211,10 +250,12 @@ noncomputable def freeAbelianLift (c : σ → G) (hc : ∀ i j, Commute (c i) (c
   S.subtype.comp <| freeAbelianCharEquiv.symm fun i ↦
     ⟨c i, Subgroup.subset_closure (Set.mem_range_self i)⟩
 
-/-- The lift of a commuting family sends the standard generator indexed by `i` to `c i`. -/
+/-- The lift of a commuting family sends `a` times the standard generator indexed by `i` to
+`c i ^ a`; in particular it sends the standard generator indexed by `i` to `c i`. -/
 @[simp]
-theorem freeAbelianLift_ofAdd_single (c : σ → G) (hc : ∀ i j, Commute (c i) (c j)) (i : σ) :
-    freeAbelianLift c hc (.ofAdd (Finsupp.single i 1)) = c i := by
+theorem freeAbelianLift_ofAdd_single (c : σ → G) (hc : ∀ i j, Commute (c i) (c j)) (i : σ)
+    (a : ℤ) : freeAbelianLift c hc (.ofAdd (Finsupp.single i a)) = c i ^ a := by
+  rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow]
   simp only [freeAbelianLift, MonoidHom.coe_comp, Function.comp_apply,
     freeAbelianCharEquiv_symm_apply_ofAdd_single, Subgroup.coe_subtype]
 
@@ -222,7 +263,7 @@ theorem freeAbelianLift_ofAdd_single (c : σ → G) (hc : ∀ i j, Commute (c i)
 theorem freeAbelianLift_unique (c : σ → G) (hc : ∀ i j, Commute (c i) (c j))
     (χ : Multiplicative (σ →₀ ℤ) →* G) (h : ∀ i, χ (.ofAdd (Finsupp.single i 1)) = c i) :
     χ = freeAbelianLift c hc :=
-  MonoidHom.ext_finsupp_mint fun i ↦ by rw [h, freeAbelianLift_ofAdd_single]
+  MonoidHom.ext_finsupp_mint fun i ↦ by rw [h, freeAbelianLift_ofAdd_single, zpow_one]
 
 /-- Post-composing the lift of a commuting family with a homomorphism `ψ` gives the lift of the
 image family `ψ ∘ c`. -/

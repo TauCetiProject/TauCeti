@@ -82,7 +82,7 @@ theorem isIdempotentComplete_iff_nonempty_iso {X : QCat.{u}} :
   · obtain ⟨G, hG⟩ := h.exists_nerveMap_toKaroubi_comp_eq F.hom
     exact ⟨ObjectProperty.homMk G, ⟨eqToIso (ObjectProperty.hom_ext _ hG)⟩⟩
   · obtain ⟨G, ⟨α⟩⟩ := h (ObjectProperty.homMk F)
-    obtain ⟨e, he⟩ := exists_isEquivalence_of_iso α
+    obtain ⟨e, he, -⟩ := exists_isEquivalence_of_iso α
     obtain ⟨G', -, -, hG'⟩ := exists_comp_eq_of_isEquivalence (nerveMap (toKaroubi _)) G.hom e he
     exact ⟨G', hG'⟩
 

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Open domains defined by the norm
@@ -17,13 +18,17 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 The open unit ball `Metric.ball 0 1` of a normed space `F`, bundled as an element of
 `TopologicalSpace.Opens F` (`TauCeti.unitBallOpens`), so that it can serve as the domain of
 function spaces indexed by open sets. For a real normed space it is convex, and its closure is the
-closed unit ball. The exterior of a closed ball about the origin and the punctured space are
-also bundled as open subsets.
+closed unit ball. The exterior of a closed ball about the origin, the open shell between two
+spheres about the origin and the punctured space are also bundled as open subsets.
 
 ## Main declarations
 
-* `TauCeti.unitBallOpens`: the open unit ball, as an open subset.
+* `TauCeti.unitBallOpens`, `TauCeti.ballOpens`: the open unit ball and open balls of any radius.
 * `TauCeti.normExterior`: the complement of a closed ball about the origin.
+* `TauCeti.normShell`: the open shell `{a < ‖x‖ < b}`. It is monotone in the radii
+  (`TauCeti.normShell_mono`), its closure lies in every open shell with strictly wider radii
+  (`TauCeti.closure_normShell_subset_normShell`), and in a proper space this closure is compact
+  (`TauCeti.isCompact_closure_normShell`).
 * `TauCeti.puncturedSpace`: the complement of the origin.
 * `TauCeti.sphereWithoutPoles`: the unit sphere with an antipodal pair removed.
 * `TauCeti.isBounded_unitBallOpens`, `TauCeti.unitBallOpens_subset_closedBall`,
@@ -121,6 +126,49 @@ theorem normExterior_le_puncturedSpace {R : ℝ} (hR : 0 ≤ R) :
     normExterior F R ≤ puncturedSpace F :=
   fun _ hx ↦ mem_puncturedSpace.mpr (norm_pos_iff.mp (norm_pos_of_mem_normExterior hR hx))
 
+/-- The open shell `{a < ‖x‖ < b}` about the origin. -/
+def normShell (a b : ℝ) : Opens F :=
+  ⟨(fun x : F ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_preimage_norm_Ioo⟩
+
+/-- The underlying set of the open shell is the preimage of `Ioo a b` under the norm. -/
+@[simp]
+theorem coe_normShell (a b : ℝ) :
+    (normShell F a b : Set F) = (fun x : F ↦ ‖x‖) ⁻¹' Ioo a b := by
+  rw [normShell, Opens.coe_mk]
+
+variable {F} in
+/-- A point lies in the open shell exactly when its norm lies strictly between the radii. -/
+@[simp]
+theorem mem_normShell {a b : ℝ} {x : F} : x ∈ normShell F a b ↔ a < ‖x‖ ∧ ‖x‖ < b := by
+  rw [← SetLike.mem_coe, coe_normShell, mem_preimage, mem_Ioo]
+
+variable {F} in
+/-- Widening the radii enlarges the open shell. -/
+theorem normShell_mono {a b a' b' : ℝ} (ha : a' ≤ a) (hb : b ≤ b') :
+    normShell F a b ≤ normShell F a' b' :=
+  fun _ hx ↦ mem_normShell.2 ((mem_normShell.1 hx).imp ha.trans_lt fun h ↦ h.trans_le hb)
+
+variable {F} in
+/-- The closure of the open shell `{a < ‖x‖ < b}` lies in the closed shell `{a ≤ ‖x‖ ≤ b}`. -/
+theorem closure_normShell_subset {a b : ℝ} :
+    closure (normShell F a b : Set F) ⊆ (fun x : F ↦ ‖x‖) ⁻¹' Icc a b := by
+  rw [coe_normShell]
+  exact closure_preimage_norm_Ioo_subset
+
+variable {F} in
+/-- The closure of an open shell lies in every open shell with strictly wider radii. -/
+theorem closure_normShell_subset_normShell {a b a' b' : ℝ} (ha : a' < a) (hb : b < b') :
+    closure (normShell F a b : Set F) ⊆ normShell F a' b' := by
+  rw [coe_normShell F a' b']
+  exact closure_normShell_subset.trans (preimage_mono (Icc_subset_Ioo ha hb))
+
+variable {F} in
+/-- In a proper space an open shell has compact closure. -/
+theorem isCompact_closure_normShell [ProperSpace F] {a b : ℝ} :
+    IsCompact (closure (normShell F a b : Set F)) := by
+  rw [coe_normShell]
+  exact isCompact_closure_preimage_norm_Ioo
+
 /-- The open unit ball of a normed space, as an open subset. -/
 def unitBallOpens : Opens F :=
   ⟨ball 0 1, isOpen_ball⟩
@@ -135,6 +183,36 @@ variable {F} in
 @[simp]
 theorem mem_unitBallOpens {v : F} : v ∈ unitBallOpens F ↔ ‖v‖ < 1 := by
   rw [← SetLike.mem_coe, coe_unitBallOpens, mem_ball_zero_iff]
+
+/-- The open ball of radius `r` about the origin. -/
+def ballOpens (E : Type*) [NormedAddCommGroup E] (r : ℝ) : Opens E :=
+  ⟨ball 0 r, isOpen_ball⟩
+
+/-- The underlying set of the open ball of radius `r`. -/
+@[simp]
+theorem coe_ballOpens (E : Type*) [NormedAddCommGroup E] (r : ℝ) :
+    (ballOpens E r : Set E) = ball 0 r := (rfl)
+
+/-- Membership in the open ball of radius `r`. -/
+@[simp]
+theorem mem_ballOpens {E : Type*} [NormedAddCommGroup E] {v : E} {r : ℝ} :
+    v ∈ ballOpens E r ↔ ‖v‖ < r :=
+  mem_ball_zero_iff
+
+/-- The open ball of radius one is the open unit ball. -/
+@[simp]
+theorem ballOpens_one (E : Type*) [NormedAddCommGroup E] :
+    ballOpens E 1 = unitBallOpens E := (rfl)
+
+/-- Opening the ball about the origin is monotone in the radius. -/
+theorem ballOpens_mono {E : Type*} [NormedAddCommGroup E] {r s : ℝ} (h : r ≤ s) :
+    ballOpens E r ≤ ballOpens E s :=
+  fun _ hx ↦ mem_ballOpens.2 ((mem_ballOpens.1 hx).trans_le h)
+
+/-- The open unit ball is contained in every open ball of radius at least one about the origin. -/
+theorem unitBallOpens_le_ballOpens {E : Type*} [NormedAddCommGroup E] {r : ℝ} (hr : 1 ≤ r) :
+    unitBallOpens E ≤ ballOpens E r := by
+  simpa only [ballOpens_one] using (ballOpens_mono (E := E) hr)
 
 variable {F} in
 /-- A point lies in the open unit ball, as an open subset, exactly when it lies in `ball 0 1`. -/

@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Analysis.Distribution.Constancy.Basic
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.Distribution.LineDeriv
 import TauCeti.Analysis.Distribution.OrderZero
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv

@@ -23,8 +23,9 @@ The middle term compares grid points against markings, so it uses the asymmetric
 sitting at the centres of their squares. The two outer terms compare like with like and use the
 ordinary `J`-pairing.
 
-The definitions are intentionally formula-level. The later integer-valuedness and
-rectangle-change theorems can refer to these names without unfolding the point-pair count.
+The definitions are intentionally formula-level. The later theorems on integrality (the Alexander
+grading is a half-integer when the number of link components is even) and on rectangle changes can
+refer to these names without unfolding the point-pair count.
 
 ## Main definitions
 
@@ -82,8 +83,10 @@ theorem maslovX_def (x : GridState n) :
 /-- The Alexander grading of a grid state.
 
 This is the formula `A(x) = (M_O(x) - M_X(x)) / 2 - (n - 1) / 2`. The shift is cast
-through `ℤ`, so the formula remains literal at `n = 0`; integer-valuedness is a later grading
-theorem. -/
+through `ℤ`, so the formula remains literal at `n = 0`. The value is an integer exactly when the
+diagram has an odd number of link components, for instance when it presents a knot
+(`TauCeti.GridDiagram.alexander_exists_int_iff` in `TauCeti/KnotTheory/Grid/Grading/Parity.lean`);
+otherwise it is a strict half-integer. -/
 @[expose] def alexander (x : GridState n) : ℚ :=
   (G.maslovO x - G.maslovX x) / 2 - (((n : ℤ) - 1 : ℤ) : ℚ) / 2
 

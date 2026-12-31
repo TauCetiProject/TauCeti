@@ -53,8 +53,8 @@ they are, up to sign, the operations of `𝒞` with their inputs reversed
 ## References
 
 * B. Keller, *Introduction to A-infinity algebras and modules*, Sections 3.1 and 7.1.
-* E. Getzler and J. D. S. Jones, *A-infinity algebras and the cyclic bar complex*, Sections 1--2,
-  for the Koszul sign convention.
+* E. Getzler and J. D. S. Jones, *A-infinity algebras and the cyclic bar complex*, the end of the
+  introduction, before Section 1, for the Koszul sign convention.
 -/
 
 public section

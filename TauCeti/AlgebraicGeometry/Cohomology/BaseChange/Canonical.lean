@@ -26,11 +26,15 @@ section of `g^* M` lifts to `M`
 depends only on the isomorphism class of `M` (`bijective_cohomologyBaseChange_of_iso`). In
 degree zero it is surjective onto a one-dimensional target over a field as soon as some global
 section has nonzero pullback
-(`CommSq.surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finrank_eq_one`).
+(`CommSq.surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finrank_eq_one`),
+and in general if and only if the pullbacks of global sections span `Γ(Y, g^* M)` over `R'`
+(`CommSq.surjective_cohomologyBaseChange_zero_iff_span`).
 On an open `U`, `cohomologyOnBaseChange` extends pullback to
 `R' ⊗_R Hⁿ(U, M) →ₗ[R'] Hⁿ(g⁻¹ U, g^* M)`. These maps commute with restriction and the
 Mayer-Vietoris connecting maps. On the top open this recovers the whole-scheme map via
 `cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange`.
+
+If one global section spans, its pullback spans after surjective degree-zero base change.
 
 ## References
 
@@ -348,6 +352,48 @@ theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
   exact (range_sectionsPullbackExtend_app H M ⊤).symm.trans
     ((ModuleCat.epi_iff_range_eq_top _).mp
       (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
+
+/-- The degree-zero cohomology comparison is surjective if and only if the pulled-back global
+sections span the global sections of the pulled-back sheaf over the receiving base ring. -/
+theorem _root_.CategoryTheory.CommSq.surjective_cohomologyBaseChange_zero_iff_span (M : X.Modules) :
+    Function.Surjective (cohomologyBaseChange H M 0) ↔
+      Submodule.span R' (M := Γ((Scheme.Modules.pullback g).obj M, ⊤))
+        (Set.range (g.pullbackSections M ⊤)) = ⊤ := by
+  let N := (Scheme.Modules.pullback g).obj M
+  -- The inverse image of the top open is definitionally top, so both actions of `R'` are defined.
+  have hN : sectionsBaseModule R' N (g ⁻¹ᵁ ⊤) = globalSectionsBaseModule R' Y N := Module.ext' _ _
+    fun a s ↦ (base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R' Y N a s).symm
+  refine ⟨fun h ↦ hN ▸ span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero H M h,
+    fun h ↦ LinearMap.range_eq_top.mp ?_⟩
+  rw [range_cohomologyBaseChange, ← Submodule.map_eq_top_iff
+    (e := cohomologyZeroBaseLinearEquiv R' Y N), ← Submodule.span_image_linearEquiv,
+    ← Set.range_comp]
+  exact (congrArg (Submodule.span R') ((congrArg Set.range (funext fun x ↦
+    g.cohomologyZeroBaseLinearEquiv_cohomologyPullback (R := R) ..)).trans
+      ((cohomologyZeroBaseLinearEquiv R X M).surjective.range_comp _))).trans h
+
+/-- If `s` spans the global sections of `M` and degree-zero base change is surjective, every
+global section of the pullback is a scalar multiple of the pullback of `s`. -/
+theorem exists_eq_base_smul_pullbackSections_of_span_singleton_eq_top (M : X.Modules)
+    (h : Function.Surjective (cohomologyBaseChange H M 0)) {s : Γ(M, ⊤)}
+    (hs : Submodule.span R {s} = ⊤) (t : Γ((Scheme.Modules.pullback g).obj M, ⊤)) :
+    ∃ a : R', t = HSMul.hSMul (β := Γ((Scheme.Modules.pullback g).obj M, ⊤))
+      a (g.pullbackSections M ⊤ s) := by
+  have hsmul (a : R') := base_smul_globalSections_eq_baseRingToStructurePresheaf_smul
+    R' Y ((Scheme.Modules.pullback g).obj M) a (g.pullbackSections M ⊤ s)
+  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ ⊤)
+  have hspan : Submodule.span R' (Set.range (g.pullbackSections M ⊤)) ≤
+      Submodule.span R' {g.pullbackSections M ⊤ s} := by
+    rw [Submodule.span_le]
+    rintro _ ⟨x, rfl⟩
+    have hx : x ∈ Submodule.span R {s} := hs ▸ Submodule.mem_top
+    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hx
+    exact Submodule.mem_span_singleton.mpr
+      ⟨algebraMap R R' r,
+        ((pullbackSections_base_smul_of_commSq H M r s).trans (hsmul _)).symm⟩
+  rw [span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero H M h] at hspan
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hspan (x := t) Submodule.mem_top)
+  exact ⟨a, ha.symm.trans (hsmul a).symm⟩
 
 /-- **Classes lift along a surjective base change.** If `R → R'` is surjective and the base change
 map on `Hⁿ` is surjective, then every class in `Hⁿ(Y, g^* M)` is the pullback of a class in

@@ -8,7 +8,7 @@ module
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.LocalLimit.Stable
 public import Mathlib.RingTheory.Binomial
-import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -155,6 +155,18 @@ theorem offspringSpan_stableOffspring (hα : α ∈ Set.Ioo 1 2) :
     offspringSpan_dvd (by simpa [stableOffspring_singleton] using hk)
   simpa using Nat.dvd_sub (hdvd h3) (hdvd h2)
 
+/-- For `1 < α ≤ 2`, the generating function of `stableOffspring α` is
+`w + (1 - w) ^ α / α + o(|1 - w| ^ α)` as `w → 1` on the unit circle. This is the hypothesis of
+`MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_isLittleO`, with `c = 1 / α`. The error is in
+fact `0`, by `integral_pow_stableOffspring`. -/
+theorem isLittleO_integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
+    (fun w : ℂ ↦ ∫ k, w ^ k ∂stableOffspring α - w - (1 / α : ℝ) * (1 - w) ^ (α : ℂ))
+      =o[𝓝[Metric.sphere 0 1] 1] fun w ↦ ‖1 - w‖ ^ α := by
+  refine (isLittleO_zero _ _).congr' ?_ .rfl
+  filter_upwards [self_mem_nhdsWithin] with w hw
+  rw [integral_pow_stableOffspring hα (mem_sphere_zero_iff_norm.1 hw).le]
+  ring
+
 /-- For the offspring law with generating function `w + (1 - w) ^ α / α`, `1 < α < 2`,
 `n ^ (1 + 1 / α) P(|T| = n) → α ^ (1 / α) / (α Γ(1 - 1 / α))`. -/
 example (hα : α ∈ Set.Ioo 1 2) :
@@ -163,13 +175,8 @@ example (hα : α ∈ Set.Ioo 1 2) :
       atTop (𝓝 (α ^ (1 / α) / (α * Real.Gamma (1 - 1 / α)))) := by
   have hα' : α ∈ Set.Ioc 1 2 := ⟨hα.1, hα.2.le⟩
   have hα0 : 0 < α := zero_lt_one.trans hα.1
-  have hν : (fun w : ℂ ↦ ∫ k, w ^ k ∂stableOffspring α - w - (1 / α : ℝ) * (1 - w) ^ (α : ℂ))
-      =o[𝓝[Metric.sphere 0 1] 1] fun w ↦ ‖1 - w‖ ^ α := by
-    refine (isLittleO_zero _ _).congr' ?_ .rfl
-    filter_upwards [self_mem_nhdsWithin] with w hw
-    rw [integral_pow_stableOffspring hα' (mem_sphere_zero_iff_norm.1 hw).le]
-    ring
-  have h := tendsto_bgwLaw_vertexCount_of_isLittleO hα.1 (by positivity) hν
+  have h := tendsto_bgwLaw_vertexCount_of_isLittleO hα.1 (by positivity)
+    (isLittleO_integral_pow_stableOffspring hα')
   have hc : (1 / α : ℝ) ^ (-1 / α) = α ^ (1 / α) := by
     rw [neg_div, Real.rpow_neg_eq_inv_rpow, one_div, inv_inv]
   simpa only [offspringSpan_stableOffspring hα, one_mul, Nat.cast_one,

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
@@ -205,7 +206,8 @@ theorem exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_m
   obtain ⟨p, hpc, hconv⟩ :=
     exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_of_lojasiewicz
       hf2 (hp.isCompact_preimage_Iic hbdd (f x))
-      (mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2)
+      ((hf2.mdifferentiable two_ne_zero).mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
+        |>.mono_left inter_subset_right)
       fun y hy ↦ h.exists_mul_abs_sub_le_norm_mgradient_sq hn hy.1
   obtain ⟨a, s, rfl⟩ := h.mem_criticalPoints_iff.1 hpc.1
   exact ⟨a, s, hconv⟩
@@ -231,18 +233,14 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
     h.neg.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hn
       ((Homeomorph.neg ℝ).isProperMap.comp hp)
       ⟨-m, forall_mem_range.2 fun y ↦ neg_le_neg (hm (mem_range_self y))⟩ x
-  -- `γ'` is defined on `[0, ∞)`, so reversing time in it gives the trajectory of `-grad f` for
-  -- negative times. The flow of `-grad f` need not be complete.
-  have hrev : ∀ t ≤ 0, maximalIntegralCurve (-mgradient I f) x t =
-      maximalIntegralCurve (-mgradient I (-f)) x (-t) := fun t ht ↦ by
-    simpa only [neg_neg] using maximalIntegralCurve_neg_mgradient_neg_of_nonpos (f := -f) hf2.neg
-      (Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto
-        ((h.neg.isNondegenerateCriticalSubmanifold a).mem_criticalPoints s) hlim) ht
-  refine ⟨a, s, (hlim.comp tendsto_neg_atBot_atTop).congr' ?_, μ, hμ, C, hC, ?_⟩
-  · filter_upwards [eventually_le_atBot 0] with t ht using (hrev t ht).symm
-  · filter_upwards [tendsto_neg_atBot_atTop.eventually hrate, eventually_le_atBot 0] with t ht ht0
-    rw [hrev t ht0]
-    simpa [mul_comm μ t] using ht
+  -- Reversing time in `γ'` gives the trajectory of `-grad f`.
+  have hrev (t : ℝ) : maximalIntegralCurve (-mgradient I f) x t =
+      maximalIntegralCurve (-mgradient I (-f)) x (-t) := by
+    simpa only [neg_neg] using maximalIntegralCurve_neg_mgradient_neg (f := -f) hf2.neg x t
+  refine ⟨a, s, (hlim.comp tendsto_neg_atBot_atTop).congr fun t ↦ (hrev t).symm, μ, hμ, C, hC, ?_⟩
+  filter_upwards [tendsto_neg_atBot_atTop.eventually hrate] with t ht
+  rw [hrev t]
+  simpa [mul_comm μ t] using ht
 
 /-- **Every point lies in the stable set of exactly one critical submanifold.** If the family `i`
 of `C²` embeddings exhibits a proper function `f`, bounded below, as a Morse–Bott function, the

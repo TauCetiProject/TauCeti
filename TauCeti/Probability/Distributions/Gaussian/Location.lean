@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Composition.Prod
+import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Kernel.Randomization
 
@@ -25,6 +26,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -50,6 +52,27 @@ theorem gaussianLocationKernel_apply (σ : ℝ) (θ : E) :
 instance (σ : ℝ) : IsMarkovKernel (gaussianLocationKernel E σ) := by
   rw [gaussianLocationKernel]
   exact Kernel.IsMarkovKernel.map _ (by fun_prop)
+
+/-- The likelihood ratio of the Gaussian location experiment at `θ` relative to its law at
+zero is `exp ((⟪y, θ⟫ - ‖θ‖² / 2) / σ²)` for nonzero noise level `σ`. -/
+theorem gaussianLocationKernel_eq_withDensity {σ : ℝ} (hσ : σ ≠ 0) (θ : E) :
+    gaussianLocationKernel E σ θ =
+      (gaussianLocationKernel E σ 0).withDensity fun y ↦
+        ENNReal.ofReal (Real.exp ((⟪y, θ⟫ - ‖θ‖ ^ 2 / 2) / σ ^ 2)) := by
+  -- Translate the standard Gaussian by θ / σ before rescaling.
+  have hmap : (fun z : E ↦ θ + σ • z) = (σ • ·) ∘ (· + σ⁻¹ • θ) := by
+    funext z
+    simp [smul_add, smul_inv_smul₀ hσ, add_comm]
+  simp only [gaussianLocationKernel_apply, zero_add]
+  rw [hmap, ← Measure.map_map (by fun_prop) (by fun_prop),
+    Probability.map_add_right_stdGaussian_eq_withDensity,
+    ← Measure.map_withDensity_comp (by fun_prop) (by fun_prop)]
+  congr 2
+  funext z
+  simp only [Function.comp_apply, real_inner_smul_right, real_inner_smul_left, norm_smul,
+    Real.norm_eq_abs, mul_pow, sq_abs]
+  congr 2
+  field_simp
 
 /-- The sign of the noise level does not matter, since the standard Gaussian law is symmetric. -/
 @[simp]

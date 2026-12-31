@@ -64,11 +64,11 @@ trajectories, and give it the drop `f (end) - f x` of `f` along it, with the sid
 `c j₀` as sign. This real function on `Ū(x)` is continuous, since the side is locally constant
 away from the trivial half-trajectory and the drop tends to `0` at it, and injective, since the side
 tells the trajectory and the drop the end. So it orients the arc
-(`TauCeti.IsOrientingCoordinates`), and the induced orientation of the unbroken half-trajectories
-(`TauCeti.IsOrientingCoordinates.homologicalOrientation`) has boundary orientation `+1` at the end
-where the coordinate is smallest and `-1` where it is largest. At `u ⋆ z` the coordinate is
-`ε(u) δ(z) (f z - f x)`: on the side of sign `1` it is the smallest value, and on the side of sign
-`-1` the largest, so the boundary orientation is `ε(u) δ(z)` there.
+(`TauCeti.IsOrientingCoordinates`), and the opposite of the induced orientation of the unbroken
+half-trajectories (`TauCeti.IsOrientingCoordinates.homologicalOrientation`) has boundary orientation
+`+1` at the end where the coordinate is smallest and `-1` where it is largest. At `u ⋆ z` the
+coordinate is `ε(u) δ(z) (f z - f x)`: on the side of sign `1` it is the smallest value, and on the
+side of sign `-1` the largest, so the boundary orientation is `ε(u) δ(z)` there.
 
 ## Main results
 
@@ -605,12 +605,14 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_a
     ⟨Module.finBasisOfFinrankEq ℝ _ (𝔬.chart x).finrank_negativeWeight_fun⟩
   set j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x) := ⟨0, by omega⟩
   have hv := C₀.ne_zero j
-  -- Orient the cell by its coordinate.
+  -- Orient the cell opposite to its coordinate.
   have hG := isOrientingCoordinates_latourCellCoord h hf hc hx hj₀ hφ hv
   have hι := IsOpen.isOpenEmbedding_subtypeVal
     (h.isClosed_morseLatourCellBoundary hc hf hdense).isOpen_compl
-  refine ⟨(hG.comp hι.continuous hι.injective).homologicalOrientation hD,
+  refine ⟨-(hG.comp hι.continuous hι.injective).homologicalOrientation hD,
     fun z hxz u w hw ↦ ?_⟩
+  rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
+    LocalOrientation.coe_neg]
   -- The boundary point is extreme for the coordinate, on the side of the sign of its trajectory.
   obtain ⟨hb1, t, ht, ⟨hpu, hps⟩, hbx⟩ :=
     morseLatourCellComp_morseLatourCellBase_spec h hf hc hj₀ hdense hxz u
@@ -621,16 +623,16 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_trajectorySign_mul_a
   rcases sign_eq_neg_one_or_eq_one
     (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx (ht ▸ hpu) (ht ▸ hbx)
       hv) with h₁ | h₁
-  · rw [h₁, SignType.coe_neg_one, neg_one_zsmul]
-    refine
-      hG.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMax
-        hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
+  · rw [h₁, SignType.coe_neg_one, neg_one_zsmul, neg_inj]
+    refine hG.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMax
+      hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
     have := hext r
     rw [h₁, SignType.coe_neg_one, neg_one_mul, ← hw] at this
     linarith
-  · rw [h₁, SignType.coe_one, one_smul]
-    refine hG.coe_boundary_homologicalOrientation_apply_eq_localHomologyPointClass_of_isLocalMin
-      hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
+  · rw [h₁, SignType.coe_one, one_smul, neg_eq_iff_eq_neg]
+    refine
+      hG.coe_boundary_homologicalOrientation_apply_eq_neg_localHomologyPointClass_of_isLocalMin
+        hD hι _ _ w (Filter.Eventually.of_forall fun r ↦ ?_)
     have := hext r
     rw [h₁, SignType.coe_one, one_mul, ← hw] at this
     linarith

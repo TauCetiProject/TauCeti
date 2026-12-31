@@ -124,10 +124,9 @@ theorem pullbackSections_sheaf_eq_zero_iff {U : X.Opens} (s : Γ(J.sheaf, U)) :
     I.subschemeι.pullbackSections J.sheaf U s = 0 ↔
       J.sheafι.app U s ∈ (I * J).sections U := by
   have h := I.shortExact_restrictionSequence J
-  have hU := h.exact.map_of_mono_of_preservesKernel (sectionsFunctor U) h.mono_f inferInstance
-  have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hU
+  have := h.mono_f
   rw [I.subschemeι.pullbackSections_apply J.sheaf U s]
-  exact (hex s).trans ((I * J).mem_range_sheafHomOfLE_app_iff _ U s)
+  exact (exact_app_of_mono h.exact U s).trans ((I * J).mem_range_sheafHomOfLE_app_iff _ U s)
 
 /-- Sections of the restriction of `J` to `V(I)` lift to global sections of `J` when the product
 ideal sheaf `IJ` has vanishing first cohomology. -/

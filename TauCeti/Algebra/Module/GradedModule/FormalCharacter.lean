@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.GradedModule.Basis
+public import TauCeti.Algebra.Module.GradedModule.Concentrated
+public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 public import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 public import TauCeti.Algebra.Module.GradedModule.Prod
 public import TauCeti.Algebra.Module.GradedModule.Quotient
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basis
 
 import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Dimension.RankNullity
@@ -33,6 +37,13 @@ The character is additive
   strong rank condition and the rank-nullity theorem (`HasRankNullity`), as a division ring does;
 * on products, when `K` satisfies the strong rank condition and the pieces are free.
 
+It is multiplicative on tensor products, graded by total degree, when `K` is commutative and
+satisfies the strong rank condition and the pieces are free, and a module concentrated in degree
+`μ` has character `(Module.finrank K M) · [μ]`. When `K` is commutative and nontrivial, `M` is
+projective and the pieces are free, the character of the graded dual, in which a functional of
+degree `μ` is supported on the piece of degree `-μ`, is obtained from `ch M` by negating the
+degrees.
+
 The maps in a short exact sequence may be linear over a ring `S` acting compatibly with `K`, and
 the sub and quotient may be taken by a homogeneous `S`-submodule. The case in view is a type-1
 module over the specialized integral form `S = U_k` of a quantized enveloping algebra, graded by
@@ -43,8 +54,9 @@ Finite generation of `M` is the natural hypothesis: over a field, `M` is finite-
 when all `M_μ` are finite-dimensional and almost all of them vanish, which is what an element of
 `ℤ[X]` with these coefficients records.
 
-For `X = ℤ × ℤ`, `TauCeti.InternalGrading.poincareSeries` records the same dimensions in the
-semiring `ℕ[ℤ × ℤ]`.
+For `X = ℤ`, the formal character of a grading of a finite-dimensional vector space is its graded
+dimension `TauCeti.gradedDimension` in `ℤ[T;T⁻¹] = ℤ[ℤ]`. For `X = ℤ × ℤ`,
+`TauCeti.InternalGrading.poincareSeries` records the same dimensions in the semiring `ℕ[ℤ × ℤ]`.
 
 ## Main definitions
 
@@ -68,6 +80,17 @@ semiring `ℕ[ℤ × ℤ]`.
   submodule and its quotient, under rank-nullity.
 * `TauCeti.InternalGrading.formalCharacter_prod`: additivity for a product of modules with free
   pieces.
+* `TauCeti.InternalGrading.formalCharacter_map`: transporting a grading along a linear equivalence
+  does not change the character.
+* `TauCeti.InternalGrading.formalCharacter_concentrated`: a module concentrated in degree `μ` has
+  character `(Module.finrank K M) · [μ]`.
+* `TauCeti.InternalGrading.gradedDimension_eq_formalCharacter`: for `X = ℤ`, the graded dimension
+  is the formal character.
+* `TauCeti.InternalGrading.formalCharacter_tensorProduct`: `ch (M ⊗ N) = ch M * ch N` for modules
+  with free pieces; `TauCeti.InternalGrading.gradedDimension_tensorProduct` is its case `X = ℤ`
+  over a field.
+* `TauCeti.InternalGrading.formalCharacter_dual`: for a finite projective module with free pieces,
+  the character of the graded dual is the image of `ch M` under `[μ] ↦ [-μ]`.
 -/
 
 public section
@@ -118,7 +141,34 @@ theorem formalCharacter_eq_sum_of_basis [StrongRankCondition K] {α : Type*} [Fi
     _root_.sum_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
   simp [Finsupp.single_apply, eq_comm]
 
+/-- **Transporting a grading along a linear equivalence does not change the formal character.** -/
+@[simp]
+theorem formalCharacter_map {N : Type*} [AddCommMonoid N] [Module K N] [Module.Finite K N]
+    (G : InternalGrading K M X) (e : M ≃ₗ[K] N) :
+    (G.map e).formalCharacter = G.formalCharacter :=
+  AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ by
+    rw [formalCharacter_coeff, formalCharacter_coeff, map_piece, e.finrank_map_eq])
+
+/-- **A module concentrated in degree `μ` has character `(Module.finrank K M) · [μ]`.** -/
+@[simp]
+theorem formalCharacter_concentrated (μ : X) :
+    (concentrated K M μ).formalCharacter = AddMonoidAlgebra.single μ (finrank K M : ℤ) := by
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun ν ↦ ?_)
+  rw [formalCharacter_coeff, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs with h
+  · rw [h, concentrated_piece_self, finrank_top]
+  · rw [concentrated_piece_of_ne K M h, finrank_bot, Nat.cast_zero]
+
 end Defs
+
+/-- For `X = ℤ`, **the graded dimension of a finite-dimensional graded vector space is its formal
+character**, both having the dimensions of the pieces as coefficients. -/
+theorem gradedDimension_eq_formalCharacter {M : Type*} [DivisionRing K] [AddCommGroup M]
+    [Module K M] [Module.Finite K M] (G : InternalGrading K M ℤ)
+    (h : HasFiniteLaurentSupport K fun p ↦ G.piece p) :
+    gradedDimension K (fun p ↦ G.piece p) h = G.formalCharacter :=
+  AddMonoidAlgebra.ext (Finsupp.ext fun p ↦ by
+    rw [coeff_gradedDimension, formalCharacter_coeff])
 
 section Free
 
@@ -147,6 +197,24 @@ theorem lift_one_formalCharacter {X : Type*} [AddMonoid X] [DecidableEq X]
   simp
 
 end Free
+
+/-- An endomorphism acting by a scalar on each free piece has trace given by evaluating
+the formal character at those scalars. -/
+theorem trace_eq_map_formalCharacter {M : Type*} [CommSemiring K] [StrongRankCondition K]
+    [AddCommMonoid M] [Module K M] [Module.Finite K M] (G : InternalGrading K M X)
+    [∀ μ, Module.Free K (G.piece μ)] (f : M →ₗ[K] M) (φ : AddMonoidAlgebra ℤ X →+ K)
+    (hf : ∀ ⦃μ⦄ ⦃m⦄, m ∈ G.piece μ → f m = φ (AddMonoidAlgebra.single μ 1) • m) :
+    LinearMap.trace K M f = φ G.formalCharacter := by
+  classical
+  let b := G.isInternal.collectedBasis fun μ ↦ Module.Free.chooseBasis K (G.piece μ)
+  have := Module.Finite.finite_basis b
+  have := Fintype.ofFinite (Σ μ, Module.Free.ChooseBasisIndex K (G.piece μ))
+  have hb (a) : b a ∈ G.piece a.1 := G.isInternal.collectedBasis_mem _ a
+  rw [LinearMap.trace_eq_matrix_trace K b, Matrix.trace,
+    G.formalCharacter_eq_sum_of_basis b Sigma.fst hb, map_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hf (hb a)]
+  simp
 
 section Exact
 
@@ -230,5 +298,67 @@ theorem formalCharacter_prod (G : InternalGrading K M X) (H : InternalGrading K 
   rw [prod_piece, Submodule.finrank_prod, Nat.cast_add]
 
 end Prod
+
+section TensorProduct
+
+variable {M N : Type*} [CommSemiring K] [StrongRankCondition K] [AddCommMonoid M] [Module K M]
+  [Module.Finite K M] [AddCommMonoid N] [Module K N] [Module.Finite K N] [Add X]
+
+/-- **The formal character is multiplicative on tensor products**, graded by total degree, for
+modules with free pieces, when the coefficients satisfy the strong rank condition. -/
+@[simp]
+theorem formalCharacter_tensorProduct (G : InternalGrading K M X) (H : InternalGrading K N X)
+    [∀ μ, Module.Free K (G.piece μ)] [∀ μ, Module.Free K (H.piece μ)] :
+    (G.tensorProduct H).formalCharacter = G.formalCharacter * H.formalCharacter := by
+  -- Count degrees along the tensor product of homogeneous bases collected from the pieces.
+  let b := G.isInternal.collectedBasis fun μ ↦ Module.Free.chooseBasis K (G.piece μ)
+  let c := H.isInternal.collectedBasis fun μ ↦ Module.Free.chooseBasis K (H.piece μ)
+  have hb := G.isInternal.collectedBasis_mem fun μ ↦ Module.Free.chooseBasis K (G.piece μ)
+  have hc := H.isInternal.collectedBasis_mem fun μ ↦ Module.Free.chooseBasis K (H.piece μ)
+  have := Module.Finite.finite_basis b
+  have := Module.Finite.finite_basis c
+  have := Fintype.ofFinite (Σ μ, Module.Free.ChooseBasisIndex K (G.piece μ))
+  have := Fintype.ofFinite (Σ μ, Module.Free.ChooseBasisIndex K (H.piece μ))
+  rw [(G.tensorProduct H).formalCharacter_eq_sum_of_basis (b.tensorProduct c)
+      (fun ab ↦ ab.1.1 + ab.2.1) (basis_tensorProduct_mem_tensorProduct G H hb hc),
+    G.formalCharacter_eq_sum_of_basis b Sigma.fst hb,
+    H.formalCharacter_eq_sum_of_basis c Sigma.fst hc, Finset.sum_mul_sum,
+    ← Finset.univ_product_univ, Finset.sum_product]
+  simp
+
+end TensorProduct
+
+/-- **The graded dimension of a tensor product is the product of the graded dimensions**, for
+finite-dimensional graded vector spaces. -/
+theorem gradedDimension_tensorProduct {M N : Type*} [Field K] [AddCommGroup M] [Module K M]
+    [Module.Finite K M] [AddCommGroup N] [Module K N] [Module.Finite K N]
+    (G : InternalGrading K M ℤ) (H : InternalGrading K N ℤ) :
+    gradedDimension K (fun p ↦ (G.tensorProduct H).piece p)
+        (G.tensorProduct H).hasFiniteLaurentSupport =
+      gradedDimension K (fun p ↦ G.piece p) G.hasFiniteLaurentSupport *
+        gradedDimension K (fun p ↦ H.piece p) H.hasFiniteLaurentSupport := by
+  rw [gradedDimension_eq_formalCharacter, gradedDimension_eq_formalCharacter,
+    gradedDimension_eq_formalCharacter, formalCharacter_tensorProduct]
+
+section Dual
+
+variable {M : Type*} [CommSemiring K] [Nontrivial K] [AddCommMonoid M] [Module K M]
+  [Module.Finite K M] [Module.Projective K M] [AddGroup X]
+
+/-- **The formal character of the graded dual** of a finite projective graded module with free
+pieces is obtained by negating the degrees: the functionals of degree `μ` are supported on the
+piece of degree `-μ`. -/
+@[simp]
+theorem formalCharacter_dual (G : InternalGrading K M X) [∀ μ, Module.Free K (G.piece μ)]
+    (hD : {μ | G.dualPiece μ ≠ ⊥}.Finite) :
+    (G.dual hD).formalCharacter = G.formalCharacter.mapDomain Neg.neg := by
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ ?_)
+  obtain ⟨ν, rfl⟩ := neg_surjective μ
+  have := G.moduleFinite_piece ν
+  rw [AddMonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_apply_of_injective neg_injective,
+    formalCharacter_coeff, formalCharacter_coeff, dual_piece, (G.dualPieceEquiv _).finrank_eq,
+    neg_neg, ← (Module.Free.chooseBasis K (G.piece ν)).toDualEquiv.finrank_eq]
+
+end Dual
 
 end TauCeti.InternalGrading

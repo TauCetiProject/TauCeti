@@ -48,6 +48,10 @@ motion, two such versions have indistinguishable integrals, by
   indistinguishable progressive process, and its initial value by an almost surely equal one.
 * `TauCeti.Probability.IsStrongSolution.mono_filtration`: a strong solution relative to `ℱ` is one
   relative to every larger filtration.
+* `TauCeti.Probability.IsStrongSolution.congr_driver`: the driving process may be replaced by a
+  modification.
+* `TauCeti.Probability.IsStrongSolution.mono_ac`: a strong solution is one under every finite
+  absolutely continuous measure.
 * `TauCeti.Probability.isStrongSolution_zero_diffusion`: for `σ = 0`, a progressive process with
   almost surely continuous paths which solves `X t = ξ + ∫₀ᵗ b(s, X s) ds` path by path is a strong
   solution, whatever the driving process.
@@ -174,6 +178,28 @@ theorem mono_filtration {𝒢 : Filtration ℝ≥0 mΩ} (hX : IsStrongSolution �
   exists_isItoIntegral := by
     obtain ⟨H, I, hI, hH, heq⟩ := hX.exists_isItoIntegral
     exact ⟨H, I, hI.mono_filtration hle, hH, heq⟩
+
+/-- Replacing the driving process by a modification preserves strong solutions. -/
+theorem congr_driver {V : ℝ≥0 → Ω → ℝ} (hX : IsStrongSolution ℱ P W b σ ξ X)
+    (hWV : ∀ t, W t =ᵐ[P] V t) : IsStrongSolution ℱ P V b σ ξ X where
+  __ := hX
+  exists_isItoIntegral := by
+    obtain ⟨H, I, hI, hH, heq⟩ := hX.exists_isItoIntegral
+    exact ⟨H, I, hI.congr_integrator hWV, hH, heq⟩
+
+/-- A strong solution under an s-finite measure `P` is a strong solution under every
+finite measure which is absolutely continuous with respect to `P`. -/
+theorem mono_ac [SFinite P] {Q : Measure Ω} [IsFiniteMeasure Q]
+    (hX : IsStrongSolution ℱ P W b σ ξ X) (hQP : Q ≪ P) : IsStrongSolution ℱ Q W b σ ξ X where
+  measurable_drift := hX.measurable_drift
+  measurable_diffusion := hX.measurable_diffusion
+  isStronglyProgressive := hX.isStronglyProgressive
+  ae_continuous := hQP.ae_le hX.ae_continuous
+  ae_integrable_drift := hQP.ae_le hX.ae_integrable_drift
+  exists_isItoIntegral := by
+    obtain ⟨H, I, hI, hH, heq⟩ := hX.exists_isItoIntegral
+    exact ⟨H, I, hI.mono_ac hQP, fun T ↦ (Measure.AbsolutelyContinuous.rfl.prod hQP).ae_le (hH T),
+      hQP.ae_le heq⟩
 
 end IsStrongSolution
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.BigOperators.ZPow
@@ -41,6 +42,9 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
   coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_comp_sort_of_mem_doubleCoset`: the exponents of an
   element of the double coset of `diag(π^a)` are the entries of `a` in increasing order.
+* `Matrix.GeneralLinearGroup.apply_eq_apply_diagGL_zpow_cartanExponents` and
+  `Matrix.GeneralLinearGroup.eq_of_apply_diagGL_zpow_eq`: a function which is bi-invariant under
+  `GLₙ(R)` is determined by its values at the matrices `diag(π^a)` with `a` monotone.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
@@ -131,6 +135,29 @@ theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
   exact ⟨x, y, hg⟩
+
+/-- **Cartan decomposition**: a function on `GLₙ(K)` which is bi-invariant under the image of
+`GLₙ(R)` takes the same value at `g` as at `diag(π^(g.cartanExponents R))`, for any uniformizer `ϖ`
+of `R` with image `π` in `Kˣ`. -/
+theorem apply_eq_apply_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {X : Type*} {f : GL (Fin n) K → X}
+    (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f) (g : GL (Fin n) K) :
+    f g = f (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i) := by
+  obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
+  conv_lhs => rw [hg, hf.mul_right _ ⟨y, rfl⟩, hf.mul_left _ ⟨x, rfl⟩]
+
+/-- A function on `GLₙ(K)` which is bi-invariant under the image of `GLₙ(R)` is determined by its
+values at the diagonal matrices `diag(π^a)` with `a` monotone, for any uniformizer `ϖ` of `R` with
+image `π` in `Kˣ`. -/
+theorem eq_of_apply_diagGL_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {X : Type*} {f f' : GL (Fin n) K → X}
+    (hf : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f)
+    (hf' : (map (n := Fin n) (algebraMap R K)).range.BiInvariant f')
+    (h : ∀ a : Fin n → ℤ, Monotone a → f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
+      f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)) : f = f' :=
+  funext fun g ↦ by
+    rw [apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ hf,
+      apply_eq_apply_diagGL_zpow_cartanExponents hϖ hπ hf', h _ (monotone_cartanExponents g)]
 
 private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =

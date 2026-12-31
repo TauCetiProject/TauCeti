@@ -20,8 +20,11 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 -- Non-public: the nonvanishing of `n` in `Kˢ` is used only inside a proof.
 import TauCeti.Algebra.Algebra.NatCast
--- Non-public: lifting a unit of `Kˢ` lying in `K` to a unit of `K` is used only inside a proof.
-import TauCeti.Algebra.Group.Units.Basic
+-- Non-public: that units of `K` are fixed by `G_K` is used only inside proofs.
+import TauCeti.Algebra.Algebra.Units.Action
+-- Non-public: that fixed units of `Kˢ` come from units of `K` is used only inside a proof.
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # The multiplicative coefficient modules of Galois cohomology
@@ -99,6 +102,8 @@ are strictly larger than `Kˣ`.
 * `IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast`,
   `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`: the trivialization of `μₙ` by
   `ζ` sends `k` to `ζ ^ k`, and its inverse sends `ζ ^ k` to `k`.
+* `IsPrimitiveRoot.mem_zmultiples_kummerCoeff`: a primitive `n`-th root of unity of `K` generates
+  `μₙ`.
 * `IsPrimitiveRoot.kummerCoeffTrivialization_pow`: the trivialization of `μₙ` by `ζ ^ u` is `u`
   times the one by `ζ`.
 * `TauCeti.smul_kummerCoeff_eq_self`: the action on `μₙ` is trivial when `K` contains a primitive
@@ -367,6 +372,13 @@ instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
     IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) :=
   isEmpty_zmodLinearEquiv_kummerCoeff Nat.cast_zero
 
+variable {K n} in
+/-- `(Kˢ)ˣ` is an `n`-divisible group when `n` is invertible in `K`: this is
+`TauCeti.unitsCoeffPow_surjective` in additive notation. -/
+theorem nsmul_unitsCoeff_surjective (hn : IsUnit (n : K)) :
+    Function.Surjective fun x : UnitsCoeff K ↦ n • x := by
+  simpa only [← unitsCoeffPow_eq_nsmul] using unitsCoeffPow_surjective K n hn
+
 /-- **The Kummer sequence** `1 → μₙ → (Kˢ)ˣ → (Kˢ)ˣ → 1` of discrete `G_K`-modules, for `n`
 invertible in `K` (NSW (6.2.1)). It is the datum the long exact sequence of continuous cohomology
 is applied to, and its degree-zero connecting map is the Kummer map. -/
@@ -403,37 +415,32 @@ theorem kummerShortExact_proj (hn : IsUnit (n : K)) :
 
 variable {K}
 
-/-- A unit of the base field is fixed by the absolute Galois group after mapping into the
-separable closure. -/
-theorem smul_units_map_algebraMap (g : AbsoluteGaloisGroup K) (a : Kˣ) :
-    g • Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a =
-      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a :=
-  Units.ext (AlgEquiv.commutes g (a : K))
+/-- A unit of `Kˢ` is fixed by `g ∈ G_K` in the coefficient module `(Kˢ)ˣ` exactly when it is fixed
+as an element of `Kˢ`. -/
+theorem unitsCoeff_smul_eq_self_iff {g : AbsoluteGaloisGroup K} {x : UnitsCoeff K} :
+    g • x = x ↔ g ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = x.toMul := by
+  rw [← AlgEquiv.coe_toMul_smul, Units.val_inj, Additive.toMul.injective.eq_iff]
+
+/-- If `g x / x` is an `n`-th root of unity, then `g` fixes `x ^ n`. -/
+theorem smul_nsmul_eq_self_of_smul_sub_eq_kummerCoeffIncl {n : ℕ} {g : AbsoluteGaloisGroup K}
+    {x : UnitsCoeff K} {ζ : KummerCoeff K n} (h : g • x - x = kummerCoeffIncl K n ζ) :
+    g • n • x = n • x := by
+  rw [← sub_eq_zero, smul_comm, ← nsmul_sub, h, ← map_nsmul, ZModModule.char_nsmul_eq_zero,
+    map_zero]
 
 /-- **A unit of `Kˢ` fixed by the whole Galois group comes from `Kˣ`.** This is the fixed-field
-theorem for the separable closure read on units: `InfiniteGalois.mem_range_algebraMap_iff_fixed`
-supplies a base-field preimage of the unit, and `TauCeti.mem_range_iff_exists_units_map_eq`
-promotes it to a unit of `K`. -/
+theorem for the separable closure read on units
+(`TauCeti.Algebra.IsInvariant.exists_unitsMap_eq`). -/
 theorem mem_H0_unitsCoeff_iff {u : UnitsCoeff K} :
     u ∈ H0 (AbsoluteGaloisGroup K) (UnitsCoeff K) ↔
       ∃ a : Kˣ, Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a = u.toMul := by
   rw [FixedPoints.mem_addSubgroup]
   refine ⟨fun hu => ?_, ?_⟩
-  · -- The unit is fixed, so it comes from the base field.
-    have hfixU : ∀ σ : AbsoluteGaloisGroup K,
-        Units.map (σ : SeparableClosure K →* SeparableClosure K) u.toMul = u.toMul :=
-      fun σ => by simpa using congrArg Additive.toMul (hu σ)
-    have hfix : ∀ σ : AbsoluteGaloisGroup K,
-        σ ((u.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
-          ((u.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) :=
-      fun σ => congrArg Units.val (hfixU σ)
-    obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
-    exact (mem_range_iff_exists_units_map_eq (algebraMap K (SeparableClosure K)) u.toMul).mp
-      ⟨a, ha⟩
+  · exact Algebra.IsInvariant.exists_unitsMap_eq (G := AbsoluteGaloisGroup K) fun σ ↦ by
+      simpa using congrArg (fun v : UnitsCoeff K ↦ (v.toMul : SeparableClosure K)) (hu σ)
   · rintro ⟨a, ha⟩ σ
     refine Additive.toMul.injective ?_
-    rw [Additive.toMul_smul, ← ha]
-    exact smul_units_map_algebraMap σ a
+    rw [Additive.toMul_smul, ← ha, RingHom.toMonoidHom_eq_coe, AlgEquiv.smul_units_map_algebraMap]
 
 variable (K)
 
@@ -487,7 +494,7 @@ theorem mem_H0_kummerCoeff_iff {x : KummerCoeff K n} :
     apply Additive.toMul.injective
     apply Subtype.ext
     simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, ← ha]
-    exact smul_units_map_algebraMap σ a
+    exact Units.ext (by simp)
 
 variable (K)
 
@@ -677,6 +684,17 @@ theorem _root_.IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow {
     hζ.kummerCoeffTrivialization.symm x = k := by
   rw [LinearEquiv.symm_apply_eq]
   exact KummerCoeff.ext (hx.trans (hζ.coe_toMul_kummerCoeffTrivialization_intCast k).symm)
+
+include hζ in
+/-- A primitive `n`-th root of unity `ζ ∈ K` generates `μₙ`: every element is a multiple of the
+element `g` with value `ζ`. -/
+theorem _root_.IsPrimitiveRoot.mem_zmultiples_kummerCoeff {g : KummerCoeff K n}
+    (hg : ((g.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      algebraMap K (SeparableClosure K) ζ) (x : KummerCoeff K n) :
+    x ∈ AddSubgroup.zmultiples g := by
+  have h : IsPrimitiveRoot (g.toMul : (SeparableClosure K)ˣ) n := IsPrimitiveRoot.coe_units_iff.1
+    (hg ▸ hζ.map_of_injective (algebraMap K (SeparableClosure K)).injective)
+  exact h.mem_zmultiples_ofMul_of_isCyclic x
 
 /-- For a unit `u` of `ℤ/n` represented by `k`, the trivialization of `μₙ` attached to `ζ ^ k` is
 `u` times the one attached to `ζ`. -/

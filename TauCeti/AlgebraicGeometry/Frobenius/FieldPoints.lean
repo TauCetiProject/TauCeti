@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
+public import TauCeti.Algebra.AlgebraicGroup.Frobenius.FiniteField
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
+import TauCeti.AlgebraicGeometry.Frobenius.Affine
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
@@ -24,6 +27,10 @@ Mathlib's arithmetic Frobenius automorphism. This identifies its inverse on geom
 More generally, for a finite extension `E` of `k` of degree `n` embedded in a field `Ω`, the
 points over `E` are recovered inside the points over `Ω` as the fixed points of the `n`-th power
 of the `q`-power Frobenius.
+
+For the spectrum of a bialgebra `H` over `k`, whose points are the algebra maps out of `H`, the
+scheme Frobenius corresponds to `TauCeti.FiniteField.frobeniusPoints`
+(`TauCeti.FiniteField.mapMulEquiv_frobeniusPoints`).
 -/
 
 public section
@@ -115,3 +122,27 @@ theorem exists_toUnit_comp_eq_iff_qPowerFrobeniusOver_comp_eq
     exact ⟨Over.homMk y.left (by simp), Over.OverMorphism.ext (by simpa using hy)⟩
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.FiniteField
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
+open scoped CategoryTheory.MonObj
+
+/-- **The two Frobenius maps on points agree.** Under the identification of the `K`-points of a
+bialgebra `H` over a finite field `k` with the morphisms `Spec K ⟶ Spec H` over `k`, the Frobenius
+`frobeniusPoints k 1` is precomposition with the `q`-power Frobenius of `Spec K`. -/
+theorem mapMulEquiv_frobeniusPoints {k : Type u} [Field k] [Fintype k] {p a : ℕ} [Fact p.Prime]
+    [CharP k p] (ha : Nat.card k = p ^ a) {H : Type u} [CommRing H] [_root_.Bialgebra k H]
+    {K : Type u} [CommRing K] [Algebra k K] (x : WithConv (H →ₐ[k] K)) :
+    Spec.mapMulEquiv (frobeniusPoints k 1 x) =
+      qPowerFrobeniusOver k a ha _ ≫ Spec.mapMulEquiv x := by
+  have hF : (Spec.map (CommRingCat.ofHom
+      (_root_.FiniteField.frobeniusAlgHom k K ^ 1).toRingHom)).asOver (Spec (.of k)) =
+        qPowerFrobeniusOver k a ha _ := by
+    rw [pow_one]
+    -- The object `(Spec K).asOver (Spec k)` is `Over.mk (Spec.algebraMap k K)` by definition.
+    exact Over.OverMorphism.ext ((TauCeti.AlgebraicGeometry.specOverMap_left _).symm.trans
+      congr(($(qPowerFrobeniusOver_eq_specOverMap ha K)).left).symm)
+  rw [frobeniusPoints_eq_mapValue, ← CommHopfAlgCat.specMap_comp_mapMulEquiv, hF]
+
+end TauCeti.FiniteField

@@ -331,8 +331,8 @@ private theorem isIso_homologyMap_sphereCubePairToLoopPair (k : Type) [CommRing 
   have := TopCat.isIso_singularHomologyMap_cellPullbackPairMap univ
     (IsHurewiczFibration.mem_serreFibrations (p := p)
       (MoorePathFrom.isHurewiczFibration_endpoint.{0} b)) k (m + 2) n
-  have := TopPair.isIso_homologyMap_cubicalChainComplexMap_of_isIso (k := k)
-    (TopCat.cellPullbackPairMap p univ (m + 2)) n
+  have := (TopPair.isIso_homologyMap_cubicalChainComplexMap_iff k
+    (TopCat.cellPullbackPairMap p univ (m + 2)) n).2 inferInstance
   rw [hfac, TopPair.cubicalChainComplexMap_comp, TopPair.cubicalChainComplexMap_comp,
     TopPair.cubicalChainComplexMap_comp]
   simp only [homologyMap_comp]

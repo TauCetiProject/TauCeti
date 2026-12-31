@@ -18,8 +18,10 @@ import TauCeti.Topology.Sets.OuterInnerLimit
 
 For a nonempty set in a pseudometric space, the extended distance `Metric.infEDist x S` equals
 `ENNReal.ofReal t` for some `t ≥ 0` exactly when the real distance `Metric.infDist x S` equals `t`
-(`Metric.infEDist_eq_ofReal_iff`). For any two sets `S` and `T` in a pseudometric space, the real
-infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
+(`Metric.infEDist_eq_ofReal_iff`), and the first is less than `ENNReal.ofReal r` exactly when the
+second is less than `r` (`Metric.infEDist_lt_ofReal_iff`). For any two sets `S` and `T` in a
+pseudometric space, the real infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with
+`(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
 (`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
@@ -39,8 +41,10 @@ of the closure of `⋃ i, s i` to the sets `s i` tend to `0`
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
-(`Metric.tendsto_hausdorffEDist_of_tendsto_of_tendsto`). It also passes from sets `B i` approaching
-a totally bounded set `Z` to subsets `A i ⊆ B i` that approach each point of `Z`
+(`Metric.tendsto_hausdorffEDist_of_tendsto_of_tendsto`). If the distance to `A i` tends to zero at
+each point of a totally bounded set, it does so uniformly on that set
+(`TotallyBounded.eventually_forall_infEDist_lt`). Hausdorff convergence also passes from sets `B i`
+approaching a totally bounded set `Z` to subsets `A i ⊆ B i` that approach each point of `Z`
 (`TotallyBounded.tendsto_hausdorffEDist_of_tendsto_infEDist`). If sets `A i` approach a closed set
 `Z`, every limit of points `y i ∈ A i` lies in `Z` (`Metric.mem_of_tendsto_hausdorffEDist`). If they
 approach a compact set `Z`, points `y i ∈ A i` have a cluster point in `Z`
@@ -70,6 +74,11 @@ bound on the Hausdorff extended distance holds for every `K`, also `K = 0`
 (`LipschitzWith.hausdorffEDist_image_le_of_nonempty`). Between pseudometric
 spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
 `infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
+
+Let `K v` be compact sets and `C v` nonempty closed sets, for finitely many indices `v`. If the
+distance from each point `x ∈ K v` to `C v` is at most `r * infDist y (C w)` for some `w`, some
+`y ∈ K w` and some `r < 1`, then `K v ⊆ C v` for every `v`
+(`Metric.subset_of_forall_exists_infDist_le_mul`).
 
 A continuous map from a nonempty compact space into a pseudometric space has a nearest point to
 every point: some value of the map minimises the distance to it
@@ -102,6 +111,13 @@ open scoped ENNReal NNReal
 
 namespace Metric
 
+/-- Distance to a preimage under a surjective isometry equals distance to the original set
+from the image point. -/
+theorem infDist_preimage {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {f : X → Y} (hf : Isometry f) (hs : Function.Surjective f) {z : X} {s : Set Y} :
+    infDist z (f ⁻¹' s) = infDist (f z) s := by
+  rw [← infDist_image (x := z) (t := f ⁻¹' s) hf, Set.image_preimage_eq _ hs]
+
 /-- The distance from the center to a nonempty sphere is its radius. -/
 @[simp]
 theorem infDist_center_sphere {X : Type*} [PseudoMetricSpace X] {c : X} {r : ℝ}
@@ -121,6 +137,12 @@ theorem infEDist_eq_ofReal_iff {X : Type*} [PseudoMetricSpace X] {x : X} {S : Se
     rw [infDist, h, ENNReal.toReal_ofReal ht]
   · intro h
     rw [← h, infDist, ENNReal.ofReal_toReal (infEDist_ne_top hS)]
+
+/-- For a nonempty set in a pseudometric space, the extended distance to it is less than the real
+number `r` exactly when the real distance is. -/
+theorem infEDist_lt_ofReal_iff {X : Type*} [PseudoMetricSpace X] {x : X} {S : Set X} {r : ℝ}
+    (hS : S.Nonempty) : infEDist x S < ENNReal.ofReal r ↔ infDist x S < r :=
+  ENNReal.lt_ofReal_iff_toReal_lt (infEDist_ne_top hS)
 
 /-- For any subsets `S` and `T` of a pseudometric space, the infimum over `z ∈ S` of the ordinary
 distance `infDist z T` equals `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal` (evaluating to `0` on both
@@ -202,6 +224,30 @@ theorem _root_.IsOpen.infDist_compl_pos {X : Type*} [PseudoMetricSpace X] {s : S
     (hs : IsOpen s) (hne : sᶜ.Nonempty) {x : X} (hx : x ∈ s) : 0 < infDist x sᶜ :=
   (hs.isClosed_compl.notMem_iff_infDist_pos hne).1 fun h => h hx
 
+/-- Let `K v` be compact sets and `C v` nonempty closed sets, for finitely many indices `v`. Suppose
+that for each point `x ∈ K v` there are an index `w`, a point `y ∈ K w` and a number `r < 1` with
+`infDist x (C v) ≤ r * infDist y (C w)`. Then `K v ⊆ C v` for every `v`. -/
+theorem subset_of_forall_exists_infDist_le_mul {V X : Type*} [Finite V] [PseudoMetricSpace X]
+    {K C : V → Set X} (hK : ∀ v, IsCompact (K v)) (hC : ∀ v, IsClosed (C v))
+    (hne : ∀ v, (C v).Nonempty)
+    (h : ∀ v, ∀ x ∈ K v, ∃ w, ∃ y ∈ K w, ∃ r < (1 : ℝ), infDist x (C v) ≤ r * infDist y (C w))
+    (v : V) : K v ⊆ C v := by
+  intro z hz
+  by_contra hzC
+  -- Take a point `x u` whose distance to `C u` is the largest over all the sets `K w`.
+  have : Nonempty {w // (K w).Nonempty} := ⟨v, z, hz⟩
+  choose x hx hmax using fun w : {w // (K w).Nonempty} ↦
+    (hK w).exists_isMaxOn w.property (continuous_infDist_pt (C w)).continuousOn
+  obtain ⟨u, hu⟩ := Finite.exists_max fun w ↦ infDist (x w) (C w)
+  have hle (w : V) (y : X) (hy : y ∈ K w) : infDist y (C w) ≤ infDist (x u) (C u) :=
+    (hmax ⟨w, y, hy⟩ hy).trans (hu _)
+  have hpos := (((hC v).notMem_iff_infDist_pos (hne v)).1 hzC).trans_le (hle v z hz)
+  obtain ⟨w, y, hy, r, hr, hxy⟩ := h u (x u) (hx u)
+  rcases (infDist_nonneg (x := y) (s := C w)).eq_or_lt with h₀ | h₀
+  · rw [← h₀, mul_zero] at hxy
+    exact hxy.not_gt hpos
+  · exact ((hxy.trans_lt (mul_lt_of_lt_one_left h₀ hr)).trans_le (hle w y hy)).false
+
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
 /-- If sets `A i` approach `B i` and `B i` approach `Z` in the Hausdorff extended distance, then
@@ -213,6 +259,21 @@ theorem tendsto_hausdorffEDist_of_tendsto_of_tendsto {A B : ι → Set X} {Z : S
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using hAB.add hBZ)
     (fun _ ↦ zero_le) fun _ ↦ hausdorffEDist_triangle
 
+/-- If the extended distance from each single point of a totally bounded set `Z` to the sets `A i`
+tends to `0`, then it tends to `0` uniformly on `Z`. -/
+theorem _root_.TotallyBounded.eventually_forall_infEDist_lt {A : ι → Set X} {Z : Set X}
+    (hZ : TotallyBounded Z) (hA : ∀ z ∈ Z, Tendsto (fun i ↦ infEDist z (A i)) l (𝓝 0)) {ε : ℝ≥0∞}
+    (hε : 0 < ε) : ∀ᶠ i in l, ∀ z ∈ Z, infEDist z (A i) < ε := by
+  have hε2 := ENNReal.half_pos hε.ne'
+  -- `Z` is covered by finitely many balls about points of `Z`, which `A i` eventually approaches.
+  obtain ⟨t, htZ, ht, hZt⟩ := EMetric.totallyBounded_iff'.1 hZ _ hε2
+  filter_upwards [(eventually_all_finite ht).2 fun z hz ↦
+    (hA z (htZ hz)).eventually (gt_mem_nhds hε2)] with i hA z hz
+  obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.1 (hZt hz)
+  calc infEDist z (A i) ≤ infEDist y (A i) + edist z y := infEDist_le_infEDist_add_edist
+    _ < ε / 2 + ε / 2 := ENNReal.add_lt_add (hA y hy) (mem_eball.1 hzy)
+    _ = ε := ENNReal.add_halves ε
+
 /-- If sets `B i` approach a totally bounded set `Z` in the Hausdorff extended distance, then so do
 subsets `A i ⊆ B i` whose extended distance from each single point of `Z` tends to `0`. -/
 theorem _root_.TotallyBounded.tendsto_hausdorffEDist_of_tendsto_infEDist {A B : ι → Set X}
@@ -221,17 +282,10 @@ theorem _root_.TotallyBounded.tendsto_hausdorffEDist_of_tendsto_infEDist {A B : 
     (hA : ∀ z ∈ Z, Tendsto (fun i ↦ infEDist z (A i)) l (𝓝 0)) :
     Tendsto (fun i ↦ hausdorffEDist (A i) Z) l (𝓝 0) := by
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  have hε2 := ENNReal.half_pos hε.ne'
-  -- `Z` is covered by finitely many balls about points of `Z`, which `A i` eventually approaches.
-  obtain ⟨t, htZ, ht, hZt⟩ := EMetric.totallyBounded_iff'.1 hZ _ hε2
-  filter_upwards [hAB, hBZ.eventually (ge_mem_nhds hε), (eventually_all_finite ht).2 fun z hz ↦
-    (hA z (htZ hz)).eventually (ge_mem_nhds hε2)] with i hAB hBZ hA
-  refine hausdorffEDist_le_of_infEDist
-    (fun x hx ↦ (infEDist_le_hausdorffEDist_of_mem (hAB hx)).trans hBZ) fun z hz ↦ ?_
-  obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.1 (hZt hz)
-  calc infEDist z (A i) ≤ infEDist y (A i) + edist z y := infEDist_le_infEDist_add_edist
-    _ ≤ ε / 2 + ε / 2 := add_le_add (hA y hy) (mem_eball.1 hzy).le
-    _ = ε := ENNReal.add_halves ε
+  filter_upwards [hAB, hBZ.eventually (ge_mem_nhds hε), hZ.eventually_forall_infEDist_lt hA hε]
+    with i hAB hBZ hA
+  exact hausdorffEDist_le_of_infEDist
+    (fun x hx ↦ (infEDist_le_hausdorffEDist_of_mem (hAB hx)).trans hBZ) fun z hz ↦ (hA z hz).le
 
 /-- If sets `A i` approach a closed set `Z` in the Hausdorff extended distance, then every limit
 of points `y i ∈ A i` lies in `Z`. -/

@@ -9,9 +9,9 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import Mathlib.Analysis.CStarAlgebra.Hom
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.ContinuousMap.Star
-import Mathlib.Topology.Order.IntermediateValue
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import Mathlib.Topology.Path
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Idempotent
 
 /-!
 # Path algebras, homotopies of `⋆`-homomorphisms, and contractible C⋆-algebras
@@ -32,6 +32,8 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
   `NonUnitalStarAlgHom.Homotopy.eq_zero_of_isIdempotentElem`: homotopic `⋆`-homomorphisms into a
   non-unital normed ring vanish on the same idempotents, so a homotopy from `.id` to `0` forces
   every idempotent element to vanish.
+* `NonUnitalStarAlgHom.Homotopy.ofCocompactMap`: a proper homotopy between proper maps `X → Y`
+  gives a homotopy between the `⋆`-homomorphisms `C₀(Y, A) → C₀(X, A)` that they induce.
 * `TauCeti.StarHomotopyEquiv`: extensional homotopy equivalences between C⋆-algebras (`refl`,
   `symm`, `trans`), together with `StarAlgEquiv.toStarHomotopyEquiv`.
 * `TauCeti.IsContractibleCStarAlgebra`: contractibility of a C⋆-algebra (`id` homotopic to `0`),
@@ -46,6 +48,7 @@ instance from `Mathlib.Analysis.CStarAlgebra.ContinuousMap`). A homotopy between
 public section
 
 open Set Topology unitInterval
+open scoped ZeroAtInfty
 
 namespace NonUnitalStarAlgHom
 
@@ -323,6 +326,34 @@ end Homotopic
 
 end Homotopy
 
+section CocompactMap
+
+variable {X Y 𝕜 A : Type*} [TopologicalSpace X] [TopologicalSpace Y] [CommSemiring 𝕜]
+  [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A] [Module 𝕜 A] [ContinuousConstSMul 𝕜 A]
+  {g₀ g₁ : CocompactMap X Y}
+
+/-- **Proper homotopies.** A cocompact map `g : [0, 1] × X → Y` with ends `g₀, g₁ : X → Y` gives a
+homotopy from precomposition with `g₀` to precomposition with `g₁`, as `⋆`-homomorphisms
+`C₀(Y, A) → C₀(X, A)`. -/
+noncomputable def Homotopy.ofCocompactMap (g : CocompactMap (I × X) Y)
+    (h₀ : ∀ x, g (0, x) = g₀ x) (h₁ : ∀ x, g (1, x) = g₁ x) :
+    Homotopy (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom 𝕜 A g₀)
+      (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom 𝕜 A g₁) where
+  toHom := ((ContinuousMap.liftZeroAtInftyStarAlgEquiv 𝕜 I C₀(X, A)).symm.toNonUnitalStarAlgHom.comp
+    (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv 𝕜 I X A).symm.toNonUnitalStarAlgHom).comp
+      (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom 𝕜 A g)
+  toHom_apply_zero f := by ext x; simp [h₀]
+  toHom_apply_one f := by ext x; simp [h₁]
+
+/-- At time `t`, the homotopy given by a proper homotopy `g` is precomposition with `g(t, ·)`. -/
+@[simp]
+theorem Homotopy.ofCocompactMap_toHom_apply_apply (g : CocompactMap (I × X) Y)
+    (h₀ : ∀ x, g (0, x) = g₀ x) (h₁ : ∀ x, g (1, x) = g₁ x) (f : C₀(Y, A)) (t : I) (x : X) :
+    (Homotopy.ofCocompactMap (𝕜 := 𝕜) (A := A) g h₀ h₁).toHom f t x = f (g (t, x)) := by
+  simp [ofCocompactMap]
+
+end CocompactMap
+
 section NormedIdempotent
 
 /-- Homotopic `⋆`-homomorphisms into a non-unital normed ring vanish on the same idempotent
@@ -336,20 +367,10 @@ theorem Homotopy.apply_eq_zero_iff_of_isIdempotentElem {𝕜 A B : Type*} [Monoi
   suffices hfwd : ∀ {ψ₀ ψ₁ : A →⋆ₙₐ[𝕜] B}, Homotopy ψ₀ ψ₁ → ψ₀ e = 0 → ψ₁ e = 0 from
     ⟨hfwd H, hfwd H.symm⟩
   intro ψ₀ ψ₁ H' h0
-  by_contra h1
-  -- The norm of the path of idempotents `t ↦ H'.eval t e` never takes the value `2⁻¹`,
-  -- but it is continuous and runs from `0` to a value at least `1`.
-  have hone : 1 ≤ ‖H'.toHom e 1‖ := by
-    simpa only [Homotopy.toHom_apply_one] using (he.map ψ₁).one_le_norm_iff.2 h1
-  obtain ⟨t, ht : ‖H'.toHom e t‖ = 2⁻¹⟩ : (2⁻¹ : ℝ) ∈ Set.range fun t : I => ‖H'.toHom e t‖ :=
-    intermediate_value_univ (0 : I) (1 : I) (H'.toHom e).continuous.norm
-      ⟨by simp [h0], (by norm_num : (2⁻¹ : ℝ) ≤ 1).trans hone⟩
-  have hne : H'.eval t e ≠ 0 := by
-    rw [Homotopy.eval_apply, ← norm_ne_zero_iff, ht]
-    norm_num
-  have hle := (he.map (H'.eval t)).one_le_norm_iff.2 hne
-  rw [Homotopy.eval_apply, ht] at hle
-  norm_num at hle
+  have h := (H'.toHom e).continuous.eq_zero_of_isIdempotentElem
+    (fun t ↦ by simpa only [Homotopy.eval_apply] using he.map (H'.eval t))
+    ((H'.toHom_apply_zero e).trans h0) 1
+  rwa [Homotopy.toHom_apply_one] at h
 
 /-- In any non-unital normed `⋆`-algebra, a homotopy from the identity homomorphism to `0` forces
 every idempotent element to vanish. -/

@@ -10,14 +10,21 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
+public import Mathlib.Topology.Instances.AddCircle.Defs
+public import Mathlib.Topology.UnitInterval
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.Normed.MulAction
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.ToIntervalMod
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
-# Bounds of continuous periodic functions on the real line
+# Bounds and limits of periodic functions on the real line
 
 A family `f t x`, periodic in the real parameter `t` with a nonzero period and jointly continuous
 in `(t, x)` with `x` in a compact space, is bounded
@@ -41,6 +48,23 @@ A function `f` into `ℝ` or `ℂ` with `f (x + c) = s f x + a P x`, where `P (x
 `‖s‖ = 1`, `a ≠ 0` and `P ≠ 0`, grows linearly and is unbounded
 (`Function.not_isBounded_range_of_forall_add_eq_mul_add`); this is the behaviour of the
 non-Floquet solutions when the multiplier is repeated.
+
+Let `f : α × ℝ → X` be periodic of a period `c > 0` in the real variable, such as a map of a
+cylinder read in coordinates `(s, t)` with an angular coordinate `t`. If `f` converges along `l` at
+every angle `t ∈ [0, c]` within `[0, c]`, to `L t` for a `c`-periodic `L`, then it converges at
+every angle `t ∈ ℝ` (`TauCeti.tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc`). A
+property of the points `(a, t)` which is `c`-periodic in `t` and holds eventually near every
+`(a, t)` with `t ∈ [0, c]`, as `a` runs along `l`, eventually holds for all `t` at once
+(`TauCeti.eventually_forall_of_periodic_of_forall_eventually_prod_nhds`). Likewise such a
+property that eventually holds for all `t ∈ [0, c]` eventually holds for all `t`
+(`TauCeti.eventually_forall_of_periodic_of_forall_mem_Icc`). If `f (a, t)` converges to
+`L t` at every angle `t ∈ [0, c]` within `[0, c]`, for any `L`, then eventually along `l` the points
+`(t, f (a, t))` of `AddCircle c × X` lie in any given open set containing the graph of `L` over
+`[0, c]`, for all angles `t` at once
+(`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`).
+
+A `1`-periodic function on `ℝ`, such as a loop read as a periodic curve, is determined by its
+values on the unit interval `I` (`Function.Periodic.eq_of_forall_unitInterval`).
 -/
 
 public section
@@ -209,4 +233,96 @@ theorem not_isBounded_range_of_forall_add_eq_mul_add {A 𝕜 : Type*} [AddMonoid
   push_cast at hle
   linarith
 
+/-- Two `1`-periodic functions on `ℝ` which agree on `[0, 1]` are equal. -/
+theorem Periodic.eq_of_forall_unitInterval {X : Type*} {f g : ℝ → X} (hf : Periodic f 1)
+    (hg : Periodic g 1) (h : ∀ t : unitInterval, f t = g t) : f = g :=
+  hf.eq_of_eqOn_Ico hg one_pos 0 fun t ht ↦ h ⟨t, ht.1, by linarith [ht.2]⟩
+
 end Function
+
+namespace TauCeti
+
+open Function
+
+variable {α : Type*} {l : Filter α}
+
+/-- **Limits of maps periodic in an angular variable.** Let `f : α × ℝ → X` be periodic of a
+period `c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
+`[0, c]`, to `L t` for a `c`-periodic `L`, then it converges along `l` at every angle `t ∈ ℝ`,
+without restriction. -/
+theorem tendsto_prod_nhds_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*} [TopologicalSpace X]
+    {c : ℝ} (hc : 0 < c) {f : α × ℝ → X} (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) {L : ℝ → X}
+    (hL : Periodic L c) (h : ∀ t ∈ Icc (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝[Icc 0 c] t) (𝓝 (L t)))
+    (t : ℝ) : Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
+  -- Translating the angle by a multiple of the period changes neither `f` nor `L`.
+  have hshift (k : ℤ) {g g' : Filter ℝ} {y : X} (hg : Tendsto (· + k • c) g g')
+      (hy : Tendsto f (l ×ˢ g') (𝓝 y)) : Tendsto f (l ×ˢ g) (𝓝 y) :=
+    (hy.comp (tendsto_id.prodMap hg)).congr fun ⟨a, s⟩ ↦ (hf a).zsmul k s
+  -- First at the angles in `[0, c)`; at `0`, the angles below `0` are read near `c`.
+  have hIco : ∀ t ∈ Ico (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝 t) (𝓝 (L t)) := by
+    intro t ht
+    rcases ht.1.eq_or_lt with rfl | h0
+    · rw [← nhdsLE_sup_nhdsGE, prod_sup, ← nhdsWithin_Icc_eq_nhdsGE hc]
+      refine Tendsto.sup ?_ (h 0 ⟨le_rfl, hc.le⟩)
+      have hc' := h c ⟨hc.le, le_rfl⟩
+      rw [nhdsWithin_Icc_eq_nhdsLE hc, show L c = L 0 by simpa using hL 0] at hc'
+      refine hshift 1 (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_) hc'
+      · simpa using ((tendsto_id (x := 𝓝 (0 : ℝ))).add_const c).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with s hs
+        simpa using hs
+    · rw [← nhdsWithin_eq_nhds.2 (Icc_mem_nhds h0 ht.2)]
+      exact h t (Ico_subset_Icc_self ht)
+  -- Then at every angle, by translating it into `[0, c)`.
+  have hfr := hIco (toIcoMod hc 0 t) (toIcoMod_mem_Ico' hc t)
+  rw [← self_sub_toIcoDiv_zsmul, hL.sub_zsmul_eq] at hfr
+  refine hshift (-toIcoDiv hc 0 t) ?_ hfr
+  simpa only [id, neg_zsmul, ← sub_eq_add_neg] using
+    (tendsto_id (x := 𝓝 t)).sub_const (toIcoDiv hc 0 t • c)
+
+/-- **Estimates in an angular variable.** Let `p a t` be a property of `a : α` and of an angle
+`t : ℝ` which is periodic of a period `c > 0` in `t`. If eventually along `l` it holds at every
+angle `t ∈ [0, c]`, then eventually along `l` it holds at every angle `t ∈ ℝ`. The property is
+curried, so that it can be read off a hypothesis `h` such as an estimate `‖f (a, t) - g t‖ ≤ b a`.
+-/
+theorem eventually_forall_of_periodic_of_forall_mem_Icc {c : ℝ} (hc : 0 < c)
+    {p : α → ℝ → Prop} (hp : ∀ a, Periodic (p a) c)
+    (h : ∀ᶠ a in l, ∀ t ∈ Icc (0 : ℝ) c, p a t) : ∀ᶠ a in l, ∀ t, p a t :=
+  h.mono fun a ha t ↦ by
+    obtain ⟨s, hs, hts⟩ := (hp a).exists_mem_Ico₀ hc t
+    exact hts ▸ ha s (Ico_subset_Icc_self hs)
+
+/-- **Uniformity in an angular variable.** Let `p` be a property of the points `(a, t)` of
+`α × ℝ` which is periodic of a period `c > 0` in `t`. If for every `t ∈ [0, c]` it holds near
+`(a, t)` as `a` runs along `l`, then eventually along `l` it holds at all angles `t` at once. -/
+theorem eventually_forall_of_periodic_of_forall_eventually_prod_nhds {c : ℝ} (hc : 0 < c)
+    {p : α × ℝ → Prop} (hp : ∀ a, Periodic (fun t ↦ p (a, t)) c)
+    (h : ∀ t ∈ Icc (0 : ℝ) c, ∀ᶠ z in l ×ˢ 𝓝 t, p z) : ∀ᶠ a in l, ∀ t, p (a, t) := by
+  have hK : ∀ᶠ z in l ×ˢ 𝓟 (Icc (0 : ℝ) c), p z :=
+    prod_mono le_rfl principal_le_nhdsSet (isCompact_Icc.mem_prod_nhdsSet_of_forall h)
+  exact eventually_forall_of_periodic_of_forall_mem_Icc hc hp (eventually_prod_principal_iff.1 hK)
+
+/-- **Uniform closeness to the graph of a limit.** Let `f : α × ℝ → X` be periodic of a period
+`c > 0` in the real variable. If at every angle `t ∈ [0, c]` it converges along `l`, within
+`[0, c]`, to `L t`, then eventually along `l` the points `(t, f (a, t))` of `AddCircle c × X` lie in
+any given open set `W` containing the points `(t, L t)`, `t ∈ [0, c]`, for all angles `t ∈ ℝ` at
+once. -/
+theorem eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc {X : Type*}
+    [TopologicalSpace X] {c : ℝ} (hc : 0 < c) {f : α × ℝ → X}
+    (hf : ∀ a, Periodic (fun t ↦ f (a, t)) c) {L : ℝ → X}
+    (h : ∀ t ∈ Icc (0 : ℝ) c, Tendsto f (l ×ˢ 𝓝[Icc 0 c] t) (𝓝 (L t)))
+    {W : Set (AddCircle c × X)} (hW : IsOpen W)
+    (hLW : ∀ t ∈ Icc (0 : ℝ) c, ((t : AddCircle c), L t) ∈ W) :
+    ∀ᶠ a in l, ∀ t : ℝ, ((t : AddCircle c), f (a, t)) ∈ W := by
+  have hK := isCompact_Icc.eventually_forall_mem_of_tendsto_prod_nhdsWithin
+    (f := fun a (t : ℝ) ↦ ((t : AddCircle c), f (a, t)))
+    (g := fun t : ℝ ↦ ((t : AddCircle c), L t)) hW
+    (fun t ht ↦ (((AddCircle.continuous_mk' c).tendsto t).comp
+      (tendsto_snd.mono_right nhdsWithin_le_nhds)).prodMk_nhds (h t ht)) hLW
+  filter_upwards [hK] with a ha t
+  -- Both coordinates have period `c` in the angle, so the angle can be taken in `[0, c)`.
+  have hper : Periodic (fun t : ℝ ↦ ((t : AddCircle c), f (a, t))) c :=
+    fun t ↦ Prod.ext (AddCircle.coe_add_period c t) (hf a t)
+  obtain ⟨s, hs, hts⟩ := hper.exists_mem_Ico₀ hc t
+  exact hts ▸ ha s (Ico_subset_Icc_self hs)
+
+end TauCeti

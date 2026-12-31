@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
+public import Mathlib.GroupTheory.Generators
 import Mathlib.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -14,10 +15,15 @@ import Mathlib.GroupTheory.FreeGroup.Reduce
 
 Elementary consequences of the universal property of a free basis `b : FreeGroupBasis ι H`.
 
+A free basis can also be given as a generating family `P : Group.Generators G ι` for which `P.lift`
+is injective. Such a family defines an isomorphism from the free group to `G`.
+
 ## Main definitions
 
 * `FreeGroupBasis.mulAutEquiv`: the automorphisms of `H` correspond to the free bases of `H`
   indexed by `ι`, via `γ ↦ b.map γ`.
+* `Group.Generators.mulEquivOfLiftInjective`: the isomorphism from the free group that a generating
+  family with injective `P.lift` defines.
 
 ## Main results
 
@@ -119,3 +125,32 @@ theorem mulAutEquiv_symm_apply_apply (b c : FreeGroupBasis ι H) (i : ι) :
   simp [mulAutEquiv_symm_apply, MulEquiv.symm_apply_eq]
 
 end FreeGroupBasis
+
+namespace Group.Generators
+
+variable {G ι : Type*} [Group G]
+
+/-- The isomorphism from the free group to `G` defined by a free basis `P` of `G`, that is, by a
+generating family for which `P.lift` is injective. -/
+noncomputable def mulEquivOfLiftInjective (P : Generators G ι) (hP : Function.Injective P.lift) :
+    FreeGroup ι ≃* G :=
+  .ofBijective P.lift ⟨hP, P.lift_surjective⟩
+
+@[simp]
+theorem mulEquivOfLiftInjective_apply (P : Generators G ι) (hP : Function.Injective P.lift)
+    (w : FreeGroup ι) : P.mulEquivOfLiftInjective hP w = P.lift w :=
+  (rfl)
+
+@[simp]
+theorem mulEquivOfLiftInjective_symm_lift (P : Generators G ι) (hP : Function.Injective P.lift)
+    (w : FreeGroup ι) : (P.mulEquivOfLiftInjective hP).symm (P.lift w) = w := by
+  simp [MulEquiv.symm_apply_eq]
+
+/-- The inverse of the isomorphism defined by a free basis sends each basis element to the
+corresponding free generator. -/
+@[simp]
+theorem mulEquivOfLiftInjective_symm_val (P : Generators G ι) (hP : Function.Injective P.lift)
+    (i : ι) : (P.mulEquivOfLiftInjective hP).symm (P.val i) = .of i := by
+  simp [MulEquiv.symm_apply_eq]
+
+end Group.Generators

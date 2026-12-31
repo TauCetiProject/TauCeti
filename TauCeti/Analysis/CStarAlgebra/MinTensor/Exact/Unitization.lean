@@ -18,8 +18,8 @@ Both directions rest on the split extension `0 → A → A⁺ → ℂ → 0`. Wr
 inclusion and `e = Unitization.starMap 0 : A⁺ → A⁺`, `(r, a) ↦ (r, 0)`, for the idempotent star
 homomorphism through `ℂ`. For every C*-algebra `B` and every `x ∈ A⁺ ⊗min B`, the element
 `x - (e ⊗ 1) x` lies in the image of `A ⊗min B`
-(`TauCeti.MinTensorProduct.sub_map_starMap_zero_mem_range`): on elementary tensors
-`a ⊗ b - e(a) ⊗ b = ι(a.snd) ⊗ b`, and the image of `A ⊗min B` is closed. So the kernel of
+(`TauCeti.MinTensorProduct.sub_map_starMap_zero_mem_range`), as for every split extension
+(`TauCeti.MinTensorProduct.sub_map_comp_mem_range`). So the kernel of
 `e ⊗ 1` is the image of `A ⊗min B`
 (`TauCeti.MinTensorProduct.map_starMap_zero_eq_zero_iff_mem_range`), and `A⁺ ⊗min B` is the sum
 of this image and the image of `ℂ ⊗min B`.
@@ -64,24 +64,10 @@ theorem sub_map_starMap_zero_mem_range (x : MinTensorProduct (Unitization ℂ A)
     x - map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)).toNonUnitalStarAlgHom
         (NonUnitalStarAlgHom.id ℂ B) x ∈
       Set.range (map (Unitization.inrNonUnitalStarAlgHom ℂ A) (NonUnitalStarAlgHom.id ℂ B)) := by
-  induction x using CStarTensorProduct.induction_on with
-  | hp =>
-    exact (NonUnitalStarAlgHom.isClosed_setRange _).preimage
-      (continuous_id.sub (map_continuous _))
-  | ih t =>
-    induction t using TensorProduct.inductionOn with
-    | tmul a b =>
-      refine ⟨of _ (a.snd ⊗ₜ b), ?_⟩
-      rw [map_of_tmul, map_of_tmul, ← map_sub, NonUnitalStarAlgHom.coe_id, id_eq,
-        ← TensorProduct.sub_tmul]
-      congr 2
-      ext <;> simp
-    | add t t' ht ht' =>
-      obtain ⟨u, hu⟩ := ht
-      obtain ⟨u', hu'⟩ := ht'
-      refine ⟨u + u', ?_⟩
-      simp only [map_add, hu, hu']
-      abel
+  rw [← Unitization.ofId_comp_fstStarAlgHom]
+  exact sub_map_comp_mem_range
+    (fun a ↦ (Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A a).1)
+    (Unitization.fstStarAlgHom_comp_ofId ℂ A) x
 
 /-- The kernel of `e ⊗ 1` on `A⁺ ⊗min B` is the image of `A ⊗min B`, where
 `e = Unitization.starMap 0` is the star homomorphism `(r, a) ↦ (r, 0)` of `A⁺`. -/
@@ -148,8 +134,7 @@ instance IsExact.unitization [IsExact.{w} A] : IsExact.{w} (Unitization ℂ A) :
     rw [← map_id_map_comm, hx, map_zero]
   obtain ⟨w', hw'⟩ := ((IsNuclear.isExact.{w} (A := ℂ)).exact_map B J _).1 hqw
   refine ⟨map ι (NonUnitalStarAlgHom.id ℂ J) z' + map υ (NonUnitalStarAlgHom.id ℂ J) w', ?_⟩
-  have hυε : υ.comp ε = e := NonUnitalStarAlgHom.ext fun a ↦ by
-    ext <;> simp [υ, ε, e, Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl]
+  have hυε : υ.comp ε = e := Unitization.ofId_comp_fstStarAlgHom ℂ A A
   have he : map e (NonUnitalStarAlgHom.id ℂ B) x =
       map υ (NonUnitalStarAlgHom.id ℂ B) (map ε (NonUnitalStarAlgHom.id ℂ B) x) := by
     rw [MinTensorProduct.map_map, NonUnitalStarAlgHom.id_comp, hυε]

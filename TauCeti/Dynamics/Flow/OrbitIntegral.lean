@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Dynamics.Flow.Deriv
 
 /-!
@@ -21,7 +23,12 @@ the integral of `F ∘ g T - F` along the orbit from `a` to `b`, so the orbit in
 increases along an orbit while `F ∘ g T > F`.
 
 If `F` is the derivative of a function `ψ` along the flow, its orbit integrals are the increments
-of `ψ` along the orbits (`Flow.sub_eq_intervalIntegral_of_hasDerivAt`).
+of `ψ` along the orbits (`Flow.sub_eq_intervalIntegral_of_hasDerivAt`). Rescaling time by `c` and
+the integrand by `c` rescales the interval of integration (`Flow.intervalIntegral_comp_timeChange`).
+
+For a positive function `h`, the orbit integral `t ↦ ∫₀ᵗ ds / h(g^s x)` of `1 / h` is the time
+change of the flow by `h`. On a compact invariant set it takes every value, with a uniform linear
+bound (`Flow.exists_intervalIntegral_inv_eq`).
 -/
 
 public section
@@ -30,7 +37,19 @@ open MeasureTheory Set
 
 namespace Flow
 
-variable {X : Type*} [TopologicalSpace X] (g : Flow ℝ X) {F : X → ℝ}
+variable {X : Type*} [TopologicalSpace X] (g : Flow ℝ X)
+
+/-- The integral of `c • F` along the segment `[a, b]` of the time change by `c` is the
+integral of `F` along the segment `[c * a, c * b]` of the original flow. -/
+theorem intervalIntegral_comp_timeChange {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (F : X → E) (c a b : ℝ) (x : X) :
+    ∫ s in a..b, c • F (g.timeChange c s x) = ∫ s in c * a..c * b, F (g s x) := by
+  simp only [Flow.timeChange_apply, intervalIntegral.integral_smul,
+    intervalIntegral.smul_integral_comp_mul_left (fun s ↦ F (g s x))]
+
+section Real
+
+variable {F : X → ℝ}
 
 /-- Shifting an orbit integral by a phase changes it by at most twice the phase length
 times a uniform bound on the potential. -/
@@ -87,14 +106,59 @@ theorem intervalIntegral_phase_lt_intervalIntegral_phase (hF : Continuous F) (T 
     (Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun t ht ↦ sub_pos.2 (hpos t (Ioo_subset_Icc_self ht))) hab
 
+end Real
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {F : X → E}
+
 /-- If the continuous function `F` is the derivative of `ψ` along the flow, then the orbit integral
 of `F` over `[0, T]` is the increment of `ψ` along the orbit. -/
-theorem sub_eq_intervalIntegral_of_hasDerivAt (hF : Continuous F) {ψ : X → ℝ}
+theorem sub_eq_intervalIntegral_of_hasDerivAt (hF : Continuous F) {ψ : X → E}
     (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (g t x)) (F x) 0) (T : ℝ) (x : X) :
     ψ (g T x) - ψ x = ∫ t in 0..T, F (g t x) := by
   have hc : Continuous fun t ↦ F (g t x) := by fun_prop
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun t ↦ ψ (g t x))
     (fun t _ ↦ hasDerivAt_apply_flow_iff.2 (hψ (g t x))) (hc.intervalIntegrable _ _),
     g.map_zero_apply]
+
+/-- If the continuous function `F` is the derivative of `ψ` along the flow, then its orbit integral
+over a period of a periodic point vanishes. -/
+theorem intervalIntegral_eq_zero_of_apply_eq_self_of_hasDerivAt (hF : Continuous F) {ψ : X → E}
+    (hψ : ∀ x, HasDerivAt (fun t ↦ ψ (g t x)) (F x) 0) {p : ℝ} {x : X} (hp : g p x = x) :
+    ∫ t in (0 : ℝ)..p, F (g t x) = 0 := by
+  rw [← g.sub_eq_intervalIntegral_of_hasDerivAt hF hψ p x, hp, sub_self]
+
+end NormedSpace
+
+variable {g} in
+/-- On a compact invariant set, the time change `t ↦ ∫₀ᵗ ds / h(g^s x)` by a positive function `h`
+takes every value, and takes nonnegative values `τ` at times `t ≥ 0` with `τ ≤ Q t`, for a uniform
+constant `Q`. -/
+theorem exists_intervalIntegral_inv_eq {h : X → ℝ} {Λ : Set X} (hΛ : IsCompact Λ)
+    (hinv : IsInvariant g Λ) (hh : ContinuousOn h Λ) (hpos : ∀ x ∈ Λ, 0 < h x) :
+    ∃ Q, 0 < Q ∧ ∀ x ∈ Λ, ∀ τ : ℝ, ∃ t : ℝ,
+      (∫ s in 0..t, (h (g s x))⁻¹) = τ ∧ (0 ≤ τ → 0 ≤ t ∧ τ ≤ Q * t) := by
+  obtain ⟨b, hb⟩ := hΛ.bddAbove_image hh
+  obtain ⟨Q, hQ⟩ := hΛ.bddAbove_image (hh.inv₀ fun x hx ↦ (hpos x hx).ne')
+  refine ⟨max Q 1, by positivity, fun x hx τ ↦ ?_⟩
+  have hw : Continuous fun s ↦ (h (g s x))⁻¹ :=
+    (hh.comp_continuous (g.continuous continuous_id continuous_const) fun s ↦ hinv s hx).inv₀
+      fun s ↦ (hpos _ (hinv s hx)).ne'
+  obtain ⟨e, -, -, he, he', -⟩ := TauCeti.exists_orderIso_contDiff_inverse_intervalIntegral hw
+    (inv_pos.2 (lt_max_of_lt_right one_pos : 0 < max b 1))
+    (fun s ↦ inv_anti₀ (hpos _ (hinv s hx))
+      ((hb (mem_image_of_mem _ (hinv s hx))).trans (le_max_left _ _))) 0
+  refine ⟨e τ, he' τ, fun hτ ↦ ?_⟩
+  have he0 : e 0 = 0 := by simpa only [intervalIntegral.integral_same] using he 0
+  have ht : 0 ≤ e τ := he0 ▸ e.monotone hτ
+  refine ⟨ht, ?_⟩
+  calc τ = ∫ s in 0..e τ, (h (g s x))⁻¹ := (he' τ).symm
+    _ ≤ ∫ _ in 0..e τ, max Q 1 :=
+        intervalIntegral.integral_mono_on ht (hw.intervalIntegrable _ _)
+          intervalIntegrable_const fun s _ ↦
+            (hQ (mem_image_of_mem _ (hinv s hx))).trans (le_max_left _ _)
+    _ = max Q 1 * e τ := by
+        rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm]
 
 end Flow

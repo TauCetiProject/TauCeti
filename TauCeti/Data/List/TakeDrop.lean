@@ -17,7 +17,8 @@ For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the 
 `List.drop_take_append_drop` with the window written as a suffix of a prefix. For `i ≤ j ≤ k`,
 the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
 suffixes, concatenate to the window of the entries `i, …, k - 1`
-(`List.take_drop_append_take_drop`).
+(`List.take_drop_append_take_drop`). If `i + m ≤ l.length`, reading the entries `i, …, i + m - 1`
+with any default gives the window `(l.drop i).take m` (`List.map_getD_range'`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -44,7 +45,11 @@ The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are m
 prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
 (`List.monotone_take_append_singleton_iff`). A relation holds between every entry of `l ++ [a]` and
 the list of the entries before it exactly when it does so for `l` and holds between `l` and `a`
-(`List.forall_take_getElem_append_singleton_iff`).
+(`List.forall_take_getElem_append_singleton_iff`), and if it does so for `l`, then it does so for
+every prefix `l.take n` (`List.forall_take_getElem_take`).
+
+A list `s ++ [a]` is a sublist of `l` exactly when `a` occurs in `l` at a position such that `s` is
+a sublist of the prefix before it (`List.append_singleton_sublist_iff`).
 -/
 
 public section
@@ -66,6 +71,17 @@ theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (
     (l.drop i).take (j - i) ++ (l.drop j).take (k - j) = (l.drop i).take (k - i) := by
   rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
     show i + (j - i) = j by omega]
+
+/-- The entries `i, …, i + m - 1` of a list with at least `i + m` entries, read with any default,
+form the window `(l.drop i).take m`. -/
+theorem map_getD_range' (l : List α) (d : α) {i m : ℕ} (h : i + m ≤ l.length) :
+    (range' i m).map (l.getD · d) = (l.drop i).take m := by
+  refine ext_getElem (by simp only [length_map, length_range', length_take, length_drop]; omega)
+    fun j hj _ ↦ ?_
+  have hl : i + j < l.length := by
+    rw [length_map, length_range'] at hj
+    omega
+  simp [getElem?_eq_getElem hl]
 
 /-- Mapping over the prefix `l.take d` while keeping the remaining suffix `l.drop d` preserves
 the length of `l`. -/
@@ -89,6 +105,15 @@ theorem forall_take_getElem_append_singleton_iff {α : Type*} {P : List α → �
     · rw [take_append_of_le_length hlt.le, getElem_append_left hlt]
       exact h i hlt
     · rwa [take_left, getElem_concat_length rfl]
+
+/-- If `P (l.take k) l[k]` holds at every position `k` of `l`, the same holds for every prefix
+`l.take n` of `l`. -/
+theorem forall_take_getElem_take {P : List α → α → Prop} {l : List α}
+    (h : ∀ k (hk : k < l.length), P (l.take k) l[k]) (n : ℕ) :
+    ∀ k (hk : k < (l.take n).length), P ((l.take n).take k) (l.take n)[k] := by
+  intro k hk
+  simp only [length_take, lt_min_iff] at hk
+  simpa only [take_take, min_eq_left hk.1.le, getElem_take] using h k hk.2
 
 /-- For every function `f` from lists to entries and every length `n` there is a list of length
 `n` in which each entry is the value of `f` at the list of the earlier entries. -/
@@ -209,5 +234,19 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
+
+/-- The letters of `s ++ [a]` form a sublist of `l` exactly when `a` occurs in `l` at a position
+such that `s` is a sublist of the letters before it. -/
+theorem append_singleton_sublist_iff {s l : List α} {a : α} :
+    s ++ [a] <+ l ↔ ∃ (i : ℕ) (h : i < l.length), l[i] = a ∧ s <+ l.take i := by
+  rw [append_sublist_iff]
+  constructor
+  · rintro ⟨u, v, rfl, hs, hv⟩
+    obtain ⟨j, hj, rfl⟩ := getElem_of_mem (singleton_sublist.mp hv)
+    exact ⟨u.length + j, by simpa using hj, by simp,
+      by rw [take_length_add_append]; exact hs.trans (sublist_append_left u _)⟩
+  · rintro ⟨i, h, rfl, hs⟩
+    exact ⟨l.take i, l.drop i, (take_append_drop i l).symm, hs,
+      singleton_sublist.mpr (by rw [drop_eq_getElem_cons h]; exact mem_cons_self)⟩
 
 end List

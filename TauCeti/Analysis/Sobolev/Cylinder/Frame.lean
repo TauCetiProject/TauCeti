@@ -50,8 +50,9 @@ field `M`, then `D` composed with the change of frame is the operator of the coe
 (`TauCeti.StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff`), and the two are Fredholm
 together, with equal indices
 (`TauCeti.CylinderSobolev.isFredholm_jetOperator_firstOrderJetCoeff_frame_iff`,
-`TauCeti.CylinderSobolev.index_jetOperator_firstOrderJetCoeff_frame`). The multiplication by `Ψ` on
-`Lᵖ` used for the target is invertible by
+`TauCeti.CylinderSobolev.index_jetOperator_firstOrderJetCoeff_frame`), and are isomorphisms together
+(`TauCeti.CylinderSobolev.isInvertible_jetOperator_firstOrderJetCoeff_frame_iff`). The
+multiplication by `Ψ` on `Lᵖ` used for the target is invertible by
 `MeasureTheory.Lp.isInvertible_operatorMultiplication_of_comp_eq_id`.
 A `C¹` frame of invertible maps that, far out on each end, does not depend on `s` is bounded
 together with its derivative and its inverses
@@ -73,7 +74,7 @@ isomorphism exactly when the other is
 (`TauCeti.CylinderSobolev.isInvertible_jetOperator_firstOrderJetCoeff_trivializedCoeff_iff`).
 The ends `∂s + J (∂t - S_±)` are trivialized along the same loop, so when two trivializations
 differ by a loop `g` of symplectic maps the Conley–Zehnder indices of both ends shift by the same
-amount `2 μ(g)` (`TauCeti.SymplecticForm.conleyZehnderIndex_frameChange`), while the index of the
+amount `-2 μ(g)` (`TauCeti.SymplecticForm.conleyZehnderIndex_frameChange`), while the index of the
 cylinder operator does not change.
 
 ## References
@@ -366,6 +367,20 @@ theorem isFredholm_jetOperator_firstOrderJetCoeff_frame_iff :
   obtain ⟨e, e', h⟩ := exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
     hΨ hΨB hΨΦ hΦΨ hAC
   rw [h, ContinuousLinearMap.isFredholm_equiv_comp, ContinuousLinearMap.isFredholm_comp_equiv]
+
+include hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ hAC in
+/-- **Invertibility of `∂s + A ∂t + C` does not depend on the frame.** For a frame `Φ` with inverse
+frame `Ψ`, the operator `∂s + A ∂t + C` on `W^{1,p}(ℝ × S¹, W)` is an isomorphism exactly when its
+reading in the frame, `∂s + (Ψ A Φ) ∂t + Ψ (C Φ + ∂s Φ + A ∂t Φ)` on `W^{1,p}(ℝ × S¹, V)`, is. -/
+theorem isInvertible_jetOperator_firstOrderJetCoeff_frame_iff :
+    ((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff ((Ψ z).comp ((A z).comp (Φ z)))
+        ((Ψ z).comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+          (A z).comp (fderiv ℝ Φ z (0, 1))))).comp (W1p V p).subtypeL).IsInvertible ↔
+      ((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
+        (W1p W p).subtypeL).IsInvertible := by
+  obtain ⟨e, e', h⟩ := exists_jetOperator_firstOrderJetCoeff_frame_eq_comp (p := p) hΦ hΦp hΦB hΦ'B
+    hΨ hΨB hΨΦ hΦΨ hAC
+  rw [h, ContinuousLinearMap.isInvertible_equiv_comp, ContinuousLinearMap.isInvertible_comp_equiv]
 
 include hΦ hΦp hΦB hΦ'B hΨ hΨB hΨΦ hΦΨ hAC in
 /-- **The index of `∂s + A ∂t + C` does not depend on the frame.** For a frame `Φ` with inverse

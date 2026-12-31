@@ -106,13 +106,19 @@ theorem XColumn_notMem_rowArc (r : Fin n) : G.X.transpose r ∉ rowArc G r := by
 /-- Two columns of a grid diagram have non-interleaving marking segments.
 
 The condition is phrased in both directions: the two endpoints in column `a` lie on the same side
-of the endpoint pair in column `b`, and conversely. This symmetric form is robust in degenerate
-row-sharing cases, where one endpoint of a segment may have the same row coordinate as an endpoint
-of the other segment. -/
+of the endpoint pair in column `b`, and conversely.
+
+When the two columns share a row `r`, holding the `X` of one column `c` and the `O` of the other
+column `c'`, the condition says that `G.O c` is not in the open arc from `r` to `G.X c'`. So it
+holds in one cyclic order of the other two markings and fails in the other order.
+Ozsváth–Stipsicz–Szabó treat the exchange of two such consecutive columns separately, as a
+switch. -/
 def ColumnsNoninterleaving (a b : Fin n) : Prop :=
   Grid.Noninterleaving (G.O a) (G.X a) (G.O b) (G.X b)
 
-/-- Two rows of a grid diagram have non-interleaving marking segments. -/
+/-- Two rows of a grid diagram have non-interleaving marking segments. When the `X` of one row and
+the `O` of the other are in the same column, this depends on the cyclic order of the other two
+markings, as for `TauCeti.GridDiagram.ColumnsNoninterleaving`. -/
 def RowsNoninterleaving (a b : Fin n) : Prop :=
   Grid.Noninterleaving (G.O.transpose a) (G.X.transpose a)
     (G.O.transpose b) (G.X.transpose b)

@@ -32,14 +32,16 @@ It holds over every commutative semiring, with no torsion hypothesis. The proof 
 alternatizations, where the paired wedge is the alternatization of the paired product
 (`AlternatingMap.pairedWedge_alternatization`, from Mathlib's
 `MultilinearMap.domCoprod_alternatization`) and the interior product of an alternatization is the
-alternatization of the signed insertions (`MultilinearMap.curryLeft_alternatization`). On a free
-module with a finite basis every alternating map is an alternatization
-(`Module.Basis.exists_alternatization_eq`); the general case follows by pulling back along the
+alternatization of the signed insertions (`MultilinearMap.curryLeft_alternatization`). On a
+projective (in particular, free) module every alternating map is an alternatization
+(`MultilinearMap.alternatization_surjective`); the general case follows by pulling back along the
 linear map from the free module on the arguments (`AlternatingMap.pairedWedge_compLinearMap`).
 
 Paired wedges with a `0`-form multiply by its value
 (`AlternatingMap.pairedWedge_fin_zero_left`, `AlternatingMap.pairedWedge_fin_zero_right`), as there
 is a single shuffle when one of the two blocks is empty (`Equiv.Perm.subsingleton_modSumCongr`).
+Linear maps on the values pass through the pairing
+(`AlternatingMap.pairedWedge_compAlternatingMap`, `LinearMap.compAlternatingMap_pairedWedge`).
 
 The continuous real counterpart with the same normalization is
 `ContinuousAlternatingMap.pairedWedge`, which divides the full alternatization by `k! l!`; its
@@ -104,6 +106,22 @@ theorem pairedWedge_def (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ} (�
       (TensorProduct.lift μ).compAlternatingMap ((φ.domCoprod ψ).domDomCongr finSumFinEquiv) :=
   (rfl)
 
+/-- Pullback of the arguments and coefficient maps on the two factors, treated together: both act
+on each shuffle summand separately. -/
+private theorem pairedWedge_compAlternatingMap_compLinearMap {E' F₁' F₂' : Type*}
+    [AddCommMonoid E'] [Module R E'] [AddCommGroup F₁'] [Module R F₁'] [AddCommGroup F₂']
+    [Module R F₂'] (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) (f : F₁' →ₗ[R] F₁) (g : F₂' →ₗ[R] F₂) {k l : ℕ}
+    (φ : E [⋀^Fin k]→ₗ[R] F₁') (ψ : E [⋀^Fin l]→ₗ[R] F₂') (h : E' →ₗ[R] E) :
+    pairedWedge μ (f.compAlternatingMap (φ.compLinearMap h))
+        (g.compAlternatingMap (ψ.compLinearMap h)) =
+      (pairedWedge (μ.compl₁₂ f g) φ ψ).compLinearMap h := by
+  ext v
+  simp only [pairedWedge_def, compLinearMap_apply, LinearMap.compAlternatingMap_apply,
+    domDomCongr_apply, domCoprod_apply, _root_.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ => ?_
+  simp [domCoprod.summand_mk'']
+
 /-- Pulling back along a linear map commutes with the paired wedge. -/
 @[simp]
 theorem pairedWedge_compLinearMap {E' : Type*} [AddCommMonoid E'] [Module R E']
@@ -111,13 +129,30 @@ theorem pairedWedge_compLinearMap {E' : Type*} [AddCommMonoid E'] [Module R E']
     (h : E' →ₗ[R] E) :
     (pairedWedge μ φ ψ).compLinearMap h =
       pairedWedge μ (φ.compLinearMap h) (ψ.compLinearMap h) := by
+  have hφ : LinearMap.id.compAlternatingMap (φ.compLinearMap h) = φ.compLinearMap h := by
+    ext; simp
+  have hψ : LinearMap.id.compAlternatingMap (ψ.compLinearMap h) = ψ.compLinearMap h := by
+    ext; simp
+  rw [← hφ, ← hψ, pairedWedge_compAlternatingMap_compLinearMap, LinearMap.compl₁₂_id_id]
+
+/-- Coefficient maps applied to the two factors of a paired wedge are absorbed into the pairing. -/
+@[simp]
+theorem pairedWedge_compAlternatingMap {F₁' F₂' : Type*} [AddCommGroup F₁'] [Module R F₁']
+    [AddCommGroup F₂'] [Module R F₂'] (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) (f : F₁' →ₗ[R] F₁)
+    (g : F₂' →ₗ[R] F₂) {k l : ℕ} (φ : E [⋀^Fin k]→ₗ[R] F₁') (ψ : E [⋀^Fin l]→ₗ[R] F₂') :
+    pairedWedge μ (f.compAlternatingMap φ) (g.compAlternatingMap ψ) =
+      pairedWedge (μ.compl₁₂ f g) φ ψ := by
+  simpa only [compLinearMap_id] using
+    pairedWedge_compAlternatingMap_compLinearMap μ f g φ ψ .id
+
+/-- A coefficient map applied to a paired wedge is absorbed into the pairing. -/
+@[simp]
+theorem _root_.LinearMap.compAlternatingMap_pairedWedge {F₃' : Type*} [AddCommGroup F₃']
+    [Module R F₃'] (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) (f : F₃ →ₗ[R] F₃') {k l : ℕ}
+    (φ : E [⋀^Fin k]→ₗ[R] F₁) (ψ : E [⋀^Fin l]→ₗ[R] F₂) :
+    f.compAlternatingMap (pairedWedge μ φ ψ) = pairedWedge (μ.compr₂ f) φ ψ := by
   ext v
-  simp only [pairedWedge_def, compLinearMap_apply, LinearMap.compAlternatingMap_apply,
-    domDomCongr_apply, domCoprod_apply, _root_.sum_apply]
-  congr 1
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  induction σ using Quotient.inductionOn with | h σ => ?_
-  simp [domCoprod.summand_mk'']
+  simp [pairedWedge_def, TensorProduct.lift_compr₂]
 
 /-- The paired wedge with a `0`-form `ψ` pairs the values of `φ` with the value of `ψ`. -/
 theorem pairedWedge_fin_zero_right (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k : ℕ}
@@ -237,8 +272,8 @@ theorem curryLeft_pairedWedge (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : �
   let e := Pi.basisFun R (Fin (k + 1 + l + 1))
   have he (i) : h (e i) = u i := by
     simp [h, e, Fintype.linearCombination_apply_single]
-  obtain ⟨f, hf⟩ := e.exists_alternatization_eq (φ.compLinearMap h)
-  obtain ⟨g, hg⟩ := e.exists_alternatization_eq (ψ.compLinearMap h)
+  obtain ⟨f, hf⟩ := alternatization_surjective (φ.compLinearMap h)
+  obtain ⟨g, hg⟩ := alternatization_surjective (ψ.compLinearMap h)
   have key := congr(($(curryLeft_pairedWedge_alternatization μ f g (e 0))) (Fin.tail e))
   rw [hf, hg, ← pairedWedge_compLinearMap, curryLeft_compLinearMap, curryLeft_compLinearMap,
     curryLeft_compLinearMap, ← pairedWedge_compLinearMap, ← pairedWedge_compLinearMap] at key

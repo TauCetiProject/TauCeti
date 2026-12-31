@@ -5,19 +5,14 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Injective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
 import TauCeti.Algebra.Lie.Solvable.Basic
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.Algebra.Lie.CartanCriterion
 
 /-!
@@ -28,12 +23,11 @@ affine group with kernel its full scheme-theoretic center has semisimple target.
 In particular, the Hopf algebra of center-coinvariant functions represents a semisimple
 group.
 
-Over an algebraically closed field, the quotient differential is surjective with kernel
-the center of the source Lie algebra, which is its solvable radical. The target Lie algebra
-therefore has zero radical. Scalar extension of the given homomorphism and its kernel then
-gives the result over the original field, without a splitting hypothesis.
+The quotient differential is surjective with kernel the center of the source Lie algebra,
+which is its solvable radical. The target Lie algebra therefore has zero radical.
 
-The proof uses `Center.Lie`, `Reductive.Lie`, `LieIdeal.radical_map_eq`, and Cartier's theorem.
+The proof uses `Center.Lie`, `Reductive.Lie.Basic`, `LieIdeal.radical_map_eq`, and Cartier's
+theorem.
 
 ## References
 
@@ -52,12 +46,14 @@ universe u
 variable {k : Type u} [Field k] [CharZero k]
 variable {G Q : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
+/-- A faithfully flat quotient of a reductive affine group by its full scheme-theoretic
+center is semisimple in characteristic zero. The ground field need not be algebraically
+closed and the group need not split. -/
+theorem semisimple_of_kernel_eq_center
     (hG : reductiveCommHopfAlgProperty k G)
     (f : Q.obj ⟶ G.obj) (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal G.obj) :
     semisimpleCommHopfAlgProperty k Q := by
-  let _ : ConnectedSpace (PrimeSpectrum G) := hG.geometricallyConnected.connectedSpace
   let _ := hG.hasCentralRadical_lieAlgebra
   let D := derivationCompLieHom (B := k) f.hom
   have hDker : D.ker =
@@ -65,7 +61,8 @@ private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
     ext d
     rw [← LieIdeal.mem_toLieSubalgebra,
       ← CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, hker,
-      FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center,
+      FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+        hG.geometricallyConnected,
       LieAlgebra.radical_eq_center, LieIdeal.mem_toLieSubalgebra]
   have hsurj : Function.Surjective D :=
     derivationCompLieHom_surjective_of_formallySmooth f.hom
@@ -82,26 +79,6 @@ private theorem semisimple_of_kernel_eq_center_of_isAlgClosed [IsAlgClosed k]
     ((smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k Q.obj))
     (geometricallyConnectedCommHopfAlgProperty.of_injective
       f.hom.toAlgHom hf.injective hG.geometricallyConnected)
-
-/-- A faithfully flat quotient of a reductive affine group by its full scheme-theoretic
-center is semisimple in characteristic zero. The ground field need not be algebraically
-closed and the group need not split. -/
-theorem semisimple_of_kernel_eq_center
-    (hG : reductiveCommHopfAlgProperty k G)
-    (f : Q.obj ⟶ G.obj) (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
-    (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal G.obj) :
-    semisimpleCommHopfAlgProperty k Q := by
-  let K := AlgebraicClosure k
-  let fK := CommHopfAlgCat.baseChangeMap (K := K) f
-  have hfK : fK.hom.toAlgHom.toRingHom.FaithfullyFlat := by
-    simpa only [fK, CommHopfAlgCat.hom_baseChangeMap, Bialgebra.TensorProduct.map_toAlgHom,
-      BialgHom.id_toAlgHom] using hf.lTensor K
-  have hkerK : CommHopfAlgCat.kernelHopfIdeal fK =
-      CommHopfAlgCat.centerDefiningIdeal (FiniteTypeCommHopfAlgCat.baseChange (K := K) G).obj := by
-    rw [← CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal, hker,
-      CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]
-  exact semisimpleCommHopfAlgProperty.of_baseChange
-    (semisimple_of_kernel_eq_center_of_isAlgClosed (hG.baseChange (K := K)) fK hfK hkerK)
 
 /-- The quotient of a reductive group by its center, represented by the Hopf algebra of
 center-coinvariant functions, is semisimple in characteristic zero. -/

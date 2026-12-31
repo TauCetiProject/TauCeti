@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Fourier.Continuous
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -40,6 +41,14 @@ height, by a constant times the L1 norm of its derivative.
   inverse transforms.
 * `MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral_sinc`: the finite-height
   Dirichlet-kernel formula, for arbitrary real truncation height.
+* `Real.two_mul_mul_sinc_two_pi_mul`: the kernel of that formula is `sin (2πTu) / (πu)` off `0`.
+* `MeasureTheory.Integrable.sinc_kernel_smul_comp_sub_left`,
+  `MeasureTheory.Integrable.integrableOn_inv_smul_comp_sub_left`: integrability of the kernel, and
+  of `u⁻¹` off a window around `0`, against `f (x - u)`.
+* `IntervalIntegrable.intervalIntegral_sinc_kernel_smul_comp_sub_left`: the kernel's
+  integral over `[-δ, δ]` as a Dirichlet integral over `[0, δ]`.
+* `MeasureTheory.Integrable.tendsto_setIntegral_compl_sinc_kernel_smul_comp_sub_left`: the
+  kernel's integral off a window around `0` tends to `0`.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier`: pointwise norm
   convergence of symmetric truncations under the local Dini condition.
 * `Real.exists_bound_intervalIntegral_fourierInv_fourier`: uniform control by the L1
@@ -195,35 +204,100 @@ theorem MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral
       apply integral_congr_ae
       filter_upwards with y
       congr 1
-      have heq : (fun t : ℝ ↦ Complex.exp (((2 * π * t * (x - y) : ℝ) : ℂ) * I)) =
-          (fun t : ℝ ↦ Complex.exp (((t * (2 * π * (x - y)) : ℝ) : ℂ) * I)) := by
-        ext t
-        apply congrArg Complex.exp
-        apply congrArg (fun r : ℝ ↦ (r : ℂ) * I)
+      convert Real.integral_exp_mul_mul_I_eq_sinc (2 * π * (x - y)) T using 4
+      · push_cast
         ring
-      rw [heq]
-      -- Factor out T so the zero-frequency phase is expressed in terms of ha.
-      by_cases ha : 2 * π * (x - y) = 0
-      · simp [ha, show 2 * π * T * (x - y) = T * (2 * π * (x - y)) by ring]
-        ring
-      · rw [intervalIntegral.integral_comp_mul_right
-          (fun t : ℝ ↦ Complex.exp ((t : ℂ) * I)) ha,
-          neg_mul, integral_exp_mul_I_eq_sinc]
-        -- Match the endpoint times frequency returned by the scaled integral formula.
-        rw [show 2 * π * T * (x - y) = T * (2 * π * (x - y)) by ring]
-        simp only [Complex.real_smul]
-        push_cast
-        have hxy : x - y ≠ 0 := by
-          intro h
-          simp [h] at ha
-        have hxyc : (x : ℂ) - (y : ℂ) ≠ 0 := by exact_mod_cast hxy
-        field_simp [hxyc]
+      · ring
     _ = _ := by
       rw [← integral_sub_left_eq_self
         (fun y : ℝ ↦ (2 * T * Real.sinc (2 * π * T * (x - y)) : ℂ) • f y) volume x]
       simp only [sub_sub_cancel]
 
-private theorem error_integrable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F]
+/-- The sinc kernel `2T sinc (2πTu)` of truncated Fourier inversion is `sin (2πTu) / (πu)` away
+from `u = 0`. -/
+theorem Real.two_mul_mul_sinc_two_pi_mul {u : ℝ} (hu : u ≠ 0) (T : ℝ) :
+    2 * T * Real.sinc (2 * π * T * u) = Real.sin (2 * π * T * u) / (π * u) := by
+  rw [mul_comm π u, ← div_div, mul_comm _ u, ← Real.mul_sinc_mul_of_ne_zero hu]
+  field_simp
+
+section RealScalars
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F}
+
+/-- The sinc kernel of truncated Fourier inversion is bounded, so its product with an integrable
+function is integrable. -/
+theorem MeasureTheory.Integrable.sinc_kernel_smul_comp_sub_left (hf : Integrable f) (x T : ℝ) :
+    Integrable fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • f (x - u) := by
+  refine (hf.comp_sub_left x).bdd_smul (2 * |T|) (by fun_prop) (ae_of_all _ fun u ↦ ?_)
+  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_two]
+  exact mul_le_of_le_one_right (by positivity) (Real.abs_sinc_le_one _)
+
+/-- Off a window around `u = 0` the quotient `f (x - u) / u` of an integrable function is
+integrable. -/
+theorem MeasureTheory.Integrable.integrableOn_inv_smul_comp_sub_left (hf : Integrable f) (x : ℝ)
+    {R : ℝ} (hR : 0 < R) :
+    IntegrableOn (fun u ↦ u⁻¹ • f (x - u)) (Set.Ioc (-R) R)ᶜ := by
+  refine (hf.comp_sub_left x).integrableOn.bdd_smul R⁻¹ measurable_inv.aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Ioc.compl fun u hu ↦ ?_)
+  rw [norm_inv, Real.norm_eq_abs]
+  refine inv_anti₀ hR (le_of_not_gt fun h ↦ hu ?_)
+  exact ⟨(abs_lt.1 h).1, (abs_lt.1 h).2.le⟩
+
+/-- On a symmetric window the sinc kernel folds onto `[0, δ]`, where it is `sin (2πTu) / (πu)`
+against `f (x + u) + f (x - u)`. Only the values of `f` on `[x - δ, x + δ]` enter. The formula
+holds for every real `δ`, with the usual orientation of interval integrals. -/
+theorem IntervalIntegrable.intervalIntegral_sinc_kernel_smul_comp_sub_left {x δ : ℝ}
+    (hf : IntervalIntegrable f volume (x - δ) (x + δ)) (T : ℝ) :
+    ∫ u in -δ..δ, (2 * T * Real.sinc (2 * π * T * u)) • f (x - u) =
+      π⁻¹ • ∫ u in 0..δ, (Real.sin (2 * π * T * u) / u) • (f (x + u) + f (x - u)) := by
+  have hi {a b : ℝ} {g : ℝ → F} (hg : IntervalIntegrable g volume a b) :
+      IntervalIntegrable (fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • g u) volume a b :=
+    hg.continuousOn_smul (by fun_prop : Continuous fun u : ℝ ↦
+      2 * T * Real.sinc (2 * π * T * u)).continuousOn
+  -- `u ↦ f (x - u)` and `u ↦ f (x + u)` are interval integrable on `[-δ, δ]`, which contains `0`.
+  have h0 : (0 : ℝ) ∈ Set.uIcc (-δ) δ := by
+    rcases le_total 0 δ with h | h <;> simp [h]
+  have hsub : IntervalIntegrable (fun u ↦ f (x - u)) volume (-δ) δ := by
+    simpa using (hf.comp_sub_left x).symm
+  have hadd : IntervalIntegrable (fun u ↦ f (x + u)) volume (-δ) δ := by
+    simpa using hf.comp_add_left x
+  have hsub₀ := hsub.mono_set (Set.uIcc_subset_uIcc_right h0)
+  have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := δ)
+    (fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • f (x - u))
+  simp only [neg_zero, mul_neg, Real.sinc_neg, sub_neg_eq_add] at hneg
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hi (hsub.mono_set (Set.uIcc_subset_uIcc_left h0))) (hi hsub₀), ← hneg,
+    ← intervalIntegral.integral_add (hi (hadd.mono_set (Set.uIcc_subset_uIcc_right h0)))
+      (hi hsub₀), ← intervalIntegral.integral_smul]
+  refine intervalIntegral.integral_congr_ae ?_
+  filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu _
+  rw [Real.two_mul_mul_sinc_two_pi_mul hu, ← smul_add, smul_smul]
+  congr 1
+  field_simp
+
+/-- Off a window around `u = 0`, the sinc-kernel integral of an integrable function tends to `0`
+as the truncation height grows, by the Riemann–Lebesgue lemma applied to `f (x - u) / u`. -/
+theorem MeasureTheory.Integrable.tendsto_setIntegral_compl_sinc_kernel_smul_comp_sub_left
+    (hf : Integrable f) (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun T ↦ ∫ u in (Set.Ioc (-δ) δ)ᶜ,
+      (2 * T * Real.sinc (2 * π * T * u)) • f (x - u)) atTop (𝓝 0) := by
+  have h := (((integrable_indicator_iff measurableSet_Ioc.compl).2
+    (hf.integrableOn_inv_smul_comp_sub_left x hδ)).tendsto_integral_sin_smul_atTop).const_smul π⁻¹
+  rw [smul_zero] at h
+  refine h.congr fun T ↦ ?_
+  rw [← MeasureTheory.integral_smul, ← integral_indicator measurableSet_Ioc.compl]
+  refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
+  by_cases hu : u ∈ Set.Ioc (-δ) δ
+  · simp [hu]
+  have hu0 : u ≠ 0 := fun h ↦ hu (h ▸ ⟨by linarith, hδ.le⟩)
+  simp only [Set.indicator_of_mem (show u ∈ (Set.Ioc (-δ) δ)ᶜ from hu), smul_smul,
+    Real.two_mul_mul_sinc_two_pi_mul hu0]
+  congr 1
+  field_simp
+
+end RealScalars
+
+private theorem error_integrable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {f : ℝ → F} (hf : Integrable f) {x R : ℝ}
     (hR : 0 < R)
     (hq : IntegrableOn (fun u : ℝ ↦ (u : ℂ)⁻¹ • (f (x - u) - f x))
@@ -231,37 +305,10 @@ private theorem error_integrable {F : Type*} [SeminormedAddCommGroup F] [NormedS
     Integrable (fun u : ℝ ↦ (Set.Ioc (-R) R).indicator
       (fun u ↦ (u : ℂ)⁻¹ • (f (x - u) - f x)) u +
       (Set.Ioc (-R) R)ᶜ.indicator (fun u ↦ (u : ℂ)⁻¹ • f (x - u)) u) := by
-  have hi := (integrable_indicator_iff measurableSet_Ioc).mpr hq
-  have hn : Integrable (fun u ↦ ‖f u‖) :=
-    hf.mono_eNorm hf.aestronglyMeasurable.norm (.of_forall fun _ ↦ by simp)
-  have hb : ∀ u : ℝ,
-      ‖((Set.Ioc (-R) R)ᶜ.indicator (fun u : ℝ ↦ (u : ℂ)⁻¹) u)‖ ≤ R⁻¹ := by
-    intro u
-    by_cases hu : u ∈ Set.Ioc (-R) R
-    · simp only [Set.mem_compl_iff, not_not, hu, Set.indicator_of_notMem, norm_zero]
-      exact inv_nonneg.mpr hR.le
-    · rw [Set.indicator_of_mem hu, norm_inv, norm_real, Real.norm_eq_abs]
-      apply inv_anti₀ hR
-      rcases not_and_or.mp hu with hu | hu
-      · exact (neg_le_abs u).trans' (by linarith [not_lt.mp hu])
-      · exact (le_abs_self u).trans' (not_le.mp hu).le
-  have ht : Integrable (fun u : ℝ ↦
-      ((Set.Ioc (-R) R)ᶜ.indicator (fun u : ℝ ↦ (u : ℂ)⁻¹) u) • f (x - u)) := by
-    refine ((hn.comp_sub_left x).const_mul R⁻¹).mono_eNorm ?_ ?_
-    · exact ((by fun_prop : Measurable (fun u : ℝ ↦ (u : ℂ)⁻¹)).indicator
-        measurableSet_Ioc.compl).aestronglyMeasurable.smul
-          (hf.1.comp_measurePreserving (volume.measurePreserving_sub_left x))
-    · filter_upwards with u
-      rw [eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg
-        (mul_nonneg (inv_nonneg.mpr hR.le) (norm_nonneg _))]
-      exact mul_le_mul_of_nonneg_right (hb u) (norm_nonneg _)
-  have heq : (fun u : ℝ ↦
-      ((Set.Ioc (-R) R)ᶜ.indicator (fun u : ℝ ↦ (u : ℂ)⁻¹) u) • f (x - u)) =
-      (Set.Ioc (-R) R)ᶜ.indicator (fun u ↦ (u : ℂ)⁻¹ • f (x - u)) := by
-    ext u
-    by_cases hu : u ∈ Set.Ioc (-R) R <;> simp [hu]
-  rw [heq] at ht
-  exact hi.add ht
+  refine ((integrable_indicator_iff measurableSet_Ioc).mpr hq).add
+    ((integrable_indicator_iff measurableSet_Ioc.compl).mpr ?_)
+  simpa only [← Complex.ofReal_inv, Complex.coe_smul] using
+    hf.integrableOn_inv_smul_comp_sub_left x hR
 
 private theorem window_mass {R : ℝ} (hR : 0 < R) :
     Tendsto (fun T : ℝ ↦ ∫ u in -R..R, Real.sin (2 * π * T * u) / (π * u))
@@ -284,19 +331,11 @@ private theorem window_mass {R : ℝ} (hR : 0 < R) :
   dsimp only
   field_simp
 
-private theorem kernel_eq {u : ℝ} (hu : u ≠ 0) (T : ℝ) :
-    2 * T * Real.sinc (2 * π * T * u) = Real.sin (2 * π * T * u) / (π * u) := by
-  by_cases hT : T = 0
-  · simp [hT]
-  · rw [Real.sinc_of_ne_zero (mul_ne_zero
-      (mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hT) hu)]
-    field_simp
-
 private theorem sinc_kernel_ae_eq (T : ℝ) :
     (fun u : ℝ ↦ (2 * T * Real.sinc (2 * π * T * u) : ℂ)) =ᵐ[volume]
       fun u ↦ (Real.sin (2 * π * T * u) / (π * u) : ℂ) := by
   filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu
-  exact_mod_cast kernel_eq (by simpa using hu) T
+  exact_mod_cast Real.two_mul_mul_sinc_two_pi_mul (by simpa using hu) T
 
 private theorem integrable_window_kernel (R T : ℝ) :
     Integrable ((Set.Ioc (-R) R).indicator
@@ -330,22 +369,12 @@ private theorem sine_quotient_split {F : Type*} [AddCommGroup F] [Module ℂ F]
     simp only [Set.indicator_of_notMem hs, Set.indicator_of_mem hsc, zero_add,
       zero_smul, sub_zero, ← smul_assoc, smul_eq_mul, hc]
 
-private theorem integrable_raw_kernel {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F]
+private theorem integrable_raw_kernel {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {f : ℝ → F} (hf : Integrable f) (x T : ℝ) :
     Integrable (fun u : ℝ ↦ (Real.sin (2 * π * T * u) / (π * u) : ℂ) • f (x - u)) := by
-  have hn : Integrable (fun u ↦ ‖f u‖) :=
-    hf.mono_eNorm hf.aestronglyMeasurable.norm (.of_forall fun _ ↦ by simp)
   have H : Integrable (fun u : ℝ ↦ (2 * T * Real.sinc (2 * π * T * u) : ℂ) • f (x - u)) := by
-    refine ((hn.comp_sub_left x).const_mul (2 * |T|)).mono_eNorm ?_ ?_
-    · exact (by fun_prop : Continuous (fun u : ℝ ↦
-        (2 * T * Real.sinc (2 * π * T * u) : ℂ))).aestronglyMeasurable.smul
-          (hf.1.comp_measurePreserving (volume.measurePreserving_sub_left x))
-    · filter_upwards with u
-      rw [eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg
-        (mul_nonneg (by positivity) (norm_nonneg _))]
-      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-      simp only [norm_mul, Complex.norm_ofNat, norm_real, Real.norm_eq_abs]
-      exact mul_le_of_le_one_right (by positivity) (Real.abs_sinc_le_one _)
+    simpa only [← Complex.coe_smul, Complex.ofReal_mul, Complex.ofReal_ofNat] using
+      hf.sinc_kernel_smul_comp_sub_left x T
   apply H.congr
   filter_upwards [sinc_kernel_ae_eq T] with u hk
   rw [hk]

@@ -8,9 +8,16 @@ module
 public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.PrimeWeilPoint
 public import TauCeti.Algebra.AlgebraicGroup.PrimeUnit
+public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.ProperSpace
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.CompactPowers
+import TauCeti.Algebra.Coalgebra.GroupLike.Finite
+import TauCeti.GroupTheory.GroupAction.Period
+import TauCeti.NumberTheory.NumberField.SUnits.Rat.Structure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.AlgebraicInteger
+import TauCeti.NumberTheory.WeilNumber.ComplexConj
 
 /-!
 # Prime-units of groups of multiplicative type
@@ -30,6 +37,14 @@ of such a group are `l`-units
 (`TauCeti.HopfAlgebra.IsPrimeWeilPoint.isPrimeUnit_of_groupLikeSetSpan`).
 The converse fails without a further condition on the torus: on the norm-one torus of `ℚ(√3)`,
 `2 + √3` is an `l`-unit for every `l`, but its conjugates have absolute values `2 ± √3`.
+It holds under a lattice form of the Serre condition, equivalent to the Serre condition for a
+torus: for a complex conjugation `c` of `ℚ^al`, every geometric character fixed by `c` is fixed
+by the whole Galois group
+(`TauCeti.HopfAlgebra.isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan`). Indeed, for a
+character `χ` and `g` in the Galois group, the character `g χ · c (g χ)` is then defined over `ℚ`,
+so its value at an `l`-unit is a rational `l`-unit, and nonnegative since it is `|ι (g χ(γ))|²`
+for the complex embedding `ι` that `c` conjugates. These rationals share a power, so they all
+equal one power `l ^ w`, and `χ(γ)` is a Weil `l`-number of weight `w`.
 
 At a prime `v ≠ l`, the powers of `γ` are relatively compact in `G(ℚ_v)` exactly when
 `‖ι (χ(γ))‖ = 1` for every character `χ` and one, equivalently every, embedding
@@ -51,11 +66,16 @@ prime `v ≠ l`, exactly when it becomes integral over `ℤ` after multiplicatio
   criterion over `ℚ^al` for a finite-type group of multiplicative type, in particular for a torus.
 * `TauCeti.HopfAlgebra.IsPrimeWeilPoint.isPrimeUnit_of_groupLikeSetSpan`: on a group whose
   geometric characters span, every `l`-Weil point is an `l`-unit.
+* `TauCeti.HopfAlgebra.isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan`: if moreover the
+  geometric characters fixed by a complex conjugation are fixed by the whole Galois group, the
+  `l`-Weil points are exactly the `l`-units.
+* `TauCeti.HopfAlgebra.isPrimeWeilPoint_iff_isPrimeUnit_of_multiplicativeType`: the same for a
+  finite-type group of multiplicative type, in particular for a torus.
 
 ## References
 
 * M. Kisin, K. Madapusi Pera, S. W. Shin, *Honda–Tate theory for Shimura varieties*, Duke Math.
-  J. 171 (2022), §2.2.3 and proof of Lemma 2.2.4.
+  J. 171 (2022), §2.2.3 and Lemma 2.2.4.
 -/
 
 public section
@@ -162,6 +182,124 @@ theorem IsPrimeWeilPoint.isPrimeUnit_of_groupLikeSetSpan [Fact l.Prime]
   rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   exact hw.exists_isIntegral
 
+/-- Let `c` be a complex conjugation of `ℚ^al` such that every geometric character fixed by `c`
+is fixed by the whole Galois group. For a rational point `γ` and a geometric character `χ` with
+value `α = χ(γ)`, all the products `g α · c (g α)`, for `g` in the Galois group, are one
+nonnegative rational number. -/
+private theorem exists_rat_forall_mul_apply_eq {c : Gal(AlgebraicClosure ℚ/ℚ)}
+    (hc : c ∈ NumberField.complexConjugations (AlgebraicClosure ℚ))
+    (hS : ∀ χ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H), c • χ = χ →
+      ∀ σ : Gal(AlgebraicClosure ℚ/ℚ), σ • χ = χ)
+    (γ : WithConv (H →ₐ[ℚ] ℚ)) (χ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) :
+    ∃ r : ℚ, 0 ≤ r ∧ ∀ g : Gal(AlgebraicClosure ℚ/ℚ),
+      g (AlgHom.pointsBaseChange (AlgebraicClosure ℚ) γ χ) *
+        c (g (AlgHom.pointsBaseChange (AlgebraicClosure ℚ) γ χ)) = r := by
+  have hc2 : c * c = 1 := NumberField.mul_self_eq_one_of_mem_complexConjugations hc
+  obtain ⟨ι, hι⟩ := NumberField.mem_complexConjugations_iff.mp hc
+  set f := AlgHom.pointsBaseChange (AlgebraicClosure ℚ) γ
+  -- Character values at `γ` are Galois equivariant, and rational for Galois-fixed characters.
+  have hsmul (σ : Gal(AlgebraicClosure ℚ/ℚ)) (ψ : GroupLike (AlgebraicClosure ℚ)
+      (AlgebraicClosure ℚ ⊗[ℚ] H)) : f (σ • ψ : GroupLike _ _) = σ (f ψ) := by
+    rw [ScalarAut.val_smul, AlgHom.pointsBaseChange_smul]
+  have hψval (ψ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) :
+      f (ψ * c • ψ : GroupLike _ _) = f ψ * c (f ψ) := by
+    rw [GroupLike.val_mul, map_mul, hsmul]
+  -- The characters `g χ · c (g χ)` are fixed by `c`, hence by the whole Galois group, so their
+  -- values at `γ` are rational.
+  have hrat (ψ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) :
+      ∃ r : ℚ, f ψ * c (f ψ) = r := by
+    obtain ⟨r, hr⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (f ψ * c (f ψ))).mpr
+      fun σ ↦ by
+        rw [← hψval, ← hsmul, MulDistribMulAction.smul_mul_smul_eq
+          (X := GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) hc2 hS ψ σ]
+    exact ⟨r, by rw [← hr, eq_ratCast]⟩
+  obtain ⟨r, hr⟩ := hrat χ
+  refine ⟨r, hι.nonneg_of_mul_apply_eq_ratCast hr, fun g ↦ ?_⟩
+  -- Some power of `g χ · c (g χ)` is that of `χ · c χ`, and both values are nonnegative.
+  obtain ⟨m, hm, hpm⟩ := MulDistribMulAction.exists_pow_smul_mul_eq_pow
+    (X := GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H)) hc2 hS
+    (ScalarAut.finite_orbit_groupLike χ) g
+  obtain ⟨s, hs⟩ := hrat (g • χ)
+  have h := congrArg (fun ψ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H) ↦
+    f ψ) hpm
+  simp only [GroupLike.val_pow, map_pow] at h
+  rw [hψval, hψval, hs, hr] at h
+  rw [← hsmul, hs, (pow_left_inj₀ (hι.nonneg_of_mul_apply_eq_ratCast hs)
+    (hι.nonneg_of_mul_apply_eq_ratCast hr) hm.ne').mp (by exact_mod_cast h)]
+
+/-- **Weil points from the Serre condition**, prime-unit direction. Let `l` be a prime and `H`
+a commutative Hopf algebra over `ℚ` whose geometric characters span `ℚ^al ⊗[ℚ] H`, such as the
+coordinate algebra of a torus. Let `c` be a complex conjugation of `ℚ^al`, and suppose that every
+geometric character fixed by `c` is fixed by the whole Galois group, a lattice form of the Serre
+condition that is equivalent to it for a torus. Then every `l`-unit is an `l`-Weil point. -/
+theorem IsPrimeUnit.isPrimeWeilPoint_of_groupLikeSetSpan [Fact l.Prime]
+    (hH : Subcoalgebra.groupLikeSetSpan (R := AlgebraicClosure ℚ)
+      (C := AlgebraicClosure ℚ ⊗[ℚ] H) Set.univ = ⊤)
+    {c : Gal(AlgebraicClosure ℚ/ℚ)} (hc : c ∈ NumberField.complexConjugations (AlgebraicClosure ℚ))
+    (hS : ∀ χ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H), c • χ = χ →
+      ∀ σ : Gal(AlgebraicClosure ℚ/ℚ), σ • χ = χ)
+    {γ : WithConv (H →ₐ[ℚ] ℚ)} (hγ : IsPrimeUnit l γ) : IsPrimeWeilPoint l γ := by
+  -- For a character `χ`, the characters `g χ · c (g χ)` are fixed by `c`, so their values at an
+  -- `l`-unit are rational; they share a power and are nonnegative, so they are one positive
+  -- rational `l`-unit, a power `l ^ w` of `l`. So `χ(γ)` is a Weil `l`-number of weight `w`.
+  have hl : l.Prime := Fact.out
+  obtain ⟨ι, hι⟩ := NumberField.mem_complexConjugations_iff.mp hc
+  have hunit := (isPrimeUnit_iff_forall_characterValue hH).mp hγ
+  have hnorm := (isPrimeUnit_iff_forall_norm_characterValue hH).mp hγ
+  rw [isPrimeWeilPoint_iff_forall_characterValue hH]
+  intro χ
+  rw [GroupLike.val_characterValue, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.comp_apply,
+    ← AlgHom.pointsBaseChange_def]
+  obtain ⟨r, hr0, hall⟩ := exists_rat_forall_mul_apply_eq hc hS γ χ
+  have hr := hall 1
+  rw [AlgEquiv.one_apply] at hr
+  -- `r = χ(γ) · c χ(γ)` is a nonnegative rational unit away from `l`, so it is a power of `l`.
+  obtain ⟨w, hw | hw⟩ := Padic.forall_norm_rat_eq_one_iff_exists_zpow (l := l) (q := r) |>.mp
+    fun p hp ↦ by
+      have : Fact (p : ℕ).Prime := ⟨p.prop⟩
+      have h := hnorm p hp (IsAlgClosed.lift : AlgebraicClosure ℚ →ₐ[ℚ] PadicAlgCl p) (χ * c • χ)
+      rwa [GroupLike.val_characterValue, GroupLike.val_mul, map_mul, ScalarAut.val_smul,
+        AlgHom.pointsBaseChange_smul, hr, map_ratCast,
+        ← map_ratCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends] at h
+  swap
+  · rw [hw, Left.nonneg_neg_iff] at hr0
+    exact absurd hr0 (not_le.mpr (zpow_pos (by exact_mod_cast hl.pos) w))
+  refine ⟨w, ?_, ?_⟩
+  · have h := (isWeilNumber_iff_forall_mul_apply_eq hι (q := (l : ℚ)) (n := w)).mpr
+      ⟨by exact_mod_cast hl.one_lt, fun g ↦ by rw [hall g, hw, Rat.cast_zpow, Rat.cast_natCast]⟩
+    rwa [Rat.cast_natCast] at h
+  · simpa only [GroupLike.val_characterValue] using hunit χ
+
+/-- **Weil points from the Serre condition.** Let `l` be a prime and `H` a commutative Hopf
+algebra over `ℚ` whose geometric characters span `ℚ^al ⊗[ℚ] H`, such as the coordinate algebra
+of a torus. If, for a complex conjugation `c` of `ℚ^al`, every geometric character fixed by `c`
+is fixed by the whole Galois group (a lattice form of the Serre condition, equivalent to it for a
+torus), then the `l`-Weil points are exactly the `l`-units. -/
+theorem isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan [Fact l.Prime]
+    (hH : Subcoalgebra.groupLikeSetSpan (R := AlgebraicClosure ℚ)
+      (C := AlgebraicClosure ℚ ⊗[ℚ] H) Set.univ = ⊤)
+    {c : Gal(AlgebraicClosure ℚ/ℚ)} (hc : c ∈ NumberField.complexConjugations (AlgebraicClosure ℚ))
+    (hS : ∀ χ : GroupLike (AlgebraicClosure ℚ) (AlgebraicClosure ℚ ⊗[ℚ] H), c • χ = χ →
+      ∀ σ : Gal(AlgebraicClosure ℚ/ℚ), σ • χ = χ)
+    {γ : WithConv (H →ₐ[ℚ] ℚ)} : IsPrimeWeilPoint l γ ↔ IsPrimeUnit l γ :=
+  ⟨fun h ↦ h.isPrimeUnit_of_groupLikeSetSpan hH,
+    fun h ↦ h.isPrimeWeilPoint_of_groupLikeSetSpan hH hc hS⟩
+
 end WeilPoint
+
+/-- **Weil points of a group of multiplicative type.** Let `l` be a prime and `G` a finite-type
+affine group of multiplicative type over `ℚ`, for instance a torus. If, for a complex conjugation
+`c` of `ℚ^al`, every geometric character of `G` fixed by `c` is fixed by the whole Galois group,
+then the `l`-Weil points of `G` are exactly its `l`-units. For a torus, the hypothesis is the
+Serre condition. -/
+theorem isPrimeWeilPoint_iff_isPrimeUnit_of_multiplicativeType [Fact l.Prime]
+    {G : FiniteTypeCommHopfAlgCat.{0, 0} ℚ} (hG : multiplicativeTypeCommHopfAlgProperty ℚ G)
+    {c : Gal(AlgebraicClosure ℚ/ℚ)} (hc : c ∈ NumberField.complexConjugations (AlgebraicClosure ℚ))
+    (hS : ∀ χ : TauCeti.CommHopfAlgCat.geometricCharacterGroup G.obj, c • χ = χ →
+      ∀ σ : Gal(AlgebraicClosure ℚ/ℚ), σ • χ = χ)
+    {γ : WithConv (G.obj →ₐ[ℚ] ℚ)} : IsPrimeWeilPoint l γ ↔ IsPrimeUnit l γ :=
+  isPrimeWeilPoint_iff_isPrimeUnit_of_groupLikeSetSpan
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
+      ((multiplicativeTypeCommHopfAlgProperty_iff ℚ G).mp hG)) hc hS
 
 end TauCeti.HopfAlgebra

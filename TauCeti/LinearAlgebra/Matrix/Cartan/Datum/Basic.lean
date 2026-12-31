@@ -53,6 +53,7 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
   `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
+* `TauCeti.CartanDatum.pairing_reflection_coroot_self`: `⟨sᵢ λ, hᵢ⟩ = -⟨λ, hᵢ⟩`.
 * `TauCeti.CartanDatum.pairing_linearCombination_root_coroot_eq_mulVec`: `⟨Σⱼ cⱼαⱼ, hᵢ⟩` is the
   entry at `i` of the Cartan matrix applied to `c`.
 * `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
@@ -279,6 +280,16 @@ lemma reflection_of_pairing_eq_zero {i : ι} {x : X} (h : D.pairing x (D.coroot 
     D.reflection i x = x := by
   rw [reflection_apply, h, zero_smul, sub_zero]
 
+/-- If `⟨λ, hᵢ⟩ = n` for a natural number `n`, then `sᵢ λ = λ - n αᵢ`. -/
+lemma reflection_of_pairing_eq_natCast {i : ι} {x : X} {n : ℕ}
+    (h : D.pairing x (D.coroot i) = n) : D.reflection i x = x - n • D.root i := by
+  rw [reflection_apply, h, natCast_zsmul]
+
+/-- If `⟨λ, hᵢ⟩ = -n` for a natural number `n`, then `sᵢ λ = λ + n αᵢ`. -/
+lemma reflection_of_pairing_eq_neg_natCast {i : ι} {x : X} {n : ℕ}
+    (h : D.pairing x (D.coroot i) = -n) : D.reflection i x = x + n • D.root i := by
+  rw [reflection_apply, h, neg_smul, natCast_zsmul, sub_neg_eq_add]
+
 /-- The simple reflection `sᵢ` of the root lattice `ι →₀ ℤ`: `sᵢ c = c - ⟨c, hᵢ⟩ εᵢ`, where
 `⟨εⱼ, hᵢ⟩ = aᵢⱼ` and `εᵢ = Finsupp.single i 1`. It is Mathlib's `Module.reflection`. -/
 noncomputable def rootLatticeReflection (i : ι) : (ι →₀ ℤ) ≃ₗ[ℤ] (ι →₀ ℤ) :=
@@ -316,6 +327,12 @@ lemma pairing_reflection (i : ι) (x : X) (y : Y) :
   simp only [reflection_apply, coreflection_apply, map_sub, map_smul, LinearMap.sub_apply,
     LinearMap.smul_apply, smul_eq_mul]
   ring
+
+/-- The simple reflection `sᵢ` changes the sign of the value of a weight on `hᵢ`. -/
+@[simp]
+lemma pairing_reflection_coroot_self (i : ι) (x : X) :
+    D.pairing (D.reflection i x) (D.coroot i) = -D.pairing x (D.coroot i) := by
+  rw [pairing_reflection, coreflection_coroot_self, map_neg]
 
 /-- The simple reflections preserve the pairing: `⟨sᵢλ, sᵢy⟩ = ⟨λ, y⟩`. -/
 @[simp]
@@ -404,6 +421,26 @@ lemma pairing_root_linearCombination_eq_symmetrizer_mul (c : ι →₀ ℤ) (i :
       D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
   rw [pairing_root_linearCombination, simpleTorus_def, map_nsmul, nsmul_eq_mul]
 
+/-- Taking the linear combination of simple toral directions intertwines the simple
+reflections on the root and coweight lattices. -/
+theorem linearCombination_simpleTorus_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.simpleTorus (D.rootLatticeReflection i c) =
+      D.coreflection i (Finsupp.linearCombination ℤ D.simpleTorus c) := by
+  rw [coreflection_apply, pairing_root_linearCombination_eq_symmetrizer_mul,
+    pairing_linearCombination_root_coroot, mul_smul, smul_comm]
+  simp [rootLatticeReflection_apply, simpleTorus_def]
+
+/-- Taking the linear combination of simple toral directions carries a word of root lattice
+reflections to the corresponding product of coweight reflections. -/
+theorem linearCombination_simpleTorus_reflected (w : List ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ D.simpleTorus ((w.map D.rootLatticeReflection).prod c) =
+      (w.map D.coreflection).prod (Finsupp.linearCombination ℤ D.simpleTorus c) := by
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp,
+      D.linearCombination_simpleTorus_rootLatticeReflection, ih]
+
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
   Finsupp.linearCombination ℕ D.simpleTorus ν
@@ -424,15 +461,13 @@ lemma degreeTorus_single (i : ι) (n : ℕ) :
     D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
   Finsupp.linearCombination_single _ _ _
 
-/-- `⟨Σ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, Σ νⱼ dⱼ hⱼ⟩`. -/
-lemma pairing_linearCombination_root_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
-    D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.simpleTorus i) =
-      D.pairing (D.root i) (D.degreeTorus ν) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp
-  | add μ ν hμ hν => simp only [map_add, LinearMap.add_apply, hμ, hν, degreeTorus_add]
-  | single j n => simp [D.pairing_root_simpleTorus_comm i j]
+/-- The pairing with `κ(ν) = ∑ᵢ νᵢ dᵢ hᵢ` as a sum over the simple coroots. -/
+theorem pairing_degreeTorus (μ : X) (ν : ι →₀ ℕ) :
+    D.pairing μ (D.degreeTorus ν) =
+      Finsupp.linearCombination ℕ (fun i => D.pairing μ (D.simpleTorus i)) ν := by
+  rw [degreeTorus_def]
+  exact Finsupp.apply_linearCombination ℕ (D.pairing μ).toAddMonoidHom.toNatLinearMap
+    D.simpleTorus ν
 
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
@@ -526,6 +561,11 @@ lemma coweight_def (lam : X) (i : ι) : D.coweight lam i = D.pairing lam (D.coro
     D.coweight (n • lam) i = n • D.coweight lam i := by
   simp only [coweight_def, map_nsmul, LinearMap.smul_apply]
 
+/-- If `⟨λ, hᵢ⟩ = 1`, then `⟨n λ, hᵢ⟩ = n`. -/
+lemma coweight_nsmul_of_coweight_eq_one {lam : X} {i : ι} (h : D.coweight lam i = 1) (n : ℕ) :
+    D.coweight (n • lam) i = n := by
+  rw [coweight_nsmul, h, nsmul_one]
+
 /-- For a natural number `n` and a weight `λ`, the integers `⟨n λ, hᵢ⟩` are divisible by `n`. -/
 lemma dvd_coweight_nsmul (n : ℕ) (lam : X) (i : ι) : (n : ℤ) ∣ D.coweight (n • lam) i := by
   rw [coweight_nsmul, nsmul_eq_mul]
@@ -589,6 +629,20 @@ theorem eq_zero_of_mem_closure_of_neg_mem {x : X}
     (h' : -x ∈ AddSubmonoid.closure (Set.range D.root)) : x = 0 := by
   rw [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid] at h h'
   exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_mem_natSpan_of_neg_mem h h'
+
+/-- A multiple `n αᵢ`, `n ≥ 0`, of a simple root is a sum of simple roots. -/
+theorem nsmul_root_mem_closure (i : ι) (n : ℕ) :
+    n • D.root i ∈ AddSubmonoid.closure (Set.range D.root) :=
+  nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self i)) n
+
+/-- A sum of simple roots with a positive multiple of a simple root among them is nonzero. -/
+theorem add_succ_nsmul_root_ne_zero {x : X} (hx : x ∈ AddSubmonoid.closure (Set.range D.root))
+    (i : ι) (n : ℕ) : x + (n + 1) • D.root i ≠ 0 := by
+  intro h
+  refine D.list_sum_map_root_ne_zero (List.cons_ne_nil i (List.replicate n i)) ?_
+  rw [← List.replicate_succ, List.map_replicate, List.sum_replicate]
+  exact D.eq_zero_of_mem_closure_of_neg_mem (D.nsmul_root_mem_closure i _)
+    (by rwa [neg_eq_of_add_eq_zero_left h])
 
 /-- Only finitely many weights `κ` satisfy `κ ∈ λ - Q⁺` and `κ ∈ ν + Q⁺`, where `Q⁺ = ⊕ ℕ αᵢ`. -/
 theorem finite_setOf_exists_add_eq_and_exists_eq_sub (lam ν : X) :

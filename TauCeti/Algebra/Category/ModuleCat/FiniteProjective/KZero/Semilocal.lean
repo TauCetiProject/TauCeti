@@ -31,10 +31,6 @@ two maximal ideals and connected spectrum, so its `K₀` is `ℤ`. The semilocal
 dropped: over the Dedekind domain `ℤ[√-5]`, the prime `(2, 1 + √-5)` and the ring itself have rank
 one everywhere but different classes.
 
-Applied to the local rings `Rₚ`, the isomorphism shows that for an arbitrary commutative ring `R`
-the kernel of the rank consists of the classes whose images in `K₀(Rₚ)` vanish for every prime
-`p`.
-
 ## Main definitions
 
 * `TauCeti.FiniteProjectiveModules.rankRingEquiv`: the rank isomorphism `K₀(R) ≃+* H(R)` of a
@@ -49,8 +45,6 @@ the kernel of the rank consists of the classes whose images in `K₀(Rₚ)` vani
 * `TauCeti.FiniteProjectiveModules.rank_injective`: over a semilocal ring the rank is injective.
 * `TauCeti.FiniteProjectiveModules.rankRingEquiv_symm_apply`: the inverse of the rank isomorphism
   is the rank section.
-* `TauCeti.FiniteProjectiveModules.rank_eq_zero_iff_forall_extend_eq_zero`: over any commutative
-  ring a class has rank zero if and only if its image in `K₀(Rₚ)` vanishes for every prime `p`.
 
 ## References
 
@@ -135,30 +129,5 @@ theorem rankSection_rank (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcat
   rank_injective R (rank_rankSection R (rank R x))
 
 end Semilocal
-
-/-! ### Rank zero is detected by localizations -/
-
-/-- **A class has rank zero exactly when it vanishes at every localization.** For a commutative
-ring `R`, a class `x ∈ K₀(R)` lies in the kernel of the rank if and only if its image in `K₀(Rₚ)`
-under extension of scalars is zero for every prime `p`. The kernel of the rank need not be zero:
-over `ℤ[√-5]` the class `[(2, 1 + √-5)] - [ℤ[√-5]]` is nonzero and vanishes at every
-localization. -/
-theorem rank_eq_zero_iff_forall_extend_eq_zero {R : Type u} [CommRing R]
-    (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
-    rank R x = 0 ↔ ∀ p : PrimeSpectrum R,
-      (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
-        0 := by
-  refine ⟨fun hx p ↦ rank_injective (Localization.AtPrime p.asIdeal) ?_, fun hx ↦ ?_⟩
-  · ext q
-    simp [rank_extend, hx]
-  · ext p
-    -- The closed point of `Spec Rₚ` lies over `p`.
-    have hp : PrimeSpectrum.comap (algebraMap R (Localization.AtPrime p.asIdeal))
-        (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)) = p :=
-      PrimeSpectrum.ext Localization.AtPrime.under_maximalIdeal
-    have h := congr($(rank_extend (algebraMap R (Localization.AtPrime p.asIdeal)) x)
-      (IsLocalRing.closedPoint (Localization.AtPrime p.asIdeal)))
-    rw [hx p, map_zero] at h
-    simpa [hp] using h.symm
 
 end TauCeti.FiniteProjectiveModules

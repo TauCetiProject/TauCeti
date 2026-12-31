@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -98,6 +98,8 @@ of the structure sheaf of `Spec` over basic opens
   `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
   `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
   fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
+* `AlgebraicGeometry.Proj.toSpecCoeff_appTop_eq_zero_iff`: vanishing of a coefficient can be
+  tested on any basic-open cover by homogeneous elements of positive degree.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -523,6 +525,39 @@ theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf
       (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
   exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
 
+/-- **Change of denominator** for functions on `Proj`: on an open contained in `D₊(f)` and in
+`D₊(g)`, the function `p / g` times `g / fⁿ` is `p / fⁿ`. -/
+theorem map_awayToSection_mk_mul_map_awayToSection_mk {f g p : A} {d e n : ℕ} (hf : f ∈ 𝒜 d)
+    (hg : g ∈ 𝒜 e) (hgn : g ∈ 𝒜 (n • d)) (hp : p ∈ 𝒜 (1 • e)) (hpn : p ∈ 𝒜 (n • d))
+    {U : (Proj 𝒜).Opens} (hUf : U ≤ basicOpen 𝒜 f) (hUg : U ≤ basicOpen 𝒜 g) :
+    (Proj 𝒜).presheaf.map (homOfLE hUg).op (awayToSection 𝒜 g (Away.mk 𝒜 hg 1 p hp)) *
+        (Proj 𝒜).presheaf.map (homOfLE hUf).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hgn)) =
+      (Proj 𝒜).presheaf.map (homOfLE hUf).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n p hpn)) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  -- Restriction and multiplication of functions on `Proj` are pointwise.
+  refine (val_mul _ _).trans ((congrArg₂ (· * ·)
+    (val_awayToSection_mk_apply hg 1 p hp ⟨x.val, hUg x.property⟩)
+    (val_awayToSection_mk_apply hf n g hgn ⟨x.val, hUf x.property⟩)).trans
+    (.trans ?_ (val_awayToSection_mk_apply hf n p hpn ⟨x.val, hUf x.property⟩).symm))
+  rw [Localization.mk_mul]
+  exact Localization.mk_eq_mk_iff.mpr (Localization.r_iff_exists.mpr ⟨1, by simp; ring⟩)
+
+/-- **Change of denominator, pulled back**: for a morphism `φ` to `Proj` and an open `V` mapping
+into `D₊(f)` and `D₊(g)`, the pullbacks of `p / g` and `g / fⁿ` multiply to the pullback of
+`p / fⁿ`. -/
+theorem appLE_awayToSection_mk_mul_appLE_awayToSection_mk {X : Scheme.{u}} (φ : X ⟶ Proj 𝒜)
+    {f g p : A} {d e n : ℕ} (hf : f ∈ 𝒜 d) (hg : g ∈ 𝒜 e) (hgn : g ∈ 𝒜 (n • d))
+    (hp : p ∈ 𝒜 (1 • e)) (hpn : p ∈ 𝒜 (n • d)) {V : X.Opens}
+    (hVf : V ≤ φ ⁻¹ᵁ basicOpen 𝒜 f) (hVg : V ≤ φ ⁻¹ᵁ basicOpen 𝒜 g) :
+    φ.appLE _ V hVg (awayToSection 𝒜 g (Away.mk 𝒜 hg 1 p hp)) *
+        φ.appLE _ V hVf (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hgn)) =
+      φ.appLE _ V hVf (awayToSection 𝒜 f (Away.mk 𝒜 hf n p hpn)) := by
+  have hV : V ≤ φ ⁻¹ᵁ (basicOpen 𝒜 f ⊓ basicOpen 𝒜 g) := le_inf hVf hVg
+  have h := congrArg (φ.appLE (basicOpen 𝒜 f ⊓ basicOpen 𝒜 g) V hV)
+    (map_awayToSection_mk_mul_map_awayToSection_mk hf hg hgn hp hpn inf_le_left inf_le_right)
+  rw [← φ.map_appLE hV (homOfLE inf_le_right).op, ← φ.map_appLE hV (homOfLE inf_le_left).op]
+  simpa only [map_mul, CommRingCat.comp_apply] using h
+
 /-- **Equality of fractions on a nonempty open.** On a nonempty open contained in `D₊(f)` and in
 `D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` on `Proj` of a graded domain agree if and only if
 `fⁿ g' = f'ⁿ' g`. -/
@@ -667,6 +702,33 @@ theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm
     Category.assoc, toSpecZero_appLE_basicOpen 𝒜 f_deg hm, Iso.inv_hom_id_assoc]
   -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
   rfl
+
+/-- A coefficient vanishes on Proj precisely when it vanishes in the degree-zero
+localizations of the members of any basic-open cover by homogeneous elements of positive degree. -/
+theorem toSpecCoeff_appTop_eq_zero_iff {ι : Type*} (x : ι → A) {d : ι → ℕ}
+    (hx : ∀ i, x i ∈ 𝒜 (d i)) (hd : ∀ i, 0 < d i)
+    (hcover : ⨆ i, basicOpen 𝒜 (x i) = ⊤) (r : R) :
+    (toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r) = 0 ↔
+      ∀ i, algebraMap R (Away 𝒜 (x i)) r = 0 := by
+  have hlocal (i : ι) :
+      (Proj 𝒜).presheaf.map (homOfLE (show basicOpen 𝒜 (x i) ≤ ⊤ from le_top)).op
+        ((toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = 0 ↔
+        algebraMap R (Away 𝒜 (x i)) r = 0 := by
+    have happ : (toSpecCoeff 𝒜).appTop =
+        (toSpecCoeff 𝒜).appLE ⊤ ⊤ (toSpecCoeff 𝒜).preimage_top.ge :=
+      (toSpecCoeff 𝒜).app_eq_appLE
+    rw [← CommRingCat.comp_apply, happ, Scheme.Hom.appLE_map]
+    rw [toSpecCoeff_appLE_basicOpen 𝒜 (hx i) (hd i),
+      ← basicOpenIsoAway_hom 𝒜 _ (hx i) (hd i)]
+    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective
+  constructor
+  · intro h i
+    exact (hlocal i).mp (by rw [h, map_zero])
+  · intro h
+    refine (Proj 𝒜).sheaf.eq_of_locally_eq' (fun i ↦ basicOpen 𝒜 (x i)) ⊤
+      (fun _ ↦ homOfLE le_top) hcover.ge _ 0 fun i ↦ ?_
+    rw [map_zero]
+    exact (hlocal i).mpr (h i)
 
 /-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
 @[reassoc]

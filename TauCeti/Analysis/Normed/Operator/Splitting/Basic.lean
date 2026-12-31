@@ -10,8 +10,10 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Analysis.Normed.Operator.Basic
-import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Analysis.Normed.Module.Complemented
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -56,6 +58,9 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
 * `ContinuousLinearMap.kerEquivOfProd`: the resulting isomorphism `G ≃L[R] ↥A.ker`.
 * `ContinuousLinearMap.isInvertible_prod_comm`: invertibility of a pair does not depend on the order
   of its components.
+* `ContinuousLinearMap.isInvertible_prod_of_finrank_ker_eq_one`: a surjective operator between
+  Banach spaces with one-dimensional kernel, paired with a functional that does not vanish on the
+  kernel, is invertible.
 * `ContinuousLinearMap.isTopCompl_of_isInvertible_prod_coprod`: a stabilizer whose dimension is
   at most the codimension of the range is a topological complement of the range.
 * `ContinuousLinearMap.projectionOntoL_eq_snd_comp_kerSection_coprod`: the projection onto such a
@@ -66,6 +71,8 @@ underlying inverse is Mathlib's total `ContinuousLinearMap.inverse`.
   kernel of `T`.
 * `ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`: for a pair with only a left
   inverse `S`, the part of `x` not accounted for by `S (A x, 0)` is `S (0, q x)`.
+* `ContinuousLinearMap.norm_sub_comp_inl_sub_le_of_comp_prod_eq_id`: between normed spaces, these
+  parts of `x` and `y` differ by at most `‖S‖ ‖q (x - y)‖`.
 * `ContinuousLinearMap.prod_comp_injective`: projections fixing the range and the kernel of an
   operator `T` give an injective pair `(p ∘ T, q)`.
 -/
@@ -208,8 +215,28 @@ theorem exists_comp_eq_id_range_eq_ker_norm_le {D : E →L[𝕜] F} {ℓ : E →
     congrArg Prod.swap (DFunLike.congr_fun hS (y, 0))
   refine ⟨ℓ.kerSection D, ContinuousLinearMap.ext (apply_kerSection_right hinv),
     range_kerSection hinv, hSk ▸ ?_⟩
-  exact ((opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
-    (norm_inl_le_one 𝕜 F G))).trans hC
+  exact S.opNorm_comp_inl_le.trans hC
+
+/-- **A functional complements a one-dimensional kernel.** A surjective operator `T` between Banach
+spaces with one-dimensional kernel, paired with a functional `l` that does not vanish at a kernel
+vector, is invertible. -/
+theorem isInvertible_prod_of_finrank_ker_eq_one [CompleteSpace 𝕜] {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [CompleteSpace F] {T : E →L[𝕜] F} (hT : Function.Surjective T)
+    (h1 : Module.finrank 𝕜 T.ker = 1) {ξ : T.ker} {l : E →L[𝕜] 𝕜} (hl : l ξ ≠ 0) :
+    (T.prod l).IsInvertible := by
+  have hξ : ξ ≠ 0 := by rintro rfl; simp at hl
+  have hc : IsCompl T.ker l.ker := by
+    refine ⟨Submodule.disjoint_def.2 fun x hx hlx ↦ ?_, Submodule.codisjoint_iff_exists_add_eq.2
+      fun x ↦ ⟨(l x / l ξ) • (ξ : E), x - (l x / l ξ) • (ξ : E), T.ker.smul_mem _ ξ.property, ?_,
+        add_sub_cancel _ _⟩⟩
+    · obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ξ hξ).1 h1 ⟨x, hx⟩
+      obtain rfl : c • (ξ : E) = x := congrArg Subtype.val hc
+      obtain rfl : c = 0 := by simpa [hl] using hlx
+      exact zero_smul _ _
+    · simp [hl]
+  exact ⟨T.equivProdOfSurjectiveOfIsCompl l (LinearMap.range_eq_top.2 hT)
+    (LinearMap.range_eq_top.2 fun c ↦ ⟨(c / l ξ) • (ξ : E), by simp [hl]⟩) hc, rfl⟩
 
 end Normed
 
@@ -231,6 +258,24 @@ theorem sub_comp_inl_apply_eq_of_comp_prod_eq_id {A : M →L[R] F} {q : M →L[R
     _ = S (0, q x) := by rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
 
 end LeftInverse
+
+section NormedLeftInverse
+
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- Let `S` be a left inverse of the pair `(A, q)`. The parts `x - S (A x, 0)` and `y - S (A y, 0)`
+of two vectors not accounted for by `A` differ by `S (0, q (x - y))`, so by at most
+`‖S‖ ‖q (x - y)‖`. -/
+theorem norm_sub_comp_inl_sub_le_of_comp_prod_eq_id {A : E →L[𝕜] F} {q : E →L[𝕜] G}
+    {S : F × G →L[𝕜] E} (hS : S.comp (A.prod q) = ContinuousLinearMap.id 𝕜 E) (x y : E) :
+    ‖(x - S.comp (inl 𝕜 F G) (A x)) - (y - S.comp (inl 𝕜 F G) (A y))‖ ≤ ‖S‖ * ‖q (x - y)‖ := by
+  rw [sub_comp_inl_apply_eq_of_comp_prod_eq_id hS, sub_comp_inl_apply_eq_of_comp_prod_eq_id hS,
+    ← map_sub, Prod.mk_sub_mk, sub_zero, ← map_sub]
+  simpa [Prod.norm_mk] using S.le_opNorm (0, q (x - y))
+
+end NormedLeftInverse
 
 section Projections
 

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Kernel.Lazy
+public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.TotalVariation
@@ -41,8 +42,11 @@ path space is the preimage of an event `A_n` under the `n`-fold shift for every 
 `Λ n y = Pᵧ(A_n)`, this is what makes the tail events of a lazy chain invariant events up to null
 sets.
 
+Each state returns to itself in one step with positive probability, so a lazy chain is aperiodic.
+
 ## Main results
 
+* `ProbabilityTheory.Kernel.isAperiodic_lazyKernel`: the lazy version of a kernel is aperiodic.
 * `ProbabilityTheory.Kernel.lazyKernel_pow_apply`: `(lazyKernel η ^ n) x` is the mixture of the
   laws `(η ^ k) x` with fair binomial weights.
 * `ProbabilityTheory.Kernel.tvDist_pow_apply_pow_succ_apply_le_of_lazy`: for a lazy Markov kernel,
@@ -72,6 +76,12 @@ open scoped ENNReal Topology
 namespace ProbabilityTheory.Kernel
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- The lazy version of a kernel is aperiodic: it holds every state with probability at least
+`1 / 2`. -/
+theorem isAperiodic_lazyKernel (κ : Kernel α α) : κ.lazyKernel.IsAperiodic :=
+  isAperiodic_iff.2 fun _ => period_eq_one_of_pos_apply <|
+    (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top).trans_le (inv_two_le_lazyKernel_apply_of_mem κ rfl)
 
 /-- **Binomial expansion of a lazy kernel.** `n` steps of the lazy version of `η` from `x` are
 `K` steps of `η` from `x`, where `K` is a fair binomial variable with `n` trials:
@@ -143,8 +153,10 @@ theorem eq_of_tendsto_tvDist_of_eq_integral_succ {κ : Kernel α α} [IsFiniteKe
     refine ih ▸ funext fun y => (sub_eq_zero.1 (abs_nonpos_iff.1 ?_)).symm
     -- `Λ n y` and `Λ (n + 1) y` integrate `Λ (n + 1 + m)` against `κᵐ⁺¹(y)` and `κᵐ(y)`.
     have hbound (m : ℕ) : |Λ n y - Λ (n + 1) y| ≤ C * tvDist ((κ ^ m) y) ((κ ^ (m + 1)) y) := by
-      rw [eq_integral_pow_of_eq_integral_succ hm hC hΛ (m + 1) n y,
-        eq_integral_pow_of_eq_integral_succ hm hC hΛ m (n + 1) y, ← add_assoc, add_right_comm,
+      have hint (k j : ℕ) : Integrable (Λ k) ((κ ^ j) y) :=
+        .of_bound (hm k).aestronglyMeasurable C (.of_forall fun z => by simpa using hC k z)
+      rw [eq_integral_pow_of_eq_integral_succ hΛ (hint (n + (m + 1)) (m + 1)),
+        eq_integral_pow_of_eq_integral_succ hΛ (hint (n + 1 + m) m), ← add_assoc, add_right_comm,
         tvDist_comm, ← Real.norm_eq_abs]
       exact norm_integral_sub_integral_le_mul_tvDist (hm _).aestronglyMeasurable
         (hm _).aestronglyMeasurable (.of_forall fun z => hC _ z) (.of_forall fun z => hC _ z)

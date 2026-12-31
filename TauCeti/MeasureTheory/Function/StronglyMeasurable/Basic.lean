@@ -28,6 +28,10 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
 Following the member of a countable family of strongly measurable functions that is selected by a
 measurable index gives a strongly measurable function.
 
+If the values of a sequence of strongly measurable functions are eventually constant at some points,
+then the eventual values are those of a strongly measurable function, for a pseudo-metrizable
+codomain. No completeness is needed, unlike for a pointwise limit on the set where it exists.
+
 Strong measurability for the infimum of a nonempty family of σ-algebras is strong measurability for
 each of them, if the codomain is pseudo-metrizable.
 
@@ -46,17 +50,21 @@ each of them, if the codomain is pseudo-metrizable.
   rectangles `T ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
+* `MeasureTheory.StronglyMeasurable.of_countable_support`: a function with countable support is
+  strongly measurable when singletons are measurable.
 * `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
   strongly measurable for a finite σ-algebra has finite range.
 * `MeasureTheory.stronglyMeasurable_eval_of_countable`: `ω ↦ h (Y ω) ω` is strongly measurable for
   a measurable countable index `Y` and strongly measurable branches `h y`.
+* `MeasureTheory.exists_stronglyMeasurable_eq_of_eventually_eq`: a strongly measurable function
+  equal to the eventual value of a sequence of strongly measurable functions wherever there is one.
 * `MeasureTheory.stronglyMeasurable_iInf_iff`: a function is strongly measurable for `⨅ i, m i`
   exactly when it is strongly measurable for every `m i`.
 -/
 
 public section
 
-open MeasureTheory TopologicalSpace
+open Filter MeasureTheory TopologicalSpace
 
 open scoped Topology
 
@@ -165,6 +173,16 @@ theorem FinStronglyMeasurable.of_tendsto_const_zero {α X G : Type*} [Measurable
       have ht := hzero t (by simpa only [hut] using hu.tendsto_approx t)
       simpa [SimpleFunc.restrict_apply _ hs, hts] using ht
 
+/-- On a space with measurable singletons, every function with countable support is strongly
+measurable. -/
+theorem StronglyMeasurable.of_countable_support {α β : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [TopologicalSpace β] [Zero β] {f : α → β}
+    (hf : (Function.support f).Countable) : StronglyMeasurable f := by
+  have := hf.to_subtype
+  refine stronglyMeasurable_of_restrict_of_restrict_compl hf.measurableSet .of_discrete ?_
+  exact stronglyMeasurable_const' fun x y ↦
+    (Function.notMem_support.mp x.property).trans (Function.notMem_support.mp y.property).symm
+
 /-- A function that is strongly measurable for a σ-algebra with finitely many measurable sets has
 finite range, since its fibres are pairwise distinct measurable sets. -/
 theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
@@ -184,6 +202,41 @@ theorem stronglyMeasurable_eval_of_countable {Ω β F : Type*} {_ : MeasurableSp
     {Y : Ω → β} (hY : Measurable Y) {h : β → Ω → F} (hh : ∀ y, StronglyMeasurable (h y)) :
     StronglyMeasurable fun ω ↦ h (Y ω) ω :=
   (stronglyMeasurable_uncurry_of_countable hh).comp_measurable (hY.prodMk measurable_id)
+
+/-- For a sequence of strongly measurable functions `f n` with values in a pseudo-metrizable space,
+there is a strongly measurable function `g` such that `g x = c` whenever `f n x = c` for all large
+`n`. Nothing is asserted at the points where the sequence is not eventually constant. -/
+theorem exists_stronglyMeasurable_eq_of_eventually_eq {α β : Type*} {_ : MeasurableSpace α}
+    [TopologicalSpace β] [PseudoMetrizableSpace β] {f : ℕ → α → β}
+    (hf : ∀ n, StronglyMeasurable (f n)) :
+    ∃ g : α → β, StronglyMeasurable g ∧ ∀ x c, (∀ᶠ n in atTop, f n x = c) → g x = c := by
+  classical
+  let := pseudoMetrizableSpacePseudoMetric β
+  -- On the measurable set `A`, the tail of the sequence consists of points at distance zero.
+  let A : Set α := {x | ∃ N, ∀ n ≥ N, dist (f n x) (f N x) = 0}
+  have hA : MeasurableSet A := by
+    simp only [A, Set.ofPred_exists, Set.ofPred_forall]
+    exact .iUnion fun N ↦ .iInter fun n ↦ .iInter fun _ ↦
+      ((hf n).dist (hf N)).measurable (measurableSet_singleton 0)
+  have key (x : α) : ∃ y, Tendsto (fun n ↦ A.piecewise (f n) (f 0) x) atTop (𝓝 y) ∧
+      ∀ c, (∀ᶠ n in atTop, f n x = c) → y = c := by
+    by_cases hc : ∃ c, ∀ᶠ n in atTop, f n x = c
+    · obtain ⟨c, hc⟩ := hc
+      obtain ⟨N, hN⟩ := eventually_atTop.1 hc
+      have hx : x ∈ A := ⟨N, fun n hn ↦ by rw [hN n hn, hN N le_rfl, dist_self]⟩
+      refine ⟨c, tendsto_const_nhds.congr' (hc.mono fun n hn ↦ by simp [hx, hn]), fun d hd ↦ ?_⟩
+      obtain ⟨n, h₁, h₂⟩ := (hc.and hd).exists
+      exact h₁.symm.trans h₂
+    · by_cases hx : x ∈ A
+      · obtain ⟨N, hN⟩ := id hx
+        refine ⟨f N x, tendsto_iff_dist_tendsto_zero.2 (tendsto_const_nhds.congr' ?_),
+          fun c h ↦ (hc ⟨c, h⟩).elim⟩
+        filter_upwards [eventually_ge_atTop N] with n hn
+        simp [hx, hN n hn]
+      · exact ⟨f 0 x, by simp [hx, tendsto_const_nhds], fun c h ↦ (hc ⟨c, h⟩).elim⟩
+  choose g hg hgc using key
+  exact ⟨g, stronglyMeasurable_of_tendsto atTop (fun n ↦ (hf n).piecewise hA (hf 0))
+    (tendsto_pi_nhds.2 hg), hgc⟩
 
 /-- A function with values in a pseudo-metrizable space is strongly measurable for the infimum of a
 nonempty family of σ-algebras exactly when it is strongly measurable for each of them. The family
