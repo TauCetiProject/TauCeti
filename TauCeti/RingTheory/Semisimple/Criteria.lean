@@ -33,8 +33,8 @@ submodule of every cyclic submodule `U` of `M` has a complement in `U`.
   instance, `M` can be finite-dimensional over a field that acts by endomorphisms.
 * `IsSemisimpleModule.of_forall_nonempty_linearEquiv_prod_quotient`: if a finite-dimensional module
   `M` is isomorphic to `U × (M ⧸ U)` for every submodule `U`, then `M` is semisimple.
-* `IsSemisimpleModule.of_forall_isCoatom_exists_isCompl`: if every maximal submodule of every cyclic
-  submodule of `M` is a direct summand of it, then `M` is semisimple.
+* `IsSemisimpleModule.of_forall_isCoatom_span_singleton_exists_isCompl`: if every maximal submodule
+  of every cyclic submodule of `M` is a direct summand of it, then `M` is semisimple.
 -/
 
 public section
@@ -77,7 +77,7 @@ theorem IsSemisimpleModule.of_forall_nonempty_linearEquiv_prod_quotient (k : Typ
 
 /-- **A module is semisimple if every maximal submodule of every cyclic submodule is a direct
 summand of it**, that is, if every surjection from a cyclic submodule to a simple module splits. -/
-theorem IsSemisimpleModule.of_forall_isCoatom_exists_isCompl {R M : Type*} [Ring R]
+theorem IsSemisimpleModule.of_forall_isCoatom_span_singleton_exists_isCompl {R M : Type*} [Ring R]
     [AddCommGroup M] [Module R M]
     (h : ∀ (x : M) (N : Submodule R (Submodule.span R {x})), IsCoatom N → ∃ C, IsCompl N C) :
     IsSemisimpleModule R M := by

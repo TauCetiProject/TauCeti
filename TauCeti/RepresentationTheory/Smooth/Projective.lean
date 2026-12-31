@@ -36,6 +36,9 @@ For an open subgroup `U` of `G` and a commutative ring `A`, the permutation repr
   subgroup preserves projective objects.
 * `TauCeti.SmoothRep.projective_ofMulAction_quotient_iff`: `A[G ⧸ U]` is projective if and only if
   `V ↦ V^U` preserves epimorphisms.
+* `Representation.exists_comp_eq_of_surjective_ofMulAction_quotient`: intertwining maps out of
+  `A[G ⧸ U]` lift along surjections of smooth representations when `U` is compact open of invertible
+  pro-order in `A`.
 * `TauCeti.SmoothRep.projective_ofMulAction_quotient`,
   `TauCeti.SmoothRep.projective_cIndFunctor_trivial`: `A[G ⧸ U] ≅ c-Ind_U^G A` is projective
   when `U` is compact open of invertible pro-order in `A`.
@@ -103,6 +106,23 @@ theorem projective_ofMulAction_quotient_iff :
     ((linearCoyoneda A _).obj _ ⋙ forget (ModuleCat A)).PreservesEpimorphisms
 
 variable [CompactSpace U]
+
+/-- **Lifting out of a permutation representation at invertible pro-order**: for a compact open
+subgroup `U` of invertible pro-order in `A`, an intertwining map from `A[G ⧸ U]` to a quotient of a
+smooth representation lifts. The representations may lie in arbitrary universes. -/
+theorem _root_.Representation.exists_comp_eq_of_surjective_ofMulAction_quotient
+    (hU : HasUnitProOrder A U) {V W : Type*} [AddCommGroup V] [Module A V] [AddCommGroup W]
+    [Module A W] {σ : Representation A G V} {τ : Representation A G W} [IsSmooth σ]
+    (p : σ.IntertwiningMap τ) (hp : Function.Surjective p)
+    (f : (ofMulAction A G (G ⧸ (U : Subgroup G))).IntertwiningMap τ) :
+    ∃ g : (ofMulAction A G (G ⧸ (U : Subgroup G))).IntertwiningMap σ, p.comp g = f := by
+  -- Instance search does not find this while elaborating the next line.
+  have : IsSmooth (σ.comp (U : Subgroup G).subtype) := inferInstance
+  obtain ⟨u, hu⟩ := IntertwiningMap.invariantsMap_surjective hU (p.res (U : Subgroup G).subtype)
+    (by rwa [IntertwiningMap.coe_res]) (τ.ofMulActionQuotientMapEquiv (U : Subgroup G) f)
+  refine ⟨(σ.ofMulActionQuotientMapEquiv (U : Subgroup G)).symm u,
+    (τ.ofMulActionQuotientMapEquiv (U : Subgroup G)).injective (Subtype.ext ?_)⟩
+  simpa using congrArg Subtype.val hu
 
 /-- **Permutation representations at invertible pro-order are projective**: for a compact open
 subgroup `U` of invertible pro-order in `A`, the smooth representation `A[G ⧸ U]` is projective. -/

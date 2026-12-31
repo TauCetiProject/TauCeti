@@ -16,7 +16,7 @@ Let `𝕜` be a star-ordered field, for instance `ℚ`, `ℝ` or `ℂ`, let `G` 
 compact open subgroups form a neighbourhood basis of `1`, and let `σ` be an irreducible compact
 representation of `G`. Every smooth representation is the direct sum of its `σ`-isotypic component
 and the reject of `σ`, and the projections onto the first summand commute with all intertwining maps
-(`Representation.IntertwiningMap.map_isotypicProjection`). They therefore form an idempotent of the
+(`Representation.IntertwiningMap.map_isotypicProjector`). They therefore form an idempotent of the
 smooth centre, `TauCeti.SmoothCenter.isotypicIdempotent σ`.
 
 Let `K` be a compact open subgroup. The component of this idempotent at `K` is an idempotent
@@ -40,6 +40,8 @@ the formal degree of `σ`.
 
 * `TauCeti.HeckeAlgebraLevel.isIdempotentElem_isotypicIdempotent`,
   `TauCeti.HeckeAlgebraLevel.isotypicIdempotent_mem_center`: it is idempotent and central.
+* `TauCeti.HeckeAlgebraLevel.isotypicIdempotent_mul_isotypicIdempotent_eq_zero`: the idempotents of
+  inequivalent representations are orthogonal.
 * `TauCeti.HeckeAlgebraLevel.coe_rightAction_isotypicIdempotent`: its action on `K`-fixed vectors.
 * `TauCeti.HeckeAlgebraLevel.isotypicIdempotent_eq_zero_iff`: it is zero exactly when `σ` has no
   nonzero `K`-fixed vector.
@@ -53,7 +55,7 @@ the formal degree of `σ`.
 public section
 noncomputable section
 
-open CategoryTheory Representation Representation.HasCompactMatrixCoefficients
+open CategoryTheory Representation
 
 universe w u v
 
@@ -71,15 +73,15 @@ every smooth representation as the projection onto the `σ`-isotypic component a
 `σ`. -/
 def isotypicIdempotent : SmoothCenter.{w} 𝕜 G :=
   .of
-    { app V := ObjectProperty.homMk (Rep.ofHom (isotypicProjection V.obj.ρ σ hG))
+    { app V := ObjectProperty.homMk (Rep.ofHom (V.obj.ρ.isotypicProjector σ hG))
       naturality V V' f := by
         ext v
-        exact (f.hom.hom.map_isotypicProjection hG v).symm }
+        exact (f.hom.hom.map_isotypicProjector hG v).symm }
 
 /-- `isotypicIdempotent σ` acts as the projection onto the `σ`-isotypic component. -/
 @[simp]
 theorem isotypicIdempotent_app_hom_hom (V : SmoothRep.{w} 𝕜 G) :
-    ((isotypicIdempotent σ hG).app V).hom.hom = isotypicProjection V.obj.ρ σ hG :=
+    ((isotypicIdempotent σ hG).app V).hom.hom = V.obj.ρ.isotypicProjector σ hG :=
   (rfl)
 
 /-- `isotypicIdempotent σ` is idempotent. -/
@@ -89,7 +91,27 @@ theorem isIdempotentElem_isotypicIdempotent :
   rw [CatCenter.mul_app]
   simp only [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
     isotypicIdempotent_app_hom_hom]
-  exact (isotypicProjection_apply_eq_self_iff hG).2 (isotypicProjection_apply_mem hG v)
+  exact congr($(isIdempotentElem_isotypicProjector (ρ := V.obj.ρ) (σ := σ) hG) v)
+
+variable {σ} in
+/-- The idempotents given by equivalent irreducible compact representations agree. -/
+theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
+    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [σ'.IsIrreducible]
+    (e : σ.Equiv σ') : isotypicIdempotent.{w} σ hG = isotypicIdempotent σ' hG := by
+  ext V v
+  simp only [isotypicIdempotent_app_hom_hom, isotypicProjector_eq_of_equiv hG e]
+
+/-- **The idempotents of two inequivalent irreducible compact representations are orthogonal.** -/
+@[simp]
+theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
+    [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ']
+    [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
+    isotypicIdempotent.{w} σ hG * isotypicIdempotent σ' hG = 0 := by
+  ext V v
+  rw [mul_comm, CatCenter.mul_app]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+    isotypicIdempotent_app_hom_hom]
+  exact isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv hG v
 
 end SmoothCenter
 
@@ -101,13 +123,13 @@ variable (K : OpenSubgroup G) [FiniteStabilizerOrbits G (G ⧸ (K : Subgroup G))
 element acting on `𝕜[G ⧸ K]` as the projection onto the `σ`-isotypic component. -/
 def isotypicIdempotent : HeckeAlgebraLevel G (K : Subgroup G) 𝕜 :=
   (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) 𝕜).symm
-    (isotypicProjection (ofMulAction 𝕜 G (G ⧸ (K : Subgroup G))) σ hG)
+    ((ofMulAction 𝕜 G (G ⧸ (K : Subgroup G))).isotypicProjector σ hG)
 
 /-- `isotypicIdempotent σ` acts on `𝕜[G ⧸ K]` as the projection onto the `σ`-isotypic component. -/
 @[simp]
 theorem toIntertwiningMap_isotypicIdempotent :
     PermutationHecke.toIntertwiningMap G (G ⧸ (K : Subgroup G)) 𝕜 (isotypicIdempotent σ hG K) =
-      isotypicProjection (ofMulAction 𝕜 G (G ⧸ (K : Subgroup G))) σ hG := by
+      (ofMulAction 𝕜 G (G ⧸ (K : Subgroup G))).isotypicProjector σ hG := by
   rw [← PermutationHecke.toIntertwiningMapAlgEquiv_apply, isotypicIdempotent,
     AlgEquiv.apply_symm_apply]
 
@@ -121,18 +143,33 @@ theorem toIntertwiningMap_isotypicIdempotent_eq_levelCenter :
 
 /-- `isotypicIdempotent σ` is idempotent. -/
 theorem isIdempotentElem_isotypicIdempotent : IsIdempotentElem (isotypicIdempotent σ hG K) :=
-  (isIdempotentElem_isotypicProjection hG).map
+  (isIdempotentElem_isotypicProjector hG).map
     (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) 𝕜).symm
+
+variable {σ} in
+/-- The idempotents given by equivalent irreducible compact representations agree. -/
+theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
+    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [σ'.IsIrreducible]
+    (e : σ.Equiv σ') : isotypicIdempotent σ hG K = isotypicIdempotent σ' hG K := by
+  rw [isotypicIdempotent, isotypicIdempotent, isotypicProjector_eq_of_equiv hG e]
+
+/-- **The idempotents of two inequivalent irreducible compact representations are orthogonal.** -/
+@[simp]
+theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
+    [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ']
+    [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
+    isotypicIdempotent σ hG K * isotypicIdempotent σ' hG K = 0 := by
+  rw [isotypicIdempotent, isotypicIdempotent, ← map_mul, EmbeddingLike.map_eq_zero_iff]
+  exact IntertwiningMap.ext <| LinearMap.ext fun x ↦
+    isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv hG x
 
 /-- **`isotypicIdempotent σ` is central** in the Hecke algebra of level `K`. -/
 theorem isotypicIdempotent_mem_center :
     isotypicIdempotent σ hG K ∈ Subalgebra.center 𝕜 (HeckeAlgebraLevel G (K : Subgroup G) 𝕜) := by
-  refine Subalgebra.mem_center_iff.2 fun h ↦
-    (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) 𝕜).injective ?_
-  rw [map_mul, map_mul]
-  refine IntertwiningMap.ext <| LinearMap.ext fun x ↦ ?_
-  simpa using IntertwiningMap.map_isotypicProjection (σ := σ) hG
-    (PermutationHecke.toIntertwiningMap G (G ⧸ (K : Subgroup G)) 𝕜 h) x
+  have h := (SmoothCenter.levelCenter K (SmoothCenter.isotypicIdempotent σ hG)).property
+  rw [← toIntertwiningMap_isotypicIdempotent_eq_levelCenter,
+    ← PermutationHecke.toIntertwiningMapAlgEquiv_apply] at h
+  exact (MulEquivClass.apply_mem_center_iff _).1 h
 
 variable {V : Type*} [AddCommGroup V] [Module 𝕜 V] {ρ : Representation 𝕜 G V} [IsSmooth ρ]
 
@@ -142,28 +179,29 @@ component. -/
 @[simp]
 theorem coe_rightAction_isotypicIdempotent
     (v : invariants (ρ.comp (K : Subgroup G).subtype)) :
-    (rightAction ρ (.op (isotypicIdempotent σ hG K)) v : V) = isotypicProjection ρ σ hG v := by
+    (rightAction ρ (.op (isotypicIdempotent σ hG K)) v : V) = ρ.isotypicProjector σ hG v := by
   rw [coe_rightAction_apply_eq, toIntertwiningMap_isotypicIdempotent,
-    IntertwiningMap.map_isotypicProjection, ofMulActionQuotientMapEquiv_symm_apply_single]
+    IntertwiningMap.map_isotypicProjector, ofMulActionQuotientMapEquiv_symm_apply_single]
   simp
 
-variable {σ} in
-/-- The central idempotent of `σ` acts as the identity on the vectors fixed by `K` of every
-representation equivalent to `σ`, in particular of `σ`. -/
-theorem rightAction_isotypicIdempotent_of_equiv (e : ρ.Equiv σ) :
+/-- The central idempotent of `σ` acts as the identity on the vectors fixed by `K` of every smooth
+representation that is its own `σ`-isotypic component, in particular of `σ`
+(`Representation.isotypicComponent_eq_top_of_equiv`). -/
+theorem rightAction_isotypicIdempotent_eq_one (h : ρ.isotypicComponent σ = ⊤) :
     rightAction ρ (.op (isotypicIdempotent σ hG K)) = 1 :=
-  LinearMap.ext fun v ↦ Subtype.ext <| by simp [isotypicProjection_eq_one_of_equiv hG e]
+  LinearMap.ext fun v ↦ Subtype.ext <| by simp [(isotypicProjector_eq_one_iff hG).2 h]
 
-/-- The central idempotent of `σ` acts as zero on the vectors fixed by `K` of every irreducible
-smooth representation that is not equivalent to `σ`. -/
-theorem rightAction_isotypicIdempotent_of_isEmpty_equiv [ρ.IsIrreducible] [IsEmpty (ρ.Equiv σ)] :
+/-- The central idempotent of `σ` acts as zero on the vectors fixed by `K` of every smooth
+representation without nonzero intertwining maps to `σ`, in particular of every irreducible one that
+is not equivalent to `σ`. -/
+theorem rightAction_isotypicIdempotent_eq_zero (h : ∀ f : IntertwiningMap ρ σ, f = 0) :
     rightAction ρ (.op (isotypicIdempotent σ hG K)) = 0 :=
-  LinearMap.ext fun v ↦ Subtype.ext <| by simp [isotypicProjection_eq_zero_of_isEmpty_equiv hG]
+  LinearMap.ext fun v ↦ Subtype.ext <| by simp [(isotypicProjector_eq_zero_iff hG).2 h]
 
 /-- The central idempotent of `σ` is zero exactly when `σ` has no nonzero vector fixed by `K`. -/
 theorem isotypicIdempotent_eq_zero_iff :
     isotypicIdempotent σ hG K = 0 ↔ invariants (σ.comp (K : Subgroup G).subtype) = ⊥ := by
-  rw [isotypicIdempotent, EmbeddingLike.map_eq_zero_iff, isotypicProjection_eq_zero_iff,
+  rw [isotypicIdempotent, EmbeddingLike.map_eq_zero_iff, isotypicProjector_eq_zero_iff,
     ← Submodule.subsingleton_iff_eq_bot,
     ← (σ.ofMulActionQuotientMapEquiv (K : Subgroup G)).toEquiv.subsingleton_congr]
   exact ⟨fun h ↦ ⟨fun f g ↦ (h f).trans (h g).symm⟩, fun h f ↦ Subsingleton.elim f 0⟩
