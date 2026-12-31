@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Re
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Functional
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
 
@@ -232,7 +233,8 @@ theorem HasConjRealPart.exists_weylGroup_dominantRealPart_smul (h : HasConjRealP
   have : CharZero k := ι.charZero
   have : Algebra.Smooth k K := smooth_of_charZero k K
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  exact (exists_mem_weylGroup_comp_eq_iff b hroots hrefl).mp
+  have := b.isReduced
+  exact (exists_mem_weylGroup_comp_eq_iff (weylGroup_eq_map_weylGroup hroots hrefl)).mp
     ((h.hasConjRealPart_iff_exists_mem_weylGroup hT hf).mp
       (hasConjRealPart_dominantRealPart b h hrefl))
 
@@ -306,9 +308,12 @@ theorem dominantRealPart_eq_of_isGradedPure [Algebra ℚ k] {V : Type u} [AddCom
   have : CharZero k := ι.charZero
   have : Algebra.Smooth k K := smooth_of_charZero k K
   have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  obtain ⟨w, hw⟩ := (exists_mem_weylGroup_comp_eq_iff b hroots hrefl).mp
-    (HasConjRealPart.exists_mem_weylGroup_comp_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hT
-      (hasConjRealPart_dominantRealPart b hν hrefl) (hasConjRealPart_dominantRealPart b hν' hrefl))
+  have := b.isReduced
+  obtain ⟨w, hw⟩ :=
+    (exists_mem_weylGroup_comp_eq_iff (weylGroup_eq_map_weylGroup hroots hrefl)).mp
+      (HasConjRealPart.exists_mem_weylGroup_comp_eq_of_isGradedPure hV hF ha₀ hb₀ h h' hf hT
+        (hasConjRealPart_dominantRealPart b hν hrefl)
+        (hasConjRealPart_dominantRealPart b hν' hrefl))
   exact eq_of_forall_nonneg_of_forall_map_ofMul_ofAdd_smul_eq
     (fun _ ↦ dominantRealPart_root_nonneg ι q f π b γ)
     (fun _ ↦ dominantRealPart_root_nonneg ι' q' f π b γ') hw

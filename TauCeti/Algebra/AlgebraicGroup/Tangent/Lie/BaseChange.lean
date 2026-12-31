@@ -569,6 +569,30 @@ theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap (s : S)
     LieEquiv.coe_toLinearEquiv, tangentBaseChangeLieEquiv_tmul, one_mul,
     Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
 
+/-- For a bialgebra with finite projective cotangent space and a scalar tower `R → S → A`,
+transporting an `A`-valued tangent vector from `H` to `S ⊗[R] H` preserves its value on `h`
+when evaluated on `1 ⊗ h`. -/
+@[simp↓]
+theorem _root_.TensorProduct.tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul
+    {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) (h : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf S (S ⊗[R] H) A
+        (tangentScalarExtensionEquiv (R := S) (A := S ⊗[R] H) (B := A)
+          ((cotangentDualBaseChangeEquiv R S H).baseChange S A _ _
+            ((TensorProduct.AlgebraTensorModule.cancelBaseChange R S A A _).symm z))
+          (1 ⊗ₜ h)) =
+      Bialgebra.CounitAlgebra.algEquivSelf R H A
+        (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) z h) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, _root_.add_apply, hx, hy]
+  | tmul a x =>
+    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
+      LinearEquiv.baseChange_tmul]
+    rw [algEquivSelf_tangentScalarExtensionEquiv_tmul_apply,
+      cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap]
+    rw [algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, one_mul,
+      ← IsScalarTower.algebraMap_apply]
+
 /-- If the cotangent space of `H` is finite projective, then the functional that `s ⊗ x` gives on
 the cotangent space of `S ⊗[R] H`, evaluated at the image of `c`, is `s` times the scalar extension
 of `x` at `c`. -/
@@ -652,8 +676,6 @@ across the tower identification `T ⊗[S] (S ⊗[R] H) ≃ T ⊗[R] H`, with ext
 `Spec (T ⊗[R] H)` in one step. -/
 theorem dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_tmul
     {T : Type*} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-    [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-    [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
     (t : T) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
     dualCotangentMap (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).toBialgHom
         (cotangentDualBaseChangeEquiv R T H (t ⊗ₜ x)) =

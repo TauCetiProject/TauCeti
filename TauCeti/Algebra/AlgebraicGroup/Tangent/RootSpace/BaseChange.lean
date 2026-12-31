@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Connected
 
@@ -242,16 +243,16 @@ theorem apply_mem_nontrivialAdjointWeights_iff_of_baseChange {N : Type*} [CommGr
   -- Relabelling the characters along `e` and back is the identity.
   have he (y : MonoidAlgebra S M) :
       MonoidAlgebra.domCongrBialgEquiv S S e.symm (MonoidAlgebra.domCongr S S e y) = y := by
-    -- `domCongrBialgEquiv` is by definition `domCongr` with its coalgebra compatibility.
-    change MonoidAlgebra.domCongr S S e.symm (MonoidAlgebra.domCongr S S e y) = y
+    rw [← BialgEquiv.coe_toBialgHom, ← BialgHom.coe_toAlgHom,
+      MonoidAlgebra.domCongrBialgEquiv_toAlgHom, AlgEquiv.coe_toAlgHom]
     rw [← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
   have hπ' (h : H) : π' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h) := by
     simp only [π', BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, hπ, he]
-  have hspace : adjointWeightSpace π' α = adjointWeightSpace πS (e α) := by
-    simpa only [MulEquiv.symm_apply_apply] using adjointWeightSpace_domCongr e.symm πS (e α)
-  rw [← nontrivialAdjointWeights_baseChange π π' hπ', mem_nontrivialAdjointWeights,
-    mem_nontrivialAdjointWeights, hspace]
-  exact and_congr_left' (not_congr e.map_eq_one_iff)
+  -- Transport weights as in `AbsoluteRootData/Comparison.lean`,
+  -- `nontrivialAdjointWeights_taggedTorusRestriction`.
+  rw [← nontrivialAdjointWeights_baseChange π π' hπ']
+  simpa only [MulEquiv.symm_apply_apply] using
+    (e.symm.mem_nontrivialAdjointWeights_domCongr_iff πS (e α)).symm
 
 end FaithfulSMul
 

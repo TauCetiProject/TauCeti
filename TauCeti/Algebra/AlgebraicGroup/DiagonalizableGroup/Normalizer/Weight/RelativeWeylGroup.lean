@@ -9,20 +9,21 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Root
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Multiplicity
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
 
 /-!
 # Weight multiplicities recognize fixed coweights up to the relative Weyl group
 
 Let `G = Spec H` be a smooth connected affine group of finite type over an algebraically closed
-field of any characteristic, let `T = D(M)` be a maximal torus of `G`, and let `P` be a root datum
-with a base `b` whose roots are the nontrivial adjoint weights of `T` and whose reflections are
+field of any characteristic, let `T = D(M)` be a maximal torus of `G`, and let `P` be a reduced
+root datum whose roots are the nontrivial adjoint weights of `T` and whose reflections are
 induced by points of `G` normalizing `T`. Two geometric real coweights of `T` have the same weight
 multiplicities on every finite-dimensional representation of `G` exactly when they are conjugate
 under the Weyl group of `P`
 (`BialgHom.forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq`).
 
-Now let `g` be an automorphism of `P` preserving `b`. If the two coweights are fixed by `g`, then
+Now let `g` be an automorphism of `P` preserving a base `b`. If it fixes both coweights,
 they are already conjugate under the relative Weyl group `W^g = RootPairing.fixedWeylGroup P g`, the
 subgroup of the elements commuting with `g`
 (`BialgHom.forall_realWeightMultiplicity_eq_iff_exists_mem_fixedWeylGroup`). The case to keep in
@@ -66,20 +67,20 @@ variable {k M : Type u} {ι : Type v} {N : Type w} [Field k] [IsAlgClosed k]
   (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
     (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ)
   {ν ν' : Additive (Multiplicative M) →+ ℝ} (hν : ν.IsGeometric) (hν' : ν'.IsGeometric)
-include hT b hroots hrefl hν hν'
+include hT hroots hrefl hν hν'
 
 /-- **Weight multiplicities recognize geometric real coweights up to the Weyl group of the root
 datum.** Two geometric real coweights of a maximal torus have the same weight multiplicity function
 on every finite-dimensional representation of `G` exactly when they are conjugate under the Weyl
-group of the root datum of `G`. -/
-theorem forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq :
+group of the reduced root datum of `G`. -/
+theorem forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq [P.IsReduced] :
     (∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V] (i : ℤ),
       realWeightMultiplicity V π ν i = realWeightMultiplicity V π ν' i) ↔
       ∃ w : P.weylGroup, ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
   have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp
     (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k H.obj)
   rw [forall_realWeightMultiplicity_eq_iff hT hν hν',
-    exists_mem_weylGroup_comp_eq_iff b hroots hrefl]
+    exists_mem_weylGroup_comp_eq_iff (weylGroup_eq_map_weylGroup hroots hrefl)]
 
 /-- **Weight multiplicities recognize fixed geometric coweights up to the relative Weyl group.** Let
 `g` be an automorphism of the root datum preserving the base, such as the action of Frobenius on the
@@ -94,7 +95,8 @@ theorem forall_realWeightMultiplicity_eq_iff_exists_mem_fixedWeylGroup {g : P.Au
       ∃ w ∈ P.fixedWeylGroup g, ∀ m,
         ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
   have : Finite ι := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
-  rw [forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq hT b hroots hrefl hν hν']
+  have := b.isReduced
+  rw [forall_realWeightMultiplicity_eq_iff_exists_weylGroup_smul_eq hT hroots hrefl hν hν']
   -- Twice a geometric coweight is an integral linear functional on the characters.
   have hdual {ν : Additive (Multiplicative M) →+ ℝ} (hν : ν.IsGeometric) :
       ∃ f : Dual ℤ M, ∀ m, 2 * ν (.ofMul (.ofAdd m)) = f m := by
