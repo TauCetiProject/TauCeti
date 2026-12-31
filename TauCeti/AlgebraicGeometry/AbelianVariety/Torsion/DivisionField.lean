@@ -76,12 +76,6 @@ theorem divisionField_def : A.divisionField n =
 
 variable {A n}
 
-private theorem fixingSubgroup_fixedField_stabilizer (P : A.PointCoeff K) :
-    (IntermediateField.fixedField (MulAction.stabilizer (AbsoluteGaloisGroup K) P)).fixingSubgroup =
-      MulAction.stabilizer (AbsoluteGaloisGroup K) P :=
-  IntermediateField.fixingSubgroup_fixedField_of_isOpen
-    (stabilizer_isOpen (AbsoluteGaloisGroup K) P)
-
 /-- **The universal property of `K(A[n])`**: an extension `F` of `K` in `Kˢ` contains `K(A[n])` if
 and only if every point of `A(Kˢ)` killed by `n` comes from a point of `A(F)`. -/
 theorem divisionField_le_iff {F : IntermediateField K (SeparableClosure K)} :
@@ -141,7 +135,7 @@ theorem mem_fixingSubgroup_divisionField_iff {σ : AbsoluteGaloisGroup K} :
       ∀ P ∈ AddSubgroup.torsionBy (A.Points (SeparableClosure K)) n,
         Points.map σ.toAlgHom P = P := by
   simp only [divisionField, IntermediateField.fixingSubgroup_iSup, Subgroup.mem_iInf,
-    fixingSubgroup_fixedField_stabilizer,
+    IntermediateField.fixingSubgroup_fixedField_of_isOpen (stabilizer_isOpen _ _),
     mem_stabilizer_pointCoeffEquiv_iff, Subtype.forall]
   exact forall₂_congr fun P _ ↦ Eq.congr_left (Points.map_congr (fun _ ↦ rfl) P)
 
