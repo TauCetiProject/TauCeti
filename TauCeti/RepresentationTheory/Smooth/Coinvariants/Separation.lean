@@ -127,7 +127,8 @@ theorem iInf_coinvariantsKer_charTwist_inv_eq_bot (hK : Directed (· ≤ ·) K)
 /-- **A smooth representation of `N` with no nontrivial smooth character in its quotients is
 trivial.** Let `N` be a commutative group that is the union of a directed family of subgroups whose
 pro-orders are invertible in the separably closed field `k`. If for every smooth character `χ ≠ 1`
-the largest quotient of `V` on which `N` acts through `χ` is zero, then `N` acts trivially on `V`. -/
+the largest quotient of `V` on which `N` acts through `χ` is zero, then `N` acts trivially on
+`V`. -/
 theorem isTrivial_of_forall_subsingleton_coinvariants (hK : Directed (· ≤ ·) K)
     (hN : ⨆ i, K i = ⊤) (hk : ∀ i, HasUnitProOrder k (K i))
     (h : ∀ χ : N →* kˣ, IsSmoothCharacter χ → χ ≠ 1 →

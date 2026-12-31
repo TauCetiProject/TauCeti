@@ -338,8 +338,8 @@ theorem inverse_index_smul_relNorm_apply_of_le {H' : Subgroup G} [Fintype (G ⧸
   rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hle hx, ← Subgroup.relIndex_mul_index hle,
     Nat.cast_mul, Ring.inverse_mul (Or.inl hr), mul_smul, Ring.inverse_natCast_smul_nsmul hr]
 
-/-- **The relative norm is constant on the `H`-fixed vectors of an orbit.** If `H` fixes both `x` and
-`ρ g x`, their relative norms agree. The element `g` need not normalize `H`. -/
+/-- **The relative norm is constant on the `H`-fixed vectors of an orbit.** If `H` fixes both `x`
+and `ρ g x`, their relative norms agree. The element `g` need not normalize `H`. -/
 theorem relNorm_self_apply {x : V} {g : G} (hx : ∀ h : H, ρ h x = x)
     (hgx : ∀ h : H, ρ h (ρ g x) = ρ g x) : relNorm ρ H (ρ g x) = relNorm ρ H x := by
   have hS : H ≤ ρ.stabilizer x := fun h hh ↦ mem_stabilizer.2 (hx ⟨h, hh⟩)
