@@ -31,7 +31,7 @@ isomorphism is smooth
 spaces of smooth spinors of the two labels: charge conjugation of smooth spinors
 (`TauCeti.SpinCStructure.halfSpinorSectionChargeConjEquiv`) followed by transport along the smooth
 isomorphism of half-spinor bundles induced by Taubes's isomorphism
-(`TauCeti.ContMDiffSection.mapEquiv`).
+(`ContMDiffSection.mapEquiv`).
 
 ## Main definitions
 
