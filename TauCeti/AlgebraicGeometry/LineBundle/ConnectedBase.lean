@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.LineBundle.AlongSection
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
 /-!
 # Line bundles over a connected base
@@ -28,20 +29,18 @@ The second set is contained in the first, since the fibre lies over the local sc
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`). When
 they coincide, that is when every fibre on which `c` is trivial has a trivialization of `c` over
 its local scheme, the set is open and closed. Over a connected base it is then empty or all of
-`S`. In the second case `c` is trivial over the preimages of an open cover of `S`; if moreover
-`π_* 𝒪_X = 𝒪_S` and `π` has a section `e`, these trivializations glue, and `c` is pulled back
-from `S`, namely `c = π^* e^* c`.
+`S`. In the second case `c` is trivial over the preimages of an open cover of `S`. Suppose that `π`
+has a section `e`. The normalized class `c / π^* e^* c` is trivial over the preimages of an open
+cover as well, and also along `e`. Since `π_* 𝒪_X = 𝒪_S`, its local trivializations can be chosen
+to agree along `e`, hence to agree on overlaps, and they glue. So `c = π^* e^* c`, but `c` itself is
+trivial only if `e^* c` is. Over an arbitrary base it is enough that `c` is trivial on one fibre
+over each connected component.
 
 This is the connectedness argument in the proof of the theorem of the cube (Stacks, Tag 0BF4;
 Mumford, *Abelian Varieties*, §10): for a line bundle on `U ×_K V ×_K W` with `W` connected, the
-deformation-theoretic input is that triviality on a fibre `U × V × {w}` propagates to
+main input is that triviality on a fibre `U × V × {w}` propagates to
 `U × V × Spec 𝒪_{W,w}`, and the theorem then follows from triviality on the single fibre over the
-base point of `W` and along the section through the base points of `U` and `V`. Over a field `K`
-and a scheme `X` proper and geometrically integral over `K` with a rational point, the hypothesis
-`π_* 𝒪 = 𝒪` holds for the projection `S ×_K X ⟶ S`, a base change of `X ⟶ Spec K`, for every
-`K`-scheme `S`. This gives the form
-`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_pullback_fiberι_eq_one`, in which `S`
-is any connected `K`-scheme, as `W` is in the theorem of the cube.
+base point of `W` and along the section through the base points of `U` and `V`.
 
 Without the propagation hypothesis, triviality on one fibre over a connected base says nothing
 about the other fibres: for an elliptic curve `E`, identified with its dual, the Poincaré bundle
@@ -52,12 +51,9 @@ on `E × E` is trivial on the fibre `E × {0}` and on no fibre `E × {a}` with `
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isClopen_setOf_pullback_fiberι_eq_one`: if
   triviality on each fibre propagates to the local scheme, the fibrewise trivial locus is open and
   closed.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_pullback_fiberι_eq_one`: over a
-  connected base, with a section `e` and `π_* 𝒪_X = 𝒪_S`, such a class trivial on one fibre is
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_of_pullback_fiberι_eq_one`: if `π` has a
+  section `e`, such a class trivial on one fibre over each connected component of the base is
   `π^* e^* c`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_pullback_fiberι_eq_one`: the
-  same for the projection `S ×_K X ⟶ S`, with `X` proper and geometrically integral over a field
-  `K` with a rational point.
 
 ## References
 
@@ -114,36 +110,38 @@ theorem eq_one_of_forall_pullback_fromSpecStalk_eq_one [QuasiCompact π] [QuasiS
     (top_unique fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hsU s⟩) (fun s ↦ ?_) hec
   rw [hU s, pullback_one]
 
-variable [PreconnectedSpace S]
-
-/-- **Triviality on one fibre over a connected base.** Let `π`, over a connected scheme `S`, be a
-base change of a proper flat morphism with geometrically integral fibres over a locally Noetherian
-scheme, with a section `e` and with `π_* 𝒪_X = 𝒪_S` in the form that every `π.app V` is
-surjective. Let `c` be a line-bundle class on `X` that is trivial over the local scheme
-`X ×_S Spec 𝒪_{S,s}` whenever it is trivial on the fibre `X_s`. If `c` is trivial along
-`e` and on one fibre, then `c` is trivial. -/
+/-- **Triviality on one fibre over each connected component.** Let `π : X ⟶ S` be a base change of a
+proper flat morphism with geometrically integral fibres over a locally Noetherian scheme, with a
+section `e`. Let `c` be a line-bundle class on `X` that is trivial over the local scheme
+`X ×_S Spec 𝒪_{S,s}` whenever it is trivial on the fibre `X_s`. If `c` is trivial along `e` and, for
+every connected component of `S`, on the fibre over one of its points, then `c` is trivial. -/
 theorem eq_one_of_pullback_fiberι_eq_one (H : IsPullback i π f g) {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
-    (hπ : ∀ V, Function.Surjective (π.app V)) (c : LineBundleClass X)
+    (c : LineBundleClass X)
     (hloc : ∀ s, pullback (π.fiberι s) c = 1 →
       pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1)
-    {s₀ : S} (hs₀ : pullback (π.fiberι s₀) c = 1) (hec : pullback e c = 1) : c = 1 := by
+    (hc : ∀ s, ∃ s₀ ∈ connectedComponent s, pullback (π.fiberι s₀) c = 1)
+    (hec : pullback e c = 1) : c = 1 := by
   have : IsProper π := MorphismProperty.of_isPullback H ‹_›
-  -- The fibrewise trivial locus is open, closed and nonempty, hence everything.
-  have hall : ∀ s, pullback (π.fiberι s) c = 1 := Set.eq_univ_iff_forall.mp
-    ((isClopen_setOf_pullback_fiberι_eq_one H c hloc).eq_univ ⟨s₀, hs₀⟩)
-  exact eq_one_of_forall_pullback_fromSpecStalk_eq_one he hπ c (fun s ↦ hloc s (hall s)) hec
+  have hπ (V) : Function.Surjective (π.app V) :=
+    have :=
+      Scheme.Hom.isIso_app_of_isPullback_of_geometricallyReduced_of_geometricallyConnected H V
+    (ConcreteCategory.bijective_of_isIso (π.app V)).2
+  refine eq_one_of_forall_pullback_fromSpecStalk_eq_one he hπ c (fun s ↦ hloc s ?_) hec
+  -- The fibrewise trivial locus is open and closed, so it contains the connected component of `s`.
+  obtain ⟨s₀, hs₀, h⟩ := hc s
+  exact (isClopen_setOf_pullback_fiberι_eq_one H c hloc).connectedComponent_subset h
+    (connectedComponent_eq hs₀ ▸ mem_connectedComponent (x := s))
 
-/-- **The seesaw principle over a connected base.** Let `π`, over a connected scheme `S`, be a base
+/-- **The seesaw principle for one fibre over each connected component.** Let `π : X ⟶ S` be a base
 change of a proper flat morphism with geometrically integral fibres over a locally Noetherian
-scheme, with a section `e` and with `π_* 𝒪_X = 𝒪_S` in the form that every `π.app V` is
-surjective. Let `c` be a line-bundle class on `X` that is trivial over the local scheme
-`X ×_S Spec 𝒪_{S,s}` whenever it is trivial on the fibre `X_s`. If `c` is trivial on
-one fibre, then `c = π^* e^* c`. -/
+scheme, with a section `e`. Let `c` be a line-bundle class on `X` that is trivial over the local
+scheme `X ×_S Spec 𝒪_{S,s}` whenever it is trivial on the fibre `X_s`. If, for every connected
+component of `S`, `c` is trivial on the fibre over one of its points, then `c = π^* e^* c`. -/
 theorem eq_pullback_of_pullback_fiberι_eq_one (H : IsPullback i π f g) {e : S ⟶ X}
-    (he : e ≫ π = 𝟙 S) (hπ : ∀ V, Function.Surjective (π.app V)) (c : LineBundleClass X)
+    (he : e ≫ π = 𝟙 S) (c : LineBundleClass X)
     (hloc : ∀ s, pullback (π.fiberι s) c = 1 →
       pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1)
-    {s₀ : S} (hs₀ : pullback (π.fiberι s₀) c = 1) :
+    (hc : ∀ s, ∃ s₀ ∈ connectedComponent s, pullback (π.fiberι s₀) c = 1) :
     c = pullback π (pullback e c) := by
   -- Apply the trivial case to `d = c / π^* e^* c`, which has the same fibres and local schemes.
   set d := c / pullback π (pullback e c)
@@ -161,37 +159,10 @@ theorem eq_pullback_of_pullback_fiberι_eq_one (H : IsPullback i π f g) {e : S 
     -- The Picard group of `Spec 𝒪_{S,s}` is trivial; the instance is stated for `Spec (.of R)`,
     -- a form in which instance search does not see the stalk.
     @key _ (subsingleton_spec_of_isLocalRing (S.presheaf.stalk s)) _
-  refine div_eq_one.mp (eq_one_of_pullback_fiberι_eq_one H he hπ d (fun s hs ↦ ?_)
-    ((hfib s₀).trans hs₀) (pullback_div_pullback_pullback_eq_one he c))
+  refine div_eq_one.mp (eq_one_of_pullback_fiberι_eq_one H he d (fun s hs ↦ ?_)
+    (fun s ↦ (hc s).imp fun s₀ hs₀ ↦ ⟨hs₀.1, (hfib s₀).trans hs₀.2⟩)
+    (pullback_div_pullback_pullback_eq_one he c))
   rw [hstalk]
   exact hloc s ((hfib s).symm.trans hs)
-
-variable {K : Type u} [Field K] {X : Scheme.{u}} [X.Over (Spec (.of K))] [S.Over (Spec (.of K))]
-
-/-- **The seesaw principle over a connected base, for a product over a field.** Let `X` be proper
-and geometrically integral over a field `K` with a rational point `x₀`, and `S` a connected
-scheme over `K`, not assumed Noetherian. Let `c` be a line-bundle class on `S ×_K X` that is
-trivial over `Spec 𝒪_{S,s} ×_K X` whenever it is trivial on the fibre over `s`. If `c` is
-trivial on one fibre of the projection to `S`, then `c` is pulled back from `S`, namely from its
-restriction along the section `s ↦ (s, x₀)`. -/
-theorem eq_pullback_fst_of_pullback_fiberι_eq_one
-    [IsProper (X ↘ Spec (.of K))] [GeometricallyIntegral (X ↘ Spec (.of K))]
-    {x₀ : Spec (.of K) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of K)) = 𝟙 _)
-    (c : LineBundleClass (Limits.pullback (S ↘ Spec (.of K)) (X ↘ Spec (.of K))))
-    (hloc : ∀ s, pullback ((Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))).fiberι s)
-        c = 1 → pullback (Limits.pullback.fst
-          (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))) (S.fromSpecStalk s)) c = 1)
-    {s₀ : S}
-    (hs₀ : pullback ((Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))).fiberι s₀) c = 1) :
-    c = pullback (Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K)))
-      (pullback (Limits.pullback.lift (𝟙 S) ((S ↘ Spec (.of K)) ≫ x₀)
-        (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])) c) := by
-  have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of K))
-  -- `π_* 𝒪 = 𝒪` for the projection, from the rational point of `X`.
-  refine eq_pullback_of_pullback_fiberι_eq_one (IsPullback.of_hasPullback _ _).flip
-    (Limits.pullback.lift_fst _ _ _)
-    (fun V ↦ ((ConcreteCategory.isIso_iff_bijective _).mp
-      (isIso_app_pullback_fst_of_section (X ↘ Spec (.of K)) hx₀ (S ↘ Spec (.of K)) V)).surjective)
-    c hloc hs₀
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

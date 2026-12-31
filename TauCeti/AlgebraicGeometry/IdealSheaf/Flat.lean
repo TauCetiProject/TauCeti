@@ -9,14 +9,21 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Flat.Ideal
-import TauCeti.RingTheory.Flat.QuotientRegular
+import TauCeti.RingTheory.Flat.Quotient.Inf
+import TauCeti.RingTheory.Flat.Quotient.Regular
 
 /-!
 # Ideal sheaves and flatness
 
 Pullback of ideal sheaves along a flat morphism preserves binary intersections, that is, unions
-of closed subschemes (`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_flat`).
+of closed subschemes (`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_flat`). So does pullback
+to `X ×_S S'` along an arbitrary base change `S' ⟶ S`, when the intersection `V(I ⊔ J)` of the two
+closed subschemes of `X` is flat over `S`
+(`AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isPullback`). If `V(I)` and `V(J)` are flat
+over `S` as well, then so is their union `V(I ⊓ J)`
+(`AlgebraicGeometry.Scheme.IdealSheafData.flat_inf_subschemeι_comp`).
 
 For a locally principal denominator, flatness of a closed subscheme and its intersection with
 the denominator implies flatness of the colon subscheme. The ideal sheaves need not be Cartier.
@@ -49,6 +56,56 @@ theorem comap_inf_of_flat (I J : S.IdealSheafData) (f : X ⟶ S) [Flat f] :
   have : Module.Flat Γ(S, U) Γ(X, V) := f.flat_appLE U.property V.property h
   exact Module.Flat.map_algebraMap_inf (I.ideal U) (J.ideal U)
 
+/-- **Unions of closed subschemes and base change.** Let `X' = X ×_S S'` for an arbitrary morphism
+`S' ⟶ S`. If the intersection `V(I ⊔ J)` of two closed subschemes of `X` is flat over `S`, then the
+inverse image in `X'` of their union `V(I ⊓ J)` is the union of their inverse images. -/
+theorem comap_inf_of_isPullback (I J : X.IdealSheafData) {X' S' : Scheme.{u}} {g' : X' ⟶ X}
+    {f' : X' ⟶ S'} {f : X ⟶ S} {g : S' ⟶ S} (H : IsPullback g' f' f g)
+    [Flat ((I ⊔ J).subschemeι ≫ f)] :
+    (I ⊓ J).comap g' = I.comap g' ⊓ J.comap g' := by
+  let ι := {i : S.affineOpens × X.affineOpens × S'.affineOpens //
+    i.2.1.val ≤ f ⁻¹ᵁ i.1.val ∧ i.2.2.val ≤ g ⁻¹ᵁ i.1.val}
+  let V (i : ι) : X'.affineOpens := ⟨g' ⁻¹ᵁ i.val.2.1.val ⊓ f' ⁻¹ᵁ i.val.2.2.val,
+    H.isAffineOpen_preimage_inf_preimage i.val.1.property i.val.2.1.property i.val.2.2.property
+      i.property.1 i.property.2⟩
+  refine ext_of_iSup_eq_top V H.iSup_preimage_inf_preimage_affineOpens_eq_top ?_
+  rintro ⟨⟨W, U, W'⟩, hUW, hWW'⟩
+  let P := g' ⁻¹ᵁ U.val ⊓ f' ⁻¹ᵁ W'.val
+  have hpush : IsPushout (g.appLE W W' hWW') (f.appLE W U hUW) (f'.appLE W' P inf_le_right)
+      (g'.appLE U P inf_le_left) :=
+    ((isIso_pushoutSection_iff H hWW' hUW rfl).mp (isIso_pushoutSection_of_isAffineOpen H hWW' hUW
+      rfl W.property W'.property U.property)).flip
+  have hflat := (I ⊔ J).flat_quotient_ideal f W.property U hUW
+  have hcomap (K : X.IdealSheafData) : (K.comap g').ideal (V ⟨⟨W, U, W'⟩, hUW, hWW'⟩) =
+      (K.ideal U).map (g'.appLE U P inf_le_left).hom :=
+    ideal_comap_of_le K g' U _ inf_le_left
+  simp only [ideal_inf, Pi.inf_apply, hcomap]
+  algebraize [(g.appLE W W' hWW').hom, (f.appLE W U hUW).hom, (f'.appLE W' P inf_le_right).hom,
+    (g'.appLE U P inf_le_left).hom, (f'.appLE W' P inf_le_right).hom.comp (g.appLE W W' hWW').hom]
+  have : IsScalarTower Γ(S, W) Γ(X, U) Γ(X', P) := .of_algebraMap_eq' congr($(hpush.w).hom)
+  have : Algebra.IsPushout Γ(S, W) Γ(S', W') Γ(X, U) Γ(X', P) :=
+    CommRingCat.isPushout_iff_isPushout.mp hpush
+  rw [ideal_sup, Pi.sup_apply] at hflat
+  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ (I.ideal U ⊔ J.ideal U)) := hflat
+  exact Ideal.map_algebraMap_inf_of_isPushout Γ(S, W) Γ(S', W') _ _
+
+/-- **Unions of flat closed subschemes.** If two closed subschemes `V(I)` and `V(J)` of `X` and
+their intersection `V(I ⊔ J)` are flat over `S`, then so is their union `V(I ⊓ J)`. -/
+instance flat_inf_subschemeι_comp (I J : X.IdealSheafData) (f : X ⟶ S) [Flat (I.subschemeι ≫ f)]
+    [Flat (J.subschemeι ≫ f)] [Flat ((I ⊔ J).subschemeι ≫ f)] :
+    Flat ((I ⊓ J).subschemeι ≫ f) := by
+  refine (I ⊓ J).flat_subschemeι_comp_of_forall_exists f fun W x hxW ↦ ?_
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUW⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hxW
+    (f ⁻¹ᵁ W.val).isOpen
+  refine ⟨⟨U, hU⟩, hUW, hxU, ?_⟩
+  let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
+  have := I.flat_quotient_ideal f W.property ⟨U, hU⟩ hUW
+  have := J.flat_quotient_ideal f W.property ⟨U, hU⟩ hUW
+  have h := (I ⊔ J).flat_quotient_ideal f W.property ⟨U, hU⟩ hUW
+  rw [ideal_sup, Pi.sup_apply] at h
+  rw [ideal_inf, Pi.inf_apply]
+  exact Submodule.flat_quotient_inf _ _
+
 /-- The residual closed subscheme is flat when the denominator is locally principal and
 both the original subscheme and its intersection with the denominator are flat over the base.
 Neither regularity of the equations nor containment of the ideal sheaves is required. -/
@@ -64,11 +121,8 @@ theorem flat_colon_subschemeι_comp (D E : X.IdealSheafData) (f : X ⟶ S)
     E.exists_eq_span_singleton_le_of_locallyPrincipal hE (f ⁻¹ᵁ W.val) hxW
   refine ⟨U, hUW, hxU, ?_⟩
   let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
-  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ D.ideal U) :=
-    (Scheme.Hom.flat_appLE_comp_ofHom_quotient_mk_iff f W U hUW _).mp
-      (D.flat_appLE_comp_ofHom_quotient_mk f W.property U hUW)
-  have hflat := (Scheme.Hom.flat_appLE_comp_ofHom_quotient_mk_iff f W U hUW _).mp
-    ((D ⊔ E).flat_appLE_comp_ofHom_quotient_mk f W.property U hUW)
+  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ D.ideal U) := D.flat_quotient_ideal f W.property U hUW
+  have hflat := (D ⊔ E).flat_quotient_ideal f W.property U hUW
   rw [ideal_sup, Pi.sup_apply, hEv] at hflat
   have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ (D.ideal U ⊔ Ideal.span {v})) := hflat
   rw [ideal_colon D E (E.fg_ideal), hEv, Ideal.colon_span]

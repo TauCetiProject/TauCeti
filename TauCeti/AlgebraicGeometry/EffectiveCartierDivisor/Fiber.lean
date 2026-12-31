@@ -230,10 +230,8 @@ theorem exists_eq_span_singleton_of_isEffectiveCartier_comap_fiberι [IsLocallyN
   let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have : Module.Flat Γ(S, W) Γ(X, U) := f.flat_appLE hW hU hUW
-  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ I.ideal ⟨U, hU⟩) := by
-    rw [← RingHom.flat_algebraMap_iff, IsScalarTower.algebraMap_eq Γ(S, W) Γ(X, U),
-      Ideal.Quotient.algebraMap_eq]
-    exact I.flat_appLE_comp_ofHom_quotient_mk f hW ⟨U, hU⟩ hUW
+  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ I.ideal ⟨U, hU⟩) :=
+    I.flat_quotient_ideal f hW ⟨U, hU⟩ hUW
   -- The prime `q` of `x` in `B` lies over the prime `p` of `f x` in `A`; choose the prime `Q` of
   -- the fibre ring `κ(p) ⊗[A] B` over `q`.
   let p := hW.primeIdealOf ⟨f x, hxW⟩
@@ -391,10 +389,7 @@ private theorem exists_mem_basicOpen_and_ideal_eq_span_singleton {I : X.IdealShe
     ∃ r : Γ(X, U), x ∈ (X.affineBasicOpen r).val ∧
       ∃ t, I.ideal (X.affineBasicOpen r) = Ideal.span {t} := by
   let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
-  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ I.ideal U) := by
-    rw [← RingHom.flat_algebraMap_iff, IsScalarTower.algebraMap_eq Γ(S, W) Γ(X, U),
-      Ideal.Quotient.algebraMap_eq]
-    exact I.flat_appLE_comp_ofHom_quotient_mk f hW U hUW
+  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ I.ideal U) := I.flat_quotient_ideal f hW U hUW
   -- The prime `q` of `x` in `B = Γ(X, U)` lies over the prime `p` of `f x` in `A = Γ(S, W)`;
   -- choose the prime `Q` of the fibre ring `κ(p) ⊗[A] B` over `q`.
   have hxW : f x ∈ W := hUW hxU
