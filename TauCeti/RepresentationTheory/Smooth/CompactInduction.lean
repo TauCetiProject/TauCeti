@@ -40,7 +40,7 @@ A vector of the inducing representation that is fixed by `H ∩ g K g⁻¹`, for
 (`Representation.exists_mem_compactInduction_le_stabilizer_val_eq`).
 `Representation.compactInductionIndicator` cuts a compactly induced vector off along a clopen
 subset of the coset space. A vector lies in a submodule that is stable under cutting off as soon as
-it does so locally on the coset space
+it does so locally on the support of the vector
 (`Representation.mem_of_forall_exists_compactInductionIndicator_mem`).
 Compact induction of an injective intertwining map is injective
 (`Representation.compactInductionMap_injective`).
@@ -421,17 +421,18 @@ section Localisation
 variable {A V G : Type*} [Ring A] [AddCommGroup V] [Module A V] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {H : Subgroup G} {σ : Representation A H V}
 
-/-- **Localisation on the coset space.** Let `S` be a submodule of `c-Ind_H^G σ` that is stable
-under cutting off along the members of a family `𝒰` of clopen subsets of `G ⧸ H`. If every point of
-`G ⧸ H` has a neighbourhood in `𝒰` along which the cut-off of `f` lies in `S`, then `f` lies in
-`S`. -/
+/-- **Localisation on the coset space.** Let `S` be a submodule of `c-Ind_H^G σ`, or only an
+additive subgroup, that is stable under cutting off along the members of a family `𝒰` of clopen
+subsets of `G ⧸ H`. If every point of the support of `f` has a neighbourhood in `𝒰` along which the
+cut-off of `f` lies in `S`, then `f` lies in `S`. -/
 theorem mem_of_forall_exists_compactInductionIndicator_mem
-    {S : Submodule A σ.compactInduction.toSubmodule} {𝒰 : Set (Set (G ⧸ H))}
+    {𝒮 : Type*} [SetLike 𝒮 σ.compactInduction.toSubmodule]
+    [AddSubgroupClass 𝒮 σ.compactInduction.toSubmodule] {S : 𝒮} {𝒰 : Set (Set (G ⧸ H))}
     (h𝒰 : ∀ U ∈ 𝒰, IsClopen U)
     (hS : ∀ U, ∀ hU : U ∈ 𝒰, ∀ f ∈ S, σ.compactInductionIndicator (h𝒰 U hU) f ∈ S)
     {f : σ.compactInduction.toSubmodule}
-    (hf : ∀ y : G ⧸ H, ∃ U, ∃ hU : U ∈ 𝒰, y ∈ U ∧ σ.compactInductionIndicator (h𝒰 U hU) f ∈ S) :
-    f ∈ S := by
+    (hf : ∀ y ∈ coindSupport f.val, ∃ U, ∃ hU : U ∈ 𝒰, y ∈ U ∧
+      σ.compactInductionIndicator (h𝒰 U hU) f ∈ S) : f ∈ S := by
   -- The compact support of `f` is covered by one clopen set such that cutting off along it
   -- preserves `S` and carries `f` into `S`.
   obtain ⟨U, hU, hsub, -, hfU⟩ : ∃ U, ∃ hU : IsClopen U, coindSupport f.val ⊆ U ∧
@@ -439,20 +440,20 @@ theorem mem_of_forall_exists_compactInductionIndicator_mem
     refine (mem_compactInduction_iff.1 f.property).2.induction_on (p := fun s ↦ ∃ U,
       ∃ hU : IsClopen U, s ⊆ U ∧ (∀ g ∈ S, σ.compactInductionIndicator hU g ∈ S) ∧
         σ.compactInductionIndicator hU f ∈ S) ?_ ?_ ?_ ?_
-    · exact ⟨∅, isClopen_empty, subset_rfl, by simp, by simp⟩
+    · exact ⟨∅, isClopen_empty, subset_rfl, by simp [zero_mem], by simp [zero_mem]⟩
     · exact fun s t hst ⟨U, hU, ht, h⟩ ↦ ⟨U, hU, hst.trans ht, h⟩
     · rintro s t ⟨U, hU, hs, hSU, hfU⟩ ⟨U', hU', ht, hSU', hfU'⟩
       have key (g : σ.compactInduction.toSubmodule) (h : σ.compactInductionIndicator hU g ∈ S)
           (h' : σ.compactInductionIndicator hU' g ∈ S) :
           σ.compactInductionIndicator (hU.union hU') g ∈ S := by
-        refine (S.add_mem_iff_left (M := σ.compactInduction.toSubmodule) (hSU _ h')).1 ?_
+        refine (add_mem_cancel_right (hSU _ h')).1 ?_
         rw [compactInductionIndicator_compactInductionIndicator hU hU',
           compactInductionIndicator_union_add_inter hU hU']
-        exact S.add_mem h h'
+        exact add_mem h h'
       exact ⟨U ∪ U', hU.union hU', union_subset_union hs ht,
         fun g hg ↦ key g (hSU g hg) (hSU' g hg), key f hfU hfU'⟩
-    · intro y _
-      obtain ⟨U, hU, hy, h⟩ := hf y
+    · intro y hy
+      obtain ⟨U, hU, hy, h⟩ := hf y hy
       exact ⟨U, mem_nhdsWithin_of_mem_nhds ((h𝒰 U hU).isOpen.mem_nhds hy), U, h𝒰 U hU, subset_rfl,
         hS U hU, h⟩
   rwa [compactInductionIndicator_eq_self hU hsub] at hfU

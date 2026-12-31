@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import TauCeti.RepresentationTheory.Coinvariants.OfSurjective
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
@@ -164,33 +164,48 @@ variable {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M} (T : V.obj →ₗ[A] W.
 
 variable (hT : ∀ m v, T (V.obj.ρ (φ m) v) = W.obj.ρ m (T v))
 
+/-- The map `T` as an intertwining map for `M`. -/
+private def jacquetObjIsoMap : ((resFunctor A φ).obj V).obj.ρ.IntertwiningMap W.obj.ρ :=
+  ⟨T, fun m ↦ LinearMap.ext (hT m)⟩
+
+include hTN hker in
+private theorem ker_jacquetMk_eq_ker_jacquetObjIsoMap :
+    (jacquetMk A N φ V).hom.hom.ker = (jacquetObjIsoMap φ T hT).ker :=
+  SetLike.ext fun v ↦ (jacquetMk_eq_zero_iff N φ V v).trans
+    ⟨fun hv ↦ (Coinvariants.lift_mk _ T (fun n ↦ LinearMap.ext (hTN n)) v).symm.trans <|
+      (congrArg _ ((Coinvariants.mk_eq_zero _).2 hv)).trans (map_zero _), hker v⟩
+
+/-- The equivalence of representations of `M` behind `Subgroup.jacquetObjIso`. -/
+private noncomputable def jacquetObjEquiv :
+    ((jacquetFunctor A N φ).obj V).obj.ρ.Equiv W.obj.ρ :=
+  IntertwiningMap.equivOfSurjectiveOfKerEq (jacquetMk A N φ V).hom.hom (jacquetObjIsoMap φ T hT)
+    (jacquetMk_surjective N φ V) hsurj
+    (ker_jacquetMk_eq_ker_jacquetObjIsoMap N φ T hTN hker hT)
+
 /-- **Recognition of the Jacquet module.** A surjective linear map `T : V → W` which is equivariant
 for `M` and constant on the orbits of `N`, and whose kernel is contained in `V(N)`, identifies the
 Jacquet module `V_N` with `W`. -/
 noncomputable def _root_.Subgroup.jacquetObjIso : (jacquetFunctor A N φ).obj V ≅ W :=
-  mkIso (Coinvariants.equivOfSurjective T hTN hker hsurj) fun m ↦ LinearMap.ext fun x ↦ by
-    obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ x
-    refine (congrArg (Coinvariants.equivOfSurjective T hTN hker hsurj)
-      (jacquetFunctor_obj_obj_ρ_apply_mk N φ V m v)).trans ?_
-    exact (Coinvariants.equivOfSurjective_mk T hTN hker hsurj _).trans <| (hT m v).trans <|
-      (congrArg (W.obj.ρ m) (Coinvariants.equivOfSurjective_mk T hTN hker hsurj v)).symm
+  mkIso (jacquetObjEquiv N φ T hTN hker hsurj hT).toLinearEquiv
+    (jacquetObjEquiv N φ T hTN hker hsurj hT).isIntertwining'
 
 /-- The isomorphism `Subgroup.jacquetObjIso` sends the class of `v` to `T v`. -/
 @[simp]
 theorem _root_.Subgroup.jacquetObjIso_hom_hom_hom_apply_mk (v : V.obj) :
     (N.jacquetObjIso φ T hTN hker hsurj hT).hom.hom.hom
       (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) = T v := by
-  rw [Subgroup.jacquetObjIso]
-  exact (mkIso_hom_hom_hom_apply _ _ _).trans (Coinvariants.equivOfSurjective_mk T hTN hker hsurj v)
+  rw [Subgroup.jacquetObjIso, ← jacquetMk_hom_hom_apply N φ V v]
+  exact (mkIso_hom_hom_hom_apply _ _ _).trans
+    (IntertwiningMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ v)
 
 /-- The inverse of `Subgroup.jacquetObjIso` sends `T v` to the class of `v`. -/
 @[simp]
 theorem _root_.Subgroup.jacquetObjIso_inv_hom_hom_apply (v : V.obj) :
     (N.jacquetObjIso φ T hTN hker hsurj hT).inv.hom.hom (T v) =
       Coinvariants.mk (V.obj.ρ.comp N.subtype) v := by
-  rw [Subgroup.jacquetObjIso]
+  rw [Subgroup.jacquetObjIso, ← jacquetMk_hom_hom_apply N φ V v]
   exact (mkIso_inv_hom_hom_apply _ _ _).trans
-    (Coinvariants.equivOfSurjective_symm_apply T hTN hker hsurj v)
+    (IntertwiningMap.equivOfSurjectiveOfKerEq_symm_apply _ _ _ _ _ v)
 
 end ObjIso
 
