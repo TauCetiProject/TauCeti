@@ -15,6 +15,11 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
 The closure proofs use the landed companion sliding pasting laws. Cocommuter results
 are transported through the loose opposite.
 
+The companion-cell bijection pastes the source unit and target counit. Its tight
+and loose pasting laws undo the adjacent bends with the canonical restriction
+and extension hom equivalences; the resulting cells have matching frames and
+can be pasted directly, with the displayed unitors in the loose case.
+
 ## References
 
 E. Patterson, Transposing cartesian and other structure in double categories,
@@ -270,5 +275,121 @@ theorem isCommuter_companionCellEquiv_symm_unitCell {a b c d : D}
   rw [slideCompanionEquiv_eq_uniqueUpToIso_of_counit H H' F G hsq _
     ((companionCellEquiv_eq_unit_iff H H' hsq _).mp (Equiv.apply_symm_apply _ _))]
   exact (((H.comp G).cast hsq).uniqueUpToIso (F.comp H')).isIsoCell
+
+/-- Tight pasting becomes tight pasting after undoing the two adjacent companion bends. -/
+theorem companionCellEquiv_vcomp {a b c d e z : D}
+    {h : a ⟶ b} {h' : c ⟶ d} {h'' : e ⟶ z}
+    (H : Companion h) (H' : Companion h') (H'' : Companion h'')
+    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ z}
+    (α : Cell H.loose H'.loose f g) (β : Cell H'.loose H''.loose f' g') :
+    let R := (Restriction.ofIsCartesianCell H'.counit).homEquiv
+      (looseId a) f (h ≫ g) rfl (Category.comp_id _)
+    let E := (Extension.ofIsOpcartesianCell H'.unit).homEquiv
+      (looseId z) (f' ≫ h'') g' (Category.id_comp _) rfl
+    companionCellEquiv H H'' (f ≫ f') (g ≫ g') (vcomp α β rfl rfl) =
+      vcomp (R.symm (companionCellEquiv H H' f g α))
+        (E.symm (companionCellEquiv H' H'' f' g' β))
+        (Category.assoc f f' h'').symm (Category.assoc h g g') := by
+  let R := (Restriction.ofIsCartesianCell H'.counit).homEquiv
+    (looseId a) f (h ≫ g) rfl (Category.comp_id _)
+  let E := (Extension.ofIsOpcartesianCell H'.unit).homEquiv
+    (looseId z) (f' ≫ h'') g' (Category.id_comp _) rfl
+  have hR : R.symm (companionCellEquiv H H' f g α) =
+      vcomp H.unit α (Category.id_comp f) rfl := by
+    apply R.injective
+    rw [R.apply_symm_apply, companionCellEquiv_apply]
+    dsimp only [R]
+    erw [Restriction.homEquiv_apply, Restriction.ofIsCartesianCell_cell]
+    erw [PseudoDoubleCategory.vcomp_assoc H.unit α H'.counit
+      (f₂₃ := f ≫ h') (g₂₃ := g)]
+  have hE : E.symm (companionCellEquiv H' H'' f' g' β) =
+      vcomp β H''.counit rfl (Category.comp_id g') := by
+    apply E.injective
+    rw [E.apply_symm_apply, companionCellEquiv_apply]
+    dsimp only [E]
+    erw [Extension.homEquiv_apply, Extension.ofIsOpcartesianCell_cell]
+    rfl
+  dsimp only
+  rw [hR, hE, companionCellEquiv_apply]
+  erw [PseudoDoubleCategory.vcomp_assoc α β H''.counit
+    (f₂₃ := f' ≫ h'') (g₂₃ := g'),
+    PseudoDoubleCategory.vcomp_assoc H.unit α
+      (vcomp β H''.counit rfl (Category.comp_id g'))
+      (f₂₃ := (f ≫ f') ≫ h'') (g₂₃ := g ≫ g')]
+
+
+/-- Loose pasting of unit-boundary images uses their adjacent extension and restriction lifts. -/
+theorem companionCellEquiv_hcomp {a b c d e z : D}
+    {h : a ⟶ b} {h' : c ⟶ d} {k : b ⟶ e} {k' : d ⟶ z}
+    (H : Companion h) (H' : Companion h') (K : Companion k) (K' : Companion k')
+    {f : a ⟶ c} {g : b ⟶ d} {j : e ⟶ z}
+    (α : Cell H.loose H'.loose f g) (β : Cell K.loose K'.loose g j) :
+    let E := (Extension.ofIsOpcartesianCell H.unit).homEquiv
+      (looseId d) (f ≫ h') g (Category.id_comp _) rfl
+    let R := (Restriction.ofIsCartesianCell K'.counit).homEquiv
+      (looseId b) g (k ≫ j) rfl (Category.comp_id _)
+    companionCellEquiv (H.comp K) (H'.comp K') f j (hcomp α β) =
+      vcomp H.unit
+        (vcomp (rightUnitorInv H.loose)
+          (vcomp (hcomp (E.symm (companionCellEquiv H H' f g α))
+              (R.symm (companionCellEquiv K K' g j β)))
+            (vcomp (leftUnitor K'.loose) K'.counit
+              (Category.id_comp _) (Category.id_comp _))
+            (Category.assoc f h' k') (Category.comp_id _))
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.assoc h k j).symm := by
+  let E := (Extension.ofIsOpcartesianCell H.unit).homEquiv
+    (looseId d) (f ≫ h') g (Category.id_comp _) rfl
+  let R := (Restriction.ofIsCartesianCell K'.counit).homEquiv
+    (looseId b) g (k ≫ j) rfl (Category.comp_id _)
+  have hE : E.symm (companionCellEquiv H H' f g α) =
+      vcomp α H'.counit rfl (Category.comp_id g) := by
+    apply E.injective
+    rw [E.apply_symm_apply, companionCellEquiv_apply]
+    dsimp only [E]
+    erw [Extension.homEquiv_apply, Extension.ofIsOpcartesianCell_cell]
+    rfl
+  have hR : R.symm (companionCellEquiv K K' g j β) =
+      vcomp K.unit β (Category.id_comp g) rfl := by
+    apply R.injective
+    rw [R.apply_symm_apply, companionCellEquiv_apply]
+    dsimp only [R]
+    erw [Restriction.homEquiv_apply, Restriction.ofIsCartesianCell_cell,
+      PseudoDoubleCategory.vcomp_assoc K.unit β K'.counit
+        (f₂₃ := g ≫ k') (g₂₃ := j)]
+  have hmid :
+      vcomp (vcomp (hcomp (cellId H.loose) K.unit) (hcomp α β)
+        (Category.id_comp f) rfl)
+        (hcomp H'.counit (cellId K'.loose)) rfl (Category.comp_id _) =
+      hcomp (vcomp α H'.counit rfl (Category.comp_id g))
+        (vcomp K.unit β (Category.id_comp g) rfl) := by
+    rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
+      (hg := Category.id_comp g) (hh := rfl), PseudoDoubleCategory.id_vcomp,
+      ← PseudoDoubleCategory.interchange (hf := rfl)
+        (hg := Category.comp_id g) (hh := Category.comp_id _),
+      PseudoDoubleCategory.vcomp_id]
+  dsimp only
+  erw [hE, hR, companionCellEquiv_apply, Companion.comp_unit, Companion.comp_counit]
+  dsimp only [Companion.comp, Restriction.ofIsCartesianCell,
+    Extension.ofIsOpcartesianCell]
+  let V := vcomp (leftUnitor K'.loose) K'.counit
+    (Category.id_comp k') (Category.id_comp (𝟙 z))
+  let Q := vcomp (hcomp H'.counit (cellId K'.loose)) V rfl (Category.comp_id (𝟙 z))
+  let C := vcomp (hcomp α β) Q rfl (Category.comp_id j)
+  erw [PseudoDoubleCategory.vcomp_assoc (hcomp H'.counit (cellId K'.loose))
+    (leftUnitor K'.loose) K'.counit (f₂₃ := k') (g₂₃ := 𝟙 z),
+    PseudoDoubleCategory.vcomp_assoc
+      (vcomp H.unit (rightUnitorInv H.loose) (Category.comp_id (𝟙 a))
+        (Category.comp_id h)) (hcomp (cellId H.loose) K.unit) C
+      (f₂₃ := f ≫ (h' ≫ k')) (g₂₃ := k ≫ j),
+    PseudoDoubleCategory.vcomp_assoc H.unit (rightUnitorInv H.loose)
+      (vcomp (hcomp (cellId H.loose) K.unit) C (Category.id_comp _) rfl)
+      (f₂₃ := f ≫ (h' ≫ k')) (g₂₃ := k ≫ j),
+    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId H.loose) K.unit)
+      (hcomp α β) Q (f₁₂ := f) (g₁₂ := k ≫ j),
+    ← PseudoDoubleCategory.vcomp_assoc
+      (vcomp (hcomp (cellId H.loose) K.unit) (hcomp α β) (Category.id_comp f) rfl)
+      (hcomp H'.counit (cellId K'.loose)) V
+      (f₁₂ := f ≫ h') (g₁₂ := k ≫ j), hmid]
 
 end TauCeti
