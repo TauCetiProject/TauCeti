@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Global.Approximation.AdelicBalls
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # Effective approximation of adeles from an element of the different
@@ -57,15 +58,11 @@ variable {K : Type*} [Field K] [NumberField K]
 private theorem abs_discr_le_prod_of_mem_differentIdeal {d : K} (hd₀ : d ≠ 0)
     (hd : d ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)) :
     |(discr K : ℝ)| ≤ ∏ w : InfinitePlace K, w d ^ w.mult := by
-  obtain ⟨c, hc, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).1 hd
-  have hc₀ : Algebra.norm ℤ c ≠ 0 := Algebra.norm_ne_zero_iff.2 fun h ↦ hd₀ (by rw [h, map_zero])
-  have hle : (discr K).natAbs ≤ (Algebra.norm ℤ c).natAbs := by
-    rw [← absNorm_differentIdeal (K := K) (𝒪 := 𝓞 K), ← Ideal.absNorm_span_singleton]
-    exact Nat.le_of_dvd (by simpa [Nat.pos_iff_ne_zero] using hc₀)
-      (Ideal.absNorm_dvd_absNorm_of_le ((Ideal.span_singleton_le_iff_mem _).2 hc))
-  rw [prod_eq_abs_norm, ← Algebra.coe_norm_int]
-  rw [← Nat.cast_le (α := ℝ), Nat.cast_natAbs, Nat.cast_natAbs] at hle
-  exact_mod_cast hle
+  have h := FractionalIdeal.absNorm_le_abs_norm_of_mem _ hd hd₀
+  rw [FractionalIdeal.coeIdeal_absNorm, absNorm_differentIdeal (K := K) (𝒪 := 𝓞 K),
+    Nat.cast_natAbs] at h
+  rw [prod_eq_abs_norm]
+  exact_mod_cast h
 
 variable (K) in
 /-- The constants `κ ≥ √[K : ℚ]` satisfy the condition of
@@ -147,16 +144,13 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le [IsTotallyComplex K]
     (z : InfinitePlace K → ℂ) (y : 𝔸ᶠ[K]) :
     ∃ a : K, y - algebraMap K 𝔸ᶠ[K] a ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K ∧
       ∀ w : InfinitePlace K, ‖z w - w.embedding a‖ ≤ √(finrank ℚ K / 2) * ‖w.embedding d‖ := by
-  choose z' hz' using fun w : InfinitePlace K ↦
-    Completion.surjective_extensionEmbedding_of_isComplex (IsTotallyComplex.isComplex w) (z w)
   obtain ⟨a, ha, haw⟩ := exists_sub_mem_integralAdeles_norm_sub_le (Real.sqrt_nonneg _)
-    (sqrt_finrank_pow_le_of_isTotallyComplex K le_rfl) hd₀ hd z' y
+    (sqrt_finrank_pow_le_of_isTotallyComplex K le_rfl) hd₀ hd ((infiniteAdeleHomeomorphPi K).symm z)
+    y
   refine ⟨a, ha, fun w ↦ ?_⟩
-  have h : z w - w.embedding a =
-      Completion.extensionEmbedding w (z' w - algebraMap K (InfiniteAdeleRing K) a w) := by
-    rw [map_sub, hz', ← infiniteAdeleToComplex_apply w (algebraMap K _ a),
-      ← RingHom.comp_apply, infiniteAdeleToComplex_comp_algebraMap]
-  rw [h, Completion.norm_extensionEmbedding, norm_embedding_eq]
+  rw [← extensionEmbedding_infiniteAdeleHomeomorphPi_symm_apply z w,
+    ← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply, ← map_sub,
+    Completion.norm_extensionEmbedding, norm_embedding_eq]
   exact haw w
 
 end TauCeti.NumberField
