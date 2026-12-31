@@ -8,7 +8,8 @@ module
 public import Mathlib.SetTheory.Ordinal.Family
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TuringDegree
-import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Computability.Primrec.Bitwise
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Padding
 
 /-!
@@ -31,6 +32,8 @@ a cycle `0 <* 2 ^ 0 = 1 <* 0`.
 
 ## Main definitions
 
+* `TauCeti.KleeneO.powTwoLog`, `TauCeti.KleeneO.limCodeOf`: primitive recursive decoders for
+  successor and limit code shapes.
 * `TauCeti.KleeneO.StarGen`: the one-step generators of `<*` relative to `Y`.
 * `TauCeti.KleeneO.StarLT`: the relation `<*` relative to `Y`, the transitive closure of
   `StarGen Y`.
@@ -44,10 +47,14 @@ a cycle `0 <* 2 ^ 0 = 1 <* 0`.
 
 ## Main results
 
+* `TauCeti.KleeneO.starLT_iff`: unfolding characterization of `StarLT Y` as the transitive closure
+  of `StarGen Y`.
 * `TauCeti.KleeneO.not_starLT_one`, `TauCeti.KleeneO.starGen_two_pow_iff`,
   `TauCeti.KleeneO.starGen_three_mul_five_pow_iff`, `TauCeti.KleeneO.starLT_two_pow_iff`,
   `TauCeti.KleeneO.starLT_three_mul_five_pow_iff`: exact predecessor characterizations for each
   code shape.
+* `TauCeti.KleeneO.two_pow_iff`, `TauCeti.KleeneO.three_mul_five_pow_iff`: membership
+  characterizations for successor and limit codes in `O^Y`.
 * `TauCeti.KleeneO.of_starLT`: `<*`-predecessors of valid notations are valid notations.
 * `TauCeti.KleeneO.Denotes.unique`: every notation denotes at most one ordinal.
 * `TauCeti.KleeneO.Denotes.lt_of_starLT`, `TauCeti.KleeneO.wellFounded_ltO`: `<_O` strictly
@@ -79,12 +86,15 @@ theorem three_mul_five_pow_ne_one (e : ℕ) : 3 * 5 ^ e ≠ 1 := by
   have := Nat.one_le_pow e 5 (by omega)
   omega
 
-/-- A successor code `2 ^ x` (with `x ≥ 1`) is never a limit code `3 * 5 ^ e`. -/
-theorem two_pow_ne_three_mul_five_pow {x : ℕ} (hx : 1 ≤ x) (e : ℕ) : 2 ^ x ≠ 3 * 5 ^ e := by
-  intro h
-  have h1 : 2 ^ x % 2 = 0 := Nat.mod_eq_zero_of_dvd (dvd_pow_self 2 (by omega))
-  have h2 : 5 ^ e % 2 = 1 := by simp [Nat.pow_mod]
-  omega
+/-- A power of two `2 ^ x` is never a limit code `3 * 5 ^ e`. -/
+theorem two_pow_ne_three_mul_five_pow (x e : ℕ) : 2 ^ x ≠ 3 * 5 ^ e := by
+  cases x with
+  | zero => exact (three_mul_five_pow_ne_one e).symm
+  | succ x =>
+    intro h
+    have : 2 ^ (x + 1) % 2 = 0 := Nat.mod_eq_zero_of_dvd (dvd_pow_self 2 (Nat.succ_ne_zero x))
+    have : 5 ^ e % 2 = 1 := by simp [Nat.pow_mod]
+    omega
 
 /-- Limit codes `3 * 5 ^ e` determine the program index `e` uniquely. -/
 theorem three_mul_five_pow_inj {e₁ e₂ : ℕ} : 3 * 5 ^ e₁ = 3 * 5 ^ e₂ ↔ e₁ = e₂ := by
@@ -93,6 +103,49 @@ theorem three_mul_five_pow_inj {e₁ e₂ : ℕ} : 3 * 5 ^ e₁ = 3 * 5 ^ e₂ �
     exact Nat.pow_right_injective (by omega : 2 ≤ 5) (show 5 ^ e₁ = 5 ^ e₂ by omega)
   · rintro rfl
     rfl
+
+/-- Recover `c ≥ 1` with `b = 2 ^ c`, if such a `c` exists. -/
+def powTwoLog (b : ℕ) : Option ℕ :=
+  (List.range b).find? fun c => decide (1 ≤ c ∧ 2 ^ c = b)
+
+/-- Recover `e` with `b = 3 * 5 ^ e`, if such an `e` exists. -/
+def limCodeOf (b : ℕ) : Option ℕ :=
+  (List.range b).find? fun e => decide (3 * 5 ^ e = b)
+
+/-- `powTwoLog` is primitive recursive. -/
+theorem primrec_powTwoLog : Primrec powTwoLog := by
+  open Primrec in
+  refine list_find? list_range ?_
+  exact ((nat_le.comp (const 1) snd).and
+    (Primrec.eq.comp (nat_pow.comp (const 2) snd) fst)).decide
+
+/-- `limCodeOf` is primitive recursive. -/
+theorem primrec_limCodeOf : Primrec limCodeOf := by
+  open Primrec in
+  refine list_find? list_range ?_
+  exact (Primrec.eq.comp (nat_mul.comp (const 3) (nat_pow.comp (const 5) snd)) fst).decide
+
+/-- Characterization of successful `powTwoLog` decoding. -/
+theorem powTwoLog_eq_some_iff {b c : ℕ} :
+    powTwoLog b = some c ↔ 1 ≤ c ∧ b = 2 ^ c := by
+  simp only [powTwoLog, List.find?_range_eq_some, List.mem_range, Bool.not_eq_true',
+    decide_eq_true_eq, decide_eq_false_iff_not, not_and]
+  exact ⟨fun ⟨⟨hc, h⟩, _, _⟩ => ⟨hc, h.symm⟩,
+    fun ⟨hc, h⟩ => ⟨⟨hc, h.symm⟩, h ▸ Nat.lt_two_pow_self,
+      fun j hj _ hjeq => hj.ne (Nat.pow_right_injective le_rfl (hjeq.trans h))⟩⟩
+
+/-- Characterization of successful `limCodeOf` decoding. -/
+theorem limCodeOf_eq_some_iff {b e : ℕ} :
+    limCodeOf b = some e ↔ b = 3 * 5 ^ e := by
+  simp only [limCodeOf, List.find?_range_eq_some, List.mem_range, Bool.not_eq_true',
+    decide_eq_true_eq, decide_eq_false_iff_not]
+  exact ⟨fun ⟨h, _, _⟩ => h.symm,
+    fun h => ⟨h.symm, by have : e < 5 ^ e := Nat.lt_pow_self (by omega); omega,
+      fun j hj hjeq => hj.ne (three_mul_five_pow_inj.mp (hjeq.trans h))⟩⟩
+
+/-- A decoded successor exponent `c` from `powTwoLog b = some c` is strictly below `b`. -/
+theorem powTwoLog_lt {b c : ℕ} (h : powTwoLog b = some c) : c < b :=
+  List.mem_range.mp (List.mem_of_find?_eq_some h)
 
 /-! ### Generators, `<*`, and `Denotes` -/
 
@@ -105,7 +158,6 @@ inductive StarGen (Y : Set ℕ) : ℕ → ℕ → Prop
   | lim {e n m : ℕ} : m ∈ Code.eval Y.oracle (ofNat Code e) n → 1 ≤ m → StarGen Y m (3 * 5 ^ e)
 
 /-- The relation `<*` relative to `Y`: the transitive closure of `StarGen Y`. -/
-@[expose]
 def StarLT (Y : Set ℕ) : ℕ → ℕ → Prop :=
   Relation.TransGen (StarGen Y)
 
@@ -152,6 +204,10 @@ noncomputable def ordinalOf (Y : Set ℕ) (a : ℕ) : Ordinal.{0} := by
 variable {Y : Set ℕ}
 
 /-! ### Basic properties of `StarGen` and `StarLT` -/
+
+/-- Unfolding characterization of `TauCeti.KleeneO.StarLT`. -/
+theorem starLT_iff {b a : ℕ} : StarLT Y b a ↔ Relation.TransGen (StarGen Y) b a :=
+  Iff.rfl
 
 /-- The left-hand side of every generator step is positive. -/
 theorem StarGen.one_le_left {b c : ℕ} (h : StarGen Y b c) : 1 ≤ b := by
@@ -215,7 +271,7 @@ theorem starGen_two_pow_iff {a : ℕ} (ha : 1 ≤ a) (b : ℕ) :
     cases h with
     | zero _ => exact Or.inl rfl
     | @succ x _ => exact Or.inr (Nat.pow_right_injective le_rfl hc).symm
-    | lim _ _ => exact absurd hc (two_pow_ne_three_mul_five_pow ha _)
+    | lim _ _ => exact absurd hc (two_pow_ne_three_mul_five_pow _ _)
   · rintro (rfl | rfl)
     · exact StarGen.zero (Nat.succ_le_of_lt (Nat.one_lt_two_pow (by omega)))
     · exact StarGen.succ ha
@@ -229,7 +285,7 @@ theorem starGen_three_mul_five_pow_iff (e b : ℕ) :
     generalize hc : 3 * 5 ^ e = c at h
     cases h with
     | zero _ => exact Or.inl rfl
-    | @succ x hx => exact absurd hc.symm (two_pow_ne_three_mul_five_pow hx e)
+    | @succ x _ => exact absurd hc.symm (two_pow_ne_three_mul_five_pow _ _)
     | @lim e' n m hm hb =>
       obtain rfl := three_mul_five_pow_inj.mp hc
       exact Or.inr ⟨hb, n, hm⟩
@@ -241,44 +297,37 @@ theorem starGen_three_mul_five_pow_iff (e b : ℕ) :
 /-- Characterization of `<*`-predecessors of a successor code `2 ^ a` (`a ≥ 1`). -/
 theorem starLT_two_pow_iff {a : ℕ} (ha : 1 ≤ a) (b : ℕ) :
     StarLT Y b (2 ^ a) ↔ b = a ∨ StarLT Y b a := by
+  rw [starLT_iff, Relation.TransGen.tail'_iff]
+  simp only [Relation.reflTransGen_iff_eq_or_transGen, starGen_two_pow_iff ha]
   constructor
-  · intro h
-    cases h with
-    | single h =>
-      rcases (starGen_two_pow_iff ha b).mp h with rfl | rfl
+  · rintro ⟨c, hbc, rfl | rfl⟩
+    · rcases hbc with rfl | hbc
       · rcases eq_or_lt_of_le ha with rfl | hlt
         · exact Or.inl rfl
-        · exact Or.inr (StarLT.single (StarGen.zero hlt))
-      · exact Or.inl rfl
-    | @tail c _ hbc h =>
-      rcases (starGen_two_pow_iff ha c).mp h with rfl | rfl
-      · exact absurd hbc (not_starLT_one b)
-      · exact Or.inr hbc
-  · rintro (rfl | h)
-    · exact StarLT.single (StarGen.succ ha)
-    · exact h.trans (StarLT.single (StarGen.succ ha))
+        · exact Or.inr (starLT_iff.mpr (Relation.TransGen.single (StarGen.zero hlt)))
+      · exact absurd (starLT_iff.mpr hbc) (not_starLT_one b)
+    · exact hbc.imp Eq.symm starLT_iff.mpr
+  · rintro (rfl | hba)
+    · exact ⟨b, Or.inl rfl, Or.inr rfl⟩
+    · exact ⟨a, Or.inr (starLT_iff.mp hba), Or.inr rfl⟩
 
 /-- Characterization of `<*`-predecessors of a limit code `3 * 5 ^ e`. -/
 theorem starLT_three_mul_five_pow_iff (e b : ℕ) :
     StarLT Y b (3 * 5 ^ e) ↔
       b = 1 ∨ ∃ n m, m ∈ Code.eval Y.oracle (ofNat Code e) n ∧ 1 ≤ m ∧
         (b = m ∨ StarLT Y b m) := by
+  rw [starLT_iff, Relation.TransGen.tail'_iff]
+  simp only [Relation.reflTransGen_iff_eq_or_transGen, starGen_three_mul_five_pow_iff]
   constructor
-  · intro h
-    cases h with
-    | single h =>
-      rcases (starGen_three_mul_five_pow_iff e b).mp h with rfl | ⟨hb, n, hm⟩
+  · rintro ⟨c, hbc, rfl | ⟨hc, n, hm⟩⟩
+    · rcases hbc with rfl | hbc
       · exact Or.inl rfl
-      · exact Or.inr ⟨n, b, hm, hb, Or.inl rfl⟩
-    | @tail c _ hbc h =>
-      rcases (starGen_three_mul_five_pow_iff e c).mp h with rfl | ⟨hc, n, hm⟩
-      · exact absurd hbc (not_starLT_one b)
-      · exact Or.inr ⟨n, c, hm, hc, Or.inr hbc⟩
-  · rintro (rfl | ⟨n, m, hm, h1, rfl | hbm⟩)
+      · exact absurd (starLT_iff.mpr hbc) (not_starLT_one b)
+    · exact Or.inr ⟨n, c, hm, hc, hbc.imp Eq.symm starLT_iff.mpr⟩
+  · rintro (rfl | ⟨n, m, hm, h1, hbm⟩)
     · have := Nat.one_le_pow e 5 (by omega)
-      exact StarLT.single (StarGen.zero (by omega))
-    · exact StarLT.single (StarGen.lim hm h1)
-    · exact hbm.trans (StarLT.single (StarGen.lim hm h1))
+      exact ⟨1, Or.inl rfl, Or.inl rfl⟩
+    · exact ⟨m, hbm.imp Eq.symm starLT_iff.mp, Or.inr ⟨h1, n, hm⟩⟩
 
 /-! ### Basic properties of `Denotes` and `KleeneO` -/
 
@@ -342,7 +391,7 @@ theorem denotes_two_pow_iff {a : ℕ} (ha : 1 ≤ a) {α : Ordinal.{0}} :
     | @succ b β hb =>
       obtain rfl := Nat.pow_right_injective le_rfl hc
       exact ⟨β, rfl, hb⟩
-    | lim _ _ _ => exact absurd hc (two_pow_ne_three_mul_five_pow ha _)
+    | lim _ _ _ => exact absurd hc (two_pow_ne_three_mul_five_pow _ _)
   · rintro ⟨β, rfl, hβ⟩
     exact .succ hβ
 
@@ -359,7 +408,7 @@ theorem denotes_three_mul_five_pow_iff {e : ℕ} {α : Ordinal.{0}} :
     generalize hc : 3 * 5 ^ e = c at h
     cases h with
     | one => exact absurd hc (three_mul_five_pow_ne_one e)
-    | @succ b _ hb => exact absurd hc.symm (two_pow_ne_three_mul_five_pow hb.one_le e)
+    | @succ b _ _ => exact absurd hc.symm (two_pow_ne_three_mul_five_pow _ _)
     | @lim e' f β hf hd hlt =>
       obtain rfl := three_mul_five_pow_inj.mp hc
       exact ⟨f, β, hf, hd, hlt, rfl⟩
@@ -367,9 +416,25 @@ theorem denotes_three_mul_five_pow_iff {e : ℕ} {α : Ordinal.{0}} :
     exact .lim hf hd hlt
 
 /-- For `a ≥ 1`, `2 ^ a ∈ O^Y` exactly when `a ∈ O^Y`. -/
+@[simp]
 theorem two_pow_iff {a : ℕ} (ha : 1 ≤ a) : KleeneO Y (2 ^ a) ↔ KleeneO Y a := by
   simp only [KleeneO, denotes_two_pow_iff ha]
   exact ⟨fun ⟨_, β, _, hβ⟩ => ⟨β, hβ⟩, fun ⟨β, hβ⟩ => ⟨Order.succ β, β, rfl, hβ⟩⟩
+
+/-- A limit code `3 * 5 ^ e` is in `O^Y` exactly when program `e` computes a total
+`<*`-increasing sequence of valid notations in `O^Y`. -/
+theorem three_mul_five_pow_iff {e : ℕ} :
+    KleeneO Y (3 * 5 ^ e) ↔
+      ∃ f : ℕ → ℕ,
+        (∀ n, f n ∈ Code.eval Y.oracle (ofNat Code e) n) ∧
+        (∀ n, KleeneO Y (f n)) ∧
+        (∀ n, StarLT Y (f n) (f (n + 1))) := by
+  constructor
+  · rintro ⟨α, hα⟩
+    obtain ⟨f, β, hf, hd, hlt, -⟩ := denotes_three_mul_five_pow_iff.mp hα
+    exact ⟨f, hf, fun n => (hd n).kleeneO, hlt⟩
+  · rintro ⟨f, hf, hk, hlt⟩
+    exact (Denotes.lim hf (fun n => (hk n).choose_spec) hlt).kleeneO
 
 /-- A generator predecessor of a valid notation is a valid notation. -/
 theorem of_starGen {b c : ℕ} (hc : KleeneO Y c) (h : StarGen Y b c) : KleeneO Y b := by
@@ -436,6 +501,7 @@ theorem ordinalOf_one : ordinalOf Y 1 = 0 :=
   Denotes.one.ordinalOf_eq
 
 /-- On a valid notation `a ∈ O^Y`, `ordinalOf Y (2 ^ a) = Order.succ (ordinalOf Y a)`. -/
+@[simp]
 theorem ordinalOf_two_pow {a : ℕ} (ha : KleeneO Y a) :
     ordinalOf Y (2 ^ a) = Order.succ (ordinalOf Y a) :=
   (Denotes.succ (denotes_ordinalOf ha)).ordinalOf_eq
@@ -494,10 +560,12 @@ theorem wellFounded_ltO : WellFounded (LtO Y) :=
   Subrelation.wf (fun h => h.ordinalOf_lt) (InvImage.wf (ordinalOf Y) wellFounded_lt)
 
 /-- `<_O` is irreflexive. -/
+@[simp]
 theorem not_ltO_self (a : ℕ) : ¬ LtO Y a a :=
   fun h => lt_irrefl (ordinalOf Y a) h.ordinalOf_lt
 
 /-- No valid notation lies `<*`-below itself. -/
+@[simp]
 theorem not_starLT_self {a : ℕ} (ha : KleeneO Y a) : ¬ StarLT Y a a :=
   fun h => not_ltO_self a (.mk ha h)
 

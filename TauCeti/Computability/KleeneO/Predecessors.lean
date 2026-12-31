@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.KleeneO.Basic
+import Mathlib.Order.SuccPred.Relation
 import TauCeti.Computability.Enumeration.Domain
-import TauCeti.Computability.Primrec.Bitwise
 import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.SingleOracle.Staged.Search
 
@@ -181,26 +181,27 @@ private theorem primrec_starChainCheck :
       (hget _ snd).pair (hget _ (Primrec.succ.comp snd))
   exact list_all (list_range.comp (Primrec.succ.comp (list_length.comp hcs))) hstep
 
-private theorem starChainCheck_sound (Y : Set ℕ) {k a : ℕ} :
-    ∀ {b : ℕ} {cs : List ℕ},
-      starChainCheck ((List.range k).map (Y.indicator 1)) k b a cs = true → StarLT Y b a
-  | b, [], h => by
-    simp only [starChainCheck, List.nil_append, List.length_nil, Nat.zero_add, List.range_one,
-      List.all_cons, List.all_nil, Bool.and_true, List.getD_cons_zero, List.getD_cons_succ] at h
-    exact StarLT.single (starGenStep_sound Y h)
-  | b, c :: cs, h => by
-    simp only [starChainCheck, List.cons_append, List.length_cons, List.all_eq_true,
-      List.mem_range] at h
-    have h0 : starGenStep ((List.range k).map (Y.indicator 1)) k b c = true := by
-      simpa using h 0 (Nat.succ_pos _)
-    have htail : starChainCheck ((List.range k).map (Y.indicator 1)) k c a cs = true := by
-      simp only [starChainCheck, List.all_eq_true, List.mem_range]
-      intro i hi
-      simpa [Nat.succ_eq_add_one] using h (i + 1) (Nat.succ_lt_succ hi)
-    exact (StarLT.single (starGenStep_sound Y h0)).trans (starChainCheck_sound Y htail)
+private theorem starChainCheck_sound (Y : Set ℕ) {k a b : ℕ} {cs : List ℕ}
+    (h : starChainCheck ((List.range k).map (Y.indicator 1)) k b a cs = true) :
+    StarLT Y b a := by
+  let nodes := b :: (cs ++ [a])
+  simp only [starChainCheck, List.all_eq_true, List.mem_range] at h
+  have hall : ∀ i ∈ Set.Ico 0 (cs.length + 1),
+      StarGen Y (nodes.getD i 0) (nodes.getD (i + 1) 0) :=
+    fun i hi => starGenStep_sound Y (h i hi.2)
+  have hidx : Relation.TransGen (fun i j => StarGen Y (nodes.getD i 0) (nodes.getD j 0))
+      0 (cs.length + 1) :=
+    transGen_of_succ_of_lt _ hall (Nat.succ_pos _)
+  have hlift : Relation.TransGen (StarGen Y) (nodes.getD 0 0) (nodes.getD (cs.length + 1) 0) :=
+    Relation.TransGen.lift (fun i => nodes.getD i 0) (fun _ _ hij => hij) _ _ hidx
+  rw [starLT_iff]
+  have hlast : nodes.getD (cs.length + 1) 0 = a := by
+    simp [nodes]
+  simpa [nodes, hlast] using hlift
 
 private theorem exists_starChainCheck (Y : Set ℕ) {b a : ℕ} (h : StarLT Y b a) :
     ∃ k cs, starChainCheck ((List.range k).map (Y.indicator 1)) k b a cs = true := by
+  rw [starLT_iff] at h
   induction h using Relation.TransGen.head_induction_on with
   | single h =>
     obtain ⟨k, hk⟩ := exists_starGenStep Y h
