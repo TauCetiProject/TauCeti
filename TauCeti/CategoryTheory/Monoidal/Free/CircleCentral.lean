@@ -25,6 +25,10 @@ Conversely, centrality of the circle at `V` is necessary: a strong monoidal func
 self-duality with central circle to the self-duality of `V` makes the circle of `V` central at
 `V` (`TauCeti.SendsSelfDuality.circlesCommuteAt`).
 
+`TauCeti.CircleCentralSelfDualityCat.natTrans_ext` determines monoidal natural transformations
+between lax monoidal functors by their component at the generator, provided the source's unit
+comparison and its tensorators with the generator on the right are epimorphisms.
+
 The construction uses `TauCeti.FreeSelfDualityCat` and the monoidal quotient machinery;
 it does not identify the presented category with a combinatorial model of planar diagrams.
 
@@ -132,14 +136,16 @@ theorem circlesCommuteAt_generator :
     CategoryTheory.Quotient.map_whiskerRight]
   exact CategoryTheory.Quotient.sound _ (.of Rel.circle)
 
-/-- A monoidal natural transformation from a strong monoidal functor out of the quotient
-to a lax monoidal functor is determined by its component at the generator. -/
+/-- A monoidal natural transformation between lax monoidal functors out of the quotient is
+determined by its component at the generator if `ε F` and `μ F X generator` are epimorphisms. -/
 theorem natTrans_ext {C : Type u} [Category.{v} C] [MonoidalCategory C]
-    {F G : CircleCentralSelfDualityCat ⥤ C} [F.Monoidal] [G.LaxMonoidal] {α β : F ⟶ G}
+    {F G : CircleCentralSelfDualityCat ⥤ C} [F.LaxMonoidal] [Epi (ε F)]
+    [∀ X, Epi (μ F X generator)] [G.LaxMonoidal] {α β : F ⟶ G}
     [NatTrans.IsMonoidal α] [NatTrans.IsMonoidal β]
     (h : α.app generator = β.app generator) : α = β :=
   CategoryTheory.Quotient.natTrans_ext _ _
-    (TensorSignature.Presented.natTrans_ext (fun _ ↦ h))
+    (TensorSignature.Presented.natTrans_ext (hε := by rw [comp_ε]; infer_instance)
+      (hμ := fun _ _ ↦ by rw [comp_μ]; infer_instance) (fun _ ↦ h))
 
 section Lift
 

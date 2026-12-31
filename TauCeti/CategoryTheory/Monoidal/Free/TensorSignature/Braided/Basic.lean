@@ -34,10 +34,11 @@ and the axioms of `CategoryTheory.BraidedCategory`
 * `FreeBraided.lift fo fc`: the strong braided functor (`Functor.Braided`) into an arbitrary (not
   necessarily strict) braided monoidal category determined by object images `fo` and coupon images
   `fc`, with computation rules on objects, coupons and structural morphisms.
-* `FreeBraided.monoidalNatIso` and `FreeBraided.natTrans_ext`: two strong braided functors out of
-  `S.FreeBraided` agreeing up to isomorphism on the generating objects, compatibly with the
-  coupons, are isomorphic by a unique monoidal natural isomorphism extending those objectwise
-  isomorphisms.
+* `FreeBraided.monoidalNatIso`: compatible isomorphisms on the generating objects extend to a
+  monoidal natural isomorphism between strong braided functors out of `S.FreeBraided`.
+* `FreeBraided.natTrans_ext`: this extension is unique. More generally, monoidal natural
+  transformations between lax monoidal functors are determined on generators if the source's
+  unit comparison and tensorators with a generator on the right are epimorphisms.
 * `FreeBraided.mapWordIso F X`: the comparison between the image of a tensor word under a strong
   monoidal functor `F` and the word interpreted on the images of the generating objects, which
   is the identity for `FreeBraided.lift` (`FreeBraided.mapWordIso_lift`) and through which
@@ -940,14 +941,17 @@ private theorem ofBraidedGen_comp_δ (F : S.FreeBraided ⥤ D) [F.OplaxMonoidal]
     δ (ofBraidedGen S ⋙ F) X Y = δ F ⟨X.as⟩ ⟨Y.as⟩ := by
   rw [comp_δ, ofBraidedGen_δ, eqToHom_map]; exact Category.id_comp _
 
-/-- A monoidal natural transformation from a strong monoidal functor out of the free braided
-monoidal category on `S` to a lax monoidal one is determined by its components at the generating
-objects. -/
-theorem natTrans_ext {F G : S.FreeBraided ⥤ D} [F.Monoidal] [G.LaxMonoidal] {α β : F ⟶ G}
+/-- A monoidal natural transformation between lax monoidal functors out of `S.FreeBraided` is
+determined on generating objects if `ε F` and `μ F X (of a)` are epimorphisms. Neither functor
+needs to preserve the braiding. -/
+theorem natTrans_ext {F G : S.FreeBraided ⥤ D} [F.LaxMonoidal] [hε : Epi (ε F)]
+    [hμ : ∀ X a, Epi (μ F X (of a))] [G.LaxMonoidal] {α β : F ⟶ G}
     [NatTrans.IsMonoidal α] [NatTrans.IsMonoidal β] (h : ∀ a, α.app (of a) = β.app (of a)) :
     α = β := by
   have h' : Functor.whiskerLeft (ofBraidedGen S) α = Functor.whiskerLeft (ofBraidedGen S) β :=
-    FreeMonoidal.natTrans_ext (S := braidedGenSignature S) h
+    FreeMonoidal.natTrans_ext (S := braidedGenSignature S)
+      (hε := by rw [ofBraidedGen_comp_ε]; exact hε)
+      (hμ := fun X a ↦ by rw [ofBraidedGen_comp_μ]; exact hμ ⟨X.as⟩ a) h
   ext ⟨X⟩
   exact NatTrans.congr_app h' ⟨X⟩
 
