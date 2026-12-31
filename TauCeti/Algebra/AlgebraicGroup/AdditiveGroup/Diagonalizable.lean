@@ -58,6 +58,7 @@ when `N` is of finite type, and then it is zero by Nakayama's lemma
 * `TauCeti.HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top`: a closed subgroup
   `𝕍(M) ⊆ G` meets a closed subgroup of `G` whose functions are spanned by characters trivially, if
   the intersection is of finite type, for instance if `M` is finite.
+* `TauCeti.HopfIdeal.quotientPointsSubgroup_inf_range_mapDomain_eq_bot`: the same on points.
 * `CommHopfAlgCat.Hom.comp_surjective_of_groupLikeSetSpan_eq_top`: a closed
   subgroup `𝕍(M) ⊆ G` embeds under every finite homomorphism `G → Q` whose kernel has functions
   spanned by characters.
@@ -132,6 +133,24 @@ theorem map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top {H : Type*} [Rin
     exact (Bialgebra.Quotient.mkBialgHom_surjective (R := R) (I.map x).toIdeal).comp hx
   exact eq_augmentation_of_groupLikeSetSpan_quotient_eq_top
     (CoalgHom.groupLikeSetSpan_eq_top_of_surjective f.toCoalgHom hf hI)
+
+/-- **On points, a closed subgroup `𝕍(M) ⊆ G` meets every closed subgroup of `G` whose functions are
+spanned by characters trivially**, if the intersection is of finite type, for instance if `M` is
+finite. This is `map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top` for the points with values
+in a commutative `R`-algebra `A`. -/
+theorem quotientPointsSubgroup_inf_range_mapDomain_eq_bot {H : Type*} [CommRing H]
+    [HopfAlgebra R H] {x : H →ₐc[R] SymmetricAlgebra R M} (hx : Function.Surjective x)
+    {I : HopfIdeal R H} [Algebra.FiniteType R (SymmetricAlgebra R M ⧸ (I.map x).toIdeal)]
+    (hI : Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ I.toIdeal) Set.univ = ⊤)
+    (A : CommAlgCat R) :
+    CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I A ⊓
+      (x.mapDomain (A := A)).range = ⊥ := by
+  refine eq_bot_iff.mpr ?_
+  rintro _ ⟨hz, a, rfl⟩
+  have ha := (x.mem_quotientPointsSubgroup_map_iff I A a).mpr hz
+  rw [map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hI] at ha
+  rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A ha, map_one]
+  exact one_mem _
 
 end TauCeti.HopfIdeal
 

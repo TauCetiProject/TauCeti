@@ -146,23 +146,10 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
       hx.mapDomain_mul_mapDomain, mul_inv_cancel_right]
     exact ⟨_, rfl⟩
   -- `U` meets `Z` trivially, because the functions on `D(X ⧸ p(Y))` are spanned by characters.
-  have hinf : Z ⊓ U = ⊥ := by
-    refine eq_bot_iff.mpr ?_
-    rintro _ ⟨hz, a, rfl⟩
-    have ha : a ∈ CommHopfAlgCat.quotientPointsSubgroup
-        (_root_.CommHopfAlgCat.of R (SymmetricAlgebra R R))
-        ((π.diagonalizableKernel hπ p).map x) A := by
-      -- `CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff` is the same statement for a morphism
-      -- of `CommHopfAlgCat`, so it needs `R` and `H` in one universe.
-      rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, HopfIdeal.map_toIdeal,
-        Ideal.map_le_iff_le_comap]
-      intro y hy
-      simpa using (CommHopfAlgCat.mem_quotientPointsSubgroup_iff G _ A _).mp hz y hy
-    rw [diagonalizableKernel_def,
-      HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
-        (groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _)] at ha
-    rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A ha, map_one]
-    exact one_mem _
+  have hinf : Z ⊓ U = ⊥ :=
+    HopfIdeal.quotientPointsSubgroup_inf_range_mapDomain_eq_bot hs (by
+      rw [diagonalizableKernel_def]
+      exact groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _) A
   have ht : ((MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)).comp π).mapDomain t ∈
       Z := by
     rw [hZ, diagonalizableKernelMap_def]
