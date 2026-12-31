@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.GaloisGroups.Blocks
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.FieldTheory.RatFunc.Polynomial.Luroth
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 import TauCeti.FieldTheory.RatFunc.Transcendental
@@ -57,21 +58,37 @@ open scoped IntermediateField
 
 namespace Polynomial
 
-variable {L : Type*} [Field L]
+private theorem irreducible_monodromyPoly_of_field {K : Type*} [Field K] {f : K[X]}
+    (hf : 0 < f.natDegree) : Irreducible (monodromyPoly f) := by
+  -- it is irreducible over `K[t]`, and Gauss's lemma applies
+  have hirr : Irreducible (f.map C - C X) :=
+    irreducible_map_C_sub_C (by rw [natDegree_X]; exact Nat.coprime_one_right _)
+  have hprim : (f.map C - C X).IsPrimitive :=
+    hirr.isPrimitive (by rwa [natDegree_sub_C, natDegree_map, ← Nat.pos_iff_ne_zero])
+  have hmap : (f.map C - C X).map (algebraMap K[X] (RatFunc K)) = monodromyPoly f := by
+    rw [monodromyPoly_def, Polynomial.map_sub, Polynomial.map_map, map_C, RatFunc.algebraMap_X,
+      ← algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  exact hmap ▸ hprim.irreducible_iff_irreducible_map_fraction_map.1 hirr
+
+section Domain
+
+variable {L : Type*} [CommRing L] [IsDomain L]
 
 /-- The polynomial `f(Y) - t` is irreducible over `L(t)` exactly when `f` is not constant. -/
 theorem irreducible_monodromyPoly_iff {f : L[X]} :
     Irreducible (monodromyPoly f) ↔ 0 < f.natDegree := by
   refine ⟨fun h ↦ natDegree_monodromyPoly f ▸ h.natDegree_pos, fun hf ↦ ?_⟩
-  -- it is irreducible over `L[t]`, and Gauss's lemma applies
-  have hirr : Irreducible (f.map C - C X) :=
-    irreducible_map_C_sub_C (by rw [natDegree_X]; exact Nat.coprime_one_right _)
-  have hprim : (f.map C - C X).IsPrimitive :=
-    hirr.isPrimitive (by rwa [natDegree_sub_C, natDegree_map, ← Nat.pos_iff_ne_zero])
-  have hmap : (f.map C - C X).map (algebraMap L[X] (RatFunc L)) = monodromyPoly f := by
-    rw [monodromyPoly_def, Polynomial.map_sub, Polynomial.map_map, map_C, RatFunc.algebraMap_X,
-      ← algebraMap_eq, ← IsScalarTower.algebraMap_eq]
-  exact hmap ▸ hprim.irreducible_iff_irreducible_map_fraction_map.1 hirr
+  let K := FractionRing L
+  have hC : (TauCeti.ratFuncMapRingHom L K).comp (algebraMap L (RatFunc L)) =
+      (algebraMap K (RatFunc K)).comp (algebraMap L K) := by
+    ext c
+    simp only [RingHom.comp_apply, RatFunc.algebraMap_eq_C, TauCeti.ratFuncMapRingHom_C]
+  have hprim := (isPrimitive_iff_ne_zero _).2 (monodromyPoly_ne_zero f)
+  apply hprim.irreducible_of_irreducible_map_of_injective (TauCeti.ratFuncMapRingHom L K).injective
+  rw [monodromyPoly_def, Polynomial.map_sub, Polynomial.map_map, hC, map_C,
+    TauCeti.ratFuncMapRingHom_X, ← Polynomial.map_map, ← monodromyPoly_def]
+  apply irreducible_monodromyPoly_of_field
+  rwa [natDegree_map_eq_of_injective (IsFractionRing.injective L K)]
 
 /-- The polynomial `f(Y) - t` is separable over `L(t)` exactly when `f` is constant or `f' ≠ 0`. -/
 theorem separable_monodromyPoly_iff {f : L[X]} :
@@ -84,8 +101,13 @@ theorem separable_monodromyPoly_iff {f : L[X]} :
     rw [monodromyPoly_def, map_C, ← C_sub, RatFunc.algebraMap_eq_C, separable_C, isUnit_iff_ne_zero]
     exact iff_of_true hc (.inl (natDegree_C c))
   · rw [separable_iff_derivative_ne_zero (irreducible_monodromyPoly_iff.2 hf),
-      derivative_monodromyPoly, Ne, Polynomial.map_eq_zero]
+      derivative_monodromyPoly, Ne, RatFunc.algebraMap_eq_C,
+      Polynomial.map_eq_zero_iff RatFunc.C_injective]
     simp [hf.ne']
+
+end Domain
+
+variable {L : Type*} [Field L]
 
 section Atom
 

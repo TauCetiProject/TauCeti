@@ -9,7 +9,9 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
+import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.Automorphism
@@ -91,9 +93,9 @@ characteristic.
 * `TauCeti.transcendental_of_aeval_eq`: if the variable `t` of `k(t)` acts on `F` as `q(x)`,
   then `x` is transcendental over `k`.
 * `TauCeti.natDegree_pos_of_aeval_eq`: in that situation `q` is not constant.
-* `TauCeti.finiteDimensional_of_aeval_eq` and `TauCeti.isSeparable_of_aeval_eq`: if `F = k(x)`
-  over `k(t)` with `t = q(x)` for a polynomial `q`, then `F` is finite over `k(t)`, and separable
-  when `q′ ≠ 0`.
+* `TauCeti.finiteDimensional_ratFunc_of_adjoin_simple_eq_top`: if `F = k(x)` over `k(t)`, then
+  `F` is finite over `k(t)`.
+* `TauCeti.isSeparable_of_aeval_eq`: this extension is separable when `t = q(x)` and `q′ ≠ 0`.
 * `TauCeti.isFractionRing_polynomial_aeval`: if `x` is transcendental over `k` and `k⟮x⟯ = ⊤`, then
   `F` is the fraction field of `k[X]` acting through `X ↦ x`.
 * `Transcendental.isFractionRing_adjoin_simple`: if `K` is a fraction field of `R` and `y` is
@@ -488,23 +490,16 @@ theorem exists_algHom_map_adjoin_and_top_of_aeval_eq
     rw [restrictScalars_adjoin_of_X_mem ht, ← RatFunc.adjoin_X,
       IntermediateField.adjoin_map, Set.image_singleton, hψX]
 
-/-- **`k(x)` is finite over `k(t)`** when `t = q(x)`: `x` is a root of the nonzero polynomial
-`q(X) - t` over `k(t)`. -/
-theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)
-    (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
+/-- If `F = k(x)`, then it is finite over any rational function field `k(t)` in the tower. -/
+theorem finiteDimensional_ratFunc_of_adjoin_simple_eq_top (hx : k⟮x⟯ = ⊤) :
     FiniteDimensional (RatFunc k) F := by
-  have hroot : Polynomial.aeval x (Polynomial.monodromyPoly q) = 0 := by
-    rw [Polynomial.aeval_monodromyPoly, hq, sub_self]
-  have := IntermediateField.adjoin.finiteDimensional
-    (IsAlgebraic.isIntegral ⟨_, Polynomial.monodromyPoly_ne_zero q, hroot⟩)
-  rw [IntermediateField.adjoin_eq_top_of_adjoin_eq_top k (E := RatFunc k) hx] at this
-  #adaptation_note /-- Before the Mathlib bump to 9a422c5b, which includes
-  leanprover-community/mathlib4#45954 (`AlgEquiv` generalized to non-unital algebras, with the
-  scalar actions now part of its type), the last step was
-  `exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional`. That now times out at
-  `whnf` while unifying the instance arguments of `toLinearEquiv`; naming the fields explicitly
-  avoids the search. -/
-  exact Module.Finite.equiv (IntermediateField.topEquiv (F := RatFunc k) (E := F)).toLinearEquiv
+  have : Algebra.Transcendental k F :=
+    Algebra.transcendental_def.mpr ⟨_, transcendental_algebraMap_X (k := k) (A := F)⟩
+  have : FiniteDimensional k⟮x⟯ F := by
+    rw [hx]
+    exact Module.Finite.top_left _ _
+  exact isFunctionField_iff_functionField.mp
+    (IsFunctionField.of_finiteDimensional_adjoin (transcendental_of_adjoin_simple_eq_top hx))
 
 /-- `k(x)` is separable over `k(t)` when `t = q(x)` and `q′ ≠ 0`: `x` is a simple root of
 `q(X) - t`, since `q′(x) ≠ 0` for the transcendental `x`. -/

@@ -141,7 +141,8 @@ theorem exists_polynomial_isAlgebraicBelyiPair (hF : IsFunctionField k F)
   have : IsScalarTower k (RatFunc k) k⟮x⟯ := isScalarTower_ratFuncAlgebraOfTranscendental hyt
   have hqE : algebraMap (RatFunc k) k⟮x⟯ RatFunc.X = aeval y q' :=
     algebraMap_ratFuncAlgebraOfTranscendental_X hyt
-  have : FiniteDimensional (RatFunc k) k⟮x⟯ := finiteDimensional_of_aeval_eq hy hqE
+  have : FiniteDimensional (RatFunc k) k⟮x⟯ :=
+    finiteDimensional_ratFunc_of_adjoin_simple_eq_top hy
   have : IsScalarTower (RatFunc k) k⟮x⟯ F := by
     have h : IsScalarTower.toAlgHom k (RatFunc k) F =
         (IsScalarTower.toAlgHom k k⟮x⟯ F).comp (IsScalarTower.toAlgHom k (RatFunc k) k⟮x⟯) :=
