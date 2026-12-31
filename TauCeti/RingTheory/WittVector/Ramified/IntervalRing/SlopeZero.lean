@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.FrobeniusFixed
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Surjective
