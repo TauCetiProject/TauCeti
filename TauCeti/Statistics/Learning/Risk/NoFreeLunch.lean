@@ -53,16 +53,17 @@ variable {ι X : Type*} [Fintype ι]
 
 section FiniteType
 
-variable {κ : Type*} [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+variable {κ : Type*} [Fintype κ]
 
-/-- For a rule on a finite type `κ` and a sample of points `x`, the error of the rule under the
-uniform law, averaged over all labellings, is at least `(1 - |ι| / |κ|) / 2`. -/
+/-- For a rule on a finite type `κ` and a sample of points `x`, the fraction of misclassified
+points, averaged over all labellings, is at least `(1 - |ι| / |κ|) / 2`. -/
 private theorem le_lintegral_uniformOn_error [Nonempty κ] (A : (ι → κ × Bool) → κ → Bool)
     (x : ι → κ) :
     2⁻¹ * (1 - (Fintype.card ι : ℝ≥0∞) / Fintype.card κ) ≤
-      ∫⁻ σ, uniformOn univ {k | A (fun i ↦ (x i, σ (x i))) k ≠ σ k}
+      ∫⁻ σ, ({k | A (fun i ↦ (x i, σ (x i))) k ≠ σ k}.ncard : ℝ≥0∞) / Nat.card κ
         ∂uniformOn (univ : Set (κ → Bool)) := by
   classical
+  let : MeasurableSpace κ := ⊤
   set E : Set ((κ → Bool) × κ) := {p | A (fun i ↦ (x i, p.1 (x i))) p.2 ≠ p.1 p.2}
   have hE : MeasurableSet E := (toFinite E).measurableSet
   -- The points of the sample have mass at most `|ι| / |κ|`.
@@ -84,7 +85,11 @@ private theorem le_lintegral_uniformOn_error [Nonempty κ] (A : (ι → κ × Bo
     _ ≤ ∫⁻ k, uniformOn univ {σ : κ → Bool | (σ, k) ∈ E} ∂uniformOn univ :=
       setLIntegral_le_lintegral _ _
     _ = (uniformOn univ).prod (uniformOn univ) E := (Measure.prod_apply_symm hE).symm
-    _ = _ := Measure.prod_apply hE
+    _ = _ := by
+      rw [Measure.prod_apply hE]
+      simp only [Probability.uniformOn_univ_apply, E, preimage_ofPred_eq]
+
+variable [MeasurableSpace κ] [MeasurableSingletonClass κ]
 
 /-- For some labelling of the finite type `κ`, the expected error of the rule is at least
 `(1 - |ι| / |κ|) / 2`. -/
@@ -104,7 +109,8 @@ private theorem exists_le_lintegral_uniformOn_error [Nonempty κ] (A : (ι → �
   calc
     _ = ∫⁻ _, 2⁻¹ * (1 - (Fintype.card ι : ℝ≥0∞) / Fintype.card κ)
         ∂(Measure.pi fun _ : ι ↦ uniformOn (univ : Set κ)) := by simp
-    _ ≤ _ := lintegral_mono fun x ↦ le_lintegral_uniformOn_error A x
+    _ ≤ _ := lintegral_mono fun x ↦ by
+      simpa only [F, Probability.uniformOn_univ_apply] using le_lintegral_uniformOn_error A x
 
 end FiniteType
 
