@@ -37,13 +37,12 @@ section
 
 variable [r : Preorder I]
 
-/-- At a label with strictly higher kernel flag, the trace of the strictly higher
-projectives already contains the full standard kernel. -/
+/-- A strictly higher kernel flag for any exact structure ensures that the trace of the
+strictly higher projectives already contains the full standard kernel. -/
 theorem isIso_pseudostandardComparison_of_hasFiniteFlag
-    (P : I → ModuleCat.{v} R) (i : I)
+    (P : I → ModuleCat.{v} R) (i : I) {E : ExactStructure (ModuleCat.{v} R)}
     (hp : ∀ j, i < j → ¬ IsZero (standardQuotient P j) → Projective (P j))
-    (h : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
-      (ModuleCat.of R (standardKernel P i))) :
+    (h : E.hasFiniteFlag (standardObjects P (Set.Ioi i)) (ModuleCat.of R (standardKernel P i))) :
     IsIso (pseudostandardComparison P i) := by
   refine (isIso_pseudostandardComparison_iff P i).mpr
     (le_antisymm (pseudostandardKernel_le_standardKernel P i) ?_)

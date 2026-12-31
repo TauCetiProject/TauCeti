@@ -13,13 +13,13 @@ import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 /-!
 # First extensions between standard quotients
 
-For a family of projectives `P i`, the trace presentation computes the first extensions
-from a standard quotient. Unless `i < j`, every map from `P i` to the standard at `j`
+When `P i` is projective, its trace presentation computes the first extensions
+from the standard at `i`. Unless `i < j`, every map from `P i` to the standard at `j`
 kills the trace kernel. Hence vanishing of the first extension group is equivalent
 to vanishing of all maps from that kernel to the standard at `j`.
 
-The order is a preorder. Distinct but equivalent labels therefore give vanishing
-in both directions when the kernels have strictly higher flags.
+For a family of projectives over a preorder, distinct but equivalent labels give
+vanishing in both directions when the kernels have strictly higher flags.
 -/
 
 public section
@@ -75,7 +75,7 @@ theorem ext_eq_zero_of_hasFiniteFlag_standardObjects [LE I]
 end
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
-  [∀ i, Projective (P i)] {i j : I}
+  {i j : I} [Projective (P i)]
 
 /-- Outside the strict upper set of `i`, every map to the standard at `j` kills the
 standard kernel at `i`. For incomparable labels the map itself vanishes. -/
@@ -86,7 +86,10 @@ theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
   intro k hk f
   by_cases h : i ≤ j
   · have hji : j ≤ i := of_not_not fun hn ↦ hij (lt_of_le_not_ge h hn)
-    exact hom_standardQuotient_eq_zero P j k (fun hkj ↦ hk (hkj.trans hji)) _
+    obtain ⟨p, hp⟩ := Projective.factors g (standardQuotientπ P j)
+    rw [← hp, ← Category.assoc]
+    exact (standardKernel_le_ker_iff P j _).mp (ker_standardQuotientπ P j).ge k
+      (fun hkj ↦ hk (hkj.trans hji)) (f ≫ p)
   · rw [hom_standardQuotient_eq_zero P j i h g, comp_zero]
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
@@ -108,16 +111,15 @@ theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
   · intro h x
     exact hS.ext_eq_zero_of_exists_f_comp_eq (fun f ↦ ⟨0, (comp_zero).trans (h f).symm⟩) x
 
-omit [∀ i, Projective (P i)] in
 /-- A strictly higher standard flag on the kernel forces the first extensions
 out of the corresponding standard to be strictly directed. Only `P i` and the
 presenters of nonzero higher standards need to be projective. -/
-theorem ext_eq_zero_of_hasFiniteFlag [Projective (P i)] {E : ExactStructure (ModuleCat.{v} R)}
+theorem ext_eq_zero_of_hasFiniteFlag {E : ExactStructure (ModuleCat.{v} R)}
     (hi : E.hasFiniteFlag (standardObjects P (Set.Ioi i)) (ModuleCat.of R (standardKernel P i)))
     (hp : ∀ k ∈ Set.Ioi i, ¬ IsZero (standardQuotient P k) → Projective (P k)) (hij : ¬ i < j)
     (x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1) : x = 0 :=
-  (standardKernel P i).shortExact_quotientShortComplex.ext_eq_zero_of_exists_f_comp_eq
-    (fun f ↦ ⟨0, (comp_zero).trans (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi hp
-      (fun _ hik _ hkj ↦ hij (lt_of_lt_of_le hik hkj)) f).symm⟩) x
+  (ext_standardQuotient_eq_zero_iff P hij).mpr
+    (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi hp
+      (fun _ hik _ hkj ↦ hij (lt_of_lt_of_le hik hkj))) x
 
 end TauCeti.StratifiedAlgebras
