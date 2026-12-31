@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -20,6 +21,9 @@ itself is not σ-finite. For instance, a Haar measure on a locally compact group
 theorem applies there. No separation or measurability assumptions on the space are needed:
 compact sets are replaced by their measurable envelopes.
 
+An exhaustion by finite-measure sets with compact closure supplies test windows for proving
+uniqueness in law of determinantal point processes.
+
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`, and
 shows that s-finiteness, unlike σ-finiteness, passes to the trim of a measure to a sub-σ-algebra.
@@ -33,6 +37,9 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
 * `Measure.sigmaFinite_map_diag` shows that the diagonal image of a σ-finite measure is
   σ-finite for any nonempty index type.
 
+* `Measure.exists_monotone_isCompact_closure_measure_ne_top`: on a σ-compact R₁ space with
+  measurable open sets, every σ-finite measure admits an increasing measurable exhaustion
+  by sets of finite measure with compact closure.
 * `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
   subfamily that covers each null measurable set in the family almost everywhere.
 
@@ -57,7 +64,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   same intersections with all sets of finite measure are a.e. equal.
 * `Measure.isCountablySpanning_measurableSet_measure_lt_top` and
   `Measure.generateFrom_measurableSet_measure_lt_top`: for a σ-finite measure, the measurable sets
-  of finite measure contain a countable cover of the space, and they generate the σ-algebra.
+  of finite measure contain a countable cover of the space, and they generate the σ-algebra. They
+  form a π-system for every measure (`Measure.isPiSystem_measurableSet_measure_lt_top`).
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
   set, all of whose measurable subsets have measure zero or infinity, meets every set with
   σ-finite restriction in a null set.
@@ -73,6 +81,24 @@ public section
 
 open Set MeasureTheory
 open scoped ENNReal
+
+/-- A σ-finite measure on a σ-compact R₁ space with measurable opens admits an increasing
+measurable exhaustion by sets of finite measure with compact closure. -/
+theorem MeasureTheory.Measure.exists_monotone_isCompact_closure_measure_ne_top {S : Type*}
+    [TopologicalSpace S] [MeasurableSpace S] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (ν : Measure S) [SigmaFinite ν] :
+    ∃ W : ℕ → Set S, (∀ n, MeasurableSet (W n)) ∧ (∀ n, IsCompact (closure (W n))) ∧
+      (∀ n, ν (W n) ≠ ⊤) ∧ Monotone W ∧ ⋃ n, W n = Set.univ := by
+  have hmono : Monotone fun n ↦ closure (compactCovering S n) :=
+    (monotone_closure S).comp (compactCovering_subset S)
+  have hm (n : ℕ) : MeasurableSet (closure (compactCovering S n) ∩ spanningSets ν n) :=
+    isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν n)
+  refine ⟨fun n ↦ closure (compactCovering S n) ∩ spanningSets ν n, hm,
+    fun n ↦ (isCompact_compactCovering S n).closure.closure_of_subset Set.inter_subset_left,
+    fun n ↦ ?_, hmono.inter (monotone_spanningSets ν), ?_⟩
+  · exact ((measure_mono Set.inter_subset_right).trans_lt (measure_spanningSets_lt_top ν n)).ne
+  · rw [Set.iUnion_inter_of_monotone hmono (monotone_spanningSets ν),
+      iUnion_closure_compactCovering, iUnion_spanningSets, Set.inter_univ]
 
 /-- For a σ-finite source measure, there is a measurable map with σ-finite pushforward whose
 coordinates agree almost everywhere with the given functions, separately for each index.
@@ -276,6 +302,11 @@ namespace MeasureTheory
 theorem Measure.isCountablySpanning_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
     (μ : Measure X) [SigmaFinite μ] : IsCountablySpanning {s | MeasurableSet s ∧ μ s < ∞} :=
   (μ.toFiniteSpanningSetsIn.mono' fun _ h ↦ h).isCountablySpanning
+
+/-- The measurable sets of finite measure form a π-system. -/
+theorem Measure.isPiSystem_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) : IsPiSystem {s | MeasurableSet s ∧ μ s < ∞} :=
+  fun _ hs _ ht _ ↦ ⟨hs.1.inter ht.1, measure_inter_lt_top_of_left_ne_top hs.2.ne⟩
 
 /-- For a σ-finite measure, the measurable sets of finite measure generate the σ-algebra. -/
 @[simp]

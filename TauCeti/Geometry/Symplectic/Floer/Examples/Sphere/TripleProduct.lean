@@ -36,8 +36,8 @@ first Chern number
 (`TauCeti.Floer.DensePeriodExample.infinite_setOf_chern_eq_and_area_mem_Ioo_tripleSphere`). Hence an
 upper bound for the area and the value of `c₁` that the gradings of the orbits prescribe leave
 infinitely many classes. The support is finite because the solutions satisfy a compactness theorem:
-for nondegenerate Hamiltonians and tame almost complex structures, only finitely many classes of
-area less than `L` contain a Floer pair of pants with given orbits
+for Hamiltonians with isolated one-periodic orbits and tame almost complex structures, only
+finitely many classes of area less than `L` contain a Floer pair of pants with given orbits
 (`TauCeti.Floer.DensePeriodExample.finite_setOf_productClass_eq_and_area_lt_tripleSphere`). So any
 count of Floer pairs of pants, class by class, is a series in the Novikov completion of the group
 ring of `Γ`, and in particular the number of rigid solutions is
@@ -262,7 +262,7 @@ theorem infinite_setOf_chern_eq_and_area_mem_Ioo_tripleSphere (k : ℤ) {r s : �
 The hypotheses on `K`, `H` and `J` are those of
 `TauCeti.SmoothTwoForm.finite_setOf_productClass_eq_and_area_lt`: smooth Floer data on the pair of
 pants, equal beyond the height `T₀` on every end `q` to `H_q(t) dt` and `J_q(t)`, with `J` tamed by
-the symplectic form and nondegenerate one-periodic orbits of the `H_q`. -/
+the symplectic form and isolated one-periodic orbits of the `H_q`. -/
 
 section Support
 
@@ -283,12 +283,12 @@ variable {K : ℂ → S²³ → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → S²
   (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
     (isSymplectic_tripleSphereForm.isNondegenerate.symplecticFormAt x).Tames (J z x))
   (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
-  (hnd : ∀ q, ∀ y ∈ periodicSolutions
+  (hiso : ∀ q, ∀ y ∈ periodicSolutions
       (fun t ↦ tripleSphereForm.hamiltonianVectorField (H q t)) 1,
-    IsNondegenerateFixedPt 𝓘³
-      (timeDependentFlowOf (fun t ↦ tripleSphereForm.hamiltonianVectorField (H q t)) 0 1) (y 0))
+    ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions
+      (fun t ↦ tripleSphereForm.hamiltonianVectorField (H q t)) 1, y' 0 = z → y' = y)
 
-include hK hKH hH hHs hJ hJt hJe hnd
+include hK hKH hH hHs hJ hJt hJe hiso
 
 /-- **Finitely many classes below every area level contain a Floer pair of pants**, in
 `S² × S² × S²` with areas `1`, `√2` and `√3`, for given contractible orbits `x_q` with cap classes
@@ -300,7 +300,7 @@ theorem finite_setOf_productClass_eq_and_area_lt_tripleSphere
       (hu : SmoothTwoForm.IsFloerPairOfPants tripleSphereForm K J
         (fun q t ↦ (x q).val (q.endSign * t)) u),
       hu.productClass κ = A) ∧ PeriodGroup.area _ _ A < L}.Finite :=
-  SmoothTwoForm.finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hnd
+  SmoothTwoForm.finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hiso
     isSymplectic_tripleSphereForm hJt (homologySphereIntegralHom_hurewiczIntHom _ _) κ L
 
 /-- **The number of rigid Floer pairs of pants has finite support below every area level**, in
@@ -312,7 +312,7 @@ theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt_tripleSphere
       (SmoothTwoForm.IsNondegenerate.homologyFirstChernHom_hurewiczIntHom _) hHs K J κ A ≠ 0 ∧
         PeriodGroup.area _ _ A < L}.Finite :=
   SmoothTwoForm.finite_setOf_pairOfPantsCount_ne_zero_and_area_lt _
-    (homologySphereIntegralHom_hurewiczIntHom _ _) _ hK hKH hH hHs hJ hJt hJe hnd κ L
+    (homologySphereIntegralHom_hurewiczIntHom _ _) _ hK hKH hH hHs hJ hJt hJe hiso κ L
 
 /-- **Infinitely many classes contain no Floer pair of pants**, in `S² × S² × S²` with areas `1`,
 `√2` and `√3`, for given contractible orbits `x_q` with cap classes `κ_q`. These classes can be
@@ -325,7 +325,7 @@ theorem infinite_setOf_forall_productClass_ne_tripleSphere
         (hu : SmoothTwoForm.IsFloerPairOfPants tripleSphereForm K J
           (fun q t ↦ (x q).val (q.endSign * t)) u), hu.productClass κ ≠ A}.Infinite := by
   refine ((infinite_setOf_chern_eq_and_area_mem_Ioo_tripleSphere k hrs).sdiff
-    (finite_setOf_productClass_eq_and_area_lt_tripleSphere hK hKH hH hHs hJ hJt hJe hnd κ
+    (finite_setOf_productClass_eq_and_area_lt_tripleSphere hK hKH hH hHs hJ hJt hJe hiso κ
       s)).mono ?_
   rintro A ⟨hA, hA'⟩
   exact ⟨hA, fun u hu h ↦ hA' ⟨⟨u, hu, h⟩, hA.2.2⟩⟩

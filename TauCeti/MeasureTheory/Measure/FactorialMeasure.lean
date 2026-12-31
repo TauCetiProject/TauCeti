@@ -42,6 +42,8 @@ need not carry this combinatorial meaning: for an infinite point measure such as
 
 ## Main statements
 
+* `MeasureTheory.Measure.factorialMeasure_two`: the second factorial power is the product
+  `μ ⊗ μ` minus the diagonal image of `μ`.
 * `MeasureTheory.Measure.factorialMeasure_restrict`: for s-finite `μ` and measurable `W`, the
   factorial powers of `μ` restricted to `W` are the factorial powers of `μ` restricted to `Wⁿ`.
 * `MeasureTheory.Measure.IsIntegerValued.factorialMeasure_two_add_map`: for a σ-finite
@@ -121,6 +123,26 @@ theorem factorialMeasure_one [SFinite μ] : factorialMeasure μ 1 = μ.map fun x
   rw [factorialMeasure_succ, factorialMeasure_zero, dirac_prod, Finset.univ_eq_empty,
     Finset.sum_empty, Measure.sub_zero, map_map (measurable_finSnoc _) measurable_prodMk_left]
   simp only [Function.comp_def, Fin.snoc_zero]
+
+/-- The second factorial power of `μ` is the product `μ ⊗ μ` minus the image of `μ` on the
+diagonal, both carried to the two-entry tuples. If `μ` is not s-finite, both sides are zero, since
+`μ ⊗ μ` is then zero by convention. -/
+theorem factorialMeasure_two :
+    factorialMeasure μ 2 = (μ.prod μ).map (fun p ↦ ![p.1, p.2]) - μ.map fun x ↦ ![x, x] := by
+  by_cases hμ : SFinite μ
+  swap
+  · simp [factorialMeasure_succ, prod_eq_zero_of_not_sfinite hμ]
+  have hc : Measurable fun (x : X) (_ : Fin 1) ↦ x := by fun_prop
+  have hsnoc (x y : X) : (Fin.snoc (α := fun _ ↦ X) (fun _ : Fin 1 ↦ x) y) = ![x, y] := by
+    ext i
+    fin_cases i <;> simp [Fin.snoc]
+  have hprod : (μ.map fun (x : X) (_ : Fin 1) ↦ x).prod μ =
+      (μ.prod μ).map (Prod.map (fun (x : X) (_ : Fin 1) ↦ x) id) := by
+    rw [← map_prod_map _ _ hc measurable_id, map_id]
+  rw [factorialMeasure_succ, factorialMeasure_one, Fin.sum_univ_one, hprod,
+    map_map (measurable_finSnoc _) (hc.prodMap measurable_id),
+    map_map (measurable_finSnoc_apply_self _) hc]
+  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq, hsnoc]
 
 /-- **Restriction.** The factorial powers of `μ` restricted to a measurable window `W` are the
 factorial powers of `μ` restricted to the tuples with all entries in `W`. -/

@@ -16,7 +16,6 @@ import TauCeti.Data.Nat.Factorial.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.AEMeasurable
-import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.FactorialMeasure
@@ -44,7 +43,9 @@ law `Q`, `αₙ` is `k.descFactorial n • Qⁿ`, giving the constant product de
 
 For `n = 2` no topology is needed. If `N` is almost everywhere measurable and almost surely
 integer-valued and finite on each set of a common countable measurable cover, its second
-factorial power is almost everywhere measurable.
+factorial power is almost everywhere measurable. On a finite source measure space, finiteness
+of the second factorial moment on a measurable box `A × A` then implies finite intensity on
+`A` and square integrability of its real count, with second moment `α₂(A × A) + Λ(A)`.
 
 For a point process `N : Ω → TauCeti.PointMeasure S` on a σ-compact standard Borel R₁ space with
 measurable open sets, the factorial powers are automatically measurable, so `αₙ` evaluates on
@@ -354,141 +355,23 @@ theorem isProductDensity_iff_factorialCountMoment {P : Measure Ω}
     .of_forall fun ω ↦ ((measure_mono subset_closure).trans_lt (hBc j).measure_lt_top).ne
   refine ⟨fun h m B c hB hd ↦
     h.lintegral_factorialCountMoment hN (fun j ↦ (hB j).1) (fun j ↦ (hB j).2) hd c, fun h ↦ ?_⟩
-  refine ⟨hρ, ?_⟩
-  set α := P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) n
-  set ν := (Measure.pi fun _ : Fin n ↦ μ).withDensity ρ
   -- Cut the windows down to the closures of a compact covering, so that they are bounded.
-  set V : ℕ → Set S := fun k ↦ W k ∩ closure (compactCovering S k)
   have hCmono : Monotone fun k ↦ closure (compactCovering S k) :=
     (monotone_closure S).comp (compactCovering_subset S)
-  have hVboxU : ⋃ k, univ.pi (fun _ : Fin n ↦ V k) = univ := by
-    rw [iUnion_univ_pi_of_monotone fun _ ↦ hWmono.inter hCmono,
-      iUnion_inter_of_monotone hWmono hCmono, hWU, iUnion_closure_compactCovering, inter_univ,
-      Set.pi_univ]
-  refine (ext_iff_of_iUnion_eq_univ hVboxU).2 fun k ↦ ?_
-  have hVm : MeasurableSet (V k) := (hWm k).inter isClosed_closure.measurableSet
-  have : IsFiniteMeasure (ν.restrict (univ.pi fun _ : Fin n ↦ V k)) := by
-    refine isFiniteMeasure_restrict.2
-      ((measure_mono (Set.pi_mono fun _ _ ↦ inter_subset_left)).trans_lt ?_).ne
-    rw [withDensity_apply _ (.univ_pi fun _ ↦ hWm k)]
-    exact hWfin k
-  refine (ext_pi (μ := ν.restrict (univ.pi fun _ : Fin n ↦ V k))
-      (ν := α.restrict (univ.pi fun _ : Fin n ↦ V k)) fun A hA ↦ ?_).symm
+  refine ⟨hρ, (ext_of_univ_pi_of_disjoint (W := fun k ↦ W k ∩ closure (compactCovering S k))
+    (fun k ↦ (hWm k).inter isClosed_closure.measurableSet) (hWmono.inter hCmono)
+    (by rw [iUnion_inter_of_monotone hWmono hCmono, hWU, iUnion_closure_compactCovering,
+      inter_univ])
+    (fun k ↦ ((measure_mono (Set.pi_mono fun _ _ ↦ inter_subset_left)).trans_lt
+      (by rw [withDensity_apply _ (.univ_pi fun _ ↦ hWm k)]; exact hWfin k)).ne)
+    fun k m B c hBm hBW hBd ↦ ?_).symm⟩
+  have hBc (j : Fin m) : IsCompact (closure (B j)) :=
+    (isCompact_compactCovering S k).closure.closure_of_subset ((hBW j).trans inter_subset_right)
   symm
-  refine apply_univ_pi_eq_of_disjoint hA fun m B c hB hd ↦ ?_
-  have hBm (j : Fin m) : MeasurableSet (B j ∩ V k) := (hB j).inter hVm
-  have hBc (j : Fin m) : IsCompact (closure (B j ∩ V k)) :=
-    (isCompact_compactCovering S k).closure.closure_of_subset
-      (inter_subset_right.trans inter_subset_right)
-  have hBd : Pairwise (Function.onFun Disjoint fun j ↦ B j ∩ V k) :=
-    hd.mono fun _ _ hdj ↦ hdj.mono inter_subset_left inter_subset_left
-  rw [restrict_apply (.univ_pi fun i ↦ hB (c i)), restrict_apply (.univ_pi fun i ↦ hB (c i)),
-    ← pi_inter_distrib,
-    factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN hBm
+  rw [factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN hBm
       (hfin_of_compact hBc) hBd c,
-    h m (fun j ↦ B j ∩ V k) c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
+    h m B c (fun j ↦ ⟨hBm j, hBc j⟩) hBd,
     withDensity_apply _ (.univ_pi fun i ↦ hBm (c i))]
-
-open TauCeti
-
-variable {P : Measure Ω} [IsFiniteMeasure P] {N : Ω → PointMeasure S} {W : Set S}
-
-/-- A finite second factorial moment on a measurable window implies finite intensity there. -/
-theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
-    (hN : AEMeasurable N P) (hW : MeasurableSet W)
-    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    intensity P (fun ω ↦ (N ω : Measure S)) W ≠ ∞ := by
-  -- Exhaust the window by relatively compact pieces so the natural counts are exact.
-  let B (k : ℕ) := W ∩ closure (compactCovering S k)
-  have hB : Monotone B := fun _ _ h ↦ inter_subset_inter_right _ <|
-    closure_mono (compactCovering_subset S h)
-  have hU : ⋃ k, B k = W := by simp [B, ← inter_iUnion, iUnion_closure_compactCovering]
-  rw [← hU, hB.measure_iUnion]
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨measure_ne_top P univ, hfin₂⟩) ?_
-  refine iSup_le fun k ↦ ?_
-  have hK : IsCompact (closure (B k)) :=
-    (isCompact_compactCovering S k).closure.closure_of_subset inter_subset_right
-  have hm : MeasurableSet (B k) := hW.inter isClosed_closure.measurableSet
-  have hf (ω : Ω) : (N ω : Measure S) (B k) ≠ ∞ :=
-    measure_ne_top_of_subset subset_closure hK.measure_ne_top
-  have he := factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN
-    (B := fun _ : Unit ↦ B k) (fun _ ↦ hm) (fun _ ↦ .of_forall hf)
-    Subsingleton.pairwise (fun _ : Fin 2 ↦ ())
-  simp only [PointMeasure.factorialCountMoment_const, Fintype.card_fin] at he
-  refine le_trans ?_ (add_le_add_right (measure_mono
-    (Set.pi_mono fun _ _ ↦ show B k ⊆ W from inter_subset_left)) (P univ))
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  rw [he, intensity_apply hN' hm]
-  have hone : P univ = ∫⁻ _ : Ω, 1 ∂P := by simp
-  rw [hone, ← lintegral_add_left measurable_const]
-  refine lintegral_mono fun ω ↦ ?_
-  rw [← PointMeasure.coe_count, ← (N ω).natCast_toNat_count hK]
-  suffices ∀ n : ℕ, n ≤ 1 + n.descFactorial 2 by exact_mod_cast this ((N ω).count (B k)).toNat
-  intro n
-  cases n with
-  | zero => simp
-  | succ n => nlinarith [Nat.sq_eq_descFactorial_two_add (n + 1)]
-
-/-- With finite second factorial moment on a measurable window, its real mass is square
-integrable and its second moment equals the second factorial moment plus the intensity. -/
-private theorem memLp_two_toReal_and_integral_sq (hN : AEMeasurable N P)
-    (hW : MeasurableSet W)
-    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P ∧
-      (∫ ω, ((N ω : Measure S) W).toReal ^ 2 ∂P) =
-        (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal +
-        (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal := by
-  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure_ne_top hW hfin₂
-  set D : Ω → ℝ≥0∞ := fun ω ↦ (((N ω).count W).toNat.descFactorial 2 : ℝ≥0∞) with hD
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  have hNWfin : ∀ᵐ ω ∂P, (N ω : Measure S) W ≠ ∞ :=
-    (Measure.ae_forall_measure_lt_top_of_bind hN' (s := fun _ : Unit ↦ W)
-      (fun _ ↦ by rw [← intensity_def]; exact hfin.lt_top)).mono fun _ h ↦ (h ()).ne
-  -- The second factorial moment measure of the box `W × W` is `𝔼 N(W)(N(W) - 1)`.
-  have hDint : ∫⁻ ω, D ω ∂P =
-      P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) := by
-    have := Measure.factorialMomentMeasure_pi_eq_lintegral_factorialCountMoment hN
-      (B := fun _ : Unit ↦ W) (fun _ ↦ hW) (fun _ ↦ hNWfin) (Subsingleton.pairwise)
-      (fun _ : Fin 2 ↦ ())
-    simpa only [PointMeasure.factorialCountMoment_const, Fintype.card_fin] using this.symm
-  have hDm : AEMeasurable D P :=
-    (PointMeasure.measurable_comp_toNat_count hW
-      fun k ↦ (k.descFactorial 2 : ℝ≥0∞)).comp_aemeasurable hN
-  have hXint := hN'.integrable_toReal_of_intensity_ne_top hW hfin
-  have hDreal := integrable_toReal_of_lintegral_ne_top hDm (hDint ▸ hfin₂)
-  -- Pointwise, `N(W)² = N(W)(N(W) - 1) + N(W)`.
-  have hsq (ω : Ω) : ((N ω : Measure S) W).toReal ^ 2 =
-      (D ω).toReal + ((N ω : Measure S) W).toReal := by
-    rw [← PointMeasure.natCast_toNat_count_eq_toReal, hD, ENNReal.toReal_natCast]
-    exact_mod_cast Nat.sq_eq_descFactorial_two_add ((N ω).count W).toNat
-  have hmem : MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P := by
-    refine (memLp_two_iff_integrable_sq hXint.aestronglyMeasurable).2 ?_
-    simp only [hsq]
-    exact hDreal.add hXint
-  refine ⟨hmem, ?_⟩
-  simp only [hsq]
-  rw [integral_add hDreal hXint, integral_toReal hDm (.of_forall fun _ ↦ ENNReal.natCast_lt_top _),
-    hDint, ← hN'.toReal_intensity_apply hW hfin]
-
-/-- Finite second factorial moment on a window gives square integrability of its real count. -/
-theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
-    (hN : AEMeasurable N P)
-    (hW : MeasurableSet W)
-    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P :=
-  (memLp_two_toReal_and_integral_sq hN hW hfin₂).1
-
-/-- The second moment of the real count equals the second factorial moment plus the intensity. -/
-theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity
-    (hN : AEMeasurable N P)
-    (hW : MeasurableSet W)
-    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    (∫ ω, ((N ω : Measure S) W).toReal ^ 2 ∂P) =
-      (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal +
-      (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal :=
-  (memLp_two_toReal_and_integral_sq hN hW hfin₂).2
 
 end PointProcess
 
@@ -541,6 +424,103 @@ theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
   filter_upwards [hw, hi] with a ha hai
   have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
   exact hai.factorialMeasure_two_add_preimage hC
+
+variable [IsFiniteMeasure Q] {A : Set S}
+
+/-- A finite second factorial moment on a measurable window implies finite intensity there. -/
+theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
+    (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
+    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
+    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
+    Q.intensity Z A ≠ ∞ := by
+  have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
+  have hp := aemeasurable_factorialMeasure_two hZ hi hm hu hw
+  rw [factorialMomentMeasure_def, bind_apply hbox hp] at hfin₂
+  rw [intensity_apply hZ hA]
+  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
+    ⟨show (∫⁻ _ : α, (2 : ℝ≥0∞) ∂Q) ≠ ∞ by
+      rw [lintegral_const]
+      exact ENNReal.mul_ne_top (by simp) (measure_ne_top _ _), hfin₂⟩) ?_
+  rw [← lintegral_add_left measurable_const]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hi, hw] with a hai ha
+  have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
+  -- Cancel the diagonal mass only on finite pieces of the window.
+  let B n := A ∩ spanningSets (Z a) n
+  have hB : Monotone B := fun _ _ h ↦ inter_subset_inter_right _ (monotone_spanningSets _ h)
+  have hU : ⋃ n, B n = A := by simp [B, ← inter_iUnion]
+  conv_lhs => rw [← hU, hB.measure_iUnion]
+  refine iSup_le fun n ↦ ?_
+  rcases le_total (Z a (B n)) 2 with h | h
+  · exact h.trans le_self_add
+  refine le_add_left (le_trans ?_ (measure_mono
+    (Set.pi_mono fun _ _ ↦ show B n ⊆ A from inter_subset_left)))
+  have hf := ((measure_mono (show B n ⊆ spanningSets (Z a) n from inter_subset_right)).trans_lt
+    (measure_spanningSets_lt_top (Z a) n)).ne
+  have hb : MeasurableSet (univ.pi fun _ : Fin 2 ↦ B n) :=
+    .univ_pi fun _ ↦ hA.inter (measurableSet_spanningSets _ _)
+  have hd : (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (univ.pi fun _ ↦ B n) = B n := by ext; simp
+  have he := hai.factorialMeasure_two_add_preimage hb
+  rw [hd, (measurePreserving_finTwoArrow (Z a)).symm.measure_preimage_equiv, pi_pi,
+    Fin.prod_univ_two] at he
+  apply ENNReal.le_of_add_le_add_right hf
+  rw [← two_mul, he]
+  exact mul_le_mul_left h _
+
+/-- With finite second factorial moment on a measurable window, its real count is square
+integrable and its second moment equals the second factorial moment plus the intensity. -/
+private theorem memLp_two_toReal_and_integral_sq
+    (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
+    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
+    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
+    MemLp (fun a ↦ (Z a A).toReal) 2 Q ∧
+      (∫ a, (Z a A).toReal ^ 2 ∂Q) =
+        (Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A)).toReal +
+        (Q.intensity Z A).toReal := by
+  have hfin := hZ.intensity_ne_top_of_factorialMomentMeasure_ne_top hi hm hu hw hA hfin₂
+  have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
+  have hd : (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (univ.pi fun _ ↦ A) = A := by ext; simp
+  have he := factorialMomentMeasure_two_add_intensity hZ hi hm hu hw hbox
+  rw [hd] at he
+  have hs : (∫⁻ a, Z a A ^ 2 ∂Q) =
+      Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) + Q.intensity Z A := by
+    rw [he]
+    refine lintegral_congr_ae ?_
+    filter_upwards [hw] with a ha
+    have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
+    rw [(measurePreserving_finTwoArrow (Z a)).symm.measure_preimage_equiv, pi_pi,
+      Fin.prod_univ_two, sq]
+  have hmA : AEMeasurable (fun a ↦ Z a A ^ 2) Q :=
+    ((Measure.measurable_coe hA).comp_aemeasurable hZ).pow_const _
+  have hf : (∫⁻ a, Z a A ^ 2 ∂Q) ≠ ∞ := hs ▸ ENNReal.add_ne_top.mpr ⟨hfin₂, hfin⟩
+  simp_rw [← ENNReal.toReal_pow]
+  constructor
+  · have hx := hZ.integrable_toReal_of_intensity_ne_top hA hfin
+    apply (memLp_two_iff_integrable_sq hx.aestronglyMeasurable).2
+    simpa only [ENNReal.toReal_pow] using integrable_toReal_of_lintegral_ne_top hmA hf
+  · rw [integral_toReal hmA (ae_lt_top' hmA hf), hs, ENNReal.toReal_add hfin₂ hfin]
+
+/-- Finite second factorial moment on a window gives square integrability of its real count. -/
+theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
+    (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
+    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
+    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
+    MemLp (fun a ↦ (Z a A).toReal) 2 Q :=
+  (memLp_two_toReal_and_integral_sq hZ hi hm hu hw hA hfin₂).1
+
+/-- The second moment of the real count equals the second factorial moment plus the intensity. -/
+theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity
+    (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
+    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
+    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
+    (∫ a, (Z a A).toReal ^ 2 ∂Q) =
+      (Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A)).toReal +
+      (Q.intensity Z A).toReal :=
+  (memLp_two_toReal_and_integral_sq hZ hi hm hu hw hA hfin₂).2
 
 end Pairs
 

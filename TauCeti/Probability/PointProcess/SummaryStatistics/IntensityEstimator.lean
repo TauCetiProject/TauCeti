@@ -128,7 +128,7 @@ end TauCeti
 
 namespace AEMeasurable
 
-variable [StandardBorelSpace S] [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
+variable [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
 
 /-- A finite second factorial moment on the window gives a square-integrable estimator. -/
 theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
@@ -136,7 +136,13 @@ theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
     MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P := by
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv]
-  exact (hN.memLp_two_toReal_of_factorialMomentMeasure_ne_top hW hfin₂).mul_const _
+  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
+    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
+  exact (hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
+    (.of_forall fun ω ↦ (N ω).isIntegerValued) (fun _ ↦ isClosed_closure.measurableSet)
+    (iUnion_closure_compactCovering S)
+    (.of_forall fun _ n ↦ (isCompact_compactCovering S n).closure.measure_lt_top)
+    hW hfin₂).mul_const _
 
 /-- **Variance of the intensity estimator.** If the second factorial moment measure
 `α₂` is finite on `W × W`, then `Var λ̂ = (Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²` in `ℝ`. -/
@@ -147,14 +153,19 @@ theorem variance_intensityEstimator [IsProbabilityMeasure P] (hN : AEMeasurable 
       ((intensity P (fun ω ↦ (N ω : Measure S)) W).toReal +
           (P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W)).toReal -
           (intensity P (fun ω ↦ (N ω : Measure S)) W).toReal ^ 2) / (μ W).toReal ^ 2 := by
-  have hmem := hN.memLp_two_toReal_of_factorialMomentMeasure_ne_top hW hfin₂
-  have hsq := hN.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity hW hfin₂
-  have hfin := hN.intensity_ne_top_of_factorialMomentMeasure_ne_top hW hfin₂
+  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
+    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
+  have hi : ∀ᵐ ω ∂P, (N ω : Measure S).IsIntegerValued := .of_forall fun ω ↦ (N ω).isIntegerValued
+  have hm (n : ℕ) : MeasurableSet (closure (compactCovering S n)) := isClosed_closure.measurableSet
+  have hu := iUnion_closure_compactCovering S
+  have hw : ∀ᵐ ω ∂P, ∀ n, (N ω : Measure S) (closure (compactCovering S n)) < ∞ :=
+    .of_forall fun _ n ↦ (isCompact_compactCovering S n).closure.measure_lt_top
+  have hmem := hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top hi hm hu hw hW hfin₂
+  have hsq := hN'.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity hi hm hu hw hW hfin₂
+  have hfin := hN'.intensity_ne_top_of_factorialMomentMeasure_ne_top hi hm hu hw hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]
   rw [variance_mul_const, variance_eq_sub hmem]
   simp only [Pi.pow_apply, hsq]
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
   rw [← hN'.toReal_intensity_apply hW hfin]
   ring
 

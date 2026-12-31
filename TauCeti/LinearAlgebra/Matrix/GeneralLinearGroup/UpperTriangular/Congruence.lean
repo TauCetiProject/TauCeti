@@ -21,6 +21,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Upper-triangular congruence subgroups
@@ -83,6 +84,8 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   upper-triangular subgroup of `GL_m(R ⧸ I)`.
 * `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul`: the Iwahori
   factorization of `B(I)` for `I` in the Jacobson radical.
+* `TauCeti.exists_mem_ker_map_quotientMk_isLowerTriangular_inv_mul`: the Iwahori factorization of
+  the kernel of `GL_m(R) → GL_m(R ⧸ I)`.
 * `TauCeti.exists_eq_blockUnitriangular_mul_blockTriangular`: the factorization of the elements of
   `B(I)` along a labelling of the indices.
 * `TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup`,
@@ -520,6 +523,35 @@ theorem exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul (hI : I ≤
     ⟨fun _ _ hji ↦ hu.blockTriangular (toDual_lt_toDual.2 (toDual_lt_toDual.2 hji)),
       fun i ↦ (hu.apply_of_eq rfl).trans (one_apply_eq i)⟩, ?_⟩
   rwa [inv_mul_cancel_left]
+
+/-- **The Iwahori factorization of a principal congruence subgroup.** If `I` lies in the Jacobson
+radical and `g` is congruent to `1` modulo `I`, then the upper unitriangular factor `u` of `g`, and
+with it the lower triangular factor `u⁻¹ * g`, is congruent to `1` modulo `I`. -/
+theorem exists_mem_ker_map_quotientMk_isLowerTriangular_inv_mul (hI : I ≤ Ring.jacobson R)
+    {g : GL m R} (hg : g ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker) :
+    ∃ u ∈ upperUnitriangularGroup m R,
+      u ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker ∧
+        ((u⁻¹ * g : GL m R) : Matrix m m R).IsLowerTriangular := by
+  have hg' := GeneralLinearGroup.mem_ker_map_quotientMk_iff I |>.1 hg
+  obtain ⟨u, hu, hl⟩ := exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul hI
+    (g := g) (mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hji ↦ by
+      simpa [one_apply_ne hji.ne'] using hg' i j)
+  refine ⟨u, hu, ?_, hl⟩
+  -- Modulo `I` the lower triangular matrix `u⁻¹ g` is the upper unitriangular matrix `u⁻¹`.
+  have hmap (i j : m) : ((u⁻¹ * g : GL m R) : Matrix m m R) i j - (u⁻¹ : GL m R) i j ∈ I := by
+    have h : GeneralLinearGroup.map (Ideal.Quotient.mk I) (u⁻¹ * g) =
+        GeneralLinearGroup.map (Ideal.Quotient.mk I) u⁻¹ := by
+      rw [map_mul, MonoidHom.mem_ker.1 hg, mul_one]
+    have hij := congr_arg (fun x : GL m (R ⧸ I) ↦ (x : Matrix m m (R ⧸ I)) i j) h
+    simp only [GeneralLinearGroup.map_apply] at hij
+    exact Ideal.Quotient.eq.1 hij
+  have hu' := (isUpperUnitriangular_iff _).1 (UpperUnitriangularGroup.mem_iff.1 (inv_mem hu))
+  rw [← inv_mem_iff, GeneralLinearGroup.mem_ker_map_quotientMk_iff]
+  intro i j
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · simpa [hl hij, one_apply_ne hij.ne, -coe_units_inv] using hmap i j
+  · simp [hu'.2 i, -coe_units_inv]
+  · simp [hu'.1 hji, one_apply_ne hji.ne', -coe_units_inv]
 
 /-- Every diagonal matrix of units lies in the upper-triangular congruence subgroup modulo `I`. -/
 theorem diagGL_mem_upperTriangularCongruenceSubgroup (d : m → Rˣ) :
