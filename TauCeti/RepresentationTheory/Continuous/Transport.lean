@@ -130,8 +130,7 @@ action operator to the identity. -/
 theorem _root_.LinearIsometryEquiv.norm_congr_sub_one (e : V ≃ₗᵢ[𝕜] W)
     (π : ContRepresentation 𝕜 G V) (g : G) :
     ‖congr e.toContinuousLinearEquiv π g - 1‖ = ‖π g - 1‖ := by
-  rw [coe_congr]
-  exact e.norm_comp_comp_symm_sub_id (π g)
+  rw [coe_congr, ← e.norm_conjContinuousAlgEquiv_apply (π g - 1), _root_.map_sub, map_one]
 
 end CongrNorm
 

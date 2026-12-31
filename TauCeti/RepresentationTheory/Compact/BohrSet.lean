@@ -27,8 +27,10 @@ of `1`.
 
 Restricting to irreducible models loses nothing. A finite-dimensional continuous unitary
 representation splits orthogonally into irreducible blocks, and its displacement is the supremum of
-the displacements of its blocks (which is zero for the zero representation, where there are no
-blocks). So its Bohr sets of nonnegative width are Bohr sets of irreducible models.
+the displacements of its blocks. Adjoining the trivial model `TauCeti.IrrepModel.trivial`, whose
+displacement is zero, does not change this supremum and makes the family nonempty even for the zero
+representation, which has no blocks. So the Bohr sets of the representation, of every real width,
+are Bohr sets of irreducible models.
 
 ## Main definitions
 
@@ -99,7 +101,9 @@ theorem unitaryBohrSet_eq_empty_of_neg {i : ι} (hi : ρ i < 0) : unitaryBohrSet
 theorem unitaryBohrSet_sumElim {κ : Type*} (π' : κ → IrrepModel 𝕜 G) (ρ' : κ → ℝ) :
     unitaryBohrSet (Sum.elim π π') (Sum.elim ρ ρ') = unitaryBohrSet π ρ ∩ unitaryBohrSet π' ρ' := by
   ext
-  exact Sum.forall
+  rw [Set.mem_inter_iff, mem_unitaryBohrSet, mem_unitaryBohrSet, mem_unitaryBohrSet, Sum.forall]
+  exact and_congr (forall_congr' fun i ↦ by rw [Sum.elim_inl, Sum.elim_inl])
+    (forall_congr' fun j ↦ by rw [Sum.elim_inr, Sum.elim_inr])
 
 /-- At width zero, the Bohr set is the intersection of the kernels of the models. -/
 theorem unitaryBohrSet_zero :
@@ -168,10 +172,10 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [Inne
   {σ : ContRepresentation 𝕜 G V} [TopologicalSpace G] [FiniteDimensional 𝕜 V]
 
 /-- **The displacement of a unitary representation is a supremum of irreducible displacements.**
-For a finite-dimensional continuous unitary representation `σ` there are finitely many irreducible
-models `π i` such that `‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖` for every `x`. -/
+For a finite-dimensional continuous unitary representation `σ` there is a nonempty finite family of
+irreducible models `π i` such that `‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖` for every `x`. -/
 theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
-    ∃ (n : ℕ) (π : Fin n → IrrepModel 𝕜 G), ∀ x, ‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖ := by
+    ∃ (n : ℕ) (π : Fin (n + 1) → IrrepModel 𝕜 G), ∀ x, ‖σ x - 1‖ = ⨆ i, ‖(π i).rep x - 1‖ := by
   obtain ⟨n, U, hirr, horth, hint, -⟩ := hu.exists_orthogonal_irreducible_decomposition
   have hU : ∀ i g, ∀ y ∈ (U i).toSubmodule, σ g y ∈ (U i).toSubmodule :=
     fun i g _ hy ↦ (U i).apply_mem_toSubmodule g hy
@@ -187,34 +191,35 @@ theorem exists_norm_sub_one_eq_iSup (hu : IsUnitary σ) (hσ : Continuous σ) :
       isIrreducible := ContinuousLinearEquiv.isIrreducible_congr _ (by
         rw [ContRepresentation.toRepresentation_subrepresentation]
         exact hirr i) }
-  refine ⟨n, π, fun x ↦ ?_⟩
+  -- The trivial model has displacement zero, and keeps the family nonempty when `V` is zero.
+  refine ⟨n, Fin.cons (IrrepModel.trivial 𝕜 G) π, fun x ↦ ?_⟩
   -- On the block `i`, the displacement of `σ` acts as that of the model `π i`.
   have hblock : ∀ i, ∀ v ∈ (U i).toSubmodule, ‖(σ x - 1) v‖ ≤ ‖(π i).rep x - 1‖ * ‖v‖ := by
     intro i v hv
     rw [(e i).norm_congr_sub_one]
     simpa using (ContRepresentation.subrepresentation σ _ (hU i) x - 1).le_opNorm ⟨v, hv⟩
-  have hbdd : BddAbove (Set.range fun i ↦ ‖(π i).rep x - 1‖) := Set.finite_range _ |>.bddAbove
-  refine le_antisymm ?_ (Real.iSup_le (fun i ↦ ?_) (norm_nonneg _))
+  refine le_antisymm ?_ (ciSup_le (Fin.forall_fin_succ.2 ⟨?_, fun i ↦ ?_⟩))
   · refine ContinuousLinearMap.opNorm_le_of_orthogonalFamily horth
       (top_unique (hint.submodule_iSup_eq_top.ge.trans (Submodule.le_topologicalClosure _)))
       (fun i v hv ↦ ?_) (Real.iSup_nonneg fun _ ↦ norm_nonneg _) fun i v hv ↦ ?_
     · simpa using sub_mem (hU i x v hv) hv
-    · exact (hblock i v hv).trans (by gcongr; exact le_ciSup hbdd i)
-  · rw [(e i).norm_congr_sub_one]
+    · refine (hblock i v hv).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg v))
+      exact le_ciSup_of_le (Set.finite_range _).bddAbove i.succ (by rw [Fin.cons_succ])
+  · rw [Fin.cons_zero, IrrepModel.trivial_rep, sub_self, norm_zero]
+    exact norm_nonneg _
+  · rw [Fin.cons_succ, (e i).norm_congr_sub_one]
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
     simpa using (σ x - 1).le_opNorm v
 
-/-- **Bohr sets of nonnegative width of unitary representations are Bohr sets of irreducible
-models.** For a finite-dimensional continuous unitary representation `σ` there are finitely many
-irreducible models `π i` such that, for every width `r ≥ 0`, the set `{x | ‖σ x - 1‖ ≤ r}` is the
+/-- **Bohr sets of unitary representations are Bohr sets of irreducible models.** For a
+finite-dimensional continuous unitary representation `σ` there is a nonempty finite family of
+irreducible models `π i` such that, for every real width `r`, the set `{x | ‖σ x - 1‖ ≤ r}` is the
 Bohr set of the `π i` with constant width `r`. -/
 theorem exists_setOf_norm_sub_one_le_eq_unitaryBohrSet (hu : IsUnitary σ) (hσ : Continuous σ) :
-    ∃ (n : ℕ) (π : Fin n → IrrepModel 𝕜 G),
-      ∀ r, 0 ≤ r → {x | ‖σ x - 1‖ ≤ r} = unitaryBohrSet π fun _ ↦ r := by
+    ∃ (n : ℕ) (π : Fin (n + 1) → IrrepModel 𝕜 G),
+      ∀ r, {x | ‖σ x - 1‖ ≤ r} = unitaryBohrSet π fun _ ↦ r := by
   obtain ⟨n, π, hπ⟩ := hu.exists_norm_sub_one_eq_iSup hσ
-  refine ⟨n, π, fun r hr ↦ Set.ext fun x ↦ ?_⟩
-  rw [Set.mem_ofPred_eq, mem_unitaryBohrSet, hπ]
-  exact ⟨fun h i ↦ (le_ciSup (Set.finite_range _).bddAbove i).trans h,
-    fun h ↦ Real.iSup_le h hr⟩
+  refine ⟨n, π, fun r ↦ Set.ext fun x ↦ ?_⟩
+  rw [Set.mem_ofPred_eq, mem_unitaryBohrSet, hπ, ciSup_le_iff (Set.finite_range _).bddAbove]
 
 end ContRepresentation.IsUnitary
