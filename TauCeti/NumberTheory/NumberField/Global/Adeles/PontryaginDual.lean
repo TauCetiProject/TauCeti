@@ -55,6 +55,10 @@ nontrivial continuous character trivial on `K` in place of `ψ`, since such a ch
   adeles, the finite adeles and the adeles.
 * `TauCeti.GlobalNumberFields.exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap`: a nontrivial
   continuous character of `𝔸` trivial on `K` is `ψ (a ·)` for some `a ∈ Kˣ`.
+* `TauCeti.GlobalNumberFields.isIntegral_mul_of_forall_adeleAddChar_mulShift_eq_one`,
+  `TauCeti.GlobalNumberFields.exists_adeleAddChar_mulShift_eq_neg_one`: for `c ∈ K`, the values of
+  such a character on `c` times small finite adeles bound the denominator of `c`, and its values on
+  `c` times small infinite adeles detect the archimedean absolute values of `c`.
 * `TauCeti.GlobalNumberFields.isPrimitive_of_forall_algebraMap_eq_one`,
   `TauCeti.GlobalNumberFields.exists_eq_mulShift_of_forall_algebraMap_eq_one`: such a character
   `ψ'` is primitive, and every continuous character of `𝔸` is `ψ' (a ·)`.
@@ -307,6 +311,79 @@ theorem exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap {ψ : AddChar 𝔸[K]
     simpa [mul_comm] using hK ξ
   refine ⟨a, fun ha ↦ h1 ?_, rfl⟩
   rw [ha, map_zero, mulShift_zero]
+
+/-- Let `ψ' = ψ (a ·)` with `a ∈ K`, and let `m` lie in the different of `K`. If `ψ' (t c) = 1` for
+all adeles `t` which are zero at the infinite places and lie in `b Ô` at the finite places, then
+`m a b c` is an algebraic integer. -/
+theorem isIntegral_mul_of_forall_adeleAddChar_mulShift_eq_one {ψ : AddChar 𝔸[K] Circle} {a : K}
+    (hψ : ψ = (adeleAddChar K).mulShift (algebraMap K 𝔸[K] a)) {m : 𝓞 K}
+    (hm : m ∈ differentIdeal ℤ (𝓞 K)) {b c : K}
+    (h : ∀ t : 𝔸[K], t.1 = 0 → (∃ u ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K,
+      t.2 = algebraMap K 𝔸ᶠ[K] b * u) → ψ (t * algebraMap K 𝔸[K] c) = 1) :
+    IsIntegral ℤ (m * (a * b * c)) := by
+  have h' := algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal
+    (z := algebraMap K 𝔸ᶠ[K] (a * b * c)) (fun u hu ↦ ?_) hm
+  · rw [IsScalarTower.algebraMap_apply (𝓞 K) K, ← map_mul,
+      FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at h'
+    exact (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).2 h'
+  · let t : 𝔸[K] := (0, algebraMap K 𝔸ᶠ[K] b * u)
+    have h1 := h t rfl ⟨u, hu, rfl⟩
+    rw [hψ, AddChar.mulShift_apply, adeleAddChar_algebraMap_mul] at h1
+    rw [← h1, AdeleRing.fst_mul, zero_mul, mul_zero, AddChar.map_zero_eq_one, one_mul,
+      AdeleRing.snd_mul, AdeleRing.algebraMap_snd_def]
+    congr 1
+    simp only [map_mul]
+    ring
+
+/-- Let `ψ' = ψ (a ·)` with `a ∈ K`, let `c ∈ K` with `a c ≠ 0` and let `w` be an infinite place of
+`K`. There is an adele `t`, zero at the finite places and of norm at most `|a c|_w⁻¹` at every
+infinite place, with `ψ' (t c) = -1`. -/
+theorem exists_adeleAddChar_mulShift_eq_neg_one {ψ : AddChar 𝔸[K] Circle} {a : K}
+    (hψ : ψ = (adeleAddChar K).mulShift (algebraMap K 𝔸[K] a)) {c : K} (hc : a * c ≠ 0)
+    (w : InfinitePlace K) :
+    ∃ t : 𝔸[K], t.2 = 0 ∧ (∀ w', ‖t.1 w'‖ ≤ (w (a * c))⁻¹) ∧
+      ψ (t * algebraMap K 𝔸[K] c) = -1 := by
+  classical
+  have hw : 0 < w (a * c) := InfinitePlace.pos_iff.2 hc
+  let t : 𝔸[K] :=
+    (Pi.single w (algebraMap K (InfiniteAdeleRing K) (((2 * w.mult : ℚ)⁻¹ : ℚ) * (a * c)⁻¹) w), 0)
+  have ht : t.1 w = algebraMap K (InfiniteAdeleRing K) (((2 * w.mult : ℚ)⁻¹ : ℚ) * (a * c)⁻¹) w :=
+    Pi.single_eq_same _ _
+  have ht' {w' : InfinitePlace K} (h : w' ≠ w) : t.1 w' = 0 := Pi.single_eq_of_ne h _
+  refine ⟨t, rfl, fun w' ↦ ?_, ?_⟩
+  · rcases eq_or_ne w' w with rfl | h
+    · rw [ht, InfiniteAdeleRing.norm_algebraMap_apply, map_mul, map_inv₀]
+      refine mul_le_of_le_one_left (inv_nonneg.2 hw.le) ?_
+      have h1 : (1 : ℝ) ≤ 2 * w'.mult := by
+        have : (1 : ℝ) ≤ w'.mult := by exact_mod_cast w'.mult_pos
+        linarith
+      rw [← InfinitePlace.norm_embedding_eq, map_ratCast]
+      simpa [abs_of_pos (zero_lt_one.trans_le h1)] using inv_le_one_of_one_le₀ h1
+    · rw [ht' h, norm_zero]
+      positivity
+  · have hmul : (algebraMap K (InfiniteAdeleRing K) a * (t.1 * (algebraMap K 𝔸[K] c).1)) w =
+        algebraMap K (InfiniteAdeleRing K) ((2 * w.mult : ℚ)⁻¹ : ℚ) w := by
+      rw [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.mul_apply, ht,
+        AdeleRing.algebraMap_fst_def, ← InfiniteAdeleRing.mul_apply, ← map_mul,
+        ← InfiniteAdeleRing.mul_apply, ← map_mul]
+      refine congrArg (fun x : K ↦ algebraMap K (InfiniteAdeleRing K) x w) ?_
+      have ha := left_ne_zero_of_mul hc
+      have hc' := right_ne_zero_of_mul hc
+      push_cast
+      field_simp
+    have hm : (w.mult : ℝ) ≠ 0 := by exact_mod_cast w.mult_ne_zero
+    rw [hψ, AddChar.mulShift_apply, adeleAddChar_algebraMap_mul, AdeleRing.snd_mul, zero_mul,
+      mul_zero, AddChar.map_zero_eq_one, mul_one, AdeleRing.fst_mul, infiniteAdeleAddChar_apply,
+      infiniteAdeleTrace_apply, Finset.sum_eq_single w (fun w' _ h ↦ by simp [ht' h]) (by simp),
+      hmul, InfiniteAdeleRing.extensionEmbedding_algebraMap_apply, map_ratCast, Complex.ratCast_re]
+    push_cast
+    rw [mul_inv, mul_left_comm, mul_inv_cancel₀ hm, mul_one]
+    ext
+    rw [Real.fourierChar_apply]
+    push_cast
+    rw [show 2 * (Real.pi : ℂ) * -(2 : ℂ)⁻¹ * Complex.I = -(Real.pi * Complex.I) by ring,
+      Complex.exp_neg, Complex.exp_pi_mul_I]
+    norm_num
 
 /-- **`K` is its own annihilator for every nontrivial continuous character trivial on `K`**: for
 such a character `ψ'` of `𝔸`, an adele `y` satisfies `ψ' (ξ y) = 1` for every `ξ ∈ K` exactly

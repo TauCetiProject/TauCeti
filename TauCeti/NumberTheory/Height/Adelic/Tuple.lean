@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.NumberTheory.Height.CommonDenominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Ideal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
 /-!
@@ -51,6 +53,8 @@ points.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_adelicTupleHeight_le`: its sublevel sets are compact.
 * `TauCeti.GlobalNumberFields.finite_setOf_adelicTupleHeight_le`: only finitely many tuples of
   elements of `K` have height at most `t`.
+* `TauCeti.GlobalNumberFields.exists_nat_le_adelicTupleHeight`: a tuple of adeles has a common
+  denominator at the finite places which is a natural number at most its height.
 * `TauCeti.GlobalNumberFields.exists_adelicTupleHeight_aeval_le`: the polynomial bound.
 
 ## References
@@ -280,6 +284,56 @@ theorem isCompact_setOf_adelicTupleHeight_le (t : ℝ) :
 theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
     {x : ι → K | adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) ≤ t}.Finite :=
   finite_setOf_comp_mem_of_isCompact (isCompact_setOf_adelicTupleHeight_le t)
+
+/-! ### Common denominators -/
+
+/-- The local height at a finite place of a tuple of elements of `K`. -/
+private theorem supLocalHeight_algebraMap (v : HeightOneSpectrum (𝓞 K)) (x : ι → K) :
+    supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
+      max (⨆ i, FinitePlace.mk v (x i)) 1 := by
+  have h (i : ι) : ‖algebraMap K 𝔸ᶠ[K] (x i) v‖ = FinitePlace.mk v (x i) := by
+    rw [FiniteAdeleRing.algebraMap_apply, ← FinitePlace.embedding_apply, ← FinitePlace.mk_apply]
+  refine le_antisymm ((supLocalHeight_le_iff (le_max_right _ _)).2 fun i ↦ ?_)
+    (max_le (Real.iSup_le (fun i ↦ ?_) (supLocalHeight_pos _).le) (one_le_supLocalHeight _))
+  · rw [h]
+    exact (le_ciSup (f := fun i ↦ FinitePlace.mk v (x i)) (Set.finite_range _).bddAbove i).trans
+      (le_max_left _ _)
+  · rw [← h]
+    exact norm_apply_le_supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) i
+
+/-- The finite part of the height of a tuple of elements of `K`. -/
+private theorem finprod_supLocalHeight_algebraMap (x : ι → K) :
+    ∏ᶠ v : HeightOneSpectrum (𝓞 K), supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (x i) v) =
+      ∏ᶠ v : FinitePlace K, max (⨆ i, v (x i)) 1 := by
+  rw [← FinitePlace.finprod_comp_mk]
+  exact finprod_congr fun v ↦ supLocalHeight_algebraMap v x
+
+/-- **A common denominator bounded by the height.** For a finite tuple `x` of adeles there is a
+nonzero natural number `m`, at most the height of `x`, such that all the `m x_i` are integral at the
+finite places. -/
+theorem exists_nat_le_adelicTupleHeight (x : ι → 𝔸[K]) :
+    ∃ m : ℕ, m ≠ 0 ∧ (m : ℝ) ≤ adelicTupleHeight x ∧
+      ∀ i, (m : 𝔸ᶠ[K]) * (x i).2 ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K := by
+  choose y hy using fun i ↦ FiniteAdeleRing.exists_sub_algebraMap_mem_integralAdeles (x i).2
+  refine ⟨_, NumberField.absNorm_colon_range_ne_zero y, ?_, fun i ↦ ?_⟩
+  · have h (v : HeightOneSpectrum (𝓞 K)) : supLocalHeight (fun i ↦ (x i).2 v) =
+        supLocalHeight (fun i ↦ algebraMap K 𝔸ᶠ[K] (y i) v) := by
+      rw [← supLocalHeight_add_of_norm_le_one (x := fun i ↦ algebraMap K 𝔸ᶠ[K] (y i) v)
+        (u := fun i ↦ ((x i).2 - algebraMap K 𝔸ᶠ[K] (y i)) v) fun i ↦
+          Valued.toNormedField.norm_le_one_iff.2 (FiniteAdeleRing.mem_integralAdeles.1 (hy i) v)]
+      congr 1
+      ext i
+      simp
+    rw [absNorm_colon_range_eq_finprod, ← finprod_supLocalHeight_algebraMap, adelicTupleHeight_def]
+    simp only [h]
+    exact le_mul_of_one_le_left (finprod_nonneg fun _ ↦ (supLocalHeight_pos _).le)
+      (Finset.one_le_prod₀ fun _ _ ↦ one_le_pow₀ (one_le_euclideanLocalHeight _))
+  · have h := (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 K) _).2
+      ((IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).1
+        (NumberField.isIntegral_absNorm_colon_range_mul y i))
+    rw [map_mul, map_natCast] at h
+    rw [← sub_add_cancel (x i).2 (algebraMap K 𝔸ᶠ[K] (y i)), mul_add]
+    exact add_mem (mul_mem (natCast_mem _ _) (hy i)) h
 
 /-! ### Polynomial maps -/
 

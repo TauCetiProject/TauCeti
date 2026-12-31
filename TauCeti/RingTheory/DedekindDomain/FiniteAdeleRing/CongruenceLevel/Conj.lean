@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
 # Conjugates of principal congruence levels in `GL_n(𝔸_f)`
@@ -27,6 +30,9 @@ neighbourhoods of `1` meet in one, a single level `K(M)` has all of finitely man
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_map_conj_principalLevel_le`: for finitely many
   `g_k` and nonzero `N_k` there is `M ≠ ⊥` with `g_k⁻¹ K(M) g_k ≤ K(N_k)` for every `k`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_map_conj_principalLevel_le`: the case of one element.
+* `IsDedekindDomain.FiniteAdeleRing.mul_transvectionUnit_mul_inv_mem_principalLevel`: the conjugate
+  `k e_{ab}(t) k⁻¹` of an elementary matrix lies in `K(N)` if `t` lies in `r d² Ô`, where `r ∈ N`
+  and `d` is a common denominator of the entries of `k` and `k⁻¹`.
 
 ## References
 
@@ -36,7 +42,7 @@ neighbourhoods of `1` meet in one, a single level `K(M)` has all of finitely man
 
 public section
 
-open Filter Topology
+open Filter Matrix Matrix.GeneralLinearGroup TauCeti Topology
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -72,5 +78,47 @@ theorem exists_map_conj_principalLevel_le (g : GL ι 𝔸ᶠ[R, K]) {N : Ideal R
       (principalLevel K ι M).map (MulAut.conj g⁻¹).toMonoidHom ≤ principalLevel K ι N := by
   obtain ⟨M, hM, h⟩ := exists_forall_map_conj_principalLevel_le K (fun _ : Unit ↦ g) fun _ ↦ hN
   exact ⟨M, hM, h ()⟩
+
+variable {K}
+
+/-- **Conjugates of small elementary matrices.** Let `r ∈ N`, let `k ∈ GL_n(𝔸_f)` and let `d ∈ 𝔸_f`
+be a common denominator of the entries of `k` and `k⁻¹`. Then the conjugate `k e_{ab}(t) k⁻¹` of an
+elementary matrix lies in `K(N)` for all `t ∈ r d² Ô`. -/
+theorem mul_transvectionUnit_mul_inv_mem_principalLevel {N : Ideal R} {r : R} (hr : r ∈ N)
+    {k : GL ι 𝔸ᶠ[R, K]} {a b : ι} (hab : a ≠ b) {d : 𝔸ᶠ[R, K]}
+    (hd : ∀ s, d * k.entriesAndInv s ∈ integralAdeles R K) {u : 𝔸ᶠ[R, K]}
+    (hu : u ∈ integralAdeles R K) :
+    k * transvectionUnit hab (algebraMap R 𝔸ᶠ[R, K] r * d ^ 2 * u) * k⁻¹ ∈
+      principalLevel K ι N := by
+  -- the entries of the conjugate differ from those of `1` by elements of `r Ô`
+  have key {u : 𝔸ᶠ[R, K]} (hu : u ∈ integralAdeles R K) (i j : ι) :
+      ∃ v ∈ integralAdeles R K, (k * transvectionUnit hab
+        (algebraMap R 𝔸ᶠ[R, K] r * d ^ 2 * u) * k⁻¹).val i j =
+          (1 : Matrix ι ι 𝔸ᶠ[R, K]) i j + algebraMap R 𝔸ᶠ[R, K] r * v := by
+    refine ⟨_, mul_mem (mul_mem hu (hd (.inl (i, a)))) (hd (.inr (b, j))), ?_⟩
+    rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+      coe_mul_one_add_single_mul_inv, Matrix.add_apply, vecMulVec_apply, Pi.smul_apply, col_apply,
+      row_apply, smul_eq_mul, entriesAndInv_inl, entriesAndInv_inr]
+    ring
+  have hint {u : 𝔸ᶠ[R, K]} (hu : u ∈ integralAdeles R K) (i j : ι) : (k * transvectionUnit hab
+      (algebraMap R 𝔸ᶠ[R, K] r * d ^ 2 * u) * k⁻¹).val i j ∈ integralAdeles R K := by
+    obtain ⟨v, hv, h⟩ := key hu i j
+    rw [h, Matrix.one_apply]
+    refine add_mem ?_ (mul_mem (algebraMap R (integralAdeles R K) r).property hv)
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  refine mem_principalLevel_iff.2 ⟨hint hu, fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · rw [_root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, transvectionUnit_inv, ← mul_neg,
+      ← mul_assoc]
+    exact hint (neg_mem hu) i j
+  · obtain ⟨v, hv, h⟩ := key hu i j
+    convert Ideal.mul_mem_right ⟨v, hv⟩ _ (algebraMap_mem_completedIdeal (K := K) hr)
+    refine Subtype.ext ?_
+    rw [AddSubgroupClass.coe_sub]
+    refine sub_eq_iff_eq_add'.2 (h.trans ?_)
+    rw [MulMemClass.coe_mul]
+    congr 1
+    simp only [Matrix.one_apply]
+    split_ifs <;> rfl
 
 end IsDedekindDomain.FiniteAdeleRing

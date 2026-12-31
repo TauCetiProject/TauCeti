@@ -20,7 +20,8 @@ constant can depend on the derivative. No smoothness or
 bounds on derivatives are part of the single-function condition.
 
 * `TauCeti.HasModerateGrowth.iff_nat` allows natural exponents for heights at least one,
-  in the form used for adelic unitary groups.
+  in the form used for adelic unitary groups, and `TauCeti.HasModerateGrowth.exists_nonneg_nat`
+  gives them with a nonnegative constant.
 * `TauCeti.HasModerateGrowth.height_change` compares polynomially equivalent heights.
 * `Asymptotics.IsBigO.comp_mul_right_rpow` keeps the exponent for submultiplicative
   heights. A polynomial multiplication bound may increase it.
@@ -202,6 +203,14 @@ theorem rpow_const {a : X → ℝ} (ha : HasModerateGrowth H a) (hH : ∀ x, 0 �
 end HasModerateGrowth
 
 end Norm
+
+/-- A real function of moderate growth with respect to a height at least one is at most a
+nonnegative constant times a natural power of the height. -/
+theorem HasModerateGrowth.exists_nonneg_nat {f : X → ℝ} (hf : HasModerateGrowth H f)
+    (hH : ∀ x, 1 ≤ H x) : ∃ (C : ℝ) (n : ℕ), 0 ≤ C ∧ ∀ x, f x ≤ C * H x ^ n := by
+  obtain ⟨C, n, h⟩ := (iff_nat hH).1 hf
+  exact ⟨max C 0, n, le_max_right _ _, fun x ↦ (Real.le_norm_self _).trans <| (h x).trans <|
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (zero_le_one.trans (hH x)) _)⟩
 
 namespace HasModerateGrowth
 
