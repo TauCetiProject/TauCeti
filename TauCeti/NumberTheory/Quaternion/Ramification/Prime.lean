@@ -109,9 +109,6 @@ section OddPrime
 
 variable {ℓ : ℕ} [Fact ℓ.Prime]
 
-private theorem odd_of_ne_two (hℓ : ℓ ≠ 2) : ℓ % 2 = 1 :=
-  Nat.odd_iff.1 ((Fact.out : ℓ.Prime).odd_of_ne_two hℓ)
-
 private theorem not_dvd_of_natAbs_le_two (hℓ : ℓ ≠ 2) {c : ℤ} (hc0 : c ≠ 0) (hc : c.natAbs ≤ 2) :
     ¬(ℓ : ℤ) ∣ c := by
   intro h
@@ -126,7 +123,7 @@ theorem isRamifiedAtPrime_neg_one_left_iff_of_ne_two (hℓ : ℓ ≠ 2) (b : ℚ
   rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := -1)
     (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
     legendreSym.at_neg_one hℓ, ZMod.χ₄_nat_eq_if_mod_four]
-  have := odd_of_ne_two hℓ
+  have := (Nat.Prime.mod_two_eq_one_iff_ne_two Fact.out).2 hℓ
   split_ifs <;> simp <;> omega
 
 /-- At an odd prime `ℓ`, `ℍ[ℚ,2,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 3, 5
@@ -137,7 +134,7 @@ theorem isRamifiedAtPrime_two_left_iff_of_ne_two (hℓ : ℓ ≠ 2) (b : ℚˣ) 
   rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := 2)
     (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
     legendreSym.at_two hℓ, ZMod.χ₈_nat_eq_if_mod_eight]
-  have := odd_of_ne_two hℓ
+  have := (Nat.Prime.mod_two_eq_one_iff_ne_two Fact.out).2 hℓ
   split_ifs <;> simp <;> omega
 
 /-- At an odd prime `ℓ`, `ℍ[ℚ,-2,b]` ramifies exactly when `v_ℓ(b)` is odd and `ℓ ≡ 5, 7
@@ -148,7 +145,7 @@ theorem isRamifiedAtPrime_neg_two_left_iff_of_ne_two (hℓ : ℓ ≠ 2) (b : ℚ
   rw [isRamifiedAtPrime_iff_odd_padicValRat_of_ne_two hℓ (c := -2)
     (not_dvd_of_natAbs_le_two hℓ (by norm_num) (by norm_num)) (by simp),
     legendreSym.at_neg_two hℓ, ZMod.χ₈'_nat_eq_if_mod_eight]
-  have := odd_of_ne_two hℓ
+  have := (Nat.Prime.mod_two_eq_one_iff_ne_two Fact.out).2 hℓ
   split_ifs <;> simp <;> omega
 
 end OddPrime
@@ -177,15 +174,10 @@ theorem isRamifiedAtPrime_two_iff_of_eq_two_zpow_mul {α β : ℤ} {u v : ℤ_[2
   generalize serreEps u * serreEps v + (α : ZMod 2) * serreOmega v + (β : ZMod 2) * serreOmega u = x
   rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x with rfl | rfl <;> simp
 
-private theorem map_neg_one_padicTwo :
-    Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom (-1) = -1 := by
-  ext
-  simp
-
 /-- `(-1, b) = -1` over `ℚ_2` for `b ∈ 3 + 4 ℤ_(2)`. -/
 private theorem hilbertSymbol_neg_one_map_eq_neg_one
     (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 3 + 4 * z) :
-    hilbertSymbol (-1) (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom b) = -1 := by
+    hilbertSymbol (-1) (Units.map (algebraMap ℚ ℚ_[2] : ℚ →* ℚ_[2]) b) = -1 := by
   obtain ⟨z, hz⟩ := hb
   refine hilbertSymbol_neg_one_padicTwo_of_eq_neg_one_add_four_mul (w := z + 1) ?_
   trans -1 + 4 * ((z : ℚ_[2]) + 1)
@@ -199,19 +191,19 @@ theorem isRamifiedAtPrime_two_neg_left_iff_of_eq_three_add_four_mul (a : ℚˣ)
     (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 3 + 4 * z) :
     IsRamifiedAtPrime (-a) b 2 ↔ ¬IsRamifiedAtPrime a b 2 := by
   rw [isRamifiedAtPrime_def, isRamifiedAtPrime_def, ← neg_one_mul a, map_mul,
-    hilbertSymbol_mul_left two_ne_zero, map_neg_one_padicTwo,
+    hilbertSymbol_mul_left two_ne_zero, RingHom.toMonoidHom_eq_coe, Units.map_neg_one,
     hilbertSymbol_neg_one_map_eq_neg_one hb]
-  rcases Int.units_eq_one_or (hilbertSymbol (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom a)
-    (Units.map (algebraMap ℚ ℚ_[2]).toMonoidHom b)) with h | h <;>
+  rcases Int.units_eq_one_or (hilbertSymbol (Units.map (algebraMap ℚ ℚ_[2] : ℚ →* ℚ_[2]) a)
+    (Units.map (algebraMap ℚ ℚ_[2] : ℚ →* ℚ_[2]) b)) with h | h <;>
     rw [h] <;> decide
 
 /-- If `b ∈ 3 + 4 ℤ_(2)`, then `ℍ[ℚ,-1,-b]` is unramified at `2`. In particular this holds for
 `b ∈ 3 + 8 ℤ_(2)` and for `b ∈ 7 + 8 ℤ_(2)`. -/
 theorem not_isRamifiedAtPrime_two_neg_one_neg_of_eq_three_add_four_mul
     (hb : ∃ z : ℤ_[2], ((b : ℚ) : ℚ_[2]) = 3 + 4 * z) : ¬IsRamifiedAtPrime (-1) (-b) 2 := by
-  rw [isRamifiedAtPrime_def, ← neg_one_mul b, map_mul, map_neg_one_padicTwo,
-    hilbertSymbol_mul_right two_ne_zero, hilbertSymbol_neg_one_neg_one_padicTwo,
-    hilbertSymbol_neg_one_map_eq_neg_one hb]
+  rw [isRamifiedAtPrime_def, ← neg_one_mul b, map_mul, RingHom.toMonoidHom_eq_coe,
+    Units.map_neg_one, hilbertSymbol_mul_right two_ne_zero,
+    hilbertSymbol_neg_one_neg_one_padicTwo, hilbertSymbol_neg_one_map_eq_neg_one hb]
   decide
 
 /-- If `b ∈ 5 + 8 ℤ_(2)`, then `ℍ[ℚ,-2,-b]` is unramified at `2`. -/
