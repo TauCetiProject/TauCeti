@@ -7,13 +7,14 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.RingTheory.Flat.Descent
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.Bialgebra.BaseChange
@@ -43,6 +44,8 @@ evaluated on `K`-algebras.
   distinguishes coordinate morphisms whose target is flat over the ground ring.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
 * `CommHopfAlgCat.baseChangeMap_surjective`: base change preserves surjectivity.
+* `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso`:
+  restriction of points in a scalar tower is natural in the coordinate algebra.
 * `CommHopfAlgCat.baseChangeMap_surjective_of_iso`: surjectivity in isomorphic presentations.
 * `CommHopfAlgCat.baseChangeMap_injective`: flat base change preserves injectivity.
 * `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
@@ -344,6 +347,29 @@ lemma baseChangeTowerIso_hom_one_tmul (H : _root_.CommHopfAlgCat.{v} k) (x : E �
       Algebra.TensorProduct.map (IsScalarTower.toAlgHom k E K) (AlgHom.id k H) x :=
   _root_.TensorProduct.baseChangeTowerBialgEquiv_one_tmul k E H K x
 
+variable {k K} in
+/-- Restricting a point through a morphism after two extensions of scalars agrees with
+first restricting the original point, then extending to the intermediate ring. -/
+theorem baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso
+    {A B : _root_.CommHopfAlgCat.{v} k} (f : A ⟶ B)
+    {R : Type*} [CommSemiring R] [Algebra k R] [Algebra E R] [Algebra K R]
+    [IsScalarTower k E R] [IsScalarTower k K R] [IsScalarTower E K R]
+    (x : WithConv (baseChange (K := K) B →ₐ[K] R)) :
+    (AlgHom.baseChangePointsMulEquiv (k := E) (K := K)
+      (A := baseChange (K := E) A) (R := R)).symm
+        ((baseChangeTowerIso (E := E) k K A).hom.hom.mapDomain
+          ((baseChangeMap (K := K) f).hom.mapDomain x)) =
+      AlgHom.baseChangePointsMulEquiv (k := k) (K := E)
+        (f.hom.mapDomain
+          ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := B) (R := R)).symm x)) := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := E) (A := A) (R := R)).symm.injective
+  rw [MulEquiv.symm_apply_apply]
+  ext a
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, baseChangeTowerIso_hom_apply,
+    one_smul, baseChangeMap_apply_tmul, BialgHom.mapDomain_apply_apply,
+    AlgHom.baseChangePointsMulEquiv_symm_apply]
+
 end Tower
 
 section Self
@@ -598,8 +624,9 @@ noncomputable def baseChangeIsoPointsMulEquiv (e : L ≅ baseChange (K := K) H)
     HopfAlgebra.points (R := K) (H := L) A ≃*
       HopfAlgebra.points (R := k) (H := H)
         (CommAlgCat.restrictScalarsObj (algebraMap k K) A) :=
-  (BialgEquiv.mapDomainMulEquiv (A := A) (_root_.CommHopfAlgCat.ofIso e.symm)).trans
-    (baseChangePointsMulEquiv (K := K) A H)
+  letI : Algebra k A := Algebra.compHom A (algebraMap k K)
+  letI : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+  BialgEquiv.restrictPointsMulEquiv (A := H) (_root_.CommHopfAlgCat.ofIso e.symm) A
 
 /-- The presented point equivalence evaluates a point of `L` at the image of `1 ⊗ h` under the
 presenting isomorphism. -/
@@ -607,8 +634,10 @@ presenting isomorphism. -/
 lemma baseChangeIsoPointsMulEquiv_apply_apply (e : L ≅ baseChange (K := K) H)
     (A : CommAlgCat.{x} K) (f : HopfAlgebra.points (R := K) (H := L) A) (h : H) :
     (baseChangeIsoPointsMulEquiv e A f).ofConv h = f.ofConv (e.inv (1 ⊗ₜ[k] h)) := by
-  rw [baseChangeIsoPointsMulEquiv, MulEquiv.trans_apply, baseChangePointsMulEquiv_apply_apply,
-    BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply]
+  let : Algebra k A := Algebra.compHom A (algebraMap k K)
+  let : IsScalarTower k K A := IsScalarTower.of_algebraMap_eq' rfl
+  unfold baseChangeIsoPointsMulEquiv
+  rw [BialgEquiv.restrictPointsMulEquiv_apply]
   exact congrArg f.ofConv (_root_.CommHopfAlgCat.ofIso_apply e.symm _)
 
 /-- Point transport through a scalar-extension presentation commutes with a compatible square of
@@ -652,18 +681,10 @@ lemma baseChangeIsoPointsMulEquiv_mapPoints (e : L ≅ baseChange (K := K) H)
       HopfAlgebra.mapPoints (H := H)
         ((CommAlgCat.restrictScalars (algebraMap k K)).map χ)
         (baseChangeIsoPointsMulEquiv e A f) := by
-  -- Transport along `e` is a pre-composition in the coordinate Hopf algebra, so it commutes with
-  -- the post-composition by `χ` in the value algebra. The bundled `mapDomainMulEquiv` and
-  -- `mapPoints` are unfolded to `mapDomain` and `mapValue` to reach `mapValue_mapDomain`.
-  have h : BialgEquiv.mapDomainMulEquiv (A := B) (_root_.CommHopfAlgCat.ofIso e.symm)
-        (HopfAlgebra.mapPoints (H := L) χ f) =
-      HopfAlgebra.mapPoints (H := baseChange (K := K) H) χ
-        (BialgEquiv.mapDomainMulEquiv (A := A) (_root_.CommHopfAlgCat.ofIso e.symm) f) := by
-    simp only [BialgEquiv.mapDomainMulEquiv_apply, HopfAlgebra.mapPoints]
-    exact DFunLike.congr_fun
-      (BialgHom.mapValue_mapDomain (_root_.CommHopfAlgCat.ofIso e.symm).toBialgHom χ.hom) f
-  simp only [baseChangeIsoPointsMulEquiv, MulEquiv.trans_apply, h]
-  rw [baseChangePointsMulEquiv_mapValue]
+  ext h
+  rw [baseChangeIsoPointsMulEquiv_apply_apply]
+  simpa [HopfAlgebra.mapPoints, CommAlgCat.restrictScalarsMap, AlgHom.mapValue_apply]
+    using congrArg χ.hom (baseChangeIsoPointsMulEquiv_apply_apply e A f h).symm
 
 end CommHopfAlgCat
 

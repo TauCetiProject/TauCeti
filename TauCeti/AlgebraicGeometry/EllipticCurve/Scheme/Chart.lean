@@ -38,7 +38,10 @@ separated over a base that agree over the base and on `D₊(Z)` are equal.
 * `WeierstrassCurve.opensRange_chartι`: the image of the chart `chartι W i` is the standard affine
   open `D₊(Xᵢ)`.
 * `WeierstrassCurve.iSup_opensRange_chartι` and `WeierstrassCurve.exists_mem_range_chartι`: the
-  three charts cover the projective model.
+  three charts cover the projective model; `WeierstrassCurve.iSup_basicOpen_coord_down` is the
+  same cover by the standard opens `D₊(Xᵢ)`, indexed by `ULift (Fin 3)`.
+* `WeierstrassCurve.chartι_eq_SpecMap_fromSpec`: the chart `D₊(Xᵢ)` is the inclusion of the
+  affine open `D₊(Xᵢ)`, precomposed with `Spec` of a ring isomorphism.
 * `WeierstrassCurve.isSchemeTheoreticallyDominant_chartι_two`: the chart `D₊(Z)` is
   scheme-theoretically dense in the projective model.
 * `WeierstrassCurve.chartι_projModelOver`: on the chart `D₊(Xᵢ)`, the structure morphism of the
@@ -128,6 +131,26 @@ theorem exists_mem_range_chartι (y : W.projModel) : ∃ i, y ∈ Set.range (W.c
     W.iSup_opensRange_chartι ▸ TopologicalSpace.Opens.mem_top y
   obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hy
   exact ⟨i, Set.mem_range.mpr (Scheme.Hom.mem_opensRange.mp hi)⟩
+
+/-- The standard opens of the three homogeneous coordinates cover the projective model. The
+coordinates are indexed by `ULift (Fin 3)`, in the universe of the coefficient ring. -/
+theorem iSup_basicOpen_coord_down :
+    ⨆ i : ULift.{u} (Fin 3), Proj.basicOpen W.toProjective.grading (W.toProjective.coord i.down) =
+      ⊤ := by
+  rw [iSup_ulift, ← W.iSup_opensRange_chartι]
+  exact (iSup_congr W.opensRange_chartι).symm
+
+/-- The chart `D₊(Xᵢ)` is the inclusion of the affine open `D₊(Xᵢ)`, precomposed with `Spec` of the
+ring map from its sections to the chart ring. -/
+theorem chartι_eq_SpecMap_fromSpec (i : Fin 3) :
+    W.chartι i = Spec.map ((Proj.basicOpenIsoAway W.toProjective.grading
+        (W.toProjective.coord i) (W.toProjective.coord_mem_grading i) one_pos).inv ≫
+          CommRingCat.ofHom (W.toProjective.awayEquivChartRing i : _ →+* _)) ≫
+      (Proj.isAffineOpen_basicOpen W.toProjective.grading (W.toProjective.coord i)
+        (W.toProjective.coord_mem_grading i) one_pos).fromSpec := by
+  rw [Proj.fromSpec_basicOpen (W.toProjective.coord_mem_grading i) one_pos, chartι_def,
+    ← Proj.basicOpenIsoAway_hom _ _ (W.toProjective.coord_mem_grading i) one_pos,
+    ← Category.assoc, ← Spec.map_comp, Iso.hom_inv_id_assoc]
 
 /-- The standard affine chart `D₊(Z)` is scheme-theoretically dense in the projective Weierstrass
 model: the open immersion `chartι W 2` is scheme-theoretically dominant. -/

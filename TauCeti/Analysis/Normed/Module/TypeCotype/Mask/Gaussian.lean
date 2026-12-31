@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask
 import TauCeti.Analysis.Normed.Module.TypeCotype.Gaussian
 import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.FiniteRepresentability
 import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Schatten
-import TauCeti.Analysis.Normed.Module.TypeCotype.Schatten
-import TauCeti.Analysis.Normed.Module.TypeCotype.Sum
+import TauCeti.Analysis.Normed.Module.TypeCotype.Schatten.Geometry
 import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.InfiniteDimensional
@@ -29,10 +28,10 @@ arrays, and the space need not be complete.
 At finite cotype the Gaussian and unit norms are comparable for single sums, hence also for
 double sums by `MeasureTheory.Measure.doubleNorm_le_sq_mul_of_lawNorm_le`. To detect finite
 cotype in the converse direction we use a test space. The Schatten class of exponent four
-has type two, hence finite cotype, but fails the contraction property. Thus its Gaussian
+has cotype four but fails the contraction property. Thus its Gaussian
 mask constant is infinite as well. A space without finite cotype would contain this test
 space finitely representably, so it could not have bounded Gaussian masks. The two facts
-about the test space are `TauCeti.SchattenClass.tau_two_two_le_of_isUnitLaw` and
+about the test space are `TauCeti.TypeCotype.cot_schattenClass_le_one` and
 `TauCeti.TypeCotype.maskConst_schattenClass_full_lt_top_iff`.
 
 ## References
@@ -99,20 +98,10 @@ section TestSpace
 private abbrev TestSpace (𝕜 : Type*) [RCLike 𝕜] :=
   SchattenClass 𝕜 4 (Lp 𝕜 2 (volume : Measure ℝ)) (Lp 𝕜 2 (volume : Measure ℝ))
 
-private theorem exists_missing_block (hu : IsUnitLaw u) {K : ℝ≥0} (hK : MomentBound u 𝕜 4 2 K) :
-    ∃ n : ℕ, ¬ FinitelyRepresentable 𝕜 (PiLp 1 (fun _ : Fin n ↦ 𝕜)) (TestSpace 𝕜) := by
-  refine exists_not_finitelyRepresentable_piLp_one_of_tau_lt_top (E := TestSpace 𝕜)
-    hu.ae_norm_eq_one ENNReal.one_lt_two two_ne_zero ?_
-  exact (SchattenClass.tau_two_two_le_of_isUnitLaw hu (n := 2) (by norm_num) hK).trans_lt
-    ENNReal.coe_lt_top
-
--- The two alternatives come from the same finite-cotype dichotomy, applied first in the
--- original space and then in the test space.
 private theorem gaussian_products_of_alternative (hu : IsUnitLaw u) (hg : IsStandardGaussianLaw g)
     (hE : (∃ A : ℝ≥0∞, A < ∞ ∧ ∀ (n : ℕ) (x : Fin n → E),
       lawNorm g 2 x ≤ A * lawNorm u 2 x) ∨ FinitelyRepresentable 𝕜 (TestSpace 𝕜) E)
-    (hS : ∃ A : ℝ≥0∞, A < ∞ ∧ ∀ (n : ℕ) (x : Fin n → TestSpace 𝕜),
-      lawNorm g 2 x ≤ A * lawNorm u 2 x) :
+    {K : ℝ≥0} (hK : MomentBound u (TestSpace 𝕜) 4 2 K) :
     maskConst E .full u 2 < ∞ ↔ alphaPlus E g 2 < ∞ ∧ alphaMinus E g 2 < ∞ := by
   have := hg.isProbabilityMeasure
   have hmask (hp : alphaPlus E g 2 < ∞) (hn : alphaMinus E g 2 < ∞) :=
@@ -124,7 +113,11 @@ private theorem gaussian_products_of_alternative (hu : IsUnitLaw u) (hg : IsStan
   have hbad : ¬ maskConst (TestSpace 𝕜) .full u 2 < ∞ :=
     fun h ↦ (by norm_num : (4 : ℝ≥0∞) ≠ 2)
       ((maskConst_schattenClass_full_lt_top_iff hdim hdim hu).mp h)
-  obtain ⟨A, hA, h⟩ := hS
+  have hq : (2 : ℝ≥0∞) ≤ 4 := by norm_num
+  have hc : cot (TestSpace 𝕜) u 4 4 < ∞ :=
+    (cot_schattenClass_le_one hu hq).trans_lt ENNReal.one_lt_top
+  obtain ⟨A, hA, h⟩ := exists_lawNorm_le_mul_of_cot_lt_top hu hg (one_le_two.trans hq)
+    (by finiteness) hc hq hK
   exact iff_of_false (fun hm ↦ hbad (hrep.maskConst_le.trans_lt hm)) fun ⟨hp, hn⟩ ↦
     hbad (unit_mask_of_gaussian_mask hu hg hA h (hrep.maskConst_le.trans_lt (hmask hp hn)))
 
@@ -139,7 +132,7 @@ private theorem real_alternative [NormedSpace ℝ E] {F : Type*} [NormedAddCommG
     rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal ht.ne] at hK
     exact .inl (exists_lawNorm_le_mul_of_cot_lt_top isUnitLaw_rademacherMeasure hγ
       (one_le_two.trans hq) ht hc hq hK)
-  exact .inr (finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top hc)
+  exact .inr (finitelyRepresentable_of_not_exists_cot_lt_top isUnitLaw_rademacherMeasure hc)
 
 private theorem complex_alternative [NormedSpace ℂ E] {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] {γ : Measure ℂ} (hγ : IsStandardGaussianLaw γ) :
@@ -152,7 +145,7 @@ private theorem complex_alternative [NormedSpace ℂ E] {F : Type*} [NormedAddCo
     rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal ht.ne] at hK
     exact .inl (exists_lawNorm_le_mul_of_cot_lt_top isUnitLaw_phaseLaw hγ
       (one_le_two.trans hq) ht hc hq hK)
-  exact .inr (finitelyRepresentable_of_not_exists_cot_phaseLaw_lt_top hc)
+  exact .inr (finitelyRepresentable_of_not_exists_cot_lt_top isUnitLaw_phaseLaw hc)
 
 /-- **Gaussian products over the reals.** The full contraction property for real signs is
 equivalent to uniform two-sided comparison of sums with independent Gaussian entries and
@@ -160,11 +153,10 @@ sums with products of independent Gaussian row and column coefficients at moment
 theorem maskConst_rademacherMeasure_full_lt_top_iff_gaussian_products [NormedSpace ℝ E]
     {γ : Measure ℝ} (hγ : IsStandardGaussianLaw γ) :
     maskConst E .full rademacherMeasure 2 < ∞ ↔ alphaPlus E γ 2 < ∞ ∧ alphaMinus E γ 2 < ∞ := by
-  have hK := momentBound_rademacherMeasure (E := ℝ) two_pos (by norm_num : (0 : ℝ) < 4)
+  have hK := momentBound_rademacherMeasure (E := TestSpace ℝ) two_pos
+    (by norm_num : (0 : ℝ) < 4)
   rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat] at hK
-  obtain ⟨n, hn⟩ := exists_missing_block isUnitLaw_rademacherMeasure hK
-  exact gaussian_products_of_alternative isUnitLaw_rademacherMeasure hγ (real_alternative hγ)
-    ((real_alternative hγ).resolve_right hn)
+  exact gaussian_products_of_alternative isUnitLaw_rademacherMeasure hγ (real_alternative hγ) hK
 
 /-- **Gaussian products over the complex numbers.** The full contraction property for uniform
 phases is equivalent to uniform two-sided comparison of sums with independent circular Gaussian
@@ -173,12 +165,10 @@ at moment two. -/
 theorem maskConst_phaseLaw_full_lt_top_iff_gaussian_products [NormedSpace ℂ E]
     {γ : Measure ℂ} (hγ : IsStandardGaussianLaw γ) :
     maskConst E .full phaseLaw 2 < ∞ ↔ alphaPlus E γ 2 < ∞ ∧ alphaMinus E γ 2 < ∞ := by
-  have hK := momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℂ) (q := 4)
+  have hK := momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := TestSpace ℂ) (q := 4)
     (.inl isUnitLaw_phaseLaw) two_pos (s := 1) le_rfl
   rw [ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat] at hK
-  obtain ⟨n, hn⟩ := exists_missing_block isUnitLaw_phaseLaw hK
-  exact gaussian_products_of_alternative isUnitLaw_phaseLaw hγ (complex_alternative hγ)
-    ((complex_alternative hγ).resolve_right hn)
+  exact gaussian_products_of_alternative isUnitLaw_phaseLaw hγ (complex_alternative hγ) hK
 
 end TestSpace
 
