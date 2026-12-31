@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Basic
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
-public import TauCeti.RepresentationTheory.GFinite
+public import TauCeti.RepresentationTheory.GFinite.Uniform
 import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CartanCasimir
 import TauCeti.Geometry.Lie.InvariantVectorField.Elliptic
 import TauCeti.Geometry.Lie.RealReductive.Polar
@@ -49,6 +49,12 @@ This file proves Harish-Chandra's theorem that there is a compactly supported sm
    (`TauCeti.LieTestFunction.exists_apply_mul_mul_inv_eq_forall_integral_mul_eq_of_elliptic`).
 
 The group `G` need not be connected, and `K` may act nontrivially on `Z`.
+
+One `α` serves for all functions in a space `P` that is uniformly finite under `K` and killed by a
+single ideal of finite codimension in `Z`
+(`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_mem_integral_mul_eq`). To see this,
+one applies the theorem to a single function on `G × S`, for a discrete group `S`, whose slices are
+the slices of all functions in `P`.
 
 ## References
 
@@ -215,5 +221,74 @@ theorem exists_lieTestFunction_forall_integral_mul_inv_mul_eq
   · simpa [mul_assoc] using hα k hk x⁻¹
   · rw [← integral_mul_left_eq_self _ x, ← h x t]
     simp [mul_comm]
+
+/-! ### One test function for a whole space of functions -/
+
+omit [FiniteDimensional ℝ E] [Group G] [LieGroup I ∞ G] [Group D] [TopologicalSpace D]
+  [ContinuousConstSMul (ConjAct D) D] in
+/-- Over a discrete group `S`, any family of smooth functions on `G` indexed by `S` is a smooth
+function on `G × S`. -/
+private theorem exists_forall_slice_eq {S : Type*} [Group S] [TopologicalSpace S]
+    [DiscreteTopology S] (u : S → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∃ F : adelicSmoothFunctions I G S, ∀ s, slice I G s F = u s := by
+  refine ⟨⟨fun p ↦ u p.2 p.1, mem_iff.2 ⟨⟨⊥, isOpen_discrete _⟩, mem_level_iff.2
+    ⟨fun s ↦ (u s).contMDiff, fun x ↦ bot_le⟩⟩⟩, fun s ↦ ?_⟩
+  ext x
+  simp
+
+/-- The uniform theorem for the values at `t s` of functions `φ s`, for `s` in a discrete group.
+These values make up a single function on `G × S`. -/
+private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
+    {P : Submodule ℂ (adelicSmoothFunctions I G D)}
+    (hK : Representation.IsGFiniteOn ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
+    (h𝔞 : Module.Finite ℂ (_ ⧸ 𝔞)) (hP : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ _ _ z f = 0)
+    {S : Type*} [Group S] [TopologicalSpace S] [DiscreteTopology S] (φ : S → P) (t : S → D) :
+    ∃ α : LieTestFunction I G, (∀ k ∈ C.fixedSubgroup, ∀ x, α (k * x * k⁻¹) = α x) ∧
+      ∀ s x, ∫ y, α y * (φ s).val.val (x * y, t s) ∂μ = (φ s).val.val (x, t s) := by
+  have : ContinuousConstSMul (ConjAct S) S := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  obtain ⟨F, hF⟩ := exists_forall_slice_eq fun s ↦ slice I G (t s) (φ s).val
+  have hFx x s : F.val (x, s) = (φ s).val.val (x, t s) := by
+    rw [← slice_apply, hF, slice_apply]
+  obtain ⟨n, k, hk⟩ := Representation.isGFiniteOn_iff_exists_fin.1 hK
+  have hFK : Representation.IsGFinite ((rightTranslate I G S).comp
+      ((MonoidHom.inl G S).comp C.fixedSubgroup.subtype)) F := by
+    have := FiniteDimensional.span_of_finite ℂ
+      (Set.finite_range fun i ↦ rightTranslate I G S (k i, 1) F)
+    refine .of_forall_apply_mem
+      (W := Submodule.span ℂ (Set.range fun i ↦ rightTranslate I G S (k i, 1) F)) fun g ↦
+        (Submodule.mem_span_range_iff_exists_fun ℂ).2 ?_
+    obtain ⟨c, hc⟩ := hk g
+    refine ⟨c, Subtype.ext (funext fun ⟨x, s⟩ ↦ ?_)⟩
+    simpa [hFx] using (congr($(hc _ (φ s).property).val (x, t s))).symm
+  have hFZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) F := by
+    refine isCenterFinite_iff.2 ⟨𝔞, h𝔞, fun z hz ↦ adelicSmoothFunctions.ext fun s ↦ ?_⟩
+    rw [centralAction_apply, slice_representation, hF, ← slice_representation,
+      ← centralAction_apply, hP _ (φ s).property z hz, map_zero, map_zero]
+  obtain ⟨α, hα, h⟩ := exists_lieTestFunction_forall_integral_mul_eq C μ hFK hFZ
+  exact ⟨α, hα, fun s x ↦ by simpa only [hFx] using h x s⟩
+
+/-- **Harish-Chandra's theorem, uniformly.** Let `P` be a space of smooth functions of finite level
+that is uniformly finite under `K` and killed by an ideal of finite codimension in the centre of the
+enveloping algebra. Then a single test function `α` on `G`, invariant under conjugation by `K`,
+satisfies `∫ α(y) f(x y, t) dμ(y) = f(x, t)` for all `f ∈ P`. -/
+theorem exists_lieTestFunction_forall_mem_integral_mul_eq
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
+    {P : Submodule ℂ (adelicSmoothFunctions I G D)}
+    (hK : Representation.IsGFiniteOn ((rightTranslate I G D).comp
+      ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
+    (h𝔞 : Module.Finite ℂ (_ ⧸ 𝔞)) (hP : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ _ _ z f = 0) :
+    ∃ α : LieTestFunction I G, (∀ k ∈ C.fixedSubgroup, ∀ x, α (k * x * k⁻¹) = α x) ∧
+      ∀ f ∈ P, ∀ x t, ∫ y, α y * f.val (x * y, t) ∂μ = f.val (x, t) := by
+  -- Every pair `(f, t)` occurs in the family indexed by `Multiplicative P × D`.
+  let S := Multiplicative P × D
+  let : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  obtain ⟨α, hα, h⟩ := exists_lieTestFunction_forall_integral_mul_eq_of_discrete C μ hK h𝔞 hP
+    (fun s : S ↦ s.1.toAdd) Prod.snd
+  exact ⟨α, hα, fun f hf x t ↦ h (.ofAdd ⟨f, hf⟩, t) x⟩
 
 end TauCeti.adelicSmoothFunctions
