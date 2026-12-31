@@ -21,10 +21,10 @@ of locally finite measures on `S`, equipped with the vague topology, is itself P
 countable and completely metrizable.
 
 The argument uses a countable family of compactly supported continuous tests that includes cut-offs
-along a compact exhaustion and a dense sequence in `C(S, ℝ)`. Integrals against this family
-separate measures and determine the vague topology, so locally finite measures embed into `ℕ → ℝ`.
-A Cauchy sequence of measures yields a positive linear functional on `C_c(S, ℝ)` by taking limits
-of integrals; the Riesz–Markov–Kakutani theorem produces the vague limit.
+along a compact exhaustion and a dense sequence in `C(S, ℝ)`. Integrals against this family separate
+measures and determine the vague topology, so locally finite measures embed into `ℕ → ℝ`. A Cauchy
+sequence of measures yields a positive linear functional on `C_c(S, ℝ)` by taking limits of
+integrals; the Riesz–Markov–Kakutani theorem produces the vague limit.
 
 ## References
 
@@ -48,10 +48,8 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
 
 /-! ### A countable determining family of tests -/
 
-/-- A compact exhaustion of the underlying space. -/
 private def exhaustion : CompactExhaustion S := default
 
-/-- A continuous cut-off equal to `1` on the `m`-th set of the compact exhaustion. -/
 private theorem exists_cutoff (m : ℕ) :
     ∃ χ : C(S, ℝ), EqOn χ 1 (exhaustion m) ∧ IsCompact (tsupport χ) ∧
       ∀ x, 0 ≤ χ x ∧ χ x ≤ 1 := by
@@ -71,11 +69,8 @@ private theorem cutoff_nonneg (m : ℕ) (x : S) : 0 ≤ cutoff (S := S) m x :=
 private theorem cutoff_le_one (m : ℕ) (x : S) : cutoff (S := S) m x ≤ 1 :=
   ((exists_cutoff (S := S) m).choose_spec.2.2 x).2
 
-/-- The cut-off of index `m`, bundled as a compactly supported continuous function. -/
-private def cutoffCc (m : ℕ) : C_c(S, ℝ) :=
-  ⟨cutoff m, (exists_cutoff (S := S) m).choose_spec.2.1⟩
+private def cutoffCc (m : ℕ) : C_c(S, ℝ) := ⟨cutoff m, (exists_cutoff (S := S) m).choose_spec.2.1⟩
 
-/-- The cut-off of index `m` times a continuous function, as a compactly supported test. -/
 private def cutoffMul (m : ℕ) (g : C(S, ℝ)) : C_c(S, ℝ) :=
   ⟨cutoff m * g, HasCompactSupport.mul_right (f := cutoff m)
       (exists_cutoff (S := S) m).choose_spec.2.1⟩
@@ -93,11 +88,9 @@ def vagueTestSeq (n : ℕ) : C_c(S, ℝ) :=
   else cutoffMul m (denseSeq C(S, ℝ) (j - 1))
 
 private theorem vagueTestSeq_pair_zero (m : ℕ) :
-    vagueTestSeq (S := S) (Nat.pair m 0) = cutoffCc m := by
-  simp [vagueTestSeq]
+    vagueTestSeq (S := S) (Nat.pair m 0) = cutoffCc m := by simp [vagueTestSeq]
 
-private theorem vagueTestSeq_pair_succ (m j : ℕ) :
-    vagueTestSeq (S := S) (Nat.pair m (j + 1)) =
+private theorem vagueTestSeq_pair_succ (m j : ℕ) : vagueTestSeq (S := S) (Nat.pair m (j + 1)) =
       cutoffMul m (denseSeq C(S, ℝ) j) := by
   simp [vagueTestSeq]
 
