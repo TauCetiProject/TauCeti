@@ -20,7 +20,7 @@ uniform placewise bounds to the root discriminant, without selecting representat
 infinite places. The multiplicity-weighted product
 `prod_different_generator_pow_mult_eq_abs_discr` gives the absolute discriminant via
 `absNorm_differentIdeal` and `InfinitePlace.prod_eq_abs_norm`. For an arbitrary nonzero element of
-the different, which need not be principal, the same product is at least the absolute discriminant
+the different, which need not generate it, the same product is at least the absolute discriminant
 (`abs_discr_le_prod_of_mem_differentIdeal`).
 
 The totally complex product and the comparison up to twice the logarithmic error are used in
