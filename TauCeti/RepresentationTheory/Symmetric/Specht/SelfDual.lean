@@ -17,9 +17,9 @@ with its contragredient exactly when `Nat.Partition.spechtFormRadical` is zero.
 `TauCeti.spechtModuleEquivDual` applies `TauCeti.Representation.IsInvariantForm.equivDual`:
 the map `v ↦ B(v, ·)` intertwines the action on `S^μ` with `σ · φ = φ ∘ σ⁻¹` on the dual.
 
-An ordered field supplies the hypothesis by `Nat.Partition.spechtFormRadical_eq_bot`. Over any
-field in which `n!` is nonzero, use `TauCeti.spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero`
-from `Specht.FormRadical`. This sufficient condition is not necessary: for `μ = (2,1)` the Gram
+An ordered field supplies the hypothesis by `Nat.Partition.spechtFormRadical_eq_bot`. When `n!`
+is nonzero, use `Nat.Partition.spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero` from
+`Specht.FormRadical`. This sufficient condition is not necessary: for `μ = (2,1)` the Gram
 matrix on the standard polytabloids has determinant `3`, so the form gives a duality in
 characteristic two but not in characteristic three.
 
