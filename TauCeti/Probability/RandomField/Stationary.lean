@@ -344,7 +344,8 @@ theorem variance_eq (hZ : IsSecondOrderStationary Z P) (t : G) :
   rw [← covariance_self (hZ.isSecondOrderField.memLp t).aestronglyMeasurable.aemeasurable,
     hZ.covariance_eq, sub_self]
 
-/-- A continuous second-order stationary field with zero variance is almost surely constant. -/
+/-- Under a finite measure, a second-order stationary field on a separable index space with
+zero variance and almost surely continuous paths is almost surely constant at its mean. -/
 theorem ae_eq_const_of_variance_eq_zero [TopologicalSpace G] [TopologicalSpace.SeparableSpace G]
     [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (hv : Var[Z 0; P] = 0)
     (hc : ∀ᵐ ω ∂P, Continuous (Z · ω)) : ∀ᵐ ω ∂P, (Z · ω) = fun _ ↦ P[Z 0] := by

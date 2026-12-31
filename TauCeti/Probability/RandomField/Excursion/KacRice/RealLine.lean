@@ -9,8 +9,8 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.LowDimension
-import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.RandomField.Excursion.KacRice.GaussianField
 
 /-!
@@ -41,25 +41,6 @@ namespace ProbabilityTheory.IsGaussianProcess
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ → Ω → ℝ}
 
 local notation "lineEquiv" => OrthonormalBasis.repr (OrthonormalBasis.singleton (Fin 1) ℝ)
-
-/-- The isometry sends `x` to the vector with entry `x`. -/
-private theorem lineEquiv_apply (x : ℝ) : lineEquiv x = EuclideanSpace.single default x := by
-  ext i
-  rw [Subsingleton.elim i default]
-  exact (OrthonormalBasis.singleton_repr x _).trans (by simp)
-
-/-- The law of a real Gaussian variable, read on the one-dimensional Euclidean space. -/
-private theorem hasLaw_lineEquiv_comp {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) :
-    HasLaw (fun ω ↦ lineEquiv (Z ω)) (multivariateGaussian (lineEquiv P[Z])
-      (Matrix.of fun _ _ ↦ (Var[Z; P].toNNReal : ℝ))) P := by
-  have h : multivariateGaussian (lineEquiv P[Z])
-      (Matrix.of fun _ _ ↦ (Var[Z; P].toNNReal : ℝ)) =
-      (gaussianReal P[Z] Var[Z; P].toNNReal).map lineEquiv := by
-    refine (EuclideanSpace.multivariateGaussian_eq_map_single (ι := Fin 1) _ _).trans ?_
-    rw [OrthonormalBasis.singleton_repr, Matrix.of_apply, Real.toNNReal_coe]
-    exact congrArg (Measure.map · _) (funext fun x ↦ (lineEquiv_apply x).symm)
-  rw [h]
-  exact (hasLaw_map (lineEquiv).continuous.measurable.aemeasurable).comp hZ.hasLaw_gaussianReal
 
 /-- The determinant of a sum of two multiples of the identity of a line. -/
 private theorem det_smul_id_add_smul_id (c d : ℝ) :
@@ -99,13 +80,14 @@ theorem lintegral_encard_levelSet_eq_of_real (hX : IsGaussianProcess X P) {U : S
       (ContinuousLinearMap.id ℝ _)
   have hR (s : EuclideanSpace ℝ (Fin 1)) (y : ℝ) :
       R s (b y) = (r (b.symm s) * y) • ContinuousLinearMap.id ℝ _ := by
-    change r (b.symm s) • b.symm (b y) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) = _
-    rw [b.symm_apply_apply, mul_smul]
+    simp only [R, _root_.smul_apply, ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      b.symm_apply_apply, mul_smul]
   have key := hY.lintegral_encard_levelSet_eq (b.symm.continuous.isOpen_preimage _ hU) hYd
     (b.symm.continuous.measurable hB) (preimage_mono hBU)
     (S := fun s ↦ Matrix.of fun _ _ ↦ (Var[X (b.symm s); P].toNNReal : ℝ))
     (m := fun s ↦ b P[X (b.symm s)]) (R := R) (fun s hs ↦ ?_)
-    (fun s _ ↦ hasLaw_lineEquiv_comp (hX.hasGaussianLaw_eval _)) (fun s hs ↦ ?_) (b u)
+    (fun s _ ↦ ⟨hY.aemeasurable s, ?_⟩) (fun s hs ↦ ?_) (b u)
   · have hcount (ω : Ω) : {s ∈ b.symm ⁻¹' B | Y s ω = b u}.encard =
         {t ∈ B | X t ω = u}.encard := by
       rw [← encard_preimage_of_bijective b.symm.bijective {t ∈ B | X t ω = u}]
@@ -121,6 +103,11 @@ theorem lintegral_encard_levelSet_eq_of_real (hX : IsGaussianProcess X P) {U : S
         ∫⁻ ω, ENNReal.ofReal |deriv (X · ω) t - r t * X t ω + r t * u| ∂P) B
   · have hpos : 0 < Var[X (b.symm s); P] := (variance_nonneg _ _).lt_of_ne' (hv _ hs)
     exact (Matrix.posDef_fin_one_iff _).2 (by simpa using hpos)
+  · have hb (x : ℝ) : b x = WithLp.toLp 2 (fun _ : Fin 1 ↦ x) :=
+      PiLp.ext fun i ↦ OrthonormalBasis.singleton_repr x i
+    simpa only [Y, hb, covariance_self (hX.aemeasurable _),
+      Real.coe_toNNReal _ (variance_nonneg _ _)]
+      using hX.map_toLp_eq_multivariateGaussian (fun _ : Fin 1 ↦ b.symm s)
   · simp only [hfd]
     simp only [Y, hR, ← sub_smul (R := ℝ)
       (y := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)))]

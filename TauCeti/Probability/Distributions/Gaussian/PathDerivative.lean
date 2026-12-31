@@ -241,8 +241,8 @@ theorem hasGaussianLaw_prodMk_deriv [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 variable {X : ℝ → Ω → ℝ}
 
-/-- The moments of the difference quotients of a Gaussian process converge to those of the
-derivative. -/
+/-- At a point where almost every path of a Gaussian process is differentiable, the moments
+of the difference quotients converge to those of the path derivative. -/
 theorem tendsto_integral_pow_slope (hX : IsGaussianProcess X P) {t : ℝ}
     (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) (k : ℕ) :
     Tendsto (fun h : ℝ ↦ h⁻¹ ^ k * ∫ ω, (X (t + h) ω - X t ω) ^ k ∂P) (𝓝[≠] 0)
@@ -257,7 +257,8 @@ theorem tendsto_integral_pow_slope (hX : IsGaussianProcess X P) {t : ℝ}
       linarith
   simpa only [mul_pow, integral_const_mul] using hlim
 
-/-- A real Gaussian process of constant mean has a centred path derivative. -/
+/-- A real Gaussian process of constant mean has a centred path derivative at any point
+where almost every path is differentiable. -/
 theorem integral_deriv_eq_zero (hX : IsGaussianProcess X P) (hm : ∀ s t, P[X s] = P[X t])
     {t : ℝ} (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) : ∫ ω, deriv (X · ω) t ∂P = 0 := by
   have h := hX.tendsto_integral_pow_slope hd 1
@@ -267,7 +268,8 @@ theorem integral_deriv_eq_zero (hX : IsGaussianProcess X P) (hm : ∀ s t, P[X s
   simp only [pow_one, hzero, mul_zero] at h
   exact tendsto_nhds_unique h tendsto_const_nhds
 
-/-- Equal increment variances at two points give equal derivative variances there. -/
+/-- If almost every path of a Gaussian process is differentiable at two points, equal
+increment variances for every common step imply equal derivative variances there. -/
 theorem variance_deriv_eq (hX : IsGaussianProcess X P) {s t : ℝ}
     (hv : ∀ h, Var[X (s + h) - X s; P] = Var[X (t + h) - X t; P])
     (hds : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) s)
@@ -295,14 +297,13 @@ theorem indepFun_deriv (hX : IsGaussianProcess X P) (hv : ∀ s t, Var[X s; P] =
   obtain ⟨C, hC, hCd⟩ := hXt.exists_hasFDerivAt_covariance
     (hd.mono fun ω hω ↦ hω.hasFDerivAt)
   have hone : C 1 = cov[fun ω ↦ deriv (X · ω) t, X t; P] := by simpa using hC 1
-  have hmax : IsLocalMax (fun s ↦ cov[X s, X t; P]) t := by
-    refine Filter.Eventually.of_forall fun s ↦ ?_
-    change cov[X s, X t; P] ≤ cov[X t, X t; P]
+  have hbound (s : ℝ) : cov[X s, X t; P] ≤ cov[X t, X t; P] := by
     rw [covariance_self (hX.aemeasurable t)]
     have h := variance_nonneg (X s - X t) P
     rw [variance_sub (hX.hasGaussianLaw_eval s).memLp_two (hX.hasGaussianLaw_eval t).memLp_two,
       hv s t] at h
     linarith
+  have hmax : IsLocalMax (fun s ↦ cov[X s, X t; P]) t := Filter.Eventually.of_forall hbound
   have h0 := hmax.hasDerivAt_eq_zero hCd.hasDerivAt
   refine ((hX.hasGaussianLaw_prodMk_deriv hd).indepFun_of_covariance_eq_zero ?_).symm
   rw [covariance_comm, ← hone, h0]

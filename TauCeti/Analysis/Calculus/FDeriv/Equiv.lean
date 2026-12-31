@@ -696,7 +696,8 @@ theorem ContinuousLinearEquiv.fderiv_comp_symm_eq_smul_id
       deriv g (e.symm s) • ContinuousLinearMap.id 𝕜 E := by
   rw [e.comp_fderiv, e.symm.comp_right_fderiv]
   ext x
-  change e (fderiv 𝕜 g (e.symm s) (e.symm x)) = deriv g (e.symm s) • x
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    _root_.smul_apply, ContinuousLinearMap.id_apply]
   rw [fderiv_eq_deriv_mul, ← smul_eq_mul, map_smul, e.apply_symm_apply]
 
 /-- **Affine change of variables for derivatives within sets.** The derivative of
