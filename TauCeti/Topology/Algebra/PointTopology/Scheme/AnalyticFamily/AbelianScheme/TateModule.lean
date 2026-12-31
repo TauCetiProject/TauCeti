@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.LocallyNoetherian
+public import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Homomorphism
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.SeparablyClosed
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.AbelianVariety
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice

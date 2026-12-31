@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.AbelianScheme.InfinitesimalRigidity
 import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -24,13 +23,12 @@ is the base change of a homomorphism `A ⟶ B` if and only if the two pullbacks 
 agree. As a morphism of schemes `f` descends because the base change of `p` to `A` is an effective
 epimorphism, and the descended morphism is a homomorphism because base change along `p` is faithful.
 
-Over a field `K` the condition is much weaker than it looks. For every scheme `T` over `K` the
-functions on `A_T` are the functions on `T`, so rigidity applies to homomorphisms over `T`, whether
-or not `T` is reduced: they agree on a clopen subset of `T`, and there it is enough to compare
-fibres. Consequently a homomorphism over a `K`-scheme `S'` descends to `K` as soon as its two
-pullbacks agree at the field-valued points of `S' ×_K S'`, and with no condition at all if
-`S' ×_K S'` is connected and nonempty. Here `S'` need not be quasi-compact, because it is enough to
-descend the restriction to one point of `S'`.
+Over a field `K` the condition is much weaker than it looks. Rigidity applies to homomorphisms over
+every scheme `T` over `K`, whether or not `T` is reduced: they agree on a clopen subset of `T`, and
+there it is enough to compare fibres. Consequently a homomorphism over a `K`-scheme `S'` descends to
+`K` as soon as its two pullbacks agree at the field-valued points of `S' ×_K S'`, and with no
+condition at all if `S' ×_K S'` is connected and nonempty. Here `S'` need not be quasi-compact,
+because it is enough to descend the restriction to one point of `S'`.
 
 The condition is stated with `AbelianScheme.baseChangeHomOfComp`, the pullback of homomorphisms
 between base changes.
@@ -107,9 +105,7 @@ private theorem exists_baseChangeFunctor_map_eq_of_residueField {t : T}
       baseChangeHomOfComp f x rfl rfl = baseChangeHomOfComp f y hxy.symm hxy.symm) :
     ∃ g : A ⟶ B, (baseChangeFunctor p).map g = f := by
   refine (exists_baseChangeFunctor_map_eq_iff p f).mpr <|
-    eq_of_baseChange_eq_on_connectedComponents_of_isIso_app
-      (fun V ↦ isIso_app_baseChange_toOver_hom A (pullback.fst p p ≫ p) V.val) _ _
-      fun s ↦ ⟨s, mem_connectedComponent, ?_⟩
+    eq_of_baseChange_eq_on_connectedComponents _ _ fun s ↦ ⟨s, mem_connectedComponent, ?_⟩
   rw [← baseChangeHomOfComp_eq_iff _ (Category.assoc _ _ _).symm (Category.assoc _ _ _).symm,
     baseChangeHomOfComp_baseChangeHomOfComp, baseChangeHomOfComp_baseChangeHomOfComp]
   exact h _ _ _ ((Category.assoc ..).trans <|
@@ -126,11 +122,10 @@ theorem exists_baseChangeFunctor_map_eq_iff_forall (f : A.baseChange p ⟶ B.bas
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, rfl⟩ k _ x y hxy
     exact (baseChangeHomOfComp_map ..).trans (baseChangeHomOfComp_map ..).symm
-  have hT (V : T.affineOpens) := isIso_app_baseChange_toOver_hom A p V.val
   obtain hempty | ⟨⟨t⟩⟩ := isEmpty_or_nonempty T
   -- Over the empty scheme all homomorphisms agree, so the trivial homomorphism descends `f`.
   · exact ⟨homMk 1 (IsMonHom.one_hom _) (IsMonHom.mul_hom _),
-      eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hT _ _ isEmptyElim⟩
+      eq_of_baseChange_eq_on_connectedComponents _ _ isEmptyElim⟩
   -- Otherwise descend the restriction of `f` to a point `t` of `T`.
   let i := T.fromSpecResidueField t
   obtain ⟨g, hg⟩ := exists_baseChangeFunctor_map_eq_of_residueField (i ≫ p)
@@ -138,7 +133,7 @@ theorem exists_baseChangeFunctor_map_eq_iff_forall (f : A.baseChange p ⟶ B.bas
       rw [baseChangeHomOfComp_baseChangeHomOfComp, baseChangeHomOfComp_baseChangeHomOfComp]
       exact h k (x ≫ i) (y ≫ i) (by simpa using hxy)
   -- The result agrees with `f` at every point `s` of `T`, as `s` and `t` have a common extension.
-  refine ⟨g, eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hT _ _ fun s ↦ ?_⟩
+  refine ⟨g, eq_of_baseChange_eq_on_connectedComponents _ _ fun s ↦ ?_⟩
   let j := T.fromSpecResidueField s
   obtain ⟨k, _, _, _, y, hy⟩ := (i ≫ p).exists_comp_eq_specMap_comp_of_surjective
     (Ω := T.residueField s) (j ≫ p)
@@ -163,17 +158,14 @@ theorem baseChangeFunctor_map_bijective_of_preconnectedSpace_pullback [Surjectiv
     Function.Bijective ((baseChangeFunctor p).map : (A ⟶ B) → _) := by
   obtain ⟨t, -⟩ := p.surjective (IsLocalRing.closedPoint K)
   let i := T.fromSpecResidueField t
-  refine ⟨baseChangeFunctor_map_injective_of_isIso_app A p fun V ↦
-      A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral V.val,
+  refine ⟨baseChangeFunctor_map_injective p,
     fun f ↦ (exists_baseChangeFunctor_map_eq_iff_forall p f).mpr fun k _ x y hxy ↦ ?_⟩
   -- The two pullbacks of `f` to `T ×_K T` agree at a point of the diagonal, so everywhere by
   -- rigidity.
   have h : baseChangeHomOfComp f (pullback.fst p p) rfl rfl =
       baseChangeHomOfComp f (pullback.snd p p) pullback.condition.symm
         pullback.condition.symm := by
-    apply injective_baseChange_map_of_field_of_isIso_app
-      (fun V ↦ isIso_app_baseChange_toOver_hom A (pullback.fst p p ≫ p) V.val)
-      (i ≫ pullback.diagonal p)
+    apply injective_baseChange_map_of_field (i ≫ pullback.diagonal p)
     refine (baseChangeHomOfComp_eq_iff _ rfl rfl).mp <|
       (baseChangeHomOfComp_baseChangeHomOfComp ..).trans
         (.trans ?_ (baseChangeHomOfComp_baseChangeHomOfComp ..).symm)
