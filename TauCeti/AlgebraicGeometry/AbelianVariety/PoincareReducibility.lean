@@ -165,12 +165,47 @@ section Sum
 variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A)
 
 /-- The addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, on points. -/
-private lemma comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
+theorem comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
     (x : T ⟶ (prod B C).toOver) :
     x ≫ Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) =
       ((x ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
         ((x ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) := by
   simp only [Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
+
+/-- A point of the kernel of the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, has components `b`
+and `c` with `i b + j c = 0`. -/
+theorem comp_kernel_ι_fst_comp_mul_snd_comp_eq_one {T : Over (Spec (.of K))}
+    (x : T ⟶ (kernel ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).X) :
+    (((x ≫ (kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom) ≫
+        Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
+      (((x ≫ (kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom) ≫
+        Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) = 1 := by
+  rw [← comp_toOverHom_fst_comp_mul_snd_comp, toOverHom_eq_forget₂Grp_map,
+    CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
+
+/-- If `j : C ⟶ A` is a monomorphism, then the first projection embeds the kernel of the addition
+map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, in `B`. -/
+theorem mono_kernel_ι_comp_fst [Mono (Hom.toOverHom j)] :
+    Mono ((kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom ≫
+      Hom.toOverHom (prod.fst B C)) := by
+  refine ⟨fun x y hxy ↦ ?_⟩
+  rw [← Category.assoc, ← Category.assoc] at hxy
+  refine GroupScheme.kernel_hom_ext (prod.toOver_hom_ext hxy ?_)
+  rw [← cancel_mono (Hom.toOverHom j)]
+  exact mul_left_cancel ((comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j x).trans
+    (hxy ▸ comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y).symm)
+
+/-- If `i : B ⟶ A` is a monomorphism, then the second projection embeds the kernel of the addition
+map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, in `C`. -/
+theorem mono_kernel_ι_comp_snd [Mono (Hom.toOverHom i)] :
+    Mono ((kernel.ι ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)).hom.hom).hom.hom ≫
+      Hom.toOverHom (prod.snd B C)) := by
+  refine ⟨fun x y hxy ↦ ?_⟩
+  rw [← Category.assoc, ← Category.assoc] at hxy
+  refine GroupScheme.kernel_hom_ext (prod.toOver_hom_ext ?_ hxy)
+  rw [← cancel_mono (Hom.toOverHom i)]
+  exact mul_right_cancel ((comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j x).trans
+    (hxy ▸ comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y).symm)
 
 variable [IsAlgClosed K]
 
@@ -194,9 +229,8 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
     (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst B C)
   let c (y : 𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) :=
     (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.snd B C)
-  have hbc (y) : (b y ≫ Hom.toOverHom i) * (c y ≫ Hom.toOverHom j) = 1 := by
-    rw [← comp_toOverHom_fst_comp_mul_snd_comp, toOverHom_eq_forget₂Grp_map,
-      CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
+  have hbc (y) : (b y ≫ Hom.toOverHom i) * (c y ≫ Hom.toOverHom j) = 1 :=
+    comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y
   have := h.to_subtype
   -- A point of the kernel is determined by its first component, as `j` is a monomorphism.
   have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel φ.hom.hom).X.hom) := by
@@ -206,16 +240,10 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
       ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i})
       (fun y ↦ ⟨b y, (c y)⁻¹, ?_⟩) fun y y' hy ↦ ?_
     · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
-    · have h₁ : b y = b y' := congrArg Subtype.val hy
-      have h₂ : c y = c y' := by
-        rw [← cancel_mono (Hom.toOverHom j)]
-        have h₃ := (hbc y).trans (hbc y').symm
-        rw [h₁] at h₃
-        exact mul_left_cancel h₃
-      rw [← cancel_mono (kernel.ι φ.hom.hom).hom.hom, ← cancel_mono (eqToHom (prod_toOver B C))]
-      ext1
-      · simpa [b] using h₁
-      · simpa [c] using h₂
+    · have := mono_kernel_ι_comp_fst i j
+      rw [← cancel_mono ((kernel.ι φ.hom.hom).hom.hom ≫ Hom.toOverHom (prod.fst B C)),
+        ← Category.assoc, ← Category.assoc]
+      exact congrArg Subtype.val hy
   exact Scheme.Hom.isFinite_of_finite_points _
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is

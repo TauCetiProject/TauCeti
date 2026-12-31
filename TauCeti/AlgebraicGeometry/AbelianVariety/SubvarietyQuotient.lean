@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.SubgroupQuotient
 import TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility
+import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
@@ -26,9 +27,8 @@ surjective homomorphism `B ⟶ B / C`
 of `B` factors through `B / C` exactly when it vanishes on `C`, and then uniquely
 (`TauCeti.AlgebraicGeometry.AbelianVariety.subvarietyQuotientDesc`).
 
-The universal property and the uniqueness of the quotient are proved for any surjective homomorphism
-`q : B ⟶ Q` with a given scheme-theoretic kernel `i : H ⟶ B`, which is expressed by the cartesian
-square
+The universal property is that of any surjective homomorphism `q : B ⟶ Q` with a given
+scheme-theoretic kernel `i : H ⟶ B`, which is expressed by the cartesian square
 
 ```
 H --i--> B
@@ -37,21 +37,14 @@ v        v q
 0 -----> Q
 ```
 
-over `Spec K`. Here `H` can be any scheme over `K`, for instance the finite kernel of an isogeny.
-For such a `q`:
-
-* a homomorphism `g : B ⟶ A` factors through `q` if and only if `i ≫ g = 1`, and the factorization
-  is unique (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_eq_iff_of_isPullback`);
-* `q` is determined by `i` up to a unique isomorphism under `B`
-  (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_iso_comp_eq_of_isPullback`).
-
-If the kernel of `q` is an abelian subvariety `C`, then `Q` is therefore isomorphic to `B / C`, and:
+over `Spec K`; see `TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_eq_iff_of_isPullback`
+and, for the uniqueness of `Q`,
+`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_iso_comp_eq_of_isPullback`. If the kernel of
+`q` is an abelian subvariety `C`, then `Q` is therefore isomorphic to `B / C`, and:
 
 * `dim C + dim Q = dim B`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_add_dim_of_isPullback`);
-* the scheme-theoretic kernel of the base change of `q` along a field extension `L / K` is `C_L`
-  (`TauCeti.AlgebraicGeometry.AbelianVariety.isPullback_toOverHom_baseChange`), and the formation of
-  `B / C` commutes with field extension
+* the formation of `B / C` commutes with field extension
   (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_subvarietyQuotient_baseChange_iso`);
 * if `j : D ⟶ B` is a complement of `C`, a homomorphism for which the addition map `C × D ⟶ B` is an
   isogeny, then `j ≫ q : D ⟶ Q` is an isogeny with kernel `C ×_B D`
@@ -60,8 +53,7 @@ If the kernel of `q` is an abelian subvariety `C`, then `Q` is therefore isomorp
   `B / C` with the quotient of `D` by the finite group scheme `C ∩ D`.
 
 The group law on homomorphisms is written multiplicatively, so `i ≫ g = 1` says that `g` vanishes
-on `C`. For `i : H ⟶ B` a morphism of schemes over `K`, it is an equation between `K`-morphisms
-`H ⟶ A`.
+on `C`.
 
 ## The construction
 
@@ -92,60 +84,6 @@ open scoped Hom
 
 variable {K : Type u} [Field K] {A B C D Q : AbelianVariety K}
 
-/-! ### Surjective homomorphisms with a given kernel -/
-
-section Kernel
-
-variable {H : Over (Spec (.of K))} {i : H ⟶ B.toOver} {q : B ⟶ Q}
-
-/-- A homomorphism vanishes on its scheme-theoretic kernel. -/
-theorem comp_eq_one_of_isPullback (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver]) :
-    i ≫ Hom.toOverHom q = 1 :=
-  h.w.trans Hom.one_def.symm
-
-/-- **The universal property of the quotient by a kernel.** Let `q : B ⟶ Q` be a surjective
-homomorphism of abelian varieties with scheme-theoretic kernel `i : H ⟶ B`. A homomorphism
-`g : B ⟶ A` factors through `q` if and only if it vanishes on `H`, and the factorization is then
-unique. -/
-theorem existsUnique_comp_eq_iff_of_isPullback [Surjective (Hom.toSchemeHom q)]
-    (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver]) (g : B ⟶ A) :
-    (∃! g' : Q ⟶ A, q ≫ g' = g) ↔ i ≫ Hom.toOverHom g = 1 :=
-  existsUnique_comp_eq_iff_comp_eq_one q i
-    (isKernelPair_rightTranslationAlong_of_isPullback_one _ _ h) g
-
-/-- **Quotients by a kernel are unique up to unique isomorphism.** If `q : B ⟶ Q` and
-`q' : B ⟶ Q'` are surjective homomorphisms of abelian varieties with the same scheme-theoretic
-kernel `i : H ⟶ B`, then there is exactly one isomorphism `e : Q ≅ Q'` with `q ≫ e.hom = q'`. -/
-theorem existsUnique_iso_comp_eq_of_isPullback {Q' : AbelianVariety K} {q' : B ⟶ Q'}
-    [Surjective (Hom.toSchemeHom q)] [Surjective (Hom.toSchemeHom q')]
-    (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver])
-    (h' : IsPullback i (toUnit H) (Hom.toOverHom q') η[Q'.toOver]) :
-    ∃! e : Q ≅ Q', q ≫ e.hom = q' := by
-  have hq := comp_eq_one_of_isPullback h
-  have hq' := comp_eq_one_of_isPullback h'
-  obtain ⟨g, hg, hg_unique⟩ := (existsUnique_comp_eq_iff_of_isPullback h q').mpr hq'
-  obtain ⟨g', hg', -⟩ := (existsUnique_comp_eq_iff_of_isPullback h' q).mpr hq
-  refine ⟨⟨g, g', ((existsUnique_comp_eq_iff_of_isPullback h q).mpr hq).unique ?_ ?_,
-    ((existsUnique_comp_eq_iff_of_isPullback h' q').mpr hq').unique ?_ ?_⟩, hg,
-    fun e he ↦ Iso.ext (hg_unique e.hom he)⟩
-  · rw [← Category.assoc, hg, hg']
-  · exact Category.comp_id q
-  · rw [← Category.assoc, hg', hg]
-  · exact Category.comp_id q'
-
-/-- If `i : H ⟶ B` is the scheme-theoretic kernel of `q : B ⟶ Q`, then for every homomorphism
-`j : D ⟶ B` the scheme-theoretic kernel of `j ≫ q` is the fibre product `H ×_B D`. For abelian
-subvarieties `H` and `D` of `B` this is the intersection `H ∩ D`. -/
-theorem isPullback_snd_comp_of_isPullback
-    (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver]) (j : D ⟶ B) :
-    IsPullback (pullback.snd i (Hom.toOverHom j)) (toUnit _) (Hom.toOverHom (j ≫ q))
-      η[Q.toOver] := by
-  have h' := (IsPullback.of_hasPullback i (Hom.toOverHom j)).paste_horiz h.flip
-  rw [← Hom.toOverHom_comp, comp_toUnit] at h'
-  exact h'.flip
-
-end Kernel
-
 /-! ### Construction -/
 
 section Construction
@@ -165,24 +103,18 @@ private theorem isPullback_of_forall_exists_comp_eq [IsClosedImmersion (Hom.toSc
   have : Mono (Hom.toOverHom i) := Over.mono_of_mono_left _
   have hiq' : Hom.toOverHom i ≫ Hom.toOverHom q = 1 := by
     rw [← Hom.toOverHom_comp, hiq, Hom.toOverHom_one]
-  set φ := (prod.fst C D ≫ i) * (prod.snd C D ≫ j) with hφ
+  let φ : prod C D ⟶ B := (prod.fst C D ≫ i) * (prod.snd C D ≫ j)
   have := flat_of_surjective φ
   refine IsPullback.mk' (by rw [hiq', Hom.one_def]) (fun T a b hab _ ↦ (cancel_mono _).mp hab)
     fun T b u hb ↦ ?_
   have hb' : b ≫ Hom.toOverHom q = 1 := by rw [hb, Hom.one_def, Subsingleton.elim u (toUnit T)]
   -- After base change along the cover `p`, the point `b` of `B` is a sum of points of `C` and `D`.
-  let T' := pullback b (Hom.toOverHom φ)
-  let p : T' ⟶ T := pullback.fst _ _
-  let x : T' ⟶ (prod C D).toOver := pullback.snd _ _
-  have hpx : p ≫ b = x ≫ Hom.toOverHom φ := pullback.condition
-  have hpull : IsPullback p.left x.left b.left (Hom.toSchemeHom φ) :=
-    (IsPullback.of_hasPullback b (Hom.toOverHom φ)).map (Over.forget _)
-  have : QuasiCompact p.left := MorphismProperty.of_isPullback hpull.flip inferInstance
-  have : Surjective p.left := MorphismProperty.of_isPullback hpull.flip inferInstance
-  have : Flat p.left := MorphismProperty.of_isPullback hpull.flip inferInstance
-  have hx : p ≫ b = ((x ≫ Hom.toOverHom (prod.fst C D)) ≫ Hom.toOverHom i) *
-      ((x ≫ Hom.toOverHom (prod.snd C D)) ≫ Hom.toOverHom j) := by
-    simp only [hpx, hφ, Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
+  obtain ⟨T', p, x, hpx, hp⟩ := Over.exists_comp_eq_comp b (Hom.toOverHom φ)
+  have : QuasiCompact p.left :=
+    hp @QuasiCompact (inferInstanceAs (QuasiCompact (Hom.toSchemeHom φ)))
+  have : Surjective p.left := hp @Surjective ‹_›
+  have : Flat p.left := hp @Flat ‹_›
+  have hx := hpx.symm.trans (comp_toOverHom_fst_comp_mul_snd_comp i j x)
   obtain ⟨c, hc⟩ := hj T' (x ≫ Hom.toOverHom (prod.snd C D)) (by
     have h := congrArg (· ≫ Hom.toOverHom q) hx
     simpa [MonObj.mul_comp, hb', hiq'] using h.symm)
@@ -191,36 +123,6 @@ private theorem isPullback_of_forall_exists_comp_eq [IsClosedImmersion (Hom.toSc
     ⟨by rw [MonObj.mul_comp, hc, hx]⟩
   have : HasLiftingProperty p (Hom.toOverHom i) := .over _ _
   exact ⟨sq.lift, sq.fac_right, Subsingleton.elim _ _⟩
-
-/-- A point `x` of the kernel of the addition map `C × D ⟶ B` has components `c` and `d` with
-`i c + j d = 0`. -/
-private theorem comp_kernel_ι_mul_eq_one {φ : prod C D ⟶ B}
-    (hφ : φ = (prod.fst C D ≫ i) * (prod.snd C D ≫ j)) {T : Over (Spec (.of K))}
-    (x : T ⟶ (kernel φ.hom.hom).X) :
-    (((x ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst C D)) ≫ Hom.toOverHom i) *
-      (((x ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.snd C D)) ≫ Hom.toOverHom j) =
-        1 := by
-  have h : (x ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom φ = 1 := by
-    rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom, Category.assoc,
-      GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
-  simpa only [hφ, Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc] using h
-
-/-- The second projection embeds the kernel of the addition map `C × D ⟶ B` in `D`. -/
-private theorem mono_kernel_ι_comp_snd [IsClosedImmersion (Hom.toSchemeHom i)]
-    {φ : prod C D ⟶ B} (hφ : φ = (prod.fst C D ≫ i) * (prod.snd C D ≫ j)) :
-    Mono ((kernel.ι φ.hom.hom).hom.hom ≫ Hom.toOverHom (prod.snd C D)) := by
-  have : Mono (Hom.toOverHom i) := Over.mono_of_mono_left _
-  refine ⟨fun {T} x y hxy ↦ ?_⟩
-  rw [← Category.assoc, ← Category.assoc] at hxy
-  have hfst : (x ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst C D) =
-      (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst C D) := by
-    rw [← cancel_mono (Hom.toOverHom i)]
-    exact _root_.mul_right_cancel ((comp_kernel_ι_mul_eq_one i j hφ x).trans
-      (hxy ▸ comp_kernel_ι_mul_eq_one i j hφ y).symm)
-  rw [← cancel_mono (kernel.ι φ.hom.hom).hom.hom, ← cancel_mono (eqToHom (prod_toOver C D))]
-  refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
-  · simpa only [prod.toOverHom_fst, Category.assoc] using hfst
-  · simpa only [prod.toOverHom_snd, Category.assoc] using hxy
 
 /-- **Quotients by abelian subvarieties exist.** For an abelian subvariety `i : C ⟶ B` there is a
 surjective homomorphism `q : B ⟶ Q` of abelian varieties with scheme-theoretic kernel `C`, and
@@ -239,15 +141,18 @@ private theorem exists_surjective_isPullback [IsClosedImmersion (Hom.toSchemeHom
   -- The kernel `H` of `φ` is embedded in `D` by `e`.
   let k : (kernel φ.hom.hom).X ⟶ (prod C D).toOver := (kernel.ι φ.hom.hom).hom.hom
   let e : (kernel φ.hom.hom).X ⟶ D.toOver := k ≫ Hom.toOverHom (prod.snd C D)
-  have : Mono e := mono_kernel_ι_comp_snd i j rfl
+  have : Mono (Hom.toOverHom i) := Over.mono_of_mono_left _
+  have : Mono e := mono_kernel_ι_comp_snd i j
   obtain ⟨Q, π, hπ, hker⟩ := exists_isIsogeny_isKernelPair D e
   have := hπ.surjective
   have hker' := isPullback_one_of_isKernelPair_rightTranslationAlong e _ hker
   rw [IsMonHom.one_hom] at hker'
   -- The composite `C × D ⟶ D ⟶ Q` is trivial on `H`, so it descends to `q : B ⟶ Q`.
+  have hk : IsPullback k (toUnit _) (Hom.toOverHom φ) η[B.toOver] := by
+    rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
+    exact GroupScheme.isPullback_kernel_hom φ.hom.hom
   obtain ⟨q, hq, -⟩ : ∃! q : B ⟶ Q, φ ≫ q = prod.snd C D ≫ π := by
-    refine (existsUnique_comp_eq_iff_of_isPullback (i := k) (q := φ)
-      (GroupScheme.isPullback_kernel_hom φ.hom.hom) _).mpr ?_
+    refine (existsUnique_comp_eq_iff_of_isPullback hk _).mpr ?_
     rw [Hom.toOverHom_comp, ← Category.assoc]
     exact hker'.w.trans Hom.one_def.symm
   have hiq : i ≫ q = 1 := by
@@ -265,7 +170,7 @@ private theorem exists_surjective_isPullback [IsClosedImmersion (Hom.toSchemeHom
       ⟨hker'.lift d _ hd, (Category.assoc _ _ _).trans (hker'.lift_fst _ _ _)⟩
     refine ⟨((y ≫ k) ≫ Hom.toOverHom (prod.fst C D))⁻¹, ?_⟩
     rw [GrpObj.inv_comp, inv_eq_iff_mul_eq_one, ← hy]
-    exact comp_kernel_ι_mul_eq_one i j rfl y
+    exact comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y
   · rw [← hπ.dim_eq, ← dim_prod, hφ.dim_eq]
 
 end Construction
@@ -288,22 +193,6 @@ theorem dim_add_dim_of_isPullback [Surjective (Hom.toSchemeHom q)]
   obtain ⟨Q', q', _, h', hdim⟩ := exists_surjective_isPullback i
   obtain ⟨e, -, -⟩ := existsUnique_iso_comp_eq_of_isPullback h h'
   rw [(isIsogeny_of_isIso e.hom).dim_eq, hdim]
-
-/-- **Scheme-theoretic kernels commute with field extension.** If an abelian variety `C` is the
-scheme-theoretic kernel of `q : B ⟶ Q`, then `C_L` is the scheme-theoretic kernel of
-`q_L : B_L ⟶ Q_L` for every field extension `L / K`. -/
-theorem isPullback_toOverHom_baseChange (L : Type u) [Field L] [Algebra K L]
-    (h : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q) η[Q.toOver]) :
-    IsPullback (Hom.toOverHom (Hom.baseChange i L)) (toUnit (C.baseChange L).toOver)
-      (Hom.toOverHom (Hom.baseChange q L)) η[(Q.baseChange L).toOver] := by
-  let F := Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))
-  refine (h.map F).of_iso (eqToIso (baseChange_toOver C L).symm)
-    (eqToIso (baseChange_toOver B L).symm) (Functor.Monoidal.εIso F).symm
-    (eqToIso (baseChange_toOver Q L).symm) ?_ (Subsingleton.elim _ _) ?_ ?_
-  · simp [F]
-  · simp [F]
-  · rw [Iso.symm_hom, Iso.eq_inv_comp, ← cancel_mono (eqToHom (baseChange_toOver Q L))]
-    simp [F]
 
 /-- **The quotient homomorphism restricts to an isogeny on a complement.** Let `q : B ⟶ Q` be a
 surjective homomorphism of abelian varieties with scheme-theoretic kernel `i : C ⟶ B`, and
