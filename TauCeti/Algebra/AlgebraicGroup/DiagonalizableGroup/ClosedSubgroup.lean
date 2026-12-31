@@ -38,6 +38,8 @@ diagonalizable affine group is diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`: a closed
   subgroup with diagonalizable coordinate algebra is cut out by the kernel of a surjective
   coordinate map onto a group algebra.
+* `TauCeti.DiagonalizableGroup.moduleFinite_quotient_iff_finite`: a closed subgroup cut out by the
+  kernel of a surjective coordinate map onto `k[X]` is finite exactly when `X` is.
 
 ## References
 
@@ -126,5 +128,28 @@ theorem exists_kerOfSurjective_eq {H : FiniteTypeCommHopfAlgCat.{u, u} k} {J : H
   simp [π, Ideal.Quotient.eq_zero_iff_mem]
 
 end DiagonalizableGroup.groupLikeSpannedProperty
+
+namespace DiagonalizableGroup
+
+universe v w x
+
+section CommRing
+
+variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H] {J : HopfIdeal R H}
+  {X : Type w} [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+  (hJ : HopfIdeal.kerOfSurjective π hπ = J)
+
+include π hπ hJ in
+/-- **A closed diagonalizable subgroup is finite exactly when its character group is.** -/
+theorem moduleFinite_quotient_iff_finite [Nontrivial R] :
+    Module.Finite R (H ⧸ J.toIdeal) ↔ Finite X := by
+  let e := (HopfIdeal.kerLiftBialgEquivOfEq π hπ hJ).toAlgEquiv.toLinearEquiv.trans
+    (MonoidAlgebra.coeffLinearEquiv R)
+  refine (e.toLinearMap.finite_iff_of_bijective e.bijective).trans ?_
+  simp [Module.finite_finsupp_self_iff, not_subsingleton R]
+
+end CommRing
+
+end DiagonalizableGroup
 
 end TauCeti

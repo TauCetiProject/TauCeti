@@ -68,6 +68,8 @@ Characters are written multiplicatively, so `x⁻¹ * y ∈ Q` says that `x` and
   the kernels of the nontrivial adjoint weights is central.**
 * `BialgHom.isCentralPoint_mapDomain_iff`: a point of `D(X)` over a `k`-algebra is central in `G`
   exactly when every nontrivial adjoint weight takes the value `1` at it.
+* `BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal_sup`: if `D(X)` is
+  closed, then `D(X ⧸ Q)` is the scheme-theoretic intersection of `D(X)` with the centre.
 * `BialgHom.range_mapDomain_mapDomainBialgHom_comp_eq_center` and
   `BialgHom.kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal`: if `D(X)` is closed and
   contains the centre, then the centre is `D(X ⧸ Q)`, on points and as a closed subgroup scheme.
@@ -226,11 +228,55 @@ section Center
 
 variable {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
-  (hπ : Function.Surjective π)
+
+/-- **The central points of a diagonalizable subgroup, as a subgroup.** Let `G` be connected of
+finite type over a field with a homomorphism `D(X) → G` from a diagonalizable group, and let `Q` be
+the subgroup of `X` that the nontrivial adjoint weights generate. If `q : X →* Y` presents `Y` as
+`X ⧸ Q`, then for every `k`-algebra `A` the image of `D(Y)(A)` in `G(A)` consists of the central
+points in the image of `D(X)(A)`. -/
+theorem range_mapDomain_mapDomainBialgHom_comp_eq_center_inf
+    {Y : Type v} [CommGroup Y] {q : X →* Y} (hq : Function.Surjective q)
+    (hker : q.ker = Subgroup.closure (Derivation.nontrivialAdjointWeights π))
+    (A : Type w) [CommRing A] [Algebra k A] :
+    (BialgHom.mapDomain (A := A) ((MonoidAlgebra.mapDomainBialgHom k q).comp π)).range =
+      HopfAlgebra.center k H A ⊓ (BialgHom.mapDomain (A := A) π).range := by
+  ext g
+  rw [Subgroup.mem_inf, HopfAlgebra.mem_center, BialgHom.mapDomain_comp,
+    ← DiagonalizableGroup.pointsMap, MonoidHom.range_comp, Subgroup.mem_map]
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    rw [isCentralPoint_mapDomain_iff]
+    exact ⟨fun x hx ↦ MonoidHom.mem_ker.mp <|
+      (DiagonalizableGroup.mem_range_pointsMap_iff hq).mp ht (hker ▸ Subgroup.subset_closure hx),
+      t, rfl⟩
+  · rintro ⟨hg, t, rfl⟩
+    refine ⟨t, (DiagonalizableGroup.mem_range_pointsMap_iff hq).mpr ?_, rfl⟩
+    rw [hker, Subgroup.closure_le]
+    exact fun x hx ↦ MonoidHom.mem_ker.mpr ((isCentralPoint_mapDomain_iff π).mp hg x hx)
+
+/-- **The intersection of the centre with a closed diagonalizable subgroup is the intersection of
+the kernels of the roots.** Let `G` be connected of finite type over a field with a closed
+diagonalizable subgroup `D(X)`, and let `Q` be the subgroup of `X` that the nontrivial adjoint
+weights generate. If `q : X →* Y` presents `Y` as `X ⧸ Q`, then the closed subgroup `D(Y)` is the
+scheme-theoretic intersection of `D(X)` with the centre of `G`. -/
+theorem kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal_sup
+    {Y : Type v} [CommGroup Y] {q : X →* Y} (hq : Function.Surjective q)
+    (hker : q.ker = Subgroup.closure (Derivation.nontrivialAdjointWeights π))
+    (hπ : Function.Surjective π)
+    (hs : Function.Surjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π)) :
+    HopfIdeal.kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π) hs =
+      CommHopfAlgCat.centerDefiningIdeal H ⊔ HopfIdeal.kerOfSurjective π hπ :=
+  HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦
+    (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ hs A).trans <|
+      (range_mapDomain_mapDomainBialgHom_comp_eq_center_inf π hq hker A).trans <|
+        (congrArg₂ (· ⊓ ·) (CommHopfAlgCat.centerPointsSubgroup_eq_center H A)
+          (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ A)).symm.trans
+          (CommHopfAlgCat.quotientPointsSubgroup_sup H _ _ A).symm
+
+variable (hπ : Function.Surjective π)
   (hZ : HopfIdeal.kerOfSurjective π hπ ≤ CommHopfAlgCat.centerDefiningIdeal H)
   {Y : Type v} [CommGroup Y] {q : X →* Y} (hq : Function.Surjective q)
   (hker : q.ker = Subgroup.closure (Derivation.nontrivialAdjointWeights π))
-
 include hZ hq hker
 
 /-- **The points of the centre.** Let `G` be connected of finite type over a field with a closed
@@ -240,23 +286,10 @@ every `k`-algebra `A` the image of `D(Y)(A)` in `G(A)` is the group of central p
 theorem range_mapDomain_mapDomainBialgHom_comp_eq_center (A : Type w) [CommRing A] [Algebra k A] :
     (BialgHom.mapDomain (A := A) ((MonoidAlgebra.mapDomainBialgHom k q).comp π)).range =
       HopfAlgebra.center k H A := by
-  ext g
-  rw [HopfAlgebra.mem_center, BialgHom.mapDomain_comp, ← DiagonalizableGroup.pointsMap,
-    MonoidHom.range_comp, Subgroup.mem_map]
-  constructor
-  · rintro ⟨t, ht, rfl⟩
-    rw [isCentralPoint_mapDomain_iff]
-    exact fun x hx ↦ MonoidHom.mem_ker.mp <|
-      (DiagonalizableGroup.mem_range_pointsMap_iff hq).mp ht (hker ▸ Subgroup.subset_closure hx)
-  · intro hg
-    -- The centre lies in `D(X)`, so `g` comes from a point `t` of `D(X)`.
-    obtain ⟨t, rfl⟩ :=
-      (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ (CommAlgCat.of k A)).le <|
-        CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hZ (CommAlgCat.of k A)
-          ((CommHopfAlgCat.mem_centerPointsSubgroup_iff H (CommAlgCat.of k A) g).mpr hg)
-    refine ⟨t, (DiagonalizableGroup.mem_range_pointsMap_iff hq).mpr ?_, rfl⟩
-    rw [hker, Subgroup.closure_le]
-    exact fun x hx ↦ MonoidHom.mem_ker.mpr ((isCentralPoint_mapDomain_iff π).mp hg x hx)
+  rw [range_mapDomain_mapDomainBialgHom_comp_eq_center_inf π hq hker, inf_eq_left]
+  exact (CommHopfAlgCat.centerPointsSubgroup_eq_center H (CommAlgCat.of k A)).ge.trans <|
+    (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H hZ (CommAlgCat.of k A)).trans
+      (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ (CommAlgCat.of k A)).le
 
 /-- **The centre is the intersection of the kernels of the roots.** Let `G` be connected of finite
 type over a field with a closed diagonalizable subgroup `D(X)` that contains the centre of `G`, and
@@ -265,11 +298,9 @@ presents `Y` as `X ⧸ Q`, then the closed subgroup `D(Y)` is the scheme-theoret
 theorem kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal
     (hs : Function.Surjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π)) :
     HopfIdeal.kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom k q).comp π) hs =
-      CommHopfAlgCat.centerDefiningIdeal H :=
-  HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦
-    (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ hs A).trans <|
-      (range_mapDomain_mapDomainBialgHom_comp_eq_center π hπ hZ hq hker A).trans
-        (CommHopfAlgCat.centerPointsSubgroup_eq_center H A).symm
+      CommHopfAlgCat.centerDefiningIdeal H := by
+  rw [kerOfSurjective_mapDomainBialgHom_comp_eq_centerDefiningIdeal_sup π hq hker hπ hs,
+    sup_eq_left.mpr hZ]
 
 end Center
 
