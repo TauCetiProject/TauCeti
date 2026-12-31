@@ -32,7 +32,8 @@ This file does so for the points of an affine group `Spec H`, if `D` is a discre
 each crossed cocycle of `D` extends to a condensed crossed cocycle of `Γ`
 (`TauCeti.CrossedCocycle.IsDiscretization`).
 
-The main theorem extends excursion families from a finitely generated discretization `D`, if `q` is
+The main theorem extends excursion families from a discretization `D` that is a finitely generated
+group, if `q` is
 locally constant. Let `K` be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value
 `1` at the unit, for instance `K = ℚ_ℓ` for a reductive group. Let `A` be a `k`-algebra that embeds
 in `K ⊗ A`. Then restriction is a bijection from the condensed excursion families of `Γ` with values
@@ -270,8 +271,8 @@ theorem exists_comap_eq_cocycleComparison [Small.{a} D] (h : IsDiscretization φ
 variable [Group.FG D] {K : Type y} [CommRing K] [Algebra k K] [Module.Flat k K]
   {l : Module.Dual K (K ⊗[k] H)}
 
-/-- **Extension of excursion families.** Let `D` be a finitely generated discretization of a weakly
-locally compact `Γ`, and let `q` be locally constant. Let `k` be noetherian and profinite. Let `K`
+/-- **Extension of excursion families.** Let `D` be a finitely generated group that is a
+discretization of a weakly locally compact `Γ`, and let `q` be locally constant. Let `k` be noetherian and profinite. Let `K`
 be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value `1` at the unit. If `A`
 embeds in `K ⊗ A`, then each excursion family of `D` with values in `A` is the restriction of a
 condensed excursion family of `Γ`. -/
