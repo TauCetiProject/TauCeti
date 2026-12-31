@@ -11,8 +11,11 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Constructions.Setoid.Exchangeable
 public import TauCeti.Probability.MassPartition
--- Proof-only: reading finitely many coordinates of a product measure.
+-- Proof-only: measurability of optional values and of pushforwards, and reading finitely many
+-- coordinates of a product measure.
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.MeasurableSpace.Option
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -48,7 +51,7 @@ each finite restriction of a paintbox.
 
 * `TauCeti.map_comap_paintbox`: the paintbox is invariant under restriction along every
   injection `ℕ → ℕ`; in particular it is exchangeable (`TauCeti.isPartitionExchangeable_paintbox`),
-  and so is every mixture of paintboxes (`TauCeti.isPartitionExchangeable_comp_paintbox`).
+  and so is every mixture of paintboxes (`TauCeti.isPartitionExchangeable_paintbox_comp`).
 * `TauCeti.paintbox_preimage_comap_val_singleton`: the probability that the paintbox restricts to
   a given partition `p` of the first `n` labels is the sum, over the colourings
   `c : Fin n → Option ℕ` inducing `p`, of `∏ₐ w (c a)`, where `w (some k) = s k` and
@@ -61,7 +64,8 @@ each finite restriction of a paintbox.
 ## References
 
 * J. Bertoin, *Random Fragmentation and Coagulation Processes*, Cambridge Studies in Advanced
-  Mathematics **102**, Cambridge University Press, 2006, Section 2.3.2 and Lemma 2.7.
+  Mathematics **102**, Cambridge University Press, 2006, Section 2.3.2 and Lemma 2.7 (the paintbox
+  and its exchangeability).
 * J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
   2006, Section 2.2.
 -/
@@ -129,30 +133,19 @@ theorem boxIndex_eq_none_iff {x : ℝ} : s.boxIndex x = none ↔ ∀ k, x ∉ s.
   rw [← not_iff_not, ← ne_eq, Option.ne_none_iff_exists']
   simp [boxIndex_eq_some_iff]
 
-/-- The event that the box index of a point is `some k` is jointly measurable in the mass
-partition and the point. -/
-theorem measurableSet_setOf_boxIndex_eq_some (k : ℕ) :
-    MeasurableSet {p : MassPartition × ℝ | p.1.boxIndex p.2 = some k} := by
-  have hS (m : ℕ) : Measurable fun p : MassPartition × ℝ => ∑ j ∈ range m, (p.1 : ℕ → ℝ) j :=
-    Finset.measurable_sum _ fun j _ =>
-      (measurable_pi_apply j).comp (measurable_subtypeVal.comp measurable_fst)
-  simp_rw [boxIndex_eq_some_iff, mem_box_iff, ofPred_and]
-  exact (measurableSet_le (hS k) measurable_snd).inter
-    (measurableSet_lt measurable_snd (hS (k + 1)))
-
 /-- The event that the box index of a point is `c` is jointly measurable in the mass partition and
 the point. -/
 theorem measurableSet_setOf_boxIndex_eq (c : Option ℕ) :
     MeasurableSet {p : MassPartition × ℝ | p.1.boxIndex p.2 = c} := by
-  cases c with
-  | some k => exact measurableSet_setOf_boxIndex_eq_some k
-  | none =>
-    have h : {p : MassPartition × ℝ | p.1.boxIndex p.2 = none} =
-        (⋃ k, {p : MassPartition × ℝ | p.1.boxIndex p.2 = some k})ᶜ := by
-      ext p
-      simp
-    rw [h]
-    exact (MeasurableSet.iUnion measurableSet_setOf_boxIndex_eq_some).compl
+  have hS (m : ℕ) : Measurable fun p : MassPartition × ℝ => ∑ j ∈ range m, (p.1 : ℕ → ℝ) j :=
+    Finset.measurable_sum _ fun j _ =>
+      (measurable_pi_apply j).comp (measurable_subtypeVal.comp measurable_fst)
+  have hsome (k : ℕ) : MeasurableSet {p : MassPartition × ℝ | p.1.boxIndex p.2 = some k} := by
+    simp_rw [boxIndex_eq_some_iff, mem_box_iff, ofPred_and]
+    exact (measurableSet_le (hS k) measurable_snd).inter
+      (measurableSet_lt measurable_snd (hS (k + 1)))
+  let _ : MeasurableSpace (Option ℕ) := ⊤
+  exact Option.measurable_of_measurableSet_eq_some hsome (measurableSet_singleton c)
 
 /-- The points of `ℝ` with a given box index form a measurable set. -/
 theorem measurableSet_setOf_boxIndex_eq' (s : MassPartition) (c : Option ℕ) :
@@ -231,13 +224,13 @@ end paintboxSetoid
 
 /-- Painting the labels `ℕ` by the mass partition `s` from the points `u : ℕ → [0, 1]` is jointly
 measurable in `s` and `u`. -/
-private theorem measurable_paintboxSetoid_boxIndex :
+theorem measurable_paintboxSetoid_boxIndex :
     Measurable fun p : MassPartition × (ℕ → I) =>
       paintboxSetoid fun i => p.1.boxIndex (p.2 i) := by
   refine Setoid.measurable_iff_rel.2 fun i j => measurableSet_setOfPred.1 ?_
   have hbox (i k : ℕ) :
       MeasurableSet {p : MassPartition × (ℕ → I) | p.1.boxIndex (p.2 i) = some k} :=
-    MassPartition.measurableSet_setOf_boxIndex_eq_some k |>.preimage <|
+    MassPartition.measurableSet_setOf_boxIndex_eq (some k) |>.preimage <|
       measurable_fst.prodMk
         (measurable_subtypeVal.comp ((measurable_pi_apply i).comp measurable_snd))
   have h : {p : MassPartition × (ℕ → I) | paintboxSetoid (fun i => p.1.boxIndex (p.2 i)) i j} =
@@ -248,7 +241,9 @@ private theorem measurable_paintboxSetoid_boxIndex :
   rw [h]
   exact (MeasurableSet.const _).union (MeasurableSet.iUnion fun k => (hbox i k).inter (hbox j k))
 
-private theorem measurable_paintboxSetoid_boxIndex_left (s : MassPartition) :
+/-- For a fixed mass partition `s`, painting the labels `ℕ` by `s` from the points
+`u : ℕ → [0, 1]` is measurable in `u`. -/
+theorem measurable_paintboxSetoid_boxIndex_left (s : MassPartition) :
     Measurable fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i) :=
   measurable_paintboxSetoid_boxIndex.comp measurable_prodMk_left
 
@@ -260,10 +255,9 @@ partitions of `ℕ`. -/
 noncomputable def paintbox : Kernel MassPartition (Setoid ℕ) where
   toFun s := (Measure.infinitePi fun _ : ℕ => (volume : Measure I)).map
     fun u => paintboxSetoid fun i => s.boxIndex (u i)
-  measurable' := by
-    refine Measure.measurable_of_measurable_coe _ fun A hA => ?_
-    simp_rw [Measure.map_apply (measurable_paintboxSetoid_boxIndex_left _) hA]
-    exact measurable_measure_prodMk_left (measurable_paintboxSetoid_boxIndex hA)
+  measurable' := TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry
+    (f := fun (s : MassPartition) (u : ℕ → I) => paintboxSetoid fun i => s.boxIndex (u i))
+    measurable_paintboxSetoid_boxIndex
 
 /-- The paintbox of `s` is the image of independent uniform points under painting by `s`. -/
 theorem paintbox_apply (s : MassPartition) :
@@ -274,10 +268,13 @@ theorem paintbox_apply (s : MassPartition) :
 instance : IsMarkovKernel paintbox :=
   ⟨fun s => by rw [paintbox_apply]; infer_instance⟩
 
-/-- **The paintbox is invariant under restriction along any injection `ℕ → ℕ`**: the points of
-distinct labels are independent and uniform, so are those of the relabelled labels. -/
+/-- **The paintbox is invariant under restriction along any injection `ℕ → ℕ`**: for every
+injection `f : ℕ → ℕ`, the image of `paintbox s` under `Setoid.comap f` is `paintbox s`; `f` need
+not be a permutation. -/
 theorem map_comap_paintbox (s : MassPartition) {f : ℕ → ℕ} (hf : Function.Injective f) :
     (paintbox s).map (Setoid.comap f) = paintbox s := by
+  -- The points of distinct labels are independent and uniform, so are those of the relabelled
+  -- labels.
   have hp := measurable_paintboxSetoid_boxIndex_left s
   have hr : Measurable fun (u : ℕ → I) (i : ℕ) => u (f i) := by fun_prop
   have h : (Setoid.comap f ∘ fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i)) =
@@ -293,13 +290,9 @@ theorem isPartitionExchangeable_paintbox (s : MassPartition) :
   Measure.isPartitionExchangeable_iff.2 fun τ _ => map_comap_paintbox s τ.injective
 
 /-- **A mixture of paintboxes is exchangeable**, whatever the mixing measure. -/
-theorem isPartitionExchangeable_comp_paintbox (ν : Measure MassPartition) :
-    (paintbox ∘ₘ ν).IsPartitionExchangeable := by
-  refine Measure.isPartitionExchangeable_iff.2 fun τ _ => ?_
-  rw [Measure.map_comp _ _ (Setoid.measurable_comap τ)]
-  congr 1
-  ext1 s
-  rw [Kernel.map_apply _ (Setoid.measurable_comap τ), map_comap_paintbox s τ.injective]
+theorem isPartitionExchangeable_paintbox_comp (ν : Measure MassPartition) :
+    (paintbox ∘ₘ ν).IsPartitionExchangeable :=
+  Measure.isPartitionExchangeable_comp (ae_of_all _ isPartitionExchangeable_paintbox)
 
 /-- **The paintbox of pure dust is the partition into singletons.** -/
 @[simp]
@@ -319,35 +312,29 @@ theorem paintbox_preimage_comap_val_singleton (s : MassPartition) {n : ℕ} (p :
     paintbox s (Setoid.comap Fin.val ⁻¹' {p}) =
       ∑' c : {c : Fin n → Option ℕ // paintboxSetoid c = p},
         ∏ a, ENNReal.ofReal ((c.val a).elim s.dust (s : ℕ → ℝ)) := by
-  -- Colour each of the first `n` labels by the box of its point.
-  let g : (Fin n → I) → Fin n → Option ℕ := fun x a => s.boxIndex (x a)
-  have hfib (c : Fin n → Option ℕ) : MeasurableSet (g ⁻¹' {c}) := by
-    have h : g ⁻¹' {c} = Set.univ.pi fun a => {x : I | s.boxIndex x = c a} := by
-      ext x
-      simp [g, funext_iff]
-    rw [h]
-    exact MeasurableSet.univ_pi fun a =>
-      (MassPartition.measurableSet_setOf_boxIndex_eq' s (c a)).preimage measurable_subtypeVal
-  have hS : MeasurableSet (g ⁻¹' {c | paintboxSetoid c = p}) := by
-    rw [← Set.biUnion_preimage_singleton]
-    exact MeasurableSet.biUnion (Set.to_countable _) fun c _ => hfib c
-  have hmp := measurePreserving_infinitePi_pi_comp_of_injective
-    (fun _ : ℕ => (volume : Measure I)) (Fin.val_injective (n := n))
+  -- Colour each label by the box of its point: the colours are independent, with law the image
+  -- of the uniform law under `s.boxIndex`.
+  let _ : MeasurableSpace (Option ℕ) := ⊤
+  have hc : Measurable fun x : I => s.boxIndex x :=
+    measurable_to_countable' fun c =>
+      (MassPartition.measurableSet_setOf_boxIndex_eq' s c).preimage measurable_subtypeVal
+  have hm : Measurable fun (u : ℕ → I) i => s.boxIndex (u i) :=
+    Measurable.of_eval fun i => hc.comp (measurable_pi_apply i)
   have hpre : (fun u : ℕ → I => paintboxSetoid fun i => s.boxIndex (u i)) ⁻¹'
       (Setoid.comap Fin.val ⁻¹' {p}) =
-        (fun (u : ℕ → I) (a : Fin n) => u a) ⁻¹' (g ⁻¹' {c | paintboxSetoid c = p}) := by
+        (fun (u : ℕ → I) i => s.boxIndex (u i)) ⁻¹'
+          ((fun (c : ℕ → Option ℕ) (a : Fin n) => c a) ⁻¹' {c | paintboxSetoid c = p}) := by
     ext u
-    simp [comap_paintboxSetoid _ Fin.val_injective, g, Function.comp_def]
+    simp [comap_paintboxSetoid _ Fin.val_injective, Function.comp_def]
   rw [paintbox_apply, Measure.map_apply (measurable_paintboxSetoid_boxIndex_left s)
     (Setoid.measurableSet_of_mem_finCylinders (Setoid.preimage_comap_val_mem_finCylinders p)),
-    hpre, hmp.measure_preimage hS.nullMeasurableSet,
-    ← tsum_measure_preimage_singleton (Set.to_countable _) fun c _ => hfib c]
-  refine tsum_congr fun c => ?_
-  have h : g ⁻¹' {c.val} = Set.univ.pi fun a => {x : I | s.boxIndex x = c.val a} := by
-    ext x
-    simp [g, funext_iff]
-  rw [h, Measure.pi_pi]
-  exact Finset.prod_congr rfl fun a _ => MassPartition.volume_setOf_boxIndex_eq s (c.val a)
+    hpre, ← Measure.map_apply hm
+      ((Set.to_countable _).measurableSet.preimage (by fun_prop)),
+    Measure.infinitePi_map_pi (μ := fun _ : ℕ => (volume : Measure I)) fun _ => hc,
+    infinitePi_preimage_comp_of_injective _ Fin.val_injective (Set.to_countable _)]
+  refine tsum_congr fun c => Finset.prod_congr rfl fun a _ => ?_
+  rw [Measure.map_apply hc (measurableSet_singleton _)]
+  exact MassPartition.volume_setOf_boxIndex_eq s (c.val a)
 
 section IsBoxAssignment
 
@@ -419,10 +406,10 @@ theorem IsBoxAssignment.card_eq_one_of_eq_none {a : Quotient p → Option κ}
 end IsBoxAssignment
 
 open Classical in
-/-- **The cylinder masses of the paintbox** (Bertoin, Lemma 2.7). The paintbox of `s` restricts to
-the partition `p` of the first `n` labels with probability the sum, over the box assignments `a` of
-the blocks of `p`, of the product over the blocks `B` of `s k ^ #B` when `B` goes to the box `k`,
-and of the dust of `s` when `B` is a singleton going to the dust. -/
+/-- **The cylinder masses of the paintbox.** The paintbox of `s` restricts to the partition `p` of
+the first `n` labels with probability the sum, over the box assignments `a` of the blocks of `p`,
+of the product over the blocks `B` of `s k ^ #B` when `B` goes to the box `k`, and of the dust of
+`s` when `B` is a singleton going to the dust. -/
 theorem paintbox_preimage_comap_val_singleton_eq_tsum_isBoxAssignment (s : MassPartition) {n : ℕ}
     (p : Setoid (Fin n)) :
     paintbox s (Setoid.comap Fin.val ⁻¹' {p}) =
@@ -432,16 +419,10 @@ theorem paintbox_preimage_comap_val_singleton_eq_tsum_isBoxAssignment (s : MassP
   rw [paintbox_preimage_comap_val_singleton, ← (boxAssignmentEquiv p).tsum_eq]
   refine tsum_congr fun a => ?_
   simp only [coe_boxAssignmentEquiv_apply, Function.comp_apply]
-  rw [← Finset.prod_fiberwise Finset.univ (Quotient.mk p)
-      fun i => ENNReal.ofReal ((a.val (Quotient.mk p i)).elim s.dust (s : ℕ → ℝ))]
+  rw [← Finset.prod_fiberwise' Finset.univ (Quotient.mk p)
+      fun B => ENNReal.ofReal ((a.val B).elim s.dust (s : ℕ → ℝ))]
   refine Finset.prod_congr rfl fun B _ => ?_
-  have hconst : ∀ i ∈ ({i | Quotient.mk p i = B} : Finset (Fin n)),
-      ENNReal.ofReal ((a.val (Quotient.mk p i)).elim s.dust (s : ℕ → ℝ)) =
-        ENNReal.ofReal ((a.val B).elim s.dust (s : ℕ → ℝ)) := by
-    intro i hi
-    rw [(Finset.mem_filter.1 hi).2]
-  rw [Finset.prod_congr rfl hconst, Finset.prod_const, ← Fintype.card_subtype,
-    ← Nat.card_eq_fintype_card]
+  rw [Finset.prod_const, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   rcases hB : a.val B with _ | k
   · rw [a.property.card_eq_one_of_eq_none hB, pow_one, Option.elim_none, Option.elim_none]
   · rw [Option.elim_some, Option.elim_some, ENNReal.ofReal_pow (s.property.nonneg k)]

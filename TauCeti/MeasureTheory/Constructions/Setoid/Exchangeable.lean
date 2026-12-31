@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 public import TauCeti.MeasureTheory.Constructions.Setoid.Extension
 public import TauCeti.Order.Setoid.Partition.Sizes
@@ -19,6 +20,7 @@ A measure on the equivalence relations on `α` is *exchangeable*
 permutation of `α` that moves only finitely many labels. A random partition whose law is
 exchangeable treats its labels alike: the restrictions of an exchangeable measure along two
 injections of the same finite label set agree (`IsPartitionExchangeable.map_comap_eq_map_comap`).
+A mixture `κ ∘ₘ ν` of exchangeable measures is exchangeable (`isPartitionExchangeable_comp`).
 
 For a finite measure on partitions of `ℕ` exchangeability is a property of the restrictions to the
 initial segments, and each of the following is equivalent to it.
@@ -47,7 +49,7 @@ exactly when the prescribed masses are symmetric
 
 public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
@@ -65,6 +67,16 @@ theorem isPartitionExchangeable_iff :
     μ.IsPartitionExchangeable ↔
       ∀ σ : Equiv.Perm α, (MulAction.fixedBy α σ)ᶜ.Finite → μ.map (Setoid.comap σ) = μ :=
   Iff.rfl
+
+/-- **A mixture of exchangeable measures is exchangeable**: if a kernel `κ` takes exchangeable
+values `ν`-almost everywhere, then `κ ∘ₘ ν` is exchangeable. -/
+theorem isPartitionExchangeable_comp {S : Type*} [MeasurableSpace S]
+    {κ : Kernel S (Setoid α)} {ν : Measure S} (h : ∀ᵐ s ∂ν, (κ s).IsPartitionExchangeable) :
+    (κ ∘ₘ ν).IsPartitionExchangeable := by
+  refine isPartitionExchangeable_iff.2 fun σ hσ => ?_
+  rw [Measure.map_comp _ _ (Setoid.measurable_comap σ)]
+  refine Measure.comp_congr (h.mono fun s hs => ?_)
+  rw [Kernel.map_apply _ (Setoid.measurable_comap σ), hs σ hσ]
 
 /-- **The restrictions of an exchangeable measure along two injections of a finite label set
 agree.** -/
