@@ -14,22 +14,24 @@ public import TauCeti.Data.List.Sort
 # The Robinson--Schensted--Knuth correspondence for two-line arrays
 
 A **two-line array** is a list of pairs `(u₁, v₁), (u₂, v₂), …, (uₙ, vₙ)` which is weakly
-increasing in the lexicographic order: `u₁ ≤ u₂ ≤ ⋯ ≤ uₙ`, and `vₖ ≤ vₖ₊₁` whenever
-`uₖ = uₖ₊₁`. Such arrays are the same thing as finitely supported matrices of natural numbers,
-the entry in position `(u, v)` being the number of occurrences of the pair `(u, v)`.
+increasing in the lexicographic order: for every `k < n`, either `uₖ < uₖ₊₁`, or `uₖ = uₖ₊₁` and
+`vₖ ≤ vₖ₊₁`. If the top letters `uₖ` and the bottom letters `vₖ` come from linear orders, such
+arrays are the same thing as finitely supported matrices of natural numbers, the entry in position
+`(u, v)` being the number of occurrences of the pair `(u, v)`.
 
 Knuth's generalization of the Robinson--Schensted correspondence inserts the bottom letters
 `v₁, v₂, …, vₙ` one after another into the empty tableau by Schensted row insertion, giving the
 **insertion tableau** `P`, and records the top letter `uₖ` at the end of the row in which the
 insertion of `vₖ` adds its new cell, giving the **recording tableau** `Q`. Both are semistandard
-tableaux of the same shape, `P` has the bottom letters as entries and `Q` the top letters, and
-every such pair arises from exactly one two-line array. The proof that `Q` is semistandard and
-that the array can be recovered rests on the bumping lemma
-(`TauCeti.rowInsert_column_lt_of_le`): the letters inserted under equal top letters weakly
-increase, so they add their cells in strictly increasing columns, and the cells recorded with a
-given top letter form a horizontal strip. The last of them is therefore the rightmost occurrence
-of the largest entry of `Q`, which sits at the end of the highest row ending in that entry;
-reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the last step.
+tableaux of the same shape, `P` has the bottom letters as entries and `Q` the top letters, and the
+array can be recovered from them. For this the top letters may come from any preorder. If they come
+from a linear order, then every pair of semistandard tableaux of the same shape arises from exactly
+one two-line array. The proof that `Q` is semistandard and that the array can be recovered rests on
+the bumping lemma (`TauCeti.rowInsert_column_lt_of_le`): the letters inserted under equal top
+letters weakly increase, so they add their cells in strictly increasing columns, and the cells
+recorded with a given top letter form a horizontal strip. The last of them is therefore the
+rightmost occurrence of the largest entry of `Q`, which sits at the end of the highest row ending in
+that entry; reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the last step.
 
 ## Main definitions
 
@@ -45,11 +47,11 @@ reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the las
   tableaux are the bottom and the top letters of the array.
 * `TauCeti.isTableauRows_robinsonSchenstedKnuth_snd`: the recording tableau of a two-line array is
   semistandard.
-* `List.getLast?_getD_robinsonSchenstedKnuth_snd`: the row of the last new cell is the highest
-  row of the recording tableau that ends in the last top letter.
+* `List.getLast?_getD_robinsonSchenstedKnuth_snd`: for a two-line array, the row of the last new
+  cell is the highest row of the recording tableau that ends in the last top letter.
 * `TauCeti.robinsonSchenstedKnuth_injOn` and `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: the
-  correspondence is injective on two-line arrays, and its image consists of the pairs of
-  semistandard tableaux of the same shape.
+  correspondence is injective on two-line arrays, and, for top letters in a linear order, its image
+  consists of the pairs of semistandard tableaux of the same shape.
 * `TauCeti.robinsonSchenstedKnuth_map`: the correspondence commutes with relabelling the top
   letters, and the bottom letters by a monotone map, provided that bottom letters with the same
   image occur in weakly increasing order. This reduces two-line arrays to arrays of distinct

@@ -14,16 +14,16 @@ import TauCeti.Order.Prod
 # The dual Robinson--Schensted--Knuth correspondence
 
 The dual Robinson--Schensted--Knuth correspondence, **dual RSK**, applies to the `0`-`1` matrices of
-finite support. Such a matrix is the same thing as its two-line array: the list of the pairs
-`(u₁, v₁), (u₂, v₂), …, (uₙ, vₙ)` of indices of its nonzero entries, strictly increasing in the
-lexicographic order. The bottom letters `v₁, v₂, …, vₙ` are inserted one after another into the
-empty tableau by dual row insertion (`TauCeti.dualRowInsert`), giving the **insertion tableau** `P`,
-and the top letter `uₖ` is recorded at the end of the row in which the insertion of `vₖ` adds its
-new cell, giving the **recording tableau** `Q`. The two have the same shape, `P` has the bottom
-letters as entries and `Q` the top letters. The transpose of `P` is a semistandard tableau, for any
-list of pairs, and `Q` is one for the two-line array of a `0`-`1` matrix. The last statement fails
-without strict increase: the recording tableau of `(0, 0), (0, 0)` has the entry `0` twice in one
-column.
+finite support, with rows and columns indexed by linear orders. Such a matrix is the same thing as
+its two-line array: the list of the pairs `(u₁, v₁), (u₂, v₂), …, (uₙ, vₙ)` of indices of its
+nonzero entries, strictly increasing in the lexicographic order. The bottom letters `v₁, v₂, …, vₙ`
+are inserted one after another into the empty tableau by dual row insertion
+(`TauCeti.dualRowInsert`), giving the **insertion tableau** `P`, and the top letter `uₖ` is recorded
+at the end of the row in which the insertion of `vₖ` adds its new cell, giving the **recording
+tableau** `Q`. The two have the same shape, `P` has the bottom letters as entries and `Q` the top
+letters. The transpose of `P` is a semistandard tableau, for any list of pairs, and `Q` is one for
+the two-line array of a `0`-`1` matrix. The last statement fails without strict increase: the
+recording tableau of `(0, 0), (0, 0)` has the entry `0` twice in one column.
 
 The properties of the recording tableau are deduced from those of the ordinary correspondence
 `TauCeti.robinsonSchenstedKnuth`. Dual row insertion treats equal letters as row insertion treats
@@ -61,9 +61,11 @@ this cell (`TauCeti.reverseDualRowInsert`) undoes the last step.
 * `List.dualRSK_map`: dual RSK commutes with relabelling the top letters, and the bottom letters
   by a monotone map, provided that bottom letters with the same image occur in weakly decreasing
   order.
-* `List.dualRSK_injOn` and `List.bijOn_dualRSK`: dual RSK is injective, and it is a bijection.
+* `List.dualRSK_injOn` and `List.bijOn_dualRSK`: dual RSK is injective on the lists of pairs that
+  strictly increase in the lexicographic order, and, for top letters in a linear order, it is a
+  bijection from these lists onto the pairs of a dual tableau and a tableau of the same shape.
 * `List.SortedLT.getLast?_getD_dualRSK_snd`: the row of the last new cell, read off the recording
-  tableau.
+  tableau, for a list of pairs that strictly increases in the lexicographic order.
 * `List.reverseDualRowInsert_dualRSK_append_singleton_fst` and
   `List.dropLastOfRow_dualRSK_append_singleton_snd`: undoing the last step from that row.
 
@@ -151,8 +153,8 @@ variable {γ : Type*} [LinearOrder γ] {f : γ → β}
 /-- The letters of each fibre of a monotone map `f` strictly decrease along the bottom word of a
 list of pairs exactly when they strictly decrease along the reading word of its insertion tableau
 under RSK. -/
-private theorem pairwise_rowsKnuthReadingWord_robinsonSchenstedKnuth_fst (hf : Monotone f)
-    {ws : List (α × γ)} :
+private theorem pairwise_rowsKnuthReadingWord_robinsonSchenstedKnuth_fst {β : Type*}
+    [PartialOrder β] {f : γ → β} (hf : Monotone f) {ws : List (α × γ)} :
     ((robinsonSchenstedKnuth ws).1.rowsKnuthReadingWord.Pairwise fun a b => f a = f b → b < a) ↔
       (ws.map Prod.snd).Pairwise fun a b => f a = f b → b < a := by
   rw [robinsonSchenstedKnuth_fst]
@@ -266,7 +268,8 @@ theorem dualRSK_map {γ δ : Type*} [LinearOrder δ] (g : α → γ) {f : β →
   simpa [h, Prod.map_comp_map, Function.comp_assoc] using key
 
 /-- **The recording tableau of dual RSK is a tableau**, for a list of pairs that is strictly
-increasing in the lexicographic order. Such lists are the two-line arrays of `0`-`1` matrices. -/
+increasing in the lexicographic order. If `α` is linearly ordered, such lists are the two-line
+arrays of `0`-`1` matrices. -/
 theorem SortedLT.isTableauRows_dualRSK_snd [Preorder α] {ws : List (α × β)}
     (h : (ws.map toLex).SortedLT) : (dualRSK ws).2.IsTableauRows := by
   obtain ⟨vs, rfl, hfib, hvs⟩ := exists_dualRSK_eq_map_robinsonSchenstedKnuth ws
@@ -276,9 +279,10 @@ theorem SortedLT.isTableauRows_dualRSK_snd [Preorder α] {ws : List (α × β)}
 
 /-! ### Inverting the last step -/
 
-/-- **The row of the last new cell** can be read off the recording tableau: for the two-line array
-of a `0`-`1` matrix ending in `(a, b)`, it is the highest row of the recording tableau that ends in
-the last top letter `a`. -/
+/-- **The row of the last new cell** can be read off the recording tableau: for a list of pairs
+ending in `(a, b)` that strictly increases in the lexicographic order, such as the two-line array of
+a `0`-`1` matrix, it is the highest row of the recording tableau that ends in the last top letter
+`a`. -/
 theorem SortedLT.getLast?_getD_dualRSK_snd [Preorder α] {ws : List (α × β)} {a : α} {b : β}
     (h : ((ws ++ [(a, b)]).map toLex).SortedLT) :
     ((dualRSK (ws ++ [(a, b)])).2.getD (dualRowInsertIndex b (dualRSK ws).1) []).getLast? =
@@ -423,8 +427,8 @@ private theorem dualRSK_map_of_robinsonSchenstedKnuth_fst_eq_numberRows
     map_numberRows]
   simp
 
-/-- **Dual RSK is injective** on the two-line arrays of `0`-`1` matrices, that is, on the lists of
-pairs that strictly increase in the lexicographic order. -/
+/-- **Dual RSK is injective** on the lists of pairs that strictly increase in the lexicographic
+order, such as the two-line arrays of `0`-`1` matrices. -/
 theorem dualRSK_injOn [Preorder α] :
     Set.InjOn (dualRSK (α := α) (β := β)) {ws | (ws.map toLex).SortedLT} := by
   intro ws hws ws' hws' h
