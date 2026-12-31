@@ -44,6 +44,7 @@ state space whose singletons are measurable.
   iterates from any bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
+* `MDP.value_zero_apply`: at discount `0` the value of a policy is its mean immediate reward.
 * `MDP.value_eq_smul_one`, `MDP.optimalValue_eq_smul_one`: for `γ < 1`, a policy with the constant
   mean reward `c` has the value `c / (1 - γ)`, and if the largest reward is `c` in every state then
   so is the optimal value, whatever the transitions.
@@ -368,6 +369,20 @@ evaluation operator from `0`. For `γ < 1` and a countable state space whose sin
 measurable, these iterates converge to it (`MDP.tendsto_iterate_bellmanEval`). -/
 def value (γ : ℝ≥0) (π : S → PMF A) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellmanEval γ π)^[k] 0
+
+omit [Nonempty A] in
+/-- At discount `0` the value of a randomized stationary policy is its mean immediate reward. -/
+@[simp]
+theorem value_zero_apply (π : S → PMF A) (s : S) :
+    M.value 0 π s = ∑ a, (π s a).toReal * M.reward s a := by
+  -- The evaluation operator at discount `0` is constant, so its iterates are too from the first on.
+  have h : M.value 0 π = M.bellmanEval 0 π 0 := by
+    refine (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ ?_).limUnder_eq
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    rw [Function.iterate_succ_apply']
+    exact lp.ext (funext fun t ↦ by simp)
+  rw [h]
+  simp
 
 section Countable
 

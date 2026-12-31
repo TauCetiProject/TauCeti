@@ -26,9 +26,9 @@ the shift `n ↦ n + 1` on the infinite state space `ℕ`. For `γ < 1`:
 * always playing `false` has the value `0`, and the performance difference between the two constant
   policies is `(1 - γ)⁻¹` times the average of the constant advantage `1`.
 
-The remaining checks hold for every process: the performance difference of a policy with itself and
-at discount `0`. On one state with a constant reward `c`, the optimal Q-function is `c / (1 - γ)`
-for `γ < 1`.
+At discount `0`, for every process, the performance difference is the difference of the mean
+rewards. On one state with a constant reward `c`, the optimal Q-function is `c / (1 - γ)` for
+`γ < 1`.
 -/
 
 public section
@@ -169,27 +169,11 @@ end ActionReward
 
 /-! ### General checks -/
 
-section General
-
-variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [Fintype A]
-  (M : MDP S A) {γ : ℝ≥0}
-
-/-- For `γ < 1` the mean advantage of a policy over itself is `0`, so its performance difference
-with itself vanishes. -/
-example (hγ : γ < 1) (π : S → PMF A) (s : S) :
-    ∑ a, (π s a).toReal *
-      (M.reward s a + γ * M.expect (M.value γ π) s a - M.value γ π s) = 0 := by
-  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, (π s).sum_toReal_eq_one, one_mul]
-  rw [← bellmanEval_apply, M.bellmanEval_value hγ, sub_self]
-
 /-- At discount `0` the performance difference is the difference of the mean rewards. -/
-example (π σ : S → PMF A) (s : S) :
+example {S A : Type*} [MeasurableSpace S] [Fintype A] (M : MDP S A) (π σ : S → PMF A) (s : S) :
     M.value 0 π s - M.value 0 σ s =
       ∑ a, (π s a).toReal * M.reward s a - ∑ a, (σ s a).toReal * M.reward s a := by
-  rw [← M.bellmanEval_value zero_lt_one π, ← M.bellmanEval_value zero_lt_one σ]
-  simp
-
-end General
+  rw [value_zero_apply, value_zero_apply]
 
 /-- On one state with the constant reward `c`, the optimal Q-function is `c / (1 - γ)` for
 `γ < 1`. -/

@@ -38,7 +38,8 @@ it is the **performance difference lemma** (`MDP.value_sub_value_eq_integral_occ
 difference of the values of `π` and `σ` is `(1 - γ)⁻¹` times the occupancy average under `π` of
 the `π`-mean of the advantage `Q^σ(t, a) - V^σ t` of `σ`, where
 `Q^σ(t, a) = reward t a + γ ∫ V^σ d(trans t a)`. This is the countable-state, measure-theoretic
-counterpart of the matrix identity `MDP.objective_sub_objective` for finite weight tables.
+counterpart of the matrix identity `MDP.objective_sub_objective` for finite weight tables. The
+`π`-mean of the advantage of `π` itself is `0` (`MDP.sum_toReal_mul_sub_value_eq_zero`).
 
 ## References
 
@@ -243,6 +244,16 @@ theorem value_eq_integral_occupancy {γ : ℝ≥0} (hγ : γ < 1) (π : S → PM
   simp only [FunLike.coe_zero, Pi.zero_apply, sub_zero, bellmanEval_apply, expect_zero, mul_zero,
     add_zero] at h
   simpa [mul_comm] using h
+
+/-- For `γ < 1` the mean advantage of a randomized stationary policy over itself is `0`: the
+`π`-mean of `Q^π(s, a) - V^π s` vanishes at every state `s`, where
+`Q^π(s, a) = reward s a + γ ∫ V^π d(trans s a)`. This is the countable-state counterpart of
+`MDP.sum_mul_advantage_eq_zero` for finite weight tables. -/
+theorem sum_toReal_mul_sub_value_eq_zero {γ : ℝ≥0} (hγ : γ < 1) (π : S → PMF A) (s : S) :
+    ∑ a, (π s a).toReal *
+      (M.reward s a + γ * M.expect (M.value γ π) s a - M.value γ π s) = 0 := by
+  simp only [mul_sub, sum_sub_distrib, ← sum_mul, (π s).sum_toReal_eq_one, one_mul]
+  rw [← bellmanEval_apply, M.bellmanEval_value hγ, sub_self]
 
 /-- **The performance difference lemma.** For `γ < 1` and randomized stationary policies `π` and
 `σ`, the difference of their values from `s` is `(1 - γ)⁻¹` times the average, against the
