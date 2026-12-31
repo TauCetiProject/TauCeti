@@ -46,11 +46,11 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
 * `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective`: the kernel is the closed
   subgroup `D(X' ⧸ p X)` of the torus.
 * `TauCeti.SplitMaximalTorus.RootModel.injective_of_weightMap_injective` and
-  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.injective`: a morphism of root data that is
-  injective on weights gives a dominant homomorphism.
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.injective`: over a field of characteristic zero,
+  a morphism of root data that is injective on weights gives a dominant homomorphism.
 * `RootModel.isCentralIsogeny_of_weightMap_injective_of_coweightMap_injective` and
-  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: a morphism of root data that
-  is injective on both lattices gives a central isogeny.
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: over a field of characteristic
+  zero, a morphism of root data that is injective on both lattices gives a central isogeny.
 * `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal`: then the torus contains
   the kernel, as `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective` requires.
 

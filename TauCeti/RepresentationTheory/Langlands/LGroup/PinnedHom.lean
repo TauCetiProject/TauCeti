@@ -172,9 +172,9 @@ theorem continuous_pinnedHom [TopologicalSpace K] [TopologicalSpace Γ] :
 variable (hker : p'.torus.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ)
 
 /-- **The kernel of the homomorphism of L-groups.** If the torus contains the kernel of
-`Spec H' → Spec H`, then the kernel on L-groups is the group of homomorphisms `X' ⧸ f X → Kˣ`. For
-isogenies over a field the hypothesis holds by
-`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.definingIdeal_le_kernelHopfIdeal`. -/
+`Spec H' → Spec H`, then the kernel on L-groups is the group of homomorphisms `X' ⧸ f X → Kˣ`. Over
+a field of characteristic zero, if `f` is injective on weights and on coweights, the hypothesis
+holds by `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.definingIdeal_le_kernelHopfIdeal`. -/
 def pinnedHomKerEquiv :
     (Multiplicative (X' ⧸ f.weightMap.range) →* Kˣ) ≃* (pinnedHom K h L L' ha).ker :=
   (kernelPointsMulEquiv h.coordinateMap_comp_hom hker K).trans <|
