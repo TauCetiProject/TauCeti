@@ -309,8 +309,10 @@ theorem isConnectingRelation_floerTrajectorySpace :
     hHper hJ hJper hJt hJ₀ hne (Flow.map_zero_apply _ _) rfl
   left_mem h := (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt h).1
   right_mem h := (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt h).2
-  left_unique h h' := (mem_floerTrajectorySpace.1 h).left_unique (mem_floerTrajectorySpace.1 h')
-  right_unique h h' := (mem_floerTrajectorySpace.1 h).right_unique (mem_floerTrajectorySpace.1 h')
+  left_unique h h' := (mem_floerTrajectorySpace.1 h).left_unique
+    (mem_floerTrajectorySpace.1 h').toIsFreeLoopFloerTrajectory
+  right_unique h h' := (mem_floerTrajectorySpace.1 h).right_unique
+    (mem_floerTrajectorySpace.1 h').toIsFreeLoopFloerTrajectory
 
 /-- **The action drops along a broken trajectory.** -/
 theorem IsBrokenFloerTrajectory.strictAnti_contractibleLoopAction {k : ℕ}
