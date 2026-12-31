@@ -27,6 +27,7 @@ ranking.
   closed.
 * `TauCeti.isClosed_upperTriangularGroup`: the instance that the upper triangular subgroup is
   closed.
+* `TauCeti.locallyCompactSpace_upperTriangularGroup`: it is locally compact if `GL ι R` is.
 -/
 
 public section
@@ -51,5 +52,11 @@ instance isClosed_upperTriangularGroup :
     IsClosed (upperTriangularGroup ι R : Set (GL ι R)) :=
   blockTriangularGroup_eq_upperTriangularGroup_of_strictMono (R := R) (strictMono_id (α := ι)) ▸
     isClosed_blockTriangularGroup
+
+/-- The upper triangular subgroup is locally compact if `GL ι R` is, for instance over a local
+field. -/
+instance locallyCompactSpace_upperTriangularGroup [LocallyCompactSpace (GL ι R)] :
+    LocallyCompactSpace (upperTriangularGroup ι R) :=
+  (isClosed_upperTriangularGroup ι R).locallyCompactSpace
 
 end TauCeti
