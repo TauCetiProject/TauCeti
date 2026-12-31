@@ -46,9 +46,9 @@ The proof has two steps.
 
 * A. A. Suslin, *On the structure of the special linear group over polynomial rings*, Izv. Akad.
   Nauk SSSR Ser. Mat. 41 (1977), 235–252; English transl. Math. USSR Izv. 11 (1977), 221–238,
-  §1, Lemma 1.3 and Corollaries 1.4 and 1.5.
+  §1, Corollary 1.4.
 * T. Y. Lam, *Serre's Problem on Projective Modules*, Springer Monographs in Mathematics (2006),
-  Chapter I, §5.
+  Chapter I, §9.
 -/
 
 public section

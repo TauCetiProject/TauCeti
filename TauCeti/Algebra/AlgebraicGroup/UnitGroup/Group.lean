@@ -128,6 +128,15 @@ theorem pointsMulEquiv_mapValue {S T : Type u} [CommRing S] [CommRing T] [Algebr
     ((pointsFunctorIso R A).hom.naturality_apply (CommAlgCat.ofHom g) f)).trans
       (functorObjEquiv_map R A (CommAlgCat.ofHom g) _)
 
+/-- **Homomorphisms into the unit group are determined by one unit.** Two homomorphisms from
+`Spec H` to the affine group of units of `A` are equal if the points of the unit group with values
+in `H` that they define are the same unit of `A ⊗[R] H`. -/
+theorem hom_ext {H : _root_.CommHopfAlgCat.{u} R} {φ ψ : coordinateHopfAlgebra R A ⟶ H}
+    (h : pointsMulEquiv R A H (WithConv.toConv φ.hom.toAlgHom) =
+      pointsMulEquiv R A H (WithConv.toConv ψ.hom.toAlgHom)) : φ = ψ :=
+  _root_.CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
+    WithConv.toConv_injective <| (pointsMulEquiv R A H).injective h
+
 /-- The corepresentation by the Hopf algebra with its prescribed group isomorphism on points.
 Keeping the point map explicit lets us compare it with polynomial coordinates. -/
 def hopfCorepresentableBy :

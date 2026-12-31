@@ -110,10 +110,7 @@ theorem IsFloerPairOfPantsChart.ae_equation_of_isFloerPairOfPants
   refine σ.ae_fiberChart_equation_of_floerOperator_eq_zero _ _ _
     hasBoundedGeometry_cylindricalWeight hp hpt hΦd
     (fun z hz ↦ hΦ.isInvertible z hz _ (hξr z hz)) hξ hξ' fun z hz ↦ ?_
-  have hv' := hv.congr (u' := fun z ↦ Φ z (ξ z)) hvξ
-  refine (σ.floerOperator_eq_zero_iff J _ _
-    ((hv'.contMDiffOn_one.contMDiffAt (hS.mem_nhds hz)).mdifferentiableAt one_ne_zero)).2 ?_
-  simpa using hv'.isComplexLinearMap z hz
+  simpa using (hv.congr (u' := fun z ↦ Φ z (ξ z)) hvξ).floerOperator_eq_zero hz
 
 end Solutions
 
@@ -210,22 +207,18 @@ theorem
     (leviCivitaConnection I M).isTorsionFree_iff_torsion_eq_zero.mpr
       (torsion_leviCivitaConnection_eq_zero I)
   obtain ⟨hD, hDind⟩ := hfred (leviCivitaConnection I M) htor hp.le hpt
-  have hu0 := hu.congr (u' := fun z ↦ Φ z 0) fun z hz ↦ (hΦ.apply_zero z hz).symm
   have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
       (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
   have hσ' := hσ.isNondegenerate
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
-    (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
-      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp _ (hslice z _)).mdifferentiableAt
-        (by simp))
+    (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
+      ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero)
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
       ((hK z hz _ 1).of_le (by simp)))
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
       ((hK z hz _ Complex.I).of_le (by simp)))
-    (fun z hz ↦ (σ.floerOperator_eq_zero_iff J _ _
-      ((hu0.contMDiffOn_one.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-        hz)).mdifferentiableAt one_ne_zero)).2 (hu0.isComplexLinearMap z hz))
+    (hΦ.floerOperator_eq_zero hu)
     hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1)
     (hΦ.contMDiffOn.of_le (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
     (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul
