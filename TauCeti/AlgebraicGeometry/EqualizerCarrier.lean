@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 
 /-!
 # Underlying points of equalizers of schemes over a base
@@ -36,6 +41,11 @@ they differ.
   lies in the equalizer.
 * `TauCeti.AlgebraicGeometry.exists_opens_ι_comp_left_eq`: if the equalizer of `a` and `b` is open,
   they agree on a neighbourhood of each of its points.
+* `TauCeti.AlgebraicGeometry.surjective_fiberSubsetOpen_equalizer_ι_comp_snd`: for a universally
+  closed and universally injective morphism `B ⟶ S`, such as a closed immersion, and a surjective
+  morphism `X ⟶ S`, the locus in `X ×_S T` where a surjection `X ×_S B ⟶ P` and a morphism
+  `T ×_S B ⟶ P` agree over `B` surjects onto `T`, if the locus in `X ×_S T ×_S B` where the two
+  agree is open. This holds for example if `P` is unramified and locally of finite type over `B`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_comp_iff`: the equalizer of `y ≫ a` and `y ≫ b`
   is empty exactly when the image of `y` misses the equalizer of `a` and `b`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_of_isPullback`: viewing points of a base
@@ -52,7 +62,7 @@ they differ.
 
 public section
 
-open AlgebraicGeometry CategoryTheory Limits MonoidalCategory
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
 
 universe u
 
@@ -128,6 +138,56 @@ theorem exists_opens_ι_comp_left_eq (a b : Y ⟶ W) [IsOpenImmersion (equalizer
   refine ⟨(equalizer.ι a b).left.opensRange, hy, ?_⟩
   rw [← cancel_epi (equalizer.ι a b).left.isoOpensRange.hom]
   simpa using congrArg (·.left) (equalizer.condition a b)
+
+/-- **The locus where two points agree over `B` surjects onto `T`.** Let `i : B ⟶ S` be universally
+closed and universally injective, for instance a closed immersion. Let `X ⟶ S` be surjective,
+`q : X ×_S B ⟶ P` a surjective morphism over `B` and `ξ : T ×_S B ⟶ P` any morphism over `B`.
+Suppose that the locus in `X ×_S T ×_S B` where `q` and `ξ` agree is open, for instance because `P`
+is unramified and locally of finite type over `B`. The points of `X ×_S T` all of whose preimages in
+`X ×_S T ×_S B` lie in this locus form an open subscheme, and it surjects onto `T`. -/
+theorem surjective_fiberSubsetOpen_equalizer_ι_comp_snd {B : Scheme.{u}} (i : B ⟶ S)
+    [UniversallyClosed i] [UniversallyInjective i] {X T : Over S} [Surjective X.hom] {P : Over B}
+    (q : (Over.pullback i).obj X ⟶ P) [Surjective q.left] (ξ : (Over.pullback i).obj T ⟶ P)
+    [IsOpenImmersion (equalizer.ι ((Over.pullback i).map (fst X T) ≫ q)
+      ((Over.pullback i).map (snd X T) ≫ ξ)).left] :
+    Surjective (((pullback.fst (X ⊗ T).hom i).fiberSubsetOpen
+      (equalizer.ι ((Over.pullback i).map (fst X T) ≫ q)
+        ((Over.pullback i).map (snd X T) ≫ ξ)).left.opensRange).ι ≫ (snd X T).left) := by
+  let F := Over.pullback i
+  suffices h : ∀ t, ∃ w ∈ (pullback.fst (X ⊗ T).hom i).fiberSubsetOpen
+      (equalizer.ι (F.map (fst X T) ≫ q) (F.map (snd X T) ≫ ξ)).left.opensRange,
+      (snd X T).left w = t from
+    ⟨fun t ↦ let ⟨w, hw, h⟩ := h t; ⟨⟨w, hw⟩, h⟩⟩
+  intro t
+  have hw := (Over.isPullback_pullback_map_left i (snd X T)).w
+  have hinj : UniversallyInjective (pullback.fst (X ⊗ T).hom i) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasPullback (X ⊗ T).hom i).flip ‹_›
+  by_cases ht : t ∈ Set.range (pullback.fst T.hom i)
+  · -- Over a point `z` of `T ×_S B`, choose a point `e` of the fibre product of `q` and `ξ`.
+    obtain ⟨z, rfl⟩ := ht
+    obtain ⟨e, rfl⟩ := (MorphismProperty.leftPullbackSnd_left (P := @Surjective) q ξ ‹_›).surj z
+    let m : Over.leftPullback q ξ ⟶ F.obj (X ⊗ T) :=
+      lift (Over.leftPullbackFst q ξ) (Over.leftPullbackSnd q ξ) ≫ Functor.LaxMonoidal.μ F X T
+    have hm₁ : m ≫ F.map (fst X T) = Over.leftPullbackFst q ξ := by
+      rw [Category.assoc, Functor.Monoidal.μ_fst, lift_fst]
+    have hm₂ : m ≫ F.map (snd X T) = Over.leftPullbackSnd q ξ := by
+      rw [Category.assoc, Functor.Monoidal.μ_snd, lift_snd]
+    have hm : m ≫ F.map (fst X T) ≫ q = m ≫ F.map (snd X T) ≫ ξ := by
+      rw [reassoc_of% hm₁, reassoc_of% hm₂, Over.leftPullback_condition]
+    refine ⟨pullback.fst (X ⊗ T).hom i (m.left e), ?_, ?_⟩
+    · rw [Scheme.Hom.mem_fiberSubsetOpen]
+      intro z hz
+      rw [(pullback.fst (X ⊗ T).hom i).injective hz]
+      exact ⟨(equalizer.lift m hm).left e, by
+        rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]⟩
+    · rw [← Scheme.Hom.comp_apply, ← hw, Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply m.left,
+        ← Over.comp_left, hm₂]
+  · -- Away from `B`, any point of `X ×_S T` over `t` will do.
+    obtain ⟨w, rfl⟩ := (pullback.snd X.hom T.hom).surjective t
+    refine ⟨w, (Scheme.Hom.mem_fiberSubsetOpen _ _ _).2 fun z hz ↦ (ht ?_).elim, by
+      rw [Over.snd_left]⟩
+    refine ⟨(F.map (snd X T)).left z, ?_⟩
+    rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply, hz, Over.snd_left]
 
 /-- **Emptiness of the equalizer of two composites.** For morphisms `a b : Y ⟶ W` and
 `y : Z ⟶ Y` of schemes over `S`, the equalizer of `y ≫ a` and `y ≫ b` is empty exactly when no
