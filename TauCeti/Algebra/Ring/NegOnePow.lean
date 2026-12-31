@@ -234,10 +234,11 @@ theorem neg_one_pow_smul_neg_one_pow_smul {R : Type uR} [Monoid R] [HasDistribNe
 
 /-- The sign `(-1) ^ j` acts on a module in the same way whichever ring of scalars it is taken in,
 for instance as a complex and as a real scalar on a complex vector space. No compatibility between
-the two actions is needed, since both act as `a` or `-a`. -/
+the two actions is needed, since both send `a` to itself or to its additive inverse. -/
 theorem neg_one_pow_smul_eq_neg_one_pow_smul (R : Type uR) {S A : Type*} [Ring R] [Ring S]
-    [AddCommGroup A] [Module R A] [Module S A] (j : ℕ) (a : A) :
+    [AddCommMonoid A] [Module R A] [Module S A] (j : ℕ) (a : A) :
     (-1 : S) ^ j • a = (-1 : R) ^ j • a := by
+  let _ : AddCommGroup A := Module.addCommMonoidToAddCommGroup R
   rcases j.even_or_odd with h | h <;> simp [h.neg_one_pow]
 
 /-- Left multiplication by the sign `(-1) ^ n` in a ring `B` is the action of the sign
@@ -359,7 +360,7 @@ end Parity
 
 section OppositeAction
 
-variable {A : Type uA} {M : Type uM} [Semigroup A] [AddGroup M] [SemigroupAction Aᵐᵒᵖ M]
+variable {A : Type uA} {M : Type uM} [Semigroup A] [SubtractionMonoid M] [SemigroupAction Aᵐᵒᵖ M]
   [SMulCommClass Aᵐᵒᵖ ℤˣ M]
 
 /-- Reassociating two right actions past two signs: when the shifts `n` and `m` add up to an odd
@@ -372,8 +373,9 @@ theorem negOnePow_smul_op_smul_negOnePow_smul_op_smul {q n m : ℤ} (hnm : Odd (
     rw [← Int.negOnePow_add, Int.negOnePow_eq_neg_iff]
     obtain ⟨k, hk⟩ := hnm
     exact ⟨q + k - m, by omega⟩
-  rw [smul_comm (MulOpposite.op a) q.negOnePow, smul_smul, hsign, MulOpposite.op_mul, mul_smul,
-    Units.smul_def, Units.val_neg, neg_zsmul, Units.smul_def]
+  rw [smul_comm (MulOpposite.op a) q.negOnePow, MulOpposite.op_mul, mul_smul]
+  simp only [Units.smul_def]
+  rw [← mul_zsmul, ← Units.val_mul, hsign, Units.val_neg, neg_zsmul]
 
 end OppositeAction
 
