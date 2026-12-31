@@ -177,7 +177,7 @@ theorem abs_mul_one_sub_add_sub_mul_max_le {s t r B D : ℝ} (hr : 0 ≤ r) (ht 
 
 /-- The coarse anti-self-dual bound `x ≤ (r / (4 √2)) (1 + C / √r) w + K`, divided by `√2`, reads
 `x / √2 ≤ r w / 8 + C √r w / 8 + K / √2`. -/
-private theorem div_sqrt_two_le_of_le_mul_add {x r C K w : ℝ} (hr : 0 < r)
+theorem div_sqrt_two_le_of_le_mul_add {x r C K w : ℝ} (hr : 0 < r)
     (h : x ≤ r / (4 * √2) * (1 + C / √r) * w + K) :
     x / √2 ≤ r / 8 * w + C * √r * w / 8 + K / √2 := by
   have hs2 : 0 < √2 := Real.sqrt_pos.2 two_pos

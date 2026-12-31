@@ -399,22 +399,18 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   set γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
   set c := maximalIntegralCurve (-mgradient J g) (f z)
-  have hV1 := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
   -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
   have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
-  have hneg : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) := by
-    rw [Pi.neg_comp]
-    exact funext fun _ ↦ mgradient_neg
-  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = fun t ↦ γ (-t) := by
-    funext t
-    rw [hneg, ← flowOf_apply, hV1.flowOf_neg, flowOf_apply]
-  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = fun t ↦ c (-t) := by
-    have hneg : mgradient J (-g) = -mgradient J g := funext fun _ ↦ mgradient_neg
-    funext t
-    rw [hneg, ← flowOf_apply, (contMDiff_neg_mgradient_one hg).flowOf_neg, flowOf_apply]
+  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (- ·) :=
+    funext (maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) z)
+  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (- ·) :=
+    funext (maximalIntegralCurve_neg_mgradient_neg hg (f z))
   have hmem' : MapsTo (maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z)
       (maximalIntegralCurveInterval (-mgradient I ((-g) ∘ f)) z ∩ Ici 0) K := by
     rintro t ⟨ht, ht0⟩
+    have hneg : mgradient I ((-g) ∘ f) = -mgradient I (g ∘ f) := by
+      rw [Pi.neg_comp]
+      exact funext fun _ ↦ mgradient_neg
     rw [hneg, ← mem_flowDomain, mem_flowDomain_neg_iff, mem_flowDomain] at ht
     rw [hγrev]
     exact hmem ⟨ht, neg_nonpos.2 ht0⟩

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
+import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -54,6 +55,8 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   `C¹` on its interval of definition.
 * `TauCeti.curveVelocity_maximalIntegralCurve_neg_mgradient`: the velocity of a negative
   gradient trajectory is `-grad f`.
+* `TauCeti.maximalIntegralCurve_neg_mgradient_neg`: a negative gradient trajectory of `f` run
+  backwards is the negative gradient trajectory of `-f`.
 * `TauCeti.hasDerivAt_comp_maximalIntegralCurve_neg_mgradient` and
   `TauCeti.antitoneOn_comp_maximalIntegralCurve_neg_mgradient`: energy dissipation and
   monotonicity along a negative gradient trajectory.
@@ -129,6 +132,17 @@ theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(�
 section OnInterval
 
 omit [BoundarylessManifold I M]
+
+/-- **Reversing time in a negative gradient trajectory.** The maximal integral curve of `-grad (-f)`
+through `x` is that of `-grad f` run backwards. The flow of `-grad f` need not be complete. -/
+theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f) (x : M) (t : ℝ) :
+    maximalIntegralCurve (-mgradient I (-f)) x t =
+      maximalIntegralCurve (-mgradient I f) x (-t) := by
+  have : -mgradient I (-f) = -(-mgradient I f) := by
+    funext y
+    simp [mgradient_neg]
+  simpa only [this, flowOf_apply] using
+    congrFun ((contMDiff_neg_mgradient_one hf).flowOf_neg t) x
 
 /-! ### Energy dissipation -/
 

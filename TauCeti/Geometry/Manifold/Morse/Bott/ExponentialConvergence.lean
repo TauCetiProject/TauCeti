@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Family
 public import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
-import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.Compactness.Compact
@@ -234,11 +233,10 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
     h.neg.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient hn
       ((Homeomorph.neg ℝ).isProperMap.comp hp)
       ⟨-m, forall_mem_range.2 fun y ↦ neg_le_neg (hm (mem_range_self y))⟩ x
-  -- Reversing time in `γ'` gives the trajectory of `-grad f`. Neither flow need be complete.
-  have hneg : mgradient I (-f) = -mgradient I f := funext fun _ ↦ mgradient_neg
+  -- Reversing time in `γ'` gives the trajectory of `-grad f`.
   have hrev (t : ℝ) : maximalIntegralCurve (-mgradient I f) x t =
       maximalIntegralCurve (-mgradient I (-f)) x (-t) := by
-    rw [hneg, ← flowOf_apply, ← flowOf_apply, (contMDiff_neg_mgradient_one hf2).flowOf_neg, neg_neg]
+    simpa only [neg_neg] using maximalIntegralCurve_neg_mgradient_neg (f := -f) hf2.neg x t
   refine ⟨a, s, (hlim.comp tendsto_neg_atBot_atTop).congr fun t ↦ (hrev t).symm, μ, hμ, C, hC, ?_⟩
   filter_upwards [tendsto_neg_atBot_atTop.eventually hrate] with t ht
   rw [hrev t]

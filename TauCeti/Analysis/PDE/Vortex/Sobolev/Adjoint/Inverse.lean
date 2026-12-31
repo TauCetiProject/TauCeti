@@ -117,7 +117,7 @@ theorem adjoint_comp_orthogonalRightInverse_sobolevGaugeFixedOperator
   -- `⟪L_x* (R g), ι (Q f)⟫ = ⟪R g, ι (L_x (Q f))⟫ = ⟪ι (R g), f⟫`.
   have hadj : ⟪sobolevGaugeFixedAdjoint a (R g), sobolevFieldValues (Q f)⟫ =
       ⟪sobolevFieldValues (R g), f⟫ := by
-    rw [real_inner_comm, ← inner_sobolevGaugeFixedOperator_sobolevFieldValues hx.continuous hax,
+    rw [real_inner_comm, ← inner_sobolevGaugeFixedOperator_sobolevFieldValues a,
       hQ.rightInverse f, real_inner_comm]
   rw [adjoint_inner_left, comp_apply, comp_apply]
   conv_lhs => rw [hsplit]

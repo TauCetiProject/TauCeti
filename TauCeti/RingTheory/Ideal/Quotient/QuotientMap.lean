@@ -42,7 +42,9 @@ algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` contain
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
 (`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), and `A_p` maps onto
 `B_Q ⧸ 𝔪_p B_Q`, the residue field of `B_Q`
-(`Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective`).
+(`Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective`). If
+`f` is bijective modulo `J S`, then moreover every ideal of `R` containing `J` is contracted from
+its extension (`Ideal.comap_map_of_quotientMap_bijective`).
 
 Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R' ⧸ J R'` is
 surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
@@ -78,6 +80,20 @@ theorem quotientMap_bijective_congr {φ φ' : R →+* S} (e : φ = φ') {I : Ide
     Function.Bijective (quotientMap (I.map φ') φ' le_comap_map) := by
   subst e
   exact h
+
+/-- Let `f : R →+* S` induce a bijection `R ⧸ I → S ⧸ I S`. Then every ideal `J` of `R` containing
+`I` is contracted from `S`. The counterpart for the ideals of `S` is
+`Ideal.map_comap_of_quotientMap_surjective`. -/
+theorem comap_map_of_quotientMap_bijective {I J : Ideal R}
+    (h : Function.Bijective (quotientMap (I.map f) f le_comap_map)) (hJ : I ≤ J) :
+    (J.map f).comap f = J := by
+  have hmap : (J.map f).map (Quotient.mk (I.map f)) =
+      (J.map (Quotient.mk I)).map (quotientMap (I.map f) f le_comap_map) := by
+    rw [map_map, map_map, quotientMap_comp_mk]
+  have hcomap (L : Ideal (S ⧸ I.map f)) : (L.comap (Quotient.mk (I.map f))).comap f =
+      (L.comap (quotientMap (I.map f) f le_comap_map)).comap (Quotient.mk I) := by
+    rw [comap_comap, comap_comap, quotientMap_comp_mk]
+  rw [← comap_map_mk (map_mono hJ), hcomap, hmap, comap_map_of_bijective _ h, comap_map_mk hJ]
 
 section Comp
 

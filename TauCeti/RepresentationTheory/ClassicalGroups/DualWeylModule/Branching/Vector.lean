@@ -264,7 +264,7 @@ theorem map_branchKernel {S : Type*} [CommRing S] (φ : R →+* S)
     φ (branchKernel hγ hκ hγn hκn x y) =
       branchKernel hγ hκ hγn hκn (x.map φ) (y.map φ) := by
   rw [branchKernel_def, branchKernel_def, ← map_branchVector φ, ← Matrix.transpose_map,
-    ← map_blockSucc, ← map_mvPolynomialMulLeft φ, MvPolynomial.eval_map,
+    ← map_blockSucc (map_zero φ) (map_one φ), ← map_mvPolynomialMulLeft φ, MvPolynomial.eval_map,
     ← MvPolynomial.eval₂_id, MvPolynomial.hom_eval₂]
   simp
 

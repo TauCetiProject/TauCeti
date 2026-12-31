@@ -28,6 +28,8 @@ gradient `∇f(q)` (`TauCeti.LaurentCoordinateAlgebra.gradient`).
 
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt`: the value at `q`, a map
   semilinear over the evaluation of functions at `q`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.const`: the differential with constant
+  coefficients whose value at every `q` is a given tuple of Laurent series over `k`.
 
 ## Main results
 
@@ -168,18 +170,38 @@ theorem apply_eq_sum_residueProductPairing [Fintype ι] [TopologicalSpace R] [T2
   · rw [hu, hψ, valueAt_d, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi]]
     simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
 
+/-- **The differential with constant coefficients** `∑ v_(i,-1-j) dq_(i,j)` of a finite tuple `v` of
+Laurent series over `k`. Its value at every tuple `q` is `v`
+(`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_const`). -/
+def const [Finite ι] : (ι → k⸨X⸩) →ₗ[k] CompletedDifferential ι k where
+  toFun v := ofCoeff (fun p ↦ algebraMap k _ ((v p.1).coeff (-1 - p.2))) <| by
+    obtain ⟨B, hB⟩ := exists_isPoleBound v
+    refine mem_completedDifferentialSubmodule.2 fun N ↦
+      (Set.finite_univ.prod (Set.finite_Icc (-(N : ℤ)) B)).subset fun p ⟨hp, hne⟩ ↦
+        ⟨trivial, hp, not_lt.1 fun h ↦ hne ?_⟩
+    rw [isPoleBound_iff.1 hB _ _ (by omega), map_zero, map_zero]
+  map_add' v w := by ext p; simp
+  map_smul' c v := ext fun p ↦ by
+    simp only [coeff_ofCoeff, RingHom.id_apply, ← algebraMap_smul (LaurentCoordinateAlgebra ι k) c,
+      map_smul, smul_eq_mul, ← map_mul, Pi.smul_apply, HahnSeries.coeff_smul]
+
+/-- The coefficients of the differential with constant coefficients `v`. -/
+@[simp]
+theorem coeff_const [Finite ι] (v : ι → k⸨X⸩) (p : ι × ℤ) :
+    coeff p (const v) = algebraMap k _ ((v p.1).coeff (-1 - p.2)) := by
+  simp [const]
+
+/-- The value of the differential with constant coefficients `v` is `v`, at every tuple `q`. -/
+@[simp]
+theorem valueAt_const [Finite ι] (hq : ∃ N, IsPoleBound q N) (v : ι → k⸨X⸩) (i : ι) :
+    valueAt q hq (const v) i = (v i).map (Algebra.ofId k R) := by
+  ext n
+  simp [Algebra.ofId_apply]
+
 /-- For finitely many Laurent series over `k`, every tuple of Laurent series is the value at `q` of
 a continuous differential. -/
 theorem valueAt_surjective [Finite ι] {q : ι → k⸨X⸩} (hq : ∃ N, IsPoleBound q N) :
-    Function.Surjective (valueAt (k := k) q hq) := by
-  intro g
-  obtain ⟨B, hB⟩ := exists_isPoleBound g
-  refine ⟨ofCoeff (fun p ↦ algebraMap k _ ((g p.1).coeff (-1 - p.2))) <|
-    mem_completedDifferentialSubmodule.2 fun N ↦
-      (Set.finite_univ.prod (Set.finite_Icc (-(N : ℤ)) B)).subset fun p ⟨hp, hne⟩ ↦
-        ⟨trivial, hp, not_lt.1 fun h ↦ hne ?_⟩, ?_⟩
-  · rw [isPoleBound_iff.1 hB _ _ (by omega), map_zero, map_zero]
-  · ext i n
-    simp
+    Function.Surjective (valueAt (k := k) q hq) := fun v ↦
+  ⟨const v, by ext; simp⟩
 
 end TauCeti.LaurentCoordinateAlgebra.CompletedDifferential

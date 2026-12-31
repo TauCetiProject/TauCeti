@@ -80,6 +80,15 @@ theorem mapValue_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
   · rw [mapValue_left, map_left, map_left, mapValue_left, BialgHom.mapDomain_mapValue_apply]
   · simp
 
+/-- Coefficient change commutes with the isomorphism of L-groups induced by an equivariant
+isomorphism of affine groups. -/
+theorem mapValue_congr {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
+    {σ : W →* Aut H} {σ' : W' →* Aut H'} (e : H ≅ H') (η : W ≃* W')
+    (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (η w)).asIso.hom)
+    (f : A →ₐ[k] B) (x : LGroup σ A) :
+    mapValue σ' f (congr e η h A x) = congr e η h B (mapValue σ f x) := by
+  rw [congr_apply, congr_apply, mapValue_map]
+
 /-- The comparison of the L-group with a finite form is natural in the coefficient algebra. -/
 theorem mapValue_toFiniteForm {σ : W →* Aut H} {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H}
     {η : W →* Q} (h : ρ.comp η = σ) {A B : Type u} [CommRing A] [Algebra k A] [CommRing B]
