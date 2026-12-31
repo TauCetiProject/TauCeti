@@ -38,7 +38,8 @@ and frame data whose chart cutoffs add up to `1`.
   (`CovariantDerivative.exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian`).
 
 In particular, on a compact set of parameters these operators are bounded uniformly in `p`. The case
-in which the connection and the Hermitian metric vary as well is
+in which the connection and the Hermitian metric vary as well, and all the data are only assumed
+continuous in the parameter, is
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian.MetricFamily`.
 
 ## The argument
