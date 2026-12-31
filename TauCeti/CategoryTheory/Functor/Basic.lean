@@ -24,6 +24,9 @@ pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
 `CategoryTheory.Functor.FullyFaithful.nonempty_iso_obj_iff`: a fully faithful functor preserves and
 reflects whether two objects are isomorphic.
+The preimages of isomorphisms under a full and faithful functor are compatible with identities,
+inverses and composition (`CategoryTheory.Functor.preimageIso_refl`,
+`CategoryTheory.Functor.preimageIso_symm`, `CategoryTheory.Functor.preimageIso_trans`).
 `CategoryTheory.NatIso.comp_map_conj_iff` transports a commutative square along natural
 isomorphisms, in particular a naturality square (`CategoryTheory.NatIso.naturality_conj_iff`).
 -/
@@ -102,6 +105,29 @@ isomorphic. -/
 theorem FullyFaithful.nonempty_iso_obj_iff {C D : Type*} [Category* C] [Category* D] {F : C ⥤ D}
     (hF : F.FullyFaithful) {X Y : C} : Nonempty (F.obj X ≅ F.obj Y) ↔ Nonempty (X ≅ Y) :=
   hF.isoEquiv.nonempty_congr.symm
+
+section PreimageIso
+
+variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.Full] [F.Faithful] {X Y Z : C}
+
+/-- The preimage of an identity isomorphism under a full and faithful functor is the identity. -/
+@[simp]
+theorem preimageIso_refl : F.preimageIso (Iso.refl (F.obj X)) = Iso.refl X :=
+  Iso.ext preimage_id
+
+/-- Preimages of isomorphisms under a full and faithful functor are compatible with inverses. -/
+@[simp]
+theorem preimageIso_symm (e : F.obj X ≅ F.obj Y) :
+    F.preimageIso e.symm = (F.preimageIso e).symm :=
+  Iso.ext <| by simp
+
+/-- Preimages of isomorphisms under a full and faithful functor are compatible with composition. -/
+@[simp]
+theorem preimageIso_trans (e : F.obj X ≅ F.obj Y) (e' : F.obj Y ≅ F.obj Z) :
+    F.preimageIso (e ≪≫ e') = F.preimageIso e ≪≫ F.preimageIso e' :=
+  Iso.ext <| by simp
+
+end PreimageIso
 
 end CategoryTheory.Functor
 

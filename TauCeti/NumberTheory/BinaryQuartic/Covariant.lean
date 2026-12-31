@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.BinaryQuartic.Action
-public import TauCeti.RingTheory.LocalRing.Hessian
+public import TauCeti.RingTheory.Derivation.Hessian
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.BinaryQuartic.Dehomogenize
 import Mathlib.Tactic.FinCases
