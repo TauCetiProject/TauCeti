@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.DegreeOne
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -42,6 +43,8 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
   Kummer class.
 * `TauCeti.explicitCoeff1_tateTwistProj_padicTateTwistKummerMap`: the reduction of the adic
   Kummer class to level `ℓʳ` is the Kummer class.
+* `TauCeti.H1_padicTateTwist_ext`, `TauCeti.exists_forall_explicitCoeff1_tateTwistProj_eq`:
+  `H¹(G_K, ℤ_ℓ(1))` is the inverse limit of the groups `H¹(G_K, μ_{ℓʳ})` along the power maps.
 * `TauCeti.exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk`: the adic Kummer class of an
   `ℓʳ`-th root of unity, computed from a lift to `ℤ_ℓ(1)`.
 * `TauCeti.explicitMap1_padicTateTwistKummerMap`: the pullback of the adic Kummer class of `a ∈ Kˣ`
@@ -118,6 +121,88 @@ theorem tateTwistProj_apply (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure 
 theorem continuous_tateTwistProj (r : ℕ) : Continuous (tateTwistProj ℓ K r) :=
   (PadicTateTwist.isLocallyConstant_proj r).continuous.congr fun x ↦
     (tateTwistProj_apply r x).symm
+
+/-- For `ℓ = 0` the transition maps of the Tate module are zero, and hence so are its
+projections. -/
+private theorem padicTateTwist_zero_proj_eq_zero (r : ℕ)
+    (x : PadicTateTwist 0 (SeparableClosure K)) : PadicTateTwist.proj r x = 0 := by
+  refine Additive.toMul.injective (Subtype.ext ?_)
+  rw [PadicTateTwist.coe_proj, TateModule.coe_proj_eq_pow_sub_nsmul x r.le_succ,
+    Nat.succ_sub le_rfl, Nat.sub_self, pow_one, zero_nsmul]
+  rfl
+
+/-- The projections `ℤ_ℓ(1) → μ_{ℓʳ}` are compatible with the power maps `μ_{ℓˢ} → μ_{ℓʳ}`,
+`ζ ↦ ζ ^ (ℓˢ / ℓʳ)`, for `r ≤ s`. -/
+@[simp]
+theorem kummerCoeffPow_padicTateTwist_proj {r s : ℕ} (h : r ≤ s)
+    (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    kummerCoeffPow K (pow_dvd_pow ℓ h) (PadicTateTwist.proj s x) = PadicTateTwist.proj r x := by
+  obtain rfl | hℓ := ℓ.eq_zero_or_pos
+  · rw [padicTateTwist_zero_proj_eq_zero, padicTateTwist_zero_proj_eq_zero, map_zero]
+  refine Additive.toMul.injective (Subtype.ext ?_)
+  rw [coe_toMul_kummerCoeffPow, Nat.pow_div h hℓ, PadicTateTwist.coe_proj,
+    PadicTateTwist.coe_proj, TateModule.coe_proj_eq_pow_sub_nsmul x h, toMul_nsmul]
+
+/-- **The projection `ℤ_ℓ(1) → μ_{ℓʳ}` is surjective.** It is not necessary that `ℓ` is prime or
+invertible in `K`, but the statement fails for `ℓ = 0`. -/
+theorem tateTwistProj_surjective [NeZero ℓ] (r : ℕ) :
+    Function.Surjective (tateTwistProj ℓ K r) := by
+  have h (n : ℕ) : Function.Surjective (tateModuleTransition ℓ (UnitsCoeff K) n) := fun y ↦ by
+    obtain ⟨z, hz⟩ := kummerCoeffPow_surjective (K := K) (pow_dvd_pow ℓ n.le_succ)
+      (PadicTateTwist.levelAddEquivRootsOfUnity n y)
+    refine ⟨(PadicTateTwist.levelAddEquivRootsOfUnity (n + 1)).symm z, Subtype.ext ?_⟩
+    rw [tateModuleTransition_apply, PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
+      ← (PadicTateTwist.levelAddEquivRootsOfUnity n).symm_apply_apply y, ← hz,
+      PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, coe_toMul_kummerCoeffPow,
+      Nat.pow_div n.le_succ (NeZero.pos ℓ), Nat.succ_sub le_rfl, Nat.sub_self, pow_one, ofMul_pow]
+  intro ζ
+  obtain ⟨x, hx⟩ := TateModule.proj_surjective h r
+    ((PadicTateTwist.levelAddEquivRootsOfUnity r).symm ζ)
+  exact ⟨x, by rw [tateTwistProj_apply, PadicTateTwist.proj_def, hx, AddEquiv.apply_symm_apply]⟩
+
+/-- **The first cohomology of `ℤ_ℓ(1)` is detected at finite level**: a class in `H¹(G_K, ℤ_ℓ(1))`
+is determined by its images in the groups `H¹(G_K, μ_{ℓʳ})`. -/
+theorem H1_padicTateTwist_ext {x y : H1 (AbsoluteGaloisGroup K)
+      (PadicTateTwist ℓ (SeparableClosure K))}
+    (h : ∀ r, explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) x =
+      explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) y) : x = y := by
+  obtain rfl | hℓ := eq_or_ne ℓ 0
+  · have : Subsingleton (PadicTateTwist 0 (SeparableClosure K)) := ⟨fun a b ↦
+      PadicTateTwist.ext fun r ↦ by
+        rw [padicTateTwist_zero_proj_eq_zero, padicTateTwist_zero_proj_eq_zero]⟩
+    exact Subsingleton.elim x y
+  have : NeZero ℓ := ⟨hℓ⟩
+  refine sub_eq_zero.1 <| H1.eq_zero_of_forall_explicitCoeff1_eq_zero (tateTwistProj ℓ K)
+    continuous_tateTwistProj tateTwistProj_surjective ?_
+    (fun _ h0 ↦ PadicTateTwist.ext fun r ↦ (h0 r).trans (map_zero _).symm)
+    fun r ↦ by rw [map_sub, h, sub_self]
+  exact Antitone.directed_ge fun r s hrs z hz ↦ by
+    rw [AddMonoidHom.mem_ker, DistribMulActionHom.coe_fn_coe, tateTwistProj_apply] at hz ⊢
+    rw [← kummerCoeffPow_padicTateTwist_proj hrs, hz, map_zero]
+
+/-- **Compatible classes at the levels `ℓʳ` come from `ℤ_ℓ(1)`**: a sequence of classes in the
+groups `H¹(G_K, μ_{ℓʳ})` that is compatible with the power maps `μ_{ℓʳ⁺¹} → μ_{ℓʳ}` is the sequence
+of images of a class in `H¹(G_K, ℤ_ℓ(1))`, which is unique by `TauCeti.H1_padicTateTwist_ext`. -/
+theorem exists_forall_explicitCoeff1_tateTwistProj_eq
+    (x : ∀ r, H1 (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r)))
+    (hx : ∀ r, explicitCoeff1 _ _ (kummerCoeffPow K (pow_dvd_pow ℓ r.le_succ))
+      continuous_of_discreteTopology (x (r + 1)) = x r) :
+    ∃ y, ∀ r, explicitCoeff1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
+      (tateTwistProj ℓ K r) (continuous_tateTwistProj r) y = x r := by
+  obtain rfl | hℓ := eq_or_ne ℓ 0
+  · refine ⟨0, fun r ↦ ?_⟩
+    rw [map_zero, ← hx r, explicitCoeff1_eq_zero, zero_apply]
+    exact fun ζ ↦ Additive.toMul.injective <| Subtype.ext <| by
+      have h0 : 0 ^ (r + 1) / 0 ^ r = 0 := by rw [zero_pow r.succ_ne_zero, Nat.zero_div]
+      rw [coe_toMul_kummerCoeffPow, h0, pow_zero]
+      rfl
+  have : NeZero ℓ := ⟨hℓ⟩
+  exact H1.exists_forall_explicitCoeff1_eq (tateTwistProj ℓ K) continuous_tateTwistProj
+    tateTwistProj_surjective (fun r ↦ kummerCoeffPow K (pow_dvd_pow ℓ r.le_succ))
+    (fun r y ↦ by
+      simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwist_proj r.le_succ y)
+    (fun _ ↦ continuous_of_discreteTopology)
+    (fun _ h0 ↦ PadicTateTwist.ext fun r ↦ (h0 r).trans (map_zero _).symm) x hx
 
 /-- **The adic Kummer class reduces to the Kummer class** of every level `ℓʳ`. -/
 theorem explicitCoeff1_tateTwistProj_padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) (r : ℕ)

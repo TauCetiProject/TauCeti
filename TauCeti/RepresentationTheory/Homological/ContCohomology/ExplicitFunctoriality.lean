@@ -50,8 +50,9 @@ to additive equivalences on explicit `H¹` and `H²`, and `explicitCoeff1_biject
 `explicitCoeff2_bijective` record that a bijective equivariant homomorphism of discrete coefficient
 modules induces bijections, and `explicitCoeff1_explicitCoeff1_eq_zero` that coefficient maps
 with zero composite compose to zero on `H¹`. The lemma `explicitCoeff1_eq_zero_iff` tests
-whether the image of a cocycle is a coboundary, and `explicitCoeff1_rightInverse` shows that
-a coefficient-map right inverse induces a right inverse on `H¹`.
+whether the image of a cocycle is a coboundary, `exists_mk_eq_of_explicitCoeff1_eq` lifts a cocycle
+along a surjective coefficient map when its class lifts, and `explicitCoeff1_rightInverse` shows
+that a coefficient-map right inverse induces a right inverse on `H¹`.
 The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
 `explicitCoeff1_eq_zero` and `explicitCoeff2_eq_zero` those that vanish on the coefficients, with
@@ -936,6 +937,28 @@ theorem explicitCoeff1_eq_zero_iff {N : Type uN} [AddCommGroup N] [TopologicalSp
   · rintro ⟨n, hn⟩
     exact mem_B1_iff.2 ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N
       (ContinuousMonoidHom.id G) (f : M →+ N) hf (fun g m => f.map_smul g m) c g).symm⟩
+
+variable {G M} in
+/-- **Cocycles lift along a surjective coefficient map once their classes do**: if `f : M → N` is
+surjective and the class of a cocycle `c` with values in `N` is the image of `x ∈ H¹(G, M)`, then
+`x` is represented by a cocycle `d` with `f ∘ d = c`. -/
+theorem exists_mk_eq_of_explicitCoeff1_eq {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    {f : M →+[G] N} {hf : Continuous f} (hsurj : Function.Surjective f) {x : H1 G M}
+    {c : Z1 G N} (h : explicitCoeff1 G M f hf x = c) :
+    ∃ d : Z1 G M, (d : H1 G M) = x ∧ ∀ g, f ((d : G → M) g) = (c : G → N) g := by
+  induction x using QuotientAddGroup.induction_on with
+  | H d =>
+    rw [explicitCoeff1_mk, H1pi_eq_iff, mem_B1_iff] at h
+    obtain ⟨n, hn⟩ := h
+    obtain ⟨m, rfl⟩ := hsurj n
+    refine ⟨d - ⟨d0 G M m, B1_le_Z1 _ _ (d0_mem_B1 m)⟩, ?_, fun g ↦ ?_⟩
+    · rw [H1pi_eq_iff]
+      simpa using neg_mem (d0_mem_B1 (G := G) m)
+    · have hg : g • f m - f m = f ((d : G → M) g) - (c : G → N) g :=
+        (hn g).trans (congrArg (· - (c : G → N) g) (cocyclesMap1_apply ..))
+      simp only [AddSubgroupClass.coe_sub, Pi.sub_apply, d0_apply, map_sub, map_smul, hg,
+        sub_sub_cancel]
 
 /-- A coefficient map on explicit `H¹` is the compatible-pair pullback along the identity of the
 group, the degree-one counterpart of
