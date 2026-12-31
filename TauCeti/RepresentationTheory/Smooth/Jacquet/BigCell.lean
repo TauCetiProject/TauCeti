@@ -330,8 +330,8 @@ theorem normalizedBigCellHom_app_hom_hom_apply (W : SmoothRep.{max v w'} A M) (x
           ((resFunctor A φ).obj W)) h hUN ho hc x) := by
   rw [normalizedBigCellHom_def]
   -- The components of the inverses of `rightUnitor` and `twistOneIso` are the identity of the
-  -- module of `W`. The modules of the functors in between agree with it only after unfolding `resFunctor`
-  -- and `twist`, so this reduction is left to unfolding and not done by `rw`.
+  -- module of `W`. The modules of the functors in between agree with it only after unfolding
+  -- `resFunctor` and `twist`, so this reduction is left to unfolding and not done by `rw`.
   exact twistedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod
     ((Units.val_pow_eq_pow_val r 2).trans hr) (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)
       α hα isSmoothCharacter_one (one_apply_mul_modulusChar_eq ι hP hq hmod α hinv) W x
