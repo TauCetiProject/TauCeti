@@ -78,26 +78,9 @@ theorem leftAdjointBimoduleLinear_mixed_naturality [LeftRigidCategory C]
     {d d' : D} (g : d ⟶ d') (m : M) :
     letI := adj.leftAdjointBimoduleLinear (C := C) (D := D)
     F.map (Prod.mkHom f g.mop ⊵ₗ m) ≫ δₗ F (c', MonoidalOpposite.mop d') m =
-      δₗ F (c, MonoidalOpposite.mop d) m ≫ Prod.mkHom f g.mop ⊵ₗ F.obj m :=
-  by
-    let := adj.leftAdjointBimoduleLinear (C := C) (D := D)
-    exact δₗ_naturality_left F (Prod.mkHom f g.mop) m
-
-/-- The first triangle identity after equipping the left adjoint and its unit and counit with
-their bimodule structures. -/
-theorem leftAdjointBimodule_left_triangle [LeftRigidCategory C] [RightRigidCategory D]
-    [G.LaxLeftLinear (C × Dᴹᵒᵖ)] (m : M) :
-    letI := adj.leftAdjointBimoduleLinear (C := C) (D := D)
-    F.map (adj.unit.app m) ≫ adj.counit.app (F.obj m) = 𝟙 (F.obj m) :=
-  adj.left_triangle_components m
-
-/-- The second triangle identity after equipping the left adjoint and its unit and counit with
-their bimodule structures. -/
-theorem leftAdjointBimodule_right_triangle [LeftRigidCategory C] [RightRigidCategory D]
-    [G.LaxLeftLinear (C × Dᴹᵒᵖ)] (n : N) :
-    letI := adj.leftAdjointBimoduleLinear (C := C) (D := D)
-    adj.unit.app (G.obj n) ≫ G.map (adj.counit.app n) = 𝟙 (G.obj n) :=
-  adj.right_triangle_components n
+      δₗ F (c, MonoidalOpposite.mop d) m ≫ Prod.mkHom f g.mop ⊵ₗ F.obj m := by
+  let := adj.leftAdjointBimoduleLinear (C := C) (D := D)
+  exact δₗ_naturality_left F (Prod.mkHom f g.mop) m
 
 /-- A right adjoint to an oplax bimodule functor is a bimodule functor when the two factors have
 the one-sided duals making `C × Dᴹᵒᵖ` right rigid. -/
@@ -130,21 +113,19 @@ right-adjoint bimodule structure. -/
 theorem isBimodule_unit_rightAdjoint [RightRigidCategory C] [LeftRigidCategory D]
     [F.LeftLinear (C × Dᴹᵒᵖ)] :
     letI := adj.rightAdjointBimoduleLinear (C := C) (D := D)
-    NatTrans.IsLeftLinear adj.unit (C × Dᴹᵒᵖ) :=
-  by
-    let := adj.rightAdjointBimoduleLinear (C := C) (D := D)
-    rw [adj.rightAdjointLeftLinear_toLaxLeftLinear (C := C × Dᴹᵒᵖ)]
-    exact adj.isLeftLinear_unit (C × Dᴹᵒᵖ)
+    NatTrans.IsLeftLinear adj.unit (C × Dᴹᵒᵖ) := by
+  let := adj.rightAdjointBimoduleLinear (C := C) (D := D)
+  rw [adj.rightAdjointLeftLinear_toLaxLeftLinear (C := C × Dᴹᵒᵖ)]
+  exact adj.isLeftLinear_unit (C × Dᴹᵒᵖ)
 
 /-- When the original functor is already bimodule-linear, the counit is equivariant for the
 right-adjoint bimodule structure. -/
 theorem isBimodule_counit_rightAdjoint [RightRigidCategory C] [LeftRigidCategory D]
     [F.LeftLinear (C × Dᴹᵒᵖ)] :
     letI := adj.rightAdjointBimoduleLinear (C := C) (D := D)
-    NatTrans.IsLeftLinear adj.counit (C × Dᴹᵒᵖ) :=
-  by
-    let := adj.rightAdjointBimoduleLinear (C := C) (D := D)
-    rw [adj.rightAdjointLeftLinear_toLaxLeftLinear (C := C × Dᴹᵒᵖ)]
-    exact adj.isLeftLinear_counit (C × Dᴹᵒᵖ)
+    NatTrans.IsLeftLinear adj.counit (C × Dᴹᵒᵖ) := by
+  let := adj.rightAdjointBimoduleLinear (C := C) (D := D)
+  rw [adj.rightAdjointLeftLinear_toLaxLeftLinear (C := C × Dᴹᵒᵖ)]
+  exact adj.isLeftLinear_counit (C × Dᴹᵒᵖ)
 
 end CategoryTheory.Adjunction

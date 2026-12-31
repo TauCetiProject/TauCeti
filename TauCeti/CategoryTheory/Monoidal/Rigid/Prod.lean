@@ -61,13 +61,15 @@ instance hasLeftDualProd (X : C₁ × C₂) [HasLeftDual X.1] [HasLeftDual X.2] 
   leftDual := (ᘁX.1, ᘁX.2)
   exact := ExactPairing.prod
 
-instance [RightRigidCategory C₁] [RightRigidCategory C₂] : RightRigidCategory (C₁ × C₂) where
+instance rightRigidCategoryProd [RightRigidCategory C₁] [RightRigidCategory C₂] :
+    RightRigidCategory (C₁ × C₂) where
   rightDual _ := inferInstance
 
-instance [LeftRigidCategory C₁] [LeftRigidCategory C₂] : LeftRigidCategory (C₁ × C₂) where
+instance leftRigidCategoryProd [LeftRigidCategory C₁] [LeftRigidCategory C₂] :
+    LeftRigidCategory (C₁ × C₂) where
   leftDual _ := inferInstance
 
-instance [RigidCategory C₁] [RigidCategory C₂] : RigidCategory (C₁ × C₂) where
+instance rigidCategoryProd [RigidCategory C₁] [RigidCategory C₂] : RigidCategory (C₁ × C₂) where
 
 /-- The first projection carries a componentwise exact pairing to its first component. -/
 @[simp] theorem Prod.fst_mapExactPairing_eq {X₁ Y₁ : C₁} {X₂ Y₂ : C₂}
