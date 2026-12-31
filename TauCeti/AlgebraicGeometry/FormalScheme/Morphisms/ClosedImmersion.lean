@@ -125,8 +125,7 @@ instance (priority := 900) of_isIso (f : X ⟶ Y) [IsIso f] : IsClosedImmersion 
   stalkMap_surjective x := (stalkMap_bijective_of_isOpenImmersion f x).2
   isFiniteType_ker := by
     rw [IdealSheafData.ker_eq_bot_of_isIso]
-    exact (SheafOfModules.Submodule.isFiniteType_iff_exists_finite_stalkIdeal_eq_span
-      (R := Y.sheaf)).mpr fun _ ↦ ⟨⊤, trivial, ∅, Set.finite_empty, fun y _ ↦ by simp⟩
+    exact SheafOfModules.Submodule.isFiniteType_bot (R := Y.sheaf)
 
 /-- The identity is a closed immersion. -/
 instance id (X : FormalScheme.{u}) : IsClosedImmersion (𝟙 X) := .of_isIso _
