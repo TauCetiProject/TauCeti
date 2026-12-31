@@ -9,6 +9,9 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.RingTheory.Nilpotent.Exp
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Truncated matrix exponential series over coefficient algebras
@@ -18,7 +21,8 @@ It is defined over any commutative algebra of the base field, including polynomi
 dual numbers, without assuming that `A` is nilpotent. `AlgHom.map_expSeries` gives its
 naturality under change of coefficients, and `Matrix.expSeries_inr` computes its value at a
 purely infinitesimal dual number. These formulas let polynomial matrix families be evaluated
-and differentiated algebraically.
+and differentiated algebraically. For a nilpotent matrix, `Matrix.expSeries_mul` gives the
+additive parameter law.
 -/
 
 public section
@@ -77,6 +81,53 @@ theorem expSeries_inr {d : ℕ} (hd : 2 ≤ d) (A : Matrix ι ι K) (c : K) :
     ext i j : 1
     simp
 
-end ExpSeries
+/-- The truncated exponential series is `∑ m < ell, (z ^ m / m!) • N ^ m`. -/
+theorem expSeries_eq_sum_div (N : Matrix ι ι K) (ell : ℕ) (z : K) :
+    expSeries N ell z = ∑ m ∈ Finset.range ell, (z ^ m / m.factorial) • N ^ m := by
+  simp [expSeries_def, div_eq_mul_inv]
 
+/-- With a positive truncation bound, the truncated exponential series of the zero matrix is the
+identity over every coefficient algebra. -/
+@[simp]
+theorem expSeries_zero_left {S : Type*} [CommRing S] [Algebra K S]
+    {ell : ℕ} (hell : 0 < ell) (z : S) :
+    expSeries (0 : Matrix ι ι K) ell z = 1 := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hell.ne'
+  rw [expSeries_def, Finset.sum_range_succ', Finset.sum_eq_zero, zero_add]
+  · simp
+  · intro m _
+    simp
+
+variable [CharZero K]
+
+/-- A nilpotence bound identifies the truncated series with the finite nilpotent exponential
+in any commutative coefficient algebra. -/
+theorem expSeries_eq_isNilpotent_exp {S : Type*} [CommRing S] [Algebra K S]
+    (N : Matrix ι ι K) (ell : ℕ) (z : S) (hN : N ^ ell = 0) :
+    let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+    expSeries N ell z = IsNilpotent.exp (z • N.map (algebraMap K S)) := by
+  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+  dsimp only
+  have hpow : (z • N.map (algebraMap K S)) ^ ell = 0 := by
+    rw [smul_pow, ← RingHom.mapMatrix_apply, ← map_pow, hN, map_zero, smul_zero]
+  rw [expSeries_def, IsNilpotent.exp_eq_sum hpow]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [smul_pow, ← algebraMap_smul S ((m.factorial : ℚ)⁻¹), smul_smul,
+    Algebra.compHom_algebraMap_apply, map_inv₀ (algebraMap ℚ K),
+    map_natCast (algebraMap ℚ K), mul_comm]
+
+/-- Under a nilpotence bound, multiplication of two truncated exponentials adds their parameters
+in any commutative coefficient algebra. -/
+theorem expSeries_mul {S : Type*} [CommRing S] [Algebra K S]
+    (N : Matrix ι ι K) (ell : ℕ) (z w : S) (hN : N ^ ell = 0) :
+    expSeries N ell z * expSeries N ell w = expSeries N ell (z + w) := by
+  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+  have hmap : N.map (algebraMap K S) ^ ell = 0 := by
+    rw [← RingHom.mapMatrix_apply, ← map_pow, hN, map_zero]
+  rw [expSeries_eq_isNilpotent_exp N ell z hN,
+    expSeries_eq_isNilpotent_exp N ell w hN,
+    expSeries_eq_isNilpotent_exp N ell (z + w) hN]
+  exact (IsNilpotent.exp_add_smul ⟨ell, hmap⟩ z w).symm
+
+end ExpSeries
 end Matrix

@@ -86,38 +86,18 @@ theorem gaussHypergeometric_cubic_15_8_31 {a z : ℂ} (h : ∀ k : ℕ, 4 * a + 
       linarith
     · simp only [neg_re, sub_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
       linarith
-  have hL : AnalyticOnNhd ℂ (gaussHypergeometric (3 * a) (3 * a + 1 / 2) (4 * a + 2 / 3)) U :=
-    fun w hw => analyticOnNhd_gaussHypergeometric _ _ _ w (hU w hw).1
-  have hR : AnalyticOnNhd ℂ (fun w => (1 - 9 / 8 * w) ^ (-(2 * a)) *
-      gaussHypergeometric a (a + 1 / 2) (2 * a + 5 / 6)
-        (27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2)) U := by
-    intro w hw
-    refine ((analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).cpow analyticAt_const
-      (hU w hw).2.1).mul ?_
-    exact (analyticOnNhd_gaussHypergeometric _ _ _ _
-      (one_sub_twenty_seven_mul_sq_mul_div_mem_slitPlane (hmem.mp hw))).comp
-        (f := fun w : ℂ => 27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2)
-        (by fun_prop (disch := exact pow_ne_zero 2 (hU w hw).2.2))
-  -- Near `0` both Gauss functions are given by their series.
-  have hcont : ContinuousAt (fun w : ℂ => 27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2) 0 := by
-    fun_prop (disch := norm_num)
-  have hlim := hcont.tendsto
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_mul,
-    zero_div] at hlim
-  have hev : gaussHypergeometric (3 * a) (3 * a + 1 / 2) (4 * a + 2 / 3) =ᶠ[𝓝 0]
-      fun w => (1 - 9 / 8 * w) ^ (-(2 * a)) * gaussHypergeometric a (a + 1 / 2) (2 * a + 5 / 6)
-        (27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2) := by
-    filter_upwards [TauCeti.ordinaryHypergeometric_cubic_15_8_31_eventuallyEq ha,
-      gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-        (3 * a) (3 * a + 1 / 2) h (z := 0) (by simp),
-      (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-        a (a + 1 / 2) h' (z := 0) (by simp)).comp_tendsto
-          hlim] with w hw h1 h2
-    simp only [Function.comp_apply] at h2
-    rw [h1, h2, hw]
-  have h0 : (0 : ℂ) ∈ U := by norm_num [U]
-  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hL hR
-    (convex_halfSpace_re_lt _).isPreconnected h0 hev (hmem.mpr hz)
+  refine gaussHypergeometric_transform_of_eventuallyEq
+    (p := fun w => (1 - 9 / 8 * w) ^ (-(2 * a)))
+    (φ := fun w => 27 * w ^ 2 * (w - 1) / (9 * w - 8) ^ 2)
+    h h' (convex_halfSpace_re_lt (8 / 9)).isPreconnected (by norm_num) hz
+    (fun w hw => (hU w hw).1)
+    (fun _ hw => one_sub_twenty_seven_mul_sq_mul_div_mem_slitPlane hw) ?_ ?_ (by simp) ?_
+  · exact fun w hw =>
+      (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).cpow analyticAt_const
+        (hU w hw).2.1
+  · intro w hw
+    fun_prop (disch := exact pow_ne_zero 2 (hU w hw).2.2)
+  · exact TauCeti.ordinaryHypergeometric_cubic_15_8_31_eventuallyEq ha
 
 /-- **Ramanujan's cubic transformation** (DLMF 15.8.33) for the principal branch: on the lens
 `|z − 1/4 − (√3/4) i| < √3/2`, `|z − 1/4 + (√3/4) i| < √3/2`, which is the set where

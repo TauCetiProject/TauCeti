@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Elementary
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.MapNorm
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 
 /-!
 # The `S_p` norm of a Schur multiplier
@@ -27,7 +29,9 @@ unchanged when `M` is changed on a null set.
   `TauCeti.schurMultiplierNorm_smul`, `TauCeti.schurMultiplierNorm_add_le`,
   `TauCeti.schurMultiplierNorm_eq_zero_iff`), and
   `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p` in `[0, ∞]` with no exception
-  (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`.
+  (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`. A nonzero idempotent
+  symbol therefore has `‖S_M‖_p ≥ 1`
+  (`TauCeti.one_le_schurMultiplierNorm_of_isIdempotentElem`).
 * At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
   (`TauCeti.schurMultiplierNorm_two`).
 * The norm is also the supremum of `‖S_M(A)‖_p` over finite-rank `A` with `‖A‖_p ≤ 1`
@@ -35,7 +39,9 @@ unchanged when `M` is changed on a null set.
   supremum of `‖T_{M k}‖_p` over `k ∈ L²(μ ⊗ ν)` with `‖T_k‖_p ≤ 1`
   (`MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_integralOperatorL2`).
 * An elementary symbol `(x, y) ↦ f x * g y` has `‖S_{f ⊗ g}‖_p ≤ ‖f‖_∞ ‖g‖_∞` for every `p`
-  (`MeasureTheory.Lp.schurMultiplierNorm_prodMul_le`), since `S_{f ⊗ g}(A) = D_f A D_g`.
+  (`MeasureTheory.Lp.schurMultiplierNorm_prodMul_le`), since `S_{f ⊗ g}(A) = D_f A D_g`. The
+  indicator of a rectangle `s ×ˢ t` with `μ s ≠ 0` and `ν t ≠ 0` has norm `1`
+  (`TauCeti.schurMultiplierNorm_linftyIndicator_prod`).
 * When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
   `p` (`TauCeti.schurMultiplierNorm_smul_one`); in particular `‖S_1‖_p = 1`
   (`TauCeti.schurMultiplierNorm_one`). On the zero space every norm is `0`
@@ -143,6 +149,16 @@ theorem schurMultiplierNorm_mul_ne_top {M N : Lp 𝕜 ∞ (μ.prod ν)}
     schurMultiplierNorm p (M * N) ≠ ∞ :=
   ne_top_of_le_ne_top (ENNReal.mul_ne_top hM hN) (schurMultiplierNorm_mul_le M N)
 
+/-- **Idempotent symbols.** The Schur multiplier of a nonzero idempotent symbol, such as an
+indicator function, has `‖S_M‖_p ≥ 1`: `‖S_M‖_p = ‖S_{M M}‖_p ≤ ‖S_M‖_p²`. -/
+theorem one_le_schurMultiplierNorm_of_isIdempotentElem {M : Lp 𝕜 ∞ (μ.prod ν)}
+    (h : IsIdempotentElem M) (hM : M ≠ 0) : 1 ≤ schurMultiplierNorm p M := by
+  by_cases htop : schurMultiplierNorm p M = ∞
+  · simp [htop]
+  have hle := schurMultiplierNorm_mul_le (p := p) M M
+  rw [h.eq] at hle
+  exact ENNReal.one_le_of_le_mul_left (by simpa using hM) htop hle
+
 /-- The constant symbol `1` has finite `S_p` norm. -/
 theorem schurMultiplierNorm_one_ne_top : schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod ν)) ≠ ∞ := by
   rw [schurMultiplierNorm_def, schurMultiplierOperator_one]
@@ -197,6 +213,18 @@ theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_prodMul_ne_top (f : Lp 𝕜 
     (g : Lp 𝕜 ∞ ν) : schurMultiplierNorm p (prodMul f g) ≠ ∞ :=
   ne_top_of_le_ne_top (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top)
     (schurMultiplierNorm_prodMul_le f g)
+
+/-- **Compressions.** The indicator of a rectangle `s ×ˢ t` with `μ s ≠ 0` and `ν t ≠ 0`, the symbol
+of the compression `A ↦ 1_s A 1_t`, has `‖S_{1_{s ×ˢ t}}‖_p = 1` for every `p`. -/
+theorem schurMultiplierNorm_linftyIndicator_prod {s : Set α} {t : Set β} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hμs : μ s ≠ 0) (hνt : ν t ≠ 0) :
+    schurMultiplierNorm p (linftyIndicator (μ.prod ν) 𝕜 (s ×ˢ t) (hs.prod ht)) = 1 := by
+  refine le_antisymm ?_ (one_le_schurMultiplierNorm_of_isIdempotentElem
+    (isIdempotentElem_linftyIndicator _) (by simp [linftyIndicator_eq_zero_iff, hμs, hνt]))
+  rw [← prodMul_linftyIndicator hs ht]
+  refine (schurMultiplierNorm_prodMul_le _ _).trans (mul_le_one ?_ ?_) <;>
+    rw [← ofReal_norm, ENNReal.ofReal_le_one] <;>
+    exact (norm_linftyIndicator_le _).trans_eq norm_one
 
 /-- On the zero space every Schur multiplier has `‖S_M‖_p = 0`. -/
 theorem schurMultiplierNorm_of_subsingleton

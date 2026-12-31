@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.Lie.KacMoody.Triangular
 public import TauCeti.Algebra.Lie.Subalgebra.LieSpan
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Lattice
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Lie.Graded.Supported
 import TauCeti.Algebra.Lie.Weights.Eigenvector

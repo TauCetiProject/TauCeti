@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Normed.Module.Connected
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Module.Ball
@@ -35,6 +36,8 @@ coincide. This uniqueness result and the corresponding filled-hull alternative a
 
 * `TauCeti.isPathConnected_ball_sdiff_closedBall` — an open annulus with positive outer radius
   larger than its inner radius is path-connected in a real normed space of dimension at least two.
+  `TauCeti.isPathConnected_normShell` is the case of the shell `TauCeti.normShell E a b` about the
+  origin.
 * `TauCeti.isPathConnected_compl_closedBall` — the exterior of a closed ball is path-connected in
   a real normed space of dimension at least two, and so preconnected
   (`TauCeti.isPreconnected_compl_closedBall`).
@@ -87,6 +90,14 @@ theorem isPathConnected_ball_sdiff_closedBall (h : 1 < Module.rank ℝ E) (x : E
     (fun _ ht ↦ hr.trans_lt ht.1) using 1
   ext w
   simp [dist_eq_norm, and_comm]
+
+/-- The open shell `{a < ‖x‖ < b}` is path-connected in a real normed space of dimension greater
+than one when `b` is positive and `a < b`. -/
+theorem isPathConnected_normShell (h : 1 < Module.rank ℝ E) {a b : ℝ} (hb : 0 < b) (hab : a < b) :
+    IsPathConnected (normShell E a b : Set E) := by
+  convert isPathConnected_ball_sdiff_closedBall h (0 : E) hb hab using 1
+  ext x
+  simp [and_comm]
 
 /-- **The exterior of a closed ball is path-connected** in a real normed space of dimension at
 least two. -/

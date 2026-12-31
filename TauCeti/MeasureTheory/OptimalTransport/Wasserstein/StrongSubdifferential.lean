@@ -334,7 +334,7 @@ theorem wassersteinStrongSubdifferential_subset_wassersteinSubdifferential_of_ab
   wassersteinStrongSubdifferential_subset_wassersteinSubdifferential fun ν _ hγ ↦ by
     obtain ⟨u, -, -, -, -, hgraph⟩ :=
       (isOptimalCoupling_norm_sub_sq_div_two_of_edist_rpow_two hγ).exists_eq_graphPlan_gradient hμ
-        (transportCost_norm_sub_sq_div_two_ne_top μ ν)
+        (μ.hasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top ν.hasFiniteMoment)
     exact ⟨_, (measurable_gradient _).aemeasurable, hgraph⟩
 
 section PotentialEnergy

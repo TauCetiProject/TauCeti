@@ -169,13 +169,12 @@ instance isStableUnderComposition : IsProperSpace.{u}.IsStableUnderComposition :
   ⟨fun _ _ hf hg ↦ hf.comp hg⟩
 
 /-- If `f ≫ g` is proper and `g` is a separated morphism of algebraic spaces, then `f` is proper
-(Stacks, Lemma 67.40.6 (04NX)). Of `G` and `H` only étale atlases are needed. -/
+(Stacks, Lemma 67.40.6 (04NX)). Only `G` needs an étale atlas. -/
 @[stacks 04NX]
-theorem of_comp (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b)
-    (hH : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ H), EtaleAtlas c) {f : F ⟶ G} {g : G ⟶ H}
-    (hfg : IsProperSpace (f ≫ g)) (hg : IsSeparatedSpace g) : IsProperSpace f :=
+theorem of_comp (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) {f : F ⟶ G}
+    {g : G ⟶ H} (hfg : IsProperSpace (f ≫ g)) (hg : IsSeparatedSpace g) : IsProperSpace f :=
   isProperSpace_iff.2 ⟨hfg.isSeparatedSpace.of_comp,
-    hfg.locallyOfFiniteTypeSpace.of_comp hfg.exists_etaleAtlas hG hH,
+    hfg.locallyOfFiniteTypeSpace.of_comp hG,
     hfg.quasiCompactSpace.of_comp_of_exists_etaleAtlas_pullback hg.isQuasiSeparatedSpace
       fun T _ t ↦ (hfg.pullback_snd ⟨T, 𝟙 _, .of_isIso _⟩ t).exists_etaleAtlas,
     hfg.universallyClosedSpace.of_comp hg⟩
