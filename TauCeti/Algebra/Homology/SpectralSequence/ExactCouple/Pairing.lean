@@ -57,44 +57,12 @@ section Elements
 
 variable (X : ExactCouple (ModuleCat.{v} R) a b c)
 
-private lemma apply_eq_of_comp {A B D : ModuleCat.{v} R} {f : A ⟶ B} {g : B ⟶ D} {k : A ⟶ D}
-    (h : f ≫ g = k) (x : A) : g.hom (f.hom x) = k.hom x :=
-  congrArg (fun m : A ⟶ D ↦ m.hom x) h
-
-@[simp] private lemma j_i_apply {x y z : κ} (hxy : x + a = y) (hyz : y + b = z) (w : X.D x) :
-    (X.j hyz).hom ((X.i hxy).hom w) = 0 :=
-  apply_eq_of_comp (X.i_comp_j hxy hyz) w
-
-@[simp] private lemma i_k_apply {x y z : κ} (hxy : x + c = y) (hyz : y + a = z) (w : X.E x) :
-    (X.i hyz).hom ((X.k hxy).hom w) = 0 :=
-  apply_eq_of_comp (X.k_comp_i hxy hyz) w
-
-private lemma j_iPow_succ_apply (n : ℕ) {w x y : κ} (hwx : w + (n + 1) • a = x)
-    (hxy : x + b = y) (v : X.D w) : (X.j hxy).hom ((X.iPow (n + 1) hwx).hom v) = 0 :=
-  apply_eq_of_comp (X.iPow_succ_comp_j n hwx hxy) v
-
-private lemma iPow_succ_apply' (n : ℕ) {w x y : κ} (hwy : w + (n + 1) • a = y)
-    (hwx : w + a = x) (hxy : x + n • a = y) (v : X.D w) :
-    (X.iPow (n + 1) hwy).hom v = (X.iPow n hxy).hom ((X.i hwx).hom v) :=
-  (apply_eq_of_comp (X.iPow_succ' n hwy hwx hxy).symm v).symm
-
-private lemma iPow_succ_k_apply (n : ℕ) {w x y : κ} (hwx : w + c = x)
-    (hxy : x + (n + 1) • a = y) (v : X.E w) :
-    (X.iPow (n + 1) hxy).hom ((X.k hwx).hom v) = 0 :=
-  apply_eq_of_comp (X.k_comp_iPow_succ n hwx hxy) v
-
 private lemma derivedDι_injective (y : κ) : Function.Injective (X.derivedDι y).hom :=
   (ModuleCat.mono_iff_injective _).1 inferInstance
 
 private lemma toDerivedD_surjective {x y : κ} (h : x + a = y) :
     Function.Surjective (X.toDerivedD h).hom :=
   (ModuleCat.epi_iff_surjective _).1 inferInstance
-
-private lemma derived_iPow_ι (b' : κ) (hb : b' + a = b) (n : ℕ) {x y : κ}
-    (h : x + n • a = y) (v : (X.derived b' hb).D x) :
-    (X.derivedDι y).hom (((X.derived b' hb).iPow n h).hom v) =
-      (X.iPow n h).hom ((X.derivedDι x).hom v) :=
-  apply_eq_of_comp (X.derived_iPow_comp_derivedDι b' hb n h) v
 
 /-! ### Classes of cycles in the derived couple -/
 
@@ -104,23 +72,11 @@ def derivedClass (p : κ) :
   (X.shortComplex p).moduleCatHomologyIso.inv.hom ∘ₗ
     (X.shortComplex p).moduleCatLeftHomologyData.π.hom
 
-/-- The class of a categorical cycle is its image under the projection to homology. -/
-lemma derivedClass_eq_homologyπ (p : κ) (z : (X.shortComplex p).cycles)
-    (hz : (X.shortComplex p).iCycles.hom z ∈ LinearMap.ker (X.shortComplex p).g.hom) :
-    X.derivedClass p ⟨_, hz⟩ = (X.shortComplex p).homologyπ.hom z := by
-  let S := X.shortComplex p
-  have h₁ : S.moduleCatCyclesIso.hom.hom z = ⟨S.iCycles.hom z, hz⟩ := by
-    apply Subtype.ext
-    exact apply_eq_of_comp S.moduleCatCyclesIso_hom_i z
-  have h₂ := apply_eq_of_comp S.π_moduleCatCyclesIso_hom z
-  -- Unfold the definition in this file; rewriting cannot see through it.
-  change S.moduleCatHomologyIso.inv.hom (S.moduleCatLeftHomologyData.π.hom _) = _
-  rw [← h₁]
-  -- Unfold the definition in this file; rewriting cannot see through it.
-  change S.moduleCatHomologyIso.inv.hom
-    ((S.moduleCatCyclesIso.hom ≫ S.moduleCatLeftHomologyData.π).hom z) = _
-  rw [← h₂]
-  exact apply_eq_of_comp S.moduleCatHomologyIso.hom_inv_id _
+/-- The class of a cycle is the projection to homology of the corresponding categorical cycle. -/
+lemma derivedClass_eq_homologyπ (p : κ) (z : LinearMap.ker (X.shortComplex p).g.hom) :
+    X.derivedClass p z =
+      (X.shortComplex p).homologyπ.hom ((X.shortComplex p).moduleCatCyclesIso.inv.hom z) := by
+  exact ((X.shortComplex p).moduleCatCyclesIso_inv_π_apply z).symm
 
 /-- Two cycles have the same class exactly when their difference is a boundary. -/
 lemma derivedClass_eq_iff (p : κ) (z z' : LinearMap.ker (X.shortComplex p).g.hom) :
@@ -142,41 +98,48 @@ lemma derivedClass_surjective (p : κ) : Function.Surjective (X.derivedClass p) 
   change (X.shortComplex p).moduleCatHomologyIso.inv.hom
     ((X.shortComplex p).moduleCatLeftHomologyData.π.hom z) = y
   rw [hz]
-  exact apply_eq_of_comp (X.shortComplex p).moduleCatHomologyIso.hom_inv_id y
+  exact (X.shortComplex p).moduleCatHomologyIso.hom_inv_id_apply y
 
 /-- The map `k` of the derived couple sends the class of a cycle `z` to `k z`. -/
-lemma derivedDι_derivedK_derivedClass {p q : κ} (h : p + c = q)
+lemma derivedDι_derived_k_derivedClass (b' : κ) (hb : b' + a = b) {p q : κ} (h : p + c = q)
     (z : LinearMap.ker (X.shortComplex p).g.hom) :
-    (X.derivedDι q).hom ((X.derivedK h).hom (X.derivedClass p z)) = (X.k h).hom z := by
-  let S := X.shortComplex p
-  let w := S.moduleCatCyclesIso.inv.hom z
-  have hw : S.iCycles.hom w = (z : X.E p) :=
-    apply_eq_of_comp S.moduleCatCyclesIso_inv_iCycles z
-  have hz : S.iCycles.hom w ∈ LinearMap.ker S.g.hom := by rw [hw]; exact z.property
-  have e : z = ⟨S.iCycles.hom w, hz⟩ := Subtype.ext hw.symm
-  have e₁ := apply_eq_of_comp (X.homologyπ_derivedK_ι h) w
-  have e₂ : X.derivedClass p z = S.homologyπ.hom w :=
-    (congrArg (X.derivedClass p) e).trans (X.derivedClass_eq_homologyπ p w hz)
-  rw [e₂]
-  exact e₁.trans (congrArg (X.k h).hom hw)
+    (X.derivedDι q).hom (((X.derived b' hb).k h).hom (X.derivedClass p z)) = (X.k h).hom z := by
+  have e₁ : (X.derivedDι q).hom ((X.derivedK h).hom ((X.shortComplex p).homologyπ.hom
+      ((X.shortComplex p).moduleCatCyclesIso.inv.hom z))) =
+      (X.k h).hom ((X.shortComplex p).iCycles.hom
+        ((X.shortComplex p).moduleCatCyclesIso.inv.hom z)) :=
+    ConcreteCategory.congr_hom (X.homologyπ_derivedK_ι h) _
+  have e₂ : (X.k h).hom ((X.shortComplex p).iCycles.hom
+      ((X.shortComplex p).moduleCatCyclesIso.inv.hom z)) = (X.k h).hom z :=
+    congrArg (X.k h).hom ((X.shortComplex p).moduleCatCyclesIso_inv_iCycles_apply z)
+  rw [derivedClass_eq_homologyπ, ← e₂, ← e₁, ExactCouple.derived_k]
+  rfl
+
+/-- The image of `j` consists of cycles of the differential `d = j ∘ k`. -/
+lemma j_apply_mem_ker {w y : κ} (h : w + b = y) (v : X.D w) :
+    (X.j h).hom v ∈ LinearMap.ker (X.shortComplex y).g.hom :=
+  ConcreteCategory.congr_hom (X.j_comp_shortComplex_g h) v
 
 /-- The map `j` of the derived couple sends `i u` to the class of `j u`. -/
-lemma derivedJ_toDerivedD {b' : κ} (hb : b' + a = b) {w x y : κ}
+lemma derived_j_toDerivedD {b' : κ} (hb : b' + a = b) {w x y : κ}
     (hwx : w + a = x) (h : x + b' = y) (hwy : w + b = y) (v : X.D w) :
-    (X.derivedJ hb h).hom ((X.toDerivedD hwx).hom v) =
-      X.derivedClass y ⟨(X.j hwy).hom v, by
-        exact apply_eq_of_comp (X.j_comp_shortComplex_g hwy) v⟩ := by
-  let S := X.shortComplex y
-  have e₁ := apply_eq_of_comp (X.toDerivedD_comp_derivedJ hb hwx h hwy) v
-  rw [e₁]
-  have hc : S.iCycles.hom ((S.liftCycles (X.j hwy) (X.j_comp_shortComplex_g hwy)).hom v) =
-      (X.j hwy).hom v := apply_eq_of_comp (S.liftCycles_i _ _) v
-  have hz : S.iCycles.hom ((S.liftCycles (X.j hwy) (X.j_comp_shortComplex_g hwy)).hom v) ∈
-      LinearMap.ker S.g.hom := by
-    rw [hc]
-    exact apply_eq_of_comp (X.j_comp_shortComplex_g hwy) v
-  exact (X.derivedClass_eq_homologyπ y _ hz).symm.trans
-    (congrArg (X.derivedClass y) (Subtype.ext hc))
+    ((X.derived b' hb).j h).hom ((X.toDerivedD hwx).hom v) =
+      X.derivedClass y ⟨(X.j hwy).hom v, X.j_apply_mem_ker hwy v⟩ := by
+  have e₁ : (X.derivedJ hb h).hom ((X.toDerivedD hwx).hom v) =
+      (X.shortComplex y).homologyπ.hom
+        (((X.shortComplex y).liftCycles (X.j hwy) (X.j_comp_shortComplex_g hwy)).hom v) :=
+    ConcreteCategory.congr_hom (X.toDerivedD_comp_derivedJ hb hwx h hwy) v
+  have hinj : Function.Injective (X.shortComplex y).iCycles.hom :=
+    (ModuleCat.mono_iff_injective _).1 inferInstance
+  have e₂ : ((X.shortComplex y).liftCycles (X.j hwy) (X.j_comp_shortComplex_g hwy)).hom v =
+      (X.shortComplex y).moduleCatCyclesIso.inv.hom
+        ⟨(X.j hwy).hom v, X.j_apply_mem_ker hwy v⟩ := by
+    apply hinj
+    exact (ConcreteCategory.congr_hom ((X.shortComplex y).liftCycles_i _ _) v).trans
+      ((X.shortComplex y).moduleCatCyclesIso_inv_iCycles_apply
+        ⟨(X.j hwy).hom v, X.j_apply_mem_ker hwy v⟩).symm
+  rw [derivedClass_eq_homologyπ, ← e₂, ← e₁, ExactCouple.derived_j]
+  rfl
 
 private def descend (p : κ) {N : Type*} [AddCommGroup N] [Module R N]
     (f : LinearMap.ker (X.shortComplex p).g.hom →ₗ[R] N)
@@ -190,8 +153,11 @@ private lemma descend_derivedClass (p : κ) {N : Type*} [AddCommGroup N] [Module
     (hf : LinearMap.range (X.shortComplex p).moduleCatToCycles ≤ LinearMap.ker f)
     (z : LinearMap.ker (X.shortComplex p).g.hom) :
     X.descend p f hf (X.derivedClass p z) = f z := by
-  have e := apply_eq_of_comp (X.shortComplex p).moduleCatHomologyIso.inv_hom_id
-    ((X.shortComplex p).moduleCatLeftHomologyData.π.hom z)
+  have e : (X.shortComplex p).moduleCatHomologyIso.hom.hom
+      ((X.shortComplex p).moduleCatHomologyIso.inv.hom
+        ((X.shortComplex p).moduleCatLeftHomologyData.π.hom z)) =
+      (X.shortComplex p).moduleCatLeftHomologyData.π.hom z := by
+    exact (X.shortComplex p).moduleCatHomologyIso.inv_hom_id_apply _
   -- Unfold the definition in this file; rewriting cannot see through it.
   change ((LinearMap.range (X.shortComplex p).moduleCatToCycles).liftQ f hf)
     (((X.shortComplex p).moduleCatHomologyIso.hom).hom
@@ -236,7 +202,7 @@ def Massey (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (n : ℕ) : Prop :=
 private lemma d_apply_eq (Y : ExactCouple (ModuleCat.{v} R) a b c) {x y : κ}
     (h : x + c + b = y) (w : Y.E x) :
     (Y.d h).hom w = (Y.j h).hom ((Y.k (rfl : x + c = x + c)).hom w) :=
-  (apply_eq_of_comp (Y.d_eq h (rfl : x + c = x + c) h).symm w).symm
+  ConcreteCategory.congr_hom (Y.d_eq h (rfl : x + c = x + c) h) w
 
 /-- The graded Leibniz rule for the differential `d = j ∘ k` with respect to a pairing. -/
 def IsLeibniz (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) : Prop :=
@@ -248,10 +214,6 @@ def IsLeibniz (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) : Prop :=
       φ.mul h₁ ((X₁.d hp).hom x) y +
       (Int.negOnePow (ℓ p) : ℤ) • φ.mul h₂ x ((X₂.d hq).hom y)
 
-private lemma iPow_zero_self (Y : ExactCouple (ModuleCat.{v} R) a b c) {x : κ}
-    (h : x + 0 • a = x) (w : Y.D x) : (Y.iPow 0 h).hom w = w :=
-  congrArg (fun m : Y.D x ⟶ Y.D x ↦ m.hom w) (Y.iPow_zero_self h)
-
 /-- Massey's condition `μ_0` holds if and only if the differential `d = j ∘ k` satisfies the
 graded Leibniz rule. -/
 theorem massey_zero_iff (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) :
@@ -262,8 +224,9 @@ theorem massey_zero_iff (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) :
       (p₂ := p') (q₂ := q') (t₂ := t') hpq
       (by simp) (by simp) (by simp) hp hq ht h₁ h₂
       x y ((X₁.k rfl).hom x) ((X₂.k rfl).hom y)
-      (iPow_zero_self _ _ _).symm (iPow_zero_self _ _ _).symm
-    rw [iPow_zero_self] at hw
+      (by simp only [ExactCouple.iPow_zero_self, ModuleCat.hom_id, LinearMap.id_apply])
+      (by simp only [ExactCouple.iPow_zero_self, ModuleCat.hom_id, LinearMap.id_apply])
+    simp only [ExactCouple.iPow_zero_self, ModuleCat.hom_id, LinearMap.id_apply] at hw
     simp only [d_apply_eq]
     rw [hw]
     exact hj
@@ -271,13 +234,12 @@ theorem massey_zero_iff (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) :
     obtain rfl : p₁ = p + c := by simpa using hp₁
     obtain rfl : q₁ = q + c := by simpa using hq₁
     obtain rfl : t₁ = t + c := by simpa using ht₁
-    rw [iPow_zero_self] at hx hy
+    simp only [ExactCouple.iPow_zero_self, ModuleCat.hom_id, LinearMap.id_apply] at hx hy
     subst hx hy
-    refine ⟨(X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y), (iPow_zero_self _ _ _).symm, ?_⟩
+    refine ⟨(X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y), ?_, ?_⟩
+    · simp only [ExactCouple.iPow_zero_self, ModuleCat.hom_id, LinearMap.id_apply]
     have e := hφ hpq hp₂ hq₂ ht₂ h₁ h₂ x y
     simpa only [d_apply_eq] using e
-
-/-! ### The pairing of derived couples -/
 
 /-! ### The pairing of derived couples -/
 
@@ -319,17 +281,14 @@ private lemma derivedClass_eq_zero_of_d (Y : ExactCouple (ModuleCat.{v} R) a b c
   refine ⟨w, ?_⟩
   simpa using hz.symm
 
-private lemma sign_mul_self (n : ℤ) :
-    (Int.negOnePow n : ℤ) * (Int.negOnePow n : ℤ) = 1 := by
-  rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-
 private lemma pair_d_right (hφ : φ.IsLeibniz ℓ) {p q₀ q t₀ t : κ}
     (hq : q₀ + c + b = q) (ht₀ : p + q₀ = t₀) (hpq : p + q = t) (ht : t₀ + c + b = t)
     (x : X₁.E p) (hx : (X₁.d (add_assoc p c b)).hom x = 0) (w : X₂.E q₀) :
     φ.mul hpq x ((X₂.d hq).hom w) =
       (X.d ht).hom ((Int.negOnePow (ℓ p) : ℤ) • φ.mul ht₀ x w) := by
   rw [map_zsmul, hφ ht₀ (add_assoc p c b) hq ht (by rw [← ht, ← ht₀]; abel) hpq]
-  simp only [hx, map_zero, LinearMap.zero_apply, zero_add, smul_smul, sign_mul_self, one_smul]
+  simp only [hx, map_zero, LinearMap.zero_apply, zero_add, smul_smul, Int.units_coe_mul_self,
+    one_smul]
 
 private lemma pair_d_left (hφ : φ.IsLeibniz ℓ) {p₀ p q t₀ t : κ}
     (hp : p₀ + c + b = p) (ht₀ : p₀ + q = t₀) (hpq : p + q = t) (ht : t₀ + c + b = t)
@@ -424,29 +383,15 @@ private lemma derived_pow_toDerivedD (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (Y.derivedDι y).hom
       (((Y.derived b' hb).iPow m hxy).hom ((Y.toDerivedD hwx).hom v)) =
         (Y.iPow (m + 1) hwy).hom v := by
-  have e := Y.derived_iPow_ι b' hb m hxy ((Y.toDerivedD hwx).hom v)
-  rw [apply_eq_of_comp (Y.toDerivedD_ι hwx)] at e
-  exact e.trans (Y.iPow_succ_apply' m hwy hwx hxy v).symm
-
-private lemma derived_k_ι (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    (b' : κ) (hb : b' + a = b) {p q : κ} (h : p + c = q)
-    (z : LinearMap.ker (Y.shortComplex p).g.hom) :
-    (Y.derivedDι q).hom
-      (((Y.derived b' hb).k h).hom (Y.derivedClass p z)) = (Y.k h).hom z := by
-  rw [ExactCouple.derived_k]
-  exact Y.derivedDι_derivedK_derivedClass h z
-
-private lemma j_mem (Y : ExactCouple (ModuleCat.{v} R) a b c) {w y : κ} (h : w + b = y)
-    (v : Y.D w) : (Y.j h).hom v ∈ LinearMap.ker (Y.shortComplex y).g.hom :=
-  apply_eq_of_comp (Y.j_comp_shortComplex_g h) v
-
-private lemma derived_j_toDerivedD (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    {b' : κ} (hb : b' + a = b) {w x y : κ}
-    (hwx : w + a = x) (h : x + b' = y) (hwy : w + b = y) (v : Y.D w) :
-    ((Y.derived b' hb).j h).hom ((Y.toDerivedD hwx).hom v) =
-      Y.derivedClass y ⟨(Y.j hwy).hom v, j_mem Y hwy v⟩ := by
-  rw [ExactCouple.derived_j]
-  exact Y.derivedJ_toDerivedD hb hwx h hwy v
+  have e₁ : (Y.derivedDι y).hom
+      (((Y.derived b' hb).iPow m hxy).hom ((Y.toDerivedD hwx).hom v)) =
+      (Y.iPow m hxy).hom ((Y.derivedDι x).hom ((Y.toDerivedD hwx).hom v)) := by
+    exact Y.derived_iPow_comp_derivedDι_apply b' hb m hxy _
+  have e₂ : (Y.derivedDι x).hom ((Y.toDerivedD hwx).hom v) = (Y.i hwx).hom v :=
+    ConcreteCategory.congr_hom (Y.toDerivedD_ι hwx) v
+  have e₃ : (Y.iPow (m + 1) hwy).hom v = (Y.iPow m hxy).hom ((Y.i hwx).hom v) := by
+    exact Y.iPow_succ'_apply m hwy hwx hxy v
+  rw [e₁, e₂, e₃]
 
 private lemma mem_ker_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (m : ℕ) {p p₁ : κ} (hp₁ : p₁ + (m + 1) • a = p + c)
@@ -454,7 +399,7 @@ private lemma mem_ker_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (hx : (Y.k (rfl : p + c = p + c)).hom x = (Y.iPow (m + 1) hp₁).hom u) :
     x ∈ LinearMap.ker (Y.shortComplex p).g.hom := by
   rw [cyc_iff, d_apply_eq, hx]
-  exact Y.j_iPow_succ_apply m hp₁ _ u
+  exact Y.iPow_succ_comp_j_apply m hp₁ _ u
 
 private lemma derivedClass_add_zsmul (Y : ExactCouple (ModuleCat.{v} R) a b c) (p : κ)
     (s : ℤ) (z z₁ z₂ : LinearMap.ker (Y.shortComplex p).g.hom)
@@ -480,19 +425,19 @@ private lemma massey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b
   have f₂ : q₁ - a + b = q₂ := by rw [← hb, ← hq₂]; abel
   have f₃ : t₁ - a + b = t₂ := by rw [← hb, ← ht₂]; abel
   have hx' : (X₁.k (rfl : p + c = p + c)).hom x = (X₁.iPow (m + 1) e₁).hom u := by
-    rw [← derived_k_ι X₁ b' hb, ← derived_pow_toDerivedD X₁ b' hb m ap hp₁ e₁]
+    rw [← X₁.derivedDι_derived_k_derivedClass b' hb, ← derived_pow_toDerivedD X₁ b' hb m ap hp₁ e₁]
     exact congrArg _ hx
   have hy' : (X₂.k (rfl : q + c = q + c)).hom y = (X₂.iPow (m + 1) e₂).hom v := by
-    rw [← derived_k_ι X₂ b' hb, ← derived_pow_toDerivedD X₂ b' hb m aq hq₁ e₂]
+    rw [← X₂.derivedDι_derived_k_derivedClass b' hb, ← derived_pow_toDerivedD X₂ b' hb m aq hq₁ e₂]
     exact congrArg _ hy
   obtain ⟨w, hw, hj⟩ := H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂ x y u v hx' hy'
   refine ⟨(X.toDerivedD at').hom w, ?_, ?_⟩
   · apply X.derivedDι_injective (t + c)
-    rw [derived_mul_derivedClass, derived_k_ι X b' hb,
+    rw [derived_mul_derivedClass, X.derivedDι_derived_k_derivedClass,
       derived_pow_toDerivedD X b' hb m at' ht₁ e₃]
     exact hw
-  · rw [derived_j_toDerivedD X hb at' ht₂ f₃, derived_j_toDerivedD X₁ hb ap hp₂ f₁,
-      derived_j_toDerivedD X₂ hb aq hq₂ f₂, derived_mul_derivedClass,
+  · rw [X.derived_j_toDerivedD hb at' ht₂ f₃, X₁.derived_j_toDerivedD hb ap hp₂ f₁,
+      X₂.derived_j_toDerivedD hb aq hq₂ f₂, derived_mul_derivedClass,
       derived_mul_derivedClass]
     exact derivedClass_add_zsmul X t₂ _ _ _ _ hj
 
@@ -504,7 +449,8 @@ private lemma derived_k_eq_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
     ((Y.derived b' hb).k (rfl : p + c = p + c)).hom (Y.derivedClass p x) =
       ((Y.derived b' hb).iPow m e).hom ((Y.toDerivedD (rfl : p₁ + a = p₁ + a)).hom u) := by
   apply Y.derivedDι_injective (p + c)
-  rw [derived_k_ι, derived_pow_toDerivedD Y b' hb m rfl e hp₁]
+  rw [Y.derivedDι_derived_k_derivedClass,
+    derived_pow_toDerivedD Y b' hb m rfl e hp₁]
   exact hx
 
 /-- If `j w` differs from a cycle by a boundary, correcting `w` by the image under `k` gives the
@@ -512,18 +458,20 @@ desired value of `j` without changing a positive power of `i` applied to `w`. -/
 private lemma exists_sub_k_of_derivedClass_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
     (m : ℕ) {t t₁ t₂ : κ} (ht₁ : t₁ + (m + 1) • a = t + c) (ht₂ : t₁ + b = t₂)
     (w : Y.D t₁) (z₀ : LinearMap.ker (Y.shortComplex t₂).g.hom)
-    (h : Y.derivedClass t₂ ⟨(Y.j ht₂).hom w, j_mem Y ht₂ w⟩ = Y.derivedClass t₂ z₀) :
+    (h : Y.derivedClass t₂ ⟨(Y.j ht₂).hom w, Y.j_apply_mem_ker ht₂ w⟩ = Y.derivedClass t₂ z₀) :
     ∃ w' : Y.D t₁, (Y.iPow (m + 1) ht₁).hom w' = (Y.iPow (m + 1) ht₁).hom w ∧
       (Y.j ht₂).hom w' = (z₀ : Y.E t₂) := by
   obtain ⟨z, hz⟩ := (Y.derivedClass_eq_iff t₂ _ _).1 h
   have kz : t₂ - (c + b) + c = t₁ := by rw [← ht₂]; abel
   refine ⟨w - (Y.k kz).hom z, ?_, ?_⟩
-  · rw [map_sub, Y.iPow_succ_k_apply m kz ht₁, sub_zero]
+  · have hk : (Y.iPow (m + 1) ht₁).hom ((Y.k kz).hom z) = 0 := by
+      exact Y.k_comp_iPow_succ_apply m kz ht₁ z
+    rw [map_sub, hk, sub_zero]
   · rw [map_sub]
     have hdk :
         (Y.d (show t₂ - (c + b) + c + b = t₂ by abel)).hom z =
           (Y.j ht₂).hom ((Y.k kz).hom z) :=
-      (apply_eq_of_comp (Y.d_eq (by abel) kz ht₂).symm z).symm
+      ConcreteCategory.congr_hom (Y.d_eq (by abel) kz ht₂) z
     rw [hdk.symm.trans hz]
     exact sub_sub_cancel _ _
 
@@ -550,18 +498,18 @@ private lemma massey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b'
   have hw : (X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y) =
       (X.iPow (m + 1) ht₁).hom w := by
     have e := congrArg (X.derivedDι (t + c)).hom hw'
-    rw [derived_mul_derivedClass, derived_k_ι,
+    rw [derived_mul_derivedClass, X.derivedDι_derived_k_derivedClass,
       derived_pow_toDerivedD X b' hb m rfl e₃ ht₁] at e
     exact e
-  rw [derived_j_toDerivedD X hb rfl f₃ ht₂, derived_j_toDerivedD X₁ hb rfl f₁ hp₂,
-    derived_j_toDerivedD X₂ hb rfl f₂ hq₂, derived_mul_derivedClass,
+  rw [X.derived_j_toDerivedD hb rfl f₃ ht₂, X₁.derived_j_toDerivedD hb rfl f₁ hp₂,
+    X₂.derived_j_toDerivedD hb rfl f₂ hq₂, derived_mul_derivedClass,
     derived_mul_derivedClass] at hj'
   let z₀ : LinearMap.ker (X.shortComplex t₂).g.hom :=
-    ⟨_, mul_mem_ker_d hφ h₁ (j_mem X₁ hp₂ u) (mem_ker_of_k_eq X₂ m hq₁ y v hy)⟩ +
+    ⟨_, mul_mem_ker_d hφ h₁ (X₁.j_apply_mem_ker hp₂ u) (mem_ker_of_k_eq X₂ m hq₁ y v hy)⟩ +
     (Int.negOnePow (ℓ p) : ℤ) •
-      ⟨_, mul_mem_ker_d hφ h₂ (mem_ker_of_k_eq X₁ m hp₁ x u hx) (j_mem X₂ hq₂ v)⟩
+      ⟨_, mul_mem_ker_d hφ h₂ (mem_ker_of_k_eq X₁ m hp₁ x u hx) (X₂.j_apply_mem_ker hq₂ v)⟩
   have hj'' :
-      X.derivedClass t₂ ⟨(X.j ht₂).hom w, j_mem X ht₂ w⟩ = X.derivedClass t₂ z₀ :=
+      X.derivedClass t₂ ⟨(X.j ht₂).hom w, X.j_apply_mem_ker ht₂ w⟩ = X.derivedClass t₂ z₀ :=
     hj'.trans (derivedClass_add_zsmul X t₂ _ z₀ _ _ rfl).symm
   obtain ⟨w'', h₁'', h₂''⟩ := exists_sub_k_of_derivedClass_eq X m ht₁ ht₂ w z₀ hj''
   exact ⟨w'', hw.trans h₁''.symm, h₂''⟩
@@ -670,52 +618,44 @@ section MapClass
 variable {X Y : ExactCouple (ModuleCat.{v} R) a b c}
 
 /-- A morphism of exact couples maps cycles to cycles. -/
-private lemma iCycles_cyclesMap_moduleCatCyclesIso_inv (f : X ⟶ Y) (p : κ)
-    (x : LinearMap.ker (X.shortComplex p).g.hom) :
-    (Y.shortComplex p).iCycles.hom
-        ((ShortComplex.cyclesMap (shortComplexMap f p)).hom
-          ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) =
-      (Hom.homE f p).hom x := by
-  let S := X.shortComplex p
-  let w := S.moduleCatCyclesIso.inv.hom x
-  have hw : S.iCycles.hom w = (x : X.E p) :=
-    apply_eq_of_comp S.moduleCatCyclesIso_inv_iCycles x
-  have h₁ : (Y.shortComplex p).iCycles.hom
-      ((ShortComplex.cyclesMap (shortComplexMap f p)).hom w) =
-      (shortComplexMap f p).τ₂.hom (S.iCycles.hom w) :=
-    apply_eq_of_comp (ShortComplex.cyclesMap_i (shortComplexMap f p)) w
-  rw [h₁, hw, shortComplexMap_τ₂]
-
-/-- A morphism of exact couples maps cycles to cycles. -/
 lemma homE_mem_ker_d (f : X ⟶ Y) {p : κ} {x : X.E p}
     (hx : x ∈ LinearMap.ker (X.shortComplex p).g.hom) :
     (Hom.homE f p).hom x ∈ LinearMap.ker (Y.shortComplex p).g.hom := by
-  rw [← iCycles_cyclesMap_moduleCatCyclesIso_inv f p ⟨x, hx⟩]
-  exact apply_eq_of_comp (Y.shortComplex p).iCycles_g _
+  have hx' : (X.d (add_assoc p c b)).hom x = 0 := hx
+  have e : (Y.d (add_assoc p c b)).hom ((Hom.homE f p).hom x) =
+      (Hom.homE f _).hom ((X.d (add_assoc p c b)).hom x) :=
+    ConcreteCategory.congr_hom (f.comm_d (add_assoc p c b)) x
+  rw [hx', map_zero] at e
+  exact e
 
 /-- A morphism of exact couples sends the class of a cycle to the class of its image. -/
 lemma derivedEMap_derivedClass (f : X ⟶ Y) (p : κ)
     (x : LinearMap.ker (X.shortComplex p).g.hom) :
     (derivedEMap f p).hom (X.derivedClass p x) =
       Y.derivedClass p ⟨(Hom.homE f p).hom x, homE_mem_ker_d f x.property⟩ := by
-  let S := X.shortComplex p
-  let w := S.moduleCatCyclesIso.inv.hom x
-  have hw : S.iCycles.hom w = (x : X.E p) :=
-    apply_eq_of_comp S.moduleCatCyclesIso_inv_iCycles x
-  have hz : S.iCycles.hom w ∈ LinearMap.ker S.g.hom := by rw [hw]; exact x.property
-  have e : x = ⟨S.iCycles.hom w, hz⟩ := Subtype.ext hw.symm
-  have e₂ : X.derivedClass p x = S.homologyπ.hom w :=
-    (congrArg (X.derivedClass p) e).trans (X.derivedClass_eq_homologyπ p w hz)
-  let w' := (ShortComplex.cyclesMap (shortComplexMap f p)).hom w
-  have hw' : (Y.shortComplex p).iCycles.hom w' = (Hom.homE f p).hom x :=
-    iCycles_cyclesMap_moduleCatCyclesIso_inv f p x
-  have hz' : (Y.shortComplex p).iCycles.hom w' ∈ LinearMap.ker (Y.shortComplex p).g.hom := by
-    rw [hw']; exact homE_mem_ker_d f x.property
-  rw [e₂]
-  have e₃ := apply_eq_of_comp (homologyπ_derivedEMap f p) w
-  refine e₃.trans ?_
-  exact (Y.derivedClass_eq_homologyπ p w' hz').symm.trans
-    (congrArg (Y.derivedClass p) (Subtype.ext hw'))
+  have e₁ : (derivedEMap f p).hom ((X.shortComplex p).homologyπ.hom
+      ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) =
+      (Y.shortComplex p).homologyπ.hom ((ShortComplex.cyclesMap (shortComplexMap f p)).hom
+        ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) :=
+    ConcreteCategory.congr_hom (homologyπ_derivedEMap f p) _
+  have hinj : Function.Injective (Y.shortComplex p).iCycles.hom :=
+    (ModuleCat.mono_iff_injective _).1 inferInstance
+  have e₂ : (ShortComplex.cyclesMap (shortComplexMap f p)).hom
+      ((X.shortComplex p).moduleCatCyclesIso.inv.hom x) =
+      (Y.shortComplex p).moduleCatCyclesIso.inv.hom
+        ⟨(Hom.homE f p).hom x, homE_mem_ker_d f x.property⟩ := by
+    apply hinj
+    have e₃ : (Y.shortComplex p).iCycles.hom ((ShortComplex.cyclesMap (shortComplexMap f p)).hom
+        ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) =
+        (shortComplexMap f p).τ₂.hom ((X.shortComplex p).iCycles.hom
+          ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) :=
+      ConcreteCategory.congr_hom (ShortComplex.cyclesMap_i (shortComplexMap f p)) _
+    rw [e₃, shortComplexMap_τ₂]
+    exact (congrArg (Hom.homE f p).hom
+      ((X.shortComplex p).moduleCatCyclesIso_inv_iCycles_apply x)).trans
+      ((Y.shortComplex p).moduleCatCyclesIso_inv_iCycles_apply
+        ⟨(Hom.homE f p).hom x, homE_mem_ker_d f x.property⟩).symm
+  rw [derivedClass_eq_homologyπ, derivedClass_eq_homologyπ, e₁, e₂]
 
 end MapClass
 

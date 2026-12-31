@@ -231,7 +231,7 @@ lemma iPow_zero_self ⦃x : κ⦄ (h : x + 0 • a = x) : X.iPow 0 h = 𝟙 (X.D
   simp
 
 /-- `iⁿ⁺¹` is `i` followed by `iⁿ`. -/
-@[reassoc]
+@[reassoc, elementwise]
 lemma iPow_succ' (n : ℕ) ⦃w x y : κ⦄ (hwy : w + (n + 1) • a = y) (hwx : w + a = x)
     (hxy : x + n • a = y) : X.iPow (n + 1) hwy = X.i hwx ≫ X.iPow n hxy := by
   have H {m m' : ℕ} (e : m = m') (hm : w + m • a = y) (hm' : w + m' • a = y) :
@@ -242,14 +242,14 @@ lemma iPow_succ' (n : ℕ) ⦃w x y : κ⦄ (hwy : w + (n + 1) • a = y) (hwx :
   rw [H (Nat.add_comm n 1) hwy h', X.iPow_add 1 n h' (by simpa using hwx) hxy, X.iPow_one]
 
 /-- A positive power of `i` followed by `j` vanishes. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise]
 lemma iPow_succ_comp_j (n : ℕ) ⦃w x y : κ⦄ (hwx : w + (n + 1) • a = x) (hxy : x + b = y) :
     X.iPow (n + 1) hwx ≫ X.j hxy = 0 := by
   rw [X.iPow_succ n hwx (rfl : w + n • a = w + n • a) (by rw [← hwx, succ_nsmul, add_assoc]),
     Category.assoc, X.i_comp_j, Limits.comp_zero]
 
 /-- `k` followed by a positive power of `i` vanishes. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise]
 lemma k_comp_iPow_succ (n : ℕ) ⦃w x y : κ⦄ (hwx : w + c = x) (hxy : x + (n + 1) • a = y) :
     X.k hwx ≫ X.iPow (n + 1) hxy = 0 := by
   rw [X.iPow_succ' n hxy (rfl : x + a = x + a)
@@ -285,7 +285,7 @@ section DerivedPowers
 variable [Abelian C] {κ : Type*} [AddCommGroup κ] {a b c : κ} (X : ExactCouple C a b c)
 
 /-- The powers of `i` on the derived couple are the restrictions of the powers of `i`. -/
-@[reassoc]
+@[reassoc, elementwise]
 lemma derived_iPow_comp_derivedDι (b' : κ) (hb : b' + a = b) (n : ℕ) ⦃x y : κ⦄
     (h : x + n • a = y) :
     (X.derived b' hb).iPow n h ≫ X.derivedDι y = X.derivedDι x ≫ X.iPow n h := by
