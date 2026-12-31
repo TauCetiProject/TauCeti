@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.HomotopyGroup
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.PiZero
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.TheoremB
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.CategoryTheory.FiberedCategory.Isofibration.Examples
 
 /-!
 # The classifying spaces of a group extension form a homotopy fibre sequence
@@ -86,8 +87,7 @@ theorem quotientRangeEquivZerothHomotopy_mk (g : G) :
           (mapOfFunctor_vertex φ.toFunctor (SingleObj.star E)) rfl).toContinuousMap),
         Path.source _, Path.target _⟩⟧ := by
   rw [← MappingPathFiber.quotientRangeEquivZerothHomotopy_mk, ← singleObjMulEquiv_apply]
-  -- By definition, the first bijection sends the coset of `g` to that of `singleObjMulEquiv G g`.
-  rfl
+  exact congrArg _ (Quotient.congr_mk _ _ g)
 
 /-- The homotopy fibre of `Bφ` is path-connected exactly when `φ` is surjective. -/
 theorem pathConnectedSpace_homotopyFiber_iff :

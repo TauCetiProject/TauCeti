@@ -16,7 +16,8 @@ A group extension `1 → N → E → G → 1` gives functors `SingleObj N ⥤ Si
 between categories with one object. Their composite is constant, and the induced functor from
 `SingleObj N` to the strict fibre of `SingleObj E ⥤ SingleObj G` is an equivalence of categories.
 The functor `SingleObj E ⥤ SingleObj G` is an isofibration by
-`MonoidHom.isIsofibration_toFunctor`, in `TauCeti.CategoryTheory.FiberedCategory.Isofibration`.
+`MonoidHom.isIsofibration_toFunctor`, in
+`TauCeti.CategoryTheory.FiberedCategory.Isofibration.Examples`.
 
 ## Main results
 
@@ -38,21 +39,23 @@ theorem inl_toFunctor_comp_rightHom_toFunctor :
     S.inl.toFunctor ⋙ S.rightHom.toFunctor =
       (Functor.const (SingleObj N)).obj (SingleObj.star G) :=
   -- By definition, the functor of the trivial homomorphism is constant.
-  congrArg MonoidHom.toFunctor S.rightHom_comp_inl
+  (MonoidHom.comp_toFunctor _ _).symm.trans (congrArg MonoidHom.toFunctor S.rightHom_comp_inl)
 
 /-- The kernel of a group extension, as a category with one object, is equivalent to the strict
 fibre of `SingleObj E ⥤ SingleObj G`. -/
 theorem isEquivalence_inducedFunctor_inl :
     (Functor.Fiber.inducedFunctor S.inl_toFunctor_comp_rightHom_toFunctor).IsEquivalence where
+  -- By definition, the induced functor sends `n` to the morphism of the fibre given by `S.inl n`.
   faithful := ⟨fun {_ _ m n} h ↦ S.inl_injective (congrArg Functor.Fiber.fiberInclusion.map h)⟩
   full := ⟨fun {X Y} f ↦ by
     -- A morphism of the strict fibre is an element of `E` which lies over `1`.
-    obtain ⟨n, hn⟩ : (f.val : E) ∈ S.inl.range := by
-      have := f.property
-      have h : 𝟙 (SingleObj.star G) = S.rightHom f.val := by
-        simpa using IsHomLift.fac S.rightHom.toFunctor (𝟙 (SingleObj.star G)) f.val
+    obtain ⟨n, hn⟩ : (Functor.Fiber.fiberInclusion.map f : E) ∈ S.inl.range := by
+      have h : 𝟙 (SingleObj.star G) = S.rightHom (Functor.Fiber.fiberInclusion.map f) := by
+        simpa using IsHomLift.fac S.rightHom.toFunctor (𝟙 (SingleObj.star G))
+          (Functor.Fiber.fiberInclusion.map f)
       rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, ← h, SingleObj.id_as_one]
     exact ⟨n, Functor.Fiber.hom_ext hn⟩⟩
-  essSurj := ⟨fun x ↦ ⟨SingleObj.star N, ⟨eqToIso (Subtype.ext rfl)⟩⟩⟩
+  essSurj := ⟨fun x ↦ ⟨SingleObj.star N,
+    ⟨eqToIso (Functor.Fiber.fiberInclusion_obj_inj (Subsingleton.elim _ _))⟩⟩⟩
 
 end GroupExtension

@@ -577,12 +577,13 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_iff {J : Type u₁} [Category.
       (mapOfFunctor (Fiber.inducedFunctor h)).IsWeakHomotopyEquivalence := by
   -- Replace `F` by the functor `F'` which it induces between small categories in one universe.
   let F' : AsSmall.{max u₃ v₃} C ⥤ AsSmall.{max u₂ v₂} D := AsSmall.down ⋙ F ⋙ AsSmall.up
-  have w : AsSmall.up ⋙ F' = F ⋙ AsSmall.up := rfl
+  have w : AsSmall.up ⋙ F' = F ⋙ AsSmall.up := by
+    simp only [F', ← Functor.assoc, AsSmall.up_comp_down, Functor.id_comp]
   have : IsGroupoid (AsSmall.{max u₂ v₂} D) := ⟨fun f ↦ isIso_of_reflects_iso f AsSmall.down⟩
   have : (AsSmall.down : AsSmall.{max u₃ v₃} C ⥤ C).IsIsofibration :=
-    .of_obj_surjective _ fun X ↦ ⟨AsSmall.up.obj X, rfl⟩
+    .of_obj_surjective _ fun X ↦ ⟨AsSmall.up.obj X, by simp⟩
   have : (AsSmall.up : D ⥤ AsSmall.{max u₂ v₂} D).IsIsofibration :=
-    .of_obj_surjective _ fun X ↦ ⟨AsSmall.down.obj X, rfl⟩
+    .of_obj_surjective _ fun X ↦ ⟨AsSmall.down.obj X, ULift.ext (by simp)⟩
   have : F'.IsIsofibration := inferInstance
   -- The strict fibre of `F'` is equivalent to that of `F`.
   have : (Fiber.mapSquare w d).IsEquivalence := isEquivalence_mapSquare w d
@@ -592,8 +593,12 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_iff {J : Type u₁} [Category.
       (AsSmall.up.obj d)
     rw [← map_id_comp_toHomotopyFiber_fiberInclusion] at hB
     exact (MappingPathFiber.isWeakHomotopyEquivalence_map .id .id _ _).postcomp_iff.1 hB
-  have key := map_comp_toHomotopyFiber K F h Fiber.fiberInclusion_comp_eq_const (B := AsSmall.up)
-    (E := AsSmall.up) (A := Fiber.inducedFunctor h ⋙ Fiber.mapSquare w d) rfl w.symm rfl
+  have hK : K ⋙ AsSmall.up =
+      (Fiber.inducedFunctor h ⋙ Fiber.mapSquare w d) ⋙ Fiber.fiberInclusion := by
+    rw [Functor.assoc, Fiber.mapSquare_comp_fiberInclusion, ← Functor.assoc,
+      Fiber.inducedFunctor_comp]
+  have key := map_comp_toHomotopyFiber K F h (d' := AsSmall.up.obj d)
+    Fiber.fiberInclusion_comp_eq_const hK w.symm rfl
   have hup := MappingPathFiber.isWeakHomotopyEquivalence_map
     (isWeakHomotopyEquivalence_mapOfFunctor (AsSmall.up : C ⥤ AsSmall.{max u₃ v₃} C))
     (isWeakHomotopyEquivalence_mapOfFunctor (AsSmall.up : D ⥤ AsSmall.{max u₂ v₂} D))

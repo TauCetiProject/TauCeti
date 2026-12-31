@@ -313,6 +313,7 @@ theorem mapOfEq_singleObjMulEquiv {G : Type u₁} [Group G] {H : Type u₂} [Gro
     (g : G) :
     FundamentalGroup.mapOfEq (y := vertex (SingleObj.star H)) (mapOfFunctor φ.toFunctor)
       (mapOfFunctor_vertex φ.toFunctor _) (singleObjMulEquiv G g) = singleObjMulEquiv H (φ g) :=
+  -- By definition, `φ.toFunctor` sends the endomorphism given by `g` to that given by `φ g`.
   mapOfEq_endMulEquiv φ.toFunctor (SingleObj.toEnd G g)
 
 end TauCeti.CategoryTheory.classifyingSpace

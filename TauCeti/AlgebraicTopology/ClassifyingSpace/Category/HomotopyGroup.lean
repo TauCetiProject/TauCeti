@@ -263,9 +263,8 @@ theorem isWeakHomotopyEquivalence_mapOfFunctor {C : Type u₁} [Category.{v₁} 
       ContinuousMap.ext asSmallHomeomorph_apply_eq_mapOfFunctor
     have hD : (asSmallHomeomorph.{max u₁ v₁} D).toContinuousMap = mapOfFunctor AsSmall.up :=
       ContinuousMap.ext asSmallHomeomorph_apply_eq_mapOfFunctor
-    simp only [hC, hD, ← mapOfFunctor_eq_classifyingSpaceMap, ← mapOfFunctor_comp]
-    -- By definition, `F'` restricted along `AsSmall.up` is `F` followed by `AsSmall.up`.
-    rfl
+    simp only [hC, hD, ← mapOfFunctor_eq_classifyingSpaceMap, ← mapOfFunctor_comp, F',
+      ← Functor.assoc, AsSmall.up_comp_down, Functor.id_comp]
   rw [← (asSmallHomeomorph D).isWeakHomotopyEquivalence.postcomp_iff, h]
   exact F'.isWeakHomotopyEquivalence_classifyingSpaceMap.comp
     (asSmallHomeomorph C).isWeakHomotopyEquivalence
