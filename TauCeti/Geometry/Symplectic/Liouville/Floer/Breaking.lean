@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Exact
 
 /-!
 # Breaking of Floer cylinders on Liouville completions
@@ -27,7 +28,9 @@ trajectory from `x₀` to `x₁`
 
 By the maximum principle the cylinders lie in `{r ≤ R}`
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory`, for
-Floer trajectories between two loops in `{r ≤ R}`), which is compact
+Floer trajectories between two loops in `{r ≤ R}`, and
+`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_forall_mem_periodicSolutions`, for
+all Floer trajectories if the one-periodic orbits lie in `{r ≤ R}`), which is compact
 (`TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`). So the breaking
 theorem for Floer cylinders in a compact subset of an exact manifold
 (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking`) applies. No sequence
@@ -89,6 +92,34 @@ theorem liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory
     hu.isComplexLinearMap hx₀R hx₁R
     (fun t _ ↦ (hu.tendsto_atBot t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
     (fun t _ ↦ (hu.tendsto_atTop t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
+
+/-- **All Floer trajectories on a Liouville completion lie in `{r ≤ R}`**, if the one-periodic
+orbits do: the ends of a trajectory are one-periodic orbits, and the maximum principle
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory`)
+applies. -/
+theorem liouvilleRadialCoordinate_le_of_forall_mem_periodicSolutions
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
+    (hGR : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
+      ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R)
+    (hR : 1 ≤ R)
+    (hGlin : ∀ t x, R < liouvilleRadialCoordinate Z W x →
+      G t x = a * liouvilleRadialCoordinate Z W x + b t)
+    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞)
+      (Floer.almostComplexInChartAt I β fun t ↦ (J t).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I β).target))
+    (hJt : ∀ t, ω.Tames (J t))
+    (hJc : ∀ t x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J t x v) = -α.val x ![v])
+    (x₀ x₁ : ℝ → M) (u : ℝ × ℝ → M)
+    (hu : SmoothTwoForm.IsFreeLoopFloerTrajectory ω G (fun t ↦ (J t).almostComplexStructureAt) x₀ x₁
+      u)
+    (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u z) ≤ R :=
+  have hJt' (t : ℝ) := h.isNondegenerate.tames_iff.1 (hJt t)
+  h.liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory hZ hR hG hGlin hJ hJt hJc
+    (fun t _ ↦ hGR _ (hu.left_mem_periodicSolutions h.isNondegenerate h.mextDeriv_eq hG hJ hJt') t)
+    (fun t _ ↦ hGR _ (hu.right_mem_periodicSolutions h.isNondegenerate h.mextDeriv_eq hG hJ hJt') t)
+    hu z
 
 /-- **Floer cylinders on a Liouville completion converge to broken trajectories.** Let `r` be the
 radial coordinate of a completion of the Liouville domain `W`, and let `R ≥ 1`. Let `G` be a smooth

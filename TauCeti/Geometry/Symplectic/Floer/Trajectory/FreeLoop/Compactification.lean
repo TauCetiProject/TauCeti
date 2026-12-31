@@ -55,6 +55,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   unbroken.
 * `freeLoopFloerBrokenTrajectorySpaceComp`: the composition maps, which put broken trajectories end
   to end.
+* `freeLoopFloerBrokenTrajectorySpaceOrbitComp`: the composition maps, for all triples of orbits.
 * `freeLoopFloerModuliSpaceRecord`: the map from `FreeLoopFloerModuliSpace ω H J x₀ x₁` to its
   compactification.
 
@@ -66,6 +67,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   associative.
 * `freeLoopFloerBrokenTrajectorySpaceBoundary_eq_iUnion`: the boundary is the union of the images of
   the composition maps.
+* `mem_freeLoopFloerTrajectoryRecords_or_exists_levelSplitHomeomorph_mem`: a broken trajectory
+  splits at its first breaking point.
 * `isOpenEmbedding_freeLoopFloerModuliSpaceRecord`, `range_freeLoopFloerModuliSpaceRecord`: the
   moduli space is an open subspace of its compactification, the complement of the boundary.
 
@@ -393,6 +396,98 @@ theorem freeLoopFloerBrokenTrajectorySpaceBoundary_eq_iUnion
         range (freeLoopFloerBrokenTrajectorySpaceComp ω α H J (hc q q.property) h) :=
   (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ
     hJt).brokenRecordsBoundary_eq_iUnion hc hsep
+
+section Levels
+
+variable (hc : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+  ∀ i, c i ≠ exactLoopAction α.val H x)
+
+/-- **Splitting a broken trajectory at its first breaking point.** Let no level be the action of a
+one-periodic orbit. A broken trajectory from `x₀` to `x₁` is unbroken, or it consists of an unbroken
+trajectory from `x₀` to an orbit `q` followed by a broken trajectory from `q` to `x₁`. -/
+theorem mem_freeLoopFloerTrajectoryRecords_or_exists_levelSplitHomeomorph_mem
+    {w : freeLoopFloerLevels α H c x₀ x₁ → C(ℝ × ℝ, M)}
+    (hw : w ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ x₁) :
+    w ∈ freeLoopFloerTrajectoryRecords ω α H J c x₀ x₁ ∨
+      ∃ (q : ℝ → M) (hq : q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+        (h : exactLoopAction α.val H q ∈
+          Ioo (exactLoopAction α.val H x₁) (exactLoopAction α.val H x₀)),
+        (levelSplitHomeomorph h.1.le h.2.le (hc q hq) w).1 ∈
+            freeLoopFloerTrajectoryRecords ω α H J c x₀ q ∧
+          (levelSplitHomeomorph h.1.le h.2.le (hc q hq) w).2 ∈
+            freeLoopFloerBrokenTrajectorySpace ω α H J c q x₁ :=
+  (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ
+    hJt).mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem hc hw
+
+/-! ### Composition maps indexed by the orbits -/
+
+/-- **The composition maps of the compactified moduli spaces, for all triples of orbits.** Let no
+level be the action of a one-periodic orbit. For any three such orbits `x`, `y`, `z`, a broken
+trajectory from `x` to `y` followed by one from `y` to `z` is a broken trajectory from `x` to `z`.
+If the actions of `x`, `y`, `z` do not decrease strictly, there are no such pairs, and otherwise
+this is `TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpaceComp`. -/
+noncomputable def freeLoopFloerBrokenTrajectorySpaceOrbitComp
+    (x y z : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
+    C(freeLoopFloerBrokenTrajectorySpace ω α H J c x y ×
+        freeLoopFloerBrokenTrajectorySpace ω α H J c y z,
+      freeLoopFloerBrokenTrajectorySpace ω α H J c x z) where
+  toFun p := ⟨concatLevelRecords c (hc y y.property) p.1.val p.2.val,
+    concatLevelRecords_mem_freeLoopFloerBrokenTrajectorySpace (hc y y.property)
+      (exactLoopAction_mem_Ioo_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt
+        p.1.property p.2.property) p.1.property p.2.property⟩
+  continuous_toFun := ((continuous_concatLevelRecords (hc y y.property)).comp
+    (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
+
+/-- The record of a composite is the concatenation of the records of its two factors. -/
+@[simp]
+theorem coe_freeLoopFloerBrokenTrajectorySpaceOrbitComp_apply
+    (x y z : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (p : freeLoopFloerBrokenTrajectorySpace ω α H J c x y ×
+      freeLoopFloerBrokenTrajectorySpace ω α H J c y z) :
+    (freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z p).val =
+      concatLevelRecords c (hc y y.property) p.1.val p.2.val :=
+  (rfl)
+
+/-- If the action of `y` lies strictly between those of `z` and `x`, the composition map at `y` is
+`TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpaceComp`. -/
+theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_eq
+    (x y z : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (h : exactLoopAction α.val H y ∈ Ioo (exactLoopAction α.val H z) (exactLoopAction α.val H x)) :
+    freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z =
+      freeLoopFloerBrokenTrajectorySpaceComp ω α H J (hc y y.property) h :=
+  ContinuousMap.ext fun p ↦ Subtype.ext <| by simp
+
+/-- **The composition maps indexed by the orbits are associative.** -/
+theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_assoc
+    (x y y' z : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (u : freeLoopFloerBrokenTrajectorySpace ω α H J c x y)
+    (v : freeLoopFloerBrokenTrajectorySpace ω α H J c y y')
+    (w : freeLoopFloerBrokenTrajectorySpace ω α H J c y' z) :
+    freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y' z
+        (freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y y' (u, v), w) =
+      freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z
+        (u, freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc y y' z (v, w)) :=
+  Subtype.ext <| by
+    simpa using concatLevelRecords_assoc (hc y y.property) (hc y' y'.property)
+      (exactLoopAction_lt_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt
+        v.property).le u.val v.val w.val
+
+/-- **Composites are broken**, for the composition maps indexed by the orbits: if some level lies
+between the actions of `y` and `x`, every composite at `y` lies in the boundary. -/
+theorem freeLoopFloerBrokenTrajectorySpaceOrbitComp_mem_freeLoopFloerBrokenTrajectorySpaceBoundary
+    {x y z : periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    (hne : (freeLoopFloerLevels α H c x y).Nonempty)
+    (p : freeLoopFloerBrokenTrajectorySpace ω α H J c x y ×
+      freeLoopFloerBrokenTrajectorySpace ω α H J c y z) :
+    freeLoopFloerBrokenTrajectorySpaceOrbitComp hω hα hH hJ hJt hc x y z p ∈
+      freeLoopFloerBrokenTrajectorySpaceBoundary ω α H J c x z := by
+  rw [freeLoopFloerBrokenTrajectorySpaceOrbitComp_eq hω hα hH hJ hJt hc x y z
+    (exactLoopAction_mem_Ioo_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt
+      p.1.property p.2.property)]
+  exact freeLoopFloerBrokenTrajectorySpaceComp_mem_freeLoopFloerBrokenTrajectorySpaceBoundary hω hα
+    hH hJ hJt _ _ hne p
+
+end Levels
 
 end Action
 

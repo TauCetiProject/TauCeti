@@ -120,18 +120,6 @@ variable (hR : 1 ≤ R)
 
 include h hZ hG hGR hR hGlin hJ hJt hJc
 
-/-- **All Floer trajectories on a Liouville completion lie in `{r ≤ R}`**, if the one-periodic
-orbits do: the ends of a trajectory are one-periodic orbits, and the maximum principle applies. -/
-theorem liouvilleRadialCoordinate_le_of_forall_mem_periodicSolutions (x₀ x₁ : ℝ → M)
-    (u : ℝ × ℝ → M)
-    (hu : IsFreeLoopFloerTrajectory ω G (fun t ↦ (J t).almostComplexStructureAt) x₀ x₁ u)
-    (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u z) ≤ R :=
-  have hJt' (t : ℝ) := h.isNondegenerate.tames_iff.1 (hJt t)
-  h.liouvilleRadialCoordinate_le_of_isFreeLoopFloerTrajectory hZ hR hG hGlin hJ hJt hJc
-    (fun t _ ↦ hGR _ (hu.left_mem_periodicSolutions h.isNondegenerate h.mextDeriv_eq hG hJ hJt') t)
-    (fun t _ ↦ hGR _ (hu.right_mem_periodicSolutions h.isNondegenerate h.mextDeriv_eq hG hJ hJt') t)
-    hu z
-
 variable (hc : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
   ∀ i, c i ≠ exactLoopAction α.val G x)
 
