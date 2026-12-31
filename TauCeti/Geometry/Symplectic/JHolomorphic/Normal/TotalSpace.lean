@@ -12,7 +12,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 
 /-!
 # The normal model structure on the total space of a line bundle
@@ -202,29 +201,9 @@ theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
   have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
       (M := TotalSpace ℂ V)
   have hz : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hx, rfl⟩
-  have hsym : (A.chart i).symm (A.chart i x) = x :=
-    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
   rw [(A.isNormalModelAtlas_totalSpaceChart hD hνμ hZ).isPseudoholomorphicAt_graph_iff
     (A.differentiableAt_coord hs hx) ⟨hz, trivial⟩]
-  -- By the chart formula, the left side is the value at `1` of the reading of `D s`.
-  have hcf := A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
-    (by rwa [hsym])
-  have h1 : conjWirtingerDeriv (A.coord i s) (A.chart i x) 1 + ν i (A.chart i x) *
-      A.coord i s (A.chart i x) + μ i (A.chart i x) * conj (A.coord i s (A.chart i x)) =
-      A.tangentHom.coord i (D s) (A.chart i x) 1 := by
-    rw [hcf, add_apply, ← conjWirtingerDeriv_apply_eq_complexAntilinearPartL, hZ i _ hz,
-      add_assoc]
-  rw [h1]
-  -- The reading of `D s` is a complex antilinear form, so it vanishes exactly at its value at `1`,
-  -- and it vanishes exactly where `D s` does.
-  have hz' : A.chart i x ∈ A.tangentHom.image i := by rwa [image_tangentHom]
-  have hcoord : A.tangentHom.coord i (D s) (A.chart i x) = 0 ↔ D s x = 0 := by
-    rw [← A.tangentHom.coord_zero i hz', A.tangentHom.coord_eq_coord_iff hz', chart_tangentHom,
-      hsym, Pi.zero_apply]
-  rw [← hcoord]
-  refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, zero_apply]⟩
-  ext ξ
-  rw [A.coord_tangentHom_apply_eq_conj_smul hz (hD.isZeroOneForm _ _) ξ, h0, smul_zero, zero_apply]
+  exact A.conjWirtingerDeriv_coord_add_add_eq_zero_iff hD hZ hs hx
 
 /-- **Holomorphic sections of the total space are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, the graph

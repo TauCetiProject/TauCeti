@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
-# The sup norm of an integer vector
+# The norm of an integer and the sup norm of an integer vector
+
+The norm of an integer is its absolute value, here as the cast of a natural number
+(`Int.norm_eq_natAbs`).
 
 In a seminormed ring `α` with `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ`, the norm of an integer cast is
 `‖(n : α)‖ = |n| * ‖1‖` (`norm_intCast_eq_abs_mul_norm_one`). Coordinatewise, the sup norm of the
@@ -16,11 +19,24 @@ cast of an integer vector `z : ι → ℤ` to a vector over `α` is `‖z‖ * �
 (`TauCeti.pi_norm_intCast_eq_mul_norm_one`), hence `‖z‖` when `‖1‖ = 1`, as over `ℝ` or `ℂ`
 (`TauCeti.pi_norm_intCast`). An integer vector has sup norm at least `1` exactly when it is
 nonzero (`TauCeti.one_le_pi_norm_iff_ne_zero`).
+
+A nontrivial normed ring with `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ` has characteristic zero
+(`TauCeti.charZero_of_normSMulClass_int`).
 -/
 
 public section
 
+/-- The norm of an integer is the cast of its absolute value as a natural number. -/
+theorem Int.norm_eq_natAbs (n : ℤ) : ‖n‖ = n.natAbs := by
+  rw [Int.norm_eq_abs, ← Int.cast_abs, Nat.cast_natAbs]
+
 namespace TauCeti
+
+/-- A nontrivial normed ring in which integer scalars multiply norms has characteristic zero. -/
+theorem charZero_of_normSMulClass_int (α : Type*) [NormedRing α] [NormSMulClass ℤ α]
+    [Nontrivial α] : CharZero α :=
+  charZero_of_inj_zero fun n hn ↦ by
+    simpa [hn] using (norm_natCast_eq_mul_norm_one α n).symm
 
 /-- The sup norm of the cast of an integer vector to a vector over a seminormed ring `α` in which
 integer scalars multiply norms is its own sup norm times `‖1‖`. -/

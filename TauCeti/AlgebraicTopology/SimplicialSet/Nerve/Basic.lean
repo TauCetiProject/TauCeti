@@ -72,6 +72,8 @@ with a constant simplicial set.
   `nerve C` and nerve of a discrete category.
 * `CategoryTheory.Functor.mono_nerveMap`: the nerve of a faithful functor that is injective on
   objects is a monomorphism.
+* `CategoryTheory.ObjectProperty.mono_nerveMap_ιOfLE`: the inclusion of a full subcategory in a
+  larger one induces a monomorphism of nerves.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
@@ -488,6 +490,13 @@ theorem mono_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C �
   simpa [eqToHom_map] using CategoryTheory.Functor.congr_hom h f
 
 end CategoryTheory.Functor
+
+/-- The inclusion between the full subcategories of two object properties `P ≤ Q` induces a
+monomorphism of nerves. -/
+instance CategoryTheory.ObjectProperty.mono_nerveMap_ιOfLE {C : Type u} [Category.{v} C]
+    {P Q : ObjectProperty C} (h : P ≤ Q) : Mono (nerveMap (ιOfLE h)) :=
+  (ιOfLE h).mono_nerveMap fun _ _ e ↦
+    FullSubcategory.ext (congrArg (FullSubcategory.obj (P := Q)) e)
 
 namespace CategoryTheory
 

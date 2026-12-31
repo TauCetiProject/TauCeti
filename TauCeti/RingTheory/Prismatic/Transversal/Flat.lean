@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Prismatic.Flat.Basic
+import Mathlib.RingTheory.Regular.IsSMulRegular
+import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Invertible
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import TauCeti.RingTheory.Flat.CompletelyFlat.Regular
+
+/-!
+# Flat maps of prisms and transversality
+
+A prism `(A, I)` is transversal when `A ⧸ I` has no `p`-torsion (`TauCeti.Prism.IsTransversal`).
+This file shows that flat maps of prisms `(A, I) → (B, J)` preserve transversality and that
+faithfully flat ones reflect it (Bhatt and Lurie, Remark 2.4.4).
+
+Since `J = I B`, we have `B ⧸ J = A ⧸ I ⊗[A] B`. A flat map of prisms makes `B` a
+`(p, I)`-completely flat `A`-module, and a faithfully flat one makes it `(p, I)`-completely
+faithfully flat. The two results are therefore the case `N = A ⧸ I`, `a = p` of the general
+statements that complete flatness preserves nonzerodivisors
+(`TauCeti.DerivedDeRham.IsCompletelyFlatModule.isSMulRegular_tensorProduct`) and that complete
+faithful flatness reflects them when `Tor₁^A(N, B) = 0`
+(`TauCeti.DerivedDeRham.IsCompletelyFaithfullyFlatModule.isSMulRegular_of_tensorProduct`). Here
+`Tor₁^A(A ⧸ I, B) = 0` because `I` and `J = I B` are invertible
+(`Ideal.isZero_Tor_one_quotient_of_invertible_map`).
+
+## Main results
+
+* `TauCeti.Prism.Hom.IsFlat.isTransversal`: the target of a flat map out of a transversal prism is
+  transversal.
+* `TauCeti.Prism.Hom.IsFaithfullyFlat.isTransversal_iff`: along a faithfully flat map of prisms,
+  the source is transversal exactly when the target is.
+
+## References
+
+* B. Bhatt and J. Lurie, *Absolute prismatic cohomology*, arXiv:2201.06120, Definition 2.1.3 and
+  Remark 2.4.4.
+-/
+
+public section
+
+universe u
+
+namespace TauCeti.Prism
+
+open DerivedDeRham TensorProduct
+
+variable {p : ℕ} [Fact p.Prime] {A B : Type u} [CommRing A] [CommRing B] [DeltaRing p A]
+  [DeltaRing p B] {P : Prism p A} {Q : Prism p B}
+
+/-- The target `(B, J)` of a map of prisms `f : (A, I) → (B, J)` is transversal exactly when `p` is
+a nonzerodivisor on `A ⧸ I ⊗[A] B`, with `B` an `A`-algebra through `f`. -/
+private lemma isTransversal_iff_isSMulRegular_tensorProduct (f : Hom P Q) :
+    letI := f.toRingHom.toAlgebra
+    Q.IsTransversal ↔ IsSMulRegular ((A ⧸ P.ideal) ⊗[A] (ModuleCat.of A B)) (p : A) := by
+  let := f.toRingHom.toAlgebra
+  let e := (Algebra.TensorProduct.quotIdealMapEquivQuotTensor B P.ideal).restrictScalars A
+  rw [← LinearEquiv.isSMulRegular_congr e.toLinearEquiv, ← isSMulRegular_algebraMap_iff B,
+    map_natCast, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
+  exact Q.isTransversal_iff_isSMulRegular
+
+/-- **Flat maps of prisms preserve transversality** (Bhatt and Lurie, Remark 2.4.4). If
+`(A, I) → (B, J)` is a flat map of prisms and `A ⧸ I` has no `p`-torsion, then neither has
+`B ⧸ J`. -/
+theorem Hom.IsFlat.isTransversal {f : Hom P Q} (hf : f.IsFlat) (hP : P.IsTransversal) :
+    Q.IsTransversal := by
+  let := f.toRingHom.toAlgebra
+  exact (isTransversal_iff_isSMulRegular_tensorProduct f).2 <|
+    ((f.isFlat_iff_of_toRingHom_eq_algebraMap rfl).1 hf).isSMulRegular_tensorProduct
+      (P.ideal.isTorsionBySet_of_isScalarTower (A ⧸ P.ideal))
+      (P.isTransversal_iff_isSMulRegular.1 hP)
+
+/-- **Faithfully flat maps of prisms reflect transversality** (Bhatt and Lurie, Remark 2.4.4).
+If `(A, I) → (B, J)` is a faithfully flat map of prisms, then `A ⧸ I` has no `p`-torsion exactly
+when `B ⧸ J` has none. -/
+theorem Hom.IsFaithfullyFlat.isTransversal_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat) :
+    P.IsTransversal ↔ Q.IsTransversal := by
+  refine ⟨hf.isFlat.isTransversal, fun hQ ↦ ?_⟩
+  let := f.toRingHom.toAlgebra
+  have : Module.Invertible B (P.ideal.map (algebraMap A B)) := by
+    rw [RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
+    infer_instance
+  exact P.isTransversal_iff_isSMulRegular.2 <|
+    ((f.isFaithfullyFlat_iff_of_toRingHom_eq_algebraMap rfl).1 hf).isSMulRegular_of_tensorProduct
+      (P.ideal.isTorsionBySet_of_isScalarTower (A ⧸ P.ideal))
+      (Ideal.isZero_Tor_one_quotient_of_invertible_map P.ideal)
+      ((isTransversal_iff_isSMulRegular_tensorProduct f).1 hQ)
+
+end TauCeti.Prism

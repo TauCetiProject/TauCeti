@@ -29,7 +29,8 @@ identifies `(smallEtaleTopology S).over U` with `smallEtaleTopology U.left`, ind
 
 ## References
 
-* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §1.5.
+* M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §1.4 for base change and §1.6 for
+  the localization at an étale scheme.
 -/
 
 public section

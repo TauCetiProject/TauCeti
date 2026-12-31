@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Widesubcategory
 import Mathlib.CategoryTheory.Comma.Arrow
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Whiskering
@@ -37,6 +38,10 @@ functors preserving the relevant pushouts or pullbacks.
 
 ## Main results
 
+* For a multiplicative class with right cancellation, if pullbacks of two arrows in the
+  class exist and both projections belong to the class, the wide subcategory has pullbacks.
+  The inclusion preserves them (`hasPullbacks_wideSubcategory` and
+  `preservesLimitsOfShape_wideSubcategoryInclusion`).
 * `CategoryTheory.MorphismProperty.isStableUnderCobaseChangeAgainst_iff`,
   `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_iff`: stability under cobase
   change (base change) against `P'`, stated on pushout (pullback) squares.
@@ -48,6 +53,9 @@ functors preserving the relevant pushouts or pullbacks.
   `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
   images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
   with legs in `P` and `P'` inherit stability under cobase change (base change).
+* `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.of_isIso`: if `P` and `P'`
+  contain identities and `P` is stable under base change against `P'`, then every isomorphism has
+  `P`.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -240,6 +248,14 @@ lemma isStableUnderBaseChangeAgainst_iff :
   ⟨fun H _ _ _ _ _ _ r _ h hr hb ↦ (H.isStableUnderBaseChangeAlong r hr).of_isPullback h.flip hb,
     fun H ↦ ⟨fun _ _ _ hr ↦ ⟨fun h hb ↦ H h.flip hr hb⟩⟩⟩
 
+/-- If `P` and `P'` contain identities and `P` is stable under base change against `P'`, then
+every isomorphism has `P`. -/
+lemma IsStableUnderBaseChangeAgainst.of_isIso [P.ContainsIdentities] [P'.ContainsIdentities]
+    [P.IsStableUnderBaseChangeAgainst P'] {X Y : C} (f : X ⟶ Y) [IsIso f] : P f :=
+  -- Base change of an identity along an identity gives every isomorphism.
+  (isStableUnderBaseChangeAgainst_iff P P').1 ‹_›
+    (.of_horiz_isIso ⟨rfl⟩ : IsPullback f f (𝟙 Y) (𝟙 Y)) (P'.id_mem Y) (P.id_mem Y)
+
 /-- The opposite of `P` is stable under cobase change against the opposite of `P'` exactly when
 `P` is stable under base change against `P'`. -/
 lemma isStableUnderCobaseChangeAgainst_op_iff :
@@ -297,6 +313,53 @@ lemma IsStableUnderBaseChangeAgainst.inverseImage {P P' : MorphismProperty D}
     (isStableUnderBaseChangeAgainst_iff P P').1 ‹_› (h.map F) hr hb
 
 end Against
+
+/-! ### Pullbacks in the wide subcategory -/
+
+section
+
+variable {E : MorphismProperty C} [E.IsMultiplicative] [E.HasPullbacksAgainst E]
+  [E.IsStableUnderBaseChangeAgainst E] [E.HasOfPostcompProperty E]
+
+/-- A cospan of admissible arrows has a common pullback in both categories. -/
+private theorem exists_isPullback_hom {X Y S : WideSubcategory E}
+    (f : X ⟶ S) (g : Y ⟶ S) :
+    ∃ (P : WideSubcategory E) (p : P ⟶ X) (q : P ⟶ Y),
+      IsPullback p q f g ∧ IsPullback p.hom q.hom f.hom g.hom := by
+  have := hasPullback_ofHasPullbacksAgainst f.property g.property
+  have : E.IsStableUnderBaseChangeAlong f.hom :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong f.hom f.property
+  have : E.IsStableUnderBaseChangeAlong g.hom :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong g.hom g.property
+  let P : WideSubcategory E := ⟨pullback f.hom g.hom⟩
+  let p : P ⟶ X := ⟨_, E.pullback_fst f.hom g.hom g.property⟩
+  let q : P ⟶ Y := ⟨_, E.pullback_snd f.hom g.hom f.property⟩
+  have h : IsPullback p.hom q.hom f.hom g.hom := .of_hasPullback _ _
+  refine ⟨P, p, q, IsPullback.mk' (WideSubcategory.hom_ext E h.w) ?_ ?_, h⟩
+  · intro T a b hp hq
+    exact WideSubcategory.hom_ext E (h.hom_ext (congrArg (·.hom) hp) (congrArg (·.hom) hq))
+  · intro T a b w
+    obtain ⟨l, hl, hr⟩ := h.exists_lift a.hom b.hom (congrArg (·.hom) w)
+    have hlE := E.of_postcomp (W' := E) l p.hom p.property (by rw [hl]; exact a.property)
+    exact ⟨⟨l, hlE⟩, WideSubcategory.hom_ext E hl, WideSubcategory.hom_ext E hr⟩
+
+/-- A multiplicative class with right cancellation and pullbacks stable within the class
+forms a wide subcategory with pullbacks. -/
+instance hasPullbacks_wideSubcategory :
+    HasPullbacks (WideSubcategory E) := by
+  have {X Y S : WideSubcategory E} {f : X ⟶ S} {g : Y ⟶ S} : HasLimit (cospan f g) := by
+    obtain ⟨_, _, _, h, _⟩ := exists_isPullback_hom f g
+    exact h.hasPullback
+  exact hasPullbacks_of_hasLimit_cospan _
+
+/-- For a multiplicative class with right cancellation and pullbacks stable within the class,
+the inclusion of the wide subcategory preserves pullbacks. -/
+instance preservesLimitsOfShape_wideSubcategoryInclusion :
+    PreservesLimitsOfShape WalkingCospan (wideSubcategoryInclusion E) :=
+  preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
+    exists_isPullback_hom f g
+
+end
 
 /-- The inverse image of a property stable under base change along a functor preserving pullbacks is
 stable under base change. -/
@@ -375,10 +438,9 @@ theorem pullback_snd_pullback_fst_comp {S T T' : C} (f : X ⟶ Y) (g : Y ⟶ S) 
 from `pullback.snd f k` every property stable under base change. -/
 theorem pullback_snd_pullback_snd {Y' T : C} (f : X ⟶ Y) (v : Y' ⟶ Y) (a : T ⟶ Y')
     (k : W ⟶ Y) (e : T ⟶ W) [HasPullback f v] [HasPullback (pullback.snd f v) a] [HasPullback f k]
-    (hfac : a ≫ v = e ≫ k) (h : P (pullback.snd f k)) : P (pullback.snd (pullback.snd f v) a) := by
-  have hpb := (IsPullback.of_hasPullback (pullback.snd f v) a).paste_horiz (.of_hasPullback f v)
-  rw [hfac] at hpb
-  exact P.of_isPullback (hpb.of_right' (.of_hasPullback f k)) h
+    (hfac : a ≫ v = e ≫ k) (h : P (pullback.snd f k)) : P (pullback.snd (pullback.snd f v) a) :=
+  P.of_isPullback (.lift_of_comp_eq (.of_hasPullback _ a) (.of_hasPullback f v)
+    (.of_hasPullback f k) hfac.symm) h
 
 /-- If the map induced by `f` between chosen pullbacks over `T` has `P`, then the base change
 of `f` along `Y ×_S T' ⟶ Y` has `P` for any morphism `T' ⟶ T` over `S`. -/

@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
 import TauCeti.Analysis.Calculus.Morse.Energy
 import TauCeti.Analysis.Calculus.Morse.Orbit.SquareIntegrable
 import TauCeti.Analysis.ODE.Regularity
-import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 
 /-!
 # The Sobolev moduli of connecting trajectories and the stable–unstable intersection
@@ -109,18 +108,13 @@ theorem existsUnique_toZeroAtInfty_eq_sub (hδ : IsIntegralCurve δ fun _ x ↦ 
     ∃! ξ : WeakDerivStep volume ⊤ 2
         (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
       ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) = δ - γ := by
-  -- `δ - γ` solves `v' = g` with `g = -∇f(δ) + ∇f(γ)`, which is the trajectory equation for
-  -- the zero coefficient.
-  obtain ⟨ξ, -, hξ⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt (p := 2)
-    (A := fun _ ↦ 0) (AL := 0) (Lp.coeFn_zero _ _ _)
-    (g := fun t ↦ -∇ f (δ t) - -∇ f (γ t)) (fun s ↦ by simpa using (hδ s).sub (hγ s))
-    (hδ.memLp_two_sub hγ hδf hγf hp hq hδp hδq hγp hγq)
+  -- `δ - γ` has derivative `-∇f(δ) + ∇f(γ)`, and both are square integrable.
+  obtain ⟨ξ, hξv⟩ := exists_coe_toZeroAtInfty_eq (F := E) ENNReal.ofNat_ne_top
+    (fun s ↦ (hδ s).sub (hγ s)) (hδ.memLp_two_sub hγ hδf hγf hp hq hδp hδq hγp hγq)
     ((hδ.memLp_two_gradient_of_tendsto hδf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
       hδp hδq).neg.sub
       (hγ.memLp_two_gradient_of_tendsto hγf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
         hγp hγq).neg)
-  have hξv : ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) = δ - γ :=
-    coe_toZeroAtInfty_eq_of_ae_eq _ (hδ.continuous.sub hγ.continuous) (by simpa using hξ)
   exact ⟨ξ, hξv, fun η hη ↦ toZeroAtInfty_injective ENNReal.ofNat_ne_top
     (DFunLike.coe_injective (hη.trans hξv.symm))⟩
 

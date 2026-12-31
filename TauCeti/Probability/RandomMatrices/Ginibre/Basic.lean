@@ -53,7 +53,7 @@ which we reuse instead of redefining.
 * `TauCeti.Probability.map_columns_ginibreReal`: its columns are independent standard Gaussian
   vectors.
 * `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
-  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
+  real Ginibre matrix has the Wishart law, and `Matrix.coe_wishartGram_columns`
   identifies that Gram sum with `X Xᵀ`.
 * `TauCeti.Probability.inverseWishartMeasure_eq_map_ginibreReal`: for `m ≤ n`, the inverse of that
   Gram sum has the inverse-Wishart law.
@@ -171,15 +171,6 @@ theorem map_columns_ginibreReal (m n : ℕ) :
     funext z j
     ext i
     simp)
-
-/-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
-theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
-    ((wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :
-        selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) : Matrix (Fin m) (Fin m) ℝ) =
-      X * Xᵀ := by
-  ext i k
-  simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
-    Matrix.vecMulVec_apply]
 
 /-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
 theorem measurable_wishartGram_columns {m n : ℕ} :

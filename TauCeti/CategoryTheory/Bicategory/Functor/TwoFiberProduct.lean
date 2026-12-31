@@ -960,6 +960,12 @@ components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
+/-- The first projection after the pasting comparison `pullbackRightPullbackFst` is the first
+projection `twoFiberProduct γ (fst α β) ⟶ K`. -/
+def pullbackRightPullbackFstCompFst :
+    pullbackRightPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ fst γ (fst α β) :=
+  liftCompFst (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
+
 /-- The second projection after the pasting comparison `pullbackRightPullbackFst` is the composite
 of the second projections `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct α β ⟶ G`. -/
 def pullbackRightPullbackFstCompSnd :

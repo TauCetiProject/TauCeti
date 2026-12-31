@@ -7,9 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Algebra.Functoriality
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.RelativeSpec.UniversalProperty
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Descent of morphisms along contractions
@@ -47,6 +51,9 @@ them descend as soon as `c` is an isomorphism on functions over the preimage in 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_forall_exists_preimage_le`: the universal
+  property for a surjective `c`, not necessarily a quotient map, and those `h` that locally on `Y`
+  map preimages under `c` into opens of `Z` which are open subschemes of affine schemes.
 * `AlgebraicGeometry.Scheme.Hom.comp_descOfIsQuotientMap`: the descended morphism factors `h`.
 * `AlgebraicGeometry.Scheme.Hom.eq_descOfIsQuotientMap`: it is the only such factorization.
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isQuotientMap`: the universal property.
@@ -72,7 +79,7 @@ and `Scheme.Hom.existsUnique_iso_of_universallyClosed`.
 
 public section
 
-open CategoryTheory Opposite Topology TopologicalSpace
+open CategoryTheory Limits Opposite Topology TopologicalSpace
 
 namespace AlgebraicGeometry
 
@@ -81,6 +88,43 @@ universe u
 namespace Scheme.Hom
 
 variable {X Y Z : Scheme.{u}}
+
+/-- **Descent of a morphism that locally on the target of `c` lands in affine schemes.** Let
+`c : X ⟶ Y` be a surjective morphism, not necessarily a quotient map, for which every
+`Γ(Y, U) ⟶ Γ(X, c⁻¹ U)` is an isomorphism, for instance a contraction. Let `h : X ⟶ Z` be a morphism
+such that every point `x` of `X` has `c⁻¹ E ⊆ h⁻¹ D` for some open neighbourhood `E` of `c x` and
+some open `D` of `Z` with an open immersion into an affine scheme, for instance an affine `D`. Then
+`h` factors uniquely through `c`. -/
+theorem existsUnique_comp_eq_of_forall_exists_preimage_le (c : X ⟶ Y) [Surjective c]
+    (hc : ∀ U, IsIso (c.app U)) (h : X ⟶ Z)
+    (H : ∀ x : X, ∃ D : Z.Opens,
+      (∃ (A : Scheme.{u}) (i : D.toScheme ⟶ A), IsAffine A ∧ IsOpenImmersion i) ∧
+        ∃ E : Y.Opens, c x ∈ E ∧ c ⁻¹ᵁ E ≤ h ⁻¹ᵁ D) :
+    ∃! g : Y ⟶ Z, c ≫ g = h := by
+  choose D hD E hxE hED using H
+  have hE : IsOpenCover E :=
+    .of_forall_exists_mem (c.surjective.forall.mpr fun x ↦ ⟨x, hxE x⟩)
+  -- Over `E x`, the morphism `h` lands in `D x`, an open subscheme of an affine scheme.
+  have key (x : X) : ∃ u : (E x).toScheme ⟶ Z,
+      pullback.fst c (E x).ι ≫ h = pullback.snd c (E x).ι ≫ u := by
+    obtain ⟨A, i, _, _⟩ := hD x
+    have : IsIso (pullback.snd c (E x).ι).appTop :=
+      (IsPullback.of_hasPullback c (E x).ι).isIso_app_of_isOpenImmersion ⊤ (hc _)
+    have hr : Set.range (pullback.fst c (E x).ι ≫ h) ⊆ Set.range (D x).ι := by
+      simpa [Set.range_comp, Scheme.Pullback.range_fst, Set.image_subset_iff,
+        Scheme.Hom.coe_preimage] using SetLike.coe_subset_coe.mpr (hED x)
+    obtain ⟨u, hu, -⟩ := (pullback.snd c (E x).ι).existsUnique_comp_eq_of_isOpenImmersion i
+      (IsOpenImmersion.lift (D x).ι _ hr)
+    exact ⟨u ≫ (D x).ι, by rw [reassoc_of% hu, IsOpenImmersion.lift_fac]⟩
+  choose u hu using key
+  have hinj {A B : Scheme.{u}} (π : A ⟶ B) (hπ : ∀ U, IsIso (π.app U)) (U : B.Opens) :
+      Function.Injective (π.app U) := (ConcreteCategory.bijective_of_isIso (π.app U)).1
+  obtain ⟨g, hg⟩ := c.exists_comp_eq_of_openCover (fun _ j _ ↦
+    epi_of_surjective_of_app_injective _
+      (hinj _ fun U ↦ (IsPullback.of_hasPullback c j).isIso_app_of_isOpenImmersion U (hc _)))
+    (Y.openCoverOfIsOpenCover E hE) h u hu
+  have := c.epi_of_surjective_of_app_injective (hinj c hc)
+  exact ⟨g, hg, fun g' hg' ↦ (cancel_epi c).mp (hg'.trans hg.symm)⟩
 
 section Desc
 

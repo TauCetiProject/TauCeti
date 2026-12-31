@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Lie.Current.Basic
 
 /-!
@@ -44,6 +45,13 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
   currents which shift orders by a bounded amount are continuous.
 * `TauCeti.CurrentAlgebra.continuous_linearMap`: maps of currents linear over the Laurent series are
   continuous when the source has finitely generated coefficients.
+* `TauCeti.CurrentAlgebra.continuous_baseChange`, `TauCeti.CurrentAlgebra.isLocallyConstant_coeff`:
+  the maps of currents induced by linear maps of coefficients are continuous, and the coefficients
+  are locally constant.
+* `TauCeti.CurrentAlgebra.tendsto_rTensor_toLaurentSeries_trunc`: a current is the limit of its
+  truncations, for any coefficient module.
+* `TauCeti.CurrentAlgebra.linearMap_ext_of_continuous`: continuous linear maps from the currents to
+  a Hausdorff module are determined by their values on the `t^n ⊗ x`, for `x` in a spanning set.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
 * `TauCeti.CurrentAlgebra.instT2Space`, `TauCeti.CurrentAlgebra.instCompleteSpace`: the topology is
   Hausdorff over a projective coefficient module, and complete over a finitely generated one.
@@ -60,7 +68,7 @@ public section
 noncomputable section
 
 open Filter Topology Uniformity
-open scoped TensorProduct LaurentSeries
+open scoped LaurentPolynomial TensorProduct LaurentSeries
 
 namespace TauCeti.CurrentAlgebra
 
@@ -199,6 +207,20 @@ theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] 
     (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F :=
   continuous_of_exists_forall_map_mem_orderSubmodule F (exists_forall_map_mem_orderSubmodule F)
 
+variable {R L} in
+/-- The extension of scalars of a linear map of coefficient modules is continuous on formal
+currents. -/
+theorem continuous_baseChange {V : Type*} [AddCommGroup V] [Module R V] (f : L →ₗ[R] V) :
+    Continuous (f.baseChange R⸨X⸩ : currentAlgebra R L → currentAlgebra R V) :=
+  continuous_of_exists_forall_map_mem_orderSubmodule (f.baseChange R⸨X⸩)
+    ⟨0, fun N _ hu ↦ by rw [zero_add]; exact baseChange_mem_orderSubmodule f hu⟩
+
+/-- The coefficients of a formal current are locally constant functions of the current. -/
+theorem isLocallyConstant_coeff (n : ℤ) : IsLocallyConstant (coeff R L n) := by
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun u ↦ ?_
+  filter_upwards [(hasBasis_nhds R L u).mem_of_mem (i := n + 1) trivial] with v hv
+  rw [← sub_eq_zero, ← map_sub, coeff_eq_zero_of_mem_orderSubmodule R L hv (by omega)]
+
 /-- The order topology is Hausdorff over a projective coefficient module. -/
 instance instT2Space [Module.Projective R L] : T2Space (currentAlgebra R L) := by
   refine IsTopologicalAddGroup.t2Space_of_zero_sep fun u hu ↦ ?_
@@ -249,6 +271,32 @@ instance instCompleteSpace [Module.Finite R L] :
   intro n hn
   rw [map_sub, hv, hlim N m hm n hn, sub_self]
 
+/-- The truncations of a formal current converge to it as the cutoff grows, for any coefficient
+module. -/
+theorem tendsto_rTensor_toLaurentSeries_trunc (u : currentAlgebra R L) :
+    Tendsto (fun N ↦ (IsScalarTower.toAlgHom R R[T;T⁻¹] R⸨X⸩).toLinearMap.rTensor L (trunc R L N u))
+      atTop (𝓝 u) :=
+  tendsto_nhds_iff.mpr fun N ↦ eventually_atTop.mpr ⟨N, fun M hM ↦
+    orderSubmodule_antitone R L hM (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule R L M u)⟩
+
+variable {R L} in
+/-- Continuous linear maps from the formal currents to a Hausdorff module are equal if they agree on
+the currents `t^n ⊗ x` for all integers `n` and all `x` in a spanning set of the coefficients. -/
+theorem linearMap_ext_of_continuous {V : Type*} [AddCommMonoid V] [Module R V] [TopologicalSpace V]
+    [T2Space V] {s : Set L} (hs : Submodule.span R s = ⊤) {φ ψ : currentAlgebra R L →ₗ[R] V}
+    (hφ : Continuous φ) (hψ : Continuous ψ)
+    (h : ∀ n : ℤ, ∀ x ∈ s, φ (HahnSeries.single n 1 ⊗ₜ x) = ψ (HahnSeries.single n 1 ⊗ₜ x)) :
+    φ = ψ := by
+  -- The maps agree on the polynomial currents, and every current is a limit of these.
+  have hpoly : φ ∘ₗ (IsScalarTower.toAlgHom R R[T;T⁻¹] R⸨X⸩).toLinearMap.rTensor L =
+      ψ ∘ₗ (IsScalarTower.toAlgHom R R[T;T⁻¹] R⸨X⸩).toLinearMap.rTensor L :=
+    TensorProduct.ext <| (AddMonoidAlgebra.basis ℤ R).ext fun n ↦
+      LinearMap.ext_on hs fun x hx ↦ by simpa using h n x hx
+  refine LinearMap.ext fun u ↦ ?_
+  have hu := tendsto_rTensor_toLaurentSeries_trunc R L u
+  exact tendsto_nhds_unique ((hφ.tendsto u).comp hu) <|
+    ((hψ.tendsto u).comp hu).congr fun N ↦ (LinearMap.congr_fun hpoly _).symm
+
 end Module
 
 section Lie
@@ -280,8 +328,9 @@ theorem continuous_lie :
 /-- The truncations of a formal current converge to it as the cutoff grows. -/
 theorem tendsto_ofLoop_trunc (u : currentAlgebra R L) :
     Tendsto (fun N ↦ ofLoop R L (trunc R L N u)) atTop (𝓝 u) :=
-  tendsto_nhds_iff.mpr fun N ↦ eventually_atTop.mpr
-    ⟨N, fun M hM ↦ orderSubmodule_antitone R L hM (ofLoop_trunc_sub_mem_orderSubmodule R L M u)⟩
+  have h : (IsScalarTower.toAlgHom R R[T;T⁻¹] R⸨X⸩).toLinearMap.rTensor L = ofLoop R L :=
+    TensorProduct.ext' fun p x ↦ by simp
+  (tendsto_rTensor_toLaurentSeries_trunc R L u).congr fun _ ↦ LinearMap.congr_fun h _
 
 /-- Polynomial currents are dense in formal currents. -/
 theorem denseRange_ofLoop : DenseRange (ofLoop R L) := fun u ↦

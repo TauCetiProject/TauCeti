@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Data.Nat.Cast.Order.Field
+import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Norm bounds for weighted class sums
@@ -38,11 +42,18 @@ the orders of all stabilisers and `‖ι (c f(g))‖ ≤ 1` for every `g`, then
 `src/New/OneLift/ComparisonOperator/FirstFactors.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
+
+For a rational Gram matrix `Q` positive semidefinite over an `RCLike` field `𝕜` and a ring
+homomorphism `σ : R →+* 𝕜` from a commutative `ℚ`-algebra with star, Cauchy–Schwarz bounds the
+norm of `σ` applied to the weighted class sum of Gram pairings `star (u g) ⬝ᵥ (Q *ᵥ v g)` by the
+product of the square roots of the class sums of the `σ`- and `(conj ∘ σ ∘ star)`-conjugated Gram
+self-pairings (`TauCeti.norm_map_doubleCosetClassSum_star_dotProduct_mulVec_le`).
 -/
 
 public section
 
-open MulAction
+open Matrix MulAction
+open scoped ComplexOrder
 
 namespace TauCeti
 
@@ -101,5 +112,62 @@ theorem _root_.RingHom.norm_map_natCast_mul_mul_doubleCosetClassSum_le_one {R F 
   have hT (z : R) : z ∈ T ↔ ‖ι (c * z)‖ ≤ 1 := mem_closedBall_zero_iff
   have h := (hT _).1 (T.nsmul_doubleCosetClassSum_mem hA fun g ↦ (hT _).2 (hf g))
   rwa [nsmul_eq_mul, ← mul_assoc, ← Nat.cast_comm] at h
+
+/-- **Cauchy–Schwarz for conjugates of class sums of rational Gram pairings.** Let `Q` be a
+rational matrix that is positive semidefinite over `𝕜`, and let `σ : R →+* 𝕜` be a ring
+homomorphism from a commutative `ℚ`-algebra with star. Over a pair of subgroups with finitely many
+double cosets, `‖σ (S_{Γ,K}(g ↦ star (u g) ⬝ᵥ (Q *ᵥ v g)))‖` is bounded by the product of the
+square roots of the class sums of `re (star (σ ∘ v g) ⬝ᵥ (Q *ᵥ (σ ∘ v g)))` and
+`re (star ((conj ∘ σ ∘ star) ∘ u g) ⬝ᵥ (Q *ᵥ ((conj ∘ σ ∘ star) ∘ u g)))`. -/
+theorem norm_map_doubleCosetClassSum_star_dotProduct_mulVec_le {J R 𝕜 : Type*} [Fintype J]
+    [CommRing R] [StarRing R] [Algebra ℚ R] [RCLike 𝕜]
+    (Q : Matrix J J ℚ) (hQ : (Q.map (algebraMap ℚ 𝕜)).PosSemidef)
+    (σ : R →+* 𝕜) (u v : G → (J → R)) :
+    ‖σ (doubleCosetClassSum Γ K fun g ↦
+        star (u g) ⬝ᵥ (Q.map (algebraMap ℚ R) *ᵥ v g))‖ ≤
+      √(doubleCosetClassSum Γ K fun g ↦
+          RCLike.re (star (σ ∘ v g) ⬝ᵥ (Q.map (algebraMap ℚ 𝕜) *ᵥ (σ ∘ v g)))) *
+        √(doubleCosetClassSum Γ K fun g ↦
+          RCLike.re (star ((((starRingEnd 𝕜).comp σ).comp (starRingEnd R)) ∘ u g) ⬝ᵥ
+            (Q.map (algebraMap ℚ 𝕜) *ᵥ
+              ((((starRingEnd 𝕜).comp σ).comp (starRingEnd R)) ∘ u g)))) := by
+  classical
+  let : Fintype (DoubleCoset.Quotient (Γ : Set G) K) := Fintype.ofFinite _
+  let τ : R →+* 𝕜 := ((starRingEnd 𝕜).comp σ).comp (starRingEnd R)
+  let w : DoubleCoset.Quotient (Γ : Set G) K → ℝ :=
+    fun q ↦ (Nat.card (mackeySubgroup q.out K Γ) : ℝ)⁻¹
+  let normAt (α : R →+* 𝕜) (f : G → (J → R)) (q : DoubleCoset.Quotient (Γ : Set G) K) : ℝ :=
+    RCLike.re (star (α ∘ f q.out) ⬝ᵥ (Q.map (algebraMap ℚ 𝕜) *ᵥ (α ∘ f q.out)))
+  have hw (q : DoubleCoset.Quotient (Γ : Set G) K) : 0 ≤ w q := by positivity
+  have hnorm_nonneg (α : R →+* 𝕜) (f : G → (J → R))
+      (q : DoubleCoset.Quotient (Γ : Set G) K) : 0 ≤ normAt α f q :=
+    (RCLike.nonneg_iff.mp (hQ.dotProduct_mulVec_nonneg _)).1
+  have hsum_eq :
+      σ (doubleCosetClassSum Γ K fun g ↦ star (u g) ⬝ᵥ (Q.map (algebraMap ℚ R) *ᵥ v g)) =
+        ∑ q : DoubleCoset.Quotient (Γ : Set G) K,
+          (w q : 𝕜) * (star (τ ∘ u q.out) ⬝ᵥ (Q.map (algebraMap ℚ 𝕜) *ᵥ (σ ∘ v q.out))) := by
+    rw [← AddMonoidHom.coe_ofClass σ, ← RingHom.toAddMonoidHom_eq_coe,
+      map_doubleCosetClassSum σ.toAddMonoidHom, doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    simp only [Rat.smul_def, Function.comp_apply, RingHom.toAddMonoidHom_eq_coe,
+      AddMonoidHom.coe_ofClass, Rat.cast_inv, Rat.cast_natCast, w, RCLike.ofReal_inv,
+      RCLike.ofReal_natCast]
+    rw [σ.map_star_dotProduct_map_rat_mulVec Q]
+  have hcs_pt (q : DoubleCoset.Quotient (Γ : Set G) K) :
+      ‖(w q : 𝕜) * (star (τ ∘ u q.out) ⬝ᵥ (Q.map (algebraMap ℚ 𝕜) *ᵥ (σ ∘ v q.out)))‖ ≤
+        w q * (√(normAt σ v q) * √(normAt τ u q)) := by
+    rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (hw q), mul_comm (√(normAt σ v q))]
+    exact mul_le_mul_of_nonneg_left
+      (by simpa only [normAt] using hQ.norm_star_dotProduct_mulVec_le _ _) (hw q)
+  have hnorm_sum (α : R →+* 𝕜) (f : G → (J → R)) :
+      (doubleCosetClassSum Γ K fun g ↦
+          RCLike.re (star (α ∘ f g) ⬝ᵥ (Q.map (algebraMap ℚ 𝕜) *ᵥ (α ∘ f g)))) =
+        ∑ q : DoubleCoset.Quotient (Γ : Set G) K, w q * normAt α f q := by
+    simp only [doubleCosetClassSum_def, finsum_eq_sum_of_fintype,
+      Rat.smul_def, Rat.cast_inv, Rat.cast_natCast, w, normAt]
+  rw [hsum_eq, hnorm_sum σ v, hnorm_sum τ u]
+  exact ((norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ hcs_pt q)).trans
+    (Finset.sum_mul_sqrt_mul_sqrt_le Finset.univ (fun q _ ↦ hw q)
+      (fun q _ ↦ hnorm_nonneg σ v q) (fun q _ ↦ hnorm_nonneg τ u q))
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Hecke.Cosets
 public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators
 public import TauCeti.NumberTheory.ModularForms.Newforms.Eigenform
+public import TauCeti.NumberTheory.ModularForms.UnitaryEigenvalue
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Prime
@@ -49,7 +50,6 @@ finite places, where it lies in `K₁(N)`.
 * `TauCeti.AdelicGL2.rightTranslationAt v`: the representation of `GL₂(ℚ_v)` on functions on
   `GL₂(𝔸)` by right translation.
 * `TauCeti.AdelicGL2.heckeOperator hp`: the operator `R_p`.
-* `TauCeti.AdelicGL2.unitaryEigenvalue k p a`: the number `a / p^{(k-1)/2}`.
 
 ## Main results
 
@@ -65,7 +65,7 @@ finite places, where it lies in `K₁(N)`.
 * `TauCeti.AdelicGL2.hecke_adelize_Gamma1`, `TauCeti.AdelicGL2.hecke_adelize_cuspForm_Gamma1`: the
   case of the level `K₁(N)`, with no condition on the diamond operators.
 * `TauCeti.AdelicGL2.IsAdelicLift.smul_heckeOperator_eq_unitaryEigenvalue_smul`: the eigenvalue of
-  `p^{-1/2} R_p` is `a_p / p^{(k-1)/2}`.
+  `p^{-1/2} R_p` is `TauCeti.unitaryEigenvalue k p a_p`, which is `a_p / p^{(k-1)/2}`.
 
 ## References
 
@@ -487,16 +487,6 @@ theorem hecke_adelize_cuspForm_Gamma1 (f : CuspForm ((Gamma1 N).map (mapGL ℝ))
   exact heckeOperator_adelize_level1 hp hpN f
 
 /-! ### Eigenvalues -/
-
-/-- The **unitary normalization** `a / p^{(k-1)/2}` of the eigenvalue `a` of the classical operator
-`T_p` in weight `k`. -/
-def unitaryEigenvalue (k : ℤ) (p : ℕ) (a : ℂ) : ℂ :=
-  a / (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ)
-
-/-- The defining equation of `unitaryEigenvalue`. -/
-theorem unitaryEigenvalue_def (k : ℤ) (p : ℕ) (a : ℂ) :
-    unitaryEigenvalue k p a = a / (((p : ℝ) ^ (((k : ℝ) - 1) / 2) : ℝ) : ℂ) :=
-  (rfl)
 
 include hpN in
 /-- **The eigenvalue of `R_p`**: if `T_p f = a f`, then `R_p φ = p^{1-k/2} a φ` for an adelic lift

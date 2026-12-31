@@ -21,6 +21,7 @@ public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
 
 import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Connected.Clopen
 import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -53,6 +54,8 @@ Conversely, for a scalar action of a `T₁` topological space `G` with continuou
 finiteness of the translates of any nonempty set forces the topology on `G` to be discrete.
 Likewise, a nonempty open set disjoint from all of its nontrivial translates forces the acting
 group, with any topology for which the orbit maps are continuous, to be discrete.
+A `T₁` topological group is also discrete if, for some point `x` whose orbit map is continuous at
+`1`, only finitely many group elements move `x` into some neighbourhood of `x`.
 
 ## Main results
 
@@ -81,6 +84,9 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   a continuous action of a compact monoid, together with the restricted continuous action on it.
 * `TauCeti.exists_isOpen_forall_smul_mem_subset`: under a continuous action of a compact monoid,
   every neighbourhood of a fixed point contains an invariant open neighbourhood.
+* `TauCeti.exists_isOpen_forall_smul_mem_subset_of_eventually`: for a group acting by
+  homeomorphisms, a point has an invariant open neighbourhood in any set containing the orbits of
+  all nearby points.
 * `Continuous.isCompact_orbit`: every orbit of a compact space with continuous orbit map is
   compact.
 * `IsCompact.exists_isCompact_superset_forall_smul_mem_iff`: under a group action of a compact
@@ -121,6 +127,9 @@ group, with any topology for which the orbit maps are continuous, to be discrete
 * `TauCeti.discreteTopology_of_disjoint_smul`: if a group acts with continuous orbit maps and a
   nonempty open set is disjoint from every translate by a nonidentity element, then the acting
   group is discrete.
+* `TauCeti.discreteTopology_of_finite_setOf_smul_mem`: if only finitely many elements of a `T₁`
+  topological group move a point into some neighbourhood of it, and the orbit map of the point is
+  continuous at `1`, then the group is discrete.
 -/
 
 public section
@@ -400,6 +409,22 @@ theorem discreteTopology_of_locallyFinite_smul (hcont : ∀ x : X, Continuous fu
   exact isOpen_singleton_of_finite_mem_nhds g₀ (Filter.mem_of_superset hV hVF) hfinite
 
 end LocallyFiniteTranslates
+
+/-- **Discreteness from finitely many returns to a neighbourhood.** A `T₁` topological group is
+discrete if it acts on a topological space with an orbit map at a point `x` which is continuous at
+`1`, and only finitely many of its elements move `x` into some neighbourhood `U` of `x`. No element
+of the group is assumed to act by a continuous map. -/
+@[to_additive
+/-- **Discreteness from finitely many returns to a neighbourhood.** A `T₁` additive topological
+group is discrete if it acts on a topological space with an orbit map at a point `x` which is
+continuous at `0`, and only finitely many of its elements move `x` into some neighbourhood `U` of
+`x`. -/]
+theorem discreteTopology_of_finite_setOf_smul_mem {G X : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [T1Space G] [TopologicalSpace X] [MulAction G X] {x : X} {U : Set X}
+    (hcont : ContinuousAt (fun g : G ↦ g • x) 1) (hU : U ∈ 𝓝 x)
+    (h : {g : G | g • x ∈ U}.Finite) : DiscreteTopology G :=
+  discreteTopology_of_isOpen_singleton_one <|
+    isOpen_singleton_of_finite_mem_nhds 1 (hcont.preimage_mem_nhds (by rwa [one_smul])) h
 
 /-- Any `SetLike` subset of scalars inherits continuity in the point from an ambient continuous
 action. -/
@@ -734,5 +759,22 @@ theorem exists_isOpen_forall_smul_mem_subset {G X : Type*} [Monoid G] [MulAction
     fun _ hy ↦ interior_subset (TopologicalSpace.Opens.invariantCore_le G U hy)⟩
   rw [hx g]
   exact mem_interior_iff_mem_nhds.2 hs
+
+open scoped Topology in
+/-- **Invariant neighbourhoods from small orbits.** Let a group act by homeomorphisms. If the orbits
+of all points near `x` lie in `s`, then `x` has an invariant open neighbourhood contained in `s`:
+the interior of the set of points whose orbit lies in `s`. For a jointly continuous action of a
+compact monoid see `TauCeti.exists_isOpen_forall_smul_mem_subset` above. -/
+theorem exists_isOpen_forall_smul_mem_subset_of_eventually {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [ContinuousConstSMul G X] {x : X} {s : Set X}
+    (hs : ∀ᶠ y in 𝓝 x, ∀ g : G, g • y ∈ s) :
+    ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ (∀ g : G, ∀ y ∈ W, g • y ∈ W) ∧ W ⊆ s := by
+  refine ⟨interior {y | ∀ g : G, g • y ∈ s}, isOpen_interior, mem_interior_iff_mem_nhds.2 hs,
+    fun g y hy ↦ ?_, fun y hy ↦ by simpa using interior_subset hy 1⟩
+  rw [mem_interior_iff_mem_nhds] at hy ⊢
+  have h := (continuous_const_smul g⁻¹).continuousAt (x := g • y)
+  rw [ContinuousAt, inv_smul_smul] at h
+  filter_upwards [h hy] with z hz k
+  simpa [mul_smul] using hz (k * g)
 
 end TauCeti

@@ -118,8 +118,9 @@ variable [ChartedSpace E Y] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
   [IsContMDiffRiemannianBundle (𝓘(ℝ).prod I) ∞ (ℝ × E)
     (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ).prod I) x)]
 
+omit [ConnectedSpace Y] in
 /-- **A metric-independent bound for the self-dual curvature energy on `(ℝ / pℤ) × Y`.** Let `Y` be
-a closed connected oriented three-manifold, let `κ ∈ H²(X; ℤ)` be pulled back from `Y`, where
+a closed oriented three-manifold, let `κ ∈ H²(X; ℤ)` be pulled back from `Y`, where
 `X = (ℝ / pℤ) × Y` has any Riemannian metric, and let the line `P ×_χ ℂ` have first Chern class
 `2e - κ`. The real curvature form `F` of every connection on `P` satisfies
 `16 π² d(e) ≤ ∫_X |F⁺|² vol`, where `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩`. -/

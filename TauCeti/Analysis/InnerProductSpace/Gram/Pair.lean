@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
 
 /-!
@@ -33,6 +34,8 @@ Over any `RCLike` scalar field `𝕜`, `(Matrix.gram 𝕜 ![u, v]).det` is the r
 `‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜` (`TauCeti.rclike_det_gram_fin_two`); its real
 part vanishes iff Cauchy–Schwarz is saturated (`TauCeti.re_det_gram_fin_two_eq_zero_iff`)
 (adapted from `naype888-cloud/nava-robertson-schrodinger`, `D1_CauchyGramInequality`).
+For orthogonal vectors, adding a projection onto the first vector to the second preserves this
+squared area.
 -/
 
 public section
@@ -93,6 +96,27 @@ theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
   exact (sq_eq_sq₀ (by positivity) (norm_nonneg _)).trans eq_comm
 
 end RCLike
+
+section Projection
+
+open Submodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- If `x` is orthogonal to `u`, the squared area spanned by `u` and `x + P w`, with `P` the
+projection onto the line of `u`, is `‖u‖ ^ 2 * ‖x‖ ^ 2`. -/
+theorem norm_sq_mul_norm_add_starProjection_sq_sub_norm_inner_sq {u x : E}
+    (hux : inner 𝕜 u x = 0) (w : E) :
+    ‖u‖ ^ 2 * ‖x + (𝕜 ∙ u).starProjection w‖ ^ 2 -
+      ‖inner 𝕜 u (x + (𝕜 ∙ u).starProjection w)‖ ^ 2 = ‖u‖ ^ 2 * ‖x‖ ^ 2 := by
+  have hxu : inner 𝕜 x u = 0 := inner_eq_zero_symm.mp hux
+  rw [starProjection_singleton]
+  generalize inner 𝕜 u w / ((‖u‖ ^ 2 : ℝ) : 𝕜) = a
+  rw [norm_add_sq (𝕜 := 𝕜)]
+  simp [inner_add_right, inner_smul_right, hxu, hux, norm_smul, inner_self_eq_norm_sq_to_K]
+  ring
+
+end Projection
 
 section Normed
 
