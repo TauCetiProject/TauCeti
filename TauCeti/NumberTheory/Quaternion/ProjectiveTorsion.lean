@@ -92,12 +92,8 @@ theorem mem_range_of_pow_eq_algebraMap_of_avoidsCyclotomicTraces
   let R := v.adicCompletionIntegers K
   let f := algebraMap R (v.adicCompletion K)
   have htr := congrArg Matrix.trace hx
-  rw [trace_apply_eq_reducedTrace_of_algEquiv_matrix, Matrix.trace_smul, smul_eq_mul,
-    ← AddMonoidHom.map_trace] at htr
-  have htr' : algebraMap K (v.adicCompletion K) (reducedTrace a b c x) = r.val * f M.trace := by
-    simp only [reducedTrace_apply, map_add, map_mul, map_ofNat]
-    simpa only [reducedTrace_apply, TauCeti.QuaternionAlgebra.re_map,
-      TauCeti.QuaternionAlgebra.imI_map] using htr
+  rw [trace_apply_eq_reducedTrace_of_algEquiv_matrix, TauCeti.QuaternionAlgebra.reducedTrace_map,
+    Matrix.trace_smul, smul_eq_mul, ← AddMonoidHom.map_trace] at htr
   have hdet := congrArg Matrix.det hx
   rw [det_apply_eq_normForm_of_algEquiv_matrix, TauCeti.QuaternionAlgebra.normForm_map,
     Matrix.det_smul, Fintype.card_fin, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at hdet
@@ -107,7 +103,7 @@ theorem mem_range_of_pow_eq_algebraMap_of_avoidsCyclotomicTraces
       ← RingOfIntegers.coe_eq_algebraMap, ht]
   have he : algebraMap (𝓞 K) R t * M.det = M.trace ^ 2 := by
     apply (IsFractionRing.injective R (v.adicCompletion K))
-    simp only [map_mul, htmap, map_div₀, map_pow, htr', hdet]
+    simp only [map_mul, htmap, map_div₀, map_pow, htr, hdet]
     have hd := (hM.map f).ne_zero
     rw [mul_pow, mul_div_mul_left _ _ (pow_ne_zero _ r.ne_zero), div_mul_cancel₀ _ hd]
   rw [← v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K)]
