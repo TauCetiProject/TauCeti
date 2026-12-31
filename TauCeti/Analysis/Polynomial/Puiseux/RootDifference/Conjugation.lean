@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Puiseux.RootDifference.Nonmonic
-import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # Conjugation-compatible Laurent forms of root differences

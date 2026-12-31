@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Puiseux.Laurent.Basic
-import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # Conjugation-compatible Laurent forms of nonmonic roots

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Polynomial.Puiseux.Nonmonic.RootDifference
 public import TauCeti.Analysis.Polynomial.Conjugation
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Polynomial.Puiseux.RootPermutation
-import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # Global conjugation symmetry of nonmonic root differences

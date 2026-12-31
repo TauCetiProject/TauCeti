@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
-public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Algebra.Star
 public import Mathlib.Topology.Separation.Hausdorff
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # Uniqueness of the exponent and unit of a local factorization
@@ -172,14 +172,6 @@ section Star
 variable {𝕜 : Type*} [CommGroupWithZero 𝕜] [StarMul 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
   [ContinuousStar 𝕜] [T2Space 𝕜]
 
-/-- A multiplicative star involution fixes `0` and no other element is sent to `0`. Unlike
-Mathlib's `star_eq_zero`, this needs no additive structure. -/
-private theorem star_eq_zero_iff_of_starMul {R : Type*} [MulZeroClass R] [StarMul R] {r : R} :
-    star r = 0 ↔ r = 0 := by
-  have h0 : star (0 : R) = 0 := by
-    simpa only [mul_zero, star_star] using star_mul (star (0 : R)) 0
-  exact ⟨fun h ↦ by rw [← star_star r, h, h0], fun h ↦ by rw [h, h0]⟩
-
 /-- **Global comparison of star-conjugate local factorizations.**
 Suppose `0 : 𝕜` is an accumulation point of `s` (`AccPt 0 (𝓟 s)`), `u : X × 𝕜 → 𝕜` is
 slice-continuous at `0` within `s` and `v : Y × 𝕜 → 𝕜` is slice-continuous at `0` within
@@ -195,10 +187,11 @@ theorem AccPt.eq_and_eqOn_star_of_zpow_mul_eq {X Y : Type*}
     (heq : ∀ p ∈ U ×ˢ (s \ {0}),
       p.2 ^ m * u p = star ((star p.2) ^ n * v (τ p.1, star p.2))) :
     m = n ∧ Set.EqOn u (fun p ↦ star (v (τ p.1, star p.2))) (U ×ˢ s) := by
-  have hstar0 : star (0 : 𝕜) = 0 := star_eq_zero_iff_of_starMul.mpr rfl
+  have hstar0 : star (0 : 𝕜) = 0 := TauCeti.star_zero_of_starMul
+  have hstar_ne {z : 𝕜} : star z ≠ 0 ↔ z ≠ 0 := star_injective.ne_iff' hstar0
   obtain ⟨x₀, hx₀, hu0, hv0⟩ := h0
   have hv0' : star (v (τ x₀, star 0)) ≠ 0 := by
-    simpa only [hstar0] using star_eq_zero_iff_of_starMul.not.mpr hv0
+    simpa only [hstar0] using hstar_ne.mpr hv0
   refine hs.eq_and_eqOn_of_zpow_smul_eq hu (fun x hx ↦ ?_) ⟨x₀, hx₀, hu0, hv0'⟩ fun p hp ↦ ?_
   · exact continuous_star.continuousAt.comp_continuousWithinAt
       ((hv x hx).comp_of_eq continuous_star.continuousWithinAt (Set.mapsTo_image star s) hstar0)
@@ -221,7 +214,8 @@ theorem Filter.Eventually.eq_and_eventuallyEq_star_of_eventually_eq_zpow_mul {X 
     (hform₂ : ∀ᶠ p in 𝓝 (τ x₀, (0 : 𝕜)), p.2 ≠ 0 → D₂ p = p.2 ^ n * w₂ p)
     (hD : ∀ᶠ p in 𝓝 (x₀, (0 : 𝕜)), p.2 ≠ 0 → D₁ p = star (D₂ (τ p.1, star p.2))) :
     m = n ∧ w₁ =ᶠ[𝓝 (x₀, (0 : 𝕜))] fun p ↦ star (w₂ (τ p.1, star p.2)) := by
-  have hstar0 : star (0 : 𝕜) = 0 := star_eq_zero_iff_of_starMul.mpr rfl
+  have hstar0 : star (0 : 𝕜) = 0 := TauCeti.star_zero_of_starMul
+  have hstar_ne {z : 𝕜} : star z ≠ 0 ↔ z ≠ 0 := star_injective.ne_iff' hstar0
   let T : X × 𝕜 → Y × 𝕜 := fun p ↦ (τ p.1, star p.2)
   have hTt : Tendsto T (𝓝 (x₀, (0 : 𝕜))) (𝓝 (τ x₀, (0 : 𝕜))) := by
     simpa only [T, Prod.map_def, hstar0] using
@@ -229,9 +223,9 @@ theorem Filter.Eventually.eq_and_eventuallyEq_star_of_eventually_eq_zpow_mul {X 
   refine hw₁.eq_and_eventuallyEq_of_eventually_zpow_smul_eq hw₁0
     ((hτ.eventually hw₂).mono fun x hx ↦ continuous_star.continuousAt.comp
       (hx.comp_of_eq continuous_star.continuousAt hstar0))
-    (by simpa only [hstar0] using star_eq_zero_iff_of_starMul.not.mpr hw₂0) ?_
+    (by simpa only [hstar0] using hstar_ne.mpr hw₂0) ?_
   filter_upwards [hform₁, hTt.eventually hform₂, hD] with p hp hTp hDp hp0
-  simp only [smul_eq_mul, ← hp hp0, hDp hp0, hTp (star_eq_zero_iff_of_starMul.not.mpr hp0), T,
+  simp only [smul_eq_mul, ← hp hp0, hDp hp0, hTp (hstar_ne.mpr hp0), T,
     star_mul', star_zpow₀, star_star]
 
 end Star

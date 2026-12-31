@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Polynomial.Puiseux.Laurent.Factorization
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Polynomial.Puiseux.RootPermutation
-import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # Conjugation symmetry of constructed Laurent factorizations
