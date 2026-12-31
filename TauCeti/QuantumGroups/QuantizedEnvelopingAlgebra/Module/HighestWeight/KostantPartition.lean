@@ -25,11 +25,12 @@ weight `μ` of the Verma module `M(λ)` over the quantized enveloping algebra ha
 `p(λ - μ)`, as for the classical Verma module, and that the component of degree `γ` of Lusztig's
 algebra `f` has dimension `p(∑ᵢ γᵢ αᵢ)`.
 
-Both sides satisfy the denominator identity: `∑_w (-1)^ℓ(w) p(w ∘ 0 + ξ)` is `1` for `ξ = 0` and `0`
-otherwise. A function supported on sums of simple roots is determined by these sums
-(`TauCeti.CartanDatum.eq_of_finsum_dotAction_eq`). The proof uses no basis of `f` of
-Poincaré--Birkhoff--Witt type; the ordered monomials in root vectors of degree `γ` are counted by
-the same number.
+As functions of `ξ = λ - μ`, both sides are supported on sums of simple roots and satisfy the
+denominator identity: `∑_w (-1)^ℓ(w) p(w ∘ 0 + ξ)` is `1` for `ξ = 0` and `0` otherwise, and so is
+the sum with `dim M(0)_(-ξ)` in place of `p(ξ)`. A function supported on sums of simple roots is
+determined by these sums (`TauCeti.CartanDatum.eq_of_finsum_dotAction_eq`). The proof uses no basis
+of `f` of Poincaré--Birkhoff--Witt type; the ordered monomials in root vectors of degree `γ` are
+counted by the same number.
 
 ## Main results
 

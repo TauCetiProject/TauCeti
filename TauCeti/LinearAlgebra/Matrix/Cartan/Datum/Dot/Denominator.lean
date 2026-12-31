@@ -17,9 +17,10 @@ alternating sum `∑_w (-1)^ℓ(w) p(w ∘ λ - ν)` over the Weyl group are non
 action. For `λ = 0` the term of `w = 1` is `p(-ν)`, and the others are values of `p` at elements of
 smaller height. So these sums determine `p`.
 
-Two functions with this property are the dimension of the weight spaces of a Verma module and, in
-finite type, the Kostant partition function. For both the sum is `1` for `ν = 0` and `0` otherwise,
-which is the denominator identity.
+One such function is `p(ξ) = dim M(0)_(-ξ)`, which is `dim M(μ)_(μ - ξ)` for every Verma module
+`M(μ)`; for the quantized enveloping algebra the parameter `q` has to be generic. Another, in finite
+type, is the Kostant partition function. For both, the sum for `λ = 0` is `1` if `ν = 0` and `0`
+otherwise, which is the denominator identity.
 
 ## Main results
 

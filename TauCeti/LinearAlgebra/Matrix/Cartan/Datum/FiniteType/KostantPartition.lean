@@ -38,7 +38,7 @@ variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCom
 pairing of the datum is nonzero at `ξ` exactly when `ξ = ∑ᵢ γᵢ αᵢ` for natural numbers `γᵢ`. -/
 theorem kostantPartition_ne_zero_iff_exists_degreeWeight_eq {ξ : X} :
     kostantPartition hD.toRootPairing hD.base ξ ≠ 0 ↔ ∃ γ : ι →₀ ℕ, D.degreeWeight γ = ξ := by
-  rw [kostantPartition_ne_zero_iff, ← hD.closure_range_root_eq_posRootCone,
+  rw [hD.toRootPairing.kostantPartition_ne_zero_iff, ← hD.closure_range_root_eq_posRootCone,
     D.mem_closure_range_root_iff]
 
 end TauCeti.CartanDatum.IsFiniteType
