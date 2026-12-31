@@ -82,10 +82,12 @@ variable {I E : Type*} [MeasurableSpace E] [DecidableEq I] [Countable I]
 variable {Φ Ψ : Potential I E} {G : SimpleGraph I} {S C : Set I} [DecidablePred (· ∈ S)]
   [DecidablePred (· ∈ C)]
 
-/-- The average over the sites of `S ∩ D` of the logarithmic ratios of the single-site densities
-of two potentials, minus their conditional means, tends to zero in measure under every finite Gibbs
-measure of the first potential. The conditional means are the relative entropies of the single-site
-laws. -/
+/-- Let `μ` be a finite Gibbs measure of `Φ`, where `Φ` and `Ψ` are admissible nearest-neighbour
+potentials. Suppose that for `μ`-almost every configuration both single-site densities at the
+observed spins in `S` lie in `[c, M]` with `c > 0`. If the sets `S ∩ D_n` admit proper colourings
+with a common finite palette and their sizes tend to infinity, the average over `S ∩ D_n` of the
+log density ratios minus their conditional means tends to zero in `μ`-measure. These means are
+the relative entropies of the single-site laws. -/
 private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] [NeZero ρ]
     (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E] (hΦ : Φ.IsAdmissible ρ)
     (hΨ : Ψ.IsAdmissible ρ)
@@ -121,13 +123,15 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
   simpa only [singleSiteDensity_update_self, update_self, ← hΦ.toReal_klDiv_singleSiteLaw hΨ]
     using h
 
-/-- **Asymptotic separation of the contrasts.** Suppose that the relative entropies of the
-single-site laws of `Φ` and `Ψ` at the sites of `C` are bounded below by a function `m` of the block
-configuration with nonzero lower Lebesgue integral under the block product measure. Then there
-is `k > 0` such that under a finite Gibbs measure of `Φ`, the average over `S ∩ D_n` of the
-logarithmic ratios of the single-site
-densities of `Φ` and `Ψ` is larger than `k - ε` off a set whose measure tends to zero, for every
-`ε > 0`. -/
+/-- **Asymptotic separation of the contrasts.** Retain the assumptions on `Φ`, `Ψ`, `μ`, the
+density bounds and the growing coloured sets of `tendstoInMeasure_average_log_sub_log_sub_klDiv`.
+Suppose `C ⊆ S` eventually occupies at least a fixed positive share of `S ∩ D_n` and its finite
+blocks are pairwise disjoint. Assume the block lower bound of
+`TauCeti.Potential.tendstoInMeasure_of_codingLogLik_le`. At each site in `C`, suppose the relative
+entropy of the single-site laws of `Φ` and `Ψ` is bounded below `μ`-a.e. by a function `m` of the
+block configuration with nonzero lower integral under the block product measure. Then there is
+`k > 0` such that for every `ε > 0`, the average log density ratio over `S ∩ D_n` exceeds `k - ε`
+outside a set whose `μ`-measure tends to zero. -/
 private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite ρ] [NeZero ρ]
     (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E] (hΦ : Φ.IsAdmissible ρ)
     (hΨ : Ψ.IsAdmissible ρ)
@@ -281,11 +285,11 @@ theorem tendstoInMeasure_of_codingLogLik_le (hΘ : IsCompact Θ) (hθ₀ : θ₀
 /-- **Consistency of the coding estimator.** Let `Φ θ`, `θ ∈ Θ`, be admissible nearest-neighbour
 potentials with `Θ` compact, let `S` be a coding set (an independent set of the graph) with
 `#(S ∩ D_n) → ∞`, and let the sites of a subset `C` of `S` with a positive share in `S ∩ D_n` have
-pairwise disjoint finite blocks. Under the assumptions on the single-site densities, the block
+pairwise disjoint finite blocks. Fix `θ₀ ∈ Θ` and a finite Gibbs measure `μ` of `Φ θ₀`.
+Under the assumptions on the single-site densities, the block
 configurations and identifiability of `TauCeti.Potential.tendstoInMeasure_of_codingLogLik_le`,
 random parameters in `Θ` whose coding log-likelihood over `S ∩ D_n` is at least that of `θ₀`, in
-particular its maximizers over `Θ`, tend to `θ₀` in measure under every finite Gibbs measure
-of `Φ θ₀`. -/
+particular its maximizers over `Θ`, tend to `θ₀` in `μ`-measure. -/
 theorem tendstoInMeasure_codingEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ ∈ Θ)
     (hadm : ∀ θ ∈ Θ, (Φ θ).IsAdmissible ρ) (hnn : ∀ θ ∈ Θ, (Φ θ).IsNearestNeighbour G)
     (hS : G.IsIndepSet S) {β : Type*} [Fintype β] (nb : I → β → I) (hCS : C ⊆ S)
@@ -322,15 +326,15 @@ theorem tendstoInMeasure_codingEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ �
 /-- **Consistency of the maximum pseudolikelihood estimator.** Let `Φ θ`, `θ ∈ Θ`, be admissible
 nearest-neighbour potentials with `Θ` compact, for a graph that has a proper colouring with finitely
 many colours, and let `#D_n → ∞`. Let the sites `i` of a set `C` with at least the share `r > 0` in
-`D_n` have pairwise disjoint finite blocks, enumerated without repetition by `nb i`. Assume that the
+`D_n` have pairwise disjoint finite blocks, enumerated without repetition by `nb i`.
+Fix `θ₀ ∈ Θ` and a finite Gibbs measure `μ` of `Φ θ₀`. Assume that for all parameters in `Θ` the
 single-site densities at the observed spins at all sites lie in `[c, M]` with `c > 0` for
 `μ`-almost every configuration. For each `ε > 0`, assume that one `δ > 0` works for continuity
 in the parameter simultaneously at all sites for `μ`-almost every configuration. Assume that the
 relative entropy of the single-site laws at `i ∈ C` for `θ₀` and `α` is almost everywhere at least
 the function `m α` of the block configuration, whose lower integral vanishes only if
 `α = θ₀`. Then random parameters in `Θ` whose pseudolikelihood over `D_n` is
-at least that of `θ₀`, in particular its maximizers over `Θ`, tend to `θ₀` in measure under every
-finite Gibbs measure of `Φ θ₀`. -/
+at least that of `θ₀`, in particular its maximizers over `Θ`, tend to `θ₀` in `μ`-measure. -/
 theorem tendstoInMeasure_pseudoLikelihoodEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ ∈ Θ)
     (hadm : ∀ θ ∈ Θ, (Φ θ).IsAdmissible ρ) (hnn : ∀ θ ∈ Θ, (Φ θ).IsNearestNeighbour G)
     {κ : Type*} [Finite κ] (col : G.Coloring κ) {β : Type*} [Fintype β] (nb : I → β → I)

@@ -19,14 +19,14 @@ measure of the specification of `Φ`
 set*), take for each site `i` an a.e. bounded, a.e. measurable function `h i` of the
 spin at `i` and of the spins at its neighbours, centred under the single-site laws:
 `∫ h_i(y ω_{-i}) π_i(dy | ω) = 0` for `μ`-almost every `ω`. Then the sum
-`∑_{i ∈ Λ} h i` is at most of order `√#Λ` in probability, uniformly over the Gibbs probability
-measures:
+`∑_{i ∈ Λ} h i` is at most of order `√#Λ` in probability, when `μ` is a probability
+measure. For `t > 0` we have
 
 `μ {t ≤ |∑_{i ∈ Λ} h i|} ≤ #Λ M² / t²`,
 
 where `M` bounds the `h i` a.e. (`TauCeti.Potential.measure_le_abs_sum_le_of_isGibbs`). So along
-coding sets of growing size, the averages `#Λ⁻¹ ∑_{i ∈ Λ} h i` tend to `0` in probability
-under every finite Gibbs measure (`TauCeti.Potential.tendstoInMeasure_codingAverage`). No uniqueness
+coding sets of growing size, the averages `#Λ⁻¹ ∑_{i ∈ Λ} h i` tend to `0` in `μ`-measure when
+`μ` is finite (`TauCeti.Potential.tendstoInMeasure_codingAverage`). No uniqueness
 of the Gibbs measure or ergodicity is needed. For nearest-neighbour potentials, bounded centred
 single-site log-likelihood ratios are such functions `h i`. Their averages converge to zero.
 
@@ -321,8 +321,9 @@ theorem tendstoInMeasure_average_of_coloring {κ : Type*} [Finite κ] (hΦ : Φ.
   field_simp
 
 /-- **The conditional weak law on coding sets.** Let `Φ` be an admissible potential
-and `μ` a finite Gibbs measure of `Φ`. Let `h i` be a.e. measurable and uniformly bounded `μ`-a.e.
-that depend on the spin at `i` and its neighbours, centred under the single-site laws `μ`-a.e.
+and `μ` a finite Gibbs measure of `Φ`. Let `h i` be a.e. measurable functions of the spin
+at `i` and its neighbours, uniformly bounded `μ`-a.e. and centred
+under the single-site laws `μ`-a.e.
 Along finite independent sets `Λ_n` of the graph with `#Λ_n → ∞`, the averages
 `#Λ_n⁻¹ ∑_{i ∈ Λ_n} h i` tend to `0` in `μ`-measure. -/
 theorem tendstoInMeasure_codingAverage (hΦ : Φ.IsAdmissible ρ)
