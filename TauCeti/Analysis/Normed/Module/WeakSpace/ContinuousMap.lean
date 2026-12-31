@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Dual
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.ContinuousMap.DoubleLimit
+import TauCeti.Topology.MapClusterPt
 
 /-!
 # Weak convergence and weak compactness in `C(K)`
@@ -83,7 +84,8 @@ theorem Filter.Eventually.tendsto_toWeakSpace_of_forall_apply {ι : Type*} {l : 
     Tendsto (fun i ↦ toWeakSpace 𝕜 C(K, 𝕜) (u i)) l (𝓝 (toWeakSpace 𝕜 C(K, 𝕜) g)) := by
   refine TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun φ ↦ ?_
   -- Continuous functions on `K` are continuous functions on its largest Hausdorff quotient.
-  have : CompactSpace (T2Quotient K) := Quotient.compactSpace
+  have : CompactSpace (T2Quotient K) :=
+    (T2Quotient.surjective_mk K).compactSpace (T2Quotient.continuous_mk K)
   let π : C(K, T2Quotient K) := ⟨T2Quotient.mk, T2Quotient.continuous_mk K⟩
   let L (f : C(K, 𝕜)) : C(T2Quotient K, 𝕜) :=
     ⟨T2Quotient.lift f.continuous, T2Quotient.continuous_lift f.continuous⟩
@@ -139,8 +141,7 @@ theorem IsCompact.iterated_limits_eq_of_closure_toWeakSpace {S : Set C(K, 𝕜)}
   -- Both limits are the value of `g` at a cluster point `y` of `x`.
   obtain ⟨y, -, hy⟩ := isCompact_univ.exists_mapClusterPt (f := atTop) (u := x) (by simp)
   have hval (h : C(K, 𝕜)) {c : 𝕜} (hc : Tendsto (fun m ↦ h (x m)) atTop (𝓝 c)) : h y = c :=
-    eq_of_nhds_neBot <|
-      (hy.continuousAt_comp h.continuous.continuousAt).neBot.mono (inf_le_inf_left _ hc)
+    hc.mapClusterPt_iff_eq.1 (hy.continuousAt_comp h.continuous.continuousAt)
   have hga : g y = a := tendsto_nhds_unique (hg y) <| by
     simpa only [Function.comp_def, hval _ (hu _)] using ha.comp hσ.tendsto_atTop
   have hgv : (fun m ↦ g (x m)) = v :=
