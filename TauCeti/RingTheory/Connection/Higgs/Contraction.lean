@@ -148,23 +148,4 @@ theorem grHiggsContract_eq_zero_iff (hc : c.IsGriffithsTransversal F) {i j : ℤ
     LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
     Submodule.coe_subtype, Subtype.forall]
 
-/-- Linear-map composition form of `grHiggsContract_comm`. -/
-theorem grHiggsContract_comp_eq (hc : c.IsGriffithsTransversal F) {i j k : ℤ} (hij : j + 1 = i)
-    (hjk : k + 1 = j) (φ ψ : Ω →ₗ[A] A)
-    (h : ∀ m ∈ F i, c.contract φ (c.contract ψ m) - c.contract ψ (c.contract φ m) ∈ F j) :
-    (grHiggsContract hc hjk φ).comp (grHiggsContract hc hij ψ) =
-      (grHiggsContract hc hjk ψ).comp (grHiggsContract hc hij φ) :=
-  LinearMap.ext (grHiggsContract_comm hc hij hjk φ ψ h)
-
-/-- Linear-map composition form of `IsFlat.grHiggsContract_comm`: for a flat connection, the
-graded Higgs operators along any two derivations commute as linear maps. -/
-theorem IsFlat.grHiggsContract_comp {c : ModuleConnection (KaehlerDifferential.D R A) M}
-    (hf : c.IsFlat) (hc : c.IsGriffithsTransversal F) {i j k : ℤ} (hij : j + 1 = i)
-    (hjk : k + 1 = j) (D E : Derivation R A A) :
-    (grHiggsContract hc hjk D.liftKaehlerDifferential).comp
-        (grHiggsContract hc hij E.liftKaehlerDifferential) =
-      (grHiggsContract hc hjk E.liftKaehlerDifferential).comp
-        (grHiggsContract hc hij D.liftKaehlerDifferential) :=
-  LinearMap.ext (hf.grHiggsContract_comm hc hij hjk D E)
-
 end TauCeti.ModuleConnection
