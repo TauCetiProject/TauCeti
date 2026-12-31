@@ -589,9 +589,8 @@ theorem exists_eq_top_of_iSup_eq_top [CompactSpace X.left] {ι : Sort*}
     {G : ι → Subfunctor ((pointsFunctor R).obj X)}
     (hG : ∀ i, Presieve.IsSheaf (zariskiTopology R) (G i).toFunctor) (h : ⨆ i, G i = ⊤) :
     ∃ i, G i = ⊤ := by
-  obtain ⟨s, hs, hU⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.1
-    (show IsCompact ((⊤ : X.left.Opens) : Set X.left) from isCompact_univ)
-  have : Finite s := hs
+  obtain ⟨s, _, -, hU⟩ := X.left.exists_finite_affineOpens_cover (U := ⊤)
+    (by simpa using isCompact_univ)
   -- The disjoint union of a finite affine open cover is affine, so its map to `X` is a point of `X`
   -- and lies in some `G i`.
   let B (U : s) : CommRingCat := Γ(X.left, U)
@@ -602,7 +601,7 @@ theorem exists_eq_top_of_iSup_eq_top [CompactSpace X.left] {ι : Sort*}
   obtain ⟨i, hi⟩ := hxG
   -- Every point landing in a member of the cover is a restriction of this point.
   refine ⟨i, top_le_iff.1 <| le_of_inf_openPoints_le (hG i) (U := fun U : s ↦ (U : X.left.Opens))
-    (by rw [iSup_subtype', eq_comm] at hU; exact hU) ?_⟩
+    (top_unique hU) ?_⟩
   rintro U ⟨⟨A⟩⟩ y ⟨-, hy⟩
   obtain ⟨ψ, hψ⟩ := U.val.property.exists_SpecMap_comp_fromSpec_eq _ ((mem_openPoints_iff _ y).1 hy)
   obtain ⟨φ, -, rfl⟩ := exists_map_pointOfHom_eq g y

@@ -54,8 +54,10 @@ the latter is composed with `uliftFunctor`.
   `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`,
   `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap`: the case of `G` flat of finite
   type over a Dedekind domain.
-* `TauCeti.CommHopfAlgCat.IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap`: the
-  comparison along a central isogeny whose kernel has rank prime to the characteristic.
+* `IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap_of_isUnit_rankAtStalk`,
+  `IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap_of_natCast_finrank_ne_zero`
+  (namespace `TauCeti.CommHopfAlgCat`): the comparison along a central isogeny whose kernel has
+  invertible rank, over a Dedekind domain and over a field.
 * `TauCeti.HopfAlgebra.exists_isIndProjectiveIndScheme_iso_loopGrassmannian_of_isClosedImmersion`:
   if `Gr_G ⟶ Gr_{GLₙ}` is a closed immersion, then `Gr_G` is ind-projective.
 
@@ -224,11 +226,27 @@ theorem isClosedSubfunctor_image_loopGrassmannianMap {Z : Subfunctor (loopGrassm
 
 end CommHopfAlgCat.Hom
 
+namespace TauCeti.CommHopfAlgCat
+
+/-- **Closed comparison along central isogenies of invertible rank.** Let `G' ⟶ G` be a central
+isogeny of affine group schemes over a Dedekind domain `k`, with `G` flat of finite type, whose
+kernel has constant rank `n` invertible in `k`. If a proper scheme `X` over `k` has a monomorphism
+to `Gr_G'`, the composite `X ⟶ Gr_G' ⟶ Gr_G` is a closed immersion. -/
+theorem IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap_of_isUnit_rankAtStalk
+    [IsDedekindDomain k] [IsProper X.hom] {H K : _root_.CommHopfAlgCat.{u} k} [Module.Flat k H]
+    [Algebra.FiniteType k H] {φ : H ⟶ K} (hφ : IsCentralIsogeny φ) {n : ℕ} (hu : IsUnit (n : k))
+    (hn : ∀ p, Module.rankAtStalk (R := k) (K ⧸ (kernelHopfIdeal φ).toIdeal) p = n)
+    (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
+      (loopGrassmannian k K).obj) [Mono p] :
+    FunctorOfPoints.IsClosedImmersion (p ≫ φ.loopGrassmannianMap.hom) :=
+  have := hφ.mono_loopGrassmannianMap_of_isUnit_rankAtStalk hu hn
+  φ.isClosedImmersion_comp_loopGrassmannianMap p
+
 /-- **Closed comparison along prime-to-`p` central isogenies.** Let `G' ⟶ G` be a central isogeny of
 affine group schemes over a field `k`, with `G` of finite type, whose kernel has rank nonzero in
 `k`. If a proper scheme `X` over `k` has a monomorphism to `Gr_G'`, the composite
 `X ⟶ Gr_G' ⟶ Gr_G` is a closed immersion. -/
-theorem TauCeti.CommHopfAlgCat.IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap
+theorem IsCentralIsogeny.isClosedImmersion_comp_loopGrassmannianMap_of_natCast_finrank_ne_zero
     {k : Type u} [Field k] {X : Over (Spec (CommRingCat.of k))} [IsProper X.hom]
     {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {φ : H ⟶ K}
     (hφ : IsCentralIsogeny φ)
@@ -236,5 +254,7 @@ theorem TauCeti.CommHopfAlgCat.IsCentralIsogeny.isClosedImmersion_comp_loopGrass
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k K).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion (p ≫ φ.loopGrassmannianMap.hom) :=
-  have := hφ.mono_loopGrassmannianMap_of_natCast_finrank_ne_zero hn
-  φ.isClosedImmersion_comp_loopGrassmannianMap p
+  hφ.isClosedImmersion_comp_loopGrassmannianMap_of_isUnit_rankAtStalk hn.isUnit
+    (fun _ ↦ by rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]) p
+
+end TauCeti.CommHopfAlgCat
