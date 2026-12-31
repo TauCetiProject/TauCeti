@@ -84,7 +84,7 @@ end finiteAdelicUnitaryGroup
 
 namespace adelicUnitaryGroup
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n] {s : n → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))}
 
 /-- **The determinant of `(1, g)` for `g` supported on `S ∪ conj S`** is the norm-one idele

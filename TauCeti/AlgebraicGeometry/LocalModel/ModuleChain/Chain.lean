@@ -275,13 +275,14 @@ noncomputable def standardBaseChangeIso (S : Type v) [CommRing S] [Algebra O S] 
     ((standard D R).baseChange S).toPeriodicSystem.Iso (standard D S).toPeriodicSystem :=
   D.latticeSystem.baseChangeTowerIso R S
 
-/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ`. -/
+/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ` for the tower
+`O → R → S`. -/
 @[simp]
 theorem standardBaseChangeIso_equiv (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
     [IsScalarTower O R S] (Λ : D.Lattice) :
     (standardBaseChangeIso D R S).equiv Λ =
-      Representation.baseChangeTowerEquiv (D.latticeSystem.rep Λ) :=
-  D.latticeSystem.baseChangeTowerIso_equiv R S Λ
+      (D.latticeSystem.baseChangeTowerIso R S).equiv Λ :=
+  (rfl)
 
 end ModuleChain
 

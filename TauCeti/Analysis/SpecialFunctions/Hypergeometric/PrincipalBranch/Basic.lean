@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Shift
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Data.Set.UnionLift
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Meromorphic.Conj
@@ -50,6 +51,8 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 * `Complex.differentiableOn_regularizedGaussHypergeometric`: joint holomorphy on `ℂ³` times the
   cut plane; `Complex.analyticOnNhd_gaussHypergeometric`: holomorphy of `F` in `z` on the cut
   plane.
+* `Complex.gaussHypergeometric_transform_of_eventuallyEq` extends a series transformation near
+  zero to the principal branch on a preconnected set.
 * `Complex.regularizedGaussHypergeometric_comm`, `Complex.regularizedGaussHypergeometric_conj`:
   symmetry in `a`, `b` and conjugation.
 
@@ -297,6 +300,14 @@ theorem gaussHypergeometric_eq_ordinaryHypergeometric (a b : ℂ) {c z : ℂ}
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hz,
     Gamma_mul_regularizedGaussHGFun hc]
 
+/-- For admissible lower parameters the principal branch agrees with the Gauss series
+in a neighbourhood of each point of the open unit disk. -/
+theorem gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one (a b : ℂ) {c z : ℂ}
+    (hc : ∀ k : ℕ, c ≠ -k) (hz : ‖z‖ < 1) :
+    gaussHypergeometric a b c =ᶠ[𝓝 z] ₂F₁ a b c :=
+  (continuous_norm.continuousAt.eventually (gt_mem_nhds hz)).mono fun _ hw =>
+    gaussHypergeometric_eq_ordinaryHypergeometric a b hc hw
+
 /-- `F(a, b; c; 0) = 1` when `c ∉ {0, -1, -2, …}`. -/
 @[simp] theorem gaussHypergeometric_zero (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
     gaussHypergeometric a b c 0 = 1 := by
@@ -326,6 +337,15 @@ theorem _root_.Differentiable.regularizedGaussHypergeometric
   · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
     fun_prop
 
+/-- The regularized Gauss function is continuous at `x` along parameters and an argument that are
+continuous at `x`, provided the argument lies in the cut plane at `x`. -/
+theorem _root_.ContinuousAt.regularizedGaussHypergeometric {X : Type*} [TopologicalSpace X]
+    {f g h w : X → ℂ} {x : X} (hf : ContinuousAt f x) (hg : ContinuousAt g x)
+    (hh : ContinuousAt h x) (hw : ContinuousAt w x) (hx : 1 - w x ∈ slitPlane) :
+    ContinuousAt (fun y => regularizedGaussHypergeometric (f y) (g y) (h y) (w y)) x :=
+  (analyticAt_regularizedGaussHypergeometric (x := (f x, g x, h x, w x)) hx).continuousAt.comp
+    (f := fun y => (f y, g y, h y, w y)) (hf.prodMk (hg.prodMk (hh.prodMk hw)))
+
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :
     DifferentiableOn ℂ (fun p : ℂ × ℂ × ℂ × ℂ =>
@@ -346,6 +366,29 @@ theorem analyticOnNhd_gaussHypergeometric (a b c : ℂ) :
   rw [show gaussHypergeometric a b c = fun z => Gamma c * regularizedGaussHypergeometric a b c z
     from funext (gaussHypergeometric_def a b c)]
   exact fun z hz => analyticAt_const.mul (analyticOnNhd_regularizedGaussHypergeometric a b c z hz)
+
+/-- A transformation of the ordinary hypergeometric series near zero extends to the principal
+branch on a preconnected set containing zero, provided both arguments stay in the cut plane,
+the analytic change of variable sends zero into the open unit disk and the prefactor is analytic.
+Both lower parameters must avoid the nonpositive integers. -/
+theorem gaussHypergeometric_transform_of_eventuallyEq
+    {a b c a' b' c' z : ℂ} {U : Set ℂ} {p φ : ℂ → ℂ}
+    (hc : ∀ k : ℕ, c ≠ -k) (hc' : ∀ k : ℕ, c' ≠ -k)
+    (hU : IsPreconnected U) (h₀ : 0 ∈ U) (hz : z ∈ U)
+    (hcut : ∀ w ∈ U, 1 - w ∈ slitPlane) (hmap : ∀ w ∈ U, 1 - φ w ∈ slitPlane)
+    (hp : AnalyticOnNhd ℂ p U) (hφ : AnalyticOnNhd ℂ φ U) (hφ₀ : ‖φ 0‖ < 1)
+    (heq : ₂F₁ a b c =ᶠ[𝓝 0] fun w => p w * ₂F₁ a' b' c' (φ w)) :
+    gaussHypergeometric a b c z = p z * gaussHypergeometric a' b' c' (φ z) := by
+  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ)
+    (f := gaussHypergeometric a b c)
+    (g := fun w => p w * gaussHypergeometric a' b' c' (φ w))
+    (fun w hw => analyticOnNhd_gaussHypergeometric _ _ _ w (hcut w hw))
+    (fun w hw => (hp w hw).mul ((analyticOnNhd_gaussHypergeometric _ _ _ _ (hmap w hw)).comp
+      (hφ w hw))) hU h₀ ?_ hz
+  refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+    a b hc (z := 0) (by simp)).trans (heq.trans ?_)
+  exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+    a' b' hc' hφ₀).comp_tendsto (hφ 0 h₀).continuousAt.tendsto).symm.mul_left (f₃ := p)
 
 /-- **The terminating case** (the regularized DLMF 15.2.4): when the first upper parameter is a
 nonpositive integer `-n`, `𝐅(-n, b; c; z)` is, on the whole cut plane, the terminating series

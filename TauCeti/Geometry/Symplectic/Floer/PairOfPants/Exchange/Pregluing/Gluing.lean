@@ -329,8 +329,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {C₁ : ℝ}
@@ -370,7 +368,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
   refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G')
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ ?_ hB' hp hpt
     hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueAffineEnd_inf (n := 0) one_ne_zero (contDiff_zero.2 hxc) hxp
     (hv.of_le (by norm_num)) hvp hR1 isOpen_thricePuncturedSphereReal
@@ -431,8 +429,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_excha
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {C₁ : ℝ}
@@ -473,7 +469,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_excha
   refine ω.exists_eventually_exists_floerOperator_eq_zero (G' := fun _ ↦ G')
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hℓ hκ ?_ hB' hp hpt
     hCF hJℓ (fun _ ↦ hKℓ 1) (fun _ ↦ hKℓ Complex.I) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L
-    (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueAffineEnd_inf one_ne_zero hxℓ hxp hv hvp hR1
     isOpen_thricePuncturedSphereReal hu
@@ -546,8 +542,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_excha
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
@@ -581,7 +575,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_excha
       huF (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_exchange ω hℓ hH hHs
     hc₀ hc₁ hJe.continuous hJeq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 end SymplecticForm
 

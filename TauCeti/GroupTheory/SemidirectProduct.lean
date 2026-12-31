@@ -90,6 +90,9 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `|P| = |B| · |Q|`.
 * `SemidirectProduct.lift_apply`: the external lift evaluates a pair by multiplying the
   images of its components.
+* `SemidirectProduct.liftOfInvariant`: extend an invariant homomorphism from the normal factor
+  trivially across the acting group. `SemidirectProduct.liftOfInvariant_unique` characterizes
+  the extension by its restrictions to the two factors.
 * `SemidirectProduct.range_monoidHomSubgroup`: the range of the semidirect-product
   multiplication homomorphism is `H ⊔ K`.
 * `SemidirectProduct.ker_rightHom_sup_range_inr`: the kernel of the projection to the acting group
@@ -316,6 +319,44 @@ theorem lift_apply {N D : Type*} [Group N] [Group D] {φ : G →* MulAut N}
     lift f g h x = lift f g h (inl x.left * inr x.right) := by
       rw [inl_left_mul_inr_right]
     _ = f x.left * g x.right := by rw [map_mul, lift_inl, lift_inr]
+
+section LiftOfInvariant
+
+variable {N D : Type*} [Group N] [MulOneClass D] {φ : G →* MulAut N}
+  (f : N →* D) (hf : ∀ g n, f (φ g n) = f n)
+
+/-- Extend an invariant homomorphism on the normal factor trivially across the acting group. -/
+def liftOfInvariant : N ⋊[φ] G →* D where
+  toFun x := f x.left
+  map_one' := by simp
+  map_mul' x y := by simp [hf]
+
+/-- The extension of an invariant homomorphism uses only the normal coordinate. -/
+@[simp]
+theorem liftOfInvariant_apply (x : N ⋊[φ] G) :
+    liftOfInvariant f hf x = f x.left := (rfl)
+
+/-- Restriction to the normal factor recovers the given homomorphism. -/
+@[simp]
+theorem liftOfInvariant_comp_inl : (liftOfInvariant f hf).comp inl = f :=
+  MonoidHom.ext fun n ↦ by simp
+
+/-- The extension is trivial on the acting group. -/
+@[simp]
+theorem liftOfInvariant_comp_inr : (liftOfInvariant f hf).comp inr = 1 :=
+  MonoidHom.ext fun g ↦ by simp
+
+/-- The two restrictions determine the extension, even without associativity in the target. -/
+theorem liftOfInvariant_unique (F : N ⋊[φ] G →* D) (hl : F.comp inl = f)
+    (hr : F.comp inr = 1) : F = liftOfInvariant f hf := by
+  refine MonoidHom.ext fun x ↦ ?_
+  calc
+    F x = F (inl x.left * inr x.right) := by rw [inl_left_mul_inr_right]
+    _ = liftOfInvariant f hf x := by
+      rw [map_mul, ← MonoidHom.comp_apply, hl, ← MonoidHom.comp_apply, hr, one_apply,
+        mul_one, liftOfInvariant_apply]
+
+end LiftOfInvariant
 
 section ComapRightHomMap
 
@@ -875,6 +916,12 @@ theorem _root_.SemidirectProduct.pow_right {N Q : Type*} [Group N] [Group Q] {φ
     (x : N ⋊[φ] Q) (n : ℕ) : (x ^ n).right = x.right ^ n :=
   map_pow SemidirectProduct.rightHom x n
 
+/-- The second coordinate of an integer power is the same power of the second coordinate. -/
+@[simp]
+theorem _root_.SemidirectProduct.zpow_right {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (x : N ⋊[φ] Q) (n : ℤ) : (x ^ n).right = x.right ^ n :=
+  map_zpow SemidirectProduct.rightHom x n
+
 /-- For any `s : N ⋊[φ] Q` and `k : ℕ`, applying a homomorphism `ν : N →* A` into a commutative
 monoid to `(s ^ k).left` gives the product of `ν ((φ s.right ^ i) s.left)` for `0 ≤ i < k`. -/
 theorem map_left_pow {N Q A : Type*} [Group N] [Group Q] [CommMonoid A] {φ : Q →* MulAut N}
@@ -1034,7 +1081,6 @@ theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
 open scoped Pointwise in
 /-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
 acting group. -/
-@[simp]
 theorem map_rightHom_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj (inl g : N ⋊[φ] Q) • P).map rightHom = P.map rightHom := by
   have h := P.map_map_conj rightHom (inl g : N ⋊[φ] Q)

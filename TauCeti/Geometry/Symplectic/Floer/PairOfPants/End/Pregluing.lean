@@ -66,9 +66,10 @@ other end of the cylinder `v`.
   `R + 1` (`TauCeti.Floer.preglueEnd_comp_positiveEndChart_eventuallyEq`). So its end loops
   converge to those of `u` on the ends `p ≠ q` and to those of `v` as `s → ∞` on the end `q`
   (`TauCeti.Floer.tendstoUniformlyOn_preglueEnd_positiveEndChart`), with the same behaviour of the
-  slice defects (`TauCeti.Floer.tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart`), and if
-  `u` solves the Floer equation of a pair-of-pants datum far out on the ends `p ≠ q` and `v` the
-  equation of the end `q`, then it solves the Floer equation far out on every end
+  derivatives (`TauCeti.Floer.tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub`) and of
+  the slice defects (`TauCeti.Floer.tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart`),
+  and if `u` solves the Floer equation of a pair-of-pants datum far out on the ends `p ≠ q` and `v`
+  the equation of the end `q`, then it solves the Floer equation far out on every end
   (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_preglueEnd`), since a map whose end
   solves the equation of the end in the positive end chart solves that of the pair of pants
   (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff`). The
@@ -417,6 +418,35 @@ theorem tendstoUniformlyOn_preglueEnd_positiveEndChart {q : Puncture} {x : Punct
     filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact ((preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (x := x q) (v := v) hpq
       (ζ := (s, t)) hs hR).eq_of_nhds).symm
+
+/-- **The derivative of the pre-glued pair of pants at the ends.** Read in the positive end charts,
+let the derivative of `u` along every end `p ≠ q` be asymptotic to `A_p(t)`, uniformly in `t`, and
+let the derivative of `v` be asymptotic to `B(t)` as `s → ∞`. If `v` and the loop `x` have period
+one in `t`, then for `R > 1` the derivative of the pre-glued pair of pants `preglueEnd q x u v R`
+is asymptotic to `A_p(t)` along every end `p ≠ q`, and to `B(t)` along the end `q`. -/
+theorem tendstoUniformly_fderiv_preglueEnd_comp_positiveEndChart_sub {q : Puncture}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} (hxp : Periodic x 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    {A : Puncture → ℝ → ℝ × ℝ →L[ℝ] V} {B : ℝ → ℝ × ℝ →L[ℝ] V}
+    (hu : ∀ p ≠ q, TendstoUniformly
+      (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart p) (s, t) - A p t) (fun _ ↦ 0) atTop)
+    (hv : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) - B t) (fun _ ↦ 0) atTop) {R : ℝ}
+    (hR : 1 < R) (p : Puncture) :
+    TendstoUniformly (fun s t ↦ fderiv ℝ (preglueEnd q x u v R ∘ positiveEndChart p) (s, t) -
+      update A q B p t) (fun _ ↦ 0) atTop := by
+  rcases eq_or_ne p q with rfl | hpq
+  · -- Beyond the height `R + 1` the pre-glued map is the translate of `v` by `2R`.
+    have h : TendstoUniformly (fun s t ↦ fderiv ℝ v (s - 2 * R, t) - B t) (fun _ ↦ 0) atTop :=
+      fun U hU ↦ (map_sub_atTop_eq (2 * R)).le (hv U hU)
+    refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 h).congr ?_)
+    filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
+    beta_reduce
+    rw [(preglueEnd_comp_positiveEndChart_eventuallyEq (ζ := (s, t)) hxp hvp (by linarith)
+      hs).fderiv_eq, fderiv_comp_sub, update_self, Prod.mk_sub_mk, sub_zero]
+  · refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 (hu p hpq)).congr ?_)
+    filter_upwards [eventually_gt_atTop 0] with s hs t _
+    beta_reduce
+    rw [(preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne (ζ := (s, t)) hpq hs hR).fderiv_eq,
+      update_of_ne hpq]
 
 /-- **The slice defects of the pre-glued pair of pants on the glued end.** For a family `X` of
 vector fields, if the slice defects of `v` for `X` tend uniformly to zero as `s → ∞`, with `v` and

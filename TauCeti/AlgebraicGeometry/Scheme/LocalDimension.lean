@@ -290,11 +290,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_ge
       (Order.coheight x : WithBot ℕ∞) + Order.height x := by
     exact_mod_cast ENat.add_lt_add_of_le_of_lt hfinite hcoheight hlt
   have hXdim : (Order.coheight x : WithBot ℕ∞) + Order.height x ≤ topologicalKrullDim X := by
-    have : Nonempty X := ⟨x⟩
-    refine le_trans ?_ (TauCeti.krullDim_le_topologicalKrullDim X)
-    rw [Order.krullDim_eq_iSup_height_add_coheight_of_nonempty, add_comm, ← WithBot.coe_add,
-      WithBot.coe_le_coe]
-    exact le_iSup (fun z : X ↦ Order.height z + Order.coheight z) x
+    rw [add_comm]
+    exact (Order.height_add_coheight_le_krullDim x).trans
+      (TauCeti.krullDim_le_topologicalKrullDim X)
   rw [coheight_add_height_eq_topologicalKrullDim k] at hsum
   exact (hsum.trans_le (hXdim.trans hdim)).false
 
@@ -548,10 +546,8 @@ transcendence degree of the residue field over `k`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_residueFieldMap
     {k : Type u} [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
     (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) [IsIso (f.residueFieldMap x)] :
-    Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) := by
-  let e : Y.residueField (f x) ≃+* X.residueField x :=
-    (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv
-  exact (AlgEquiv.ofCommutes (e := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
+    Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) :=
+  (f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x).trdeg_eq.symm
 
 open CategoryTheory.Limits Set Topology TopologicalSpace Order
 
