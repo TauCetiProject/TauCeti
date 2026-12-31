@@ -163,7 +163,7 @@ lemma coe_singularCohomologyToLim_apply (i : ℕ) (x : c.pt.singularCohomology R
     (singularCohomologyToLim R k M c i x :
         ((singularCochainComplexTower R k M F).homology i).Product) n =
       TopCat.singularCohomologyMap (c.ι.app n) i x :=
-  ComplexTower.coe_coneHomologyToLim_apply (singularCochainComplexCone R k M c) i x n
+  ComplexTower.coe_coneHomologyToLim_apply _ (singularCochainComplexCone R k M c) i x n
 
 /-- The map from `lim¹` of the singular cohomology modules `Hⁱ(F n)` of the stages to the singular
 cohomology `Hⁱ⁺¹(X)` of the apex: the connecting map of the Milnor sequence. -/
@@ -188,21 +188,21 @@ lemma limOneToSingularCohomology_def (i : ℕ) :
 /-- The connecting map of the Milnor sequence of singular cohomology is injective. -/
 theorem limOneToSingularCohomology_injective (i : ℕ) :
     Function.Injective (limOneToSingularCohomology R k M hc hK i) :=
-  ComplexTower.limOneToConeHomology_injective _ _ _
+  ComplexTower.limOneToConeHomology_injective _ _ _ _
 
 /-- **The Milnor sequence of singular cohomology** is exact in the middle: the image of
 `lim¹ₙ Hⁱ(F n)` is the kernel of the map `Hⁱ⁺¹(X) → limₙ Hⁱ⁺¹(F n)`. -/
 theorem exact_limOneToSingularCohomology_singularCohomologyToLim (i : ℕ) :
     Function.Exact (limOneToSingularCohomology R k M hc hK i)
       (singularCohomologyToLim R k M c (i + 1)) :=
-  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _
+  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _ _
 
 include hc hK in
 /-- The map from the singular cohomology of the apex to the limit of the singular cohomology of the
 stages is surjective. -/
 theorem singularCohomologyToLim_surjective (i : ℕ) :
     Function.Surjective (singularCohomologyToLim R k M c i) :=
-  ComplexTower.coneHomologyToLim_surjective (isLimitSingularCochainComplexCone R k M hc hK)
+  ComplexTower.coneHomologyToLim_surjective _ (isLimitSingularCochainComplexCone R k M hc hK)
     (singularCochainComplexTower_shift_surjective_of_injective R k M fun n ↦ (hc n).injective) i
 
 include hc hK in
@@ -212,7 +212,7 @@ preceding degree vanishes. In degree `0` there is no condition. -/
 theorem singularCohomologyToLim_bijective (j : ℕ)
     (h : ∀ i, i + 1 = j → Subsingleton ((singularCochainComplexTower R k M F).homology i).limOne) :
     Function.Bijective (singularCohomologyToLim R k M c j) :=
-  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne _
     (isLimitSingularCochainComplexCone R k M hc hK)
     (singularCochainComplexTower_shift_surjective_of_injective R k M fun n ↦ (hc n).injective) j h
 

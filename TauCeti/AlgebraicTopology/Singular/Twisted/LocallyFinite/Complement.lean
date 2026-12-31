@@ -202,32 +202,18 @@ private lemma toTwistedHomology_apply (j : ℕ) (x : borelMooreHomology (complSy
 include hKc in
 private lemma toTwistedHomology_bijective (j : ℕ) :
     Function.Bijective (toTwistedHomology L hK hKA hsub hcover hzero j) := by
-  set KU := complExhaustion hK hKA hsub hcover
-  set C := relativeChainComplexTower (complSystem L A) KU
-  have (n : ℕ) := isIso_towerToRelative L hK hKc hKA hsub hcover hzero n j
-  -- The inverses of the comparisons are compatible bijections onto the terms of the tower, so they
-  -- identify `H_j(X, A; L)` with its limit, with inverse the comparison at stage `0`.
-  let f (n : ℕ) := (inv (towerToRelative L hK hKA hsub hcover hzero n j)).hom
-  have hf (n : ℕ) : (C.homology j).transition n ∘ₗ f (n + 1) = f n := by
-    rw [ModuleTower.transition_def, ← ModuleCat.hom_comp]
-    exact congrArg ModuleCat.Hom.hom <| (IsIso.inv_comp_eq _).2 <| (IsIso.eq_comp_inv _).2 <|
-      homology_map_comp_towerToRelative L hK hKA hsub hcover hzero n j
-  have hlift := (C.homology j).limLift_bijective_of_le f hf 0 fun n _ ↦
-    ConcreteCategory.bijective_of_isIso (inv (towerToRelative L hK hKA hsub hcover hzero n j))
-  have hleft : (towerToRelative L hK hKA hsub hcover hzero 0 j).hom ∘ₗ ModuleTower.limπ _ 0 ∘ₗ
-      (C.homology j).limLift f hf = LinearMap.id := by
-    rw [ModuleTower.limπ_comp_limLift, ← ModuleCat.hom_comp, IsIso.inv_hom_id, ModuleCat.hom_id]
+  let C := relativeChainComplexTower (complSystem L A) (complExhaustion hK hKA hsub hcover)
+  have := isIso_towerToRelative L hK hKc hKA hsub hcover hzero 0 j
   -- The Milnor map is bijective because `lim¹` vanishes for a tower with bijective transitions.
   have : Subsingleton (C.homology (j + 1)).limOne :=
     ModuleTower.subsingleton_limOne_of_surjective _ fun n ↦
       (transition_bijective L hK hKc hKA hsub hcover hzero (j + 1) n).2
-  have htoLim := borelMooreHomologyToLim_bijective (complSystem L A) KU j
-  have hcomp : Function.Bijective
-      ((towerToRelative L hK hKA hsub hcover hzero 0 j).hom ∘ₗ ModuleTower.limπ _ 0) :=
-    (Function.Bijective.of_comp_iff _ hlift).1 <| by
-      rw [← LinearMap.coe_comp, LinearMap.comp_assoc, hleft]
-      exact Function.bijective_id
-  exact hcomp.comp htoLim
+  rw [toTwistedHomology, LinearMap.coe_comp, LinearMap.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso
+    (towerToRelative L hK hKA hsub hcover hzero 0 j)).comp <|
+      ((C.homology j).limπ_bijective_of_le (n := 0) fun n _ ↦
+        transition_bijective L hK hKc hKA hsub hcover hzero j n).comp <|
+          borelMooreHomologyToLim_bijective (complSystem L A) _ j
 
 /-- **Borel–Moore homology of a complement.** Let `A ⊆ X`, and let `Kₙ` be closed compact subsets
 of `X` covering `X \ A`, disjoint from `A`, with `Kₙ ⊆ interior Kₙ₊₁`. If the relative homology

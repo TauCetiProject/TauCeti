@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
+public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.CategoryTheory.Functor.ProZero
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import Mathlib.Algebra.BigOperators.Intervals
@@ -277,6 +278,11 @@ variable [HasProduct fun n : ℕ ↦ F.obj (op n)]
 used for `n ≤ a`. The product–difference map telescopes it (`towerDifference_comp_towerSum`). -/
 def towerSum (n a b : ℕ) : (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ F.obj (op n) :=
   ∑ k ∈ Finset.Ico a b, Pi.π _ k ≫ F.towerTransition n k
+
+/-- The definition of `towerSum` as a finite sum. -/
+lemma towerSum_eq_sum (n a b : ℕ) :
+    F.towerSum n a b = ∑ k ∈ Finset.Ico a b, Pi.π _ k ≫ F.towerTransition n k :=
+  (rfl)
 
 /-- The empty sum `∑_{a ≤ k < a}` vanishes. -/
 @[simp]

@@ -9,8 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import Mathlib.CategoryTheory.CofilteredSystem
 public import Mathlib.RingTheory.Artinian.Module
 
-import Mathlib.Algebra.BigOperators.Intervals
-
 /-!
 # Mittag-Leffler towers of modules
 
@@ -28,8 +26,8 @@ the vanishing of the `lim¹` term in Milnor sequences, and derived limits of tow
 ## Implementation notes
 
 Writing `Bₙ ⊆ Aₙ` for the stable image, the transitions map `Bₙ₊₁` onto `Bₙ`, and every composite
-transition `Aₖ → Aₙ` with `k` large has image in `Bₙ`. Finite partial sums of the composite
-transitions reduce a family in `∏ₙ Aₙ`, modulo the image of the shift, to a family in `∏ₙ Bₙ`;
+transition `Aₖ → Aₙ` with `k` large has image in `Bₙ`. So `ModuleTower.exists_sub_shift_mem` reduces
+a family in `∏ₙ Aₙ`, modulo the image of the shift, to a family in `∏ₙ Bₙ`, and
 `ModuleTower.mem_range_shift_of_le_map` handles the latter.
 
 ## Main declarations
@@ -111,7 +109,7 @@ theorem isMittagLeffler_of_surjective_of_le (N : ℕ)
   refine (F.isMittagLeffler_iff_ranges).2 fun n ↦ ⟨max n N, le_max_left n N, fun k hk ↦ ?_⟩
   rw [← F.transitionOfLE_comp_transitionOfLE (le_max_left n N) hk, LinearMap.range_comp,
     LinearMap.range_eq_top.2
-      (F.transitionOfLE_surjective (fun i hi ↦ h i ((le_max_right n N).trans hi)) hk),
+      (F.transitionOfLE_surjective (fun i hi _ ↦ h i ((le_max_right n N).trans hi)) hk),
     Submodule.map_top]
 
 /-- **Towers with surjective transitions are Mittag-Leffler.** -/
@@ -140,52 +138,13 @@ theorem exists_limπ_eq_of_forall_mem_range (h : F.IsMittagLeffler) {n : ℕ} (x
   -- `x` lies in the eventual range of the underlying functor to types, and elements of the
   -- eventual ranges lift along the transitions through the eventual ranges.
   refine F.exists_limπ_eq_of_forall_exists_transition_eq
-    (fun k y ↦ y ∈ (F ⋙ forget (ModuleCat R)).eventualRange (op k)) (fun k y hy ↦ ?_)
+    (fun k y ↦ y ∈ (F ⋙ forget (ModuleCat R)).eventualRange (op k)) (fun k _ y hy ↦ ?_)
     ((F ⋙ forget (ModuleCat R)).mem_eventualRange_iff.2 fun k f ↦ ?_)
   · obtain ⟨y', hy', rfl⟩ :=
       h.subset_image_eventualRange (F ⋙ forget (ModuleCat R)) (homOfLE (Nat.le_succ k)).op hy
     exact ⟨y', hy', by simp⟩
   · rw [range_forget_map]
     exact hx k.unop (leOfHom f.unop)
-
-/-- Let `Bₙ ⊆ Aₙ` be submodules such that, for every `n`, some composite transition `Aₘ → Aₙ` has
-image in `Bₙ`. Then every family `(bₙ)` agrees with the image of some family under the shift
-map modulo the `Bₙ`. -/
-private theorem exists_sub_shift_mem (B : ∀ n, Submodule R (F.obj (op n)))
-    (hB : ∀ n, ∃ m, ∃ hnm : n ≤ m, LinearMap.range (F.transitionOfLE hnm) ≤ B n)
-    (b : F.Product) : ∃ y : F.Product, ∀ n, b n - F.shift y n ∈ B n := by
-  choose m hnm hm using hB
-  -- `g n k = φₙₖ(bₖ)` for `n ≤ k`, and `s n N = ∑_{n ≤ k < N} φₙₖ(bₖ)`.
-  let g (n k : ℕ) : F.obj (op n) := if h : n ≤ k then F.transitionOfLE h (b k) else 0
-  let s (n N : ℕ) : F.obj (op n) := ∑ k ∈ Finset.Ico n N, g n k
-  have hg_self (n : ℕ) : g n n = b n := by simp [g]
-  have hg_succ {n k : ℕ} (hk : n + 1 ≤ k) : F.transition n (g (n + 1) k) = g n k := by
-    simp [g, hk, (Nat.le_succ n).trans hk]
-  have hg_mem {n k : ℕ} (hk : m n ≤ k) : g n k ∈ B n := by
-    have hnk : n ≤ k := (hnm n).trans hk
-    simp only [g, hnk, ↓reduceDIte]
-    exact hm n (F.range_transitionOfLE_le (hnm n) hk ⟨b k, rfl⟩)
-  -- Peeling off the first term of `s n N` gives `s n N = bₙ + φₙ(s (n + 1) N)`.
-  have hs {n N : ℕ} (hN : n + 1 ≤ N) : s n N = b n + F.transition n (s (n + 1) N) := by
-    simp only [s, Finset.sum_eq_sum_Ico_succ_bot hN, hg_self, map_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun k hk ↦ (hg_succ (Finset.mem_Ico.1 hk).1).symm
-  -- An increasing sequence of truncation points `Mₙ ≥ n + 1` with `Mₙ ≥ mₙ`.
-  let M (n : ℕ) : ℕ := n + 1 + partialSups m n
-  have hM_succ (n : ℕ) : n + 1 ≤ M n := Nat.le_add_right _ _
-  have hM_mono (n : ℕ) : M n ≤ M (n + 1) :=
-    Nat.add_le_add (Nat.le_succ _) ((partialSups m).monotone (Nat.le_succ n))
-  have hM_ge (n : ℕ) : m n ≤ M n := (le_partialSups m n).trans (Nat.le_add_left _ _)
-  refine ⟨fun n ↦ s n (M n), fun n ↦ ?_⟩
-  -- `bₙ - δ(y)ₙ = s n Mₙ₊₁ - s n Mₙ` is a sum of terms `φₙₖ(bₖ)` with `k ≥ Mₙ ≥ mₙ`.
-  have hsum : b n - F.shift (fun n ↦ s n (M n)) n =
-      ∑ k ∈ Finset.Ico (M n) (M (n + 1)), g n k := by
-    have hcons : s n (M n) + ∑ k ∈ Finset.Ico (M n) (M (n + 1)), g n k = s n (M (n + 1)) :=
-      Finset.sum_Ico_consecutive _ ((Nat.le_succ n).trans (hM_succ n)) (hM_mono n)
-    rw [shift_apply, ← add_right_inj (s n (M n)), hcons, hs ((hM_succ n).trans (hM_mono n))]
-    abel
-  rw [hsum]
-  exact Submodule.sum_mem _ fun k hk ↦ hg_mem ((hM_ge n).trans (Finset.mem_Ico.1 hk).1)
 
 /-- **The shift map of a Mittag-Leffler tower is surjective.** -/
 theorem shift_surjective_of_isMittagLeffler (h : F.IsMittagLeffler) :
@@ -209,7 +168,7 @@ theorem shift_surjective_of_isMittagLeffler (h : F.IsMittagLeffler) :
     exact ⟨a, rfl⟩
   intro b
   obtain ⟨y, hy⟩ := F.exists_sub_shift_mem B (fun n ↦ ⟨m n, hnm n, le_rfl⟩) b
-  obtain ⟨z, hz⟩ := F.mem_range_shift_of_le_map B hB hy
+  obtain ⟨z, hz⟩ := F.mem_range_shift_of_le_map B 0 (fun n _ ↦ hB n) (fun n _ ↦ hy n)
   exact ⟨y + z, funext fun n ↦ by rw [map_add, hz, Pi.add_apply, add_sub_cancel]⟩
 
 /-- **Mittag-Leffler towers have vanishing `lim¹`** (Stacks, Tag 07KW). -/
