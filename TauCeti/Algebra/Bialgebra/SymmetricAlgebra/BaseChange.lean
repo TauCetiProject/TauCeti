@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.RingTheory.Bialgebra.SymmetricAlgebra
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # Base change of symmetric bialgebras
@@ -21,7 +22,8 @@ K ⊗[k] SymmetricAlgebra k M ≃ₐc[K] SymmetricAlgebra K (K ⊗[k] M).
 ```
 
 The equivalence preserves the counit and comultiplication and is characterized in both directions
-on pure-tensor generators.
+on pure-tensor generators. Its restriction to `1 ⊗ SymmetricAlgebra k M` is the extension of scalars
+of polynomial functions, `SymmetricAlgebra.baseChangeHom`.
 
 In rank one this is the coordinate-bialgebra calculation behind base change of the additive
 group, in `TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange`.
@@ -35,6 +37,11 @@ group, in `TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange`.
 * `SymmetricAlgebra.scalarTensorBialgEquiv_symm_ι_tmul`: the inverse on pure-tensor
   generators.
 * `SymmetricAlgebra.scalarTensorBialgEquiv_tmul_one`: the equivalence on scalar copies.
+* `SymmetricAlgebra.baseChangeHom`: the map `Sym M → Sym (S ⊗ M)`, with
+  `SymmetricAlgebra.coe_baseChangeHom_eq_mapₛₗ` (comparison with `SymmetricAlgebra.mapₛₗ`) and
+  `SymmetricAlgebra.baseChangeHom_map` (naturality).
+* `SymmetricAlgebra.scalarTensorBialgEquiv_tmul`: the equivalence on pure tensors.
+* `SymmetricAlgebra.lift_baseChangeHom`: the values of the extended polynomial function.
 * `SymmetricAlgebra.instNoZeroDivisorsTensorProduct` and
   `SymmetricAlgebra.instIsDomainTensorProduct`: the scalar extension of the symmetric algebra of a
   free module to a domain is a domain.
@@ -262,6 +269,70 @@ theorem scalarTensorBialgEquiv_tmul_one (s : K) :
     _ = _ := AlgEquiv.commutes
       (scalarTensorBialgEquiv (k := k) (K := K) (M := M) :
         (K ⊗[k] SymmetricAlgebra k M) ≃ₐ[K] SymmetricAlgebra K (K ⊗[k] M)) s
+
+section BaseChangeHom
+
+variable {R M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M]
+
+variable (R M) in
+/-- The extension of scalars of polynomial functions: the algebra map `Sym M → Sym (S ⊗ M)` that
+sends the linear function `m` to `1 ⊗ m`. -/
+noncomputable def baseChangeHom : SymmetricAlgebra R M →ₐ[R] SymmetricAlgebra S (S ⊗[R] M) :=
+  lift ((ι S (S ⊗[R] M)).restrictScalars R ∘ₗ TensorProduct.mk R S M 1)
+
+/-- The extension of the linear function `m` is the linear function `1 ⊗ m`. -/
+@[simp]
+theorem baseChangeHom_ι (m : M) :
+    baseChangeHom R M S (ι R M m) = ι S (S ⊗[R] M) (1 ⊗ₜ m) := by
+  simp [baseChangeHom]
+
+/-- The extension of scalars is the ring homomorphism induced by the semilinear map
+`m ↦ 1 ⊗ m`. -/
+theorem coe_baseChangeHom_eq_mapₛₗ {f : M →ₛₗ[algebraMap R S] S ⊗[R] M}
+    (hf : ∀ m, f m = 1 ⊗ₜ m) :
+    (baseChangeHom R M S : SymmetricAlgebra R M →+* SymmetricAlgebra S (S ⊗[R] M)) = mapₛₗ f := by
+  ext x <;> simp [hf, IsScalarTower.algebraMap_apply R S (SymmetricAlgebra S (S ⊗[R] M))]
+
+/-- The extension of scalars is natural in the module. -/
+theorem baseChangeHom_map {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
+    (p : SymmetricAlgebra R M) :
+    baseChangeHom R N S (map R f p) = map S (f.baseChange S) (baseChangeHom R M S p) := by
+  have h : (baseChangeHom R N S).comp (map R f) =
+      ((map S (f.baseChange S)).restrictScalars R).comp (baseChangeHom R M S) :=
+    algHom_ext (LinearMap.ext fun m ↦ by simp)
+  simpa using AlgHom.congr_fun h p
+
+/-- The isomorphism `S ⊗ Sym M ≃ Sym (S ⊗ M)` sends `s ⊗ p` to `s` times the extension of `p`. -/
+theorem scalarTensorBialgEquiv_tmul (s : S) (p : SymmetricAlgebra R M) :
+    scalarTensorBialgEquiv (k := R) (K := S) (M := M) (s ⊗ₜ[R] p) = s • baseChangeHom R M S p := by
+  have h : (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.toAlgHom =
+      AlgHom.liftEquiv R S _ _ (baseChangeHom R M S) :=
+    Algebra.TensorProduct.ext (by ext) (algHom_ext (LinearMap.ext fun m ↦ by simp))
+  simpa using AlgHom.congr_fun h (s ⊗ₜ p)
+
+/-- The value at the origin of the extension of a polynomial function. -/
+@[simp]
+theorem algebraMapInv_baseChangeHom (p : SymmetricAlgebra R M) :
+    algebraMapInv (baseChangeHom R M S p) = algebraMap R S (algebraMapInv p) := by
+  have h : (algebraMapInv.restrictScalars R).comp (baseChangeHom R M S) =
+      (Algebra.ofId R S).comp algebraMapInv :=
+    algHom_ext (LinearMap.ext fun m ↦ by simp [algebraMapInv_ι])
+  simpa [Algebra.ofId_apply] using AlgHom.congr_fun h p
+
+/-- The value of the extension of `p` at a point `ψ` of `Spec (Sym (S ⊗ M))` is the value of `p` at
+the restriction of `ψ` to `M`. -/
+@[simp]
+theorem lift_baseChangeHom {A : Type*} [CommSemiring A] [Algebra R A] [Algebra S A]
+    [IsScalarTower R S A] (ψ : S ⊗[R] M →ₗ[S] A) (p : SymmetricAlgebra R M) :
+    lift ψ (baseChangeHom R M S p) =
+      lift (ψ.restrictScalars R ∘ₗ TensorProduct.mk R S M 1) p := by
+  have h : ((lift ψ).restrictScalars R).comp (baseChangeHom R M S) =
+      lift (ψ.restrictScalars R ∘ₗ TensorProduct.mk R S M 1) :=
+    algHom_ext (LinearMap.ext fun m ↦ by simp)
+  simpa using AlgHom.congr_fun h p
+
+end BaseChangeHom
 
 /-- The scalar extension of the symmetric algebra of a free module to a commutative semiring with
 no zero-divisors has no zero-divisors: it is the symmetric algebra of a free module over the

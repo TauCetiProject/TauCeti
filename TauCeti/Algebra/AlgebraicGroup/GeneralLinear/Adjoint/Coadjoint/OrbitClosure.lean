@@ -39,7 +39,7 @@ open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 attribute [local instance] Derivation.adjointComodule
 
@@ -47,8 +47,8 @@ attribute [local instance] Derivation.adjointComodule
 over the base ring `R`. A covector `ψ` on `𝔤𝔩ₙ` with values in `K` lies on the coadjoint nilpotent
 cone if and only if `0` lies in the Zariski closure of its orbit: every polynomial function that
 vanishes at `ψ ∘ Ad(g)` for all `g` in `GLₙ(K)` vanishes at `0`. -/
-theorem mem_coadjointNilpotentConePoints_iff_forall_algHom {R K : Type u} [CommRing R]
-    [Field K] [Algebra R K] [Module.Flat R K] [IsAlgClosed K] {n : ℕ}
+theorem mem_coadjointNilpotentConePoints_iff_forall_algHom {R : Type u} {K : Type v}
+    [CommRing R] [Field K] [Algebra R K] [Module.Flat R K] [IsAlgClosed K] {n : ℕ}
     {ψ : Module.Dual K
       (K ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)))} :
     ψ ∈ coadjointNilpotentConePoints R (coordinateHopfAlgebra R n) K ↔

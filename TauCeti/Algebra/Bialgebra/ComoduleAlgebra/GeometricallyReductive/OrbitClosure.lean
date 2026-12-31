@@ -45,10 +45,13 @@ orbit under `G(K)` vanishes at `0`.
   lies in the orbit closure, then the point lies on the zero fibre, for every affine monoid.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_lift_iff`: the
   description of the rational points of the zero fibre.
-* `TauCeti.Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_iff_baseChange`:
-  the description of the points of the zero fibre with values in a field that is flat over the base.
-* `TauCeti.Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_iff_forall`: the
-  description by the orbit under `G(K)`, for an algebraically closed field `K`.
+
+In the namespace `TauCeti.Bialgebra.IsGeometricallyReductive`:
+
+* `symmetricAlgebraHilbertIdeal_le_ker_lift_iff_ker_orbitAlgHom_le`: the description of the
+  points of the zero fibre with values in a field that is flat over the base.
+* `symmetricAlgebraHilbertIdeal_le_ker_lift_iff_forall_algHom`: the description by the
+  orbit under `G(K)`, for an algebraically closed field `K`.
 
 ## References
 
@@ -138,6 +141,8 @@ end ZeroFibre
 
 section BaseChange
 
+namespace Bialgebra.IsGeometricallyReductive
+
 variable {R K H M : Type*} [CommRing R] [Field K] [Algebra R K] [Module.Flat R K] [CommRing H]
   [Bialgebra R H] [AddCommGroup M] [Module R M] [Comodule R H M]
 
@@ -145,7 +150,7 @@ variable {R K H M : Type*} [CommRing R] [Field K] [Algebra R K] [Module.Flat R K
 for example an extension of the fraction field of a domain `R`. Let `G_K` be geometrically
 reductive. A linear form `ψ` on `K ⊗ M` lies on the zero fibre, which is defined over `R`, if and
 only if the closure of its orbit under `G_K` contains `0`. -/
-theorem Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_iff_baseChange
+theorem symmetricAlgebraHilbertIdeal_le_ker_lift_iff_ker_orbitAlgHom_le
     (hH : Bialgebra.IsGeometricallyReductive K (K ⊗[R] H)) {ψ : Module.Dual K (K ⊗[R] M)} :
     letI := Comodule.baseChange (R := R) (H := H) (M := M) K
     (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
@@ -166,7 +171,7 @@ flat over `R`, and let `G = Spec H` be of finite type with `G_K` geometrically r
 form `ψ` on `K ⊗ M` lies on the zero fibre if and only if `0` lies in the Zariski closure of its
 orbit under `G(K)`: every polynomial that vanishes at `ψ ∘ g` for all `g` in `G(K)` vanishes at `0`.
 -/
-theorem Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_iff_forall
+theorem symmetricAlgebraHilbertIdeal_le_ker_lift_iff_forall_algHom
     [IsAlgClosed K] [Algebra.FiniteType R H]
     (hH : Bialgebra.IsGeometricallyReductive K (K ⊗[R] H)) {ψ : Module.Dual K (K ⊗[R] M)} :
     (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
@@ -176,12 +181,16 @@ theorem Bialgebra.IsGeometricallyReductive.symmetricAlgebraHilbertIdeal_le_ker_i
         (∀ g : H →ₐ[R] K, SymmetricAlgebra.lift (ψ ∘ₗ Comodule.endOfPoint M g) p = 0) →
           SymmetricAlgebra.algebraMapInv p = 0 := by
   let := Comodule.baseChange (R := R) (H := H) (M := M) K
-  rw [hH.symmetricAlgebraHilbertIdeal_le_ker_iff_baseChange]
+  rw [hH.symmetricAlgebraHilbertIdeal_le_ker_lift_iff_ker_orbitAlgHom_le]
   refine ⟨fun h p hp ↦ ?_, fun h p hp ↦ h p (isNilpotent_orbitAlgHom_lift_iff.1 ?_)⟩
   · obtain ⟨n, hn⟩ := isNilpotent_orbitAlgHom_lift_iff.2 hp
     rw [← map_pow] at hn
-    exact eq_zero_of_pow_eq_zero ((map_pow _ p n).symm.trans (h hn))
+    have h₀ := h hn
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_pow] at h₀
+    exact eq_zero_of_pow_eq_zero h₀
   · exact (RingHom.mem_ker.1 hp).symm ▸ .zero
+
+end Bialgebra.IsGeometricallyReductive
 
 end BaseChange
 

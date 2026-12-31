@@ -12,8 +12,6 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.OrbitClosure
 
 /-!
@@ -43,8 +41,8 @@ nilpotent and not all zero is not on the cone, although all its geometric points
 * `TauCeti.liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed`: over a reduced
   algebra, it suffices to test the geometric points.
 * `TauCeti.liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent` and
-  `TauCeti.liftBaseChange_mem_coadjointNilpotentConePoints_iff_eq_zero_of_isCocomm`: over a
-  nonreduced algebra, it does not suffice.
+  `TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`: over a nonreduced algebra,
+  it does not suffice.
 
 ## References
 
@@ -85,7 +83,8 @@ theorem mem_coadjointNilpotentConePoints_iff_ker_orbitAlgHom_le
         RingHom.ker ((SymmetricAlgebra.algebraMapInv : SymmetricAlgebra K (K ⊗[R] 𝔤) →ₐ[K] K) :
           SymmetricAlgebra K (K ⊗[R] 𝔤) →+* K) := by
   rw [mem_coadjointNilpotentConePoints_iff_le_ker, coadjointNilpotentConeIdeal_def,
-    coadjointInvariantPolynomials_def, hH.symmetricAlgebraHilbertIdeal_le_ker_iff_baseChange]
+    coadjointInvariantPolynomials_def,
+    hH.symmetricAlgebraHilbertIdeal_le_ker_lift_iff_ker_orbitAlgHom_le]
 
 end Field
 
@@ -109,7 +108,8 @@ theorem mem_coadjointNilpotentConePoints_iff_forall_algHom
         (∀ g : H →ₐ[R] K, SymmetricAlgebra.lift (ψ ∘ₗ Comodule.endOfPoint 𝔤 g) p = 0) →
           SymmetricAlgebra.algebraMapInv p = 0 := by
   rw [mem_coadjointNilpotentConePoints_iff_le_ker, coadjointNilpotentConeIdeal_def,
-    coadjointInvariantPolynomials_def, hH.symmetricAlgebraHilbertIdeal_le_ker_iff_forall]
+    coadjointInvariantPolynomials_def,
+    hH.symmetricAlgebraHilbertIdeal_le_ker_lift_iff_forall_algHom]
 
 end GeometricPoints
 
@@ -129,24 +129,18 @@ theorem liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed [
     LinearMap.liftBaseChange A ψ ∈ coadjointNilpotentConePoints R H A ↔
       ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra R K] (f : A →ₐ[R] K),
         LinearMap.liftBaseChange K (f.toLinearMap ∘ₗ ψ) ∈ coadjointNilpotentConePoints R H K := by
-  refine ⟨fun h K _ _ _ f ↦ f.liftBaseChange_comp_mem_coadjointNilpotentConePoints h, fun h ↦ ?_⟩
-  rw [liftBaseChange_mem_coadjointNilpotentConePoints_iff, coadjointNilpotentConeIdeal_le_iff]
-  refine fun p hp hp₀ ↦ (nilpotent_iff_mem_prime.2 fun 𝔭 _ ↦ ?_).eq_zero
-  let K := AlgebraicClosure 𝔭.ResidueField
-  let f : A →ₐ[R] K := IsScalarTower.toAlgHom R A K
-  have hf : SymmetricAlgebra.lift (f.toLinearMap ∘ₗ ψ) = f.comp (SymmetricAlgebra.lift ψ) := by
+  have h (K : Type w) [Field K] [Algebra R K] (f : A →ₐ[R] K) :
+      SymmetricAlgebra.lift (f.toLinearMap ∘ₗ ψ) = f.comp (SymmetricAlgebra.lift ψ) := by
     ext
     simp
-  have h₁ := h K f
-  rw [liftBaseChange_mem_coadjointNilpotentConePoints_iff, coadjointNilpotentConeIdeal_le_iff,
-    hf] at h₁
-  have h₂ : algebraMap A K (SymmetricAlgebra.lift ψ p) = 0 := h₁ p hp hp₀
-  rwa [IsScalarTower.algebraMap_apply A 𝔭.ResidueField K, map_eq_zero,
-    Ideal.algebraMap_residueField_eq_zero] at h₂
+  simp only [liftBaseChange_mem_coadjointNilpotentConePoints_iff, coadjointNilpotentConeIdeal_def,
+    h]
+  exact Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed
 
 /-- **Nilpotent covectors have trivial geometric points.** If every value of the covector `ψ` is
 nilpotent, then the image of `ψ` in every reduced algebra lies on the coadjoint nilpotent cone,
-because it is `0`. -/
+because it is `0`. But `ψ` itself need not lie on the cone: if `G` is commutative, then `0` is the
+only point of the cone by `TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`. -/
 theorem liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent {ψ : 𝔤 →ₗ[R] A}
     (hψ : ∀ x, IsNilpotent (ψ x)) {B : Type*} [CommRing B] [IsReduced B] [Algebra R B]
     (f : A →ₐ[R] B) :
@@ -154,16 +148,6 @@ theorem liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent {ψ 
   have h : f.toLinearMap ∘ₗ ψ = 0 := LinearMap.ext fun x ↦ ((hψ x).map f).eq_zero
   have h₀ : LinearMap.liftBaseChange B (0 : 𝔤 →ₗ[R] B) = 0 := map_zero _
   exact h ▸ h₀ ▸ zero_mem_coadjointNilpotentConePoints R H B
-
-/-- **The cone is not determined by its geometric points.** If `G` is commutative, then `0` is the
-only covector on the coadjoint nilpotent cone, with values in any algebra. In particular, a nonzero
-covector with nilpotent values does not lie on the cone, but its geometric points do by
-`TauCeti.liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent`. -/
-theorem liftBaseChange_mem_coadjointNilpotentConePoints_iff_eq_zero_of_isCocomm
-    [Coalgebra.IsCocomm R H] {ψ : 𝔤 →ₗ[R] A} :
-    LinearMap.liftBaseChange A ψ ∈ coadjointNilpotentConePoints R H A ↔ ψ = 0 := by
-  rw [coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm, Set.mem_singleton_iff,
-    LinearEquiv.map_eq_zero_iff]
 
 end Reduced
 

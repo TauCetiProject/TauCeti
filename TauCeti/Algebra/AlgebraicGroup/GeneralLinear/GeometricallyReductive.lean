@@ -57,7 +57,7 @@ open WithConv Matrix TauCeti.ComoduleAlgebra
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 variable {k : Type u} [Field k] {n : ℕ}
 
@@ -132,11 +132,10 @@ open scoped TensorProduct in
 /-- **The base change of `GL_n` to an infinite field is geometrically reductive.** Here `GL_n` is
 defined over any commutative ring `R`, for example a finite field or the integers. -/
 theorem isGeometricallyReductive_tensorProduct_coordinateHopfAlgebra {R : Type u} [CommRing R]
-    (K : Type u) [Field K] [Algebra R K] [Infinite K] :
+    (K : Type v) [Field K] [Algebra R K] [Infinite K] :
     Bialgebra.IsGeometricallyReductive K (K ⊗[R] coordinateHopfAlgebra R n) :=
-  let e := coordinateHopfAlgebraBaseChangeIso R K n
-  BialgHom.isGeometricallyReductive_of_injective e.hom.hom
-    (CategoryTheory.ConcreteCategory.bijective_of_isIso e.hom).injective
+  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+  BialgHom.isGeometricallyReductive_of_injective e.toBialgHom e.injective
     isGeometricallyReductive_coordinateHopfAlgebra
 
 end TauCeti.GeneralLinear

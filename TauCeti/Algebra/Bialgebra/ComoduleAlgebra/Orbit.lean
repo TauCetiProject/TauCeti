@@ -112,8 +112,9 @@ theorem apply_eq_of_ker_orbitAlgHom_le {R A H : Type*} [CommRing R] [CommRing H]
     (ha : a ∈ coinvariants R H A) : p a = q a := by
   have hm : a - algebraMap R A (p a) ∈ RingHom.ker (orbitAlgHom H p : A →+* H) := by
     simp [RingHom.mem_ker, orbitAlgHom_apply_of_mem_coinvariants p ha]
-  have hq : q (a - algebraMap R A (p a)) = 0 := h hm
-  rwa [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_eq_zero, eq_comm] at hq
+  have hq := h hm
+  rwa [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply,
+    sub_eq_zero, eq_comm] at hq
 
 /-- A point `g` of `G` with values in `S` fixes the scalar extension of the linear form of `q` if
 and only if it fixes the point of `Spec A` with values in `S` that `q` gives. -/

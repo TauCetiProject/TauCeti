@@ -31,7 +31,8 @@ For flat `S`, the canonical map on coinvariants is an algebra equivalence
 This follows by expressing coinvariants as an equalizer and applying Mathlib's
 `AlgHom.tensorEqualizerEquiv`. The equivalence identifies functions invariant under an
 affine monoid action after flat base change with the scalar extension of the original
-invariant algebra.
+invariant algebra. As an equality of subalgebras of `S ⊗[R] A` this is
+`TauCeti.ComoduleAlgebra.baseChange_coinvariants`.
 
 For arbitrary `S` the same construction gives the canonical map
 `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`, which is in general not bijective.
@@ -329,6 +330,20 @@ theorem coinvariantsScalarExtensionEquiv_apply [Module.Flat R S]
   let := scalarExtension (R := R) (H := H) (A := A) S
   exact Subtype.ext (by
     rw [coe_coinvariantsScalarExtensionEquiv, coe_coinvariantsScalarExtension])
+
+/-- **Coinvariants commute with flat scalar extension**, as an equality of subalgebras of
+`S ⊗ A`. -/
+theorem baseChange_coinvariants [Module.Flat R S] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariants R H A).baseChange S = coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  ext z
+  rw [Subalgebra.baseChange, AlgHom.mem_range]
+  refine ⟨?_, fun hz ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    exact coe_coinvariantsScalarExtension S x ▸ (coinvariantsScalarExtension R H A S x).property
+  · obtain ⟨x, hx⟩ := (coinvariantsScalarExtensionEquiv R H A S).surjective ⟨z, hz⟩
+    exact ⟨x, by rw [← coe_coinvariantsScalarExtensionEquiv, hx]⟩
 
 end Ring
 

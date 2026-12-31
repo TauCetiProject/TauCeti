@@ -54,6 +54,8 @@ is needed for these statements.
   representation commutes with base change.**
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
+* `Derivation.cotangentDualBaseChangeHom` and `Derivation.cotangentDualBaseChangeInvHom`: the
+  identification and its inverse as morphisms of comodules.
 
 ## References
 
@@ -241,6 +243,100 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearEquiv.coe_baseChange,
     LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h,
     endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm]
+
+variable (R S H)
+
+/-- The identification `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` as a morphism of comodules, from the base change of the
+adjoint comodule of `H` to the adjoint comodule of `S ⊗[R] H`. Its inverse is
+`Derivation.cotangentDualBaseChangeInvHom`. -/
+noncomputable def cotangentDualBaseChangeHom :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
+      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
+  letI := adjointComodule (R := R) (H := H)
+  letI := adjointComodule (R := S) (H := S ⊗[R] H)
+  letI := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
+    map_coact := map_coact_cotangentDualBaseChangeEquiv }
+
+/-- The linear map of `cotangentDualBaseChangeHom` is `cotangentDualBaseChangeEquiv`. -/
+@[simp]
+theorem cotangentDualBaseChangeHom_toLinearMap :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    (cotangentDualBaseChangeHom R S H).toLinearMap =
+      (cotangentDualBaseChangeEquiv R S H).toLinearMap :=
+  (rfl)
+
+/-- The inverse of the identification `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` as a morphism of comodules, from the
+adjoint comodule of `S ⊗[R] H` to the base change of the adjoint comodule of `H`. -/
+noncomputable def cotangentDualBaseChangeInvHom :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    Comodule.Hom S (S ⊗[R] H) (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)))
+      (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :=
+  letI := adjointComodule (R := R) (H := H)
+  letI := adjointComodule (R := S) (H := S ⊗[R] H)
+  letI := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  { toLinearMap := (cotangentDualBaseChangeEquiv R S H).symm.toLinearMap
+    map_coact := (cotangentDualBaseChangeHom R S H).map_coact_of_comp_eq_id
+      (cotangentDualBaseChangeEquiv R S H).symm_comp
+      (cotangentDualBaseChangeEquiv R S H).comp_symm }
+
+/-- The linear map of `cotangentDualBaseChangeInvHom` is the inverse of
+`cotangentDualBaseChangeEquiv`. -/
+@[simp]
+theorem cotangentDualBaseChangeInvHom_toLinearMap :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    (cotangentDualBaseChangeInvHom R S H).toLinearMap =
+      (cotangentDualBaseChangeEquiv R S H).symm.toLinearMap :=
+  (rfl)
+
+/-- `cotangentDualBaseChangeInvHom` is a left inverse of `cotangentDualBaseChangeHom`. -/
+theorem leftInverse_cotangentDualBaseChangeInvHom :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    Function.LeftInverse (cotangentDualBaseChangeInvHom R S H)
+      (cotangentDualBaseChangeHom R S H) := by
+  let := adjointComodule (R := R) (H := H)
+  let := adjointComodule (R := S) (H := S ⊗[R] H)
+  let := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  intro x
+  rw [← Comodule.Hom.coe_toLinearMap, ← Comodule.Hom.coe_toLinearMap,
+    cotangentDualBaseChangeHom_toLinearMap, cotangentDualBaseChangeInvHom_toLinearMap]
+  exact (cotangentDualBaseChangeEquiv R S H).symm_apply_apply x
+
+/-- `cotangentDualBaseChangeInvHom` is a right inverse of `cotangentDualBaseChangeHom`. -/
+theorem rightInverse_cotangentDualBaseChangeInvHom :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    Function.RightInverse (cotangentDualBaseChangeInvHom R S H)
+      (cotangentDualBaseChangeHom R S H) := by
+  let := adjointComodule (R := R) (H := H)
+  let := adjointComodule (R := S) (H := S ⊗[R] H)
+  let := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  intro x
+  rw [← Comodule.Hom.coe_toLinearMap, ← Comodule.Hom.coe_toLinearMap,
+    cotangentDualBaseChangeHom_toLinearMap, cotangentDualBaseChangeInvHom_toLinearMap]
+  exact (cotangentDualBaseChangeEquiv R S H).apply_symm_apply x
 
 end Adjoint
 

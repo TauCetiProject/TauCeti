@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -88,20 +90,19 @@ theorem liftEquiv_comp_orbitAlgHom_lift {K : Type*} [CommSemiring K] [Algebra R 
     (AlgHom.liftEquiv R K H K g).comp (orbitAlgHom (K ⊗[R] H) (SymmetricAlgebra.lift ψ)) =
       SymmetricAlgebra.lift (ψ ∘ₗ Comodule.endOfPoint M g) := by
   let := Comodule.baseChange (R := R) (H := H) (M := M) K
+  -- For values in `K` itself, the scalar extension of `ψ` is `ψ`.
+  have hψ (z : K ⊗[K] (K ⊗[R] M)) :
+      Module.Dual.baseChange K ψ z = ψ (TensorProduct.lid K (K ⊗[R] M) z) := by
+    induction z with
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+    | tmul s x => simp [mul_comm]
   have key (x : K ⊗[R] M) : AlgHom.liftEquiv R K H K g
       (Comodule.matrixCoefficient (R := K) (C := K ⊗[R] H) ψ x) =
         ψ (Comodule.endOfPoint M g x) := by
-    induction x with
-    | add x y hx hy => simp only [map_add, Comodule.matrixCoefficient_add, hx, hy]
-    | tmul s m =>
-      rw [Comodule.matrixCoefficient_def, Comodule.baseChange_coact, Comodule.baseChangeCoact_tmul,
-        Comodule.endOfPoint_tmul]
-      induction Comodule.coact (R := R) (C := H) m with
-      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
-      | tmul m h =>
-        have h₁ : s ⊗ₜ[R] m = s • ((1 : K) ⊗ₜ[R] m) := by simp [TensorProduct.smul_tmul']
-        have h₂ : g h ⊗ₜ[R] m = g h • ((1 : K) ⊗ₜ[R] m) := by simp [TensorProduct.smul_tmul']
-        simp [h₁, h₂, mul_assoc, mul_comm (g h)]
+    have h := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := K) g (1 ⊗ₜ[K] x)
+    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul,
+      one_smul] at h
+    rw [← Comodule.baseChange_endOfPoint_one_tmul, hψ, h]
   exact SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simpa using key x)
 
 end Linear
