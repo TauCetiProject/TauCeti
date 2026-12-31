@@ -10,8 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Star.Pi
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.GroupTheory.DoubleCoset.Norm
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
@@ -47,6 +46,9 @@ satisfies the Cauchy–Schwarz bound
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_finsum`: independence of double-coset
+  representatives when `V.coefficientRep ρ` preserves the real part of the `σ`-conjugated Gram
+  self-pairing and `σ ∘ χ` takes values of norm `1`.
 * `TauCeti.FramedHermitianSpace.levelFormNormSqAt_nonneg`,
   `TauCeti.FramedHermitianSpace.levelFormNormSqAt_pos`,
   `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_zero_iff`: nonnegativity for positive
@@ -90,10 +92,14 @@ local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
 /-- The stabiliser-weighted double-coset class sum of the real parts of the Gram pairings of the
 conjugated coordinate values `σ ∘ e (φ g)` with respect to complex coordinates `e : W →ₗ[ℂ] (J → ℂ)`
-and a rational matrix `Q : Matrix J J ℚ`. When `Q` is positive definite and represents the inner
-product on `W`, and there are finitely many classes with finite stabilisers, this is the conjugate
-squared norm `‖φ‖²_σ` of `φ` at `σ`. Classes with infinite stabiliser contribute `0`, and the sum
-is `0` if its summand has infinite support. -/
+and a rational matrix `Q : Matrix J J ℚ`, evaluated at the chosen double-coset representatives
+`q.out`. In general the value depends on the choice of representatives; when `V.coefficientRep ρ`
+preserves the real part of the `σ`-conjugated Gram self-pairing and `‖σ (χ k)‖ = 1` for all `k`,
+any choice of representatives gives the same sum (`levelFormNormSqAt_eq_finsum`). When in addition
+`Q` is positive definite and represents the inner product on `W`, and there are finitely many
+classes with finite stabilisers, this is the conjugate squared norm `‖φ‖²_σ` of `φ` at `σ`.
+Classes with infinite stabiliser contribute `0`, and the sum is `0` if its summand has infinite
+support. -/
 def levelFormNormSqAt (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ) (σ : ℂ ≃+* ℂ)
     (φ : Forms) : ℝ :=
   doubleCosetClassSum V.finiteRationalPoints K fun g ↦
@@ -114,29 +120,57 @@ theorem levelFormNormSqAt_def (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J �
   have h0 : (σ ∘ (0 : J → ℂ)) = 0 := by ext j; simp
   simp [h0]
 
+private theorem re_star_map_smul_dotProduct_mulVec (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
+    (σ : ℂ ≃+* ℂ) (c : ℂ) (x : W) :
+    (star (σ ∘ e (c • x)) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (c • x)))).re =
+      ‖σ c‖ ^ 2 * (star (σ ∘ e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e x))).re := by
+  have hcomp : σ ∘ e (c • x) = σ c • (σ ∘ e x) := by
+    simpa only [map_smul] using TauCeti.map_comp_smul σ c (e x)
+  have hscale := (Q.map (algebraMap ℚ ℂ)).comp_smul_dotProduct_mulVec_smul
+    (starRingEnd ℂ) (σ c) (σ ∘ e x)
+  simp only [TauCeti.starRingEnd_comp_eq_star] at hscale
+  rw [hcomp, hscale, Complex.conj_mul', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
+
 /-- Scaling a form by `c : ℂ` scales `levelFormNormSqAt` by `‖σ c‖ ^ 2`. -/
 @[simp] theorem levelFormNormSqAt_smul (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ) (σ : ℂ ≃+* ℂ)
     (c : ℂ) (φ : Forms) :
     V.levelFormNormSqAt ρ K χ e Q σ (c • φ) =
       ‖σ c‖ ^ 2 * V.levelFormNormSqAt ρ K χ e Q σ φ := by
-  have hpt (g : finiteAdelicUnitaryGroup E ι) :
-      (star (σ ∘ e ((c • φ).val.val g)) ⬝ᵥ
-        (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e ((c • φ).val.val g)))).re =
-      ‖σ c‖ ^ 2 * (star (σ ∘ e (φ.val.val g)) ⬝ᵥ
-        (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val g)))).re := by
-    have hcomp : σ ∘ e ((c • φ).val.val g) = σ c • (σ ∘ e (φ.val.val g)) := by
-      simpa only [Submodule.coe_smul_of_tower, Pi.smul_apply, map_smul] using
-        TauCeti.map_comp_smul σ c (e (φ.val.val g))
-    have hscale := (Q.map (algebraMap ℚ ℂ)).comp_smul_dotProduct_mulVec_smul
-      (starRingEnd ℂ) (σ c) (σ ∘ e (φ.val.val g))
-    simp only [TauCeti.starRingEnd_comp_eq_star] at hscale
-    rw [hcomp, hscale, Complex.conj_mul', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
   rw [levelFormNormSqAt_def, levelFormNormSqAt_def]
   have hfn : (fun g ↦ (star (σ ∘ e ((c • φ).val.val g)) ⬝ᵥ
       (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e ((c • φ).val.val g)))).re) =
     (‖σ c‖ ^ 2) • fun g ↦ (star (σ ∘ e (φ.val.val g)) ⬝ᵥ
-      (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val g)))).re := funext hpt
+      (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val g)))).re := funext fun g ↦ by
+    simpa only [Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul] using
+      re_star_map_smul_dotProduct_mulVec e Q σ c (φ.val.val g)
   rw [hfn, doubleCosetClassSum_smul, smul_eq_mul]
+
+/-- When `V.coefficientRep ρ` preserves the real part of the `σ`-conjugated Gram self-pairing and
+`σ ∘ χ` takes values of norm `1`, `levelFormNormSqAt` is independent of the choice of double-coset
+representatives. -/
+theorem levelFormNormSqAt_eq_finsum (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ) (σ : ℂ ≃+* ℂ)
+    (hρ : ∀ (γ : unitaryGroupOf V.gram) (x : W),
+      (star (σ ∘ e (V.coefficientRep ρ γ x)) ⬝ᵥ
+        (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (V.coefficientRep ρ γ x)))).re =
+      (star (σ ∘ e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e x))).re)
+    (hχ : ∀ k : K, ‖σ (χ k)‖ = 1)
+    (c : Classes → finiteAdelicUnitaryGroup E ι)
+    (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints K (c q) = q) (φ : Forms) :
+    V.levelFormNormSqAt ρ K χ e Q σ φ =
+      ∑ᶠ q : Classes,
+        (Nat.card (mackeySubgroup (c q) K V.finiteRationalPoints) : ℚ)⁻¹ •
+          (star (σ ∘ e (φ.val.val (c q))) ⬝ᵥ
+            (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val (c q))))).re := by
+  rw [levelFormNormSqAt_def]
+  refine doubleCosetClassSum_eq_finsum ?_ ?_ c hc
+  · intro γ hγ g
+    rw [V.finiteRationalPoints_def] at hγ
+    obtain ⟨a, rfl⟩ := hγ
+    rw [Representation.mem_coindV.mp φ.val.property a g]
+    exact hρ a (φ.val.val g)
+  · intro k hk g
+    have hφ := (V.mem_algebraicModularFormsOfLevel_iff ρ).mp φ.property
+    rw [hφ.2 ⟨k, hk⟩ g, re_star_map_smul_dotProduct_mulVec, hχ ⟨k, hk⟩, one_pow, one_mul]
 
 /-- When the complexified Gram matrix is positive semidefinite, `levelFormNormSqAt` is
 nonnegative. -/
@@ -246,7 +280,7 @@ is the weighted class sum of the squared pointwise norms. -/
   congr 1
   ext g
   simp only [Function.comp_def, RingEquiv.refl_apply, ← hinner]
-  exact inner_self_eq_norm_sq (𝕜 := ℂ) (φ.val.val g)
+  simpa only [RCLike.re_eq_complex_re] using inner_self_eq_norm_sq (𝕜 := ℂ) (φ.val.val g)
 
 /-- **Cauchy–Schwarz for conjugates of class-sum inner products.** Let `Q` be a rational matrix
 that is positive semidefinite over `ℂ` and represents the inner product of `W` in the coordinates
@@ -262,48 +296,15 @@ theorem norm_map_doubleCosetClassSum_inner_le [Finite Classes]
       √(V.levelFormNormSqAt ρ K χ e Q σ φ) *
         √(V.levelFormNormSqAt ρ K χ e Q
           (((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut) φ') := by
-  classical
-  let : Fintype Classes := Fintype.ofFinite Classes
-  let τ : ℂ ≃+* ℂ := ((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut
-  let w : Classes → ℝ := fun q ↦ (Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) : ℝ)⁻¹
-  let normAt (α : ℂ ≃+* ℂ) (ψ : Forms) (q : Classes) : ℝ :=
-    (star (α ∘ e (ψ.val.val q.out)) ⬝ᵥ
-      (Q.map (algebraMap ℚ ℂ) *ᵥ (α ∘ e (ψ.val.val q.out)))).re
-  have hw (q : Classes) : 0 ≤ w q := by positivity
-  have hnorm_nonneg (α : ℂ ≃+* ℂ) (ψ : Forms) (q : Classes) : 0 ≤ normAt α ψ q :=
-    (Complex.nonneg_iff.mp (hQ.dotProduct_mulVec_nonneg _)).1
-  have hsum_eq :
-      σ (doubleCosetClassSum V.finiteRationalPoints K fun g ↦ ⟪φ'.val.val g, φ.val.val g⟫_ℂ) =
-        ∑ q : Classes, (w q : ℂ) * (star (τ ∘ e (φ'.val.val q.out)) ⬝ᵥ
-          (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out)))) := by
-    refine (map_doubleCosetClassSum σ.toAddMonoidHom
-      (Γ := V.finiteRationalPoints) (K := K) (fun g ↦ ⟪φ'.val.val g, φ.val.val g⟫_ℂ)).trans ?_
-    rw [doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    simp only [Rat.smul_def, Function.comp_apply, Rat.cast_inv, Rat.cast_natCast, w,
-      Complex.ofReal_inv, Complex.ofReal_natCast]
-    exact congrArg _ (by rw [hinner]; exact σ.map_star_dotProduct_map_rat_mulVec Q _ _)
-  have hcs_pt (q : Classes) :
-      ‖(w q : ℂ) * (star (τ ∘ e (φ'.val.val q.out)) ⬝ᵥ
-        (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out))))‖ ≤
-        √(w q * normAt σ φ q) * √(w q * normAt τ φ' q) := by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hw q),
-      Real.sqrt_mul (hw q), Real.sqrt_mul (hw q)]
-    calc w q * ‖star (τ ∘ e (φ'.val.val q.out)) ⬝ᵥ
-          (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out)))‖
-        ≤ w q * (√(normAt τ φ' q) * √(normAt σ φ q)) :=
-          mul_le_mul_of_nonneg_left (hQ.norm_star_dotProduct_mulVec_le _ _) (hw q)
-      _ = √(w q) * √(normAt σ φ q) * (√(w q) * √(normAt τ φ' q)) := by
-          rw [mul_mul_mul_comm, Real.mul_self_sqrt (hw q), mul_comm (√(normAt σ φ q))]
-  have hnorm_sum (α : ℂ ≃+* ℂ) (ψ : Forms) :
-      V.levelFormNormSqAt ρ K χ e Q α ψ = ∑ q : Classes, w q * normAt α ψ q := by
-    simp only [levelFormNormSqAt_def, doubleCosetClassSum_def, finsum_eq_sum_of_fintype,
-      Rat.smul_def, Rat.cast_inv, Rat.cast_natCast, w, normAt]
-  rw [hsum_eq, hnorm_sum σ φ, hnorm_sum τ φ']
-  exact ((norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ hcs_pt q)).trans
-    (Real.sum_sqrt_mul_sqrt_le Finset.univ
-      (fun q ↦ mul_nonneg (hw q) (hnorm_nonneg σ φ q))
-      (fun q ↦ mul_nonneg (hw q) (hnorm_nonneg τ φ' q)))
+  have hτ : (((starRingEnd ℂ).comp σ.toRingHom).comp (starRingEnd ℂ) : ℂ → ℂ) =
+      (((starRingAut : ℂ ≃+* ℂ).trans σ).trans starRingAut : ℂ → ℂ) := by
+    ext z
+    simp only [RingHom.comp_apply, RingEquiv.trans_apply, RingEquiv.coe_toRingHom,
+      starRingEnd_apply, starRingAut_apply]
+  simp_rw [hinner]
+  simpa only [levelFormNormSqAt_def, RingEquiv.coe_toRingHom, RCLike.re_eq_complex_re, hτ] using
+    norm_map_doubleCosetClassSum_star_dotProduct_mulVec_le (Γ := V.finiteRationalPoints) (K := K)
+      Q hQ σ.toRingHom (fun g ↦ e (φ'.val.val g)) (fun g ↦ e (φ.val.val g))
 
 end SeminormedInnerProduct
 
