@@ -133,6 +133,16 @@ theorem coe_truncation_apply (f : Lp E p μ) :
   rw [truncation_apply, Submodule.coe_sum]
   exact Finset.sum_congr rfl fun i _ ↦ coe_chaosTerm h.coord i _
 
+/-- Almost everywhere, a finite truncation is the sum of the original scalar coordinates
+weighted by the corresponding vector moments of the input. -/
+theorem coeFn_truncation (f : Lp E p μ) :
+    ⇑(h.truncation E t f : Lp E p μ) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ t, a i ω • ∫ η, conj (b i η) • f η ∂μ := by
+  rw [h.coe_truncation_apply]
+  refine (Lp.coeFn_sum_toSpanSingleton_compLp t h.coord _).trans ?_
+  filter_upwards [t.eventually_all.2 fun i _ ↦ h.coeFn_coord i] with ω hω
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hω i hi]
+
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
 theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
