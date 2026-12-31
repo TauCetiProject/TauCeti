@@ -9,6 +9,9 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging.QuotientIntegral
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
 public import TauCeti.RepresentationTheory.Smooth.Twist
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.GroupTheory.GroupAction.Quotient.Hom
+import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -39,7 +42,6 @@ that space. All inductions are unnormalised.
 
 ## Main definitions
 
-* `TauCeti.SmoothRep.sectionRestrict`: the restriction `ι⁻¹(H) → H` of `ι`.
 * `TauCeti.SmoothRep.cIndFunctorJacquetIso`: the natural isomorphism above.
 
 ## Main results
@@ -102,18 +104,15 @@ private theorem retract_mem (g : G) : ι (φ g) * g⁻¹ ∈ N := by
   simp [hι]
 
 /-- The map `G ⧸ H → L ⧸ ι⁻¹(H)` induced by `φ`. -/
-private def cosetMap : G ⧸ H → L ⧸ H.comap (ι : L →* G) :=
-  Quotient.map' φ fun a b h ↦ QuotientGroup.leftRel_apply.2 <| by
-    simpa using hHι _ (QuotientGroup.leftRel_apply.1 h)
-
-omit [IsTopologicalGroup G] in
-private theorem cosetMap_mk (g : G) :
-    cosetMap hHι (g : G ⧸ H) = ((φ g : L) : L ⧸ H.comap (ι : L →* G)) := (rfl)
+private abbrev cosetMap : G ⧸ H →ₑ[(φ : G →* L)] L ⧸ H.comap (ι : L →* G) :=
+  Subgroup.quotientMapₑ (φ : G →* L) fun _ hh ↦
+    Subgroup.mem_comap.2 (Subgroup.mem_comap.2 (hHι _ hh))
 
 omit [IsTopologicalGroup G] in
 private theorem continuous_cosetMap : Continuous (cosetMap hHι) :=
-  (QuotientGroup.isQuotientMap_mk H).continuous_iff.2
-    (QuotientGroup.continuous_mk.comp φ.continuous)
+  (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 <|
+    (QuotientGroup.continuous_mk.comp φ.continuous).congr fun g ↦
+      (Subgroup.quotientMapₑ_mk _ _ g).symm
 
 omit [IsTopologicalGroup G] in
 include hN in
@@ -121,7 +120,7 @@ include hN in
 private theorem cosetMap_mk_mul_inv {n : G} (hn : n ∈ N) (g : G) :
     cosetMap hHι (((n * g)⁻¹ : G) : G ⧸ H) = (((φ g)⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) := by
   have hn' : φ n = 1 := by simpa [hN] using hn
-  rw [cosetMap_mk, map_inv, map_mul, hn', one_mul]
+  rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv, map_mul, hn', one_mul]
 
 variable (X : SmoothRep.{max v w} A H)
 
@@ -139,7 +138,8 @@ private theorem cutoff_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : I
   refine .trans ?_ (compactInduction_apply_apply (σ := X.obj.ρ) (T f) n x).symm
   have hm : cosetMap hHι (((x * n)⁻¹ : G) : G ⧸ H) = cosetMap hHι ((x⁻¹ : G) : G ⧸ H) := by
     have hn' : φ (n : G) = 1 := by simpa [hN] using n.property
-    rw [cosetMap_mk, cosetMap_mk, map_inv, map_inv, map_mul, hn', mul_one]
+    rw [Subgroup.quotientMapₑ_mk, Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv, map_inv,
+      map_mul, hn', mul_one]
   by_cases hx : cosetMap hHι ((x⁻¹ : G) : G ⧸ H) ∈ O
   · exact (compactInductionCutoff_apply_of_mem _ _ hx).trans <|
       (compactInduction_apply_apply (σ := X.obj.ρ) f n x).trans
@@ -148,16 +148,6 @@ private theorem cutoff_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : I
       (compactInductionCutoff_apply_of_notMem _ f (hm ▸ hx : cosetMap hHι _ ∉ O)).symm
 
 /-! ### The fibres of the Jacquet module -/
-
-variable (H ι) in
-/-- The restriction `ι⁻¹(H) → H` of a continuous homomorphism `ι : L → G`. -/
-def sectionRestrict : H.comap (ι : L →* G) →ₜ* H where
-  toMonoidHom := (ι : L →* G).subgroupComap H
-  continuous_toFun := (ι.continuous.comp continuous_subtypeVal).subtype_mk _
-
-omit [IsTopologicalGroup G] in
-@[simp]
-theorem coe_sectionRestrict (s : H.comap (ι : L →* G)) : (sectionRestrict H ι s : G) = ι s := (rfl)
 
 variable [N.Normal]
 
@@ -193,7 +183,7 @@ variable (N ι) in
 /-- The Jacquet functor of `N ∩ H`, after a twist by `χ`, as a functor to smooth representations of
 `ι⁻¹(H)`. -/
 private abbrev fiberFunctor : SmoothRep.{w} A H ⥤ SmoothRep.{w} A (H.comap (ι : L →* G)) :=
-  twist χ hχ ⋙ jacquetFunctor A (N.subgroupOf H) (sectionRestrict H ι)
+  twist χ hχ ⋙ jacquetFunctor A (N.subgroupOf H) (ι.subgroupComap H)
 
 variable (N ι) in
 /-- The projection of a representation onto the Jacquet module of its twist. -/
@@ -212,8 +202,8 @@ private theorem fiberMk_apply_mem (X : SmoothRep.{w} A H) (m : H) (hm : (m : G) 
 
 private theorem fiberMk_apply_section (X : SmoothRep.{w} A H) (s : H.comap (ι : L →* G))
     (v : X.obj) : ((fiberFunctor N ι χ hχ).obj X).obj.ρ s (fiberMk N ι χ hχ X v) =
-      χ (sectionRestrict H ι s) • fiberMk N ι χ hχ X (X.obj.ρ (sectionRestrict H ι s) v) := by
-  refine (jacquetFunctor_obj_obj_ρ_apply_mk (N.subgroupOf H) (sectionRestrict H ι)
+      χ (ι.subgroupComap H s) • fiberMk N ι χ hχ X (X.obj.ρ (ι.subgroupComap H s) v) := by
+  refine (jacquetFunctor_obj_obj_ρ_apply_mk (N.subgroupOf H) (ι.subgroupComap H)
     ((twist χ hχ).obj X) s v).trans ?_
   exact (congrArg (fiberMk N ι χ hχ X) (twist_obj_obj_ρ_apply χ hχ X _ v)).trans
     ((fiberMk N ι χ hχ X).map_smul_of_tower _ _)
@@ -228,7 +218,7 @@ private theorem fiberMk_map {X X' : SmoothRep.{w} A H} (a : X ⟶ X') (v : X.obj
     fiberMk N ι χ hχ X' (a.hom.hom v) =
       ((fiberFunctor N ι χ hχ).map a).hom.hom (fiberMk N ι χ hχ X v) :=
   (congrArg (fiberMk N ι χ hχ X') (twist_map_hom_hom_apply χ hχ a v).symm).trans
-    (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf H) (sectionRestrict H ι)
+    (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf H) (ι.subgroupComap H)
       ((twist χ hχ).map a) v).symm
 
 end Fiber
@@ -274,7 +264,7 @@ section Integral
 variable (X : SmoothRep.{max v w} A H) (Y : SmoothRep.{max v w} A (H.comap (ι : L →* G)))
   (p : X.obj →ₗ[A] Y.obj) (hp : ∀ m : H, (m : G) ∈ N → ∀ v, p (X.obj.ρ m v) = p v)
   (hpY : ∀ s v, Y.obj.ρ s (p v) =
-    relConjModulus hH h₀ (sectionRestrict H ι s) • p (X.obj.ρ (sectionRestrict H ι s) v))
+    relConjModulus hH h₀ (ι.subgroupComap H s) • p (X.obj.ρ (ι.subgroupComap H s) v))
 
 /-- The integral over `(H ∩ N) \ N` of the class of a compactly induced vector. -/
 private def integral : cInd.{u, v, w} X →ₗ[A] Y.obj :=
@@ -287,11 +277,12 @@ private theorem integral_apply_section (f : cInd.{u, v, w} X) (s : H.comap (ι :
     integral hι hN hHι hex hH h₀ X Y p hp ((cInd.{u, v, w} X).ρ (ι s) f) =
       Y.obj.ρ s (integral hι hN hHι hex hH h₀ X Y p hp f) := by
   let T : Y.obj →ₗ[A] Y.obj :=
-    (((relConjModulus hH h₀ (sectionRestrict H ι s))⁻¹ : Aˣ) : A) • Y.obj.ρ s
-  refine (quotientIntegral_apply_mem _ _ _ _ _ hH h₀ (sectionRestrict H ι s) T (fun v ↦ ?_)
-    f).trans (smul_inv_smul (relConjModulus hH h₀ (sectionRestrict H ι s)) _)
+    (((relConjModulus hH h₀ (ι.subgroupComap H s))⁻¹ : Aˣ) : A) • Y.obj.ρ s
+  rw [← ContinuousMonoidHom.subgroupComap_apply_coe ι H s]
+  refine (quotientIntegral_apply_mem _ _ _ _ _ hH h₀ (ι.subgroupComap H s) T (fun v ↦ ?_)
+    f).trans (smul_inv_smul (relConjModulus hH h₀ (ι.subgroupComap H s)) _)
   exact (congrArg _ (hpY s v)).trans
-    (inv_smul_smul (relConjModulus hH h₀ (sectionRestrict H ι s)) _)
+    (inv_smul_smul (relConjModulus hH h₀ (ι.subgroupComap H s)) _)
 
 omit [IsTopologicalGroup L] [N.Normal] in
 private theorem integral_apply_unipotent (f : cInd.{u, v, w} X) {n : G} (hn : n ∈ N) :
@@ -304,43 +295,44 @@ private theorem integral_eq_zero {f : cInd.{u, v, w} X} (hf : ∀ n ∈ N, f.val
     integral hι hN hHι hex hH h₀ X Y p hp f = 0 :=
   quotientIntegral_eq_zero _ _ _ _ _ hH h₀ fun n ↦ (evalOne_apply X n f).trans (hf n n.property)
 
-/-- The function `l ↦ ∫ p (f (n ι(l))) dn` on `L`, as a compactly induced vector. -/
-private def transformFun (f : cInd.{u, v, w} X) : cInd.{u, v, w} Y := by
-  let F : Y.obj.ρ.coindV (H.comap (ι : L →* G)).subtype :=
-    ⟨fun l ↦ integral hι hN hHι hex hH h₀ X Y p hp ((cInd.{u, v, w} X).ρ (ι l) f), fun s l ↦ by
-        rw [← integral_apply_section hι hN hHι hex hH h₀ X Y p hp hpY, ← mul_apply_eq_comp,
-          ← map_mul, ← map_mul, Subgroup.subtype_apply]⟩
-  have hF : F ∈ (Y.obj.ρ.coind (H.comap (ι : L →* G)).subtype).smoothVectors := by
-    let St : OpenSubgroup G := ⟨(cInd.{u, v, w} X).ρ.stabilizer f,
-      ((cIndFunctor.{u, v, w} A H).obj X).property.isOpen_stabilizer f⟩
-    refine mem_smoothVectors_iff_exists_openSubgroup.2
-      ⟨St.comap (ι : L →* G) ι.continuous, fun k hk ↦ mem_stabilizer.2 <|
-        Subtype.ext <| funext fun l ↦ ?_⟩
-    rw [coe_coind_apply]
-    refine congrArg (integral hι hN hHι hex hH h₀ X Y p hp) ?_
-    rw [map_mul, map_mul, mul_apply_eq_comp]
-    exact congrArg _ (mem_stabilizer.1 hk)
-  refine ⟨F, mem_compactInduction_iff.2 ⟨hF, ?_⟩⟩
-  refine ((mem_compactInduction_iff.1 f.property).2.image
-    (continuous_cosetMap hHι)).of_isClosed_subset (isClosed_coindSupport_of_mem_smoothVectors hF) ?_
-  intro y hy
-  obtain ⟨l, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
-  rw [coindSupport_mk_inv_mem_iff] at hy
-  by_contra hc
-  refine hy (integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_)
-  by_contra h0
-  refine hc ⟨((n * ι l)⁻¹ : G), coindSupport_mk_inv_mem_iff.2 fun h ↦ h0 ?_, ?_⟩
-  · exact (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h
-  · have hn' : φ n = 1 := by simpa [hN] using hn
-    rw [cosetMap_mk, map_inv, map_mul, hn', one_mul, hι]
+/-- The integral as an intertwining map on the restriction of `c-Ind_H^G X` along `ι`. -/
+private def integralIntertwining : IntertwiningMap
+    (((cInd.{u, v, w} X).ρ.comp (ι : L →* G)).comp (H.comap (ι : L →* G)).subtype) Y.obj.ρ where
+  toLinearMap := integral hι hN hHι hex hH h₀ X Y p hp
+  isIntertwining' s :=
+    LinearMap.ext fun f ↦ integral_apply_section hι hN hHι hex hH h₀ X Y p hp hpY f s
 
 /-- **The transform of a compactly induced vector**: `l ↦ ∫ p (f (n ι(l))) dn`. -/
-private def transform : cInd.{u, v, w} X →ₗ[A] cInd.{u, v, w} Y where
-  toFun := transformFun hι hN hHι hex hH h₀ X Y p hp hpY
-  map_add' f g := cIndFunctor_obj_ext fun _ ↦
-    (congrArg (integral hι hN hHι hex hH h₀ X Y p hp) (map_add _ f g)).trans (map_add _ _ _)
-  map_smul' a f := cIndFunctor_obj_ext fun _ ↦
-    (congrArg (integral hι hN hHι hex hH h₀ X Y p hp) (map_smul _ a f)).trans (map_smul _ _ _)
+private def transform :
+    IntertwiningMap ((cInd.{u, v, w} X).ρ.comp (ι : L →* G)) (cInd.{u, v, w} Y).ρ :=
+  (integralIntertwining hι hN hHι hex hH h₀ X Y p hp hpY).coindLift.codRestrict
+    Y.obj.ρ.compactInduction fun f ↦ by
+    have : (cInd.{u, v, w} X).ρ.IsSmooth := ((cIndFunctor.{u, v, w} A H).obj X).property
+    have : IsSmooth ((cInd.{u, v, w} X).ρ.comp (ι : L →* G)) := IsSmooth.comp ι.continuous
+    have hF := IntertwiningMap.apply_mem_smoothVectors
+      (integralIntertwining hι hN hHι hex hH h₀ X Y p hp hpY).coindLift
+      (IsSmooth.mem_smoothVectors f)
+    refine mem_compactInduction_iff.2 ⟨hF, ?_⟩
+    refine ((mem_compactInduction_iff.1 f.property).2.image
+      (continuous_cosetMap hHι)).of_isClosed_subset
+        (isClosed_coindSupport_of_mem_smoothVectors hF) ?_
+    intro y hy
+    obtain ⟨l, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
+    rw [coindSupport_mk_inv_mem_iff, IntertwiningMap.coindLift_apply_apply] at hy
+    by_contra hc
+    refine hy (integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_)
+    by_contra h0
+    refine hc ⟨((n * ι l)⁻¹ : G), coindSupport_mk_inv_mem_iff.2 fun h ↦ h0 ?_, ?_⟩
+    · exact (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h
+    · rw [cosetMap_mk_mul_inv hN hHι hn, hι]
+
+/-- The value of the transform of `f` at `l` is the integral of `ι(l) f`. -/
+private theorem transform_apply (f : cInd.{u, v, w} X) (l : L) :
+    (transform hι hN hHι hex hH h₀ X Y p hp hpY f).val.val l =
+      integral hι hN hHι hex hH h₀ X Y p hp ((cInd.{u, v, w} X).ρ (ι l) f) :=
+  (congrArg (fun F : Y.obj.ρ.coindV (H.comap (ι : L →* G)).subtype ↦ F.val l)
+    (IntertwiningMap.codRestrict_apply_coe _ _ _ f)).trans
+      (IntertwiningMap.coindLift_apply_apply _ f l)
 
 omit [IsTopologicalGroup L] [N.Normal] in
 private theorem integral_congr {f g : cInd.{u, v, w} X} (hfg : ∀ n ∈ N, f.val.val n = g.val.val n) :
@@ -354,12 +346,13 @@ private theorem transform_cutoff {O : Set (L ⧸ H.comap (ι : L →* G))} (hO :
     transform hι hN hHι hex hH h₀ X Y p hp hpY
         (X.obj.ρ.compactInductionCutoff (hO.preimage (continuous_cosetMap hHι)) f) =
       Y.obj.ρ.compactInductionCutoff hO (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
-  refine cIndFunctor_obj_ext fun l ↦ ?_
+  refine cIndFunctor_obj_ext fun l ↦ (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY _ l).trans ?_
   have hm {n : G} (hn : n ∈ N) : (((n * ι l)⁻¹ : G) : G ⧸ H) ∈ cosetMap hHι ⁻¹' O ↔
       ((l⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) ∈ O := by
     rw [mem_preimage, cosetMap_mk_mul_inv hN hHι hn, hι]
   by_cases hl : ((l⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) ∈ O
-  · refine .trans ?_ (compactInductionCutoff_apply_of_mem hO _ hl).symm
+  · refine .trans ?_ ((compactInductionCutoff_apply_of_mem hO _ hl).trans
+      (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY f l)).symm
     refine integral_congr hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_
     exact (compactInduction_apply_apply (σ := X.obj.ρ) _ (ι l) n).trans <|
       (compactInductionCutoff_apply_of_mem _ f ((hm hn).2 hl)).trans
@@ -393,7 +386,7 @@ private theorem cutoff_eq_zero {f : cInd.{u, v, w} X} {K : OpenSubgroup G}
       ((x⁻¹ : L) : L ⧸ H.comap (ι : L →* G))) '' ((l * ·) '' {k | ι k ∈ K}))
   · refine (compactInductionCutoff_apply_of_mem _ f hx).trans ?_
     obtain ⟨_, ⟨k, hk, rfl⟩, hxk⟩ := hx
-    rw [cosetMap_mk, map_inv] at hxk
+    rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv] at hxk
     have hs : ι (φ x * (l * k)⁻¹) ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxk.symm
     obtain ⟨h, hh, n, hn, rfl⟩ : ∃ h ∈ H, ∃ n ∈ N, x = h * (n * ι l * ι k) := by
       refine ⟨_, hs, (ι (φ x * (l * k)⁻¹))⁻¹ * x * (ι l * ι k)⁻¹, ?_, by group⟩
@@ -427,7 +420,8 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, w} X}
     set l := φ g
     -- an average of `ρ (ι l) f` vanishes on `N`; translate it back
     obtain ⟨U, hU, hUf⟩ := exists_averageOver_eq_zero ρ hex
-      (exists_isSupportedOver_evalOne hι hN hHι hex X) (evalOne_apply_mem X) hp hH h₀ hker (hf l)
+      (exists_isSupportedOver_evalOne hι hN hHι hex X) (evalOne_apply_mem X) hp hH h₀ hker
+      ((transform_apply hι hN hHι hex hH h₀ X Y p hp hpY f l).symm.trans (hf l))
     let f' := ρ (ι l)⁻¹ (averageOver ρ U hU (ρ (ι l) f))
     have hff' : f - f' ∈ Coinvariants.ker (ρ.comp N.subtype) := by
       have h := Coinvariants.le_comap_ker ρ N (ι l)⁻¹ (averageOver_sub_mem_ker ρ hU (ρ (ι l) f))
@@ -439,7 +433,8 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, w} X}
         (by rw [mul_inv_cancel_right])
     let K : OpenSubgroup G := ⟨ρ.stabilizer f', IsSmooth.isOpen_stabilizer f'⟩
     refine ⟨_, ⟨_, isClopen_image_section H K l, rfl⟩,
-      ⟨l, ⟨1, by simp [K], mul_one l⟩, by rw [cosetMap_mk, map_inv]⟩, ?_⟩
+      ⟨l, ⟨1, by simp [K], mul_one l⟩,
+        by rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv]⟩, ?_⟩
     let T : cInd.{u, v, w} X →ₗ[A] cInd.{u, v, w} X :=
       X.obj.ρ.compactInductionCutoff
         ((isClopen_image_section H K l).preimage (continuous_cosetMap hHι))
@@ -521,7 +516,7 @@ private theorem exists_integral_eq (v : X.obj) :
 private theorem transform_surjective (hpS : Surjective p) :
     Surjective (transform hι hN hHι hex hH h₀ X Y p hp hpY) := by
   intro F
-  let T := transform hι hN hHι hex hH h₀ X Y p hp hpY
+  let T := (transform hι hN hHι hex hH h₀ X Y p hp hpY).toLinearMap
   refine LinearMap.mem_range.1 <| mem_of_forall_exists_compactInductionCutoff_mem (σ := Y.obj.ρ)
     (S := LinearMap.range T) (𝒰 := {U | IsClopen U}) (fun _ ↦ id) ?_ fun y ↦ ?_
   · rintro O hO _ ⟨f, rfl⟩
@@ -531,7 +526,8 @@ private theorem transform_surjective (hpS : Surjective p) :
     obtain ⟨f₁, hf₁⟩ := exists_integral_eq hι hN hHι hex hH h₀ X Y p hp v
     let g := (cInd.{u, v, w} X).ρ (ι l)⁻¹ f₁
     have hg : (T g).val.val l = F.val.val l := by
-      refine (congrArg (integral hι hN hHι hex hH h₀ X Y p hp) ?_).trans (hf₁.trans hv)
+      refine (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY g l).trans <|
+        (congrArg (integral hι hN hHι hex hH h₀ X Y p hp) ?_).trans (hf₁.trans hv)
       exact self_inv_apply _ _ _
     obtain ⟨O, hO, hl, h0⟩ := exists_compactInductionCutoff_eq_zero (σ := Y.obj.ρ) (f := F - T g)
       (sub_eq_zero.2 hg.symm)
@@ -548,47 +544,39 @@ private theorem transform_apply_unipotent (n : N) (f : cInd.{u, v, w} X) :
   have h := integral_apply_unipotent hι hN hHι hex hH h₀ X Y p hp
     ((cInd.{u, v, w} X).ρ (ι l) f) (‹N.Normal›.conj_mem n n.property (ι l))
   rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right, map_mul, mul_apply_eq_comp] at h
-  exact h
-
-/-- The transform is equivariant for `L`. -/
-private theorem transform_apply_section (l : L) (f : cInd.{u, v, w} X) :
-    transform hι hN hHι hex hH h₀ X Y p hp hpY ((cInd.{u, v, w} X).ρ (ι l) f) =
-      (cInd.{u, v, w} Y).ρ l (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
-  refine cIndFunctor_obj_ext fun l' ↦ .trans ?_
-    (compactInduction_apply_apply (σ := Y.obj.ρ) _ l l').symm
-  refine congrArg (integral hι hN hHι hex hH h₀ X Y p hp) ?_
-  rw [map_mul, map_mul, mul_apply_eq_comp]
+  exact (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY _ l).trans
+    (h.trans (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY f l).symm)
 
 /-- The transform is natural. -/
 private theorem transform_map {X' : SmoothRep.{max v w} A H}
     {Y' : SmoothRep.{max v w} A (H.comap (ι : L →* G))} {p' : X'.obj →ₗ[A] Y'.obj}
     (hp' : ∀ m : H, (m : G) ∈ N → ∀ v, p' (X'.obj.ρ m v) = p' v)
     (hpY' : ∀ s v, Y'.obj.ρ s (p' v) =
-      relConjModulus hH h₀ (sectionRestrict H ι s) • p' (X'.obj.ρ (sectionRestrict H ι s) v))
+      relConjModulus hH h₀ (ι.subgroupComap H s) • p' (X'.obj.ρ (ι.subgroupComap H s) v))
     (a : X ⟶ X') (b : Y ⟶ Y') (hab : ∀ v, p' (a.hom.hom v) = b.hom.hom (p v))
     (f : cInd.{u, v, w} X) :
     transform hι hN hHι hex hH h₀ X' Y' p' hp' hpY'
         (((cIndFunctor.{u, v, w} A H).map a).hom.hom f) =
       ((cIndFunctor.{u, v, w} A (H.comap (ι : L →* G))).map b).hom.hom
         (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
-  refine cIndFunctor_obj_ext fun l ↦ ?_
+  refine cIndFunctor_obj_ext fun l ↦
+    (transform_apply hι hN hHι hex hH h₀ X' Y' p' hp' hpY' _ l).trans ?_
   let a' := ((cIndFunctor.{u, v, w} A H).map a).hom.hom
   refine (congrArg (integral hι hN hHι hex hH h₀ X' Y' p' hp')
     (IntertwiningMap.isIntertwining _ _ a' (ι l) f).symm).trans ?_
-  refine .trans ?_ (cIndFunctor_map_hom_hom_apply_val_val b _ l).symm
+  refine .trans ?_ ((cIndFunctor_map_hom_hom_apply_val_val b _ l).trans <|
+    congrArg b.hom.hom (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY f l)).symm
   exact quotientIntegral_map (ev := evalOne X) (ev' := evalOne X') _ _ _ _ _ hH h₀ _ _ _ a'
     (a := a.hom.hom.toLinearMap) (b := b.hom.hom.toLinearMap)
-    (fun f ↦ (cIndEvalOne_hom_hom_apply X' _).trans <|
-      (cIndFunctor_map_hom_hom_apply_val_val a f 1).trans
-        (congrArg a.hom.hom (cIndEvalOne_hom_hom_apply X f).symm)) hab _
+    (fun f ↦ congrArg (fun k ↦ k.hom.hom f) (cIndEvalOne_naturality a)) hab _
 
 /-- The transform as an isomorphism from the Jacquet module of the compactly induced
 representation. -/
 private def transformIso (hpS : Surjective p) :
     (jacquetFunctor A N ι).obj ((cIndFunctor.{u, v, w} A H).obj X) ≅
       (cIndFunctor.{u, v, w} A (H.comap (ι : L →* G))).obj Y :=
-  jacquetObjIso (transform hι hN hHι hex hH h₀ X Y p hp hpY)
-    (transform_apply_section hι hN hHι hex hH h₀ X Y p hp hpY)
+  jacquetObjIso (transform hι hN hHι hex hH h₀ X Y p hp hpY).toLinearMap
+    (IntertwiningMap.isIntertwining _ _ (transform hι hN hHι hex hH h₀ X Y p hp hpY))
     (transform_apply_unipotent hι hN hHι hex hH h₀ X Y p hp hpY)
     (fun _ hf ↦ mem_ker_of_transform_eq_zero hι hN hHι hex hH h₀ X Y p hp hpY hker fun l ↦
       congrArg (fun F : cInd.{u, v, w} Y ↦ F.val.val l) hf)
@@ -604,7 +592,7 @@ private theorem transformIso_naturality (hpS : Surjective p) {X' : SmoothRep.{ma
     {Y' : SmoothRep.{max v w} A (H.comap (ι : L →* G))} {p' : X'.obj →ₗ[A] Y'.obj}
     (hp' : ∀ m : H, (m : G) ∈ N → ∀ v, p' (X'.obj.ρ m v) = p' v)
     (hpY' : ∀ s v, Y'.obj.ρ s (p' v) =
-      relConjModulus hH h₀ (sectionRestrict H ι s) • p' (X'.obj.ρ (sectionRestrict H ι s) v))
+      relConjModulus hH h₀ (ι.subgroupComap H s) • p' (X'.obj.ρ (ι.subgroupComap H s) v))
     (hker' : ∀ v, p' v = 0 → v ∈ Coinvariants.ker (X'.obj.ρ.comp (N.subgroupOf H).subtype))
     (hpS' : Surjective p') (a : X ⟶ X') (b : Y ⟶ Y')
     (hab : ∀ v, p' (a.hom.hom v) = b.hom.hom (p v)) :
@@ -662,7 +650,7 @@ by `TauCeti.SmoothRep.cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk`. It depend
 def cIndFunctorJacquetIso :
     cIndFunctor.{u, v, w} A H ⋙ jacquetFunctor A N ι ≅
       twist (relConjModulus hH h₀) (isSmoothCharacter_relConjModulus hH h₀) ⋙
-        jacquetFunctor A (N.subgroupOf H) (sectionRestrict H ι) ⋙
+        jacquetFunctor A (N.subgroupOf H) (ι.subgroupComap H) ⋙
           cIndFunctor.{u, v, w} A (H.comap (ι : L →* G)) :=
   NatIso.ofComponents (fun X ↦ (cIndJacquetObjIso hι hN hHι hex hH h₀ X :)) fun {X _} a ↦
     (transformIso_naturality hι hN hHι hex hH h₀ X _ _ _ _ _ _ _ _ _ _ a
@@ -684,6 +672,9 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk (X : SmoothRep.{max v w} 
   have : ((cIndFunctor.{u, v, w} A H).obj X).obj.ρ.IsSmooth :=
     ((cIndFunctor.{u, v, w} A H).obj X).property
   simp only [cIndFunctorJacquetIso]
+  refine (transform_apply hι hN hHι hex hH h₀ X ((modulusFiber N ι hH h₀).obj X)
+    (fiberMk N ι (relConjModulus hH h₀) (isSmoothCharacter_relConjModulus hH h₀) X)
+    _ _ f l).trans ?_
   refine (quotientIntegral_eq _ _ _ _ _ hH h₀ hU (isSupportedOver_iff.2 fun n hn ↦ hf n
     fun h ↦ hn ?_)).trans ?_
   · exact (evalOne_apply X n _).trans

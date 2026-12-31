@@ -239,8 +239,8 @@ variable [hNn : N.Normal]
 
 omit [TopologicalSpace G] in
 private theorem le_normalizer_inf : H ≤ Subgroup.normalizer ((H ⊓ N : Subgroup G) : Set G) :=
-  (Subgroup.normal_subgroupOf_iff_le_normalizer inf_le_left).1 (by
-    rw [Subgroup.inf_subgroupOf_left]; infer_instance)
+  (le_inf Subgroup.le_normalizer Subgroup.le_normalizer_of_normal).trans
+    Subgroup.inf_normalizer_le_normalizer_inf
 
 variable [IsTopologicalGroup G]
 
@@ -623,10 +623,10 @@ theorem quotientIntegral_map {E' V' W' : Type*} [AddCommGroup E'] [Module A E'] 
   obtain ⟨U, hU, -, hfU, -⟩ := exists_isSupportedOver ρ hN hf isCompact_empty f f
   have hTU : IsSupportedOver ρ' H ev' U (T f) := fun n hn ↦
     hfU n fun h0 ↦ hn (by rw [← IntertwiningMap.isIntertwining _ _ T, ha, h0, map_zero])
-  have hav : averageOver ρ' U hU (T f) = T (averageOver ρ U hU f) :=
-    (map_smoothAverage_of_surjective (σ := (ρ.comp N.subtype).comp U.toSubgroup.subtype)
-      (ρ := (ρ'.comp N.subtype).comp U.toSubgroup.subtype) hU hU surjective_id T.toLinearMap
-      (fun u v ↦ IntertwiningMap.isIntertwining _ _ T (u : N) v) f).symm
+  have hav : averageOver ρ' U hU (T f) = T (averageOver ρ U hU f) := by
+    simpa only [averageOver, IntertwiningMap.coe_res] using
+      (IntertwiningMap.map_smoothAverage ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU
+        ((T.res N.subtype).res U.toSubgroup.subtype) f).symm
   rw [quotientIntegral_eq ρ hN hf hev hp hH h₀ hU hfU,
     quotientIntegral_eq ρ' hN hf' hev' hp' hH h₀ hU hTU, hav, ha, hb, map_smul]
 

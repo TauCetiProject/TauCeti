@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Algebra.Module.NatInt
+import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # The averaging projector onto the invariants of a compact group
@@ -407,29 +408,17 @@ theorem map_smoothAverage_eq_smul_of_support {W' : Type*} [AddCommMonoid W'] [Mo
   classical
   have := H.quotient_finite_of_isOpen hH
   have := Fintype.ofFinite (K ⧸ H)
-  let j : M ⧸ H.subgroupOf M ↪ K ⧸ H :=
-    ⟨Quotient.map' M.subtype fun a b h ↦ by
-      rw [QuotientGroup.leftRel_apply] at h ⊢; exact h, by
-      rintro ⟨a⟩ ⟨b⟩ h
-      exact QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 (QuotientGroup.eq.1 h))⟩
-  have hφ (k : K) : φ (σ (k : K ⧸ H).out v) = φ (σ k v) := by
-    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H k
-    rw [hh, map_mul, mul_apply_eq_comp, mem_stabilizer.1 (hv h.property)]
-  have := Finite.of_injective j j.injective
-  have := Fintype.ofFinite (M ⧸ H.subgroupOf M)
   have hsum : ∑ q : K ⧸ H, φ (σ q.out v) = H.relIndex M • φ v := by
-    have hc : H.relIndex M = (Finset.univ.map j).card := by
-      rw [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card, Subgroup.relIndex,
-        Subgroup.index_eq_card]
-    rw [hc, ← Finset.sum_const, eq_comm]
+    rw [← Subgroup.ncard_image_mk_eq_relIndex H M, Set.ncard_eq_toFinset_card _,
+      ← Finset.sum_const, eq_comm]
     refine Finset.sum_subset_zero_on_sdiff (Finset.subset_univ _) (fun q hq ↦ ?_) fun q hq ↦ ?_
     · -- a coset with a nonzero contribution meets `M`
       by_contra h
       obtain ⟨m, hm, hmq⟩ := h0 _ h
-      refine (Finset.mem_sdiff.1 hq).2 (Finset.mem_map.2 ⟨(⟨m, hm⟩ : M), Finset.mem_univ _, ?_⟩)
-      exact (QuotientGroup.eq.2 hmq).trans (QuotientGroup.out_eq' q)
-    · obtain ⟨⟨m⟩, -, rfl⟩ := Finset.mem_map.1 hq
-      exact ((hφ m).trans (hM m m.property)).symm
+      exact (Finset.mem_sdiff.1 hq).2 <| (Set.Finite.mem_toFinset _).2
+        ⟨m, hm, (QuotientGroup.eq.2 hmq).trans (QuotientGroup.out_eq' q)⟩
+    · obtain ⟨m, hm, rfl⟩ := (Set.Finite.mem_toFinset _).1 hq
+      exact ((congrArg φ (σ.apply_out_mk_of_le_stabilizer hv m)).trans (hM m hm)).symm
   rw [σ.smoothAverage_apply_of_le hK hH hv, map_smul, finsum_eq_sum_of_fintype, map_sum, hsum,
     mul_smul, Nat.cast_smul_eq_nsmul]
 
