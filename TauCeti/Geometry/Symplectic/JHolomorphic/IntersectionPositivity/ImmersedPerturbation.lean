@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.DoublePoints
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
-import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation

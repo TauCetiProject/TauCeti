@@ -43,7 +43,7 @@ same holds for discs in `V`, so an isolated intersection of two pseudoholomorphi
 possibly critical, persists under every uniformly small perturbation of the difference
 (`TauCeti.exists_pos_forall_exists_eq_zero_of_cauchyRiemann`), because an isolated zero of nonzero
 local index does
-(`HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`).
+(`TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`).
 
 ## Proof
 

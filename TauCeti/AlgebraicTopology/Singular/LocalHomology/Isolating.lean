@@ -48,8 +48,8 @@ develops the properties of this count under the hypothesis that `U` is *isolatin
   isolated solution of nonzero local index persists under perturbations which are small on the
   frontier
   (`TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_apply_eq_of_localIndex_ne_zero`),
-  in particular under perturbations which are uniformly small on a closed ball
-  (`HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`).
+  in particular under perturbations which are uniformly small on a closed ball:
+  `TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`.
 * **Excision and localization.** The count does not change when `U` is shrunk to an open subset
   containing every solution in `U`
   (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_le`); when every solution lies in
@@ -106,7 +106,7 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
 * `TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_apply_eq_of_localIndex_ne_zero`: an
   isolated solution of nonzero local index persists under perturbations which are small on the
   frontier of an isolating open set.
-* `HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`:
+* `TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`:
   a solution of nonzero local index persists under perturbations which are uniformly small on any
   closed ball about it.
 
