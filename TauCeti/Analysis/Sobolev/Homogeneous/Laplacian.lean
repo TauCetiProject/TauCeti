@@ -19,16 +19,16 @@ Sobolev spaces (`TauCeti.HomogeneousSobolevSpace`) it lowers the order by two: i
 
 (`TauCeti.HomogeneousSobolevSpace.laplacian_toDistr_eq_iff`), and then `‖u‖ = ‖f‖`. For `s < n / p`,
 where `n` is the dimension of `E`, every `f ∈ \dot W^{t,p}` has exactly one such `u`
-(`TauCeti.HomogeneousSobolevSpace.existsUnique_laplacian_toDistr_eq`), whose blocks are
-`Pⱼ u = -|D|^{-2} Pⱼ f`: the solution is the Fourier multiplier by `-(4π²‖ξ‖²)⁻¹` for `ξ ≠ 0`. The
-zero frequency needs no convention, since the elements of these spaces vanish at low frequencies.
+(`TauCeti.HomogeneousSobolevSpace.existsUnique_laplacian_toDistr_eq`). Its blocks are
+`Pⱼ u = -|D|^{-2} Pⱼ f`, as for every tempered distribution `u` with `Δ u = f`
+(`TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian`): the
+solution is the Fourier multiplier by `-(4π²‖ξ‖²)⁻¹` for `ξ ≠ 0`. The zero frequency needs no
+convention, since the elements of these spaces vanish at low frequencies.
 
 ## Main declarations
 
 * `TauCeti.HomogeneousSobolevSpace.laplacian_toDistr_eq_iff`: the equation `Δ u = f` in terms of
   Riesz derivatives.
-* `TauCeti.HomogeneousSobolevSpace.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock`: the
-  blocks of a solution.
 * `TauCeti.HomogeneousSobolevSpace.existsUnique_laplacian_toDistr_eq`: the equation `Δ u = f` has
   exactly one solution.
 
@@ -56,17 +56,15 @@ variable [CompleteSpace F] {φ : ContDiffBump (0 : E)} {s t : ℝ} {p : ℝ≥0�
 theorem laplacian_toDistr_eq_iff (hst : s = t + 2) {u : HomogeneousSobolevSpace F φ s p}
     {f : HomogeneousSobolevSpace F φ t p} :
     Δ u.toDistr = f.toDistr ↔ f.rieszDeriv = -u.rieszDeriv := by
-  have hneg : ((-u.rieszDeriv : Lp F p volume) : 𝓢'(E, F)) = -(u.rieszDeriv : 𝓢'(E, F)) :=
-    map_neg (Lp.toTemperedDistributionCLM F volume p) u.rieszDeriv
   have hblock (j : ℤ) : homogeneousLittlewoodPaleyBlock F φ j ((-u.rieszDeriv : Lp F p volume) :
       𝓢'(E, F)) = rieszDerivBlock F φ t j (Δ u.toDistr) := by
     rw [rieszDerivBlock_laplacian, ← hst, ← u.homogeneousLittlewoodPaleyBlock_rieszDeriv,
-      hneg, map_neg]
+      Lp.toTemperedDistribution_neg, map_neg]
   constructor
   · intro h
     refine Lp.toTemperedDistribution_injective (eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
       f.mem_vanishingAtLowFrequencies_rieszDeriv ?_ fun j ↦ ?_)
-    · simpa only [hneg] using
+    · simpa only [Lp.toTemperedDistribution_neg] using
         neg_mem u.mem_vanishingAtLowFrequencies_rieszDeriv
     · rw [f.homogeneousLittlewoodPaleyBlock_rieszDeriv, hblock, h]
   · intro h
@@ -74,14 +72,6 @@ theorem laplacian_toDistr_eq_iff (hst : s = t + 2) {u : HomogeneousSobolevSpace 
       (laplacian_mem_vanishingAtLowFrequencies φ u.mem_vanishingAtLowFrequencies_toDistr)
       f.mem_vanishingAtLowFrequencies_toDistr fun j ↦ ?_
     rw [← hblock, ← h, f.homogeneousLittlewoodPaleyBlock_rieszDeriv]
-
-/-- **The solution of the Poisson equation as a Fourier multiplier.** If `Δ u = f`, then
-`Pⱼ u = -|D|^{-2} Pⱼ f` for every `j`, where `-|D|^{-2} Pⱼ` is the Fourier multiplier by
-`-(4π²‖ξ‖²)⁻¹ ψⱼ ξ`. -/
-theorem homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock {u : HomogeneousSobolevSpace F φ s p}
-    {f : HomogeneousSobolevSpace F φ t p} (h : Δ u.toDistr = f.toDistr) (j : ℤ) :
-    homogeneousLittlewoodPaleyBlock F φ j u.toDistr = -rieszDerivBlock F φ (-2) j f.toDistr := by
-  rw [← h, rieszDerivBlock_laplacian, neg_add_cancel, rieszDerivBlock_zero_left, neg_neg]
 
 /-- A solution of the Poisson equation `Δ u = f` satisfies `‖u‖ = ‖f‖`, for the norms
 `‖|D|^s u‖_p` and `‖|D|^t f‖_p`, `s = t + 2`. -/

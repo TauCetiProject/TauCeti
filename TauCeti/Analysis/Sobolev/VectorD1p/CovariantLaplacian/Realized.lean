@@ -114,9 +114,9 @@ theorem homogeneousLittlewoodPaleyBlock_eq_of_covariantLaplacian_zero_eq {hq : q
       VectorD1p.realSobolevDualEquiv V φ hq hexp F) (j : ℤ) :
     homogeneousLittlewoodPaleyBlock _ φ j
         (VectorD1p.toRealSubmodule φ hq hexp B).val.toDistr =
-      -rieszDerivBlock _ φ (-2) j F.val.toDistr :=
-  HomogeneousSobolevSpace.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock
-    ((covariantLaplacian_zero_eq_realSobolevDualEquiv_iff_laplacian hq hexp ρ B F).1 h) j
+      -rieszDerivBlock _ φ (-2) j F.val.toDistr := by
+  rw [← (covariantLaplacian_zero_eq_realSobolevDualEquiv_iff_laplacian hq hexp ρ B F).1 h,
+    ← homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian]
 
 /-- For `A = 0`, a solution `B` of `Δ_0 B = F` satisfies `‖|D| B‖_{L²} = ‖|D|^{-1} F‖_{L²}`. -/
 theorem norm_toRealSubmodule_eq_of_covariantLaplacian_zero_eq {hq : q ≠ ∞}

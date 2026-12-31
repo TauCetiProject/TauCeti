@@ -79,6 +79,8 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock`: if
   `∑ⱼ |D|^s Pⱼ v = w` in `𝓢'`, then `Pᵢ w = |D|^s Pᵢ v` for every `i`.
 * `TemperedDistribution.rieszDerivBlock_laplacian`: `|D|^t Pⱼ (Δ u) = -|D|^{t + 2} Pⱼ u`.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian`:
+  `Pⱼ u = -|D|^{-2} Pⱼ (Δ u)`.
 * `TemperedDistribution.exists_inner_eq_zero_of_eq_rieszDerivBlock`: for functions with values in a
   Hilbert space, the pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.
 * `TemperedDistribution.inner_eq_inner_of_eq_rieszDerivBlock`: `|D|^s Pⱼ` is symmetric on `L²`.
@@ -394,6 +396,13 @@ theorem rieszDerivBlock_laplacian (t : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ t j (Δ u) = -rieszDerivBlock F φ (t + 2) j u := by
   rw [laplacian_eq_neg_fourierMultiplierCLM, map_neg, rieszDerivBlock_fourierMultiplierCLM_comm,
     fourierMultiplierCLM_sq_pow_rieszDerivBlock, Nat.cast_one, mul_one]
+
+/-- **The blocks of a tempered distribution are determined by its Laplacian**:
+`Pⱼ u = -|D|^{-2} Pⱼ (Δ u)` for every `j`, where `-|D|^{-2} Pⱼ` is the Fourier multiplier by
+`-(4π²‖ξ‖²)⁻¹ ψⱼ ξ`. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_neg_rieszDerivBlock_laplacian (j : ℤ) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j u = -rieszDerivBlock F φ (-2) j (Δ u) := by
+  rw [rieszDerivBlock_laplacian, neg_add_cancel, rieszDerivBlock_zero_left, neg_neg]
 
 /-! ### Inverting the Riesz derivative -/
 
