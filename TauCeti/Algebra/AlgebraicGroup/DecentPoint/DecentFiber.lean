@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Slopes
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
+public import TauCeti.Algebra.Module.Lattice.StandardLattice
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Tensor
 
 /-!
@@ -35,10 +36,12 @@ extension `ℚ_{p^r}` inside the completion of `ℚ_p^{ur}`. This file identifie
   `e`, the coordinates in the basis `1 ⊗ e i` of a vector fixed by `σ ^ r` are fixed by `σ ^ r`,
   so they come from `K`.
 
-So the decent fibre is the `K`-span of the vectors `1 ⊗ v`. If moreover `K → L` is injective, then
-for a basis `e` of `V` the vectors `1 ⊗ e i` form a `K`-basis of the decent fibre. If in addition
-`K` is an `E`-algebra, the map `k ⊗ v ↦ k ⊗ v` is therefore an isomorphism
-`K ⊗[E] V ≃ ω_r(L ⊗ V)`, natural in `V` and compatible with tensor products. In the motivating
+So the decent fibre is the `K`-span of the vectors `1 ⊗ v`, the standard lattice
+`TauCeti.standardLattice E K L V`. If moreover `K → L` is injective, then for a basis `e` of `V`
+the vectors `1 ⊗ e i` form a `K`-basis of the decent fibre. If in addition `K` is an `E`-algebra,
+the map `k ⊗ v ↦ k ⊗ v` is therefore an isomorphism `K ⊗[E] V ≃ ω_r(L ⊗ V)`
+(`TauCeti.isBaseChange_toStandardLattice`), natural in `V` and compatible with tensor products and
+with the unit object. In the motivating
 case this is the identification `ω_r(L ⊗ V) = ℚ_{p^r} ⊗ V` of the decent fibre functor of Chen with
 scalar extension, through which the tensor automorphisms of `ω_r` on the isocrystals of the
 representations of `G` become points of `G` over `ℚ_{p^r}`-algebras.
@@ -50,17 +53,20 @@ representations of `G` become points of `G` over `ℚ_{p^r}`-algebras.
   from `K` to `L` recovers `L ⊗ V`.
 * `TauCeti.IsDecentPoint.decentFiber_eq_span_range_baseChange`: for a basis `e` of `V`, the decent
   fibre is the `K`-span of the vectors `1 ⊗ e i`.
-* `TauCeti.IsDecentPoint.decentFiber_eq_span_range_one_tmul`: for a free representation `V`, the
-  decent fibre is the `K`-span of the vectors `1 ⊗ v`.
+* `TauCeti.IsDecentPoint.decentFiber_eq_standardLattice`: for a free representation `V`, the
+  decent fibre is the standard lattice, the `K`-span of the vectors `1 ⊗ v`.
 * `TauCeti.IsDecentPoint.decentFiberBasis`: for a basis `e` of `V` and `K → L` injective, the
   `K`-basis `1 ⊗ e i` of the decent fibre.
 * `TauCeti.IsDecentPoint.finrank_decentFiber`: for `K → L` injective, the decent fibre has
   `K`-dimension `dim_E V`.
 * `TauCeti.IsDecentPoint.decentFiberEquiv`: for `K → L` injective, the decent identification
-  `K ⊗[E] V ≃ ω_r(L ⊗ V)`.
+  `K ⊗[E] V ≃ ω_r(L ⊗ V)`; `TauCeti.IsDecentPoint.coe_decentFiberEquiv_tmul` and
+  `TauCeti.IsDecentPoint.decentFiberEquiv_symm_one_tmul` compute it and its inverse.
 * `TauCeti.IsDecentPoint.decentFiberMap_decentFiberEquiv`: it is natural in `V`.
 * `TauCeti.IsDecentPoint.decentFiberMap_decentFiberTensorMap`: it is compatible with the tensor
   comparison maps of the decent fibre and of scalar extension.
+* `TauCeti.IsDecentPoint.decentFiberMap_decentFiberEquiv_trivial`: it is compatible with the unit
+  comparison map `K → ω_r(L)` of the decent fibre.
 
 ## References
 
@@ -148,13 +154,15 @@ theorem decentFiber_eq_span_range_baseChange (h : IsDecentPoint σ π b r l)
 
 /-- **The decent fibre of a decent point.** Let `b` be decent of period `r`, and let `V` be free.
 If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed by `σ ^ r` comes
-from `K`, the decent fibre of `b σ` of period `r` is the `K`-span of the vectors `1 ⊗ v`: it is
-the `K`-structure `K ⊗ V` of `L ⊗ V`. -/
-theorem decentFiber_eq_span_range_one_tmul [Module.Free E V] (h : IsDecentPoint σ π b r l)
+from `K`, the decent fibre of `b σ` of period `r` is the standard lattice of `L ⊗ V` over `K`, the
+`K`-span of the vectors `1 ⊗ v`. If `K` is an `E`-algebra and `K → L` is injective, it is
+therefore `K ⊗[E] V`; see `TauCeti.IsDecentPoint.decentFiberEquiv`. -/
+theorem decentFiber_eq_standardLattice [Module.Free E V] (h : IsDecentPoint σ π b r l)
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
     (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
     (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r =
-      Submodule.span K (Set.range fun x : V ↦ (1 : L) ⊗ₜ[E] x) := by
+      standardLattice E K L V := by
+  rw [standardLattice_eq_span]
   refine le_antisymm ?_ (Submodule.span_le.2 (Set.range_subset_iff.2 h.one_tmul_mem_decentFiber))
   rw [h.decentFiber_eq_span_range_baseChange hv hvπ hK (Module.Free.chooseBasis E V)]
   exact Submodule.span_mono (Set.range_subset_iff.2 fun i ↦ ⟨_, (Basis.baseChange_apply ..).symm⟩)
@@ -201,57 +209,36 @@ section Equiv
 
 variable [Algebra E K] [IsScalarTower E K L]
 
-omit [FaithfulSMul K L] in
-/-- For a decent point `b`, the map `K ⊗[E] V → L ⊗[E] V`, `k ⊗ v ↦ k ⊗ v`, lands in the decent
-fibre of `b σ`. -/
-private theorem map_mem_decentFiber (h : IsDecentPoint σ π b r l) (x : K ⊗[E] V) :
-    AlgebraTensorModule.map (Algebra.linearMap K L) (LinearMap.id : V →ₗ[E] V) x ∈
-      (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simpa only [map_add] using add_mem hx hy
-  | tmul k x =>
-    rw [AlgebraTensorModule.map_tmul, Algebra.linearMap_apply, LinearMap.id_apply,
-      Algebra.algebraMap_eq_smul_one, ← smul_tmul']
-    exact Submodule.smul_mem _ k (h.one_tmul_mem_decentFiber x)
-
-omit [FaithfulSMul K L] in
-/-- The map `K ⊗[E] V → ω_r(L ⊗ V)`, `k ⊗ v ↦ k ⊗ v`, for a decent point `b`. -/
-private noncomputable def toDecentFiber (h : IsDecentPoint σ π b r l) :
-    K ⊗[E] V →ₗ[K] (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r :=
-  (AlgebraTensorModule.map (Algebra.linearMap K L) (LinearMap.id : V →ₗ[E] V)).codRestrict _
-    h.map_mem_decentFiber
-
 variable [Module.Free E V]
-
-private theorem toDecentFiber_bijective (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ x) = v x)
-    (hvπ : v π ≠ 1) (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
-    Function.Bijective (h.toDecentFiber (K := K) (V := V)) := by
-  -- The map sends the basis `1 ⊗ e i` of `K ⊗ V` to the basis `1 ⊗ e i` of the decent fibre.
-  let e := Module.Free.chooseBasis E V
-  have heq : h.toDecentFiber (K := K) (V := V) =
-      ((e.baseChange K).equiv (h.decentFiberBasis hv hvπ hK e) (Equiv.refl _)).toLinearMap :=
-    (e.baseChange K).ext fun i ↦ Subtype.ext <| by
-      -- `AlgEquiv.toAlgHom_toRingHom` would rewrite `σ` inside the type of the decent fibre.
-      rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply]
-      simp [toDecentFiber, -AlgEquiv.toAlgHom_toRingHom]
-  rw [heq]
-  exact LinearEquiv.bijective _
 
 /-- **The decent identification.** Let `b` be decent of period `r`, let `V` be free, and let `K`
 be an `E`-algebra. If `K → L` is injective, `σ` preserves a valuation `v` with `v π ≠ 1` and every
 element of `L` fixed by `σ ^ r` comes from `K`, the map `k ⊗ v ↦ k ⊗ v` identifies `K ⊗[E] V` with
-the decent fibre of `b σ` on `L ⊗[E] V` of period `r`. -/
+the decent fibre of `b σ` on `L ⊗[E] V` of period `r`. It is the identification of `K ⊗[E] V` with
+the standard lattice (`TauCeti.isBaseChange_toStandardLattice`). -/
 noncomputable def decentFiberEquiv (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π ≠ 1) (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
     K ⊗[E] V ≃ₗ[K] (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r :=
-  LinearEquiv.ofBijective h.toDecentFiber (h.toDecentFiber_bijective hv hvπ hK)
+  (isBaseChange_toStandardLattice (L := E) (A := K) (B := L) (D := V)).equiv ≪≫ₗ
+    LinearEquiv.ofEq _ _ (h.decentFiber_eq_standardLattice hv hvπ hK).symm
 
 /-- The decent identification sends `k ⊗ v` to `k ⊗ v`. -/
 @[simp]
 theorem coe_decentFiberEquiv_tmul (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π ≠ 1) (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) (k : K) (x : V) :
-    (h.decentFiberEquiv hv hvπ hK (k ⊗ₜ[E] x) : L ⊗[E] V) = algebraMap K L k ⊗ₜ[E] x :=
-  (rfl)
+    (h.decentFiberEquiv hv hvπ hK (k ⊗ₜ[E] x) : L ⊗[E] V) = algebraMap K L k ⊗ₜ[E] x := by
+  rw [decentFiberEquiv, LinearEquiv.trans_apply, IsBaseChange.equiv_tmul,
+    LinearEquiv.coe_ofEq_apply, Submodule.coe_smul, coe_toStandardLattice, smul_tmul',
+    Algebra.algebraMap_eq_smul_one]
+
+/-- The inverse of the decent identification sends the decent vector `1 ⊗ v` to `1 ⊗ v`. -/
+@[simp]
+theorem decentFiberEquiv_symm_one_tmul (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π ≠ 1) (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) (x : V) :
+    (h.decentFiberEquiv hv hvπ hK).symm ⟨(1 : L) ⊗ₜ[E] x, h.one_tmul_mem_decentFiber x⟩ =
+      (1 : K) ⊗ₜ[E] x := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact Subtype.ext (by rw [coe_decentFiberEquiv_tmul, map_one])
 
 /-- **Naturality of the decent identification.** A linear map `f : V → W` whose scalar extension
 intertwines the semilinear actions of `b`, for instance a morphism of representations, induces on
@@ -304,6 +291,35 @@ theorem decentFiberMap_decentFiberTensorMap {W : Type*} [AddCommGroup W] [Module
       simp [-AlgEquiv.toAlgHom_toRingHom]
 
 end Tensor
+
+section Unit
+
+attribute [local instance] Comodule.trivial
+
+/-- **Compatibility of the decent identification with the unit.** For the trivial representation
+`E`, the identification `L ⊗[E] E ≅ L`, which intertwines the semilinear action of `b` with `σ`,
+corresponds under the decent identification to the unit comparison map `K → ω_r(L)` of the decent
+fibre, preceded by the identification `K ⊗[E] E ≅ K`. -/
+theorem decentFiberMap_decentFiberEquiv_trivial (h : IsDecentPoint σ π b r l)
+    (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
+    (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) (x : K ⊗[E] E) :
+    LinearMap.decentFiberMap K (π : L) r (AlgebraTensorModule.rid E L L).toLinearMap
+        (fun y ↦ by
+          rw [LinearEquiv.coe_toLinearMap, RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe]
+          exact Comodule.rid_semilinearEndOfPoint_trivial (σ : L →ₐ[E] L) b y)
+        (h.decentFiberEquiv hv hvπ hK x) =
+      LinearMap.decentFiberUnitMap K ((σ : L →ₐ[E] L) : L →+* L) (π : L) r
+        (AlgebraTensorModule.rid E K K x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul k e =>
+    apply Subtype.ext
+    rw [LinearMap.coe_decentFiberMap_apply, LinearEquiv.coe_toLinearMap, coe_decentFiberEquiv_tmul,
+      AlgebraTensorModule.rid_tmul, AlgebraTensorModule.rid_tmul,
+      LinearMap.coe_decentFiberUnitMap, Algebra.algebraMap_eq_smul_one,
+      Algebra.algebraMap_eq_smul_one, smul_assoc]
+
+end Unit
 
 end Equiv
 

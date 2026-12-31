@@ -49,6 +49,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   tensor product of the maps.
 * `TauCeti.Comodule.distribBaseChange_symm_map_semilinearEndOfPoint`: the same statement for every
   tensor, not only for pure tensors.
+* `TauCeti.Comodule.rid_semilinearEndOfPoint_trivial`: on the trivial comodule `R`, the map is `σ`
+  through `A ⊗[R] R ≅ A`.
 * `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
   bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
@@ -252,6 +254,27 @@ theorem distribBaseChange_symm_map_semilinearEndOfPoint (b : WithConv (H →ₐ[
   | tmul x y => exact semilinearEndOfPoint_tensor σ b x y
 
 end Tensor
+
+section Trivial
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] (σ : A →ₐ[R] A)
+
+attribute [local instance] trivial
+
+/-- On the trivial comodule `R`, the semilinear action of a point is `σ`, through the identification
+`A ⊗[R] R ≅ A`. -/
+theorem rid_semilinearEndOfPoint_trivial (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] R) :
+    TensorProduct.AlgebraTensorModule.rid R A A (semilinearEndOfPoint R σ b x) =
+      σ (TensorProduct.AlgebraTensorModule.rid R A A x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a c =>
+    rw [semilinearEndOfPoint_tmul, endOfPoint_trivial, LinearMap.id_apply,
+      TensorProduct.AlgebraTensorModule.rid_tmul, TensorProduct.AlgebraTensorModule.rid_tmul,
+      map_smul]
+
+end Trivial
 
 section HopfAlgebra
 
