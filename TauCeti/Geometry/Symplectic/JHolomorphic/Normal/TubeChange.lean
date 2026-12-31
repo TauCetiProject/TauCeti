@@ -10,7 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FDeriv.Normal.FirstJet
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Topology.Instances.Real.SupremumRatio
-import TauCeti.Topology.VectorBundle.Radius
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Changing the tube around a curve

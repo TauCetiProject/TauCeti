@@ -9,7 +9,7 @@ public import Mathlib.Topology.VectorBundle.Riemannian
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.VectorBundle.FiberNorm
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
-import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.VectorBundle.FiberNorm.ZeroSection
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
@@ -33,7 +33,7 @@ on covectors or a family of seminorms. For Riemannian bundles this bound is Séb
 Fibre norms that are only continuous on the total space (`TauCeti.ContinuousFiberNorm`) form a
 continuous fibre norm when the model fibre is finite-dimensional. A radius valid near each point of
 a compact set is then uniform over the compact set
-(`IsCompact.exists_pos_forall_le_of_eventually`).
+(`IsCompact.exists_pos_forall_le_of_eventually`, in `TauCeti.Topology.Compactness.Normed`).
 The prescribed-radius result uses compact closed discs in finite-dimensional fibres over
 a locally compact Hausdorff base.
 
@@ -49,8 +49,6 @@ the shrinking step in the tubular neighbourhood theorem.
   with finite-dimensional model fibre.
 * `IsOpen.eventually_forall_norm_le_subset_bundle`: a prescribed closed fibre disc stays in
   an open set as its base point varies nearby.
-* `IsCompact.exists_pos_forall_le_of_eventually`: a property of fibre vectors holding up to a
-  positive length near each point of a compact set holds up to one positive length on all of it.
 * `TauCeti.IsContinuousFiberNorm.exists_pos_eventually_forall_le_mem`,
   `TauCeti.IsContinuousFiberNorm.exists_pos_forall_le_mem_of_isCompact`: for a family of seminorms
   which is a continuous fibre norm, a neighbourhood of the zero section contains all vectors of
@@ -69,20 +67,6 @@ public section
 open Bundle Filter Set Topology
 
 variable {B : Type*} [TopologicalSpace B]
-
-/-- Let `ℓ` measure the lengths of fibre vectors, for instance by norms or seminorms. A property of
-fibre vectors that holds up to a positive length locally on the base holds up to one positive length
-over a compact set. -/
-theorem IsCompact.exists_pos_forall_le_of_eventually {W : B → Type*} {ℓ : ∀ b, W b → ℝ}
-    {K : Set B} (hK : IsCompact K) {P : ∀ b, W b → Prop}
-    (h : ∀ b ∈ K, ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : W y, ℓ y v ≤ r → P y v) :
-    ∃ r > 0, ∀ b ∈ K, ∀ v : W b, ℓ b v ≤ r → P b v := by
-  obtain ⟨⟨r, hr⟩, hK'⟩ := hK.exists_forall_of_forall_exists_eventually (α := Ioi (0 : ℝ))
-    (r := (· ≥ ·)) (p := fun r y ↦ ∀ v : W y, ℓ y v ≤ (r : ℝ) → P y v)
-    (fun _ _ hab _ hy v hv ↦ hy v (hv.trans hab)) fun b hb ↦ by
-      obtain ⟨r, hr, hev⟩ := h b hb
-      exact ⟨⟨r, hr⟩, nhdsWithin_le_nhds hev⟩
-  exact ⟨r, hr, hK'⟩
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 

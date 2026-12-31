@@ -184,8 +184,9 @@ theorem isContinuousFiberNorm_normalLengthSeminorm (W : Type*) [NormedAddCommGro
   have := (JN).isContinuousRiemannianBundle_fiber W
   -- The normal length is the norm of the Hermitian fibre metric.
   have h : f.normalLengthSeminorm J hn hdim hJ = fun x ↦ normSeminorm ℝ ((JN).Fiber x) :=
-    funext fun x ↦ Seminorm.ext fun v ↦
-      (norm_eq_norm_normalRepresentative_fiberEquiv (hdim := hdim) (hJ := hJ) (hJg x) v).symm
+    funext fun x ↦ Seminorm.ext fun v ↦ by
+      rw [normalLengthSeminorm_apply, coe_normSeminorm]
+      exact (norm_eq_norm_normalRepresentative_fiberEquiv (hdim := hdim) (hJ := hJ) (hJg x) v).symm
   rw [h]
   exact isContinuousFiberNorm_norm W (JN).Fiber
 
