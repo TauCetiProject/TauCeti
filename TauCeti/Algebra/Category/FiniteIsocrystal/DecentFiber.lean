@@ -83,8 +83,8 @@ local instance moduleRestrictScalars (D : FiniteIsocrystal.{u} σ) : Module K D 
 local instance isScalarTower_restrictScalars (D : FiniteIsocrystal.{u} σ) : IsScalarTower K L D :=
   IsScalarTower.restrictScalars K L D
 
--- The functor and the fibre inclusion are exposed: the types of the monoidal structure maps of
--- the functor depend on its object map.
+-- The functor is exposed: the types of the monoidal structure maps of the functor depend on its
+-- object map.
 variable (σ π r) in
 /-- Chen's decent fibre functor at period `r`. It takes the `K`-span of the vectors
 satisfying `Φ ^ r x = π ^ a • x` for some integer `a`. -/
@@ -105,16 +105,15 @@ theorem decentFiberFunctor_obj (X : (slopeDenominatorsDvd.{u} σ π r).FullSubca
       ModuleCat.of K (X.obj.frobenius.decentFiber K π r) := (rfl)
 
 /-- The canonical inclusion of a fibre into the underlying isocrystal. -/
-@[expose] def decentFiberι (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
+def decentFiberι (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     (decentFiberFunctor σ π r K).obj X →ₗ[K] X.obj :=
   (X.obj.frobenius.decentFiber K π r).subtype
 
-/-- On an explicit fibre vector, the inclusion returns the underlying vector.
-Simplify before rewriting the functor object in the transport. -/
-@[simp↓]
+/-- On a fibre vector, the inclusion returns the underlying vector. -/
+@[simp]
 theorem decentFiberι_apply (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory)
     (x : X.obj.frobenius.decentFiber K π r) :
-    decentFiberι K X ((eqToHom (decentFiberFunctor_obj K X).symm).hom x) = x.val := (rfl)
+    decentFiberι K X x = x.val := (rfl)
 
 theorem decentFiberι_injective (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     Function.Injective (decentFiberι K X) :=

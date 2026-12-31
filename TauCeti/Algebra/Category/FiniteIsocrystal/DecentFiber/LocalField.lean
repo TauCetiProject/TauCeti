@@ -39,7 +39,7 @@ universe u
 
 namespace TauCeti.MaxUnramifiedCompletion
 
-variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]} {r : ℕ}
 
 open FiniteIsocrystal
@@ -75,11 +75,22 @@ theorem exact_map_decentFiberFunctor_fixedField_iff (hπ : Irreducible π)
       (S.map (slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r).ι).Exact := by
   let K := fixedField (Subgroup.zpowers (frobenius E ^ r))
   have : Module.Free K (Breve E) := Module.Free.of_divisionRing K (Breve E)
-  have := Module.FaithfullyFlat.instOfNontrivialOfFree K (Breve E)
+  -- Instance search for faithful flatness over `K` exhausts its heartbeats here, so the free
+  -- module `Breve E` is shown faithfully flat through a basis.
+  have : Module.FaithfullyFlat K (Breve E) :=
+    .of_linearEquiv _ _ (Module.Free.chooseBasis K (Breve E)).repr
   exact exact_map_decentFiberFunctor_iff K
     ((frobenius E).commutes _) (discreteNormalization_frobenius E)
     hπ.algebraMap_breve_ne_zero (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
     (fun x hx => ⟨⟨x, (mem_fixedField_zpowers_iff _ _).2 hx⟩, rfl⟩) S
+
+section Monoidal
+
+/-! The monoidal structure needs the isocrystals to live in the universe of `Breve E`, as the unit
+isocrystal is `Breve E` itself. -/
+
+variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] {π : 𝒪[E]} {r : ℕ}
 
 /-- **Dieudonné–Manin makes the domain of the decent fibre functor monoidal.** For a uniformizer
 `π`, the isocrystals with slope denominators dividing `r` contain the unit and are closed under
@@ -104,5 +115,7 @@ instance [Fact (Irreducible π)] :
   decentFiberFunctor.braided _ ((frobenius E).commutes _) (discreteNormalization_frobenius E)
     hπ.algebraMap_breve_ne_zero (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
     (fun x hx => ⟨⟨x, (mem_fixedField_zpowers_iff _ _).2 hx⟩, rfl⟩)
+
+end Monoidal
 
 end TauCeti.MaxUnramifiedCompletion
