@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Cousin.WholeSpace
 import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Descent
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
 /-!
 # Holomorphic line bundles on quotients of a complex vector space
@@ -59,25 +60,21 @@ theorem exists_nonempty_iso_automorphyContMDiffCore (hn : n ≠ 0)
         fun y ↦ (J g y).val),
       Nonempty (A ≅ hp.automorphyContMDiffCore IB n J hp_diff hJ) := by
   let Z := A.toCore.core
-  let k : Fin A.toCore.rank := ⟨0, by lia⟩
+  let : Unique (Fin A.toCore.rank) := ⟨⟨⟨0, by lia⟩⟩, fun k ↦ Fin.ext (by lia)⟩
   let U (i : X) : Set V := p ⁻¹' Z.baseSet i
   have hU (i : X) : IsOpen (U i) := (Z.isOpen_baseSet i).preimage hp.continuous
   have hcov : ⋃ i, U i = univ :=
     eq_univ_of_forall fun y ↦ mem_iUnion.2 ⟨p y, A.toCore.mem_baseSet_self _⟩
   -- The transition functions of the pull-back of `A`.
-  let g (i j : X) (y : V) : ℂ := Z.coordChange j i (p y) 1 k
-  have hT (i j : X) (y : V) : Z.coordChange j i (p y) = g i j y • .id ℂ _ := by
-    obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one
-      ((Module.finrank_fin_fun ℂ).trans hA) (Z.coordChange j i (p y)).toLinearMap
-    have hc' : Z.coordChange j i (p y) = c • .id ℂ _ := ContinuousLinearMap.coe_injective <| by
-      rw [hc, ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id]
-    simp [g, hc']
+  let g (i j : X) (y : V) : ℂ := Z.coordChange j i (p y) (fun _ ↦ 1) default
+  have hT (i j : X) (y : V) : Z.coordChange j i (p y) = g i j y • .id ℂ _ :=
+    (Z.coordChange j i (p y)).eq_smul_id_of_unique
   have hcomp (i j l : X) (y : V) (hy : y ∈ U i ∩ U j ∩ U l) : g i j y * g j l y = g i l y := by
-    have h := Z.coordChange_comp l j i (p y) ⟨⟨hy.2, hy.1.2⟩, hy.1.1⟩ 1
+    have h := Z.coordChange_comp l j i (p y) ⟨⟨hy.2, hy.1.2⟩, hy.1.1⟩ (fun _ ↦ 1)
     rw [hT i j, hT j l] at h
-    simpa [mul_comm] using congrFun h k
+    simpa [mul_comm] using congrFun h default
   have hself (i : X) (y : V) (hy : y ∈ U i) : g i i y = 1 := by
-    simpa using congrFun (Z.coordChange_self i (p y) hy 1) k
+    simpa using congrFun (Z.coordChange_self i (p y) hy (fun _ ↦ 1)) default
   have hg (i j : X) : DifferentiableOn ℂ (g i j) (U i ∩ U j) := by
     have h₁ : ContMDiffOn 𝓘(ℂ, V) 𝓘(ℂ, (Fin A.toCore.rank → ℂ) →L[ℂ] Fin A.toCore.rank → ℂ) n
         (fun y ↦ Z.coordChange j i (p y)) (U i ∩ U j) :=
@@ -85,7 +82,7 @@ theorem exists_nonempty_iso_automorphyContMDiffCore (hn : n ≠ 0)
         fun y hy ↦ ⟨hy.2, hy.1⟩
     have h₂ := (contMDiffOn_iff_contDiffOn.1 h₁).differentiableOn hn
     exact (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin A.toCore.rank ↦ ℂ)
-      k).differentiable.comp_differentiableOn (h₂.clm_apply (differentiableOn_const 1))
+      default).differentiable.comp_differentiableOn (h₂.clm_apply (differentiableOn_const _))
   -- A nowhere zero section `f` of the pull-back.
   obtain ⟨f, hf, hf₀, hfg⟩ := TauCeti.exists_differentiableOn_eq_mul_of_cocycle_of_iUnion_eq_univ
     hU hcov hg (fun i j y hy ↦ left_ne_zero_of_mul_eq_one
