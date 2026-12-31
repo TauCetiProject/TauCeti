@@ -49,8 +49,9 @@ finite.
 * `TauCeti.exists_isPValuationOfType_iff`: **characterisation of formally p-adic fields**, `K`
   has a p-valuation of type `(e, f)` exactly when `γ` has no pole and `p` is not a unit of
   `ℤ[γK]`.
-* `TauCeti.range_kochenOperator_eq`: **the valuation ring of a henselian p-valuation of type
-  `(1, f)` is the image of the Kochen operator**, Prestel–Roquette's Theorem 6.15 for `e = 1`.
+* `TauCeti.range_kochenOperator_eq`: for `0 < f`, **the valuation ring of a henselian
+  p-valuation of type `(1, f)` is the image of the Kochen operator**, Prestel–Roquette's
+  Theorem 6.15 for `e = 1`.
 * `TauCeti.not_isPValuation_of_isAlgClosed`: an algebraically closed field has no p-valuation.
 
 ## References
@@ -143,8 +144,8 @@ theorem range_kochenOperator_eq (hf : 0 < f)
     have h := ((isPValuationOfType_iff_forall_kochenOperator_mem (p := p) (e := 1) (f := f)
       hp hf).mp hV).2 x
     exact h.2
-  · exact V.subset_range_kochenOperator_of_mem_maximalIdeal (p := p) (q := p ^ f)
-      (Nat.cast_ne_zero.mpr hp.ne_zero) hq hmem
+  · exact V.subset_range_kochenOperator_of_mem_maximalIdeal (a := (p : V)) (q := p ^ f)
+      (by simpa using (Nat.cast_ne_zero.mpr hp.ne_zero : (p : K) ≠ 0)) hq hmem
 
 /-- **An algebraically closed field is not formally p-adic.** If `K` is algebraically closed,
 then no valuation subring of `K` is a p-valuation: its residue field is algebraically closed,

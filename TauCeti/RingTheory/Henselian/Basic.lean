@@ -13,7 +13,6 @@ import Mathlib.NumberTheory.Multiplicity
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Jacobson.Polynomial
 
 /-!
@@ -65,11 +64,12 @@ zero divisors, commutative or not, already lie in the ring.
   residue class modulo `J`.
 * `TauCeti.HenselianLocalRing.exists_conic_eq`: a smooth conic perturbed by a cubic in the
   maximal ideal lifts each solution of its residue equation to a solution over the ring.
-* `TauCeti.HenselianLocalRing.existsUnique_pow_sub_self_eq`: over a Henselian local ring, for
-  `1 < q` and `z` in the maximal ideal, the equation `x ^ q - x = z` has a unique solution `x` in
+* `TauCeti.HenselianRing.existsUnique_mul_pow_sub_self_eq`: over a ring Henselian at an ideal
+  `J`, for `1 < q` and `z ∈ J`, the equation `a * x ^ q - x = z` has a unique solution `x` in `J`.
+* `TauCeti.HenselianLocalRing.existsUnique_pow_sub_self_eq`: its case `a = 1`, with `J` the
+  maximal ideal.
+* `TauCeti.HenselianLocalRing.exists_mul_sq_sub_self_sub`: its case `q = 2`, `z = a`, with `J`
   the maximal ideal.
-* `TauCeti.HenselianLocalRing.exists_mul_sq_sub_self_sub`: over a Henselian local ring, for `a`
-  in the maximal ideal, the quadratic `a * z ^ 2 - z - a` has a root `z` in the maximal ideal.
 * `TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem`: if `n` is invertible,
   `I ≤ J` and `w ≡ 1 mod I`, then `w = a ^ n` for some `a ≡ 1 mod I`.
 * `TauCeti.HenselianRing.exists_le_pow_eq_one_add`: in a local ring Henselian at its maximal
@@ -166,6 +166,31 @@ theorem existsUnique_isRoot_sub_mem {R : Type*} [CommRing R] {J : Ideal R} [Hens
 
 end Polynomial
 
+namespace TauCeti.HenselianRing
+
+/-- **Simple-root form of Hensel's lemma for `a * x ^ q - x = z`.** Over a ring Henselian at an
+ideal `J`, for `1 < q` and `z ∈ J`, the equation `a * x ^ q - x = z` has a unique solution `x`
+in `J`, for every `a`. The derivative of `C a * X ^ q - X - C z` at `0` is `-1`, so Hensel's
+lemma lifts the simple root `0` modulo `J`. -/
+theorem existsUnique_mul_pow_sub_self_eq {R : Type*} [CommRing R] {J : Ideal R}
+    [HenselianRing R J] {a : R} {q : ℕ} (hq : 1 < q) {z : R} (hz : z ∈ J) :
+    ∃! x : R, a * x ^ q - x = z ∧ x ∈ J := by
+  have hq0 : q ≠ 0 := by omega
+  let f : R[X] := C a * X ^ q - X - C z
+  have hder : f.derivative.eval 0 = -1 := by
+    have hq1 : q - 1 ≠ 0 := by omega
+    simp [f, derivative_X_pow, hq1]
+  have hroot := Polynomial.existsUnique_isRoot_sub_mem (J := J) (f := f) (a₀ := 0)
+    (by simpa [f, hq0] using J.neg_mem hz)
+    (by rw [hder, map_neg, map_one]; exact isUnit_neg_one)
+  obtain ⟨x, ⟨hxroot, hx0⟩, huniq⟩ := hroot
+  refine ⟨x, ⟨?_, by simpa using hx0⟩, fun y ⟨hyroot, hy0⟩ ↦ huniq y ⟨?_, by simpa using hy0⟩⟩
+  · have hx := hxroot.eq_zero
+    simpa [f, sub_eq_zero] using hx
+  · simp [f, hyroot]
+
+end TauCeti.HenselianRing
+
 namespace TauCeti.HenselianLocalRing
 
 open IsLocalRing
@@ -216,41 +241,23 @@ theorem exists_conic_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
       -(z * X' ^ 3) - a₂ * X' ^ 2 + a₁ * Y₀ * X' + (Y₀ ^ 2 - A) = 0)
 
 /-- In a Henselian local ring, every equation `x ^ q = x + z` with `1 < q` and `z` in the
-maximal ideal has a unique solution `x` in the maximal ideal. The derivative of `X ^ q - X - z`
-at `0` is `-1`, so Hensel's lemma lifts the simple root `0` of the reduction. -/
+maximal ideal has a unique solution `x` in the maximal ideal. -/
 theorem existsUnique_pow_sub_self_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
     {q : ℕ} (hq : 1 < q) {z : R} (hz : z ∈ maximalIdeal R) :
     ∃! x : R, x ^ q - x = z ∧ x ∈ maximalIdeal R := by
-  have hq0 : q ≠ 0 := by omega
-  let f : R[X] := X ^ q - X - C z
-  have hder : f.derivative.eval 0 = -1 := by
-    have hq1 : q - 1 ≠ 0 := by omega
-    simp [f, derivative_X_pow, hq1]
-  have hroot := Polynomial.existsUnique_isRoot_sub_mem (J := maximalIdeal R) (f := f) (a₀ := 0)
-    (by simpa [f, hq0] using (maximalIdeal R).neg_mem hz)
-    (by rw [hder, map_neg, map_one]; exact isUnit_neg_one)
-  obtain ⟨x, ⟨hxroot, hx0⟩, huniq⟩ := hroot
-  refine ⟨x, ⟨?_, by simpa using hx0⟩, fun y ⟨hyroot, hy0⟩ ↦ huniq y ⟨?_, by simpa using hy0⟩⟩
-  · have hx := hxroot.eq_zero
-    simpa [f, sub_eq_zero] using hx
-  · simp [f, hyroot]
+  obtain ⟨x, ⟨hx, hxJ⟩, huniq⟩ :=
+    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := maximalIdeal R) (a := 1) hq hz
+  refine ⟨x, ⟨by simpa using hx, hxJ⟩, fun y ⟨hy, hyJ⟩ ↦ huniq y ⟨by simpa using hy, hyJ⟩⟩
 
 /-- In a Henselian local ring, for `a` in the maximal ideal, the quadratic `a * z ^ 2 - z - a`
-has a root `z` in the maximal ideal. Its reduction is `-z`, with simple root `0` modulo the
-maximal ideal. -/
+has a root `z` in the maximal ideal. -/
 theorem exists_mul_sq_sub_self_sub {R : Type*} [CommRing R] [HenselianLocalRing R]
     {a : R} (ha : a ∈ maximalIdeal R) :
     ∃ z : R, z ∈ maximalIdeal R ∧ a * z ^ 2 - z - a = 0 := by
-  let f : R[X] := C a * X ^ 2 - X - C a
-  have hder : f.derivative.eval 0 = -1 := by
-    simp [f]
-  have heval : f.eval 0 ∈ maximalIdeal R := by
-    simpa [f] using (maximalIdeal R).neg_mem ha
-  obtain ⟨z, hz, hz0⟩ := _root_.HenselianRing.exists_isRoot (I := maximalIdeal R)
-    (f := f) (a₀ := 0) heval (by rw [hder, map_neg, map_one]; exact isUnit_neg_one)
-  refine ⟨z, by simpa using hz0, ?_⟩
-  have hz' := hz.eq_zero
-  simpa [f, sub_eq_zero] using hz'
+  obtain ⟨z, ⟨hz, hzJ⟩, -⟩ :=
+    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := maximalIdeal R) (a := a) (q := 2)
+      (by norm_num) ha
+  exact ⟨z, hzJ, by linear_combination hz⟩
 
 end TauCeti.HenselianLocalRing
 
