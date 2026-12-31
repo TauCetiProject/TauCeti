@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Derivative
+public import TauCeti.Probability.Malliavin.Divergence
 public import TauCeti.Probability.Malliavin.OrnsteinUhlenbeck
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
@@ -36,11 +37,17 @@ and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the ra
 * `TauCeti.IsIsonormal.ouPseudoInverse_mem_sobolev12`: `L⁻¹ G ∈ 𝔻^{1,2}` for every `G ∈ L²(P)`.
 * `TauCeti.IsIsonormal.integral_inner_neg_malliavinDeriv_ouPseudoInverse`: the chaos identity
   `E⟪DΦ, −DL⁻¹G⟫ = E[G Φ] − E G · E Φ` for `Φ ∈ 𝔻^{1,2}` and `G ∈ L²(P)`.
+* `TauCeti.IsIsonormal.isDivergence_neg_malliavinDeriv_ouPseudoInverse`: a centred `G ∈ L²(P)` is
+  a divergence of `−DL⁻¹G`.
 * `TauCeti.IsIsonormal.integral_mul_comp_euclidean`: the integration-by-parts formula above, and
   `TauCeti.IsIsonormal.integral_mul_comp`, its case `m = 1`.
+* `TauCeti.IsDivergence.integral_mul_comp`: `E[G g(F)] = E[g′(F) ⟪DF, u⟫]` for a divergence
+  `G = δ(u)` and `F ∈ 𝔻^{1,2}`, the counterpart of the previous formula for a divergence.
 * `TauCeti.IsIsonormal.condExp_inner_nonneg`: `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` almost surely.
 
-No centring is needed anywhere, since `D` and `L⁻¹` do not see constants, and `G` need not be a
+The integration-by-parts formulas and the conditional nonnegativity need no centring, since `D`
+and `L⁻¹` do not see constants. Centring is needed only for `G` to be a divergence of `−DL⁻¹G`,
+since every divergence has mean zero. In the integration-by-parts formula, `G` need not be a
 functional of `W`: only its projection onto the functionals of `W` enters both sides. For
 `F ∉ 𝔻^{1,2}` the conditional nonnegativity is trivial, as `DF = 0` by convention.
 
@@ -103,6 +110,19 @@ theorem integral_inner_neg_malliavinDeriv_ouPseudoInverse (hW : IsIsonormal W P)
     L2.inner_const_left, L2.inner_def, L2.inner_def] at heq
   simp only [RCLike.inner_apply, conj_trivial] at heq
   simp only [inner_neg_right, integral_neg, heq]
+
+/-- **A centred functional is a divergence.** For an isonormal process on a complete `H`, every
+centred `G ∈ L²(P)` is a divergence of `−DL⁻¹G`: `E[G Φ] = E⟪DΦ, −DL⁻¹G⟫` for every
+`Φ ∈ 𝔻^{1,2}`, by the chaos identity. -/
+theorem isDivergence_neg_malliavinDeriv_ouPseudoInverse (hW : IsIsonormal W P) {G : Lp ℝ 2 P}
+    (hG : ∫ ω, G ω ∂P = 0) :
+    IsDivergence W P (-malliavinDeriv W P (ouPseudoInverse W P G)) G := by
+  refine isDivergence_iff.2 fun Φ hΦ ↦ ?_
+  have h := hW.integral_inner_neg_malliavinDeriv_ouPseudoInverse hΦ G
+  rw [hG, zero_mul, sub_zero] at h
+  rw [L2.inner_def, L2.inner_def, integral_congr_ae ((Lp.coeFn_neg _).mono fun ω hω ↦
+    congrArg (⟪malliavinDeriv W P Φ ω, ·⟫) (hω.trans (Pi.neg_apply _ _))), h]
+  simp only [RCLike.inner_apply, conj_trivial]
 
 /-- **Malliavin integration by parts.** For an isonormal process on a complete `H`,
 `F₁, …, Fₘ ∈ 𝔻^{1,2}`, every `G ∈ L²(P)` and `φ : ℝᵐ → ℝ` of class `C¹` with bounded derivative,
@@ -187,5 +207,34 @@ theorem condExp_inner_nonneg (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     simp only [malliavinDeriv_of_notMem hF, hω, Pi.zero_apply, inner_zero_left, le_refl]
 
 end IsIsonormal
+
+/-- **Integration by parts against a divergence.** For an isonormal process on a complete `H`, let
+`G` be a divergence of `u` and `F ∈ 𝔻^{1,2}`. Then for every `C¹` function `g` with bounded
+derivative, `E[G g(F)] = E[g′(F) ⟪DF, u⟫]`. -/
+theorem IsDivergence.integral_mul_comp (hW : IsIsonormal W P) {u : Lp H 2 P} {G : Lp ℝ 2 P}
+    (hu : IsDivergence W P u G) {F : Lp ℝ 2 P} (hF : F ∈ sobolev12 W P) {g : ℝ → ℝ}
+    (hg : ContDiff ℝ 1 g) (hg' : ∃ C, ∀ x, |deriv g x| ≤ C) :
+    ∫ ω, G ω * g (F ω) ∂P = ∫ ω, deriv g (F ω) * ⟪malliavinDeriv W P F ω, u ω⟫ ∂P := by
+  have := hW.isProbabilityMeasure
+  obtain ⟨C, hC⟩ := hg'
+  -- `g(F)` and `g′(F) DF` are square integrable, and form a pair of the graph of `D`.
+  have hm : MemLp (fun ω ↦ g (F ω)) 2 P :=
+    LipschitzWith.comp_memLp_of_isFiniteMeasure (lipschitzWith_of_norm_fderiv_le
+      (hg.differentiable one_ne_zero) fun x ↦ by
+        rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]
+        exact hC x) (Lp.memLp F)
+  have hd : MemLp (fun ω ↦ deriv g (F ω) • malliavinDeriv W P F ω) 2 P :=
+    (memLp_top_of_bound ((hg.continuous_deriv le_rfl).comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable F)) C (.of_forall fun ω ↦ (Real.norm_eq_abs _).trans_le
+        (hC _))).smul (Lp.memLp (malliavinDeriv W P F))
+  obtain ⟨hΦ, hDΦ⟩ := hW.mem_malliavinGraph_iff.1 (mk_mem_malliavinGraph_comp_real
+    (mk_malliavinDeriv_mem_malliavinGraph hF) hg hC hm.coeFn_toLp hd.coeFn_toLp)
+  -- The divergence relation tested against `g(F)`.
+  have h := isDivergence_iff.1 hu _ hΦ
+  rw [hDΦ, L2.inner_def, L2.inner_def] at h
+  refine (integral_congr_ae (hm.coeFn_toLp.mono fun ω hω ↦ ?_)).trans (h.trans
+    (integral_congr_ae (hd.coeFn_toLp.mono fun ω hω ↦ ?_)))
+  · simp [hω]
+  · simp only [hω, real_inner_smul_left]
 
 end TauCeti
