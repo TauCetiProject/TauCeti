@@ -56,17 +56,18 @@ are smooth, and have the same points, so they agree, and `V` descends to a subst
   reduced stack `X` with all the points of `X` is `X`.
 * `TauCeti.AlgebraicGeometry.Substack.existsUnique_isClosed_isReducedStack_support_eq` and
   `TauCeti.AlgebraicGeometry.Substack.existsUnique_isLocallyClosed_isReducedStack_support_eq`:
-  existence and uniqueness of the reduced substack on a closed or locally closed set of points.
+  existence and uniqueness of the reduced substack on a closed or locally closed set of points of a
+  stack with a smooth atlas.
 * `TauCeti.AlgebraicGeometry.Substack.comap_reducedInduced`: compatibility with smooth morphisms,
   for locally closed `T` and `X` with a smooth atlas.
 * `TauCeti.AlgebraicGeometry.Substack.reducedInduced_eq_inf`: the reduced induced substack on a
-  locally closed subset `T` is open in the one on the closure of `T`.
+  locally closed subset `T` is open in the one on the closure of `T`, for `X` with a smooth atlas.
 * `TauCeti.AlgebraicGeometry.Substack.isHomeomorph_pointSetMap_reduction_ι`: the reduction of `X`
   has the same points as `X`, for every stack in groupoids `X`.
 * `TauCeti.AlgebraicGeometry.Substack.ofMono_subschemeι_vanishingIdeal_eq_reducedInduced` and
   `TauCeti.AlgebraicGeometry.Substack.comap_reducedInduced_eq_ofMono`: the reduced induced closed
-  substacks of a scheme, and the inverse images in a smooth chart of those of a stack, are given by
-  Mathlib's `vanishingIdeal`.
+  substacks of a scheme, and the inverse images in a smooth chart of those of a stack with a smooth
+  atlas, are given by Mathlib's `vanishingIdeal`.
 
 ## References
 
@@ -248,25 +249,29 @@ theorem exists_isLocallyClosed_isReducedStack_support_eq (hT : _root_.IsLocallyC
   refine (pointSetOfHom_surjective_iff.1 ha.pointSetOfHom_surjective).preimage_injective ?_
   rw [← support_comap, h, hWs]
 
-/-- The reduced induced substack on a locally closed set of points is locally closed. -/
+/-- The reduced induced substack on a locally closed set of points of a stack with a smooth atlas is
+locally closed. -/
 theorem isLocallyClosed_reducedInduced (hT : _root_.IsLocallyClosed T) :
     (reducedInduced T).IsLocallyClosed := by
   obtain ⟨Z, hZ, hZr, rfl⟩ := exists_isLocallyClosed_isReducedStack_support_eq ha hT
   exact eq_reducedInduced hZ hZr ▸ hZ
 
-/-- The reduced induced substack on a locally closed set of points is reduced. -/
+/-- The reduced induced substack on a locally closed set of points of a stack with a smooth atlas is
+reduced. -/
 theorem isReducedStack_reducedInduced (hT : _root_.IsLocallyClosed T) :
     IsReducedStack (reducedInduced T).toStack.toSchPseudofunctor := by
   obtain ⟨Z, hZ, hZr, rfl⟩ := exists_isLocallyClosed_isReducedStack_support_eq ha hT
   exact eq_reducedInduced hZ hZr ▸ hZr
 
-/-- The support of the reduced induced substack on a locally closed set of points `T` is `T`. -/
+/-- The support of the reduced induced substack on a locally closed set of points `T` of a stack
+with a smooth atlas is `T`. -/
 theorem support_reducedInduced (hT : _root_.IsLocallyClosed T) :
     (reducedInduced T).support = T := by
   obtain ⟨Z, hZ, hZr, rfl⟩ := exists_isLocallyClosed_isReducedStack_support_eq ha hT
   rw [← eq_reducedInduced hZ hZr]
 
-/-- The reduced induced substack on a closed set of points is closed. -/
+/-- The reduced induced substack on a closed set of points of a stack with a smooth atlas is
+closed. -/
 theorem isClosed_reducedInduced (hT : _root_.IsClosed T) : (reducedInduced T).IsClosed :=
   (isLocallyClosed_reducedInduced ha hT.isLocallyClosed).isClosed_iff_isClosed_support.2
     ((support_reducedInduced ha hT.isLocallyClosed).symm ▸ hT)
@@ -290,8 +295,9 @@ theorem existsUnique_isClosed_isReducedStack_support_eq (hT : _root_.IsClosed T)
     support_reducedInduced ha hT.isLocallyClosed⟩,
     fun _ ⟨hZ, hZr, h⟩ ↦ h ▸ eq_reducedInduced hZ.isLocallyClosed hZr⟩
 
-/-- A morphism from a reduced stack to `X` factors through the reduced induced substack on a locally
-closed set of points `T` exactly when its image on points is contained in `T`. -/
+/-- Let `T` be a locally closed set of points of a stack `X` with a smooth atlas. A morphism from a
+reduced stack to `X` factors through the reduced induced substack on `T` exactly when its image on
+points is contained in `T`. -/
 theorem exists_comp_reducedInduced_ι_iso_iff (hT : _root_.IsLocallyClosed T)
     (hY : IsReducedStack Y.toSchPseudofunctor) (f : Y.Hom X) :
     (∃ g : Y.toSchPseudofunctor ⟶ (reducedInduced T).toStack.toSchPseudofunctor,
@@ -312,9 +318,9 @@ theorem comap_reducedInduced (hT : _root_.IsLocallyClosed T) {f : Y.Hom X}
     ((isReducedStack_reducedInduced ha hT).toStack_comap hf)
   rwa [support_comap, support_reducedInduced ha hT] at h
 
-/-- The reduced induced substack on a locally closed set of points `T` is the open substack of the
-reduced induced closed substack on the closure of `T` given by the open set `|X| ∖ (closure T ∖ T)`
-of points of `X` (Stacks, Remark 100.10.5). -/
+/-- Let `T` be a locally closed set of points of a stack `X` with a smooth atlas. The reduced
+induced substack on `T` is the open substack of the reduced induced closed substack on the closure
+of `T` given by the open set `|X| ∖ (closure T ∖ T)` of points of `X` (Stacks, Remark 100.10.5). -/
 theorem reducedInduced_eq_inf (hT : _root_.IsLocallyClosed T) :
     reducedInduced T =
       reducedInduced (closure T) ⊓ ofOpens ⟨coborder T, hT.isOpen_coborder⟩ := by
@@ -428,10 +434,11 @@ theorem ofMono_subschemeι_nilradical_eq_reduction :
     ofMono_subschemeι_vanishingIdeal_eq_reducedInduced, reduction_def, Closeds.coe_top,
     Set.image_univ_of_surjective (schemeEquivPointSet S).surjective]
 
-/-- **The reduced induced closed substack on a smooth chart**: let `f` be a smooth morphism from a
-scheme `S` to `X`, representable by algebraic spaces, for instance a smooth atlas. For a closed set
-`T` of points of `X`, the closed subscheme of `S` corresponding to the reduced induced closed
-substack on `T` is the one of the vanishing ideal sheaf of the inverse image of `T`. -/
+/-- **The reduced induced closed substack on a smooth chart**: let `X` be a stack with a smooth
+atlas, and let `f` be a smooth morphism from a scheme `S` to `X`, representable by algebraic spaces,
+for instance the atlas itself. For a closed set `T` of points of `X`, the closed subscheme of `S`
+corresponding to the reduced induced closed substack on `T` is the one of the vanishing ideal sheaf
+of the inverse image of `T`. -/
 theorem comap_reducedInduced_eq_ofMono {U : Scheme.{u}}
     {a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor} (ha : SmoothAtlas a)
     {f : (ofScheme S).toSchPseudofunctor ⟶ X.toSchPseudofunctor}
