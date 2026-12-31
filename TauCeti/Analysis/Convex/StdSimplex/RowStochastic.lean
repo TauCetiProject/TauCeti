@@ -25,6 +25,10 @@ by Brouwer's fixed-point theorem it has a fixed point: every row-stochastic matr
 nonempty type has a stationary distribution. No irreducibility is assumed, so the stationary
 distribution need not be unique.
 
+## Main definitions
+
+* `Matrix.stationaryVector Q`: a chosen stationary distribution of `Q`, or `0` if `Q` has none.
+
 ## Main results
 
 * `Matrix.mem_rowStochastic_iff_forall_mem_simplex`: a real square matrix is row-stochastic
@@ -32,8 +36,18 @@ distribution need not be unique.
 * `Matrix.vecMul_mem_simplex`: a matrix with rows in the simplex maps the simplex into the simplex.
 * `Matrix.rowStochastic.exists_stationary_distribution`: every row-stochastic matrix on a finite
   nonempty type has a stationary distribution.
+* `Matrix.stationaryVector_mem_simplex_iff`, `Matrix.stationaryVector_eq_zero_iff`:
+  `Matrix.stationaryVector Q` is a stationary distribution if `Q` has one, and `0` otherwise.
 
 The file ends with the stationary distributions of three matrices of size two.
+
+## References
+
+* D. Osele, *Stationary distributions for stochastic matrices*, Mathlib PR
+  [#34713](https://github.com/leanprover-community/mathlib4/pull/34713), for the name
+  `Matrix.rowStochastic.exists_stationary_distribution` and its formulation with a left fixed
+  vector, `p ᵥ* Q = p`. The proof there takes a limit of Cesàro averages; the proof by Brouwer's
+  theorem here is independent of it.
 -/
 
 public section
@@ -66,6 +80,37 @@ theorem rowStochastic.exists_stationary_distribution [DecidableEq ι] [Nonempty 
   brouwerFixedPoint_compactConvex_continuousOn (f := fun p ↦ p ᵥ* Q) (isCompact_simplex ι)
     (convex_simplex ι) (simplex_nonempty ι) (by fun_prop)
     fun _ hp ↦ vecMul_mem_simplex (mem_rowStochastic_iff_forall_mem_simplex.1 hQ) hp
+
+open Classical in
+/-- A chosen stationary distribution of the matrix `Q`, that is, a point `p` of the probability
+simplex with `p ᵥ* Q = p`, if there is one, and `0` otherwise. -/
+noncomputable def stationaryVector (Q : Matrix ι ι ℝ) : ι → ℝ :=
+  if h : ∃ p ∈ simplex ι, p ᵥ* Q = p then h.choose else 0
+
+/-- The vector `stationaryVector Q` is a left fixed vector of `Q`, whether or not `Q` has a
+stationary distribution. -/
+@[simp]
+theorem stationaryVector_vecMul (Q : Matrix ι ι ℝ) :
+    stationaryVector Q ᵥ* Q = stationaryVector Q := by
+  rw [stationaryVector]
+  split_ifs with h
+  · exact h.choose_spec.2
+  · exact zero_vecMul Q
+
+/-- The vector `stationaryVector Q` is a point of the probability simplex exactly when `Q` has a
+stationary distribution. -/
+theorem stationaryVector_mem_simplex_iff {Q : Matrix ι ι ℝ} :
+    stationaryVector Q ∈ simplex ι ↔ ∃ p ∈ simplex ι, p ᵥ* Q = p := by
+  refine ⟨fun h ↦ ⟨_, h, stationaryVector_vecMul Q⟩, fun h ↦ ?_⟩
+  rw [stationaryVector, dite_eq_left h]
+  exact h.choose_spec.1
+
+/-- The vector `stationaryVector Q` is `0` exactly when `Q` has no stationary distribution. -/
+theorem stationaryVector_eq_zero_iff {Q : Matrix ι ι ℝ} :
+    stationaryVector Q = 0 ↔ ¬∃ p ∈ simplex ι, p ᵥ* Q = p := by
+  refine ⟨fun h hQ ↦ ?_, fun h ↦ by rw [stationaryVector, dite_eq_right h]⟩
+  have h0 := (mem_simplex_iff.1 (stationaryVector_mem_simplex_iff.2 hQ)).2
+  simp [h] at h0
 
 section Examples
 

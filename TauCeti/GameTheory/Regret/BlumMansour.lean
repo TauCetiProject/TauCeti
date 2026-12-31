@@ -5,24 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.StdSimplex.RowStochastic
 public import TauCeti.GameTheory.Regret.Matching.Basic
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
-import TauCeti.Analysis.Convex.StdSimplex.RowStochastic
 
 /-!
 # The Blum–Mansour reduction from swap regret to external regret
 
 Let `A b` be online algorithms over the finite action type `ι`, one for each action `b`. The
 Blum–Mansour master algorithm `TauCeti.OnlineAlgorithm.blumMansour A` runs all of them. At time
-`t` the strategies of the copies are the rows of a row-stochastic matrix `Q t`, the master plays a
-stationary distribution `p t` of it, `p t ᵥ* Q t = p t`, and once the payoffs `u t` are revealed
-the copy `b` receives its share `p t b • u t` of them.
+`t` the strategies of the copies are the rows of a matrix `Q t`, and the master plays the vector
+`p t = Matrix.stationaryVector (Q t)`: a stationary distribution of `Q t` if there is one, and `0`
+otherwise. Once the payoffs `u t` are revealed, the copy `b` receives its share `p t b • u t` of
+them.
 
-By stationarity, playing `p t` is the same as choosing a copy `b` with probability `p t b` and
-then an action from its strategy `Q t b`. Hence a map `φ` of the actions gains exactly the sum over
-`b` of the regrets of the copy `b` against the action `φ b`. The copies can be compared with
-independently chosen actions, so the swap regret of the master is the sum of the external regrets
-of the copies (`TauCeti.swapRegret_eq_sum_iSup_regret`).
+The plays are always stationary, `p t ᵥ* Q t = p t`, since `0` is a left fixed vector too. If `ι`
+is nonempty and the copies play mixed strategies, then `Q t` is row-stochastic, so it has a
+stationary distribution and `p t` is a mixed strategy. In that case playing `p t` is the same as
+choosing a copy `b` with probability `p t b` and then an action from its strategy `Q t b`.
+
+Stationarity alone, with or without this probabilistic interpretation, implies that a map `φ` of
+the actions gains exactly the sum over `b` of the regrets of the copy `b` against the action
+`φ b`. The copies can be compared with independently chosen actions, so the swap regret of the
+master is the sum of the external regrets of the copies (`TauCeti.swapRegret_eq_sum_iSup_regret`).
 
 If every copy is regret matching over `n` actions and the payoffs have range `Δ`, the payoffs of
 the copy `b` have range `p t b * Δ` at time `t`, and the time-varying regret bound of regret
@@ -36,9 +41,11 @@ matching gives swap regret at most `Δ n √T`.
 
 * `TauCeti.sum_regret_smul_eq`, `TauCeti.swapRegret_eq_sum_iSup_regret`: for stationary plays, the
   gain of each map of the actions and the swap regret, as sums of regrets of the copies.
-* `TauCeti.OnlineAlgorithm.blumMansour_mem_simplex`,
-  `TauCeti.OnlineAlgorithm.blumMansour_play_vecMul`: the plays of the master are mixed strategies
-  if those of the copies are, and they are stationary for the strategies of the copies.
+* `TauCeti.OnlineAlgorithm.blumMansour_play`, `TauCeti.OnlineAlgorithm.blumMansour_play_vecMul`:
+  the play of the master is `Matrix.stationaryVector` of the matrix of strategies of the copies, and
+  so it is always stationary for that matrix.
+* `TauCeti.OnlineAlgorithm.blumMansour_mem_simplex`: if there is at least one action and the copies
+  play mixed strategies, the master plays mixed strategies.
 * `TauCeti.OnlineAlgorithm.swapRegret_blumMansour_play_le`: the swap regret of the master is at most
   the sum of bounds for the external regrets of the copies.
 * `TauCeti.swapRegret_le_of_regretMatching`,
@@ -163,33 +170,14 @@ theorem swapRegret_le_of_regretMatching {p u : ℕ → ι → ℝ} {Δ : ℝ} (h
 
 /-! ### The master algorithm -/
 
-open Classical in
-/-- A stationary distribution of the matrix `Q` if there is one, and `0` otherwise. -/
-private noncomputable def stationaryVector (Q : Matrix ι ι ℝ) : ι → ℝ :=
-  if h : ∃ p ∈ simplex ι, p ᵥ* Q = p then h.choose else 0
-
-private theorem stationaryVector_vecMul (Q : Matrix ι ι ℝ) :
-    stationaryVector Q ᵥ* Q = stationaryVector Q := by
-  rw [stationaryVector]
-  split_ifs with h
-  · exact h.choose_spec.2
-  · exact zero_vecMul Q
-
-private theorem stationaryVector_mem_simplex [Nonempty ι] {Q : Matrix ι ι ℝ}
-    (hQ : ∀ b, Q b ∈ simplex ι) : stationaryVector Q ∈ simplex ι := by
-  classical
-  have h := rowStochastic.exists_stationary_distribution
-    (mem_rowStochastic_iff_forall_mem_simplex.2 hQ)
-  rw [stationaryVector, dite_eq_left h]
-  exact h.choose_spec.1
-
 namespace OnlineAlgorithm
 
 /-- The Blum–Mansour master algorithm of the online algorithms `A b`, one for each action `b`. At
-time `t` it plays a stationary distribution of the matrix whose row `b` is the strategy of `A b`
+time `t` it plays `Matrix.stationaryVector` of the matrix whose row `b` is the strategy of `A b`
 for the payoffs `p s b • u s` of the rounds `s < t`, where `p s` is the play of the master at time
-`s` and `u s` is the payoff vector. Such a distribution exists when the algorithms `A b` play mixed
-strategies; if there is none, the master plays `0`. -/
+`s` and `u s` is the payoff vector: a stationary distribution of this matrix if there is one, and
+`0` otherwise. A stationary distribution exists when there is at least one action and the
+algorithms `A b` play mixed strategies. -/
 noncomputable def blumMansour (A : ι → OnlineAlgorithm ι) : OnlineAlgorithm ι := fun t history ↦
   stationaryVector <| of fun b ↦ A b t fun s ↦
     blumMansour A s (fun r ↦ history (r.castLE s.isLt.le)) b • history s
@@ -202,21 +190,30 @@ variable {A : ι → OnlineAlgorithm ι}
 mixed strategies. -/
 theorem blumMansour_mem_simplex [Nonempty ι] (hA : ∀ b t h, A b t h ∈ simplex ι) (t : ℕ)
     (history : Fin t → ι → ℝ) : blumMansour A t history ∈ simplex ι := by
-  rw [blumMansour]
-  exact stationaryVector_mem_simplex fun b ↦ hA b t _
+  classical
+  rw [blumMansour, stationaryVector_mem_simplex_iff]
+  exact rowStochastic.exists_stationary_distribution
+    (mem_rowStochastic_iff_forall_mem_simplex.2 fun b ↦ hA b t _)
+
+/-- Against the payoff sequence `u`, the play of the master algorithm at time `t` is
+`Matrix.stationaryVector` of the matrix whose row `b` is the play of `A b` against the payoffs
+`p s b • u s`, where `p s` is the play of the master at time `s`. This is a recursive equation, as
+the right-hand side depends on the plays of the master at the times `s < t`. -/
+theorem blumMansour_play (A : ι → OnlineAlgorithm ι) (u : ℕ → ι → ℝ) (t : ℕ) :
+    (blumMansour A).play u t = stationaryVector
+      (of fun b ↦ (A b).play (fun s ↦ (blumMansour A).play u s b • u s) t) := by
+  rw [play_def, blumMansour]
+  simp only [play_def, Fin.val_castLE]
 
 /-- Against the payoff sequence `u`, the play of the master algorithm at time `t` is stationary for
 the matrix whose row `b` is the play of `A b` against the payoffs `p s b • u s`, where `p s` is the
 play of the master at time `s`. -/
+@[simp]
 theorem blumMansour_play_vecMul (A : ι → OnlineAlgorithm ι) (u : ℕ → ι → ℝ) (t : ℕ) :
     (blumMansour A).play u t ᵥ*
         of (fun b ↦ (A b).play (fun s ↦ (blumMansour A).play u s b • u s) t) =
       (blumMansour A).play u t := by
-  have h : (blumMansour A).play u t = stationaryVector
-      (of fun b ↦ (A b).play (fun s ↦ (blumMansour A).play u s b • u s) t) := by
-    rw [play_def, blumMansour]
-    simp only [play_def, Fin.val_castLE]
-  rw [h]
+  rw [blumMansour_play A u t]
   exact stationaryVector_vecMul _
 
 /-- **The Blum–Mansour reduction.** If `A b` has regret at most `R b` after `T` rounds against its
