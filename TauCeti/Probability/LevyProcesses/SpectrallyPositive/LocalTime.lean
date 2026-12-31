@@ -64,6 +64,6 @@ theorem IsSpectrallyPositive.runningInf_isLocalTime {Q : Measure (Cadlag ℝ)}
   filter_upwards [hQ.ae_continuous_runningInf] with x hx
   exact ⟨hx, fun _ _ ↦ Cadlag.exists_reflected_eq_zero_of_runningInf_lt,
     ⟨x.runningInfMeasure_Ioc, (Cadlag.nullSingletonClass_runningInfMeasure hx).measure_singleton,
-      x.ae_reflected_eq_zero⟩, fun a ↦ Cadlag.firstPassageBelow_eq_iInf_runningInf a x⟩
+      ae_iff.mp x.ae_reflected_eq_zero⟩, fun a ↦ Cadlag.firstPassageBelow_eq_iInf_runningInf a x⟩
 
 end TauCeti
