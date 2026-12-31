@@ -22,7 +22,9 @@ Without orthogonality, `‖∑ i ∈ s, v i‖²` is the real part of `∑ i ∈
 (`TauCeti.norm_sum_sq_eq_re_sum_inner`); the Hadamard-pairing Gram bounds use this identity.
 Splitting off the diagonal, it is `∑ i ∈ s, ‖v i‖²` plus the real parts of `⟪v i, v j⟫` over
 ordered pairs of distinct indices (`TauCeti.norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag`), from
-which the orthogonal case follows.
+which the orthogonal case follows. For the successive differences of a sequence `f`, the sum of the
+squared norms is `‖f n‖² - ‖f 0‖²` minus twice the sum of the real parts of
+`⟪f i, f (i + 1) - f i⟫` (`TauCeti.sum_range_norm_sub_sq_eq`).
 
 Vectors are pairwise orthogonal exactly when their spans form an `OrthogonalFamily`
 (`orthogonalFamily_span_singleton_iff`); this equivalence also holds in a seminormed inner product
@@ -91,6 +93,18 @@ theorem norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag (s : Finset ι) (v : ι → E
     ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag s),
     Finset.sum_diag]
   simp only [inner_self_eq_norm_sq]
+
+/-- The sum of the squared norms of successive differences is the difference of the squared norms of
+the endpoints minus twice the sum of the real parts of the inner products of the differences with
+their left endpoints. -/
+theorem sum_range_norm_sub_sq_eq (f : ℕ → E) (n : ℕ) :
+    ∑ i ∈ Finset.range n, ‖f (i + 1) - f i‖ ^ 2 =
+      ‖f n‖ ^ 2 - ‖f 0‖ ^ 2 -
+        2 * ∑ i ∈ Finset.range n, RCLike.re ⟪f i, f (i + 1) - f i⟫_𝕜 := by
+  rw [← Finset.sum_range_sub (fun i ↦ ‖f i‖ ^ 2) n, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [norm_sub_sq (𝕜 := 𝕜), inner_sub_right, map_sub, inner_self_eq_norm_sq, inner_re_symm]
+  ring
 
 /-- **Pythagoras for pairwise orthogonal vectors.** The squared norm of a finite sum of pairwise
 orthogonal vectors is the sum of their squared norms. Only the vectors indexed by the finite set

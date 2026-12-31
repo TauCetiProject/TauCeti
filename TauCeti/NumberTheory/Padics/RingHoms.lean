@@ -58,6 +58,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   difference; `PadicInt.toZModPow_succ_mul_eq_of_toZModPow_eq` lifts a congruence modulo `p ^ n` to
   `p`-multiples modulo `p ^ (n + 1)`; `PadicInt.four_dvd_sub_iff_toZModPow_two_eq` and
   `PadicInt.eight_dvd_sub_iff_toZModPow_three_eq` are its cases `p ^ n = 4` and `p ^ n = 8`.
+* `PadicInt.isUnit_natCast_val_sub_val_iff`: the representatives of two residues modulo `p`
+  differ by a unit exactly when the residues are distinct.
 * `PadicInt.injective_of_toZMod_apply_eq`: a map `(ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`,
   such as the Teichmüller character, is injective.
 * `PadicInt.norm_le_inv_of_toZMod_eq_zero`: a `p`-adic integer reducing to `0` modulo `p` has
@@ -238,6 +240,13 @@ theorem continuous_toZMod : Continuous (toZMod : ℤ_[p] → ZMod p) := by
 /-- A `p`-adic integer reduces to `0` modulo `p` exactly when `p` divides it. -/
 theorem toZMod_eq_zero_iff_dvd (x : ℤ_[p]) : toZMod x = 0 ↔ (p : ℤ_[p]) ∣ x := by
   rw [← RingHom.mem_ker, ker_toZMod, maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
+
+/-- The representatives in `[0, p)` of two residues modulo `p` differ by a unit of `ℤ_p` exactly
+when the residues are distinct. -/
+theorem isUnit_natCast_val_sub_val_iff {i j : ZMod p} :
+    IsUnit ((i.val : ℤ_[p]) - j.val) ↔ i ≠ j := by
+  rw [← not_iff_not, not_isUnit_iff_dvd, ← toZMod_eq_zero_iff_dvd, map_sub, map_natCast,
+    map_natCast, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val, sub_eq_zero, not_not]
 
 /-- A map `ω : (ZMod p)ˣ → ℤ_[p]ˣ` lifting reduction modulo `p`, such as the Teichmüller character,
 is injective. -/

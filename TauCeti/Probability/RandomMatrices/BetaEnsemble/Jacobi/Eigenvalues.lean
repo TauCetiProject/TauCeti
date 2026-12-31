@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Beta
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Jacobi.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.MatrixBeta.Basic
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Eigenvalues
@@ -55,8 +54,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 the eigenvalues. -/
 private theorem indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (a b : ℝ)
     (U : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜)) :
-    {U : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) |
-      (U : Matrix (Fin n) (Fin n) 𝕜).PosDef ∧ (1 - U : Matrix (Fin n) (Fin n) 𝕜).PosDef}.indicator
+    (coneInterval (𝕜 := 𝕜) (ι := Fin n) ⟨1, .one _⟩).indicator
         (fun U ↦ ENNReal.ofReal (RCLike.re (U : Matrix (Fin n) (Fin n) 𝕜).det ^ a *
           RCLike.re (1 - U : Matrix (Fin n) (Fin n) 𝕜).det ^ b)) U =
       ENNReal.ofReal (∏ i, jacobiOneBodyWeight a b (orderedEigenvalues U i)) := by
@@ -68,7 +66,8 @@ private theorem indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (a b : ℝ)
   have hdet : (1 - U : Matrix (Fin n) (Fin n) 𝕜).det = ((∏ i, (1 - hU.eigenvalues i) : ℝ) : 𝕜) := by
     simpa using hU.det_one_sub_smul 1
   classical
-  simp only [jacobiOneBodyWeight_def, indicator_apply, Fintype.prod_ite_zero, mem_ofPred_eq,
+  simp only [jacobiOneBodyWeight_def, indicator_apply, Fintype.prod_ite_zero,
+    mem_coneInterval, mem_posCone, Submodule.coe_sub,
     hU.posDef_iff_eigenvalues_pos, hlt, ← forall_and, mem_Ioo, apply_ite ENNReal.ofReal,
     ENNReal.ofReal_zero]
   refine ite_congr rfl (fun h ↦ ?_) fun _ ↦ rfl
@@ -99,7 +98,7 @@ theorem eq_map_prod_haarProb_jacobiBetaEnsemble
   refine eq_map_prod_haarProb_oneBodyBetaEnsemble (c := c) (measurable_jacobiOneBodyWeight _ _)
     (jacobiOneBodyWeight_nonneg _ _) hZ ?_
   rw [hμ, detBetaMeasure_def,
-    ← withDensity_indicator measurableSet_setOf_posDef_and_one_sub_selfAdjoint,
+    ← withDensity_indicator (measurableSet_coneInterval ⟨1, .one _⟩),
     funext (indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (𝕜 := 𝕜) (n := n) _ _)]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]

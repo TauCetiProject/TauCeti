@@ -53,7 +53,11 @@ sends a finite idele to its class after adjoining the trivial infinite component
 `NumberField.IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map` identifies the product of the
 infinite and finite ideles with components `x` as the principal idele of `x`, and
 `NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map` says its idele
-class is trivial.
+class is trivial. For a number field, an idele is determined by its class and its infinite part
+(`NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq`), so the units of a finite completion embed in the
+idele class group (`NumberField.IdeleClassGroup.ofAdicCompletion_injective`). If there
+are finite places, an idele is also determined by its class and its finite component
+(`NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq`).
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -339,6 +343,19 @@ theorem mk_principal {R : Type*} [CommRing R] [IsDedekindDomain R]
     (QuotientGroup.mk (γ : IdeleGroup R K) : IdeleClassGroup R K) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr γ.property
 
+variable {R K}
+
+/-- If there are finite places, an idele is determined by its class and its finite part, because a
+principal idele that is `1` at the finite places is `1`. -/
+theorem _root_.NumberField.IdeleGroup.eq_of_mk_eq_of_toFiniteIdele_eq (hR : ¬IsField R)
+    {a b : IdeleGroup R K} (h : (a : IdeleClassGroup R K) = b)
+    (h' : IdeleGroup.toFiniteIdele R K a = IdeleGroup.toFiniteIdele R K b) : a = b := by
+  obtain ⟨x, hx⟩ := QuotientGroup.eq_iff_div_mem.1 h
+  have hx' := congrArg Units.val (congrArg (IdeleGroup.toFiniteIdele R K) hx)
+  rw [map_div, h', div_self', IdeleGroup.toFiniteIdele_unitEmbedding] at hx'
+  obtain rfl : x = 1 := Units.ext (FiniteAdeleRing.algebraMap_injective K hR (by simpa using hx'))
+  rwa [map_one, eq_comm, div_eq_one] at hx
+
 end NumberField.IdeleClassGroup
 
 /-! ### Coordinates and assembly of an idele -/
@@ -383,6 +400,35 @@ theorem NumberField.IdeleGroup.ext {x y : IdeleGroup R K}
     rwa [InfinitePlace.coe_ideleInfiniteCoord, InfinitePlace.coe_ideleInfiniteCoord] at h
   · have h := congrArg Units.val (hfin v)
     rwa [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord] at h
+
+/-- An idele is determined by its class and its infinite part, because a principal idele that is `1`
+at the infinite places is `1`. -/
+theorem NumberField.IdeleGroup.eq_of_mk_eq_of_fst_eq [NumberField K] {a b : IdeleGroup R K}
+    (h : (a : IdeleClassGroup R K) = b) (h' : (a : AdeleRing R K).1 = (b : AdeleRing R K).1) :
+    a = b := by
+  obtain ⟨x, hx⟩ := (QuotientGroup.eq_iff_div_mem).1 h
+  have hab : IdeleGroup.unitEmbedding R K x * b = a := by rw [hx, div_mul_cancel]
+  -- The infinite part of `b` is a unit, so that of the principal idele `x` is `1`.
+  have hb : IsUnit (b : AdeleRing R K).1 := b.isUnit.map (RingHom.fst _ _)
+  have hxb : algebraMap K (InfiniteAdeleRing K) x * (b : AdeleRing R K).1 =
+      (b : AdeleRing R K).1 := by
+    rw [← AdeleRing.algebraMap_fst_def R, ← IdeleGroup.val_unitEmbedding_apply, ← Prod.fst_mul,
+      ← Units.val_mul, hab, h']
+  obtain rfl : x = 1 := Units.ext ((algebraMap K (InfiniteAdeleRing K)).injective
+    ((hb.mul_eq_right.1 hxb).trans (map_one _).symm))
+  rw [← hab, map_one, one_mul]
+
+/-- **`K_vˣ` embeds in the idele class group**: a unit of `K_v` is determined by the class of the
+idele concentrated at `v` with that component. -/
+theorem NumberField.IdeleClassGroup.ofAdicCompletion_injective [NumberField K]
+    (v : HeightOneSpectrum R) : Function.Injective (IdeleClassGroup.ofAdicCompletion R K v) := by
+  intro u u' h
+  simp only [IdeleClassGroup.ofAdicCompletion_apply] at h
+  have h' := IdeleGroup.eq_of_mk_eq_of_fst_eq h
+    (by simp only [IdeleGroup.val_ofAdicCompletion_apply])
+  refine Units.ext ?_
+  simpa only [IdeleGroup.val_ofAdicCompletion_apply, FiniteAdeleRing.ofAdicCompletion_apply_self]
+    using congrArg (fun a : IdeleGroup R K ↦ (a : AdeleRing R K).2 v) h'
 
 namespace TauCeti.GlobalNumberFields
 
