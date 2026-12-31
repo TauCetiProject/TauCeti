@@ -43,7 +43,8 @@ Serre fibrations.
   pullback is homotopy-cartesian.
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber`,
-  `TauCeti.isHomotopyCartesian_fiber_iff_ofFiber`: mapping-path fibre criteria.
+  `TauCeti.isHomotopyCartesian_iff_of_subsingleton`: mapping-path fibre criteria, the last one over
+  a one-point corner.
 * `ContinuousMap.Homotopy.isWeakHomotopyEquivalence_mappingPathFiberSqMap_iff_of_joined`,
   `ContinuousMap.Homotopy.isHomotopyCartesian_iff_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_mappingPathFiber`: over a path-connected `B'` one mapping-path
@@ -389,6 +390,14 @@ theorem isHomotopyCartesian_symm_iff (hcomm : p.comp α = h.comp p') :
     IsHomotopyCartesian hcomm.symm ↔ IsHomotopyCartesian hcomm :=
   ⟨IsHomotopyCartesian.symm, IsHomotopyCartesian.symm⟩
 
+/-- Being homotopy-cartesian depends only on the maps of a square, so horizontal maps may be
+replaced by equal ones. -/
+theorem IsHomotopyCartesian.congr_horiz {hcomm : p.comp α = h.comp p'}
+    (hcart : IsHomotopyCartesian hcomm) {α₁ : C(E', E)} {h₁ : C(B', B)} (hα : α = α₁) (hh : h = h₁)
+    (hcomm₁ : p.comp α₁ = h₁.comp p') : IsHomotopyCartesian hcomm₁ := by
+  subst hα hh
+  exact hcart
+
 /-- When the bottom map `h` of a strictly commuting square is a weak homotopy equivalence, the
 square is homotopy-cartesian if and only if the top map `α` is a weak homotopy equivalence. -/
 theorem isHomotopyCartesian_iff_top_of_bot (hcomm : p.comp α = h.comp p')
@@ -429,17 +438,22 @@ theorem isHomotopyCartesian_id_horiz (p : C(E, B)) :
     IsHomotopyCartesian (p.comp_id.trans p.id_comp.symm) :=
   (isHomotopyCartesian_iff_top_of_bot _ .id).2 .id
 
-/-- **Point-inclusion specialization.** Any commuting square from the strict fibre `p ⁻¹' {b}` over
-a one-point space `B'` with `h default = b` is homotopy-cartesian if and only if
-`MappingPathFiber.ofFiber p b` is a weak homotopy equivalence. -/
-theorem isHomotopyCartesian_fiber_iff_ofFiber [Unique B']
-    {p : C(E, B)} {h : C(B', B)} {b : B} (hb : h default = b) {p' : C(↥(p ⁻¹' {b}), B')}
-    (hcomm : p.comp ⟨Subtype.val, continuous_subtypeVal⟩ = h.comp p') :
-    IsHomotopyCartesian hcomm ↔ (MappingPathFiber.ofFiber p b).IsWeakHomotopyEquivalence := by
-  subst hb
+/-- **Criterion over a one-point corner.** Let `hcomm : p.comp α = h.comp p'` be a strictly
+commuting square whose corner `B'` is a point, with image `b` in `B`. The square is
+homotopy-cartesian if and only if the map `g : E' → MappingPathFiber p b` given by `α` and constant
+paths is a weak homotopy equivalence. -/
+theorem isHomotopyCartesian_iff_of_subsingleton [Nonempty B'] [Subsingleton B']
+    (hcomm : p.comp α = h.comp p') {b : B} (hb : ∀ b', h b' = b) {g : C(E', MappingPathFiber p b)}
+    (hg : ∀ e', (g e').val = (α e', .const I b)) :
+    IsHomotopyCartesian hcomm ↔ g.IsWeakHomotopyEquivalence := by
+  obtain ⟨b'⟩ := ‹Nonempty B'›
+  have : Unique B' := { default := b', uniq := fun _ ↦ Subsingleton.elim _ _ }
+  obtain rfl := hb default
   rw [isHomotopyCartesian_iff,
-    ← (HomotopyPullback.uniqueRightHomeomorph p h).isWeakHomotopyEquivalence.postcomp_iff,
-    HomotopyPullback.uniqueRightHomeomorph_comp_liftStrict_eq_ofFiber]
+    ← (HomotopyPullback.uniqueRightHomeomorph p h).isWeakHomotopyEquivalence.postcomp_iff]
+  refine iff_of_eq (congrArg _ (ContinuousMap.ext fun e' ↦ Subtype.ext (.trans ?_ (hg e').symm)))
+  have he : p (α e') = h default := (DFunLike.congr_fun hcomm e').trans (hb _)
+  simp [he]
 
 /-- The restriction of `p` to the fibre over `b`, as a square over the inclusion of `b`, is
 homotopy-cartesian if and only if the inclusion of the fibre into the homotopy fibre is a weak
@@ -449,8 +463,8 @@ theorem _root_.ContinuousMap.isHomotopyCartesian_restrictPreimage_singleton_iff
     IsHomotopyCartesian
         (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p {b}) ↔
       (MappingPathFiber.ofFiber p b).IsWeakHomotopyEquivalence :=
-  isHomotopyCartesian_fiber_iff_ofFiber (h := .subtypeVal {b}) rfl
-    (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p {b})
+  isHomotopyCartesian_iff_of_subsingleton _ (fun b' ↦ b'.property)
+    (MappingPathFiber.ofFiber_val p b)
 
 /-- In a commutative square from `p'` to `p`, let `φ` be the map induced on the fibres over `b'`
 and `h b'`. If the inclusion of the fibre of `p` over `h b'` into the homotopy fibre is a weak

@@ -50,6 +50,22 @@ open TensorProduct
 
 namespace TauCeti
 
+/-- A pair of finite families dual for the pairing `(a, b) ↦ φ (a * b)` gives a tensor
+satisfying the bimodule identity for a separability idempotent. Only the two reconstruction
+formulas are needed, so the pairing need not be symmetric. -/
+theorem tmul_one_mul_sum_of_dual {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (φ : A → R) {I : Finset ι} {x y : ι → A}
+    (hx : ∀ b : A, ∑ i ∈ I, φ (y i * b) • x i = b)
+    (hy : ∀ b : A, ∑ i ∈ I, φ (b * x i) • y i = b) (a : A) :
+    (a ⊗ₜ[R] 1) * (∑ i ∈ I, x i ⊗ₜ[R] y i) =
+      (∑ i ∈ I, x i ⊗ₜ[R] y i) * (1 ⊗ₜ[R] a) := by
+  rw [Finset.mul_sum, Finset.sum_mul]
+  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
+  conv_lhs => arg 2; ext i; rw [← hx (a * x i), sum_tmul]
+  conv_rhs => arg 2; ext i; rw [← hy (y i * a), tmul_sum]
+  rw [Finset.sum_comm]
+  simp only [smul_tmul, mul_assoc]
+
 section Idempotent
 
 variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]

@@ -17,11 +17,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint
 
 Let `W` be an elliptic Weierstrass curve over a field `F`, with coordinate functions `x` and `y`
 and place at infinity `O`.  This file computes the Riemann–Roch spaces `L(n · O)` by hand and
-reads off the two invariants of `F(W) / F` that the general theory of function fields needs:
-
-* `F` is the **exact field of constants** of `F(W)`;
-* `F(W)` has **genus one**, and is therefore an elliptic function field in the sense of
-  `TauCeti.IsEllipticFunctionField`, the place at infinity being rational.
+reads off that `F(W)` has **genus one**. It is therefore an elliptic function field in the sense of
+`TauCeti.IsEllipticFunctionField`, the place at infinity being rational. That `F` is the exact field
+of constants of `F(W)` holds for every Weierstrass curve
+(`WeierstrassCurve.Affine.isIntegrallyClosedIn_functionField`).
 
 The computation is the classical one.  A function with no pole away from `O` is regular at every
 height-one prime of the coordinate ring, which is a Dedekind domain, so it lies in the coordinate
@@ -31,17 +30,14 @@ ring and is `p + q y` for polynomials `p` and `q`.  At infinity the two summands
 `p + q y ∈ L(n · O)` exactly when `2 deg p ≤ n` and `2 deg q + 3 ≤ n`.
 
 Counting the monomials `xⁱ` and `xʲ y` allowed by these bounds gives `ℓ(n · O) = n` for `n ≥ 1`
-and `ℓ(0) = 1`.  The second value says the constants are exact; the first, compared with Riemann's
-theorem in large degree, says the genus is one.  No Riemann–Roch theorem, differential or
-ramification computation is used.
+and `ℓ(0) = 1`.  The first value, compared with Riemann's theorem in large degree, says the genus is
+one.  No Riemann–Roch theorem, differential or ramification computation is used.
 
 ## Main results
 
 * `WeierstrassCurve.Affine.mem_riemannRochSpace_natCast_zsmul_ofPoint_infinity_iff`: the
   functions in `L(n · O)` are the `p + q y` with `2 deg p ≤ n` and `2 deg q + 3 ≤ n`.
 * `WeierstrassCurve.Affine.dim_natCast_zsmul_ofPoint_infinity`: `ℓ(n · O) = n` for `n ≥ 1`.
-* `WeierstrassCurve.Affine.isIntegrallyClosedIn_functionField`: `F` is the exact field of
-  constants of `F(W)`.
 * `WeierstrassCurve.Affine.genus_functionField`: **`F(W)` has genus one.**
 * `WeierstrassCurve.Affine.isEllipticFunctionField`: `F(W) / F` is an elliptic function field.
 
@@ -221,13 +217,6 @@ theorem dim_natCast_zsmul_ofPoint_infinity {n : ℕ} (hn : 1 ≤ n) :
     Divisor.dim ((n : ℤ) • WeilDivisor.ofPoint (Place.infinity W)) = n := by
   rw [dim_natCast_zsmul_ofPoint_infinity_eq_add]
   omega
-
-/-- **`F` is the exact field of constants of the function field of an elliptic curve**: the
-functions without poles form the one-dimensional space `L(0)`, which is the field of constants. -/
-theorem isIntegrallyClosedIn_functionField : IsIntegrallyClosedIn F W.FunctionField := by
-  rw [isIntegrallyClosedIn_iff_finrank_algebraicClosure_eq_one,
-    ← Divisor.dim_zero W.isFunctionField]
-  simpa using dim_natCast_zsmul_ofPoint_infinity_eq_add W 0
 
 /-- **The function field of an elliptic curve has genus one.**  Riemann's theorem gives
 `ℓ(D) = deg D + 1 - g` for every divisor of large degree, and at `D = n · O` the left side is `n`

@@ -190,7 +190,7 @@ orientations of the product when `N` is connected. -/
 theorem even_intersectionForm_self_addCircle_prod (oN : HomologicalOrientation N F 3)
     (hN : finrank ℝ F = 3) (x : secondHomology (AddCircle T × N)) :
     Even ((HomologicalOrientation.prod (by simp)
-      ((-AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+      ((AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
         oN).intersectionForm (by rw [finrank_prod, hN]; simp) rfl x x) := by
   -- The identity homeomorphism of `(ℝ / Tℤ) × N` is the product `𝟙 × 𝟙` of continuous maps whose
   -- action on homology is computed by `AddCircle.map_prodMap_intFundamentalClass_prod`.
@@ -229,7 +229,7 @@ theorem uliftIntHomologyIso_hom_secondPoincareDualEquiv_singularCohomologyMap_sn
     (ψ : (TopCat.of N).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) :
     (uliftIntHomologyIso (TopCat.of (AddCircle T × N)) 2).hom.hom
         ((HomologicalOrientation.prod (by simp)
-          ((-AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+          ((AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
             oN).secondPoincareDualEquiv (by rw [finrank_prod, hN]; simp) rfl
           (TopCat.singularCohomologyMap
             (TopCat.ofHom (ContinuousMap.snd : C(AddCircle T × N, N))) 2 ψ)) =
@@ -279,7 +279,7 @@ theorem intersectionForm_eq_zero_of_eq_singularHomologyCrossBilinear_addCircle_p
       TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle T)) (TopCat.of N) 1 1 2 rfl
         (AddCircle.fundamentalClass T) c') :
     (HomologicalOrientation.prod (by simp)
-      ((-AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+      ((AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
         oN).intersectionForm (by rw [finrank_prod, hN]; simp) rfl x y = 0 := by
   -- `c` is the Poincaré dual in `N` of a class `ψ`, so `x` is the Poincaré dual of `pr₂^* ψ`.
   obtain ⟨ψ, rfl⟩ := (oN.bijective_singularCapLinearMap_intFundamentalClass hN

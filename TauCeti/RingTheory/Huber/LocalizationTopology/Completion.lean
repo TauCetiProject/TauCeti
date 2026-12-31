@@ -53,6 +53,9 @@ complete Hausdorff targets.
   `localizationUniform_idealImage`, with `completionLocalization_ringOfDefinition` and
   `mem_completionLocalization_idealOfDefinition`: the completed pair's API, reducing to the
   concrete `D`, `J` and `locIdealImage`.
+* `toCompletionLoc_mem_completionLocalization_ringOfDefinition` and
+  `divBy_mem_completionLocalization_ringOfDefinition`: the image of `A₀` and each fraction `t/s`
+  lie in the completed ring of definition.
 * `toCompletionLoc_sub_mem_completionIdealImage`: an approximation of a point of `A⟨T/s⟩` from `Aₛ`
   can be corrected by an element of `locIdealImage` to one from `A`.
 * `map_divBy_mul_toCompletionLoc` and `map_divBy_eq_iff`: clearing and characterising the image
@@ -521,6 +524,39 @@ theorem completionLocalization_ringOfDefinition [IsTopologicalRing A] (P : PairO
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   exact PairOfDefinition.completion_ringOfDefinition _
 
+/-- The structure map `A → A⟨T/s⟩` carries `A₀` into the ring of definition of `A⟨T/s⟩`. -/
+theorem toCompletionLoc_mem_completionLocalization_ringOfDefinition [IsTopologicalRing A]
+    (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
+    [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) {a : A}
+    (ha : a ∈ P.ringOfDefinition) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    toCompletionLoc P T s S hden a ∈ (completionLocalization P T s S hden).ringOfDefinition := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  rw [completionLocalization_ringOfDefinition, toCompletionLoc_apply,
+    coe_mem_completionRingOfDefinition_iff, localizationUniform_ringOfDefinition]
+  exact algebraMap_mem_locSubring P T s S ha
+
+/-- Each fraction `t/s` with `t ∈ T` lies in the ring of definition of `A⟨T/s⟩`. -/
+theorem divBy_mem_completionLocalization_ringOfDefinition [IsTopologicalRing A]
+    (P : PairOfDefinition A) (T : Set A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
+    [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) {t : A}
+    (ht : t ∈ T) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    ((divBy t s : S) : UniformSpace.Completion S) ∈
+      (completionLocalization P T s S hden).ringOfDefinition := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  rw [completionLocalization_ringOfDefinition, coe_mem_completionRingOfDefinition_iff,
+    localizationUniform_ringOfDefinition]
+  exact divBy_mem_locSubring P T s S ht
+
 /-- Membership in the ideal of definition of `A⟨T/s⟩` is membership in `J · D̂`.
 
 Stated as a membership characterisation rather than an equation because the type of
@@ -808,7 +844,8 @@ theorem existsUnique_continuous_ringHom_completion_of_continuous_algebraMap_of_i
     letI := isUniformAddGroup_locUniformSpace P T s S hden
     letI := isTopologicalRing_locUniformSpace P T s S hden
     ∃! g : UniformSpace.Completion S →+* B, Continuous g ∧ ∀ x : S, g x = f x := by
-  have hfc := continuous_of_continuous_algebraMap_of_isPowerBounded P T s S hden f hf hpow
+  have hfc := continuous_of_continuousAt_algebraMap_of_isPowerBounded P T s S hden f
+    hf.continuousAt hpow
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hfc
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden

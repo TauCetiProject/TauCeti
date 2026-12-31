@@ -14,6 +14,7 @@ import Mathlib.Topology.Order.LiminfLimsup
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -124,6 +125,19 @@ theorem lowerDensity_def (μ : Measure X) (k : ℕ) (x : X) :
 theorem densityRatio_of_nonpos (μ : Measure X) (k : ℕ) (x : X) {ρ : ℝ} (hρ : ρ ≤ 0) :
     μ.densityRatio k x ρ = 0 := by
   rw [densityRatio_def, ENNReal.ofReal_of_nonpos hρ, eball_zero, measure_empty, ENNReal.zero_div]
+
+/-- A nonnegative real multiple of the density ratio at a radius `ρ > 0`, in terms of the real mass
+ratio `ρ⁻ᵏ μ (B_ρ(x))`, when the ball `B_ρ(x)` has finite mass. -/
+theorem ofReal_mul_densityRatio_eq {c ρ : ℝ} (hc : 0 ≤ c) (hρ : 0 < ρ)
+    (hμ : μ (eball x (ENNReal.ofReal ρ)) ≠ ∞) :
+    ENNReal.ofReal c * μ.densityRatio k x ρ =
+      ENNReal.ofReal (c * ((ρ ^ k)⁻¹ * μ.real (eball x (ENNReal.ofReal ρ)))) /
+        unitBallVolume k := by
+  rw [ENNReal.ofReal_mul hc, ENNReal.ofReal_mul (by positivity), ofReal_measureReal hμ,
+    ENNReal.ofReal_inv_of_pos (pow_pos hρ k), ENNReal.ofReal_pow hρ.le, densityRatio_def]
+  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (unitBallVolume_ne_zero k))
+    (Or.inl (unitBallVolume_ne_top k))]
+  ring
 
 @[simp]
 theorem densityRatio_zero (k : ℕ) (x : X) (ρ : ℝ) : (0 : Measure X).densityRatio k x ρ = 0 := by
@@ -292,8 +306,8 @@ private lemma measure_closedEBall_div_le (μ : Measure X) (k : ℕ) (x : X) {c �
     μ (closedEBall x (ENNReal.ofReal ρ)) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
       ENNReal.ofReal c ^ k * μ.densityRatio k x (c * ρ) := by
   have hc0 : 0 < c := zero_lt_one.trans hc
-  have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) := fun y hy ↦
-    (mem_closedEBall.1 hy).trans_lt <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
+  have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) :=
+    closedEBall_subset_eball <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
       lt_mul_of_one_lt_left hρ hc
   simpa only [mul_div_cancel_right₀ c hρ.ne', ENNReal.ofReal_pow hc0.le] using
     measure_div_le_ofReal_div_pow_mul_densityRatio μ k hsub hρ

@@ -36,7 +36,7 @@ open Bundle MulOpposite
 
 namespace TauCeti.ManifoldTotalSpace
 
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type} [Group G] [TopologicalSpace G]
   {B : Type} [TopologicalSpace B]
   (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]

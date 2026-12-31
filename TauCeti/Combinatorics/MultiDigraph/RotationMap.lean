@@ -101,6 +101,12 @@ theorem isSymm_adjMatrix_ofRotationMap (S : Type*) [NatCast S] {R : V × P → V
   rw [adjMatrix_ofRotationMap]
   exact (isSymm_adjCount hR).map _
 
+/-- The arcs from `S` to `T` are precisely the ports based in `S` sent to ports based in `T`. -/
+theorem interedges_ofRotationMap (R : V × P → V × P) (S T : Finset V) :
+    (ofRotationMap R).interedges S T = {p ∈ S ×ˢ (univ : Finset P) | (R p).1 ∈ T} := by
+  ext
+  simp
+
 end MultiDigraph
 
 end TauCeti

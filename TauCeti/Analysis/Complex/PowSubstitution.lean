@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
@@ -36,7 +37,8 @@ computes that singularity and the resulting integrability of the derivative.
   `u` composed with multiplication by `(d z ^ (d - 1))⁻¹`, the inverse of the derivative of the
   substitution (`TauCeti.hasFDerivAt_of_forall_add_pow_eq`); so a branch over the image of an
   open set on which `u` is differentiable is differentiable off `x`
-  (`TauCeti.differentiableAt_of_forall_add_pow_eq`). Multiplication by a complex number
+  (`TauCeti.differentiableAt_of_forall_add_pow_eq`), and it is `Cⁿ` at `x + zᵈ` if `u` is `Cⁿ` at
+  `z` (`TauCeti.contDiffAt_of_forall_add_pow_eq`). Multiplication by a complex number
   is a similarity (`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`), so
   `‖dV‖ = ‖du‖ / ‖d z ^ (d - 1)‖ = (‖du‖ / d) ‖y - x‖ ^ (1 / d - 1)` exactly
   (`TauCeti.norm_fderiv_add_pow_eq_mul_rpow`).
@@ -240,6 +242,18 @@ theorem hasFDerivAt_of_forall_add_pow_eq (hd : d ≠ 0) (hV : ∀ z ∈ s, V (x 
     rw [Function.comp_apply, ← hV _ hys, hy]
   have hu' : HasFDerivAt u u' (g (x + z ^ d)) := by rwa [hgz]
   exact (hu'.comp (x + z ^ d) (hg.hasFDerivAt.restrictScalars ℝ)).congr_of_eventuallyEq heq
+
+/-- **Regularity of a branch off the branch point.** If `V (x + zᵈ) = u z` on a neighbourhood `s`
+of a point `z ≠ 0` at which `u` is `Cⁿ`, then `V` is `Cⁿ` at `x + zᵈ`. -/
+theorem contDiffAt_of_forall_add_pow_eq {n : WithTop ℕ∞} (hd : d ≠ 0)
+    (hV : ∀ z ∈ s, V (x + z ^ d) = u z) {z : ℂ} (hs : s ∈ 𝓝 z) (hz0 : z ≠ 0)
+    (hu : ContDiffAt ℝ n u z) : ContDiffAt ℝ n V (x + z ^ d) := by
+  have hf' := natCast_mul_pow_sub_one_ne_zero hd hz0
+  have hf := ((hasStrictDerivAt_add_pow x z d).hasStrictFDerivAt_equiv hf').hasFDerivAt
+  exact ContDiffAt.of_comp_right (φ := fun z ↦ x + z ^ d) (m := ⊤)
+    (L := (ContinuousLinearEquiv.unitsEquivAut ℂ (Units.mk0 _ hf')).restrictScalars ℝ)
+    (hu.congr_of_eventuallyEq (eventually_of_mem hs hV)) (by fun_prop)
+    (hf.restrictScalars ℝ) (by simp) le_top
 
 /-- **Differentiability of a branch off the branch point.** If `V (x + zᵈ) = u z` on an open set
 `s` on which `u` is differentiable, then `V` is differentiable at every point of the image of `s`

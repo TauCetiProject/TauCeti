@@ -9,6 +9,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Distributions.Poisson.Stein.TotalVariation
+import TauCeti.MeasureTheory.Integral.Bool
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
 
@@ -19,9 +20,8 @@ A family of indicators indexed by a finite type `ι` is described by its joint l
 on `ι → Bool`. This file defines the number of indicators that are `true` and the intensity of
 `ξ`, the sum of the probabilities of the indicators, and reduces the total variation distance
 between the law of the count and the Poisson law with the same mean to a bound on the Stein
-expectation `E[λ f(W + 1) - W f(W)]` for Lipschitz functions `f`. The theorems on dependency
-neighbourhoods and on increasing couplings use the absolute bound, and the theorem on monotone
-couplings uses a one-sided bound.
+expectation `E[λ f(W + 1) - W f(W)]` for Lipschitz functions `f`. The theorem on increasing
+couplings uses the absolute bound, and the theorem on monotone couplings uses a one-sided bound.
 
 Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measures takes values in
 `[0, 2]`. At intensity `0` the factor `(1 - exp (-λ)) / λ` is Lean's `0`, and the bounds hold as
@@ -143,26 +143,6 @@ theorem coe_intensity (ξ : Measure (ι → Bool)) :
   simp [intensity_def, Real.coe_toNNReal _ measureReal_nonneg]
 
 omit [Fintype ι] in
-/-- The mean of an indicator is its probability. -/
-theorem integral_toNat_apply (ξ : Measure (ι → Bool)) (i : ι) :
-    ∫ x, ((x i).toNat : ℝ) ∂ξ = ξ.real {x | x i = true} := by
-  rw [← integral_indicator_one (measurableSet_eq_fun (measurable_pi_apply i) measurable_const)]
-  congr 1
-  funext x
-  cases h : x i <;> simp [h]
-
-omit [Fintype ι] in
-/-- The mean of the product of two indicators is the probability that both are `true`. -/
-theorem integral_toNat_mul_toNat_apply (ξ : Measure (ι → Bool)) (i j : ι) :
-    ∫ x, ((x i).toNat : ℝ) * (x j).toNat ∂ξ = ξ.real {x | x i = true ∧ x j = true} := by
-  rw [Set.ofPred_and, ← integral_indicator_one
-    ((measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
-      (measurableSet_eq_fun (measurable_pi_apply j) measurable_const))]
-  congr 1
-  funext x
-  cases h : x i <;> cases h' : x j <;> simp [h, h']
-
-omit [Fintype ι] in
 /-- The mean of the `i`-th indicator times `g` is the probability of the `i`-th event times the
 mean of `g` given that event. -/
 theorem integral_toNat_smul_eq_measureReal_smul_integral_cond {E : Type*} [NormedAddCommGroup E]
@@ -183,7 +163,7 @@ theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
     ∫ x, (occurrences x : ℝ) ∂ξ = intensity ξ := by
   simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite, coe_intensity]
-  exact Finset.sum_congr rfl fun i _ ↦ integral_toNat_apply ξ i
+  exact Finset.sum_congr rfl fun i _ ↦ (measurable_pi_apply i).aemeasurable.integral_toNat
 
 /-- Weighting a finite measure by the number of occurrences amounts to summing over the
 conditional laws given each success, weighted by the mass of that success. -/
@@ -202,7 +182,9 @@ theorem integral_occurrences_mul_sub_one (ξ : Measure (ι → Bool)) [IsFiniteM
       ∑ q ∈ Finset.univ.offDiag, ξ.real {x | x q.1 = true ∧ x q.2 = true} := by
   simp_rw [occurrences_mul_occurrences_sub_one]
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-  exact Finset.sum_congr rfl fun q _ ↦ integral_toNat_mul_toNat_apply ξ q.1 q.2
+  exact Finset.sum_congr rfl fun q _ ↦
+    (measurable_pi_apply q.1).aemeasurable.integral_toNat_mul_toNat
+      (measurable_pi_apply q.2).aemeasurable
 
 /-- The mean minus the variance of the number `W` of occurrences is `λ² - E[W (W - 1)]`, with
 `E[W (W - 1)]` written as a sum of pair probabilities. -/
@@ -315,22 +297,22 @@ theorem measureReal_mul_integral_sub_eq_of_isCoupling {ξ : Measure (ι → Bool
   simp only [integral_const, probReal_univ, smul_eq_mul, mul_one]
   ring
 
-/-- A one-sided bound on the mean of the Poisson Stein operator for each event at positive
-intensity gives a total variation bound for the count, also valid at zero intensity. -/
+/-- A one-sided bound `c` on the mean of the Poisson Stein operator, for the Stein solutions of all
+events, gives the total variation bound `2 c` for the count. At intensity `0` the Stein solutions
+vanish, so the hypothesis reads `0 ≤ c`, and the count and the Poisson law are both `0` almost
+surely. -/
 theorem tvDist_le_of_integral_stein_le (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
-    {b : ℝ} (hstein : 0 < intensity ξ → ∀ A : Set ℕ,
+    {c : ℝ} (hstein : ∀ A : Set ℕ,
       ∫ x, ((intensity ξ : ℝ) * poissonSteinSolution (intensity ξ) A (occurrences x + 1) -
-        occurrences x * poissonSteinSolution (intensity ξ) A (occurrences x)) ∂ξ ≤
-          (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * b) :
-    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
-      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * b := by
+        occurrences x * poissonSteinSolution (intensity ξ) A (occurrences x)) ∂ξ ≤ c) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤ 2 * c := by
   rcases eq_zero_or_pos (intensity ξ) with h0 | hr
-  · simp [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
-  rw [mul_assoc]
+  · have hc : 0 ≤ c := by simpa [h0] using hstein ∅
+    simpa [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero] using hc
   refine tvDist_poissonMeasure_le_of_integral_stein_le _ hr fun A ↦ ?_
   rw [integral_map (measurable_of_finite _).aemeasurable
     (measurable_of_countable _).aestronglyMeasurable]
-  exact hstein hr A
+  exact hstein A
 
 /-- **The Chen-Stein reduction** for a count of indicators. Let `λ` be the intensity of `ξ` and
 `D = (1 - e^(-λ)) / λ`. If `|E[λ f(W + 1) - W f(W)]| ≤ D c` for every `f : ℕ → ℝ` that is
@@ -343,7 +325,8 @@ theorem tvDist_le_of_abs_integral_stein_le (ξ : Measure (ι → Bool)) [IsProba
           (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * c) :
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * c := by
-  refine tvDist_le_of_integral_stein_le ξ fun _ A ↦ ?_
+  rw [mul_assoc]
+  refine tvDist_le_of_integral_stein_le ξ fun A ↦ ?_
   exact (le_abs_self _).trans (h _ (abs_poissonSteinSolution_sub_le (intensity ξ) A))
 
 end TauCeti.Probability

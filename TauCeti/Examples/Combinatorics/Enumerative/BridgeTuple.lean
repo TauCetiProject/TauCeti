@@ -24,7 +24,8 @@ example : Nat.card {x : Fin 0 → ℤ // IsBridgeTuple x} = 1 := by
   simp
 
 example : Nat.card {x : Fin 1 → ℤ // IsBridgeTuple x} = 1 := by
-  simp [natCard_bridgeTuple]
+  rw [natCard_bridgeTuple]
+  simp
 
 example : Nat.card {x : Fin 2 → ℤ // IsBridgeTuple x} = 3 := by
   simp [natCard_bridgeTuple]
@@ -34,8 +35,7 @@ example : Nat.card {x : Fin 3 → ℤ // IsBridgeTuple x} = 10 := by
 
 /-- The bridge tuple of length `1` is `(0)`. -/
 example (a : ℤ) : IsBridgeTuple ![a] ↔ a = 0 := by
-  simp [isBridgeTuple_succ_iff]
-  omega
+  simp
 
 /-- The bridge tuples of length `2` are `(-1, 0)`, `(0, 0)` and `(1, 0)`. -/
 example (a b : ℤ) : IsBridgeTuple ![a, b] ↔ (a = -1 ∨ a = 0 ∨ a = 1) ∧ b = 0 := by

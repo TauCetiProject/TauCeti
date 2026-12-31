@@ -172,6 +172,16 @@ theorem sourceCounit_mul_sourceCounit (a b : A) :
   rw [← sourceCounit_sourceCounit_mul]
   exact mem_sourceSubalgebra_iff.mp ((sourceSubalgebra R A).mul_mem (by simp) (by simp))
 
+@[simp]
+theorem targetCounit_coe_mul (t : targetSubalgebra R A) (b : A) :
+    targetCounit R ((t : A) * b) = (t : A) * targetCounit R b := by
+  simpa only [targetCounit_coe] using targetCounit_targetCounit_mul (R := R) (t : A) b
+
+@[simp]
+theorem sourceCounit_mul_coe (b : A) (s : sourceSubalgebra R A) :
+    sourceCounit R (b * (s : A)) = sourceCounit R b * (s : A) := by
+  simpa only [sourceCounit_coe] using sourceCounit_mul_sourceCounit (R := R) b (s : A)
+
 variable (R A) in
 /-- The target projection with codomain restricted to the target base. -/
 def targetProjection : A →ₗ[R] targetSubalgebra R A :=
@@ -197,6 +207,19 @@ theorem targetProjection_coe (a : targetSubalgebra R A) : targetProjection R A a
 @[simp]
 theorem sourceProjection_coe (a : sourceSubalgebra R A) : sourceProjection R A a = a :=
   Subtype.ext (sourceCounit_coe a)
+
+variable (R A) in
+/-- The coproduct of the unit admits an expansion with the two legs in their respective
+bases, even when the ambient algebra is not free. -/
+theorem exists_sum_tmul_eq_comul_one :
+    ∃ (I : Finset (A × A)) (s : A × A → sourceSubalgebra R A) (t : A × A → targetSubalgebra R A),
+      ∑ i ∈ I, (s i : A) ⊗ₜ[R] (t i : A) = comul 1 := by
+  let d := ℛ R (1 : A)
+  refine ⟨d.index, fun i ↦ sourceProjection R A (d.left i),
+    fun i ↦ targetProjection R A (d.right i), ?_⟩
+  have h : (targetCounit R).lTensor A ((sourceCounit R).rTensor A (comul (R := R) (1 : A))) =
+      comul 1 := by rw [rTensor_sourceCounit_comul_one, lTensor_targetCounit_comul_one]
+  simpa [← d.eq] using h
 
 /-- Source and target counital elements commute. -/
 theorem commute_sourceCounit_targetCounit (a b : A) :

@@ -43,7 +43,7 @@ theorem meanHittingTime_add_meanHittingTime_complete_four :
     exact SimpleGraph.preconnected_top
   rw [meanHittingTime_add_meanHittingTime _ h,
     SimpleGraph.effResistance_unitNetwork_top (by decide)]
-  norm_num [totalWeight_def, weight_unitNetwork_top]
+  norm_num [totalWeight_def, SimpleGraph.weight_unitNetwork_top]
 
 /-- The mean time from `0` to `2` on the unit triangle is two steps. -/
 theorem meanHittingTime_unitTriangle_zero_two :

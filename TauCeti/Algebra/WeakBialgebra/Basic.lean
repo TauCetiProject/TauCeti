@@ -156,55 +156,43 @@ theorem sourceCounit_one : sourceCounit R (1 : A) = 1 := by
   rw [sourceCounit_apply, ← Algebra.TensorProduct.one_def, one_mul, lTensor_counit_comul]
   simp
 
+/-- In a right factor under the counit, the target counital map can be omitted. -/
+@[simp]
+theorem counit_mul_targetCounit (a b : A) :
+    counit (R := R) (a * targetCounit R b) = counit (a * b) := by
+  rw [← mul_one a, counit_mul_mul_swap a 1 b, mul_one]
+  rw [targetCounit_apply, ← (ℛ R (1 : A)).eq]
+  simp [Finset.sum_mul, Finset.mul_sum, map_sum, smul_eq_mul]
+
+/-- In a left factor under the counit, the source counital map can be omitted. -/
+@[simp]
+theorem counit_sourceCounit_mul (a b : A) :
+    counit (R := R) (sourceCounit R a * b) = counit (a * b) := by
+  rw [← mul_one a, counit_mul_mul_swap a 1 b, mul_one]
+  rw [sourceCounit_apply, ← (ℛ R (1 : A)).eq]
+  simp [Finset.sum_mul, Finset.mul_sum, map_sum, smul_eq_mul, mul_comm]
+
 /-- The counit is invariant under the target counital map: `ε(ε_t(a)) = ε(a)`. -/
 @[simp]
 theorem counit_targetCounit (a : A) : counit (R := R) (targetCounit R a) = counit a := by
-  have h (x : A ⊗[R] A) : counit (R := R) (TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)
-      (x * (a ⊗ₜ[R] 1))) = LinearMap.mul' R R (map (counit ∘ₗ LinearMap.mulRight R a)
-        (counit ∘ₗ LinearMap.mulLeft R 1) x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul x y => simp [mul_comm]
-    | add x y hx hy => simp [add_mul, hx, hy]
-  rw [targetCounit_apply, h, ← counit_mul_mul_swap, one_mul, one_mul]
+  simpa only [one_mul] using counit_mul_targetCounit (R := R) 1 a
 
 /-- The counit is invariant under the source counital map: `ε(ε_s(a)) = ε(a)`. -/
 @[simp]
 theorem counit_sourceCounit (a : A) : counit (R := R) (sourceCounit R a) = counit a := by
-  have h (x : A ⊗[R] A) : counit (R := R) (TensorProduct.rid R A (counit.lTensor A
-      ((1 ⊗ₜ[R] a) * x))) = LinearMap.mul' R R (map (counit ∘ₗ LinearMap.mulRight R 1)
-        (counit ∘ₗ LinearMap.mulLeft R a) x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul x y => simp [mul_comm]
-    | add x y hx hy => simp [mul_add, hx, hy]
-  rw [sourceCounit_apply, h, ← counit_mul_mul_swap, mul_one, mul_one]
+  simpa only [mul_one] using counit_sourceCounit_mul (R := R) a 1
 
-/-- A target projection at the right end of a product disappears under the counit. -/
-@[simp]
-theorem counit_mul_targetCounit (a b : A) :
-    counit (R := R) (a * targetCounit R b) = counit (a * b) := by
-  simpa [targetCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.mul_sum, Finset.sum_mul,
-    mul_smul_comm] using (counit_mul_mul_swap (R := R) a 1 b).symm
-
-/-- A source projection at the left end of a product disappears under the counit. -/
-@[simp]
-theorem counit_sourceCounit_mul (a b : A) :
-    counit (R := R) (sourceCounit R a * b) = counit (a * b) := by
-  simpa [sourceCounit_apply, ← (ℛ R (1 : A)).eq, map_sum, Finset.mul_sum, Finset.sum_mul,
-    smul_mul_assoc, mul_comm] using (counit_mul_mul_swap (R := R) a 1 b).symm
-
-/-- The target projection defines the action on the target base. -/
+/-- Applying the target counital map absorbs a target counital map on the right. -/
 @[simp]
 theorem targetCounit_mul_targetCounit (a b : A) :
     targetCounit R (a * targetCounit R b) = targetCounit R (a * b) := by
-  rw [targetCounit_apply, targetCounit_apply (a * b)]
-  simp [← (ℛ R (1 : A)).eq, Finset.sum_mul, ← mul_assoc]
+  simp [targetCounit_apply (a * _), ← (ℛ R (1 : A)).eq, Finset.sum_mul, map_sum, ← mul_assoc]
 
-/-- The source projection defines the right action on the source base. -/
+/-- Applying the source counital map absorbs a source counital map on the left. -/
 @[simp]
 theorem sourceCounit_sourceCounit_mul (a b : A) :
     sourceCounit R (sourceCounit R a * b) = sourceCounit R (a * b) := by
-  rw [sourceCounit_apply, sourceCounit_apply (a * b)]
-  simp [← (ℛ R (1 : A)).eq, Finset.mul_sum, mul_assoc]
+  simp [sourceCounit_apply (_ * b), ← (ℛ R (1 : A)).eq, Finset.mul_sum, map_sum, mul_assoc]
 
 /-- The second tensor factor of `Δ(1)` lies in the image of the target counital map:
 `1₁ ⊗ ε_t(1₂) = 1₁ ⊗ 1₂`. -/
@@ -238,33 +226,13 @@ theorem rTensor_sourceCounit_comul_one :
 @[simp]
 theorem targetCounit_targetCounit (a : A) :
     targetCounit R (targetCounit R a) = targetCounit R a := by
-  have h (x : A ⊗[R] A) : targetCounit R (TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)
-      (x * (a ⊗ₜ[R] 1))) = TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)
-        ((targetCounit R).lTensor A x * (a ⊗ₜ[R] 1)) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul x y => simp
-    | add x y hx hy => simp only [add_mul, map_add, hx, hy]
-  calc targetCounit R (targetCounit R a)
-      = TensorProduct.lift (LinearMap.lsmul R A ∘ₗ counit)
-          ((targetCounit R).lTensor A (comul (R := R) 1) * (a ⊗ₜ[R] 1)) := by
-        rw [targetCounit_apply a, h]
-    _ = targetCounit R a := by rw [lTensor_targetCounit_comul_one, targetCounit_apply]
+  simpa only [one_mul] using targetCounit_mul_targetCounit (R := R) 1 a
 
 /-- The source counital map is idempotent. -/
 @[simp]
 theorem sourceCounit_sourceCounit (a : A) :
     sourceCounit R (sourceCounit R a) = sourceCounit R a := by
-  have h (x : A ⊗[R] A) : sourceCounit R (TensorProduct.rid R A (counit.lTensor A
-      ((1 ⊗ₜ[R] a) * x))) = TensorProduct.rid R A (counit.lTensor A
-        ((1 ⊗ₜ[R] a) * (sourceCounit R).rTensor A x)) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul x y => simp
-    | add x y hx hy => simp only [mul_add, map_add, hx, hy]
-  calc sourceCounit R (sourceCounit R a)
-      = TensorProduct.rid R A (counit.lTensor A
-          ((1 ⊗ₜ[R] a) * (sourceCounit R).rTensor A (comul (R := R) 1))) := by
-        rw [sourceCounit_apply a, h]
-    _ = sourceCounit R a := by rw [rTensor_sourceCounit_comul_one, sourceCounit_apply]
+  simpa only [mul_one] using sourceCounit_sourceCounit_mul (R := R) a 1
 
 /-- In a weak bialgebra the comultiplication is unital exactly when the counit is
 multiplicative. -/

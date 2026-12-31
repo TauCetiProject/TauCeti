@@ -12,6 +12,7 @@ import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.Group.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Topology of Mackey subgroups
@@ -32,6 +33,8 @@ open and closed embeddings, so the orbits of `V` on `G ⧸ U` are open and close
 * `Subgroup.isOpen_mackeySubgroup_subgroupOf`: if `U` is open, `V ⊓ sUs⁻¹` is open in `V`.
 * `Subgroup.isCompact_mackeySubgroup_subgroupOf`: if `U` is compact and `V` is closed,
   `V ⊓ sUs⁻¹` is compact in `V`.
+* `Subgroup.compactSpace_quotient_mackeySubgroup_subgroupOf`: if `V` is compact modulo the centre of
+  `G` and `U` contains the central elements in `V`, then `V` is compact modulo `V ⊓ sUs⁻¹`.
 * `TauCeti.isOpenEmbedding_mackeyCoset`, `TauCeti.isClosedEmbedding_mackeyCoset`: for `V` open, the
   orbit map `V ⧸ (V ⊓ sUs⁻¹) → G ⧸ U` is an open and a closed embedding.
 * `TauCeti.finite_setOf_inter_range_mackeyCoset_nonempty`: for `V` open, a compact subset of
@@ -50,14 +53,15 @@ variable {G : Type*} [Group G] [TopologicalSpace G] (U V : Subgroup G)
 
 /-- For an open subgroup `U` of a topological group, every Mackey subgroup `V ⊓ sUs⁻¹` is open in
 `V`. -/
-theorem isOpen_mackeySubgroup_subgroupOf [ContinuousMul G] (hU : IsOpen (U : Set G)) (s : G) :
-    IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
+theorem isOpen_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G] (hU : IsOpen (U : Set G))
+    (s : G) : IsOpen (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) := by
   have h : (((mackeySubgroup s U V).subgroupOf V : Subgroup V) : Set V) =
       (fun x : V => s⁻¹ * (x : G) * s) ⁻¹' (U : Set G) := by
     ext x
     simp [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
   rw [h]
-  exact hU.preimage (by fun_prop)
+  exact hU.preimage (((continuous_mul_const s).comp (continuous_const_mul s⁻¹)).comp
+    continuous_subtypeVal)
 
 /-- For a compact subgroup `U` and a closed subgroup `V` of a topological group, every Mackey
 subgroup `V ⊓ sUs⁻¹` is compact. -/
@@ -77,6 +81,17 @@ theorem isCompact_mackeySubgroup_subgroupOf [SeparatelyContinuousMul G]
   rw [e]
   exact hV.isClosedEmbedding_subtypeVal.isCompact_preimage
     (hU.image ((continuous_mul_const _).comp (continuous_const_mul s)))
+
+/-- If `V` is compact modulo the centre of `G`, and `U` contains the central elements of `G` lying
+in `V`, then `V` is compact modulo every Mackey subgroup `V ⊓ sUs⁻¹`. -/
+theorem compactSpace_quotient_mackeySubgroup_subgroupOf {U V : Subgroup G}
+    [CompactSpace (V ⧸ (center G).subgroupOf V)] (h : center G ⊓ V ≤ U) (s : G) :
+    CompactSpace (V ⧸ (mackeySubgroup s U V).subgroupOf V) := by
+  refine compactSpace_quotient_of_le (H := (center G).subgroupOf V) fun z hz ↦ ?_
+  have hz' : s * (z : G) = z * s := mem_center_iff.1 hz s
+  refine mem_subgroupOf.2 (mem_mackeySubgroup_iff.2 ⟨z.property, ?_⟩)
+  rw [mul_assoc, ← hz', inv_mul_cancel_left]
+  exact h ⟨hz, z.property⟩
 
 /-- The conjugation `TauCeti.mackeyToH s U V : V ⊓ sUs⁻¹ → U`, `y ↦ s⁻¹ y s`, as a continuous
 homomorphism. -/

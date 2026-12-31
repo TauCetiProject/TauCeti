@@ -32,19 +32,6 @@ namespace TauCeti.WeakBialgebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
 
-variable (R A) in
-/-- The coproduct of the unit admits an expansion with the two legs in their respective
-bases, even when the ambient algebra is not free. -/
-theorem exists_sum_tmul_eq_comul_one :
-    ∃ (I : Finset (A × A)) (s : A × A → sourceSubalgebra R A) (t : A × A → targetSubalgebra R A),
-      ∑ i ∈ I, (s i : A) ⊗ₜ[R] (t i : A) = comul 1 := by
-  let d := ℛ R (1 : A)
-  refine ⟨d.index, fun i ↦ sourceProjection R A (d.left i),
-    fun i ↦ targetProjection R A (d.right i), ?_⟩
-  have h : (targetCounit R).lTensor A ((sourceCounit R).rTensor A (comul (R := R) (1 : A))) =
-      comul 1 := by rw [rTensor_sourceCounit_comul_one, lTensor_targetCounit_comul_one]
-  simpa [← d.eq] using h
-
 section Pairing
 
 variable {ι : Type*} {I : Finset ι} {s : ι → sourceSubalgebra R A} {t : ι → targetSubalgebra R A}
@@ -166,28 +153,14 @@ theorem sourceTensor_eq_sum :
 
 end Expansion
 
--- Both bases use the same two reconstructions for the restriction of the counit.
-private theorem tmul_one_mul_sum_of_counit {B : Subalgebra R A} {ι : Type*}
-    (I : Finset ι) (x y : ι → B)
-    (hx : ∀ b : B, ∑ i ∈ I, counit (R := R) ((y i : A) * b) • x i = b)
-    (hy : ∀ b : B, ∑ i ∈ I, counit (R := R) ((b : A) * x i) • y i = b) (a : B) :
-    (a ⊗ₜ[R] 1) * (∑ i ∈ I, x i ⊗ₜ[R] y i) =
-      (∑ i ∈ I, x i ⊗ₜ[R] y i) * (1 ⊗ₜ[R] a) := by
-  rw [Finset.mul_sum, Finset.sum_mul]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  conv_lhs => arg 2; ext i; rw [← hx (a * x i), sum_tmul]
-  conv_rhs => arg 2; ext i; rw [← hy (y i * a), tmul_sum]
-  rw [Finset.sum_comm]
-  simp only [smul_tmul, Subalgebra.coe_mul, mul_assoc]
-
 /-- The target tensor commutes with the target base in the bimodule sense. -/
 theorem tmul_one_mul_targetTensor (a : targetSubalgebra R A) :
     (a ⊗ₜ[R] 1) * targetTensor R A = targetTensor R A * (1 ⊗ₜ[R] a) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
   rw [targetTensor_eq_sum hd]
-  apply tmul_one_mul_sum_of_counit
+  apply tmul_one_mul_sum_of_dual (counit (R := R) ∘ₗ (targetSubalgebra R A).val.toLinearMap)
   · intro b
-    rw [sum_counit_mul_smul_targetProjection hd, targetProjection_coe]
+    simpa using sum_counit_mul_smul_targetProjection hd b
   · intro b
     simpa using sum_counit_sourceCounit_mul_smul hd b
 
@@ -196,34 +169,42 @@ theorem tmul_one_mul_sourceTensor (a : sourceSubalgebra R A) :
     (a ⊗ₜ[R] 1) * sourceTensor R A = sourceTensor R A * (1 ⊗ₜ[R] a) := by
   obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
   rw [sourceTensor_eq_sum hd]
-  apply tmul_one_mul_sum_of_counit
+  apply tmul_one_mul_sum_of_dual (counit (R := R) ∘ₗ (sourceSubalgebra R A).val.toLinearMap)
   · intro b
     simpa using sum_counit_mul_targetCounit_smul hd b
   · intro b
-    rw [sum_counit_mul_smul_sourceProjection hd, sourceProjection_coe]
+    simpa using sum_counit_mul_smul_sourceProjection hd b
+
+@[simp]
+theorem mul'_targetTensor :
+    LinearMap.mul' R (targetSubalgebra R A) (targetTensor R A) = 1 := by
+  obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
+  apply Subtype.ext
+  have h := congrArg (TensorProduct.lid R A) (rTensor_counit_comul (R := R) ((1 : A) * 1))
+  rw [comul_mul, mul_one, ← hd, Finset.mul_sum] at h
+  simpa [targetTensor_eq_sum hd, ← sum_counit_mul_smul_eq_targetProjection hd,
+    Finset.sum_mul, smul_mul_assoc] using h
+
+@[simp]
+theorem mul'_sourceTensor :
+    LinearMap.mul' R (sourceSubalgebra R A) (sourceTensor R A) = 1 := by
+  obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
+  apply Subtype.ext
+  have h := congrArg (TensorProduct.rid R A) (lTensor_counit_comul (R := R) ((1 : A) * 1))
+  rw [comul_mul, mul_one, ← hd, Finset.sum_mul] at h
+  simpa [sourceTensor_eq_sum hd, ← sum_counit_mul_smul_eq_sourceProjection hd,
+    Finset.mul_sum, mul_smul_comm] using h
 
 /-- The target base is separable with the dual tensor of its counit pairing. -/
 theorem isSeparabilityIdempotent_targetTensor :
     IsSeparabilityIdempotent R (targetSubalgebra R A) (targetTensor R A) where
-  mul'_eq_one := by
-    obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
-    apply Subtype.ext
-    have h := congrArg (TensorProduct.lid R A) (rTensor_counit_comul (R := R) ((1 : A) * 1))
-    rw [comul_mul, mul_one, ← hd, Finset.mul_sum] at h
-    simpa [targetTensor_eq_sum hd, ← sum_counit_mul_smul_eq_targetProjection hd,
-      Finset.sum_mul, smul_mul_assoc] using h
+  mul'_eq_one := mul'_targetTensor
   tmul_one_mul_eq_mul_one_tmul := tmul_one_mul_targetTensor
 
 /-- The source base is separable with the dual tensor of its counit pairing. -/
 theorem isSeparabilityIdempotent_sourceTensor :
     IsSeparabilityIdempotent R (sourceSubalgebra R A) (sourceTensor R A) where
-  mul'_eq_one := by
-    obtain ⟨I, s, t, hd⟩ := exists_sum_tmul_eq_comul_one R A
-    apply Subtype.ext
-    have h := congrArg (TensorProduct.rid R A) (lTensor_counit_comul (R := R) ((1 : A) * 1))
-    rw [comul_mul, mul_one, ← hd, Finset.sum_mul] at h
-    simpa [sourceTensor_eq_sum hd, ← sum_counit_mul_smul_eq_sourceProjection hd,
-      Finset.mul_sum, mul_smul_comm] using h
+  mul'_eq_one := mul'_sourceTensor
   tmul_one_mul_eq_mul_one_tmul := tmul_one_mul_sourceTensor
 
 end TauCeti.WeakBialgebra

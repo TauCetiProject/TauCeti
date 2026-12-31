@@ -36,6 +36,7 @@ exactly the jumps of `x` in `U`. Subtracting it from `x` leaves the jumps off `U
 * `TauCeti.Cadlag.jumpPointMeasure_eq_restrict`: paths carrying a part of the jumps.
 * `TauCeti.Cadlag.jumpPointMeasure_stop`, `TauCeti.Cadlag.jumpPointMeasure_shift`: the jumps of
   the stopped and of the shifted path.
+* `TauCeti.Cadlag.jumpPointMeasure_restart`: the jumps of the path restarted at a time.
 * `TauCeti.Cadlag.integrableOn_jumpPointMeasure`: up to a fixed time, every function is integrable
   over the jumps in a set at positive distance from `0`.
 * `TauCeti.Cadlag.setIntegral_jumpPointMeasure_sub_leftLim`: the jumps of an integral of a function
@@ -137,6 +138,11 @@ end AddGroup
     refine ⟨s - t, ?_, add_tsub_cancel_of_le hts.le⟩
     rw [leftLim_shift t x (tsub_pos_of_lt hts), shift_apply, add_tsub_cancel_of_le hts.le]
     exact ⟨hs, hsA⟩
+
+/-- The path restarted at time `a` has the jumps of the shifted path: they differ by a constant. -/
+@[simp] theorem jumpPointMeasure_restart [T2Space E] [AddGroup E] [ContinuousSub E] (a : ℝ≥0)
+    (x : Cadlag E) : (restart a x).jumpPointMeasure = (shift a x).jumpPointMeasure :=
+  jumpPointMeasure_of_forall_eq_sub_const (c := x a) fun s ↦ by simp
 
 section Integral
 
