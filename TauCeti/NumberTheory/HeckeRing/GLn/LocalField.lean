@@ -36,8 +36,7 @@ maximal ideal, is open.
   `GL_n(𝒪[F])` is compact.
 * `HeckeRing.GLn.isOpen_center_sup_integralGL_integer`,
   `HeckeRing.GLn.isCompact_image_center_sup_integralGL_integer`: `Z GL_n(𝒪[F])` is open, and compact
-  modulo `Z`, where it has the same image as `GL_n(𝒪[F])`
-  (`HeckeRing.GLn.image_center_sup_integralGL_integer`).
+  modulo `Z`.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`: the Iwahori subgroup of `GL_n(F)` is open.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
@@ -71,21 +70,14 @@ theorem isOpen_center_sup_integralGL_integer :
     IsOpen ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) : Set (GL n F)) :=
   Subgroup.isOpen_mono le_sup_right (isOpen_integralGL_integer F n)
 
-omit [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- For the centre `Z` of `GL_n(F)`, the groups `Z GL_n(𝒪[F])` and `GL_n(𝒪[F])` have the same image
-modulo `Z`. -/
-theorem image_center_sup_integralGL_integer :
-    ((↑) '' ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) :
-      Set (GL n F)) : Set (GL n F ⧸ Subgroup.center (GL n F))) =
-        (↑) '' (integralGL 𝒪[F] F n : Set (GL n F)) := by
-  simp only [← QuotientGroup.coe_mk', ← Subgroup.coe_map]
-  rw [Subgroup.map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
-
 /-- The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is compact modulo `Z`. -/
 theorem isCompact_image_center_sup_integralGL_integer :
     IsCompact ((↑) '' ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) :
       Set (GL n F)) : Set (GL n F ⧸ Subgroup.center (GL n F))) := by
-  rw [image_center_sup_integralGL_integer]
+  -- `Z GL_n(𝒪[F])` and `GL_n(𝒪[F])` have the same image modulo `Z`.
+  simp only [← QuotientGroup.coe_mk', ← Subgroup.coe_map]
+  rw [Subgroup.map_sup, QuotientGroup.map_mk'_self, bot_sup_eq, Subgroup.coe_map,
+    QuotientGroup.coe_mk']
   exact (isCompact_integralGL_integer F n).image QuotientGroup.continuous_mk
 
 /-- The Iwahori subgroup of `GL_m(F)` is open for a nonarchimedean local field `F`. -/

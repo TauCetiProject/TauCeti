@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
-public import TauCeti.MeasureTheory.Group.CharacterProjector
+public import TauCeti.MeasureTheory.Group.CharacterIdempotent
 public import TauCeti.NumberTheory.LocalField.GL2.ExtendedIwahori
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -24,9 +24,10 @@ unramified character with value `-1` at the uniformizers. This file studies the 
 
 `ζ_χ = e_H^{ξ ∘ det} - e_{Z GL₂(𝒪)}^{χ ∘ det}`
 
-on `GL₂(F)`, the difference of the projectors (`Subgroup.characterProjector`) onto the vectors on
-which `H` acts by `ξ ∘ det` and onto those on which `GL₂(𝒪)` acts by `χ ∘ det`. It transforms under
-`Z` by the inverse of `χ²`, and it is continuous with compact support modulo `Z`.
+on `GL₂(F)`, the difference of two idempotents (`Subgroup.characterIdempotent`). They act by the
+projectors onto the vectors on which `H` acts by `ξ ∘ det` and onto those on which `Z GL₂(𝒪)` acts
+by `χ ∘ det`. The function `ζ_χ` transforms under `Z` by the inverse of `χ²`, and it is continuous
+with compact support modulo `Z`.
 
 The name comes from the Steinberg representation `St`. For unitary `χ`, the function `ζ_χ` has trace
 `1` on the twist `St ⊗ (χ ∘ det)`, trace `-1` on `χ ∘ det`, and trace `0` on the other irreducible
@@ -41,9 +42,10 @@ representations and the orbital integrals are not treated in this file, which pr
 * The constant term of `ζ_χ` averaged over `GL₂(𝒪)` vanishes: for every diagonal matrix `t`
   `∫_{GL₂(𝒪)} ∫_F ζ_χ(k⁻¹ t !![1, x; 0, 1] k) dx dk = 0`.
 
-As in `TauCeti.MeasureTheory.Group.CharacterProjector`, an integral over `GL₂(F) ⧸ Z` of a function
+As in `TauCeti.MeasureTheory.Group.CharacterIdempotent`, an integral over `GL₂(F) ⧸ Z` of a function
 of `g ∈ GL₂(F)` that is invariant under `Z` is stated for a function `f` on `GL₂(F) ⧸ Z` with the
-given values at the classes of the elements `g`.
+given values at the classes of the elements `g`. For `ζ_χ · (η ∘ det)` such an `f` exists if
+`η² = χ²` (`TauCeti.GL2.exists_forall_eq_steinbergProjectorDifference_mul`).
 
 ## Main definitions
 
@@ -58,6 +60,8 @@ given values at the classes of the elements `g`.
   `TauCeti.GL2.exists_isCompact_support_steinbergProjectorDifference_subset`: `ζ_χ` is continuous,
   with compact support modulo `Z`.
 * `TauCeti.GL2.steinbergProjectorDifference_one_ne_zero`: `ζ_χ(1) ≠ 0`.
+* `TauCeti.GL2.exists_forall_eq_steinbergProjectorDifference_mul`: `ζ_χ · (η ∘ det)` descends to
+  `GL₂(F) ⧸ Z` if `η² = χ²`.
 * `TauCeti.GL2.integral_steinbergProjectorDifference_mul_eq_neg_one`,
   `TauCeti.GL2.integral_steinbergProjectorDifference_mul_eq_zero`: the action of `ζ_χ` on
   characters.
@@ -91,20 +95,21 @@ Iwahori subgroup and `ξ` is the product of `χ` and the unramified character wi
 uniformizers. -/
 noncomputable def steinbergProjectorDifference (μ : Measure (GL (Fin 2) F ⧸ 𝓩))
     (χ : Fˣ →ₜ* 𝕜ˣ) : GL (Fin 2) F → 𝕜 :=
-  characterProjector (extendedIwahori F) μ
-      (((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) -
-    characterProjector (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
-      ((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det)
+  characterIdempotent (extendedIwahori F) μ
+      ((((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
+        GeneralLinearGroup.det).domRestrict _) -
+    characterIdempotent (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
+      (((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _)
 
 variable (μ : Measure (GL (Fin 2) F ⧸ center (GL (Fin 2) F))) (χ : Fˣ →ₜ* 𝕜ˣ)
 
-/-- The function `ζ_χ` is the difference of the two projectors. -/
+/-- The function `ζ_χ` is the difference of the two idempotents. -/
 theorem steinbergProjectorDifference_apply (g : GL (Fin 2) F) :
     steinbergProjectorDifference μ χ g =
-      characterProjector (extendedIwahori F) μ (((unramifiedCharacter F (-1 : 𝕜ˣ) * χ :
-          Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g -
-        characterProjector (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
-          ((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g :=
+      characterIdempotent (extendedIwahori F) μ ((((unramifiedCharacter F (-1 : 𝕜ˣ) * χ :
+          Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _) g -
+        characterIdempotent (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
+          (((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _) g :=
   (rfl)
 
 /-- The function `ζ_χ` vanishes outside the extended Iwahori subgroup and `Z GL₂(𝒪)`. -/
@@ -126,27 +131,34 @@ theorem steinbergProjectorDifference_scalar_mul (c : Fˣ) (g : GL (Fin 2) F) :
     steinbergProjectorDifference μ χ (GeneralLinearGroup.scalar (Fin 2) c * g) =
       ((χ c ^ 2)⁻¹ : 𝕜ˣ) * steinbergProjectorDifference μ χ g := by
   have hc : GeneralLinearGroup.scalar (Fin 2) c ∈ 𝓩 := scalar_mem_center c
-  rw [steinbergProjectorDifference_apply,
-    characterProjector_mul_left (center_le_extendedIwahori hc),
-    characterProjector_mul_left (Subgroup.mem_sup_left hc), comp_det_scalar, comp_det_scalar,
-    unramifiedCharacter_mul_pow neg_one_sq, ← mul_sub, steinbergProjectorDifference_apply]
+  have h₁ := characterIdempotent_mul_left (μ := μ) (ψ := (((unramifiedCharacter F (-1 : 𝕜ˣ) * χ :
+    Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _)
+      ⟨_, center_le_extendedIwahori hc⟩ g
+  have h₂ := characterIdempotent_mul_left (μ := μ)
+    (ψ := ((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _)
+      ⟨_, Subgroup.mem_sup_left (T := integralGL 𝒪[F] F (Fin 2)) hc⟩ g
+  rw [MonoidHom.domRestrict_apply, comp_det_scalar] at h₁ h₂
+  rw [unramifiedCharacter_mul_pow neg_one_sq] at h₁
+  rw [steinbergProjectorDifference_apply, h₁, h₂, ← mul_sub, steinbergProjectorDifference_apply]
   simp
 
 /-- Twisting `χ` by a character `η` multiplies `ζ_χ` by `(η ∘ det)⁻¹`. -/
 theorem steinbergProjectorDifference_mul_character (η : Fˣ →ₜ* 𝕜ˣ) (g : GL (Fin 2) F) :
     steinbergProjectorDifference μ (χ * η) g =
       ((η (GeneralLinearGroup.det g))⁻¹ : 𝕜ˣ) * steinbergProjectorDifference μ χ g := by
-  have h₁ : ((unramifiedCharacter F (-1 : 𝕜ˣ) * (χ * η) : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
-      (GeneralLinearGroup.det (n := Fin 2)) =
-        ((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
-          GeneralLinearGroup.det * (η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det := by
+  have h₁ : (((unramifiedCharacter F (-1 : 𝕜ˣ) * (χ * η) : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
+      GeneralLinearGroup.det).domRestrict (extendedIwahori F) =
+        (((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
+          GeneralLinearGroup.det).domRestrict _ *
+            ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _ := by
     ext; simp [mul_assoc]
-  have h₂ : ((χ * η : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2)) =
-      (χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det *
-        (η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det := by
+  have h₂ : (((χ * η : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict
+      (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) =
+        ((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _ *
+          ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _ := by
     ext; simp
-  rw [steinbergProjectorDifference_apply, h₁, h₂, characterProjector_mul_character,
-    characterProjector_mul_character, ← mul_sub, steinbergProjectorDifference_apply]
+  rw [steinbergProjectorDifference_apply, h₁, h₂, characterIdempotent_mul_character,
+    characterIdempotent_mul_character, ← mul_sub, steinbergProjectorDifference_apply]
   simp
 
 omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
@@ -154,12 +166,18 @@ private theorem continuous_comp_det (χ' : Fˣ →ₜ* 𝕜ˣ) :
     Continuous ((χ' : Fˣ →* 𝕜ˣ).comp (GeneralLinearGroup.det (n := Fin 2))) :=
   χ'.continuous_toFun.comp GeneralLinearGroup.continuous_det
 
+omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
+private theorem continuous_domRestrict_comp_det (H : Subgroup (GL (Fin 2) F)) (χ' : Fˣ →ₜ* 𝕜ˣ) :
+    Continuous (((χ' : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict H) :=
+  (continuous_comp_det χ').comp continuous_subtypeVal
+
 /-- The function `ζ_χ` is continuous. -/
 theorem continuous_steinbergProjectorDifference :
     Continuous (steinbergProjectorDifference μ χ) :=
-  (continuous_characterProjector isOpen_extendedIwahori (continuous_comp_det _)).sub
-    (continuous_characterProjector (isOpen_center_sup_integralGL_integer F (Fin 2))
-      (continuous_comp_det χ))
+  (continuous_characterIdempotent isOpen_extendedIwahori
+    (continuous_domRestrict_comp_det _ _)).sub
+    (continuous_characterIdempotent (isOpen_center_sup_integralGL_integer F (Fin 2))
+      (continuous_domRestrict_comp_det _ χ))
 
 /-- The function `ζ_χ` has compact support modulo the centre. -/
 theorem exists_isCompact_support_steinbergProjectorDifference_subset :
@@ -179,19 +197,6 @@ section Volume
 
 variable [BorelSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))]
 
-private theorem measureReal_image_extendedIwahori [μ.IsMulLeftInvariant] :
-    μ.real ((↑) '' (extendedIwahori F : Set (GL (Fin 2) F))) =
-      2 * μ.real ((↑) '' (𝓘 : Set (GL (Fin 2) F))) := by
-  rw [measureReal_def, measure_image_extendedIwahori, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
-    measureReal_def]
-
-private theorem measureReal_image_center_sup_integralGL [μ.IsMulLeftInvariant] :
-    μ.real ((↑) '' ((𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) : Subgroup (GL (Fin 2) F)) :
-      Set (GL (Fin 2) F))) =
-        (Nat.card 𝓀[F] + 1) * μ.real ((↑) '' (𝓘 : Set (GL (Fin 2) F))) := by
-  rw [measureReal_def, measure_image_center_sup_integralGL, ENNReal.toReal_mul, measureReal_def]
-  norm_cast
-
 /-- The function `ζ_χ` does not vanish at `1`. -/
 theorem steinbergProjectorDifference_one_ne_zero [μ.IsHaarMeasure] :
     steinbergProjectorDifference μ χ 1 ≠ 0 := by
@@ -200,7 +205,7 @@ theorem steinbergProjectorDifference_one_ne_zero [μ.IsHaarMeasure] :
     isCompact_image_extendedIwahori.measure_ne_top (μ := μ)⟩
   rw [← measureReal_def, measureReal_image_extendedIwahori] at h₀
   have hq : (1 : ℝ) < Nat.card 𝓀[F] := by exact_mod_cast one_lt_natCard_residueField (K := F)
-  rw [steinbergProjectorDifference_apply, characterProjector_one, characterProjector_one,
+  rw [steinbergProjectorDifference_apply, characterIdempotent_one, characterIdempotent_one,
     sub_ne_zero, Ne, _root_.inv_inj, RCLike.ofReal_inj, measureReal_image_extendedIwahori,
     measureReal_image_center_sup_integralGL]
   intro h
@@ -214,67 +219,76 @@ variable {μ} {χ} {η : Fˣ →ₜ* 𝕜ˣ} {f : GL (Fin 2) F ⧸ center (GL (F
 
 omit [ValuativeRel F] [IsNonarchimedeanLocalField F] in
 /-- If `η² = ψ²`, the function `e_H^ψ · η` descends to the quotient by the centre. -/
-private theorem exists_forall_eq_characterProjector_mul {H : Subgroup (GL (Fin 2) F)} (hH : 𝓩 ≤ H)
-    {ψ : Fˣ →ₜ* 𝕜ˣ} (hψ : η ^ 2 = ψ ^ 2) :
+private theorem exists_forall_eq_characterIdempotent_comp_det_mul {H : Subgroup (GL (Fin 2) F)}
+    (hH : 𝓩 ≤ H) {ψ : Fˣ →ₜ* 𝕜ˣ} (hψ : η ^ 2 = ψ ^ 2) :
     ∃ f : GL (Fin 2) F ⧸ 𝓩 → 𝕜, ∀ g : GL (Fin 2) F, f g =
-      characterProjector H μ ((ψ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g *
+      characterIdempotent H μ (((ψ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict H) g *
         ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ) := by
-  refine ⟨fun q ↦ characterProjector H μ ((ψ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) q.out *
-    ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det q.out : 𝕜ˣ), fun g ↦ ?_⟩
-  obtain ⟨⟨z, hz⟩, hzg⟩ := QuotientGroup.mk_out_eq_mul 𝓩 g
-  have hz' := hz
-  rw [GeneralLinearGroup.center_eq_range_scalar] at hz'
-  obtain ⟨c, rfl⟩ := hz'
-  dsimp only at hzg ⊢
-  rw [hzg, characterProjector_mul_right (hH hz), map_mul, comp_det_scalar, comp_det_scalar, hψ,
-    Units.val_mul]
-  linear_combination (characterProjector H μ ((ψ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g *
-    ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) * Units.inv_mul ((ψ ^ 2) c)
+  refine exists_forall_eq_characterIdempotent_mul hH fun ⟨h, _⟩ hh ↦ ?_
+  dsimp only at hh
+  rw [GeneralLinearGroup.center_eq_range_scalar] at hh
+  obtain ⟨c, rfl⟩ := hh
+  rw [MonoidHom.domRestrict_apply, comp_det_scalar, comp_det_scalar, hψ]
+
+/-- If `η² = χ²`, the products of `η ∘ det` with the two idempotents in `ζ_χ` descend to functions
+`f₁` and `f₂` on the quotient by the centre, and `ζ_χ · (η ∘ det)` descends to `f₁ - f₂`. -/
+private theorem exists_forall_eq_mul_and_sub_eq (μ : Measure (GL (Fin 2) F ⧸ 𝓩))
+    (hη : η ^ 2 = χ ^ 2) :
+    ∃ f₁ f₂ : GL (Fin 2) F ⧸ 𝓩 → 𝕜,
+      (∀ g : GL (Fin 2) F, f₁ g = characterIdempotent (extendedIwahori F) μ
+        ((((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
+          GeneralLinearGroup.det).domRestrict _) g *
+            ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) ∧
+      (∀ g : GL (Fin 2) F, f₂ g = characterIdempotent (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
+        (((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _) g *
+          ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) ∧
+      ∀ g : GL (Fin 2) F,
+        f₁ g - f₂ g = steinbergProjectorDifference μ χ g * η (GeneralLinearGroup.det g) := by
+  obtain ⟨f₁, h₁⟩ := exists_forall_eq_characterIdempotent_comp_det_mul (μ := μ)
+    center_le_extendedIwahori (hη.trans (unramifiedCharacter_mul_pow neg_one_sq χ).symm)
+  obtain ⟨f₂, h₂⟩ := exists_forall_eq_characterIdempotent_comp_det_mul (μ := μ)
+    (le_sup_left : 𝓩 ≤ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) hη
+  refine ⟨f₁, f₂, h₁, h₂, fun g ↦ ?_⟩
+  simp only [h₁, h₂, ← sub_mul, steinbergProjectorDifference_apply, MonoidHom.comp_apply,
+    MonoidHom.coe_ofClass]
+
+/-- If `η² = χ²`, the function `ζ_χ · (η ∘ det)` descends to the quotient by the centre. This
+supplies the function `f` in `TauCeti.GL2.integral_steinbergProjectorDifference_mul_eq_neg_one` and
+`TauCeti.GL2.integral_steinbergProjectorDifference_mul_eq_zero`. -/
+theorem exists_forall_eq_steinbergProjectorDifference_mul (μ : Measure (GL (Fin 2) F ⧸ 𝓩))
+    (hη : η ^ 2 = χ ^ 2) :
+    ∃ f : GL (Fin 2) F ⧸ 𝓩 → 𝕜, ∀ g : GL (Fin 2) F,
+      f g = steinbergProjectorDifference μ χ g * η (GeneralLinearGroup.det g) :=
+  have ⟨f₁, f₂, _, _, h⟩ := exists_forall_eq_mul_and_sub_eq μ hη
+  ⟨f₁ - f₂, h⟩
 
 variable [BorelSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] [μ.IsHaarMeasure]
 
-/-- If `η² = χ²`, the integral of `ζ_χ · η` is the difference of those of the two projectors. -/
+/-- If `η² = χ²`, the integral of `ζ_χ · η` is the difference of those of the two idempotents. -/
 private theorem exists_integral_eq_sub (hη : η ^ 2 = χ ^ 2)
     (hf : ∀ g : GL (Fin 2) F, f g = steinbergProjectorDifference μ χ g *
       η (GeneralLinearGroup.det g)) :
     ∃ f₁ f₂ : GL (Fin 2) F ⧸ 𝓩 → 𝕜,
-      (∀ g : GL (Fin 2) F, f₁ g = characterProjector (extendedIwahori F) μ
-        (((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
-          GeneralLinearGroup.det) g * ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) ∧
-      (∀ g : GL (Fin 2) F, f₂ g = characterProjector (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
-        ((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g *
+      (∀ g : GL (Fin 2) F, f₁ g = characterIdempotent (extendedIwahori F) μ
+        ((((unramifiedCharacter F (-1 : 𝕜ˣ) * χ : Fˣ →ₜ* 𝕜ˣ) : Fˣ →* 𝕜ˣ).comp
+          GeneralLinearGroup.det).domRestrict _) g *
+            ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) ∧
+      (∀ g : GL (Fin 2) F, f₂ g = characterIdempotent (𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) μ
+        (((χ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det).domRestrict _) g *
           ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) ∧
       ∫ q, f q ∂μ = ∫ q, f₁ q ∂μ - ∫ q, f₂ q ∂μ := by
-  obtain ⟨f₁, h₁⟩ := exists_forall_eq_characterProjector_mul (μ := μ) center_le_extendedIwahori
-    (hη.trans (unramifiedCharacter_mul_pow neg_one_sq χ).symm)
-  obtain ⟨f₂, h₂⟩ := exists_forall_eq_characterProjector_mul (μ := μ)
-    (le_sup_left : 𝓩 ≤ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) hη
+  obtain ⟨f₁, f₂, h₁, h₂, h⟩ := exists_forall_eq_mul_and_sub_eq μ hη
   refine ⟨f₁, f₂, h₁, h₂, ?_⟩
   rw [← integral_sub
-    (integrable_characterProjector_mul isOpen_extendedIwahori isCompact_image_extendedIwahori
-      (continuous_comp_det _) (continuous_comp_det η) h₁)
-    (integrable_characterProjector_mul (isOpen_center_sup_integralGL_integer F (Fin 2))
-      (isCompact_image_center_sup_integralGL_integer F (Fin 2)) (continuous_comp_det _)
-      (continuous_comp_det η) h₂)]
+    (integrable_characterIdempotent_mul isOpen_extendedIwahori isCompact_image_extendedIwahori
+      (continuous_domRestrict_comp_det _ _) (continuous_comp_det η) h₁)
+    (integrable_characterIdempotent_mul (isOpen_center_sup_integralGL_integer F (Fin 2))
+      (isCompact_image_center_sup_integralGL_integer F (Fin 2))
+      (continuous_domRestrict_comp_det _ _) (continuous_comp_det η) h₂)]
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
   induction q using QuotientGroup.induction_on with
   | H g =>
-    simp only [hf, h₁, h₂, ← sub_mul, steinbergProjectorDifference_apply, MonoidHom.comp_apply,
-      MonoidHom.coe_ofClass]
-
-/-- A projector `e_H^ψ` acts by `1` on a character which agrees with `ψ` on `H`. -/
-private theorem integral_eq_one_of_forall {H : Subgroup (GL (Fin 2) F)}
-    (hH : IsOpen (H : Set (GL (Fin 2) F)))
-    (hHc : IsCompact ((↑) '' (H : Set (GL (Fin 2) F)) : Set (GL (Fin 2) F ⧸ 𝓩)))
-    {ψ : Fˣ →ₜ* 𝕜ˣ} (hf : ∀ g : GL (Fin 2) F, f g =
-      characterProjector H μ ((ψ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g *
-        ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ))
-    (h : ∀ g ∈ H, η (GeneralLinearGroup.det g) = ψ (GeneralLinearGroup.det g)) :
-    ∫ q, f q ∂μ = 1 :=
-  have ho := QuotientGroup.isOpenMap_coe (N := 𝓩) _ hH
-  integral_characterProjector_mul_eq_one ho.measurableSet
-    (ho.measure_pos μ ⟨_, 1, one_mem _, rfl⟩).ne' hHc.measure_ne_top hf
-    fun g hg ↦ by simpa using h g hg
+    exact (hf g).trans (h g).symm
 
 /-- The function `ζ_χ` acts by `-1` on the one-dimensional representation `χ ∘ det`. -/
 theorem integral_steinbergProjectorDifference_mul_eq_neg_one
@@ -282,10 +296,12 @@ theorem integral_steinbergProjectorDifference_mul_eq_neg_one
       χ (GeneralLinearGroup.det g)) : ∫ q, f q ∂μ = -1 := by
   obtain ⟨f₁, f₂, h₁, h₂, h⟩ := exists_integral_eq_sub rfl hf
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  rw [h, integral_eq_one_of_forall (isOpen_center_sup_integralGL_integer F (Fin 2))
-    (isCompact_image_center_sup_integralGL_integer F (Fin 2)) h₂ fun _ _ ↦ rfl,
-    integral_characterProjector_mul_eq_zero h₁ (atkinLehnerUnitGL_mem_extendedIwahori hϖ) ?_,
-    zero_sub]
+  rw [h, integral_characterIdempotent_mul_eq_one_of_isOpen
+    (isOpen_center_sup_integralGL_integer F (Fin 2))
+    (isCompact_image_center_sup_integralGL_integer F (Fin 2)) h₂
+      fun h ↦ (MonoidHom.domRestrict_apply _ _ h).symm,
+    integral_characterIdempotent_mul_eq_zero h₁
+      (h := ⟨_, atkinLehnerUnitGL_mem_extendedIwahori hϖ⟩) ?_, zero_sub]
   -- The unramified quadratic character takes the value `-1` at `det w_ϖ = -ϖ`.
   have h1 : unramifiedCharacter F (-1 : 𝕜ˣ) (-ϖ) = -1 := by
     rw [unramifiedCharacter_apply, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ,
@@ -327,10 +343,12 @@ theorem integral_steinbergProjectorDifference_mul_eq_zero (hne : η ≠ χ)
   rw [h]
   by_cases hu : ∀ u : Fˣ, valuation F (u : F) = 1 → η u = χ u
   · obtain rfl := (eq_or_eq_unramifiedCharacter_neg_one_mul hη hu).resolve_left hne
-    rw [integral_eq_one_of_forall isOpen_extendedIwahori isCompact_image_extendedIwahori h₁
-      fun _ _ ↦ rfl, integral_eq_one_of_forall (isOpen_center_sup_integralGL_integer F (Fin 2))
-      (isCompact_image_center_sup_integralGL_integer F (Fin 2)) h₂ ?_, sub_self]
-    rintro g hg
+    rw [integral_characterIdempotent_mul_eq_one_of_isOpen isOpen_extendedIwahori
+        isCompact_image_extendedIwahori h₁ fun h ↦ (MonoidHom.domRestrict_apply _ _ h).symm,
+      integral_characterIdempotent_mul_eq_one_of_isOpen
+        (isOpen_center_sup_integralGL_integer F (Fin 2))
+        (isCompact_image_center_sup_integralGL_integer F (Fin 2)) h₂ ?_, sub_self]
+    rintro ⟨g, hg⟩
     obtain ⟨z, hz, k, hk, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
     rw [GeneralLinearGroup.center_eq_range_scalar] at hz
     obtain ⟨c, rfl⟩ := hz
@@ -338,6 +356,7 @@ theorem integral_steinbergProjectorDifference_mul_eq_zero (hne : η ≠ χ)
       rw [GeneralLinearGroup.val_det_apply, valuation_det_eq_one_of_mem_integralGL_integer hk]
     have h1 := DFunLike.congr_fun hη c
     simp only [pow_apply] at h1
+    simp only [MonoidHom.domRestrict_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
     rw [map_mul, map_mul, map_mul, GeneralLinearGroup.det_scalar, hu _ hk', map_pow, map_pow]
     simpa using h1
   · push Not at hu
@@ -349,9 +368,9 @@ theorem integral_steinbergProjectorDifference_mul_eq_zero (hne : η ≠ χ)
     have hdet : GeneralLinearGroup.det (GeneralLinearGroup.diagonal ![u, 1]) = u := by
       simp [det_diagGL]
     have h1 := unramifiedCharacter_apply_of_valuation_eq_one (-1 : 𝕜ˣ) hu
-    rw [integral_characterProjector_mul_eq_zero h₁ hI
+    rw [integral_characterIdempotent_mul_eq_zero h₁ (h := ⟨_, hI⟩)
         (by simpa [hdet, h1, -unramifiedCharacter_apply] using hne),
-      integral_characterProjector_mul_eq_zero h₂ (Subgroup.mem_sup_right hK)
+      integral_characterIdempotent_mul_eq_zero h₂ (h := ⟨_, Subgroup.mem_sup_right hK⟩)
         (by simpa [hdet] using hne), sub_self]
 
 end CharacterTrace
@@ -410,7 +429,7 @@ private theorem steinbergProjectorDifference_inv_mul_mul {k : GL (Fin 2) F}
     rw [hg, map_mul, map_mul, map_mul, map_inv, inv_mul_cancel_comm, det_diagGL]
     ext
     simp
-  -- The two characters of the projectors agree at `t₀ t₁`, which has even valuation.
+  -- The two characters agree at `t₀ t₁`, which has even valuation.
   have hu : unramifiedCharacter F (-1 : 𝕜ˣ) (t 0 * t 1) = 1 := by
     have h1 : unramifiedCharacter F (-1 : 𝕜ˣ) (t 0 / t 1) = 1 :=
       unramifiedCharacter_apply_of_valuation_eq_one _ (by simp [ht])
@@ -426,13 +445,13 @@ private theorem steinbergProjectorDifference_inv_mul_mul {k : GL (Fin 2) F}
   rw [steinbergProjectorDifference_apply, mul_sub]
   congr 1
   · by_cases h : g ∈ extendedIwahori F
-    · rw [characterProjector_apply_of_mem h, Set.indicator_of_mem (hH.1 h), mul_comm]
+    · rw [characterIdempotent_apply_coe ⟨g, h⟩, Set.indicator_of_mem (hH.1 h), mul_comm]
       simp [hdet, hu, -unramifiedCharacter_apply, -map_mul]
-    · rw [characterProjector_apply_of_notMem h, Set.indicator_of_notMem (hH.not.1 h), mul_zero]
+    · rw [characterIdempotent_apply_of_notMem h, Set.indicator_of_notMem (hH.not.1 h), mul_zero]
   · by_cases h : g ∈ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)
-    · rw [characterProjector_apply_of_mem h, Set.indicator_of_mem (hK.1 h), mul_comm]
+    · rw [characterIdempotent_apply_coe ⟨g, h⟩, Set.indicator_of_mem (hK.1 h), mul_comm]
       simp [hdet, -map_mul]
-    · rw [characterProjector_apply_of_notMem h, Set.indicator_of_notMem (hK.not.1 h), mul_zero]
+    · rw [characterIdempotent_apply_of_notMem h, Set.indicator_of_notMem (hK.not.1 h), mul_zero]
 
 omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
 /-- The Iwahori subgroup has index `q + 1` in `GL₂(𝒪)`, so a function equal to `a` on it and to `b`

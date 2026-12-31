@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.MeasureTheory.Group.QuotientGroup
@@ -38,6 +39,8 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 ## Main results
 
 * `TauCeti.GL2.mem_extendedIwahori_iff`: `H = Z I ∪ Z I w_ϖ⁻¹`.
+* `TauCeti.GL2.atkinLehnerUnitGL_mem_normalizer_iwahori`,
+  `TauCeti.GL2.extendedIwahori_le_normalizer_iwahori`: `w_ϖ` and `H` normalize `I`.
 * `TauCeti.GL2.relIndex_center_sup_iwahori_extendedIwahori`: `[H : Z I] = 2`.
 * `TauCeti.GL2.inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_iwahori`: a conjugate of an upper
   triangular matrix lies in `H` only if it lies in `Z I`.
@@ -46,7 +49,9 @@ characteristic polynomial being an Eisenstein polynomial up to scaling.
 * `TauCeti.GL2.isOpen_extendedIwahori`, `TauCeti.GL2.isCompact_image_extendedIwahori`: `H` is open,
   and compact modulo `Z`.
 * `TauCeti.GL2.measure_image_extendedIwahori`, `TauCeti.GL2.measure_image_center_sup_integralGL`:
-  modulo `Z`, the volumes of `H` and of `Z GL₂(𝒪)` are `2` and `q + 1` times that of `I`.
+  modulo `Z`, the volumes of `H` and of `Z GL₂(𝒪)` are `2` and `q + 1` times that of `I`. The
+  versions for `μ.real` are `TauCeti.GL2.measureReal_image_extendedIwahori` and
+  `TauCeti.GL2.measureReal_image_center_sup_integralGL`.
 
 ## References
 
@@ -92,18 +97,33 @@ theorem atkinLehnerUnitGL_mem_extendedIwahori {ϖ : Fˣ} (hϖ : IsUniformizer F 
     atkinLehnerUnitGL ϖ ∈ extendedIwahori F :=
   Subgroup.mem_sup_right (Subgroup.subset_closure ⟨ϖ, hϖ, rfl⟩)
 
+/-- The Atkin–Lehner element of a uniformizer normalizes the Iwahori subgroup. -/
+theorem atkinLehnerUnitGL_mem_normalizer_iwahori {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
+    atkinLehnerUnitGL ϖ ∈ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) F)) := by
+  refine Subgroup.mem_normalizer_iff''.2 fun i ↦ ?_
+  have h1 : valuation F ((ϖ : F)⁻¹ * i 1 0) ≤ 1 ↔ valuation F (i 1 0) < 1 := by
+    rw [map_mul, map_inv₀, hϖ.valuation_eq, inv_mul_le_iff₀ uniformizer_pos, mul_one,
+      le_uniformizer_iff]
+  have h2 : valuation F (ϖ * i 0 1) < 1 ↔ valuation F (i 0 1) ≤ 1 := by
+    rw [← le_uniformizer_iff, map_mul, hϖ.valuation_eq, mul_le_iff_le_one_right uniformizer_pos]
+  rw [Valuation.mem_map_iwahori_integer_fin_two_iff, Valuation.mem_map_iwahori_integer_fin_two_iff,
+    Units.val_mul, Units.val_mul, inv_mul_mul_atkinLehnerUnitGL]
+  simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, Units.val_inv_eq_inv_val, h1, h2]
+  tauto
+
+/-- The extended Iwahori subgroup normalizes the Iwahori subgroup. -/
+theorem extendedIwahori_le_normalizer_iwahori :
+    extendedIwahori F ≤ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) F)) :=
+  sup_le (sup_le (Subgroup.center_le_normalizer _) Subgroup.le_normalizer) <|
+    (Subgroup.closure_le _).2 fun _ ⟨_, hϖ, hw⟩ ↦
+      hw ▸ atkinLehnerUnitGL_mem_normalizer_iwahori hϖ
+
 private theorem atkinLehner_mul_mul_mem {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) {g : GL (Fin 2) F}
     (hg : g ∈ 𝓩 ⊔ 𝓘) : atkinLehnerUnitGL ϖ * g * atkinLehnerUnitGL ϖ ∈ 𝓩 ⊔ 𝓘 := by
-  have hv := hϖ.valuation_eq
   obtain ⟨z, hz, i, hi, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
-  have hi' : (atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ ∈ 𝓘 := by
-    rw [Valuation.mem_map_iwahori_integer_fin_two_iff] at hi ⊢
-    rw [Units.val_mul, Units.val_mul, inv_mul_mul_atkinLehnerUnitGL]
-    obtain ⟨h1, h2, h3, h4⟩ := hi
-    refine ⟨by simpa using h4, ?_, ?_, by simpa using h1⟩
-    · have := (valuation F).ne_zero_iff.2 ϖ.ne_zero
-      simpa [hv, inv_mul_le_iff₀ (hv ▸ pos_iff_ne_zero.2 this)] using le_uniformizer_iff.2 h3
-    · simpa [hv] using (mul_le_of_le_one_right' h2).trans_lt uniformizer_lt_one
+  have hi' : (atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ ∈ 𝓘 :=
+    (Subgroup.mem_normalizer_iff''.1 (atkinLehnerUnitGL_mem_normalizer_iwahori hϖ) i).1 hi
   have : atkinLehnerUnitGL ϖ * (z * i) * atkinLehnerUnitGL ϖ =
       z * (atkinLehnerUnitGL ϖ * atkinLehnerUnitGL ϖ) *
         ((atkinLehnerUnitGL ϖ)⁻¹ * i * atkinLehnerUnitGL ϖ) := by
@@ -348,9 +368,30 @@ theorem measure_image_center_sup_integralGL :
   have hind : (𝓘 ⊔ 𝓩).relIndex (integralGL 𝒪[F] F (Fin 2)) = Nat.card 𝓀[F] + 1 := by
     rw [← Subgroup.inf_relIndex_right, hinf, relIndex_map_iwahori, index_iwahori_fin_two]
   have : (𝓘 ⊔ 𝓩).IsFiniteRelIndex (integralGL 𝒪[F] F (Fin 2)) := ⟨hind ▸ Nat.succ_ne_zero _⟩
-  rw [image_center_sup_integralGL_integer, ← QuotientGroup.relIndex_mul_measure_image_mk hle
+  -- `Z GL₂(𝒪)` and `GL₂(𝒪)` have the same image modulo `Z`.
+  have himage : (↑) '' ((𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) : Subgroup (GL (Fin 2) F)) :
+      Set (GL (Fin 2) F)) =
+        ((↑) '' (integralGL 𝒪[F] F (Fin 2) : Set (GL (Fin 2) F)) : Set (GL (Fin 2) F ⧸ 𝓩)) := by
+    simp only [← QuotientGroup.coe_mk', ← Subgroup.coe_map, Subgroup.map_sup,
+      QuotientGroup.map_mk'_self, bot_sup_eq]
+  rw [himage, ← QuotientGroup.relIndex_mul_measure_image_mk hle
     (QuotientGroup.isOpenMap_coe _ (isOpen_map_iwahori_integer F (Fin 2))).measurableSet, hind,
     Nat.cast_succ]
+
+/-- `TauCeti.GL2.measure_image_extendedIwahori` for the real-valued measure. -/
+theorem measureReal_image_extendedIwahori :
+    μ.real ((↑) '' (extendedIwahori F : Set (GL (Fin 2) F))) =
+      2 * μ.real ((↑) '' (𝓘 : Set (GL (Fin 2) F))) := by
+  rw [measureReal_def, measure_image_extendedIwahori, ENNReal.toReal_mul, ENNReal.toReal_ofNat,
+    measureReal_def]
+
+/-- `TauCeti.GL2.measure_image_center_sup_integralGL` for the real-valued measure. -/
+theorem measureReal_image_center_sup_integralGL :
+    μ.real ((↑) '' ((𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) : Subgroup (GL (Fin 2) F)) :
+      Set (GL (Fin 2) F))) =
+        (Nat.card 𝓀[F] + 1) * μ.real ((↑) '' (𝓘 : Set (GL (Fin 2) F))) := by
+  rw [measureReal_def, measure_image_center_sup_integralGL, ENNReal.toReal_mul, measureReal_def]
+  norm_cast
 
 end Measure
 

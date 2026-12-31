@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -269,17 +270,6 @@ theorem upperRightHom_mem_integralGL_integer_iff {F Γ₀ : Type*} [Field F]
       v x ≤ 1 := by
   rw [mem_integralGL_integer_iff, ← AddChar.map_neg_eq_inv]
   simp [Fin.forall_fin_two, Valuation.mem_integer_iff]
-
-/-- The matrix `diag(t₀, t₁) !![1, x; 0, 1]` is the scalar `t₀` times
-`diag(1, t₁ / t₀) !![1, x; 0, 1]`. -/
-theorem diagonal_mul_upperRightHom_eq_scalar_mul {R : Type*} [CommRing R] (t : Fin 2 → Rˣ)
-    (x : R) :
-    GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x =
-      GeneralLinearGroup.scalar (Fin 2) (t 0) *
-        (GeneralLinearGroup.diagonal ![1, t 1 / t 0] * GeneralLinearGroup.upperRightHom x) := by
-  have h : (t 0 : R) * ((t 1 / t 0 : Rˣ) : R) = t 1 := by rw [← Units.val_mul, mul_div_cancel]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, h]
 
 /-- For a valuation `v` with ring of integers `𝒪`, the matrix `diag(1, t₁ / t₀) !![1, x; 0, 1]` lies
 in `GL₂(𝒪)` if `v(t₀) = v(t₁)` and `x ∈ 𝒪`. -/

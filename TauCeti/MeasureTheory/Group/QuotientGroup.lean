@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.Topology.Covering.Quotient
 
 /-!
@@ -187,18 +188,7 @@ theorem relIndex_mul_measure_image_mk {N U V : Subgroup G} [N.Normal] [Measurabl
     rw [Subgroup.coe_map, coe_mk']
   rw [e] at hU ⊢
   rw [e, ← h]
-  -- The image of `V` is a finite union of translates of the image of `U`.
-  have hV : MeasurableSet (V.map (mk' N) : Set (G ⧸ N)) := by
-    have : ((U.map (mk' N)).subgroupOf (V.map (mk' N))).FiniteIndex := ⟨Subgroup.relIndex_ne_zero⟩
-    convert MeasurableSet.iUnion
-      fun q : V.map (mk' N) ⧸ (U.map (mk' N)).subgroupOf (V.map (mk' N)) ↦
-        hU.const_smul (q.out : G ⧸ N)
-    ext x
-    simp only [Set.mem_iUnion, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, SetLike.mem_coe]
-    refine ⟨fun hx ↦ ⟨mk ⟨x, hx⟩, ?_⟩, fun ⟨q, hq⟩ ↦ ?_⟩
-    · exact Subgroup.mem_subgroupOf.1 (QuotientGroup.eq.1 (QuotientGroup.out_eq' _))
-    · exact ((V.map (mk' N)).mul_mem_cancel_left (inv_mem q.out.property)).1
-        (Subgroup.map_mono hUV hq)
+  have hV := Subgroup.measurableSet_of_isFiniteRelIndex (Subgroup.map_mono hUV) hU
   exact Subgroup.relIndex_mul_measure_of_le (Subgroup.map_mono hUV) hV hU μ
 
 end QuotientGroup
