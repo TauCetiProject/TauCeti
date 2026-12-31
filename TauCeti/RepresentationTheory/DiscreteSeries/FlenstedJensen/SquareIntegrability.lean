@@ -29,8 +29,10 @@ integrable for `μ` as soon as `2 |ι|² < h`, and `g ↦ c_λ(g) ‖g‖^C` is 
 
 For `n` indices `Fin n`, let `deg_λ` be the formal degree, taken for the compact-dual measure
 `Matrix.unitaryGroupOf.compactDualMeasure (Fock.signMatrix ε)`, and `e_λ = deg_λ · conj c_λ` the
-discrete-series kernel. Then `deg_λ > 0` as soon as `2 n² < h`, and `g ↦ ‖e_λ(g)‖ ‖g‖^C` is
-integrable for every `μ` as above as soon as `4 n² + C < h`. In particular, for a parameter of large
+discrete-series kernel. Then `e_λ ∈ L²(U(ε), μ)` for every `μ` as above (unconditionally, since
+`deg_λ = 0` when `c_λ` is not square integrable), `deg_λ > 0` as soon as `2 n² < h`, and
+`g ↦ ‖e_λ(g)‖ ‖g‖^C` is integrable as soon as `4 n² + C < h`. In particular, for a
+parameter of large
 gap `500 n³ + A` (`TauCeti.DiscreteSeries.HasLargeGap A ε l`), this and the kernel decay
 `TauCeti.DiscreteSeries.norm_flenstedJensenKernel_mul_norm_pow_le` supply the moment and decay
 conditions of `TauCeti.CMType.isCuspKernel_prod_unitaryAt` for `e_λ`.
@@ -42,6 +44,7 @@ conditions of `TauCeti.CMType.isCuspKernel_prod_unitaryAt` for `e_λ`.
 * `MeasureTheory.Measure.memLp_flenstedJensen`: `c_λ ∈ L²(U(ε), μ)` for `2 |ι|² < h`.
 * `TauCeti.DiscreteSeries.formalDegree_pos`, `TauCeti.DiscreteSeries.HasLargeGap.formalDegree_pos`:
   `0 < formalDegree ε l`.
+* `MeasureTheory.Measure.memLp_flenstedJensenKernel`: `e_λ ∈ L²(U(ε), μ)`.
 * `MeasureTheory.Measure.integrable_norm_flenstedJensenKernel_mul_norm_pow`,
   `TauCeti.DiscreteSeries.HasLargeGap.integrable_norm_flenstedJensenKernel_mul_norm_pow`:
   `g ↦ ‖e_λ(g)‖ * ‖g‖ ^ C` is integrable, for `4 n² + C < h` and for `C ≤ A + 1` respectively.
@@ -132,6 +135,32 @@ theorem HasLargeGap.formalDegree_pos [BorelSpace (unitaryGroup ε)] {A : ℕ}
   obtain ⟨h, hgap, hlt⟩ := hg.exists_hasGap_lt
   rw [Fintype.card_fin] at hlt
   exact DiscreteSeries.formalDegree_pos hgap (by omega)
+
+/-- **Square integrability of the Flensted-Jensen kernel.** For a left-invariant measure `μ` on
+`U(ε)` finite on compact sets, `e_λ ∈ L²(U(ε), μ)` (when `c_λ` is not square integrable for the
+compact-dual measure, `formalDegree ε l = 0` and `e_λ = 0`). -/
+theorem _root_.MeasureTheory.Measure.memLp_flenstedJensenKernel
+    [BorelSpace (unitaryGroup ε)] (μ : Measure (unitaryGroup ε)) [μ.IsMulLeftInvariant]
+    [IsFiniteMeasureOnCompacts μ] :
+    MemLp (fun g : unitaryGroup ε ↦ flenstedJensenKernel ε l g.val.val) 2 μ := by
+  by_cases h : Integrable (fun g : unitaryGroup ε ↦ ‖flenstedJensen ε l g.val.val‖ ^ 2)
+      (unitaryGroupOf.compactDualMeasure (signMatrix ε))
+  · have hmem : MemLp (fun g : unitaryGroup ε ↦ flenstedJensen ε l g.val.val) 2
+        (unitaryGroupOf.compactDualMeasure (signMatrix ε)) :=
+      (memLp_two_iff_integrable_sq_norm (continuous_flenstedJensen ε l).aestronglyMeasurable).2 h
+    rw [Measure.isMulLeftInvariant_eq_smul μ (unitaryGroupOf.compactDualMeasure (signMatrix ε))]
+    have hmem' := ((hmem.smul_measure (c := (Measure.haarScalarFactor μ
+      (unitaryGroupOf.compactDualMeasure (signMatrix ε)) : ENNReal))
+      ENNReal.coe_ne_top).star).const_mul (formalDegree ε l : ℂ)
+    simpa only [flenstedJensenKernel_apply, Pi.star_apply, RCLike.star_def,
+      ENNReal.smul_def] using hmem'
+  · have hdeg : formalDegree ε l = 0 := by
+      rw [formalDegree_def, integral_undef h, _root_.inv_zero]
+    have hzero : (fun g : unitaryGroup ε ↦ flenstedJensenKernel ε l g.val.val) = 0 := by
+      ext g
+      simp [flenstedJensenKernel_apply, hdeg]
+    rw [hzero]
+    exact MemLp.zero
 
 /-- **Moment integrability of the Flensted-Jensen kernel.** For a left-invariant measure `μ` on
 `U(ε)` finite on compact sets, a parameter `l = 2λ` of gap `h`, and `C : ℕ` with `4 n² + C < h`,
