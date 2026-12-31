@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.FiniteVariation
 import TauCeti.MeasureTheory.Function.BoundedVariation
+import TauCeti.Probability.Process.FiniteVariation.Localization
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -31,7 +32,10 @@ Integrable variation bounds the expected total variation over the whole time set
 `[⊥, t]`. When the time set has a countable cofinal subset (`atTop` is countably generated), as `ℕ`
 and `ℝ≥0` do, a process of finite variation whose variation on each `[⊥, t]` has finite expectation
 has locally integrable variation
-(`HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top`).
+(`HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top`). If the
+measure is σ-finite on the initial σ-algebra, it suffices that these variations are bounded by
+finite constants, up to random variables with finite integrals
+(`HasFiniteVariation.hasLocallyIntegrableVariation_of_eVariationOn_Iic_le`).
 
 ## Main definitions
 
@@ -180,6 +184,19 @@ theorem HasIntegrableVariation.stopIndicator [OrderClosedTopology ι]
     (lintegral_mono fun ω ↦ eVariationOn_stopIndicator_le τ X ω isLowerSet_univ).trans_lt
       hX.lintegral_eVariationOn_lt_top
 
+/-- On a time set with a countable cofinal subset, there is a localizing sequence of deterministic
+times such that the times before each of them form a segment `[⊥, t]`. -/
+private theorem exists_isLocalizingSequence_const [OrderTopology ι]
+    [(atTop : Filter ι).IsCountablyGenerated] (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence 𝓕 (fun n _ ↦ T n) P ∧
+      ∀ n, ∃ t, {s : ι | (s : WithTop ι) ≤ T n} = Iic t := by
+  by_cases hmax : ∃ m : ι, IsMax m
+  · obtain ⟨m, hm⟩ := hmax
+    exact ⟨fun _ ↦ ⊤, isLocalizingSequence_const_top 𝓕 P, fun _ ↦ ⟨m, by simp [hm.isTop.Iic_eq]⟩⟩
+  · have : NoMaxOrder ι := ⟨fun a ↦ not_isMax_iff.1 fun ha ↦ hmax ⟨a, ha⟩⟩
+    obtain ⟨T, hTmono, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+    exact ⟨fun n ↦ T n, isLocalizingSequence_coe 𝓕 P hTmono hT, fun n ↦ ⟨T n, by simp [Iic_def]⟩⟩
+
 /-- On a time set with a countable cofinal subset (`atTop` is countably generated), such as `ℕ` or
 `ℝ≥0`, if the variation of a process of finite variation on every `[⊥, t]` has finite expectation,
 then the process has locally integrable variation: deterministic times localize it. -/
@@ -187,15 +204,29 @@ theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_lintegral_eVariation
     [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated] (hX : HasFiniteVariation X)
     (h : ∀ t, ∫⁻ ω, eVariationOn (X · ω) (Iic t) ∂P < ∞) :
     HasLocallyIntegrableVariation X 𝓕 P := by
-  by_cases hmax : ∃ m : ι, IsMax m
-  · obtain ⟨m, hm⟩ := hmax
-    refine HasIntegrableVariation.hasLocallyIntegrableVariation ⟨hX, ?_⟩
-    simpa [hm.isTop.Iic_eq] using h m
-  · have : NoMaxOrder ι := ⟨fun a ↦ not_isMax_iff.1 fun ha ↦ hmax ⟨a, ha⟩⟩
-    obtain ⟨T, hTmono, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-    refine hasLocallyIntegrableVariation_iff.2 ⟨fun n _ ↦ T n,
-      isLocalizingSequence_coe 𝓕 P hTmono hT, fun n ↦ ?_⟩
-    simpa [hX.hasIntegrableVariation_stopIndicator_iff, Iic_def] using h (T n)
+  obtain ⟨T, hT, hT_Iic⟩ := exists_isLocalizingSequence_const 𝓕 P
+  refine hasLocallyIntegrableVariation_iff.2 ⟨_, hT, fun n ↦ ?_⟩
+  obtain ⟨t, ht⟩ := hT_Iic n
+  simpa only [hX.hasIntegrableVariation_stopIndicator_iff, ht] using h t
+
+/-- Let `P` be σ-finite on the initial σ-algebra, on a time set with a countable cofinal subset. If
+the variation of a process of finite variation on every `[⊥, t]` is almost surely at most a finite
+constant plus a random variable with finite integral, then the process has locally integrable
+variation. The constants need not be integrable. -/
+theorem HasFiniteVariation.hasLocallyIntegrableVariation_of_eVariationOn_Iic_le
+    [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated] [SigmaFinite (P.trim (𝓕.le ⊥))]
+    (hX : HasFiniteVariation X) {r : ι → ℝ≥0∞} (hr : ∀ t, r t ≠ ∞) {C : ι → Ω → ℝ≥0∞}
+    (hC : ∀ t, ∫⁻ ω, C t ω ∂P < ∞)
+    (hle : ∀ t, ∀ᵐ ω ∂P, eVariationOn (X · ω) (Iic t) ≤ r t + C t ω) :
+    HasLocallyIntegrableVariation X 𝓕 P := by
+  obtain ⟨T, hT, hT_Iic⟩ := exists_isLocalizingSequence_const 𝓕 P
+  choose t ht using hT_Iic
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 <|
+    hT.locally_lintegral_eVariationOn_lt_top_of_le (X := X) (fun n ↦ hr (t n)) (fun n ↦ hC (t n))
+      fun n ↦ by
+        filter_upwards [hle (t n)] with ω hω
+        rwa [eVariationOn_stopIndicator _ _ _ isLowerSet_univ, univ_inter, ht]
+  exact hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ⟨hX.stopIndicator (τ n), h n⟩⟩
 
 end Stopping
 

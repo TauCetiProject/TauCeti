@@ -49,7 +49,7 @@ compact intervals are treated together.
   a predictable process `A` with values in a Banach space, of finite variation and locally
   integrable variation, has the compensator `A - A ⊥`.
 * `LocallyBoundedVariationOn.isPredictableCompensator_deterministic`: the case of deterministic
-  processes with values in a Banach space, for a finite measure.
+  processes with values in a Banach space, for a σ-finite filtration.
 * `MeasureTheory.StronglyAdapted.isPredictableCompensator_predictablePart`: in discrete time and for
   a σ-finite filtration, the predictable part of Doob's decomposition of an adapted integrable
   process with values in a Banach space is a compensator.
@@ -305,11 +305,11 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.isPredictableCompensator_sub_
 
 section Examples
 
-/-- For a finite measure, a deterministic process `(t, ω) ↦ a t`, where `a` is a right-continuous
-function with values in a Banach space and with locally bounded variation, has the compensator
-`a - a ⊥`. In particular a compensator may jump. -/
+/-- For a σ-finite filtration, a deterministic process `(t, ω) ↦ a t`, where `a` is a
+right-continuous function with values in a Banach space and with locally bounded variation, has the
+compensator `a - a ⊥`. In particular a compensator may jump. -/
 theorem _root_.LocallyBoundedVariationOn.isPredictableCompensator_deterministic
-    [SecondCountableTopology ι] [CompleteSpace E] [IsFiniteMeasure P] {a : ι → E}
+    [SecondCountableTopology ι] [CompleteSpace E] [SigmaFiniteFiltration P 𝓕] {a : ι → E}
     (ha : LocallyBoundedVariationOn a univ) (ha_rc : IsRightContinuous a) :
     IsPredictableCompensator (fun t _ ↦ a t) (fun t _ ↦ a t - a ⊥) 𝓕 P := by
   borelize ι
@@ -317,9 +317,10 @@ theorem _root_.LocallyBoundedVariationOn.isPredictableCompensator_deterministic
   have h_fv : HasFiniteVariation fun t (_ : Ω) ↦ a t := ⟨fun _ ↦ ha_rc, fun _ ↦ ha⟩
   refine IsStronglyPredictable.isPredictableCompensator_sub_bot
     (A := fun t (_ : Ω) ↦ a t) (ha_meas.comp_measurable 𝓕.measurable_fst_predictable) h_fv
-    (h_fv.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top fun t ↦ ?_)
-  rw [lintegral_const, ← Icc_bot, ← univ_inter (Icc ⊥ t)]
-  exact ENNReal.mul_lt_top (ha ⊥ t (mem_univ _) (mem_univ _)).lt_top (measure_lt_top P _)
+    (h_fv.hasLocallyIntegrableVariation_of_eVariationOn_Iic_le (r := fun t ↦ eVariationOn a (Iic t))
+      (C := 0) (fun t ↦ ?_) (by simp) fun t ↦ by simp)
+  rw [← Icc_bot, ← univ_inter (Icc ⊥ t)]
+  exact ha ⊥ t (mem_univ _) (mem_univ _)
 
 /-- **The compensator in discrete time.** For a σ-finite filtration, the predictable part
 `n ↦ ∑ k ∈ range n, P[A (k + 1) - A k | 𝓕 k]` of Doob's decomposition of an adapted integrable
