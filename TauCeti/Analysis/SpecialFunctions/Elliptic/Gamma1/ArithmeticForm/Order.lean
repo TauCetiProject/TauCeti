@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Cusps
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
-import TauCeti.RingTheory.LaurentSeries.Ramified
 
 /-!
 # Tate orders and analytic orders at the cusps of Γ₁(N)
