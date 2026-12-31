@@ -56,6 +56,10 @@ uniqueness of crystal bases.
 * `TauCeti.iSup_wordKer_isotypicMap_eq_top`: locally nilpotent operators on the `V_λ` give locally
   nilpotent operators on `⨁ V_λ ⊗ H_λ`.
 * `TauCeti.isotypicIncl_mem_isotypicWeightSpace`: the element `c ⊗ h` has the weight of `c`.
+* `TauCeti.iSup_isotypicWeightSpace_eq_top`: the weight spaces generate `⨁ V_λ ⊗ H_λ`.
+* `iSupIndep.apply_mem_iff_mem_isotypicWeightSpace`: if the weight spaces of `M` are independent and
+  a linear equivalence `⨁ V_λ ⊗ H_λ ≃ M` maps every `c ⊗ h` into the space of the weight of `c`,
+  then it identifies the weight spaces.
 * `TauCeti.isotypicIncl_mem`: if `L` is stable under the `Fₖ`, and the members of `β_λ` lie in the
   `O`-span of the words in the `Fₖ` applied to `u_λ`, then `c ⊗ h` lies in `L` for all `h ∈ T_λ` and
   all members `c` of `β_λ`.
@@ -81,6 +85,8 @@ In the following results the `β_λ` are raising bases, the weights of the `u_λ
   coefficients lie in the `T_λ`.
 * `TauCeti.mem_smul_iff_forall_isotypicCoord_mem`: for an ideal `I` of `O`, an element lies in `I L`
   if and only if its coefficients lie in the `I T_λ`.
+* `TauCeti.span_range_isotypicIncl_eq`: if families `t_λ` generate the `T_λ`, then the `c ⊗ t_λ a`
+  for `c` in `β_λ` generate `L`.
 * `TauCeti.projective_multiplicityLattice`, `TauCeti.span_multiplicityLattice_eq_top`: if `L` is
   projective, so are the `T_λ`, and if `L` spans `M` over `K`, then `T_λ` spans `H_λ`.
 
@@ -281,6 +287,16 @@ theorem mem_of_forall_lof_tmul_isotypicCoord_mem [DecidableEq Λ] (β : ∀ l, B
     map_sum]
   exact sum_mem fun j _ => h l j
 
+/-- The weight spaces of `⨁ V_λ ⊗ H_λ` generate it, for any weights of the members of the bases. -/
+@[simp]
+theorem iSup_isotypicWeightSpace_eq_top (β : ∀ l, Basis (ι l) K (V l)) (wt : ∀ l, ι l → X) :
+    ⨆ μ, isotypicWeightSpace H β wt μ = ⊤ := by
+  classical
+  refine Submodule.eq_top_iff'.mpr fun x => mem_of_forall_lof_tmul_isotypicCoord_mem β
+    (A := (⨆ μ, isotypicWeightSpace H β wt μ).toAddSubmonoid) fun l j => ?_
+  rw [← isotypicIncl_apply]
+  exact Submodule.mem_iSup_of_mem _ (isotypicIncl_mem_isotypicWeightSpace β wt l j _)
+
 /-- The coefficients of the image of `x` under an operator, as sums over a finite set `s` outside
 which the coefficients of `x` at `V_λ` vanish. -/
 theorem isotypicCoord_isotypicMap {β : ∀ l, Basis (ι l) K (V l)} (g : ∀ l, End K (V l)) (l : Λ)
@@ -332,6 +348,31 @@ theorem iSup_wordKer_isotypicMap_eq_top {g : ∀ l, κ → End K (V l)}
     simpa [φ, DirectSum.lof_eq_of] using iSup_mono (End.map_wordKer_le hφ) h
 
 end Definitions
+
+/-- Let `e : ⨁ V_λ ⊗ H_λ ≃ M` map every `c ⊗ h`, for `c` in the basis of `V_λ`, into the subspace
+`P_μ` of `M` for the weight `μ` of `c`. If the `P_μ` are independent, then `e` identifies the
+elements of weight `μ` with `P_μ`. -/
+theorem _root_.iSupIndep.apply_mem_iff_mem_isotypicWeightSpace {Λ X K : Type*} [CommRing K]
+    [DecidableEq Λ]
+    {V H : Λ → Type*} {ι : Λ → Type*} [∀ l, AddCommMonoid (V l)] [∀ l, Module K (V l)]
+    [∀ l, AddCommMonoid (H l)] [∀ l, Module K (H l)] {β : ∀ l, Basis (ι l) K (V l)}
+    {wt : ∀ l, ι l → X} {M : Type*} [AddCommGroup M] [Module K M] {P : X → Submodule K M}
+    (hP : iSupIndep P) {e : (⨁ l, V l ⊗[K] H l) ≃ₗ[K] M}
+    (he : ∀ l j h, e (isotypicIncl β l j h) ∈ P (wt l j)) {μ : X} {x : ⨁ l, V l ⊗[K] H l} :
+    e x ∈ P μ ↔ x ∈ isotypicWeightSpace H β wt μ := by
+  have hle (ν : X) : (isotypicWeightSpace H β wt ν).map e.toLinearMap ≤ P ν := by
+    refine Submodule.map_le_iff_le_comap.mpr fun y hy => ?_
+    refine mem_of_forall_lof_tmul_isotypicCoord_mem β
+      (A := ((P ν).comap e.toLinearMap).toAddSubmonoid) fun l j => ?_
+    rw [← isotypicIncl_apply]
+    by_cases hν : wt l j = ν
+    · exact hν ▸ he l j _
+    · rw [mem_isotypicWeightSpace_iff.mp hy l j hν, map_zero]
+      exact zero_mem _
+  have htop : ⨆ ν, (isotypicWeightSpace H β wt ν).map e.toLinearMap = ⊤ := by
+    rw [← Submodule.map_iSup, iSup_isotypicWeightSpace_eq_top, Submodule.map_top, LinearEquiv.range]
+  rw [← congrFun ((hP.le_iff_eq_of_iSup_eq_top htop).mp hle) μ, Submodule.mem_map_equiv,
+    LinearEquiv.symm_apply_apply]
 
 section MultiplicityLattice
 
@@ -671,6 +712,33 @@ theorem span_multiplicityLattice_eq_top [DecidableEq Λ]
   exact Submodule.mapsTo_span
     (fun y hy => (mem_iff_forall_isotypicCoord_mem hβ hwt hF hE hL).mp hy l (u l))
     (hspan ▸ Submodule.mem_top)
+
+/-- Suppose that every `V_λ` has a raising basis `β_λ` (`TauCeti.IsRaisingBasis`) with distinguished
+member `u_λ`, and that the weights of the `u_λ` for different `λ` are different. Let `L` be an
+`O`-submodule of `⨁ V_λ ⊗ H_λ` that is stable under the raising and lowering operators and is the
+sum of its weight parts. If families `t_λ` in `H_λ` generate the `T_λ = {h | u_λ ⊗ h ∈ L}` over `O`,
+then the `c ⊗ t_λ a` for `c` in `β_λ` generate `L` over `O`. -/
+theorem span_range_isotypicIncl_eq [DecidableEq Λ]
+    (hwt : Function.Injective fun l => wt l (u l))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L)
+    (hE : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => E l k) x ∈ L)
+    (hL : L ≤ ⨆ μ, L ⊓ (isotypicWeightSpace H β wt μ).restrictScalars O)
+    {α : Λ → Type*} {t : ∀ l, α l → H l}
+    (ht : ∀ l, Submodule.span O (Set.range (t l)) = multiplicityLattice β u L l) :
+    Submodule.span O (Set.range fun p : Σ l, ι l × α l => isotypicIncl β p.1 p.2.1 (t p.1 p.2.2)) =
+      L := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx => ?_
+  · rintro _ ⟨⟨l, j, a⟩, rfl⟩
+    exact isotypicIncl_mem (hβ l).mem_span hF j (ht l ▸ Submodule.subset_span ⟨a, rfl⟩)
+  · refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := (Submodule.span O (Set.range
+      fun p : Σ l, ι l × α l => isotypicIncl β p.1 p.2.1 (t p.1 p.2.2))).toAddSubmonoid)
+      fun l j => ?_
+    rw [← isotypicIncl_apply]
+    have hxl := (mem_iff_forall_isotypicCoord_mem hβ hwt hF hE hL).mp hx l j
+    rw [← ht l] at hxl
+    refine Submodule.mapsTo_span (f := (isotypicIncl β l j).restrictScalars O)
+      (Set.mapsTo_range_iff.mpr fun a => ?_) hxl
+    exact ⟨⟨l, j, a⟩, by rw [LinearMap.restrictScalars_apply]⟩
 
 end Raising
 
