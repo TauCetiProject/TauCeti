@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
+public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.PanelLine
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Affine
@@ -63,6 +64,10 @@ have constant dimension.
   correspondence of `s` and `y` in the three cases above.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_max_add_one_of_lt` and
   `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence.
+* `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_twistedReduces` and
+  `TauCeti.ADLV.exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces`: along a reduction
+  of `w` to `y` by conjugations, the dimension is constant if the length is, and in general
+  `dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`.
 
 ## References
 
@@ -637,6 +642,65 @@ theorem dimension_wittIwahoriLocus_eq_of_eq
     have := key (w := s * w * s) (by rw [h₂, hw]) (by rwa [h₁, hw])
     rw [this, h₂]
   · rw [h, mul_assoc, hs, mul_one]
+
+/-- **Reductions that preserve the length preserve the dimension.** Suppose that `w` is carried to
+`y` by conjugations with adjacent transpositions, none of which increases the length, and that
+`ℓ(w) ≤ ℓ(y)`, so that all of them preserve the length. Then `X_w(b)` and `X_y(b)` have the same
+dimension. -/
+theorem dimension_wittIwahoriLocus_eq_of_twistedReduces
+    (h : (MonoidHom.id _).TwistedReduces
+      (fun w ↦ (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
+      (fun k : Fin n ↦ inr (swap k.castSucc k.succ)) w y)
+    (hle : (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) ≤
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y)) :
+    dimension (wittIwahoriLocus.{w} r b w).toFunctor =
+      dimension (wittIwahoriLocus.{w} r b y).toFunctor := by
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => rfl
+  | @head w w' hstep hred ih =>
+    have hred := (MonoidHom.twistedReduces_iff_reflTransGen.2 hred).length_le
+    obtain ⟨j, rfl, hj⟩ := MonoidHom.twistedReductionStep_iff.1 hstep
+    rw [← ih (hj.trans hle)]
+    simp only [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv] at hj hred ⊢
+    exact dimension_wittIwahoriLocus_eq_of_eq (hj.antisymm (hle.trans hred))
+
+/-- **Lower bounds for the dimension along reductions.** Suppose that `w` is carried to `y` by
+conjugations with adjacent transpositions, none of which increases the length. Then
+`dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`: for every natural number `d ≤ dim X_y(b)` there is a
+natural number `d' ≤ dim X_w(b)` with `2 d + ℓ(w) ≤ 2 d' + ℓ(y)`. -/
+theorem exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces
+    (h : (MonoidHom.id _).TwistedReduces
+      (fun w ↦ (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
+      (fun k : Fin n ↦ inr (swap k.castSucc k.succ)) w y)
+    {d : ℕ} (hd : (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b y).toFunctor) :
+    ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ∧
+      2 * d + (diagonalRootBase.{v} n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) ≤
+        2 * d' + (diagonalRootBase.{v} n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y) := by
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact ⟨d, hd, le_rfl⟩
+  | @head w w' hstep _ ih =>
+    obtain ⟨d', hd', hle⟩ := ih
+    obtain ⟨j, rfl, hj⟩ := MonoidHom.twistedReductionStep_iff.1 hstep
+    simp only [MonoidHom.id_apply, ← map_inv, Equiv.swap_inv] at hj hd' hle
+    obtain heq | hlt := hj.eq_or_lt
+    · exact ⟨d', hd'.trans_eq (dimension_wittIwahoriLocus_eq_of_eq heq).symm, heq ▸ hle⟩
+    · -- The length drops by two, and the dimension by at least one.
+      have h₁ :=
+        iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or.{v} j w
+      have h₂ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_mul_swap_eq_or.{v} j
+        (inr (swap j.castSucc j.succ) * w)
+      refine ⟨d' + 1, ?_, by omega⟩
+      rw [dimension_wittIwahoriLocus_eq_max_add_one_of_lt hlt, Nat.cast_add, Nat.cast_one]
+      gcongr
+      exact hd'.trans (le_max_right _ _)
 
 end Dimension
 

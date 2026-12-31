@@ -61,6 +61,8 @@ according to the sign of `u α`, so the length is minimal exactly for `u = v`, b
   `RootPairing.Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff`
   give the minimality of `w t_x` and of `t_λ y` in terms of inversions. In particular the minimality
   of `t_λ y` implies that `λ` is dominant.
+* `RootPairing.Base.IsMinimalInFiniteCoset.of_mul_ofIdx`: if `t_λ y s` is minimal for a simple
+  reflection `s` that lengthens `y`, then `t_λ y` is minimal.
 * `RootPairing.Base.iwahoriWeylLength_add_ncard_inversions_normalFormRight`: the length formula
   `ℓ(f) + ℓ(y) = ℓ(x) + ℓ(t_λ)`.
 * `iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem_dominantChamber`
@@ -433,6 +435,29 @@ theorem isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAff
     isMinimalInFiniteCoset_weylGroupToExtendedAffine_mul_cocharacterTranslation_iff,
     inversions_eq_setOf_isPos_and_root'_neg_iff,
     forall_mem_inversions_inv_root'_coweightEquiv_symm_ne_zero_iff]
+
+variable {b} in
+/-- **Shortening the right factor**: if `t_λ y s` has minimal length in `W t_λ y s` for a simple
+reflection `s` with `ℓ(y s) > ℓ(y)`, then `t_λ y` has minimal length in `W t_λ y`. The condition on
+the lengths says that the simple root of `s` is not an inversion of `y`. -/
+theorem IsMinimalInFiniteCoset.of_mul_ofIdx {lam : N} {y : P.weylGroup} {i : ι}
+    (hi : i ∈ b.support) (hiy : i ∉ inversions P b y)
+    (h : b.IsMinimalInFiniteCoset (P.cocharacterTranslation (.ofAdd lam) *
+      P.weylGroupToExtendedAffine (y * weylGroup.ofIdx P i))) :
+    b.IsMinimalInFiniteCoset
+      (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y) := by
+  let := P.indexNeg
+  rw [isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff] at h ⊢
+  refine ⟨h.1, fun j hj ↦ h.2 j ?_⟩
+  obtain ⟨hjpos, hjneg⟩ := (mem_inversions P b _ j).mp hj
+  refine (mem_inversions P b _ j).mpr ⟨hjpos, fun hpos ↦ hiy ?_⟩
+  -- The positive root `-y⁻¹ j` becomes negative under the simple reflection, so it is `i`.
+  have hinv : -P.weylGroupToPerm y⁻¹ j ∈ inversions P b (weylGroup.ofIdx P i) := by
+    rw [mem_inversions, weylGroupToPerm_neg, IsPos.neg_iff_not, IsPos.neg_iff_not, not_not]
+    refine ⟨hjneg, ?_⟩
+    simpa [mul_inv_rev, weylGroup.ofIdx_inv_eq] using hpos
+  rw [inversions_ofIdx P b hi, mem_singleton_iff] at hinv
+  simpa only [hinv, inv_inv] using (neg_weylGroupToPerm_mem_inversions_inv_iff P b y⁻¹ j).2 hj
 
 /-- The translation by a dominant cocharacter has minimal length in its coset. -/
 theorem isMinimalInFiniteCoset_cocharacterTranslation {lam : N}

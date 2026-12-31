@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Monoid
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Order.SuccPred.ENat
 
 /-!
@@ -24,6 +25,9 @@ Two dimension formulas `a + b = N` and `a' + b' = N` with the same finite nonneg
 be compared: the first summands compare in the opposite direction to the second summands.
 Additive cancellation fails in `WithBot ℕ∞` in general, because of `⊥` and `⊤`.
 
+An inequality `c x + A ≤ c y + B` between two dimensions `x` and `y`, with natural numbers `c ≠ 0`,
+`A` and `B`, is a statement about the natural numbers below `x` and `y`.
+
 ## Main results
 
 * `ENat.coe_ne_zero_of_add_one_le`: a successor bound gives a nonzero extended order.
@@ -33,6 +37,8 @@ Additive cancellation fails in `WithBot ℕ∞` in general, because of `⊥` and
 * `ENat.WithBot.le_iff_le_of_add_eq`: if `a + b = N = a' + b'` with `0 ≤ N < ⊤`, then
   `a ≤ a' ↔ b' ≤ b`.
 * `ENat.WithBot.add_lt_top_of_lt_top`: `x + y < ⊤` in `WithBot ℕ∞` when `x < ⊤` and `y < ⊤`.
+* `ENat.WithBot.natCast_mul_add_natCast_le_iff`: `c * x + A ≤ c * y + B` if and only if for every
+  natural number `d ≤ x` there is a natural number `d' ≤ y` with `c * d + A ≤ c * d' + B`.
 -/
 
 public section
@@ -95,5 +101,47 @@ theorem add_lt_top_of_lt_top {x y : WithBot ℕ∞} (hx : x < ⊤) (hy : y < ⊤
       simp only [← WithBot.coe_add, ← WithBot.coe_top, WithBot.coe_lt_coe,
         ENat.add_lt_top] at hx hy ⊢
       exact ⟨hx, hy⟩
+
+/-- The inequality `c * x + A ≤ c * y + B` in `WithBot ℕ∞`, for natural numbers `c ≠ 0`, `A` and
+`B`, in terms of the natural numbers below `x` and `y`. If `y = ⊥`, it says that `x = ⊥`. -/
+theorem natCast_mul_add_natCast_le_iff {c : ℕ} (hc : c ≠ 0) {x y : WithBot ℕ∞} {A B : ℕ} :
+    c * x + A ≤ c * y + B ↔ ∀ d : ℕ, (d : WithBot ℕ∞) ≤ x →
+      ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ y ∧ c * d + A ≤ c * d' + B := by
+  have hnat (d d' : ℕ) : c * (d : WithBot ℕ∞) + A ≤ c * (d' : WithBot ℕ∞) + B ↔
+      c * d + A ≤ c * d' + B := by
+    rw [← Nat.cast_le (α := WithBot ℕ∞)]
+    push_cast
+    rfl
+  have hc₀ : (0 : WithBot ℕ∞) ≤ c := Nat.cast_nonneg c
+  have hle (m : ℕ) : m ≤ c * m := Nat.le_mul_of_pos_left m (Nat.pos_of_ne_zero hc)
+  refine ⟨fun h d hd ↦ ?_, fun h ↦ ?_⟩
+  · have hdy : c * (d : WithBot ℕ∞) + A ≤ c * y + B := (by gcongr : _ ≤ c * x + A).trans h
+    induction y with
+    | bot =>
+      rw [WithBot.mul_bot (by exact_mod_cast hc), WithBot.bot_add, le_bot_iff] at hdy
+      exact absurd hdy (by norm_cast)
+    | coe y =>
+      induction y using ENat.recTopCoe with
+      | top => exact ⟨d + A, by norm_cast; exact le_top, by have := hle A; rw [mul_add]; omega⟩
+      | coe d' => exact ⟨d', le_rfl, (hnat d d').1 hdy⟩
+  · induction x with
+    | bot => simp [WithBot.mul_bot, hc]
+    | coe x =>
+      induction x using ENat.recTopCoe with
+      | top =>
+        have hy : y = ⊤ := eq_top_iff_forall_ge.2 fun m ↦ by
+          obtain ⟨d', hd', h'⟩ := h (m + B) le_top
+          refine (Nat.cast_le.2 (Nat.le_of_mul_le_mul_left ?_ (Nat.pos_of_ne_zero hc))).trans hd'
+          have := hle B
+          rw [mul_add] at h'
+          omega
+        subst hy
+        have htop : (c : ℕ∞) * ⊤ + B = ⊤ := by
+          rw [ENat.mul_top (by exact_mod_cast hc), top_add]
+        rw [← WithBot.coe_top]
+        exact le_top.trans_eq (by exact_mod_cast htop.symm)
+      | coe d =>
+        obtain ⟨d', hd', h'⟩ := h d le_rfl
+        exact ((hnat d d').2 h').trans (by gcongr)
 
 end ENat.WithBot

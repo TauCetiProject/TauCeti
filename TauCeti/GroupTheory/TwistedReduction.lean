@@ -47,6 +47,7 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
 * `MonoidHom.TwistedReduces.symm_of_length_le` and
   `MonoidHom.IsTwistedTerminal.twistedReduces_symm`: a reduction which preserves the length, such as
   a reduction of a terminal element, can be reversed if the `s k` are closed under inverses.
+* `MonoidHom.twistedReduces_map_iff`: reductions correspond under an injective homomorphism.
 * `MonoidHom.IsStraight.length_eq_of_twistedReduces` and
   `MonoidHom.IsStraight.of_twistedReduces`: **a reduction of a straight element preserves the
   length, and its result is straight.**
@@ -164,6 +165,36 @@ theorem symm_of_length_le (hs : ∀ k, ∃ k', s k' = (s k)⁻¹) (hfg : τ.Twis
     simpa only [hf] using (ih (hk.trans hle)).conj k' (by rw [hf]; exact hle.trans hhg)
 
 end TwistedReduces
+
+/-- **Reductions correspond under an injective homomorphism** `ι : H →* G` that intertwines `τ'` and
+`τ` and carries the elements `t k` to the elements `s k`, for the length function `ℓ ∘ ι` on `H`.
+The two families may have different index types. -/
+theorem twistedReduces_map_iff {H κ' : Type*} [Group H] {τ' : H →* H} {t : κ' → H} {ι : H →* G}
+    (hι : Function.Injective ι) (hτ : ∀ x, ι (τ' x) = τ (ι x))
+    (ht : Set.range (fun k ↦ ι (t k)) = Set.range s) {x y : H} :
+    τ.TwistedReduces ℓ s (ι x) (ι y) ↔ τ'.TwistedReduces (fun x ↦ ℓ (ι x)) t x y := by
+  have hconj (g x : H) : ι g * ι x * (τ (ι g))⁻¹ = ι (g * x * (τ' g)⁻¹) := by
+    rw [map_mul, map_mul, map_inv, hτ]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- Every element on the way is in the image of `ι`.
+    suffices ∀ g, τ.TwistedReduces ℓ s (ι x) g →
+        ∃ z, ι z = g ∧ τ'.TwistedReduces (fun x ↦ ℓ (ι x)) t x z by
+      obtain ⟨z, hz, hxz⟩ := this _ h
+      rwa [← hι hz]
+    intro g h
+    induction h with
+    | refl => exact ⟨x, rfl, .refl x⟩
+    | tail _ hstep ih =>
+      obtain ⟨z, rfl, hxz⟩ := ih
+      obtain ⟨k, rfl, hk⟩ := hstep
+      obtain ⟨k', hk' : ι (t k') = s k⟩ := ht.ge ⟨k, rfl⟩
+      rw [← hk', hconj] at hk ⊢
+      exact ⟨_, rfl, hxz.conj k' hk⟩
+  · rw [twistedReduces_iff_reflTransGen] at h ⊢
+    refine h.lift ι (fun x y hxy ↦ ?_)
+    obtain ⟨k', rfl, hk⟩ := twistedReductionStep_iff.1 hxy
+    obtain ⟨k, hk' : s k = ι (t k')⟩ := ht.le ⟨k', rfl⟩
+    exact twistedReductionStep_iff.2 ⟨k, by rw [hk', hconj], hk⟩
 
 /-! ### Terminal elements -/
 
