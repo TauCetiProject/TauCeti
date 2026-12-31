@@ -59,8 +59,7 @@ closures. -/
 noncomputable def geometricCharacterBaseChangeEquiv :
     geometricCharacterGroup H ≃* geometricCharacterGroup (baseChange (K := K) H) :=
   letI : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
-  haveI : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
-    .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  haveI : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
   (groupLikeScalarTowerEquiv hH).trans
     (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H (AlgebraicClosure K)).symm.mapGroupLike
 
@@ -72,8 +71,7 @@ theorem val_geometricCharacterBaseChangeEquiv (χ : geometricCharacterGroup H) :
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H (AlgebraicClosure K)).symm
         (Algebra.TensorProduct.map φ (AlgHom.id k H) χ.val) := by
   let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
-  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
-    .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
   -- The structure map of the algebra structure just defined is `φ`.
   have hφ : IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K) = φ :=
     AlgHom.ext fun _ ↦ rfl

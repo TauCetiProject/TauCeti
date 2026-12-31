@@ -74,8 +74,7 @@ private theorem isMaximalTorus_baseChange_torus :
         (CommHopfAlgCat.baseChangeHopfIdeal (K := K) D.torus)) := by
   let φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K := IsAlgClosed.lift
   let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
-  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) :=
-    .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
   exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := K)
     (AlgebraicClosure K)).mpr <|
       (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff
@@ -95,7 +94,7 @@ private theorem split_baseChange :
     (L.toIntermediateField.restrictScalars k).toSubalgebra fun x ↦
       E.apply_mem_baseChange K φ x.property
   let _ : Algebra E L := i.toRingHom.toAlgebra
-  have : IsScalarTower k E L := .of_algebraMap_eq fun a ↦ (i.commutes a).symm
+  have : IsScalarTower k E L := .of_algHom i
   let T := FiniteTypeCommHopfAlgCat.quotient H D.torus
   exact (splitTorusCommHopfAlgProperty L).prop_of_iso
     (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) k L T ≪≫
@@ -263,13 +262,10 @@ theorem dualGaloisAction_baseChange_eq_autCongr (σ : Field.absoluteGaloisGroup 
             (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).basedGaloisAction σ :
           (D.baseChange
             (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom)).rootDatum.flip.Aut) := by
-  rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
-    Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv,
-    RootPairing.Equiv.autCongr_eq_mul_mul_inv, map_mul, map_mul, map_inv, Subgroup.coe_mul,
-    Subgroup.coe_mul, Subgroup.coe_inv]
-  group
+  rw [D.dualGaloisAction_baseChange, D.dualGaloisAction_baseChange]
+  -- Both sides are products in the automorphism group, so do not rewrite them as compositions.
+  simp [Field.absoluteGaloisGroup.mapOfProlongation_comp_toAlgEquiv,
+    RootPairing.Equiv.autCongr_eq_mul_mul_inv, mul_assoc, -RootPairing.Equiv.mul_eq_comp]
 
 end Embedding
 

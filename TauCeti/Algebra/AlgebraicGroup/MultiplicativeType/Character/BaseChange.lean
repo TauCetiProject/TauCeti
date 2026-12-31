@@ -55,8 +55,13 @@ noncomputable def characterBaseChangeEquiv :
           (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)) :=
   (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
     hT.span_groupLike_algebraicClosure_eq_top φ).trans
-    (MulEquiv.toAdditive.symm (CommHopfAlgCat.additiveCharacterLinearEquiv
-      (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm).toAddEquiv)
+    ((CommHopfAlgCat.geometricCharacterMap
+      (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv).toMulEquiv
+        (CommHopfAlgCat.geometricCharacterMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).hom)
+        (by rw [← CommHopfAlgCat.geometricCharacterMap_comp, Iso.inv_hom_id,
+          CommHopfAlgCat.geometricCharacterMap_id])
+        (by rw [← CommHopfAlgCat.geometricCharacterMap_comp, Iso.hom_inv_id,
+          CommHopfAlgCat.geometricCharacterMap_id]))
 
 /-- The isomorphism between the characters of `T` and of `T_K` is that between the characters of `T`
 and of the base change of `T`, up to the identification of the base change of `T` with the closed
@@ -67,8 +72,7 @@ theorem characterBaseChangeEquiv_apply
       CommHopfAlgCat.geometricCharacterMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv
         (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
           hT.span_groupLike_algebraicClosure_eq_top φ χ) := by
-  rw [characterBaseChangeEquiv, MulEquiv.trans_apply]
-  simp [MulEquiv.toAdditive]
+  rw [characterBaseChangeEquiv, MulEquiv.trans_apply, MonoidHom.toMulEquiv_apply]
 
 /-- **The identification of the characters of `T` and of `T_K` is Galois equivariant**: an element
 `σ` of the absolute Galois group of `K` acts on the characters of `T_K` as its restriction along `φ`

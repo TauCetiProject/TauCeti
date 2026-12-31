@@ -75,9 +75,7 @@ theorem torusGaloisAction_baseChange_eq_one_of_mem_inertiaSubgroup {E : Type u} 
     exact mem_inertiaSubgroup_iff.mp hσ _ (M.le_maximalUnramifiedExtension (hM a))
   -- The structure map of the algebra structure just defined is `i`.
   have hi : algebraMap E (AlgebraicClosure F) a = i a := rfl
-  rw [hi, Field.absoluteGaloisGroup.smul_def, ContinuousMonoidHom.coe_toMonoidHom,
-    MonoidHom.coe_ofClass]
-  exact φ.injective h
+  simpa [hi, Field.absoluteGaloisGroup.smul_def] using φ.injective h
 
 /-- **Inertia acts trivially on the characters of the torus at almost all places**, for every
 embedding of the algebraic closures. -/
