@@ -37,7 +37,17 @@ In general, for every map `p` and every map over `Y` up to Moore paths, the dire
 under the fibration comparisons to the map of homotopy pullbacks which appends the paths
 (`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap_app_fibrationHomologyMap`). In particular
 it commutes with the maps to the homology of the total space `Z` itself
-(`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap_app_totalSpaceHomologyMap`).
+(`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap_app_totalSpaceHomologyMap`). After
+replacing the evaluation maps by the given maps `φ₀` and `φ₁`
+(`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`), every direct cocycle for a
+map `j` over `Y` induces the map of homotopy pullbacks of `j` itself, which does not mention the
+choices made in the data.
+
+When `1` is the only unit of `k`, the continuation cocycle of a direct map datum
+(`TauCeti.DGMorseRegionDatum.DirectMapDatum`) is a direct cocycle, so its morphism of DG Morse
+complexes is computed in the same way
+(`TauCeti.DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_homotopyPullbackHomologyMap`). This
+form can be used to compute direct limits.
 
 ## Outline of the proof
 
@@ -55,11 +65,20 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 * `IsDirectCocycle.homologyMap_continuationHom_fibrationHomologyMap`: every direct cocycle induces
   the map of homotopy pullbacks.
+* `IsDirectCocycle.homologyMap_continuationHom_homotopyPullbackHomologyMap`: the same, for the
+  comparisons with the homotopy pullbacks of the given maps.
 * `directHomologyMap_app_fibrationHomologyMap`: so does the direct map in homology.
 * `directHomologyMap_app_totalSpaceHomologyMap`: direct maps are compatible with the maps to the
   homology of `Z`.
 * `directHomologyMap_app_pullbackHomologyIso_hom`: the direct map of a map `g` over `Y` is the map
   `g × 1` of the total spaces of the pulled-back fibrations.
+
+In the namespace `TauCeti.DGMorseRegionDatum.DirectMapDatum`, when `1` is the only unit:
+
+* `homologyMap_hom_app_fibrationHomologyMap`: the morphism of a direct map datum induces the map of
+  homotopy pullbacks along its Morse–Smale map and its homotopy of evaluation maps.
+* `homologyMap_hom_app_homotopyPullbackHomologyMap`: the same, for the given maps, in terms of the
+  map and the homotopy along which the datum is given.
 
 ## References
 
@@ -75,7 +94,7 @@ noncomputable section
 open CategoryTheory HomologicalComplex Set
 open scoped ContDiff Manifold
 
-namespace TauCeti.DGMorseRegionDatum.CellChains
+namespace TauCeti.DGMorseRegionDatum
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
@@ -86,9 +105,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {k : Type} [CommRing k] {Y : Type} [TopologicalSpace Y] {y₀ : Y}
   {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y)}
   {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k}
-  [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]
-  {Γ₀ : D₀.CellChains} {Γ₁ : D₁.CellChains}
-  {Z : Type} [TopologicalSpace Z]
+  [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] {Z : Type} [TopologicalSpace Z]
+
+namespace CellChains
+
+variable {Γ₀ : D₀.CellChains} {Γ₁ : D₁.CellChains}
 
 /-! ### Direct maps and maps of homotopy pullbacks -/
 
@@ -97,6 +118,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 which `ν` induces on DG Morse homology in degree `-n`, with coefficients in the DG local system of a
 map `p : Z → Y`, corresponds to the map `(w, (z, γ)) ↦ (f w, (z, γ ⋆ τ w))` on the `n`-th homology
 of the homotopy pullbacks, where `τ w` are the paths of `f`. -/
+@[reassoc]
 theorem IsDirectCocycle.homologyMap_continuationHom_fibrationHomologyMap
     {f : MooreOverMap D₀.eval D₁.eval} {ν : ContinuationCocycle D₀.cocycle D₁.cocycle}
     (h : Γ₀.IsDirectCocycle Γ₁ f ν) (p : C(Z, Y)) (n : ℕ) :
@@ -114,6 +136,38 @@ theorem IsDirectCocycle.homologyMap_continuationHom_fibrationHomologyMap
     D₁.isAdapted D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale
     D₁.isMorseSmale D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level
     D₁.subset_closure_range_level D₀.eval_eq D₁.eval_eq Γ₀.cellChainSystem Γ₁.cellChainSystem p h n
+
+/-- **Direct cocycles induce the maps of homotopy pullbacks, for the given maps.** Let `ν` be a
+direct cocycle for the map between evaluation maps induced by a map `j` over `Y` from `φ₀` to `φ₁`.
+Under the comparisons of `D₀` and `D₁` for the maps `φ₀` and `φ₁`
+(`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`), the map which `ν` induces on
+DG Morse homology in degree `-n`, with coefficients in the DG local system of a map `p : Z → Y`,
+corresponds to the map which `j` induces on the `n`-th homology of the homotopy pullbacks. The
+evaluation maps of the data do not appear. -/
+@[reassoc]
+theorem IsDirectCocycle.homologyMap_continuationHom_homotopyPullbackHomologyMap
+    {j : MooreOverMap φ₀ φ₁} {ν : ContinuationCocycle D₀.cocycle D₁.cocycle}
+    (h : Γ₀.IsDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) ν) (p : C(Z, Y)) (n : ℕ) :
+    homologyMap (ν.continuationHom (fibrationLocalSystem k p y₀).isDGRightModule) (-n) ≫
+        Γ₁.homotopyPullbackHomologyMap p n =
+      Γ₀.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom (j.pullbackMap p))) n := by
+  -- Following the homotopy of `D₁` forwards and backwards can be left out.
+  have hj : ((MooreOverMap.ofTrack D₁.evalHomotopy.symm).comp (evalOverMap D₀ D₁ j)).Homotopic
+      (j.comp (.ofTrack D₀.evalHomotopy.symm)) := by
+    simpa only [evalOverMap_def, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using
+      (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
+        (j.comp (.ofTrack D₀.evalHomotopy.symm))
+  rw [homotopyPullbackHomologyMap_def, homotopyPullbackHomologyMap_def,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun, Category.assoc,
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap, ← MooreOverMap.pullbackMap_comp,
+    ← TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
+      (f := TopCat.ofHom _) (g := TopCat.ofHom _) (hj.pullbackMap p).some n,
+    MooreOverMap.pullbackMap_comp, ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap]
+  -- The sources of the two sides are written as twisted complexes and as DG Morse complexes, which
+  -- agree by `rfl`, so the square of `h` is supplied by `exact`.
+  exact h.homologyMap_continuationHom_fibrationHomologyMap_assoc p n _
 
 variable (h₁ : D₁.IsSublevelRegion) (j : MooreOverMap φ₀ φ₁) (p : C(Z, Y)) (n : ℕ)
 
@@ -160,22 +214,12 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom_comp_homologyMap_incl
           (TopCat.ofHom (MooreReplacementPullback.incl p φ₁))) n =
       (Γ₀.pullbackHomologyIso h₀ hp n).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom ((j.pullbackMap p).comp (MooreReplacementPullback.incl p φ₀)))) n := by
-  -- Following the homotopy of `D₁` forwards and backwards can be left out.
-  have h : ((MooreOverMap.ofTrack D₁.evalHomotopy.symm).comp (evalOverMap D₀ D₁ j)).Homotopic
-      (j.comp (.ofTrack D₀.evalHomotopy.symm)) := by
-    simpa only [evalOverMap_def, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using
-      (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
-        (j.comp (.ofTrack D₀.evalHomotopy.symm))
-  rw [pullbackHomologyIso_hom_comp_homologyMap_incl, homotopyPullbackHomologyMap_def,
-    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
-    directHomologyMap_app_fibrationHomologyMap_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    ← MooreOverMap.pullbackMap_comp, TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
-      (f := TopCat.ofHom _) (g := TopCat.ofHom _) (h.pullbackMap p).some n,
+  rw [pullbackHomologyIso_hom_comp_homologyMap_incl,
     ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homotopyPullbackHomologyMap_def,
-    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun, Category.assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap, MooreOverMap.pullbackMap_comp]
+    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc]
+  obtain ⟨ν, hν⟩ := Γ₀.exists_isDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) h₁
+  rw [hν.directHomologyMap_app h₁]
+  exact hν.homologyMap_continuationHom_homotopyPullbackHomologyMap p n
 
 /-- **Direct maps are maps of total spaces**, over every commutative ring. Let `g : W₀ → W₁` be a
 map of sublevel regions, `φ₁ : W₁ → Y` a map, `D₀` and `D₁` DG Morse data for `φ₁ ∘ g` and `φ₁`, and
@@ -198,4 +242,47 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom {g : C(W₀, W₁)}
 
 end Serre
 
-end TauCeti.DGMorseRegionDatum.CellChains
+end CellChains
+
+/-! ### Direct map data -/
+
+namespace DirectMapDatum
+
+variable [Subsingleton kˣ] {g : C(M, M')} {hg : MapsTo g W₀ W₁}
+  {Hj : φ₀.Homotopy (φ₁.comp (g.mapsToRestrict hg))} (T : D₀.DirectMapDatum D₁ Hj)
+  (p : C(Z, Y)) (n : ℕ)
+
+/-- **The direct map between DG Morse data and the map of homotopy pullbacks.** Under the fibration
+comparisons of `D₀` and `D₁`, for any cell chains `Γ₀` and `Γ₁` of the two data, the direct map of
+`T` on DG Morse homology in degree `-n`, with coefficients in the DG local system of a map
+`p : Z → Y`, corresponds to the map which the Morse–Smale map `ψ` of `T` and its homotopy `H` of
+evaluation maps induce on the `n`-th homology of the homotopy pullbacks,
+`(w, (z, γ)) ↦ (ψ w, (z, γ ⋆ H_w))`. -/
+@[reassoc]
+theorem homologyMap_hom_app_fibrationHomologyMap (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) :
+    homologyMap (T.hom.app (fibrationLocalSystem k p y₀)) (-n) ≫ Γ₁.fibrationHomologyMap p n =
+      Γ₀.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom ((MooreOverMap.ofHomotopy _ T.evalHomotopy).pullbackMap p))) n := by
+  rw [hom_app]
+  exact (T.isDirectCocycle Γ₀ Γ₁).homologyMap_continuationHom_fibrationHomologyMap p n
+
+/-- **The direct map between DG Morse data and the map of homotopy pullbacks, for the given maps.**
+Under the comparisons of `D₀` and `D₁` for the maps `φ₀` and `φ₁`
+(`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`), for any cell chains `Γ₀` and
+`Γ₁` of the two data, the direct map of `T` on DG Morse homology in degree `-n`, with coefficients
+in the DG local system of a map `p : Z → Y`, corresponds to the map
+`(w, (z, γ)) ↦ (g w, (z, γ ⋆ Hj_w))` on the `n`-th homology of the homotopy pullbacks. This map does
+not involve the evaluation maps or the Morse–Smale map of the data. -/
+@[reassoc]
+theorem homologyMap_hom_app_homotopyPullbackHomologyMap (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) :
+    homologyMap (T.hom.app (fibrationLocalSystem k p y₀)) (-n) ≫
+        Γ₁.homotopyPullbackHomologyMap p n =
+      Γ₀.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom ((MooreOverMap.ofHomotopy _ Hj).pullbackMap p))) n := by
+  rw [hom_app]
+  have h := (T.isDirectCocycle Γ₀ Γ₁).of_homotopic T.ofHomotopy_evalHomotopy_homotopic
+  exact h.homologyMap_continuationHom_homotopyPullbackHomologyMap p n
+
+end DirectMapDatum
+
+end TauCeti.DGMorseRegionDatum

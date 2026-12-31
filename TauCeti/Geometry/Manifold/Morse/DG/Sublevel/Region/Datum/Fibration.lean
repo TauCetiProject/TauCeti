@@ -29,7 +29,7 @@ does not record such chains. Over a ring whose only unit is `1` they exist, and 
 here (`TauCeti.DGMorseRegionDatum.latourCellChains`), for all maps `p` and all degrees at once. The
 comparisons for cell chains of different data carry the direct maps between data to maps of
 homotopy pullbacks, as is proved in the file
-`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration`.
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration`.
 
 ## Main definitions
 
