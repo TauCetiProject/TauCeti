@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Measure.Haar.Trim
 
 /-!
 # Radial functions with bounded support in polar coordinates
@@ -15,7 +16,8 @@ Let `E` be a nontrivial finite-dimensional real normed space of dimension `d` wi
 measure `μ`. If the profile `f : ℝ → ℝ≥0∞` vanishes almost everywhere beyond a radius `R`, the
 polar formula `TauCeti.lintegral_fun_norm_addHaar` for the integral of `x ↦ f ‖x‖` reduces to an
 integral over `(0, R]`. If moreover `r ^ (d - 1) f r` is there an integrable real function, this can
-be evaluated as an interval integral.
+be evaluated as an interval integral. The measure may be defined on a finer `σ`-algebra than the
+Borel one.
 
 ## Main results
 
@@ -32,7 +34,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [MeasurableSpace E] [OpensMeasurableSpace E] [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **The integral of a radial function with bounded support.** If `f : ℝ → ℝ≥0∞` vanishes almost
 everywhere beyond the radius `R`, and `q` is a real function that is integrable on `(0, R]` and
@@ -57,9 +59,14 @@ theorem lintegral_fun_norm_addHaar_of_ae_lt_eq_zero {f : ℝ → ℝ≥0∞} {R 
         ((ae_restrict_iff' measurableSet_Ioi).2 (hfR.mono fun r h hr ↦ (h hr).symm))⟩
     rw [Pi.div_apply, ← hr hr0, mul_comm, ENNReal.mul_div_cancel_right
       (ENNReal.ofReal_pos.2 (pow_pos hr0.1 _)).ne' ENNReal.ofReal_ne_top]
-  have hnorm : ∀ᵐ x ∂μ, f ‖x‖ = hfm.mk f ‖x‖ := by
+  -- Neither side changes when `μ` is restricted to the Borel sets.
+  have hm := OpensMeasurableSpace.borel_le (X := E)
+  have hμ := μ.isAddHaarMeasure_trim_borel
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have hnorm : ∀ᵐ x ∂μ.trim hm, f ‖x‖ = hfm.mk f ‖x‖ := by
     filter_upwards [quasiMeasurePreserving_norm.ae
-      ((ae_restrict_iff' measurableSet_Ioi).1 hfm.ae_eq_mk), μ.ae_ne 0] with x hx hx0
+      ((ae_restrict_iff' measurableSet_Ioi).1 hfm.ae_eq_mk), (μ.trim hm).ae_ne 0] with x hx hx0
       using hx (norm_pos_iff.2 hx0)
   have hout : ∫⁻ r in Ioi R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r = 0 :=
     (setLIntegral_congr_fun_ae measurableSet_Ioi
@@ -69,7 +76,9 @@ theorem lintegral_fun_norm_addHaar_of_ae_lt_eq_zero {f : ℝ → ℝ≥0∞} {R 
     rw [setLIntegral_congr_fun_ae measurableSet_Ioc hfq, intervalIntegral.integral_of_le hR]
     exact (ofReal_integral_eq_lintegral_ofReal hq'
       ((ae_restrict_iff' measurableSet_Ioc).2 hq0)).symm
-  rw [lintegral_congr_ae hnorm, lintegral_fun_norm_addHaar hfm.measurable_mk,
+  rw [← trim_measurableSet_eq hm measurableSet_ball,
+    ← lintegral_trim_ae hm ⟨_, hfm.measurable_mk.comp measurable_norm, hnorm⟩,
+    lintegral_congr_ae hnorm, lintegral_fun_norm_addHaar hfm.measurable_mk,
     ← lintegral_congr_ae (hfm.ae_eq_mk.mono fun r hr ↦ congrArg _ hr), ← Ioc_union_Ioi_eq_Ioi hR,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl), hin, hout, add_zero]
 
