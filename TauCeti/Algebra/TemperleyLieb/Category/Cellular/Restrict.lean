@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Gram
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Glue
-public import TauCeti.Combinatorics.PlanarMatching.InsertArc
+import TauCeti.Combinatorics.PlanarMatching.InsertArc
 
 /-!
 # Restriction of Temperley–Lieb Gram matrices
