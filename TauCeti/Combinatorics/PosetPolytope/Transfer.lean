@@ -20,7 +20,6 @@ import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Set.Basic
-import TauCeti.Order.Minimal
 import TauCeti.Topology.Order.Lattice
 
 /-!
@@ -54,6 +53,23 @@ For any relation `<` on `P`:
 
 * `TauCeti.continuous_posetTransfer`: for finite `P` the transfer map is continuous.
 
+For a preorder `P`:
+
+* `TauCeti.transfer_eq_self_of_isAntichain`: transfer is the identity when `P` is an antichain.
+* `TauCeti.transfer_apply_of_forall_eq_or_eq`: on a two-element chain `x < y`, transfer is
+  `(f x, f y - f x)`, once the value at `x` is nonnegative.
+
+For any partial order `P`:
+
+* `TauCeti.inverseTransfer_apply_of_isMin`: at a minimal element `x`,
+  `inverseTransfer g x = g x`.
+* `TauCeti.inverseTransfer_apply_of_Iio_eq_singleton`: if `x` is the only strict predecessor of
+  `y` and `0 ≤ g x`, then `inverseTransfer g y = g x + g y`.
+* `TauCeti.inverseTransfer_eq_self_of_isAntichain`: the inverse transfer is the identity when
+  `P` is an antichain.
+* `TauCeti.inverseTransfer_apply_of_forall_eq_or_eq`: on a two-element chain `x < y`, the inverse
+  transfer is partial summation, once the value at `x` is nonnegative.
+
 For a finite partial order `P`:
 
 * `TauCeti.inverseTransfer_eq_add`: the recursion
@@ -69,12 +85,6 @@ For a finite partial order `P`:
   `TauCeti.transfer_integral`, the transfer map matches the lattice points of the dilates of the
   two polytopes.
 * `TauCeti.continuous_inverseTransfer`: the inverse transfer map is continuous.
-* `TauCeti.transfer_eq_self_of_isAntichain`, `TauCeti.inverseTransfer_eq_self_of_isAntichain`:
-  both maps are the identity when `P` is an antichain.
-* `TauCeti.transfer_apply_of_forall_eq_or_eq`,
-  `TauCeti.inverseTransfer_apply_of_forall_eq_or_eq`: on a two-element chain `x < y`, transfer
-  is `(f x, f y - f x)` and its inverse is partial summation, once the value at `x` is
-  nonnegative.
 
 ## References
 
