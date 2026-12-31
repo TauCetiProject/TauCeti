@@ -157,6 +157,14 @@ theorem RingHom.FormallyEtale.kaehlerBasis_apply
     KaehlerDifferential.mvPolynomialBasis_apply, KaehlerDifferential.map_D, algebraMap_toAlgebra]
   simp
 
+/-- In the basis `(d (x i))ᵢ` given by formally étale coordinates, `d (x j)` has coordinate
+vector `Finsupp.single j 1`. -/
+@[simp]
+theorem RingHom.FormallyEtale.kaehlerBasis_repr_D
+    (hx : (aeval (R := k) x).toRingHom.FormallyEtale) (j : ι) :
+    hx.kaehlerBasis.repr (KaehlerDifferential.D k R (x j)) = Finsupp.single j 1 := by
+  rw [← hx.kaehlerBasis_apply, Module.Basis.repr_self]
+
 /-- In the basis `(d (x i))ᵢ` given by formally étale coordinates, the coordinates of the
 differential of `p (x)` are the partial derivatives `(∂ p / ∂ Xᵢ) (x)`. -/
 @[simp]
