@@ -681,6 +681,15 @@ def limOneToConeHomology {i j : ι} (hij : c.Rel i j) :
   (HomologicalComplex.homologyMap (hs.conePointUniqueUpToIso C.isLimitLimComplexCone).inv j).hom ∘ₗ
     C.limOneToHomology hC hij
 
+/-- The map `lim¹ Hᵢ(Cₙ) → Hⱼ(s.pt)` of a limit cone `s` is `ComplexTower.limOneToHomology`
+followed by the map induced by the comparison of the limit complex with `s.pt`. -/
+theorem limOneToConeHomology_def {i j : ι} (hij : c.Rel i j) :
+    C.limOneToConeHomology hs hC hij =
+      (HomologicalComplex.homologyMap
+        (hs.conePointUniqueUpToIso C.isLimitLimComplexCone).inv j).hom ∘ₗ
+          C.limOneToHomology hC hij :=
+  (rfl)
+
 /-- **Exactness of the Milnor sequence of a limit cone at `lim¹`.** For a tower whose shift is
 surjective in every degree, the map `lim¹ Hᵢ(Cₙ) → Hⱼ(s.pt)` is injective. -/
 theorem limOneToConeHomology_injective {i j : ι} (hij : c.Rel i j) :

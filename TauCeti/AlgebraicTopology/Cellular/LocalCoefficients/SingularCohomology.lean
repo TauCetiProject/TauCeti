@@ -153,7 +153,7 @@ theorem isIso_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k + 1 
   -- As `k + 2 ≤ j`, the tower of the `Hᵏ(skeletonLT C i; L)` is constant from `i = j` on, and the
   -- transitions in degree `k - 1` are surjective there.
   exact isIso_cohomologyPullback_ι_app_of_quasiIsoAt L (isEmbedding_skeletonCocone_ι_app C)
-    (fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK) k (j := j)
+    (fun _ hK _ ↦ exists_subset_range_skeletonCocone_ι_app C hK) k (j := j)
     (fun i hi ↦ by
       have h₁ := injective_transition_skeletonCocone C L (k := k) (j := i) (by lia)
       have h₂ := surjective_transition_skeletonCocone C L (k := k) (j := i) (by lia)
