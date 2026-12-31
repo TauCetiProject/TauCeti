@@ -192,19 +192,14 @@ theorem measure_le_abs_sum_le_of_isGibbs (hΦ : Φ.IsAdmissible ρ)
       (continuous_abs.measurable.comp (Finset.measurable_sum Λ hmeas))
   rw [← preimage_ofPred_eq (p := fun x : I → E ↦ t ≤ |∑ i ∈ Λ, h i x|) (f := Subtype.val),
     ← hμ.lintegral_kernel Λ (measurable_subtypeVal hA), ← lintegral_const]
-  have htransfer {p : (I → E) → Prop} (hp : ∀ᵐ ω ∂μ, p ω.val) :
-      ∀ᵐ ω ∂μ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω.val, p x := by
-    rw [← hμ.bind_kernel Λ] at hp
-    filter_upwards [Measure.ae_ae_of_ae_bind
-      ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable hp] with ω hω
-    rw [ae_iff, ← gibbsKernelWith_apply_preimage Γ hΦ Λ ω]
-    rw [gibbsSpecificationWith_kernel] at hω
-    exact hω
   refine lintegral_mono_ae ?_
   filter_upwards [(ae_ball_iff Λ.countable_toSet).2 (fun i hi ↦
-      htransfer (p := fun x ↦ |h i x| ≤ M) (hbdd i hi)),
-    (ae_ball_iff Λ.countable_toSet).2 (fun i hi ↦ htransfer
-      (p := fun x ↦ ∫ y, h i (update x i y) ∂Φ.singleSiteLaw ρ i x = 0) (hmean i hi))] with ω hb hm
+      ae_ae_gibbsDistributionWith_of_isGibbs Γ hμ Λ
+        (p := fun x ↦ |h i x| ≤ M) (hbdd i hi)),
+    (ae_ball_iff Λ.countable_toSet).2 (fun i hi ↦
+      ae_ae_gibbsDistributionWith_of_isGibbs Γ hμ Λ
+        (p := fun x ↦ ∫ y, h i (update x i y) ∂Φ.singleSiteLaw ρ i x = 0) (hmean i hi))]
+    with ω hb hm
   rw [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
   exact gibbsDistributionWith_le_abs_sum_le_of_integral_eq_zero ρ hΦ hΛ
     (fun i hi ↦ (hmeas i hi).aemeasurable) hloc hb hm ht
@@ -356,8 +351,8 @@ theorem tendstoInMeasure_codingAverage_inter (hΦ : Φ.IsAdmissible ρ) {C : Set
 
 /-- **The conditional weak law without centring.** Let `Φ` be an admissible nearest-neighbour
 potential and `μ` a finite Gibbs measure of `Φ`. Let `Λ_n` be finite sets of sites with `#Λ_n → ∞`,
-properly coloured by `col n` using a common finite set of colours. Let `f i` be uniformly bounded
-measurable functions of the spin at `i` and its neighbours. Then the averages over `Λ_n` of the
+properly coloured by `col n` using a common finite set of colours. Let `f i` be measurable functions
+of the spin at `i` and its neighbours, uniformly bounded `μ`-a.e. The averages over `Λ_n` of the
 differences between `f i` and its conditional mean `∫ f_i(y ω_{-i}) π_i(dy | ω)` tend to `0` in
 `μ`-measure. -/
 theorem tendstoInMeasure_average_sub_integral_singleSiteLaw {κ : Type*} [Finite κ]
@@ -367,19 +362,25 @@ theorem tendstoInMeasure_average_sub_integral_singleSiteLaw {κ : Type*} [Finite
     (hcard : Tendsto (fun n ↦ #(Λ n)) l atTop) {f : I → (I → E) → ℝ}
     (hmeas : ∀ n, ∀ i ∈ Λ n, Measurable (f i))
     (hloc : ∀ n, ∀ i ∈ Λ n, DependsOn (f i) (insert i (G.neighborSet i)))
-    (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ x, |f i x| ≤ M) {μ : Measure (⊤ : Subshift Γ I E)}
+    {μ : Measure (⊤ : Subshift Γ I E)}
+    (hbdd : ∀ n, ∀ i ∈ Λ n, ∀ᵐ ω ∂μ, |f i ω.val| ≤ M)
     [IsFiniteMeasure μ] (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) :
     TendstoInMeasure μ (fun n ω ↦ (#(Λ n) : ℝ)⁻¹ * ∑ i ∈ Λ n,
       (f i ω.val - ∫ y, f i (update ω.val i y) ∂Φ.singleSiteLaw ρ i ω.val)) l 0 := by
   have hprob (i : I) (ω : I → E) : IsProbabilityMeasure (Φ.singleSiteLaw ρ i ω) :=
     Φ.isProbabilityMeasure_singleSiteLaw ρ (hΦ.partitionFunctionWith_ne_zero _ _)
       (hΦ.partitionFunctionWith_ne_top _ _)
+  have hcond (n) (i) (hi : i ∈ Λ n) :
+      ∀ᵐ ω ∂μ, ∀ᵐ y ∂Φ.singleSiteLaw ρ i ω.val, |f i (update ω.val i y)| ≤ M := by
+    filter_upwards [ae_ae_gibbsDistributionWith_of_isGibbs Γ hμ {i}
+      (p := fun x ↦ |f i x| ≤ M) (hbdd n i hi)] with ω hω
+    rw [gibbsDistributionWith_singleton] at hω
+    exact ae_of_ae_map (measurable_update ω.val).aemeasurable hω
   refine tendstoInMeasure_average_of_coloring ρ Γ hΦ (M := M + M) col hcol hcard
     (h := fun i ω ↦ f i ω - ∫ y, f i (update ω i y) ∂Φ.singleSiteLaw ρ i ω)
     (fun n i hi ↦ (hmeas n i hi).sub (hΦ.stronglyMeasurable_integral_update_singleSiteLaw i
       (hmeas n i hi).stronglyMeasurable).measurable) (fun n i hi ω η h ↦ ?_)
-    (fun n i hi ↦ ae_of_all _ fun ⟨ω, _⟩ ↦ ?_)
-    (fun n i hi ↦ ae_of_all _ fun ⟨ω, _⟩ ↦ ?_) hμ
+    (fun n i hi ↦ ?_) (fun n i hi ↦ ?_) hμ
   · -- the conditional mean is local because the single-site law and `f i` are
     have hu (y : E) : f i (update ω i y) = f i (update η i y) :=
       hloc n i hi fun j hj ↦ by
@@ -388,13 +389,14 @@ theorem tendstoInMeasure_average_sub_integral_singleSiteLaw {κ : Type*} [Finite
         · simp only [update_of_ne hji, h j hj]
     simp only [hloc n i hi h, hu,
       singleSiteLaw_eq_of_eqOn_neighborSet ρ hnn i fun j hj ↦ h j (mem_insert_of_mem i hj)]
-  · have hint : |∫ y, f i (update ω i y) ∂Φ.singleSiteLaw ρ i ω| ≤ M := by
+  · filter_upwards [hbdd n i hi, hcond n i hi] with ⟨ω, _⟩ hb hy
+    have hint : |∫ y, f i (update ω i y) ∂Φ.singleSiteLaw ρ i ω| ≤ M := by
       simpa using norm_integral_le_of_norm_le_const (μ := Φ.singleSiteLaw ρ i ω)
-        (f := fun y ↦ f i (update ω i y)) (ae_of_all _ fun y ↦ hbdd n i hi (update ω i y))
-    exact (abs_sub _ _).trans (add_le_add (hbdd n i hi ω) hint)
-  · have hint : Integrable (fun y ↦ f i (update ω i y)) (Φ.singleSiteLaw ρ i ω) :=
-      .of_bound ((hmeas n i hi).comp (measurable_update ω)).aestronglyMeasurable M
-        (ae_of_all _ fun y ↦ hbdd n i hi (update ω i y))
+        (f := fun y ↦ f i (update ω i y)) hy
+    exact (abs_sub _ _).trans (add_le_add hb hint)
+  · filter_upwards [hcond n i hi] with ⟨ω, _⟩ hy
+    have hint : Integrable (fun y ↦ f i (update ω i y)) (Φ.singleSiteLaw ρ i ω) :=
+      .of_bound ((hmeas n i hi).comp (measurable_update ω)).aestronglyMeasurable M hy
     simp only [update_idem, singleSiteLaw_update_self]
     rw [integral_sub hint (integrable_const _), integral_const, probReal_univ, one_smul, sub_self]
 

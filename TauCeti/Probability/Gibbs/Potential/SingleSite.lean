@@ -335,11 +335,13 @@ theorem integral_integral_update_singleSiteLaw {F : Type*} [NormedAddCommGroup F
   exact (Measure.integral_bind_map hm.aemeasurable
     (ae_of_all _ fun x ↦ (measurable_update x).aemeasurable) (by rwa [hb])).symm
 
-/-- If the single-site laws at the sites of `Λ` are at least `c • ρ` for every boundary condition,
+/-- If the single-site laws in `Λ` are at least `c • ρ` a.e. under the Gibbs law in `Λ`,
 then for measurable nonnegative extended-real `f`, its integral under the Gibbs distribution
 in `Λ` is at least `c ^ #s` times that of its marginal over the spins in `s ⊆ Λ`. -/
 private theorem pow_mul_lintegral_lmarginal_le (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I} {c : ℝ≥0∞}
-    (hc : ∀ i ∈ Λ, ∀ x, c • ρ ≤ Φ.singleSiteLaw ρ i x) (ω : I → E) {f : (I → E) → ℝ≥0∞}
+    (ω : I → E)
+    (hc : ∀ i ∈ Λ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω, c • ρ ≤ Φ.singleSiteLaw ρ i x)
+    {f : (I → E) → ℝ≥0∞}
     (hf : Measurable f) {s : Finset I} (hs : s ⊆ Λ) :
     c ^ s.card * ∫⁻ x, (∫⋯∫⁻_s, f ∂fun _ ↦ ρ) x ∂Φ.gibbsDistributionWith ρ Λ ω ≤
       ∫⁻ x, f x ∂Φ.gibbsDistributionWith ρ Λ ω := by
@@ -354,16 +356,17 @@ private theorem pow_mul_lintegral_lmarginal_le (hΦ : Φ.IsAdmissible ρ) {Λ : 
     gcongr
     refine (lintegral_const_mul_le _ _).trans ?_
     rw [← lintegral_lintegral_update_singleSiteLaw hΦ hi ω hg.aemeasurable]
-    refine lintegral_mono fun x ↦ ?_
+    refine lintegral_mono_ae ((hc i hi).mono fun x hx ↦ ?_)
     rw [lmarginal_insert _ hf his, ← smul_eq_mul, ← lintegral_smul_measure]
-    exact lintegral_mono' (hc i hi x) le_rfl
+    exact lintegral_mono' hx le_rfl
 
 /-- **A product lower bound for the Gibbs distributions.** Let `Φ` be an admissible potential. If
-the single-site laws at the sites of `Λ` are at least `c • ρ` for every boundary condition, then
+the single-site laws at the sites of `Λ` are at least `c • ρ` a.e. under the Gibbs law in `Λ`, then
 the Gibbs distribution in `Λ` is at least `c ^ #Λ` times the image of `ρ^Λ` under
 `ζ ↦ ζ ω_{Λᶜ}`. -/
 theorem pow_smul_map_pi_le_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I}
-    {c : ℝ≥0∞} (hc : ∀ i ∈ Λ, ∀ x, c • ρ ≤ Φ.singleSiteLaw ρ i x) (ω : I → E) :
+    {c : ℝ≥0∞} (ω : I → E)
+    (hc : ∀ i ∈ Λ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω, c • ρ ≤ Φ.singleSiteLaw ρ i x) :
     c ^ Λ.card • (Measure.pi fun _ : Λ ↦ ρ).map (updateFinset ω Λ) ≤
       Φ.gibbsDistributionWith ρ Λ ω := by
   rcases Λ.eq_empty_or_nonempty with rfl | hΛ
@@ -377,7 +380,7 @@ theorem pow_smul_map_pi_le_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) {Λ 
     exact Measure.zero_le _
   refine Measure.le_iff.2 fun A hA ↦ ?_
   have hf : Measurable (A.indicator (1 : (I → E) → ℝ≥0∞)) := measurable_one.indicator hA
-  have h := pow_mul_lintegral_lmarginal_le hΦ hc ω hf Finset.Subset.rfl
+  have h := pow_mul_lintegral_lmarginal_le hΦ ω hc hf Finset.Subset.rfl
   -- under the Gibbs distribution in `Λ` the marginal over `Λ` is constant
   have hconst : ∫⁻ x, (∫⋯∫⁻_Λ, A.indicator 1 ∂fun _ ↦ ρ) x ∂Φ.gibbsDistributionWith ρ Λ ω =
       (∫⋯∫⁻_Λ, A.indicator 1 ∂fun _ ↦ ρ) ω := by
@@ -395,39 +398,32 @@ theorem pow_smul_map_pi_le_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) {Λ 
 
 /-- **A product lower bound for the spins at finitely many sites.** Let `Φ` be an admissible
 potential and let `nb : κ → I` enumerate finitely many sites without repetition. If the single-site
-laws at these sites are at least `c • ρ` for every boundary condition, then the Gibbs distribution
+laws at these sites are at least `c • ρ` a.e. under the block Gibbs law, then the Gibbs law
 in the set of these sites gives the spins there a joint law of at least `c ^ #κ • ρ^κ`. The set `A`
 need not be measurable. -/
 theorem pow_card_mul_pi_le_gibbsDistributionWith_image {κ : Type*} [Fintype κ]
     (hΦ : Φ.IsAdmissible ρ) {nb : κ → I} (hnb : Injective nb) {c : ℝ≥0∞}
-    (hc : ∀ k x, c • ρ ≤ Φ.singleSiteLaw ρ (nb k) x) (ω : I → E) (A : Set (κ → E)) :
+    (ω : I → E) (hc : ∀ k, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ (Finset.univ.image nb) ω,
+      c • ρ ≤ Φ.singleSiteLaw ρ (nb k) x) (A : Set (κ → E)) :
     c ^ Fintype.card κ * (Measure.pi fun _ : κ ↦ ρ) A ≤
       Φ.gibbsDistributionWith ρ (Finset.univ.image nb) ω {x | (fun k ↦ x (nb k)) ∈ A} := by
-  rcases isEmpty_or_nonempty κ with _ | ⟨⟨k₀⟩⟩
-  · -- without sites `A` is empty or the whole space, and both sides are point masses
-    rw [Fintype.card_eq_zero, pow_zero, one_mul, Measure.pi_of_empty, Finset.univ_eq_empty,
-      Finset.image_empty, gibbsDistributionWith_empty]
-    rcases A.eq_empty_or_nonempty with rfl | hA
-    · simp
-    · simp [hA.eq_univ]
-  have := hΦ.sigmaFinite (nb k₀)
   set Λ : Finset I := Finset.univ.image nb
   have hmem (k : κ) : nb k ∈ Λ := Finset.mem_image_of_mem nb (Finset.mem_univ k)
   let e : κ ≃ Λ := (Equiv.ofInjective nb hnb).trans
     (Equiv.subtypeEquivRight fun _ ↦ mem_image_univ_iff_mem_range.symm)
-  have h := pow_smul_map_pi_le_gibbsDistributionWith hΦ (Λ := Λ) (c := c)
-    (fun i hi x ↦ by
+  have h := pow_smul_map_pi_le_gibbsDistributionWith hΦ (Λ := Λ) (c := c) ω
+    (fun i hi ↦ by
       obtain ⟨k, -, rfl⟩ := Finset.mem_image.1 hi
-      exact hc k x) ω {x | (fun k ↦ x (nb k)) ∈ A}
+      exact hc k) {x | (fun k ↦ x (nb k)) ∈ A}
   rw [_root_.smul_apply, smul_eq_mul, Finset.card_image_of_injective _ hnb, Finset.card_univ] at h
   refine le_trans ?_ h
   gcongr
   refine le_of_eq_of_le ?_ (Measure.le_map_apply measurable_updateFinset.aemeasurable _)
-  rw [← (measurePreserving_piCongrLeft (fun _ : Λ ↦ ρ) e).symm.measure_preimage_equiv A]
+  rw [← (TauCeti.measurePreserving_pi_comp_equiv (fun _ : Λ ↦ ρ) e).measure_preimage_emb
+    (MeasurableEquiv.piCongrLeft (fun _ : Λ ↦ E) e).symm.measurableEmbedding A]
   congr 1
   ext ζ
   simp only [mem_preimage, mem_ofPred_eq, updateFinset_apply_of_mem (hmem _)]
-  -- the inverse of `piCongrLeft` is, by definition, the composition with `e`
   rfl
 
 end FiniteVolume

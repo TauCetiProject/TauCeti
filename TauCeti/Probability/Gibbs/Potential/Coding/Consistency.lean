@@ -112,7 +112,7 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
       have hη (j : I) (hj : G.Adj i j) : ω j = η j := h j (mem_insert_of_mem i hj)
       simp only [h i (mem_insert i _), singleSiteDensity_eq_of_eqOn_neighborSet ρ hΦG i hη,
         singleSiteDensity_eq_of_eqOn_neighborSet ρ hΨG i hη])
-    (fun n i hi ω ↦ Real.abs_log_sub_log_le_log_of_mem_Icc hc
+    (fun n i hi ↦ ae_of_all _ fun ⟨ω, _⟩ ↦ Real.abs_log_sub_log_le_log_of_mem_Icc hc
       (hΦb i (hS hi) ω _) (hΨb i (hS hi) ω _)) hμ
   simpa only [singleSiteDensity_update_self, update_self, ← hΦ.toReal_klDiv_singleSiteLaw hΨ]
     using h
@@ -150,7 +150,9 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
       ∑ i ∈ D n with i ∈ S, (Real.log (Φ.singleSiteDensity ρ i ω.val (ω.val i)) -
         Real.log (Ψ.singleSiteDensity ρ i ω.val (ω.val i))) ≤ k - ε}) l (𝓝 0) := by
   classical
-  obtain ⟨A, hA, hA0, hAtop, t, ht, htm⟩ := exists_measurableSet_forall_le_of_lintegral_ne_zero hm0
+  obtain ⟨A, hA, hA0, hAtop, t, ht, htm⟩ :=
+    exists_measurableSet_forall_le_of_lintegral_ne_zero
+      (fun _ hs ↦ Measure.exists_subset_measure_lt_top hs) hm0
   have hρA : 0 < (Measure.pi fun _ : β ↦ ρ).real A := ENNReal.toReal_pos hA0.ne' hAtop.ne
   have hrt : 0 < r * t := mul_pos hr ht
   refine ⟨r * t * (b * (Measure.pi fun _ : β ↦ ρ).real A), by positivity, fun ε hε ↦ ?_⟩
@@ -337,6 +339,6 @@ theorem tendstoInMeasure_pseudoLikelihoodEstimator (hΘ : IsCompact Θ) (hθ₀ 
     (by simpa only [codingLogLik_univ] using hmax)
   rw [ENNReal.ofReal_pow hc.le]
   exact pow_card_mul_pi_le_gibbsDistributionWith_image (hadm θ₀ hθ₀) (hinj i hi)
-    (fun k ↦ hlaw (nb i k)) ω.val A
+    ω.val (fun k ↦ ae_of_all _ (hlaw (nb i k))) A
 
 end TauCeti.Potential

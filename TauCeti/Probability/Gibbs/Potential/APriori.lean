@@ -644,6 +644,19 @@ theorem isGibbs_gibbsSpecificationWith_iff [NeZero ρ] (hΦ : Φ.IsAdmissible ρ
   rw [Measure.bind_apply hA ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable]
   simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply]
 
+/-- A property holding almost everywhere for a Gibbs measure holds almost everywhere under
+the finite-volume Gibbs distribution for almost every boundary sampled from that measure. -/
+theorem ae_ae_gibbsDistributionWith_of_isGibbs [NeZero ρ] {hΦ : Φ.IsAdmissible ρ}
+    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    (Λ : Finset I) {p : (I → E) → Prop} (hp : ∀ᵐ ω ∂μ, p ω.val) :
+    ∀ᵐ ω ∂μ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω.val, p x := by
+  rw [← hμ.bind_kernel Λ] at hp
+  filter_upwards [Measure.ae_ae_of_ae_bind
+    ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable hp] with ω hω
+  rw [ae_iff, ← gibbsKernelWith_apply_preimage Γ hΦ Λ ω]
+  rw [gibbsSpecificationWith_kernel] at hω
+  exact hω
+
 /-- **Agreement with finite spins: the Gibbs kernels.** For a finite spin space with counting
 measure, the Gibbs kernels of an absolutely summable potential are the finite-spin kernels
 `TauCeti.Potential.gibbsKernel`. -/

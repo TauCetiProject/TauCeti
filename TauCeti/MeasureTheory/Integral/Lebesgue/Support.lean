@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
+import TauCeti.MeasureTheory.Function.AEEqOfSuperlevel
+
 /-!
 # Lower integrals of functions controlled on their support
 
@@ -20,7 +22,7 @@ For a zero or probability measure, a function with positive lower Lebesgue integ
 has a zero set of mass strictly less than one. In particular, no zero of the function
 can carry all the mass. No measurability assumption on the function is needed.
 
-For a σ-finite measure, a function with nonzero lower integral is bounded below by a positive
+For a semifinite measure, a function with nonzero lower integral is bounded below by a positive
 constant on a measurable set of positive finite measure
 (`MeasureTheory.exists_measurableSet_forall_le_of_lintegral_ne_zero`), again without a measurability
 assumption.
@@ -78,25 +80,23 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory
 
-/-- For a σ-finite measure `μ`, a function with nonzero lower Lebesgue integral is at least some
+/-- For a semifinite measure `μ`, a function with nonzero lower Lebesgue integral is at least some
 constant `t > 0` on a measurable set of positive finite measure. The function need not be
 measurable. -/
 theorem exists_measurableSet_forall_le_of_lintegral_ne_zero {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} [SigmaFinite μ] {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
+    {μ : Measure α} (hμ : ∀ s, MeasurableSet s → 0 < μ s →
+      ∃ t, MeasurableSet t ∧ t ⊆ s ∧ 0 < μ t ∧ μ t < ∞)
+    {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
     ∃ s, MeasurableSet s ∧ 0 < μ s ∧ μ s < ∞ ∧ ∃ t : ℝ≥0, 0 < t ∧ ∀ x ∈ s, t ≤ f x := by
   obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
-  have hsupp : μ (⋃ n : ℕ, {x | ((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) ≤ g x}) ≠ 0 := fun h ↦ hf <| by
-    rw [hfg, lintegral_eq_zero_iff hg]
-    refine measure_mono_null (fun x hx ↦ ?_) h
-    obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx
-    refine Set.mem_iUnion.2 ⟨n, le_trans ?_ hn.le⟩
-    rw [ENNReal.coe_inv (by positivity)]
-    gcongr
-    simp
-  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null hsupp
-  obtain ⟨s, hs, hsn, hpos, hlt⟩ :=
-    Measure.exists_subset_measure_lt_top (measurableSet_le measurable_const hg) hn
-  exact ⟨s, hs, hpos, hlt, (n + 1 : ℝ≥0)⁻¹, by positivity, fun x hx ↦ (hsn hx).trans (hgf x)⟩
+  rw [hfg, Ne, lintegral_eq_zero_iff hg,
+    TauCeti.ae_eq_zero_iff_forall_measure_lt_eNorm_eq_zero] at hf
+  push Not at hf
+  obtain ⟨t, ht, hpos⟩ := hf
+  simp only [eNorm_eq_self] at hpos
+  obtain ⟨s, hs, hsub, hspos, hlt⟩ :=
+    hμ _ (measurableSet_lt measurable_const hg) (pos_of_ne_zero hpos)
+  exact ⟨s, hs, hspos, hlt, t, ht, fun x hx ↦ (hsub hx).le.trans (hgf x)⟩
 
 /-- If `f` vanishes at `μ`-almost every point outside a set `s`, its set lower Lebesgue integral on
 `s` equals its ambient lower Lebesgue integral. Neither `f` nor `s` needs to be measurable. This is
