@@ -44,6 +44,18 @@ theorem inner_toEuclideanLin_eq_inner_conjTranspose (L : Matrix m n 𝕜)
     ⟪a, L.toEuclideanLin u⟫_𝕜 = ⟪Lᴴ.toEuclideanLin a, u⟫_𝕜 := by
   rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left]
 
+omit [DecidableEq m] in
+/-- In the inner product with the image under `S * A * T`, move `S` to the first vector as its
+conjugate transpose and apply `T` to the second vector. -/
+theorem inner_toEuclideanLin_mul_mul {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p]
+    [DecidableEq q] (S : Matrix p m 𝕜) (A : Matrix m n 𝕜) (T : Matrix n q 𝕜)
+    (u : EuclideanSpace 𝕜 q) (v : EuclideanSpace 𝕜 p) :
+    ⟪v, (S * A * T).toEuclideanLin u⟫_𝕜 =
+      ⟪Sᴴ.toEuclideanLin v, A.toEuclideanLin (T.toEuclideanLin u)⟫_𝕜 := by
+  classical
+  simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+  exact S.inner_toEuclideanLin_eq_inner_conjTranspose _ _
+
 /-- A real matrix `L` moves across the inner product of Euclidean space as its transpose:
 `⟪a, L u⟫ = ⟪Lᵀ a, u⟫`. -/
 theorem inner_toEuclideanLin_eq_inner_transpose (L : Matrix m n ℝ)

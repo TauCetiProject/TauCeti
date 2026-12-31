@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 
 /-!
@@ -21,11 +22,11 @@ actual character lattice, including for proper sublattices of the full weight la
 maps. Injectivity supplies uniqueness of factors in its image; no assertion that the image
 is open, or that Weyl translates cover the group scheme, is made.
 
-The proof uses the opposite-intersection theorems from
-`TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite` and `Subgroup.mul_injective_of_disjoint`.
-Those intersections follow from the triangularity of the root subgroups in a height-ordered
-weight basis. The coordinate weights span the actual character lattice, making its torus
-parametrization faithful even over nonreduced rings, as proved by
+The proof uses `ChevalleyDatum.negativePoints_mul_diagonal_mul_positivePoints_inj` from
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks`, the uniqueness of the factors around
+any invertible diagonal matrix. It follows from the triangularity of the root subgroups in a
+height-ordered weight basis. The coordinate weights span the actual character lattice, making its
+torus parametrization faithful even over nonreduced rings, as proved by
 `ChevalleyDatum.torusPoints_injective` in
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic`.
 
@@ -62,24 +63,13 @@ theorem bigCellMul_apply
 parameter uniquely, over every commutative ring. -/
 theorem bigCellMul_injective : Function.Injective (D.bigCellMul A) := by
   rintro ⟨u, s, v⟩ ⟨u', s', v'⟩ h
-  have houter := Subgroup.mul_injective_of_disjoint
-    (disjoint_iff.mpr (D.negativePoints_inf_positivePoints_sup_range_torusPoints_eq_bot A))
-    (a₁ := (u, ⟨D.torusPoints A s * v.val,
-      Subgroup.mul_mem _ (Subgroup.mem_sup_right ⟨s, rfl⟩)
-        (Subgroup.mem_sup_left v.property)⟩))
-    (a₂ := (u', ⟨D.torusPoints A s' * v'.val,
-      Subgroup.mul_mem _ (Subgroup.mem_sup_right ⟨s', rfl⟩)
-        (Subgroup.mem_sup_left v'.property)⟩))
-    (by simpa only [bigCellMul_apply, mul_assoc] using h)
-  have hinner := Subgroup.mul_injective_of_disjoint
-    (disjoint_iff.mpr (D.positivePoints_inf_range_torusPoints_eq_bot A)).symm
-    (a₁ := (⟨D.torusPoints A s, ⟨s, rfl⟩⟩, v))
-    (a₂ := (⟨D.torusPoints A s', ⟨s', rfl⟩⟩, v'))
-    (congrArg (fun x => x.2.val) houter)
-  have hu := congrArg Prod.fst houter
-  have hs := D.torusPoints_injective A (congrArg (fun x => x.1.val) hinner)
-  have hv := congrArg Prod.snd hinner
-  exact Prod.ext hu (Prod.ext hs hv)
+  have h := congrArg Subtype.val h
+  simp only [bigCellMul_apply, Subgroup.coe_mul, coe_torusPoints, kostantTorusMatrix_apply] at h
+  obtain ⟨hu, hs, hv⟩ := (D.negativePoints_mul_diagonal_mul_positivePoints_inj u.property
+    u'.property v.property v'.property).mp h
+  refine Prod.ext (Subtype.ext hu) (Prod.ext (D.torusPoints_injective A (Subtype.ext ?_))
+    (Subtype.ext hv))
+  rw [coe_torusPoints, coe_torusPoints, kostantTorusMatrix_apply, kostantTorusMatrix_apply, hs]
 
 /-- The identity factors multiply to the identity point. -/
 @[simp]

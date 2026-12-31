@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+public import TauCeti.Algebra.Category.Ring.Perfect
 public import Mathlib.CategoryTheory.Elements
 
 /-!
@@ -16,6 +17,9 @@ For a perfect algebra `A` over `B`, a map `A ⟶ D` of perfect `B`-algebras make
 (`TauCeti.CommAlgCat.perfectRestrictScalars`), this identifies the category of elements of the
 functor of points of `A` on perfect `B`-algebras with the category of perfect `A`-algebras.
 
+Forgetting the base altogether gives a functor from perfect `B`-algebras to perfect rings.
+
+* `TauCeti.CommAlgCat.perfectForgetToRing`: the perfect ring underlying a perfect algebra.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.perfectAlgToPoints`: a perfect `A`-algebra as a point of `A`.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.pointsEquivPerfectAlg`: the category of elements of the points
   of `A` is the category of perfect `A`-algebras.
@@ -30,9 +34,17 @@ Adapted from `New.Variety.hasUniversalPoints_restrictPerfectAlg` in
 
 public section
 
-universe u
+universe v u
 
 open CategoryTheory CategoryTheory.Functor
+
+/-- The functor from perfect `R`-algebras of characteristic `p` to perfect rings of characteristic
+`p` which forgets the `R`-algebra structure. An abbreviation, so that its values and maps unfold to
+the underlying rings and ring homomorphisms. -/
+noncomputable abbrev TauCeti.CommAlgCat.perfectForgetToRing (p : ℕ) (R : Type v) [CommRing R] :
+    PerfectFpAlgCat.{u} p R ⥤ (TauCeti.isPerfectFpAlgebra.{u} p).FullSubcategory :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}) fun S ↦
+    isPerfectFpAlgebra_iff.mpr (_root_.CommAlgCat.isPerfectFpAlgebra_iff.mp S.property)
 
 namespace TauCeti.CommAlgCat.PerfectFpAlgCat
 

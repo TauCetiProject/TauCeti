@@ -45,8 +45,12 @@ compact group; the determinant computes its order, for instance `r + 1` in type 
 
 * `RootPairing.Base.fundamentalCoweightBasis_repr`: the coordinates of a coweight are its pairings
   with the simple roots.
+* `RootPairing.Base.root'_fundamentalCoweightSum_univ`: every root takes its height as value at the
+  sum of all fundamental coweights.
 * `RootPairing.Base.mem_coweightLattice_iff`: integrality on the simple roots suffices for
   membership in the coweight lattice.
+* `RootPairing.Base.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis`: the simple coroots in
+  the basis of fundamental coweights.
 * `RootPairing.Base.relIndex_corootSpan_coweightLattice`: **the index of the coroot lattice in the
   coweight lattice is the absolute value of the determinant of the Cartan matrix.**
 * `RootPairing.Base.map_eq_zero_of_forall_root'_eq_zero`: an additive functional with integer values
@@ -161,6 +165,15 @@ theorem fundamentalCoweightSum_mem_dominantChamber [Preorder R] [ZeroLEOneClass 
 
 variable [CharZero R]
 
+/-- At the sum of all fundamental coweights every root takes its height as value. -/
+-- Not `@[simp]`: `Finset.univ_eq_attach` rewrites the index set first.
+theorem root'_fundamentalCoweightSum_univ (i : ι) :
+    P.root' i (b.fundamentalCoweightSum Finset.univ) = b.height i := by
+  classical
+  have h := b.apply_root_eq_height_zsmul (P.toLinearMap.flip (b.fundamentalCoweightSum Finset.univ))
+    (c := 1) (fun j hj ↦ by simpa using b.root'_fundamentalCoweightSum Finset.univ ⟨j, hj⟩) i
+  rwa [zsmul_one] at h
+
 /-- **The fundamental coweights form a `ℤ`-basis of the coweight lattice.** -/
 noncomputable def coweightLatticeBasis : Basis b.support ℤ P.coweightLattice :=
   Basis.mk
@@ -189,6 +202,17 @@ theorem coweightLatticeBasis_repr (x : P.coweightLattice) (i : b.support) :
   conv_rhs => rw [← b.coweightLatticeBasis.sum_repr x]
   classical
   simp [Finsupp.single_apply]
+
+omit [CharZero R] in
+/-- **The simple coroots in the fundamental coweights**: the coefficients of `αᵢ^∨` are the entries
+of the column of the Cartan matrix at `i`. -/
+theorem coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis [P.IsCrystallographic]
+    (i : b.support) :
+    P.coroot i = ∑ j, (b.cartanMatrix j i : R) • b.fundamentalCoweightBasis j := by
+  rw [← b.fundamentalCoweightBasis.sum_repr (P.coroot i)]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [b.fundamentalCoweightBasis_repr, root'_coroot_eq_pairing, ← P.algebraMap_pairingIn ℤ,
+    cartanMatrix, cartanMatrixIn_def, eq_intCast]
 
 /-- **The index of the coroot lattice in the coweight lattice is the absolute value of the
 determinant of the Cartan matrix**, `[P∨ : Q∨] = |det C|`, for a crystallographic root system

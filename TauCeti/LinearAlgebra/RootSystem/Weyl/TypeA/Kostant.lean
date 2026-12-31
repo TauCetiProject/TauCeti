@@ -131,9 +131,10 @@ theorem natCard_isMinimalCosetRep_inv_typeA {p : ℕ} (hp : p ≤ n + 1) :
   have hcount := natCard_perm_strictMonoOn_levels_mul_prod_factorial
     (twoBlockPartition (n + 1) p)
   have h₀ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 0} = p :=
-    (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_zero hp)
+    (Fintype.card_subtype _).symm.trans ((card_twoBlockPartition_zero (n + 1) p).trans
+      (min_eq_right hp))
   have h₁ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 1} = n + 1 - p :=
-    (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_one hp)
+    (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_one (n + 1) p)
   simp only [← isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition p)] at hcount
   rw [Fin.prod_univ_two, h₀, h₁, ← Nat.choose_mul_factorial_mul_factorial hp] at hcount
   rw [hequiv]

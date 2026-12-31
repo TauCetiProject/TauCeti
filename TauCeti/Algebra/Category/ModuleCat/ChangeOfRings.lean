@@ -126,7 +126,7 @@ compatibly with composition and with commuting squares
 `ModuleCat.ExtendScalars.map_comp_mapSemilinear_of_comm`). This is how a Frobenius on `M` extends
 along a homomorphism of rings with Frobenius lifts. For the identity of `M` it gives the change of
 coefficients `S ⊗_{R,f} M → T ⊗_{R,g ∘ f} M` along `g : S → T`
-(`ModuleCat.ExtendScalars.coeffMap`).
+(`ModuleCat.ExtendScalars.mapRingHom`).
 -/
 
 public section
@@ -349,6 +349,14 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
       (extendScalarsAlgebraMapIso M).hom ≫ ofHom (φ.hom.baseChange S) := by
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
+
+/-- Naturality of the scalar extension identification, evaluated on an element: the base change of
+`φ` corresponds to the extension of scalars of `φ`. -/
+theorem baseChange_extendScalarsAlgebraMapIso_hom_apply {M N : ModuleCat.{w} R} (φ : M ⟶ N)
+    (z : (extendScalars (algebraMap R S)).obj M) :
+    φ.hom.baseChange S ((extendScalarsAlgebraMapIso M).hom z) =
+      (extendScalarsAlgebraMapIso N).hom ((extendScalars (algebraMap R S)).map φ z) :=
+  (ConcreteCategory.congr_hom (extendScalarsAlgebraMapIso_hom_naturality φ) z).symm
 
 end AlgebraMap
 
@@ -721,12 +729,14 @@ theorem ExtendScalars.map_basis {M N : ModuleCat.{w} R} {α β : Type*} [Fintype
   simp only [ExtendScalars.basis_apply, ExtendScalars.map_oneTmul, hg, map_sum, map_smulₛₗ]
 
 /-- With `S` an `R`-algebra through `f`, the span of `1 ⊗ P` is the base change of `P`. -/
-private theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
+theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w} R}
     (P : Submodule R M) :
     letI := f.toAlgebra
     Submodule.span S (ExtendScalars.oneTmul f M '' P) = P.baseChange S := by
   let := f.toAlgebra
   rw [Submodule.baseChange_eq_span, Submodule.map_coe]
+  -- For `f.toAlgebra`, `(extendScalars f).obj M` is by definition `S ⊗[R] M`, and
+  -- `1 ⊗ₜ[R,f] m` is `1 ⊗ₜ[R] m`.
   exact congrArg _ (Set.image_congr fun m _ ↦ ExtendScalars.oneTmul_apply f M m)
 
 /-- For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars along `f` is the direct
@@ -938,30 +948,54 @@ theorem ExtendScalars.map_comp_mapSemilinear_of_comm {M' : ModuleCat.{w} R}
 
 end
 
-section CoeffMap
-
-variable {T : Type*} [CommRing T] (g : S →+* T) (M : ModuleCat.{w} R)
-
-/-- The map `S ⊗_{R,f} M → T ⊗_{R,g ∘ f} M`, `s ⊗ m ↦ g s ⊗ m`, induced by a ring homomorphism
-`g : S →+* T` of coefficients, semilinear along `g`. -/
-noncomputable def ExtendScalars.coeffMap :
-    (extendScalars f).obj M →ₛₗ[g] (extendScalars (g.comp f)).obj M :=
-  ExtendScalars.mapSemilinear f (σ := RingHom.id R) rfl LinearMap.id
-
-@[simp]
-theorem ExtendScalars.coeffMap_tmul (s : S) (m : M) :
-    ExtendScalars.coeffMap f g M (s ⊗ₜ[R,f] m) = g s ⊗ₜ[R,g.comp f] m :=
-  ExtendScalars.mapSemilinear_tmul _ _ s m
-
-@[simp]
-theorem ExtendScalars.coeffMap_oneTmul (m : M) :
-    ExtendScalars.coeffMap f g M (ExtendScalars.oneTmul f M m) =
-      ExtendScalars.oneTmul (g.comp f) M m :=
-  ExtendScalars.mapSemilinear_oneTmul _ _ m
-
-end CoeffMap
-
 end Semilinear
+
+namespace ExtendScalars
+
+variable {R S S' : Type*} [CommRing R] [CommRing S] [CommRing S']
+  {f : R →+* S} {f' : R →+* S'} {σ : S →+* S'} {M : ModuleCat.{w} R}
+
+variable (M) in
+/-- The change of the ring in an extension of scalars: the map `S ⊗_{R,f} M → S' ⊗_{R,f'} M`,
+`s ⊗ m ↦ σ s ⊗ m`, for `f' = σ ∘ f`. It is semilinear along `σ`. -/
+noncomputable def mapRingHom (σ : S →+* S') (h : σ.comp f = f') :
+    (extendScalars f).obj M →ₛₗ[σ] (extendScalars f').obj M :=
+  mapSemilinear f (σ := RingHom.id R) (h.trans (RingHom.comp_id f').symm) LinearMap.id
+
+/-- The change of the ring sends `1 ⊗ m` to `1 ⊗ m`. -/
+@[simp]
+theorem mapRingHom_oneTmul (h : σ.comp f = f') (m : M) :
+    mapRingHom M σ h (oneTmul f M m) = oneTmul f' M m :=
+  by simpa only [mapRingHom, LinearMap.id_apply] using
+    mapSemilinear_oneTmul (σ := RingHom.id R) (h.trans (RingHom.comp_id f').symm) LinearMap.id m
+
+/-- The change of the ring sends `s ⊗ m` to `σ s ⊗ m`. -/
+@[simp]
+theorem mapRingHom_tmul (h : σ.comp f = f') (s : S) (m : M) :
+    mapRingHom M σ h (s ⊗ₜ[R,f] m) = σ s ⊗ₜ[R,f'] m :=
+  by simpa only [mapRingHom, LinearMap.id_apply] using
+    mapSemilinear_tmul (σ := RingHom.id R) (h.trans (RingHom.comp_id f').symm) LinearMap.id s m
+
+/-- The change of the ring along the identity is the identity. -/
+@[simp]
+theorem mapRingHom_id (x : (extendScalars f).obj M) :
+    mapRingHom M (.id S) (RingHom.id_comp f) x = x :=
+  LinearMap.congr_fun (mapSemilinear_id (f := f) (M := M)) x
+
+/-- Two changes of the ring compose. The composite `τ ∘ σ` is a variable `υ`, because the maps along
+two equal homomorphisms have different types. -/
+theorem mapRingHom_mapRingHom {S'' : Type*} [CommRing S''] {τ : S' →+* S''} {υ : S →+* S''}
+    {f'' : R →+* S''} (hυ : τ.comp σ = υ) (h : σ.comp f = f') (h' : τ.comp f' = f'')
+    (x : (extendScalars f).obj M) :
+    mapRingHom M τ h' (mapRingHom M σ h x) =
+      mapRingHom M υ (by rw [← hυ, RingHom.comp_assoc, h, h']) x :=
+  haveI : RingHomCompTriple σ τ υ := ⟨hυ⟩
+  LinearMap.congr_fun (mapSemilinear_comp_mapSemilinear (M := M) (N := M) (P := M)
+    (σ := RingHom.id R) (τ := RingHom.id R) (ρ := RingHom.id R) (ρ' := υ)
+    (h.trans (RingHom.comp_id f').symm) LinearMap.id
+    (h'.trans (RingHom.comp_id f'').symm) LinearMap.id) x
+
+end ExtendScalars
 
 end ModuleCat
 

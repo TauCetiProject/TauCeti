@@ -45,6 +45,9 @@ In the namespace `TauCeti.AlgebraicGeometry.PointedPrestableFamily`:
   algebraically closed field, they are the conditions on the dual graph of the curve.
 * `isStable_reindex_equiv_iff` and `isSemistable_reindex_equiv_iff`: independence of the order of
   the markings.
+* `IsStable.of_reindex` and `IsSemistable.of_reindex`: a family which is stable, respectively
+  semistable, after forgetting some markings is itself stable, respectively semistable: adding
+  markings preserves both conditions.
 * `IsStable.isSemistable_reindex`: forgetting any one marking of a stable `(n + 1)`-pointed
   family leaves a semistable `n`-pointed family.
 * `IsStable.two_mul_finrank_cohomology_sub_two_add_pos` and
@@ -167,18 +170,33 @@ theorem isSemistable_reindex_equiv_iff (e : Fin m ≃ Fin n) :
     (P.reindex e.toEmbedding).IsSemistable ↔ P.IsSemistable :=
   forall₄_congr fun _ _ _ x ↦ by simp [reindex_pullback]
 
+variable {P} in
+/-- **Adding markings preserves stability.** A pointed prestable family which is stable after
+forgetting the markings outside the image of `e : Fin m ↪ Fin n` is stable. -/
+theorem IsStable.of_reindex {e : Fin m ↪ Fin n} (h : (P.reindex e).IsStable) : P.IsStable :=
+  (isStable_iff P).mpr fun Ω _ _ x ↦ by
+    have := (isStable_iff _).mp h Ω x
+    rw [reindex_pullback, dualGraph_reindex] at this
+    exact this.of_reindex e.injective
+
+variable {P} in
+/-- **Adding markings preserves semistability.** A pointed prestable family which is semistable
+after forgetting the markings outside the image of `e : Fin m ↪ Fin n` is semistable. -/
+theorem IsSemistable.of_reindex {e : Fin m ↪ Fin n} (h : (P.reindex e).IsSemistable) :
+    P.IsSemistable :=
+  (isSemistable_iff P).mpr fun Ω _ _ x ↦ by
+    have := (isSemistable_iff _).mp h Ω x
+    rw [reindex_pullback, dualGraph_reindex] at this
+    exact this.of_reindex e.injective
+
 /-- **Forgetting one marking of a stable pointed family leaves a semistable one**: if an
 `(n + 1)`-pointed prestable family is stable, its reindexing along any embedding
 `e : Fin n ↪ Fin (n + 1)`, which forgets the one marking not in the range of `e`, is
 semistable. -/
 theorem IsStable.isSemistable_reindex {P : PointedPrestableFamily S (n + 1)} (h : P.IsStable)
     (e : Fin n ↪ Fin (n + 1)) : (P.reindex e).IsSemistable := fun Ω _ _ x ↦ by
-  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair Fin.succ e (Fin.succ_injective n) e.injective
-  -- The equivalence `f` sends `some j` to the marking `e j`, and `none` to the forgotten one.
-  let f : Option (Fin n) ≃ Fin (n + 1) := (finSuccEquiv n).symm.trans σ
-  have hf : f ∘ some = e := funext fun j ↦ by simp [f, hσ]
-  rw [reindex_pullback, dualGraph_reindex, ← hf, ← DualGraph.reindex_reindex]
-  exact ((DualGraph.isStable_reindex_equiv_iff _ f).mpr (h Ω x)).isSemistable_reindex_some
+  rw [reindex_pullback, dualGraph_reindex]
+  exact (h Ω x).isSemistable_reindex_of_card_eq_succ e.injective (by simp)
 
 /-- **The numerical range of pointed stability.** A stable `n`-pointed prestable curve over a field
 `K` has `2g - 2 + n > 0`, where `g = dim_K H¹` of its structure sheaf is its arithmetic genus. -/

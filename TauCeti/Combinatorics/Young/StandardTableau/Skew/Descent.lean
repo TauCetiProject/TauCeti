@@ -51,6 +51,11 @@ with the two labels exchanged, has no descent.
 * `TauCeti.StandardYoungTableau.descents_transpose`, `TauCeti.standardDescentCount_transpose`: the
   case of a straight shape, and the resulting symmetry of the numbers of tableaux with given descent
   set.
+* `TauCeti.StandardYoungTableau.colLen_zero_le_card_descents_add_one`: a standard Young tableau has
+  at least as many descents as its shape has rows below the top one, by transposing the upper bound
+  `TauCeti.StandardYoungTableau.card_descents_add_rowLen_zero_le`.
+* `TauCeti.StandardYoungTableau.descents_eq_range_of_rowLen_zero_le_one`: a tableau with a single
+  column of `n` cells has the descents `0, …, n - 2`.
 
 ## References
 
@@ -301,6 +306,28 @@ theorem StandardYoungTableau.descents_transpose {μ : YoungDiagram} (T : Standar
   rw [StandardYoungTableau.mem_descents_iff_exists_cells,
     SkewStandardYoungTableau.mem_descents_iff_exists_cells]
   simp
+
+/-- A standard Young tableau with `n` cells and at most one column has the descents
+`0, …, n - 2`. -/
+theorem StandardYoungTableau.descents_eq_range_of_rowLen_zero_le_one {μ : YoungDiagram}
+    (T : StandardYoungTableau μ) (hμ : μ.rowLen 0 ≤ 1) :
+    T.descents = Finset.range (μ.card - 1) := by
+  have h := T.transpose.descents_eq_empty_of_colLen_zero_le_one
+    (by rwa [YoungDiagram.colLen_transpose])
+  rw [StandardYoungTableau.descents_transpose, Finset.sdiff_eq_empty_iff_subset] at h
+  exact T.descents_subset_range.antisymm h
+
+/-- A standard Young tableau of shape `μ` has at least one descent for each row of `μ` below the
+top one. -/
+theorem StandardYoungTableau.colLen_zero_le_card_descents_add_one {μ : YoungDiagram}
+    (T : StandardYoungTableau μ) : μ.colLen 0 ≤ T.descents.card + 1 := by
+  have h := T.transpose.card_descents_add_rowLen_zero_le
+  rw [StandardYoungTableau.descents_transpose, YoungDiagram.rowLen_transpose,
+    YoungDiagram.card_transpose] at h
+  have hc := Finset.card_sdiff_add_card_eq_card T.descents_subset_range
+  rw [Finset.card_range] at hc
+  have := μ.colLen_le_card 0
+  omega
 
 /-- There are as many standard Young tableaux with `n` cells and descent set `S` as there are of the
 transposed shape with the complementary descent set in `{0, …, n - 2}`. -/

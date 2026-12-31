@@ -15,7 +15,8 @@ For a connection `c : ModuleConnection (KaehlerDifferential.D R A) M` and a hori
 `P : Submodule A M` such that `P.subtype.rTensor Ω[A⁄R]` is injective, the `p`-curvature of the
 restricted connection `c.restrict P hP h` is the restriction of `c.pCurvature p D` to `P`
 ([Kat70, Proposition 5.2]). The same holds for the kernel connection `hf.kerConnection hr hk` of a
-horizontal linear map `f`.
+horizontal linear map `f`. The restriction API follows the quotient model
+`pCurvature_quotient_mk` and `pCurvature_quotient_eq_zero_iff`.
 
 ## Main results
 
@@ -88,11 +89,12 @@ theorem IsHorizontal.pCurvature_kerConnection_eq_zero_iff {N : Type*} [AddCommGr
     (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
     (hf.kerConnection hr hk).pCurvature p D = 0 ↔
       ∀ m ∈ LinearMap.ker f, c.pCurvature p D m = 0 := by
-  refine ⟨fun h0 m hm ↦ ?_, fun h0 ↦ LinearMap.ext fun m ↦ Subtype.ext ?_⟩
-  · have := congrArg Subtype.val (LinearMap.congr_fun h0 ⟨m, hm⟩)
-    simpa only [coe_pCurvature_kerConnection, LinearMap.zero_apply,
-      ZeroMemClass.coe_zero] using this
-  · simpa only [coe_pCurvature_kerConnection, LinearMap.zero_apply,
-      ZeroMemClass.coe_zero] using h0 m m.property
+  have heq : hf.kerConnection hr hk =
+      c.restrict (LinearMap.ker f) hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) :=
+    ((hf.eq_kerConnection_iff hr hk _).2
+      (isHorizontal_subtype_restrict hk (fun _ ↦ hf.apply_mem_range_rTensor_ker hr))).symm
+  rw [heq]
+  exact c.pCurvature_restrict_eq_zero_iff (LinearMap.ker f) hk
+    (fun _ ↦ hf.apply_mem_range_rTensor_ker hr) p D
 
 end TauCeti.ModuleConnection

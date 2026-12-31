@@ -48,7 +48,10 @@ stage the equivariant cohomology of `M` is a free module over the cohomology of 
 one generator in degree `2j` for each fixed point of index `2j`. For `k` the integers, lifted to
 the universe of `M`, this is integral equivariant formality. The isolation of the fixed points
 cannot be dropped: a trivial action on a symplectic two-torus has one fixed component, and `H¹` of
-the two-torus has rank two.
+the two-torus has rank two. Over a field of characteristic zero, if `T` acts through a continuous
+homomorphism to `G`, equivariant formality holds with no assumption on the fixed points, with lifts
+of any basis of `H^*(M; k)` (`exists_lerayHirsch_torusBorel_bijective_of_charZero`, in the
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`).
 
 The Borel construction only uses the continuous action of `(S¹)^ι`. The Hamiltonian action of `G`
 enters through the cohomology of `M`: freeness of `H_*(M; k)` and vanishing of `H^odd(M; k)` are

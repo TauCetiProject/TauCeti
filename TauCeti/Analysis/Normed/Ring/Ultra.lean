@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.Analysis.Normed.Field.UnitBall
 public import Mathlib.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
@@ -32,10 +33,11 @@ ball is an open subring. In an ultrametric seminormed ring, the product of two e
 within `B` of `1` (`0 ≤ B ≤ 1`) or strictly within `ε` of `1` (`0 < ε ≤ 1`) satisfies the same
 bound, and over a commutative ultrametric seminormed ring the same bound holds for finite
 `Finset.prod` products (see `TauCeti.Analysis.Normed.Ring.InfiniteProd.Ultra` for infinite
-products). A series `∑_{n ≥ 1} f(qⁿ w)` of terms bounded by their arguments is bounded by its
-first argument `q w`, and it depends on `w` in a `‖q‖`-Lipschitz way when its terms are
-`1`-Lipschitz. The rational functions `t / (1 - t)²`, `t / (1 - t)³` and `t² / (1 - t)³` are
-Lipschitz on the open unit ball of an ultrametric field.
+products). For `‖q‖ ≤ 1` and `‖q w‖ < 1`, a series `∑_{n ≥ 1} f(qⁿ w)` of terms bounded by their
+arguments is bounded by its first argument `q w`. When it converges and `f` is `1`-Lipschitz on the
+open unit ball, it depends on such `w` in a `‖q‖`-Lipschitz way. The rational functions
+`t / (1 - t)²`, `t / (1 - t)³` and `t² / (1 - t)³` are Lipschitz on the open unit ball of an
+ultrametric field.
 
 Integer casts have norm at most `‖1‖`, without requiring the seminorm to be normalized. For a
 power-multiplicative seminorm, every element integral over `ℤ` has norm at most one. When
@@ -102,11 +104,13 @@ nonzero terms.
   `TauCeti.norm_sq_div_one_sub_cube_sub_sq_div_one_sub_cube_le_max_mul`: on the open unit ball,
   `t ↦ t / (1 - t)³` is `1`-Lipschitz and `t ↦ t² / (1 - t)³` is Lipschitz with constant the
   larger of the two norms.
-* `TauCeti.norm_tsum_le_norm_mul`: a one-sided series `∑_{n ≥ 1} f(qⁿ w)` whose terms are bounded
-  by their arguments has norm at most `‖q w‖`; `TauCeti.norm_tsum_sub_tsum_le_norm_mul`: if the
-  terms are `1`-Lipschitz, two such series differ by at most `‖q (w - w')‖`;
-  `TauCeti.norm_tsum_sub_tsum_add_tsum_sub_tsum_le`: a series at `u` and a series at `u⁻¹` of
-  `1`-Lipschitz terms together depend on `u` in a `‖q‖`-Lipschitz way on the unit circle.
+* `TauCeti.norm_tsum_le_norm_mul`: for `‖q‖ ≤ 1` and `‖q w‖ < 1`, a one-sided series
+  `∑_{n ≥ 1} f(qⁿ w)` whose terms are bounded by their arguments has norm at most `‖q w‖`;
+  `TauCeti.norm_tsum_sub_tsum_le_norm_mul`: for `‖q‖ ≤ 1` and `‖q w‖, ‖q w'‖ < 1`, if the
+  terms are `1`-Lipschitz on the open unit ball, two such convergent series differ by at most
+  `‖q (w - w')‖`; `TauCeti.norm_tsum_sub_tsum_add_tsum_sub_tsum_le`: for `‖q‖ < 1`, a convergent
+  series at `u` and one at `u⁻¹`, of terms `1`-Lipschitz on the open unit ball, together depend on
+  `u` in a `‖q‖`-Lipschitz way on the unit circle.
 * `TauCeti.norm_div_one_sub_sq_sub_div_one_sub_sq_le`: the map `t ↦ t / (1 - t)²` is
   `1`-Lipschitz on the open unit ball of an ultrametric field;
   `TauCeti.norm_sub_le_of_eq_mul_div` is the estimate behind it.
@@ -118,14 +122,18 @@ nonzero terms.
   every `m`; `TauCeti.one_le_norm_one_add_inv_pow_mul_pow`: if `‖q‖ < 1` and `n < k`, then
   `1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖`.
 * `TauCeti.unitsBallSubgroup` and `TauCeti.mem_unitsBallSubgroup`: units near one.
+* `TauCeti.wildAutomorphisms`: the subgroup preserving all leading terms in an ultrametric
+  normed ring. Its elements preserve the norm and act by isometries.
+  For a normed division ring, membership is equivalent to the strict bound on
+  `‖b y / y - 1‖` for every `y ≠ 0`.
 * `TauCeti.norm_mul_sub_one_le` and `TauCeti.norm_mul_sub_one_lt`: binary multiplication bounds
   near `1` (closed for `0 ≤ B ≤ 1`, strict for `0 < ε ≤ 1`) over any ultrametric seminormed ring
   (without commutativity).
 * `TauCeti.norm_prod_sub_one_le` and `TauCeti.norm_prod_sub_one_lt`: over a commutative
   ultrametric seminormed ring, unordered `Finset.prod` products of elements within `B` of `1`
   (`0 ≤ B ≤ 1`) or strictly within `ε` of `1` (`0 < ε ≤ 1`) satisfy the same bound.
-* `TauCeti.norm_add_add_mul_le`: the group law `a + b + a b` keeps the closed ball of radius
-  `ε ≤ 1` about `0`.
+* `TauCeti.norm_add_add_mul_le`: the operation `(a, b) ↦ a + b + a b` keeps the closed ball of
+  radius `ε ≤ 1` about `0`.
 * `TauCeti.norm_zpow_sub_one_le_norm_sub_one`,
   `TauCeti.norm_eq_one_of_norm_sub_lt_norm_sub_one`, and `TauCeti.norm_one_sub_mul_eq`: integer
   powers of a unit-norm element satisfy `‖a ^ k - 1‖ ≤ ‖a - 1‖`, `‖a‖ = 1` and `‖a - b‖ < ‖b - 1‖`
@@ -283,7 +291,9 @@ theorem IsUltrametricDist.norm_le_one_of_sq_add_mul_eq {R : Type*} [SeminormedRi
 
 namespace TauCeti
 
-/-- A prime of norm less than one determines the norm of every nonzero natural number. -/
+/-- In an ultrametric seminormed ring with multiplicative seminorm and `‖1‖ = 1`, a prime `p` of
+norm less than one determines the norm of every nonzero natural number `m`:
+`‖m‖ = ‖p‖ ^ multiplicity p m`. -/
 theorem norm_natCast_eq_pow_multiplicity {C : Type*} [SeminormedRing C]
     [NormOneClass C] [NormMulClass C] [IsUltrametricDist C] {p : ℕ}
     (hp : p.Prime) (hpC : ‖(p : C)‖ < 1)
@@ -349,6 +359,14 @@ theorem Subring.coe_unitClosedBall :
 /-- The closed unit ball of an ultrametric seminormed ring is open. -/
 theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R) :=
   (IsUltrametricDist.closedBall_openAddSubgroup R one_pos).isOpen'
+
+/-- The closed unit ball of a complete ultrametric seminormed ring is complete. -/
+instance Subring.completeSpace_unitClosedBall [CompleteSpace R] :
+    CompleteSpace (Subring.unitClosedBall R) := by
+  have hclosed : IsClosed (Subring.unitClosedBall R : Set R) := by
+    rw [Subring.coe_unitClosedBall]
+    exact Metric.isClosed_closedBall
+  exact hclosed.completeSpace_coe
 
 end UnitClosedBall
 
@@ -773,8 +791,62 @@ theorem mem_unitsBallSubgroup {K : Type*} [SeminormedRing K] [IsUltrametricDist 
     u ∈ unitsBallSubgroup K hr₀ hr₁ ↔ ‖(u : K) - 1‖ < r :=
   Iff.rfl
 
-/-- In an ultrametric normed ring, the group law `a ⊕ b = a + b + a b` keeps the closed ball of
-radius `ε ≤ 1` about `0`, since `a ⊕ b = (1 + a) (1 + b) - 1`. -/
+/-- Ring automorphisms that preserve the leading term of every nonzero element. -/
+def wildAutomorphisms (C : Type*) [NormedRing C] [IsUltrametricDist C] :
+    Subgroup (C ≃+* C) where
+  carrier := {b | ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖}
+  one_mem' := by
+    intro y hy
+    rw [RingAut.one_apply, sub_self, norm_zero]
+    exact norm_pos_iff.mpr hy
+  mul_mem' := by
+    intro b c hb hc y hy
+    rw [RingAut.mul_apply, ← dist_eq_norm]
+    have hcy := hc y hy
+    have he := AddMonoidHomClass.norm_apply_of_norm_sub_lt c hc y
+    refine (dist_triangle_max (b (c y)) (c y) y).trans_lt ?_
+    rw [max_lt_iff, dist_eq_norm, dist_eq_norm]
+    refine ⟨?_, hcy⟩
+    rw [← he]
+    exact hb _ (c.map_ne_zero_iff.mpr hy)
+  inv_mem' := by
+    intro b hb y hy
+    rw [RingAut.inv_apply]
+    have hby := hb (b.symm y) (b.symm.map_ne_zero_iff.mpr hy)
+    rw [RingEquiv.apply_symm_apply] at hby
+    have he := AddMonoidHomClass.norm_apply_of_norm_sub_lt b hb (b.symm y)
+    rw [RingEquiv.apply_symm_apply] at he
+    rw [norm_sub_rev, he]
+    exact hby
+
+/-- The leading-term criterion for membership in the wild subgroup. -/
+@[simp]
+theorem mem_wildAutomorphisms_iff {C : Type*} [NormedRing C] [IsUltrametricDist C]
+    {b : C ≃+* C} : b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖ :=
+  Iff.rfl
+
+/-- A wild automorphism preserves the norm of every element. -/
+theorem norm_apply_of_mem_wildAutomorphisms {C : Type*} [NormedRing C] [IsUltrametricDist C]
+    {b : C ≃+* C} (hb : b ∈ wildAutomorphisms C) (y : C) : ‖b y‖ = ‖y‖ :=
+  AddMonoidHomClass.norm_apply_of_norm_sub_lt b (mem_wildAutomorphisms_iff.mp hb) y
+
+/-- A wild automorphism of an ultrametric normed ring is an isometry. -/
+theorem isometry_of_mem_wildAutomorphisms {C : Type*} [NormedRing C] [IsUltrametricDist C]
+    {b : C ≃+* C} (hb : b ∈ wildAutomorphisms C) : Isometry b := by
+  apply AddMonoidHomClass.isometry_of_norm
+  exact norm_apply_of_mem_wildAutomorphisms hb
+
+/-- The ratio criterion for membership in the wild subgroup. -/
+theorem mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one {C : Type*} [NormedDivisionRing C]
+    [IsUltrametricDist C] {b : C ≃+* C} :
+    b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y / y - 1‖ < 1 := by
+  rw [mem_wildAutomorphisms_iff]
+  refine forall_congr' fun y ↦ imp_congr_right fun hy ↦ ?_
+  rw [div_sub_one hy, norm_div, div_lt_one (norm_pos_iff.mpr hy)]
+
+/-- In an ultrametric seminormed ring, the operation `a ⊕ b = a + b + a b` of the multiplicative
+formal group law keeps the closed ball of radius `ε ≤ 1` about `0`, since
+`a ⊕ b = (1 + a) (1 + b) - 1`. For `ε = 1` this ball need not be a group: `-1` has no inverse. -/
 theorem norm_add_add_mul_le {R : Type*} [SeminormedRing R] [IsUltrametricDist R] {a b : R}
     {ε : ℝ} (hε : ε ≤ 1) (ha : ‖a‖ ≤ ε) (hb : ‖b‖ ≤ ε) : ‖a + b + a * b‖ ≤ ε := by
   have h := norm_mul_sub_one_le hε (a := 1 + a) (b := 1 + b) (by simpa using ha)

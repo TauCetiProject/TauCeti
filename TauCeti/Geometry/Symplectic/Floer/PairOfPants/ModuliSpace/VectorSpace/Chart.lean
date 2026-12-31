@@ -158,7 +158,6 @@ private theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_mem_floe
   exact ⟨_, fun _ ↦ .rfl, exists_openPartialHomeomorph_setOf_ae_floerConformal_of_finite_compl
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
     hJ.continuousOn hGc hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
-    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKs.of_le hle) hz)
     (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
     (contDiffOn_one_of_mem_floerPairsOfPants hw).continuousOn
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦

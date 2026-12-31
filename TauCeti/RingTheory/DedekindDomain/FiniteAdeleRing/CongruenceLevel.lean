@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -79,6 +80,9 @@ in `K(N)` for the product `N` of the distinct places `w i`. In particular the ma
   every `N` when `R` is not a field, `map_algebraMap_mem_principalLevel_iff`,
   `map_algebraMap_mem_level1_iff` and `map_algebraMap_mem_level0_iff` give the congruence
   conditions on the entries for the three levels.
+* `IsDedekindDomain.FiniteAdeleRing.map_algebraMap_mem_range_integralGL`: the diagonal image of
+  `GL_n(R)` lies in `GL_n(Ô)`; `IsDedekindDomain.FiniteAdeleRing.map_mapGL_mem_range_integralGL` is
+  the case of `SL_n(R)`, embedded through `GL_n(K)`.
 * `IsDedekindDomain.FiniteAdeleRing.neg_one_mem_principalLevel_of_two_mem`: if `2 ∈ N`, then
   `-1 ∈ K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.upperRightHom_mem_level1`,
@@ -473,6 +477,22 @@ theorem principalLevel_top : principalLevel K ι (⊤ : Ideal R) = (integralGL K
   refine congrArg _ (eq_top_iff.2 fun g _ ↦ ?_)
   rw [Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff, completedIdeal_top]
   exact fun _ _ ↦ Submodule.mem_top
+
+variable {ι} in
+/-- The diagonal image in `GL_n(𝔸_f)` of a matrix of `GL_n(R)` lies in `GL_n(Ô)`. -/
+theorem map_algebraMap_mem_range_integralGL (g : GL ι R) :
+    Matrix.GeneralLinearGroup.map (algebraMap R 𝔸ᶠ[R, K]) g ∈
+      (integralGL K ι (R := R)).range := by
+  rw [← principalLevel_top]
+  exact map_algebraMap_mem_principalLevel fun _ _ ↦ Submodule.mem_top
+
+variable {ι} in
+/-- The diagonal image in `GL_n(𝔸_f)` of a matrix of `SL_n(R)` lies in `GL_n(Ô)`. -/
+theorem map_mapGL_mem_range_integralGL (g : Matrix.SpecialLinearGroup ι R) :
+    Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) (Matrix.SpecialLinearGroup.mapGL K g) ∈
+      (integralGL K ι (R := R)).range := by
+  rw [Matrix.SpecialLinearGroup.map_mapGL, Matrix.SpecialLinearGroup.mapGL_eq_map_toGL]
+  exact map_algebraMap_mem_range_integralGL K g.toGL
 
 /-- At the zero ideal the principal level is trivial: `K(0) = {1}`. -/
 @[simp]

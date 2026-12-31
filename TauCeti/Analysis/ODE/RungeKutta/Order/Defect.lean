@@ -60,7 +60,9 @@ tree with `s + 1` vertices.
   satisfies the order conditions through `p ≤ 4` has order `p`.
 * `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_le_of_orderConditions`: for an explicit
   tableau with `c = A 𝟙` that satisfies the order conditions through `p ≤ 4`, and a field of
-  class `C^p` that is Lipschitz in the state, the global error of the method is `O(hmax ^ p)`.
+  class `C^p` that is Lipschitz in the state, one constant `C` bounds the defect by
+  `C h ^ (p + 1)` and the global error of the method by a Grönwall bound that is `O(hmax ^ p)`
+  when `y₀ = y a`.
 * `TauCeti.ButcherTableau.hasOrder_iff_hasLocalOrder`: for an explicit tableau the uniform and the
   local order coincide.
 * `TauCeti.ButcherTableau.HasOrder.treeConditions`: an explicit tableau of order `p` satisfies the
@@ -168,7 +170,8 @@ theorem exists_norm_oneStepDefect_le_of_orderConditions (hT : T.IsExplicit)
 
 /-- **Convergence of order `p`.** Let the explicit tableau satisfy `c = A 𝟙` and the order
 conditions through `p ≤ 4`, let `f` be of class `C^p` in `(t, y)` and `L`-Lipschitz in `y`, and let
-`y` solve `y' = f(t, y)` on `[a, b]`. Then there is a constant `C` such that, on every mesh from `a`
+`y` solve `y' = f(t, y)` on `[a, b]`. Then there is a constant `C` that bounds the defect of `y` by
+`C h ^ (p + 1)` for all steps `h ≥ 0` inside `[a, b]`, and such that, on every mesh from `a`
 inside `[a, b]` with steps in `[0, hmax]`, the numerical solution from `y₀` satisfies
 `‖y (t_n) - Y n‖ ≤ gronwallBound ‖y a - y₀‖ K (C hmax ^ p) (t_n - a)`, with the Lipschitz constant
 `K = T.explicitLipschitzConst L hmax` of the increment function. For `y₀ = y a` the
@@ -177,14 +180,16 @@ theorem exists_norm_sub_oneStepSeq_le_of_orderConditions (hT : T.IsExplicit)
     (hc : ∀ i, T.c i = ∑ j, T.A i j) (hp : p ≤ 4) (hord : T.OrderConditions p)
     (hf : ContDiff ℝ p (uncurry f)) {L : ℝ≥0} (hL : ∀ t, LipschitzWith L (f t))
     (hy : IsIntegralCurveOn y f (Icc a b)) :
-    ∃ C : ℝ, ∀ (y₀ : E) (hmax : ℝ) (N : ℕ) (h : ℕ → ℝ), (∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) →
-      meshNode a h N ≤ b → ∀ n ≤ N,
-        ‖y (meshNode a h n) - oneStepSeq (T.increment f) a h y₀ n‖ ≤
-          gronwallBound ‖y a - y₀‖ (T.explicitLipschitzConst L hmax) (C * hmax ^ p)
-            (meshNode a h n - a) := by
+    ∃ C : ℝ, (∀ t h, a ≤ t → 0 ≤ h → t + h ≤ b →
+        ‖oneStepDefect (T.increment f) y t h‖ ≤ C * h ^ (p + 1)) ∧
+      ∀ (y₀ : E) (hmax : ℝ) (N : ℕ) (h : ℕ → ℝ), (∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) →
+        meshNode a h N ≤ b → ∀ n ≤ N,
+          ‖y (meshNode a h n) - oneStepSeq (T.increment f) a h y₀ n‖ ≤
+            gronwallBound ‖y a - y₀‖ (T.explicitLipschitzConst L hmax) (C * hmax ^ p)
+              (meshNode a h n - a) := by
   obtain ⟨C, hC⟩ := exists_norm_oneStepDefect_le_of_orderConditions hT hc hp hord hf hy
-  exact ⟨C, fun y₀ hmax N h hh hb n hn ↦ norm_sub_oneStepSeq_increment_le_of_isExplicit hT hL y₀ hh
-    hb (fun t r ht hr _ hb ↦ hC t r ht hr hb) hn⟩
+  exact ⟨C, hC, fun y₀ hmax N h hh hb n hn ↦ norm_sub_oneStepSeq_increment_le_of_isExplicit hT hL
+    y₀ hh hb (fun t r ht hr _ hb ↦ hC t r ht hr hb) hn⟩
 
 end NormedSpace
 
