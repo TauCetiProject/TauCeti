@@ -76,6 +76,11 @@ theorem mathieuHillDet_def (a q : ℂ) (N : ℕ) :
           q / (a - 4 * (((i : ℤ) - N : ℤ) : ℂ) ^ 2) else 0)) :=
   (rfl)
 
+/-- The truncation at index zero consists of a single diagonal entry equal to one. -/
+@[simp]
+theorem mathieuHillDet_zero (a q : ℂ) : mathieuHillDet a q 0 = 1 := by
+  simp [mathieuHillDet_def]
+
 /-- The off-diagonal part of Hill's determinant for Mathieu's equation: the matrix on `ℤ × ℤ` with
 entries `-q / (a - 4m²)` at `(m, m ± 1)` and `0` elsewhere. For `a = 4m²` the row `m` is `0`. -/
 def mathieuHillMatrix (a q : ℂ) : Matrix ℤ ℤ ℂ :=
@@ -85,6 +90,23 @@ def mathieuHillMatrix (a q : ℂ) : Matrix ℤ ℤ ℂ :=
 theorem mathieuHillMatrix_apply (a q : ℂ) (m n : ℤ) : mathieuHillMatrix a q m n =
     if m = n + 1 ∨ n = m + 1 then -(q / (a - 4 * (m : ℂ) ^ 2)) else 0 :=
   (rfl)
+
+/-- The diagonal of the perturbation in Hill's determinant vanishes. -/
+@[simp]
+theorem mathieuHillMatrix_apply_diag (a q : ℂ) (m : ℤ) : mathieuHillMatrix a q m m = 0 := by
+  simp [mathieuHillMatrix_apply]
+
+/-- The entry immediately above the diagonal in row `m`. -/
+@[simp]
+theorem mathieuHillMatrix_apply_add_one (a q : ℂ) (m : ℤ) :
+    mathieuHillMatrix a q m (m + 1) = -(q / (a - 4 * (m : ℂ) ^ 2)) := by
+  simp [mathieuHillMatrix_apply]
+
+/-- The entry immediately below the diagonal in row `m`. -/
+@[simp]
+theorem mathieuHillMatrix_apply_sub_one (a q : ℂ) (m : ℤ) :
+    mathieuHillMatrix a q m (m - 1) = -(q / (a - 4 * (m : ℂ) ^ 2)) := by
+  simp [mathieuHillMatrix_apply]
 
 /-- **Hill's determinant for Mathieu's equation**, `D(a, q)`: the infinite determinant of
 `1 + mathieuHillMatrix a q`, defined as the sum of all principal minors of `mathieuHillMatrix a q`.
