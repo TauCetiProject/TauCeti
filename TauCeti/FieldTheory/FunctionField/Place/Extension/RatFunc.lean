@@ -29,6 +29,8 @@ the complement of the places above infinity.
   when it is divisible by `q`.
 * `TauCeti.Place.algebraMap_X_mem_integers_iff`: `x` is regular at a place exactly when the place
   does not lie above infinity.
+* `TauCeti.Place.algebraMap_mem_integers_of_X_notMem`: at a pole of `x`, every rational function
+  regular at infinity is regular.
 * `TauCeti.Place.forall_algebraMap_mem_integers_iff_restrict_ne_infty`: every element of a
   `k[x]`-algebra integral over `k[x]` is regular at a place exactly when the place does not lie
   above infinity.
@@ -68,6 +70,25 @@ above the place at infinity of `k(x)`. -/
 theorem algebraMap_X_mem_integers_iff (P : Place k F) :
     algebraMap (RatFunc k) F RatFunc.X ∈ P.integers ↔ P.restrict k (RatFunc k) ≠ infty k := by
   rw [ne_eq, ← X_notMem_integers_iff_eq_infty, not_not, mem_integers_restrict_iff]
+
+omit [Algebra.IsIntegral (RatFunc k) F] in
+/-- **Rational functions regular at infinity are regular at the poles of `x`**: at a place where
+`x` has a pole, the valuation of `k(x)` it induces is greater than one on `x`, so its valuation
+ring is that of the place at infinity of `k(x)`. No finiteness of `F / k(x)` is needed. -/
+theorem algebraMap_mem_integers_of_X_notMem {P : Place k F}
+    (hP : algebraMap (RatFunc k) F RatFunc.X ∉ P.integers) (c : (infty k).integers) :
+    algebraMap (RatFunc k) F c ∈ P.integers := by
+  let w := P.valuation.comap (algebraMap (RatFunc k) F)
+  have : w.IsTrivialOn k := ⟨fun a ha ↦ by
+    rw [Valuation.comap_apply, ← IsScalarTower.algebraMap_apply]
+    exact P.isTrivialOn.eq_one a ha⟩
+  have hw : w.valuationSubring = (infty k).integers :=
+    valuationSubring_eq_integers_infty_of_one_lt_valuation_X
+      (not_le.mp fun h ↦ hP (P.mem_integers_iff.mpr h))
+  have hc : (c : RatFunc k) ∈ w.valuationSubring := by
+    rw [hw]
+    exact c.property
+  exact P.mem_integers_iff.mpr hc
 
 /-- **The finite chart of a model integral over `k[x]`**: if `A` is a `k[x]`-algebra integral over
 `k[x]` mapping compatibly to a finite extension `F` of `k(x)`, every element of `A` is regular at a

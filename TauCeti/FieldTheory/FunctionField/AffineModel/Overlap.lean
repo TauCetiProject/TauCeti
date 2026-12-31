@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Basic
-public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+public import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Localization
 
 /-!
