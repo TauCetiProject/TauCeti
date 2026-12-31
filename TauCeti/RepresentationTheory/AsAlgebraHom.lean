@@ -63,6 +63,8 @@ the group algebra to the vanishing of the norm map.
   their centralizers by conjugation.
 * `Representation.commute_asAlgebraHom_of_forall_commute`: commuting with the monoid action
   propagates to the action of the monoid algebra.
+* `Representation.commute_of_mem_range_asAlgebraHom`: if two representations on the same module
+  commute, so do the images of the two monoid algebras.
 * `Representation.asAlgebraHom_domCongr`, `Representation.asAlgebraHom_mapDomain`, and
   `Representation.asAlgebraHom_eq_sum`: the action of a pushed-forward or transported element is
   the action through the pulled-back representation, and over a finite monoid the action of `x` is
@@ -181,6 +183,16 @@ theorem commute_asAlgebraHom_of_forall_commute (ρ : Representation k G V) {x : 
     exact h g
   · rw [← toSubmodule_range_asAlgebraHom ρ]
     exact ⟨a, rfl⟩
+
+/-- If the operators of two representations on the same module commute, then so do the elements of
+the images of the two monoid algebras. -/
+theorem commute_of_mem_range_asAlgebraHom {H : Type*} [Monoid H] {ρ : Representation k G V}
+    {σ : Representation k H V} (hcomm : ∀ g h, Commute (ρ g) (σ h)) {a b : Module.End k V}
+    (ha : a ∈ ρ.asAlgebraHom.range) (hb : b ∈ σ.asAlgebraHom.range) : Commute a b := by
+  obtain ⟨a, rfl⟩ := ha
+  obtain ⟨b, rfl⟩ := hb
+  exact σ.commute_asAlgebraHom_of_forall_commute (fun h ↦
+    (ρ.commute_asAlgebraHom_of_forall_commute (fun g ↦ (hcomm g h).symm) a).symm) b
 
 /-- An endomorphism centralizes the image of a representation's monoid-algebra action exactly
 when it commutes with every operator in the representation. -/
