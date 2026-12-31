@@ -24,7 +24,7 @@ equivalent, by the functor for `I = Unit`.
 * `CommHopfAlgCat.repFactorProjective R H i`: the representations of `G` as representations of the
   factor `i` of `G^I`. This functor is monoidal, additive and `R`-linear.
 * `CommHopfAlgCat.repFactorProjectiveCompPullback`: the pullback along a map of finite types
-  `f : I → J` carries the factor `i` to the factor `f i`.
+  `f : I → J` carries the factor `i` to the factor `f i`. The comparison is monoidal.
 
 ## Main results
 
@@ -85,6 +85,38 @@ theorem repFactorProjective_map_toLinearMap (i : I)
     ((repFactorProjective R H i).map g).hom.hom.toLinearMap = g.hom.hom.toLinearMap :=
   (rfl)
 
+/-- The unit map of the functor for a factor is that of corestriction. -/
+@[simp]
+theorem repFactorProjective_ε_hom (i : I) :
+    (Functor.LaxMonoidal.ε (repFactorProjective R H i)).hom =
+      Functor.LaxMonoidal.ε (corestrict (includeFactor R (fun _ : I ↦ H) i).hom.toCoalgHom) :=
+  BialgHom.corestrictProjective_ε_hom _
+
+/-- The inverse unit map of the functor for a factor is that of corestriction. -/
+@[simp]
+theorem repFactorProjective_η_hom (i : I) :
+    (Functor.OplaxMonoidal.η (repFactorProjective R H i)).hom =
+      Functor.OplaxMonoidal.η (corestrict (includeFactor R (fun _ : I ↦ H) i).hom.toCoalgHom) :=
+  BialgHom.corestrictProjective_η_hom _
+
+/-- The tensor map of the functor for a factor is that of corestriction. -/
+@[simp]
+theorem repFactorProjective_μ_hom (i : I)
+    (V W : (isProjective.{u, u, u} R H).FullSubcategory) :
+    (Functor.LaxMonoidal.μ (repFactorProjective R H i) V W).hom =
+      Functor.LaxMonoidal.μ (corestrict (includeFactor R (fun _ : I ↦ H) i).hom.toCoalgHom)
+        V.obj W.obj :=
+  BialgHom.corestrictProjective_μ_hom _ V W
+
+/-- The inverse tensor map of the functor for a factor is that of corestriction. -/
+@[simp]
+theorem repFactorProjective_δ_hom (i : I)
+    (V W : (isProjective.{u, u, u} R H).FullSubcategory) :
+    (Functor.OplaxMonoidal.δ (repFactorProjective R H i) V W).hom =
+      Functor.OplaxMonoidal.δ (corestrict (includeFactor R (fun _ : I ↦ H) i).hom.toCoalgHom)
+        V.obj W.obj :=
+  BialgHom.corestrictProjective_δ_hom _ V W
+
 /-- The pullback along `f : I → J` of functions on the factor `i` are functions on the factor
 `f i`. -/
 private theorem hom_reindex_comp_includeFactor (f : I → J) (i : I) :
@@ -108,19 +140,16 @@ modules. -/
 theorem repFactorProjectiveCompPullback_hom_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
     ((repFactorProjectiveCompPullback R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
+  have h₁ := (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_inv_app_hom
+    (includeFactor R (fun _ : I ↦ H) i).hom
+    (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V)).trans
+      (BialgHom.corestrictCompIso_inv_app_toLinearMap _ _ V.obj)
+  have h₂ := (congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_hom_app_hom
+    (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i)) V)).trans
+      (corestrictCongr_hom_app_toLinearMap _ V.obj)
   -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
-  refine (toLinearMap_comp _ _).trans ?_
-  exact (congrArg₂ LinearMap.comp
-    ((congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_hom_app_hom
-      (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i)) V)).trans
-        (corestrictCongr_hom_app_toLinearMap _ V.obj))
-    ((congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_inv_app_hom
-      (includeFactor R (fun _ : I ↦ H) i).hom
-      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V)).trans
-        (BialgHom.corestrictCompIso_inv_app_toLinearMap
-          (includeFactor R (fun _ : I ↦ H) i).hom
-          (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V.obj))).trans
-            (LinearMap.id_comp _)
+  exact (toLinearMap_comp _ _).trans
+    ((congrArg₂ LinearMap.comp h₂ h₁).trans (LinearMap.id_comp _))
 
 /-- The inverse of `repFactorProjectiveCompPullback` acts by the identity on the underlying
 modules. -/
@@ -128,18 +157,22 @@ modules. -/
 theorem repFactorProjectiveCompPullback_inv_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
     ((repFactorProjectiveCompPullback R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
-  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
-  refine (toLinearMap_comp _ _).trans ?_
-  exact (congrArg₂ LinearMap.comp
-    ((congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_hom_app_hom
-      (includeFactor R (fun _ : I ↦ H) i).hom
-      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V)).trans
-        (BialgHom.corestrictCompIso_hom_app_toLinearMap
-          (includeFactor R (fun _ : I ↦ H) i).hom
-          (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V.obj))
-    ((congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_inv_app_hom
-      (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i)) V)).trans
-        (corestrictCongr_inv_app_toLinearMap _ V.obj))).trans (LinearMap.id_comp _)
+  let e := (repFactorProjectiveCompPullback R H f i).app V
+  have h : e.inv.hom.hom.toLinearMap ∘ₗ e.hom.hom.hom.toLinearMap = LinearMap.id :=
+    (toLinearMap_comp e.hom.hom e.inv.hom).symm.trans <|
+      congrArg (·.hom.hom.toLinearMap) e.hom_inv_id
+  rw [Iso.app_hom, repFactorProjectiveCompPullback_hom_app_toLinearMap] at h
+  exact (LinearMap.comp_id _).symm.trans h
+
+/-- The comparison `repFactorProjectiveCompPullback` is monoidal. -/
+instance isMonoidal_repFactorProjectiveCompPullback_hom (f : I → J) (i : I) :
+    NatTrans.IsMonoidal (repFactorProjectiveCompPullback R H f i).hom :=
+  have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_comp_includeFactor R H f i)
+  inferInstanceAs (NatTrans.IsMonoidal
+    ((BialgHom.corestrictProjectiveCompIso (includeFactor R (fun _ : I ↦ H) i).hom
+        (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom).inv ≫
+      (corestrictProjectiveCongr
+        (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i))).hom))
 
 /-- **The representations of `G` are the representations of the first power of `G`.** A
 quasi-inverse is the restriction along the identity of `G`. -/

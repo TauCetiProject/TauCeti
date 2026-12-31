@@ -12,8 +12,9 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Preadditive.Telescope
 public import TauCeti.RepresentationTheory.Smooth.UnitProOrder
 import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Triangulated.Compact.Telescope
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
 # Trivial actions, extensions and homotopy colimits
@@ -102,9 +103,8 @@ theorem trivialOnSet_of_exact (f : M' ⟶ M) (q : M ⟶ M'')
     (h' : trivialOnSet C S M') (h'' : trivialOnSet C S M'') : trivialOnSet C S M :=
   trivialOnSet_iff.mpr fun g hg ↦ by
     obtain ⟨n, hn, hpow⟩ := hfin g hg
-    exact sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_isNilpotent
-      ⟨2, ρ_sub_one_sq_eq_zero f q hex (trivialOnSet_iff.mp h' g hg)
-        (trivialOnSet_iff.mp h'' g hg)⟩ hn (by rwa [add_sub_cancel])
+    exact IsNilpotent.eq_one_of_pow_eq_one ⟨2, ρ_sub_one_sq_eq_zero f q hex
+      (trivialOnSet_iff.mp h' g hg) (trivialOnSet_iff.mp h'' g hg)⟩ hn hpow
 
 end Preadditive
 
@@ -143,25 +143,19 @@ theorem trivialOnSet_of_distTriang_left (f : M' ⟶ M) (q : M ⟶ M'')
     (hT : Triangle.mk f.hom q.hom δ.hom ∈ distTriang C)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M'.V) ∧ M'.ρ g ^ n = 1)
     (h : trivialOnSet C S M) (h'' : trivialOnSet C S M'') : trivialOnSet C S M' :=
-  trivialOnSet_iff.mpr fun g hg ↦ by
-    obtain ⟨n, hn, hpow⟩ := hfin g hg
-    refine sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨2, ?_⟩ hn
-      (by rwa [add_sub_cancel])
-    -- The shift of `M'.ρ g - 1` factors through `δ`, and `δ` kills it.
-    have hf : (M'.ρ g - 1).asHom ≫ f.hom = 0 := by
-      simp [Preadditive.sub_comp, f.comm, trivialOnSet_iff.mp h g hg]
-    have hδ : δ.hom ≫ (M'.ρ g - 1).asHom⟦(1 : ℤ)⟧' = 0 := by
-      have := δ.comm g
-      rw [trivialOnSet_iff_asHom.mp h'' g hg, Category.id_comp,
-        Functor.mapAction_obj_ρ_apply_asHom] at this
-      simp [Preadditive.comp_sub, ← this]
-    obtain ⟨a, ha⟩ := Triangle.coyoneda_exact₁ _ hT ((M'.ρ g - 1).asHom⟦(1 : ℤ)⟧')
-      (by rw [Triangle.mk_mor₁, ← Functor.map_comp, hf, Functor.map_zero])
-    ext
-    refine (shiftFunctor C (1 : ℤ)).map_injective ?_
-    rw [sq, End.mul_asHom, Functor.map_comp, End.zero_asHom, Functor.map_zero]
-    nth_rw 1 [ha]
-    exact (Category.assoc _ _ _).trans ((congrArg (a ≫ ·) hδ).trans comp_zero)
+  -- After the shift, `M'` is the middle object of the triangle, rotated twice.
+  (trivialOnSet_mapAction_obj_iff (shiftFunctor C (1 : ℤ))).mp <|
+    trivialOnSet_of_exact δ (((shiftFunctor C (1 : ℤ)).mapAction G).map f)
+      (Triangle.coyoneda_exact₁ _ hT)
+      (fun g hg ↦ by
+        obtain ⟨n, hn, hpow⟩ := hfin g hg
+        let F := (shiftFunctor C (1 : ℤ)).mapEndRingHom M'.V
+        have hρ : (((shiftFunctor C (1 : ℤ)).mapAction G).obj M').ρ g = F (M'.ρ g) := by
+          ext
+          rw [Functor.mapAction_obj_ρ_apply_asHom, Functor.mapEndRingHom_apply_asHom]
+        exact ⟨n, map_natCast F n ▸ hn.map F, by rw [hρ, ← map_pow, hpow, map_one]⟩)
+      h'' (trivialOnSet_mapAction_obj _ h)
+
 /-- **A compact homotopy colimit of trivial actions is trivial.** Let `M` be a homotopy colimit of
 the underlying objects of a sequential diagram `D` of objects with an action, such that the
 morphisms `D.obj n ⟶ M` are equivariant. If `M` is compact and `S` acts trivially on each stage,

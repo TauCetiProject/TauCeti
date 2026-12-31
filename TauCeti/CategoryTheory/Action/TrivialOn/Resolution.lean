@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Action.TrivialOn.Extension
-import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
 # Trivial actions and resolutions
@@ -113,8 +113,8 @@ theorem trivialOnSet_of_resolution {M X : ℕ → Action C G} {i : ∀ n, (M (n 
       rw [Triangle.mk_mor₂]
       simp [Preadditive.comp_sub, ← (q n).comm, trivialOnSet_iff.mp (hX n) g hg]
     obtain ⟨b, c, h⟩ := exists_ρ_sub_one_pow_eq_comp δ hu m
-    refine sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨m, ?_⟩ hn
-      (by rwa [add_sub_cancel])
+    refine IsNilpotent.eq_one_of_pow_eq_one ⟨m, ?_⟩ hn hpow
     ext
     rw [h, hm b, zero_comp, End.zero_asHom]
+
 end Action

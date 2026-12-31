@@ -11,12 +11,12 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Data.Multiset.Filter
 import TauCeti.LinearAlgebra.FixedSubmodule.FiniteOrder
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
 # Determinants of finite-order maps
@@ -74,8 +74,7 @@ theorem eq_one_of_det_eq_one_of_pow_eq_one (f : V →ₗ[K] V) (W : Submodule K 
   have hunit : IsUnit (n : Module.End K V) := by
     rw [← map_natCast (algebraMap K (Module.End K V))]
     exact hn.isUnit.map _
-  exact sub_eq_zero.1 (TauCeti.eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨2, hsq⟩ hunit
-    (by simpa using hpow))
+  exact IsNilpotent.eq_one_of_pow_eq_one ⟨2, hsq⟩ hunit hpow
 
 open Module Polynomial
 

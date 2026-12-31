@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Factor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.TrivialOn.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.TrivialAction
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.EquivariantlyExact.TrivialAction
 
 /-!
 # Reduction of trivial actions to a tensor generator
@@ -26,7 +27,9 @@ of `P^I` on `T_V(A)` to a representation `U` of `G` with one leg, if `V` is a di
 sum of tensor powers of the representations `U_i` of the factors of `G^I`. Representations need not
 be completely reducible, and then there are too few such `V`. By exactness, the same holds for all
 `V` in the thick tensor hull. For one leg it holds for all `V` with a left resolution by such
-representations, if the values of `T` on the terms of the resolution are uniformly bounded.
+representations, if for a t-structure the values of `T` on the finite projective subrepresentations
+of the terms are uniformly bounded above and `T_V(A)` has no nonzero morphisms to sufficiently
+negative objects.
 
 ## Main results
 

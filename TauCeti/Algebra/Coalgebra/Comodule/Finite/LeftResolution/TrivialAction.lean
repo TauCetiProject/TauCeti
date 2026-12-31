@@ -5,47 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.EquivariantlyExact.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
-public import TauCeti.CategoryTheory.Action.TrivialOn.Extension
+public import TauCeti.CategoryTheory.Action.TrivialOn.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Map
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Syzygy
 import TauCeti.CategoryTheory.Action.TrivialOn.Resolution
 
 /-!
-# Trivial actions on the values of an exact functor on comodules
+# Trivial actions and left resolutions of comodules
 
-Let `F` be a functor from the finite projective comodules over a coalgebra to the objects of a
-triangulated category `C` with an action of a monoid `G`. It is equivariantly exact if it takes each
-exact sequence `0 → X → Y → Z → 0` to a distinguished triangle whose connecting morphism is also
-equivariant. This is what remains of a `G`-equivariant exact functor of stable `∞`-categories on
-the homotopy category of `C`. The value on an exact sequence is only required to have some
-equivariant connecting morphism: no choice of these morphisms and no naturality is part of the
-definition.
-
-Let `S` be a subset of `G` whose elements act on the values of `F` with finite orders which are
-invertible in the endomorphisms. This file studies the comodules `V` such that `S` acts trivially on
-`F V`. They form a thick class: the class is closed under extensions, kernels and cokernels, and not
-only under direct summands. It also contains `V` as soon as it contains the terms of a left
-resolution of `V`, provided that `F V` has no nonzero morphisms to sufficiently high shifts of the
-values of `F` on the kernels in the resolution. The resolution can be infinite, and it is not
-assumed that `F` commutes with a colimit of its truncations.
-
-## Main definitions
-
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact`: equivariantly exact functors.
+Let `F` be an equivariantly exact functor from the finite projective comodules over a coalgebra to
+the objects of a triangulated category with an action of a monoid `G`. Let `V` be a finite
+projective comodule, and let `S` be a subset of `G` whose elements act on `F V` with finite orders
+which are invertible in the endomorphisms. If `S` acts trivially on the values of `F` on the terms
+of a left resolution of `V`, then it acts trivially on `F V`, provided that for some `n` there are
+no nonzero morphisms from `F V` to `(F Z)⟦n + 1⟧`, for all finite projective subcomodules `Z` of the
+`n`-th term of the resolution. The proof uses this for the kernel in the `n`-th term. The resolution
+can be infinite, and it is not assumed that `F` commutes with a colimit of its truncations.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.isEquivariantlyExact_comp_singleFunctor`: an exact functor to the objects
-  with an action in an abelian category is equivariantly exact as a functor to the derived category.
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet`: the thick class.
 * `TauCeti.FGComoduleCat.IsEquivariantlyExact.trivialOnSet_of_isLeftResolution`: the criterion for
   left resolutions.
 * `TauCeti.FGComoduleCat.IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE`: the same,
-  where the condition on morphisms is replaced by a uniform bound for a t-structure.
+  where the condition on morphisms is replaced by a uniform upper bound for a t-structure on the
+  values of `F` on the finite projective subcomodules of the terms, and the vanishing of the
+  morphisms from `F V` to sufficiently negative objects.
 
 ## References
 
@@ -59,102 +46,12 @@ open CategoryTheory Limits Pretriangulated
 
 namespace TauCeti.FGComoduleCat
 
-universe u v w v'
+universe u v w
 
 variable {R : Type u} [CommRing R] {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D]
   {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {G : Type*} [Monoid G]
-
-/-- A functor `F` from finite projective comodules to objects of a triangulated category with an
-action of `G` is **equivariantly exact** if for each exact sequence `0 → X → Y → Z → 0` of comodules
-there is an equivariant morphism `F Z ⟶ (F X)⟦1⟧` which completes `F X ⟶ F Y ⟶ F Z` to a
-distinguished triangle. All these exact sequences split as sequences of modules. -/
-def IsEquivariantlyExact (F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G) : Prop :=
-  ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
-    IsLinearlySplitExact f.hom g.hom →
-      ∃ δ : F.obj Z ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj X),
-        Triangle.mk (F.map f).hom (F.map g).hom δ.hom ∈ distTriang C
-
-/-- The definition of `IsEquivariantlyExact`. -/
-theorem isEquivariantlyExact_iff
-    {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} :
-    IsEquivariantlyExact F ↔
-      ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
-        IsLinearlySplitExact f.hom g.hom →
-          ∃ δ : F.obj Z ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj X),
-            Triangle.mk (F.map f).hom (F.map g).hom δ.hom ∈ distTriang C :=
-  Iff.rfl
-
-/-- **Exact functors to abelian categories.** Let `F` be a functor to the objects of an abelian
-category with an action of `G`, which takes exact sequences of finite projective comodules to short
-exact sequences. Then its composite with the inclusion into the derived category is equivariantly
-exact. -/
-theorem isEquivariantlyExact_comp_singleFunctor {E : Type*} [Category* E] [Abelian E]
-    [HasDerivedCategory E] (F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action E G)
-    (hF : ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
-      IsLinearlySplitExact f.hom g.hom → ∃ h : (F.map f).hom ≫ (F.map g).hom = 0,
-        (ShortComplex.mk _ _ h).ShortExact) :
-    IsEquivariantlyExact (F ⋙ (DerivedCategory.singleFunctor E 0).mapAction G) := by
-  intro X Y Z f g hfg
-  obtain ⟨h, hS⟩ := hF f g hfg
-  refine ⟨⟨hS.singleδ, fun a ↦ ?_⟩, hS.singleTriangle_distinguished⟩
-  -- The connecting morphism is natural in the exact sequence, and `a` acts on the sequence.
-  let ρ : ShortComplex.mk _ _ h ⟶ ShortComplex.mk _ _ h :=
-    { τ₁ := ((F.obj X).ρ a).asHom
-      τ₂ := ((F.obj Y).ρ a).asHom
-      τ₃ := ((F.obj Z).ρ a).asHom
-      comm₁₂ := (F.map f).comm a
-      comm₂₃ := (F.map g).comm a }
-  have h₃ : (DerivedCategory.singleFunctor E 0).map ((F.obj Z).ρ a).asHom ≫ hS.singleδ =
-      hS.singleδ ≫ ((DerivedCategory.singleFunctor E 0).map ((F.obj X).ρ a).asHom)⟦(1 : ℤ)⟧' :=
-    (ShortComplex.ShortExact.singleTriangle.map hS hS ρ).comm₃.symm
-  exact (congrArg (· ≫ hS.singleδ) (Functor.mapAction_obj_ρ_apply_asHom ..)).trans <|
-    h₃.trans <| congrArg (hS.singleδ ≫ ·) <| Eq.symm <|
-      (Functor.mapAction_obj_ρ_apply_asHom ..).trans <|
-        congrArg (shiftFunctor _ (1 : ℤ)).map (Functor.mapAction_obj_ρ_apply_asHom ..)
-
-/-- Corestriction along a morphism of coalgebras, followed by an equivariantly exact functor, is
-equivariantly exact. -/
-theorem IsEquivariantlyExact.corestrict {D' : Type v'} [AddCommMonoid D'] [Module R D']
-    [Coalgebra R D'] {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G}
-    (hF : IsEquivariantlyExact F) (φ : D' →ₗc[R] D) :
-    IsEquivariantlyExact (φ.corestrictProjective ⋙ F) :=
-  fun _ _ _ f g h ↦
-    hF (φ.corestrictProjective.map f) (φ.corestrictProjective.map g) (h.corestrict φ)
-
-variable {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
-
-/-- **The class of the comodules with trivial action is thick.** Let `F` be equivariantly exact, and
-let each element of `S` act on each value of `F` with a finite order dividing an integer which is
-invertible in the endomorphisms. The finite projective comodules `V` such that `S` acts trivially on
-`F V` form a thick class. -/
-theorem IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet (hF : IsEquivariantlyExact F)
-    (hfin : ∀ V, ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End (F.obj V).V) ∧ (F.obj V).ρ g ^ n = 1) :
-    (((Action.trivialOnSet C S).inverseImage F).map (isProjective R D).ι).IsLinearlySplitThick where
-  prop_of_extension {X Y Z f g} h hX hZ := by
-    rw [ObjectProperty.prop_map_ι_iff] at hX hZ ⊢
-    obtain ⟨hX, hX'⟩ := hX
-    obtain ⟨hZ, hZ'⟩ := hZ
-    have hY := ObjectProperty.IsLinearlySplitThick.prop_of_extension h hX hZ
-    obtain ⟨δ, hT⟩ := hF (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (Z := ⟨Z, hZ⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk g) h
-    exact ⟨hY, Action.trivialOnSet_of_distTriang _ _ hT (hfin _) hX' hZ'⟩
-  prop_of_kernel {X Y Z f g} h hY hZ := by
-    rw [ObjectProperty.prop_map_ι_iff] at hY hZ ⊢
-    obtain ⟨hY, hY'⟩ := hY
-    obtain ⟨hZ, hZ'⟩ := hZ
-    have hX := ObjectProperty.IsLinearlySplitThick.prop_of_kernel h hY hZ
-    obtain ⟨δ, hT⟩ := hF (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (Z := ⟨Z, hZ⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk g) h
-    exact ⟨hX, Action.trivialOnSet_of_distTriang_left _ _ δ hT (hfin _) hY' hZ'⟩
-  prop_of_cokernel {X Y Z f g} h hX hY := by
-    rw [ObjectProperty.prop_map_ι_iff] at hX hY ⊢
-    obtain ⟨hX, hX'⟩ := hX
-    obtain ⟨hY, hY'⟩ := hY
-    have hZ := ObjectProperty.IsLinearlySplitThick.prop_of_cokernel h hX hY
-    obtain ⟨δ, hT⟩ := hF (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (Z := ⟨Z, hZ⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk g) h
-    exact ⟨hZ, Action.trivialOnSet_of_distTriang_right _ _ δ hT (hfin _) hX' hY'⟩
+  {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
 
 /-- **Left resolutions.** Let `F` be equivariantly exact, and let `K` be a left resolution of a
 finite projective comodule `V`, such that `S` acts trivially on the values of `F` on the terms of
@@ -171,6 +68,7 @@ theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : IsEquivarian
     (hconv : ∃ n : ℕ, ∀ (Z : (isProjective.{u, v, w} R D).FullSubcategory) (i : Z.obj ⟶ K.X n),
       Function.Injective i → ∀ f : (F.obj V).V ⟶ (F.obj Z).V⟦((n + 1 : ℕ) : ℤ)⟧, f = 0) :
     Action.trivialOnSet C S (F.obj V) := by
+  rw [isEquivariantlyExact_iff] at hF
   choose hKp hKt using fun n ↦ ObjectProperty.prop_map_ι_iff.mp (hK n)
   obtain ⟨Z, i, p, hZ, -, h₀, h₁⟩ := h.exists_syzygies hKp V.property
   obtain ⟨n, hn⟩ := hconv

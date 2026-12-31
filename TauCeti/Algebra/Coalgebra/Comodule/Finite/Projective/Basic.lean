@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
@@ -43,6 +44,8 @@ excursion data.
 
 * `TauCeti.FGComoduleCat.isProjective_eq_top`: over a semisimple ring the underlying module is
   always projective.
+* `TauCeti.FGComoduleCat.isProjective_baseChange_obj`: scalar extension preserves the comodules with
+  projective underlying module.
 * `TauCeti.FGComoduleCat.isMonoidal_isProjective`: the underlying module of the unit is projective,
   and a tensor product of comodules with projective underlying modules has the same property.
 * `TauCeti.FGComoduleCat.projective_tensorPow`: the tensor powers of a comodule with projective
@@ -108,6 +111,14 @@ instance isStableUnderRetracts_isProjective :
     have : Module.Projective R N := (isProjective_iff N).mp hN
     exact (isProjective_iff M).mpr <| .of_split r.i.hom.toLinearMap r.r.hom.toLinearMap <| by
       rw [← toLinearMap_comp, r.retract, toLinearMap_id]
+
+/-- Scalar extension sends finite projective comodules to finite projective comodules. -/
+theorem isProjective_baseChange_obj (A : Type x) [CommSemiring A] [Algebra R A]
+    {M : FGComoduleCat.{u, v, w} R C} (hM : isProjective R C M) :
+    isProjective A (A ⊗[R] C) ((baseChange R C A).obj M) :=
+  have : Module.Projective R M := (isProjective_iff M).mp hM
+  -- The module of `(baseChange R C A).obj M` is `A ⊗[R] M` by definition.
+  (isProjective_iff _).mpr (inferInstanceAs (Module.Projective A (A ⊗[R] M)))
 
 end Coalgebra
 

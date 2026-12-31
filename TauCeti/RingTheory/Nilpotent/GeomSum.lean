@@ -17,7 +17,8 @@ Let `x` be a unipotent element of a ring, that is, `x - 1` is nilpotent. Every p
 again unipotent, because `x ^ n - 1 = (∑ i < n, x ^ i) * (x - 1)` and the two factors commute.
 If moreover `n` is a unit, the geometric sum `∑ i < n, x ^ i` is a unit: it is `n` plus the
 nilpotent element `∑ i < n, (x ^ i - 1)`. Consequently `x ^ n - 1` is a unit multiple of `x - 1`,
-and a vector of a module is fixed by `x ^ n` exactly when it is fixed by `x`.
+and a vector of a module is fixed by `x ^ n` exactly when it is fixed by `x`. In particular
+`x ^ n = 1` only for `x = 1`.
 
 This is how a unipotent operator is detected from a power of it lying in a subgroup of index
 prime to the characteristic, for instance the square of an inertia element of a Galois group in
@@ -32,6 +33,8 @@ line.
 * `IsNilpotent.isNilpotent_pow_sub_one`: a power of a unipotent element is unipotent.
 * `IsNilpotent.isUnit_geom_sum`: the geometric sum `∑ i < n, x ^ i` of a unipotent `x` is a unit
   when `n` is a unit.
+* `IsNilpotent.eq_one_of_pow_eq_one`: if `x` is unipotent, `x ^ n = 1` and `n` is a unit, then
+  `x = 1`.
 * `IsNilpotent.pow_smul_eq_self_iff`: if `x` is unipotent and `n` is a unit, then `x ^ n` and `x`
   have the same fixed vectors.
 -/
@@ -61,6 +64,13 @@ theorem isUnit_geom_sum (hx : IsNilpotent (x - 1)) {n : ℕ} (hn : IsUnit (n : A
     simp [sum_sub_distrib]
   rw [heq]
   exact hnil.isUnit_add_left_of_commute hn (Nat.cast_commute n _).symm
+
+/-- **A unipotent element of invertible finite order is `1`.** If `x` is unipotent and `x ^ n = 1`
+for some `n` invertible in `A`, then `x = 1`. -/
+theorem eq_one_of_pow_eq_one (hx : IsNilpotent (x - 1)) {n : ℕ} (hn : IsUnit (n : A))
+    (h : x ^ n = 1) : x = 1 :=
+  sub_eq_zero.mp <| (hx.isUnit_geom_sum hn).mul_right_eq_zero.mp <| by
+    rw [geom_sum_mul, h, sub_self]
 
 /-- If `x` is unipotent and `n` is a unit, a vector is fixed by `x ^ n` exactly when it is fixed
 by `x`. -/

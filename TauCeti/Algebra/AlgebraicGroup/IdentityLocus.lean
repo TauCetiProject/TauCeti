@@ -11,9 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import Mathlib.RingTheory.Ideal.IdempotentFG
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.Coalgebra.Convolution.Ideal
-import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.RingTheory.Nilpotent.GeomSum
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -169,7 +169,7 @@ theorem isIdempotentElem_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ}
     rw [← map_one q.convPostcomp, ← map_add, ← map_pow, add_sub_cancel,
       ← AlgHom.toLinearMap_convPow, hg, AlgHom.toLinearMap_convOne]
   have h0 := Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.mp
-    (TauCeti.eq_zero_of_one_add_pow_eq_one_of_isNilpotent ⟨2, hsq⟩ hu h1)
+    (add_eq_left.mp (IsNilpotent.eq_one_of_pow_eq_one ⟨2, by rwa [add_sub_cancel_left]⟩ hu h1))
   exact fun h ↦ hd h ▸ h0 h
 
 /-- The ideal of the common locus where the points `g i` of a family are the identity is idempotent,

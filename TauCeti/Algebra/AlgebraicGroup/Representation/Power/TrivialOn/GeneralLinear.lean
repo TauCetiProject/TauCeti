@@ -15,17 +15,19 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
 # Trivial actions on all representations of `GLₙ` from one representation
 
 Let `R` be a commutative ring. There is one finite projective representation `U` of `GLₙ` over `R`
-which controls the triviality of actions on the values of all representations of `GLₙ`, over all
-noetherian adic `R`-algebras `B`. Let `T` be a coherent action of the representations of the powers
-of `GLₙ` over `B` on a triangulated category `C`, and let `P` be the image of a group whose
-pro-order is invertible in `B`. Under conditions of exactness, continuity and boundedness, if `P`
-acts trivially on `T_{B ⊗ U}(A)`, then `P` acts trivially on `T_V(A)` for all finite projective
-representations `V` of `GLₙ` over `B`.
+which controls the triviality of actions on the values of representations of `GLₙ`, over all
+noetherian `𝔟`-adic `R`-algebras `B` with `𝔟` in the Jacobson radical. Let `T` be a coherent action
+of the representations of the powers of `GLₙ` over `B` on a triangulated category `C` with a
+t-structure, and let `P` be the image of a group whose pro-order is invertible in `B`. Suppose that
+`V ↦ T_V(A)` is equivariantly exact, that the action on its values is continuous, and that these
+values are uniformly bounded above for the `V` with weights in a finite set. If `P` acts trivially
+on `T_{B ⊗ U}(A)`, then `P` acts trivially on `T_V(A)` for each finite projective representation `V`
+of `GLₙ` over `B` such that `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
 
 The representation `U` is the integral tensor generator of
 `TauCeti.GeneralLinear.exists_forall_exists_isLeftResolution_tensorThickHull`. The resolutions by
-representations in the thick tensor hull of `B ⊗ U` have bounded weights, and so the condition of
-boundedness on `T` is only about sets of representations with weights in a finite set. The
+representations in the thick tensor hull of `B ⊗ U` have bounded weights, and so an upper bound on
+the values of `T` is only needed for sets of representations with weights in a finite set. The
 conditions are made for the Hecke operators `T_V` and a compact object `A`.
 
 ## Main results

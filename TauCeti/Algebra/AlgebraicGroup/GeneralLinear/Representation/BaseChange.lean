@@ -55,8 +55,8 @@ theorem isProjective_extendScalars_obj
     {V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)}
     (hV : FGComoduleCat.isProjective R _ V) :
     FGComoduleCat.isProjective A _ ((extendScalars R A n).obj V) :=
-  have : Module.Projective R V := (FGComoduleCat.isProjective_iff V).mp hV
-  -- The module of `(extendScalars R A n).obj V` is `A ⊗[R] V` by definition.
-  (FGComoduleCat.isProjective_iff _).mpr (inferInstanceAs (Module.Projective A (A ⊗[R] V)))
+  -- `extendScalars` is base change followed by corestriction, by definition.
+  ((coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom.corestrictProjective.obj
+    ⟨_, FGComoduleCat.isProjective_baseChange_obj A hV⟩).property
 
 end TauCeti.GeneralLinear
