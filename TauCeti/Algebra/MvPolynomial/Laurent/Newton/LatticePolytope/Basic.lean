@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.LowerFace
 public import TauCeti.Data.Finsupp.Weight.Min
 import Mathlib.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # Lattice polytopes of finite sets of exponents
@@ -39,8 +40,8 @@ counted with multiplicity, of a system of Laurent polynomials.
   the least value of `y ↦ ∑ᵢ νᵢ yᵢ` on the lattice polytope, and the lower face is where it is
   attained.
 * `TauCeti.finrank_span_sub_le_finrank_vectorSpan_sum_latticePolytope`: the differences of the
-  exponents within each of finitely many sets generate a group of rank at most the dimension of the
-  Minkowski sum of the lattice polytopes.
+  exponents within each of finitely many nonempty finite sets generate a group of rank at most the
+  dimension of the Minkowski sum of the lattice polytopes.
 
 ## References
 
@@ -132,16 +133,11 @@ theorem finrank_span_sub_le_finrank_vectorSpan_sum_latticePolytope {ι : Type*} 
   rw [← Set.finrank_span_image_latticePoint]
   refine Submodule.finrank_mono (Submodule.span_le.2 ?_)
   rintro _ ⟨_, ⟨j, α, hα, rfl⟩, rfl⟩
-  -- Moving only the `j`-th summand from `a j` to `α` moves the sum by `α - a j`.
-  have hmem (β : K →₀ ℤ) (hβ : β ∈ A j) :
-      ∑ i, latticePoint (Function.update a j β i) ∈ ∑ i, (A i).latticePolytope := by
-    refine Set.finsetSum_mem_finsetSum _ _ _ fun i _ ↦ Finset.latticePoint_mem_latticePolytope ?_
-    rcases eq_or_ne i j with rfl | hij
-    · simpa using hβ
-    · simpa [hij] using ha i
-  simpa only [SetLike.mem_coe, vsub_eq_sub, ← map_sum, ← map_sub,
-    Finset.sum_update_of_mem (Finset.mem_univ j), add_sub_add_right_eq_sub] using
-    vsub_mem_vectorSpan ℝ (hmem α hα) (hmem (a j) (ha j))
+  have hmem {i : ι} {β : K →₀ ℤ} (hβ : β ∈ A i) : latticePoint β ∈ (A i).latticePolytope :=
+    Finset.latticePoint_mem_latticePolytope hβ
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j), vectorSpan_add ⟨_, hmem hα⟩
+    ⟨_, Set.finsetSum_mem_finsetSum _ _ _ fun i _ ↦ hmem (ha i)⟩, map_sub]
+  exact Submodule.mem_sup_left (vsub_mem_vectorSpan ℝ (hmem hα) (hmem (ha j)))
 
 /-! ### The least weight on the lattice polytope -/
 

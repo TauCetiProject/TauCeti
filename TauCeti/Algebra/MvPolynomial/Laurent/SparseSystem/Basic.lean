@@ -56,7 +56,7 @@ variable {A : ι → Finset (K →₀ ℤ)} {c : (Σ j, A j) → R} {j : ι} {α
 theorem sparseSystem_apply (A : ι → Finset (K →₀ ℤ)) (c : (Σ j, A j) → R) (j : ι) :
     sparseSystem A c j = ∑ α : A j, single (α : K →₀ ℤ) (c ⟨j, α⟩) := by
   rw [sparseSystem, Finsupp.indicator_eq_sum_attach_single, ofCoeff_sum]
-  rfl
+  simp only [Finset.univ_eq_attach, ofCoeff_single]
 
 /-- The coefficients of a sparse system at the exponents of its supports are the prescribed ones. -/
 @[simp]
