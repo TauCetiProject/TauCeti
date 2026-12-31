@@ -206,8 +206,8 @@ theorem exists_tendsto_onceBrokenFilter_of_isConnectingTrajectory_atTop (hB : Is
     (ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (by simpa using hconv))⟩
 
 /-- Along the filter of a once-broken configuration with solution component `v`, the points of `X`
-converge to `v` in `T`. -/
-theorem exists_ne_and_tendsto_nhds_of_onceBrokenFilter (b : ω.OnceBrokenSpace Jm Jp S x z) :
+converge to `v` in `T`, and the orbits at the ends of `v` differ from `(x, z)`. -/
+theorem exists_ne_and_tendsto_onceBrokenFilter_nhds (b : ω.OnceBrokenSpace Jm Jp S x z) :
     ∃ (y : ω.periodicOrbitsIn Hm B) (y' : ω.periodicOrbitsIn Hp B) (v : S y y'),
       (y, y') ≠ (x, z) ∧ Tendsto q (onceBrokenFilter e f q b) (𝓝 (e y y' v)) := by
   obtain ⟨y, g, v⟩ | ⟨y, v, g⟩ := b
@@ -222,7 +222,7 @@ instance [FirstCountableTopology T] (b : ω.OnceBrokenSpace Jm Jp S x z) :
 
 variable [TopologicalSpace X]
 
-/-- **Converging or breaking.** Let `q` be an embedding of `X` into `T` whose image contains the
+/-- **Converging or breaking.** Let `q : X → T` be inducing, with image containing the
 solutions from `x` to `z` (`hxz`), and let the points `q (w_i)` converge to `t` in `T`, where `t` is
 a solution between the orbits at the ends of a map `v` (`hv`). Suppose that `v` runs from `x` to
 `z`, or that it starts at an orbit `y ≠ x` and a connecting trajectory of `(H₋, J₋)` from `x` to `y`
@@ -275,7 +275,7 @@ theorem disjoint_nhds_onceBrokenFilter [T2Space T] (hq : Continuous q)
     (h : ∀ u y y' (v : S y y'), q u = e y y' v → (y, y') = (x, z)) (u : X)
     (b : ω.OnceBrokenSpace Jm Jp S x z) : Disjoint (𝓝 u) (onceBrokenFilter e f q b) := by
   obtain ⟨y, y', v, hne, hv⟩ :=
-    exists_ne_and_tendsto_nhds_of_onceBrokenFilter (e := e) (f := f) (q := q) b
+    exists_ne_and_tendsto_onceBrokenFilter_nhds (e := e) (f := f) (q := q) b
   exact hq.continuousAt.tendsto.disjoint (disjoint_nhds_nhds.2 fun huv ↦ hne (h u y y' v huv)) hv
 
 omit [TopologicalSpace X] in

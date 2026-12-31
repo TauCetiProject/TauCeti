@@ -22,10 +22,12 @@ The space `TauCeti.SymplecticForm.connectingCylinderFamilySpace` of these pairs 
 (`TauCeti.SymplecticForm.connectingCylinderFamilySpaceEquiv`). A solution determines its ends
 (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderFamilySpace`).
 
-For a path of data, `P = ℝ` and `C = [0, 1]`, these spaces are expected to be one-manifolds whose
-boundary points are counted in `TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`.
-Their evenness, under an a priori bound on `B`, would make the continuation maps of the data at `0`
-and at `1` chain homotopic.
+For a path of data, `P = ℝ` and `C = [0, 1]`, and orbits `x₋`, `x₊` of the same degree, these
+spaces are expected to be one-manifolds whose boundary points are the solutions for the data at `0`
+and at `1`. These boundary points, together with the ends of the space (the once-broken solutions),
+are what `TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy` counts. The evenness of
+that count, under an a priori bound on `B`, would make the continuation maps of the data at `0` and
+at `1` chain homotopic.
 
 ## References
 
