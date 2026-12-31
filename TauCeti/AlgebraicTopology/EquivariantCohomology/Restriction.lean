@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 import TauCeti.AlgebraicTopology.Cohomology.ConnectedMap
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
-import TauCeti.AlgebraicTopology.Cohomology.Relative.SurjectiveRestriction
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.BettiNumber
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
@@ -42,14 +41,16 @@ The Betti numbers of an equivariantly formal `A` are those of `BT × A`, namely
 
 ## Main definitions
 
-* `TauCeti.borelInclusion`: the map `EG ×_G A → EG ×_G X` for an invariant subset `A` of `X`.
-* `TauCeti.borelPair`: the pair `(EG ×_G B, EG ×_G A)` for invariant subsets `A ⊆ B`.
+* `TauCeti.borelInclusion`: the map `EG ×_G A → EG ×_G X` for an invariant subset `A` of `X`,
+  characterized by `TauCeti.borelInclusion_apply`.
+* `TauCeti.borelPair`: the pair `(EG ×_G B, EG ×_G A)` for invariant subsets `A ⊆ B`, whose map is
+  characterized by `TauCeti.borelPair_map_apply` and `TauCeti.borelPair_map_comp_borelInclusion`.
 
 ## Main results
 
 * `TauCeti.shortExact_singularCohomology_borelPair`: the short exact sequences of the pair.
-* `TauCeti.EquivariantCohomology.surjective_singularCohomologyMap_totalSpaceMap`: the criterion for
-  surjectivity of restriction in the equivariant cohomology of torus spaces.
+* `TauCeti.EquivariantCohomology.surjective_singularCohomologyMap_borelConstruction_totalSpaceMap`:
+  the criterion for surjectivity of restriction in the equivariant cohomology of torus spaces.
 * `TauCeti.EquivariantCohomology.bettiNumber_borelConstruction_eq_sum`: the Betti numbers of the
   Borel construction of an equivariantly formal torus space.
 * `TauCeti.EquivariantCohomology.bettiNumber_milnorClassifyingSpace_prod`: those of `BT × A`.
@@ -82,19 +83,44 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 variable (A) in
 /-- The map of Borel constructions `EG ×_G A → EG ×_G X`, `[p, v] ↦ [p, v]`, of an invariant subset
-`A` of a `G`-space `X`. The pullback along it is restriction `H_G^*(X) → H_G^*(A)`. -/
-abbrev borelInclusion : TopCat.of (BorelConstruction G A) ⟶ TopCat.of (BorelConstruction G X) :=
+`A` of a `G`-space `X` (`TauCeti.borelInclusion_apply`). The pullback along it is restriction
+`H_G^*(X) → H_G^*(A)`. -/
+@[expose] def borelInclusion :
+    TopCat.of (BorelConstruction G A) ⟶ TopCat.of (BorelConstruction G X) :=
   TopCat.ofHom ⟨totalSpaceMap (P := MilnorBundleFiber G) A.subtype,
     continuous_totalSpaceMap A.subtype continuous_subtypeVal⟩
 
+/-- The map of Borel constructions of an invariant subset is induced by its inclusion. -/
+@[simp]
+theorem borelInclusion_apply (z : BorelConstruction G A) :
+    borelInclusion A z = totalSpaceMap (P := MilnorBundleFiber G) A.subtype z :=
+  rfl
+
 /-- The **pair of Borel constructions** `(EG ×_G B, EG ×_G A)` of invariant subsets `A ⊆ B` of a
-`G`-space. Its relative cohomology is the relative equivariant cohomology `H_G^*(B, A)`. -/
-abbrev borelPair (hAB : A ≤ B) : TopPair.{u} :=
+`G`-space. Its spaces are the Borel constructions of `B` and `A`, and its map is induced by the
+inclusion (`TauCeti.borelPair_map_apply`). Its relative cohomology is the relative equivariant
+cohomology `H_G^*(B, A)`. -/
+@[expose] def borelPair (hAB : A ≤ B) : TopPair.{u} :=
   TopPair.of (A := TopCat.of (BorelConstruction G A)) (X := TopCat.of (BorelConstruction G B))
     (TopCat.ofHom ⟨totalSpaceMap (P := MilnorBundleFiber G) (SubMulAction.inclusionOfLE hAB),
       continuous_totalSpaceMap _ (SubMulAction.continuous_inclusionOfLE hAB)⟩)
     (isEmbedding_totalSpaceMap _ (by
       rw [SubMulAction.coe_inclusionOfLE]; exact Topology.IsEmbedding.inclusion hAB))
+
+/-- The map of the pair of Borel constructions is induced by the inclusion `A ⊆ B`. -/
+@[simp]
+theorem borelPair_map_apply (hAB : A ≤ B) (z : BorelConstruction G A) :
+    (borelPair hAB).map z =
+      totalSpaceMap (P := MilnorBundleFiber G) (SubMulAction.inclusionOfLE hAB) z :=
+  rfl
+
+/-- The map of the pair of Borel constructions of `A ⊆ B`, followed by the map of Borel
+constructions of `B`, is the map of Borel constructions of `A`. -/
+@[simp, reassoc]
+theorem borelPair_map_comp_borelInclusion (hAB : A ≤ B) :
+    (borelPair hAB).map ≫ borelInclusion B = borelInclusion A :=
+  TopCat.ext fun z ↦ ((totalSpaceMap_comp _ _ z).symm.trans
+    (congrArg (fun f ↦ totalSpaceMap f z) (SubMulAction.subtype_comp_inclusionOfLE hAB)))
 
 variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Abelian C] {R : C}
   {k : Type*} [Ring k] [Linear k C] {N : C}
@@ -106,40 +132,35 @@ theorem surjective_singularCohomologyMap_borelPair_map (hAB : A ≤ B) {m : ℕ}
       (borelInclusion A) m)) :
     Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := N)
       (borelPair hAB).map m) := by
-  have hcomp : borelInclusion A = (borelPair hAB).map ≫ borelInclusion B :=
-    TopCat.ext fun z ↦ (congrArg (fun f ↦ totalSpaceMap f z)
-      (SubMulAction.subtype_comp_inclusionOfLE hAB).symm).trans (totalSpaceMap_comp _ _ z)
-  rw [hcomp, TopCat.singularCohomologyMap_comp] at h
+  have hcomp : TopCat.singularCohomologyMap (R := R) (k := k) (M := N) (borelInclusion A) m =
+      TopCat.singularCohomologyMap (borelInclusion B) m ≫
+        TopCat.singularCohomologyMap (borelPair hAB).map m :=
+    (congrArg (TopCat.singularCohomologyMap · m) (borelPair_map_comp_borelInclusion hAB)).symm.trans
+      (TopCat.singularCohomologyMap_comp _ _ m)
+  rw [hcomp] at h
   exact Function.Surjective.of_comp h
 
 /-- **Splitting the equivariant exact sequence of a pair.** Let `A ⊆ B` be invariant subsets of a
-`G`-space `X`. If restriction from `X` to `A` is surjective in equivariant cohomology in every
-degree at most `m`, then `0 → H_G^m(B, A) → H_G^m(B) → H_G^m(A) → 0` is exact. -/
+`G`-space `X`. If restriction from `X` to `A` is surjective in equivariant cohomology in degree
+`m`, and in degree `m - 1` when `m` is positive, then
+`0 → H_G^m(B, A) → H_G^m(B) → H_G^m(A) → 0` is exact. -/
 theorem shortExact_singularCohomology_borelPair (hAB : A ≤ B) {m : ℕ}
-    (h : ∀ d ≤ m, Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := N)
-      (borelInclusion A) d)) :
+    (h : Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := N)
+      (borelInclusion A) m))
+    (h' : ∀ d, d + 1 = m → Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k)
+      (M := N) (borelInclusion A) d)) :
     (ShortComplex.mk ((borelPair hAB).singularCohomologyπ R k N m)
       (TopCat.singularCohomologyMap (borelPair hAB).map m)
       ((borelPair hAB).singularCohomologyπ_comp_singularCohomologyMap R k N m)).ShortExact :=
   (borelPair hAB).shortExact_singularCohomology_of_surjective R k N
-    (surjective_singularCohomologyMap_borelPair_map hAB (h m le_rfl)) fun d hd ↦
-      surjective_singularCohomologyMap_borelPair_map hAB (h d (by omega))
+    (surjective_singularCohomologyMap_borelPair_map hAB h) fun d hd ↦
+      surjective_singularCohomologyMap_borelPair_map hAB (h' d hd)
 
 end Pair
 
 /-! ### Torus spaces -/
 
 namespace EquivariantCohomology
-
-/-- Spaces have the same Betti number over a field in a degree in which a map between them is an
-isomorphism on cohomology. -/
-private theorem bettiNumber_eq_of_isIso {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
-    (k : Type u) [Field k] (f : C(X, Y)) (m : ℕ)
-    (_ : IsIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
-      (M := ModuleCat.of k k) (TopCat.ofHom f) m)) : bettiNumber k Y m = bettiNumber k X m := by
-  rw [← finrank_singularCohomology_eq_bettiNumber, ← finrank_singularCohomology_eq_bettiNumber]
-  exact (asIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
-    (M := ModuleCat.of k k) (TopCat.ofHom f) m)).toLinearEquiv.finrank_eq
 
 variable {ι : Type u} [Finite ι]
   {M : Type u} [TopologicalSpace M] [MulAction (ι → sphere (0 : ℂ) 1) M]
@@ -151,22 +172,6 @@ variable {ι : Type u} [Finite ι]
     (((singularHomologyFunctor (ModuleCat.{u} k) d).obj (ModuleCat.of k k)).obj (TopCat.of A)))
   (p : TotalSpace (ι → sphere (0 : ℂ) 1) (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)))
 
-omit [Finite ι] in
-/-- If the classes of `A` extend to the Borel construction of `M` along `v ↦ [p, j v]`, then they
-extend to the Borel construction of `A`: the map factors through the fibre inclusion of `A`. -/
-theorem surjective_singularCohomologyMap_fiberInclusion_of_comp (j : A →[ι → sphere (0 : ℂ) 1] M)
-    (hj : Continuous j)
-    (h : Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
-      (M := ModuleCat.of k k) (TopCat.ofHom
-        ((fiberInclusion (ι → sphere (0 : ℂ) 1) M p).comp ⟨j, hj⟩)) m)) :
-    Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
-      (M := ModuleCat.of k k) (TopCat.ofHom (fiberInclusion (ι → sphere (0 : ℂ) 1) A p)) m) := by
-  have hcomp : (fiberInclusion (ι → sphere (0 : ℂ) 1) M p).comp ⟨j, hj⟩ =
-      ContinuousMap.comp ⟨totalSpaceMap j, continuous_totalSpaceMap j hj⟩
-        (fiberInclusion (ι → sphere (0 : ℂ) 1) A p) := ContinuousMap.ext fun v ↦ by simp
-  rw [hcomp, TopCat.ofHom_comp, TopCat.singularCohomologyMap_comp] at h
-  exact Function.Surjective.of_comp h
-
 include hA
 
 /-- **Restriction to an equivariant subspace is surjective when its classes extend.** Let
@@ -175,7 +180,8 @@ homology of `A` is finite-dimensional in degrees up to `m`. If every class of `A
 `m` is the restriction along `v ↦ [p, j v]` of a class of `ET ×_T M`, then
 `H_T^m(M; k) → H_T^m(A; k)` is surjective. For instance this holds when `M` is equivariantly formal
 and `H^*(M; k) → H^*(A; k)` is surjective. -/
-theorem surjective_singularCohomologyMap_totalSpaceMap (j : A →[ι → sphere (0 : ℂ) 1] M)
+theorem surjective_singularCohomologyMap_borelConstruction_totalSpaceMap
+    (j : A →[ι → sphere (0 : ℂ) 1] M)
     (hj : Continuous j)
     (h : ∀ d ≤ m, Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of k k)
       (k := k) (M := ModuleCat.of k k) (TopCat.ofHom
@@ -196,9 +202,7 @@ theorem surjective_singularCohomologyMap_totalSpaceMap (j : A →[ι → sphere 
       fun d hd ↦ ?_
     have hd' := h d hd
     rw [TopCat.ofHom_comp, TopCat.singularCohomologyMap_comp,
-      singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined p _),
-      ← torusBorelToMilnor_comp_torusBorelFiberInclusion x, TopCat.ofHom_comp,
-      TopCat.singularCohomologyMap_comp, Category.assoc] at hd'
+      singularCohomologyMap_fiberInclusion_eq_comp d p x, Category.assoc] at hd'
     rw [← torusBorelFiberInclusion_eq_fiberInclusion, TopCat.ofHom_comp,
       TopCat.singularCohomologyMap_comp]
     exact Function.Surjective.of_comp hd'
@@ -237,11 +241,11 @@ theorem bettiNumber_borelConstruction_eq_sum
   have hB (d : ℕ) (hd : d ≤ m) :
       bettiNumber k (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1)) d =
         bettiNumber k (ι → ComplexProjectiveSpace m) d :=
-    bettiNumber_eq_of_isIso k _ d ((isNConnected_torusModelClassifyingMap ι m
+    bettiNumber_eq_of_isIso _ d ((isNConnected_torusModelClassifyingMap ι m
       ).isIso_singularCohomologyMap k k (ModuleCat.of k k) (by omega))
   refine Eq.trans ?_ (Finset.sum_congr rfl fun y hy ↦ congrArg (· * bettiNumber k A y.2)
     (hB y.1 (by have := Finset.mem_antidiagonal.1 hy; omega)).symm)
-  rw [bettiNumber_eq_of_isIso k _ m (isIso_singularCohomologyMap_torusBorelToMilnor ι A k k
+  rw [bettiNumber_eq_of_isIso _ m (isIso_singularCohomologyMap_torusBorelToMilnor ι A k k
     (ModuleCat.of k k) (n := m) (by omega))]
   refine AssociatedBundle.bettiNumber_totalSpace_eq_sum_of_surjective hA
     ((MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1) (torusModelProj ι m)).symm x)
@@ -286,9 +290,8 @@ theorem bettiNumber_milnorClassifyingSpace_prod :
   have hs : s.comp (fiberInclusion (ι → sphere (0 : ℂ) 1) A p) = ContinuousMap.id A :=
     ContinuousMap.ext fun v ↦ (congrArg (fun z ↦ (e z).2) (fiberInclusion_apply p v)).trans
       (congrArg Prod.snd (prodHomeomorphOfTrivial_mk hT p.snd v))
-  refine ⟨TopCat.singularCohomologyMap (TopCat.ofHom s) d y, ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, ← TopCat.ofHom_comp, hs,
-    TopCat.ofHom_id, TopCat.singularCohomologyMap_id, ModuleCat.id_apply]
+  exact ⟨_, TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
+    (f := TopCat.ofHom s) (by rw [← TopCat.ofHom_comp, hs, TopCat.ofHom_id]) y⟩
 
 end EquivariantCohomology
 

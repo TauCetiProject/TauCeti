@@ -40,11 +40,14 @@ by instance search over a field.
   `Hⁿ(X; k) ≃ₗ[k] Module.Dual k (Hₙ(X; k))`, characterized by
   `TopCat.singularCohomologyDualEquiv_apply` and
   `TopCat.singularKronecker_singularCohomologyDualEquiv_symm`, with naturality
-  `TopCat.singularCohomologyDualEquiv_singularCohomologyMap`.
+  `TopCat.singularCohomologyDualEquiv_singularCohomologyMap`. Consequently a continuous map is
+  surjective on cohomology exactly when it is injective on homology
+  (`TopCat.surjective_singularCohomologyMap_iff`).
 * `TopCat.finrank_singularCohomology` and `TopCat.finite_singularCohomology_iff`: cohomology and
   homology over a field have the same `finrank` (zero when infinite-dimensional) and are
   finite-dimensional together; `TauCeti.finrank_singularCohomology_eq_bettiNumber` reads this
-  `finrank` as a Betti number.
+  `finrank` as a Betti number, and `TauCeti.bettiNumber_eq_of_isIso` equates the Betti numbers of
+  spaces related by a map inducing an isomorphism on cohomology.
 * `TopPair.singularCohomologyDualEquiv`, its naturality
   `TopPair.singularCohomologyDualEquiv_singularCohomologyMap`, `TopPair.finrank_singularCohomology`
   and `TopPair.finite_singularCohomology_iff`: the same for relative cohomology of a pair.
@@ -112,6 +115,23 @@ lemma singularCohomologyDualEquiv_singularCohomologyMap {Y : TopCat.{w}} (f : X 
         (ModuleCat.of k k)).map f).hom (Y.singularCohomologyDualEquiv n α) := by
   simp [singularKronecker_naturality, Dual.transpose_apply]
 
+variable {X} in
+/-- **Over a field, a map is surjective on cohomology exactly when it is injective on homology**:
+for a continuous map `f : X ⟶ Y`, the pull-back `Hⁿ(Y; k) ⟶ Hⁿ(X; k)` is the transpose of the
+push-forward `Hₙ(X; k) ⟶ Hₙ(Y; k)`. -/
+theorem surjective_singularCohomologyMap_iff {Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ) :
+    Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
+        (M := ModuleCat.of k k) f n) ↔
+      Function.Injective
+        (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map f) := by
+  have h : X.singularCohomologyDualEquiv n ∘ TopCat.singularCohomologyMap (R := ModuleCat.of k k)
+      (k := k) (M := ModuleCat.of k k) f n = Dual.transpose (((singularHomologyFunctor
+        (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map f).hom ∘ Y.singularCohomologyDualEquiv n :=
+    funext (singularCohomologyDualEquiv_singularCohomologyMap f n)
+  rw [← EquivLike.comp_surjective _ (X.singularCohomologyDualEquiv n), h,
+    EquivLike.surjective_comp]
+  exact LinearMap.dualMap_surjective_iff
+
 /-- Over a field, singular cohomology and singular homology have the same `finrank` in every
 degree.  When `Hₙ(X; k)` is infinite-dimensional both sides have `finrank` zero; their cardinal
 dimensions then need not agree. -/
@@ -128,6 +148,18 @@ theorem _root_.TauCeti.finrank_singularCohomology_eq_bettiNumber (Y : Type w) [T
     finrank k ((TopCat.of Y).singularCohomology (ModuleCat.of k k) k (ModuleCat.of k k) n) =
       TauCeti.bettiNumber k Y n :=
   ((TopCat.of Y).finrank_singularCohomology n).trans (TauCeti.bettiNumber_def k Y n).symm
+
+/-- Over a field, spaces have the same Betti number in a degree in which a continuous map between
+them induces an isomorphism on cohomology. -/
+theorem _root_.TauCeti.bettiNumber_eq_of_isIso {Y Z : Type w} [TopologicalSpace Y]
+    [TopologicalSpace Z] (f : C(Y, Z)) (n : ℕ)
+    (hf : IsIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
+      (M := ModuleCat.of k k) (TopCat.ofHom f) n)) :
+    TauCeti.bettiNumber k Z n = TauCeti.bettiNumber k Y n := by
+  rw [← TauCeti.finrank_singularCohomology_eq_bettiNumber,
+    ← TauCeti.finrank_singularCohomology_eq_bettiNumber]
+  exact (asIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
+    (M := ModuleCat.of k k) (TopCat.ofHom f) n)).toLinearEquiv.finrank_eq
 
 /-- Over a field, singular cohomology is finite-dimensional in a given degree exactly when singular
 homology is. -/

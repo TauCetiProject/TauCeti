@@ -33,7 +33,8 @@ a fibre be surjective on cohomology, can be tested in each degree at a finite st
 Both are in the namespace `TauCeti.ComplexProjectiveSpace`.
 
 * `torusModelToMilnorFiber`: the map `ETₙ → ET`, on fibres.
-* `torusBorelToMilnor`: the comparison map `ETₙ ×_T M → ET ×_T M`.
+* `torusBorelToMilnor`: the comparison map `ETₙ ×_T M → ET ×_T M`, characterized by
+  `torusBorelToMilnor_mk`.
 
 ## Main results
 
@@ -42,6 +43,8 @@ All are in the namespace `TauCeti.ComplexProjectiveSpace`.
 * `isNConnected_torusBorelToMilnor`: the comparison map is `(2n + 1)`-connected.
 * `isIso_singularCohomologyMap_torusBorelToMilnor`: it is an isomorphism on cohomology in degrees at
   most `2n`.
+* `singularCohomologyMap_fiberInclusion_eq_comp`: restriction to a fibre factors through the
+  finite stages.
 * `surjective_singularCohomologyMap_fiberInclusion_iff`: surjectivity of restriction to a fibre is
   detected at the finite stages.
 
@@ -131,6 +134,16 @@ theorem torusBorelToMilnor_proj (z : TotalSpace M (TorusBorel ι n M)) :
     (torusBorelToMilnor ι n M z).proj = torusModelClassifyingMap ι n z.proj :=
   totalSpaceBaseMap_proj _ _ _ z
 
+/-- The comparison map sends `[x, v]` over `b ∈ (CPⁿ)^ι` to `[x, v]` over the image of `b` in
+`BT`. -/
+@[simp]
+theorem torusBorelToMilnor_mk {b : ι → ComplexProjectiveSpace n}
+    (x : MapFiber (torusModelProj ι n) b) (v : M) :
+    torusBorelToMilnor ι n M ⟨b, AssociatedBundle.mk (ι → sphere (0 : ℂ) 1) x v⟩ =
+      ⟨torusModelClassifyingMap ι n b,
+        AssociatedBundle.mk (ι → sphere (0 : ℂ) 1) (torusModelToMilnorFiber b x) v⟩ :=
+  totalSpaceBaseMap_mk _ _ torusModelToMilnorFiber_op_smul x v
+
 variable (ι n M) in
 /-- **The finite Borel constructions approximate the Borel construction**: the comparison map
 `ETₙ ×_T M → ET ×_T M` is `(2n + 1)`-connected, for every torus space `M`. -/
@@ -163,7 +176,7 @@ theorem torusBorelToMilnor_comp_torusBorelFiberInclusion (x : ET ι n) :
   refine ContinuousMap.ext fun v ↦ ?_
   rw [ContinuousMap.comp_apply, torusBorelFiberInclusion_eq_fiberInclusion, fiberInclusion_apply,
     fiberInclusion_apply]
-  refine (totalSpaceBaseMap_mk _ _ torusModelToMilnorFiber_op_smul _ v).trans ?_
+  refine (torusBorelToMilnor_mk _ v).trans ?_
   have h := congrArg (fun q : TotalSpace (ι → sphere (0 : ℂ) 1)
       (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)) ↦
     (⟨q.proj, AssociatedBundle.mk (ι → sphere (0 : ℂ) 1) q.snd v⟩ :
@@ -176,6 +189,22 @@ theorem torusBorelToMilnor_comp_torusBorelFiberInclusion (x : ET ι n) :
         coe_torusModelToMilnorFiber, ← MapFiber.totalSpaceHomeomorph_apply,
         Homeomorph.apply_symm_apply]))
   exact h
+
+/-- Restriction from the Borel construction to a fibre factors through a finite stage: for every
+frame `p` of Milnor's universal bundle and every point `x` of `ETₙ`, the pullback along
+`v ↦ [p, v]` is the pullback along the comparison map `ETₙ ×_T M → ET ×_T M` followed by the
+pullback along `v ↦ [x, v]`. -/
+theorem singularCohomologyMap_fiberInclusion_eq_comp {R : Type u} [Ring R] {k : Type*} [Ring k]
+    [Linear k (ModuleCat.{u} R)] {A : ModuleCat.{u} R} (m : ℕ)
+    (p : TotalSpace (ι → sphere (0 : ℂ) 1) (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)))
+    (x : ET ι n) :
+    TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := A)
+        (TopCat.ofHom (fiberInclusion (ι → sphere (0 : ℂ) 1) M p)) m =
+      TopCat.singularCohomologyMap (TopCat.ofHom (torusBorelToMilnor ι n M)) m ≫
+        TopCat.singularCohomologyMap (TopCat.ofHom (torusBorelFiberInclusion M x)) m := by
+  rw [singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined p _),
+    ← torusBorelToMilnor_comp_torusBorelFiberInclusion x, TopCat.ofHom_comp,
+    TopCat.singularCohomologyMap_comp]
 
 /-- **Equivariant formality is detected at the finite stages.** For `m ≤ 2n`, the restriction
 `H_T^m(M; A) → Hᵐ(M; A)` along a fibre of the Borel construction is surjective if and only if the
@@ -190,9 +219,7 @@ theorem surjective_singularCohomologyMap_fiberInclusion_iff {R : Type u} [Ring R
       Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := A)
         (TopCat.ofHom (torusBorelFiberInclusion M x)) m) := by
   have := isIso_singularCohomologyMap_torusBorelToMilnor ι M R k A hm
-  rw [singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined p _),
-    ← torusBorelToMilnor_comp_torusBorelFiberInclusion x, TopCat.ofHom_comp,
-    TopCat.singularCohomologyMap_comp, ← ModuleCat.epi_iff_surjective,
+  rw [singularCohomologyMap_fiberInclusion_eq_comp m p x, ← ModuleCat.epi_iff_surjective,
     ← ModuleCat.epi_iff_surjective, epi_comp_iff_of_epi]
 
 end TauCeti.ComplexProjectiveSpace

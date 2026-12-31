@@ -140,10 +140,10 @@ theorem bettiNumber_torusBorel_of_trivial
     ((MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1) (torusModelProj ι n)).symm x₀)
     (fun d _ ↦ finite_singularHomology_of_finiteCWType _ (ModuleCat.of k k) d) fun d _ y ↦ ?_
   -- The projection `[x, v] ↦ v` splits the fibre inclusion.
-  refine ⟨TopCat.singularCohomologyMap (TopCat.ofHom (torusBorelSndOfTrivial n hT)) d y, ?_⟩
-  rw [← torusBorelFiberInclusion_eq_fiberInclusion, ← ConcreteCategory.comp_apply,
-    ← TopCat.singularCohomologyMap_comp, ← TopCat.ofHom_comp,
-    torusBorelSndOfTrivial_comp_torusBorelFiberInclusion, TopCat.ofHom_id,
-    TopCat.singularCohomologyMap_id, ModuleCat.id_apply]
+  rw [← torusBorelFiberInclusion_eq_fiberInclusion]
+  exact ⟨_, TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
+    (f := TopCat.ofHom (torusBorelSndOfTrivial n hT)) (by
+      rw [← TopCat.ofHom_comp, torusBorelSndOfTrivial_comp_torusBorelFiberInclusion,
+        TopCat.ofHom_id]) y⟩
 
 end TauCeti.ComplexProjectiveSpace

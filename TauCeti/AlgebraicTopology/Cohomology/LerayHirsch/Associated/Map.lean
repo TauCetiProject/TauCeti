@@ -14,9 +14,10 @@ import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 # The Leray–Hirsch theorem and maps of associated bundles
 
 Let `P` be a principal `G`-bundle with path-connected total space over a compact base `B`, and let
-`k` be a field. For a space `F` with a continuous action of `G` whose homology is finite-dimensional
-in degrees up to `m`, suppose that restriction `Hᵈ(P ×_G F; k) → Hᵈ(F; k)` to one fibre is
-surjective for `d ≤ m`. The Leray–Hirsch theorem then gives the Betti number
+`k` be a field over which the homology of `B` is finite-dimensional in degrees up to `m`. For a
+space `F` with a continuous action of `G` whose homology is finite-dimensional in degrees up to
+`m`, suppose that restriction `Hᵈ(P ×_G F; k) → Hᵈ(F; k)` to one fibre is surjective for `d ≤ m`.
+The Leray–Hirsch theorem then gives the Betti number
 
 `bₘ(P ×_G F) = ∑_{i + q = m} bᵢ(B) b_q(F)`
 
@@ -28,6 +29,10 @@ space. Let `j : F → F'` be a continuous equivariant map such that the restrict
 `Hᵐ(P ×_G F'; k) → Hᵐ(P ×_G F; k)` along `[p, v] ↦ [p, j v]` is surjective
 (`TauCeti.AssociatedBundle.surjective_singularCohomologyMap_totalSpaceMap`): the classes
 `∑ π^* aᵢ ⌣ eᵢ` that exhaust the target are restrictions of classes of the same form.
+In that situation restriction `Hᵈ(P ×_G F) → Hᵈ(F)` to the fibre is surjective too, since the
+restriction along `v ↦ [p₀, j v]` factors through it
+(`TauCeti.AssociatedBundle.surjective_singularCohomologyMap_fiberInclusion_of_comp`, for arbitrary
+coefficients and with no hypothesis on the base).
 
 ## References
 
@@ -61,6 +66,23 @@ variable {G : Type*} {B F F' : Type w} [TopologicalSpace B] [CompactSpace B] [Gr
 
 local notation "Hk[" q ", " X "]" => TopCat.singularCohomology (𝟙_ (ModuleCat k)) k
   (𝟙_ (ModuleCat k)) (TopCat.of X) q
+
+omit [CompactSpace B] [PathConnectedSpace (TotalSpace G P)] in
+/-- **Fibre classes that extend along `j` extend to the bundle of the source.** If restriction
+`Hⁿ(P ×_G F') → Hⁿ(F)` along `v ↦ [p₀, j v]` is surjective, then so is restriction
+`Hⁿ(P ×_G F) → Hⁿ(F)` along `v ↦ [p₀, v]`: the former factors through the latter. -/
+theorem surjective_singularCohomologyMap_fiberInclusion_of_comp {C : Type*} [Category C]
+    [Limits.HasCoproducts.{w} C] [Abelian C] {R : C} {k' : Type*} [Ring k'] [Linear k' C] {N : C}
+    {n : ℕ} (j : F →[G] F') (hj : Continuous j)
+    (h : Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k') (M := N)
+      (TopCat.ofHom ((fiberInclusion G F' p₀).comp ⟨j, hj⟩)) n)) :
+    Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k') (M := N)
+      (TopCat.ofHom (fiberInclusion G F p₀)) n) := by
+  have hcomp : (fiberInclusion G F' p₀).comp ⟨j, hj⟩ =
+      ContinuousMap.comp ⟨totalSpaceMap j, continuous_totalSpaceMap j hj⟩
+        (fiberInclusion G F p₀) := ContinuousMap.ext fun v ↦ by simp
+  rw [hcomp, TopCat.ofHom_comp, TopCat.singularCohomologyMap_comp] at h
+  exact Function.Surjective.of_comp h
 
 include hF
 

@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.EquivariantCohomology.Restriction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality
 public import TauCeti.GroupTheory.GroupAction.SubMulAction.Sublevel
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.Geometry.Manifold.Morse.Bott.Perfect
@@ -86,31 +88,6 @@ open TauCeti.AssociatedBundle TauCeti.ComplexProjectiveSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- Convolution with `u` commutes with shifts: if `w q` is the sum of the `v j (q - r j)` over the
-`j ∈ s` with `r j ≤ q`, then `∑_{p + q = m} u p * w q` is the sum of the convolutions
-`∑_{p + q = m - r j} u p * v j q` over the `j ∈ s` with `r j ≤ m`. -/
-private theorem sum_antidiagonal_mul_sum_filter {α : Type*} (s : Finset α) (r : α → ℕ)
-    (u : ℕ → ℕ) (v : α → ℕ → ℕ) (m : ℕ) :
-    ∑ x ∈ Finset.antidiagonal m, u x.1 * ∑ j ∈ s with r j ≤ x.2, v j (x.2 - r j) =
-      ∑ j ∈ s with r j ≤ m, ∑ x ∈ Finset.antidiagonal (m - r j), u x.1 * v j x.2 := by
-  simp only [Finset.sum_filter, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  split_ifs with hj
-  · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le' hj
-    simp only [mul_ite, mul_zero, ← Finset.sum_filter, Nat.add_sub_cancel]
-    refine Finset.sum_nbij' (fun x ↦ (x.1, x.2 - r j)) (fun x ↦ (x.1, x.2 + r j)) (fun x hx ↦ ?_)
-      (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x _ ↦ ?_) fun _ _ ↦ rfl
-    · rw [Finset.mem_filter, Finset.mem_antidiagonal] at hx
-      exact Finset.mem_antidiagonal.2 (by dsimp only; omega)
-    · rw [Finset.mem_antidiagonal] at hx
-      exact Finset.mem_filter.2 ⟨Finset.mem_antidiagonal.2 (by dsimp only; omega),
-        Nat.le_add_left _ _⟩
-    · exact Prod.ext rfl (Nat.sub_add_cancel (Finset.mem_filter.1 hx).2)
-    · exact Prod.ext rfl (Nat.add_sub_cancel _ _)
-  · refine Finset.sum_eq_zero fun x hx ↦ ?_
-    rw [ite_eq_right (by have := Finset.mem_antidiagonal.1 hx; omega), mul_zero]
 
 namespace SmoothTwoForm.IsMomentMap
 
@@ -274,7 +251,12 @@ theorem surjective_singularCohomologyMap_borelInclusion_sublevel :
       (M := ModuleCat.of K K) (borelInclusion Sub[a]) m) := by
   obtain ⟨p⟩ : Nonempty (TotalSpace (ι → sphere (0 : ℂ) 1)
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1))) := inferInstance
-  exact EquivariantCohomology.surjective_singularCohomologyMap_totalSpaceMap
+  have hi : borelInclusion Sub[a] = TopCat.ofHom
+      ⟨totalSpaceMap (P := MilnorBundleFiber (ι → sphere (0 : ℂ) 1)) Sub[a].subtype,
+        continuous_totalSpaceMap _ continuous_subtypeVal⟩ :=
+    TopCat.ext borelInclusion_apply
+  rw [hi]
+  exact EquivariantCohomology.surjective_singularCohomologyMap_borelConstruction_totalSpaceMap
     (fun d _ ↦ h.finite_singularHomology_sublevel hσ hσG K hμ ha d) p _ continuous_subtypeVal
     fun d _ ↦ h.surjective_singularCohomologyMap_fiberInclusion_comp_sublevel hσ hσG K φ hφ hφM hμ
       ha d p
@@ -292,8 +274,9 @@ theorem shortExact_singularCohomology_borelPair_sublevel (hab : a ≤ b) :
       (TopCat.singularCohomologyMap
         (borelPair (SubMulAction.sublevel_mono (fun y ↦ μ y ξ) hμ hab)).map m)
       (TopPair.singularCohomologyπ_comp_singularCohomologyMap _ _ K _ m)).ShortExact :=
-  shortExact_singularCohomology_borelPair _ fun d _ ↦
-    h.surjective_singularCohomologyMap_borelInclusion_sublevel hσ hσG K φ hφ hφM hμ ha d
+  shortExact_singularCohomology_borelPair _
+    (h.surjective_singularCohomologyMap_borelInclusion_sublevel hσ hσG K φ hφ hφM hμ ha m)
+    fun d _ ↦ h.surjective_singularCohomologyMap_borelInclusion_sublevel hσ hσG K φ hφ hφM hμ ha d
 
 end Restriction
 
@@ -310,25 +293,8 @@ variable {α : Type*} [Fintype α] {F HF : α → Type*} [∀ j, NormedAddCommGr
   (hi : IsMorseBottFamily i fun y ↦ μ y ξ)
 
 include hi in
-omit [Fintype α] [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompactSpace G] [I'.Boundaryless]
-  [CharZero K] [MulAction G M] [ContMDiffSMul I I' ∞ G M] h hσ hσG hφ hφM
-  [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M] in
-/-- The pieces of a Morse–Bott family on a compact manifold have finite-dimensional homology. -/
-private theorem finite_singularHomology_piece (j : α) :
-    Module.Finite K (((singularHomologyFunctor (ModuleCat.{u} K) m).obj (ModuleCat.of K K)).obj
-      (TopCat.of (S j))) := by
-  have := I'.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H' M
-  have := hi.finiteDimensional_pieceModel j
-  have : CompactSpace (S j) := hi.compactSpace_of_range_subset isCompact_univ (subset_univ _)
-  have := (i j).isEmbedding.t2Space
-  have := (i j).isEmbedding.isInducing.secondCountableTopology
-  have := FiniteCWType.of_isManifold (S j) (J j)
-  exact finite_singularHomology_of_finiteCWType (S j) (ModuleCat.of K K) m
-
-include hi in
-omit [Fintype α] [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompactSpace G] [I'.Boundaryless]
-  [CharZero K] [MulAction G M] [ContMDiffSMul I I' ∞ G M] h hσ hσG hφ hφM
+omit [Fintype α] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [LieGroup I ∞ G] [CompactSpace G]
+  [I'.Boundaryless] [CharZero K] [MulAction G M] [ContMDiffSMul I I' ∞ G M] h hσ hσG hφ hφM
   [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M] in
 /-- If the Betti numbers of an equivariantly formal torus space `A` are the shifted sums of those of
 some pieces of a Morse–Bott family, then so are the Betti numbers of its Borel construction, with
@@ -349,10 +315,10 @@ private theorem bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
         (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1) × S j) (m - hi.index j) := by
   rw [EquivariantCohomology.bettiNumber_borelConstruction_eq_sum hA p hp]
   simp only [hs]
-  rw [sum_antidiagonal_mul_sum_filter s hi.index _ fun j ↦ bettiNumber K (S j)]
+  rw [Finset.Nat.sum_antidiagonal_mul_sum_filter s hi.index _ fun j ↦ bettiNumber K (S j)]
   exact Finset.sum_congr rfl fun j _ ↦
     (EquivariantCohomology.bettiNumber_milnorClassifyingSpace_prod fun d _ ↦
-      finite_singularHomology_piece K d hi j).symm
+      hi.finite_singularHomology_piece K j d).symm
 
 /-- **Moment map components are equivariantly perfect over fields of characteristic zero.** Let a
 compact Lie group `G` act smoothly by symplectomorphisms of a compact manifold `M`, with moment map
@@ -392,7 +358,7 @@ theorem bettiNumber_borelConstruction_sublevel_eq_sum_of_charZero :
   rw [← Finset.filter_filter]
   refine bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum K m hi
     (fun d _ ↦ h.finite_singularHomology_sublevel hσ hσG K hμ ha d) p
-    (fun d _ ↦ EquivariantCohomology.surjective_singularCohomologyMap_fiberInclusion_of_comp p _ _
+    (fun d _ ↦ AssociatedBundle.surjective_singularCohomologyMap_fiberInclusion_of_comp p _ _
       (h.surjective_singularCohomologyMap_fiberInclusion_comp_sublevel hσ hσG K φ hφ hφM hμ ha d p))
     _ fun q ↦ ?_
   rw [Finset.filter_filter]
@@ -429,11 +395,7 @@ theorem finrank_singularCohomology_borelPair_sublevel_eq_sum_of_charZero
     simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, ← or_and_right]
     refine and_congr_left fun _ ↦ ⟨fun hj ↦ ?_, Or.rec (fun hj x ↦ (hj x).2) fun hj x ↦
       (hj x).trans hab⟩
-    by_contra! hne
-    obtain ⟨⟨x, hx⟩, y, hy⟩ := hne
-    refine hx ⟨?_, hj x⟩
-    rwa [hi.subsingleton_image_range (by simp) j
-      (mem_image_of_mem (fun y ↦ μ y ξ) (mem_range_self x)) (mem_image_of_mem _ (mem_range_self y))]
+    exact (hi.forall_le_or_forall_lt (by simp) j a).symm.imp (fun ha x ↦ ⟨ha x, hj x⟩) id
   rw [hsplit, Finset.sum_union (Finset.disjoint_filter.2 fun j _ hj hj' ↦
     have ⟨x⟩ := hi.nonempty j
     (hj.1 x).1.not_ge (hj'.1 x))] at hBb

@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities.Untwisted
-import TauCeti.AlgebraicTopology.Cohomology.Relative.SurjectiveRestriction
+import TauCeti.Algebra.Category.ModuleCat.Finrank
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
+import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.Singular.Empty
+import TauCeti.Geometry.Manifold.Morse.CWModel
 
 /-!
 # Sublevels of perfect Morse–Bott functions
@@ -36,6 +39,8 @@ perfect. All the inequalities are then equalities, and the first map is injectiv
 
 All are in the namespace `TauCeti.IsMorseBottFamily`.
 
+* `finite_singularHomology_piece`: the pieces of a Morse–Bott family on a compact manifold have
+  finite-dimensional homology.
 * `injective_singularHomologyMap_sublevel_of_isThomClass`: the homology of a sublevel injects.
 * `surjective_singularCohomologyMap_sublevel_of_isThomClass`: restriction to a sublevel is
   surjective on cohomology.
@@ -58,25 +63,30 @@ universe u
 
 namespace TauCeti
 
-/-- In an exact sequence `U → V → W` of vector spaces with `U` and `W` finite-dimensional, if the
-dimensions of `U` and `W` are bounded by numbers `p` and `q` with `p + q ≤ dim V`, then `U → V` is
-injective and the first bound is attained. -/
-private theorem injective_and_finrank_eq_of_exact {K : Type*} [Field K]
-    {T : ShortComplex (ModuleCat K)} (hT : T.Exact) (h₁ : Module.Finite K T.X₁)
-    (h₃ : Module.Finite K T.X₃) {p q : ℕ} (hp : finrank K T.X₁ ≤ p) (hq : finrank K T.X₃ ≤ q)
-    (hpq : p + q ≤ finrank K T.X₂) : Injective T.f ∧ finrank K T.X₁ = p := by
-  have hex : Exact T.f.hom T.g.hom :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hT
-  have hex' : Exact T.f.hom T.g.hom.rangeRestrict := fun v ↦ Subtype.ext_iff.trans (hex v)
-  have : Module.Finite K T.X₂ := Module.Finite.of_exact hex' T.g.hom.surjective_rangeRestrict
-  have h₁ := T.f.hom.finrank_range_add_finrank_ker
-  have h₂ := T.g.hom.finrank_range_add_finrank_ker
-  have h₃ := T.g.hom.range.finrank_le
-  rw [hex.linearMap_ker_eq] at h₂
-  have hker : finrank K T.f.hom.ker = 0 := by omega
-  exact ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker), by omega⟩
-
 namespace IsMorseBottFamily
+
+section Finite
+
+variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [T2Space M] [CompactSpace M] {ι : Type*} {E' H' : ι → Type*} {S : ι → Type u}
+  [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)] [∀ j, TopologicalSpace (H' j)]
+  {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)} [∀ j, (J j).Boundaryless]
+  [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (H' j) (S j)] [∀ j, IsManifold (J j) ∞ (S j)]
+  {n : ℕ∞ω} {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I n (S j) M}
+
+/-- **The pieces of a Morse–Bott family on a compact manifold have finite-dimensional homology**
+over every field `K`: each piece is a compact boundaryless manifold, so it has finite CW type. -/
+theorem finite_singularHomology_piece (h : IsMorseBottFamily i f) (K : Type u) [Field K] (j : ι)
+    (m : ℕ) :
+    Module.Finite K (((singularHomologyFunctor (ModuleCat.{u} K) m).obj (ModuleCat.of K K)).obj
+      (TopCat.of (S j))) := by
+  have : CompactSpace (S j) := h.compactSpace_of_range_subset isCompact_univ (subset_univ _)
+  have := (i j).isEmbedding.t2Space
+  have := FiniteCWType.of_isManifold (S j) (J j)
+  exact finite_singularHomology_of_finiteCWType (S j) (ModuleCat.of K K) m
+
+end Finite
 
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -154,13 +164,10 @@ private theorem finite_and_finrank_sublevelPair_le {b : ℝ} (hb : ∀ x, f x < 
     hc hrb hdim hK n
   -- Every piece lies on one level, so on one side of `c`.
   have hpiece (j : ι) : (∀ x, f (i j x) ∈ Ioc c b) ↔ ¬ ∀ x, f (i j x) ≤ c := by
-    refine ⟨fun hj hj' ↦ ?_, fun hj x ↦ ⟨?_, (hb _).le⟩⟩
-    · obtain ⟨x⟩ := h.nonempty j
-      exact (hj x).1.not_ge (hj' x)
-    · obtain ⟨y, hy⟩ := not_forall.1 hj
-      rw [h.subsingleton_image_range hn j (mem_image_of_mem f (mem_range_self x))
-        (mem_image_of_mem f (mem_range_self y))]
-      exact not_le.1 hy
+    refine ⟨fun hj hj' ↦ ?_, fun hj x ↦ ⟨(h.forall_le_or_forall_lt hn j c).resolve_left hj x,
+      (hb _).le⟩⟩
+    obtain ⟨x⟩ := h.nonempty j
+    exact (hj x).1.not_ge (hj' x)
   have hs : {j | (∀ x, f (i j x) ∈ Ioc c b) ∧ r j ≤ n} =
       ↑({j | ¬ (∀ x, f (i j x) ≤ c) ∧ r j ≤ n} : Finset ι) := by
     ext j
@@ -199,7 +206,7 @@ private theorem injective_and_bettiNumber_sublevel_eq :
   rw [← hsum, bettiNumber_def] at hperf
   rw [bettiNumber_def] at h₁
   -- The exact sequence of `({f ≤ b}, {f ≤ c})`, its homology read as that of the sublevels.
-  obtain ⟨hinj, heq⟩ := injective_and_finrank_eq_of_exact
+  obtain ⟨hinj, heq⟩ := ShortComplex.Exact.moduleCat_injective_and_finrank_eq
     ((sublevelPair f hcb).singularHomology_exact_space (ModuleCat.of K K) n) hfin₁ hfin₂ h₁ h₂
     (hperf.trans_eq φ.finrank_eq.symm)
   refine ⟨?_, (bettiNumber_def _ _ _).trans heq⟩
