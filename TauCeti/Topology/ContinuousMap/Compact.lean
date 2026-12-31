@@ -60,6 +60,8 @@ distance at most `δ` with images at distance at least `η` form a closed set.
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
 * `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
   `|f x| ≤ ‖f‖`.
+* `ContinuousMap.norm_mul_apply_sub_mul_apply_le`: on a compact space, the difference of the values
+  of a product `f * g` at two points is at most `‖f‖ ‖g x - g y‖ + ‖f x - f y‖ ‖g‖`.
 * `ContinuousMap.norm_eq_iSup_of_nonneg`: the norm of a nonnegative real-valued continuous map on a
   compact space is the supremum of its values.
 * `ContinuousMap.abs_add_sub_two_mul_sub_le`: `f x + f y - 2 m` is `4`-Lipschitz in `f` for the
@@ -162,6 +164,15 @@ theorem exists_pos_le_norm_sub_of_notMem_range {E : Type*} [CompactSpace X] [Nor
 norm. -/
 theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
   Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
+
+/-- The oscillation of a product of continuous functions on a compact space, in terms of the
+oscillations and the supremum norms of the factors. -/
+theorem norm_mul_apply_sub_mul_apply_le {R : Type*} [CompactSpace X] [NonUnitalSeminormedRing R]
+    (f g : C(X, R)) (x y : X) :
+    ‖(f * g) x - (f * g) y‖ ≤ ‖f‖ * ‖g x - g y‖ + ‖f x - f y‖ * ‖g‖ := by
+  rw [mul_apply, mul_apply, ← sub_add_sub_cancel (f x * g x) (f x * g y), ← mul_sub, ← sub_mul]
+  refine norm_add_le_of_le (norm_mul_le_of_le ?_ le_rfl) (norm_mul_le_of_le le_rfl ?_)
+  exacts [f.norm_coe_le_norm x, g.norm_coe_le_norm y]
 
 /-- The norm of a nonnegative continuous function on a compact space is the supremum of its values.
 On the empty space both sides are `0`. -/

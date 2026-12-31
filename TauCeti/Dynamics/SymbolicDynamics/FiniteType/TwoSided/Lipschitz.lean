@@ -118,19 +118,14 @@ theorem continuous_of_forall_abs_sub_le_mul_pow_natAbs {f : sftTwoSided A → �
     (hθ₁ : θ < 1) (hf : ∀ (m : ℕ) (x y : sftTwoSided A),
       (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m) :
     Continuous f := by
-  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
-  · exact continuous_of_const
-      (apply_eq_of_abs_sub_le_mul_pow_of_neg (by simp) (fun _ _ _ ↦ rfl) hθ₀ hf)
-  refine Metric.continuous_iff'.2 fun x ε hε ↦ ?_
-  have hlim : Tendsto (fun m : ℕ ↦ K * θ ^ m) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul K
-  obtain ⟨m, hm⟩ := (hlim.eventually_lt_const hε).exists
+  refine continuous_of_rel_dist_le_mul_pow
+    (E := fun m x y ↦ ∀ k : ℤ, k.natAbs < m → x.val k = y.val k) (fun m x ↦ ?_) hθ₁
+    fun m x y hxy ↦ (Real.dist_eq _ _).trans_le (hf m x y hxy)
   have hagree : ∀ᶠ y : sftTwoSided A in 𝓝 x, ∀ k ∈ Finset.Ioo (-m : ℤ) m, y.val k = x.val k :=
     ((isOpen_cylinder _ x.val).preimage continuous_subtypeVal).mem_nhds
       (mem_cylinder.2 fun _ _ ↦ rfl)
-  filter_upwards [hagree] with y hy
-  rw [Real.dist_eq]
-  exact (hf m y x fun k hk ↦ hy k (Finset.mem_Ioo.2 (by omega))).trans_lt hm
+  filter_upwards [hagree] with y hy k hk
+  exact hy k (Finset.mem_Ioo.2 (by omega))
 
 /-- **Lipschitz functions of the future.** Over a discrete alphabet, let `f` be a function in
 `sftTwoSidedLipschitz A θ` with `f x = f y` whenever `x` and `y` have the same future, that is,
