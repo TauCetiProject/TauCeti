@@ -56,9 +56,9 @@ theorem withDensity_apply_sub_le_lintegral (hg : AEMeasurable g μ) (A : Set α)
   rw [withDensity_apply f hB, withDensity_apply g hB]
   exact (lintegral_sub_le' _ _ hg.restrict).trans (setLIntegral_le_lintegral _ _)
 
-/-- On a set equal almost everywhere to `{g < f}`, the mass for the density `f` is the integral of
-the truncated difference `f - g` plus the mass for the density `g`. Both masses may be infinite, and
-the set need not be measurable. -/
+/-- For almost everywhere measurable `f` and `g`, on a set equal almost everywhere to `{g < f}`, the
+mass for the density `f` is the integral of the truncated difference `f - g` plus the mass for the
+density `g`. Both masses may be infinite, and the set need not be measurable. -/
 theorem withDensity_apply_eq_lintegral_sub_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     {A : Set α} (hAt : A =ᵐ[μ] {x | g x < f x}) :
     μ.withDensity f A = ∫⁻ x, f x - g x ∂μ + μ.withDensity g A := by
@@ -68,8 +68,8 @@ theorem withDensity_apply_eq_lintegral_sub_add (hf : AEMeasurable f μ) (hg : AE
 
 /-- The largest excess over measurable events of a measure with density `f` relative to `μ` and
 singular part `ρ` over a measure with density `g`: the singular part counts in full, and the rest
-is the integral of the truncated difference `f - g`. The density `g` only has to be integrable over
-`{g < f}`. -/
+is the integral of the truncated difference `f - g`. The densities have to be almost everywhere
+measurable, and the integral of `g` over `{g < f}` has to be finite. -/
 theorem iSup_withDensity_add_sub_withDensity (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hg_fin : ∫⁻ x in {x | g x < f x}, g x ∂μ ≠ ∞) (hρ : ρ ⟂ₘ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), (μ.withDensity f + ρ) A - μ.withDensity g A) =
@@ -96,8 +96,8 @@ theorem iSup_withDensity_add_sub_withDensity (hf : AEMeasurable f μ) (hg : AEMe
 
 /-- The largest excess over measurable events of a measure with density `g` relative to `μ` over a
 measure with density `f` and singular part `ρ`: the singular part does not contribute, and the
-excess is the integral of the truncated difference `g - f`. The density `f` only has to be
-integrable over `{f < g}`. -/
+excess is the integral of the truncated difference `g - f`. The densities have to be almost
+everywhere measurable, and the integral of `f` over `{f < g}` has to be finite. -/
 theorem iSup_withDensity_sub_withDensity_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hf_fin : ∫⁻ x in {x | f x < g x}, f x ∂μ ≠ ∞) (hρ : ρ ⟂ₘ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), μ.withDensity g A - (μ.withDensity f + ρ) A) =

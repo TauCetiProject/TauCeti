@@ -54,11 +54,12 @@ where `P_s` is the part of `P` singular to `Q`. For probability measures and `b 
 * `MeasureTheory.tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv`: `tvDist P Q = ∫ |p - q| dμ` for any
   dominating measure `μ` with respect to which the finite measures `P` and `Q` have Lebesgue
   decompositions;
-* `MeasureTheory.iSup_measure_sub_eq_lintegral_rnDeriv_sub`: the largest excess of `P` over `Q` is
-  `∫⁻ (p - q) dμ`, with truncated subtraction, when `μ` dominates `P`;
+* `MeasureTheory.iSup_measure_sub_eq_lintegral_rnDeriv_sub`: for a finite measure `Q`, the largest
+  excess of `P` over `Q` is `∫⁻ (p - q) dμ`, with truncated subtraction, when `μ` dominates `P`;
 * `MeasureTheory.iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add` and
-  `MeasureTheory.iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv`: the largest excess of `P` over
-  `b • Q`, and of `b • Q` over `P`, by the density of `P` with respect to `Q` and its singular part;
+  `MeasureTheory.iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv`: for a finite measure `Q`, the
+  largest excess of `P` over `b • Q`, and of `b • Q` over `P`, by the density of `P` with respect to
+  `Q` and its singular part;
 * `MeasureTheory.etvDist_add_two_mul_lintegral_min_rnDeriv`: Scheffé's identity
   `etvDist P Q + 2 * ∫⁻ min p q dμ = P univ + Q univ`, written as a sum, which needs no finiteness
   of `P` and `Q`;
@@ -138,10 +139,11 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
     Measure.variation_real_univ_withDensityᵥ (hpi.sub hqi)]
   simp only [Pi.sub_apply, Real.norm_eq_abs, p, q]
 
-/-- The largest excess `P A - Q A` over measurable events is the integral `∫⁻ (dP/dμ - dQ/dμ) dμ`
-of the truncated difference of the densities, for every measure `μ` that dominates `P` and with
-respect to which both have Lebesgue decompositions (automatic for σ-finite `μ` and `P`). The measure
-`P` need not be finite, and the part of `Q` singular to `μ` does not contribute. -/
+/-- For a finite measure `Q` and any measure `P`, the largest excess `P A - Q A` over measurable
+events is the integral `∫⁻ (dP/dμ - dQ/dμ) dμ` of the truncated difference of the densities, for
+every measure `μ` that dominates `P` and with respect to which both have Lebesgue decompositions
+(automatic for σ-finite `μ` and s-finite `P`). The part of `Q` singular to `μ` does not
+contribute. -/
 theorem iSup_measure_sub_eq_lintegral_rnDeriv_sub [IsFiniteMeasure Q]
     [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - Q A) =
@@ -152,9 +154,11 @@ theorem iSup_measure_sub_eq_lintegral_rnDeriv_sub [IsFiniteMeasure Q]
     (Q.mutuallySingular_singularPart μ)
   simpa only [Q.rnDeriv_add_singularPart μ, Measure.withDensity_rnDeriv_eq _ _ hP] using h
 
-/-- **The hockey-stick divergence.** The largest value of `P A - b * Q A` over measurable events is
-`∫⁻ (dP/dQ - b) dQ`, with truncated subtraction, plus the mass of the part of `P` singular to `Q`.
-The weight `b` may be infinite. For `b = 1` it is the largest excess of `P` over `Q`. -/
+/-- **The hockey-stick divergence.** For a finite measure `Q` and a measure `P` with a Lebesgue
+decomposition with respect to `Q` (automatic for s-finite `P`), the largest value of `P A - b * Q A`
+over measurable events is `∫⁻ (dP/dQ - b) dQ`, with truncated subtraction, plus the mass of the part
+of `P` singular to `Q`. The weight `b` may be infinite. For `b = 1` it is the largest excess of `P`
+over `Q`. -/
 theorem iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add [IsFiniteMeasure Q]
     [P.HaveLebesgueDecomposition Q] (b : ℝ≥0∞) :
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - b * Q A) =
@@ -168,9 +172,10 @@ theorem iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add [IsFiniteMeasure Q]
   simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
     using h
 
-/-- The largest value of `b * Q A - P A` over measurable events is `∫⁻ (b - dP/dQ) dQ`, with
-truncated subtraction. The part of `P` singular to `Q` does not contribute, and the weight `b` may
-be infinite. -/
+/-- For a finite measure `Q` and a measure `P` with a Lebesgue decomposition with respect to `Q`
+(automatic for s-finite `P`), the largest value of `b * Q A - P A` over measurable events is
+`∫⁻ (b - dP/dQ) dQ`, with truncated subtraction. The part of `P` singular to `Q` does not
+contribute, and the weight `b` may be infinite. -/
 theorem iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv [IsFiniteMeasure Q]
     [P.HaveLebesgueDecomposition Q] (b : ℝ≥0∞) :
     (⨆ (A : Set α) (_ : MeasurableSet A), b * Q A - P A) = ∫⁻ x, b - P.rnDeriv Q x ∂Q := by

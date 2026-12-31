@@ -42,8 +42,9 @@ estimates into total-variation estimates.
   differ by at most `tvDist μ ν`;
 * `MeasureTheory.abs_measureReal_sub_le_tvDist_div_two`: for measures of the same finite total
   mass, the masses of every set differ by at most half the total variation distance;
-* `MeasureTheory.abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist`: the mass differences
-  of a measurable event and of its complement add up, in absolute value, to at most `tvDist μ ν`;
+* `MeasureTheory.abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist`: for finite measures,
+  the mass differences of a measurable event and of its complement add up, in absolute value, to at
+  most `tvDist μ ν`;
 * `MeasureTheory.sum_abs_measureReal_sub_le_tvDist`: the sum of the absolute differences
   over a finite measurable partition is at most `tvDist μ ν`;
 * `MeasureTheory.tvDist_div_two_le_one`: the normalized distance between probability measures
@@ -205,7 +206,8 @@ theorem measure_le_add_of_iSup_sub_le {c : ℝ≥0∞}
   rw [← iSup_measure_sub_eq_iSup_measurableSet, iSup_le_iff] at h
   exact tsub_le_iff_left.1 (h A)
 
-/-- Total variation bounds the difference of the masses of each measurable event. -/
+/-- For finite measures, total variation bounds the difference of the masses of each measurable
+event. -/
 theorem abs_measureReal_sub_le_tvDist {s : Set α} (hs : MeasurableSet s) :
     |μ.real s - ν.real s| ≤ tvDist μ ν := by
   have h := (VectorMeasure.eNorm_measure_le_variation
@@ -215,10 +217,10 @@ theorem abs_measureReal_sub_le_tvDist {s : Set α} (hs : MeasurableSet s) :
   simpa only [_root_.sub_apply, Measure.toSignedMeasure_apply_measurable hs,
     toReal_eNorm, Real.norm_eq_abs, tvDist] using hr
 
-/-- **Total variation and an event.** The mass differences of a measurable event and of its
-complement add up, in absolute value, to at most the total variation distance. The left side is the
-total variation distance between the laws of the indicator of the event under `μ` and `ν`. For
-measures of the same total mass the two terms are equal; see
+/-- **Total variation and an event.** For finite measures, the mass differences of a measurable
+event and of its complement add up, in absolute value, to at most the total variation distance. The
+left side is the total variation distance between the laws of the indicator of the event under `μ`
+and `ν`. For measures of the same total mass the two terms are equal; see
 `abs_measureReal_sub_le_tvDist_div_two`. -/
 theorem abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist {s : Set α}
     (hs : MeasurableSet s) :
@@ -228,8 +230,8 @@ theorem abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist {s : Set α}
     (abs_measureReal_sub_le_tvDist (μ := μ.restrict s) (ν := ν.restrict s) .univ)
     (abs_measureReal_sub_le_tvDist (μ := μ.restrict sᶜ) (ν := ν.restrict sᶜ) .univ)
 
-/-- Total variation bounds the sum of the absolute mass differences over a finite measurable
-partition of the whole space. -/
+/-- For finite measures, total variation bounds the sum of the absolute mass differences over a
+finite measurable partition of the whole space. -/
 theorem sum_abs_measureReal_sub_le_tvDist
     (P : Finpartition (⟨univ, MeasurableSet.univ⟩ : Subtype (MeasurableSet (α := α)))) :
     ∑ p ∈ P.parts, |μ.real p - ν.real p| ≤ tvDist μ ν := by
@@ -440,8 +442,9 @@ theorem tvDist_le_tanh_mul_of_smul_le_of_le_smul {t : ℝ}
     ← measureReal_add_measureReal_compl hs.measurableSet (μ := ν)]
   linarith [key (hreal h₁ s), key (hreal h₂ sᶜ)]
 
-/-- **Total variation from eventwise bounds.** If every measurable event has `μ`-mass at most its
-`ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then `etvDist μ ν ≤ c + d`. -/
+/-- **Total variation from eventwise bounds.** For finite measures, if every measurable event has
+`μ`-mass at most its `ν`-mass plus `c`, and `ν`-mass at most its `μ`-mass plus `d`, then
+`etvDist μ ν ≤ c + d`. -/
 theorem etvDist_le_of_forall_le_add {c d : ℝ≥0∞}
     (h₁ : ∀ A, MeasurableSet A → μ A ≤ ν A + c) (h₂ : ∀ A, MeasurableSet A → ν A ≤ μ A + d) :
     etvDist μ ν ≤ c + d := by
