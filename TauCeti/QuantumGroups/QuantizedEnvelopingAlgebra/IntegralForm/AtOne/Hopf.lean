@@ -57,21 +57,21 @@ local notation "ε" => Bialgebra.counitAlgHom R U
 
 /-- The bialgebra structure descended along the quotient map. -/
 noncomputable instance instBialgebra : Bialgebra R Q :=
-  Bialgebra.ofSurjective (mk D R) (mk_surjective D R) _ _
+  (mk D R).bialgebraOfSurjective (mk_surjective D R) _ _
     (lift_comp_mk D R ⟨δ, fun y => by simp [Algebra.TensorProduct.one_def]⟩)
     (lift_comp_mk D R ⟨ε, fun y => by simp⟩)
 
 /-- The quotient map as a morphism of Hopf algebras. -/
 noncomputable def mkBialgHom : U →ₐc[R] Q :=
-  Bialgebra.ofSurjectiveHom (mk D R) (mk_surjective D R) _ _
+  (mk D R).toBialgHomOfSurjective (mk_surjective D R) _ _
     (lift_comp_mk D R ⟨δ, fun y => by simp [Algebra.TensorProduct.one_def]⟩)
     (lift_comp_mk D R ⟨ε, fun y => by simp⟩)
 
 @[simp] theorem mkBialgHom_toAlgHom : (mkBialgHom D R).toAlgHom = mk D R := by
-  rw [mkBialgHom, Bialgebra.ofSurjectiveHom_toAlgHom]
+  rw [mkBialgHom, AlgHom.toBialgHomOfSurjective_toAlgHom]
 
 @[simp] theorem mkBialgHom_apply (x : U) : mkBialgHom D R x = mk D R x := by
-  rw [mkBialgHom, Bialgebra.ofSurjectiveHom_apply]
+  rw [mkBialgHom, AlgHom.toBialgHomOfSurjective_apply]
 
 theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom D R) := by
   simpa only [Function.Surjective, mkBialgHom_apply] using mk_surjective D R
