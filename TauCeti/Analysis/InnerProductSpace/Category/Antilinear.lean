@@ -239,7 +239,7 @@ and the basis `(1, 1) / √2`, `(i, -i) / √2` gives `(a, b) ↦ (conj b, conj 
 theorem OrthonormalBasis.isSignedCup_cup_conjugation {ι : Type*} [Fintype ι]
     (e : OrthonormalBasis ι 𝕜 X) :
     IsSignedCup 1 (LinearMap.cup (X := X) (Y := X) e.conjugation.toLinearEquiv.toLinearMap) :=
-  (LinearMap.isSignedCup_cup_iff _).2 fun x ↦ (e.conjugation_conjugation x).trans (by simp)
+  (LinearMap.isSignedCup_cup_iff _).2 fun x ↦ by simp
 
 namespace LinearEquiv
 

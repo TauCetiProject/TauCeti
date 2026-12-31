@@ -15,7 +15,8 @@ A symmetric rigid dagger category with a unitary dual functor has two pivotal st
 induced by the unitary dual functor, which pairs `Xᘁ` with `X` through the daggers of the chosen
 evaluation and coevaluation, and the one given by the Drinfeld isomorphisms, which pairs them
 through the braiding. They agree exactly when the dagger of every chosen coevaluation is the braided
-evaluation, `(η_ X Xᘁ)† = β ≫ ε_ X Xᘁ`.
+evaluation, `(η_ X Xᘁ)† = β ≫ ε_ X Xᘁ`. When the braiding is unitary, this is the condition of
+Selinger which defines *dagger compact closed categories*.
 
 ## Main results
 
@@ -23,6 +24,14 @@ evaluation, `(η_ X Xᘁ)† = β ≫ ε_ X Xᘁ`.
   category.
 * `TauCeti.pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory_iff`: the comparison of the two
   pivotal structures.
+
+## References
+
+* P. Selinger, *Dagger compact closed categories and completely positive maps*, Electron. Notes
+  Theor. Comput. Sci. **170** (2007), 139–163. The condition is Definition 2.6 in the QPL 2005
+  preliminary version.
+* D. Penneys, *Unitary dual functors for unitary multitensor categories*, Higher Structures 4
+  (2020), 22–56; arXiv:1808.00323, for unitary dual functors and their pivotal structures.
 -/
 
 public section

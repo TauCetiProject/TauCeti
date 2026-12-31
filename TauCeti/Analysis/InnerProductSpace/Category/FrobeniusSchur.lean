@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Category.Symmetric
+public import TauCeti.Analysis.InnerProductSpace.Category.UnitaryDual
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Symmetric
 
 /-!
@@ -14,8 +14,10 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Symmetric
 In the pivotal structure induced by the unitary dual functor of `TauCeti.FDHilbertCat 𝕜`, the
 indicator `ν_n(X)` is the trace of the cyclic shift of the `n` factors of `X^⊗n`, which is the
 Hilbert dimension of `X`, for every `n ≥ 1`. For example `ν₂(ℂ²) = 2`, the trace of the flip of
-`ℂ² ⊗ ℂ²`. For simple objects of a category over an algebraically closed field the second indicator
-is `0`, `1` or `-1`, so this shows that simplicity cannot be omitted there.
+`ℂ² ⊗ ℂ²`. The Ng–Schauenburg trichotomy
+`TauCeti.frobeniusSchurIndicator_two_eq_one_or_eq_zero_or_eq_neg_one` says that `ν₂(V)` is `1`, `0`
+or `-1` for `V` with `V` and `Vᘁ` simple, over an algebraically closed field. The object `ℂ²` shows
+that simplicity cannot be omitted there.
 
 The same formula for vector spaces over an arbitrary field, in the canonical pivotal structure of a
 symmetric category, is `FGModuleCat.frobeniusSchurIndicator_eq_finrank`.
@@ -26,6 +28,12 @@ symmetric category, is `FGModuleCat.frobeniusSchurIndicator_eq_finrank`.
   the Hilbert dimension.
 * `TauCeti.FDHilbertCat.frobeniusSchurIndicator_eq_finrank`: every Frobenius–Schur indicator is the
   Hilbert dimension.
+
+## References
+
+* S.-H. Ng, P. Schauenburg, *Higher Frobenius–Schur indicators for pivotal categories*, in
+  *Hopf algebras and generalizations*, Contemp. Math. **441** (2007), 63–90; arXiv:math/0503167,
+  Definition 3.1 (the indicators)
 -/
 
 public section
@@ -39,7 +47,10 @@ namespace TauCeti.FDHilbertCat
 variable {𝕜 : Type u} [RCLike 𝕜] (X : FDHilbertCat.{u, u} 𝕜)
 
 /-- The linear trace of the cyclic shift of the `n + 1` factors of `X^⊗(n+1)` is the Hilbert
-dimension of `X`. -/
+dimension of `X`.
+
+This is not a simp lemma, because `simp` does not find it, even on its own left side: the carrier of
+`tensorPow X (n + 1)` occurs there, and it unfolds to a tensor product of modules. Use `rw`. -/
 theorem trace_tensorPowShiftIso_hom_hom (n : ℕ) :
     LinearMap.trace 𝕜 (tensorPow X (n + 1) : FDHilbertCat.{u, u} 𝕜)
       ((tensorPowShiftIso X n).hom.hom : (tensorPow X (n + 1) : FDHilbertCat.{u, u} 𝕜) →L[𝕜]
