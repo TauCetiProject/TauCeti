@@ -477,6 +477,7 @@ lemma rigidificationIso_inv_hom (P : RigidifiedLineBundle s) :
 
 /-- For the canonically rigidified structure sheaf, `rigidificationIso` is the unit comparison
 of the pullback of line bundles. -/
+@[simp]
 lemma rigidificationIso_trivial_hom (s : T ⟶ Y) :
     (trivial s).rigidificationIso.hom = η (InvertibleSheaf.pullback s) := by
   apply ObjectProperty.hom_ext

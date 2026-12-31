@@ -214,7 +214,9 @@ def tensorEquiv : LevelStructure h E ≃ LevelStructure h (P.lineBundle ⊙ₗ E
 
 /-- The bijection `tensorEquiv` is `tensor`. -/
 @[simp]
-theorem tensorEquiv_apply : tensorEquiv P φ = tensor P φ := (rfl)
+theorem tensorEquiv_apply : tensorEquiv P φ = tensor P φ :=
+  -- `Iso.isoCongrLeft` also composes `φ` with the identity of the trivial shtuka.
+  congrArg (_ ≪≫ ·) (Iso.trans_refl φ)
 
 /-- `(tensorEquiv P).symm` undoes tensoring with `P`. -/
 @[simp]

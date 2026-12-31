@@ -98,6 +98,7 @@ theorem pullback_map_comp_pullbackRigidificationIso_hom {L M : RigidifiedLineBun
 
 /-- For the canonically rigidified structure sheaf, `pullbackRigidificationIso` is the unit
 comparison of the pullbacks along `q` and `g`. -/
+@[simp]
 theorem pullbackRigidificationIso_trivial_hom :
     ((trivial v).pullbackRigidificationIso sq).hom =
       (FiniteLocallyFreeSheaf.pullback g).map (η (pullbackToFiniteLocallyFree q)) ≫
@@ -225,6 +226,7 @@ theorem pullback_map_whiskerRight_comp_pullbackTensorIso_hom {L M : RigidifiedLi
 
 /-- For the canonically rigidified structure sheaf, `pullbackTensorIso` is the pullback of the
 isomorphism `𝒪_Q ⊗ A ≅ A`. -/
+@[simp]
 theorem pullbackTensorIso_trivial_hom (A : FiniteLocallyFreeSheaf Q) :
     ((trivial v).pullbackTensorIso sq A).hom =
       (FiniteLocallyFreeSheaf.pullback g).map

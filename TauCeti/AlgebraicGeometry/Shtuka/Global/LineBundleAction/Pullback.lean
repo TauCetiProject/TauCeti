@@ -62,29 +62,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 variable (h : ∀ j, legsCompl c' x' j ≤ Φ ⁻¹ᵁ legsCompl c x j)
   (sq : CommSq Φ (pullback.snd S'.hom f') (pullback.snd S.hom f) v)
 
-/-- The isomorphism `pullbackActionIso` on the underlying chains of modifications. -/
-private def pullbackActionChainIso (L : InvertibleSheaf X) :
-    actionLeft (ModificationChain n (legsCompl c x))
-        ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L) ⋙ ModificationChain.pullback Φ h ≅
-      ModificationChain.pullback Φ h ⋙ actionLeft (ModificationChain n (legsCompl c' x'))
-        ((InvertibleSheaf.pullback (pullback.snd S'.hom f')).obj
-          ((InvertibleSheaf.pullback v).obj L)) :=
-  ModificationChain.pullbackActionIso Φ h _ ≪≫ Functor.isoWhiskerLeft _
-    ((curriedAction _ _).mapIso ((InvertibleSheaf.pullbackCompIsoOfEq sq.w).app L ≪≫
-      (InvertibleSheaf.pullbackCompIsoOfEq (rfl : pullback.snd S'.hom f' ≫ v = _)).symm.app L))
-
-private theorem pullbackActionChainIso_hom_app_app (L : InvertibleSheaf X)
-    (C : ModificationChain n (legsCompl c x)) (j : Fin (m + 1)) :
-    ((pullbackActionChainIso h sq L).hom.app C).app j =
-      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).hom := by
-  rw [← InvertibleSheaf.pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq,
-    pullbackActionChainIso, Iso.trans_hom, NatTrans.comp_app, ModificationChain.comp_app,
-    ModificationChain.pullbackActionIso_hom_app_app, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Functor.mapIso_hom, curriedAction_map_app,
-    ModificationChain.actionHomLeft_app, Iso.trans_hom, Iso.app_hom, Iso.app_hom, Iso.symm_hom]
-  -- The two sides differ in `(Φ^* C).bundle j`, which is `Φ^*` of `C.bundle j` by definition.
-  rfl
-
 /-! The lemmas below are checked on the bundles, where they are lemmas on finite locally free
 sheaves. In the final steps the bundles of `Φ^* E` and `L ⊙ₗ E` are unfolded: they are `Φ^* E_j` and
 `L_S ⊗ E_j` by definition. -/
@@ -96,10 +73,10 @@ be a morphism over `v : X' ⟶ X` which is compatible with the partial Frobenii.
 def pullbackActionIso (L : InvertibleSheaf X) (E : GlobalShtuka ha c n x) :
     (GlobalShtuka.pullback Φ hΦ h).obj (L ⊙ₗ E) ≅
       (InvertibleSheaf.pullback v).obj L ⊙ₗ (GlobalShtuka.pullback Φ hΦ h).obj E :=
-  isoMk ((pullbackActionChainIso h sq L).app E.chain) <| by
-    rw [Iso.app_hom, pullbackActionChainIso_hom_app_app, pullbackActionChainIso_hom_app_app,
-      pullback_obj_frobeniusIso, actionObj_frobeniusIso, actionObj_frobeniusIso,
-      pullback_obj_frobeniusIso]
+  isoMk ((ModificationChain.pullbackActionIsoOfCommSq h sq L).app E.chain) <| by
+    rw [Iso.app_hom, ModificationChain.pullbackActionIsoOfCommSq_hom_app_app,
+      ModificationChain.pullbackActionIsoOfCommSq_hom_app_app, pullback_obj_frobeniusIso,
+      actionObj_frobeniusIso, actionObj_frobeniusIso, pullback_obj_frobeniusIso]
     exact (InvertibleSheaf.pullback_map_pullbackTensorIsoOfCommSq_hom_comp_tensorPullbackIsoOfEq_hom
       sq sq (partialFrobenius_fst (IsPullback.of_hasPullback S'.hom f').flip ha)
       (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) ⟨hΦ⟩ L E.frobeniusIso).symm
@@ -111,7 +88,7 @@ theorem pullbackActionIso_hom_hom_hom_app (L : InvertibleSheaf X)
     (pullbackActionIso hΦ h sq L E).hom.hom.hom.app j =
       (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (E.chain.bundle j).obj).hom :=
   (congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)).trans
-    (pullbackActionChainIso_hom_app_app h sq L E.chain j)
+    (ModificationChain.pullbackActionIsoOfCommSq_hom_app_app h sq L E.chain j)
 
 /-- The inverse form of `pullbackActionIso_hom_hom_hom_app`. -/
 @[simp]
@@ -235,6 +212,7 @@ theorem pullback_map_comp_pullbackRigidifiedActionIso_hom {P Q : RigidifiedLineB
 
 /-- For the canonically rigidified structure sheaf, `pullbackRigidifiedActionIso` is the pullback of
 the isomorphism `𝒪 ⊙ₗ E ≅ E`. -/
+@[simp]
 theorem pullbackRigidifiedActionIso_trivial_hom (E : GlobalShtuka ha c n x) :
     (pullbackRigidifiedActionIso hΦ h sq (.trivial v) E).hom =
       (GlobalShtuka.pullback Φ hΦ h).map (λₗ[InvertibleSheaf X] E).hom :=

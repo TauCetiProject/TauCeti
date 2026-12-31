@@ -26,6 +26,8 @@ associativity and unit isomorphisms of the actions.
 * `ModificationChain.pullbackActionIso`: compatibility with `ModificationChain.pullback`. It is
   natural in the line bundle and compatible with tensor products and the unit
   (`ModificationChain.pullbackActionIso_tensor`, `ModificationChain.pullbackActionIso_unit`).
+* `ModificationChain.pullbackActionIsoOfCommSq`: the same for a line bundle on a base `X`, pulled
+  back to the schemes of a commutative square over `v : X' ⟶ X`.
 -/
 
 public section
@@ -304,6 +306,66 @@ lemma pullbackActionIso_unit (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W
       (actionUnitIso_hom_app _ j))).trans <|
       (pullbackLineBundleTensorIso_unit g (C.bundle j).obj).trans <|
         congrArg (FiniteLocallyFreeSheaf.pullback g).map (actionUnitIso_hom_app C j).symm
+
+section CommSq
+
+variable {P Q X' : Scheme.{u}} {g : P ⟶ Q} {q' : P ⟶ X'} {q : Q ⟶ X} {v : X' ⟶ X}
+  {U : Fin k → Q.Opens} {W : Fin k → P.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (sq : CommSq g q' q v)
+
+/-- For a commutative square `g ≫ q = q' ≫ v` and a line bundle `L` on `X`, pullback along `g` takes
+tensoring with `q^* L` to tensoring with `q'^* v^* L`. -/
+def pullbackActionIsoOfCommSq (L : InvertibleSheaf X) :
+    actionLeft (ModificationChain n U) ((InvertibleSheaf.pullback q).obj L) ⋙ pullback g h ≅
+      pullback g h ⋙ actionLeft (ModificationChain n W)
+        ((InvertibleSheaf.pullback q').obj ((InvertibleSheaf.pullback v).obj L)) :=
+  pullbackActionIso g h _ ≪≫ Functor.isoWhiskerLeft _
+    ((curriedAction _ _).mapIso ((InvertibleSheaf.pullbackCompIsoOfEq sq.w).app L ≪≫
+      (InvertibleSheaf.pullbackCompIsoOfEq (rfl : q' ≫ v = _)).symm.app L))
+
+/-- The comparison `pullbackActionIsoOfCommSq` is `InvertibleSheaf.pullbackTensorIsoOfCommSq` on
+every bundle. -/
+@[simp]
+lemma pullbackActionIsoOfCommSq_hom_app_app (L : InvertibleSheaf X) (C : ModificationChain n U)
+    (j : Fin (k + 1)) :
+    ((pullbackActionIsoOfCommSq h sq L).hom.app C).app j =
+      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).hom := by
+  rw [← InvertibleSheaf.pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq,
+    pullbackActionIsoOfCommSq, Iso.trans_hom, NatTrans.comp_app, comp_app,
+    pullbackActionIso_hom_app_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Functor.mapIso_hom, curriedAction_map_app, actionHomLeft_app, Iso.trans_hom, Iso.app_hom,
+    Iso.app_hom, Iso.symm_hom]
+  -- The two sides differ in `(g^* C).bundle j`, which is `g^*` of `C.bundle j` by definition.
+  rfl
+
+/-- The inverse form of `pullbackActionIsoOfCommSq_hom_app_app`. -/
+@[simp]
+lemma pullbackActionIsoOfCommSq_inv_app_app (L : InvertibleSheaf X) (C : ModificationChain n U)
+    (j : Fin (k + 1)) :
+    ((pullbackActionIsoOfCommSq h sq L).inv.app C).app j =
+      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).inv :=
+  -- Components of composites are composites, and those of the identity are identities, by definition
+  -- (`comp_app`, `id_app`).
+  (Iso.inv_ext ((congrArg (· ≫ _) (pullbackActionIsoOfCommSq_hom_app_app h sq L C j).symm).trans
+    (congrArg (fun φ ↦ Hom.app φ j)
+      (Iso.hom_inv_id_app (pullbackActionIsoOfCommSq h sq L) C)))).symm
+
+/-- The comparison `pullbackActionIsoOfCommSq` is natural in the line bundle. -/
+@[reassoc]
+lemma pullbackActionIsoOfCommSq_hom_naturality {L M : InvertibleSheaf X} (u : L ⟶ M)
+    (C : ModificationChain n U) :
+    (pullback g h).map ((InvertibleSheaf.pullback q).map u ⊵ₗ C) ≫
+        (pullbackActionIsoOfCommSq h sq M).hom.app C =
+      (pullbackActionIsoOfCommSq h sq L).hom.app C ≫
+        (InvertibleSheaf.pullback q').map ((InvertibleSheaf.pullback v).map u) ⊵ₗ
+          (pullback g h).obj C :=
+  -- As in `pullbackActionIso_hom_naturality`, with the components
+  -- `pullbackActionIsoOfCommSq_hom_app_app`.
+  hom_ext fun j ↦
+    ((congrArg (_ ≫ ·) (pullbackActionIsoOfCommSq_hom_app_app h sq M C j)).trans
+      (InvertibleSheaf.pullbackTensorIsoOfCommSq_hom_naturality_left sq u (C.bundle j).obj)).trans
+        (congrArg (· ≫ _) (pullbackActionIsoOfCommSq_hom_app_app h sq L C j).symm)
+
+end CommSq
 
 end Functoriality
 
