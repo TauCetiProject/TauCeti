@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.TensorProduct.Reduced
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.FormallyEtale
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
