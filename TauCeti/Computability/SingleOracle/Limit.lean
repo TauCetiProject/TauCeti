@@ -42,7 +42,8 @@ consequences, for requirements that are not injured, are in
 * `TauCeti.Oracle.Single.Code.exists_eventually_evaln_eq_some_of_mem_eval`: every value of a
   program relative to the limit oracle is eventually found by the stage computations, with fuel
   growing along any clock tending to infinity.
-* `TauCeti.Oracle.Single.Code.converges_setAnswers_stageLimit`: under monotone stages, the
+* `TauCeti.Oracle.Single.Code.converges_setAnswers_iUnion`,
+  `TauCeti.Oracle.Single.Code.converges_setAnswers_stageLimit`: under monotone stages, the
   set-oracle answers of the stages converge to those of the limit set.
 * `TauCeti.Oracle.Single.Code.exists_eventually_evaln_setAnswers_eq_some_of_mem_eval`: a
   convergent computation relative to the limit of a monotone enumeration is eventually found by
@@ -109,16 +110,6 @@ theorem mem_eval_of_eventually_evaln_eq_some {O : ℕ →. ℕ} {t : ℕ → ℕ
   obtain ⟨s, hs, hσs⟩ := (hd.and (hσ.eventually_forall_mem (Finset.range d.use))).exists
   exact evaln_sound hs fun z hz y hy => hO z y ((hσs z (Finset.mem_range.2 hz)).symm.trans hy)
 
-variable {A : ℕ → Finset ℕ}
-
-/-- Under monotone stages, the set-oracle answers of the stages `A s` converge pointwise to the
-set-oracle answers of the limit. -/
-theorem converges_setAnswers_stageLimit (hA : Monotone A) :
-    Converges (fun s => setAnswers (A s)) (setAnswers (stageLimit A)) :=
-  converges_iff_eventually.2 fun z =>
-    (converges_iff_eventually.1 (converges_indicator_stageLimit hA 1) z).mono fun _ hs => by
-      rw [setAnswers_apply, setAnswers_apply, hs]
-
 /-- Under a monotone sequence of sets `A s`, the set-oracle answers of `A s` converge pointwise
 to the set-oracle answers of `⋃ s, A s`. -/
 theorem converges_setAnswers_iUnion {A : ℕ → Set ℕ} (hA : Monotone A) :
@@ -126,6 +117,16 @@ theorem converges_setAnswers_iUnion {A : ℕ → Set ℕ} (hA : Monotone A) :
   converges_iff_eventually.2 fun z =>
     (Monotone.indicator_eventuallyEq_iUnion A hA 1 z).mono fun _ hs => by
       simpa only [setAnswers_apply] using congrArg some hs
+
+variable {A : ℕ → Finset ℕ}
+
+/-- Under monotone stages, the set-oracle answers of the stages `A s` converge pointwise to the
+set-oracle answers of the limit. -/
+theorem converges_setAnswers_stageLimit (hA : Monotone A) :
+    Converges (fun s => setAnswers (A s)) (setAnswers (stageLimit A)) := by
+  simpa only [stageLimit_eq_iUnion] using
+    converges_setAnswers_iUnion (A := fun s => (A s : Set ℕ))
+      fun _ _ h => Finset.coe_subset.2 (hA h)
 
 /-- **Stage computations against a monotone enumeration.** If a program relative to the set oracle
 of the limit of monotone finite stages `A s` has the value `y`, then a single run with output `y`

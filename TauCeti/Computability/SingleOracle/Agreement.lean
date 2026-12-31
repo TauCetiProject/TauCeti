@@ -10,6 +10,8 @@ public import TauCeti.Computability.Enumeration.Stage
 public import TauCeti.Computability.TuringDegree
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.Finite
+import TauCeti.Computability.Primrec.List
+import TauCeti.Data.Finset.Lattice.Fold
 
 /-!
 # Length of agreement and its restraint
@@ -384,13 +386,11 @@ theorem primrec_agreementRestraint (hσ : Primrec₂ σ) (hg : Primrec₂ g) :
   have huse : Primrec₂ fun (p : α × ℕ × Code) (x : ℕ) => stageUse (σ p.1) p.2.1 p.2.2 x :=
     (primrec_stageUse hσ).comp ((fst.comp fst).pair ((fst.comp (snd.comp fst)).pair
       ((snd.comp (snd.comp fst)).pair snd)))
-  refine (list_foldr (list_range.comp (Primrec.succ.comp (primrec_agreementLength hσ hg))) (const 0)
-    (nat_max.comp (huse.comp fst (fst.comp snd)) (snd.comp snd)).to₂).of_eq fun p => ?_
-  -- the fold of `max` is the supremum over the image of the range under `stageUse`
-  dsimp only
-  rw [agreementRestraint, ← List.foldr_map, ← Nat.bot_eq_zero, List.foldr_sup_eq_sup_toFinset]
-  exact (congrArg (Finset.sup · id) (by ext; simp)).trans
-    (Finset.sup_image (Finset.range _) (stageUse (σ p.1) p.2.1 p.2.2) id)
+  refine (list_foldr_max.comp
+    (list_map (list_range.comp (Primrec.succ.comp (primrec_agreementLength hσ hg))) huse)).of_eq
+      fun p => ?_
+  rw [agreementRestraint, ← Nat.bot_eq_zero, List.foldr_max_map_eq_sup_toFinset,
+    List.toFinset_range]
 
 /-- The length of agreement of a run against a finite set, with a finite set as target, is
 primitive recursive in their binary codes, the fuel and the program. -/

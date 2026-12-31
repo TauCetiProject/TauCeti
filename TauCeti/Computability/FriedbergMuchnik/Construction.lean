@@ -10,6 +10,8 @@ public import TauCeti.Computability.Primrec.Pairing
 public import TauCeti.Computability.Priority.Initialization
 public import TauCeti.Computability.SingleOracle.Stage
 import TauCeti.Computability.Primrec.Bitwise
+import TauCeti.Computability.Primrec.List
+import TauCeti.Data.Finset.Lattice.Fold
 import Mathlib.Data.List.MinMax
 
 /-!
@@ -794,27 +796,22 @@ private theorem primrec_nextFloor :
   have hpart1 := succ.comp (nat_max.comp (primrec_floor.comp hst)
     (nat_max.comp hs (Code.Halt.primrec_use.comp hd)))
   have hunionCode := nat_lor.comp (primrec_setA_code.comp hst) (primrec_setB_code.comp hst)
-  have hmax₂ : Primrec₂ fun (_ : State × ℕ × ℕ × Code.Halt) (p : ℕ × ℕ) => max p.1 p.2 :=
-    (nat_max.comp (fst.comp snd) (snd.comp snd)).to₂
-  have hsup := list_foldr (list_map (nat_bitIndices.comp hunionCode) (succ.comp snd).to₂)
-    (const 0) hmax₂
+  have hsup := list_foldr_max.comp (list_map (nat_bitIndices.comp hunionCode) (succ.comp snd).to₂)
   have hitem : Primrec₂ fun (q : State × ℕ × ℕ × Code.Halt) (i : ℕ) =>
       max (q.1.witness i + 1) (((q.1.restraint i).map (· + 1)).getD 0) :=
     nat_max.comp (succ.comp (primrec_witness_state.comp (fst.comp fst) snd))
       (option_getD.comp
         (option_map (primrec_restraint_state.comp (fst.comp fst) snd) (succ.comp snd).to₂)
         (const 0))
-  have hpart3 := list_foldr (list_map (list_range.comp (succ.comp hk)) hitem) (const 0) hmax₂
+  have hpart3 := list_foldr_max.comp (list_map (list_range.comp (succ.comp hk)) hitem)
   refine (nat_max.comp hpart1 (nat_max.comp hsup hpart3)).of_eq fun q => ?_
   have hunion : q.1.setA ∪ q.1.setB = ((Finset.equivBitIndices.symm q.1.setA |||
       Finset.equivBitIndices.symm q.1.setB).bitIndices).toFinset := by
     rw [← Finset.equivBitIndices_apply, Finset.equivBitIndices_lor,
       Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  have hsup_eq (l : List ℕ) : l.toFinset.sup (· + 1) = (l.map (· + 1)).foldr max 0 := by
-    have hmap : (l.map (· + 1)).toFinset = l.toFinset.image (· + 1) := by ext; simp
-    exact (Finset.sup_image l.toFinset (· + 1) id).symm.trans
-      (hmap ▸ (List.foldr_sup_eq_sup_toFinset _).symm)
-  simp only [nextFloor]; rw [hunion, hsup_eq]; rfl
+  simp only [nextFloor]
+  rw [hunion, ← List.foldr_max_map_eq_sup_toFinset, Nat.bot_eq_zero]
+  rfl
 
 private theorem primrec_applyAction :
     Primrec fun q : State × ℕ × ℕ × Code.Halt => applyAction q.1 q.2.1 q.2.2.1 q.2.2.2 := by

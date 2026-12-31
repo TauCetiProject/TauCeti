@@ -10,6 +10,7 @@ public import TauCeti.Computability.SingleOracle.Prefix
 public import TauCeti.Computability.SingleOracle.Limit
 public import Mathlib.Order.Filter.EventuallyConst
 import TauCeti.Computability.Primrec.List
+import TauCeti.Data.Finset.Lattice.Fold
 import Mathlib.Data.Finset.Lattice.Prod
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Interval.Finset.Nat
@@ -42,9 +43,9 @@ convergence of the stage answers (in particular for monotone enumerations of c.e
 uses eventually stabilize.
 
 Finally, the file includes two separating checks for concrete oracle programs: for the unhalved
-variant using raw stage computations, the recorded use can jump past a later stage even when the
-endpoint answers match (after an intermediate oracle change); and the historical maximum use
-`normHistUse` alone need not be strictly increasing in the argument.
+variant using raw stage computations, the recorded use can exceed a later stage `s + 2` even when
+`A (s + 2) = A s`; and the historical maximum use `normHistUse` alone need not be strictly
+increasing in the argument.
 
 ## Main definitions
 
@@ -128,7 +129,7 @@ theorem normStage_def (σ : ℕ → ℕ → Option ℕ) (s : ℕ) (c : Code) (x 
         (evalStage (σ s) (s / 2) c x).map Halt.output
       else none := (rfl)
 
-/-- Characterization of convergence for `normStage`. -/
+/-- Characterization of convergence of `normStage` to a given value `v`. -/
 @[simp]
 theorem normStage_eq_some_iff :
     normStage σ s c x = some v ↔
@@ -140,21 +141,39 @@ theorem normStage_eq_some_iff :
   · simp only [false_iff]
     exact fun hv => h ⟨hv.1, hv.2.1⟩
 
+/-- Characterization of convergence of `normStage`. -/
+@[simp]
+theorem normStage_isSome_iff :
+    (normStage σ s c x).isSome ↔
+      x < s / 2 ∧ ∀ y ≤ x, (evalStage (σ s) (s / 2) c y).isSome := by
+  unfold normStage
+  split_ifs with h
+  · exact ⟨fun _ => h, fun _ => by simpa only [Option.isSome_map] using h.2 x le_rfl⟩
+  · simp [h]
+
+/-- Characterization of divergence of `normStage`. -/
+@[simp]
+theorem normStage_eq_none_iff :
+    normStage σ s c x = none ↔
+      (x < s / 2 → ∃ y ≤ x, evalStage (σ s) (s / 2) c y = none) := by
+  rw [← Option.not_isSome_iff_eq_none, normStage_isSome_iff]
+  simp
+
 /-- Stage `0` has no convergent normalized computations. -/
 @[simp]
 theorem normStage_zero (σ : ℕ → ℕ → Option ℕ) (c : Code) (x : ℕ) :
     normStage σ 0 c x = none := by
-  simp [normStage]
+  simp
 
 /-- Stage `1` has no convergent normalized computations. -/
 @[simp]
 theorem normStage_one (σ : ℕ → ℕ → Option ℕ) (c : Code) (x : ℕ) :
     normStage σ 1 c x = none := by
-  simp [normStage]
+  simp
 
 /-- Normalized stage computation fails whenever `s / 2 ≤ x`. -/
-theorem normStage_eq_none_of_le (hx : s / 2 ≤ x) : normStage σ s c x = none := by
-  simp [normStage, not_lt.mpr hx]
+theorem normStage_eq_none_of_le (hx : s / 2 ≤ x) : normStage σ s c x = none :=
+  normStage_eq_none_iff.2 fun hlt => absurd hlt (not_lt.mpr hx)
 
 /-- A convergent normalized computation has input strictly below `s / 2`. -/
 theorem normStage_input_lt (h : normStage σ s c x = some v) : x < s / 2 :=
@@ -175,11 +194,8 @@ theorem normStage_index_lt (h : normStage σ s c x = some v) : Encodable.encode 
 /-- Convergence of `normStage` at `x` implies convergence at every `y ≤ x` at the same stage. -/
 theorem normStage_isSome_of_le (h : (normStage σ s c x).isSome) (hy : y ≤ x) :
     (normStage σ s c y).isSome := by
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 h
-  obtain ⟨hx, hall, -⟩ := normStage_eq_some_iff.1 hv
-  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 (hall y hy)
-  exact Option.isSome_iff_exists.2 ⟨d.output, normStage_eq_some_iff.2
-    ⟨by omega, fun z hz => hall z (hz.trans hy), by simp [hd]⟩⟩
+  obtain ⟨hx, hall⟩ := normStage_isSome_iff.1 h
+  exact normStage_isSome_iff.2 ⟨by omega, fun z hz => hall z (hz.trans hy)⟩
 
 /-- Normalized stage computation depends only on the stage-`s` answers below `s / 2`. -/
 theorem normStage_eq_of_eqOn (hστ : Set.EqOn (σ s) (τ s) (Set.Iio (s / 2))) :
@@ -351,26 +367,22 @@ private theorem eventually_evalStage_half_of_converges {τ₀ : ℕ → Option �
     (hconv : Converges σ τ₀) (hlim : ∀ y ≤ x, ∃ k d, evalStage τ₀ k c y = some d) :
     ∃ D : ℕ → Halt, (∀ y ≤ x, ∃ k, evalStage τ₀ k c y = some (D y)) ∧
       ∀ᶠ s in atTop, x < s / 2 ∧ ∀ y ≤ x, evalStage (σ s) (s / 2) c y = some (D y) := by
-  classical
-  have hlim' : ∀ y, ∃ k d, y ≤ x → evalStage τ₀ k c y = some d := fun y =>
-    if hy : y ≤ x then let ⟨k, d, h⟩ := hlim y hy; ⟨k, d, fun _ => h⟩
-    else ⟨0, ⟨0, 0⟩, fun h => absurd h hy⟩
-  choose k D hD using hlim'
+  have hlim' : ∀ y ∈ Finset.range (x + 1), ∃ v k u, evaln τ₀ k c y = some ⟨v, u⟩ := by
+    intro y hy
+    obtain ⟨k, d, hd⟩ := hlim y (Nat.lt_succ_iff.1 (Finset.mem_range.1 hy))
+    exact ⟨d.output, k, d.use, (evalStage_eq_some_iff.1 hd).2.1⟩
+  choose! v hv using hlim'
+  obtain ⟨u, s₀, H⟩ := exists_forall_evalStage_eq_some_of_forall_exists_evaln
+    (I := Finset.range (x + 1)) (σ := τ₀) (c := fun _ => c) (x := id) (y := v) hv
   have hdiv : Tendsto (fun s : ℕ => s / 2) atTop atTop :=
     (Filter.map_div_atTop_eq_nat 2 (by decide)).le
-  have hruns : ∀ y ∈ Finset.range (x + 1),
-      ∀ᶠ s in atTop, evalStage (σ s) (s / 2) c y = some (D y) := by
-    intro y hy
-    have hyx : y ≤ x := Nat.lt_succ_iff.1 (Finset.mem_range.1 hy)
-    refine ((hconv.eventually_forall_mem (Finset.range (D y).use)).and
-      (hdiv.eventually_ge_atTop (k y))).mono ?_
-    rintro s ⟨hagree, hsk⟩
-    exact evalStage_eq_some_of_eqOn (hD y hyx)
-      (fun z hz => (hagree z (Finset.mem_range.2 hz)).symm) hsk
-  refine ⟨D, fun y hy => ⟨k y, hD y hy⟩,
-    ((hdiv.eventually_ge_atTop (x + 1)).and ((eventually_all_finset _).2 hruns)).mono ?_⟩
-  rintro s ⟨hsx, hsr⟩
-  exact ⟨by omega, fun y hy => hsr y (Finset.mem_range.2 (by omega))⟩
+  refine ⟨fun y => ⟨v y, u y⟩, fun y hy =>
+    ⟨s₀, H τ₀ (fun _ _ => rfl) s₀ le_rfl y (Finset.mem_range.2 (by omega))⟩, ?_⟩
+  refine ((hconv.eventually_forall_mem (Finset.range ((Finset.range (x + 1)).sup u))).and
+    (hdiv.eventually_ge_atTop (max s₀ (x + 1)))).mono ?_
+  rintro s ⟨hagree, hge⟩
+  refine ⟨by omega, fun y hy => H (σ s) ?_ (s / 2) (by omega) y (Finset.mem_range.2 (by omega))⟩
+  exact fun z hz => (hagree z (Finset.mem_range.2 hz)).symm
 
 /-- **Eventual convergence.** If the stage answers converge pointwise to `τ₀` and `c` has
 convergent stage runs against `τ₀` at every `y ≤ x`, then `normStage σ s c x` eventually stabilizes
@@ -425,16 +437,16 @@ theorem eventuallyConst_normUse_of_dom_eval_normCode {O : ℕ →. ℕ} {τ₀ :
   eventuallyConst_normUse_of_converges hconv
     (exists_evalStage_of_forall_dom hO (dom_eval_normCode_iff.1 hdom))
 
-/-- Soundness of an eventually persistent normalized computation whose recorded use stays bounded
-along converging oracle answers. -/
-theorem mem_eval_normCode_of_eventually_normStage {O : ℕ →. ℕ} {τ₀ : ℕ → Option ℕ}
+/-- Soundness of a frequently occurring normalized computation whose recorded use stays eventually
+bounded along converging oracle answers. -/
+theorem mem_eval_normCode_of_frequently_normStage {O : ℕ →. ℕ} {τ₀ : ℕ → Option ℕ}
     (hconv : Converges σ τ₀) (hO : ∀ z y, τ₀ z = some y → y ∈ O z)
-    (hv : ∀ᶠ s in atTop, normStage σ s c x = some v)
+    (hv : ∃ᶠ s in atTop, normStage σ s c x = some v)
     (hU : ∃ U, ∀ᶠ s in atTop, normUse σ s c x ≤ U) :
     v ∈ eval O (normCode c) x := by
   obtain ⟨U, hU⟩ := hU
   obtain ⟨s, ⟨hsv, hsU⟩, hσs⟩ :=
-    ((hv.and hU).and (hconv.eventually_forall_mem (Finset.range U))).exists
+    ((hv.and_eventually hU).and_eventually (hconv.eventually_forall_mem (Finset.range U))).exists
   refine normStage_sound hsv fun z hz y hy => hO z y ?_
   have hzU : z < U := hz.trans_le hsU
   exact (hσs z (Finset.mem_range.2 hzU)).symm.trans hy
@@ -494,19 +506,23 @@ theorem eventuallyConst_normUse_setAnswers_iUnion {A : ℕ → Set ℕ} (hA : Mo
 
 /-! ### Effectiveness -/
 
-private theorem foldr_max_map_range (n : ℕ) (f : ℕ → ℕ) :
-    ((List.range n).map f).foldr max 0 = (Finset.range n).sup f := by
-  change ((List.range n).map f).foldr (· ⊔ ·) ⊥ = (Finset.range n).sup f
-  rw [List.foldr_sup_eq_sup_toFinset, List.toFinset_map, Finset.sup_image, Function.id_comp,
-    List.toFinset_range]
+private def normRowMax (σ : ℕ → ℕ → Option ℕ) (t : ℕ) (c : Code) (x : ℕ) : ℕ :=
+  ((List.range (x + 1)).map fun y =>
+    ((evalStage (σ t) (t / 2) c y).map Halt.use).getD 0).foldr max 0
+
+private theorem normRowMax_def (σ : ℕ → ℕ → Option ℕ) (t : ℕ) (c : Code) (x : ℕ) :
+    normRowMax σ t c x =
+      ((List.range (x + 1)).map fun y =>
+        ((evalStage (σ t) (t / 2) c y).map Halt.use).getD 0).foldr max 0 := (rfl)
 
 private theorem normHistUse_eq_foldr (σ : ℕ → ℕ → Option ℕ) (s : ℕ) (c : Code) (x : ℕ) :
     normHistUse σ s c x =
-      ((List.range (s + 1)).map fun t =>
-        ((List.range (x + 1)).map fun y =>
-          ((evalStage (σ t) (t / 2) c y).map Halt.use).getD 0).foldr max 0).foldr max 0 := by
-  rw [normHistUse_def, Finset.sup_product_left, foldr_max_map_range]
-  exact Finset.sup_congr rfl fun t _ => (foldr_max_map_range (x + 1) _).symm
+      ((List.range (s + 1)).map fun t => normRowMax σ t c x).foldr max 0 := by
+  rw [normHistUse_def, Finset.sup_product_left, ← Nat.bot_eq_zero,
+    List.foldr_max_map_eq_sup_toFinset, List.toFinset_range]
+  exact Finset.sup_congr rfl fun t _ => by
+    rw [normRowMax_def, ← Nat.bot_eq_zero, List.foldr_max_map_eq_sup_toFinset,
+      List.toFinset_range]
 
 private theorem normStage_eq_ite_all (σ : ℕ → ℕ → Option ℕ) (s : ℕ) (c : Code) (x : ℕ) :
     normStage σ s c x =
@@ -518,27 +534,40 @@ private theorem normStage_eq_ite_all (σ : ℕ → ℕ → Option ℕ) (s : ℕ)
   congr 1
   simp [List.all_eq_true]
 
+private theorem primrec_evalStage_half_arg {α : Type*} [Primcodable α] :
+    Primrec fun q : (α × ℕ × Code) × ℕ =>
+      ((q.1.1, q.1.2.1), (q.1.2.1 / 2, q.1.2.2, q.2)) :=
+  (Primrec.pair (Primrec.fst.comp Primrec.fst)
+    (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))).pair <|
+    (Primrec.nat_div.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
+      (Primrec.const 2)).pair <|
+      (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).pair Primrec.snd
+
+private theorem primrec_evalStage_half {α : Type*} [Primcodable α]
+    {σ : α → ℕ → ℕ → Option ℕ} (hσ : Primrec₂ fun (p : α × ℕ) z => σ p.1 p.2 z) :
+    Primrec₂ fun (p : α × ℕ × Code) y =>
+      evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2 y :=
+  (primrec_evalStage hσ).comp primrec_evalStage_half_arg
+
 /-- The historical maximum use is primitive recursive uniformly in a primitive recursive family of
 stage oracle answers. -/
 theorem primrec_normHistUse {α : Type*} [Primcodable α] {σ : α → ℕ → ℕ → Option ℕ}
     (hσ : Primrec₂ fun (p : α × ℕ) z => σ p.1 p.2 z) :
     Primrec fun p : α × ℕ × Code × ℕ => normHistUse (σ p.1) p.2.1 p.2.2.1 p.2.2.2 := by
-  have heval : Primrec fun q : (α × ℕ × Code × ℕ) × ℕ × ℕ =>
-      ((evalStage (σ q.1.1 q.2.1) (q.2.1 / 2) q.1.2.2.1 q.2.2).map Halt.use).getD 0 :=
-    Halt.primrec_option_use_getD.comp <| (primrec_evalStage hσ).comp <|
-      (Primrec.pair (Primrec.fst.comp Primrec.fst) (Primrec.fst.comp Primrec.snd)).pair <|
-        (Primrec.nat_div.comp (Primrec.fst.comp Primrec.snd) (Primrec.const 2)).pair <|
-          (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).pair
-            (Primrec.snd.comp Primrec.snd)
+  have heval : Primrec₂ fun (p : α × ℕ × Code) y =>
+      ((evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2 y).map Halt.use).getD 0 :=
+    Halt.primrec_option_use_getD.comp (primrec_evalStage_half hσ)
+  have hre : Primrec fun r : (α × ℕ × Code × ℕ) × ℕ => (r.1.1, r.2, r.1.2.2.1) :=
+    (Primrec.fst.comp Primrec.fst).pair
+      (Primrec.snd.pair (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))
   have hrow : Primrec₂ fun (p : α × ℕ × Code × ℕ) (t : ℕ) =>
-      ((List.range (p.2.2.2 + 1)).map fun y =>
-        ((evalStage (σ p.1 t) (t / 2) p.2.2.1 y).map Halt.use).getD 0).foldr max 0 :=
+      normRowMax (σ p.1) t p.2.2.1 p.2.2.2 :=
     (Primrec.list_foldr_max.comp <|
       Primrec.list_map
         (Primrec.list_range.comp (Primrec.succ.comp (Primrec.snd.comp (Primrec.snd.comp
           (Primrec.snd.comp Primrec.fst)))))
-        (heval.comp ((Primrec.fst.comp Primrec.fst).pair
-          ((Primrec.snd.comp Primrec.fst).pair Primrec.snd))).to₂).to₂
+        (heval.comp (hre.comp Primrec.fst) Primrec.snd).to₂).of_eq fun _ => by
+      simp only [normRowMax_def, Nat.succ_eq_add_one]
   exact (Primrec.list_foldr_max.comp <|
     Primrec.list_map
       (Primrec.list_range.comp (Primrec.succ.comp (Primrec.fst.comp Primrec.snd))) hrow).of_eq
@@ -558,14 +587,12 @@ family of stage oracle answers. -/
 theorem primrec_normStage {α : Type*} [Primcodable α] {σ : α → ℕ → ℕ → Option ℕ}
     (hσ : Primrec₂ fun (p : α × ℕ) z => σ p.1 p.2 z) :
     Primrec fun p : α × ℕ × Code × ℕ => normStage (σ p.1) p.2.1 p.2.2.1 p.2.2.2 := by
+  have hre : Primrec fun p : α × ℕ × Code × ℕ => (p.1, p.2.1, p.2.2.1) :=
+    Primrec.fst.pair ((Primrec.fst.comp Primrec.snd).pair
+      (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)))
   have heval : Primrec₂ fun (p : α × ℕ × Code × ℕ) y =>
       evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2.1 y :=
-    ((primrec_evalStage hσ).comp <|
-      (Primrec.pair (Primrec.fst.comp Primrec.fst) (Primrec.fst.comp (Primrec.snd.comp
-        Primrec.fst))).pair <|
-        (Primrec.nat_div.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
-          (Primrec.const 2)).pair <|
-          (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).pair Primrec.snd).to₂
+    ((primrec_evalStage_half hσ).comp (hre.comp Primrec.fst) Primrec.snd).to₂
   have hlt : PrimrecPred fun p : α × ℕ × Code × ℕ => p.2.2.2 < p.2.1 / 2 :=
     Primrec.nat_lt.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
       (Primrec.nat_div.comp (Primrec.fst.comp Primrec.snd) (Primrec.const 2))
@@ -586,19 +613,8 @@ theorem primrec_normStage {α : Type*} [Primcodable α] {σ : α → ℕ → ℕ
 private theorem computableIn_evalStage_half {α : Type*} [Primcodable α] {G : Set (ℕ →. ℕ)}
     {σ : α → ℕ → ℕ → Option ℕ} (hσ : ComputableIn₂ G fun (p : α × ℕ) z => σ p.1 p.2 z) :
     ComputableIn₂ G fun (p : α × ℕ × Code) y =>
-      evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2 y := by
-  have harg : Primrec fun q : (α × ℕ × Code) × ℕ =>
-      ((q.1.1, q.1.2.1), (q.1.2.1 / 2, q.1.2.2, q.2)) :=
-    (Primrec.pair (Primrec.fst.comp Primrec.fst)
-      (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))).pair <|
-      (Primrec.nat_div.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
-        (Primrec.const 2)).pair <|
-        (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).pair Primrec.snd
-  exact (computableIn_evalStage hσ).comp harg.computableIn
-
-private def normRowMax (σ : ℕ → ℕ → Option ℕ) (t : ℕ) (c : Code) (x : ℕ) : ℕ :=
-  ((List.range (x + 1)).map fun y =>
-    ((evalStage (σ t) (t / 2) c y).map Halt.use).getD 0).foldr max 0
+      evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2 y :=
+  (computableIn_evalStage hσ).comp primrec_evalStage_half_arg.computableIn
 
 private theorem computableIn_normRowMax {α : Type*} [Primcodable α] {G : Set (ℕ →. ℕ)}
     {σ : α → ℕ → ℕ → Option ℕ} (hσ : ComputableIn₂ G fun (p : α × ℕ) z => σ p.1 p.2 z) :
@@ -612,7 +628,8 @@ private theorem computableIn_normRowMax {α : Type*} [Primcodable α] {G : Set (
       (Primrec.snd.pair (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)))).pair
       (Primrec.succ.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)))
   exact RecursiveIn.of_eq (Primrec.list_foldr_max.computableIn.comp
-    (huses.list_range_map.comp hre.computableIn)) fun _ => rfl
+    (huses.list_range_map.comp hre.computableIn)) fun _ =>
+      congrArg Part.some (normRowMax_def _ _ _ _).symm
 
 /-- The historical maximum use is computable relative to `G` uniformly in a `G`-computable family
 of stage oracle answers. -/
@@ -659,6 +676,36 @@ theorem computableIn_normStage {α : Type*} [Primcodable α] {G : Set (ℕ →. 
 
 /-! ### Checks -/
 
+private theorem evaln_pair_left_right (σ : ℕ → Option ℕ) {k n : ℕ} (hn : n < k) :
+    evaln σ k (pair left right) n = some ⟨n, 0⟩ := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hnk : n ≤ k := Nat.lt_succ_iff.1 hn
+    exact evaln_succ_pair_eq_some.2 ⟨hnk, _, _, evaln_succ_left_eq_some.2 ⟨hnk, rfl⟩,
+      evaln_succ_right_eq_some.2 ⟨hnk, rfl⟩, by simp [Nat.pair_unpair]⟩
+
+private theorem evaln_prec_zero_at_zero (σ : ℕ → Option ℕ) (cg : Code) {k a : ℕ}
+    (ha : Nat.pair a 0 < k) :
+    evaln σ k (prec zero cg) (Nat.pair a 0) = some ⟨0, 0⟩ := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hak : Nat.pair a 0 ≤ k := Nat.lt_succ_iff.1 ha
+    exact evaln_succ_prec_zero_eq_some.2 ⟨hak,
+      evaln_succ_zero_eq_some.2 ⟨(Nat.left_le_pair a 0).trans hak, rfl⟩⟩
+
+private theorem evaln_comp_succ_zero (σ : ℕ → Option ℕ) {k n : ℕ} (hn : n < k) :
+    evaln σ k (comp succ zero) n = some ⟨1, 0⟩ := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    have hnk : n ≤ k := Nat.lt_succ_iff.1 hn
+    exact evaln_succ_comp_eq_some.2 ⟨hnk, _, _, evaln_succ_zero_eq_some.2 ⟨hnk, rfl⟩,
+      evaln_succ_succ_eq_some.2 ⟨Nat.zero_le k, rfl⟩, rfl⟩
+
+/-- Witness program for `exists_code_not_persistent_unhalvedUse`: it queries `0`, and on answer
+`1` queries `Nat.pair y y` (toggled to `{0}` at stage `s + 1` alone in the proof). -/
 private def unhalvedCheckCode : Code :=
   comp (prec zero (comp zero (comp oracle (pair left left))))
     (pair (pair left right) (comp oracle zero))
@@ -670,9 +717,7 @@ private theorem evaln_unhalvedArg (σ : ℕ → Option ℕ) {k y b : ℕ}
   | zero => omega
   | succ k =>
     have hyk : y ≤ k := Nat.lt_succ_iff.1 hy
-    have hlr : evaln σ (k + 1) (pair left right) y = some ⟨y, 0⟩ :=
-      evaln_succ_pair_eq_some.2 ⟨hyk, _, _, evaln_succ_left_eq_some.2 ⟨hyk, rfl⟩,
-        evaln_succ_right_eq_some.2 ⟨hyk, rfl⟩, by simp [Nat.pair_unpair]⟩
+    have hlr := evaln_pair_left_right σ hy
     have ho0 : evaln σ (k + 1) (comp oracle zero) y = some ⟨b, 1⟩ :=
       evaln_succ_comp_eq_some.2 ⟨hyk, _, _, evaln_succ_zero_eq_some.2 ⟨hyk, rfl⟩,
         evaln_succ_oracle_eq_some.2 ⟨Nat.zero_le k, b, h0, rfl⟩, rfl⟩
@@ -684,12 +729,9 @@ private theorem evaln_unhalvedCheckCode_empty {k y : ℕ} (hpair : Nat.pair y 0 
   cases k with
   | zero => omega
   | succ k =>
-    have hprec : evaln (setAnswers ∅) (k + 1)
-        (prec zero (comp zero (comp oracle (pair left left)))) (Nat.pair y 0) = some ⟨0, 0⟩ :=
-      evaln_succ_prec_zero_eq_some.2 ⟨Nat.lt_succ_iff.1 hpair,
-        evaln_succ_zero_eq_some.2 ⟨Nat.lt_succ_iff.1 hk, rfl⟩⟩
     exact evaln_succ_comp_eq_some.2 ⟨Nat.lt_succ_iff.1 hk, _, _,
-      evaln_unhalvedArg (b := 0) (setAnswers ∅) hk (by simp), hprec, rfl⟩
+      evaln_unhalvedArg (b := 0) (setAnswers ∅) hk (by simp),
+      evaln_prec_zero_at_zero (setAnswers ∅) _ hpair, rfl⟩
 
 private theorem evaln_unhalvedCheckCode_singleton {x : ℕ} (hx : 3 ≤ x) :
     let s := Nat.pair x x
@@ -699,14 +741,8 @@ private theorem evaln_unhalvedCheckCode_singleton {x : ℕ} (hx : 3 ≤ x) :
   have hs1 : Nat.pair x 1 ≤ s := (Nat.pair_lt_pair_right x (by omega)).le
   have hs0 : Nat.pair x 0 < s := Nat.pair_lt_pair_right x (by omega)
   have hpair00 : Nat.pair 0 0 = 0 := rfl
-  have hbase : evaln (setAnswers {0}) s
-      (prec zero (comp zero (comp oracle (pair left left)))) (Nat.pair x 0) = some ⟨0, 0⟩ := by
-    cases hs' : s with
-    | zero => omega
-    | succ k =>
-      have hk : Nat.pair x 0 ≤ k := Nat.lt_succ_iff.1 (by rwa [Nat.succ_eq_add_one, ← hs'])
-      exact evaln_succ_prec_zero_eq_some.2 ⟨hk,
-        evaln_succ_zero_eq_some.2 ⟨(Nat.left_le_pair x 0).trans hk, rfl⟩⟩
+  have hbase := evaln_prec_zero_at_zero (setAnswers {0})
+    (comp zero (comp oracle (pair left left))) hs0
   have hpxx : evaln (setAnswers {0}) (s + 1) (pair left left) (Nat.pair x (Nat.pair 0 0)) =
       some ⟨s, 0⟩ :=
     evaln_succ_pair_eq_some.2 ⟨by rw [hpair00]; exact hs0.le, _, _,
@@ -728,10 +764,11 @@ private theorem evaln_unhalvedCheckCode_singleton {x : ℕ} (hx : 3 ≤ x) :
     evaln_unhalvedArg (setAnswers {0}) (by omega) (by simp), hprec, by simp⟩
 
 /-- **Failure of the unhalved variant's stage bound.** For the historical recorded use taken over
-raw stage computations without halving, there is a program and oracle sequence such that all
-restricted runs at `y ≤ x` converge at stage `s` with recorded use at most `s`, yet after an
-oracle change at stage `s + 1` alone (so `A (s + 2) = A s`), the recorded use at stage `s + 2`
-exceeds `s + 2`. -/
+raw stage computations without halving, there are a program `c`, an oracle sequence `A`, and
+numbers `x` and `s` such that all raw runs `evalStage (setAnswers (A s)) s c y` for `y ≤ x`
+converge at stage `s` with recorded use at most `s`, yet although `A (s + 2) = A s`, the recorded
+use at stage `s + 2` exceeds `s + 2`. In the witness `unhalvedCheckCode`, the oracle is toggled to
+`{0}` at stage `s + 1` alone. -/
 theorem exists_code_not_persistent_unhalvedUse :
     ∃ (c : Code) (A : ℕ → Set ℕ) (x s : ℕ),
       let unhalvedUse := fun t =>
@@ -775,6 +812,8 @@ theorem exists_code_not_persistent_unhalvedUse :
   exact ⟨c, A, x, s, fun y hy => by simp [hconv y hy],
     by dsimp only; omega, by simp [A], by dsimp only; omega⟩
 
+/-- Witness program for `exists_code_normHistUse_eq_and_normUse_lt`: it queries address `1` on
+input `0` (use `2`) and returns `0` without queries on positive inputs (use `0`). -/
 private def monoCheckCode : Code :=
   comp (prec zero (comp oracle (comp succ zero)))
     (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right))))
@@ -786,17 +825,13 @@ private theorem evaln_monoCheckCode_zero {k : ℕ} (hk : 5 ≤ k) :
   have h01 : Nat.pair 0 1 = 1 := rfl
   have h0 : evaln (setAnswers ∅) (m + 5) zero 0 = some ⟨0, 0⟩ :=
     evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩
-  have hlr : evaln (setAnswers ∅) (m + 5) (pair left right) 0 = some ⟨0, 0⟩ :=
-    evaln_succ_pair_eq_some.2 ⟨by omega, _, _,
-      evaln_succ_left_eq_some.2 ⟨by omega, rfl⟩,
-      evaln_succ_right_eq_some.2 ⟨by omega, rfl⟩, rfl⟩
+  have hlr := evaln_pair_left_right (setAnswers ∅) (k := m + 5) (n := 0) (by omega)
   have hbn : evaln (setAnswers ∅) (m + 5)
       (comp (prec (comp succ zero) zero) (pair zero (pair left right))) 0 = some ⟨1, 0⟩ :=
     evaln_succ_comp_eq_some.2 ⟨by omega, _, _,
       evaln_succ_pair_eq_some.2 ⟨by omega, _, _, h0, hlr, rfl⟩,
       evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
-        evaln_succ_comp_eq_some.2 ⟨by dsimp only; omega, _, _, h0,
-          evaln_succ_succ_eq_some.2 ⟨by dsimp only; omega, rfl⟩, rfl⟩⟩, rfl⟩
+        evaln_comp_succ_zero (setAnswers ∅) (by dsimp only; omega)⟩, rfl⟩
   have harg : evaln (setAnswers ∅) (m + 5)
       (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right)))) 0 =
       some ⟨Nat.pair 0 1, 0⟩ :=
@@ -804,14 +839,10 @@ private theorem evaln_monoCheckCode_zero {k : ℕ} (hk : 5 ≤ k) :
   have hstep : evaln (setAnswers ∅) (m + 5) (comp oracle (comp succ zero))
       (Nat.pair 0 (Nat.pair 0 0)) = some ⟨0, 2⟩ :=
     evaln_succ_comp_eq_some.2 ⟨by simp only [h00]; omega, _, _,
-      evaln_succ_comp_eq_some.2 ⟨by simp only [h00]; omega, _, _,
-        evaln_succ_zero_eq_some.2 ⟨by simp only [h00]; omega, rfl⟩,
-        evaln_succ_succ_eq_some.2 ⟨by dsimp only; omega, rfl⟩, rfl⟩,
+      evaln_comp_succ_zero (setAnswers ∅) (by simp only [h00]; omega),
       evaln_succ_oracle_eq_some.2 ⟨by dsimp only; omega, 0, by simp, rfl⟩, rfl⟩
-  have hbase : evaln (setAnswers ∅) (m + 4) (prec zero (comp oracle (comp succ zero)))
-      (Nat.pair 0 0) = some ⟨0, 0⟩ :=
-    evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
-      evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩⟩
+  have hbase := evaln_prec_zero_at_zero (setAnswers ∅) (comp oracle (comp succ zero))
+    (k := m + 4) (a := 0) (by simp only [h00]; omega)
   exact evaln_succ_comp_eq_some.2 ⟨by omega, _, _, harg,
     evaln_succ_prec_succ_eq_some.2 ⟨by simp only [h01]; omega, _, _, hbase, hstep, rfl⟩, rfl⟩
 
@@ -822,16 +853,11 @@ private theorem evaln_monoCheckCode_one {k : ℕ} (hk : 5 ≤ k) :
   have h01 : Nat.pair 0 1 = 1 := rfl
   have h01' : evaln (setAnswers ∅) (m + 5) zero 1 = some ⟨0, 0⟩ :=
     evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩
-  have hlr : evaln (setAnswers ∅) (m + 5) (pair left right) 1 = some ⟨1, 0⟩ :=
-    evaln_succ_pair_eq_some.2 ⟨by omega, _, _,
-      evaln_succ_left_eq_some.2 ⟨by omega, rfl⟩,
-      evaln_succ_right_eq_some.2 ⟨by omega, rfl⟩, by simp [Nat.pair_unpair]⟩
+  have hlr := evaln_pair_left_right (setAnswers ∅) (k := m + 5) (n := 1) (by omega)
   have hb0 : evaln (setAnswers ∅) (m + 4) (prec (comp succ zero) zero) (Nat.pair 0 0) =
       some ⟨1, 0⟩ :=
     evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
-      evaln_succ_comp_eq_some.2 ⟨by omega, _, _,
-        evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩,
-        evaln_succ_succ_eq_some.2 ⟨by dsimp only; omega, rfl⟩, rfl⟩⟩
+      evaln_comp_succ_zero (setAnswers ∅) (by omega)⟩
   have hbn : evaln (setAnswers ∅) (m + 5)
       (comp (prec (comp succ zero) zero) (pair zero (pair left right))) 1 = some ⟨0, 0⟩ :=
     evaln_succ_comp_eq_some.2 ⟨by omega, _, _,
@@ -842,16 +868,14 @@ private theorem evaln_monoCheckCode_one {k : ℕ} (hk : 5 ≤ k) :
       (pair zero (comp (prec (comp succ zero) zero) (pair zero (pair left right)))) 1 =
       some ⟨Nat.pair 0 0, 0⟩ :=
     evaln_succ_pair_eq_some.2 ⟨by omega, _, _, h01', hbn, rfl⟩
-  have hprec : evaln (setAnswers ∅) (m + 5) (prec zero (comp oracle (comp succ zero)))
-      (Nat.pair 0 0) = some ⟨0, 0⟩ :=
-    evaln_succ_prec_zero_eq_some.2 ⟨by simp only [h00]; omega,
-      evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩⟩
+  have hprec := evaln_prec_zero_at_zero (setAnswers ∅) (comp oracle (comp succ zero))
+    (k := m + 5) (a := 0) (by simp only [h00]; omega)
   exact evaln_succ_comp_eq_some.2 ⟨by omega, _, _, harg, hprec, rfl⟩
 
-/-- **Non-strict monotonicity of `normHistUse` alone.** There is a program returning the answer
-at `1` on input `0` (use `2`) and `0` without queries on input `1` (use `0`); its historical
-maximum uses at `0` and `1` are both `2`, whereas adding `x + 1` makes the recorded uses `3` and
-`4`. -/
+/-- **Non-strict monotonicity of `normHistUse` alone.** There are a program and a stage `s` such
+that, against the empty-set oracle at every stage, the simulations with fuel `s / 2` at inputs `0`
+and `1` both output `0`, with uses `2` and `0`. The historical maximum uses at stage `s` are then
+both `2`, while the recorded uses are `3` and `4`. -/
 theorem exists_code_normHistUse_eq_and_normUse_lt :
     ∃ (c : Code) (s : ℕ),
       let σ : ℕ → ℕ → Option ℕ := fun _ => setAnswers ∅

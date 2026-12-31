@@ -9,7 +9,7 @@ public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Basic
 
 /-!
-# Maxima and minima over a `Finset` viewed as a type
+# Lattice folds over `Finset` and `List`
 
 The maximum `s.sup' hs f` over a nonempty `Finset` equals the maximum of `f` over all elements of
 the subtype `↥s` (`Finset.sup'_coe_sort`), and dually for the minimum `s.inf' hs f`
@@ -17,6 +17,10 @@ the subtype `↥s` (`Finset.sup'_coe_sort`), and dually for the minimum `s.inf' 
 `Finset.prod_coe_sort`, and they let a maximum over a finite subset of an index set be read as a
 maximum over a finite type, for instance as a maximum of the coordinates of a vector indexed
 by `↥s`.
+
+For a list `l : List α` and a function `f : α → β`, folding `⊔` or `max` from the right over
+`l.map f` with base `⊥` equals `l.toFinset.sup f` (`List.foldr_sup_map_eq_sup_toFinset`,
+`List.foldr_max_map_eq_sup_toFinset`).
 -/
 
 public section
@@ -37,3 +41,23 @@ theorem inf'_coe_sort {α β : Type*} [SemilatticeInf α] {s : Finset β} (hs : 
   sup'_coe_sort (α := αᵒᵈ) hs f
 
 end Finset
+
+namespace List
+
+/-- Folding `⊔` from the right over `l.map f` with base `⊥` equals `l.toFinset.sup f`. -/
+theorem foldr_sup_map_eq_sup_toFinset {α β : Type*} [DecidableEq α] [SemilatticeSup β]
+    [OrderBot β] (l : List α) (f : α → β) :
+    (l.map f).foldr (· ⊔ ·) ⊥ = l.toFinset.sup f := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [ih]
+
+/-- Folding `max` from the right over `l.map f` with base `⊥` equals `l.toFinset.sup f`. -/
+theorem foldr_max_map_eq_sup_toFinset {α β : Type*} [DecidableEq α] [LinearOrder β]
+    [OrderBot β] (l : List α) (f : α → β) :
+    (l.map f).foldr max ⊥ = l.toFinset.sup f := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [ih]
+
+end List
