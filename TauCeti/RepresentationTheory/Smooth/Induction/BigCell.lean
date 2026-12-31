@@ -63,7 +63,8 @@ measure, so that the coefficients can be any commutative ring.
 * `TauCeti.SmoothRep.exists_coinvariantsMk_cellSection_eq`: its image contains the class of every
   `f` with `f 1 = 0` and with compact support modulo `P`.
 * `TauCeti.SmoothRep.nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell`: if `N`
-  acts trivially on `X`, then `(Ind_P^G X)_N` is, as a module, the sum of two copies of `X`.
+  acts trivially on `X` and `G ⧸ P` is compact, then `(Ind_P^G X)_N` is, as a module, the sum of two
+  copies of `X`.
 
 ## References
 
@@ -538,10 +539,11 @@ theorem exists_coinvariantsMk_cellSection_eq (hUN : U ≤ N)
     (hKc l), ← hav, coinvariantsMk_smoothAverage _ (hKA l) hlN]
 
 include h hK hN hKo hKc hKA in
-/-- If `N` acts trivially on `X` and `G ⧸ P` is compact, then the coinvariants of `N` in `Ind_P^G X`
-are, as a module, the sum of two copies of `X`: evaluation at `1` maps them onto `X`, the classes of
-the cell sections `f_{U,x}` are the kernel, and the classes of their translates by `w` give a linear
-section. -/
+/-- Suppose that `P` has the open big cell `P w N`, that `G ⧸ P` is compact, and that `N` is a
+directed union of compact open subgroups of pro-order invertible in the coefficient ring. If `N`
+acts trivially on `X`, then the coinvariants of `N` in `Ind_P^G X` are, as a module, the sum of two
+copies of `X`: evaluation at `1` maps them onto `X`, the classes of the cell sections `f_{U,x}` are
+the kernel, and the classes of their translates by `w` give a linear section. -/
 theorem nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell [CompactSpace (G ⧸ P)]
     (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) :
     Nonempty (Coinvariants (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ≃ₗ[A]

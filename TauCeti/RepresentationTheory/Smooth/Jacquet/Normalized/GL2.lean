@@ -165,9 +165,8 @@ theorem nonempty_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two_lin
   obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion hq
   exact
     nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell.{u,
-      v, v, w} hasOpenBigCell_gl2WeylElement _ _ _ _ _
-        (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) hK hNK hKo hKc hKA
-          (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) W
+      v, v, w} hasOpenBigCell_gl2WeylElement _ _ _ _ _ hK hNK hKo hKc hKA
+        (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) W
 
 /-- If `W` is free over a nontrivial ring in which `q` is a unit, then the rank of the Jacquet
 module of `i_B W` is twice the rank of `W`. -/
@@ -179,9 +178,8 @@ theorem finrank_normalizedJacquetFunctorGL_normalizedParabolicIndGL_fin_two [Non
         2 * Module.finrank A W.obj := by
   obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion hq
   exact finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell.{u, v, v, w}
-    hasOpenBigCell_gl2WeylElement _ _ _ _ _
-      (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) hK hNK hKo hKc hKA
-        (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) W
+    hasOpenBigCell_gl2WeylElement _ _ _ _ _ hK hNK hKo hKc hKA
+      (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) W
 
 section Characters
 
@@ -225,7 +223,8 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_su
   have := isMulCommutative_leviSubgroup_of_injective (Function.injective_id (α := Fin 2)) F
   simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub _ _ _ _ _ _ _ _ _ _
-    _ _ _ hK hNK hKo hKc _ _ _ hχ hKA t ht
+    _ _ _ hK hNK hKo hKc _ _ _ hχ hKA
+      (Subgroup.mem_center_iff.2 fun s ↦ mul_comm' s t) ht
 
 end Sequence
 

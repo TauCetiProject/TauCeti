@@ -38,8 +38,8 @@ trivial on `N`, if `q` is a unit in `A`; then the kernel is a twist of `W^α`. F
 the sequence for the unnormalized functors, with kernel `δ_P ⊗ W^α`.
 
 For a smooth character `χ` of `M` the normalized sequence is `0 → χ ∘ α → r_P(i_P^G χ) → χ → 0`. If
-`M` is commutative, it splits if `χ t - χ (α t)` is a unit for some `t`, and so over a field if
-`χ ∘ α ≠ χ`, since then `Ext` between the two characters vanishes.
+`χ t - χ (α t)` is a unit for some central element `t` of `M`, then `Ext` between the two characters
+vanishes and the sequence splits. If `M` is commutative, this holds over a field if `χ ∘ α ≠ χ`.
 
 ## Main definitions
 
@@ -74,7 +74,7 @@ open CategoryTheory Representation
 
 namespace TauCeti.SmoothRep
 
-universe u v v' w' w''
+universe u v v' w'
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {P N U : Subgroup G} {w : G}
@@ -361,13 +361,14 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
       (normalizedJacquetAdjunction_def A φ ι hι hN hP hmodN hq hmod r)).trans
         (Category.comp_id _).symm)
 
-include h hN hmodN hK hNK hKo hKc hKA in
+include h hK hNK hKo hKc hKA in
 /-- The normalized Jacquet module of `i_P^G W` is, as a module, the sum of two copies of the module
-of `W`, if `G ⧸ P` is compact and `N` is a directed union of compact open subgroups of invertible
-pro-order. This holds for every unit `r`, for instance for the unnormalized functors with
-`r = 1`. -/
+of `W`, if `P` has the open big cell `P w N`, `G ⧸ P` is compact, `φ` is trivial on `N`, and `N` is
+a directed union of compact open subgroups of invertible pro-order. This holds for every unit `r`,
+for instance for the unnormalized functors with `r = 1`. -/
 theorem nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell
-    [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) :
+    [CompactSpace (G ⧸ P)] (hφ : N.subgroupOf P ≤ (φ : P →* M).ker)
+    (W : SmoothRep.{max v w'} A M) :
     Nonempty (((normalizedJacquetFunctor A ι hP hq hmod r).obj
       ((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
         ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W))).obj ≃ₗ[A]
@@ -377,9 +378,11 @@ theorem nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_pro
   -- On `N` the character is trivial and `φ` is `1`. The module of `X` is that of `W` by unfolding
   -- `twist` and `resFunctor`, so the equations are composed as terms and not by `rw`.
   have hX (p : P) (hp : (p : G) ∈ N) : X.obj.ρ p = 1 := LinearMap.ext fun x ↦ by
+    obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hK).1 (hNK ▸ hp)
+    have hφp : φ p = 1 := MonoidHom.mem_ker.1 (hφ (Subgroup.mem_subgroupOf.2 hp))
     have h₁ (y : W.obj) : N.modulusChar hP hq hmod r p • W.obj.ρ (φ p) y = y := by
-      rw [Subgroup.modulusChar_apply_eq_one hP hq hmod r (hmodN p hp), one_smul,
-        show φ p = 1 from hN.le (Subgroup.mem_subgroupOf.2 hp), map_one, one_apply_eq_self]
+      rw [Subgroup.modulusChar_apply_eq_one_of_mem hP hq hmod r (hNK ▸ le_iSup K i) (hKo i) (hKc i)
+        hi, one_smul, hφp, map_one, one_apply_eq_self]
     exact ((twist_obj_resFunctor_obj_ρ_apply hδ φ W p x).trans (h₁ x)).trans
       (one_apply_eq_self x).symm
   obtain ⟨e⟩ := nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell.{u, v, w'} h hK
@@ -389,19 +392,20 @@ theorem nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_pro
   exact ⟨(Submodule.quotEquivOfEq _ _ (coinvariantsKer_comp_subtype_subgroupOf
     ((indFunctor.{u, v, w'} A P).obj X).obj.ρ h.le)).trans e⟩
 
-include h hN hmodN hK hNK hKo hKc hKA in
+include h hK hNK hKo hKc hKA in
 /-- If `W` is free over a nontrivial ring, then the rank of the normalized Jacquet module of
 `i_P^G W` is twice the rank of `W`, under the hypotheses of
 `nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell`. -/
 theorem finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell [Nontrivial A]
-    [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) [Module.Free A W.obj] :
+    [CompactSpace (G ⧸ P)] (hφ : N.subgroupOf P ≤ (φ : P →* M).ker)
+    (W : SmoothRep.{max v w'} A M) [Module.Free A W.obj] :
     Module.finrank A ((normalizedJacquetFunctor A ι hP hq hmod r).obj
       ((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
         ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W))).obj =
           2 * Module.finrank A W.obj := by
   obtain ⟨e⟩ :=
     nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell
-      h φ ι hP hq hmod hN hK hNK hKo hKc hKA hmodN W (r := r)
+      h φ ι hP hq hmod hK hNK hKo hKc hKA hφ W (r := r)
   rw [e.finrank_eq, Module.finrank_prod_self]
 
 /-! ### The sequence for a character -/
@@ -437,53 +441,35 @@ theorem shortExact_normalizedBigCellHom_counit_smoothRep [CompactSpace (G ⧸ P)
     ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 include hK hNK hKo hKc in
-/-- The sequence for a character splits if the first `Ext` group between the two characters
-vanishes. -/
-private theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep [CompactSpace (G ⧸ P)]
-    (hKA : ∀ i, HasUnitProOrder A (K i)) [HasExt.{w''} (SmoothRep.{max v w'} A M)]
-    (hExt : Subsingleton (Abelian.Ext.{w''} hχ.smoothRep
-      (hχ.comp α.continuous).smoothRep 1)) :
-    Nonempty (ShortComplex.mk _ _
-      (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h hUN ho hc φ ι hι
-        hP hq hmod α hα hN hinv hmodN hr hχ)).Splitting := by
-  have hS := shortExact_normalizedBigCellHom_counit_smoothRep.{v, v', w'} h hUN ho hc φ ι hι hP hq
-    hmod α hα hN hK hNK hKo hKc hinv hmodN hr hχ hKA
-  obtain ⟨s, hs⟩ := hS.extClass_eq_zero_iff_exists_section.1 (hExt.elim _ _)
-  exact ⟨.ofExactOfSection _ hS.exact s hs hS.mono_f⟩
-
-variable [IsMulCommutative M]
-
-open scoped IsMulCommutative in
-include hK hNK hKo hKc in
-/-- **The sequence of a regular character splits**: if `M` is commutative and `χ t - χ (α t)` is a
-unit of the coefficient ring for some `t`, then the exact sequence
+/-- **The sequence of a regular character splits**: if `χ t - χ (α t)` is a unit of the coefficient
+ring for some central element `t` of `M`, then the exact sequence
 `0 → χ ∘ α → r_P(i_P^G χ) → χ → 0` splits. -/
 theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub
-    [CompactSpace (G ⧸ P)] (hKA : ∀ i, HasUnitProOrder A (K i)) (t : M)
-    (ht : IsUnit ((χ t : A) - χ (α t))) :
+    [CompactSpace (G ⧸ P)] (hKA : ∀ i, HasUnitProOrder A (K i)) {t : M}
+    (htc : t ∈ Subgroup.center M) (ht : IsUnit ((χ t : A) - χ (α t))) :
     Nonempty (ShortComplex.mk _ _
       (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h hUN ho hc φ ι hι
         hP hq hmod α hα hN hinv hmodN hr hχ)).Splitting :=
   let _ := HasExt.standard (SmoothRep.{max v w'} A M)
-  nonempty_splitting_normalizedBigCellHom_counit_smoothRep h hUN ho hc φ ι hι hP hq hmod α hα hN hK
-    hNK hKo hKc hinv hmodN hr hχ hKA
-      (hχ.subsingleton_ext_of_isUnit_sub (hχ.comp α.continuous) t ht 1)
+  (shortExact_normalizedBigCellHom_counit_smoothRep h hUN ho hc φ ι hι hP hq hmod α hα hN hK hNK hKo
+    hKc hinv hmodN hr hχ hKA).extClass_eq_zero_iff_nonempty_splitting.1
+      ((hχ.subsingleton_ext_of_isUnit_sub (hχ.comp α.continuous) htc ht 1).elim _ _)
 
 open scoped IsMulCommutative in
 include hK hNK hKo hKc in
 /-- **Regular characters over a field.** If `M` is commutative and the coefficient ring is a field,
 then the exact sequence `0 → χ ∘ α → r_P(i_P^G χ) → χ → 0` splits if `χ ∘ α ≠ χ`. -/
-theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_ne [CompactSpace (G ⧸ P)]
-    {k : Type max v w'} [Field k] {r : kˣ} (hr : (r : k) ^ 2 = q)
+theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_ne [IsMulCommutative M]
+    [CompactSpace (G ⧸ P)] {k : Type max v w'} [Field k] {r : kˣ} (hr : (r : k) ^ 2 = q)
     (hKA : ∀ i, HasUnitProOrder k (K i)) {χ : M →* kˣ} (hχ : IsSmoothCharacter χ)
     (hne : χ.comp (α : M →* M) ≠ χ) :
     Nonempty (ShortComplex.mk _ _
       (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h hUN ho hc φ ι hι
         hP hq hmod α hα hN hinv hmodN hr hχ)).Splitting :=
   let _ := HasExt.standard (SmoothRep.{max v w'} k M)
-  nonempty_splitting_normalizedBigCellHom_counit_smoothRep h hUN ho hc φ ι hι hP hq hmod α hα hN hK
-    hNK hKo hKc hinv hmodN hr hχ hKA
-      (hχ.subsingleton_ext_of_ne (hχ.comp α.continuous) hne.symm 1)
+  (shortExact_normalizedBigCellHom_counit_smoothRep h hUN ho hc φ ι hι hP hq hmod α hα hN hK hNK hKo
+    hKc hinv hmodN hr hχ hKA).extClass_eq_zero_iff_nonempty_splitting.1
+      ((hχ.subsingleton_ext_of_ne (hχ.comp α.continuous) hne.symm 1).elim _ _)
 
 end Characters
 
