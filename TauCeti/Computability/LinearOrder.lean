@@ -713,19 +713,23 @@ private theorem exists_frontier_eq_of_isLinearOrderCode (he : IsLinearOrderCode 
       canAdvance ((List.range s).map (Y.indicator 1)) e s k = true :=
   exists_frontier_eq_and_canAdvance_of_exists_ge (exists_frontier_ge_stage he (k + 1))
 
+private theorem one_mem_eval_iff_evalBit_eq_some_true {Y : Set ℕ} {m e s k i j : ℕ}
+    (hca : canAdvance ((List.range m).map (Y.indicator 1)) e s k = true)
+    (hi : i ≤ k) (hj : j ≤ k) :
+    1 ∈ Code.eval Y.oracle (ofNat Code e) (Nat.pair i j) ↔
+      evalBit ((List.range m).map (Y.indicator 1)) e s i j = some true := by
+  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 ((canAdvance_eq_true_iff.1 hca).1 i hi j hj)
+  have hval := Part.eq_some_iff.2 (evalBit_range_map_sound hb)
+  cases b <;> simp [hb, hval]
+
 private theorem mem_domain_of_frontier_eq {Y : Set ℕ} {e s k : ℕ}
     (hfs : frontier ((List.range s).map (Y.indicator 1)) e s = k)
     (hcas : canAdvance ((List.range s).map (Y.indicator 1)) e s k = true)
     (h1 : 1 ∈ Code.eval Y.oracle (ofNat Code e) (Nat.pair k k)) :
-    s ∈ domain Y e := by
-  have hsome : (evalBit ((List.range s).map (Y.indicator 1)) e s k k).isSome = true :=
-    (canAdvance_eq_true_iff.1 hcas).1 k le_rfl k le_rfl
-  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 hsome
-  have hb_true : b = true := by
-    rw [Part.eq_some_iff.2 (evalBit_range_map_sound hb), Part.mem_some_iff,
-      ← encode_true, encode_inj] at h1
-    exact h1.symm
-  exact (mem_domain_unpack le_rfl).2 (by rw [hfs]; exact ⟨hcas, hb_true ▸ hb⟩)
+    s ∈ domain Y e :=
+  (mem_domain_unpack le_rfl).2 <| by
+    rw [hfs]
+    exact ⟨hcas, (one_mem_eval_iff_evalBit_eq_some_true hcas le_rfl le_rfl).1 h1⟩
 
 private theorem eval_frontier_iff_le {Y : Set ℕ} {e : ℕ} (x y : Elem Y e) :
     1 ∈ Code.eval Y.oracle (ofNat Code e)
@@ -743,17 +747,11 @@ private theorem eval_frontier_iff_le {Y : Set ℕ} {e : ℕ} (x y : Elem Y e) :
   have hcm : canAdvance l e M (frontier l e M) = true :=
     canAdvance_max (canAdvance_of_mem_domain (le_max_left x.val y.val) x.mem)
       (canAdvance_of_mem_domain (le_max_right x.val y.val) y.mem)
-  have hsome : (evalBit l e M (frontier l e x.val) (frontier l e y.val)).isSome = true :=
-    (canAdvance_eq_true_iff.1 hcm).1 _ (frontier_mono (le_max_left x.val y.val))
-      _ (frontier_mono (le_max_right x.val y.val))
-  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 hsome
-  have hiff := le_iff_unpack (Y := Y) (e := e) (a := x.val) (b := y.val) (k := M) le_rfl
-  dsimp only at hiff
-  rw [hiff]
-  simp only [x.mem, y.mem, true_and]
-  rw [hfx, hfy, hb, Option.some.injEq,
-    Part.eq_some_iff.2 (evalBit_range_map_sound hb), Part.mem_some_iff,
-    ← encode_true, encode_inj, eq_comm]
+  rw [hfx, hfy,
+    one_mem_eval_iff_evalBit_eq_some_true hcm
+      (frontier_mono (le_max_left x.val y.val)) (frontier_mono (le_max_right x.val y.val))]
+  simpa [l, M, x.mem, y.mem] using
+    (le_iff_unpack (Y := Y) (e := e) (a := x.val) (b := y.val) (k := M) le_rfl).symm
 
 /-- Every valid code `e` for a `Y`-computable linear order presented by an embedding `f : α ↪ ℕ`
 produces an order isomorphism `Elem Y e ≃o α`. -/
