@@ -263,13 +263,14 @@ theorem factorEigenvalueFunction_eq_zero_iff :
           ← sub_eq_zero.1 h1, norm_one]
       rw [hR1]
       exact exists_analyticAt_of_eqOn_mul_factorRegular hc
-    · exact hfa.exists_analyticAt_of_spheroidal_factor_equation
+    · exact hfa.differentiableOn.exists_analyticAt_of_spheroidal_factor_equation isOpen_ball
+        (convex_ball 0 _) (mem_ball_self (by exact_mod_cast hf.r_pos))
         (eventually_factorSeries_ode m lam c2 j) h1
   · intro hf
     exact ⟨_, (AnalyticOnNhd.eqOn_mul_factorRegular (fun z _ ↦ hf.analyticAt z)
       (convex_ball 1 2).isPreconnected (mem_ball_self two_pos) subset_rfl
       (.of_forall fun z ↦ AnalyticOnNhd.spheroidal_factor_equation_of_eventually
-        (r := ‖z‖ + 1) (fun z _ ↦ hf.analyticAt z)
-        (eventually_factorSeries_ode m lam c2 j) (by simp))).mono ball_zero_one_subset⟩
+        (fun z _ ↦ hf.analyticAt z) isPreconnected_univ (mem_univ _)
+        (eventually_factorSeries_ode m lam c2 j) (mem_univ z))).mono ball_zero_one_subset⟩
 
 end TauCeti

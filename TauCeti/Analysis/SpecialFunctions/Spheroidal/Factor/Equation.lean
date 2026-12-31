@@ -14,13 +14,14 @@ import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 # Uniqueness and continuation for the spheroidal factor equation
 
 For the factor equation of DLMF §30.2 after removing the endpoint weight, zero is an ordinary
-point. Initial data there determine a holomorphic solution on a connected open set. On a disc
-about zero the equation propagates from zero and solutions extend across ordinary boundary points.
+point. Initial data there determine a holomorphic solution on a connected open set. The equation
+propagates from zero on preconnected sets of analyticity. On open convex sets containing zero,
+solutions extend across ordinary boundary points.
 -/
 
 public section
 
-open Filter Metric Set
+open Filter Set
 open scoped Topology
 
 namespace TauCeti
@@ -67,39 +68,39 @@ theorem _root_.IsOpen.eqOn_of_spheroidal_factor_equation {g₁ g₂ : ℂ → �
   filter_upwards [h₁, h₂, eventually_one_sub_sq_ne_zero (ζ := 0) (by simp)] with z hz₁ hz₂ hz
   rw [monic_factor_equation hz hz₁, monic_factor_equation hz hz₂]
 
-/-- A function analytic in a disc about `0` that solves the factor equation near `0` solves it in
-the whole disc. -/
-theorem _root_.AnalyticOnNhd.spheroidal_factor_equation_of_eventually {g : ℂ → ℂ} {r : ℝ}
-    (hg : AnalyticOnNhd ℂ g (ball 0 r))
+/-- A function analytic on a preconnected set containing `0` that solves the factor equation
+near `0` solves it throughout the set. -/
+theorem _root_.AnalyticOnNhd.spheroidal_factor_equation_of_eventually {g : ℂ → ℂ} {U : Set ℂ}
+    (hg : AnalyticOnNhd ℂ g U) (hUc : IsPreconnected U) (h0 : 0 ∈ U)
     (h : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) {z : ℂ} (hz : z ∈ ball 0 r) :
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) {z : ℂ} (hz : z ∈ U) :
     (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0 := by
   have hana : AnalyticOnNhd ℂ (fun z ↦ (1 - z ^ 2) * deriv (deriv g) z -
-      2 * (m + 1) * z * deriv g z + (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z) (ball 0 r) := by
+      2 * (m + 1) * z * deriv g z + (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z) U := by
     intro z hz
     have h := hg z hz
     have h' := h.deriv
     have := h'.deriv
     fun_prop
-  exact hana.eqOn_zero_of_preconnected_of_eventuallyEq_zero (convex_ball 0 r).isPreconnected
-    (mem_ball_self (pos_of_mem_ball hz)) h hz
+  exact hana.eqOn_zero_of_preconnected_of_eventuallyEq_zero hUc h0 h hz
 
-/-- A solution of the spheroidal factor equation on a disc about zero extends analytically
-across each ordinary point of its boundary. It suffices to check the equation near zero. -/
-theorem _root_.AnalyticOnNhd.exists_analyticAt_of_spheroidal_factor_equation
-    {g : ℂ → ℂ} {r : ℝ} {ζ : ℂ}
-    (hg : AnalyticOnNhd ℂ g (ball 0 r))
+/-- A solution of the spheroidal factor equation on an open convex set containing zero extends
+analytically across each ordinary boundary point. It suffices to check the equation near zero. -/
+theorem _root_.DifferentiableOn.exists_analyticAt_of_spheroidal_factor_equation
+    {g : ℂ → ℂ} {U : Set ℂ} {ζ : ℂ}
+    (hg : DifferentiableOn ℂ g U) (hU : IsOpen U) (hUc : Convex ℝ U) (h0 : 0 ∈ U)
     (h : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hζ : 1 - ζ ^ 2 ≠ 0) :
-    ∃ v, AnalyticAt ℂ v ζ ∧ v =ᶠ[𝓝[ball 0 r] ζ] g := by
+    ∃ v, AnalyticAt ℂ v ζ ∧ v =ᶠ[𝓝[U] ζ] g := by
   refine
-    isOpen_ball.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
-    (h := 0) (convex_ball 0 _) (analyticAt_firstCoeff (m := m) hζ)
+    hU.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
+    (h := 0) hUc (analyticAt_firstCoeff (m := m) hζ)
     (analyticAt_zerothCoeff (m := m) (lam := lam) (c2 := c2) hζ) analyticAt_const
-    hg.differentiableOn ?_
+    hg ?_
   filter_upwards [self_mem_nhdsWithin,
     mem_nhdsWithin_of_mem_nhds (eventually_one_sub_sq_ne_zero hζ)] with z hz hz1
-  exact monic_factor_equation hz1 (hg.spheroidal_factor_equation_of_eventually h hz)
+  exact monic_factor_equation hz1
+    ((hg.analyticOnNhd hU).spheroidal_factor_equation_of_eventually hUc.isPreconnected h0 h hz)
 
 end TauCeti
