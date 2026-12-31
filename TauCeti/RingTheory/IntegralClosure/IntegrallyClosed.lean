@@ -246,7 +246,8 @@ theorem isSquare_algebraMap_iff {x : R} :
   exact ⟨y, hr⟩
 
 variable (R A) in
-/-- **A ring integrally closed in a perfect ring is perfect.** -/
+/-- **A ring integrally closed in a perfect ring is perfect.** For instance the ring of integers of
+a valuation on a perfect ring is perfect, by `Valuation.Integers.isIntegrallyClosedIn`. -/
 theorem perfectRing (p : ℕ) [PerfectRing A p] : PerfectRing R p := by
   have hA := PerfectRing.bijective_frobenius (R := A) (p := p)
   have hinj := IsIntegralClosure.algebraMap_injective R R A

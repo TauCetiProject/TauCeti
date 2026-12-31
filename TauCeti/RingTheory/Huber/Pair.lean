@@ -125,10 +125,7 @@ theorem mem_of_isTopologicallyNilpotent_of_isIntegrallyClosedIn {Aplus : Subring
     (ha : IsTopologicallyNilpotent a) : a ∈ Aplus := by
   obtain ⟨n, hmem, hn⟩ :=
     ((ha.eventually_mem (hopen.mem_nhds Aplus.zero_mem)).and (eventually_gt_atTop 0)).exists
-  have hpow : IsIntegral Aplus (a ^ n) :=
-    isIntegral_algebraMap (R := Aplus) (x := (⟨a ^ n, hmem⟩ : Aplus))
-  obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow hn hpow
-  exact hy ▸ y.property
+  exact Subring.mem_of_pow_mem_of_isIntegrallyClosedIn hn hmem
 
 /-- `A°° ⊆ A⁺` for every ring of integral elements. -/
 theorem IsRingOfIntegralElements.mem_of_isTopologicallyNilpotent [NonarchimedeanRing A]
@@ -178,13 +175,9 @@ theorem IsRingOfIntegralElements.map {B : Type*} [CommRing B] [TopologicalSpace 
     rw [Subring.map_equiv_eq_comap_symm, Subring.coe_comap]
     exact h.isOpen.preimage he'
   isIntegrallyClosedIn := by
-    refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_
-    -- `e.symm x` is integral over `A⁺`, through the restriction of `e.symm` to the plus rings
-    have hx' : IsIntegral Aplus (e.symm x) := hx.map_of_comp_eq
-      ((e.symm : B →+* A).restrict _ Aplus fun _ hy ↦ Subring.mem_map_equiv.mp hy)
-      (e.symm : B →+* A) (RingHom.ext fun _ ↦ rfl)
-    exact ⟨e.symm x, Subring.isIntegrallyClosedIn_iff.mp h.isIntegrallyClosedIn hx',
-      e.apply_symm_apply x⟩
+    have := h.isIntegrallyClosedIn
+    rw [Subring.map_equiv_eq_comap_symm]
+    exact Subring.isIntegrallyClosedIn_comap _ _
   le_powerBoundedSubring := by
     rw [← map_powerBoundedSubring e he he']
     exact (Subring.gc_map_comap _).monotone_l h.le_powerBoundedSubring
