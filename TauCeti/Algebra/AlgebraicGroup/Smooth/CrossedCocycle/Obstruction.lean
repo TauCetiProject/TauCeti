@@ -141,10 +141,7 @@ theorem formallySmooth_away_of_subsingleton_H2 {c : CrossedCocycle (pointsAction
   have hg : (Ideal.Quotient.mkₐ k I).comp g.hom = ψ := by
     have h : g ≫ CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I) = CommAlgCat.ofHom ψ :=
       (e.homEquiv_symm_comp (Y := .of k B) c' _).trans <| (Equiv.symm_apply_eq _).2 <|
-        -- By definition, `pointsFunctor` sends `ofHom φ` to `AlgHom.mapValue φ`.
-        (crossedCocycleFunctor_map_eq_map (X := .of k B)
-          (HopfAlgebra.pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
-          (fun _ _ f ↦ mapValue_pointsAction ρ f.hom)
+        (cocycleFunctor_map_eq_map ρ (A := .of k B)
           (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I)) c').trans <|
           hc'.trans (homEquiv_eq_map_of_homEquiv_id_eq e hc (B := .of k (B ⧸ I))
             (CommAlgCat.ofHom ψ)).symm

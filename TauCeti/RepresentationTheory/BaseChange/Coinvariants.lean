@@ -120,9 +120,11 @@ with nonzero image in `K` that annihilates the coinvariants of `V`. -/
 theorem exists_algebraMap_ne_zero_smul_mem_coinvariantsKer (ρ : Representation R G V)
     [Module.Finite R ρ.Coinvariants] (h : (ρ.baseChange K).dual.invariants = ⊥) :
     ∃ r : R, algebraMap R K r ≠ 0 ∧ ∀ v, r • v ∈ Coinvariants.ker ρ := by
-  rw [← dualAnnihilator_coinvariantsKer, Submodule.dualAnnihilator_eq_bot_iff,
-    ← Submodule.Quotient.subsingleton_iff] at h
-  have := (coinvariantsBaseChangeEquiv K ρ).toEquiv.subsingleton_congr.2 h
+  rw [← dualAnnihilator_coinvariantsKer, Submodule.dualAnnihilator_eq_bot_iff] at h
+  have h' : Subsingleton (ρ.baseChange K).Coinvariants :=
+    subsingleton_of_forall_eq 0 <| (Coinvariants.mk_surjective _).forall.2 fun _ ↦
+      (Coinvariants.mk_eq_zero _).2 (h ▸ Submodule.mem_top)
+  have := (coinvariantsBaseChangeEquiv K ρ).toEquiv.subsingleton_congr.2 h'
   obtain ⟨r, hr, hkill⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero this
   exact ⟨r, hr, fun v ↦ (Coinvariants.mk_eq_zero ρ).1 (by rw [map_smul, hkill])⟩
 

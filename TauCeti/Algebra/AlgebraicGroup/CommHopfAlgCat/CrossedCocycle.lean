@@ -42,6 +42,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
 * `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`. It is
   corepresentable (`isCorepresentable_cocycleFunctor`). This holds for each action on the functor of
   points of `G` (`isCorepresentable_crossedCocycleFunctor_pointsFunctor`).
+* `cocycleFunctor_map_eq_map` states that this functor acts on homomorphisms by the change of
+  coefficients.
 * `CategoryTheory.Functor.CorepresentableBy.universalCrossedCocycle` is the universal crossed
   cocycle of a corepresentable subfunctor.
 * `CategoryTheory.Functor.CorepresentableBy.coe_homEquiv_eq_map_universalCrossedCocycle`
@@ -181,6 +183,16 @@ noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
   crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := R) (H := H)) (fun S ↦ pointsAction ρ S)
     fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x
 
+/-- A homomorphism `g` of `R`-algebras acts on crossed cocycles by the change of coefficients
+`AlgHom.mapValue g.hom`. -/
+theorem cocycleFunctor_map_eq_map {A B : CommAlgCat.{w'} R} (g : A ⟶ B)
+    (c : CrossedCocycle (pointsAction ρ A)) :
+    (cocycleFunctor ρ).map g c =
+      c.map (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom) :=
+  -- By definition, `pointsFunctor` sends `g` to `AlgHom.mapValue g.hom`.
+  crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
+    (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g c
+
 /-- **The crossed cocycles with values in an affine group form an affine scheme**: the functor of
 crossed cocycles is corepresentable, for each monoid `Θ` that is small relative to the universe of
 the coordinate ring. Here `Θ` acts on the functor of points of the affine group. -/
@@ -254,9 +266,7 @@ theorem coe_homEquiv_eq_map_universalCrossedCocycle {B : CommAlgCat.{w'} R} (g :
       (mapValue_pointsAction ρ g.hom) := by
   rw [e.homEquiv_eq g]
   -- The subfunctor `T` acts on morphisms as the functor of crossed cocycles does.
-  exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
-    (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g
-    e.universalCrossedCocycle
+  exact cocycleFunctor_map_eq_map ρ g e.universalCrossedCocycle
 
 /-- If `A` corepresents the crossed cocycles and `c` is the crossed cocycle that corresponds to the
 identity of `A`, then a homomorphism `g` corresponds to the image of `c` under `g`. -/
@@ -264,10 +274,7 @@ theorem homEquiv_eq_map_of_homEquiv_id_eq (e : (cocycleFunctor ρ).Corepresentab
     {c : CrossedCocycle (pointsAction ρ A)} (hc : e.homEquiv (𝟙 A) = c) {B : CommAlgCat.{w'} R}
     (g : A ⟶ B) :
     e.homEquiv g = c.map (AlgHom.mapValue g.hom) (mapValue_pointsAction ρ g.hom) := by
-  rw [e.homEquiv_eq g, hc]
-  -- By definition, `pointsFunctor` sends `g` to `AlgHom.mapValue g.hom`.
-  exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
-    (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g c
+  rw [e.homEquiv_eq g, hc, cocycleFunctor_map_eq_map]
 
 end UniversalCrossedCocycle
 
