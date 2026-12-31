@@ -197,14 +197,10 @@ theorem map_densityPullback {S C S' C' : Type*} [CommSemiring S] [CommSemiring C
   have hw : ρ' (D'.densityShift m v) = E'.densityShift m (Units.map (ρ' : B' →* C') v) := by
     simpa using (densityShift_map (D := D') (D' := E') (σ := ρ') (v := 1) m v
       (by simpa using (hρ' v).symm)).symm
-  have h : (map ρ' hρ').comp (pullback hσ (D'.densityShift m v)) =
-      (pullback hτ (E'.densityShift m (Units.map (ρ' : B' →* C') v))).comp (map ρ hρ) := by
-    refine ringHom_ext (fun b ↦ ?_) ?_
-    · simpa using congrArg (OreExtension.C : C' → E'.OperatorRing) (RingHom.congr_fun hcomm b)
-    · simp only [RingHom.comp_apply, pullback_X, map_X, map_C, map_mul, map_add, hw, ← map_inv,
-        Units.coe_map, MonoidHom.coe_ofClass]
-  simpa [densityPullback_apply] using
-    congr((OreExtension.C (ρ' v ^ (m + 1)) : E'.OperatorRing) * $h L)
+  have h := RingHom.congr_fun (map_comp_pullback hσ hτ hρ hρ' hcomm rfl (D'.densityShift m v)) L
+  rw [RingHom.comp_apply, RingHom.comp_apply, hw] at h
+  rw [densityPullback_apply, densityPullback_apply, map_mul, map_C, h, map_pow, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- **The transformation law in terms of a square root.** If `v = r²`, the operator `L` becomes
 `rᵐ⁺² L' rᵐ`, where `L'` is `L` in the new variable. This is the transformation law of an operator

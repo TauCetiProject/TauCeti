@@ -28,6 +28,7 @@ of the line bundle of differentials is in `TauCeti.RingTheory.Derivation.ChangeO
 ## Main results
 
 * `Derivation.OperatorRing.pullback_comp_pullback`: changes of variables compose.
+* `Derivation.OperatorRing.map_comp_pullback`: naturality in the semirings with derivations.
 * `Derivation.OperatorRing.C_mul_pullback_add_logDeriv`: adding the logarithmic derivative of a unit
   to `w` conjugates the change of variables by this unit.
 * `Derivation.OperatorRing.pullback_smul_map`: for `w = 0` the change of variables is compatible
@@ -106,6 +107,21 @@ theorem pullback_comp_pullback {R'' B'' : Type*} [CommSemiring R''] [CommSemirin
   simp only [RingHom.comp_apply, pullback_X, pullback_C, map_mul, map_add, hv, C_mul (τ ↑v⁻¹),
     mul_assoc]
   rw [← hu, ← mul_add, add_assoc]
+
+/-- **Naturality of the change of variables.** Let `ρ` and `ρ'` be ring homomorphisms that commute
+with the derivations. If `ρ' ∘ σ = τ ∘ ρ` and `ρ'(v) = u`, the induced maps on operators carry the
+change of variables by `(σ, v, w)` to the one by `(τ, u, ρ'(w))`. -/
+theorem map_comp_pullback {S C S' C' : Type*} [CommSemiring S] [CommSemiring C] [Algebra S C]
+    [CommSemiring S'] [CommSemiring C'] [Algebra S' C'] {E : Derivation S C C}
+    {E' : Derivation S' C' C'} {τ : C →+* C'} {u : C'ˣ} (hτ : ∀ c, E' (τ c) = u * τ (E c))
+    {ρ : B →+* C} (hρ : ∀ b, ρ (D b) = E (ρ b)) {ρ' : B' →+* C'} (hρ' : ∀ b, ρ' (D' b) = E' (ρ' b))
+    (hcomm : ρ'.comp σ = τ.comp ρ) (hu : Units.map (ρ' : B' →* C') v = u) (w : B') :
+    (map ρ' hρ').comp (pullback hσ w) = (pullback hτ (ρ' w)).comp (map ρ hρ) := by
+  subst hu
+  refine ringHom_ext (fun b ↦ ?_) ?_
+  · simpa using congrArg (OreExtension.C : C' → E'.OperatorRing) (RingHom.congr_fun hcomm b)
+  · simp only [RingHom.comp_apply, pullback_X, map_X, map_C, map_mul, map_add, ← map_inv,
+      Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- Adding the logarithmic derivative of a unit `s` to `w` conjugates the change of variables by
 `s`: the image of `P` becomes `s⁻¹ P' s`, where `P'` is its image for `w`. -/

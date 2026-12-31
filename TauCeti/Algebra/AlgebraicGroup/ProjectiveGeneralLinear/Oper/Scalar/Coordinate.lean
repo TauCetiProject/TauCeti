@@ -139,11 +139,7 @@ theorem operatorCoordChange_X_sq_sub_C [Invertible (2 : R)] (φ : FormalCoordina
       OreExtension.X ^ 2 - C (operCoordChange φ q) := by
   -- `operatorCoordChange` uses an inverse of `(1 + 1 : ℕ)` and the Schwarzian one of `2`, which
   -- `convert` identifies since inverses are unique
-  have hq : operCoordChange φ q = (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
-      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit := by
-    simp only [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, HahnSeries.invOf_ofNat,
-      FormalCoordinate.schwarzian_def, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm]
-  rw [LaurentSeries.operatorCoordChange_eq_densityPullback, hq]
+  rw [LaurentSeries.operatorCoordChange_eq_densityPullback, operCoordChange_eq]
   convert densityPullback_X_sq_sub_C φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv q
   rw [RingHom.coe_coe]
 

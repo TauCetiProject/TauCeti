@@ -81,6 +81,14 @@ theorem operCoordChange_apply (φ : FormalCoordinate R) (q : R⸨X⸩) :
     operCoordChange φ q =
       LaurentSeries.substFormEquiv 2 φ q - HahnSeries.C ⅟(2 : R) * φ.schwarzian := (rfl)
 
+/-- The formula `q^φ = (φ')² q(φ) - (1/2) {φ, X}` in terms of the unit `φ'` of `R⸨X⸩` and its
+Schwarzian along `d/dX`. -/
+theorem operCoordChange_eq (φ : FormalCoordinate R) (q : R⸨X⸩) :
+    operCoordChange φ q = (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
+      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit := by
+  rw [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
+    HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
+
 @[simp]
 theorem operCoordChange_one : operCoordChange (1 : FormalCoordinate R) = .refl _ :=
   Equiv.ext fun q ↦ by simp [operCoordChange_apply]
@@ -189,15 +197,8 @@ theorem exists_pointGauge_eq_operTangent_operCoordChange (φ : FormalCoordinate 
       (tangentOfMatrix 2 ((φ.derivativeUnit : R⸨X⸩) • A.map (LaurentSeries.substAlgEquiv φ))) =
         operTangent R (operCoordChange φ q) := by
   have h := exists_pointGauge_smul_map_eq_operTangent (laurentSeriesAlgebraDerivation R)
-    (laurentSeriesAlgebraDerivation R) (σ := (LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩))
-    (v := φ.derivativeUnit)
-    (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) hA
-  have hq : (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
-      ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit =
-        operCoordChange φ q := by
-    rw [operCoordChange_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
-      HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
-  simpa only [RingHom.coe_coe, hq] using h
+    (laurentSeriesAlgebraDerivation R) φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hA
+  simpa only [RingHom.coe_coe, operCoordChange_eq] using h
 
 /-! ### The action of vector fields -/
 

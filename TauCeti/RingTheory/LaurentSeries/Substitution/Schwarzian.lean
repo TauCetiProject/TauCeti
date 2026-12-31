@@ -102,7 +102,7 @@ theorem schwarzian_mul (φ ψ : FormalCoordinate R) :
     ext1
     simp [derivativeUnit_mul]
   rw [schwarzian_def, hu, Derivation.schwarzian_map_mul (laurentSeriesAlgebraDerivation R) _
-      (fun f ↦ by rw [RingHom.coe_coe, ψ.laurentSeriesAlgebraDerivation_substAlgEquiv]),
+      ψ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv,
     RingHom.coe_coe, ← schwarzian_def, ← schwarzian_def, LaurentSeries.substFormEquiv_apply,
     zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm]
 
@@ -134,9 +134,7 @@ theorem mapRingHom_schwarzian {S : Type*} [CommRing S] [Invertible (2 : S)] (σ 
     mapRingHom σ φ.schwarzian = (map σ φ).schwarzian := by
   rw [schwarzian_def, schwarzian_def, ← map_derivativeUnit, RingHom.toMonoidHom_eq_coe]
   exact (laurentSeriesAlgebraDerivation R).map_schwarzian (laurentSeriesAlgebraDerivation S)
-    (fun f ↦ by
-      rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
-        _root_.LaurentSeries.derivative_mapRingHom]) φ.derivativeUnit
+    (mapRingHom_laurentSeriesAlgebraDerivation σ) φ.derivativeUnit
 
 /-- The Schwarzian of the linear coordinate `a X` vanishes. -/
 @[simp]
