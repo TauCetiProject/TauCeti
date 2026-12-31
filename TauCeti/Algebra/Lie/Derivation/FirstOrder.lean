@@ -193,6 +193,15 @@ theorem firstOrderAlgEquiv_intertwine (b : B) (h : E = D + innerDerivation K b) 
   rw [one_sub_mul_one_add_of_mul_self_eq_zero (by rw [smul_mul_smul_comm, he, zero_smul]),
     mul_one]
 
+variable {e} {D E : derivationLieAlgebra K B} in
+/-- The inverses of the first-order automorphisms for `D` and `D + ad b` are intertwined by
+`1 - e • b`. -/
+theorem firstOrderAlgEquiv_symm_intertwine (b : B) (h : E = D + innerDerivation K b) (x : B) :
+    (1 - e • b) * (firstOrderAlgEquiv e he D).symm x =
+      (firstOrderAlgEquiv e he E).symm x * (1 - e • b) := by
+  simpa only [smul_neg, ← sub_eq_add_neg, firstOrderAlgEquiv_neg, AlgEquiv.aut_inv] using
+    firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E) (by rw [h, map_neg, neg_add]) x
+
 /-- **Inner derivations give inner automorphisms**: `1 + e • ad b` is conjugation by any unit
 whose value is `1 + e • b`. Such units exist, since `e • b` squares to zero
 (`IsNilpotent.isUnit_one_add`), and their inverse is `1 - e • b`. -/
