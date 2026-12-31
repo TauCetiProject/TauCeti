@@ -28,6 +28,8 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 * `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: the division ring formulation.
 * `Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le`: comparing two scalars multiplied by
   integer powers of a scalar which becomes a unit in an algebra containing the scalars.
+* `Function.Injective.eq_zero_of_algebraMap_eq_val_zpow`: if a nonunit becomes a unit in an algebra
+  containing the scalars, then only its zeroth power is the image of a unit scalar.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
@@ -119,3 +121,18 @@ theorem Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le
   obtain rfl : hu.unit = π := Units.ext (hu.unit_spec.trans hπ)
   rw [hu.val_unit_zpow_eq_mul_algebraMap_pow_of_le hcd, mul_assoc, ← map_mul, Units.mul_right_inj,
     hinj.eq_iff]
+
+/-- Let a nonunit scalar `ϖ` map to a unit `π` of an algebra containing the scalars. An integer
+power of `π` is the image of a unit scalar only if the exponent is zero. -/
+theorem Function.Injective.eq_zero_of_algebraMap_eq_val_zpow
+    {S K : Type*} [CommSemiring S] [Semiring K] [Algebra S K]
+    (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ} (hπ : algebraMap S K ϖ = π)
+    (hϖ : ¬IsUnit ϖ) {r : S} (hr : IsUnit r) {c : ℤ} (h : algebraMap S K r = ↑(π ^ c)) :
+    c = 0 := by
+  rcases le_total 0 c with hc | hc
+  · have hrc := (hinj.val_zpow_mul_algebraMap_eq_iff_of_le hπ hc (r := r) (s := 1)).1 (by simp [h])
+    rw [hrc, mul_one, isUnit_pow_iff_of_not_isUnit hϖ] at hr
+    lia
+  · have hrc := (hinj.val_zpow_mul_algebraMap_eq_iff_of_le hπ hc (r := 1) (s := r)).1 (by simp [h])
+    have := (isUnit_pow_iff_of_not_isUnit hϖ).1 (IsUnit.of_mul_eq_one _ hrc.symm)
+    lia

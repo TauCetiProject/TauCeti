@@ -18,6 +18,7 @@ import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
@@ -33,6 +34,11 @@ required to be local. If the target is local, so is the source
 is not needed when every unit of the target has finite order, for instance when the target is an
 algebraic extension of a finite field; then it is enough that the kernel lies in the Jacobson
 radical (`RingHom.isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson`).
+
+A homomorphism from a local ring to a nontrivial ring need not reflect units, but an element with
+the same image as a unit is a unit (`RingHom.isUnit_of_map_eq_map`). Hence, if a nonunit `p` of the
+source becomes a unit `π` in the target, an equation `π ^ a * f u = f b * π ^ e` with `u` a unit
+forces `e ≤ a` (`RingHom.le_of_zpow_mul_map_eq`).
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -125,7 +131,28 @@ theorem isLocalRing_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Ri
   have := f.isLocalHom_of_surjective_of_isNilpotent_ker' hf hnil
   f.domain_isLocalRing
 
+/-- An element of a local ring with the same image as a unit in a nontrivial ring is a unit. -/
+theorem isUnit_of_map_eq_map {R S : Type*} [Ring R] [IsLocalRing R] [Ring S] [Nontrivial S]
+    (f : R →+* S) {a b : R} (ha : IsUnit a) (h : f a = f b) : IsUnit b := by
+  rw [← add_sub_cancel a b]
+  refine TauCeti.isUnit_add_of_isUnit_of_not_isUnit ha fun hd ↦ ?_
+  simpa [h] using hd.map f
+
 variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- Let `p` be a nonunit of a local ring that maps to a unit `π`. If `π ^ a * f u = f b * π ^ e` for
+a unit `u`, then `e ≤ a`. -/
+theorem le_of_zpow_mul_map_eq [IsLocalRing R] [Nontrivial S] (f : R →+* S) {p : R}
+    (hp : ¬IsUnit p) {π : Sˣ} (hπ : (π : S) = f p) {a e : ℤ} {u b : R} (hu : IsUnit u)
+    (h : (π ^ a : Sˣ) * f u = f b * (π ^ e : Sˣ)) : e ≤ a := by
+  -- Otherwise `f u = f (b * p ^ (j + 1))`.
+  by_contra! hlt
+  obtain ⟨j, rfl⟩ := Int.le.dest (Int.add_one_le_iff.mpr hlt)
+  have hfu : f u = f (b * p ^ (j + 1)) := by
+    rw [add_assoc, zpow_add, Units.val_mul, mul_left_comm, Units.mul_right_inj, add_comm 1,
+      ← Nat.cast_add_one, zpow_natCast, Units.val_pow_eq_pow_val, hπ] at h
+    rw [h, map_mul, map_pow]
+  exact hp (isUnit_pow_succ_iff.mp (isUnit_of_mul_isUnit_right (f.isUnit_of_map_eq_map hu hfu)))
 
 /-- A surjective ring homomorphism out of a semilocal ring is surjective on units. -/
 theorem surjective_units_map_of_surjective [_root_.Finite (MaximalSpectrum R)] (f : R →+* S)

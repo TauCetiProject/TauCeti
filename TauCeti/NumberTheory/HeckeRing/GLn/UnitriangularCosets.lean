@@ -70,12 +70,6 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
       exact UpperTriangularGroup.isUpperTriangular _ hij
   have hmap : UpperTriangularGroup.map (algebraMap R K) ⟨g, hgtri⟩ = (x a hu)⁻¹ * x b hu' :=
     Subtype.ext ((UpperTriangularGroup.coe_map _ _).trans hg)
-  -- A power of `ϖ` with a negative exponent is not the image of an element of `R`.
-  have hnonneg {c : ℤ} (t : Rˣ) (ht : Units.map (algebraMap R K) t = π ^ c) : 0 ≤ c := by
-    have hdvd := (hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ (-c) 1).1
-      ⟨t, by simp [← ht]⟩
-    by_contra! hc
-    exact hϖ ((isUnit_pow_iff (by omega)).1 (isUnit_of_dvd_one hdvd))
   funext i
   have hdiag : Units.map (algebraMap R K) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i) =
       π ^ (b i - a i) := by
@@ -84,10 +78,9 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
     rw [sub_eq_neg_add, _root_.zpow_add, _root_.zpow_neg, ← hi]
     ext
     simp
-  have hab := hnonneg _ hdiag
-  have hba := hnonneg (c := a i - b i) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i)⁻¹
-    (by rw [map_inv, hdiag, ← _root_.zpow_neg, neg_sub])
-  omega
+  -- A power of `ϖ` with a nonzero exponent is not the image of a unit of `R`.
+  exact (sub_eq_zero.1 (hinj.eq_zero_of_algebraMap_eq_val_zpow hπ hϖ
+    (UpperTriangularGroup.diag ⟨g, hgtri⟩ i).isUnit (by rw [← hdiag]; simp))).symm
 
 /-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
 supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on

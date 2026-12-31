@@ -18,10 +18,15 @@ sum
 
 `∑ f (g * u)`, over `u` in `H ⧸ (K ∩ H)`.
 
-It depends only on the double coset `K g H`. If `G` is a reductive group over a nonarchimedean local
-field, `K` a hyperspecial subgroup, `H` the unipotent radical of a minimal parabolic subgroup and
-`g` runs over a maximal split torus, then these are the coefficients of the unnormalized Satake
-transform of `f`.
+It depends only on the double coset `K g H`. Let `G` be the group of points of an unramified
+reductive group over a nonarchimedean local field, `T` a maximal split torus, `H` the unipotent
+radical of a minimal parabolic subgroup containing `T`, and `K` the stabilizer of a hyperspecial
+vertex in the apartment of `T`. For `g` in `T`, these are the coefficients of the unnormalized
+Satake transform of `f`.
+
+The definition and the finiteness of the support generalize the earlier formalization for `GL_n` in
+`TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic`, where `H` is the group of upper
+unitriangular matrices and `g` a diagonal matrix of powers of a uniformizer.
 
 ## Main definitions
 
@@ -32,8 +37,8 @@ transform of `f`.
 * `Subgroup.HeckeFunctionAlgebra.constantTerm_mul_left` and
   `Subgroup.HeckeFunctionAlgebra.constantTerm_mul_right`: invariance under `K` and `H`.
 * `Subgroup.HeckeFunctionAlgebra.finite_support_constantTerm_comp`: a Hecke function has only
-  finitely many nonzero constant terms along a family of elements which lie in distinct sets
-  `g H K`.
+  finitely many nonzero constant terms along a family of elements `g` for which the sets `g H K` are
+  pairwise disjoint.
 
 ## References
 
@@ -83,8 +88,9 @@ theorem exists_apply_mul_ne_zero_of_constantTerm_ne_zero {f : K.HeckeFunctionAlg
   obtain ⟨u, hu⟩ := exists_ne_zero_of_finsum_ne_zero h
   exact ⟨u.out, u.out.property, hu⟩
 
-/-- Let `t` be a family of elements of `G` such that the sets `t a * H * K` are disjoint. Then only
-finitely many of the constant terms of a Hecke function at the elements `t a` are nonzero. -/
+/-- Let `t` be a family of elements of `G` such that the sets `t a * H * K` are pairwise disjoint.
+Then only finitely many of the constant terms of a Hecke function at the elements `t a` are nonzero.
+-/
 theorem finite_support_constantTerm_comp {Λ : Type*} {t : Λ → G}
     (ht : ∀ ⦃a b u u'⦄, u ∈ H → u' ∈ H → (t a * u)⁻¹ * (t b * u') ∈ K → a = b)
     (f : K.HeckeFunctionAlgebra A) :

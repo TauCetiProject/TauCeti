@@ -51,13 +51,6 @@ universe v w
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} [CommRing A]
   {O : Type w} [CommRing O] {f : O →+* A}
 
-/-- Conjugation by `T(s)⁻¹` carries the inverse of a positive point to a positive point. -/
-private theorem inv_mul_inv_mul_mem_positivePoints {u : D.points A} (hu : u ∈ D.positivePoints A)
-    (s : Fin t.rank → Aˣ) :
-    (D.torusPoints A s)⁻¹ * u⁻¹ * D.torusPoints A s ∈ D.positivePoints A := by
-  simpa using (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_positivePoints A
-    (inv_mem ⟨s, rfl⟩)) u⁻¹).mp (inv_mem hu)
-
 /-- If `u T(s)`, with `u ∈ U(A)`, comes from a point over `O`, then the coordinates of `s` come from
 units of `O`. -/
 private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injective f)

@@ -30,7 +30,7 @@ says that the coset `K (h * g)` depends on `h : H` only through its coset in the
 If a right `K`-invariant function on `G` is supported on finitely many left cosets of `K`, then on
 every translate `g H` it is supported on finitely many cosets of `K.subgroupOf H`
 (`Subgroup.finite_support_apply_mul_out`), and it is nonzero somewhere on only finitely many of the
-translates `g H` that lie in distinct sets `g H K`
+members of a family of translates `g H` for which the sets `g H K` are pairwise disjoint
 (`Subgroup.finite_setOf_exists_apply_mul_ne_zero`).
 -/
 
@@ -121,12 +121,12 @@ theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G}
     (fun x k hk ↦ by rw [← mul_assoc, hf _ k hk]) (h.out : G)
   simpa only [Set.mem_preimage, Function.mem_support, inv_inv, hout] using hh
 
-/-- Let `t` be a family of elements of `G` such that the sets `t a * H * K` are disjoint. If a right
-`K`-invariant function `f` on `G` is supported on finitely many left cosets of `K`, then for only
-finitely many `a` is `f` nonzero somewhere on `t a * H`. -/
+/-- Let `t` be a family of elements of `G` such that the sets `t a * H * K` are pairwise disjoint.
+If a right `K`-invariant function `f` on `G` is supported on finitely many left cosets of `K`, then
+for only finitely many `a` is `f` nonzero somewhere on `t a * H`. -/
 @[to_additive /-- Let `t` be a family of elements of `G` such that the sets `t a + H + K` are
-disjoint. If a right `K`-invariant function `f` on `G` is supported on finitely many left cosets of
-`K`, then for only finitely many `a` is `f` nonzero somewhere on `t a + H`. -/]
+pairwise disjoint. If a right `K`-invariant function `f` on `G` is supported on finitely many left
+cosets of `K`, then for only finitely many `a` is `f` nonzero somewhere on `t a + H`. -/]
 theorem finite_setOf_exists_apply_mul_ne_zero {Λ A : Type*} [Zero A] {K H : Subgroup G} {t : Λ → G}
     (ht : ∀ ⦃a b u u'⦄, u ∈ H → u' ∈ H → (t a * u)⁻¹ * (t b * u') ∈ K → a = b) {f : G → A}
     (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)

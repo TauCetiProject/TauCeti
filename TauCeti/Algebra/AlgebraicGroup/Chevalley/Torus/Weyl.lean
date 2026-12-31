@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
-import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Weyl representatives normalize the actual Chevalley torus
@@ -272,7 +272,7 @@ theorem isCharacterMap_conj_weylElement (i : Fin t.rank) (A : Type v) [CommRing 
 
 /-- **The simple reflections permute the coordinate weights.** The simple Weyl representative
 conjugates the generic torus point to its reflection, so the two diagonal matrices have the same
-characteristic polynomial. -/
+diagonal entries up to a permutation. -/
 theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
     ∃ e : Equiv.Perm (Fin D.dim),
       ∀ j, D.coordinateWeight (e j) = D.simpleReflectionCharacterMap i (D.coordinateWeight j) := by
@@ -281,31 +281,30 @@ theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
   let φ : Multiplicative (Fin t.rank → ℤ) →* Aˣ :=
     (Units.map (AddMonoidAlgebra.of ℤ (Fin t.rank → ℤ))).comp toUnits.toMonoidHom
   let s : Fin t.rank → Aˣ := fun k ↦ φ (ofAdd (Pi.single k 1))
-  have hs (μ : Fin t.rank → ℤ) : torusCharacter s μ = φ (ofAdd μ) := by
-    simp only [torusCharacter_def, s, ← map_zpow, ← map_prod, ← ofAdd_zsmul, ← ofAdd_sum]
-    rw [← pi_eq_sum_univ' μ]
-  have hinj : Function.Injective fun μ : Fin t.rank → ℤ ↦ (torusCharacter s μ : A) := fun μ ν h ↦ by
-    simp only [hs] at h
-    exact ofAdd.injective (AddMonoidAlgebra.of_injective h)
-  have hdiag (r : Fin t.rank → Aˣ) : (D.torusPoints A r).val.val.charpoly =
-      ((Finset.univ.val.map fun j ↦ (torusCharacter r (D.coordinateWeight j) : A)).map
-        fun a ↦ Polynomial.X - Polynomial.C a).prod := by
-    rw [coe_torusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.charpoly_diagonal, Multiset.map_map, Finset.prod_eq_multiset_prod]
-    simp only [Function.comp_def]
-  have h := congrArg (fun g : D.points A ↦ g.val.val.charpoly)
-    (D.weylElement_conj_torusPoints i A s)
-  beta_reduce at h
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Units.val_mul,
-    Matrix.coe_units_inv, Matrix.charpoly_mul_comm, ← mul_assoc, ← Matrix.coe_units_inv,
-    Units.inv_mul, one_mul, hdiag, hdiag, ← torusPointMap_simpleReflectionCharacterMap] at h
-  simp only [torusCharacter_torusPointMap] at h
-  have h' := congrArg Polynomial.roots h
-  rw [Polynomial.roots_multiset_prod_X_sub_C, Polynomial.roots_multiset_prod_X_sub_C] at h'
-  obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq h'.symm
-  exact ⟨e, fun j ↦ hinj (congrFun he j)⟩
+  have hs (μ : Fin t.rank → ℤ) :
+      (torusCharacter s μ : A) = AddMonoidAlgebra.of ℤ (Fin t.rank → ℤ) (ofAdd μ) := by
+    have h : torusCharacter s μ = φ (ofAdd μ) := by
+      simp only [torusCharacter_def, s, ← map_zpow, ← map_prod, ← ofAdd_zsmul, ← ofAdd_sum]
+      rw [← pi_eq_sum_univ' μ]
+    simp only [h, φ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Units.coe_map,
+      val_toUnits_apply]
+  have hdiag (r : Fin t.rank → Aˣ) : ((D.torusPoints A r).val.val : Matrix _ _ A) =
+      Matrix.diagonal fun j ↦ (torusCharacter r (D.coordinateWeight j) : A) := by
+    rw [coe_torusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  have h := congrArg (fun g : D.points A ↦ g.val.val)
+    (mul_inv_eq_iff_eq_mul.mp (D.weylElement_conj_torusPoints i A s))
+  simp only [Subgroup.coe_mul, Units.val_mul, hdiag,
+    ← torusPointMap_simpleReflectionCharacterMap, torusCharacter_torusPointMap] at h
+  obtain ⟨e, he⟩ := exists_perm_apply_eq_of_mul_diagonal_eq_diagonal_mul
+    (Matrix.GeneralLinearGroup.det_ne_zero _) h
+  refine ⟨e, fun j ↦ ?_⟩
+  have hj := he j
+  rw [hs, hs] at hj
+  rw [← ofAdd.injective (AddMonoidAlgebra.of_injective hj),
+    simpleReflectionCharacterMap_simpleReflectionCharacterMap]
 
 /-- The coordinate weights sum to zero, since the sum is fixed by every simple reflection. -/
+@[simp]
 theorem sum_coordinateWeight : ∑ j, D.coordinateWeight j = 0 := by
   refine D.weightLatticeEmbedding_injective (funext fun i ↦ ?_)
   obtain ⟨e, he⟩ := D.exists_perm_coordinateWeight_eq i

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.PrincipalMinor
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Blocks
@@ -12,9 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.LDU.Coordinates
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Gauss
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # The leading weight-block minors as highest weight functions
@@ -25,6 +26,9 @@ whose weight has number at most `a` is a regular function on `𝒢`. It is the m
 extremal vector in an exterior power of the representation: it is invariant under `U⁻` on the left
 and under `U` on the right, and the torus acts on both sides through one character `μ_a`, the sum
 of the weights in question. So `Δ_a (v s u) = μ_a(s)` on the big cell `U⁻ T U`.
+
+The invariance and the torus action hold for more general principal minors, by
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.PrincipalMinor`.
 
 The big cell is the locus where all `Δ_a` are units. The characters `μ_a` are dominant, and together
 they separate the cocharacters of the torus. In particular a cocharacter is determined by the
@@ -72,17 +76,23 @@ variable {A : Type v} [CommRing A] (a : Fin (Nat.card (Set.range D.weight)))
 /-- The minor of a point on the basis vectors whose weight is among the first `a + 1` distinct
 weights, in the order of decreasing height. -/
 noncomputable def leadingBlockMinor (g : D.points A) : A :=
-  (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A).toBlock
-    (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
-    (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det
+  D.principalMinor {j | orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a} g
+
+/-- The leading weight-block minor as a principal minor on a set of weight vectors. -/
+theorem leadingBlockMinor_eq_principalMinor (g : D.points A) :
+    D.leadingBlockMinor a g =
+      D.principalMinor {j | orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a} g :=
+  (rfl)
 
 /-- The defining formula of the leading weight-block minor. -/
 theorem leadingBlockMinor_def (g : D.points A) :
     D.leadingBlockMinor a g =
       (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A).toBlock
         (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
-        (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det :=
-  (rfl)
+        (fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
+  rw [leadingBlockMinor_eq_principalMinor, principalMinor_def, Matrix.principalMinor_def,
+    Matrix.toBlock]
+  exact (Matrix.det_submatrix_eq_of_range_eq Subtype.val_injective (by ext; simp) _).symm
 
 /-- The product `Matrix.leadingBlockMinorProduct` of the leading block minors, for the numbering of
 the weights by decreasing height, is the product of the functions `Δ_a`. Each `Δ_a` occurs once for
@@ -98,9 +108,7 @@ theorem leadingBlockMinorProduct_eq_prod_leadingBlockMinor (g : D.points A) :
 theorem leadingBlockMinor_map {B : Type w} [CommRing B] (f : A →+* B) (g : D.points A) :
     D.leadingBlockMinor a ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
       f (D.leadingBlockMinor a g) := by
-  rw [leadingBlockMinor_def, leadingBlockMinor_def,
-    GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
-    Matrix.det_map_toSquareBlockProp]
+  rw [leadingBlockMinor_eq_principalMinor, leadingBlockMinor_eq_principalMinor, principalMinor_map]
 
 /-- Over every commutative ring, the big cell is the locus where all leading weight-block minors are
 units. -/
@@ -109,44 +117,15 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor {g : D.points A
   simp only [leadingBlockMinor_def]
   exact D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp
 
-/-- The leading weight-block minors are multiplicative for a left factor that is block lower
-triangular and a right factor that is block upper triangular. -/
-private theorem leadingBlockMinor_mul_mul {l g r : D.points A}
-    (hl : ((l : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular
-        (OrderDual.toDual ∘ orderedWeightBlock (t.weightDegree ht) D.weight))
-    (hr : ((r : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular
-        (orderedWeightBlock (t.weightDegree ht) D.weight)) :
-    D.leadingBlockMinor a (l * g * r) =
-      D.leadingBlockMinor a l * D.leadingBlockMinor a g * D.leadingBlockMinor a r := by
-  simp only [leadingBlockMinor_def, Subgroup.coe_mul, Units.val_mul]
-  exact Matrix.det_toSquareBlockProp_mul_mul hl hr fun _ _ hji hi ↦ hji.trans hi
-
-/-- The leading weight-block minors are `1` on the negative unipotent subgroup. -/
-@[simp]
-theorem leadingBlockMinor_of_mem_negativePoints {v : D.points A}
-    (hv : v ∈ D.negativePoints A) : D.leadingBlockMinor a v = 1 := by
-  rw [leadingBlockMinor_def]
-  exact ((D.blockUnitriangular_toDual_of_mem_negativePoints A hv).toSquareBlockProp _).det_eq_one
-
-/-- The leading weight-block minors are `1` on the positive unipotent subgroup. -/
-@[simp]
-theorem leadingBlockMinor_of_mem_positivePoints {u : D.points A}
-    (hu : u ∈ D.positivePoints A) : D.leadingBlockMinor a u = 1 := by
-  rw [leadingBlockMinor_def]
-  exact ((D.blockUnitriangular_of_mem_positivePoints A hu).toSquareBlockProp _).det_eq_one
-
 /-- The leading weight-block minors are invariant under the negative unipotent subgroup on the
 left. -/
 @[simp]
 theorem leadingBlockMinor_mul_of_mem_negativePoints {v : D.points A}
     (hv : v ∈ D.negativePoints A) (g : D.points A) :
     D.leadingBlockMinor a (v * g) = D.leadingBlockMinor a g := by
-  have h := D.leadingBlockMinor_mul_mul a (g := g) (r := 1)
-    (D.blockUnitriangular_toDual_of_mem_negativePoints A hv).blockTriangular
-    (by rw [Subgroup.coe_one, Units.val_one]; exact Matrix.blockTriangular_one)
-  simpa [D.leadingBlockMinor_of_mem_negativePoints a hv] using h
+  rw [leadingBlockMinor_eq_principalMinor, leadingBlockMinor_eq_principalMinor,
+    D.principalMinor_mul_of_mem_negativePoints (fun _ ↦ t.weightDegree_root_pos ht)
+      (fun _ _ hji hi ↦ by simpa using hji.trans (by simpa using hi)) hv]
 
 /-- The leading weight-block minors are invariant under the positive unipotent subgroup on the
 right. -/
@@ -154,10 +133,23 @@ right. -/
 theorem leadingBlockMinor_mul_of_mem_positivePoints (g : D.points A) {u : D.points A}
     (hu : u ∈ D.positivePoints A) :
     D.leadingBlockMinor a (g * u) = D.leadingBlockMinor a g := by
-  have h := D.leadingBlockMinor_mul_mul a (l := 1) (g := g)
-    (by rw [Subgroup.coe_one, Units.val_one]; exact Matrix.blockTriangular_one)
-    (D.blockUnitriangular_of_mem_positivePoints A hu).blockTriangular
-  simpa [D.leadingBlockMinor_of_mem_positivePoints a hu] using h
+  rw [leadingBlockMinor_eq_principalMinor, leadingBlockMinor_eq_principalMinor,
+    D.principalMinor_mul_of_mem_positivePoints (fun _ ↦ t.weightDegree_root_pos ht)
+      (fun _ _ hji hi ↦ by simpa using hji.trans (by simpa using hi)) _ hu]
+
+/-- The leading weight-block minors are `1` on the negative unipotent subgroup. -/
+@[simp]
+theorem leadingBlockMinor_of_mem_negativePoints {v : D.points A}
+    (hv : v ∈ D.negativePoints A) : D.leadingBlockMinor a v = 1 := by
+  rw [← mul_one v, D.leadingBlockMinor_mul_of_mem_negativePoints a hv,
+    leadingBlockMinor_eq_principalMinor, principalMinor_one]
+
+/-- The leading weight-block minors are `1` on the positive unipotent subgroup. -/
+@[simp]
+theorem leadingBlockMinor_of_mem_positivePoints {u : D.points A}
+    (hu : u ∈ D.positivePoints A) : D.leadingBlockMinor a u = 1 := by
+  rw [← one_mul u, D.leadingBlockMinor_mul_of_mem_positivePoints a _ hu,
+    leadingBlockMinor_eq_principalMinor, principalMinor_one]
 
 end Minor
 
@@ -193,11 +185,7 @@ variable {A : Type v} [CommRing A]
 theorem leadingBlockMinor_torusPoints (s : Fin t.rank → Aˣ) :
     D.leadingBlockMinor a (D.torusPoints A s) =
       torusCharacter s (D.weightLatticeBasis.repr (D.leadingBlockWeight a)) := by
-  rw [leadingBlockMinor_def, coe_torusPoints, kostantTorusMatrix_apply,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.toBlock_diagonal_self, Matrix.det_diagonal,
-    repr_leadingBlockWeight, torusCharacter_sum, Units.coe_prod,
-    Finset.prod_subtype _ (p := fun j ↦ orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
-      (by simp)]
+  rw [leadingBlockMinor_eq_principalMinor, principalMinor_torusPoints, repr_leadingBlockWeight]
 
 /-- The torus acts on the leading weight-block minor on the left through its weight. -/
 @[simp]
@@ -205,9 +193,8 @@ theorem leadingBlockMinor_torusPoints_mul (s : Fin t.rank → Aˣ) (g : D.points
     D.leadingBlockMinor a (D.torusPoints A s * g) =
       torusCharacter s (D.weightLatticeBasis.repr (D.leadingBlockWeight a)) *
         D.leadingBlockMinor a g := by
-  have h := D.leadingBlockMinor_mul_mul a (g := g) (r := 1) (D.blockTriangular_torusPoints A _ s)
-    (by rw [Subgroup.coe_one, Units.val_one]; exact Matrix.blockTriangular_one)
-  simpa using h
+  simp only [leadingBlockMinor_eq_principalMinor, principalMinor_torusPoints_mul,
+    repr_leadingBlockWeight]
 
 /-- The torus acts on the leading weight-block minor on the right through its weight. -/
 @[simp]
@@ -215,10 +202,8 @@ theorem leadingBlockMinor_mul_torusPoints (g : D.points A) (s : Fin t.rank → A
     D.leadingBlockMinor a (g * D.torusPoints A s) =
       D.leadingBlockMinor a g *
         torusCharacter s (D.weightLatticeBasis.repr (D.leadingBlockWeight a)) := by
-  have h := D.leadingBlockMinor_mul_mul a (l := 1) (g := g)
-    (by rw [Subgroup.coe_one, Units.val_one]; exact Matrix.blockTriangular_one)
-    (D.blockTriangular_torusPoints A _ s)
-  simpa using h
+  simp only [leadingBlockMinor_eq_principalMinor, principalMinor_mul_torusPoints,
+    repr_leadingBlockWeight]
 
 /-- **The leading weight-block minors on the big cell**: `Δ_a (v s u) = μ_a(s)`. -/
 @[simp]

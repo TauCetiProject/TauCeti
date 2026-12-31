@@ -29,7 +29,10 @@ function of level `K` to its constant terms along `H` is unitriangular
   functions on `S`, if each element of `S` has only finitely many elements of `S` below it and the
   double cosets are finite unions of cosets.
 
-This is the part of Satake's argument that does not depend on the group.
+This is the part of Satake's argument that does not depend on the group. The proofs generalize the
+earlier formalization for `GL_n` in `TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Triangular`:
+the unipotent upper triangular matrices, the powers of a uniformizer and majorization of exponents
+are replaced by a subgroup, a family of elements and a relation with the properties used there.
 
 ## Main definitions
 
@@ -40,6 +43,7 @@ This is the part of Satake's argument that does not depend on the group.
 
 * `Subgroup.IsTriangularFamily.exists_mem_of_constantTerm_ne_zero`,
   `Subgroup.IsTriangularFamily.constantTerm_add_apply_eq`: triangularity, and the coefficient `1`.
+* `Subgroup.IsTriangularFamily.finite_support_constantTerm`: finiteness of the support on `S`.
 * `Subgroup.IsTriangularFamily.eq_of_constantTerm_eq`: injectivity.
 
 ## References
@@ -157,6 +161,16 @@ theorem finite_setOf_apply_ne_zero (h : IsTriangularFamily K H r S t)
   · refine h.eq_of_mem_doubleCoset ha.1 hb.1 (mem_doubleCoset.mpr
       ⟨1, K.one_mem, _, K.inv_mem (QuotientGroup.eq.1 hab), by group⟩)
 
+/-- If every element of `S` has only finitely many elements of `S` below it, then only finitely many
+of the constant terms of a Hecke function at the elements `t a` with `a ∈ S` are nonzero. -/
+theorem finite_support_constantTerm (h : IsTriangularFamily K H r S t)
+    (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite) (f : K.HeckeFunctionAlgebra A) :
+    (Function.support fun a : S ↦ constantTerm H f (t a)).Finite :=
+  (((h.finite_setOf_apply_ne_zero f).biUnion fun b hb ↦ hfin b hb.1).preimage
+    Subtype.val_injective.injOn).subset fun a ha ↦ by
+      obtain ⟨b, hb, hab, hne⟩ := h.exists_mem_of_constantTerm_ne_zero ha
+      exact Set.mem_biUnion (show b ∈ {a ∈ S | f (t a) ≠ 0} from ⟨hb, hne⟩) ⟨a.property, hab⟩
+
 /-- **Injectivity.** If addition in the coefficient semiring is cancellative, a Hecke function is
 determined by its constant terms at the elements `t a` with `a ∈ S`. -/
 theorem eq_of_constantTerm_eq [IsCancelAdd A] (h : IsTriangularFamily K H r S t)
@@ -217,11 +231,8 @@ variable [CommRing A]
 /-- The constant terms at the elements of `S`, as a finitely supported function. -/
 private noncomputable def constantTermFinsupp (h : IsTriangularFamily K H r S t)
     (hfin : ∀ b ∈ S, {a ∈ S | r a b}.Finite) : K.HeckeFunctionAlgebra A →ₗ[A] S →₀ A where
-  toFun f := Finsupp.ofSupportFinite (fun a ↦ constantTerm H f (t a)) <|
-    (((h.finite_setOf_apply_ne_zero f).biUnion fun b hb ↦ hfin b hb.1).preimage
-      Subtype.val_injective.injOn).subset fun a ha ↦ by
-        obtain ⟨b, hb, hab, hne⟩ := h.exists_mem_of_constantTerm_ne_zero ha
-        exact Set.mem_biUnion (show b ∈ {a ∈ S | f (t a) ≠ 0} from ⟨hb, hne⟩) ⟨a.property, hab⟩
+  toFun f := Finsupp.ofSupportFinite (fun a ↦ constantTerm H f (t a))
+    (h.finite_support_constantTerm hfin f)
   map_add' f f' := Finsupp.ext fun a ↦ congrFun (map_add (constantTerm H) f f') (t a)
   map_smul' c f := Finsupp.ext fun a ↦ congrFun (map_smul (constantTerm H) c f) (t a)
 
