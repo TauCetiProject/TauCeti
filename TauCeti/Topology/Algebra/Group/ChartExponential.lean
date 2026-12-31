@@ -276,10 +276,10 @@ private theorem Good.tendsto_nsmul_sub_approxSum (h : Good φ ψ R r C S) (hψ :
   rw [h.ψ_zero] at hψz
   exact hψz.congr' (key.mono fun n hn ↦ hn.1.symm)
 
-omit [TopologicalSpace G] [NormedSpace ℝ V] in
 /-- If `ψ 0 = 0` and `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` for `(p, q)` near `0`, then
-`φ (ψ p) = p` for `p` near `0`. -/
-theorem eventually_φ_ψ (hψ0 : ψ 0 = 0)
+`φ (ψ p) = p` for `p` near `0`. Of the addition of `G` only `x + 0 = x` is used. -/
+theorem eventually_φ_ψ {G V : Type*} [AddZeroClass G] [NormedAddGroup V] {φ : G → V} {ψ : V → G}
+    (hψ0 : ψ 0 = 0)
     (hm : ∃ C : ℝ, ∀ᶠ x : V × V in 𝓝 0, ‖φ (ψ x.1 + ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖) :
     ∀ᶠ p in 𝓝 (0 : V), φ (ψ p) = p := by
   obtain ⟨C, hC⟩ := hm
