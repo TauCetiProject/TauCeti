@@ -140,10 +140,8 @@ theorem mem_integralPoints_multiplicativeGroup_iff (g : WithConv (K[T;T⁻¹] �
         (Units.map (algebraMap O K : O →* K)).comp
           (multiplicativeGroupPointsMulEquiv O K).toMonoidHom :=
     MonoidHom.ext pointsMulEquiv_integralPointsHom_multiplicativeGroup
-  rw [← range_integralPointsHom, ← MonoidHom.range_comp_of_surjective _
-      (multiplicativeGroupPointsMulEquiv O K).toMonoidHom (MulEquiv.surjective _), ← h,
-    MonoidHom.range_comp, ← MulEquiv.coe_toMonoidHom,
-    Subgroup.mem_map_iff_mem (MulEquiv.injective _)]
+  rw [← range_integralPointsHom, MonoidHom.range_eq_comap_range_of_comp_eq h
+    (MulEquiv.injective _) (MulEquiv.surjective _), Subgroup.mem_comap, MulEquiv.coe_toMonoidHom]
 
 end Model
 

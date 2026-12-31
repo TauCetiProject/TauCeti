@@ -186,14 +186,10 @@ theorem integralPoints_weilRestriction :
     (𝒢.weilRestriction O K).integralPoints =
       𝒢.integralPoints.comap (WeilRestriction.basePointsMulEquiv K K' H).toMonoidHom := by
   rw [← range_integralPointsHom, ← range_integralPointsHom]
-  have h : (WeilRestriction.basePointsMulEquiv K K' H).toMonoidHom.comp
-      (𝒢.weilRestriction O K).integralPointsHom =
-        𝒢.integralPointsHom.comp (𝒢.weilRestrictionPointsMulEquiv O K).toMonoidHom :=
-    MonoidHom.ext (𝒢.basePointsMulEquiv_integralPointsHom O K)
-  rw [← Subgroup.comap_map_eq_self_of_injective
-      (f := (WeilRestriction.basePointsMulEquiv K K' H).toMonoidHom) (MulEquiv.injective _)
-      (𝒢.weilRestriction O K).integralPointsHom.range,
-    ← MonoidHom.range_comp, h, MonoidHom.range_comp_of_surjective _ _ (MulEquiv.surjective _)]
+  exact MonoidHom.range_eq_comap_range_of_comp_eq
+    (f₀ := (𝒢.weilRestrictionPointsMulEquiv O K).toMonoidHom)
+    (MonoidHom.ext (𝒢.basePointsMulEquiv_integralPointsHom O K))
+    (MulEquiv.injective _) (MulEquiv.surjective _)
 
 /-- A rational point `g` of `Res_{K'/K} G` is integral for `Res_{O'/O} 𝒢` exactly when the point of
 `G(K')` corresponding to `g` is integral for `𝒢`. -/

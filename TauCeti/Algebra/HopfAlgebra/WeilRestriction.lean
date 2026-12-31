@@ -1256,8 +1256,8 @@ variable {T : Type*} [CommRing T] [Algebra A' T] [Algebra A T] [IsScalarTower A 
 private theorem homEquiv_comp_baseChangeBialgEquiv_apply
     (g : WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] T) (h : H) :
     homEquiv A B H T
-        (((g.comp (baseChangeBialgEquiv A B H A' B').toBialgHom.toAlgHom).restrictScalars A).comp
-          Algebra.TensorProduct.includeRight) h =
+        (((g.comp (baseChangeBialgEquiv A B H A' B' hfin hproj).toBialgHom.toAlgHom).restrictScalars
+          A).comp Algebra.TensorProduct.includeRight) h =
       Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
         (homEquiv A' B' (B' ⊗[B] H) T g (1 ⊗ₜ[B] h)) := by
   let _ : Algebra H (B' ⊗[B] H) := Algebra.TensorProduct.rightAlgebra
@@ -1275,7 +1275,7 @@ point of `G` over `B ⊗[A] T` obtained from the one classified by `x` through
 theorem pointsMulEquiv_mapDomain_baseChangeBialgEquiv
     (x : WithConv (WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] T)) (h : H) :
     (pointsMulEquiv A B H T ((AlgHom.baseChangePointsMulEquiv (k := A)).symm
-      (BialgHom.mapDomain (baseChangeBialgEquiv A B H A' B').toBialgHom x))).ofConv h =
+      (BialgHom.mapDomain (baseChangeBialgEquiv A B H A' B' hfin hproj).toBialgHom x))).ofConv h =
       Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
         ((pointsMulEquiv A' B' (B' ⊗[B] H) T x).ofConv (1 ⊗ₜ[B] h)) := by
   rw [pointsMulEquiv_apply, pointsMulEquiv_apply, ← homEquiv_comp_baseChangeBialgEquiv_apply]
@@ -1287,10 +1287,10 @@ end Points
 /-- `WeilRestriction.baseChangeBialgEquiv` is natural in bialgebra maps `φ : H →ₐc[B] H'`. -/
 theorem baseChangeBialgEquiv_naturality {H' : Type*} [CommRing H'] [Bialgebra B H']
     (φ : H →ₐc[B] H') {hfin : Module.Finite A' B'} {hproj : Module.Projective A' B'} :
-    (baseChangeBialgEquiv A B H' A' B').toBialgHom.comp
+    (baseChangeBialgEquiv A B H' A' B' hfin hproj).toBialgHom.comp
         (Bialgebra.TensorProduct.map (.id A' A') (mapBialgHom A B φ)) =
       (mapBialgHom A' B' (Bialgebra.TensorProduct.map (.id B' B') φ)).comp
-        (baseChangeBialgEquiv A B H A' B').toBialgHom := by
+        (baseChangeBialgEquiv A B H A' B' hfin hproj).toBialgHom := by
   let _ : Algebra A (WeilRestriction A' B' (B' ⊗[B] H')) := Algebra.compHom _ (algebraMap A A')
   have _ : IsScalarTower A A' (WeilRestriction A' B' (B' ⊗[B] H')) := .of_algebraMap_eq' rfl
   refine BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <|
@@ -1302,11 +1302,12 @@ theorem baseChangeBialgEquiv_naturality {H' : Type*} [CommRing H'] [Bialgebra B 
     (B' := B') (T := WeilRestriction A' B' (B' ⊗[B] H')) (.id A' _) (φ h)
   -- the left-hand side is classified by `φ`, followed by the point classifying the isomorphism
   -- for `H'`
-  have h₃ : ((((baseChangeBialgEquiv A B H' A' B').toBialgHom.comp (Bialgebra.TensorProduct.map
-        (.id A' A') (mapBialgHom A B φ))).toAlgHom).restrictScalars A).comp
+  have h₃ : ((((baseChangeBialgEquiv A B H' A' B' hfin hproj).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (.id A' A')
+          (mapBialgHom A B φ))).toAlgHom).restrictScalars A).comp
           Algebra.TensorProduct.includeRight =
       ((((AlgHom.id A' _).comp
-        (baseChangeBialgEquiv A B H' A' B').toBialgHom.toAlgHom).restrictScalars A).comp
+        (baseChangeBialgEquiv A B H' A' B' hfin hproj).toBialgHom.toAlgHom).restrictScalars A).comp
           Algebra.TensorProduct.includeRight).comp (map A B (φ : H →ₐ[B] H')) :=
     AlgHom.ext fun w ↦ by simp
   rw [h₃, homEquiv_comp_map]
