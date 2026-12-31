@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Viscosity.Basic
 public import TauCeti.Topology.Semicontinuity.Envelope
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.LocalExtr.ContactStability
 import TauCeti.Data.Real.Supremum
 
