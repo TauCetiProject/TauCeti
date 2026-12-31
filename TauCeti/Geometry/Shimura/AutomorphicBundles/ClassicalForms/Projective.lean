@@ -8,15 +8,15 @@ module
 public import TauCeti.Algebra.Group.AutomorphyFactor.Descent
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
+import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
 # The modular automorphy factor on the projective image
 
 For any subgroup `Γ` of `SL(2, ℝ)`, the weight-`k` factor `(cτ + d)^k` on the upper
 half-plane descends to the image of `Γ` in `PSL(2, ℝ)` exactly when `-1 ∈ Γ → Even k`.
-The descended factor is holomorphic. For an integral subgroup its sections are the
-functions invariant under Mathlib's weight-`k` slash action. This removes only the ineffective
+The descended factor is holomorphic. Its sections are the functions invariant under
+Mathlib's weight-`k` slash action of the real matrices in `Γ`. This removes only the ineffective
 centre. For descent to the coarse modular curve one must still check elliptic stabilizers.
 -/
 
@@ -130,18 +130,11 @@ theorem mem_sections_projectiveDenomAutomorphyFactor_iff {f : ℍ → ℂ} :
     AutomorphyFactor.zpow_apply, Subgroup.coe_subtype, Subgroup.smul_def, Subtype.forall,
     Units.smul_def, smul_eq_mul, Units.val_zpow_eq_zpow_val, coe_denomAutomorphyFactor_apply]
 
-/-- For an integral subgroup, projective sections are slash-invariant functions.
+/-- Projective sections are exactly the functions invariant under the slash action of `Γ`.
 Holomorphy and the cusp conditions on the function are separate requirements. -/
-theorem mem_sections_projectiveDenomAutomorphyFactor_iff_slash (H : Subgroup SL(2, ℤ))
-    (h : -1 ∈ H → Even k) {f : ℍ → ℂ} :
-    f ∈ (projectiveDenomAutomorphyFactor
-      (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) k
-      (h ∘ not_imp_not.mp H.neg_one_notMem_map_specialLinearGroupMap)).sections ℂ ℂ ↔
-        ∀ g ∈ H, f ∣[k] g = f := by
-  rw [mem_sections_projectiveDenomAutomorphyFactor_iff]
-  simp only [← SetLike.mem_coe, Subgroup.coe_map, Set.forall_mem_image, map_intCastRingHom_smul]
-  simp only [← algebraMap_int_eq, mapGL_map_algebraMap, ← slashActionOfAutomorphyFactor_denom,
-    slashActionOfAutomorphyFactor_map_eq_self_iff, AutomorphyFactor.zpow_apply, Units.smul_def,
-    smul_eq_mul, Units.val_zpow_eq_zpow_val, coe_denomAutomorphyFactor_apply]
+theorem mem_sections_projectiveDenomAutomorphyFactor_iff_slash {f : ℍ → ℂ} :
+    f ∈ (projectiveDenomAutomorphyFactor Γ k hk).sections ℂ ℂ ↔
+      ∀ g ∈ Γ, f ∣[k] (mapGL ℝ g) = f := by
+  simp only [mem_sections_projectiveDenomAutomorphyFactor_iff, slash_mapGL_eq_self_iff]
 
 end TauCeti.AutomorphicBundles
