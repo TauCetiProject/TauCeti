@@ -499,14 +499,7 @@ theorem ColumnHilbertSpace.matrixNorm_le_iff_forall_row {x : Matrix m n H} {c : 
         ‖ofMatrix (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
           RowHilbertSpace.toCLM (f i.2 j.2) (x i.1 j.1))‖ ≤ c * matrixNorm f := by
   refine ⟨fun h k l f ↦ ?_, fun h ↦ ?_⟩
-  · have hx : (Matrix.of fun (i : m × Fin k) (j : n × Fin l) ↦
-        RowHilbertSpace.toCLM (f i.2 j.2) (x i.1 j.1)).submatrix
-          (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n) =
-        Matrix.of fun (i : Fin k × m) (j : Fin l × n) ↦
-          RowHilbertSpace.toCLM (f i.1 j.1) (x i.2 j.2) := by
-      ext i j
-      simp
-    rw [← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm (Fin k) m) (Equiv.prodComm (Fin l) n), hx]
+  · refine (norm_ofMatrix_kroneckerMap_swap (fun g a ↦ RowHilbertSpace.toCLM g a) f x).trans_le ?_
     refine (RowHilbertSpace.norm_ofMatrix_apply_le f x).trans ?_
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_right h (matrixNorm_nonneg _)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Dual.Basic
+import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Dual.Bidual
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 
@@ -91,7 +92,7 @@ theorem dual_minimal : (minimal E).dual = maximal (StrongDual ℂ E) := by
       kroneckerMap (fun a (φ : StrongDual ℂ E) ↦ φ a) x f := by
     ext i j
     exact (hxG i.1 j.1 _ (Submodule.subset_span ⟨(i.2, j.2), rfl⟩)).symm
-  rw [hψx, norm_ofMatrix_kroneckerMap_apply_swap]
+  rw [hψx, norm_ofMatrix_kroneckerMap_swap (fun (φ : StrongDual ℂ E) a ↦ φ a)]
   refine (norm_ofMatrix_kroneckerMap_apply_le (s := minimal E) f x).trans ?_
   calc _ ≤ (minimal E).dual.matrixNorm f *
         ((1 + ε / ((minimal E).dual.matrixNorm f + 1)) * 1) := by

@@ -31,8 +31,8 @@ norm.
   `‖[f i j (x p q)]‖ ≤ ‖f‖ ‖x‖`, over any finite index types.
 * `LinearMap.IsCompleteContraction.precomp`: the adjoint of a complete contraction is a complete
   contraction.
-* `LinearMap.IsCompleteQuotient.precomp`: the adjoint of a complete quotient map is a complete
-  isometry.
+* `LinearMap.IsCompleteQuotient.isCompleteIsometry_precomp`: the adjoint of a complete
+  quotient map is a complete isometry.
 
 ## Implementation notes
 
@@ -46,9 +46,9 @@ is a C⋆-algebra.
 ## References
 
 * E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
-  University Press, 2000.
+  University Press, 2000, Chapter 3.
 * G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
-  Cambridge University Press, 2003.
+  Cambridge University Press, 2003, §2.3.
 -/
 
 public section
@@ -70,19 +70,22 @@ theorem norm_ofMatrix_map_strongDual_le [OperatorSpace E] (φ : StrongDual ℂ E
   have h := matrixNorm_minimal_map_le φ x
   rwa [Subsingleton.elim (minimal ℂ) instCStarAlgebra, matrixNorm_eq_norm_ofMatrix] at h
 
+/-- The matrices over `E` of norm at most `1`, of all finite sizes. They index the evaluations
+`φ ↦ [φ (x p q)]` that define the dual operator space. -/
+private abbrev UnitBallIndex (s : OperatorSpace E) : Type _ :=
+  Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}
+
+section Dual
+
+-- The evaluations take values in the operator spaces `M_{k,l}(ℂ)`.
+attribute [local instance] matrixNormedAddCommGroup matrixNormedSpace matrixOperatorSpace
+
 /-- The **dual operator space** `E*` of an operator space `E`. The norm of a matrix `f` of
 functionals is the completely bounded norm of the map `a ↦ [f i j a]` from `E` to the scalar
 matrices, `M_{m,n}(E*) = CB(E, M_{m,n})`. -/
 @[instance_reducible]
 noncomputable def dual (s : OperatorSpace E) : OperatorSpace (StrongDual ℂ E) :=
-  letI (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :=
-    matrixNormedAddCommGroup (Fin i.1) (Fin i.2.1) ℂ
-  letI (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :=
-    matrixNormedSpace (Fin i.1) (Fin i.2.1) ℂ
-  letI (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :=
-    matrixOperatorSpace (Fin i.1) (Fin i.2.1) ℂ
-  iSupInduced (ι := Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1})
-    (G := fun i ↦ Matrix (Fin i.1) (Fin i.2.1) ℂ)
+  iSupInduced (ι := UnitBallIndex s) (G := fun i ↦ Matrix (Fin i.1) (Fin i.2.1) ℂ)
     (fun i ↦
       { toFun φ := i.2.2.val.map φ
         map_add' φ ψ := by ext; simp
@@ -108,31 +111,17 @@ theorem matrixNorm_dual_le_iff_forall_le_one {s : OperatorSpace E}
   swap
   · exact iff_of_false (fun h ↦ hc ((s.dual.matrixNorm_nonneg f).trans h))
       fun h ↦ hc ((norm_nonneg _).trans (h 0 0 0 (by simp)))
-  let (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :=
-    matrixNormedAddCommGroup (Fin i.1) (Fin i.2.1) ℂ
-  let (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :=
-    matrixNormedSpace (Fin i.1) (Fin i.2.1) ℂ
-  let (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :=
-    matrixOperatorSpace (Fin i.1) (Fin i.2.1) ℂ
   have h : s.dual.matrixNorm f ≤ c ↔
-      ∀ i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1},
-        matrixNorm (f.map fun φ ↦ i.2.2.val.map φ) ≤ c :=
+      ∀ i : UnitBallIndex s, matrixNorm (f.map fun φ ↦ i.2.2.val.map φ) ≤ c :=
     matrixNorm_iSupInduced_le_iff hc
   -- Flattening the matrix of matrices `[x.map (f i j)]` gives `[f i j (x p q)]`.
-  have key (i : Σ k l : ℕ, {x : Matrix (Fin k) (Fin l) E // s.matrixNorm x ≤ 1}) :
+  have key (i : UnitBallIndex s) :
       matrixNorm (f.map fun φ ↦ i.2.2.val.map φ) =
         ‖ofMatrix (kroneckerMap (fun φ a ↦ φ a) f i.2.2.val)‖ :=
     (matrixNorm_matrix _).trans (matrixNorm_eq_norm_ofMatrix _)
-  simp only [h, key, Sigma.forall, Subtype.forall]
+  simp only [h, key, UnitBallIndex, Sigma.forall, Subtype.forall]
 
-/-- Exchanging the two factors of `[f i j (x p q)]` preserves its norm. -/
-theorem norm_ofMatrix_kroneckerMap_apply_swap (f : Matrix m n (StrongDual ℂ E))
-    (x : Matrix k l E) :
-    ‖ofMatrix (kroneckerMap (fun a (φ : StrongDual ℂ E) ↦ φ a) x f)‖ =
-      ‖ofMatrix (kroneckerMap (fun φ a ↦ φ a) f x)‖ := by
-  rw [← norm_ofMatrix_submatrix_equiv (kroneckerMap (fun φ a ↦ φ a) f x) (.prodComm k m)
-    (.prodComm l n)]
-  congr 1
+end Dual
 
 /-- The dual norm of a matrix `f` of functionals bounds the scalar matrices `[f i j (x p q)]`:
 `‖[f i j (x p q)]‖ ≤ ‖f‖ ‖x‖`. -/
@@ -216,7 +205,7 @@ theorem IsCompleteContraction.precomp
 
 /-- The adjoint `φ ↦ φ ∘ u` of a complete quotient map `u` is a complete isometry between the
 dual operator spaces. -/
-theorem IsCompleteQuotient.precomp
+theorem IsCompleteQuotient.isCompleteIsometry_precomp
     (hu : IsCompleteQuotient (sE := s) (sF := t) u.toLinearMap) :
     IsCompleteIsometry (sE := t.dual) (sF := s.dual)
       (ContinuousLinearMap.precomp ℂ u).toLinearMap := by

@@ -17,6 +17,7 @@ import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 import TauCeti.Analysis.Convex.Minimax
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.Analysis.Matrix.RowMajor.L2OpNorm
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
@@ -52,12 +53,22 @@ close to `1` as we want, and `g` and `k` are invertible. The functionals
 `a ↦ F(g⁻¹ (a e_{ij}) k⁻¹)` then form a matrix `f` of norm at most `1` over the dual, and pairing
 `[f i j (x p q)]` with the entries of `g` and `k` gives `F(x)`, which is `‖x‖`.
 
+This is the argument of Ruan's representation theorem [Ruan 1988], presented in [Effros–Ruan, §2.3]
+and [Pisier, §2.2]: a functional on matrices is dominated by a pair of states, found by a convexity
+argument, and then factored through them. The complete isometry `E → E**` is due to Blecher
+[Blecher 1992] and to Effros and Ruan [Effros–Ruan 1991]; see also [Effros–Ruan, Chapter 3] and
+[Pisier, §2.3].
+
 ## References
 
+* Z.-J. Ruan, *Subspaces of C*-algebras*, J. Funct. Anal. 76 (1988), 217–230.
+* D. P. Blecher, *The standard dual of an operator space*, Pacific J. Math. 153 (1992), 15–30.
+* E. G. Effros and Z.-J. Ruan, *A new approach to operator spaces*, Canad. Math. Bull. 34 (1991),
+  329–337.
 * E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
-  University Press, 2000.
+  University Press, 2000, §2.3 and Chapter 3.
 * G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
-  Cambridge University Press, 2003.
+  Cambridge University Press, 2003, §2.2 and §2.3.
 -/
 
 public section
@@ -110,7 +121,10 @@ private theorem convex_dominationSet (F : Matrix m n E →ₗ[ℂ] ℂ) :
     simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows, smul_smul,
       hsq ha, hsq hb]
   · rw [hF]
-    simp
+    simp only [Prod.smul_mk, CStarMatrix.smul_of, smul_eq_mul, Prod.mk_add_mk,
+      CStarMatrix.of_add_of, Complex.coe_smul, map_add, LinearMap.map_smul_of_tower,
+      Complex.real_smul, Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      zero_mul, sub_zero]
     ring
 
 omit [Fintype m] in
@@ -219,12 +233,13 @@ private theorem exists_isUnit_re_apply_le [DecidableEq m] {p : WeakDual ℂ (CSt
   · have h1 : (g * α)ᴴ * (g * α) = αᴴ * ((ρ + (δ : ℂ) • (1 : Matrix m m ℂ)) * α) := by
       rw [hg, Matrix.conjTranspose_mul]
       simp only [Matrix.mul_assoc]
-    have h2 := re_trace_conjTranspose_mul_self (𝕜 := ℂ) αᴴ
-    rw [Matrix.conjTranspose_conjTranspose] at h2
-    rw [h, ← re_trace_conjTranspose_mul_self, h1, trace_mul_comm αᴴ, Matrix.mul_assoc,
-      Matrix.add_mul, trace_add, map_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
-      RCLike.re_to_complex, RCLike.re_to_complex, Complex.re_ofReal_mul, Equiv.symm_apply_apply,
-      ← RCLike.re_to_complex (x := (α * αᴴ).trace), h2]
+    have hpα : (p (ofMatrix (α * αᴴ))).re = (αᴴ * (ρ * α)).trace.re := by
+      rw [h, Equiv.symm_apply_apply, trace_mul_comm αᴴ, Matrix.mul_assoc]
+    have hα : (αᴴ * α).trace.re = ‖α‖ ^ 2 := re_trace_conjTranspose_mul_self α
+    have hgα : ‖g * α‖ ^ 2 = (αᴴ * (ρ * α)).trace.re + δ * ‖α‖ ^ 2 := by
+      rw [← re_trace_conjTranspose_mul_self, h1, ← hα]
+      simp [Matrix.add_mul, Matrix.mul_add]
+    rw [hpα, hgα]
     exact le_add_of_nonneg_right (by positivity)
 
 open scoped Matrix.Norms.Frobenius in
@@ -271,9 +286,13 @@ private theorem exists_isUnit_norm_apply_le [OperatorSpace E] [Nonempty m] [None
     -- `huF` states this with the coercion `ℝ → ℂ` of `RCLike`, which is `Complex.ofReal`.
     rw [show ((‖F (scalarMulMul α y β)‖ : ℝ) : ℂ) = u * F (scalarMulMul α y β) from huF]
     field_simp
-  rw [hF', Complex.ofReal_re, Matrix.mul_smul, Matrix.smul_mul, norm_smul, norm_smul, norm_mul,
-    hu, one_mul, norm_inv, norm_inv, Complex.norm_real, Complex.norm_real, norm_norm, norm_norm,
-    inv_mul_cancel₀ ha.ne', inv_mul_cancel₀ hb.ne'] at h1
+  have hα1 : ‖g * ((u * (‖g * α‖ : ℂ)⁻¹) • α)‖ = 1 := by
+    rw [Matrix.mul_smul, norm_smul]
+    simp [hu, ha.ne']
+  have hβ1 : ‖((‖β * hᴴ‖ : ℂ)⁻¹ • β) * hᴴ‖ = 1 := by
+    rw [Matrix.smul_mul, norm_smul]
+    simp [hb.ne']
+  rw [hF', Complex.ofReal_re, hα1, hβ1] at h1
   exact (div_le_one (mul_pos ha hb)).1 (by linarith)
 
 /-- For a linear functional `T` on `M_{m,n}(E)`, the matrix of functionals `a ↦ T(a e_{ij})` pairs
@@ -303,20 +322,6 @@ private theorem exists_linearMap_apply_eq_matrixNorm [OperatorSpace E] (x : Matr
 variable {s : OperatorSpace E}
 
 open scoped Matrix.Norms.Frobenius in
-/-- The Euclidean norm of the entries of a scalar matrix is its Frobenius norm. -/
-private theorem norm_toLp_eq_frobenius_norm (A : Matrix m n ℂ) :
-    ‖(WithLp.toLp 2 fun i ↦ A i.1 i.2 : EuclideanSpace ℂ (m × n))‖ = ‖A‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
-    EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
-
-open scoped Matrix.Norms.Frobenius in
-/-- The Euclidean norm of the entries of a scalar matrix, indexed by columns first, is its Frobenius
-norm. -/
-private theorem norm_toLp_swap_eq_frobenius_norm (A : Matrix m n ℂ) :
-    ‖(WithLp.toLp 2 fun j ↦ A j.2 j.1 : EuclideanSpace ℂ (n × m))‖ = ‖A‖ :=
-  (norm_toLp_eq_frobenius_norm Aᵀ).trans (frobenius_norm_transpose A)
-
-open scoped Matrix.Norms.Frobenius in
 /-- A matrix `x ∈ M_{m,n}(E)` is almost normed by a matrix `f ∈ M_{m,n}(E*)` of norm at most `1`.
 The entries of `f` are the functionals `a ↦ F(g⁻¹ (a e_{ij}) k⁻¹)`, for a functional `F` that
 attains the norm of `x` and the matrices `g` and `k` of `exists_isUnit_norm_apply_le`. -/
@@ -341,12 +346,13 @@ private theorem exists_matrixNorm_dual_le_one_and_matrixNorm_le [Nonempty m] [No
   have hf (i : m) (j : n) (a : E) : f i j a = T (single i j a) := rfl
   refine ⟨f, matrixNorm_dual_le_iff_forall_le_one.2 fun r t y hy ↦
     (norm_ofMatrix_le_iff_forall_norm_sum_le zero_le_one).2 fun w v ↦ ?_, ?_⟩
-  · have h := hgk (g⁻¹ * of fun i p ↦ w (i, p)) y ((of fun q j ↦ v (j, q)) * k⁻¹) hy
+  · have h := hgk (g⁻¹ * EuclideanSpace.toMatrix w) y ((EuclideanSpace.toMatrix v)ᵀ * k⁻¹) hy
     rw [← scalarMulMul_scalarMulMul, ← hT, ← sum_mul_apply_single_eq,
       mul_nonsing_inv_cancel_left _ _ hg, nonsing_inv_mul_cancel_right _ _ hk,
-      ← norm_toLp_eq_frobenius_norm, ← norm_toLp_swap_eq_frobenius_norm] at h
-    rw [one_mul]
-    exact h
+      frobenius_norm_transpose, EuclideanSpace.frobenius_norm_toMatrix,
+      EuclideanSpace.frobenius_norm_toMatrix] at h
+    simpa only [one_mul, kroneckerMap_apply, hf, EuclideanSpace.toMatrix_apply,
+      Matrix.transpose_apply] using h
   -- Pair `f` with `x`, using the entries of `g` and `k` as test vectors: this gives `F x`.
   have hx : F x = ∑ i : m × m, ∑ j : n × n, g i.1 i.2 * k j.2 j.1 *
       kroneckerMap (fun φ a ↦ φ a) f x i j := by
@@ -355,8 +361,10 @@ private theorem exists_matrixNorm_dual_le_one_and_matrixNorm_le [Nonempty m] [No
       mul_nonsing_inv _ hk, scalarMulMul_one_one]
   have h := (norm_ofMatrix_le_iff_forall_norm_sum_le
     (α := kroneckerMap (fun φ a ↦ φ a) f x) (norm_nonneg _)).1 le_rfl
-    (WithLp.toLp 2 fun i ↦ g i.1 i.2) (WithLp.toLp 2 fun j ↦ k j.2 j.1)
-  rw [norm_toLp_eq_frobenius_norm, norm_toLp_swap_eq_frobenius_norm, mul_assoc] at h
+    (EuclideanSpace.toMatrix.symm g) (EuclideanSpace.toMatrix.symm kᵀ)
+  rw [← EuclideanSpace.frobenius_norm_toMatrix, ← EuclideanSpace.frobenius_norm_toMatrix,
+    Equiv.apply_symm_apply, Equiv.apply_symm_apply, frobenius_norm_transpose, mul_assoc] at h
+  simp only [EuclideanSpace.toMatrix_symm_apply, Matrix.transpose_apply] at h
   have hnorm : s.matrixNorm x = ‖F x‖ := by
     rw [hFx, Complex.norm_real, Real.norm_of_nonneg (s.matrixNorm_nonneg x)]
   rw [hnorm, hx]
@@ -399,8 +407,12 @@ private theorem norm_ofMatrix_kroneckerMap_inclusionInDoubleDual {k l : Type*} [
     ‖ofMatrix (kroneckerMap (fun (ψ : StrongDual ℂ (StrongDual ℂ E)) φ ↦ ψ φ)
       (x.map (NormedSpace.inclusionInDoubleDual ℂ E)) f)‖ =
       ‖ofMatrix (kroneckerMap (fun φ a ↦ φ a) f x)‖ := by
-  rw [← norm_ofMatrix_kroneckerMap_apply_swap]
-  congr 2
+  have h : kroneckerMap (fun (ψ : StrongDual ℂ (StrongDual ℂ E)) φ ↦ ψ φ)
+      (x.map (NormedSpace.inclusionInDoubleDual ℂ E)) f =
+        kroneckerMap (fun a (φ : StrongDual ℂ E) ↦ φ a) x f := by
+    ext
+    simp
+  rw [h, norm_ofMatrix_kroneckerMap_swap (fun (φ : StrongDual ℂ E) a ↦ φ a)]
 
 /-- **An operator space embeds completely isometrically in its bidual**: the matrix norms of `E` are
 those of the operator space `E**` on the image of the canonical map `E → E**`. -/
@@ -449,6 +461,20 @@ private theorem map_precomp_precomp_inclusionInDoubleDual {m n : Type*} (x : Mat
   ext
   simp
 
+/-- The canonical map `E → E**` preserves matrix norms. -/
+private theorem matrixNorm_map_inclusionInDoubleDual (s : TauCeti.OperatorSpace E) {m n : Type*}
+    [Fintype m] [Fintype n] (x : Matrix m n E) :
+    s.dual.dual.matrixNorm (x.map (inclusionInDoubleDual ℂ E)) = s.matrixNorm x :=
+  (isCompleteIsometry_inclusionInDoubleDual s).matrixNorm_map (sF := s.dual.dual) x
+
+/-- The second adjoint of `u` has on the image of `x` the norm of `[u (x i j)]`. -/
+private theorem matrixNorm_map_precomp_precomp_inclusionInDoubleDual {m n : Type*} [Fintype m]
+    [Fintype n] (x : Matrix m n E) :
+    t.dual.dual.matrixNorm ((x.map (inclusionInDoubleDual ℂ E)).map
+      (ContinuousLinearMap.precomp ℂ (ContinuousLinearMap.precomp ℂ u))) =
+        t.matrixNorm (x.map u) := by
+  rw [map_precomp_precomp_inclusionInDoubleDual, matrixNorm_map_inclusionInDoubleDual]
+
 /-- A bounded map between operator spaces is a complete contraction if and only if its adjoint
 `φ ↦ φ ∘ u` is. -/
 theorem isCompleteContraction_precomp_iff :
@@ -458,10 +484,8 @@ theorem isCompleteContraction_precomp_iff :
   refine ⟨fun h ↦ isCompleteContraction_def.2 fun m n x ↦ ?_, .precomp⟩
   have h1 := h.precomp.matrixNorm_map_le (sE := s.dual.dual) (sF := t.dual.dual)
     (x.map (inclusionInDoubleDual ℂ E))
-  rw [ContinuousLinearMap.coe_coe, map_precomp_precomp_inclusionInDoubleDual] at h1
-  rw [← (isCompleteIsometry_inclusionInDoubleDual t).matrixNorm_map (sF := t.dual.dual),
-    ← (isCompleteIsometry_inclusionInDoubleDual s).matrixNorm_map (sF := s.dual.dual) x]
-  exact h1
+  rwa [ContinuousLinearMap.coe_coe, matrixNorm_map_precomp_precomp_inclusionInDoubleDual,
+    matrixNorm_map_inclusionInDoubleDual] at h1
 
 /-- If the adjoint `φ ↦ φ ∘ u` of a bounded map `u` between operator spaces is a complete quotient
 map, then `u` is a complete isometry. -/
@@ -470,11 +494,9 @@ theorem IsCompleteQuotient.isCompleteIsometry_of_precomp
       (ContinuousLinearMap.precomp ℂ u).toLinearMap) :
     IsCompleteIsometry (sE := s) (sF := t) u.toLinearMap := by
   refine isCompleteIsometry_def.2 fun m n x ↦ ?_
-  have h1 := h.precomp.matrixNorm_map (sE := s.dual.dual) (sF := t.dual.dual)
+  have h1 := h.isCompleteIsometry_precomp.matrixNorm_map (sE := s.dual.dual) (sF := t.dual.dual)
     (x.map (inclusionInDoubleDual ℂ E))
-  rw [ContinuousLinearMap.coe_coe, map_precomp_precomp_inclusionInDoubleDual] at h1
-  rw [← (isCompleteIsometry_inclusionInDoubleDual t).matrixNorm_map (sF := t.dual.dual),
-    ← (isCompleteIsometry_inclusionInDoubleDual s).matrixNorm_map (sF := s.dual.dual) x]
-  exact h1
+  rwa [ContinuousLinearMap.coe_coe, matrixNorm_map_precomp_precomp_inclusionInDoubleDual,
+    matrixNorm_map_inclusionInDoubleDual] at h1
 
 end LinearMap

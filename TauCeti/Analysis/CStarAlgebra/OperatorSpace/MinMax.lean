@@ -392,14 +392,12 @@ theorem matrixNorm_minimal_strongDual_le_iff {f : Matrix m n (StrongDual ℂ E)}
       mul_le_mul_of_nonneg_right (φ.mkContinuous_norm_le hc hφ)
         ((maximal E).matrixNorm_nonneg x)
     -- Flattening `[φ (x p q)]` and exchanging the two pairs of indices gives `[f i j (x p q)]`.
-    have hx : (Matrix.comp _ _ _ _ _ (x.map (φ.mkContinuous c hφ))).submatrix
-        (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)) =
-          of fun (i : m × Fin k) (j : n × Fin l) ↦ f i.1 j.1 (x i.2 j.2) := by
+    have hx : Matrix.comp _ _ _ _ _ (x.map (φ.mkContinuous c hφ)) =
+        kroneckerMap (fun a (ψ : StrongDual ℂ E) ↦ ψ a) x f := by
       ext i j
       simp [φ]
-    rwa [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix,
-      ← norm_ofMatrix_submatrix_equiv _ (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)),
-      hx] at key
+    rwa [matrixNorm_matrix, matrixNorm_eq_norm_ofMatrix, hx,
+      norm_ofMatrix_kroneckerMap_swap (fun (ψ : StrongDual ℂ E) a ↦ ψ a)] at key
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
     have h1 := h 1 1 (of fun _ _ ↦ a)
     rw [(maximal E).matrixNorm_of_unique, of_apply,
