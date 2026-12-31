@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
