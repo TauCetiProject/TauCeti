@@ -35,23 +35,23 @@ def diagonal (X : Type*) [TopologicalSpace X] : CocompactMap X (X × X) where
 @[simp]
 theorem diagonal_apply (x : X) : diagonal X x = (x, x) := by rfl
 
-/-- Fix the first coordinate of a product to obtain a cocompact map from the second factor. -/
-def prodMkLeft (a : X) : CocompactMap Y (X × Y) where
-  toContinuousMap := (ContinuousMap.const Y a).prodMk (.id Y)
-  cocompact_tendsto' := Filter.Tendsto.of_tendsto_comp (g := Prod.snd) Filter.tendsto_id
-    (Filter.comap_cocompact_le continuous_snd)
-
-@[simp]
-theorem prodMkLeft_apply (a : X) (y : Y) : prodMkLeft a y = (a, y) := by rfl
-
 /-- Fix the second coordinate of a product to obtain a cocompact map from the first factor. -/
-def prodMkRight (b : Y) : CocompactMap X (X × Y) where
+def prodMkLeft (b : Y) : CocompactMap X (X × Y) where
   toContinuousMap := (ContinuousMap.id X).prodMk (.const X b)
   cocompact_tendsto' := Filter.Tendsto.of_tendsto_comp (g := Prod.fst) Filter.tendsto_id
     (Filter.comap_cocompact_le continuous_fst)
 
 @[simp]
-theorem prodMkRight_apply (b : Y) (x : X) : prodMkRight b x = (x, b) := by rfl
+theorem prodMkLeft_apply (b : Y) (x : X) : prodMkLeft b x = (x, b) := by rfl
+
+/-- Fix the first coordinate of a product to obtain a cocompact map from the second factor. -/
+def prodMkRight (a : X) : CocompactMap Y (X × Y) where
+  toContinuousMap := (ContinuousMap.const Y a).prodMk (.id Y)
+  cocompact_tendsto' := Filter.Tendsto.of_tendsto_comp (g := Prod.snd) Filter.tendsto_id
+    (Filter.comap_cocompact_le continuous_snd)
+
+@[simp]
+theorem prodMkRight_apply (a : X) (y : Y) : prodMkRight a y = (a, y) := by rfl
 
 end CocompactMap
 

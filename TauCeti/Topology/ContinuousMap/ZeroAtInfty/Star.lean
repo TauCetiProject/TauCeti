@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Topology.ContinuousMap.Star
+public import TauCeti.Topology.ContinuousMap.CocompactMap
 public import TauCeti.Topology.ContinuousMap.Ideals
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
@@ -81,6 +82,16 @@ def compNonUnitalStarAlgHom (g : X →co Y) : C₀(Y, A) →⋆ₙₐ[𝕜] C₀
 theorem compNonUnitalStarAlgHom_comp (h : Y →co Z) (g : X →co Y) :
     compNonUnitalStarAlgHom 𝕜 A (h.comp g) =
       (compNonUnitalStarAlgHom 𝕜 A g).comp (compNonUnitalStarAlgHom 𝕜 A h) := (rfl)
+
+/-- Pullback along the diagonal on functions vanishing at infinity. -/
+@[expose]
+def diagonalRestriction (X : Type*) [TopologicalSpace X] : C₀(X × X, A) →⋆ₙₐ[𝕜] C₀(X, A) :=
+  compNonUnitalStarAlgHom 𝕜 A (CocompactMap.diagonal X)
+
+@[simp]
+theorem diagonalRestriction_apply (f : C₀(X × X, A)) (x : X) :
+    diagonalRestriction 𝕜 A X f x = f (x, x) := by
+  simp [diagonalRestriction]
 
 end Precomp
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Monoid.Defs
-public import Mathlib.Topology.ContinuousMap.Defs
 
 /-!
 # Multiplication as a continuous map

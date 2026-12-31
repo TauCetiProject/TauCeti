@@ -327,6 +327,29 @@ theorem zeroAtInftyProdCoeffEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, 
 
 end Prod
 
+section ProdAssoc
+
+variable (X Y Z : Type*) [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  [LocallyCompactSpace X] [LocallyCompactSpace Y]
+  [T2Space X] [T2Space Y]
+
+open ZeroAtInftyContinuousMap in
+/-- The minimal tensor associator of two scalar function algebras and a coefficient-valued
+function algebra is reindexing by `(X × Y) × Z ≃ₜ X × (Y × Z)` in product coordinates. -/
+theorem zeroAtInftyProdCoeffEquiv_assoc (B : Type*) [NonUnitalCStarAlgebra B] :
+    (congrLeftStarAlgEquiv ℂ B (Homeomorph.prodAssoc X Y Z)).toNonUnitalStarAlgHom.comp
+      ((zeroAtInftyProdCoeffEquiv (X × Y) Z B).toNonUnitalStarAlgHom.comp
+        (map (zeroAtInftyProdCoeffEquiv X Y ℂ).toNonUnitalStarAlgHom (.id ℂ C₀(Z, B)))) =
+    (zeroAtInftyProdCoeffEquiv X (Y × Z) B).toNonUnitalStarAlgHom.comp
+      ((map (.id ℂ C₀(X, ℂ)) (zeroAtInftyProdCoeffEquiv Y Z B).toNonUnitalStarAlgHom).comp
+        (assoc C₀(X, ℂ) C₀(Y, ℂ) C₀(Z, B)).toNonUnitalStarAlgHom) := by
+  apply CStarTensorProduct.starAlgHom_ext_threefold minCStarTensorNorm_tmul_le
+  intro f g h
+  ext ⟨x, y, z⟩
+  simp [Homeomorph.prodAssoc, mul_smul]
+
+end ProdAssoc
+
 section Factor
 
 variable (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X]
@@ -441,3 +464,19 @@ end Factor
 end MinTensorProduct
 
 end TauCeti
+
+namespace ZeroAtInftyContinuousMap
+
+variable (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X]
+
+open TauCeti.CStarTensorProduct TauCeti.MinTensorProduct in
+/-- The diagonal restriction acts as multiplication on elementary tensors. -/
+theorem diagonalRestriction_zeroAtInftyProdCoeffEquiv_of_tmul (f g : C₀(X, ℂ)) :
+    diagonalRestriction ℂ ℂ X
+      (zeroAtInftyProdCoeffEquiv X X ℂ
+        (of (TauCeti.minCStarTensorNorm C₀(X, ℂ) C₀(X, ℂ)) (f ⊗ₜ[ℂ] g))) =
+      f * g := by
+  ext x
+  simp
+
+end ZeroAtInftyContinuousMap

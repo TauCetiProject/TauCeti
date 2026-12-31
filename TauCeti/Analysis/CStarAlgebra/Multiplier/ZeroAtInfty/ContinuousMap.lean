@@ -147,6 +147,26 @@ end CompMultiplier
 
 end ContinuousMap
 
+namespace CocompactMap
+
+variable [LocallyCompactSpace Y] [RegularSpace Y]
+
+/-- Pullback along a cocompact map is nondegenerate as a map into multipliers. -/
+theorem isMultiplierNondegenerate_compNonUnitalStarAlgHom (g : CocompactMap X Y) :
+    (DoubleCentralizer.coeHom.comp (compNonUnitalStarAlgHom ℂ ℂ g)).IsMultiplierNondegenerate :=
+  g.compMultiplier_toContinuousMap ▸ g.toContinuousMap.isMultiplierNondegenerate_compMultiplier
+
+/-- The multiplier pullback along a cocompact map extends the ordinary pullback on
+functions vanishing at infinity. -/
+theorem extendToMultiplier_compMultiplier_coe (g : CocompactMap X Y) (f : C₀(Y, ℂ)) :
+    g.toContinuousMap.compMultiplier.extendToMultiplier
+        g.toContinuousMap.isMultiplierNondegenerate_compMultiplier (f : 𝓜(ℂ, C₀(Y, ℂ))) =
+      (compNonUnitalStarAlgHom ℂ ℂ g f : 𝓜(ℂ, C₀(X, ℂ))) := by
+  rw [NonUnitalStarAlgHom.extendToMultiplier_coe, g.compMultiplier_toContinuousMap]
+  rfl
+
+end CocompactMap
+
 namespace NonUnitalStarAlgHom.IsMultiplierNondegenerate
 
 variable [LocallyCompactSpace X] [RegularSpace X]
