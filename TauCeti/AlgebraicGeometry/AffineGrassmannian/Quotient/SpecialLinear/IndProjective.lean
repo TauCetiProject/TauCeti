@@ -96,14 +96,17 @@ private theorem le_range_loopGrassmannianMap_coordinateMap :
   rw [loopGrassmannianClass_mem_representationBound_iff,
     mem_representationBoundedLoops_determinantComodule_iff,
     mem_representationBoundedLoops_determinantComodule_iff,
-    GeneralLinear.pointToGeneralLinear_inv] at hg
-  have hdet {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) :
-      f ∈ Set.range ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩) :=
-    LaurentSeries.mem_range_ofPowerSeries_iff.2 (LaurentSeries.mem_lattice_iff.1 hf)
-  obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one <|
-    exists_units_map_eq_of_mem_range
-      (f := ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩))
-      HahnSeries.ofPowerSeries_injective (hdet hg.1) (by simpa using hdet hg.2)
+    GeneralLinear.pointToGeneralLinear_inv, ← Matrix.GeneralLinearGroup.val_det_apply,
+    ← Matrix.GeneralLinearGroup.val_det_apply, map_inv] at hg
+  let i : R⟦X⟧ →+* R⸨X⸩ := (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)
+  have hi : ⇑i = HahnSeries.ofPowerSeries ℤ R := HahnSeries.coe_ofPowerSeriesAlg ℤ k
+  have hdet {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) : f ∈ Set.range i := by
+    rw [hi, LaurentSeries.mem_range_ofPowerSeries_iff]
+    exact LaurentSeries.mem_lattice_iff.1 hf
+  obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one (f := i)
+    (g := GeneralLinear.pointToGeneralLinear n g) <| MonoidHom.mem_range.2 <|
+      exists_units_map_eq_of_mem_range (hi ▸ HahnSeries.ofPowerSeries_injective)
+        (hdet hg.1) (hdet hg.2)
   let p := AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
     (GeneralLinear.generalLinearToPoint (R := k) n M)
   obtain ⟨g', hg'⟩ := (mem_range_mapDomain_coordinateMap_iff k n (g := g * p)).2 (by
