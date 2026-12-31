@@ -49,6 +49,8 @@ affinely independent.
   lower faces of the points of `A` in a face of the simplex are the lower faces of the points of `A`
   in the simplex that lie in the face.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
+* `Set.isLowerFace_image_iff`: the lower faces of the image under an affine map with an affine left
+  inverse are the images of the lower faces.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
 * `Set.Finite.exists_pos_forall_isLowerFace_subset`: if some lower faces cover the convex hull of
@@ -128,6 +130,21 @@ theorem IsLowerFace.image {F : Type*} [AddCommGroup F] [Module 𝕜 F] [Decidabl
     simp [hr (hsA hx), hg x hx]
   · rintro _ ⟨x, hx, rfl⟩ hxs
     simpa [hr hx] using hlt x hx fun h => hxs (Finset.mem_image_of_mem f h)
+
+/-- The lower faces of the image of `A` under an affine map with an affine left inverse on `A` are
+the images of the lower faces of `A`, for the heights pulled back to `A`. -/
+theorem isLowerFace_image_iff {F : Type*} [AddCommGroup F] [Module 𝕜 F] [DecidableEq F]
+    (A : Set E) {f : E →ᵃ[𝕜] F} {r : F →ᵃ[𝕜] E} (hr : LeftInvOn r f A) {ω : F → 𝕜} {t : Finset F} :
+    (f '' A).IsLowerFace ω t ↔ ∃ s : Finset E, A.IsLowerFace (ω ∘ f) s ∧ s.image f = t := by
+  constructor
+  · classical
+    intro ht
+    refine ⟨t.image r, hr.image_image ▸ ht.image hr.rightInvOn_image, Finset.coe_injective ?_⟩
+    simpa only [Finset.coe_image] using hr.rightInvOn_image.image_image' ht.subset
+  · rintro ⟨s, hs, rfl⟩
+    refine (EqOn.isLowerFace_iff ?_).1 (hs.image hr)
+    rintro _ ⟨x, hx, rfl⟩
+    simp [hr hx]
 
 /-- Heights `ω` are generic on `A` when they agree with an affine function on no affinely dependent
 finite subset of `A`. -/
