@@ -93,8 +93,8 @@ at most the total mass divided by the size of the family.
 * `MeasureTheory.Measure.map_sq_eq_self_iff_compl_pair_zero_one`,
   `MeasureTheory.Measure.map_sq_eq_self_iff_pair_zero_one` — a finite (or probability) measure on
   `ℝ` is invariant under squaring exactly when it is carried by `{0, 1}`.
-* `MeasureTheory.Measure.map_one_sub_apply_one` — for a measure on `ℝ` assigning mass `1` to
-  `{0, 1}`, pushing forward along `x ↦ 1 - x` assigns mass `1 - μ {1}` to `{1}`.
+* `MeasureTheory.Measure.map_one_sub_apply_singleton_one` — for a measure on `ℝ` assigning mass `1`
+  to `{0, 1}`, pushing forward along `x ↦ 1 - x` assigns mass `1 - μ {1}` to `{1}`.
 -/
 
 public section
@@ -405,7 +405,7 @@ theorem map_sq_eq_self_iff_pair_zero_one {μ : Measure ℝ} [IsProbabilityMeasur
 
 /-- For a measure on `ℝ` assigning mass `1` to `{0, 1}`, pushing forward along `x ↦ 1 - x`
 assigns mass `1 - μ {1}` to `{1}`. -/
-theorem map_one_sub_apply_one (μ : Measure ℝ) (hμ : μ {0, 1} = 1) :
+theorem map_one_sub_apply_singleton_one (μ : Measure ℝ) (hμ : μ {0, 1} = 1) :
     μ.map (fun x : ℝ ↦ 1 - x) {1} = 1 - μ {1} := by
   have hpre : (fun x : ℝ ↦ 1 - x) ⁻¹' {1} = {0} := by ext x; simp [sub_eq_self]
   have hsum : μ {0} + μ {1} = 1 := by

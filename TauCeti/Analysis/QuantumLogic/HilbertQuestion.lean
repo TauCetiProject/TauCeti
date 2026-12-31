@@ -13,7 +13,7 @@ public import TauCeti.Probability.FreeProbability.Law.Basic
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.Projection.Diagonal
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.Probability.FreeProbability.Law.GNS
+import TauCeti.Probability.FreeProbability.Law.RealSpectralPVM
 
 /-!
 # Questions in the Hilbert-space quantum model
@@ -41,10 +41,10 @@ We also record the two counterexamples showing that the logically incomparable p
 Borel set has probability `0` or `1` in every normal state" is not the projection criterion:
 
 * on `EuclideanSpace ℂ ι`, the projection onto any subspace `U` assigns probability
-  `finrank ℂ U / card ι` to `{1}` in `VonNeumannAlgebra.NormalState.maximallyMixed ⊤`
-  (`Submodule.normalOutcomeLaw_starProjection_maximallyMixed`), specializing on `ℂ²` to a
+  `finrank ℂ U / card ι` to `{1}` in `(⊤ : VonNeumannAlgebra _).maximallyMixedState`
+  (`Submodule.normalOutcomeLaw_starProjection_maximallyMixedState`), specializing on `ℂ²` to a
   coordinate rank-one projection with probability `1 / 2`
-  (`Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed`,
+  (`Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixedState`,
   giving `TauCeti.exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one`);
 * on any nontrivial Hilbert space, `2 • 1` is not a projection yet assigns probability `0` or `1`
   to every Borel set in every normal state
@@ -67,27 +67,6 @@ universe u
 namespace ContinuousLinearMap
 
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-/-- For a bounded self-adjoint operator `Q` and a vector `ξ`, the law of `Q` under the vector
-functional `innerPositiveLinearMap ℂ ξ` coincides with the diagonal measure of
-`Q.realSpectralPVM hQ` at `ξ`. -/
-theorem law_innerPositiveLinearMap_eq_realSpectralPVM_diag (Q : H →L[ℂ] H)
-    (hQ : IsSelfAdjoint Q) (ξ : H) :
-    (innerPositiveLinearMap ℂ ξ).law Q = (Q.realSpectralPVM hQ).diag ξ := by
-  let := hQ.isStarNormal
-  rw [(innerPositiveLinearMap ℂ ξ).law_eq_map_diagMeasure (StarAlgHom.id ℂ (H →L[ℂ] H)) ξ
-      (fun _ ↦ by simp) hQ]
-  exact (Q.realSpectralPVM_diag hQ ξ).symm
-
-theorem law_innerPositiveLinearMap_apply (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H)
-    {E : Set ℝ} (hE : MeasurableSet E) :
-    (innerPositiveLinearMap ℂ ξ).law Q E =
-      ENNReal.ofReal (⟪ξ, (Q.realSpectralPVM hQ).proj E hE ξ⟫_ℂ).re := by
-  have hinner := (Q.realSpectralPVM hQ).inner_proj E hE ξ
-  have hre := congrArg Complex.re hinner
-  simp only [Complex.ofReal_re] at hre
-  rw [Q.law_innerPositiveLinearMap_eq_realSpectralPVM_diag hQ ξ, hre,
-    ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 /-- The spectral outcome law of a bounded self-adjoint operator `Q` in a normal state `ω`. -/
 noncomputable def normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
@@ -124,12 +103,12 @@ instance isProbabilityMeasure_normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfA
   inferInstanceAs (IsProbabilityMeasure (ω.toOrthomodularProbability.toMeasure
     ((Q.realSpectralPVM hQ).toOrthomodularBorelMeasure fun _ _ ↦ VonNeumannAlgebra.mem_top)))
 
-theorem normalOutcomeLaw_ofUnitVector (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
+theorem normalOutcomeLaw_vectorState (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ξ : H) (hξ : ‖ξ‖ = 1) :
-    Q.normalOutcomeLaw hQ (VonNeumannAlgebra.NormalState.ofUnitVector ⊤ ξ hξ) =
+    Q.normalOutcomeLaw hQ ((⊤ : VonNeumannAlgebra H).vectorState ξ hξ) =
       (innerPositiveLinearMap ℂ ξ).law Q := by
   ext E hE
-  rw [Q.normalOutcomeLaw_apply hQ _ hE, VonNeumannAlgebra.NormalState.ofUnitVector_apply,
+  rw [Q.normalOutcomeLaw_apply hQ _ hE, VonNeumannAlgebra.vectorState_apply,
     Q.law_innerPositiveLinearMap_apply hQ ξ hE]
 
 /-- Any measurable set containing the real part of the spectrum of `Q` has normal outcome
@@ -204,7 +183,7 @@ theorem isStarProjection_iff_forall_law_innerPositiveLinearMap_pair_zero_one
       ∀ ξ : H, ‖ξ‖ = 1 → (innerPositiveLinearMap ℂ ξ).law Q {0, 1} = 1 := by
   constructor
   · intro hproj ξ hξ
-    rw [← Q.normalOutcomeLaw_ofUnitVector hproj.isSelfAdjoint ξ hξ]
+    rw [← Q.normalOutcomeLaw_vectorState hproj.isSelfAdjoint ξ hξ]
     exact Q.normalOutcomeLaw_pair_zero_one_of_isStarProjection hproj _
   · intro h
     rcases subsingleton_or_nontrivial H with _ | _
@@ -228,8 +207,8 @@ theorem isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_one
   · exact Q.normalOutcomeLaw_pair_zero_one_of_isStarProjection
   · intro h
     refine Q.isStarProjection_iff_forall_law_innerPositiveLinearMap_pair_zero_one.2 fun ξ hξ ↦ ?_
-    rw [← Q.normalOutcomeLaw_ofUnitVector hQ ξ hξ]
-    exact h (VonNeumannAlgebra.NormalState.ofUnitVector ⊤ ξ hξ)
+    rw [← Q.normalOutcomeLaw_vectorState hQ ξ hξ]
+    exact h ((⊤ : VonNeumannAlgebra H).vectorState ξ hξ)
 
 /-- For an orthogonal projection `Q` and a normal state `ω`, the probability of outcome `{1}` is
 the expectation `(ω Q).re`. -/
@@ -264,17 +243,17 @@ namespace Submodule
 
 /-- On `EuclideanSpace ℂ ι`, the orthogonal projection onto any subspace `U` assigns probability
 `finrank ℂ U / card ι` to `{1}` in the maximally mixed normal state. -/
-theorem normalOutcomeLaw_starProjection_maximallyMixed
+theorem normalOutcomeLaw_starProjection_maximallyMixedState
     {ι : Type*} [Fintype ι] [Nonempty ι] (U : Submodule ℂ (EuclideanSpace ℂ ι)) :
     U.starProjection.normalOutcomeLaw
       isStarProjection_starProjection.isSelfAdjoint
-      (VonNeumannAlgebra.NormalState.maximallyMixed ⊤) {1} =
+      ((⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).maximallyMixedState) {1} =
       (Module.finrank ℂ U : ℝ≥0∞) / Fintype.card ι := by
   classical
   let Q : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι := U.starProjection
   rw [Q.normalOutcomeLaw_singleton_one_of_isStarProjection isStarProjection_starProjection
-    (VonNeumannAlgebra.NormalState.maximallyMixed ⊤),
-    VonNeumannAlgebra.NormalState.maximallyMixed_apply]
+    ((⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).maximallyMixedState),
+    VonNeumannAlgebra.maximallyMixedState_apply]
   have hsum :
       (∑ j : ι, ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ) =
         (Module.finrank ℂ U : ℂ) := by
@@ -307,25 +286,26 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 
 /-- On `EuclideanSpace ℂ ι`, the coordinate rank-one projection onto `span {eᵢ}` assigns
 probability `(Fintype.card ι)⁻¹` to `{1}` in the maximally mixed normal state. -/
-theorem normalOutcomeLaw_starProjection_span_single_maximallyMixed
+theorem normalOutcomeLaw_starProjection_span_single_maximallyMixedState
     {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) :
     letI : Nonempty ι := ⟨i⟩
     (Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}).starProjection.normalOutcomeLaw
       isStarProjection_starProjection.isSelfAdjoint
-      (VonNeumannAlgebra.NormalState.maximallyMixed ⊤) {1} = (Fintype.card ι : ℝ≥0∞)⁻¹ := by
+      ((⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).maximallyMixedState) {1} =
+        (Fintype.card ι : ℝ≥0∞)⁻¹ := by
   let : Nonempty ι := ⟨i⟩
-  rw [Submodule.normalOutcomeLaw_starProjection_maximallyMixed,
+  rw [Submodule.normalOutcomeLaw_starProjection_maximallyMixedState,
     finrank_span_singleton (EuclideanSpace.orthonormal_single.ne_zero i), Nat.cast_one, one_div]
 
 end TauCeti
 
 /-- On `ℂ²`, the coordinate rank-one projection onto `span {eᵢ}` assigns probability `1 / 2` to
 `{1}` in the maximally mixed normal state. -/
-theorem Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed (i : Fin 2) :
+theorem Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixedState (i : Fin 2) :
     (Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}).starProjection.normalOutcomeLaw
       isStarProjection_starProjection.isSelfAdjoint
-      (VonNeumannAlgebra.NormalState.maximallyMixed ⊤) {1} = 1 / 2 := by
-  simpa [one_div] using TauCeti.normalOutcomeLaw_starProjection_span_single_maximallyMixed i
+      ((⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).maximallyMixedState) {1} = 1 / 2 := by
+  simpa [one_div] using TauCeti.normalOutcomeLaw_starProjection_span_single_maximallyMixedState i
 
 namespace TauCeti
 
@@ -333,16 +313,16 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 
 /-- On `ℂ²`, there exist an orthogonal projection `Q` and a normal state `ω` for which the
 probability of `{1}` is not in `{0, 1}`, obtained from the coordinate projection and
-`VonNeumannAlgebra.NormalState.maximallyMixed ⊤` (probability `1 / 2`). -/
+`(⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).maximallyMixedState` (probability `1 / 2`). -/
 theorem exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one :
     ∃ (Q : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) (hQ : IsSelfAdjoint Q)
       (ω : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).NormalState),
       IsStarProjection Q ∧ Q.normalOutcomeLaw hQ ω {1} ∉ ({0, 1} : Set ℝ≥0∞) := by
   refine ⟨(Submodule.span ℂ {EuclideanSpace.single (0 : Fin 2) (1 : ℂ)}).starProjection,
     isStarProjection_starProjection.isSelfAdjoint,
-    VonNeumannAlgebra.NormalState.maximallyMixed ⊤,
+    (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).maximallyMixedState,
     isStarProjection_starProjection, ?_⟩
-  rw [Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed 0]
+  rw [Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixedState 0]
   simp only [mem_insert_iff, mem_singleton_iff, not_or]
   exact ⟨fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this,
     fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this⟩

@@ -34,10 +34,10 @@ sequences of questions (bundled as `OperationalSystem.stateEvalProb`). This is d
 countable additivity of outcome laws, Borel functional calculus, and realization of discrete
 question-valued measures built via `OrthomodularBorelMeasure.ofPairwiseOrtho`.
 
-We also construct `OperationalSystem.ofLogic` from any σ-orthomodular poset equipped
-with a nonempty, full, countably convex family of probabilities, and instantiate it on powersets
-(`OperationalSystem.powersetSystem`) and on `Set Bool` (`OperationalSystem.boolSystem`) as a
-concrete nontrivial witness.
+We also construct `Set.toOperationalSystem` from any σ-orthomodular poset equipped with a
+nonempty, full, countably convex family of probabilities, and instantiate it on powersets
+(`OperationalSystem.powersetSystem`), whose specialization `OperationalSystem.powersetSystem Bool`
+serves as a concrete nontrivial witness.
 
 ## References
 
@@ -336,7 +336,7 @@ theorem outcomeLaw_question_eq_add_dirac (sys : OperationalSystem S O) {Q : O}
     filter_upwards [(mem_ae_iff_prob_eq_one measurableSet_pair_zero_one).2 (hQ α)] with x hx
     exact hx
 
-theorem question_eq_of_forall_apply_one_eq (sys : OperationalSystem S O) {Q R : O}
+theorem question_eq_of_forall_apply_singleton_one_eq (sys : OperationalSystem S O) {Q R : O}
     (hQ : sys.IsQuestion Q) (hR : sys.IsQuestion R)
     (h : ∀ α, sys.outcomeLaw Q α {1} = sys.outcomeLaw R α {1}) : Q = R := by
   refine sys.observable_sep _ _ fun α ↦ ?_
@@ -353,7 +353,7 @@ theorem outcomeLaw_oneSub_singleton_one (sys : OperationalSystem S O) {Q : O}
     (hQ : sys.IsQuestion Q) (α : S) :
     sys.outcomeLaw (sys.oneSub Q) α {1} = 1 - sys.outcomeLaw Q α {1} := by
   rw [sys.outcomeLaw_oneSub]
-  exact (sys.outcomeLaw Q α).map_one_sub_apply_one (hQ α)
+  exact (sys.outcomeLaw Q α).map_one_sub_apply_singleton_one (hQ α)
 
 theorem outcomeLaw_indicator_singleton_one (sys : OperationalSystem S O) (E : Set ℝ)
     (hE : MeasurableSet E) (A : O) (α : S) :
@@ -382,7 +382,7 @@ noncomputable instance instOrthocomplementedPosetQuestion (sys : OperationalSyst
   le_refl _ _ := le_rfl
   le_trans _ _ _ h1 h2 α := (h1 α).trans (h2 α)
   le_antisymm q r h1 h2 :=
-    Question.ext (sys.question_eq_of_forall_apply_one_eq q.property r.property
+    Question.ext (sys.question_eq_of_forall_apply_singleton_one_eq q.property r.property
       fun α ↦ le_antisymm (h1 α) (h2 α))
   bot := ⟨sys.constObservable 0, sys.isQuestion_constObservable_zero⟩
   top := ⟨sys.constObservable 1, sys.isQuestion_constObservable_one⟩
@@ -542,7 +542,7 @@ theorem stateEval_hasSum_of_pairwise_isOrtho (sys : OperationalSystem S O) (α :
   have hterm (n : ℕ) : sys.outcomeLaw A α (E n) = sys.stateEval α (q n) := by
     rw [← heval (E n) (hE n)]
     congr 1
-    exact OrthomodularBorelMeasure.ofPairwiseOrtho_apply_natCast r hr htop (n + 1)
+    exact OrthomodularBorelMeasure.ofPairwiseOrtho_apply_singleton_natCast r hr htop (n + 1)
   have htot : sys.outcomeLaw A α (⋃ n, E n) = sys.stateEval α s := by
     rw [← heval (⋃ n, E n) (MeasurableSet.iUnion hE)]
     congr 1
@@ -569,6 +569,14 @@ noncomputable def stateEvalProb (sys : OperationalSystem S O) (α : S) :
 theorem stateEvalProb_apply (sys : OperationalSystem S O) (α : S) (q : sys.Question) :
     sys.stateEvalProb α q = sys.outcomeLaw q.val α {1} :=
   (rfl)
+
+end OperationalSystem
+
+end TauCeti
+
+namespace Set
+
+open TauCeti
 
 /-! ### Construction from a σ-orthomodular poset and a concrete witness -/
 
@@ -610,7 +618,7 @@ private theorem ofLogic_question_compl_lub {L : Type*} [SigmaOrthomodularPoset L
     simpa only [m'.toMeasure_apply _ hm1] using hqu ⟨m', hm'⟩
   have hle' : (q.apply {1} hm1)ᶜ ≤ u.apply {1} hm1 := hfull _ _ fun m' hm' ↦ by
     have hstep := hq'u ⟨m', hm'⟩
-    rw [hq' ⟨m', hm'⟩, (m'.toMeasure q).map_one_sub_apply_one (hq ⟨m', hm'⟩),
+    rw [hq' ⟨m', hm'⟩, (m'.toMeasure q).map_one_sub_apply_singleton_one (hq ⟨m', hm'⟩),
       m'.toMeasure_apply q hm1, m'.toMeasure_apply u hm1, ← m'.map_compl] at hstep
     exact hstep
   have htop : u.apply {1} hm1 = ⊤ :=
@@ -645,9 +653,7 @@ private theorem ofLogic_question_orthomodular {L : Type*} [SigmaOrthomodularPose
         exact m.val.map_mono (hw (Set.mem_insert _ _)))
       (fun m ↦ by
         rw [m.val.toMeasure_binary_singleton_one, m.val.toMeasure_apply q hm1]
-        have h := m.val.map_mono (hw (Set.mem_insert_of_mem _ rfl))
-        rw [m.val.map_compl] at h
-        exact (ENNReal.le_sub_iff_add_le_right (m.val.map_ne_top _) (m.val.map_le_one _)).1 h)
+        exact m.val.add_le_one_of_isOrtho (isOrtho_def.2 (hw (Set.mem_insert_of_mem _ rfl))))
     exact hfull _ _ fun m hm ↦ by
       simpa [m.toMeasure_binary_singleton_one] using (hw0 ⟨m, hm⟩).le
   rw [hq_bin, hr_bin, OrthomodularPoset.eq_of_le_of_isGLB_compl_bot hle hglb]
@@ -701,7 +707,7 @@ private theorem ofLogic_exists_realization {L : Type*} [SigmaOrthomodularPoset L
 
 /-- Construct an operational system from a σ-orthomodular poset `L` and a nonempty,
 full, countably convex family `J` of countably additive probabilities on `L`. -/
-noncomputable def ofLogic {L : Type*} [SigmaOrthomodularPoset L]
+noncomputable def toOperationalSystem {L : Type*} [SigmaOrthomodularPoset L]
     (J : Set (OrthomodularProbability L)) (hne : J.Nonempty)
     (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
     (hconv : ∀ (m : ℕ → J) (t : ℕ → ℝ≥0∞) (ht : ∑' i, t i = 1),
@@ -731,21 +737,27 @@ noncomputable def ofLogic {L : Type*} [SigmaOrthomodularPoset L]
     ofLogic_exists_realization J hfull Q hLQ hL0 hL1 hLdisj hLiUnion
 
 @[simp]
-theorem ofLogic_outcomeLaw {L : Type*} [SigmaOrthomodularPoset L]
+theorem toOperationalSystem_outcomeLaw {L : Type*} [SigmaOrthomodularPoset L]
     (J : Set (OrthomodularProbability L)) (hne : J.Nonempty)
     (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
     (hconv : ∀ (m : ℕ → J) (t : ℕ → ℝ≥0∞) (ht : ∑' i, t i = 1),
       OrthomodularProbability.mix (fun i ↦ (m i).val) t ht ∈ J)
     (μ : OrthomodularBorelMeasure L) (m : J) :
-    (ofLogic J hne hfull hconv).outcomeLaw μ m = m.val.toMeasure μ :=
+    (J.toOperationalSystem hne hfull hconv).outcomeLaw μ m = m.val.toMeasure μ :=
   (rfl)
 
+end Set
+
+namespace TauCeti.OperationalSystem
+
 /-- The operational system of the powerset Boolean σ-orthomodular poset `Set α` with all
-countably additive probabilities. -/
+countably additive probabilities. In particular, `powersetSystem Bool` provides a concrete
+nontrivial witness of an `OperationalSystem`. -/
 noncomputable def powersetSystem (α : Type*) [Nonempty α] :
     OperationalSystem (Set.univ : Set (OrthomodularProbability (Set α)))
       (OrthomodularBorelMeasure (Set α)) :=
-  ofLogic Set.univ ⟨OrthomodularProbability.dirac (Classical.choice ‹Nonempty α›), trivial⟩
+  (Set.univ : Set (OrthomodularProbability (Set α))).toOperationalSystem
+    ⟨OrthomodularProbability.dirac (Classical.choice ‹Nonempty α›), trivial⟩
     (fun _ _ h ↦ OrthomodularProbability.le_of_forall_dirac_le fun x ↦
       h (OrthomodularProbability.dirac x) trivial)
     (fun _ _ _ ↦ trivial)
@@ -757,19 +769,4 @@ theorem powersetSystem_outcomeLaw (α : Type*) [Nonempty α]
     (powersetSystem α).outcomeLaw μ m = m.val.toMeasure μ :=
   (rfl)
 
-/-- Concrete nontrivial witness of an `OperationalSystem`: the Boolean logic `Set Bool` with all
-countably additive probabilities. -/
-noncomputable def boolSystem :
-    OperationalSystem (Set.univ : Set (OrthomodularProbability (Set Bool)))
-      (OrthomodularBorelMeasure (Set Bool)) :=
-  powersetSystem Bool
-
-@[simp]
-theorem boolSystem_outcomeLaw (μ : OrthomodularBorelMeasure (Set Bool))
-    (m : (Set.univ : Set (OrthomodularProbability (Set Bool)))) :
-    boolSystem.outcomeLaw μ m = m.val.toMeasure μ :=
-  (rfl)
-
-end OperationalSystem
-
-end TauCeti
+end TauCeti.OperationalSystem

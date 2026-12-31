@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.PosPart.Basic
 import TauCeti.Algebra.Order.Module.PositiveLinearMap
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Matrix
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
@@ -22,9 +23,9 @@ accessor via `VonNeumannAlgebra.NormalState.isNormal_toLinearMap`).
 
 This module also provides:
 
-* `VonNeumannAlgebra.NormalState.ofUnitVector`: the vector state `x ↦ ⟪ξ, x ξ⟫_ℂ` for a unit
-  vector `ξ`, reusing `ContinuousLinearMap.innerPositiveLinearMap`;
-* `VonNeumannAlgebra.NormalState.maximallyMixed`: the maximally mixed state
+* `VonNeumannAlgebra.vectorState`: the vector state `x ↦ ⟪ξ, x ξ⟫_ℂ` for a unit vector `ξ`,
+  reusing `ContinuousLinearMap.innerPositiveLinearMap`;
+* `VonNeumannAlgebra.maximallyMixedState`: the maximally mixed state
   `(Fintype.card ι)⁻¹ ∑ i, ⟪eᵢ, · eᵢ⟫_ℂ` on a von Neumann algebra acting on `EuclideanSpace ℂ ι`,
   built as the normalized trace of `CompletelyPositiveMap.compression`.
 
@@ -105,9 +106,13 @@ theorem map_re_nonneg (ω : M.NormalState) {x : M.toStarSubalgebra} (hx : 0 ≤ 
     0 ≤ (ω x).re :=
   (Complex.nonneg_iff.1 (ω.toPositiveLinearMap.map_nonneg hx)).1
 
-theorem map_im_eq_zero (ω : M.NormalState) {x : M.toStarSubalgebra} (hx : 0 ≤ x) :
+theorem map_im_eq_zero (ω : M.NormalState) {x : M.toStarSubalgebra} (hx : IsSelfAdjoint x) :
     (ω x).im = 0 :=
-  (Complex.nonneg_iff.1 (ω.toPositiveLinearMap.map_nonneg hx)).2.symm
+  (Complex.im_eq_zero_iff_isSelfAdjoint _).2 (hx.map' ω)
+
+end NormalState
+
+variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 private noncomputable def vectorMap (M : VonNeumannAlgebra H) (ξ : H) :
     M.toStarSubalgebra →ₚ[ℂ] ℂ :=
@@ -122,7 +127,7 @@ private theorem vectorMap_apply (M : VonNeumannAlgebra H) (ξ : H)
     ContinuousLinearMap.innerPositiveLinearMap_apply]
 
 /-- The vector normal state `x ↦ ⟪ξ, x ξ⟫_ℂ` associated with a unit vector `ξ`. -/
-noncomputable def ofUnitVector (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ‖ = 1) :
+noncomputable def vectorState (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ‖ = 1) :
     M.NormalState where
   toPositiveLinearMap := vectorMap M ξ
   map_one' := by
@@ -136,9 +141,9 @@ noncomputable def ofUnitVector (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ�
     exact M.isNormalFunctional_innerLinearMap ξ ξ
 
 @[simp]
-theorem ofUnitVector_apply (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ‖ = 1)
+theorem vectorState_apply (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ‖ = 1)
     (x : M.toStarSubalgebra) :
-    ofUnitVector M ξ hξ x = ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ :=
+    M.vectorState ξ hξ x = ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ :=
   vectorMap_apply M ξ x
 
 private noncomputable def maximallyMixedMap {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -163,7 +168,7 @@ private theorem maximallyMixedMap_apply {ι : Type*} [Fintype ι] [DecidableEq �
 /-- The maximally mixed normal state `(card ι)⁻¹ ∑ i, ⟪eᵢ, · eᵢ⟫_ℂ` on a concrete von Neumann
 algebra acting on `EuclideanSpace ℂ ι`, realized as the normalized trace of the compression to
 the coordinate basis. -/
-noncomputable def maximallyMixed {ι : Type*} [Fintype ι] [Nonempty ι]
+noncomputable def maximallyMixedState {ι : Type*} [Fintype ι] [Nonempty ι]
     (M : VonNeumannAlgebra (EuclideanSpace ℂ ι)) : M.NormalState where
   toPositiveLinearMap :=
     letI := Classical.decEq ι
@@ -185,9 +190,9 @@ noncomputable def maximallyMixed {ι : Type*} [Fintype ι] [Nonempty ι]
       hsum.const_mul (Fintype.card ι : ℂ)⁻¹
 
 @[simp]
-theorem maximallyMixed_apply {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
+theorem maximallyMixedState_apply {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
     (M : VonNeumannAlgebra (EuclideanSpace ℂ ι)) (x : M.toStarSubalgebra) :
-    maximallyMixed M x =
+    M.maximallyMixedState x =
       (Fintype.card ι : ℂ)⁻¹ *
         ∑ i : ι, ⟪EuclideanSpace.single i (1 : ℂ),
           (x : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι)
@@ -196,11 +201,9 @@ theorem maximallyMixed_apply {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableE
       @EuclideanSpace.single ι ℂ _ (Classical.decEq ι) i 1 = EuclideanSpace.single i 1 :=
     congrArg (fun d ↦ @EuclideanSpace.single ι ℂ _ d i 1) (Subsingleton.elim _ _)
   let := Classical.decEq ι
-  rw [← toPositiveLinearMap_apply]
-  dsimp only [maximallyMixed]
+  rw [← NormalState.toPositiveLinearMap_apply]
+  dsimp only [maximallyMixedState]
   rw [maximallyMixedMap_apply, CompletelyPositiveMap.normalizedTrace_compression]
   simp_rw [hsingle]
-
-end NormalState
 
 end VonNeumannAlgebra

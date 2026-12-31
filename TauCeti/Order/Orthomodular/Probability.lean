@@ -363,7 +363,8 @@ theorem ofPairwiseOrtho_apply (r : ℕ → L) (hr : Pairwise (Function.onFun IsO
   (rfl)
 
 @[simp]
-theorem ofPairwiseOrtho_apply_natCast (r : ℕ → L) (hr : Pairwise (Function.onFun IsOrtho r))
+theorem ofPairwiseOrtho_apply_singleton_natCast (r : ℕ → L)
+    (hr : Pairwise (Function.onFun IsOrtho r))
     (htop : IsLUB (Set.range r) ⊤) (k : ℕ) :
     (ofPairwiseOrtho r hr htop).apply {(k : ℝ)} (measurableSet_singleton _) = r k := by
   rw [ofPairwiseOrtho_apply, ← Set.image_singleton (f := (Nat.cast : ℕ → ℝ)),
@@ -493,19 +494,14 @@ theorem eq_binary_of_apply_pair_zero_one (μ : OrthomodularBorelMeasure L)
       (disjoint_compl_right.mono inter_subset_right inter_subset_right)
     rw [μ.apply_congr _ hF (inter_union_compl F {0, 1}), hbot] at hlub
     exact hlub.unique ⟨by rintro _ (rfl | rfl) <;> simp, fun _ hu ↦ hu (by simp)⟩
+  have heqOn : Set.EqOn (({1} : Set ℝ).indicator fun _ ↦ (1 : ℝ)) id {0, 1} := by
+    rintro x (rfl | rfl) <;> simp
+  rw [← μ.map_indicator_eq_binary (measurableSet_singleton 1)]
   ext F hF
-  rw [hinter F hF]
-  by_cases h1F : (1 : ℝ) ∈ F <;> by_cases h0F : (0 : ℝ) ∈ F
-  · rw [binary_apply_of_mem_of_mem _ hF h1F h0F]
-    exact (μ.apply_congr _ h01 (by ext x; simp; grind)).trans hμ
-  · rw [binary_apply_of_mem_of_notMem _ hF h1F h0F]
-    exact μ.apply_congr _ (measurableSet_singleton 1) (by ext x; simp; grind)
-  · rw [binary_apply_of_notMem_of_mem _ hF h1F h0F]
-    have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
-    exact (μ.apply_congr _ (hm1.compl.inter h01) (by ext x; simp; grind)).trans
-      ((hinter {1}ᶜ hm1.compl).symm.trans (μ.apply_compl hm1))
-  · rw [binary_apply_of_notMem_of_notMem _ hF h1F h0F]
-    exact (μ.apply_congr _ MeasurableSet.empty (by ext x; simp; grind)).trans μ.apply_empty
+  rw [map_apply, hinter F hF,
+    hinter _ (measurable_const.indicator (measurableSet_singleton 1) hF)]
+  refine μ.apply_congr _ _ ?_
+  simpa only [Set.inter_comm, Set.preimage_id] using (heqOn.inter_preimage_eq F).symm
 
 end OrthomodularBorelMeasure
 
