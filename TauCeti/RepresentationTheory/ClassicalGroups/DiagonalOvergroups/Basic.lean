@@ -9,7 +9,9 @@ public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.GroupTheory.Goursat.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetRatio
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
@@ -76,13 +78,8 @@ variable (ι R : Type*) [Fintype ι] [DecidableEq ι] [CommRing R]
 /-! ### The diagonal -/
 
 /-- The diagonal homomorphism `g ↦ (g, g)`. -/
-def diagonalMap : GL ι R →* GL ι R × GL ι R :=
+abbrev diagonalMap : GL ι R →* GL ι R × GL ι R :=
   (MonoidHom.id _).prod (MonoidHom.id _)
-
-variable {ι R} in
-@[simp]
-theorem diagonalMap_apply (g : GL ι R) : diagonalMap ι R g = (g, g) :=
-  (rfl)
 
 /-- The diagonal subgroup of `GL ι R × GL ι R`, the graph of the identity. -/
 def diagonal : Subgroup (GL ι R × GL ι R) :=
@@ -106,15 +103,18 @@ theorem goursatFst_diagonal : (diagonal ι R).goursatFst = ⊥ := by
 
 /-! ### Pairs with equal determinant -/
 
-/-- The determinant ratio `(g, h) ↦ det g / det h`. -/
+/-- The determinant ratio `(g, h) ↦ det g / det h`, the character `Matrix.detRatio` for two matrices
+of the same size and no reduction of the coefficients. -/
 def determinantRatio : GL ι R × GL ι R →* Rˣ :=
-  GeneralLinearGroup.det.comp (MonoidHom.fst _ _) / GeneralLinearGroup.det.comp (MonoidHom.snd _ _)
+  detRatio (RingHom.id R)
 
 variable {ι R} in
 @[simp]
 theorem determinantRatio_apply (p : GL ι R × GL ι R) :
-    determinantRatio ι R p = GeneralLinearGroup.det p.1 / GeneralLinearGroup.det p.2 :=
-  (rfl)
+    determinantRatio ι R p = GeneralLinearGroup.det p.1 / GeneralLinearGroup.det p.2 := by
+  have hdet (g : GL ι R) : Units.map (detMonoidHom.comp (RingHom.id R).mapMatrix.toMonoidHom) g =
+      GeneralLinearGroup.det g := Units.ext (by simp)
+  rw [determinantRatio, detRatio_apply, hdet, hdet]
 
 /-- The determinant ratio is surjective in positive rank. -/
 theorem determinantRatio_surjective [Nonempty ι] : Function.Surjective (determinantRatio ι R) :=
@@ -393,16 +393,16 @@ theorem determinantEqual_sup_center : determinantEqual ι K ⊔ Subgroup.center 
   refine eq_top_iff.2 fun p _ ↦ ?_
   obtain ⟨q, hq, z, rfl⟩ := exists_mem_determinantEqual_mul_eq p
   refine Subgroup.mul_mem_sup hq ?_
-  rw [Subgroup.center_prod, GeneralLinearGroup.center_eq_range_scalar]
-  exact ⟨⟨z, rfl⟩, one_mem _⟩
+  rw [Subgroup.center_prod]
+  exact ⟨scalar_mem_center z, one_mem _⟩
 
 /-- Over an algebraically closed field, the scalar-diagonal and the determinant-equal subgroup
 generate `GL ι K × GL ι K`. -/
 theorem scalarDiagonal_sup_determinantEqual : scalarDiagonal ι K ⊔ determinantEqual ι K = ⊤ := by
   refine eq_top_iff.2 ((determinantEqual_sup_center ι K).ge.trans (sup_le le_sup_right ?_))
-  refine le_sup_of_le_left fun p hp ↦ mem_scalarDiagonal_iff_mul_inv_mem_center.2 ?_
-  rw [Subgroup.center_prod, Subgroup.mem_prod] at hp
-  exact mul_mem hp.1 (inv_mem hp.2)
+  refine le_sup_of_le_left ?_
+  rw [← normalizer_diagonal]
+  exact Subgroup.center_le_normalizer _
 
 end IsAlgClosed
 

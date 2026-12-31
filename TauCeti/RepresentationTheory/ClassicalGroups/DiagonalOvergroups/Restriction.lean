@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DiagonalOvergroups.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 public import TauCeti.RepresentationTheory.Tensor.External
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.CentralCharacter
 import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
@@ -16,10 +17,10 @@ import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
 Let `ρ` and `σ` be representations of `GL ι R` on `V` and `W`. The external tensor product
 `ρ.externalTensor σ` is a representation of `GL ι R × GL ι R` on `V ⊗ W`, and its restriction to
-the diagonal is the tensor product `ρ.tprod σ`. This file describes its restriction to the two
-subgroups `TauCeti.DiagonalOvergroups.scalarDiagonal`, of the pairs `(u g, g)` with `u` a scalar
-matrix, and `TauCeti.DiagonalOvergroups.determinantEqual`, of the pairs with equal determinant. The
-two behave in opposite ways.
+the diagonal is the tensor product `ρ.tprod σ` (`Representation.externalTensor_comp_diag`). This
+file describes its restriction to the two subgroups `TauCeti.DiagonalOvergroups.scalarDiagonal`, of
+the pairs `(u g, g)` with `u` a scalar matrix, and `TauCeti.DiagonalOvergroups.determinantEqual`, of
+the pairs with equal determinant. The two behave in opposite ways.
 
 * When the scalar matrices act on `ρ` by scalars, as they do for a finite-dimensional irreducible
   representation over an algebraically closed field, the scalar-diagonal subgroup acts through the
@@ -66,12 +67,6 @@ section Scalar
 variable {ι R k U V W : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [CommSemiring k]
   [AddCommMonoid U] [Module k U] [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
   (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W)
-
-/-- Along the diagonal, the external tensor product restricts to the tensor product. -/
-@[simp]
-theorem externalTensor_comp_diagonalMap :
-    (ρ.externalTensor σ).comp (diagonalMap ι R) = ρ.tprod σ :=
-  MonoidHom.ext fun g ↦ by simp
 
 /-- If the scalar matrix `u` acts on `ρ` by the scalar `c`, then the pair `(u g, g)` acts on the
 external tensor product by `c` times the action of `g` on the tensor product. -/
@@ -125,20 +120,16 @@ scalar matrices act on `ρ` through the character `χ`. For a representation `τ
 `(u g, g)` act on the carrier of `τ` by `χ u • τ g`. The intertwining maps from this representation
 to the external tensor product are the intertwining maps from `τ` to the tensor product. The
 correspondence keeps the underlying linear map. -/
-def scalarDiagonalIntertwiningMapLinearEquiv (τ : Representation k (GL ι R) U) {χ : Rˣ →* kˣ}
-    (hρ : ∀ u v, ρ (GeneralLinearGroup.scalar ι u) v = (χ u : k) • v) :
+noncomputable def scalarDiagonalIntertwiningMapLinearEquiv (τ : Representation k (GL ι R) U)
+    {χ : Rˣ →* kˣ} (hρ : ∀ u v, ρ (GeneralLinearGroup.scalar ι u) v = (χ u : k) • v) :
     IntertwiningMap (charTwist (χ.comp (MonoidHom.snd _ _)) (τ.comp (MonoidHom.fst _ _)))
         ((ρ.externalTensor σ).comp (scalarDiagonalMap ι R)) ≃ₗ[k]
-      IntertwiningMap τ (ρ.tprod σ) where
-  toFun f := ⟨f.toLinearMap, fun g ↦ by
-    simpa using f.isIntertwining' (g, 1)⟩
-  invFun f := ⟨f.toLinearMap, fun p ↦ by
-    rw [externalTensor_comp_scalarDiagonalMap ρ σ hρ, comp_charTwist_eq_charTwist_comp_iff]
-    exact f.isIntertwining' p.1⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
+      IntertwiningMap τ (ρ.tprod σ) :=
+  (Equiv.intertwiningMapCongr (.refl _)
+      (.ofEq (externalTensor_comp_scalarDiagonalMap ρ σ hρ))).trans <|
+    (IntertwiningMap.charTwistLinearEquiv (χ.comp (MonoidHom.snd _ _))).symm.trans
+      (IntertwiningMap.resLinearEquivOfSurjective (ρ := τ) (σ := ρ.tprod σ)
+        (MonoidHom.fst (GL ι R) Rˣ) Prod.fst_surjective).symm
 
 @[simp]
 theorem coe_scalarDiagonalIntertwiningMapLinearEquiv (τ : Representation k (GL ι R) U)
@@ -146,14 +137,17 @@ theorem coe_scalarDiagonalIntertwiningMapLinearEquiv (τ : Representation k (GL 
     (f : IntertwiningMap (charTwist (χ.comp (MonoidHom.snd _ _)) (τ.comp (MonoidHom.fst _ _)))
       ((ρ.externalTensor σ).comp (scalarDiagonalMap ι R))) :
     ⇑(scalarDiagonalIntertwiningMapLinearEquiv ρ σ τ hρ f) = ⇑f :=
-  (rfl)
+  (IntertwiningMap.coe_resLinearEquivOfSurjective_symm_apply _ _ _).trans <|
+    (IntertwiningMap.coe_charTwistLinearEquiv_symm _ _).trans <|
+      funext fun _ ↦ (Equiv.intertwiningMapCongr_apply _ _ _ _).trans (Equiv.ofEq_apply _ _)
 
 @[simp]
 theorem coe_scalarDiagonalIntertwiningMapLinearEquiv_symm (τ : Representation k (GL ι R) U)
     {χ : Rˣ →* kˣ} (hρ : ∀ u v, ρ (GeneralLinearGroup.scalar ι u) v = (χ u : k) • v)
     (f : IntertwiningMap τ (ρ.tprod σ)) :
-    ⇑((scalarDiagonalIntertwiningMapLinearEquiv ρ σ τ hρ).symm f) = ⇑f :=
-  (rfl)
+    ⇑((scalarDiagonalIntertwiningMapLinearEquiv ρ σ τ hρ).symm f) = ⇑f := by
+  obtain ⟨g, rfl⟩ := (scalarDiagonalIntertwiningMapLinearEquiv ρ σ τ hρ).surjective f
+  rw [LinearEquiv.symm_apply_apply, coe_scalarDiagonalIntertwiningMapLinearEquiv]
 
 end Scalar
 
@@ -180,14 +174,6 @@ section Irreducible
 variable {ι k V W : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed k]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V] [AddCommGroup W] [Module k W]
 
-/-- Over an algebraically closed field, a scalar matrix acts on a finite-dimensional irreducible
-representation of `GL` by a scalar. -/
-private theorem exists_forall_apply_scalar_eq_smul {R : Type*} [CommRing R]
-    (ρ : Representation k (GL ι R) V) [ρ.IsIrreducible] (u : Rˣ) :
-    ∃ c : k, ∀ v, ρ (GeneralLinearGroup.scalar ι u) v = c • v :=
-  IsIrreducible.exists_forall_apply_eq_smul_of_mem_center <|
-    Submonoid.mem_center_iff.2 fun g ↦ (GeneralLinearGroup.scalar_commute u g).symm
-
 /-- **Irreducibility on the scalar-diagonal subgroup.** Let `ρ` be a finite-dimensional irreducible
 representation of `GL` over an algebraically closed field. The external tensor product of `ρ` and
 `σ` is irreducible on the pairs that differ by a scalar matrix exactly when the tensor product of
@@ -196,8 +182,9 @@ theorem isIrreducible_externalTensor_comp_scalarDiagonal_iff {R : Type*} [CommRi
     (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W) [ρ.IsIrreducible] :
     Representation.IsIrreducible ((ρ.externalTensor σ).comp (scalarDiagonal ι R).subtype) ↔
       (ρ.tprod σ).IsIrreducible :=
-  (scalarDiagonalSubrepresentationOrderIso ρ σ
-    ρ.exists_forall_apply_scalar_eq_smul).isSimpleOrder_iff
+  (scalarDiagonalSubrepresentationOrderIso ρ σ fun u ↦
+    IsIrreducible.exists_forall_apply_eq_smul_of_mem_center
+      (scalar_mem_center u)).isSimpleOrder_iff
 
 variable {K : Type*} [Field K] [IsAlgClosed K]
 
@@ -222,7 +209,7 @@ theorem isIrreducible_externalTensor_comp_determinantEqual
     (ρ.externalTensor σ) (fun q ↦ ⟨q, 1, by simp⟩) fun p ↦ ?_).2
       (isIrreducible_externalTensor ρ σ hρ hσ)
   obtain ⟨q, hq, z, rfl⟩ := exists_mem_determinantEqual_mul_eq p
-  obtain ⟨c, hc⟩ := ρ.exists_forall_apply_scalar_eq_smul z
+  obtain ⟨c, hc⟩ := hρ.exists_forall_apply_eq_smul_of_mem_center (scalar_mem_center z)
   refine ⟨⟨q, hq⟩, c, TensorProduct.ext' fun v w ↦ ?_⟩
   simp [mul_apply_eq_comp, hc, TensorProduct.smul_tmul']
 

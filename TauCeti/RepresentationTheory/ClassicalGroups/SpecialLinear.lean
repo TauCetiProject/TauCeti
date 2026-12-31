@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
 /-!
@@ -88,8 +89,7 @@ theorem isIrreducible_comp_toGL_iff (ρ : Representation K (Matrix.GeneralLinear
     Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
   refine isIrreducible_comp_iff_of_range_sup_center_eq_top ρ (eq_top_iff.2 fun g _ => ?_)
   obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
-  rw [Matrix.GeneralLinearGroup.center_eq_range_scalar]
-  exact Subgroup.mul_mem_sup ⟨s, rfl⟩ ⟨z, rfl⟩
+  exact Subgroup.mul_mem_sup ⟨s, rfl⟩ (TauCeti.scalar_mem_center z)
 
 section CommRing
 
@@ -145,7 +145,7 @@ theorem dvd_sub_of_isIntertwiningMap_comp_toGL [NeZero (Fintype.card ι)]
   have h := hf.isIntertwining s v
   simp only [MonoidHom.coe_comp, Function.comp_apply, hs, ha, hb, map_smul] at h
   have hab : u ^ a = u ^ b := Units.ext (smul_left_injective K hv h)
-  rw [← hu.zpow_eq_one_iff_dvd, zpow_sub, hab, mul_inv_cancel]
+  rw [← hu.zpow_eq_one_iff_dvd, _root_.zpow_sub, hab, mul_inv_cancel]
 
 /-- **An intertwiner of the restrictions to `SL` intertwines a determinant twist on all of `GL`.**
 If scalar matrices act on `ρ` by `z ↦ z ^ a` and on `σ` by `z ↦ z ^ (a + |ι| t)`, then a linear map
@@ -165,8 +165,8 @@ theorem isIntertwiningMap_charTwist_det_zpow_of_comp_toGL [IsAlgClosed K] {a t :
   simp only [MonoidHom.coe_comp, Function.comp_apply] at hs
   simp only [charTwist_apply_apply, pow_apply, map_mul, mul_apply_eq_comp, ha, hb,
     map_smul, hs, SpecialLinearGroup.coeToGL_det, GeneralLinearGroup.det_scalar, smul_smul]
-  rw [← Units.val_mul, ← zpow_natCast, ← zpow_mul, ← zpow_add, add_comm, one_zpow, Units.val_one,
-    mul_one]
+  rw [← Units.val_mul, ← zpow_natCast, ← _root_.zpow_mul, ← _root_.zpow_add, add_comm,
+    _root_.one_zpow, Units.val_one, mul_one]
 
 /-- **Two representations of `GL` restrict to equivalent representations of `SL` exactly when one
 is a determinant twist of the other.** Let scalar matrices act on a nonzero `ρ` by `z ↦ z ^ a` and
@@ -258,7 +258,7 @@ factorization, and it is a representation of `GL ι K` restricting to `ρ`
 noncomputable def extendToGL : Representation K (GL ι K) V where
   toFun := extendToGLFun ρ a
   map_one' := by
-    rw [extendToGLFun_eq ha (s := 1) (z := 1) (by rw [map_one, map_one, one_mul]), one_zpow,
+    rw [extendToGLFun_eq ha (s := 1) (z := 1) (by rw [map_one, map_one, one_mul]), _root_.one_zpow,
       Units.val_one, one_smul, map_one]
   map_mul' g h := by
     obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
