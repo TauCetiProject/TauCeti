@@ -7,7 +7,6 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.L2
 import Mathlib.Tactic.FinCases
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Arithmetical formula hierarchy for `L₂`
@@ -34,8 +33,6 @@ and negation duality for the language `L₂` of second-order arithmetic:
   `Σ⁰₁` formulas into a `Σ⁰₀` base case and a non-`Σ⁰₀` existential-quantifier step.
 * `TauCeti.SecondOrder.BoundedFormula.boundExN`: single-witness bounded truncation of leading
   non-`Σ⁰₀` existential number quantifiers of a formula.
-* `TauCeti.SecondOrder.BoundedFormula.leastWitness`: least-witness formula combinator on the last
-  bound number variable, preserving `IsSigma00` and `IsSetQF`.
 
 ## References
 
@@ -818,66 +815,6 @@ open TauCeti.SecondOrderArithmetic
 
 variable {α : Type u'} {β : Type v'}
 
-/-- Formula stating that the last bound number variable is the least witness to `φ` (holding all
-other variables fixed). Preserves `Σ⁰₀` (`isSigma00_leastWitness_iff`) and arithmeticality
-(`isSetQF_leastWitness_iff`). -/
-def leastWitness {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    BoundedFormula L2 α β (n + 1) s :=
-  φ ⊓ L2.allLtN (&(Fin.last n)) (∼(φ.insertN (Fin.last n).castSucc))
-
-/-- Defining equation for `leastWitness`. -/
-theorem leastWitness_def {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) :
-    φ.leastWitness = φ ⊓ L2.allLtN (&(Fin.last n)) (∼(φ.insertN (Fin.last n).castSucc)) :=
-  (rfl)
-
-/-- Free number-variable substitution commutes with `leastWitness`. -/
-@[simp] theorem subst_leastWitness {α' : Type u''} {n s : ℕ} (σ : α → L2.Term α')
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    φ.leastWitness.subst σ = (φ.subst σ).leastWitness := by
-  simp [leastWitness_def, insertN_def, subst_substBoundN]
-
-/-- Bound number-variable substitution lifted via `Term.liftSubst` commutes with `leastWitness`,
-preserving the final witness slot. -/
-@[simp] theorem substBoundN_leastWitness {m n s : ℕ} (σ : Fin m → L2.Term (α ⊕ Fin n))
-    (φ : BoundedFormula L2 α β (m + 1) s) :
-    φ.leastWitness.substBoundN (Term.liftSubst σ) =
-      (φ.substBoundN (Term.liftSubst σ)).leastWitness := by
-  have hsub :
-      (fun i : Fin (m + 1) =>
-        Term.liftSubst (Term.liftSubst σ) ((Fin.last m).castSucc.succAbove i)) =
-      fun i =>
-        (Term.liftSubst σ i).subst
-          (Sum.elim (Term.var ∘ Sum.inl) fun k => &((Fin.last n).castSucc.succAbove k)) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last =>
-      rw [Fin.succAbove_castSucc_self, Fin.succ_last, Term.liftSubst_last, Term.liftSubst_last]
-      simp
-    | cast j =>
-      rw [Fin.castSucc_succAbove_castSucc, Fin.succAbove_last, Term.liftSubst_castSucc,
-        Term.liftSubst_castSucc, Term.subst_relabel,
-        Term.relabel_relabel, Term.relabel_eq_subst]
-      congr 1
-      funext x
-      rcases x with a | k
-      · rfl
-      · simp [Fin.castSucc_succAbove_castSucc, Fin.succAbove_last]
-  simp only [leastWitness_def, substBoundN_inf, L2.substBoundN_allLtN, substBoundN_not,
-    insertN_def, substBoundN_substBoundN, Function.comp_apply, Term.subst, Sum.elim_inr,
-    Term.liftSubst_last, hsub]
-
-/-- Free-variable relabelling commutes with `leastWitness`. -/
-@[simp] theorem relabel_leastWitness {α' : Type u''} {β' : Type v''} {n s : ℕ}
-    (f : α → α') (g : β → β') (φ : BoundedFormula L2 α β (n + 1) s) :
-    φ.leastWitness.relabel f g = (φ.relabel f g).leastWitness := by
-  simp [leastWitness_def, insertN_def, relabel_substBoundN]
-
-/-- Bound set-variable renaming commutes with `leastWitness`. -/
-@[simp] theorem renameS_leastWitness {n s s' : ℕ} (τ : Fin s → Fin s')
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    φ.leastWitness.renameS τ = (φ.renameS τ).leastWitness := by
-  simp [leastWitness_def, insertN_def, renameS_substBoundN]
-
 /-- `leastWitness` preserves and reflects `IsSetQF`. -/
 @[simp] theorem isSetQF_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
     φ.leastWitness.IsSetQF ↔ φ.IsSetQF := by
@@ -894,18 +831,6 @@ preserving the final witness slot. -/
 theorem IsSigma00.leastWitness {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
     (h : φ.IsSigma00) : φ.leastWitness.IsSigma00 :=
   isSigma00_leastWitness_iff.mpr h
-
-/-- `φ.leastWitness` holds at `xs` iff `φ` holds at `xs` and fails at every smaller value in the
-last bound number slot. -/
-@[simp] theorem realize_leastWitness {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s) {v : α → N} {xs : Fin (n + 1) → N}
-    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
-    φ.leastWitness.Realize M v xs V Xs ↔
-      φ.Realize M v xs V Xs ∧
-        ∀ y : N, L2.lt y (xs (Fin.last n)) → ¬ φ.Realize M v (Fin.snoc (Fin.init xs) y) V Xs := by
-  simp only [leastWitness_def, realize_inf, L2.realize_allLtN, realize_not, realize_insertN,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.removeNth_castSucc_snoc, Fin.removeNth_last]
 
 end LeastWitness
 
