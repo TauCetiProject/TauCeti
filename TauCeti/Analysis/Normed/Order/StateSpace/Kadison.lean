@@ -122,7 +122,6 @@ theorem kadisonMap_apply (e a : E) : kadisonMap e a = stateEval e a :=
 
 /-- Kadison's linear map is unital: the distinguished element is sent to the constant function
 `1`. -/
-@[simp]
 theorem kadisonMap_orderUnit (e : E) : kadisonMap e e = 1 :=
   stateEval_orderUnit e
 
@@ -191,7 +190,6 @@ theorem kadisonEmbedding_apply (h : IsOrderUnitNorm e) (a : E) :
   (rfl)
 
 /-- Kadison's linear isometry is unital. -/
-@[simp]
 theorem kadisonEmbedding_orderUnit (h : IsOrderUnitNorm e) :
     kadisonEmbedding h e = 1 :=
   OrderUnit.kadisonMap_orderUnit e
