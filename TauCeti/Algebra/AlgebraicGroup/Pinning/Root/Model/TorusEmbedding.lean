@@ -26,7 +26,9 @@ which the characters in `S` are trivial. Its restriction map is
 
 A morphism of root data gives a homomorphism of the character lattices of the tori
 (`SplitMaximalTorus.RootModel.characterMap`), whose effect on points is
-`SplitMaximalTorus.RootModel.mapDomain_torusPointsMulEquiv`.
+`SplitMaximalTorus.RootModel.mapDomain_torusPointsMulEquiv`. A homomorphism of the ambient groups
+that restricts to it on the tori has the same effect on their points
+(`SplitMaximalTorus.RootModel.mapDomain_torusPoints`).
 
 ## References
 
@@ -319,6 +321,21 @@ theorem mapDomain_torusPointsMulEquiv (f : P.Hom P') (t : Multiplicative X' →*
   refine WithConv.ofConv_injective (MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _))
   obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
   simp
+
+/-- **A homomorphism of groups on the points of the tori.** If a homomorphism `Spec H' → Spec H`
+restricts to the homomorphism of split maximal tori given by a morphism `f : P → P'` of root data,
+it sends the point of a homomorphism `t` on the weights of `P'` to the point of the composite of `t`
+with `f`. -/
+theorem mapDomain_torusPoints {f : P.Hom P'} {φ : H ⟶ H'}
+    (hφ : T'.coordinateMap.hom.comp φ.hom =
+      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative).comp
+        T.coordinateMap.hom) (t : Multiplicative X' →* Rˣ) :
+    BialgHom.mapDomain φ.hom (M'.torusPoints t) =
+      M.torusPoints (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) := by
+  ext x
+  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
+    ← mapDomain_torusPointsMulEquiv M M', BialgHom.mapDomain_apply_apply, ← BialgHom.comp_apply,
+    hφ, BialgHom.comp_apply]
 
 end CharacterMap
 

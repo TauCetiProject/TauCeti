@@ -223,16 +223,23 @@ theorem IsPinnedIso.hom_comp_coordinateMap (h : M.IsPinnedIso M' g e) :
         (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom :=
   Pinning.hom_comp_coordinateMap_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)
 
+/-- On coordinate rings, a pinned isomorphism over `g` restricts to the homomorphism of tori given by
+the morphism of root data underlying `g`. -/
+theorem IsPinnedIso.coordinateMap_comp_hom (h : M.IsPinnedIso M' g e) :
+    p'.torus.coordinateMap.hom.comp e.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' g.toHom).toMultiplicative).comp
+        p.torus.coordinateMap.hom := by
+  rw [← hom_characterCoordinateRingIso_characterCongr, ← _root_.CommHopfAlgCat.hom_comp,
+    ← _root_.CommHopfAlgCat.hom_comp, h.hom_comp_coordinateMap]
+
 /-- **A pinned isomorphism on the points of the tori.** The point of a homomorphism `t` on the
 weights of `P'` goes to the point of the composite of `t` with `g`. -/
 theorem IsPinnedIso.mapDomain_torusPoints (h : M.IsPinnedIso M' g e) {R : Type*} [CommSemiring R]
     [Algebra k R] (t : Multiplicative X' →* Rˣ) :
     BialgHom.mapDomain e.hom.hom (M'.torusPoints t) =
       M.torusPoints (t.comp g.weightEquiv.toAddMonoidHom.toMultiplicative) := by
-  ext f
-  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
-    ← torusPointsMulEquiv_apply_characterCoordinateRingIso M M', ← CommHopfAlgCat.comp_apply,
-    ← CommHopfAlgCat.comp_apply, h.hom_comp_coordinateMap]
+  have hw : g.toHom.weightMap = g.weightEquiv.toLinearMap := LinearMap.ext fun x ↦ by simp
+  rw [M.mapDomain_torusPoints M' h.coordinateMap_comp_hom, hw]
 
 /-- A pinned isomorphism preserves the Borel subgroups. -/
 theorem IsPinnedIso.hom_mem_borel_iff (h : M.IsPinnedIso M' g e) (f : H) :

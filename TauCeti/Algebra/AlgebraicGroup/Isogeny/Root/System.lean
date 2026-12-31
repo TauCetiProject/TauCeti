@@ -189,7 +189,8 @@ private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
     LinearEquiv.map_eq_zero_iff,
     map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective),
     map_eq_zero_iff _
-      (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective hp).injective] at hx₀
+      (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective k hp
+        (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit).injective] at hx₀
   rw [hx₀, map_zero, map_zero]
 
 /-- The differential of a homomorphism from a reductive group is injective if its restriction to

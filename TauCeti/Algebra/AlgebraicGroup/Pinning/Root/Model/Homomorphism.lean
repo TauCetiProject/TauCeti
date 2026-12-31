@@ -98,11 +98,8 @@ weights of `P'` goes to the point of the composite of `t` with `f`. -/
 theorem IsPinnedHom.mapDomain_torusPoints (h : M.IsPinnedHom M' f φ) {R : Type*} [CommSemiring R]
     [Algebra k R] (t : Multiplicative X' →* Rˣ) :
     BialgHom.mapDomain φ.hom (M'.torusPoints t) =
-      M.torusPoints (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) := by
-  ext x
-  rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
-    ← mapDomain_torusPointsMulEquiv M M', BialgHom.mapDomain_apply_apply, ← BialgHom.comp_apply,
-    h.comp_coordinateMap, BialgHom.comp_apply]
+      M.torusPoints (t.comp f.weightMap.toAddMonoidHom.toMultiplicative) :=
+  M.mapDomain_torusPoints M' h.comp_coordinateMap t
 
 /-- Pinned isomorphisms are pinned homomorphisms. -/
 theorem IsPinnedIso.isPinnedHom {p' : Pinning k H' r} {M' : p'.torus.RootModel p'.borel b'}
@@ -111,9 +108,7 @@ theorem IsPinnedIso.isPinnedHom {p' : Pinning k H' r} {M' : p'.torus.RootModel p
     classical
     rw [← h.map_base_eq]
     simp
-  comp_coordinateMap := by
-    rw [← hom_characterCoordinateRingIso_characterCongr, ← _root_.CommHopfAlgCat.hom_comp,
-      ← _root_.CommHopfAlgCat.hom_comp, h.hom_comp_coordinateMap]
+  comp_coordinateMap := h.coordinateMap_comp_hom
   hom_mem_borel x := (h.hom_mem_borel_iff x).mpr
   dualCotangentMap_simpleRootVector := h.dualCotangentMap_simpleRootVector
 

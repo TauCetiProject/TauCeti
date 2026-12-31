@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Central
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Root.System
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 
 /-!
@@ -49,6 +50,8 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralIsogeny_of_injective` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: a morphism of root data that
   is injective on both lattices gives a central isogeny.
+* `TauCeti.SplitMaximalTorus.RootModel.definingIdeal_le_kernelHopfIdeal`: then the torus contains the
+  kernel, as `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective` requires.
 
 ## References
 
@@ -177,7 +180,9 @@ theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitM
   have : Finite (X' ⧸ f.weightMap.range) := by
     have := (RootPairingIsogeny.ofHom f hf hf').weightMap_finiteIndex
     rw [RootPairingIsogeny.ofHom_weightMap] at this
-    exact AddSubgroup.finite_quotient_of_finiteIndex
+    have : Finite (X' ⧸ f.weightMap.range.toAddSubgroup) :=
+      AddSubgroup.finite_quotient_of_finiteIndex
+    exact .of_equiv _ f.weightMap.range.quotientAddSubgroupEquiv.toEquiv
   have : Finite (_ ⧸ (M.characterMap M' f).toMultiplicative.range) := by
     rw [M.range_characterMap M' f]
     exact .of_equiv _ (QuotientGroup.quotientKerEquivOfSurjective _
@@ -186,6 +191,21 @@ theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitM
     (M.characterMap_injective M' hf) hH hH' fun _ ↦
       M.characterMap_mem_nontrivialAdjointWeights M' f).isCentralIsogeny_of_charZero
         hH'.geometricallyConnected
+
+/-- **The torus contains the kernel.** Under the hypotheses of `isCentralIsogeny_of_injective`, the
+split maximal torus of `Spec H'` contains the kernel of `Spec H' → Spec H`. -/
+theorem definingIdeal_le_kernelHopfIdeal {T : SplitMaximalTorus k H r}
+    {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
+    {M : T.RootModel B b} {M' : T'.RootModel B' b'}
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
+    (hφ : T'.coordinateMap.hom.comp φ.hom =
+      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative).comp
+        T.coordinateMap.hom)
+    (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
+    T'.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
+  T'.definingIdeal_le_of_isCentral hH'
+    (isCentralIsogeny_of_injective hH hH' hφ hf hf').isCentral_kernelHopfIdeal
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
   {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}
@@ -215,9 +235,10 @@ theorem IsPinnedHom.isCentralIsogeny : CommHopfAlgCat.IsCentralIsogeny φ :=
 /-- The torus of the pinning contains the kernel of a pinned isogeny. -/
 theorem IsPinnedHom.definingIdeal_le_kernelHopfIdeal :
     p'.torus.definingIdeal ≤ CommHopfAlgCat.kernelHopfIdeal φ :=
-  definingIdeal_le_of_isCentral
-    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive) _
-    (h.isCentralIsogeny hf hf').isCentral_kernelHopfIdeal
+  RootModel.definingIdeal_le_kernelHopfIdeal
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
+    h.comp_coordinateMap hf hf'
 
 end Field
 
