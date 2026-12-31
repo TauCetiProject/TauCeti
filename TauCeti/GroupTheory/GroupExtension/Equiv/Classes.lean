@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.EquivCocycles
+public import TauCeti.GroupTheory.GroupExtension.Equiv.Cocycles
 public import Mathlib.Algebra.Torsor.Defs
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 /-!
 # Equivalence classes of group extensions under kernel conjugation
@@ -18,13 +19,16 @@ For a commutative kernel and an action induced by the target, with kernel and qu
 `Type`, a reference equivalence gives two constructions in `GroupExtension.InducesAction`:
 
 * `equivClassesH1` identifies these classes with first cohomology.
+  `equivClassesH1_symm_H1π` computes the inverse by twisting the reference equivalence.
 * `equivClassesTorsor` makes them a torsor. The difference of two classes is the class
   of their comparison cocycle, independent of the reference equivalence.
+  `equivClassesH1_vadd` and `equivClassesTorsor_vsub_eq_sub` compute in these coordinates.
 
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, §§2.8–2.9.
-* The conjugacy relation follows `GroupExtension.IsConj.setoid` for splittings.
+* The orbit description uses `MulAction.orbitRel`. The conjugacy relation follows
+  `GroupExtension.IsConj.setoid` for splittings.
 -/
 
 public section
@@ -39,23 +43,21 @@ variable {Γ B E E' : Type*} [Group Γ] [Group B] [Group E] [Group E']
   (S : GroupExtension B E Γ) (T : GroupExtension B E' Γ)
 
 /-- Equivalences of extensions modulo conjugation by the target kernel. -/
-def equivConjSetoid : Setoid (S.Equiv T) where
-  r f g := ∃ a : B, ∀ e, g e = MulAut.conj (T.inl a) (f e)
-  iseqv := by
-    constructor
-    · exact fun f ↦ ⟨1, by simp⟩
-    · rintro f g ⟨a, ha⟩
-      refine ⟨a⁻¹, fun e ↦ ?_⟩
-      simp only [ha, map_inv, ← MulAut.mul_apply, inv_mul_cancel, MulAut.one_apply]
-    · rintro f g k ⟨a, ha⟩ ⟨b, hb⟩
-      exact ⟨b * a, fun e ↦ by rw [hb, ha, map_mul, map_mul, MulAut.mul_apply]⟩
+def equivConjSetoid : Setoid (S.Equiv T) :=
+  letI := MulAction.compHom (E → E') (MulAut.conj.comp T.inl)
+  Setoid.comap (fun f : S.Equiv T ↦ ⇑f) (MulAction.orbitRel B (E → E'))
 
 /-- Two equivalences represent the same class exactly when they are kernel-conjugate. -/
 -- This expands equality to an existential condition.
 theorem equivConjSetoid_mk_eq_iff (f g : S.Equiv T) :
     Quotient.mk (S.equivConjSetoid T) f = Quotient.mk _ g ↔
-      ∃ a : B, ∀ e, g e = MulAut.conj (T.inl a) (f e) :=
-  Quotient.eq
+      ∃ a : B, ∀ e, g e = MulAut.conj (T.inl a) (f e) := by
+  let := MulAction.compHom (E → E') (MulAut.conj.comp T.inl)
+  rw [Quotient.eq, equivConjSetoid, Setoid.comap_rel]
+  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff]
+  refine exists_congr fun a ↦ ?_
+  rw [MulAction.compHom_smul_def, MonoidHom.comp_apply]
+  exact eq_comm.trans funext_iff
 
 end
 
@@ -65,10 +67,11 @@ namespace InducesAction
 variable {Γ B : Type} {E E' : Type*} [Group Γ] [CommGroup B] [Group E] [Group E']
   [MulDistribMulAction Γ B] {S : GroupExtension B E Γ} {T : GroupExtension B E' Γ}
 
-/-- The cocycle relative to a reference equivalence in additive notation. -/
-private noncomputable def comparison (hT : T.InducesAction) (f g : S.Equiv T) :
-    cocycles₁ (Rep.ofMulDistribMulAction Γ B) :=
-  cocyclesOfIsMulCocycle₁ (hT.equivCocycles f g).property
+/-- The equivalence with additive cocycles relative to a reference equivalence. -/
+private noncomputable def comparison (hT : T.InducesAction) (f : S.Equiv T) :
+    S.Equiv T ≃ cocycles₁ (Rep.ofMulDistribMulAction Γ B) :=
+  (hT.equivCocycles f).trans (Equiv.subtypeEquivRight fun u ↦
+    (mem_cocycles₁_iff (A := Rep.ofMulDistribMulAction Γ B) u).symm)
 
 /-- Subtraction eliminates a common reference equivalence. -/
 private theorem comparison_sub (hT : T.InducesAction) (f g k : S.Equiv T) :
@@ -86,22 +89,15 @@ private theorem comparison_sub (hT : T.InducesAction) (f g k : S.Equiv T) :
 private theorem comparison_eq_iff (hT : T.InducesAction) (f g k : S.Equiv T) :
     H1π _ (hT.comparison f g) = H1π _ (hT.comparison f k) ↔
       (S.equivConjSetoid T).r g k := by
-  rw [eq_comm, ← sub_eq_zero, ← map_sub, comparison_sub, H1π_eq_zero_iff]
-  refine Iff.trans ?_ (hT.isMulCoboundary₁_equivCocycles_iff g k)
-  exact ⟨fun h ↦ isMulCoboundary₁_of_mem_coboundaries₁ _ h,
-    fun h ↦ (coboundariesOfIsMulCoboundary₁ h).property⟩
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, comparison_sub, H1π_eq_zero_iff_exists_forall]
+  rw [← Quotient.eq, S.equivConjSetoid_mk_eq_iff]
+  -- The additive coboundary equation for Additive B is the multiplicative one for B.
+  exact hT.isMulCoboundary₁_equivCocycles_iff g k
 
 /-- Every cohomology class arises from comparison with the given equivalence. -/
 private theorem comparison_surjective (hT : T.InducesAction) (f : S.Equiv T) :
-    Function.Surjective fun g ↦ H1π _ (hT.comparison f g) := by
-  intro x
-  induction x using H1_induction_on with
-  | _ u =>
-    obtain ⟨g, hg⟩ := (hT.equivCocycles f).surjective
-      ⟨_, isMulCocycle₁_of_mem_cocycles₁ _ u.property⟩
-    -- The round trip between additive and multiplicative cocycles is definitional.
-    exact ⟨g, congrArg (fun z : {z : Γ → B // IsMulCocycle₁ z} ↦
-      H1π _ (cocyclesOfIsMulCocycle₁ z.property)) hg⟩
+    Function.Surjective fun g ↦ H1π _ (hT.comparison f g) :=
+  (H1π_surjective _).comp (hT.comparison f).surjective
 
 /-- If the target induces the given action, a reference equivalence identifies the
 kernel-conjugacy classes of equivalences with first cohomology. -/
@@ -117,6 +113,20 @@ theorem equivClassesH1_mk (hT : T.InducesAction) (f g : S.Equiv T) :
       H1π _ (cocyclesOfIsMulCocycle₁ (hT.equivCocycles f g).property) :=
   by rfl
 
+/-- For the induced action, the inverse coordinate of a represented class is the class
+of the reference equivalence twisted by its multiplicative cocycle. -/
+-- Index on the equivalence alone so simp matches the coerced projection H1π.
+@[simp]
+theorem equivClassesH1_symm_H1π (hT : T.InducesAction) (f : S.Equiv T)
+    (u : cocycles₁ (Rep.ofMulDistribMulAction Γ B)) :
+    (hT.equivClassesH1 f).symm (no_index (H1π _ u)) =
+      Quotient.mk _ ((hT.equivCocycles f).symm
+        ⟨_, isMulCocycle₁_of_mem_cocycles₁ _ u.property⟩) := by
+  rw [Equiv.symm_apply_eq, equivClassesH1_mk]
+  -- The inverse comparison twists by the underlying multiplicative cocycle.
+  exact congrArg (H1π (Rep.ofMulDistribMulAction Γ B)).hom
+    ((hT.comparison f).apply_symm_apply u).symm
+
 /-- Given an equivalence and the action induced by the target, transport the translation
 action of first cohomology to the kernel-conjugacy classes of equivalences. -/
 @[instance_reducible]
@@ -128,6 +138,23 @@ noncomputable def equivClassesTorsor (hT : T.InducesAction) (f : S.Equiv T) :
   vsub_vadd' x y := by simp [Equiv.vadd_def]
   vadd_vsub' a x := by simp [Equiv.vadd_def]
 
+/-- For the induced action, translation adds the translating class to the coordinate. -/
+@[simp]
+theorem equivClassesH1_vadd (hT : T.InducesAction) (f : S.Equiv T)
+    (a : H1 (Rep.ofMulDistribMulAction Γ B)) (x : Quotient (S.equivConjSetoid T)) :
+    letI := hT.equivClassesTorsor f
+    hT.equivClassesH1 f (a +ᵥ x) = a + hT.equivClassesH1 f x := by
+  simp [Equiv.vadd_def]
+
+/-- For the induced action, subtracting two classes subtracts their coordinates. -/
+-- Prefer the reference-free formula below when both representatives are known.
+@[simp low]
+theorem equivClassesTorsor_vsub_eq_sub (hT : T.InducesAction) (f : S.Equiv T)
+    (x y : Quotient (S.equivConjSetoid T)) :
+    letI := hT.equivClassesTorsor f
+    x -ᵥ y = hT.equivClassesH1 f x - hT.equivClassesH1 f y := by
+  rfl
+
 /-- With the action induced by the target, the difference of two classes is independent
 of the reference equivalence and is represented by their comparison cocycle. -/
 @[simp]
@@ -135,7 +162,8 @@ theorem equivClassesTorsor_vsub (hT : T.InducesAction) (f g k : S.Equiv T) :
     letI := hT.equivClassesTorsor f
     Quotient.mk (S.equivConjSetoid T) k -ᵥ Quotient.mk _ g =
       H1π _ (cocyclesOfIsMulCocycle₁ (hT.equivCocycles g k).property) := by
-  -- The transported subtraction is subtraction in the chosen coordinates.
+  rw [hT.equivClassesTorsor_vsub_eq_sub f, equivClassesH1_mk, equivClassesH1_mk]
+  -- The private comparison packages the same cocycles in additive notation.
   change H1π _ (hT.comparison f k) - H1π _ (hT.comparison f g) = H1π _ (hT.comparison g k)
   rw [← map_sub, comparison_sub]
 
@@ -148,12 +176,7 @@ theorem equivClassesTorsor_vadd_eq_iff (hT : T.InducesAction) (f g k : S.Equiv T
     a +ᵥ Quotient.mk (S.equivConjSetoid T) g = Quotient.mk _ k ↔
       a = H1π _ (cocyclesOfIsMulCocycle₁ (hT.equivCocycles g k).property) := by
   let := hT.equivClassesTorsor f
-  rw [← hT.equivClassesTorsor_vsub f g k]
-  constructor
-  · intro h
-    rw [← h, vadd_vsub]
-  · rintro rfl
-    exact vsub_vadd _ _
+  rw [eq_comm, eq_vadd_iff_vsub_eq, hT.equivClassesTorsor_vsub f g k, eq_comm]
 
 end InducesAction
 
