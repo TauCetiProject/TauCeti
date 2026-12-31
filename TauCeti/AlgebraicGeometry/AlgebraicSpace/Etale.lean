@@ -194,6 +194,12 @@ instance isEtaleSpace_isMultiplicative :
     (IsEtaleSpace.inverseImage toPresheaf.{u}).IsMultiplicative :=
   etaleLocal_isMultiplicative _
 
+/-- A morphism between algebraic spaces étale over a third one is étale. -/
+instance isEtaleSpace_hasOfPostcompProperty :
+    (IsEtaleSpace.inverseImage toPresheaf.{u}).HasOfPostcompProperty
+      (IsEtaleSpace.inverseImage toPresheaf.{u}) where
+  of_postcomp {F _ _} _ _ hg hfg := .of_comp F.property.exists_etaleAtlas hfg hg
+
 end AlgSpace
 
 end TauCeti.AlgebraicGeometry.Spaces

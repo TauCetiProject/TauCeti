@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -45,6 +47,10 @@ pass from the fibres over `S` to the fibres over `Y`.
   `y` of its fibre to `j y`;
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
+* `AlgebraicGeometry.Scheme.Hom.isOpenImmersion_fiberCompMap`: an open immersion induces
+  open immersions on fibres.
+* `AlgebraicGeometry.Scheme.Hom.isIso_fiberCompMap_iff`: for an open immersion `j`, the fibre map
+  is an isomorphism exactly when the image of `j` contains the fibre.
 * `AlgebraicGeometry.Scheme.Hom.surjective_fiberCompMap` and
   `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberCompMap`: the map of fibres inherits
   surjectivity and integrality, respectively, from `j`.
@@ -190,6 +196,22 @@ theorem isPullback_fiberCompMap (j : Y ⟶ X) (f : X ⟶ S) (s : S) :
 instance isClosedImmersion_fiberCompMap (j : Y ⟶ X) [IsClosedImmersion j] (f : X ⟶ S) (s : S) :
     IsClosedImmersion (j.fiberCompMap f s) :=
   MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- An open immersion induces open immersions on the fibres. -/
+instance isOpenImmersion_fiberCompMap (j : Y ⟶ X) [IsOpenImmersion j] (f : X ⟶ S) (s : S) :
+    IsOpenImmersion (j.fiberCompMap f s) :=
+  MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- An open immersion induces an isomorphism on a fibre exactly when its image contains
+that fibre. -/
+-- The containment condition is a geometric criterion, not a simp normal form for IsIso.
+theorem isIso_fiberCompMap_iff {X Y S : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+    (f : X ⟶ S) (s : S) :
+    IsIso (j.fiberCompMap f s) ↔ f ⁻¹' {s} ⊆ Set.range j := by
+  rw [isIso_iff_isOpenImmersion_and_surjective,
+    and_iff_right (isOpenImmersion_fiberCompMap j f s), surjective_iff]
+  rw [← Set.range_eq_univ, Scheme.Pullback.range_fst_of_isPullback (j.isPullback_fiberCompMap f s)]
+  rw [Set.preimage_eq_univ_iff, f.range_fiberι s]
 
 /-- A surjection `j` induces surjections from the fibres of `j ≫ f` onto those of `f`. -/
 instance surjective_fiberCompMap (j : Y ⟶ X) [Surjective j] (f : X ⟶ S) (s : S) :

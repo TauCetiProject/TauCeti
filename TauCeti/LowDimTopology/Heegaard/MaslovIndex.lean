@@ -99,6 +99,9 @@ differential (`TauCeti.LowDimTopology.Heegaard.Nice`).
   number of such curves.
 * `TauCeti.HeegaardRegionSystem.pointMeasure_eq_zero_iff`: a nonnegative domain has point measure
   zero at `p` exactly when it vanishes at the four corners at `p`.
+* `TauCeti.HeegaardRegionSystem.IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero`: in a
+  diagram with at least one intersection point, a nonnegative domain with point measure zero at the
+  generator from which it starts is zero.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_iff` and
   `TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_right_eq_inv_four_iff`: a
   moved point has point measure `1 / 4` exactly when the domain is a convex corner there.
@@ -441,6 +444,17 @@ section NonnegDomain
 variable {H} {x y : H.Generator} {D : Region → ℤ}
 
 variable (H) in
+/-- Four times the point measure of a domain is an integer of the parity of the boundary of the
+`α`-part of its boundary there. -/
+theorem exists_four_mul_pointMeasure_eq (D : Region → ℤ) (p : Point) :
+    ∃ m : ℤ, 4 * H.pointMeasure D p =
+      ((H.alphaArcBoundary (H.alphaBoundary D) p + 2 * m : ℤ) : ℚ) := by
+  refine ⟨D (H.alphaRight (H.alphaNext.symm p)) + D (H.alphaLeft p), ?_⟩
+  rw [pointMeasure_apply, alphaArcBoundary_apply, alphaBoundary_apply, alphaBoundary_apply]
+  push_cast
+  ring
+
+variable (H) in
 /-- At an intersection point, the boundary of the `α`-part of a nonnegative domain is bounded by
 the sum of the multiplicities at the four corners there, that is, by four times the point
 measure. -/
@@ -495,6 +509,79 @@ theorem IsDomainBetween.inv_four_le_pointMeasure_point_right (hD : H.IsDomainBet
   have := H.abs_alphaArcBoundary_alphaBoundary_le_four_mul_pointMeasure hD0 (H.point y i)
   rw [hD.alphaArcBoundary_alphaBoundary_point_right hi, Int.cast_one, abs_one] at this
   linarith
+
+/-- A domain with zero boundary which vanishes on the left of the `α`-arc starting at each point of
+a generator is zero: it is constant along each `α`-curve. -/
+private theorem eq_zero_of_forall_eq [Nonempty Point]
+    (hα : ∀ p, D (H.alphaLeft p) = D (H.alphaRight p))
+    (hβ : ∀ p, D (H.betaLeft p) = D (H.betaRight p))
+    (hx : ∀ i, D (H.alphaLeft (H.point x i)) = 0) : D = 0 := by
+  obtain ⟨c, hc⟩ := (H.alphaArcBoundary_eq_zero_iff fun p => D (H.alphaLeft p)).mp (by
+    ext q
+    rw [alphaArcBoundary_apply, Pi.zero_apply, sub_eq_zero]
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible q) with
+      ⟨h₇, -, h₈, -⟩ | ⟨h₇, -, h₈, -⟩ <;> rw [h₇, h₈, hβ])
+  have hL (p : Point) : D (H.alphaLeft p) = 0 := by
+    have hp := hc (H.point x (H.alpha p))
+    rw [H.point_apply, H.alpha_coe, ← H.point_apply, hx] at hp
+    exact (hc p).trans hp.symm
+  have hR (p : Point) : D (H.alphaRight p) = 0 := by rw [← hα, hL]
+  have hβL (p : Point) : D (H.betaLeft p) = 0 := by
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible p) with ⟨h₇, -⟩ | ⟨-, -, -, h₇⟩ <;>
+      rw [← h₇]
+    · exact hL _
+    · exact hR _
+  ext r
+  rcases H.regionCovered r with ⟨p, rfl | rfl | rfl | rfl⟩ | ⟨h', -⟩
+  · exact hL p
+  · exact hR p
+  · exact hβL p
+  · exact (hβ p).symm.trans (hβL p)
+  · exact h'.elim (Classical.arbitrary Point)
+
+/-- **In a diagram with at least one intersection point, a nonnegative domain from a generator `x`
+with point measure zero at `x` is zero.** It ends at `x`, since a moved point of `x` has point
+measure at least `1 / 4`. This fails for a diagram without curves: its whole surface is such a
+domain. -/
+theorem IsDomainBetween.eq_zero_of_generatorPointMeasure_eq_zero [Nonempty Point]
+    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) (h : H.generatorPointMeasure x D = 0) :
+    D = 0 := by
+  rw [generatorPointMeasure_apply,
+    sum_eq_zero_iff_of_nonneg fun i _ => H.pointMeasure_nonneg hD0 _] at h
+  -- The domain ends where it starts.
+  obtain rfl : x = y := H.point_injective <| funext fun i => by
+    by_contra hi
+    linarith [hD.inv_four_le_pointMeasure_point_left hD0 hi, h i (mem_univ i)]
+  -- The boundary of the domain is a combination of whole curves, and each curve contains a point
+  -- of `x`.
+  obtain ⟨hα, hβ⟩ := isDomainBetween_self_iff_arcBoundary_eq_zero.mp hD
+  obtain ⟨a, ha⟩ := (H.alphaArcBoundary_eq_zero_iff _).mp hα
+  obtain ⟨b, hb⟩ := (H.betaArcBoundary_eq_zero_iff _).mp hβ
+  -- The domain vanishes on the four quadrants at every point of `x`.
+  have hx (i : Fin n) : D (H.alphaLeft (H.alphaNext.symm (H.point x i))) = 0 ∧
+      D (H.alphaRight (H.alphaNext.symm (H.point x i))) = 0 ∧
+        D (H.alphaLeft (H.point x i)) = 0 ∧ D (H.alphaRight (H.point x i)) = 0 := by
+    have hk := (H.pointMeasure_eq_zero_iff hD0 _).mp (h i (mem_univ i))
+    simp only [cornerRegion_eq] at hk
+    exact ⟨hk 0, hk 1, hk 2, hk 3⟩
+  -- So each curve has coefficient zero in the boundary of the domain, which is zero.
+  have hαp (p : Point) : D (H.alphaLeft p) = D (H.alphaRight p) := by
+    have h₁ := ha p
+    have h₂ := ha (H.point x (H.alpha p))
+    rw [alphaBoundary_apply] at h₁ h₂
+    rw [H.point_apply, H.alpha_coe, ← H.point_apply, (hx _).2.2.1, (hx _).2.2.2] at h₂
+    linarith
+  have hβp (p : Point) : D (H.betaLeft p) = D (H.betaRight p) := by
+    obtain ⟨i, hi⟩ : ∃ i, H.beta (H.point x i) = H.beta p :=
+      ⟨x.1.symm (H.beta p), by simp⟩
+    have h₁ := hb p
+    have h₂ := hb (H.point x i)
+    rw [betaBoundary_apply] at h₁ h₂
+    rw [hi] at h₂
+    obtain ⟨h₃, h₄, h₅, h₆⟩ := hx i
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible (H.point x i)) with
+      ⟨h₇, -, h₈, -⟩ | ⟨-, h₇, -, h₈⟩ <;> rw [← h₇, ← h₈] at h₂ <;> linarith
+  exact eq_zero_of_forall_eq hαp hβp fun i => (hx i).2.2.1
 
 /-- The arithmetic of a convex corner: if four corners of a nonnegative domain `D` at `p`, listed
 as `a`, `b`, `c`, `d`, satisfy `D a - D b - D c + D d = -1`, then `D` has point measure `1 / 4` at
@@ -672,6 +759,65 @@ theorem IsDomainBetween.pointMeasure_point_eq_zero_of_maslovIndex_le (χ : Regio
   rw [← hi] at h
   simp only [↓reduceIte] at h
   linarith
+
+omit [DecidableEq Point] in
+/-- **Counted domains moving one point.** Let `D` be a nonnegative domain from `x` to `y` of
+nonnegative Euler measure and Maslov index at most one, where `x` and `y` differ only on the
+`α`-curve `a`. Then `D` has point measure zero at the common points of `x` and `y`, and point
+measure `1 / 4` at one of the two points on `a`: it has a convex corner there
+(`TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_iff`). -/
+theorem IsDomainBetween.pointMeasure_eq_of_maslovIndex_le_one (χ : Region → ℤ)
+    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) (he : 0 ≤ H.eulerMeasure χ D)
+    (hμ : H.maslovIndex χ x y D ≤ 1) {a : Fin n} (ha : H.point x a ≠ H.point y a)
+    (hxy : ∀ i, i ≠ a → H.point x i = H.point y i) :
+    (∀ i, i ≠ a → H.pointMeasure D (H.point x i) = 0) ∧
+      (H.pointMeasure D (H.point x a) = 4⁻¹ ∨ H.pointMeasure D (H.point y a) = 4⁻¹) := by
+  classical
+  have hsum (g : H.Generator) : H.generatorPointMeasure g D = H.pointMeasure D (H.point g a) +
+      ∑ i ∈ univ.erase a, H.pointMeasure D (H.point g i) := by
+    rw [generatorPointMeasure_apply]
+    exact (add_sum_erase _ _ (mem_univ a)).symm
+  have hrest : ∑ i ∈ univ.erase a, H.pointMeasure D (H.point y i) =
+      ∑ i ∈ univ.erase a, H.pointMeasure D (H.point x i) :=
+    sum_congr rfl fun i hi => by rw [hxy i (ne_of_mem_erase hi)]
+  rw [maslovIndex_apply, hsum x, hsum y, hrest] at hμ
+  have hxa := hD.inv_four_le_pointMeasure_point_left hD0 ha
+  have hya := hD.inv_four_le_pointMeasure_point_right hD0 ha
+  have hzero (i : Fin n) (hi : i ≠ a) : H.pointMeasure D (H.point x i) = 0 := by
+    -- The four quadrants there have even total multiplicity, which is less than two.
+    have hle : H.pointMeasure D (H.point x i) ≤
+        ∑ i ∈ univ.erase a, H.pointMeasure D (H.point x i) :=
+      single_le_sum (fun i _ => H.pointMeasure_nonneg hD0 _) (mem_erase.mpr ⟨hi, mem_univ i⟩)
+    have h₀ := H.pointMeasure_nonneg hD0 (H.point x i)
+    obtain ⟨m, hm⟩ := H.exists_four_mul_pointMeasure_eq D (H.point x i)
+    have hc : H.alphaArcBoundary (H.alphaBoundary D) (H.point x i) = 0 := by
+      rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_point, hxy i hi,
+        H.generatorChain_point, sub_self]
+    rw [hc, zero_add] at hm
+    have h₁ : ((2 * m : ℤ) : ℚ) < 2 := by linarith
+    have h₂ : (0 : ℚ) ≤ ((2 * m : ℤ) : ℚ) := by linarith
+    norm_cast at h₁ h₂
+    obtain rfl : m = 0 := by omega
+    simpa using hm
+  refine ⟨hzero, ?_⟩
+  rw [sum_eq_zero fun i hi => hzero i (ne_of_mem_erase hi)] at hμ
+  obtain ⟨m, hm⟩ := H.exists_four_mul_pointMeasure_eq D (H.point x a)
+  obtain ⟨m', hm'⟩ := H.exists_four_mul_pointMeasure_eq D (H.point y a)
+  rw [hD.alphaArcBoundary_alphaBoundary_point_left ha] at hm
+  rw [hD.alphaArcBoundary_alphaBoundary_point_right ha] at hm'
+  have h₁ : ((-1 + 2 * m + (1 + 2 * m') : ℤ) : ℚ) ≤ 4 := by
+    rw [Int.cast_add, ← hm, ← hm']
+    linarith
+  have h₂ : (1 : ℚ) ≤ ((-1 + 2 * m : ℤ) : ℚ) := by linarith
+  have h₃ : (1 : ℚ) ≤ ((1 + 2 * m' : ℤ) : ℚ) := by linarith
+  norm_cast at h₁ h₂ h₃
+  obtain rfl | rfl : m = 1 ∨ m' = 0 := by omega
+  · left
+    rw [show (-1 + 2 * 1 : ℤ) = 1 from rfl, Int.cast_one] at hm
+    linarith
+  · right
+    rw [mul_zero, add_zero, Int.cast_one] at hm'
+    linarith
 
 end NonnegDomain
 

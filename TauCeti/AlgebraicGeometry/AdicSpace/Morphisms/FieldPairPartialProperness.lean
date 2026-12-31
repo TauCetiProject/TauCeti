@@ -11,6 +11,7 @@ public import TauCeti.Data.Set.Prod
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.NormedField
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+import TauCeti.RingTheory.Huber.Pair.RelativePlus
 
 /-!
 # Field-pair partial properness
@@ -44,6 +45,9 @@ also requires local +weak finite type. We prove no comparison between the two pr
   smaller plus ring.
 
 ## References
+
+* `TauCeti.Huber.Pair.Hom.relativePlus` and `toRelativePlus` in
+  `TauCeti.RingTheory.Huber.Pair.RelativePlus`.
 
 * A. Caraiani and P. Scholze, *On the generic part of the cohomology of compact unitary
   Shimura varieties*, §4.2, Remark 4.2.20, p. 712, for the criterion defining
@@ -175,15 +179,14 @@ theorem isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral
     (hint : ∀ x ∈ T.plus, x ∈ closure {y : B | IsIntegral (S.plus.map φ.toRingHom) y}) :
     IsFieldPairPartiallyProper (comapOfPair hS hT φ) := by
   apply isFieldPairPartiallyProper_comapOfPair_of_le_plusClosure
-  let U := plusClosure (φ.toRingHom '' (S.plus : Set A))
-  have hU : IsRingOfIntegralElements U :=
-    isRingOfIntegralElements_plusClosure
-      ((Set.image_subset_iff.mpr φ.map_mem_plus).trans
-        T.isRingOfIntegralElements.le_powerBoundedSubring)
-  let ψ : Pair.Hom S ⟨U, hU⟩ :=
-    ⟨φ.toRingHom, φ.continuous_toRingHom, fun a ha ↦ subset_plusClosure _ ⟨a, ha, rfl⟩⟩
-  exact fun x hx ↦ closure_minimal (fun _ hy ↦ ψ.mem_plus_of_isIntegral hy)
-    (U.toAddSubgroup.isClosed_of_isOpen hU.isOpen) (hint x hx)
+  rw [← φ.relativePlus_plus]
+  refine fun x hx ↦ closure_minimal ?_
+    (φ.relativePlus.plus.toAddSubgroup.isClosed_of_isOpen
+      φ.relativePlus.isRingOfIntegralElements.isOpen) (hint x hx)
+  intro y hy
+  apply φ.toRelativePlus.mem_plus_of_isIntegral
+  rw [Pair.Hom.toRingHom_toRelativePlus]
+  exact hy
 
 /-- For a map from the spectrum of a complete nontrivially normed ultrametric field
 pair to a complete Hausdorff sheafy affinoid, the field-pair test is equivalent to
@@ -198,11 +201,9 @@ theorem isFieldPairPartiallyProper_comapOfPair_iff
     IsFieldPairPartiallyProper (comapOfPair hS hT φ) ↔
       T.plus ≤ plusClosure (φ.toRingHom '' (S.plus : Set A)) := by
   refine ⟨fun h ↦ ?_, isFieldPairPartiallyProper_comapOfPair_of_le_plusClosure hS hT φ⟩
-  let U := plusClosure (φ.toRingHom '' (S.plus : Set A))
-  have hU : IsRingOfIntegralElements U :=
-    isRingOfIntegralElements_plusClosure
-      ((Set.image_subset_iff.mpr φ.map_mem_plus).trans
-        T.isRingOfIntegralElements.le_powerBoundedSubring)
+  rw [← φ.relativePlus_plus]
+  let U := φ.relativePlus.plus
+  have hU := φ.relativePlus.isRingOfIntegralElements
   refine fun x hx ↦ hU.mem_of_forall_vle_one fun v hv ↦
     ValuationSpectrum.mem_valuationSubring_iff_vle.mp ?_
   let V := v.valuation.valuationSubring
@@ -218,9 +219,7 @@ theorem isFieldPairPartiallyProper_comapOfPair_iff
   let R : Pair K := ⟨V.toSubring,
     ⟨AddSubgroup.isOpen_mono (H₁ := U.toAddSubgroup) (H₂ := V.toSubring.toAddSubgroup)
       hV hU.isOpen, hI, hb⟩⟩
-  let ψ : Pair.Hom S R :=
-    ⟨φ.toRingHom, φ.continuous_toRingHom, fun a ha ↦
-      hV (subset_plusClosure _ ⟨a, ha, rfl⟩)⟩
+  let ψ : Pair.Hom S R := (Pair.Hom.ofLE hV).comp φ.toRelativePlus
   let hR := isSheafyForEveryPresentation_of_isStronglyNoetherian R.isRingOfIntegralElements
   -- The source ring A need not be a field, so compare the two maps by their ring maps.
   have heq : fieldPairRestriction T ≫ comapOfPair hS hT φ =
@@ -228,7 +227,8 @@ theorem isFieldPairPartiallyProper_comapOfPair_iff
     apply (ofPairHomEquiv hS _).injective
     apply Pair.Hom.ext
     simp only [ofPairHomEquiv_comp, ofPairHomEquiv_comapOfPair, Pair.Hom.toRingHom_comp,
-      ofPairHomEquiv_fieldPairRestriction, RingHom.id_comp, ψ]
+      ofPairHomEquiv_fieldPairRestriction, RingHom.id_comp, ψ, Pair.Hom.toRingHom_ofLE,
+      Pair.Hom.toRingHom_toRelativePlus]
   obtain ⟨c, hc, _⟩ := (isFieldPairPartiallyProper_iff _).mp h K R V.mem_or_inv_mem
     (fieldPairRestriction T) (comapOfPair hS hR ψ) heq
   let hK := isSheafyForEveryPresentation_of_isStronglyNoetherian

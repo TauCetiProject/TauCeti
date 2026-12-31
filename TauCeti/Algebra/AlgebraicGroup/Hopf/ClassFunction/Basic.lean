@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 
 /-!
 # Regular class functions
@@ -46,6 +47,7 @@ Laurent polynomial is a class function on the multiplicative group.
 * `TauCeti.HopfAlgebra.antipode_mem_classFunctions`: the inversion `x ↦ x⁻¹` pulls class functions
   back to class functions.
 * `TauCeti.HopfAlgebra.mem_classFunctions_of_isGroupLikeElem`: characters are class functions.
+* `IsGroupLikeElem.mem_classFunctions`: the characters `G → 𝔾ₘ` are class functions.
 * `TauCeti.HopfAlgebra.classFunctionsMap`: the algebra map of class functions induced by a
   bialgebra map, with `classFunctionsMap_id` and `classFunctionsMap_comp`.
 * `TauCeti.HopfAlgebra.classFunctions_eq_top_iff_isCocomm`: all functions are class functions
@@ -162,6 +164,16 @@ theorem antipode_mem_classFunctions {f : H} (hf : f ∈ classFunctions k H) :
   refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
   rw [← algHom_inv_apply, ← algHom_inv_apply, conj_inv,
     apply_mul_mul_inv_of_mem_classFunctions hf]
+
+/-- **Group-like elements are class functions**: a homomorphism `G → 𝔾ₘ` takes values in a
+commutative group, so it is constant on conjugacy classes. -/
+theorem _root_.IsGroupLikeElem.mem_classFunctions {f : H} (hf : IsGroupLikeElem k f) :
+    f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
+  have h : (⟨f, hf⟩ : GroupLike k H).characterValue A (g * x * g⁻¹) =
+      (⟨f, hf⟩ : GroupLike k H).characterValue A x := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  simpa only [GroupLike.val_characterValue] using congrArg Units.val h
 
 /-- The class functions are the whole coordinate algebra exactly when the coordinate map of
 conjugation is the second-factor inclusion. -/

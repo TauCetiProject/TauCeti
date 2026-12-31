@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 
 /-!
-# Nonemptiness of affine Deligne–Lusztig sets along reduction paths
+# Nonemptiness of affine Deligne–Lusztig sets along reductions and reduction paths
 
 Let `H` be a group with an endomorphism `σ` and a subgroup `I` with `σ(I) = I`, and write
 `X_w(b) = {g I | g⁻¹ b σ(g) ∈ I w I}`. Let `j : W → H` be a homomorphism from a group `W` with a
@@ -17,7 +17,8 @@ length function `ℓ`, an endomorphism `τ` that corresponds to `σ` and involut
 the double cosets of `j` multiply as for the Iwahori subgroup and the simple reflections of an
 Iwahori–Weyl group. This file shows that nonemptiness propagates backwards along the reduction paths
 `MonoidHom.HasReductionPath` of the Deligne–Lusztig reduction method: if there is a path from `f` to
-`g` and `X_{j(g)}(b)` is nonempty, then `X_{j(f)}(b)` is nonempty.
+`g` and `X_{j(g)}(b)` is nonempty, then `X_{j(f)}(b)` is nonempty. The same holds along the
+reductions `MonoidHom.TwistedReduces`, sequences of conjugations that do not increase the length.
 
 The assumptions are the multiplication rules that are used, not the axioms of a Tits system. They
 can be checked directly for the Iwahori subgroup of `GL_n`, without a Tits system for the affine
@@ -30,6 +31,12 @@ the existence of reduction polynomials.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_mul_mul_map` and
   `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_mul`: moving a factor `s` from one side of
   the double coset to the other.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_mul_mul_inv_map`: nonemptiness for
+  `s w σ(s)⁻¹` implies nonemptiness for `w`, if `s` shortens `w` or commutes with it up to `σ`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_or_nonempty_of_mul_mul_map`: nonemptiness for
+  `s y σ(s)` implies nonemptiness for `y` or for `y σ(s)`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_twistedReduces`: nonemptiness propagates
+  backwards along a reduction, a sequence of conjugations none of which increases the length.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_of_hasReductionPath`: nonemptiness propagates
   backwards along a reduction path.
 
@@ -82,6 +89,102 @@ theorem affineDeligneLusztigPoints_nonempty_of_mul (hI : Set.MapsTo σ I I)
   rw [this]
   exact h _ (mul_mem hc (hI ha))
 
+/-- **Nonemptiness for a `σ`-conjugate.** Let `σ(I) = I`. Suppose that `s⁻¹ I (s w) ⊆ I w I`, or
+that `(w σ(s)⁻¹) I σ(s) ⊆ I w I`, or that `s w = w σ(s)`. If the locus of `s w σ(s)⁻¹` is nonempty,
+then so is the locus of `w`. For the Iwahori subgroup and a lift `s` of a simple reflection the
+first condition holds if `s` shortens `w` from the left, and the second one if `σ(s)` shortens `w`
+from the right. -/
+theorem affineDeligneLusztigPoints_nonempty_of_mul_mul_inv_map (hI : I.map σ = I)
+    (h : (∀ g ∈ I, s⁻¹ * g * (s * w) ∈ doubleCoset w I I) ∨
+      (∀ g ∈ I, w * (σ s)⁻¹ * g * σ s ∈ doubleCoset w I I) ∨ s * w = w * σ s)
+    (hne : (affineDeligneLusztigPoints σ I b (s * w * (σ s)⁻¹)).Nonempty) :
+    (affineDeligneLusztigPoints σ I b w).Nonempty := by
+  obtain h | h | h := h
+  · refine affineDeligneLusztigPoints_nonempty_of_mul_mul_map hI.ge h (one_mem I) ?_
+    rwa [mul_one, map_inv]
+  · refine affineDeligneLusztigPoints_nonempty_of_mul (s := s) (x := w * (σ s)⁻¹)
+      (fun x hx ↦ hI ▸ Subgroup.mem_map_of_mem σ hx) h ?_
+    rwa [← mul_assoc]
+  · rwa [h, mul_inv_cancel_right] at hne
+
+/-- **Nonemptiness for an element that is shortened from both sides.** Let `σ(I) ⊆ I`. Suppose that
+`σ(s) I σ(s) ⊆ I ∪ I σ(s) I` and `y I σ(s) ⊆ I y σ(s) I`. If the locus of `s y σ(s)` is nonempty,
+then the locus of `y` or the locus of `y σ(s)` is nonempty. For the Iwahori subgroup and a lift `s`
+of a simple reflection this applies if `s y σ(s)` is longer than `y` by two. -/
+theorem affineDeligneLusztigPoints_nonempty_or_nonempty_of_mul_mul_map {y : H}
+    (hI : Set.MapsTo σ I I)
+    (hs : ∀ i ∈ I, σ s * i * σ s ∈ I ∨ σ s * i * σ s ∈ doubleCoset (σ s) I I)
+    (hy : ∀ i ∈ I, y * i * σ s ∈ doubleCoset (y * σ s) I I)
+    (hne : (affineDeligneLusztigPoints σ I b (s * y * σ s)).Nonempty) :
+    (affineDeligneLusztigPoints σ I b y).Nonempty ∨
+      (affineDeligneLusztigPoints σ I b (y * σ s)).Nonempty := by
+  obtain ⟨_, hq⟩ := hne
+  obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.1 hq
+  obtain ⟨a, ha, c, hc, hgac⟩ := mem_doubleCoset.1 hg
+  have heq : σ.twistedConjugate b (g * (a * s)) = y * (σ s * (c * σ a) * σ s) := by
+    rw [← twistedConjugate_twistedConjugate, hgac, twistedConjugate_apply]
+    simp [mul_assoc]
+  obtain h | h := hs _ (mul_mem hc (hI ha))
+  · refine .inl ⟨_, mem_affineDeligneLusztigPoints_iff.2 ⟨g * (a * s), ?_, rfl⟩⟩
+    rw [heq]
+    exact mul_mem_doubleCoset_of_mem_right (mem_doubleCoset_self _ _ y) h
+  · refine .inr ⟨_, mem_affineDeligneLusztigPoints_iff.2 ⟨g * (a * s), ?_, rfl⟩⟩
+    obtain ⟨i, hi, j, hj, h⟩ := mem_doubleCoset.1 h
+    rw [heq, h, ← mul_assoc, ← mul_assoc]
+    exact mul_mem_doubleCoset_of_mem_right (hy i hi) hj
+
+section Homomorphism
+
+variable {W κ : Type*} [Group W] {τ : W →* W} {ℓ : W → ℕ} {s : κ → W} {j : W →* H}
+  (hI : I.map σ = I) (hj : ∀ w, σ (j w) = j (τ w)) (hs : ∀ k, s k * s k = 1)
+  (hleft : ∀ k w, ℓ w < ℓ (s k * w) →
+    ∀ g ∈ I, j (s k) * g * j w ∈ doubleCoset (j (s k * w)) I I)
+  (hright : ∀ k w, ℓ w < ℓ (w * τ (s k)) →
+    ∀ g ∈ I, j w * g * j (τ (s k)) ∈ doubleCoset (j (w * τ (s k))) I I)
+
+include hI hj hs hleft hright
+
+/-- A single conjugation by an involution `s k` which shortens `f` from the left, or for which
+`τ(s k)` shortens `f` from the right, or for which `s k * f = f * τ (s k)`. -/
+private theorem nonempty_of_mul_mul_inv {k : κ} {f : W}
+    (h : ℓ (s k * f) < ℓ f ∨ ℓ (f * τ (s k)) < ℓ f ∨ s k * f = f * τ (s k))
+    (hne : (affineDeligneLusztigPoints σ I b (j (s k * f * (τ (s k))⁻¹))).Nonempty) :
+    (affineDeligneLusztigPoints σ I b (j f)).Nonempty := by
+  have hinv : (s k)⁻¹ = s k := inv_eq_of_mul_eq_one_left (hs k)
+  have hτinv : (τ (s k))⁻¹ = τ (s k) := by rw [← map_inv, hinv]
+  have hl : s k * (s k * f) = f := by rw [← mul_assoc, hs, one_mul]
+  have hr : f * τ (s k) * τ (s k) = f := by rw [mul_assoc, ← map_mul, hs, map_one, mul_one]
+  refine affineDeligneLusztigPoints_nonempty_of_mul_mul_inv_map (s := j (s k)) hI ?_
+    (by rwa [hj, ← map_mul, ← map_inv, ← map_mul])
+  refine h.imp (fun h ↦ ?_) (.imp (fun h ↦ ?_) fun h ↦ by rw [hj, ← map_mul, h, map_mul])
+  · simpa only [hl, ← map_mul, ← map_inv, hinv] using hleft k (s k * f) (by rwa [hl])
+  · simpa only [hj, hr, ← map_mul, ← map_inv, hτinv] using
+      hright k (f * τ (s k)) (by rwa [hr])
+
+/-- **Nonemptiness propagates backwards along reductions.** Let `σ(I) = I`, and let `j : W → H` be a
+homomorphism that intertwines an endomorphism `τ` of `W` with `σ`. Let `s k` be involutions in `W`
+and let `ℓ` be a function on `W`, with the following properties.
+
+* `hleft`, `hright`: `j(s k) I j(w) ⊆ I j(s k w) I` if `ℓ(s k w) > ℓ(w)`, and
+  `j(w) I j(τ(s k)) ⊆ I j(w τ(s k)) I` if `ℓ(w τ(s k)) > ℓ(w)`.
+* `hexch`: if `ℓ(s k w τ(s k)⁻¹) ≤ ℓ(w)`, then `s k` lowers the length of `w` from the left, or
+  `τ(s k)` lowers it from the right, or `s k w = w τ(s k)`.
+
+If `f` reduces to `g` by `τ`-conjugations with the `s k`, none of which increases the length, and
+the locus of `b` and `j(g)` is nonempty, then so is the locus of `b` and `j(f)`. -/
+theorem affineDeligneLusztigPoints_nonempty_of_twistedReduces
+    (hexch : ∀ k w, ℓ (s k * w * (τ (s k))⁻¹) ≤ ℓ w →
+      ℓ (s k * w) < ℓ w ∨ ℓ (w * τ (s k)) < ℓ w ∨ s k * w = w * τ (s k))
+    {f g : W} (h : τ.TwistedReduces ℓ s f g)
+    (hg : (affineDeligneLusztigPoints σ I b (j g)).Nonempty) :
+    (affineDeligneLusztigPoints σ I b (j f)).Nonempty := by
+  rw [twistedReduces_iff_reflTransGen] at h
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact hg
+  | head hstep _ ih =>
+    obtain ⟨k, rfl, hle⟩ := twistedReductionStep_iff.1 hstep
+    exact nonempty_of_mul_mul_inv hI hj hs hleft hright (hexch k _ hle) ih
+
 /-- **Nonemptiness propagates backwards along reduction paths.** Let `σ(I) = I`, and let
 `j : W → H` be a homomorphism that intertwines an endomorphism `τ` of `W` with `σ`. Let `s k` be
 involutions in `W` and let `ℓ` be a function on `W`, with the following properties.
@@ -94,13 +197,7 @@ involutions in `W` and let `ℓ` be a function on `W`, with the following proper
 
 If there is a reduction path from `f` to `g` and the locus of `b` and `j(g)` is nonempty, then so is
 the locus of `b` and `j(f)`. -/
-theorem affineDeligneLusztigPoints_nonempty_of_hasReductionPath {W κ : Type*} [Group W]
-    {τ : W →* W} {ℓ : W → ℕ} {s : κ → W} {j : W →* H} (hI : I.map σ = I)
-    (hj : ∀ w, σ (j w) = j (τ w)) (hs : ∀ k, s k * s k = 1)
-    (hleft : ∀ k w, ℓ w < ℓ (s k * w) →
-      ∀ g ∈ I, j (s k) * g * j w ∈ doubleCoset (j (s k * w)) I I)
-    (hright : ∀ k w, ℓ w < ℓ (w * τ (s k)) →
-      ∀ g ∈ I, j w * g * j (τ (s k)) ∈ doubleCoset (j (w * τ (s k))) I I)
+theorem affineDeligneLusztigPoints_nonempty_of_hasReductionPath
     (hmeet : ∀ k, ∃ g ∈ I, j (τ (s k)) * g * j (τ (s k)) ∈ doubleCoset (j (τ (s k))) I I)
     (hexch : ∀ k w, ℓ (s k * w * (τ (s k))⁻¹) = ℓ w →
       ℓ (s k * w) < ℓ w ∨ ℓ (w * τ (s k)) < ℓ w ∨ s k * w = w * τ (s k))
@@ -108,29 +205,12 @@ theorem affineDeligneLusztigPoints_nonempty_of_hasReductionPath {W κ : Type*} [
     (hg : (affineDeligneLusztigPoints σ I b (j g)).Nonempty) :
     (affineDeligneLusztigPoints σ I b (j f)).Nonempty := by
   have hs' (k w) : s k * (s k * w) = w := by rw [← mul_assoc, hs, one_mul]
-  have hτ (k) : τ (s k) * τ (s k) = 1 := by rw [← map_mul, hs, map_one]
-  have hτ' (k) : (τ (s k))⁻¹ = τ (s k) := inv_eq_of_mul_eq_one_left (hτ k)
-  -- Both conjugation steps with `ℓ(s f) < ℓ(f)`.
-  have hconj {k f} (hlt : ℓ (s k * f) < ℓ f)
-      (hne : (affineDeligneLusztigPoints σ I b (j (s k * f * (τ (s k))⁻¹))).Nonempty) :
-      (affineDeligneLusztigPoints σ I b (j f)).Nonempty := by
-    refine affineDeligneLusztigPoints_nonempty_of_mul_mul_map (s := j (s k)) (x := j (s k * f))
-      hI.ge ?_ (one_mem I) ?_
-    · simpa only [hs'] using hleft k (s k * f) (by rwa [hs'])
-    · rwa [mul_one, hj, ← map_mul, ← hτ']
   induction h with
   | refl => exact hg
-  | @conj _ f _ k hk _ ih =>
-    have ih := ih hg
-    rcases hexch k f hk with hlt | hlt | heq
-    · exact hconj hlt ih
-    · have hf : f * τ (s k) * τ (s k) = f := by rw [mul_assoc, hτ, mul_one]
-      refine affineDeligneLusztigPoints_nonempty_of_mul (s := j (s k)) (x := j (f * τ (s k)))
-        (fun x hx ↦ hI ▸ Subgroup.mem_map_of_mem σ hx) ?_ ?_
-      · simpa only [hj, hf] using hright k (f * τ (s k)) (by rwa [hf])
-      · rwa [← map_mul, ← mul_assoc, ← hτ']
-    · rwa [heq, mul_inv_cancel_right] at ih
-  | conj_of_lt k hk _ _ ih => exact hconj (by omega) (ih hg)
+  | conj k hk _ ih =>
+    exact nonempty_of_mul_mul_inv hI hj hs hleft hright (hexch k _ hk) (ih hg)
+  | conj_of_lt k hk _ _ ih =>
+    exact nonempty_of_mul_mul_inv hI hj hs hleft hright (.inl (by omega)) (ih hg)
   | @mul _ f _ k hk hk' _ ih =>
     obtain ⟨i, hi, hi'⟩ := hmeet k
     refine affineDeligneLusztigPoints_nonempty_of_mul_mul_map (s := j (s k)) (x := j (s k * f))
@@ -151,5 +231,7 @@ theorem affineDeligneLusztigPoints_nonempty_of_hasReductionPath {W κ : Type*} [
           _ = _ := by rw [hac]; simp only [mul_assoc]
       rw [heq, affineDeligneLusztigPoints_congr σ b (doubleCoset_eq_of_mem hmem)]
       exact ih hg
+
+end Homomorphism
 
 end TauCeti.ADLV

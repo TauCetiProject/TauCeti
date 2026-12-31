@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Multiplier.Complete
 import TauCeti.Analysis.Fourier.Multiplier.Limit
 import TauCeti.Analysis.Fourier.Multiplier.SymbolLowerBound
@@ -18,7 +19,9 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 A bounded operator on Bochner spaces has Fourier symbol `m` if it acts by `m` on the full
 inverse Fourier core. Composition acts by pointwise composition of symbols. This only
-requires strong measurability on each vector.
+requires strong measurability on each vector. A bounded operator between the fibres, acting
+pointwise, has constant symbol. For a set `M` of symbols, `TauCeti.multiplierOperators p M` is the
+set of all bounded operators on `Lᵖ` with symbol in `M`.
 
 For symbols Bochner measurable in operator norm, the operator determines the symbol up to
 a single null set, even on nonseparable fibres. The corresponding operators form the closed
@@ -67,6 +70,13 @@ theorem HasFourierSymbol.congr (h : T.HasFourierSymbol m) (he : m =ᵐ[volume] n
   refine ⟨h.isFourierSymbol.congr he, fun a ha hap ↦ (h.apply_fourierInv a ha hap).trans ?_⟩
   exact ae_of_all _ (Real.fourierInv_congr_ae (he.mono fun ξ hξ ↦
     congrArg (fun A : X →L[ℂ] Y ↦ A (a ξ)) hξ))
+
+/-- The action of a realization on the classes of inverse Fourier transforms of data in the
+inverse Fourier domain. -/
+theorem HasFourierSymbol.apply_toLp (h : T.HasFourierSymbol m) (a : fourierInvLpDomain V X p) :
+    (T (fourierInvLpDomain.toLp a) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ ((a : V → X) ξ)) := by
+  rw [fourierInvLpDomain.toLp_def]
+  exact h.apply_fourierInv a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a)
 
 /-- The zero operator realizes the zero symbol. -/
 @[simp] theorem hasFourierSymbol_zero :
@@ -131,6 +141,15 @@ theorem HasFourierSymbol.mul
 
 variable [CompleteSpace X] [CompleteSpace Y]
 
+/-- The pointwise action of a bounded operator `A` between the fibres realizes the constant
+symbol `A`. -/
+@[simp]
+theorem hasFourierSymbol_compLpL (A : X →L[ℂ] Y) :
+    (A.compLpL p (volume : Measure V)).HasFourierSymbol fun _ ↦ A := by
+  refine ⟨A.isFourierSymbol_const volume, fun a ha hap ↦ ?_⟩
+  filter_upwards [A.coeFn_compLpL (hap.toLp (𝓕⁻ a)), hap.coeFn_toLp] with x h₁ h₂
+  rw [h₁, h₂, A.fourierInv_comp ha]
+
 /-- A realization supplies a multiplier bound with its own operator norm. -/
 theorem HasFourierSymbol.fourierMultiplierBound (h : T.HasFourierSymbol m) :
     FourierMultiplierBound p m ‖T‖₊ :=
@@ -176,6 +195,28 @@ end ContinuousLinearMap
 namespace TauCeti
 
 open ContinuousLinearMap
+
+variable (p) in
+/-- The bounded operators on `Lᵖ` that realize some symbol in the set `M`. -/
+def multiplierOperators (M : Set (V → X →L[ℂ] Y)) :
+    Set (Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)) :=
+  SetRel.preimage {q | q.1.HasFourierSymbol q.2} M
+
+/-- The family of operators realizing symbols in `M`, as a set. -/
+theorem multiplierOperators_def (M : Set (V → X →L[ℂ] Y)) :
+    multiplierOperators p M = {T | ∃ m ∈ M, T.HasFourierSymbol m} := (rfl)
+
+/-- Membership in the family of operators realizing symbols in `M`. -/
+@[simp]
+theorem mem_multiplierOperators {M : Set (V → X →L[ℂ] Y)}
+    {T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)} :
+    T ∈ multiplierOperators p M ↔ ∃ m ∈ M, T.HasFourierSymbol m := (Iff.rfl)
+
+/-- Enlarging the set of symbols enlarges the family of operators. -/
+@[gcongr]
+theorem multiplierOperators_mono {M N : Set (V → X →L[ℂ] Y)} (h : M ⊆ N) :
+    multiplierOperators p M ⊆ multiplierOperators p N :=
+  SetRel.preimage_subset_preimage h
 
 variable (V X Y p) in
 /-- Operators on Bochner spaces admitting an operator-norm Bochner measurable Fourier symbol.
@@ -250,6 +291,12 @@ theorem exists_hasFourierSymbol_iff (hp : p ≠ ∞) {m : V → X →L[ℂ] Y} :
       (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
       (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
     exact ⟨S, h.isFourierSymbol, hS⟩
+
+/-- At finite exponents, a symbol with a Fourier multiplier bound is realized by an operator. -/
+theorem FourierMultiplierBound.exists_hasFourierSymbol (hp : p ≠ ∞) {m : V → X →L[ℂ] Y} {C : ℝ≥0}
+    (h : FourierMultiplierBound p m C) :
+    ∃ S : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V), S.HasFourierSymbol m :=
+  (exists_hasFourierSymbol_iff hp).2 (fourierMultiplierNorm_ne_top_iff.2 ⟨C, h⟩)
 
 /-- Operator-norm limits of multipliers with operator-norm Bochner measurable symbols
 still admit such symbols. This includes the endpoint exponents one and infinity. -/

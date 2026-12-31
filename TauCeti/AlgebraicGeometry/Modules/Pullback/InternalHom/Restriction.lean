@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Closed
@@ -20,6 +20,7 @@ with arbitrary source and target module sheaves
 (`Scheme.Modules.isIso_pullback_ihomComparison_app_of_isOpenImmersion`). Restriction commutes
 with internal Hom without a finiteness hypothesis. The restriction--pullback isomorphism
 identifies that restriction comparison with the canonical pullback comparison by evaluation.
+In particular, pullback preserves internal duals of arbitrary module sheaves.
 
 ## References
 
@@ -80,6 +81,13 @@ instance
     (Scheme.Hom.isIso_pullback_ihomComparison_app_comp_iff j.isoOpensRange.hom
       j.opensRange.ι M N).mpr (Functor.map_isIso _ _)
   exact Scheme.Hom.isoOpensRange_hom_ι j ▸ hcomp
+
+/-- Pullback along an open immersion preserves the internal dual of any module sheaf. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.isIso_pullbackInternalDualComparison_of_isOpenImmersion
+    {X Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (M : X.Modules) :
+    IsIso (j.pullbackInternalDualComparison M) := by
+  rw [Scheme.Hom.pullbackInternalDualComparison_def]
+  infer_instance
 
 end TauCeti.AlgebraicGeometry
 

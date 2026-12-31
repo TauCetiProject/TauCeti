@@ -150,6 +150,59 @@ instance (r : ℝ≥0∞) : (v.filtration r).Normal where
       hx'.trans ((le_add_of_nonneg_left zero_le).trans (v.add_le_commutator y x))
     exact (le_min hcomm hx').trans (v.min_le_mul ⁅y, x⁆ x)
 
+section Strict
+
+open scoped NNReal
+
+variable {r : ℝ≥0} {x y : G}
+
+/-- The strict filtration subgroup at a finite weight. -/
+def filtrationGT (r : ℝ≥0) : Subgroup G where
+  carrier := {x | ↑r < v x}
+  one_mem' := by simp
+  mul_mem' hx hy := (lt_min hx hy).trans_le (v.min_le_mul _ _)
+  inv_mem' hx := by simpa using hx
+
+@[simp]
+theorem mem_filtrationGT : x ∈ v.filtrationGT r ↔ ↑r < v x :=
+  (Iff.rfl)
+
+theorem filtrationGT_le (r : ℝ≥0) : v.filtrationGT r ≤ v.filtration r :=
+  fun _ hx => (v.mem_filtration _ _).mpr (v.mem_filtrationGT.mp hx).le
+
+/-- Commuting with an arbitrary group element strictly raises any finite lower bound. -/
+theorem commutator_mem_filtrationGT (x : G) (hy : y ∈ v.filtration r) :
+    ⁅x, y⁆ ∈ v.filtrationGT r := by
+  have hx : 0 < v x := zero_le.trans_lt (v.inv_lt x)
+  rw [mem_filtrationGT]
+  simpa only [zero_add] using
+    (ENNReal.add_lt_add_of_lt_of_le ENNReal.coe_ne_top hx
+      ((v.mem_filtration _ _).mp hy)).trans_le (v.add_le_commutator x y)
+
+instance (r : ℝ≥0) : (v.filtrationGT r).Normal :=
+  Subgroup.commutator_top_left_le_iff.mp <| Subgroup.commutator_le.mpr fun x _ _ hy =>
+    v.commutator_mem_filtrationGT x (v.filtrationGT_le r hy)
+
+end Strict
+
+variable {r s : ℝ≥0∞} {x y : G} in
+theorem commutator_mem_filtration (hx : x ∈ v.filtration r) (hy : y ∈ v.filtration s) :
+    ⁅x, y⁆ ∈ v.filtration (r + s) := by
+  simp only [mem_filtration] at hx hy ⊢
+  exact (add_le_add hx hy).trans (v.add_le_commutator x y)
+
+variable {r s : ℝ≥0∞} in
+/-- The commutator of representatives in the filtration at the sum of the weights. -/
+def filteredCommutator (a : v.filtration r) (b : v.filtration s) :
+    v.filtration (r + s) :=
+  ⟨⁅(a : G), (b : G)⁆, v.commutator_mem_filtration a.property b.property⟩
+
+variable {r s : ℝ≥0∞} in
+@[simp]
+theorem coe_filteredCommutator (a : v.filtration r) (b : v.filtration s) :
+    (v.filteredCommutator a b : G) = ⁅(a : G), (b : G)⁆ :=
+  (rfl)
+
 /-- Filtration terms at finite thresholds are a neighbourhood basis at the identity. -/
 theorem hasBasis_nhds_one : (𝓝 (1 : G)).HasBasis (fun r : ℝ≥0∞ ↦ r ≠ ⊤)
     fun r ↦ (v.filtration r : Set G) :=

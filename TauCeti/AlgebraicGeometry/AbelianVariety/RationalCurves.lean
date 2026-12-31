@@ -39,7 +39,8 @@ no algebraic-closure descent is needed.
 
 ## References
 
-* The Stacks Project, Tag 0BF6 (the rigidity lemma).
+* J. S. Milne, *Abelian Varieties* (course notes), Theorem 1.1 (the rigidity theorem) and
+  Proposition 3.9 (every rational map from `𝔸¹` or `ℙ¹` to an abelian variety is constant).
 * J. S. Milne, *Jacobian varieties*, Section 6 (the Albanese universal property).
 -/
 
