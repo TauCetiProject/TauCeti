@@ -6,14 +6,13 @@ Authors: Claude Code
 module
 
 public import TauCeti.Probability.CentralLimitTheorem.BillingsleyIbragimov
+import Mathlib.Probability.BorelCantelli
 import Mathlib.Probability.HasLawExists
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Examples.Probability.Process.SkorokhodSpace.MartingaleArray
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
-import TauCeti.Probability.Process.Filtration.Measurable
-import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Ergodicity is needed in the Billingsley–Ibragimov theorem
@@ -86,14 +85,12 @@ theorem condExp_mul_succ_ae_eq_zero (hm : ∀ j, StronglyMeasurable (ξ j)) (hin
   by_cases hprod : Integrable (fun ω ↦ ξ 0 ω * ξ (j + 1) ω) μ
   · -- Pull out the `σ(ξ 0, …, ξ j)`-measurable factor `ξ 0`; the other factor is independent of
     -- `σ(ξ 0, …, ξ j)`, so its conditional expectation is its mean `0`.
-    have hsucc : μ[ξ (j + 1) | Filtration.natural ξ hm j] =ᵐ[μ] 0 := by
-      rw [Filtration.natural_eq_naturalOfMeasurable]
-      refine (hind.condExp_comp_naturalOfMeasurable_ae_eq_of_lt (φ := id)
-        (fun i ↦ (hm i).measurable) j.lt_succ_self aestronglyMeasurable_id).trans ?_
-      exact .of_forall fun _ ↦ hmean j
-    exact condExp_smul_eq_zero_of_condExp_eq_zero
+    have hsucc : μ[ξ (j + 1) | Filtration.natural ξ hm j] =ᵐ[μ] 0 :=
+      (hind.condExp_natural_ae_eq_of_lt hm j.lt_succ_self).trans (.of_forall fun _ ↦ hmean j)
+    simpa only [smul_eq_mul, Pi.mul_def] using condExp_smul_eq_zero_of_condExp_eq_zero
       ((Filtration.stronglyAdapted_natural hm 0).mono
-        ((Filtration.natural ξ hm).mono j.zero_le)).aestronglyMeasurable hprod (hint j) hsucc
+        ((Filtration.natural ξ hm).mono j.zero_le)).aestronglyMeasurable
+      (by simpa only [smul_eq_mul, Pi.mul_def] using hprod) (hint j) hsucc
   · rw [condExp_of_not_integrable hprod]
 
 /-- Skip the index `1`: the injective map `0, 1, 2, … ↦ 0, 2, 3, …`. -/
@@ -112,29 +109,23 @@ theorem measurePreserving_shift_pathLaw_mul_succ (hm : ∀ j, AEMeasurable (ξ j
     MeasurePreserving (shift ℝ) (pathLaw μ fun j ω ↦ ξ 0 ω * ξ (j + 1) ω)
       (pathLaw μ fun j ω ↦ ξ 0 ω * ξ (j + 1) ω) := by
   refine ⟨measurable_shift, ?_⟩
-  -- The sequences `ξ` and `ξ 0, ξ 2, ξ 3, …` have the same law, a product law.
-  have hlaw : μ.map (fun ω i ↦ ξ (skipOne i) ω) = μ.map (fun ω i ↦ ξ i ω) := by
-    rw [(hind.precomp skipOne_injective).map_fun_eq_infinitePi_map₀' (fun i ↦ hm (skipOne i)),
-      hind.map_fun_eq_infinitePi_map₀' hm]
-    congr 1
-    funext i
+  -- The sequences `ξ 0, ξ 2, ξ 3, …` and `ξ` have the same law, by independence.
+  have hskip : IdentDistrib (fun ω i ↦ ξ (skipOne i) ω) (fun ω i ↦ ξ i ω) μ μ := by
+    refine .pi (fun i ↦ ?_) (hind.precomp skipOne_injective) hind
     rcases i with _ | i
-    · rfl
-    · exact (hid (i + 1)).map_eq.trans (hid i).map_eq.symm
-  -- Both the law of `ξ 0 * ξ (j + 1)` and its shift are images of these laws under one map.
+    · exact .refl (hm 0)
+    · exact (hid (i + 1)).trans (hid i).symm
+  -- The shift of `ξ 0 * ξ (j + 1)` and the sequence itself are their images under one map.
   have hF : Measurable fun (y : ℕ → ℝ) (j : ℕ) ↦ y 0 * y (j + 1) := by fun_prop
   have hX : AEMeasurable (fun ω (j : ℕ) ↦ ξ 0 ω * ξ (j + 1) ω) μ :=
     aemeasurable_pi_iff.2 fun j ↦ (hm 0).mul (hm (j + 1))
   rw [pathLaw_def, AEMeasurable.map_map_of_aemeasurable measurable_shift.aemeasurable hX]
-  calc μ.map (shift ℝ ∘ fun ω j ↦ ξ 0 ω * ξ (j + 1) ω)
-      = (μ.map fun ω i ↦ ξ (skipOne i) ω).map fun y j ↦ y 0 * y (j + 1) := by
-        rw [AEMeasurable.map_map_of_aemeasurable hF.aemeasurable
-          (aemeasurable_pi_iff.2 fun i ↦ hm (skipOne i))]
-        refine congrArg (μ.map ·) (funext₂ fun ω j ↦ ?_)
-        simp [skipOne]
-    _ = μ.map fun ω j ↦ ξ 0 ω * ξ (j + 1) ω := by
-        rw [hlaw, AEMeasurable.map_map_of_aemeasurable hF.aemeasurable (aemeasurable_pi_iff.2 hm)]
-        rfl
+  have hshift : (shift ℝ ∘ fun ω j ↦ ξ 0 ω * ξ (j + 1) ω) =
+      (fun y j ↦ y 0 * y (j + 1)) ∘ fun ω i ↦ ξ (skipOne i) ω := by
+    funext ω j
+    simp only [Function.comp_apply, shift_apply, skipOne]
+  rw [hshift]
+  exact (hskip.comp hF).map_eq
 
 /-! ### The random scale `ξ 0` -/
 
