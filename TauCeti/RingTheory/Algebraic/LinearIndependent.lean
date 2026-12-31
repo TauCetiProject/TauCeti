@@ -18,6 +18,8 @@ import Mathlib.RingTheory.PowerBasis
 import Mathlib.RingTheory.FiniteType
 -- Proof-only: integral multiples of algebraic elements and finiteness of `R[x]` for integral `x`.
 import Mathlib.RingTheory.Algebraic.Integral
+-- Proof-only: a shortest relation in a linearly dependent sequence.
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 
 /-!
 # Linear independence of powers and transcendence
@@ -162,24 +164,22 @@ this holds for an algebra of rank at most `n` over a nontrivial commutative ring
 theorem exists_sum_smul_pow_eq_zero_of_rank_le {R A : Type*} [Ring R] [Nontrivial R] [Ring A]
     [Module R A] [IsScalarTower R A A] {n : ℕ} (hA : Module.rank R A ≤ n) (x : A) :
     ∃ c : Fin (n + 1) → R, c (Fin.last n) ≠ 0 ∧ ∑ i, c i • x ^ (i : ℕ) = 0 := by
-  have hdep : ¬LinearIndependent R fun i : Fin (n + 1) ↦ x ^ (i : ℕ) := fun hli ↦ by
-    have h : n + 1 ≤ n := by exact_mod_cast (Module.le_rank_iff.2 ⟨_, hli⟩).trans hA
+  have hdep : ¬LinearIndependent R fun i : ℕ ↦ x ^ i := fun hli ↦ by
+    have h : n + 1 ≤ n := by
+      exact_mod_cast (Module.le_rank_iff.2 ⟨_, hli.comp _ Fin.val_injective⟩).trans hA
     omega
-  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
-  -- If the top coefficient vanishes, shorten the relation, apply induction, and multiply by `x`.
-  clear hA hdep
-  induction n with
-  | zero => exact ⟨g, by rwa [show Fin.last 0 = i by omega], hg⟩
-  | succ n ih =>
-    by_cases hlast : g (Fin.last (n + 1)) = 0
-    · obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 fun h : i = _ ↦ hi (h ▸ hlast)
-      obtain ⟨c, hc, hsum⟩ := ih (fun k ↦ g k.castSucc)
-        (by simpa [Fin.sum_univ_castSucc, hlast] using hg) j hi
-      refine ⟨Fin.cons 0 c, by simpa [← Fin.succ_last] using hc, ?_⟩
-      rw [Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, zero_smul, zero_add, Fin.cons_succ, Fin.val_succ, pow_succ,
-        ← smul_mul_assoc, ← Finset.sum_mul, hsum, zero_mul]
-    · exact ⟨g, hlast, hg⟩
+  -- A relation whose earlier powers are independent has degree `m ≤ n`; then multiply by `x`.
+  obtain ⟨m, p, hp, hsum, hli⟩ := exists_sum_smul_eq_zero_and_linearIndependent hdep
+  have hmn : m ≤ n := by exact_mod_cast (Module.le_rank_iff.2 ⟨_, hli⟩).trans hA
+  clear hA
+  induction hmn with
+  | refl => exact ⟨p, hp, hsum⟩
+  | step _ ih =>
+    obtain ⟨c, hc, hsum⟩ := ih
+    refine ⟨Fin.cons 0 c, by simpa [← Fin.succ_last] using hc, ?_⟩
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.cons_zero, zero_smul, zero_add, Fin.cons_succ, Fin.val_succ, pow_succ,
+      ← smul_mul_assoc, ← Finset.sum_mul, hsum, zero_mul]
 
 /-- In a ring that is a `ℚ`-vector space of dimension at most two, every element `x` is a root of
 an integral quadratic polynomial with nonzero leading coefficient. -/
