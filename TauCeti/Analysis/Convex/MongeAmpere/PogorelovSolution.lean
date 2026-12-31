@@ -122,6 +122,7 @@ theorem pogorelovSolution_nonneg (e : E) (a : ℝ) (x : E) : 0 ≤ pogorelovSolu
   positivity
 
 /-- Pogorelov's function vanishes on the axis `ℝ e`. -/
+@[simp]
 theorem pogorelovSolution_smul_self (he : ‖e‖ = 1) (ha : a ≠ 0) (t : ℝ) :
     pogorelovSolution e a (t • e) = 0 := by
   rw [pogorelovSolution_apply, real_inner_smul_right, inner_self_eq_one_of_norm_eq_one he, mul_one,
@@ -129,8 +130,9 @@ theorem pogorelovSolution_smul_self (he : ‖e‖ = 1) (ha : a ≠ 0) (t : ℝ) 
 
 /-- Pogorelov's function is compatible with linear isometries, such as the inclusion of a
 subspace. -/
-theorem pogorelovSolution_map {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (f : F →ₗᵢ[ℝ] E) (e : F) (a : ℝ) (x : F) :
+@[simp]
+theorem _root_.LinearIsometry.pogorelovSolution_map {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (f : F →ₗᵢ[ℝ] E) (e : F) (a : ℝ) (x : F) :
     pogorelovSolution (f e) a (f x) = pogorelovSolution e a x := by
   rw [pogorelovSolution_apply, pogorelovSolution_apply, f.inner_map_map, ← f.map_smul, ← f.map_sub,
     f.norm_map]
@@ -317,7 +319,7 @@ theorem not_contDiffAt_pogorelovSolution (he : ‖e‖ = 1) (hE : 1 < Module.ran
   have h' : ContDiffAt ℝ 2 (pogorelovSolution e' a) (t • e') :=
     (ContDiffAt.comp (t • e') (g := pogorelovSolution e a) h
       P.subtypeₗᵢ.contDiff.contDiffAt).congr_of_eventuallyEq
-        (.of_forall fun x => (pogorelovSolution_map P.subtypeₗᵢ e' a x).symm)
+        (.of_forall fun x => (P.subtypeₗᵢ.pogorelovSolution_map e' a x).symm)
   obtain ⟨C, S, hS, hC⟩ :=
     (h'.gradient_right (m := 1) (by rw [one_add_one_eq_two])).exists_lipschitzOnWith
   exact not_holderOnWith_gradient_pogorelovSolution he'
@@ -445,7 +447,7 @@ theorem not_convexOn_pogorelovSolution (he : ‖e‖ = 1) (hE : 1 < Module.rank 
   have hy' : y' - ⟪e', y'⟫ • e' ≠ 0 := by
     rwa [ne_eq, ← Submodule.coe_eq_zero, Submodule.coe_sub, Submodule.coe_smul, hinner]
   have h' : ConvexOn ℝ (P.subtype ⁻¹' S) (pogorelovSolution e' a) :=
-    (h.comp_linearMap P.subtype).congr fun x _ => pogorelovSolution_map P.subtypeₗᵢ e' a x
+    (h.comp_linearMap P.subtype).congr fun x _ => P.subtypeₗᵢ.pogorelovSolution_map e' a x
   have hd : ∀ᶠ z in 𝓝 y', DifferentiableAt ℝ (pogorelovSolution e' a) z := by
     filter_upwards [(hasFDerivAt_sub_inner_smul e' y').continuousAt.eventually_ne hy'] with z hz
     exact (hasGradientAt_pogorelovSolution he' (.inl hz)).differentiableAt
