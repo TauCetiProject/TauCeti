@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Basic.ENNReal.NNRat
+import TauCeti.Basic.NNReal.NNRat
+import TauCeti.Data.NNRat.Lemmas
 
 /-!
 # Affine inequalities for convex functions on `[0, ∞]`
@@ -20,7 +23,7 @@ nonnegative rational coefficients `p, q, r, u`, which hold for all `x ∈ s`.
 
 Such an inequality compares two nonnegative affine expressions, because there is no subtraction on
 `[0, ∞]`. At a finite `x` it says that the affine function `x ↦ (p - r) x + (q - u)`, with real
-values, is at most `φ x`. This is not so at `x = ∞`: if `r > 0`, both sides are `∞` and the
+values, is at most `φ x`. This is not so at `x = ∞`: if `r > 0`, the right side is `∞` and the
 inequality gives no information there, even if `p > r`. In this form the inequality can be
 integrated, or conditioned, without any integrability hypothesis, which is how Jensen's inequality
 for functions with values in `[0, ∞]` is proved.
@@ -34,6 +37,8 @@ slope of `f` at infinity, the limit of `f x / x` as `x → ∞`, for `p = 1`.
 * `ConvexOn.exists_nnrat_affine_le_of_lt`: if `t < ∞`, and `y ∉ s` or `t < φ y`, some inequality
   `p x + q ≤ φ x + r x + u` with nonnegative rational coefficients holds for all `x ∈ s`, and fails
   at `y` when `φ y` is replaced by `t`.
+* `ConvexOn.apply_top_le`: if `φ` is convex on `s ∋ ∞` and finite at `∞`, then `φ ∞` is its least
+  value on `s`.
 -/
 
 public section
@@ -103,32 +108,6 @@ private lemma convex_epigraph_realExtension (hφ : ConvexOn ℝ≥0 s φ) :
   · rw [hcomb hx0 hy0, hcomb hc hd]
     exact (hφ.2 hxs hys zero_le zero_le hab').trans (by gcongr)
 
-/-- The cast of a nonnegative rational to `ℝ` factors through `ℝ≥0`. -/
-private lemma coe_nnratCast (q : ℚ≥0) : ((q : ℝ≥0) : ℝ) = (q : ℚ) := by
-  rw [← NNReal.coe_toRealHom, map_nnratCast]
-  simp
-
-/-- A rational is the difference of its positive and negative parts, read in `ℝ`. -/
-private lemma coe_toNNRat_eq_add (e : ℚ) :
-    (((e.toNNRat : ℚ≥0) : ℝ≥0) : ℝ) = e + (((-e).toNNRat : ℚ≥0) : ℝ≥0) := by
-  have : (e.toNNRat : ℚ) = e + (-e).toNNRat := by
-    rcases le_total 0 e with he | he
-    · rw [Rat.coe_toNNRat e he, Rat.toNNRat_of_nonpos (neg_nonpos.2 he)]
-      simp
-    · rw [Rat.coe_toNNRat _ (neg_nonneg.2 he), Rat.toNNRat_of_nonpos he]
-      simp
-  rw [coe_nnratCast, coe_nnratCast]
-  exact_mod_cast this
-
-private lemma exists_nnrat_btwn {a b : ℝ≥0∞} (h : a < b) :
-    ∃ q : ℚ≥0, a < (q : ℝ≥0) ∧ ((q : ℝ≥0) : ℝ≥0∞) < b := by
-  obtain ⟨q, hq, haq, hqb⟩ := ENNReal.lt_iff_exists_rat_btwn.1 h
-  lift q to ℚ≥0 using hq
-  have : Real.toNNReal ((q : ℚ) : ℝ) = (q : ℝ≥0) := by
-    ext
-    rw [coe_nnratCast, Real.coe_toNNReal _ (by positivity)]
-  exact ⟨q, this ▸ haq, this ▸ hqb⟩
-
 /-- A real affine function with rational coefficients below `φ` on the reals of `s`, with a value
 above `t` at a real `y`. -/
 private lemma exists_rat_affine_le (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s)
@@ -174,8 +153,10 @@ private lemma exists_nnrat_affine_le_of_ne_top (hφ : ConvexOn ℝ≥0 s φ)
   lift t to ℝ≥0 using ht
   obtain ⟨b, d, hle, hlt⟩ := exists_rat_affine_le hφ hlsc hs hyt
   -- Write `b` and `d` as differences of nonnegative rationals, with `r ≥ 1` to cover `x = ∞`.
-  have hb := coe_toNNRat_eq_add b
-  have hd := coe_toNNRat_eq_add d
+  have hsub (e : ℚ) : (e : ℝ) = e.toNNRat - (-e).toNNRat := by
+    simpa using congrArg (Rat.cast (K := ℝ)) e.coe_toNNRat_sub_coe_toNNRat_neg.symm
+  rw [hsub b, hsub d] at hlt
+  simp only [hsub b, hsub d] at hle
   refine ⟨b.toNNRat + 1, d.toNNRat, (-b).toNNRat + 1, (-d).toNNRat, fun x hx ↦ ?_, ?_⟩
   · rcases eq_or_ne x ∞ with rfl | hx'
     · simp [ENNReal.mul_top]
@@ -188,16 +169,15 @@ private lemma exists_nnrat_affine_le_of_ne_top (hφ : ConvexOn ℝ≥0 s φ)
     norm_cast
     rw [← NNReal.coe_le_coe]
     push_cast
-    rw [hb, hd]
     linarith
   · norm_cast
     rw [← NNReal.coe_lt_coe]
     push_cast
-    rw [hb, hd]
     linarith
 
-/-- If a convex function on `[0, ∞]` is finite at `∞`, its value there is its least value. -/
-private lemma apply_top_le (hφ : ConvexOn ℝ≥0 s φ) (h : ∞ ∈ s) (hne : φ ∞ ≠ ∞) {x : ℝ≥0∞}
+/-- If a convex function on a subset of `[0, ∞]` containing `∞` is finite at `∞`, its value there is
+its least value. -/
+theorem ConvexOn.apply_top_le (hφ : ConvexOn ℝ≥0 s φ) (h : ∞ ∈ s) (hne : φ ∞ ≠ ∞) {x : ℝ≥0∞}
     (hx : x ∈ s) : φ ∞ ≤ φ x := by
   have h2 : φ ∞ ≤ (2⁻¹ : ℝ≥0) * φ x + (2⁻¹ : ℝ≥0) * φ ∞ := by
     simpa [ENNReal.smul_def, ENNReal.mul_top] using
@@ -231,12 +211,12 @@ private lemma exists_nnrat_mul_le_of_top (hφ : ConvexOn ℝ≥0 s φ)
     (ENNReal.natCast_ne_top N) hφx₀ hNφ
   have hrp : r < p := by
     by_contra! hpr
-    have hpr' : (p : ℝ≥0) ≤ r := NNRat.cast_le.2 hpr
+    have hpr' : (p : ℝ) ≤ r := NNRat.cast_le.2 hpr
     have h := hle x₀ hx₀s
     lift x₀ to ℝ≥0 using hx₀
     lift φ x₀ to ℝ≥0 using hφx₀ with z
     norm_cast at h hlt hN₀
-    rw [← NNReal.coe_le_coe] at h hpr'
+    rw [← NNReal.coe_le_coe] at h
     rw [← NNReal.coe_lt_coe] at hlt hN₀
     push_cast at h hlt hN₀
     nlinarith
@@ -271,10 +251,10 @@ theorem ConvexOn.exists_nnrat_affine_le_of_lt (hφ : ConvexOn ℝ≥0 s φ)
   -- Otherwise `φ` takes a finite value on `s`, and `φ ∞ = ∞` if `∞ ∈ s`.
   have htop (h : ∞ ∈ s) : φ ∞ = ∞ := by
     by_contra hne
-    obtain ⟨q, htq, hq⟩ := exists_nnrat_btwn (hyt h)
+    obtain ⟨q, htq, hq⟩ := ENNReal.lt_iff_exists_nnrat_btwn.1 (hyt h)
     obtain ⟨x, hx, hxq⟩ := hconst q htq
-    exact ((hxq.trans hq).trans_le (apply_top_le hφ h hne hx)).false
-  obtain ⟨q₀, htq₀, -⟩ := exists_nnrat_btwn ht.lt_top
+    exact ((hxq.trans hq).trans_le (hφ.apply_top_le h hne hx)).false
+  obtain ⟨q₀, htq₀, -⟩ := ENNReal.lt_iff_exists_nnrat_btwn.1 ht.lt_top
   obtain ⟨x₀, hx₀s, hx₀q⟩ := hconst q₀ htq₀
   obtain ⟨d, u, hd, hdu⟩ := exists_nnrat_mul_le_of_top hφ hlsc hs htop hx₀s hx₀q.ne_top
   have hd' : (d : ℝ≥0) ≠ 0 := NNRat.cast_ne_zero.2 hd.ne'

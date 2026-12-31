@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Rat
 public import Mathlib.Topology.MetricSpace.Isometry
+import TauCeti.Basic.NNReal.NNRat
 
 /-!
 # Metric coercions from `ℚ≥0` into `ℝ≥0` and `ℝ`
@@ -36,15 +37,15 @@ namespace NNRat
 theorem isometry_cast_nnreal : Isometry ((↑) : ℚ≥0 → ℝ≥0) := by
   intro r s
   rw [edist_dist, edist_dist, NNRat.dist_eq, Rat.dist_eq, NNReal.dist_eq]
-  have hcast (q : ℚ≥0) : ((q : ℝ≥0) : ℝ) = ((q : ℚ) : ℝ) :=
-    (map_nnratCast NNReal.toRealHom q).trans (map_nnratCast (Rat.castHom ℝ) q).symm
+  have hcast (q : ℚ≥0) : ((q : ℝ≥0) : ℝ) = ((q : ℚ) : ℝ) := by
+    rw [NNReal.coe_nnratCast, Rat.cast_nnratCast]
   rw [hcast r, hcast s]
 
 /-- The coercion `ℚ≥0 → ℝ` is an isometry. -/
 theorem isometry_cast_real : Isometry ((↑) : ℚ≥0 → ℝ) := by
   have hcomp : ((↑) : ℚ≥0 → ℝ) = ((↑) : ℝ≥0 → ℝ) ∘ ((↑) : ℚ≥0 → ℝ≥0) := by
     ext q
-    exact (map_nnratCast NNReal.toRealHom q).symm
+    exact (NNReal.coe_nnratCast q).symm
   rw [hcomp]
   exact NNReal.isometry_coe.comp isometry_cast_nnreal
 

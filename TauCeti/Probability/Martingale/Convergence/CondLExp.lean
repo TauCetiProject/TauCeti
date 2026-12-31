@@ -11,9 +11,10 @@ public import Mathlib.Probability.Process.Filtration
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import Mathlib.Probability.Martingale.Convergence
+import Mathlib.Probability.Process.PartitionFiltration
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Semicontinuous
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation.Jensen
-import TauCeti.Probability.Process.PartitionFiltration
+import TauCeti.MeasureTheory.MeasurableSpace.Card
 
 /-!
 # Convex functions of conditional expectations along a filtration
@@ -36,7 +37,7 @@ divergences by finite observations.
 
 ## Main results
 
-* `TauCeti.MeasureTheory.ae_tendsto_condLExp`: Lévy's upward theorem for `condLExp`.
+* `TauCeti.MeasureTheory.tendsto_ae_condLExp`: Lévy's upward theorem for `condLExp`.
 * `ConvexOn.tendsto_lintegral_comp_condLExp`: convergence of `∫⁻ φ (E[X | ℱ n])`.
 * `TauCeti.MeasureTheory.exists_filtration_finite_tendsto_lintegral_comp_condLExp`: one filtration
   of finite σ-algebras for all convex functions.
@@ -62,7 +63,7 @@ namespace TauCeti.MeasureTheory
 
 /-- **Lévy's upward theorem** for `[0, ∞]`-valued functions: if `X` has a finite integral,
 `E[X | ℱ n]` converges almost everywhere to `E[X | ⨆ n, ℱ n]`. -/
-theorem ae_tendsto_condLExp (hX : AEMeasurable X P) (hXi : ∫⁻ ω, X ω ∂P ≠ ∞)
+theorem tendsto_ae_condLExp (hX : AEMeasurable X P) (hXi : ∫⁻ ω, X ω ∂P ≠ ∞)
     (ℱ : Filtration ℕ m₀) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ P⁻[X | ℱ n] ω) atTop (𝓝 (P⁻[X | ⨆ n, ℱ n] ω)) := by
   filter_upwards [tendsto_ae_condExp (μ := P) (ℱ := ℱ) fun ω ↦ (X ω).toReal,
@@ -90,7 +91,7 @@ theorem ConvexOn.tendsto_lintegral_comp_condLExp (hφ : ConvexOn ℝ≥0 s φ)
   calc ∫⁻ ω, φ (P⁻[X | ⨆ n, ℱ n] ω) ∂P
       ≤ ∫⁻ ω, liminf (fun n ↦ φ (P⁻[X | ℱ n] ω)) atTop ∂P := by
         refine lintegral_mono_ae ?_
-        filter_upwards [TauCeti.MeasureTheory.ae_tendsto_condLExp hX hXi ℱ, ae_all_iff.2 hmem,
+        filter_upwards [TauCeti.MeasureTheory.tendsto_ae_condLExp hX hXi ℱ, ae_all_iff.2 hmem,
           hφ.1.condLExp_mem hs hsup hX hXs] with ω hω hn hmem_sup
         exact (LowerSemicontinuousWithinAt.le_liminf (hlsc _ hmem_sup)).trans
           (liminf_le_liminf_of_le (tendsto_nhdsWithin_iff.2 ⟨hω, .of_forall hn⟩))
@@ -118,8 +119,8 @@ theorem exists_filtration_finite_tendsto_lintegral_comp_condLExp (hX : AEMeasura
   let 𝒢 := @ProbabilityTheory.countableFiltration Ω m _
   let ℱ : Filtration ℕ m₀ := ⟨𝒢, 𝒢.mono', fun n ↦ (𝒢.le n).trans hm⟩
   have hℱ : ⨆ n, ℱ n = m := @ProbabilityTheory.iSup_countableFiltration Ω m _
-  refine ⟨ℱ, fun n ↦ @ProbabilityTheory.finite_setOf_measurableSet_countableFiltration Ω m _ n,
-    fun s φ hφ hlsc hs hXs ↦ ?_⟩
+  refine ⟨ℱ, fun n ↦ MeasurableSpace.finite_measurableSet_generateFrom
+    (@MeasurableSpace.finite_countablePartition Ω m _ n), fun s φ hφ hlsc hs hXs ↦ ?_⟩
   have hlim : ∫⁻ ω, φ (P⁻[X | ⨆ n, ℱ n] ω) ∂P = ∫⁻ ω, φ (X ω) ∂P := by
     refine lintegral_congr_ae ?_
     have hY : P⁻[Y | m] = Y := condLExp_eq_self hm P (comap_measurable Y)
