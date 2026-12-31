@@ -29,7 +29,7 @@ local fibre dimensions before and after arbitrary base change.
 
 When `f` is locally of finite type, `f.fiberDimAt x` is a natural number
 (`AlgebraicGeometry.Scheme.Hom.exists_fiberDimAt_eq_natCast`), equal to `d` if `f` has pure relative
-dimension `d`. The fibres of `f` are then locally Noetherian. Thus `f.fiberDimAt x = 0`
+dimension `d` near `x`. The fibres of `f` are then locally Noetherian. Thus `f.fiberDimAt x = 0`
 exactly when `f.asFiber x` is isolated in its fibre. By Mathlib's
 `Scheme.Hom.quasiFiniteAt_iff_isOpen_singleton_asFiber`, this zero locus is the open
 quasi-finite locus of `f`. This gives the zero case of upper semicontinuity of fibre dimension
@@ -190,6 +190,23 @@ theorem fiberDimAt_eq_of_pureRelativeDimension (d : ℕ) (f : X ⟶ Y) [LocallyO
   exact TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_of_isPureDimensional
     (Y.residueField (f x))
     (TauCeti.AlgebraicGeometry.PureRelativeDimension.isPureDimensional_fiber f (f x)) _
+
+/-- If `f` is locally of finite type and of pure relative dimension `d` on an open neighbourhood of
+`x`, then its local fibre dimension at `x` is `d`. -/
+theorem fiberDimAt_eq_of_pureRelativeDimension_ι_comp {d : ℕ} (f : X ⟶ Y) {V : X.Opens}
+    [LocallyOfFiniteType (V.ι ≫ f)] [TauCeti.AlgebraicGeometry.PureRelativeDimension d (V.ι ≫ f)]
+    {x : X} (hx : x ∈ V) : f.fiberDimAt x = d :=
+  (fiberDimAt_comp_of_isOpenImmersion V.ι f ⟨x, hx⟩).symm.trans
+    ((V.ι ≫ f).fiberDimAt_eq_of_pureRelativeDimension d _)
+
+/-- A nonempty fibre of a morphism locally of finite type and of pure relative dimension `d` has
+dimension `d`. -/
+theorem topologicalKrullDim_fiber_eq_of_pureRelativeDimension (d : ℕ) (f : X ⟶ Y)
+    [LocallyOfFiniteType f] [TauCeti.AlgebraicGeometry.PureRelativeDimension d f] (y : Y)
+    [Nonempty (f.fiber y)] : topologicalKrullDim (f.fiber y) = d := by
+  rw [iSup_topologicalKrullDimAt]
+  simp_rw [f.topologicalKrullDimAt_fiber y, f.fiberDimAt_eq_of_pureRelativeDimension d]
+  exact ciSup_const
 
 /-- The local fibre dimension of a morphism locally of finite type is a natural number. -/
 theorem exists_fiberDimAt_eq_natCast (f : X ⟶ Y) [LocallyOfFiniteType f] (x : X) :

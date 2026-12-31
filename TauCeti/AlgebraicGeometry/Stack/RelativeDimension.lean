@@ -151,20 +151,14 @@ private theorem IsRelDimAt.baseChange
     ofSheafMap (Scheme.fppfTopology.yoneda.map g)
   -- The base change of `ψ` to `(T ×_Y X) ×_T B` is `W ×_T B`, a scheme `W'`.
   obtain ⟨W', a, h', L, H, hL, hLa, hLh⟩ := exists_scheme_twoFiberProduct e g
-  let E := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} π γ ψ
-  let E' := E.equivalenceOfIsEquivalence
-  have hE' := E'.isEquivalence_inv_app
-  let K : (ofScheme W').toSchPseudofunctor ⟶
-      twoFiberProduct.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} π γ) := L ≫ E'.inv
-  let κ : K ≫ E ≅ L := α_ _ _ _ ≪≫ whiskerLeftIso L E'.counit ≪≫ ρ_ L
+  let K := twoFiberProduct.pastingLift.{u + 1, u} π γ ψ L
   have hK (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (K.app S).toFunctor.IsEquivalence :=
     inferInstance
   have hKfst : K ≫ twoFiberProduct.fst.{u + 1, u} ψ _ =
       ofSheafMap (Scheme.fppfTopology.yoneda.map a) := by
     rw [← hLa]
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-      (whiskerLeftIso K (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm ≪≫
-        (α_ _ _ _).symm ≪≫ whiskerRightIso κ _)
+      (twoFiberProduct.pastingLiftCompFst.{u + 1, u} π γ ψ L)
   obtain ⟨z, hz₁, hz₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq ψ
     (twoFiberProduct.fst.{u + 1, u} π γ) (p := schemeEquivPointSet W w) (q := r)
     ((pointSetMap_schemeEquivPointSet ψ w).trans hw)
@@ -181,9 +175,8 @@ private theorem IsRelDimAt.baseChange
   · rw [← hLh]
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
       (α_ _ _ _ ≪≫ whiskerLeftIso _
-        (twoFiberProduct.pullbackLeftPullbackFstCompFst.{u + 1, u} y f γ) ≪≫ α_ _ _ _ ≪≫
-        whiskerLeftIso K (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} π γ ψ).symm ≪≫
-          (α_ _ _ _).symm ≪≫ whiskerRightIso κ _)
+        (twoFiberProduct.pullbackLeftPullbackFstCompFst.{u + 1, u} y f γ) ≪≫
+          twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} π γ ψ L)
   · rw [← pointSetMap_pointSetOfHom, ← pointSetMap_pointSetOfHom, hz₂]
   · rw [H.fiberDimAt_eq, hw']
 
@@ -375,7 +368,7 @@ theorem relDimAt_fst (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
       ofSheafMap (Scheme.fppfTopology.yoneda.map h) := by
     rw [← e]
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
-      whiskerLeftIso ψ (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+      whiskerLeftIso ψ (twoFiberProduct.pullbackRightPullbackFstCompFst.{u + 1, u} g f z))
   have h₁ := fiberDimAt_eq_relDimAt hf' hψ e w
   have h₂ := fiberDimAt_eq_relDimAt hf (hψ.comp_of_isEquivalence Q) hQ w
   rw [pointSetMap_pointSetOfHom]
@@ -415,28 +408,30 @@ private theorem exists_chart_comp {g : Y ⟶ Z} {V : Scheme.{u}}
         Nonempty (Ψ ≫ twoFiberProduct.snd.{u + 1, u} z (f ≫ g) ≅
           ψ' ≫ twoFiberProduct.snd.{u + 1, u} _ f) := by
   let q := twoFiberProduct.fst.{u + 1, u} g z
-  let E := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q f ψ
-  let E' := E.equivalenceOfIsEquivalence
-  have hE' := E'.isEquivalence_inv_app
-  let D := ψ' ≫ E'.inv
-  let κ : D ≫ E ≅ ψ' := α_ _ _ _ ≪≫ whiskerLeftIso ψ' E'.counit ≪≫ ρ_ ψ'
+  let D := twoFiberProduct.pastingLift.{u + 1, u} q f ψ ψ'
   let A := twoFiberProduct.pullbackLeftPullbackFstSwap.{u + 1, u} g z f
+  have hD : RepresentableProperty Spaces.IsEtaleSpace D :=
+    (representableProperty_comp_iff_of_isEquivalence
+      (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} q f ψ)).1
+        ((representableProperty_iff_of_iso
+          (twoFiberProduct.pastingLiftComp.{u + 1, u} q f ψ ψ')).2 hψ')
   refine ⟨(D ≫ twoFiberProduct.snd.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} q f)) ≫ A,
-    ((hψ'.comp_of_isEquivalence E'.inv).comp (hψ.baseChange_snd _)).comp_of_isEquivalence A,
-    ?_, ⟨?_⟩⟩
+    (hD.comp (hψ.baseChange_snd _)).comp_of_isEquivalence A, ?_, ⟨?_⟩⟩
   · refine .trans ?_ (ofSheafMap_yoneda_map_comp h' h).symm
     refine Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ?_
-    exact α_ _ _ _ ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso D
-      (whiskerLeftIso _
-        (twoFiberProduct.pullbackLeftPullbackFstSwapCompFst.{u + 1, u} g z f) ≪≫ (α_ _ _ _).symm ≪≫
-        whiskerRightIso (twoFiberProduct.iso.{u + 1, u} ψ _).symm _ ≪≫ α_ _ _ _ ≪≫
-          whiskerRightIso (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm _ ≪≫
-            α_ _ _ _) ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso κ _ ≪≫ (α_ _ _ _).symm ≪≫
-              eqToIso (congrArg (· ≫ _) e') ≪≫ whiskerLeftIso _ (eqToIso e)
-  · exact α_ _ _ _ ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso D
-      (whiskerLeftIso _ (twoFiberProduct.pullbackLeftPullbackFstSwapCompSnd.{u + 1, u} g z f) ≪≫
-        (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} q f ψ).symm) ≪≫
-          (α_ _ _ _).symm ≪≫ whiskerRightIso κ _
+    -- The projection of `D` to `Y ×_Z T` factors through `ψ` by the 2-cell of `V ×_{Y ×_Z T} _`.
+    let η : (D ≫ twoFiberProduct.snd.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} q f)) ≫
+        twoFiberProduct.fst.{u + 1, u} q f ≅ (ψ' ≫ twoFiberProduct.fst.{u + 1, u} _ f) ≫ ψ :=
+      α_ _ _ _ ≪≫ whiskerLeftIso D (twoFiberProduct.iso.{u + 1, u} ψ _).symm ≪≫
+        (α_ _ _ _).symm ≪≫
+          whiskerRightIso (twoFiberProduct.pastingLiftCompFst.{u + 1, u} q f ψ ψ') ψ
+    exact α_ _ _ _ ≪≫ whiskerLeftIso _
+      (twoFiberProduct.pullbackLeftPullbackFstSwapCompFst.{u + 1, u} g z f) ≪≫
+        (α_ _ _ _).symm ≪≫ whiskerRightIso η _ ≪≫ α_ _ _ _ ≪≫
+          eqToIso (congrArg (· ≫ _) e') ≪≫ whiskerLeftIso _ (eqToIso e)
+  · exact α_ _ _ _ ≪≫ whiskerLeftIso _
+      (twoFiberProduct.pullbackLeftPullbackFstSwapCompSnd.{u + 1, u} g z f) ≪≫
+        twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} q f ψ ψ'
 
 /-- **Relative dimension of a composite.** Let `f : X ⟶ Y` be smooth and `g : Y ⟶ Z` locally of
 finite type, both representable by algebraic spaces. Then the relative dimension of `f ≫ g` at `p`

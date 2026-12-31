@@ -59,7 +59,6 @@ the components through `x` (`PrimeSpectrum.topologicalKrullDimAt_le_iSup_ringKru
 The pointwise dimension formulas and fibre results are in `TauCeti.AlgebraicGeometry`.
 The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full names.
 
-* `topologicalKrullDimAt_spec_field`: the spectrum of a field has local dimension zero.
 * `topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField`: the point-closure bound
   for arbitrary schemes over a field.
 * `height_apply_le_of_locallyOfFiniteType_source`: the height of the image point is at most that
@@ -549,11 +548,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_resid
     (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) [IsIso (f.residueFieldMap x)] :
     Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) :=
   (f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x).trdeg_eq.symm
-
-/-- The spectrum of a field has local dimension zero. -/
-theorem topologicalKrullDimAt_spec_field (K : Type u) [Field K] (x : Spec (.of K)) :
-    topologicalKrullDimAt (Spec (.of K)) x = 0 :=
-  topologicalKrullDimAt_eq_zero_of_isOpen_singleton (isOpen_discrete _)
 
 open CategoryTheory.Limits Set Topology TopologicalSpace Order
 

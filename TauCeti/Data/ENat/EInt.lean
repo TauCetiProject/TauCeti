@@ -24,6 +24,8 @@ take values in `EInt = WithBot (WithTop ℤ)`. This file embeds the first type i
 * `ENat.WithBot.coe_add_intCast_natCast`: adding a natural number commutes with the coercion of
   `ℤ ∪ {∞}` to the extended integers.
 * `ENat.WithBot.toEInt_iSup`: it preserves suprema.
+* `WithBotTop.coe_add`, `WithBotTop.coe_zero`: the coercion to `WithBotTop ι` preserves sums and
+  zero.
 * `WithBotTop.add_intCast_neg_cancel_right`: adding an integer can be undone.
 * `WithBotTop.iSup_add_intCast`: adding an integer preserves suprema of extended integers.
 -/
@@ -32,11 +34,18 @@ public section
 
 namespace WithBotTop
 
+/-- The coercion `ι → WithBotTop ι` preserves sums. -/
+@[simp]
+theorem coe_add {ι : Type*} [Add ι] (a b : ι) : ((a + b : ι) : WithBotTop ι) = a + b := (rfl)
+
+/-- The coercion `ι → WithBotTop ι` preserves zero. -/
+@[simp]
+theorem coe_zero {ι : Type*} [Zero ι] : ((0 : ι) : WithBotTop ι) = 0 := (rfl)
+
 /-- Adding an integer to an extended integer and subtracting it again. -/
 theorem add_intCast_neg_cancel_right (e : EInt) (n : ℤ) :
     e + (n : EInt) + ((-n : ℤ) : EInt) = e := by
-  have h : (n : EInt) + ((-n : ℤ) : EInt) = 0 := congrArg WithBotTop.coe (add_neg_cancel n)
-  rw [add_assoc, h, add_zero]
+  rw [add_assoc, ← coe_add, add_neg_cancel, coe_zero, add_zero]
 
 /-- Adding an integer preserves suprema of extended integers. -/
 theorem iSup_add_intCast {ι : Sort*} (e : ι → EInt) (n : ℤ) :

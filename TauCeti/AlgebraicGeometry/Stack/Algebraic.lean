@@ -48,8 +48,6 @@ No separation or quasi-compactness condition is imposed on the diagonal.
   `j : W ⟶ T` of schemes is smooth if `j ≫ q = i ≫ α` for a monomorphism `q : T ⟶ F`, a smooth
   morphism of schemes `i` and a morphism `α` to `F` that is representable by algebraic spaces and
   smooth.
-* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_smoothAtlas`: a pseudofunctor
-  representable by an algebraic space has a smooth atlas.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack`: algebraic stacks.
 * the condition on the diagonal says that the morphisms from schemes are representable by
   algebraic spaces:
@@ -229,16 +227,6 @@ theorem Spaces.EtaleAtlas.smoothAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u
   have : MorphismProperty.ContainsIdentities @Smooth.{u} := ⟨fun _ ↦ inferInstance⟩
   (StackInGroupoids.smoothAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
     ⟨.of_etale ha.etale, ha.surjectiveOnPoints⟩
-
-/-- A pseudofunctor representable by an algebraic space has a smooth atlas, given by an étale atlas
-of the algebraic space. -/
-theorem IsRepresentableBySpace.exists_smoothAtlas {P : SchPseudofunctor.{u}}
-    (hP : IsRepresentableBySpace P) :
-    ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ P),
-      SmoothAtlas a := by
-  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff P).1 hP
-  obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
-  exact ⟨U, _, (Spaces.EtaleAtlas.smoothAtlas (a := ⟨a⟩) ha).comp_of_isEquivalence φ⟩
 
 /-- A stack in groupoids `X` over schemes is an *algebraic stack* if its diagonal is representable
 by algebraic spaces and it admits a smooth atlas, that is, a smooth surjective morphism `U ⟶ X` from

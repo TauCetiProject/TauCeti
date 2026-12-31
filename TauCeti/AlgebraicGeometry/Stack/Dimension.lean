@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Stack.RelativeDimension
 public import TauCeti.Data.ENat.EInt
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 
@@ -196,8 +195,8 @@ theorem dimAt_of_smoothOfRelativeDimension {K : Type u} [Field K] (n : ℕ) (h :
     (dimAt (ofScheme U).toSchPseudofunctor (schemeEquivPointSet U u) : EInt) = (n : ℤ) := by
   have : Smooth h := SmoothOfRelativeDimension.smooth n h
   have : IsLocallyNoetherian U := LocallyOfFiniteType.isLocallyNoetherian h
-  rw [dimAt_ofScheme, h.topologicalKrullDimAt_eq_add_fiberDimAt, topologicalKrullDimAt_spec_field,
-    h.fiberDimAt_eq_of_smoothOfRelativeDimension n, zero_add, toEInt_natCast]
+  rw [dimAt_ofScheme, ← h.fiberDimAt_eq_topologicalKrullDimAt_of_subsingleton,
+    h.fiberDimAt_eq_of_smoothOfRelativeDimension n, toEInt_natCast]
 
 /-- **Dimension along a smooth morphism.** Let `f : X ⟶ Y` be smooth and representable by algebraic
 spaces, let `b : h_V ⟶ Y` be smooth with `V` locally Noetherian, and let `v : V` and `p ∈ |X|` have

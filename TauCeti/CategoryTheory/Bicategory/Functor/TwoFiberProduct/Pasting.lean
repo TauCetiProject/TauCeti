@@ -8,12 +8,14 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 
 /-!
-# Pasting 2-fibre products on the left
+# Pasting 2-fibre products
 
 Let `α : F ⟶ H`, `β : G ⟶ H` and `γ : K ⟶ F` be strong transformations of category-valued
 pseudofunctors. The pasting law `twoFiberProduct.pullbackRightPullbackFst` compares
 `twoFiberProduct γ (fst α β)` with `twoFiberProduct (γ ≫ α) β`. This file gives the versions in
-which the 2-fibre product of `α` and `β` is the left factor, and compares their projections.
+which the 2-fibre product of `α` and `β` is the left factor, and compares their projections. It also
+lifts maps into `twoFiberProduct (γ ≫ α) β` along the pasting equivalence, and compares the
+projections of the lift with those of the original map.
 
 ## Main declarations
 
@@ -21,6 +23,9 @@ which the 2-fibre product of `α` and `β` is the left factor, and compares thei
   `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
 * `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackFstSwap`: the comparison
   `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct β (γ ≫ α)`, whose components are equivalences.
+* `TauCeti.Stack.twoFiberProduct.pastingLift`: the lift of a map into `twoFiberProduct (γ ≫ α) β` to
+  `twoFiberProduct γ (fst α β)`, with `pastingLiftComp`, `pastingLiftCompFst` and
+  `pastingLiftCompSndCompSnd`.
 -/
 
 public section
@@ -44,7 +49,7 @@ def pullbackLeftPullbackFst : twoFiberProduct (fst α β) γ ⟶ twoFiberProduct
 /-- The first projection after `pullbackLeftPullbackFst` is the projection to `K`. -/
 def pullbackLeftPullbackFstCompFst :
     pullbackLeftPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ snd (fst α β) γ :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (liftCompFst _ _ _ _ _) ≪≫ swapCompFst _ γ
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (pullbackRightPullbackFstCompFst α β γ) ≪≫ swapCompFst _ γ
 
 /-- The second projection after `pullbackLeftPullbackFst` is the composite of the projections
 `twoFiberProduct (fst α β) γ ⟶ twoFiberProduct α β ⟶ G`. -/
@@ -79,6 +84,43 @@ instance isEquivalence_pullbackLeftPullbackFstSwap_app (X : LocallyDiscrete Cᵒ
     ((pullbackLeftPullbackFstSwap α β γ).app X).toFunctor.IsEquivalence := by
   rw [pullbackLeftPullbackFstSwap]
   infer_instance
+
+section pastingLift
+
+variable {M : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
+  (L : M ⟶ twoFiberProduct (γ ≫ α) β)
+
+/-- The lift of a map `L : M ⟶ K ×_H G` to `K ×_F (F ×_H G)`: the composite of `L` with an inverse
+of the pasting equivalence `pullbackRightPullbackFst`. -/
+noncomputable def pastingLift : M ⟶ twoFiberProduct γ (fst α β) :=
+  L ≫ (pullbackRightPullbackFst α β γ).equivalenceOfIsEquivalence.inv
+
+/-- The lift `pastingLift` followed by the pasting equivalence is the original map. -/
+noncomputable def pastingLiftComp : pastingLift α β γ L ≫ pullbackRightPullbackFst α β γ ≅ L :=
+  -- The counit concerns `(pullbackRightPullbackFst α β γ).equivalenceOfIsEquivalence.hom`, which is
+  -- `pullbackRightPullbackFst α β γ` by definition (`equivalenceOfIsEquivalence_hom`).
+  α_ _ _ _ ≪≫
+    whiskerLeftIso L (pullbackRightPullbackFst α β γ).equivalenceOfIsEquivalence.counit ≪≫ ρ_ L
+
+/-- The first projection of the lift is that of the original map. -/
+noncomputable def pastingLiftCompFst :
+    pastingLift α β γ L ≫ fst γ (fst α β) ≅ L ≫ fst (γ ≫ α) β :=
+  whiskerLeftIso _ (pullbackRightPullbackFstCompFst α β γ).symm ≪≫ (α_ _ _ _).symm ≪≫
+    whiskerRightIso (pastingLiftComp α β γ L) _
+
+/-- The projection of the lift to `G` is the second projection of the original map. -/
+noncomputable def pastingLiftCompSndCompSnd :
+    (pastingLift α β γ L ≫ snd γ (fst α β)) ≫ snd α β ≅ L ≫ snd (γ ≫ α) β :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (pullbackRightPullbackFstCompSnd α β γ).symm ≪≫ (α_ _ _ _).symm ≪≫
+    whiskerRightIso (pastingLiftComp α β γ L) _
+
+instance isEquivalence_pastingLift_app (X : LocallyDiscrete Cᵒᵖ)
+    [(L.app X).toFunctor.IsEquivalence] :
+    ((pastingLift α β γ L).app X).toFunctor.IsEquivalence := by
+  rw [pastingLift]
+  infer_instance
+
+end pastingLift
 
 end TauCeti.Stack.twoFiberProduct
 
