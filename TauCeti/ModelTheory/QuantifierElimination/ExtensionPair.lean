@@ -37,13 +37,11 @@ and realize the type of the new element over the image of the partial isomorphis
 The extension-pair criteria follow leanprover-community/mathlib4#41115 (Yagiz Kaan Aydogdu,
 Yusuf Demir, Salih Erdem Kocak; advised by Ayhan Günaydın and Metin Ersin Arıcan), formalizing
 the implication from condition (2) to condition (1) in van den Dries and Henson, *Model Theory*,
-Theorem 7.11. The forward witness-transfer argument adapts the pattern originally used in
-`FirstOrder.Language.Theory.hasQuantifierElimination_of_isSaturated_extend` (in
-`TauCeti.ModelTheory.QuantifierElimination.Saturated`, which now derives from
-`hasQuantifierElimination_of_isElementaryExtensionPairFG`), and the converse adapts the
-type-realization argument of
-`FirstOrder.Language.Theory.HasQuantifierElimination.exists_comp_inclusion_eq` in the same
-module.
+Theorem 7.11. The finitely generated criterion yields the saturated extension test
+`FirstOrder.Language.Theory.hasQuantifierElimination_of_isSaturated_extend` in
+`TauCeti.ModelTheory.QuantifierElimination.Saturated`. The converse adapts the type-realization
+argument of `FirstOrder.Language.Theory.HasQuantifierElimination.exists_comp_inclusion_eq` in
+`TauCeti.ModelTheory.QuantifierElimination.Saturated`.
 -/
 
 public section

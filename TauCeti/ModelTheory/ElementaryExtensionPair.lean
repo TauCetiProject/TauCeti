@@ -39,9 +39,11 @@ open PartialEquiv
 
 variable {L : Language.{u, v}}
 
-/-- A pair `(M, N)` of `L`-structures has the elementary extension-pair property for a family `E`
-of partial equivalences if every `f : E M N` extends, after passing to an elementary extension
-`e : N ↪ₑ[L] N'`, to some `g : E M N'` with any prescribed element `a : M` in its domain. -/
+/-- A pair `(M, N)` of `L`-structures has the elementary extension-pair property for a type
+family `E` equipped with underlying partial equivalences `toPartialEquiv` if, for every
+`f : E M N` and every `a : M`, there exist an elementary extension `e : N ↪ₑ[L] N'` and
+`g : E M N'` whose underlying partial equivalence `toPartialEquiv g` has `a` in its domain and
+extends `toPartialEquiv f` along `e`. -/
 def IsElementaryExtensionPairFor (L : Language.{u, v})
     (E : (M : Type m) → (N : Type n) → [L.Structure M] → [L.Structure N] → Type r)
     (toPartialEquiv :
