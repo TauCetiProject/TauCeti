@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Topology.Algebra.Field
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Separation.Basic
 import Mathlib.Topology.Algebra.Polynomial
 
@@ -21,11 +22,16 @@ a neighbourhood containing no root of the polynomial other than (possibly) `x` i
 Over a topological field, it follows that if `p ≠ 0` vanishes at `x` and `q` does not, the
 quotient `p / q` tends to `0` at `x` without reaching it, away from `x`
 (`Polynomial.tendsto_eval_div_eval_nhdsNE`).
+
+On a real interval `[a, b]` with `a < b`, the points where a nonzero polynomial does not vanish are
+dense (`Polynomial.dense_setOf_eval_ne_zero_Icc`), so an inequality between continuous functions
+that holds off the roots of the polynomial holds on all of `[a, b]`
+(`Polynomial.le_of_forall_eval_ne_zero_le_Icc`).
 -/
 
 public section
 
-open Filter Topology
+open Filter Set Topology
 
 namespace Polynomial
 
@@ -63,5 +69,34 @@ theorem tendsto_eval_div_eval_nhdsNE {K : Type*} [Field K] [TopologicalSpace K]
       (q.continuous.continuousAt.eventually_ne hqx).filter_mono nhdsWithin_le_nhds]
       with z hpz hqz
     exact div_ne_zero hpz hqz
+
+section Icc
+
+variable {a b : ℝ}
+
+/-- For `a < b`, the points of `[a, b]` at which a nonzero real polynomial does not vanish are dense
+in `[a, b]`. -/
+theorem dense_setOf_eval_ne_zero_Icc (c : ℝ[X]) (hc : c ≠ 0) (hab : a < b) :
+    Dense {x : Icc a b | c.eval (x : ℝ) ≠ 0} := by
+  have : Nontrivial (Icc a b) :=
+    ⟨⟨a, left_mem_Icc.2 hab.le⟩, ⟨b, right_mem_Icc.2 hab.le⟩, by simp [hab.ne]⟩
+  have hfin : {x : Icc a b | c.eval (x : ℝ) = 0}.Finite :=
+    (c.rootSet_finite ℝ).preimage Subtype.val_injective.injOn |>.subset fun x hx ↦ by
+      simp_all [mem_rootSet]
+  convert dense_univ.sdiff_finite hfin using 1
+  ext
+  simp
+
+/-- Off the zeros of a nonzero real polynomial `c`, an inequality between continuous functions on
+`[a, b]`, `a < b`, extends to all of `[a, b]`. -/
+theorem le_of_forall_eval_ne_zero_le_Icc (c : ℝ[X]) (hc : c ≠ 0) (hab : a < b)
+    {u v : Icc a b → ℝ} (hu : Continuous u) (hv : Continuous v)
+    (h : ∀ x : Icc a b, c.eval (x : ℝ) ≠ 0 → u x ≤ v x) (x : Icc a b) : u x ≤ v x := by
+  have hsub : closure {x : Icc a b | c.eval (x : ℝ) ≠ 0} ⊆ {x | u x ≤ v x} :=
+    (isClosed_le hu hv).closure_subset_iff.mpr h
+  rw [(c.dense_setOf_eval_ne_zero_Icc hc hab).closure_eq] at hsub
+  exact hsub (mem_univ x)
+
+end Icc
 
 end Polynomial
