@@ -769,7 +769,7 @@ section RightInverse
 
 open MeasureTheory CylinderSobolev
 open StripSobolev (stripMeasure memLp_uncurry_gluedCoeff aestronglyMeasurable_uncurry_gluedCoeff
-  uncurry_gluedCoeff_of_neg uncurry_gluedCoeff_of_nonneg gluedStabilizer)
+  gluedStabilizer)
 open scoped ENNReal Topology
 
 variable {Ju Jv : ℝ × ℝ → V → V →L[ℝ] V} {Ksu Ktu Ksv Ktv : ℝ × ℝ → V → ℝ}

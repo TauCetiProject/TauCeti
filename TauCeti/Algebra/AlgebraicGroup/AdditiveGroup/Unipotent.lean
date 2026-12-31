@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.Algebra.Bialgebra.Primitive
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The additive group is unipotent
@@ -38,13 +40,16 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
 ## Main definitions
 
 * `TauCeti.AdditiveGroup.monomialBasis`: the monomials `xⁿ` as a basis of `R[x]`, with
-  `TauCeti.AdditiveGroup.coeff` its coordinate functionals.
+  `TauCeti.AdditiveGroup.coeff` its coordinate functionals, which commute with base change
+  (`TauCeti.AdditiveGroup.coeff_gaScalarTensorBialgEquiv_tmul`).
 * `TauCeti.AdditiveGroup.coactComponent`: the `n`-th divided-power component `Nₙ` of the coaction
   of an `R[x]`-comodule, and `TauCeti.AdditiveGroup.coactDecomposition` the family of all of them.
 * `TauCeti.AdditiveGroup.coactFiltration`: the divided-power filtration of an `R[x]`-comodule.
 
 ## Main results
 
+* `BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero`: a homomorphism `𝔾ₐ → G` is
+  trivial exactly when all its coefficients in positive degrees vanish.
 * `TauCeti.AdditiveGroup.coactComponent_coactComponent`: the divided-power components compose by
   the binomial rule `Nᵢ ∘ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`.
 * `TauCeti.AdditiveGroup.exists_coactFiltration_eq_top`: the filtration of a finitely generated
@@ -140,6 +145,50 @@ in `a * b` is the sum of the products of the coefficient of `xⁱ` in `a` with t
 theorem coeff_mul (n : ℕ) (a b : SymmetricAlgebra R R) :
     coeff R n (a * b) = ∑ ij ∈ Finset.antidiagonal n, coeff R ij.fst a * coeff R ij.snd b := by
   simp_rw [← coeff_equivPolynomial, map_mul, Polynomial.coeff_mul]
+
+/-- **The coefficient functionals commute with base change**: under the identification of
+`K ⊗[R] O(𝔾ₐ)` with the coordinate algebra of `𝔾ₐ` over `K`, the `n`-th coefficient of `c ⊗ a` is
+`c` times the image in `K` of the `n`-th coefficient of `a`. -/
+@[simp]
+theorem coeff_gaScalarTensorBialgEquiv_tmul {K : Type*} [CommSemiring K] [Algebra R K] (n : ℕ)
+    (c : K) (a : SymmetricAlgebra R R) :
+    coeff K n (gaScalarTensorBialgEquiv (k := R) (K := K) (c ⊗ₜ a)) =
+      c * algebraMap R K (coeff R n a) := by
+  have h := Module.Basis.repr_map_eq_of_map_basis ((monomialBasis R).baseChange K) (monomialBasis K)
+    (gaScalarTensorBialgEquiv (k := R) (K := K)) (fun m ↦ ?_) (c ⊗ₜ a)
+  · rw [coeff_eq_coord, coeff_eq_coord, Basis.coord_apply, Basis.coord_apply, h,
+      Basis.baseChange_repr_tmul, Algebra.smul_def, mul_comm]
+  · rw [Basis.baseChange_apply, monomialBasis_apply R, ← one_pow (M := K) m,
+      ← Algebra.TensorProduct.tmul_pow, map_pow, gaScalarTensorBialgEquiv_tmul_ι, map_one, one_smul,
+      monomialBasis_apply]
+
+/-- The coefficients of a constant. -/
+@[simp]
+theorem coeff_algebraMap (n : ℕ) (r : R) :
+    coeff R n (algebraMap R (SymmetricAlgebra R R) r) = if n = 0 then r else 0 := by
+  rw [← coeff_equivPolynomial, AlgEquiv.commutes, Polynomial.algebraMap_eq, Polynomial.coeff_C]
+
+/-- The coefficients of the constant `1`. -/
+@[simp]
+theorem coeff_one (n : ℕ) : coeff R n 1 = if n = 0 then 1 else 0 := by
+  rw [← map_one (algebraMap R (SymmetricAlgebra R R)), coeff_algebraMap]
+
+variable {R} in
+/-- A homomorphism `𝔾ₐ → G` is trivial exactly when all its coefficients in positive degrees
+vanish. -/
+theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero {H : Type*}
+    [Semiring H] [Bialgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R} :
+    x = (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H) ↔
+      ∀ n ≠ 0, ∀ a, coeff R n (x a) = 0 := by
+  refine ⟨fun h n hn a ↦ ?_, fun h ↦ BialgHom.ext fun a ↦ equivPolynomial.injective ?_⟩
+  · rw [h, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply,
+      coeff_algebraMap, ite_eq_right hn]
+  · ext n
+    rw [coeff_equivPolynomial, coeff_equivPolynomial, BialgHom.comp_apply,
+      Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply, coeff_algebraMap]
+    split_ifs with hn
+    · rw [hn, coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
+    · exact h n hn a
 
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th
@@ -336,8 +385,7 @@ theorem mem_coactFiltration_zero_iff {v : V} :
       fun _ => TensorProduct.zero_tmul _ _]
     rw [coactDecomposition_apply, coactComponent_zero, LinearMap.id_apply, pow_zero]
   · rw [coactComponent_apply, hv, _root_.LinearMap.tensorComponent_tmul,
-      ← pow_zero (ι R R 1 : SymmetricAlgebra R R), coeff_pow, ite_eq_right (by omega),
-      zero_smul]
+      coeff_one, ite_eq_right (by omega), zero_smul]
 
 /-- **Kolchin's theorem for `𝔾ₐ`**: every nonzero vector of a comodule over the coordinate
 algebra of the additive group produces a nonzero fixed vector, over an arbitrary base and with no

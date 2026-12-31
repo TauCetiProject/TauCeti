@@ -111,6 +111,15 @@ theorem sub_mem_of_homotopy (hK : K.IsGradedMinimal) (hL : L.IsGradedMinimal) {f
   exact add_mem (Submodule.map_mem_smul_top _ (h.hom (c.next i) i).hom (hK i (c.next i) x))
     (hL (c.prev i) i ((h.hom i (c.prev i)).hom x))
 
+/-- A self-map homotopic to the identity on a minimal complex is an isomorphism at each
+term bounded below in internal degree. -/
+theorem isIso_f_of_homotopy_id (hK : K.IsGradedMinimal) {i : ι} {b : ℤ}
+    (hb : ∀ p < b, (K.X i).grading.piece p = ⊥) {f : K ⟶ K}
+    (h : Homotopy f (𝟙 K)) : IsIso (f.f i) :=
+  isIso_of_sub_id_mem_positive_smul_top hb fun x ↦ by
+    simpa only [positivePart_eq_iSup, id_f, GradedModuleCat.hom_id, LinearMap.id_apply] using
+      hK.sub_mem_of_homotopy hK h i x
+
 /-- A self-map homotopic to the identity on a minimal complex is an isomorphism if each term
 is bounded below in internal degree. -/
 theorem isIso_of_homotopy_id (hK : K.IsGradedMinimal)
@@ -120,9 +129,7 @@ theorem isIso_of_homotopy_id (hK : K.IsGradedMinimal)
   -- graded form using the lower bound instead of the Jacobson radical.
   have (i : ι) : IsIso (f.f i) := by
     obtain ⟨b, hb⟩ := hb i
-    exact isIso_of_sub_id_mem_positive_smul_top hb fun x ↦ by
-      simpa only [positivePart_eq_iSup, id_f, GradedModuleCat.hom_id, LinearMap.id_apply] using
-        hK.sub_mem_of_homotopy hK h i x
+    exact hK.isIso_f_of_homotopy_id hb h
   exact Hom.isIso_of_components f
 
 /-- **Uniqueness of minimal complexes.** A homotopy equivalence between minimal complexes of graded

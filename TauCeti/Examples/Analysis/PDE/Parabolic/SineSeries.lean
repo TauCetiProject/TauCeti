@@ -255,17 +255,19 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_sinSeries (hT : 0 < T) :
       Tendsto (fun t => energyFormH1 (fun _ => 1) 0 0 (u t : W1p volume (intervalDomain 0 π) 2)
         (u t : W1p volume (intervalDomain 0 π) 2)) (𝓝[>] 0 ⊓ ae volume) atTop := by
   have hell : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
-      UniformlyEllipticOn (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))
+      IsUniformlyEllipticAE volume (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1)))
         ((fun _ _ => 1 : ℝ → EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ) t) 1 1 :=
-    ae_of_all _ fun _ => uniformlyEllipticOn_const_one_one _
+    ae_of_all _ fun _ => (uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE_of_ae_isSymm
+      (ae_of_all _ fun _ => Matrix.isSymm_one)
+      (intervalDomain 0 π).isOpen.measurableSet.nullMeasurableSet
   have hb : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
-      ∀ x ∈ (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1))),
+      ∀ᵐ x ∂volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1))),
         ‖(0 : ℝ → EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)) t x‖ ≤ 0 :=
-    ae_of_all _ fun _ _ _ => by simp
+    ae_of_all _ fun _ => ae_of_all _ fun _ => by simp
   have hc : ∀ᵐ t ∂volume.restrict (Ioo 0 T),
-      ∀ x ∈ (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1))),
+      ∀ᵐ x ∂volume.restrict (intervalDomain 0 π : Set (EuclideanSpace ℝ (Fin 1))),
         ‖(0 : ℝ → EuclideanSpace ℝ (Fin 1) → ℝ) t x‖ ≤ 0 :=
-    ae_of_all _ fun _ _ _ => by simp
+    ae_of_all _ fun _ => ae_of_all _ fun _ => by simp
   -- `have` then `obtain`: destructuring the application directly times out in elaboration.
   have h := exists_hasWeakLineDerivOn_gelfandDual_energyFormH1 (mu := volume)
     (Omega := intervalDomain 0 π) hT aestronglyMeasurable_const aestronglyMeasurable_const

@@ -49,7 +49,7 @@ not a positive loop.
   orbit of `y` exactly when it contains `y`.
 * `TauCeti.HopfAlgebra.exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit`: a point of
   the orbit of `x` over a nonzero algebra is of the form `g x` over some field.
-* `TauCeti.HopfAlgebra.exists_field_mapValue_mem_doubleCoset_of_mem_positiveLoopOrbit`: if the
+* `TauCeti.HopfAlgebra.exists_field_extendLoop_mem_doubleCoset_of_mem_positiveLoopOrbit`: if the
   orbits of `x` and `y` have a common point over a nonzero algebra, then `x` and `y` lie in the same
   double coset for the positive loops over some field.
 * `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_obj_baseRing_iff_of_geometricallyConnected`: the
@@ -94,7 +94,7 @@ theorem positiveLoopPerm_constPt_loopGrassmannianClass_eq_iff (x : WithConv (H �
       g⁻¹ * g' ∈ positiveLoopStabilizer x A := by
   let i : WithConv (H →ₐ[k] A⟦X⟧) →* WithConv (H →ₐ[k] A⸨X⸩) :=
     AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-  let y := AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x
+  let y := extendLoop A x
   have h (g) : positiveLoopPerm k H (op (op A)) g (constPt (loopGrassmannianClass x) A) =
       loopGrassmannianClass (i g * y) := by
     rw [constPt_loopGrassmannianClass]
@@ -158,8 +158,7 @@ theorem constPt_loopGrassmannianClass_mem_positiveLoopOrbit (x : WithConv (H →
 the class of `y` lies in the orbit of `x`. -/
 theorem loopGrassmannianProjection_app_mem_positiveLoopOrbit {x : WithConv (H →ₐ[k] k⸨X⸩)}
     {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} {y : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)}
-    (hy : y ∈ DoubleCoset.doubleCoset
-      (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) x)
+    (hy : y ∈ DoubleCoset.doubleCoset (extendLoop A.unop.unop x)
       (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k :
         A.unop.unop⟦X⟧ →ₐ[k] A.unop.unop⸨X⸩)).range
       (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k :
@@ -167,9 +166,8 @@ theorem loopGrassmannianProjection_app_mem_positiveLoopOrbit {x : WithConv (H �
     (loopGrassmannianProjection k H).app A (ULift.up y) ∈ (positiveLoopOrbit x).obj A := by
   obtain ⟨_, ⟨g, rfl⟩, _, ⟨g', rfl⟩, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hy
   have h : (loopGrassmannianProjection k H).app A (ULift.up
-      (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g *
-        AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) x)) ∈
-      (positiveLoopOrbit x).obj A := by
+      (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * extendLoop A.unop.unop x)) ∈
+        (positiveLoopOrbit x).obj A := by
     have h := positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A g
     rw [constPt_loopGrassmannianClass, loopGrassmannianClass_def] at h
     rwa [← positiveLoopPerm_loopGrassmannianProjection_app]
@@ -247,14 +245,13 @@ theorem exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit
 /-- **Loops whose orbits have a common point.** If the orbits of the loops `x` and `y` over `k` have
 a common point over a nonzero algebra `A`, then over some field `K` over `A` the loop `y` lies in
 the double coset `L⁺G(K) x L⁺G(K)`. -/
-theorem exists_field_mapValue_mem_doubleCoset_of_mem_positiveLoopOrbit
+theorem exists_field_extendLoop_mem_doubleCoset_of_mem_positiveLoopOrbit
     {x y : WithConv (H →ₐ[k] k⸨X⸩)} {A : CommAlgCat.{u} k} [Nontrivial A]
     {z : (loopGrassmannian k H).obj.obj (op (op A))}
     (hx : z ∈ (positiveLoopOrbit x).obj (op (op A)))
     (hy : z ∈ (positiveLoopOrbit y).obj (op (op A))) :
     ∃ (K : Type u) (_ : Field K) (_ : Algebra k K) (_ : A ⟶ .of k K),
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k K)) y ∈ DoubleCoset.doubleCoset
-        (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k K)) x)
+      extendLoop K y ∈ DoubleCoset.doubleCoset (extendLoop K x)
         (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k : K⟦X⟧ →ₐ[k] K⸨X⸩)).range
         (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k : K⟦X⟧ →ₐ[k] K⸨X⸩)).range := by
   obtain ⟨K, _, _, f, g, hg⟩ := exists_field_map_eq_positiveLoopPerm_of_mem_positiveLoopOrbit hx

@@ -10,8 +10,10 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Restrict.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Tangent
 
 /-!
 # Laplace-type operators on smooth functions
@@ -39,6 +41,8 @@ is `h ↦ h Δf + 2 ⟪grad f, grad h⟫` and that its double commutators are mu
   real-linear map to `C^∞(M)`.
 * `TauCeti.smoothGradient I M`: the gradient of smooth functions for a smooth metric, as a
   real-linear map to smooth vector fields.
+* `TauCeti.compactlySupportedGradient f hf`: the gradient of a compactly supported smooth function,
+  as a compactly supported smooth vector field.
 * `TauCeti.smoothLaplaceBeltrami I M`: the Laplace–Beltrami operator of a smooth metric as a
   real-linear endomorphism of `C^∞(M)`, equal to `smoothDivergence I M ∘ₗ smoothGradient I M`.
 * `TauCeti.IsLaplaceType D c`: `D` is of Laplace type with constant `c`.
@@ -242,6 +246,29 @@ theorem coe_smoothGradient (f : C^∞⟮I, M; ℝ⟯) : ⇑(smoothGradient I M f
 
 theorem smoothGradient_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
     smoothGradient I M f x = mgradient I f x :=
+  (rfl)
+
+/-- The gradient of a compactly supported smooth function is compactly supported. -/
+theorem smoothGradient_mem_compactlySupported {f : C^∞⟮I, M; ℝ⟯} (hf : HasCompactSupport f) :
+    smoothGradient I M f ∈
+      ContMDiffSection.compactlySupported I E ∞ (TangentSpace I : M → Type _) := by
+  rw [ContMDiffSection.mem_compactlySupported_iff_hasCompactSupport, coe_smoothGradient]
+  exact hf.mgradient I
+
+/-- The gradient of a compactly supported smooth function, as a compactly supported smooth vector
+field. -/
+def compactlySupportedGradient (f : C^∞⟮I, M; ℝ⟯) (hf : HasCompactSupport f) :
+    ContMDiffSection.compactlySupported I E ∞ (TangentSpace I : M → Type _) :=
+  ⟨smoothGradient I M f, smoothGradient_mem_compactlySupported hf⟩
+
+@[simp]
+theorem coe_compactlySupportedGradient (f : C^∞⟮I, M; ℝ⟯) (hf : HasCompactSupport f) :
+    (compactlySupportedGradient f hf : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) =
+      smoothGradient I M f :=
+  (rfl)
+
+theorem compactlySupportedGradient_apply (f : C^∞⟮I, M; ℝ⟯) (hf : HasCompactSupport f) (x : M) :
+    (compactlySupportedGradient f hf).val x = mgradient I f x :=
   (rfl)
 
 variable (I M) in

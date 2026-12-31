@@ -79,6 +79,15 @@ theorem mem_gradedObj_piece_iff {M : GradedModuleCat.{v} (OddPrimeSteenrodAlgebr
       v ∈ SingerModule.grading (fun d ↦ (M.grading.piece d).toAddSubgroup) d :=
   Iff.rfl
 
+/-- A subobject of the Singer construction of a graded module is homogeneous if and only if it is
+homogeneous for the grading `TauCeti.SingerModule.grading`. -/
+theorem isHomogeneous_gradedObj_iff {M : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)}
+    {P : Type*} [SetLike P (SingerModule M)] (U : P) :
+    DirectSum.SetLike.IsHomogeneous (M := gradedObj M) (gradedObj M).grading.piece U ↔
+      DirectSum.SetLike.IsHomogeneous
+        (SingerModule.grading fun d ↦ (M.grading.piece d).toAddSubgroup) U :=
+  isHomogeneous_gradedModuleOfOperations_iff _ _ _ U
+
 /-- The element `t_r ⊗ a` has degree `d` if and only if `a` has degree `d - 1 - r`. -/
 @[simp]
 theorem single_mem_gradedObj_piece_iff

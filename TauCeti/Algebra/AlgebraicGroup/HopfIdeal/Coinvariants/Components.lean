@@ -89,8 +89,7 @@ noncomputable def componentCoinvariantsIso [IsAlgClosed k] (H : FiniteTypeCommHo
     (componentCoordinateHom H) (kernelHopfIdeal_componentCoordinateHom H).le
   have hff := (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective
     (componentCoordinateHom H)).mpr (componentCoordinateHom_injective H)
-  have hbij := CommHopfAlgCat.bijective_liftCoinvariants_of_faithfullyFlat
-    (isNormal_identityComponentHopfIdeal H) (componentCoordinateHom H) hff
+  have hbij := (componentCoordinateHom H).bijective_liftCoinvariants_of_faithfullyFlat hff
     (kernelHopfIdeal_componentCoordinateHom H)
   let _ : IsIso f := (ConcreteCategory.isIso_iff_bijective f).mpr hbij
   exact asIso f

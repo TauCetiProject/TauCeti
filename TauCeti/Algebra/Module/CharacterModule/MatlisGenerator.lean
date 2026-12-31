@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.LocalRing.Socle
 
 import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 
 /-!
 # Matlis generators of a finite commutative ring
@@ -137,6 +138,18 @@ theorem IsMatlisGenerator.forall_apply_eq_zero_iff (hχ : χ.IsMatlisGenerator)
   ext r
   simpa only [LinearMap.toSpanSingleton_apply, smul_apply, smul_eq_mul, zero_mul, map_zero,
     map_smul, mul_comm, zero_apply] using h (r • m) (S.smul_mem r hm)
+
+/-- A linear form on any `R`-module is determined by its composition with a Matlis generator. -/
+theorem IsMatlisGenerator.injective_dual_apply (hχ : χ.IsMatlisGenerator)
+    {M : Type*} [AddCommGroup M] [Module R M] :
+    Function.Injective (fun f : Module.Dual R M ↦ dual f χ) := by
+  intro f g h
+  apply sub_eq_zero.mp
+  have hz : ∀ m ∈ (⊤ : Submodule R M), χ ((f - g) m) = 0 := by
+    intro m _
+    rw [LinearMap.sub_apply, map_sub, sub_eq_zero]
+    simpa only [coe_dual_eq_opDual, opDual_apply] using DFunLike.congr_fun h m
+  exact LinearMap.ext fun m ↦ (hχ.forall_apply_eq_zero_iff ⊤ _).mp hz m Submodule.mem_top
 
 section Finite
 

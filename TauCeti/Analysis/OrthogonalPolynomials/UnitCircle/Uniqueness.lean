@@ -47,7 +47,8 @@ degree at most `n`.
 ## References
 
 * B. Simon, *OPUC on one foot*, Bull. Amer. Math. Soc. 42 (2005), §2 of the preprint
-  arXiv:math/0502485v1, Theorem 2.3.
+  arXiv:math/0502485v1: uniqueness is proved on p. 6, just before Theorem 2.3, which is the
+  existence part of Verblunsky's theorem.
 * L. Golinskii, *Orthogonal polynomials on the unit circle*, Chapter 9 of M. E. H. Ismail (ed.),
   with assistance by W. Van Assche, *Encyclopedia of Special Functions: The Askey-Bateman Project*,
   Vol. 1, Cambridge University Press, 2020, pp. 199-241; Theorem 9.2.1, p. 203.
