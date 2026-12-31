@@ -21,8 +21,9 @@ import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 For a ring `R` and any set `s : Set R`, modules annihilated by every scalar in `s` are closed
 under limits and colimits of any shape (`Set.isClosedUnderLimitsOfShape_isTorsionBySet` and
-`Set.isClosedUnderColimitsOfShape_isTorsionBySet`). As for `TauCeti.centralCharacterModules`,
-the proofs compare the action of each scalar with the action of zero.
+`Set.isClosedUnderColimitsOfShape_isTorsionBySet`). Both these proofs and the
+closure proofs for `TauCeti.centralCharacterModules` compare two scalar actions. For modules
+annihilated by `s`, the second scalar is zero.
 
 Modules annihilated by an ideal are also closed under submodules and quotients.
 
