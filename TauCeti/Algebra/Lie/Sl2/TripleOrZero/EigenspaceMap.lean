@@ -444,6 +444,20 @@ theorem finrank_eigenspace_intCast_eq_finsum (t : IsSl2TripleOrZero h e f) (i : 
   rw [hN (i.natAbs + 2 * k) (by omega)] at this
   exact (Nat.add_eq_zero_iff.mp this).1
 
+/-- If the neutral element has nonzero kernel, there is a nonzero space of primitive vectors of
+even weight. -/
+theorem exists_even_primitive (t : IsSl2TripleOrZero h e f)
+    (hk : LinearMap.ker (toEnd K L M h) ≠ ⊥) :
+    ∃ n : ℕ, Even n ∧
+      (LinearMap.ker (toEnd K L M e) ⊓
+        (toEnd K L M h).eigenspace (n : K) : Submodule K M) ≠ ⊥ := by
+  by_contra! H
+  have hz := t.finrank_eigenspace_intCast_eq_finsum (K := K) (M := M) 0
+  rw [Int.cast_zero, End.eigenspace_zero] at hz
+  rw [finsum_eq_zero_of_forall_eq_zero fun k ↦ by
+    rw [Int.natAbs_zero, Nat.zero_add, H _ (even_two_mul k), finrank_bot]] at hz
+  exact hk (Submodule.finrank_eq_zero.mp hz)
+
 omit [FiniteDimensional K M] in
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- **The weight multiplicities of an invariant subspace from its primitive vectors.** This is

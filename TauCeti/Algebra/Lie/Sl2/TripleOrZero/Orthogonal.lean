@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.SpecialIsometry
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.Generated
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
-import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.OrthogonalSum
@@ -90,16 +90,17 @@ private theorem exists_odd_nondegenerate_summand (t : IsSl2TripleOrZero h e f)
     (toLieSubalgebra_isSl2Triple_single_eq_top _) P
   have hW : (B.restrict W.toSubmodule).Nondegenerate := by
     apply nondegenerate_of_lieInvariant_of_ne_zero (L := SpecialLinear.sl (Fin 2) K) (M := W)
-    · exact fun A x y ↦ hinv A x y
+    · intro A x y
+      rw [BilinForm.restrict_apply, BilinForm.restrict_apply]
+      rw [LinearMap.domRestrict_apply, LinearMap.domRestrict_apply, LieSubmodule.coe_bracket,
+        LieSubmodule.coe_bracket]
+      exact hinv A x y
     · intro hz
       apply hvB
       rw [primitiveForm_apply]
-      -- These two vectors of the primitive string also belong to its generated submodule.
-      let x : W := ⟨v, hvW⟩
-      let y : W := ⟨_, hvfW n⟩
-      calc
-        _ = B.restrict W.toSubmodule x y := rfl
-        _ = 0 := by rw [hz, BilinForm.zero_apply]
+      have hzero := DFunLike.congr_fun (DFunLike.congr_fun hz ⟨v, hvW⟩) ⟨_, hvfW n⟩
+      rw [BilinForm.restrict_apply, LinearMap.domRestrict_apply, BilinForm.zero_apply] at hzero
+      exact hzero
   exact ⟨W, hdim.symm ▸ hn.add_odd odd_one, hW⟩
 
 private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2TripleOrZero h e f)
@@ -132,11 +133,10 @@ private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2Tr
   refine ⟨g, ?_, fun X hX ↦ ?_⟩
   · let D := (LinearEquiv.neg K (M := W)).prodCongr (LinearEquiv.refl K U)
     rw [isometryDet_apply]
-    have hr' : r = (J.symm.trans D).trans J := by
+    have hr' : (g : V ≃ₗ[K] V) = (J.symm.trans D).trans J := by
       ext x
       obtain ⟨z, rfl⟩ := J.surjective x
       simpa [D] using hr z
-    change LinearEquiv.det r = -1
     rw [hr', LinearEquiv.det_conj]
     simp only [D, LinearEquiv.det_prodCongr, LinearEquiv.det_refl, mul_one]
     rw [LinearEquiv.det_eq_pow_of_forall_eq_smul _ (-1) (by simp), hodd.neg_one_pow]
@@ -163,8 +163,10 @@ theorem exists_isometryDet_eq_neg_one_conj_eq_iff (t : IsSl2TripleOrZero h e f)
       (g : V ≃ₗ[K] V).conj (e : End K V) = e ∧ (g : V ≃ₗ[K] V).conj (f : End K V) = f) ↔
       ker (h : End K V) ≠ ⊥ := by
   refine ⟨fun ⟨g, hd, hh, _, _⟩ hk ↦ ?_, fun hk ↦ ?_⟩
-  · have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB two_ne_zero
-      ((mem_skewAdjointSubmodule _).mp h.property) hk g hh
+  · have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB (A := (h : End K V)) (by
+      rw [← mem_skewAdjointSubmodule, ← skewAdjointLieSubalgebra_toSubmodule,
+        LieSubalgebra.mem_toSubmodule]
+      exact h.property) hk g hh
     exact (notMem_specialIsometryWithin_iff two_ne_zero hB.1).mpr hd
       (mem_specialIsometryWithin_iff.mpr (by simpa only [← isometryDet_apply] using hdet))
   · obtain ⟨g, hd, hg⟩ := exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot t hs hB hk
@@ -195,8 +197,10 @@ theorem exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZero h e f)
       have hc : (c : V ≃ₗ[K] V).conj (h : End K V) = h := by
         simp only [c, conj_mul, hh, Subgroup.coe_inv]
         exact (b : V ≃ₗ[K] V).conj_symm_conj _
-      have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB two_ne_zero
-        ((mem_skewAdjointSubmodule _).mp h.property) hk c hc
+      have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB (A := (h : End K V)) (by
+        rw [← mem_skewAdjointSubmodule, ← skewAdjointLieSubalgebra_toSubmodule,
+          LieSubalgebra.mem_toSubmodule]
+        exact h.property) hk c hc
       have hgdet : B.isometryDet g = 1 := by
         rw [isometryDet_apply]
         exact mem_specialIsometryWithin_iff.mp hg

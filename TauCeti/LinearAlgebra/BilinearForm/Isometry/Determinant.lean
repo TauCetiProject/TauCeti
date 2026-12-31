@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 
 /-!
@@ -78,25 +79,23 @@ theorem IsAlt.specialIsometryWithin_eq_top {K V : Type*} [Field K] [AddCommGroup
   simpa using (mem_isometryGroup.mp g.property).det_eq_one_of_isAlt hB hnd
 
 /-- An isometry of a nondegenerate symmetric form has determinant one if it centralizes an
-invertible skew-adjoint endomorphism, in characteristic different from two. -/
+injective skew-adjoint endomorphism. -/
 theorem IsSymm.isometryDet_eq_one_of_ker_eq_bot {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] {B : LinearMap.BilinForm K V} (hs : B.IsSymm)
-    (hB : B.Nondegenerate) (h2 : (2 : K) ≠ 0) {A : End K V} (hA : B.IsSkewAdjoint A)
+    [Module K V] {B : LinearMap.BilinForm K V} (hs : B.IsSymm)
+    (hB : B.Nondegenerate) {A : End K V} (hA : B.IsSkewAdjoint A)
     (hk : ker A = ⊥) (g : B.isometryGroup) (hg : (g : V ≃ₗ[K] V).conj A = A) :
     B.isometryDet g = 1 := by
+  by_cases h2 : (2 : K) = 0
+  · rcases hB.1.isometryDet_eq_one_or_eq_neg_one g with hg | hg
+    · exact hg
+    · exact hg.trans (Units.ext (by simp [neg_eq_iff_add_eq_zero, one_add_one_eq_two, h2]))
   let A' := B.compLeft A
   have ha : A'.IsAlt := hs.isAlt_compLeft_of_skewAdjoint (IsRegular.of_ne_zero h2).left hA
-  have hi := LinearMap.ker_eq_bot.mp hk
-  have hj := LinearMap.surjective_of_injective hi
   have hnd : A'.Nondegenerate := by
-    constructor
-    · intro x hx
-      exact hi (by simpa using hB.1 _ hx)
-    · intro y hy
-      apply hB.2 y
-      intro z
-      obtain ⟨x, rfl⟩ := hj z
-      exact hy x
+    apply ha.isRefl.nondegenerate_iff_separatingLeft.mpr
+    rw [LinearMap.separatingLeft_iff_ker_eq_bot]
+    unfold A'
+    rw [compLeft_eq_comp, LinearMap.ker_comp_of_ker_eq_bot _ hB.ker_eq_bot, hk]
   have hc (x : V) : (g : V ≃ₗ[K] V) (A x) = A ((g : V ≃ₗ[K] V) x) := by
     simpa [LinearEquiv.conj_apply] using DFunLike.congr_fun hg ((g : V ≃ₗ[K] V) x)
   let u : A'.isometryGroup := ⟨g, mem_isometryGroup_iff.mpr fun x y ↦ by

@@ -73,7 +73,7 @@ variable (V) in
 `-A_X`. -/
 private abbrev skewEquiv : ⋀[ℝ]^2 V ≃ₗ[ℝ] skewAdjointLieSubalgebra (innerₗ V) :=
   LinearMap.BilinForm.exteriorSquareEquivSkewAdjoint (innerₗ V) bijective_innerₗ
-    isSymm_innerₗ
+    isSymm_innerₗ (IsRegular.of_ne_zero two_ne_zero).left
 
 /-- The bracket of `so(V)` on bivectors, transported from the commutator of skew-adjoint
 endomorphisms. -/
