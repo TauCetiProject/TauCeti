@@ -96,12 +96,14 @@ theorem coe_atkinLehnerUnitGL_inv (u : Kˣ) :
   (rfl)
 
 /-- The square of the Atkin–Lehner element `w_u` is the scalar matrix `u`. -/
+@[simp]
 theorem atkinLehnerUnitGL_mul_self (u : Kˣ) :
     atkinLehnerUnitGL u * atkinLehnerUnitGL u = GeneralLinearGroup.scalar (Fin 2) u := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
 
 /-- Conjugation by the Atkin–Lehner element exchanges the two entries of a diagonal matrix. -/
+@[simp]
 theorem atkinLehnerUnitGL_mul_diagGL_mul_inv (u : Kˣ) (d : Fin 2 → Kˣ) :
     atkinLehnerUnitGL u * GeneralLinearGroup.diagonal d * (atkinLehnerUnitGL u)⁻¹ =
       GeneralLinearGroup.diagonal ![d 1, d 0] := by
@@ -111,6 +113,7 @@ theorem atkinLehnerUnitGL_mul_diagGL_mul_inv (u : Kˣ) (d : Fin 2 → Kˣ) :
 
 /-- The product of the permutation matrix `(0 1; 1 0)` and the Atkin–Lehner element `w_u` is the
 diagonal matrix `diag(u, 1)`. -/
+@[simp]
 theorem permutationGL_swap_mul_atkinLehnerUnitGL (u : Kˣ) :
     permutationGL (Equiv.swap 0 1) * atkinLehnerUnitGL u =
       GeneralLinearGroup.diagonal ![u, 1] := by

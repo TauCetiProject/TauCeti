@@ -58,8 +58,8 @@ of `V^I` stable under `w`, `w⁻¹` and `e_K` is all of `V^I`. There are two cas
   `-1`-eigenspace of `w` on `V^I` has the same `Module.finrank` as `V^K`.
 * `Representation.IsIrreducible.invariants_iwahori_fin_two_eq_span_singleton`: if `V^K = 0`, every
   nonzero eigenvector of `w` in `V^I` spans `V^I`.
-* `Representation.IsIrreducible.finrank_invariants_iwahori_fin_two_le_two`: `Module.finrank` of `V^I`
-  is at most two over an algebraically closed field.
+* `Representation.IsIrreducible.finrank_invariants_iwahori_fin_two_le_two`: `Module.finrank` of
+  `V^I` is at most two over an algebraically closed field.
 * `nonempty_equiv_of_invariants_integralGL_eq_bot_of_atkinLehnerUnitGL_apply_eq_smul`, in the
   namespace `Representation.IsIrreducible`: two irreducible representations with `V^K = 0` and the
   same eigenvalue of `w` on `V^I ≠ 0` are equivalent.
