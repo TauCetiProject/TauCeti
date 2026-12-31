@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Analysis.AbsoluteValue.Rpow
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion

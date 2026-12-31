@@ -74,6 +74,10 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   which a generator of the maximal ideal vanishes, the image of `R` consists of solutions of
   `a ^ q = a`. So a power-multiplicative function is at most `1` on this image
   (`IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero`).
+* `IsPowMul.isNonarchimedean_of_maximalIdeal_le_ker`: if the residue field is finite and the maximal
+  ideal vanishes in an `R`-algebra, then every subadditive power-multiplicative function on the
+  algebra is nonarchimedean. `IsPowMul.isNonarchimedean_of_algebraMap_eq_zero` is the version for a
+  generator of the maximal ideal.
 -/
 
 public section
@@ -227,6 +231,30 @@ theorem _root_.IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero {A Γ : Ty
     (h0 : algebraMap R A π = 0) (a : R) : f (algebraMap R A a) ≤ 1 :=
   hf.apply_le_one_of_pow_eq_self Finite.one_lt_card
     (algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero hπ h0 a)
+
+/-- If `A` is an algebra over a local ring `R` with finite residue field and the maximal ideal of
+`R` vanishes in `A`, then every subadditive power-multiplicative function on `A` is
+nonarchimedean. -/
+theorem _root_.IsPowMul.isNonarchimedean_of_maximalIdeal_le_ker {A Γ F : Type*} [CommSemiring A]
+    [Algebra R A] [Field Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ] [Archimedean Γ] [FunLike F A Γ]
+    [SubadditiveHomClass F A Γ] {μ : F} (hμ : IsPowMul μ)
+    (h : maximalIdeal R ≤ RingHom.ker (algebraMap R A)) : IsNonarchimedean μ := by
+  cases subsingleton_or_nontrivial A
+  · exact fun x y ↦ (congrArg μ (Subsingleton.elim _ x)).trans_le (le_max_left _ _)
+  obtain ⟨p, _⟩ := CharP.exists (ResidueField R)
+  have : Fact p.Prime := ⟨CharP.char_is_prime (ResidueField R) p⟩
+  have := charP_of_maximalIdeal_le_ker h p
+  exact hμ.isNonarchimedean_of_charP p
+
+/-- If `A` is an algebra over a local ring `R` with finite residue field and a generator of the
+maximal ideal of `R` vanishes in `A`, then every subadditive power-multiplicative function on `A`
+is nonarchimedean. -/
+theorem _root_.IsPowMul.isNonarchimedean_of_algebraMap_eq_zero {A Γ F : Type*} [CommSemiring A]
+    [Algebra R A] [Field Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ] [Archimedean Γ] [FunLike F A Γ]
+    [SubadditiveHomClass F A Γ] {μ : F} (hμ : IsPowMul μ) {π : R}
+    (hπ : maximalIdeal R ≤ Ideal.span {π}) (h0 : algebraMap R A π = 0) :
+    IsNonarchimedean μ :=
+  hμ.isNonarchimedean_of_maximalIdeal_le_ker (maximalIdeal_le_ker_algebraMap hπ h0)
 
 end FiniteResidueField
 
