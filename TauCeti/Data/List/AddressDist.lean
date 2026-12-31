@@ -122,6 +122,24 @@ theorem addressDist_append_right (u v : List α) : addressDist u (u ++ v) = v.le
 theorem addressDist_append_left (u v : List α) : addressDist (u ++ v) u = v.length := by
   rw [addressDist_comm, addressDist_append_right]
 
+/-- An injective relabelling of the alphabet preserves distances between words. -/
+theorem addressDist_map {β : Type*} [DecidableEq β] {f : α → β} (hf : Function.Injective f)
+    (u v : List α) : addressDist (u.map f) (v.map f) = addressDist u v := by
+  induction u generalizing v with
+  | nil => simp
+  | cons a u ih => cases v <;> simp [hf.eq_iff, ih]
+
+/-- An ancestor is exactly a point on the shortest path from the root to a word. -/
+theorem prefix_iff_length_add_addressDist_eq {u v : List α} :
+    u <+: v ↔ u.length + addressDist u v = v.length := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    simp
+  · intro h
+    have := addressDist_add_two_mul_commonPrefixLength u v
+    have hle : u.length ≤ commonPrefixLength u v := by omega
+    exact prefix_iff_eq_take.mpr (by simpa using (le_commonPrefixLength_iff.mp hle).2.2)
+
 /-- A nonempty word is at distance `1` from its parent, which drops the last letter. -/
 @[simp]
 theorem addressDist_dropLast_left {u : List α} (hu : u ≠ []) : addressDist u.dropLast u = 1 := by

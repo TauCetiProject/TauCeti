@@ -52,11 +52,12 @@ open scoped Pointwise
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {A G M : Type*} [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+variable {A G M : Type*} [Group G] [TopologicalSpace G]
 
 section CommSemiring
 
-variable [CommSemiring A] [AddCommMonoid M] [Module A M] (μ : HaarMeasureWithValues A G)
+variable [ContinuousConstSMul G G] [CommSemiring A] [AddCommMonoid M] [Module A M]
+  (μ : HaarMeasureWithValues A G)
 
 /-- **Coset sums.** For a compact open subgroup `U` and a test function `f` invariant under right
 translation by `U`, the integral is the sum over the cosets `gU` of `μ(U) • f(g)`, written through
@@ -75,12 +76,20 @@ theorem integral_eq_smul_sum [IsTopologicalGroup G] (U : OpenSubgroup G)
     Finsupp.sum, Finset.smul_sum]
   simp
 
-/-- **Finite discrete groups.** On a finite discrete group the integral is the volume of a point
-times the sum of the values: `∫ f dμ = μ({1}) • ∑_g f(g)`. -/
-theorem integral_eq_smul_sum_of_discrete [DiscreteTopology G] [Fintype G]
-    (f : compactlySupported A G M) :
+end CommSemiring
+
+section Discrete
+
+variable [DiscreteTopology G] [CommSemiring A] [AddCommMonoid M] [Module A M]
+  (μ : HaarMeasureWithValues A G)
+
+/-- On a discrete group it suffices to sum over any finite set containing the support,
+weighting each value by the common volume of a point. -/
+theorem integral_eq_smul_sum_of_support_subset
+    (f : compactlySupported A G M) {s : Finset G}
+    (hs : Function.support (f : LocallyConstant G M) ⊆ s) :
     μ.integral f = μ ⟨⟨{1}, isCompact_singleton⟩, isOpen_discrete _⟩ •
-      ∑ g, (f : LocallyConstant G M) g := by
+      ∑ g ∈ s, (f : LocallyConstant G M) g := by
   classical
   let K : G → CompactOpens G := fun g ↦ ⟨⟨{g}, isCompact_singleton⟩, isOpen_discrete _⟩
   have hKcoe (g : G) : (K g : Set G) = {g} := rfl
@@ -91,19 +100,27 @@ theorem integral_eq_smul_sum_of_discrete [DiscreteTopology G] [Fintype G]
     rw [← μ.apply_smul g (K 1)]
     congr 1
     exact CompactOpens.ext (by simp [hKcoe, CompactOpens.coe_smul])
-  rw [μ.integral_eq_sum f (s := Finset.univ) (K := K) (v := fun g ↦ (f : LocallyConstant G M) g)
-      (fun g _ g' _ hgg' ↦ by
-        rw [Function.onFun, hKcoe, hKcoe]
-        exact Set.disjoint_singleton.2 hgg')
-      (fun g _ x hx ↦ by rw [(hKmem g x).1 hx]) fun x _ ↦ ⟨x, Finset.mem_univ x, (hKmem x x).2 rfl⟩,
+  rw [μ.integral_eq_sum f (s := s) (K := K) (v := fun g ↦ (f : LocallyConstant G M) g)
+      (Set.pairwiseDisjoint_singleton' (s : Set G))
+      (fun g _ x hx ↦ by rw [(hKmem g x).1 hx]) fun x hx ↦
+        ⟨x, hs hx, (hKmem x x).2 rfl⟩,
     Finset.smul_sum]
   exact Finset.sum_congr rfl fun g _ ↦ by rw [hK]
 
-end CommSemiring
+/-- **Finite discrete groups.** On a finite discrete group the integral is the volume of a point
+times the sum of the values: `∫ f dμ = μ({1}) • ∑_g f(g)`. -/
+theorem integral_eq_smul_sum_of_discrete [Fintype G]
+    (f : compactlySupported A G M) :
+    μ.integral f = μ ⟨⟨{1}, isCompact_singleton⟩, isOpen_discrete _⟩ •
+      ∑ g, (f : LocallyConstant G M) g := by
+  exact μ.integral_eq_smul_sum_of_support_subset f fun x _ ↦ Finset.mem_univ x
+
+end Discrete
 
 section Finsum
 
-variable [CommSemiring A] [AddCommMonoid M] [Module A M] (μ : HaarMeasureWithValues A G)
+variable [ContinuousConstSMul G G] [CommSemiring A] [AddCommMonoid M] [Module A M]
+  (μ : HaarMeasureWithValues A G)
 
 /-- **Integration is a coset sum.** For a compact open subgroup `U` and a test function `F`
 invariant under right translation by `U`, the integral of `F` against `μ` is `μ(U)` times

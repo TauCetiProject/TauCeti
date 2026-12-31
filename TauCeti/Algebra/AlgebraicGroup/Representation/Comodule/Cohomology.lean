@@ -25,7 +25,7 @@ defined in `TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Invariants.Fu
 functor `Hⁿ(G, -)` is the Hochschild cohomology of the comodule of a representation, the
 cohomology of the complex `V → V ⊗ H → V ⊗ H ⊗ H → ⋯` of regular cochains. It is identified in
 degree zero with the invariants of the representation, naturally in `V`, and with the `n`-th
-right derived functor of the invariants in every degree. A short exact sequence of
+right derived functor of the invariants naturally in `V` in every degree. A short exact sequence of
 representations gives a long exact sequence with natural connecting maps, and an invariant vector
 of the quotient lifts to an invariant vector exactly when its connecting image vanishes.
 
@@ -44,6 +44,9 @@ include the nonreduced ones.
   vector exactly when its connecting image in `H¹` vanishes, and
   `TauCeti.PointRepresentationCat.shortExact_map_invariantsFunctor`: invariants are exact on a
   short exact sequence whose first term has no `H¹`.
+* `TauCeti.PointRepresentationCat.rightDerivedInvariantsFunctorNatIso`: the natural comparison
+  with the right derived functors of invariants, whose component at `V` is
+  `TauCeti.PointRepresentationCat.rightDerivedInvariantsFunctorIso`.
 * `TauCeti.PointRepresentationCat.rightDerivedInvariantsFunctorIso`: `Hⁿ(G, V)` is the `n`-th
   right derived functor of the invariants, evaluated at `V`. In every degree it is the comparison
   of the derived functors of the two functors of invariants followed by the comparison for the
@@ -231,6 +234,47 @@ noncomputable def rightDerivedInvariantsFunctorIso
   (Functor.rightDerivedPrecompIso (invariantsFunctor R H) (toComodule R H)
       (ComoduleCat.fixedFunctor R H) (invariantsFunctorIso R H) n).app V ≪≫
     Comodule.Cohomology.rightDerivedFixedFunctorIso R H ((toComodule R H).obj V) n
+
+/-- The calculation of the right derived functors of invariants by rational cohomology
+is natural in point representations. -/
+noncomputable def rightDerivedInvariantsFunctorNatIso (n : ℕ) :
+    (invariantsFunctor.{u, v, max u v w} R H).rightDerived n ≅
+      cohomologyFunctor.{u, v, max u v w} R H n :=
+  Functor.rightDerivedPrecompIso (invariantsFunctor R H) (toComodule R H)
+      (ComoduleCat.fixedFunctor R H) (invariantsFunctorIso R H) n ≪≫
+    Functor.isoWhiskerLeft (toComodule R H)
+      (Comodule.Cohomology.rightDerivedFixedFunctorNatIso R H n)
+
+/-- The natural isomorphism at a point representation is its derived cohomology comparison. -/
+@[simp]
+theorem rightDerivedInvariantsFunctorNatIso_app
+    (V : PointRepresentationCat.{u, v, max u v w} R H) (n : ℕ) :
+    (rightDerivedInvariantsFunctorNatIso R H n).app V =
+      rightDerivedInvariantsFunctorIso R H V n := by
+  unfold rightDerivedInvariantsFunctorNatIso rightDerivedInvariantsFunctorIso
+  rw [NatIso.trans_app]
+  -- The whiskered comparison is evaluated on the comodule of the point representation.
+  change _ ≪≫ (Comodule.Cohomology.rightDerivedFixedFunctorNatIso R H n).app
+    ((toComodule R H).obj V) = _
+  rw [Comodule.Cohomology.rightDerivedFixedFunctorNatIso_app]
+
+/-- The component of the natural comparison to rational cohomology is the corresponding
+objectwise map. -/
+@[simp]
+theorem rightDerivedInvariantsFunctorNatIso_hom_app
+    (V : PointRepresentationCat.{u, v, max u v w} R H) (n : ℕ) :
+    (rightDerivedInvariantsFunctorNatIso R H n).hom.app V =
+      (rightDerivedInvariantsFunctorIso R H V n).hom :=
+  congrArg Iso.hom (rightDerivedInvariantsFunctorNatIso_app R H V n)
+
+/-- The component of the natural comparison from rational cohomology is the corresponding
+objectwise map. -/
+@[simp]
+theorem rightDerivedInvariantsFunctorNatIso_inv_app
+    (V : PointRepresentationCat.{u, v, max u v w} R H) (n : ℕ) :
+    (rightDerivedInvariantsFunctorNatIso R H n).inv.app V =
+      (rightDerivedInvariantsFunctorIso R H V n).inv :=
+  congrArg Iso.inv (rightDerivedInvariantsFunctorNatIso_app R H V n)
 
 /-- In every degree, the derived comparison is the comparison of the right derived functors of
 the two functors of invariants, followed by the comparison for the comodule of the

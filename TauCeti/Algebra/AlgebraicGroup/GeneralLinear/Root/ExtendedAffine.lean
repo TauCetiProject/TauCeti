@@ -53,8 +53,15 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), and the criterion
   for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
   (`TauCeti.GeneralLinear.forall_alcoveShift_inr_mul_inl_mul_inr_ne_zero_iff`);
+* the effect of an adjacent transposition on the length
+  (`iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or`,
+  `iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_mul_swap_eq_or`), and the exchange
+  property
+  (`iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_lt_or_lt_or_swap_mul_eq_mul_swap`);
 * the criterion for straight elements
-  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), and that two
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), that
+  translations are straight
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl`), and that two
   straight elements are conjugate if and only if they have the same dominant Newton point
   (`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
@@ -311,6 +318,75 @@ theorem longestElement_smul_apply (x : ULift.{u} (Fin (n + 1)) →₀ ℤ) (a : 
     SplitTorus.coordinatePermMulEquivWeylGroup_smul_apply]
   simp
 
+/-- Multiplication on the left by an adjacent transposition changes the length by one. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or (k : Fin n)
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
+    (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w)) =
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) + 1 ∨
+    (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) =
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1)
+          (.inr (swap k.castSucc k.succ) * w)) + 1 := by
+  have h := (diagonalRootBase.{u} n).iwahoriWeylLength_ofIdx_mul
+    ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩) (diagonalExtendedAffineWeylGroupMulEquiv _ w)
+  rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul] at h
+  split_ifs at h <;> omega
+
+/-- Multiplication on the right by an adjacent transposition changes the length by one. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_mul_swap_eq_or (k : Fin n)
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
+    (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * .inr (swap k.castSucc k.succ))) =
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) + 1 ∨
+    (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) =
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1)
+          (w * .inr (swap k.castSucc k.succ))) + 1 := by
+  have h := (diagonalRootBase.{u} n).iwahoriWeylLength_mul_ofIdx
+    ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩) (diagonalExtendedAffineWeylGroupMulEquiv _ w)
+  rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul] at h
+  split_ifs at h <;> omega
+
+/-- **The exchange property for adjacent transpositions.** Let `s` and `t` be transpositions of
+adjacent indices. If `ℓ(s w t) = ℓ(w)`, then `ℓ(s w) < ℓ(w)`, or `ℓ(w t) < ℓ(w)`, or `s w = w t`. -/
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_lt_or_lt_or_swap_mul_eq_mul_swap
+    {k l : Fin n} [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1)
+          (.inr (swap k.castSucc k.succ) * w * .inr (swap l.castSucc l.succ))) =
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w)) :
+    (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w)) <
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) ∨
+    (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * .inr (swap l.castSucc l.succ))) <
+      (diagonalRootBase.{u} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) ∨
+    SemidirectProduct.inr (swap k.castSucc k.succ) * w = w * .inr (swap l.castSucc l.succ) := by
+  have hs (k : Fin n) :=
+    (diagonalRootBase.{u} n).exists_inclusion_simple_eq_weylGroupToExtendedAffine_ofIdx
+      ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩)
+  obtain ⟨s, hs'⟩ := hs k
+  obtain ⟨t, ht'⟩ := hs l
+  rw [map_mul, map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ,
+    diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← hs', ← ht'] at hw
+  have h :=
+    RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple _
+      hw.le
+  rwa [hs', ht', ← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ,
+    ← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul, ← map_mul,
+    EmbeddingLike.apply_eq_iff_eq] at h
+
 /-- The Iwahori–Matsumoto length in permutation and translation coordinates. For the ordered
 root `(i, j)`, the two indicators give the integer parts of the root on the standard alcove
 and on the permuted alcove. The remaining terms account for the change under translation. -/
@@ -405,6 +481,15 @@ theorem apply_up_right_apply_eq_of_isNormTranslation {n m : ℕ}
   have hx := congrFun (congr($(h.map_twistedNorm_eq.symm.trans h'.map_twistedNorm_eq) 0))
     (.up (g.right i))
   simpa using hx
+
+/-- **Translations are straight** in the extended affine Weyl group of `GL_(n+1)`. -/
+theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    (a : Fin (n + 1) → Multiplicative ℤ) :
+    (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (SemidirectProduct.inl a)) := by
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  exact RootPairing.Base.isStraight_cocharacterTranslation_of_apply_eq_self rfl
 
 /-- **Straight elements in permutation and translation coordinates.** Let a power of `g` be the
 translation by `x`, so that `x` is a positive multiple of the Newton point of `g`. Then `g` is
@@ -638,19 +723,10 @@ theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
     rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
       coe_mul_permutationGL_apply]
     simp [Subtype.ext_iff]
-  have hsign (τ : Perm {i // P i}) :
-      v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) τ) : k) = 0 := by
-    rw [det_permutationGL]
-    obtain h | h := Int.units_eq_one_or (Perm.sign τ) <;> simp [h]
-  have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
-      (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
-      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
-    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.det_diagonal, v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
-      ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
-    simp [Valuation.ord_def, map_units_zpow]
-  rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
-    hdiag, hsign, add_zero]
+  rw [hblock, det_diagGL_mul_permutationGL, v.ord_intCast_units_mul,
+    v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
+    ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+  simp [Valuation.ord_def, map_units_zpow]
 
 /-- The order of the determinant of the lift of `(a, σ)` is `-(∑ a i) ord u`. -/
 theorem ord_det_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
@@ -670,12 +746,8 @@ theorem iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift (u : kˣ)
     (iwahoriWeylLift u g)⁻¹ * transvectionUnit hij c * iwahoriWeylLift u g =
       transvectionUnit (g.right⁻¹.injective.ne hij)
         ((u ^ ((g.left i).toAdd - (g.left j).toAdd) : kˣ) * c) := by
-  have h := diagGL_mul_transvectionUnit_mul_inv hij (fun i ↦ u ^ (g.left i).toAdd) c
-  rw [mul_right_comm, ← Units.val_mul, ← zpow_neg, ← zpow_add, ← sub_eq_add_neg] at h
-  rw [iwahoriWeylLift_apply, ← permutationGL_inv_mul_transvectionUnit_mul_permutationGL _ hij, ← h,
-    mul_inv_rev, ← map_inv Matrix.GeneralLinearGroup.diagonal,
-    ← map_inv Matrix.GeneralLinearGroup.diagonal]
-  simp only [Pi.inv_def, zpow_neg, inv_inv, mul_assoc]
+  rw [iwahoriWeylLift_apply, diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul, mul_right_comm,
+    ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, ← sub_eq_add_neg]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]

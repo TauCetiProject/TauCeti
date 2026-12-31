@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ChargeConjugation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.TwoVector
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
 import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
@@ -46,6 +47,7 @@ curvature equations of the two structures:
   self-dual parts for `s` and `s'` are the same form.
 * `TauCeti.SpinCStructure.selfDualPartForm_chargeConj`: `κ` commutes with the self-dual part of
   two-forms.
+* `TauCeti.SpinCStructure.selfDualTwoVector_chargeConj`: `κ` is the identity on two-vectors.
 * `TauCeti.SpinCStructure.selfDualPartForm_chargeConj_neg_eq_quadraticTwoFormSelfDual_iff`: the
   comparison of the curvature equations at a point.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection_chargeConj_conjDetConnection`:
@@ -168,6 +170,24 @@ theorem selfDualPartForm_chargeConj (s : SpinCStructure F E 4) {x : X} [FiniteDi
   rw [selfDualPartForm_apply, selfDualPartForm_apply, h', ← h,
     AssociatedBundle.continuousLinearMap_mk, AssociatedBundle.continuousLinearMap_mk,
     selfDualTwoFormBundleChargeConjEquiv_mk]
+
+/-- **The identification `κ` of self-dual two-forms is the identity on two-vectors**: `α` in `Λ⁺_s`
+and `κ α` in `Λ⁺_{s'}` are the same element of `⋀² E x`. -/
+@[simp]
+theorem selfDualTwoVector_chargeConj (s : SpinCStructure F E 4) {x : X}
+    [∀ x, FiniteDimensional ℝ (E x)] (α : s.selfDualTwoFormBundle o hQ b x) :
+    s.chargeConj.selfDualTwoVector o hQ b x (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x α) =
+      s.selfDualTwoVector o hQ b x α := by
+  obtain ⟨p, α, rfl⟩ := AssociatedBundle.exists_mk α
+  -- The two-vector of a vector `v` of the two-form bundle is that of its alternating form.
+  have key (s : SpinCStructure F E 4) (v : s.twoFormBundle hQ b x) :
+      (s.twoFormEquiv hQ b x).symm v =
+        (alternatingFormEquiv (E x) 2).symm (s.twoFormBundleEquivAlternatingForm hQ b x v) := by
+    rw [LinearEquiv.symm_apply_eq, ← twoFormBundleEquivAlternatingForm_symm_apply,
+      LinearEquiv.symm_apply_apply]
+  rw [selfDualTwoFormBundleChargeConjEquiv_mk, selfDualTwoVector_apply, selfDualTwoVector_apply,
+    selfDualTwoFormBundleInclusion_mk, selfDualTwoFormBundleInclusion_mk, key, key,
+    twoFormBundleEquivAlternatingForm_chargeConj_mk_chargeConjInl]
 
 /-! ### The curvature equations at a point -/
 
