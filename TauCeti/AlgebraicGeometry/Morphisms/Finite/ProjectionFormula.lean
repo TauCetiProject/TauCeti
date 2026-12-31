@@ -24,7 +24,7 @@ import TauCeti.RingTheory.Localization.LocalizationLocalization
 
 Let `g : X ⟶ Y` be a finite dominant morphism of integral schemes, and `x` a point of `Y` whose
 local ring `𝒪_{Y,x}` is noetherian of dimension at most one, such as a closed point of a curve over
-a field. For a function `a` defined near `x`, the orders of vanishing of its pullback
+a field. For a nonzero function `a` defined near `x`, the orders of vanishing of its pullback
 `g^* a` at the finitely many points `y` above `x`, weighted by their residue degrees, add up to
 the degree `[K(X) : g^* K(Y)]` times the order of `a` at `x`:
 
@@ -179,13 +179,12 @@ private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
 
 /-- **The local projection formula.** Let `g : X ⟶ Y` be a finite dominant morphism of integral
 schemes and `x` a point of `Y` whose local ring is noetherian of dimension at most one. For a
-section `a` of `𝒪_Y` near `x`, the orders of vanishing of `g^* a` at the points `y` above
+nonzero section `a` of `𝒪_Y` near `x`, the orders of vanishing of `g^* a` at the points `y` above
 `x`, weighted by the residue degrees `[κ(y) : κ(x)]`, add up to `[K(X) : g^* K(Y)] · ord_x(a)`.
-Infinite orders, which occur only for `a = 0`, count as zero. The morphism `g` need not be flat and
-the schemes need not be normal. -/
+The morphism `g` need not be flat and the schemes need not be normal. -/
 theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
     [IsNoetherianRing (Y.presheaf.stalk x)] [Ring.KrullDimLE 1 (Y.presheaf.stalk x)]
-    {U : Y.Opens} (hxU : x ∈ U) (a : Γ(Y, U)) :
+    {U : Y.Opens} (hxU : x ∈ U) {a : Γ(Y, U)} (ha : a ≠ 0) :
     ∑ᶠ y : {y : X // g y = x}, g.residueDegree y *
       (Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y
         (g.mem_preimage.mpr (y.property.symm ▸ hxU)) (g.app U a))).toNat =
@@ -224,7 +223,9 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
   obtain ⟨e, he⟩ := g.exists_equiv_maximalSpectrum hW hxW
   rw [← g.finrank_appLE_eq_finrank_fieldRange_functionFieldMap hW, ← hrank,
     ← TauCeti.finsum_toNat_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord
-      (fun m ↦ Localization.AtPrime m.asIdeal), ← finsum_comp_equiv e]
+      (fun m ↦ Localization.AtPrime m.asIdeal) (fun h ↦ ha (germ_injective_of_isIntegral Y x hxU
+        (by rw [← Y.presheaf.germ_res_apply (homOfLE hWU) x hxW a, h, map_zero]))),
+    ← finsum_comp_equiv e]
   refine finsum_congr fun y ↦ ?_
   have hyV : (y : X) ∈ g ⁻¹ᵁ W := g.mem_preimage.mpr (y.property.symm ▸ hxW)
   have hm := he y
@@ -257,16 +258,18 @@ lemma finsum_residueDegree_mul_ord_functionFieldMap {x : Y} (hx : coheight x = 1
   have hab : (r : Y.functionField) =
       Y.germToFunctionField U a / Y.germToFunctionField U b := hab.symm
   have habne := div_ne_zero_iff.mp (hab ▸ r.ne_zero)
+  have ha : a ≠ 0 := fun h ↦ habne.1 (by rw [h, map_zero])
+  have hb : b ≠ 0 := fun h ↦ habne.2 (by rw [h, map_zero])
   let : Fintype {y : X // g y = x} := (g.finite_preimage_singleton x).fintype
   have : Ring.KrullDimLE 1 (Y.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
   have hy (y : {y : X // g y = x}) : coheight (y : X) = 1 :=
     g.coheight_eq_one_of_coheight_apply_eq_one y ((congrArg coheight y.property).trans hx)
   -- Apply the stalk-order projection formula to the numerator and denominator separately.
-  have hgerm (c : Γ(Y, U)) :
+  have hgerm {c : Γ(Y, U)} (hc : c ≠ 0) :
       ∑ y : {y : X // g y = x},
         (g.residueDegree y : ℤ) * X.ord (g.functionFieldMap (Y.germToFunctionField U c)) y =
         (g.toRationalMap.topologicalDegree : ℤ) * Y.ord (Y.germToFunctionField U c) x := by
-    have h := g.finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord x hxU c
+    have h := g.finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord x hxU hc
     have hp (y : {y : X // g y = x}) :
         X.ord (g.functionFieldMap (Y.germToFunctionField U c)) y =
           ((Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y
@@ -289,7 +292,7 @@ lemma finsum_residueDegree_mul_ord_functionFieldMap {x : Y} (hx : coheight x = 1
   have hma := (map_ne_zero g.functionFieldMap.hom).2 habne.1
   have hmb := (map_ne_zero g.functionFieldMap.hom).2 habne.2
   simp_rw [finsum_eq_sum_of_fintype, hm, X.ord_div _ hma hmb, mul_sub, Finset.sum_sub_distrib]
-  rw [hab, Y.ord_div _ habne.1 habne.2, mul_sub, ← hgerm a, ← hgerm b]
+  rw [hab, Y.ord_div _ habne.1 habne.2, mul_sub, ← hgerm ha, ← hgerm hb]
 
 /-- The local projection formula for an effective Cartier divisor `D = V(I)` on `Y`: at a point
 `x`, the local multiplicities of `g⁻¹ D` above `x`, weighted by residue degrees, add up to
@@ -301,10 +304,12 @@ private lemma finsum_residueDegree_mul_length_stalkIdeal_comap {I : Y.IdealSheaf
       (X.presheaf.stalk y ⧸ (I.comap g).stalkIdeal y)).toNat =
       Module.finrank g.functionFieldMap.hom.fieldRange X.functionField *
         (Module.length (Y.presheaf.stalk x) (Y.presheaf.stalk x ⧸ I.stalkIdeal x)).toNat := by
-  obtain ⟨U, hxU, a, -, hUa⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff I).mp hI x
+  obtain ⟨U, hxU, a, ha, hUa⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff I).mp hI x
+  have : Nonempty U.val := ⟨⟨x, hxU⟩⟩
+  have ha₀ : a ≠ 0 := fun h ↦ one_ne_zero (ha (show a • (1 : Γ(Y, U)) = a • 0 by simp [h]))
   rw [I.stalkIdeal_eq_map U x hxU, hUa, Ideal.map_span, Set.image_singleton]
   refine (finsum_congr fun y ↦ ?_).trans
-    (finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord g x hxU a)
+    (finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord g x hxU ha₀)
   rw [Scheme.IdealSheafData.stalkIdeal_comap, I.stalkIdeal_eq_map U _ (y.property.symm ▸ hxU),
     hUa, Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton,
     Scheme.Hom.germ_stalkMap_apply]

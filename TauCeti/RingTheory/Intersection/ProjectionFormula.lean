@@ -76,57 +76,14 @@ theorem finsum_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord {a : A} (ha
   rw [Ring.ord_algebraMap_isLocalization m.asIdeal.primeCompl (Localization.AtPrime m.asIdeal),
     m.length_residueField_localization_eq]
 
-/-- The order of zero in a field is one. -/
-private theorem ord_zero_of_isField {R : Type*} [CommRing R] (h : IsField R) :
-    Ring.ord R 0 = 1 := by
-  let := h.toField
-  rw [Ring.ord_zero, Module.length_eq_one]
-
-/-- The order of zero in a domain which is not a field is infinite. -/
-private theorem ord_zero_of_not_isField {R : Type*} [CommRing R] [IsDomain R] (h : ¬IsField R) :
-    Ring.ord R 0 = ⊤ := by
-  by_contra h'
-  rw [Ring.ord_zero, ← ne_eq, Module.length_ne_top_iff,
-    isFiniteLength_iff_isNoetherian_isArtinian] at h'
-  have : IsArtinianRing R := h'.2
-  exact h (IsArtinianRing.isField_of_isDomain R)
-
-/-- The local projection formula as an equality of natural numbers. For `a ≠ 0` all summands of the
-extended-natural formula are finite, so conversion to natural numbers preserves the sum. The
-formula also holds for `a = 0`, where infinite orders count as zero. -/
-theorem finsum_toNat_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord (a : A) :
+/-- The local projection formula as an equality of natural numbers. All summands of the
+extended-natural formula are finite, so conversion to natural numbers preserves the sum. -/
+theorem finsum_toNat_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord
+    {a : A} (ha : a ≠ 0) :
     (∑ᶠ m : MaximalSpectrum B,
       (Ring.ord (S m) (algebraMap B (S m) (algebraMap A B a))).toNat *
         (Module.length A (B ⧸ m.asIdeal)).toNat) =
       Module.finrank A B * (Ring.ord A a).toNat := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · -- If `A` is a field then so is `B`, and both sides are its degree; otherwise the orders of zero
-    -- are infinite and both sides are zero.
-    rw [map_zero]
-    simp only [map_zero]
-    have : IsDomain A := .of_faithfulSMul A B
-    by_cases hA : IsField A
-    · have hB : IsField B := isField_of_isIntegral_of_isField' hA
-      have hS (m : MaximalSpectrum B) : IsField (S m) :=
-        (IsLocalization.atUnits B m.asIdeal.primeCompl (S := S m) fun x hx ↦
-          isUnit_iff_exists_inv.mpr <| hB.mul_inv_cancel fun h ↦
-            hx (h ▸ m.asIdeal.zero_mem)).symm.toMulEquiv.isField hB
-      let := hA.toField
-      let := hB.toField
-      rw [finsum_eq_single _ ⟨⊥, Ideal.bot_isMaximal⟩ fun m hm ↦
-          absurd (MaximalSpectrum.ext (Ideal.eq_bot_of_prime m.asIdeal)) hm,
-        ord_zero_of_isField (hS _), ord_zero_of_isField hA,
-        ((Submodule.quotEquivOfEqBot (⊥ : Ideal B) rfl).restrictScalars A).length_eq,
-        Module.length_eq_finrank]
-      simp
-    · have hB : ¬IsField B := fun h ↦
-        hA (isField_of_isIntegral_of_isField (FaithfulSMul.algebraMap_injective A B) h)
-      have (m : MaximalSpectrum B) : IsDomain (S m) :=
-        IsLocalization.isDomain_of_atPrime (S m) m.asIdeal
-      have hS (m : MaximalSpectrum B) : ¬IsField (S m) :=
-        IsLocalization.AtPrime.not_isField B
-          (Ring.ne_bot_of_isMaximal_of_not_isField m.isMaximal hB) (S m)
-      simp [ord_zero_of_not_isField hA, ord_zero_of_not_isField (hS _)]
   have : Finite (MaximalSpectrum B) := finite_maximalSpectrum_of_isIntegral_of_quasiFinite A
   have := Fintype.ofFinite (MaximalSpectrum B)
   have h := finsum_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord S ha
