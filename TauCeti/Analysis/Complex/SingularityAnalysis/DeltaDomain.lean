@@ -432,4 +432,30 @@ theorem exists_pos_closedBall_subset_deltaDomain (hφ : φ < φ') (hR : 1 < R) :
   rw [norm_one, norm_sub_rev] at h2
   linarith
 
+open Filter
+
+/-- Near a point `ζ` on the circle, the intersection of the Δ-domains agrees with the one at
+`ζ`. -/
+theorem nhdsWithin_iInter_deltaDomainAt {Z : Finset ℂ} (hφ : φ ≤ π / 2) (hR : 1 < R)
+    {ρ : ℝ} (hρ : 0 < ρ) (hZ : ∀ ζ ∈ Z, ‖ζ‖ = ρ) {ζ : ℂ} (hζ : ζ ∈ Z) :
+    𝓝[⋂ ζ' ∈ Z, deltaDomainAt ζ' φ R] ζ = 𝓝[deltaDomainAt ζ φ R] ζ := by
+  refine le_antisymm (nhdsWithin_mono _ (biInter_subset_of_mem hζ)) ?_
+  rw [nhdsWithin_le_iff, biInter_finset_mem]
+  intro ζ' hζ'
+  rcases eq_or_ne ζ' ζ with rfl | hne
+  · exact self_mem_nhdsWithin
+  refine mem_nhdsWithin_of_mem_nhds ((isOpen_deltaDomainAt ζ' φ R).mem_nhds
+    (mem_deltaDomainAt.2 (closedBall_sdiff_singleton_subset_deltaDomain hφ hR ⟨?_, ?_⟩)))
+  · rw [mem_closedBall_zero_iff, norm_div, hZ ζ hζ, hZ ζ' hζ', div_self hρ.ne']
+  · have h0 : ζ' ≠ 0 := norm_ne_zero_iff.1 (by rw [hZ ζ' hζ']; exact hρ.ne')
+    rw [mem_singleton_iff, div_eq_one_iff_eq h0]
+    exact hne.symm
+
+/-- Dividing by the vertex maps its within-domain filter to the unit vertex. -/
+theorem tendsto_div_nhdsWithin_deltaDomainAt (φ R : ℝ) {ζ : ℂ} (hζ : ζ ≠ 0) :
+    Tendsto (· / ζ) (𝓝[deltaDomainAt ζ φ R] ζ) (𝓝[deltaDomain φ R] 1) := by
+  have h := ((continuous_id.div_const ζ).continuousWithinAt (x := ζ)).tendsto_nhdsWithin
+    fun z (hz : z ∈ deltaDomainAt ζ φ R) ↦ mem_deltaDomainAt.1 hz
+  rwa [id, div_self hζ] at h
+
 end TauCeti

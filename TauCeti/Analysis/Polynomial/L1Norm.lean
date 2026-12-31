@@ -282,6 +282,15 @@ theorem norm_eval_le_l1Norm_mul (P : R[X]) (z : R) :
         (pow_le_pow_left₀ (norm_nonneg z) (le_max_right 1 ‖z‖) i).trans
           (pow_le_pow_right₀ (le_max_left 1 ‖z‖) (le_natDegree_of_mem_supp i hi))
 
+/-- Polynomial evaluation is uniformly bounded on every ball about zero. -/
+theorem exists_pos_forall_norm_eval_le (p : R[X]) (r : ℝ) :
+    ∃ M > 0, ∀ z ∈ Metric.ball (0 : R) r, ‖p.eval z‖ ≤ M := by
+  have hp := p.l1Norm_nonneg
+  refine ⟨p.l1Norm * max 1 r ^ p.natDegree + 1, by positivity, fun z hz ↦ ?_⟩
+  refine (p.norm_eval_le_l1Norm_mul z).trans (le_add_of_le_of_nonneg ?_ zero_le_one)
+  have := (mem_ball_zero_iff.1 hz).le
+  gcongr
+
 /-- If `X ^ N` divides `P`, then the value of `P` at `z` has at least the order `‖z‖ ^ N`:
 `‖P(z)‖ ≤ ‖P‖₁ ‖z‖ ^ N max(1, ‖z‖) ^ deg P`. -/
 theorem norm_eval_le_l1Norm_mul_pow_of_X_pow_dvd {P : R[X]} {N : ℕ} (hP : X ^ N ∣ P) (z : R) :
