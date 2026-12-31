@@ -85,15 +85,15 @@ theorem shift_eq_map_constVAdd (k : Type*) {E : Type*} [Ring k] [AddCommGroup E]
 @[simp]
 theorem mem_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
     {x z : E} {K : NonemptyCompacts E} : z ∈ shift (x, K) ↔ z - x ∈ K := by
-  rw [← SetLike.mem_coe, coe_shift, image_add_right, mem_preimage, SetLike.mem_coe, sub_eq_add_neg]
+  simp only [← SetLike.mem_coe, coe_shift, image_add_right, mem_preimage, sub_eq_add_neg]
 
 /-- A point `z` is interior to the translate `K + x` exactly when `z - x` is interior to `K`. -/
 @[simp↓]
 theorem mem_interior_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
     {x z : E} {K : NonemptyCompacts E} :
     z ∈ interior (shift (x, K) : Set E) ↔ z - x ∈ interior (K : Set E) := by
-  rw [coe_shift, ← Homeomorph.coe_addRight, ← (Homeomorph.addRight x).image_interior,
-    Homeomorph.image_eq_preimage_symm, Homeomorph.addRight_symm, mem_preimage,
-    Homeomorph.coe_addRight, sub_eq_add_neg]
+  simp only [coe_shift, image_add_right,
+    ← (isOpenMap_add_right (-x)).preimage_interior_eq_interior_preimage (continuous_add_const _),
+    mem_preimage, sub_eq_add_neg]
 
 end TopologicalSpace.NonemptyCompacts
