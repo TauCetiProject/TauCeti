@@ -210,21 +210,14 @@ private theorem exists_abs_sub_taylor_two_le (hf : ContDiffOn ℝ 2 f (Icc 0 1))
     exact iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc zero_lt_one) hg.contDiffAt
       t.property
   refine ⟨deriv g x, fun t ht ↦ ?_⟩
-  -- Compare `|t - x|` with `δ`, and use `ω(f'', l δ) ≤ (1 + l) ω(f'', δ)` with `l ≤ l²` if `l ≥ 1`.
   have hω (z : ℝ) (hz : z ∈ uIoo x t) : |iteratedDeriv 2 g z - iteratedDeriv 2 g x| ≤
       (1 + (|t - x| / δ) ^ 2) * modulusOfContinuity φ δ := by
     have hz' := uIoo_subset_uIcc_self hz
     have hzI : z ∈ Icc (0 : ℝ) 1 := uIcc_subset_Icc hx ht hz'
-    rw [← hφg ⟨z, hzI⟩, ← hφg ⟨x, hx⟩]
-    have hω0 := modulusOfContinuity_nonneg φ δ
-    have hdist : dist (⟨z, hzI⟩ : Icc (0 : ℝ) 1) ⟨x, hx⟩ ≤ |t - x| := abs_sub_left_of_mem_uIcc hz'
-    rcases le_total |t - x| δ with hle | hle
-    · exact (dist_le_modulusOfContinuity φ (hdist.trans hle)).trans
-        (le_mul_of_one_le_left hω0 (le_add_of_nonneg_right (sq_nonneg _)))
-    · have hl := le_self_pow₀ ((one_le_div hδ).2 hle) two_ne_zero
-      rw [← div_mul_cancel₀ |t - x| hδ.ne'] at hdist
-      exact ((dist_le_modulusOfContinuity φ hdist).trans
-        (modulusOfContinuity_mul_le (convex_Icc 0 1) φ (by positivity) δ)).trans (by gcongr)
+    rw [← hφg ⟨z, hzI⟩, ← hφg ⟨x, hx⟩, ← Real.dist_eq]
+    apply (convex_Icc 0 1).dist_le_one_add_sq_mul_modulusOfContinuity φ hδ (d := |t - x|)
+    rw [Subtype.dist_eq, Real.dist_eq]
+    exact abs_sub_left_of_mem_uIcc hz'
   have h := abs_sub_taylorWithinEval_two_le_of_abs_iteratedDeriv_two_sub_le
     (fun _ _ ↦ hg.contDiffAt) hω
   have hφx : deriv (deriv g) x = φ ⟨x, hx⟩ := by rw [hφg, iteratedDeriv_succ, iteratedDeriv_one]

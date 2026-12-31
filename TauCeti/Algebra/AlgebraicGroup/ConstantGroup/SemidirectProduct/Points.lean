@@ -35,10 +35,13 @@ at the identity section.
   from `Γ` to `H`.
 * `TauCeti.ConstantGroup.semidirectPoint_inl` and `TauCeti.ConstantGroup.semidirectPoint_inr`: the
   points of the two factors.
+* `TauCeti.ConstantGroup.semidirectPoint_conj_inl`: conjugation by a point of the normal factor.
 * `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
   factor on points.
 * `TauCeti.ConstantGroup.coordinateInl_comp_pointConjugationBialgEquiv`: conjugation by the point
   `γ` of `Γ_R` acts on the normal factor through `ρ`.
+* `TauCeti.ConstantGroup.ofConv_semidirectPoint_coordinateRightHom_delta`: the value of a point at
+  the indicator function of an element of `Γ`.
 * `TauCeti.ConstantGroup.counit_eq_counit_semidirectProductAlgEquiv`,
   `TauCeti.ConstantGroup.map_semidirectProductAlgEquiv_comul` and
   `TauCeti.ConstantGroup.semidirectProductAlgEquiv_antipode`: the Hopf algebra structure on the
@@ -129,6 +132,14 @@ theorem semidirectPoint_inl (n : WithConv (H →ₐ[R] A)) :
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inl]
   simp
 
+/-- Conjugation by a point of the normal factor, on points. -/
+theorem semidirectPoint_conj_inl (n : WithConv (H →ₐ[R] A))
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
+    semidirectPoint ρ A (MulAut.conj (SemidirectProduct.inl n) x) =
+      BialgHom.mapDomain (action ρ).coordinateInl.hom n * semidirectPoint ρ A x *
+        (BialgHom.mapDomain (action ρ).coordinateInl.hom n)⁻¹ := by
+  rw [MulAut.conj_apply, map_mul, map_mul, map_inv, semidirectPoint_inl]
+
 /-- The inclusion of the acting factor, on points: an element `γ` of `Γ` gives the constant point
 `γ` of `Γ_R`. -/
 theorem semidirectPoint_inr (γ : Γ) :
@@ -155,6 +166,17 @@ theorem mapDomain_coordinateRightHom_semidirectPoint
   rw [hl, one_mul]
   ext f
   simp [(action ρ).coordinateInr_coordinateRightHom f]
+
+/-- The value at a pair `x` of the function on `Spec H ⋊ Γ_R` that is the indicator function of
+`γ ∈ Γ` is `1` for `x.right = γ` and `0` otherwise. -/
+theorem ofConv_semidirectPoint_coordinateRightHom_delta [DecidableEq Γ]
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) (γ : Γ) :
+    (semidirectPoint ρ A x).ofConv ((action ρ).coordinateRightHom.hom (delta R Γ γ)) =
+      if x.right = γ then 1 else 0 := by
+  rw [← BialgHom.mapDomain_apply_apply, mapDomain_coordinateRightHom_semidirectPoint]
+  split_ifs with h
+  · simp [← h]
+  · simp [eval_delta_of_ne R Γ h]
 
 /-- The points of the acting factor given by elements of `Γ` are natural in the algebra of
 values. -/

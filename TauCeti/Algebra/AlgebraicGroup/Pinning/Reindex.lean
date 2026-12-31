@@ -37,6 +37,10 @@ simple root vector to the simple root vector with the index prescribed by `φ`.
 * `TauCeti.Pinning.comapOfIso_trans_eq_reindex` and
   `TauCeti.Pinning.comapOfIso_symm_eq_reindex`: composites and inverses of isomorphisms which
   match pinnings up to reindexing.
+* `TauCeti.Pinning.hom_comp_coordinateMap_of_comapOfIso_eq_reindex`,
+  `TauCeti.Pinning.comapOfSurjective_borel_of_comapOfIso_eq_reindex` and
+  `TauCeti.Pinning.dualCotangentMap_rootVector_of_comapOfIso_eq_reindex`: the effect of such an
+  isomorphism on the torus, the Borel subgroup and the simple root vectors.
 * `TauCeti.Pinning.comapOfIso_trans_eq_rescale_reindex`: the lattice action and the multipliers of
   a composite isomorphism.
 
@@ -211,6 +215,47 @@ theorem comapOfIso_symm_eq_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
   have h := congrArg (fun S : Pinning R H r ↦ (S.comapOfIso σ.symm).reindex φ.symm) hσ
   simpa only [comapOfIso_comapOfIso, comapOfIso_reindex, reindex_reindex, Iso.symm_self_id,
     comapOfIso_refl, AddEquiv.self_trans_symm, reindex_refl] using h.symm
+
+section ComapOfIsoEqReindex
+
+variable {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L] [Algebra.Smooth R L]
+  {P : Pinning R L r} {Q : Pinning R H r} {φ} {σ : H ≅ L}
+
+/-- If `σ` transports `P` to the reindexing of `Q` by `φ`, then it acts on the characters of the
+tori as `φ`. -/
+theorem hom_comp_coordinateMap_of_comapOfIso_eq_reindex (hσ : P.comapOfIso σ = Q.reindex φ) :
+    σ.hom ≫ P.torus.coordinateMap =
+      Q.torus.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom := by
+  simpa only [comapOfIso_torus, reindex_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
+    SplitMaximalTorus.reindex_coordinateMap] using congrArg (·.torus.coordinateMap) hσ
+
+/-- If `σ` transports `P` to a reindexing of `Q`, then it carries the Borel subgroup of `P` to that
+of `Q`. -/
+theorem comapOfSurjective_borel_of_comapOfIso_eq_reindex (hσ : P.comapOfIso σ = Q.reindex φ) :
+    P.borel.comapOfSurjective σ.hom.hom (ConcreteCategory.bijective_of_isIso σ.hom).2 =
+      Q.borel := by
+  rw [← comapOfIso_borel, hσ, reindex_borel]
+
+/-- If `σ` transports `P` to the reindexing of `Q` by `φ`, then the simple roots of `P` are the
+images under `φ` of those of `Q`. -/
+theorem isSimpleRoot_symm_iff_of_comapOfIso_eq_reindex (hσ : P.comapOfIso σ = Q.reindex φ)
+    (α : ULift.{u} (Fin r) →₀ ℤ) :
+    Q.torus.IsSimpleRoot Q.borel (φ.symm α) ↔ P.torus.IsSimpleRoot P.borel α := by
+  rw [← isSimpleRoot_reindex_iff, ← hσ, isSimpleRoot_comapOfIso_iff]
+
+/-- If `σ` transports `P` to the reindexing of `Q` by `φ`, then its differential sends the root
+vector of `P` at `α` to the root vector of `Q` at `φ.symm α`. -/
+theorem dualCotangentMap_rootVector_of_comapOfIso_eq_reindex (hσ : P.comapOfIso σ = Q.reindex φ)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) :
+    Derivation.dualCotangentMap σ.hom.hom (P.rootVector α) =
+      Q.rootVector ⟨φ.symm α.val,
+        (isSimpleRoot_symm_iff_of_comapOfIso_eq_reindex hσ _).mpr α.property⟩ := by
+  have h := rootVector_congr hσ α.val ((P.isSimpleRoot_comapOfIso_iff σ _).mpr α.property)
+    ((Q.isSimpleRoot_reindex_iff φ _).mpr
+      ((isSimpleRoot_symm_iff_of_comapOfIso_eq_reindex hσ _).mpr α.property))
+  rwa [comapOfIso_rootVector, reindex_rootVector] at h
+
+end ComapOfIsoEqReindex
 
 /-- Reindexing a rescaled pinning reindexes the family of units. -/
 theorem reindex_rescale (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
