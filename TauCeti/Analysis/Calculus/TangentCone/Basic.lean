@@ -48,6 +48,8 @@ cones, which lets chart transitions of a manifold with corners compare the corne
 * `IsPreconnected.uniqueDiffOn`: a preconnected set of reals containing two distinct points is a
   set of unique differentiability.
 * `HasDerivAt.mem_tangentConeAt`: the velocity of a curve lying in a set is tangent to the set.
+* `DifferentiableAt.fderiv_apply_mem_tangentConeAt_of_eventually_mem`: the derivative at `x` of a
+  map that sends a neighbourhood of `x` into a set takes values in the tangent cone of that set.
 * `HasFDerivWithinAt.mapsTo_posTangentConeAt`: a differential carries positive tangent cones into
   positive tangent cones.
 * `ContinuousLinearEquiv.mem_posTangentConeAt_image_iff`: a continuous linear equivalence carries
@@ -310,6 +312,18 @@ theorem Convex.add_sub_mem_posTangentConeAt {E : Type*} [NormedAddCommGroup E]
     module
   · refine hcd'.congr fun p ↦ ?_
     rw [NNReal.smul_def, smul_smul, mul_inv_cancel₀ (hc'pos p).ne', one_smul]
+
+/-- If `r` is differentiable at `x` and sends a neighbourhood of `x` into `s`, then its derivative
+at `x` takes values in the tangent cone of `s` at `r x`. -/
+theorem DifferentiableAt.fderiv_apply_mem_tangentConeAt_of_eventually_mem {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set F}
+    {r : E → F} {x : E} (hr : DifferentiableAt 𝕜 r x) (hrs : ∀ᶠ y in 𝓝 x, r y ∈ s) (v : E) :
+    fderiv 𝕜 r x v ∈ tangentConeAt 𝕜 s (r x) := by
+  have hv : v ∈ tangentConeAt 𝕜 {y | r y ∈ s} x := by
+    rw [tangentConeAt_of_mem_nhds hrs]
+    trivial
+  exact tangentConeAt_mono (image_subset_iff.2 fun _ hy ↦ hy)
+    (hr.hasFDerivAt.hasFDerivWithinAt.mapsTo_tangent_cone hv)
 
 /-- A map that is differentiable at `x ∈ s` and fixes every point of `s` has derivative the
 identity on the tangent cone of `s` at `x`. -/
