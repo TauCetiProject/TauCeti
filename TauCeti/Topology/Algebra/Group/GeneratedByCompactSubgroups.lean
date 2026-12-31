@@ -34,8 +34,8 @@ For commutative topological groups, compactness of an element is equivalent to c
 closed cyclic subgroup it generates, and proper homomorphisms preserve and reflect membership in
 `TauCeti.generatedByCompactSubgroups`. In a discrete group the compact subgroups generate the same
 subgroup as the elements of finite order, and in a discrete commutative group the compact elements
-are exactly the torsion elements. These facts identify the compact factor in decompositions of locally
-compact abelian groups.
+are exactly the torsion elements. These facts identify the compact factor in decompositions of
+locally compact abelian groups.
 
 A character of `G` is unramified when it is trivial on the compact subgroups. For the multiplicative
 group of a nonarchimedean local field, or the group of rational points of a reductive group over it,
