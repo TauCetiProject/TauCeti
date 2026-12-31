@@ -34,9 +34,9 @@ the Laplace functional
 `∫ exp (-⟨μ, f⟩ - ⟨ν, g⟩) M(dμ dν) = exp (-∫_0^a ancestralExponent α (f r) (g r) dr)`
 for bounded measurable `f, g ≥ 0`. In Duquesne and Le Gall's theory of the height process of a
 stable process without negative jumps, the first marginal of `M_a` gives the occupation law of the
-exploration process under the excursion measure (their Proposition 1.2.5), and `M_a` is the law of
-the pair formed by the exploration process and its dual at a time chosen according to the local
-time at level `a` of the height process (their §3.1).
+exploration process under the excursion measure (their Proposition 1.2.5), and the pair formed by
+the exploration process and its dual has occupation law `∫_0^∞ M_a da` under the excursion measure
+(their Proposition 3.1.3).
 
 The main results are:
 
@@ -61,7 +61,7 @@ The main results are:
 ## References
 
 * T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching
-  processes*, Astérisque 281, 2002, Proposition 1.2.5, p. 30, and §3.1, p. 75.
+  processes*, Astérisque 281, 2002, Proposition 1.2.5, p. 30, and Proposition 3.1.3, p. 75.
 * T. Duquesne and J.-F. Le Gall, *Probabilistic and fractal aspects of Lévy trees*, Probab.
   Theory Related Fields 131 (2005), §3.3, p. 17.
 -/
@@ -80,8 +80,9 @@ variable {α a u v : ℝ}
 /-! ### The ancestral exponent -/
 
 /-- The **ancestral exponent** `(u ^ α - v ^ α) / (u - v)`, extended by `α u ^ (α - 1)` on the
-diagonal `u = v`. For `1 < α < 2` it is the Laplace exponent of the bivariate subordinator whose
-increments are the ancestral pair laws (`TauCeti.IsAncestralPairLaw`). -/
+diagonal `u = v`. For `1 < α < 2` it is the Laplace exponent of the bivariate subordinator
+`(U¹, U²)` for which the law of `(1_{[0,a]} dU¹, 1_{[0,a]} dU²)` is the ancestral pair law at
+height `a` (`TauCeti.IsAncestralPairLaw`). -/
 def ancestralExponent (α u v : ℝ) : ℝ :=
   if u = v then α * u ^ (α - 1) else (u ^ α - v ^ α) / (u - v)
 
