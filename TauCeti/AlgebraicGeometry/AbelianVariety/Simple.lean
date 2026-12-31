@@ -187,8 +187,8 @@ theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A
   rcases h.dim_eq_zero_or_isIso i hclosed with hz | hi
   · exact hA hz
   · have hd := dim_eq_of_iso (asIso i)
-    rw [dim_prod, ← finrank_tangentSpace_eq_dim A] at hd
-    exact hB (ENat.WithBot.natCast_add_cancel.mp (hd.symm.trans (add_zero _).symm))
+    rw [dim_prod] at hd
+    exact hB (A.dim_add_cancel.mp (hd.symm.trans (add_zero _).symm))
 
 /-! ### Homomorphisms into a simple abelian variety -/
 

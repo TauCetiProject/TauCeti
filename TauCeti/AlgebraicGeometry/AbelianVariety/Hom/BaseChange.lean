@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 
 /-!
 # Base change of abelian-variety homomorphisms
@@ -30,7 +31,8 @@ Base change also respects the pointwise group law on homomorphisms of
 `AbelianVariety.Hom.baseChange_one`, `baseChange_mul`, `baseChange_inv`, `baseChange_div` and
 `baseChange_zpow` its unbundled forms. It is injective (`AbelianVariety.Hom.baseChange_injective`,
 `AbelianVariety.Hom.baseChange_inj`), since pullback along the faithfully flat `Spec L ⟶ Spec K` is
-faithful. So `AbelianVariety.baseChangeFunctor` is faithful.
+faithful. So `AbelianVariety.baseChangeFunctor` is faithful. Base change also preserves
+scheme-theoretic kernels (`AbelianVariety.isPullback_toOverHom_baseChange`).
 
 A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite with the projection
 `B.baseChange L ⟶ B`; `AbelianVariety.compBaseChangeπMonoidHom` is this embedding of groups.
@@ -285,6 +287,23 @@ instance isMonHom_eqToHom_baseChange_toOver_symm (A : AbelianVariety K) (L : Typ
   haveI : IsMonHom (eqToIso (baseChange_toOver A L)).hom :=
     isMonHom_eqToHom_baseChange_toOver A L
   inferInstanceAs (IsMonHom (eqToIso (baseChange_toOver A L)).inv)
+
+/-- **Scheme-theoretic kernels commute with field extension.** If an abelian variety `C` is the
+scheme-theoretic kernel of `q : B ⟶ Q`, then `C_L` is the scheme-theoretic kernel of
+`q_L : B_L ⟶ Q_L` for every field extension `L / K`. -/
+theorem isPullback_toOverHom_baseChange {B C Q : AbelianVariety K} {i : C ⟶ B} {q : B ⟶ Q}
+    (L : Type u) [Field L] [Algebra K L]
+    (h : IsPullback (Hom.toOverHom i) (CartesianMonoidalCategory.toUnit C.toOver)
+      (Hom.toOverHom q) η[Q.toOver]) :
+    IsPullback (Hom.toOverHom (Hom.baseChange i L))
+      (CartesianMonoidalCategory.toUnit (C.baseChange L).toOver)
+      (Hom.toOverHom (Hom.baseChange q L)) η[(Q.baseChange L).toOver] := by
+  refine (Over.isPullback_pullback_map_one
+    (Spec.map (CommRingCat.ofHom (algebraMap K L))) h).of_iso
+      (eqToIso (baseChange_toOver C L).symm) (eqToIso (baseChange_toOver B L).symm) (Iso.refl _)
+      (eqToIso (baseChange_toOver Q L).symm) (by simp) (Subsingleton.elim _ _) (by simp) ?_
+  rw [Iso.refl_hom, Category.id_comp, eqToIso.hom]
+  exact IsMonHom.one_hom (eqToHom (baseChange_toOver Q L).symm)
 
 /-- Base change carries the identity element of the group of homomorphisms — the homomorphism
 factoring through the unit section — to the identity element. -/
