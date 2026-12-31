@@ -25,8 +25,8 @@ at level `α` keeps the coordinates of index `i` with `α ≤ ‖d i‖` and kil
   of `(T ^ k) x` are those of `x` scaled by `d i ^ k`.
 * `OrthonormalBasis.opNorm_le_of_eigenbasis`: `‖T‖` is at most any nonnegative upper bound for the
   `‖d i‖`.
-* `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: on a nontrivial space, `‖T‖` is the largest of the
-  `‖d i‖`.
+* `OrthonormalBasis.exists_opNorm_eq_of_eigenbasis`: on a nontrivial space, `‖T‖` is the
+  largest of the `‖d i‖`.
 * `OrthonormalBasis.repr_starProjection_eigenspace_apply_of_eigenbasis`: in an orthonormal
   eigenbasis, the projection onto the eigenspace of `λ` keeps the coordinates of index `i` with
   `d i = λ` and kills the others.

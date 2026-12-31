@@ -179,10 +179,10 @@ theorem _root_.Submodule.IsMaximalAbelianIn.isSelfAdjoint
     (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) : ∀ A ∈ 𝔱, IsSelfAdjoint A :=
   fun _ hA ↦ (mem_symmetricPart.1 (mem_symmetricPartSubmodule.1 (h𝔱.le hA))).1
 
-/-- The elements of a maximal abelian subspace of the symmetric part of `G` commute with each
-other. -/
-theorem _root_.Submodule.IsMaximalAbelianIn.pairwise_commute
-    (h𝔱 : 𝔱.IsMaximalAbelianIn G.symmetricPartSubmodule) :
+omit [CompleteSpace V] [FiniteDimensional ℝ V] in
+/-- The elements of a maximal abelian subspace of a space of operators commute with each other. -/
+theorem _root_.Submodule.IsMaximalAbelianIn.pairwise_commute {S : Submodule ℝ (V →L[ℝ] V)}
+    (h𝔱 : 𝔱.IsMaximalAbelianIn S) :
     (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute :=
   fun _ hA _ hB _ ↦ commute_iff_lie_eq.2 (h𝔱.lie_eq_zero hA hB)
 

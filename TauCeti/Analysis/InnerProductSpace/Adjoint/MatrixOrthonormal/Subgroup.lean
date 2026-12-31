@@ -63,8 +63,8 @@ theorem toMatrixOrthonormal_top :
   rw [toMatrixOrthonormal_def]
   exact map_top_of_surjective _ (ContinuousLinearMap.unitsToMatrixOrthonormal b).surjective
 
-/-- The matrix of an invertible operator belongs to the matrix group of `G` exactly when the operator
-belongs to `G`. -/
+/-- The matrix of an invertible operator belongs to the matrix group of `G` exactly when the
+operator belongs to `G`. -/
 @[simp]
 theorem unitsToMatrixOrthonormal_mem_toMatrixOrthonormal_iff {g : (E →L[𝕜] E)ˣ} :
     ContinuousLinearMap.unitsToMatrixOrthonormal b g ∈ G.toMatrixOrthonormal b ↔ g ∈ G :=
