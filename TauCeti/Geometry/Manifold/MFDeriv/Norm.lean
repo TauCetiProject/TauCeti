@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Module.Seminorm.OpNorm
 public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
+public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
@@ -34,12 +36,14 @@ modelled on a Banach space.
 * `TauCeti.mfderivNorm_le_mul_mfderivNorm`: tangent norms comparable by factors `a` on the source
   and `b` on the target give values of `‖Df‖` comparable by the factor `a * b`.
 * `TauCeti.mfderivNorm_comp_of_forall_eq`: postcomposing with norm-preserving linear maps leaves
-  `‖Df‖` unchanged.
+  `‖Df‖` unchanged. `TauCeti.mfderivNorm_comp_le_mul`: postcomposing with linear maps bounded by `c`
+  multiplies it by at most `c`.
+* `TauCeti.mfderivNorm_comp_subtype_val`: `‖Df‖` restricts to open subsets of `M`.
 * `TauCeti.mfderivNorm_eq_inCoordinates`, `TauCeti.mfderivNorm_extChartAt_symm`: in charts, `‖Df‖`
   is the operator norm of the chart expression of `Df` for the norms read in the tangent
   trivializations (`TauCeti.chartNorm`).
-* `TauCeti.tendsto_opNorm_chartNorm`: that operator norm depends continuously on the point and on
-  the linear map jointly.
+* `TauCeti.tendsto_opNorm_chartNorm`: that operator norm depends continuously on the points of
+  `M` and `N` and on the linear map jointly.
 * `TauCeti.exists_isOpen_bounds_mfderivNorm`: `‖Df‖` is locally comparable with the norm of the
   chart expression of `Df`.
 * `ContMDiffAt.continuousAt_mfderivNorm`, `ContMDiff.continuous_mfderivNorm`: for `C¹` maps,
@@ -78,6 +82,10 @@ theorem mfderivNorm_apply (x : M) :
 
 /-- The norm of a family along `f` is nonnegative. -/
 theorem mfderivNorm_nonneg (x : M) : 0 ≤ mfderivNorm ν ν' f Df x := Seminorm.opNorm_nonneg
+
+/-- The norm of the zero family along `f` is zero. -/
+@[simp]
+theorem mfderivNorm_zero : mfderivNorm ν ν' f (fun _ ↦ 0) = 0 := funext fun _ ↦ Seminorm.opNorm_zero
 
 /-- For the norms of Riemannian metrics on `M` and `N`, the norm of a family along `f` is the
 pointwise operator norm `‖Df x‖`. -/
@@ -156,6 +164,27 @@ theorem mfderivNorm_comp_of_forall_eq {E'' H'' P : Type*} [NormedAddCommGroup E'
     (e := LinearMap.id) Function.surjective_id (e' := (L x).toLinearMap)
     (A' := (Df x).toLinearMap) (A := ((L x).comp (Df x)).toLinearMap) fun _ ↦ rfl).symm
 
+/-- `‖Df x‖` does not change when `f` is replaced by a map `g` with `f x = g x` and the tangent
+spaces at `f x` and `g x` are identified by `TauCeti.tangentSpaceCast`. -/
+theorem mfderivNorm_tangentSpaceCast_comp {g : M → N} {x : M} (h : f x = g x) :
+    mfderivNorm ν ν' g (fun x ↦ (tangentSpaceCast J (f x) (g x)).toContinuousLinearMap.comp (Df x))
+      x = mfderivNorm ν ν' f Df x := by
+  have hcast (v : TangentSpace I x) :
+      ν' (g x) (tangentSpaceCast J (f x) (g x) (Df x v)) = ν' (f x) (Df x v) :=
+    (apply_eq_of_tangentSpaceCast (fun y w ↦ ν' y w) h rfl).symm
+  simp only [mfderivNorm_apply, Seminorm.opNorm_def, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hcast]
+
+/-- **Restriction to an open subset.** Let the open subset `U` of `M` carry the restrictions of the
+norms `ν`. Then the norm of the restriction of `Df` to `U` is the restriction of `‖Df‖`. -/
+theorem mfderivNorm_comp_subtype_val (U : TopologicalSpace.Opens M) (x : U) :
+    mfderivNorm (fun x : U ↦ (ν x).comp (mfderiv I I ((↑) : U → M) x).toLinearMap) ν'
+      (f ∘ ((↑) : U → M)) (fun x ↦ (Df x).comp (mfderiv I I ((↑) : U → M) x)) x =
+        mfderivNorm ν ν' f Df x := by
+  rw [mfderivNorm_apply, mfderivNorm_apply]
+  exact Seminorm.opNorm_comp_comp (ν := ν x) (ν' := ν' (f x)) (e' := LinearMap.id)
+    (fun v ↦ ⟨v, Manifold.mfderiv_subtype_val_apply x v⟩) fun _ ↦ rfl
+
 section Chart
 
 variable [IsManifold I 1 M] [IsManifold J 1 N]
@@ -199,22 +228,22 @@ theorem mfderivNorm_extChartAt_symm {x₀ : M} {y₀ : N} {y : E}
 variable (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν')
 include hν hν'
 
-/-- Joint continuity: if the points `g a` converge to `x₁`, their images `f (g a)` to `f x₁`, and
-the linear maps `T a` to `T₀`, then the operator norms for the norms read in the trivializations at
-`x₀` and `y₀` converge. -/
-theorem tendsto_opNorm_chartNorm {α : Type*} {l : Filter α} {x₀ x₁ : M} {y₀ : N}
-    (hx : x₁ ∈ (chartAt H x₀).source) (hy : f x₁ ∈ (chartAt H' y₀).source) {g : α → M}
-    (hg : Tendsto g l (𝓝 x₁)) (hfg : Tendsto (fun a ↦ f (g a)) l (𝓝 (f x₁)))
+/-- Joint continuity: if the points `g a` of `M` converge to `x₁`, the points `h a` of `N` to `y₁`,
+and the linear maps `T a` to `T₀`, then the operator norms for the norms read in the trivializations
+at `x₀` and `y₀` converge. -/
+theorem tendsto_opNorm_chartNorm {α : Type*} {l : Filter α} {x₀ x₁ : M} {y₀ y₁ : N}
+    (hx : x₁ ∈ (chartAt H x₀).source) (hy : y₁ ∈ (chartAt H' y₀).source) {g : α → M} {h : α → N}
+    (hg : Tendsto g l (𝓝 x₁)) (hh : Tendsto h l (𝓝 y₁))
     {T : α → E →L[ℝ] E'} {T₀ : E →L[ℝ] E'} (hT : Tendsto T l (𝓝 T₀)) :
-    Tendsto (fun a ↦ (chartNorm ν x₀ (g a)).opNorm (chartNorm ν' y₀ (f (g a))) (T a).toLinearMap) l
-      (𝓝 ((chartNorm ν x₀ x₁).opNorm (chartNorm ν' y₀ (f x₁)) T₀.toLinearMap)) := by
+    Tendsto (fun a ↦ (chartNorm ν x₀ (g a)).opNorm (chartNorm ν' y₀ (h a)) (T a).toLinearMap) l
+      (𝓝 ((chartNorm ν x₀ x₁).opNorm (chartNorm ν' y₀ y₁) T₀.toLinearMap)) := by
   have hx' : x₁ ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hx
-  have hy' : f x₁ ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet := by simpa using hy
-  obtain ⟨c, hc, C, h⟩ := hν.exists_bounds_of_mem _ hx'
-  obtain ⟨_, _, C', h'⟩ := hν'.exists_bounds_of_mem _ hy'
-  exact Seminorm.tendsto_opNorm hc (fun v ↦ (h v).1) (fun v ↦ (h' v).2)
+  have hy' : y₁ ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet := by simpa using hy
+  obtain ⟨c, hc, C, hb⟩ := hν.exists_bounds_of_mem _ hx'
+  obtain ⟨_, _, C', hb'⟩ := hν'.exists_bounds_of_mem _ hy'
+  exact Seminorm.tendsto_opNorm hc (fun v ↦ (hb v).1) (fun v ↦ (hb' v).2)
     (fun ε hε ↦ hg.eventually (hν.eventually_abs_sub_le_of_mem _ hx' hε))
-    (fun ε hε ↦ hfg.eventually (hν'.eventually_abs_sub_le_of_mem _ hy' hε)) hT
+    (fun ε hε ↦ hh.eventually (hν'.eventually_abs_sub_le_of_mem _ hy' hε)) hT
 
 /-- Near a point where `f` is continuous, the norm of `Df` read in a source chart is comparable
 with the norm of the chart expression of `Df`, with constants independent of `Df`. -/
@@ -280,6 +309,20 @@ theorem apply_le_mfderivNorm_mul (x : M) (v : TangentSpace I x) :
   have hDv : (trivializationAt E' (TangentSpace J) (f x)).symmL ℝ (f x) (T w) = Df x v :=
     (ContinuousLinearMap.symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
   simpa only [chartNorm_apply, ContinuousLinearMap.coe_coe, hv, hDv] using hb w
+
+/-- **Postcomposition.** If the linear map `L x` on `T_{f x}N` is bounded by `c` for the norms
+`ν' (f x)` and `ν'' (g (f x))`, then `‖L x ∘ Df x‖ ≤ c * ‖Df x‖`. -/
+theorem mfderivNorm_comp_le_mul {E'' H'' P : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace P]
+    [ChartedSpace H'' P] {ν'' : ∀ z : P, Seminorm ℝ (TangentSpace K z)} {g : N → P}
+    {L : (x : M) → TangentSpace J (f x) →L[ℝ] TangentSpace K (g (f x))} {x : M} {c : ℝ≥0}
+    (hL : ∀ w, ν'' (g (f x)) (L x w) ≤ c * ν' (f x) w) :
+    mfderivNorm ν ν'' (g ∘ f) (fun y ↦ (L y).comp (Df y)) x ≤ c * mfderivNorm ν ν' f Df x :=
+  mfderivNorm_le_bound (mul_nonneg c.coe_nonneg (mfderivNorm_nonneg x)) fun v ↦
+    (hL _).trans <| by
+      rw [mul_assoc]
+      gcongr
+      exact apply_le_mfderivNorm_mul hν hν' x v
 
 /-- **Comparison.** Let `ν₂` and `ν₂'` be further families of norms on the tangent spaces of `M` and
 `N`. If `ν x ≤ a • ν₂ x` and `ν₂' (f x) ≤ b • ν' (f x)`, then `‖Df x‖` for `ν₂` and `ν₂'` is at most

@@ -9,12 +9,14 @@ public import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv
 public import TauCeti.Geometry.Manifold.Sobolev.Colocal.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Sobolev.WeakDeriv.Truncation
 import TauCeti.Geometry.Manifold.ContMDiff.Chart.Probe
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Opens
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
@@ -54,13 +56,19 @@ cover it. Existence also assumes that `M` is second countable.
   charts are integrable over `K ∩ u⁻¹(L)` for compact `K` in a source chart and compact `L` in a
   target chart (`TauCeti.HasColocalWeakMFDeriv.integrableOn_chartTangentHom`); they need not be
   locally integrable over the source chart.
-* **Agreement.** The weak differential of a continuous map, defined in charts of both manifolds
-  (`TauCeti.HasWeakMFDerivMap`), is a colocal weak differential
-  (`TauCeti.HasWeakMFDerivMap.hasColocalWeakMFDeriv`), so the two agree almost everywhere
-  (`TauCeti.HasColocalWeakMFDeriv.ae_eq_of_hasWeakMFDerivMap`). The same holds for the weak
-  differential of a function into a normed space
-  (`TauCeti.HasWeakMFDerivFun.hasColocalWeakMFDeriv`), continuous or not. For `C¹` maps the
-  differential is `mfderiv`.
+* **Agreement.** A continuous map is colocally weakly differentiable exactly when it is in
+  `W^{1,1}_loc(M, N)` (`TauCeti.isColocallyWeaklyDifferentiable_iff_isSobolevMap_one`), and its
+  colocal weak differentials are its weak differentials defined in charts of both manifolds
+  (`TauCeti.hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap`). It is in `W^{1,p}_loc(M, N)` exactly when
+  it has a colocal weak differential whose chart expressions are locally `Lᵖ`
+  (`TauCeti.isSobolevMap_iff_exists_hasColocalWeakMFDeriv`). The weak differential of a function
+  into a normed space, continuous or not, is a colocal weak differential
+  (`TauCeti.HasWeakMFDerivFun.hasColocalWeakMFDeriv`). Conversely, a colocal weak differential of a
+  function `w` into a finite-dimensional normed space is a weak differential of `w` when `w` and the
+  differential are locally integrable (`TauCeti.HasColocalWeakMFDeriv.hasWeakMFDerivFun`). Without
+  local integrability this fails: for `x ↦ x⁻¹` on the line, neither the function nor its colocal
+  weak differential (`TauCeti.Examples.hasColocalWeakMFDeriv_inv`) is locally integrable, and the
+  function is not in `W^{1,1}_loc(ℝ)`. For `C¹` maps the differential is `mfderiv`.
 * **Chain rule.** `D(g ∘ u) = dg_u ∘ Du` for a `C¹` map `g : N → P` when both `u` and `g ∘ u` are
   colocally weakly differentiable and `N` is second countable
   (`TauCeti.HasColocalWeakMFDeriv.contMDiff_comp`), and when `g` is proper, for every `N`
@@ -428,22 +436,59 @@ theorem HasColocalWeakMFDeriv.ae_eq_of_hasWeakMFDerivMap [BorelSpace N]
     (tangentSpaceCast_self (Du y w)).symm.trans (DFunLike.congr_fun (hyL hy.2 rfl) w))
 
 omit [OpensMeasurableSpace N] in
-/-- For a continuous Sobolev map, the colocal weak differentials are the weak differentials defined
-in charts. -/
-theorem IsSobolevMap.hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap [BorelSpace N] {p : ℝ≥0∞}
-    (hu : IsSobolevMap I J p u) :
+/-- **Continuous colocally weakly differentiable maps are Sobolev maps.** A continuous map is
+colocally weakly differentiable exactly when it is in `W^{1,1}_loc(M, N)`. -/
+theorem isColocallyWeaklyDifferentiable_iff_isSobolevMap_one [BorelSpace N]
+    (hu : Continuous u) : IsColocallyWeaklyDifferentiable I J u ↔ IsSobolevMap I J 1 u := by
+  refine ⟨fun h ↦ isSobolevMap_iff_forall_mem_maximalAtlas.2 ⟨hu, fun e he e' he' ↦
+    memW1pLoc_extend_comp_extend_symm_of_forall_exists hu he he' fun x _ ↦ ?_⟩,
+    fun h ↦ h.isColocallyWeaklyDifferentiable⟩
+  -- Near `u x`, the chart at `u x` agrees with a compactly supported map `Φ`.
+  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
+  obtain ⟨L, hL, hLs, hLc⟩ := local_compact_nhds (extChartAt_source_mem_nhds (I := J) (u x))
+  obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_extChartAt
+    (n := 1) (by simp) hLc hLs
+  refine ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, (chartAt H' (u x)).restr (interior L),
+    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas (u x)) isOpen_interior,
+    mem_chart_source H x, ?_, ?_⟩
+  · simpa using mem_interior_iff_mem_nhds.2 hL
+  refine ((memW1pLocM_iff_of_boundaryless.1 (h.memW1pLocM_comp hΦ hΦc) x).mono
+    (interior_subset.trans inter_subset_left)).congr fun y hy ↦ ?_
+  have hyL : u ((extChartAt I x).symm y) ∈ L := by
+    have h := (interior_subset hy).2
+    rw [mem_preimage, mem_preimage, OpenPartialHomeomorph.restr_source, interior_interior] at h
+    exact interior_subset h.2
+  exact (hΦe _ hyL).eq_of_nhds.symm
+
+omit [OpensMeasurableSpace N] in
+/-- **Agreement for continuous maps.** The colocal weak differentials of a continuous map are its
+weak differentials defined in charts. -/
+theorem hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap [BorelSpace N] (hu : Continuous u) :
     HasColocalWeakMFDeriv I J u Du ↔ HasWeakMFDerivMap I J u Du := by
-  refine ⟨fun h ↦ hasWeakMFDerivMap_of_forall_exists_opens hu.continuous fun x ↦
-    ⟨chartSource (H := H) x, mem_chart_source H x, ?_⟩,
-      fun h ↦ h.hasColocalWeakMFDeriv hu.continuous⟩
+  refine ⟨fun h ↦ hasWeakMFDerivMap_of_forall_exists_opens hu fun x ↦
+    ⟨chartSource (H := H) x, mem_chart_source H x, ?_⟩, fun h ↦ h.hasColocalWeakMFDeriv hu⟩
   -- The source of the chart at `x` is second countable, so the weak differential exists there.
   have := I.secondCountableTopology
   have : SecondCountableTopology (chartSource (H := H) x) :=
     (chartAt H x).secondCountableTopology_source
-  have hux := hu.comp_subtypeVal (chartSource (H := H) x)
+  have hux := ((isColocallyWeaklyDifferentiable_iff_isSobolevMap_one hu).1 h.1).comp_subtypeVal
+    (chartSource (H := H) x)
   obtain ⟨Df, hDf⟩ := hux.exists_hasWeakMFDerivMap
   exact hDf.congr_ae_deriv (((h.comp_subtypeVal (chartSource (H := H) x)).ae_eq_of_hasWeakMFDerivMap
     hDf hux.continuous).mono fun _ hx ↦ hx.symm)
+
+omit [OpensMeasurableSpace N] in
+/-- On a second countable `M`, a continuous map `u` is in `W^{1,p}_loc(M, N)` exactly when it has a
+colocal weak differential whose expression in the preferred charts at `x` and `u x` is locally `Lᵖ`,
+for every `x`. -/
+theorem isSobolevMap_iff_exists_hasColocalWeakMFDeriv [BorelSpace N] [SecondCountableTopology M]
+    {p : ℝ≥0∞} (hu : Continuous u) :
+    IsSobolevMap I J p u ↔ ∃ Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x),
+      HasColocalWeakMFDeriv I J u Du ∧ ∀ x : M, MemLpLoc p (chartDomain I J u x)
+        (chartTangentHom I J (chartAt H x) (chartAt H' (u x)) u Du) := by
+  rw [isSobolevMap_iff_exists_hasWeakMFDerivMap, and_iff_right hu]
+  exact exists_congr fun _ ↦
+    and_congr_left' (hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap hu).symm
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J 1 N] [T2Space N]
   [OpensMeasurableSpace N] in
@@ -461,12 +506,36 @@ theorem HasWeakMFDerivFun.hasColocalWeakMFDeriv [MeasurableSpace F] [BorelSpace 
     have hcoeff := (hasWeakMFDerivFun_iff_of_boundaryless.1 h x₀).locallyIntegrableOn_deriv
     refine (hcoeff.aestronglyMeasurable.mono_set fun y hy ↦
       (mem_chartPreimageDomain.1 hy).1).congr (.of_forall fun y ↦ ?_)
-    rw [chartAt_self_eq]
-    exact chartWeakMFDeriv_eq_chartTangentHom w (chartAt H x₀) y
+    exact (congrFun (chartTangentHom_chartAt_eq_chartWeakMFDeriv w (chartAt H x₀) Dw y₀) y).symm
   obtain ⟨C, hC⟩ := hφ.contDiff.lipschitzWith_of_hasCompactSupport hφc one_ne_zero
   refine (h.contDiff_comp_of_lipschitzWith hφ.contDiff hC).congr_ae_deriv (.of_forall fun x ↦ ?_)
   ext ξ
   simp [mvfderiv_eq_fderiv]
+
+omit [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M] in
+/-- **Reconstruction of the weak differential.** Let `Dw` be a colocal weak differential of
+`w : M → F`, where `F` is a finite-dimensional normed space. If `w` is locally integrable, and so is
+the expression of `Dw` in every preferred chart, then `Dw` is a weak differential of `w`. -/
+theorem HasColocalWeakMFDeriv.hasWeakMFDerivFun [FiniteDimensional ℝ F] [MeasurableSpace F]
+    {w : M → F} {Dw : (x : M) → TangentSpace I x →L[ℝ] F}
+    (h : HasColocalWeakMFDeriv I 𝓘(ℝ, F) w Dw) (hw : MemLpLocM I 1 w)
+    (hD : ∀ x : M, MemLpLoc 1 (extChartAt I x).target (chartWeakMFDeriv I (chartAt H x) Dw)) :
+    HasWeakMFDerivFun I w Dw := by
+  refine hasWeakMFDerivFun_iff_of_boundaryless.2 fun x ↦ ?_
+  have hlc := (isOpen_extChartAt_target (I := I) x).isLocallyClosed
+  refine hasWeakFDerivOn_of_forall_hasCompactSupport
+    ((memLpLoc_one_iff_locallyIntegrableOn hlc).1 (memLpLocM_iff.1 hw x))
+    ((memLpLoc_one_iff_locallyIntegrableOn hlc).1 (hD x)) fun φ hφ hφc _ ↦ ?_
+  have hφw := hasWeakMFDerivFun_iff_of_boundaryless.1 (h.2.2 φ hφ.contMDiff hφc) x
+  refine hφw.congr_ae_deriv (.of_forall fun y ↦ ContinuousLinearMap.ext fun ξ ↦ ?_)
+  have hl := chartWeakMFDeriv_apply (I := I) (Du := fun x ↦ (mvfderiv 𝓘(ℝ, F) φ (w x)).comp (Dw x))
+    (chartAt H x) y
+  have hr := chartWeakMFDeriv_apply (Du := Dw) (chartAt H x) y
+  -- `Dw x` has values in `TangentSpace 𝓘(ℝ, F) (w x)`, which is `F` only after unfolding, so
+  -- `hl` and `hr` do not rewrite the goal syntactically; they are composed as terms.
+  exact (congrArg (fun L : E →L[ℝ] ℝ ↦ L ξ) hl).trans ((mvfderiv_eq_fderiv_apply φ _ _).trans
+    (congrArg (fun L : E →L[ℝ] F ↦ fderiv ℝ φ (w (((chartAt H x).extend I).symm y)) (L ξ))
+      hr.symm))
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space N] [OpensMeasurableSpace N] in
 /-- A `C¹` map has the colocal weak differential `mfderiv`. -/
