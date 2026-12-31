@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.LinearAlgebra.Isomorphisms
 public import TauCeti.RingTheory.Ideal.TensorProduct
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -457,28 +458,19 @@ theorem isAlmostIso_iff {f : M →ₗ[V] N} :
 
 variable {S} in
 /-- The product of a family of linear almost isomorphisms is an almost isomorphism.
-For each scalar in the ideal, one can lift its multiple of a tuple coordinatewise. -/
+Its kernel and cokernel are products of the corresponding almost zero modules. -/
 theorem isAlmostIso_piMap {ι : Type*} {M N : ι → Type*}
     [∀ i, AddCommGroup (M i)] [∀ i, _root_.Module V (M i)]
     [∀ i, AddCommGroup (N i)] [∀ i, _root_.Module V (N i)]
     {f : ∀ i, M i →ₗ[V] N i} (hf : ∀ i, S.IsAlmostIso (f i)) :
     S.IsAlmostIso (LinearMap.piMap f) := by
-  refine isAlmostIso_iff.mpr ⟨isAlmostZero_iff.mpr ?_, isAlmostZero_iff.mpr ?_⟩
-  · intro ε hε x
-    apply Subtype.ext
-    funext i
-    have hx : x.val i ∈ LinearMap.ker (f i) :=
-      LinearMap.mem_ker.mpr (congrFun (LinearMap.mem_ker.mp x.property) i)
-    exact congrArg Subtype.val ((isAlmostIso_iff.mp (hf i)).1.smul_eq_zero hε ⟨x.val i, hx⟩)
-  · intro ε hε y
-    obtain ⟨z, rfl⟩ := (LinearMap.range (LinearMap.piMap f)).mkQ_surjective y
-    rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    have lift (i : ι) : ∃ a, f i a = ε • z i := by
-      apply LinearMap.mem_range.mp
-      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-      exact (isAlmostIso_iff.mp (hf i)).2.smul_eq_zero hε _
-    choose a ha using lift
-    exact ⟨a, funext ha⟩
+  rw [isAlmostIso_iff, (LinearMap.kerPiMapEquiv f).isAlmostZero_iff S,
+    (LinearMap.cokerPiMapEquiv f).isAlmostZero_iff S]
+  constructor
+  · exact isAlmostZero_iff.mpr fun _ hε x ↦
+      funext fun i ↦ (isAlmostIso_iff.mp (hf i)).1.smul_eq_zero hε (x i)
+  · exact isAlmostZero_iff.mpr fun _ hε x ↦
+      funext fun i ↦ (isAlmostIso_iff.mp (hf i)).2.smul_eq_zero hε (x i)
 
 /-- A bijective linear map is an almost isomorphism for every basic setup. -/
 theorem isAlmostIso_of_bijective {f : M →ₗ[V] N} (hf : Function.Bijective f) : S.IsAlmostIso f := by
