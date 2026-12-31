@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.TameEigenspace
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -42,9 +41,12 @@ private theorem cyclotomicClassTameAction_neg_one (hp : p ≠ 2) :
   simpa only [Subgroup.coe_mk, hred] using
     cyclotomicClassTameAction_unitsMap (K := K) (p := p) (r := r) ⟨-1, hc⟩
 
-private theorem tameCharacter_neg_one (hω : ω (-1) ≠ 1) : ω (-1) = -1 :=
-  Units.ext ((map_neg_one_eq_one_or_eq_neg_one ((Units.coeHom ℤ_[p]).comp ω)).resolve_left
-    fun h ↦ hω (Units.ext h))
+private theorem tameCharacter_neg_one (hω : ω (-1) ≠ 1) : ω (-1) = -1 := by
+  have h := map_neg_one_eq_one_or_eq_neg_one ((Units.coeHom ℤ_[p]).comp ω)
+  simp only [MonoidHom.comp_apply, Units.coeHom_apply, Units.val_eq_one] at h
+  apply Units.ext
+  rw [Units.coe_neg_one]
+  exact h.resolve_left hω
 
 private theorem tameCharacter_neg_one_ne_one (hp : p ≠ 2) (hω : Function.Injective ω) :
     ω (-1) ≠ 1 := by
@@ -97,29 +99,13 @@ theorem eigenspace_cyclotomicClassAction_neg_one_eq_iSup (hp : p ≠ 2)
     (cyclotomicClassAction ℤ_[p] (p ^ r) K (-1)).eigenspace ε =
       ⨆ i ∈ Finset.range (p - 1), ⨆ (_ : (-1 : ℤ_[p]) ^ i = ε),
         cyclotomicClassEigenspace p r K ω i := by
-  classical
-  apply le_antisymm
-  · intro x hx
-    let _ := (PadicInt.isUnit_two hp).invertible
-    have hc : Function.Involutive (cyclotomicClassAction ℤ_[p] (p ^ r) K (-1)) :=
-      LinearMap.congr_fun (map_neg_one_mul_self (cyclotomicClassAction ℤ_[p] (p ^ r) K))
-    have hfix : halfOneAdd ℤ_[p] (ε • cyclotomicClassAction ℤ_[p] (p ^ r) K (-1)) x = x := by
-      simpa only [Module.End.coe_eigenProjOfInvolutive_apply, halfOneAdd_def,
-        LinearMap.smul_apply, LinearMap.add_apply, one_apply_eq_self] using
-        congrArg Subtype.val
-          (Module.End.eigenProjOfInvolutive_apply_of_mem hc (pow_two ε ▸ hε) ⟨x, hx⟩)
-    rw [← sum_filter_cyclotomicClassProjector hω hε, LinearMap.sum_apply] at hfix
-    rw [← hfix]
-    refine Submodule.sum_mem _ fun i hi ↦ ?_
-    obtain ⟨hir, his⟩ := Finset.mem_filter.mp hi
-    exact Submodule.mem_iSup_of_mem i <| Submodule.mem_iSup_of_mem hir <|
-      Submodule.mem_iSup_of_mem his (cyclotomicClassProjector_apply_mem ω i x)
-  · refine iSup_le fun i ↦ iSup_le fun _ ↦ iSup_le fun hi ↦ ?_
-    rw [← hi]
-    intro x hx
-    rw [Module.End.mem_eigenspace_iff,
-      cyclotomicClassAction_neg_one_of_mem_cyclotomicClassEigenspace
-        (tameCharacter_neg_one_ne_one hp hω) hx]
-    simp only [zpow_natCast, Units.val_pow_eq_pow_val, Units.coe_neg_one]
+  let _ := (PadicInt.isUnit_two hp).invertible
+  have hs := sum_range_charIdempotent_pow hω PadicInt.isUnit_natCard_units_zmod
+  rw [Nat.card_eq_fintype_card, ZMod.card_units] at hs
+  have hsign := tameCharacter_neg_one (tameCharacter_neg_one_ne_one hp hω)
+  simpa only [cyclotomicClassEigenspace_def, zpow_natCast (a := ω), pow_apply, hsign,
+    Units.val_pow_eq_pow_val, Units.coe_neg_one, cyclotomicClassTameAction_neg_one hp] using
+    (cyclotomicClassTameAction p r K).eigenspace_eq_iSup_charEigenspace_of_sq_eq_one
+      (χ := (ω ^ ·)) hs neg_one_sq hε
 
 end TauCeti

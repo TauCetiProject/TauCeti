@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.GroupTheory.Exponent
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 
 /-!
 # Character idempotents of a finite group algebra
@@ -97,6 +98,8 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
   (`Representation.asAlgebraHom_charIdempotent_apply_of_mem`).
 * `Representation.asAlgebraHom_charIdempotent_apply_of_mem_of_ne`: over a domain it kills the
   joint eigenspace of every other character.
+* `Representation.eigenspace_eq_iSup_charEigenspace_of_sq_eq_one`: the sign eigenspace of an
+  involution is the sum of the character eigenspaces of that sign.
 * `Representation.isInternal_charEigenspace_of_completeOrthogonalIdempotents`: a family of
   characters whose idempotents form a complete orthogonal family decomposes a representation into
   their eigensubmodules.
@@ -454,6 +457,35 @@ theorem asAlgebraHom_charIdempotent_apply_mem (χ : H →* kˣ) (v : V) :
   refine (ρ.mem_charEigenspace_iff χ).2 fun a ↦ ?_
   simpa only [map_mul, mul_apply_eq_comp, asAlgebraHom_single_one, map_smul, LinearMap.smul_apply]
     using congr(ρ.asAlgebraHom $(single_mul_charIdempotent χ a) v)
+
+/-- If the character idempotents sum to one, the `ε`-eigenspace of an involution `c` is the
+sum of the character eigenspaces with `χ(c) = ε`. -/
+theorem eigenspace_eq_iSup_charEigenspace_of_sq_eq_one [NoZeroDivisors k] [Invertible (2 : k)]
+    {ι : Type*} {s : Finset ι} {χ : ι → H →* kˣ} {c : H} {ε : k}
+    (hs : ∑ i ∈ s, charIdempotent (χ i) = 1) (hc : c ^ 2 = 1) (hε : ε ^ 2 = 1) :
+    End.eigenspace (ρ c) ε = ⨆ i ∈ s, ⨆ (_ : (χ i c : k) = ε), ρ.charEigenspace (χ i) := by
+  classical
+  apply le_antisymm
+  · intro x hx
+    have hinv : Function.Involutive (ρ c) := by
+      have hmul : ρ c * ρ c = 1 := by rw [← map_mul, ← pow_two, hc, map_one]
+      intro y
+      simpa only [mul_apply_eq_comp, one_apply_eq_self] using LinearMap.congr_fun hmul y
+    have hfix : halfOneAdd k (ε • ρ c) x = x := by
+      simpa only [End.coe_eigenProjOfInvolutive_apply, halfOneAdd_def,
+        LinearMap.smul_apply, LinearMap.add_apply, one_apply_eq_self] using
+        congrArg Subtype.val (End.eigenProjOfInvolutive_apply_of_mem hinv (pow_two ε ▸ hε) ⟨x, hx⟩)
+    have hsum := congrArg ρ.asAlgebraHom (sum_filter_charIdempotent_eq_halfOneAdd hs hc hε)
+    rw [map_sum, map_halfOneAdd, map_smul, asAlgebraHom_single_one] at hsum
+    rw [← hsum, LinearMap.sum_apply] at hfix
+    rw [← hfix]
+    refine Submodule.sum_mem _ fun i hi ↦ ?_
+    obtain ⟨his, hiε⟩ := Finset.mem_filter.mp hi
+    exact Submodule.mem_iSup_of_mem i <| Submodule.mem_iSup_of_mem his <|
+      Submodule.mem_iSup_of_mem hiε (ρ.asAlgebraHom_charIdempotent_apply_mem (χ i) x)
+  · refine iSup_le fun i ↦ iSup_le fun _ ↦ iSup_le fun hi ↦ ?_
+    rw [← hi, charEigenspace_def]
+    exact iInf_le _ c
 
 /-- When `#H` is a unit, the character projector of `χ` fixes the joint eigenspace of `χ`. -/
 theorem asAlgebraHom_charIdempotent_apply_of_mem (hH : IsUnit (Nat.card H : k))
