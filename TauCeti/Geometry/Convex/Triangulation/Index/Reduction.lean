@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Algebra.Order.BigOperators.Sum.UnitWeights
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Weights
 import TauCeti.Geometry.Convex.BoxSupport
@@ -97,9 +98,9 @@ private theorem IsBoxWeight.one_lt_card (hm : IsBoxWeight L w F m) (hw : Set.Inj
   classical
   obtain ⟨h, hh⟩ := hm.exists_sum_eq
   have hnt : ({i | w i ∈ F} : Finset (Fin n)).Nontrivial :=
-    nontrivial_of_sum_eq_natCast ⟨p, by simpa using hp⟩
+    Nonempty.nontrivial_of_sum_eq_natCast ⟨p, by simpa using hp⟩
       (fun i hi ↦ ⟨hm.pos i (by simpa using hi), hm.lt_one i (by simpa using hi)⟩)
-      (fun i hi ↦ hm.eq_zero i (by simpa using hi)) hh
+      ((sum_subset (subset_univ _) fun i _ hi ↦ hm.eq_zero i (by simpa using hi)).trans hh)
   exact (one_lt_card_iff_nontrivial.2 hnt).trans_le
     (card_le_card_of_injOn w (fun i hi ↦ by simpa using hi) (hw.mono fun i hi ↦ by simpa using hi))
 
@@ -389,16 +390,6 @@ private theorem isLowerFace_boxWeights [DecidableEq E] (hw : Set.InjOn w (w ⁻�
   · obtain ⟨y, hy, rfl⟩ := mem_image.1 (mem_coe.1 hx)
     exact extend_mem_boxWeights hs hes (mem_kuhnCells_iff_kuhnCellVertices_subset.1 ha hy)
 
-/-- The points with the weights of the vertices of a staircase cell, extended by zero, form a
-canonical cell. -/
-private theorem image_image_extend_kuhnCellVertices [DecidableEq E] {k : ℕ}
-    (e : Fin (k + 1) ↪o Fin n) (a : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
-    ((kuhnCellVertices a).image fun y ↦ (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ)).image
-      (fun x ↦ ∑ i, x i • w i) = (kuhnCellVertices a).image fun x ↦ ∑ i, x i • (w ∘ e) i := by
-  rw [image_image]
-  refine image_congr fun y _ ↦ (e.injective.sum_extend_zero_smul _ w).trans ?_
-  simp [Int.cast_smul_eq_zsmul]
-
 /-- If the heights `ω₀` are the Kuhn heights of the weights in the dilate of a face that contains no
 member of `T`, the canonical cells of this face are affinely independent lower faces for `ω₀`. -/
 private theorem isLowerFace_canonicalCell [DecidableEq E] (hw : Set.InjOn w (w ⁻¹' K.vertices))
@@ -429,7 +420,7 @@ private theorem isLowerFace_canonicalCell [DecidableEq E] (hw : Set.InjOn w (w �
       fun x hx ↦ ?_).1
         (isLowerFace_boxWeights hw hwT hM hv hvT (e := .ofStrictMono e he) rfl ha), ?_⟩⟩
   · exact (hω₀ _ hv hvT x hx.1.1 hx.2).symm
-  · -- A combination with weights extended by zero is one of the points `w (e i)`.
+  · -- Extending the weights by zero does not change the combination of the points `w (e i)`.
     rw [image_image]
     refine image_congr fun y _ ↦ (he.injective.sum_extend_zero_smul _ w).trans ?_
     simp [Int.cast_smul_eq_zsmul]
@@ -504,7 +495,7 @@ private theorem exists_refinement_zero [DecidableEq E] {P : Set E}
   refine (h _ hv).2 _ (singleton_nonempty 0) (affineIndependent_of_subsingleton ℝ _)
     (Set.isLowerFace_iff.2 ⟨?_, 0, by simp, fun x hx hx₀ ↦ absurd hx.1 (by simpa using hx₀)⟩)
   rw [coe_singleton, Set.singleton_subset_iff]
-  exact ⟨rfl, p, subset_convexHull ℝ _ hp, by simp⟩
+  exact ⟨rfl, Set.mem_smul_set.2 ⟨p, subset_convexHull ℝ _ hp, by simp⟩⟩
 
 /-- **Index reduction in the stars of box points.** Let `K` be a lattice triangulation of `P`, and
 let the finite list `w` repeat no vertex of `K`; usually `w` lists all vertices. Let `T` be a set of

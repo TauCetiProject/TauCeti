@@ -81,8 +81,9 @@ theorem kuhnHeight_def [Ring R] (x : Fin n → R) :
       ∑ i : Fin n, ∑ j : Fin n, (prefixSum (i.val + 1) x - prefixSum (j.val + 1) x) ^ 2 := (rfl)
 
 variable (R) in
-/-- The partial sums `zⱼ = x₀ + ⋯ + xⱼ` for `j < m` and their differences `zᵢ - zⱼ`, as affine
-functions of the tuple `x : Fin n → R`. -/
+/-- The partial sums `zⱼ = prefixSum (j + 1) x` for `j < m` and their differences `zᵢ - zⱼ`, as
+affine functions of the tuple `x : Fin n → R`. Here `zⱼ` is the sum of the first `j + 1` entries of
+`x`, and the sum of all entries if `n ≤ j`. -/
 def partialSumFunction [CommRing R] {m : ℕ} : Fin m ⊕ Fin m × Fin m → (Fin n → R) →ᵃ[R] R :=
   let z (j : Fin m) : (Fin n → R) →ₗ[R] R :=
     IsLinearMap.mk' (prefixSum (j.val + 1)) ⟨prefixSum_add _, prefixSum_smul _⟩

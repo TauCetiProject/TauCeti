@@ -30,8 +30,9 @@ listing. For a preorder this can fail, because the indices of the vertices may b
   points of an ordered simplex.
 * `Geometry.SimplicialComplex.injOn_image_orderedSimplices`: if the points `w i` are distinct, an
   ordered simplex is determined by its set of points.
-* `Geometry.SimplicialComplex.exists_orderedSimplices_subset`: a finite list that repeats no vertex
-  can be continued to a list of all vertices, and ordered simplices remain ordered simplices.
+* `Geometry.SimplicialComplex.exists_orderedSimplices_subset`: if `K` has finitely many vertices,
+  then for every finite list that repeats no vertex there is a finite list that contains all
+  vertices, repeats none, and has all ordered simplices of the first list among its own.
 -/
 
 public section
@@ -108,9 +109,9 @@ theorem exists_mem_orderedSimplices_image_eq [LinearOrder ι] {s : Finset E} (hs
     (hu (u.orderEmbOfFin_mem hc i) (u.orderEmbOfFin_mem hc j) h), himage.symm ▸ hs, _,
     (u.orderEmbOfFin hc).strictMono, rfl⟩, himage⟩
 
-/-- A finite list `w` that repeats no vertex of `K` can be continued to a list `w'` that contains
-all vertices of `K` and repeats none, if `K` has finitely many vertices. The simplices that are
-ordered simplices for `w` are also ordered simplices for `w'`. -/
+/-- Let `K` have finitely many vertices, and let `w` be a finite list that repeats no vertex of `K`.
+Then there is a finite list `w'` that contains all vertices of `K` and repeats none, such that every
+ordered simplex for `w` is also an ordered simplex for `w'`. -/
 theorem exists_orderedSimplices_subset {n : ℕ} {w : Fin n → E} (hK : K.vertices.Finite)
     (hw : Set.InjOn w (w ⁻¹' K.vertices)) :
     ∃ (n' : ℕ) (w' : Fin n' → E), Set.InjOn w' (w' ⁻¹' K.vertices) ∧

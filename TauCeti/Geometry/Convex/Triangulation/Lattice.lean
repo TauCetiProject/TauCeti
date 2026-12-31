@@ -124,8 +124,8 @@ theorem IsLatticeTriangulation.exists_smul_forall_isLowerFace [Field 𝕜] [Line
     have hhull {s : Finset E} (hs : s ∈ K.faces) :=
       hzero ((K.nonempty_of_mem_faces hs).to_set.convexHull (𝕜 := 𝕜))
     obtain ⟨v, hv⟩ := K.nonempty_of_mem_faces hs
-    have hA₀ : (0 : E) ∈ A :=
-      hKA ⟨v, SimplicialComplex.mem_vertices_of_mem_faces hs hv, by simp⟩
+    have hA₀ : (0 : E) ∈ A := by
+      simpa using hKA (Set.smul_mem_smul_set (SimplicialComplex.mem_vertices_of_mem_faces hs hv))
     have hP : P.Nonempty := hK.space_eq ▸
       ⟨v, K.convexHull_subset_space hs (subset_convexHull 𝕜 _ hv)⟩
     obtain ⟨K', hfin, hvert, hspace, -⟩ :=
@@ -146,20 +146,20 @@ theorem IsLatticeTriangulation.exists_smul_forall_isLowerFace [Field 𝕜] [Line
   -- The dilate of `K`.
   let D := K.map (fun x ↦ (c : 𝕜) • x) (smul_right_injective E hc').injOn
     fun _ _ ↦ ⟨((c : 𝕜) • LinearMap.id).toAffineMap, fun _ _ ↦ rfl⟩
-  have hD : L.IsLatticeTriangulation D ((c : 𝕜) • P) := hK.map fun x hx ↦
-    (Nat.cast_smul_eq_nsmul 𝕜 c x).symm ▸ L.nsmul_mem hx c
+  have hD : L.IsLatticeTriangulation D ((c : 𝕜) • P) := by
+    rw [← Set.image_smul]
+    exact hK.map fun x hx ↦ (Nat.cast_smul_eq_nsmul 𝕜 c x).symm ▸ L.nsmul_mem hx c
   have hhull (s : Finset E) : convexHull 𝕜 ((s.image fun x ↦ (c : 𝕜) • x : Finset E) : Set E) =
       (c : 𝕜) • convexHull 𝕜 (s : Set E) := by
     rw [Finset.coe_image, Set.image_smul, convexHull_smul]
-  obtain ⟨K', ω, -, hsub, hfin, hvert, h⟩ :=
-    D.exists_isSubdivision_forall_isLowerFace hA (by rwa [SimplicialComplex.vertices_map]) ω₀
+  obtain ⟨K', ω, -, hsub, hfin, hvert, h⟩ := D.exists_isSubdivision_forall_isLowerFace hA
+    (by rwa [SimplicialComplex.vertices_map, Set.image_smul]) ω₀
   refine ⟨K', ω, hD.of_isSubdivision hsub hfin (hvert.trans hAL), fun t ht ↦ ?_, hvert,
     fun s hs ↦ ?_⟩
   · obtain ⟨_, hr, htr⟩ := hsub.exists_convexHull_subset ht
     rw [SimplicialComplex.faces_map] at hr
     obtain ⟨s, hs, rfl⟩ := hr
-    refine ⟨s, hs, (subset_convexHull 𝕜 _).trans ?_⟩
-    simpa only [hhull] using htr
+    exact ⟨s, hs, (subset_convexHull 𝕜 _).trans (by simpa only [hhull] using htr)⟩
   · simpa only [hhull] using h _ (SimplicialComplex.image_mem_map_faces hs)
 
 /-- **Full regular triangulations.** For a lattice `L` over an Archimedean field, every lattice

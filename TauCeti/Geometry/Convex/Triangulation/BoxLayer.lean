@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.KuhnHeight
 public import TauCeti.Geometry.Convex.Polytope.NestedDilate
 import Mathlib.Algebra.Order.Antidiag.Pi
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.BigOperators.Sum.UnitWeights
 import TauCeti.Algebra.Order.Field.Pi
 
 /-!
@@ -42,8 +43,6 @@ and there the subdivision is the canonical one.
 
 ## Main statements
 
-* `TauCeti.nontrivial_of_sum_eq_natCast`: a face with a non-degenerate box point has at least two
-  vertices.
 * `TauCeti.exists_heights_forall_isLowerFace_boxGrid`: the heights and their lower faces.
 
 ## References
@@ -173,21 +172,6 @@ theorem nonneg_of_mem_boxGrid (hm : 0 ≤ m) {x : ι → 𝕜} (hx : x ∈ boxGr
   · exact fun i ↦ Nat.cast_nonneg _
   · exact fun i ↦ add_nonneg (hm i) (Nat.cast_nonneg _)
 
-/-- A face `F` with a non-degenerate box point has at least two vertices: weights strictly between
-`0` and `1` on `F` whose sum is a natural number cannot sit at a single vertex. -/
-theorem nontrivial_of_sum_eq_natCast {R ι : Type*} [Semiring R] [PartialOrder R]
-    [IsStrictOrderedRing R] [Fintype ι] {F : Finset ι} {m : ι → R} (hF : F.Nonempty)
-    (hm : ∀ i ∈ F, 0 < m i ∧ m i < 1) (hm₀ : ∀ i ∉ F, m i = 0) {h : ℕ} (hh : ∑ i, m i = h) :
-    F.Nontrivial := by
-  obtain ⟨p, rfl⟩ | hF := hF.exists_eq_singleton_or_nontrivial
-  · obtain ⟨h₀, h₁⟩ := hm p (mem_singleton_self p)
-    rw [Fintype.sum_eq_single p fun i hi ↦ hm₀ i (by simpa using hi)] at hh
-    rw [hh] at h₀ h₁
-    have : 0 < h := by exact_mod_cast h₀
-    have : h < 1 := by exact_mod_cast h₁
-    omega
-  · exact hF
-
 variable [DecidableEq ι]
 
 /-- Every point of `boxGrid` lies on a facet of one of the nested simplices. -/
@@ -301,7 +285,8 @@ private theorem exists_heights_forall_exists_pos (hm : ∀ i ∈ F, 0 < m i ∧ 
       sum_congr rfl fun i hi ↦ boxLayer_two_mul_apply hi _, sum_const, nsmul_eq_mul, ← Nat.cast_mul,
       Nat.mul_div_cancel' hc]
   obtain ⟨a, Φ, hΦ, hδ⟩ := exists_heights_forall_isLowerFace_subset_dilateFacet
-    (nontrivial_of_sum_eq_natCast hF hm hm₀ hh) hL hmono boxLayer_zero
+    (hF.nontrivial_of_sum_eq_natCast hm
+      ((sum_subset (subset_univ F) fun i _ ↦ hm₀ i).trans hh)) hL hmono boxLayer_zero
     fun k i hi ↦ boxLayer_apply_of_notMem hi k
   refine ⟨a, Φ, hΦ, fun s ↦ hδ s _ ((finite_boxGrid m c).subset fun x hx ↦ hx.1) (fun x hx ↦
     ⟨hx.2, hx.1.1.trans hsum.symm,
