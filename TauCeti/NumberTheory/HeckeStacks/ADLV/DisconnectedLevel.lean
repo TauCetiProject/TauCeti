@@ -142,10 +142,10 @@ private theorem levelMap_one : levelMap hτ ((1 : H) : H ⧸ I) = ((1 : H) : H �
 private theorem mem_affineDeligneLusztigSubMulAction_one_iff_mem_fixedPoints (q : H ⧸ I) :
     q ∈ affineDeligneLusztigSubMulAction σ I b 1 ↔
       q ∈ ((levelMap hτ).innerTwist b).fixedPoints := by
-  induction q using QuotientGroup.induction_on with | H g =>
-  rw [mk_mem_affineDeligneLusztigSubMulAction_one_iff (Subgroup.le_comap_of_subtype_comp_eq hτ),
-    ← congrFun QuotientGroup.smul_mk_one_eq_mk g,
-    MulActionHom.smul_mem_fixedPoints_innerTwist_iff (levelMap_one hτ), stabilizer_quotient]
+  rw [mem_affineDeligneLusztigSubMulAction_iff,
+    mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq (Subgroup.le_comap_of_subtype_comp_eq hτ),
+    MulActionHom.mem_fixedPoints, MulActionHom.innerTwist_apply, levelMap,
+    coe_quotientMapₑ_eq_cosetMap]
 
 /-- The locus without modification is the set of cosets fixed by `gI ↦ bσ(g)I`. -/
 private def equivFixedPoints (b : H) :
@@ -416,6 +416,14 @@ noncomputable def LevelRepresentatives.balancedProductHomeomorph
   BalancedProduct.stabilizerHomeomorph r.point r.bijective_mk_point
 
 variable {hτ} in
+/-- On the summand of `β` the homeomorphism is the map that attaches the point of `β`. -/
+theorem LevelRepresentatives.balancedProductHomeomorph_apply (r : LevelRepresentatives hτ b)
+    (β : LevelClass hτ b) (x : orbitRel.Quotient (r.level β) X) :
+    r.balancedProductHomeomorph X ⟨β, x⟩ =
+      MulAction.orbitRelQuotientStabilizerMap (r.point β) x :=
+  BalancedProduct.stabilizerHomeomorph_apply r.point r.bijective_mk_point β x
+
+variable {hτ} in
 /-- The homeomorphism attaches the point of `β` to the points of the summand of `β`. -/
 @[simp]
 theorem LevelRepresentatives.balancedProductHomeomorph_mk (r : LevelRepresentatives hτ b)
@@ -471,6 +479,19 @@ noncomputable def orbitEquivComponentClass (hρ : ρ.comp τ = σC.comp ρ)
     TwistedConjClasses.mapFiberEquiv hτ hι hρ hbij hκ hικ fun t ↦ by
       simpa only [Subgroup.subtype_apply] using hb t
 
+/-- The bijection is `orbitEquivLevelClass` followed by the map on classes induced by `ρ`. -/
+@[simp]
+theorem coe_orbitEquivComponentClass (hρ : ρ.comp τ = σC.comp ρ)
+    (hbij : Function.Bijective (TwistedConjClasses.map ρ hρ))
+    (hκ : κ.comp σ = σΩ.comp κ) (hι : ι.comp σC = σΩ.comp ι) (hικ : ι.comp ρ = κ.comp I.subtype)
+    (hb : ∀ t : I, TwistedConjClasses.mk σΩ (κ t) = TwistedConjClasses.mk σΩ (κ b) →
+      TwistedConjClasses.mk σ (t : H) = TwistedConjClasses.mk σ b)
+    (q : orbitRel.Quotient (@stabilizer H H _ σ.twistedConjAction b)
+      (affineDeligneLusztigSubMulAction σ I b 1)) :
+    (orbitEquivComponentClass hτ hρ hbij hκ hι hικ hb q).val =
+      TwistedConjClasses.map ρ hρ (orbitEquivLevelClass hτ b q).val := by
+  rw [orbitEquivComponentClass, Equiv.trans_apply, TwistedConjClasses.coe_mapFiberEquiv]
+
 /-- The bijection sends the orbit of `gI` to the class of `ρ (g⁻¹ * b * σ g)`. -/
 theorem coe_orbitEquivComponentClass_mk (hρ : ρ.comp τ = σC.comp ρ)
     (hbij : Function.Bijective (TwistedConjClasses.map ρ hρ))
@@ -481,8 +502,7 @@ theorem coe_orbitEquivComponentClass_mk (hρ : ρ.comp τ = σC.comp ρ)
     (ht : (t : H) = g⁻¹ * b * σ g) :
     (orbitEquivComponentClass hτ hρ hbij hκ hι hικ hb (Quotient.mk'' p)).val =
       TwistedConjClasses.mk σC (ρ t) := by
-  rw [orbitEquivComponentClass, Equiv.trans_apply, orbitEquivLevelClass_mk hτ hp ht,
-    TwistedConjClasses.coe_mapFiberEquiv, TwistedConjClasses.map_mk]
+  rw [coe_orbitEquivComponentClass, orbitEquivLevelClass_mk hτ hp ht, TwistedConjClasses.map_mk]
 
 /-- The inverse bijection sends the class of `ρ (g⁻¹ * b * σ g)` to the orbit of `gI`. -/
 theorem orbitEquivComponentClass_symm_mk (hρ : ρ.comp τ = σC.comp ρ)
