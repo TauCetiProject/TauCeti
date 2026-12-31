@@ -10,9 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Complex.AreaMonotonicity
+import TauCeti.Analysis.Complex.Beltrami.Pushforward
 import TauCeti.Analysis.Complex.Beltrami.Quasilinear.Plane
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
-import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.WeakDeriv.DifferentiableAt
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Manifold
@@ -45,7 +45,7 @@ multiplied by a cutoff function with values in `[0, 1]` which is equal to one on
 supported in `f(B(r))`. This keeps the bound, and replaces the extension of the almost complex
 structure. The entire solution through
 `f 0`, with its area bound, is
-`Continuous.exists_entire_quasilinear_beltrami`. On the open set
+`TauCeti.exists_entire_quasilinear_beltrami`. On the open set
 `Z⁻¹(f(B(s)))`, where the cutoff is equal to one, the equation for `Z` says that the weak `∂bar`
 derivative of `f⁻¹ ∘ Z` is zero, so this map is holomorphic there by Weyl's lemma, with derivative
 `P⁻¹ (∂Z)`. The lower bound for its area is
@@ -96,7 +96,7 @@ private theorem continuous_smul_pushforwardBeltramiCoeff (hf : ContDiffOn ℝ 1 
       (isOpen_ball.mem_nhds hx)
   have h2 : ContinuousAt (pushforwardBeltramiCoeff (E := E)) (fderiv ℝ f (g (f x))) := by
     rw [hgf x hx]
-    exact (isUnit_complexLinearPart (hsympl x hx)).continuousAt_pushforwardBeltramiCoeff
+    exact continuousAt_pushforwardBeltramiCoeff (isUnit_complexLinearPart (hsympl x hx))
   have h3 : ContinuousAt (fun y ↦ fderiv ℝ f (g y)) (f x) := h1.comp hgy
   exact hχ.continuousAt.smul (h2.comp_of_eq h3 rfl)
 
@@ -111,10 +111,10 @@ private theorem exists_cutoff_coefficient (hf : ContDiffOn ℝ 1 f (ball 0 r))
       (∀ y, D y ≠ 0 → y ∈ f '' ball 0 r) ∧
       ∀ x ∈ closedBall (0 : E) s, D (f x) = pushforwardBeltramiCoeff (fderiv ℝ f x) := by
   have : ProperSpace E := FiniteDimensional.proper ℂ E
-  have hW := hf.isOpen_image_of_forall_im_inner_fderiv isOpen_ball le_rfl hsympl
+  have hW := isOpen_image_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hsympl
   set g := invFunOn f (ball 0 r)
   have hg : ContDiffOn ℝ 1 g (f '' ball 0 r) :=
-    hf.contDiffOn_invFunOn_of_forall_im_inner_fderiv isOpen_ball le_rfl hinj hsympl
+    contDiffOn_invFunOn_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hinj hsympl
   have hgf : ∀ x ∈ ball (0 : E) r, g (f x) = x := fun x hx ↦ hinj.leftInvOn_invFunOn hx
   have hsub : closedBall (0 : E) s ⊆ ball 0 r := closedBall_subset_ball hs
   obtain ⟨χ, hχ1, hχc, hχW, hχ01⟩ := exists_continuousMap_one_of_isCompact_subset_isOpen
@@ -153,10 +153,10 @@ private theorem exists_differentiableOn (hf : ContDiffOn ℝ 1 f (ball 0 r))
       (∀ z, ∀ x ∈ ball (0 : E) r, Z z = f x → u z = x) ∧
       ∀ᵐ z ∂volume.restrict (Z ⁻¹' (f '' ball 0 r)),
         ‖deriv u z‖ ^ 2 = ‖G z‖ ^ 2 - ‖D (Z z) (G z)‖ ^ 2 := by
-  have hW := hf.isOpen_image_of_forall_im_inner_fderiv isOpen_ball le_rfl hsympl
+  have hW := isOpen_image_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hsympl
   set g := invFunOn f (ball 0 r)
   have hg : ContDiffOn ℝ 1 g (f '' ball 0 r) :=
-    hf.contDiffOn_invFunOn_of_forall_im_inner_fderiv isOpen_ball le_rfl hinj hsympl
+    contDiffOn_invFunOn_of_forall_im_inner_fderiv hf isOpen_ball le_rfl hinj hsympl
   have hgf : ∀ x ∈ ball (0 : E) r, g (f x) = x := fun x hx ↦ hinj.leftInvOn_invFunOn hx
   have hU := hW.preimage hZ
   let Ω : Opens ℂ := ⟨Z ⁻¹' (f '' ball 0 r), hU⟩
@@ -174,7 +174,7 @@ private theorem exists_differentiableOn (hf : ContDiffOn ℝ 1 f (ball 0 r))
         ((hg.contDiffAt (hW.mem_nhds ⟨x, hx, rfl⟩)).differentiableAt one_ne_zero)
         (fun y hy ↦ hgf y hy) hx
     simp only [H, hu z x hx hxz.symm, ← hxz, hD x hx]
-    rw [(isUnit_complexLinearPart (hsympl x hx)).wirtingerPartsCLM_pushforwardBeltramiCoeff,
+    rw [wirtingerPartsCLM_pushforwardBeltramiCoeff (isUnit_complexLinearPart (hsympl x hx)),
       ← ContinuousLinearMap.comp_assoc, hcomp, ContinuousLinearMap.id_comp]
   have huc : ContinuousOn u Ω := hg.continuousOn.comp hZ.continuousOn fun z hz ↦ hz
   have hdiff : DifferentiableOn ℂ u Ω := by
@@ -211,7 +211,7 @@ theorem nonsqueezing_of_injOn {e : E} (he : ‖e‖ = 1) {R : ℝ} (hr : 0 < r)
   rcases le_or_gt s 0 with hs0 | hs0
   · exact hs0.trans hR
   obtain ⟨D, a, hD, ha, hDa, hDW, hDf⟩ := exists_cutoff_coefficient hf hinj hsympl hsr
-  obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := hD.exists_entire_quasilinear_beltrami ha hDa he
+  obtain ⟨Z, G, hZ, hZ0, hZG, hbdd, harea⟩ := exists_entire_quasilinear_beltrami hD ha hDa he
     (fun y hy ↦ by
       obtain ⟨x, hx, rfl⟩ := hDW y hy
       rw [innerSL_apply_apply]

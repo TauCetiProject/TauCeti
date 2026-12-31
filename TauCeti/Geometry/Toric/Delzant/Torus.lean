@@ -113,6 +113,9 @@ so the group has two elements.
 * `TauCeti.Toric.natCard_ker_facetTorusHom_inf_pi_eq_relIndex`: for linearly independent normals
   in `s`, the elements of the kernel of `π` vanishing off `s` are as many as the index of `L` in
   `S`.
+* `TauCeti.Toric.countable_ker_facetTorusHom_inf_pi`: for a countable lattice and linearly
+  independent normals in `s`, the elements of the kernel of `π` vanishing off `s` are countably
+  many.
 * `TauCeti.Toric.IsIntegralLattice.facetSaturation_singleton`: the saturation of a primitive
   normal is the line it spans.
 * `TauCeti.Toric.exists_basis_iff_forall_eq_zero_of_mem_ker_facetTorusHom`: conversely, for
@@ -697,6 +700,16 @@ theorem exists_facetSaturationAngleHom_eq {θ : ι → AddCircle p}
   rw [facetSaturationAngleHom_apply_of_linearCombination hu (n := ⟨n, hns⟩)
     (fun j hj ↦ by simp [hts j hj]) hn']
   simp [mul_inv_cancel_left₀ hp]
+
+include hu in
+/-- For a countable lattice and linearly independent real normals in `s`, only countably many
+elements of the kernel torus have vanishing coordinates off `s`: they are the angles of the lattice
+vectors in the saturation of the normals in `s`. -/
+theorem countable_ker_facetTorusHom_inf_pi [Countable N] :
+    (((facetTorusHom i u p).ker ⊓ AddSubgroup.pi sᶜ fun _ ↦ ⊥ :
+      AddSubgroup (ι → AddCircle p)) : Set (ι → AddCircle p)).Countable :=
+  (countable_range (facetSaturationAngleHom p hu)).mono fun _ hθ ↦
+    exists_facetSaturationAngleHom_eq hu hθ
 
 /-- **The kernel torus over a set of facets.** For `p ≠ 0`, an injective lattice map and normals
 `u j`, `j ∈ s`, whose images are linearly independent over `ℝ`, the elements of the kernel of

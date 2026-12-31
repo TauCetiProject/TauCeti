@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.FiberProduct
+public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Free
 public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 
@@ -28,7 +29,11 @@ composite with `Frob_T`. We do not use this description.
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.frobenius`: the Frobenius twist on the stack of
   vector bundles;
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.frobeniusBaseChangeObjEquivIso`: on points it is the
-  Frobenius twist `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwist`.
+  Frobenius twist `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwist`;
+* `TauCeti.AlgebraicGeometry.vectorBundleStack.frobeniusRestrictIso`: it commutes with restriction
+  along a morphism `N ⟶ X`;
+* `TauCeti.AlgebraicGeometry.vectorBundleStack.freePointFrobeniusIso`: it preserves the trivial
+  bundle.
 
 ## References
 
@@ -60,6 +65,8 @@ variable (n : ℕ)
 /-- The **Frobenius twist** on the stack over `S` of vector bundles of rank `n` on `S ×_k X`. Over
 `T ⟶ S` it sends a vector bundle `E` on `T ×_k X` to its pullback `(Frob_T × id_X)^* E`, for the
 `q`-power Frobenius of `T`, see `frobeniusBaseChangeObjEquivIso`. -/
+-- Exposed so that the components of `frobeniusRestrictIso` can be stated.
+@[expose]
 def frobenius : vectorBundleStack n (Over.mk (pullback.fst S.hom f)) ⟶
     vectorBundleStack n (Over.mk (pullback.fst S.hom f)) :=
   (Descent.vectorBundlePseudofunctor n).core.mapNatTrans
@@ -70,6 +77,60 @@ def frobenius : vectorBundleStack n (Over.mk (pullback.fst S.hom f)) ⟶
 theorem frobenius_app (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
     (frobenius f S ha n).app T = (Descent.vectorBundlePseudofunctor n).core.map
       ((fiberProductFrobenius f S ha).app T.as.unop).op.toLoc := (rfl)
+
+variable {f} in
+/-- **The Frobenius twist commutes with restriction** along `i : N ⟶ X`. Over `T ⟶ S` this is the
+commutation of `Frob_T × id` with `id_T × i`. -/
+def frobeniusRestrictIso {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f) :
+    frobenius f S ha n ≫ Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i) ≅
+      Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i) ≫ frobenius N.hom S ha n :=
+  Pseudofunctor.mapNatTransIsoOfCommSq _
+    ⟨congrArg NatTrans.op (fiberProductFrobenius_comp_map S ha i).symm⟩
+
+variable {f} in
+/-- The components of `frobeniusRestrictIso` are the comparisons of pullbacks for the commutative
+square formed by `Frob_T × id` and `id_T × i`. -/
+@[simp]
+lemma frobeniusRestrictIso_hom_as_app {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f)
+    (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
+    (frobeniusRestrictIso S ha n i).hom.as.app T =
+      ((Descent.vectorBundlePseudofunctor n).core.isoMapOfCommSq (CommSq.mk
+        (congr_app (fiberProductFrobenius_comp_map S ha i) T.as.unop).symm).op.flip.toLoc).hom :=
+  Pseudofunctor.mapNatTransIsoOfCommSq_hom_as_app _ _ T
+
+variable {f} in
+/-- The components of the inverse of `frobeniusRestrictIso`, as in
+`frobeniusRestrictIso_hom_as_app`. -/
+@[simp]
+lemma frobeniusRestrictIso_inv_as_app {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f)
+    (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
+    (frobeniusRestrictIso S ha n i).inv.as.app T =
+      ((Descent.vectorBundlePseudofunctor n).core.isoMapOfCommSq (CommSq.mk
+        (congr_app (fiberProductFrobenius_comp_map S ha i) T.as.unop).symm).op.flip.toLoc).inv :=
+  Pseudofunctor.mapNatTransIsoOfCommSq_inv_as_app _ _ T
+
+/-- The Frobenius twist of the trivial bundle is the trivial bundle. -/
+def freePointFrobeniusIso :
+    Descent.freeVectorBundlePoint n _ ≫ frobenius f S ha n ≅ Descent.freeVectorBundlePoint n _ :=
+  Descent.freeVectorBundlePointIso n (fiberProductFrobenius f S ha)
+
+/-- The components of `freePointFrobeniusIso` are the identifications of the pullbacks of free
+sheaves along `Frob_T × id_X` with free sheaves. -/
+@[simp]
+lemma freePointFrobeniusIso_hom_as_app_toNatTrans_app (T : LocallyDiscrete (Over S.left)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
+    ((freePointFrobeniusIso f S ha n).hom.as.app T).toNatTrans.app z =
+      (Descent.mapFreeVectorBundleIso n ((fiberProductFrobenius f S ha).app T.as.unop)).hom :=
+  Descent.freeVectorBundlePointIso_hom_as_app_toNatTrans_app n _ T z
+
+/-- The components of the inverse of `freePointFrobeniusIso`, as in
+`freePointFrobeniusIso_hom_as_app_toNatTrans_app`. -/
+@[simp]
+lemma freePointFrobeniusIso_inv_as_app_toNatTrans_app (T : LocallyDiscrete (Over S.left)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
+    ((freePointFrobeniusIso f S ha n).inv.as.app T).toNatTrans.app z =
+      (Descent.mapFreeVectorBundleIso n ((fiberProductFrobenius f S ha).app T.as.unop)).inv :=
+  Descent.freeVectorBundlePointIso_inv_as_app_toNatTrans_app n _ T z
 
 variable {S} {T : Over (Spec (.of k))} (t : T ⟶ S)
 

@@ -23,7 +23,7 @@ integrals therefore becomes a change of variables formula without any injectivit
 `∫ det Df(x) • g (f x) dx = ∫ g(y) dy`
 
 for every continuous compactly supported `g`
-(`ContDiff.integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id`).
+(`TauCeti.integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id`).
 
 ## References
 
@@ -44,7 +44,7 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDime
 of a finite-dimensional real inner product space with `f x - x = o(‖x‖)` at infinity. Then
 `∫ det Df(x) • g (f x) dx = ∫ g(y) dy` for every continuous compactly supported `g`. The map `f`
 need not be injective. -/
-theorem _root_.ContDiff.integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id
+theorem integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id
     {f : E → E} (hf : ContDiff ℝ 1 f) (ho : (fun x ↦ f x - x) =o[cocompact E] fun x ↦ x)
     {g : E → F} (hg : Continuous g) (hgc : HasCompactSupport g) :
     ∫ x, (fderiv ℝ f x).det • g (f x) = ∫ y, g y := by

@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Integral.RieszThorin.Bochner
 # The norm of the Beurling operator near exponent two
 
 The symbol `conj ξ / ξ` of the Beurling operator has modulus one, so by Plancherel's theorem the
-operator is an isometry of `L²(ℂ)` (`MeasureTheory.Lp.norm_beurlingL2_apply`). On `Lᵖ(ℂ)` its norm
+operator is an isometry of `L²(ℂ)` (`TauCeti.norm_beurlingL2_apply`). On `Lᵖ(ℂ)` its norm
 is finite for `1 < p < ∞`, and by the Riesz–Thorin theorem it tends to one as `p → 2`. The form used
 here is that `a ‖B‖_{Lᵖ → Lᵖ} < 1` for some `p > 2`, for each `a < 1`
 (`TauCeti.exists_two_lt_mul_norm_beurlingLp_lt_one`). This is what makes the Beltrami equation

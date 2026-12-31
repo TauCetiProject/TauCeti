@@ -21,11 +21,11 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
-import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
@@ -97,6 +97,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   derivative.
 * `TauCeti.conjWirtingerDeriv_fun_sub`, `TauCeti.conjWirtingerDeriv_fun_sum`: `\bar∂` of a
   pointwise difference and of a finite sum of real-differentiable functions.
+* `TauCeti.conjWirtingerDeriv_const_add_comp_sub`: `\bar∂` of the affine map `z ↦ w + A (z - c)`
+  is `A`, for a complex-antilinear `A`.
 * `TauCeti.conjWirtingerDeriv_comp`: the chain rule `\bar∂(φ ∘ g) = Dφ(g x) ∘ \bar∂g` after a
   holomorphic map `φ`, and `TauCeti.conjWirtingerDeriv_comp_eq_comp_fderiv`, the chain rule
   `\bar∂(φ ∘ g) = \bar∂φ(g x) ∘ Dg(x)` before a holomorphic map `g`; in one variable
@@ -139,9 +141,6 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.exists_eq_wirtingerPartsCLM`: every real-linear map `ℂ →L[ℝ] W` is
   `v ↦ v • a + conj v • b`; `TauCeti.smulRight_id_eq_wirtingerPartsCLM` and
   `TauCeti.smulRight_conjCLE_eq_wirtingerPartsCLM` give `v ↦ v • c` and `v ↦ conj v • c`.
-* `IsUnit.wirtingerPartsCLM_pushforwardBeltramiCoeff`: if the complex-linear part of a real-linear
-  endomorphism `M` of `W` is a unit and `D` is the pushforward Beltrami coefficient of `M`, then
-  the real-linear map with Wirtinger parts `w` and `D w` is `M` after a complex-linear map.
 * `TauCeti.fderiv_eq_wirtingerPartsCLM`, `TauCeti.wirtingerPartsCLM_inj`: in one variable the
   real derivative is `wirtingerPartsCLM` of its two Wirtinger parts, which it determines; the
   Wirtinger parts of `wirtingerPartsCLM a b` are `a` and `b`
@@ -374,6 +373,18 @@ theorem conjWirtingerDeriv_comp_add_right (g : V → W) (a x : V) :
     conjWirtingerDeriv (fun y ↦ g (y + a)) x = conjWirtingerDeriv g (x + a) := by
   rw [conjWirtingerDeriv_eq_complexAntilinearPart, fderiv_comp_add_right,
     conjWirtingerDeriv_eq_complexAntilinearPart]
+
+/-- **The conjugate Wirtinger derivative of an affine antilinear map.** The affine map
+`z ↦ w + A (z - c)`, for a continuous complex-antilinear map `A`, has the conjugate Wirtinger
+derivative `A` everywhere. -/
+theorem conjWirtingerDeriv_const_add_comp_sub (A : V →L⋆[ℂ] W) (w : W) (c x : V) :
+    conjWirtingerDeriv (fun z ↦ w + A (z - c)) x = A := by
+  have h : HasFDerivAt (fun z ↦ w + A (z - c)) ((A : V →+ W).toRealLinearMap A.continuous) x :=
+    ((A : V →+ W).toRealLinearMap A.continuous).hasFDerivAt_const_add_comp_sub w c x
+  ext u
+  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL, h.fderiv,
+    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 fun v ↦ by simp [map_smulₛₗ],
+    AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass]
 
 /-- The conjugate Wirtinger derivative commutes with multiplication by a complex constant. -/
 theorem conjWirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :
@@ -1183,25 +1194,6 @@ theorem smulRight_conjCLE_eq_wirtingerPartsCLM (c : W) :
     conjCLE.toContinuousLinearMap.smulRight c = wirtingerPartsCLM 0 c := by
   ext v
   simp
-
-/-- Let `M` be a real-linear endomorphism whose complex-linear part `P` is a unit, with pushforward
-Beltrami coefficient `D`. The real-linear map of the plane with Wirtinger parts `w` and `D w` is the
-composition of `M` with the complex-linear map `v ↦ v • P⁻¹ w`. -/
-theorem _root_.IsUnit.wirtingerPartsCLM_pushforwardBeltramiCoeff {M : W →L[ℝ] W}
-    (hM : IsUnit M.complexLinearPart) (w : W) :
-    wirtingerPartsCLM w (M.pushforwardBeltramiCoeff w) =
-      M.comp (wirtingerPartsCLM (Ring.inverse M.complexLinearPart w) 0) := by
-  ext1 v
-  -- With `u = P⁻¹ w`, the parts of `M (v • u)` are `P (v • u) = v • w` and
-  -- `A (v • u) = conj v • D w`.
-  set u := Ring.inverse M.complexLinearPart w with hu
-  have hP : M.complexLinearPart (v • u) = v • w := by
-    rw [map_smul, hu, ContinuousLinearMap.apply_ringInverse_apply hM]
-  have hA : M.complexAntilinearPart (v • u) =
-      (starRingEnd ℂ) v • M.pushforwardBeltramiCoeff w := by
-    rw [map_smulₛₗ, hu, ContinuousLinearMap.pushforwardBeltramiCoeff_apply]
-  simp only [ContinuousLinearMap.comp_apply, wirtingerPartsCLM_apply, smul_zero, add_zero]
-  rw [← M.complexLinearPart_add_complexAntilinearPart_apply, hP, hA]
 
 /-- In one variable the real derivative is controlled by its two Wirtinger parts:
 `‖Df(x)‖ ≤ ‖∂f(x)‖ + ‖bar∂f(x)‖`. -/

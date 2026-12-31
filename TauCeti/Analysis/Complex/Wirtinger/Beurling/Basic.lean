@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 
 /-!
@@ -25,10 +26,9 @@ complex-linear operator `TauCeti.beurlingLp` on all of Lp.
 
 The extension is characterized by its action on Schwartz functions. The coefficient space may
 be any complex Hilbert space. The symbol has modulus one away from the origin, so the operator on
-L² is an isometry (`MeasureTheory.Lp.norm_beurlingL2_apply`). The operators on L² and Lp agree on
-functions in both spaces (`TauCeti.beurlingLp_ae_eq_beurlingL2`), and they commute with continuous
-complex-linear maps of the coefficients (`ContinuousLinearMap.beurlingL2_compLp`,
-`ContinuousLinearMap.beurlingLp_compLp`).
+L² is an isometry (`TauCeti.norm_beurlingL2_apply`). The operators on L² and Lp agree on functions
+in both spaces (`TauCeti.beurlingLp_ae_eq_beurlingL2`), and they commute with continuous
+complex-linear maps of the coefficients (`TauCeti.beurlingL2_compLp`, `TauCeti.beurlingLp_compLp`).
 `TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy` shows that on smooth compactly supported
 functions the operator agrees almost everywhere with the Wirtinger derivative of the Cauchy
 transform.
@@ -131,18 +131,18 @@ theorem norm_beurlingL2_le : ‖beurlingL2 F‖ ≤ 1 :=
 /-- **The Beurling operator is an isometry of `L²`**: its symbol has modulus one almost
 everywhere. -/
 @[simp]
-theorem _root_.MeasureTheory.Lp.norm_beurlingL2_apply (u : Lp F 2 (volume : Measure ℂ)) :
-    ‖beurlingL2 F u‖ = ‖u‖ := by
-  rw [beurlingL2_def]
-  refine Lp.norm_fourierMultiplierCLM_apply_of_ae_norm_eq_one u ?_
+theorem norm_beurlingL2_apply (u : Lp F 2 (volume : Measure ℂ)) : ‖beurlingL2 F u‖ = ‖u‖ := by
+  rw [beurlingL2_def, ← Lp.norm_fourier_eq, Lp.fourier_fourierMultiplierCLM,
+    ← Lp.multiplicationOperator_apply, ← Lp.norm_fourier_eq u]
+  refine Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one ?_ _
   filter_upwards [coeFn_beurlingSymbolLinf, Measure.ae_ne volume (0 : ℂ)] with ξ h₁ h₂
   rw [h₁, norm_beurlingSymbol h₂]
 
 /-- The Beurling operator on `L²` commutes with continuous complex-linear maps of the
 coefficients. -/
 @[simp]
-theorem _root_.ContinuousLinearMap.beurlingL2_compLp {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace ℂ G] [CompleteSpace G] (L : F →L[ℂ] G) (u : Lp F 2 (volume : Measure ℂ)) :
+theorem beurlingL2_compLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+    [CompleteSpace G] (L : F →L[ℂ] G) (u : Lp F 2 (volume : Measure ℂ)) :
     beurlingL2 G (L.compLp u) = L.compLp (beurlingL2 F u) := by
   rw [beurlingL2_def, beurlingL2_def, Lp.fourierMultiplierCLM_compLp]
 
@@ -311,9 +311,9 @@ theorem beurlingLp_ae_eq_beurlingL2 (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0�
 /-- The Beurling operator on `Lᵖ` commutes with continuous complex-linear maps of the
 coefficients. -/
 @[simp]
-theorem _root_.ContinuousLinearMap.beurlingLp_compLp {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace ℂ G] [CompleteSpace G] (L : F →L[ℂ] G) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : Lp F p (volume : Measure ℂ)) :
+theorem beurlingLp_compLp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G]
+    [CompleteSpace G] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (L : F →L[ℂ] G)
+    (u : Lp F p (volume : Measure ℂ)) :
     beurlingLp p hp hp_top (L.compLp u) = L.compLp (beurlingLp p hp hp_top u) := by
   have h : (beurlingLp p hp hp_top).comp (L.compLpL p volume) =
       (L.compLpL p volume).comp (beurlingLp p hp hp_top) := by
@@ -322,7 +322,7 @@ theorem _root_.ContinuousLinearMap.beurlingLp_compLp {G : Type*} [NormedAddCommG
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compLpL_apply,
       ← SchwartzMap.toLp_postcompCLM]
     refine (beurlingLp_toLp hp hp_top _).trans ?_
-    rw [SchwartzMap.toLp_postcompCLM, L.beurlingL2_compLp]
+    rw [SchwartzMap.toLp_postcompCLM, beurlingL2_compLp]
     filter_upwards [L.coeFn_compLp (beurlingL2 F (g.toLp 2 (volume : Measure ℂ))),
       L.coeFn_compLp (beurlingLp p hp hp_top (g.toLp p (volume : Measure ℂ))),
       beurlingLp_toLp hp hp_top g] with z h₁ h₂ h₃

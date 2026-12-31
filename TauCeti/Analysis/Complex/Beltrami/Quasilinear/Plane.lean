@@ -33,7 +33,7 @@ symplectic area at most the area of its base:
 
 `∫_{‖⟪e, Z⟫‖ ≤ R} (‖∂Z‖² - ‖∂bar Z‖²) ≤ π R²`
 
-(`Continuous.exists_entire_quasilinear_beltrami`).
+(`TauCeti.exists_entire_quasilinear_beltrami`).
 
 The curve is a solution of the equation cut off to a disc of radius `ρ`
 (`TauCeti.exists_ae_eq_indicator_apply_add_beurlingLp`). It has the form
@@ -46,7 +46,7 @@ left the cylinder when `‖z‖ ≥ ρ`, where the coefficient vanishes, and the
 
 ## Main results
 
-* `Continuous.exists_entire_quasilinear_beltrami`: entire solutions with the sharp area bound.
+* `TauCeti.exists_entire_quasilinear_beltrami`: entire solutions with the sharp area bound.
 
 ## References
 
@@ -303,7 +303,7 @@ real-linear endomorphisms of a finite-dimensional complex inner product space `E
 point `q` there is a continuous curve `Z : ℂ → E` with a weak derivative with parts `∂Z = G` and
 `∂bar Z = D(Z) G`, such that `⟪e, Z⟫` is bounded only on bounded sets and
 `∫_{‖⟪e, Z⟫‖ ≤ R} (‖G‖² - ‖D(Z) G‖²) ≤ π R²`. -/
-theorem _root_.Continuous.exists_entire_quasilinear_beltrami {D : E → E →L[ℝ] E}
+theorem exists_entire_quasilinear_beltrami {D : E → E →L[ℝ] E}
     (hD : Continuous D) {a : ℝ} (ha1 : a < 1) (hDa : ∀ y, ‖D y‖ ≤ a) {e : E} (he : ‖e‖ = 1)
     {R : ℝ} (hDR : ∀ y, D y ≠ 0 → ‖innerSL ℂ e y‖ ≤ R) (q : E) :
     ∃ Z G : ℂ → E, Continuous Z ∧ Z 0 = q ∧

@@ -22,6 +22,9 @@ ramification index. This localization is the one used in the
 comparison with the scheme-theoretic fibre in AxiomMath/Mordell at revision
 `5678849972bbad0fb58362c61b553f413a33c86a`,
 `Mordell/AlgebraicGeometry/Norm/FibreValues.lean`, lines 198–206 (Apache 2.0).
+
+Over a base field the algebra is its own fibre, and the ramification index of a prime is the length
+of the localization at it (`Ideal.ramificationIdx_eq_length_of_field`).
 -/
 
 public section
@@ -82,5 +85,24 @@ theorem primesOverFiberLength_ne_top_of_isArtinianRing [IsArtinianRing (p.Fiber 
 theorem primesOverFiberLength_pos (q : p.primesOver S) : 0 < p.primesOverFiberLength q := by
   rw [primesOverFiberLength_def]
   exact Module.length_pos
+
+/-- **Ramification indices over a field are lengths of local rings**: for a prime `P` of an algebra
+`A` over a field `k`, the ramification index of `P` over `k` is the length of `A_P` as a module over
+itself, read as zero if it is infinite. -/
+theorem ramificationIdx_eq_length_of_field (k : Type*) {A : Type*} [Field k] [CommRing A]
+    [Algebra k A] (P : Ideal A) [P.IsPrime] :
+    P.ramificationIdx k =
+      (Module.length (Localization.AtPrime P) (Localization.AtPrime P)).toNat := by
+  have h : P.under k = ⊥ := eq_bot_of_prime _
+  rw [ramificationIdx_def, h, map_bot]
+  exact congrArg ENat.toNat (Submodule.quotEquivOfEqBot _ rfl).length_eq
+
+/-- **Ramification indices can be computed in the fibre**: for a prime `q` of `S` over `p`, the
+ramification index over `κ(p)` of the corresponding prime of the fibre algebra is that of `q` over
+`R`. -/
+theorem ramificationIdx_primesOverOrderIsoFiber (q : p.primesOver S) :
+    (primesOverOrderIsoFiber R S p q).asIdeal.ramificationIdx p.ResidueField =
+      q.val.ramificationIdx R := by
+  rw [ramificationIdx_eq_length_of_field, ← primesOverFiberLength_def, primesOverFiberLength_toNat]
 
 end Ideal

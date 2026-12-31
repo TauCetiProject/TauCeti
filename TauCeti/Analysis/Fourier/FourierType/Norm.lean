@@ -385,17 +385,13 @@ theorem torusENorm_le_mul_fourierENorm (hp : 1 < p) (hp_top : p ≠ ∞) :
 `ℝᵈ`. -/
 theorem torusENorm_two_two :
     torusENorm X d 2 2 = fourierENorm X (EuclideanSpace ℝ d) 2 2 := by
-  refine le_antisymm ?_ (fourierENorm_le_torusENorm ENNReal.ofNat_ne_top)
-  simpa using torusENorm_le_mul_fourierENorm (X := X) (d := d) (p := 2) (q := 2)
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top
+  simp only [torusENorm_def, fourierENorm_def, torusBound_two_two_iff_fourierBound]
 
 /-- At `p = q = 2` the optimal lattice bound of a complex Banach space is its optimal Fourier bound
 on `ℝᵈ`. -/
 theorem latticeENorm_two_two :
     latticeENorm X d 2 2 = fourierENorm X (EuclideanSpace ℝ d) 2 2 := by
-  refine le_antisymm ?_ (fourierENorm_le_latticeENorm ENNReal.ofNat_ne_top)
-  simpa using latticeENorm_le_mul_fourierENorm (X := X) (d := d) (p := 2) (q := 2)
-    ENNReal.one_lt_two ENNReal.ofNat_ne_top
+  simp only [latticeENorm_def, fourierENorm_def, latticeBound_two_two_iff_fourierBound]
 
 end Comparison
 

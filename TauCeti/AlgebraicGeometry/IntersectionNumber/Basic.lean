@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Space
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.Curves.Normalization
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
@@ -259,9 +258,7 @@ is the unit ideal, then `I` has intersection number zero with `C`. -/
 theorem intersectionNumber_mk_toInvertibleSheaf_eq_zero_of_comap_eq_top {I : X.IdealSheafData}
     (hI : I.IsEffectiveCartier) (hι : I.comap ι = ⊤) :
     intersectionNumber k ι (mk hI.toInvertibleSheaf) = 0 := by
-  have htop := Scheme.IdealSheafData.isEffectiveCartier_top C
-  rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf (hι ▸ htop),
-    mk_toInvertibleSheaf_congr _ htop hι, mk_toInvertibleSheaf_top, eulerDegree_one]
+  rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf_eq_one hι, eulerDegree_one]
 
 section Effective
 

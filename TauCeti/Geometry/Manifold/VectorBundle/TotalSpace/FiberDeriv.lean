@@ -26,7 +26,7 @@ is `C^m` when `m + 1 ≤ n` (`TauCeti.contMDiffAt_inCoordinates_fiberDeriv`), so
 an open condition on the total space (`ContMDiffAt.eventually_isInvertible_fiberDeriv`).
 
 Along the zero section, the fibre derivative is the vertical part of the differential
-(`TauCeti.Bundle.zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk`). Hence the differential
+(`MDifferentiableAt.mfderiv_zeroSectionTangentEquiv_symm`). Hence the differential
 of a map at a zero vector is injective if its horizontal and fibre derivatives are independent
 (`MDifferentiableAt.injective_mfderiv_zeroSection_of_fiberDeriv`).
 
@@ -42,10 +42,13 @@ of a map at a zero vector is injective if its horizontal and fibre derivatives a
 * `MDifferentiableAt.hasMFDerivAt_fiberDeriv`, `HasMFDerivAt.fiberDeriv_eq`: the fibre derivative is
   the derivative of the restriction to a fibre.
 * `MDifferentiableAt.fiberDeriv_eq_mfderiv_comp`: the fibre derivative by the chain rule.
+* `MDifferentiableAt.mfderiv_smul_apply_eq_fiberDeriv`: the derivative along a line in a fibre.
 * `TauCeti.contMDiffAt_inCoordinates_fiberDeriv`: regularity of the fibre derivative in
   coordinates.
 * `ContMDiffAt.eventually_isInvertible_fiberDeriv`: invertibility of the fibre derivative of a `C¹`
   map is an open condition on the total space.
+* `MDifferentiableAt.mfderiv_zeroSectionTangentEquiv_symm`: the differential at a zero vector is the
+  sum of the derivative along the zero section and the fibre derivative.
 * `MDifferentiableAt.injective_mfderiv_zeroSection_of_fiberDeriv`: a criterion for the injectivity
   of a differential at a zero vector.
 
@@ -102,6 +105,23 @@ theorem HasMFDerivAt.fiberDeriv_eq {e : TotalSpace F E → X} {b : B} {x : E b}
     (h : HasMFDerivAt 𝓘(𝕜, E b) IX (fun y : E b ↦ e ⟨b, y⟩) x f') :
     fiberDeriv IX e b x = f' :=
   h.mfderiv
+
+/-- **The derivative along a line in a fibre.** Let the fibres of `E` be normed spaces over a normed
+`𝕜`-algebra `𝕜'`, for instance a complex vector bundle viewed as a real one. Where the restriction
+of `e` to the fibre `E_b` is differentiable at `y = z • s`, the derivative at `z` of the map
+`a ↦ e(b, a • s)` from `𝕜'` sends `a` to the fibre derivative of `e` at `y`, applied to `a • s`. -/
+theorem MDifferentiableAt.mfderiv_smul_apply_eq_fiberDeriv {𝕜' : Type*} [NormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [∀ b, NormedSpace 𝕜' (E b)] [∀ b, IsScalarTower 𝕜 𝕜' (E b)]
+    {e : TotalSpace F E → X} {b : B} {s y : E b} {z : 𝕜'} (hy : z • s = y)
+    (he : MDifferentiableAt 𝓘(𝕜, E b) IX (fun y : E b ↦ e ⟨b, y⟩) y) (a : 𝕜') :
+    (mfderiv 𝓘(𝕜, 𝕜') IX (fun a : 𝕜' ↦ e ⟨b, a • s⟩) z a : EX) =
+      fiberDeriv IX e b y (a • s) := by
+  subst hy
+  let A : 𝕜' →L[𝕜] E b := (ContinuousLinearMap.toSpanSingleton 𝕜' s).restrictScalars 𝕜
+  have hA : HasMFDerivAt 𝓘(𝕜, 𝕜') 𝓘(𝕜, E b) (fun a : 𝕜' ↦ a • s) z A :=
+    A.hasFDerivAt.hasMFDerivAt
+  -- `A a` is `a • s` by definition, and both sides lie in the model space `EX`.
+  exact DFunLike.congr_fun (he.hasMFDerivAt_fiberDeriv.comp z hA).mfderiv a
 
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 EB H} [TopologicalSpace B] [ChartedSpace H B]
@@ -221,6 +241,24 @@ theorem ContMDiffAt.eventually_isInvertible_fiberDeriv [IsManifold IX 1 X] [Comp
 
 end Regularity
 
+/-- **The differential of a map at a zero vector.** At the zero vector over `b`, whose tangent space
+splits as `T_b B × E_b`, the differential of a map `g` from the total space of a vector bundle sends
+`(u, v)` to the derivative at `b` of the restriction `b' ↦ g(b', 0)` of `g` to the zero section,
+applied to `u`, plus the fibre derivative of `g` at `0_b`, applied to `v`. -/
+theorem MDifferentiableAt.mfderiv_zeroSectionTangentEquiv_symm {g : TotalSpace F E → X}
+    {b : B} (hg : MDifferentiableAt (I.prod 𝓘(𝕜, F)) IX g (zeroSection F E b))
+    (u : TangentSpace I b) (v : E b) :
+    (mfderiv (I.prod 𝓘(𝕜, F)) IX g (zeroSection F E b)
+        ((Bundle.zeroSectionTangentEquiv (I := I) b).symm (u, v)) : EX) =
+      mfderiv I IX (fun b ↦ g ⟨b, 0⟩) b u + fiberDeriv IX g b 0 v := by
+  have h1 := mfderiv_comp_apply b hg (mdifferentiableAt_zeroSection 𝕜 E) u
+  have h2 := DFunLike.congr_fun (hg.fiberDeriv_eq_mfderiv_comp (b := b) (x := 0)) v
+  rw [Bundle.zeroSectionTangentEquiv_symm_eq, map_add,
+    Bundle.zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk]
+  -- all tangent spaces of `X` are the model space `EX`, in which the two terms are added; their
+  -- base points `g (zeroSection F E b)` and `g ⟨b, 0⟩` are only definitionally equal
+  exact (congrArg₂ (fun x y : EX ↦ x + y) h1 h2).symm
+
 /-- **Injectivity of a differential at a zero vector.** The differential at the zero vector over `b`
 of a map `g` from the total space of a vector bundle is injective if its values on the tangent
 vectors of the zero section and on the fibre are independent: the derivative at `b` of the
@@ -233,11 +271,5 @@ theorem MDifferentiableAt.injective_mfderiv_zeroSection_of_fiberDeriv {g : Total
     Injective (mfderiv (I.prod 𝓘(𝕜, F)) IX g (zeroSection F E b)) := by
   refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
   obtain ⟨⟨u, v⟩, rfl⟩ := (Bundle.zeroSectionTangentEquiv (I := I) b).symm.surjective w
-  have h1 := mfderiv_comp_apply b hg (mdifferentiableAt_zeroSection 𝕜 E) u
-  have h2 := DFunLike.congr_fun (hg.fiberDeriv_eq_mfderiv_comp (b := b) (x := 0)) v
-  rw [Bundle.zeroSectionTangentEquiv_symm_eq, map_add,
-    Bundle.zeroSectionTangentEquiv_symm_inr_eq_mfderiv_totalSpaceMk] at hw
-  -- all tangent spaces of `X` are the model space `EX`, in which the two terms are added; their
-  -- base points `g (zeroSection F E b)` and `g ⟨b, 0⟩` are only definitionally equal
-  obtain ⟨rfl, rfl⟩ := h u v ((congrArg₂ (fun x y : EX ↦ x + y) h1 h2).trans hw)
+  obtain ⟨rfl, rfl⟩ := h u v ((hg.mfderiv_zeroSectionTangentEquiv_symm u v).symm.trans hw)
   exact map_zero _

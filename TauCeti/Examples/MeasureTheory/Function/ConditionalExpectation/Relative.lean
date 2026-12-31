@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative.Partition
 
 /-!
 # Existence of relative conditional expectations depends on the σ-algebra

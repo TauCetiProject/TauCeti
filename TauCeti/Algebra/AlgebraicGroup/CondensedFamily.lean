@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Algebra.Group.End
 
 /-!
@@ -37,6 +38,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
 
 * `TauCeti.isCondensedFamily_iff_of_adjoin_eq_top`: it suffices to test the functions of a set that
   generates the coordinate ring.
+* `IsOpenQuotientMap.isCondensedFamily_iff`: for an open quotient map from a weakly locally compact
+  space, a family on the quotient is condensed exactly when its pullback is.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
@@ -99,6 +102,13 @@ theorem const (a : WithConv (H →ₐ[R] A)) : IsCondensedFamily fun _ : X ↦ a
   fun h ↦ .const (a.ofConv h)
 
 end IsCondensedFamily
+
+/-- A family of points on a quotient of a weakly locally compact space by an open quotient map is
+condensed exactly when its pullback is. -/
+theorem _root_.IsOpenQuotientMap.isCondensedFamily_iff [WeaklyLocallyCompactSpace Y] {π : Y → X}
+    (hπ : IsOpenQuotientMap π) {x : X → WithConv (H →ₐ[R] A)} :
+    IsCondensedFamily x ↔ IsCondensedFamily fun t ↦ x (π t) :=
+  forall_congr' fun _ ↦ hπ.fgContinuousOnCompacts_iff
 
 /-- A family that is chosen by a locally constant index among condensed families is condensed. -/
 theorem _root_.IsLocallyConstant.isCondensedFamily_apply {ι : Type*} {q : X → ι}
@@ -203,11 +213,7 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
     FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
-  have h' (t : X) : (x t * y t).ofConv h =
-      ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
-    simpa only [← AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_apply] using
-      (ℛ k h).convMul_apply (toConv (x t).ofConv.toLinearMap) (toConv (y t).ofConv.toLinearMap)
-  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
+  simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
 
 namespace IsCondensedFamily
 
@@ -340,9 +346,7 @@ sections over `X` of the condensed group `Q` on those of the condensed group of 
 noncomputable def condensedFamiliesAction (ρ : Q →* Aut H) :
     C(X, Q) →* MulAut (condensedFamilies R H A X) :=
   MonoidHom.restrictMulAut
-    { toFun q := .piCongrRight fun t ↦ pointsAction ρ A (q t)
-      map_one' := by ext; simp
-      map_mul' q r := by ext; simp }
+    (MonoidHom.piMulAut fun t ↦ (pointsAction ρ A).comp (FunLike.evalMonoidHom C(X, Q) t))
     (condensedFamilies R H A X) fun q _ hx ↦
       mem_condensedFamilies.2 <| isCondensedFamily_iff.2 fun h ↦ by
         simpa using isCondensedFamily_iff.1

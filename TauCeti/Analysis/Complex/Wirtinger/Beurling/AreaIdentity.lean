@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.AreaFormula.SublinearPerturbation
-import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The area of curves given by Cauchy transforms
@@ -31,7 +31,7 @@ Let `T` be the Cauchy transform and `B` the Beurling transform on `ℂ`, so that
 for every continuous `β` with compact support
 (`TauCeti.integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq`). It is proved for smooth
 `h` by the change of variables formula for sublinear perturbations of the identity
-(`ContDiff.integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id`), and then by
+(`TauCeti.integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id`), and then by
 approximation in `Lᵖ`.
 
 For `h` with values in a complex inner product space `E` and a unit vector `e`, the curve
@@ -96,7 +96,7 @@ private theorem integral_mul_sq_norm_one_add_beurlingLp_sub_eq_of_contDiff {h : 
     ring
   have hv : ContDiff ℝ 1 fun z ↦ z + b + cauchyTransform h z :=
     (contDiff_id.add contDiff_const).add (hT.of_le (by simp))
-  rw [← hv.integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id ho hβ hβc]
+  rw [← integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id hv ho hβ hβc]
   refine integral_congr_ae ?_
   filter_upwards [hc.wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp hh hP hP'] with z hz
   rw [(hd z).fderiv, ContinuousLinearMap.det, det_wirtingerPartsCLM, hz, smul_eq_mul, mul_comm]
@@ -258,7 +258,7 @@ private theorem beurlingLp_toLp_innerSL_ae_eq {P : ℝ≥0∞} [Fact (1 ≤ P)] 
     filter_upwards [hLh.coeFn_toLp, (innerSL ℂ e).coeFn_compLp (hh.toLp h),
       hh.coeFn_toLp] with z h1 h2 h3
     rw [h1, h2, h3]
-  rw [hLp, (innerSL ℂ e).beurlingLp_compLp]
+  rw [hLp, beurlingLp_compLp]
   exact (innerSL ℂ e).coeFn_compLp _
 
 /-- The part of `‖B u‖² - ‖u‖²` transverse to `e` has integral zero, because the Beurling transform
@@ -283,7 +283,7 @@ private theorem integrable_and_integral_transverse_eq_zero (e : E)
       Lp.norm_sq_eq_integral_of_ae_eq ((innerSL ℂ e).coeFn_compLp' v)]
   refine ⟨(hT _).sub (hT _), ?_⟩
   rw [integral_sub (hT _) (hT _)]
-  simp only [hn, ← ContinuousLinearMap.beurlingL2_compLp, Lp.norm_beurlingL2_apply, sub_self]
+  simp only [hn, ← beurlingL2_compLp, norm_beurlingL2_apply, sub_self]
 
 /-- **The area inequality for a curve with values in an inner product space.** Let `p > 2`, let
 `h ∈ Lᵖ(ℂ, E)` vanish outside a disc, let `e` be a unit vector and let `v(z) = z + b + T⟪e, h⟫(z)`

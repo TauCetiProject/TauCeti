@@ -42,9 +42,9 @@ derivative preserves `Im ⟪·, ·⟫_ℂ` has injective derivative, since the f
 (`LinearMap.BilinForm.Isometry.injective`), and is therefore a local diffeomorphism by the
 inverse function theorem (`TauCeti.isLocalDiffeomorphOn_of_forall_im_inner_fderiv`). This is how a
 symplectic embedding of a ball into `ℂⁿ` is read as a partial diffeomorphism onto its image: such a
-map has open image (`ContDiffOn.isOpen_image_of_forall_im_inner_fderiv`), and if it is injective its
+map has open image (`TauCeti.isOpen_image_of_forall_im_inner_fderiv`), and if it is injective its
 inverse is as smooth as the map on that image
-(`ContDiffOn.contDiffOn_invFunOn_of_forall_im_inner_fderiv`).
+(`TauCeti.contDiffOn_invFunOn_of_forall_im_inner_fderiv`).
 
 ## Main results
 
@@ -59,9 +59,9 @@ inverse is as smooth as the map on that image
   back to a closed form along an isotropic map.
 * `TauCeti.isLocalDiffeomorphOn_of_forall_im_inner_fderiv`: a `C¹` map of an open subset of `E`
   into `E` whose derivative preserves `Im ⟪·, ·⟫_ℂ` is a local diffeomorphism.
-* `ContDiffOn.isOpen_image_of_forall_im_inner_fderiv` and
-  `ContDiffOn.contDiffOn_invFunOn_of_forall_im_inner_fderiv`: if such a map is `Cⁿ`, `n ≥ 1`, then
-  its image is open, and if it is also injective, its inverse is `Cⁿ` on the image.
+* `TauCeti.isOpen_image_of_forall_im_inner_fderiv` and
+  `TauCeti.contDiffOn_invFunOn_of_forall_im_inner_fderiv`: such a map has open image, and if it is
+  injective its inverse is `Cⁿ` there.
 
 ## References
 
@@ -154,8 +154,8 @@ theorem isLocalDiffeomorphOn_of_forall_im_inner_fderiv {f : E → E} {s : Set E}
 /-- **A map preserving the standard symplectic form has open image.** If `f` is `Cⁿ`, `n ≥ 1`, on an
 open subset `s` of `E`, and its derivative preserves `Im ⟪·, ·⟫_ℂ` at every point of `s`, then
 `f '' s` is open. -/
-theorem _root_.ContDiffOn.isOpen_image_of_forall_im_inner_fderiv {f : E → E} {s : Set E}
-    {n : WithTop ℕ∞} (hf : ContDiffOn ℝ n f s) (hs : IsOpen s) (hn : 1 ≤ n)
+theorem isOpen_image_of_forall_im_inner_fderiv {f : E → E} {s : Set E} {n : WithTop ℕ∞}
+    (hf : ContDiffOn ℝ n f s) (hs : IsOpen s) (hn : 1 ≤ n)
     (hω : ∀ x ∈ s, ∀ v w, (⟪fderiv ℝ f x v, fderiv ℝ f x w⟫_ℂ).im = (⟪v, w⟫_ℂ).im) :
     IsOpen (f '' s) :=
   (isLocalDiffeomorphOn_of_forall_im_inner_fderiv hf hs hn hω).isLocalHomeomorphOn.isOpen_image hs
@@ -163,8 +163,8 @@ theorem _root_.ContDiffOn.isOpen_image_of_forall_im_inner_fderiv {f : E → E} {
 /-- **The inverse of a map preserving the standard symplectic form is smooth.** If `f` is `Cⁿ`,
 `n ≥ 1`, and injective on an open subset `s` of `E`, and its derivative preserves `Im ⟪·, ·⟫_ℂ` at
 every point of `s`, then the inverse `Function.invFunOn f s` is `Cⁿ` on `f '' s`. -/
-theorem _root_.ContDiffOn.contDiffOn_invFunOn_of_forall_im_inner_fderiv {f : E → E} {s : Set E}
-    {n : WithTop ℕ∞} (hf : ContDiffOn ℝ n f s) (hs : IsOpen s) (hn : 1 ≤ n) (hinj : Set.InjOn f s)
+theorem contDiffOn_invFunOn_of_forall_im_inner_fderiv {f : E → E} {s : Set E} {n : WithTop ℕ∞}
+    (hf : ContDiffOn ℝ n f s) (hs : IsOpen s) (hn : 1 ≤ n) (hinj : Set.InjOn f s)
     (hω : ∀ x ∈ s, ∀ v w, (⟪fderiv ℝ f x v, fderiv ℝ f x w⟫_ℂ).im = (⟪v, w⟫_ℂ).im) :
     ContDiffOn ℝ n (Function.invFunOn f s) (f '' s) :=
   contMDiffOn_iff_contDiffOn.1
