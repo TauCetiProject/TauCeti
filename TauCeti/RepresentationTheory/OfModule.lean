@@ -50,7 +50,7 @@ of a direct sum of representations assembled as a `k[G]`-module.
 * `TauCeti.Representation.ofModule'AsModuleEquiv`: `(ofModule' M).asModule` is `M` as a
   `k[G]`-module.
 * `TauCeti.Representation.isIrreducible_ofModule'_iff`: `ofModule' M` is irreducible exactly when
-  `M` is simple.
+  `M` is simple, with the instance `TauCeti.Representation.isIrreducible_ofModule'` for simple `M`.
 * `TauCeti.Representation.ofModuleEnd`: the action of `G` on a `k[G]`-module `M`, over
   `End_{k[G]}(M)`.
 * `TauCeti.Representation.ofModuleEnd_smul_mem`: the subrepresentations of `ofModuleEnd k G M`
@@ -233,6 +233,11 @@ theorem isIrreducible_ofModule'_iff :
       IsSimpleModule k[G] M := by
   rw [_root_.Representation.irreducible_iff_isSimpleModule_asModule]
   exact (ofModule'AsModuleEquiv M).isSimpleModule_iff
+
+/-- The representation `Representation.ofModule' M` of a simple `k[G]`-module `M` is irreducible. -/
+instance isIrreducible_ofModule' [IsSimpleModule k[G] M] :
+    (_root_.Representation.ofModule' (k := k) (G := G) M).IsIrreducible :=
+  (isIrreducible_ofModule'_iff M).2 inferInstance
 
 end Field
 

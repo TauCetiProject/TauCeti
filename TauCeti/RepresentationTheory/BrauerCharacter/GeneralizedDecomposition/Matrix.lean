@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.BrauerCharacter.GeneralizedDecomposition.Orthogonality
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.RepresentationTheory.CharacterTable.Completeness
 import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses.Irreducible
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 
@@ -100,10 +99,11 @@ include hdvd h hcomp in
 /-- **The matrix of generalized decomposition numbers is square.** If the `r a` represent the
 conjugacy classes of elements of `p`-power order of `G`, there are as many pairs of an index `a` and
 an irreducible representation of `C_G(r a)` over `k` as there are conjugacy classes of `G`. -/
-theorem natCard_sigma_eq_natCard_conjClasses [Finite A] (hrp : ∀ a, ∃ n : ℕ, orderOf (r a) = p ^ n)
+theorem natCard_sigma_eq_natCard_conjClasses (hrp : ∀ a, ∃ n : ℕ, orderOf (r a) = p ^ n)
     (hr : ∀ a b, IsConj (r a) (r b) → a = b)
     (hcov : ∀ x : G, ∀ n : ℕ, orderOf x = p ^ n → ∃ a, IsConj x (r a)) :
     Nat.card (Σ a, ι a) = Nat.card (ConjClasses G) := by
+  have : Finite A := .of_injective r fun a b hab ↦ hr a b (hab ▸ IsConj.refl _)
   let := Fintype.ofFinite A
   have hk (a : A) := scalarSchur_of_hasEnoughRootsOfUnity (k := k) p (hdvd a)
   have (a : A) : Finite (ι a) :=

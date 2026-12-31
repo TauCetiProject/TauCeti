@@ -19,16 +19,23 @@ decomposition number of `χ` at `u`, the value `χ u`
 (`TauCeti.generalizedDecompositionNumber_of_isPGroup`).
 
 * `C₃` at `p = 3`: for the linear character `χ` with `χ r = ζ` the number at `r` is `ζ`. Over the
-  three characters `1, ζ, ζ²`, for a primitive cube root of unity `ζ`, the sum of the products of
-  the numbers with their complex conjugates is `3`, the Cartan invariant of `k[C₃]`. The sum of
-  their squares, without the conjugation, is `0`.
+  three characters, with values `1, ζ, ζ²` at `r` for a primitive cube root of unity `ζ`, the sum of
+  the products of these values with their complex conjugates is `3`. The sum of their squares,
+  without the conjugation, is `0`.
 * `S₃` at `p = 3`: the numbers of the trivial, sign and standard characters at the `3`-cycle `ρ` are
-  `1, 1, -1`. With the decomposition numbers as first two columns the matrix is
+  `1, 1, -1`. With the decomposition numbers as first two columns the expected matrix is
   `Q = [[1, 0, 1], [0, 1, 1], [1, 1, -1]]`, with `Qᵀ * Q` block diagonal with blocks
   `[[2, 1], [1, 2]]` and `[[3]]`, and `det Q = -3`.
-* `S₃` at `p = 2`: the numbers at the transposition `s` are `1, -1, 0`. Here
+* `S₃` at `p = 2`: the numbers at the transposition `s` are `1, -1, 0`. The expected matrix is
   `Q = [[1, 0, 1], [1, 0, -1], [0, 1, 0]]`, with `Qᵀ * Q` diagonal with entries `2, 1, 2`.
-* `C₂` at `p = 2`: `Q = [[1, 1], [1, -1]]`, with `Qᵀ * Q = 2` and `det Q = -2`.
+* `C₂` at `p = 2`: the expected matrix is `Q = [[1, 1], [1, -1]]`, with `Qᵀ * Q = 2` and
+  `det Q = -2`.
+
+The matrices `Q` are entered by hand, as numerical matrices. Their columns at `u = 1` are not
+derived from `TauCeti.decompositionMatrix`, and it is not proved here that they are values of
+`TauCeti.generalizedDecompositionMatrix`, nor that the blocks of `Qᵀ * Q` and the number `3` for
+`C₃` are Cartan matrices and Cartan invariants. The examples with `Q`, and the two sums for `C₃`,
+check only the arithmetic.
 -/
 
 public section
@@ -62,8 +69,8 @@ example {C : Type v} [CommGroup C] [Finite C] (hC : IsPGroup p C) {u : C}
   rw [generalizedDecompositionNumber_of_isPGroup p τ hdvd σ h hcomp (hC.to_subgroup _)]
   simp
 
-/-- The orthogonality relation for `C₃` at `p = 3` and `u = r`: the values `1, ζ, ζ²` of the three
-characters at `r`, multiplied by their complex conjugates, sum to the Cartan invariant `3`. -/
+/-- Numerical check of the orthogonality relation for `C₃` at `p = 3` and `u = r`: the values
+`1, ζ, ζ²` of the three characters at `r`, multiplied by their complex conjugates, sum to `3`. -/
 example {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 3) :
     ∑ j ∈ Finset.range 3, ζ ^ j * (starRingEnd ℂ) (ζ ^ j) = 3 := by
   have hj (j : ℕ) : ζ ^ j * (starRingEnd ℂ) (ζ ^ j) = 1 := by
@@ -72,16 +79,16 @@ example {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 3) :
   rw [Finset.sum_congr rfl fun j _ ↦ hj j]
   simp
 
-/-- The conjugation in the orthogonality relation is needed: for `C₃` at `p = 3` and `u = r` the
-squares of the generalized decomposition numbers sum to `0`. -/
+/-- Numerical check that the conjugation in the orthogonality relation is needed: the squares of the
+values `1, ζ, ζ²` sum to `0`, not to `3`. -/
 example {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 3) : ∑ j ∈ Finset.range 3, ζ ^ j * ζ ^ j = 0 := by
   have h1 := hζ.geom_sum_eq_zero (by norm_num)
   have h3 := hζ.pow_eq_one
   simp only [Finset.sum_range_succ, Finset.sum_range_zero] at h1 ⊢
   linear_combination h1 + ζ * h3
 
-/-- The matrix for `C₂` at `p = 2`: rows the trivial and the nontrivial character, columns `1` and
-the involution. -/
+/-- Numerical check of `Qᵀ * Q` and `det Q` for the expected matrix of `C₂` at `p = 2`: rows
+the trivial and the nontrivial character, columns `1` and the involution. -/
 example : let Q : Matrix (Fin 2) (Fin 2) ℤ := !![1, 1; 1, -1]
     Q.transpose * Q = !![2, 0; 0, 2] ∧ Q.det = -2 := by
   decide
@@ -152,16 +159,16 @@ end Two
 
 end Numbers
 
-/-- The matrix for `S₃` at `p = 3`: rows the trivial, sign and standard characters, columns the
-trivial and sign Brauer characters at `1` and the trivial one at `ρ`. The blocks of `Qᵀ * Q` are the
-Cartan matrices of `k[S₃]` and `k[C₃]`, of determinants `3` and `3`. -/
+/-- Numerical check of `Qᵀ * Q` and `det Q` for the expected matrix of `S₃` at `p = 3`: rows the
+trivial, sign and standard characters, columns the trivial and sign Brauer characters at `1` and the
+trivial one at `ρ`. The product is block diagonal, with blocks of determinants `3` and `3`. -/
 example : let Q : Matrix (Fin 3) (Fin 3) ℤ := !![1, 0, 1; 0, 1, 1; 1, 1, -1]
     Q.transpose * Q = !![2, 1, 0; 1, 2, 0; 0, 0, 3] ∧ Q.det = -3 := by
   decide
 
-/-- The matrix for `S₃` at `p = 2`: rows the trivial, sign and standard characters, columns the
-trivial and two-dimensional Brauer characters at `1` and the trivial one at `s`. The blocks of
-`Qᵀ * Q` are the Cartan matrices of `k[S₃]` and `k[C₂]`. -/
+/-- Numerical check of `Qᵀ * Q` for the expected matrix of `S₃` at `p = 2`: rows the trivial, sign
+and standard characters, columns the trivial and two-dimensional Brauer characters at `1` and the
+trivial one at `s`. The product is diagonal. -/
 example : let Q : Matrix (Fin 3) (Fin 3) ℤ := !![1, 0, 1; 1, 0, -1; 0, 1, 0]
     Q.transpose * Q = !![2, 0, 0; 0, 1, 0; 0, 0, 2] := by
   decide

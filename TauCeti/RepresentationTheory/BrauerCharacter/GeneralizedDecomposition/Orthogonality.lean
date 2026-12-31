@@ -10,8 +10,9 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RepresentationTheory.BrauerCharacter.GeneralizedDecomposition.Basic
-public import TauCeti.RepresentationTheory.BrauerCharacter.Projective.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
+public import TauCeti.RepresentationTheory.OfModule
 import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.BrauerCharacter.Conj
@@ -20,7 +21,6 @@ import TauCeti.RepresentationTheory.CharacterTable.ColumnOrthogonality
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.OfModule
 
 /-!
 # Orthogonality of the generalized decomposition numbers
@@ -37,15 +37,20 @@ the generalized decomposition numbers of the irreducible complex characters `χ`
 At `u = v = 1` this is Brauer's `C = Dᵀ D`. The complex conjugation cannot be omitted, because the
 generalized decomposition numbers are in general not real.
 
-The proof reads the generalized decomposition numbers off the projective characters `Φ_φ` of
-`C_G(u)`, by their duality with the irreducible Brauer characters:
+For `u = v` the proof reads the generalized decomposition numbers off the projective characters
+`Φ_φ` of `C_G(u)`, by their duality with the irreducible Brauer characters:
 `|C_G(u)| * d^u_{χφ} = ∑ c ∈ C_G(u), Φ_φ c⁻¹ * χ (u * c)`. Column orthogonality for `G` then turns
-`∑ χ, χ (u * a) * conj (χ (v * b))` into the number of elements conjugating `u * a` to `v * b`. For
-`p`-regular `a` and `b` there are none unless `u` and `v` are conjugate, and for `u = v` they are
-the elements of `C_G(u)` that conjugate `a` to `b`.
+`∑ χ, χ (u * a) * conj (χ (u * b))` into the number of elements conjugating `u * a` to `u * b`. For
+`p`-regular `a` and `b` these are the elements of `C_G(u)` that conjugate `a` to `b`. In the duality
+and in this relation, `k` is the residue field of a complete discrete valuation ring of
+characteristic zero, over which projective modules are lifted.
 
-The field `k` is the residue field of a complete discrete valuation ring of characteristic zero;
-this is where projective modules are lifted for the duality relations.
+The relation for nonconjugate `u` and `v` holds over any field `k` of characteristic `p` with enough
+roots of unity, and its proof uses no projective characters. For `p`-regular `a ∈ C_G(u)` and
+`b ∈ C_G(v)` the products `u * a` and `v * b` are not conjugate. So by column orthogonality the
+class function `∑ χ, conj (χ (u * a)) • χ` vanishes at the products `v * b`, and its generalized
+decomposition numbers at `v` are zero. The same argument with the resulting linear combinations of
+the `χ` at the products `u * a` gives the relation.
 
 ## Main results
 
@@ -147,39 +152,6 @@ variable (τ : rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ)
   (hρ : Pairwise fun c d ↦ IsEmpty ((ρ c).Equiv (ρ d)))
   (hcard : Nat.card κ = Nat.card (ConjClasses G))
 
-omit [Finite G] in
-/-- The number of elements conjugating `u * a` to `u * b` in `G`, for `p`-regular `a` and `b` in
-`C_G(u)`, is the number of elements conjugating `a` to `b` in `C_G(u)`. -/
-private theorem natCard_conj_mul_eq {u : G} {n : ℕ} (hu : orderOf u = p ^ n)
-    {a b : centralizer {u}} (ha : p.Coprime (orderOf a)) (hb : p.Coprime (orderOf b)) :
-    Nat.card {x : G // x * (u * a) * x⁻¹ = u * b} =
-      Nat.card {c : centralizer {u} // c * a * c⁻¹ = b} := by
-  have hcomm (c : centralizer {u}) : u * (c : G) = c * u :=
-    (mem_centralizer_singleton_iff.1 c.property).eq.symm
-  have hiff (x : G) : x * (u * a) * x⁻¹ = u * b ↔
-      ∃ hx : x ∈ centralizer {u}, (⟨x, hx⟩ : centralizer {u}) * a * ⟨x, hx⟩⁻¹ = b := by
-    rw [hcomm, hcomm, conj_mul_eq_mul_iff_of_mem_centralizer Fact.out hu a.property
-      (by rw [Subgroup.orderOf_coe]; exact ha.symm) b.property
-      (by rw [Subgroup.orderOf_coe]; exact hb.symm), ← exists_prop]
-    simp [Subtype.ext_iff]
-  rw [Nat.card_congr (Equiv.subtypeEquivRight hiff)]
-  exact Nat.card_congr
-    ⟨fun x ↦ ⟨⟨x, x.property.fst⟩, x.property.snd⟩, fun c ↦ ⟨c.val, c.val.property, c.property⟩,
-      fun _ ↦ rfl, fun _ ↦ rfl⟩
-
-/-- Summing a class function against the number of conjugators from a fixed element `a`. -/
-private theorem sum_mul_natCard_conj {C : Type*} [Group C] [Fintype C] {R : Type*} [CommSemiring R]
-    {F : C → R} (hF : F ∈ ClassFunction R C) (a : C) :
-    ∑ b, F b * Nat.card {c : C // c * a * c⁻¹ = b} = Nat.card C * F a := by
-  classical
-  have hcount (b : C) : F b * Nat.card {c : C // c * a * c⁻¹ = b} =
-      ∑ c : C, if c * a * c⁻¹ = b then F b else 0 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← Finset.sum_filter, Finset.sum_const,
-      nsmul_eq_mul, mul_comm]
-  simp only [hcount]
-  rw [Finset.sum_comm]
-  simp [ClassFunction.mem_iff.1 hF, Nat.card_eq_fintype_card]
-
 include hρ hcard in
 /-- The sum over the irreducible characters of the products of two functions given by pairings with
 the values at the products `u * a`, in terms of counts of conjugators. -/
@@ -264,20 +236,26 @@ theorem sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity 
       natCard_mul_generalizedDecompositionNumber p τ hdvd σ h hcomp hf
         (ClassFunction.ofCharacter (ρ c)) i
   rw [natCard_mul_natCard_mul_sum ρ hρ hcard (hconj j) (hd i) (hd j)]
+  have hcomm (c : centralizer {u}) : u * (c : G) = c * u :=
+    (mem_centralizer_singleton_iff.1 c.property).eq.symm
   -- Only `p`-regular elements contribute, and for them the conjugators lie in the centralizer.
   have hterm (a b : centralizer {u}) :
       Φ i a⁻¹ * Φ j b * Nat.card {x : G // x * (u * (a : G)) * x⁻¹ = u * (b : G)} =
         Φ i a⁻¹ * (Φ j b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b}) := by
     by_cases ha : p.Coprime (orderOf a)
     · by_cases hb : p.Coprime (orderOf b)
-      · rw [natCard_conj_mul_eq p hu ha hb, mul_assoc]
+      · rw [hcomm a, hcomm b,
+          natCard_conj_mul_eq_natCard_conj Fact.out hu ha.symm hb.symm, mul_assoc]
       · simp [hzero j hb]
     · simp [hzero i (c := a⁻¹) (by rwa [orderOf_inv])]
   have hsum (a : centralizer {u}) :
       ∑ b, Φ i a⁻¹ * (Φ j b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b}) =
         Nat.card (centralizer {u}) * (Φ i a⁻¹ * Φ j a) := by
-    rw [← Finset.mul_sum, sum_mul_natCard_conj
-      (Representation.brauerCharacter_mem_classFunction p τ _), mul_left_comm]
+    have hcount : ∑ b, Φ j b * Nat.card {c : centralizer {u} // c * a * c⁻¹ = b} =
+        Nat.card (centralizer {u}) * Φ j a :=
+      ClassFunction.sum_mul_natCard_conj
+        ⟨Φ j, Representation.brauerCharacter_mem_classFunction p τ _⟩ a
+    rw [← Finset.mul_sum, hcount, mul_left_comm]
   simp only [hterm, hsum, ← Finset.mul_sum]
   have := (hf i).projective
   rw [Representation.sum_brauerCharacter_ofModule'_inv_mul_brauerCharacter_eq_card_mul_finrank p τ
@@ -327,11 +305,13 @@ theorem sum_generalizedDecompositionNumber_mul_conj_eq_cartanMatrix {n : ℕ}
     (hf : ∀ i, IsProjectiveCover (f i)) (i j : ι) :
     ∑ c, generalizedDecompositionNumber p τ hdvd
           (fun i ↦ Representation.ofModule' (k := ResidueField O) (S i).obj)
-          (pairwise_isEmpty_equiv_ofModule' hSnoniso) hSexhaustive.exists_equiv_ofModule'
+          (Representation.pairwise_isEmpty_equiv_ofModule' hSnoniso)
+          hSexhaustive.exists_equiv_ofModule'
           (ClassFunction.ofCharacter (ρ c)) i *
         (starRingEnd ℂ) (generalizedDecompositionNumber p τ hdvd
           (fun i ↦ Representation.ofModule' (k := ResidueField O) (S i).obj)
-          (pairwise_isEmpty_equiv_ofModule' hSnoniso) hSexhaustive.exists_equiv_ofModule'
+          (Representation.pairwise_isEmpty_equiv_ofModule' hSnoniso)
+          hSexhaustive.exists_equiv_ofModule'
           (ClassFunction.ofCharacter (ρ c)) j) =
       cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
   have (i : ι) : Module.Finite (ResidueField O)[centralizer {u}] (P i).obj :=

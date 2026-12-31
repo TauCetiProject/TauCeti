@@ -46,6 +46,9 @@ of `H` with values in `k`.
   the `p`-regular elements the Brauer character of a linear character with values in `k`.
 * `TauCeti.indicator_mem_virtualBrauerCharacters`: ordinary virtual characters restrict on the
   `p`-regular elements to virtual Brauer characters.
+* `TauCeti.mem_virtualBrauerCharacters_iff`: the virtual Brauer characters are the integral
+  combinations of the irreducible ones.
+* `TauCeti.mul_mem_virtualBrauerCharacters`: they are closed under the pointwise product.
 * `TauCeti.exists_int_brauerCharacterBasis_repr_eq`: the coordinates of a virtual character in the
   basis of irreducible Brauer characters are integers.
 
@@ -134,15 +137,34 @@ theorem indClassFun_mem_virtualBrauerCharacters [IsDomain L] [HasEnoughRootsOfUn
         ext g
         by_cases hg : p.Coprime (orderOf g)
         · exact (Representation.brauerCharacter_ind_eq_indClassFun p τ ρ (hdvd g hg)).symm
-        · rw [Representation.brauerCharacter_of_not_coprime p τ _ hg, Subgroup.indClassFun_apply]
-          refine Finset.sum_eq_zero fun q _ ↦ ?_
-          split_ifs with hq
-          · refine Representation.brauerCharacter_of_not_coprime p τ _ ?_
-            rwa [Subgroup.orderOf_eq_of_coe_eq_conj (by rw [inv_inv])]
-          · rfl
+        · rw [Representation.brauerCharacter_of_not_coprime p τ _ hg,
+            Representation.indClassFun_brauerCharacter_of_not_coprime p τ ρ hg]
       rw [AddSubgroup.mem_comap, Subgroup.indClassFunAddHom_apply, hind]
       exact brauerCharacter_mem_virtualBrauerCharacters p τ _
   simpa only [AddSubgroup.mem_comap, Subgroup.indClassFunAddHom_apply] using h hf
+
+variable {p τ} in
+/-- **Virtual Brauer characters are closed under the pointwise product**: the product of two Brauer
+characters is the Brauer character of the tensor product. -/
+theorem mul_mem_virtualBrauerCharacters [HasEnoughRootsOfUnity k m] {G : Type*} [Monoid G]
+    (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) {f f' : G → L}
+    (hf : f ∈ virtualBrauerCharacters p τ G) (hf' : f' ∈ virtualBrauerCharacters p τ G) :
+    f * f' ∈ virtualBrauerCharacters p τ G := by
+  have h : virtualBrauerCharacters p τ G ≤
+      (virtualBrauerCharacters p τ G).comap (AddMonoidHom.mulLeft f) :=
+    virtualBrauerCharacters_le_iff.2 fun n ρ ↦ by
+      have h' : virtualBrauerCharacters p τ G ≤
+          (virtualBrauerCharacters p τ G).comap (AddMonoidHom.mulRight (ρ.brauerCharacter p τ)) :=
+        virtualBrauerCharacters_le_iff.2 fun l σ ↦ by
+          have hσρ : σ.brauerCharacter p τ * ρ.brauerCharacter p τ =
+              (σ.tprod ρ).brauerCharacter p τ := by
+            ext g
+            by_cases hg : p.Coprime (orderOf g)
+            · exact (Representation.brauerCharacter_tprod p τ σ ρ (hdvd g hg)).symm
+            · simp [Representation.brauerCharacter_of_not_coprime p τ _ hg]
+          simp [hσρ]
+      exact h' hf
+  exact h hf'
 
 end Defs
 
@@ -198,27 +220,9 @@ variable {k : Type u} {L : Type w} [Field k] [Field L] [CharZero L] [IsAlgClosed
   [NeZero m] [HasEnoughRootsOfUnity k m] (p : ℕ) [Fact p.Prime] [CharP k p]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
-omit [IsAlgClosed L] [CharZero L] [Fact p.Prime] in
-/-- Truncation to the `p`-regular elements commutes with induction. -/
-private theorem indicator_indClassFun {G : Type*} [Group G] [Finite G] (S : Subgroup G)
-    (f : S → L) :
-    Set.indicator {g | p.Coprime (orderOf g)} (S.indClassFun f) =
-      S.indClassFun (Set.indicator {g | p.Coprime (orderOf g)} f) := by
-  ext g
-  have horder (q : G ⧸ S) (hq : q.out⁻¹ * g * q.out ∈ S) :
-      orderOf (⟨q.out⁻¹ * g * q.out, hq⟩ : S) = orderOf g :=
-    Subgroup.orderOf_eq_of_coe_eq_conj (by rw [inv_inv])
-  by_cases hg : p.Coprime (orderOf g)
-  · rw [Set.indicator_of_mem (by exact hg), Subgroup.indClassFun_apply, Subgroup.indClassFun_apply]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    split_ifs with hq
-    · exact (Set.indicator_of_mem (by rwa [Set.mem_ofPred_eq, horder]) f).symm
-    · rfl
-  · rw [Set.indicator_of_notMem (by exact hg), Subgroup.indClassFun_apply]
-    refine (Finset.sum_eq_zero fun q _ ↦ ?_).symm
-    split_ifs with hq
-    · exact Set.indicator_of_notMem (by rwa [Set.mem_ofPred_eq, horder]) f
-    · rfl
+/-- The defining formula of Mathlib's `Set.indicatorHom`, which has no such lemma there. -/
+private theorem indicatorHom_apply {α M : Type*} [AddZeroClass M] (s : Set α) (f : α → M) :
+    Set.indicatorHom M s f = s.indicator f := rfl
 
 /-- The case of `TauCeti.indicator_mem_virtualBrauerCharacters` where `G` lives in the universe of
 `L`, as the monomiality theorem requires. -/
@@ -231,6 +235,13 @@ private theorem indicator_mem_virtualBrauerCharacters_aux {G : Type w} [Group G]
       ∀ g : S, p.Coprime (orderOf g) → orderOf g ∣ m := fun g hg ↦ by
     rw [← Subgroup.orderOf_coe] at hg ⊢
     exact hdvd g hg
+  -- Truncation to the `p`-regular elements commutes with induction.
+  have htrunc {H : Type w} [Group H] [Finite H] (S : Subgroup H) (f : S → L) :
+      Set.indicator {g | p.Coprime (orderOf g)} (S.indClassFun f) =
+        S.indClassFun (Set.indicator {g | p.Coprime (orderOf g)} f) := by
+    rw [S.indicator_indClassFun fun g c ↦ by
+      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← (isConj_iff.2 ⟨c, rfl⟩ : IsConj g _).orderOf_eq]]
+    simp only [Set.preimage_ofPred_eq, Subgroup.orderOf_coe]
   rw [← ClassFunction.indVirtualCharacters_eq_virtualCharacters_isElementary,
     ClassFunction.indVirtualCharacters_eq_indCharacterSpanInt
       (fun E _ ↦ isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))] at hf
@@ -248,9 +259,7 @@ private theorem indicator_mem_virtualBrauerCharacters_aux {G : Type w} [Group G]
       G → L) = E.indClassFun (D.indClassFun fun h ↦ (χ h : L)) := by
     rw [← hρχ]
     exact funext (Subgroup.indClassFunction_apply E (ClassFunction.ofCharacter ρ))
-  rw [AddSubgroup.mem_comap, hInd]
-  change Set.indicator {g | p.Coprime (orderOf g)} _ ∈ _
-  rw [indicator_indClassFun, indicator_indClassFun]
+  rw [AddSubgroup.mem_comap, hInd, indicatorHom_apply, htrunc, htrunc]
   refine indClassFun_mem_virtualBrauerCharacters (k := k) hdvd E
     (indClassFun_mem_virtualBrauerCharacters (k := k) (hsub hdvd E) D ?_)
   -- On the `p`-regular elements the linear character is the lift of one with values in `k`.
@@ -326,6 +335,20 @@ theorem virtualBrauerCharacters_eq_closure_range [Finite ι] :
     rintro _ ⟨i, rfl⟩
     exact brauerCharacter_mem_virtualBrauerCharacters p τ (ρ i)
 
+include h hcomp in
+omit [Finite G] [Fact p.Prime] [CharP k p] [CharZero L] [HasEnoughRootsOfUnity k m]
+  [∀ i, (ρ i).IsIrreducible] in
+/-- **Membership in the virtual Brauer characters.** For a complete family `(ρ i)` of pairwise
+inequivalent irreducible representations of `G` over `k`, the virtual Brauer characters are the
+combinations of the Brauer characters of the `ρ i` with integer coefficients. -/
+theorem mem_virtualBrauerCharacters_iff [Fintype ι] {f : G → L} :
+    f ∈ virtualBrauerCharacters p τ G ↔
+      ∃ n : ι → ℤ, f = ∑ i, (n i : L) • (ρ i).brauerCharacter p τ := by
+  rw [virtualBrauerCharacters_eq_closure_range p τ ρ h hcomp,
+    ← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup,
+    Submodule.mem_span_range_iff_exists_fun]
+  simp only [Int.cast_smul_eq_zsmul, eq_comm]
+
 /-- **Integral coordinates.** Over an algebraically closed field `L` of characteristic zero, the
 coordinates of a virtual character of `G`, read on the `p`-regular classes, in the basis of
 irreducible Brauer characters are integers. -/
@@ -335,16 +358,13 @@ theorem exists_int_brauerCharacterBasis_repr_eq [IsAlgClosed L] (f : ClassFuncti
       (ClassFunction.restrictPRegular p f) i = n := by
   have := Module.Finite.finite_basis (brauerCharacterBasis p τ hdvd ρ h hcomp)
   have := Fintype.ofFinite ι
-  have hmem := indicator_mem_virtualBrauerCharacters p τ hdvd hf
-  rw [virtualBrauerCharacters_eq_closure_range p τ ρ h hcomp,
-    ← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup,
-    Submodule.mem_span_range_iff_exists_fun] at hmem
-  obtain ⟨n, hn⟩ := hmem
+  obtain ⟨n, hn⟩ := (mem_virtualBrauerCharacters_iff p τ ρ h hcomp).1
+    (indicator_mem_virtualBrauerCharacters p τ hdvd hf)
   refine ⟨n i, congrFun ((brauerCharacterBasis_repr_restrictPRegular_eq_iff p τ hdvd ρ h hcomp f
     fun i ↦ (n i : L)).2 fun g hg ↦ ?_) i⟩
   have hng := congrFun hn g
   rw [Set.indicator_of_mem (by exact hg)] at hng
-  simpa using hng.symm
+  simpa using hng
 
 end Coordinates
 

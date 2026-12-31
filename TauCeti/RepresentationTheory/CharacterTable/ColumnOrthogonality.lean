@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Completeness
-import TauCeti.GroupTheory.ClassEquation
+import TauCeti.Algebra.Group.Conj
 
 /-!
 # Column orthogonality as a count of conjugators
@@ -15,12 +15,11 @@ For a finite group `G` and an algebraically closed field `k` in which `|G|` is i
 second orthogonality relation says that `∑ χ, χ g * χ h⁻¹` is `|G| / |C|` when `g` and `h` lie in
 the same conjugacy class `C`, and `0` otherwise
 (`TauCeti.ClassFunction.sum_char_mul_char_inv`). Either way this is the number of `x` in `G` with
-`x * g * x⁻¹ = h`: a form without case distinction, which can be summed over `g` and `h`.
+`x * g * x⁻¹ = h` (`IsConj.natCard_conj_mul_natCard_carrier`): a form without case distinction,
+which can be summed over `g` and `h`.
 
 ## Main results
 
-* `TauCeti.natCard_conj_eq_mul_natCard_carrier`: the number of elements conjugating `g` to a given
-  conjugate, times the size of the class of `g`, is `|G|`.
 * `TauCeti.ClassFunction.sum_char_mul_char_inv_eq_natCard`: column orthogonality as a count of
   conjugators.
 -/
@@ -30,23 +29,6 @@ public section
 namespace TauCeti
 
 universe u v w
-
-/-- **Counting conjugators**: if `g` and `h` are conjugate, the elements `x` with `x * g * x⁻¹ = h`
-form a coset of the centralizer of `g`, so their number times the size of the conjugacy class of `g`
-is the order of the group. -/
-theorem natCard_conj_eq_mul_natCard_carrier {G : Type*} [Group G] {g h : G} (hgh : IsConj g h) :
-    Nat.card {x : G // x * g * x⁻¹ = h} * Nat.card (ConjClasses.mk g).carrier = Nat.card G := by
-  obtain ⟨c, rfl⟩ := isConj_iff.1 hgh
-  let e : {x : G // x * g * x⁻¹ = c * g * c⁻¹} ≃ Subgroup.centralizer {g} :=
-    (Equiv.mulLeft c⁻¹).subtypeEquiv fun x ↦ by
-      rw [Equiv.coe_mulLeft, Subgroup.mem_centralizer_singleton_iff]
-      constructor <;> intro hx
-      · have := congrArg (fun y ↦ c⁻¹ * y * x) hx
-        simpa [mul_assoc, commute_iff_eq, eq_comm] using this
-      · have := congrArg (fun y ↦ c * y * x⁻¹) hx
-        simpa [mul_assoc] using this
-  rw [Nat.card_congr e, Nat.card_coe_set_eq, ConjClasses.ncard_carrier_mk,
-    Subgroup.card_mul_index]
 
 namespace ClassFunction
 
@@ -66,7 +48,7 @@ theorem sum_char_mul_char_inv_eq_natCard (g h : G) :
   classical
   rw [sum_char_mul_char_inv ρ hind hcard]
   split_ifs with hgh
-  · have hc := natCard_conj_eq_mul_natCard_carrier hgh
+  · have hc := hgh.natCard_conj_mul_natCard_carrier
     have hne : (Nat.card (ConjClasses.mk g).carrier : k) ≠ 0 := fun h0 ↦
       Invertible.ne_zero (Nat.card G : k) (by rw [← hc, Nat.cast_mul, h0, mul_zero])
     rw [div_eq_iff hne, ← Nat.cast_mul, hc]

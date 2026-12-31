@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.GroupTheory.OrderOfElement.PPart.Section
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.PRegular
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RepresentationTheory.BrauerCharacter.LinearIndependent
 import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses.Irreducible
@@ -30,8 +31,6 @@ makes the independent family span.
 
 ## Main definitions
 
-* `TauCeti.ClassFunction.restrictPRegular`: the restriction of a class function to the `p`-regular
-  conjugacy classes.
 * `Representation.brauerCharacterPRegular`: the Brauer character as a function on the `p`-regular
   conjugacy classes.
 * `TauCeti.brauerCharacterBasis`: the basis of `pRegularConjClasses p G → L` formed by the
@@ -54,35 +53,6 @@ makes the independent family span.
 public section
 
 open MonoidAlgebra Module
-
-namespace TauCeti
-
-/-- **Restriction to the `p`-regular classes**: a class function on `G`, read on the conjugacy
-classes of the elements of order prime to `p`. -/
-noncomputable def ClassFunction.restrictPRegular {L G : Type*} [CommSemiring L] [Group G] (p : ℕ) :
-    ClassFunction L G →ₗ[L] (pRegularConjClasses p G → L) :=
-  LinearMap.funLeft L L Subtype.val ∘ₗ (ClassFunction.equivConjClasses).toLinearMap
-
-/-- The restriction of `f` to the `p`-regular classes takes at the class of `g` the value `f g`. -/
-@[simp]
-theorem ClassFunction.restrictPRegular_mk {L G : Type*} [CommSemiring L] [Group G] (p : ℕ)
-    (f : ClassFunction L G) {g : G} (hg : ConjClasses.mk g ∈ pRegularConjClasses p G) :
-    ClassFunction.restrictPRegular p f ⟨ConjClasses.mk g, hg⟩ = f.val g := by
-  simp [restrictPRegular, LinearMap.funLeft_apply]
-
-/-- Two class functions have the same restriction to the `p`-regular classes exactly when they
-agree at the elements of order prime to `p`. -/
-theorem ClassFunction.restrictPRegular_eq_iff {L G : Type*} [CommSemiring L] [Group G] {p : ℕ}
-    {f f' : ClassFunction L G} :
-    ClassFunction.restrictPRegular p f = ClassFunction.restrictPRegular p f' ↔
-      ∀ g : G, p.Coprime (orderOf g) → f.val g = f'.val g := by
-  refine ⟨fun h g hg ↦ ?_, fun h ↦ ?_⟩
-  · simpa using congrFun h ⟨ConjClasses.mk g, (mk_mem_pRegularConjClasses_iff p).2 hg.symm⟩
-  · ext ⟨c, hc⟩
-    obtain ⟨g, rfl⟩ := ConjClasses.exists_rep c
-    simpa using h g ((mk_mem_pRegularConjClasses_iff p).1 hc).symm
-
-end TauCeti
 
 namespace Representation
 

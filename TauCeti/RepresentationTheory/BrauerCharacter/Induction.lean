@@ -26,6 +26,8 @@ the sum over fixed right cosets into the usual sum over left cosets.
 
 * `Representation.brauerCharacter_ind_eq_indClassFun`: at an element whose order divides `m`, the
   Brauer character of `Representation.ind S.subtype σ` is `S.indClassFun (σ.brauerCharacter p τ)`.
+* `Representation.indClassFun_brauerCharacter_of_not_coprime`: the induced class function of a
+  Brauer character vanishes at the `p`-singular elements.
 * `Representation.brauerCharacter_ind_eq_inv_mul_sum`: when `|S|` is invertible in `L`, this is
   `g ↦ |S|⁻¹ ∑_{x ∈ G, x⁻¹ g x ∈ S} φ(x⁻¹ g x)`.
 
@@ -98,6 +100,15 @@ private theorem brauerCharacter_ind_eq_indClassFun_of_coprime [IsDomain L] [S.Fi
   rw [Finset.sum_congr rfl fun q _ ↦ brauerCharacter_rightCoset_term p τ σ hg q]
   exact S.sum_rightCosets_indTerm_eq_indClassFun (σ.brauerCharacter_mem_classFunction p τ) g
 
+/-- The induced class function of a Brauer character vanishes at the `p`-singular elements. -/
+theorem indClassFun_brauerCharacter_of_not_coprime [S.FiniteIndex] (p : ℕ)
+    (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (σ : Representation k S W) {g : G}
+    (hg : ¬p.Coprime (orderOf g)) : S.indClassFun (σ.brauerCharacter p τ) g = 0 :=
+  S.indClassFun_apply_eq_zero_of_forall_conj_notMem (A := {g | p.Coprime (orderOf g)})
+    (fun s hs ↦ σ.brauerCharacter_of_not_coprime p τ (by rwa [← Subgroup.orderOf_coe]))
+    fun x ↦ by rwa [Set.mem_ofPred_eq, (isConj_iff.2 ⟨x⁻¹, by rw [inv_inv]⟩ :
+      IsConj g (x⁻¹ * g * x)).orderOf_eq.symm]
+
 /-- **Brauer characters of induced representations.** At an element whose order divides `m`,
 the Brauer character of the representation induced from a finite-index subgroup `S` is the
 induced class function of the Brauer character of the original representation. Both sides
@@ -108,16 +119,10 @@ theorem brauerCharacter_ind_eq_indClassFun [IsDomain L] [S.FiniteIndex]
     (σ : Representation k S W) {g : G} (hm : orderOf g ∣ m) :
     (Representation.ind S.subtype σ).brauerCharacter p τ g =
       S.indClassFun (σ.brauerCharacter p τ) g := by
-  classical
   by_cases hg : p.Coprime (orderOf g)
   · exact brauerCharacter_ind_eq_indClassFun_of_coprime p τ σ hg hm
-  · rw [Representation.brauerCharacter_of_not_coprime p τ _ hg, Subgroup.indClassFun_apply]
-    refine (Finset.sum_eq_zero fun q _ ↦ ?_).symm
-    split_ifs with h
-    · have horder : orderOf (⟨q.out⁻¹ * g * q.out, h⟩ : S) = orderOf g :=
-        Subgroup.orderOf_eq_of_coe_eq_conj (by rw [inv_inv])
-      exact Representation.brauerCharacter_of_not_coprime p τ _ (horder.symm ▸ hg)
-    · rfl
+  · rw [Representation.brauerCharacter_of_not_coprime p τ _ hg,
+      indClassFun_brauerCharacter_of_not_coprime p τ σ hg]
 
 end CommRing
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basis
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
@@ -12,6 +13,7 @@ import TauCeti.RepresentationTheory.BrauerCharacter.Virtual
 import TauCeti.RepresentationTheory.CentralCharacter
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Generalized decomposition numbers
@@ -40,7 +42,6 @@ integral combinations of irreducible Brauer characters on the `p`-regular elemen
 
 ## Main definitions
 
-* `TauCeti.ClassFunction.translateCentralizer`: the class function `c ↦ χ (u * c)` on `C_G(u)`.
 * `TauCeti.generalizedDecompositionNumber`: the generalized decomposition numbers at `u`, as a
   linear function of the class function.
 
@@ -70,28 +71,6 @@ open MonoidAlgebra Module Subgroup
 namespace TauCeti
 
 universe u v w
-
-/-! ### Translation by a central element of a centralizer -/
-
-namespace ClassFunction
-
-variable {L G : Type*} [CommSemiring L] [Group G]
-
-/-- **Translation by `u` on its centralizer**: for a class function `f` on `G`, the class function
-`c ↦ f (u * c)` on `C_G(u)`. -/
-def translateCentralizer (u : G) : ClassFunction L G →ₗ[L] ClassFunction L (centralizer {u}) where
-  toFun f := ⟨fun c ↦ f.val (u * c), mem_iff.2 fun c d ↦ by
-    have hu : u * (d : G) = d * u := (mem_centralizer_singleton_iff.1 d.property).eq.symm
-    rw [← apply_conj f (d : G) (u * c)]
-    simp [← mul_assoc, hu]⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem translateCentralizer_apply (u : G) (f : ClassFunction L G) (c : centralizer {u}) :
-    (translateCentralizer u f).val c = f.val (u * c) := (rfl)
-
-end ClassFunction
 
 /-! ### The numbers and their characterization -/
 
@@ -224,18 +203,31 @@ end Definition
 
 /-! ### The case `u = 1` -/
 
-/-- The centralizer of `1` is the whole group. -/
-def centralizerOneEquiv (G : Type*) [Group G] : centralizer {(1 : G)} ≃* G :=
-  (MulEquiv.subgroupCongr (centralizer_eq_top_iff_subset.2
-    (Set.singleton_subset_iff.2 (one_mem (center G))))).trans topEquiv
+section Transport
 
-@[simp]
-theorem centralizerOneEquiv_apply {G : Type*} [Group G] (c : centralizer {(1 : G)}) :
-    centralizerOneEquiv G c = c := (rfl)
+variable {F G H : Type*} [Field F] [Group G] [Group H] (e : G ≃* H) {ι : Type*} {V : ι → Type*}
+  [∀ i, AddCommGroup (V i)] [∀ i, Module F (V i)] {σ : ∀ i, Representation F H (V i)}
 
-@[simp]
-theorem coe_centralizerOneEquiv_symm_apply {G : Type*} [Group G] (g : G) :
-    ((centralizerOneEquiv G).symm g : G) = g := (rfl)
+/-- Pulling back along a group isomorphism preserves pairwise inequivalence. -/
+private theorem pairwise_isEmpty_equiv_comp
+    (h : Pairwise fun i j ↦ IsEmpty ((σ i).Equiv (σ j))) :
+    Pairwise fun i j ↦ IsEmpty (Representation.Equiv ((σ i).comp e.toMonoidHom)
+      ((σ j).comp e.toMonoidHom)) := fun _ _ hij ↦
+  not_nonempty_iff.1 fun hij' ↦ not_nonempty_iff.2 (h hij)
+    ((Representation.nonempty_equiv_comp_iff_of_surjective _ e.surjective).1 hij')
+
+/-- Pulling back along a group isomorphism preserves completeness of a family of irreducible
+representations. -/
+private theorem exists_equiv_comp {W : Type*} [AddCommGroup W] [Module F W]
+    (hcomp : ∀ σ' : Representation F H W, σ'.IsIrreducible → ∃ i, Nonempty (σ'.Equiv (σ i)))
+    (π : Representation F G W) (hπ : π.IsIrreducible) :
+    ∃ i, Nonempty (π.Equiv ((σ i).comp e.toMonoidHom)) := by
+  have hπe : (π.comp e.symm.toMonoidHom).comp e.toMonoidHom = π := by ext; simp
+  obtain ⟨i, ⟨φ⟩⟩ := hcomp (π.comp e.symm.toMonoidHom)
+    ((e.symm.toMonoidHom.isIrreducible_comp_surjective_iff e.symm.surjective π).2 hπ)
+  exact ⟨i, ⟨hπe ▸ φ.res e.toMonoidHom⟩⟩
+
+end Transport
 
 section One
 
@@ -247,7 +239,7 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsLocalRing O] {G : Type v} [Gr
   [HasEnoughRootsOfUnity (IsLocalRing.ResidueField O) m]
   (τ : rootsOfUnity m (IsLocalRing.ResidueField O) ≃* rootsOfUnity m L)
   (hdvd : ∀ c : centralizer {(1 : G)}, p.Coprime (orderOf c) → orderOf c ∣ m)
-  {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+  {ι : Type*} {V : ι → Type*} [∀ i, AddCommGroup (V i)]
   [∀ i, Module (IsLocalRing.ResidueField O) (V i)]
   [∀ i, FiniteDimensional (IsLocalRing.ResidueField O) (V i)]
   (σ : ∀ i, Representation (IsLocalRing.ResidueField O) (centralizer {(1 : G)}) (V i))
@@ -272,34 +264,21 @@ theorem generalizedDecompositionNumber_one_eq_decompositionMatrix (f : O →+* L
     generalizedDecompositionNumber p τ hdvd σ h hcomp χ i =
       decompositionMatrix ρ (fun i ↦ Representation.asModule
         ((σ i).comp (centralizerOneEquiv G).symm.toMonoidHom)) c i := by
+  have := Module.Finite.finite_basis (brauerCharacterBasis p τ hdvd σ h hcomp)
   let := Fintype.ofFinite ι
   let e := (centralizerOneEquiv G).symm
   let σ' (i : ι) : Representation (IsLocalRing.ResidueField O) G (V i) := (σ i).comp e.toMonoidHom
-  have hσ (i : ι) : (σ' i).comp e.symm.toMonoidHom = σ i := by ext; simp [σ']
-  have (i : ι) : (σ' i).IsIrreducible := by
-    have : Representation.IsIrreducible ((σ' i).comp e.symm.toMonoidHom) := by
-      rw [hσ i]; infer_instance
-    exact .of_comp e.symm.toMonoidHom
-  have hh : Pairwise fun i j ↦ IsEmpty ((σ' i).Equiv (σ' j)) := fun i j hij ↦
-    not_nonempty_iff.1 fun hij' ↦ not_nonempty_iff.2 (h hij)
-      ((Representation.nonempty_equiv_comp_iff_of_surjective _ e.surjective).1 hij')
-  have hc : ∀ (W : Type (max u v)) [AddCommGroup W] [Module (IsLocalRing.ResidueField O) W]
-      [FiniteDimensional (IsLocalRing.ResidueField O) W]
-      (π : Representation (IsLocalRing.ResidueField O) G W),
-        π.IsIrreducible → ∃ i, Nonempty (π.Equiv (σ' i)) := fun W _ _ _ π hπ ↦ by
-    have hπe : (π.comp e.symm.toMonoidHom).comp e.toMonoidHom = π := by ext; simp
-    have : Representation.IsIrreducible
-        ((π.comp e.symm.toMonoidHom).comp e.toMonoidHom) := by rwa [hπe]
-    obtain ⟨i, ⟨φ⟩⟩ := hcomp W (π.comp e.symm.toMonoidHom) (.of_comp e.toMonoidHom)
-    exact ⟨i, ⟨hπe ▸ φ.res e.toMonoidHom⟩⟩
+  have (i : ι) : (σ' i).IsIrreducible :=
+    (e.toMonoidHom.isIrreducible_comp_surjective_iff e.surjective (σ i)).2 inferInstance
   refine congrFun ((generalizedDecompositionNumber_eq_iff p τ hdvd σ h hcomp (χ := χ)
     (d := fun i ↦ (decompositionMatrix ρ (fun i ↦ (σ' i).asModule) c i : L))).2 fun v hv ↦ ?_) i
   have hv' : p.Coprime (orderOf (v : G)) := by rwa [Subgroup.orderOf_coe]
-  rw [one_mul, hχ, character_eq_sum_decompositionMatrix_mul ρ σ' p τ hh hc f hf hv'
+  rw [one_mul, hχ, character_eq_sum_decompositionMatrix_mul ρ σ' p τ
+    (pairwise_isEmpty_equiv_comp e h) (fun W ↦ exists_equiv_comp e (hcomp W)) f hf hv'
     (by rw [Subgroup.orderOf_coe]; exact hdvd v hv) c]
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
-  rw [Representation.brauerCharacter_comp_of_injective p τ (σ i) e.toMonoidHom e.injective]
-  congr 1
+  have hev : e.toMonoidHom (v : G) = v := Subtype.ext (coe_centralizerOneEquiv_symm_apply (v : G))
+  rw [Representation.brauerCharacter_comp_of_injective p τ (σ i) e.toMonoidHom e.injective, hev]
 
 end One
 
