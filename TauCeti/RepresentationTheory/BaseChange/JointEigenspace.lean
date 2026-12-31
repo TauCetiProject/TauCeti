@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
@@ -12,7 +13,6 @@ public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 public import TauCeti.RingTheory.TensorProduct.FactorIdempotent
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.LinearMap.CompHom
-import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 import TauCeti.RepresentationTheory.BaseChange.AsModule
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
@@ -28,9 +28,10 @@ commutative `k`-algebra `L` and a `k`-algebra map `φ : E → L`, the vectors of
 every `e : E` acts as the scalar `φ e` form a subrepresentation
 `ρ.baseChangeJointEigenspace α φ` of `L ⊗[k] ρ`.
 
-If `L` is a domain and `L ⊗[k] E` is a finite product of copies of `L`, for instance if `E` is a
-finite separable extension of a field `k` and `L` is a separably closed field, then `L ⊗[k] ρ` is
-the direct sum of these subrepresentations over all `φ`.
+If the prime spectrum of `L` is preconnected, for instance if `L` is a domain, and `L ⊗[k] E` is a
+finite product of copies of `L`, for instance if `E` is a finite separable extension of a field `k`
+and `L` is a separably closed field, then `L ⊗[k] ρ` is the direct sum of these subrepresentations
+over all `φ`.
 
 An individual joint eigenspace is a direct summand as soon as the evaluation `L ⊗[k] E → L` at `φ`
 is the projection onto a direct factor (`AlgHom.IsBaseChangeFactor`). This holds for every `φ` in
@@ -49,9 +50,10 @@ over a finite field, whose endomorphism rings are finite fields.
 
 The joint eigenspaces are the subrepresentations `Representation.iInfGenEigenspaceSubrepresentation`
 of the operators `L ⊗ α e`. For the `E`-module structure on `V` given by `α`, they are the joint
-eigenspaces of `L ⊗[k] V` for the action `TauCeti.CentralBaseChange.module` of `L ⊗[k] E`, and the
-decomposition is `TauCeti.Algebra.IsFiniteSplit.isInternal_jointEigenspace_liftEquivRight`, which
-rests on `AlgEquiv.isInternal_jointEigenspace_evalAlgHom_comp`.
+eigenspaces of `L ⊗[k] V` for the action `TauCeti.CentralBaseChange.module` of `L ⊗[k] E`
+(`Representation.toSubmodule_baseChangeJointEigenspace`), and the decomposition is
+`TauCeti.Algebra.IsFiniteSplit.isInternal_jointEigenspace_liftEquivRight`, which rests on
+`AlgEquiv.isInternal_jointEigenspace_evalAlgHom_comp`.
 
 The comparison with the scalar extension along `φ` is Mathlib's canonical map
 `TensorProduct.mapOfCompatibleSMul`, from `L ⊗[k] V` to `L ⊗[E] V`. Its kernel is the kernel of the
@@ -72,25 +74,32 @@ by `φ` on the source and by `ψ` on the target.
 * `Representation.baseChangeJointEigenspaceProjection`: the equivariant projection onto the joint
   eigenspace at `φ`, if the evaluation at `φ` is the projection onto a direct factor.
 * `Representation.directSumBaseChangeJointEigenspaceEquiv`: `L ⊗[k] ρ` is the direct sum of the
-  joint eigenspaces, if `L ⊗[k] E` is a finite product of copies of the domain `L`.
+  joint eigenspaces, if the prime spectrum of `L` is preconnected and `L ⊗[k] E` is a finite product
+  of copies of `L`.
 * `Representation.baseChangeJointEigenspaceEquivBaseChange`: the joint eigenspace at the structure
-  map `E → L` is `L ⊗[E] ρ`, if `E` acts on `V` through `α`.
+  map `φ : E → L` is `L ⊗[E] ρ`, if `E` acts on `V` through `α` and `φ.IsBaseChangeFactor`.
 
 ## Main results
 
+* `Representation.toSubmodule_baseChangeJointEigenspace`: if `E` acts on `V` through `α`, the
+  underlying submodule of the joint eigenspace at `φ` is the joint eigenspace of the
+  `L ⊗[k] E`-module `L ⊗[k] V` at the evaluation `L ⊗[k] E → L`.
 * `Representation.coe_baseChangeJointEigenspaceProjection`: the projection is the action of the
   idempotent `AlgHom.factorIdempotent` of `L ⊗[k] E`.
 * `Representation.isInternal_baseChangeJointEigenspace`: the joint eigenspaces form an internal
-  direct sum, if `L ⊗[k] E` is a finite product of copies of the domain `L`.
+  direct sum, if the prime spectrum of `L` is preconnected and `L ⊗[k] E` is a finite product of
+  copies of `L`.
 * `Representation.intertwiningMap_baseChangeJointEigenspace_eq_zero`: there are no nonzero
   intertwining maps from the joint eigenspace at `φ` to the one at `ψ ≠ φ`, if `E` is central in the
-  endomorphisms of `ρ`, `L` is a domain that is free over `k`, and the evaluation at `φ` is the
-  projection onto a direct factor.
-* `Representation.IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace`: the joint
-  eigenspaces stay irreducible under every field extension, if `ρ` is irreducible with endomorphism
-  field `E`.
-* `Representation.IsIrreducible.nonempty_equiv_baseChangeJointEigenspace_iff`: they are then
-  pairwise not isomorphic.
+  endomorphisms of `ρ`, `L` is projective over `k` with preconnected prime spectrum, and
+  `φ.IsBaseChangeFactor`.
+* `Representation.nonempty_equiv_baseChangeJointEigenspace_iff`: if `V` is nonzero, `E` is a field
+  that is central in the endomorphisms of `ρ`, the prime spectrum of `L` is preconnected, and
+  `φ.IsBaseChangeFactor`, the joint eigenspace at `φ` is isomorphic to the one at `ψ` only if
+  `φ = ψ`.
+* `Representation.IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace`: if `ρ` is
+  irreducible with endomorphism field `E` and `φ.IsBaseChangeFactor`, the joint eigenspace at `φ`
+  stays irreducible under every field extension.
 
 ## References
 
@@ -147,7 +156,11 @@ private theorem baseChange_apply_eq_smul (hα : ∀ e v, α e v = e • v) (e : 
   have h : (α e).toLinearMap = Algebra.lsmul k k V e := LinearMap.ext (hα e)
   rw [TauCeti.CentralBaseChange.one_tmul_smul, h]
 
-private theorem toSubmodule_baseChangeJointEigenspace (hα : ∀ e v, α e v = e • v)
+/-- **The joint eigenspace of `L ⊗[k] ρ` at `φ` is a joint eigenspace of `L ⊗[k] V` as a module over
+`L ⊗[k] E`.** Here `E` acts on `V` through `α`, and `L ⊗[k] E` acts on `L ⊗[k] V` by
+`TauCeti.CentralBaseChange.module`. The eigenvalues are given by the evaluation `L ⊗[k] E → L` at
+`φ`. -/
+theorem toSubmodule_baseChangeJointEigenspace (hα : ∀ e v, α e v = e • v)
     (φ : E →ₐ[k] L) : (ρ.baseChangeJointEigenspace α φ).toSubmodule =
       (liftEquivRight k L E L φ).jointEigenspace L (L ⊗[k] V) := by
   ext x
@@ -213,24 +226,26 @@ theorem baseChangeJointEigenspaceProjection_apply_coe
   rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, ← TauCeti.CentralBaseChange.smul_def,
     smul_eq_of_mem (fun _ _ ↦ rfl) x.property, φ.liftEquivRight_factorIdempotent, one_smul]
 
-/-- Over a domain, the projection onto the joint eigenspace at `φ` vanishes on the joint eigenspace
-at every `ψ ≠ φ`. -/
-theorem baseChangeJointEigenspaceProjection_apply_coe_of_ne [IsDomain L] {ψ : E →ₐ[k] L}
-    (h : φ ≠ ψ) (x : (ρ.baseChangeJointEigenspace α ψ).toSubmodule) :
+/-- If the prime spectrum of `L` is preconnected, for instance if `L` is a domain, the projection
+onto the joint eigenspace at `φ` vanishes on the joint eigenspace at every `ψ ≠ φ`. -/
+@[simp]
+theorem baseChangeJointEigenspaceProjection_apply_coe_of_ne [PreconnectedSpace (PrimeSpectrum L)]
+    {ψ : E →ₐ[k] L} (h : φ ≠ ψ) (x : (ρ.baseChangeJointEigenspace α ψ).toSubmodule) :
     ρ.baseChangeJointEigenspaceProjection α φ (x : L ⊗[k] V) = 0 := by
   let : Module E V := Module.compHom V α.toRingHom
   have : IsScalarTower k E V := α.isScalarTower_compHom
   refine Subtype.ext ?_
   rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, ← TauCeti.CentralBaseChange.smul_def,
     smul_eq_of_mem (fun _ _ ↦ rfl) x.property, AlgHom.liftEquivRight_factorIdempotent_of_ne h,
-    zero_smul]
-  rfl
+    zero_smul, ZeroMemClass.coe_zero]
 
-/-- **There are no nonzero intertwining maps between the joint eigenspaces at `φ ≠ ψ`**, if `L` is a
-domain that is free over `k`, the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct
-factor, and `E` commutes with all the endomorphisms of `ρ`. The condition on `φ` holds in particular
-if `L ⊗[k] E` is a finite product of copies of `L`. -/
-theorem intertwiningMap_baseChangeJointEigenspace_eq_zero [IsDomain L] [Module.Free k L]
+/-- **There are no nonzero intertwining maps between the joint eigenspaces at `φ ≠ ψ`**, if `L` is
+projective over `k` with preconnected prime spectrum, for instance a domain that is free over `k`,
+the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor, and `E` commutes with
+all the endomorphisms of `ρ`. The condition on `φ` holds in particular if `L ⊗[k] E` is a finite
+product of copies of `L`. -/
+theorem intertwiningMap_baseChangeJointEigenspace_eq_zero [PreconnectedSpace (PrimeSpectrum L)]
+    [Module.Projective k L]
     (hα : ∀ (f : IntertwiningMap ρ ρ) (e : E), Commute f (α e)) {ψ : E →ₐ[k] L} (hφψ : φ ≠ ψ)
     (f : IntertwiningMap (ρ.baseChangeJointEigenspace α φ).toRepresentation
       (ρ.baseChangeJointEigenspace α ψ).toRepresentation) : f = 0 := by
@@ -255,13 +270,17 @@ end Projection
 
 section Split
 
-variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L] [IsDomain L]
-  [Algebra k L] [Monoid G] [AddCommGroup V] [Module k V] [Algebra.IsFiniteSplit L (L ⊗[k] E)]
+open TauCeti.Algebra.IsFiniteSplit
+
+variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L]
+  [PreconnectedSpace (PrimeSpectrum L)] [Algebra k L] [Monoid G] [AddCommGroup V] [Module k V]
+  [Algebra.IsFiniteSplit L (L ⊗[k] E)]
   (ρ : Representation k G V) (α : E →ₐ[k] IntertwiningMap ρ ρ)
 
-/-- **The joint eigenspaces decompose the scalar extension.** If `L` is a domain and `L ⊗[k] E` is a
-finite product of copies of `L`, then `L ⊗[k] V` is the internal direct sum of the joint eigenspaces
-at the `k`-algebra maps `E → L`. -/
+/-- **The joint eigenspaces decompose the scalar extension.** If the prime spectrum of `L` is
+preconnected, for instance if `L` is a domain, and `L ⊗[k] E` is a finite product of copies of `L`,
+then `L ⊗[k] V` is the internal direct sum of the joint eigenspaces at the `k`-algebra maps
+`E → L`. -/
 theorem isInternal_baseChangeJointEigenspace [DecidableEq (E →ₐ[k] L)] :
     DirectSum.IsInternal fun φ : E →ₐ[k] L ↦ (ρ.baseChangeJointEigenspace α φ).toSubmodule := by
   let : Module E V := Module.compHom V α.toRingHom
@@ -270,29 +289,38 @@ theorem isInternal_baseChangeJointEigenspace [DecidableEq (E →ₐ[k] L)] :
   exact TauCeti.Algebra.IsFiniteSplit.isInternal_jointEigenspace_liftEquivRight
     (K := k) (Ω := L) (A := E) (T := L) (M := L ⊗[k] V)
 
-/-- If `L` is a domain and `L ⊗[k] E` is a finite product of copies of `L`, the direct sum of the
-joint eigenspaces is equivalent to `L ⊗[k] ρ`, by the sum of the inclusions. -/
+omit [PreconnectedSpace (PrimeSpectrum L)] [Algebra.IsFiniteSplit L (L ⊗[k] E)] in
+private theorem toLinearMap_directSumToModule_subtype [DecidableEq (E →ₐ[k] L)] :
+    (IntertwiningMap.directSumToModule fun φ : E →ₐ[k] L ↦
+      (ρ.baseChangeJointEigenspace α φ).subtype).toLinearMap =
+        DirectSum.coeLinearMap fun φ : E →ₐ[k] L ↦ (ρ.baseChangeJointEigenspace α φ).toSubmodule :=
+  DirectSum.linearMap_ext L fun φ ↦ LinearMap.ext fun x ↦ by simp
+
+/-- If the prime spectrum of `L` is preconnected, for instance if `L` is a domain, and `L ⊗[k] E` is
+a finite product of copies of `L`, the direct sum of the joint eigenspaces is equivalent to
+`L ⊗[k] ρ`, by the sum of the inclusions. -/
 noncomputable def directSumBaseChangeJointEigenspaceEquiv [DecidableEq (E →ₐ[k] L)] :
     (directSum fun φ : E →ₐ[k] L ↦ (ρ.baseChangeJointEigenspace α φ).toRepresentation).Equiv
       (baseChange L ρ) :=
   (IntertwiningMap.directSumToModule fun φ : E →ₐ[k] L ↦
     (ρ.baseChangeJointEigenspace α φ).subtype).ofBijective <| by
-      have h : (IntertwiningMap.directSumToModule fun φ : E →ₐ[k] L ↦
-          (ρ.baseChangeJointEigenspace α φ).subtype).toLinearMap =
-          DirectSum.coeLinearMap fun φ : E →ₐ[k] L ↦
-            (ρ.baseChangeJointEigenspace α φ).toSubmodule :=
-        DirectSum.linearMap_ext L fun φ ↦ LinearMap.ext fun x ↦ by simp
-      rw [← IntertwiningMap.coe_toLinearMap, h]
+      rw [← IntertwiningMap.coe_toLinearMap, toLinearMap_directSumToModule_subtype]
       exact ρ.isInternal_baseChangeJointEigenspace α
+
+private theorem directSumBaseChangeJointEigenspaceEquiv_apply [DecidableEq (E →ₐ[k] L)]
+    (y : ⨁ φ : E →ₐ[k] L, (ρ.baseChangeJointEigenspace α φ).toSubmodule) :
+    ρ.directSumBaseChangeJointEigenspaceEquiv α y = DirectSum.coeLinearMap _ y := by
+  rw [directSumBaseChangeJointEigenspaceEquiv, IntertwiningMap.coe_ofBijective,
+    ← IntertwiningMap.coe_toLinearMap, toLinearMap_directSumToModule_subtype]
 
 /-- The equivalence with the direct sum is the inclusion on each joint eigenspace. -/
 @[simp]
 theorem directSumBaseChangeJointEigenspaceEquiv_lof [DecidableEq (E →ₐ[k] L)] (φ : E →ₐ[k] L)
     (x : (ρ.baseChangeJointEigenspace α φ).toSubmodule) :
     ρ.directSumBaseChangeJointEigenspaceEquiv α (DirectSum.lof L (E →ₐ[k] L)
-      (fun φ ↦ (ρ.baseChangeJointEigenspace α φ).toSubmodule) φ x) = (x : L ⊗[k] V) :=
-  (IntertwiningMap.directSumToModule_lof
-    (fun φ : E →ₐ[k] L ↦ (ρ.baseChangeJointEigenspace α φ).subtype) φ x).trans <| by simp
+      (fun φ ↦ (ρ.baseChangeJointEigenspace α φ).toSubmodule) φ x) = (x : L ⊗[k] V) := by
+  rw [directSumBaseChangeJointEigenspaceEquiv, IntertwiningMap.coe_ofBijective]
+  simp
 
 /-- The component at `φ` of a vector of `L ⊗[k] V` is its projection onto the joint eigenspace at
 `φ`. -/
@@ -301,19 +329,23 @@ theorem directSumBaseChangeJointEigenspaceEquiv_symm_apply [DecidableEq (E →�
     (x : L ⊗[k] V) (φ : E →ₐ[k] L) :
     (ρ.directSumBaseChangeJointEigenspaceEquiv α).symm x φ =
       ρ.baseChangeJointEigenspaceProjection α φ x := by
-  obtain ⟨y, rfl⟩ : ∃ y, ρ.directSumBaseChangeJointEigenspaceEquiv α y = x :=
-    ⟨_, Equiv.apply_symm_apply _ x⟩
-  rw [Equiv.symm_apply_apply]
-  induction y using DirectSum.induction_on with
-  | zero => simp
-  | add y z hy hz => rw [DirectSum.add_apply, hy, hz, map_add, map_add]
-  | of ψ y =>
-    rw [← DirectSum.lof_eq_of L, directSumBaseChangeJointEigenspaceEquiv_lof]
-    by_cases h : φ = ψ
-    · subst h
-      rw [DirectSum.lof_apply, baseChangeJointEigenspaceProjection_apply_coe]
-    · rw [baseChangeJointEigenspaceProjection_apply_coe_of_ne h, DirectSum.lof_eq_of,
-        DirectSum.of_eq_of_ne _ _ _ h]
+  let : Module E V := Module.compHom V α.toRingHom
+  have : IsScalarTower k E V := α.isScalarTower_compHom
+  -- Generalize the summands, to replace them by the joint eigenspaces of the module `L ⊗[k] V`.
+  have h (P : (E →ₐ[k] L) → Submodule L (L ⊗[k] V))
+      (hP : P = fun ψ ↦ (liftEquivRight k L E L
+        ((IsScalarTower.toAlgHom k L L).comp ψ)).jointEigenspace L (L ⊗[k] V))
+      (y : ⨁ ψ, P ψ) : (y φ : L ⊗[k] V) = φ.factorIdempotent • DirectSum.coeLinearMap P y := by
+    subst hP
+    have hy := coe_ofBijective_coeLinearMap_symm_apply_jointEigenspace_liftEquivRight
+      (T := L) (DirectSum.coeLinearMap _ y) φ
+    rw [tensorProductEquivPiBaseChange_self, AlgHom.tensorProductEquivPi_symm_single_one] at hy
+    exact Eq.trans (congrArg (fun z ↦ (z φ : L ⊗[k] V))
+      (LinearEquiv.ofBijective_symm_apply_apply _ y).symm) hy
+  refine Subtype.ext ?_
+  rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, ← TauCeti.CentralBaseChange.smul_def,
+    h _ (funext <| toSubmodule_baseChangeJointEigenspace fun _ _ ↦ rfl),
+    ← directSumBaseChangeJointEigenspaceEquiv_apply, Equiv.apply_symm_apply]
 
 end Split
 
@@ -359,7 +391,7 @@ private theorem baseChangeJointEigenspaceToBaseChange_bijective (hα : ∀ e v, 
   · obtain ⟨x, rfl⟩ := TensorProduct.mapOfCompatibleSMul_surjective E k L L V y
     refine ⟨⟨_, factorIdempotent_smul_mem hα x⟩, ?_⟩
     rw [baseChangeJointEigenspaceToBaseChange_apply,
-      TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul, AlgHom.liftEquivRight_factorIdempotent,
+      TensorProduct.mapOfCompatibleSMul_smul, AlgHom.liftEquivRight_factorIdempotent,
       one_smul]
 
 /-- **The joint eigenspace at the structure map is a scalar extension.** Let `σ` be a representation
@@ -392,6 +424,7 @@ theorem baseChangeJointEigenspaceEquivBaseChange_apply (hα : ∀ e v, α e v = 
 
 /-- The inverse of the equivalence of a joint eigenspace with a scalar extension sends the canonical
 image of `x : L ⊗[k] V` to the projection of `x` onto the joint eigenspace. -/
+@[simp]
 theorem baseChangeJointEigenspaceEquivBaseChange_symm_mapOfCompatibleSMul
     (hα : ∀ e v, α e v = e • v) (hσ : σ.restrictScalars k = ρ) (x : L ⊗[k] V) :
     (ρ.baseChangeJointEigenspaceEquivBaseChange α σ hα hσ).symm
@@ -401,7 +434,7 @@ theorem baseChangeJointEigenspaceEquivBaseChange_symm_mapOfCompatibleSMul
       (ρ.baseChangeJointEigenspaceProjection α (IsScalarTower.toAlgHom k E L) x) =
         TensorProduct.mapOfCompatibleSMul E k L L V x := by
     rw [baseChangeJointEigenspaceEquivBaseChange_apply, coe_baseChangeJointEigenspaceProjection hα,
-      ← TauCeti.CentralBaseChange.smul_def, TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul,
+      ← TauCeti.CentralBaseChange.smul_def, TensorProduct.mapOfCompatibleSMul_smul,
       AlgHom.liftEquivRight_factorIdempotent, one_smul]
   rw [← h, Equiv.symm_apply_apply]
 
@@ -411,10 +444,59 @@ the projection of `a ⊗ v` onto the joint eigenspace. -/
 theorem baseChangeJointEigenspaceEquivBaseChange_symm_tmul (hα : ∀ e v, α e v = e • v)
     (hσ : σ.restrictScalars k = ρ) (a : L) (v : V) :
     (ρ.baseChangeJointEigenspaceEquivBaseChange α σ hα hσ).symm (a ⊗ₜ[E] v) =
-      ρ.baseChangeJointEigenspaceProjection α (IsScalarTower.toAlgHom k E L) (a ⊗ₜ[k] v) :=
-  ρ.baseChangeJointEigenspaceEquivBaseChange_symm_mapOfCompatibleSMul α σ hα hσ (a ⊗ₜ[k] v)
+      ρ.baseChangeJointEigenspaceProjection α (IsScalarTower.toAlgHom k E L) (a ⊗ₜ[k] v) := by
+  rw [← TensorProduct.mapOfCompatibleSMul_tmul E k L L V a v,
+    baseChangeJointEigenspaceEquivBaseChange_symm_mapOfCompatibleSMul]
 
 end Twist
+
+section Isomorphic
+
+variable {k E L G V : Type*} [Field k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
+  [Monoid G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+  {α : E →ₐ[k] IntertwiningMap ρ ρ}
+
+/-- The joint eigenspace at `φ` is nonzero if `V` is, since it maps onto the scalar extension of `V`
+along `φ`. -/
+private theorem nontrivial_baseChangeJointEigenspace [Nontrivial V] [Nontrivial L]
+    (φ : E →ₐ[k] L) [hφ : φ.IsBaseChangeFactor] :
+    Nontrivial (ρ.baseChangeJointEigenspace α φ).toSubmodule := by
+  let : Module E V := Module.compHom V α.toRingHom
+  have : IsScalarTower k E V := α.isScalarTower_compHom
+  let : Algebra E L := φ.toRingHom.toAlgebra
+  have : IsScalarTower k E L := IsScalarTower.of_algHom φ
+  -- The structure map `E → L` is `φ` by definition.
+  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := hφ
+  obtain ⟨y, hy⟩ := exists_ne (0 : L ⊗[E] V)
+  obtain ⟨x, rfl⟩ := TensorProduct.mapOfCompatibleSMul_surjective E k L L V y
+  exact ⟨⟨_, factorIdempotent_smul_mem (φ := φ) (α := α) (fun _ _ ↦ rfl) x⟩, 0, fun h ↦
+    hy (AlgHom.factorIdempotent_smul_eq_zero_iff.1 (congrArg Subtype.val h))⟩
+
+/-- **Different joint eigenspaces are not isomorphic**, if `V` is nonzero, `E` is a field commuting
+with all the endomorphisms of `ρ`, the prime spectrum of `L` is preconnected, for instance if `L` is
+a field, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor, for
+instance because `L ⊗[k] E` is a finite product of copies of `L`. This applies to an irreducible `ρ`
+and the centre `E` of its endomorphism ring. -/
+theorem nonempty_equiv_baseChangeJointEigenspace_iff [Nontrivial V]
+    [PreconnectedSpace (PrimeSpectrum L)]
+    (hα : ∀ (f : IntertwiningMap ρ ρ) (e : E), Commute f (α e)) {φ ψ : E →ₐ[k] L}
+    [hφ : φ.IsBaseChangeFactor] :
+    Nonempty ((ρ.baseChangeJointEigenspace α φ).toRepresentation.Equiv
+      (ρ.baseChangeJointEigenspace α ψ).toRepresentation) ↔ φ = ψ := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨.refl _⟩⟩
+  by_contra h
+  -- Over the zero ring there is only one `φ`.
+  have : Nontrivial L := by
+    by_contra hL
+    have := not_nontrivial_iff_subsingleton.1 hL
+    exact h (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)
+  have := nontrivial_baseChangeJointEigenspace (ρ := ρ) (α := α) φ
+  have he := intertwiningMap_baseChangeJointEigenspace_eq_zero hα h e.toIntertwiningMap
+  obtain ⟨x, hx⟩ := exists_ne (0 : (ρ.baseChangeJointEigenspace α φ).toSubmodule)
+  refine hx (e.toLinearEquiv.map_eq_zero_iff.1 ?_)
+  simpa using congr($he x)
+
+end Isomorphic
 
 section Irreducible
 
@@ -461,10 +543,9 @@ theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace (hρ : 
     (baseChange L' (ρ.baseChangeJointEigenspace α φ).toRepresentation).IsIrreducible := by
   let : Algebra E L := φ.toRingHom.toAlgebra
   have : IsScalarTower k E L := IsScalarTower.of_algHom φ
-  have hφ' : IsScalarTower.toAlgHom k E L = φ := AlgHom.ext fun _ ↦ rfl
-  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := by rwa [hφ']
-  have h := hρ.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom (L := L) hα L'
-  rwa [hφ'] at h
+  -- The structure map `E → L` is `φ` by definition.
+  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := hφ
+  exact hρ.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom (L := L) hα L'
 
 /-- **The joint eigenspaces are irreducible**, if `ρ` is irreducible, `E` is the field of all its
 endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor, for
@@ -475,22 +556,6 @@ theorem IsIrreducible.isIrreducible_baseChangeJointEigenspace (hρ : ρ.IsIrredu
       (ρ.baseChangeJointEigenspace α φ).toRepresentation :=
   (baseChangeSelfEquiv _).isIrreducible
     (hρ.isIrreducible_baseChange_baseChangeJointEigenspace hα φ L)
-
-/-- **Different joint eigenspaces are not isomorphic**, if `ρ` is irreducible, `E` is the field of
-all its endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct
-factor, for instance because `L ⊗[k] E` is a finite product of copies of `L`. -/
-theorem IsIrreducible.nonempty_equiv_baseChangeJointEigenspace_iff (hρ : ρ.IsIrreducible)
-    (hα : Function.Surjective α) {φ ψ : E →ₐ[k] L} [hφ : φ.IsBaseChangeFactor] :
-    Nonempty ((ρ.baseChangeJointEigenspace α φ).toRepresentation.Equiv
-      (ρ.baseChangeJointEigenspace α ψ).toRepresentation) ↔ φ = ψ := by
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨.refl _⟩⟩
-  by_contra h
-  have := (hρ.isIrreducible_baseChangeJointEigenspace hα φ).nontrivial
-  have he := intertwiningMap_baseChangeJointEigenspace_eq_zero (α := α) (fun f e ↦ by
-    obtain ⟨e', rfl⟩ := hα f
-    exact (Commute.all e' e).map α) h e.toIntertwiningMap
-  obtain ⟨x, hx⟩ := exists_ne (0 : (ρ.baseChangeJointEigenspace α φ).toSubmodule)
-  exact hx (e.toLinearEquiv.map_eq_zero_iff.1 congr($he x))
 
 end Irreducible
 

@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
 /-!
@@ -27,8 +28,9 @@ studies the case where the evaluation is the projection onto a direct factor of 
 
 There are two sources of such points.
 
-* If `L` is a domain and `L ⊗[K] A` is a finite product of copies of `L`, every point is a direct
-  factor, and the idempotent is the coordinate idempotent.
+* If the prime spectrum of `L` is preconnected, for instance if `L` is a domain, and `L ⊗[K] A` is a
+  finite product of copies of `L`, every point is a direct factor, and the idempotent is the
+  coordinate idempotent.
 * If `A` is unramified over `K` and essentially of finite type, for instance a finite separable
   field extension of `K`, every point in every `L` is a direct factor, although `L ⊗[K] A` need not
   be a product of copies of `L`. For `K = ℚ` and `A = L = ℚ(∛2)`, the identity is such a point.
@@ -46,11 +48,12 @@ There are two sources of such points.
 * `AlgHom.isBaseChangeFactor_of_formallyUnramified`, `AlgHom.isBaseChangeFactor_of_isSeparable`:
   every point of an unramified algebra essentially of finite type, in particular of a finite
   separable field extension, is a direct factor.
-* `AlgHom.liftEquivRight_factorIdempotent_of_ne`: over a domain, the idempotent at `φ` has value `0`
-  at every other point.
+* `AlgHom.liftEquivRight_factorIdempotent_of_ne`: if the prime spectrum of `L` is preconnected, the
+  idempotent at `φ` has value `0` at every other point.
 * `AlgHom.factorIdempotent_smul_eq_zero_iff`: for the structure map `A → L` and an `A`-module `M`,
   the idempotent kills exactly the kernel of the canonical map `L ⊗[K] M → L ⊗[A] M`.
-* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi_symm_single_one`: over a splitting domain the
+* `AlgHom.isBaseChangeFactor_of_isFiniteSplit`, `AlgHom.tensorProductEquivPi_symm_single_one`: over
+  a splitting ring with preconnected prime spectrum, every point is a direct factor, and the
   idempotent is the coordinate idempotent.
 -/
 
@@ -109,20 +112,27 @@ variable {φ} in
 `φ a`. -/
 theorem eq_factorIdempotent {p : L ⊗[K] A} (hp : ∀ a, (1 : L) ⊗ₜ[K] a * p = φ a • p)
     (hp' : liftEquivRight K L A L φ p = 1) : p = φ.factorIdempotent := by
-  have h := (mem_jointEigenspace _).1
-    ((mem_jointEigenspace_liftEquivRight_iff φ).2 hp) φ.factorIdempotent
-  rwa [smul_eq_mul, mul_comm, mul_factorIdempotent, hp', liftEquivRight_factorIdempotent,
-    one_smul, one_smul, eq_comm] at h
+  -- Both elements act on each other as their value `1` at `φ`.
+  have h : φ.factorIdempotent * p = p := by
+    simpa using (mem_jointEigenspace _).1
+      ((mem_jointEigenspace_liftEquivRight_iff φ).2 hp) φ.factorIdempotent
+  calc p = p * φ.factorIdempotent := by rw [mul_comm, h]
+    _ = φ.factorIdempotent := by rw [mul_factorIdempotent, hp', one_smul]
 
 variable {φ} in
-/-- Over a domain, the idempotent at `φ` has value `0` at every other point. -/
-theorem liftEquivRight_factorIdempotent_of_ne [IsDomain L] {ψ : A →ₐ[K] L} (h : φ ≠ ψ) :
-    liftEquivRight K L A L ψ φ.factorIdempotent = 0 := by
-  obtain ⟨a, ha⟩ := DFunLike.ne_iff.1 h
-  have h := congrArg (liftEquivRight K L A L ψ) (φ.one_tmul_mul_factorIdempotent a)
-  rw [map_mul, map_smul, smul_eq_mul, liftEquivRight_apply, lift_tmul, map_one, one_mul,
-    ← sub_eq_zero, ← sub_mul] at h
-  exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 ha.symm)
+-- Run before `liftEquivRight` is unfolded to `Algebra.TensorProduct.lift`.
+/-- If the prime spectrum of `L` is preconnected, for instance if `L` is a domain, the idempotent at
+`φ` has value `0` at every other point. -/
+@[simp↓]
+theorem liftEquivRight_factorIdempotent_of_ne [PreconnectedSpace (PrimeSpectrum L)]
+    {ψ : A →ₐ[K] L} (h : φ ≠ ψ) : liftEquivRight K L A L ψ φ.factorIdempotent = 0 := by
+  -- The value is an idempotent of `L`. If it is `1`, then `ψ a = φ a` for all `a`.
+  refine (φ.isIdempotentElem_factorIdempotent.map
+    (liftEquivRight K L A L ψ)).eq_zero_or_eq_one_of_preconnectedSpace.resolve_right fun h₁ ↦
+      h (AlgHom.ext fun a ↦ ?_)
+  have ha := congrArg (liftEquivRight K L A L ψ) (φ.one_tmul_mul_factorIdempotent a)
+  rw [map_mul, map_smul, h₁] at ha
+  simpa using ha.symm
 
 end Idempotent
 
@@ -141,21 +151,23 @@ theorem factorIdempotent_smul_eq_zero_iff {x : L ⊗[K] M} :
     (IsScalarTower.toAlgHom K A L).factorIdempotent • x = 0 ↔
       TensorProduct.mapOfCompatibleSMul A K L L M x = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← one_smul L (TensorProduct.mapOfCompatibleSMul A K L L M x),
-      ← liftEquivRight_factorIdempotent (IsScalarTower.toAlgHom K A L),
-      ← TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul, h, map_zero]
+  · simpa [h] using (TensorProduct.mapOfCompatibleSMul_smul
+      (IsScalarTower.toAlgHom K A L).factorIdempotent x).symm
   rw [← LinearMap.mem_ker, ← TauCeti.embeddingKernel_eq_ker] at h
   suffices hle : TauCeti.embeddingKernel M (IsScalarTower.toAlgHom K A L) ≤ LinearMap.ker
       (TauCeti.CentralBaseChange.lsmul K L A M (IsScalarTower.toAlgHom K A L).factorIdempotent) from
     LinearMap.mem_ker.1 (hle h)
   refine TauCeti.embeddingKernel_le_iff.2 fun a m ↦ ?_
   -- The idempotent is balanced over `A`, so it kills the generators.
-  have h₁ : (1 : L) ⊗ₜ[K] (a • m) = ((1 : L) ⊗ₜ[K] a) • ((1 : L) ⊗ₜ[K] m) := by simp
-  have h₂ : IsScalarTower.toAlgHom K A L a ⊗ₜ[K] m =
-      IsScalarTower.toAlgHom K A L a • ((1 : L) ⊗ₜ[K] m) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [LinearMap.mem_ker, ← TauCeti.CentralBaseChange.smul_def, smul_sub, h₁, h₂, ← mul_smul,
-    mul_comm, one_tmul_mul_factorIdempotent, smul_assoc, smul_comm, sub_self]
+  rw [LinearMap.mem_ker, map_sub, sub_eq_zero, eq_comm, ← TauCeti.CentralBaseChange.smul_def,
+    ← TauCeti.CentralBaseChange.smul_def]
+  let p := (IsScalarTower.toAlgHom K A L).factorIdempotent
+  calc p • ((1 : L) ⊗ₜ[K] (a • m))
+    _ = ((1 : L) ⊗ₜ[K] a * p) • ((1 : L) ⊗ₜ[K] m) := by simp [mul_comm _ p, mul_smul]
+    _ = (IsScalarTower.toAlgHom K A L a • p) • ((1 : L) ⊗ₜ[K] m) := by
+      rw [one_tmul_mul_factorIdempotent]
+    _ = p • (IsScalarTower.toAlgHom K A L a ⊗ₜ[K] m) := by
+      rw [smul_assoc, ← smul_comm, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 end Module
 
@@ -183,36 +195,38 @@ instance isBaseChangeFactor_of_isSeparable {F E L : Type*} [Field F] [Field E] [
   have := Algebra.FormallyUnramified.of_isSeparable F E
   φ.isBaseChangeFactor_of_formallyUnramified
 
-end AlgHom
+section Split
 
-namespace TauCeti.Algebra.IsFiniteSplit
+open TauCeti.Algebra.IsFiniteSplit
 
-variable {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L] [IsDomain L]
-  [Algebra K L] [_root_.Algebra.IsFiniteSplit L (L ⊗[K] A)] (φ : A →ₐ[K] L)
+variable [PreconnectedSpace (PrimeSpectrum L)] [Algebra.IsFiniteSplit L (L ⊗[K] A)]
 
 private theorem one_tmul_mul_tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)]
     (a : A) : (1 : L) ⊗ₜ[K] a * (tensorProductEquivPi K L A).symm (Pi.single φ 1) =
       φ a • (tensorProductEquivPi K L A).symm (Pi.single φ 1) := by
-  rw [AlgEquiv.mul_symm_single_one, tensorProductEquivPi_tmul, one_mul, ← _root_.Algebra.smul_def]
+  rw [AlgEquiv.mul_symm_single_one, tensorProductEquivPi_tmul, one_mul, ← Algebra.smul_def]
 
-/-- **Over a splitting domain every point is a direct factor.** -/
-instance isBaseChangeFactor : φ.IsBaseChangeFactor := by
+/-- **Over a splitting ring with preconnected prime spectrum every point is a direct factor.** -/
+instance isBaseChangeFactor_of_isFiniteSplit : φ.IsBaseChangeFactor := by
   classical
   exact ⟨_, one_tmul_mul_tensorProductEquivPi_symm_single_one φ, by
-    rw [← tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]⟩
+    rw [← TensorProduct.tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]⟩
 
-/-- Over a splitting domain, the idempotent at `φ` is the coordinate idempotent at `φ`. -/
+/-- Over a splitting ring with preconnected prime spectrum, the idempotent at `φ` is the coordinate
+idempotent at `φ`. -/
 @[simp]
 theorem tensorProductEquivPi_symm_single_one [DecidableEq (A →ₐ[K] L)] :
     (tensorProductEquivPi K L A).symm (Pi.single φ 1) = φ.factorIdempotent :=
-  AlgHom.eq_factorIdempotent (one_tmul_mul_tensorProductEquivPi_symm_single_one φ) <| by
-    rw [← tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]
+  eq_factorIdempotent (one_tmul_mul_tensorProductEquivPi_symm_single_one φ) <| by
+    rw [← TensorProduct.tensorProductEquivPi_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same]
 
-/-- Over a splitting domain, the coordinates of the idempotent at `φ` are `1` at `φ` and `0` at
-every other point. -/
+/-- Over a splitting ring with preconnected prime spectrum, the coordinates of the idempotent at `φ`
+are `1` at `φ` and `0` at every other point. -/
 @[simp]
 theorem tensorProductEquivPi_factorIdempotent [DecidableEq (A →ₐ[K] L)] :
     tensorProductEquivPi K L A φ.factorIdempotent = Pi.single φ 1 := by
   rw [← tensorProductEquivPi_symm_single_one, AlgEquiv.apply_symm_apply]
 
-end TauCeti.Algebra.IsFiniteSplit
+end Split
+
+end AlgHom

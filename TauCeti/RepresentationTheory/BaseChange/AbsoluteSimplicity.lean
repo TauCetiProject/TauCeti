@@ -109,9 +109,7 @@ theorem IsIrreducible.isIrreducible_baseChange_of_restrictScalars {E : Type*} [F
   have hf' (v : V) : f' v = f v := rfl
   obtain ⟨e, he⟩ := hEnd f'
   refine ⟨e, IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
-  rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.toLinearMap_apply,
-    IntertwiningMap.algebraMap_apply, IntertwiningMap.coe_smul, Pi.smul_apply,
-    IntertwiningMap.coe_one, id_eq, ← he, hf']
+  simpa [IntertwiningMap.toLinearMap_apply, hf'] using (he v).symm
 
 /-- **Absolute simplicity of a Schurian simple representation.** Let `ρ` be a
 representation of a monoid `G` over a field `k`, of any dimension,

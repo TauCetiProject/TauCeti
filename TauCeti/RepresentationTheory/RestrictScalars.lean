@@ -32,10 +32,13 @@ taken in `Rep ℤ G`.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
-* `Representation.isSimpleOrder_subrepresentation_of_restrictScalars`: a representation over `k` has
-  exactly two subrepresentations if its restriction to `R` has exactly two.
-* `Representation.IsIrreducible.of_restrictScalars`: for compatible fields `R` and `k`, a
-  representation over `k` is irreducible if its restriction to `R` is irreducible.
+* `Representation.isSimpleOrder_subrepresentation_of_restrictScalars`: if `R` acts on `V` through
+  `k`, meaning `IsScalarTower R k V`, a representation over `k` has exactly two subrepresentations
+  if its restriction to `R` has exactly two. Here `LinearMap.CompatibleSMul V V R k` alone is not
+  enough.
+* `Representation.IsIrreducible.of_restrictScalars`: for fields `R` and `k` with
+  `IsScalarTower R k V`, a representation over `k` is irreducible if its restriction to `R` is
+  irreducible.
 -/
 
 public section
@@ -113,9 +116,14 @@ theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k 
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
 
-/-- A representation over `k` has exactly two subrepresentations if its restriction to a compatible
-semiring `R` has exactly two: a stable `k`-submodule is a stable `R`-submodule. Over fields, this is
-`Representation.IsIrreducible.of_restrictScalars`. -/
+/-- Let `R` be a semiring acting on `k` and on `V` with `(r • c) • v = r • (c • v)`, that is
+`IsScalarTower R k V`. A representation over `k` has exactly two subrepresentations if its
+restriction to `R` has exactly two: a stable `k`-submodule is a stable `R`-submodule. Over fields,
+this is `Representation.IsIrreducible.of_restrictScalars`.
+
+The compatibility `LinearMap.CompatibleSMul V V R k`, which suffices to define the restriction, does
+not suffice here: for `k = ℤ`, `R = V = ℚ` and trivial `G`, the restriction to `ℚ` is simple but `V`
+has many subgroups. -/
 theorem isSimpleOrder_subrepresentation_of_restrictScalars {k G V : Type*} [Semiring k] [Monoid G]
     [AddCommMonoid V] [Module k V] (R : Type*) [Semiring R] [Module R V] [SMul R k]
     [IsScalarTower R k V] {ρ : Representation k G V}
@@ -134,8 +142,8 @@ theorem isSimpleOrder_subrepresentation_of_restrictScalars {k G V : Type*} [Semi
   exact ⟨fun W ↦ (eq_bot_or_eq_top (F W)).imp (fun hW ↦ hF (hW.trans hbot.symm))
     fun hW ↦ hF (hW.trans htop.symm)⟩
 
-/-- A representation over a field `k` that is irreducible after restricting its scalars to a
-compatible field `R` is irreducible. -/
+/-- Let `R` and `k` be fields with `IsScalarTower R k V`. A representation over `k` that is
+irreducible after restricting its scalars to `R` is irreducible. -/
 theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [SMul R k]
     [Monoid G] [AddCommGroup V] [Module k V] [Module R V] [IsScalarTower R k V]
     {ρ : Representation k G V} (h : (ρ.restrictScalars R).IsIrreducible) : ρ.IsIrreducible :=

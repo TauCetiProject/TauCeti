@@ -9,14 +9,15 @@ public import TauCeti.RingTheory.Idempotents.Eigenspace
 public import TauCeti.RingTheory.TotallySplit
 
 /-!
-# Embedding eigenspaces over a splitting domain
+# Embedding eigenspaces over a splitting ring
 
-Suppose a commutative algebra `A` over `K` becomes a finite product of copies of `Ω` over a domain
-`Ω`, for instance a splitting field. Let `T` be a commutative `Ω`-algebra with a compatible
-`K`-algebra structure. Every module over `T ⊗[K] A` is the internal direct sum over `T` of the joint
-eigenspaces indexed by the `K`-algebra maps `φ : A →ₐ[K] Ω`. The summand at `φ` consists of vectors
-on which `1 ⊗ a` acts by the image of `φ a` in `T`. This applies in particular to finite separable
-extensions and to finite étale algebras over a separably closed extension.
+Suppose a commutative algebra `A` over `K` becomes a finite product of copies of `Ω` over a ring `Ω`
+with preconnected prime spectrum, for instance a splitting field or a domain. Let `T` be a
+commutative `Ω`-algebra with a compatible `K`-algebra structure. Every module over `T ⊗[K] A` is the
+internal direct sum over `T` of the joint eigenspaces indexed by the `K`-algebra maps
+`φ : A →ₐ[K] Ω`. The summand at `φ` consists of vectors on which `1 ⊗ a` acts by the image of `φ a`
+in `T`. This applies in particular to finite separable extensions and to finite étale algebras over
+a separably closed extension.
 
 The decomposition is induced by the coordinate idempotents of the split algebra. This gives
 the embedding components of a scalar-extended module along with their projections.
@@ -45,7 +46,8 @@ open Algebra.TensorProduct
 
 namespace TauCeti.Algebra.IsFiniteSplit
 
-variable {K Ω A T : Type*} [CommRing K] [CommRing Ω] [IsDomain Ω] [CommRing A] [CommRing T]
+variable {K Ω A T : Type*} [CommRing K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
+  [CommRing A] [CommRing T]
   [Algebra K Ω] [Algebra K A] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
   [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)]
 

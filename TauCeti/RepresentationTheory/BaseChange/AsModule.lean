@@ -88,15 +88,14 @@ theorem centralBaseChange_lsmul_baseChange_apply {E : Type*} [Semiring E] [Algeb
     (h : ∀ (e : E) (v : V), ρ g (e • v) = e • ρ g v) (t : A ⊗[R] E) (x : A ⊗[R] V) :
     TauCeti.CentralBaseChange.lsmul R A E V t (ρ.baseChange A g x) =
       ρ.baseChange A g (TauCeti.CentralBaseChange.lsmul R A E V t x) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul a e =>
-    have he : Algebra.lsmul R R V e ∘ₗ ρ g = ρ g ∘ₗ Algebra.lsmul R R V e :=
-      LinearMap.ext fun v ↦ (h e v).symm
-    have he' := LinearMap.congr_fun (congrArg (LinearMap.baseChange A) he) x
-    simp only [LinearMap.baseChange_comp, LinearMap.comp_apply] at he'
-    simp only [TauCeti.CentralBaseChange.lsmul_tmul, LinearMap.smul_apply, baseChange_apply,
-      map_smul, he']
-  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+  let _ : Module (A ⊗[R] E) (A ⊗[R] V) := TauCeti.CentralBaseChange.module R A E V
+  -- `ρ g` is `E`-linear, so its scalar extension is `A ⊗[R] E`-linear.
+  let u : V →ₗ[E] V := { ρ g with map_smul' := h }
+  have hu' : u.restrictScalars R = ρ g := LinearMap.ext fun _ ↦ rfl
+  have hu (y : A ⊗[R] V) : TauCeti.CentralBaseChange.map A u y = ρ.baseChange A g y := by
+    rw [baseChange_apply, LinearMap.baseChange_eq_lTensor, TauCeti.CentralBaseChange.coe_map, hu']
+  rw [← TauCeti.CentralBaseChange.smul_def, ← TauCeti.CentralBaseChange.smul_def, ← hu, ← hu,
+    map_smul]
 
 /-- Under the identification of `ρ.asModule` with `V`, the generalized eigenspaces of the extension
 of scalars of the action of `a : R[G]` on `ρ.asModule` correspond to those of the extension of its

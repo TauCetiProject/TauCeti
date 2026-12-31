@@ -86,7 +86,7 @@ commutation with the extended left action when `M` is a bimodule.
 * The instance `IsNoetherian (S ⊗[A] Λ) (S ⊗[A] M)` when `S ⊗[A] M` is Noetherian over `S`.
 * `TauCeti.CentralBaseChange.algebraTensorModuleMap_linearMap_smul`: for a tower `A → S → T`, the
   map `S ⊗[A] M → T ⊗[A] M` is semilinear along `S ⊗[A] Λ → T ⊗[A] Λ`.
-* `TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul`: for a tower `A → E → T`, the canonical map
+* `TensorProduct.mapOfCompatibleSMul_smul`: for a tower `A → E → T`, the canonical map
   `T ⊗[A] M → T ⊗[E] M` is semilinear along the evaluation `T ⊗[A] E → T`.
 * `TauCeti.CentralBaseChange.isBaseChange_mapHom`: for flat `S` and finitely presented `M`,
   `mapHom` exhibits the `Hom` module over `S ⊗[A] Λ` as the base change of the `Hom` module
@@ -210,9 +210,9 @@ theorem algebraTensorModuleMap_linearMap_smul (T : Type*) [CommSemiring T] [Alge
 
 /-- For a tower `A → E → T`, with `T` a commutative ring, the canonical map `T ⊗[A] M → T ⊗[E] M` is
 semilinear along the evaluation `T ⊗[A] E → T`, `t ⊗ e ↦ t * algebraMap E T e`. -/
-theorem mapOfCompatibleSMul_smul {E T : Type*} [CommSemiring E] [Algebra A E] [Module E M]
-    [IsScalarTower A E M] [CommRing T] [Algebra A T] [Algebra E T] [IsScalarTower A E T]
-    (t : T ⊗[A] E) (x : T ⊗[A] M) :
+theorem _root_.TensorProduct.mapOfCompatibleSMul_smul {E T : Type*} [CommSemiring E]
+    [Algebra A E] [Module E M] [IsScalarTower A E M] [CommRing T] [Algebra A T]
+    [Algebra E T] [IsScalarTower A E T] (t : T ⊗[A] E) (x : T ⊗[A] M) :
     TensorProduct.mapOfCompatibleSMul E A T T M (t • x) =
       Algebra.TensorProduct.liftEquivRight A T E T (IsScalarTower.toAlgHom A E T) t •
         TensorProduct.mapOfCompatibleSMul E A T T M x := by
