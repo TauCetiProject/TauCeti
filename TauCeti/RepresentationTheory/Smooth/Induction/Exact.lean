@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Coinduced.Invariants
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Comparison
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
@@ -30,7 +31,8 @@ and for the trivial subgroup hold over every ring `A`:
   every topological group `G` with separately continuous multiplication, since it is then left
   adjoint to restriction, hence right exact, and it always preserves monomorphisms;
 * smooth induction `Ind_H^G` is exact when `G ⧸ H` is compact, since it then agrees with compact
-  induction;
+  induction; if `H` is moreover open, this holds for every topological group `G` with separately
+  continuous multiplication;
 * smooth induction from the trivial subgroup is exact for every topological group `G` with
   separately continuous multiplication, since a function on `G` lifts value by value;
 * smooth induction `Ind_H^G` is exact when `H` is closed and every compact open subgroup of `H`
@@ -61,6 +63,8 @@ Exactness of a complex of smooth representations is computed on the underlying m
 ## Main results
 
 * `TauCeti.SmoothRep.preservesFiniteLimits_indFunctor`: smooth induction is left exact.
+* `TauCeti.SmoothRep.preservesFiniteColimits_indFunctor_of_isOpen`: smooth induction from an open
+  cocompact subgroup is right exact, without a hypothesis of local profiniteness.
 * `TauCeti.SmoothRep.exact_map_cIndFunctor`, `TauCeti.SmoothRep.preservesHomology_cIndFunctor`:
   compact induction is exact.
 * `TauCeti.SmoothRep.preservesHomology_cIndFunctor_of_isOpen`: compact induction from an open
@@ -395,5 +399,14 @@ theorem _root_.OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup :
   Functor.preservesFiniteColimits_of_preservesHomology _
 
 end OpenSubgroup
+
+/-- **Smooth induction from an open cocompact subgroup is right exact.** Unlike in
+`preservesHomology_indFunctor_of_compactSpace`, the topological group `G` need not be locally
+profinite. -/
+theorem preservesFiniteColimits_indFunctor_of_isOpen [SeparatelyContinuousMul G] {H : Subgroup G}
+    [CompactSpace (G ⧸ H)] (hH : IsOpen (H : Set G)) :
+    PreservesFiniteColimits (indFunctor.{u, v, w} A H) :=
+  have := OpenSubgroup.preservesFiniteColimits_cIndFunctor_openSubgroup.{u, v, w} (A := A) ⟨H, hH⟩
+  preservesFiniteColimits_of_natIso cIndFunctorIsoIndFunctor
 
 end TauCeti.SmoothRep

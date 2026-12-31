@@ -32,7 +32,9 @@ canonical map `F(X) ⟶ R⁰F(X)` is the map induced on `H⁰` by the comparison
 
 For a left exact functor, the degree-zero comparison is invertible. The natural comparisons
 also identify degree-zero cohomology with the ordinary composite when an exact functor is
-applied before or after the total right derived functor.
+applied before or after the total right derived functor. For an exact functor `F` the cohomology
+of `RF(L)` is `F(Hⁿ(L))` in every degree `n`, for every complex `L`
+(`CategoryTheory.Functor.rightDerivedFunctorCompHomologyFunctorIso`).
 
 ## References
 
@@ -458,5 +460,24 @@ theorem mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom_app
         (homologyFunctor E 0).map (R.rightDerivedFunctor.map
           ((H.mapDerivedCategorySingleFunctor 0).inv.app X)) := by
   simp [mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso]
+
+/-- For an exact functor `F`, the cohomology of `RF(L)` is `F` applied to the cohomology of `L`,
+naturally in `L`. -/
+def rightDerivedFunctorCompHomologyFunctorIso (F : A ⥤ B) [F.Additive]
+    [TauCeti.HasKInjectiveResolutions A] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    (n : ℤ) : F.rightDerivedFunctor ⋙ homologyFunctor B n ≅ homologyFunctor A n ⋙ F :=
+  isoWhiskerRight F.rightDerivedFunctorIsoMapDerivedCategory (homologyFunctor B n) ≪≫
+    F.mapDerivedCategoryCompHomologyFunctorIso n
+
+/-- The comparison `Hⁿ(RF(L)) ≅ F(Hⁿ(L))` for an exact functor `F` is induced by the comparison of
+`RF` with the functor that `F` induces on derived categories. -/
+@[reassoc]
+theorem rightDerivedFunctorCompHomologyFunctorIso_hom_app (F : A ⥤ B) [F.Additive]
+    [TauCeti.HasKInjectiveResolutions A] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    (n : ℤ) (L : DerivedCategory A) :
+    (F.rightDerivedFunctorCompHomologyFunctorIso n).hom.app L =
+      (homologyFunctor B n).map (F.rightDerivedFunctorIsoMapDerivedCategory.hom.app L) ≫
+        (F.mapDerivedCategoryCompHomologyFunctorIso n).hom.app L := by
+  simp [rightDerivedFunctorCompHomologyFunctorIso]
 
 end CategoryTheory.Functor
