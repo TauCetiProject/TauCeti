@@ -219,10 +219,9 @@ theorem standardQuotientHomEquiv_symm_apply (N : ModuleCat.{v} R)
 through a projective module. The excluded module itself need not be projective. -/
 theorem comp_standardQuotient_eq_zero {i j : I} (hji : ¬ j ≤ i)
     {M : ModuleCat.{v} R} [Projective M] (f : P j ⟶ M) (g : M ⟶ standardQuotient P i) :
-    f ≫ g = 0 := by
-  obtain ⟨p, hp⟩ := Projective.factors g (standardQuotientπ P i)
-  rw [← hp, ← Category.assoc]
-  exact (standardKernel_le_ker_iff P i _).mp (ker_standardQuotientπ P i).ge j hji (f ≫ p)
+    f ≫ g = 0 :=
+  Module.comp_eq_zero_of_traceFamily_le_ker (fun j : {j // ¬j ≤ i} ↦ P j)
+    (standardQuotientπ P i) (ker_standardQuotientπ P i).ge ⟨j, hji⟩ f g
 
 /-- An excluded projective module has no nonzero map to the standard quotient. Projectivity
 is required only of this excluded source, not of `P i` or the rest of the family. -/
