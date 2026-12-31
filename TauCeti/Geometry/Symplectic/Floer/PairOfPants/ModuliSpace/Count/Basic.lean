@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Support
@@ -29,6 +30,9 @@ counts `n(x_0, x_1; x_∞; A)` are the coefficients of the pair-of-pants product
 * For smooth tame data with nondegenerate orbits, only finitely many classes of area less than a
   given `L` have a nonzero count, also if the areas of the spherical classes are dense in `ℝ`.
 
+The first two facts are the case `c = 0` of those for solutions whose output end is recentred at `c`
+(`TauCeti.SmoothTwoForm.recenteredPairOfPantsCount`), and are deduced from them.
+
 The count is `Set.ncard`, which is `0` for an infinite set, so it is the number of solutions only
 when there are finitely many. This file proves the finiteness for positively spherically monotone
 manifolds, for data as in `TauCeti.SmoothTwoForm.isCompact_setOf_isFloerPairOfPants_index_eq_zero`,
@@ -49,6 +53,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `rigidRecenteredFloerPairOfPantsSpace_zero` and `recenteredPairOfPantsCount_zero`: these are the
+  spaces and the counts of solutions recentred at `0`.
 * `hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsSpace`: the grading of the output.
 * `rigidFloerPairOfPantsSpace_vadd` and `pairOfPantsCount_vadd`: the recapping laws.
 * `finite_setOf_pairOfPantsCount_ne_zero_and_area_lt`: finitely many classes with a nonzero count
@@ -112,6 +118,25 @@ theorem pairOfPantsCount_def : pairOfPantsCount hσ hc hHs K J κ A =
     (rigidFloerPairOfPantsSpace hσ hc hHs K J κ A).ncard :=
   (rfl)
 
+/-- **Without recentring the rigid solutions are the rigid Floer pairs of pants.** -/
+@[simp]
+theorem rigidRecenteredFloerPairOfPantsSpace_zero (h₀ : |(0 : ℝ)| ≤ 1) :
+    rigidRecenteredFloerPairOfPantsSpace hσ hc hHs K J h₀ κ A =
+      rigidFloerPairOfPantsSpace hσ hc hHs K J κ A := by
+  ext f
+  rw [mem_rigidRecenteredFloerPairOfPantsSpace]
+  refine exists_congr fun u ↦ ⟨fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.1 hu, ?_⟩,
+    fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.2 hu, ?_⟩⟩
+  · rwa [← hu.index_zero hσ hc hHs, ← hu.productClass_zero]
+  · rwa [IsRecenteredFloerPairOfPants.index_zero, IsRecenteredFloerPairOfPants.productClass_zero]
+
+/-- **Without recentring the count is the number of rigid Floer pairs of pants.** -/
+@[simp]
+theorem recenteredPairOfPantsCount_zero (h₀ : |(0 : ℝ)| ≤ 1) :
+    recenteredPairOfPantsCount hσ hc hHs K J h₀ κ A = pairOfPantsCount hσ hc hHs K J κ A := by
+  rw [recenteredPairOfPantsCount_def, rigidRecenteredFloerPairOfPantsSpace_zero,
+    pairOfPantsCount_def]
+
 variable {hσ hc hHs K J κ A}
 
 @[simp]
@@ -128,9 +153,10 @@ theorem mem_rigidFloerPairOfPantsSpace_iff_of_forall_apply_eq
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) :
     f ∈ rigidFloerPairOfPantsSpace hσ hc hHs K J κ A ↔
       hu.index hσ hc hHs κ = 0 ∧ hu.productClass κ = A := by
-  refine ⟨fun ⟨v, hv, hv₀, hvA, hfv⟩ ↦ ?_, fun ⟨h₀, hA⟩ ↦ ⟨u, hu, h₀, hA, h⟩⟩
-  have huv : EqOn u v thricePuncturedSphereReal := fun z hz ↦ (h ⟨z, hz⟩).symm.trans (hfv ⟨z, hz⟩)
-  exact ⟨(hu.index_congr hσ hc hHs hv huv κ).trans hv₀, (hu.productClass_congr hv huv κ).trans hvA⟩
+  have hu' := isRecenteredFloerPairOfPants_zero_iff.2 hu
+  rw [← rigidRecenteredFloerPairOfPantsSpace_zero hσ hc hHs K J κ A (by simp),
+    mem_rigidRecenteredFloerPairOfPantsSpace_iff_of_forall_apply_eq h hu', hu'.index_zero,
+    hu'.productClass_zero]
 
 variable (hσ hc hHs K J κ A) in
 /-- Rigid Floer pairs of pants are points of the moduli space of all Floer pairs of pants. -/
@@ -167,9 +193,8 @@ theorem hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsSpace
         CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) ⟨x .zero, κ .zero⟩ +
         CappedOrbit.hamiltonianGrading hσ hc (hHs .one) ⟨x .one, κ .one⟩ -
         (Module.finrank ℝ E / 2 : ℕ) := by
-  obtain ⟨_, u, hu, h₀, rfl, -⟩ := h
-  rw [IsFloerPairOfPants.index_def] at h₀
-  linarith
+  rw [← rigidRecenteredFloerPairOfPantsSpace_zero hσ hc hHs K J κ A (by simp)] at h
+  exact hamiltonianGrading_eq_of_nonempty_rigidRecenteredFloerPairOfPantsSpace h
 
 /-- A class with a nonzero count contains a rigid Floer pair of pants. -/
 theorem nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsCount_ne_zero
@@ -216,11 +241,7 @@ to the cap classes `B_q + κ_q` are those of class `A + B_0 + B_1 - B_∞` relat
 theorem rigidFloerPairOfPantsSpace_vadd (B : Puncture → SphericalPeriodGroup a c) :
     rigidFloerPairOfPantsSpace hσ hc hHs K J (fun q ↦ B q +ᵥ κ q) A =
       rigidFloerPairOfPantsSpace hσ hc hHs K J κ (A + B .zero + B .one - B .inf) := by
-  ext f
-  simp only [mem_rigidFloerPairOfPantsSpace]
-  refine exists₂_congr fun u hu ↦ ?_
-  rw [hu.index_eq_index hσ hc hHs _ κ, hu.productClass_vadd]
-  exact and_congr_right' <| and_congr_left' ⟨fun h ↦ by rw [← h]; abel, fun h ↦ by rw [h]; abel⟩
+  simpa using rigidRecenteredFloerPairOfPantsSpace_vadd hσ hc hHs K J (c := 0) (by simp) κ A B
 
 /-- **The recapping law of the counts.** The count in the class `A` relative to the cap classes
 `B_q + κ_q` is the count in the class `A + B_0 + B_1 - B_∞` relative to the `κ_q`. -/

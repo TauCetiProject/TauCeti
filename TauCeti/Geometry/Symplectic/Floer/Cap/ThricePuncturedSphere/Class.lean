@@ -219,6 +219,7 @@ theorem pairOfPantsClass_update_inf (B : SphericalPeriodGroup a c) :
 
 /-- **The recapping law at all ends together.** Recapping the orbits by classes `B_q` of the period
 group changes the class of a map of the pair of pants by `B_∞ - B_0 - B_1`. -/
+@[simp]
 theorem pairOfPantsClass_vadd (B : Puncture → SphericalPeriodGroup a c) :
     pairOfPantsClass hu hin hout (fun q ↦ B q +ᵥ κ q) =
       pairOfPantsClass hu hin hout κ - B .zero - B .one + B .inf := by

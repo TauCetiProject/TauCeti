@@ -66,8 +66,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The rotation cylinder of a smooth curve is smooth. -/
 theorem contMDiff_rotationCylinder
     (hf : ContMDiff 𝓘(ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) f) (θ : ℝ) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (rotationCylinder f θ) :=
-  hf.comp (contDiff_snd.add ((Real.smoothTransition.contDiff.comp contDiff_fst.neg).mul
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (rotationCylinder f θ) := by
+  rw [rotationCylinder_eq_comp]
+  exact hf.comp (contDiff_snd.add ((Real.smoothTransition.contDiff.comp contDiff_fst.neg).mul
     contDiff_const)).contMDiff
 
 /-- A two-form vanishes on any two derivatives of a rotation cylinder, which are both multiples of
@@ -85,6 +86,7 @@ theorem apply_mfderiv_rotationCylinder_eq_zero (σ : RoughForm I M ℝ 2)
   -- would not see the two tangent spaces as the same type.
   have h (w : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (rotationCylinder f θ) z w =
       (fderiv ℝ g z w • mfderiv 𝓘(ℝ) I f (g z) (1 : ℝ) : E) := by
+    rw [rotationCylinder_eq_comp]
     have hL (L : ℝ →L[ℝ] E) (r : ℝ) : L r = r • L 1 := by rw [← map_smul, smul_eq_mul, mul_one]
     exact (congrArg (fun L : ℝ × ℝ →L[ℝ] E ↦ L w)
       ((hf (g z)).hasMFDerivAt.comp z (hg z).hasFDerivAt.hasMFDerivAt).mfderiv).trans

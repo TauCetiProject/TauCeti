@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Exchange.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.InputExchange
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 public import TauCeti.RingTheory.NovikovModule.Pushforward
 
 /-!

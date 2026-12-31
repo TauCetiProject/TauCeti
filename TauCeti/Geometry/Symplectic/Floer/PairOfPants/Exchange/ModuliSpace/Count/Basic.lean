@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Index
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 
 /-!
 # Counting rigid recentred Floer pairs of pants
@@ -20,8 +20,11 @@ recentred at `c` (`TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants`) with con
 sorted by their class relative to the `κ_q`, and counted in every class.
 
 For `c = 0` these are the counts which define the pair-of-pants product
-(`TauCeti.SmoothTwoForm.pairOfPantsCount`, `TauCeti.SmoothTwoForm.pairOfPantsKernel`). As there, the
-count is `Set.ncard`, which is `0` for an infinite set.
+(`TauCeti.SmoothTwoForm.pairOfPantsCount`, `TauCeti.SmoothTwoForm.pairOfPantsKernel`), by
+`TauCeti.SmoothTwoForm.recenteredPairOfPantsCount_zero` and
+`TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel_zero`. The recapping laws and the degree laws are
+proved here for all `c`, and those of the product are the case `c = 0`. The count is `Set.ncard`,
+which is `0` for an infinite set.
 
 ## Main definitions
 
@@ -36,9 +39,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `rigidRecenteredFloerPairOfPantsSpace_zero`, `recenteredPairOfPantsCount_zero` and
-  `recenteredPairOfPantsKernel_zero`: at `c = 0` these are the space, the count and the kernel of
-  the pair-of-pants product.
+* `hamiltonianGrading_eq_of_nonempty_rigidRecenteredFloerPairOfPantsSpace`: the grading of the
+  output.
 * `rigidRecenteredFloerPairOfPantsSpace_vadd` and `recenteredPairOfPantsCount_vadd`: the recapping
   laws.
 * `recenteredPairOfPantsKernel_vadd`, with `recenteredPairOfPantsKernel_vadd_left`,
@@ -122,24 +124,21 @@ theorem mem_rigidRecenteredFloerPairOfPantsSpace_iff_of_forall_apply_eq
   exact ⟨(hu.index_congr hσ hch hHs hv hc huv κ).trans hv₀,
     (hu.productClass_congr hv hc huv κ).trans hvA⟩
 
-/-- **Without recentring the rigid solutions are the rigid Floer pairs of pants.** -/
-@[simp]
-theorem rigidRecenteredFloerPairOfPantsSpace_zero (h₀ : |(0 : ℝ)| ≤ 1) :
-    rigidRecenteredFloerPairOfPantsSpace hσ hch hHs K J h₀ κ A =
-      rigidFloerPairOfPantsSpace hσ hch hHs K J κ A := by
-  ext f
-  simp only [mem_rigidRecenteredFloerPairOfPantsSpace, mem_rigidFloerPairOfPantsSpace]
-  refine exists_congr fun u ↦ ⟨fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.1 hu, ?_⟩,
-    fun ⟨hu, h⟩ ↦ ⟨isRecenteredFloerPairOfPants_zero_iff.2 hu, ?_⟩⟩
-  · rwa [← hu.index_zero hσ hch hHs, ← hu.productClass_zero]
-  · rwa [IsRecenteredFloerPairOfPants.index_zero, IsRecenteredFloerPairOfPants.productClass_zero]
-
-/-- **Without recentring the count is that of the pair-of-pants product.** -/
-@[simp]
-theorem recenteredPairOfPantsCount_zero (h₀ : |(0 : ℝ)| ≤ 1) :
-    recenteredPairOfPantsCount hσ hch hHs K J h₀ κ A = pairOfPantsCount hσ hch hHs K J κ A := by
-  rw [recenteredPairOfPantsCount_def, rigidRecenteredFloerPairOfPantsSpace_zero,
-    pairOfPantsCount_def]
+variable {hσ hch hHs K J hc κ A} in
+/-- **The grading of the output of a rigid recentred Floer pair of pants.** If the class `A`
+contains a rigid Floer pair of pants recentred at `c`, then
+`μ(x_∞, κ_∞) = 2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - n`, where `2n` is the dimension of the
+manifold. -/
+theorem hamiltonianGrading_eq_of_nonempty_rigidRecenteredFloerPairOfPantsSpace
+    (h : (rigidRecenteredFloerPairOfPantsSpace hσ hch hHs K J hc κ A).Nonempty) :
+    CappedOrbit.hamiltonianGrading hσ hch (hHs .inf) ⟨x .inf, κ .inf⟩ =
+      2 * PeriodGroup.chern _ _ A +
+        CappedOrbit.hamiltonianGrading hσ hch (hHs .zero) ⟨x .zero, κ .zero⟩ +
+        CappedOrbit.hamiltonianGrading hσ hch (hHs .one) ⟨x .one, κ .one⟩ -
+        (Module.finrank ℝ E / 2 : ℕ) := by
+  obtain ⟨_, u, hu, h₀, rfl, -⟩ := h
+  rw [IsRecenteredFloerPairOfPants.index_def] at h₀
+  linarith
 
 section Recapping
 
@@ -202,16 +201,6 @@ theorem recenteredPairOfPantsKernel_mk
     (recenteredPairOfPantsCount hσ hch hHs K J hc (x := fun q ↦ (p q).1)
       (fun q ↦ (p q).2) 0 : ZMod 2)) h
 
-/-- **Without recentring the coefficients are those of the pair-of-pants product.** -/
-@[simp]
-theorem recenteredPairOfPantsKernel_zero (h₀ : |(0 : ℝ)| ≤ 1) :
-    recenteredPairOfPantsKernel (a := a) hσ hch hHs K J h₀ = pairOfPantsKernel hσ hch hHs K J := by
-  funext p₀ p₁ p₂
-  let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
-  exact (recenteredPairOfPantsKernel_mk hσ hch hHs K J h₀ fun q ↦ (p q).2).trans
-    ((congrArg Nat.cast (recenteredPairOfPantsCount_zero ..)).trans
-      (pairOfPantsKernel_mk hσ hch hHs K J fun q ↦ (p q).2).symm)
-
 variable {hσ hch hHs K J hc} in
 /-- **The degree of the coefficients.** If the coefficient of `p_∞` at the inputs `p_0` and `p_1` is
 nonzero, then `μ(p_∞) = μ(p_0) + μ(p_1) - n`, where `2n` is the dimension of the manifold. -/
@@ -225,11 +214,10 @@ theorem hamiltonianGrading_eq_of_recenteredPairOfPantsKernel_ne_zero
         CappedOrbit.hamiltonianGrading hσ hch (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) := by
   let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
   have hk := recenteredPairOfPantsKernel_mk hσ hch hHs K J hc fun q ↦ (p q).2
-  obtain ⟨_, u, hu, h₀, hA, -⟩ := nonempty_of_ncard_ne_zero fun h' ↦
-    h (hk.trans (by rw [recenteredPairOfPantsCount_def, h', Nat.cast_zero]))
-  rw [IsRecenteredFloerPairOfPants.index_def, hA, map_zero] at h₀
-  simp only [p, Sigma.eta] at h₀
-  linarith
+  have := hamiltonianGrading_eq_of_nonempty_rigidRecenteredFloerPairOfPantsSpace <|
+    nonempty_of_ncard_ne_zero fun h' ↦
+      h (hk.trans (by rw [recenteredPairOfPantsCount_def, h', Nat.cast_zero]))
+  simpa using this
 
 section Recapping
 

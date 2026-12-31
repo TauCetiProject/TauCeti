@@ -60,11 +60,16 @@ variable {X : Type*}
 /-- The **rotation cylinder** `(s, t) ↦ f (t + χ(s) θ)` of a curve `f` and an angle `θ`, for the
 smooth cutoff `χ(s) = Real.smoothTransition (-s)`: it is `f (t + θ)` for `s ≤ -1` and `f t` for
 `s ≥ 0`. -/
-@[expose] def rotationCylinder (f : ℝ → X) (θ : ℝ) (z : ℝ × ℝ) : X :=
+def rotationCylinder (f : ℝ → X) (θ : ℝ) (z : ℝ × ℝ) : X :=
   f (z.2 + Real.smoothTransition (-z.1) * θ)
 
 theorem rotationCylinder_apply (f : ℝ → X) (θ : ℝ) (z : ℝ × ℝ) :
     rotationCylinder f θ z = f (z.2 + Real.smoothTransition (-z.1) * θ) :=
+  (rfl)
+
+/-- The rotation cylinder is the composite of the curve with `(s, t) ↦ t + χ(s) θ`. -/
+theorem rotationCylinder_eq_comp (f : ℝ → X) (θ : ℝ) :
+    rotationCylinder f θ = f ∘ fun z : ℝ × ℝ ↦ z.2 + Real.smoothTransition (-z.1) * θ :=
   (rfl)
 
 /-- The rotation cylinder is the curve `f` for `s ≥ 0`. -/
