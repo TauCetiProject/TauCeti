@@ -177,12 +177,12 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback {X' Y' :
     finsum_mem_pullbackMultiplicity_mul_residueDegree, hrank]
 
 /-- In a cartesian square with `f' : X' ⟶ Y'` the base change of `f : X ⟶ Y` along `g : Y' ⟶ Y`
-locally of finite type, and `g' : X' ⟶ X`, let `x'` be a point of nonzero multiplicity under `f'`,
-so that it is generic in its fibre. If the residue field of `x'` is finite over that of `g' x'`,
-then the residue field of `f' x'` is finite over that of its image in `Y`. -/
+locally of finite type, and `g' : X' ⟶ X`, let `x'` be a point that is generic in its fibre
+under `f'`. If the residue field of `x'` is finite over that of `g' x'`, then the residue field of
+`f' x'` is finite over that of its image in `Y`. -/
 theorem residueDegree_ne_zero_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ Y'}
     {f : X ⟶ Y} {g : Y' ⟶ Y} [LocallyOfFiniteType g] (H : IsPullback g' f' f g) {x' : X'}
-    (hm : pullbackMultiplicity f' x' ≠ 0) (hd : g'.residueDegree x' ≠ 0) :
+    (hx : f'.IsFiberGenericPoint x') (hd : g'.residueDegree x' ≠ 0) :
     g.residueDegree (f' x') ≠ 0 := by
   let x := g' x'
   let p : g.fiber (f x) ⟶ Spec (.of (Y.residueField (f x))) := g.fiberToSpecResidueField (f x)
@@ -196,7 +196,7 @@ theorem residueDegree_ne_zero_of_isPullback {X' Y' : Scheme.{u}} {g' : X' ⟶ X}
   -- The point `x'` is generic in its fibre under `f'`, hence in the smaller fibre under `h`.
   have hgen : h.IsFiberGenericPoint w := by
     have := Scheme.Hom.IsFiberGenericPoint.comp (f := g'.fiberι x) (g := f') (x := w)
-      (hx'.symm ▸ isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f' hm)
+      (hx'.symm ▸ hx)
       ((g'.fiberι x).isFiberGenericPoint_of_isPreimmersion w)
     rw [← H.flip.toCommSq.fiberBaseChangeMap_comp_fiberι x] at this
     exact this.of_comp
@@ -227,7 +227,8 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback_of_local
     refine finsum_mem_eq_zero_of_forall_eq_zero ?_
     rintro x' ⟨-, rfl⟩
     by_contra h0
-    exact residueDegree_ne_zero_of_isPullback H (left_ne_zero_of_mul h0)
+    exact residueDegree_ne_zero_of_isPullback H
+      (isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f' (left_ne_zero_of_mul h0))
       (right_ne_zero_of_mul h0) hy'
   · exact finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback H hxy hy'
 
