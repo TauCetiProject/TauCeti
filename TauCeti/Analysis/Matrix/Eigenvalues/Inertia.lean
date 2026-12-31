@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Pi.Coordinates
 
 /-!
 # Indices of inertia of a Hermitian matrix and the sign of its determinant
@@ -38,6 +40,8 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
   plus the dimension of a subspace on which the form is nonpositive is at most the size.
 * `Matrix.IsHermitian.card_neg_eigenvalues_add_finrank_le`: the same for the negative eigenvalues
   and a subspace on which the form is nonnegative.
+* `Matrix.IsHermitian.card_pos_eigenvalues₀_mul_diagonal_mul_conjTranspose_le`: the matrix
+  `U diag(θ) Uᴴ` has at most as many positive eigenvalues as `θ` has positive entries.
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_le`: if the form is at most `θ` times the
   squared norm on a subspace, at least its dimension of the sorted eigenvalues are at most `θ`.
 * `Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt`: if the form is less than `θ` times the
@@ -153,6 +157,30 @@ theorem card_pos_eigenvalues_add_finrank_le (hG : G.IsHermitian) {W : Submodule 
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
   exact Finset.sum_pos' (fun j _ => mul_nonneg j.property.le (sq_nonneg _))
     ⟨i, Finset.mem_univ _, mul_pos i.property (pow_pos (norm_pos_iff.2 (by simpa using hi)) 2)⟩
+
+open Finset in
+/-- **Inertia of a congruence.** For a real vector `θ` the matrix `U diag(θ) Uᴴ`, where `U` may be
+rectangular, has at most as many positive eigenvalues as `θ` has positive entries. -/
+theorem card_pos_eigenvalues₀_mul_diagonal_mul_conjTranspose_le {m : Type*} [Fintype m]
+    [DecidableEq m] {U : Matrix ι m 𝕜} {θ : m → ℝ}
+    (h : (U * diagonal (fun i ↦ (θ i : 𝕜)) * Uᴴ).IsHermitian) :
+    #{j | 0 < h.eigenvalues₀ j} ≤ #{i | 0 < θ i} := by
+  -- The form is nonpositive at the vectors `v` for which `(Uᴴ v) i = 0` whenever `θ i > 0`.
+  obtain ⟨W, hdim, hW⟩ := Uᴴ.mulVecLin.exists_submodule_finrank_le_card_add_finrank {i | 0 < θ i}
+  have hle := h.card_pos_eigenvalues_add_finrank_le (W := W) fun v hv ↦ by
+    have hform := star_dotProduct_conjTranspose_mul_mul_mulVec Uᴴ
+      (diagonal fun i ↦ (θ i : 𝕜)) Uᴴ v v
+    rw [conjTranspose_conjTranspose] at hform
+    rw [hform, star_dotProduct_diagonal_mulVec, map_sum]
+    refine sum_nonpos fun i _ ↦ ?_
+    rw [RCLike.re_ofReal_mul, RCLike.ofReal_re]
+    by_cases hi : 0 < θ i
+    · rw [← mulVecLin_apply, hW v hv i (by simpa using hi), norm_zero]
+      simp
+    · exact mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hi) (sq_nonneg _)
+  rw [h.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·)] at hle
+  rw [finrank_fintype_fun_eq_card] at hdim
+  omega
 
 /-- **Negative eigenvalues against nonnegative subspaces.** If the form of the Hermitian matrix
 `G` is nonnegative on a subspace `W`, then the number of negative eigenvalues of `G` plus the

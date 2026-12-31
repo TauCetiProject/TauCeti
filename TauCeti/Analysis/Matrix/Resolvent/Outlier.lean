@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Matrix.Resolvent.Secular
-import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.Stability
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.Order.Lattice
@@ -40,6 +42,9 @@ law `μ`, and the isotropic law is usually proved off the real axis, where the r
 `TauCeti.tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds` transfers it to the real points
 above the edge: near such a point the resolvents are eventually Lipschitz in the spectral parameter
 with a common constant, since every eigenvalue eventually stays away from it.
+
+The limit of the largest eigenvalue is the case of a single column in the finite-rank theorem
+`TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`.
 
 The vectors `u k` need not be unit vectors, which matters for spiked sample covariance matrices,
 where they are the random rows of the data matrix. An application consists of the convergence of the
@@ -84,22 +89,10 @@ section Fixed
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.IsHermitian)
 
-/-- The secular sum `∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - y)` of a Hermitian matrix in the state `u`. -/
-private def secSum (u : n → 𝕜) (y : ℝ) : ℝ :=
-  ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 / (hA.eigenvalues j - y)
-
-/-- The derivative `∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - y) ^ 2` of the secular sum. -/
+/-- The derivative `∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - y) ^ 2` of the secular sum
+`∑ j, ‖(Uᴴ u) j‖ ^ 2 / (λ j - y)` of a Hermitian matrix in the state `u`. -/
 private def secSum₂ (u : n → 𝕜) (y : ℝ) : ℝ :=
   ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 / (hA.eigenvalues j - y) ^ 2
-
-include hA in
-/-- Above the spectrum, the secular sum is the isotropic resolvent at a real point. -/
-private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (u : n → 𝕜) {x : ℝ}
-    (hx : ∀ j, hA.eigenvalues j < x) :
-    star u ⬝ᵥ (A - (x : 𝕜) • 1)⁻¹ *ᵥ u = (secSum hA u x : 𝕜) := by
-  rw [hA.star_dotProduct_inv_sub_smul_one_mulVec
-    (hA.ofReal_notMem_spectrum_of_forall_eigenvalues_lt hx), secSum]
-  simp only [RCLike.ofReal_sum, RCLike.ofReal_div, RCLike.ofReal_sub]
 
 include hA in
 /-- Above the spectrum, the derivative of the secular sum is antitone. -/
@@ -152,18 +145,6 @@ theorem tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds {C : ℝ}
     exact ((hH k).norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter hδ
       (fun j ↦ by linarith [hxj j]) hzj (u k)).trans (by gcongr)
 
-/-- The secular sum tends to the limiting transform at every real point above the edge. -/
-private theorem tendsto_secSum (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
-    (hx : b < x) (hiso : Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l
-      (𝓝 (s x : 𝕜))) :
-    Tendsto (fun k ↦ secSum (hH k) (u k) x) l (𝓝 (s x)) := by
-  have h := (RCLike.continuous_re.tendsto _).comp hiso
-  rw [RCLike.ofReal_re] at h
-  refine h.congr' ?_
-  filter_upwards [hb x hx] with k hk
-  rw [Function.comp_apply, star_dotProduct_inv_sub_smul_one_mulVec_eq_secSum (hH k) (u k) hk,
-    RCLike.ofReal_re]
-
 /-- The derivative of the secular sum tends to the derivative of the limiting transform at every
 real point above the edge. -/
 private theorem tendsto_secSum₂ (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
@@ -172,22 +153,22 @@ private theorem tendsto_secSum₂ (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (
     (hx : b < x) (hs : DifferentiableAt ℝ s x) :
     Tendsto (fun k ↦ secSum₂ (hH k) (u k) x) l (𝓝 (deriv s x)) := by
   obtain ⟨y, hby, hyx⟩ := exists_between hx
-  have hcol (k : κ) (i : Unit) : (replicateCol Unit (u k)).col i = u k := rfl
   -- The secular sum is the case of a single column of the compressed squares of the resolvents.
   have h := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH
     (U := fun k ↦ replicateCol Unit (u k)) (sub_pos.2 hyx)
     ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j])
-    ((eventually_gt_nhds hx).mono fun y hy ↦ tendsto_iff_tendsto_apply.2 fun i j ↦ by
-      simpa only [conjTranspose_mul_mul_apply, hcol, Matrix.smul_apply, Subsingleton.elim i j,
-        one_apply_eq, smul_eq_mul, mul_one] using hiso y hy) hs.hasDerivAt
+    ((eventually_gt_nhds hx).mono fun y hy ↦ by
+      simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using (hiso y hy).smul_const _)
+    hs.hasDerivAt
   replace h := (RCLike.continuous_re.tendsto _).comp (tendsto_iff_tendsto_apply.1 h () ())
   rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, RCLike.ofReal_re] at h
   refine h.congr' ?_
   filter_upwards [hb x hx] with k hk
   have hR : (H k - (x : 𝕜) • 1)⁻¹ᴴ = (H k - (x : 𝕜) • 1)⁻¹ := by
     rw [(hH k).conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
-  rw [Function.comp_apply, conjTranspose_mul_mul_apply, hcol, ← mulVec_mulVec, dotProduct_mulVec,
-    ← hR, ← star_mulVec, hR, (hH k).star_inv_sub_smul_one_mulVec_dotProduct
+  rw [Function.comp_apply, conjTranspose_replicateCol_mul_mul_replicateCol, Matrix.smul_apply,
+    one_apply_eq, smul_eq_mul, mul_one, ← mulVec_mulVec, dotProduct_mulVec, ← hR, ← star_mulVec,
+    hR, (hH k).star_inv_sub_smul_one_mulVec_dotProduct
       ((hH k).ofReal_notMem_spectrum_of_forall_eigenvalues_lt hk), ← RCLike.ofReal_sum,
     RCLike.ofReal_re]
   simp only [← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs, secSum₂]
@@ -206,32 +187,44 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent
     (hpos : ∀ x, ρ < x → 0 < 1 + θ * s x)
     (hB : ∀ k, (H k + (θ : 𝕜) • vecMulVec (u k) (star (u k))).IsHermitian) :
     Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) l (𝓝 ρ) := by
-  have hb' (y : ℝ) (hy : b < y) : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y :=
-    eventually_forall_lt_of_tendsto_ciSup hb hy
-  have hsec {y : ℝ} (hy : b < y) :
-      Tendsto (fun k ↦ 1 + θ * secSum (hH k) (u k) y) l (𝓝 (1 + θ * s y)) :=
-    ((tendsto_secSum hH hb' hy (hiso y hy)).const_mul θ).const_add 1
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · rcases lt_or_ge a b with hab | hab
-    · -- The perturbation does not decrease the largest eigenvalue, which tends to `b`.
-      filter_upwards [hb.eventually (lt_mem_nhds hab)] with k hk
-      exact hk.trans_le (ciSup_mono (Finite.bddAbove_range _) fun j ↦
-        (hH k).eigenvalues_le_eigenvalues_add_smul_vecMulVec hθ (u k) (hB k) j)
-    · -- Between `b` and `ρ` the secular function is negative, so an eigenvalue lies beyond.
-      obtain ⟨y, hay, hyρ⟩ := exists_between ha
-      have hby := hab.trans_lt hay
-      filter_upwards [hb' y hby,
-        (hsec hby).eventually (gt_mem_nhds (hneg y hby hyρ))] with k hk hk'
-      obtain ⟨j, hj⟩ := (hH k).exists_lt_eigenvalues_add_smul_vecMulVec θ (u k) hk hk' (hB k)
-      exact hay.trans (hj.trans_le (le_ciSup (Finite.bddAbove_range _) j))
-  · -- Beyond a point where the secular function is positive, eventually no eigenvalue survives.
-    have hba := hρ.trans_lt ha
-    filter_upwards [hb.eventually (gt_mem_nhds hba),
-      (hsec hba).eventually (lt_mem_nhds (hpos a ha))] with k hk hk'
-    rcases isEmpty_or_nonempty (ι k) with hk0 | hk0
-    · simpa only [Real.iSup_of_isEmpty] using hk
-    · exact Finite.ciSup_lt_iff.2 fun j ↦ (hH k).eigenvalues_add_smul_vecMulVec_lt θ (u k)
-        (Finite.ciSup_lt_iff.1 hk) hk' (hB k) j
+  -- The perturbation has the single column `u k`.
+  have hU (k : κ) : H k + (θ : 𝕜) • vecMulVec (u k) (star (u k)) = H k +
+      replicateCol Unit (u k) * diagonal (fun _ ↦ (θ : 𝕜)) * (replicateCol Unit (u k))ᴴ := by
+    rw [← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+      conjTranspose_replicateCol, ← vecMulVec_eq]
+  have hB' (k : κ) := (hU k) ▸ hB k
+  -- Along the nonempty matrices this is the eigenvalue with index `0`.
+  have key : Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) (l ⊓ 𝓟 {k | Nonempty (ι k)}) (𝓝 ρ) := by
+    refine tendsto_eigenvalues₀_of_tendsto_resolvent hH (θ := fun _ ↦ θ) (ρ := fun _ ↦ ρ) (r := 0)
+      hB' (fun y hy ↦ (eventually_forall_lt_of_tendsto_ciSup hb hy).filter_mono inf_le_left)
+      (fun x hx ↦ by simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using
+        ((hiso x hx).smul_const _).mono_left inf_le_left)
+      (fun _ ↦ hneg) (fun _ x _ ↦ hpos x) hρ (fun _ y hy ↦ ?_) (by simp) (by simp)
+      (eventually_inf_principal.2 (.of_forall fun k (_ : Nonempty (ι k)) ↦
+        ⟨Fintype.card_pos, ?_⟩))
+    · refine eventually_inf_principal.2 ((hb.eventually (lt_mem_nhds hy)).mono
+        fun k hk (_ : Nonempty (ι k)) ↦ ?_)
+      rw [(hH k).iSup_eigenvalues_eq_eigenvalues₀] at hk
+      simpa [hθ.not_gt] using
+        Finset.card_pos.2 ⟨⟨0, Fintype.card_pos⟩, (Finset.mem_filter_univ (_ : Fin _)).2 hk⟩
+    · rw [(hB k).iSup_eigenvalues_eq_eigenvalues₀, IsHermitian.eigenvalues₀_congr (hU k)]
+  by_cases hne : ∀ᶠ k in l, Nonempty (ι k)
+  · rwa [inf_eq_left.2 (le_principal_iff.2 hne)] at key
+  -- If empty matrices occur frequently, then `b = 0`, and `s = 0` above `b`, so that `ρ = 0`.
+  simp only [not_eventually, not_nonempty_iff] at hne
+  have hb₀ : b = 0 := tendsto_nhds_unique_of_frequently_eq hb tendsto_const_nhds
+    (hne.mono fun k hk ↦ Real.iSup_of_isEmpty _)
+  have hρ₀ : ρ = 0 := by
+    refine hb₀ ▸ (hρ.eq_or_lt.resolve_right fun hbρ ↦ ?_).symm
+    obtain ⟨x, hbx, hxρ⟩ := exists_between hbρ
+    have hs : (s x : 𝕜) = 0 := tendsto_nhds_unique_of_frequently_eq (hiso x hbx) tendsto_const_nhds
+      (hne.mono fun k hk ↦ dotProduct_of_isEmpty _ _)
+    have := hneg x hbx hxρ
+    rw [RCLike.ofReal_eq_zero.1 hs] at this
+    linarith
+  refine (tendsto_inf_principal_nhds_iff_of_forall_eq fun k hk ↦ ?_).1 key
+  have := not_nonempty_iff.1 hk
+  rw [Real.iSup_of_isEmpty, hρ₀]
 
 /-- **The overlap of an outlier eigenvector in the limit** (Benaych-Georges–Nadakuditi,
 Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every

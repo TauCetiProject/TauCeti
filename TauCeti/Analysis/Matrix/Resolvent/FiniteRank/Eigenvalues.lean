@@ -25,13 +25,15 @@ function `1 + θ i * s x` is negative for `b < x < ρ i` and positive for `x > m
 outliers of `B k`, its eigenvalues that stay above some `y > b`, tend to the points `ρ i > b`,
 counted with multiplicity, and all other eigenvalues of `B k` eventually lie below every `y > b`.
 Let `r` be an index beyond the outliers, and suppose in addition that for every `y < b` eventually
-more than `r + d` eigenvalues of `H k` are greater than `y`, where `d` is the number of columns of
-`U k`. Then the eigenvalue of `B k` with index `r`, in decreasing order, tends to the edge `b`.
+more than `r + d` eigenvalues of `H k` are greater than `y`, where `d` is the number of negative
+`θ i`. Then the eigenvalue of `B k` with index `r`, in decreasing order, tends to the edge `b`.
 
 The proof counts eigenvalues by inertia. Fix `x > b` different from every `ρ i`. Test vectors
 `(H k - x)⁻¹ U a` show that `B k` eventually has at least as many eigenvalues above `x` as there are
 `ρ i > x`, and completing a square shows that it eventually has at most as many. The lower bound at
-the edge is `Matrix.eventually_lt_eigenvalues₀_of_rank_sub_le`, a consequence of rank interlacing.
+the edge is one-sided interlacing,
+`Matrix.IsHermitian.eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le`: only the columns with
+`θ i < 0` can lower an eigenvalue.
 
 ## Main results
 
@@ -186,6 +188,21 @@ theorem card_le_eigenvalues₀_add_mul_mul_conjTranspose_le [DecidableEq m] (hA 
   simp only [not_lt, card_univ, Fintype.card_fin] at hsplit
   rw [Module.finrank_fintype_fun_eq_card] at hdim
   omega
+
+/-- The columns of `U` with `θ i < 0` bound the number of positive eigenvalues of
+`A - (A + U diag(θ) Uᴴ)`. -/
+private theorem card_pos_eigenvalues₀_sub_add_mul_diagonal_mul_conjTranspose_le [DecidableEq m]
+    (hA : A.IsHermitian) {U : Matrix n m 𝕜} {θ : m → ℝ}
+    (hB : (A + U * diagonal (fun i ↦ (θ i : 𝕜)) * Uᴴ).IsHermitian) :
+    #{j | 0 < (hA.sub hB).eigenvalues₀ j} ≤ #{i | θ i < 0} := by
+  have hsub : A - (A + U * diagonal (fun i ↦ (θ i : 𝕜)) * Uᴴ) =
+      U * diagonal (fun i ↦ ((-θ i : ℝ) : 𝕜)) * Uᴴ := by
+    simp only [RCLike.ofReal_neg, ← diagonal_neg, sub_add_cancel_left, Matrix.mul_neg,
+      Matrix.neg_mul]
+  have hC := hA.sub hB
+  rw [hsub] at hC
+  rw [eigenvalues₀_congr hsub (hA.sub hB) hC]
+  simpa only [Left.neg_pos_iff] using hC.card_pos_eigenvalues₀_mul_diagonal_mul_conjTranspose_le
 
 end Matrix.IsHermitian
 
@@ -364,11 +381,11 @@ Theorem 2.1). Under the hypotheses on `H k`, `U k` and `ρ` of
 that at most `r` of the points `ρ i` exceed `c` and, if `c > b`, more than `r` of them are at least
 `c`. That is, `c` has index `r` in the decreasing sequence of the `ρ i > b`, continued by `b, b, …`.
 If `c = b`, suppose also that for every `y < b` eventually more than `r + d` eigenvalues of `H k`
-are greater than `y`, where `d = Fintype.card m` is the number of columns of `U k`. Then the
-eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to `c`. Here `μ k`
-need only be this eigenvalue eventually, so some matrices may have size at most `r`. -/
+are greater than `y`, where `d` is the number of negative `θ i`. Then the eigenvalue `μ k` with
+index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to `c`. Here `μ k` need only be this
+eigenvalue eventually, so some matrices may have size at most `r`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c) {r : ℕ}
-    (hbulk : c = b → ∀ y, y < b → ∀ᶠ k in l, r + Fintype.card m < #{j | y < (hH k).eigenvalues₀ j})
+    (hbulk : c = b → ∀ y, y < b → ∀ᶠ k in l, r + #{i | θ i < 0} < #{j | y < (hH k).eigenvalues₀ j})
     (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
     (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
     Tendsto μ l (𝓝 c) := by
@@ -381,10 +398,9 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c) {r 
       (hiso x hbx) (hneg · x hbx) (hpos · x hbx) fun i hi ↦ hxρ ⟨i, hi⟩⟩
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
   · rcases hc.eq_or_lt' with rfl | hbc
-    · refine eventually_lt_eigenvalues₀_of_rank_sub_le hH hB hμ (d := Fintype.card m)
-        (.of_forall fun k ↦ ?_) (hbulk rfl a ha)
-      rw [add_sub_cancel_left]
-      exact (rank_mul_le_left _ _).trans (rank_le_card_width _)
+    · exact eventually_lt_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le hH hB hμ
+        (.of_forall fun k ↦ (hH k).card_pos_eigenvalues₀_sub_add_mul_diagonal_mul_conjTranspose_le
+          (hB k)) (hbulk rfl a ha)
     · obtain ⟨x, hax, hxc, hx⟩ := hcount (max_lt hbc ha) (le_max_left b a)
       filter_upwards [hμ, hx] with k ⟨hrk, hμk⟩ hk
       refine (((le_max_right b a).trans_lt hax).trans ((Tuple.lt_card_gt_iff_apply_gt_of_antitone
@@ -404,7 +420,8 @@ end Outliers
 `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, let `U k` have `r` columns and let
 `ρ₀ ≥ ⋯ ≥ ρ_{r - 1}`. If `ρ i ≥ b`, then the eigenvalue with index `i` of `H k + U Θ Uᴴ`, in
 decreasing order, tends to `ρ i`. In the case `ρ i = b` this assumes that for every `y < b`
-eventually more than `i + r` eigenvalues of `H k` are greater than `y`. -/
+eventually more than `i + d` eigenvalues of `H k` are greater than `y`, where `d` is the number of
+negative `θ j`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
     {U : ∀ k, Matrix (ι k) (Fin r) 𝕜} {θ ρ : Fin r → ℝ}
     (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
@@ -412,11 +429,11 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x) (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i)
-    (hbulk : ρ i = b → ∀ y, y < b → ∀ᶠ k in l, i + r < #{j | y < (hH k).eigenvalues₀ j})
+    (hbulk : ρ i = b → ∀ y, y < b → ∀ᶠ k in l,
+      i + #{j | θ j < 0} < #{j | y < (hH k).eigenvalues₀ j})
     {μ : κ → ℝ} (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
     Tendsto μ l (𝓝 (ρ i)) :=
-  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hi
-    (by simpa only [Fintype.card_fin] using hbulk)
+  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hi hbulk
     (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone hρ).1 (lt_irrefl _)))
     (fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone hρ).2 le_rfl) hμ
 

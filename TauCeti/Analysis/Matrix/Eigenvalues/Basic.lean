@@ -102,16 +102,16 @@ The perturbation estimate combines the operator Weyl inequality in
 
 Weyl's additive inequalities `λₖ(A + B) ≤ λᵢ(A) + λⱼ(B)` for `i + j ≤ k`, and their lower
 counterpart, are the matrix forms of the operator inequalities in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`. A Hermitian matrix of rank at most `r`
-has
-at most `r` positive eigenvalues, so a perturbation `A - B` of rank at most `r` gives the rank
-interlacing `λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`. If `A - B` has at most `r` positive
+eigenvalues, for instance if its rank is at most `r`, they give the interlacing
+`λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
 `(-∞, t]`, counted with multiplicity, differ by at most `rank (A - B)` for every `t`. Divided by
 the size, this is the uniform bound on the difference of the distribution functions of the
 empirical spectral measures that drives truncation arguments for random matrices. Along a filter, if
-the eigenvalues of `B` eventually lie below every `y > b`, if eventually `rank (A - B) ≤ d` for some
-`d ≤ r`, and if for every `y < b` eventually more than `r + d` eigenvalues of `B` lie above `y`,
-then `λ_r(A) → b` (`Matrix.tendsto_eigenvalues₀_of_rank_sub_le`).
+the eigenvalues of `B` eventually lie below every `y > b`, if eventually at most `r` eigenvalues of
+`A - B` and at most `d` eigenvalues of `B - A` are positive, and if for every `y < b` eventually
+more than `r + d` eigenvalues of `B` lie above `y`, then `λ_r(A) → b`
+(`Matrix.tendsto_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le`).
 
 ## References
 
@@ -880,22 +880,29 @@ theorem IsHermitian.eigenvalues₀_nonpos_of_rank_le (hA : A.IsHermitian) {r : �
     exact hj.ne'
   omega
 
+open Finset in
+/-- **One-sided interlacing.** If `A - B` has at most `r` positive eigenvalues, counted with
+multiplicity, then `λ_{i+r}(A) ≤ λᵢ(B)`. The negative eigenvalues of `A - B` do not matter. -/
+theorem IsHermitian.eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le (hA : A.IsHermitian)
+    (hB : B.IsHermitian) {r : ℕ} (h : #{j | 0 < (hA.sub hB).eigenvalues₀ j} ≤ r)
+    {i k : Fin (Fintype.card ι)} (hk : (i : ℕ) + r ≤ k) :
+    hA.eigenvalues₀ k ≤ hB.eigenvalues₀ i := by
+  have hr : r < Fintype.card ι := by omega
+  have hC : (hA.sub hB).eigenvalues₀ ⟨r, hr⟩ ≤ 0 := not_lt.1 fun hpos ↦ h.not_gt
+    ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (hA.sub hB).eigenvalues₀_antitone).2 hpos)
+  rw [IsHermitian.eigenvalues₀_congr (add_sub_cancel B A).symm hA (hB.add (hA.sub hB))]
+  exact (hB.eigenvalues₀_add_le (hA.sub hB) hk).trans (add_le_of_nonpos_right hC)
+
+open Finset in
 /-- **Rank interlacing.** If `A - B` has rank at most `r`, then `λ_{i+r}(A) ≤ λᵢ(B)`: a
 Hermitian perturbation of rank at most `r` raises each sorted eigenvalue no higher than the one
 `r` places before it. -/
 theorem IsHermitian.eigenvalues₀_le_of_rank_sub_le (hA : A.IsHermitian)
     (hB : B.IsHermitian) {r : ℕ} (hrank : (A - B).rank ≤ r) {i k : Fin (Fintype.card ι)}
     (hk : (i : ℕ) + r ≤ k) : hA.eigenvalues₀ k ≤ hB.eigenvalues₀ i := by
-  obtain ⟨C, rfl⟩ : ∃ C, A = B + C := ⟨A - B, (add_sub_cancel B A).symm⟩
-  have hC : C.IsHermitian := by simpa using hA.sub hB
-  rw [add_sub_cancel_left] at hrank
-  have hr : r < Fintype.card ι := by omega
-  calc hA.eigenvalues₀ k
-      -- Both sides enumerate the eigenvalues of `B + C`; only the Hermitian proofs differ.
-      = (hB.add hC).eigenvalues₀ k := rfl
-    _ ≤ hB.eigenvalues₀ i + hC.eigenvalues₀ ⟨r, hr⟩ := hB.eigenvalues₀_add_le hC hk
-    _ ≤ hB.eigenvalues₀ i :=
-        add_le_of_nonpos_right (hC.eigenvalues₀_nonpos_of_rank_le hrank _ le_rfl)
+  rw [(hA.sub hB).rank_eq_card_non_zero_eigenvalues₀, Fintype.card_subtype] at hrank
+  exact hA.eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le hB
+    ((card_le_card (monotone_filter_right _ fun _ _ h ↦ h.ne')).trans hrank) hk
 
 open Finset in
 /-- **Rank perturbation of eigenvalue counts.** Passing from `B` to `A` increases the number of
@@ -939,49 +946,48 @@ theorem IsHermitian.abs_card_eigenvalues₀_le_sub_card_le_rank (hA : A.IsHermit
   rw [abs_le]
   constructor <;> omega
 
-section BoundedRank
+section InterlacingLimits
 
 open Filter Finset Topology
 
 variable {κ : Type*} {l : Filter κ} {n : κ → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
   {H B : ∀ k, Matrix (n k) (n k) 𝕜} (hH : ∀ k, (H k).IsHermitian) (hB : ∀ k, (B k).IsHermitian)
-  {r : ℕ} {μ : κ → ℝ}
+  {r d : ℕ} {μ : κ → ℝ}
   (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (n k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k)
+  (hd : ∀ᶠ k in l, #{j | 0 < ((hH k).sub (hB k)).eigenvalues₀ j} ≤ d)
 
-include hH hμ
+include hμ hd
 
-/-- **A lower bound for the eigenvalues of perturbations of bounded rank.** If eventually
-`B k - H k` has rank at most `d` and more than `r + d` eigenvalues of `H k` lie above `a`, then the
+/-- **A lower bound for the eigenvalues of perturbations.** If eventually `H k - B k` has at most
+`d` positive eigenvalues and more than `r + d` eigenvalues of `H k` lie above `a`, then the
 eigenvalue `μ k` with index `r` of `B k`, in decreasing order, eventually lies above `a`. Here `μ k`
 need only be this eigenvalue eventually. -/
-theorem eventually_lt_eigenvalues₀_of_rank_sub_le {d : ℕ}
-    (hrank : ∀ᶠ k in l, (B k - H k).rank ≤ d) {a : ℝ}
+theorem eventually_lt_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le {a : ℝ}
     (hbulk : ∀ᶠ k in l, r + d < #{j | a < (hH k).eigenvalues₀ j}) : ∀ᶠ k in l, a < μ k := by
-  filter_upwards [hμ, hrank, hbulk] with k ⟨hr, hμk⟩ hd hk
+  filter_upwards [hμ, hd, hbulk] with k ⟨hr, hμk⟩ hdk hk
   have hrd := hk.trans_le ((card_le_univ _).trans_eq (Fintype.card_fin _))
-  rw [← neg_sub, rank_neg] at hd
   exact ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r + d, hrd⟩)
     (hH k).eigenvalues₀_antitone).1 hk).trans_le
-      (((hH k).eigenvalues₀_le_of_rank_sub_le (hB k) hd le_rfl).trans_eq hμk)
+      (((hH k).eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le (hB k) hdk le_rfl).trans_eq hμk)
 
-/-- **The eigenvalues beyond the rank of a perturbation.** Let `d ≤ r`. Let the eigenvalues of the
-Hermitian matrices `H k` eventually lie below every `y > b`, and for every `y < b` let eventually
-more than `r + d` of them be greater than `y`. If the Hermitian matrices `B k` eventually differ
-from `H k` by a matrix of rank at most `d`, then the eigenvalue `μ k` with index `r` of `B k`, in
-decreasing order, tends to `b`. Here `μ k` need only be this eigenvalue eventually. -/
-theorem tendsto_eigenvalues₀_of_rank_sub_le {d : ℕ} (hdr : d ≤ r) {b : ℝ}
+/-- **Eigenvalues that a perturbation leaves at the edge.** Let the eigenvalues of the Hermitian
+matrices `H k` eventually lie below every `y > b`, and for every `y < b` let eventually more than
+`r + d` of them be greater than `y`. If eventually `B k - H k` has at most `r` and `H k - B k` at
+most `d` positive eigenvalues, then the eigenvalue `μ k` with index `r` of `B k`, in decreasing
+order, tends to `b`. Here `μ k` need only be this eigenvalue eventually. -/
+theorem tendsto_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le {b : ℝ}
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
     (hbulk : ∀ y, y < b → ∀ᶠ k in l, r + d < #{j | y < (hH k).eigenvalues₀ j})
-    (hrank : ∀ᶠ k in l, (B k - H k).rank ≤ d) : Tendsto μ l (𝓝 b) := by
-  refine tendsto_order.2 ⟨fun a ha ↦ eventually_lt_eigenvalues₀_of_rank_sub_le hH hB hμ hrank
-    (hbulk a ha), fun a ha ↦ ?_⟩
-  filter_upwards [hμ, hrank, hb a ha] with k ⟨hr, hμk⟩ hd hk
-  refine hμk.symm.trans_lt (((hB k).eigenvalues₀_le_of_rank_sub_le (hH k) hd
-    (i := ⟨0, r.zero_le.trans_lt hr⟩) ((Nat.zero_add d).trans_le hdr)).trans_lt ?_)
+    (hr : ∀ᶠ k in l, #{j | 0 < ((hB k).sub (hH k)).eigenvalues₀ j} ≤ r) : Tendsto μ l (𝓝 b) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ eventually_lt_eigenvalues₀_of_card_pos_eigenvalues₀_sub_le
+    hH hB hμ hd (hbulk a ha), fun a ha ↦ ?_⟩
+  filter_upwards [hμ, hr, hb a ha] with k ⟨hrk, hμk⟩ hk hak
+  refine hμk.symm.trans_lt (((hB k).eigenvalues₀_le_of_card_pos_eigenvalues₀_sub_le (hH k) hk
+    (i := ⟨0, r.zero_le.trans_lt hrk⟩) (Nat.zero_add r).le).trans_lt ?_)
   rw [← (hH k).eigenvalues_apply_equivOfCardEq]
-  exact hk _
+  exact hak _
 
-end BoundedRank
+end InterlacingLimits
 
 /-- Mathlib's eigenvalue family of a Hermitian matrix indexed by `Fin n` is a reindexing of its
 decreasing eigenvalues by a permutation of `Fin n`. -/
