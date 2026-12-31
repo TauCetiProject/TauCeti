@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Groupoid.Basic
+public import TauCeti.Geometry.Manifold.Groupoid.Open
 public import TauCeti.Topology.CategoryTheory.Groupoid.SourceConnected
 
 /-!
@@ -16,8 +16,9 @@ form an open subset of the arrow manifold
 (`TauCeti.IsLieGroupoid.isOpen_setOf_mem_sourceComponent`). So the source-connected component
 `TauCeti.sourceConnectedComponent`, the wide subgroupoid built from these components, is an open
 subgroupoid: the inclusion of its total arrows is an open embedding
-(`TauCeti.IsLieGroupoid.isOpenEmbedding_mapTotal_hom_sourceConnectedComponent`). This is what lets
-the component inherit the smooth structure of the ambient Lie groupoid.
+(`TauCeti.IsLieGroupoid.isOpenEmbedding_mapTotal_hom_sourceConnectedComponent`). Pulling back
+the object and arrow charts along the inclusion gives the component its Lie groupoid structure
+(`TauCeti.IsLieGroupoid.isLieGroupoid_sourceConnectedComponent`).
 
 The source map is a submersion, so near each unit the arrow manifold has open neighbourhoods
 meeting every source fibre in a preconnected set
@@ -82,5 +83,23 @@ theorem isOpenEmbedding_mapTotal_hom_sourceConnectedComponent :
   (sourceConnectedComponent C).isOpenEmbedding_mapTotal_hom <| by
     rw [setOf_mem_sourceConnectedComponent_arrows]
     exact isOpen_setOf_mem_sourceComponent I J C
+
+variable (C) in
+omit [IsTopologicalGroupoid C] in
+/-- The source-connected component is a Lie groupoid with the smooth structures induced by
+its inclusion on objects and total arrows. -/
+theorem isLieGroupoid_sourceConnectedComponent :
+    letI := isTopologicalGroupoid I J C
+    let h₀ := ((sourceConnectedComponent C).isHomeomorph_obj_hom_iff.mpr
+      (sourceConnectedComponent_isWide C)).isOpenEmbedding
+    let h₁ := isOpenEmbedding_mapTotal_hom_sourceConnectedComponent I J (C := C)
+    letI := h₀.isLocalHomeomorph.chartedSpaceComap (H := H)
+    letI := h₁.isLocalHomeomorph.chartedSpaceComap (H := H')
+    letI := h₀.isLocalHomeomorph.isManifold_chartedSpaceComap (I := I) (n := ∞)
+    letI := h₁.isLocalHomeomorph.isManifold_chartedSpaceComap (I := J) (n := ∞)
+    IsLieGroupoid I J (sourceConnectedComponent C).objs := by
+  let := isTopologicalGroupoid I J C
+  intro h₀ h₁
+  exact (sourceConnectedComponent C).hom.isLieGroupoid_of_isOpenEmbedding I J h₀ h₁
 
 end TauCeti.IsLieGroupoid
