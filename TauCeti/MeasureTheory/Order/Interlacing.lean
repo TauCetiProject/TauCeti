@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import TauCeti.Order.Fin.Interlacing
 
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+
 /-!
 # Measurability of strict interlacing
 
@@ -35,16 +37,13 @@ variable {α : Type*} [TopologicalSpace α] [Preorder α] [OrderClosedTopology �
 /-- The set of strictly interlacing pairs is measurable. -/
 theorem measurableSet_strictInterlacingPairs [SecondCountableTopology α] (n : ℕ) :
     MeasurableSet (strictInterlacingPairs α n) := by
-  have h {f g : (Fin n → α) × (Fin (n + 1) → α) → α} (hf : Continuous f) (hg : Continuous g) :
-      MeasurableSet {z | f z < g z} := by
-    simp only [lt_iff_le_not_ge]
-    exact (isClosed_le hf hg).measurableSet.inter (isClosed_le hg hf).measurableSet.compl
   have hset : strictInterlacingPairs α n =
       ⋂ i, {z | z.2 i.succ < z.1 i} ∩ {z | z.1 i < z.2 i.castSucc} := by
     ext z
     simp
   rw [hset]
-  exact .iInter fun i ↦ (h (by fun_prop) (by fun_prop)).inter (h (by fun_prop) (by fun_prop))
+  exact .iInter fun i ↦ (measurableSet_lt_of_preorder (by fun_prop) (by fun_prop)).inter
+    (measurableSet_lt_of_preorder (by fun_prop) (by fun_prop))
 
 /-- The tuples that a fixed `η` strictly interlaces in decreasing order form a measurable set. -/
 theorem measurableSet_setOf_strictInterlacing_right {n : ℕ} (η : Fin n → α) :
