@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
-import TauCeti.Topology.Algebra.Group.IdentityComponent
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Products
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
@@ -21,11 +20,11 @@ group. This inflation is injective, and it does not change the image. This file 
 homomorphisms are inflated from the absolute Galois group: they are those that are trivial on the
 identity component of `W_K`, since the absolute Galois group is the quotient by it.
 
-In particular the continuous homomorphisms with finite image are the same for both groups. For
-`GLₙ(ℂ)`, and for every other group without small subgroups, a continuous homomorphism from `W_K` is
-inflated from the absolute Galois group exactly when its image is finite: the norm quasicharacters
-`‖·‖ ^ s` with `s ≠ 0` are not inflated. If the target is totally disconnected, for instance
-`GLₙ(ℚ_ℓ)`, then every continuous homomorphism from `W_K` is inflated.
+In particular, for a `T₁` target, the continuous homomorphisms with finite image are the same for
+both groups. For `GLₙ(ℂ)`, and for every other group without small subgroups, a continuous
+homomorphism from `W_K` is inflated from the absolute Galois group exactly when its image is finite:
+the norm quasicharacters `‖·‖ ^ s` with `s ≠ 0` are not inflated. If the target is totally
+disconnected, for instance `GLₙ(ℚ_ℓ)`, then every continuous homomorphism from `W_K` is inflated.
 
 ## Main definitions
 
@@ -33,7 +32,7 @@ inflated from the absolute Galois group exactly when its image is finite: the no
   continuous homomorphisms from `Gal(Kˢ/K)` to `H` and those from `W_K` that are trivial on the
   identity component.
 * `TauCeti.ClassFieldTheory.globalWeilFiniteImageEquiv K H`: inflation, as an equivalence between
-  the continuous homomorphisms with finite image.
+  the continuous homomorphisms with finite image to a `T₁` monoid `H`.
 * `TauCeti.ClassFieldTheory.globalWeilTotallyDisconnectedEquiv K H`: inflation, as an equivalence
   between all continuous homomorphisms, for a totally disconnected target.
 
@@ -114,21 +113,16 @@ theorem exists_comp_globalWeilToAbsolute_eq_iff {φ : GlobalWeilGroup K →ₜ* 
 
 /-! ### Homomorphisms with finite image -/
 
-private theorem connectedComponentOfOne_le_ker_of_finite_range [T1Space H]
-    {φ : GlobalWeilGroup K →ₜ* H} (hφ : (Set.range φ).Finite) :
-    Subgroup.connectedComponentOfOne (GlobalWeilGroup K) ≤ (φ : GlobalWeilGroup K →* H).ker :=
-  Subgroup.connectedComponentOfOne_le_of_isOpen <|
-    MonoidHom.isOpen_ker_of_finite_range _ φ.continuous hφ
-
 variable (K H) in
 /-- **Continuous homomorphisms with finite image from the absolute Galois group and from the global
-Weil group are the same**: composition with `W_K → Gal(Kˢ/K)` is a bijection between them. -/
+Weil group to a** `T₁` **monoid** `H` **are the same**: composition with `W_K → Gal(Kˢ/K)` is a
+bijection between them. -/
 def globalWeilFiniteImageEquiv [T1Space H] :
     {ψ : AbsoluteGaloisGroup K →ₜ* H // (Set.range ψ).Finite} ≃
       {φ : GlobalWeilGroup K →ₜ* H // (Set.range φ).Finite} :=
   ((globalWeilInflationEquiv K H).subtypeEquiv fun ψ ↦ by
     rw [coe_globalWeilInflationEquiv_apply, range_comp_globalWeilToAbsolute]).trans <|
-    Equiv.subtypeSubtypeEquivSubtype connectedComponentOfOne_le_ker_of_finite_range
+    Equiv.subtypeSubtypeEquivSubtype fun {φ} ↦ φ.connectedComponentOfOne_le_ker_of_finite_range
 
 /-- The equivalence between homomorphisms with finite image is composition with
 `W_K → Gal(Kˢ/K)`. -/
@@ -158,7 +152,7 @@ theorem exists_comp_globalWeilToAbsolute_eq_iff_finite_range {H : Type*} [Group 
       (Set.range φ).Finite := by
   have := hH.t2Space
   refine ⟨?_, fun h ↦ exists_comp_globalWeilToAbsolute_eq_iff.2
-    (connectedComponentOfOne_le_ker_of_finite_range h)⟩
+    (φ.connectedComponentOfOne_le_ker_of_finite_range h)⟩
   rintro ⟨ψ, rfl⟩
   rw [range_comp_globalWeilToAbsolute]
   exact MonoidHom.finite_range_of_isOpen_ker _ (ψ.isOpen_ker_of_hasNoSmallSubgroups hH)

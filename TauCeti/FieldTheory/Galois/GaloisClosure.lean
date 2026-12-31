@@ -36,9 +36,9 @@ subextension.
 * `FiniteGaloisIntermediateField.le_normalClosure`: `L` lies in its normal closure.
 * `FiniteGaloisIntermediateField.normalClosure_le_iff`: the normal closure of `L` is the smallest
   finite Galois intermediate field containing `L`.
-* `FiniteGaloisIntermediateField.exists_val_comp_eq_and_nonempty_algHom`: for a finite extension
-  `L/k` embedded in a separably closed Galois extension of `k`, every finite separable extension of
-  `L` embeds in a finite Galois intermediate field containing `L`.
+* `AlgHom.exists_finiteGaloisIntermediateField_val_comp_eq_and_nonempty_algHom`: for a finite
+  extension `L/k` embedded in a separably closed Galois extension of `k`, every finite separable
+  extension of `L` embeds in a finite Galois intermediate field containing `L`.
 * `FiniteGaloisIntermediateField.exists_pow_ringExpChar_pow_mem`: in a normal extension, every
   element has a power `x ^ q ^ n`, `q` the exponential characteristic, in a finite Galois
   intermediate field.
@@ -87,8 +87,9 @@ theorem normalClosure_le_iff {M : FiniteGaloisIntermediateField k K} :
 /-- Let `K/k` be a Galois extension with `K` separably closed, let `L/k` be a finite extension with
 an embedding `ι : L → K`, and let `R/L` be a finite separable extension. Then some finite Galois
 intermediate field `M` contains `ι(L)` and an `L`-isomorphic copy of `R`. -/
-theorem exists_val_comp_eq_and_nonempty_algHom {k K L : Type*} [Field k] [Field K] [Algebra k K]
-    [IsGalois k K] [IsSepClosed K] [Field L] [Algebra k L] [FiniteDimensional k L] (ι : L →ₐ[k] K)
+theorem _root_.AlgHom.exists_finiteGaloisIntermediateField_val_comp_eq_and_nonempty_algHom
+    {k K L : Type*} [Field k] [Field K] [Algebra k K] [IsGalois k K] [IsSepClosed K] [Field L]
+    [Algebra k L] [FiniteDimensional k L] (ι : L →ₐ[k] K)
     (R : Type*) [Field R] [Algebra L R] [FiniteDimensional L R] [Algebra.IsSeparable L R] :
     ∃ (M : FiniteGaloisIntermediateField k K) (j : L →ₐ[k] M),
       M.toIntermediateField.val.comp j = ι ∧

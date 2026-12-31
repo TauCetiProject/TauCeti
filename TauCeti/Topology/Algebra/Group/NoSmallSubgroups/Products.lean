@@ -88,10 +88,10 @@ theorem hasNoSmallSubgroups_multiplicative_of_normedSpace (E : Type*) [NormedAdd
     (hasNoSmallAddSubgroups_of_normedAddCommGroup E)
 
 open scoped Matrix.Norms.Operator in
-/-- The general linear group over a commutative normed ring with integer norm homogeneity, such as
+/-- The general linear group over a normed ring with integer norm homogeneity, such as
 `ℝ` or `ℂ`, has no small subgroups. -/
 theorem hasNoSmallSubgroups_generalLinearGroup (n A : Type*) [Fintype n] [DecidableEq n]
-    [NormedCommRing A] [NormSMulClass ℤ A] :
+    [NormedRing A] [NormSMulClass ℤ A] :
     HasNoSmallSubgroups (Matrix.GeneralLinearGroup n A) :=
   hasNoSmallSubgroups_units (Matrix n n A)
 

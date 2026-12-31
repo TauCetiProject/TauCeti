@@ -170,17 +170,19 @@ theorem exists_finiteGalois_normGroup_le_powerSubgroup {n : ℕ} (hn : (n : K) �
     rw [← map_natCast (algebraMap K E)]
     exact (map_ne_zero _).2 hn
   obtain ⟨W, -, hW⟩ := exists_abelianLayer_localNormSubgroup_eq_of_powerSubgroup_le hE le_rfl
-  let φ : classField E W →ₐ[E] Ω := IsSepClosed.lift
-  have : FiniteDimensional E φ.fieldRange := φ.toLinearMap.finiteDimensional_range
-  let M : IntermediateField K Ω := φ.fieldRange.restrictScalars K
-  have : FiniteDimensional K M := .trans K E φ.fieldRange
-  have hEM : E ≤ M := fun x hx => φ.fieldRange.algebraMap_mem ⟨x, hx⟩
-  have hM := FiniteGaloisIntermediateField.le_normalClosure K M
-  have hφ : φ.fieldRange ≤ extendScalars (hEM.trans hM) := fun _ hx =>
-    (mem_extendScalars _).2 (hM ((mem_restrictScalars K).2 hx))
-  refine ⟨.normalClosure K M, hEM.trans hM, ?_⟩
+  obtain ⟨L, j, hj, ⟨f⟩⟩ :=
+    E.val.exists_finiteGaloisIntermediateField_val_comp_eq_and_nonempty_algHom (classField E W)
+  have hjx (x : E) : (j x : Ω) = x := by simpa using DFunLike.congr_fun hj x
+  have h : E ≤ L.toIntermediateField := fun x hx ↦ by
+    simpa only [hjx] using (j ⟨x, hx⟩).property
+  let _ := j.toRingHom.toAlgebra
+  -- By `hj` the `E`-algebra structure on `L` given by `j` is the one of `extendScalars h`.
+  let g : classField E W →ₐ[E] extendScalars h :=
+    { f.toRingHom with commutes' := fun x ↦ Subtype.ext <|
+        (congrArg Subtype.val (f.commutes x)).trans (hjx x) }
+  refine ⟨L, h, ?_⟩
   rw [← hW, localNormSubgroup_def]
-  exact ((inclusion hφ).comp φ.rangeRestrict).normGroup_le_normGroup
+  exact g.normGroup_le_normGroup
 
 /-- **Local existence in characteristic zero.** For a nonarchimedean local field `K` of
 characteristic zero, in particular a finite extension of `ℚ_p`, every subgroup of finite index of

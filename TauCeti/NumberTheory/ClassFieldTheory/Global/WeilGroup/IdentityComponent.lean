@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
-public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.KrullTopology
@@ -79,7 +78,7 @@ private theorem exists_inl_eq_globalWeilToRelative (ι : L →ₐ[K] SeparableCl
 
 /-- An element of `W_K` with trivial image in the absolute Galois group maps to the identity
 component of `C_L` in `W_{L/K}`, for every finite Galois extension `L/K`. -/
-theorem exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRelative
+theorem _root_.AlgHom.exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRelative
     (ι : L →ₐ[K] SeparableClosure K) {w : GlobalWeilGroup K} (hw : globalWeilToAbsolute K w = 1) :
     ∃ c ∈ Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 L) L),
       (relativeGlobalWeilExtension K L).inl c = ι.globalWeilToRelative w := by
@@ -89,7 +88,7 @@ theorem exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRelative
   intro 𝔪
   -- The class `c` is a norm from a finite Galois extension `M/K` containing the ray class field.
   obtain ⟨M, j, rfl, ⟨f⟩⟩ :=
-    FiniteGaloisIntermediateField.exists_val_comp_eq_and_nonempty_algHom ι (rayClassField 𝔪)
+    ι.exists_finiteGaloisIntermediateField_val_comp_eq_and_nonempty_algHom (rayClassField 𝔪)
   let _ := j.toRingHom.toAlgebra
   obtain ⟨d, hd⟩ := exists_inl_eq_globalWeilToRelative M.toIntermediateField.val hw
   have hb :=
@@ -116,8 +115,8 @@ theorem ker_globalWeilToAbsolute :
   obtain ⟨L, hL⟩ := exists_ker_globalWeilToRelative_subset K U.mem_nhds_one
   let p : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L :=
     L.toIntermediateField.val.globalWeilToRelative
-  obtain ⟨c, hc, hcw⟩ := exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRelative
-    L.toIntermediateField.val hw
+  obtain ⟨c, hc, hcw⟩ :=
+    L.toIntermediateField.val.exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRelative hw
   have hopen : IsOpen (U.toSubgroup.map p : Set (RelativeGlobalWeilGroup K L)) :=
     (AlgHom.isOpenQuotientMap_globalWeilToRelative _).isOpenMap _ U.isOpen
   obtain ⟨u, hu, huw⟩ := Subgroup.connectedComponentOfOne_le_of_isOpen hopen

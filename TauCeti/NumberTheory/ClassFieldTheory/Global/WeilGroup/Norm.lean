@@ -302,6 +302,15 @@ theorem relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field
       relativeGlobalWeilNormPow K M s w :=
   Units.ext <| by simp
 
+/-- **The transition maps along embeddings** `L → M` **preserve the norm quasicharacters.** -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field M]
+    [NumberField M] [Algebra K M] [IsGalois K M] (j : L →ₐ[K] M) (s : ℂ)
+    (w : RelativeGlobalWeilGroup K M) :
+    relativeGlobalWeilNormPow K L s (j.relativeGlobalWeilTransition w) =
+      relativeGlobalWeilNormPow K M s w :=
+  Units.ext <| by simp
+
 variable (K L) in
 /-- The norm quasicharacter with exponent `0` is trivial. -/
 @[simp]
