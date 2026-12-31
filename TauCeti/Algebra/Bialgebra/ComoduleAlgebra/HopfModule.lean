@@ -63,9 +63,10 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 * `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
   comodule is a relative Hopf module.
 * `TauCeti.IsRelativeHopfModule.of_surjective`,
-  `TauCeti.IsRelativeHopfModule.of_injective_rTensor`: a comodule with an action of `A` is a relative Hopf module if it is the target of an equivariant
-  surjection from one, or the source of an equivariant map into one that stays injective after the
-  tensor product with `H`. For flat `H`, the latter holds for every equivariant injection.
+  `TauCeti.IsRelativeHopfModule.of_injective_rTensor`: a comodule with an action of `A` is a
+  relative Hopf module if it is the target of an equivariant surjection from one, or the source of
+  an equivariant map into one that stays injective after the tensor product with `H`. For flat
+  `H`, the latter holds for every equivariant injection.
 * `TauCeti.IsRelativeHopfModule.of_coact_algebraMap`: a comodule algebra `B` over `A` is a relative
   Hopf module over `A` if `algebraMap A B` commutes with the coactions.
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_restrictScalars`: restriction of scalars
@@ -217,8 +218,8 @@ theorem of_surjective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [I
 /-- An `A`-module with a comodule structure is a relative Hopf module if an `A`-linear map from it
 to a relative Hopf module commutes with the coactions and is injective after the tensor product with
 `H`. If `H` is flat, it is enough that the map is injective. -/
-theorem of_injective_rTensor {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [IsScalarTower R A P]
-    [Comodule R H P] (f : P →ₗ[A] N)
+theorem of_injective_rTensor {P : Type*} [AddCommMonoid P] [Module R P] [Module A P]
+    [IsScalarTower R A P] [Comodule R H P] (f : P →ₗ[A] N)
     (hf : Function.Injective ((f.restrictScalars R).rTensor H))
     (hc : ∀ x, Comodule.coact (R := R) (C := H) (f x) =
       (f.restrictScalars R).rTensor H (Comodule.coact x)) :
