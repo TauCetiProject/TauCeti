@@ -543,7 +543,7 @@ theorem IsRegularOfDegree.maxEdgeDegreeSum_eq [Nonempty V] {d : ℕ}
 
 end MaxEdgeDegreeSum
 
-/-- Every edge contributes at most twice the maximum degree. -/
+/-- `maxEdgeDegreeSum` is at most twice the maximum degree. -/
 theorem maxEdgeDegreeSum_le_two_mul_maxDegree {V : Type*} (G : SimpleGraph V) [Fintype V]
     [DecidableRel G.Adj] : G.maxEdgeDegreeSum ≤ 2 * G.maxDegree := by
   rw [two_mul]
