@@ -163,16 +163,13 @@ theorem isRiemannForm_lineBundleForm_of_isAmple (h : IsUniformization e)
     (hN : (LineBundleClass.mk N).IsAmple) :
     (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL N.obj) := by
   have : IsCommMonObj A := isCommMonObj_of_isProper_of_geometricallyIntegral A
-  have : IsIso ι[A].left := (Over.forget _).map_isIso ι[A]
   -- `P = N ⊗ [-1]^* N` is ample and symmetric.
   let P : InvertibleSheaf A.left :=
     InvertibleSheaf.tensorProduct N ((InvertibleSheaf.pullback ι[A].left).obj N)
   have hP : LineBundleClass.mk P =
       LineBundleClass.mk N * LineBundleClass.pullback ι[A].left (LineBundleClass.mk N) := by
     rw [LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk]
-  have hample : (LineBundleClass.mk P).IsAmple := by
-    rw [hP]
-    exact hN.mul ((LineBundleClass.isAmple_pullback_iff_of_isIso _ _).2 hN)
+  have hample : (LineBundleClass.mk P).IsAmple := hP ▸ hN.mul_pullback (f := ι[A].left) hN
   have hsym : LineBundleClass.pullback ι[A].left (LineBundleClass.mk P) =
       LineBundleClass.mk P := by
     rw [hP, LineBundleClass.pullback_inv_left_mul_pullback_inv_left]
