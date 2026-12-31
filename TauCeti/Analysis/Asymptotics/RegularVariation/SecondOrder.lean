@@ -120,7 +120,7 @@ structure IsSignedNull (A : ℝ → ℝ) : Prop where
   eventually_signed : (∀ᶠ t in atTop, 0 < A t) ∨ ∀ᶠ t in atTop, A t < 0
 
 /-- A signed null auxiliary is eventually nonzero. -/
-theorem IsSignedNull.eventually_ne_zero {A : ℝ → ℝ} (h : IsSignedNull A) :
+private theorem IsSignedNull.eventually_ne_zero {A : ℝ → ℝ} (h : IsSignedNull A) :
     ∀ᶠ t in atTop, A t ≠ 0 :=
   h.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
     (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)
