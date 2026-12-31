@@ -31,8 +31,8 @@ vector field, in applications the score `∇p / p` of a probability density `p`.
 gradient of `k` in `y`; `TauCeti.kernelMixedDivergence_eq_sum` is the sum over an orthonormal basis.
 
 If `k` is positive semidefinite and `C²`, with feature map `Φ`, then `k_b` is the kernel of the
-features `ξᵢ x = ⟪b x, eᵢ⟫ • Φ x + ∂ᵢ Φ x` (`TauCeti.steinKernel_eq_sum_inner`). So it is positive
-semidefinite (`Matrix.PosSemidef.steinKernel`), and on the diagonal it is at most
+features `ξᵢ x = ⟪b x, eᵢ⟫ • Φ x + ∂ᵢ Φ x` (`Matrix.PosSemidef.steinKernel_eq_sum_inner`). So it is
+positive semidefinite (`Matrix.PosSemidef.steinKernel`), and on the diagonal it is at most
 `2 (‖b x‖² k(x, x) + m(x))`, where `m(x)` is the mixed divergence at `(x, x)`
 (`Matrix.PosSemidef.steinKernel_self_le`).
 
@@ -128,12 +128,21 @@ theorem continuous_steinKernel (hkc : ContDiff ℝ 2 (uncurry k)) (hb : Continuo
   simp only [steinKernel_def]
   fun_prop
 
+end TauCeti
+
+namespace Matrix.PosSemidef
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {k : E → E → ℝ}
+
 /-- **The Stein kernel as a sum of Gram kernels.** For a positive semidefinite `C²` kernel with the
 feature map `Φ` and an orthonormal basis `e`, the Stein kernel is the sum over `i` of the kernels
 with the features `⟪b x, e i⟫ • Φ x + ∂ᵢ Φ x`. -/
 theorem steinKernel_eq_sum_inner (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
     {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ E) (b : E → E) (x y : E) :
-    steinKernel k b x y = ∑ i,
+    TauCeti.steinKernel k b x y = ∑ i,
       ⟪⟪b x, e i⟫ • hk.kolmogorovFeature x + lineDeriv ℝ hk.kolmogorovFeature x (e i),
         ⟪b y, e i⟫ • hk.kolmogorovFeature y + lineDeriv ℝ hk.kolmogorovFeature y (e i)⟫ := by
   have hsymm (x y : E) : k x y = k y x := by simpa using hk.isHermitian.apply y x
@@ -157,15 +166,6 @@ theorem steinKernel_eq_sum_inner (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 
   simp only [h₂]
   ring
 
-end TauCeti
-
-namespace Matrix.PosSemidef
-
-open TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {k : E → E → ℝ}
-
 /-- **The Stein kernel is positive semidefinite**, for a positive semidefinite `C²` kernel and any
 vector field. -/
 protected theorem steinKernel (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (uncurry k))
@@ -174,7 +174,7 @@ protected theorem steinKernel (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (
   have h : TauCeti.steinKernel k b = ∑ i, Matrix.gram ℝ fun x ↦
       ⟪b x, e i⟫ • hk.kolmogorovFeature x + lineDeriv ℝ hk.kolmogorovFeature x (e i) := by
     ext x y
-    simp [steinKernel_eq_sum_inner hk hkc e, Matrix.sum_apply]
+    simp [hk.steinKernel_eq_sum_inner hkc e, Matrix.sum_apply]
   rw [h]
   exact Matrix.posSemidef_sum _ fun i _ ↦ Matrix.posSemidef_gram ℝ _
 
@@ -211,7 +211,7 @@ theorem steinKernel_self_le (hk : Matrix.PosSemidef k) (hkc : ContDiff ℝ 2 (un
     TauCeti.steinKernel k b x x ≤ 2 * (‖b x‖ ^ 2 * k x x + kernelMixedDivergence k x x) := by
   set e := stdOrthonormalBasis ℝ E
   have hkx : ‖hk.kolmogorovFeature x‖ ^ 2 = k x x := by simp
-  rw [steinKernel_eq_sum_inner hk hkc e, hk.kernelMixedDivergence_self hkc e,
+  rw [hk.steinKernel_eq_sum_inner hkc e, hk.kernelMixedDivergence_self hkc e,
     ← e.sum_sq_norm_inner_left (b x), Finset.sum_mul, ← Finset.sum_add_distrib, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [real_inner_self_eq_norm_sq, ← hkx, ← mul_pow, ← norm_smul]

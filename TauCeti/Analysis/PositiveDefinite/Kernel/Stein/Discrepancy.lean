@@ -161,7 +161,7 @@ theorem aestronglyMeasurable_kolmogorovFeature_steinKernel (hk : Matrix.PosSemid
     AEStronglyMeasurable (hk.steinKernel hkc b).kolmogorovFeature μ := by
   set e := stdOrthonormalBasis ℝ E
   refine (hk.steinKernel hkc b).aestronglyMeasurable_kolmogorovFeature_of_sum_inner
-    (fun x y ↦ (steinKernel_eq_sum_inner hk hkc e b x y).symm) fun i ↦ ?_
+    (fun x y ↦ (hk.steinKernel_eq_sum_inner hkc e b x y).symm) fun i ↦ ?_
   exact ((hb.inner (𝕜 := ℝ) aestronglyMeasurable_const).smul
     (hk.continuous_kolmogorovFeature hkc.continuous).aestronglyMeasurable).add
       (hk.continuous_lineDeriv_kolmogorovFeature hkc (e i)).aestronglyMeasurable
