@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Matching
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching.SimpleGraph
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Union
 import TauCeti.GroupTheory.Perm.SwapFactors
 
@@ -215,7 +215,9 @@ theorem two_mul_circleCount_le [Finite α] (D E : PerfectMatching α) :
 /-- There are exactly half as many circles as points only when the two matchings agree. -/
 theorem two_mul_circleCount_eq_card_iff [Finite α] :
     2 * circleCount D E = Nat.card α ↔ D = E := by
-  rw [two_mul_circleCount, orbitCount_eq_card_iff, mul_eq_one_iff_eq_inv]
+  have hone : orbitCount (D.val * E.val) = Nat.card α ↔ D.val * E.val = 1 :=
+    ⟨fun h ↦ by_contra fun h' ↦ (orbitCount_lt_card_of_ne_one h').ne h, fun h ↦ h ▸ orbitCount_one⟩
+  rw [two_mul_circleCount, hone, mul_eq_one_iff_eq_inv]
   refine ⟨fun h ↦ ext fun a ↦ ?_, fun h ↦ ?_⟩
   · rw [h, Perm.inv_def, symm_apply_eq, E.apply_apply]
   · subst h
@@ -347,33 +349,15 @@ private theorem apply_ne_of_circleGraph_adj {z : α} (hne : D.val y ≠ E.val y)
   · rw [E.apply_apply] at hz
     exact hne (D.apply_eq_of_apply_eq hz)
 
-/-- The graph of the arcs of `D`, of which `D` is a perfect matching in Mathlib's sense. -/
-private def arcGraph (D : PerfectMatching α) : SimpleGraph α :=
-  SimpleGraph.fromRel fun y z ↦ D.val y = z
-
-private theorem arcGraph_adj {z : α} : (arcGraph D).Adj y z ↔ z = D.val y := by
-  rw [arcGraph, SimpleGraph.fromRel_adj]
-  constructor
-  · rintro ⟨-, h | h⟩
-    · exact h.symm
-    · exact (D.apply_eq_of_apply_eq h).symm
-  · rintro rfl
-    exact ⟨(D.apply_ne y).symm, .inl rfl⟩
-
-private theorem isPerfectMatching_arcGraph : (⊤ : (arcGraph D).Subgraph).IsPerfectMatching :=
-  SimpleGraph.Subgraph.isPerfectMatching_iff.2 fun y ↦
-    ⟨D.val y, SimpleGraph.Subgraph.top_adj.2 (arcGraph_adj.2 rfl),
-      fun _ h ↦ arcGraph_adj.1 (SimpleGraph.Subgraph.top_adj.1 h)⟩
-
 /-- The circle graph with the common arcs of `D` and `E` deleted: the symmetric difference of the
 graphs of their arcs. -/
 private def noncommonGraph (D E : PerfectMatching α) : SimpleGraph α :=
-  symmDiff (arcGraph D) (arcGraph E)
+  symmDiff D.toSimpleGraph E.toSimpleGraph
 
 private theorem noncommonGraph_adj {z : α} :
     (noncommonGraph D E).Adj y z ↔ D.val y ≠ E.val y ∧ (circleGraph D E).Adj y z := by
   rw [noncommonGraph, symmDiff_def, SimpleGraph.sup_adj, SimpleGraph.sdiff_adj,
-    SimpleGraph.sdiff_adj, arcGraph_adj, arcGraph_adj, circleGraph_adj]
+    SimpleGraph.sdiff_adj, toSimpleGraph_adj, toSimpleGraph_adj, circleGraph_adj]
   constructor
   · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩)
     · exact ⟨h, .inl rfl⟩
@@ -388,7 +372,7 @@ private theorem noncommonGraph_le : noncommonGraph D E ≤ circleGraph D E :=
 /-- Deleting the common arcs leaves a union of disjoint cycles, by Mathlib's theorem on the
 symmetric difference of two perfect matchings. -/
 private theorem isCycles_noncommonGraph : (noncommonGraph D E).IsCycles :=
-  (isPerfectMatching_arcGraph (D := D)).symmDiff_isCycles (isPerfectMatching_arcGraph (D := E))
+  D.isPerfectMatching_top_toSimpleGraph.symmDiff_isCycles E.isPerfectMatching_top_toSimpleGraph
 
 /-- Starting from a point whose two partners differ, the circle graph and the graph without the
 common arcs reach the same points. -/

@@ -233,15 +233,6 @@ theorem _root_.Equiv.Perm.orbitCount_le_card [Finite α] (σ : Equiv.Perm α) :
     orbitCount σ ≤ Nat.card α :=
   Nat.card_le_card_of_surjective (Quotient.mk (SameCycle.setoid σ)) Quotient.mk_surjective
 
-/-- A permutation of a finite type has as many orbits as there are points only when it is the
-identity: then every orbit is a single point. -/
-theorem _root_.Equiv.Perm.orbitCount_eq_card_iff [Finite α] {σ : Equiv.Perm α} :
-    orbitCount σ = Nat.card α ↔ σ = 1 := by
-  refine ⟨fun h ↦ Equiv.ext fun x ↦ ?_, fun h ↦ h ▸ orbitCount_one⟩
-  have hinj := (Quotient.mk_surjective (s := SameCycle.setoid σ)).bijective_of_nat_card_le
-    h.symm.le
-  exact hinj.1 (Quotient.sound (SameCycle.refl σ x).apply_left)
-
 /-- A permutation of a finite nonempty type has a positive number of orbits. -/
 theorem _root_.Equiv.Perm.orbitCount_pos [Finite α] [Nonempty α] (σ : Equiv.Perm α) :
     0 < orbitCount σ := by
@@ -410,20 +401,17 @@ omit [DecidableEq α] in
 theorem _root_.Equiv.Perm.orbitCount_add_orbitCount_modEq (σ τ : Equiv.Perm α) :
     orbitCount σ + orbitCount τ ≡ Fintype.card α + orbitCount (σ * τ) [MOD 2] := by
   classical
-  have hs : (sign σ : ℤ) * sign σ = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-  have ht : (sign τ : ℤ) * sign τ = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-  have hn : (-1 : ℤ) ^ Fintype.card α * (-1) ^ Fintype.card α = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-  have h :
-      (-1 : ℤ) ^ (orbitCount σ + orbitCount τ + (Fintype.card α + orbitCount (σ * τ))) = 1 := by
-    rw [pow_add, pow_add, pow_add, ← σ.neg_one_pow_card_mul_sign, ← τ.neg_one_pow_card_mul_sign,
-      ← (σ * τ).neg_one_pow_card_mul_sign, sign_mul, Units.val_mul, Int.cast_id, Int.cast_id,
-      Int.cast_mul, Int.cast_id, Int.cast_id]
-    -- Regroup into the three squares `((-1) ^ |α|) ^ 2`, `(sign σ) ^ 2` and `(sign τ) ^ 2`.
-    rw [show ∀ m s t : ℤ,
-        m * s * (m * t) * (m * (m * (s * t))) = m * m * (m * m) * (s * s) * (t * t)
-      from fun _ _ _ ↦ by ac_rfl, hn, hs, ht, one_mul, one_mul, one_mul]
-  rw [neg_one_pow_eq_one_iff_even (by decide), Nat.even_iff] at h
+  -- Multiply `(-1) ^ |α| * sign = (-1) ^ orbitCount` for `σ` and `τ`, using `sign_mul`.
+  have h : (-1 : ℤ) ^ (orbitCount σ + orbitCount τ) =
+      (-1) ^ (Fintype.card α + orbitCount (σ * τ)) := by
+    rw [pow_add, pow_add, ← σ.neg_one_pow_card_mul_sign, ← τ.neg_one_pow_card_mul_sign,
+      ← (σ * τ).neg_one_pow_card_mul_sign, sign_mul, Units.val_mul]
+    push_cast
+    ring
+  have he : Even (orbitCount σ + orbitCount τ + (Fintype.card α + orbitCount (σ * τ))) := by
+    rw [← neg_one_pow_eq_one_iff_even (R := ℤ) (by decide), pow_add, h, ← pow_add, ← two_mul,
+      pow_mul, neg_one_sq, one_pow]
+  rw [Nat.even_iff] at he
   unfold Nat.ModEq
   omega
 
