@@ -30,6 +30,8 @@ alone does not imply infiniteness for general coded trees.
   length `k : N`.
 * `TauCeti.SecondOrder.CodedSet.IsFinitelyBranchingTree`: coded trees whose nodes have bounded
   immediate child labels.
+* `TauCeti.SecondOrder.CodedSet.IsExtendable`: nodes with extensions of unbounded length,
+  the candidates for prefixes of an infinite path.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath`: coded total sequences whose finite prefixes all lie
   in a tree.
 * `TauCeti.SecondOrder.CodedSet.IsBinaryTree`, `IsInfiniteBinaryTree`, and `IsPath`: binary
@@ -268,7 +270,93 @@ theorem IsPath.isInfiniteBinaryTree {f T : CodedSet M} (hT : T.IsBinaryTree) (hf
     exact ⟨s, hs, (L2.isBinarySeqCode_def s k).mpr
       ⟨hsk, fun i j hi hat => hf.2 i j ((hagree i j hi).mpr hat)⟩⟩⟩
 
+/-- A set of pairs is a path precisely when it agrees with a node at every length.
+Agreement at length `i + 1` already forces totality and functionality at `i`. -/
+theorem isNatPath_iff_pair_and_prefixes (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {f T : CodedSet M} :
+    f.IsNatPath T ↔ (∀ p ∈ f, ∃ i j : N, p = L2.pair i j) ∧
+      ∀ k : N, ∃ s ∈ T, L2.IsSeqCode s k ∧
+        ∀ i j : N, L2.lt i k → (L2.pair i j ∈ f ↔ L2.SeqAt s i j) := by
+  rw [isNatPath_def, isNatSeq_def]
+  refine ⟨fun h => ⟨h.1.1, h.2⟩, fun ⟨hp, h⟩ => ⟨⟨hp, fun i => ?_⟩, h⟩⟩
+  obtain ⟨s, _, hs, ha⟩ := h (L2.add i L2.one)
+  exact (existsUnique_congr fun j => ha i j (L2.lt_add_one hB i)).mpr
+    (hs.existsUnique_seqAt hB hI (L2.lt_add_one hB i))
+
 end Properties
+
+section Extendable
+
+variable {N : Type w} [L2.Structure N] {M : Model N} {T : CodedSet M}
+
+/-- A node is extendable if it has extensions in the tree of arbitrarily large internal length.
+This is the internal analogue of `TauCeti.SecondOrderArithmetic.IsExtendable` for lists.
+Using unbounded lengths lets us split at a binary fork without first coding truncations. -/
+def IsExtendable (T : CodedSet M) (s : N) : Prop :=
+  ∀ k : N, ∃ t ∈ T, ∃ m : N, L2.lt k m ∧ L2.IsSeqCode t m ∧ L2.IsSeqPrefix s t
+
+theorem isExtendable_iff (T : CodedSet M) (s : N) :
+    T.IsExtendable s ↔
+      ∀ k : N, ∃ t ∈ T, ∃ m : N, L2.lt k m ∧ L2.IsSeqCode t m ∧ L2.IsSeqPrefix s t :=
+  (Iff.rfl)
+
+/-- Downward closure puts every extendable node in the tree. -/
+theorem IsExtendable.mem (hT : T.IsNatTree) {s : N} (hs : T.IsExtendable s) : s ∈ T := by
+  obtain ⟨t, ht, _, _, _, hp⟩ := hs L2.zero
+  exact hT.mem_of_isSeqPrefix ht hp
+
+/-- The root of an infinite coded tree is extendable. -/
+theorem IsInfiniteNatTree.isExtendable_zero (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hT : T.IsInfiniteNatTree) : T.IsExtendable L2.zero := by
+  intro k
+  obtain ⟨t, ht, htm⟩ := hT.exists_mem_isSeqCode (L2.add k L2.one)
+  exact ⟨t, ht, _, L2.lt_add_one hB k, htm, L2.isSeqPrefix_zero_of_isSeqCode hB hI htm⟩
+
+/-- Every node on a coded path is extendable. -/
+theorem IsNatPath.isExtendable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {f : CodedSet M} (hf : f.IsNatPath T) {s n : N} (hn : L2.IsSeqCode s n)
+    (ha : ∀ i j : N, L2.lt i n → (L2.pair i j ∈ f ↔ L2.SeqAt s i j)) :
+    T.IsExtendable s := by
+  intro k
+  let m := L2.add (L2.add n k) L2.one
+  have hnm : L2.le n m := L2.le_of_lt ((L2.lt_add_one_iff hB).mpr (L2.le_add_right hB hI n k))
+  obtain ⟨t, ht, htm, hb⟩ := hf.2 m
+  exact ⟨t, ht, m, (L2.lt_add_one_iff hB).mpr (L2.le_add_left hB hI n k), htm,
+    (L2.isSeqPrefix_def s t).mpr ⟨n, m, hn, htm, hnm, fun i j hi =>
+      (ha i j hi).symm.trans (hb i j (L2.lt_of_lt_of_le hB hI hi hnm))⟩⟩
+
+/-- In a binary tree at least one of the two children of an extendable node is extendable.
+The two children are supplied as sequence codes, without assuming either lies in the tree. -/
+theorem IsBinaryTree.isExtendable_or (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    (hT : T.IsBinaryTree) {s n u v : N} (hs : T.IsExtendable s)
+    (hu : L2.ExtendsSeq s n L2.zero u) (hv : L2.ExtendsSeq s n L2.one v) :
+    T.IsExtendable u ∨ T.IsExtendable v := by
+  by_contra! h
+  obtain ⟨a, ha⟩ := not_forall.mp ((isExtendable_iff T u).not.mp h.1)
+  obtain ⟨b, hb⟩ := not_forall.mp ((isExtendable_iff T v).not.mp h.2)
+  -- Take a single extension beyond the fork and both proposed height bounds.
+  obtain ⟨t, ht, m, hm, htm, hp⟩ := hs (L2.add n (L2.add a b))
+  have hnm := L2.lt_of_le_of_lt hB hI (L2.le_add_right hB hI _ _) hm
+  have hab := L2.lt_of_le_of_lt hB hI (L2.le_add_left hB hI _ _) hm
+  have hsn := ((L2.extendsSeq_def _ _ _ _).mp hu).1
+  have agree := ((L2.isSeqPrefix_iff_of_isSeqCode hB hI hsn htm).mp hp).2
+  have child : ∀ {x j}, L2.ExtendsSeq s n j x → L2.SeqAt t n j → L2.IsSeqPrefix x t := by
+    intro x j hx hj
+    rw [L2.extendsSeq_def] at hx
+    rw [L2.isSeqPrefix_iff_of_isSeqCode hB hI hx.2.1 htm]
+    refine ⟨(L2.add_one_le_iff hB hI).mpr hnm, fun i y hi => ?_⟩
+    rcases (L2.le_def i n).mp ((L2.lt_add_one_iff hB).mp hi) with hlt | rfl
+    · exact (hx.2.2.1 i y hlt).symm.trans (agree i y hlt)
+    · exact ⟨fun hy => (hx.2.1.eq_of_seqAt hB hI hy hx.2.2.2).symm ▸ hj,
+        fun hy => (htm.eq_of_seqAt hB hI hy hj).symm ▸ hx.2.2.2⟩
+  obtain ⟨l, hl⟩ := hT.exists_isBinarySeqCode ht
+  obtain rfl := hl.isSeqCode.unique_length hB hI htm
+  obtain ⟨j, hj, -⟩ := htm.existsUnique_seqAt hB hI hnm
+  rcases ((L2.isBinarySeqCode_def _ _).mp hl).2 n j hnm hj with rfl | rfl
+  · exact ha ⟨t, ht, _, L2.lt_of_le_of_lt hB hI (L2.le_add_right hB hI a b) hab, htm, child hu hj⟩
+  · exact hb ⟨t, ht, _, L2.lt_of_le_of_lt hB hI (L2.le_add_left hB hI a b) hab, htm, child hv hj⟩
+
+end Extendable
 
 section Witnesses
 
