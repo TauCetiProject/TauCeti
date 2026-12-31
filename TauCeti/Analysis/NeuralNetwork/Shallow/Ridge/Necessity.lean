@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.RidgeFunction
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.MvPolynomial.Homogeneous.Vanishing
-public import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Plane
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -17,6 +16,7 @@ import Mathlib.Analysis.Distribution.Distribution
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.IntegrationByParts
+import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Plane
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
 import TauCeti.RingTheory.MvPolynomial.Polarization
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
