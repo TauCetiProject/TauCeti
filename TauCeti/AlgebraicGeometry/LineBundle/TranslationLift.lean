@@ -78,8 +78,8 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S} [GrpObj G]
 
-/-- **The pairing with the identity point.** For a class `c` on a group scheme `G` over `S` and an
-`S`-point `z`, with translation `t_z` and structure morphism `π`,
+/-- **The pairing with the universal point.** For a class `c` on a group scheme `G` over `S` and an
+`S`-point `z`, with translation `t_z`, structure morphism `π` and universal point `id : G ⟶ G`,
 `⟨z, id⟩_c = t_z^*c · c⁻¹ · π^*((z^*c)⁻¹ · 1^*c)`. -/
 theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) ⟶ G) :
     pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ *
@@ -88,14 +88,15 @@ theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) 
   simp only [Over.comp_left, Over.id_left, pullback_id, pullback_mul, pullback_inv, pullback_comp]
   ac_rfl
 
-/-- When `z^*c = 1^*c`, the pairing of `c` with the identity point is `⟨z, id⟩_c = t_z^*c · c⁻¹`. -/
+/-- When `z^*c = 1^*c`, the pairing of `z` with the universal point `id : G ⟶ G` is
+`⟨z, id⟩_c = t_z^*c · c⁻¹`. -/
 theorem pairing_toUnit_comp_id_of_pullback_eq {c : LineBundleClass G.left} {z : 𝟙_ (Over S) ⟶ G}
     (h : pullback z.left c = pullback (1 : 𝟙_ (Over S) ⟶ G).left c) :
     pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ := by
   rw [pairing_toUnit_comp_id, h, inv_mul_cancel, pullback_one, _root_.mul_one]
 
-/-- Over a base without nontrivial line bundles, such as the spectrum of a field, the pairing of `c`
-with the identity point is `⟨z, id⟩_c = t_z^*c · c⁻¹`. -/
+/-- Over a base without nontrivial line bundles, such as the spectrum of a field, the pairing of `z`
+with the universal point `id : G ⟶ G` is `⟨z, id⟩_c = t_z^*c · c⁻¹`. -/
 theorem pairing_toUnit_comp_id_of_subsingleton [Subsingleton (LineBundleClass S)]
     (c : LineBundleClass G.left) (z : 𝟙_ (Over S) ⟶ G) :
     pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ :=

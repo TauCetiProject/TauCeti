@@ -71,11 +71,8 @@ theorem subsingleton_sections_of_iso (e : projectiveLine κ ≅ Y) (N : Invertib
     (TauCeti.SymmetricAlgebra.subsingleton_cohomology_zero_twistingSheaf_of_neg hN
       (Pi.basisFun κ (Fin 2)))
   rw [InvertibleSheaf.pullback_obj_obj] at h
-  let := overOfIso e
-  have := isOver_hom_of_iso e
-  let c := (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ N.obj 0).toEquiv.trans
-    (cohomologyZeroEquiv N.obj).toEquiv
-  exact c.subsingleton_congr.mp h
+  exact (cohomologyZeroEquiv N.obj).toEquiv.subsingleton_congr.mp
+    ((e.hom.subsingleton_cohomology_pullback_iff_of_isIso N.obj 0).mp h)
 
 /-- A scheme `E` over a field `k`, identified with the projective line over a field extension `κ`
 of `k` by an isomorphism `e : ℙ¹_κ ≅ E` over `k`, has `dim_k H⁰(E, 𝒪_E) = [κ : k]`. -/

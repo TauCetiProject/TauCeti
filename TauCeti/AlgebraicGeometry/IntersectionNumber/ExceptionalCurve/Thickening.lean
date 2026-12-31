@@ -131,9 +131,7 @@ exceptional curve of the first kind `E ≅ ℙ¹_κ` and `d ≥ 0`, the restrict
 theorem subsingleton_cohomology_succ_pullback_pow (d q : ℕ) :
     Subsingleton (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj
       (isEffectiveCartier_pow hE.isEffectiveCartier d).toInvertibleSheaf).obj (q + 1)) := by
-  obtain ⟨κ, _, e, hOver, heOver, he⟩ := hE.exists_iso_twistingSheaf
-  let : I.subscheme.Over (Spec (.of κ)) := hOver
-  have : e.hom.IsOver (Spec (.of κ)) := heOver
+  obtain ⟨κ, _, e, -, -, he⟩ := hE.exists_iso_twistingSheaf
   have h : Subsingleton (Cohomology (Proj.twistingSheaf
       (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) d) (q + 1)) :=
     (Pi.basisFun κ (Fin 2)).subsingleton_cohomology_twistingSheaf_of_neg_card_lt

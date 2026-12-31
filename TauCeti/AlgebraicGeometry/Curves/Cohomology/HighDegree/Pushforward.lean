@@ -140,21 +140,6 @@ theorem rank_highDegreePushforward (h : ∀ s : S, letI := f.fiberOverSpecResidu
       (f := f) L s hd
   exact (congrArg (fun n : ℕ ↦ (n : ℤ)) hr).trans hh.2
 
-/-- The canonical direct-image base-change map is an isomorphism. The receiving base need
-not be locally Noetherian and the base map need not be flat. -/
-theorem isIso_pushforwardBaseChange_app_of_forall_two_mul_genus_sub_two_lt_eulerDegree
-    (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
-      2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
-        L[s].eulerDegree (S.residueField s))
-    {T Y : Scheme.{u}} {g : T ⟶ S} {q : Y ⟶ X} {f' : Y ⟶ T}
-    (G : IsPullback q f' f g) :
-    IsIso ((Scheme.Modules.pushforwardBaseChange G.toCommSq).app L.obj) := by
-  have := SmoothOfRelativeDimension.smooth 1 f
-  exact (f.higherDirectImageCommutesWithBaseChange_zero_iff L.obj).1
-    (f.higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber L.obj
-      (fun x ↦ L.obj.flat_stalk_over_target f x) 0 fun s ↦
-        L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt s (h s) 1 one_pos) G
-
 /-- **Cohomology and base change in every degree.** If the degree of the line bundle is greater
 than `2g - 2` on each residue fibre of the relative curve, the formation of every higher direct
 image `Rⁿ f_* L` commutes with every base change: for every cartesian square over `f` the base
@@ -169,6 +154,18 @@ theorem higherDirectImageCommutesWithBaseChange_of_forall_two_mul_genus_sub_two_
   exact f.higherDirectImageCommutesWithBaseChange_of_forall_subsingleton_cohomology_succ_fiber L.obj
     (fun x ↦ L.obj.flat_stalk_over_target f x) n fun s ↦
       L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt s (h s) (n + 1) n.succ_pos
+
+/-- The canonical direct-image base-change map is an isomorphism. The receiving base need
+not be locally Noetherian and the base map need not be flat. -/
+theorem isIso_pushforwardBaseChange_app_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+    (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
+      2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
+        L[s].eulerDegree (S.residueField s))
+    {T Y : Scheme.{u}} {g : T ⟶ S} {q : Y ⟶ X} {f' : Y ⟶ T}
+    (G : IsPullback q f' f g) :
+    IsIso ((Scheme.Modules.pushforwardBaseChange G.toCommSq).app L.obj) :=
+  (f.higherDirectImageCommutesWithBaseChange_zero_iff L.obj).1
+    (L.higherDirectImageCommutesWithBaseChange_of_forall_two_mul_genus_sub_two_lt_eulerDegree h 0) G
 
 /-- If the degree plus one minus the genus is `r` on each fibre, the section bundle has fixed
 rank `r`. -/

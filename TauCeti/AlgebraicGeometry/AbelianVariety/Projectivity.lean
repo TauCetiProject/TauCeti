@@ -159,7 +159,7 @@ of a line-bundle class to `A_K` is ample exactly when the class is. -/
 theorem isAmple_pullback_baseChangeπ_iff (K : Type u) [Field K] [Algebra k K]
     {c : LineBundleClass A.toScheme} :
     (LineBundleClass.pullback (A.baseChangeπ K) c).IsAmple ↔ c.IsAmple :=
-  LineBundleClass.isAmple_pullback_iff_of_isPullback_of_faithfullyFlat (A.isPullback_baseChangeπ K)
+  (A.isPullback_baseChangeπ K).isAmple_pullback_iff_of_faithfullyFlat
 
 open LineBundleClass hiding mk in
 /-- **An affine Cartier complement on an abelian variety has ample divisor line bundle.** If an

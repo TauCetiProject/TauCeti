@@ -58,7 +58,8 @@ infinitely many terms are nonzero the `finsum` is `0`. The statements that read
 * `Scheme.Modules.lengthEulerChar_eq_add`: additivity on short exact sequences.
 * `Scheme.Modules.lengthEulerChar_biproduct_const`: `χ_R(X, ⨁_I M) = |I| · χ_R(X, M)`.
 * `Scheme.Modules.lengthEulerChar_eq_eulerCharBelow`: over a field, the alternating sum of
-  dimensions; it is `dim_k H⁰(X, M)` if the higher cohomology vanishes
+  dimensions; if the higher cohomology vanishes it is `Module.finrank k H⁰(X, M)`, the dimension
+  of `H⁰(X, M)` when that is finite and `0` otherwise
   (`Scheme.Modules.lengthEulerChar_eq_finrank_cohomology_zero`).
 * `Scheme.Modules.lengthEulerChar_trivial_spec`: the structure sheaf of `Spec B` has Euler
   characteristic `ℓ_R B`; over a discrete valuation ring `A` with maximal ideal `𝔪`, the structure
@@ -120,7 +121,8 @@ theorem lengthEulerChar_eq_eulerCharBelow (k : Type u) [Field k] [X.Over (Spec (
   simp [lengthEulerChar_eq_sum_range k M h, eulerCharBelow_def, Module.toNat_length_eq_finrank]
 
 /-- Over a field `k`, the Euler characteristic of a sheaf of modules without higher cohomology is
-the dimension of its zeroth cohomology. -/
+the `Module.finrank` of its zeroth cohomology: the dimension of `H⁰(X, M)` when that is finite, and
+`0` otherwise. -/
 theorem lengthEulerChar_eq_finrank_cohomology_zero (k : Type u) [Field k] [X.Over (Spec (.of k))]
     (M : X.Modules) (h : ∀ i, 0 < i → Subsingleton (Cohomology M i)) :
     lengthEulerChar k M = Module.finrank k (Cohomology M 0) := by
