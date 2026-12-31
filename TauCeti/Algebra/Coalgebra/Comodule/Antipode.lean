@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Shear
-import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.HopfAlgebra.Basic
 

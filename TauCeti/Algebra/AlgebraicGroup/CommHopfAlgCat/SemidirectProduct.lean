@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 public import TauCeti.CategoryTheory.Monoidal.SemidirectProduct.Basic
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -470,22 +471,23 @@ theorem coordinateRightHom_injective
   Function.LeftInverse.injective A.coordinateInr_coordinateRightHom
 
 /-- The projection `N ⋊ Q → Q` is faithfully flat if the normal factor `N` is flat over the base: it
-is the projection of a product of schemes, and it has a section. -/
+is the projection of a product of schemes, and the coordinate ring of `N` is faithfully flat. -/
 theorem faithfullyFlat_coordinateRightHom
     (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)) [Module.Flat k H] :
     A.coordinateRightHom.hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  let := Algebra.TensorProduct.rightAlgebra (R := k) (A := H) (B := K)
-  have hflat : (Algebra.TensorProduct.includeRight : K →ₐ[k] H ⊗[k] K).toRingHom.Flat :=
-    RingHom.Flat.isStableUnderBaseChange k H K (H ⊗[k] K) (RingHom.flat_algebraMap_iff.mpr ‹_›)
-  have hcomp : A.coordinateRightHom.hom.toAlgHom.toRingHom =
-      A.coordinateAlgEquiv.symm.toRingEquiv.toRingHom.comp
-        (Algebra.TensorProduct.includeRight : K →ₐ[k] H ⊗[k] K).toRingHom :=
-    RingHom.ext fun x ↦ A.coordinateRightHom_apply x
-  refine RingHom.FaithfullyFlat.of_flat_of_comp_eq_id
-    (g := A.coordinateInr.hom.toAlgHom.toRingHom) ?_
-    (RingHom.ext A.coordinateInr_coordinateRightHom)
-  rw [hcomp]
-  exact hflat.comp (.of_bijective A.coordinateAlgEquiv.symm.bijective)
+  have hH : (Algebra.ofId k H : k →+* H).FaithfullyFlat :=
+    RingHom.faithfullyFlat_algebraMap_iff.mpr (Bialgebra.faithfullyFlat_of_flat (R := k) (H := H))
+  have hK : (AlgHom.id k K : K →+* K).FaithfullyFlat := .of_bijective Function.bijective_id
+  -- The projection is the base change `k ⊗ K → H ⊗ K` of `k → H`, up to isomorphism.
+  have h : A.coordinateRightHom.hom.toAlgHom.toRingHom =
+      (A.coordinateAlgEquiv.symm.toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.map (Algebra.ofId k H) (AlgHom.id k K) :
+          k ⊗[k] K →+* H ⊗[k] K)).comp
+        (Algebra.TensorProduct.lid k K).symm.toRingEquiv.toRingHom :=
+    RingHom.ext fun x ↦ by simpa using A.coordinateRightHom_apply x
+  rw [h]
+  exact .comp (.of_bijective (Algebra.TensorProduct.lid k K).symm.bijective)
+    (.comp (.tensorProductMap hH hK) (.of_bijective A.coordinateAlgEquiv.symm.bijective))
 
 section Map
 
