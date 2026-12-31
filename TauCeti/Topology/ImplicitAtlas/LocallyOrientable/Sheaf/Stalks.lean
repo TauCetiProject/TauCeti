@@ -28,7 +28,9 @@ Let `𝒜` be a locally orientable implicit atlas on `X`, with virtual orientati
 * **Local triviality.** The sheaf `o_X` is locally constant of rank one: near every point it has a
   section of which every section over a smaller open set is a unique locally constant integer
   multiple
-  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.exists_forall_existsUnique_locallyConstant`). Such a
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.exists_forall_existsUnique_locallyConstant`), and
+  every locally constant integer multiple of a local generator is a section
+  (`TauCeti.ImplicitAtlas.IsLocallyOrientable.isLocallyRepresentedSection_zsmul_iff`). Such a
   section is a local choice of orientation. A global one need not exist.
 * **Uniqueness.** Maps from the stalks of a sheaf `F` to the fibres of `o_X` which carry sections
   to sections are the stalk maps of a unique morphism `F ⟶ o_X`
@@ -327,11 +329,14 @@ theorem isLocallyRepresentedSection_zsmul_iff (h𝒜 : 𝒜.IsLocallyOrientable)
     -- The multiple of a homomorphism is evaluated pointwise, by `zsmul` in the target.
     exact int_smul_eq_zsmul _ _ _
 
-/-- **The virtual orientation sheaf is locally constant of rank one.** Every point of `X` has an
-open neighbourhood `V` with a section `s` of `o_X` over `V` such that, over every open `W ⊆ V`, each
-section `t` of `o_X` is `f • s` for a unique locally constant function `f : W → ℤ`. So `s`
-identifies the restriction of `o_X` to `V` with the sheaf of locally constant integer-valued
-functions. -/
+/-- **Sections are locally constant multiples of a local section.** Every point of `X` has an open
+neighbourhood `V` with a section `s` of `o_X` over `V` such that, over every open `W ⊆ V`, each
+section `t` of `o_X` is `f • s` for a unique locally constant function `f : W → ℤ`. This gives an
+injection of the sections over `W` into the locally constant functions `W → ℤ`. For the converse,
+that every locally constant multiple of a local generator is a section, see
+`TauCeti.ImplicitAtlas.IsLocallyOrientable.isLocallyRepresentedSection_zsmul_iff`, which applies to
+the local generators of `TauCeti.ImplicitAtlas.IsLocallyOrientable.exists_forall_bijective_zsmul`.
+-/
 theorem exists_forall_existsUnique_locallyConstant (h𝒜 : 𝒜.IsLocallyOrientable) (y₀ : X) :
     ∃ (V : Opens X) (_ : y₀ ∈ V) (s : 𝒜.virtualOrientationSections V), ∀ (W : Opens X) (hW : W ≤ V)
       (t : 𝒜.virtualOrientationSections W),
