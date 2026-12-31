@@ -148,14 +148,14 @@ theorem coefficientTranslation_X (a : R) (i : Fin N) :
     simpa only [Finset.prod, Multiset.map_map, Function.comp_apply] using
       (Polynomial.multiset_prod_X_sub_C_map_sub
         (Finset.univ.val.map (X : Fin N → MvPolynomial (Fin N) R)) (C a)).symm
-  have hchern (j : ℕ) (hj : j ≤ N) :
+  have hchern (j : ℕ) :
       e ((chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)).coeff j) =
         esymm (Fin N) R j := by
-    cases j with
-    | zero => simp [esymm_zero]
-    | succ j =>
-      rw [chernPolynomial_coeff_succ _ ⟨j, hj⟩]
-      exact aeval_X _ _
+    have h := e.toRingHom.map_elementaryCoefficient (X : Fin N → MvPolynomial (Fin N) R) (j : ℤ)
+    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, e, aeval_X,
+      elementaryCoefficient_esymm, esymmInt_natCast] at h
+    simpa only [e, elementaryCoefficient_of_nonneg _ (Int.natCast_nonneg j),
+      Int.toNat_natCast] using h
   have heval (μ : Fin N → MvPolynomial (Fin N) R) (j : ℕ) :
       eval μ (esymm (Fin N) (MvPolynomial (Fin N) R) j) = aeval μ (esymm (Fin N) R j) := by
     rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, aeval_esymm_eq_multiset_esymm]
@@ -176,12 +176,8 @@ theorem coefficientTranslation_X (a : R) (i : Fin N) :
     rw [← MvPolynomial.algebraMap_eq]
     exact e.commutes a
   simp only [Fintype.card_fin, map_sum, map_nsmul, map_mul, map_pow, map_neg, hC]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  have hjN : j ≤ N := by
-    have := Finset.mem_range.mp hj
-    have := i.isLt
-    omega
-  rw [hchern j hjN, heval, aeval_X_left_apply, nsmul_eq_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hchern, heval, aeval_X_left_apply, nsmul_eq_mul]
   ac_rfl
 
 /-- If the original elementary coefficients are `e_j` with `e₀ = 1`, the translated
