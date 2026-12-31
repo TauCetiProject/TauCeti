@@ -70,7 +70,9 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
 * `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
   representation is admissible.
 * `Representation.HasCompactMatrixCoefficients.smoothDual`: the smooth dual of an admissible compact
-  representation is compact.
+  representation is compact. More generally
+  (`Representation.HasCompactMatrixCoefficients.smoothDual_of_surjective`), so is that of a compact
+  representation over a commutative semiring if evaluation into the smooth bidual is surjective.
 * `Representation.matrixCoefficient_smoothDual_smoothDualEval`: the coefficient of the smooth dual
   at the evaluation at `v` and a smooth linear form `f` is `g ↦ f (ρ(g⁻¹) v)`.
 * `Representation.HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual`: an open subgroup
@@ -220,6 +222,25 @@ instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
     rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support hl] at hc
     rw [(isClosed_image_mk_support_matrixCoefficient hl v _).closure_eq]
     exact hc.image QuotientGroup.continuous_mk⟩
+
+variable {ρ} in
+/-- **The smooth dual of a compact representation is compact** if every smooth linear form on it is
+the evaluation at a vector. For admissible representations over a field this is
+`Representation.HasCompactMatrixCoefficients.smoothDual`. -/
+theorem HasCompactMatrixCoefficients.smoothDual_of_surjective [HasCompactMatrixCoefficients ρ]
+    (h : Surjective ρ.smoothDualEval) :
+    HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
+  hasCompactSupport_matrixCoefficient {b} hb f := by
+    obtain ⟨v, hv⟩ := h ⟨b, hb⟩
+    obtain rfl : (ρ.smoothDualEval v : Dual A _) = b := congrArg Subtype.val hv
+    have he : support (ρ.smoothDual.matrixCoefficient (ρ.smoothDualEval v : Dual A _) f) =
+        (support (ρ.matrixCoefficient (f : Dual A V) v))⁻¹ := by
+      ext g
+      simp
+    have hc := hasCompactSupport_matrixCoefficient f.property v
+    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support f.property] at hc
+    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support hb, he]
+    exact hc.inv_of_isOpen_stabilizer (isOpen_stabilizer_support_matrixCoefficient f.property v)
 
 end ModCenter
 
@@ -468,19 +489,8 @@ theorem hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage [IsSmoo
 some compact open subgroup of `G` has invertible pro-order. -/
 theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ] [IsAdmissible ρ]
     {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
-    HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
-  hasCompactSupport_matrixCoefficient {b} hb f := by
-    -- The smooth linear form `b` is the evaluation at a vector `v`.
-    obtain ⟨v, hv⟩ := ρ.smoothDualEval_surjective hU₀ hA ⟨b, hb⟩
-    obtain rfl : (ρ.smoothDualEval v : Dual k _) = b := congrArg Subtype.val hv
-    have he : support (ρ.smoothDual.matrixCoefficient (ρ.smoothDualEval v : Dual k _) f) =
-        (support (ρ.matrixCoefficient (f : Dual k V) v))⁻¹ := by
-      ext g
-      simp
-    have hc := hasCompactSupport_matrixCoefficient f.property v
-    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support f.property] at hc
-    rw [HasCompactSupport, tsupport_matrixCoefficient_eq_support hb, he]
-    exact hc.inv_of_isOpen_stabilizer (isOpen_stabilizer_support_matrixCoefficient f.property v)
+    HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual :=
+  .smoothDual_of_surjective (ρ.smoothDualEval_surjective hU₀ hA)
 
 end Field
 

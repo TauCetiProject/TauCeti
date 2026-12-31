@@ -48,8 +48,10 @@ In the namespace `Representation`:
   support of the classes of `ρ(g) v` in `V_K` for an open subgroup `K`.
 * `hasCompactMatrixCoefficientsModCenter_smoothDual_iff`: an admissible representation is compact
   modulo the centre if and only if its smooth dual is.
-* `HasCompactMatrixCoefficientsModCenter.of_smoothDual`: one implication holds for all smooth
-  representations over a commutative semiring.
+* `HasCompactMatrixCoefficientsModCenter.of_smoothDual` and
+  `HasCompactMatrixCoefficientsModCenter.smoothDual_of_surjective`: over a commutative semiring, one
+  implication holds for all smooth representations, and the other if evaluation into the smooth
+  bidual is surjective.
 
 ## References
 
@@ -112,12 +114,12 @@ end Average
 section SmoothDual
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
+  [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] {ρ : Representation A G V}
 
 /-- The coefficient of the smooth dual at the evaluation at `v` and a smooth linear form `f` is
 supported in a set that is relatively compact modulo the centre exactly when the coefficient of `f`
 and `v` is. -/
-private theorem isCompact_closure_image_support_smoothDual_iff
+private theorem isCompact_closure_image_support_smoothDual_iff [IsSmooth ρ]
     (f : ρ.dual.smoothVectors.toSubmodule) (v : V) :
     IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) '' support
       (ρ.smoothDual.matrixCoefficient
@@ -145,12 +147,26 @@ private theorem isCompact_closure_image_support_smoothDual_iff
     fun hc ↦ he ▸ hc.inv_of_isOpen_stabilizer h⟩
 
 /-- A smooth representation is compact modulo the centre if its smooth dual is. -/
-theorem HasCompactMatrixCoefficientsModCenter.of_smoothDual
+theorem HasCompactMatrixCoefficientsModCenter.of_smoothDual [IsSmooth ρ]
     [HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual] :
     HasCompactMatrixCoefficientsModCenter ρ where
   isCompact_closure_image_support_matrixCoefficient {l} hl v :=
     (isCompact_closure_image_support_smoothDual_iff ⟨l, hl⟩ v).1 <|
       isCompact_closure_image_support_matrixCoefficient (ρ.smoothDualEval v).property _
+
+/-- **The smooth dual of a representation that is compact modulo the centre is compact modulo the
+centre** if every smooth linear form on it is the evaluation at a vector. For admissible
+representations over a field this is
+`Representation.HasCompactMatrixCoefficientsModCenter.smoothDual`. The analogue for compact
+representations is `Representation.HasCompactMatrixCoefficients.smoothDual_of_surjective`. -/
+theorem HasCompactMatrixCoefficientsModCenter.smoothDual_of_surjective
+    [HasCompactMatrixCoefficientsModCenter ρ] (h : Surjective ρ.smoothDualEval) :
+    HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
+  isCompact_closure_image_support_matrixCoefficient {b} hb f := by
+    obtain ⟨v, hv⟩ := h ⟨b, hb⟩
+    obtain rfl : (ρ.smoothDualEval v : Dual A _) = b := congrArg Subtype.val hv
+    exact (isCompact_closure_image_support_smoothDual_iff f v).2
+      (isCompact_closure_image_support_matrixCoefficient f.property v)
 
 end SmoothDual
 
@@ -240,13 +256,8 @@ theorem HasCompactMatrixCoefficientsModCenter.smoothDual
     [HasCompactMatrixCoefficientsModCenter ρ] [IsAdmissible ρ]
     {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (hA : TauCeti.HasUnitProOrder k U₀) :
-    HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
-  isCompact_closure_image_support_matrixCoefficient {b} hb f := by
-    -- The smooth linear form `b` is the evaluation at a vector `v`.
-    obtain ⟨v, hv⟩ := ρ.smoothDualEval_surjective hU₀ hA ⟨b, hb⟩
-    obtain rfl : (ρ.smoothDualEval v : Dual k _) = b := congrArg Subtype.val hv
-    exact (isCompact_closure_image_support_smoothDual_iff f v).2
-      (isCompact_closure_image_support_matrixCoefficient f.property v)
+    HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual :=
+  .smoothDual_of_surjective (ρ.smoothDualEval_surjective hU₀ hA)
 
 /-- An admissible representation is compact modulo the centre if and only if its smooth dual is,
 over a field in which some compact open subgroup of `G` has invertible pro-order. -/

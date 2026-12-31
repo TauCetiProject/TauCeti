@@ -49,8 +49,9 @@ condition on the residue characteristic of `F`.
 In the namespace `Representation`:
 
 * `exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup`: the statement on the
-  vectors `ρ(g) v` for a representation of the group of invertible matrices whose Jacquet modules
-  for the maximal standard parabolic subgroups are zero.
+  vectors `ρ(g) v` for a representation of the group of invertible matrices and a smooth vector `v`
+  whose translates by integral matrices with integral inverse vanish in the Jacquet modules for the
+  maximal standard parabolic subgroups.
 * `IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top`: for a quasi-cuspidal
   representation, the coinvariants of the block unitriangular matrices are zero, for any ranking of
   the indices with at least two values.
@@ -84,16 +85,18 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {n : ℕ} {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
 
 /-- **Forward implication of Harish-Chandra's theorem for `GLₙ(F)`, by coordinates.** Let `F` be a
-nonarchimedean local field and `ρ` a smooth representation of `GLₙ(F)`. Suppose that `V_N = 0` for
-the unipotent radical `N` of each maximal standard parabolic subgroup, the block upper triangular
+nonarchimedean local field with ring of integers `𝒪` and `ρ` a representation of `GLₙ(F)`. Let `v`
+be a smooth vector such that all the vectors `ρ(g) v` with `g ∈ GLₙ(𝒪)` are zero in `V_N` for the
+unipotent radical `N` of each maximal standard parabolic subgroup, the block upper triangular
 matrices with two blocks `{j | j < i}` and `{j | i ≤ j}` for some `i ≠ 0`. Then for every open
-subgroup `K` and every vector `v`, the vector `ρ(g) v` lies in the span of the vectors `k w - w`
-with `k ∈ K` for all `g` outside the product of a compact set and the centre. -/
+subgroup `K` the vector `ρ(g) v` lies in the span of the vectors `k w - w` with `k ∈ K` for all `g`
+outside the product of a compact set and the centre. -/
 theorem exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
-    {ρ : Representation A (GL (Fin n) F) V} [IsSmooth ρ]
-    (h : ∀ i : Fin n, 0 < (i : ℕ) → Coinvariants.ker
-      (ρ.comp (unitriangularSubgroup (fun j ↦ decide (i ≤ j)) F).subtype) = ⊤)
-    (K : OpenSubgroup (GL (Fin n) F)) (v : V) :
+    {ρ : Representation A (GL (Fin n) F) V} {v : V} (hv : v ∈ ρ.smoothVectors)
+    (h : ∀ i : Fin n, 0 < (i : ℕ) →
+      ∀ g ∈ (GeneralLinearGroup.map (n := Fin n) (algebraMap 𝒪[F] F)).range, ρ g v ∈
+        Coinvariants.ker (ρ.comp (unitriangularSubgroup (fun j ↦ decide (i ≤ j)) F).subtype))
+    (K : OpenSubgroup (GL (Fin n) F)) :
     ∃ C : Set (GL (Fin n) F), IsCompact C ∧
       ∀ g ∉ C * (Subgroup.center (GL (Fin n) F) : Set (GL (Fin n) F)),
         ρ g v ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype) := by
@@ -104,7 +107,7 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
     (a := fun i : {i : Fin n // 0 < (i : ℕ)} ↦ blockCocharacter id π ((Iio i.val).indicator 1))
     (isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F (Fin n)))
     (eq_univ_of_forall fun g ↦ ?_) (fun i _ hu U hU ↦ ?_) (fun k ↦ ?_)
-    (IsSmooth.mem_smoothVectors v) (fun i _ _ ↦ h i.val i.property ▸ Submodule.mem_top) K
+    hv (fun i ↦ h i.val i.property) K
   · obtain ⟨a, ha, hg⟩ := exists_antitone_mem_doubleCoset_diagGL_zpow hϖ hπ g
     obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hg
     exact mul_mem_mul (mul_mem_mul hx ⟨a, ha, blockCocharacter_def ..⟩) hy
@@ -192,8 +195,10 @@ theorem IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_genera
         Subgroup.map_comap_eq_self_of_surjective (pointsMulEquiv n).symm.surjective]
     rw [hK, coinvariantsKer_comp_subtype_range, hσ, MonoidHom.comp_assoc]
   obtain ⟨C, hC, h⟩ := exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
-    (ρ := σ) (fun i hi ↦ hσ ▸ coinvariantsKer_unitriangularSubgroup_eq_top
-      (r := ⟨0, hi.trans i.isLt⟩) (s := i) (by simpa [Bool.lt_iff, Fin.lt_def] using hi)) K' v
+    (ρ := σ) (IsSmooth.mem_smoothVectors v) (fun i hi _ _ ↦ by
+      rw [hσ, coinvariantsKer_unitriangularSubgroup_eq_top (r := ⟨0, hi.trans i.isLt⟩) (s := i)
+        (by simpa [Bool.lt_iff, Fin.lt_def] using hi)]
+      exact Submodule.mem_top) K'
   refine ⟨e.symm '' C, hC.image e.symm.continuous, fun g hg ↦ ?_⟩
   rw [hker, ← hσe]
   refine h _ fun ⟨c, hc, z, hz, hcz⟩ ↦ hg ⟨e.symm c, mem_image_of_mem _ hc, e.symm z,
