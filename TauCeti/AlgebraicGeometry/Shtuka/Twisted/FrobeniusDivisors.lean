@@ -43,7 +43,8 @@ The pullback along `Frob_S × id_X` of an Iwahori bundle `E` along the `Dᵢ` is
 * `FrobeniusDivisors.frobeniusTwist`: the Frobenius twist of Iwahori bundles;
 * `FrobeniusDivisors.frobeniusTwistShiftIso`: the Frobenius twist and the fractional twists commute
   up to `ψ_*`, that is, `(τE)⟦v⟧ ≅ τ(E⟦ψ_* v⟧)`;
-* `FrobeniusDivisors.finrank_divisor_index`: `Dᵢ` and `D_{ψ i}` have the same degree over `S`.
+* `FrobeniusDivisors.finrank_divisor_index_subschemeι_comp_fst`: `Dᵢ` and `D_{ψ i}` have the
+  same degree over `S`.
 
 ## References
 
@@ -163,17 +164,18 @@ theorem ofPeriodicPoint_index [IsSeparated f] (N : ℕ) [NeZero N] (y : S ⟶ Ov
   (rfl)
 
 /-- The graph of a point maps isomorphically to `S`. -/
-instance isIso_ofPoints_divisor [IsSeparated f] (y : σ → (S ⟶ Over.mk f)) (ψ : σ → σ)
-    (hy : ∀ i, qPowerFrobeniusOver k a ha S ≫ y (ψ i) = y i) (i : σ) :
+instance isIso_ofPoints_divisor_subschemeι_comp_fst [IsSeparated f] (y : σ → (S ⟶ Over.mk f))
+    (ψ : σ → σ) (hy : ∀ i, qPowerFrobeniusOver k a ha S ≫ y (ψ i) = y i) (i : σ) :
     IsIso (((ofPoints ha y ψ hy).divisor i).subschemeι ≫ pullback.fst S.hom f) :=
   have := (graphSection (y i)).isClosedImmersion_of_comp_eq_id (graphSection_fst (y i))
   (graphSection (y i)).isIso_ker_subschemeι_comp (graphSection_fst (y i))
 
 /-- The graph of a point maps isomorphically to `S`. -/
-instance isIso_ofPeriodicPoint_divisor [IsSeparated f] (N : ℕ) [NeZero N] (y : S ⟶ Over.mk f)
-    (hy : (End.of (qPowerFrobeniusOver k a ha S) ^ N).asHom ≫ y = y) (i : ZMod N) :
+instance isIso_ofPeriodicPoint_divisor_subschemeι_comp_fst [IsSeparated f] (N : ℕ) [NeZero N]
+    (y : S ⟶ Over.mk f) (hy : (End.of (qPowerFrobeniusOver k a ha S) ^ N).asHom ≫ y = y)
+    (i : ZMod N) :
     IsIso (((ofPeriodicPoint ha N y hy).divisor i).subschemeι ≫ pullback.fst S.hom f) :=
-  isIso_ofPoints_divisor _ _ _ i
+  isIso_ofPoints_divisor_subschemeι_comp_fst _ _ _ i
 
 variable (𝔇 : FrobeniusDivisors ha f S σ) (n : ℕ)
 
@@ -337,7 +339,7 @@ end OfDivisors
 /-- **Divisors permuted by Frobenius have the same degree.** If `D_{ψ i}` is finite over `S`, then
 `D_{ψ i}` and `Dᵢ` have the same degree over every point of `S`, since `Frob_S` fixes the points of
 `S`. -/
-theorem finrank_divisor_index (i : σ)
+theorem finrank_divisor_index_subschemeι_comp_fst (i : σ)
     [IsFinite ((𝔇.divisor (𝔇.index i)).subschemeι ≫ pullback.fst S.hom f)] (s : S.left) :
     ((𝔇.divisor (𝔇.index i)).subschemeι ≫ pullback.fst S.hom f).finrank s =
       ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f).finrank s := by

@@ -149,18 +149,18 @@ instance : HasShift (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ) :=
 @[simp]
 theorem shiftFunctor_obj_obj_obj (C : IwahoriHeckeChain D n U c γ μ) (v d : σ →₀ ℤ) :
     (C⟦v⟧).obj.obj d = C.obj.obj (d + v) :=
-  Shift.fullSubcategory_shiftFunctor_obj_obj_obj _ C v d
+  Shift.fullSubcategoryTranslationShift_shiftFunctor_obj_obj_obj _ C v d
 
 /-- The maps between the members of the twist by `v` are maps between members of `C`. -/
 theorem shiftFunctor_obj_obj_map (C : IwahoriHeckeChain D n U c γ μ) (v : σ →₀ ℤ)
     {d d' : σ →₀ ℤ} (f : d ⟶ d') (g : d + v ⟶ d' + v) : (C⟦v⟧).obj.map f = C.obj.map g :=
-  Shift.fullSubcategory_shiftFunctor_obj_obj_map _ C v f g
+  Shift.fullSubcategoryTranslationShift_shiftFunctor_obj_obj_map _ C v f g
 
 /-- The component at `d` of the twist by `v` of a morphism is its component at `d + v`. -/
 @[simp]
 theorem shiftFunctor_map_hom_app {C C' : IwahoriHeckeChain D n U c γ μ} (φ : C ⟶ C')
     (v d : σ →₀ ℤ) : (φ⟦v⟧').hom.app d = φ.hom.app (d + v) :=
-  Shift.fullSubcategory_shiftFunctor_map_hom_app _ φ v d
+  Shift.fullSubcategoryTranslationShift_shiftFunctor_map_hom_app _ φ v d
 
 /-- The Iwahori bundles of the twist of a chain by `v` are the fractional twists by `v` of its
 Iwahori bundles. -/
@@ -183,38 +183,38 @@ theorem shiftFunctorZero_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {
     (f : d + 0 ⟶ d) :
     ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).hom.app C).hom.app d =
       C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorZero_hom_app_hom_app _ C f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorZero_hom_app_hom_app _ C f
 
 /-- The comparison `C ≅ C⟦0⟧` is given by the maps between the members of `C`. -/
 theorem shiftFunctorZero_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ}
     (f : d ⟶ d + 0) :
     ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).inv.app C).hom.app d =
       C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorZero_inv_app_hom_app _ C f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorZero_inv_app_hom_app _ C f
 
 /-- The comparison `C⟦v + w⟧ ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of `C`. -/
 theorem shiftFunctorAdd_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w d : σ →₀ ℤ}
     (f : d + (v + w) ⟶ d + w + v) :
     ((shiftFunctorAdd (IwahoriHeckeChain D n U c γ μ) v w).hom.app C).hom.app d = C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorAdd_hom_app_hom_app _ C f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd_hom_app_hom_app _ C f
 
 /-- The comparison `C⟦v⟧⟦w⟧ ≅ C⟦v + w⟧` is given by the maps between the members of `C`. -/
 theorem shiftFunctorAdd_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w d : σ →₀ ℤ}
     (f : d + w + v ⟶ d + (v + w)) :
     ((shiftFunctorAdd (IwahoriHeckeChain D n U c γ μ) v w).inv.app C).hom.app d = C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorAdd_inv_app_hom_app _ C f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd_inv_app_hom_app _ C f
 
 /-- For `v = 0`, the comparison `C⟦v⟧ ≅ C` is given by the maps between the members of `C`. -/
 theorem shiftFunctorZero'_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v d : σ →₀ ℤ}
     (h : v = 0) (f : d + v ⟶ d) :
     ((shiftFunctorZero' (IwahoriHeckeChain D n U c γ μ) v h).hom.app C).hom.app d = C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorZero'_hom_app_hom_app _ C h f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorZero'_hom_app_hom_app _ C h f
 
 /-- For `v = 0`, the comparison `C ≅ C⟦v⟧` is given by the maps between the members of `C`. -/
 theorem shiftFunctorZero'_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v d : σ →₀ ℤ}
     (h : v = 0) (f : d ⟶ d + v) :
     ((shiftFunctorZero' (IwahoriHeckeChain D n U c γ μ) v h).inv.app C).hom.app d = C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorZero'_inv_app_hom_app _ C h f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorZero'_inv_app_hom_app _ C h f
 
 /-- For `v + w = u`, the comparison `C⟦u⟧ ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of
 `C`. -/
@@ -222,7 +222,7 @@ theorem shiftFunctorAdd'_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {
     (h : v + w = u) (f : d + u ⟶ d + w + v) :
     ((shiftFunctorAdd' (IwahoriHeckeChain D n U c γ μ) v w u h).hom.app C).hom.app d =
       C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorAdd'_hom_app_hom_app _ C h f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd'_hom_app_hom_app _ C h f
 
 /-- For `v + w = u`, the comparison `C⟦v⟧⟦w⟧ ≅ C⟦u⟧` is given by the maps between the members of
 `C`. -/
@@ -230,7 +230,7 @@ theorem shiftFunctorAdd'_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {
     (h : v + w = u) (f : d + w + v ⟶ d + u) :
     ((shiftFunctorAdd' (IwahoriHeckeChain D n U c γ μ) v w u h).inv.app C).hom.app d =
       C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorAdd'_inv_app_hom_app _ C h f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorAdd'_inv_app_hom_app _ C h f
 
 /-- For `v + w = 0`, the comparison `C⟦v⟧⟦w⟧ ≅ C` is given by the maps between the members of
 `C`. -/
@@ -238,7 +238,7 @@ theorem shiftFunctorCompIsoId_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ 
     (h : v + w = 0) (f : d + w + v ⟶ d) :
     ((shiftFunctorCompIsoId (IwahoriHeckeChain D n U c γ μ) v w h).hom.app C).hom.app d =
       C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorCompIsoId_hom_app_hom_app _ C h f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorCompIsoId_hom_app_hom_app _ C h f
 
 /-- For `v + w = 0`, the comparison `C ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of
 `C`. -/
@@ -246,7 +246,7 @@ theorem shiftFunctorCompIsoId_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ 
     (h : v + w = 0) (f : d ⟶ d + w + v) :
     ((shiftFunctorCompIsoId (IwahoriHeckeChain D n U c γ μ) v w h).inv.app C).hom.app d =
       C.obj.map f :=
-  Shift.fullSubcategory_shiftFunctorCompIsoId_inv_app_hom_app _ C h f
+  Shift.fullSubcategoryTranslationShift_shiftFunctorCompIsoId_inv_app_hom_app _ C h f
 
 variable (D n U c γ μ) in
 /-- The constant chain `E ⤳ E ⤳ ⋯ ⤳ E` of an Iwahori bundle `E`, all of whose modifications are the
