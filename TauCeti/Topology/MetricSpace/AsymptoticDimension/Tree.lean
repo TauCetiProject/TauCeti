@@ -94,10 +94,9 @@ theorem Preconnected.one_le_asdim (hG : G.Preconnected) {r : ℝ≥0}
     (hadj : ∀ ⦃x y⦄, G.Adj x y → Dist.dist x y ≤ r) (hu : ¬ BoundedSpace X) :
     1 ≤ asdim X := by
   refine Order.one_le_iff_ne_zero.2 fun h ↦ hu ?_
-  obtain ⟨D, hD⟩ := hasDimZeroAtScale_iff_reflTransGen.1
-    (asdimLE_zero_iff.1 (asdim_eq_zero_iff.1 h) r)
-  refine Metric.boundedSpace_iff.2 ⟨D, fun x y ↦ hD x (mem_univ _) y (mem_univ _) ?_⟩
-  exact ReflTransGen.mono (fun _ _ h ↦ ⟨mem_univ _, mem_univ _, hadj h⟩) _ _
+  refine (asdim_eq_zero_iff_boundedSpace (r := r) ?_).1 h
+  intro x y
+  exact ReflTransGen.mono (fun _ _ hxy ↦ hadj hxy) _ _
     ((reachable_iff_reflTransGen x y).1 (hG x y))
 
 /-- A tree with its graph distance has asymptotic dimension at most one. -/
