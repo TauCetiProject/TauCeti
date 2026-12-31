@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.Bialgebra.Hom.Basic
-import TauCeti.RingTheory.Idempotents.Connected.Pi
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Morphisms from connected affine groups to finite constant groups
@@ -42,9 +42,9 @@ closure.
 
 * `TauCeti.ConstantGroup.bialgHom_eq_unit_comp_counit`: if `0` is the only idempotent of `H` with
   counit zero, then every morphism from `Spec H` to a finite constant group is trivial.
-* `TauCeti.ConstantGroup.bialgHom_eq_unit_comp_counit_of_connected`: a morphism from
+* `TauCeti.ConstantGroup.bialgHom_eq_unit_comp_counit_of_preconnectedSpace`: a morphism from
   a connected affine group to a finite constant group is trivial in Hopf coordinates.
-* `TauCeti.ConstantGroup.point_comp_eq_one_of_connected`: the induced map on
+* `TauCeti.ConstantGroup.point_comp_eq_one_of_preconnectedSpace`: the induced map on
   algebra-valued points is constantly the identity.
 
 ## References
@@ -94,23 +94,25 @@ trivial.**
 
 In coordinate Hopf algebras, a morphism to the constant group attached to `G` is a bialgebra
 homomorphism from its function algebra to `H`. It is necessarily the counit followed by the
-unit. -/
-theorem bialgHom_eq_unit_comp_counit_of_connected
-    (_ : ConnectedSpace (PrimeSpectrum H))
+unit. The spectrum of `H` can also be empty. -/
+theorem bialgHom_eq_unit_comp_counit_of_preconnectedSpace
+    (_ : PreconnectedSpace (PrimeSpectrum H))
     (f : coordinateRing k G →ₐc[k] H) :
     f = (Bialgebra.unitBialgHom k H).comp
       (Bialgebra.counitBialgHom k (coordinateRing k G)) :=
-  bialgHom_eq_unit_comp_counit G
-    (fun _ he ↦ he.eq_zero_of_algHom_apply_eq_zero (Bialgebra.counitAlgHom k H)) f
+  bialgHom_eq_unit_comp_counit G (fun e he h0 ↦ by
+    rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | rfl
+    · exact h
+    · simpa using congrArg (algebraMap k H) h0) f
 
 /-- A connected affine group's map to a finite constant group sends every
-algebra-valued point to the identity. -/
-theorem point_comp_eq_one_of_connected
-    (hconnected : ConnectedSpace (PrimeSpectrum H))
+algebra-valued point to the identity. The spectrum of `H` can also be empty. -/
+theorem point_comp_eq_one_of_preconnectedSpace
+    (hconnected : PreconnectedSpace (PrimeSpectrum H))
     (f : coordinateRing k G →ₐc[k] H)
     {A : Type*} [CommSemiring A] [Algebra k A] (p : H →ₐ[k] A) :
     toConv (p.comp f.toAlgHom) = 1 := by
-  rw [bialgHom_eq_unit_comp_counit_of_connected G hconnected f, ← ofConv_toConv p,
+  rw [bialgHom_eq_unit_comp_counit_of_preconnectedSpace G hconnected f, ← ofConv_toConv p,
     ← BialgHom.mapDomain_apply, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
 
 end

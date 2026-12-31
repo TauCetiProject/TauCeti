@@ -213,7 +213,8 @@ theorem action_act_unop_hom (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
       (Algebra.TensorProduct.productMap g.unop.hom n.unop.hom).comp (coaction ρ) := by
   rw [GrpObj.Action.act_def, action_hom, unop_hom_lift_comp, pointAct]
 
-/-- The coaction formula `action_act_unop_hom` for points that are given by algebra homomorphisms. -/
+/-- The coaction formula `action_act_unop_hom` for points that are given by algebra
+homomorphisms. -/
 theorem ofConv_grpObjPointsMulEquiv_action_act (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R)
     (g : WithConv (coordinateRing R Γ →ₐ[R] A)) (n : WithConv (H →ₐ[R] A)) :
     (CommHopfAlgCat.grpObjPointsMulEquiv H (op A) ((action ρ).act

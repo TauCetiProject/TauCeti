@@ -19,22 +19,10 @@ are zero or one. If all factors are the base semiring, then the map also factors
 augmentation of that ring to the base.
 
 This applies to the function algebras of finite constant groups: compatibility with the counit
-then forces a morphism from a connected affine group to be trivial. More generally, this needs only
-that `0` is the only idempotent on which the counit is zero, which
-`IsIdempotentElem.eq_zero_of_algHom_apply_eq_zero` proves for every augmentation of a connected
-ring.
+then forces a morphism from a connected affine group to be trivial.
 -/
 
 public section
-
-/-- If the prime spectrum of an algebra is connected or empty, then `0` is the only idempotent on
-which an augmentation to the base semiring is zero. -/
-theorem IsIdempotentElem.eq_zero_of_algHom_apply_eq_zero {R A : Type*} [CommSemiring R]
-    [CommRing A] [Algebra R A] [PreconnectedSpace (PrimeSpectrum A)] {e : A}
-    (he : IsIdempotentElem e) (q : A →ₐ[R] R) (h0 : q e = 0) : e = 0 := by
-  rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | rfl
-  · exact h
-  · rw [← map_one (algebraMap R A), ← map_one q, h0, map_zero]
 
 namespace AlgHom
 

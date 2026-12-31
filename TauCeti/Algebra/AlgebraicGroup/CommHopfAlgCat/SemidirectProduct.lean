@@ -323,45 +323,6 @@ theorem coordinateRightHom_comp_coordinateInr
   ext x
   exact A.coordinateInr_coordinateRightHom x
 
-/-- Every point `p` of a semidirect product is the product of a point of the normal factor and the
-image of `p` in the acting factor. -/
-theorem exists_mapDomain_coordinateInl_mul_eq
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    {L : Type u} [CommRing L] [Algebra k L] (p : WithConv (A.coordinateHopfAlgebra →ₐ[k] L)) :
-    ∃ n : WithConv (H →ₐ[k] L), BialgHom.mapDomain A.coordinateInl.hom n *
-      BialgHom.mapDomain A.coordinateInr.hom (BialgHom.mapDomain A.coordinateRightHom.hom p) =
-        p := by
-  let _ := A.semidirectProductGrpObj
-  let e := (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op (.of k L))).symm.trans
-    (A.pointMulEquiv (op (.of k L)))
-  refine ⟨CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of k L)) (e p).left, e.injective ?_⟩
-  have hl := A.pointMulEquiv_mapDomain_coordinateInl (.of k L)
-    (CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of k L)) (e p).left)
-  have hr := A.pointMulEquiv_mapDomain_coordinateInr (.of k L)
-    (BialgHom.mapDomain A.coordinateRightHom.hom p)
-  have hp := A.rightHom_pointMulEquiv (.of k L) p
-  rw [MulEquiv.symm_apply_apply] at hl
-  rw [← hp] at hr
-  rw [map_mul]
-  exact (congrArg₂ (· * ·) hl hr).trans (SemidirectProduct.inl_left_mul_inr_right _)
-
-/-- A homomorphism from a semidirect product to an affine monoid scheme `Spec B` that is trivial on
-the normal factor factors through the projection to the acting factor: it is the projection followed
-by its restriction to the acting factor. -/
-theorem coordinateRightHom_comp_coordinateInr_comp
-    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
-    {B : Type*} [CommRing B] [Bialgebra k B] {φ : B →ₐc[k] A.coordinateHopfAlgebra}
-    (hφ : A.coordinateInl.hom.comp φ =
-      (Bialgebra.unitBialgHom k H).comp (Bialgebra.counitBialgHom k B)) :
-    A.coordinateRightHom.hom.comp (A.coordinateInr.hom.comp φ) = φ := by
-  obtain ⟨n, hn⟩ := A.exists_mapDomain_coordinateInl_mul_eq
-    (toConv (AlgHom.id k A.coordinateHopfAlgebra))
-  have h := congrArg (BialgHom.mapDomain φ) hn
-  rw [map_mul, BialgHom.mapDomain_mapDomain_eq_one
-    (fun b ↦ by simpa using DFunLike.congr_fun hφ b), one_mul] at h
-  ext b
-  simpa using congrArg (fun p ↦ p.ofConv b) h
-
 /-- The point of the semidirect product given by `coordinateAlgEquiv` has the inclusion of the left
 tensor factor as its component in the normal factor. -/
 private theorem symm_coordinateAlgEquiv_comp_fst
@@ -431,6 +392,35 @@ theorem map_coordinateInl_coordinateInr_comul
       AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
       Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
       one_mul]) _
+
+/-- A homomorphism from a semidirect product to an affine monoid scheme `Spec B` that is trivial on
+the normal factor factors through the projection to the acting factor: it is the projection followed
+by its restriction to the acting factor. -/
+theorem coordinateRightHom_comp_coordinateInr_comp
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    {B : Type*} [Semiring B] [Bialgebra k B] {φ : B →ₐc[k] A.coordinateHopfAlgebra}
+    (hφ : A.coordinateInl.hom.comp φ =
+      (Bialgebra.unitBialgHom k H).comp (Bialgebra.counitBialgHom k B)) :
+    A.coordinateRightHom.hom.comp (A.coordinateInr.hom.comp φ) = φ := by
+  have key (t : B ⊗[k] B) :
+      Algebra.TensorProduct.map (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H)
+        (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K)
+        (TensorProduct.map (φ : B →ₗ[k] A.coordinateHopfAlgebra)
+          (φ : B →ₗ[k] A.coordinateHopfAlgebra) t) =
+      1 ⊗ₜ A.coordinateInr.hom (φ (TensorProduct.lid k B (Coalgebra.counit.rTensor B t))) := by
+    induction t with
+    | add s t hs ht => simp only [map_add, TensorProduct.tmul_add, hs, ht]
+    | tmul a b =>
+      have ha : A.coordinateInl.hom (φ a) = Coalgebra.counit (R := k) a • 1 := by
+        simpa [Algebra.algebraMap_eq_smul_one] using DFunLike.congr_fun hφ a
+      simp [ha, TensorProduct.smul_tmul]
+  ext b
+  apply A.coordinateAlgEquiv.injective
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, coordinateRightHom_apply,
+    AlgEquiv.apply_symm_apply, ← A.map_coordinateInl_coordinateInr_comul,
+    Bialgebra.comulAlgHom_apply, ← CoalgHomClass.map_comp_comul_apply]
+  refine Eq.trans ?_ (key _).symm
+  rw [Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul]
 
 /-- On coordinate algebras, the inclusion of the normal factor is evaluation of the right tensor
 factor at the identity. -/

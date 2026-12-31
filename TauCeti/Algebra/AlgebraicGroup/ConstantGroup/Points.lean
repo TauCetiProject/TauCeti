@@ -21,7 +21,7 @@ product of copies of `k`, every point of its spectrum is the kernel of such an e
 
 This identification turns a coordinate bialgebra morphism `k^G \to H` into a group homomorphism
 from the `k`-valued points of `Spec H` to `G`. If `Spec H` is connected, that homomorphism is
-trivial by `ConstantGroup.point_comp_eq_one_of_connected`.
+trivial by `ConstantGroup.point_comp_eq_one_of_preconnectedSpace`.
 
 The point-level formulation is the interface needed by the Lie--Kolchin argument. Its finite
 permutation action is naturally stated as a homomorphism to a finite symmetric group, whereas
@@ -35,8 +35,8 @@ connectedness applies to the corresponding morphism of affine group schemes.
   group is the kernel point of evaluation at a group element.
 * `TauCeti.ConstantGroup.pointHom`: the homomorphism on base-valued points induced by a coordinate
   bialgebra morphism to a finite constant group.
-* `TauCeti.ConstantGroup.pointHom_eq_one_of_connected`: connected affine groups have no nontrivial
-  algebraic homomorphism to a finite constant group.
+* `TauCeti.ConstantGroup.pointHom_eq_one_of_preconnectedSpace`: connected affine groups have no
+  nontrivial algebraic homomorphism to a finite constant group.
 
 ## References
 
@@ -160,16 +160,16 @@ theorem pointHom_coordinateBialgHom_apply
   convert DFunLike.congr_fun (pointHom_coordinateBialgHom (k := k) q) x using 1
 
 /-- A connected affine group's homomorphism to a finite constant group is trivial on base-valued
-points. -/
-theorem pointHom_eq_one_of_connected {G : Type v} [Group G] [Finite G]
-    (hconnected : ConnectedSpace (PrimeSpectrum H))
+points. The spectrum of `H` can also be empty. -/
+theorem pointHom_eq_one_of_preconnectedSpace {G : Type v} [Group G] [Finite G]
+    (hconnected : PreconnectedSpace (PrimeSpectrum H))
     (f : coordinateRing k G →ₐc[k] H) :
     pointHom f = 1 := by
   apply MonoidHom.ext
   intro p
   apply (pointsMulEquiv k G).injective
   rw [pointsMulEquiv_pointHom, one_apply, map_one, BialgHom.mapDomain_apply]
-  exact point_comp_eq_one_of_connected G hconnected f p.ofConv
+  exact point_comp_eq_one_of_preconnectedSpace G hconnected f p.ofConv
 
 end
 
