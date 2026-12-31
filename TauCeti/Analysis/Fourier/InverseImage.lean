@@ -10,15 +10,14 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.Integrable
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.Fourier.L1Inversion
-import TauCeti.Analysis.Fourier.TestFunctionDensity
 import TauCeti.Analysis.Fourier.ZeroAtInfty
-import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.Operator.BoundedContinuousMultiplication
 
 /-!
 # The inverse Fourier image of `L¹` as a Banach space
@@ -121,10 +120,6 @@ instance : IsSubApply (FourierInvL1 V E) where
 instance : IsSMulApply ℂ (FourierInvL1 V E) where
   smul_apply f c x := DFunLike.congr_fun (map_smul toBCF c f) x
 
-private theorem coe_fourierTransformInvCLM (v : Lp E 1 (volume : Measure V)) :
-    ⇑(Real.Lp.fourierTransformInvCLM V E v) = 𝓕⁻ (v : V → E) := by
-  rw [Real.Lp.fourierTransformInvCLM_apply, Real.Lp.coe_fourierTransformInv]
-
 /-- **Membership.** A function belongs to `𝓕⁻(L¹(V; E))` if and only if it is the inverse Fourier
 transform of an integrable function. -/
 theorem exists_coe_eq_iff {g : V → E} :
@@ -134,11 +129,11 @@ theorem exists_coe_eq_iff {g : V → E} :
     obtain ⟨v, hv⟩ : ∃ v, Real.Lp.fourierTransformInvCLM V E v = toBCF f :=
       Subtype.property
         (p := (· ∈ LinearMap.range (Real.Lp.fourierTransformInvCLM V E).toLinearMap)) f
-    exact ⟨v, L1.integrable_coeFn v, by rw [← coe_fourierTransformInvCLM, hv, coe_toBCF]⟩
+    exact ⟨v, L1.integrable_coeFn v, by
+      rw [← Real.Lp.coe_fourierTransformInv, ← Real.Lp.fourierTransformInvCLM_apply, hv, coe_toBCF]⟩
   · rintro ⟨v, hv, rfl⟩
-    refine ⟨(Real.Lp.fourierTransformInvCLM V E).toLinearMap.rangeRestrict (hv.toL1 v), ?_⟩
-    exact (coe_fourierTransformInvCLM _).trans
-      (funext (Real.fourierInv_congr_ae hv.coeFn_toL1))
+    exact ⟨(Real.Lp.fourierTransformInvCLM V E).toLinearMap.rangeRestrict (hv.toL1 v),
+      Real.Lp.fourierTransformInv_toLp (memLp_one_iff_integrable.2 hv)⟩
 
 /-- Elements of `𝓕⁻(L¹(V; E))` are continuous and, by the Riemann–Lebesgue lemma, vanish at
 infinity. -/
@@ -186,7 +181,7 @@ instance : CompleteSpace (FourierInvL1 V E) := (datumₗᵢ V E).toIsometryEquiv
 /-- The element with datum `v` is the inverse Fourier transform of `v`. -/
 @[simp]
 theorem coe_datum_symm (v : Lp E 1 (volume : Measure V)) : ⇑(datum.symm v) = 𝓕⁻ (v : V → E) :=
-  coe_fourierTransformInvCLM v
+  Real.Lp.coe_fourierTransformInv v
 
 /-- Every element is the inverse Fourier transform of its datum. -/
 @[simp]
@@ -284,17 +279,14 @@ of `B ∘ u` is taken in the Banach space `E →L[ℂ] G`, so that `F` need not 
 def _root_.ContinuousLinearMap.convolutionFourierInvL1 (B : F →L[ℂ] E →L[ℂ] G) :
     Lp F 1 (volume : Measure V) →L[ℂ] FourierInvL1 V E →L[ℂ] FourierInvL1 V G :=
   (compL ℂ _ _ _ (datumₗᵢ V G).symm.toContinuousLinearEquiv.toContinuousLinearMap) ∘L
-    ((ContinuousLinearMap.id ℂ (E →L[ℂ] G)).holderL volume ∞ 1 1).bilinearComp
-      (BoundedContinuousFunction.toLpTop volume ℂ ∘L Real.Lp.fourierTransformCLM V (E →L[ℂ] G) ∘L
-        B.compLpL 1 volume)
+    (BoundedContinuousFunction.operatorMulLpL volume 1).bilinearComp
+      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) ∘L B.compLpL 1 volume)
       (datumₗᵢ V E).toContinuousLinearEquiv.toContinuousLinearMap
 
 private theorem datum_convolution (B : F →L[ℂ] E →L[ℂ] G) (u : Lp F 1 (volume : Measure V))
     (f : FourierInvL1 V E) :
-    datum (B.convolutionFourierInvL1 u f) = (ContinuousLinearMap.id ℂ (E →L[ℂ] G)).holder 1
-      (BoundedContinuousFunction.toLpTop volume ℂ
-        (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u)))
-      (datum f) :=
+    datum (B.convolutionFourierInvL1 u f) = BoundedContinuousFunction.operatorMulLpL volume 1
+      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u)) (datum f) :=
   datum.apply_symm_apply _
 
 /-- The datum of `B.convolutionFourierInvL1 u f` applies the Fourier integral of the operator-valued
@@ -304,13 +296,10 @@ theorem _root_.ContinuousLinearMap.datum_convolutionFourierInvL1_ae_eq_fourier_c
     datum (B.convolutionFourierInvL1 u f) =ᵐ[volume]
       fun ξ ↦ 𝓕 (fun x ↦ B (u x)) ξ (datum f ξ) := by
   rw [datum_convolution]
-  filter_upwards [(ContinuousLinearMap.id ℂ (E →L[ℂ] G)).coeFn_holder (r := 1)
-      (BoundedContinuousFunction.toLpTop volume ℂ
-        (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u))) (datum f),
-    BoundedContinuousFunction.coeFn_toLpTop volume (𝕜 := ℂ)
-      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u))] with ξ hξ hξ'
-  rw [hξ, hξ', Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
-    Real.fourier_congr_ae (B.coeFn_compLp' u), ContinuousLinearMap.id_apply]
+  filter_upwards [BoundedContinuousFunction.coeFn_operatorMulLpL volume 1
+    (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u)) (datum f)] with ξ hξ
+  rw [hξ, Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
+    Real.fourier_congr_ae (B.coeFn_compLp' u)]
 
 /-- For complete `F`, the datum of `B.convolutionFourierInvL1 u f` pairs `𝓕 u` with the datum of
 `f`. -/
@@ -344,9 +333,9 @@ theorem _root_.ContinuousLinearMap.norm_convolutionFourierInvL1_apply_le (B : F 
         (B.norm_compLp_le u))
     rw [L1.norm_eq_integral_norm]
     exact Real.norm_fourier_le_integral_norm _ _
-  rw [← norm_datum, datum_convolution, ← norm_datum f]
-  refine (norm_holder_apply_apply_le _ _ _).trans ?_
-  grw [norm_id_le, one_mul, hu]
+  rw [← norm_datum, datum_convolution, ← norm_datum f,
+    BoundedContinuousFunction.operatorMulLpL_apply]
+  grw [Lp.norm_operatorMultiplication_apply_le, hu]
 
 end Convolution
 
@@ -366,24 +355,21 @@ theorem dense_fourierInv_contDiff_hasCompactSupport :
 /-- Smooth compactly supported functions are dense in `𝓕⁻(L¹(V; E))`. -/
 theorem dense_contDiff_hasCompactSupport :
     Dense {f : FourierInvL1 V E | ContDiff ℝ ∞ f ∧ HasCompactSupport f} := by
-  refine dense_closure.1 (dense_fourierInv_contDiff_hasCompactSupport.mono ?_)
-  rintro f ⟨ψ, hψd, hψc, hψ⟩
-  refine EMetric.mem_closure_iff.2 fun ε hε ↦ ?_
-  have hψi : Integrable ψ := hψd.continuous.integrable_of_hasCompactSupport hψc
-  have hψ1 : MemLp (𝓕⁻ ψ) 1 volume := by
-    have h := (𝓕⁻ (hψc.toSchwartzMap hψd)).memLp 1 one_ne_zero volume
-    rwa [SchwartzMap.fourierInv_coe, funext (hψc.toSchwartzMap_toFun hψd)] at h
-  obtain ⟨φ, hφd, hφc, hφ⟩ :=
-    hψi.exists_contDiff_hasCompactSupport_eLpNorm_sub_fourier_add_eLpNorm_fourierInv_sub_lt
-      ENNReal.one_ne_top hψ1 hε.ne'
-  have hφ1 : Integrable φ := hφd.continuous.integrable_of_hasCompactSupport hφc
-  have hφi : Integrable (𝓕 φ) := hφd.integrable_fourier_of_hasCompactSupport hφc
-  obtain ⟨g, rfl⟩ := hφ1.exists_fourierInvL1_coe_eq_iff.2 ⟨hφd.continuous, hφi⟩
-  refine ⟨g, ⟨hφd, hφc⟩, ?_⟩
-  have hg : 𝓕⁻ (𝓕 (g : V → E)) = g := hφd.continuous.fourierInv_fourier_eq hφ1 hφi
-  rw [eDist_eq_eNorm_sub, eNorm_eq_eLpNorm_of_fourierInv_eq _ (hψi.sub hφi)
-    (by rw [hψi.fourierInv_sub hφi, hψ, hg, FunLike.coe_sub])]
-  exact le_self_add.trans_lt hφ
+  have h := (SchwartzMap.dense_image_fourierInv_toLp_hasCompactSupport (V := V) (X := E) (p := 1)
+    ENNReal.one_ne_top).preimage (datumₗᵢ V E).toHomeomorph.isOpenMap
+  refine h.mono ?_
+  rintro f ⟨φ, hφ, hφf⟩
+  have hd : (𝓕⁻ φ).toLp 1 volume = datum f := hφf
+  -- The datum of `f` is `𝓕⁻ φ`, so `f = 𝓕⁻ (𝓕⁻ φ)` is the reflection of `φ`.
+  have hf : ⇑f = φ ∘ Homeomorph.neg V := by
+    ext x
+    rw [← fourierInv_datum f, ← hd,
+      Real.fourierInv_congr_ae ((𝓕⁻ φ).coeFn_toLp one_ne_zero volume),
+      Real.fourierInv_eq_fourier_neg, ← SchwartzMap.fourier_coe,
+      FourierTransform.fourier_fourierInv_eq, Function.comp_apply, Homeomorph.coe_neg]
+  refine ⟨?_, ?_⟩ <;> rw [hf]
+  · exact (φ.smooth ⊤).comp contDiff_neg
+  · exact HasCompactSupport.comp_homeomorph hφ _
 
 end FourierInvL1
 
