@@ -143,9 +143,17 @@ theorem range_centralComponentHom :
     (ψ.centralComponentHom p).range =
       (((Subgroup.center L).comap p).subgroupOf (ψ.liftedCentralizer p)).map
         (QuotientGroup.mk' (Subgroup.connectedComponentOfOne (ψ.liftedCentralizer p))) := by
-  rw [← Subgroup.inclusion_range (ψ.comap_center_le_liftedCentralizer p), range_eq_map,
-    range_eq_map, ← QuotientGroup.range_mk' (Subgroup.connectedComponentOfOne _), range_eq_map]
-  exact Subgroup.map_quotientGroupMap_map_mk' ⊤ _ _
+  -- The inclusion of `Z⁺` and `centralComponentHom` form a commuting square with the projections
+  -- to the component groups. Compare the images of all of `Z⁺` along its two sides.
+  calc (ψ.centralComponentHom p).range
+      = ((⊤ : Subgroup ((Subgroup.center L).comap p)).map (QuotientGroup.mk' _)).map
+          (ψ.centralComponentHom p) := by
+        rw [← range_eq_map (QuotientGroup.mk' _), QuotientGroup.range_mk', ← range_eq_map]
+    _ = ((⊤ : Subgroup ((Subgroup.center L).comap p)).map
+          (Subgroup.inclusion (ψ.comap_center_le_liftedCentralizer p))).map
+            (QuotientGroup.mk' _) := by
+        rw [centralComponentHom, Subgroup.map_quotientGroupMap_map_mk']
+    _ = _ := by rw [← range_eq_map, Subgroup.inclusion_range]
 
 instance normal_range_centralComponentHom : (ψ.centralComponentHom p).range.Normal := by
   rw [range_centralComponentHom]
@@ -243,8 +251,14 @@ written with `p ∘ id`, which is equal to `p` by definition. -/
 theorem liftedComponentGroupMap_id :
     ψ.liftedComponentGroupMap p (q := MonoidHom.id H) continuous_id =
       MonoidHom.id (ψ.LiftedComponentGroup p) := by
-  ext x
-  exact liftedComponentGroupMap_mk ψ p continuous_id x
+  refine MonoidHom.ext fun x ↦ ?_
+  induction x using QuotientGroup.induction_on with
+  | H x =>
+    -- `p ∘ id` is `p` by definition, so `x` is also an element of the lifted centralizer along `p`.
+    have hx : ψ.liftedCentralizerMap p (MonoidHom.id H) x = (x : ψ.liftedCentralizer p) :=
+      Subtype.ext (by rw [coe_liftedCentralizerMap, id_apply])
+    rw [liftedComponentGroupMap_mk, hx]
+    exact (id_apply _ _).symm
 
 /-- The maps of lifted component groups for `q : H' → H` and `r : H'' → H'` compose to the map for
 `q ∘ r`. The source for `q ∘ r` is written with `p ∘ (q ∘ r)` on one side and with `(p ∘ q) ∘ r` on
@@ -336,8 +350,9 @@ theorem liftedCentralizerConj_self (c : ψ.liftedCentralizer p)
 /-- Conjugation by the identity is the identity of the lifted centralizer. -/
 @[simp]
 theorem liftedCentralizerConj_one (hψ : (MulAut.conj (p 1)).toMonoidHom.comp ψ = ψ) :
-    liftedCentralizerConj p 1 hψ = ContinuousMulEquiv.refl (ψ.liftedCentralizer p) :=
-  (liftedCentralizerConj_self p 1 hψ).trans (map_one _)
+    liftedCentralizerConj p 1 hψ = ContinuousMulEquiv.refl (ψ.liftedCentralizer p) := by
+  ext z
+  simp
 
 /-- Conjugation by `h` and then by `h'` is conjugation by `h' * h` on lifted centralizers. -/
 theorem liftedCentralizerConj_trans (h h' : H)
@@ -400,9 +415,10 @@ theorem liftedComponentGroupConj_self (c : ψ.liftedCentralizer p)
 /-- Conjugation by the identity is the identity of the lifted component group. -/
 @[simp]
 theorem liftedComponentGroupConj_one (hψ : (MulAut.conj (p 1)).toMonoidHom.comp ψ = ψ) :
-    liftedComponentGroupConj p 1 hψ = MulEquiv.refl (ψ.LiftedComponentGroup p) :=
-  (liftedComponentGroupConj_self p 1 hψ).trans (by
-    rw [QuotientGroup.mk_one, map_one, MulAut.one_def])
+    liftedComponentGroupConj p 1 hψ = MulEquiv.refl (ψ.LiftedComponentGroup p) := by
+  ext z
+  induction z using QuotientGroup.induction_on with
+  | H z => simp
 
 /-- Conjugation by `h` and then by `h'` is conjugation by `h' * h` on lifted component groups. -/
 theorem liftedComponentGroupConj_trans (h h' : H)
@@ -505,6 +521,7 @@ theorem map_liftedCentralizerToCentralizer_connectedComponentOfOne_of_isEmbeddin
     { MulEquiv.ofBijective (ψ.liftedCentralizerToCentralizer hp.le)
         ⟨hi.injective, ψ.liftedCentralizerToCentralizer_surjective hp⟩,
       hi.toHomeomorphOfSurjective (ψ.liftedCentralizerToCentralizer_surjective hp) with }
+  -- The homomorphism underlying `e` is `liftedCentralizerToCentralizer`, by the definition of `e`.
   exact e.map_connectedComponentOfOne
 
 /-- The homomorphism from the lifted component group `π₀(S_ψ⁺)` to the enhancement group of `ψ`. -/

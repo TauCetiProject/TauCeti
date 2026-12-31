@@ -245,7 +245,9 @@ theorem mk_mem_of_commute_of_commute {a : Kˣ} (ha : (a : K) ≠ -a) {S R : GL (
     rcases mk_eq_one_or_mk_eq_mk_diagGL hS00 hS11 h01 h10 hd with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
-  · rcases mk_eq_mk_or_mk_eq_mk_diagGL_mul hS00 hS11 (congrFun h 0) (congrFun h 1) hd with h | h
+  · have h00 : (R : Matrix (Fin 2) (Fin 2) K) 0 0 = 0 := by simpa using congrFun h 0
+    have h11 : (R : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by simpa using congrFun h 1
+    rcases mk_eq_mk_or_mk_eq_mk_diagGL_mul hS00 hS11 h00 h11 hd with h | h
     · exact Or.inr (Or.inr (Or.inl h))
     · exact Or.inr (Or.inr (Or.inr h))
 

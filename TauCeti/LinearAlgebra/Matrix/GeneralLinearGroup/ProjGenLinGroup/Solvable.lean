@@ -257,8 +257,10 @@ private theorem forall_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_d
     have hy0 := (isDiag_or_diag_eq_zero_of_commute_mk_diagonal
       (Matrix.injective_pair_iff_ne.2 hab) hcomm).resolve_left fun h ↦
         hy' (isDiag_fin_two_iff.1 h).1 (isDiag_fin_two_iff.1 h).2
-    have hy00 : (ρ y : Matrix (Fin 2) (Fin 2) K) 0 0 = 0 := congrFun hy0 0
-    have hy11 : (ρ y : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := congrFun hy0 1
+    have hy00 : (ρ y : Matrix (Fin 2) (Fin 2) K) 0 0 = 0 := by
+      simpa using congrFun hy0 0
+    have hy11 : (ρ y : Matrix (Fin 2) (Fin 2) K) 1 1 = 0 := by
+      simpa using congrFun hy0 1
     have hb : b = -a := Units.ext
       (by simpa using eq_neg_of_mul_diagonal_eq_smul hab' (ρ y).det_ne_zero hy00 hy11 hc)
     subst hb

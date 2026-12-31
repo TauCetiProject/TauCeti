@@ -66,9 +66,10 @@ theorem isDiag_or_diag_eq_zero_of_commute_mk_diagonal {R : Type*} [CommRing R] [
     exact Or.inl (TauCeti.isDiag_of_commute_diagonal (Units.val_injective.comp ht) hc.symm)
   · -- The `(i, i)` entries of the two products are `X i i * t i` and `c * t i * X i i`.
     rw [← smul_mul_assoc, ← diagonal_smul] at hc
-    refine Or.inr (funext fun i ↦
-      TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hc fun hi ↦ h1 ?_)
-    exact (t i).isUnit.mul_eq_right.1 hi
+    refine Or.inr (funext fun i ↦ ?_)
+    rw [diag_apply, Pi.zero_apply]
+    exact TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hc fun hi ↦
+      h1 ((t i).isUnit.mul_eq_right.1 hi)
 
 /-- An invertible matrix that is a scalar multiple of another has the same class in
 `PGL(n, R)`. -/
