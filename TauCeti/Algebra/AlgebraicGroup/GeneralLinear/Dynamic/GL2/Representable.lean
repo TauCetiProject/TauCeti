@@ -202,8 +202,8 @@ theorem coe_splitTorusLeviMulEquiv_apply (A : CommAlgCat.{w} R)
       HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R 2) A) = _
   refine (coe_weightLeviPointsIso_hom_app_apply R (UpperTriangular.weights 2) (A := A) _).trans ?_
   rw [← mapPointsFunctor_diagonalTorusCoordinateMap_app,
-    ← mkQuotient_comp_weightLeviDiagonalCoordinateIso_hom R (UpperTriangular.weights 2)
-      (UpperTriangular.weights_injective 2),
+    ← mkQuotient_comp_weightLeviDiagonalCoordinateMap R (UpperTriangular.weights 2),
+    ← weightLeviDiagonalCoordinateIso_hom R _ (UpperTriangular.weights_injective 2),
     CommHopfAlgCat.Hom.mapPointsFunctor_comp, NatTrans.comp_app]
   rfl
 

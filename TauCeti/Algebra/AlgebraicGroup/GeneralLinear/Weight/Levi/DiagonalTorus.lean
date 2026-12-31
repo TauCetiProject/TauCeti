@@ -212,14 +212,4 @@ theorem weightLeviDiagonalCoordinateIso_hom (w : Fin N → ℤ) (hw : Function.I
     (weightLeviDiagonalCoordinateIso R w hw).hom = weightLeviDiagonalCoordinateMap R w :=
   (rfl)
 
-/-- The injective-weight Levi coordinate isomorphism restricts the ambient general-linear
-coordinate map to the diagonal-torus coordinate map. -/
-theorem mkQuotient_comp_weightLeviDiagonalCoordinateIso_hom
-    (w : Fin N → ℤ) (hw : Function.Injective w) :
-    CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-        (weightLeviDefiningHopfIdeal R w) ≫
-      (weightLeviDiagonalCoordinateIso R w hw).hom =
-        diagonalTorusCoordinateMap (R := R) (N := N) := by
-  rw [weightLeviDiagonalCoordinateIso_hom, mkQuotient_comp_weightLeviDiagonalCoordinateMap]
-
 end TauCeti.GeneralLinear
