@@ -15,8 +15,15 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 Let `A` be an algebra of functions on a group or monoid `G`: the polynomial functions in the
 entries of a matrix, say, or the coordinate functions of an algebraic group. A finitely generated
 representation `ρ` of `G` **has coefficients in `A`** (`Representation.HasCoefficientsIn`) when each
-matrix coefficient `g ↦ f (ρ g w)` lies in `A`. For the function algebras just named this is the
-condition that `ρ` be a rational representation.
+matrix coefficient `g ↦ f (ρ g w)` lies in `A`.
+
+Suppose that `G` is the group of points of an affine algebraic group, reduced and of finite type
+over an algebraically closed field, so that points separate the coordinate functions. Then `ρ` has
+coefficients in the coordinate functions exactly when it is a rational representation
+(`Representation.hasCoefficientsIn_pointFunctions_iff`). For a matrix group whose coordinate
+functions are all polynomials in the matrix entries, such as `SOₙ` or `Sp₂ᵣ`, the polynomial
+functions therefore give the rational representations. For `GLₙ` they do not: the character
+`z ↦ z⁻¹` of `GL₁(ℂ)` is rational, but `z⁻¹` is not a polynomial in `z`.
 
 The condition mentions no basis. Against a finite basis it says that the entries of the matrix of
 `ρ g` lie in `A` (`Representation.hasCoefficientsIn_iff_toMatrix_mem`), so it may be tested in one
