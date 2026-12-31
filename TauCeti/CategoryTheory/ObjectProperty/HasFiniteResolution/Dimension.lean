@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.HasFiniteResolution.Basic
 public import TauCeti.Data.ENat.LeastBound
 
 /-!
@@ -50,18 +50,6 @@ theorem resolutionDimension_eq_natCast_iff :
       rw [WithBot.coe_inj, leastENatBound_eq_natCast_iff, and_iff_right hX]
       exact ⟨fun ⟨hd, hlt⟩ ↦ ⟨hd, fun m hm ↦ le_of_not_gt fun h ↦ hlt m h hm⟩,
         fun ⟨hd, hl⟩ ↦ ⟨hd, fun _ h hm ↦ h.not_ge (hl hm)⟩⟩
-
-/-- Any nonempty class resolves a zero object in one step by the identity of
-an object in the class. The zero object itself need not belong to the class. -/
-theorem hasFiniteResolutionOfLength_one_of_isZero [P.Nonempty] (hX : IsZero X) :
-    P.hasFiniteResolutionOfLength 1 X := by
-  obtain ⟨Y, hY⟩ := P.exists_prop_of_nonempty
-  let S := ShortComplex.mk (𝟙 Y) (0 : Y ⟶ X) (by simp)
-  refine .succ S 0 ?_ hY (.zero Y hY)
-  refine .mk' ?_ (inferInstanceAs (Mono (𝟙 Y))) (hX.epi S.g)
-  exact (ShortComplex.HomologyData.ofIsColimitCokernelCofork S rfl _
-    (CokernelCofork.IsColimit.ofEpiOfIsZero (CokernelCofork.ofπ S.g S.zero)
-      (inferInstanceAs (Epi (𝟙 Y))) hX)).exact_iff.mpr hX
 
 /-- For a nonempty class, infinite resolution dimension detects the absence
 of a finite resolution. -/

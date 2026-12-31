@@ -15,7 +15,8 @@ import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Injective
 # Good filtration dimension for prestandard stratifications
 
 The good filtration dimension measures the length of a shortest coresolution
-by modules with finite proper costandard flags.
+by modules with finite proper costandard flags. Above this dimension all extensions
+from modules with a finite standard flag vanish.
 
 For a finite-length module, vanishing of first extensions from standards detects
 a proper costandard flag without any length assumption on the injective hulls.
@@ -50,23 +51,23 @@ section Ext
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
-/-- A coresolution bound implies vanishing above the bound, without any
-length assumptions on the module or the injective hulls. -/
+/-- A coresolution bound implies vanishing above the bound from every module
+with a finite standard flag. No length assumptions on the modules or the injective
+hulls are required. -/
 theorem ext_eq_zero_of_goodFiltrationDimension_le (h : IsPrestandardlyStratified D)
     (hι : ∀ i, IsEssentialMono (ι i)) (hd : goodFiltrationDimension ι M ≤ d)
-    {q : ℕ} (hq : d < q) (i : I) (x : Ext.{t} (standardQuotient D.P i) M q) : x = 0 := by
+    {q : ℕ} (hq : d < q) {s : Set I} {X : ModuleCat.{v} R}
+    (hX : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) X)
+    (x : Ext.{t} X M q) : x = 0 := by
   obtain ⟨n, hn, hr⟩ := (goodFiltrationDimension_le_iff ι).mp hd
-  let P := ObjectProperty.ofObj (standardQuotient D.P)
+  let P := (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s)
   refine ObjectProperty.extRightOrthogonal_iff.mp
-    (P.extRightOrthogonal_of_hasFiniteCoresolutionOfLength hr ?_ (hn.trans_lt hq))
-    (X := standardQuotient D.P i) ⟨i⟩ x
+    (P.extRightOrthogonal_of_hasFiniteCoresolutionOfLength hr ?_ (hn.trans_lt hq)) hX x
   intro Y hY
   refine ObjectProperty.positiveExtRightOrthogonal_iff.mpr fun k ↦
     ObjectProperty.extRightOrthogonal_iff.mpr ?_
-  rintro _ ⟨j⟩
-  exact h.ext_eq_zero_of_hasFiniteFlag_standardObjects_properCostandardObjects hι
-    ((ExactStructure.abelian _).le_hasFiniteFlag _ _
-      (standardObjects_standardQuotient D.P (Set.mem_univ j))) hY
+  intro _ hZ
+  exact h.ext_eq_zero_of_hasFiniteFlag_standardObjects_properCostandardObjects hι hZ hY
 
 /-- Suppose the injective hulls of the simples have finite length. If the extensions
 from standards in degree `d + 1` vanish, a finite-length module admits a length-`d`
@@ -107,7 +108,9 @@ theorem goodFiltrationDimension_le_iff_ext_eq_zero (h : IsPrestandardlyStratifie
     (hM : IsFiniteLength R M) :
     goodFiltrationDimension ι M ≤ d ↔
       ∀ i, ∀ x : Ext.{t} (standardQuotient D.P i) M (d + 1), x = 0 :=
-  ⟨fun hd ↦ h.ext_eq_zero_of_goodFiltrationDimension_le hι hd (Nat.lt_succ_self d),
+  ⟨fun hd i ↦ h.ext_eq_zero_of_goodFiltrationDimension_le hι hd (Nat.lt_succ_self d)
+      ((ExactStructure.abelian _).le_hasFiniteFlag _ _
+        (standardObjects_standardQuotient D.P (Set.mem_univ i))),
     fun he ↦ (goodFiltrationDimension_le_iff ι).mpr ⟨d, le_rfl,
       h.hasFiniteCoresolutionOfLength_hasFiniteFlag_properCostandardObjects_of_ext_eq_zero
         hι hE hM he⟩⟩
@@ -119,7 +122,9 @@ theorem goodFiltrationDimension_le_iff_forall_ext_eq_zero (h : IsPrestandardlySt
     (hM : IsFiniteLength R M) :
     goodFiltrationDimension ι M ≤ d ↔
       ∀ q > d, ∀ i, ∀ x : Ext.{t} (standardQuotient D.P i) M q, x = 0 :=
-  ⟨fun hd _ hq ↦ h.ext_eq_zero_of_goodFiltrationDimension_le hι hd hq,
+  ⟨fun hd _ hq i ↦ h.ext_eq_zero_of_goodFiltrationDimension_le hι hd hq
+      ((ExactStructure.abelian _).le_hasFiniteFlag _ _
+        (standardObjects_standardQuotient D.P (Set.mem_univ i))),
     fun he ↦ (h.goodFiltrationDimension_le_iff_ext_eq_zero hι hE hM).mpr
       (he _ (Nat.lt_succ_self d))⟩
 
