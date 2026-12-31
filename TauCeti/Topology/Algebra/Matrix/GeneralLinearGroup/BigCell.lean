@@ -28,7 +28,7 @@ conjugation exchanges the two entries.
 
 ## Main results
 
-* `TauCeti.isBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`.
+* `TauCeti.hasOpenBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`.
 * `TauCeti.gl2WeylConj_gl2WeylConj`: conjugation by the Weyl element is an involution.
 -/
 
@@ -45,8 +45,8 @@ variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalDivisionRing F
 /-- **The open big cell of `GL₂`** over a topological field whose points are closed: the complement
 of the subgroup `B` of upper triangular matrices is `B w N`, for the Weyl element `w` and the
 subgroup `N` of upper unitriangular matrices, and `(b, n) ↦ b * w * n` is an open embedding. -/
-theorem isBigCell_gl2WeylElement :
-    (blockTriangularGroup F (id : Fin 2 → Fin 2)).IsBigCell
+theorem hasOpenBigCell_gl2WeylElement :
+    (blockTriangularGroup F (id : Fin 2 → Fin 2)).HasOpenBigCell
       (unitriangularSubgroup (id : Fin 2 → Fin 2) F) (GL2WeylElement F) := by
   have hcont (i j : Fin 2) : Continuous fun g : GL (Fin 2) F ↦ g i j :=
     Units.continuous_val.matrix_elem i j

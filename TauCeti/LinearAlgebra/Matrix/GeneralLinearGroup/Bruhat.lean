@@ -355,6 +355,7 @@ theorem coe_gl2BigCellEquiv_apply (x : blockTriangularGroup R (id : Fin 2 → Fi
   (rfl)
 
 /-- The unipotent factor of a matrix `g` in the big cell. -/
+@[simp]
 theorem coe_gl2BigCellEquiv_symm_apply_snd (g : {g : GL (Fin 2) R // IsUnit (g 1 0)}) :
     (((gl2BigCellEquiv R).symm g).2 : GL (Fin 2) R) =
       GeneralLinearGroup.upperRightHom (Ring.inverse (g.val 1 0) * g.val 1 1) :=

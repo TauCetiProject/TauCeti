@@ -47,7 +47,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   `mod_N(p) = |∏_{i < j} p_i / p_j|`.
 * `TauCeti.normalizedAbsoluteValue_borelModulusChar`: for `n × n` matrices this is
   `∏ᵢ |p_i| ^ (n - 1 - 2 i)`.
-* `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`.
+* `TauCeti.conjModulus_unitriangularSubgroup_fin_two`: for `GL₂` this is `|p₀| / |p₁|`;
+  `TauCeti.conjModulus_unitriangularSubgroup_fin_two_leviSubgroup` is the case of diagonal matrices.
 * `TauCeti.conjModulus_gl2WeylConj`: conjugation by the Weyl element of `GL₂` inverts the modulus.
 * `Units.blockModulusChar_apply`: `blockModulusChar F b u p = u ^ (-v(det(Ad(p) | 𝔫)))`.
 * `Units.blockModulusChar_mul`, `Units.blockModulusChar_inv`, `Units.blockModulusChar_pow`:
@@ -141,6 +142,24 @@ theorem conjModulus_unitriangularSubgroup_fin_two (p : upperTriangularGroup (Fin
   rw [conjModulus_unitriangularSubgroup_id, borelModulusChar_apply, h, Finset.prod_singleton]
   simp [div_eq_mul_inv]
 
+/-- For a diagonal matrix in `GL₂(F)` with diagonal entries `a` and `d`, seen as an element of the
+Levi subgroup, the conjugation modulus is `|a| / |d|`. -/
+theorem conjModulus_unitriangularSubgroup_fin_two_leviSubgroup
+    (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
+    (unitriangularSubgroup (id : Fin 2 → Fin 2) F).conjModulus
+        (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+          (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t)) =
+      normalizedAbsoluteValue F ((t : GL (Fin 2) F).val 0 0) /
+        normalizedAbsoluteValue F ((t : GL (Fin 2) F).val 1 1) := by
+  -- The diagonal matrix `t`, seen as an upper triangular matrix.
+  let t' : upperTriangularGroup (Fin 2) F := ⟨t,
+    (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono (R := F)
+      (strictMono_id (α := Fin 2))).le (leviSubgroup_le_blockTriangularGroup t.property)⟩
+  have ht : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t =
+      Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) t' :=
+    Subtype.ext <| by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion]
+  rw [ht, conjModulus_unitriangularSubgroup_fin_two]
+
 /-- Conjugation by the Weyl element inverts the modulus of conjugation on the upper unitriangular
 matrices in `GL₂`: `mod_N(w t w⁻¹) = mod_N(t)⁻¹` for diagonal `t`. -/
 theorem conjModulus_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
@@ -150,21 +169,9 @@ theorem conjModulus_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
       ((unitriangularSubgroup (id : Fin 2 → Fin 2) F).conjModulus
         (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
           (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup t)))⁻¹ := by
-  have h (s : leviSubgroup (id : Fin 2 → Fin 2) F) :
-      (unitriangularSubgroup (id : Fin 2 → Fin 2) F).conjModulus
-        (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
-          (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup s)) =
-      normalizedAbsoluteValue F ((s : GL (Fin 2) F).val 0 0) /
-        normalizedAbsoluteValue F ((s : GL (Fin 2) F).val 1 1) := by
-    -- The diagonal matrix `s`, seen as an upper triangular matrix.
-    let s' : upperTriangularGroup (Fin 2) F := ⟨s,
-      (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono (R := F)
-        (strictMono_id (α := Fin 2))).le (leviSubgroup_le_blockTriangularGroup s.property)⟩
-    have hs : Subgroup.inclusion leviSubgroup_le_blockTriangularGroup s =
-        Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) s' :=
-      Subtype.ext <| by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion]
-    rw [hs, conjModulus_unitriangularSubgroup_fin_two]
-  rw [h, h, inv_div, gl2WeylConj_apply_zero_zero, gl2WeylConj_apply_one_one]
+  rw [conjModulus_unitriangularSubgroup_fin_two_leviSubgroup,
+    conjModulus_unitriangularSubgroup_fin_two_leviSubgroup, inv_div, gl2WeylConj_apply_zero_zero,
+    gl2WeylConj_apply_one_one]
 
 /-- The absolute value of `∏_{i < j} tᵢ / tⱼ` is `∏ᵢ |tᵢ| ^ (n - 1 - 2 i)`, with the indices `i`
 running from `0` to `n - 1`. -/

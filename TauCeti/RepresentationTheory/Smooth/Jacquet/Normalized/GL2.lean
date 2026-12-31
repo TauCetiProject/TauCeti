@@ -91,7 +91,7 @@ noncomputable def gl2NormalizedBigCellHom :
     resFunctor.{max v w} A (gl2WeylConj F) ⟶
       normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r ⋙
         normalizedJacquetFunctorGL A id r :=
-  normalizedBigCellHom.{u, v, v, w} isBigCell_gl2WeylElement hUN ho hc
+  normalizedBigCellHom.{u, v, v, w} hasOpenBigCell_gl2WeylElement hUN ho hc
     (continuousLeviProjection id F) (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
@@ -112,7 +112,7 @@ theorem gl2NormalizedBigCellHom_app_hom_hom_apply
           (one_lt_natCard_residueField (K := F) (R := ℕ))
           (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
             ((resFunctor A (continuousLeviProjection id F)).obj W))
-          isBigCell_gl2WeylElement hUN ho hc x) := by
+          hasOpenBigCell_gl2WeylElement hUN ho hc x) := by
   rw [gl2NormalizedBigCellHom]
   exact normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
 

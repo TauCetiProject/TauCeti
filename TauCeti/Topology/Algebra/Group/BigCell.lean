@@ -21,13 +21,15 @@ group of order two.
 
 ## Main definitions
 
-* `Subgroup.IsBigCell`: the pair `(N, w)` gives an open big cell complementary to `P`.
+* `Subgroup.HasOpenBigCell`: the subgroup `P` has the complementary open big cell `P w N`.
 
 ## Main results
 
-* `Subgroup.IsBigCell.le`: the subgroup `N` is contained in `P`.
-* `Subgroup.IsBigCell.isClosed`: the subgroup `P` is closed.
-* `Subgroup.IsBigCell.isOpenEmbedding_mk`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`.
+* `Subgroup.HasOpenBigCell.mul_mul_inj`: the factorization `p * w * n` is unique.
+* `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
+* `Subgroup.HasOpenBigCell.isClosed`: the subgroup `P` is closed.
+* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in
+  `G ⧸ P`.
 -/
 
 public section
@@ -38,18 +40,18 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- The set `P w N` is an **open big cell** complementary to `P`: the subgroup `N` and the
+/-- The subgroup `P` **has the open big cell** `P w N` as its complement: the subgroup `N` and the
 element `w` are such that `(p, n) ↦ p * w * n` is a homeomorphism of `P × N` onto the open set
 `G \ P`. -/
-structure IsBigCell (P N : Subgroup G) (w : G) : Prop where
+structure HasOpenBigCell (P N : Subgroup G) (w : G) : Prop where
   /-- The multiplication map `(p, n) ↦ p * w * n` is an open embedding. -/
   isOpenEmbedding : IsOpenEmbedding fun x : P × N ↦ (x.1 : G) * w * x.2
   /-- The big cell is the complement of `P`. -/
   range_eq : Set.range (fun x : P × N ↦ (x.1 : G) * w * x.2) = (P : Set G)ᶜ
 
-namespace IsBigCell
+namespace HasOpenBigCell
 
-variable {P N : Subgroup G} {w : G} (h : P.IsBigCell N w)
+variable {P N : Subgroup G} {w : G} (h : P.HasOpenBigCell N w)
 
 include h
 
@@ -61,6 +63,10 @@ theorem mul_mul_notMem (p : P) (n : N) : (p : G) * w * n ∉ P :=
 theorem exists_eq_of_notMem {g : G} (hg : g ∉ P) : ∃ (p : P) (n : N), (p : G) * w * n = g :=
   let ⟨y, hy⟩ := h.range_eq.ge hg
   ⟨y.1, y.2, hy⟩
+
+/-- **The factorization on the big cell is unique.** -/
+theorem mul_mul_inj {p p' : P} {n n' : N} : (p : G) * w * n = p' * w * n' ↔ p = p' ∧ n = n' :=
+  h.isOpenEmbedding.injective.eq_iff (a := (p, n)) (b := (p', n')) |>.trans Prod.mk_inj
 
 /-- The subgroup `N` is contained in `P`, since the complement of `P` is stable under right
 multiplication by `N` and does not contain `1`. -/
@@ -94,6 +100,6 @@ theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)
     IsOpenEmbedding fun x : P × U ↦ (x.1 : G) * w * x.2 :=
   h.isOpenEmbedding.comp (IsOpenEmbedding.id.prodMap (.inclusion hUN ho))
 
-end IsBigCell
+end HasOpenBigCell
 
 end Subgroup

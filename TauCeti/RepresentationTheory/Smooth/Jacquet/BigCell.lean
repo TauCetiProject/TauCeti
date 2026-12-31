@@ -14,10 +14,10 @@ import TauCeti.RepresentationTheory.Smooth.Twist.Res
 # The Jacquet module of a parabolically induced representation: one open big cell
 
 Let `P = M ⋉ N` be a subgroup of a topological group `G`, such that `G ⧸ P` is compact and the
-complement of `P` is an open big cell `P w N` (`Subgroup.IsBigCell`). Suppose that `w` normalizes
-`M`, and let `α m = w m w⁻¹`. This is the situation of a Borel subgroup in a `p`-adic group of
-semisimple rank one, such as `GL₂`. Suppose that `N` is a directed union of compact open subgroups
-whose pro-orders are invertible in the coefficient ring `A`.
+complement of `P` is an open big cell `P w N` (`Subgroup.HasOpenBigCell`). Suppose that `w`
+normalizes `M`, and let `α m = w m w⁻¹`. This is the situation of a Borel subgroup in a `p`-adic
+group of semisimple rank one, such as `GL₂`. Suppose that `N` is a directed union of compact open
+subgroups whose pro-orders are invertible in the coefficient ring `A`.
 
 Suppose also that `N` is nonarchimedean, that conjugation by the elements of `P` has modulus in the
 powers of a natural number `q > 1` on `N`, and that `α` inverts the modulus. For a unit `r` of `A`
@@ -74,7 +74,7 @@ variable [(N.subgroupOf P).Normal] {M : Type v'} [Group M] [TopologicalSpace M]
   [SeparatelyContinuousMul M]
 
 variable [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
-  (h : P.IsBigCell N w) (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
+  (h : P.HasOpenBigCell N w) (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
   (hc : IsCompact (U : Set G))
   (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
   (hP : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
@@ -85,19 +85,20 @@ variable [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
 omit [(N.subgroupOf P).Normal] [SeparatelyContinuousMul M] in
 include ha hα in
-private theorem mk_subgroupOf_ρ_cellSection {X : SmoothRep.{max v w'} A P} (m : M) (x : X.obj) :
+private theorem coinvariantsMk_subgroupOf_ρ_cellSection {X : SmoothRep.{max v w'} A P}
+    (m : M) (x : X.obj) :
     mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N]
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ (ι m) (cellSection h hUN ho hc x)) =
       mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] (cellSection h hUN ho hc
         ((N.modulusChar hP hq hmod a (ι m) : A) • X.obj.ρ (ι (α m)) x)) := by
   obtain ⟨k, hk⟩ := hmod (ι m)
-  have key := mk_ρ_cellSection h hUN ho hc (hP (ι m).property) (hα m) ha hk x
+  have key := coinvariantsMk_ρ_cellSection h hUN ho hc (hP (ι m).property) (hα m) ha hk x
   rw [Units.smul_def, ← map_smul, ← map_smul] at key
   rw [Subgroup.modulusChar_apply_of_conjModulus_eq hP hq hmod a hk]
   exact (Coinvariants.mk_comp_subtype_subgroupOf_eq_iff _ h.le).2 key
 
 include hι ha hα hχδ in
-private theorem twist_ρ_mk_cellSection (W : SmoothRep.{max v w'} A M)
+private theorem twist_ρ_coinvariantsMk_cellSection (W : SmoothRep.{max v w'} A M)
     {X : SmoothRep.{max v w'} A P} (e : W.obj →ₗ[A] X.obj)
     (he : ∀ p x, X.obj.ρ p (e x) = e ((δ p : A) • W.obj.ρ (φ p) x)) (m : M) (x : W.obj) :
     ((twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).obj
@@ -127,7 +128,7 @@ private theorem twist_ρ_mk_cellSection (W : SmoothRep.{max v w'} A M)
   -- `resFunctor`, so the equations are composed as terms and not by `rw`.
   exact (twist_obj_jacquetFunctor_obj_ρ_apply_mk _ ι _ m _).trans <| (congrArg _
     ((congrArg mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] hres).trans
-      (mk_subgroupOf_ρ_cellSection h hUN ho hc ι hP hq hmod ha α hα m (e x)))).trans <|
+      (coinvariantsMk_subgroupOf_ρ_cellSection h hUN ho hc ι hP hq hmod ha α hα m (e x)))).trans <|
         (Units.smul_def _ _).trans key
 
 /-- **The big cell in the Jacquet module of a twisted induced representation.** The natural
@@ -151,7 +152,7 @@ noncomputable def twistedBigCellHom :
         have h₁ : ((resFunctor A α ⋙ twist χ hχ).obj W).obj.ρ m x =
             (χ m : A) • W.obj.ρ (α m) x :=
           (twist_obj_resFunctor_obj_ρ_apply hχ α W m x).trans (Units.smul_def _ _)
-        have h₂ := twist_ρ_mk_cellSection h hUN ho hc φ ι hι hP hq hmod ha hδ α hα hχδ W
+        have h₂ := twist_ρ_coinvariantsMk_cellSection h hUN ho hc φ ι hι hP hq hmod ha hδ α hα hχδ W
           (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) LinearMap.id
             (fun p y ↦ (twist_obj_resFunctor_obj_ρ_apply hδ φ W p y).trans (Units.smul_def _ _)) m x
         refine Eq.trans ?_ h₂.symm
@@ -231,7 +232,7 @@ theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : Smooth
   refine .mk' ((exact_iff_function_exact _).2 fun y ↦ ⟨fun hy ↦ ?_, ?_⟩)
     ((mono_iff_injective _).2 ?_) ((epi_iff_surjective _).2 fun x ↦ ?_)
   · obtain ⟨f, rfl⟩ := Coinvariants.mk_surjective _ y
-    obtain ⟨x, hx⟩ := exists_mk_cellSection_eq h hK hNK hKo hKc hKA hUN ho hc
+    obtain ⟨x, hx⟩ := exists_coinvariantsMk_cellSection_eq h hK hNK hKo hKc hKA hUN ho hc
       (isClosed_coindSupport_of_mem_smoothVectors f.property).isCompact
         ((hcounit f).symm.trans hy)
     exact ⟨x, (hcell x).trans
@@ -241,7 +242,7 @@ theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : Smooth
       ((hcounit _).trans (cellSection_apply_one h hUN ho hc _))
   · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
     have hx' := (hcell x).symm.trans (hx.trans (map_zero mk[V.obj.ρ, P, N]).symm)
-    exact (mk_cellSection_eq_zero_iff h hK hNK hKo hKc hKA hUN ho hc).1 <|
+    exact (coinvariantsMk_cellSection_eq_zero_iff h hK hNK hKo hKc hKA hUN ho hc).1 <|
       ((Coinvariants.mk_comp_subtype_subgroupOf_eq_iff V.obj.ρ h.le).1 hx').trans (map_zero _)
   · -- The translate by `w` of the cell section `f_{U,x}` has the value `x` at `1`.
     refine ⟨_, (hcounit (V.obj.ρ w
