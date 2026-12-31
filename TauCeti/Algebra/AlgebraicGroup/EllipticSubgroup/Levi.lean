@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.GroupTheory.Subgroup.Elliptic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.GroupTheory.Coset.Card
+import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.GroupTheory.Index.Basic
 
 /-!
@@ -42,6 +47,14 @@ are the parabolic and Levi subgroups of the `L`-group.
 
 * `Subgroup.IsEllipticIn.levi_eq_top`: over an infinite field, a subgroup that is elliptic in `N`
   lies in no proper Levi subgroup `Z(λ)`, for the cocharacters `λ` with values in `N`.
+* `Subgroup.IsEllipticIn.parabolicDefiningHopfIdeal_eq_bot_of_le_levi`: if `k` is algebraically
+  closed, `J` is reduced of finite type and `N` has finite index in `J(k)`, then `Γ ≤ Z(λ)` implies
+  that the closed subgroup scheme `P(λ)` is all of `J`, for every cocharacter `λ` of `J`.
+* `Subgroup.eq_trivialCocharacter_of_finite_centralizer_of_le_levi`: if the centralizer in `N` is
+  finite, and not only finite modulo the centre, then `λ` is trivial.
+* `Subgroup.IsEllipticIn.eq_trivialCocharacter_of_le_levi`: if `N` has finite index in `J(k)` and
+  only finitely many elements of `N` are central in `J(k)`, then an elliptic subgroup lies in
+  `Z(λ)` only for trivial `λ`. Here `λ` need not have values in `N`.
 * `Subgroup.IsEllipticIn.parabolic_eq_top`: over an infinite field, if `N` is normal, a completely
   reducible subgroup that is elliptic in `N` lies in no proper parabolic subgroup `P(λ)`, for the
   cocharacters `λ` with values in `N`.
@@ -57,6 +70,8 @@ are the parabolic and Levi subgroups of the `L`-group.
 public section
 
 open WithConv BialgHom TauCeti TauCeti.Cocharacter
+
+universe u
 
 namespace Subgroup
 
@@ -77,6 +92,51 @@ theorem IsEllipticIn.levi_eq_top (h : IsEllipticIn Γ N) {l : H →ₐc[k] Laure
     Set.infinite_coe_iff.mp (infinite_of_finiteIndex _)
   exact eq_top_iff.mpr fun g _ ↦ l.mem_levi_of_infinite_commute_pointsHom <|
     hinf.mono fun t ht ↦ mem_center_iff.mp (mem_comap.mp ht) g
+
+/-- **A subgroup with finite centralizer lies in no Levi subgroup of a nontrivial cocharacter.**
+Over an infinite field let only finitely many elements of `N` commute with `Γ`. If `Γ` lies in the
+Levi subgroup `Z(λ)` of a cocharacter `λ` with values in `N`, then `λ` is trivial. -/
+theorem eq_trivialCocharacter_of_finite_centralizer_of_le_levi
+    (hfin : Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k))) ⊓ N))
+    {l : H →ₐc[k] LaurentPolynomial k} (hl : (pointsHom k l).range ≤ N) (hΓ : Γ ≤ levi k l) :
+    l = trivialCocharacter k H := by
+  -- The values of `λ` lie in `N` and commute with `Γ`, so there are only finitely many.
+  refine (finite_range_pointsHom_iff (algebraMap k k).injective).mp
+    ((Set.finite_coe_iff.mp hfin).subset ?_)
+  rintro _ ⟨t, rfl⟩
+  exact ⟨mem_centralizer_iff.mpr fun γ hγ ↦ (l.commute_pointsHom_of_mem_levi (hΓ hγ) t).eq,
+    hl ⟨t, rfl⟩⟩
+
+/-- **The dynamic parabolic of a cocharacter centralized by an elliptic subgroup.** Let `J` be
+reduced and of finite type over an algebraically closed field, and let `Γ` be elliptic in a subgroup
+of finite index in `J(k)`. If the Levi subgroup `Z(λ)` of a cocharacter `λ` of `J` contains `Γ`,
+then `P(λ)` is all of `J`, as a closed subgroup scheme. In characteristic zero `J` is always
+reduced. -/
+theorem IsEllipticIn.parabolicDefiningHopfIdeal_eq_bot_of_le_levi {k H : Type u} [Field k]
+    [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H] [IsReduced H] [Algebra.FiniteType k H]
+    {Γ N : Subgroup (WithConv (H →ₐ[k] k))} [N.FiniteIndex] (h : IsEllipticIn Γ N)
+    {l : H →ₐc[k] LaurentPolynomial k} (hΓ : Γ ≤ levi k l) : parabolicDefiningHopfIdeal l = ⊥ := by
+  refine HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (H := .of k H) (K := k) ?_
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, eq_top_iff,
+    ← h.levi_eq_top ((pointsHom k l).range_le_of_isRootableBy _) hΓ]
+  exact levi_le_parabolic
+
+/-- **An elliptic subgroup lies in no Levi subgroup of a nontrivial cocharacter.** Over an infinite
+field let `N` have finite index in `J(k)`, with only finitely many elements that are central in
+`J(k)`, and let `Γ` be elliptic in `N`. If the Levi subgroup `Z(λ)` of a cocharacter `λ` of `J`
+contains `Γ`, then `λ` is trivial. -/
+theorem IsEllipticIn.eq_trivialCocharacter_of_le_levi [N.FiniteIndex] (h : IsEllipticIn Γ N)
+    (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓ N)) {l : H →ₐc[k] LaurentPolynomial k}
+    (hΓ : Γ ≤ levi k l) : l = trivialCocharacter k H := by
+  have hfin := finite_centralizer_inf_iff.mpr ⟨h, hZ⟩
+  -- The centralizer of `Γ` is finite, because its intersection with `N` is finite and has finite
+  -- index in it.
+  have : Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k)))) :=
+    finite_of_relIndex_ne_zero (W := centralizer (Γ : Set _) ⊓ N) <| by
+      rw [inf_relIndex_left]
+      exact isFiniteRelIndex_of_finiteIndex.relIndex_ne_zero
+  exact eq_trivialCocharacter_of_finite_centralizer_of_le_levi (N := ⊤) (by rwa [inf_top_eq])
+    le_top hΓ
 
 /-- **Over an infinite field a completely reducible elliptic subgroup lies in no proper parabolic
 subgroup** for the cocharacters of a normal subgroup `N`. If `Γ` is completely reducible, elliptic

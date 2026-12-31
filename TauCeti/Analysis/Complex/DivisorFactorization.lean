@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.Analysis.Meromorphic.FactorizedRational
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Analytic.Division
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -66,34 +67,19 @@ theorem exists_differentiableOn_eqOn_mul_exp_of_divisor_eq {U : Set ℂ} {f g : 
   have horder (z : ℂ) (hz : z ∈ U) : meromorphicOrderAt f z = meromorphicOrderAt g z :=
     hf.meromorphicOn.meromorphicOrderAt_eq_of_divisor_eq hg.meromorphicOn hd hz
       (hfn z hz) (hgn z hz)
-  let q := toMeromorphicNFOn (fun z ↦ f z / g z) U
-  have hqm : MeromorphicOn (fun z ↦ f z / g z) U := hf.meromorphicOn.div hg.meromorphicOn
-  have hqnf : MeromorphicNFOn q U := meromorphicNFOn_toMeromorphicNFOn _ _
-  have hqorder (z : ℂ) (hz : z ∈ U) : meromorphicOrderAt q z = 0 := by
-    dsimp only [q]
-    rw [meromorphicOrderAt_toMeromorphicNFOn hqm hz,
-      fun_meromorphicOrderAt_div (hf z hz).meromorphicAt (hg z hz).meromorphicAt, horder z hz]
-    lift meromorphicOrderAt g z to ℤ using hgn z hz with n hn
-    simp
-  have hqa : AnalyticOnNhd ℂ q U := fun z hz ↦
-    (hqnf hz).meromorphicOrderAt_nonneg_iff_analyticAt.mp (by rw [hqorder z hz])
-  have hqne (z : ℂ) (hz : z ∈ U) : q z ≠ 0 :=
-    (hqnf hz).meromorphicOrderAt_eq_zero_iff.mp (hqorder z hz)
-  have hprod (z : ℂ) (hz : z ∈ U) : f z = g z * q z := by
-    have hge : f =ᶠ[𝓝[≠] z] fun w ↦ g w * q w := by
-      filter_upwards [hqm.toMeromorphicNFOn_eq_self_on_nhdsNE hz,
-        (meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hg z hz).meromorphicAt).mp (hgn z hz)]
-        with w hqw hgw
-      have hqw' : q w = f w / g w := hqw
-      rw [mul_comm (g w), hqw', div_mul_cancel₀ _ hgw]
-    exact (((hf z hz).continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
-      ((hg z hz).mul (hqa z hz)).continuousAt).mp hge).eq_of_nhds
+  have horder' (z : ℂ) (hz : z ∈ U) : analyticOrderAt f z = analyticOrderAt g z := by
+    have h := horder z hz
+    rw [(hf z hz).meromorphicOrderAt_eq, (hg z hz).meromorphicOrderAt_eq] at h
+    exact ENat.map_natCast_injective h
+  obtain ⟨q, hqa, hprod, hqne⟩ := hf.exists_eventuallyEq_smul_of_analyticOrderAt_le hg
+    (fun z hz h ↦ hgn z hz (by rw [(hg z hz).meromorphicOrderAt_eq, h, ENat.map_top]))
+    fun z hz ↦ (horder' z hz).ge
   obtain ⟨L, hL, heq⟩ := exists_differentiableOn_eqOn_exp_comp hUc hUo
     (fun z hz ↦ (hqa z hz).differentiableAt.differentiableWithinAt)
-    (by rintro ⟨z, hz, hzero⟩; exact hqne z hz hzero)
+    (by rintro ⟨z, hz, hzero⟩; exact (hqne z hz).2 (horder' z hz) hzero)
   refine ⟨L, hL, fun z hz ↦ ?_⟩
   calc
-    f z = g z * q z := hprod z hz
+    f z = g z * q z := (hprod z hz).eq_of_nhds
     _ = g z * exp (L z) := congrArg (fun a ↦ g z * a) (heq hz).symm
 
 /-- On a preconnected open domain, the holomorphic exponent in `g · * exp (L ·)` is unique up to
