@@ -149,9 +149,13 @@ theorem range_wordInclusion : ∀ n, ((wordInclusion G h n).restrictScalars k).r
     have hr : ((lastLetter G h (n + 1)).restrictScalars k).range =
         (lastFace G (word G B n).space).ker.comap f :=
       Submodule.ext fun x => (mem_lastFace_ker_iff G h n x).symm
-    rw [hc, LinearMap.range_comp, hr, Submodule.map_comap_eq, quadraticStrand_succ_succ]
+    rw [hc, quadraticStrand_succ_succ]
+    -- Apply the range formula at the tensor type underlying the recursive word.
+    refine (LinearMap.range_comp ((lastLetter G h (n + 1)).restrictScalars k) f).trans ?_
+    rw [hr, Submodule.map_comap_eq]
     dsimp only [f]
-    rw [BalancedTensorProduct.range_rTensor, range_wordInclusion (n + 1)]
+    rw [BalancedTensorProduct.range_rTensor k V (M := (T (n + 1)).generators G)
+      (P := (word G B (n + 1)).space) (wordInclusion G h (n + 1)), range_wordInclusion (n + 1)]
 
 variable (n : ℕ)
 
