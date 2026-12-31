@@ -417,15 +417,23 @@ theorem _root_.Representation.exists_retract_free_of_projective
     (hf : Submodule.span k[G] (Set.range (ρ.asModuleEquiv.symm ∘ f)) = ⊤) :
     ∃ s : ρ.IntertwiningMap (_root_.Representation.free k G ι),
       Function.RightInverse s (ρ.freeLift f) := by
-  let p := _root_.Representation.IntertwiningMap.equivLinearMapAsModule _ ρ (ρ.freeLift f)
+  let F := _root_.Representation.free k G ι
+  let p := _root_.Representation.IntertwiningMap.equivLinearMapAsModule F ρ (ρ.freeLift f)
+  have hp_apply (x : F.asModule) :
+      p x = ρ.asModuleEquiv.symm (ρ.freeLift f (F.asModuleEquiv x)) := by
+    dsimp only [p]
+    rw [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply,
+      _root_.Representation.asModuleEquiv_symm_apply, _root_.Representation.asModuleEquiv_apply]
   have hp : Function.Surjective p := by
     refine p.surjective_of_span_range_eq_top hf fun i ↦
-      ⟨(_root_.Representation.free k G ι).asModuleEquiv.symm
-        (Finsupp.single i (MonoidAlgebra.single 1 1)), ?_⟩
-    simp [p]
+      ⟨F.asModuleEquiv.symm (Finsupp.single i (MonoidAlgebra.single 1 1)), ?_⟩
+    rw [hp_apply, LinearEquiv.apply_symm_apply, Function.comp_apply,
+      _root_.Representation.freeLift_single_single, one_smul, map_one, one_apply_eq_self]
   obtain ⟨s, hs⟩ := Module.projective_lifting_property p LinearMap.id hp
-  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm s, fun v ↦ ?_⟩
-  simpa [p] using congrArg ρ.asModuleEquiv (LinearMap.congr_fun hs (ρ.asModuleEquiv.symm v))
+  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ F).symm s, fun v ↦ ?_⟩
+  simpa only [LinearMap.comp_apply, hp_apply, LinearMap.id_apply, LinearEquiv.apply_symm_apply,
+    _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply] using
+    congrArg ρ.asModuleEquiv (LinearMap.congr_fun hs (ρ.asModuleEquiv.symm v))
 
 variable (ρ σ) in
 /-- **The module of a product representation is equivalent to the product of the modules.** -/
