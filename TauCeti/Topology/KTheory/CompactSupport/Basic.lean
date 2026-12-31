@@ -99,6 +99,13 @@ abbrev CompactlySupportedTopologicalKZero : Type (max u v) :=
 
 namespace CompactlySupportedTopologicalKZero
 
+/-- The difference map `K_c(X) = K(X⁺, {∞}) → K⁰(X⁺)` is injective, since the point at infinity is
+a retract of `X⁺`. -/
+theorem toTopologicalKZero_injective :
+    Function.Injective (RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X) {∞}) :=
+  RelativeTopologicalKZero.toTopologicalKZero_injective_of_retraction
+    (.const _ ⟨∞, rfl⟩) (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
+
 /-! ### Forgetting the support -/
 
 variable (𝕜 X) in
@@ -139,6 +146,16 @@ theorem pullback_def (f : X → X') (hf : IsProperMap f) :
       ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩ (Set.mapsTo_singleton.2 rfl) :=
   (rfl)
 
+/-- The difference class in `K⁰(X⁺)` of a pulled back class is the pullback of its difference class
+along `OnePoint.map f : X⁺ → X'⁺`. -/
+@[simp]
+theorem toTopologicalKZero_pullback (f : X → X') (hf : IsProperMap f)
+    (a : CompactlySupportedTopologicalKZero 𝕜 X') :
+    RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X) {∞} (pullback 𝕜 f hf a) =
+      TopologicalKZero.pullback 𝕜 ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩
+        (RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X') {∞} a) :=
+  RelativeTopologicalKZero.toTopologicalKZero_pullback _ _ a
+
 variable (𝕜 X) in
 /-- Pullback along the identity is the identity. -/
 @[simp]
@@ -168,9 +185,8 @@ theorem forgetSupport_pullback (f : X → X') (hf : IsProperMap f)
     (a : CompactlySupportedTopologicalKZero 𝕜 X') :
     forgetSupport 𝕜 X (pullback 𝕜 f hf a) =
       TopologicalKZero.pullback 𝕜 ⟨f, hf.continuous⟩ (forgetSupport 𝕜 X' a) := by
-  rw [forgetSupport_apply, forgetSupport_apply, pullback_def,
-    RelativeTopologicalKZero.toTopologicalKZero_pullback, TopologicalKZero.pullback_pullback,
-    TopologicalKZero.pullback_pullback]
+  rw [forgetSupport_apply, forgetSupport_apply, toTopologicalKZero_pullback,
+    TopologicalKZero.pullback_pullback, TopologicalKZero.pullback_pullback]
   exact congrArg (fun φ ↦ TopologicalKZero.pullback 𝕜 φ _)
     (ContinuousMap.ext fun x ↦ OnePoint.map_some f x)
 
@@ -196,6 +212,18 @@ theorem extend_def (he : IsOpenEmbedding e) :
       ⟨onePointCollapse (((↑) : X' → OnePoint X') ∘ e) id,
         continuous_onePointCollapse_coe_comp he isProperMap_id⟩
       (Set.mapsTo_singleton.2 (onePointCollapse_coe_comp_infty e id)) := (rfl)
+
+/-- The difference class in `K⁰(X'⁺)` of an extended class is the pullback of its difference class
+along the collapse `X'⁺ → X⁺`, which inverts `e` on its range and sends every other point to
+`∞`. -/
+@[simp]
+theorem toTopologicalKZero_extend (he : IsOpenEmbedding e)
+    (a : CompactlySupportedTopologicalKZero 𝕜 X) :
+    RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X') {∞} (extend 𝕜 e he a) =
+      TopologicalKZero.pullback 𝕜 ⟨onePointCollapse (((↑) : X' → OnePoint X') ∘ e) id,
+        continuous_onePointCollapse_coe_comp he isProperMap_id⟩
+        (RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X) {∞} a) :=
+  RelativeTopologicalKZero.toTopologicalKZero_pullback _ _ a
 
 variable (𝕜 X) in
 /-- Extension along the identity is the identity. -/
@@ -228,8 +256,7 @@ theorem forgetSupport_extend (he : IsOpenEmbedding e) (a : CompactlySupportedTop
       TopologicalKZero.pullback 𝕜 ⟨onePointCollapse e id,
         continuous_onePointCollapse he isProperMap_id⟩
         (RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X) {∞} a) := by
-  rw [forgetSupport_apply, extend_def, RelativeTopologicalKZero.toTopologicalKZero_pullback,
-    TopologicalKZero.pullback_pullback]
+  rw [forgetSupport_apply, toTopologicalKZero_extend, TopologicalKZero.pullback_pullback]
   congr 2
   refine ContinuousMap.ext fun x ↦ congrFun (onePointCollapse_comp_of_comp_eq
     (coe_injective.comp he.injective) he.injective (φ := id) rfl ?_) x
@@ -256,9 +283,7 @@ class recovers the difference class on `X⁺`, which determines the class since 
 is a retract of `X⁺`. -/
 theorem extend_coe_injective [LocallyCompactSpace X] [T2Space X] :
     Function.Injective (extend 𝕜 ((↑) : X → OnePoint X) isOpenEmbedding_coe) := fun a b h ↦
-  RelativeTopologicalKZero.toTopologicalKZero_injective_of_retraction
-    (.const _ ⟨∞, rfl⟩) (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _) <| by
-      simpa using congrArg (forgetSupport 𝕜 (OnePoint X)) h
+  toTopologicalKZero_injective <| by simpa using congrArg (forgetSupport 𝕜 (OnePoint X)) h
 
 /-- **Base change of extension.** Let `e : U → X'` and `e' : V → X` be open embeddings into
 Hausdorff spaces, and `f : X → X'` and `g : V → U` proper maps with `f ∘ e' = e ∘ g`, such that
