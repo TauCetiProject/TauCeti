@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Operator
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
-import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 
 /-!
 # Real interpolation of finite projections and coefficient estimates
 
-For the Lions–Peetre second mean space with representation exponents `p₀, p₁`, finite
-coordinate operators interpolate with constant one. In particular the norm of the projection
+Let `p₀, p₁` be the representation exponents of the Lions–Peetre second mean space and let
+`1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`. Finite coordinate operators then interpolate
+with constant one. In particular the norm of the projection
 onto a finite biorthogonal system is bounded by the geometric mean of its endpoint norms.
 An estimate on the coefficient sums alone incurs one projection factor at each endpoint.
 
@@ -64,7 +64,7 @@ theorem norm_finiteCoordinateOperator_meanSpace_le [NormedSpace ℝ (C.MeanSpace
   have ha (i : ι) := (ha₀ i).symm.trans (ha₁ i)
   have hb (i : ι) := (hb₀ i).symm.trans (hb₁ i)
   refine C.opNorm_bochner_meanSpace_le C hp hp_top _ _ _ (fun g _ ↦ ?_) (fun f g h ↦ ?_)
-    fun f g h ↦ ae_map_finiteCoordinateOperator_eq ha₀ hb₀ MeanSpace.toSum C.fstToSum h
+    fun _ _ h ↦ ae_map_finiteCoordinateOperator_eq ha₀ hb₀ MeanSpace.toSum C.fstToSum h
   · rw [finiteCoordinateOperator_apply]
     apply firstChaos_le_bochnerUpperEndpoint_of_ae_eq ha
       (mt (eq_top_iff_of_inv_eq hθ.out hp).2 hp_top)
@@ -104,7 +104,6 @@ theorem eLpNorm_sum_smul_meanSpace_le {γ : ι → Ω' → 𝕜} {t : Finset ι}
     (y : ι → C.MeanSpace θ p₀ p₁) :
     eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) p ν ≤
       (K₀ * M₀) ^ (1 - θ) * (K₁ * M₁) ^ θ * eLpNorm (fun ω ↦ ∑ i ∈ t, α i ω • y i) p μ := by
-  classical
   let := NormedSpace.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ p₁)
   have hθ' := Ioo_subset_Icc_self hθ.out
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ' hp⟩
@@ -115,22 +114,7 @@ theorem eLpNorm_sum_smul_meanSpace_le {γ : ι → Ω' → 𝕜} {t : Finset ι}
     (fun i : t ↦ (hγ i).coeFn_toLp.trans (hγ₁ i i.property).coeFn_toLp.symm)
     (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₀.memLp_right i).coeFn_toLp.symm)
     (fun i : t ↦ (h.memLp_right i).coeFn_toLp.trans (h₁.memLp_right i).coeFn_toLp.symm) hp hp_top
-  -- Apply the interpolated operator to a coefficient sum, where it replaces α by γ exactly.
-  have heq := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
-    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
-      simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
-  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
-    ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← heq]
-  refine ContinuousLinearMap.le_of_opENorm_le _ ?_ _
-  refine ((enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ').2
-    (hT.trans_eq (one_mul _).symm)).trans ?_
-  rw [ENNReal.ofReal_one, one_mul]
-  have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ'.2
-  gcongr
-  · exact (h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul
-      (fun i : t ↦ hγ₀ i i.property) hM₀).trans (mul_le_mul_left hK₀ _)
-  · exact hθ'.1
-  · exact (h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul
-      (fun i : t ↦ hγ₁ i i.property) hM₁).trans (mul_le_mul_left hK₁ _)
+  exact h.eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le h₀ h₁ hγ
+    (fun i ↦ hγ₀ i i.property) (fun i ↦ hγ₁ i i.property) hK₀ hK₁ hM₀ hM₁ hθ' hT y
 
 end TauCeti.CompatibleCouple

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Biorthogonal
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Biorthogonal
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Probability.RandomSums.FirstChaos.Product.Truncation
 
 /-!
@@ -61,22 +60,14 @@ theorem cotypeAt_meanSpace_le {n : ℕ} {β : Fin n → (Fin n → 𝕜) → �
       (‖h₀.truncation X₀ Finset.univ‖ₑ * cotypeAt X₀ ν p₀ p₀ n) ^ (1 - θ) *
         (‖h₁.truncation X₁ Finset.univ‖ₑ * cotypeAt X₁ ν p₁ p₁ n) ^ θ := by
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out (Ioo_subset_Icc_self hθ.out) hp⟩
-  rw [cotypeAt_def]
-  refine iSup_le fun y ↦ ENNReal.div_le_of_le_mul ?_
-  -- Replacing coordinate functions by point indicators extracts the tuple in counting Lᵖ.
-  have h := C.eLpNorm_sum_smul_meanSpace_le h₀ h₁ (t := Finset.univ)
+  have h := h₀.of_inv_eq h₁ Fact.out Fact.out (Ioo_subset_Icc_self hθ.out) hp
+  refine (cotypeAt_le_iff_eLpNorm_sum_ite_smul_le h).2 fun y ↦ ?_
+  exact C.eLpNorm_sum_smul_meanSpace_le h₀ h₁ (t := Finset.univ)
     (ν := (Measure.count : Measure (Fin n))) (γ := fun i j : Fin n ↦ if j = i then (1 : 𝕜) else 0)
     (M₀ := cotypeAt X₀ ν p₀ p₀ n) (M₁ := cotypeAt X₁ ν p₁ p₁ n)
     (fun _ _ ↦ .of_discrete) (fun _ _ ↦ .of_discrete) le_rfl le_rfl
-    (fun x ↦ ?_) (fun x ↦ ?_) hp hp_top y
-  · simpa only [ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
-      eLpNorm_count_eq_enorm_toLp, ofReal_norm, ← lawNorm_def] using h
-  all_goals
-    simp only [ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
-      eLpNorm_count_eq_enorm_toLp, ← lawNorm_def]
-    rw [← ofReal_norm]
-  · exact ofReal_norm_toLp_le_cotypeAt_mul_of_biorthogonalAt h₀ x
-  · exact ofReal_norm_toLp_le_cotypeAt_mul_of_biorthogonalAt h₁ x
+    ((cotypeAt_le_iff_eLpNorm_sum_ite_smul_le h₀).1 le_rfl)
+    ((cotypeAt_le_iff_eLpNorm_sum_ite_smul_le h₁).1 le_rfl) hp hp_top y
 
 variable {β : ∀ n, Fin n → (Fin n → 𝕜) → 𝕜}
   (h₀ : ∀ n, BiorthogonalAt (fun (i : Fin n) (z : Fin n → 𝕜) ↦ z i) (β n) p₀ (Measure.pi fun _ ↦ ν))
