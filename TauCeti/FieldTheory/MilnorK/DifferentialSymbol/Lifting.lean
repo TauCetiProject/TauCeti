@@ -17,7 +17,7 @@ import TauCeti.FieldTheory.Kummer.Radical.Tower
 import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.Descent
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basis
 import TauCeti.RingTheory.Derivation.Valuation.Integers
-import TauCeti.RingTheory.Derivation.Valuation.Kummer
+import TauCeti.RingTheory.Derivation.Valuation.RadicalTower
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.MilnorK.Transfer.Residue.PrincipalUnits
 import TauCeti.RingTheory.Valuation.Basic
@@ -52,11 +52,11 @@ prime divisor `ℓ` of `p - 1` (`IntermediateField.IsRadicalTower`). Every eleme
 Galois of degree `ℓ`.
 
 * The condition on the `b_i ∂_i` extends from `F` to `K`, since the steps are tame Kummer extensions
-  (`Derivation.valuation_apply_algebraMap_le_of_pow_eq`). So the pullback of the form to `K` is
+  (`Derivation.valuation_apply_le_of_isRadicalTower`). So the pullback of the form to `K` is
   `dlog x` for a sum `x` of symbols that have a principal unit entry at every extension of `v`.
 * The class `x` is defined over one tower `E / F`. The transfers along its steps preserve the ideals
-  of principal units (`Valuation.towerTransfer_mem_span_principalUnitGroup`), and they multiply the
-  form by the degree (`TauCeti.MilnorK.dlog_towerTransfer`). Since `[E : F]` is prime to `p`, we can
+  of principal units (`Valuation.transfer_mem_span_principalUnitGroup`), and they multiply the
+  form by the degree (`TauCeti.MilnorK.dlog_transfer`). Since `[E : F]` is prime to `p`, we can
   divide by it.
 
 ## Main results
@@ -103,16 +103,14 @@ private theorem exists_dlog_eq_finrank_nsmul_and_mem_span {F : Type u} [Field F]
       ∀ W : ValuationSubring E, W.comap (algebraMap F E) = v.valuationSubring →
         x ∈ TwoSidedIdeal.span (ofUnit '' (W.principalUnitGroup : Set Eˣ)) := by
   have : FiniteDimensional E L := .of_finrank_pos hdeg.pos
-  obtain ⟨S, hS⟩ := IntermediateField.fg_top E L
-  have h : adjoin E {b | b ∈ S.toList} = ⊤ := by simpa using hS
-  refine ⟨towerTransfer h n ⟨y, hy⟩, (towerTransfer h n ⟨y, hy⟩).property,
-    dlog_towerTransfer h ⟨y, hy⟩ hyω, fun W hW ↦ ?_⟩
+  refine ⟨transfer E L n ⟨y, hy⟩, (transfer E L n ⟨y, hy⟩).property,
+    dlog_transfer ⟨y, hy⟩ hyω, fun W hW ↦ ?_⟩
   have := Valuation.IsRankOneDiscrete.of_surjective hv
   obtain ⟨w, hw, rfl, -⟩ := Valuation.exists_surjective_valuationSubring_eq_of_comap_eq hW
   have := w.valuationSubring_isDiscreteValuationRing_of_surjective hw
   have : Module.Finite w.valuationSubring (integralClosure w.valuationSubring L) :=
     IsIntegralClosure.finite w.valuationSubring E L _
-  refine Valuation.towerTransfer_mem_span_principalUnitGroup h hdeg ⟨y, hy⟩ fun W' hW' ↦
+  refine Valuation.transfer_mem_span_principalUnitGroup hdeg ⟨y, hy⟩ fun W' hW' ↦
     hyV W' ?_
   rw [IsScalarTower.algebraMap_eq F E L, ← ValuationSubring.comap_comap, hW', hW]
 
@@ -122,22 +120,6 @@ section Tower
 
 variable {F K : Type u} [Field F] [Field K] [Algebra F K] (p : ℕ) [Fact p.Prime] [CharP F p]
   {v : Valuation F ℤᵐ⁰} (hv : Function.Surjective v)
-
-/-- A step `L = E(d)`, `d ^ ℓ ∈ E`, `d ∉ E`, of a radical tower of exponent `p - 1` in
-characteristic `p` is Galois of degree `ℓ`. -/
-private theorem isGalois_and_finrank_eq_of_dvd_sub_one {E L : IntermediateField F K} [Algebra E L]
-    (hEL : ∀ x : E, (algebraMap E L x : K) = x) {ℓ : ℕ} (hℓ : ℓ.Prime) (hm : ℓ ∣ p - 1) {d : L}
-    (hd : (d : K) ^ ℓ ∈ E) (hdE : (d : K) ∉ E) (hL : L = E ⊔ F⟮(d : K)⟯) :
-    IsGalois E L ∧ finrank E L = ℓ := by
-  have : CharP E p := charP_of_injective_algebraMap (algebraMap F E).injective p
-  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_char_sub_one p E hm
-  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
-  have hd' : d ^ ℓ = algebraMap E L ⟨_, hd⟩ := Subtype.ext (hEL ⟨_, hd⟩).symm
-  have htop := TauCeti.IntermediateField.adjoin_eq_top_of_eq_sup hEL {d} (by simpa using hL)
-  refine ⟨isGalois_of_pow_eq_of_adjoin_eq_top hζ hd' htop,
-    finrank_eq_of_prime_of_pow_eq hζ hℓ hd' htop ?_⟩
-  rintro ⟨x, rfl⟩
-  exact hdE (hEL x ▸ x.property)
 
 include hv
 
@@ -157,8 +139,17 @@ private theorem exists_dlog_eq_nsmul_of_eq_sup {A : Type*} [CommRing A] [Algebra
   let : Algebra E L := (inclusion hEL).toRingHom.toAlgebra
   have : IsScalarTower F E L := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower A E L := .of_algebraMap_eq fun _ ↦ Subtype.ext rfl
-  obtain ⟨hgal, hdeg⟩ := isGalois_and_finrank_eq_of_dvd_sub_one p (fun _ ↦ rfl) hℓ hm
-    (d := ⟨d, hdL⟩) hd hdE hL
+  -- The step is a Kummer extension, since `E` contains the `ℓ`-th roots of unity.
+  have : CharP E p := charP_of_injective_algebraMap (algebraMap F E).injective p
+  obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_char_sub_one p E hm
+  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  have hd' : (⟨d, hdL⟩ : L) ^ ℓ = algebraMap E L ⟨_, hd⟩ := Subtype.ext rfl
+  have htop := TauCeti.IntermediateField.adjoin_eq_top_of_eq_sup (E := E) (fun _ ↦ rfl)
+    {(⟨d, hdL⟩ : L)} (by simpa using hL)
+  have hgal := isGalois_of_pow_eq_of_adjoin_eq_top hζ hd' htop
+  have hdeg := finrank_eq_of_prime_of_pow_eq hζ hℓ hd' htop fun ⟨x, hx⟩ ↦ by
+    have hxd : (x : K) = d := congrArg Subtype.val hx
+    exact hdE (hxd ▸ x.property)
   obtain ⟨x, hx, hxω, hxV⟩ := exists_dlog_eq_finrank_nsmul_and_mem_span (F := F) (E := E)
     (L := L) (A := A) hv hgal (hdeg ▸ hℓ) hy
     (ω := KaehlerDeRham.map (IsScalarTower.toAlgHom A F E) ω) (by
@@ -254,59 +245,10 @@ private theorem exists_isRadicalTower_and_map_eq {m : ℕ} (O : ValuationSubring
     obtain ⟨E, hE, y, hy, rfl⟩ := hx
     exact ⟨E, hE, -y, neg_mem hy, map_neg _ _⟩
 
-/-- One step `L = E(d)`, `d ^ ℓ ∈ E`, of `valuation_apply_le_of_isRadicalTower`. -/
-private theorem valuation_apply_le_of_eq_sup {R : Type*} [CommRing R] [Algebra R K]
-    {δ : Derivation R K K} {W : ValuationSubring K}
-    (hW : W.comap (algebraMap F K) = v.valuationSubring) {E L : IntermediateField F K}
-    [FiniteDimensional F L] {ℓ : ℕ} (hℓ : ℓ.Prime) (hm : ℓ ∣ p - 1) {d : K} (hd : d ^ ℓ ∈ E)
-    (hdE : d ∉ E) (hL : L = E ⊔ F⟮d⟯) (h : ∀ x ∈ E, W.valuation (δ x) ≤ W.valuation x) :
-    ∀ x ∈ L, W.valuation (δ x) ≤ W.valuation x := by
-  have hdL : d ∈ L := hL ▸ le_sup_right (a := E) (mem_adjoin_simple_self F d)
-  let : Algebra E L := (inclusion (hL ▸ le_sup_left : E ≤ L)).toRingHom.toAlgebra
-  have : IsScalarTower F E L := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower E L K := .of_algebraMap_eq fun _ ↦ rfl
-  have : CharP K p := charP_of_injective_algebraMap (algebraMap F K).injective p
-  obtain ⟨hgal, -⟩ := isGalois_and_finrank_eq_of_dvd_sub_one p (fun _ ↦ rfl) hℓ hm
-    (d := ⟨d, hdL⟩) hd hdE hL
-  have := Valuation.IsRankOneDiscrete.of_surjective hv
-  obtain ⟨w, -, hw, -⟩ := Valuation.exists_surjective_valuationSubring_eq_of_comap_eq (v := v)
-    (A := W.comap (algebraMap L K)) (by
-      rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq, hW])
-  have : MulArchimedean (W.comap (algebraMap L K)).ValueGroup := by
-    rw [← hw]
-    have := w.mulArchimedean_valueGroup_units_valuationSubring
-    exact Units.mulArchimedean_iff.1 inferInstance
-  have hℓ1 : W.valuation (ℓ : K) = 1 :=
-    W.valuation.map_natCast_eq_one_of_coprime
-      (.of_dvd_sub_one (Fact.out : p.Prime).one_le hm) (by simp)
-  exact fun x hx ↦ Derivation.valuation_apply_algebraMap_le_of_pow_eq (E := E) (L := L) hℓ1
-    (α := ⟨d, hdL⟩) (a := ⟨_, hd⟩) (Subtype.ext rfl)
-    (TauCeti.IntermediateField.adjoin_eq_top_of_eq_sup (fun _ ↦ rfl) {⟨d, hdL⟩}
-      (by simpa using hL))
-    (fun x ↦ h _ x.property) ⟨x, hx⟩
-
-/-- **Logarithmic derivations along radical towers of exponent `p - 1`.** Let `W` be an extension of
-the valuation ring of `v` to `K`. If a derivation `δ` of `K` satisfies `w (δ x) ≤ w x` for all
-`x ∈ F`, then it does so on every radical tower of exponent `p - 1` in `K`. -/
-private theorem valuation_apply_le_of_isRadicalTower {R : Type*} [CommRing R] [Algebra R K]
-    {δ : Derivation R K K} {W : ValuationSubring K}
-    (hW : W.comap (algebraMap F K) = v.valuationSubring)
-    (hδ : ∀ x : F, W.valuation (δ (algebraMap F K x)) ≤ W.valuation (algebraMap F K x))
-    {E : IntermediateField F K} (hE : E.IsRadicalTower (p - 1)) :
-    ∀ x ∈ E, W.valuation (δ x) ≤ W.valuation x := by
-  induction hE with
-  | bot =>
-    rintro _ ⟨x, rfl⟩
-    exact hδ x
-  | @sup_adjoin E hE ℓ hℓ hm d hd ih =>
-    by_cases hdE : d ∈ E
-    · rwa [sup_eq_left.2 (adjoin_simple_le_iff.2 hdE)]
-    have := (hE.sup_adjoin hℓ hm hd).finiteDimensional
-    exact valuation_apply_le_of_eq_sup p hv hW hℓ hm hd hdE rfl ih
-
 variable {A : Type*} [CommRing A] [Algebra A F] [Algebra A K] [IsScalarTower A F K] {n : ℕ}
   {ω : ExteriorAlgebra F Ω[F⁄A]}
 
+omit hv in
 /-- The lifting theorem over a separable extension `K` of `F` that is the union of its radical
 towers of exponent `p - 1` and has `(p - 1)`-th roots, simultaneously for all extensions of the
 valuation ring of `v` to `K`. -/
@@ -332,8 +274,15 @@ private theorem exists_dlog_eq_map [Algebra.IsSeparable F K] {ι : Type*} [Linea
     (KaehlerDeRham.map_mem_logarithmicForms p (IsScalarTower.toAlgHom A F K) hω)
     fun W hW s ↦ ?_
   · obtain ⟨E, hE, hxE⟩ := hK x
-    refine valuation_apply_le_of_isRadicalTower p hv hW (R := A)
-      (δ := algebraMap F K (b i) • BK.dualDerivation i) (fun x ↦ ?_) hE x hxE
+    obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_char_sub_one p F dvd_rfl
+    have : MulArchimedean (W.comap (algebraMap F K)).ValueGroup := by
+      rw [hW]
+      have := v.mulArchimedean_valueGroup_units_valuationSubring
+      exact Units.mulArchimedean_iff.1 inferInstance
+    refine Derivation.valuation_apply_le_of_isRadicalTower (R := A)
+      (δ := algebraMap F K (b i) • BK.dualDerivation i) hζ
+      (W.valuation.map_natCast_eq_one_of_coprime
+        (.of_dvd_sub_one (Fact.out : p.Prime).one_le dvd_rfl) (by simp)) (fun x ↦ ?_) hE x hxE
     rw [smul_apply, Module.Basis.dualDerivation_apply, ← map_D A A F K,
       kaehlerBasisOfFormallyEtale_repr_map, smul_eq_mul, ← map_mul]
     have h := hvB i x
@@ -370,13 +319,15 @@ private theorem exists_dlog_eq_of_dlog_eq_map [Algebra.IsSeparable F K]
 end Tower
 
 /-- **Lifting logarithmic forms to the ideal of principal units.** Let `F` be a field of
-characteristic `p` with a valuation `v` in `ℤᵐ⁰`, and let the `∂ᵢ` be dual to a basis `dbᵢ` of
-`Ω[F⁄A]`, with `v(bᵢ ∂ᵢ x) ≤ v(x)` for all `i` and `x`. Let `ω` be a logarithmic `n`-form whose
-coefficients in the basis `∏_{i ∈ s} dbᵢ / bᵢ` lie in the maximal ideal of `v`. Then `ω = dlog x`
-for a class `x ∈ K_nᴹ(F)` in the two-sided ideal generated by the principal units of `v`. -/
+characteristic `p` with a valuation `v` whose value group is cyclic, for instance with values in
+`ℤᵐ⁰`, and let the `∂ᵢ` be dual to a basis `dbᵢ` of `Ω[F⁄A]`, with `v(bᵢ ∂ᵢ x) ≤ v(x)` for all `i`
+and `x`. Let `ω` be a logarithmic `n`-form whose coefficients in the basis `∏_{i ∈ s} dbᵢ / bᵢ` lie
+in the maximal ideal of `v`. Then `ω = dlog x` for a class `x ∈ K_nᴹ(F)` in the two-sided ideal
+generated by the principal units of `v`. -/
 theorem exists_dlog_eq_and_mem_span_principalUnitGroup {A : Type*} {F : Type u} [CommRing A]
     [Field F] [Algebra A F] {ι : Type*} [LinearOrder ι] {B : Basis ι F Ω[F⁄A]} {b : ι → F}
-    (hB : ∀ i, D A F (b i) = B i) (p : ℕ) [Fact p.Prime] [CharP F p] {v : Valuation F ℤᵐ⁰}
+    (hB : ∀ i, D A F (b i) = B i) (p : ℕ) [Fact p.Prime] [CharP F p] {Γ : Type*}
+    [LinearOrderedCommGroupWithZero Γ] {v : Valuation F Γ} [IsCyclic v.valueGroup]
     (hvB : ∀ i x, v (b i * B.dualDerivation i x) ≤ v x) {n : ℕ}
     {ω : ExteriorAlgebra F Ω[F⁄A]} (hω : ω ∈ KaehlerDeRham.logarithmicForms p A F n)
     (hωv : ∀ s, v ((∏ i ∈ s, b i) * B.ExteriorAlgebra.repr ω s) < 1) :
@@ -395,7 +346,7 @@ theorem exists_dlog_eq_and_mem_span_principalUnitGroup {A : Type*} {F : Type u} 
     ((Nat.coprime_self _).1 (.of_dvd_sub_one (Fact.out : p.Prime).one_le
       ((CharP.cast_eq_zero_iff F p _).1 h)))
   obtain ⟨K, hK, hroot⟩ := exists_forall_mem_isRadicalTower_and_exists_pow_eq F hm
-  obtain ⟨x, hx, hxω⟩ := exists_dlog_eq_map p hw hB hK hroot (fun i x ↦ (hvw _ _).1 (hvB i x)) hω
+  obtain ⟨x, hx, hxω⟩ := exists_dlog_eq_map p hB hK hroot (fun i x ↦ (hvw _ _).1 (hvB i x)) hω
     fun s ↦ hvw.lt_one_iff_lt_one.1 (hωv s)
   rw [(Valuation.isEquiv_iff_valuationSubring _ _).1 hvw]
   exact exists_dlog_eq_of_dlog_eq_map p hw hK hx hxω

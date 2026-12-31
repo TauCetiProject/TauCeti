@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.MilnorK.Grading
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.PBasis
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
@@ -65,6 +66,8 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
   `dlogModP` (`TauCeti.MilnorK.injective_dlogModP_iff_injective_dlogModP`), which also passes
   along ring isomorphisms (`TauCeti.MilnorK.injective_dlogModP_of_ringEquiv`).
 * `TauCeti.MilnorK.dlog_nsmul_eq_zero`: `dlog (n • x) = 0` whenever `n = 0` in `R`.
+* `TauCeti.MilnorK.exists_dlog_zsmul_eq_of_coprime`: in characteristic `p`, if a multiple `m ω` with
+  `m` prime to `p` is a differential symbol, then so is `ω`.
 * `TauCeti.MilnorK.inverseCartier_dlog`: in characteristic `p`, the inverse Cartier operator fixes
   every differential symbol.
 * `TauCeti.MilnorK.dlog_mem_logarithmicForms`: in characteristic `p`, `dlog` maps `K_nᴹ(R)` into
@@ -188,6 +191,15 @@ theorem dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero {B : Type*} [CommRing B]
 characteristic `p` it factors through `K_*ᴹ(R)/p`. -/
 theorem dlog_nsmul_eq_zero {n : ℕ} (hn : (n : R) = 0) (x : MilnorK R) : dlog A (n • x) = 0 := by
   rw [map_nsmul, ← Nat.cast_smul_eq_nsmul R, hn, zero_smul]
+
+/-- In characteristic `p`, if `m ω` is a differential symbol for some `m` prime to `p`, then so is
+`ω`: the integer `m` is invertible modulo `p`, and `p` kills all forms. -/
+theorem exists_dlog_zsmul_eq_of_coprime (p : ℕ) [CharP R p] {m : ℕ} (hm : m.Coprime p)
+    {ω : ExteriorAlgebra R Ω[R⁄A]} {z : MilnorK R} (hz : dlog A z = m • ω) :
+    ∃ c : ℤ, dlog A (c • z) = ω := by
+  obtain ⟨c, d, hcd⟩ := exists_zsmul_add_zsmul_eq_of_coprime (G := ExteriorAlgebra R Ω[R⁄A]) hm
+  have hpω : p • ω = 0 := by rw [← Nat.cast_smul_eq_nsmul R, CharP.cast_eq_zero, zero_smul]
+  exact ⟨c, by simpa [hz, hpω] using hcd ω⟩
 
 end CommRing
 

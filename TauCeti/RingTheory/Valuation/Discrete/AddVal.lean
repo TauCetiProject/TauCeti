@@ -54,8 +54,8 @@ normalized by giving uniformizers the value `1`.
   it is a uniformizer.
 * `Valuation.discreteNormalization_surjective`, `Valuation.intAddVal_surjective` and
   `Valuation.normalizedValuation_surjective`: surjectivity on division rings.
-* `Valuation.forall_eq_one_or_exists_surjective_isEquiv`: a `ℤᵐ⁰`-valued valuation of a division
-  ring is trivial or equivalent to a surjective one.
+* `Valuation.forall_eq_one_or_exists_surjective_isEquiv`: a valuation of a division ring with
+  cyclic value group is trivial or equivalent to a valuation onto `ℤᵐ⁰`.
 * `Valuation.inv_zpow_ceil_mul_mem_integer_iff_le_normalizedRealAddVal`: on a division ring,
   left multiplication by the inverse of a ceiling power of a uniformizer tests a real lower bound
   on the normalized valuation.
@@ -466,13 +466,16 @@ theorem discreteNormalization_surjective : Function.Surjective v.discreteNormali
   (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v).surjective.comp
     (ValueGroup₀.restrict₀_surjective (f := (v : F →*₀ Γ)))
 
-/-- A `ℤᵐ⁰`-valued valuation of a division ring is trivial or equivalent to a surjective one. -/
-theorem forall_eq_one_or_exists_surjective_isEquiv (v : Valuation F ℤᵐ⁰) :
+omit [v.IsRankOneDiscrete] in
+/-- A valuation of a division ring with cyclic value group, for instance one with values in `ℤᵐ⁰`,
+is trivial or equivalent to a valuation onto `ℤᵐ⁰`. -/
+theorem forall_eq_one_or_exists_surjective_isEquiv [IsCyclic v.valueGroup] :
     (∀ x, x ≠ 0 → v x = 1) ∨ ∃ w : Valuation F ℤᵐ⁰, Function.Surjective w ∧ v.IsEquiv w := by
   refine or_iff_not_imp_left.2 fun h ↦ ?_
   push Not at h
   obtain ⟨x, hx, hx1⟩ := h
   have : v.IsNontrivial := ⟨x, v.ne_zero_iff.2 hx, hx1⟩
+  have : v.IsRankOneDiscrete := .mk' v
   exact ⟨v.discreteNormalization, v.discreteNormalization_surjective,
     v.isEquiv_discreteNormalization.symm⟩
 

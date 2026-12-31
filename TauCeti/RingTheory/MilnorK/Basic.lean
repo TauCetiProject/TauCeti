@@ -92,6 +92,8 @@ Permutation-sign rules and general repeated-entry torsion live in
 * `TauCeti.MilnorK.surjective_of_symbol_mem_range`,
   `TauCeti.MilnorK.surjOn_degree_of_symbol_mem_image`: an additive map into `MilnorK R` is onto,
   or onto degree `n`, as soon as it hits every symbol, or every symbol of length `n`.
+* `TauCeti.MilnorK.surjOn_map_degree_of_surjective_unitsMap`: a homomorphism that is onto on units
+  is onto in every degree.
 * `TauCeti.MilnorK.surjOn_map_degree_of_surjective`: a surjective local homomorphism is onto in
   every degree of Milnor K-theory.
 * `TauCeti.MilnorK.instGradedMonoidDegree`: the degree submodules make `MilnorK R` a graded monoid.
@@ -701,15 +703,22 @@ theorem map_mem_degree {S : Type*} [CommRing S] (f : R →+* S) {n : ℕ} {x : M
     (hx : x ∈ degree R n) : map f x ∈ degree S n :=
   lift_mem_of_mem_degree _ _ (fun _ ↦ ofUnit_mem_degree_one _) hx
 
+/-- A ring homomorphism that is surjective on units is surjective on Milnor K-theory in every
+degree. -/
+theorem surjOn_map_degree_of_surjective_unitsMap {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective (Units.map (f : R →* S))) (n : ℕ) :
+    Set.SurjOn (map f) (degree R n) (degree S n) := by
+  refine surjOn_degree_of_symbol_mem_image (map f : MilnorK R →+* MilnorK S).toAddMonoidHom
+    fun l hl ↦ ?_
+  obtain ⟨l', rfl⟩ := List.map_surjective_iff.2 hf l
+  exact ⟨symbol l', by simpa [← hl] using symbol_mem_degree l', by simp⟩
+
 /-- A surjective local homomorphism is surjective on Milnor K-theory in every degree, since units
 lift to units. -/
 theorem surjOn_map_degree_of_surjective {S : Type*} [CommRing S] {f : R →+* S} [IsLocalHom f]
-    (hf : Function.Surjective f) (n : ℕ) : Set.SurjOn (map f) (degree R n) (degree S n) := by
-  refine surjOn_degree_of_symbol_mem_image (map f : MilnorK R →+* MilnorK S).toAddMonoidHom
-    fun l hl ↦ ?_
-  obtain ⟨l', rfl⟩ := List.map_surjective_iff.2
-    (IsLocalRing.surjective_units_map_of_local_ringHom f hf inferInstance) l
-  exact ⟨symbol l', by simpa [← hl] using symbol_mem_degree l', by simp⟩
+    (hf : Function.Surjective f) (n : ℕ) : Set.SurjOn (map f) (degree R n) (degree S n) :=
+  surjOn_map_degree_of_surjective_unitsMap
+    (IsLocalRing.surjective_units_map_of_local_ringHom f hf inferInstance) n
 
 /-! ### The grade involution -/
 

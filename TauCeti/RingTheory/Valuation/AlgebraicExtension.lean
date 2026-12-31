@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Valuation.Algebraic
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -57,6 +59,10 @@ of `L` lies in `K`.
   separated from them by an element.
 * `ValuationSubring.finite_setOf_comap_eq`, `ValuationSubring.ncard_setOf_comap_eq_le_finrank`:
   for `L / K` finite, `O` has finitely many, indeed at most `[L : K]`, extensions to `L`.
+* `ValuationSubring.mulArchimedean_valueGroup_of_isAlgebraic`: the value group is archimedean if
+  that of the restriction to `K` is.
+* `Valuation.comap_algEquiv_eq_of_isEquiv`: an automorphism of an algebraic extension that preserves
+  a valuation up to equivalence preserves it.
 
 ## References
 
@@ -292,9 +298,47 @@ theorem ncard_setOf_comap_eq_le_finrank :
 
 end Finite
 
+/-- **Archimedean value groups pass to algebraic extensions.** Let `L / K` be algebraic. If the
+value group of the restriction to `K` of a valuation subring of `L` is archimedean, so is its own
+value group. -/
+theorem mulArchimedean_valueGroup_of_isAlgebraic [Algebra.IsAlgebraic K L] (A : ValuationSubring L)
+    [MulArchimedean (A.comap (algebraMap K L)).ValueGroup] : MulArchimedean A.ValueGroup := by
+  -- Some positive power of each value is the value of an element of `K`.
+  have key (x : A.ValueGroup) : ∃ n ≠ 0, ∃ r : K, x ^ n = A.valuation (algebraMap K L r) := by
+    obtain ⟨x, rfl⟩ := A.valuation_surjective x
+    obtain ⟨n, r, hn, -, hr⟩ := A.valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
+      (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
+    exact ⟨n, hn.ne', r, hr⟩
+  refine ⟨fun x y hy ↦ ?_⟩
+  obtain ⟨m, hm, r, hr⟩ := key x
+  obtain ⟨n, hn, s, hs⟩ := key y
+  have hs1 : 1 < (A.comap (algebraMap K L)).valuation s := by
+    rw [← map_one (valuation _), ← not_le, ← valuation_algebraMap_le_iff rfl, not_le, ← hs,
+      map_one, map_one]
+    exact one_lt_pow₀ hy hn
+  obtain ⟨N, hN⟩ := MulArchimedean.arch ((A.comap (algebraMap K L)).valuation r) hs1
+  refine ⟨n * N, ?_⟩
+  rcases le_total x 1 with hx | hx
+  · exact hx.trans (one_le_pow₀ hy.le)
+  · rw [← map_pow, ← valuation_algebraMap_le_iff rfl, ← hr, map_pow, map_pow, ← hs, ← pow_mul] at hN
+    exact (le_self_pow₀ hx hm).trans hN
+
 end ValuationSubring
 
 namespace Valuation
+
+/-- If an automorphism `σ` of an algebraic extension `L / K` preserves a valuation `w` of `L` up to
+equivalence, then `w ∘ σ = w`. -/
+theorem comap_algEquiv_eq_of_isEquiv {K L Δ : Type*} [Field K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] [LinearOrderedCommGroupWithZero Δ] {w : Valuation L Δ}
+    {σ : L ≃ₐ[K] L} (hσ : (w.comap (σ : L →+* L)).IsEquiv w) : w.comap (σ : L →+* L) = w := by
+  -- Some positive power of `w x` is the value of an element of `K`, which `σ` fixes.
+  ext x
+  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
+    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
+  have hx : w (σ (x ^ n)) = w (σ (algebraMap K L r)) := hσ.eq_iff.2 (by rw [map_pow, hr])
+  rw [σ.commutes, ← hr, map_pow, map_pow] at hx
+  exact (pow_left_inj₀ zero_le zero_le hn.ne').1 hx
 
 /-- **Separating a valuation from finitely many others.** Let `L / K` be algebraic and let `u j` be
 finitely many valuations on `L` whose restrictions to `K` are equivalent. If `u i` is not equivalent

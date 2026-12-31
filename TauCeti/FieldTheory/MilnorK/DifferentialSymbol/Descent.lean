@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
-public import TauCeti.RingTheory.MilnorK.Transfer.Tower
+public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import Mathlib.FieldTheory.Extension
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.RingTheory.Etale.Field
@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
 
 Let `ω` be a differential form of a ring `F` over a base ring `A`. To show that `ω` is a
 differential symbol one may first pass to an extension `K` of `F` with many roots. This file has
-three general steps of the way back:
+two general steps of the way back:
 
 * if the pullback of `ω` to `K` is the differential symbol of a class that is defined over a
   subring `E` over which `K` is faithful and formally smooth, for instance a subfield over which `K`
@@ -27,17 +27,14 @@ three general steps of the way back:
   embed in those on `K`;
 * if `L / F` is a finite separable extension of fields and the pullback of `ω` to `L` is the
   differential symbol of `x`, then `[L : F] ω` is that of the transfer of `x`, since the image of
-  the transfer in a splitting field is the sum of the conjugates of `x`;
-* in characteristic `p`, if a multiple `m ω` with `m` prime to `p` is a differential symbol, then so
-  is `ω`, since `p ω = 0`.
+  the transfer in a splitting field is the sum of the conjugates of `x`.
 
 ## Main results
 
 * `TauCeti.MilnorK.dlog_eq_map_of_dlog_map_eq_map`: descent along a formally smooth extension.
 * `TauCeti.MilnorK.dlog_eq_finrank_nsmul_of_map_eq_sum`: the differential symbol of a class that
   becomes a sum of conjugates in a splitting field.
-* `TauCeti.MilnorK.dlog_towerTransfer`: the differential symbol of a transfer.
-* `TauCeti.MilnorK.exists_dlog_zsmul_eq_of_coprime`: division by integers prime to `p`.
+* `TauCeti.MilnorK.dlog_transfer`: the differential symbol of a transfer.
 -/
 
 public section
@@ -93,37 +90,27 @@ theorem dlog_eq_finrank_nsmul_of_map_eq_sum {F L M : Type*} [Field F] [Field L] 
 
 universe u
 
-/-- **The differential symbol of a transfer.** If the pullback of `ω` to a finite separable
+/-- **The differential symbol of a transfer.** If the pullback of `ω` to a separable algebraic
 extension `L / E` is the differential symbol of `y`, then the differential symbol of the transfer of
-`y` is `[L : E] ω`. -/
-theorem dlog_towerTransfer {E L : Type u} [Field E] [Field L] [Algebra A E] [Algebra E L]
-    [Algebra A L] [IsScalarTower A E L] [FiniteDimensional E L] [Algebra.IsSeparable E L]
-    {l : List L} (h : IntermediateField.adjoin E {b | b ∈ l} = ⊤) {n : ℕ} (y : degree L n)
+`y` is `[L : E] ω`. If `L / E` is infinite, both sides are zero. -/
+theorem dlog_transfer {E L : Type u} [Field E] [Field L] [Algebra A E] [Algebra E L]
+    [Algebra A L] [IsScalarTower A E L] [Algebra.IsSeparable E L] {n : ℕ} (y : degree L n)
     {ω : ExteriorAlgebra E Ω[E⁄A]}
     (hy : dlog A (y : MilnorK L) = KaehlerDeRham.map (IsScalarTower.toAlgHom A E L) ω) :
-    dlog A (towerTransfer h n y : MilnorK E) = Module.finrank E L • ω := by
+    dlog A (transfer E L n y : MilnorK E) = Module.finrank E L • ω := by
+  by_cases hfin : FiniteDimensional E L
+  swap
+  · simp [transfer_of_not_finiteDimensional hfin, Module.finrank_of_not_finite hfin]
   let M := SeparableClosure E
   let : Algebra A M := ((algebraMap E M).comp (algebraMap A E)).toAlgebra
   have : IsScalarTower A E M := .of_algebraMap_eq fun _ ↦ rfl
   have hM (y : L) : ((minpoly E y).map (algebraMap E M)).Splits :=
     IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable E y)
   refine dlog_eq_finrank_nsmul_of_map_eq_sum hM hy ?_
-  have key := congrArg Subtype.val (degreeMap_algebraMap_towerTransfer_of_splits h hM y)
+  have key := congrArg Subtype.val (degreeMap_algebraMap_transfer_of_splits hM y)
   simpa only [Algebra.IsSeparable.finInsepDegree_eq, one_smul, AddSubmonoidClass.coe_finsetSum,
     coe_degreeMap] using key
 
 end Norm
-
-/-- In characteristic `p`, if `m ω` is a differential symbol for some `m` prime to `p`, then so is
-`ω`: the integer `m` is invertible modulo `p`, and `p` kills all forms. -/
-theorem exists_dlog_zsmul_eq_of_coprime {A F : Type*} [CommRing A] [CommRing F] [Algebra A F]
-    (p : ℕ) [CharP F p] {m : ℕ} (hm : m.Coprime p) {ω : ExteriorAlgebra F Ω[F⁄A]} {z : MilnorK F}
-    (hz : dlog A z = m • ω) : ∃ c : ℤ, dlog A (c • z) = ω := by
-  obtain ⟨c, d, hcd⟩ := Nat.isCoprime_iff_coprime.2 hm
-  have hpω : p • ω = 0 := by rw [← Nat.cast_smul_eq_nsmul F, CharP.cast_eq_zero, zero_smul]
-  refine ⟨c, ?_⟩
-  calc dlog A (c • z) = c • (m : ℤ) • ω + d • (p : ℤ) • ω := by
-        rw [map_zsmul, hz, natCast_zsmul, natCast_zsmul, hpω, smul_zero, add_zero]
-    _ = ω := by rw [smul_smul, smul_smul, ← add_smul, hcd, one_smul]
 
 end TauCeti.MilnorK

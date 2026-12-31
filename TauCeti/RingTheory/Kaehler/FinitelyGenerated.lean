@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.RingTheory.Adjoin.FG
 public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RingTheory.Kaehler.MapSemilinear
 
 /-!
@@ -23,8 +24,6 @@ holds over a finitely generated subextension.
 
 ## Main results
 
-* `TauCeti.KaehlerDifferential.D_mem_span_of_mapsTo`: such a relation persists along algebra
-  homomorphisms.
 * `TauCeti.KaehlerDifferential.exists_subalgebra_fg_D_mem_span`: if `dx` lies in the span of the
   `dt` with `t ∈ T` over `A`, then it does so over some finitely generated subalgebra.
 * `TauCeti.KaehlerDifferential.exists_subalgebra_fg_forall_D_mem_span`: the same for finitely many
@@ -43,20 +42,6 @@ namespace TauCeti.KaehlerDifferential
 
 variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
 
-/-- Let `f : A → B` be a homomorphism of `R`-algebras that maps `T` into `T'`. If `dx` lies in the
-span of the `dt` with `t ∈ T`, then `d(f x)` lies in the span of the `dt` with `t ∈ T'`. -/
-theorem D_mem_span_of_mapsTo (f : A →ₐ[R] B) {T : Set A} {T' : Set B} (hT : Set.MapsTo f T T')
-    {x : A} (hx : D R A x ∈ Submodule.span A (D R A '' T)) :
-    D R B (f x) ∈ Submodule.span B (D R B '' T') := by
-  have hle : Submodule.span A (D R A '' T) ≤
-      (Submodule.span B (D R B '' T')).comap (mapSemilinear f) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨t, ht, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, mapSemilinear_D]
-    exact Submodule.subset_span ⟨f t, hT ht, rfl⟩
-  have h := hle hx
-  rwa [Submodule.mem_comap, mapSemilinear_D] at h
-
 /-- The semilinear map of free modules on differentials induced by a ring homomorphism. -/
 private noncomputable def freeMap (f : A →+* B) : (A →₀ A) →ₛₗ[f] (B →₀ B) :=
   Finsupp.lmapDomain B B f ∘ₛₗ Finsupp.mapRange.linearMap f.toSemilinearMap
@@ -72,12 +57,10 @@ private theorem freeMap_apply {f : A →+* B} (hf : Function.Injective f) (z : A
 private theorem linearCombination_freeMap (f : A →ₐ[R] B) (z : A →₀ A) :
     Finsupp.linearCombination B (D R B) (freeMap (f : A →+* B) z) =
       mapSemilinear f (Finsupp.linearCombination A (D R A) z) := by
-  induction z using Finsupp.induction_linear with
-  | zero => simp only [map_zero]
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | single a b =>
-    rw [freeMap_single, Finsupp.linearCombination_single, Finsupp.linearCombination_single,
-      mapSemilinear_smul, mapSemilinear_D, RingHom.coe_coe]
+  have h : mapSemilinear f ∘ D R A = D R B ∘ (f : A →+* B) := funext (mapSemilinear_D f)
+  rw [Finsupp.apply_linearCombinationₛₗ, h, ← Finsupp.linearCombination_mapDomain, freeMap,
+    LinearMap.comp_apply, Finsupp.lmapDomain_apply, Finsupp.mapRange.linearMap_apply]
+  simp
 
 private theorem freeMap_val_freeMap_inclusion {S S' : Subalgebra R A} (h : S ≤ S') (z : S →₀ S) :
     freeMap (S'.val : S' →+* A) (freeMap (Subalgebra.inclusion h : S →+* S') z) =
@@ -154,7 +137,7 @@ theorem exists_subalgebra_fg_D_mem_span {T : Set A} {x : A}
   · rw [map_sub, linearCombination_freeMap, hw, map_zero, sub_zero,
       Finsupp.linearCombination_single, one_smul]
 
-/-- The case of `TauCeti.KaehlerDifferential.D_mem_span_of_mapsTo` for the inclusion of a subalgebra
+/-- The case of `KaehlerDifferential.D_mem_span_of_mapsTo` for the inclusion of a subalgebra
 into a larger one. -/
 private theorem D_mem_span_of_le {S S' : Subalgebra R A} (h : S ≤ S') {T : Set A} {x : A}
     (hx : x ∈ S) (hD : D R S ⟨x, hx⟩ ∈ Submodule.span S (D R S '' (Subtype.val ⁻¹' T))) :

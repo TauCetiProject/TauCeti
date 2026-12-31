@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.Surjective

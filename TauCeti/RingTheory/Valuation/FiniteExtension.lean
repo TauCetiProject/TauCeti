@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Localization.Finiteness
-import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -25,8 +24,6 @@ localization.
 
 ## Main results
 
-* `Valuation.comap_algEquiv_eq_of_isEquiv`: an automorphism of an algebraic extension that preserves
-  a valuation up to equivalence preserves it.
 * `Valuation.HasExtension.comap_algEquiv_eq`: `w ∘ σ = w` for `σ ∈ Gal(L/K)` if the extension of
   valuation subrings is integral.
 * `Valuation.HasExtension.of_isIntegral_valuationSubring`: a valuation on an extension of `L`
@@ -40,19 +37,6 @@ public section
 open scoped nonZeroDivisors
 
 namespace Valuation
-
-/-- If an automorphism `σ` of an algebraic extension `L / K` preserves a valuation `w` of `L` up to
-equivalence, then `w ∘ σ = w`. -/
-theorem comap_algEquiv_eq_of_isEquiv {K L Δ : Type*} [Field K] [Field L] [Algebra K L]
-    [Algebra.IsAlgebraic K L] [LinearOrderedCommGroupWithZero Δ] {w : Valuation L Δ}
-    {σ : L ≃ₐ[K] L} (hσ : (w.comap (σ : L →+* L)).IsEquiv w) : w.comap (σ : L →+* L) = w := by
-  -- Some positive power of `w x` is the value of an element of `K`, which `σ` fixes.
-  ext x
-  obtain ⟨n, r, hn, -, hr⟩ := w.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
-    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
-  have hx : w (σ (x ^ n)) = w (σ (algebraMap K L r)) := hσ.eq_iff.2 (by rw [map_pow, hr])
-  rw [σ.commutes, ← hr, map_pow, map_pow] at hx
-  exact (pow_left_inj₀ zero_le zero_le hn.ne').1 hx
 
 namespace HasExtension
 

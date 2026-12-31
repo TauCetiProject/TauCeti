@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.Localization.Module
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Semilinear exterior algebra maps on bases
@@ -126,9 +128,7 @@ private theorem semilinearMap_injective_of_field {R K N N' ι : Type*} [CommRing
   have hli : LinearIndependent R v := by
     refine linearIndependent_iff.2 fun c hc ↦ Finsupp.ext fun i ↦ hσ ?_
     have h0 : Finsupp.linearCombination K (f ∘ v) (c.mapRange σ (map_zero σ)) = 0 := by
-      rw [← map_zero f, ← hc, Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,
-        Finsupp.sum_mapRange_index (by simp), Finsupp.sum, Finsupp.sum, map_sum]
-      simp
+      rw [← Finsupp.apply_linearCombinationₛₗ, hc, map_zero]
     simpa using DFunLike.congr_fun (linearIndependent_iff.1 h _ h0) i
   -- A retraction of the span of the images reduces to a map sending a basis to a basis.
   obtain ⟨g, hg⟩ := (Finsupp.linearCombination K (f ∘ v)).exists_leftInverse_of_injective
@@ -151,12 +151,12 @@ theorem semilinearMap_injective_of_linearIndependent {R R' N N' ι : Type*} [Com
   let l := LocalizedModule.mkLinearMap (nonZeroDivisors R') N'
   let τ := algebraMap R' (FractionRing R')
   let g : N' →ₛₗ[τ] LocalizedModule (nonZeroDivisors R') N' :=
-    { toFun := l
-      map_add' := map_add l
-      map_smul' r x := by rw [map_smul, algebraMap_smul] }
+    l.toSemilinearMapOfCompHom fun r x ↦ (algebraMap_smul (FractionRing R') r x).symm
   have : RingHomCompTriple σ τ (τ.comp σ) := ⟨rfl⟩
-  have hli : LinearIndependent (FractionRing R') (l ∘ (f ∘ v)) :=
-    h.of_isLocalizedModule (FractionRing R') (nonZeroDivisors R') l
+  have hgl : ⇑g = l := LinearMap.coe_toSemilinearMapOfCompHom _ _
+  have hli : LinearIndependent (FractionRing R') (g.comp f ∘ v) := by
+    rw [LinearMap.coe_comp, hgl, Function.comp_assoc]
+    exact h.of_isLocalizedModule (FractionRing R') (nonZeroDivisors R') l
   have hτ : Function.Injective τ := IsFractionRing.injective R' (FractionRing R')
   have hτσ : Function.Injective (τ.comp σ) := fun _ _ h ↦ hσ (hτ h)
   have hg := semilinearMap_injective_of_field hτσ (g.comp f) hv hli

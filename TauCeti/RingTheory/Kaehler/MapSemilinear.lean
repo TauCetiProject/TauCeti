@@ -37,6 +37,8 @@ outside the `letI` scope.
 * `KaehlerDifferential.mapSemilinear_D`: `mapSemilinear f (D x) = D (f x)`. This
   characterises the map: `Ω[A⁄R]` is spanned by the range of `D` (`span_range_derivation`), so
   two semilinear maps agreeing there are equal by `LinearMap.ext_on`.
+* `KaehlerDifferential.D_mem_span_of_mapsTo`: if `f` maps `T` into `T'` and `dx` lies in the span of
+  the `dt` with `t ∈ T`, then `d(f x)` lies in the span of the `dt` with `t ∈ T'`.
 * `KaehlerDifferential.mapSemilinear_toAlgHom_apply`: on a tower it agrees with Mathlib's
   `KaehlerDifferential.map`.
 * `KaehlerDifferential.mapSemilinear_smul`: the semilinearity law, with `f` applied rather than
@@ -93,6 +95,17 @@ theorem mapSemilinear_D (f : A →ₐ[R] B) (x : A) : mapSemilinear f (D R A x) 
   letI : Algebra A B := f.toRingHom.toAlgebra
   letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
   KaehlerDifferential.map_D R R A B x
+
+/-- Let `f : A → B` be a homomorphism of `R`-algebras that maps `T` into `T'`. If `dx` lies in the
+span of the `dt` with `t ∈ T`, then `d(f x)` lies in the span of the `dt` with `t ∈ T'`. -/
+theorem D_mem_span_of_mapsTo (f : A →ₐ[R] B) {T : Set A} {T' : Set B} (hT : Set.MapsTo f T T')
+    {x : A} (hx : D R A x ∈ Submodule.span A (D R A '' T)) :
+    D R B (f x) ∈ Submodule.span B (D R B '' T') := by
+  have h : Set.MapsTo (mapSemilinear f) (D R A '' T) (D R B '' T') := by
+    rintro _ ⟨t, ht, rfl⟩
+    exact ⟨f t, hT ht, (mapSemilinear_D f t).symm⟩
+  rw [← mapSemilinear_D]
+  exact h.submoduleSpan hx
 
 /-- The semilinearity law of `mapSemilinear`, stated with `f` applied rather than
 `f.toRingHom`.
