@@ -28,8 +28,14 @@ derivation at `D c - E b + ⁅b, c⁆`, and multiplication by `1 + e f ⊗ (D c 
 the mixed transports. So the mixed transport depends only on the outer classes of `D` and `E`, up to
 isomorphisms indexed by `b` and `c` which satisfy the identity and composition laws.
 
-These are the comparisons of `TauCeti.derivationLieAlgebra.mixedRestrictionIso` and
-`TauCeti.derivationLieAlgebra.mixedRestrictionInnerIso` for the scalar extensions of `D` and `E`,
+Often the bracket is known only up to an inner derivation, `⁅D, E⁆ = F + ad w`. Then `C(χ)` is
+carried to the same fiber by first-order transport along `F`, with parameter `e f`, and
+multiplication by `1 + e f ⊗ w` is an isomorphism from it to the mixed transport. The witness `w` is
+determined by `D`, `E` and `F` up to the center, and the isomorphism depends on it.
+
+These are the comparisons of `TauCeti.derivationLieAlgebra.mixedRestrictionIso`,
+`TauCeti.derivationLieAlgebra.mixedRestrictionInnerIso` and
+`TauCeti.derivationLieAlgebra.mixedRestrictionIsoOfLieEq` for the scalar extensions of `D` and `E`,
 restricted to the character fibers.
 
 ## Main definitions
@@ -39,6 +45,8 @@ restricted to the character fibers.
 * `TauCeti.derivationLieAlgebra.mixedTransportIso`: the mixed compositor.
 * `TauCeti.derivationLieAlgebra.mixedTransportInnerIso`: the comparison for changes of `D` and `E`
   by inner derivations.
+* `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq`: the comparison with transport along `F`,
+  if `⁅D, E⁆ = F + ad w`.
 
 ## Main results
 
@@ -47,6 +55,10 @@ restricted to the character fibers.
 * `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_zero`,
   `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_trans` and
   `TauCeti.derivationLieAlgebra.mixedTransportInnerIso_symm`: the identity and composition laws.
+* `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_eq_trans`: the comparison for
+  `⁅D, E⁆ = F + ad w` is the change from `F` to `⁅D, E⁆`, followed by the mixed compositor.
+* `TauCeti.derivationLieAlgebra.mixedTransportIsoOfLieEq_trans_mixedTransportInnerIso`: changing `D`
+  and `E` by inner derivations changes the witness `w`.
 
 ## References
 
@@ -347,5 +359,114 @@ theorem mixedTransportIso_trans_mixedTransportInnerIso
       ((h₄ _).trans h₃).symm
 
 end Inner
+
+section OfLieEq
+
+variable {F : derivationLieAlgebra k Λ} (w : Λ) (hw : ⁅D, E⁆ = F + innerDerivation k w)
+
+/-- **The mixed transport for a bracket known up to an inner derivation.** If `⁅D, E⁆ = F + ad w`,
+the first-order transport along `F` with parameter `e f` has the same target as the mixed transport
+of `D` and `E`, and multiplication by `1 + e f ⊗ w` is an isomorphism between them. -/
+noncomputable def mixedTransportIsoOfLieEq (hF : Continuous (F : Module.End k Λ)) :
+    (firstOrderTransport.{w} (e * f) (by rw [mul_mul_mul_comm, he, zero_mul]) hF
+      (show (restrictCenter k Λ F).firstOrderCharacter (e * f) _ χ = χ' by
+        rw [← h, hw, restrictCenter_add_innerDerivation])).functor ≅ mixedTransport he hf hD hE h :=
+  ((relativeDiscreteCentralCharacterModules χ').fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
+      (mixedRestrictionIsoOfLieEq he hf ((1 : S) ⊗ₜ[k] w)
+        (lie_baseChange_eq_add_innerDerivation S hw)))
+
+variable (hF : Continuous (F : Module.End k Λ))
+  (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory)
+
+/-- The map underlying the comparison for `⁅D, E⁆ = F + ad w` is that of mixed restrictions. -/
+theorem mixedTransportIsoOfLieEq_hom_app_hom :
+    ((mixedTransportIsoOfLieEq he hf (hD := hD) (hE := hE) (h := h) w hw hF).hom.app M).hom =
+      (mixedRestrictionIsoOfLieEq he hf ((1 : S) ⊗ₜ[k] w)
+        (lie_baseChange_eq_add_innerDerivation S hw)).hom.app M.obj :=
+  (rfl)
+
+/-- The map underlying the inverse comparison for `⁅D, E⁆ = F + ad w` is that of mixed
+restrictions. -/
+theorem mixedTransportIsoOfLieEq_inv_app_hom :
+    ((mixedTransportIsoOfLieEq he hf (hD := hD) (hE := hE) (h := h) w hw hF).inv.app M).hom =
+      (mixedRestrictionIsoOfLieEq he hf ((1 : S) ⊗ₜ[k] w)
+        (lie_baseChange_eq_add_innerDerivation S hw)).inv.app M.obj :=
+  (rfl)
+
+/-- The comparison for `⁅D, E⁆ = F + ad w` is multiplication by `1 + e f ⊗ w`. -/
+theorem mixedTransportIsoOfLieEq_hom_app_hom_hom_apply (m : M.obj) :
+    ((mixedTransportIsoOfLieEq he hf (hD := hD) (hE := hE) (h := h) w hw hF).hom.app M).hom.hom m =
+      (1 + (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m := by
+  have h₁ := mixedRestrictionIsoOfLieEq_hom_app_apply he hf ((1 : S) ⊗ₜ[k] w)
+    (lie_baseChange_eq_add_innerDerivation S hw) M.obj m
+  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h₁
+  rw [mixedTransportIsoOfLieEq_hom_app_hom]
+  -- The modules underlying the transports of `M` are restrictions of scalars of `M.obj`, by
+  -- definition, so `h₁` is the goal up to unfolding.
+  exact h₁
+
+/-- The inverse comparison for `⁅D, E⁆ = F + ad w` is multiplication by `1 - e f ⊗ w`. -/
+theorem mixedTransportIsoOfLieEq_inv_app_hom_hom_apply (m : M.obj) :
+    ((mixedTransportIsoOfLieEq he hf (hD := hD) (hE := hE) (h := h) w hw hF).inv.app M).hom.hom m =
+      (1 - (e * f) ⊗ₜ[k] w : S ⊗[k] Λ) • m := by
+  have h₁ := mixedRestrictionIsoOfLieEq_inv_app_apply he hf ((1 : S) ⊗ₜ[k] w)
+    (lie_baseChange_eq_add_innerDerivation S hw) M.obj m
+  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h₁
+  rw [mixedTransportIsoOfLieEq_inv_app_hom]
+  -- The modules underlying the transports of `M` are restrictions of scalars of `M.obj`, by
+  -- definition, so `h₁` is the goal up to unfolding.
+  exact h₁
+
+/-- The comparison for `⁅D, E⁆ = F + ad w` is the change from `F` to `⁅D, E⁆` by the inner
+derivation at `w`, followed by the mixed compositor. -/
+theorem mixedTransportIsoOfLieEq_eq_trans
+    (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ)) :
+    mixedTransportIsoOfLieEq.{w} he hf (hD := hD) (hE := hE) (h := h) w hw hF =
+      firstOrderTransportInnerIso (e * f) (by rw [mul_mul_mul_comm, he, zero_mul]) hF hDE
+        (χ' := χ') (by rw [← h, hw, restrictCenter_add_innerDerivation]) w hw ≪≫
+          mixedTransportIso he hf hDE := by
+  ext M : 4
+  refine ModuleCat.hom_ext (LinearMap.ext fun m => ?_)
+  have h₁ := firstOrderTransportInnerIso_hom_app_hom_hom_apply (e * f)
+    (by rw [mul_mul_mul_comm, he, zero_mul]) (hD := hF) (hE := hDE) (χ' := χ')
+    (h := by rw [← h, hw, restrictCenter_add_innerDerivation]) w hw M m
+  have h₂ := mixedTransportIso_hom_app_hom_hom_apply he hf (hD := hD) (hE := hE) (h := h) hDE M
+  have h₃ := mixedTransportIsoOfLieEq_hom_app_hom_hom_apply he hf (hD := hD) (hE := hE) (h := h)
+    w hw hF M m
+  -- The maps underlying a composite are evaluated one after the other, by definition.
+  exact h₃.trans ((h₂ _).trans h₁).symm
+
+/-- For the zero witness the comparison is the mixed compositor. -/
+@[simp]
+theorem mixedTransportIsoOfLieEq_zero
+    (hDE : Continuous ((⁅D, E⁆ : derivationLieAlgebra k Λ) : Module.End k Λ)) :
+    mixedTransportIsoOfLieEq.{w} he hf (hD := hD) (hE := hE) (h := h) 0 (F := ⁅D, E⁆) (by simp)
+      hDE = mixedTransportIso he hf hDE := by
+  rw [mixedTransportIsoOfLieEq_eq_trans, firstOrderTransportInnerIso_zero, Iso.refl_trans]
+
+/-- Changing `D` and `E` by the inner derivations at `b` and `c`, after the comparison for
+`⁅D, E⁆ = F + ad w`, adds the witness `D c - E b + ⁅b, c⁆` to `w`. -/
+theorem mixedTransportIsoOfLieEq_trans_mixedTransportInnerIso (b c : Λ)
+    (hb : D' = D + innerDerivation k b) (hc : E' = E + innerDerivation k c) :
+    mixedTransportIsoOfLieEq.{w} he hf (hD := hD) (hE := hE) (h := h) w hw hF ≪≫
+        mixedTransportInnerIso he hf (hD' := hD') (hE' := hE') b c hb hc =
+      mixedTransportIsoOfLieEq he hf
+        (w + ((D : Module.End k Λ) c - (E : Module.End k Λ) b + ⁅b, c⁆))
+        (by rw [hb, hc, add_innerDerivation_lie_add_innerDerivation, hw,
+          map_add (innerDerivation k) w, add_assoc]) hF := by
+  ext M : 4
+  have := congrArg (fun i => i.hom.app M.obj)
+    (mixedRestrictionIsoOfLieEq_trans_mixedRestrictionInnerIso he hf
+      ((1 : S) ⊗ₜ[k] w) ((1 : S) ⊗ₜ[k] b) ((1 : S) ⊗ₜ[k] c)
+      (lie_baseChange_eq_add_innerDerivation S hw) (baseChange_eq_add_innerDerivation S hb)
+      (baseChange_eq_add_innerDerivation S hc))
+  have hz := mixedWitness_baseChange D E b c (1 : S)
+  rw [one_smul, ← Ring.lie_def] at hz
+  simp only [hz, ← TensorProduct.tmul_add] at this
+  -- By definition, the maps underlying the comparisons are those of mixed restrictions.
+  exact this
+
+end OfLieEq
 
 end TauCeti.derivationLieAlgebra
