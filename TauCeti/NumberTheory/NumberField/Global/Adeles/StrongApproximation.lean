@@ -125,9 +125,9 @@ theorem dense_range_algebraMap_add_supported {S : Set (HeightOneSpectrum (𝓞 K
   refine fun a ↦ mem_closure_iff_nhds.2 fun W hW ↦ ?_
   obtain ⟨A, B, hA, hB, hBv, hAB⟩ := exists_box_subset_of_mem_nhds hW
   obtain ⟨t, htA, htB⟩ :=
-    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen v₀
-    (fun w ↦ interior (A w)) (fun v ↦ interior (B v)) (fun _ ↦ isOpen_interior)
-    (fun w ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hA w)⟩) (fun _ _ ↦ isOpen_interior)
+    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen (.inl v₀)
+    (fun w ↦ interior (A w)) (fun v ↦ interior (B v)) (fun _ _ ↦ isOpen_interior)
+    (fun w _ ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hA w)⟩) (fun _ _ ↦ isOpen_interior)
     (fun v _ ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hB v)⟩) <| hBv.mono fun v hv ↦ by
       rw [hv]
       exact (Valued.isOpen_valuationSubring _).interior_eq
@@ -135,13 +135,13 @@ theorem dense_range_algebraMap_add_supported {S : Set (HeightOneSpectrum (𝓞 K
   refine ⟨_, hAB (algebraMap K _ t + single K v₀ (a.2 v₀ - algebraMap K _ t)) (fun w ↦ ?_)
     fun v ↦ ?_, _, ⟨t, rfl⟩, _, single_mem_supported hv₀ _, by rw [single_apply]⟩
   · rw [← infiniteProj_apply, map_add, AlgHomClass.commutes, infiniteProj_single, add_zero]
-    exact interior_subset (htA w)
+    exact interior_subset (htA w Sum.inr_ne_inl)
   · rw [← proj_apply, map_add, AlgHomClass.commutes]
     obtain rfl | hv := eq_or_ne v v₀
     · rw [proj_single, add_sub_cancel]
       exact mem_of_mem_nhds (hB v)
     · rw [proj_single_of_ne hv, add_zero]
-      exact interior_subset (htB v hv)
+      exact interior_subset (htB v (Sum.inl_injective.ne hv))
 
 /-- **Strong approximation omitting finite places, for matrices.** For a nonempty set `S` of finite
 places of a number field `K` and `x ∈ GL_ι(𝔸)`, the matrices `x⁻¹ξ + u`, with `ξ` an `ι × κ` matrix

@@ -40,7 +40,8 @@ algebra, for which the result is strong approximation for `SL₂`.
 * `TauCeti.QuaternionAlgebra.topologicalClosure_map_ker_sup_map_ker_eq_ker`: the closure of
   `D¹(F) D¹(F_v)` is `D¹(𝔸_F)`.
 * `TauCeti.QuaternionAlgebra.exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul`:
-  `D¹(𝔸_F) = D¹(F) D¹(F_v) U` for every neighbourhood `U` of `1` in `D¹(𝔸_F)`.
+  every element of `D¹(𝔸_F)` lies in `D¹(F) D¹(F_v) U`, for every neighbourhood `U` of `1` in
+  `D¹(𝔸_F)`.
 * `TauCeti.QuaternionAlgebra.exists_eq_finitePart_mul`: the same factorization
   over the finite adeles.
 
@@ -196,10 +197,12 @@ private theorem exists_forall_conj_mem {v₀ : HeightOneSpectrum (𝓞 F)} (h₀
       ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite, v.valuation F c = 1 :=
     eventually_cofinite.2 (HeightOneSpectrum.finite_setOfPred_valuation_ne_one hc)
   obtain ⟨t, htP, htQ⟩ :=
-      GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen v₀ P Q hP hP' (fun v _ ↦ hQ v)
-        (fun v _ ↦ hQ' v) <| by
+      GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen (.inl v₀) P Q (fun w _ ↦ hP w)
+        (fun w _ ↦ hP' w) (fun v _ ↦ hQ v) (fun v _ ↦ hQ' v) <| by
     filter_upwards [hgood two_ne_zero, hgood a.ne_zero, hgood b.ne_zero, hBv] with v h2 ha hb h
       using hQi v ⟨h2, ha, hb, h⟩
+  replace htP w := htP w Sum.inr_ne_inl
+  replace htQ v (hv : v ≠ v₀) := htQ v (Sum.inl_injective.ne hv)
   have ht4 : t ^ 2 ≠ 4 := by
     obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace F))
     exact fun h ↦ (hPz w _ (htP w)).1 (by rw [← map_pow, h, map_ofNat])
@@ -586,7 +589,8 @@ theorem topologicalClosure_map_ker_sup_map_ker_eq_ker {v : HeightOneSpectrum (�
   · exact ker_le_of_algEquiv_matrix e v
 
 /-- **Strong approximation as a factorization.** If `D = ℍ[F,a,b]` splits at the finite place `v`
-and `U` is a neighbourhood of `1` in the group `D¹(𝔸_F)`, then `D¹(𝔸_F) = D¹(F) D¹(F_v) U`. -/
+and `U` is a neighbourhood of `1` in the group `D¹(𝔸_F)`, then every `x ∈ D¹(𝔸_F)` is a product
+`γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and `u ∈ U`. -/
 theorem exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul
     {v : HeightOneSpectrum (𝓞 F)} (hv : ¬IsRamifiedAt a b v)
     {U : Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
@@ -621,7 +625,8 @@ omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
 /-- **Strong approximation over the finite adeles.** If `D = ℍ[F,a,b]` splits at the finite place
 `v` and `U` is a neighbourhood of `1` in `D¹(𝔸_{F,f})`, for instance an open subgroup, then
-`D¹(𝔸_{F,f}) = D¹(F) D¹(F_v) U`. The first two factors are the finite parts of the adelic ones. -/
+every `x ∈ D¹(𝔸_{F,f})` is a product `γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and `u ∈ U`. The first
+two factors are the finite parts of the adelic ones. -/
 theorem exists_eq_finitePart_mul
     {v : HeightOneSpectrum (𝓞 F)} (hv : ¬IsRamifiedAt a b v)
     {U : Set ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ}

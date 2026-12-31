@@ -65,7 +65,7 @@ integral at every finite place other than `w`
 * `TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_and_forall_norm_le_one`: additive
   strong approximation away from `w`.
 * `TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen`: an element of `K` in
-  prescribed open sets at all places but one finite place.
+  prescribed open sets at all places but one.
 * `TauCeti.GlobalNumberFields.denseRange_algebraMap_integer_pi`: the `S`-integers are dense in the
   product of the completions at a set of places outside them which avoids `w`.
 * `TauCeti.GlobalNumberFields.denseRange_one_tmul_integer_pi`: the same for a finite module over
@@ -261,32 +261,31 @@ theorem exists_forall_algebraMap_mem_and_forall_norm_le_one (w : Place K)
   exact (mul_le_of_le_one_right (apply_nonneg _ _)
     (hξint _ fun h ↦ ((hS' v).1 h).elim hv hvw)).trans (hβint v hvw)
 
-/-- **Strong approximation at all places but one.** Given nonempty open subsets of the completions
-of `K` at the infinite places and at the finite places other than `v₀`, which are the local integers
-at almost all finite places, there is an element of `K` lying in all of them. -/
-theorem exists_forall_algebraMap_mem_of_isOpen (v₀ : HeightOneSpectrum (𝓞 K))
-    (A : ∀ w : InfinitePlace K, Set w.Completion)
+/-- **Strong approximation at all places but one.** Let `w` be a place of `K`, finite or infinite.
+Given nonempty open subsets of the completions of `K` at the places other than `w`, which are the
+local integers at almost all finite places, there is an element of `K` lying in all of them. -/
+theorem exists_forall_algebraMap_mem_of_isOpen (w : Place K)
+    (A : ∀ u : InfinitePlace K, Set u.Completion)
     (B : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K))
-    (hA : ∀ w, IsOpen (A w)) (hA' : ∀ w, (A w).Nonempty)
-    (hB : ∀ v ≠ v₀, IsOpen (B v)) (hB' : ∀ v ≠ v₀, (B v).Nonempty)
+    (hA : ∀ u, Sum.inr u ≠ w → IsOpen (A u)) (hA' : ∀ u, Sum.inr u ≠ w → (A u).Nonempty)
+    (hB : ∀ v, Sum.inl v ≠ w → IsOpen (B v)) (hB' : ∀ v, Sum.inl v ≠ w → (B v).Nonempty)
     (hBv : ∀ᶠ v in Filter.cofinite, B v = v.adicCompletionIntegers K) :
-    ∃ t : K, (∀ w, algebraMap K w.Completion t ∈ A w) ∧
-      ∀ v ≠ v₀, algebraMap K (v.adicCompletion K) t ∈ B v := by
+    ∃ t : K, (∀ u, Sum.inr u ≠ w → algebraMap K u.Completion t ∈ A u) ∧
+      ∀ v, Sum.inl v ≠ w → algebraMap K (v.adicCompletion K) t ∈ B v := by
   classical
-  let S := (Filter.eventually_cofinite.1 hBv).toFinset.erase v₀
-  obtain ⟨t, htB, htA, ht⟩ :=
-    exists_forall_algebraMap_mem_and_forall_norm_le_one (.inl v₀) S
-      Finset.univ (fun v hv ↦ Sum.inl_injective.ne (Finset.ne_of_mem_erase hv))
-      (fun _ _ ↦ Sum.inr_ne_inl) B A
-      (fun v hv ↦ ⟨hB v (Finset.ne_of_mem_erase hv), hB' v (Finset.ne_of_mem_erase hv)⟩)
-      fun w _ ↦ ⟨hA w, hA' w⟩
-  refine ⟨t, fun w ↦ htA w (Finset.mem_univ w), fun v hv ↦ ?_⟩
+  let S := (Filter.eventually_cofinite.1 hBv).toFinset.filter (Sum.inl · ≠ w)
+  obtain ⟨t, htB, htA, ht⟩ := exists_forall_algebraMap_mem_and_forall_norm_le_one w S
+    (Finset.univ.filter (Sum.inr · ≠ w)) (fun v hv ↦ (Finset.mem_filter.1 hv).2)
+    (fun u hu ↦ (Finset.mem_filter.1 hu).2) B A
+    (fun v hv ↦ ⟨hB v (Finset.mem_filter.1 hv).2, hB' v (Finset.mem_filter.1 hv).2⟩)
+    fun u hu ↦ ⟨hA u (Finset.mem_filter.1 hu).2, hA' u (Finset.mem_filter.1 hu).2⟩
+  refine ⟨t, fun u hu ↦ htA u (Finset.mem_filter.2 ⟨Finset.mem_univ u, hu⟩), fun v hv ↦ ?_⟩
   by_cases hvS : v ∈ S
   · exact htB v hvS
   · have hBv : B v = v.adicCompletionIntegers K := by simpa [S, hv] using hvS
     rw [hBv, SetLike.mem_coe, ← FinitePlace.mk_apply_le_one_iff_algebraMap_mem,
       ← FinitePlace.norm_algebraMap_adicCompletion]
-    exact ht v hvS (Sum.inl_injective.ne hv)
+    exact ht v hvS hv
 
 /-- **Strong approximation for `S`-integers.** Let `w` be a place of `K` and `S` a set of finite
 places of `K` containing `w` if `w` is finite. Then the ring of `S`-integers is dense in the

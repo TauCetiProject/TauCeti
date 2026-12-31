@@ -306,7 +306,7 @@ theorem denseRange_units_map {K L : Type*} [Field K] [Field L] [TopologicalSpace
       rw [isUnit_iff_normForm_isUnit, ← isUnit_map_iff f, ← normForm_map a b c f ha hb hc, hx,
         ← isUnit_iff_normForm_isUnit]
       exact g.isUnit
-    exact ⟨hx'.unit, Units.ext hx⟩
+    exact ⟨hx'.unit, Units.ext (by simpa using hx)⟩
   · -- if `L` is not Hausdorff, then its topology is indiscrete
     have := DivisionRing.indiscreteTopology_of_not_t1Space hT
     refine fun g ↦ closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))

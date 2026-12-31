@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.PositiveUnits
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
-import Mathlib.Topology.Algebra.IntermediateField
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 
@@ -33,18 +32,15 @@ namespace TauCeti.RealSplitting
 
 variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
 
-/-- The real place of a real splitting has dense image. -/
-theorem denseRange_place : DenseRange S.place := by
-  rw [DenseRange, ← RingHom.coe_fieldRange]
-  exact Subfield.dense_iff_topologicalClosure_eq_top.mpr
-    (Real.subfield_eq_of_closed S.place.fieldRange.isClosed_topologicalClosure)
-
 /-- The image of a real splitting is dense in the full matrix algebra. -/
 theorem denseRange_splitting : DenseRange S.splitting := by
   let : TopologicalSpace ℍ[ℝ,S.place a,S.place b] := moduleTopology ℝ _
   have : IsModuleTopology ℝ ℍ[ℝ,S.place a,S.place b] := ⟨rfl⟩
+  have hd : DenseRange S.place :=
+    Dense.mono (Set.range_subset_iff.2 fun q : ℚ ↦ ⟨(q : k), map_ratCast S.place q⟩)
+      Rat.denseRange_cast
   have h := S.realAlgEquiv.surjective.denseRange.comp
-    (QuaternionAlgebra.denseRange_map a 0 b S.place rfl (map_zero _) rfl S.denseRange_place)
+    (QuaternionAlgebra.denseRange_map a 0 b S.place rfl (map_zero _) rfl hd)
     (IsModuleTopology.continuous_of_linearMap S.realAlgEquiv.toLinearMap)
   rwa [show ⇑S.splitting = S.realAlgEquiv ∘ QuaternionAlgebra.map a 0 b S.place rfl (map_zero _) rfl
     from funext fun x ↦ (S.realAlgEquiv_map x).symm]
@@ -53,15 +49,18 @@ theorem denseRange_splitting : DenseRange S.splitting := by
 theorem denseRange_unitsToGL : DenseRange S.unitsToGL := by
   let : TopologicalSpace ℍ[ℝ,S.place a,S.place b] := moduleTopology ℝ _
   have : IsModuleTopology ℝ ℍ[ℝ,S.place a,S.place b] := ⟨rfl⟩
+  have hd : DenseRange S.place :=
+    Dense.mono (Set.range_subset_iff.2 fun q : ℚ ↦ ⟨(q : k), map_ratCast S.place q⟩)
+      Rat.denseRange_cast
   let e := Units.map S.realAlgEquiv.toMulEquiv.toMonoidHom
   have he : Function.Surjective e := (Units.mapEquiv S.realAlgEquiv.toMulEquiv).surjective
   have h := he.denseRange.comp
-    (QuaternionAlgebra.denseRange_units_map a 0 b S.place rfl (map_zero _) rfl S.denseRange_place)
+    (QuaternionAlgebra.denseRange_units_map a 0 b S.place rfl (map_zero _) rfl hd)
     (Units.continuous_map
       (IsModuleTopology.continuous_of_linearMap S.realAlgEquiv.toLinearMap))
   refine h.mono ?_
   rintro _ ⟨x, rfl⟩
-  exact ⟨x, Units.ext (by rw [coe_unitsToGL_apply, ← S.realAlgEquiv_map]; rfl)⟩
+  exact ⟨x, Units.ext (by simp [e])⟩
 
 /-- The projective image of the positive units is dense in `PSL(2, ℝ)`. -/
 theorem denseRange_toPSL : DenseRange S.toPSL := by
