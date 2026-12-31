@@ -11,12 +11,10 @@ import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Excursion
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.Probability.MarkovChain.StrongMarkov.Iterate
-import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Disjoint.Restart
 import TauCeti.Probability.Process.PathLaw.Filtration
 import TauCeti.Probability.Process.PathLaw.Shift
 import TauCeti.Probability.Process.StoppedValue.Basic
-import TauCeti.Probability.Process.StoppedValue.Iterate
 
 /-!
 # Decimation of the random walk on the Sierpiński gasket
@@ -99,7 +97,12 @@ theorem ae_walkLaw_disjointHits_levelSet_ne_top (m : ℕ) (x : ↥(vertices n)) 
     simp only [coe_cornerVertex] at hc
     exact absurd (corner_injective hc) (by decide)
   filter_upwards [hinf] with ω hω
-  exact disjointHits_ne_top hA fun y _ ↦ hω y
+  refine disjointHits_ne_top fun y ↦ ?_
+  obtain ⟨z, hz, hzy⟩ := hA.exists_ne y
+  refine Set.Infinite.mono (fun t ht ↦ ?_) (hω z)
+  rw [Set.mem_ofPred_eq] at ht ⊢
+  rw [ht]
+  exact ⟨hz, hzy⟩
 
 /-! ### The one-step joint law -/
 
@@ -258,8 +261,8 @@ private theorem ae_skeleton_durations_eq_iterate (x : ↥(vertices n)) :
     with ω hω hfin
   have h0 : ω 0 ∈ levelSet n (n + 1) := hω ▸ succInclusion_mem_levelSet x
   apply Prod.ext <;> funext k
-  · exact skeleton_eq_disjointRestart h0 hfin k
-  · exact durations_eq_disjointRestart h0 hfin k
+  · exact skeleton_eq_disjointRestart h0 (hfin k)
+  · exact durations_eq_disjointRestart h0 (hfin k)
 
 /-- **Decimation between successive levels.** For every level `n`, let `x` be a vertex of level
 `n` and let `x'` be the same point regarded as a vertex of level `n + 1` (the hypothesis `hx`,
