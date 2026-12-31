@@ -57,7 +57,7 @@ noncomputable section
 
 open Bundle Complex Multiplicative
 open TauCeti.AutomorphicBundles (AutomorphyFactor)
-open scoped ContDiff Manifold TauCeti.ComplexManifold
+open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 namespace TauCeti.AppellHumbertData
 
@@ -222,6 +222,11 @@ theorem lineBundleSectionEquiv_apply_eq_zero_iff (σ : ∀ x, D.LineBundle x) (z
     (D.lineBundleSectionEquiv σ : V → ℂ) z = 0 ↔
       σ (_root_.Quotient.mk (AddAction.orbitRel L V) z) = 0 :=
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphySectionEquiv_apply_eq_zero_iff _ _ σ z
+
+/-- Every function on `V` agrees near `z` with the function of a section of `L(H, χ)`. -/
+theorem exists_lineBundleSectionEquiv_eventuallyEq (f : V → ℂ) (z : V) :
+    ∃ σ : ∀ x, D.LineBundle x, (D.lineBundleSectionEquiv σ : V → ℂ) =ᶠ[𝓝 z] f :=
+  L.isQuotientCoveringMap_orbitRelQuotient_mk.exists_automorphySectionEquiv_eventuallyEq _ _ f z
 
 /-- A section of `L(H, χ)` is complex `C^n` at `z mod L` exactly when its function is complex `C^n`
 at `z`. -/
