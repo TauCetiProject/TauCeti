@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.FieldMap
 import TauCeti.AlgebraicGeometry.AbelianScheme.Descent
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.SchemeBaseChange
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Fields of definition of homomorphisms of abelian varieties

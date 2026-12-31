@@ -357,16 +357,10 @@ notation a power `g ^ n` with `n ≠ 0`, factors through `i` over `K`. -/
 theorem exists_comp_eq_pow_of_baseChange_comp_eq [Algebra.IsAlgebraic K L] {i : C ⟶ A} {g : C ⟶ B}
     {r : A.baseChange L ⟶ B.baseChange L} (hr : Hom.baseChange i L ≫ r = Hom.baseChange g L) :
     ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ = g ^ n := by
-  -- Pass to the algebraic closure of `L`, which is normal over `K`.
-  let M := AlgebraicClosure L
-  have hrM : Hom.baseChange (Hom.baseChange i L) M ≫ Hom.baseChange r M =
-      Hom.baseChange (Hom.baseChange g L) M := by
-    rw [← Hom.baseChange_comp, hr]
-  refine exists_comp_eq_pow_of_baseChange_comp_eq_of_normal (L := M)
-    (r := (A.baseChangeTowerIso L M).inv ≫ Hom.baseChange r M ≫ (B.baseChangeTowerIso L M).hom) ?_
-  rw [← cancel_epi (C.baseChangeTowerIso L M).hom]
-  simp [← baseChangeTowerIso_hom_naturality_assoc, ← baseChangeTowerIso_hom_naturality,
-    reassoc_of% hrM]
+  -- Transport `r` to the algebraic closure of `L`, which is normal over `K`.
+  let j : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L _
+  exact exists_comp_eq_pow_of_baseChange_comp_eq_of_normal (r := homMapField j r) <| by
+    rw [← homMapField_baseChange j i, ← homMapField_comp, hr, homMapField_baseChange]
 
 end
 
