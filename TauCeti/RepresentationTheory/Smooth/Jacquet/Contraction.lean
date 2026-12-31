@@ -201,9 +201,9 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     (hexp : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N)
     (v : invariants (ρ.comp K.subtype)) :
     pr v = 0 ↔ ∃ k : ℕ, (ρ.invariantsUOperator K hK (φ a) ^ k) v = 0 := by
-  have hpow := ρ.invariantsUOperator_pow K hK (t := φ a) fun c hc ↦
+  have hpow := ρ.invariantsUOperator_pow K hK (t := φ a) fun k c hc ↦
     let ⟨n, hn, y, hcy, hy⟩ := Subgroup.exists_eq_mul_forall_inv_pow_mul_mul_mem hdec hLK ha hL hc
-    ⟨n, y, hcy, (Subgroup.mem_inf.1 (haN n hn)).left, hy⟩
+    ⟨n, y, hcy, (Subgroup.mem_inf.1 (haN n hn)).left, hy k⟩
   constructor
   · intro hv
     have hv' : (v : V) ∈ Coinvariants.ker (ρ.comp N.subtype) := hker ▸ hv

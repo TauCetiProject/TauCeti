@@ -18,19 +18,21 @@ Over an algebraically closed field `k`, Burnside's theorem says that a `k`-algeb
 `End_k(T)` for a finite-dimensional simple module `T`. This file extends it to finitely many
 pairwise non-isomorphic finite-dimensional simple modules `T_j`: `A` maps onto `∏ j, End_k(T_j)`.
 Each factor is Burnside's theorem (`IsSimpleModule.lsmul_surjective_of_isAlgClosed`), and Jacobson
-density for several simple modules (`IsSemisimpleModule.exists_forall_mem_smul_eq`) combines the
-factors. That second step needs nothing of `k`: over any commutative semiring, `A` maps onto
+density for several modules (`IsSemisimpleModule.exists_forall_mem_smul_eq`) combines the factors.
+That second step needs nothing of `k`: over any commutative semiring, `A` maps onto
 `∏ j, End_k(T_j)` as soon as it maps onto each factor and the `T_j` are finitely generated over `k`
 (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 
-The density theorem holds over any ring `A` and for infinite-dimensional `T_j`: a family of
-endomorphisms `f_j` of the `T_j`, each linear over `End_A(T_j)`, agrees on given finite sets with
-the action of one element of `A`.
+The density theorem holds over any ring `A` and for finitely many semisimple modules `T_j`, possibly
+infinite-dimensional, without nonzero maps between distinct ones: a family of endomorphisms `f_j` of
+the `T_j`, each linear over `End_A(T_j)`, agrees on given finite sets with the action of one element
+of `A`. By Schur's lemma, pairwise non-isomorphic simple modules are such a family.
 
 ## Main results
 
-* `IsSemisimpleModule.exists_forall_mem_smul_eq`: Jacobson density for finitely many pairwise
-  non-isomorphic simple modules over any ring.
+* `IsSemisimpleModule.exists_forall_mem_smul_eq`: Jacobson density for finitely many semisimple
+  modules over any ring without nonzero maps between distinct ones, for instance pairwise
+  non-isomorphic simple modules.
 * `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: over any commutative semiring `k`, if
   `A` maps onto each `End_k(T_j)` for finitely many pairwise non-isomorphic simple modules `T_j`
   that are finitely generated over `k`, then it maps onto `∏ j, End_k(T_j)`.
@@ -59,26 +61,25 @@ namespace IsSemisimpleModule
 section Density
 
 variable {R ι : Type*} [Ring R] [Finite ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)]
-  [∀ i, Module R (T i)] [∀ i, IsSimpleModule R (T i)]
+  [∀ i, Module R (T i)] [∀ i, IsSemisimpleModule R (T i)]
 
-/-- **Jacobson density for several simple modules.** Let `T_i` be finitely many pairwise
-non-isomorphic simple modules over a ring `R`. For each `i` let `f_i` be an additive endomorphism of
-`T_i` that commutes with `End_R(T_i)`, and let `s_i` be a finite subset of `T_i`. Then one element
-of `R` acts on every `s_i` as `f_i`. -/
-theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[R] T j))
+/-- **Jacobson density for several semisimple modules.** Let `T_i` be finitely many semisimple
+modules over a ring `R` such that every linear map `T_i → T_j` with `i ≠ j` is zero, for instance
+pairwise non-isomorphic simple modules (`TauCeti.subsingleton_linearMap_of_isEmpty_linearEquiv`).
+For each `i` let `f_i` be an additive endomorphism of `T_i` that commutes with `End_R(T_i)`, and let
+`s_i` be a finite subset of `T_i`. Then one element of `R` acts on every `s_i` as `f_i`. -/
+theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => Subsingleton (T i →ₗ[R] T j))
     (f : ∀ i, Module.End (Module.End R (T i)) (T i)) (s : ∀ i, Finset (T i)) :
     ∃ r : R, ∀ i, ∀ x ∈ s i, r • x = f i x := by
   classical
   cases nonempty_fintype ι
   -- An endomorphism of `⨁ i, T i` acts componentwise, as there are no nonzero maps `T i → T j`. So
   -- the family of the `f i` commutes with all endomorphisms.
-  have h : Pairwise fun i j => Subsingleton (T i →ₗ[R] T j) :=
-    hT.mono fun _ _ => subsingleton_linearMap_of_isEmpty_linearEquiv
   let F : Module.End (Module.End R (⨁ i, T i)) (⨁ i, T i) :=
     { toFun := DirectSum.map fun i => (f i).toAddMonoidHom
       map_add' := map_add _
       map_smul' φ x := by
-        obtain ⟨g, rfl⟩ := (DirectSum.endRingEquivPi h).symm.surjective φ
+        obtain ⟨g, rfl⟩ := (DirectSum.endRingEquivPi hT).symm.surjective φ
         refine DirectSum.ext fun i => ?_
         rw [DirectSum.endRingEquivPi_symm_apply]
         simpa [DirectSum.lmap_apply, DirectSum.map_apply] using map_smul (f i) (g i) (x i) }
@@ -109,7 +110,8 @@ theorem exists_forall_lsmul_eq_of_surjective {k A ι : Type*} [CommSemiring k] [
   choose b hb using fun i => hs i (f i)
   choose s hspan using fun i => (Module.Finite.fg_top : (⊤ : Submodule k (T i)).FG)
   -- One element acts on a generating set of each `T i` as `b i`, whose action is `f i`.
-  obtain ⟨a, ha⟩ := exists_forall_mem_smul_eq hT
+  obtain ⟨a, ha⟩ := exists_forall_mem_smul_eq
+    (hT.mono fun _ _ => subsingleton_linearMap_of_isEmpty_linearEquiv)
     (fun i => Module.toModuleEnd (Module.End A (T i)) (T i) (b i)) s
   refine ⟨a, fun i => LinearMap.ext_on (hspan i) fun x hx => ?_⟩
   rw [← hb i]

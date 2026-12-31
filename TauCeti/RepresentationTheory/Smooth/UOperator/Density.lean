@@ -21,8 +21,8 @@ and let `U_g = e_K ∘ ρ(g)` be the operators on the invariants `V^K` of a smoo
 irreducible smooth representations. This file describes the linear span of the families `(U_g)_i`
 in `∏ i, End_k(V_i^K)`: it carries a family of nonzero vectors `v_i ∈ V_i^K` to every family of
 vectors of the `V_i^K`. If the `V_i^K` are finite-dimensional and the intertwining endomorphisms of
-the `V_i` are scalars, for instance because `k` is algebraically closed, it is everything. The
-subgroup `K` need not be open, and the Hecke algebra is not used.
+the `V_i` with `V_i^K ≠ 0` are scalars, for instance because `k` is algebraically closed, it is
+everything. The subgroup `K` need not be open, and the Hecke algebra is not used.
 
 For the proof, let `a = ∑ g, a_g g` be an element of the group algebra. For `v ∈ V_i^K` the average
 `e_K (a v)` is `∑ g, a_g U_g v`. Jacobson density, applied to the simple modules `V_i` over the
@@ -34,10 +34,10 @@ values at finitely many vectors, subject to linearity over the endomorphisms of 
 * `Representation.exists_mem_span_invariantsUOperator_forall_apply_eq`: the span of the `(U_g)_i`
   carries a family `(v_i)_i` to every family `(w_i)_i` with `w_i = 0` whenever `v_i = 0`.
 * `Representation.span_range_invariantsUOperator_eq_top_of_algebraMap_intertwiningMap_surjective`:
-  if the `V_i^K` are finite-dimensional and the intertwining endomorphisms of the `V_i` are scalars,
-  then the families `(U_g)_i` span `∏ i, End_k(V_i^K)`.
+  if the `V_i^K` are finite-dimensional and the intertwining endomorphisms of the `V_i` with
+  `V_i^K ≠ 0` are scalars, then the families `(U_g)_i` span `∏ i, End_k(V_i^K)`.
 * `Representation.span_range_invariantsUOperator_eq_top`: the case of an algebraically closed field,
-  where Schur's lemma provides the hypothesis on the endomorphisms.
+  where Schur's lemma provides the hypothesis on the endomorphisms of the `V_i` with `V_i^K ≠ 0`.
 
 ## References
 
@@ -90,7 +90,8 @@ private theorem exists_mem_span_forall_mem_apply_eq
         f i ((ρ i).asModuleEquiv.symm v) = (ρ i).asModuleEquiv.symm w → e i v = w := by
   classical
   obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_mem_smul_eq
-    (hne.mono fun _ _ ↦ TauCeti.Representation.isEmpty_equiv_iff.mp) f
+    (hne.mono fun _ _ h ↦ TauCeti.subsingleton_linearMap_of_isEmpty_linearEquiv
+      (TauCeti.Representation.isEmpty_equiv_iff.mp h)) f
     fun i ↦ (s i).image fun v : invariants ((ρ i).comp K.subtype) ↦ (ρ i).asModuleEquiv.symm v
   obtain ⟨e, he, h⟩ := exists_mem_span_coe_apply_eq_smoothAverage (ρ := ρ) hK a
   refine ⟨e, he, fun i v hv w hw ↦ Subtype.ext ?_⟩

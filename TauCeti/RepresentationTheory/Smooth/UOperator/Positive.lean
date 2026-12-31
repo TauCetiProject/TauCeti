@@ -63,8 +63,8 @@ theorem invariantsUOperator_pow_of_mem_positiveSubmonoid
     (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (n : ℕ) :
     ρ.invariantsUOperator K hK (φ a) ^ n = ρ.invariantsUOperator K hK (φ (a ^ n)) := by
   rw [map_pow]
-  refine ρ.invariantsUOperator_pow K hK (fun c hc ↦ ?_) n
+  refine ρ.invariantsUOperator_pow K hK (fun k c hc ↦ ?_) n
   obtain ⟨x, hx, y, hcy, hy⟩ := hf.exists_eq_mul_forall_inv_pow_mul_mul_mem ha haK hc
-  exact ⟨x, y, hcy, ((Subgroup.mem_positiveSubmonoid_iff.1 ha).1 x hx).1, hy⟩
+  exact ⟨x, y, hcy, ((Subgroup.mem_positiveSubmonoid_iff.1 ha).1 x hx).1, hy k⟩
 
 end Representation
