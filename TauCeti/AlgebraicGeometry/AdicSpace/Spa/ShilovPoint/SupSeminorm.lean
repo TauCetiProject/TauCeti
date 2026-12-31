@@ -28,7 +28,9 @@ compared with those of the constants: `|f(x)| ≤ |c|` for `c : K` means
 `x(f) ≤ x(algebraMap K A c)`. In these terms:
 
 * every point `y` of `Spa(A, A°)` has `|f(y)| ≤ |c|` whenever `|f|sup ≤ ‖c‖`;
-* if `A` is nonzero, some Shilov point `x` has `|f(x)| ≤ |c| ↔ |f|sup ≤ ‖c‖` for every `c : K`.
+* if `A` is nonzero, some Shilov point `x` has `|f(x)| ^ m = |c|` for some `m ≠ 0` and some
+  `c : K` with `‖c‖ = |f|sup ^ m`, that is, `|f(x)| = |f|sup`. In particular
+  `|f(x)| ≤ |c| ↔ |f|sup ≤ ‖c‖` for every `c : K`.
 
 For the bound at `y`, the element `c⁻¹ f` has supremum seminorm at most one, so it is
 power-bounded (`TauCeti.IsAffinoidAlgebra.isPowerBounded_iff_supSeminorm_le_one`) and has value at
@@ -44,8 +46,10 @@ points, one over each minimal prime of the canonical reduction; the results here
 
 * `TauCeti.ValuationSpectrum.valuation_le_valuation_algebraMap_of_supSeminorm_le`: the supremum
   seminorm bounds the absolute values at every point of `Spa(A, A°)`.
-* `TauCeti.ValuationSpectrum.exists_isShilovPoint_valuation_le_algebraMap_iff`: **the supremum
-  seminorm is attained at a Shilov point.**
+* `TauCeti.ValuationSpectrum.exists_isShilovPoint_valuation_pow_eq`: **the supremum seminorm is
+  attained at a Shilov point.**
+* `TauCeti.ValuationSpectrum.exists_isShilovPoint_valuation_le_algebraMap_iff`: some Shilov point
+  `x` has `|f(x)| ≤ |c| ↔ |f|sup ≤ ‖c‖` for every `c : K`.
 * `TauCeti.ValuationSpectrum.supSeminorm_le_norm_iff_forall_valuation_le`: `|f|sup ≤ ‖c‖` exactly
   when `|f(y)| ≤ |c|` at every point `y` of `Spa(A, A°)`.
 * `TauCeti.ValuationSpectrum.supSeminorm_le_norm_iff_forall_isShilovPoint`: `|f|sup ≤ ‖c‖` exactly
@@ -96,22 +100,23 @@ theorem valuation_le_valuation_algebraMap_of_supSeminorm_le (hA : IsAffinoidAlge
       _ = (y : Spv A).valuation (algebraMap K A c) := mul_one _
 
 /-- **The supremum seminorm is attained at a Shilov point.** For a nonzero affinoid `K`-algebra
-`A` with a complete ultrametric algebra norm and `f : A`, there is a Shilov point `x` of
-`Spa(A, A°)` such that `|f(x)| ≤ |c|` exactly when `|f|sup ≤ ‖c‖`, for every constant `c : K`. In
-other words `|f(x)| = |f|sup`, while `|f(y)| ≤ |f|sup` at every point `y`
-(`TauCeti.ValuationSpectrum.valuation_le_valuation_algebraMap_of_supSeminorm_le`). -/
-theorem exists_isShilovPoint_valuation_le_algebraMap_iff [Nontrivial A]
-    (hA : IsAffinoidAlgebra K A) (f : A) :
-    ∃ x : spa (powerBoundedSubring A), IsShilovPoint x ∧ ∀ c : K,
-      (x : Spv A).valuation f ≤ (x : Spv A).valuation (algebraMap K A c) ↔
-        supSeminorm K f ≤ ‖c‖ := by
+`A` with a complete ultrametric algebra norm and `f : A`, there are a Shilov point `x` of
+`Spa(A, A°)`, an exponent `m ≠ 0` and a constant `c : K` with `‖c‖ = |f|sup ^ m` and
+`|f(x)| ^ m = |c(x)|`. In other words `|f(x)| = |f|sup`, while `|f(y)| ≤ |f|sup` at every point `y`
+(`TauCeti.ValuationSpectrum.valuation_le_valuation_algebraMap_of_supSeminorm_le`). The power is
+needed because `|f|sup` is in general only an `m`-th root of a norm of a constant. -/
+theorem exists_isShilovPoint_valuation_pow_eq [Nontrivial A] (hA : IsAffinoidAlgebra K A)
+    (f : A) :
+    ∃ x : spa (powerBoundedSubring A), IsShilovPoint x ∧ ∃ m ≠ 0, ∃ c : K,
+      ‖c‖ = supSeminorm K f ^ m ∧
+        (x : Spv A).valuation (f ^ m) = (x : Spv A).valuation (algebraMap K A c) := by
   have := IsTateRing.of_normedAlgebra K A
   rcases (supSeminorm_nonneg (K := K) f).eq_or_lt with h0 | hpos
-  · -- If `|f|sup = 0`, every Shilov point will do.
+  · -- If `|f|sup = 0`, then `f` is nilpotent, so `|f(x)| = 0` at every Shilov point `x`.
     obtain ⟨x, hx⟩ := exists_isShilovPoint (A := A)
-    refine ⟨x, hx, fun c ↦ ⟨fun _ ↦ ?_, valuation_le_valuation_algebraMap_of_supSeminorm_le hA x⟩⟩
-    rw [← h0]
-    exact norm_nonneg c
+    have hf : IsNilpotent f := hA.supSeminorm_eq_zero_iff.mp h0.symm
+    refine ⟨x, hx, 1, one_ne_zero, 0, by rw [norm_zero, ← h0, pow_one], ?_⟩
+    rw [pow_one, (hf.map (x : Spv A).valuation).eq_zero, map_zero, map_zero]
   · -- Rescale a power of `f` to `g = u • f ^ m` with `|g|sup = 1`; then `g ∈ A°` is not
     -- topologically nilpotent, so `|g(x)| = 1` at some Shilov point `x`.
     obtain ⟨m, hm, hnorm⟩ := hA.exists_supSeminorm_smul_pow_eq_one
@@ -123,24 +128,52 @@ theorem exists_isShilovPoint_valuation_le_algebraMap_iff [Nontrivial A]
       exact lt_irrefl 1
     obtain ⟨x, hx, hxg⟩ := (exists_isShilovPoint_valuation_eq_one_iff
       ⟨_, mem_powerBoundedSubring.mpr hg⟩).mpr hgt
-    refine ⟨x, hx, fun c ↦ ⟨fun hfc ↦ ?_, valuation_le_valuation_algebraMap_of_supSeminorm_le hA x⟩⟩
-    -- `1 = |g(x)| ≤ |(u c ^ m)(x)|`, so `1 ≤ ‖u‖ ‖c‖ ^ m = (‖c‖ / |f|sup) ^ m`.
-    have hle : 1 ≤ (x : Spv A).valuation (algebraMap K A ((u : K) * c ^ m)) := by
-      have hxg' : (x : Spv A).valuation ((u : K) • f ^ m) = 1 := hxg
-      rw [← hxg', Algebra.smul_def]
-      simp only [map_mul, map_pow]
-      exact mul_le_mul_right (pow_le_pow_left₀ zero_le hfc m) _
     have hum : ‖(u : K)‖ * supSeminorm K f ^ m = 1 := by
       rwa [supSeminorm_smul, supSeminorm_pow f (by omega)] at hu
-    -- A constant of norm less than one is topologically nilpotent, so has value less than one.
-    have h1 : 1 ≤ ‖(u : K) * c ^ m‖ := by
-      by_contra! hlt
-      have hnil : IsTopologicallyNilpotent ((u : K) * c ^ m) :=
-        tendsto_pow_atTop_nhds_zero_of_norm_lt_one hlt
-      exact (hle.trans_lt (((isContinuous_def _).mp ((mem_spa_iff _ _).mp x.property).1
-        ).lt_one_of_isTopologicallyNilpotent (hnil.map (continuous_algebraMap K A)))).false
-    rw [norm_mul, norm_pow, ← hum, mul_le_mul_iff_right₀ (norm_pos_iff.mpr u.ne_zero)] at h1
-    exact (pow_le_pow_iff_left₀ (supSeminorm_nonneg f) (norm_nonneg c) (by omega)).mp h1
+    refine ⟨x, hx, m, by omega, ((u⁻¹ : Kˣ) : K), ?_, ?_⟩
+    · rw [Units.val_inv_eq_inv_val, norm_inv]
+      exact (eq_inv_of_mul_eq_one_right hum).symm
+    · -- `|u(x)| |f(x)| ^ m = 1 = |u(x)| |u⁻¹(x)|`, and `|u(x)| ≠ 0`.
+      have hxg' : (x : Spv A).valuation ((u : K) • f ^ m) = 1 := hxg
+      rw [Algebra.smul_def, map_mul] at hxg'
+      have huu : (x : Spv A).valuation (algebraMap K A u) *
+          (x : Spv A).valuation (algebraMap K A ((u⁻¹ : Kˣ) : K)) = 1 := by
+        rw [← map_mul, ← map_mul, Units.mul_inv, map_one, map_one]
+      exact mul_left_cancel₀ (left_ne_zero_of_mul_eq_one huu) (hxg'.trans huu.symm)
+
+/-- **Comparing a Shilov point with the constants.** For a nonzero affinoid `K`-algebra `A` with a
+complete ultrametric algebra norm and `f : A`, there is a Shilov point `x` of `Spa(A, A°)` such
+that `|f(x)| ≤ |c|` exactly when `|f|sup ≤ ‖c‖`, for every constant `c : K`. This is a
+consequence of `TauCeti.ValuationSpectrum.exists_isShilovPoint_valuation_pow_eq`, which gives the
+stronger statement `|f(x)| = |f|sup`. -/
+theorem exists_isShilovPoint_valuation_le_algebraMap_iff [Nontrivial A]
+    (hA : IsAffinoidAlgebra K A) (f : A) :
+    ∃ x : spa (powerBoundedSubring A), IsShilovPoint x ∧ ∀ c : K,
+      (x : Spv A).valuation f ≤ (x : Spv A).valuation (algebraMap K A c) ↔
+        supSeminorm K f ≤ ‖c‖ := by
+  obtain ⟨x, hx, m, hm, c, hc, hxc⟩ := exists_isShilovPoint_valuation_pow_eq hA f
+  refine ⟨x, hx, fun d ↦ ⟨fun hfd ↦ ?_, valuation_le_valuation_algebraMap_of_supSeminorm_le hA x⟩⟩
+  rcases eq_or_ne c 0 with rfl | hc0
+  · rw [norm_zero, eq_comm, pow_eq_zero_iff hm] at hc
+    rw [hc]
+    exact norm_nonneg d
+  -- `1 = |c⁻¹(x)| |f(x)| ^ m ≤ |(c⁻¹ d ^ m)(x)|`, so `1 ≤ ‖c⁻¹ d ^ m‖`.
+  have hle : 1 ≤ (x : Spv A).valuation (algebraMap K A (c⁻¹ * d ^ m)) := by
+    have hcc : (x : Spv A).valuation (algebraMap K A c⁻¹) *
+        (x : Spv A).valuation (algebraMap K A c) = 1 := by
+      rw [← map_mul, ← map_mul, inv_mul_cancel₀ hc0, map_one, map_one]
+    rw [← hcc, ← hxc]
+    simp only [map_mul, map_pow]
+    exact mul_le_mul_right (pow_le_pow_left₀ zero_le hfd m) _
+  -- A constant of norm less than one is topologically nilpotent, so has value less than one.
+  have h1 : 1 ≤ ‖c⁻¹ * d ^ m‖ := by
+    by_contra! hlt
+    have hnil : IsTopologicallyNilpotent (c⁻¹ * d ^ m) :=
+      tendsto_pow_atTop_nhds_zero_of_norm_lt_one hlt
+    exact (hle.trans_lt (((isContinuous_def _).mp ((mem_spa_iff _ _).mp x.property).1
+      ).lt_one_of_isTopologicallyNilpotent (hnil.map (continuous_algebraMap K A)))).false
+  rw [norm_mul, norm_inv, norm_pow, one_le_inv_mul₀ (norm_pos_iff.mpr hc0), hc] at h1
+  exact (pow_le_pow_iff_left₀ (supSeminorm_nonneg f) (norm_nonneg d) hm).mp h1
 
 /-- **The Shilov points form a boundary.** For an affinoid `K`-algebra `A` with a complete
 ultrametric algebra norm, `|f|sup ≤ ‖c‖` exactly when `|f(x)| ≤ |c|` at every Shilov point `x` of
@@ -159,9 +192,10 @@ theorem supSeminorm_le_norm_iff_forall_isShilovPoint (hA : IsAffinoidAlgebra K A
     obtain ⟨x, hx, hxf⟩ := exists_isShilovPoint_valuation_le_algebraMap_iff hA f
     exact (hxf c).mp (h x hx)
 
-/-- **The supremum seminorm is the maximum over `Spa(A, A°)`.** For an affinoid `K`-algebra `A`
-with a complete ultrametric algebra norm, `|f|sup ≤ ‖c‖` exactly when `|f(y)| ≤ |c|` at every
-point `y` of `Spa(A, A°)`. -/
+/-- **The supremum seminorm bounds `Spa(A, A°)` sharply.** For an affinoid `K`-algebra `A` with a
+complete ultrametric algebra norm, `|f|sup ≤ ‖c‖` exactly when `|f(y)| ≤ |c|` at every point `y`
+of `Spa(A, A°)`. That the bound is attained is
+`TauCeti.ValuationSpectrum.exists_isShilovPoint_valuation_pow_eq`. -/
 theorem supSeminorm_le_norm_iff_forall_valuation_le (hA : IsAffinoidAlgebra K A) {f : A}
     {c : K} :
     supSeminorm K f ≤ ‖c‖ ↔ ∀ y : spa (powerBoundedSubring A),
