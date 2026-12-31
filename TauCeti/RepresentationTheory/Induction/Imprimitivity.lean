@@ -188,16 +188,16 @@ theorem Equiv.exists_iSup_map_eq_top_of_injective {H : Type*} [Group H] {φ : H 
     ⟨LinearMap.range f, by
       rintro h _ ⟨u, rfl⟩
       refine ⟨σ h u, ?_⟩
-      have he := e.symm.toIntertwiningMap.isIntertwining (φ h) (IndV.mk φ σ 1 u)
+      have he := e.symm.toIntertwiningMap.isIntertwining (g := φ h) (v := IndV.mk φ σ 1 u)
       rw [ind_apply_map_mk_one] at he
       exact he⟩
-  refine ⟨W, eq_top_iff.2 fun v _ ↦ ?_, ?_⟩
+  refine ⟨W, Submodule.eq_top_iff'.2 fun v ↦ ?_, ?_⟩
   · obtain ⟨x, rfl⟩ := e.symm.toLinearEquiv.surjective v
     induction x using IndV.induction_on with
     | mk g u =>
       -- The generator at `g` is the translate by `g⁻¹` of the one at `1`.
       refine Submodule.mem_iSup_of_mem g⁻¹ ⟨f u, ⟨u, rfl⟩, ?_⟩
-      have he := e.symm.toIntertwiningMap.isIntertwining g⁻¹ (IndV.mk φ σ 1 u)
+      have he := e.symm.toIntertwiningMap.isIntertwining (g := g⁻¹) (v := IndV.mk φ σ 1 u)
       rw [ind_mk, one_mul, inv_inv] at he
       exact he.symm
     | add x y hx hy => rw [map_add]; exact add_mem hx hy
