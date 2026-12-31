@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 For a finite measure `P` and an integrable real variable `X` bounded below by any constant `b`
 almost surely, `z ↦ expNegRemainder z X` is integrable for every `0 ≤ z`. This makes expectations
-of `expNegRemainder y (X / B)` well defined for bounded-below variables and identifies tails.
+of `expNegRemainder y (X / B)` well defined for bounded-below variables, as they appear in the
+Laplace expansion of normalized sums.
 -/
 public section
 noncomputable section

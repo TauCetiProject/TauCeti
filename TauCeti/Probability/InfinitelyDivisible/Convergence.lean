@@ -383,22 +383,30 @@ theorem truncVar_def : T.truncVar = T.gaussVar + ∫ x in Icc (-1) 1, x ^ 2 ∂T
 theorem truncVar_nonneg : 0 ≤ T.truncVar :=
   add_nonneg T.gaussVar.coe_nonneg (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
 
-/-- For any Lévy triplet `T` and `c > 0`, the truncated variance of the affine image by
-`x ↦ c⁻¹ x` is `(c⁻¹) ^ 2` times the Gaussian variance plus the second moment over `[-c, c]`. -/
-theorem mapAffine_truncVar {c : ℝ} (hc : 0 < c) :
-    ((T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).truncVar) =
-      c⁻¹ ^ 2 * (T.gaussVar + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure) := by
+/-- For any Lévy triplet `T`, the truncated variance of the affine image by `x ↦ a x + d` is
+`a ^ 2` times the Gaussian variance plus the second moment over `[-|a|⁻¹, |a|⁻¹]`. -/
+theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) :
+    (T.mapAffine ha d).truncVar =
+      a ^ 2 * (T.gaussVar + ∫ r in Icc (-|a|⁻¹) |a|⁻¹, r ^ 2 ∂T.levyMeasure) := by
   rw [LevyTriplet.truncVar_def, LevyTriplet.coe_mapAffine_gaussVar,
     LevyTriplet.mapAffine_levyMeasure]
-  have hmeas : Measurable (fun x : ℝ => c⁻¹ * x) := measurable_const.mul measurable_id
-  have hval : (∫ x in Icc (-1) 1, x ^ 2 ∂T.levyMeasure.map (c⁻¹ * ·)) =
-      c⁻¹ ^ 2 * ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure := by
+  have hmeas : Measurable (fun x : ℝ => a * x) := measurable_const.mul measurable_id
+  have hval : (∫ x in Icc (-1) 1, x ^ 2 ∂T.levyMeasure.map (a * ·)) =
+      a ^ 2 * ∫ r in Icc (-|a|⁻¹) |a|⁻¹, r ^ 2 ∂T.levyMeasure := by
     rw [setIntegral_map measurableSet_Icc (by fun_prop) hmeas.aemeasurable]
-    have hpre : (fun x : ℝ => c⁻¹ * x) ⁻¹' Icc (-1) 1 = Icc (-c) c := by
-      simpa only [div_inv_eq_mul, mul_one, one_mul, neg_one_mul] using
-        (Set.preimage_const_mul_Icc₀ (-1) (1 : ℝ) (inv_pos.mpr hc))
+    have habs_pos : 0 < |a| := abs_pos.mpr ha
+    have hpre : (fun x : ℝ => a * x) ⁻¹' Icc (-1) 1 = Icc (-|a|⁻¹) |a|⁻¹ := by
+      ext x
+      simp only [Set.mem_preimage, Set.mem_Icc, ← abs_le, abs_mul]
+      constructor
+      · intro h
+        rw [inv_eq_one_div, le_div_iff₀ habs_pos]
+        linarith [mul_comm |a| |x|]
+      · intro h
+        rw [inv_eq_one_div, le_div_iff₀ habs_pos] at h
+        linarith [mul_comm |a| |x|]
     rw [hpre]
-    have hfun : (fun x : ℝ => (c⁻¹ * x) ^ 2) = fun x => c⁻¹ ^ 2 * x ^ 2 := by funext x; ring
+    have hfun : (fun x : ℝ => (a * x) ^ 2) = fun x => a ^ 2 * x ^ 2 := by funext x; ring
     rw [hfun, integral_const_mul]
   rw [hval]
   ring

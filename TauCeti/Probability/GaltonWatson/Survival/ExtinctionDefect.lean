@@ -89,8 +89,9 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
   let Q := stableMeasure α 1 (stableScale α) (stableLocation α)
-  have hQprob : IsProbabilityMeasure Q :=
-    (isStableLawWithIndex_spectrallyPositiveStableMeasure hα).isProbabilityMeasure
+  have hQstable : IsStableLawWithIndex α Q := by
+    simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale hα
+  have hQprob : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
   let : IsProbabilityMeasure Q := hQprob
   have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q)
     (by simpa only [Q] using hconv)
@@ -99,9 +100,10 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
     simpa only [P, X] using hhiid.identDistrib i 0
   obtain ⟨hBtop, hX0int, _⟩ :=
-    ProbabilityTheory.iIndepFun.tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure
-      hindep hident hα hB (by simpa only [P, X, Q] using hconvQ)
-  have hcrit : ν.offspringMean = 1 := offspringMean_eq_one_of_tendsto_stableMeasure hα hB hconv
+    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendsto_stableMeasure
+      hα hB hconv
+  have hcrit : ν.offspringMean = 1 :=
+    offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hB hconv
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω :=
     ae_of_all _ fun ω => by
       simp only [X]; have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _; linarith
@@ -141,10 +143,22 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hzlim : Tendsto z atTop (𝓝 y) :=
     tendsto_neg_mul_log_one_sub_div hBtop
   have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
-    refine TauCeti.tendsto_at_moving_point_of_eventually_monotoneOn
-      (f := fun z : ℝ => fun n : ℕ => T n z) (g := fun z : ℝ => z ^ α) hy
-      (hTmono.mono fun n hn => hn.mono fun z hz => lt_trans (by linarith : 0 < y / 2) hz.1)
-      hphi (Real.continuousAt_rpow_const y α (Or.inl hy.ne')) hzlim tendsto_id
+    let F : ℝ → ℕ → ℝ := fun z n => T n z
+    have hI : Set.Ioo (y / 2) (2 * y) ∈ 𝓝 y := Ioo_mem_nhds (by linarith) (by linarith)
+    have hmono : ∀ᶠ n : ℕ in atTop, MonotoneOn (F · n) (Set.Ioo (y / 2) (2 * y)) :=
+      hTmono.mono fun n hn => hn.mono fun z hz => lt_trans (by linarith : 0 < y / 2) hz.1
+    have hpoint : ∀ᶠ z : ℝ in 𝓝 y, Tendsto (fun n : ℕ => F z n) atTop (𝓝 (z ^ α)) := by
+      filter_upwards [eventually_gt_nhds hy] with z hz
+      exact hphi z hz
+    have hlt : ∃ᶠ z in 𝓝[<] y, Tendsto (fun n : ℕ => F z n) atTop (𝓝 (z ^ α)) :=
+      (hpoint.filter_mono nhdsWithin_le_nhds).frequently
+    have hgt : ∃ᶠ z in 𝓝[>] y, Tendsto (fun n : ℕ => F z n) atTop (𝓝 (z ^ α)) :=
+      (hpoint.filter_mono nhdsWithin_le_nhds).frequently
+    have hcomp := TauCeti.tendsto_comp_nhds_of_monotoneOn
+      (I := Set.Ioo (y / 2) (2 * y)) (t := y) (F := F) (g := fun z : ℝ => z ^ α)
+      (x := z) (nidx := id) hI hmono
+      (Real.continuousAt_rpow_const y α (Or.inl hy.ne')) hlt hgt hzlim tendsto_id
+    simpa only [F, id_eq] using hcomp
   -- Stage 4: identify the defect with the truncated Laplace integral and pass to the limit.
   have hDeq : ∀ᶠ n : ℕ in atTop, (n : ℝ) * ν.pgfDefect (y / B n) = (1 - y / B n) * T n (z n) := by
     filter_upwards [hu_event, hB] with n hn hBpos

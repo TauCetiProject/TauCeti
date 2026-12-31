@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.MeasureTheory.Function.TendstoInDistribution
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Moments
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.SpectrallyPositiveStableTriplet
-public import TauCeti.Probability.Distributions.Stable.PDF
 /-!
 # Centered offspring sums with a stable limit
 
@@ -26,7 +24,7 @@ point mass at `1`.
 -/
 public section
 noncomputable section
-open MeasureTheory ProbabilityTheory Filter Set Topology
+open MeasureTheory ProbabilityTheory ProbabilityTheory.iIndepFun Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
@@ -60,32 +58,53 @@ theorem tendstoInDistribution_sum_centered_infinitePi {ν : Measure ℕ} [IsProb
     exact (Finset.aemeasurable_fun_sum (Finset.range n) fun i _ =>
       (hhiid.identDistrib i 0).aemeasurable_fst).div_const (B n)
   · intro F; simpa only [P, X, id_eq] using hconv F
-/-- An offspring law whose positive-scale spectrally positive stable limit has a positive norming
-is critical. -/
-theorem offspringMean_eq_one_of_tendsto_stableMeasure {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    {α : ℝ} {B : ℕ → ℝ}
-    (hα : α ∈ Ioo 1 2) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+/-- If the sums of `x i - 1` for an offspring law `ν` converge in distribution to a stable law `Q`
+with index `α > 1` along an eventually positive norming `B`, then `B → ∞`, the centered
+coordinate `ω ↦ (ω 0 : ℝ) - 1` is integrable against the infinite product law of `ν`, and its
+integral vanishes. -/
+theorem
+    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
+    {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} [IsProbabilityMeasure Q]
+    {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α)
+    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
-      / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y
-        ∂(stableMeasure α 1 (stableScale α) (stableLocation α))))) :
-    ν.offspringMean = 1 := by
+      / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
+    Tendsto B atTop atTop ∧
+      Integrable (fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) (Measure.infinitePi fun _ : ℕ => ν) ∧
+      ∫ ω : ℕ → ℕ, ((ω 0 : ℝ) - 1) ∂(Measure.infinitePi fun _ : ℕ => ν) = 0 := by
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hQprob : IsProbabilityMeasure
-      (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    (isStableLawWithIndex_spectrallyPositiveStableMeasure hα).isProbabilityMeasure
-  have hconvQ := tendstoInDistribution_sum_centered_infinitePi (Q :=
-    stableMeasure α 1 (stableScale α) (stableLocation α)) hconv
+  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
+      atTop id (fun _ : ℕ => P) Q := by
+    have h := tendstoInDistribution_sum_centered_infinitePi (Q := Q) hconv
+    simpa only [P, X] using h
   have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
   have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
     simpa only [P, X] using hhiid.identDistrib i 0
+  obtain ⟨hBtop, hX0int, hmean⟩ :=
+    tendsto_norming_atTop_and_integrable_and_integral_eq_zero_of_tendstoInDistribution
+      hindep hident hQ hα hB hconvQ
+  refine ⟨hBtop, ?_, ?_⟩
+  · simpa only [P, X] using hX0int
+  · simpa only [P, X] using hmean
+/-- If the sums of `x i - 1` for an offspring law `ν` converge in distribution to a stable law `Q`
+with index `α > 1` along an eventually positive norming `B`, then `ν` is critical. -/
+theorem offspringMean_eq_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
+    (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
+      / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
+    ν.offspringMean = 1 := by
+  have hQprob : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
+  let : IsProbabilityMeasure Q := hQprob
   obtain ⟨_, hX0int, hX0mean⟩ :=
-    ProbabilityTheory.iIndepFun.tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure
-      hindep hident hα hB hconvQ
+    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
+      hQ hα hB hconv
+  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   have hcast_mean : ∫ ω : ℕ → ℕ, (ω 0 : ℝ) ∂P = 1 := by
-    have h1 : (fun ω : ℕ → ℕ => (ω 0 : ℝ)) = fun ω => X 0 ω + 1 := by
-      funext ω; simp only [X]; ring
+    have h1 : (fun ω : ℕ → ℕ => (ω 0 : ℝ)) = fun ω => ((ω 0 : ℝ) - 1) + 1 := by
+      funext ω; ring
     rw [h1, integral_add hX0int (integrable_const (1 : ℝ)), hX0mean]
     simp
   have hν_eq : ∫ k : ℕ, (k : ℝ) ∂ν = 1 := by
@@ -95,6 +114,27 @@ theorem offspringMean_eq_one_of_tendsto_stableMeasure {ν : Measure ℕ} [IsProb
     Integrable.of_integral_ne_zero (by rw [hν_eq]; norm_num)
   rw [Measure.offspringMean_eq_ofReal_integral hintν, hν_eq]
   simp
+/-- Let `ν` be an offspring law whose centered Łukasiewicz walk has the spectrally positive
+`α`-stable limit `S₀(α, 1, s_α, m_α)` along an eventually positive norming `B`, for `1 < α < 2`.
+Then `B → ∞`, the centered coordinate `ω ↦ (ω 0 : ℝ) - 1` is integrable against the infinite
+product law of `ν`, and its integral vanishes. -/
+theorem
+    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendsto_stableMeasure
+    {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {B : ℕ → ℝ}
+    (hα : α ∈ Ioo 1 2) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
+      / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y
+        ∂(stableMeasure α 1 (stableScale α) (stableLocation α))))) :
+    Tendsto B atTop atTop ∧
+      Integrable (fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) (Measure.infinitePi fun _ : ℕ => ν) ∧
+      ∫ ω : ℕ → ℕ, ((ω 0 : ℝ) - 1) ∂(Measure.infinitePi fun _ : ℕ => ν) = 0 := by
+  have hQ : IsStableLawWithIndex α
+      (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    isStableLawWithIndex_stableMeasure_stableScale hα
+  let : IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
+    hQ.isProbabilityMeasure
+  exact tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
+    hQ hα.1 hB hconv
 /-- An offspring law with a nondegenerate limit in distribution for its centered infinite-product
 walk is not the point mass at `1`. -/
 theorem measure_singleton_one_ne_one_of_tendstoInDistribution {ν : Measure ℕ}

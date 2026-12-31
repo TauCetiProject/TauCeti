@@ -45,7 +45,7 @@ theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ 
   exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
 /-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
-theorem isStableLawWithIndex_spectrallyPositiveStableMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
+theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioo 1 2) :
     IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
   have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
   have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
@@ -121,16 +121,21 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
       Real.rpow_one]
   have heq := tendsto_nhds_unique hpow hrel
   linarith
-/-- For `c > 0`, `c` times the scaled drift equals minus the Lévy first moment over `(c, ∞)`. -/
+/-- For `c > 0`, `c` times the drift of the image of `spectrallyPositiveStableTriplet α hα` under
+`x ↦ c⁻¹ x` equals minus the integral of `r` over `(c, ∞)` against the Lévy measure of the
+unscaled triplet. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2)
     (hc : 0 < c) :
     c * ((spectrallyPositiveStableTriplet α hα).mapAffine
       (ne_of_gt (inv_pos.mpr hc)) 0).drift =
       -∫ r in Ioi c, r ∂(spectrallyPositiveStableTriplet α hα).levyMeasure := by
-  have h := LevyTriplet.mul_mapAffine_drift (spectrallyPositiveStableTriplet α hα) hc
+  have h := LevyTriplet.mapAffine_drift_eq_tail (T := spectrallyPositiveStableTriplet α hα)
+    (a := c⁻¹) (d := 0) (ne_of_gt (inv_pos.mpr hc))
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos)
-  rw [h, spectrallyPositiveStableTriplet_drift_eq hα]
+  have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
+  rw [h, habs, spectrallyPositiveStableTriplet_drift_eq hα]
+  field_simp [hc.ne']
   ring
 /-- The exponential remainder is integrable for `0 ≤ y`. -/
 theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2)

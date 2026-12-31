@@ -7,7 +7,6 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Data.Real.Truncation
-public import TauCeti.Probability.InfinitelyDivisible.Affine
 /-!
 # Behaviour of the Laplace exponent at zero
 
@@ -168,70 +167,9 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
 
 namespace LevyTriplet
 
-/-- A Lévy measure carried by `[0, ∞)` that integrates `x` over `(1, ∞)` also integrates `x` over
-`(c, ∞)` for every `c > 0`. -/
-theorem integrableOn_id_Ioi (T : LevyTriplet)
-    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)
-    {c : ℝ} (hc : 0 < c) :
-    IntegrableOn (fun r : ℝ => r) (Ioi c) T.levyMeasure := by
-  rcases le_or_gt 1 c with hc1 | hc1
-  · exact hint.mono_set (Ioi_subset_Ioi hc1)
-  · have hIoc : IntegrableOn (fun r : ℝ => r) (Ioc c 1) T.levyMeasure := by
-      refine Measure.integrableOn_of_bounded (f := fun r : ℝ => r) (s := Ioc c 1)
-        (μ := T.levyMeasure) (M := 1) ?_ ?_ ?_
-      · exact (lt_of_le_of_lt (measure_mono Ioc_subset_Ioi_self)
-          (T.measure_Ioi_lt_top hc)).ne
-      · exact (measurable_id : Measurable fun r : ℝ => r).aestronglyMeasurable
-      · filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
-        rw [Real.norm_eq_abs, abs_of_pos (lt_trans hc hr.1)]
-        exact hr.2
-    have hunion : IntegrableOn (fun r : ℝ => r) (Ioc c 1 ∪ Ioi 1) T.levyMeasure :=
-      hIoc.union hint
-    rwa [Set.Ioc_union_Ioi_eq_Ioi hc1.le] at hunion
-
-/-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, `c` times the drift of the
-affine image by `x ↦ c⁻¹ x` equals the drift plus the integral over `(1, ∞)` minus `(c, ∞)`. -/
-theorem mul_mapAffine_drift (T : LevyTriplet) {c : ℝ} (hc : 0 < c)
-    (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
-    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
-    c * (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift =
-      T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure -
-        ∫ r in Ioi c, r ∂T.levyMeasure := by
-  have hI1 : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
-    (integrable_indicator_iff measurableSet_Ioi).2 hint
-  have hIc : Integrable ((Ioi c).indicator (fun r : ℝ => r)) T.levyMeasure :=
-    (integrable_indicator_iff measurableSet_Ioi).2
-      (LevyTriplet.integrableOn_id_Ioi T hint hc)
-  have hformula : c * (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift =
-      T.drift + ∫ x, x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x -
-        (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure := by
-    rw [LevyTriplet.mapAffine_drift]
-    have habs : |c⁻¹|⁻¹ = c := by rw [abs_of_pos (inv_pos.mpr hc), inv_inv]
-    simp only [habs]
-    rw [mul_add, mul_add, ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul, one_mul]
-    ring
-  -- Stage 2: truncation identity.
-  have hae : ∀ᵐ x ∂T.levyMeasure,
-      x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x - (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) =
-        (Ioi (1 : ℝ)).indicator (fun x : ℝ => x) x -
-          (Ioi c).indicator (fun x : ℝ => x) x := by
-    filter_upwards [hν] with x hx
-    have hc_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg c hx
-    have h1_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hx
-    have hsub := Real.truncate_sub_truncate c 1 x
-    rw [← hsub]
-    linarith
-  -- Stage 3: integrate over the Lévy measure.
-  have hint_eq : (∫ x, x * ((Icc (-c) c).indicator (1 : ℝ → ℝ) x -
-      (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure) =
-      ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure - ∫ r in Ioi c, r ∂T.levyMeasure := by
-    rw [integral_congr_ae hae, integral_sub hI1 hIc]
-    simp only [integral_indicator measurableSet_Ioi]
-  rw [hformula, hint_eq]
-  ring
-
-/-- On `[0, ∞)`, the exponential remainder equals the Laplace integrand plus the tail indicator. -/
-theorem ae_eq_expNegRemainder (T : LevyTriplet)
+/-- On `[0, ∞)`, the exponential remainder equals the Laplace integrand plus `y r 1_{r > 1}` for
+almost every `r`. -/
+theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet)
     (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (y : ℝ) :
     (fun r : ℝ => expNegRemainder y r) =ᵐ[T.levyMeasure]
       fun r => levyLaplaceIntegrand y r +
@@ -258,9 +196,11 @@ theorem integrable_expNegRemainder (T : LevyTriplet)
   have hI : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Ioi).2 hint
   exact (hLK.add (hI.const_mul y)).congr
-    (LevyTriplet.ae_eq_expNegRemainder T hν y).symm
+    (LevyTriplet.expNegRemainder_ae_eq_levyLaplaceIntegrand_add T hν y).symm
 
-/-- Integral of the exponential remainder against a `[0, ∞)`-supported Lévy measure. -/
+/-- If `T` has Lévy measure carried by `[0, ∞)` integrable against `x` on `(1, ∞)`, then for
+`y ≥ 0` the integral of the exponential remainder is
+`ψ_T(y) + (b + ∫_{(1, ∞)} x dν) y - σ² y² / 2`. -/
 theorem integral_expNegRemainder_eq (T : LevyTriplet)
     (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)
@@ -272,7 +212,7 @@ theorem integral_expNegRemainder_eq (T : LevyTriplet)
     T.integrable_levyLaplaceIntegrand hν hy
   have hI : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Ioi).2 hint
-  have hae := LevyTriplet.ae_eq_expNegRemainder T hν y
+  have hae := LevyTriplet.expNegRemainder_ae_eq_levyLaplaceIntegrand_add T hν y
   rw [integral_congr_ae hae, integral_add hLK (hI.const_mul y), integral_const_mul,
     integral_indicator measurableSet_Ioi]
   rw [tripletLogLaplace_def]

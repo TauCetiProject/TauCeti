@@ -17,6 +17,9 @@ For a measure `ν` on `ℕ` with generating function `f = pgf id ν`, the defect
 `D u = f (1 - u) - (1 - u)`. This module gives its continuity, convexity, monotonicity under
 `ν.offspringMean ≤ 1`, positivity away from the point mass at `1`, Laplace representation for
 critical laws, monotonicity of `D u / u`, and recurrence for the iterates of `f` at `0`.
+
+The survival probabilities `s k = 1 - f^[k] 0` satisfy `s k - s (k + 1) = D (s k)`, so the
+behaviour of `D` near `0` determines the decay rate of survival.
 -/
 public section
 noncomputable section

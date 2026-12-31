@@ -20,7 +20,6 @@ import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 public import TauCeti.Probability.Distributions.Stable.Basic
 public import TauCeti.Probability.Distributions.Stable.Classification
-public import TauCeti.Probability.Distributions.Stable.PDF
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Independence.IdenticallyDistributed
@@ -457,35 +456,29 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
       hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
   simp [Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- Stable convergence of normalized sums implies that the norming tends to infinity, the summand
-is integrable, and its mean vanishes. -/
-theorem tendsto_norming_and_integrable_mean_of_tendsto_stableMeasure
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {α : ℝ}
-    (hα : α ∈ Ioo 1 2) {B : ℕ → ℝ} (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    [IsProbabilityMeasure (stableMeasure α 1 (stableScale α) (stableLocation α))]
+/-- If the uncentered normalized sums `(∑ i < n, X i) / B n` converge in distribution to a stable
+law `ν` with index `α > 1` along an eventually positive norming `B`, then `B` tends to infinity,
+the summand `X 0` is integrable, and its mean vanishes. -/
+theorem tendsto_norming_atTop_and_integrable_and_integral_eq_zero_of_tendstoInDistribution
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν) (hα : 1 < α) {B : ℕ → ℝ}
+    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) (stableMeasure α 1 (stableScale α) (stableLocation α))) :
+      (fun _ : ℕ => P) ν) :
     Tendsto B atTop atTop ∧ Integrable (X 0) P ∧ ∫ ω, X 0 ω ∂P = 0 := by
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
-  have hstableQ : IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
-      (stableScale_pos hαIoc) (stableLocation α)
-  have hndegQ : ¬ IsDegenerate (stableMeasure α 1 (stableScale α) (stableLocation α)) :=
-    hstableQ.not_isDegenerate
   have hconv0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P)
-      (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
+      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
     simpa only [sub_zero] using hconv
   have hBtop : Tendsto B atTop atTop :=
-    hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ)) hident hB hndegQ hconv0
+    hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ)) hident hB hν.not_isDegenerate hconv0
   have hX0int : Integrable (X 0) P := by
     have h := hindep.memLp_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ)) hident
-      hstableQ hconv0 hα.1 0
+      hν hconv0 (q := (1 : ℝ)) hα 0
     exact memLp_one_iff_integrable.mp (by simpa using h)
   have hmean : ∫ ω, X 0 ω ∂P = 0 := by
     have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := B)
-      (b := fun _ : ℕ => (0 : ℝ)) (fun _ _ hij => hindep.indepFun hij) hident hX0int hndegQ hconv0
+      (b := fun _ : ℕ => (0 : ℝ)) (fun _ _ hij => hindep.indepFun hij) hident hX0int
+      hν.not_isDegenerate hconv0
     have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
     exact tendsto_nhds_unique hcent hzero
   exact ⟨hBtop, hX0int, hmean⟩

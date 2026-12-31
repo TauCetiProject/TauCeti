@@ -336,6 +336,7 @@ theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {
     have hmul := mul_le_mul_of_nonneg_right hn (hu'_pos j).le
     have h1 : (1 / u' j) * u' j = 1 := by field_simp [(hu'_pos j).ne']
     linarith
+  -- Stage 2: choose the minimal index `nidx`, and show that it tends to infinity.
   let nidx : ι → ℕ := fun j => Nat.find (hexists j)
   have hspec : ∀ j : ι, 1 ≤ B (nidx j) * u' j := fun j => Nat.find_spec (hexists j)
   have hnidx_tendsto : Tendsto nidx l atTop := by
@@ -359,6 +360,7 @@ theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {
     by_contra hlt
     push Not at hlt
     exact not_le_of_gt (hj (nidx j) (Finset.mem_range.mpr hlt)) (hspec j)
+  -- Stage 3: the ratio along the predecessor `nidx - 1` tends to `1`.
   have hnidx_pred_tendsto : Tendsto (fun j : ι => nidx j - 1) l atTop :=
     (tendsto_sub_atTop_nat 1).comp hnidx_tendsto
   have hBratio_pred : Tendsto (fun j : ι => B (nidx j) / B (nidx j - 1)) l (𝓝 1) := by

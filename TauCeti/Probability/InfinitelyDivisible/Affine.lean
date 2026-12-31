@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
+public import TauCeti.Data.Real.Truncation
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Uniqueness
@@ -163,6 +164,45 @@ theorem mapAffine_drift : (T.mapAffine ha d).drift = a * T.drift + d +
     a * ∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator 1 x - (Icc (-1) 1).indicator 1 x)
       ∂T.levyMeasure :=
   (rfl)
+
+/-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, the drift of the affine
+image by `x ↦ a x + d` is `a` times the drift plus the tail moments over `(1, ∞)` and
+`(|a|⁻¹, ∞)` added to `d`. -/
+theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
+    (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
+    (T.mapAffine ha d).drift =
+      a * (T.drift + ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure -
+        ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure) + d := by
+  have hI1 : Integrable ((Ioi (1 : ℝ)).indicator (fun r : ℝ => r)) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2 hint
+  have hIa : Integrable ((Ioi |a|⁻¹).indicator (fun r : ℝ => r)) T.levyMeasure :=
+    (integrable_indicator_iff measurableSet_Ioi).2
+      (LevyTriplet.integrableOn_id_Ioi T hint (inv_pos.mpr (abs_pos.mpr ha)))
+  -- Stage 1: expand the structure formula for the affine drift.
+  have hformula : (T.mapAffine ha d).drift = a * T.drift + d +
+      a * ∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+        (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure := by
+    rw [LevyTriplet.mapAffine_drift]
+  -- Stage 2: rewrite the drift correction as a difference of tail moments.
+  have hae : ∀ᵐ x ∂T.levyMeasure,
+      x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+          (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) =
+        (Ioi (1 : ℝ)).indicator (fun x : ℝ => x) x -
+          (Ioi |a|⁻¹).indicator (fun x : ℝ => x) x := by
+    filter_upwards [hν] with x hx
+    have hc_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg |a|⁻¹ hx
+    have h1_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg 1 hx
+    have hsub := Real.truncate_sub_truncate |a|⁻¹ 1 x
+    rw [← hsub]
+    linarith
+  -- Stage 3: integrate over the Lévy measure.
+  have hint_eq : (∫ x, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+      (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure) =
+      ∫ r in Ioi (1 : ℝ), r ∂T.levyMeasure - ∫ r in Ioi |a|⁻¹, r ∂T.levyMeasure := by
+    rw [integral_congr_ae hae, integral_sub hI1 hIa]
+    simp only [integral_indicator measurableSet_Ioi]
+  rw [hformula, hint_eq]
+  ring
 
 /-- The Gaussian variance of `T.mapAffine ha d` is `a² σ²`, with `a²` as a nonnegative real. -/
 theorem mapAffine_gaussVar :
