@@ -39,6 +39,8 @@ computes the generating function of its values at the negative integers.
 
 ## Main results
 
+* `TauCeti.X_pow_mul_mk_eq_X_pow_mul_negSeries_iff`: an equality of shifts of the series `F` of `f`
+  and `G` of `g` is a relation `f(n) = g(m - n)`.
 * `TauCeti.coe_reflect_mul_negSeries_add_coe_reflect`: Popoviciu's reciprocity over a semiring, with
   denominators cleared.
 * `TauCeti.coe_reflect_mul_negSeries`: Popoviciu's reciprocity, with denominators cleared.
@@ -62,7 +64,11 @@ computes the generating function of its values at the negative integers.
   `TauCeti.exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq` is adapted from
   `exists_degree_lt_natDegree_mk_mul_eq_of_satisfiesRecurrenceInt` in the same file. The statement
   of `TauCeti.one_sub_X_pow_mul_negSeries_eval` is adapted from `mk_eval_neg_mul_one_sub_X_pow` in
-  `EnumerativeCombinatorics/PPartition/Reciprocity.lean`.
+  `EnumerativeCombinatorics/PPartition/Reciprocity.lean`. The statement of
+  `TauCeti.X_pow_mul_mk_eq_X_pow_mul_negSeries_iff` generalises a step of
+  `symm_ite_iff_of_forall_eq_zero` in
+  `EnumerativeCombinatorics/RationalSeries/RecurrenceSymmetry.lean`, there for `g` a multiple of
+  `f`.
 -/
 
 public section
@@ -130,6 +136,34 @@ theorem map_negSeries {S : Type*} [Semiring S] (φ : R →+* S) (f : ℤ → R) 
     (negSeries f).map φ = negSeries (φ ∘ f) := by
   ext n
   cases n <;> simp
+
+/-- Let `s ≥ 1`, let `f` vanish at the integers strictly between `-s` and `0`, and let `g` vanish at
+the integers `n` with `0 ≤ n < r`. Then `X ^ s * ∑_{n ≥ 0} f(n) Xⁿ = X ^ r * ∑_{n ≥ 1} g(-n) Xⁿ` if
+and only if `f(n) = g(r - s - n)` for every integer `n > -s`. -/
+theorem X_pow_mul_mk_eq_X_pow_mul_negSeries_iff {f g : ℤ → R} {r s : ℕ} (hs : 1 ≤ s)
+    (hf : ∀ n : ℤ, -s < n → n < 0 → f n = 0) (hg : ∀ n : ℤ, 0 ≤ n → n < r → g n = 0) :
+    X ^ s * mk (fun n : ℕ ↦ f n) = X ^ r * negSeries g ↔
+      ∀ n : ℤ, -s < n → f n = g (r - s - n) := by
+  have hl (k : ℕ) (hk : 1 ≤ k) : coeff k (X ^ s * mk (fun n : ℕ ↦ f n)) = f (k - s) := by
+    rw [coeff_X_pow_mul']
+    split_ifs with h
+    · rw [coeff_mk, Nat.cast_sub h]
+    · exact (hf _ (by omega) (by omega)).symm
+  have hr (k : ℕ) (hk : 1 ≤ k) : coeff k (X ^ r * negSeries g) = g (r - k) := by
+    rw [coeff_X_pow_mul', coeff_negSeries]
+    split_ifs with h h0
+    · exact (hg _ (by omega) (by omega)).symm
+    · rw [Nat.cast_sub h, neg_sub]
+    · exact (hg _ (by omega) (by omega)).symm
+  constructor
+  · intro h n hn
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k - s := ⟨(n + s).toNat, by omega⟩
+    rw [sub_sub_sub_cancel_right, ← hl k (by omega), ← hr k (by omega), h]
+  · intro h
+    ext k
+    obtain rfl | hk := Nat.eq_zero_or_pos k
+    · simp [Nat.one_le_iff_ne_zero.1 hs]
+    · rw [hl k hk, hr k hk, h _ (by omega), sub_sub_sub_cancel_right]
 
 /-- Multiplication by a reflected polynomial: the terms of the coefficient of `X ^ n` are
 `Qᵢ f(-n + d - i)`, for the indices `i ≤ d` at which the argument of `f` is negative. -/

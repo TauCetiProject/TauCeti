@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.RingTheory.PowerSeries.Rational.RatFunc
 public import TauCeti.RingTheory.PowerSeries.Reciprocity
 import TauCeti.RingTheory.PowerSeries.FirstNonzero
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Popoviciu's reciprocity as an identity of rational functions
@@ -22,7 +23,8 @@ is formed from the rational function `PowerSeries.IsRational.ratFunc` with Laure
 If moreover `d` is the degree of `Q` and `Q(0) ≠ 0`, the reciprocity turns a functional equation of
 the fraction `F = P / Q` into a symmetry of `f`: with `r` the least exponent of `P` and
 `s = d - deg P`, one has `F(X) = c X ^ (r - s) F(1 / X)` if and only if `f(n) = -c f(r - s - n)` for
-every integer `n`. For example, `F = 1 / (1 - X) ^ 3` satisfies `F(X) = -X ^ (-3) F(1 / X)`, and its
+every integer `n`. For `P = 0`, the exponent `r` and the degree of `P` are taken to be `0`. For
+example, `F = 1 / (1 - X) ^ 3` satisfies `F(X) = -X ^ (-3) F(1 / X)`, and its
 coefficients `f(n) = (n + 2)(n + 1) / 2` satisfy `f(n) = f(-3 - n)`.
 
 ## Main results
@@ -86,42 +88,12 @@ theorem ratFunc_negSeries (hQ : Q.natDegree ≤ d) (hQ0 : Q ≠ 0)
     RatFunc.branchPointAut_swap_zero_two_algebraMap_div_algebraMap
       (Polynomial.natDegree_le_of_degree_le hP.le) hQ, map_neg, neg_div]
 
-/-- If `s ≥ 1` and `f` vanishes at the integers strictly between `-s` and `r`, then
-`X ^ s * ∑_{n ≥ 0} f(n) Xⁿ = -c X ^ r * ∑_{n ≥ 1} f(-n) Xⁿ` if and only if `f(n) = -c f(r - s - n)`
-for every integer `n > -s`. -/
-private theorem X_pow_mul_mk_eq_iff {r s : ℕ} (hs : 1 ≤ s) (hf : ∀ n : ℤ, -s < n → n < r → f n = 0)
-    (c : K) :
-    X ^ s * PowerSeries.mk (fun n : ℕ ↦ f n) = C (-c) * (X ^ r * negSeries f) ↔
-      ∀ n : ℤ, -s < n → f n = -c * f (r - s - n) := by
-  have hl (k : ℕ) (hk : 1 ≤ k) :
-      coeff k (X ^ s * PowerSeries.mk (fun n : ℕ ↦ f n)) = f (k - s) := by
-    rw [coeff_X_pow_mul']
-    split_ifs with h
-    · rw [coeff_mk, Nat.cast_sub h]
-    · exact (hf _ (by omega) (by omega)).symm
-  have hr (k : ℕ) (hk : 1 ≤ k) : coeff k (X ^ r * negSeries f) = f (r - k) := by
-    rw [coeff_X_pow_mul', coeff_negSeries]
-    split_ifs with h h0
-    · exact (hf _ (by omega) (by omega)).symm
-    · rw [Nat.cast_sub h, neg_sub]
-    · exact (hf _ (by omega) (by omega)).symm
-  constructor
-  · intro h n hn
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k - s := ⟨(n + s).toNat, by omega⟩
-    rw [sub_sub_sub_cancel_right]
-    have := congrArg (coeff k) h
-    rwa [coeff_C_mul, hl k (by omega), hr k (by omega)] at this
-  · intro h
-    ext k
-    obtain rfl | hk := Nat.eq_zero_or_pos k
-    · simp [Nat.one_le_iff_ne_zero.1 hs]
-    · rw [coeff_C_mul, hl k hk, hr k hk, h _ (by omega), sub_sub_sub_cancel_right]
-
 /-- **Symmetry of a proper fraction**. Let `f` satisfy the recurrence
 `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` at every integer `n`, where `d = deg Q` and `Q(0) ≠ 0`, and let
 `Q * ∑_{n ≥ 0} f(n) Xⁿ = P`. Let `F = P / Q`, let `r` be the least exponent of `P` and let
-`s = deg Q - deg P`. Then `F(X) = c X ^ (r - s) F(1 / X)` if and only if `f(n) = -c f(r - s - n)`
-for every integer `n`. The substitution `X ↦ 1 / X` is the automorphism
+`s = deg Q - deg P`, where `r` and `deg P` are `Polynomial.natTrailingDegree` and
+`Polynomial.natDegree`, which are `0` for `P = 0`. Then `F(X) = c X ^ (r - s) F(1 / X)` if and only
+if `f(n) = -c f(r - s - n)` for every integer `n`. The substitution `X ↦ 1 / X` is the automorphism
 `TauCeti.RatFunc.branchPointAut` of `K(X)` for the exchange of `0` and `∞`. -/
 theorem div_eq_C_mul_X_zpow_mul_branchPointAut_iff {P : K[X]}
     (hf : ∀ n : ℤ, ∑ i ∈ range (Q.natDegree + 1), Q.coeff i * f (n + Q.natDegree - i) = 0)
@@ -159,7 +131,12 @@ theorem div_eq_C_mul_X_zpow_mul_branchPointAut_iff {P : K[X]}
   have key : hF.ratFunc = RatFunc.C c * RatFunc.X ^ (r - s : ℤ) *
         RatFunc.branchPointAut K (swap 0 2) hF.ratFunc ↔
       ∀ n : ℤ, -s < n → f n = -c * f (r - s - n) := by
-    rw [← X_pow_mul_mk_eq_iff hs.1.1 hzero, ← IsRational.ratFunc_eq_C_mul_X_zpow_mul_iff hF hG, hι]
+    have := X_pow_mul_mk_eq_X_pow_mul_negSeries_iff (f := f) (g := -c • f) (r := r) hs.1.1
+      (fun n h₁ h₂ ↦ hzero n h₁ (by omega))
+      (fun n h₁ h₂ ↦ by simp [hzero n (by have := hs.1.1; omega) h₂])
+    simp only [Pi.smul_apply, smul_eq_mul] at this
+    rw [← this, negSeries_smul, mul_smul_comm, smul_eq_C_mul,
+      ← IsRational.ratFunc_eq_C_mul_X_zpow_mul_iff hF hG, hι]
     simp
   refine ⟨fun hsymm n ↦ ?_, fun hsymm ↦ key.2 fun n _ ↦ hsymm n⟩
   by_cases hn : -s < n

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Order
 -- Proof-only: truncation split and multivariate order-Cauchy limit.
@@ -38,6 +39,11 @@ Multiplying by `X ^ k` raises the order by exactly `k`, over any semiring. If `f
 least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of that of `X ^ n` in
 `f`.
 
+The order of a polynomial is its least exponent. If a product `g * f` is a polynomial `P ≠ 0` and
+the constant coefficient `g₀` of `g` is not a left zero divisor, then the first nonzero coefficient
+of `f` is the one at the least exponent of `P`, and the product of `g₀` and this coefficient is the
+trailing coefficient of `P`.
+
 ## Main results
 
 * `PowerSeries.X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul`: if `X^k ∣ c g` for a nonzero polynomial
@@ -59,6 +65,14 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
   `g * f` is `constantCoeff g * coeff n f` when `f` has order at least `n`.
 * `PowerSeries.order_mul_of_constantCoeff_mem_nonZeroDivisorsLeft`: `g * f` and `f` have the same
   order when `constantCoeff g` is not a left zero divisor.
+* `PowerSeries.order_eq_nat_iff_isLeast`: `f` has order `n` exactly when `n` is the least index of a
+  nonzero coefficient of `f`.
+* `Polynomial.order_coe_eq_trailingDegree`: the order of a polynomial is its trailing degree.
+* `PowerSeries.order_eq_trailingDegree_of_mul_eq_coe`: if `g * f` is the polynomial `P` and
+  `constantCoeff g` is not a left zero divisor, then the order of `f` is the trailing degree of `P`.
+* `PowerSeries.isLeast_coeff_ne_zero_natTrailingDegree` and
+  `PowerSeries.constantCoeff_mul_coeff_natTrailingDegree`: the index and the value of the first
+  nonzero coefficient of such an `f`.
 * `PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero`: `f` has order `0` exactly when its
   constant coefficient is nonzero.
 * `PowerSeries.order_eq_one_iff`: `f` has order `1` exactly when `coeff 1 f ≠ 0` and
@@ -75,9 +89,28 @@ Ported from the AINTLIB `HasseWeil` project (Apache-2.0), revision `513e83879e2f
 `eq_zero_of_self_eq_self_mul`, here strengthened to the equivalences `right_eq_mul_iff_eq_zero` and
 `left_eq_mul_iff_eq_zero`. The source states the second over a `CommSemiring`, deriving it from the
 first by `mul_comm`; that hypothesis is unnecessary, and both are stated here over a `Semiring`.
+
+`PowerSeries.isLeast_coeff_ne_zero_natTrailingDegree` and
+`PowerSeries.constantCoeff_mul_coeff_natTrailingDegree` generalise Corollary 4.2.4 (i) of
+R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., p. 541 of the author's version. Their
+statements are adapted from AxiomMath/EnumerativeCombinatorics (Colin Defant,
+Apache 2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+`EnumerativeCombinatorics/RationalSeries/RecurrenceSymmetry.lean`, declaration
+`isLeast_apply_ne_zero_natTrailingDegree`, where they are over a field, for `constantCoeff g = 1`.
 -/
 
 public section
+
+/-- The order of a polynomial, as a power series, is its trailing degree. Both are `⊤` for the zero
+polynomial. -/
+@[simp]
+theorem Polynomial.order_coe_eq_trailingDegree {R : Type*} [Semiring R] (P : Polynomial R) :
+    (P : PowerSeries R).order = P.trailingDegree := by
+  obtain rfl | hP := eq_or_ne P 0
+  · simp
+  rw [trailingDegree_eq_natTrailingDegree hP]
+  exact PowerSeries.order_eq_nat.2 ⟨by simpa using hP, fun i hi ↦ by
+    simpa using coeff_eq_zero_of_lt_natTrailingDegree hi⟩
 
 namespace PowerSeries
 
@@ -227,6 +260,44 @@ theorem order_mul_of_constantCoeff_mem_nonZeroDivisorsLeft {f g : R⟦X⟧}
   rw [coeff_mul_eq_constantCoeff_mul_coeff_of_le_order hn.le, Ne,
     mul_left_mem_nonZeroDivisorsLeft_eq_zero_iff hg]
   exact coeff_order hf
+
+/-- A power series has order `n` if and only if `n` is the least index of a nonzero coefficient. -/
+theorem order_eq_nat_iff_isLeast {f : R⟦X⟧} {n : ℕ} :
+    f.order = n ↔ IsLeast {i | coeff i f ≠ 0} n := by
+  rw [order_eq_nat, IsLeast, mem_lowerBounds]
+  exact and_congr_right fun _ ↦ forall_congr' fun i ↦ by
+    simpa using (not_imp_comm (a := coeff i f = 0) (b := n ≤ i)).symm
+
+section MulEqCoe
+
+variable {P : Polynomial R} {f g : R⟦X⟧}
+
+/-- If the constant coefficient of `g` is not a left zero divisor and `g * f` is the polynomial `P`,
+then the order of `f` is the trailing degree of `P`. Both are `⊤` if `P = 0`. -/
+theorem order_eq_trailingDegree_of_mul_eq_coe (h : g * f = P)
+    (hg : constantCoeff g ∈ nonZeroDivisorsLeft R) : f.order = P.trailingDegree := by
+  rw [← order_mul_of_constantCoeff_mem_nonZeroDivisorsLeft hg, h, P.order_coe_eq_trailingDegree]
+
+/-- If the constant coefficient `g₀` of `g` is not a left zero divisor and `g * f` is the polynomial
+`P`, then the product of `g₀` and the coefficient of `f` at `P.natTrailingDegree` is the trailing
+coefficient of `P`. The index is the least exponent of `P` if `P ≠ 0`, and `0` if `P = 0`. -/
+theorem constantCoeff_mul_coeff_natTrailingDegree (h : g * f = P)
+    (hg : constantCoeff g ∈ nonZeroDivisorsLeft R) :
+    constantCoeff g * coeff P.natTrailingDegree f = P.trailingCoeff := by
+  rw [← coeff_mul_eq_constantCoeff_mul_coeff_of_le_order, h, Polynomial.coeff_coe,
+    Polynomial.trailingCoeff]
+  exact Polynomial.natTrailingDegree_le_trailingDegree.trans
+    (order_eq_trailingDegree_of_mul_eq_coe h hg).ge
+
+/-- If the constant coefficient of `g` is not a left zero divisor and `g * f` is the polynomial
+`P ≠ 0`, then the least index of a nonzero coefficient of `f` is the least exponent of `P`. -/
+theorem isLeast_coeff_ne_zero_natTrailingDegree (h : g * f = P)
+    (hg : constantCoeff g ∈ nonZeroDivisorsLeft R) (hP : P ≠ 0) :
+    IsLeast {n | coeff n f ≠ 0} P.natTrailingDegree :=
+  order_eq_nat_iff_isLeast.1 <| (order_eq_trailingDegree_of_mul_eq_coe h hg).trans
+    (Polynomial.trailingDegree_eq_natTrailingDegree hP)
+
+end MulEqCoe
 
 /-- A power series has order `0` if and only if its constant coefficient is nonzero. -/
 theorem order_eq_zero_iff_constantCoeff_ne_zero {f : R⟦X⟧} :
