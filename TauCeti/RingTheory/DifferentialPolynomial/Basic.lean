@@ -34,8 +34,8 @@ also differentiate the base coordinates.
 
 * `TauCeti.DifferentialPolynomial.lift_deriv`, `TauCeti.DifferentialPolynomial.eq_lift`: the
   universal property.
-* `TauCeti.DifferentialPolynomial.adjoin_range_iterate_deriv_X`: the indeterminates generate the
-  differential polynomials as a differential algebra.
+* `TauCeti.DifferentialPolynomial.adjoin_range_iterate_deriv_X_zero`: the indeterminates generate
+  the differential polynomials as a differential algebra.
 * `TauCeti.DifferentialPolynomial.induction_on_deriv`: induction on differential polynomials.
 * `TauCeti.DifferentialPolynomial.derivation_ext_of_deriv`: derivations with the same rule for
   `E (∂ b)` are determined by their values at the indeterminates.
@@ -86,7 +86,7 @@ theorem iterate_deriv_X (n : ℕ) (p : ι × ℕ) : (deriv k ι)^[n] (X p) = X (
 variable (k ι) in
 /-- The indeterminates `yⱼ` generate the algebra of differential polynomials as a differential
 algebra. -/
-theorem adjoin_range_iterate_deriv_X :
+theorem adjoin_range_iterate_deriv_X_zero :
     Algebra.adjoin k (Set.range fun p : ι × ℕ ↦ (deriv k ι)^[p.2] (X (p.1, 0))) = ⊤ := by
   simp
 

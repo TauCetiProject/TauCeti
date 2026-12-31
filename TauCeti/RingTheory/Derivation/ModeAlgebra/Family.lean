@@ -170,6 +170,11 @@ theorem map_mode (φ : S →A[k] T) (Y : ModeFamily D S) (m : ℤ) (v : V) :
 theorem map_id (Y : ModeFamily D S) : Y.map (.id k S) = Y := by
   ext; simp
 
+@[simp]
+theorem map_map {R : Type*} [CommRing R] [Algebra k R] [TopologicalSpace R] (χ : T →A[k] R)
+    (φ : S →A[k] T) (Y : ModeFamily D S) : (Y.map φ).map χ = Y.map (χ.comp φ) := by
+  ext; simp
+
 /-- The restriction of a mode family along a homomorphism of differential algebras. -/
 def comp (Y : ModeFamily D S) (ψ : W →ₐ[k] V) (hψ : ∀ w, ψ (E w) = D (ψ w)) : ModeFamily E S where
   mode m := Y.mode m ∘ₗ ψ.toLinearMap
@@ -183,9 +188,20 @@ theorem comp_mode (Y : ModeFamily D S) (ψ : W →ₐ[k] V) (hψ : ∀ w, ψ (E 
     (w : W) : (Y.comp ψ hψ).mode m w = Y.mode m (ψ w) :=
   (rfl)
 
+@[simp]
+theorem comp_id (Y : ModeFamily D S) : Y.comp (.id k V) (fun v ↦ by simp) = Y := by
+  ext; simp
+
+@[simp]
+theorem comp_comp {U : Type*} [CommRing U] [Algebra k U] {F : Derivation k U U}
+    (Y : ModeFamily D S) (ψ : W →ₐ[k] V) (hψ : ∀ w, ψ (E w) = D (ψ w)) (χ : U →ₐ[k] W)
+    (hχ : ∀ u, χ (F u) = E (χ u)) :
+    (Y.comp ψ hψ).comp χ hχ = Y.comp (ψ.comp χ) (fun u ↦ by simp [hψ, hχ]) := by
+  ext; simp
+
 /-- Restriction commutes with the image under a continuous homomorphism. -/
-theorem map_comp (φ : S →A[k] T) (Y : ModeFamily D S) (ψ : W →ₐ[k] V)
-    (hψ : ∀ w, ψ (E w) = D (ψ w)) : (Y.comp ψ hψ).map φ = (Y.map φ).comp ψ hψ := by
+theorem comp_map (φ : S →A[k] T) (Y : ModeFamily D S) (ψ : W →ₐ[k] V)
+    (hψ : ∀ w, ψ (E w) = D (ψ w)) : (Y.map φ).comp ψ hψ = (Y.comp ψ hψ).map φ := by
   ext; simp
 
 /-! ### Mode families and Laurent series -/
