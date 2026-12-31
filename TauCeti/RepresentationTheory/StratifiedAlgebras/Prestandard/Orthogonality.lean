@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Ext
+import TauCeti.CategoryTheory.Abelian.Projective.Cover
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
