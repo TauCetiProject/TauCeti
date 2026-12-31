@@ -129,6 +129,13 @@ theorem coe_toLin' (b : Module.Basis ι k V) (M : GL ι k) :
   rw [toLin'_toGL, coe_toGL, Matrix.toLin_toMatrix,
     ← LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, MulEquiv.apply_symm_apply]
 
+/-- In any basis, the invertible scalar matrix `a` acts through
+`Matrix.GeneralLinearGroup.toLin' b` as multiplication by `a`. -/
+theorem coe_toLin'_scalar (b : Module.Basis ι k V) (a : kˣ) :
+    (Matrix.GeneralLinearGroup.toLin' b (Matrix.GeneralLinearGroup.scalar ι a) : V →ₗ[k] V) =
+      (a : k) • LinearMap.id := by
+  rw [b.coe_toLin', Matrix.GeneralLinearGroup.coe_scalar, Matrix.toLin_scalar]
+
 /-- The determinant of the invertible matrix of an automorphism in a finite basis is the
 determinant of the automorphism. -/
 @[simp]
