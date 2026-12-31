@@ -39,9 +39,9 @@ also shows that `s I s` meets `I s I`, so that `(I s I)²` contains `I s I`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_lt` and
   `TauCeti.iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt`: the rules for `s w`
   and `w s`, with the condition on lengths.
-* `TauCeti.mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset`: if `ℓ(w s) > ℓ(w)`, then
-  a transvection `x` for the negative of the simple root of `s` lies in `I` if `m_w x` lies in
-  `I m_w I`.
+* `TauCeti.mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset`: if `O → L` is injective
+  and `ℓ(w s) > ℓ(w)`, then a transvection `x` over `O` for the negative of the simple root of `s`
+  lies in `I` if `m_w x` lies in `I m_w I`.
 * `TauCeti.exists_mem_upperTriangularCongruenceSubgroup_permutationGL_swap_mul_mul_mem_doubleCoset`:
   `s I s` meets `I s I`.
 
@@ -221,10 +221,11 @@ theorem iwahoriWeylLift_mul_mul_permutationGL_swap_mem_doubleCoset_of_lt
   refine inv_mem_doubleCoset_inv_iff.1 ?_
   rwa [_root_.mul_inv_rev, _root_.mul_inv_rev, permutationGL_swap_inv, ← mul_assoc]
 
-/-- If multiplication by an adjacent transposition `s` on the right lengthens `w`, and
-`m_w (1 + c E)` lies in the double coset of `m_w`, where the matrix `E` has its only nonzero entry
-at the position `(k + 1, k)`, then `c` lies in `J`. Here the double coset is for the matrices that
-are upper triangular modulo an ideal `J` containing the element `ϖ` used for the lift `m_w`. -/
+/-- Let `O → L` be injective, and let `c ∈ O`. If multiplication by the transposition `s` of the
+indices `k` and `k + 1` on the right lengthens `w`, and `m_w (1 + c E)` lies in the double coset of
+`m_w`, where the only nonzero entry of the matrix `E` is `1` at the position `(k + 1, k)`, then `c`
+lies in `J`. Here the double coset is for the matrices that are upper triangular modulo an ideal `J`
+containing the element `ϖ` used for the lift `m_w`. -/
 theorem mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset [FaithfulSMul O L]
     (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <

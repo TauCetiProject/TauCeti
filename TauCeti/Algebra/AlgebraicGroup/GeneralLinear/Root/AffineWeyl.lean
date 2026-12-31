@@ -45,23 +45,23 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 
 * `TauCeti.GeneralLinear.coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff`: the
   affine Weyl group consists of the pairs `(a, w)` with `∑ i, a i = 0`.
-* `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: the simple reflections have
-  length one.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: for `n ≠ 0` the simple
+  reflections have length one.
 * `TauCeti.GeneralLinear.mem_range_componentAffineWeylCoxeterSystem_simple_iff`: these are the
   simple reflections of the Coxeter system
   `RootPairing.Base.componentAffineWeylCoxeterSystem` of the affine Weyl group.
 * `TauCeti.GeneralLinear.exists_inclusion_simple_eq_affineSimpleReflection`: conversely, for
   `n ≠ 0` every reflection given by the coordinates of a node is one of these.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection_mul_eq_or` and
-  `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_eq_or`: multiplication by a
-  simple reflection changes the length by one.
+  `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_eq_or`: for `n ≠ 0`,
+  multiplication by a simple reflection changes the length by one.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection_mul_of_lt` and
   `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_of_lt`: the lengths add up if
   the simple reflection increases the length.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul`: the
   exchange property.
-* `TauCeti.GeneralLinear.exists_mul_affineSimpleReflection_eq_mul`: every simple reflection is
-  conjugate to an adjacent transposition by an element of length zero.
+* `TauCeti.GeneralLinear.exists_mul_affineSimpleReflection_eq_mul`: for `n ≠ 0` every simple
+  reflection is conjugate to an adjacent transposition by an element of length zero.
 * `TauCeti.GeneralLinear.exists_eq_mul_affineSimpleReflection_some_mul`: an element of positive
   length is the product of an element of length zero, an adjacent transposition and an element which
   is shorter by one.
@@ -371,7 +371,7 @@ theorem exists_inclusion_simple_eq_affineSimpleReflection (hn : n ≠ 0) (t : Op
       (sum_toAdd_affineSimpleReflection_left t)⟩)).2 ⟨hn, t, rfl⟩
   exact ⟨s, Subtype.ext (by rw [hs, Subgroup.coe_inclusion])⟩
 
-/-- Multiplication on the left by a simple reflection changes the length by one. -/
+/-- For `n ≥ 1`, multiplication on the left by a simple reflection changes the length by one. -/
 theorem iwahoriWeylLength_affineSimpleReflection_mul_eq_or (hn : n ≠ 0) (t : Option (Fin n))
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
     (diagonalRootBase n).iwahoriWeylLength
@@ -384,7 +384,7 @@ theorem iwahoriWeylLength_affineSimpleReflection_mul_eq_or (hn : n ≠ 0) (t : O
   rw [map_mul, ← hs]
   exact (diagonalRootBase n).iwahoriWeylLength_inclusion_simple_mul s _
 
-/-- Multiplication on the right by a simple reflection changes the length by one. -/
+/-- For `n ≥ 1`, multiplication on the right by a simple reflection changes the length by one. -/
 theorem iwahoriWeylLength_mul_affineSimpleReflection_eq_or (hn : n ≠ 0) (t : Option (Fin n))
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
     (diagonalRootBase n).iwahoriWeylLength

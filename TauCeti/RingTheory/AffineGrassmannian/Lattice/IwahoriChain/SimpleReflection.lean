@@ -16,11 +16,12 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvect
 /-!
 # Lattice chains in the relative position of a simple reflection
 
-Let `B` be a ring with an element `ξ` that becomes invertible in a `B`-algebra `K`, and let `L` be
-the standard chain of lattices in `Kⁿ`. Two chains `Λ` and `Λ'` are in relative position `w`, for
-`w` in the Iwahori–Weyl group `ℤⁿ ⋊ S_n`, if they are the translates of `L` and `m_w L` by the same
-element of `GL_n(K)` (`TauCeti.ProjectiveLattice.HasChainPosition`). This file studies the relative
-position `s`, for the transposition `s` of two adjacent indices.
+Let `B` be a commutative ring, `K` a `B`-algebra with `B → K` injective, `ξ ∈ B` an element that
+becomes a unit in `K`, and `L` the standard chain of lattices in `Kⁿ`. Two chains `Λ` and `Λ'` are
+in relative position `w`, for `w` in the Iwahori–Weyl group `ℤⁿ ⋊ S_n`, if they are the translates
+of `L` and `m_w L` by the same element of `GL_n(K)`
+(`TauCeti.ProjectiveLattice.HasChainPosition`). This file studies the relative position `s`, for the
+transposition `s` of two adjacent indices.
 
 The chains in relative position `s` to `g L` are the chains `g (1 + c E_ab) s L` for `c ∈ B`. Such a
 chain only depends on `c` modulo `ξ`. If `ξ` generates a maximal ideal of `B`, they form an affine

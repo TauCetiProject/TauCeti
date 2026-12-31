@@ -63,8 +63,8 @@ theorem HasChainPosition.eq_of_length_eq_zero
   obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
   obtain ⟨g₁, hg₁, hg₁'⟩ := hasChainPosition_iff.1 h'
   -- The matrices `g` and `g₁` differ by a matrix that is upper triangular modulo `ξ`.
-  have hz := iwahoriWeylLift_inv_mul_mul_mem_of_iwahoriWeylLength_eq_zero rfl hξ.unit_spec hx <|
-    forall_smul_standardChain_eq_iff.1 fun i ↦ (hg i).trans (hg₁ i).symm
+  have hz := iwahoriWeylLift_inv_mul_mul_mem_map_upperTriangularCongruenceSubgroup_of_length_eq_zero
+    rfl hξ.unit_spec hx <| forall_smul_standardChain_eq_iff.1 fun i ↦ (hg i).trans (hg₁ i).symm
   rw [mul_assoc, mul_assoc, ← mul_assoc, ← _root_.mul_inv_rev] at hz
   ext1 i
   simpa only [mul_smul, hg', hg₁'] using

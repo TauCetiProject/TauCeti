@@ -23,8 +23,9 @@ of all the offsets.
 
 * `TauCeti.det_neg_one_pow_toNat_mul`: the signed determinant is the unsigned one times
   `∏ i, (-1)^|p i|` and `∏ j, (-1)^|q j|`.
-* `Matrix.det_pow_add_toNat_mul`: replacing powers `u^(δ i j)` in the entries by
-  `u^(p i + q j + δ i j)` multiplies the determinant by `u^(∑ i, p i + ∑ j, q j)`.
+* `Matrix.det_pow_add_toNat_mul`: if the total offset is nonnegative, replacing powers `u^(δ i j)`
+  in the entries by `u^(p i + q j + δ i j)` multiplies the determinant by
+  `u^(∑ i, p i + ∑ j, q j)`. The entries with a negative new exponent have to vanish.
 * `Matrix.det_eq_zero_of_sum_add_sum_neg`: the determinant vanishes if the total offset is negative.
 * `Matrix.det_pow_toNat_mul`: the determinant with the powers `u^(p i + q j)` inserted is the
   original one times `u^(∑ i, p i + ∑ j, q j)`.
