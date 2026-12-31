@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import TauCeti.Geometry.Manifold.LocallyEquiconnected
 import TauCeti.Topology.Homotopy.LocallyEquiconnected.Collapse
+import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
 # Collapsing the contractible periodic solutions in the free loop space
@@ -18,7 +19,7 @@ contractible `T`-periodic solutions, for instance because they are all nondegene
 finitely many points of the free loop space `C(AddCircle T, M)`, in the path component of the
 constant loops. For every `x₀ ∈ M`, some self-map `θ` of the free loop space, homotopic to the
 identity relative to the constant loop at `x₀`, sends all of them to this constant loop
-(`Set.Finite.exists_homotopicRel_id_of_contractiblePeriodicSolutions`).
+(`Set.Finite.exists_homotopicRel_id_apply_eq_const_of_mem_contractiblePeriodicSolutions`).
 
 In Floer homology with differential graded coefficients, a trajectory between two contractible
 periodic orbits is a path in the free loop space between their loops, and its image under `θ` is a
@@ -51,7 +52,7 @@ time-dependent vector field on a closed connected manifold `M` with finitely man
 `T`-periodic solutions, and `x₀ ∈ M`. Then some self-map `θ` of the free loop space
 `C(AddCircle T, M)`, homotopic to the identity relative to the constant loop at `x₀`, sends the
 loop of every contractible `T`-periodic solution to this constant loop. -/
-theorem _root_.Set.Finite.exists_homotopicRel_id_of_contractiblePeriodicSolutions
+theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_const_of_mem_contractiblePeriodicSolutions
     (h : (contractiblePeriodicSolutions X T).Finite) (x₀ : M) :
     ∃ θ : C(C(AddCircle T, M), C(AddCircle T, M)),
       θ.HomotopicRel (ContinuousMap.id _) {ContinuousMap.const _ x₀} ∧
@@ -62,12 +63,11 @@ theorem _root_.Set.Finite.exists_homotopicRel_id_of_contractiblePeriodicSolution
   have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
   have : LocallyEquiconnectedSpace M := Manifold.locallyEquiconnectedSpace I M
   -- A loop is determined by its values at the points of `ℝ`.
-  have hinj : Function.Injective fun (g : C(AddCircle T, M)) (t : ℝ) ↦ g t := fun g g' hg ↦
-    ContinuousMap.ext fun z ↦ by
-      induction z using QuotientAddGroup.induction_on with
-      | H t => exact congrFun hg t
-  refine (h.preimage hinj.injOn).exists_homotopicRel_id_of_nullhomotopic (fun g hg ↦ ?_) x₀
+  have hinj : Function.Injective fun (g : C(AddCircle T, M)) (t : ℝ) ↦ g t :=
+    fun _ _ hg ↦ AddCircle.continuousMap_ext_coe (congrFun hg)
+  refine (h.preimage hinj.injOn).exists_homotopicRel_id_apply_eq_const_of_nullhomotopic
+    (fun g hg ↦ ?_) x₀
   obtain ⟨g', hg', hgg'⟩ := (mem_contractiblePeriodicSolutions.1 hg).2
-  rwa [← hinj (funext hgg')]
+  rwa [← AddCircle.continuousMap_ext_coe hgg']
 
 end TauCeti

@@ -16,7 +16,8 @@ Hamiltonian all of whose contractible 1-periodic orbits are nondegenerate. These
 the Floer complex of the contractible sector. For every `x₀ ∈ M`, some self-map `θ` of the free loop
 space `C(AddCircle 1, M)`, homotopic to the identity relative to the constant loop at `x₀`, sends
 the loops of all these orbits to this constant loop
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_homotopicRel_id_of_contractiblePeriodicSolutions`).
+(`IsNondegenerate.exists_homotopicRel_id_apply_eq_const_of_mem_contractiblePeriodicSolutions` in the
+namespace `TauCeti.SmoothTwoForm`).
 
 The map `θ` turns paths in the free loop space between two orbits, such as Floer trajectories, into
 loops at the constant loop, in the form which `TauCeti.mooreLoopEvaluation` takes. Any two choices
@@ -46,8 +47,8 @@ Hamiltonian all of whose contractible 1-periodic orbits are nondegenerate, and `
 self-map `θ` of the free loop space `C(AddCircle 1, M)`, homotopic to the identity relative to the
 constant loop at `x₀`, sends the loop of every contractible 1-periodic orbit of `H` to this constant
 loop. -/
-theorem exists_homotopicRel_id_of_contractiblePeriodicSolutions (h : σ.IsNondegenerate)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
+theorem exists_homotopicRel_id_apply_eq_const_of_mem_contractiblePeriodicSolutions
+    (h : σ.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
     (hnd : ∀ γ ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1)
         (γ 0)) (x₀ : M) :
@@ -58,6 +59,6 @@ theorem exists_homotopicRel_id_of_contractiblePeriodicSolutions (h : σ.IsNondeg
             (fun t ↦ σ.hamiltonianVectorField (H t)) 1 →
           θ g = ContinuousMap.const _ x₀ :=
   (h.finite_contractiblePeriodicSolutions_hamiltonianVectorField hH
-    hnd).exists_homotopicRel_id_of_contractiblePeriodicSolutions x₀
+    hnd).exists_homotopicRel_id_apply_eq_const_of_mem_contractiblePeriodicSolutions x₀
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

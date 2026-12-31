@@ -19,25 +19,25 @@ Every point of a metrizable locally equiconnected space has the homotopy extensi
 (`TauCeti.LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton`): the connecting paths
 contract a neighbourhood of the point onto it, and keep the point fixed. So the identity of such a
 space is homotopic, relative to a base point `x₀`, to a map `θ` which sends finitely many points in
-the path component of `x₀` to `x₀` (`Set.Finite.exists_homotopicRel_id_of_joined`). Up to homotopy,
-`θ` collapses a tree which joins the points to `x₀`.
+the path component of `x₀` to `x₀` (`Set.Finite.exists_homotopicRel_id_apply_eq_of_joined`). Up to
+homotopy, `θ` collapses a tree which joins the points to `x₀`.
 
 Mapping spaces `C(K, X)` out of a compact Hausdorff space `K` are again metrizable and locally
 equiconnected. If `X` is connected, the null-homotopic maps `K → X` are all joined to the
 constant map at `x₀`, so finitely many of them are sent to it by a self-map of `C(K, X)` homotopic
-to the identity (`Set.Finite.exists_homotopicRel_id_of_nullhomotopic`). For `K = S¹` these are
-contractible free loops. In Floer theory with differential graded coefficients the loops are the
-contractible periodic orbits: a trajectory between two of them is a path in the free loop space,
-and `θ` turns it into a loop at the constant loop.
+to the identity (`Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic`). For `K = S¹`
+these are contractible free loops. In Floer theory with differential graded coefficients the loops
+are the contractible periodic orbits: a trajectory between two of them is a path in the free loop
+space, and `θ` turns it into a loop at the constant loop.
 
 ## Main results
 
 * `TauCeti.LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton`: points of a metrizable
   locally equiconnected space have the homotopy extension property.
-* `Set.Finite.exists_homotopicRel_id_of_joined`: a self-map homotopic to the identity relative to
-  `x₀` which sends finitely many points joined to `x₀` to `x₀`.
-* `Set.Finite.exists_homotopicRel_id_of_nullhomotopic`: the same for finitely many null-homotopic
-  maps and a constant map in a mapping space.
+* `Set.Finite.exists_homotopicRel_id_apply_eq_of_joined`: a self-map homotopic to the identity
+  relative to `x₀` which sends finitely many points joined to `x₀` to `x₀`.
+* `Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic`: the same for finitely
+  many null-homotopic maps and a constant map in a mapping space.
 
 ## References
 
@@ -104,23 +104,11 @@ theorem LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton (x : X)
 /-- **Collapsing finitely many points to a base point.** In a metrizable locally equiconnected space
 `X`, let `P` be a finite set of points which are joined to `x₀`. Then some self-map `θ` of `X`,
 homotopic to the identity relative to `x₀`, sends every point of `P` to `x₀`. -/
-theorem _root_.Set.Finite.exists_homotopicRel_id_of_joined {P : Set X} (hP : P.Finite) {x₀ : X}
-    (h : ∀ x ∈ P, Joined x x₀) :
-    ∃ θ : C(X, X), θ.HomotopicRel (ContinuousMap.id X) {x₀} ∧ ∀ x ∈ P, θ x = x₀ := by
-  classical
-  -- Move `x₀` along the constant path, and the other points along paths to `x₀`.
-  let γ (x : ↥(insert x₀ P)) : Path (ContinuousMap.id X x) x₀ :=
-    if hx : (x : X) = x₀ then (Path.refl x₀).cast hx rfl
-    else (h x (x.property.resolve_left hx)).somePath
-  obtain ⟨θ, G, hG⟩ := (hP.insert x₀).exists_homotopy_forall_eq
-    (fun x _ ↦ LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton x)
-    (ContinuousMap.id X) γ
-  refine ⟨θ, .symm ⟨{ G with prop' := ?_ }⟩, fun x hx ↦ ?_⟩
-  · intro t x (hx : x = x₀)
-    rw [hx]
-    have hγ : γ ⟨x₀, mem_insert x₀ P⟩ = Path.refl x₀ := by simp [γ]
-    exact (hG t ⟨x₀, mem_insert x₀ P⟩).trans (congrArg (· t) hγ)
-  · rw [← G.apply_one, hG 1 ⟨x, mem_insert_of_mem x₀ hx⟩, Path.target]
+theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_of_joined {P : Set X} (hP : P.Finite)
+    {x₀ : X} (h : ∀ x ∈ P, Joined x x₀) :
+    ∃ θ : C(X, X), θ.HomotopicRel (ContinuousMap.id X) {x₀} ∧ ∀ x ∈ P, θ x = x₀ :=
+  hP.exists_homotopicRel_id_apply_eq_of_hasHomotopyExtensionProperty
+    (fun x _ ↦ LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton x) h
 
 /-- **Collapsing finitely many null-homotopic maps to a constant map.** Let `K` be a compact
 space, for instance a compact Hausdorff space (so that `LocallyCompactPair K X` holds), `X` a
@@ -128,15 +116,16 @@ connected metrizable locally equiconnected space, `P` a finite set of null-homot
 and `x₀ ∈ X`. Then some self-map `θ` of the mapping space `C(K, X)`, homotopic to the identity
 relative to the constant map at `x₀`, sends every element of `P` to that constant map. For `K = S¹`,
 the elements of `P` are contractible free loops. -/
-theorem _root_.Set.Finite.exists_homotopicRel_id_of_nullhomotopic {K : Type*} [TopologicalSpace K]
-    [CompactSpace K] [LocallyCompactPair K X] [PreconnectedSpace X] {P : Set C(K, X)}
+theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic {K : Type*}
+    [TopologicalSpace K] [CompactSpace K] [LocallyCompactPair K X] [PreconnectedSpace X]
+    {P : Set C(K, X)}
     (hP : P.Finite) (h : ∀ g ∈ P, g.Nullhomotopic) (x₀ : X) :
     ∃ θ : C(C(K, X), C(K, X)),
       θ.HomotopicRel (ContinuousMap.id C(K, X)) {ContinuousMap.const K x₀} ∧
         ∀ g ∈ P, θ g = ContinuousMap.const K x₀ := by
   have : ConnectedSpace X := ⟨⟨x₀⟩⟩
   have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.2 inferInstance
-  refine hP.exists_homotopicRel_id_of_joined fun g hg ↦ ?_
+  refine hP.exists_homotopicRel_id_apply_eq_of_joined fun g hg ↦ ?_
   obtain ⟨x, hx⟩ := h g hg
   exact ContinuousMap.homotopic_iff_joined.1
     (hx.trans ⟨(PathConnectedSpace.somePath x x₀).toHomotopyConst⟩)

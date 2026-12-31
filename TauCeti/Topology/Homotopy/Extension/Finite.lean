@@ -19,7 +19,10 @@ Disjoint unions of closed subsets with the homotopy extension property have it
 points has the homotopy extension property as soon as each of its points does
 (`Set.Finite.hasHomotopyExtensionProperty`). A map `θ : X → Y` can then be moved by a homotopy which
 runs, at finitely many such points `x`, through prescribed paths starting at `θ x`
-(`Set.Finite.exists_homotopy_forall_eq`).
+(`Set.Finite.exists_homotopy_forall_eq`). In particular, if the points can be joined to `x₀`, which
+also has the homotopy extension property, then the identity of `X` is homotopic, relative to `x₀`,
+to a map which sends all of them to `x₀`
+(`Set.Finite.exists_homotopicRel_id_apply_eq_of_hasHomotopyExtensionProperty`).
 
 Points of a manifold have the homotopy extension property. So finite sets of points of a manifold
 have it (`Set.Finite.hasHomotopyExtensionProperty_of_chartedSpace`), in every dimension and with no
@@ -38,6 +41,9 @@ collapsing an embedded arc through the points
   property has it.
 * `Set.Finite.exists_homotopy_forall_eq`: a homotopy of a given map with prescribed tracks at
   finitely many points with the homotopy extension property.
+* `Set.Finite.exists_homotopicRel_id_apply_eq_of_hasHomotopyExtensionProperty`: a self-map homotopic
+  to the identity relative to `x₀` which sends finitely many points joined to `x₀` to `x₀`, if they
+  and `x₀` have the homotopy extension property.
 * `TauCeti.hasHomotopyExtensionProperty_singleton_of_chartedSpace`,
   `Set.Finite.hasHomotopyExtensionProperty_of_chartedSpace`: points and finite sets of points of a
   manifold have the homotopy extension property.
@@ -85,6 +91,28 @@ theorem _root_.Set.Finite.exists_homotopy_forall_eq (hP : P.Finite)
       map_zero_left := fun x ↦ (γ x).source
       map_one_left := fun x ↦ (γ x).target }
   exact (hP.hasHomotopyExtensionProperty h).exists_homotopy_of_restrict hP.isClosed θ H
+
+/-- **Collapsing finitely many points to a base point.** Let `P` be a finite set of points of `X`
+which are joined to `x₀`, such that `x₀` and the points of `P` have the homotopy extension property.
+Then some self-map `θ` of `X`, homotopic to the identity relative to `x₀`, sends every point of `P`
+to `x₀`. -/
+theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_of_hasHomotopyExtensionProperty
+    (hP : P.Finite) {x₀ : X}
+    (hx : ∀ x ∈ insert x₀ P, HasHomotopyExtensionProperty ({x} : Set X))
+    (h : ∀ x ∈ P, Joined x x₀) :
+    ∃ θ : C(X, X), θ.HomotopicRel (ContinuousMap.id X) {x₀} ∧ ∀ x ∈ P, θ x = x₀ := by
+  classical
+  -- Move `x₀` along the constant path, and the other points along paths to `x₀`.
+  let γ (x : ↥(insert x₀ P)) : Path (ContinuousMap.id X x) x₀ :=
+    if hx : (x : X) = x₀ then (Path.refl x₀).cast hx rfl
+    else (h x (x.property.resolve_left hx)).somePath
+  obtain ⟨θ, G, hG⟩ := (hP.insert x₀).exists_homotopy_forall_eq hx (ContinuousMap.id X) γ
+  refine ⟨θ, .symm ⟨{ G with prop' := ?_ }⟩, fun x hx ↦ ?_⟩
+  · intro t x (hx : x = x₀)
+    rw [hx]
+    have hγ : γ ⟨x₀, mem_insert x₀ P⟩ = Path.refl x₀ := by simp [γ]
+    exact (hG t ⟨x₀, mem_insert x₀ P⟩).trans (congrArg (· t) hγ)
+  · rw [← G.apply_one, hG 1 ⟨x, mem_insert_of_mem x₀ hx⟩, Path.target]
 
 end Finite
 
