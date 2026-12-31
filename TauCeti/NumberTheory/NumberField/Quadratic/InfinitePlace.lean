@@ -29,8 +29,8 @@ rational `a`.
 
 A field of degree two with two distinct real embeddings `v₁ ≠ v₂` has no further real
 embeddings, so an element is totally positive exactly when it is positive at `v₁` and at `v₂`. If
-`K` contains a square root `α` of a nonsquare rational number `a = s²` with `s` real, there are two
-real places, at which `α` is `s` and `-s`.
+a field of degree two contains a square root `α` of a nonsquare rational number `a = s²` with `s`
+real, it has two real places, at which `α` is `s` and `-s`.
 
 An imaginary quadratic field, a totally complex field of degree `2`, has a single infinite place,
 the place of either of its two complex embeddings `σ`. Hence its norm and trace are read off `σ`:

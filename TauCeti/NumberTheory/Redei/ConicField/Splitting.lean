@@ -18,15 +18,15 @@ import TauCeti.RingTheory.Ideal.LiesOver
 # Splitting of odd primes in conic fields
 
 Let `F = ℚ(√a, √b, √β)`, with `β = x + y √a`, be the conic field of `(a, b)` at `(x, y, z)`
-(`TauCeti.IsConicFieldOf`). Whether an odd prime `p` has residue degree one in `F`, that is, whether
-its split defect (`TauCeti.splitDefect`) vanishes, can be read off from `β` at a place of `ℚ(√a)`
-above `p`.
+(`TauCeti.IsConicFieldOf`), where `a` is not a square. Whether an odd prime `p` has residue degree
+one in `F`, that is, whether its split defect (`TauCeti.splitDefect`) vanishes, can be read off from
+`β` at a place of `ℚ(√a)` above `p`.
 
 ## Main results
 
-* `TauCeti.IsConicFieldOf.splitDefect_eq_zero_iff_isSquare`: at a place `v` of residue degree one of
-  `ℚ(√a)` above `p`, where `β` has even valuation and `b` is a square or has odd valuation, the
-  split defect of `F` at `p` vanishes exactly when `β` is a square at `v`.
+* `TauCeti.IsConicFieldOf.splitDefect_eq_zero_iff_isSquare`: for `a` not a square, at a place `v` of
+  residue degree one of `ℚ(√a)` above `p`, where `β` has even valuation and `b` is a square or has
+  odd valuation, the split defect of `F` at `p` vanishes exactly when `β` is a square at `v`.
 
 ## References
 
@@ -45,10 +45,10 @@ variable {L : Type*} [Field L] [NumberField L] {F : Type*} [Field F] [NumberFiel
   {a b x y z : ℚ} {α : L} {p : ℕ} [hp : Fact p.Prime] (v : HeightOneSpectrum (𝓞 L))
   [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
 
-/-- **Splitting in a conic field.** Let `F` be a conic field of `(a, b)` at `(x, y, z)`, and `v` a
-place of residue degree one of `ℚ(√a)` above an odd prime `p`. If `β = x + y √a` has even valuation
-at `v`, and `b` is a square at `v` or has odd valuation there, then the primes of `F` above `p` have
-residue degree one exactly when `β` is a square at `v`. -/
+/-- **Splitting in a conic field.** Let `a` not be a square, `F` a conic field of `(a, b)` at
+`(x, y, z)`, and `v` a place of residue degree one of `ℚ(√a)` above an odd prime `p`. If
+`β = x + y √a` has even valuation at `v`, and `b` is a square at `v` or has odd valuation there,
+then the primes of `F` above `p` have residue degree one exactly when `β` is a square at `v`. -/
 theorem splitDefect_eq_zero_iff_isSquare (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (hα : α ^ 2 = algebraMap ℚ L a) (htop : adjoin ℚ {α} = ⊤) (ha : ¬IsSquare a)
     (hf : v.asIdeal.inertiaDeg ℤ = 1)

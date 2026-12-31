@@ -54,8 +54,9 @@ treats the odd primes.
   `b ≡ 1 mod 4`, being unramified over `ℚ(√(ab))` is the same as being unramified over `ℚ(√a)`.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_odd_padicValRat_mul`: the first statement above.
 * `TauCeti.IsConicFieldOf.ramificationIdxIn_eq_one_iff_even_log`: the criterion in terms of `β`.
-* `TauCeti.IsConicFieldOf.even_log_valuation_add_mul`: `β` has even valuation at the primes of
-  `ℚ(√a)` above `p` if `v_p(b)` is even and `F` is unramified at `p` whenever `v_p(a)` is even too.
+* `TauCeti.IsConicFieldOf.even_log_valuation_add_mul`: for `a` not a square and `b ≠ 0`, `β` has
+  even valuation at the primes of `ℚ(√a)` above `p` if `v_p(b)` is even and `F` is unramified at `p`
+  whenever `v_p(a)` is even too.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_twist_iff`: the effect of a twist.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_dvd` and
   `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_iff_not_twist_oddPrimeDiscriminant`: for integers
@@ -359,9 +360,10 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
     (isConicFieldOf_iff.mp h).2.1
   exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb hβ
 
-/-- **Even valuation of `x + y √a`.** Let `F` be a conic field of `(a, b)` at `(x, y, z)`, and `p`
-an odd prime at which `b ≠ 0` has even valuation. If `F` is unramified at `p` whenever `a` has even
-valuation too, then `x + y √a` has even valuation at the primes of `ℚ(√a)` above `p`. -/
+/-- **Even valuation of `x + y √a`.** Let `a` not be a square, `F` a conic field of `(a, b)` at
+`(x, y, z)`, and `p` an odd prime at which `b ≠ 0` has even valuation. If `F` is unramified at `p`
+whenever `a` has even valuation too, then `x + y √a` has even valuation at the primes of `ℚ(√a)`
+above `p`. -/
 theorem even_log_valuation_add_mul (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : ¬IsSquare a) (hb0 : b ≠ 0) (hb : Even (padicValRat p b))
     (hur : Even (padicValRat p a) → (Ideal.span {(p : ℤ)}).ramificationIdxIn (𝓞 F) = 1)

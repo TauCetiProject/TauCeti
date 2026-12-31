@@ -38,8 +38,9 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   point with no odd prime dividing all its coordinates, the conditions at odd primes hold
   automatically (`TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_squarefree`), so the conic field
   is minimally ramified exactly when the conditions at `2` hold.
-* `TauCeti.IsMinRamifiedOf.even_log_valuation_add_mul`: for a minimally ramified conic field,
-  `x + y √a` has even valuation at the primes of `ℚ(√a)` above the odd primes not dividing `b`.
+* `TauCeti.IsMinRamifiedOf.even_log_valuation_add_mul`: for a minimally ramified conic field with
+  `a` not a square, `x + y √a` has even valuation at the primes of `ℚ(√a)` above the odd primes not
+  dividing `b`.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
 * `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
@@ -184,9 +185,9 @@ theorem isMinRamifiedOf_iff {a b x y z : ℤ} (h : IsConicFieldOf (a : ℚ) b x 
 
 end IsConicFieldOf
 
-/-- **Even valuation of `x + y √a`.** For a minimally ramified conic field of `(a, b)` at
-`(x, y, z)`, the element `x + y √a` has even valuation at the primes of `ℚ(√a)` above the odd primes
-not dividing `b`. -/
+/-- **Even valuation of `x + y √a`.** Let `a` not be a square. For a minimally ramified conic field
+of `(a, b)` at `(x, y, z)`, the element `x + y √a` has even valuation at the primes of `ℚ(√a)` above
+the odd primes not dividing `b`. -/
 theorem IsMinRamifiedOf.even_log_valuation_add_mul [NumberField F] {a b : ℤ} {x y z : ℚ} {p : ℕ}
     [Fact p.Prime] (hF : IsMinRamifiedOf a b x y z F) (hp2 : p ≠ 2) (ha : ¬IsSquare (a : ℚ))
     (hpb : ¬(p : ℤ) ∣ b) {L : Type*} [Field L] [NumberField L] {s : L}
