@@ -28,6 +28,7 @@ If the second moment of `Y` is infinite, both sides of the trace formula are `0`
   in a Hilbert basis sums to `∫ ‖Y‖² dμ`.
 * `MeasureTheory.AEStronglyMeasurable.nuclearENorm_covarianceOperator_map`: the trace norm of
   `C` is `∫ ‖Y‖² dμ`.
+* `MeasureTheory.Measure.isCompactOperator_covarianceOperator`: compactness for every measure.
 
 ## References
 
@@ -88,3 +89,15 @@ theorem nuclearENorm_covarianceOperator_map (hm : AEStronglyMeasurable Y μ) :
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun i ↦ hC.inner_nonneg_left _) hsum.summable, hsum.tsum_eq]
 
 end MeasureTheory.AEStronglyMeasurable
+
+/-- The uncentered covariance operator is compact for every measure on a real Hilbert space. -/
+theorem MeasureTheory.Measure.isCompactOperator_covarianceOperator (ν : Measure H) :
+    IsCompactOperator (covarianceOperator ν) := by
+  by_cases h : MemLp id 2 ν
+  · apply ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top
+    have hnorm := h.aestronglyMeasurable.nuclearENorm_covarianceOperator_map
+    rw [Measure.map_id] at hnorm
+    rw [hnorm]
+    exact ENNReal.ofReal_ne_top
+  rw [covarianceOperator_of_not_memLp h]
+  exact isCompactOperator_zero
