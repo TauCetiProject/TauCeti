@@ -48,7 +48,7 @@ the sense of `BialgHom.IsHighestWeight`. Representations are comodules over `H`,
   isomorphic to it
   (`BialgHom.IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le`).
 * A highest weight vector of a simple representation `L`, of a weight fixed by an endomorphism `σ`
-  of `G` that preserves `ψ`, is fixed by a morphism from `L` to its twist by `σ`
+  of `G` that maps `U(l)` into itself, is fixed by a morphism from `L` to its twist by `σ`
   (`BialgHom.IsHighestWeightVector.exists_rTensor_comp_coact_eq`).
 
 Two facts about the opposite dynamic parabolic subgroup `P(-l)` are used throughout. The big cell
@@ -366,15 +366,17 @@ theorem IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le {L' : Type
 `G` be smooth and connected over a field, and let the image of `D(X)` contain the centralizer `Z(l)`
 of the cocharacter `l` given by `ψ`. Let `L` be a simple representation with a highest weight vector
 `v` of weight `x`, and let `σ` be an endomorphism of `G` that acts on `D(X)` through `f`, where
-`f x = x` and `f` preserves `ψ`. Then there is an endomorphism `F` of `L` with `F ∘ g = σ(g) ∘ F`
-for all points `g` of `G`, and `F v = v`. -/
+`f x = x`, and that maps the dynamic unipotent subgroup `U(l)` into itself. Then there is an
+endomorphism `F` of `L` with `F ∘ g = σ(g) ∘ F` for all points `g` of `G`, and `F v = v`. -/
 theorem IsHighestWeightVector.exists_rTensor_comp_coact_eq {σ : H →ₐc[k] H} {f : X →* X}
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π) (hψf : ψ.comp f = ψ)
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
+    (hU : ∀ h ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal,
+      σ h ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal)
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) (hx : f x = x) {v : L}
     (hv : π.IsHighestWeightVector ψ x v) :
     ∃ F : Module.End k L, F.rTensor H ∘ₗ Comodule.coact (R := k) (C := H) (M := L) =
       Comodule.corestrictCoact (M := L) σ.toCoalgHom ∘ₗ F ∧ F v = v := by
-  have hv' := IsHighestWeightVector.corestrict hσ (hψf.symm ▸ hv)
+  have hv' := hv.corestrict hσ hU
   rw [hx] at hv'
   have := Comodule.finite_of_isSimpleOrder (R := k) (C := H) (M := L)
   -- The target is `L` with the twisted coaction, which instance search would not choose.

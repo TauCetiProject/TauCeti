@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
 import Mathlib.RingTheory.Flat.Domain
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Tensor
 
@@ -53,7 +52,9 @@ The theorems that use the density of the big cell are in
 * `BialgHom.isHighestWeightVector_id_iff`: for `G = D(X)`, the highest weight vectors are the
   nonzero weight vectors.
 * `BialgHom.IsHighestWeightVector.corestrict`: a highest weight vector for `G` is a highest weight
-  vector for the restriction to `G'` along a homomorphism `G' → G`.
+  vector for the restriction to `G'` along a homomorphism `G' → G`, if this homomorphism is
+  compatible with a homomorphism `D(X') → D(X)` and maps the dynamic unipotent subgroup of `G'` into
+  that of `G`.
 * `BialgHom.isHighestWeightVector_of_forall_cocharacterWeightSpace_eq_bot`: a nonzero vector of
   weight `x` for `D(X)` is a highest weight vector if all weights of `ψ` are at most `⟨x, ψ⟩`.
 * `BialgHom.exists_isHighestWeight`: if `H` is a flat module, a nonzero representation has a highest
@@ -148,35 +149,37 @@ theorem map (hv : π.IsHighestWeightVector ψ x v) (φ : Comodule.Hom R H V W) (
   lTensor_coact_eq_tmul_one := φ.lTensor_coact_apply_eq_tmul hv.lTensor_coact_eq_tmul_one
 
 /-- **Highest weight vectors along a homomorphism.** Let `φ` present a homomorphism `G' → G` that
-restricts to the homomorphism `D(X') → D(X)` given by `f : X → X'`. If `v` is a highest weight
-vector of weight `x` of a representation of `G`, for the image in `D(X)` of a cocharacter `ψ` of
-`D(X')`, then it is a highest weight vector of weight `f x` of the restriction to `G'`. -/
+restricts to the homomorphism `D(X') → D(X)` given by `f : X → X'`, and that maps the dynamic
+unipotent subgroup of the cocharacter `ψ'` of `D(X')` into that of the cocharacter `ψ` of `D(X)`. If
+`v` is a highest weight vector of weight `x` for `ψ` of a representation of `G`, then it is a
+highest weight vector of weight `f x` for `ψ'` of the restriction to `G'`. For `ψ = ψ' ∘ f` the
+condition on the unipotent subgroups holds by `BialgHom.map_mem_unipotentDefiningHopfIdeal`. -/
 theorem corestrict {H' X' : Type*} [CommRing H'] [HopfAlgebra R H'] [CommGroup X']
     {π' : H' →ₐc[R] MonoidAlgebra R X'} {φ : H →ₐc[R] H'} {f : X →* X'}
-    (h : π'.comp φ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) {ψ : X' →* Multiplicative ℤ}
-    (hv : π.IsHighestWeightVector (ψ.comp f) x v) :
+    (h : π'.comp φ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) {ψ' : X' →* Multiplicative ℤ}
+    (hU : ∀ a ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal,
+      φ a ∈ (π'.cocharacter ψ').unipotentDefiningHopfIdeal)
+    (hv : π.IsHighestWeightVector ψ x v) :
     letI : Comodule R H' V := Comodule.Corestrict φ.toCoalgHom
-    π'.IsHighestWeightVector ψ (f x) v := by
+    π'.IsHighestWeightVector ψ' (f x) v := by
   let _ : Comodule R H' V := Comodule.Corestrict φ.toCoalgHom
   refine ⟨hv.ne_zero, ?_, ?_⟩
   · rw [weightSpace_corestrict, ← comp_toCoalgHom, h, comp_toCoalgHom]
     exact weightSpace_le_weightSpace_mapDomainBialgHom_comp V _ f x hv.mem_weightSpace
-  · have hu := hv.lTensor_coact_eq_tmul_one
-    rw [← cocharacter_comp_of_comp_eq π' h ψ] at hu
-    -- Functions on the dynamic unipotent subgroup of `G` pull back to that of `G'`.
-    have hle : ((π'.cocharacter ψ).comp φ).unipotentDefiningHopfIdeal.toIdeal ≤
-        (π'.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal.comap (φ : H →ₐ[R] H') :=
-      fun _ ha ↦ map_mem_unipotentDefiningHopfIdeal φ _ ha
+  · -- Functions on the dynamic unipotent subgroup of `G` pull back to that of `G'`.
+    have hle : (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal ≤
+        (π'.cocharacter ψ').unipotentDefiningHopfIdeal.toIdeal.comap (φ : H →ₐ[R] H') := hU
     let g := Ideal.quotientMapₐ _ (φ : H →ₐ[R] H') hle
     have hgφ : g.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R
-        ((π'.cocharacter ψ).comp φ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap =
-        (Ideal.Quotient.mkₐ R (π'.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-          φ.toCoalgHom.toLinearMap := by
+        (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap =
+        (Ideal.Quotient.mkₐ R
+          (π'.cocharacter ψ').unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
+            φ.toCoalgHom.toLinearMap := by
       refine LinearMap.ext fun a ↦ ?_
       have ha := DFunLike.congr_fun (Ideal.quotient_map_comp_mkₐ _ _ hle) a
       simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply,
         CoalgHom.coe_toLinearMap, coe_toCoalgHom, coe_toAlgHom] using ha
-    have hg := congrArg (g.toLinearMap.lTensor V) hu
+    have hg := congrArg (g.toLinearMap.lTensor V) hv.lTensor_coact_eq_tmul_one
     rw [LinearMap.lTensor_tmul, ← LinearMap.lTensor_comp_apply] at hg
     rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, ← LinearMap.lTensor_comp_apply,
       ← hgφ, hg, AlgHom.toLinearMap_apply, map_one]

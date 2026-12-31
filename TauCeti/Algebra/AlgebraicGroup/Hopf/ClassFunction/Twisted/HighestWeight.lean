@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Restriction
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Character
 import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TwistedCharacter
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
@@ -19,8 +20,9 @@ import TauCeti.LinearAlgebra.Trace.Submodule
 
 Let `G = Spec H` be a smooth connected affine group over a field `k`, with a homomorphism `D(X) → G`
 from a diagonalizable group and a cocharacter `ψ` of `D(X)` whose centralizer in `G` is contained in
-`D(X)`. Let `σ` be an endomorphism of `G` that acts on `D(X)` through an endomorphism `f` of `X`
-preserving `ψ`.
+`D(X)`. Let `σ` be an endomorphism of `G` that acts on `D(X)` through an endomorphism `f` of `X` and
+maps the dynamic unipotent subgroup of `ψ` into itself. The second condition holds if `f` preserves
+`ψ`.
 
 Let `L` be a simple representation of `G` with a highest weight vector `v` of weight `x`, and
 suppose that `f x = x`. The twist of `L` by `σ` has the same dimension and has `v` as a highest
@@ -72,20 +74,22 @@ variable {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X
 
 /-- **A twisted class function with a given leading character.** Let `G` be smooth and connected
 over a field, and let the image of `D(X)` contain the centralizer of the cocharacter of `G` given by
-`ψ`. Suppose that `σ` acts on `D(X)` through `f`, which preserves `ψ`, and that `x` is a highest
-weight of a representation of `G` with `f x = x`. Then there is a twisted class function whose
-restriction to `D(X)` has coefficient `1` at `x`, and whose other characters `y` satisfy
-`⟨y, ψ⟩ < ⟨x, ψ⟩`. -/
+`ψ`. Suppose that `σ` acts on `D(X)` through `f` and maps the dynamic unipotent subgroup of this
+cocharacter into itself, and that `x` is a highest weight of a representation of `G` with `f x = x`.
+Then there is a twisted class function whose restriction to `D(X)` has coefficient `1` at `x`, and
+whose other characters `y` satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`. -/
 theorem IsHighestWeight.exists_mem_twistedClassFunctions {V : Type*} [AddCommGroup V]
     [Module k V] [Comodule k H V]
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π) (hψf : ψ.comp f = ψ)
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
+    (hU : ∀ h ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal,
+      σ h ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal)
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) (hx : f x = x)
     (hV : π.IsHighestWeight ψ V x) :
     ∃ p ∈ twistedClassFunctions σ, (π p).coeff x = 1 ∧
       ∀ y, y ≠ x → (π p).coeff y ≠ 0 → pairing y ψ < pairing x ψ := by
   obtain ⟨N, K, hL, hN⟩ := hV.exists_isSimpleOrder_subquotient
   obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hN
-  obtain ⟨F, hF, hFv⟩ := hv.exists_rTensor_comp_coact_eq hσ hψf hψ hx
+  obtain ⟨F, hF, hFv⟩ := hv.exists_rTensor_comp_coact_eq hσ hU hψ hx
   have := Comodule.finite_of_isSimpleOrder (R := k) (C := H) (M := N ⧸ K.toSubmodule)
   let _ : Comodule k (MonoidAlgebra k X) (N ⧸ K.toSubmodule) := Comodule.Corestrict π.toCoalgHom
   -- The coefficient at `y` is the trace of `F` followed by the projection to the `y`-weight space.
@@ -152,7 +156,10 @@ theorem twistedClassFunctionsRestrict_surjective_of_rootDatum
       refine MonoidHom.ext fun y ↦ Multiplicative.toAdd.injective ?_
       have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y.toAdd
       rwa [← hf, ofAdd_toAdd, pairing_def, pairing_def, ← MonoidHom.comp_apply] at h
-    obtain ⟨p, hp, hpx, hlt⟩ := hV.exists_mem_twistedClassFunctions hσ hψf hψ hfx
+    have hU := fun h ↦ map_mem_unipotentDefiningHopfIdeal σ
+      (π.cocharacter (P.twoWeylCocharacter b)) (h := h)
+    rw [cocharacter_comp_of_comp_eq π hσ, hψf] at hU
+    obtain ⟨p, hp, hpx, hlt⟩ := hV.exists_mem_twistedClassFunctions hσ hU hψ hfx
     exact ⟨p, hp, hpx, fun y _ _ ↦ hlt y⟩
 
 end BialgHom
