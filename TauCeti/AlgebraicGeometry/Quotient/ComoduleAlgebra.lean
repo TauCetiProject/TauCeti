@@ -8,11 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 
@@ -35,22 +36,28 @@ an affine scheme factors uniquely through it
 in affine schemes. No hypothesis on `G` is needed for this.
 
 For a reductive group over a field `k` and `A` finitely generated over `k`, `X // G` is the
-geometric-invariant-theory quotient of Seshadri. Its finite generation over `k` (which needs `A`
-finitely generated over `k`), the description of its geometric points by closed orbits, and the
-universal property for non-affine targets use reductivity and are not proved here for general
-reductive groups. For `H` linearly reductive over a field `k`, two rational points of `X` have the
-same image exactly when their orbit closures meet
-(`projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive`).
+geometric-invariant-theory quotient of Seshadri. Its points are described here under the hypothesis
+that `G` is geometrically reductive (`TauCeti.Bialgebra.IsGeometricallyReductive`), which includes
+the linearly reductive groups. Then the projection is surjective
+(`TauCeti.ComoduleAlgebra.AffineQuotient.surjective_projection_of_isGeometricallyReductive`), and
+two rational points of `X` have the same image exactly when their orbit closures meet
+(`projection_eq_iff_nonempty_orbitClosure_inter_of_isGeometricallyReductive`).
 If moreover `k` is algebraically closed and `H` and `A` are of finite type, each fibre over a closed
 point contains a unique closed orbit
-(`existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive`).
-Both theorems are in `TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit`. For `H`
-linearly reductive over a field `k` and `A` finitely generated over `k`, finite generation of
-`A^{co H}` over `k` is `TauCeti.ComoduleAlgebra.finiteType_coinvariants`. For `H` linearly
-reductive over a field, the projection is surjective
-(`TauCeti.ComoduleAlgebra.AffineQuotient.surjective_projection_of_isLinearlyReductive`); the
-images of closed stable subsets and the lifting of algebraically closed points are in
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal`.
+(`existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricallyReductive`).
+The last two theorems are in `TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit`; the images of closed
+stable subsets and the lifting of algebraically closed points are in
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`. If `G` is geometrically
+reductive and `A` is finitely generated over `k`, then `A^{co H}` is finitely generated over `k`
+(`TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`). The universal property for
+non-affine targets is not proved here.
+
+For a geometrically reductive group over a field, the projection is also universally submersive:
+after every base change `T ⟶ X // G`, for an arbitrary scheme `T`, the map from `X ×_{X // G} T` to
+`T` is a topological quotient map. The scheme `X` can be nonreduced and reducible, and it need not
+be of finite type. Geometric reductivity cannot be omitted. For the additive group acting on `SL₂`
+by translations by unipotent upper triangular matrices, the affine quotient is `𝔸²`, and the image
+of `SL₂` misses the origin.
 
 The construction and the proof of the universal property follow the affine invariant quotient of
 a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
@@ -74,6 +81,8 @@ a ring by a monoid action, `TauCeti.AffineInvariantQuotient` in
   target.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.existsUnique_desc`: the affine-target universal
   property.
+* `TauCeti.ComoduleAlgebra.AffineQuotient.universally_isQuotientMap_projection`: for a
+  geometrically reductive group over a field, the quotient morphism is universally submersive.
 * `TauCeti.ComoduleAlgebra.AffineQuotient.map` sends an equivariant `φ : A →ₐ[R] B` to a morphism
   `Spec B^{co H} ⟶ Spec A^{co H}`. It commutes with the projections (`projection_map`) and is
   contravariantly functorial (`map_id` and `map_comp`).
@@ -247,9 +256,7 @@ theorem map_id :
 theorem map_comp (ψ : B →ₐ[R] C)
     (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
       Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
-    : map (H := H) (ψ.comp φ) (fun a ↦ by
-        rw [AlgHom.comp_apply, hψ, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
-          AlgHom.id_comp]) =
+    : map (H := H) (ψ.comp φ) (coact_comp_apply hψ hφ) =
       map ψ hψ ≫ map φ hφ := by
   apply hom_ext
   rw [projection_map, projection_map_assoc, projection_map, ← Category.assoc, ← Spec.map_comp]
@@ -303,12 +310,21 @@ universe v
 variable {k : Type v} [Field k] {H A : Type u} [CommRing H] [Bialgebra k H]
   [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
 
-/-- **The affine quotient by a linearly reductive group is surjective**: every point of
+/-- **The affine quotient by a geometrically reductive group is surjective**: every point of
 `X // G` lifts to `X`, without a freeness or finiteness hypothesis. -/
-theorem surjective_projection_of_isLinearlyReductive
-    (hH : Coalgebra.IsLinearlyReductive.{v, u, v} k H) : Surjective (projection k H A) := by
+theorem surjective_projection_of_isGeometricallyReductive
+    (hH : Bialgebra.IsGeometricallyReductive k H) : Surjective (projection k H A) := by
   rw [projection_def]
-  exact ⟨comap_surjective_coinvariants hH⟩
+  exact ⟨hH.comap_surjective_coinvariants⟩
+
+/-- **The affine quotient by a geometrically reductive group is universally submersive**: every base
+change of the quotient morphism `X ⟶ X // G` is a quotient map of topological spaces. -/
+theorem universally_isQuotientMap_projection
+    (hH : Bialgebra.IsGeometricallyReductive k H) :
+    (topologically @Topology.IsQuotientMap).universally (projection k H A) := by
+  rw [projection_def]
+  exact universally_isQuotientMap_specAlgebraMap fun B _ _ ↦
+    isQuotientMap_comap_algebraMap_baseChange B hH
 
 section OverBase
 

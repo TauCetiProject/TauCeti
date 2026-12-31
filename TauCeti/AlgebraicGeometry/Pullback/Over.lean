@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -14,6 +15,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Restrict
@@ -37,10 +39,15 @@ relative smooth dimension, and geometric connectedness from `f`.
 
 * `TauCeti.AlgebraicGeometry.locallyOfFiniteType_over_pullback_obj_hom`: base change along any
   morphism of schemes preserves `LocallyOfFiniteType` on structure morphisms in `Over`.
+* `TauCeti.AlgebraicGeometry.geometricallyIntegral_over_pullback_obj_hom`: base change along any
+  morphism of schemes preserves `GeometricallyIntegral` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.compactSpace_over_pullback_obj_left`: base change along a
   quasi-compact morphism of schemes preserves `CompactSpace` on underlying schemes in `Over`.
 * The scoped diagram-object instances transfer compactness and quasi-separatedness to the
-  underlying diagrams of slice schemes, including after base change.
+  underlying diagrams of slice schemes, including after base change. The scoped instances
+  `TauCeti.AlgebraicGeometry.isAffineHom_comp_over_forget_map` and
+  `TauCeti.AlgebraicGeometry.isAffineHom_comp_over_pullback_forget_map` do the same for affine
+  transition maps.
 * `Over.Hom.pullbackMapLeftIsoMorphismRestrict` compares base change along an open immersion
   with restriction via `Scheme.Hom.morphismRestrictArrowIso`.
 * `Over.Hom.isIso_pullback_map_iff_of_isOpenImmersion` applies this comparison to isomorphisms.
@@ -89,6 +96,13 @@ instance CategoryTheory.Over.locallyOfFinitePresentation_whiskerLeft_left {S : S
     LocallyOfFinitePresentation (G ◁ p).left :=
   MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
     (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves open immersions on underlying morphisms. -/
+instance CategoryTheory.Over.isOpenImmersion_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [IsOpenImmersion p.left] :
+    IsOpenImmersion (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @IsOpenImmersion) (Over.isPullback_whiskerLeft G p)
+    inferInstance
 
 /-- The tensor product of morphisms over `S` with flat underlying morphisms has flat underlying
 morphism. -/
@@ -222,6 +236,13 @@ instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
 
+/-- The base change in `Over` of a geometrically integral structure morphism is geometrically
+integral. -/
+instance geometricallyIntegral_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [GeometricallyIntegral Y.hom] :
+    GeometricallyIntegral ((Over.pullback f).obj Y).hom :=
+  inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd Y.hom f))
+
 /-- The base change of a locally finitely presented structure morphism in `Over` is
 locally finitely presented. -/
 instance locallyOfFinitePresentation_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
@@ -298,6 +319,18 @@ scoped instance quasiSeparatedSpace_comp_over_pullback_forget_obj {I : Type*} [C
     [QuasiSeparatedSpace (D.obj i).left] :
     QuasiSeparatedSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
   quasiSeparatedSpace_over_pullback_obj_left f (D.obj i)
+
+/-- Forgetting the structure maps of a slice diagram preserves affine transition maps. -/
+scoped instance isAffineHom_comp_over_forget_map {I : Type*} [Category I] {S : Scheme.{u}}
+    (D : I ⥤ Over S) {i j : I} (g : i ⟶ j) [IsAffineHom (D.map g).left] :
+    IsAffineHom ((D ⋙ Over.forget S).map g) :=
+  inferInstanceAs (IsAffineHom (D.map g).left)
+
+/-- Base change followed by forgetting the structure maps preserves affine transition maps. -/
+scoped instance isAffineHom_comp_over_pullback_forget_map {I : Type*} [Category I]
+    {S X : Scheme.{u}} (f : X ⟶ S) (D : I ⥤ Over S) {i j : I} (g : i ⟶ j)
+    [IsAffineHom (D.map g).left] : IsAffineHom ((D ⋙ Over.pullback f ⋙ Over.forget X).map g) :=
+  inferInstanceAs (IsAffineHom ((Over.pullback f).map (D.map g)).left)
 
 /-- **A finite morphism stays finite after base change of the base scheme**, in particular after
 extending the constants along a field extension `K'/K`. If `X' = X ×_S S'` and `Y' = Y ×_S S'`

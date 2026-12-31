@@ -65,6 +65,12 @@ theorem isPrestandardlyStratified_def :
 
 variable {D}
 
+/-- Finite generation of the trace kernels follows from the higher standard flags. -/
+theorem IsPrestandardlyStratified.finite_standardKernel (h : IsPrestandardlyStratified D)
+    (i : I) : Module.Finite R (standardKernel D.P i) := by
+  exact finite_of_hasFiniteFlag_standardObjects D.P (fun _ _ ↦ inferInstance)
+    ((isPrestandardlyStratified_def D).mp h i)
+
 /-- The projective at `i` has a flag by standards at labels at least `i`. -/
 theorem IsPrestandardlyStratified.hasFiniteFlag_P
     (h : IsPrestandardlyStratified D) (i : I) :
@@ -72,6 +78,16 @@ theorem IsPrestandardlyStratified.hasFiniteFlag_P
   hasFiniteFlag_of_standardKernel D.P Set.self_mem_Ici
     ((ExactStructure.abelian _).hasFiniteFlag_monotone
       (standardObjects_monotone D.P Set.Ioi_subset_Ici_self) _ (h i))
+
+/-- View the triangular flag of the projective as a flag indexed by all simple labels. -/
+theorem IsPrestandardlyStratified.hasFiniteFlag_standardQuotient_P
+    (h : IsPrestandardlyStratified D) (i : I) :
+    (ExactStructure.abelian _).hasFiniteFlag
+      (ObjectProperty.ofObj (standardQuotient D.P)).isoClosure (D.P i) := by
+  refine (ExactStructure.abelian _).hasFiniteFlag_monotone ?_ _ (h.hasFiniteFlag_P i)
+  intro M hM
+  obtain ⟨j, _, e⟩ := (standardObjects_iff D.P).mp hM
+  exact ⟨_, ⟨j⟩, e⟩
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 

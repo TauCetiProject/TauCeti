@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
+import TauCeti.Analysis.Calculus.ContDiff.Gluing
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
@@ -201,22 +202,6 @@ private theorem glued_data_cases {R : ℝ}
   · exact Or.inl ⟨_, h₁ z (by linarith)⟩
   · exact Or.inr ⟨_, h₂ z (by linarith)⟩
 
-/-- A function of `(z, y)` that agrees with a `Cⁿ` function for `s < 1` and with another `Cⁿ`
-function for `s > -1`, where `z = (s, t)`, is `Cⁿ`. -/
-private theorem contDiff_uncurry_of_eq_of_eq {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {n : WithTop ℕ∞}
-    {f f₁ f₂ : ℝ × ℝ → E → F} (h₁ : ContDiff ℝ n (uncurry f₁)) (h₂ : ContDiff ℝ n (uncurry f₂))
-    (e₁ : ∀ z : ℝ × ℝ, z.1 < 1 → f z = f₁ z) (e₂ : ∀ z : ℝ × ℝ, -1 < z.1 → f z = f₂ z) :
-    ContDiff ℝ n (uncurry f) :=
-  contDiff_of_contDiffOn_union_of_isOpen (s := {q : (ℝ × ℝ) × E | q.1.1 < 1})
-    (t := {q | -1 < q.1.1}) (h₁.contDiffOn.congr fun q hq ↦ congrFun (e₁ q.1 hq) q.2)
-    (h₂.contDiffOn.congr fun q hq ↦ congrFun (e₂ q.1 hq) q.2)
-    (eq_univ_of_forall fun q ↦ by
-      rcases lt_or_ge q.1.1 1 with h | h
-      exacts [Or.inl h, Or.inr (by linarith : (-1 : ℝ) < q.1.1)])
-    (isOpen_lt (continuous_fst.comp continuous_fst) continuous_const)
-    (isOpen_lt continuous_const (continuous_fst.comp continuous_fst))
-
 omit [FiniteDimensional ℝ V] in
 /-- Data that agree with the translates of the data of `u` for `s < 1` and with those of `v` for
 `s > -1` are of period one in `t` when the data of `u` and `v` are. -/
@@ -399,14 +384,14 @@ private theorem glued_contDiff {R : ℝ} {n m : WithTop ℕ∞}
     (contDiff_fst.add contDiff_const).prodMk contDiff_snd
   have htr' (a : ℝ × ℝ) : ContDiff ℝ ⊤ fun q : (ℝ × ℝ) × V ↦ (q.1 - a, q.2) :=
     (contDiff_fst.sub contDiff_const).prodMk contDiff_snd
-  exact ⟨contDiff_uncurry_of_eq_of_eq (f₁ := fun z ↦ Ju (z + (R, 0)))
+  exact ⟨contDiff_uncurry_of_eq_of_eq (by norm_num) (f₁ := fun z ↦ Ju (z + (R, 0)))
       (f₂ := fun z ↦ Jv (z - (R, 0))) (hJu.comp ((htr (R, 0)).of_le le_top))
       (hJv.comp ((htr' (R, 0)).of_le le_top)) (fun z hz ↦ (h₁ z hz).1) fun z hz ↦ (h₂ z hz).1,
-    contDiff_uncurry_of_eq_of_eq (f₁ := fun z ↦ Ksu (z + (R, 0)))
+    contDiff_uncurry_of_eq_of_eq (by norm_num) (f₁ := fun z ↦ Ksu (z + (R, 0)))
       (f₂ := fun z ↦ Ksv (z - (R, 0))) (hKsu.comp ((htr (R, 0)).of_le le_top))
       (hKsv.comp ((htr' (R, 0)).of_le le_top)) (fun z hz ↦ (h₁ z hz).2.1)
       fun z hz ↦ (h₂ z hz).2.1,
-    contDiff_uncurry_of_eq_of_eq (f₁ := fun z ↦ Ktu (z + (R, 0)))
+    contDiff_uncurry_of_eq_of_eq (by norm_num) (f₁ := fun z ↦ Ktu (z + (R, 0)))
       (f₂ := fun z ↦ Ktv (z - (R, 0))) (hKtu.comp ((htr (R, 0)).of_le le_top))
       (hKtv.comp ((htr' (R, 0)).of_le le_top)) (fun z hz ↦ (h₁ z hz).2.2)
       fun z hz ↦ (h₂ z hz).2.2⟩
@@ -435,18 +420,18 @@ private theorem glued_continuous (ω : SymplecticForm V) {R : ℝ}
   have hZu := (ω.contDiff_uncurry_floerZerothOrder hJu hKsu hKtu).comp ((htr (R, 0)).of_le le_top)
   have hZv := (ω.contDiff_uncurry_floerZerothOrder hJv hKsv hKtv).comp ((htr' (R, 0)).of_le le_top)
   refine ⟨(glued_contDiff h₁ h₂ hJu hKsu hKtu hJv hKsv hKtv).1.continuous,
-    contDiff_zero.1 (contDiff_uncurry_of_eq_of_eq
+    contDiff_zero.1 (contDiff_uncurry_of_eq_of_eq (by norm_num)
       (f₁ := fun z ↦ ω.floerZerothOrder Ju Ksu Ktu (z + (R, 0)))
       (f₂ := fun z ↦ ω.floerZerothOrder Jv Ksv Ktv (z - (R, 0)))
       (hZu.of_le zero_le_one) (hZv.of_le zero_le_one) hGu hGv),
-    contDiff_zero.1 (contDiff_uncurry_of_eq_of_eq (f := fun z ↦ fderiv ℝ (Jg R z))
+    contDiff_zero.1 (contDiff_uncurry_of_eq_of_eq (by norm_num) (f := fun z ↦ fderiv ℝ (Jg R z))
       (f₁ := fun z ↦ fderiv ℝ (Ju (z + (R, 0)))) (f₂ := fun z ↦ fderiv ℝ (Jv (z - (R, 0))))
       (contDiff_zero.2 (continuous_fderiv_slice_right (f := fun z ↦ Ju (z + (R, 0)))
         (hJu.comp ((htr (R, 0)).of_le le_top))))
       (contDiff_zero.2 (continuous_fderiv_slice_right (f := fun z ↦ Jv (z - (R, 0)))
         (hJv.comp ((htr' (R, 0)).of_le le_top))))
       (fun z hz ↦ congrArg (fderiv ℝ) (h₁ z hz).1) fun z hz ↦ congrArg (fderiv ℝ) (h₂ z hz).1),
-    contDiff_zero.1 (contDiff_uncurry_of_eq_of_eq
+    contDiff_zero.1 (contDiff_uncurry_of_eq_of_eq (by norm_num)
       (f := fun z ↦ fderiv ℝ (ω.floerZerothOrder (Jg R) (Ksg R) (Ktg R) z))
       (f₁ := fun z ↦ fderiv ℝ (ω.floerZerothOrder Ju Ksu Ktu (z + (R, 0))))
       (f₂ := fun z ↦ fderiv ℝ (ω.floerZerothOrder Jv Ksv Ktv (z - (R, 0))))
@@ -798,8 +783,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue_of_eventually_eq
       hper.2.1 hper.2.2 hw hwp ξ (Eventually.of_forall fun z ↦ hJ2 z _) hξ,
     fun z ↦ ?_⟩
   rw [add_sub_cancel_left]
-  calc ‖continuousValue p ξ z‖ ≤ ‖continuousValue p ξ‖ := (continuousValue p ξ).norm_coe_le_norm z
-    _ ≤ ‖continuousValue (V := V) p‖ * ‖ξ‖ := (continuousValue p).le_opNorm ξ
+  calc ‖continuousValue p ξ z‖ ≤ ‖continuousValue (V := V) p‖ * ‖ξ‖ :=
+      norm_continuousValue_apply_le_of_norm_le le_rfl z
     _ ≤ ‖continuousValue (V := V) p‖ * (C' * Real.exp (-(κ * R))) := by gcongr
     _ = _ := by ring
 

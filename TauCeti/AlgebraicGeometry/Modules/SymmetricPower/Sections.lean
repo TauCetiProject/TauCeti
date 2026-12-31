@@ -35,7 +35,9 @@ components of the graded ring of sections over `U` of the graded symmetric algeb
 * `AlgebraicGeometry.Scheme.Modules.symmetricPowerSectionsIso`: the resulting isomorphism of
   `Γ(X, U)`-modules, characterized by `symmetricPowerSectionsIso_hom_apply`; it is natural in `M`
   (`symmetricPowerSectionsIso_hom_naturality`) and compatible with restriction to smaller affine
-  opens (`symmetricPowerSectionsIso_hom_restrict`).
+  opens (`symmetricPowerSectionsIso_hom_restrict`);
+* `AlgebraicGeometry.Scheme.Modules.symmetricPowerSectionsIso_one_hom_ι`: in degree one, the
+  isomorphism sends the generator attached to a section `m` to the image of `m` under `M ≅ Sym¹ M`.
 
 ## References
 
@@ -123,5 +125,28 @@ lemma symmetricPowerSectionsIso_hom_restrict (hU : IsAffineOpen U) {V : X.Opens}
     (congrArg _ (PresheafOfModules.naturality_apply
       ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
         ((PresheafOfModulesOfCommRing.symmetricPower (R := X.presheaf) n).obj M.val)) i.op x).symm)
+
+/-- Over an affine open `U`, the comparison `Sym¹ Γ(M, U) ≅ Γ(Sym¹ M, U)` sends the generator
+attached to a section `m` to the image of `m` under `M ≅ Sym¹ M`. -/
+theorem symmetricPowerSectionsIso_one_hom_ι (hU : IsAffineOpen U) (m : Γ(M, U)) :
+    (M.symmetricPowerSectionsIso hU 1).hom
+        ⟨SymmetricAlgebra.ι _ _ m, TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule _ _ m⟩ =
+      Hom.app ((SheafOfModules.symmetricPowerOneIso X.sheaf).inv.app M) U m := by
+  let S₁ : X.Modules := (SheafOfModules.symmetricPower X.sheaf 1).obj M
+  let e : S₁ ≅ M := (SheafOfModules.symmetricPowerOneIso X.sheaf).app M
+  let x : (PresheafOfModulesOfCommRing.obj (R := X.presheaf) M.val (op U)).symmetricPower 1 :=
+    ⟨SymmetricAlgebra.ι _ _ m, TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule _ _ m⟩
+  have hx : (ModuleCat.symmetricPower.iso₁ _).hom x = m :=
+    SymmetricAlgebra.ι_injective Γ(X, U) Γ(M, U) (ModuleCat.symmetricPower.ι_iso₁_hom_apply _ x)
+  have hm : e.hom.app U ((M.symmetricPowerSectionsIso hU 1).hom x) = m := by
+    rw [symmetricPowerSectionsIso_hom_apply]
+    -- `Hom.app f U` is `f.val.app (op U)` for a morphism `f` of modules on `X`, so the left side is
+    -- the value at `x` of the composite in
+    -- `SheafOfModules.unit_comp_val_symmetricPowerOneIso_hom_app`
+    refine (ConcreteCategory.congr_hom (congrArg (fun α ↦ PresheafOfModules.Hom.app α (op U))
+      (SheafOfModules.unit_comp_val_symmetricPowerOneIso_hom_app (R := X.sheaf) M)) x).trans ?_
+    rw [PresheafOfModulesOfCommRing.symmetricPowerOneIso_hom_app_app]
+    exact hx
+  exact (e.modules_hom_inv_id_app_apply U _).symm.trans (congrArg (e.inv.app U) hm)
 
 end AlgebraicGeometry.Scheme.Modules

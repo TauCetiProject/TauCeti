@@ -26,7 +26,7 @@ theorem subsingleton_of_finrank_eq_one {K : Type*} [Field K] [NumberField K]
   refine subsingleton_of_forall_eq 1 fun c ↦ ?_
   obtain ⟨I, rfl⟩ := mk0_surjective c
   have h := Ideal.absNorm_pos_of_nonZeroDivisors I
-  refine mk0_eq_one_of_isTotallyPositive (Nat.cast_ne_zero.mpr h.ne') ?_
+  refine mk0_eq_one_of_isTotallyPositive ?_
     (RingOfIntegers.ideal_span_absNorm_eq_self_of_finrank_eq_one hK _).symm
   simpa only [map_natCast, Int.cast_natCast] using
     isTotallyPositive_intCast (K := K) (Int.natCast_pos.mpr h)

@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Order.Group.Action
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.Submodule.Map
 import Mathlib.Algebra.GCDMonoid.Nat
-import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
 import TauCeti.GroupTheory.Index.Exact
 
@@ -23,6 +23,8 @@ import TauCeti.GroupTheory.Index.Exact
 
 This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`s.
 
+* `Submodule.map_lsmul_eq_smul` identifies the image under scalar multiplication with the
+  pointwise scalar multiple.
 * **Group and group-with-zero actions:** Membership in a pointwise translate under a group action
   is tested by the inverse action (`Submodule.mem_pointwise_smul_iff_inv_smul_mem`, and its
   multiplication form `Submodule.mem_units_smul_iff_inv_mul_mem` for units of a semiring).
@@ -92,6 +94,8 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   translates submodules as `c` does.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
+* `Submodule.zpow_smul_mem_of_le`: if `a ^ m • x ∈ N` for such a unit `a`, then `a ^ n • x ∈ N` for
+  `m ≤ n`.
 * `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if such a unit `a` comes from `c : R` and
   `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
@@ -125,6 +129,11 @@ open scoped Pointwise
 
 namespace Submodule
 
+/-- The image of a submodule under scalar multiplication is its pointwise scalar multiple. -/
+theorem map_lsmul_eq_smul {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+    (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
+  rw [Submodule.pointwise_smul_def, LinearMap.lsmul_eq_distribSMulToLinearMap]
+
 section Group
 
 variable {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
@@ -136,11 +145,10 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {N : Submodule R M} {g : G} {x : M} 
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
 
 /-- A group acts on submodules by order automorphisms: translating two submodules by the same
-element preserves and reflects inclusion. -/
-@[simp]
+element preserves and reflects inclusion. This is `TauCeti.smul_le_smul_iff` for submodules. -/
 theorem pointwise_smul_le_pointwise_smul_iff {g : G} {S T : Submodule R M} :
     g • S ≤ g • T ↔ S ≤ T :=
-  ⟨fun h => by simpa using smul_le_smul_left g⁻¹ h, smul_le_smul_left g⟩
+  TauCeti.smul_le_smul_iff g
 
 /-- Translating two submodules by the same element of a group preserves and reflects strict
 inclusion. -/
@@ -300,6 +308,16 @@ theorem zpow_smul_le_zpow_smul {R A M : Type*} [CommSemiring R] [Semiring A] [Al
   refine pointwise_smul_le_pointwise_smul_iff.2 ?_
   rw [units_smul_eq_smul_of_val_eq (c := c ^ k) (by rw [Units.val_pow_eq_pow_val, h, map_pow])]
   exact N.smul_le_self_of_tower _
+
+/-- If `a` is the image in `Aˣ` of `c : R` and `a ^ m • x` lies in a submodule `N`, then so does
+`a ^ n • x` for every `n ≥ m`. -/
+theorem zpow_smul_mem_of_le {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] {a : Aˣ} {c : R}
+    (h : (a : A) = algebraMap R A c) {m n : ℤ} (hmn : m ≤ n) {N : Submodule R M} {x : M}
+    (hx : a ^ m • x ∈ N) : a ^ n • x ∈ N := by
+  have hx' : x ∈ a ^ (-m) • N := mem_pointwise_smul_iff_inv_smul_mem.2 (by rwa [zpow_neg, inv_inv])
+  rw [← inv_inv (a ^ n), ← zpow_neg]
+  exact mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul h (Int.neg_le_neg hmn) N hx')
 
 /-- If `a` is the image in `Aˣ` of `c : R` and `c ^ m • x` lies in a submodule `N`, then `x` lies in
 the translate `aⁿ N` for every `n ≤ -m`. -/

@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
 
@@ -55,6 +56,7 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 ## Main results
 
 * `TauCeti.FrobeniusCycle.even`: a Frobenius cycle has an even number of letters.
+* `TauCeti.FrobeniusCycle.ι_pow_q_pow`: in characteristic `p`, `T.ι s y ^ T.q ^ j = T.ι s y`.
 * `TauCeti.FrobeniusCycle.dvd_ι_of_mem_maximalIdeal`: the letter maps send the maximal ideal
   into `p R`.
 * `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven`,
@@ -78,6 +80,9 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
   `New.FrobeniusCycle.abs_weight_defectWeight_le`), and file
   `New/UpperBound/Divisibility/HeckeEdges.lean` (`New.Columns.smul_transpose_map_eq_letterMatrix`,
   whose letter-map half is the identity for a diagonal between letter matrices here).
+* `TauCeti.FrobeniusCycle.ι_pow_q_pow` is adapted from `New.FrobeniusCycle.embedding_pow_q_pow` in
+  `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -263,6 +268,12 @@ include T in
 theorem two_le_numLetters : 2 ≤ N :=
   Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
 
+/-- Half the letters of a Frobenius cycle are even: adding `1` swaps the even and odd letters. -/
+theorem two_mul_card_filter_isEven [NeZero N] :
+    2 * (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = true).card = N := by
+  simpa only [ZMod.card] using
+    TauCeti.two_mul_card_filter_eq_true T.isEven (Equiv.addRight 1) T.isEven_add_one
+
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/
 theorem isEven_eq_of_isEven_zero_eq {S : Type*} [CommRing S] {T : FrobeniusCycle W R N}
@@ -353,6 +364,16 @@ theorem ι_add_natCast [CharP R T.p] (s : ZMod N) (a : W) (j : ℕ) :
     T.ι (s + j) a = T.ι s a ^ T.P ^ j := by
   have h := T.dvd_ι_add_natCast_sub_pow s a j
   rwa [CharP.cast_eq_zero, zero_dvd_iff, sub_eq_zero] at h
+
+/-- In characteristic `T.p`, every value of `T.ι s` is fixed by raising to the power `T.q ^ j`. -/
+@[simp]
+theorem ι_pow_q_pow [CharP R T.p] (s : ZMod N) (y : W) (j : ℕ) :
+    T.ι s y ^ T.q ^ j = T.ι s y := by
+  have h := T.ι_add_natCast s y (N * j)
+  have hs : s + ((N * j : ℕ) : ZMod N) = s := by
+    simp only [Nat.cast_mul, ZMod.natCast_self, zero_mul, add_zero]
+  rw [hs, pow_mul, ← T.q_def] at h
+  exact h.symm
 
 /-- The letter maps send the maximal ideal into `p R`. -/
 theorem dvd_ι_of_mem_maximalIdeal {y : W} (hy : y ∈ maximalIdeal W) (s : ZMod N) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Polynomial.Module.TensorProduct
@@ -30,16 +31,21 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`, and the identification is
   compatible with evaluation at a point `t : R` (`PolynomialModule.eval_equivPolynomial`), the
   `eval` form of Mathlib's `PolynomialModule.aeval_equivPolynomial`.
+* The inverse of Mathlib's `R[X]`-linear identification `PolynomialModule.equivPolynomialSelf`
+  preserves coefficients (`PolynomialModule.coeff_equivPolynomialSelf_symm`).
 * For a commutative ring `R`, an `R`-linear map `φ : M → M'` induces the `R[X]`-linear map
   `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
   `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
-  identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
+  identity to the identity, zero to zero and composites to composites
+  (`PolynomialModule.mapLinear_id`, `PolynomialModule.mapLinear_zero`,
   `PolynomialModule.mapLinear_comp`), and surjective maps to surjective maps
   (`PolynomialModule.mapLinear_surjective`).
 * For a commutative ring `R`, the constant vectors of a generating set of `M` over `R` generate
   `PolynomialModule R M` over `R[X]` (`PolynomialModule.span_single_zero_image_eq_top`). For a
   finite generating family this is a surjective linear map from a finite free `R[X]`-module
   (`PolynomialModule.fintypeLinearCombination_single_zero_surjective`).
+* A polynomial vector with coefficients in a direct sum is the sum of finitely many of
+  its components (`PolynomialModule.exists_sum_map_lof_comp_component_eq`).
 * For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
   lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
 -/
@@ -100,6 +106,13 @@ theorem eval_equivPolynomial (q : PolynomialModule R R) (t : R) :
   rw [← Polynomial.coe_aeval_eq_eval, aeval_equivPolynomial, Algebra.linearMap_self,
     eval_map', LinearMap.id_apply]
 
+/-- The element of `PolynomialModule R R` corresponding to a polynomial `f` under
+`equivPolynomialSelf` has the same coefficients as `f`. -/
+@[simp]
+theorem coeff_equivPolynomialSelf_symm (f : R[X]) (n : ℕ) :
+    (equivPolynomialSelf.symm f).coeff n = f.coeff n :=
+  rfl
+
 section Map
 
 variable {M M' M'' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
@@ -135,6 +148,11 @@ theorem mapLinear_id : mapLinear (LinearMap.id : M →ₗ[R] M) = LinearMap.id :
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | single i m => simp
 
+/-- Mapping along the zero map is zero. -/
+@[simp]
+theorem mapLinear_zero : mapLinear (0 : M →ₗ[R] M') = 0 :=
+  LinearMap.ext fun x ↦ coeff_injective <| Finsupp.ext fun i ↦ by simp
+
 /-- Mapping along a composite is the composite of the maps. -/
 theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
     mapLinear (ψ.comp φ) = (mapLinear ψ).comp (mapLinear φ) := by
@@ -152,6 +170,31 @@ theorem mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ
   exact ⟨ofCoeff R y, coeff_injective <| by rw [mapLinear_apply, coeff_map, coeff_ofCoeff, hy]⟩
 
 end Map
+
+section DirectSum
+
+open scoped DirectSum
+
+/-- A polynomial vector with coefficients in a direct sum is the sum of finitely many of its
+components, viewed as polynomial vectors with coefficients in the direct sum. -/
+theorem exists_sum_map_lof_comp_component_eq {κ : Type*} [DecidableEq κ] {M : κ → Type*}
+    [∀ k, AddCommGroup (M k)] [∀ k, Module R (M k)] (x : PolynomialModule R (⨁ k, M k)) :
+    ∃ s : Finset κ,
+      ∑ k ∈ s, map R (DirectSum.lof R κ M k ∘ₗ DirectSum.component R κ M k) x = x := by
+  classical
+  refine ⟨x.coeff.support.biUnion fun n ↦ DFinsupp.support (x.coeff n), coeff_injective ?_⟩
+  refine Finsupp.ext fun n ↦ ?_
+  simp only [coeff_sum, sum_apply, coeff_map, Finsupp.mapRange_apply, LinearMap.comp_apply,
+    ← DirectSum.apply_eq_component, DirectSum.lof_eq_of]
+  -- Enlarging the support of the coefficient `x.coeff n` adds only zero terms.
+  conv_rhs => rw [← DirectSum.sum_support_of (x.coeff n)]
+  refine (Finset.sum_subset (fun k hk ↦ Finset.mem_biUnion.2 ⟨n, ?_, hk⟩) fun k _ hk ↦ ?_).symm
+  · rw [Finsupp.mem_support_iff]
+    intro h
+    simp [h] at hk
+  · rw [DFinsupp.notMem_support_iff.1 hk, map_zero]
+
+end DirectSum
 
 section Span
 

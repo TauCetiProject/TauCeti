@@ -18,6 +18,11 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 Every subspace `M` of `ι → 𝕜`, over `ℝ` or `ℂ` and for a finite index type `ι`, contains a
 *flat* vector: one whose coordinates all have modulus at most `1` and at least `dim M` of which
 have modulus exactly `1` (`Submodule.exists_mem_forall_norm_le_one_and_finrank_le_card`).
+If instead `M` is a subspace of codimension at most `n` of a space `E` and `f` is a linear map from
+`ι → 𝕜` to `E`, then the preimage of `M` contains a vector whose coordinates all have modulus at
+most `1`, and all but at most `n` of them modulus exactly `1`
+(`Submodule.exists_forall_norm_le_one_and_card_le_of_rank_quotient_le`). For `f e = (wᵢ eᵢ)ᵢ` this
+gives flat vectors with weights `w`.
 
 Comparing the sup norm of such a vector with any other norm of `𝕜^ι` bounds the gain of the
 identity map on `M`. This is how the Bernstein numbers of the identity from `ℓ₂^N` to `ℓ∞^N` are
@@ -113,5 +118,23 @@ theorem exists_mem_forall_norm_le_one_and_finrank_le_card (M : Submodule 𝕜 (�
     · exact ⟨x, hxM, hx, h⟩
     · obtain ⟨z, hzM, hz, hxz⟩ := M.exists_mem_card_lt hxM hx (by omega)
       exact ⟨z, hzM, hz, by omega⟩
+
+/-- **Flat vectors, codimension form.** Let `f` be a linear map from `ι → 𝕜` to `E` and `M` a
+subspace of `E` of codimension at most `n`. Then `M` contains the image `f e` of a vector `e` whose
+coordinates all have modulus at most `1`, and all but at most `n` of them modulus exactly `1`. -/
+theorem exists_forall_norm_le_one_and_card_le_of_rank_quotient_le {E : Type*} [AddCommGroup E]
+    [Module 𝕜 E] {M : Submodule 𝕜 E} {n : ℕ} (hM : Module.rank 𝕜 (E ⧸ M) ≤ n)
+    (f : (ι → 𝕜) →ₗ[𝕜] E) :
+    ∃ e : ι → 𝕜, (∀ i, ‖e i‖ ≤ 1) ∧ #{i | ‖e i‖ ≠ 1} ≤ n ∧ f e ∈ M := by
+  obtain ⟨e, heM, he, hcard⟩ := (M.comap f).exists_mem_forall_norm_le_one_and_finrank_le_card
+  refine ⟨e, he, ?_, mem_comap.1 heM⟩
+  have hquot : finrank 𝕜 ((ι → 𝕜) ⧸ M.comap f) ≤ n :=
+    finrank_le_of_rank_le (rank_quotient_comap_le_of_le hM f)
+  have h1 := (M.comap f).finrank_quotient_add_finrank
+  have h2 := card_filter_add_card_filter_not (s := (univ : Finset ι)) (fun i ↦ ‖e i‖ = 1)
+  simp only [ne_eq]
+  rw [finrank_fintype_fun_eq_card] at h1
+  rw [Finset.card_univ] at h2
+  omega
 
 end Submodule

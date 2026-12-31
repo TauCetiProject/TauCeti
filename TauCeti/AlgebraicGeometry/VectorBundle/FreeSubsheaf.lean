@@ -19,6 +19,10 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.RingTheory.Artinian.Module
+import TauCeti.Topology.KrullDimension.Irreducible
+import TauCeti.Topology.NoetherianSpace.ClosedPoints
+import TauCeti.Topology.Sober
 
 /-!
 # Full-rank trivial subsheaves of twisted vector bundles on curves
@@ -37,9 +41,9 @@ Near the generic point, `E` has a local frame `t₁, …, t_r` over some open `V
 and these global sections define a morphism `𝒪_X^r ⟶ E ⊗ 𝒪_X(D)ⁿ` which is an isomorphism over
 `X_s`. It is therefore injective, as the sections of `𝒪_X^r` over a nonempty open are determined
 by their restrictions to `X_s`. Its cokernel has finite support, as for every monomorphism of
-vector bundles of the same rank on a Noetherian integral scheme of dimension at most one
+vector bundles of the same rank on a Noetherian scheme of dimension at most one
 (`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`): such a cokernel vanishes at the
-generic point.
+generic points.
 
 Comparing a vector bundle with a trivial one by such a modification reduces statements about the
 degree of vector bundles on curves to the trivial bundle, line bundles and finitely supported
@@ -49,9 +53,9 @@ determinant, `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_eq_eulerDegree
 
 ## Main results
 
-* `FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`: on a Noetherian integral scheme
-  of dimension at most one, a monomorphism of vector bundles of the same rank has finitely
-  supported cokernel;
+* `FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`: on a Noetherian scheme of
+  dimension at most one, a monomorphism of vector bundles whose ranks agree at the generic points
+  of the irreducible components has finitely supported cokernel;
 * `FiniteLocallyFreeSheaf.FixedRank.exists_mono_free_twist_finite_support`: some twist `E ⊗ L`
   contains `𝒪_X^r` with finitely supported quotient.
 
@@ -130,26 +134,33 @@ private lemma bijective_app_freeHomEquiv_symm {F L : X.Modules}
   · obtain ⟨c, hc⟩ := hcomp.2 y
     exact ⟨B.equivFun.symm c, (key c).trans hc⟩
 
-/-- **Monomorphisms of vector bundles of the same rank on a curve.** On a Noetherian integral scheme
-of dimension at most one, a monomorphism `f : E ⟶ F` of vector bundles with the same rank at the
-generic point is an isomorphism away from finitely many points: at the generic point it is an
-injective map of vector spaces of the same finite dimension over the function field, so the
+/-- **Monomorphisms of vector bundles of the same rank on a curve.** On a Noetherian scheme of
+dimension at most one, possibly reducible or nonreduced, a morphism `f : E ⟶ F` of vector bundles
+that is a monomorphism of sheaves, with `E` and `F` of the same rank at the generic points of the
+irreducible components, is an isomorphism away from finitely many points: at such a generic point
+it is an injective map of free modules of the same finite rank over an Artinian local ring, so the
 coherent sheaf `F ⧸ E` vanishes there. -/
-theorem FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel [IsIntegral X]
-    [TopologicalSpace.NoetherianSpace X] (hX : topologicalKrullDim X ≤ 1)
-    {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
-    (hr : E.rank (genericPoint X) = F.rank (genericPoint X)) :
+theorem FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel [IsNoetherian X]
+    (hX : topologicalKrullDim X ≤ 1) {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
+    (hr : ∀ x ∈ genericPoints X, E.rank x = F.rank x) :
     {x : X | Nontrivial ((cokernel f.hom).presheaf.stalk x)}.Finite := by
   have : (cokernel f.hom).IsQuasicoherent := Scheme.Modules.isQuasicoherent_cokernel f.hom
   have : (cokernel f.hom).IsFiniteType := Scheme.Modules.isFiniteType_of_epi (cokernel.π f.hom)
-  refine Scheme.Modules.finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint
-    (cokernel f.hom) (fun A ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ A.val A.property) hX
-    (f.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ ?_)
-  -- The local ring at the generic point is the function field.
-  let _ : Field (X.presheaf.stalk (genericPoint X)) := inferInstanceAs (Field X.functionField)
-  refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp
-    (f.hom.stalkₗ_injective_of_mono _)
-  exact (E.finrank_stalk _).trans (hr.trans (F.finrank_stalk _).symm)
+  refine ((cokernel f.hom).isClosed_setOf_nontrivial_stalk fun A ↦
+    Scheme.Modules.finite_sections_of_isAffineOpen _ A.val A.property).finite_of_subset_closedPoints
+      fun x hx ↦ isClosed_singleton_of_topologicalKrullDim_le_one_of_notMem_genericPoints hX
+        fun hgx ↦ not_nontrivial_iff_subsingleton.mpr
+          (f.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ ?_) hx
+  -- The local ring at a generic point is Noetherian of dimension zero, hence Artinian.
+  have : Ring.KrullDimLE 0 (X.presheaf.stalk x) := Ring.krullDimLE_iff.mpr (by
+    rw [ringKrullDim_stalk_eq_coheight,
+      Order.coheight_eq_zero.mpr fun y hy ↦ (mem_genericPoints_iff.mp hgx y hy).le]
+    simp)
+  have : IsArtinianRing (X.presheaf.stalk x) :=
+    isArtinianRing_iff_krullDimLE_zero.mpr inferInstance
+  exact (IsArtinian.bijective_of_injective_of_linearEquiv
+    (LinearEquiv.ofFinrankEq _ _ (by rw [E.finrank_stalk, F.finrank_stalk, hr x hgx])) _
+      (f.hom.stalkₗ_injective_of_mono x)).2
 
 namespace FiniteLocallyFreeSheaf.FixedRank
 
@@ -215,7 +226,7 @@ theorem exists_mono_free_twist_finite_support (hX : ∀ x : X, Order.coheight x 
   have : Mono (ObjectProperty.homMk φ : (free X r).obj ⟶ (E.twist L).obj).hom := this
   exact finite_setOf_nontrivial_stalk_cokernel
     (TauCeti.topologicalKrullDim_le_of_forall_coheight_le hX) (ObjectProperty.homMk φ)
-    (((free X r).rank_apply _).trans ((E.twist L).rank_apply _).symm)
+    fun x _ ↦ ((free X r).rank_apply x).trans ((E.twist L).rank_apply x).symm
 
 end FiniteLocallyFreeSheaf.FixedRank
 

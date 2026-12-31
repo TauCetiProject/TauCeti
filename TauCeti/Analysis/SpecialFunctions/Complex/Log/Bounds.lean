@@ -64,10 +64,14 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   `∑' i, -log (1 - r i)` (both sides are `0` when `r` is not summable).
 * `Complex.norm_log_one_sub_le_neg_log_one_sub_norm`: for `‖z‖ < 1`,
   `‖log (1 - z)‖ ≤ -Real.log (1 - ‖z‖)`.
+* `Complex.exists_eq_mul_exp_of_norm_sub_le`: a number `z` with `‖z - z₀‖ ≤ ‖z₀‖ / 2` is
+  `z₀ e^δ` with `‖δ‖ ≤ (3 / 2) ‖z - z₀‖ / ‖z₀‖`.
 * `Complex.norm_log_one_sub_inv_sub_sum_Icc_le`: the truncation error of the same Taylor series
   for a single `z`, with its `n`-th partial sum `∑ j ∈ Icc 1 n, z ^ j / j`.
 * `Complex.norm_log_one_sub_div_inv_sub_sum_Icc_le`: the same truncation error at `z = w / p`,
   for `‖w‖ ≤ 1` and a natural number `p ≥ 2`, bounded by `2 / p ^ (n + 1)`.
+* `Complex.norm_sub_log_one_add_sub_sq_add_cube_le`: for `‖t‖ ≤ 1 / 2`, `t - log (1 + t)` differs
+  from `t ^ 2 / 2 - t ^ 3 / 3` by at most `‖t‖ ^ 4 / 2`.
 * `Complex.one_sub_div_natCast_ne_zero`: for `‖w‖ ≤ 1` and a natural number `p > 1`, the factor
   `1 - w / p` is nonzero.
 * `Complex.hasSum_taylorSeries_log'`: `log (1 + z) = ∑ₙ (-1) ^ n z ^ (n + 1) / (n + 1)` for
@@ -178,6 +182,26 @@ theorem norm_log_one_sub_le_neg_log_one_sub_norm {z : ℂ} (hz : ‖z‖ < 1) :
     (Real.hasSum_pow_div_log_of_abs_lt_one (by rwa [abs_norm])) fun j ↦ ?_
   rw [norm_div, norm_pow, ← Nat.cast_add_one, norm_natCast, Nat.cast_add_one]
 
+/-- A complex number `z` with `‖z - z₀‖ ≤ ‖z₀‖ / 2` is `z₀ e^δ` for some `δ` with
+`‖δ‖ ≤ (3 / 2) ‖z - z₀‖ / ‖z₀‖`. -/
+theorem exists_eq_mul_exp_of_norm_sub_le {z z₀ : ℂ} (h : ‖z - z₀‖ ≤ ‖z₀‖ / 2) :
+    ∃ δ : ℂ, z = z₀ * exp δ ∧ ‖δ‖ ≤ 3 / 2 * (‖z - z₀‖ / ‖z₀‖) := by
+  rcases eq_or_ne z₀ 0 with rfl | hz₀
+  · exact ⟨0, by simpa using h, by simp⟩
+  have hx : ‖(z - z₀) / z₀‖ ≤ 1 / 2 := by
+    rw [norm_div, div_le_iff₀ (norm_pos_iff.2 hz₀)]
+    linarith
+  have h1 : 1 + (z - z₀) / z₀ = z / z₀ := by
+    field_simp
+    ring
+  have hz : z / z₀ ≠ 0 := fun h0 ↦ by
+    rw [← neg_eq_of_add_eq_zero_right (h1.trans h0), norm_neg, norm_one] at hx
+    norm_num at hx
+  refine ⟨log (1 + (z - z₀) / z₀), ?_, ?_⟩
+  · rw [h1, exp_log hz, mul_div_cancel₀ _ hz₀]
+  · rw [← norm_div]
+    exact norm_log_one_add_half_le_self hx
+
 /-- **The truncation error of the Taylor series of `log (1 - z)⁻¹`.** For `‖z‖ < 1`, the partial
 sum `∑ j ∈ Icc 1 n, z ^ j / j` approximates `log (1 - z)⁻¹ = -log (1 - z)` to within
 `‖z‖ ^ (n + 1) / ((1 - ‖z‖) (n + 1))`. This restates Mathlib's
@@ -191,6 +215,24 @@ theorem norm_log_one_sub_inv_sub_sum_Icc_le (n : ℕ) {z : ℂ} (hz : ‖z‖ < 
     simp only [Nat.add_sub_cancel, Nat.add_comm 1, Nat.cast_add, Nat.cast_one]
   rw [hsum, ← neg_logTaylor_succ_neg_eq_sum]
   simpa only [sub_neg_eq_add] using norm_log_one_sub_inv_add_logTaylor_neg_le n hz
+
+/-- The third-order Taylor remainder of `t - log (1 + t)`: for `‖t‖ ≤ 1 / 2`, this function is
+`t ^ 2 / 2 - t ^ 3 / 3` up to an error of at most `‖t‖ ^ 4 / 2`. -/
+theorem norm_sub_log_one_add_sub_sq_add_cube_le {t : ℂ} (ht : ‖t‖ ≤ 1 / 2) :
+    ‖t - log (1 + t) - t ^ 2 / 2 + t ^ 3 / 3‖ ≤ ‖t‖ ^ 4 / 2 := by
+  have h := norm_log_sub_logTaylor_le 3 (z := t) (by linarith)
+  have hT : logTaylor (3 + 1) t = t - t ^ 2 / 2 + t ^ 3 / 3 := by
+    simp [logTaylor, Finset.sum_range_succ]
+    ring
+  have hinv : (1 - ‖t‖)⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (by linarith) two_pos]
+    linarith
+  rw [hT, norm_sub_rev] at h
+  calc ‖t - log (1 + t) - t ^ 2 / 2 + t ^ 3 / 3‖
+      = ‖t - t ^ 2 / 2 + t ^ 3 / 3 - log (1 + t)‖ := by ring_nf
+    _ ≤ ‖t‖ ^ (3 + 1) * (1 - ‖t‖)⁻¹ / ((3 : ℕ) + 1) := h
+    _ ≤ ‖t‖ ^ (3 + 1) * 2 / ((3 : ℕ) + 1) := by gcongr
+    _ = ‖t‖ ^ 4 / 2 := by push_cast; ring
 
 /-- For `2 ≤ p` and `‖w‖ ≤ 1`, the partial sum of the Taylor series of `log (1 - w / p)⁻¹` up to
 degree `K` is within `2 / p ^ (K + 1)` of it. This is the local comparison at a single prime in an

@@ -17,8 +17,10 @@ A continuous map `f : X → Y` is **acyclic** (`ContinuousMap.IsAcyclicMap`) if 
 homotopy fibres `MappingPathFiber f y`, the space of pairs of a point `x` of `X` and a path from
 `f x` to `y`, is an acyclic space: it is path-connected with the integral homology of a point.
 Acyclic maps are the maps that the plus construction produces: they are surjective on fundamental
-groups with perfect kernel, and between connected spaces of CW type they are exactly the maps
-inducing isomorphisms in homology with every local coefficient system of the target.
+groups with perfect kernel (see `TauCeti.AlgebraicTopology.Singular.Acyclic.FundamentalGroup`), and
+a map to a path-connected space is acyclic exactly when it induces isomorphisms in homology with
+every local coefficient system of the target (see
+`TauCeti.AlgebraicTopology.Singular.Acyclic.LocalCoefficients`).
 
 This file proves the basic closure properties of acyclic maps.
 
@@ -66,6 +68,11 @@ All spaces lie in a single universe `u`, and integral homology is taken with coe
   when its source is acyclic.
 * `ContinuousMap.IsAcyclicMap.precomp_iff`, `ContinuousMap.IsAcyclicMap.comp`: precomposing with
   an acyclic map preserves and reflects acyclicity; composites of acyclic maps are acyclic.
+* `ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicMap_comp_iff`: postcomposing with a weak
+  homotopy equivalence preserves and reflects acyclicity.
+* `ContinuousMap.IsAcyclicMap.of_isHomotopyCartesian`,
+  `ContinuousMap.isAcyclicMap_iff_of_isHomotopyCartesian`: acyclicity is invariant under homotopy
+  base change along a map meeting every path component.
 * `ContinuousMap.IsAcyclicMap.isIso_singularHomologyMap`: acyclic maps are integral homology
   isomorphisms.
 
@@ -184,5 +191,36 @@ theorem IsAcyclicMap.precomp_iff {f : C(X, Y)} {g : C(Y, Z)} (hf : f.IsAcyclicMa
 theorem IsAcyclicMap.comp {f : C(X, Y)} {g : C(Y, Z)} (hg : g.IsAcyclicMap) (hf : f.IsAcyclicMap) :
     (g.comp f).IsAcyclicMap :=
   hf.precomp_iff.2 hg
+
+/-- **Postcomposing with a weak homotopy equivalence preserves and reflects acyclicity.** -/
+theorem IsWeakHomotopyEquivalence.isAcyclicMap_comp_iff {f : C(X, Y)} {g : C(Y, Z)}
+    (hg : g.IsWeakHomotopyEquivalence) : (g.comp f).IsAcyclicMap ↔ f.IsAcyclicMap :=
+  -- The homotopy fibre of `f` over `y` is weakly equivalent to that of `g ∘ f` over `g y`.
+  ⟨fun h y ↦ (MappingPathFiber.isWeakHomotopyEquivalence_map .id hg
+    (ContinuousMap.comp_id (g.comp f)).symm rfl).isAcyclicSpace_iff.2 (h (g y)),
+    hg.isAcyclicMap.comp⟩
+
+/-- **Homotopy base change preserves acyclicity**: in a homotopy-cartesian square, the map opposite
+to an acyclic map is acyclic. -/
+theorem IsAcyclicMap.of_isHomotopyCartesian {E E' B B' : Type u} [TopologicalSpace E]
+    [TopologicalSpace E'] [TopologicalSpace B] [TopologicalSpace B'] {p : C(E, B)} {p' : C(E', B')}
+    {α : C(E', E)} {h : C(B', B)} {hcomm : p.comp α = h.comp p'}
+    (hc : TauCeti.IsHomotopyCartesian hcomm) (hp : p.IsAcyclicMap) : p'.IsAcyclicMap := fun b ↦
+  -- The homotopy fibre of `p'` over `b` is weakly equivalent to that of `p` over `h b`.
+  ((TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber hcomm).1 hc b).isAcyclicSpace_iff.2
+    (hp (h b))
+
+/-- **Homotopy base change along a map meeting every path component preserves and reflects
+acyclicity.** -/
+theorem isAcyclicMap_iff_of_isHomotopyCartesian {E E' B B' : Type u} [TopologicalSpace E]
+    [TopologicalSpace E'] [TopologicalSpace B] [TopologicalSpace B'] {p : C(E, B)} {p' : C(E', B')}
+    {α : C(E', E)} {h : C(B', B)} {hcomm : p.comp α = h.comp p'}
+    (hc : TauCeti.IsHomotopyCartesian hcomm) (hh : ∀ b, ∃ b', Joined (h b') b) :
+    p'.IsAcyclicMap ↔ p.IsAcyclicMap := by
+  refine ⟨fun hp' b ↦ ?_, .of_isHomotopyCartesian hc⟩
+  obtain ⟨b', ⟨ω⟩⟩ := hh b
+  exact (MappingPathFiber.isWeakHomotopyEquivalence_transport p ω).isAcyclicSpace_iff.1
+    (((TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber hcomm).1 hc b').isAcyclicSpace_iff.1
+      (hp' b'))
 
 end ContinuousMap

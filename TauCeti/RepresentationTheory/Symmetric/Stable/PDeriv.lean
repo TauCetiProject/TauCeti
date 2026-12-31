@@ -80,9 +80,7 @@ theorem pderiv_specialization {d N : ℕ} {x : SymmetricFunction R}
     obtain ⟨q, rfl⟩ := esymmAlgHom_surjective R x
     induction q using MvPolynomial.induction_on with
     | C a =>
-      have h1 (r : ℕ) : skew R (psumOrZero R r) 1 = 0 := by
-        simpa using skew_psumOrZero_apply_mul r (1 : SymmetricFunction R) 1
-      exact .of_forall fun M => by simp [Algebra.algebraMap_eq_smul_one, h1]
+      exact .of_forall fun M => by simp [Algebra.algebraMap_eq_smul_one]
     | add p q hp hq =>
       filter_upwards [hp, hq] with M hp hq
       simp only [map_add, hp, hq, mul_add, sum_add_distrib]

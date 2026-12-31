@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import Mathlib.Data.Finset.Fin
 import TauCeti.Combinatorics.Enumerative.GaleRyser
 import TauCeti.Combinatorics.Enumerative.MarginMatrix
@@ -83,9 +83,7 @@ private theorem sum_take_sort_parts_eq_sum_card {r : ℕ} {ν : n.Partition}
     {A : Fin r → Fin ν.parts.card → Bool}
     (hcol : ∀ j, #{i | A i j} = (YoungDiagram.ofPartition ν).rowLen j) (k : ℕ) :
     ((ν.parts.sort (· ≥ ·)).take k).sum = ∑ i, #{j : Fin ν.parts.card | (j : ℕ) < k ∧ A i j} := by
-  rw [← YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-    YoungDiagram.sum_take_rowLens_eq_card_filter_fst,
-    ← YoungDiagram.sum_range_rowLen_eq_card_filter_fst]
+  rw [← YoungDiagram.rowLens_ofPartition_eq_sort_parts, YoungDiagram.sum_take_rowLens]
   -- Only the rows of the diagram contribute, and these are the columns of the matrix.
   have hrange : ∑ j ∈ range k, (YoungDiagram.ofPartition ν).rowLen j =
       ∑ j : Fin ν.parts.card, if (j : ℕ) < k then #{i | A i j} else 0 := by

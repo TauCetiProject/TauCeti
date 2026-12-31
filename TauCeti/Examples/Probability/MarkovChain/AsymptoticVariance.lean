@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.Probability.MarkovChain.Primitive
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -52,10 +53,11 @@ def third : unitInterval := ⟨1 / 3, by norm_num, by norm_num⟩
 /-- The value of `third`. -/
 theorem coe_third : (third : ℝ) = 1 / 3 := (rfl)
 
--- With `f` the indicator of `false`, the asymptotic variance is
--- `a b (2 - a - b) / (a + b) ^ 3 = (1/6) (7/6) / (5/6) ^ 3 = 42/125`.
-example : (twoStateChain third half).asymptoticVariance (twoStateEquilibrium third half)
-    (fun x => bif x then 0 else 1) = 42 / 125 := by
+/-- For switching probabilities `1/3` and `1/2`, the asymptotic variance of the indicator of
+`false` is `42/125`. -/
+theorem twoStateChain_third_half_asymptoticVariance :
+    (twoStateChain third half).asymptoticVariance (twoStateEquilibrium third half)
+      (fun x => bif x then 0 else 1) = 42 / 125 := by
   rw [twoStateChain_asymptoticVariance, coe_third, coe_half]
   norm_num
 
@@ -183,6 +185,16 @@ example : periodicChain.transitionMatrix *ᵥ ![1, 1, -1, -1] = -![1, 1, -1, -1]
   funext i
   fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, periodicMatrix] <;> norm_num
 
+/-- The chain of period two on four states is irreducible. -/
+instance : Kernel.IsIrreducible Measure.count periodicChain := by
+  -- Two states of the same half are joined in two steps, two states of different halves in one.
+  refine Kernel.isIrreducible_count_iff_forall_reaches.2 fun i j ↦ (Kernel.reaches_def i j).2
+    ⟨if (i < 2 ↔ j < 2) then 2 else 1, ?_⟩
+  rw [← Kernel.transitionMatrix_pow_apply_pos_iff]
+  fin_cases i <;> fin_cases j <;>
+    simp [pow_two, Matrix.mul_apply, Fin.sum_univ_four, periodicMatrix] <;>
+    norm_num
+
 /-- Although the chain is periodic, the matrix `1 - P + Π` is invertible. -/
 theorem isUnit_one_sub_transitionMatrix_periodicChain_add_stationaryMatrix :
     IsUnit (1 - periodicChain.transitionMatrix + periodicStationary.stationaryMatrix) := by
@@ -191,12 +203,13 @@ theorem isUnit_one_sub_transitionMatrix_periodicChain_add_stationaryMatrix :
     Matrix.one_apply, Fin.succAbove]
   norm_num
 
--- For `f = (1, -2, 1/2, 3)`, with `E_π f = 44/109`, the function
--- `g = (0, -375/109, -177/109, -17/109)` solves the Poisson equation, and the asymptotic variance
--- is `7552899/5180116 ≈ 1.458`.
-example : periodicChain.asymptoticVariance periodicStationary ![1, -2, 1 / 2, 3] =
+/-- The asymptotic variance of `f = (1, -2, 1/2, 3)` for the chain of period two is
+`7552899/5180116`, which lies between `1.458` and `1.459`. -/
+theorem periodicChain_asymptoticVariance :
+    periodicChain.asymptoticVariance periodicStationary ![1, -2, 1 / 2, 3] =
       7552899 / 5180116 ∧
     7552899 / 5180116 ∈ Set.Ioo (1.458 : ℝ) 1.459 := by
+  -- `E_π f = 44/109`, and `g = (0, -375/109, -177/109, -17/109)` solves the Poisson equation.
   have hg : ![0, -375 / 109, -177 / 109, -17 / 109] -
         periodicChain.transitionMatrix *ᵥ ![0, -375 / 109, -177 / 109, -17 / 109] =
       ![1, -2, 1 / 2, 3] - fun _ => ∫ x, ![(1 : ℝ), -2, 1 / 2, 3] x ∂periodicStationary := by

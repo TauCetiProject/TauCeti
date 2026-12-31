@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.BaseChange
+public import TauCeti.RingTheory.Grassmannian.BaseChange
 public import TauCeti.RingTheory.Grassmannian.ClosedCondition
 
 import TauCeti.Algebra.Bialgebra.BaseChange
@@ -25,8 +26,11 @@ a two-sided Hopf ideal is a closed condition on the Grassmannian: there is an id
 `N.hopfIdealLocus` of `A` such that, for every `R`-algebra map `f : A → B`, the base change of `N`
 to `B` is a two-sided Hopf ideal of `B ⊗[R] H` exactly when `f` kills `N.hopfIdealLocus`
 (`Module.Grassmannian.hopfIdealLocus_le_ker_iff`). The formation of the ideal commutes with base
-change (`Module.Grassmannian.hopfIdealLocus_map`). This is the input for cutting out, inside the
-Grassmannian scheme, the closed subscheme which parametrises the subgroup schemes of rank `k`.
+change (`Module.Grassmannian.hopfIdealLocus_map`). A point over `R` whose kernel is a two-sided Hopf
+ideal of `H`, extended to `A`, lies on the locus
+(`Module.Grassmannian.hopfIdealLocus_grassmannianCongr_baseChange_eq_bot`). This is the input for
+cutting out, inside the Grassmannian scheme, the closed subscheme which parametrises the subgroup
+schemes of rank `k`.
 
 The ideal is the sum of five contents, one for each condition. Write `π : A ⊗[R] H → Q` for the
 quotient by `N`. The image of `N` under the counit, under `π ∘ S` for the antipode `S`, under
@@ -56,6 +60,8 @@ antipode commute with base change (`LinearMap.counit_rTensor` and
 * `IsBaseChange.hopfIdealLocus_grassmannianEquiv`: more generally, for a base change `H → H'`
   along `R → R'` whose extension `R' ⊗[R] H ≃ H'` is an isomorphism of bialgebras, the ideal is
   unchanged when a point of the Grassmannian of `H'` is read as a point of the Grassmannian of `H`.
+* `IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv`: the same for a base change
+  `M → M'` of modules identified with such Hopf algebras `H` and `H'`.
 * `Module.Grassmannian.hopfIdealLocus_fg`: for `H` finite over `R`, the ideal `N.hopfIdealLocus` is
   finitely generated.
 
@@ -362,6 +368,37 @@ theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianEquiv (φ : R' ⊗[R] H �
 
 end IsBaseChange
 
+section IsBaseChangeCongr
+
+variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {k : ℕ} {A : Type w}
+  [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {H H' : Type*} [Ring H]
+  [HopfAlgebra R H] [Ring H'] [HopfAlgebra R' H'] {M M' : Type*} [AddCommGroup M] [Module R M]
+  [AddCommGroup M'] [Module R' M'] [Module R M'] [IsScalarTower R R' M'] {j : M →ₗ[R] M'}
+  (hj : IsBaseChange R' j)
+
+/-- **The locus of Hopf ideals along a base change of modules carrying Hopf algebra structures.**
+Let `j : M → M'` be a base change along `R → R'`, and let `e : M ≃ H` and `e' : M' ≃ H'` identify
+`M` and `M'` with Hopf algebras over `R` and `R'`, such that `j`, read through `e` and `e'`, extends
+to an isomorphism of bialgebras `φ : R' ⊗[R] H ≃ H'`. For a point `N` of the Grassmannian of `M'`
+over an `R'`-algebra `A`, the ideal cutting out the Hopf ideals is the same for `N`, read through
+`e'`, and for its image in `G(k, A ⊗[R] M; A)` under `IsBaseChange.grassmannianEquiv`, read through
+`e`. -/
+theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv (e : M ≃ₗ[R] H)
+    (e' : M' ≃ₗ[R'] H') (φ : R' ⊗[R] H ≃ₐc[R'] H') (hφ : ∀ m, φ (1 ⊗ₜ e m) = e' (j m))
+    (N : G(k, A ⊗[R'] M'; A)) :
+    ((e.baseChange R A M H).grassmannianCongr (hj.grassmannianEquiv A N)).hopfIdealLocus =
+      ((e'.baseChange R' A M' H').grassmannianCongr N).hopfIdealLocus := by
+  -- `H'` is an `R`-module through `R → R'`, and `g = φ (1 ⊗ₜ -)` exhibits it as the base change
+  -- of `H`
+  let _ : Module R H' := Module.compHom _ (algebraMap R R')
+  have _ : IsScalarTower R R' H' := .of_algebraMap_smul fun _ _ ↦ rfl
+  let g : H →ₗ[R] H' := (φ.toLinearMap.restrictScalars R) ∘ₗ TensorProduct.mk _ _ _ 1
+  have hg : IsBaseChange R' g := IsBaseChange.of_equiv φ.toLinearEquiv fun _ ↦ rfl
+  rw [hj.grassmannianCongr_grassmannianEquiv hg e e' (fun m ↦ by simp [g, hφ]) N,
+    hg.hopfIdealLocus_grassmannianEquiv φ fun _ ↦ rfl]
+
+end IsBaseChangeCongr
+
 section BaseChangeEquiv
 
 variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {k : ℕ} {A : Type w}
@@ -404,5 +441,30 @@ theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R
     hf.hopfIdealLocus_grassmannianEquiv φ (fun h ↦ by simp [φ, -BialgEquiv.symm_toCoalgEquiv]) N
 
 end Congr
+
+section BaseChangeHopfIdeal
+
+variable {R : Type u} [CommRing R] {k : ℕ} {M : Type v} [AddCommGroup M] [Module R M]
+  {H : Type*} [Ring H] [HopfAlgebra R H] (A : Type u) [CommRing A] [Algebra R A]
+
+/-- Let `e : M ≃ₗ[R] H` identify `M` with a Hopf algebra `H` over `R`, and let `P` be a point of
+`G(k, M; R)` whose kernel is carried by `e` onto a two-sided Hopf ideal `J` of `H`. Then extending
+scalars of `P` to `A` and transporting it along `A ⊗[R] e` gives a point of `G(k, A ⊗[R] H; A)` on
+the Hopf-ideal locus. -/
+theorem hopfIdealLocus_grassmannianCongr_baseChange_eq_bot (P : G(k, M; R)) (e : M ≃ₗ[R] H)
+    (J : Ideal H) [J.IsTwoSided] [J.IsHopfIdeal R]
+    (hJ : J.restrictScalars R = P.toSubmodule.map e.toLinearMap) :
+    ((e.baseChange R A M H).grassmannianCongr (P.baseChange A)).hopfIdealLocus = ⊥ := by
+  -- the point is the base change along `R → A` of the transported point over `R`
+  rw [grassmannianCongr_baseChange, ← map_baseChange (Algebra.ofId R A)]
+  refine hopfIdealLocus_map_eq_bot ?_ _
+  -- over `R`, the bialgebra isomorphism `R ⊗[R] H ≃ H` carries its kernel onto `J`
+  refine (hopfIdealLocus_eq_bot_iff _).2
+    ((Bialgebra.TensorProduct.lid R H).exists_isHopfIdeal_map_iff.1 ⟨J, ?_, ‹_›, ‹_›⟩)
+  rw [Bialgebra.TensorProduct.lid_toAlgEquiv, ← AlgEquiv.toLinearEquiv_toLinearMap,
+    Algebra.TensorProduct.lid_toLinearEquiv, ← LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    grassmannianCongr_lid_baseChange, LinearEquiv.toSubmodule_grassmannianCongr_apply, hJ]
+
+end BaseChangeHopfIdeal
 
 end Module.Grassmannian

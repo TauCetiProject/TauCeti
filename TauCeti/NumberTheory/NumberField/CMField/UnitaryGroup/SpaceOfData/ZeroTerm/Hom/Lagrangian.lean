@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Action
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Stages
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 
 /-!
@@ -47,6 +48,8 @@ probability measure.
   same Lagrangian have the same value at `0`.
 * `Matrix.IsLagrangian.zeroTerm_eq_mixedValue_zero`: the zero term along `L` is the value at `0`
   of every complete splitting whose Lagrangian is `L`.
+* `Matrix.IsLagrangian.zeroTerm_dataHeisenbergRep`: the zero term along `L` is invariant under
+  `ϱ(Z ξᴴ J x)` when the columns of the rational matrix `ξ` lie in `L`.
 * `TauCeti.IsotropicSplitting.zeroTerm_lagrangianEquiv`: for a splitting `D` of `V` over a space
   `V₀`, a form `θ` invariant under the rational vectors of `Hom(V, T)`, a theta functional `θ₀`
   for the rational vectors of `Hom(V₀, T)` and right-invariant probability measures, the zero term
@@ -60,6 +63,9 @@ probability measure.
 * `Matrix.IsLagrangian.zeroTerm_smul_pairWeilRep`: for a form `θ` invariant under the rational
   vectors of `Hom(V, T)`, the zero term along `γ L` at `ω_{a,b}(γ, 1) f` is the zero term along
   `L` at `f`.
+* `Matrix.CompleteSplitting.hasSum_mixedValue`: for values `f[X]` taken with an invariant
+  probability measure on the adelic quotient, `θ(f)` is the sum of the values `f[x_T⁻¹ ξ]` over the
+  rational matrices `ξ`, with `x_T` the adelic frame of `T`.
 
 ## Provenance
 
@@ -75,6 +81,11 @@ archimedean and finite components.
 The zero terms along moved Lagrangians are adapted from `New.SiegelWeil.zeroTerm_isometrySplitting`
 and `New.SiegelWeil.zeroTerm_lagrangian_isometrySplitting_comp` in the same file. There the core is
 the standard space; here it is any framed hermitian space and the form on its maps is a parameter.
+
+`Matrix.CompleteSplitting.hasSum_mixedValue` is a step of
+`New.SiegelWeil.siegel_weil_one_vector` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from grh-lean.
 -/
 
 public section
@@ -120,6 +131,26 @@ theorem mixedValue_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p �
   rw [mixedValue_def, mixedValue_def, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, IsotropicSplitting.homSlice_apply,
     IsotropicSplitting.homSlice_zero, IsotropicSplitting.copy_kCoord]
+
+variable {θ} in
+/-- **The theta functional is the sum of the values at the rational matrices**:
+`θ(f) = ∑_{ξ ∈ E^{n′ × p}} f[x_T⁻¹ ξ]`, with `x_T` the adelic frame of `T`, where the values
+`f[X]` are taken with a right-invariant probability measure `μ` on the adelic quotient
+`𝔸^{n′ × p} / E^{n′ × p}`. For the standard definite space `x_T = 1`. -/
+theorem hasSum_mixedValue [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+    {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (f : W.spaceOfData (pairSigns s' s)) :
+    HasSum (fun ξ : Matrix n' p E ↦ P.mixedValue T W μ θ
+      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f) (θ f) := by
+  let ν₀ : Measure (((n' × Empty → InfiniteAdeleRing E) × (n' × Empty → 𝔸ᶠ[E])) ⧸
+    ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
+      Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure ν₀ := Measure.isProbabilityMeasure_addHaarMeasure_top
+  simpa only [mixedValue_def, ContinuousLinearMap.comp_apply] using
+    (P.copy rfl gram_standard).hasSum_apply_homSlice T W μ hθ h₄ h₇
+      (isThetaFunctional_evalCLM_zero ν₀) f
 
 variable [IsFiniteMeasure μ] {θ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
 
@@ -204,6 +235,35 @@ theorem zeroTerm_eq_mixedValue_zero (hθ : IsLatticeInvariant (V.hom T).rational
     ⟨Measure.addHaarMeasure_self⟩
   exact CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq T W _ _ hθ P
     (by rw [lagrangian_chosenSplitting, hP]) μ'
+
+variable {θ} in
+/-- **The zero term along `L` is invariant along `L`.** Let `θ` be invariant under the rational
+vectors of `Hom(V, T)` and let the columns of a rational `n × q` matrix `ξ` lie in the Lagrangian
+`L` of `V`. Then the zero term of `θ` along `L` is invariant under the Heisenberg operator
+`ϱ(Z ξᴴ J x)` of the adelic map `Z ξᴴ J x`, for any adelic `n′ × q` matrix `Z`. -/
+theorem zeroTerm_dataHeisenbergRep (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+    {q : Type*} [Fintype q] {ξ : Matrix n q E} (hξ : ∀ j, (fun i ↦ ξ i j) ∈ L)
+    (Z : Matrix n' q (InfiniteAdeleRing E) × Matrix n' q 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    hL.zeroTerm T W θ (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
+          (Z.1 * ((ξᴴ * V.gram).map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
+            Z.2 * ((ξᴴ * V.gram).map (algebraMap E _) * (V.frame.2 : Matrix n n _)))) f) =
+      hL.zeroTerm T W θ f := by
+  set P := hL.chosenSplitting V.isHermitian_gram V.isUnit_gram
+  have hP : P.lagrangian = L := hL.lagrangian_chosenSplitting _ _
+  -- The columns of `ξ` are combinations `K C` of the columns of the frame `K` of `P`.
+  obtain ⟨C, hKC⟩ := exists_mul_eq_of_range_le (L := P.k) (L' := ξ) fun j ↦ by
+    rw [← CompleteSplitting.lagrangian_def, hP]; exact hξ j
+  -- The map `Z ξᴴ J x` is the vector `x⁻¹ k b` of the induced splitting at `Z Cᴴ`.
+  have hvec := (P.copy rfl gram_standard).homSource_kVec T
+    (Z.1 * Cᴴ.map (algebraMap E _), Z.2 * Cᴴ.map (algebraMap E _))
+  rw [← hKC]
+  simp only [IsotropicSplitting.lCoord_def, IsotropicSplitting.copy_k, conjTranspose_mul,
+    Matrix.map_mul, Matrix.mul_assoc] at hvec ⊢
+  rw [hL.zeroTerm_def, CompleteSplitting.mixedValue_zero_apply T W _ _ hθ,
+    CompleteSplitting.mixedValue_zero_apply T W _ _ hθ, ← IsotropicSplitting.kMean_apply _ W _ hθ,
+    ← IsotropicSplitting.kMean_apply _ W _ hθ, ← hvec,
+    IsotropicSplitting.kMean_dataHeisenbergRep_kVec]
 
 end Matrix.IsLagrangian
 

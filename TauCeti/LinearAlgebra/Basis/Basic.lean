@@ -47,6 +47,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the `i`-th coordinate of `∑ j ∈ S, f j • b j`
   is `f i` if `i ∈ S` or `f i = 0`.
+* `Module.Basis.repr_sum_nsmul_self_apply`: the coordinates of `∑ j, m j • b j` for natural `m j`
+  are the `m j`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
 * `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
@@ -63,6 +65,7 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
+* `Module.Basis.coord_reindex`: the coordinate functionals of a reindexed basis.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
   Kronecker-delta coordinates at indices `j l` is linearly independent.
 * `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: let `b` be a basis indexed by `s` and `t` a
@@ -89,6 +92,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   values on a finite integer basis, weighted by the coordinates.
 * `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis of an abelian group generates it
   as an additive group.
+* `Module.Basis.subgroupClosure_range_toMul_eq_top`: a `ℤ`-basis of `Additive G`, for a commutative
+  group `G`, generates `G`.
 * `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
   on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
@@ -209,6 +214,12 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : �
   · rfl
   · exact (hf hi).symm
 
+/-- The coordinates of a linear combination of the vectors of a finite basis with natural
+coefficients are these coefficients. -/
+theorem repr_sum_nsmul_self_apply [Fintype ι] (b : Basis ι R M) (m : ι → ℕ) (i : ι) :
+    b.repr (∑ j, m j • b j) i = m i := by
+  simpa only [Nat.cast_smul_eq_nsmul] using congrFun (b.repr_sum_self fun j ↦ (m j : R)) i
+
 /-- The coordinate of a finitely supported combination of scaled basis vectors is the
 corresponding coefficient times the scaling factor. -/
 theorem repr_finsuppSum_smul_apply (b : Basis ι R M) (c : ι →₀ R) (f : ι → R) (i : ι) :
@@ -275,6 +286,14 @@ theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι R).coord i = 
 theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
     (b.reindex e).reindex e' = b.reindex (e.trans e') :=
   Basis.eq_of_apply_eq fun _ ↦ by simp
+
+/-- The coordinate functional of a reindexed basis at `i` is the one of the basis at the preimage of
+`i`. -/
+@[simp]
+theorem coord_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) (i : κ) :
+    (b.reindex e).coord i = b.coord (e.symm i) := by
+  ext m
+  simp
 
 /-- A family `v : κ → M` whose `k`-th member has the Kronecker-delta coordinates
 `Finsupp.single k 1 l` at the indices `j l` is linearly independent. -/
@@ -406,6 +425,14 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
 theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
     AddSubgroup.closure (Set.range b) = ⊤ := by
   rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
+/-- A `ℤ`-basis of the additive form of a commutative group generates the group. -/
+@[simp]
+theorem subgroupClosure_range_toMul_eq_top {G : Type*} [CommGroup G]
+    (b : Basis ι ℤ (Additive G)) : Subgroup.closure (Set.range fun i ↦ (b i).toMul) = ⊤ := by
+  apply Subgroup.toAddSubgroup.injective
+  rw [Subgroup.toAddSubgroup_closure, map_top, ← b.addSubgroupClosure_range_eq_top,
+    Set.range_comp', Additive.toMul.injective.preimage_image]
 
 /-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
 The basis need not be finite. -/

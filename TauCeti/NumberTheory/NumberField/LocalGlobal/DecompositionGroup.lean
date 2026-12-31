@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 public import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
@@ -46,6 +48,8 @@ available in the `AdicCompletionExtension` scope.
 
 ## Main definitions
 
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv`: the ring isomorphism
+  `L_{σ⁻¹ • w} ≃+* L_w` extending `σ`, for any place `w` of `L` (no place of `K` is fixed).
 * `IsDedekindDomain.HeightOneSpectrum.completionCongr`: the isomorphism `L_w ≃ₐ[K_v] L_{w'}`
   induced by `σ` when `w' = σ • w`.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom`: the action of the decomposition group
@@ -86,6 +90,8 @@ available in the `AdicCompletionExtension` scope.
   group is trivial when `L` is generated over `K` by elements whose images in `L_w` come from
   `K_v`; for `L/K` Galois the local degree is then one
   (`IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_adjoin_eq_top`).
+* `AlgHom.stabilizer_eq_bot_of_algHom_adicCompletion`: if the normal
+  extension `L/K` embeds into `K_v` over `K`, then its decomposition groups above `v` are trivial.
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_stabilizer_eq_bot`,
   `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_bijective_of_stabilizer_eq_bot`, and
   `HeightOneSpectrum.adicCompletionIntegersExtension_surjective_of_stabilizer_eq_bot`: for `L/K`
@@ -94,6 +100,8 @@ available in the `AdicCompletionExtension` scope.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_surjective` and
   `IsDedekindDomain.HeightOneSpectrum.decompositionEquiv`: for `L/K` Galois the decomposition
   group of `w` is the Galois group of `L_w/K_v`.
+* `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective`: for
+  `L/K` Galois an automorphism of `L_w/K_v` is determined by its restriction to `L`.
 * `IsDedekindDomain.HeightOneSpectrum.isGalois_adicCompletion`: for `L/K` Galois the local
   extension `L_w/K_v` is Galois, and
   `IsDedekindDomain.HeightOneSpectrum.isAbelianGalois_adicCompletion`: for `L/K` abelian it is
@@ -163,6 +171,13 @@ theorem mem_stabilizer_asIdeal_iff_forall_valuation_eq {σ : L ≃ₐ[K] L}
       ∀ x, w.valuation L (σ x) = w.valuation L x := by
   rw [← stabilizer_eq_stabilizer_asIdeal, MulAction.mem_stabilizer_iff, eq_comm,
     eq_smul_iff_forall_valuation_eq]
+
+variable (K) in
+/-- The isomorphism `L_{σ⁻¹ • w} ≃+* L_w` of completions extending an automorphism `σ` of `L/K`. -/
+abbrev adicCompletionGaloisEquiv (σ : L ≃ₐ[K] L) (w : HeightOneSpectrum (𝒪 L)) :
+    (σ⁻¹ • w).adicCompletion L ≃+* w.adicCompletion L :=
+  adicCompletionCongr (σ⁻¹ • w) w σ.toRingEquiv
+    (valuation_apply_eq_of_asIdeal_eq_smul σ (by rw [asIdeal_smul, smul_inv_smul]))
 
 /-- An automorphism `σ` of `L/K` carries the normalised absolute value at `w` to the normalised
 absolute value at `w'` when `w' = σ • w`. -/
@@ -405,6 +420,19 @@ theorem stabilizer_eq_bot_of_adjoin_eq_top {s : Set L} (hs : IntermediateField.a
     ← IntermediateField.le_fixedField_iff_le_fixingSubgroup, IntermediateField.adjoin_le_iff]
   exact fun x hx τ ↦ apply_eq_self_of_algebraMap_mem_range τ (h x hx)
 
+/-- **An extension that embeds into `K_v` splits completely at `v`.** If the normal extension `L/K`
+has a `K`-embedding `L → K_v`, then the decomposition group of every place `w` of `L` above `v` is
+trivial. -/
+theorem _root_.AlgHom.stabilizer_eq_bot_of_algHom_adicCompletion [Normal K L]
+    (j : L →ₐ[K] v.adicCompletion K) :
+    MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥ := by
+  -- The embeddings of `L` into `L_w` through `K_v` and through `L` differ by an automorphism.
+  obtain ⟨h, hh⟩ :=
+    ((IsScalarTower.toAlgHom K (v.adicCompletion K) (w.adicCompletion L)).comp
+      j).exists_comp_eq_of_normal (IsScalarTower.toAlgHom K L (w.adicCompletion L))
+  exact stabilizer_eq_bot_of_adjoin_eq_top (v := v) (IntermediateField.adjoin_univ K L)
+    fun x _ ↦ ⟨j (h x), DFunLike.congr_fun hh x⟩
+
 /-! ### The decomposition group is the local Galois group -/
 
 section IsGalois
@@ -504,6 +532,16 @@ def decompositionEquiv :
 
 @[simp]
 theorem coe_decompositionEquiv : ⇑(decompositionEquiv v w) = decompositionHom v w := (rfl)
+
+/-- **An automorphism of `L_w/K_v` is determined by its restriction to `L`.** -/
+theorem restrictNormalHom_comp_restrictScalarsHom_injective :
+    Function.Injective ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) :
+      (w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L) →* (L ≃ₐ[K] L)) := by
+  intro σ σ' h
+  obtain ⟨g, rfl⟩ := decompositionHom_surjective v w σ
+  obtain ⟨g', rfl⟩ := decompositionHom_surjective v w σ'
+  simp only [restrictNormalHom_restrictScalarsHom_decompositionHom] at h
+  rw [Subtype.ext h]
 
 /-- **A completion of a Galois extension is Galois.** For `L/K` Galois the local extension
 `L_w/K_v` at a finite place `w` of `L` is a Galois extension. -/

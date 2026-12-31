@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Order.Filter.Cofinite
 
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -57,6 +58,20 @@ when the support is infinite.
 * `TauCeti.finprod_sum_type`: `∏ᶠ v : α ⊕ β, f v = (∏ᶠ a, f (.inl a)) * ∏ᶠ b, f (.inr b)`.
 * `TauCeti.finprod_eq_prod_mul_finprod_compl`: a finitely supported product splits at a finset as
   the product over the finset times the product over its complement.
+* `TauCeti.finprod_mem_mul_finprod_mem_compl` and `TauCeti.finsum_mem_add_finsum_mem_compl`: a
+  finitely supported product splits into the products over a set and over its complement.
+* `TauCeti.finprod_mem_le_finprod_mem_of_subset` and
+  `TauCeti.finsum_mem_le_finsum_mem_of_subset`: a product over a set does not decrease when the set
+  grows by factors at least `1`, if only finitely many factors on the larger set differ from `1`,
+  and likewise for sums with nonnegative terms.
+* `TauCeti.finprod_mem_union_le` and `TauCeti.finsum_mem_union_le`: a product over a union of two
+  sets is at most the product of the two products if the common factors are at least `1` and only
+  finitely many factors on each set differ from `1`, and likewise for sums with nonnegative common
+  terms.
+* `TauCeti.inter_nonempty_of_finprod_lt_mul` and `TauCeti.inter_nonempty_of_finsum_lt_add`: for a
+  finitely supported family whose factors outside two sets are at least `1`, the sets meet if the
+  product of the products over them exceeds the product over everything, and likewise for sums with
+  nonnegative terms outside the sets.
 * `TauCeti.exists_ne_one_of_finprod_ne_one`, `TauCeti.exists_ne_zero_of_finsum_ne_zero`: a
   product that is not `1` has a factor that is not `1`, and likewise for sums.
 * `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective`: reindex
@@ -75,6 +90,9 @@ when the support is infinite.
   with product `1` preserves a product, without any finiteness assumption on the other factor.
 * `TauCeti.finprod_mem_Ioo_eq_mul` and `TauCeti.finsum_mem_Ioo_eq_add`: a product over an open
   interval splits at an interior point, when only finitely many factors differ from `1`.
+* `Set.BijOn.exists_eqOn_and_finprod_mem_union_eq` and
+  `Set.BijOn.exists_eqOn_and_finsum_mem_union_eq`: extend a function from a finite set to a disjoint
+  one with prescribed values along a bijection, multiplying (adding) the products (sums).
 * `TauCeti.finprod_comm`: the two iterated products of a family of two variables agree when the
   family has finite multiplicative support jointly in both variables.
 * `TauCeti.finprod_mem_eq_prod_filter_of_mulSupport_subset`: a product over `s` of a family
@@ -92,8 +110,9 @@ when the support is infinite.
   telescoping product `∏ᶠ i : ℕ, f i / f (i + 1)` is `f 0`, and likewise for sums.
   `TauCeti.finprod_div_add_one_prod` and `TauCeti.finsum_sub_add_one_prod` telescope a family
   indexed by `S × ℕ` along each ray `{i} × ℕ`.
-* `TauCeti.finprod_zpow_negOnePow_add_one`: `∏ᶠ j, f (j + 1) ^ (-1) ^ j` is the inverse of
-  `∏ᶠ j, f j ^ (-1) ^ j`.
+* `TauCeti.finprod_zpow_negOnePow_add_one` and `TauCeti.finsum_negOnePow_smul_add_one`:
+  `∏ᶠ j, f (j + 1) ^ (-1) ^ j` is the inverse of `∏ᶠ j, f j ^ (-1) ^ j`, and
+  `∑ᶠ j, (-1) ^ j • f (j + 1)` is the negative of `∑ᶠ j, (-1) ^ j • f j`.
 * `TauCeti.finprod_mul_mul_add_one_zpow_negOnePow`: multiplying each factor `f j` of
   `∏ᶠ j, f j ^ (-1) ^ j` by `δ (j + 1) * δ j`, for a finitely supported family `δ` of nonzero
   elements, does not change the product.
@@ -134,6 +153,11 @@ when the support is infinite.
   set `s` factors through the multiset `hs.toFinset.val.map f`.
 * `Set.Finite.finsum_mem_insert_sdiff_singleton_add`: exchanging one element of a finite set
   changes its sum by the difference of the exchanged weights, expressed without subtraction.
+* `Set.Finite.finprod_mem_image_eq_of_card_fiber_pow` and
+  `Set.Finite.finsum_mem_image_eq_of_card_fiber_nsmul`: if `F (ψ t)` is `H t` raised to, or
+  multiplied by, the size of the fibre of `ψ` through `t` in a finite set `s`, then `F` has the same
+  product or sum over `ψ '' s` as `H` over `s`, with values in a commutative monoid with unique
+  roots or unique division.
 * `Set.Finite.finsum_mem_image_eq_zero_of_fibers`: if the fibres of `ψ` in a finite set `S` all
   have the same number of elements and `F ∘ ψ` has sum zero over `S`, then `F` has sum zero over
   `ψ '' S`, with values in a commutative monoid with unique division.
@@ -215,6 +239,56 @@ theorem finprod_eq_prod_mul_finprod_compl {ι : Type*} {f : ι → M} (hf : HasF
     finprod_sum_type (fun j ↦ f (Equiv.sumCompl (fun i ↦ i ∈ T) j)) (Set.toFinite _)
       (hf.preimage Subtype.val_injective.injOn), finprod_eq_prod_of_fintype]
   simp
+
+/-- A finitely supported product splits at a set `s` as the product over `s` times the product over
+the complement of `s`. See `finprod_eq_prod_mul_finprod_compl` for a finset. -/
+@[to_additive /-- A finitely supported sum splits at a set `s` as the sum over `s` plus the sum over
+the complement of `s`. See `finsum_eq_sum_add_finsum_compl` for a finset. -/]
+theorem finprod_mem_mul_finprod_mem_compl {f : α → M} (hf : HasFiniteMulSupport f) (s : Set α) :
+    (∏ᶠ a ∈ s, f a) * ∏ᶠ a ∈ sᶜ, f a = ∏ᶠ a, f a := by
+  rw [compl_eq_univ_sdiff, finprod_mem_mul_sdiff' (subset_univ s) (hf.inter_of_right _),
+    finprod_mem_univ]
+
+section Ordered
+
+variable [Preorder M] [IsOrderedMonoid M] {g : α → M} {s t : Set α}
+
+/-- Enlarging a set by elements whose factors are at least `1` does not decrease the product over
+it, if only finitely many factors on the larger set differ from `1`. -/
+@[to_additive /-- Enlarging a set by elements whose terms are nonnegative does not decrease the sum
+over it, if only finitely many terms on the larger set are nonzero. -/]
+theorem finprod_mem_le_finprod_mem_of_subset (hst : s ⊆ t) (ht : (t ∩ mulSupport g).Finite)
+    (hg : ∀ a ∈ t \ s, 1 ≤ g a) : ∏ᶠ a ∈ s, g a ≤ ∏ᶠ a ∈ t, g a := by
+  rw [← finprod_mem_mul_sdiff' hst ht]
+  exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+/-- The product over a union of two sets is at most the product of the products over the sets if
+the factors on the intersection are at least `1` and only finitely many factors on each set differ
+from `1`. -/
+@[to_additive /-- The sum over a union of two sets is at most the sum of the sums over the sets if
+the terms on the intersection are nonnegative and only finitely many terms on each set are
+nonzero. -/]
+theorem finprod_mem_union_le (hs : (s ∩ mulSupport g).Finite) (ht : (t ∩ mulSupport g).Finite)
+    (hg : ∀ a ∈ s ∩ t, 1 ≤ g a) :
+    ∏ᶠ a ∈ s ∪ t, g a ≤ (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a := by
+  rw [← finprod_mem_union_inter' hs ht]
+  exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+/-- A pigeonhole principle for finitely supported products: if the products over `s` and `t`
+multiply to more than the product over everything, and the factors outside `s ∪ t` are at least
+`1`, then `s` and `t` have a common element. -/
+@[to_additive /-- A pigeonhole principle for finitely supported sums: if the sums over `s` and `t`
+add up to more than the sum over everything, and the terms outside `s ∪ t` are nonnegative, then
+`s` and `t` have a common element. -/]
+theorem inter_nonempty_of_finprod_lt_mul (hf : HasFiniteMulSupport g) (hg : ∀ a ∉ s ∪ t, 1 ≤ g a)
+    (h : ∏ᶠ a, g a < (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a) : (s ∩ t).Nonempty := by
+  by_contra hst
+  rw [← finprod_mem_union' (disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp hst))
+    (hf.inter_of_right _) (hf.inter_of_right _),
+    ← finprod_mem_mul_finprod_mem_compl hf (s ∪ t)] at h
+  exact h.not_ge (le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a)))
+
+end Ordered
 
 /-- If a product is not `1`, then one of its factors is not `1`. This is the case `s = univ` of
 `exists_ne_one_of_finprod_mem_ne_one`. -/
@@ -421,6 +495,10 @@ theorem finprod_div_add_one_prod {S G : Type*} [CommGroup G] {f : S × ℕ → G
 /-- Shifting the index of an alternating product over `ℤ` by one inverts it: the factor `f (j + 1)`
 enters `∏ᶠ j, f (j + 1) ^ (-1) ^ j` with the exponent opposite to its exponent `(-1) ^ (j + 1)` in
 `∏ᶠ j, f j ^ (-1) ^ j`. No finiteness assumption is needed. -/
+@[to_additive finsum_negOnePow_smul_add_one /-- Shifting the index of an alternating sum over `ℤ`
+by one negates it: the summand `f (j + 1)` enters `∑ᶠ j, (-1) ^ j • f (j + 1)` with the sign
+opposite to its sign `(-1) ^ (j + 1)` in `∑ᶠ j, (-1) ^ j • f j`. No finiteness assumption is
+needed. -/]
 theorem finprod_zpow_negOnePow_add_one {G : Type*} [DivisionCommMonoid G] (f : ℤ → G) :
     ∏ᶠ j : ℤ, f (j + 1) ^ (j.negOnePow : ℤ) = (∏ᶠ j : ℤ, f j ^ (j.negOnePow : ℤ))⁻¹ := by
   rw [← finprod_inv_distrib,
@@ -736,6 +814,43 @@ theorem finprod_mem_comp_eq_multiset_prod_map {α β M : Type*} [CommMonoid M] {
   rw [finprod_mem_eq_finite_toFinset_prod _ hs, Finset.prod_eq_multiset_prod, Multiset.map_map]
   rfl
 
+/-- **Regrouping a product over an image.** Let `s` be finite. If, for every `t ∈ s`, the value
+`F (ψ t)` is `H t` raised to the number of elements of the fibre `{u ∈ s | ψ u = ψ t}`, then `F`
+has the same product over `ψ '' s` as `H` has over `s`. The fibres may have different sizes, and the
+values lie in a commutative monoid with unique roots.
+
+Adapted from `New.Variety.finsum_image_eq_zero_of_fibers` in
+`grh/src/Lib/General/Combinatorics.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+@[to_additive /-- **Regrouping a sum over an image.** Let `s` be finite. If, for every `t ∈ s`, the
+value `F (ψ t)` is `H t` multiplied by the number of elements of the fibre `{u ∈ s | ψ u = ψ t}`,
+then `F` has the same sum over `ψ '' s` as `H` has over `s`. The fibres may have different sizes,
+and the values lie in a commutative monoid with unique division.
+
+Adapted from `New.Variety.finsum_image_eq_zero_of_fibers` in
+`grh/src/Lib/General/Combinatorics.lean` of [grh-lean](https://github.com/lsernau/grh-lean) at
+revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/]
+theorem finprod_mem_image_eq_of_card_fiber_pow {α β M : Type*} [CommMonoid M] [HasUniqueRoots M]
+    {s : Set α} (hs : s.Finite) (ψ : α → β) {H : α → M} {F : β → M}
+    (hF : ∀ t ∈ s, H t ^ Nat.card {u ∈ s | ψ u = ψ t} = F (ψ t)) :
+    ∏ᶠ c ∈ ψ '' s, F c = ∏ᶠ t ∈ s, H t := by
+  classical
+  lift s to Finset α using hs
+  rw [← Finset.coe_image, finprod_mem_coe_finset, finprod_mem_coe_finset]
+  refine Finset.prod_image' H fun t ht ↦ ?_
+  have hcard : Nat.card {u ∈ (s : Set α) | ψ u = ψ t} = (s.filter fun u ↦ ψ u = ψ t).card := by
+    rw [← ncard_coe_finset, Finset.coe_filter, Nat.card_coe_set_eq]
+    simp only [Finset.mem_coe]
+  have hne : (s.filter fun u ↦ ψ u = ψ t).card ≠ 0 :=
+    Finset.card_ne_zero.2 ⟨t, Finset.mem_filter.2 ⟨ht, rfl⟩⟩
+  -- `H` is constant on the fibre, since its size cancels
+  have hconst : ∀ u ∈ s.filter (fun u ↦ ψ u = ψ t), H u = H t := fun u hu ↦ by
+    obtain ⟨hus, hut⟩ := Finset.mem_filter.1 hu
+    apply pow_left_injective hne
+    beta_reduce
+    rw [← hcard, hF t ht, ← hut, hF u hus]
+  rw [Finset.prod_eq_pow_card hconst, ← hcard, hF t ht]
+
 /-- **Sums over an image, grouped by fibres.** Let `S` be finite and let the fibres of `ψ` in `S`
 all have `n` elements. If `F ∘ ψ` has sum zero over `S`, then `F` has sum zero over `ψ '' S`: the
 first sum is `n` times the second, and `n ≠ 0` cancels in a monoid with unique division.
@@ -749,7 +864,6 @@ theorem finsum_mem_image_eq_zero_of_fibers {T C A : Type*} [AddCommMonoid A] [Ha
     {S : Set T} (hS : S.Finite) (ψ : T → C) {F : C → A} {n : ℕ}
     (h_card : ∀ t ∈ S, Nat.card {s ∈ S | ψ s = ψ t} = n) (h_sum : ∑ᶠ t ∈ S, F (ψ t) = 0) :
     ∑ᶠ c ∈ ψ '' S, F c = 0 := by
-  classical
   obtain rfl | ⟨t, ht⟩ := S.eq_empty_or_nonempty
   · rw [image_empty, finsum_mem_empty]
   have hn : n ≠ 0 := by
@@ -757,14 +871,9 @@ theorem finsum_mem_image_eq_zero_of_fibers {T C A : Type*} [AddCommMonoid A] [Ha
     exact h_card t ht ▸ Nat.card_ne_zero.2 ⟨⟨⟨t, ht, rfl⟩⟩, this⟩
   apply nsmul_right_injective hn
   beta_reduce
-  lift S to Finset T using hS
-  -- `n • F c` is the sum of `F ∘ ψ` over the fibre of `ψ` over `c`
-  rw [smul_zero, ← h_sum, ← Finset.coe_image, finsum_mem_coe_finset, finsum_mem_coe_finset,
-    ← Finset.sum_nsmul, Finset.sum_comp F ψ]
-  refine Finset.sum_congr rfl fun c hc ↦ ?_
-  obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hc
-  rw [← h_card t ht, Nat.card_coe_set_eq, ← ncard_coe_finset, Finset.coe_filter]
-  simp only [Finset.mem_coe]
+  rw [smul_zero, ← h_sum, ← hS.finsum_mem_image_eq_of_card_fiber_nsmul ψ
+    (F := fun c ↦ n • F c) fun t ht ↦ by rw [h_card t ht]]
+  exact smul_finsum_mem (hS.image ψ)
 
 end Set.Finite
 
@@ -794,6 +903,31 @@ theorem finprod_mem_const {α M : Type*} [CommMonoid M] (s : Set α) (c : M) :
   by_cases hc : c = 1
   · simp [hc]
   exact finprod_mem_eq_one_of_infinite <| by simpa [Function.mulSupport_const hc] using hs
+
+/-- **Extending a function to a further piece, with its product.** Let `r` be a bijection from `s`
+onto a finite set `t` disjoint from a finite set `u`. Given a function `f` and factors `g i` for
+`i ∈ s`, some function `f'` agrees with `f` on `u`, takes the value `g i` at `r i` for `i ∈ s`, and
+has over `u ∪ t` the product of `f` over `u` times the product of `g` over `s`. -/
+@[to_additive /-- **Extending a function to a further piece, with its sum.** Let `r` be a bijection
+from `s` onto a finite set `t` disjoint from a finite set `u`. Given a function `f` and terms `g i`
+for `i ∈ s`, some function `f'` agrees with `f` on `u`, takes the value `g i` at `r i` for `i ∈ s`,
+and has over `u ∪ t` the sum of `f` over `u` plus the sum of `g` over `s`. -/]
+theorem BijOn.exists_eqOn_and_finprod_mem_union_eq {ι α M : Type*} [CommMonoid M] {s : Set ι}
+    {t u : Set α} {r : ι → α} (hr : BijOn r s t) (hut : Disjoint u t) (hu : u.Finite)
+    (ht : t.Finite) (f : α → M) (g : ι → M) :
+    ∃ f' : α → M, EqOn f' f u ∧ (∀ i ∈ s, f' (r i) = g i) ∧
+      ∏ᶠ x ∈ u ∪ t, f' x = (∏ᶠ x ∈ u, f x) * ∏ᶠ i ∈ s, g i := by
+  classical
+  let f' : α → M := fun x ↦ if h : ∃ i ∈ s, r i = x then g h.choose else f x
+  have hu' : EqOn f' f u := fun x hx ↦ dite_eq_right fun ⟨_, hi, hix⟩ ↦
+    disjoint_left.1 hut hx (hix ▸ hr.mapsTo hi)
+  have hs (i : ι) (hi : i ∈ s) : f' (r i) = g i := by
+    have h : ∃ j ∈ s, r j = r i := ⟨i, hi, rfl⟩
+    exact (dite_eq_left h).trans
+      (congrArg g (hr.injOn h.choose_spec.1 hi h.choose_spec.2))
+  refine ⟨f', hu', hs, ?_⟩
+  rw [finprod_mem_union hut hu ht, finprod_mem_congr rfl hu',
+    ← finprod_mem_eq_of_bijOn r hr fun i hi ↦ (hs i hi).symm]
 
 end Set
 

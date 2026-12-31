@@ -45,6 +45,8 @@ finite type it defines morphisms of weakly finite type
   exactly when its underlying continuous map is spectral.
 * `TauCeti.AdicSpace.quasiCompact_iff_forall_mem_affinoidOpens`: quasi-compactness may be tested
   on the open affinoid subspaces of the target.
+* `TauCeti.AdicSpace.quasiCompact_of_isBasis_of_forall_exists`: quasi-compactness is local on
+  the target, tested on a basis of opens.
 * `TauCeti.AdicSpace.QuasiCompact.isMultiplicative`, `TauCeti.AdicSpace.QuasiCompact.respectsIso`:
   identities and isomorphisms are quasi-compact, and composites of quasi-compact morphisms are
   quasi-compact.
@@ -120,6 +122,25 @@ theorem quasiCompact_iff_forall_mem_affinoidOpens (f : X ⟶ Y) :
       (isBasis_affinoidOpens Y.property.isLocallyAffinoid) f.hom.base.hom.continuous <| by
         rintro _ ⟨V, hV, rfl⟩
         exact h V hV⟩
+
+/-- **Quasi-compactness is local on the target**: if `B` is a basis of opens of `Y` and every
+point of `Y` has an open neighbourhood `V` such that the preimage of every member of `B` lying in
+`V` is quasi-compact, then `f` is quasi-compact. The members of `B` lying in one of these
+neighbourhoods still form a basis, on which spectrality of `f` may be tested. -/
+theorem quasiCompact_of_isBasis_of_forall_exists {f : X ⟶ Y} {B : Set (Opens Y.obj)}
+    (hB : Opens.IsBasis B)
+    (h : ∀ y, ∃ V : Opens Y.obj, y ∈ V ∧ ∀ W ∈ B, W ≤ V → IsCompact (f.hom.base ⁻¹' W)) :
+    QuasiCompact f := by
+  choose V hyV hV using h
+  refine (quasiCompact_iff_isSpectralMap f).mpr <| isSpectralMap_of_isTopologicalBasis
+    (B := {W | ∃ W' ∈ B, ∃ y, (W' : Set Y.obj) = W ∧ W' ≤ V y})
+    (isTopologicalBasis_of_isOpen_of_nhds ?_ fun y u hy hu ↦ ?_) f.hom.base.hom.continuous ?_
+  · rintro _ ⟨W, -, -, rfl, -⟩
+    exact W.isOpen
+  · obtain ⟨W, hWB, hyW, hWu⟩ := Opens.isBasis_iff_nbhd.mp hB (U := ⟨u, hu⟩ ⊓ V y) ⟨hy, hyV y⟩
+    exact ⟨W, ⟨W, hWB, y, rfl, hWu.trans inf_le_right⟩, hyW, hWu.trans inf_le_left⟩
+  · rintro _ ⟨W, hWB, y, rfl, hWV⟩
+    exact hV y W hWB hWV
 
 /-- **Identities are quasi-compact and composites of quasi-compact morphisms are
 quasi-compact.** -/

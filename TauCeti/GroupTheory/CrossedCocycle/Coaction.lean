@@ -29,6 +29,8 @@ The gauge action is a left action. The right action which gives the coaction is
 
 ## Main results
 
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEquiv_id_apply`: the point of a
+  crossed cocycle on the coordinates of the universal crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.homEquiv_gaugeAction_act` and
   `TauCeti.crossedCocycleFunctor.gaugeAction_act_homEquiv_symm`: the action on points is
   `c · g = (ν g)⁻¹ • c`, for a crossed cocycle that is given by a point of `Spec A`, and for a point
@@ -36,6 +38,8 @@ The gauge action is a left action. The right action which gives the coaction is
 * `TauCeti.crossedCocycleFunctor.gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id`: the coaction
   classifies the gauge transform of the universal crossed cocycle by the inverse of the universal
   point.
+* `TauCeti.crossedCocycleFunctor.map_coactAlgHom_of_homEquiv_symm_eq_id`: the value of the
+  coaction on a value of the universal crossed cocycle.
 
 ## References
 
@@ -51,9 +55,40 @@ open CategoryTheory WithConv
 open Algebra.TensorProduct (includeLeft includeRight)
 open scoped TensorProduct
 
-universe u v w a
+universe u v w a b
 
 namespace TauCeti.crossedCocycleFunctor
+
+section Coordinates
+
+variable {k : Type u} [CommRing k] {H : Type a} [Semiring H] [_root_.HopfAlgebra k H]
+  {Δ : Type w} [Monoid Δ]
+  {ψ : ∀ R, Δ →* MulAut ((HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R)}
+  {hψ : ∀ ⦃R T : CommAlgCat.{b} k⦄ (g : R ⟶ T) (δ : Δ)
+    (n : (HopfAlgebra.pointsFunctor (R := k) (H := H)).obj R),
+    (HopfAlgebra.pointsFunctor (R := k) (H := H)).map g (ψ R δ n) =
+      ψ T δ ((HopfAlgebra.pointsFunctor (R := k) (H := H)).map g n)}
+  {D : CommAlgCat.{b} k}
+  (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H)) ψ
+    hψ).CorepresentableBy D)
+
+/-- The point of a crossed cocycle `c` with values in `R` sends the coordinate `x` of the universal
+crossed cocycle at `δ` to the coordinate `x` of `c δ`. -/
+@[simp]
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_hom_homEquiv_id_apply
+    {R : CommAlgCat.{b} k} (c : CrossedCocycle (ψ R)) (δ : Δ) (x : H) :
+    ((e.homEquiv (Y := R)).symm c).hom (WithConv.ofConv (A := H →ₐ[k] D)
+        (DFunLike.coe (F := CrossedCocycle (ψ D)) (e.homEquiv (𝟙 D)) δ) x) =
+      WithConv.ofConv (A := H →ₐ[k] R) (c δ) x := by
+  obtain ⟨p, rfl⟩ := (e.homEquiv (Y := R)).surjective c
+  rw [Equiv.symm_apply_apply]
+  refine (HopfAlgebra.pointsFunctor_map_apply_apply p _ x).symm.trans ?_
+  refine congrArg (fun y : WithConv (H →ₐ[k] R) ↦ y.ofConv x) ?_
+  have h := homEquiv_comp_apply _ ψ hψ e (𝟙 D) p δ
+  rw [Category.id_comp] at h
+  exact h.symm
+
+end Coordinates
 
 open ComoduleAlgebra
 
@@ -143,5 +178,31 @@ theorem gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id {c : CrossedCocycle ((φ 
   exact (congrArg (fun p : A ⟶ .of k (A ⊗[k] H) ↦
     (gaugeAction N φ hφ ν η e).act p.hom (toConv includeRight)) h).trans
       (gaugeAction_act_homEquiv_symm N φ hφ ν η e _ _)
+
+/-- Let `c` be the universal crossed cocycle and `g` the universal point of `Spec H`. The coaction
+moves the value `c δ` to `(ν g)⁻¹ * c δ * φ (η δ) (ν g)`. -/
+theorem map_coactAlgHom_of_homEquiv_symm_eq_id {c : CrossedCocycle ((φ A).comp η)}
+    (hc : (e.homEquiv (Y := A)).symm c = 𝟙 A) (δ : Δ) :
+    (N.map (CommAlgCat.ofHom (gaugeAction N φ hφ ν η e).coactAlgHom)).hom (c δ) =
+      ((ν.app (.of k (A ⊗[k] H))).hom (toConv includeRight))⁻¹ *
+        (N.map (CommAlgCat.ofHom (includeLeft : A →ₐ[k] A ⊗[k] H))).hom (c δ) *
+        φ (.of k (A ⊗[k] H)) (η δ) ((ν.app (.of k (A ⊗[k] H))).hom (toConv includeRight)) := by
+  let B : CommAlgCat.{a} k := .of k (A ⊗[k] H)
+  let h : N.obj B := (ν.app B).hom (toConv includeRight)
+  let α : A ⟶ B := CommAlgCat.ofHom (gaugeAction N φ hφ ν η e).coactAlgHom
+  let i : A ⟶ B := CommAlgCat.ofHom includeLeft
+  let d : CrossedCocycle ((φ B).comp η) :=
+    h⁻¹ • c.map (α' := (φ B).comp η) (N.map i).hom fun δ n ↦ hφ i (η δ) n
+  have hd : c.map (α' := (φ B).comp η) (N.map α).hom (fun δ n ↦ hφ α (η δ) n) = d := by
+    apply (e.homEquiv (Y := B)).symm.injective
+    refine (congrArg e.homEquiv.symm (crossedCocycleFunctor_map_eq_map N (fun R ↦ (φ R).comp η)
+      (fun _ _ f δ n ↦ hφ f (η δ) n) α c).symm).trans ?_
+    refine (e.homEquiv_symm_comp _ _).symm.trans ?_
+    rw [hc, Category.id_comp]
+    exact CommAlgCat.hom_ext (gaugeAction_coactAlgHom_of_homEquiv_symm_eq_id N φ hφ ν η e hc)
+  have h1 := congrArg (fun x : CrossedCocycle ((φ B).comp η) ↦ x δ) hd
+  simp only [d, CrossedCocycle.smul_apply, CrossedCocycle.map_apply, MonoidHom.comp_apply,
+    map_inv, inv_inv] at h1
+  exact h1
 
 end TauCeti.crossedCocycleFunctor

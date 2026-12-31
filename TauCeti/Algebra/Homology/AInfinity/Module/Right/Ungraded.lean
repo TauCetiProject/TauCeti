@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.DGAct
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
@@ -357,6 +358,20 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
 theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
   LinearMap.ext (Mm.act_zero_act_zero a b)
 
+/-- The zero structure: every operation vanishes. Relations with values in it, or on it, have no
+composite terms on that side. -/
+@[no_expose] noncomputable instance : Zero (UngradedAInfinityRightModule d M) where
+  zero :=
+    { act := 0
+      stasheff := fun n a m => by
+        cases n <;> simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
+          ungradedStasheffMul_succ_apply] }
+
+/-- The operations of the zero structure, as a family, are zero. -/
+@[simp]
+theorem zero_act : (0 : UngradedAInfinityRightModule d M).act = 0 :=
+  (rfl)
+
 /-! ### Submodules preserved by the operations -/
 
 section Restrict
@@ -482,31 +497,26 @@ theorem twistedDifferential_twistedDifferential_of_d_eq_zero_of_mul_self_eq_zero
   · rw [twistedDifferential_def, finsum_of_infinite_support hfin, LinearMap.zero_apply]
 
 /-- **The square of the twisted differential is the insertion of the curvature.** Over a ring of
-characteristic two, suppose that `m_{n+1}` vanishes for `n ≥ K` on every tuple of elements of a set
-`U` containing `β`, `d β` and the curvature `d β + β * β`. Then `∂^β ∘ ∂^β` is the sum, over
-`n < K` and the `n` slots, of `m_{n+1}(·, β, …, β, d β + β * β, β, …, β)`, the curvature inserted
-once. In particular `∂^β` squares to zero when `β` is a Maurer–Cartan element
+characteristic two, suppose that for `n ≥ K` the operation `m_{n+1}` vanishes on `n` copies of `β`,
+also after replacing one of them by `d β` or by the curvature `d β + β * β`. Then `∂^β ∘ ∂^β` is the
+sum, over `n < K` and the `n` slots, of `m_{n+1}(·, β, …, β, d β + β * β, β, …, β)`, the curvature
+inserted once. In particular `∂^β` squares to zero when `β` is a Maurer–Cartan element
 (`TauCeti.UngradedAInfinityRightModule.twistedDifferential_twistedDifferential`). -/
-theorem twistedDifferential_twistedDifferential_eq_sum [CharP R 2] {β : A} {U : Set A}
-    (hβU : β ∈ U) (hdβU : d β ∈ U) (hcU : d β + β * β ∈ U) {K : ℕ}
-    (hU : ∀ n, K ≤ n → ∀ u : Fin n → A, (∀ l, u l ∈ U) → Mm.act n u = 0) (m : M) :
+theorem twistedDifferential_twistedDifferential_eq_sum [CharP R 2] {β : A} {K : ℕ}
+    (hβ : ∀ n, K ≤ n → (Mm.act n fun _ => β) = 0)
+    (hd : ∀ n, K ≤ n → ∀ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β)) = 0)
+    (hc : ∀ n, K ≤ n → ∀ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β + β * β)) = 0)
+    (m : M) :
     Mm.twistedDifferential β (Mm.twistedDifferential β m) =
       ∑ n ∈ range K, ∑ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β + β * β)) m := by
-  have hupd {n : ℕ} (l : Fin n) {c : A} (hc : c ∈ U) (t : Fin n) :
-      Function.update (fun _ => β) l c t ∈ U := by
-    by_cases ht : t = l
-    · subst ht; simpa using hc
-    · simpa [Function.update_of_ne ht] using hβU
-  have hc : ∀ n, K ≤ n → (Mm.act n fun _ => β) = 0 := fun n hn => hU n hn _ fun _ => hβU
   have hlast : ∑ l : Fin (2 * K),
       Mm.act (2 * K) (Function.update (fun _ => β) l (d β)) m = 0 :=
-    sum_eq_zero fun l _ => by rw [hU _ (by omega) _ (hupd l hdβU), LinearMap.zero_apply]
-  have h := Mm.twistedDifferential_twistedDifferential_add_sum_eq_zero hc m
+    sum_eq_zero fun l _ => by rw [hd _ (by omega), LinearMap.zero_apply]
+  have h := Mm.twistedDifferential_twistedDifferential_add_sum_eq_zero hβ m
   rw [hlast, add_zero] at h
   refine ((add_eq_zero_iff_eq_of_charTwo R).mp h).trans ?_
   refine (sum_subset (range_subset_range.mpr (by omega)) fun n _ hn => ?_).symm
-  exact sum_eq_zero fun l _ => by
-    rw [hU n (by simpa using hn) _ (hupd l hcU), LinearMap.zero_apply]
+  exact sum_eq_zero fun l _ => by rw [hc n (by simpa using hn), LinearMap.zero_apply]
 
 /-- **The twisted differential squares to zero.** Let `β` be a Maurer–Cartan element,
 `d β + β * β = 0`, over a ring of characteristic two, and suppose that `m_{n+1}` vanishes for
@@ -526,8 +536,12 @@ theorem twistedDifferential_twistedDifferential [CharP R 2] {β : A} (hβ : d β
     · push Not at h0
       exact hU n hn u fun l => (hu l).resolve_left (h0 l)
   have hdβ : d β = β * β := (add_eq_zero_iff_eq_of_charTwo R).mp hβ
-  rw [Mm.twistedDifferential_twistedDifferential_eq_sum (Set.mem_insert_of_mem _ hβU)
-    (hdβ ▸ Set.mem_insert_of_mem _ hββU) (hβ ▸ Set.mem_insert _ _) hU' m, hβ]
+  have hupd {c : A} (hc : c ∈ insert 0 U) (n : ℕ) (hn : K ≤ n) (l : Fin n) :
+      Mm.act n (Function.update (fun _ => β) l c) = 0 :=
+    hU' n hn _ ((Function.forall_update_iff _ fun _ a => a ∈ insert 0 U).2
+      ⟨hc, fun _ _ => Set.mem_insert_of_mem _ hβU⟩)
+  rw [Mm.twistedDifferential_twistedDifferential_eq_sum (fun n hn => hU n hn _ fun _ => hβU)
+    (hupd (hdβ ▸ Set.mem_insert_of_mem _ hββU)) (hupd (hβ ▸ Set.mem_insert _ _)) m, hβ]
   simp
 
 /-! ### Strict units -/
@@ -674,38 +688,11 @@ end UngradedAInfinityRightModule
 
 /-! ### Differential modules as `A∞` modules -/
 
-namespace IsUngradedDGRightModule
-
 variable [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
 
-/-- The operations of a differential right module: `m₁ = dM`, `m₂` is the right action and
-`m_{n+1} = 0` for `n ≥ 2`. -/
-private noncomputable def dgAct (dM : M →ₗ[R] M) :
-    (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)
-  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ dM
-  | 1 => MultilinearMap.ofSubsingleton (RingHom.id R) A (M →ₗ[R] M) 0
-    ((Algebra.lsmul R R M).toLinearMap ∘ₗ (opLinearEquiv R).toLinearMap)
-  | _ + 2 => 0
+namespace IsUngradedDGRightModule
 
-private theorem dgAct_apply_of_eq_zero (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 0) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = dM m := by
-  subst hn
-  rfl
-
-private theorem dgAct_apply_of_eq_one (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 1) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = op (a ⟨0, by omega⟩) • m := by
-  subst hn
-  rfl
-
-private theorem dgAct_eq_zero_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) :
-    dgAct (R := R) (A := A) dM n = 0 := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  rfl
-
-private theorem dgAct_apply_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = 0 := by
-  rw [dgAct_eq_zero_of_two_le dM hn]
-  rfl
+open AInfinity
 
 variable {d : A →ₗ[R] A} {dM : M →ₗ[R] M}
 
@@ -755,20 +742,20 @@ noncomputable def toUngradedAInfinityRightModule [CharP R 2]
 @[simp]
 theorem toUngradedAInfinityRightModule_act_zero [CharP R 2] (hM : IsUngradedDGRightModule d dM)
     (a : Fin 0 → A) (m : M) : hM.toUngradedAInfinityRightModule.act 0 a m = dM m :=
-  (rfl)
+  dgAct_apply_of_eq_zero dM rfl a m
 
 /-- The operation `m₂` of a differential module viewed as an `A∞` module is its right action. -/
 @[simp]
 theorem toUngradedAInfinityRightModule_act_one [CharP R 2] (hM : IsUngradedDGRightModule d dM)
     (a : Fin 1 → A) (m : M) : hM.toUngradedAInfinityRightModule.act 1 a m = op (a 0) • m :=
-  (rfl)
+  dgAct_apply_of_eq_one dM rfl a m
 
 /-- The operations `m_{n+1}`, `n ≥ 2`, of a differential module viewed as an `A∞` module vanish. -/
 @[simp]
 theorem toUngradedAInfinityRightModule_act_add_two [CharP R 2]
     (hM : IsUngradedDGRightModule d dM) (n : ℕ) :
     hM.toUngradedAInfinityRightModule.act (n + 2) = 0 :=
-  (rfl)
+  dgAct_eq_zero_of_two_le dM (by omega)
 
 /-- The operations `m_{k+1}` of a differential module viewed as an `A∞` module vanish from arity
 `k = 2` on. -/

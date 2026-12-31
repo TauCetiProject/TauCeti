@@ -14,12 +14,14 @@ import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.Analysis.Calculus.ACL.Measurable
 import TauCeti.Analysis.Calculus.ACL.PartialDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
+import TauCeti.Topology.ContinuousOn.Dense
 
 /-!
 # Continuous weakly differentiable maps are `ACL`
@@ -88,15 +90,6 @@ private theorem hasCompactSupport_of_tsupport_subset_Ioo {ψ : ℝ → ℝ} {α 
     (h : tsupport ψ ⊆ Ioo α β) : HasCompactSupport ψ :=
   isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (h.trans Ioo_subset_Icc_self)
 
-/-- The shifted normalized bump `t ↦ ρ_k(c - t)` is continuous with compact support. -/
-private theorem continuous_hasCompactSupport_shrinking_normed_sub (k : ℕ) (c : ℝ) :
-    Continuous (fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t)) ∧
-      HasCompactSupport fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
-  ⟨(shrinking (c := (0 : ℝ)) one_pos k).continuous_normed.comp
-      (continuous_const.sub continuous_id),
-    (shrinking (c := (0 : ℝ)) one_pos k).hasCompactSupport_normed.comp_homeomorph
-      (Homeomorph.subLeft c)⟩
-
 /-- The difference `t ↦ ρ_k(s - t) - ρ_k(s' - t)` of the normalized bumps
 `ρ_k = ContDiffBump.shrinking one_pos k` of radius `1 / (k + 1)` centred at `s` and `s'`: a smooth
 function of integral `0`. -/
@@ -105,15 +98,13 @@ private def bumpDiff (k : ℕ) (s s' t : ℝ) : ℝ :=
     (shrinking (c := (0 : ℝ)) one_pos k).normed volume (s' - t)
 
 private theorem contDiff_bumpDiff (k : ℕ) (s s' : ℝ) : ContDiff ℝ ∞ (bumpDiff k s s') :=
-  ((shrinking (c := (0 : ℝ)) one_pos k).contDiff_normed.comp
-    (contDiff_const.sub contDiff_id)).sub
-    ((shrinking (c := (0 : ℝ)) one_pos k).contDiff_normed.comp (contDiff_const.sub contDiff_id))
+  ((shrinking one_pos k).contDiff_normed_sub volume s).sub
+    ((shrinking one_pos k).contDiff_normed_sub volume s')
 
 private theorem integral_bumpDiff (k : ℕ) (s s' : ℝ) : ∫ t, bumpDiff k s s' t = 0 := by
   have hi (c : ℝ) :
       Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
-    (continuous_hasCompactSupport_shrinking_normed_sub k c).1.integrable_of_hasCompactSupport
-      (continuous_hasCompactSupport_shrinking_normed_sub k c).2
+    (shrinking (c := (0 : ℝ)) one_pos k).integrable_normed.comp_sub_left c
   simp only [bumpDiff]
   rw [integral_sub (hi s) (hi s'), integral_sub_left_eq_self, integral_sub_left_eq_self, sub_self]
 
@@ -151,7 +142,7 @@ private theorem eventually_tsupport_bumpDiff_subset {α β s s' : ℝ} (hs : s �
 /-- A function continuous on `[α, β]` whose integrals against the bump differences centred at
 rational points of `(α, β)` eventually vanish is constant on `[α, β]`. -/
 private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {α β : ℝ}
-    (hαβ : α < β) {w : ℝ → F} (hw : ContinuousOn w (Icc α β)) (hwi : LocallyIntegrable w)
+    {w : ℝ → F} (hw : ContinuousOn w (Icc α β)) (hwi : LocallyIntegrable w)
     (h : ∀ s s' : ℚ, (s : ℝ) ∈ Ioo α β → (s' : ℝ) ∈ Ioo α β →
       ∀ᶠ k in atTop, ∫ t, bumpDiff k s s' t • w t = 0) :
     ∀ t ∈ Icc α β, w t = w α := by
@@ -163,33 +154,25 @@ private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {�
     have hint (c : ℝ) (k : ℕ) :
         Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t :=
       hwi.integrable_smul_left_of_hasCompactSupport
-        (continuous_hasCompactSupport_shrinking_normed_sub k c).1
-        (continuous_hasCompactSupport_shrinking_normed_sub k c).2
+        ((shrinking one_pos k).contDiff_normed_sub (n := 0) volume c).continuous
+        ((shrinking one_pos k).hasCompactSupport_normed_sub volume c)
     rw [← sub_eq_zero]
     refine tendsto_nhds_unique ((hc s hs).sub (hc s' hs')) (tendsto_const_nhds.congr' ?_)
     filter_upwards [h s s' hs hs'] with k hk
     rw [← hk, ← integral_sub (hint s k) (hint s' k)]
     simp [bumpDiff, sub_smul]
-  obtain ⟨s₀, hs₀⟩ : ∃ s₀ : ℚ, (s₀ : ℝ) ∈ Ioo α β :=
-    let ⟨q, h₁, h₂⟩ := exists_rat_btwn hαβ
-    ⟨q, h₁, h₂⟩
   -- The rational points of `(α, β)` are dense in `[α, β]`.
-  have heq : EqOn w (fun _ ↦ w s₀) (Icc α β) := by
-    refine EqOn.of_subset_closure (s := Ioo α β ∩ range ((↑) : ℚ → ℝ)) ?_ hw continuousOn_const
-      (inter_subset_left.trans Ioo_subset_Icc_self) ?_
-    · rintro _ ⟨ht, s, rfl⟩
-      exact hrat s s₀ ht hs₀
-    · rw [← closure_Ioo hαβ.ne, ← closure_closure (s := Ioo α β ∩ _)]
-      exact closure_mono (Rat.denseRange_cast.open_subset_closure_inter isOpen_Ioo)
   intro t ht
-  rw [heq ht, heq (left_mem_Icc.2 hαβ.le)]
+  refine Dense.apply_eq_of_mem_Icc Rat.denseRange_cast hw ?_ ht
+  rintro _ ⟨s, rfl⟩ _ ⟨s', rfl⟩ hs hss' hs'
+  exact hrat s s' ⟨hs, hss'.trans_lt hs'⟩ ⟨hs.trans_le hss', hs'⟩
 
 /-- **The fundamental theorem of calculus from countably many tests.** Let `v` be continuous on
 `[α, β]` and integrable, and `G` integrable. If, for rational `s, s' ∈ (α, β)` and all large `k`,
 some antiderivative `ψ` of the bump difference, supported in `(α, β)`, satisfies the weak identity
 `∫ ψ' v = -∫ ψ G`, then `v` is the primitive of `G` on `[α, β]`. -/
 private theorem eq_add_intervalIntegral_of_forall_bumpDiff [CompleteSpace F] {α β : ℝ}
-    (hαβ : α < β) {v G : ℝ → F} (hv : ContinuousOn v (Icc α β)) (hvi : Integrable v)
+    {v G : ℝ → F} (hv : ContinuousOn v (Icc α β)) (hvi : Integrable v)
     (hG : Integrable G)
     (h : ∀ s s' : ℚ, (s : ℝ) ∈ Ioo α β → (s' : ℝ) ∈ Ioo α β → ∀ᶠ k in atTop,
       ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ tsupport ψ ⊆ Ioo α β ∧ deriv ψ = bumpDiff k s s' ∧
@@ -197,7 +180,7 @@ private theorem eq_add_intervalIntegral_of_forall_bumpDiff [CompleteSpace F] {α
     ∀ t ∈ Icc α β, v t = v α + ∫ r in α..t, G r := by
   have hP : Continuous fun t ↦ ∫ r in α..t, G r := hG.continuous_primitive α
   have hPw := hasWeakLineDerivOn_intervalIntegral_left (a := α) (b := β) hG.integrableOn
-  have hW := eq_of_forall_integral_bumpDiff_smul_eq_zero (w := fun t ↦ v t - ∫ r in α..t, G r) hαβ
+  have hW := eq_of_forall_integral_bumpDiff_smul_eq_zero (w := fun t ↦ v t - ∫ r in α..t, G r)
     (hv.sub hP.continuousOn) (hvi.locallyIntegrable.sub hP.locallyIntegrable) fun s s' hs hs' ↦ by
       filter_upwards [h s s' hs hs'] with k ⟨ψ, hψ, hψs, hψd, hid⟩
       have hψc := hasCompactSupport_of_tsupport_subset_Ioo hψs
@@ -409,7 +392,7 @@ private theorem HasWeakLineDerivOn.ae_face_eq_add_intervalIntegral
   simp only [hQdef, indicator_coordinateBox_euclideanSpaceEquivProd_symm hyface] at hgy hyp
   have hint := (integrable_indicator_iff measurableSet_Icc).1 hgy
   refine ⟨hint, fun t ht ↦ ?_⟩
-  have key := eq_add_intervalIntegral_of_forall_bumpDiff hab
+  have key := eq_add_intervalIntegral_of_forall_bumpDiff
     (hucont.congr fun t ht ↦ indicator_of_mem ht _)
     ((integrable_indicator_iff measurableSet_Icc).2 (hucont.integrableOn_Icc)) hgy
     (fun s s' hs hs' ↦ by

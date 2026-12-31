@@ -7,12 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Tower
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.Nilpotent.Reduced
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -32,18 +35,25 @@ endomorphism ring is a domain.
 With rational coefficients, every nonzero homomorphism into a simple abelian variety from one of at
 most the same dimension is an isomorphism, being a nonzero rational multiple of an isogeny. Hence
 every nonzero element of the rational endomorphism algebra `End0 A = ℚ ⊗ End A` of a simple abelian
-variety is a unit. In characteristic zero `End0 A` is moreover nontrivial, so its units are exactly
-its nonzero elements and it is a division ring.
+variety is a unit. A simple abelian variety has positive dimension, so `End0 A` is moreover
+nontrivial (`AbelianVariety.nontrivial_end0`): its units are exactly its nonzero elements and it is
+a division ring, in every characteristic.
 
-In characteristic zero a simple abelian variety has no power `Bⁿ` with at least two factors of a
-positive-dimensional `B` as a retract with rational coefficients, as happens when it is isogenous
-to such a power: the rational endomorphism algebra of `Bⁿ` is an algebra of `n × n` matrices over
-`End0 B`, which has nonzero nilpotent elements, and these would embed into the division algebra
-`End0 A`. In every characteristic, a power with at least two factors is not simple: either it is
-zero-dimensional, or the inclusion of a factor is a closed immersion that is not an isomorphism.
+A simple abelian variety has no power `Bⁿ` with at least two factors of a positive-dimensional `B`
+as a retract with rational coefficients, as happens when it is isogenous to such a power: the
+rational endomorphism algebra of `Bⁿ` is an algebra of `n × n` matrices over `End0 B`, which has
+nonzero nilpotent elements, and these would embed into the division algebra `End0 A`. Directly, a
+power with at least two factors is not simple: either it is zero-dimensional, or the inclusion of a
+factor is a closed immersion that is not an isomorphism.
 
 ## Main results
 
+* `AbelianVariety.IsSimple.of_baseChange` shows that simplicity descends along field extensions.
+* `AbelianVariety.IsSimple.baseChange_of_isAlgClosed` transfers simplicity over an algebraically
+  closed extension to every algebraic extension of the ground field.
+* `AbelianVariety.IsSimple.of_isIsogeny` shows that the source of an isogeny onto a simple
+  abelian variety is simple.
+* `AbelianVariety.IsIsogeny.isSimple_iff` gives invariance of simplicity under isogeny.
 * `AbelianVariety.IsSimple.surjective_of_ne_one`: a nonzero homomorphism into a simple abelian
   variety is surjective.
 * `AbelianVariety.IsSimple.dim_le_of_ne_one`: a simple abelian variety has dimension at most that
@@ -55,17 +65,18 @@ zero-dimensional, or the inclusion of a factor is a closed immersion that is not
 * `AbelianVariety.IsSimple.isIso_of_ne_zero`: with rational coefficients, a nonzero homomorphism
   into a simple abelian variety from one of at most the same dimension is an isomorphism.
 * `AbelianVariety.IsSimple.isUnit_of_ne_zero`: every nonzero element of `End0 A` is a unit.
-* `AbelianVariety.IsSimple.isUnit_iff_ne_zero`: when `End0 A` is nontrivial, as it is in
-  characteristic zero, its units are exactly its nonzero elements.
-* `AbelianVariety.IsSimple.divisionRingEnd0`: when `End0 A` is nontrivial, as it is in
-  characteristic zero, it is a division ring.
-* `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`: in characteristic zero, an abelian
-  variety having a power with at least two factors of a positive-dimensional abelian variety as a
-  retract with rational coefficients is not simple.
+* `AbelianVariety.IsSimple.isUnit_iff_ne_zero`: the units of `End0 A` are exactly its nonzero
+  elements.
+* `AbelianVariety.IsSimple.divisionRingEnd0`: `End0 A` is a division ring.
+* `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`: an abelian variety having a power with
+  at least two factors of a positive-dimensional abelian variety as a retract with rational
+  coefficients is not simple.
 * `AbelianVariety.not_isSimple_piObj_const`: a power with at least two factors is not simple.
 
 ## References
 
+* For the reverse isogeny in `IsIsogeny.isSimple_iff` we use `IsIsogeny.exists_comp_eq_mulBy_deg`,
+  the integral quasi-inverse of Milne, *Abelian Varieties* (2008), I, Remark 8.6.
 * J. S. Milne, [*Abelian Varieties*, Chapter I, §10](https://www.jmilne.org/math/CourseNotes/AV.pdf).
   The statement that a nonzero endomorphism of a simple abelian variety is an isogeny is the first
   step of the proof that its endomorphism algebra is a division algebra.
@@ -129,6 +140,29 @@ theorem IsSimple.of_iso (hA : IsSimple A) (e : A ≅ B) : IsSimple B := by
 /-- Isomorphic abelian varieties are simple simultaneously. -/
 theorem isSimple_iff_of_iso (e : A ≅ B) : IsSimple A ↔ IsSimple B :=
   ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
+
+variable {L : Type u} [Field L] [Algebra K L] in
+/-- Simplicity descends along every extension of the ground field. -/
+theorem IsSimple.of_baseChange (h : (A.baseChange L).IsSimple) : A.IsSimple := by
+  have hA := A.dim_baseChange L
+  refine ⟨fun hz ↦ h.dim_ne_zero (hA.trans hz), fun {B} i hi ↦ ?_⟩
+  have hB := B.dim_baseChange L
+  rcases h.dim_eq_zero_or_isIso (Hom.baseChange i L) inferInstance with hz | hiso
+  · exact .inl (hB.symm.trans hz)
+  · right
+    by_contra hn
+    have he := dim_eq_of_iso (asIso (Hom.baseChange i L))
+    exact (dim_lt_of_isClosedImmersion_of_not_isIso i hn).ne (hB.symm.trans (he.trans hA))
+
+/-- Simplicity over an algebraically closed extension implies simplicity over every
+algebraic extension of the ground field. -/
+theorem IsSimple.baseChange_of_isAlgClosed {M : Type u} [Field M] [Algebra K M] [IsAlgClosed M]
+    (h : (A.baseChange M).IsSimple) (L : Type u) [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] : (A.baseChange L).IsSimple := by
+  let i : L →ₐ[K] M := IsAlgClosed.lift
+  let _ := i.toAlgebra
+  have : IsScalarTower K L M := IsScalarTower.of_algHom i
+  exact (h.of_iso (A.baseChangeTowerIso L M).symm).of_baseChange
 
 /-- Every abelian variety of dimension one is simple. -/
 theorem isSimple_of_dim_eq_one (hA : A.dim = 1) : IsSimple A := by
@@ -239,20 +273,18 @@ theorem IsSimple.isUnit_of_ne_zero (hA : IsSimple A) {x : End0 A} (hx : x ≠ 0)
   simpa only [AlgEquiv.apply_symm_apply] using
     ((CategoryTheory.isUnit_iff_isIso (e.symm x)).mpr this).map e
 
-/-- An element of the nontrivial rational endomorphism algebra of a simple abelian variety is a
-unit exactly when it is nonzero. In characteristic zero `End0 A` is nontrivial by
-`nontrivial_end0`. -/
-theorem IsSimple.isUnit_iff_ne_zero [Nontrivial (End0 A)] (hA : IsSimple A) {x : End0 A} :
-    IsUnit x ↔ x ≠ 0 :=
+/-- An element of the rational endomorphism algebra of a simple abelian variety is a unit exactly
+when it is nonzero. -/
+theorem IsSimple.isUnit_iff_ne_zero (hA : IsSimple A) {x : End0 A} : IsUnit x ↔ x ≠ 0 :=
+  have := nontrivial_end0 hA.dim_ne_zero
   ⟨IsUnit.ne_zero (M₀ := End0 A), hA.isUnit_of_ne_zero⟩
 
-/-- The nontrivial rational endomorphism algebra of a simple abelian variety is a division ring;
-in characteristic zero `End0 A` is nontrivial by `nontrivial_end0`. The structure extends the ring
-structure of `End0 A`, its casts from `ℚ` and `ℚ≥0` are the algebra map of the tensor product, and
-its actions of `ℚ` and `ℚ≥0` are the scalar actions of the tensor product, so the induced `ℚ`- and
-`ℚ≥0`-algebra structures are definitionally the existing ones. -/
-noncomputable abbrev IsSimple.divisionRingEnd0 [Nontrivial (End0 A)] (hA : IsSimple A) :
-    DivisionRing (End0 A) :=
+/-- The rational endomorphism algebra of a simple abelian variety is a division ring. The structure
+extends the ring structure of `End0 A`, its casts from `ℚ` and `ℚ≥0` are the algebra map of the
+tensor product, and its actions of `ℚ` and `ℚ≥0` are the scalar actions of the tensor product, so
+the induced `ℚ`- and `ℚ≥0`-algebra structures are definitionally the existing ones. -/
+noncomputable abbrev IsSimple.divisionRingEnd0 (hA : IsSimple A) : DivisionRing (End0 A) :=
+  have := nontrivial_end0 hA.dim_ne_zero
   let base : DivisionRing (End0 A) :=
     DivisionRing.ofIsUnitOrEqZero fun _ ↦ or_iff_not_imp_right.mpr hA.isUnit_of_ne_zero
   { base with
@@ -282,18 +314,50 @@ noncomputable abbrev IsSimple.divisionRingEnd0 [Nontrivial (End0 A)] (hA : IsSim
     qsmul := (· • ·)
     qsmul_def q a := Algebra.smul_def q a }
 
+/-! ### Invariance under isogeny -/
+
+/-- The source of an isogeny onto a simple abelian variety is simple. -/
+theorem IsSimple.of_isIsogeny (h : B.IsSimple) {f : A ⟶ B} (hf : IsIsogeny f) :
+    A.IsSimple := by
+  refine ⟨hf.dim_eq ▸ h.dim_ne_zero, fun {C} i hi ↦ ?_⟩
+  by_cases hz : C.dim = 0
+  · exact .inl hz
+  right
+  -- A positive-dimensional subvariety cannot map to zero under a finite homomorphism.
+  have hne : i ≫ f ≠ 1 := by
+    intro he
+    have := hf.isFinite
+    have hfin : IsFinite (Hom.toSchemeHom (i ≫ f)) := by
+      rw [Hom.toSchemeHom_comp]
+      infer_instance
+    rw [he, Hom.toSchemeHom_one] at hfin
+    exact hz ((isFinite_toOver_hom_iff C).mp (IsFinite.of_comp _ B.zeroSection))
+  by_contra hn
+  exact (dim_lt_of_isClosedImmersion_of_not_isIso i hn).not_ge
+    (hf.dim_eq.le.trans (h.dim_le_of_ne_one hne))
+
+/-- Isogenous abelian varieties are simple simultaneously. -/
+theorem IsIsogeny.isSimple_iff {f : A ⟶ B} (hf : IsIsogeny f) :
+    A.IsSimple ↔ B.IsSimple := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.of_isIsogeny hf⟩
+  obtain ⟨g, hfg, -⟩ := hf.exists_comp_eq_mulBy_deg
+  have hcomp : IsIsogeny (f ≫ g) := by
+    rw [hfg]
+    exact isIsogeny_mulBy A (Int.natCast_ne_zero.mpr (deg_pos hf).ne')
+  exact h.of_isIsogeny ((isIsogeny_comp_iff f g hf.dim_eq.ge).mp hcomp).2
+
 /-! ### Powers are not simple -/
 
 section Power
 
 open CoefficientHom
 
-/-- **A simple abelian variety has no nontrivial power as a factor up to isogeny.** In
-characteristic zero, let `B` be a positive-dimensional abelian variety and `n` an index type with at
-least two elements. If the power `∏ᶜ fun _ : n ↦ B` is a retract of `A` with rational coefficients,
-through `g : Bⁿ → A` and `f : A → Bⁿ` with `f ∘ g = id`, as happens when `A` and `Bⁿ` are isogenous,
-then `A` is not simple. -/
-theorem not_isSimple_of_comp_eq_id_piObj_const [CharZero K] {n : Type*} [Finite n]
+/-- **A simple abelian variety has no nontrivial power as a factor up to isogeny.** Let `B` be a
+positive-dimensional abelian variety and `n` an index type with at least two elements. If the
+power `∏ᶜ fun _ : n ↦ B` is a retract of `A` with rational coefficients, through `g : Bⁿ → A` and
+`f : A → Bⁿ` with `f ∘ g = id`, as happens when `A` and `Bⁿ` are isogenous, then `A` is not
+simple. -/
+theorem not_isSimple_of_comp_eq_id_piObj_const {n : Type*} [Finite n]
     (hn : 1 < Nat.card n) (hB : B.dim ≠ 0) {f : CoefficientHom ℚ A (∏ᶜ fun _ : n ↦ B)}
     {g : CoefficientHom ℚ (∏ᶜ fun _ : n ↦ B) A} (hgf : comp g f = id ℚ _) : ¬ IsSimple A := by
   classical

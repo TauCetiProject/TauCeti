@@ -8,7 +8,10 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwistModulus
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LiftWeightCompatibility
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.Basic
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.LowestKType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Edge
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 
 /-!
 # The grids of spaces of admissible data
@@ -39,7 +42,14 @@ is centred at the up centre `κ_{l+1}`, and the `l`-th block of the second kind 
   edge, `μ_{l+1}⁰ ξ ^ (l + 1) υ ^ ⌊r / 2⌋` on a vertical and `μ_{l+1}⁰ υ ^ ⌈r / 2⌉` on a
   horizontal edge.
 
-## Attribution
+## Main results
+
+* `TauCeti.OneSidedBound.AdmissibleData.three_pow_add_one_sub_two_pow_sub_one_add_two_pow`:
+  the base rank `k - 1 + m` is the target rank.
+* `TauCeti.OneSidedBound.AdmissibleData.exists_isSteep_gridParam_zero_zero`: the two base
+  parameters are steep at the initial lift weights in numberings independent of the infinite place.
+
+## References
 
 Adapted from `New.Data.gridParam`, `New.Data.gridWeight` and `New.Data.gridHarmonic` in
 `src/New/UpperBound/Objects/Parameters.lean`, and `New.Data.triangleTwist`,
@@ -50,6 +60,12 @@ descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PB
 grids carry their own index types and the parameter is defined from the lift weights; here they
 are main's grid combinatorics at the cutoff weight, the twist enters `gridChar` through its tame
 character rather than through a power twist, and the triangle modulus is an ideal.
+
+The base steepness statement follows `New.Data.exists_isSteep` in
+`New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod.lean` of [grh-lean][steep-source]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[steep-source]: https://github.com/lsernau/grh-lean/tree/72fead1/grh/src
 -/
 
 public section
@@ -76,6 +92,21 @@ the grid `true`, then `i` blocks of length `t + z` and `j` blocks of length `t -
 abbrev GridIndex (z : Bool) (i j : ℕ) : Type :=
   ThetaLift.GridIndex z (3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e) (5 * 3 ^ D.e') i j
 
+/-- Short-circuit for instance search on the index types of the grid. -/
+instance instDecidableEqGridIndex (z : Bool) (i j : ℕ) : DecidableEq (D.GridIndex z i j) :=
+  inferInstanceAs (DecidableEq (ThetaLift.GridIndex z _ _ i j))
+
+/-- Short-circuit for instance search on the index types of the grid. -/
+instance instFintypeGridIndex (z : Bool) (i j : ℕ) : Fintype (D.GridIndex z i j) :=
+  inferInstanceAs (Fintype (ThetaLift.GridIndex z _ _ i j))
+
+/-- The base rank `k - 1 + m` of the grids, with `k = 3 ^ D.e' + 1 - 2 ^ D.e` and `m = 2 ^ D.e`, is
+the rank `3 ^ D.e'` of the target space. -/
+theorem three_pow_add_one_sub_two_pow_sub_one_add_two_pow :
+    3 ^ D.e' + 1 - 2 ^ D.e - 1 + 2 ^ D.e = 3 ^ D.e' := by
+  have := D.chainLength_le_rank
+  omega
+
 /-- The signs of the node `(i, j)` with offset `o` of a grid of `D`
 (`TauCeti.ThetaLift.gridSign` for `k = 3 ^ D.e' + 1 - 2 ^ D.e`). -/
 abbrev gridSign (z : Bool) (o i j : ℕ) : D.GridIndex z i j → ℤˣ :=
@@ -96,6 +127,66 @@ theorem gridParam_def (z : Bool) (o i j : ℕ) (τ : InfinitePlace E) :
       ThetaLift.gridParam z (3 ^ D.e' + 1 - 2 ^ D.e) (D.cutoffWeight (P.hostPlaceEquiv _ τ))
         (((3 : ℕ) ^ D.e') ^ 8) (2 ^ D.e) (5 * 3 ^ D.e') o i j :=
   (rfl)
+
+/-- In each grid of admissible data, the doubled parameter at the base is steep at the initial
+lift weight at every infinite place, in one numbering whose stem consists of the first
+`k - 1` base coordinates. The tail continues in base-coordinate order in both grids. The enlarged
+grid uses the negative of the parameter of its base space. -/
+theorem exists_isSteep_gridParam_zero_zero (z : Bool) :
+    ∃ e : Fin (3 ^ D.e' + 1 - 2 ^ D.e - 1) ⊕ Fin (2 ^ D.e + z.toNat) ≃ D.GridIndex z 0 0,
+      (∀ a, e (.inl a) =
+        Sum.inl (Fin.castLE ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)) a)) ∧
+      (∀ a, e (.inr a) = Sum.inl (Fin.cast (Nat.add_assoc _ _ _).symm (Fin.natAdd _ a))) ∧
+      ∀ τ : InfinitePlace E, DiscreteSeries.IsSteep (D.gridSign z 0 0 0) (D.gridParam z 0 0 0 τ)
+        (D.liftWeight 0 (P.hostPlaceEquiv _ τ)) e := by
+  let r := 3 ^ D.e'
+  let m := 2 ^ D.e
+  let k := r + 1 - m
+  let g := r ^ 8
+  let numberRow : Fin (k - 1) ⊕ Fin (m + z.toNat) ≃ Fin (k - 1 + m + z.toNat) :=
+    finSumFinEquiv.trans (finCongr (Nat.add_assoc (k - 1) m z.toNat).symm)
+  -- There are no added blocks at the base node, since both block labels are `Fin 0`.
+  let toGrid : Fin (k - 1 + m + z.toNat) ≃ D.GridIndex z 0 0 := (Equiv.sumEmpty _ _).symm
+  refine ⟨numberRow.trans toGrid, ?_, ?_, fun τ ↦ ?_⟩
+  · intro a
+    simp only [numberRow, toGrid, Equiv.trans_apply, Equiv.sumEmpty_symm_apply,
+      finSumFinEquiv_apply_left]
+    exact congrArg Sum.inl (Fin.ext (by simp))
+  · intro a
+    simp only [numberRow, toGrid, Equiv.trans_apply, Equiv.sumEmpty_symm_apply,
+      finSumFinEquiv_apply_right, finCongr_apply]
+    exact congrArg Sum.inl (Fin.ext (by simp [k, r, m]))
+  let v := P.hostPlaceEquiv _ τ
+  have hm : 0 < m := Nat.two_pow_pos D.e
+  have hmr : m ≤ r := D.chainLength_le_rank
+  have hk : 0 < k := by omega
+  have hk₂ : Even k := even_sourceRank_of_pow D.e_pos.ne'
+  have hm₂ : Even m := even_two.pow_of_ne_zero D.e_pos.ne'
+  have hz : z.toNat ≤ 1 := by cases z <;> decide
+  have hg : 5 * r ≤ g := D.five_mul_rank_le_halfGap
+  have hw : D.liftWeight 0 v = D.cutoffWeight v + g := by
+    simp only [D.liftWeight_eq_cutoffWeight_add, mul_zero, zero_add, one_mul, g, r]
+  have hlarge : 2 * g ^ 2 + 5 * r < D.liftWeight 0 v := D.two_mul_sq_add_lt_liftWeight 0 v
+  have hκ : (m + z.toNat) * g ≤ D.cutoffWeight v + g := by
+    rw [← hw]
+    calc
+      _ ≤ (2 * g) * g := Nat.mul_le_mul_right _ (by omega)
+      _ = 2 * g ^ 2 := by ring
+      _ ≤ _ := by omega
+  have hrow := isSteep_baseRow hk hk₂ hm₂ hz (by omega : k < 2 * g) hκ
+  have hsign : D.gridSign z 0 0 0 ∘ toGrid =
+      fun i : Fin (k - 1 + m + z.toNat) ↦ ThetaLift.gridBaseSign k 0 0 i := by
+    funext i
+    simp only [Function.comp_apply, toGrid, Equiv.sumEmpty_symm_apply,
+      ThetaLift.gridSign_inl_eq_gridBaseSign, k, r, m]
+  have hparam : D.gridParam z 0 0 0 τ ∘ toGrid =
+      fun i : Fin (k - 1 + m + z.toNat) ↦
+        2 * targetParameter k (D.cutoffWeight v) g i + z.toNat := by
+    funext i
+    simp only [Function.comp_apply, toGrid, Equiv.sumEmpty_symm_apply, gridParam_def,
+      ThetaLift.gridParam_inl_of_even _ (by decide : Even (0 + 0 : ℕ)), k, r, m, g, v]
+  exact (DiscreteSeries.isSteep_comp_equiv_iff numberRow toGrid).mp
+    (by rwa [hsign, hparam, hw, Nat.cast_add])
 
 /-- The weight at an end of rank `r` of an edge of index `l` at the infinite place `τ`:
 `⌊r / 2⌋ - κ_{l+1}` for a vertical edge (`c = true`) and `⌈r / 2⌉ - κ_{l+1}` for a horizontal

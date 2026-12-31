@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Sections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
 import TauCeti.AlgebraicGeometry.RelativeProj.Affine
@@ -169,9 +169,7 @@ private def fiberCoordMapTwistingSheafIso (m : ℤ) :
       Proj.twistingSheaf 𝒜 m :=
   let Fp := (QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)
   let s : (fiberAlg k E p).gradedSectionsGrading ⊤ 1 → _ := fun t ↦ t.val
-  have hcov := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top
-    ((fiberAlg k E p).gradedSectionsGrading ⊤) (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra Fp) ⊤ (isAffineOpen_top _))
+  have hcov := iSup_basicOpen_symAlg_eq_top (Spec (.of k)) Fp.obj ⊤ (isAffineOpen_top _)
   let φ := fiberCoordMap k E p hr
   have hφ := irrelevant_le_map_fiberCoordMap k E p hr
   Proj.pullbackTwistingSheafIso φ hφ s (fun t ↦ t.property) hcov m

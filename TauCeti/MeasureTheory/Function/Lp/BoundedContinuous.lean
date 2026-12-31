@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # Bounded continuous functions in `L∞`
@@ -34,9 +35,10 @@ almost-everywhere bound. If `μ` also charges every point, the only null set is 
 real values, as ordered spaces. For instance, `L∞` of a counting measure, or of a Haar measure
 on a discrete group, consists of all bounded functions.
 
-Composing `toLpTop` with Hölder's product `L∞ × Lᵖ → Lᵖ` makes multiplication of `Lᵖ` by bounded
-continuous scalar functions a bounded bilinear map, again for every measure
-(`BoundedContinuousFunction.mulLpL`).
+Composing `toLpTop` with Hölder's product `L∞ × Lᵖ → Lᵖ` of a continuous bilinear map gives a
+bounded bilinear action of bounded continuous functions on `Lᵖ`, again for every measure
+(`ContinuousLinearMap.boundedContinuousHolderL`), for instance the multiplication by bounded
+continuous scalar functions (`BoundedContinuousFunction.mulLpL`).
 
 ## Main definitions
 
@@ -44,6 +46,8 @@ continuous scalar functions a bounded bilinear map, again for every measure
   `Lp E ∞ μ`, as a continuous linear map.
 * `BoundedContinuousFunction.toLpTopLinearIsometryEquiv μ 𝕜`: on a discrete space, for a
   measure charging every point, `toLpTop` as a linear isometry equivalence.
+* `ContinuousLinearMap.boundedContinuousHolderL B μ p`: the action `(F, f) ↦ (x ↦ B (F x) (f x))`
+  of bounded continuous functions on `Lᵖ`, for a continuous bilinear map `B`.
 * `BoundedContinuousFunction.mulLpL μ p`: multiplication `(F, f) ↦ F • f` of `Lᵖ(μ, E)` by bounded
   continuous scalar functions, as a continuous bilinear map.
 
@@ -59,7 +63,11 @@ continuous scalar functions a bounded bilinear map, again for every measure
 * `BoundedContinuousFunction.toLpTop_surjective`: on a discrete space, every class in `L∞` is the
   class of a bounded function.
 * `BoundedContinuousFunction.toLpTop_one`: the constant function one goes to the constant one.
+* `ContinuousLinearMap.coeFn_boundedContinuousHolderL`: `B.boundedContinuousHolderL μ p F f` is
+  almost everywhere `x ↦ B (F x) (f x)`.
 * `BoundedContinuousFunction.coeFn_mulLpL`: `mulLpL μ p F f` is almost everywhere `F • f`.
+* `BoundedContinuousFunction.lintegral_indicator_smul_rpow_le`: the bound
+  `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` on the mass of a cut-off product.
 * `ContinuousMap.norm_toLp_top`: on a compact finite-measure space whose measure is positive on
   open sets, `‖ContinuousMap.toLp ∞ μ 𝕜 f‖ = ‖f‖`.
 -/
@@ -191,6 +199,31 @@ end Discrete
 
 end BoundedContinuousFunction
 
+namespace ContinuousLinearMap
+
+/-! ### Bilinear actions of bounded continuous functions on `Lᵖ` -/
+
+variable {α 𝕜 E₁ E₂ E₃ : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α]
+  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+  [SecondCountableTopologyEither α E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+  [NormedAddCommGroup E₃] [NormedSpace 𝕜 E₃] (B : E₁ →L[𝕜] E₂ →L[𝕜] E₃) (μ : Measure α)
+  (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The action of bounded continuous functions on `Lᵖ` through a continuous bilinear map `B`, as a
+continuous bilinear map: Hölder's product `L∞ × Lᵖ → Lᵖ` (`ContinuousLinearMap.holderL`) applied to
+the class in `L∞` of the bounded continuous function. No finiteness of the measure is needed. -/
+def boundedContinuousHolderL : (α →ᵇ E₁) →L[𝕜] Lp E₂ p μ →L[𝕜] Lp E₃ p μ :=
+  (B.holderL μ ∞ p p).comp (BoundedContinuousFunction.toLpTop μ 𝕜)
+
+/-- `B.boundedContinuousHolderL μ p F f` is almost everywhere `x ↦ B (F x) (f x)`. -/
+theorem coeFn_boundedContinuousHolderL (F : α →ᵇ E₁) (f : Lp E₂ p μ) :
+    B.boundedContinuousHolderL μ p F f =ᵐ[μ] fun x ↦ B (F x) (f x) := by
+  filter_upwards [B.coeFn_holder (r := p) (BoundedContinuousFunction.toLpTop μ 𝕜 F) f,
+    BoundedContinuousFunction.coeFn_toLpTop μ (𝕜 := 𝕜) F] with x h₁ h₂
+  rw [boundedContinuousHolderL, comp_apply, holderL_apply_apply, h₁, h₂]
+
+end ContinuousLinearMap
+
 namespace BoundedContinuousFunction
 
 /-! ### Multiplication of `Lᵖ` by bounded continuous functions -/
@@ -200,18 +233,43 @@ variable {α 𝕜 E : Type*} [TopologicalSpace α] [MeasurableSpace α] [BorelSp
   [NormedSpace 𝕜 E] (μ : Measure α) (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- Multiplication of `Lᵖ(μ, E)` by bounded continuous scalar functions, as a continuous bilinear
-map: Hölder's product `L∞ × Lᵖ → Lᵖ` (`ContinuousLinearMap.holderL`) applied to the class of the
-multiplier in `L∞`. No finiteness of the measure is needed. -/
+map: the case of the scalar multiplication in `ContinuousLinearMap.boundedContinuousHolderL`. No
+finiteness of the measure is needed. -/
 def mulLpL : (α →ᵇ 𝕜) →L[𝕜] Lp E p μ →L[𝕜] Lp E p μ :=
-  ((ContinuousLinearMap.lsmul 𝕜 𝕜).holderL μ ∞ p p).comp (toLpTop μ 𝕜)
+  (ContinuousLinearMap.lsmul 𝕜 𝕜).boundedContinuousHolderL μ p
 
 /-- `mulLpL μ p F f` is almost everywhere the pointwise product `F • f`. -/
 theorem coeFn_mulLpL (F : α →ᵇ 𝕜) (f : Lp E p μ) :
     mulLpL μ p F f =ᵐ[μ] fun x ↦ F x • f x := by
-  filter_upwards [(ContinuousLinearMap.lsmul 𝕜 𝕜).coeFn_holder (r := p) (toLpTop μ 𝕜 F) f,
-    coeFn_toLpTop μ (𝕜 := 𝕜) F] with x h₁ h₂
-  rw [mulLpL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply, h₁, h₂,
-    ContinuousLinearMap.lsmul_apply]
+  simpa only [mulLpL, ContinuousLinearMap.lsmul_apply] using
+    (ContinuousLinearMap.lsmul 𝕜 𝕜).coeFn_boundedContinuousHolderL μ p F f
+
+end BoundedContinuousFunction
+
+namespace BoundedContinuousFunction
+
+variable {α 𝕜 E : Type*} [TopologicalSpace α] [MeasurableSpace α] [SeminormedAddCommGroup 𝕜]
+  [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- The `q`-th power mass of a product with a bounded continuous function, cut off to a set `S`
+and extended by zero: `∫ ‖S.indicator (ψ • u)‖ₑ ^ q ≤ ‖ψ‖₊ ^ q ∫_S ‖u‖ₑ ^ q` for `q > 0`. Neither
+`S` nor `u` needs to be measurable. -/
+theorem lintegral_indicator_smul_rpow_le {μ : Measure α} {q : ℝ} (hq : 0 < q) (ψ : α →ᵇ 𝕜)
+    (S : Set α) (u : α → E) :
+    ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ ≤
+      (‖ψ‖₊ : ℝ≥0∞) ^ q * ∫⁻ x in S, ‖u x‖ₑ ^ q ∂μ :=
+  calc ∫⁻ x, ‖S.indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ∂μ
+      = ∫⁻ x, S.indicator (fun y ↦ ‖ψ y • u y‖ₑ ^ q) x ∂μ :=
+        lintegral_congr fun x ↦ TauCeti.eNorm_indicator_rpow S (fun y ↦ ψ y • u y) hq x
+    _ ≤ ∫⁻ x in S, ‖ψ x • u x‖ₑ ^ q ∂μ := lintegral_indicator_le _ _
+    _ ≤ ∫⁻ x in S, (‖ψ‖₊ : ℝ≥0∞) ^ q * ‖u x‖ₑ ^ q ∂μ := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ hq.le]
+        gcongr
+        refine eNorm_smul_le.trans ?_
+        gcongr
+        exact_mod_cast ψ.nnNorm_coe_le_nnNorm x
+    _ = _ := lintegral_const_mul' _ _ (by finiteness)
 
 end BoundedContinuousFunction
 

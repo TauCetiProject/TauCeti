@@ -15,6 +15,8 @@ import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.Order.Rolle
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Intervals in order topologies
@@ -48,7 +50,8 @@ A continuous strictly increasing function on a compact interval has a continuous
 its range, extended to the whole codomain by clamping.
 A function continuous on every closed interval `[a, b]` with `b ≥ a` is continuous on `[a, ∞)`, and
 one continuous on `[a, b]` for all `a < b` in a set `s` is continuous on `s`.
-A path that starts in an open set and leaves it has a first exit time.
+A path that starts in an open set and leaves it has a first exit time, and a path that ends in a
+closed set has a last entry time.
 A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` is so on `[a, b]`.
 
 ## Main results
@@ -97,6 +100,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval gives eventual relative neighborhoods away from that endpoint.
 * `TauCeti.tendsto_sub_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ b - δ` tends to `b` within `[a, b]`
   as `δ → 0⁺`.
+* `TauCeti.tendsto_const_add_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ a + δ` tends to `a` within
+  `[a, b]` as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
   to itself.
 * `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
@@ -108,6 +113,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
   interval around it.
+* `IsOpen.exists_Ioo_subset_of_isLUB` — an open order-connected set contains an open interval
+  around each of its points with right endpoint its least upper bound.
+  `IsOpen.exists_Ioo_subset_of_isGLB` is the version with left endpoint its greatest lower bound.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
 * `Set.OrdConnected.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at
@@ -127,6 +135,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   `[a, b]` has a continuous inverse on its range, clamped to be constant outside it.
 * `IsOpen.exists_first_exit` — a path continuous on `[a, b]` that starts in an open set and leaves
   it has a first exit time.
+* `IsClosed.exists_last_entry` — a path continuous on `[a, b]` that ends in a closed set has a last
+  entry time.
 -/
 
 public section
@@ -305,6 +315,31 @@ theorem _root_.Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_right {α ι : T
   filter_upwards [hu.eventually_const_lt hx] with n hn
   rw [← Ici_inter_Iic]
   exact inter_mem ha (nhdsWithin_le_nhds (Iic_mem_nhds hn))
+
+@[to_dual self (reorder := u v, hu hv)]
+private theorem eventually_Icc_subset_of_tendsto_same {α ι : Type*}
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    {l : Filter ι} {u v : ι → α} {a : α} {s : Set α}
+    (hu : Tendsto u l (𝓝 a)) (hv : Tendsto v l (𝓝 a)) (ha : s ∈ 𝓝 a) :
+    ∀ᶠ i in l, Icc (u i) (v i) ⊆ s :=
+  tendsto_smallSets_iff.1 (hu.Icc hv) s ha
+
+@[to_dual self (reorder := a c, hab hbc)]
+private theorem Icc_subset_of_adjacent {α : Type*} [LinearOrder α] {a b c : α} {s : Set α}
+    (hab : Icc a b ⊆ s) (hbc : Icc b c ⊆ s) : Icc a c ⊆ s :=
+  Icc_subset_Icc_union_Icc.trans (union_subset hab hbc)
+
+/-- Perturbing the left endpoint keeps a closed interval in a set that contains the
+original interval and is a neighborhood of its left endpoint. -/
+@[to_dual eventually_Icc_subset_of_mem_nhds_right
+  /-- Perturbing the right endpoint keeps a closed interval in a set that contains the
+  original interval and is a neighborhood of its right endpoint. -/]
+theorem _root_.Filter.Tendsto.eventually_Icc_subset_of_mem_nhds_left {α ι : Type*}
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    {l : Filter ι} {u : ι → α} {a b : α} {s : Set α} (hu : Tendsto u l (𝓝 a))
+    (ha : s ∈ 𝓝 a) (hab : Icc a b ⊆ s) : ∀ᶠ i in l, Icc (u i) b ⊆ s := by
+  filter_upwards [eventually_Icc_subset_of_tendsto_same hu tendsto_const_nhds ha] with i hi
+  exact Icc_subset_of_adjacent hi hab
 
 /-- In `ℝ`, an interval whose endpoints lie within `ε` of `x` is contained in the ball of radius
 `ε` about `x`. -/
@@ -500,6 +535,28 @@ theorem _root_.IsOpen.exists_Ioo_subset_of_uIcc_subset {α : Type*} [LinearOrder
   · exact hds ⟨hu₂, hu.2⟩
   exact h ⟨hu₁.le, hu₂.le⟩
 
+/-- An open order-connected set `s` in a densely ordered space, with least upper bound `b`,
+contains an open interval around any of its points `x` with right endpoint `b`. -/
+theorem _root_.IsOpen.exists_Ioo_subset_of_isLUB {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α} (hs : IsOpen s)
+    (hc : s.OrdConnected) {x b : α} (hx : x ∈ s) (hb : IsLUB s b) :
+    ∃ a < x, x < b ∧ Ioo a b ⊆ s := by
+  have hn : ∀ᶠ y in 𝓝 x, y ∈ s := hs.mem_nhds hx
+  obtain ⟨a, hax, ha⟩ := hn.exists_lt
+  obtain ⟨c, hxc, hc'⟩ := hn.exists_gt
+  exact ⟨a, hax, hxc.trans_le (hb.1 hc'), Ioo_subset_Ico_self.trans (hc.Ico_subset_of_isLUB ha hb)⟩
+
+/-- An open order-connected set `s` in a densely ordered space, with greatest lower bound `a`,
+contains an open interval around any of its points `x` with left endpoint `a`. -/
+theorem _root_.IsOpen.exists_Ioo_subset_of_isGLB {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α} (hs : IsOpen s)
+    (hc : s.OrdConnected) {x a : α} (hx : x ∈ s) (ha : IsGLB s a) :
+    ∃ b > x, a < x ∧ Ioo a b ⊆ s := by
+  have hn : ∀ᶠ y in 𝓝 x, y ∈ s := hs.mem_nhds hx
+  obtain ⟨b, hxb, hb⟩ := hn.exists_gt
+  obtain ⟨c, hcx, hc'⟩ := hn.exists_lt
+  exact ⟨b, hxb, (ha.1 hc').trans_lt hcx, Ioo_subset_Ioc_self.trans (hc.Ioc_subset_of_isGLB hb ha)⟩
+
 /-- A closed order-connected set which is not bounded on both sides is a right half-line, a left
 half-line, or the whole space. -/
 theorem _root_.Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ
@@ -609,6 +666,44 @@ theorem _root_.IsOpen.exists_first_exit {α X : Type*} [ConditionallyCompleteLin
   exact ⟨T, hTA.1, hTpos, hTA.2, mem_closure_of_tendsto htend
     (eventually_nhdsWithin_of_forall fun t ht ↦ hbefore t ⟨ht.1.le, ht.2⟩), hbefore⟩
 
+/-- **Last entry into a closed set.** A path continuous on `[a, b]` that ends in a closed set `K`
+has a last entry time `σ`, the first time from which on it stays in `K`. If `σ` is not the starting
+time, then `K` is not a neighbourhood of `γ σ` within the image of the path. -/
+theorem _root_.IsClosed.exists_last_entry {α X : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [TopologicalSpace X] {K : Set X}
+    (hK : IsClosed K) {γ : α → X} {a b : α} (hγ : ContinuousOn γ (Icc a b)) (hab : a ≤ b)
+    (hb : γ b ∈ K) :
+    ∃ σ ∈ Icc a b, (∀ r ∈ Icc σ b, γ r ∈ K) ∧
+      (∀ s ∈ Icc a b, (∀ r ∈ Icc s b, γ r ∈ K) → σ ≤ s) ∧
+        (a < σ → K ∉ 𝓝[γ '' Icc a b] (γ σ)) := by
+  set T : Set α := {s ∈ Icc a b | ∀ r ∈ Icc s b, γ r ∈ K}
+  have hbT : b ∈ T := ⟨⟨hab, le_rfl⟩, fun r hr ↦ le_antisymm hr.2 hr.1 ▸ hb⟩
+  have hbdd : BddBelow T := ⟨a, fun s hs ↦ hs.1.1⟩
+  have hσ : sInf T ∈ Icc a b := ⟨le_csInf ⟨b, hbT⟩ fun s hs ↦ hs.1.1, csInf_le hbdd hbT⟩
+  have hgt (r : α) (hr : sInf T < r) (hrb : r ≤ b) : γ r ∈ K := by
+    obtain ⟨s, hs, hsr⟩ := exists_lt_of_csInf_lt ⟨b, hbT⟩ hr
+    exact hs.2 r ⟨hsr.le, hrb⟩
+  have hmem : ∀ r ∈ Icc (sInf T) b, γ r ∈ K := by
+    rcases hσ.2.eq_or_lt with h | h
+    · rw [h]
+      exact hbT.2
+    · have hcl := hγ.preimage_isClosed_of_isClosed isClosed_Icc hK
+      have hsub : Ioc (sInf T) b ⊆ Icc a b ∩ γ ⁻¹' K := fun r hr ↦
+        ⟨⟨hσ.1.trans hr.1.le, hr.2⟩, hgt r hr.1 hr.2⟩
+      rw [← closure_Ioc h.ne]
+      exact fun r hr ↦ (closure_minimal hsub hcl hr).2
+  refine ⟨sInf T, hσ, hmem, fun s hs h ↦ csInf_le hbdd ⟨hs, h⟩, fun haσ hσK ↦ ?_⟩
+  -- Otherwise the path is in `K` for a short time before `sInf T`.
+  have hev : {r | γ r ∈ K} ∈ 𝓝[≤] (sInf T) :=
+    nhdsWithin_le_of_mem (mem_of_superset (Icc_mem_nhdsLE haσ) (Icc_subset_Icc_right hσ.2))
+      ((hγ _ hσ).tendsto_nhdsWithin_image hσK)
+  obtain ⟨l, hl, hlK⟩ := (mem_nhdsLE_iff_exists_mem_Ico_Ioc_subset haσ).1 hev
+  obtain ⟨s, hls, hsσ⟩ := exists_between hl.2
+  refine hsσ.not_ge (csInf_le hbdd ⟨⟨hl.1.trans hls.le, hsσ.le.trans hσ.2⟩, fun r hr ↦ ?_⟩)
+  rcases le_or_gt r (sInf T) with h | h
+  · exact hlK ⟨hls.trans_le hr.1, h⟩
+  · exact hgt r h hr.2
+
 /-- The curve `δ ↦ b - δ` tends to `b` within `[a, b]` as `δ → 0⁺`. -/
 theorem tendsto_sub_nhdsGT_nhdsWithin_Icc {G : Type*} [AddCommGroup G] [LinearOrder G]
     [IsOrderedAddMonoid G] [TopologicalSpace G] [OrderTopology G] {a b : G} (hab : a < b) :
@@ -618,6 +713,14 @@ theorem tendsto_sub_nhdsGT_nhdsWithin_Icc {G : Type*} [AddCommGroup G] [LinearOr
       nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hab)] with δ hδ
     exact ⟨le_sub_comm.1 hδ.2.le, sub_le_self _ hδ.1.le⟩
+
+/-- The curve `δ ↦ a + δ` tends to `a` within `[a, b]` as `δ → 0⁺`. No subtraction is needed, so
+this applies to `ℝ≥0`. -/
+theorem tendsto_const_add_nhdsGT_nhdsWithin_Icc {G : Type*} [AddZeroClass G] [LinearOrder G]
+    [AddLeftStrictMono G] [TopologicalSpace G] [ContinuousAdd G] [ClosedIciTopology G] {a b : G}
+    (hab : a < b) :
+    Tendsto (fun δ : G ↦ a + δ) (𝓝[>] 0) (𝓝[Icc a b] a) :=
+  (tendsto_const_add_nhdsGT_zero a).mono_right (nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab))
 
 /-- Negation `v ↦ -v` maps the symmetric open interval `(-a, a)` continuously to itself. -/
 theorem continuous_neg_Ioo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]

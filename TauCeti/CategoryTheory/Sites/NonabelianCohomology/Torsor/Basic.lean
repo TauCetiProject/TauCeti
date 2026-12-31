@@ -18,6 +18,8 @@ public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
 import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -45,14 +47,22 @@ relative to a fixed family of objects; here no covering is chosen.
 * `CategoryTheory.Sheaf.Torsor.toSheaf` and `CategoryTheory.Sheaf.Torsor.isoMk`: the faithful
   forgetful functor to sheaves of sets, and isomorphisms of torsors from equivariant isomorphisms
   of sheaves.
+* `CategoryTheory.Sheaf.Torsor.toMulActionSheaf`: the functor from torsors to sheaves of sets with
+  an action of `G`, which is fully faithful
+  (`CategoryTheory.Sheaf.Torsor.fullyFaithfulToMulActionSheaf`). The action is free.
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
-  the global sections of `P`.
+  the global sections of `P`, and `CategoryTheory.Sheaf.Torsor.trivialHomEquivOfIsTerminal`: they
+  are the sections of `P` over a terminal object, if there is one.
+* `CategoryTheory.Sheaf.Torsor.trivialEndEquiv`: the endomorphisms of the trivial torsor are the
+  compatible families of sections of `G`, as monoids.
 * `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
   section of `G` taking the second to the first.
 * `CategoryTheory.Sheaf.Torsor.nonempty_trivial_iso_of_isTerminal_of_section`: a torsor with a
   section over a terminal object is trivial.
 * `CategoryTheory.Sheaf.Torsor.isoOfSection`: a section of `P` along a functor `u` identifies
   the restrictions of `G` and of `P` along `u`.
+* `CategoryTheory.Sheaf.Torsor.eq_of_forall_map_eq`: two sections of a sheaf of sets are equal if
+  their restrictions to every object over which a torsor has a section are.
 * `CategoryTheory.Sheaf.Torsor.exists_sections_eq_of_smul_invariant`: a `G`-invariant morphism
   from a torsor to a sheaf of sets is given by a global section.
 * `CategoryTheory.Sheaf.Torsor.descOfSMulInvariant`: a morphism `P × X ⟶ Y` of sheaves of sets
@@ -232,6 +242,20 @@ lemma _root_.CategoryTheory.Iso.torsor_hom_inv_id_apply (e : P ≅ Q) {U : Cᵒ�
     (p : P.sheaf.obj.obj U) : e.inv.hom.hom.app U (e.hom.hom.hom.app U p) = p :=
   congrArg (fun f ↦ f.hom.hom.app U p) e.hom_inv_id
 
+variable (G) in
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. It is implicitly
+reducible so that `rw` and `simp` can identify the action of `G` on its values with that on the
+torsor. -/
+@[expose, implicit_reducible, simps]
+def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
+  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
+  map φ := ⟨φ.hom, φ.map_smul⟩
+
+/-- The action on the sheaf of sets underlying a torsor is free. -/
+instance (P : Torsor G) (U : Cᵒᵖ) :
+    IsCancelSMul (G.obj.obj U) (((toMulActionSheaf G).obj P).sheaf.obj.obj U) where
+  right_cancel' _ _ p h := P.smul_left_injective p h
+
 /-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor which is equivariant along
 `φ : G ⟶ H` is injective on the sections over `U` as soon as `φ` is. -/
 lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G ⟶ H)
@@ -239,12 +263,9 @@ lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G 
     (hf : ∀ (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
       f.hom.app U (g • p) = φ.hom.app U g • f.hom.app U p) :
     Function.Injective (f.hom.app U) := by
-  intro p p' h
-  obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p p'
-  rw [hf] at h
-  have hg : φ.hom.app U g = 1 := Q.smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
-  obtain rfl : g = 1 := hφ (hg.trans (map_one _).symm)
-  exact (one_smul _ _).symm
+  have : IsCancelSMul (H.obj.obj U) (Q.sheaf.obj.obj U) :=
+    inferInstanceAs (IsCancelSMul (H.obj.obj U) (((toMulActionSheaf H).obj Q).sheaf.obj.obj U))
+  exact MulAction.injective_of_map_smul (φ.hom.app U) (f.hom.app U) hφ hf
 
 /-- A morphism of torsors is injective on sections. -/
 lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) :=
@@ -288,6 +309,20 @@ def toSheaf : Torsor G ⥤ Sheaf J (Type w) where
 determined by their underlying morphisms of sheaves. -/
 instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
+
+variable (G) in
+/-- The functor `toMulActionSheaf` is fully faithful: a morphism of torsors is an equivariant
+morphism of the underlying sheaves. -/
+def fullyFaithfulToMulActionSheaf : (toMulActionSheaf G).FullyFaithful where
+  preimage f := ⟨f.hom, f.map_smul⟩
+
+/-- The morphism of torsors given by an equivariant morphism has the same underlying morphism of
+sheaves. -/
+@[simp]
+lemma fullyFaithfulToMulActionSheaf_preimage_hom {P Q : Torsor G}
+    (f : (toMulActionSheaf G).obj P ⟶ (toMulActionSheaf G).obj Q) :
+    ((fullyFaithfulToMulActionSheaf G).preimage f).hom = f.hom :=
+  (rfl)
 
 /-- An isomorphism of `G`-torsors from an isomorphism of the underlying sheaves whose forward
 morphism is `G`-equivariant. -/
@@ -340,8 +375,8 @@ variable (G) in
 /-- The trivial `G`-torsor: `G` acting on itself by left multiplication.
 
 The body is exposed because the sections of the trivial torsor are, by definition, the sections
-of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`
-and `trivial_smul` rather than unfolding it. -/
+of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`,
+`trivial_smul` and `trivial_sheaf_obj_map_apply` rather than unfolding it. -/
 @[expose] def trivial : Torsor G where
   sheaf := (sheafCompose J (forget GrpCat.{w})).obj G
   mulAction U := Monoid.toMulAction (G.obj.obj U)
@@ -359,6 +394,12 @@ lemma trivial_sheaf : (trivial G).sheaf = (sheafCompose J (forget GrpCat.{w})).o
 lemma trivial_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : (trivial G).sheaf.obj.obj U) :
     g • p = @HMul.hMul (G.obj.obj U) (G.obj.obj U) _ _ g p :=
   rfl
+
+/-- Restriction of sections of the trivial torsor is restriction of sections of `G`. -/
+@[simp]
+lemma trivial_sheaf_obj_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U) :
+    (trivial G).sheaf.obj.map f g = G.obj.map f g :=
+  (rfl)
 
 /-- Morphisms from the trivial torsor to `P` correspond to global sections of `P`: a morphism
 is determined by the image of the unit section, and a global section `s` gives `g ↦ g • s`. -/
@@ -390,6 +431,63 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     (g : G.obj.obj U) :
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
+
+/-- Morphisms from the trivial torsor to `P` correspond to the sections of `P` over a terminal
+object `T`: this is `trivialHomEquiv`, since a section over `T` is a global section. -/
+noncomputable def trivialHomEquivOfIsTerminal (P : Torsor G) {T : C} (hT : IsTerminal T) :
+    (trivial G ⟶ P) ≃ P.sheaf.obj.obj (op T) :=
+  (trivialHomEquiv P).trans (Types.isLimitEquivSections
+    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj)).symm
+
+/-- The section over a terminal object `T` given by a morphism `f` out of the trivial torsor is the
+image under `f` of the unit section. -/
+@[simp]
+lemma trivialHomEquivOfIsTerminal_apply (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (f : trivial G ⟶ P) :
+    trivialHomEquivOfIsTerminal P hT f = f.hom.hom.app (op T) (1 : G.obj.obj (op T)) :=
+  (Equiv.symm_apply_eq (Types.isLimitEquivSections
+    (limitOfDiagramInitial (initialOpOfTerminal hT) P.sheaf.obj))).2 (Subtype.ext
+      (funext fun U : Cᵒᵖ ↦ ((trivialHomEquiv P f).property (hT.from U.unop).op).symm))
+
+/-- The morphism out of the trivial torsor given by a section `s` over a terminal object `T` sends a
+section `g` over `U` to `g • s|_U`. -/
+@[simp]
+lemma trivialHomEquivOfIsTerminal_symm_apply_hom_hom_app (P : Torsor G) {T : C} (hT : IsTerminal T)
+    (s : P.sheaf.obj.obj (op T)) (U : Cᵒᵖ) (g : G.obj.obj U) :
+    ((trivialHomEquivOfIsTerminal P hT).symm s).hom.hom.app U g =
+      g • P.sheaf.obj.map (hT.from U.unop).op s :=
+  (rfl)
+
+variable (G) in
+/-- The endomorphisms of the trivial torsor, with the multiplication `φ * ψ = ψ ≫ φ`, are the
+compatible families `s` of sections of `G`, acting by right multiplication with `s⁻¹`. -/
+def trivialEndEquiv : End (trivial G) ≃* (G.obj ⋙ forget GrpCat).sections where
+  toEquiv := End.homEquiv.trans ((trivialHomEquiv (trivial G)).trans
+    (Equiv.inv (G.obj ⋙ forget GrpCat).sections))
+  map_mul' φ ψ := by
+    ext U
+    -- The value over `U` of the family of `φ` is the inverse of the image of the unit section.
+    let a (χ : End (trivial G)) : G.obj.obj U := χ.asHom.hom.hom.app U (1 : G.obj.obj U)
+    have h : a (φ * ψ) = a ψ * a φ :=
+      (congrArg (φ.asHom.hom.hom.app U) (mul_one (a ψ)).symm).trans
+        (φ.asHom.map_smul U (a ψ) (1 : G.obj.obj U))
+    exact (congrArg (·⁻¹) h).trans (mul_inv_rev _ _)
+
+/-- The value over `U` of the family of sections given by an endomorphism `φ` of the trivial torsor
+is the inverse of the image under `φ` of the unit section. -/
+lemma trivialEndEquiv_apply_val (φ : End (trivial G)) (U : Cᵒᵖ) :
+    (trivialEndEquiv G φ).val U =
+      (show G.obj.obj U from φ.asHom.hom.hom.app U (1 : G.obj.obj U))⁻¹ :=
+  (rfl)
+
+/-- The endomorphism of the trivial torsor given by a compatible family `s` of sections of `G` is
+the right multiplication by `s⁻¹`. -/
+@[simp]
+lemma trivialEndEquiv_symm_apply_asHom_hom_hom_app (s : (G.obj ⋙ forget GrpCat).sections)
+    (U : Cᵒᵖ) (p : G.obj.obj U) :
+    ((trivialEndEquiv G).symm s).asHom.hom.hom.app U p =
+      p * (show G.obj.obj U from s.val U)⁻¹ :=
+  (rfl)
 
 /-- A torsor is isomorphic to the trivial torsor exactly when it has a global section. -/
 lemma nonempty_trivial_iso_iff (P : Torsor G) :
@@ -446,6 +544,14 @@ lemma nonempty_sections_of_isTerminal_of_id_mem (P : Torsor G) {T : C} (hT : IsT
   obtain ⟨⟨i, ⟨p⟩⟩, ⟨f⟩⟩ := hJ _ (P.coversTop T)
   exact P.sheaf.obj.nonempty_sections_of_isInitial (initialOpOfTerminal hT) (P.sheaf.obj.map f.op p)
 
+/-- **Sections of a sheaf can be compared where a torsor has a section.** Two sections `y` and `z`
+of a sheaf of sets over `U` are equal as soon as their restrictions along every `f : U ⟶ V` such
+that the torsor `P` has a section over `V` are equal, because these `V` cover `U`. -/
+lemma eq_of_forall_map_eq (P : Torsor G) {F : Sheaf J (Type*)} {U : Cᵒᵖ} {y z : F.obj.obj U}
+    (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V), P.sheaf.obj.obj V → F.obj.map f y = F.obj.map f z) : y = z :=
+  P.coversTop.ext_of_sheaf (U := U.unop) F fun V f i b ↦
+    h (op V) f.op (P.sheaf.obj.map b.op i.property.some)
+
 section DescOfSMulInvariant
 
 variable (P : Torsor G) {X Y : Sheaf J (Type w)} (u : P.sheaf ⊗ X ⟶ Y)
@@ -484,11 +590,10 @@ noncomputable def descOfSMulInvariant : X ⟶ Y :=
     { app U := ↾fun x ↦ (P.exists_forall_map_eq u hu x).choose
       naturality U V f := by
         ext x
-        refine P.coversTop.ext_of_sheaf Y fun W a i b ↦ ?_
-        have p := P.sheaf.obj.map b.op i.property.some
-        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a.op) p
+        refine P.eq_of_forall_map_eq fun W a p ↦ ?_
+        have h := (P.exists_forall_map_eq u hu x).choose_spec _ (f ≫ a) p
         rw [Functor.map_comp_apply, Functor.map_comp_apply] at h
-        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a.op p).trans h.symm }
+        exact ((P.exists_forall_map_eq u hu (X.obj.map f x)).choose_spec _ a p).trans h.symm }
 
 /-- The morphism induced by a `G`-invariant `u : P × X ⟶ Y` takes the value `u (p, x)` at `x`, for
 every section `p` of `P`. -/
@@ -503,8 +608,7 @@ lemma eq_descOfSMulInvariant (f : X ⟶ Y)
     (hf : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (x : X.obj.obj U),
       f.hom.app U x = u.hom.app U (p, x)) : f = P.descOfSMulInvariant u hu := by
   ext U x
-  refine P.coversTop.ext_of_sheaf Y fun V a i b ↦ ?_
-  have p := P.sheaf.obj.map b.op i.property.some
+  refine P.eq_of_forall_map_eq fun V a p ↦ ?_
   rw [TypeCat.Fun.toFun_apply, TypeCat.Fun.toFun_apply, ← NatTrans.naturality_apply,
     ← NatTrans.naturality_apply, hf _ p, descOfSMulInvariant_hom_app _ _ _ p]
 
@@ -601,34 +705,34 @@ private lemma compatible_glueFamily {U : C} (x : P.sheaf.obj.obj (op U)) :
     glueValue_eq h _ (g₁ ≫ b₁) (g₂ ≫ b₂), ← Functor.map_comp_apply, ← Functor.map_comp_apply,
     ← op_comp, ← op_comp, hfg]
 
-variable (hY : J.CoversTop Y)
+variable {K : GrothendieckTopology C} (hQ : Presheaf.IsSheaf K Q.sheaf.obj) (hY : K.CoversTop Y)
 
 /-- The section of `Q` over `U` glued from the values `glueValue` of a section `x` of `P`. -/
 private noncomputable def glueApp {U : C} (x : P.sheaf.obj.obj (op U)) : Q.sheaf.obj.obj (op U) :=
-  ((isSheaf_iff_isSheaf_of_type J _).1 Q.sheaf.property _ (hY U)).amalgamate _
+  ((isSheaf_iff_isSheaf_of_type K _).1 hQ _ (hY U)).amalgamate _
     (compatible_glueFamily h x)
 
 include h in
 private lemma map_glueApp {U V : C} (x : P.sheaf.obj.obj (op U)) (g : V ⟶ U) {i : I}
     (b : V ⟶ Y i) :
-    Q.sheaf.obj.map g.op (glueApp h hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
+    Q.sheaf.obj.map g.op (glueApp h hQ hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
   (Presieve.IsSheafFor.valid_glue _ _ g ⟨i, ⟨b⟩⟩).trans (glueFamily_apply h x g b)
 
 private lemma map_glueApp_map {U U' : C} (f : U' ⟶ U) (x : P.sheaf.obj.obj (op U)) :
-    Q.sheaf.obj.map f.op (glueApp h hY x) = glueApp h hY (P.sheaf.obj.map f.op x) :=
-  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
-    rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hY x _ b, map_glueApp h hY _ g b,
+    Q.sheaf.obj.map f.op (glueApp h hQ hY x) = glueApp h hQ hY (P.sheaf.obj.map f.op x) :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ g _ b ↦ by
+    rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hQ hY x _ b, map_glueApp h hQ hY _ g b,
       ← Functor.map_comp_apply, ← op_comp]
 
 private lemma glueApp_smul {U : C} (g : G.obj.obj (op U)) (x : P.sheaf.obj.obj (op U)) :
-    glueApp h hY (g • x) = g • glueApp h hY x :=
-  hY.ext_of_sheaf Q.sheaf fun _ k _ b ↦ by
-    rw [map_glueApp h hY _ k b, Q.map_smul, map_glueApp h hY x k b, P.map_smul, glueValue,
+    glueApp h hQ hY (g • x) = g • glueApp h hQ hY x :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ k _ b ↦ by
+    rw [map_glueApp h hQ hY _ k b, Q.map_smul, map_glueApp h hQ hY x k b, P.map_smul, glueValue,
       glueValue, P.smul_sdiv_assoc, mul_smul]
 
-private lemma glueApp_apply (i : I) : glueApp h hY (p i) = q i :=
-  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
-    rw [map_glueApp h hY _ g b, glueValue, h g b, Q.sdiv_smul]
+private lemma glueApp_apply (i : I) : glueApp h hQ hY (p i) = q i :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ g _ b ↦ by
+    rw [map_glueApp h hQ hY _ g b, glueValue, h g b, Q.sdiv_smul]
 
 end Glue
 
@@ -636,20 +740,22 @@ end Glue
 sections over a covering family `Y i` of two `G`-torsors `P` and `Q` whose differences agree:
 `p i / p j = q i / q j` after restriction to every object `Z` mapping to `Y i` and `Y j`. Then
 there is a morphism of torsors `P ⟶ Q`, necessarily an isomorphism (`isIso_hom`), sending each
-`p i` to `q i`. -/
-theorem exists_hom_app_eq_of_sdiv_eq {I : Type*} {Y : I → C} (hY : J.CoversTop Y)
+`p i` to `q i`. The family `Y` may be a covering for any topology `K` for which `Q` is a sheaf;
+for `K = J` take `hQ` to be `Q.sheaf.property`. -/
+theorem exists_hom_app_eq_of_sdiv_eq {K : GrothendieckTopology C}
+    (hQ : Presheaf.IsSheaf K Q.sheaf.obj) {I : Type*} {Y : I → C} (hY : K.CoversTop Y)
     (p : ∀ i, P.sheaf.obj.obj (op (Y i))) (q : ∀ i, Q.sheaf.obj.obj (op (Y i)))
     (h : ∀ ⦃Z : C⦄ ⦃i j : I⦄ (a : Z ⟶ Y i) (b : Z ⟶ Y j),
       P.sdiv (P.sheaf.obj.map a.op (p i)) (P.sheaf.obj.map b.op (p j)) =
         Q.sdiv (Q.sheaf.obj.map a.op (q i)) (Q.sheaf.obj.map b.op (q j))) :
     ∃ f : P ⟶ Q, ∀ i, f.hom.hom.app (op (Y i)) (p i) = q i :=
   ⟨{ hom := ObjectProperty.homMk
-      { app U := ↾(glueApp h hY (U := U.unop))
+      { app U := ↾(glueApp h hQ hY (U := U.unop))
         naturality U U' f := by
           ext x
-          exact (map_glueApp_map h hY f.unop x).symm }
-     map_smul U g x := glueApp_smul h hY g x },
-    glueApp_apply h hY⟩
+          exact (map_glueApp_map h hQ hY f.unop x).symm }
+     map_smul U g x := glueApp_smul h hQ hY g x },
+    glueApp_apply h hQ hY⟩
 
 section prod
 

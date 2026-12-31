@@ -8,13 +8,16 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 public import Mathlib.Algebra.Category.Ring.Limits
 
+import Mathlib.Algebra.Category.ModuleCat.Sheaf.Localization
+
 /-!
 # Basic definitions for sheaves of modules
 
 This file collects the coefficient sheaf obtained by forgetting commutativity, the original
 commutative-ring actions on its section modules, the counit
 identifying the sheafification of the underlying presheaf of a sheaf of modules with that sheaf,
-and the vanishing of every sheaf of modules over a sheaf of rings whose sections are trivial.
+the vanishing of every sheaf of modules over a sheaf of rings whose sections are trivial, and the
+fact that sheafification inverts the locally bijective morphisms of presheaves of modules.
 
 ## Main declarations
 
@@ -25,7 +28,9 @@ and the vanishing of every sheaf of modules over a sheaf of rings whose sections
 * `SheafOfModules.sheafificationIso` identifies a sheaf of modules with the sheafification of its
   underlying presheaf, naturally (`SheafOfModules.sheafificationIso_inv_naturality`);
 * `SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom`: the
-  sheafification of a morphism to a sheaf restricts to that morphism along the sheafification map.
+  sheafification of a morphism to a sheaf restricts to that morphism along the sheafification map;
+* `PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective`: the sheafification of a
+  locally injective and locally surjective morphism of presheaves of modules is an isomorphism.
 -/
 
 public section
@@ -76,6 +81,20 @@ lemma _root_.SheafOfModules.val_app_smul
   (φ.val.app U).hom.map_smul s m
 
 variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+
+/-- **Sheafification inverts locally bijective morphisms**: the sheafification of a locally
+injective and locally surjective morphism of presheaves of modules is an isomorphism. -/
+theorem _root_.PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective
+    {R₀ : Cᵒᵖ ⥤ RingCat.{u}} {R : Sheaf J RingCat.{u}} (α : R₀ ⟶ R.obj)
+    [Presheaf.IsLocallyInjective J α] [Presheaf.IsLocallySurjective J α]
+    {M N : PresheafOfModules.{v} R₀} (f : M ⟶ N)
+    [Presheaf.IsLocallyInjective J ((PresheafOfModules.toPresheaf _).map f)]
+    [Presheaf.IsLocallySurjective J ((PresheafOfModules.toPresheaf _).map f)] :
+    IsIso ((PresheafOfModules.sheafification α).map f) := by
+  have h := (MorphismProperty.inverseImage_iff J.W (PresheafOfModules.toPresheaf R₀) f).mpr
+    (J.W_of_isLocallyBijective _)
+  rwa [PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms α,
+    MorphismProperty.inverseImage_iff, MorphismProperty.isomorphisms.iff] at h
 
 /-- Sheafifying the underlying presheaf of modules of a sheaf of `R`-modules `M`, for a sheaf of
 rings `R`, recovers `M`; this is the counit of the sheafification adjunction. -/

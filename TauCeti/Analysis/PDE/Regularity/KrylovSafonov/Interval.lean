@@ -218,7 +218,7 @@ theorem exists_neg_ite_mul_iteratedGradient_eq_one (hp : p ≠ ⊤) :
     Real.isFiniteMeasure_restrict_Ioo _ _
   obtain ⟨u, ⟨-, hu⟩, -⟩ :=
     existsUnique_firstOrder_mem_w1p0Submodule_and_neg_mul_iteratedGradient_eq_of_Ioo hp
-      (by norm_num : (-1 : ℝ) < 1) (σ := fun x => if 0 < x then 2 else 1)
+      (σ := fun x => if 0 < x then 2 else 1)
       ((Measurable.ite measurableSet_Ioi measurable_const measurable_const).aestronglyMeasurable)
       one_pos (ae_of_all _ fun x => by split_ifs <;> norm_num)
       (Lp.const p (volume.restrict (Ioo (-1 : ℝ) 1)) 1)

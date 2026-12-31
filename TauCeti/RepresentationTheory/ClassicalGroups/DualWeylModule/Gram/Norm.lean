@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Frobenius
@@ -51,6 +52,9 @@ single place and for any finite family of places `Φ`.
   `exists_re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_submatrix_schurMatrix_le` (in
   `TauCeti.DualWeylModule`): single-place and multi-place operator norm bounds in the Weyl Gram
   norm with `d` full columns split off.
+* `TauCeti.DualWeylModule.exists_norm_ofCoords_prodSchurMatrix_mulVec_le`: multi-place operator norm
+  bound for `prodSchurMatrix` directly in the `WeylCoord` norm, for some non-negative antitone
+  weights with prescribed sums, with no shape-fit assumption.
 
 ## References
 
@@ -391,6 +395,57 @@ theorem exists_re_star_dotProduct_gramMatrix_mulVec_submatrix_schurMatrix_le
     Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique,
     Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique] at hξ
   simpa only [Finset.univ_unique, Finset.prod_singleton] using hξ
+
+/-- **Multi-place operator norm bound in `WeylCoord` with existential weights.** For a family of
+rectangular complex matrices `Z τ : Matrix (Fin (N' τ)) (Fin (N τ)) ℂ`, there exist non-negative
+antitone weights `ρ τ : Fin (N τ) → ℝ` with `∑ i, ρ τ i = ∑ a, ∑ b, ‖Z τ a b‖ ^ 2` such that for
+every `ξ`,
+`‖WeylCoord.ofCoords (prodSchurMatrix μ Z *ᵥ ξ)‖ ≤`
+`√(∏ τ, ∏ i, ρ τ i ^ (μ τ).rowLen i) * ‖WeylCoord.ofCoords ξ‖`.
+The statement does not identify the weights `ρ τ` further. -/
+theorem exists_norm_ofCoords_prodSchurMatrix_mulVec_le {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' : Φ → ℕ} (μ : Φ → YoungDiagram) (Z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) ℂ) :
+    ∃ ρ : ∀ τ, Fin (N τ) → ℝ, (∀ τ i, 0 ≤ ρ τ i) ∧ (∀ τ, Antitone (ρ τ)) ∧
+      (∀ τ, ∑ i, ρ τ i = ∑ a, ∑ b, ‖Z τ a b‖ ^ 2) ∧
+      ∀ ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ,
+        ‖WeylCoord.ofCoords (N := N') (prodSchurMatrix μ Z *ᵥ ξ)‖ ≤
+          √(∏ τ, ∏ i : Fin (N τ), ρ τ i ^ (μ τ).rowLen i) *
+            ‖WeylCoord.ofCoords (N := N) ξ‖ := by
+  by_cases hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ
+  · obtain ⟨ρ, hρ_nn, hρ_anti, hρ_sum, hρ_le⟩ :=
+      exists_re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_submatrix_schurMatrix_le
+        (N := N) (N' := N') (μ := μ) (ν := μ) (d := fun _ ↦ 0)
+        hμ hμ (fun _ _ _ ↦ (Nat.add_zero _).symm) Z
+    have hsub (τ : Φ) : (schurMatrix (μ τ) (Z τ)).submatrix id
+        (BoundedSSYT.fullColumnsEquiv (hμ τ) (hμ τ) (fun _ _ ↦ (Nat.add_zero _).symm)).symm =
+        schurMatrix (μ τ) (Z τ) := by
+      ext T U
+      have hU : (BoundedSSYT.fullColumnsEquiv (hμ τ) (hμ τ)
+          (fun _ _ ↦ (Nat.add_zero _).symm)).symm U = U := by
+        apply Subtype.ext
+        ext i j
+        simp [BoundedSSYT.fullColumnsEquiv_symm_apply_val]
+      simp [hU]
+    refine ⟨ρ, hρ_nn, hρ_anti, hρ_sum, fun ξ ↦ ?_⟩
+    have hle := hρ_le ξ
+    simp only [hsub, ← prodSchurMatrix_def, ← prodGramMatrix_def] at hle
+    have hsq : ‖WeylCoord.ofCoords (N := N') (prodSchurMatrix μ Z *ᵥ ξ)‖ ^ 2 ≤
+        (∏ τ, ∏ i : Fin (N τ), ρ τ i ^ (μ τ).rowLen i) *
+          ‖WeylCoord.ofCoords (N := N) ξ‖ ^ 2 := by
+      simpa only [WeylCoord.norm_sq_eq, WeylCoord.toCoords_apply] using hle
+    have h := Real.sqrt_le_sqrt hsq
+    rwa [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (Finset.prod_nonneg fun τ _ ↦
+      Finset.prod_nonneg fun i _ ↦ pow_nonneg (hρ_nn τ i) _), Real.sqrt_sq (norm_nonneg _)] at h
+  · have hρ (τ : Φ) :=
+      exists_re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le (⊥ : YoungDiagram) (Z τ)
+    choose ρ hρ_nn hρ_anti hρ_sum _ using hρ
+    refine ⟨ρ, hρ_nn, hρ_anti, hρ_sum, fun ξ ↦ ?_⟩
+    have : IsEmpty (∀ τ, BoundedSSYT (N τ) (μ τ)) :=
+      BoundedSSYT.isEmpty_pi_of_not_forall_colLen_le hμ
+    have hξ : ξ = 0 := Subsingleton.elim _ _
+    have h0 : WeylCoord.ofCoords (N := N') (μ := μ) 0 = 0 := by ext; simp
+    rw [hξ, Matrix.mulVec_zero, h0, norm_zero]
+    positivity
 
 end SingularValue
 

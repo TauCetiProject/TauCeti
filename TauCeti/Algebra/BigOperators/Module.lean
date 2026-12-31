@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Module
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Algebra.Field.Basic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Module
 
 /-!
-# Sums in modules: summation by parts and centring at a weighted mean
+# Sums in modules: summation by parts, centring at a weighted mean, and character sums
 
 Mathlib's `Finset.sum_range_by_parts'` differences the module factor in `∑ i ∈ range n, f i • g i`.
 Arithmetic sums over `Icc 1 (m + 1)` index their partial sums from `1` rather than `0`; reindexing
@@ -28,6 +34,9 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `Finset.sum_Icc_add_two_by_parts'_sub` and `Finset.sum_Icc_add_two_by_parts'`: second-order
   summation by parts on `Icc 1 (m + 2)` with and without a constant shift `μ` subtracted from the
   first partial sums.
+* `Finset.sum_range_one_sub_div_smul_sub`: summation by parts with the Cesàro weights `1 - t / n`.
+* `Finset.sum_range_add_one_nsmul_sub_add_two`: summation by parts for the differences
+  `f i - f (i + 2)` with the weights `i + 1`.
 * `TauCeti.sum_smul_sub_sum_smul`: weights summing to one centre points at their weighted mean,
   `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`.
 * `TauCeti.sum_smul_sub_eq_sum_erase`: for weights summing to one, the weighted sum minus a point
@@ -35,6 +44,9 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
   `∑ j, (p_j f(x_j - c)) • (x_j - μ)` with `μ = ∑ l, p_l • x_l` and `f` linear, the centre `c`
   can be replaced by `μ`.
+* `MonoidHom.sum_map_smul_sum_smul_mul_right`: replacing `f` in a character sum `∑ g, χ g • f g`
+  over a finite group by a weighted sum of its right translates multiplies the character sum by a
+  scalar.
 -/
 
 public section
@@ -90,6 +102,33 @@ theorem sum_Icc_add_two_by_parts' {R M : Type*} [Ring R] [AddCommGroup M] [Modul
             ((g (i + 2) - g (i + 1)) - (g (i + 1) - g i)) := by
   simpa using sum_Icc_add_two_by_parts'_sub f g 0 m
 
+/-- **Summation by parts for a Cesàro mean.** If `n ≠ 0` in `K`,
+`∑_{t < n} (1 - t / n) • (Q t - Q (t + 1)) = Q 0 - n⁻¹ • ∑_{t < n} Q (t + 1)`. -/
+theorem sum_range_one_sub_div_smul_sub {K M : Type*} [DivisionRing K] [AddCommGroup M]
+    [Module K M] (Q : ℕ → M) {n : ℕ} (hn : (n : K) ≠ 0) :
+    ∑ t ∈ range n, (1 - (t : K) / n) • (Q t - Q (t + 1)) =
+      Q 0 - (n : K)⁻¹ • ∑ t ∈ range n, Q (t + 1) := by
+  have h (m : ℕ) : ∑ t ∈ range m, (1 - (t : K) / n) • (Q t - Q (t + 1)) =
+      Q 0 - (1 - (m : K) / n) • Q m - (n : K)⁻¹ • ∑ t ∈ range m, Q (t + 1) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [sum_range_succ, ih, sum_range_succ, Nat.cast_succ, add_div, one_div]
+      simp only [sub_smul, add_smul, smul_sub, smul_add, one_smul]
+      abel
+  rw [h n, div_self hn, sub_self, zero_smul, sub_zero]
+
+/-- **Summation by parts for differences at distance two.** Weighting `f i - f (i + 2)` by `i + 1`
+gives `2 • ∑_{i < n} f i - f 0` up to terms at `n` and `n + 1`. -/
+theorem sum_range_add_one_nsmul_sub_add_two {M : Type*} [AddCommGroup M] (f : ℕ → M) (n : ℕ) :
+    ∑ i ∈ range n, (i + 1) • (f i - f (i + 2)) =
+      2 • ∑ i ∈ range n, f i - f 0 + f n - n • (f n + f (n + 1)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, ih, sum_range_succ]
+    module
+
 end Finset
 
 namespace TauCeti
@@ -124,5 +163,22 @@ theorem sum_mul_map_sub_smul_sub_sum_smul [CommSemiring R] [Module R M] {p : ι 
     rw [smul_smul, ← add_smul, ← mul_comm (p j), ← mul_add, ← map_add, sub_add_sub_cancel]
   simp only [h, Finset.sum_add_distrib, ← Finset.smul_sum, sum_smul_sub_sum_smul hp, smul_zero,
     add_zero]
+
+/-- For a multiplicative character `χ` of a finite group `G`, replacing `f` in the character sum
+`∑ g, χ g • f g` by the weighted sum `∑ i ∈ s, w i • f (g * e i)` of its right translates multiplies
+the sum by `∑ i ∈ s, χ (e i)⁻¹ * w i`, if that scalar commutes with the values of `χ`. This is
+automatic when `R` is commutative. -/
+theorem _root_.MonoidHom.sum_map_smul_sum_smul_mul_right {ι G R M : Type*} [Group G] [Fintype G]
+    [Semiring R] [AddCommMonoid M] [Module R M] (χ : G →* R) (s : Finset ι) (e : ι → G)
+    (w : ι → R) (f : G → M) (h : ∀ g, Commute (χ g) (∑ i ∈ s, χ (e i)⁻¹ * w i)) :
+    ∑ g, χ g • ∑ i ∈ s, w i • f (g * e i) =
+      (∑ i ∈ s, χ (e i)⁻¹ * w i) • ∑ g, χ g • f g := by
+  -- Substitute `g ↦ g * (e i)⁻¹` in the term of each `i`, then collect the scalars.
+  have h_term (i : ι) : ∑ g, χ g • w i • f (g * e i) = ∑ g, (χ g * (χ (e i)⁻¹ * w i)) • f g :=
+    Fintype.sum_equiv (Equiv.mulRight (e i)) _ _ fun g ↦ by
+      rw [Equiv.coe_mulRight, smul_smul, ← mul_assoc, ← map_mul, mul_inv_cancel_right]
+  simp_rw [Finset.smul_sum]
+  rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ ↦ h_term i, Finset.sum_comm]
+  simp_rw [← Finset.sum_smul, ← Finset.mul_sum, (h _).eq, mul_smul]
 
 end TauCeti

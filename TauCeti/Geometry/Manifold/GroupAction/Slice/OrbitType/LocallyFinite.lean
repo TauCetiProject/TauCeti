@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.OrbitType
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Finite
 
 import TauCeti.Topology.Compactness.Compact
@@ -45,6 +46,9 @@ is `y = g • ι v`, and `(k g⁻¹) • y = ι (k • v)` has stabilizer `K_{k 
 
 * `ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem`: an open invariant
   neighbourhood of `x` meeting only finitely many orbit types, all subconjugate to `G_x`.
+* `ProperSMul.exists_mem_nhds_finite_image_orbitType`: only finitely many values of the orbit type
+  `MulAction.orbitRel.Quotient.orbitType` occur near a point of the orbit space of an invariant
+  subset.
 * `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact`: finitely many orbit
   types meet a compact set.
 * `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient`: finitely many
@@ -52,6 +56,9 @@ is `y = g • ι v`, and `(k g⁻¹) • y = ι (k • v)` has stabilizer `K_{k 
   by the orbits through a compact set.
 * `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem`: a proper action with compact
   orbit space has finitely many orbit types.
+* `ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem`: for a closed subgroup `L`
+  with compact orbit space, for instance on a compact manifold, the intersections of the
+  stabilizers with `L` fall into finitely many conjugacy classes under `L`.
 
 ## References
 
@@ -66,7 +73,7 @@ is `y = g • ι v`, and `(k g⁻¹) • y = ι (k • v)` has stabilizer `K_{k 
 public section
 
 open Function Set Filter MulAction
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Pointwise Topology
 
 namespace TauCeti
 
@@ -133,6 +140,25 @@ theorem _root_.ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem
       BalancedProduct.stabilizer_eq_map_subtype_stabilizer ι hinj (hWK k z hz)]
 
 include I I' in
+/-- **The orbit types of an invariant subset are locally finite.** For a proper smooth action of a
+finite-dimensional real Lie group on `M` and an invariant subset `Z`, for instance a level of an
+invariant function, only finitely many orbit types occur near every point of `Z ⧸ G`. -/
+theorem _root_.ProperSMul.exists_mem_nhds_finite_image_orbitType {Z : SubMulAction G M}
+    (q : orbitRel.Quotient G Z) : ∃ U ∈ 𝓝 q, (orbitRel.Quotient.orbitType '' U).Finite := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  induction q using Quotient.inductionOn with | h x =>
+  obtain ⟨U, hU, hxU, -, t, ht, -, hUt⟩ :=
+    ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem I I' (G := G) (x : M)
+  refine ⟨Quotient.mk _ '' (Subtype.val ⁻¹' U), isOpenMap_quotient_mk'_mul.image_mem_nhds
+    ((hU.preimage continuous_subtypeVal).mem_nhds hxU),
+    (ht.image (Quotient.mk (orbitRel (ConjAct G) (Subgroup G)))).subset ?_⟩
+  rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+  obtain ⟨g, hg⟩ := hUt y hy
+  refine ⟨_, hg, ?_⟩
+  rw [← SubMulAction.val_smul, ← orbitRel.Quotient.orbitType_mk_subMul (g • y).property]
+  exact congrArg _ (Quotient.sound (orbitRel_apply.2 (mem_orbit _ _)))
+
+include I I' in
 /-- **Finitely many orbit types meet a compact set.** For a proper smooth action of a
 finite-dimensional real Lie group and a compact set `S`, there is a finite set `t` of subgroups of
 `G` such that every orbit through `S` contains a point whose stabilizer lies in `t`. -/
@@ -186,5 +212,27 @@ theorem _root_.ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem
     ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient I I' (G := G)
       (isCompact_univ (X := orbitRel.Quotient G M))
   exact ⟨t, ht, fun y ↦ htQ y (mem_univ _)⟩
+
+include I I' in
+/-- **A closed subgroup meets the stabilizers in finitely many conjugacy classes.** Let a Lie group
+`G` act smoothly and properly on a manifold and let `L` be a closed subgroup of `G` with compact
+orbit space, as it is when the manifold is compact. Then there are finitely many subgroups of `G`
+such that every `L`-orbit contains a point `y` for which `G_y ⊓ L` is one of them: the orbit types
+of the action of `L`, read in `G`. -/
+theorem _root_.ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem
+    {L : Subgroup G} [CompactSpace (orbitRel.Quotient L M)] (hL : IsClosed (L : Set G)) :
+    ∃ t : Set (Subgroup G), t.Finite ∧ ∀ y : M, ∃ l ∈ L, stabilizer G (l • y) ⊓ L ∈ t := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hL
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have := d.contMDiffSMul (I'' := I') (M := M)
+  obtain ⟨t, ht, htL⟩ := ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem
+    𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) L).toSubmodule) I' (G := L) (M := M)
+  refine ⟨Subgroup.map L.subtype '' t, ht.image _, fun y ↦ ?_⟩
+  obtain ⟨l, hl⟩ := htL y
+  refine ⟨l, l.property, _, hl, ?_⟩
+  rw [← Subgroup.subgroupOf_map_subtype, MulAction.stabilizer_subgroupOf, Subgroup.smul_def]
 
 end TauCeti

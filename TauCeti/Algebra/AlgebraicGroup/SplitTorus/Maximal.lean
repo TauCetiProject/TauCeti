@@ -25,7 +25,8 @@ does not imply this condition. A chosen split maximal torus does not include a p
 trivializations of the root spaces over the base.
 
 Chosen split maximal tori are transported along isomorphisms of coordinate Hopf algebras
-(`SplitMaximalTorus.comapOfIso`) and base-changed along ring maps `R → S`
+(`SplitMaximalTorus.comapOfIso`), reparametrized by automorphisms of the character lattice
+(`SplitMaximalTorus.reindex`) and base-changed along ring maps `R → S`
 (`SplitMaximalTorus.baseChange`). The base-changed torus is cut out by the base change of the
 original defining ideal, and its geometric fibers are geometric fibers of the original torus, so
 a torus chosen over `ℤ` specializes to every commutative ring.
@@ -40,18 +41,34 @@ every closed subgroup containing the torus.
   finite-rank coordinates and geometric-fiber maximality of its kernel.
 * `TauCeti.SplitMaximalTorus.comapOfIso`: transport along an isomorphism of coordinate Hopf
   algebras.
+* `TauCeti.SplitMaximalTorus.reindex`: reparametrization by an automorphism of the character
+  lattice.
+* `TauCeti.SplitMaximalTorus.definingIdeal_reindex`: reparametrization does not change the closed
+  subgroup.
+* `TauCeti.SplitMaximalTorus.reindex_injective`: over a nontrivial ring, distinct lattice
+  automorphisms give distinct reparametrizations.
+* `TauCeti.SplitMaximalTorus.definingIdeal_eq_iff_exists_reindex_eq`: over a base with connected
+  prime spectrum, two parametrized tori cut out the same closed subgroup exactly when one is a
+  reparametrization of the other.
+* `TauCeti.SplitMaximalTorus.comapOfIso_refl` and `comapOfIso_comapOfIso`: transport of tori is
+  contravariantly functorial.
+* `TauCeti.SplitMaximalTorus.reindex_refl`, `reindex_reindex` and `comapOfIso_reindex`:
+  reparametrization is trivial along the identity, composes, and commutes with transport along
+  isomorphisms.
 * `TauCeti.SplitMaximalTorus.comapOfIso_innerConjugationIso` and
   `TauCeti.SplitMaximalTorus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal`:
   conjugation by a point of the torus fixes the parametrized torus and every closed subgroup
   containing it.
 * `TauCeti.SplitMaximalTorus.baseChange`: base change along `R → S`.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
-  restricts `1 ⊗ h` to the coefficient image of the restriction of `h`.
+  restricts `1 ⊗ h` to the coefficient image of the restriction of `h`, so its coordinate map is
+  the base change of the original one (`TauCeti.SplitMaximalTorus.hom_baseChange_coordinateMap`).
 * `TauCeti.SplitMaximalTorus.definingIdeal_baseChange`: the base-changed torus is cut out by the
   base change of the defining ideal.
-* `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange` and
-  `baseChange_comapOfIso`: base change of tori is trivial along the identity, composes in stages
-  and commutes with transport along isomorphisms.
+* `TauCeti.SplitMaximalTorus.comapOfIso_baseChange_self`, `baseChange_baseChange`,
+  `baseChange_comapOfIso` and `baseChange_reindex`: base change of tori is trivial along the
+  identity, composes in stages and commutes with transport along isomorphisms and with
+  reparametrization.
 
 ## References
 
@@ -100,6 +117,10 @@ theorem ext {T U : SplitMaximalTorus R H r} (h : T.coordinateMap = U.coordinateM
 /-- The Hopf ideal cutting out the chosen split maximal torus. -/
 noncomputable def definingIdeal (T : SplitMaximalTorus R H r) : HopfIdeal R H :=
   HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective
+
+/-- The defining ideal of the chosen torus is the kernel of its coordinate map. -/
+theorem definingIdeal_eq_kerOfSurjective (T : SplitMaximalTorus R H r) :
+    T.definingIdeal = HopfIdeal.kerOfSurjective T.coordinateMap.hom T.surjective := (rfl)
 
 /-- A function belongs to the defining ideal exactly when its restriction to the torus is zero. -/
 @[simp]
@@ -222,12 +243,117 @@ theorem definingIdeal_comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
   ext x
   simp
 
+/-- Transport along the identity does not change a torus. -/
+@[simp]
+theorem comapOfIso_refl (T : SplitMaximalTorus R H r) : T.comapOfIso (Iso.refl H) = T :=
+  ext (by rw [comapOfIso_coordinateMap, Iso.refl_hom, Category.id_comp])
+
+/-- **Transport of tori is contravariantly functorial**: transport along `e : H ≅ L` and then
+along `f : K ≅ H` is transport along the composite `K ≅ L`. -/
+@[simp]
+theorem comapOfIso_comapOfIso {K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    (T : SplitMaximalTorus R L r) (e : H ≅ L) (f : K ≅ H) :
+    (T.comapOfIso e).comapOfIso f = T.comapOfIso (f ≪≫ e) :=
+  ext (by simp only [comapOfIso_coordinateMap, Iso.trans_hom, Category.assoc])
+
 end ComapOfIso
 
+section Reindex
+
+/-- **Reparametrization of a split maximal torus** by an automorphism `φ` of the character lattice.
+The closed subgroup is unchanged, and the character with coordinates `χ` gets the coordinates
+`φ χ`. -/
+noncomputable def reindex (T : SplitMaximalTorus R H r)
+    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) : SplitMaximalTorus R H r where
+  coordinateMap := T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom
+  surjective := CommHopfAlgCat.comp_iso_hom_surjective T.surjective _
+  maximal := by
+    intro k _ _ _
+    rw [CommHopfAlgCat.kerOfSurjective_comp_iso_hom T.surjective]
+    exact T.maximal k
+
+variable (T : SplitMaximalTorus R H r)
+  (φ ψ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
+
+/-- The coordinate map of the reparametrized torus is the original one, followed by the coordinate
+automorphism of `φ`. -/
+@[simp]
+theorem reindex_coordinateMap :
+    (T.reindex φ).coordinateMap =
+      T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom :=
+  (rfl)
+
+/-- Reparametrization does not change the closed subgroup. -/
+@[simp]
+theorem definingIdeal_reindex : (T.reindex φ).definingIdeal = T.definingIdeal :=
+  CommHopfAlgCat.kerOfSurjective_comp_iso_hom T.surjective _ (T.reindex φ).surjective
+
+/-- Reparametrization by the identity does nothing. -/
+@[simp]
+theorem reindex_refl : T.reindex (AddEquiv.refl _) = T :=
+  ext (by rw [reindex_coordinateMap, SplitTorus.characterCoordinateRingIso_refl, Iso.refl_hom,
+    Category.comp_id])
+
+/-- Reparametrization by `φ` and then by `ψ` is reparametrization by the composite. -/
+@[simp]
+theorem reindex_reindex : (T.reindex φ).reindex ψ = T.reindex (φ.trans ψ) :=
+  ext (by simp only [reindex_coordinateMap, SplitTorus.characterCoordinateRingIso_trans,
+    Iso.trans_hom, Category.assoc])
+
+/-- Over a nontrivial ring, distinct automorphisms of the character lattice give distinct
+reparametrizations of a split maximal torus. -/
+theorem reindex_injective [Nontrivial R] : Function.Injective T.reindex := by
+  intro φ ψ h
+  have := ConcreteCategory.epi_of_surjective _ T.surjective
+  exact SplitTorus.characterCoordinateRingIso_injective R <| Iso.ext <|
+    (cancel_epi T.coordinateMap).mp <| by
+      simpa only [reindex_coordinateMap] using congrArg coordinateMap h
+
+/-- Over a nontrivial ring, two reparametrizations of a split maximal torus are equal exactly when
+the lattice automorphisms are. -/
+@[simp]
+theorem reindex_inj [Nontrivial R]
+    {φ ψ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)} :
+    T.reindex φ = T.reindex ψ ↔ φ = ψ :=
+  T.reindex_injective.eq_iff
+
+/-- **Two parametrized split maximal tori cut out the same closed subgroup exactly when they differ
+by an automorphism of the character lattice**, over a base with connected prime spectrum. -/
+theorem definingIdeal_eq_iff_exists_reindex_eq [ConnectedSpace (PrimeSpectrum R)]
+    {T U : SplitMaximalTorus R H r} :
+    T.definingIdeal = U.definingIdeal ↔ ∃ φ, T.reindex φ = U := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨φ, hφ⟩ := SplitTorus.characterCoordinateRingIso_surjective R
+      ((CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq T.coordinateMap T.surjective
+        T.definingIdeal_eq_kerOfSurjective.symm).symm ≪≫
+          CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq U.coordinateMap U.surjective
+            (U.definingIdeal_eq_kerOfSurjective.symm.trans h.symm))
+    refine ⟨φ, ext ?_⟩
+    rw [reindex_coordinateMap, hφ, Iso.trans_hom, Iso.symm_hom,
+      CommHopfAlgCat.Hom.comp_quotientIsoOfKerOfSurjectiveEq_inv_assoc,
+      CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom]
+  · rintro ⟨φ, rfl⟩
+    exact (T.definingIdeal_reindex φ).symm
+
+/-- Reparametrization commutes with transport along isomorphisms. -/
+theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    (T : SplitMaximalTorus R L r) (e : H ≅ L) :
+    (T.reindex φ).comapOfIso e = (T.comapOfIso e).reindex φ :=
+  ext (by simp only [comapOfIso_coordinateMap, reindex_coordinateMap, Category.assoc])
+
+end Reindex
 section PointConjugation
 
 variable (T : SplitMaximalTorus R H r)
   (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R))
+
+/-- Transport along the inner automorphism of a rational point `g` of the group conjugates the
+closed subgroup of the torus by `g`. -/
+@[simp↓]
+theorem definingIdeal_comapOfIso_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
+    (T.comapOfIso (H.innerConjugationIso g)).definingIdeal = T.definingIdeal.conjugate g := by
+  simp only [definingIdeal_comapOfIso, CommHopfAlgCat.innerConjugationIso_hom_hom,
+    ← HopfIdeal.conjugate_eq_comapOfSurjective]
 
 /-- **Conjugation by a rational point of the torus fixes the parametrized torus**: the torus is
 commutative, so the inner automorphism restricts to the identity on it. -/
@@ -243,6 +369,8 @@ theorem comapOfIso_innerConjugationIso :
 
 /-- Conjugation by a rational point of the torus fixes every closed subgroup containing the torus.
 Inclusions of defining ideals reverse inclusions of subgroups. -/
+-- Match the point before `simp` rewrites `BialgHom.mapDomain` to a composite of algebra maps.
+@[simp↓]
 theorem conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal
     {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
     I.conjugate (BialgHom.mapDomain T.coordinateMap.hom t) = I := by
@@ -312,6 +440,13 @@ theorem baseChange_coordinateMap_hom_one_tmul (T : SplitMaximalTorus R H r) (h :
     DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
     MonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
 
+/-- The base-changed torus is given by the base change `BialgHom.monoidAlgebraBaseChange` of its
+coordinate map. -/
+theorem hom_baseChange_coordinateMap (T : SplitMaximalTorus R H r) :
+    (T.baseChange S).coordinateMap.hom = T.coordinateMap.hom.monoidAlgebraBaseChange S :=
+  BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <| AlgHom.ext fun h ↦
+    (T.baseChange_coordinateMap_hom_one_tmul S h).trans (by simp)
+
 /-- The defining ideal of the base-changed torus is the base change of the defining ideal. -/
 @[simp]
 theorem definingIdeal_baseChange (T : SplitMaximalTorus R H r) :
@@ -370,6 +505,22 @@ theorem baseChange_comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
     Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map]
   simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
   rw [CommHopfAlgCat.baseChangeMap_apply_tmul, baseChange_coordinateMap_hom_one_tmul]
+
+/-- **Base change commutes with reparametrization** by an automorphism of the character lattice. -/
+theorem baseChange_reindex (T : SplitMaximalTorus R H r)
+    (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
+    (T.reindex φ).baseChange S = (T.baseChange S).reindex φ := by
+  ext1
+  have hcomp : CommHopfAlgCat.baseChangeMap (K := S)
+      (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso R φ).hom) =
+        CommHopfAlgCat.baseChangeMap (K := S) T.coordinateMap ≫
+          CommHopfAlgCat.baseChangeMap (K := S) (SplitTorus.characterCoordinateRingIso R φ).hom :=
+    by rw [← CommHopfAlgCat.baseChangeFunctor_map, Functor.map_comp,
+      CommHopfAlgCat.baseChangeFunctor_map, CommHopfAlgCat.baseChangeFunctor_map]
+  rw [baseChange_coordinateMap, reindex_coordinateMap, reindex_coordinateMap,
+    baseChange_coordinateMap, hcomp, SplitTorus.characterCoordinateRingIso_hom,
+    SplitTorus.characterCoordinateRingIso_hom, Category.assoc, Category.assoc,
+    DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality]
 
 end BaseChange
 

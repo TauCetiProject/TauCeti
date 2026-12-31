@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
-public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsClosure
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
+import Mathlib.Logic.Equiv.Option
 import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 import Mathlib.CategoryTheory.Limits.FullSubcategory
 
@@ -20,6 +21,17 @@ are closed under colimits of every shape. Combined with the closure of kernels a
 colimits of morphisms (`CategoryTheory.ObjectProperty.prop_kernel_colimMap`), this says that a
 colimit of isomorphisms is an isomorphism when colimits are exact.
 
+A property closed under colimits, or limits, of one connected shape is closed under isomorphisms,
+since an object is the colimit and the limit of the constant diagram with that value. This applies
+to coproducts and products indexed by a type with one element.
+
+For coproducts or products indexed by a nonempty type, the same conclusion holds if the
+property contains a zero object
+(`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderCoproducts`).
+
+The intersection of two properties closed under colimits, or limits, of a shape is again closed
+under them.
+
 Closure under finite and filtered colimits suffices for closure under all colimits
 of the given size, by expressing coproducts as filtered colimits of finite sums.
 
@@ -27,6 +39,10 @@ When colimits of a shape exist, closure under them can be checked on the chosen 
 (`CategoryTheory.ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit`), and in
 this form it transfers along an equivalence of categories
 (`CategoryTheory.Equivalence.forall_prop_colimit_iff`).
+
+The closure of a property under colimits of a family of shapes is contained in a property closed
+under isomorphisms and under these colimits exactly when the original property is
+(`CategoryTheory.ObjectProperty.colimitsClosure_le_iff`).
 -/
 
 public section
@@ -46,6 +62,69 @@ instance {C : Type*} [Category* C] [HasZeroMorphisms C] {J : Type*} [Category* J
 universe w
 
 variable {C : Type*} [Category* C]
+
+/-- A property closed under colimits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderColimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isColimit ((isColimitConstCocone J X).extendIso e.hom) fun _ ↦ hX
+
+/-- A property containing a zero object and closed under coproducts indexed by a nonempty
+type is closed under isomorphisms. -/
+theorem isClosedUnderIsomorphisms_of_isClosedUnderCoproducts
+    (P : ObjectProperty C) (J : Type*) [Nonempty J] [P.ContainsZero]
+    [P.IsClosedUnderColimitsOfShape (Discrete J)] : P.IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := by
+    classical
+    obtain ⟨i⟩ := ‹Nonempty J›
+    have : P.IsClosedUnderColimitsOfShape (Discrete (Option {j // j ≠ i})) :=
+      .of_equivalence (Discrete.equivalence (Equiv.optionSubtypeNe i).symm)
+    obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+    let G : Option {j // j ≠ i} → C := fun | none => X | some _ => Z
+    let c : Cofan G := .mk Y fun | none => e.hom | some _ => hZ.to_ Y
+    refine P.prop_of_isColimit (Cofan.IsColimit.mk c (fun s ↦ e.inv ≫ s.inj none) ?_ ?_) ?_
+    · rintro s (_ | _)
+      · exact e.hom_inv_id_assoc _
+      · exact hZ.eq_of_src _ _
+    · intro s m hm
+      exact (e.inv_comp_eq.2 (hm none).symm).symm
+    · rintro ⟨_ | _⟩
+      · exact hX
+      · exact hPZ
+
+/-- A property containing a zero object and closed under products indexed by a nonempty
+type is closed under isomorphisms. -/
+theorem isClosedUnderIsomorphisms_of_isClosedUnderProducts
+    (P : ObjectProperty C) (J : Type*) [Nonempty J] [P.ContainsZero]
+    [P.IsClosedUnderLimitsOfShape (Discrete J)] : P.IsClosedUnderIsomorphisms := by
+  have : P.op.IsClosedUnderColimitsOfShape (Discrete J) :=
+    .of_equivalence (Discrete.opposite J)
+  have := isClosedUnderIsomorphisms_of_isClosedUnderCoproducts P.op J
+  exact inferInstanceAs P.op.unop.IsClosedUnderIsomorphisms
+
+/-- A property closed under limits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderLimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isLimit ((isLimitConstCone J X).extendIso e.inv) fun _ ↦ hX
+
+/-- The intersection of two properties closed under colimits of a shape is closed under them. -/
+instance isClosedUnderColimitsOfShape_inf (P Q : ObjectProperty C) (J : Type*) [Category* J]
+    [P.IsClosedUnderColimitsOfShape J] [Q.IsClosedUnderColimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := fun _ ⟨h⟩ ↦
+    ⟨P.prop_of_isColimit h.isColimit fun j ↦ (h.prop_diag_obj j).1,
+      Q.prop_of_isColimit h.isColimit fun j ↦ (h.prop_diag_obj j).2⟩
+
+/-- The intersection of two properties closed under limits of a shape is closed under them. -/
+instance isClosedUnderLimitsOfShape_inf (P Q : ObjectProperty C) (J : Type*) [Category* J]
+    [P.IsClosedUnderLimitsOfShape J] [Q.IsClosedUnderLimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le := fun _ ⟨h⟩ ↦
+    ⟨P.prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).1,
+      Q.prop_of_isLimit h.isLimit fun j ↦ (h.prop_diag_obj j).2⟩
 
 /-- A full subcategory whose inclusion preserves finite colimits and whose objects are closed
 under filtered colimits is closed under all small colimits, provided these exist in the ambient
@@ -87,6 +166,13 @@ lemma isClosedUnderColimitsOfShape_iff_forall_prop_colimit (P : ObjectProperty C
     P.IsClosedUnderColimitsOfShape J ↔ ∀ F : J ⥤ C, (∀ j, P (F.obj j)) → P (colimit F) :=
   ⟨fun _ F hF ↦ P.prop_colimit F hF, fun h ↦ ⟨fun _ ⟨c⟩ ↦ P.prop_of_iso
     ((colimit.isColimit c.diag).coconePointUniqueUpToIso c.isColimit) (h _ c.prop_diag_obj)⟩⟩
+
+/-- The colimit closure of `P` is contained in a property `Q` that is closed under isomorphisms and
+under the same colimits if and only if `P` is contained in `Q`. -/
+lemma colimitsClosure_le_iff {α : Type*} {J : α → Type*} [∀ a, Category* (J a)]
+    {P Q : ObjectProperty C} [Q.IsClosedUnderIsomorphisms]
+    [∀ a, Q.IsClosedUnderColimitsOfShape (J a)] : P.colimitsClosure J ≤ Q ↔ P ≤ Q :=
+  ⟨(P.le_colimitsClosure J).trans, colimitsClosure_le⟩
 
 end CategoryTheory.ObjectProperty
 
