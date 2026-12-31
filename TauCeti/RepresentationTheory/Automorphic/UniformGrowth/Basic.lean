@@ -368,7 +368,7 @@ theorem uniformModerateGrowth_congr (hH : ∀ x, 1 ≤ H x) (hH' : ∀ x, 1 ≤ 
 
 /-- **Right translation by `y` preserves uniform moderate growth** if `1 ≤ H` and the translate of
 `H` by `y` is polynomially bounded by `H`. A height `H` satisfies both, the second by
-`GroupHeight.isBigO_rpow_comp_mul_right` with the exponent `1`. -/
+`GroupHeight.hasModerateGrowth_self_comp_mul_right`. -/
 theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D) D]
     (hH : ∀ x, 1 ≤ H x) (y : G × D) (hy : HasModerateGrowth H fun x ↦ H (x * y))
     {f : adelicSmoothFunctions I G D} (hf : f ∈ uniformModerateGrowth I H Γ) :
