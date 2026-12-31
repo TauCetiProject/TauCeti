@@ -29,7 +29,7 @@ for the same reason the orbit closure of the order is the space of all linear or
 
 ## Main results
 
-* `Equiv.Perm.isUniversalMinimalFlow_linearOrders`: **the Glasner–Weiss theorem**, the universal
+* `TauCeti.BinRel.isUniversalMinimalFlow_linearOrders`: **the Glasner–Weiss theorem**, the universal
   minimal flow of the permutation group of a countably infinite discrete set is the space of its
   linear orders.
 
@@ -47,7 +47,7 @@ open FirstOrder Language TauCeti TauCeti.BinRel
 
 universe w
 
-namespace Equiv.Perm
+namespace TauCeti.BinRel
 
 /-- **The Glasner–Weiss theorem.** For a countably infinite set `M` with the discrete topology, the
 space of linear orders of `M` is the universal minimal flow of the permutation group `Equiv.Perm M`.
@@ -85,4 +85,4 @@ theorem isUniversalMinimalFlow_linearOrders (M : Type w) [Countable M] [Infinite
     -- both sides are the same relabelling of the relation underlying `x`
     fun g x => Subtype.ext (by rw [autGroupEquivPerm_apply]; rfl)
 
-end Equiv.Perm
+end TauCeti.BinRel
