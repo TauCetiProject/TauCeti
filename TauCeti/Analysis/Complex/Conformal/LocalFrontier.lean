@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Logic.Function.Update
+import TauCeti.Topology.Frontier
 
 /-!
 # Frontiers of local half-planes and sectors
@@ -58,29 +59,14 @@ theorem im_div_eq_zero_of_mem_frontier {w q b z : ℂ} {ρ : ℝ}
 theorem abs_arg_div_eq_of_mem_frontier {V : Set ℂ} {v b z : ℂ} {α : ℝ}
     (hV : IsOpen V) (hU : ∀ y ∈ V, y ≠ v → (y ∈ U ↔ |((y - v) / b).arg| < α)) (hz : z ∈ V)
     (hzv : z ≠ v) (hzU : z ∈ frontier U) : |((z - v) / b).arg| = α := by
-  set O := V \ {v}
-  have hO : IsOpen O := hV.sdiff isClosed_singleton
-  rcases eq_or_ne b 0 with rfl | hb
-  · -- for `b = 0` the sector is all of `O` or empty, so `z` is not on the frontier unless `α = 0`
-    simp only [div_zero, arg_zero, abs_zero] at hU ⊢
-    have hzO : z ∈ O := ⟨hz, hzv⟩
-    rcases lt_trichotomy 0 α with h | h | h
-    · exact absurd (interior_maximal (fun y (hy : y ∈ O) => (hU y hy.1 hy.2).mpr h) hO hzO) hzU.2
-    · exact h
-    · obtain ⟨y, hyO, hyU⟩ := mem_closure_iff.mp hzU.1 O hO hzO
-      exact absurd ((hU y hyO.1 hyO.2).mp hyU) h.not_gt
-  have hφ : ContinuousOn (fun y : ℂ => |((y - v) / b).arg|) O := fun y hy =>
-    ((continuousAt_abs_arg (div_ne_zero (sub_ne_zero.mpr hy.2) hb)).comp
-      (f := fun y : ℂ => (y - v) / b) (by fun_prop)).continuousWithinAt
-  -- on `V` minus the vertex, `U` is the strict sublevel set of `|arg|`
-  have hfr : (⟨z, hz, hzv⟩ : O) ∈ frontier {y : O | |((y - v : ℂ) / b).arg| < α} := by
-    have hpreimage : ((↑) : O → ℂ) ⁻¹' U =
-        {y : O | |((y - v : ℂ) / b).arg| < α} :=
-      Set.ext fun y => hU y y.property.1 y.property.2
-    rw [← hpreimage,
-      ← hO.isOpenMap_subtypeVal.preimage_frontier_eq_frontier_preimage continuous_subtypeVal]
-    exact hzU
-  exact frontier_lt_subset_eq hφ.domRestrict continuous_const hfr
+  have hφ : ContinuousAt (fun y : ℂ => |((y - v) / b).arg|) z := by
+    rcases eq_or_ne b 0 with rfl | hb
+    · simpa using continuousAt_const
+    · exact (continuousAt_abs_arg (div_ne_zero (sub_ne_zero.mpr hzv) hb)).comp
+        (f := fun y : ℂ => (y - v) / b) (by fun_prop)
+  -- on `V` minus the vertex, the complement of `U` is the superlevel set of `|arg|`
+  exact eq_of_mem_frontier_of_mem_iff_le (D := Uᶜ) (hV.sdiff isClosed_singleton)
+    (fun y hy => (not_congr (hU y hy.1 hy.2)).trans not_lt) ⟨hz, hzv⟩ hφ (frontier_compl U ▸ hzU)
 
 /-! ### Preconnected approach regions at a side or a vertex -/
 

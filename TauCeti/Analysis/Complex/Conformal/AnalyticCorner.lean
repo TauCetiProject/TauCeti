@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.Conformal.Reflection.Corner
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Topology.Frontier
 
 /-!
 # Conformal maps at an analytic corner
@@ -189,22 +190,10 @@ private theorem exists_chart (h : HasAnalyticCornerAt Ω θ p) :
     exact hd ▸ inv_ne_zero hψ'
   -- Away from `p` the function `|arg ψ|` is continuous, and `Ω` is its sublevel set.
   have hψz : ψ z ≠ 0 := fun h0 => hzp (hinv.injOn hz.1 hpU (h0.trans hψ₀.symm))
-  have hc : ContinuousAt (fun y => |(ψ y).arg|) z :=
-    (continuousAt_abs_arg hψz).comp (hU z hz.1).1.continuousAt
-  have hnear : ∀ᶠ y in 𝓝 z, (y ∈ Ω ↔ |(ψ y).arg| < θ / 2) := by
-    filter_upwards [hUo.mem_nhds hz.1, isOpen_ne.mem_nhds hzp] with y hy hyp
-    exact (hU y hy).2.2 hyp
-  have hfr := hz.2
-  rw [frontier_eq_closure_inter_closure] at hfr
-  apply le_antisymm
-  · by_contra! hlt
-    obtain ⟨y, hy, hy₁, hy₂⟩ := ((mem_closure_iff_frequently.1 hfr.1).and_eventually
-      (hnear.and (hc.eventually (lt_mem_nhds hlt)))).exists
-    exact lt_asymm (hy₁.1 hy) hy₂
-  · by_contra! hlt
-    obtain ⟨y, hy, hy₁, hy₂⟩ := ((mem_closure_iff_frequently.1 hfr.2).and_eventually
-      (hnear.and (hc.eventually (gt_mem_nhds hlt)))).exists
-    exact hy (hy₁.2 hy₂)
+  exact eq_of_mem_frontier_of_mem_iff_le (D := Ωᶜ) (f := fun y => |(ψ y).arg|)
+    (hUo.sdiff isClosed_singleton) (fun y hy => (not_congr ((hU y hy.1).2.2 hy.2)).trans not_lt)
+    ⟨hz.1, hzp⟩ ((continuousAt_abs_arg hψz).comp (hU z hz.1).1.continuousAt)
+    (frontier_compl Ω ▸ hz.2)
 
 /-- **A conformal map at an analytic corner is a power.** Let `Ω` have an analytic corner of opening
 `θ ∈ (0, 2π)` at `g x`, where `g` is holomorphic on an upper half-disc about the real point `x`,
