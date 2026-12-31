@@ -259,6 +259,18 @@ theorem exists_chartExtendCLM_eq {s : TestForm I M k}
   rw [formEquiv_chartExtendCLM, chartExtendFormCLM_apply, ContinuousLinearEquiv.apply_symm_apply,
     hφ]
 
+/-- In the coordinates of the chart, the extension of a Euclidean test form is that test form. -/
+theorem inChartAt_formEquiv_chartExtendCLM_apply_of_mem (φ : 𝓓(extChartTargetOpens I x, A))
+    {z : E} (hz : z ∈ (extChartAt I x).target) :
+    RoughForm.inChartAt (I := I) (M := M) (fun y ↦ formEquiv (chartExtendCLM x φ) y) x z = φ z := by
+  rw [RoughForm.inChartAt_eq_trivializationAt _ _ hz]
+  have hy := (extChartAt I x).map_target hz
+  have hyf : (extChartAt I x).symm z ∈ (frame x).baseSet :=
+    baseSetChart_source_subset V x ((formChart_source x).ge hy)
+  rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hyf,
+    formEquiv_chartExtendCLM, chartExtendFormCLM_apply_of_mem x φ hy,
+    Trivialization.continuousLinearMapAt_symmL _ hyf, (extChartAt I x).right_inv hz]
+
 /-- Reading an extended Euclidean test back in the same chart multiplies it by the cutoff. -/
 theorem chartPullbackCLM_chartExtendCLM_apply_of_mem
     (ψ : C^∞⟮I, M; ℝ⟯) (L : Compacts E)
@@ -268,13 +280,7 @@ theorem chartPullbackCLM_chartExtendCLM_apply_of_mem
     chartPullbackCLM x ψ L hL hψ (chartExtendCLM x φ) z =
       ψ ((extChartAt I x).symm z) • φ z := by
   rw [chartPullbackCLM_apply_of_mem _ _ _ _ _ _ hz,
-    RoughForm.inChartAt_eq_trivializationAt _ _ hz]
-  have hy := (extChartAt I x).map_target hz
-  have hyf : (extChartAt I x).symm z ∈ (frame x).baseSet :=
-    baseSetChart_source_subset V x ((formChart_source x).ge hy)
-  rw [← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hyf,
-    formEquiv_chartExtendCLM, chartExtendFormCLM_apply_of_mem x φ hy,
-    Trivialization.continuousLinearMapAt_symmL _ hyf, (extChartAt I x).right_inv hz]
+    inChartAt_formEquiv_chartExtendCLM_apply_of_mem x φ hz]
 
 end TestForm
 
