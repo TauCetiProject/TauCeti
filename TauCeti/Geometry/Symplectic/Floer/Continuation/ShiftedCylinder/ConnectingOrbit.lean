@@ -25,7 +25,7 @@ Floer equation of the data shifted by `σ`
 points and its connecting orbits. Apart from the finiteness of the rest points, which assumes that
 the space is compact, none of this needs exactness of `ω` or compactness of `Q`. For an exact form
 and a compact set `Q` the space is compact, and a cylinder converges to a rest point exactly when
-its loops converge pointwise
+its shift does and its loops converge pointwise
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder`).
 
 * The rest points are the stationary cylinders over the one-periodic orbits in `Q` of the
