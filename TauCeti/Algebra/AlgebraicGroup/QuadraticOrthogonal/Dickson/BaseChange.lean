@@ -117,17 +117,13 @@ theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
         (coe_pointsMulEquiv_splitConj hP p)).symm
     exact congrArg (P * · * P⁻¹)
       (coe_pointsMulEquiv_baseChangePointsMulEquiv h (CommAlgCat.of S A) p)
-  have hδ : (ConstantGroup.baseChangeCoordinateBialgEquiv R S (Multiplicative (ZMod 2))).symm
-      (ConstantGroup.delta S (Multiplicative (ZMod 2)) τ) =
-        1 ⊗ₜ[R] ConstantGroup.delta R (Multiplicative (ZMod 2)) τ := by
-    rw [← ConstantGroup.baseChangeCoordinateBialgEquiv_one_tmul_delta R S,
-      BialgEquiv.symm_apply_apply]
   rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, splitDicksonMap_delta,
-    ← hsplit, ← hp₀, _root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
-  refine congrArg (fun x ↦ p.ofConv ((coordinateHopfAlgebraBaseChangeIso h).hom.hom
-    ((CommHopfAlgCat.baseChangeMap (K := S) (dicksonMap hq)).hom x)))
-    hδ |>.trans ?_
-  rw [CommHopfAlgCat.baseChangeMap_apply_tmul]
+    ← hsplit, ← hp₀, _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, BialgHom.comp_apply,
+    _root_.CommHopfAlgCat.isoMk_inv, _root_.CommHopfAlgCat.hom_ofHom (BialgEquiv.toBialgHom _),
+    BialgEquiv.coe_toBialgHom,
+    ConstantGroup.baseChangeCoordinateBialgEquiv_symm_delta,
+    CommHopfAlgCat.baseChangeMap_apply_tmul]
 
 /-- **The Dickson invariant of a point is unchanged by base change of the coefficient ring**: a
 point of `O(q')` over `S` and the point of `O(q)` over `R` it restricts to have the same Dickson
