@@ -80,6 +80,15 @@ theorem coe_weightLeviPointsMulEquiv
   rw [← CommHopfAlgCat.coe_quotientPointsHom _ _ (CommAlgCat.of R A)]
   exact CommHopfAlgCat.coe_quotientPointsMulEquivOfMemIff (A := CommAlgCat.of R A) ..
 
+/-- The image in `GL_N` of the point of the weight Levi given by a block-diagonal invertible matrix
+is the point given by that matrix. -/
+@[simp↓]
+theorem mapDomain_mkQuotient_weightLeviPointsMulEquiv_symm_apply (g : leviSubgroup w A) :
+    (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain ((weightLeviPointsMulEquiv w).symm g) =
+      (pointsMulEquiv N).symm (g : GL (Fin N) A) := by
+  rw [MulEquiv.eq_symm_apply, ← coe_weightLeviPointsMulEquiv, MulEquiv.apply_symm_apply]
+
 /-- Evaluating the generic matrix of the weight Levi at a point gives the matrix of that point. -/
 theorem map_weightLeviGenericMatrix (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] A)) :
     (weightLeviGenericMatrix R w).map x.ofConv = (weightLeviPointsMulEquiv w x : GL (Fin N) A) := by

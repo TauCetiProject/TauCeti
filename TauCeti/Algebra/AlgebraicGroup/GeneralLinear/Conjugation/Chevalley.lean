@@ -150,7 +150,8 @@ theorem classFunctionsRestrict_diagonalTorusCoordinateMap_surjective
     obtain ⟨f, hf, rfl⟩ := h
     exact ⟨⟨f, hf⟩, Subtype.ext (BialgHom.coe_classFunctionsRestrict ..)⟩
   refine Algebra.adjoin_le ?_
-    (SplitTorus.mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq (fun _ ↦ ()) fun σ _ ↦ mem_weylInvariants_diagonalTorusCoordinateMap_iff.mp hp σ)
+    (SplitTorus.mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq (fun _ ↦ ())
+      fun σ _ ↦ mem_weylInvariants_diagonalTorusCoordinateMap_iff.mp hp σ)
   rintro _ (rfl | ⟨⟨⟨⟩, k⟩, rfl⟩)
   · exact ⟨_, ringInverse_det_genericMatrix_mem_classFunctions R n,
       diagonalTorusCoordinateMap_ringInverse_det_genericMatrix R n⟩

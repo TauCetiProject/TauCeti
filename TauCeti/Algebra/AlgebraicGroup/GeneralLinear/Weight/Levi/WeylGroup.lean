@@ -68,12 +68,7 @@ theorem mem_weylGroup_weightLeviDiagonalCoordinateMap_iff
   · rintro ⟨σ, hσ, rfl⟩
     refine ⟨(weightLeviPointsMulEquiv w).symm
       ⟨permutationGL σ, permutationGL_mem_leviSubgroup (mem_fiberSubgroup.mp hσ)⟩⁻¹, ?_⟩
-    rw [show (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain _ =
-          ((pointsMulEquiv (R := R) (A := R) N).symm (permutationGL σ))⁻¹ by
-      apply (pointsMulEquiv (R := R) (A := R) N).injective
-      rw [← coe_weightLeviPointsMulEquiv, MulEquiv.apply_symm_apply, map_inv,
-        MulEquiv.apply_symm_apply, Subgroup.coe_inv]]
+    rw [map_inv, map_inv, mapDomain_mkQuotient_weightLeviPointsMulEquiv_symm_apply]
     exact BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr
       (diagonalTorusCoordinateMap_comp_pointConjugationAlgHom_permutationGL σ)
 

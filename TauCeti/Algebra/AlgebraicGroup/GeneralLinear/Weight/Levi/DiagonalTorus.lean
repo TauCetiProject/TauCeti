@@ -102,11 +102,9 @@ theorem weightLeviDiagonalCoordinateMap_hom_quotientMk (x : coordinateHopfAlgebr
 
 /-- **The diagonal torus is a closed subgroup of every weight Levi.** -/
 theorem weightLeviDiagonalCoordinateMap_surjective :
-    Function.Surjective (weightLeviDiagonalCoordinateMap R w).hom := by
-  refine Function.Surjective.of_comp (g := (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-    (weightLeviDefiningHopfIdeal R w)).hom) ?_
-  rw [← BialgHom.coe_comp, weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient]
-  exact diagonalTorusCoordinateMap_surjective R N
+    Function.Surjective (weightLeviDiagonalCoordinateMap R w).hom :=
+  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+    (diagonalTorusCoordinateMap_surjective R N)
 
 /-- The generic matrix of the weight Levi restricts to the diagonal matrix of the coordinate
 characters of the torus. -/
@@ -231,19 +229,21 @@ noncomputable def weightLeviDiagonalCoordinateIso
   let _ : IsIso f := CommHopfAlgCat.isIso_of_isIso_mapPointsFunctor f
   exact asIso f
 
+/-- The coordinate isomorphism of an injective-weight Levi is the restriction of functions to the
+diagonal torus. -/
+@[simp]
+theorem weightLeviDiagonalCoordinateIso_hom (w : Fin N → ℤ) (hw : Function.Injective w) :
+    (weightLeviDiagonalCoordinateIso R w hw).hom = weightLeviDiagonalCoordinateMap R w :=
+  (rfl)
+
 /-- The injective-weight Levi coordinate isomorphism restricts the ambient general-linear
 coordinate map to the diagonal-torus coordinate map. -/
-@[simp]
-theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateIso_hom
+theorem mkQuotient_comp_weightLeviDiagonalCoordinateIso_hom
     (w : Fin N → ℤ) (hw : Function.Injective w) :
     CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
         (weightLeviDefiningHopfIdeal R w) ≫
       (weightLeviDiagonalCoordinateIso R w hw).hom =
         diagonalTorusCoordinateMap (R := R) (N := N) := by
-  -- Expose the isomorphism's defining morphism inside its characteristic API theorem.
-  change CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-      (weightLeviDefiningHopfIdeal R w) ≫
-    weightLeviDiagonalCoordinateMap R w = _
-  exact mkQuotient_comp_weightLeviDiagonalCoordinateMap R w
+  rw [weightLeviDiagonalCoordinateIso_hom, mkQuotient_comp_weightLeviDiagonalCoordinateMap]
 
 end TauCeti.GeneralLinear

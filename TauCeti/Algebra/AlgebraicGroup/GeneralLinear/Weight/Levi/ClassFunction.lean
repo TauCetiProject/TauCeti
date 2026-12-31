@@ -48,8 +48,8 @@ on `T` therefore vanishes at the generic point of `M`, hence is zero.
 ## Main declarations
 
 * `exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable`, in the namespace
-  `TauCeti.GeneralLinear`: a point of `M` with split separable characteristic polynomial is
-  conjugate in `M` to a point of `T`.
+  `TauCeti.GeneralLinear`: a point of `M` with values in a field, whose characteristic
+  polynomial splits and is separable, is conjugate in `M` to a point of `T`.
 * `TauCeti.GeneralLinear.weylInvariants_weightLeviDiagonalCoordinateMap_eq_adjoin`: generators of
   the Weyl-invariant functions on `T`.
 * `TauCeti.GeneralLinear.classFunctionsRestrict_weightLeviDiagonalCoordinateMap_surjective`,
@@ -78,8 +78,8 @@ universe u
 
 variable {R : Type u} [CommRing R] {N : ℕ} (w : Fin N → ℤ)
 
-/-- **A point of a weight Levi with split separable characteristic polynomial is conjugate, inside
-the Levi, to a point of the diagonal torus.** -/
+/-- **A point of a weight Levi with values in a field, whose characteristic polynomial splits and is
+separable, is conjugate, inside the Levi, to a point of the diagonal torus.** -/
 theorem exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable
     {L : Type*} [Field L] [Algebra R L] (x : WithConv (weightLeviCoordinateHopfAlgebra R w →ₐ[R] L))
     (hs : ((weightLeviGenericMatrix R w).map x.ofConv).charpoly.Splits)

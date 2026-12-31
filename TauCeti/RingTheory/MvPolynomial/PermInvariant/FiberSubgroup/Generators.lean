@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Laurent
 import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 /-!
@@ -248,10 +249,7 @@ theorem mem_adjoin_of_forall_laurentRenameEquiv_eq {f : σ → κ} {x : S}
       (Set.range fun y : κ × ℕ ↦ algebraMap (MvPolynomial σ R) S
         (rename Subtype.val (esymm {i // f i = y.1} R y.2)))) := by
   obtain ⟨n, p, hp, h⟩ := forall_mem_laurentRenameEquiv_eq_iff_exists.1 hx
-  have hx' : x = algebraMap (MvPolynomial σ R) S p *
-      IsLocalization.Away.invSelf (∏ i, X i : MvPolynomial σ R) ^ n := by
-    rw [← h, mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, mul_one]
-  rw [hx']
+  rw [IsLocalization.Away.eq_mul_invSelf_pow_iff.mpr h]
   refine mul_mem ?_ (pow_mem (Algebra.subset_adjoin (Set.mem_insert _ _)) n)
   rw [permInvariants_fiberSubgroup_eq_adjoin_esymm] at hp
   have := Subalgebra.mem_map.2 ⟨p, hp, IsScalarTower.toAlgHom_apply R (MvPolynomial σ R) S p⟩
