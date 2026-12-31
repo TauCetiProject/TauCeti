@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 public import TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Mul
 
 import Mathlib.RingTheory.Finiteness.Subalgebra
+import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
 # Decomposition of a Hecke ring along a Cartan decomposition
@@ -47,7 +48,7 @@ subgroup. By the Cartan decomposition `G = K₀ D S K₀` with `D` finite, and o
   `Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_isExactMul`, for four sets whose
   successive products are exact and whose product meets every double coset of `K`.
 * `Subgroup.exists_finite_span_mul_doubleCosetSpan_mul_span_eq_top`: `H` is a finite sum
-  `∑ uᵢ H(S) vⱼ` if the other factors are finitely generated modules.
+  `∑ uᵢ H(S) vⱼ`.
 
 ## References
 
@@ -102,26 +103,24 @@ theorem doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_mul_eq_univ
     fun g ↦ ⟨g, h ▸ Set.mem_univ g, mem_doubleCoset_self K K g⟩
 
 /-- **The Hecke ring is a finite sum `∑ uᵢ C vⱼ`.** Suppose that the Hecke ring `H` of `(G, K)` is
-the product of the spans of the double cosets of sets `X`, `D`, `S` and `Y`, and that the spans of
-those of `X`, `D` and `Y` are finitely generated. Let `C` be the span of the double cosets of `S`.
-Then there are finite sets `u` and `v` in `H` such that `H` is spanned by the products `uᵢ x vⱼ`
-with `x ∈ C`.
+the product `H₀ · 𝒟 · C · H₀` of the spans of the double cosets of `K₀`, `D`, `S` and `K₀`, where
+`K ∩ K₀` has finite index in the subgroup `K₀` and `D` is a finite set; see
+`Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_mul_eq_univ`. Then there are finite sets `u`
+and `v` in `H` such that `H` is spanned by the products `uᵢ x vⱼ` with `x ∈ C`. If `S` is a finitely
+generated monoid of contracting elements that commute up to `K`, then `C` is a finitely generated
+commutative subalgebra by `Subgroup.exists_finite_doubleCosetSpan_eq_adjoin`.
 
-For the decomposition `G = K₀ D S K₀` of
-`Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_mul_eq_univ`, the hypotheses hold if
-`K ∩ K₀` has finite index in `K₀` (`Subgroup.fg_doubleCosetSpan_subgroup`) and `D` is finite
-(`Subgroup.fg_doubleCosetSpan_of_finite_image`). If `S` is a finitely generated monoid of
-contracting elements that commute up to `K`, then `C` is a finitely generated commutative subalgebra
-by `Subgroup.exists_finite_doubleCosetSpan_eq_adjoin`. -/
-theorem exists_finite_span_mul_doubleCosetSpan_mul_span_eq_top {X Y D S : Set G}
-    (hX : (doubleCosetSpan K A X).FG) (hD : (doubleCosetSpan K A D).FG)
-    (hY : (doubleCosetSpan K A Y).FG)
-    (h : doubleCosetSpan K A X * doubleCosetSpan K A D * doubleCosetSpan K A S *
-      doubleCosetSpan K A Y = ⊤) :
+This is a case of `Submodule.FG.exists_finite_span_mul_mul_span_eq`, which also applies to the
+decompositions of `Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_isExactMul`. -/
+theorem exists_finite_span_mul_doubleCosetSpan_mul_span_eq_top [K.IsFiniteRelIndex K₀] {D S : Set G}
+    (hD : D.Finite)
+    (h : doubleCosetSpan K A (K₀ : Set G) * doubleCosetSpan K A D * doubleCosetSpan K A S *
+      doubleCosetSpan K A (K₀ : Set G) = ⊤) :
     ∃ u v : Set (𝕋 (⊤ : Submonoid G) K A), u.Finite ∧ v.Finite ∧
       Submodule.span A u * doubleCosetSpan K A S * Submodule.span A v = ⊤ := by
-  obtain ⟨u, hu⟩ := hX.mul hD
-  obtain ⟨v, hv⟩ := hY
-  exact ⟨u, v, u.finite_toSet, v.finite_toSet, by rwa [hu, hv]⟩
+  have hK₀ := fg_doubleCosetSpan_subgroup K A K₀
+  have hD' := fg_doubleCosetSpan_of_finite_image (K := K) (A := A) (hD.image _)
+  rw [← h]
+  exact (hK₀.mul hD').exists_finite_span_mul_mul_span_eq hK₀ _
 
 end Subgroup
