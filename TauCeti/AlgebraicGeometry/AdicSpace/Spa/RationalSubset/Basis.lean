@@ -52,6 +52,9 @@ the basis arguments uses it.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.isInducing_spaComap_of_rational_preimage`: for a continuous ring map
+  preserving the plus rings with Huber target, rational preimage descent implies inducing.
+
 * `GeneralizingMap.exists_mem_spaRationalFamily_image_eq_univ`:
   for a generalizing map
   from the spectrum of a Huber ring, any neighborhood of a point over a common specialization of
@@ -414,6 +417,23 @@ theorem isTopologicalBasis_spaRationalFamily [IsHuberRing A] (Aplus : Subring A)
     IsTopologicalBasis (spaRationalFamily Aplus) :=
   (IsHuberRing.nonempty_pairOfDefinition (A := A)).elim
     fun P ↦ isTopologicalBasis_spaRationalFamily_of_pairOfDefinition P Aplus
+
+omit [IsTopologicalRing A] in
+/-- For a continuous ring map preserving the plus rings with Huber target, the map on adic
+spectra is inducing if each rational subset upstairs is the preimage of one downstairs. -/
+theorem isInducing_spaComap_of_rational_preimage {B : Type*} [CommRing B]
+    [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] {φ : A →+* B}
+    (hφc : Continuous φ) (Aplus : Subring A) (Bplus : Subring B)
+    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (h : ∀ U ∈ spaRationalFamily Bplus,
+      ∃ W ∈ spaRationalFamily Aplus, spaComap φ hφc Aplus Bplus hplus ⁻¹' W = U) :
+    IsInducing (spaComap φ hφc Aplus Bplus hplus) := by
+  refine ⟨le_antisymm (continuous_spaComap φ hφc Aplus Bplus hplus).le_induced ?_⟩
+  rw [(isTopologicalBasis_spaRationalFamily Bplus).eq_generateFrom]
+  refine le_generateFrom fun U hU ↦ ?_
+  obtain ⟨W, hW, rfl⟩ := h U hU
+  obtain ⟨T, s, -, rfl⟩ := mem_spaRationalFamily_iff.mp hW
+  exact isOpen_induced (isOpen_val_preimage_rationalSubset Aplus T s)
 
 /-- Let `f` be a generalizing map from `Spa(A,A⁺)` for a Huber ring `A`.
 If every point of the target specializes to `f x`, then each neighborhood `V` of

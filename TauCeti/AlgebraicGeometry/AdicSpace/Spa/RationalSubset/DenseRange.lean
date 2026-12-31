@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
-import TauCeti.RingTheory.Huber.OpenIdeal
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.PowerDescent
 
 /-!
 # Rational subsets descend along dense maps of Huber rings
@@ -23,23 +21,16 @@ image statement follows when `spaComap φ` is surjective, by injectivity of prei
 Neither ring is assumed complete, and the plus rings `A⁺ ⊆ A` and `B⁺ ⊆ B` are arbitrary subrings
 with `φ(A⁺) ⊆ B⁺`.
 
-For a homomorphism `φ : R →+* A` from a semiring with dense range, every rational subset
+For a monoid homomorphism from `R` into a Huber ring `A` with dense range, every rational subset
 of `Spa(A, A⁺)` has defining functions from `R`, with `u ^ n` among the numerators for any
-`u` whose image is topologically nilpotent. When `u` is a unit, these numerators generate
-the unit ideal of `R`. No topology on `R` is required. This applies to polynomial subrings
-of Tate algebras.
+`u` whose image is topologically nilpotent. No topology or addition on `R` is required.
+This applies in particular to polynomial subrings of Tate algebras.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.exists_subset_rationalSubset_image_eq_of_denseRange`: a dense
-  function into a Huber ring gives presentations containing one of a family of finite sets
-  whose images can be made arbitrarily small.
-* `TauCeti.ValuationSpectrum.isInducing_spaComap_of_rational_preimage`: for a continuous map
-  preserving the plus rings with Huber target, descent of rational subsets implies inducing.
-
 * `TauCeti.ValuationSpectrum.exists_pow_mem_rationalSubset_image_eq_of_denseRange`: defining
-  functions in an arbitrary dense ring, with a power of a prescribed topologically nilpotent
-  image among the numerators. No topology on the source ring is required.
+  functions in a dense monoid, with a power of an element whose image is topologically nilpotent
+  among the numerators.
 
 * `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange`: every
   member of the rational family of `Spa(B, B⁺)` is the preimage under `spaComap φ` of a member of
@@ -96,37 +87,16 @@ open Topology TauCeti.Huber
 variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
 
-open scoped Classical in
-/-- Suppose a function into a Huber ring has dense range and some member of a family of finite
-sets maps into each neighbourhood of zero. Every rational presentation with open numerator ideal
-has an equivalent presentation in the range whose numerators include the image of such a set. -/
-theorem exists_subset_rationalSubset_image_eq_of_denseRange [IsHuberRing A] {R ι : Type*}
-    {φ : R → A} (hφ : DenseRange φ) (S : ι → Finset R)
-    (hS : ∀ V ∈ 𝓝 (0 : A), ∃ i, ∀ x ∈ S i, φ x ∈ V) (Aplus : Subring A)
-    (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
-    ∃ (i : ι) (G : Finset R) (p : R), S i ⊆ G ∧
-      rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
-  classical
-  obtain ⟨V, hV, hpert⟩ :=
-    exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem Aplus (insert 0 T)
-      (by simpa using hT) s
-  obtain ⟨i, hi⟩ := hS V hV
-  obtain ⟨G, p, hG, hTG, hGT, hs⟩ :=
-    hφ.exists_finset_superset_forall_sub_mem hV (Finset.mem_insert_self 0 T) (S i) hi s
-  refine ⟨i, G, p, hG, ?_⟩
-  rw [hpert (G.image φ) (φ p) (by simpa using hTG) (by simpa using hGT) hs,
-    rationalSubset_insert_of_forall_vle Aplus T s 0 fun v _ ↦ v.toValuativeRel.zero_vle s]
+section DenseMonoid
 
-section DenseRing
-
-variable {R : Type*} [Semiring R]
+variable {R : Type*} [Monoid R] {F : Type*} [FunLike F R A] [MonoidHomClass F R A]
 
 open scoped Classical in
-/-- A rational presentation can be chosen in a dense ring, with a power of any specified
-element whose image is topologically nilpotent among the numerators. When that element
-is a unit, these numerators generate the unit ideal in the source ring. -/
+/-- For a dense monoid map to a Huber ring, any rational presentation with open numerator ideal
+has an equivalent presentation using images of monoid elements. The numerators can include a
+power of any prescribed element whose image is topologically nilpotent. -/
 theorem exists_pow_mem_rationalSubset_image_eq_of_denseRange [IsHuberRing A]
-    (φ : R →+* A) (hφ : DenseRange φ) {u : R}
+    (φ : F) (hφ : DenseRange φ) {u : R}
     (hnu : IsTopologicallyNilpotent (φ u)) (Aplus : Subring A)
     (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
     ∃ (n : ℕ) (G : Finset R) (p : R), u ^ n ∈ G ∧
@@ -139,7 +109,7 @@ theorem exists_pow_mem_rationalSubset_image_eq_of_denseRange [IsHuberRing A]
       exact ⟨n, by simpa using hn⟩) Aplus T hT s
   exact ⟨n, G, p, Finset.singleton_subset_iff.mp hG, heq⟩
 
-end DenseRing
+end DenseMonoid
 
 /-- **Rational subsets descend along a dense map (a generalization of the rational half of
 Wedhorn Proposition 7.48).** If `φ : A → B` is a continuous homomorphism of Huber rings with dense
@@ -154,16 +124,10 @@ theorem exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange [IsHuber
     (Bplus : Subring B) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) {U : Set (spa Bplus)}
     (hU : U ∈ spaRationalFamily Bplus) :
     ∃ W ∈ spaRationalFamily Aplus, spaComap φ hφc Aplus Bplus hplus ⁻¹' W = U := by
-  classical
-  obtain ⟨T, s, hT, rfl⟩ := mem_spaRationalFamily_iff.mp hU
-  -- padding `T` with `0` keeps `T · B` open, and `R(T/s)` is unchanged by it
-  obtain ⟨V, hV, hpert⟩ :=
-    exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem Bplus (insert 0 T) (by simpa using hT) s
-  obtain ⟨T', s', hT', hTT', hT'T, hs'⟩ :=
-    exists_isOpen_span_forall_sub_mem_of_denseRange hφc hφ hV (Finset.mem_insert_self 0 T) s
-  refine ⟨_, mem_spaRationalFamily_iff.mpr ⟨T', s', hT', rfl⟩, ?_⟩
-  rw [spaComap_preimage_rationalSubset, hpert _ _ hTT' hT'T hs',
-    rationalSubset_insert_of_forall_vle Bplus T s 0 fun v _ ↦ v.toValuativeRel.zero_vle s]
+  refine exists_mem_spaRationalFamily_spaComap_preimage_eq_of_dense_powerRoots
+    hφc ?_ Aplus Bplus hplus hU
+  refine Dense.mono ?_ hφ
+  exact fun x hx ↦ ⟨1, Nat.one_pos, by simpa using hx⟩
 
 /-- For a continuous homomorphism of Huber rings with dense image and surjective pullback on
 adic spectra, a subset with rational preimage is rational. -/
@@ -176,22 +140,6 @@ theorem mem_spaRationalFamily_of_preimage_of_denseRange [IsHuberRing A] [IsHuber
   obtain ⟨W, hW, hWU⟩ :=
     exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
   rwa [← hsurj.preimage_injective hWU]
-
-omit [IsTopologicalRing A] in
-/-- For a continuous ring map preserving the plus rings with Huber target, the map on adic
-spectra is inducing if each rational subset upstairs is the preimage of one downstairs. -/
-theorem isInducing_spaComap_of_rational_preimage [IsHuberRing B] {φ : A →+* B}
-    (hφc : Continuous φ) (Aplus : Subring A) (Bplus : Subring B)
-    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
-    (h : ∀ U ∈ spaRationalFamily Bplus,
-      ∃ W ∈ spaRationalFamily Aplus, spaComap φ hφc Aplus Bplus hplus ⁻¹' W = U) :
-    IsInducing (spaComap φ hφc Aplus Bplus hplus) := by
-  refine ⟨le_antisymm (continuous_spaComap φ hφc Aplus Bplus hplus).le_induced ?_⟩
-  rw [(isTopologicalBasis_spaRationalFamily Bplus).eq_generateFrom]
-  refine le_generateFrom fun U hU ↦ ?_
-  obtain ⟨W, hW, rfl⟩ := h U hU
-  obtain ⟨T, s, -, rfl⟩ := mem_spaRationalFamily_iff.mp hW
-  exact isOpen_induced (isOpen_val_preimage_rationalSubset Aplus T s)
 
 /-- **Pullback of adic spectra along a continuous homomorphism of Huber rings with dense image is
 inducing.** For the completion `A → Â` this is the inducing part of Wedhorn Proposition 7.48; here

@@ -13,7 +13,7 @@ import TauCeti.RingTheory.FiniteType.AlgHom
 /-!
 # Ring homomorphisms followed by a power map
 
-For a homomorphism of semirings, `RingHom.exists_common_power_lift` gives a common positive
+For a homomorphism of monoids, `RingHom.exists_common_power_lift` gives a common positive
 exponent for a finite set whose elements each have some positive power in the range.
 
 Let `f : A →+* B` and `g : B → A` satisfy `f (g x) = x ^ n` for some positive `n`. Then `f` is
@@ -32,9 +32,10 @@ namespace RingHom
 
 variable {A B : Type*}
 
-/-- If each element of a finite set has some positive power in the range of a semiring
+/-- If each element of a finite set has some positive power in the range of a monoid
 homomorphism, one positive exponent works for the entire set, with simultaneous lifts. -/
-theorem exists_common_power_lift [Semiring A] [Semiring B] (f : A →+* B) (D : Finset B)
+theorem exists_common_power_lift [Monoid A] [Monoid B] {F : Type*} [FunLike F A B]
+    [MonoidHomClass F A B] (f : F) (D : Finset B)
     (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
     ∃ (m : ℕ) (lift : B → A), 0 < m ∧ ∀ x ∈ D, f (lift x) = x ^ m := by
   classical
