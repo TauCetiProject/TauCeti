@@ -34,10 +34,10 @@ their blocks. Indexing the rows and columns by `Fin (m + n)` through `finSumFinE
 both by the block exchange `finAddFlip` moves each block of `(A B; C D)` to the opposite corner.
 
 Idempotent matrices `e` and `f`, possibly of different sizes, are Murray–von Neumann equivalent when
-`e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b`, the
-block matrix `!![1 - e, a; b, 1 - f]` is an involution conjugating `e ⊕ 0` to `0 ⊕ f`. This is how
-equivalent idempotents, such as those presenting isomorphic projective modules, become conjugate
-after stabilization.
+`e = a * b` and `f = b * a` for rectangular matrices `a` and `b`. After normalizing `a` and `b` so
+that `e * a = a` and `b * e = b`, the block matrix `!![1 - e, a; b, 1 - f]` is an involution
+conjugating `e ⊕ 0` to `0 ⊕ f`. This is how equivalent idempotents, such as those presenting
+isomorphic projective modules, become conjugate after stabilization.
 
 Heights `h` on `X` and `h'` on `X'` combine to the height `TauCeti.sumHeight h h'` on `X ⊕ X'`,
 with `h'` shifted above every value of `h`. When the nonzero entries of square matrices `D` and
@@ -57,7 +57,7 @@ entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` an
 `X = fromBlocks A 0 0 (D - C U)`, and `U_block = fromBlocks 1 U 0 1`
 (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`, then `fromBlocks A B C D` is
 `fromBlocks A 0 C (D - C U) * fromBlocks 1 U 0 1` (`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`).
-If moreover `A` is symmetric and `C = Bᵀ` over a commutative nonassociative ring, the
+If moreover `A` is symmetric and `C = Bᵀ` over a commutative ring that need not be associative, the
 factorization takes the left-associated form `(P * X) * Pᵀ`, which over an associative commutative
 ring is an ordinary congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`). A sum over all block
 matrices is the iterated sum over their four blocks (`Matrix.sum_fromBlocks`).
@@ -142,6 +142,8 @@ them.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
 * `Matrix.toCols₁_one`, `Matrix.toCols₂_one`: the blocks of columns of the identity matrix.
+* `Matrix.mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂`: a product over a sum-type inner index
+  is the sum of the products of the two blocks of columns with the two blocks of rows.
 * `Matrix.toCols₁_mul_fromBlocks`, `Matrix.toCols₂_mul_fromBlocks`: the blocks of columns of a
   product with a block matrix on the right.
 * `Matrix.toRows₁_fromBlocks_mul`, `Matrix.toRows₂_fromBlocks_mul`: the blocks of rows of a
@@ -807,8 +809,8 @@ public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m]
 
 section MurrayVonNeumann
 
-/-- If `a * b = e` and `b * a = f`, with `a` a left `e`-multiple and `b` a right `e`-multiple,
-then the block matrix `!![1 - e, a; b, 1 - f]` is an involution. -/
+/-- If `a * b = e`, `b * a = f`, `e * a = a` and `b * e = b`, then the block matrix
+`!![1 - e, a; b, 1 - f]` is an involution. -/
 public theorem Matrix.fromBlocks_one_sub_mul_self_of_mul_eq {m n α : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] [Ring α] {e : Matrix m m α} {f : Matrix n n α}
     {a : Matrix m n α} {b : Matrix n m α} (hab : a * b = e) (hba : b * a = f)
@@ -960,58 +962,6 @@ public theorem toCols₂_one : (1 : Matrix (n ⊕ m) (n ⊕ m) α).toCols₂ = f
 
 end ColsOne
 
-section ColsMulFromBlocks
-
-variable {o R : Type*} [Fintype m] [Fintype n] [AddCommMonoid R] [Mul R]
-
-/-- The first columns of `X * fromBlocks A B C D` are `X₁ * A + X₂ * C`, where `X₁` and `X₂` are the
-first and last columns of `X`. -/
-public theorem toCols₁_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m l R)
-    (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
-    (X * fromBlocks A B C D).toCols₁ = X.toCols₁ * A + X.toCols₂ * C := by
-  ext i j
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, toCols₁, toCols₂]
-
-/-- The last columns of `X * fromBlocks A B C D` are `X₁ * B + X₂ * D`, where `X₁` and `X₂` are the
-first and last columns of `X`. -/
-public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m l R)
-    (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
-    (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
-  ext i j
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, toCols₁, toCols₂]
-
-/-- The first rows of `fromBlocks A B C D * X` are `A * X₁ + B * X₂`, where `X₁` and `X₂` are the
-first and last rows of `X`. -/
-public theorem toRows₁_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
-    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
-    (fromBlocks A B C D * X).toRows₁ = A * X.toRows₁ + B * X.toRows₂ := by
-  ext i j
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, toRows₁, toRows₂]
-
-/-- The last rows of `fromBlocks A B C D * X` are `C * X₁ + D * X₂`, where `X₁` and `X₂` are the
-first and last rows of `X`. -/
-public theorem toRows₂_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
-    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
-    (fromBlocks A B C D * X).toRows₂ = C * X.toRows₁ + D * X.toRows₂ := by
-  ext i j
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, toRows₁, toRows₂]
-
-end ColsMulFromBlocks
-
-section ConjTranspose
-
-variable {o : Type*} [Star α] (M : Matrix o (m ⊕ n) α)
-
-/-- The first rows of a conjugate transpose are the conjugate transpose of the first columns. -/
-@[simp]
-public theorem toRows₁_conjTranspose : Mᴴ.toRows₁ = M.toCols₁ᴴ := rfl
-
-/-- The last rows of a conjugate transpose are the conjugate transpose of the last columns. -/
-@[simp]
-public theorem toRows₂_conjTranspose : Mᴴ.toRows₂ = M.toCols₂ᴴ := rfl
-
-end ConjTranspose
-
 section RowsCols
 
 variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
@@ -1043,6 +993,67 @@ public theorem toRows₁_toCols₂ : M.toCols₂.toRows₁ = M.toBlocks₁₂ :=
 public theorem toRows₂_toCols₂ : M.toCols₂.toRows₂ = M.toBlocks₂₂ := rfl
 
 end RowsCols
+
+section ColsMulFromBlocks
+
+variable {o R : Type*} [Fintype m] [Fintype n] [AddCommMonoid R] [Mul R]
+
+/-- A product whose inner index is a sum type is the first columns of the left factor times the
+first rows of the right factor, plus the last columns times the last rows. -/
+public theorem mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂ (X : Matrix o (m ⊕ n) R)
+    (Y : Matrix (m ⊕ n) l R) :
+    X * Y = X.toCols₁ * Y.toRows₁ + X.toCols₂ * Y.toRows₂ := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.add_apply, Fintype.sum_sum_type, toCols₁_apply,
+    toCols₂_apply, toRows₁_apply, toRows₂_apply]
+
+/-- The first columns of `X * fromBlocks A B C D` are `X₁ * A + X₂ * C`, where `X₁` and `X₂` are the
+first and last columns of `X`. -/
+public theorem toCols₁_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m l R)
+    (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
+    (X * fromBlocks A B C D).toCols₁ = X.toCols₁ * A + X.toCols₂ * C := by
+  rw [toCols₁_mul, mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toRows₁_toCols₁, toRows₂_toCols₁, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₂₁]
+
+/-- The last columns of `X * fromBlocks A B C D` are `X₁ * B + X₂ * D`, where `X₁` and `X₂` are the
+first and last columns of `X`. -/
+public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m l R)
+    (B : Matrix m p R) (C : Matrix n l R) (D : Matrix n p R) :
+    (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
+  rw [toCols₂_mul, mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toRows₁_toCols₂, toRows₂_toCols₂, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₂]
+
+/-- The first rows of `fromBlocks A B C D * X` are `A * X₁ + B * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₁_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₁ = A * X.toRows₁ + B * X.toRows₂ := by
+  rw [toRows₁_mul, mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toCols₁_toRows₁, toCols₂_toRows₁, toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂]
+
+/-- The last rows of `fromBlocks A B C D * X` are `C * X₁ + D * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₂_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₂ = C * X.toRows₁ + D * X.toRows₂ := by
+  rw [toRows₂_mul, mul_eq_toCols₁_mul_toRows₁_add_toCols₂_mul_toRows₂,
+    toCols₁_toRows₂, toCols₂_toRows₂, toBlocks_fromBlocks₂₁, toBlocks_fromBlocks₂₂]
+
+end ColsMulFromBlocks
+
+section ConjTranspose
+
+variable {o : Type*} [Star α] (M : Matrix o (m ⊕ n) α)
+
+/-- The first rows of a conjugate transpose are the conjugate transpose of the first columns. -/
+@[simp]
+public theorem toRows₁_conjTranspose : Mᴴ.toRows₁ = M.toCols₁ᴴ := rfl
+
+/-- The last rows of a conjugate transpose are the conjugate transpose of the last columns. -/
+@[simp]
+public theorem toRows₂_conjTranspose : Mᴴ.toRows₂ = M.toCols₂ᴴ := rfl
+
+end ConjTranspose
 
 section ToBlocksTranspose
 
