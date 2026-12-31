@@ -1,0 +1,187 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.KnotTheory.Foam.WebExpr.Closure
+public import Mathlib.Algebra.Group.Defs
+
+/-!
+# Mirror reflection and rotation of web expressions
+
+Besides the height reflection `WebExpr.flip`, planar webs have two further symmetries that are
+used to state skein relations.
+
+* The **mirror image** `WebExpr.mirror` reflects an expression left to right. It reverses the
+  order of every boundary word while keeping all strand directions, reverses the order of the
+  tensor factors, exchanges the two orientations of cups and caps, and exchanges the two small
+  legs of every trivalent vertex. Since a vertex records the ordered equation `a + b = c` of its
+  labels, the mirror image of `merge (h : a + b = c)` is `merge (h' : b + a = c)`, so labels
+  are taken in a commutative additive magma.
+* The **rotation by a half turn** `WebExpr.rotate` sends `f : s → t` to the expression
+  `invRev t → invRev s` obtained by bending the source of `f` up with nested cups on the left
+  and its target down with nested caps on the right. Twice this rotation is the full turn
+  `WebExpr.fullTurn f : s → t`. No relation is imposed on raw expressions. In a rigid monoidal
+  category the full turn of a morphism need not be the morphism itself; requiring
+  `fullTurn f = f` for the generating vertices is the pivotal compatibility imposed in oriented
+  web categories.
+
+The mirror image is involutive up to the boundary equalities (`WebExpr.mirror_mirror`), and it
+commutes with the height reflection (`WebExpr.mirror_flip`).
+
+The pivotal rotation relation is that of H. Queffelec and A. Sartori, *Mixed quantum skew Howe
+duality and link invariants of type A*, arXiv:1504.01225v2, (6.4)–(6.5).
+-/
+
+public section
+
+namespace TauCeti
+
+universe u
+
+namespace WebExpr
+
+open FreeGroup
+
+variable {Λ : Type u}
+
+section Mirror
+
+variable [AddCommMagma Λ] {s t r : WebBoundary Λ}
+
+/-- The **mirror image** of a web expression: its left-right reflection. Boundary words are
+reversed, strand directions are kept, tensor factors are exchanged, cups and caps change
+orientation, and the two small legs of each trivalent vertex are exchanged. -/
+def mirror : {s t : WebBoundary Λ} → WebExpr Λ s t → WebExpr Λ s.reverse t.reverse
+  | _, _, .id s => .id s.reverse
+  | _, _, .cup a b => (cup a (!b)).cast List.reverse_nil.symm (by simp)
+  | _, _, .cap a b => (cap a (!b)).cast (by simp) List.reverse_nil.symm
+  | _, _, .merge (a := a) (b := b) h =>
+    (merge ((add_comm b a).trans h)).cast (by simp) List.reverse_singleton.symm
+  | _, _, .split (a := a) (b := b) h =>
+    (split ((add_comm b a).trans h)).cast List.reverse_singleton.symm (by simp)
+  | _, _, .comp f g => comp f.mirror g.mirror
+  | _, _, .tensor f g => (tensor g.mirror f.mirror).cast List.reverse_append.symm
+      List.reverse_append.symm
+
+@[simp] theorem mirror_id (s : WebBoundary Λ) : (id s).mirror = id s.reverse := (rfl)
+
+@[simp] theorem mirror_cup (a : Λ) (b : Bool) :
+    (cup a b).mirror = (cup a (!b)).cast List.reverse_nil.symm (by simp) := (rfl)
+
+@[simp] theorem mirror_cap (a : Λ) (b : Bool) :
+    (cap a b).mirror = (cap a (!b)).cast (by simp) List.reverse_nil.symm := (rfl)
+
+@[simp] theorem mirror_merge {a b c : Λ} (h : a + b = c) :
+    (merge h).mirror =
+      (merge ((add_comm b a).trans h)).cast (by simp) List.reverse_singleton.symm := (rfl)
+
+@[simp] theorem mirror_split {a b c : Λ} (h : a + b = c) :
+    (split h).mirror =
+      (split ((add_comm b a).trans h)).cast List.reverse_singleton.symm (by simp) := (rfl)
+
+@[simp] theorem mirror_comp (f : WebExpr Λ s t) (g : WebExpr Λ t r) :
+    (comp f g).mirror = comp f.mirror g.mirror := (rfl)
+
+@[simp] theorem mirror_tensor {s' t'} (f : WebExpr Λ s t) (g : WebExpr Λ s' t') :
+    (tensor f g).mirror =
+      (tensor g.mirror f.mirror).cast List.reverse_append.symm List.reverse_append.symm := (rfl)
+
+@[simp] theorem mirror_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
+    (f : WebExpr Λ s t) :
+    (f.cast hs ht).mirror =
+      f.mirror.cast (congrArg List.reverse hs) (congrArg List.reverse ht) := by
+  subst hs ht
+  simp
+
+/-- The mirror image commutes with the height reflection. -/
+@[simp] theorem mirror_flip (f : WebExpr Λ s t) : f.flip.mirror = f.mirror.flip := by
+  induction f with
+  | cup a b => rw [flip_cup, mirror_cap, mirror_cup, flip_cast, flip_cup]
+  | cap a b => rw [flip_cap, mirror_cup, mirror_cap, flip_cast, flip_cap]
+  | merge h => rw [flip_merge, mirror_split, mirror_merge, flip_cast, flip_merge]
+  | split h => rw [flip_split, mirror_merge, mirror_split, flip_cast, flip_split]
+  | _ => simp_all
+
+/-- The mirror image is involutive, up to the identification of a twice reversed word with the
+original word. -/
+theorem mirror_mirror (f : WebExpr Λ s t) :
+    f.mirror.mirror = f.cast (List.reverse_reverse _).symm (List.reverse_reverse _).symm := by
+  rw [← heq_iff_eq, heq_cast_iff]
+  induction f with
+  | id s => simp only [mirror_id]; congr 1; simp
+  | cup a b =>
+    rw [mirror_cup, mirror_cast, mirror_cup, cast_heq_iff, cast_heq_iff, Bool.not_not]
+  | cap a b =>
+    rw [mirror_cap, mirror_cast, mirror_cap, cast_heq_iff, cast_heq_iff, Bool.not_not]
+  | merge h => rw [mirror_merge, mirror_cast, mirror_merge, cast_heq_iff, cast_heq_iff]
+  | split h => rw [mirror_split, mirror_cast, mirror_split, cast_heq_iff, cast_heq_iff]
+  | comp f g ihf ihg =>
+    simp only [mirror_comp]
+    congr 1 <;> simp
+  | tensor f g ihf ihg =>
+    simp only [mirror_tensor, mirror_cast, cast_heq_iff]
+    congr 1 <;> simp
+
+/-- The mirror image has the same edge labels. -/
+@[simp] theorem mem_labels_mirror {a : Λ} (f : WebExpr Λ s t) :
+    a ∈ f.mirror.labels ↔ a ∈ f.labels := by
+  induction f with
+  | cup a b => rw [mirror_cup, labels_cast, labels_cup, labels_cup]
+  | cap a b => rw [mirror_cap, labels_cast, labels_cap, labels_cap]
+  | merge h =>
+    rw [mirror_merge, labels_cast, labels_merge, labels_merge]
+    simp only [List.mem_cons, List.not_mem_nil, or_false, or_left_comm]
+  | split h =>
+    rw [mirror_split, labels_cast, labels_split, labels_split]
+    simp only [List.mem_cons, List.not_mem_nil, or_false, or_left_comm]
+  | _ => simp_all [or_comm]
+
+end Mirror
+
+section Rotation
+
+variable [Add Λ] {s t : WebBoundary Λ}
+
+/-- The **rotation by a half turn** of `f : s → t`, an expression `invRev t → invRev s`: nested
+cups on the left create `invRev s` next to the source `s` of `f`, and nested caps on the right
+close the target `t` of `f` against the input word `invRev t`. -/
+def rotate (f : WebExpr Λ s t) : WebExpr Λ (invRev t) (invRev s) :=
+  comp ((tensor (cupWord (invRev s)) (id (invRev t))).cast (List.nil_append _)
+      (by rw [invRev_invRev, List.append_assoc]))
+    (comp (tensor (id (invRev s)) (tensor f (id (invRev t))))
+      ((tensor (id (invRev s)) (capWord t)).cast rfl (List.append_nil _)))
+
+theorem rotate_def (f : WebExpr Λ s t) :
+    rotate f = comp ((tensor (cupWord (invRev s)) (id (invRev t))).cast (List.nil_append _)
+      (by rw [invRev_invRev, List.append_assoc]))
+      (comp (tensor (id (invRev s)) (tensor f (id (invRev t))))
+        ((tensor (id (invRev s)) (capWord t)).cast rfl (List.append_nil _))) := (rfl)
+
+/-- The **full turn** of `f : s → t`, the rotation by a half turn applied twice, regarded as an
+expression `s → t`. -/
+def fullTurn (f : WebExpr Λ s t) : WebExpr Λ s t :=
+  f.rotate.rotate.cast invRev_invRev invRev_invRev
+
+theorem fullTurn_def (f : WebExpr Λ s t) :
+    fullTurn f = f.rotate.rotate.cast invRev_invRev invRev_invRev := (rfl)
+
+/-- Rotation by a half turn retains the vertices of the expression. -/
+@[simp] theorem vertexCount_rotate (f : WebExpr Λ s t) :
+    f.rotate.vertexCount = f.vertexCount := by
+  simp [rotate]
+
+/-- Rotation by a half turn adds one cup for each source strand and one cap for each target
+strand. -/
+@[simp] theorem extremumCount_rotate (f : WebExpr Λ s t) :
+    f.rotate.extremumCount = f.extremumCount + s.length + t.length := by
+  simp [rotate, invRev_length]
+  omega
+
+end Rotation
+
+end WebExpr
+
+end TauCeti
