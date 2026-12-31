@@ -1205,6 +1205,28 @@ theorem tendsto_const_rpow_one_div_natCast_atTop {B : ℝ} (hB : B ≠ 0) :
   simpa only [Function.comp_def, one_div] using
     (tendsto_const_rpow_inv_atTop hB).comp tendsto_natCast_atTop_atTop
 
+/-- `(1 + n c)^{1/n}` tends to `1` for every `c ≥ 0`. -/
+theorem tendsto_one_add_natCast_mul_rpow_inv {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ (1 + n * c) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
+  have hnpos : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hnroot : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
+    simpa [Function.comp_def, one_div] using Tendsto.comp tendsto_rpow_div hnpos
+  have hcroot : Tendsto (fun n : ℕ ↦ (1 + c) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
+    simpa only [one_div] using
+      tendsto_const_rpow_one_div_natCast_atTop (show (1 + c : ℝ) ≠ 0 by positivity)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using hcroot.mul hnroot) ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1] with n _hn
+    have : (1 : ℝ) ≤ 1 + n * c := by nlinarith [Nat.cast_nonneg (α := ℝ) n]
+    exact Real.one_le_rpow this (inv_nonneg.2 (Nat.cast_nonneg n))
+  · filter_upwards [eventually_ge_atTop 1] with n hn
+    have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
+    have hle : 1 + (n : ℝ) * c ≤ (1 + c) * n := by
+      have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+      nlinarith
+    have := Real.rpow_le_rpow (by positivity) hle (inv_nonneg.2 hn0.le)
+    rwa [Real.mul_rpow (by positivity) hn0.le] at this
+
 /-- For `c ≥ 0` and `B ≠ 0`, the powers `(c ^ n * B) ^ (1 / n)` tend to `c` as the natural number
 `n` tends to `∞`. -/
 theorem tendsto_pow_mul_const_rpow_one_div_natCast_atTop {c B : ℝ} (hc : 0 ≤ c) (hB : B ≠ 0) :

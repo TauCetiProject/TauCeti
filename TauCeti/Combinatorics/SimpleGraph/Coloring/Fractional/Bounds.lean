@@ -16,7 +16,6 @@ import Mathlib.Data.ENat.Basic
 import TauCeti.Combinatorics.SetFamily.GreedyCover
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Attainment
-import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Clique
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.Order.RelIso.Finite
 
@@ -31,11 +30,9 @@ complete graph on `k` vertices, so homomorphism monotonicity and the vertex-coun
 `χ_f ≤ k`.
 
 Conversely, the greedy set-cover rule gives `χ ≤ H_n χ_f`, where `H_n` is the `n`-th harmonic
-number. Index a set system by all finite vertex sets of a graph, keeping the cliques and replacing
-every other set by the empty set. An optimal fractional colouring of the complement is a fractional
-cover of this system. A complete greedy list covers every vertex, because each singleton is a
-clique, and colouring each vertex by the first clique of the list that contains it colours the
-complement properly. Applying this to the complement of `G` bounds the chromatic number of `G`.
+number. An optimal fractional colouring of a graph is a fractional cover of its family of cocliques.
+A complete greedy list covers every vertex, because each singleton is a coclique, and colouring
+each vertex by the first coclique of the list that contains it is a proper colouring.
 
 ## Main results
 
@@ -163,101 +160,37 @@ section GreedyBound
 
 open TauCeti
 
-/-- The clique-cover family of `G`: a clique is kept, and any other finite set is replaced by
-the empty set. -/
-private noncomputable def cliqueCoverFamily (G : SimpleGraph V) (C : Finset V) : Finset V :=
-  open Classical in
-  if G.IsClique (C : Set V) then C else ∅
-
 omit [Fintype V] in
-private theorem cliqueCoverFamily_of_isClique {C : Finset V} (hC : G.IsClique (C : Set V)) :
-    cliqueCoverFamily G C = C := by
+/-- Colouring each vertex by the first coclique of a complete greedy list that contains it is a
+proper colouring. -/
+private theorem colorable_length_of_gain_eq_zero
+    {L : List {s : Finset V // G.IsIndepSet (s : Set V)}}
+    (hgain : ∀ C,
+      gain (fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V)) L C = 0) :
+    G.Colorable L.length := by
   classical
-  exact ite_eq_left hC
-
-omit [Fintype V] in
-private theorem isClique_of_mem_cliqueCoverFamily {C : Finset V} {v : V}
-    (hv : v ∈ cliqueCoverFamily G C) : G.IsClique (C : Set V) ∧ v ∈ C := by
-  classical
-  unfold cliqueCoverFamily at hv
-  split_ifs at hv with hC
-  · exact ⟨hC, hv⟩
-  · simp at hv
-
-/-- An optimal fractional colouring of the complement is a fractional cover of the clique-cover
-family, of the same total weight. -/
-private theorem isFractionalCover_cliqueCoverFamily {w : Finset V → ℝ}
-    (hw : Gᶜ.IsFractionalColoring w) : IsFractionalCover (cliqueCoverFamily G) w := by
-  classical
-  rw [isFractionalColoring_compl_iff] at hw
-  refine ⟨hw.1, fun _C v _hv ↦ ?_⟩
-  refine (hw.2.2 v).trans_eq ?_
-  simp_rw [sum_filter]
-  refine sum_congr rfl fun D _ ↦ ?_
-  by_cases hD : v ∈ D
-  · by_cases hC : G.IsClique (D : Set V)
-    · simp [cliqueCoverFamily, hC, hD]
-    · have hwD : w D = 0 := by
-        by_contra hne
-        exact hC (hw.2.1 D hne)
-      simp [cliqueCoverFamily, hC, hD, hwD]
-  · have : v ∉ cliqueCoverFamily G D := fun h ↦ hD (isClique_of_mem_cliqueCoverFamily h).2
-    simp [hD, this]
-
-omit [Fintype V] in
-/-- Colouring each vertex by the first clique of a complete greedy list that contains it is a
-proper colouring of the complement. -/
-private theorem colorable_compl_length_of_gain_eq_zero {L : List (Finset V)}
-    (hgain : ∀ C, gain (cliqueCoverFamily G) L C = 0) : Gᶜ.Colorable L.length := by
-  classical
-  have hcover (v : V) : ∃ C ∈ L, v ∈ cliqueCoverFamily G C := by
-    have hv := hgain {v}
+  have hcover (v : V) : ∃ C ∈ L, v ∈ (C : Finset V) := by
+    have hsing : G.IsIndepSet ↑({v} : Finset V) := by
+      rw [Finset.coe_singleton]
+      exact Set.pairwise_singleton v _
+    have hv := hgain ⟨{v}, hsing⟩
     rw [gain_eq_zero_iff] at hv
-    have hsing : cliqueCoverFamily G {v} = {v} :=
-      cliqueCoverFamily_of_isClique (by simp)
-    exact hv v (by simp [hsing])
-  by_cases hL : L.length = 0
-  · rw [hL]
-    refine colorable_zero_iff.2 ⟨fun v ↦ ?_⟩
-    obtain ⟨C, hC, -⟩ := hcover v
-    simp [List.length_eq_zero_iff.1 hL] at hC
-  · let p (v : V) (C : Finset V) : Bool := decide (v ∈ cliqueCoverFamily G C)
-    have hp (v : V) : ∃ C ∈ L, p v C := by
-      obtain ⟨C, hC, hv⟩ := hcover v
-      exact ⟨C, hC, by simp [p, hv]⟩
-    have hlt (v : V) : L.findIdx (p v) < L.length := List.findIdx_lt_length.2 (hp v)
-    refine ⟨Coloring.mk (fun v ↦ (⟨L.findIdx (p v), hlt v⟩ : Fin L.length)) fun {v w} hadj ↦ ?_⟩
-    intro heq
-    have hidx : L.findIdx (p v) = L.findIdx (p w) := congrArg Fin.val heq
-    have hvmem : v ∈ cliqueCoverFamily G (L[L.findIdx (p v)]'(hlt v)) := by
-      simpa [p] using List.findIdx_getElem (xs := L) (p := p v) (w := hlt v)
-    have hwmem : w ∈ cliqueCoverFamily G (L[L.findIdx (p v)]'(hlt v)) := by
-      simpa [p, hidx] using List.findIdx_getElem (xs := L) (p := p w) (w := hlt w)
-    obtain ⟨hC, hvC⟩ := isClique_of_mem_cliqueCoverFamily hvmem
-    obtain ⟨-, hwC⟩ := isClique_of_mem_cliqueCoverFamily hwmem
-    exact ((compl_adj G v w).1 hadj).2 (hC hvC hwC hadj.ne)
-
-/-- **The greedy clique-cover bound.** The clique cover number of a finite graph is at most the
-harmonic number of the number of vertices, times the fractional clique cover number. -/
-private theorem chromaticNumber_compl_toNat_le_harmonic_mul :
-    (Gᶜ.chromaticNumber.toNat : ℝ) ≤
-      harmonic (Fintype.card V) * Gᶜ.fractionalChromaticNumber := by
-  classical
-  obtain ⟨w, hw, -, hsum⟩ := Gᶜ.exists_isFractionalColoring_sum_eq
-  obtain ⟨L, -, hgreedy, hgain⟩ :=
-    (isGreedy_nil (c := fun _ : Finset V ↦ (1 : ℝ))
-      (S := cliqueCoverFamily G)).exists_extension_cover
-      (Set.toFinite _) fun _ ↦ zero_le_one
-  have hχ : Gᶜ.chromaticNumber ≤ L.length :=
-    chromaticNumber_le_iff_colorable.2 (colorable_compl_length_of_gain_eq_zero hgain)
-  have hlen : (L.length : ℝ) ≤ harmonic (Fintype.card V) * ∑ C, w C := by
-    have hcard : ∀ C, #(cliqueCoverFamily G C) ≤ Fintype.card V := fun C ↦ card_le_univ _
-    simpa using hgreedy.sum_cost_le_harmonic_mul (fun _ ↦ zero_le_one) hcard
-      (isFractionalCover_cliqueCoverFamily hw)
-  have htoNat : Gᶜ.chromaticNumber.toNat ≤ L.length :=
-    ENat.toNat_le_toNat hχ (ENat.natCast_ne_top _)
-  refine (Nat.cast_le.2 htoNat).trans ?_
-  simpa [hsum] using hlen
+    exact hv v (mem_singleton_self v)
+  let p (v : V) (C : {s : Finset V // G.IsIndepSet (s : Set V)}) : Bool :=
+    decide (v ∈ (C : Finset V))
+  have hp (v : V) : ∃ C ∈ L, p v C := by
+    obtain ⟨C, hC, hv⟩ := hcover v
+    exact ⟨C, hC, by simp [p, hv]⟩
+  have hlt (v : V) : L.findIdx (p v) < L.length := List.findIdx_lt_length.2 (hp v)
+  refine ⟨Coloring.mk (fun v ↦ (⟨L.findIdx (p v), hlt v⟩ : Fin L.length)) fun {v w} hadj ↦ ?_⟩
+  intro heq
+  have hidx : L.findIdx (p v) = L.findIdx (p w) := congrArg Fin.val heq
+  let C := L[L.findIdx (p v)]'(hlt v)
+  have hvmem : v ∈ (C : Finset V) := by
+    simpa [p, C] using List.findIdx_getElem (xs := L) (p := p v) (w := hlt v)
+  have hwmem : w ∈ (C : Finset V) := by
+    simpa [p, C, hidx] using List.findIdx_getElem (xs := L) (p := p w) (w := hlt w)
+  exact C.property hvmem hwmem hadj.ne hadj
 
 /-- **The greedy chromatic bound.** For a finite graph `G` with `n` vertices,
 `χ(G) ≤ H_n χ_f(G)`, where `H_n = 1 + 1/2 + ⋯ + 1/n`. Applied to the complement, this bounds the
@@ -266,7 +199,25 @@ both sides are `0`. -/
 theorem chromaticNumber_toNat_le_harmonic_mul :
     (G.chromaticNumber.toNat : ℝ) ≤
       harmonic (Fintype.card V) * G.fractionalChromaticNumber := by
-  simpa only [compl_compl] using (chromaticNumber_compl_toNat_le_harmonic_mul (G := Gᶜ))
+  classical
+  let S := fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V)
+  obtain ⟨w, hw, -, hsum⟩ := G.exists_isFractionalColoring_sum_eq
+  obtain ⟨L, -, hgreedy, hgain⟩ :=
+    (isGreedy_nil (c := fun _ : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (1 : ℝ))
+      (S := S)).exists_extension_cover
+      (Set.toFinite _) fun _ ↦ zero_le_one
+  have hχ : G.chromaticNumber ≤ L.length :=
+    chromaticNumber_le_iff_colorable.2 (colorable_length_of_gain_eq_zero hgain)
+  have hweight : ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)}, w s = ∑ s, w s := by
+    simpa using hw.sum_isIndepSet_filter (fun _ ↦ True)
+  have hlen : (L.length : ℝ) ≤ harmonic (Fintype.card V) * ∑ C, w C := by
+    have hcard : ∀ C, #(S C) ≤ Fintype.card V := fun C ↦ card_le_univ _
+    simpa [hweight] using hgreedy.sum_cost_le_harmonic_mul (fun _ ↦ zero_le_one) hcard
+      hw.isFractionalCover_isIndepSet
+  have htoNat : G.chromaticNumber.toNat ≤ L.length :=
+    ENat.toNat_le_toNat hχ (ENat.natCast_ne_top _)
+  refine (Nat.cast_le.2 htoNat).trans ?_
+  simpa [hsum] using hlen
 
 end GreedyBound
 

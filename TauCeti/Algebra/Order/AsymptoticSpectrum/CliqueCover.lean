@@ -12,10 +12,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Bounds
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Operations
 
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -55,29 +53,6 @@ public section
 open Filter Topology SimpleGraph
 
 namespace TauCeti
-
-/-- `(1 + n c)^{1/n}` tends to `1` for every `c ≥ 0`. -/
-private theorem tendsto_one_add_natCast_mul_rpow_inv {c : ℝ} (hc : 0 ≤ c) :
-    Tendsto (fun n : ℕ ↦ (1 + n * c) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
-  have hnpos : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hnroot : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
-    simpa [Function.comp_def, one_div] using Tendsto.comp tendsto_rpow_div hnpos
-  have hcroot : Tendsto (fun n : ℕ ↦ (1 + c) ^ (n : ℝ)⁻¹) atTop (𝓝 1) := by
-    simpa [Function.comp_def, Real.rpow_zero] using
-      (Real.continuousAt_const_rpow (show (1 + c : ℝ) ≠ 0 by positivity)).tendsto.comp
-        (tendsto_inv_atTop_zero.comp hnpos)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa using hcroot.mul hnroot) ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n _hn
-    have : (1 : ℝ) ≤ 1 + n * c := by nlinarith [Nat.cast_nonneg (α := ℝ) n]
-    exact Real.one_le_rpow this (inv_nonneg.2 (Nat.cast_nonneg n))
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    have hle : 1 + (n : ℝ) * c ≤ (1 + c) * n := by
-      have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-      nlinarith
-    have := Real.rpow_le_rpow (by positivity) hle (inv_nonneg.2 hn0.le)
-    rwa [Real.mul_rpow (by positivity) hn0.le] at this
 
 open Classical in
 /-- The rank of `Gⁿ` is at most `H_d χ_f(Gᶜ)ⁿ`, where `d` is the number of vertices of `Gⁿ`. -/
@@ -134,29 +109,16 @@ open Classical in
 number. -/
 private theorem asympRank_cohomLE_le (G : FinGraph) :
     asympRank cohomLE G ≤ G.Gᶜ.fractionalChromaticNumber := by
-  cases isEmpty_or_nonempty G.V with
-  | inl hG =>
-    have hEmpty : IsEmpty (Fin 1 → G.V) := ⟨fun f ↦ isEmptyElim (f 0)⟩
-    have hR : abstractRank cohomLE (npowRec 1 G) = 0 := by
-      have h := abstractRank_cohomLE_npowRec G 1
-      rwa [chromaticNumber_eq_zero_iff.2 hEmpty, Nat.cast_eq_zero] at h
-    have hle : asympRank cohomLE G ≤ 0 :=
-      (asympRank_le_rpow cohomLE G one_ne_zero).trans_eq (by simp [hR])
-    have hχ : G.Gᶜ.fractionalChromaticNumber = 0 :=
-      G.Gᶜ.fractionalChromaticNumber_eq_zero_of_isEmpty
-    exact hle.trans_eq hχ.symm
-  | inr hG =>
-    have hlog : 0 ≤ Real.log (Fintype.card G.V) :=
-      Real.log_nonneg (by exact_mod_cast Fintype.card_pos)
-    have hlimR := tendsto_abstractRank_npowRec_rpow isStrassenPreorder_cohomLE G
-    have hlimU : Tendsto (fun n : ℕ ↦
-        (1 + n * Real.log (Fintype.card G.V)) ^ (n : ℝ)⁻¹ *
-          G.Gᶜ.fractionalChromaticNumber) atTop
-        (𝓝 G.Gᶜ.fractionalChromaticNumber) := by
-      simpa using (tendsto_one_add_natCast_mul_rpow_inv hlog).mul_const _
-    refine le_of_tendsto_of_tendsto hlimR hlimU ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    exact abstractRank_cohomLE_rpow_le G (Nat.pos_iff_ne_zero.1 hn)
+  have hlog : 0 ≤ Real.log (Fintype.card G.V) := Real.log_natCast_nonneg _
+  have hlimR := tendsto_abstractRank_npowRec_rpow isStrassenPreorder_cohomLE G
+  have hlimU : Tendsto (fun n : ℕ ↦
+      (1 + n * Real.log (Fintype.card G.V)) ^ (n : ℝ)⁻¹ *
+        G.Gᶜ.fractionalChromaticNumber) atTop
+      (𝓝 G.Gᶜ.fractionalChromaticNumber) := by
+    simpa using (Real.tendsto_one_add_natCast_mul_rpow_inv hlog).mul_const _
+  refine le_of_tendsto_of_tendsto hlimR hlimU ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  exact abstractRank_cohomLE_rpow_le G (Nat.pos_iff_ne_zero.1 hn)
 
 open Classical in
 /-- **McEliece–Posner.** For every finite graph `G`, including the empty graph, the asymptotic
