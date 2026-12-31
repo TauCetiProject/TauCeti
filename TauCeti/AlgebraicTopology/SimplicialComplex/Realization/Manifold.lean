@@ -51,11 +51,16 @@ vertex stay connected without the vertex.
   manifold is nonempty.
 * `AbstractSimplicialComplex.reachable_edgeGraph_link_singleton`: if the dimension is greater than
   one, any two vertices of the link of a vertex are joined by a walk in the link.
+* `AbstractSimplicialComplex.isOpen_image_setOf_support_eq`: for a homeomorphism `κ : |K| ≃ₜ M` onto
+  a manifold `M`, the image under `κ` of the open simplex of a face with `dim E + 1` vertices is
+  open.
+* `AbstractSimplicialComplex.image_range_faceInclusion_mem_nhds`: the image of the closed simplex is
+  then a neighbourhood of every point of the image of the open simplex.
 -/
 
 public section
 
-open Module Set Topology PreAbstractSimplicialComplex
+open Module Set Topology PreAbstractSimplicialComplex TauCeti.SetLike
 
 namespace AbstractSimplicialComplex
 
@@ -77,7 +82,10 @@ private theorem exists_mem_ne_vertex {v w : ι} (hwv : w ≠ v) {s : Finset ι} 
   exact hwv hwx
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
-  [ChartedSpace H (Realization K)] (I : ModelWithCorners ℝ E H)
+
+section ChartedRealization
+
+variable [ChartedSpace H (Realization K)] (I : ModelWithCorners ℝ E H)
 
 include I
 
@@ -200,5 +208,35 @@ theorem reachable_edgeGraph_link_singleton [DecidableEq ι] (h : 1 < Module.rank
   exact (K.isRelLowerSet_faces (support_mem K x)).2 (by
     simp [Finset.insert_subset_iff, hwx, hux, hvx])
     ((Finset.insert_nonempty _ _).mono Finset.subset_union_left)
+
+end ChartedRealization
+
+section Homeomorph
+
+variable [FiniteDimensional ℝ E] (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] (κ : Realization K ≃ₜ M)
+
+include I
+
+/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the image of the
+open simplex of a face with `dim E + 1` vertices is open. The triangulation need not be smooth. -/
+theorem isOpen_image_setOf_support_eq {σ : Finset ι} (hσ : σ ∈ K)
+    (hcard : σ.card = finrank ℝ E + 1) :
+    IsOpen (κ '' {x : Realization K | x.val.support = σ}) := by
+  let := κ.symm.chartedSpace (H := H)
+  exact κ.isOpenMap _ (K.isOpen_setOf_support_eq_of_maximal
+    ((maximal_iff_card_eq_finrank_add_one I).2 ⟨hσ, hcard⟩))
+
+/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the image of the
+closed simplex of a face with `dim E + 1` vertices is a neighbourhood of every point of the image of
+its open simplex. The triangulation need not be smooth. -/
+theorem image_range_faceInclusion_mem_nhds (σ : Face K)
+    (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
+    (hy : y ∈ κ '' {x : Realization K | x.val.support = σ.val}) :
+    κ '' range (faceInclusion K σ) ∈ 𝓝 y :=
+  Filter.mem_of_superset ((isOpen_image_setOf_support_eq I κ σ.property hcard).mem_nhds hy)
+    (image_mono fun x hx => (mem_range_faceInclusion_iff K σ x).2 (Eq.subset hx))
+
+end Homeomorph
 
 end AbstractSimplicialComplex

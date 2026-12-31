@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 import TauCeti.Geometry.Manifold.Orientation.Pullback
-import TauCeti.Geometry.Manifold.SmoothTriangulation.TopSimplex
 
 /-!
 # Orientation-preserving simplicial maps between triangulated manifolds

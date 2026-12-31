@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.Analysis.Convex.StdSimplex.Directions
 import TauCeti.Geometry.Manifold.ContMDiff.Submodule
@@ -26,26 +24,19 @@ the barycentric coordinates of `κ⁻¹` are `Cⁿ` on `κ(σ°)`. As `κ` is `C
 coordinates on the closed simplex by definition of a smooth triangulation, these two results
 say that `κ` restricts to a `Cⁿ` diffeomorphism of `σ°` onto `κ(σ°)`.
 
-Openness needs no smoothness: `σ` is maximal
-(`AbstractSimplicialComplex.maximal_iff_card_eq_finrank_add_one`),
-and the open simplex of a maximal face is open
-(`AbstractSimplicialComplex.isOpen_setOf_support_eq_of_maximal`). For the inverse, near a point
-`x₀ ∈ σ°` we parametrize the plane of `σ` by its direction space, the vectors of `σ → ℝ` with
-coordinate sum zero, which has dimension `|σ| - 1 = dim E`. The immersion condition makes the
-differential of the parametrized map injective there, so the inverse function theorem for
-manifolds (`TauCeti.isLocalDiffeomorphAt_of_injective_mfderiv`) gives a `Cⁿ` local inverse, and
-the injectivity of `κ` identifies it with `κ⁻¹`. No hypothesis on the boundary of `M` is needed:
-the inverse function theorem only asks for an interior point of the source, here a vector space.
+Openness needs no smoothness (`AbstractSimplicialComplex.isOpen_image_setOf_support_eq`). For the
+inverse, near a point `x₀ ∈ σ°` we parametrize the plane of `σ` by its direction space, the vectors
+of `σ → ℝ` with coordinate sum zero, which has dimension `|σ| - 1 = dim E`. The immersion condition
+makes the differential of the parametrized map injective there, so the inverse function theorem for
+manifolds (`TauCeti.isLocalDiffeomorphAt_of_injective_mfderiv`) gives a `Cⁿ` local inverse, and the
+injectivity of `κ` identifies it with `κ⁻¹`. No hypothesis on the boundary of `M` is needed: the
+inverse function theorem only asks for an interior point of the source, here a vector space.
 
 ## Main results
 
 * `TauCeti.IsSimplexImmersion.exists_isLocalDiffeomorphAt`: a `Cⁿ` immersion of a simplex with
   `dim E + 1` vertices, read on the plane of the simplex through a point of its open simplex, is a
   `Cⁿ` local diffeomorphism at that point.
-* `AbstractSimplicialComplex.isOpen_image_setOf_support_eq`: for any homeomorphism `κ : |K| ≃ₜ M`,
-  the image `κ(σ°)` of the open simplex of a top simplex is open.
-* `AbstractSimplicialComplex.image_range_faceInclusion_mem_nhds`: the image of the closed simplex is
-  then a neighbourhood of every point of `κ(σ°)`.
 * `TauCeti.IsSmoothTriangulation.exists_isLocalDiffeomorphAt`: read on the plane of a top simplex
   through a point of its open simplex, `κ` is a `Cⁿ` local diffeomorphism at that point.
 * `TauCeti.IsSmoothTriangulation.contMDiffOn_coordinates_symm`: the barycentric coordinates of
@@ -57,40 +48,13 @@ public section
 open Set Function Module AbstractSimplicialComplex TauCeti.SetLike
 open scoped Manifold ContDiff Topology
 
+namespace TauCeti
+
 variable {ι : Type*}
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
   {K : AbstractSimplicialComplex ι} {κ : Realization K ≃ₜ M}
-
-namespace AbstractSimplicialComplex
-
-variable (I κ)
-
-include I
-
-/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the image of the
-open simplex of a face with `dim E + 1` vertices is open. The triangulation need not be smooth. -/
-theorem isOpen_image_setOf_support_eq {σ : Finset ι} (hσ : σ ∈ K)
-    (hcard : σ.card = finrank ℝ E + 1) :
-    IsOpen (κ '' {x : Realization K | x.val.support = σ}) := by
-  let := κ.symm.chartedSpace (H := H)
-  exact κ.isOpenMap _ (K.isOpen_setOf_support_eq_of_maximal
-    ((maximal_iff_card_eq_finrank_add_one I).2 ⟨hσ, hcard⟩))
-
-/-- In a triangulation of a manifold modelled on a finite-dimensional space `E`, the image of the
-closed simplex of a face with `dim E + 1` vertices is a neighbourhood of every point of the image of
-its open simplex. The triangulation need not be smooth. -/
-theorem image_range_faceInclusion_mem_nhds (σ : Face K)
-    (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
-    (hy : y ∈ κ '' {x : Realization K | x.val.support = σ.val}) :
-    κ '' range (faceInclusion K σ) ∈ 𝓝 y :=
-  Filter.mem_of_superset ((isOpen_image_setOf_support_eq I κ σ.property hcard).mem_nhds hy)
-    (image_mono fun x hx => (mem_range_faceInclusion_iff K σ x).2 (Eq.subset hx))
-
-end AbstractSimplicialComplex
-
-namespace TauCeti
 
 namespace IsSimplexImmersion
 
