@@ -315,6 +315,22 @@ theorem tmul_normalizedIndicator_mul_of_subset_of_ge
   rw [Algebra.TensorProduct.tmul_mul_tmul, ofCompact_finiteTypeIdempotent_mul_of_subset h hST,
     HeckeAlgebra.normalizedIndicator_mul_normalizedIndicator_of_ge hU' hW' hWU]
 
+/-- **Enlarging the type and shrinking the level**: `(e_T ⊗ e_W) * (e_S ⊗ e_U) = e_S ⊗ e_U` for
+`S ⊆ T` and `W ≤ U`, for pairwise inequivalent models. -/
+theorem tmul_normalizedIndicator_mul_of_superset_of_le
+    (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
+    {S T : Finset ι} (hST : S ⊆ T) {U W : OpenSubgroup G'} {hU : IsCompact (U : Set G')}
+    {hW : IsCompact (W : Set G')} (hU' : IsUnit (μ (U.toCompactOpens hU)))
+    (hW' : IsUnit (μ (W.toCompactOpens hW))) (hWU : W ≤ U) :
+    (ofCompact I K (finiteTypeIdempotent models T) ⊗ₜ[ℂ]
+        HeckeAlgebra.normalizedIndicator μ W hW hW') *
+      (ofCompact I K (finiteTypeIdempotent models S) ⊗ₜ[ℂ]
+        HeckeAlgebra.normalizedIndicator μ U hU hU') =
+      ofCompact I K (finiteTypeIdempotent models S) ⊗ₜ[ℂ]
+        HeckeAlgebra.normalizedIndicator μ U hU hU' := by
+  rw [Algebra.TensorProduct.tmul_mul_tmul, ofCompact_finiteTypeIdempotent_mul_of_superset h hST,
+    HeckeAlgebra.normalizedIndicator_mul_normalizedIndicator_of_le hU' hW' hWU]
+
 variable (I) in
 /-- **The corner at `e_S ⊗ e_U` is the tensor product of the corners**: the finite-type corner
 `e_S H(𝔤, K) e_S` tensored with the corner at `e_U` of the Hecke algebra of `G'`. -/
