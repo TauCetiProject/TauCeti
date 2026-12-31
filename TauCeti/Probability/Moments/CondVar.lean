@@ -44,6 +44,12 @@ On a finite measure, the expected conditional variance is also the least mean sq
 * `ProbabilityTheory.integral_sq_sub_eq_integral_condVar_add`: for a finite measure, the mean
   squared error of a square-integrable `m`-measurable predictor `t` of `X` is
   `E Var[X | m] + E(E[X | m] - t)²`, and it is least exactly when `t = E[X | m]` almost everywhere.
+* `ProbabilityTheory.integral_condVar`: the expected conditional variance of `X` is
+  `E(X - E[X | m])²`.
+* `ProbabilityTheory.integral_sq_sub_eq_integral_sq_condExp_sub_add`: for a finite measure, the
+  mean square difference `E(X - Y)²` of two square-integrable variables is that of their
+  conditional means, plus the two expected conditional variances, minus twice the expected product
+  of the residuals `X - E[X | m]` and `Y - E[Y | m]`.
 
 ## References
 
@@ -136,6 +142,13 @@ theorem variance_condExp_le [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) :
     integral_nonneg_of_ae (condExp_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _))
   linarith
 
+/-- The expected conditional variance of `X` is the mean squared error `E(X - E[X | m])²` of the
+conditional mean, for a measure that is σ-finite on `m`. If `X - E[X | m]` is not square integrable,
+both integrals are `0` by convention. -/
+theorem integral_condVar (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)] :
+    ∫ ω, Var[X; μ | m] ω ∂μ = ∫ ω, (X ω - μ[X | m] ω) ^ 2 ∂μ := by
+  simp only [condVar, integral_condExp hm, Pi.pow_apply, Pi.sub_apply]
+
 /-- **The conditional mean is the best predictor.** Let `μ` be a finite measure, `X` square
 integrable and `t` square integrable and a.e. `m`-measurable. Then
 `E(X - t)² = E Var[X | m] + E(E[X | m] - t)²`, and `t` has the least mean squared error among all
@@ -149,12 +162,42 @@ theorem integral_sq_sub_eq_integral_condVar_add [IsFiniteMeasure μ] (hm : m ≤
         ∫ ω, (X ω - t ω) ^ 2 ∂μ ≤ ∫ ω, (X ω - s ω) ^ 2 ∂μ) ↔ t =ᵐ[μ] μ[X | m]) := by
   have hcomm (u v : Ω → ℝ) : ∫ ω, (u ω - v ω) ^ 2 ∂μ = ∫ ω, ‖v ω - u ω‖ ^ 2 ∂μ := by
     simp only [norm_sub_rev (v _), Real.norm_eq_abs, sq_abs]
-  have hvar : ∫ ω, Var[X; μ | m] ω ∂μ = ∫ ω, (X ω - μ[X | m] ω) ^ 2 ∂μ := by
-    simpa using setIntegral_condVar (hm := hm) (hX.sub (hX.condExp one_le_two)).integrable_sq
-      MeasurableSet.univ
-  simp only [hvar, hcomm]
+  simp only [integral_condVar hm, hcomm]
   exact ⟨(TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp hm ht ht₂ hX).trans
       (add_comm _ _),
     TauCeti.MeasureTheory.forall_integral_norm_sub_sq_le_iff_ae_eq_condExp hm ht ht₂ hX⟩
+
+/-- **Mean square difference through conditional moments.** For a finite measure and
+square-integrable `X` and `Y`,
+`E(X - Y)² = E(E[X | m] - E[Y | m])² + (E Var[X | m] + E Var[Y | m])
+  - 2 E(X - E[X | m])(Y - E[Y | m])`. -/
+theorem integral_sq_sub_eq_integral_sq_condExp_sub_add [IsFiniteMeasure μ] (hm : m ≤ m₀)
+    {Y : Ω → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) :
+    ∫ ω, (X ω - Y ω) ^ 2 ∂μ =
+      ∫ ω, (μ[X | m] ω - μ[Y | m] ω) ^ 2 ∂μ +
+        (∫ ω, Var[X; μ | m] ω ∂μ + ∫ ω, Var[Y; μ | m] ω ∂μ) -
+        2 * ∫ ω, (X ω - μ[X | m] ω) * (Y ω - μ[Y | m] ω) ∂μ := by
+  have hsub : μ[X - Y | m] =ᵐ[μ] μ[X | m] - μ[Y | m] :=
+    condExp_sub (hX.integrable one_le_two) (hY.integrable one_le_two) m
+  have hRX : MemLp (fun ω ↦ X ω - μ[X | m] ω) 2 μ := hX.sub (hX.condExp one_le_two)
+  have hRY : MemLp (fun ω ↦ Y ω - μ[Y | m] ω) 2 μ := hY.sub (hY.condExp one_le_two)
+  have hsq : Integrable (fun ω ↦ (X ω - μ[X | m] ω) ^ 2 + (Y ω - μ[Y | m] ω) ^ 2) μ :=
+    hRX.integrable_sq.add hRY.integrable_sq
+  have hRXY : Integrable (fun ω ↦ 2 * ((X ω - μ[X | m] ω) * (Y ω - μ[Y | m] ω))) μ :=
+    (hRX.integrable_mul hRY).const_mul 2
+  -- Predict `X - Y` by `0`, and expand the square of its residual.
+  have h0 := (integral_sq_sub_eq_integral_condVar_add hm (hX.sub hY)
+    aestronglyMeasurable_const (memLp_const (0 : ℝ))).1
+  have hres : ∫ ω, ((X - Y) ω - μ[X - Y | m] ω) ^ 2 ∂μ =
+      ∫ ω, ((X ω - μ[X | m] ω) ^ 2 + (Y ω - μ[Y | m] ω) ^ 2 -
+        2 * ((X ω - μ[X | m] ω) * (Y ω - μ[Y | m] ω))) ∂μ :=
+    integral_congr_ae (hsub.mono fun ω hω ↦ by simp only [hω, Pi.sub_apply]; ring)
+  have hmean : ∫ ω, μ[X - Y | m] ω ^ 2 ∂μ = ∫ ω, (μ[X | m] ω - μ[Y | m] ω) ^ 2 ∂μ :=
+    integral_congr_ae (hsub.mono fun ω hω ↦ by simp only [hω, Pi.sub_apply])
+  rw [integral_condVar hm, hres, integral_sub hsq hRXY,
+    integral_add hRX.integrable_sq hRY.integrable_sq, integral_const_mul] at h0
+  simp only [sub_zero, hmean, Pi.sub_apply] at h0
+  rw [integral_condVar hm, integral_condVar hm, h0]
+  ring
 
 end ProbabilityTheory
