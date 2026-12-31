@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Basic
 import TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Exact
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 
 /-!
 # The relative standard resolution of a Lie module
@@ -197,21 +198,10 @@ variable (V) in
 is needed: the augmented relative standard complex is split exact over `R`. -/
 theorem exact_tensorD (hNH : IsCompl N.toSubmodule H.toSubmodule) (k : ℕ) :
     Function.Exact (tensorD H V (k + 1)) (tensorD H V k) := by
-  set g := (d R H k).restrictScalars R
-  have h := lTensor_exact V (f := (d R H (k + 1)).restrictScalars R)
-    ((exact_d hNH k).rangeRestrict (g := g)) g.surjective_rangeRestrict
-  -- Tensoring with `V` keeps the inclusion of the image of `d k` injective, as it is split.
-  obtain ⟨p, hp⟩ := isComplemented_range_d hNH k
-  have hinj : Function.Injective ((LinearMap.range g).subtype.lTensor V) :=
-    Function.LeftInverse.injective (g := ((LinearMap.range g).projectionOnto p hp).lTensor V)
-      fun x ↦ by
-        rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
-          show (LinearMap.range g).projectionOnto p hp ∘ₗ (LinearMap.range g).subtype = .id by
-            ext; simp,
-          LinearMap.lTensor_id, LinearMap.id_apply]
-  have h' := h.comp_injective _ hinj (map_zero _)
-  rwa [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, LinearMap.subtype_comp_rangeRestrict,
-    ← toLinearMap_tensorD, ← toLinearMap_tensorD] at h'
+  have h := LinearMap.exact_lTensor_of_isComplemented_range V
+    (d₁ := (d R H (k + 1)).restrictScalars R) (d₂ := (d R H k).restrictScalars R)
+    (exact_d hNH k) (isComplemented_range_d hNH k)
+  rwa [← toLinearMap_tensorD, ← toLinearMap_tensorD] at h
 
 end Free
 
