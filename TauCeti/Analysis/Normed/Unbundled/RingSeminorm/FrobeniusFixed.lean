@@ -20,10 +20,10 @@ import TauCeti.Topology.Separation.Basic
 
 Let `O` be a local ring whose residue field is finite with `q` elements, and let `A` be an
 `O`-algebra in which the maximal ideal of `O` vanishes. Suppose that `A` is complete for a
-power-multiplicative additive group seminorm `f`, for instance a ring seminorm. Then every `a` has a
-solution of `e ^ q = e` at distance at most `f(a ^ q - a)`. If `f(a ^ q - a) < 1`, this is the fixed
-point of the `q`-th power map, which is a contraction of the ball of radius `f(a ^ q - a)` around
-`a`. Otherwise one can take `e = 0`.
+power-multiplicative nonarchimedean additive group seminorm `f`. Then every `a` has a solution of
+`e ^ q = e` at distance at most `f(a ^ q - a)`. If `f(a ^ q - a) < 1`, this is the fixed point of
+the `q`-th power map, which is a contraction of the ball of radius `f(a ^ q - a)` around `a`.
+Otherwise one can take `e = 0`.
 
 The solutions form the subalgebra `TauCeti.IsLocalRing.frobeniusFixedSubalgebra`.
 
@@ -42,16 +42,16 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {A :
 local notation "q" => Nat.card (ResidueField O)
 
 /-- **Approximate solutions of `a ^ q = a` are close to solutions.** Let `A` be complete and
-separated for a power-multiplicative additive group seminorm `f`, for instance a ring seminorm. Then
-for every `a` there is a solution of `e ^ q = e` with `f(a - e) ≤ f(a ^ q - a)`. -/
+separated for a power-multiplicative nonarchimedean additive group seminorm `f`. Then for every `a`
+there is a solution of `e ^ q = e` with `f(a - e) ≤ f(a ^ q - a)`. A power-multiplicative ring
+seminorm is nonarchimedean by `IsPowMul.isNonarchimedean_of_algebraMap_eq_zero`. -/
 theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [Algebra O A]
     {F : Type*} [FunLike F A ℝ] [AddGroupSeminormClass F A ℝ] {f : F} (hpow : IsPowMul f)
-    (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A))
+    (hna : IsNonarchimedean f) (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A))
     [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T0Space A]
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) (a : A) :
     ∃ e ∈ frobeniusFixedSubalgebra h, f (a - e) ≤ f (a ^ q - a) := by
   have hq : 1 < q := Finite.one_lt_card
-  have hna := hpow.isNonarchimedean_of_maximalIdeal_le_ker h
   -- If `f(a ^ q - a) ≥ 1`, then `f(a) ≤ f(a ^ q - a)`, so that one can take `e = 0`.
   by_cases! ha : 1 ≤ f (a ^ q - a)
   · refine ⟨0, zero_mem _, ?_⟩

@@ -17,7 +17,6 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import Mathlib.RingTheory.Algebraic.Integral
-import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Analysis.AbsoluteValue.Rpow
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -157,8 +156,10 @@ theorem isNonarchimedean_iff_bddAbove_range_natCast :
 /-- Every absolute value on a field of positive characteristic is nonarchimedean. -/
 theorem isNonarchimedean_of_charP (p : ℕ) [CharP F p] [NeZero p] (v : AbsoluteValue F ℝ) :
     IsNonarchimedean v := by
-  have := CharP.char_is_prime_of_pos F p
-  exact IsPowMul.isNonarchimedean_of_charP p fun a n _ ↦ map_pow v a n
+  refine isNonarchimedean_iff_bddAbove_range_natCast.2 <|
+    ((Set.finite_range fun m : Fin p ↦ v (m : ℕ)).bddAbove).mono ?_
+  rintro _ ⟨n, rfl⟩
+  exact ⟨⟨n % p, Nat.mod_lt n (NeZero.pos p)⟩, by simp [← CharP.cast_eq_mod]⟩
 
 /-- A field carrying an archimedean absolute value has characteristic zero. -/
 theorem charZero_of_not_isNonarchimedean (hv : ¬ IsNonarchimedean v) : CharZero F := by

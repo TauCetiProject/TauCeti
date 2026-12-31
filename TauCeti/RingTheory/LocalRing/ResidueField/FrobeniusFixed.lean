@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.Order.Ring.IsPowMul
 public import TauCeti.FieldTheory.Finite.Frobenius
+public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # The solutions of `a ^ q = a` in an algebra over a residue field
@@ -60,7 +60,8 @@ variable [CommSemiring A] [Algebra O A]
 
 /-- **The Frobenius `a ↦ a ^ q`** of an algebra `A` over a local ring `O`, whose residue field is
 finite with `q` elements and whose maximal ideal vanishes in `A`, as a map of `O`-algebras. If the
-maximal ideal is given by a generator, see `TauCeti.maximalIdeal_le_ker_algebraMap`. -/
+maximal ideal is given by a generator, see
+`TauCeti.maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero`. -/
 def frobeniusAlgHom (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) : A →ₐ[O] A where
   __ := powMonoidHom q
   map_zero' := zero_pow Nat.card_pos.ne'
@@ -104,41 +105,40 @@ theorem mem_frobeniusFixedSubalgebra {a : A} : a ∈ frobeniusFixedSubalgebra h 
 section Map
 
 variable {A' : Type*} [CommSemiring A'] [Algebra O A']
-  {h' : maximalIdeal O ≤ RingHom.ker (algebraMap O A')}
 
-/-- Maps of `O`-algebras preserve the solutions of `a ^ q = a`. -/
+/-- Maps of `O`-algebras preserve the solutions of `a ^ q = a`. The maximal ideal of `O` vanishes
+in the target because it vanishes in the source. -/
 theorem map_mem_frobeniusFixedSubalgebra (g : A →ₐ[O] A') {a : A}
-    (ha : a ∈ frobeniusFixedSubalgebra h) : g a ∈ frobeniusFixedSubalgebra h' := by
+    (ha : a ∈ frobeniusFixedSubalgebra h) :
+    g a ∈ frobeniusFixedSubalgebra (TauCeti.maximalIdeal_le_ker_algebraMap_of_algHom h g) := by
   rw [mem_frobeniusFixedSubalgebra] at ha ⊢
   rw [← map_pow, ha]
 
 /-- The map between the subalgebras of solutions of `a ^ q = a` induced by a map of
 `O`-algebras. -/
 def frobeniusFixedSubalgebraMap (g : A →ₐ[O] A') :
-    frobeniusFixedSubalgebra h →ₐ[O] frobeniusFixedSubalgebra h' :=
+    frobeniusFixedSubalgebra h →ₐ[O]
+      frobeniusFixedSubalgebra (TauCeti.maximalIdeal_le_ker_algebraMap_of_algHom h g) :=
   (g.comp (frobeniusFixedSubalgebra h).val).codRestrict _ fun a ↦
     map_mem_frobeniusFixedSubalgebra g a.property
 
 @[simp]
 theorem coe_frobeniusFixedSubalgebraMap (g : A →ₐ[O] A') (a : frobeniusFixedSubalgebra h) :
-    (frobeniusFixedSubalgebraMap (h' := h') g a : A') = g a :=
+    (frobeniusFixedSubalgebraMap g a : A') = g a :=
   (rfl)
 
 /-- The identity of `A` induces the identity on the solutions of `a ^ q = a`. -/
 @[simp]
 theorem frobeniusFixedSubalgebraMap_id :
-    frobeniusFixedSubalgebraMap (h := h) (h' := h) (AlgHom.id O A) = AlgHom.id O _ :=
+    frobeniusFixedSubalgebraMap (h := h) (AlgHom.id O A) = AlgHom.id O _ :=
   AlgHom.ext fun a ↦ Subtype.ext (by simp)
 
-/-- The induced maps between the subalgebras of solutions of `a ^ q = a` preserve composition. The
-maximal ideal of `O` vanishes in the algebra `A'` in the middle because it vanishes in `A`. -/
+/-- The induced maps between the subalgebras of solutions of `a ^ q = a` preserve composition. -/
 @[simp]
 theorem frobeniusFixedSubalgebraMap_comp {A'' : Type*} [CommSemiring A''] [Algebra O A'']
-    {h'' : maximalIdeal O ≤ RingHom.ker (algebraMap O A'')} (g : A →ₐ[O] A') (g' : A' →ₐ[O] A'') :
-    frobeniusFixedSubalgebraMap (h := h) (h' := h'') (g'.comp g) =
-      (frobeniusFixedSubalgebraMap
-        (h := fun x hx ↦ by rw [RingHom.mem_ker, ← g.commutes, h hx, map_zero]) g').comp
-          (frobeniusFixedSubalgebraMap g) :=
+    (g : A →ₐ[O] A') (g' : A' →ₐ[O] A'') :
+    frobeniusFixedSubalgebraMap (h := h) (g'.comp g) =
+      (frobeniusFixedSubalgebraMap g').comp (frobeniusFixedSubalgebraMap g) :=
   AlgHom.ext fun a ↦ Subtype.ext (by simp)
 
 end Map
@@ -166,10 +166,10 @@ variable [CommRing A] [Algebra O A]
 /-- If `A` is an algebra over the residue field `κ`, then the solutions of `a ^ q = a` are the
 elements fixed by the Frobenius of `A` over `κ`. -/
 theorem restrictScalars_frobeniusFixedSubalgebra [Fintype (ResidueField O)]
-    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A]
-    (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) :
+    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A] :
     (TauCeti.FiniteField.frobeniusFixedSubalgebra (ResidueField O) A 1).restrictScalars O =
-      frobeniusFixedSubalgebra h := by
+      frobeniusFixedSubalgebra
+        (TauCeti.maximalIdeal_le_ker_algebraMap_of_isScalarTower O A) := by
   ext a
   simp
 

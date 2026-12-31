@@ -402,8 +402,9 @@ private theorem exists_comp_eq_of_ker_pow_eq_bot (hρ : IsStrictLift π ρ) {τ 
   have := hρ.perfectRing
   obtain ⟨φ, hφ, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_perfectRing
     (B := R ⧸ Ideal.span {algebraMap O R π})
-    (by simpa [hmax, Ideal.span_singleton_le_iff_mem] using hρ.algebraMap_eq_zero)
-    (by simp [hmax, RingHom.mem_ker, ← Ideal.Quotient.mk_algebraMap])
+    (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero hmax.le hρ.algebraMap_eq_zero)
+    (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero hmax.le
+      (by simp [← Ideal.Quotient.mk_algebraMap]))
     (Ideal.Quotient.liftₐ _ τ hle')
     (by simpa [Function.Surjective] using Ideal.Quotient.lift_surjective_of_surjective _ hle' hτ)
     ⟨n, Ideal.ker_liftₐ_pow_eq_bot hle' (by simp [hn])⟩ ψ
@@ -542,7 +543,7 @@ theorem isStrictLift_ofId_of_surjective [Finite (ResidueField O)]
     IsStrictLift π (Algebra.ofId O A) := by
   have hker : RingHom.ker (algebraMap O A) = maximalIdeal O :=
     ((maximalIdeal.isMaximal O).eq_of_le (RingHom.ker_ne_top _)
-      (maximalIdeal_le_ker_algebraMap hπ.le hA)).symm
+      (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero hπ.le hA)).symm
   -- By definition, `ResidueField O` is the quotient of `O` by its maximal ideal.
   let e : ResidueField O ≃ₐ[O] A := Ideal.quotientAlgEquivOfKerEq (f := Algebra.ofId O A) h hker
   exact Subsingleton.elim (Algebra.ofId O A) _ ▸ (isStrictLift_residue hπ hπ₀).algEquiv_comp e

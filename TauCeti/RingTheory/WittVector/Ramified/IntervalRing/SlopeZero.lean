@@ -138,7 +138,7 @@ local notation "mono" hrs:max =>
 
 /-- The subalgebra of solutions of `a ^ q = a` in `A`. -/
 local notation "A₀" => frobeniusFixedSubalgebra (O := O) (A := A)
-  (maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ)
+  (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
 
 /-! ### The ring of Frobenius invariants -/
 
@@ -339,8 +339,8 @@ private theorem exists_norm_sub_teichmullerMonomial_zero_le
   obtain ⟨n, S, d, -, hd⟩ :=
     exists_norm_intervalRingPowMap_sub_sum_teichmullerMonomial_lt b hc.1
   obtain ⟨e, he, hbe⟩ := exists_norm_sub_teichmullerMonomial_zero_le_of_norm_sub_sum_lt
-    (hpow := isPowMul_rootSeminorm (O := O) hpow n) (fun a ↦
-      (hlift a).imp fun e he ↦ ⟨he.1, rootSeminorm_le_rootSeminorm_iff.2 he.2⟩)
+    (hpow := hpow.ringSeminormNatRoot (q ^ n)) (fun a ↦
+      (hlift a).imp fun e he ↦ ⟨he.1, RingSeminorm.natRoot_le_natRoot_iff.2 he.2⟩)
     (by rw [mem_frobeniusInvariants_iff_boundaryFrobenius_eq,
       ← intervalRingPowMap_boundaryFrobenius, ← intervalRingPowMap_boundaryRestrict,
       mem_frobeniusInvariants_iff_boundaryFrobenius_eq.1 hb])
@@ -415,7 +415,8 @@ theorem mem_range_toFrobeniusInvariants_iff {b : frobeniusInvariants hpow hπ hc
   have hb' := intervalRingRestrict_mem_frobeniusEigenspace
     (mem_frobeniusInvariants_iff_mem_frobeniusEigenspace.1 b.property) le_rfl le_rfl hrs
   obtain ⟨x, hx⟩ := exists_toFrobeniusInvariants_eq
-    (hpow.exists_mem_frobeniusFixedSubalgebra_apply_sub_le _ hf)
+    (hpow.exists_mem_frobeniusFixedSubalgebra_apply_sub_le
+      (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) _ hf)
     (b := ⟨_, mem_frobeniusInvariants_iff_mem_frobeniusEigenspace.2 hb'⟩)
     ((norm_intervalRingRestrict_le ..).trans hb)
   refine ⟨x, Subtype.ext (intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_)⟩
@@ -541,13 +542,13 @@ the seminorm `f ^ (1 / qⁿ)`. -/
 private theorem exists_norm_sub_le_of_intervalRingPowMap_eq
     (hAS : Function.Surjective fun a : A ↦ a ^ q - a) {n : ℕ} {i : ℤ} {a : A} {y : B[hr, hr]}
     (hy : intervalRingPowMap hpow hπ hc hr hr n y =
-      teichmullerMonomial (isPowMul_rootSeminorm hpow n) hπ hc hr hr i a) :
+      teichmullerMonomial (hpow.ringSeminormNatRoot (q ^ n)) hπ hc hr hr i a) :
     ∃ v : B[hr, q*hr],
       ‖boundaryFrobenius hpow hπ hc hr v - boundaryRestrict hpow hπ hc hr v - y‖ ≤ √c * ‖y‖ ∧
         √c * ‖v‖ ≤ ‖y‖ := by
   obtain ⟨e, he⟩ := hAS a
   obtain ⟨v', hv', h₁, h₂⟩ := exists_norm_sub_teichmullerMonomial_le
-    (hpow := isPowMul_rootSeminorm (O := O) hpow n) (hπ := hπ) (hc := hc) (hr := hr) i he
+    (hpow := hpow.ringSeminormNatRoot (q ^ n)) (hπ := hπ) (hc := hc) (hr := hr) i he
   -- The approximate preimage lies in the image of the smaller ring.
   obtain ⟨v, rfl⟩ := (AlgHom.mem_range _).1 <|
       show v' ∈ (intervalRingPowMap hpow hπ hc hr (q*hr) n).range by

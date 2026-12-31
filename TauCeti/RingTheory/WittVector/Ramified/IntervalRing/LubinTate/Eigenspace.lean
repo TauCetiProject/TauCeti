@@ -243,7 +243,7 @@ private theorem exists_norm_teichmullerMonomial_sub_le {M : ℝ} (hM : 0 < M) {d
     ∃ x, f x < 1 ∧ ∀ n, ‖t[hr, hr] n (d n - (ψ ^ (-n)) x)‖ ≤ c ^ (1 / q : ℝ) * M := by
   have hc0 := hc.1
   have hq : 2 ≤ q := Finite.one_lt_card
-  have hle := maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ
+  have hle := maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   have hadd (y z : A) : f (y + z) ^ r ≤ max (f y ^ r) (f z ^ r) :=
     (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ).rpow (apply_nonneg f)
       hr.le y z

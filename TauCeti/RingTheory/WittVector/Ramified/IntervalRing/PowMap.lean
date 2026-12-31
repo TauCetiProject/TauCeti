@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Root
+public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Rpow
+public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
@@ -19,7 +20,7 @@ residue field of `O`. If the `q`-th power map of `A` is surjective, then the fin
 Teichmüller monomials `πⁱ [a]` are dense in `B_[r,s]`. For a general `A` they are not.
 
 The `qⁿ`-th power map of `A` is isometric from the seminorm `f` to the seminorm `f ^ (1 / qⁿ)`
-(`TauCeti.IsLocalRing.rootSeminorm`). So it induces an isometric map `Ψₙ` from `B_[r,s]` to the
+(`RingSeminorm.natRoot`). So it induces an isometric map `Ψₙ` from `B_[r,s]` to the
 interval ring of `A` for the seminorm `f ^ (1 / qⁿ)`. The source should be seen as a subring of the
 target, which contains the `qⁿ`-th roots of the elements of `A`: for perfect `A`, the element
 `V ^ n [a]` of `B_[r,s]` is `πⁿ [a ^ (1 / qⁿ)]`, and for every `A`, its image under `Ψₙ` is the
@@ -46,6 +47,17 @@ for monomials apply to all `A`.
 -/
 
 public section
+
+/-- The `n`-th iterate of the Frobenius of an algebra over a local ring, whose residue field is
+finite with `q` elements, is isometric from a power-multiplicative ring seminorm `f` to
+`f ^ (1 / qⁿ)`. -/
+theorem IsPowMul.ringSeminormNatRoot_frobeniusAlgHom_pow {O A F : Type*} [CommRing O]
+    [IsLocalRing O] [Finite (IsLocalRing.ResidueField O)] [CommRing A] [Algebra O A] [FunLike F A ℝ]
+    [RingSeminormClass F A ℝ] {f : F} (hpow : IsPowMul f)
+    (h : IsLocalRing.maximalIdeal O ≤ RingHom.ker (algebraMap O A)) (n : ℕ) (a : A) :
+    RingSeminorm.natRoot f (Nat.card (IsLocalRing.ResidueField O) ^ n)
+      ((TauCeti.IsLocalRing.frobeniusAlgHom h ^ n) a) = f a := by
+  rw [TauCeti.IsLocalRing.frobeniusAlgHom_pow_apply, hpow.ringSeminormNatRoot_pow]
 
 namespace TauCeti.RamifiedWittVector
 
@@ -80,29 +92,29 @@ local notation "V" => boundedVerschiebung (π := π) (f := f)
 local notation "u" => intervalRingUniformizer hpow hπ hc hr hs
 
 /-- The interval ring for the seminorm `f ^ (1 / qⁿ)`. -/
-local notation "B⟮" n "⟯" => IntervalRing (isPowMul_rootSeminorm (O := O) hpow n) hπ hc hr hs
+local notation "B⟮" n "⟯" => IntervalRing (hpow.ringSeminormNatRoot (q ^ n)) hπ hc hr hs
 
 /-- The Teichmüller monomials for the seminorm `f ^ (1 / qⁿ)`. -/
 local notation "t⟮" n "⟯" =>
-  teichmullerMonomial (isPowMul_rootSeminorm (O := O) hpow n) hπ hc hr hs
+  teichmullerMonomial (hpow.ringSeminormNatRoot (q ^ n)) hπ hc hr hs
 
 /-- The `qⁿ`-th power map of `A` as a map of `O`-algebras. -/
 local notation "ψ⟮" n "⟯" => frobeniusAlgHom (O := O) (A := A)
-  (maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ) ^ n
+  (maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) ^ n
 
 /-! ### The isometric map -/
 
 /-- **The map `Ψₙ`** from the interval ring for the seminorm `f` to the one for `f ^ (1 / qⁿ)`,
 induced by the `qⁿ`-th power map of the coefficient algebra `A`. -/
 noncomputable def intervalRingPowMap (n : ℕ) : B →ₐ[O] B⟮n⟯ :=
-  intervalRingMap hpow hπ hc hr hs (isPowMul_rootSeminorm hpow n) hπ ψ⟮n⟯
-    fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow _ n a).le
+  intervalRingMap hpow hπ hc hr hs (hpow.ringSeminormNatRoot (q ^ n)) hπ ψ⟮n⟯
+    fun a ↦ (hpow.ringSeminormNatRoot_frobeniusAlgHom_pow _ n a).le
 
 /-- By definition, `Ψₙ` is the functoriality map `intervalRingMap` of the `qⁿ`-th power map. -/
 theorem intervalRingPowMap_def (n : ℕ) :
     intervalRingPowMap hpow hπ hc hr hs n =
-      intervalRingMap hpow hπ hc hr hs (isPowMul_rootSeminorm hpow n) hπ ψ⟮n⟯
-        fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow _ n a).le :=
+      intervalRingMap hpow hπ hc hr hs (hpow.ringSeminormNatRoot (q ^ n)) hπ ψ⟮n⟯
+        fun a ↦ (hpow.ringSeminormNatRoot_frobeniusAlgHom_pow _ n a).le :=
   (rfl)
 
 /-- On bounded vectors, `Ψₙ` raises the coordinates to the `qⁿ`-th power. -/
@@ -110,14 +122,14 @@ theorem intervalRingPowMap_def (n : ℕ) :
 theorem intervalRingPowMap_algebraMap (n : ℕ) (x : Wᵇ) :
     intervalRingPowMap hpow hπ hc hr hs n (algebraMap Wᵇ B x) =
       algebraMap _ B⟮n⟯ (boundedMap _ _ hπ _ _ hπ ψ⟮n⟯
-        (fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow _ n a).le) x) :=
+        (fun a ↦ (hpow.ringSeminormNatRoot_frobeniusAlgHom_pow _ n a).le) x) :=
   intervalRingMap_algebraMap _ x
 
 /-- **The map `Ψₙ` is isometric.** -/
 @[simp]
 theorem norm_intervalRingPowMap (n : ℕ) (x : B) :
     ‖intervalRingPowMap hpow hπ hc hr hs n x‖ = ‖x‖ :=
-  norm_intervalRingMap (rootSeminorm_frobeniusAlgHom_pow hpow _ n) x
+  norm_intervalRingMap (hpow.ringSeminormNatRoot_frobeniusAlgHom_pow _ n) x
 
 variable {hpow hπ hc hr hs}
 
@@ -189,7 +201,7 @@ theorem exists_norm_intervalRingPowMap_sub_sum_teichmullerMonomial_lt (b : B) {�
 theorem intervalRingPowMap_boundaryRestrict (n : ℕ)
     (x : IntervalRing hpow hπ hc hr (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < (q : ℝ) * r)) :
     intervalRingPowMap hpow hπ hc hr hr n (boundaryRestrict hpow hπ hc hr x) =
-      boundaryRestrict (isPowMul_rootSeminorm hpow n) hπ hc hr
+      boundaryRestrict (hpow.ringSeminormNatRoot (q ^ n)) hπ hc hr
         (intervalRingPowMap hpow hπ hc hr _ n x) :=
   intervalRingMap_boundaryRestrict _ x
 
@@ -197,7 +209,7 @@ theorem intervalRingPowMap_boundaryRestrict (n : ℕ)
 theorem intervalRingPowMap_boundaryFrobenius (n : ℕ)
     (x : IntervalRing hpow hπ hc hr (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < (q : ℝ) * r)) :
     intervalRingPowMap hpow hπ hc hr hr n (boundaryFrobenius hpow hπ hc hr x) =
-      boundaryFrobenius (isPowMul_rootSeminorm hpow n) hπ hc hr
+      boundaryFrobenius (hpow.ringSeminormNatRoot (q ^ n)) hπ hc hr
         (intervalRingPowMap hpow hπ hc hr _ n x) :=
   intervalRingMap_boundaryFrobenius _ x
 

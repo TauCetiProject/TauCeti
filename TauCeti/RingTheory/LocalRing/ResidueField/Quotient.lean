@@ -37,8 +37,10 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
 * `TauCeti.finite_residueField`: the residue field of a finite local ring is finite.
 * `TauCeti.residueFieldLift`: `ResidueField R →+* B` induced by a ring homomorphism `R →+* B` which
   vanishes on the maximal ideal.
-* `TauCeti.maximalIdeal_le_ker_algebraMap`: the maximal ideal vanishes in an `R`-algebra if a
-  generator does.
+* `TauCeti.maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero`: the maximal ideal vanishes in
+  an `R`-algebra if a generator does. It also vanishes if it does so in an algebra with a map to
+  this one (`TauCeti.maximalIdeal_le_ker_algebraMap_of_algHom`), and in every algebra over
+  the residue field (`TauCeti.maximalIdeal_le_ker_algebraMap_of_isScalarTower`).
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
 * `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
@@ -74,10 +76,6 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   which a generator of the maximal ideal vanishes, the image of `R` consists of solutions of
   `a ^ q = a`. So a power-multiplicative function is at most `1` on this image
   (`IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero`).
-* `IsPowMul.isNonarchimedean_of_maximalIdeal_le_ker`: if the residue field is finite and the maximal
-  ideal vanishes in an `R`-algebra, then every subadditive power-multiplicative function on the
-  algebra is nonarchimedean. `IsPowMul.isNonarchimedean_of_algebraMap_eq_zero` is the version for a
-  generator of the maximal ideal.
 -/
 
 public section
@@ -123,10 +121,25 @@ theorem residueFieldLift_residue {B : Type*} [Semiring B] (f : R →+* B)
 
 /-- If a generator of the maximal ideal of a local ring `R` vanishes in an `R`-algebra `A`, then so
 does the maximal ideal. -/
-theorem maximalIdeal_le_ker_algebraMap {A : Type*} [Semiring A] [Algebra R A]
+theorem maximalIdeal_le_ker_algebraMap_of_algebraMap_eq_zero {A : Type*} [Semiring A] [Algebra R A]
     {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π}) (h0 : algebraMap R A π = 0) :
     maximalIdeal R ≤ RingHom.ker (algebraMap R A) :=
   hπ.trans ((Ideal.span_singleton_le_iff_mem _).2 h0)
+
+/-- If the maximal ideal of a local ring `R` vanishes in an `R`-algebra `A`, then it vanishes in
+every `R`-algebra that receives a map of `R`-algebras from `A`. -/
+theorem maximalIdeal_le_ker_algebraMap_of_algHom {A B : Type*} [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (h : maximalIdeal R ≤ RingHom.ker (algebraMap R A))
+    (g : A →ₐ[R] B) : maximalIdeal R ≤ RingHom.ker (algebraMap R B) := fun x hx ↦ by
+  rw [RingHom.mem_ker, ← g.commutes, h hx, map_zero]
+
+variable (R) in
+/-- The maximal ideal of a local ring `R` vanishes in every algebra over the residue field. -/
+theorem maximalIdeal_le_ker_algebraMap_of_isScalarTower (A : Type*) [Semiring A] [Algebra R A]
+    [Algebra (ResidueField R) A] [IsScalarTower R (ResidueField R) A] :
+    maximalIdeal R ≤ RingHom.ker (algebraMap R A) :=
+  maximalIdeal_le_ker_algebraMap_of_algHom
+    (by rw [ResidueField.algebraMap_eq, ker_residue]) (IsScalarTower.toAlgHom R (ResidueField R) A)
 
 /-- A nonzero ring which receives a ring homomorphism from a local ring vanishing on the maximal
 ideal has the characteristic of the residue field. -/
@@ -231,30 +244,6 @@ theorem _root_.IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero {A Γ : Ty
     (h0 : algebraMap R A π = 0) (a : R) : f (algebraMap R A a) ≤ 1 :=
   hf.apply_le_one_of_pow_eq_self Finite.one_lt_card
     (algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero hπ h0 a)
-
-/-- If `A` is an algebra over a local ring `R` with finite residue field and the maximal ideal of
-`R` vanishes in `A`, then every subadditive power-multiplicative function on `A` is
-nonarchimedean. -/
-theorem _root_.IsPowMul.isNonarchimedean_of_maximalIdeal_le_ker {A Γ F : Type*} [CommSemiring A]
-    [Algebra R A] [Field Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ] [Archimedean Γ] [FunLike F A Γ]
-    [SubadditiveHomClass F A Γ] {μ : F} (hμ : IsPowMul μ)
-    (h : maximalIdeal R ≤ RingHom.ker (algebraMap R A)) : IsNonarchimedean μ := by
-  cases subsingleton_or_nontrivial A
-  · exact fun x y ↦ (congrArg μ (Subsingleton.elim _ x)).trans_le (le_max_left _ _)
-  obtain ⟨p, _⟩ := CharP.exists (ResidueField R)
-  have : Fact p.Prime := ⟨CharP.char_is_prime (ResidueField R) p⟩
-  have := charP_of_maximalIdeal_le_ker h p
-  exact hμ.isNonarchimedean_of_charP p
-
-/-- If `A` is an algebra over a local ring `R` with finite residue field and a generator of the
-maximal ideal of `R` vanishes in `A`, then every subadditive power-multiplicative function on `A`
-is nonarchimedean. -/
-theorem _root_.IsPowMul.isNonarchimedean_of_algebraMap_eq_zero {A Γ F : Type*} [CommSemiring A]
-    [Algebra R A] [Field Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ] [Archimedean Γ] [FunLike F A Γ]
-    [SubadditiveHomClass F A Γ] {μ : F} (hμ : IsPowMul μ) {π : R}
-    (hπ : maximalIdeal R ≤ Ideal.span {π}) (h0 : algebraMap R A π = 0) :
-    IsNonarchimedean μ :=
-  hμ.isNonarchimedean_of_maximalIdeal_le_ker (maximalIdeal_le_ker_algebraMap hπ h0)
 
 end FiniteResidueField
 
