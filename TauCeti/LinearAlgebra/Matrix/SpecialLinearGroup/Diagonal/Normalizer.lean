@@ -92,9 +92,7 @@ theorem _root_.TauCeti.isConj_diagSL_comp_perm {ι : Type*} [Fintype ι] [Decida
     IsConj (diagSL t ht) (diagSL (t ∘ w) ((Equiv.prod_comp w t).trans ht)) := by
   obtain ⟨g, d, hg⟩ := exists_toGL_eq_diagGL_mul_permutationGL (k := k) w⁻¹
   refine isConj_iff.mpr ⟨g, toGL_injective ?_⟩
-  rw [map_mul, map_mul, map_inv, toGL_diagSL, toGL_diagSL, mul_inv_eq_iff_eq_mul, hg, mul_assoc,
-    permutationGL_mul_diagGL, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, mul_comm d, inv_inv,
-    Function.comp_def]
+  simpa [hg, Function.comp_def] using diagGL_mul_permutationGL_mul_diagGL_mul_inv d w⁻¹ t
 
 /-- An element of `SL_n(k)` normalizing the diagonal torus of `GL_n(k)` normalizes the diagonal
 torus of `SL_n(k)`. -/
