@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.Quotient.SMulTop
 
 /-!
 # Local finiteness after base change
