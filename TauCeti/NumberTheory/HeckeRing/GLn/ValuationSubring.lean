@@ -17,7 +17,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
-import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -255,14 +254,10 @@ theorem _root_.TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup (R : T
     [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m K) :
     ∃ k ∈ integralGL R K m, ∃ p ∈ blockTriangularGroup K b, g = k * p := by
-  -- The integers of a valuation are by definition the subring underlying its valuation subring.
-  have hv : (ValuationRing.valuation R K).integer.IsValuationPair :=
-    (ValuationRing.valuation R K).valuationSubring.isValuationPair_toSubring
-  obtain ⟨_, ⟨W, rfl⟩, p, hp, h⟩ := hv.exists_mem_range_map_mul_mem_blockTriangularGroup b g
-  refine ⟨_, ⟨GeneralLinearGroup.map (ValuationRing.integers R K).equivInteger.symm W, ?_⟩,
-    p, hp, h⟩
-  ext i j
-  simp
+  obtain ⟨k, hk⟩ := ValuationRing.exists_mul_map_blockTriangular R b (g⁻¹ : GL m K).val
+  exact ⟨GeneralLinearGroup.map (algebraMap R K) k, ⟨k, rfl⟩,
+    (g⁻¹ * GeneralLinearGroup.map (algebraMap R K) k)⁻¹,
+    inv_mem (mem_blockTriangularGroup_iff.2 hk), by group⟩
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and

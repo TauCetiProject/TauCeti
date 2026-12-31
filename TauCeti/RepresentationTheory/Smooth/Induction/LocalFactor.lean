@@ -72,12 +72,12 @@ theorem exists_mem_smoothVectors_coind_val_eq (hj : C ≤ B.comap j)
   -- `c g = g * j (p g)⁻¹` is the part of `g` in the kernel of `p`
   let c : G →* G := p.ker.subtype.comp <| (MonoidHom.fst _ _).comp
     (p.mulEquivKerProdOfRightInverse j hpj fun x l ↦ (hcomm x x.property l).symm).toMonoidHom
-  have hc (g : G) : c g = g * (j (p g))⁻¹ :=
-    p.coe_mulEquivKerProdOfRightInverse_fst j hpj (fun x l ↦ (hcomm x x.property l).symm) g
+  have hc (g : G) : c g = g * (j (p g))⁻¹ := by simp [c]
+  have hcc : Continuous c :=
+    (continuous_id.mul (hjc.comp hpc).inv).congr fun g ↦ (hc g).symm
   have hcj (l : L) : c (j l) = 1 := by simp [hc, hpj]
   let K' : Subgroup G := K.comap p ⊓ (J : Subgroup G).comap c
-  have hK' : IsOpen (K' : Set G) := (hK.preimage hpc).inter
-    (J.isOpen.preimage (continuous_id.mul (hjc.comp hpc).inv))
+  have hK' : IsOpen (K' : Set G) := (hK.preimage hpc).inter (J.isOpen.preimage hcc)
   obtain ⟨f, hf, h1, -⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := K') (j l) (w := w) <| by
     intro b hb
     obtain ⟨hbK, hbJ⟩ := hb

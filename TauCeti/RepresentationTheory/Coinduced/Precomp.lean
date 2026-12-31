@@ -276,7 +276,8 @@ theorem coindRestrictFactor_apply_val (hj : C ≤ B.comap j)
     (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩) {h : G} (hh : ∀ l, Commute h (j l))
     (f : σ.coindV B.subtype) (l : L) :
     (coindRestrictFactor hj hτ hh f).val l = f.val (j l * h) :=
-  coindPrecomp_apply _ hτ (σ.coind B.subtype h f) l
+  coindPrecomp_apply (α := (j.subgroupComap B).comp (Subgroup.inclusion hj))
+    (MonoidHom.ext fun _ ↦ (j.subgroupComap_apply_coe B _).symm) hτ (σ.coind B.subtype h f) l
 
 /-- If `p : G → L` is a retraction of `j` whose kernel commutes with the image of `j`, then a
 coinduced function `f` on `G` is determined by the functions `l ↦ f (j l * h)` for `h ∈ ker p`. -/
