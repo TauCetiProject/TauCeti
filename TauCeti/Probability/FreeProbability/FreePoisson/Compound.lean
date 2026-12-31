@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.AtomMixture
 public import TauCeti.Probability.FreeProbability.FreePoisson.Law
 public import TauCeti.Probability.FreeProbability.Law.PoissonLimit
 import TauCeti.Combinatorics.NoncrossingPartition.Norm
@@ -12,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Hankel.Hamburger
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Measure.Support.Bounded
 import TauCeti.Probability.Moments.Bounded
 
 /-!
@@ -54,8 +56,13 @@ the compound free Poisson laws with a common jump law form a semigroup in the ra
   `n ≥ 1`, and `MeasureTheory.Measure.eq_compoundFreePoisson_iff_freeCumulant`: these cumulants
   characterize `π_{r, ν}` among compactly supported probability measures.
 * `TauCeti.Probability.integral_pow_compoundFreePoisson`: the moments of `π_{r, ν}`.
+* `TauCeti.Probability.ae_abs_le_compoundFreePoisson`,
+  `TauCeti.Probability.support_compoundFreePoisson_subset_Icc`: if `ν` is carried by `[-K, K]`,
+  then `π_{r, ν}` is carried by `[-R, R]` for `R = 4 max(1, r) K`.
 * `TauCeti.Probability.tendsto_freeConvPow_compoundFreePoisson`: `μ_N^{⊞N} → π_{r, ν}` weakly
-  when `N ∫ xᵏ dμ_N → r ∫ xᵏ dν` for every `k ≥ 1`, as for `μ_N = (1 - r / N) δ₀ + (r / N) ν`.
+  when `N ∫ xᵏ dμ_N → r ∫ xᵏ dν` for every `k ≥ 1`, and
+  `TauCeti.Probability.tendsto_freeConvPow_atomMixture_compoundFreePoisson`: the case
+  `μ_N = (1 - r / N) δ₀ + (r / N) ν`.
 * `MeasureTheory.Measure.compoundFreePoisson_dirac`: `π_{r, δ_c} = π_{r, c}`.
 * `MeasureTheory.Measure.compoundFreePoisson_freeConv_compoundFreePoisson`,
   `MeasureTheory.Measure.freeConvPow_compoundFreePoisson`: the semigroup law in the rate.
@@ -90,28 +97,40 @@ namespace TauCeti.Probability
 
 /-! ### Existence -/
 
-/-- The Bernoulli-type law `(1 - t) δ₀ + t ν`, for `0 ≤ t ≤ 1`, is a compactly supported
-probability measure with the moments `t ∫ xᵏ dν` for `k ≥ 1`. -/
-private theorem bernoulli_spec {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν : IsCompact ν.support) {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
-    IsProbabilityMeasure (ENNReal.ofReal (1 - t) • Measure.dirac (0 : ℝ) + ENNReal.ofReal t • ν) ∧
-      IsCompact (ENNReal.ofReal (1 - t) • Measure.dirac (0 : ℝ) + ENNReal.ofReal t • ν).support ∧
-      ∀ k, k ≠ 0 → ∫ x, x ^ k ∂(ENNReal.ofReal (1 - t) • Measure.dirac (0 : ℝ) +
-        ENNReal.ofReal t • ν) = t * ∫ x, x ^ k ∂ν := by
-  have h := ((represents_dirac 0).smul (ENNReal.ofReal_ne_top (r := 1 - t))).add
-    ((represents_of_isCompact_support hν).smul (ENNReal.ofReal_ne_top (r := t)))
-  simp only [ENNReal.toReal_ofReal (sub_nonneg.2 ht₁), ENNReal.toReal_ofReal ht₀] at h
-  refine ⟨h.isProbabilityMeasure (by simp), ?_, fun k hk => ?_⟩
-  · -- The law is carried by the compact set `{0} ∪ supp ν`.
-    refine ((isCompact_singleton (x := (0 : ℝ))).union hν).of_isClosed_subset
-      Measure.isClosed_support ?_
-    rw [Measure.support_add]
-    refine Set.union_subset_union (Measure.support_subset_of_isClosed isClosed_singleton ?_)
-      (Measure.support_subset_of_isClosed Measure.isClosed_support ?_)
-    · rw [mem_ae_iff]
-      simp
-    · rw [mem_ae_iff, smul_apply, Measure.measure_compl_support, smul_zero]
-  · simpa [zero_pow hk] using h.integral_pow k
+/-- The laws `(1 - r / N) δ₀ + (r / N) ν` have the rescaled moments `N ∫ xᵏ → r ∫ xᵏ dν`, `k ≥ 1`.
+The weight `1 - r / N` of the atom is truncated to `[0, 1]`, which only matters for `N < r`. -/
+private theorem tendsto_natCast_mul_integral_pow_atomMixture (r : ℝ≥0) (ν : Measure ℝ) {k : ℕ}
+    (hk : k ≠ 0) :
+    Tendsto (fun N : ℕ => (N : ℝ) * ∫ x, x ^ k ∂ν.atomMixture 0
+      (Set.projIcc 0 1 zero_le_one (1 - r / N : ℝ))) atTop (𝓝 (r * ∫ x, x ^ k ∂ν)) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop ⌈(r : ℝ)⌉₊, eventually_ne_atTop 0] with N hN hN0
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN0
+  have hle : (r : ℝ) / N ≤ 1 :=
+    (div_le_one (by positivity)).2 ((Nat.le_ceil _).trans (by exact_mod_cast hN))
+  have hmem : (1 - r / N : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨sub_nonneg.2 hle, sub_le_self _ (by positivity)⟩
+  rw [Measure.integral_atomMixture_of_eq_zero _ _ _ (zero_pow hk), Set.projIcc_of_mem _ hmem,
+    sub_sub_cancel, smul_eq_mul]
+  field_simp
+
+/-- If the jump law `ν` is carried by `[-K, K]`, a measure whose moments are given by the
+moment–cumulant formula for the cumulants `r ∫ xⁿ dν` is carried by `[-R, R]`, where
+`R = 4 max(1, r) K`. -/
+private theorem ae_abs_le_of_represents_sum_prod {ν ρ : Measure ℝ} [IsProbabilityMeasure ν]
+    {r : ℝ≥0} {K : ℝ} (hνK : ∀ᵐ x ∂ν, |x| ≤ K)
+    (hρ : Represents ρ fun n => ∑ π : NoncrossingPartition (univ : Finset (Fin n)),
+      ∏ B ∈ π.val.parts, r * ∫ x, x ^ #B ∂ν) :
+    ∀ᵐ x ∂ρ, |x| ≤ 4 * max 1 (r : ℝ) * K := by
+  obtain ⟨x, hx⟩ := hνK.exists
+  have hK : 0 ≤ K := (abs_nonneg x).trans hx
+  have hc (k : ℕ) (hk : k ≠ 0) : ‖r * ∫ x, x ^ k ∂ν‖ ≤ (max 1 (r : ℝ) * K) ^ k := by
+    simp only [Real.norm_eq_abs, abs_mul, NNReal.abs_eq, mul_pow]
+    exact mul_le_mul ((le_max_right _ _).trans (le_self_pow₀ (le_max_left _ _) hk))
+      (abs_integral_pow_le hνK k) (abs_nonneg _) (by positivity)
+  refine hρ.ae_abs_le (C := 1) (by positivity) fun n => (le_abs_self _).trans ?_
+  simpa [mul_assoc] using
+    NoncrossingPartition.norm_sum_prod_le hc (univ : Finset (Fin (2 * n)))
 
 /-- **Existence of the compound free Poisson law.** For a compactly supported probability measure
 `ν` and `r ≥ 0`, some compactly supported probability measure has the free cumulants
@@ -120,49 +139,21 @@ private theorem exists_freeCumulant_eq_mul_integral_pow {ν : Measure ℝ} [IsPr
     (hν : IsCompact ν.support) (r : ℝ≥0) :
     ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧ IsCompact μ.support ∧
       ∀ n, n ≠ 0 → μ.freeCumulant n = r * ∫ x, x ^ n ∂ν := by
-  set c : ℕ → ℝ := fun k => r * ∫ x, x ^ k ∂ν with hc
-  set m : ℕ → ℝ := fun n =>
-    ∑ π : NoncrossingPartition (univ : Finset (Fin n)), ∏ B ∈ π.val.parts, c #B with hm
-  -- The moments of the free convolution powers of `(1 - t_N) δ₀ + t_N ν`, `t_N = min (r / N) 1`,
-  -- converge to `m`, so `m` is a moment sequence.
-  set t : ℕ → ℝ := fun N => min (r / N) 1
-  have ht₀ (N : ℕ) : 0 ≤ t N := le_min (by positivity) zero_le_one
-  choose hP hK hmom using fun N => bernoulli_spec hν (ht₀ N) (min_le_right _ 1)
-  have hm0 : m 0 = 1 := by
-    simp only [hm]
-    rw [Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 (by simp), prod_empty]
+  -- The moments of the free convolution powers of `(1 - r / N) δ₀ + (r / N) ν` converge, so their
+  -- limits form a moment sequence.
+  have hK (N : ℕ) := Measure.isCompact_support_atomMixture hν 0
+    (Set.projIcc 0 1 zero_le_one (1 - r / N : ℝ))
   obtain ⟨ρ, hρ⟩ := exists_represents_of_tendsto
     (fun N => have := Measure.isProbabilityMeasure_freeConvPow (hK N) N
       represents_of_isCompact_support (Measure.isCompact_support_freeConvPow _ N))
-    (tendsto_integral_pow_freeConvPow_of_tendsto_natCast_mul hK fun k hk =>
-      tendsto_const_nhds.congr' (by
-        filter_upwards [eventually_ge_atTop ⌈(r : ℝ)⌉₊, eventually_ne_atTop 0] with N hN hN0
-        have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN0
-        have htN : t N = r / N := min_eq_left
-          ((div_le_one (by positivity)).2 ((Nat.le_ceil _).trans (by exact_mod_cast hN)))
-        rw [hmom N k hk, htN, hc]
-        field_simp) :
-      ∀ n, Tendsto _ atTop (𝓝 (m n)))
-  have := hρ.isProbabilityMeasure hm0
-  -- The jumps are bounded by some `K ≥ 0`, so `|m n| ≤ (4 max(1, r) K) ^ n`, and `ρ` is carried
-  -- by `[-R, R]` for `R = 4 max(1, r) K`.
-  obtain ⟨K, hK0, hνK⟩ : ∃ K, 0 ≤ K ∧ ∀ᵐ x ∂ν, |x| ≤ K := by
-    obtain ⟨K, hKs⟩ := hν.isBounded.subset_closedBall 0
-    refine ⟨max K 0, le_max_right _ _, ?_⟩
-    filter_upwards [Measure.support_mem_ae] with x hx
-    simpa using (mem_closedBall_zero_iff.1 (hKs hx)).trans (le_max_left K 0)
-  have hck (k : ℕ) (hk : k ≠ 0) : ‖c k‖ ≤ (max 1 (r : ℝ) * K) ^ k := by
-    simp only [hc, Real.norm_eq_abs, abs_mul, NNReal.abs_eq, mul_pow]
-    exact mul_le_mul ((le_max_right _ _).trans (le_self_pow₀ (le_max_left _ _) hk))
-      (abs_integral_pow_le hνK k) (abs_nonneg _) (by positivity)
-  have hbound (n : ℕ) : |m n| ≤ (4 * (max 1 (r : ℝ) * K)) ^ n :=
-    (Real.norm_eq_abs (m n)).symm.trans_le (NoncrossingPartition.norm_sum_prod_le hck n)
-  have hρR := hρ.ae_abs_le (C := 1) (by positivity) fun n =>
-    (le_abs_self _).trans ((hbound _).trans_eq (one_mul _).symm)
-  exact ⟨ρ, this, isCompact_Icc.of_isClosed_subset Measure.isClosed_support
-    (Measure.support_subset_of_isClosed isClosed_Icc (hρR.mono fun x hx => abs_le.1 hx)),
-    fun n hn => (ρ.freeCumulant_eq_of_forall_integral_pow_eq_sum_prod
-      (fun n _ => hρ.integral_pow n) hn)⟩
+    (tendsto_integral_pow_freeConvPow_of_tendsto_natCast_mul hK fun _ hk =>
+      tendsto_natCast_mul_integral_pow_atomMixture r ν hk)
+  obtain ⟨K, hνK⟩ := Measure.exists_ae_norm_le_of_isBounded_support hν.isBounded
+  refine ⟨ρ, hρ.isProbabilityMeasure ?_,
+    Measure.isCompact_support_of_ae_norm_le (ae_abs_le_of_represents_sum_prod hνK hρ),
+    fun n hn => ρ.freeCumulant_eq_of_forall_integral_pow_eq_sum_prod
+      (c := fun k => r * ∫ x, x ^ k ∂ν) (fun n _ => hρ.integral_pow n) hn⟩
+  rw [Fintype.sum_unique, Finpartition.parts_eq_empty_iff.2 (by simp), prod_empty]
 
 /-! ### The compound free Poisson law -/
 
@@ -250,8 +241,16 @@ theorem compoundFreePoisson_dirac (r : ℝ≥0) (c : ℝ) :
 
 /-- At rate `0` the compound free Poisson law is the point mass at `0`, whatever the jump law. -/
 @[simp]
-theorem compoundFreePoisson_zero (ν : Measure ℝ) : compoundFreePoisson 0 ν = dirac 0 := by
+theorem compoundFreePoisson_zero_left (ν : Measure ℝ) : compoundFreePoisson 0 ν = dirac 0 := by
   refine ((eq_compoundFreePoisson_iff_freeCumulant (isCompact_support_dirac 0) 0 ν).2
+    fun n hn => ?_).symm
+  simp [freeCumulant_dirac 0 hn]
+
+/-- For the zero measure in place of the jump law, the compound free Poisson law is the point mass
+at `0`, whatever the rate. -/
+@[simp]
+theorem compoundFreePoisson_zero_right (r : ℝ≥0) : compoundFreePoisson r 0 = dirac 0 := by
+  refine ((eq_compoundFreePoisson_iff_freeCumulant (isCompact_support_dirac 0) r 0).2
     fun n hn => ?_).symm
   simp [freeCumulant_dirac 0 hn]
 
@@ -337,6 +336,26 @@ theorem integral_pow_compoundFreePoisson {ν : Measure ℝ} [IsProbabilityMeasur
   exact sum_congr rfl fun π _ => prod_congr rfl fun B hB =>
     Measure.freeCumulant_compoundFreePoisson hν r (π.val.nonempty_of_mem_parts hB).card_ne_zero
 
+/-- **The compact-support bound for the compound free Poisson law.** If the jump law `ν` is carried
+by `[-K, K]`, then `π_{r, ν}` is carried by `[-R, R]`, where `R = 4 max(1, r) K`. -/
+theorem ae_abs_le_compoundFreePoisson {ν : Measure ℝ} [IsProbabilityMeasure ν] {K : ℝ}
+    (hνK : ∀ᵐ x ∂ν, |x| ≤ K) (r : ℝ≥0) :
+    ∀ᵐ x ∂compoundFreePoisson r ν, |x| ≤ 4 * max 1 (r : ℝ) * K := by
+  have hν : IsCompact ν.support := Measure.isCompact_support_of_ae_norm_le hνK
+  have := isProbabilityMeasure_compoundFreePoisson hν r
+  refine ae_abs_le_of_represents_sum_prod hνK ?_
+  simpa only [integral_pow_compoundFreePoisson hν] using
+    represents_of_isCompact_support (isCompact_support_compoundFreePoisson r ν)
+
+/-- If the jump law `ν` is carried by `[-K, K]`, then the support of `π_{r, ν}` lies in `[-R, R]`,
+where `R = 4 max(1, r) K`. -/
+theorem support_compoundFreePoisson_subset_Icc {ν : Measure ℝ} [IsProbabilityMeasure ν] {K : ℝ}
+    (hνK : ∀ᵐ x ∂ν, |x| ≤ K) (r : ℝ≥0) :
+    (compoundFreePoisson r ν).support ⊆
+      Set.Icc (-(4 * max 1 (r : ℝ) * K)) (4 * max 1 (r : ℝ) * K) :=
+  Measure.support_subset_of_isClosed isClosed_Icc
+    ((ae_abs_le_compoundFreePoisson hνK r).mono fun _ hx => abs_le.1 hx)
+
 /-- **Moment convergence in the compound free Poisson limit theorem.** Let `μ N` be compactly
 supported probability measures with `N ∫ xᵏ dμ_N → r ∫ xᵏ dν` for every `k ≥ 1`. Then every
 moment of `μ_N^{⊞N}` converges to the corresponding moment of `π_{r, ν}`. -/
@@ -371,5 +390,18 @@ theorem tendsto_freeConvPow_compoundFreePoisson {μ : ℕ → Measure ℝ}
       integrable_of_continuousOn_of_measure_compl_eq_zero
         (Measure.isCompact_support_freeConvPow _ _) Measure.measure_compl_support (by fun_prop))
     fun n => tendsto_integral_pow_freeConvPow_compoundFreePoisson hμ hν hmom n
+
+/-- **The compound free Poisson law as a limit of free convolution powers.** The `N`-fold free
+convolution powers of the laws `(1 - r / N) δ₀ + (r / N) ν` converge weakly to `π_{r, ν}`. The
+weight `1 - r / N` of the atom is truncated to `[0, 1]`, which only matters for `N < r`. -/
+theorem tendsto_freeConvPow_atomMixture_compoundFreePoisson {ν : Measure ℝ}
+    [IsProbabilityMeasure ν] (hν : IsCompact ν.support) (r : ℝ≥0) :
+    Tendsto (β := ProbabilityMeasure ℝ)
+      (fun N : ℕ => ⟨(ν.atomMixture 0 (Set.projIcc 0 1 zero_le_one (1 - r / N : ℝ))).freeConvPow N,
+        Measure.isProbabilityMeasure_freeConvPow (Measure.isCompact_support_atomMixture hν 0 _) N⟩)
+      atTop (𝓝 ⟨compoundFreePoisson r ν, isProbabilityMeasure_compoundFreePoisson hν r⟩) :=
+  tendsto_freeConvPow_compoundFreePoisson
+    (fun _ => Measure.isCompact_support_atomMixture hν 0 _) hν
+    fun _ hk => tendsto_natCast_mul_integral_pow_atomMixture r ν hk
 
 end TauCeti.Probability
