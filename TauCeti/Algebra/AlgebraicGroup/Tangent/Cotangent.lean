@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.Ideal.Cotangent.Basic
+import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # The cotangent space at the identity
@@ -55,6 +56,11 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
+* `BialgHom.range_dualCotangentMap_bialgEquiv_comp`: the image of the differential does not change
+  if the source of the homomorphism is replaced by an isomorphic monoid scheme.
+* `Derivation.isComplemented_range_dualCotangentMap`: if the cotangent map is surjective, for
+  instance for a closed submonoid scheme, and its target is projective, then the image of the
+  differential is a direct summand.
 * `Derivation.tangentScalarExtensionEquiv_eq_dualTensorHom`: scalar extension of tangent vectors
   through `dualTensorHom`.
 * `LinearMap.tangentScalarExtensionEquiv_baseChange_dualMap`: the scalar extension of the
@@ -699,6 +705,30 @@ lemma _root_.BialgEquiv.dualCotangentMap_bijective (e : A ≃ₐc[R] A') :
     Function.Bijective (dualCotangentMap e.toBialgHom) := by
   simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_toLinearMap] using
     (dualCotangentEquiv e).bijective
+
+/-- Replacing the source `Spec A'` of a homomorphism `Spec A' → Spec A` by an isomorphic monoid
+scheme `Spec A''` does not change the image of its differential. -/
+theorem _root_.BialgHom.range_dualCotangentMap_bialgEquiv_comp (φ : A →ₐc[R] A')
+    (e : A' ≃ₐc[R] A'') :
+    LinearMap.range (dualCotangentMap (e.toBialgHom.comp φ)) =
+      LinearMap.range (dualCotangentMap φ) := by
+  rw [dualCotangentMap_comp]
+  exact LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.mpr e.dualCotangentMap_bijective.2)
+
+/-- **The image of the differential is a direct summand**, if the cotangent map is surjective and
+its target is projective. The cotangent map is surjective for a closed submonoid scheme, by
+`TauCeti.Bialgebra.cotangentSpaceMap_surjective`. -/
+theorem isComplemented_range_dualCotangentMap
+    [Module.Projective R (Bialgebra.CotangentSpace R A')] {φ : A →ₐc[R] A'}
+    (hφ : Function.Surjective (Bialgebra.cotangentSpaceMap φ)) :
+    IsComplemented (LinearMap.range (dualCotangentMap φ)) := by
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property (Bialgebra.cotangentSpaceMap φ)
+    LinearMap.id hφ
+  rw [dualCotangentMap_eq_dualMap]
+  refine ⟨_, LinearMap.isCompl_range_ker_of_leftInverse (g := s.dualMap) fun y ↦ ?_⟩
+  rw [← LinearMap.comp_apply, LinearMap.dualMap_comp_dualMap, hs, LinearMap.dualMap_id,
+    LinearMap.id_apply]
 
 end Functoriality
 

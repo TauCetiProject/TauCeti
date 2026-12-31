@@ -275,6 +275,16 @@ theorem orderExtensionArcEquiv_ι_mkQ {N : ℕ} {m : ℤ} (h : m < N) (x : L) (z
     SymmetricAlgebra.map_apply_ι]
   simpa using orderQuotientArcEquiv_ι h x
 
+/-- The jet coordinate `x⁽ᵏ⁾` comes from the class of the mode `x tᴺ⁻¹⁻ᵏ`. -/
+@[simp]
+theorem orderExtensionArcEquiv_symm_jetCoord (N : ℕ) (x : L) (k : ℕ) :
+    (orderExtensionArcEquiv Φ hΦ hΦs N).symm (jetCoord R ⊤ (SymmetricAlgebra.ι R L x) k) =
+      SymmetricAlgebra.ι R _ ((B N).toSubmodule.mkQ
+        (ofProd c (HahnSeries.single (N - 1 - k : ℤ) (1 : R) ⊗ₜ[R] x, 0))) := by
+  rw [AlgEquiv.symm_apply_eq, orderExtensionArcEquiv_ι_mkQ Φ hΦ hΦs (by omega)]
+  congr 1
+  omega
+
 /-- **Invariants on arcs.** The class of `s` corresponds to an invariant of the formal currents
 `L⟦u⟧` in the arc algebra exactly when the action of every mode `x tⁿ` with `n ≥ 0` sends `s` to an
 element with class zero. -/
