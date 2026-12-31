@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.Order.ModularLattice
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
 public import TauCeti.Order.Grade
-public import TauCeti.Order.Grade.Height
+import TauCeti.Order.Grade.Height
 
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
@@ -591,6 +591,13 @@ noncomputable def hyperplaneFlat (A : Arrangement K ι d) (i : ι) : A.Intersect
   IntersectionPoset.ofFlat A {i} (by simpa using hyperplane_nonempty A i)
 
 open Classical in
+/-- The flat `hyperplaneFlat A i` is cut out by the hyperplane of `A` indexed by `i : ι`. -/
+public theorem hyperplaneFlat_apply (A : Arrangement K ι d) (i : ι) :
+    hyperplaneFlat A i =
+      IntersectionPoset.ofFlat A {i} (by simpa using hyperplane_nonempty A i) :=
+  by unfold hyperplaneFlat; rfl
+
+open Classical in
 omit [Finite ι] in
 /-- The underlying set of a hyperplane, viewed as an element of the intersection poset, is the
 hyperplane of A with index i. -/
@@ -748,6 +755,17 @@ noncomputable def IntersectionPoset.supCentral (hA : A.IsCentral) (X Y : A.Inter
     exact nonempty_inter_of_isCentral hA X Y
 
 open Classical in
+/-- When `A` is central (`hA`), the join of flats `X` and `Y` is the flat cut out by the
+hyperplanes containing either of them. -/
+public theorem IntersectionPoset.supCentral_apply (hA : A.IsCentral)
+    (X Y : A.IntersectionPoset) :
+    supCentral hA X Y =
+      ofFlat A (A.indicesContaining (ofDual X.val) ∪ A.indicesContaining (ofDual Y.val)) (by
+        rw [flat_indicesContaining_union]
+        exact nonempty_inter_of_isCentral hA X Y) :=
+  by unfold supCentral; rfl
+
+open Classical in
 /-- In a central arrangement, the join of two flats is their intersection as sets. -/
 @[simp]
 theorem IntersectionPoset.val_supCentral (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
@@ -761,6 +779,16 @@ noncomputable def IntersectionPoset.infCentral (hA : A.IsCentral) (X Y : A.Inter
     A.IntersectionPoset :=
   ofFlat A (A.indicesContaining (ofDual X.val ∪ ofDual Y.val))
     (IsCentral.nonempty_flat hA _)
+
+open Classical in
+/-- When `A` is central (`hA`), the meet of flats `X` and `Y` is the flat cut out by the
+hyperplanes containing both of them. -/
+public theorem IntersectionPoset.infCentral_apply (hA : A.IsCentral)
+    (X Y : A.IntersectionPoset) :
+    infCentral hA X Y =
+      ofFlat A (A.indicesContaining (ofDual X.val ∪ ofDual Y.val))
+        (IsCentral.nonempty_flat hA _) :=
+  by unfold infCentral; rfl
 
 open Classical in
 /-- In a central arrangement, the first of two flats is below their join. -/
