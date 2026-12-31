@@ -209,6 +209,26 @@ theorem exists_integral_stdGaussian_smul_eq_of_measureReal_eq
 
 end TauCeti.Probability
 
+/-- For a closed symmetric convex set matching a strip of positive half-width `a`,
+the centered inradius is at least `a`. The right derivative of Gaussian neighborhood mass
+exists at zero, and its product with the inradius is bounded by the dilation integral. -/
+theorem Convex.infDist_mul_derivWithin_le_integral_of_measureReal_stdGaussian_eq
+    (hC : Convex ℝ C) (hc : IsClosed C) (hsymm : ∀ x ∈ C, -x ∈ C)
+    {a : ℝ} (ha : 0 < a) (hm : (stdGaussian E).real C = 2 * cdf (gaussianReal 0 1) a - 1) :
+    let w := infDist (0 : E) Cᶜ
+    let f := fun h ↦ (stdGaussian E).real (Metric.cthickening h C)
+    a ≤ w ∧ IsGreatest {u : ℝ | closedBall (0 : E) u ⊆ C} w ∧
+      HasDerivWithinAt f (derivWithin f (Ici 0) 0) (Ici 0) 0 ∧
+      w * derivWithin f (Ici 0) 0 ≤
+        ∫ x in C, ((Module.finrank ℝ E : ℝ) - ‖x‖ ^ 2) ∂stdGaussian E := by
+  obtain ⟨hw, hg⟩ := hC.le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq
+    hc hsymm ha hm
+  have hw0 := ha.trans_le hw
+  have hd := (hC.differentiableWithinAt_measureReal_stdGaussian_cthickening
+    hw0 ball_infDist_compl_subset).hasDerivWithinAt
+  exact ⟨hw, hg, hd, hC.mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening
+    hw0 ball_infDist_compl_subset hd⟩
+
 /-- At some intermediate scale the centered inradius times the outer Gaussian Minkowski
 content is at most `2 φ(c) (c + r² m)`, where `c` is the matched strip half-width and `m`
 is the secant slope of normalized half-width. In particular, a decrease `b/t < a/s`
@@ -229,13 +249,7 @@ theorem Convex.exists_mul_le_of_measureReal_stdGaussian_smul_eq
   have hneg : ∀ x ∈ r • C, -x ∈ r • C := by
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨-x, hsymm x hx, smul_neg r x⟩
-  obtain ⟨hw, hg⟩ := (hC.smul r).le_infDist_compl_and_isGreatest_of_measureReal_stdGaussian_eq
-    (hc.smul_of_ne_zero hr0.ne') hneg hc0 heq
-  have hw0 := hc0.trans_le hw
-  have hball : ball (0 : E) (infDist (0 : E) (r • C)ᶜ) ⊆ r • C :=
-    ball_subset_closedBall.trans hg.1
-  have hd := ((hC.smul r).differentiableWithinAt_measureReal_stdGaussian_cthickening
-    hw0 hball).hasDerivWithinAt
-  exact ⟨r, hr, c, _, _, hc0, hw, heq, hg, hd,
-    ((hC.smul r).mul_le_integral_of_hasDerivWithinAt_stdGaussian_cthickening
-      hw0 hball hd).trans_eq hint⟩
+  obtain ⟨hw, hg, hd, hle⟩ :=
+    (hC.smul r).infDist_mul_derivWithin_le_integral_of_measureReal_stdGaussian_eq
+      (hc.smul_of_ne_zero hr0.ne') hneg hc0 heq
+  exact ⟨r, hr, c, _, _, hc0, hw, heq, hg, hd, hle.trans_eq hint⟩

@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Algebra.CrossedProduct.Noncommutative.Module
 
-import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.Algebra.CrossedProduct.Noncommutative.Simple
 import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
@@ -63,8 +62,6 @@ theorem exists_linearEquiv_of_lift_rank_eq [Finite G]
   let := t.module
   have := s.coefficientIsScalarTower
   have := t.coefficientIsScalarTower
-  let := Fintype.ofFinite G
-  have : Module.Finite L (Algebra c) := Module.Finite.of_basis (Algebra.basis c)
   obtain ⟨e⟩ := IsSimpleRing.nonempty_linearEquiv_of_lift_rank_eq (R := Algebra c) L h
   refine ⟨e.restrictScalars L, fun g m ↦ ?_⟩
   simpa using e.map_smul (Algebra.basis c g) m

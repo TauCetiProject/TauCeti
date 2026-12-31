@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.TopologicalCombinatorics.Basic
+public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.LinearAlgebra.AffineSpace.Span
@@ -33,6 +33,7 @@ each cell, so it lists the vertices of all cells in this order at the same time.
 
 * `TauCeti.AEquivalent v w`: the families `v` and `w` have the same differences of consecutive
   points, up to order.
+* `TauCeti.AEquivalent.setoid`: A-equivalence of families of `n + 1` points as a setoid.
 
 ## Main statements
 
@@ -46,6 +47,8 @@ each cell, so it lists the vertices of all cells in this order at the same time.
   maps, and among families of scalars it preserves strict monotonicity.
 * `TauCeti.aEquivalent_kuhnVertex`: the cells of the canonical triangulations of the dilates of an
   ordered simplex are A-equivalent to the simplex.
+* `Submodule.latticeIndex_image_kuhnCellVertices`: these cells have the index of the simplex with
+  respect to `L`, if the differences of the vertices of the simplex lie in `L`.
 
 ## References
 
@@ -91,6 +94,21 @@ protected theorem trans (h : AEquivalent u v) (h' : AEquivalent v w) : AEquivale
   obtain ⟨σ, hσ⟩ := h
   obtain ⟨τ, hτ⟩ := h'
   exact ⟨τ.trans σ, fun i ↦ by rw [hτ, hσ, Equiv.trans_apply]⟩
+
+/-- A-equivalence as a setoid on all families of `n + 1` points, including those with repeated or
+affinely dependent points. On ordered simplices it restricts to their A-equivalence. -/
+protected def setoid (E : Type*) [AddCommGroup E] (n : ℕ) : Setoid (Fin (n + 1) → E) where
+  r := AEquivalent
+  iseqv := ⟨AEquivalent.refl, AEquivalent.symm, AEquivalent.trans⟩
+
+/-- The relation of the setoid is A-equivalence. -/
+@[simp]
+theorem setoid_r_iff : (AEquivalent.setoid E n).r v w ↔ AEquivalent v w := Iff.rfl
+
+/-- Two families have the same class exactly when they are A-equivalent. -/
+@[simp]
+theorem quotientMk_eq_iff :
+    Quotient.mk (AEquivalent.setoid E n) v = Quotient.mk _ w ↔ AEquivalent v w := Quotient.eq
 
 /-- An affine map carries A-equivalent families to A-equivalent families. -/
 theorem map {𝕜 F : Type*} [Ring 𝕜] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
@@ -166,3 +184,14 @@ theorem aEquivalent_kuhnVertex (v : Fin (n + 1) → E) (x : Fin (n + 1) → ℤ)
   simp [Fin.rev_succ, Fin.rev_castSucc, add_smul, sum_add_distrib]
 
 end TauCeti
+
+/-- The canonical cells of the dilates of an ordered simplex `v 0, …, v n` have the index of the
+simplex, if the differences of the points `v i` lie in `L`. This holds in particular if the points
+themselves lie in `L`. -/
+theorem Submodule.latticeIndex_image_kuhnCellVertices {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [DecidableEq E] {L : Submodule ℤ E} {n : ℕ} {v : Fin (n + 1) → E}
+    (hv : vectorSpan ℤ (Set.range v) ≤ L) (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) :
+    L.latticeIndex ((kuhnCellVertices c).image fun x ↦ ∑ i, x i • v i) =
+      L.latticeIndex (univ.image v) := by
+  rw [image_kuhnCellVertices_eq_image_rev,
+    (TauCeti.aEquivalent_kuhnVertex v c.1 c.2).latticeIndex_eq hv]

@@ -14,19 +14,22 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.AdicComp
 `Point/AdicCompletion.lean` maps the formal-group parameters of the maximal ideal of `𝒪_v`
 injectively into the points of the curve over the completion `K_v`. This file computes the image
 of that map: a point is parametrised exactly when it is the point at infinity, or its
-`x`-coordinate has a pole. Together with the injectivity already proved, this is the content of
-Silverman AEC VII.2.2 — the identification of the formal group `Ê(𝔪)` with the kernel of
-reduction `E₁(K_v)`.
+`x`-coordinate has a pole. Together with the injectivity already proved, this identifies the
+formal group `Ê(𝔪)` with the points that reduce to infinity on the given integral equation `C`.
+The equation need not be minimal. When it is, these points form the kernel of reduction `E₁(K_v)`
+of Silverman AEC VII.2.2, whose statement assumes a minimal equation; on another integral equation
+of the same curve the set can be different.
 
 The image is described by the valuation of the `x`-coordinate, which is the condition that cuts
-out that kernel: a point of `E(K_v)` reduces to the point at infinity exactly when its
-`x`-coordinate has a pole. Neither reduction nor `E₁` is named below, no reduction map on points
-entering the statements.
+out that set: an affine point of `E(K_v)` reduces to the point at infinity exactly when its
+`x`-coordinate has a pole. The point at infinity itself is listed separately, since its `xCoord` is
+`0` by convention. Neither reduction nor `E₁` is named below, no reduction map on points entering
+the statements.
 
 ## Main results
 
-* `WeierstrassCurve.valuation_xCoord_formalPoint_mul_sq`: the parameter `t` of a point determines
-  the valuation of its `x`-coordinate, `v(x) · v(t) ^ 2 = 1`.
+* `WeierstrassCurve.valuation_xCoord_formalPoint_mul_sq`: a parameter `t ≠ 0` determines the
+  valuation of the `x`-coordinate of its point, `v(x) · v(t) ^ 2 = 1`.
 * `WeierstrassCurve.one_lt_valuation_xCoord_formalPoint` and
   `WeierstrassCurve.exists_formalPoint_eq_of_one_lt_valuation_xCoord`: the two inclusions over an
   adic completion.
@@ -145,8 +148,8 @@ theorem exists_formalPoint_eq_of_one_lt_valuation_xCoord
 open scoped Classical in
 /-- **The range of the formal parametrisation of an adic completion**: the point at infinity
 together with the points whose `x`-coordinate has a pole. Since the left-hand side is the range of
-an additive homomorphism, this exhibits that set of points as a subgroup; classically it is the
-kernel of reduction `E₁(K_v)`. -/
+an additive homomorphism, this exhibits that set of points as a subgroup. When the integral
+equation `C` is minimal, it is classically the kernel of reduction `E₁(K_v)`. -/
 @[simp]
 theorem range_formalPointHomAdicCompletion :
     Set.range (C.formalPointHomAdicCompletion u) =
@@ -164,9 +167,10 @@ theorem range_formalPointHomAdicCompletion :
       exact ⟨⟨t, ht⟩, by rw [formalPointHomAdicCompletion_apply]; exact hteq⟩
 
 open scoped Classical in
-/-- **A point outside the range has integral coordinates.** The parametrised points are exactly
-those with a pole, so a point of the complement has `v x ≤ 1`, and then the Weierstrass equation
-forces `v y ≤ 1` as well. This is the other half of the dichotomy of
+/-- **A point outside the range has integral coordinates.** The parametrised points are the point
+at infinity and the points whose `x`-coordinate has a pole, so a point of the complement has
+`v x ≤ 1`, and then the Weierstrass equation forces `v y ≤ 1` as well. This is the other half of the
+dichotomy of
 `Affine/ValuationIntegrality.lean`, read against the range. -/
 theorem valuation_xCoord_le_one_and_valuation_yCoord_le_one_of_notMem_range
     {P : (C.baseChange F_u).toAffine.Point}

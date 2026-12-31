@@ -29,8 +29,8 @@ against `N.ust`, and its integral is the finite sum `∑_T (w(T) / Z) • f T` o
 trees.
 
 This is the law under which the edge probabilities `c(a, z) R(a ↔ z)` of
-`TauCeti.ElectricalNetwork.sum_prod_edgeCond_mem_div` are probabilities, and the measure behind
-Kirchhoff's description of the unit current as the expected current along the tree path, the
+`TauCeti.ElectricalNetwork.sum_forestWeight_edgeCond_mem_div` are probabilities, and the measure
+behind Kirchhoff's description of the unit current as the expected current along the tree path, the
 transfer-current theorem of Burton and Pemantle, and the Aldous–Broder construction of the tree by
 the random walk.
 
@@ -94,7 +94,7 @@ probability measure on a connected network
 (`TauCeti.ElectricalNetwork.isProbabilityMeasure_ust`) and the zero measure on a disconnected
 one. -/
 noncomputable def ust : Measure (Finset (Sym2 V)) :=
-  finiteBoltzmannMeasure N.graph.spanningTrees.finite_toSet fun T => ∏ e ∈ T, N.edgeCond e
+  finiteBoltzmannMeasure N.graph.spanningTrees.finite_toSet (forestWeight N.edgeCond)
 
 section Def
 
@@ -104,7 +104,7 @@ variable [DecidableRel N.graph.Adj]
 the weight `w(T) = ∏_{e ∈ T} c e`. -/
 theorem ust_def :
     N.ust = finiteBoltzmannMeasure N.graph.spanningTrees.finite_toSet
-      fun T => ∏ e ∈ T, N.edgeCond e := by
+      (forestWeight N.edgeCond) := by
   unfold ust
   congr!
 
@@ -112,8 +112,8 @@ theorem ust_def :
 at `T`, weighted by `w(T) / Z`. -/
 theorem ust_eq_sum :
     N.ust = ∑ T ∈ N.graph.spanningTrees,
-      ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
-        ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) • Measure.dirac T := by
+      ENNReal.ofReal (forestWeight N.edgeCond T /
+        ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T') • Measure.dirac T := by
   rw [ust_def, finiteBoltzmannMeasure_def, finite_toSet_toFinset]
 
 end Def
@@ -128,8 +128,9 @@ theorem ust_congr {N N' : ElectricalNetwork V} (h : ∀ x y, x ≠ y → N.cond 
     simp only [graph_adj]
     exact and_congr_right fun hxy => by rw [h x y hxy]
   have hS : N.graph.spanningTrees = N'.graph.spanningTrees := by congr!
-  have hw : ∀ T ∈ N'.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e = ∏ e ∈ T, N'.edgeCond e := by
-    refine fun T hT => prod_congr rfl fun e he => ?_
+  have hw : ∀ T ∈ N'.graph.spanningTrees,
+      forestWeight N.edgeCond T = forestWeight N'.edgeCond T := by
+    refine fun T hT => forestWeight_congr fun e he => ?_
     induction e using Sym2.ind with
     | _ x y => simpa using h x y (adj_of_mk_mem_spanningTrees hT he).ne
   rw [ust_eq_sum, ust_eq_sum, hS, sum_congr rfl hw]
@@ -147,9 +148,9 @@ theorem isProbabilityMeasure_ust (hN : N.graph.Connected) : IsProbabilityMeasure
   classical
   rw [ust_def]
   refine isProbabilityMeasure_finiteBoltzmannMeasure _
-    (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e) ?_
+    (fun T _ => forestWeight_nonneg fun e _ => N.edgeCond_nonneg e) ?_
   rw [finite_toSet_toFinset]
-  exact N.sum_prod_edgeCond_pos_iff.2 hN
+  exact N.sum_forestWeight_edgeCond_pos_iff.2 hN
 
 /-- The weighted uniform spanning tree is a finite measure: its total mass is `1` on a connected
 network and `0` otherwise. -/
@@ -166,17 +167,17 @@ variable [DecidableRel N.graph.Adj]
 number: the total weight of the spanning trees in `s` divided by the total weight `Z` of all
 spanning trees. -/
 theorem ust_real_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
-    N.ust.real s = (∑ T ∈ N.graph.spanningTrees with T ∈ s, ∏ e ∈ T, N.edgeCond e) /
-      ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
+    N.ust.real s = (∑ T ∈ N.graph.spanningTrees with T ∈ s, forestWeight N.edgeCond T) /
+      ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T := by
   rw [ust_def, finiteBoltzmannMeasure_real_apply _
-    (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
+    (fun T _ => forestWeight_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
 
 /-- The mass under the weighted uniform spanning tree of a set `s` of edge sets: the sum of the
 masses `w(T) / Z` of the spanning trees in `s`. -/
 theorem ust_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
     N.ust s = ∑ T ∈ N.graph.spanningTrees with T ∈ s,
-      ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
-        ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) := by
+      ENNReal.ofReal (forestWeight N.edgeCond T /
+        ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T') := by
   rw [sum_filter]
   simp [ust_eq_sum, Measure.dirac_apply, Set.indicator_apply]
 
@@ -184,22 +185,22 @@ theorem ust_apply (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
 quotient: the total weight of the spanning trees in `s` divided by the total weight `Z` of all
 spanning trees. -/
 theorem ust_apply_eq_ofReal (s : Set (Finset (Sym2 V))) [DecidablePred (· ∈ s)] :
-    N.ust s = ENNReal.ofReal ((∑ T ∈ N.graph.spanningTrees with T ∈ s, ∏ e ∈ T, N.edgeCond e) /
-      ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e) := by
+    N.ust s = ENNReal.ofReal ((∑ T ∈ N.graph.spanningTrees with T ∈ s, forestWeight N.edgeCond T) /
+      ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T) := by
   rw [← ofReal_measureReal, ust_real_apply]
 
 /-- A spanning tree `T` has mass `w(T) / Z` under the weighted uniform spanning tree. -/
 @[simp]
 theorem ust_singleton_of_mem {T : Finset (Sym2 V)} (hT : T ∈ N.graph.spanningTrees) :
-    N.ust {T} = ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
-      ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) := by
+    N.ust {T} = ENNReal.ofReal (forestWeight N.edgeCond T /
+      ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T') := by
   rw [ust_def, finiteBoltzmannMeasure_singleton _ _ (mem_coe.2 hT), finite_toSet_toFinset]
 
 /-- A spanning tree `T` has probability `w(T) / Z` under the weighted uniform spanning tree. -/
 @[simp]
 theorem ust_real_singleton_of_mem {T : Finset (Sym2 V)} (hT : T ∈ N.graph.spanningTrees) :
-    N.ust.real {T} = (∏ e ∈ T, N.edgeCond e) /
-      ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e := by
+    N.ust.real {T} = forestWeight N.edgeCond T /
+      ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T' := by
   classical
   simp only [ust_real_apply, Set.mem_singleton_iff, filter_eq', hT, ↓reduceIte, sum_singleton]
 
@@ -230,17 +231,18 @@ on edge sets is the sum over the spanning trees `T` of `(w(T) / Z) • f T`. -/
 theorem integral_ust [DecidableRel N.graph.Adj] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (f : Finset (Sym2 V) → E) :
     ∫ T, f T ∂N.ust = ∑ T ∈ N.graph.spanningTrees,
-      ((∏ e ∈ T, N.edgeCond e) / ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) • f T := by
+      (forestWeight N.edgeCond T / ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T') •
+        f T := by
   rw [ust_def, integral_finiteBoltzmannMeasure _
-    (fun T _ => prod_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
+    (fun T _ => forestWeight_nonneg fun e _ => N.edgeCond_nonneg e), finite_toSet_toFinset]
 
 /-- **Lower integrals against the weighted uniform spanning tree.** For every function `f` of edge
 sets with values in `ℝ≥0∞`, `∫⁻ f ∂(N.ust) = ∑_T (w(T) / Z) f(T)`, the sum running over the
 spanning trees. -/
 theorem lintegral_ust [DecidableRel N.graph.Adj] (f : Finset (Sym2 V) → ℝ≥0∞) :
     ∫⁻ T, f T ∂N.ust = ∑ T ∈ N.graph.spanningTrees,
-      ENNReal.ofReal ((∏ e ∈ T, N.edgeCond e) /
-        ∑ T' ∈ N.graph.spanningTrees, ∏ e ∈ T', N.edgeCond e) * f T := by
+      ENNReal.ofReal (forestWeight N.edgeCond T /
+        ∑ T' ∈ N.graph.spanningTrees, forestWeight N.edgeCond T') * f T := by
   rw [ust_eq_sum, lintegral_finsetSum_measure]
   simp
 
@@ -274,7 +276,7 @@ theorem two_mul_sum_ust_real_mem [DecidableEq V] [DecidableRel N.graph.Adj] :
   have hcond (x y : V) : N.cond x y * N.effResistance x y =
       if N.graph.Adj x y then N.ust.real {T | s(x, y) ∈ T} else 0 := by
     split_ifs with h
-    · simp only [ust_real_apply, Set.mem_ofPred_eq, sum_prod_edgeCond_mem_div]
+    · simp only [ust_real_apply, Set.mem_ofPred_eq, sum_forestWeight_edgeCond_mem_div]
     · rcases eq_or_ne x y with rfl | hxy
       · simp
       · rw [N.cond_eq_zero_of_not_adj hxy h, zero_mul]
@@ -304,17 +306,17 @@ variable {N : ElectricalNetwork V} [DecidableRel N.graph.Adj] [DecidablePred N.g
 /-- On a network whose graph has as many edges as vertices, the total weight of the spanning trees
 is the product of all the conductances of the edges times the sum of the resistances `(c f)⁻¹` of
 the edges `f` that are not bridges. -/
-theorem sum_prod_edgeCond_eq_prod_mul_sum_inv (hN : N.graph.Preconnected)
+theorem sum_forestWeight_edgeCond_eq_forestWeight_mul_sum_inv (hN : N.graph.Preconnected)
     (hcard : #N.graph.edgeFinset = Fintype.card V) :
-    ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e =
-      (∏ e ∈ N.graph.edgeFinset, N.edgeCond e) *
+    ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T =
+      forestWeight N.edgeCond N.graph.edgeFinset *
         ∑ f ∈ N.graph.edgeFinset with ¬N.graph.IsBridge f, (N.edgeCond f)⁻¹ := by
   classical
   rw [spanningTrees_eq_image_erase hN hcard,
     sum_image ((erase_injOn _).mono fun f hf => (mem_filter.1 hf).1), mul_sum]
   refine sum_congr rfl fun f hf => ?_
   have hf' := (mem_filter.1 hf).1
-  rw [← mul_prod_erase _ _ hf', mul_comm, inv_mul_cancel_left₀
+  rw [← mul_forestWeight_erase _ hf', mul_comm, inv_mul_cancel_left₀
     (N.edgeCond_pos_of_mem_edgeSet (mem_edgeFinset.1 hf')).ne']
 
 /-- **The uniform spanning tree of a network with one cycle.** On a preconnected network whose graph
@@ -330,9 +332,9 @@ theorem ust_real_singleton_erase_edgeFinset [DecidableEq V] (hN : N.graph.Precon
       (N.edgeCond e)⁻¹ / ∑ f ∈ N.graph.edgeFinset with ¬N.graph.IsBridge f, (N.edgeCond f)⁻¹ := by
   have he' := mem_edgeFinset.2 he
   have hc := (N.edgeCond_pos_of_mem_edgeSet he).ne'
-  have hP := (N.prod_edgeCond_pos (erase_subset e N.graph.edgeFinset)).ne'
+  have hP := (N.forestWeight_edgeCond_pos (erase_subset e N.graph.edgeFinset)).ne'
   rw [ust_real_singleton_of_mem _ ((erase_edgeFinset_mem_spanningTrees_iff hN hcard he).2 hb),
-    sum_prod_edgeCond_eq_prod_mul_sum_inv hN hcard, ← mul_prod_erase _ _ he']
+    sum_forestWeight_edgeCond_eq_forestWeight_mul_sum_inv hN hcard, ← mul_forestWeight_erase _ he']
   field_simp
 
 /-- On a preconnected network whose graph has as many edges as vertices, the weighted uniform
@@ -370,8 +372,8 @@ theorem ust_unitNetwork_singleton [Fintype G.edgeSet] {T : Finset (Sym2 V)}
   have hS : G.unitNetwork.graph.spanningTrees = G.spanningTrees := by
     ext; simp [subset_iff]
   -- Every spanning tree has weight `1`, so the total weight is the number of spanning trees.
-  have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := fun T hT =>
-    G.unitNetwork.prod_edgeCond_eq_one_of_cond_eq_one (fun x y h => by simpa using h)
+  have hw : ∀ T ∈ G.spanningTrees, forestWeight G.unitNetwork.edgeCond T = 1 := fun T hT =>
+    G.unitNetwork.forestWeight_edgeCond_eq_one_of_cond_eq_one (fun x y h => by simpa using h)
       (Set.subset_toFinset.1 (mem_spanningTrees.1 (hS ▸ hT)).1)
   have hpos : (0 : ℝ) < G.numSpanningTrees :=
     Nat.cast_pos.2 (numSpanningTrees_pos_iff.2 (spanningTrees_nonempty_iff.1 ⟨T, hT⟩))

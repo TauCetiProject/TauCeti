@@ -62,32 +62,25 @@ theorem gradedCochainComplexXEquiv_deRhamLieDerivHom_f_apply (δ : Derivation k 
 
 /-- The zero derivation induces the zero map on the restricted de Rham cochain complex. -/
 @[simp]
-theorem deRhamLieDerivHom_zero
-    (h₀ : ∀ r : R, KaehlerDifferential.D R S ((0 : Derivation k S S) (algebraMap R S r)) = 0) :
-    (0 : Derivation k S S).deRhamLieDerivHom h₀ = 0 := by
-  ext p x : 3
-  apply (gradedCochainComplexXEquiv p).injective
-  apply Subtype.ext
+theorem deRhamLieDerivHom_zero :
+    (0 : Derivation k S S).deRhamLieDerivHom (R := R) (fun _ ↦ by simp) = 0 := by
+  refine gradedCochainComplex_hom_ext fun p x ↦ ?_
   simp [deRhamLieDeriv_zero]
 
 /-- `deRhamLieDerivHom` is additive in the derivation. -/
-theorem deRhamLieDerivHom_add {δ₁ δ₂ : Derivation k S S}
+@[simp] theorem deRhamLieDerivHom_add {δ₁ δ₂ : Derivation k S S}
     (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
     (h₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0) :
     (δ₁ + δ₂).deRhamLieDerivHom (D_add_algebraMap_eq_zero h₁ h₂) =
       δ₁.deRhamLieDerivHom h₁ + δ₂.deRhamLieDerivHom h₂ := by
-  ext p x : 3
-  apply (gradedCochainComplexXEquiv p).injective
-  apply Subtype.ext
+  refine gradedCochainComplex_hom_ext fun p x ↦ ?_
   simp [deRhamLieDeriv_add h₁ h₂]
 
 /-- `deRhamLieDerivHom` respects negation of derivations. -/
-theorem deRhamLieDerivHom_neg {δ : Derivation k S S}
+@[simp] theorem deRhamLieDerivHom_neg {δ : Derivation k S S}
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
     (-δ).deRhamLieDerivHom (D_neg_algebraMap_eq_zero hδ) = -δ.deRhamLieDerivHom hδ := by
-  ext p x : 3
-  apply (gradedCochainComplexXEquiv p).injective
-  apply Subtype.ext
+  refine gradedCochainComplex_hom_ext fun p x ↦ ?_
   simp [deRhamLieDeriv_neg hδ]
 
 /-- **Two lifts give homotopic maps of complexes.** Let `P` and `Q` be `k`-derivations of `S` whose

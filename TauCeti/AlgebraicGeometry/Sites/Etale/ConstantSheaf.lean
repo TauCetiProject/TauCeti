@@ -60,6 +60,8 @@ This lets one use the classification of torsors to compute first étale cohomolo
   functions `U ↦ LocallyConstant U M`, as a functor of `M`.
 * `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf S M`: for a group `M`, the étale sheaf of
   groups `U ↦ LocallyConstant U M`.
+* `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheafMap S φ`: the morphism of these sheaves of
+  groups given by a group homomorphism `φ`.
 * `AlgebraicGeometry.Scheme.constToEtaleLocallyConstantPresheaf S`: the map from the constant
   presheaf sending `m` to the constant function `m`.
 * `AlgebraicGeometry.Scheme.constantSheafIsoEtaleLocallyConstantSheaf S`: the constant étale sheaf
@@ -182,6 +184,22 @@ continuous map. -/
 theorem etaleLocallyConstantGrpSheaf_obj_map_apply {U V : S.Etaleᵒᵖ} (f : U ⟶ V)
     (z : LocallyConstant U.unop.left M) :
     (etaleLocallyConstantGrpSheaf S M).obj.map f z = z.comap f.unop.left.base.hom :=
+  (rfl)
+
+variable {M} {M' : Type u} [Group M']
+
+/-- The morphism of constant étale sheaves of groups induced by a group homomorphism `φ : M →* M'`,
+composing locally constant functions with `φ`. -/
+def etaleLocallyConstantGrpSheafMap (φ : M →* M') :
+    etaleLocallyConstantGrpSheaf S M ⟶ etaleLocallyConstantGrpSheaf S M' :=
+  ObjectProperty.homMk
+    { app U := GrpCat.ofHom (LocallyConstant.mapMonoidHom φ) }
+
+/-- The morphism of constant sheaves induced by `φ` composes locally constant functions with `φ`. -/
+@[simp]
+lemma etaleLocallyConstantGrpSheafMap_hom_app (φ : M →* M') (U : S.Etaleᵒᵖ)
+    (z : LocallyConstant U.unop.left M) :
+    (etaleLocallyConstantGrpSheafMap S φ).hom.app U z = z.map φ :=
   (rfl)
 
 end Grp

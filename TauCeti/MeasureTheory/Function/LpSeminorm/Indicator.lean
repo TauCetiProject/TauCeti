@@ -10,6 +10,7 @@ public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
@@ -32,7 +33,10 @@ restrictions of `g` to these sets is at most `‖g‖_p ^ r` (`TauCeti.tsum_eLpN
 
 A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a function in `Lᵖ(t)`
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
-seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
+seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). For a dependent
+function into normed groups, such as a section of a vector bundle, the norm of its extension by zero
+off a null-measurable set `U` lies in `Lᵖ(μ)` exactly when its norm lies in `Lᵖ(μ|_U)`
+(`TauCeti.memLp_norm_piecewise_zero_iff`). A function
 vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
 (`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). For `1 ≤ p` and a measure concentrated
 on `U`, `‖f‖_p ≤ ‖1_s f‖_p + ‖1_{sᶜ ∩ U} f‖_p`
@@ -176,6 +180,15 @@ theorem memLp_indicator_of_memLp_restrict_inter {α ε : Type*} [MeasurableSpace
     MemLp (s.indicator f) p (μ.restrict t) := by
   rwa [memLp_indicator_iff_restrict hs.nullMeasurableSet, Measure.restrict_restrict hs,
     Set.inter_comm]
+
+/-- For a dependent function `s` into normed groups and a null-measurable set `U`, the norm of the
+function equal to `s` on `U` and to `0` off it lies in `Lᵖ(μ)` exactly when the norm of `s` lies in
+`Lᵖ` for `μ` restricted to `U`. -/
+theorem memLp_norm_piecewise_zero_iff {α : Type*} [MeasurableSpace α] {E : α → Type*}
+    [∀ x, SeminormedAddGroup (E x)] {μ : Measure α} {p : ℝ≥0∞} {U : Set α} [DecidablePred (· ∈ U)]
+    (hU : NullMeasurableSet U μ) {s : ∀ x, E x} :
+    MemLp (fun x ↦ ‖U.piecewise s 0 x‖) p μ ↔ MemLp (fun x ↦ ‖s x‖) p (μ.restrict U) := by
+  rw [norm_piecewise_zero, memLp_indicator_iff_restrict hU]
 
 /-- The `Lᵖ(t)` seminorm of `f` extended by zero off the measurable set `s` is the `Lᵖ(s ∩ t)`
 seminorm of `f`. -/

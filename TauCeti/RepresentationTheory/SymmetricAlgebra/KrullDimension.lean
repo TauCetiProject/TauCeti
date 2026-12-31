@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Height
+public import TauCeti.RepresentationTheory.SymmetricAlgebra.FaithfulImage
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.HilbertIdeal
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
@@ -43,6 +44,8 @@ with a polynomial ring.
   prime of `Sym M` lying over `A₊`.
 * `Representation.height_under_symmetricAlgebraInvariants`: over a field, contraction to the
   invariants preserves the heights of ideals.
+* `Representation.finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant`: for actions
+  with finite image, finite Krull dimension at the vertex forces finite-dimensionality.
 * `Representation.height_under_irrelevant` and
   `Representation.ringKrullDim_atPrime_under_irrelevant`: over a field, `A₊` has height
   `finrank k M`, so `A_{A₊}` has Krull dimension `finrank k M`.
@@ -110,7 +113,30 @@ end CommRing
 
 section Field
 
-variable [Field k] [Group G] [Finite G] [AddCommGroup M] [Module k M] [FiniteDimensional k M]
+variable [Field k] [Group G]
+
+/-- If the invariants of a representation with finite image in `Sym M` have finite Krull
+dimension at the vertex, then `M` is finite-dimensional. -/
+theorem finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant
+    [AddCommGroup M] [Module k M] (ρ : Representation k G M) [Finite (G ⧸ ρ.ker)]
+    -- Use the semiring instance induced by the local ring for Noetherian instance search.
+    [@FiniteRingKrullDim (Localization.AtPrime
+      ((HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal.under
+        ρ.symmetricAlgebraInvariants)) CommRing.toCommSemiring] :
+    FiniteDimensional k M := by
+  -- The height of a prime is the Krull dimension of its local ring.
+  have hht {R : Type _} [CommRing R] (I : Ideal R) [I.IsPrime]
+      [FiniteRingKrullDim (Localization.AtPrime I)] : I.height ≠ ⊤ := fun h ↦
+    ringKrullDim_ne_top (R := Localization.AtPrime I) <| by
+      rw [IsLocalization.AtPrime.ringKrullDim_eq_height I, h, WithBot.coe_top]
+  have : Algebra.IsIntegral ρ.symmetricAlgebraInvariants (SymmetricAlgebra k M) := by
+    rw [← ρ.symmetricAlgebraInvariants_ofQuotient ρ.ker]
+    infer_instance
+  have hle := Ideal.height_le_height_under_of_isIntegral (R := ρ.symmetricAlgebraInvariants)
+    (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal
+  exact finite_of_height_irrelevant_ne_top (ne_top_of_le_ne_top (hht _) hle)
+
+variable [Finite G] [AddCommGroup M] [Module k M] [FiniteDimensional k M]
 variable (ρ : Representation k G M)
 
 /-- Over a field, for a finite group acting on a finite-dimensional space `M`, contracting an ideal

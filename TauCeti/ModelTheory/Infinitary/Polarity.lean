@@ -197,6 +197,13 @@ theorem relationsInSigned_exsLast (s : Bool) {k : ℕ} (φ : L.BoundedFormulaInf
   | zero => rw [exsLast_zero]
   | succ k ih => rw [exsLast_succ, ih, relationsInSigned_ex]
 
+@[simp]
+theorem relationsInSigned_allsLast (s : Bool) {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + k)) :
+    (allsLast φ).relationsInSigned s = φ.relationsInSigned s := by
+  induction k with
+  | zero => rw [allsLast_zero]
+  | succ k ih => rw [allsLast_succ, ih, relationsInSigned_all]
+
 /-- Coded conjunction adds no signed relation occurrences through its `⊤`-padding. -/
 @[simp]
 theorem relationsInSigned_iInfAlong (s : Bool) {κ : Type uκ} (c : TauCeti.IndexCoding ι κ)

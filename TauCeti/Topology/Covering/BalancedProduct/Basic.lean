@@ -27,10 +27,11 @@ diagonal action of `G`. Since `q` is invariant along the first factor it descend
 and the theorem of this file is that this projection is a covering map, with fibre `A`.
 
 Neither space is assumed connected, and no local connectedness of `X` is needed. Over the base
-set `q '' U` cut out by a set `U` whose `G`-translates are pairwise disjoint, the sheets of the
-projection are the images of `U ×ˢ {a}`, one for each `a : A`, and each defining property of a
-sheet comes straight from the disjointness of those translates: two points of `U` with the same
-class differ by a group element carrying `U` into itself, hence by the identity.
+set `q '' U` cut out by an open set `U` whose `G`-translates are pairwise disjoint, the sheets of
+the projection are the images of `U ×ˢ {a}`, one for each `a : A`. These images are open because `U`
+is open and the class map is open. The projection is injective on each of them, and they are
+pairwise disjoint, because the translates of `U` are: a group element carrying a point of `U` into
+`U` is the identity.
 
 The intended reading is the cover of `X` attached to a set acted on by the deck group of a
 regular cover. For `E` the universal cover of `X` and `G` its fundamental group, this is the
@@ -45,12 +46,15 @@ there for an abstract presentation of `E / H` rather than for a fixed model.
 * `TauCeti.BalancedProduct.equivSelf` and `homeomorphSelf`: the regular label action recovers
   `E`, sending `⟦e, g⟧` to `g⁻¹ • e`.
 * The centre of `G` acts on `E ×_G A` through the labels (`TauCeti.BalancedProduct.center_smul_mk`).
-  Along a path of labels whose steps are carried to central translates by `l`, the classes of the
-  endpoints differ by a power of `l` (`TauCeti.BalancedProduct.mk_inv_prod_ofFn_smul`).
+  Along a path of labels `a 0, …, a n` with `g i • a (i + 1) = l • a i` for a central `l`, the class
+  of `((g 0 ⋯ g (n - 1))⁻¹ • e, a n)` is `l ^ n` times the class of `(e, a 0)`
+  (`TauCeti.BalancedProduct.mk_inv_prod_ofFn_smul`).
 * `TauCeti.BalancedProduct.projContinuousMap`: the projection `⟦e, a⟧ ↦ q e` as a continuous map.
-* `TauCeti.BalancedProduct.orbitProj`: the projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of `A`.
-* `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`: an action with locally pairwise
-  disjoint translates presents its orbit space as a quotient covering map.
+* `TauCeti.BalancedProduct.orbitProj`: the map `⟦e, a⟧ ↦ ⟦a⟧` to the orbit space of `A`, which is
+  surjective when `E` is nonempty (`TauCeti.BalancedProduct.orbitProj_surjective`), also as a
+  continuous map `TauCeti.BalancedProduct.orbitProjContinuousMap`.
+* `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`: an action by homeomorphisms with
+  locally pairwise disjoint translates presents its orbit space as a quotient covering map.
 * `TauCeti.BalancedProduct.isQuotientCoveringMap_mk`: the class map `E × A → E ×_G A` is one such.
 * `TauCeti.BalancedProduct.isCoveringMap_proj`: **the balanced product of a quotient covering map
   with a discrete set is a covering map.**
@@ -398,9 +402,10 @@ theorem proj_mapRight {B : Type*} [MulAction G B] (f : A → B)
     proj B hq (mapRight f hf z) = proj A hq z :=
   Quotient.inductionOn z fun _ => rfl
 
-/-! ### The projection onto the orbit space of the labels -/
+/-! ### The projection to the orbit space of the labels -/
 
-/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` of the balanced product onto the orbit space of `A`. -/
+/-- The map `⟦e, a⟧ ↦ ⟦a⟧` from the balanced product to the orbit space of `A`. It is surjective
+when `E` is nonempty (`TauCeti.BalancedProduct.orbitProj_surjective`). -/
 def orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A :=
   Quotient.map Prod.snd fun _ _ ⟨g, hg⟩ => ⟨g, congrArg Prod.snd hg⟩
 
@@ -429,10 +434,29 @@ theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
     Continuous fun p : E × A ↦ mk G p.1 p.2 :=
   continuous_quotient_mk'
 
-/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels is continuous. -/
+/-- The map `⟦e, a⟧ ↦ ⟦a⟧` to the orbit space of the labels is continuous. -/
 theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :
     Continuous (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) :=
   continuous_snd.quotient_map' _
+
+/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels as a continuous map. When `E`
+is a free `G`-space, it is the comparison map from the corresponding model of the Borel construction
+of `A` to the orbit space of `A`. -/
+def orbitProjContinuousMap (G E A : Type*) [Group G] [MulAction G E] [MulAction G A]
+    [TopologicalSpace E] [TopologicalSpace A] :
+    C(BalancedProduct G E A, MulAction.orbitRel.Quotient G A) :=
+  ⟨orbitProj, continuous_orbitProj⟩
+
+/-- As a function, `orbitProjContinuousMap` is `TauCeti.BalancedProduct.orbitProj`. -/
+theorem coe_orbitProjContinuousMap [TopologicalSpace E] [TopologicalSpace A] :
+    ⇑(orbitProjContinuousMap G E A) = orbitProj :=
+  (rfl)
+
+/-- The continuous projection onto the orbit space of the labels sends `⟦e, a⟧` to `⟦a⟧`. -/
+@[simp]
+theorem orbitProjContinuousMap_mk [TopologicalSpace E] [TopologicalSpace A] (e : E) (a : A) :
+    orbitProjContinuousMap G E A (mk G e a) = Quotient.mk (MulAction.orbitRel G A) a :=
+  orbitProj_mk e a
 
 section Covering
 
@@ -504,8 +528,9 @@ private theorem isOpen_of_isOpen_preimage_inter_sheet (hqc : IsQuotientCoveringM
   exact hqc.isOpen_of_isOpen_preimage_inter hWV hslice
 
 variable (A) in
-/-- The evenly covered neighbourhood of `q e` cut out by a set `U` around `e` whose `G`-translates
-are pairwise disjoint. Its sheets are the classes of `U ×ˢ {a}`, indexed by `a : A`. -/
+/-- The evenly covered neighbourhood of `q e` cut out by an open set `U` around `e` whose
+`G`-translates are pairwise disjoint. Its sheets are the classes of `U ×ˢ {a}`, indexed by
+`a : A`. -/
 private theorem isEvenlyCovered_of_smul_disjoint [Nonempty A] (hqc : IsQuotientCoveringMap q G)
     {U : Set E} (hUo : IsOpen U) (hdisj : ∀ g : G, ((g • ·) '' U ∩ U).Nonempty → g = 1) {e : E}
     (heU : e ∈ U) :
