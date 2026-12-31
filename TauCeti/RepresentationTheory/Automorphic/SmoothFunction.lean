@@ -488,7 +488,33 @@ theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}
   (mem_leftInvariant_iff.mp hf.1 γ hγ _).trans <|
     mem_rightTranslationStabilizer.mp ((mem_level_iff.mp hf.2).2 x hu) d
 
-variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
+variable [ContinuousConstSMul (ConjAct D) D]
+
+/-- Right translation by `D` preserves left invariance. -/
+theorem finiteRightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) (t : D) :
+    finiteRightTranslate I G D t f ∈ leftInvariant I Γ :=
+  mem_leftInvariant_iff.2 fun γ hγ x ↦ by
+    simpa [Prod.mul_def, mul_assoc] using mem_leftInvariant_iff.1 hf γ hγ (x.1, x.2 * t)
+
+variable (I) in
+/-- The action of `D` by right translation on the left-invariant submodule. -/
+def leftInvariantFiniteSubrepresentation (Γ : Subgroup (G × D)) :
+    Subrepresentation (finiteRightTranslate I G D) where
+  toSubmodule := leftInvariant I Γ
+  apply_mem_toSubmodule t _ hf := finiteRightTranslate_mem_leftInvariant hf t
+
+@[simp]
+theorem mem_leftInvariantFiniteSubrepresentation {Γ : Subgroup (G × D)}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariantFiniteSubrepresentation I Γ ↔ f ∈ leftInvariant I Γ :=
+  Iff.rfl
+
+@[simp]
+theorem leftInvariantFiniteSubrepresentation_toSubmodule (Γ : Subgroup (G × D)) :
+    (leftInvariantFiniteSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by rfl
+
+variable [ContMDiffMul I ∞ G]
 
 /-- Translating on the right preserves every condition of left invariance. -/
 theorem rightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
@@ -547,29 +573,6 @@ theorem mem_leftInvariantSubrepresentation {Γ : Subgroup (G × D)}
 @[simp]
 theorem leftInvariantSubrepresentation_toSubmodule (Γ : Subgroup (G × D)) :
     (leftInvariantSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by rfl
-
-/-- Right translation by `D` preserves left invariance. -/
-theorem finiteRightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
-    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) (t : D) :
-    finiteRightTranslate I G D t f ∈ leftInvariant I Γ := by
-  simpa only [rightTranslate_one_mk] using rightTranslate_mem_leftInvariant hf (1, t)
-
-variable (I) in
-/-- The restriction of `leftInvariantSubrepresentation` to the right translations by `D`. -/
-def leftInvariantFiniteSubrepresentation (Γ : Subgroup (G × D)) :
-    Subrepresentation (finiteRightTranslate I G D) where
-  toSubmodule := leftInvariant I Γ
-  apply_mem_toSubmodule t _ hf := finiteRightTranslate_mem_leftInvariant hf t
-
-@[simp]
-theorem mem_leftInvariantFiniteSubrepresentation {Γ : Subgroup (G × D)}
-    {f : adelicSmoothFunctions I G D} :
-    f ∈ leftInvariantFiniteSubrepresentation I Γ ↔ f ∈ leftInvariant I Γ :=
-  Iff.rfl
-
-@[simp]
-theorem leftInvariantFiniteSubrepresentation_toSubmodule (Γ : Subgroup (G × D)) :
-    (leftInvariantFiniteSubrepresentation I Γ).toSubmodule = leftInvariant I Γ := by rfl
 
 end LeftInvariant
 

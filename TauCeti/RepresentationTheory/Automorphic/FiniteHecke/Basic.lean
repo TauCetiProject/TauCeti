@@ -136,7 +136,7 @@ theorem integratedAction_rightTranslate [Monoid G] [ContMDiffMul I ∞ G] (g : G
         fun t f ↦ (finiteRightTranslate_rightTranslate t g f).symm) a f).symm
 
 /-- The finite Hecke operators preserve left invariance under a subgroup `Γ` of `G × D`. -/
-theorem integratedAction_mem_leftInvariant [Group G] [ContMDiffMul I ∞ G]
+theorem integratedAction_mem_leftInvariant [Group G]
     {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) :
     integratedAction ν (finiteRightTranslate I G D) a f ∈ leftInvariant I Γ :=
   integratedAction_mem ν _ (fun t _ hf ↦ finiteRightTranslate_mem_leftInvariant hf t) a hf
@@ -146,8 +146,8 @@ end SeparatelyContinuousMul
 /-- The Hecke operators of functions on `D` preserve left invariance under a subgroup `Γ` of
 `G × D`. -/
 theorem heckeOperator_mem_leftInvariant [ContinuousConstSMul (ConjAct D) D] [Group G]
-    [ContMDiffMul I ∞ G] {Γ : Subgroup (G × D)} {J : Subgroup D} (b : D → ℂ)
-    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ) :
+    {Γ : Subgroup (G × D)} {J : Subgroup D} (b : D → ℂ) {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftInvariant I Γ) :
     (finiteRightTranslate I G D).heckeOperator J b f ∈ leftInvariant I Γ :=
   heckeOperator_apply_mem (fun t _ _ hf ↦ finiteRightTranslate_mem_leftInvariant hf t) hf
 

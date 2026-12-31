@@ -139,6 +139,9 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_trans`).
 * `TauCeti.MulAction.orbitRelQuotientSubgroupOfHomeomorph`: for subgroups `H ≤ K`, the orbit space
   of `H.subgroupOf K` is homeomorphic to that of `H`.
+* `Subgroup.exists_isCompact_forall_exists_apply_mul_eq`: if `(Γ ∩ N) \ N` is compact, a left
+  `Γ ∩ N`-invariant function takes on `N g` only the values that it takes on `C g`, for a fixed
+  compact subset `C` of `N`.
 
 The compactness statements have additive versions, for `AddAction.orbitRel.Quotient` and for
 `G ⧸ Γ` with `K + Γ = G`.
@@ -659,6 +662,27 @@ theorem compactSpace_iff_exists_isCompact_coe_mul_eq_univ [TopologicalSpace G]
     rw [← inv_inj, mul_inv_rev, inv_inv, inv_coe_set, inv_univ]
   exact ⟨fun ⟨K, hK, hKΓ⟩ ↦ ⟨K⁻¹, hK.inv, (h K).mpr hKΓ⟩,
     fun ⟨K, hK, hΓK⟩ ↦ ⟨K⁻¹, hK.inv, (h K⁻¹).mp (by rwa [inv_inv])⟩⟩
+
+/-- **Invariant functions along a subgroup `N` are determined on a compact set.** If
+`(Γ ∩ N) \ N` is compact, there is a compact set `C ⊆ N` such that every left `Γ ∩ N`-invariant
+function `f` takes on `N g` only the values that it takes on `C g`, for all `g`. -/
+@[to_additive /-- **Invariant functions along a subgroup `N` are determined on a compact set.** If
+`(Γ ∩ N) \ N` is compact, there is a compact set `C ⊆ N` such that every left `Γ ∩ N`-invariant
+function `f` takes on `N + g` only the values that it takes on `C + g`, for all `g`. -/]
+theorem _root_.Subgroup.exists_isCompact_forall_exists_apply_mul_eq.{w} [TopologicalSpace G]
+    (Γ N : Subgroup G) [SeparatelyContinuousMul N] [ContinuousInv N] [WeaklyLocallyCompactSpace N]
+    [CompactSpace (N ⧸ Γ.subgroupOf N)] :
+    ∃ C ⊆ (N : Set G), IsCompact C ∧ ∀ {W : Type w} {f : G → W},
+      (∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) → ∀ n ∈ N, ∀ g, ∃ k ∈ C, f (n * g) = f (k * g) := by
+  obtain ⟨C, hC, hΓC⟩ := (compactSpace_iff_exists_isCompact_coe_mul_eq_univ
+    (Γ := Γ.subgroupOf N)).mp inferInstance
+  refine ⟨(↑) '' C, Subtype.coe_image_subset _ C, hC.image continuous_subtypeVal,
+    fun {_ f} hinv n hn g ↦ ?_⟩
+  obtain ⟨γ, hγ, k, hk, hγk⟩ : (⟨n, hn⟩ : N) ∈ (Γ.subgroupOf N : Set N) * C := hΓC.ge (mem_univ _)
+  refine ⟨k, mem_image_of_mem _ hk, ?_⟩
+  rw [← hinv γ ⟨Subgroup.mem_subgroupOf.mp hγ, γ.property⟩ (k * g), ← mul_assoc,
+    ← Subgroup.coe_mul]
+  exact congrArg (fun m : N ↦ f (m * g)) hγk.symm
 
 end QuotientGroup
 

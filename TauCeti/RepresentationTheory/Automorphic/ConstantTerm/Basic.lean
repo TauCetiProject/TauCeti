@@ -165,22 +165,6 @@ private theorem apply_smul_coe_mul {W : Type*} {f : 𝒢 → W}
   rw [Subgroup.smul_def, smul_eq_mul]
   exact apply_coe_mul_mul hinv g γ.property n
 
-omit [IsTopologicalGroup 𝒢] in
-/-- **Invariant functions along `N` are determined on a compact set.** If `(Γ ∩ N) \ N` is compact,
-there is a compact set `C ⊆ N` such that every left `Γ ∩ N`-invariant function `f` takes on `N g`
-only the values that it takes on `C g`, for all `g`. -/
-theorem exists_isCompact_forall_exists_apply_mul_eq.{w} [SeparatelyContinuousMul N]
-    [ContinuousInv N] [CompactSpace (N ⧸ Γ.subgroupOf N)] :
-    ∃ C ⊆ (N : Set 𝒢), IsCompact C ∧ ∀ {W : Type w} {f : 𝒢 → W},
-      (∀ γ ∈ Γ ⊓ N, ∀ x, f (γ * x) = f x) → ∀ n ∈ N, ∀ g, ∃ k ∈ C, f (n * g) = f (k * g) := by
-  obtain ⟨C, hC, hΛC⟩ := (QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ
-    (Γ := Γ.subgroupOf N)).mp inferInstance
-  refine ⟨(↑) '' C, Subtype.coe_image_subset _ C, hC.image continuous_subtypeVal,
-    fun hinv n hn g ↦ ?_⟩
-  obtain ⟨γ, hγ, k, hk, hγk⟩ : (⟨n, hn⟩ : N) ∈ (Γ.subgroupOf N : Set N) * C := hΛC.ge (mem_univ _)
-  exact ⟨k, mem_image_of_mem _ hk, by
-    simpa only [hγk] using apply_coe_mul_mul hinv g hγ k⟩
-
 section Discrete
 
 variable [SecondCountableTopology N] [T2Space N] [DiscreteTopology (Γ.subgroupOf N)]

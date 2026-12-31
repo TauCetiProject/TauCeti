@@ -15,9 +15,9 @@ Let `G` be the archimedean group, `D` the group of finite adelic points, `H` a h
 `Γ` a subgroup of `G × D`. A function in the space `UniformGrowthStage I H Γ J r` of functions of
 level `J` and exponent `r` is *cuspidal* for a family `N` of subgroups of `G × D` if its constant
 terms along all `N i` vanish. Since the constant terms are continuous, the cuspidal functions form a
-closed subspace, which for open `J` is therefore again a Fréchet space. It is stable under the
-enveloping algebra and the finite Hecke operators, and right translation maps it to the cuspidal
-functions of the conjugate level.
+closed subspace. If `J` is open and `G` is finite-dimensional over a boundaryless model with corners,
+it is therefore again a Fréchet space. It is stable under the enveloping algebra and the finite
+Hecke operators, and right translation maps it to the cuspidal functions of the conjugate level.
 
 If `Γ` is the group of rational points of a reductive group and the `N i` are the groups of adelic
 points of the unipotent radicals of its proper parabolic subgroups, these are the cuspidal functions
@@ -30,7 +30,8 @@ of uniform moderate growth in the usual sense, of fixed level and exponent.
 ## Main results
 
 * `TauCeti.UniformGrowthStage.isClosed_cuspidal`,
-  `TauCeti.UniformGrowthStage.completeSpace_cuspidal`: it is closed, and complete for an open level.
+  `TauCeti.UniformGrowthStage.completeSpace_cuspidal`: it is closed, and complete for an open
+  level if `G` is finite-dimensional over a boundaryless model with corners.
 * `TauCeti.UniformGrowthStage.representation_mem_cuspidal`,
   `TauCeti.UniformGrowthStage.rightTranslate_mem_cuspidal`,
   `TauCeti.UniformGrowthStage.finiteHecke_mem_cuspidal`,
@@ -81,6 +82,7 @@ theorem toLeftInvariant_mem_cuspidalFunctions_iff {f : UniformGrowthStage I H Γ
   Iff.rfl
 
 /-- Cuspidality in terms of the constant terms in the spaces of uniform moderate growth. -/
+@[simp]
 theorem mem_cuspidal_iff {f : UniformGrowthStage I H Γ J r} :
     f ∈ cuspidal I H Γ J r N ↔ ∀ i, constantTerm I H Γ (N i) J r f = 0 := by
   simp [← toLeftInvariant_mem_cuspidalFunctions_iff, UniformGrowthStage.ext_iff]
@@ -111,7 +113,6 @@ theorem isClosed_cuspidal :
 
 /-- The inclusions of the spaces which shrink the level and enlarge the growth condition preserve
 and reflect cuspidality. -/
-@[simp]
 theorem inclusion_mem_cuspidal_iff (hJ : J' ≤ J)
     (h : (fun x ↦ H x ^ r) =O[⊤] fun x ↦ H' x ^ r') {f : UniformGrowthStage I H Γ J r} :
     inclusion le_rfl hJ h f ∈ cuspidal I H' Γ J' r' N ↔ f ∈ cuspidal I H Γ J r N := by

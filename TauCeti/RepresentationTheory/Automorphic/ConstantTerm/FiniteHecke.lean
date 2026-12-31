@@ -78,7 +78,8 @@ theorem integratedAction_constantTerm (ν : HaarMeasureWithValues ℂ D)
 
 /-- **The constant term commutes with the Hecke operators of a pair** `(D, J)`: for a function `b`
 on `D`, the sum `∑ b(t) f (x, s t)` over representatives `t` of the cosets of `J` commutes with the
-constant term. If `b` is supported on infinitely many cosets, the operator is `0` by convention. -/
+constant term. If `b` is nonzero at the chosen representatives of infinitely many cosets, both sides
+are `0`. -/
 theorem heckeOperator_constantTerm (J : Subgroup D) (b : D → ℂ) (f : leftInvariant I Γ) :
     (finiteRightTranslate I G D).heckeOperator J b (constantTerm I Γ N f) =
       constantTerm I Γ N ⟨(finiteRightTranslate I G D).heckeOperator J b f,
@@ -91,13 +92,10 @@ theorem heckeOperator_constantTerm (J : Subgroup D) (b : D → ℂ) (f : leftInv
     (constantTermFiniteIntertwiningMap I Γ N).toLinearMap
     (fun t _ ↦ (constantTermFiniteIntertwiningMap I Γ N).isIntertwining _ _ t)
     ⟨f, mem_leftInvariantFiniteSubrepresentation.2 f.property⟩
-  have h' := heckeOperator_apply_map (ρ' := finiteRightTranslate I G D) hb
-    (leftInvariantFiniteSubrepresentation I Γ).subtype.toLinearMap
-    (fun t _ ↦ (leftInvariantFiniteSubrepresentation I Γ).subtype.isIntertwining _ _ t)
-    ⟨f, mem_leftInvariantFiniteSubrepresentation.2 f.property⟩
   simp only [IntertwiningMap.toLinearMap_apply, constantTermFiniteIntertwiningMap_apply] at h
   rw [← h]
-  exact congrArg _ (Subtype.ext (by simpa using h'))
+  exact congrArg _ (Subtype.ext <|
+    coe_heckeOperator_toRepresentation (leftInvariantFiniteSubrepresentation I Γ) hb _)
 
 end ConstantTerm
 

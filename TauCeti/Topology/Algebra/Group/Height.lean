@@ -269,9 +269,13 @@ theorem exists_forall_mem_mul_rpow_le {K : Set G} (hK : IsCompact K) (N : ℝ) :
   rcases le_total 0 N with hN | hN
   · rw [abs_of_nonneg hN, ← Real.mul_rpow hC.le (H.nonneg x)]
     exact Real.rpow_le_rpow (H.nonneg _) hle hN
-  · rw [abs_of_nonpos hN, Real.rpow_neg hC.le, inv_mul_eq_div, le_div_iff₀ (by positivity),
-      mul_comm, ← Real.mul_rpow hC.le (H.nonneg _)]
-    exact Real.rpow_le_rpow_of_nonpos (H.pos x) hge hN
+  · calc H (k * x) ^ N = C ^ (-N) * (C * H (k * x)) ^ N := by
+          rw [Real.mul_rpow hC.le (H.nonneg _), ← mul_assoc, ← Real.rpow_add hC, neg_add_cancel,
+            Real.rpow_zero, one_mul]
+      _ ≤ C ^ |N| * H x ^ N := by
+          rw [abs_of_nonpos hN]
+          gcongr ?_ * ?_
+          exact Real.rpow_le_rpow_of_nonpos (H.pos x) hge hN
 
 /-- **A height on a product is comparable to its restriction to the first factor** as long as the
 second variable stays in a compact set. -/

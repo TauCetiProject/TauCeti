@@ -197,8 +197,10 @@ def constantTermFiniteIntertwiningMap :
       (finiteRightTranslate I G D) where
   toLinearMap := (constantTerm I Γ N).comp
     (Submodule.inclusion (leftInvariantFiniteSubrepresentation_toSubmodule Γ).le)
-  isIntertwining' t := LinearMap.ext fun f ↦ (finiteRightTranslate_constantTerm t
-    (Submodule.inclusion (leftInvariantFiniteSubrepresentation_toSubmodule Γ).le f)).symm
+  isIntertwining' t := LinearMap.ext fun f ↦ by
+    simp only [LinearMap.comp_apply]
+    refine Eq.trans (congrArg _ (Subtype.ext ?_)) (finiteRightTranslate_constantTerm t _).symm
+    simp
 
 @[simp]
 theorem constantTermFiniteIntertwiningMap_apply
