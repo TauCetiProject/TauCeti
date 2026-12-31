@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Comparable
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.RecursiveIn
@@ -55,6 +54,8 @@ function extends arbitrarily long outputs of the tree), subtrees, and the full s
 * `TauCeti.FunctionTree.IsFunctionTree.isPath_iff_exists_branch_of_equiconvergent`: on an
   equiconvergent tree, paths are precisely the sets extending all outputs along an infinite
   binary branch.
+* `TauCeti.FunctionTree.exists_mem_evaln_oracleJoinBits_of_isPath`: finite-witness completeness
+  for oracle computations along a path through a tree.
 * `TauCeti.FunctionTree.IsFunctionTree.isPath_fullSubtree_iff`: paths of `fullSubtree T σ₀` are
   the paths of `T` extending the output at `σ₀`.
 * `TauCeti.FunctionTree.evalTree_fullSubtreeCode`: correctness of the index compiler for
@@ -96,14 +97,14 @@ theorem mem_evalTree_iff {C : Set ℕ} {t : Code} {σ ρ : List Bool} :
 theorem dom_evalTree_iff {C : Set ℕ} {t : Code} {σ : List Bool} :
     (evalTree C t σ).Dom ↔
       ∃ n : ℕ, n ∈ Code.eval C.oracle t (encode σ) ∧ (decode (α := List Bool) n).isSome := by
+  rw [evalTree_def]
   constructor
   · intro h
-    obtain ⟨ρ, hρ⟩ := Part.dom_iff_mem.1 h
-    obtain ⟨n, hn, hd⟩ := mem_evalTree_iff.1 hρ
-    exact ⟨n, hn, by simp [hd]⟩
+    obtain ⟨h₁, h₂⟩ := Part.bind_dom.1 h
+    exact ⟨_, Part.get_mem h₁, (Part.ofOption_dom _).1 h₂⟩
   · rintro ⟨n, hn, hs⟩
-    obtain ⟨ρ, hd⟩ := Option.isSome_iff_exists.1 hs
-    exact Part.dom_iff_mem.2 ⟨ρ, mem_evalTree_iff.2 ⟨n, hn, hd⟩⟩
+    rw [Part.bind_of_mem hn]
+    exact (Part.ofOption_dom _).2 hs
 
 /-- The identity program `pair left right` computes `Part.some` as a function tree. -/
 @[simp]
@@ -133,20 +134,9 @@ theorem exists_code_evalTree {C : Set ℕ} {T : List Bool →. List Bool}
     (hT : RecursiveIn {C.oracle} T) : ∃ t : Code, evalTree C t = T := by
   obtain ⟨t, ht⟩ := Code.exists_code.1 hT
   refine ⟨t, funext fun σ => ?_⟩
-  ext ρ
-  rw [mem_evalTree_iff]
-  have hσ := congrFun ht (encode σ)
-  simp only [Encodable.encodek, Part.coe_some, Part.bind_some] at hσ
-  constructor
-  · rintro ⟨n, hn, hd⟩
-    rw [hσ, Part.mem_map_iff] at hn
-    obtain ⟨ρ', hρ', rfl⟩ := hn
-    obtain rfl : ρ' = ρ := by simpa using hd
-    exact hρ'
-  · intro hρ
-    refine ⟨encode ρ, ?_, Encodable.encodek ρ⟩
-    rw [hσ]
-    exact Part.mem_map encode hρ
+  rw [evalTree_def, congrFun ht (encode σ)]
+  simp only [Encodable.encodek, Part.coe_some, Part.bind_some, Part.bind_map,
+    Part.bind_some_right]
 
 /-- Soundness of bounded evaluation against `setAnswers C` for `evalTree`. -/
 theorem mem_evalTree_of_evaln {C : Set ℕ} {t : Code} {σ ρ : List Bool} {k : ℕ} {h : Code.Halt}
@@ -296,6 +286,23 @@ theorem isPath_some (G : Set ℕ) : IsPath (Part.some : List Bool →. List Bool
     (List.range n).map fun z => decide (z ∈ G), Part.mem_some _, Set.extendsBits_map_range G n,
     by simp⟩
 
+/-- If `y ∈ eval (C.join G).oracle c x` and `G` is a path through `T`, some output of `T`
+extended by `G` certifies `y` via bounded evaluation against `C.oracleJoinBits ρ`. -/
+theorem exists_mem_evaln_oracleJoinBits_of_isPath {C G : Set ℕ} {c : Code}
+    {T : List Bool →. List Bool} (hG : IsPath T G) {x y : ℕ}
+    (hy : y ∈ Code.eval (C.join G).oracle c x) :
+    ∃ (σ ρ : List Bool) (k : ℕ) (d : Code.Halt),
+      ρ ∈ T σ ∧ G.ExtendsBits ρ ∧
+        Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ)) k c x = some d ∧ d.output = y := by
+  obtain ⟨δ, k, d, hδ, hd, hout⟩ :=
+    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (A := C.join G) (σ := [])
+      (Set.extendsBits_nil _) hy
+  rw [List.nil_append] at hδ hd
+  obtain ⟨σ, ρ, hρ, he, hlen⟩ := (isPath_def T G).1 hG δ.length
+  have hpre : δ <+: C.oracleJoinBits ρ :=
+    hδ.prefix_of_length_le he.join_oracleJoinBits (by rw [Set.length_oracleJoinBits]; omega)
+  exact ⟨σ, ρ, k, d, hρ, he, Code.evaln_bitAnswers_of_prefix hpre hd, hout⟩
+
 namespace IsFunctionTree
 
 variable {T : List Bool →. List Bool} {G : Set ℕ}
@@ -440,6 +447,7 @@ theorem IsTotalTree.fullSubtree {T : List Bool →. List Bool} (htot : IsTotalTr
   dom τ := htot.dom (σ₀ ++ τ)
 
 /-- Every full subtree of `T` is a subtree of `T`. -/
+@[simp]
 theorem isSubtree_fullSubtree (T : List Bool →. List Bool) (σ₀ : List Bool) :
     IsSubtree (fullSubtree T σ₀) T :=
   fun τ _ hρ => ⟨σ₀ ++ τ, hρ⟩
@@ -483,6 +491,6 @@ theorem evalTree_fullSubtreeCode (C : Set ℕ) (t : Code) (σ₀ : List Bool) :
     evalTree C (fullSubtreeCode t σ₀) = fullSubtree (evalTree C t) σ₀ := by
   funext τ
   simp [evalTree, fullSubtreeCode, fullSubtree, Code.eval_comp, Code.eval_curry,
-    Code.eval_appendListCode, PFun.some_bind]
+    Code.eval_appendListCode]
 
 end TauCeti.FunctionTree

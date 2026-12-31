@@ -11,10 +11,11 @@ public import Mathlib.Data.PFun
 # Binding a defined value into a partial function
 
 A partial function `f : α →. β` is a function `α → Part β`, but `α →. β` is a definition that
-`simp` does not unfold, so `Part.bind_some` does not rewrite `Part.some a >>= f`. This file states
-that rewrite for partial functions. It computes compositions of partial functions with defined
-inputs, such as evaluations of programs relative to an oracle, and provides range lemmas for
-domain-restricted identity maps.
+`simp` does not unfold, so `Part.bind_some` does not rewrite `Part.some a >>= f`. This file
+registers `PFun.bind_eq_bind` as a `simp` rule to reduce monadic bind on partial functions to
+`Part.bind` (and supplies `PFun.some_bind` as a direct one-step rewrite). It computes compositions
+of partial functions with defined inputs, such as evaluations of programs relative to an oracle,
+and provides range lemmas for domain-restricted identity maps.
 
 ## Main results
 
@@ -33,11 +34,11 @@ universe u v w
 namespace PFun
 
 /-- Binding a defined value `a` into a partial function `f` applies `f` to `a`. -/
-@[simp]
 theorem some_bind {α β : Type u} (f : α →. β) (a : α) : Part.some a >>= f = f a :=
   Part.bind_some a f
 
 /-- Unfolding monadic bind on `Part` when the continuation is a partial function `α →. β`. -/
+@[simp]
 theorem bind_eq_bind {α β : Type u} (p : Part α) (f : α →. β) :
     p >>= f = p.bind fun a => f a :=
   rfl

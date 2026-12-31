@@ -630,30 +630,27 @@ theorem dom_splitTree_concat_iff (C : Set ℕ) (t c : Code) (σ : List Bool) (b 
   rw [dom_splitTree_iff_dom_splitIdx, splitIdx_concat]
   constructor
   · intro h
-    obtain ⟨α', hα'⟩ := Part.dom_iff_mem.1 h
-    obtain ⟨α, hα, hp⟩ := Part.mem_bind_iff.1 hα'
-    rw [Part.mem_map_iff] at hp
-    obtain ⟨p, hp', -⟩ := hp
-    exact ⟨α, hα, Part.dom_iff_mem.2 ⟨p, hp'⟩⟩
+    obtain ⟨h₁, h₂⟩ := Part.bind_dom.1 h
+    exact ⟨_, Part.get_mem h₁, h₂⟩
   · rintro ⟨α, hα, hdom⟩
-    obtain ⟨p, hp⟩ := Part.dom_iff_mem.1 hdom
-    exact Part.dom_iff_mem.2 ⟨if b then p.2 else p.1,
-      Part.mem_bind_iff.2 ⟨α, hα, (Part.mem_map_iff _).2 ⟨p, hp, rfl⟩⟩⟩
+    rw [Part.bind_of_mem hα]
+    exact hdom
 
 /-- `splitTree C t c` is a subtree of `evalTree C t`. -/
+@[simp]
 theorem isSubtree_splitTree (C : Set ℕ) (t c : Code) :
     IsSubtree (splitTree C t c) (evalTree C t) := by
   refine (isSubtree_def (splitTree C t c) (evalTree C t)).2 ?_
   intro σ ρ hρ
-  obtain ⟨α, -, hα⟩ := Part.mem_bind_iff.1 hρ
+  obtain ⟨α, -, hα⟩ := mem_splitTree_iff.1 hρ
   exact ⟨α, hα⟩
 
 /-- Sibling outputs of `splitTree C t c` `c`-split relative to `C`. -/
 private theorem eSplits_splitTree_concat {C : Set ℕ} {t c : Code} {σ ρ₀ ρ₁ : List Bool}
     (h₀ : ρ₀ ∈ splitTree C t c (σ ++ [false])) (h₁ : ρ₁ ∈ splitTree C t c (σ ++ [true])) :
     ESplits C c ρ₀ ρ₁ := by
-  obtain ⟨α₀, hα₀, hρ₀⟩ := Part.mem_bind_iff.1 h₀
-  obtain ⟨α₁, hα₁, hρ₁⟩ := Part.mem_bind_iff.1 h₁
+  obtain ⟨α₀, hα₀, hρ₀⟩ := mem_splitTree_iff.1 h₀
+  obtain ⟨α₁, hα₁, hρ₁⟩ := mem_splitTree_iff.1 h₁
   rw [splitIdx_concat, Part.mem_bind_iff] at hα₀ hα₁
   obtain ⟨γ₀, hγ₀, hp₀⟩ := hα₀
   obtain ⟨γ₁, hγ₁, hp₁⟩ := hα₁
@@ -681,8 +678,8 @@ theorem isSplittingTree_splitTree {C : Set ℕ} {t c : Code}
       rw [← List.append_assoc, splitIdx_concat] at hdom
       exact ih (Part.Dom.of_bind hdom)
   prefix_of_prefix σ τ ρ₁ ρ₂ hστ h₁ h₂ := by
-    obtain ⟨α, hα, hρ₁⟩ := Part.mem_bind_iff.1 h₁
-    obtain ⟨β, hβ, hρ₂⟩ := Part.mem_bind_iff.1 h₂
+    obtain ⟨α, hα, hρ₁⟩ := mem_splitTree_iff.1 h₁
+    obtain ⟨β, hβ, hρ₂⟩ := mem_splitTree_iff.1 h₂
     exact ht.prefix_of_prefix (prefix_of_mem_splitIdx hστ hα hβ) hρ₁ hρ₂
   incompRel_concat _ _ _ h₀ h₁ := (eSplits_splitTree_concat h₀ h₁).incompRel
   equiconvergent _ := by rw [dom_splitTree_concat_iff, dom_splitTree_concat_iff]
@@ -714,59 +711,38 @@ private theorem eval_findSplitCode (O : ℕ → ℕ) (n : ℕ) :
       Nat.rfindOpt fun step => splitSearchStep (n, step, (List.range step).map O) :=
   (Code.exists_code_rfindOpt_answers primrec_splitSearchStep).choose_spec O n
 
-private def splitSelectFn (m : ℕ) : ℕ :=
-  let σ := (decode (α := List Bool) m.unpair.1).getD []
-  let p := (decode (α := List Bool × List Bool) m.unpair.2.unpair.2).getD ([], [])
-  encode (if σ.getD m.unpair.2.unpair.1 false then p.2 else p.1)
-
-private theorem primrec_splitSelectFn : Primrec splitSelectFn := by
-  have hσ : Primrec fun m : ℕ => (decode (α := List Bool) m.unpair.1).getD [] :=
-    Primrec.option_getD.comp
-      ((Primrec.decode (α := List Bool)).comp (Primrec.fst.comp Primrec.unpair))
-      (Primrec.const [])
-  have hp : Primrec fun m : ℕ =>
-      (decode (α := List Bool × List Bool) m.unpair.2.unpair.2).getD ([], []) :=
-    Primrec.option_getD.comp
-      ((Primrec.decode (α := List Bool × List Bool)).comp
-        (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair))))
-      (Primrec.const ([], []))
-  have hk : Primrec fun m : ℕ => m.unpair.2.unpair.1 :=
-    Primrec.fst.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair))
-  exact Primrec.encode.comp <|
-    Primrec.ite (Primrec.eq.comp ((Primrec.list_getD false).comp hσ hk) (Primrec.const true))
-      (Primrec.snd.comp hp) (Primrec.fst.comp hp)
+private theorem computable₂_splitSelect :
+    Computable₂ fun (σ : List Bool) (q : ℕ × (List Bool × List Bool)) =>
+      if σ.getD q.1 false then q.2.2 else q.2.1 :=
+  (Primrec.ite
+    (Primrec.eq.comp
+      ((Primrec.list_getD false).comp Primrec.fst (Primrec.fst.comp Primrec.snd))
+      (Primrec.const true))
+    (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
+    (Primrec.fst.comp (Primrec.snd.comp Primrec.snd))).to_comp
 
 private noncomputable def splitSelectCode : Code :=
-  (Code.exists_code_of_computable primrec_splitSelectFn.to_comp).choose
+  (Code.exists_code_of_computable₂ computable₂_splitSelect).choose
 
 private theorem eval_splitSelectCode (O : ℕ →. ℕ) (σ : List Bool) (k : ℕ)
     (p : List Bool × List Bool) :
     Code.eval O splitSelectCode (Nat.pair (encode σ) (Nat.pair k (encode p))) =
       Part.some (encode (if σ.getD k false then p.2 else p.1)) := by
-  have h := (Code.exists_code_of_computable primrec_splitSelectFn.to_comp).choose_spec O
-    (Nat.pair (encode σ) (Nat.pair k (encode p)))
-  simpa only [splitSelectCode, splitSelectFn, Nat.unpair_pair, Encodable.encodek,
-    Option.getD_some] using h
+  simpa only [splitSelectCode, encode_prod_val, encode_nat] using
+    (Code.exists_code_of_computable₂ computable₂_splitSelect).choose_spec O σ (k, p)
 
-private def sigmaLenFn (m : ℕ) : ℕ :=
-  Nat.pair m ((decode (α := List Bool) m.unpair.2).getD []).length
-
-private theorem primrec_sigmaLenFn : Primrec sigmaLenFn :=
-  Primrec₂.natPair.comp Primrec.id
-    (Primrec.list_length.comp (Primrec.option_getD.comp
-      ((Primrec.decode (α := List Bool)).comp (Primrec.snd.comp Primrec.unpair))
-      (Primrec.const [])))
+private theorem computable₂_sigmaLen :
+    Computable₂ fun (a : ℕ) (σ : List Bool) => ((a, σ), σ.length) :=
+  (Primrec.pair Primrec.id (Primrec.list_length.comp Primrec.snd)).to_comp
 
 private noncomputable def sigmaLenCode : Code :=
-  (Code.exists_code_of_computable primrec_sigmaLenFn.to_comp).choose
+  (Code.exists_code_of_computable₂ computable₂_sigmaLen).choose
 
 private theorem eval_sigmaLenCode (O : ℕ →. ℕ) (a : ℕ) (σ : List Bool) :
     Code.eval O sigmaLenCode (Nat.pair a (encode σ)) =
       Part.some (Nat.pair (Nat.pair a (encode σ)) σ.length) := by
-  have h := (Code.exists_code_of_computable primrec_sigmaLenFn.to_comp).choose_spec O
-    (Nat.pair a (encode σ))
-  simpa only [sigmaLenCode, sigmaLenFn, Nat.unpair_pair, Encodable.encodek,
-    Option.getD_some] using h
+  simpa only [sigmaLenCode, encode_prod_val, encode_nat] using
+    (Code.exists_code_of_computable₂ computable₂_sigmaLen).choose_spec O a σ
 
 /-- Body of `splitInitCode`: on `Nat.pair (Nat.pair (encode t) (encode c)) (encode σ)`, checks
 that `evalTree C t []` converges and returns `encode []`. -/
@@ -803,16 +779,19 @@ private theorem eval_splitInitCode (C : Set ℕ) (t c : Code) (σ : List Bool) :
       (Nat.Partrec.Code.const (encode ([] : List Bool))).toSingleOracleCode x =
       Part.some (encode ([] : List Bool)) := by
     simp [Code.eval_toSingleOracleCode, Nat.Partrec.Code.eval_const]
-  have hpair : Code.eval C.oracle
-      (Code.pair (Code.comp Code.left Code.left)
-        (Nat.Partrec.Code.const (encode ([] : List Bool))).toSingleOracleCode) x =
-      Part.some (Nat.pair (encode t) (encode ([] : List Bool))) := by
-    rw [Code.eval_pair_of_left_eq_some hleft, hconst, Part.map_some]
-  have huniv : Code.eval C.oracle Code.universal (Nat.pair (encode t) (encode ([] : List Bool))) =
+  have hinner : Code.eval C.oracle
+      (Code.comp Code.universal
+        (Code.pair (Code.comp Code.left Code.left)
+          (Nat.Partrec.Code.const (encode ([] : List Bool))).toSingleOracleCode)) x =
       Code.eval C.oracle t (encode ([] : List Bool)) := by
-    rw [C.oracle_eq_indicator, Code.eval_universal, ofNat_encode]
-  rw [splitInitCode, Code.eval_comp, Code.eval_comp, hpair, PFun.some_bind, huniv,
-    evalTree_def, Part.map_bind, PFun.bind_eq_bind]
+    rw [Code.eval_comp_pair (Part.eq_some_iff.1 hleft) (Part.eq_some_iff.1 hconst),
+      C.oracle_eq_indicator, Code.eval_universal, ofNat_encode]
+  have heval : Code.eval C.oracle splitInitCode x =
+      (Code.eval C.oracle t (encode ([] : List Bool))).bind fun n =>
+        Code.eval C.oracle (Code.decodeGuardCode (List Bool) (encode ([] : List Bool))) n := by
+    simp only [splitInitCode, Code.eval_comp, hinner, PFun.bind_eq_bind]
+  rw [heval, evalTree_def]
+  simp only [Part.map_bind]
   congr 1; funext n
   rw [Code.eval_decodeGuardCode]
   cases decode (α := List Bool) n <;> simp
@@ -836,10 +815,20 @@ private theorem eval_splitStepCode (C : Set ℕ) (t c : Code) (σ α : List Bool
   have hfind : Code.eval C.oracle
       (Code.comp findSplitCode (Code.pair (Code.comp Code.left Code.left)
         (Code.comp Code.right Code.right))) x =
-      Code.eval C.oracle findSplitCode (Nat.pair (Nat.pair (encode t) (encode c)) (encode α)) := by
-    rw [Code.eval_comp, Code.eval_pair_of_left_eq_some h3, h4, Part.map_some, PFun.some_bind]
-  rw [splitStepCode, Code.eval_comp, Code.eval_pair_of_left_eq_some h1,
-    Code.eval_pair_of_left_eq_some h2, hfind, PFun.bind_eq_bind, Part.bind_map, Part.bind_map]
+      Code.eval C.oracle findSplitCode (Nat.pair (Nat.pair (encode t) (encode c)) (encode α)) :=
+    Code.eval_comp_pair (Part.eq_some_iff.1 h3) (Part.eq_some_iff.1 h4)
+  have hpair : Code.eval C.oracle
+      (Code.pair (Code.comp Code.right Code.left)
+        (Code.pair (Code.comp Code.left Code.right)
+          (Code.comp findSplitCode
+            (Code.pair (Code.comp Code.left Code.left) (Code.comp Code.right Code.right))))) x =
+      (Code.eval C.oracle findSplitCode
+        (Nat.pair (Nat.pair (encode t) (encode c)) (encode α))).map
+        fun m => Nat.pair (encode σ) (Nat.pair k m) := by
+    rw [Code.eval_pair_of_left_eq_some h1, Code.eval_pair_of_left_eq_some h2, hfind]
+    simp only [Part.map_map, Function.comp_def]
+  rw [splitStepCode, Code.eval_comp, hpair]
+  simp only [PFun.bind_eq_bind, Part.bind_map]
 
 private theorem eval_findSplitCode_eq_map_findSplit (C : Set ℕ) (t c : Code) (α : List Bool) :
     Code.eval C.oracle findSplitCode (Nat.pair (Nat.pair (encode t) (encode c)) (encode α)) =
@@ -861,7 +850,6 @@ private theorem eval_splitPrec_eq (C : Set ℕ) (t c : Code) (σ : List Bool) (k
     Code.eval C.oracle (Code.prec splitInitCode splitStepCode)
       (Nat.pair (Nat.pair (Nat.pair (encode t) (encode c)) (encode σ)) k) =
       (splitIdx C t c (σ.take k)).map encode := by
-  set a := Nat.pair (encode t) (encode c)
   induction k with
   | zero =>
     simpa only [Code.eval_prec_zero, List.take_zero, splitIdx_nil, Part.map_map,
@@ -869,11 +857,11 @@ private theorem eval_splitPrec_eq (C : Set ℕ) (t c : Code) (σ : List Bool) (k
   | succ k ih =>
     have hlt : k < σ.length := Nat.lt_of_succ_le hk
     have hget : σ.getD k false = σ[k] := by simp [List.getD, hlt]
-    rw [Code.eval_prec_succ, ih hlt.le, List.take_succ_eq_append_getElem hlt, splitIdx_concat,
-      Part.bind_eq_bind, Part.bind_map, Part.map_bind]
+    rw [Code.eval_prec_succ, ih hlt.le, List.take_succ_eq_append_getElem hlt, splitIdx_concat]
+    simp only [Part.bind_eq_bind, Part.bind_map, Part.map_bind]
     congr 1; funext α
-    rw [eval_splitStepCode, eval_findSplitCode_eq_map_findSplit, Part.bind_map]
-    simp only [eval_splitSelectCode, hget, Part.bind_some_eq_map, Part.map_map,
+    rw [eval_splitStepCode, eval_findSplitCode_eq_map_findSplit]
+    simp only [Part.bind_map, eval_splitSelectCode, hget, Part.bind_some_eq_map, Part.map_map,
       Function.comp_def]
 
 private theorem eval_splitIdxBody (C : Set ℕ) (t c : Code) (σ : List Bool) :
@@ -926,12 +914,15 @@ theorem evalTree_splitTreeCode (C : Set ℕ) (t c : Code) :
   let x := Nat.pair (Nat.pair (encode t) (encode c)) (encode σ)
   have hleft : Code.eval C.oracle (Code.comp Code.left Code.left) x = Part.some (encode t) := by
     simp [x, Code.eval_comp, Code.eval_left]
-  rw [evalTree_def, splitTreeCode, Code.eval_curry, splitTreeBody, Code.eval_comp,
-    Code.eval_pair_of_left_eq_some hleft, eval_splitIdxBody, PFun.bind_eq_bind,
-    Part.bind_map, Part.bind_map, Part.bind_assoc, splitTree_def]
-  congr 1; funext α
-  rw [C.oracle_eq_indicator, Code.eval_universal, ofNat_encode, ← C.oracle_eq_indicator,
-    evalTree_def]
+  have hbody : Code.eval C.oracle (splitTreeCode t c) (encode σ) =
+      (splitIdx C t c σ).bind fun α => Code.eval C.oracle t (encode α) := by
+    rw [splitTreeCode, Code.eval_curry, splitTreeBody, Code.eval_comp,
+      Code.eval_pair_of_left_eq_some hleft, eval_splitIdxBody]
+    simp only [PFun.bind_eq_bind, Part.bind_map]
+    congr 1; funext α
+    rw [C.oracle_eq_indicator, Code.eval_universal, ofNat_encode]
+  rw [evalTree_def, hbody, splitTree_def]
+  simp only [Part.bind_assoc, ← evalTree_def]
 
 /-- `splitTree` is uniformly `C`-recursive in `(t, c, σ)`. -/
 theorem recursiveIn_splitTree (C : Set ℕ) :
@@ -981,7 +972,8 @@ theorem exists_total_subtree_noSplits_or_isSplittingTree {C : Set ℕ}
 /-! ### Sanity checks on the identity tree -/
 
 /-- The identity tree `Part.some` is `Code.oracle`-splitting relative to every oracle `C`: at
-input `2 * σ.length + 1`, `Code.oracle` reads bit `σ.length` from `C.oracleJoinBits (σ ++ [b])`. -/
+input `2 * σ.length + 1`, `Code.oracle` reads position `2 * σ.length + 1` of
+`C.oracleJoinBits (σ ++ [b])`, recovering bit `σ.length` of `σ ++ [b]`, namely `b`. -/
 @[simp]
 theorem isSplittingTree_some_oracle (C : Set ℕ) :
     IsSplittingTree C Code.oracle (Part.some : List Bool →. List Bool) where

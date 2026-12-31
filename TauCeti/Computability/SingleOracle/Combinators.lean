@@ -24,9 +24,9 @@ This file provides reusable, oracle-independent combinators and helper programs 
 * `TauCeti.Oracle.Single.Code.exists_boolGuardCode`,
   `TauCeti.Oracle.Single.Code.exists_listHeadCode`,
   `TauCeti.Oracle.Single.Code.appendListCode`, and
-  `TauCeti.Oracle.Single.Code.decodeGuardCode`: query-free programs for checking whether an input
-  is Boolean (`< 2`), extracting the head of an encoded list of naturals, appending two encoded
-  lists, and returning a fixed value iff an input decodes to a given `Primcodable` type.
+  `TauCeti.Oracle.Single.Code.decodeGuardCode`: oracle-independent programs for checking whether an
+  input is Boolean (`< 2`), extracting the head of an encoded list of naturals, appending two
+  encoded lists, and returning a fixed value iff an input decodes to a given `Primcodable` type.
 * `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_inter` and
   `TauCeti.Oracle.Single.Code.exists_code_eval_eq_oracle_sdiff`: for a computable set `S`, one
   program computes `X ∩ S`, and one computes `X \ S`, from every set oracle `X`.
@@ -100,7 +100,7 @@ theorem eval_boolOr (O : ℕ →. ℕ) (c₁ c₂ : Code) (n : ℕ) (b₁ b₂ :
   have he₂ : eval O c₂ n = Part.some (encode b₂) := Part.eq_some_iff.2 h₂
   cases b₁ <;> cases b₂ <;> simp [boolOr, he₁, he₂, Seq.seq, eval_prec_one]
 
-/-! ### Auxiliary query-free programs -/
+/-! ### Auxiliary oracle-independent programs -/
 
 /-- There is an oracle-independent program that halts exactly on inputs `0` or `1`, returning
 `0`. -/
@@ -125,7 +125,7 @@ theorem exists_listHeadCode :
   obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hpart
   exact ⟨c, fun O n => by simpa using congrFun (hc O) n⟩
 
-/-- Query-free program appending two encoded lists of elements of `α`. -/
+/-- Oracle-independent program appending two encoded lists of elements of `α`. -/
 noncomputable def appendListCode (α : Type*) [Primcodable α] : Code :=
   (exists_code_of_computable₂ (f := fun a b : List α => a ++ b) Primrec.list_append.to_comp).choose
 
@@ -147,7 +147,8 @@ private theorem exists_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) :
   obtain ⟨c, hc⟩ := exists_forall_eval_eq_of_partrec hp
   exact ⟨c, fun O n => congrFun (hc O) n⟩
 
-/-- Query-free program halting with output `v` iff its input decodes to an element of `α`. -/
+/-- Oracle-independent program halting with output `v` iff its input decodes to an element of
+`α`. -/
 noncomputable def decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) : Code :=
   (exists_decodeGuardCode α v).choose
 

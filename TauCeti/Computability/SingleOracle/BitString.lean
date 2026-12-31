@@ -184,12 +184,12 @@ theorem primrec₂_joinBitsList (oracleFirst : Bool) : Primrec₂ (joinBitsList 
         by_cases h : z % 2 = 0 <;> simp [h]
   exact list_map (list_range.comp hlen) hbit
 
-/-- Supplying an indicator prefix of any length `m ≥ w.length` gives the same interleaved string
+/-- Supplying a prefix of any length `m ≥ w.length` gives the same interleaved string
 as supplying the prefix of length `w.length`. -/
-theorem joinBitsList_range_map_indicator_of_le (oracleFirst : Bool) {X : Set ℕ} {m : ℕ}
+theorem joinBitsList_range_map_of_le (oracleFirst : Bool) {f : ℕ → ℕ} {m : ℕ}
     {w : List Bool} (hw : w.length ≤ m) :
-    joinBitsList oracleFirst ((List.range m).map (X.indicator 1)) w =
-      joinBitsList oracleFirst ((List.range w.length).map (X.indicator 1)) w := by
+    joinBitsList oracleFirst ((List.range m).map f) w =
+      joinBitsList oracleFirst ((List.range w.length).map f) w := by
   refine List.ext_getElem (by simp) fun z hz₁ hz₂ => ?_
   have hwz : z / 2 < w.length := by rw [length_joinBitsList] at hz₁; omega
   have hmz : z / 2 < m := hwz.trans_le hw
@@ -423,7 +423,7 @@ theorem computableIn_joinBits (X : Set ℕ) : ComputableIn {X.oracle} X.joinBits
 theorem joinBitsList_false_range_map_indicator {X : Set ℕ} {m : ℕ} {w : List Bool}
     (hw : w.length ≤ m) :
     TauCeti.joinBitsList false ((List.range m).map (X.indicator 1)) w = X.joinBits w :=
-  TauCeti.joinBitsList_range_map_indicator_of_le false hw
+  TauCeti.joinBitsList_range_map_of_le false hw
 
 /-- The finite binary string of length `2 * w.length` interleaving the characteristic bits of `C`
 at even indices with `w` at odd indices. This is the parity-reversed counterpart of `Set.joinBits`,
@@ -499,7 +499,7 @@ theorem computableIn_oracleJoinBits (C : Set ℕ) : ComputableIn {C.oracle} C.or
 theorem joinBitsList_true_range_map_indicator {C : Set ℕ} {m : ℕ} {w : List Bool}
     (hw : w.length ≤ m) :
     TauCeti.joinBitsList true ((List.range m).map (C.indicator 1)) w = C.oracleJoinBits w :=
-  TauCeti.joinBitsList_range_map_indicator_of_le true hw
+  TauCeti.joinBitsList_range_map_of_le true hw
 
 end Set
 

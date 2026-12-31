@@ -59,4 +59,16 @@ theorem computableIn_evaln_setAnswers {C : Set ℕ}
   refine ((computableIn_evaln hC₂).comp hargs.computableIn).of_eq fun p => ?_
   rw [← funext (setAnswers_apply C)]
 
+/-- Decoding `h.output` into a primcodable type `β` and binding to an oracle-computable
+continuation `k` is binary oracle-computable. -/
+theorem computableIn₂_decode_output_bind {β γ : Type*} [Primcodable β] [Primcodable γ]
+    {k : α → β → Option γ} (hk : ComputableIn₂ G k) :
+    ComputableIn₂ G fun (a : α) (h : Halt) =>
+      (Encodable.decode (α := β) h.output).bind (k a) := by
+  have hdec : ComputableIn G fun q : α × Halt => Encodable.decode (α := β) q.2.output :=
+    ((Primrec.decode (α := β)).comp (Halt.primrec_output.comp Primrec.snd)).computableIn
+  have hk' : ComputableIn₂ G fun (q : α × Halt) (b : β) => k q.1 b :=
+    hk.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd)
+  exact hdec.option_bind hk'
+
 end TauCeti.Oracle.Single.Code
