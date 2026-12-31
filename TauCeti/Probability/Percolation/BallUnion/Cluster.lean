@@ -59,6 +59,9 @@ configurations.
   `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: a cluster of finite diameter `D`
   lies in the closed ball of radius `D` about the origin, and in dimension `d` the volume of the
   cluster is at most `D ^ d` times that of the unit ball.
+* `MeasureTheory.Measure.ball_half_subset_originCluster`,
+  `MeasureTheory.Measure.ofReal_le_clusterDiam`: one ball of radius `ρ ≥ R` centred in
+  `ball 0 (ρ / 2)` puts `ball 0 (R / 2)` in the cluster, whose diameter is then at least `R`.
 
 ## References
 
@@ -332,6 +335,26 @@ theorem ball_subset_originCluster [NormedSpace ℝ E] {s : ℝ} (h : μ {p | ‖
   · simp [ball_eq_empty.2 hs]
   · exact (convex_ball 0 s).isPreconnected.subset_connectedComponentIn (mem_ball_self hs)
       (ball_subset_ballUnion (by simpa using h))
+
+/-- A ball of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` contains `ball 0 (R / 2)`. So if these
+balls have positive mass, `ball 0 (R / 2)` lies in the cluster of the origin. -/
+theorem ball_half_subset_originCluster [NormedSpace ℝ E] {R : ℝ}
+    (h : μ {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0) : ball 0 (R / 2) ⊆ μ.originCluster :=
+  ball_subset_originCluster <| mt (measure_mono_null (ofPred_subset_ofPred.2 fun p hp ↦ by
+    linarith [hp.1, hp.2])) h
+
+/-- If the balls of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` have positive mass, then the cluster
+of the origin has diameter at least `R`. The space must be nontrivial: on a point the diameter is
+`0`. -/
+theorem ofReal_le_clusterDiam {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
+    [MeasurableSpace E] {μ : Measure (E × ℝ)} {R : ℝ}
+    (h : μ {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0) : ENNReal.ofReal R ≤ μ.clusterDiam := by
+  rcases le_or_gt R 0 with h0 | h0
+  · simp [ENNReal.ofReal_of_nonpos h0]
+  have hdiam := diam_ball_eq (0 : E) (half_pos h0).le
+  rw [mul_div_cancel₀ R two_ne_zero] at hdiam
+  rw [← hdiam, clusterDiam_def]
+  exact ENNReal.ofReal_toReal_le.trans (ediam_mono (ball_half_subset_originCluster h))
 
 @[simp]
 theorem originCluster_zero : (0 : Measure (E × ℝ)).originCluster = ∅ := by simp

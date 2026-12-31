@@ -62,27 +62,18 @@ namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
 
-/-- The pairs `(c, r)` with `‖c‖ < r / 2` and `R ≤ r`. Each of the balls `ball c r` contains
+/-- The pairs `(c, r)` with `R ≤ r` and `‖c‖ < r / 2`. Each of the balls `ball c r` contains
 `ball 0 (R / 2)`. -/
 private def largeBalls (E : Type*) [NormedAddCommGroup E] (R : ℝ) : Set (E × ℝ) :=
-  {p | ‖p.1‖ < p.2 / 2 ∧ R ≤ p.2}
+  {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2}
 
 private theorem measurableSet_largeBalls [OpensMeasurableSpace E] (R : ℝ) :
     MeasurableSet (largeBalls E R) :=
-  (measurableSet_lt measurable_fst.norm (measurable_snd.div_const 2)).inter
-    (measurableSet_le measurable_const measurable_snd)
+  (measurableSet_le measurable_const measurable_snd).inter
+    (measurableSet_lt measurable_fst.norm (measurable_snd.div_const 2))
 
-variable [NormedSpace ℝ E]
-
-/-- One large ball near the origin puts `ball 0 (R / 2)` in the cluster of the origin. -/
-private theorem ball_subset_originCluster_of_largeBalls {μ : Measure (E × ℝ)} {R : ℝ}
-    (h : μ (largeBalls E R) ≠ 0) : ball 0 (R / 2) ⊆ μ.originCluster :=
-  ball_subset_originCluster fun h0 ↦ h <| measure_mono_null (fun p hp ↦ by
-    rw [mem_ofPred_eq]
-    linarith [hp.1, hp.2]) h0
-
-variable [FiniteDimensional ℝ E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {γ : ℝ≥0}
-  {ν : Measure ℝ} {s : ℝ}
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] {m : Measure E}
+  [m.IsAddHaarMeasure] {γ : ℝ≥0} {ν : Measure ℝ} {s : ℝ}
 
 /-- Let `γ ≠ 0` and `s > 0`, and let the finite radius law have an infinite positive-part moment of
 order `d + s`. Then the function `r ^ s` on the balls with `‖c‖ < r / 2` has an infinite integral
@@ -127,7 +118,7 @@ private theorem setLIntegral_indicator_largeBalls_eq_top [IsFiniteMeasure ν] (h
           _ ≤ ∫⁻ c in ball (0 : E) (ρ * (1 / 2)), {p | (t : ℝ≥0∞) ≤ f p}.indicator f (c, ρ) ∂m := by
               refine setLIntegral_mono' measurableSet_ball fun c hc ↦ ?_
               have hmem : (c, ρ) ∈ largeBalls E 0 :=
-                ⟨by simpa [div_eq_mul_inv] using hc, hρ.1.le⟩
+                ⟨hρ.1.le, by simpa [div_eq_mul_inv] using hc⟩
               have hval : f (c, ρ) = ENNReal.ofReal ρ ^ s := indicator_of_mem hmem _
               rw [indicator_of_mem (by rw [mem_ofPred_eq, hval]; exact hρ.2), hval]
           _ ≤ _ := setLIntegral_le_lintegral _ _
@@ -166,7 +157,7 @@ private theorem IsPoissonRandomMeasure.lintegral_rpow_eq_top_of_largeBalls [IsFi
       have hmem : p ∈ largeBalls E 0 :=
         mem_of_indicator_ne_zero ((ENNReal.ofReal_pos.2 ht0).trans_le hp).ne'
       rw [indicator_of_mem hmem, ← hRs, ENNReal.rpow_le_rpow_iff hs] at hp
-      exact ⟨hmem.1, (ENNReal.ofReal_le_ofReal_iff hmem.2).1 hp⟩
+      exact ⟨(ENNReal.ofReal_le_ofReal_iff hmem.1).1 hp, hmem.2⟩
     refine (mul_le_mul_right (measure_mono fun ω hω ↦ mt (measure_mono_null hsub) hω) c).trans
       (ht.trans (measure_mono fun ω hω ↦ ?_))
     rw [mem_ofPred_eq] at hω ⊢
@@ -190,7 +181,7 @@ private theorem IsPoissonRandomMeasure.half_mul_measure_largeBalls_le {Λ : Meas
   set A : Set (E × ℝ) := ball 0 (R / 2) ×ˢ Iic a
   have hA : MeasurableSet A := measurableSet_ball.prod measurableSet_Iic
   have hind := (h.indepFun_restrict (measurableSet_largeBalls (E := E) R) hA
-    (disjoint_left.2 fun p hp hpA ↦ (haR.trans_le hp.2).not_ge hpA.2)).comp
+    (disjoint_left.2 fun p hp hpA ↦ (haR.trans_le hp.1).not_ge hpA.2)).comp
       (measurable_coe (measurableSet_largeBalls R)) (measurable_coe hA)
   simp only [Function.comp_def, restrict_apply_self] at hind
   calc 1 / 2 * P {ω | N ω (largeBalls E R) ≠ 0}
@@ -205,7 +196,7 @@ private theorem IsPoissonRandomMeasure.half_mul_measure_largeBalls_le {Λ : Meas
         refine measure_mono fun ω ⟨hω, hωA⟩ ↦ ?_
         rw [mem_ofPred_eq, clusterBallCount_def]
         exact hωA.trans (measure_mono fun p (hp : p ∈ A) ↦
-          ball_subset_originCluster_of_largeBalls hω hp.1)
+          ball_half_subset_originCluster hω hp.1)
 
 variable [Nontrivial E]
 
@@ -218,14 +209,11 @@ theorem IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_eq_top [IsFiniteMeasur
     ∫⁻ ω, (N ω).clusterDiam ^ s ∂P = ∞ := by
   have hD : Measurable fun ω ↦ (N ω).clusterDiam := measurable_clusterDiam.comp h.measurable
   simpa using h.lintegral_rpow_eq_top_of_largeBalls hγ hs hν hD.aemeasurable one_ne_zero
-    one_ne_zero ENNReal.one_ne_top one_ne_zero <| (eventually_ge_atTop 0).mono fun R hR ↦ by
+    one_ne_zero ENNReal.one_ne_top one_ne_zero <| .of_forall fun R ↦ by
       rw [one_mul]
       refine measure_mono fun ω hω ↦ ?_
-      have hdiam := diam_ball_eq (0 : E) (by positivity : 0 ≤ R / 2)
-      rw [mul_div_cancel₀ R two_ne_zero] at hdiam
-      rw [mem_ofPred_eq, one_mul, pow_one, ← hdiam, clusterDiam_def]
-      exact ENNReal.ofReal_toReal_le.trans
-        (ediam_mono (ball_subset_originCluster_of_largeBalls hω))
+      rw [mem_ofPred_eq, one_mul, pow_one]
+      exact ofReal_le_clusterDiam hω
 
 /-- **Infinite moments of the number of balls.** In a Poisson Boolean model of positive intensity in
 dimension `d ≥ 1`, the number of balls centred in the cluster of the origin has an infinite moment
@@ -286,7 +274,7 @@ theorem IsPoissonRandomMeasure.lintegral_clusterVolume_rpow_eq_top {E : Type*}
   refine measure_mono fun ω hω ↦ ?_
   rw [mem_ofPred_eq, mul_comm, ← ENNReal.ofReal_pow hR.le, ← addHaar_ball_mul_of_pos volume 0 hR,
     mul_one_div, clusterVolume_def]
-  exact measure_mono (ball_subset_originCluster_of_largeBalls hω)
+  exact measure_mono (ball_half_subset_originCluster hω)
 
 end TauCeti.Probability
 

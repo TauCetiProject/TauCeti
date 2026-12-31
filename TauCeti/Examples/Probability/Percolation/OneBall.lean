@@ -5,23 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BallUnion.InnerRadius
+public import TauCeti.Probability.Percolation.BallUnion.CentralBallRadius
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
-# Worked examples: one ball of the Boolean model covering a ball
+# Worked examples: one ball of the Boolean model containing a fixed ball
 
-In the plane, let the radius be `1` or `4` with probability `1 / 2` each. A ball covering `ball 0 1`
-is a ball of radius `4` centred in `closedBall 0 3`, or a ball of radius `1` centred at `0`, which
-has probability `0`. So the exponent is `9 π γ / 2`, while the lower bound by the tail moment of the
-radius has the exponent `γ (1 / 4) π (4 ^ 2 / 2) = 2 π γ`.
+In the plane, let the radius be `1` or `4` with probability `1 / 2` each. A ball that contains
+`ball 0 1` is a ball of radius `4` centred in `closedBall 0 3`, or a ball of radius `1` centred
+at `0`, which has probability `0`. So the exponent is `9 π γ / 2`, while the lower bound by the tail
+moment of the radius has the exponent `γ (1 / 4) π (4 ^ 2 / 2) = 2 π γ`.
 
-* `TauCeti.booleanLaw_covers_unit_disc`: the exact probability and its lower bound.
-* `TauCeti.booleanLaw_setOf_two_lt_innerRadius`: some ball of radius larger than `2` is centred in
-  the ball of half its radius with probability `1 - exp (-2 π γ)`.
-* `TauCeti.booleanLaw_fin_zero_covers_ne`: a negative control for the hypothesis `d ≥ 1`. On a
-  point, a ball of radius `1` covers `ball 0 2`, but the formula gives probability `0`.
+* `TauCeti.booleanLaw_setOf_ball_subset_ball_ne_zero_fin_two`: the exact probability that some ball
+  contains `ball 0 1`, and its lower bound.
+* `TauCeti.booleanLaw_setOf_two_lt_centralBallRadius`: some ball of radius larger than `2` is
+  centred in the ball of half its radius with probability `1 - exp (-2 π γ)`.
+* `TauCeti.booleanLaw_setOf_ball_subset_ball_ne_zero_fin_zero_ne`: a negative control for the
+  hypothesis `d ≥ 1`. On a point, a ball of radius `1` contains `ball 0 2`, but the formula gives
+  probability `0`.
 -/
 
 public section
@@ -52,9 +54,9 @@ private theorem half_mul_ofReal_pi_mul_sq (r : ℝ) (hr : 0 ≤ r) :
   congr 1
   ring
 
-/-- In the plane, with radii `1` and `4` of probability `1 / 2`, one ball covers `ball 0 1` with
-probability `1 - exp (-9 π γ / 2)`, and the general lower bound is `1 - exp (-2 π γ)`. -/
-theorem booleanLaw_covers_unit_disc (γ : ℝ≥0) :
+/-- In the plane, with radii `1` and `4` of probability `1 / 2`, some ball contains `ball 0 1`
+with probability `1 - exp (-9 π γ / 2)`, and the general lower bound is `1 - exp (-2 π γ)`. -/
+theorem booleanLaw_setOf_ball_subset_ball_ne_zero_fin_two (γ : ℝ≥0) :
     booleanLaw 2 γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
         {μ | μ {p | ball (0 : EuclideanSpace ℝ (Fin 2)) 1 ⊆ ball p.1 p.2} ≠ 0} =
           1 - ENNReal.expNeg (γ * ENNReal.ofReal (9 * Real.pi / 2)) ∧
@@ -96,9 +98,9 @@ theorem booleanLaw_covers_unit_disc (γ : ℝ≥0) :
 
 /-- For the same radii, only the balls of radius `4` are larger than `2`, and one of them is centred
 in the ball of radius `2` about the origin with probability `1 - exp (-2 π γ)`. -/
-theorem booleanLaw_setOf_two_lt_innerRadius (γ : ℝ≥0) :
+theorem booleanLaw_setOf_two_lt_centralBallRadius (γ : ℝ≥0) :
     booleanLaw 2 γ ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4)
-      {μ | ENNReal.ofReal 2 < μ.innerRadius} =
+      {μ | ENNReal.ofReal 2 < μ.centralBallRadius} =
         1 - ENNReal.expNeg (γ * ENNReal.ofReal (2 * Real.pi)) := by
   have h : ∫⁻ ρ in Ioi (2 : ℝ), volume (ball (0 : EuclideanSpace ℝ (Fin 2)) (ρ / 2))
       ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) =
@@ -110,13 +112,13 @@ theorem booleanLaw_setOf_two_lt_innerRadius (γ : ℝ≥0) :
     congr 1
     ring
   rw [← h]
-  exact (isPoissonRandomMeasure_booleanLaw 2 γ _).measure_setOf_ofReal_lt_innerRadius 2
+  exact (isPoissonRandomMeasure_booleanLaw 2 γ _).measure_setOf_ofReal_lt_centralBallRadius 2
 
 /-- Negative control for the nontriviality of the space in
 `TauCeti.Probability.IsPoissonRandomMeasure.measure_ball_subset_ball_ne_zero_eq_one_sub_expNeg`:
-on a point, with balls of radius `1`, some ball covers `ball 0 2` with positive probability, while
+on a point, with balls of radius `1`, some ball contains `ball 0 2` with positive probability, while
 the formula gives `0`. -/
-theorem booleanLaw_fin_zero_covers_ne {γ : ℝ≥0} (hγ : γ ≠ 0) :
+theorem booleanLaw_setOf_ball_subset_ball_ne_zero_fin_zero_ne {γ : ℝ≥0} (hγ : γ ≠ 0) :
     booleanLaw 0 γ (dirac 1)
         {μ | μ {p | ball (0 : EuclideanSpace ℝ (Fin 0)) 2 ⊆ ball p.1 p.2} ≠ 0} ≠
       1 - ENNReal.expNeg
