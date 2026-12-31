@@ -179,8 +179,10 @@ theorem exists_abs_sigCoord_sub_le_control (hα : 1 / 2 < α)
     push_cast
     linarith [mul_le_mul_of_nonneg_left hYω K.coe_nonneg]
 
-/-- The left-point sums for the Young integral defining a nonempty signature coordinate converge
-to that coordinate as the partition mesh tends to zero. -/
+/-- Suppose `ω` is a control on `[a, b]` and `‖X v - X u‖ ≤ ω(u, v) ^ α` for `a ≤ u ≤ v ≤ b`
+with `α > 1/2`. For `a ≤ s` and `t ≤ b`, the left-point sums for the Young integral defining
+`sigCoord X (i :: w) s t` converge to that coordinate as the mesh of partitions of `[s, t]`
+tends to zero. -/
 theorem hasPartitionLimit_sigCoord_cons_control (hα : 1 / 2 < α)
     (hX : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖X t - X s‖ ≤ (ω.toFun s t : ℝ) ^ (α : ℝ))
     (i : Fin d) (w : List (Fin d)) {s t : ℝ} (hs : a ≤ s) (ht : t ≤ b) :
