@@ -287,9 +287,10 @@ def quotient :
     (g.inner_eq_of_quotientMk_eq hg)
 
 /-- The metric on the orbit space at the orbit of `x`, applied to the images of two tangent
-vectors at `x`, is their inner product for `g`. -/
-@[to_additive (attr := simp) addQuotient_inner_mfderiv /-- The metric on the additive orbit space at
-the orbit of `x`, applied to the images of two tangent vectors at `x`, is their inner product for
+vectors at `x`, is their inner product for `g`. This is a `simp↓` lemma, since for translations by a
+submodule `simp` rewrites the differential itself to the identity. -/
+@[to_additive (attr := simp↓) addQuotient_inner_mfderiv /-- The metric on the additive orbit space
+at the orbit of `x`, applied to the images of two tangent vectors at `x`, is their inner product for
 `g`. -/]
 theorem quotient_inner_mfderiv (x : M) (v w : TangentSpace I x) :
     (g.quotient hg).inner (Quotient.mk _ x)

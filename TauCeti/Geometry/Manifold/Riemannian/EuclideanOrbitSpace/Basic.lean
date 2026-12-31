@@ -98,9 +98,11 @@ abbrev EuclideanOrbitSpace := WithMetric (EuclideanOrbitSpace.metric Γ E)
 namespace EuclideanOrbitSpace
 
 /-- The inner product of the images of two tangent vectors of `E` under the differential of the
-orbit projection is their inner product in `E`. -/
-@[to_additive (attr := simp) /-- The inner product of the images of two tangent vectors of `E` under
-the differential of the additive orbit projection is their inner product in `E`. -/]
+orbit projection is their inner product in `E`. This is a `simp↓` lemma, since for translations by a
+submodule `simp` rewrites the differential itself to the identity
+(`Submodule.mfderiv_orbitRelQuotient_mk`). -/
+@[to_additive (attr := simp↓) /-- The inner product of the images of two tangent vectors of `E`
+under the differential of the additive orbit projection is their inner product in `E`. -/]
 theorem metric_inner_mfderiv (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
     (metric Γ E).inner (Quotient.mk _ x)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Quotient.mk (MulAction.orbitRel Γ E)) x v)
