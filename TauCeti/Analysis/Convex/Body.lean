@@ -12,12 +12,12 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Convex.Distance
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -43,8 +43,8 @@ For the Hausdorff metric on convex bodies, the Minkowski sum with a fixed body i
 a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a real normed
 space, a point outside a convex body `K` lies outside every body close to `K`
 (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` lies in every body close
-to `K` (`ConvexBody.eventually_mem_of_mem_interior`, by separating the point from a body that
-misses it).
+to `K` (`ConvexBody.eventually_mem_of_mem_interior`), since a ball about it lies in a small
+neighbourhood of each such body (`Convex.mem_closure_of_ball_subset_cthickening`).
 
 ## Main definitions
 
@@ -229,31 +229,12 @@ Hausdorff metric. -/
 theorem eventually_mem_of_mem_interior {K : ConvexBody V} {x : V}
     (hx : x ∈ interior (K : Set V)) : ∀ᶠ L in 𝓝 K, x ∈ L := by
   obtain ⟨ε, hε, hball⟩ := isOpen_iff.1 isOpen_interior x hx
-  filter_upwards [ball_mem_nhds K (half_pos hε)] with L hL
-  by_contra hxL
-  /- Separate `x` from `L` by a functional `f`, and move from `x` by almost `ε` in a direction
-  where `f` grows at least at half its norm; the point reached lies in `K` but is farther than
-  `ε / 2` from `L`. -/
-  obtain ⟨f, u, hfL, hfx⟩ := geometric_hahn_banach_closed_point L.convex L.isClosed hxL
-  rcases (norm_nonneg f).eq_or_lt with hf | hf
-  · obtain ⟨y, hy⟩ := L.nonempty
-    have h0 := f.opNorm_zero_iff.1 hf.symm
-    simp only [h0, zero_apply] at hfL hfx
-    exact (hfL y hy).not_gt hfx
-  obtain ⟨w, hw, hfw⟩ : ∃ w : V, ‖w‖ < 1 ∧ ‖f‖ / 2 < f w := by
-    obtain ⟨w, hw, hfw⟩ := f.exists_lt_apply_of_lt_opNorm (half_lt_self hf)
-    rcases le_total 0 (f w) with h | h
-    · exact ⟨w, hw, by rwa [Real.norm_of_nonneg h] at hfw⟩
-    · exact ⟨-w, by rwa [norm_neg], by rwa [map_neg, ← Real.norm_of_nonpos h]⟩
-  have hz : x + ε • w ∈ K := interior_subset <| hball <| by
-    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε.le]
-    exact mul_lt_of_lt_one_right hε hw
-  have hKL : hausdorffDist (K : Set V) L < ε / 2 := by rw [hausdorffDist_coe, dist_comm]; exact hL
-  obtain ⟨y, hy, hzy⟩ := exists_dist_lt_of_hausdorffDist_lt hz hKL hausdorffEDist_ne_top
-  have hle : f (x + ε • w - y) ≤ ‖f‖ * dist (x + ε • w) y :=
-    dist_eq_norm (x + ε • w) y ▸ (le_abs_self _).trans (f.le_opNorm _)
-  rw [map_sub, map_add, map_smul, smul_eq_mul] at hle
-  nlinarith [hfL y hy, mul_lt_mul_of_pos_left hfw hε, mul_le_mul_of_nonneg_left hzy.le hf.le]
+  filter_upwards [ball_mem_nhds K hε] with L hL
+  rw [mem_ball', ← hausdorffDist_coe] at hL
+  refine L.isClosed.closure_subset
+    (L.convex.mem_closure_of_ball_subset_cthickening hε fun z hz ↦ ?_)
+  exact thickening_subset_cthickening _ _ <| (mem_thickening_iff_infDist_lt L.nonempty).2 <|
+    (infDist_le_hausdorffDist_of_mem (interior_subset (hball hz)) hausdorffEDist_ne_top).trans_lt hL
 
 end Hausdorff
 
