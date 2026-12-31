@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.Algebra.UniformRing
 
 /-!
 # Completions of linearly topologized modules
@@ -16,7 +17,8 @@ A topological module is linearly topologized if its open submodules form a basis
 of zero (Mathlib's `IsLinearTopology`). Let `M → N` be a linear map that is inducing with dense
 range, but not necessarily injective, and let addition and the action of every scalar be continuous
 on `N`. If `M` is linearly topologized, then so is `N`. In particular the completion of a linearly
-topologized module is linearly topologized.
+topologized module is linearly topologized. The completion `Â` of a linearly topologized ring `A` is
+moreover linearly topologized as a module over itself, not only over `A`.
 
 ## Main results
 
@@ -25,6 +27,8 @@ topologized module is linearly topologized.
   module that is inducing with dense range.
 * `UniformSpace.Completion.instIsLinearTopology`: the completion of a linearly topologized module
   is linearly topologized.
+* `UniformSpace.Completion.instIsLinearTopologySelf`: the completion of a linearly topologized ring
+  is a linearly topologized ring.
 -/
 
 public section
@@ -61,5 +65,22 @@ instance UniformSpace.Completion.instIsLinearTopology [UniformContinuousConstSMu
     [IsLinearTopology R M] : IsLinearTopology R (Completion M) :=
   .of_isDenseInducing (Completion.toComplL (S := R) (α := M)).toLinearMap
     Completion.isDenseInducing_coe
+
+/-- The completion of a ring with a (left) linear topology has a (left) linear topology. -/
+instance UniformSpace.Completion.instIsLinearTopologySelf {A : Type*} [Ring A] [UniformSpace A]
+    [IsUniformAddGroup A] [IsTopologicalRing A] [IsLinearTopology A A] :
+    IsLinearTopology (Completion A) (Completion A) := by
+  have h := (IsLinearTopology.hasBasis_ideal (R := A)).hasBasis_of_isDenseInducing
+    (Completion.isDenseInducing_coe (X := A))
+  rw [Completion.coe_zero] at h
+  -- The closure of the image of a left ideal of `A` is a left ideal of the completion.
+  let J (I : Ideal A) : Ideal (Completion A) :=
+    { (I.toAddSubgroup.map
+        (Completion.coeRingHom : A →+* Completion A).toAddMonoidHom).topologicalClosure with
+      smul_mem' r x hx := by
+        refine map_mem_closure₂ continuous_mul (Completion.denseRange_coe r) hx ?_
+        rintro _ ⟨a, rfl⟩ _ ⟨b, hb, rfl⟩
+        exact ⟨a * b, I.mul_mem_left a hb, Completion.coe_mul a b⟩ }
+  exact .mk_of_hasBasis _ (s := J) h
 
 end Completion
