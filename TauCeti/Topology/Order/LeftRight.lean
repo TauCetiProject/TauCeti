@@ -37,6 +37,9 @@ set `s`: they are nontrivial when `s` is dense and `a` is not isolated on that s
 generated when `s` is countable, even if the space is not first countable. If `s` is moreover dense,
 then all the one-sided neighbourhoods `𝓝[<] a` and `𝓝[>] a` are countably generated.
 
+A function that lies below `c` to the left of a point `ρ` and above `c` to its right, and is
+continuous at a point `a` not isolated on either side, has the value `c` at `a` only for `a = ρ`.
+
 The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
 decreases to `t`, and to `Iio t` as `u` increases to `t`.
 
@@ -65,6 +68,9 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
   `Filter.Tendsto.nhdsWithin_inter_Ioi_of_forall_isClosed`: transfer of a one-sided limit from `f`
   to a function `g` whose values lie in every closed set containing the nearby values of `f`.
+* `ContinuousAt.apply_eq_iff_of_eventually_lt_of_eventually_gt`: a function that passes from values
+  below `c` to values above `c` at `ρ` has the value `c` at a point of continuity `a` if and only if
+  `a = ρ`.
 * `Dense.exists_mem_insert_inter_Iic_lt`: a value of `g` above `a` at a time `t ≤ T` is matched
   by a value above `a` at `T` or at a point of `(D ∪ C) ∩ (-∞, T]`.
 * `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`: in a second countable space,
@@ -259,6 +265,25 @@ theorem Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed {X Y : Type*} [Li
   filter_upwards [ht, self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hua)]
     with c hPc hc huc
   exact hg hV.2 huc hc.2 (fun x hxs hux hxa ↦ hWV ⟨huW ⟨hux, hxa.le⟩, hxs, hxa⟩) hPc
+
+/-- **Locating a sign change.** Let `f` be continuous at a point `a` that is not isolated on either
+side. If the values of `f` near `a` are less than `c` to the left of `ρ` and greater than `c` to the
+right of `ρ`, then `f a = c` if and only if `a = ρ`. -/
+theorem ContinuousAt.apply_eq_iff_of_eventually_lt_of_eventually_gt {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [PartialOrder Y] [TopologicalSpace Y] [ClosedIicTopology Y]
+    [ClosedIciTopology Y] {f : X → Y} {a ρ : X} {c : Y} [(𝓝[<] a).NeBot] [(𝓝[>] a).NeBot]
+    (hf : ContinuousAt f a) (hlt : ∀ᶠ x in 𝓝 a, x < ρ → f x < c)
+    (hgt : ∀ᶠ x in 𝓝 a, ρ < x → c < f x) : f a = c ↔ a = ρ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases lt_trichotomy a ρ with haρ | haρ | haρ
+    · exact absurd h (hlt.self_of_nhds haρ).ne
+    · exact haρ
+    · exact absurd h (hgt.self_of_nhds haρ).ne'
+  · rintro rfl
+    refine le_antisymm (le_of_tendsto (hf.mono_left (nhdsWithin_le_nhds (s := Iio a))) ?_)
+      (ge_of_tendsto (hf.mono_left (nhdsWithin_le_nhds (s := Ioi a))) ?_)
+    · filter_upwards [nhdsWithin_le_nhds hlt, self_mem_nhdsWithin] with x hx hxa using (hx hxa).le
+    · filter_upwards [nhdsWithin_le_nhds hgt, self_mem_nhdsWithin] with x hx hxa using (hx hxa).le
 
 end OneSidedNeighbourhoods
 
