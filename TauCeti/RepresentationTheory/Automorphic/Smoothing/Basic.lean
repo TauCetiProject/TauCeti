@@ -156,6 +156,7 @@ end Convergence
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsFiniteMeasureOnCompacts m]
 
+omit [SFinite m] in
 include hK in
 /-- Smoothness and the first derivatives of `R(Φ) φ` in the archimedean variable. -/
 private theorem contMDiff_integral_and_frameDeriv (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
