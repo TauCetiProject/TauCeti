@@ -17,11 +17,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothCurve
 
 Let `M` be a compact manifold without boundary and `V → M` a smooth vector bundle of finite rank.
 Let `g_y` be Riemannian metrics on `M`, `h_y` metrics on `V` and `∇^y` connections on `V` that
-depend continuously on a parameter `y` in a topological space `Y`, in the `C^∞` topology: the
-metrics as sections of the bundles of symmetric bilinear forms, and the connections in the sense
-that `∇^y_X σ` is continuous in `y` for all smooth `X` and `σ`. This file shows that the continuity
-at `y₀` of any function `f` on `Y` can be tested on *smooth* families of metrics and connections
-indexed by the real line (`TauCeti.Manifold.continuousAt_of_forall_smoothFamily`). It is enough that
+depend on a parameter `y` in a topological space `Y` and are continuous at `y₀` in the `C^∞`
+topology: the metrics as sections of the bundles of symmetric bilinear forms, and the connections in
+the sense that `∇^y_X σ` is continuous in `y` at `y₀` for all smooth `X` and `σ`. This file shows
+that the continuity at `y₀` of any function `f` on `Y` can be tested on *smooth* families of metrics
+and connections indexed by the real line
+(`TauCeti.Manifold.continuousAt_of_forall_smoothFamily`). It is enough that
 `f (k (τⱼ)) → f y₀` whenever `τⱼ → 0` and
 
 `g_s = (1 - θ_s) g_{y₀} + θ_s g_{k s}`, `h_s = (1 - θ_s) h_{y₀} + θ_s h_{k s}`,
@@ -100,13 +101,13 @@ private theorem contMDiff_convexCombination_inner {ι : Type*}
 
 /-- **Continuity in metrics and connections is tested on smooth one-parameter families.** On a
 compact manifold `M` without boundary, let the Riemannian metrics `g y` on `M`, the metrics `h y` on
-a bundle `V` and the connections `cov y` on `V` depend continuously on `y` in the `C^∞` topology of
-covering families of smooth frames. Then a function `f` of `y` is continuous at `y₀` if
+a bundle `V` and the connections `cov y` on `V` be continuous in `y` at `y₀`, in the `C^∞` topology
+of covering families of smooth frames. Then a function `f` of `y` is continuous at `y₀` if
 `f (k (τⱼ)) → f y₀` for all times `τⱼ → 0`, points `k s` and weights `θ s ∈ [0, 1]`, `s ∈ ℝ`, with
 `θ 0 = 0` and `θ (τⱼ) = 1`, such that the convex combinations of the data at `y₀` and at `k s` with
 the weights `1 - θ s` and `θ s` are jointly smooth in `s` and the point of `M`. -/
 theorem continuousAt_of_forall_smoothFamily [CompactSpace M] [T2Space M]
-    {Y : Type*} [TopologicalSpace Y]
+    {Y : Type*} [TopologicalSpace Y] {y₀ : Y}
     {g : Y → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
     {h : Y → ContMDiffRiemannianMetric I ∞ F V}
     {cov : Y → CovariantDerivative I F V} [∀ y, ContMDiffCovariantDerivative (cov y) ∞]
@@ -121,12 +122,12 @@ theorem continuousAt_of_forall_smoothFamily [CompactSpace M] [T2Space M]
     (U₂ : ι₂ → Opens M) (hU₂ : ∀ i, (U₂ i : Set M) ⊆ (e₂ i).baseSet) (hcover₂ : ∀ x, ∃ i, x ∈ U₂ i)
     {ι₃ : Type*} (e₃ : ι₃ → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (e₃ i)]
     (U₃ : ι₃ → Opens M) (hU₃ : ∀ i, (U₃ i : Set M) ⊆ (e₃ i).baseSet) (hcover₃ : ∀ x, ∃ i, x ∈ U₃ i)
-    (hg : letI := ContMDiffRiemannianMetric.frameTopology I ∞ e₁ U₁ hU₁; Continuous g)
-    (hh : letI := ContMDiffRiemannianMetric.frameTopology I ∞ e₂ U₂ hU₂; Continuous h)
+    (hg : letI := ContMDiffRiemannianMetric.frameTopology I ∞ e₁ U₁ hU₁; ContinuousAt g y₀)
+    (hh : letI := ContMDiffRiemannianMetric.frameTopology I ∞ e₂ U₂ hU₂; ContinuousAt h y₀)
     (hcov : letI := ContMDiffSection.frameTopology (I := I) (n := ∞) e₃ U₃ hU₃
       ∀ (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (σ : Cₛ^∞⟮I; F, V⟯),
-        Continuous fun y ↦ (cov y).alongVectorField X σ)
-    {W : Type*} [TopologicalSpace W] {f : Y → W} {y₀ : Y}
+        ContinuousAt (fun y ↦ (cov y).alongVectorField X σ) y₀)
+    {W : Type*} [TopologicalSpace W] {f : Y → W}
     (hf : ∀ (τ : ℕ → ℝ) (k : ℝ → Y) (θ : ℝ → unitInterval), Tendsto τ atTop (𝓝 0) → θ 0 = 0 →
       (∀ j, θ (τ j) = 1) →
       ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
@@ -161,9 +162,9 @@ theorem continuousAt_of_forall_smoothFamily [CompactSpace M] [T2Space M]
   refine continuousAt_of_forall_curve
     (z := fun y ↦ ((g y).toSymmetricSection, (h y).toSymmetricSection,
       fun (a : Fin N) (k : Fin K) ↦ (cov y).alongVectorField (X a) (w k)))
-    (((ContMDiffRiemannianMetric.continuous_frameTopology_iff e₁ U₁ hU₁).1 hg).prodMk
-      (((ContMDiffRiemannianMetric.continuous_frameTopology_iff e₂ U₂ hU₂).1 hh).prodMk
-        (continuous_pi fun a ↦ continuous_pi fun k ↦ hcov (X a) (w k)))).continuousAt
+    (ContinuousAt.prodMk ((ContMDiffRiemannianMetric.tendsto_frameTopology_iff e₁ U₁ hU₁).1 hg)
+      (ContinuousAt.prodMk ((ContMDiffRiemannianMetric.tendsto_frameTopology_iff e₂ U₂ hU₂).1 hh)
+        (continuousAt_pi.2 fun a ↦ continuousAt_pi.2 fun k ↦ hcov (X a) (w k))))
     fun τ k θ c hτ hθ₀ hθ₁ hc₀ hc ↦ hf τ k θ hτ hθ₀ hθ₁ ?_ ?_ ((hXw _).2 fun a b ↦ ?_)
   · refine contMDiff_convexCombination_inner e₁ U₁ hU₁ hcover₁ (h := fun s ↦ g (k s))
       (c := fun i s ↦ (c i s).1) (fun s ↦ by rw [hc₀, AffineMap.fst_lineMap]) fun i s ↦ ?_

@@ -484,10 +484,14 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian_of_co
       (continuous_const (y := (0 : ℝ)) (X := Unit)) (fun _ ↦ hcov y) s r
     exact ⟨L (), hL ()⟩
   choose L hL using H
+  let := ContMDiffRiemannianMetric.frameTopology 𝓘(ℝ, CoordinateSpace n) ∞ e₁ U₁ hU₁
+  let := ContMDiffRiemannianMetric.frameTopology 𝓘(ℝ, CoordinateSpace n) ∞ e₂ U₂ hU₂
+  let := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e₃ U₃ hU₃
   have hLc : Continuous fun y ↦ (L y : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
       sectionChartSobolevSpace he ψ t ρ hρ b (r + s * 2)) :=
     continuous_iff_continuousAt.2 fun y₀ ↦ continuousAt_of_forall_smoothFamily e₁ U₁ hU₁ hcover₁
-      e₂ U₂ hU₂ hcover₂ e₃ U₃ hU₃ hcover₃ hg hh hc fun τ k θ hτ hθ₀ hθ₁ hg' hh' hs ↦
+      e₂ U₂ hU₂ hcover₂ e₃ U₃ hU₃ hcover₃ hg.continuousAt hh.continuousAt
+      (fun X σ ↦ (hc X σ).continuousAt) fun τ k θ hτ hθ₀ hθ₁ hg' hh' hs ↦
         tendsto_of_extendsPowers he ψ t ρ hρ b hψ hρψ hJ hI hcov hL hτ hθ₀ hθ₁ hg' hh' hs
   exact ⟨L, hL, hLc, (hLc.clm_inverse fun y ↦ ContinuousLinearMap.isInvertible_equiv).congr
     fun y ↦ ContinuousLinearMap.inverse_equiv (L y)⟩

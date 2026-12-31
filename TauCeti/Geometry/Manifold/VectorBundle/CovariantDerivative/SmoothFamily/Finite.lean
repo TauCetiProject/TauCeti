@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothFamily
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -22,8 +21,8 @@ manifold this file reduces the condition to finitely many pairs `(X_a, w_k)` tha
 the family nor its members
 (`TauCeti.Manifold.exists_forall_isSmoothConnectionFamily_iff`).
 
-The vector fields `X_a` and the sections `w_k` are finite Parseval frames
-(`IsCompact.exists_sum_inner_smul_apply_eq`) for auxiliary metrics. With smooth coefficients
+The vector fields `X_a` and the sections `w_k` generate all smooth vector fields and sections with
+smooth coefficients (`TauCeti.exists_fin_contMDiffSection_forall_eq_sum_smul`). For
 `X = ∑ₐ ξₐ X_a` and `σ = ∑ₖ fₖ w_k`, the Leibniz rule gives
 
 `∇ᵖ_X σ = ∑ₖ (fₖ ∑ₐ ξₐ ∇ᵖ_{X_a} w_k + (X fₖ) w_k)`,
@@ -69,20 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [VectorBundle ℝ F V]
   [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
 
-/-- Over a compact manifold, the smooth sections of a bundle of finite rank are the combinations,
-with smooth coefficients, of finitely many of them. -/
-private theorem exists_forall_eq_sum_smul [CompactSpace M] :
-    ∃ (N : ℕ) (s : Fin N → Cₛ^∞⟮I; F, V⟯), ∀ σ : Π x : M, V x, CMDiff ∞ (T% σ) →
-      ∃ f : Fin N → M → ℝ, (∀ i, CMDiff ∞ (f i)) ∧ σ = ∑ i, f i • ⇑(s i) := by
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := F) (E := V)
-  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle I ∞ F V := instIsContMDiffRiemannianBundle g
-  obtain ⟨N, s, -, hs⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq (I := I) (M := M) (n := ∞)
-    (F := F) (V := V)
-  refine ⟨N, s, fun σ hσ ↦ ⟨fun i x ↦ inner ℝ (s i x) (σ x),
-    fun i ↦ (s i).contMDiff.inner_bundle hσ, funext fun x ↦ ?_⟩⟩
-  simpa using (hs x (mem_univ x) (σ x)).symm
-
 variable (I F V J P) in
 /-- **Smoothness of a family of connections is tested on finitely many sections.** Over a compact
 manifold `M` there are finitely many smooth vector fields `X_a` and smooth sections `w_k` of `V`
@@ -96,9 +81,10 @@ theorem exists_forall_isSmoothConnectionFamily_iff [CompactSpace M] :
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   have : ContMDiffVectorBundle ∞ E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
-  obtain ⟨N, X, hX⟩ := exists_forall_eq_sum_smul (I := I) (F := E)
-    (V := (TangentSpace I : M → Type _))
-  obtain ⟨K, w, hw⟩ := exists_forall_eq_sum_smul (I := I) (F := F) (V := V)
+  obtain ⟨N, X, hX⟩ := exists_fin_contMDiffSection_forall_eq_sum_smul (I := I) (F := E)
+    (V := (TangentSpace I : M → Type _)) (k := ⊤)
+  obtain ⟨K, w, hw⟩ := exists_fin_contMDiffSection_forall_eq_sum_smul (I := I) (F := F) (V := V)
+    (k := ⊤)
   refine ⟨N, K, X, w, fun cov ↦ ⟨fun h a k ↦ h.contMDiff_apply (X a).contMDiff (w k).contMDiff,
     fun h ↦ ⟨fun Z σ hZ hσ ↦ ?_⟩⟩⟩
   obtain ⟨ξ, hξ, hZξ⟩ := hX Z hZ

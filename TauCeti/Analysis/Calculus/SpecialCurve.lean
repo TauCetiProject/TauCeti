@@ -8,10 +8,10 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.Slope
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.UnitInterval
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.LocallyConvex.BalancedCoreHull
+import TauCeti.Analysis.Calculus.BumpFunction.GeometricSequence
+import TauCeti.Topology.Algebra.Module.NullSequence
 
 /-!
 # The special curve lemma
@@ -25,10 +25,12 @@ to `c (i + 1) s`; no norm, completeness or local convexity is needed. The curve 
 
 `c s = x₀ + ∑ⱼ ψⱼ(s) • (x_{φ j} - x₀)`
 
-for smooth bump functions `ψⱼ` with values in `[0, 1]` and disjoint supports shrinking to `0`. At
-every time at most one of them is nonzero, so `c s` is on the segment from `x₀` to a single term of
-the sequence. The statement records this, as it keeps the curve inside every set that is star-shaped
-about `x₀` and contains the sequence, such as a cone of positive definite forms.
+for the smooth bump functions `ψⱼ = TauCeti.geometricBump j`, which have values in `[0, 1]` and
+disjoint supports shrinking to `0`, and a subsequence such that `4^{kj} • (x_{φ j} - x₀) → 0` for
+every `k` (`TauCeti.exists_strictMono_forall_tendsto_smul`). At every time at most one of the bump
+functions is nonzero, so `c s` is on the segment from `x₀` to a single term of the sequence. The
+statement records this, as it keeps the curve inside every set that is star-shaped about `x₀` and
+contains the sequence, such as a cone of positive definite forms.
 
 The lemma reduces continuity to smooth curves. Let `z : Y → X` be a map from any topological space
 that is continuous at `y₀`. A function `f` on `Y` is continuous at `y₀` as soon as `f (yⱼ) → f y₀`
@@ -60,81 +62,6 @@ noncomputable section
 
 namespace TauCeti
 
-/-! ### The bump functions -/
-
-/-- A smooth function on the line, equal to `1` at `0`, supported in `[-3/8, 3/8]`. -/
-private def curveBump : ContDiffBump (0 : ℝ) := ⟨1 / 4, 3 / 8, by norm_num, by norm_num⟩
-
-/-- The `i`-th derivative of the bump function `s ↦ χ (4ʲ s - 1)`, centred at `4⁻ʲ`. -/
-private def bumpDeriv (i j : ℕ) (s : ℝ) : ℝ :=
-  (4 ^ j) ^ i * iteratedDeriv i curveBump (4 ^ j * s - 1)
-
-private theorem hasDerivAt_bumpDeriv (i j : ℕ) (s : ℝ) :
-    HasDerivAt (bumpDeriv i j) (bumpDeriv (i + 1) j s) s := by
-  have h : HasDerivAt (iteratedDeriv i curveBump) (iteratedDeriv (i + 1) curveBump (4 ^ j * s - 1))
-      (4 ^ j * s - 1) := by
-    rw [iteratedDeriv_succ]
-    exact ((curveBump.contDiff (n := ⊤)).differentiable_iteratedDeriv i
-      (by exact_mod_cast WithTop.coe_lt_top i) _).hasDerivAt
-  have h' : HasDerivAt (fun s : ℝ ↦ 4 ^ j * s - 1) (4 ^ j) s := by
-    simpa using ((hasDerivAt_id s).const_mul ((4 : ℝ) ^ j)).sub_const 1
-  refine ((h.comp s h').const_mul (((4 : ℝ) ^ j) ^ i)).congr_deriv ?_
-  rw [bumpDeriv, pow_succ]
-  ring
-
-private theorem bumpDeriv_eq_zero (i : ℕ) {j : ℕ} {s : ℝ} (h : 1 / 2 ≤ |4 ^ j * s - 1|) :
-    bumpDeriv i j s = 0 := by
-  have hz : (curveBump : ℝ → ℝ) =ᶠ[𝓝 (4 ^ j * s - 1)] fun _ ↦ 0 := by
-    refine (isOpen_lt (continuous_const (y := (3 / 8 : ℝ))) continuous_abs).eventually_mem
-      (lt_of_lt_of_le (by norm_num) h) |>.mono fun x hx ↦ curveBump.zero_of_le_dist ?_
-    rw [Real.dist_0_eq_abs]
-    exact le_of_lt hx
-  rw [bumpDeriv, hz.iteratedDeriv_eq, iteratedDeriv_const]
-  simp
-
-private theorem exists_abs_bumpDeriv_le (i : ℕ) :
-    ∃ C, ∀ j s, |bumpDeriv i j s| ≤ (4 ^ j) ^ i * C := by
-  obtain ⟨C, hC⟩ := ((curveBump.contDiff (n := ⊤)).continuous_iteratedFDeriv (m := i)
-    (by exact_mod_cast le_top)).bounded_above_of_compact_support
-      (curveBump.hasCompactSupport.iteratedFDeriv i)
-  refine ⟨C, fun j s ↦ ?_⟩
-  rw [bumpDeriv, abs_mul, abs_of_nonneg (by positivity)]
-  gcongr
-  rw [← Real.norm_eq_abs, ← norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-  exact hC _
-
-/-- On the support of the `j`-th bump function, `s` is comparable to `4⁻ʲ`. -/
-private theorem lt_and_lt_of_abs_lt {j : ℕ} {s : ℝ} (h : |4 ^ j * s - 1| < 1 / 2) :
-    1 / 2 < 4 ^ j * s ∧ 4 ^ j * s < 3 / 2 := by
-  rw [abs_lt] at h
-  constructor <;> linarith
-
-/-- The supports of the bump functions are disjoint. -/
-private theorem eq_of_abs_lt {j k : ℕ} {s : ℝ} (hj : |4 ^ j * s - 1| < 1 / 2)
-    (hk : |4 ^ k * s - 1| < 1 / 2) : j = k := by
-  wlog h : j < k generalizing j k
-  · rcases not_lt.1 h |>.lt_or_eq with h' | h'
-    · exact (this hk hj h').symm
-    · exact h'.symm
-  obtain ⟨hj, -⟩ := lt_and_lt_of_abs_lt hj
-  obtain ⟨-, hk⟩ := lt_and_lt_of_abs_lt hk
-  have hs : 0 < s := by
-    by_contra! hs
-    have : (4 : ℝ) ^ j * s ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hs
-    linarith
-  have : (4 : ℝ) ^ (j + 1) * s ≤ 4 ^ k * s := by gcongr <;> [norm_num; exact h]
-  rw [pow_succ] at this
-  linarith
-
-/-- An index `j` with `s` in the support of the `j`-th bump function, if there is one. -/
-private def bumpIndex (s : ℝ) : ℕ :=
-  open scoped Classical in if h : ∃ j : ℕ, |4 ^ j * s - 1| < 1 / 2 then h.choose else 0
-
-private theorem bumpIndex_eq {j : ℕ} {s : ℝ} (h : |4 ^ j * s - 1| < 1 / 2) : bumpIndex s = j := by
-  have h' : ∃ j : ℕ, |4 ^ j * s - 1| < 1 / 2 := ⟨j, h⟩
-  rw [bumpIndex, dite_eq_left h']
-  exact eq_of_abs_lt h'.choose_spec h
-
 /-! ### The curve -/
 
 variable {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X] [IsTopologicalAddGroup X]
@@ -142,20 +69,16 @@ variable {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X] [IsTop
 
 /-- The `i`-th derivative of the curve `s ↦ ∑ⱼ ψⱼ(s) • zⱼ`. At most one term is nonzero. -/
 private def curveDeriv (z : ℕ → X) (i : ℕ) (s : ℝ) : X :=
-  bumpDeriv i (bumpIndex s) s • z (bumpIndex s)
+  iteratedDeriv i (geometricBump (geometricBumpIndex s)) s • z (geometricBumpIndex s)
 
 omit [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℝ X] in
 /-- If only the first `N` bump functions can be nonzero at `s`, the curve is a finite sum. -/
 private theorem curveDeriv_eq_sum (z : ℕ → X) (i : ℕ) {N : ℕ} {s : ℝ}
     (hs : ∀ j, N ≤ j → 1 / 2 ≤ |4 ^ j * s - 1|) :
-    curveDeriv z i s = ∑ j ∈ Finset.range N, bumpDeriv i j s • z j := by
-  by_cases h : |4 ^ bumpIndex s * s - 1| < 1 / 2
-  · rw [Finset.sum_eq_single_of_mem (bumpIndex s) ?_ fun j _ hj ↦ ?_, curveDeriv]
-    · exact Finset.mem_range.2 (not_le.1 fun hN ↦ (hs _ hN).not_gt h)
-    · rw [bumpDeriv_eq_zero i (not_lt.1 fun h' ↦ hj (bumpIndex_eq h').symm), zero_smul]
-  · rw [curveDeriv, bumpDeriv_eq_zero i (not_lt.1 h), zero_smul]
-    refine (Finset.sum_eq_zero fun j _ ↦ ?_).symm
-    rw [bumpDeriv_eq_zero i (not_lt.1 fun h' ↦ h (by rwa [bumpIndex_eq h'])), zero_smul]
+    curveDeriv z i s = ∑ j ∈ Finset.range N, iteratedDeriv i (geometricBump j) s • z j := by
+  rw [curveDeriv, Finset.sum_eq_single (geometricBumpIndex s) (fun j _ hj ↦ ?_) fun h ↦ ?_]
+  · rw [iteratedDeriv_geometricBump_eq_zero_of_ne i hj, zero_smul]
+  · rw [iteratedDeriv_geometricBump_eq_zero i (hs _ (by simpa using h)), zero_smul]
 
 /-- Near a time `t ≠ 0` only finitely many bump functions are nonzero. -/
 private theorem exists_eventually_forall_le_abs {t : ℝ} (ht : t ≠ 0) :
@@ -176,8 +99,13 @@ private theorem tendsto_slope_curveDeriv_of_ne_zero (z : ℕ → X) (i : ℕ) {t
     Tendsto (slope (curveDeriv z i) t) (𝓝[≠] t) (𝓝 (curveDeriv z (i + 1) t)) := by
   obtain ⟨N, hN⟩ := exists_eventually_forall_le_abs ht
   rw [curveDeriv_eq_sum z (i + 1) hN.self_of_nhds]
+  have hd (j : ℕ) : HasDerivAt (iteratedDeriv i (geometricBump j))
+      (iteratedDeriv (i + 1) (geometricBump j) t) t := by
+    rw [iteratedDeriv_succ]
+    exact ((contDiff_geometricBump j (n := ⊤)).differentiable_iteratedDeriv i
+      (by exact_mod_cast WithTop.coe_lt_top i) t).hasDerivAt
   refine (tendsto_finsetSum (Finset.range N) fun j _ ↦
-    (hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_bumpDeriv i j t)).smul_const (z j)).congr' ?_
+    (hasDerivAt_iff_tendsto_slope.1 (hd j)).smul_const (z j)).congr' ?_
   filter_upwards [hN.filter_mono nhdsWithin_le_nhds] with s hs
   rw [slope_def_module, curveDeriv_eq_sum z i hs, curveDeriv_eq_sum z i hN.self_of_nhds,
     ← Finset.sum_sub_distrib, Finset.smul_sum]
@@ -190,8 +118,8 @@ private theorem tendsto_slope_curveDeriv_zero {z : ℕ → X}
     (hz : ∀ k : ℕ, Tendsto (fun j ↦ ((4 : ℝ) ^ (k * j)) • z j) atTop (𝓝 0)) (i : ℕ) :
     Tendsto (slope (curveDeriv z i) 0) (𝓝[≠] 0) (𝓝 (curveDeriv z (i + 1) 0)) := by
   have h0 (i : ℕ) : curveDeriv z i 0 = 0 := by
-    rw [curveDeriv, bumpDeriv_eq_zero i (by norm_num), zero_smul]
-  obtain ⟨C, hC⟩ := exists_abs_bumpDeriv_le i
+    rw [curveDeriv, iteratedDeriv_geometricBump_eq_zero i (by norm_num), zero_smul]
+  obtain ⟨C, hC⟩ := exists_abs_iteratedDeriv_geometricBump_le i
   rw [h0, (nhds_basis_balanced ℝ X).tendsto_right_iff]
   rintro U ⟨hU, hbal⟩
   obtain ⟨N, hN⟩ := eventually_atTop.1 <|
@@ -201,9 +129,9 @@ private theorem tendsto_slope_curveDeriv_zero {z : ℕ → X}
   filter_upwards [hsmall.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with s hs hs0
   have hs0' : 0 < |s| := abs_pos.2 hs0
   rw [slope_def_module, h0, sub_zero, sub_zero, curveDeriv, id]
-  set j := bumpIndex s
+  set j := geometricBumpIndex s
   by_cases h : |4 ^ j * s - 1| < 1 / 2
-  · obtain ⟨h₁, -⟩ := lt_and_lt_of_abs_lt h
+  · have h₁ : 1 / 2 < (4 : ℝ) ^ j * s := by linarith [(abs_lt.1 h).1]
     have h₁' : 1 / 2 < (4 : ℝ) ^ j * |s| := h₁.trans_le (by gcongr; exact le_abs_self s)
     have hj : N ≤ j := by
       by_contra! hj
@@ -213,10 +141,10 @@ private theorem tendsto_slope_curveDeriv_zero {z : ℕ → X}
     have hinv : |s|⁻¹ ≤ 2 * 4 ^ j := by
       rw [inv_le_iff_one_le_mul₀ hs0']
       linarith
-    have key : |s⁻¹ * bumpDeriv i j s| ≤ |2 * C * 4 ^ ((i + 1) * j)| := by
+    have key : |s⁻¹ * iteratedDeriv i (geometricBump j) s| ≤ |2 * C * 4 ^ ((i + 1) * j)| := by
       refine le_trans ?_ (le_abs_self _)
       rw [abs_mul, abs_inv]
-      calc |s|⁻¹ * |bumpDeriv i j s| ≤ 2 * 4 ^ j * ((4 ^ j) ^ i * C) := by
+      calc |s|⁻¹ * |iteratedDeriv i (geometricBump j) s| ≤ 2 * 4 ^ j * ((4 ^ j) ^ i * C) := by
             gcongr
             exact hC j s
         _ = 2 * C * 4 ^ ((i + 1) * j) := by
@@ -224,26 +152,8 @@ private theorem tendsto_slope_curveDeriv_zero {z : ℕ → X}
             ring
     rw [smul_smul]
     exact hbal.smul_mem_mono (by simpa only [smul_smul] using hN j hj) (by simpa using key)
-  · rw [bumpDeriv_eq_zero i (not_lt.1 h), zero_smul, smul_zero]
+  · rw [iteratedDeriv_geometricBump_eq_zero i (not_lt.1 h), zero_smul, smul_zero]
     exact mem_of_mem_nhds hU
-
-omit [IsTopologicalAddGroup X] in
-/-- A null sequence in a first-countable topological vector space has a subsequence converging to
-`0` faster than all powers of `4⁻ʲ`. -/
-private theorem exists_strictMono_forall_tendsto_smul [FirstCountableTopology X] {z : ℕ → X}
-    (hz : Tendsto z atTop (𝓝 0)) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧
-      ∀ k : ℕ, Tendsto (fun j ↦ ((4 : ℝ) ^ (k * j)) • z (φ j)) atTop (𝓝 0) := by
-  obtain ⟨U, hU, hbasis⟩ := (nhds_basis_balanced ℝ X).exists_antitone_subbasis
-  obtain ⟨φ, hφ, hφU⟩ := extraction_forall_of_eventually (P := fun j m ↦
-      ((4 : ℝ) ^ (j * j)) • z m ∈ U j) fun j ↦
-    (hz.const_smul ((4 : ℝ) ^ (j * j))).eventually_mem (by simpa using (hU j).1)
-  refine ⟨φ, hφ, fun k ↦ hbasis.tendsto_right_iff.2 fun m _ ↦ ?_⟩
-  filter_upwards [eventually_ge_atTop k, eventually_ge_atTop m] with j hk hm
-  refine hbasis.antitone hm ((hU j).2.smul_mem_mono (hφU j) ?_)
-  simp only [norm_pow]
-  gcongr
-  norm_num
 
 /-- **The special curve lemma.** In a first-countable real topological vector space, let
 `xₙ → x₀`. There are a subsequence `x_{φ j}`, times `τⱼ → 0` and a curve `c 0 : ℝ → X`,
@@ -260,18 +170,14 @@ theorem exists_curve_of_tendsto [FirstCountableTopology X] {x : ℕ → X} {x₀
       (∀ s, c 0 s = AffineMap.lineMap x₀ (x (k s)) (θ s : ℝ)) ∧
       ∀ i s, Tendsto (slope (c i) s) (𝓝[≠] s) (𝓝 (c (i + 1) s)) := by
   obtain ⟨φ, hφ, hfast⟩ := exists_strictMono_forall_tendsto_smul
-    (z := fun j ↦ x j - x₀) (by simpa using hx.sub_const x₀)
+    (fun k j ↦ (4 : ℝ) ^ (k * j)) (z := fun j ↦ x j - x₀) (by simpa using hx.sub_const x₀)
   set z : ℕ → X := fun j ↦ x (φ j) - x₀
-  have hτ (j : ℕ) : (4 : ℝ) ^ j * (4 ^ j)⁻¹ - 1 = 0 := by field_simp; simp
-  have hτk (j : ℕ) : bumpIndex ((4 : ℝ) ^ j)⁻¹ = j := bumpIndex_eq (by rw [hτ]; norm_num)
-  have hθ (s : ℝ) : bumpDeriv 0 (bumpIndex s) s ∈ I := by
-    simpa [bumpDeriv] using ⟨curveBump.nonneg, curveBump.le_one⟩
-  refine ⟨φ, fun j ↦ (4 ^ j)⁻¹, φ ∘ bumpIndex, fun s ↦ ⟨_, hθ s⟩,
+  refine ⟨φ, fun j ↦ (4 ^ j)⁻¹, φ ∘ geometricBumpIndex,
+    fun s ↦ ⟨_, geometricBump_nonneg (geometricBumpIndex s) s, geometricBump_le_one _ s⟩,
     fun i s ↦ (if i = 0 then x₀ else 0) + curveDeriv z i s, hφ,
     (tendsto_pow_atTop_atTop_of_one_lt (by norm_num)).inv_tendsto_atTop,
-    Subtype.ext (bumpDeriv_eq_zero 0 (by norm_num)), fun j ↦ ⟨by simp [hτk], Subtype.ext ?_⟩,
+    Subtype.ext (geometricBump_zero _), fun j ↦ ⟨by simp, Subtype.ext (by simp)⟩,
     fun s ↦ ?_, fun i s ↦ ?_⟩
-  · simpa [hτk, bumpDeriv, hτ] using curveBump.one_of_mem_closedBall (by simp [curveBump])
   · simp [curveDeriv, z, AffineMap.lineMap_apply_module', add_comm]
   · have h : Tendsto (slope (curveDeriv z i) s) (𝓝[≠] s) (𝓝 (curveDeriv z (i + 1) s)) := by
       rcases eq_or_ne s 0 with rfl | hs
