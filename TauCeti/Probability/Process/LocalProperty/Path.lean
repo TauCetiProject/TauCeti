@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.StochasticInterval
@@ -25,7 +26,9 @@ property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdl
 continuity are such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
 `MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`).
 The strongly predictable processes with càdlàg paths also form a stable class
-(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`).
+(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`), and so do the processes whose
+jumps are almost surely bounded by a given random variable
+(`MeasureTheory.Filtration.isStable_ae_norm_jump_le`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`). Consequently a property of paths which
@@ -224,6 +227,19 @@ theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, Continuous (X · ω) :=
   isStable_forall_path continuous_const fun _ _ _ hf ↦
     hf.comp (continuous_id.min continuous_const)
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- The processes whose jumps are almost surely bounded in norm by a random variable `ξ` form a
+stable class. The jump at a time `t` is measured from the value at the immediate predecessor of `t`
+if there is one, and from the left limit otherwise; no measurability of `ξ` is needed. -/
+theorem isStable_ae_norm_jump_le {E : Type*} [NormedAddCommGroup E] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) (ξ : Ω → ℝ) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ ξ ω :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun ω hω t ↦ by
+    rw [stopIndicator_sub_leftLimProcess]
+    split_ifs
+    · exact hω t
+    · exact norm_zero.trans_le ((norm_nonneg _).trans (hω t))
 
 /-- The strongly predictable processes whose every path is càdlàg form a stable class. -/
 theorem isStable_isStronglyPredictable_isCadlag (𝓕 : Filtration ι mΩ) :

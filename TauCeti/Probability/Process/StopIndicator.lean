@@ -50,7 +50,8 @@ constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is ever
 (`MeasureTheory.eVariationOn_stopIndicator`) and its bound by that of the paths of `X`
 (`MeasureTheory.eVariationOn_stopIndicator_le`), the bound of their total variation by the
 variations of the paths of `X` up to the times `t ≤ τ`
-(`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`), stopping twice
+(`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`), the difference `X^τ - 1_{τ > ⊥} X^τ`
+(`MeasureTheory.stoppedProcess_eq_stopIndicator_add`), stopping twice
 (`MeasureTheory.stopIndicator_stopIndicator`,
 `MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
@@ -79,6 +80,9 @@ Rémy Degenne, the statement of `IsStable.stopIndicator_of_le` follows
 the statements of `Locally.map` and `Locally.map₂` follow
 `BrownianMotion/SquareIntegrable/DoobMeyerLocalUnique.lean` by Rémy Degenne, at the same commit of
 brownian-motion.
+
+The statement of `stoppedProcess_eq_stopIndicator_add` follows
+`BrownianMotion/SquareIntegrable/Stopping.lean` by Rémy Degenne, at the same commit.
 
 `eVariationOn_stopIndicator_le` is adapted from `BrownianMotion/FiniteVariation/Process.lean` by
 Rémy Degenne, at the same commit, Apache 2.0, Copyright (c) 2026 Rémy Degenne.
@@ -272,6 +276,14 @@ theorem stopIndicator_const_bot (X : ι → Ω → E) : stopIndicator (fun _ ↦
   ext t ω
   exact stopIndicator_apply_of_eq_bot rfl
 
+/-- Let `T > ⊥` be a deterministic time, possibly infinite, such that cutting the times off at `T`
+is cutting them off at `w`. Then stopping at `T` is freezing the process at the time `w`. -/
+theorem stopIndicator_const_of_min_eq {T : WithTop ι} {w : ι} (hT : ⊥ < T)
+    (hw : ∀ t : ι, min (t : WithTop ι) T = (min w t : ι)) (X : ι → Ω → E) :
+    stopIndicator (fun _ ↦ T) X = fun t ↦ X (min w t) := by
+  ext t ω
+  rw [stopIndicator_apply, ite_eq_left hT, hw t, WithTop.untopA, WithTop.untopD_coe]
+
 /-- Stopping at `τ` after stopping at `σ` is stopping at `σ ⊓ τ`. -/
 @[simp]
 theorem stopIndicator_stopIndicator (σ τ : Ω → WithTop ι) (X : ι → Ω → E) :
@@ -343,6 +355,16 @@ end Zero
 theorem stopIndicator_add [AddZeroClass E] (τ : Ω → WithTop ι) (X Y : ι → Ω → E) :
     stopIndicator τ (X + Y) = stopIndicator τ X + stopIndicator τ Y :=
   stopIndicator_comp₂ τ X Y (· + ·) (add_zero 0)
+
+/-- The stopped process `X^τ` is the sum of `1_{τ > ⊥} X^τ` and of the process constant in time
+equal to `1_{τ = ⊥} X ⊥`. -/
+theorem stoppedProcess_eq_stopIndicator_add [AddZeroClass E] (X : ι → Ω → E)
+    (τ : Ω → WithTop ι) :
+    stoppedProcess X τ = stopIndicator τ X + fun _ ↦ {ω | τ ω = ⊥}.indicator (X ⊥) := by
+  ext t ω
+  by_cases h : τ ω = ⊥
+  · simp [stopIndicator_apply_of_eq_bot h, stoppedProcess, h, ← WithTop.coe_bot]
+  · simp [stopIndicator_eq_indicator, h, bot_lt_iff_ne_bot.2 h]
 
 /-- `stopIndicator τ` commutes with negation. -/
 @[simp]
