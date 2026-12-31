@@ -587,8 +587,8 @@ theorem totalDimension_sq (k : ℕ) : totalDimension k ^ 2 = ∑ a, dimension k 
   have h := Matrix.ofReal_sum_norm_sq_eq_of_mul_conjTranspose_eq_smul_one
     (unnormalizedS_mul_conjTranspose k) 0
   simp only [unnormalizedS_zero_apply, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-    ← Complex.ofReal_pow] at h
-  exact (RCLike.ofReal_injective h).symm
+    ← Complex.ofReal_pow, RCLike.ofReal_eq_complex_ofReal] at h
+  exact (Complex.ofReal_injective h).symm
 
 /-- The columns of the unnormalized `S`-matrix diagonalize the type-A1 fusion rule:
 `S a z * S b z = S 0 z * ∑ c, N a b c * S c z`. -/
