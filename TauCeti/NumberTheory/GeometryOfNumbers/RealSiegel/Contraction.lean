@@ -66,6 +66,15 @@ private theorem exists_isCompact_diagonal_mul (n : ℕ) (u : ℝ) (ht : 0 < t) :
   · rw [div_eq_inv_mul]
     exact inv_mul_le_max_inv_pow_of_forall_covBy ht hat hij
 
+/-- Positive numbers with product `1` are not all greater than `1`, and not all less than `1`. -/
+private theorem exists_le_one_and_exists_one_le [Nonempty (Fin n)] {a : Fin n → ℝ}
+    (ha : ∀ i, 0 < a i) (hprod : ∏ i, a i = 1) : (∃ i, a i ≤ 1) ∧ ∃ i, 1 ≤ a i := by
+  have h : ∑ i, Real.log (a i) = ∑ _i : Fin n, 0 := by
+    rw [← Real.log_prod fun i _ ↦ (ha i).ne', hprod, Real.log_one, Finset.sum_const_zero]
+  obtain ⟨i, -, hi⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty h.le
+  obtain ⟨j, -, hj⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty h.ge
+  exact ⟨⟨i, (Real.log_nonpos_iff (ha i).le).1 hi⟩, j, (Real.log_nonneg_iff (ha j)).1 hj⟩
+
 /-- Positive numbers `a i` with product `1` and with `a j / a i ≤ M` for `i ≤ j` are bounded above
 and below in terms of the largest quotient `a i / a j` of consecutive ones. -/
 private theorem exists_covBy_forall_le [Nontrivial (Fin n)] {a : Fin n → ℝ} {M : ℝ}
@@ -92,21 +101,12 @@ private theorem exists_covBy_forall_le [Nontrivial (Fin n)] {a : Fin n → ℝ} 
         exact (hmax ⟨(i', j'), hij'⟩).trans
           (le_mul_of_one_le_left (div_pos (ha i) (ha j)).le hM1)
     · exact (hM m l h).trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hQ1))
+  obtain ⟨⟨m₁, h₁⟩, m₂, h₂⟩ := exists_le_one_and_exists_one_le ha hprod
   refine ⟨i, j, hij, fun l ↦ ⟨?_, ?_⟩⟩
-  · obtain ⟨m, hm⟩ : ∃ m, a m ≤ 1 := by
-      by_contra! h
-      refine hprod.not_gt ?_
-      simpa using Finset.prod_lt_prod₀ (s := Finset.univ) (f := fun _ ↦ (1 : ℝ)) (g := a)
-        (fun _ _ ↦ one_pos) (fun i _ ↦ (h i).le) ⟨x, Finset.mem_univ x, h x⟩
-    exact (le_div_self (ha l).le (ha m) hm).trans (key l m)
-  · obtain ⟨m, hm⟩ : ∃ m, 1 ≤ a m := by
-      by_contra! h
-      refine hprod.not_lt ?_
-      simpa using Finset.prod_lt_prod₀ (s := Finset.univ) (f := a) (g := fun _ ↦ (1 : ℝ))
-        (fun i _ ↦ ha i) (fun i _ ↦ (h i).le) ⟨x, Finset.mem_univ x, h x⟩
-    refine le_trans ?_ (key m l)
+  · exact (le_div_self (ha l).le (ha m₁) h₁).trans (key l m₁)
+  · refine le_trans ?_ (key m₂ l)
     rw [inv_eq_one_div]
-    exact div_le_div_of_nonneg_right hm (ha l).le
+    exact div_le_div_of_nonneg_right h₂ (ha l).le
 
 /-- The norms of `a w` and its inverse, for a diagonal matrix `a` with bounded entries. -/
 private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin n) ℝ} {A c₁ c₂ : ℝ}
@@ -170,8 +170,8 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
             (∀ l m, ¬(l < j ∧ j ≤ m) → Z l m = 0) →
               ∃ Y ∈ B, (↑x⁻¹ : Matrix (Fin n) (Fin n) ℝ) * Z * x = r • Y := by
   obtain ⟨W, M, hW, h⟩ := exists_isCompact_diagonal_mul n u ht
-  have hB₀ := isCompact_univ_pi fun _ : Fin n ↦ isCompact_univ_pi fun _ : Fin n ↦
-    isCompact_Icc (a := -(L * M ^ 2)) (b := L * M ^ 2)
+  have hB₀ : IsCompact ((Icc (-(L * M ^ 2)) (L * M ^ 2)).matrix :
+      Set (Matrix (Fin n) (Fin n) ℝ)) := isCompact_Icc.matrix
   obtain ⟨c₁, hc₁⟩ := hW.exists_bound_of_continuousOn Units.continuous_val.continuousOn
   obtain ⟨c₂, hc₂⟩ := hW.exists_bound_of_continuousOn
     (f := fun w : GL (Fin n) ℝ ↦ (↑w⁻¹ : Matrix (Fin n) (Fin n) ℝ))
@@ -203,7 +203,7 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
           rw [hAr]
           ring
   · obtain ⟨Y, hY, hYZ⟩ := exists_inv_diagonal_mul_mul_diagonal_eq ha hM hij hZ hZ0
-    refine ⟨_, ⟨(w, Y), ⟨hw, fun l _ m _ ↦ abs_le.1 (hY l m)⟩, rfl⟩, ?_⟩
+    refine ⟨_, ⟨(w, Y), ⟨hw, mem_matrix.2 fun l m ↦ abs_le.1 (hY l m)⟩, rfl⟩, ?_⟩
     rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul,
       coe_inv_of_coe_eq_diagonal (GeneralLinearGroup.coe_diagonal_apply a),
       GeneralLinearGroup.coe_diagonal_apply, ← smul_mul_assoc, ← mul_smul_comm, ← hYZ]

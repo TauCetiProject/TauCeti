@@ -66,13 +66,6 @@ variable {n : ℕ} {t : ℝ}
 
 /-! ### Contraction and rapid decay on Siegel domains -/
 
-private theorem sub_one_apply_eq_zero {R : Type*} [CommRing R] {j : Fin n} {g : GL (Fin n) R}
-    (hg : g ∈ unitriangularSubgroup (fun l ↦ decide (¬ l < j)) R) {l m : Fin n}
-    (hlm : ¬(l < j ∧ j ≤ m)) : ((g : Matrix (Fin n) (Fin n) R) - 1) l m = 0 := by
-  rw [Matrix.sub_apply, sub_eq_zero]
-  refine blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hg) l m ?_
-  by_cases hl : l < j <;> by_cases hm : m < j <;> simp_all
-
 attribute [local instance] Matrix.l2OpNormedAlgebraReal normedAlgebraRatOfReal
 
 /-- If the height `H` on the real component `y` is at most a constant times a power of
@@ -117,22 +110,12 @@ private theorem exists_forall_mul_rpow_le (hn : 0 < n)
 square zero. The Lie algebra of the unit group `GLₙ(ℝ)` is by definition the algebra of matrices,
 and the matrix `X` is used as an element of it, as in `mulInvariantExp_eq_expUnit`. -/
 private theorem mul_eq_mul_mulInvariantExp {j : Fin n} {v y : GL (Fin n) ℝ}
-    (hv : v ∈ unitriangularSubgroup (fun l ↦ decide (¬ l < j)) ℝ) {X : Matrix (Fin n) (Fin n) ℝ}
+    (hv : ((v : Matrix (Fin n) (Fin n) ℝ) - 1).StrictBlockTriangular fun l ↦ decide (¬ l < j))
+    {X : Matrix (Fin n) (Fin n) ℝ}
     (hX : (↑y⁻¹ : Matrix (Fin n) (Fin n) ℝ) * ((v : Matrix (Fin n) (Fin n) ℝ) - 1) * y = X) :
     v * y = y * mulInvariantExp (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)) (G := GL (Fin n) ℝ) X := by
-  have hZ : ((v : Matrix (Fin n) (Fin n) ℝ) - 1) * ((v : Matrix (Fin n) (Fin n) ℝ) - 1) = 0 := by
-    ext l m
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun p _ ↦ ?_
-    by_cases hp : p < j
-    · rw [sub_one_apply_eq_zero hv fun h ↦ h.2.not_gt hp, zero_mul]
-    · rw [sub_one_apply_eq_zero hv fun h ↦ hp h.1, mul_zero]
   have hsq : X ^ 2 = 0 := by
-    rw [← hX, sq]
-    calc _ = (↑y⁻¹ : Matrix (Fin n) (Fin n) ℝ) * (((v : Matrix (Fin n) (Fin n) ℝ) - 1) *
-          (y * ↑y⁻¹) * ((v : Matrix (Fin n) (Fin n) ℝ) - 1)) * y := by
-          simp only [Matrix.mul_assoc]
-      _ = 0 := by rw [Units.mul_inv, Matrix.mul_one, hZ, Matrix.mul_zero, Matrix.zero_mul]
+    rw [← hX, Units.conj_pow', sq, hv.mul_eq_zero hv, Matrix.mul_zero, Matrix.zero_mul]
   refine Eq.trans (Units.ext ?_) (congrArg (y * ·) (mulInvariantExp_eq_expUnit X).symm)
   rw [Units.val_mul, Units.val_mul, expUnit_coe, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq,
     ← hX]
@@ -173,17 +156,22 @@ theorem exists_forall_isContractedAt_unipotentSubgroup [Nontrivial (Fin n)]
   refine ⟨⟨j, hij.lt.not_isMin⟩, isContractedAt_iff.2 fun g hg ↦ ?_⟩
   obtain ⟨γ, hγ, hγJ, -, hγL⟩ := hL j g hg κ hκ
   have hγg := mem_unipotentSubgroup_iff.1 ((unipotentSubgroup j).mul_mem hγ.2 hg)
+  have hstrict : (((γ * g).1 : Matrix (Fin n) (Fin n) ℝ) - 1).StrictBlockTriangular
+      fun l ↦ decide (¬ l < j) := by
+    simpa using mem_strictBlockTriangularSubmodule.1
+      (unitriangularHomeomorph ℝ _ ⟨(γ * g).1, hγg.1⟩).property
   obtain ⟨Y, hY, hYZ⟩ := hZ (((γ * g).1 : Matrix (Fin n) (Fin n) ℝ) - 1) (fun l m ↦ by
       rw [Matrix.sub_apply]
       refine (abs_sub _ _).trans (add_le_add (hγL l m) ?_)
       rw [Matrix.one_apply]
-      split_ifs <;> simp) fun l m hlm ↦ sub_one_apply_eq_zero hγg.1 hlm
+      split_ifs <;> simp) fun l m hlm ↦ hstrict <| by
+        by_cases hl : l < j <;> by_cases hm : m < j <;> simp_all
   have hYr : H (y, κ) ^ (-ε) • ((r * H (y, κ) ^ ε) • Y) = r • Y := by
     rw [smul_smul, mul_left_comm, ← Real.rpow_add (H.pos _), neg_add_cancel, Real.rpow_zero,
       mul_one]
   exact ⟨γ, hγ, H (y, κ) ^ (-ε) • ((r * H (y, κ) ^ ε) • Y), smul_mem_smul_set ⟨(_, Y),
     ⟨⟨mul_nonneg hr.le (Real.rpow_nonneg (H.nonneg _) _), hc₁ y κ hκ r hr hrc⟩, hY⟩, rfl⟩,
-      κ⁻¹ * (γ * g).2 * κ, hγJ, Prod.ext (mul_eq_mul_mulInvariantExp hγg.1 (hYZ.trans hYr.symm))
+      κ⁻¹ * (γ * g).2 * κ, hγJ, Prod.ext (mul_eq_mul_mulInvariantExp hstrict (hYZ.trans hYr.symm))
         (by simp [mul_assoc])⟩
 
 /-- **Cusp forms on `GLₙ` are rapidly decreasing on Siegel domains**, together with all their

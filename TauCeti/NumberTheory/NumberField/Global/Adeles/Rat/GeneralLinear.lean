@@ -200,14 +200,13 @@ instance discreteTopology_rationalSubgroup : DiscreteTopology (rationalSubgroup 
   have h : (GeneralLinearGroup.prodEquiv (Fin n) ℝ 𝔸f).symm
       (GeneralLinearGroup.map (Rat.castHom ℝ) γ, GeneralLinearGroup.map (algebraMap ℚ 𝔸f) γ) =
         GeneralLinearGroup.map ((Rat.castHom ℝ).prod (algebraMap ℚ 𝔸f)) γ := by
-    rw [MulEquiv.symm_apply_eq, GeneralLinearGroup.prodEquiv_apply,
-      ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp_apply,
-      ← GeneralLinearGroup.map_comp, ← GeneralLinearGroup.map_comp, RingHom.fst_comp_prod,
-      RingHom.snd_comp_prod]
+    ext <;> simp
   refine ⟨γ, ?_⟩
+  rw [MonoidHom.prod_apply, Function.comp_apply, h]
   -- there is at most one ring homomorphism from `ℚ` to a given ring
-  rw [MonoidHom.prod_apply, Function.comp_apply, h, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp, Subsingleton.elim (e.comp _) (algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ))]
+  have hℚ : e.comp ((Rat.castHom ℝ).prod (algebraMap ℚ 𝔸f)) = algebraMap ℚ (AdeleRing (𝓞 ℚ) ℚ) :=
+    Subsingleton.elim _ _
+  rw [← hℚ, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
 
 /-- The rational points of a standard unipotent radical are cocompact. -/
 instance compactSpace_quotient_unipotentSubgroup (j : Fin n) :
@@ -216,14 +215,15 @@ instance compactSpace_quotient_unipotentSubgroup (j : Fin n) :
   have hK := (GeneralLinearGroup.isCompact_setOf_abs_apply_le_and_le_abs_det (ι := Fin n) L
     one_pos).prod (isCompact_range_integralGL (R := ℤ) ℚ (Fin n))
   have hC := (isClosed_unipotentSubgroup j).isClosedEmbedding_subtypeVal.isCompact_preimage hK
-  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hC.inv (eq_univ_of_forall fun g ↦ ?_)
-  obtain ⟨γ, hγ, -, h2, h1⟩ := hL j g⁻¹ (inv_mem g.property) 1 (one_mem _)
-  refine ⟨g * ⟨γ, hγ.2⟩⁻¹, ?_, ⟨γ, hγ.2⟩, hγ.1, by simp⟩
-  rw [Set.mem_inv, _root_.mul_inv_rev, inv_inv]
-  refine ⟨⟨h1, ?_⟩, h2⟩
-  have hmem := (unipotentSubgroup j).mul_mem hγ.2 ((unipotentSubgroup j).inv_mem g.property)
-  have hdet := ((mem_unitriangularSubgroup _).1 (mem_unipotentSubgroup_iff.1 hmem).1).det_eq_one
-  exact (abs_one.symm.trans (congrArg abs hdet.symm)).le
+  refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hC
+    (eq_univ_of_forall fun g ↦ ?_)
+  obtain ⟨γ, hγ, -, h2, h1⟩ := hL j g g.property 1 (one_mem _)
+  let δ : unipotentSubgroup j := ⟨γ, hγ.2⟩
+  have hδ : δ ∈ (rationalSubgroup n).subgroupOf (unipotentSubgroup j) := hγ.1
+  have hdet := ((mem_unitriangularSubgroup _).1
+    (mem_unipotentSubgroup_iff.1 (δ * g).property).1).det_eq_one
+  exact mem_mul.2 ⟨δ⁻¹, inv_mem hδ, δ * g,
+    ⟨⟨h1, (abs_one.symm.trans (congrArg abs hdet.symm)).le⟩, h2⟩, inv_mul_cancel_left δ g⟩
 
 end AdelicGL
 
