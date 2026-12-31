@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # Graded base change of symmetric algebras
@@ -47,6 +47,8 @@ of `S ⊗[R] M`. So polynomial functions, the elements of `Sym(M*)`, commute wit
   of homogeneous degree in both directions.
 * `TauCeti.SymmetricAlgebra.scalarTensorGradedAlgHom_gradedZeroRingHom_comp_algebraMap` and
   its inverse counterpart: the degree-zero comparisons preserve scalars.
+* `SymmetricAlgebra.coe_baseChangeHom_eq_mapₛₗ`: the extension of scalars `Sym M → Sym (S ⊗ M)` is
+  the map induced by the semilinear map `m ↦ 1 ⊗ m`.
 * `SymmetricAlgebra.dualBaseChangeEquiv`: polynomial functions on a finite projective module
   commute with scalar extension.
 * `SymmetricAlgebra.lift_eval_dualBaseChangeEquiv_tmul`: the values of an extended polynomial
@@ -232,6 +234,13 @@ variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
 @[simp]
 theorem scalarTensorGradedAlgHomSymm_apply (x : SymmetricAlgebra S (S ⊗[R] M)) :
     scalarTensorGradedAlgHomSymm x = (scalarTensorBialgEquiv (k := R) (K := S)).symm x := (rfl)
+
+/-- The extension of scalars is the ring homomorphism induced by the semilinear map
+`m ↦ 1 ⊗ m`. -/
+theorem coe_baseChangeHom_eq_mapₛₗ {f : M →ₛₗ[algebraMap R S] S ⊗[R] M}
+    (hf : ∀ m, f m = 1 ⊗ₜ m) :
+    (baseChangeHom R M S : SymmetricAlgebra R M →+* SymmetricAlgebra S (S ⊗[R] M)) = mapₛₗ f := by
+  ext x <;> simp [hf, IsScalarTower.algebraMap_apply R S (SymmetricAlgebra S (S ⊗[R] M))]
 
 end SymmetricAlgebra
 

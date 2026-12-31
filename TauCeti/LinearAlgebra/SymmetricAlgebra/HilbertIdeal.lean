@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
+import TauCeti.RingTheory.GeometricPoints
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -40,6 +42,12 @@ is a homogeneous ideal: the zero fibre is a cone.
 
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_iff`: an ideal contains `A₊ · Sym M` exactly when it
   contains every element of `A` vanishing at the origin.
+* `Subalgebra.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal`: an element of `A` is
+  congruent to its value at the origin modulo `A₊ · Sym M`.
+* `Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff`: a point lies on the zero fibre exactly when
+  every element of `A` takes the same value at it as at the origin.
+* `Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed`: a point with values in a
+  reduced algebra lies on the zero fibre exactly when all its geometric points do.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_eq_map_under`: `A₊ · Sym M` is the extension of the
   contraction `A₊` of the irrelevant ideal to `A`.
 * `Subalgebra.symmetricAlgebraHilbertIdeal_le_irrelevant`: `A₊ · Sym M` lies in the irrelevant
@@ -70,6 +78,8 @@ public section
 open TauCeti.SymmetricAlgebra
 
 namespace Subalgebra
+
+universe w
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
@@ -232,5 +242,46 @@ theorem isHomogeneous_symmetricAlgebraHilbertIdeal
     A.symmetricAlgebraHilbertIdeal.IsHomogeneous (homogeneousSubmodule R M) := by
   rw [symmetricAlgebraHilbertIdeal_eq_span hA]
   exact Ideal.homogeneous_span _ _ fun _ ⟨_, n, _, hpn⟩ ↦ ⟨n, hpn⟩
+
+/-- An element of `A` is congruent to its value at the origin modulo `A₊ · Sym M`. -/
+theorem sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal {R M : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] {A : Subalgebra R (SymmetricAlgebra R M)}
+    {p : SymmetricAlgebra R M} (hp : p ∈ A) :
+    p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p) ∈ A.symmetricAlgebraHilbertIdeal :=
+  mem_symmetricAlgebraHilbertIdeal_of_mem (sub_mem hp (A.algebraMap_mem _)) (by simp)
+
+/-- **The points of the zero fibre.** Over a commutative ring, an algebra map `f` out of `Sym M`
+kills `A₊ · Sym M` exactly when it agrees on `A` with evaluation at the origin. So the zero fibre
+consists of the points with the same image in `Spec A` as the origin. -/
+theorem symmetricAlgebraHilbertIdeal_le_ker_iff {R M B : Type*} [CommRing R] [AddCommMonoid M]
+    [Module R M] [Semiring B] [Algebra R B] {A : Subalgebra R (SymmetricAlgebra R M)}
+    {f : SymmetricAlgebra R M →ₐ[R] B} :
+    A.symmetricAlgebraHilbertIdeal ≤ RingHom.ker (f : SymmetricAlgebra R M →+* B) ↔
+      ∀ p ∈ A, f p = algebraMap R B (SymmetricAlgebra.algebraMapInv p) := by
+  refine ⟨fun h p hp ↦ ?_, fun h ↦ symmetricAlgebraHilbertIdeal_le_iff.2 fun p hp hp₀ ↦ by
+    simp [RingHom.mem_ker, h p hp, hp₀]⟩
+  have h₀ := h (sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal hp)
+  rw [RingHom.mem_ker, RingHom.coe_coe] at h₀
+  -- `B` is only a semiring, so `f` is applied to a sum and not to a difference.
+  calc f p = f (p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p)) +
+        f (algebraMap R _ (SymmetricAlgebra.algebraMapInv p)) := by rw [← map_add, sub_add_cancel]
+    _ = algebraMap R B (SymmetricAlgebra.algebraMapInv p) := by rw [h₀, zero_add, f.commutes]
+
+/-- **Testing on geometric points.** Let `B` be a reduced algebra. A point `f` of `Spec (Sym M)`
+with values in `B` lies on the zero fibre exactly when its image under every homomorphism from `B`
+to an algebraically closed field does. -/
+theorem symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed {R M : Type*} {B : Type w}
+    [CommRing R] [AddCommMonoid M] [Module R M] [CommRing B] [IsReduced B] [Algebra R B]
+    {A : Subalgebra R (SymmetricAlgebra R M)} {f : SymmetricAlgebra R M →ₐ[R] B} :
+    A.symmetricAlgebraHilbertIdeal ≤ RingHom.ker (f : SymmetricAlgebra R M →+* B) ↔
+      ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra R K] (g : B →ₐ[R] K),
+        A.symmetricAlgebraHilbertIdeal ≤
+          RingHom.ker (g.comp f : SymmetricAlgebra R M →+* K) := by
+  simp only [symmetricAlgebraHilbertIdeal_le_ker_iff]
+  refine ⟨fun h K _ _ _ g p hp ↦ by simp [h p hp], fun h p hp ↦ ?_⟩
+  have hf : f.comp A.val = ((Algebra.ofId R B).comp SymmetricAlgebra.algebraMapInv).comp A.val :=
+    AlgHom.ext_of_forall_isAlgClosed fun K _ _ _ g ↦ AlgHom.ext fun q ↦ by
+      simpa [Algebra.ofId_apply] using h K g q q.property
+  simpa [Algebra.ofId_apply] using AlgHom.congr_fun hf ⟨p, hp⟩
 
 end Subalgebra
