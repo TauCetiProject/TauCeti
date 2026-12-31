@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.CategoryTheory.Sites.CommRingCat
 
+import TauCeti.Algebra.Category.Grp.IsSheafFor
+
 /-!
 # The sheaf of semilinear maps into a sheaf of rings
 
@@ -31,13 +33,13 @@ open CategoryTheory Limits Opposite
 
 namespace TauCeti
 
-universe u w
+universe u v₁ u₁ w
 
 noncomputable section
 
 namespace SheafOfModules
 
-variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {B : Sheaf J CommRingCat.{u}}
   {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* B.obj.obj (op T))
   (M : Type u) [AddCommMonoid M] [Module L M]
@@ -66,12 +68,11 @@ private def semilinearMapPresheaf : PresheafOfModules.{u} (ringCatSheaf B).obj w
 
 private theorem isSheaf_semilinearMapPresheaf :
     Presheaf.IsSheaf J (semilinearMapPresheaf hT c M).presheaf := by
-  rw [Presheaf.isSheaf_iff_isSheaf_forget J _ (CategoryTheory.forget AddCommGrpCat.{u}),
-    isSheaf_iff_isSheaf_of_type]
   have hB := (isSheaf_iff_isSheaf_of_type _ _).mp
-    ((Presheaf.isSheaf_iff_isSheaf_forget J _ (CategoryTheory.forget CommRingCat.{u})).mp
-      B.property)
-  intro U S hS x hx
+    (Presheaf.isSheaf_comp_of_isSheaf J _ (CategoryTheory.forget CommRingCat.{u}) B.property)
+  -- it suffices to glue elements of the sections
+  refine fun E U S hS ↦ (Presieve.isSheafFor_comp_forget_addCommGrpCat_iff _ _).mp ?_ (op E)
+  intro x hx
   -- the sections and restriction maps of the presheaf are, by definition, semilinear maps to the
   -- sections of `B` and composition with the restriction maps of `B`
   let x' (V : C) (f : V ⟶ U) (hf : S f) : M →ₛₗ[coefficientHom hT c (op V)] B.obj.obj (op V) :=

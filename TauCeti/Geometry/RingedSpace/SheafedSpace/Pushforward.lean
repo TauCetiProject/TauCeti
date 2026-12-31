@@ -161,9 +161,8 @@ theorem pushforwardSheafRestrict_coefficientHom {L : Type*} [Semiring L]
       coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a := by
   refine Eq.trans ?_
     (coefficientHom_apply (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a).symm
-  rw [coefficientHom_apply]
-  exact (map_pushforwardSheafRestrict le_top hVU (isTerminalTop.from U) (𝟙 V) (c a)).symm.trans
-    congr($(X.presheaf.map_id _) _)
+  rw [pushforwardSheafRestrict_apply, coefficientHom_apply, pushforwardSheaf_obj_map]
+  exact congr($(X.presheaf.map_comp_map_eq _ _ _) (c a))
 
 end Ring
 

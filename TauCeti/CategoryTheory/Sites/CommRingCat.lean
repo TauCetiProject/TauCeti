@@ -63,6 +63,13 @@ theorem coefficientHom_apply (U : Cᵒᵖ) (a : L) :
     coefficientHom hT c U a = B.obj.map (hT.from U.unop).op (c a) :=
   (rfl)
 
+/-- Over the terminal object, the coefficients are given by `c`. -/
+@[simp]
+theorem coefficientHom_self : coefficientHom hT c (op T) = c := by
+  ext a
+  rw [coefficientHom_apply, hT.hom_ext (hT.from _) (𝟙 T), op_id, B.obj.map_id,
+    CommRingCat.id_apply]
+
 /-- The coefficients are compatible with restriction. -/
 @[simp]
 theorem map_coefficientHom {U V : Cᵒᵖ} (f : U ⟶ V) (a : L) :

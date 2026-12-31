@@ -113,8 +113,8 @@ def equivariantHomSheafRestrict (hVU : V ≤ (Opens.map q.hom.base).obj U) :
     { toFun m := pushforwardSheafRestrict q hVU (equivariantHomSheaf.coe.{v} g m)
       map_add' := by simp
       map_smul' a m := by simp }
-  map_add' g g' := LinearMap.ext fun m ↦ by simp [equivariantHomSheaf.coe_add.{v}]
-  map_smul' r g := LinearMap.ext fun m ↦ by simp [equivariantHomSheaf.coe_smul.{v}]
+  map_add' g g' := LinearMap.ext fun m ↦ by simp [equivariantHomSheaf.coe_add.{v, v, v}]
+  map_smul' r g := LinearMap.ext fun m ↦ by simp [equivariantHomSheaf.coe_smul.{v, v, v}]
 
 variable {c}
 
@@ -171,10 +171,10 @@ private theorem existsUnique_pushforwardSheafEnd_eq_and_restrict_eq (he : ⇑φ.
 
 /-- **Equivariant maps over the image of a wandering open.** Let `V` be a wandering open of `X` and
 `U` an open of `Z` whose preimage in `X` is the union of the translates of `V` by the integer powers
-of `φ`, for instance the image of `V` if `q` is the quotient by `φ` on points. If `F` is bijective
-and semilinear for an automorphism `σ` of `L` through which `φ` acts on the coefficients, then
-restriction to `V` is a bijection from the equivariant maps over `U` to all semilinear maps
-`M → 𝒪_X(V)`. -/
+of `φ`, for instance the image of `V` if `q` is the quotient by `φ` on points. If `φ` is an
+automorphism of `X`, and `F` is bijective and semilinear for an automorphism `σ` of `L` through
+which `φ` acts on the coefficients, then restriction to `V` is a bijection from the equivariant maps
+over `U` to all semilinear maps `M → 𝒪_X(V)`. -/
 theorem bijective_equivariantHomSheafRestrict {σ : L ≃+* L} {F : M →ₛₗ[(σ : L →+* L)] M}
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F) (he : ⇑φ.hom.base = e)
@@ -223,8 +223,8 @@ variable (hq : IsColimit (Cofork.ofπ q.hom w)) [IsIso φ] {e : X ≃ₜ X}
   {M : Type v} [AddCommMonoid M] [Module L M] {F : M →ₛₗ[(σ : L →+* L)] M}
 include hq
 
-/-- **Local bases of the sheaf of equivariant maps.** Let `U` be the image in the quotient `Z` of a
-wandering open `V` of `X`. If `F` is bijective and `φ` acts on the coefficients through `σ`, then a
+/-- **Local bases of the sheaf of equivariant maps.** Let `U` be the image of a wandering open `V`
+of `X` in the quotient `Z` of `X` by an automorphism `φ`. If `F` is bijective and `φ` acts on the coefficients through `σ`, then a
 finite basis `b` of `M` gives a local basis over `U` of the sheaf of equivariant maps out of `M`:
 its members restrict to the coordinate functions of `b` on `V`. -/
 theorem exists_isLocalBasis_quotientEquivariantHomSheaf
@@ -282,9 +282,9 @@ theorem exists_isLocalBasis_quotientEquivariantHomSheaf
     (LinearMap.map_sum_smul_eq_of_eq_single ρ ht a)
   exact (Function.Bijective.of_comp_iff' hρ _).mp ((congrArg Function.Bijective h).mpr hθ.comp_left)
 
-/-- **The sheaf of equivariant maps is finite locally free** if `M` is finite free, `F` is
-bijective, `φ` acts on the coefficients through `σ`, and every point of `X` lies in a wandering
-open. -/
+/-- **The sheaf of equivariant maps is finite locally free** if `φ` is an automorphism of `X` for
+which every point lies in a wandering open, `q : X ⟶ Z` is the quotient by `φ`, `M` is finite free,
+`F` is bijective, and `φ` acts on the coefficients through `σ`. -/
 theorem isFiniteLocallyFree_quotientEquivariantHomSheaf [Module.Free L M] [Module.Finite L M]
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F)

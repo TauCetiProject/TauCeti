@@ -165,8 +165,12 @@ def ramifiedStandardBundleOneIso
     (n : ℤ) :
     ramifiedStandardBundle P hI hπ hR h σ c hϖ n 1 ≅ ramifiedTwist P hI hπ hR h n :=
   equivariantHomSheafIsoEigensheaf.{v} isTerminalTop _ (Pi.basisFun L (Fin 1)).dualBasis hc
-    (by simpa using
-      sheafMap_hom_app_ramifiedSpaXUniformizer_zpow P hI hπ hR h (u := Units.mk0 ϖL hϖ) hcϖ n)
+    (a' := ϖL ^ n) (by
+      have hu : c (Units.mk0 ϖL hϖ).val =
+          ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π) := by
+        rwa [Units.val_mk0]
+      simpa only [Units.val_zpow_eq_zpow_val, Units.val_mk0] using
+        sheafMap_hom_app_ramifiedSpaXUniformizer_zpow P hI hπ hR h hu n)
     (by rw [FiniteIsocrystal.dualFrobenius_standardBlock_one, neg_neg])
 
 section

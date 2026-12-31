@@ -50,7 +50,7 @@ open CategoryTheory Limits Opposite
 
 namespace TauCeti
 
-universe u w
+universe u v₁ u₁ w
 
 noncomputable section
 
@@ -58,7 +58,7 @@ namespace SheafOfModules
 
 open _root_.SheafOfModules (unit)
 
-variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {A B : Sheaf J CommRingCat.{u}}
   {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* B.obj.obj (op T))
 
@@ -248,7 +248,10 @@ theorem equivariantHomSheafMap_zero :
     equivariantHomSheafMap hT c ι φ hφ (0 : M' →ₗ[L] M) (F := F) (F' := F') (fun _ ↦ by simp) =
       0 :=
   equivariantHomSheaf_hom_ext fun U g ↦ by
-    rw [coe_equivariantHomSheafMap_app, LinearMap.comp_zero]
+    have h : (0 : equivariantHomSheaf hT c ι φ hφ F ⟶ equivariantHomSheaf hT c ι φ hφ F').val = 0 :=
+      (_root_.SheafOfModules.forget _).map_zero _ _
+    rw [coe_equivariantHomSheafMap_app, LinearMap.comp_zero, h, PresheafOfModules.zero_app]
+    -- the zero morphism of modules sends `g` to `0`, by definition
     exact equivariantHomSheaf.coe_zero.symm
 
 /-- Addition of linear maps is addition of the induced morphisms. -/
@@ -260,6 +263,7 @@ theorem equivariantHomSheafMap_add (f f' : M' →ₗ[L] M)
     rw [coe_equivariantHomSheafMap_app, SheafOfModules.add_val, PresheafOfModules.add_app,
       LinearMap.comp_add, ← coe_equivariantHomSheafMap_app f hf,
       ← coe_equivariantHomSheafMap_app f' hf']
+    -- a sum of morphisms of modules is evaluated at `g` termwise, by definition
     exact (equivariantHomSheaf.coe_add _ _).symm
 
 /-- A surjection of modules induces a monomorphism of sheaves of equivariant maps. -/

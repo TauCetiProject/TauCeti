@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.Pi
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -73,6 +74,7 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
 * `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
   `K`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[K] (ι → M')` for any commuting scalar action of `K`.
+* `Module.Basis.dualBasis_semilinearMapEquivFun_symm_apply`: its inverse for a dual basis.
 
 ## References
 
@@ -172,6 +174,15 @@ theorem semilinearMapEquivFun_symm_single_apply [DecidableEq ι] (i : ι) (m' : 
   · intro j _ hji
     simp [Pi.single_eq_of_ne hji]
   · simp
+
+/-- For a finite basis `b`, the semilinear map on the dual module with value `v i` at the `i`-th
+member of the dual basis sends a linear form `ℓ` to `∑ i, σ (ℓ (b i)) • v i`. -/
+theorem dualBasis_semilinearMapEquivFun_symm_apply {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (σ : R →+* S)
+    (v : ι → M') (ℓ : Module.Dual R M) :
+    (b.dualBasis.semilinearMapEquivFun K σ).symm v ℓ = ∑ i, σ (ℓ (b i)) • v i := by
+  rw [semilinearMapEquivFun_symm_apply, Finsupp.sum_fintype _ _ (by simp)]
+  simp only [dualBasis_repr]
 
 end SemilinearMapEquivFun
 
