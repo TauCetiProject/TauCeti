@@ -19,8 +19,9 @@ import TauCeti.RingTheory.Unramified.LocalStructure
 
 An essentially finite type, flat, formally unramified algebra `S` over any ring `R` is formally
 étale (`Algebra.FormallyEtale.of_flat_of_formallyUnramified`), without any finite presentation
-hypothesis. In particular, applied to a local ring `S_q`, this gives étaleness at `q` from flatness
-and unramifiedness at `q` alone.
+hypothesis. In particular, applied to a local ring `S_q` essentially of finite type over `R`, this
+gives étaleness at `q` from flatness of `S_q` and unramifiedness at `q`, without flatness of all of
+`S`.
 
 Now let `R` be a noetherian ring and `S` a flat, formally unramified `R`-algebra of finite type.
 Then `S` is finitely presented over `R`, since `R` is noetherian, and hence étale over `R` by
@@ -69,13 +70,16 @@ theorem Algebra.FormallyEtale.of_flat_of_formallyUnramified {R S : Type*} [CommR
   have : FormallyUnramified R T := .comp R S T
   obtain ⟨P, Q, _, θ, hsurj⟩ :=
     FormallyUnramified.exists_standardEtale_localization_surjective R T
+  let D := Localization.AtPrime Q
   algebraize [θ.toRingHom]
-  have : IsScalarTower R (Localization.AtPrime Q) T := .of_algebraMap_eq' θ.comp_algebraMap.symm
-  have : Module.Flat (Localization.AtPrime Q) T :=
-    FormallyUnramified.flat_of_restrictScalars R (Localization.AtPrime Q) T
-  have : IsLocalHom (algebraMap (Localization.AtPrime Q) T) := .of_surjective _ hsurj
-  have : Module.FaithfullyFlat (Localization.AtPrime Q) T := .of_flat_of_isLocalHom
-  have hinj : Function.Injective θ := FaithfulSMul.algebraMap_injective (Localization.AtPrime Q) T
+  have hθ : ⇑(algebraMap D T) = θ := rfl
+  have : IsScalarTower R D T := .of_algebraMap_eq' θ.comp_algebraMap.symm
+  have : Module.Flat D T := FormallyUnramified.flat_of_restrictScalars R D T
+  have : IsLocalHom (algebraMap D T) := .of_surjective _ hsurj
+  have : Module.FaithfullyFlat D T := .of_flat_of_isLocalHom
+  have hinj : Function.Injective θ := by
+    rw [← hθ]
+    exact FaithfulSMul.algebraMap_injective D T
   exact FormallyEtale.of_equiv (AlgEquiv.ofBijective θ ⟨hinj, hsurj⟩)
 
 namespace TauCeti.Algebra.Etale

@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Etale.FlatUnramified
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Localization.GenericFinitePresentation
 import TauCeti.RingTheory.Smooth.Locus
+import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 
 /-!
 # Étaleness at a prime: flatness, unramifiedness, and localizations
@@ -27,7 +28,7 @@ assumed; Mathlib's `Algebra.IsEtaleAt.of_isUnramifiedAt_of_flat` asks for flatne
 
 Étaleness also spreads out: if a localization `S_M` is formally étale over `R` and `S` is finitely
 presented, then `S[1/δ]` is étale over `R` for some `δ ∈ M`. Over a domain `R` it is enough that `S`
-is of finite type and that `M` contains the nonzero elements of `R`, as for the generic fibre of
+is of finite type and that `M` contains the image of `R ∖ {0}`, as for the generic fibre of
 `S`.
 
 ## Main results
@@ -128,22 +129,15 @@ theorem isEtaleAt_bot_of_isSeparable (K L : Type*) [IsDomain R] [IsDomain S] [Co
 theorem exists_etale_away_of_formallyEtale [FinitePresentation R S] (M : Submonoid S) (L : Type*)
     [CommRing L] [Algebra S L] [IsLocalization M L] [Algebra R L] [IsScalarTower R S L]
     [FormallyEtale R L] : ∃ δ ∈ M, Etale R (Localization.Away δ) := by
-  obtain ⟨I, hI⟩ := (PrimeSpectrum.isClosed_iff_zeroLocus_ideal _).mp
-    (isOpen_etaleLocus (R := R) (A := S)).isClosed_compl
-  -- The ideal `I` of the complement of the étale locus meets `M`: a prime of `S` disjoint from `M`
-  -- comes from a prime of `L`, so it lies in the étale locus.
-  obtain ⟨δ, hδI, hδM⟩ : ∃ δ ∈ I, δ ∈ M := by
-    by_contra! H
-    obtain ⟨p, hp, hIp, hdisj⟩ := Ideal.exists_le_prime_disjoint I M (Set.disjoint_left.mpr H)
-    obtain ⟨q, _, rfl⟩ : ∃ q : Ideal L, ∃ _ : q.IsPrime, q.under S = p :=
-      ⟨_, IsLocalization.isPrime_of_isPrime_disjoint M L p hp hdisj.symm,
-        IsLocalization.under_map_of_isPrime_disjoint M L hp hdisj.symm⟩
-    have : IsEtaleAt R q :=
-      FormallyEtale.comp R L (Localization.AtPrime q)
-    exact (hI.ge ((PrimeSpectrum.mem_zeroLocus ⟨_, hp⟩ _).mpr hIp) :)
-      ((isEtaleAt_localization_iff R M q).mp ‹_›)
-  exact ⟨δ, hδM, basicOpen_subset_etaleLocus_iff_etale.mp <| Set.compl_subset_compl.mp <|
-    hI.trans_subset fun p hp ↦ Set.notMem_compl_iff.mpr (hp hδI)⟩
+  -- A prime of `S` disjoint from `M` comes from a prime of `L`, so it lies in the étale locus.
+  obtain ⟨δ, hδM, hδ⟩ := PrimeSpectrum.exists_mem_basicOpen_subset_of_isOpen M
+    (isOpen_etaleLocus (R := R) (A := S)) fun p hp ↦ by
+      obtain ⟨q, rfl⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap S L)) := by
+        rwa [PrimeSpectrum.localization_comap_range L M]
+      have : IsEtaleAt R q.asIdeal := FormallyEtale.comp R L (Localization.AtPrime q.asIdeal)
+      rw [mem_etaleLocus_iff]
+      exact (isEtaleAt_localization_iff R M q.asIdeal).mp ‹_›
+  exact ⟨δ, hδM, basicOpen_subset_etaleLocus_iff_etale.mp hδ⟩
 
 /-- Étaleness spreads out from a localization, for a finite type algebra `S` over a domain `R`. Let
 `L` be the localization of `S` at a submonoid `M` containing the image of `R ∖ {0}`, for instance
@@ -182,17 +176,7 @@ theorem exists_etale_away_of_isAlgebraic [IsDomain R] [PerfectField (FractionRin
   let L := Localization (algebraMapSubmonoid S (nonZeroDivisors R))
   have : IsPushout R K S L := (isPushout_of_isLocalization (nonZeroDivisors R) K S L).symm
   have : FiniteType K L := .equiv inferInstance (IsPushout.equiv R K S L)
-  have : Algebra.IsIntegral K L := by
-    refine ⟨fun x ↦ ?_⟩
-    obtain ⟨s, ⟨_, r, hr, rfl⟩, rfl⟩ :=
-      IsLocalization.exists_mk'_eq (algebraMapSubmonoid S (nonZeroDivisors R)) x
-    have hs : IsAlgebraic K (algebraMap S L s) :=
-      ((h_alg.isAlgebraic s).algHom (IsScalarTower.toAlgHom R S L)).extendScalars
-        (IsFractionRing.injective R K)
-    have hr0 : algebraMap R K r ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hr
-    convert hs.isIntegral.smul (algebraMap R K r)⁻¹
-    rw [IsLocalization.mk'_eq_iff_eq_mul, smul_mul_assoc, eq_inv_smul_iff₀ hr0, algebraMap_smul K r,
-      Algebra.smul_def, ← IsScalarTower.algebraMap_apply R S L, mul_comm]
+  have : Algebra.IsAlgebraic K L := IsPushout.isAlgebraic' R S K L
   have : Module.Finite K L := Algebra.IsIntegral.finite
   have : Etale K L := TauCeti.algebraEtale_of_isReduced K L
   have : FormallyEtale R K := .of_isLocalization (nonZeroDivisors R)

@@ -59,8 +59,10 @@ theorem exists_standardEtale_localization_surjective (R S : Type*) [CommRing R] 
   -- Hence `ψ` induces a surjection from a localization of `P.Ring` onto `S`, which is local.
   let Q := (IsLocalRing.maximalIdeal S).comap ψ.toRingHom
   let e := IsLocalRing.algEquivLocalizationAtMaximalIdeal R S
-  exact ⟨P, Q, inferInstance,
-    e.symm.toAlgHom.comp (Localization.localAlgHom Q (IsLocalRing.maximalIdeal S) ψ rfl),
-    e.symm.surjective.comp (hψ.localRingHom_surjective Q _ rfl)⟩
+  let θ := Localization.localAlgHom Q (IsLocalRing.maximalIdeal S) ψ rfl
+  have hθ : Function.Surjective θ := hψ.localRingHom_surjective Q _ rfl
+  refine ⟨P, Q, inferInstance, e.symm.toAlgHom.comp θ, ?_⟩
+  rw [AlgHom.coe_comp]
+  exact e.symm.surjective.comp hθ
 
 end Algebra.FormallyUnramified

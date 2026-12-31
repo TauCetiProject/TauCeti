@@ -14,10 +14,10 @@ import TauCeti.RingTheory.Flat.TorsionFree
 
 Let `S` be an `R`-algebra whose localization at a submonoid of nonzerodivisors is flat over `R`,
 for instance an algebra on which `f` is a nonzerodivisor and with `S[1/f]` étale over `R`. Then `S`
-is torsion free over `R` (`Module.IsTorsionFree.of_flat_localization`). This file shows that every
-localization of `S` over a localization of `R` is torsion free as well. Torsion freeness by itself
-does not localize over a base with zero divisors, since a nonzerodivisor of a localization of `R`
-need not come from one of `R`.
+is torsion free over `R` (`Module.IsTorsionFree.of_flat_localization`). This file shows that, for
+every submonoid `N` of `R`, the localization of `S` at the image of `N` is torsion free over the
+localization of `R` at `N`. Torsion freeness by itself does not localize over a base with zero
+divisors, since a nonzerodivisor of a localization of `R` need not come from one of `R`.
 
 ## Main results
 
