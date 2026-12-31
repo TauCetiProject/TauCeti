@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.FunctionTree.Basic
-import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Computability.SingleOracle.Universal

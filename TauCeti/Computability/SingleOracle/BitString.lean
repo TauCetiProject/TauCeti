@@ -9,12 +9,10 @@ public import Mathlib.Order.Comparable
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.Primrec
-import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
-import TauCeti.Data.List.GetD
 import TauCeti.Data.List.Infix
 
 /-!
