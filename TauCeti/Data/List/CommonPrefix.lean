@@ -186,13 +186,8 @@ theorem exists_commonPrefix_concat {α : Type*} {σ₁ σ₂ : List α}
 /-- Prefix extensions of prefix-incomparable lists remain prefix-incomparable. -/
 theorem of_prefix {α : Type*} {σ₁ σ₂ τ₁ τ₂ : List α}
     (h : IncompRel (· <+: ·) σ₁ σ₂) (h₁ : σ₁ <+: τ₁) (h₂ : σ₂ <+: τ₂) :
-    IncompRel (· <+: ·) τ₁ τ₂ := by
-  refine ⟨fun hτ => ?_, fun hτ => ?_⟩
-  · rcases le_total σ₁.length σ₂.length with hl | hl
-    · exact h.1 (List.prefix_of_prefix_length_le (h₁.trans hτ) h₂ hl)
-    · exact h.2 (List.prefix_of_prefix_length_le h₂ (h₁.trans hτ) hl)
-  · rcases le_total σ₁.length σ₂.length with hl | hl
-    · exact h.1 (List.prefix_of_prefix_length_le h₁ (h₂.trans hτ) hl)
-    · exact h.2 (List.prefix_of_prefix_length_le (h₂.trans hτ) h₁ hl)
+    IncompRel (· <+: ·) τ₁ τ₂ :=
+  ⟨fun hτ => (List.prefix_or_prefix_of_prefix (h₁.trans hτ) h₂).elim h.1 h.2,
+   fun hτ => (List.prefix_or_prefix_of_prefix h₁ (h₂.trans hτ)).elim h.1 h.2⟩
 
 end IncompRel

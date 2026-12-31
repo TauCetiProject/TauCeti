@@ -19,7 +19,7 @@ binary function tree:
    outputs of a `C`-recursive tree `T` `c`-split relative to `C`, then any total function
    computed by `c` from `C ⊕ G` along a path `G` of `T` is already computable in `C`.
 2. **The Computation Lemma** (`computableIn_indicator_of_isSplittingTree`,
-   `turingReducible_of_isSplittingTree`, `turingReducible_join_of_isSplittingTree`,
+   `turingReducible_join_of_isSplittingTree`, `turingReducible_join_join_of_isSplittingTree`,
    `turingReducible_of_isSplittingTree_empty`): if `G` is a path through a `C`-recursive
    `c`-splitting binary function tree and `c` computes a total function `f` from `C ⊕ G`, then
    `G` is computable in any oracle computing both `C` and `f`.
@@ -31,8 +31,8 @@ binary function tree:
 * `TauCeti.FunctionTree.computableIn_of_noSplits`,
   `TauCeti.FunctionTree.turingReducible_of_noSplits`: Lemma 9.2.16 of Shore.
 * `TauCeti.FunctionTree.computableIn_indicator_of_isSplittingTree`,
-  `TauCeti.FunctionTree.turingReducible_of_isSplittingTree`,
   `TauCeti.FunctionTree.turingReducible_join_of_isSplittingTree`,
+  `TauCeti.FunctionTree.turingReducible_join_join_of_isSplittingTree`,
   `TauCeti.FunctionTree.turingReducible_of_isSplittingTree_empty`: Lemma 9.2.19 of Shore
   (the Computation Lemma).
 
@@ -255,18 +255,33 @@ private theorem computableIn₂_compStepTest {C : Set ℕ} {t c : Code} {f : ℕ
     hev.option_bind (computableIn₂_compStepGuard (t := t) hC hf)
   exact h0.option_bind (computableIn_decode_output_bind hinner)
 
+/-- Single search step of the Computation Lemma: search for a sibling witness refuting one
+branch and return the surviving child `(σ ++ [!b'], ρ₁)`. -/
+private noncomputable def compStep (C : Set ℕ) (t c : Code) (f : ℕ → ℕ)
+    (σ : List Bool) : Part (List Bool × List Bool) :=
+  Nat.rfindOpt fun n =>
+    compStepTest C t c f σ ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) n).getD (false, 0, 0, 0, 0))
+
+private theorem recursiveIn_compStep {C : Set ℕ} {t c : Code} {f : ℕ → ℕ}
+    {O : Set (ℕ →. ℕ)} (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) (hf : ComputableIn O f) :
+    RecursiveIn O (compStep C t c f) := by
+  have hcand : Primrec fun k : ℕ =>
+      (decode (α := Bool × ℕ × ℕ × ℕ × ℕ) k).getD (false, 0, 0, 0, 0) :=
+    Primrec.option_getD.comp (Primrec.decode (α := Bool × ℕ × ℕ × ℕ × ℕ))
+      (Primrec.const (false, 0, 0, 0, 0))
+  exact RecursiveIn.rfindOpt ((computableIn₂_compStepTest hC hf).comp
+    (ComputableIn.fst.pair (hcand.computableIn.comp ComputableIn.snd)))
+
 /-- Completeness of one search step in the Computation Lemma: there exists a branch `b` extending
-along `G` and a witness proving `rfindOpt` converges. -/
+along `G` and a witness proving `compStep` converges. -/
 private theorem compStep_dom {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
     (hS_split : IsSplittingTree C c (evalTree C t))
     (hG : IsPath (evalTree C t) G)
     (hf_eval : ∀ x, Code.eval (C.join G).oracle c x = Part.some (f x))
     {σ ρ : List Bool} (hρ : ρ ∈ evalTree C t σ) (he : G.ExtendsBits ρ) :
-    let cand (n : ℕ) : Bool × ℕ × ℕ × ℕ × ℕ := (decode n).getD (false, 0, 0, 0, 0)
     ∃ (b : Bool) (ρ_good : List Bool),
       ρ_good ∈ evalTree C t (σ ++ [b]) ∧ G.ExtendsBits ρ_good ∧
-        (Nat.rfindOpt fun n => compStepTest C t c f σ (cand n)).Dom := by
-  intro cand
+        (compStep C t c f σ).Dom := by
   obtain ⟨b, ρ_good, hρ_good, he_good⟩ := hS_split.exists_concat_of_isPath hG hρ he
   have hdom_bad : (evalTree C t (σ ++ [!b])).Dom := by
     cases b
@@ -285,14 +300,14 @@ private theorem compStep_dom {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
   have hbad_ne : d_bad.output ≠ f x := hgood_eq ▸ hne
   obtain ⟨s₀, _, hh₀, hdec₀⟩ := exists_evaln_of_mem_evalTree hρ_bad
   obtain ⟨s₁, _, hh₁, hdec₁⟩ := exists_evaln_of_mem_evalTree hρ_good
-  have hhit : compStepTest C t c f σ (cand (encode (!b, s₀, s₁, x, k_bad))) =
-      some (σ ++ [b], ρ_good) := by
-    simp only [cand, Encodable.encodek, Option.getD_some, compStepTest, compStepBranch, hh₀,
+  have hhit : compStepTest C t c f σ
+      ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) (encode (!b, s₀, s₁, x, k_bad))).getD
+        (false, 0, 0, 0, 0)) = some (σ ++ [b], ρ_good) := by
+    simp only [Encodable.encodek, Option.getD_some, compStepTest, compStepBranch, hh₀,
       Option.bind_some, hdec₀, hd_bad, hbad_ne, ne_eq, not_false_eq_true, ↓reduceIte,
       Bool.not_not, hh₁, hdec₁, Option.map_some]
   exact ⟨b, ρ_good, hρ_good, he_good,
-    (Nat.rfindOpt_dom (f := fun n => compStepTest C t c f σ (cand n))).2
-      ⟨_, (σ ++ [b], ρ_good), hhit⟩⟩
+    Nat.rfindOpt_dom.2 ⟨_, (σ ++ [b], ρ_good), hhit⟩⟩
 
 /-- Soundness and completeness of one search step in the Computation Lemma. -/
 private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
@@ -300,16 +315,16 @@ private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
     (hG : IsPath (evalTree C t) G)
     (hf_eval : ∀ x, Code.eval (C.join G).oracle c x = Part.some (f x))
     {σ ρ : List Bool} (hρ : ρ ∈ evalTree C t σ) (he : G.ExtendsBits ρ) :
-    let cand (n : ℕ) : Bool × ℕ × ℕ × ℕ × ℕ := (decode n).getD (false, 0, 0, 0, 0)
     ∃ (b : Bool) (ρ' : List Bool),
       ρ' ∈ evalTree C t (σ ++ [b]) ∧ G.ExtendsBits ρ' ∧
-        (σ ++ [b], ρ') ∈ Nat.rfindOpt fun n => compStepTest C t c f σ (cand n) := by
-  intro cand
+        (σ ++ [b], ρ') ∈ compStep C t c f σ := by
   obtain ⟨b, ρ_good, hρ_good, he_good, hdom⟩ := compStep_dom hS_split hG hf_eval hρ he
   obtain ⟨⟨σ', ρ'⟩, hv⟩ := Part.dom_iff_mem.1 hdom
+  unfold compStep at hv
   obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hv
   simp only [Option.mem_def, compStepTest, compStepBranch, Option.bind_eq_some_iff] at hn
-  set w : Bool × ℕ × ℕ × ℕ × ℕ := cand n
+  set w : Bool × ℕ × ℕ × ℕ × ℕ :=
+    (decode (α := Bool × ℕ × ℕ × ℕ × ℕ) n).getD (false, 0, 0, 0, 0)
   obtain ⟨h₀, hh₀, ρ₀, hdec₀, d, hd, hif⟩ := hn
   split_ifs at hif with hne
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hif
@@ -332,17 +347,12 @@ private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
 /-- Iterated step sequence used in the Computation Lemma. -/
 private noncomputable def compIter (C : Set ℕ) (t c : Code) (f : ℕ → ℕ) (ρ₀ : List Bool)
     (n : ℕ) : Part (List Bool × List Bool) :=
-  let cand (k : ℕ) : Bool × ℕ × ℕ × ℕ × ℕ := (decode k).getD (false, 0, 0, 0, 0)
-  let step (σ : List Bool) : Part (List Bool × List Bool) :=
-    Nat.rfindOpt fun k => compStepTest C t c f σ (cand k)
   Nat.rec (motive := fun _ => Part (List Bool × List Bool)) (Part.some ([], ρ₀))
-    (fun _ ih => ih.bind fun p => step p.1) n
+    (fun _ ih => ih.bind fun p => compStep C t c f p.1) n
 
 private theorem compIter_succ (C : Set ℕ) (t c : Code) (f : ℕ → ℕ) (ρ₀ : List Bool) (n : ℕ) :
     compIter C t c f ρ₀ (n + 1) =
-      (compIter C t c f ρ₀ n).bind fun p =>
-        Nat.rfindOpt fun k =>
-          compStepTest C t c f p.1 ((decode k).getD (false, 0, 0, 0, 0)) :=
+      (compIter C t c f ρ₀ n).bind fun p => compStep C t c f p.1 :=
   rfl
 
 /-- Specification of `compIter`: step `n` converges to a pair `(σ, ρ)` with `σ.length = n`,
@@ -375,19 +385,10 @@ theorem computableIn_indicator_of_isSplittingTree {C G : Set ℕ} {c : Code}
     ComputableIn O (G.indicator 1 : ℕ → ℕ) := by
   obtain ⟨t, rfl⟩ := exists_code_evalTree hS_comp
   obtain ⟨ρ₀, hρ₀, he₀⟩ := hS_split.exists_mem_nil_of_isPath hG
-  have hcand : Primrec fun k : ℕ =>
-      (decode (α := Bool × ℕ × ℕ × ℕ × ℕ) k).getD (false, 0, 0, 0, 0) :=
-    Primrec.option_getD.comp (Primrec.decode (α := Bool × ℕ × ℕ × ℕ × ℕ))
-      (Primrec.const (false, 0, 0, 0, 0))
-  have hstep : RecursiveIn O fun σ : List Bool =>
-      Nat.rfindOpt fun k => compStepTest C t c f σ
-        ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) k).getD (false, 0, 0, 0, 0)) :=
-    RecursiveIn.rfindOpt ((computableIn₂_compStepTest hC hf).comp
-      (ComputableIn.fst.pair (hcand.computableIn.comp ComputableIn.snd)))
   have hstep₂ : RecursiveIn₂ O fun (_ : ℕ) (p : ℕ × (List Bool × List Bool)) =>
-      Nat.rfindOpt fun k => compStepTest C t c f p.2.1
-        ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) k).getD (false, 0, 0, 0, 0)) :=
-    hstep.comp (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd))
+      compStep C t c f p.2.1 :=
+    (recursiveIn_compStep hC hf).comp
+      (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd))
   have hiter_rec : Nat.RecursiveIn O fun n => (compIter C t c f ρ₀ n).map encode :=
     RecursiveIn.iff_nat_map_encode.1
       (RecursiveIn.nat_rec ComputableIn.id (ComputableIn.const ([], ρ₀)) hstep₂)
@@ -415,7 +416,7 @@ theorem computableIn_indicator_of_isSplittingTree {C G : Set ℕ} {c : Code}
 
 /-- Set-oracle form of the Computation Lemma: if `G` is a path through a `C`-recursive
 `c`-splitting binary function tree and `c` computes `X.oracle` from `C ⊕ G`, then `G ≤_T C ⊕ X`. -/
-theorem turingReducible_of_isSplittingTree {C G X : Set ℕ} {c : Code}
+theorem turingReducible_join_of_isSplittingTree {C G X : Set ℕ} {c : Code}
     {S : List Bool →. List Bool}
     (hS_comp : RecursiveIn {C.oracle} S)
     (hS_split : IsSplittingTree C c S) (hG : IsPath S G)
@@ -431,7 +432,7 @@ theorem turingReducible_of_isSplittingTree {C G X : Set ℕ} {c : Code}
 
 /-- Join form of the Computation Lemma (Shore, Lemma 9.2.19): under the same hypotheses,
 `C ⊕ G ≤_T C ⊕ X`. -/
-theorem turingReducible_join_of_isSplittingTree {C G X : Set ℕ} {c : Code}
+theorem turingReducible_join_join_of_isSplittingTree {C G X : Set ℕ} {c : Code}
     {S : List Bool →. List Bool}
     (hS_comp : RecursiveIn {C.oracle} S)
     (hS_split : IsSplittingTree C c S) (hG : IsPath S G)
@@ -439,7 +440,7 @@ theorem turingReducible_join_of_isSplittingTree {C G X : Set ℕ} {c : Code}
     TuringReducible (C.join G).oracle (C.join X).oracle :=
   Set.join_turingReducible
     Set.turingReducible_join_left
-    (turingReducible_of_isSplittingTree hS_comp hS_split hG hX)
+    (turingReducible_join_of_isSplittingTree hS_comp hS_split hG hX)
 
 /-- Unrelativized Computation Lemma: when `C = ∅`, `G ≤_T f`. -/
 theorem turingReducible_of_isSplittingTree_empty {G : Set ℕ} {c : Code}

@@ -9,6 +9,7 @@ public import Mathlib.Order.Comparable
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.RecursiveIn
+import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Data.List.CommonPrefix
 import TauCeti.Data.PFun.Basic
 
@@ -45,7 +46,7 @@ function extends arbitrarily long outputs of the tree), subtrees, and the full s
 
 * `TauCeti.FunctionTree.exists_code_evalTree`: every `C`-recursive partial map
   `List Bool →. List Bool` is represented by a program.
-* `TauCeti.FunctionTree.IsFunctionTree.incomparable_of_incomparable`: prefix-incomparable inputs
+* `TauCeti.FunctionTree.IsFunctionTree.incompRel_of_incompRel`: prefix-incomparable inputs
   yield prefix-incomparable outputs.
 * `TauCeti.FunctionTree.IsFunctionTree.length_le_of_equiconvergent`: on an equiconvergent tree
   (in particular, any total tree), outputs are at least as long as their inputs.
@@ -111,13 +112,20 @@ theorem evalTree_pair_left_right (C : Set ℕ) :
   funext σ; ext ρ
   simp [mem_evalTree_iff, eq_comm]
 
+/-- `evalTree C` is uniformly `C`-recursive in the program index and input string. -/
+theorem recursiveIn₂_evalTree (C : Set ℕ) :
+    RecursiveIn₂ {C.oracle} (evalTree C) := by
+  have hev : RecursiveIn₂ {C.oracle} (Code.eval C.oracle) := by
+    rw [C.oracle_eq_indicator]
+    exact Code.recursiveIn₂_eval (C.indicator 1)
+  exact (hev.comp (Primrec.fst.pair (Primrec.encode.comp Primrec.snd)).computableIn).bind
+    ((Computable.ofOption (Primrec.decode (α := List Bool)).to_comp).recursiveIn.comp
+      ComputableIn.snd)
+
 /-- Every indexed partial map `evalTree C t` is recursive in `{C.oracle}`. -/
 theorem recursiveIn_evalTree (C : Set ℕ) (t : Code) :
     RecursiveIn {C.oracle} (evalTree C t) :=
-  ((RecursiveIn.iff_nat.2 (Code.recursiveIn_eval C.oracle t)).comp
-    Primrec.encode.computableIn).bind
-    ((Computable.ofOption (Primrec.decode (α := List Bool)).to_comp).recursiveIn.comp
-      ComputableIn.snd)
+  (recursiveIn₂_evalTree C).comp ((ComputableIn.const t).pair ComputableIn.id)
 
 /-- Every `C`-recursive partial map `List Bool →. List Bool` is represented by an oracle
 program. -/
@@ -168,7 +176,7 @@ structure IsFunctionTree (T : List Bool →. List Bool) : Prop where
   /-- `T` preserves the prefix order on its domain. -/
   prefix_of_prefix : ∀ ⦃σ τ ρ₁ ρ₂ : List Bool⦄, σ <+: τ → ρ₁ ∈ T σ → ρ₂ ∈ T τ → ρ₁ <+: ρ₂
   /-- Outputs at sibling extensions are prefix-incomparable. -/
-  incomparable_concat : ∀ ⦃σ ρ₀ ρ₁ : List Bool⦄,
+  incompRel_concat : ∀ ⦃σ ρ₀ ρ₁ : List Bool⦄,
     ρ₀ ∈ T (σ ++ [false]) → ρ₁ ∈ T (σ ++ [true]) → IncompRel (· <+: ·) ρ₀ ρ₁
 
 /-- The identity map `Part.some` is a binary function tree. -/
@@ -178,7 +186,7 @@ theorem isFunctionTree_some : IsFunctionTree (Part.some : List Bool →. List Bo
   prefix_of_prefix _ _ _ _ hστ h₁ h₂ := by
     simp only [Part.mem_some_iff] at h₁ h₂
     rwa [h₁, h₂]
-  incomparable_concat σ ρ₀ ρ₁ h₀ h₁ := by
+  incompRel_concat σ ρ₀ ρ₁ h₀ h₁ := by
     simp only [Part.mem_some_iff] at h₀ h₁
     subst h₀ h₁
     refine ⟨fun h => ?_, fun h => ?_⟩ <;>
@@ -190,7 +198,7 @@ namespace IsFunctionTree
 variable {T : List Bool →. List Bool}
 
 /-- Prefix-incomparable inputs to a binary function tree yield prefix-incomparable outputs. -/
-theorem incomparable_of_incomparable (hT : IsFunctionTree T) {σ₁ σ₂ ρ₁ ρ₂ : List Bool}
+theorem incompRel_of_incompRel (hT : IsFunctionTree T) {σ₁ σ₂ ρ₁ ρ₂ : List Bool}
     (hinc : IncompRel (· <+: ·) σ₁ σ₂) (h₁ : ρ₁ ∈ T σ₁) (h₂ : ρ₂ ∈ T σ₂) :
     IncompRel (· <+: ·) ρ₁ ρ₂ := by
   obtain ⟨η, a, b, hab, hp₁, hp₂⟩ := hinc.exists_commonPrefix_concat
@@ -200,21 +208,22 @@ theorem incomparable_of_incomparable (hT : IsFunctionTree T) {σ₁ σ₂ ρ₁ 
   have hρ₂ : a₂ <+: ρ₂ := hT.prefix_of_prefix hp₂ ha₂ h₂
   cases a <;> cases b
   · exact (hab rfl).elim
-  · exact (hT.incomparable_concat ha₁ ha₂).of_prefix hρ₁ hρ₂
-  · exact (hT.incomparable_concat ha₂ ha₁).symm.of_prefix hρ₁ hρ₂
+  · exact (hT.incompRel_concat ha₁ ha₂).of_prefix hρ₁ hρ₂
+  · exact (hT.incompRel_concat ha₂ ha₁).symm.of_prefix hρ₁ hρ₂
   · exact (hab rfl).elim
 
 /-- Outputs extended by the same set must come from prefix-comparable inputs. -/
-theorem comparable_of_extendsBits (hT : IsFunctionTree T) {G : Set ℕ} {σ₁ σ₂ ρ₁ ρ₂ : List Bool}
+theorem prefix_or_prefix_of_extendsBits (hT : IsFunctionTree T) {G : Set ℕ}
+    {σ₁ σ₂ ρ₁ ρ₂ : List Bool}
     (h₁ : ρ₁ ∈ T σ₁) (h₂ : ρ₂ ∈ T σ₂) (he₁ : G.ExtendsBits ρ₁) (he₂ : G.ExtendsBits ρ₂) :
     σ₁ <+: σ₂ ∨ σ₂ <+: σ₁ := by
   by_contra h
   push Not at h
-  exact he₁.not_incompRel_prefix he₂ (hT.incomparable_of_incomparable h h₁ h₂)
+  exact he₁.not_incompRel_prefix he₂ (hT.incompRel_of_incompRel h h₁ h₂)
 
 /-- If both sibling extensions `σ ++ [b]` and `σ ++ [!b]` lie in the domain of `T`, the output
 at `σ ++ [b]` is strictly longer than the output at `σ`. -/
-theorem length_lt_of_concat_dom_both (hT : IsFunctionTree T) {σ ρ ρ' : List Bool} {b : Bool}
+theorem length_lt_of_dom_concat_not (hT : IsFunctionTree T) {σ ρ ρ' : List Bool} {b : Bool}
     (hρ : ρ ∈ T σ) (hρ' : ρ' ∈ T (σ ++ [b])) (hother : (T (σ ++ [!b])).Dom) :
     ρ.length < ρ'.length := by
   obtain ⟨ρ'', hρ''⟩ := Part.dom_iff_mem.1 hother
@@ -225,8 +234,8 @@ theorem length_lt_of_concat_dom_both (hT : IsFunctionTree T) {σ ρ ρ' : List B
   have hr : ρ = ρ' := hp₁.eq_of_length heq
   rw [← hr] at hρ'
   cases b
-  · exact (hT.incomparable_concat hρ' hρ'').1 hp₂
-  · exact (hT.incomparable_concat hρ'' hρ').2 hp₂
+  · exact (hT.incompRel_concat hρ' hρ'').1 hp₂
+  · exact (hT.incompRel_concat hρ'' hρ').2 hp₂
 
 /-- On an equiconvergent binary function tree, every output is at least as long as its input. -/
 theorem length_le_of_equiconvergent (hT : IsFunctionTree T)
@@ -242,7 +251,7 @@ theorem length_le_of_equiconvergent (hT : IsFunctionTree T)
       cases b
       · exact (heq σ).1 (Part.dom_iff_mem.2 ⟨ρ, hρ⟩)
       · exact (heq σ).2 (Part.dom_iff_mem.2 ⟨ρ, hρ⟩)
-    have hlt := hT.length_lt_of_concat_dom_both hρ₀ hρ hother
+    have hlt := hT.length_lt_of_dom_concat_not hρ₀ hρ hother
     have hih := ih hρ₀
     simp only [List.length_append, List.length_singleton]
     omega
@@ -311,7 +320,7 @@ theorem exists_concat_of_isPath (hT : IsFunctionTree T) (hG : IsPath T G)
     have := Part.mem_unique hρ hρτ
     subst this
     omega
-  rcases hT.comparable_of_extendsBits hρ hρτ he heτ with hp | hp
+  rcases hT.prefix_or_prefix_of_extendsBits hρ hρτ he heτ with hp | hp
   · have hlt : σ.length < τ.length :=
       lt_of_le_of_ne hp.length_le fun hl => hne (hp.eq_of_length hl).symm
     have hp' : σ ++ [τ.get ⟨σ.length, hlt⟩] <+: τ := List.concat_get_prefix hp hlt
@@ -406,6 +415,7 @@ theorem fullSubtree_nil (T : List Bool →. List Bool) : fullSubtree T [] = T :=
   simp [fullSubtree]
 
 /-- Taking full subtrees composes by appending the base nodes. -/
+@[simp]
 theorem fullSubtree_append (T : List Bool →. List Bool) (σ₀ σ₁ : List Bool) :
     fullSubtree (fullSubtree T σ₀) σ₁ = fullSubtree T (σ₀ ++ σ₁) := by
   funext τ
@@ -418,10 +428,10 @@ theorem IsFunctionTree.fullSubtree {T : List Bool →. List Bool} (hT : IsFuncti
     hT.dom_of_prefix ((List.prefix_append_right_inj σ₀).2 hστ) hdom
   prefix_of_prefix _ _ _ _ hστ h₁ h₂ :=
     hT.prefix_of_prefix ((List.prefix_append_right_inj σ₀).2 hστ) h₁ h₂
-  incomparable_concat σ ρ₀ ρ₁ h₀ h₁ := by
+  incompRel_concat σ ρ₀ ρ₁ h₀ h₁ := by
     have h₀' : ρ₀ ∈ T ((σ₀ ++ σ) ++ [false]) := by simpa [List.append_assoc] using h₀
     have h₁' : ρ₁ ∈ T ((σ₀ ++ σ) ++ [true]) := by simpa [List.append_assoc] using h₁
-    exact hT.incomparable_concat h₀' h₁'
+    exact hT.incompRel_concat h₀' h₁'
 
 /-- Every full subtree of a total binary function tree is a total binary function tree. -/
 theorem IsTotalTree.fullSubtree {T : List Bool →. List Bool} (htot : IsTotalTree T)
@@ -447,7 +457,7 @@ theorem IsFunctionTree.isPath_fullSubtree_iff {T : List Bool →. List Bool} {G 
     exact (Part.mem_unique hρ₀ hρ) ▸ he
   · rintro ⟨hG, he₀⟩ n
     obtain ⟨τ, ρ, hρ, he, hlen⟩ := hG (max n ρ₀.length)
-    rcases hT.comparable_of_extendsBits hρ₀ hρ he₀ he with ⟨δ, rfl⟩ | hp
+    rcases hT.prefix_or_prefix_of_extendsBits hρ₀ hρ he₀ he with ⟨δ, rfl⟩ | hp
     · exact ⟨δ, ρ, hρ, he, (le_max_left _ _).trans hlen⟩
     · have hpref := hT.prefix_of_prefix hp hρ hρ₀
       have hlen_eq : ρ.length = ρ₀.length :=

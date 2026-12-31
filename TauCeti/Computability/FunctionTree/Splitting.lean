@@ -48,6 +48,7 @@ This file defines `c`-splitting strings and splitting binary function trees, con
   `TauCeti.FunctionTree.dom_findSplit_iff`,
   `TauCeti.FunctionTree.recursiveIn_findSplit`,
   `TauCeti.FunctionTree.recursiveIn_splitIdx`,
+  `TauCeti.FunctionTree.recursiveIn_splitTree`,
   `TauCeti.FunctionTree.mem_splitTree_iff`: characterization and `C`-recursiveness of `findSplit`,
   `splitIdx`, and `splitTree`.
 * `TauCeti.FunctionTree.isSplittingTree_splitTree`,
@@ -120,7 +121,7 @@ theorem ESplits.exists_same_fuel {C : Set ℕ} {c : Code} {ρ₀ ρ₁ : List Bo
     Code.evaln_mono (le_max_right k₀ k₁) hd₁, hne⟩
 
 /-- Any two `c`-splitting strings are prefix-incomparable. -/
-theorem ESplits.incomparable {C : Set ℕ} {c : Code} {ρ₀ ρ₁ : List Bool}
+theorem ESplits.incompRel {C : Set ℕ} {c : Code} {ρ₀ ρ₁ : List Bool}
     (h : ESplits C c ρ₀ ρ₁) : IncompRel (· <+: ·) ρ₀ ρ₁ := by
   obtain ⟨x, k₀, k₁, d₀, d₁, hd₀, hd₁, hne⟩ := h
   refine ⟨fun hp => ?_, fun hp => ?_⟩
@@ -334,17 +335,14 @@ private theorem primrec_splitSearchRun :
     (Primrec.ofNat Code).comp
       (Primrec.fst.comp (Primrec.unpair.comp (Primrec.fst.comp (Primrec.unpair.comp
         (Primrec.fst.comp Primrec.fst)))))
-  have hev₀ : Primrec fun s : S =>
-      evalTreeStep s.1.2.2 s.1.2.1 (ofNat Code s.1.1.unpair.1.unpair.1) s.2.1 s.2.2.1 :=
+  have hev {sel : S → List Bool} (hsel : Primrec sel) :
+      Primrec fun s : S =>
+        evalTreeStep s.1.2.2 s.1.2.1 (ofNat Code s.1.1.unpair.1.unpair.1) s.2.1 (sel s) :=
     primrec_evalTreeStep.comp <| (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).pair <|
       (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)).pair <| ht.pair <|
-        (Primrec.fst.comp Primrec.snd).pair (Primrec.fst.comp (Primrec.snd.comp Primrec.snd))
-  have hev₁ : Primrec fun s : S =>
-      evalTreeStep s.1.2.2 s.1.2.1 (ofNat Code s.1.1.unpair.1.unpair.1) s.2.1 s.2.2.2.1 :=
-    primrec_evalTreeStep.comp <| (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)).pair <|
-      (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)).pair <| ht.pair <|
-        (Primrec.fst.comp Primrec.snd).pair
-          (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))
+        (Primrec.fst.comp Primrec.snd).pair hsel
+  have hev₀ := hev (Primrec.fst.comp (Primrec.snd.comp Primrec.snd))
+  have hev₁ := hev (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))
   have hinner : Primrec₂ fun (p : S × List Bool) (ρ₁ : List Bool) =>
       splitSearchFinish p.1.1 p.1.2.1 p.1.2.2 p.2 ρ₁ :=
     (primrec_splitSearchFinish.comp <|
@@ -490,7 +488,7 @@ theorem mem_findSplit_iff {C : Set ℕ} {t c : Code} {α : List Bool} {p : List 
       exact (hmin j hj q hq).elim
 
 /-- Specification of any pair returned by `findSplit`. -/
-theorem mem_findSplit_spec {C : Set ℕ} {t c : Code} {α α₀ α₁ : List Bool}
+theorem findSplit_spec {C : Set ℕ} {t c : Code} {α α₀ α₁ : List Bool}
     (h : (α₀, α₁) ∈ findSplit C t c α) :
     α <+: α₀ ∧ α <+: α₁ ∧
       ∃ ρ₀ ∈ evalTree C t α₀, ∃ ρ₁ ∈ evalTree C t α₁, ESplits C c ρ₀ ρ₁ := by
@@ -508,7 +506,7 @@ theorem dom_findSplit_iff {C : Set ℕ} {t c : Code} {α : List Bool} :
   constructor
   · intro hdom
     obtain ⟨⟨α₀, α₁⟩, h⟩ := Part.dom_iff_mem.1 hdom
-    obtain ⟨h₀, h₁, hrest⟩ := mem_findSplit_spec h
+    obtain ⟨h₀, h₁, hrest⟩ := findSplit_spec h
     exact ⟨α₀, α₁, h₀, h₁, hrest⟩
   · rintro ⟨_, _, ⟨δ₀, rfl⟩, ⟨δ₁, rfl⟩, ρ₀, hρ₀, ρ₁, hρ₁, hsp⟩
     obtain ⟨k₀, h₀, hh₀, hd₀⟩ := exists_evaln_of_mem_evalTree hρ₀
@@ -562,7 +560,7 @@ theorem dom_evalTree_of_mem_splitIdx {C : Set ℕ} {t c : Code} {σ α : List Bo
     obtain ⟨α', -, hp⟩ := h
     rw [Part.mem_map_iff] at hp
     obtain ⟨⟨α₀, α₁⟩, hsp, rfl⟩ := hp
-    obtain ⟨-, -, ρ₀, hρ₀, ρ₁, hρ₁, -⟩ := mem_findSplit_spec hsp
+    obtain ⟨-, -, ρ₀, hρ₀, ρ₁, hρ₁, -⟩ := findSplit_spec hsp
     cases b <;> exact Part.dom_iff_mem.2 (by first | exact ⟨ρ₀, hρ₀⟩ | exact ⟨ρ₁, hρ₁⟩)
 
 /-- One-step monotonicity of `splitIdx`. -/
@@ -573,7 +571,7 @@ theorem prefix_of_mem_splitIdx_concat {C : Set ℕ} {t c : Code} {σ α α' : Li
   obtain rfl : α₀ = α := Part.mem_unique hα₀ h
   rw [Part.mem_map_iff] at hp
   obtain ⟨⟨a₀, a₁⟩, hsp, rfl⟩ := hp
-  obtain ⟨hp₀, hp₁, -⟩ := mem_findSplit_spec hsp
+  obtain ⟨hp₀, hp₁, -⟩ := findSplit_spec hsp
   cases b <;> assumption
 
 /-- `splitIdx` preserves the prefix order. -/
@@ -664,7 +662,7 @@ private theorem eSplits_splitTree_concat {C : Set ℕ} {t c : Code} {σ ρ₀ ρ
   obtain ⟨⟨a₀, a₁⟩, hsp₀, rfl⟩ := hp₀
   obtain ⟨⟨b₀, b₁⟩, hsp₁, rfl⟩ := hp₁
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Part.mem_unique hsp₀ hsp₁)
-  obtain ⟨-, -, r₀, hr₀, r₁, hr₁, hsplit⟩ := mem_findSplit_spec hsp₀
+  obtain ⟨-, -, r₀, hr₀, r₁, hr₁, hsplit⟩ := findSplit_spec hsp₀
   obtain rfl : r₀ = ρ₀ := Part.mem_unique hr₀ hρ₀
   obtain rfl : r₁ = ρ₁ := Part.mem_unique hr₁ hρ₁
   exact hsplit
@@ -686,7 +684,7 @@ theorem isSplittingTree_splitTree {C : Set ℕ} {t c : Code}
     obtain ⟨α, hα, hρ₁⟩ := Part.mem_bind_iff.1 h₁
     obtain ⟨β, hβ, hρ₂⟩ := Part.mem_bind_iff.1 h₂
     exact ht.prefix_of_prefix (prefix_of_mem_splitIdx hστ hα hβ) hρ₁ hρ₂
-  incomparable_concat _ _ _ h₀ h₁ := (eSplits_splitTree_concat h₀ h₁).incomparable
+  incompRel_concat _ _ _ h₀ h₁ := (eSplits_splitTree_concat h₀ h₁).incompRel
   equiconvergent _ := by rw [dom_splitTree_concat_iff, dom_splitTree_concat_iff]
   eSplits _ _ _ h₀ h₁ := eSplits_splitTree_concat h₀ h₁
 
@@ -935,10 +933,13 @@ theorem evalTree_splitTreeCode (C : Set ℕ) (t c : Code) :
   rw [C.oracle_eq_indicator, Code.eval_universal, ofNat_encode, ← C.oracle_eq_indicator,
     evalTree_def]
 
-/-- `splitTree C t c` is recursive in `{C.oracle}`. -/
-theorem recursiveIn_splitTree (C : Set ℕ) (t c : Code) :
-    RecursiveIn {C.oracle} (splitTree C t c) :=
-  evalTree_splitTreeCode C t c ▸ recursiveIn_evalTree C (splitTreeCode t c)
+/-- `splitTree` is uniformly `C`-recursive in `(t, c, σ)`. -/
+theorem recursiveIn_splitTree (C : Set ℕ) :
+    RecursiveIn {C.oracle} fun q : Code × Code × List Bool => splitTree C q.1 q.2.1 q.2.2 :=
+  ((recursiveIn₂_evalTree C).comp
+    ((primrec₂_splitTreeCode.comp Primrec.fst (Primrec.fst.comp Primrec.snd)).pair
+      (Primrec.snd.comp Primrec.snd)).computableIn).of_eq fun ⟨t, c, σ⟩ => by
+    simp only [evalTree_splitTreeCode]
 
 /-! ### Density among total trees (Shore, Lemma 9.2.20) -/
 
@@ -991,25 +992,20 @@ theorem isSplittingTree_some_oracle (C : Set ℕ) :
     subst h₀ h₁
     let x := 2 * σ.length + 1
     let k := x + 1
-    have hl₀ : x < (C.oracleJoinBits (σ ++ [false])).length := by
-      rw [Set.length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
-    have hl₁ : x < (C.oracleJoinBits (σ ++ [true])).length := by
-      rw [Set.length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
-    have hbit₀ : (C.oracleJoinBits (σ ++ [false]))[x] = false := by
-      have h := Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [false])
-        (i := σ.length) hl₀
-      rw [h]
-      simp
-    have hbit₁ : (C.oracleJoinBits (σ ++ [true]))[x] = true := by
-      have h := Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [true])
-        (i := σ.length) hl₁
-      rw [h]
-      simp
-    refine ⟨x, k, k, ⟨0, k⟩, ⟨1, k⟩, ?_, ?_, Nat.zero_ne_one⟩
-    · exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, 0, by
-        rw [Code.bitAnswers_of_lt hl₀, hbit₀]; rfl, rfl⟩
-    · exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, 1, by
-        rw [Code.bitAnswers_of_lt hl₁, hbit₁]; rfl, rfl⟩
+    have hrun (b : Bool) :
+        Code.evaln (Code.bitAnswers (C.oracleJoinBits (σ ++ [b]))) k Code.oracle x =
+          some ⟨b.toNat, k⟩ := by
+      have hl : x < (C.oracleJoinBits (σ ++ [b])).length := by
+        rw [Set.length_oracleJoinBits]
+        simp only [List.length_append, List.length_singleton]
+        omega
+      have hbit : (C.oracleJoinBits (σ ++ [b]))[x] = b := by
+        rw [Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [b])
+          (i := σ.length) hl]
+        simp
+      exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, b.toNat, by
+        rw [Code.bitAnswers_of_lt hl, hbit], rfl⟩
+    exact ⟨x, k, k, ⟨0, k⟩, ⟨1, k⟩, hrun false, hrun true, Nat.zero_ne_one⟩
 
 /-- No partial map has `Code.zero`-splits relative to any oracle `C`: `Code.zero` ignores its
 oracle and always outputs `0`. -/
