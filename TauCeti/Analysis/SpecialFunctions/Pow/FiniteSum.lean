@@ -14,9 +14,10 @@ For `1 ≤ q`, a finite family with `0 ≤ a j ≤ B` satisfies
 `∑ j ∈ T, a j ^ q ≤ B ^ (q - 1) * ∑ j ∈ T, a j`. Taking `B` to be the arithmetic mean of
 larger coordinates gives the power-sum estimate for tails after retaining the largest entries.
 
-For `q = 2` a lower bound on the values sharpens this to **square-root lifting**: if `s > 0`, the
-values lie in `[m, M]` and are nonnegative, and `m ≤ 0` unless there are at least `s` of them,
-then `√(∑ j ∈ T, a j ^ 2) ≤ (∑ j ∈ T, a j) / √s + √s (M - m) / 4`
+For `q = 2` the file also proves **square-root lifting**, a separate estimate that bounds the `ℓ²`
+norm linearly in the sum and the spread `M - m` of the values: if `s > 0`, the values lie in
+`[m, M]` and are nonnegative, and `m ≤ 0` unless there are at least `s` of them, then
+`√(∑ j ∈ T, a j ^ 2) ≤ (∑ j ∈ T, a j) / √s + √s (M - m) / 4`
 (`Finset.sqrt_sum_sq_le_sum_div_sqrt_add`). For a nonincreasing nonnegative sequence
 `a₀ ≥ ⋯ ≥ aₙ ≥ 0` this reads `√(∑ aᵢ²) ≤ (∑ aᵢ) / √(n + 1) + √(n + 1) (a₀ - aₙ) / 4`
 (`Antitone.sqrt_sum_sq_le`). It bounds the `ℓ²` norm of a block of a sorted vector by the `ℓ¹`
