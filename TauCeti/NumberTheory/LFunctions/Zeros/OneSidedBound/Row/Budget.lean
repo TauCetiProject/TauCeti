@@ -110,18 +110,12 @@ theorem rowLen_liftDiagram_one_le (D : AdmissibleData P vacuumBound x) {j aτ κ
     let k := r + 1 - 2 ^ D.e
     (ThetaLift.liftDiagram k (5 * r + 1) j aτ κ (r ^ 8)).rowLen 1 ≤ κ + x ^ 60 := by
   intro r k
-  have hx : 3 ≤ x := (by decide : 3 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
-  have hx₂ : 3 ≤ x ^ 2 := hx.trans (Nat.le_self_pow (by decide) x)
-  have hr : r ≤ x ^ 7 := calc
-    _ ≤ 3 * x ^ 5 := D.rank_mem.2
-    _ ≤ x ^ 7 := (Nat.mul_le_mul_right (x ^ 5) hx₂).trans_eq (pow_add x 2 5).symm
-  have hc : 2 * j + 3 ≤ x ^ 3 := calc
-    _ ≤ 3 * x := by have := hj.trans D.chainLength_le_cutoff; omega
-    _ ≤ x ^ 3 := (Nat.mul_le_mul_right x hx₂).trans_eq (pow_succ x 2).symm
-  have hslack : (2 * j + 3) * r ^ 8 ≤ x ^ 60 := calc
-    _ ≤ x ^ 3 * (x ^ 7) ^ 8 := Nat.mul_le_mul hc (Nat.pow_le_pow_left hr 8)
-    _ = x ^ 59 := by rw [← pow_mul, ← pow_add]
-    _ ≤ _ := pow_le_pow_right₀ D.x_pos (by decide)
+  have hm_pos : 0 < 2 ^ D.e := by positivity
+  have hslack : (2 * j + 3) * r ^ 8 ≤ x ^ 60 := by
+    have h42 : (2 * j + 3) * r ^ 8 ≤ x ^ 42 := by
+      simpa only [zero_add] using (OneSidedBound.shiftedWeight_mem_Icc D.three_pow_eight_le_cutoff
+        D.chainLength_sq_mem.2 D.rank_mem.2 (i := 2 * j + 2) (κ := 0) (by omega)).2
+    exact h42.trans (Nat.pow_le_pow_right D.x_pos (by decide))
   by_cases hi : 1 < k + j * (5 * r + 1)
   · have h := ThetaLift.rowLen_liftDiagram_le (aτ := aτ) (κ := κ) (g := r ^ 8)
       (⟨1, hi⟩ : Fin (k + j * (5 * r + 1)))
