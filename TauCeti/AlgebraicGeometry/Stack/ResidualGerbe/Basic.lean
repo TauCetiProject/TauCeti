@@ -16,8 +16,8 @@ import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 Let `x` be a point of an algebraic stack `X`. The *residual gerbe* of `X` at `x` is the substack
 `Z_x` of `X` which is a reduced, locally Noetherian algebraic stack with a single point, mapping to
 `x`, and whose inclusion is a monomorphism (Stacks, Definition 100.11.8). It generalizes the
-spectrum of the residue field of a point of a scheme. It need not exist, but it is unique if it
-does.
+spectrum of the residue field of a point of a scheme. Its existence is not proved here in general,
+but it is unique if it exists.
 
 Here the condition that a stack is reduced and locally Noetherian with a single point is stated as
 the existence of a surjective, flat and locally finitely presented morphism from the spectrum of a
