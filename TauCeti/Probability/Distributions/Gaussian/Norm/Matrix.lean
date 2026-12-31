@@ -35,7 +35,7 @@ variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 open scoped Matrix.Norms.Frobenius in
 /-- The expected squared Euclidean norm of the image of a standard Gaussian vector under a
 matrix is the squared Frobenius norm of the matrix. -/
-theorem integral_norm_toEuclideanLin_sq_stdGaussian (A : Matrix m n ℝ) :
+@[simp] theorem integral_norm_toEuclideanLin_sq_stdGaussian (A : Matrix m n ℝ) :
     ∫ x, ‖A.toEuclideanLin x‖ ^ 2 ∂stdGaussian (EuclideanSpace ℝ n) = ‖A‖ ^ 2 := by
   classical
   have htrace : ‖A‖ ^ 2 = (A * Aᴴ).trace := frobenius_norm_sq_eq_trace A
