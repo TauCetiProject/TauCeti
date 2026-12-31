@@ -19,6 +19,11 @@ over `A` with the same property, modulo any power of `J`. It applies the quotien
 `Ideal.exists_lift_of_map_eq_top` at a positive power of `J`.
 This is the case of Elkik's approximation theorem (Théorème 2 bis) where the entire completed
 section lands in the smooth open.
+
+## References
+
+* R. Elkik, *Solutions d'équations à coefficients dans un anneau hensélien*, Ann. Sci. École
+  Norm. Sup. (4) 6 (1973), 553–603, §II, Théorème 2 bis.
 -/
 
 public section

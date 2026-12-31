@@ -32,6 +32,8 @@ for a generalized reductive group. When `H` is not connected, `O[Hⁿ]^{H⁰}` i
 
 * `TauCeti.HopfAlgebra.RelativePseudocharacter`: pseudocharacters for conjugation by `N`.
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.ofHom`: the pseudocharacter of a homomorphism.
+* `TauCeti.HopfAlgebra.RelativePseudocharacter.commute_toAlgHom`: the values of a relative
+  pseudocharacter commute.
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.map`,
   `TauCeti.HopfAlgebra.RelativePseudocharacter.comap`: change of the coefficients and of the group.
 * `TauCeti.HopfAlgebra.RelativePseudocharacter.restrict`: restriction to a smaller algebra of
@@ -57,7 +59,7 @@ namespace TauCeti.HopfAlgebra
 universe u v w
 
 variable {O : Type u} {C : Type v} {N : Type w} [CommSemiring O] [CommSemiring C] [HopfAlgebra O C]
-  [CommSemiring N] [Bialgebra O N] {n : ℕ}
+  [CommSemiring N] [Bialgebra O N] {m n : ℕ}
 
 /-- For a homomorphism `N → H` of affine groups with the map `r` on coordinate algebras, a relative
 pseudocharacter of `Γ` with coefficients in `A` is a family of algebra maps
@@ -112,6 +114,32 @@ theorem toAlgHom_zero_apply (Θ : RelativePseudocharacter r Γ A)
     Subtype.ext <| (isEmptyAlgEquiv (R := O) (Fin 0) (fun _ ↦ C)).injective <| by
       rw [Subalgebra.coe_algebraMap, AlgEquiv.commutes, Algebra.algebraMap_self_apply]
   conv_lhs => rw [hf, AlgHom.commutes, Pi.algebraMap_apply]
+
+/-- The value at `γ` is the value at the concatenation of `γ` with a tuple `δ`, of the same function
+in the first coordinates. -/
+theorem toAlgHom_reindexInvariants_castAdd (Θ : RelativePseudocharacter r Γ A)
+    (f : r.tupleInvariantsAlong (Fin m)) (γ : Fin m → Γ) (δ : Fin n → Γ) :
+    Θ.toAlgHom (m + n) (reindexInvariants (Fin.castAdd n) f) (Fin.append γ δ) =
+      Θ.toAlgHom m f γ :=
+  (Θ.toAlgHom_reindexInvariants _ _ _).trans <|
+    congrArg (Θ.toAlgHom m f) (funext (Fin.append_left γ δ))
+
+/-- The value at `δ` is the value at the concatenation of a tuple `γ` with `δ`, of the same function
+in the last coordinates. -/
+theorem toAlgHom_reindexInvariants_natAdd (Θ : RelativePseudocharacter r Γ A)
+    (f : r.tupleInvariantsAlong (Fin n)) (γ : Fin m → Γ) (δ : Fin n → Γ) :
+    Θ.toAlgHom (m + n) (reindexInvariants (Fin.natAdd m) f) (Fin.append γ δ) =
+      Θ.toAlgHom n f δ :=
+  (Θ.toAlgHom_reindexInvariants _ _ _).trans <|
+    congrArg (Θ.toAlgHom n f) (funext (Fin.append_right γ δ))
+
+/-- The values of a relative pseudocharacter commute, also when `A` is not commutative, because two
+values are values at one common tuple. -/
+theorem commute_toAlgHom (Θ : RelativePseudocharacter r Γ A)
+    (f : r.tupleInvariantsAlong (Fin m)) (γ : Fin m → Γ) (g : r.tupleInvariantsAlong (Fin n))
+    (δ : Fin n → Γ) : Commute (Θ.toAlgHom m f γ) (Θ.toAlgHom n g δ) := by
+  rw [← Θ.toAlgHom_reindexInvariants_castAdd f γ δ, ← Θ.toAlgHom_reindexInvariants_natAdd g γ δ]
+  exact (Commute.all _ _).map ((Pi.evalAlgHom O _ (Fin.append γ δ)).comp (Θ.toAlgHom (m + n)))
 
 /-- Change of the coefficients of a relative pseudocharacter. -/
 def map (φ : A →ₐ[O] B) (Θ : RelativePseudocharacter r Γ A) : RelativePseudocharacter r Γ B where

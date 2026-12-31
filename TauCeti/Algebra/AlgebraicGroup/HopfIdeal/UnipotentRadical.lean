@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
@@ -33,10 +34,13 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   subgroup of the ambient group.
 * `TauCeti.HopfIdeal.unipotentRadicalQuotientIso`: its coordinate algebra is that of the unipotent
   radical of the subgroup.
+* `TauCeti.HopfIdeal.normalizer_unipotentRadical_le`: `B` normalises `R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_le_unipotentRadical_iff`: for closed subgroups `P ⊆ Q`, one
   has `R_u(Q) ⊆ R_u(P)` if and only if `R_u(Q) ⊆ P`.
 * `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie R_u(B)] ⊆ Lie R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
+* `TauCeti.HopfIdeal.unipotentRadical_baseChangeHopfIdeal_le`: `R_u(B)_K ⊆ R_u(B_K)` for a field
+  extension `K`.
 * `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
   `TauCeti.HopfIdeal.unipotentRadicalPoints_conjugate`: the rational points of `R_u(B)` are normal
   in those of `B`, and compatible with conjugation.
@@ -133,6 +137,13 @@ theorem smoothUnipotent_unipotentRadical (B : HopfIdeal k G) :
   (smoothUnipotentCommHopfAlgProperty k).prop_of_iso B.unipotentRadicalQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _)
 
+/-- A closed subgroup `B` normalises its unipotent radical: `B ⊆ N_G(R_u(B))`. The inclusion is
+reversed on defining ideals. -/
+theorem normalizer_unipotentRadical_le (B : HopfIdeal k G) : B.unipotentRadical.normalizer ≤ B := by
+  refine normalizer_le_of_isNormal_map B.le_unipotentRadical ?_
+  rw [unipotentRadical_def, map_comapOfSurjective]
+  exact FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal _
+
 /-- **Unipotent radicals of nested closed subgroups.** For closed subgroups `P ⊆ Q`, the unipotent
 radical of `Q` is contained in that of `P` if and only if it is contained in `P`. Here `I` cuts out
 `P` and `J` cuts out `Q`. -/
@@ -140,17 +151,8 @@ theorem unipotentRadical_le_unipotentRadical_iff {I J : HopfIdeal k G} (hJI : J 
     I.unipotentRadical ≤ J.unipotentRadical ↔ I ≤ J.unipotentRadical := by
   refine ⟨I.le_unipotentRadical.trans, fun hIR ↦ ?_⟩
   -- `R_u(Q)` is normal in `P` because it is normal in `Q`.
-  have hR : J.unipotentRadical.map (CommHopfAlgCat.mkQuotient G.obj J).hom =
-      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
-        (FiniteTypeCommHopfAlgCat.quotient G J) := by
-    rw [unipotentRadical_def]
-    exact map_comapOfSurjective _ _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-  have hnormalQ := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
-    (FiniteTypeCommHopfAlgCat.quotient G J)
-  rw [← hR] at hnormalQ
   have hcandidate := IsUnipotentRadicalCandidate.of_isNormal_map_mkQuotient hIR
-    (isNormal_map_of_normalizer_le
-      ((normalizer_le_of_isNormal_map J.le_unipotentRadical hnormalQ).trans hJI))
+    (isNormal_map_of_normalizer_le (J.normalizer_unipotentRadical_le.trans hJI))
     J.geometricallyConnected_unipotentRadical J.smoothUnipotent_unipotentRadical
   -- So the unipotent radical of `P` contains it.
   rw [unipotentRadical_def I, ← comapOfSurjective_map_mkBialgHom hIR]
@@ -183,6 +185,27 @@ theorem unipotentRadical_conjugate (B : HopfIdeal k G) (g : WithConv (G →ₐ[k
     mem_comapOfSurjective, quotientConjugationIso_hom_apply]
   simp only [ConcreteCategory.hom_ofHom, Bialgebra.Quotient.mkBialgHom_apply,
     quotientConjugationEquiv_mk]
+
+/-- The base change of the unipotent radical of `B` to a field extension `K` is contained in the
+unipotent radical of `B_K`. The inclusion is reversed on defining ideals. -/
+theorem unipotentRadical_baseChangeHopfIdeal_le {K : Type u} [Field K] [Algebra k K]
+    (B : HopfIdeal k G) :
+    unipotentRadical (G := FiniteTypeCommHopfAlgCat.baseChange (K := K) G)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B) ≤
+      CommHopfAlgCat.baseChangeHopfIdeal (K := K) B.unipotentRadical := by
+  let e : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := K) G)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) B) ≅
+      FiniteTypeCommHopfAlgCat.baseChange (K := K) (FiniteTypeCommHopfAlgCat.quotient G B) :=
+    ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K) B)
+  rw [unipotentRadical_def, unipotentRadical_def,
+    CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective,
+    ← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal e]
+  refine (comapOfSurjective_mono _ _ (comapOfSurjective_mono _ _
+    (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_baseChange_le _))).trans_eq ?_
+  ext x
+  simp only [mem_comapOfSurjective]
+  -- `e` is by definition the isomorphism `quotientBaseChangeIso` of the underlying Hopf algebras
+  exact iff_of_eq (congrArg (· ∈ _) (CommHopfAlgCat.quotientBaseChangeIso_hom_apply B x))
 
 /-! ### Rational points -/
 

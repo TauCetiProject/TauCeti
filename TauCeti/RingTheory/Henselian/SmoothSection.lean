@@ -44,10 +44,12 @@ retract of a smooth `R`-algebra with free differentials
   restricted to the section are free.
 * `TauCeti.HenselianRing.comp_surjective`: over a Henselian pair `(R, I)`, every section
   `A →ₐ[R] R ⧸ I` of every smooth `R`-algebra `A` lifts to `A →ₐ[R] R`.
-* `Ideal.exists_lift_of_map_eq_top`: a section over `R ⧸ I` landing in a smooth open of
-  `Spec A` lifts to a section over `R` landing in the same open.
 * `TauCeti.HenselianRing.comp_surjective_of_algebra`: the same for a smooth algebra over an
   arbitrary base `R` and a Henselian pair `(S, J)` under `R`.
+* `Ideal.exists_lift_of_map_eq_top`: over a Henselian pair `(R, I)`, let `B` be an `R`-algebra
+  that need not be smooth. Suppose `B[1/g]` is smooth over `R` for every `g ∈ L` in an ideal
+  `L` of `B`. A section `B →ₐ[R] R ⧸ I` sending `L` to the unit ideal lifts to a section
+  `B →ₐ[R] R` with the same property.
 * `TauCeti.HenselianLocalRing.comp_surjective_of_smooth`: over a Henselian local ring, every
   residue-field point of a smooth algebra lifts to an `R`-point.
 * `TauCeti.HenselianLocalRing.comp_surjective_of_smooth_of_algebra`: the relative form, for a smooth
