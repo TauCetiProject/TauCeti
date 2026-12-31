@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
@@ -36,7 +37,8 @@ and keeping the component through `y` gives a curve over `k` through `y`.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`: rational points are dense on a
-  smooth scheme over a separably closed field.
+  smooth scheme over a separably closed field. `CategoryTheory.Over.denseRange_pointValue_of_smooth`
+  states this for the rational points of an object of `Over (Spec k)`.
 * `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: there are infinitely many of them
   if the scheme has positive Krull dimension, and so
   `AlgebraicGeometry.Scheme.Hom.exists_injective_rationalSections` gives any finite number of
@@ -113,6 +115,24 @@ theorem exists_injective_rationalSections {k : Type u} [Field k] [IsSepClosed k]
   exact Subtype.ext ((hq i).symm.trans (hij.trans (hq j)))
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace CategoryTheory.Over
+
+open MonoidalCategory
+
+universe u
+
+/-- Over a separably closed field, the underlying points of the rational points of a smooth scheme
+are dense. -/
+theorem denseRange_pointValue_of_smooth {k : Type u} [Field k] [IsSepClosed k]
+    (X : Over (Spec (.of k))) [Smooth X.hom] :
+    DenseRange (pointValue : (𝟙_ (Over (Spec (.of k))) ⟶ X) → X.left) := by
+  refine X.hom.denseRange_rationalSections.mono ?_
+  rintro _ ⟨s, rfl⟩
+  -- The unit of `Over (Spec k)` is `Spec k` over itself, whose only point is the closed point.
+  exact ⟨Over.homMk s.val s.property, congrArg s.val (Subsingleton.elim _ _)⟩
+
+end CategoryTheory.Over
 
 namespace AlgebraicGeometry
 
