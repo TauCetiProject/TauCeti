@@ -41,8 +41,6 @@ theorem isCurveOver_image_of_not_subsingleton [IsSeparated (Y ↘ Spec (.of k))]
     (hi : ¬ Subsingleton i.image) : i.image.IsCurveOver k := by
   have : IsProper (i ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
   have : IsProper i := .of_comp i (Y ↘ Spec (.of k))
-  have : IsProper (i.toImage ≫ i.imageι) := by rw [i.toImage_imageι]; infer_instance
-  have : IsProper i.toImage := .of_comp i.toImage i.imageι
   have : IsProper (i.toImage ≫ i.imageι ≫ Y ↘ Spec (.of k)) := by
     rwa [i.toImage_imageι_assoc]
   have hproper : IsProper (i.image ↘ Spec (.of k)) :=

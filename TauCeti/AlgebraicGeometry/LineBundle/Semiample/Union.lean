@@ -22,6 +22,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Keel
 import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.ZeroSection
 import TauCeti.Topology.Category.TopCat.Pushout
 
@@ -186,12 +187,6 @@ private theorem exists_glue_of_contraction [AlgebraicGeometry.IsNoetherian Z]
   have hW := natCast_eq_zero_of_hom q hZ
   have hI := natCast_eq_zero_of_hom q.imageι hZ
   have : AlgebraicGeometry.IsNoetherian q.image := isNoetherian_of_finiteType q.imageι
-  have : IsFinite (q.toImage ≫ q.imageι) := by rwa [q.toImage_imageι]
-  have : IsFinite q.toImage := .of_comp q.toImage q.imageι
-  have : UniversallyInjective (q.toImage ≫ q.imageι) := by rwa [q.toImage_imageι]
-  have : IsUniversalHomeomorphism q.toImage :=
-    (isUniversalHomeomorphism_iff_isIntegralHom_universallyInjective_surjective _).mpr
-      ⟨inferInstance, .of_comp q.toImage q.imageι, .of_universallyClosed_of_isDominant q.toImage⟩
   obtain ⟨k, y, hqy, hyq⟩ := q.toImage.exists_comp_eq_iterateFrobenius hI
   obtain ⟨n, hn⟩ := eventually_atTop.mp hlift
   refine ⟨n + k, fun s hs ↦ ?_⟩

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
@@ -32,6 +33,11 @@ the canonical model of `V(J)` over `S`.
   closure is flat over `S` (`AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_valuationRing`,
   applied to `V(J) ⟶ X_η ⟶ X`): the sections of the closure embed into sections of `V(J)`, on
   which the nonzero sections of `S` act invertibly through the function field.
+
+*Images of morphisms.* If a quasi-compact morphism `f` of schemes over a ring `R` becomes a closed
+immersion after extension of scalars to a flat `R`-algebra `K`, for instance the fraction field of a
+domain, then its source and its scheme-theoretic image have the same scalar extension to `K`
+(`AlgebraicGeometry.Scheme.Hom.isIso_genericFiberMapOfHom_toImage`).
 
 On points, a prime of `𝒪_{X,x}` over the zero ideal of `𝒪_{S,p x}` is a generization of `x` in the
 generic fibre (`AlgebraicGeometry.Scheme.fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot`).
@@ -198,3 +204,18 @@ end IdealSheafData
 end Scheme
 
 end AlgebraicGeometry
+
+open TauCeti in
+/-- **The generic fibre of the image.** Let `f : X ⟶ Y` be a quasi-compact morphism over a ring `R`
+and `K` a flat `R`-algebra. If the scalar extension `f_K` is a closed immersion, then the scalar
+extension to `K` of the morphism from `X` to the scheme-theoretic image of `f` is an isomorphism. -/
+theorem AlgebraicGeometry.Scheme.Hom.isIso_genericFiberMapOfHom_toImage {X Y : Scheme.{u}}
+    {R K : Type u} [CommRing R] [CommRing K] [Algebra R K] [Module.Flat R K] (f : X ⟶ Y)
+    {p : Y ⟶ Spec (.of R)} {q : X ⟶ Spec (.of R)} (hf : f ≫ p = q) [QuasiCompact f]
+    (hK : IsClosedImmersion (genericFiberMapOfHom R K f hf)) :
+    IsIso (genericFiberMapOfHom R K f.toImage ((f.toImage_imageι_assoc p).trans hf)) := by
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
+  refine f.isIso_of_isPullback_toImage (isPullback_genericFiberMapOfHom R K f.toImage _).flip
+    (isPullback_genericFiberMapOfHom R K f.imageι rfl).flip ?_
+  simpa only [← genericFiberMapOfHom_comp, f.toImage_imageι]

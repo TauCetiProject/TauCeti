@@ -92,9 +92,6 @@ private theorem isFinite_imageι_lift_comp_fst [IsProper f] [LocallyOfFiniteType
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   rw [← hφ] at H
   have := IsProper.pullback_lift hg
-  have : IsProper φ.toImage := by
-    have : IsProper (φ.toImage ≫ φ.imageι) := by simpa
-    exact .of_comp φ.toImage φ.imageι
   -- `π` is proper, since `φ.toImage` is surjective and `φ.toImage ≫ π = f` is proper.
   have : Surjective φ.toImage :=
     ⟨φ.toImage_surjective_of_isClosed_range φ.isClosedMap.isClosed_range⟩

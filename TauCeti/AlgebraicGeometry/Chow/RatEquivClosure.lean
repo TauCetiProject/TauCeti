@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FunctionField
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # The closure of a rational equivalence
@@ -111,8 +112,6 @@ lemma component_closure_apply [IsLocallyNoetherian U] (b : G.ι) (u : U) :
     (G.closure j hd hn).component b (j u) = G.component b u := by
   by_cases hu : u ∈ Set.range (G.i b)
   · obtain ⟨v, rfl⟩ := hu
-    have : IsLocallyNoetherian (G.i b ≫ j).image :=
-      LocallyOfFiniteType.isLocallyNoetherian (G.i b ≫ j).imageι
     have hv : j (G.i b v) = (G.i b ≫ j).imageι ((G.i b ≫ j).toImage v) := by
       rw [← Scheme.Hom.comp_apply (G.i b ≫ j).toImage, Scheme.Hom.toImage_imageι,
         Scheme.Hom.comp_apply]
@@ -162,7 +161,6 @@ lemma component_closure_apply_eq_zero (b : G.ι) {V : X.Opens} {x : X} (hx : x �
     let q := (G.i b ≫ j).toImage
     let ι := (G.i b ≫ j).imageι
     have hq : q ≫ ι = G.i b ≫ j := (G.i b ≫ j).toImage_imageι
-    have : IsLocallyNoetherian (G.i b ≫ j).image := LocallyOfFiniteType.isLocallyNoetherian ι
     have : Nonempty (ι ⁻¹ᵁ V) := ⟨⟨w, hx⟩⟩
     have : Nonempty ((G.i b ≫ j) ⁻¹ᵁ V) := by
       obtain ⟨y, hy⟩ := q.denseRange.exists_mem_open (ι ⁻¹ᵁ V).isOpen ⟨w, hx⟩

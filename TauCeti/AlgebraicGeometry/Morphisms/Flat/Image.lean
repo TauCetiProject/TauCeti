@@ -48,6 +48,8 @@ scheme. Over Dedekind schemes, this flatness criterion is Liu, Proposition 4.3.9
   over `S` whose generic fibre is scheme-theoretically dense is flat.
 * `AlgebraicGeometry.Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp`: the target of a
   scheme-theoretically dominant morphism from a flat scheme over `S` is flat.
+* `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_flat_comp`: the scheme-theoretic image of a
+  morphism from a flat scheme over `S` is flat.
 
 ## References
 
@@ -133,6 +135,15 @@ theorem flat_of_isSchemeTheoreticallyDominant_of_flat_comp {S X Z : Scheme.{u}} 
     infer_instance
   have := IsSchemeTheoreticallyDominant.of_comp m (pullback.fst toBase j)
   exact flat_of_isSchemeTheoreticallyDominant_fst_fromSpecStalk hS toBase
+
+/-- **The image of a flat scheme is flat.** Over an integral scheme `S` whose stalks are valuation
+rings, let `f : Z ⟶ X` be a morphism to a scheme `X` over `S`. If `Z` is flat over `S`, then so is
+the scheme-theoretic image of `f`. -/
+theorem flat_imageι_comp_of_flat_comp {S X Z : Scheme.{u}} [IsIntegral S]
+    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (f : Z ⟶ X) (p : X ⟶ S) [Flat (f ≫ p)] :
+    Flat (f.imageι ≫ p) :=
+  have : Flat (f.toImage ≫ f.imageι ≫ p) := by rwa [f.toImage_imageι_assoc]
+  flat_of_isSchemeTheoreticallyDominant_of_flat_comp hS f.toImage _
 
 /-- Let `R` be a Bezout domain with an injective map to a field `K`, let `g : X ⟶ Spec R`, and
 let `f : Y ⟶ X` be quasi-compact with `f ≫ g` factoring through `Spec K`. Then the
