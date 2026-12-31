@@ -79,6 +79,15 @@ def twoWeylTwistContinuousMulEquiv {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist 
   cocycleTwistContinuousMulEquiv _ (hρ.trans (L.cocharacterTwist_def _ κ))
     (L.continuous_cocharacterCocycle _ hκ)
 
+/-- The isomorphism for the twist by `2ρ^∨(κ)` is the isomorphism for the twist by the crossed
+cocycle `w ↦ 2ρ^∨(κ(w))`. -/
+theorem twoWeylTwistContinuousMulEquiv_def {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
+    (hκ : Continuous fun w ↦ Units.map (algebraMap k K).toMonoidHom (κ w)) :
+    twoWeylTwistContinuousMulEquiv L hρ hκ =
+      cocycleTwistContinuousMulEquiv _ (hρ.trans (L.cocharacterTwist_def _ κ))
+        (L.continuous_cocharacterCocycle _ hκ) :=
+  (rfl)
+
 @[simp]
 theorem twoWeylTwistContinuousMulEquiv_apply {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous fun w ↦ Units.map (algebraMap k K).toMonoidHom (κ w)) (x : LGroup ρ K) :
@@ -86,7 +95,7 @@ theorem twoWeylTwistContinuousMulEquiv_apply {κ : W →* kˣ} (hρ : ρ = L.two
     twoWeylTwistContinuousMulEquiv L hρ hκ x =
       ⟨x.left * M.cocharacterPoints (twoWeylVector P.flip b.flip)
         (Units.map (algebraMap k K).toMonoidHom (κ x.right)), x.right⟩ := by
-  rw [twoWeylTwistContinuousMulEquiv, cocycleTwistContinuousMulEquiv_apply,
+  rw [twoWeylTwistContinuousMulEquiv_def, cocycleTwistContinuousMulEquiv_apply,
     L.mapCocycle_cocharacterCocycle_apply]
 
 @[simp]
@@ -97,7 +106,7 @@ theorem twoWeylTwistContinuousMulEquiv_symm_apply {κ : W →* kˣ} (hρ : ρ = 
     (twoWeylTwistContinuousMulEquiv L hρ hκ).symm x =
       ⟨x.left * (M.cocharacterPoints (twoWeylVector P.flip b.flip)
         (Units.map (algebraMap k K).toMonoidHom (κ x.right)))⁻¹, x.right⟩ := by
-  rw [twoWeylTwistContinuousMulEquiv, cocycleTwistContinuousMulEquiv_symm_apply,
+  rw [twoWeylTwistContinuousMulEquiv_def, cocycleTwistContinuousMulEquiv_symm_apply,
     L.mapCocycle_cocharacterCocycle_apply]
 
 /-- The L-group of the twist by `2ρ^∨(κ)` is a topological group exactly when the L-group of the
@@ -123,7 +132,7 @@ theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ :
       inl (M.cocharacterPoints (twoWeylVector P.flip b.flip)
         (Units.map (algebraMap k K).toMonoidHom (κ' x.right / κ x.right))) *
         twoWeylTwistContinuousMulEquiv L hρ hκ x := by
-  rw [twoWeylTwistContinuousMulEquiv, twoWeylTwistContinuousMulEquiv,
+  rw [twoWeylTwistContinuousMulEquiv_def, twoWeylTwistContinuousMulEquiv_def,
     cocycleTwistContinuousMulEquiv_apply_eq_mul _ (hρ.trans (L.cocharacterTwist_def _ κ))
       (L.continuous_cocharacterCocycle _ hκ),
     L.mapCocycle_cocharacterCocycle_apply, L.mapCocycle_cocharacterCocycle_apply,
