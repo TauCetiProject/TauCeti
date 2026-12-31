@@ -31,53 +31,6 @@ universe u
 variable {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
   [Algebra R A] [Algebra R B] (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
 
-/-- Point coverage of the algebra pullback, transported from the ring pullback along
-pullbackRingEquiv. -/
-private theorem surjective_sumElim_comap_algPullback :
-    Function.Surjective
-      (Sum.elim
-        (comap (εA.pullbackFst εB : εA.pullback εB →+* A))
-        (comap (εA.pullbackSnd εB : εA.pullback εB →+* B))) := by
-  let e : (εA : A →+* R).pullback (εB : B →+* R) ≃+* εA.pullback εB :=
-    AlgHom.pullbackRingEquiv εA εB
-  have he : Function.Surjective
-      (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB) := e.surjective
-  have hcover := (εA : A →+* R).surjective_sumElim_comap_pullback
-    (εB : B →+* R) εA.augmentation_surjective
-  intro x
-  obtain ⟨i, hi⟩ := hcover (comap e x)
-  cases i with
-  | inl a =>
-      refine ⟨Sum.inl a, ?_⟩
-      apply PrimeSpectrum.comap_injective_of_surjective
-        (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB) he
-      have hi' :
-          comap ((εA : A →+* R).pullbackFst (εB : B →+* R)) a = comap e x := by
-        simpa only [Sum.elim_inl] using hi
-      change
-        comap
-            (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB)
-            (comap ((εA.pullbackFst εB : εA.pullback εB →+* A)) a) =
-          comap
-            (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB) x
-      rw [← PrimeSpectrum.comap_comp_apply, AlgHom.pullbackFst_comp_pullbackRingEquiv]
-      exact hi'
-  | inr b =>
-      refine ⟨Sum.inr b, ?_⟩
-      apply PrimeSpectrum.comap_injective_of_surjective
-        (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB) he
-      have hi' :
-          comap ((εA : A →+* R).pullbackSnd (εB : B →+* R)) b = comap e x := by
-        simpa only [Sum.elim_inr] using hi
-      change
-        comap
-            (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB)
-            (comap ((εA.pullbackSnd εB : εA.pullback εB →+* B)) b) =
-          comap
-            (e : (εA : A →+* R).pullback (εB : B →+* R) →+* εA.pullback εB) x
-      rw [← PrimeSpectrum.comap_comp_apply, AlgHom.pullbackSnd_comp_pullbackRingEquiv]
-      exact hi'
-
 /-- The contraction sends a point on the retained branch back to that point. -/
 @[simp]
 theorem affineBranchContraction_pullbackFst_apply (a : PrimeSpectrum A) :
@@ -110,7 +63,9 @@ theorem preimage_singleton_affineBranchContraction_of_notMem_range
     (a : PrimeSpectrum A) (ha : a ∉ Set.range (comap (εA : A →+* R))) :
     (affineBranchContraction εA εB).base ⁻¹' {a} =
       {comap (εA.pullbackFst εB) a} := by
-  have hcover := surjective_sumElim_comap_algPullback εA εB
+  -- The algebra pullback and its projections have the same underlying ring data.
+  have hcover := (εA : A →+* R).surjective_sumElim_comap_pullback
+    (εB : B →+* R) εA.augmentation_surjective
   refine Set.eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩
   · exact affineBranchContraction_pullbackFst_apply εA εB a
   · intro x hx
