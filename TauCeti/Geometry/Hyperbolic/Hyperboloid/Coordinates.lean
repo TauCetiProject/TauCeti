@@ -649,7 +649,7 @@ theorem mulVec_mem_cone (g : lorentzGroup n) {x : Fin (n + 1) → ℝ} (hx : x �
     rwa [mem_hyperboloid_iff_coordEquiv_mem, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
   simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-    Matrix.mulVecLin_apply] using mapsTo_futureCone_of_mapsTo_hyperboloid L hL hx
+    Matrix.mulVecLin_apply] using L.mapsTo_futureCone_of_mapsTo_hyperboloid hL hx
 
 /-- The preimage of the future cone under an element of `SO₀(n, 1)` is the cone itself. -/
 @[simp] theorem preimage_cone (g : lorentzGroup n) :
