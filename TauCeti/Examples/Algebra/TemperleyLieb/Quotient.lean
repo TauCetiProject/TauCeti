@@ -35,7 +35,8 @@ theorem traceRadical_two_ne_jacobson_at_one {tr : ∀ n : ℕ, TemperleyLieb ℂ
     (htr.jonesWenzl_mem_traceRadical_iff hunit).2 <| by
       have h := qInt_add_two (R := ℂ) (1 : ℂ) 1; rw [qInt_one, qInt_two] at h; linear_combination h
   intro heq
-  have hzero := (isIdempotentElem_jonesWenzl hunit).mem_jacobson_iff.mp (heq ▸ hmem)
+  have hzero := (isIdempotentElem_jonesWenzl
+    (isUnit_qInt_of_le (Nat.sub_le _ _) hunit)).mem_jacobson_iff.mp (heq ▸ hmem)
   exact zero_ne_one (α := ℂ) (by simpa [hzero] using aug_jonesWenzl (R := ℂ) (δ := 1) 2)
 private theorem sqrt_two_eq_two_mul_cos : √2 = 2 * cos (π / (4 : ℕ)) := by
   rw [Nat.cast_ofNat, cos_pi_div_four]; ring
