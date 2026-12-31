@@ -43,8 +43,7 @@ theorem annulusSubcriticalSet_paretoMeasure_nonempty_iff (hr : 0 < r) :
     (annulusSubcriticalSet d (paretoMeasure 1 r)).Nonempty ↔ (d : ℝ) < r := by
   have := isProbabilityMeasure_paretoMeasure one_pos hr
   rw [annulusSubcriticalSet_nonempty_iff,
-    ← lintegral_ofReal_rpow_paretoMeasure_lt_top_iff one_pos hr d]
-  simp
+    lintegral_ofReal_pow_paretoMeasure_lt_top_iff one_pos hr]
 
 /-- In dimension `d ≥ 1`, with Pareto radii of threshold `1` and shape `r`, the diameter of the
 cluster of the origin has a finite moment of order `s > 0` at all small intensities if and only if

@@ -19,22 +19,22 @@ moments `E D ^ s`, `E |C| ^ (s / d)` and `E #C ^ (s / d)` are finite when `m_{d 
 `γ * m_d` is at most the explicit constant `TauCeti.booleanSubcriticalConstant d`, which does not
 depend on `s`. For the first two moments it is enough that `ν` is σ-finite and finite on `(0, ∞)`.
 
-As the moments are infinite at every positive intensity when `d ≥ 1`, `s > 0` and `m_{d + s} = ∞`,
-this gives a criterion: each of the three moments is finite at all small intensities if and only if
-`m_{d + s} < ∞`. So the radius needs `d` more moments than the diameter of the cluster. In
-particular, when `m_d < ∞ = m_{d + s}` the cluster is almost surely bounded at small intensities,
-while its diameter has an infinite moment of order `s`.
+For `d ≥ 1` and `s > 0`, the moments are infinite at every positive intensity when `m_{d + s} = ∞`.
+This gives a criterion for such `d` and `s`: each of the three moments is finite at all small
+intensities if and only if `m_{d + s} < ∞`. So the radius needs `d` more moments than the diameter
+of the cluster. In particular, when `m_d < ∞ = m_{d + s}` the cluster is almost surely bounded at
+small intensities, while its diameter has an infinite moment of order `s`.
 
 ## Main results
 
 * `TauCeti.lintegral_clusterDiam_rpow_lt_top_of_mul_le`,
   `TauCeti.lintegral_clusterVolume_rpow_lt_top_of_mul_le`,
-  `TauCeti.lintegral_clusterBallCount_rpow_lt_top_of_mul_le`: the three moments are finite when
-  `γ * m_d` is at most the explicit constant.
+  `TauCeti.lintegral_clusterBallCount_rpow_lt_top_of_mul_le`: for `s ≥ 0`, the three moments are
+  finite when `m_{d + s} < ∞` and `γ * m_d` is at most the explicit constant.
 * `TauCeti.eventually_lintegral_clusterDiam_rpow_lt_top_iff`,
   `TauCeti.eventually_lintegral_clusterVolume_rpow_lt_top_iff`,
-  `TauCeti.eventually_lintegral_clusterBallCount_rpow_lt_top_iff`: each moment is finite at all
-  small intensities if and only if `m_{d + s} < ∞`.
+  `TauCeti.eventually_lintegral_clusterBallCount_rpow_lt_top_iff`: for `d ≥ 1` and `s > 0`, each
+  moment is finite at all small intensities if and only if `m_{d + s} < ∞`.
 
 ## References
 

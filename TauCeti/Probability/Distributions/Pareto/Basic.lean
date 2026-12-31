@@ -42,7 +42,8 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   moments as integrals in `ℝ≥0∞`.
 * `TauCeti.Probability.integrable_pow_paretoMeasure_iff` and
   `TauCeti.Probability.integral_pow_paretoMeasure` specialize the criterion and value to natural
-  powers.
+  powers, and `TauCeti.Probability.lintegral_ofReal_pow_paretoMeasure_lt_top_iff` specializes the
+  criterion for the moments in `ℝ≥0∞`.
 * `TauCeti.Probability.integral_id_paretoMeasure` and
   `TauCeti.Probability.variance_id_paretoMeasure` compute the mean and variance.
 * `TauCeti.Probability.integral_truncate_paretoMeasure_one` computes the truncated means at shape
@@ -168,6 +169,7 @@ theorem integrable_rpow_paretoMeasure_iff (ht : 0 < t) (hr : 0 < r) (q : ℝ) :
 
 /-- A real-power moment of a nondegenerate Pareto law, as an integral in `ℝ≥0∞`, is finite exactly
 below the shape parameter. -/
+@[simp]
 theorem lintegral_ofReal_rpow_paretoMeasure_lt_top_iff (ht : 0 < t) (hr : 0 < r) (q : ℝ) :
     ∫⁻ x, ENNReal.ofReal x ^ q ∂paretoMeasure t r < ∞ ↔ q < r := by
   have hpos : ∀ᵐ x ∂paretoMeasure t r, 0 < x :=
@@ -206,6 +208,14 @@ theorem integrable_pow_paretoMeasure_iff (ht : 0 < t) (hr : 0 < r) (n : ℕ) :
     Integrable (fun x : ℝ ↦ x ^ n) (paretoMeasure t r) ↔ (n : ℝ) < r := by
   simpa only [Real.rpow_natCast] using
     integrable_rpow_paretoMeasure_iff ht hr (n : ℝ)
+
+/-- A natural-power moment of a nondegenerate Pareto law, as an integral in `ℝ≥0∞`, is finite
+exactly when its exponent is below the shape parameter. -/
+@[simp]
+theorem lintegral_ofReal_pow_paretoMeasure_lt_top_iff (ht : 0 < t) (hr : 0 < r) (n : ℕ) :
+    ∫⁻ x, ENNReal.ofReal x ^ n ∂paretoMeasure t r < ∞ ↔ (n : ℝ) < r := by
+  simpa only [ENNReal.rpow_natCast] using
+    lintegral_ofReal_rpow_paretoMeasure_lt_top_iff ht hr (n : ℝ)
 
 /-- The `n`-th natural moment of a Pareto law below the shape parameter. -/
 theorem integral_pow_paretoMeasure (ht : 0 < t) {n : ℕ} (hn : (n : ℝ) < r) :
