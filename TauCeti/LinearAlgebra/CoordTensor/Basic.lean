@@ -633,8 +633,10 @@ theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
 theorem restrictLE.npowRec {s t : CoordTensor F ι} (h : s.restrictLE t) (n : ℕ) :
     (npowRec n s).restrictLE (npowRec n t) := by
   induction n with
-  | zero => exact restrictLE_refl 1
-  | succ n ih => exact ih.mul h
+  | zero => rw [npowRec.eq_1, npowRec.eq_1]
+  | succ n ih =>
+    rw [npowRec.eq_2, npowRec.eq_2]
+    exact ih.mul h
 
 /-- **Kronecker powers of a restriction.** If `s` is the restriction of `t` by matrices `A p`, then
 the Kronecker power `npowRec n s` is the restriction of `npowRec n t` by the iterated Kronecker

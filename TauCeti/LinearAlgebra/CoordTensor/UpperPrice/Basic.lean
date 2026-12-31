@@ -54,8 +54,9 @@ The first rules of the upper price follow.
   (`TauCeti.hasExactSupply_of_restrictLE_unaryCast`). Hence
   `upperPrice T ≤ (∑_{t ∈ S} d(t, s)) · log₂ R(T)` with `R(T)` the tensor rank
   (`TauCeti.upperPrice_le_mul_logb_tensorRank`), and `upperPrice T ≤ d(a, b) · log₂ R(T)` on two
-  sites `a`, `b` (`TauCeti.upperPrice_pair_le`). A tensor of rank one has upper price `0`
-  (`TauCeti.upperPrice_eq_zero_of_restrictLE_one`).
+  sites `a`, `b` (`TauCeti.upperPrice_pair_le`). A restriction of the unit tensor `1` has upper
+  price `0` (`TauCeti.upperPrice_eq_zero_of_restrictLE_one`); for nonempty `S` these are the tensors
+  of rank at most one.
 * *Monotonicity.* Restriction does not raise the upper price
   (`TauCeti.upperPrice_le_of_restrictLE`): exact supplies, short supplies and asymptotic supplies
   pass to restrictions, summand by summand, since padding preserves restriction
@@ -94,7 +95,8 @@ asymptotic supply (over `ℚ`, the scalar `2` has none), and its upper price is 
   the format bound.
 * `TauCeti.upperPrice_le_mul_logb_tensorRank`, `TauCeti.upperPrice_pair_le`: the upper price is at
   most the cost of a star of wires carrying the tensor rank.
-* `TauCeti.upperPrice_eq_zero_of_restrictLE_one`: tensors of rank one have upper price `0`.
+* `TauCeti.upperPrice_eq_zero_of_restrictLE_one`: restrictions of the unit tensor `1` have upper
+  price `0`.
 * `TauCeti.upperPrice_le_of_restrictLE`: the upper price is monotone under restriction.
 * `TauCeti.upperPrice_mul_le`, `TauCeti.upperPrice_npowRec_le`: the upper price is subadditive under
   the Kronecker product, and its consequence for powers.
@@ -247,26 +249,26 @@ theorem cost_nonneg [PseudoMetricSpace X] (𝒲 : WireSystem S) : 0 ≤ 𝒲.cos
 /-- The wire system with no wires has the unit tensor. -/
 @[simp]
 theorem tensor_mk_nil [DecidableEq X] (K : Type*) [CommSemiring K] :
-    (⟨[]⟩ : WireSystem S).tensor K = 1 :=
-  (rfl)
+    (⟨[]⟩ : WireSystem S).tensor K = 1 := by
+  rw [tensor_def, List.map_nil, List.prod_nil]
 
 /-- The wire system with no wires costs nothing. -/
 @[simp]
-theorem cost_mk_nil [PseudoMetricSpace X] : (⟨[]⟩ : WireSystem S).cost = 0 :=
-  (rfl)
+theorem cost_mk_nil [PseudoMetricSpace X] : (⟨[]⟩ : WireSystem S).cost = 0 := by
+  rw [cost_def, List.map_nil, List.sum_nil]
 
 /-- Adding a wire multiplies the tensor by the tensor of the wire. -/
 @[simp]
 theorem tensor_mk_cons [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S)
     (ws : List (Wire S)) :
-    (⟨w :: ws⟩ : WireSystem S).tensor K = w.tensor K * (⟨ws⟩ : WireSystem S).tensor K :=
-  (rfl)
+    (⟨w :: ws⟩ : WireSystem S).tensor K = w.tensor K * (⟨ws⟩ : WireSystem S).tensor K := by
+  rw [tensor_def, tensor_def, List.map_cons, List.prod_cons]
 
 /-- Adding a wire adds its cost. -/
 @[simp]
 theorem cost_mk_cons [PseudoMetricSpace X] (w : Wire S) (ws : List (Wire S)) :
-    (⟨w :: ws⟩ : WireSystem S).cost = w.cost + (⟨ws⟩ : WireSystem S).cost :=
-  List.sum_cons
+    (⟨w :: ws⟩ : WireSystem S).cost = w.cost + (⟨ws⟩ : WireSystem S).cost := by
+  rw [cost_def, cost_def, List.map_cons, List.sum_cons]
 
 /-- The wire system with the wires of two wire systems. -/
 instance : Append (WireSystem S) :=
@@ -320,7 +322,7 @@ theorem tensor_pad [DecidableEq X] (K : Type*) [CommSemiring K] (h : S ⊆ S') (
     (𝒲.pad h).tensor K = CoordTensor.pad h (𝒲.tensor K) := by
   rw [tensor_def, tensor_def, wires_pad]
   induction 𝒲.wires with
-  | nil => exact (pad_one h).symm
+  | nil => simp only [List.map_nil, List.prod_nil, pad_one]
   | cons w ws ih =>
     rw [List.map_cons, List.map_cons, List.map_cons, List.prod_cons, List.prod_cons, ih,
       Wire.tensor_pad, pad_mul]
@@ -401,8 +403,8 @@ theorem isWidth_iff {A : Set X} {w : ℝ} :
 
 /-! ### Exact supplies -/
 
-/-- A restriction of the unit tensor, that is a tensor of rank at most one, has an exact supply of
-cost `0`, from the wire system with no wires. -/
+/-- A restriction of the unit tensor `1` has an exact supply of cost `0`, that of the wire system
+with no wires. -/
 theorem hasExactSupply_of_restrictLE_one {T : CoordTensor K S} (hT : T.restrictLE 1) :
     HasExactSupply T 0 :=
   ⟨S, subset_refl S, ⟨[]⟩, le_rfl, by rwa [pad_refl, WireSystem.tensor_mk_nil]⟩
@@ -454,10 +456,10 @@ theorem nonneg (hT : HasExactSupply T p) : 0 ≤ p := by
 theorem npowRec (hT : HasExactSupply T p) (n : ℕ) : HasExactSupply (npowRec n T) (n * p) := by
   induction n with
   | zero =>
-    rw [Nat.cast_zero, zero_mul]
+    rw [npowRec.eq_1, Nat.cast_zero, zero_mul]
     exact hasExactSupply_of_restrictLE_one (restrictLE_refl 1)
   | succ n ih =>
-    rw [Nat.cast_succ, add_one_mul]
+    rw [npowRec.eq_2, Nat.cast_succ, add_one_mul]
     exact ih.mul hT
 
 /-- An exact supply of cost `p` is an asymptotic supply of cost `p`: the powers have exact supplies
@@ -833,8 +835,8 @@ theorem upperPrice_pair_le (a b : X) (T : CoordTensor K ({a, b} : Finset X)) :
   · simp
   · rw [Finset.sum_pair hab, dist_self, zero_add, dist_comm]
 
-/-- **Tensors of rank at most one have upper price `0`**, that is, the restrictions of the unit
-tensor `1`. -/
+/-- **The restrictions of the unit tensor `1` have upper price `0`.** If `S` is nonempty, these are
+the tensors of rank at most one. -/
 theorem upperPrice_eq_zero_of_restrictLE_one {T : CoordTensor K S} (hT : T.restrictLE 1) :
     upperPrice T = 0 :=
   le_antisymm (hasExactSupply_of_restrictLE_one hT).upperPrice_le (upperPrice_nonneg T)
