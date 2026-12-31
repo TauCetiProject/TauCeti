@@ -197,6 +197,7 @@ theorem exists_pos_inner_eq_mul_killingMetric_inner
   refine ⟨c, hc0, fun x v w ↦ ?_⟩
   -- translate `x`, `v` and `w` to the base point
   let _ : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) := ⟨m⟩
+  -- By definition, `m` gives the inner products of the Riemannian bundle, so `hm` applies.
   obtain ⟨g, rfl, -, hsurj⟩ :=
     D.isSymmetricPair.exists_isLocalRiemannianIsometry_smul_mk_one_eq x hm
   obtain ⟨X, rfl⟩ := hsurj v

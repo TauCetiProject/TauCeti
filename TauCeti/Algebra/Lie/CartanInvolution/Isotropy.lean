@@ -67,8 +67,7 @@ private theorem fixedSubalgebra_sup_sup_orthogonal_inf_cartanP (hθ : θ.IsCarta
     hθ.isCompl_fixedSubalgebra_cartanP.sup_eq_top]
 
 /-- **Every `𝔨`-stable subspace of `𝔭` is cut out by an ideal.** For a Cartan involution `θ` and a
-subspace `V` of `𝔭` stable under `ad 𝔨`, there is an ideal `I` of `L`, namely `V + [V, V]`, with
-`I ∩ 𝔭 = V`. -/
+subspace `V` of `𝔭` stable under `ad 𝔨`, there is an ideal `I` of `L` with `I ∩ 𝔭 = V`. -/
 theorem exists_lieIdeal_inf_cartanP_eq (hθ : θ.IsCartanInvolution) {V : Submodule K L}
     (hV : V ≤ θ.cartanP) (hVk : ∀ z ∈ θ.toLieHom.fixedSubalgebra, ∀ y ∈ V, ⁅z, y⁆ ∈ V) :
     ∃ I : LieIdeal K L, LieSubmodule.toSubmodule I ⊓ θ.cartanP = V := by
@@ -105,8 +104,7 @@ theorem exists_lieIdeal_inf_cartanP_eq (hθ : θ.IsCartanInvolution) {V : Submod
       exact zero_mem _
   -- since `[V, V] ⊆ 𝔨`, the ideal `V + [V, V]` meets `𝔭` in `V`
   refine ⟨{ toSubmodule := V ⊔ S, lie_mem := hlie }, ?_⟩
-  change (V ⊔ S) ⊓ θ.cartanP = V
-  rw [sup_inf_assoc_of_le _ hV,
+  rw [LieSubmodule.toSubmodule_mk, sup_inf_assoc_of_le _ hV,
     (hθ.isCompl_fixedSubalgebra_cartanP.disjoint.mono_left hS𝔨).eq_bot, sup_bot_eq]
 
 /-- **The `𝔨`-stable subspaces of `𝔭` for a simple Lie algebra.** For a Cartan involution of a

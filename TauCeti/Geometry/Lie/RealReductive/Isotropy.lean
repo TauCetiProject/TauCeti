@@ -108,9 +108,10 @@ theorem exists_eq_smul_killingForm_restrict (D : CartanInvolution I G)
   · rintro _ ⟨k, rfl⟩ X Y
     rw [hT, hT, hAd k k.property]
   -- an invariant subspace of `𝔭` is `0` or `𝔭`
-  have hle : U.map 𝔭.subtype ≤ 𝔭 := fun _ ⟨X, _, hX⟩ ↦ hX ▸ X.property
+  have hle : U.map 𝔭.subtype ≤ 𝔭 := Submodule.map_subtype_le 𝔭 U
   rcases D.eq_bot_or_eq_cartanP_of_forall_Ad_mem hle fun k hk _ ⟨X, hXU, hX⟩ ↦
-      ⟨T ⟨k, hk⟩ X, hU _ ⟨⟨k, hk⟩, rfl⟩ hXU, by rw [← hX, hT]; rfl⟩ with h | h
+      ⟨T ⟨k, hk⟩ X, hU _ ⟨⟨k, hk⟩, rfl⟩ hXU, by
+        rw [← hX, hT, Submodule.subtype_apply, Submodule.subtype_apply]⟩ with h | h
   · exact .inl (hinj (h.trans (Submodule.map_bot _).symm))
   · exact .inr (hinj (h.trans (Submodule.map_subtype_top 𝔭).symm))
 
