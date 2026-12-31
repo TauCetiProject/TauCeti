@@ -114,7 +114,11 @@ ring the leading coefficient of the derivative of a nonconstant polynomial has t
 leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
-(`Polynomial.coeff_X_mul_derivative`).
+(`Polynomial.coeff_X_mul_derivative`); the `k`-th coefficient of the second derivative is
+`(k + 2) (k + 1)` times the `(k + 2)`-th coefficient of `p`
+(`Polynomial.coeff_derivative_derivative`), and multiplying the second derivative by `X ^ 2`
+multiplies the `k`-th coefficient by `k (k - 1)`
+(`Polynomial.coeff_X_sq_mul_derivative_derivative`).
 
 Iterating the Euler operator multiplies the `k`-th coefficient by powers of `k`
 (`Polynomial.coeff_iterate_X_mul_derivative`). Hence, for `p = ∑ aₖ X ^ k`, divisibility by
@@ -643,6 +647,32 @@ theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
   | succ m =>
     simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
     exact (Nat.cast_comm _ _).symm
+
+/-- The `k`-th coefficient of the second derivative of a polynomial `p` is `(k + 2) (k + 1)` times
+the `(k + 2)`-th coefficient of `p`. -/
+theorem coeff_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (derivative (derivative p)).coeff k = ((k : R) + 2) * (k + 1) * p.coeff (k + 2) := by
+  have h : (k + 2).descFactorial 2 = (k + 2) * (k + 1) := by
+    rw [Nat.succ_descFactorial_succ, Nat.descFactorial_one]
+  have hc := coeff_iterate_derivative (k := 2) p k
+  rw [h, nsmul_eq_mul] at hc
+  simpa only [Function.iterate_succ_apply, Function.iterate_zero_apply, Nat.cast_mul,
+    Nat.cast_add, Nat.cast_ofNat, Nat.cast_one] using hc
+
+/-- Multiplication by `X ^ m` restores the original indices after `m` derivatives, scaling
+coefficient `k` by the descending factorial of `k` of order `m`. -/
+theorem coeff_X_pow_mul_iterate_derivative {R : Type*} [Semiring R] (p : R[X]) (m k : ℕ) :
+    (X ^ m * derivative^[m] p).coeff k = (k.descFactorial m : R) * p.coeff k := by
+  rw [coeff_X_pow_mul']
+  split_ifs with h
+  · rw [coeff_iterate_derivative, Nat.sub_add_cancel h, nsmul_eq_mul]
+  · simp [Nat.descFactorial_eq_zero_iff_lt.mpr (lt_of_not_ge h)]
+
+/-- Multiplying the second derivative of a polynomial `p` by `X ^ 2` multiplies its `k`-th
+coefficient by `k (k - 1) = k.descFactorial 2`. -/
+theorem coeff_X_sq_mul_derivative_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (X ^ 2 * derivative (derivative p)).coeff k = (k.descFactorial 2 : R) * p.coeff k := by
+  exact coeff_X_pow_mul_iterate_derivative p 2 k
 
 /-- `X ((X - a) ^ (j + 1) X ^ k)' = (j + 1) (X - a) ^ j X ^ (k + 1) + k (X - a) ^ (j + 1) X ^ k`.
 Multiplying by `X` absorbs the drop in the power of `X`, so no case `k = 0` arises. -/

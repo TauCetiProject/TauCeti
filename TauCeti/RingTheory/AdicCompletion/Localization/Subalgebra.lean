@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Algebra.Regular.SMul
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Localization.Away.Subalgebra
 
 /-!
 # Maps from completed subalgebras of a localization
@@ -34,16 +34,5 @@ theorem Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway
   apply AdicCompletion.ringHom_ext (J := span {(n : B)}) (Submodule.fg_span_singleton _)
   · simp
   · simp
-  refine RingHom.ext fun x ↦ ?_
-  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj (n : A) (x : L)
-  have hx : (n : S) ^ k * x = algebraMap A S a := by
-    apply Subtype.ext
-    rw [mul_comm]
-    have hc : ((n : S) : L) = (n : L) := map_natCast S.val n
-    simpa only [Subalgebra.coe_mul, Subalgebra.coe_pow, hc, Subalgebra.coe_algebraMap,
-      map_natCast] using ha
-  apply hn.pow k
-  simp only [smul_eq_mul, RingHom.comp_apply]
-  specialize h a
-  rw [IsScalarTower.algebraMap_apply A S (AdicCompletion (span {(n : S)}) S), ← hx] at h
-  simpa only [map_mul, map_pow, map_natCast] using h
+  refine S.ringHom_ext_of_isLocalizationAway n hn fun a ↦ ?_
+  simpa only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply] using h a

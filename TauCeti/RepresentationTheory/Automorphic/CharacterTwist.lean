@@ -47,7 +47,8 @@ automorphic.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
+* `TauCeti.adelicSmoothFunctions.continuous_of_mem_smoothCharacters`,
+  `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
   smooth of finite level exactly when it is continuous.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
@@ -152,6 +153,26 @@ theorem rightTranslate_mulCharacter [ContMDiffMul I ∞ G] [ContinuousConstSMul 
   have h : χ.val (p.1 * y.1, p.2 * y.2) = χ.val p * χ.val y := map_mul χ.val p y
   simp [h]
   ring
+
+/-- The function `χ` is an eigenvector of right translation, with eigenvalue `χ`. -/
+@[simp]
+theorem rightTranslate_characterUnit [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
+    (χ : smoothCharacters I G D) (y : G × D) :
+    rightTranslate I G D y (characterUnit χ : adelicSmoothFunctions I G D) =
+      (χ.val y : ℂ) • (characterUnit χ : adelicSmoothFunctions I G D) := by
+  simpa [mulCharacter_eq_mul] using rightTranslate_mulCharacter χ y 1
+
+/-- The function `χ` is an eigenvector of right translation by the group `D` of finite
+adelic points, with eigenvalue the finite part of `χ`. -/
+@[simp]
+theorem finiteRightTranslate_characterUnit [ContinuousConstSMul (ConjAct D) D]
+    (χ : smoothCharacters I G D) (t : D) :
+    finiteRightTranslate I G D t (characterUnit χ : adelicSmoothFunctions I G D) =
+      (χ.val (1, t) : ℂ) • (characterUnit χ : adelicSmoothFunctions I G D) := by
+  refine Subtype.ext (funext fun p ↦ ?_)
+  have h : χ.val (p.1, p.2 * t) = χ.val p * χ.val (1, t) := by
+    simp [← map_mul, Prod.mul_def]
+  simp [h, mul_comm]
 
 /-! ### The differential of a character -/
 
@@ -329,6 +350,14 @@ theorem mulCharacter_mem_leftInvariant_iff {χ : smoothCharacters I G D} {Γ : S
   rw [map_mul, MonoidHom.mem_ker.mp (hχ hγ), one_mul]
   exact mul_right_inj' (χ.val x).ne_zero
 
+/-- A smooth character is left invariant under `Γ` exactly when it is trivial on `Γ`. -/
+@[simp]
+theorem characterUnit_mem_leftInvariant_iff {χ : smoothCharacters I G D} {Γ : Subgroup (G × D)} :
+    (characterUnit χ : adelicSmoothFunctions I G D) ∈ leftInvariant I Γ ↔ Γ ≤ χ.val.ker := by
+  simp only [mem_leftInvariant_iff, characterUnit_apply, map_mul, Units.val_mul]
+  exact forall₂_congr fun γ _ ↦ ⟨fun h ↦ Units.ext (by simpa using h 1), fun h x ↦ by
+    rw [MonoidHom.mem_ker.mp h, Units.val_one, one_mul]⟩
+
 /-- Multiplication by a smooth character preserves and reflects finiteness under right translation
 by any monoid mapping to `G × D`, such as a maximal compact subgroup of `G`. -/
 @[simp]
@@ -433,13 +462,18 @@ theorem isSmoothCharacter_finitePart [SeparatelyContinuousMul D] (χ : smoothCha
   refine MonoidHom.mem_ker.mpr (Units.ext ?_)
   simpa [← Prod.one_eq_mk] using h'
 
+/-- A character of `G × D` that is smooth of finite level is continuous. -/
+theorem continuous_of_mem_smoothCharacters [SeparatelyContinuousMul D] {χ : G × D →* ℂˣ}
+    (h : χ ∈ smoothCharacters I G D) : Continuous χ :=
+  Units.isEmbedding_val₀.continuous_iff.2
+    (adelicSmoothFunctions.continuous ⟨_, mem_smoothCharacters.1 h⟩)
+
 /-- **A character of `G × D` is smooth of finite level exactly when it is continuous**, for a
 finite-dimensional real Lie group `G` and a nonarchimedean group `D`. -/
 theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup I ∞ G]
     [NonarchimedeanGroup D] {χ : G × D →* ℂˣ} :
     χ ∈ smoothCharacters I G D ↔ Continuous χ := by
-  refine ⟨fun h ↦ Units.isEmbedding_val₀.continuous_iff.2
-    (adelicSmoothFunctions.continuous ⟨_, mem_smoothCharacters.1 h⟩), fun h ↦ ?_⟩
+  refine ⟨continuous_of_mem_smoothCharacters, fun h ↦ ?_⟩
   have hval (x : G) (t : D) : χ (x, t) = χ (x, 1) * χ (1, t) := by simp [← map_mul]
   -- the finite part has open kernel, and the infinite part is a smooth homomorphism of Lie groups
   let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
