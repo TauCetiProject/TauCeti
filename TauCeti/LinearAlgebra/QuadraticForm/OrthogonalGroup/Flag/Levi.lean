@@ -63,28 +63,23 @@ private theorem apply_right_eq_smul (hf : g (f i) ∈ R ∙ f i) :
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hf
   simp [← ha, polar_smul_right, h.polar_left_right]
 
-/-- An orthogonal map scaling `eᵢ` and `fᵢ` scales them by mutually inverse scalars, since it
+/-- If an orthogonal map scales `eᵢ`, its scalar there is inverse to `B(eᵢ, g fᵢ)`, since it
 preserves `B(eᵢ, fᵢ) = 1`. -/
 private theorem polar_apply_left_mul_polar_apply_right (hg : g ∈ orthogonalGroup Q)
-    (he : g (e i) ∈ R ∙ e i) (hf : g (f i) ∈ R ∙ f i) :
-    polar Q (f i) (g (e i)) * polar Q (e i) (g (f i)) = 1 := by
-  have hp := polar_apply_of_mem_orthogonalGroup hg (e i) (f i)
-  rw [h.apply_left_eq_smul he, h.apply_right_eq_smul hf] at hp
-  simpa [polar_smul_left, polar_smul_right, h.polar_left_right, mul_comm] using hp
+    (he : g (e i) ∈ R ∙ e i) : polar Q (f i) (g (e i)) * polar Q (e i) (g (f i)) = 1 := by
+  rw [← smul_eq_mul, ← polar_smul_left, ← h.apply_left_eq_smul he,
+    polar_apply_of_mem_orthogonalGroup hg, h.polar_left_right]
 
-/-- If an orthogonal map scales `eᵢ` and `fᵢ`, its inverse scales `eᵢ`. -/
-private theorem symm_apply_left_mem (hg : g ∈ orthogonalGroup Q) (he : g (e i) ∈ R ∙ e i)
-    (hf : g (f i) ∈ R ∙ f i) : g.symm (e i) ∈ R ∙ e i := by
-  refine Submodule.mem_span_singleton.mpr ⟨polar Q (e i) (g (f i)), ?_⟩
-  rw [eq_comm, LinearEquiv.symm_apply_eq, map_smul, h.apply_left_eq_smul he, smul_smul, mul_comm,
-    h.polar_apply_left_mul_polar_apply_right hg he hf, one_smul]
-
-/-- If an orthogonal map scales `eᵢ` and `fᵢ`, its inverse scales `fᵢ`. -/
-private theorem symm_apply_right_mem (hg : g ∈ orthogonalGroup Q) (he : g (e i) ∈ R ∙ e i)
-    (hf : g (f i) ∈ R ∙ f i) : g.symm (f i) ∈ R ∙ f i := by
-  refine Submodule.mem_span_singleton.mpr ⟨polar Q (f i) (g (e i)), ?_⟩
-  rw [eq_comm, LinearEquiv.symm_apply_eq, map_smul, h.apply_right_eq_smul hf, smul_smul,
-    h.polar_apply_left_mul_polar_apply_right hg he hf, one_smul]
+omit h in
+/-- If a linear automorphism `g` maps `u` into the line `⟨u⟩` and `B(u, u') = 1`, then `g⁻¹` maps
+`u` into `⟨u⟩` as well: with `g u = a • u`, the scalar `a` is inverse to `B(g⁻¹ u, u')`. -/
+private theorem symm_apply_mem_span_singleton {u u' : M} (hu : g u ∈ R ∙ u)
+    (huu' : polar Q u u' = 1) : g.symm u ∈ R ∙ u := by
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hu
+  have hz : a • g.symm u = u := by rw [← map_smul, ha, g.symm_apply_apply]
+  refine Submodule.mem_span_singleton.mpr ⟨polar Q (g.symm u) u', ?_⟩
+  nth_rw 2 [← hz]
+  rw [smul_smul, mul_comm, ← smul_eq_mul, ← polar_smul_left, hz, huu', one_smul]
 
 end Lines
 
@@ -103,9 +98,9 @@ noncomputable def leviSubgroup : Subgroup (specialOrthogonalGroup Q) where
     exact ⟨Submodule.smul_mem _ _ (hg i).1, Submodule.smul_mem _ _ (hg i).2⟩
   one_mem' i := by simp [Submodule.mem_span_singleton_self]
   inv_mem' {g} hg i := by
-    have hO := specialOrthogonalGroup_le_orthogonalGroup Q g.property
     rw [Subgroup.coe_inv, LinearEquiv.coe_inv]
-    exact ⟨h.symm_apply_left_mem hO (hg i).1 (hg i).2, h.symm_apply_right_mem hO (hg i).1 (hg i).2⟩
+    exact ⟨symm_apply_mem_span_singleton (hg i).1 (h.polar_left_right i),
+      symm_apply_mem_span_singleton (hg i).2 ((polar_comm _ _ _).trans (h.polar_left_right i))⟩
 
 @[simp]
 theorem mem_leviSubgroup_iff {g : specialOrthogonalGroup Q} :
@@ -122,12 +117,12 @@ noncomputable def leviUnits : h.leviSubgroup →* (ι → Rˣ) where
       inv := polar Q (e i) (((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (f i))
       val_inv := h.polar_apply_left_mul_polar_apply_right
         (specialOrthogonalGroup_le_orthogonalGroup Q (g : specialOrthogonalGroup Q).property)
-        (g.property i).1 (g.property i).2
+        (g.property i).1
       inv_val := by
         rw [mul_comm]
         exact h.polar_apply_left_mul_polar_apply_right
           (specialOrthogonalGroup_le_orthogonalGroup Q (g : specialOrthogonalGroup Q).property)
-          (g.property i).1 (g.property i).2 }
+          (g.property i).1 }
   map_one' := by
     funext i
     ext
