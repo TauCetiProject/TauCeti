@@ -26,7 +26,6 @@ same characteristic polynomial.
 public section
 
 open Matrix Polynomial Finset
-open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti
 

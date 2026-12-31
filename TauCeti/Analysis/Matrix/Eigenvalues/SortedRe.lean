@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
 public import TauCeti.Analysis.Polynomial.SymmetricPower
@@ -26,7 +25,6 @@ public section
 
 open Finset Polynomial
 open TauCeti (jordanIndex)
-open scoped Matrix.Norms.L2Operator
 
 namespace Matrix
 
