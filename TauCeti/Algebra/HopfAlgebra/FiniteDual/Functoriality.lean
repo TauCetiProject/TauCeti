@@ -330,8 +330,11 @@ theorem evalBialgEquiv_naturality {K : Type w} [Semiring K] [Bialgebra k K]
 private theorem map_bijective {H K : Type*} [Semiring H] [Bialgebra k H] [Semiring K]
     [Bialgebra k K] [Module.Finite k H] [Module.Projective k H] [Module.Finite k K]
     [Module.Projective k K] {f : H →ₐc[k] K} (hf : Function.Bijective f) :
-    Function.Bijective (map k f) :=
-  (mapEquiv k (BialgEquiv.ofBijective f hf)).bijective
+    Function.Bijective (map k f) := by
+  have h : ⇑(mapEquiv k (BialgEquiv.ofBijective f hf)) = map k f := by
+    ext φ x
+    simp
+  exact h ▸ EquivLike.bijective _
 
 /-- The finite dual of a bialgebra morphism `f` is bijective if and only if `f` is. -/
 @[simp]
@@ -340,9 +343,9 @@ theorem map_bijective_iff {K : Type w} [Semiring K] [Bialgebra k K]
     Function.Bijective (map k f) ↔ Function.Bijective f := by
   refine ⟨fun h ↦ ?_, map_bijective k⟩
   have h' : Function.Bijective ((evalBialgEquiv k K).toBialgHom.comp f) := by
-    rw [evalBialgEquiv_naturality]
-    exact (map_bijective k h).comp (evalBialgEquiv k H).bijective
-  exact (Function.Bijective.of_comp_iff' (evalBialgEquiv k K).bijective f).1 h'
+    rw [evalBialgEquiv_naturality, BialgHom.coe_comp, BialgEquiv.coe_toBialgHom]
+    exact (map_bijective k h).comp (EquivLike.bijective _)
+  rwa [BialgHom.coe_comp, BialgEquiv.coe_toBialgHom, EquivLike.comp_bijective] at h'
 
 end Evaluation
 

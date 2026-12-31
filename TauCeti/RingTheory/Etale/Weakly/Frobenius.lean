@@ -105,7 +105,8 @@ theorem relativeFrobeniusAlgHom_bijective [Algebra.WeaklyEtale k A] :
     Function.Bijective (relativeFrobeniusAlgHom hk A) := by
   let := (relativeFrobeniusAlgHom hk A).toRingHom.toAlgebra
   have : IsScalarTower k (TensorAlong (powRingHom k p hk) A) A :=
-    .of_algebraMap_eq fun c ↦ ((relativeFrobeniusAlgHom hk A).commutes c).symm
+    .of_algebraMap_eq fun c ↦ by
+      simp [RingHom.algebraMap_toAlgebra, Algebra.algebraMap_eq_smul_one]
   have : Algebra.WeaklyEtale (TensorAlong (powRingHom k p hk) A) A :=
     .of_restrictScalars k _ A (Algebra.WeaklyEtale.flat_lmul' k _)
   have : IsPRadical (algebraMap (TensorAlong (powRingHom k p hk) A) A) p := by
@@ -114,8 +115,9 @@ theorem relativeFrobeniusAlgHom_bijective [Algebra.WeaklyEtale k A] :
     · have h : relativeFrobeniusAlgHom hk A x = 0 := by
         simpa [RingHom.algebraMap_toAlgebra] using hx
       rw [pow_one, ← one_tmul_relativeFrobeniusAlgHom, h, tmul_zero]
-  exact Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical p
-    (natCast_eq_zero_of_algebra hk (TensorAlong (powRingHom k p hk) A))
+  simpa [RingHom.algebraMap_toAlgebra] using
+    Algebra.WeaklyEtale.bijective_algebraMap_of_isPRadical (S := A) p
+      (natCast_eq_zero_of_algebra hk (TensorAlong (powRingHom k p hk) A))
 
 variable {A}
 

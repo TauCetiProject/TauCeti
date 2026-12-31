@@ -197,13 +197,15 @@ theorem congrBialgEquiv_rfl : congrBialgEquiv H (rfl : f = f) = BialgEquiv.refl 
 @[simp]
 theorem congrBialgEquiv_tmul {f₁ f₂ : A →+* B} (hf : f₁ = f₂) (b : B)
     (h : H) : congrBialgEquiv H hf (tmul b h) = tmul b h := by
-  subst hf; rfl
+  subst hf; simp
 
 @[simp]
 theorem congrBialgEquiv_symm {f₁ f₂ : A →+* B} (hf : f₁ = f₂) :
     (congrBialgEquiv H hf).symm =
       congrBialgEquiv H hf.symm := by
-  subst hf; rfl
+  subst hf
+  rw [congrBialgEquiv_rfl]
+  rfl
 
 end Congr
 

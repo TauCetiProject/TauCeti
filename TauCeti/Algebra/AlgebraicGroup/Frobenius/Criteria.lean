@@ -107,12 +107,12 @@ theorem toConv_iterateRelativeFrobeniusBialgHom_eq_one_iff (n : ℕ) :
       (algebraMap k H (counit x))
     simp only [RingHom.coe_pow, iterate_powRingHom] at h
     simp [h, sub_eq_zero]
-  rw [BialgHom.toConv_eq_one_iff]
-  refine ⟨fun h x hx ↦ ?_, fun h ↦
-    BialgHom.toConv_eq_one_iff.1 (ofConv_injective (bialgHom_ext fun x ↦ (hF x).2 ?_))⟩
+  refine ⟨fun h x hx ↦ ?_, fun h ↦ ?_⟩
   · have hx' : counit (R := k) x = 0 := by simpa [RingHom.mem_ker] using hx
-    simpa [hx'] using (hF x).1 (h _)
-  · exact h _ (by simp [RingHom.mem_ker])
+    simpa [hx'] using (hF x).1 (BialgHom.toConv_eq_one_iff.1 h _)
+  · rw [← toConv_ofConv 1, toConv_injective.eq_iff]
+    exact bialgHom_ext fun x ↦
+      ((hF x).2 (h _ (by simp [RingHom.mem_ker]))).trans (BialgHom.convOne_apply _).symm
 
 /-- **An affine monoid scheme of finite type is infinitesimal if and only if some iterate of its
 relative Frobenius is trivial.** Infinitesimal means that the augmentation ideal is nilpotent. -/
@@ -168,9 +168,9 @@ theorem etale_convolutionDual_iff_verschiebungBialgHom_bijective :
   have := Module.finitePresentation_of_projective k (ConvolutionDual k H)
   have hF : Function.Bijective (relativeFrobeniusBialgHom hk (ConvolutionDual k H)) ↔
       Function.Bijective (verschiebungBialgHom hk H) := by
-    rw [← map_verschiebungBialgHom, BialgHom.coe_comp, ← ConvolutionDual.map_bijective_iff k]
-    exact Function.Bijective.of_comp_iff _
-      ((powRingHom k p hk).tensorAlongConvolutionDualBialgEquiv H).bijective
+    rw [← map_verschiebungBialgHom, BialgHom.coe_comp, BialgEquiv.coe_toBialgHom,
+      ← ConvolutionDual.map_bijective_iff k]
+    exact EquivLike.bijective_comp ((powRingHom k p hk).tensorAlongConvolutionDualBialgEquiv H) _
   rw [← hF]
   exact ⟨fun _ ↦ relativeFrobeniusBialgHom_bijective hk _,
     fun h ↦ (etale_iff_relativeFrobeniusBialgHom_surjective hk _).2 h.2⟩
@@ -217,7 +217,8 @@ theorem bijective_algebraMap_of_etale_of_etale_convolutionDual {H : Type*} [Comm
   have : Module.Projective k H := Module.Flat.projective_of_finitePresentation
   -- Multiplication by `p` is the composite of the Verschiebung and the relative Frobenius.
   have hp : Function.Bijective (toConv (BialgHom.id k H) ^ p).ofConv := by
-    rw [← relativeFrobeniusBialgHom_comp_verschiebungBialgHom hk]
+    rw [← relativeFrobeniusBialgHom_comp_verschiebungBialgHom hk, ofConv_toConv,
+      BialgHom.coe_comp]
     exact (relativeFrobeniusBialgHom_bijective hk H).comp
       ((etale_convolutionDual_iff_verschiebungBialgHom_bijective hk H).1 inferInstance)
   have hpow (m : ℕ) : Function.Bijective (toConv (BialgHom.id k H) ^ p ^ m).ofConv := by
@@ -225,7 +226,7 @@ theorem bijective_algebraMap_of_etale_of_etale_convolutionDual {H : Type*} [Comm
     | zero => simpa using Function.bijective_id
     | succ m ih =>
       rw [pow_succ, pow_mul, ← toConv_ofConv (toConv (BialgHom.id k H) ^ p ^ m),
-        ← BialgHom.comp_id_pow]
+        ← BialgHom.comp_id_pow, ofConv_toConv, BialgHom.coe_comp]
       exact ih.comp hp
   refine ⟨Bialgebra.algebraMap_injective H, fun h ↦ ?_⟩
   obtain ⟨x, rfl⟩ := (hn ▸ hpow n).2 h
