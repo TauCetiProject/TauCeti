@@ -20,10 +20,6 @@ how an arbitrary finite nonempty 1-truss is read as an object of `TBord`: the ob
 representatives of the 1-trusses up to isomorphism of 1-trusses. That `TBord` is skeletal as a
 category also needs the characterization of invertible bordisms, which is not proved here.
 
-The carrier of every object of `TBord` is finite and nonempty. Every bordism from the trivial
-open 1-truss, and every bordism to the trivial closed 1-truss, relates all pairs
-(`TBord.rel_of_trivialOpen`, `TBord.rel_of_trivialClosed`).
-
 * `TBord.Hom.ext_singFun`: a morphism of `TBord` is determined by its singular function, and
   `TBord.singFun_id`, `TBord.singFun_comp` say that singular functions compose covariantly;
   `TBord.regFun_id`, `TBord.regFun_comp` say that regular functions compose contravariantly.
@@ -65,14 +61,6 @@ instance (X : TBord) : NeZero X.card :=
 the two types. -/
 abbrev Carrier (X : TBord) : Type :=
   Coord X.card X.dim
-
-/-- The carrier of an object of `TBord` is finite. -/
-instance (X : TBord) : Finite X.Carrier :=
-  inferInstanceAs (Finite (Coord X.card X.dim))
-
-/-- The carrier of an object of `TBord` is nonempty. -/
-instance (X : TBord) : Nonempty X.Carrier :=
-  inferInstanceAs (Nonempty (Coord X.card X.dim))
 
 /-- The coordinate 1-truss `𝕋(n, d)` underlying an object of `TBord`. -/
 noncomputable abbrev truss (X : TBord) : OneTruss X.Carrier :=
@@ -165,6 +153,15 @@ lemma trivialOpen_card : trivialOpen.card = 1 :=
 lemma trivialOpen_dim : trivialOpen.dim = 1 :=
   (rfl)
 
+/-- The open 1-truss `𝕋(3, 1)`: two regular endpoints and one singular middle element. -/
+def threeOpen : TBord := ⟨3, 1, by decide⟩
+
+/-- `TBord.threeOpen` has three elements. -/
+@[simp] lemma threeOpen_card : threeOpen.card = 3 := (rfl)
+
+/-- The first element of `TBord.threeOpen` is regular. -/
+@[simp] lemma threeOpen_dim : threeOpen.dim = 1 := (rfl)
+
 /-- The element of the trivial closed 1-truss is singular. -/
 @[simp]
 lemma mem_sing_trivialClosed (x : trivialClosed.Carrier) : x ∈ trivialClosed.truss.sing :=
@@ -215,21 +212,6 @@ noncomputable def isInitialTrivialOpen : IsInitial trivialOpen :=
     (fun Y => ⟨_, (⟨fun a => isEmptyElim a, fun a => isEmptyElim a, fun a => isEmptyElim a⟩ :
       trivialOpen.truss.IsSingFun Y.truss isEmptyElim).isBordism⟩)
     fun _ _ => Hom.ext_singFun <| funext isEmptyElim
-
-/-- Every bordism from the trivial open 1-truss to a coordinate 1-truss relates all pairs. -/
-lemma rel_of_trivialOpen {Y : TBord} {R : TBord.trivialOpen.Carrier → Y.Carrier → Prop}
-    (h : TBord.trivialOpen.truss.IsBordism Y.truss R)
-    (a : TBord.trivialOpen.Carrier) (b : Y.Carrier) : R a b := by
-  obtain ⟨a', ha'⟩ := h.exists_rel_left b
-  rwa [Subsingleton.elim a a']
-
-/-- Every bordism into the trivial closed 1-truss relates every source element to the unique
-point of the target. -/
-lemma rel_of_trivialClosed {X : TBord} {R : X.Carrier → TBord.trivialClosed.Carrier → Prop}
-    (h : X.truss.IsBordism TBord.trivialClosed.truss R)
-    (a : X.Carrier) (b : TBord.trivialClosed.Carrier) : R a b := by
-  obtain ⟨b', hb'⟩ := h.exists_rel_right a
-  rwa [Subsingleton.elim b b']
 
 end TBord
 

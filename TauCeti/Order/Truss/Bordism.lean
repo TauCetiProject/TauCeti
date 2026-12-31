@@ -45,6 +45,12 @@ also shows that bordisms compose and have identities; the resulting category is 
   bordism, with `sing_(R' ∘ R) = sing_R' ∘ sing_R` (`OneTruss.IsBordism.singFun_comp`) and
   `reg^(R' ∘ R) = reg^R ∘ reg^R'` (`OneTruss.IsBordism.regFun_comp`).
 
+* `OneTruss.compFiber`, `OneTruss.mem_compFiber`,
+  `OneTruss.IsBordism.mem_compFiber_of_frame_le_of_frame_le`: the intermediate elements through
+  which a composite bordism relates two elements; this set is convex in the frame order.
+* `OneTruss.IsBordism.rel_of_subsingleton_left`, `OneTruss.IsBordism.rel_of_subsingleton_right`:
+  a bordism whose source or target has at most one element relates every pair.
+
 ## References
 
 * C. Dorn and C. L. Douglas, *Framed combinatorial topology*, arXiv:2112.14700, Chapter 2:
@@ -317,6 +323,18 @@ lemma exists_rel_left (h : t.IsBordism s R) (b : S) : ∃ a, R a b := by
   obtain ⟨c, hc⟩ := s.exists_lt_of_mem_sing (notMem_reg_iff.1 hb) hbb
   exact (h.existsUnique_reg c (s.mem_reg_of_lt hc)).exists.imp fun _ h' => h.mono le_rfl h'.2 hc.le
 
+omit [Finite T] in
+/-- A bordism out of a 1-truss with at most one element relates every pair. -/
+lemma rel_of_subsingleton_left [Subsingleton T] (h : t.IsBordism s R) (a : T) (b : S) : R a b := by
+  obtain ⟨a', ha'⟩ := h.exists_rel_left b
+  rwa [Subsingleton.elim a a']
+
+omit [Finite S] in
+/-- A bordism into a 1-truss with at most one element relates every pair. -/
+lemma rel_of_subsingleton_right [Subsingleton S] (h : t.IsBordism s R) (a : T) (b : S) : R a b := by
+  obtain ⟨b', hb'⟩ := h.exists_rel_right a
+  rwa [Subsingleton.elim b b']
+
 section Endpoints
 
 variable {T : Type u} {S : Type v} [PartialOrder T] [PartialOrder S] [Fintype T] [Fintype S]
@@ -576,6 +594,26 @@ theorem comp (h : t.IsBordism s R) (h' : s.IsBordism u R') :
         have h₂ := (h.rel_iff_eq_regFun (b := ⟨b, hbs⟩)).1 ha'b'
         exact ha.ne (congrArg t.toFrame (h₁.trans h₂.symm))
     · exact h.bimono ha hb ⟨hab, ha'b'⟩
+
+end IsBordism
+
+variable {U : Type w} [PartialOrder U] {u : OneTruss U} {R' : S → U → Prop} [Finite S]
+
+/-- The elements of `S` through which a composite bordism relates `a` to `c`. -/
+def compFiber (R : T → S → Prop) (R' : S → U → Prop) (a : T) (c : U) : Set S := {b | R a b ∧ R' b c}
+
+omit [PartialOrder T] [PartialOrder S] [PartialOrder U] [Finite S] in
+/-- Membership in the composite fiber means that both relations connect through the element. -/
+lemma mem_compFiber {a : T} {c : U} {b : S} : b ∈ compFiber R R' a c ↔ R a b ∧ R' b c := Iff.rfl
+
+namespace IsBordism
+
+/-- The composite fiber is convex in the frame order. -/
+lemma mem_compFiber_of_frame_le_of_frame_le [Finite T] [Finite U] (h : t.IsBordism s R)
+    (h' : s.IsBordism u R') {a : T} {c : U} {b b' b'' : S} (h₁ : b ∈ compFiber R R' a c)
+    (h₂ : b'' ∈ compFiber R R' a c) (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') : b' ∈ compFiber R R' a c :=
+  ⟨h.rel_of_frame_between h₁.1 h₂.1 hb hb', h'.rel_of_frame_between_left h₁.2 h₂.2 hb hb'⟩
 
 /-- The singular function of a composite of bordisms is the composite of their singular
 functions. -/
