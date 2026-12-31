@@ -232,9 +232,14 @@ theorem carrier_zero_smul (P : CosetProgression G) : ((0 : ℕ) • P).carrier =
 theorem carrier_smul_subset_carrier_smul (P : CosetProgression G) {j k : ℕ} (h : j ≤ k) :
     (j • P).carrier ⊆ (k • P).carrier := by
   classical
-  rw [carrier_eq_add, carrier_eq_add]
-  exact Set.add_subset_add_left
-    (coe_subset.2 (symmetricGAP_mono P.gen fun i ↦ Nat.mul_le_mul_right (P.len i) h))
+  have hlen : j • P.len ≤ k • P.len := by
+    intro i
+    simp only [Pi.smul_apply, smul_eq_mul]
+    exact Nat.mul_le_mul_right _ h
+  simp only [carrier_eq_add, smul_H, smul_gen, smul_len]
+  -- Only the index types `Fin (j • P).rank` still mention dilates; they are `Fin P.rank` by
+  -- definition.
+  exact Set.add_subset_add_left (coe_subset.2 (symmetricGAP_mono P.gen hlen))
 
 /-- If a dilate of a coset progression is proper, then so are the smaller dilates. -/
 theorem IsProper.smul_of_le {P : CosetProgression G} {j k : ℕ} (hP : (k • P).IsProper)
@@ -249,6 +254,8 @@ theorem carrier_smul_add_carrier_smul (P : CosetProgression G) (j k : ℕ) :
   have h : symmetricGAP (j • P).gen (j • P).len + symmetricGAP (k • P).gen (k • P).len =
       symmetricGAP ((j + k) • P).gen ((j + k) • P).len := by
     simp only [smul_gen, smul_len, add_smul]
+    -- Only the index types `Fin (j • P).rank` still mention dilates; they are `Fin P.rank` by
+    -- definition.
     exact symmetricGAP_add P.gen _ _
   simp only [carrier_eq_add, smul_H]
   rw [add_add_add_comm, coe_add_coe, ← coe_add, h]
