@@ -15,9 +15,8 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
-import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
@@ -272,21 +271,6 @@ theorem IsFoliationChart.germ_eq_of_eventually_snd_eq [FiniteDimensional ℝ G]
   filter_upwards [he, hh hW, hg (hbase ▸ hW)] with z he hhz hgz
   exact hinj hhz hgz he
 
-/-- The vertical affine slice `v ↦ (p, v)` of an open subset `U` of `Q` is a `C^m` embedding into
-`P × Q`: it is the translation by `(p, 0)` of the split linear embedding `inr`, restricted to
-`U`. -/
-private theorem isSmoothEmbedding_prodMk_subtypeVal (p : P) (U : TopologicalSpace.Opens Q) :
-    Manifold.IsSmoothEmbedding 𝓘(ℝ, Q) 𝓘(ℝ, P × Q) m (fun v : U ↦ (p, v.val)) := by
-  have hinr : Manifold.IsSmoothEmbedding 𝓘(ℝ, Q) 𝓘(ℝ, P × Q) m (ContinuousLinearMap.inr ℝ P Q) :=
-    ContinuousLinearMap.HasLeftInverse.isSmoothEmbedding
-      ⟨ContinuousLinearMap.snd ℝ P Q, fun _ ↦ rfl⟩
-  have hfun : (Diffeomorph.constVAdd 𝓘(ℝ, P × Q) m ((p, 0) : P × Q) ∘
-      ContinuousLinearMap.inr ℝ P Q) ∘ (Subtype.val : U → Q) = fun v : U ↦ (p, v.val) :=
-    funext fun v ↦ by
-      simp only [Function.comp_apply, Diffeomorph.constVAdd_apply, ContinuousLinearMap.inr_apply,
-        vadd_eq_add, Prod.mk_add_mk, add_zero, zero_add]
-  exact hfun ▸ (isSmoothEmbedding_diffeomorph_comp hinr _).comp_subtypeVal U
-
 /-- **Transverse slices of a foliation chart are transversals.** In a `C^m` foliation chart `φ`
 of `F` (`m ≠ 0`) on a boundaryless `C^m` manifold, fixing the horizontal coordinate `p` on an open
 subset `U` of transverse coordinates with `{p} × U ⊆ φ.target` gives a `C^m` transversal
@@ -295,8 +279,10 @@ theorem IsFoliationChart.isTransversal_slice [I.Boundaryless] [IsManifold I m M]
     (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (p : P) (U : TopologicalSpace.Opens Q)
     (hU : ∀ v : U, (p, v.val) ∈ φ.target) :
     F.IsTransversal 𝓘(ℝ, Q) m (fun v : U ↦ φ.symm (p, v.val)) := by
-  refine ⟨φ.symm.isSmoothEmbedding_comp (isSmoothEmbedding_prodMk_subtypeVal p U) hm hU,
-    fun v ↦ ?_⟩
+  have hslice : Manifold.IsSmoothEmbedding 𝓘(ℝ, Q) 𝓘(ℝ, P × Q) m (fun v : Q ↦ (p, v)) := by
+    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+    exact isSmoothEmbedding_prodMkRight (I := 𝓘(ℝ, P)) (I' := 𝓘(ℝ, Q)) p
+  refine ⟨φ.symm.isSmoothEmbedding_comp (hslice.comp_subtypeVal U) hm hU, fun v ↦ ?_⟩
   have hy : φ.symm (p, v.val) ∈ φ.source := φ.map_target (hU v)
   let dφ := mfderiv I 𝓘(ℝ, P × Q) φ (φ.symm (p, v.val))
   -- The slice is the restriction to `U` of the map `φ.symm ∘ Prod.mk p` on `Q`; this

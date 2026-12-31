@@ -36,11 +36,13 @@ at interior points of the transversals.
   (`TauCeti.Foliation.holonomyGerm_eq_of_isLeafwiseHomotopy`) and does not change under
   reparametrization (`TauCeti.Foliation.holonomyGerm_comp`).
 
-Holonomy germs change by plaque projections when the transversals change. For two transversals
-through one point `x = ι₀ z₀ = ι₁ z₁`, the holonomy germ of the constant path at `x` is the germ of
-the plaque projection: of any map, continuous at the base point `z₀` and sending `z₀` to `z₁`, which
-sends a point of the first transversal to a point of the second in the same plaque of a foliation
-chart at `x` (`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). Composing with these germs
+Holonomy germs change by plaque projections when the transversals change. For a leafwise path
+contained in a `C^m` foliation chart (`m ≠ 0`)—in particular, for the constant path at a point
+`x = ι₀ z₀ = ι₁ z₁` in the chart—the holonomy germ is the germ of the plaque projection: of any
+map, continuous at the base point `z₀` and sending `z₀` to `z₁`, which sends a point of the first
+transversal to a point of the second in the same plaque of the chart
+(`TauCeti.Foliation.holonomyGerm_eq_of_snd_eq`,
+`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). Composing with these germs
 changes the transversal at the start or at the end of a path
 (`TauCeti.Foliation.holonomyGerm_eq_compTendsto'_holonomyGerm_const`,
 `TauCeti.Foliation.holonomyGerm_eq_holonomyGerm_const_compTendsto'`), so the holonomy germs of one
@@ -386,35 +388,54 @@ theorem holonomyGerm_eq_of_holonomyGerm_eq [FiniteDimensional ℝ E] [I.Boundary
     holonomyGerm_eq_compTendsto'_holonomyGerm_const F.one_le hγ' hι₀ hγ'₀ hz₀ hι₁ hγ'₁ hz₁ h₂
       (hc₀.trans hγ₂), heq, hc₀]
 
-/-- **Holonomy of a constant path between two transversals is a plaque projection.** On a manifold
-modelled on a finite-dimensional space without boundary, let `x = ι₀ z₀ = ι₁ z₁` lie in a foliation
-chart `φ`, with `ι₀` continuous near `z₀` and `z₁` an interior point of a transversal `ι₁`. If a map
-`p`, continuous at `z₀` with `p z₀ = z₁`, sends every point `z` near `z₀` to a point `ι₁ (p z)` in
-the plaque of `φ` through `ι₀ z`, then `p` represents the holonomy germ of the constant path at `x`
-from `ι₀` to `ι₁`. -/
-theorem holonomyGerm_const_eq_of_snd_eq [FiniteDimensional ℝ E] [I.Boundaryless]
+/-- **Holonomy of a leafwise path inside a foliation chart is a plaque projection.** On a manifold
+modelled on a finite-dimensional space without boundary, let `γ` be a leafwise path from `ι₀ z₀`
+to an interior point `ι₁ z₁` of a `C¹` transversal, with `ι₀` continuous near `z₀`, whose image on
+`[0, 1]` lies in a `C^m` foliation chart `φ` (`m ≠ 0`). If a map `p`, continuous at `z₀` with
+`p z₀ = z₁`, sends every point `z` near `z₀` to a point `ι₁ (p z)` in the plaque of `φ` through
+`ι₀ z`, then `p` represents the holonomy germ of `γ` from `ι₀` to `ι₁`. -/
+theorem holonomyGerm_eq_of_snd_eq [FiniteDimensional ℝ E] [I.Boundaryless]
     [IsManifold J₁ 1 N₁] {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω}
     {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
-    (hn : 1 ≤ n) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (hι₁ : F.IsTransversal J₁ 1 ι₁)
-    (hz₁ : J₁.IsInteriorPoint z₁) (hx : ι₀ z₀ = ι₁ z₁) (hxφ : ι₀ z₀ ∈ φ.source) {p : N₀ → N₁}
-    (hp : ContinuousAt p z₀) (hp₀ : p z₀ = z₁)
+    (hγ : F.IsLeafwisePath γ) (hγφ : MapsTo γ (Icc 0 1) φ.source)
+    (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (hγ₀ : γ 0 = ι₀ z₀)
+    (hι₁ : F.IsTransversal J₁ 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁)
+    {p : N₀ → N₁} (hp : ContinuousAt p z₀) (hp₀ : p z₀ = z₁)
     (hpe : ∀ᶠ z in 𝓝 z₀, (φ (ι₁ (p z))).2 = (φ (ι₀ z)).2) :
-    F.holonomyGerm ι₀ ι₁ (fun _ ↦ ι₀ z₀) z₀ z₁ = p := by
+    F.holonomyGerm ι₀ ι₁ γ z₀ z₁ = p := by
   obtain ⟨U, Γ, h, hs, rfl, he⟩ :=
-    exists_isSliding_holonomyGerm_eq hn (isLeafwisePath_const F _) h₀ rfl hι₁ hx hz₁
+    exists_isSliding_holonomyGerm_eq F.one_le hγ h₀ hγ₀ hι₁ hγ₁ hz₁
   rw [he]
   have := hι₁.finiteDimensional one_ne_zero (h z₀)
   refine hφ.germ_eq_of_eventually_snd_eq hm hι₁ one_ne_zero
     ((hs.continuousOn hι₁.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-      (hs.isOpen.mem_nhds hs.mem)) hp hp₀.symm (hx ▸ hxφ) ?_
-  -- For parameters near `z₀`, the slid constant paths stay in `φ`, hence in one plaque.
-  have hK := hs.eventually_forall_mem isCompact_Icc subset_rfl φ.open_source fun _ _ ↦ hxφ
+      (hs.isOpen.mem_nhds hs.mem)) hp hp₀.symm (hγ₁ ▸ hγφ (right_mem_Icc.2 zero_le_one)) ?_
+  -- For parameters near `z₀`, the slid paths stay in `φ`, hence each lies in a single plaque.
+  have hK := hs.eventually_forall_mem isCompact_Icc subset_rfl φ.open_source hγφ
   filter_upwards [hpe, hK, hs.isOpen.mem_nhds hs.mem] with z hz hzK hzU
   have hsnd := hφ.snd_eq_of_isLeafwisePath hm (hs.isLeafwisePath z hzU) subset_rfl
     (fun t ht ↦ hzK t ht) zero_le_one
   rw [hs.apply_zero z hzU, hs.apply_one z hzU] at hsnd
   rw [hz, hsnd]
+
+/-- **Holonomy of a constant path between two transversals is a plaque projection.** On a manifold
+modelled on a finite-dimensional space without boundary, let `x = ι₀ z₀ = ι₁ z₁` lie in a `C^m`
+foliation chart `φ` (`m ≠ 0`), with `ι₀` continuous near `z₀` and `z₁` an interior point of a
+transversal `ι₁`. If a map `p`, continuous at `z₀` with `p z₀ = z₁`, sends every point `z` near
+`z₀` to a point `ι₁ (p z)` in the plaque of `φ` through `ι₀ z`, then `p` represents the holonomy
+germ of the constant path at `x` from `ι₀` to `ι₁`. -/
+theorem holonomyGerm_const_eq_of_snd_eq [FiniteDimensional ℝ E] [I.Boundaryless]
+    [IsManifold J₁ 1 N₁] {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω}
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (hι₁ : F.IsTransversal J₁ 1 ι₁)
+    (hz₁ : J₁.IsInteriorPoint z₁) (hx : ι₀ z₀ = ι₁ z₁) (hxφ : ι₀ z₀ ∈ φ.source) {p : N₀ → N₁}
+    (hp : ContinuousAt p z₀) (hp₀ : p z₀ = z₁)
+    (hpe : ∀ᶠ z in 𝓝 z₀, (φ (ι₁ (p z))).2 = (φ (ι₀ z)).2) :
+    F.holonomyGerm ι₀ ι₁ (fun _ ↦ ι₀ z₀) z₀ z₁ = p :=
+  holonomyGerm_eq_of_snd_eq hφ hm (isLeafwisePath_const F _) (fun _ _ ↦ hxφ) h₀ rfl hι₁ hx hz₁
+    hp hp₀ hpe
 
 /-- **Holonomy of the lines of slope `θ`.** On `ℝ²` foliated by the lines of slope `θ`, the holonomy
 germ of the leaf segment `t ↦ (t, v₀ + θ t)` from the vertical axis `{0} × ℝ` to the line
