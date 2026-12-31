@@ -14,7 +14,6 @@ import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic.Abel
 
@@ -50,8 +49,9 @@ order `2`, which moves a progression found in a finite model back to the origina
 * `TauCeti.CosetProgression.carrier_smul_add_carrier_smul`: dilates of a coset progression add up.
 * `TauCeti.CosetProgression.ncard_carrier_smul_le`: dilation by `k ≥ 1` multiplies the size by at
   most `k ^ r`, where `r` is the rank.
-* `TauCeti.CosetProgression.isProper_map_iff`: injective homomorphisms preserve properness.
-* `TauCeti.CosetProgression.map_add_sum_zsmul`: a Freiman homomorphism of order `2` is affine on a
+* `TauCeti.CosetProgression.isProper_map_iff`: homomorphisms that are injective on a coset
+  progression preserve and reflect its properness.
+* `IsAddFreimanHom.map_add_sum_zsmul`: a Freiman homomorphism of order `2` is affine on a
   coset progression.
 * `TauCeti.CosetProgression.IsProper.exists_eq_vadd_carrier`: the image of a proper coset
   progression under a Freiman isomorphism of order `2` is a translate of a proper coset progression
@@ -116,14 +116,11 @@ theorem mem_carrier {P : CosetProgression G} {x : G} :
 part. -/
 theorem carrier_eq_preimage (P : CosetProgression G) [DecidableEq (G ⧸ P.H)] :
     P.carrier = ((↑) : G → G ⧸ P.H) ⁻¹' symmetricGAP (fun i ↦ (P.gen i : G ⧸ P.H)) P.len := by
-  ext x
-  simp only [mem_carrier, Set.mem_preimage, mem_coe, mem_symmetricGAP, ← QuotientAddGroup.mk_zsmul,
-    ← QuotientAddGroup.mk_sum, QuotientAddGroup.eq]
-  constructor
-  · rintro ⟨h, hh, n, hn, rfl⟩
-    exact ⟨n, hn, by simpa using hh⟩
-  · rintro ⟨n, hn, hx⟩
-    exact ⟨_, hx, n, hn, by abel⟩
+  classical
+  have h := (QuotientAddGroup.mk' P.H).image_symmetricGAP P.gen P.len
+  rw [QuotientAddGroup.coe_mk'] at h
+  rw [carrier_eq_add, ← Function.comp_def, ← h, coe_image,
+    QuotientAddGroup.preimage_image_mk_eq_add, add_comm]
 
 /-- A coset progression contains `0`. -/
 @[simp]
@@ -218,9 +215,32 @@ theorem smul_len (k : ℕ) (P : CosetProgression G) : (k • P).len = k • P.le
 
 /-- Dilation by `1` is the identity, and dilating by `k` and then by `j` is dilating by `j * k`. -/
 instance : MulAction ℕ (CosetProgression G) where
+  -- Both equalities are between structures that differ only in `len`: by definition, `k • P` is `P`
+  -- with `len` replaced by `k • P.len`.
   one_smul P := congrArg (CosetProgression.mk P.H P.finite_H P.rank P.gen) (one_smul ℕ P.len)
   mul_smul j k P :=
     congrArg (CosetProgression.mk P.H P.finite_H P.rank P.gen) (mul_smul j k P.len)
+
+/-- The dilate of a coset progression by `0` is its subgroup part. -/
+@[simp]
+theorem carrier_zero_smul (P : CosetProgression G) : ((0 : ℕ) • P).carrier = P.H := by
+  classical
+  rw [carrier_eq_add, smul_len, zero_smul, symmetricGAP_zero, coe_singleton, Set.singleton_zero,
+    add_zero, smul_H]
+
+/-- A larger dilate of a coset progression contains the smaller ones. -/
+theorem carrier_smul_subset_carrier_smul (P : CosetProgression G) {j k : ℕ} (h : j ≤ k) :
+    (j • P).carrier ⊆ (k • P).carrier := by
+  classical
+  rw [carrier_eq_add, carrier_eq_add]
+  exact Set.add_subset_add_left
+    (coe_subset.2 (symmetricGAP_mono P.gen fun i ↦ Nat.mul_le_mul_right (P.len i) h))
+
+/-- If a dilate of a coset progression is proper, then so are the smaller dilates. -/
+theorem IsProper.smul_of_le {P : CosetProgression G} {j k : ℕ} (hP : (k • P).IsProper)
+    (h : j ≤ k) : (j • P).IsProper :=
+  -- `IsProper` is properness of the progression in `G ⧸ P.H`, and dilation changes only `len`.
+  IsProperGAP.mono hP fun i ↦ Nat.mul_le_mul_right (P.len i) h
 
 /-- The sum of the dilates of a coset progression by `j` and `k` is its dilate by `j + k`. -/
 theorem carrier_smul_add_carrier_smul (P : CosetProgression G) (j k : ℕ) :
@@ -248,7 +268,12 @@ theorem carrier_sub_carrier (P : CosetProgression G) :
 theorem ncard_carrier_smul_le (P : CosetProgression G) {k : ℕ} (hk : 1 ≤ k) :
     (k • P).carrier.ncard ≤ k ^ P.rank * P.carrier.ncard := by
   classical
-  rw [P.ncard_carrier, (k • P).ncard_carrier, mul_left_comm]
+  -- Dilation changes only `len`, by definition, so the size formula for `k • P` involves the
+  -- subgroup part and the generators of `P`.
+  have hk' : (k • P).carrier.ncard =
+      Nat.card P.H * #(symmetricGAP (fun i ↦ (P.gen i : G ⧸ P.H)) (k • P.len)) :=
+    (k • P).ncard_carrier
+  rw [hk', P.ncard_carrier, mul_left_comm]
   refine Nat.mul_le_mul_left _ ?_
   have := card_symmetricGAP_smul_le_pow_mul_card (fun i ↦ (P.gen i : G ⧸ P.H)) P.len hk
   rwa [Fintype.card_fin] at this
@@ -272,23 +297,35 @@ theorem map_gen (P : CosetProgression G) (f : G →+ G') : (P.map f).gen = f ∘
 @[simp]
 theorem carrier_map (P : CosetProgression G) (f : G →+ G') :
     (P.map f).carrier = f '' P.carrier := by
-  ext x
-  -- `mem_carrier` for `P.map f`, whose rank, generators and lengths are given by its definition.
-  have hx : x ∈ (P.map f).carrier ↔ ∃ h ∈ P.H.map f, ∃ n : Fin P.rank → ℤ,
-      (∀ i, |n i| ≤ (P.len i : ℤ)) ∧ h + ∑ i, n i • f (P.gen i) = x := mem_carrier
-  simp only [hx, mem_carrier, AddSubgroup.mem_map, Set.mem_image]
-  constructor
-  · rintro ⟨_, ⟨h, hh, rfl⟩, n, hn, rfl⟩
-    exact ⟨_, ⟨h, hh, n, hn, rfl⟩, by simp⟩
-  · rintro ⟨_, ⟨h, hh, n, hn, rfl⟩, rfl⟩
-    exact ⟨_, ⟨h, hh, rfl⟩, n, hn, by simp⟩
+  classical
+  rw [carrier_eq_add, carrier_eq_add, Set.image_add, ← coe_image, f.image_symmetricGAP, map_H,
+    AddSubgroup.coe_map]
+  -- `P.map f` has the rank, generators and lengths used here by definition.
+  rfl
 
-/-- The image of a coset progression under an injective homomorphism is proper if and only if the
-progression is. -/
-theorem isProper_map_iff {P : CosetProgression G} {f : G →+ G'} (hf : Function.Injective f) :
+/-- The image of a coset progression under the identity is the progression itself. -/
+@[simp]
+theorem map_id (P : CosetProgression G) : P.map (AddMonoidHom.id G) = P := by
+  cases P
+  simp [map]
+
+/-- Taking the image under `f` and then under `g` is taking the image under `g.comp f`. -/
+theorem map_map {G'' : Type*} [AddCommGroup G''] (P : CosetProgression G) (f : G →+ G')
+    (g : G' →+ G'') : (P.map f).map g = P.map (g.comp f) := by
+  simp [map, AddSubgroup.map_map]
+
+/-- Images under homomorphisms commute with dilation. -/
+theorem map_smul (k : ℕ) (P : CosetProgression G) (f : G →+ G') :
+    (k • P).map f = k • P.map f := (rfl)
+
+/-- The image of a coset progression under a homomorphism that is injective on the progression is
+proper if and only if the progression is. -/
+theorem isProper_map_iff {P : CosetProgression G} {f : G →+ G'} (hf : Set.InjOn f P.carrier) :
     (P.map f).IsProper ↔ P.IsProper := by
-  rw [← ncard_carrier_eq_iff, ← ncard_carrier_eq_iff, carrier_map,
-    Set.ncard_image_of_injective _ hf, map_H, AddSubgroup.card_map_of_injective hf]
+  have hH : Nat.card (P.H.map f) = Nat.card P.H := by
+    rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq, AddSubgroup.coe_map,
+      (hf.mono P.coe_H_subset_carrier).ncard_image, ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+  rw [← ncard_carrier_eq_iff, ← ncard_carrier_eq_iff, carrier_map, hf.ncard_image, map_H, hH]
   -- The two products agree because `P.map f` has the rank and lengths of `P` by definition.
   rfl
 
@@ -336,8 +373,8 @@ private theorem map_zsmul_gen_sub (hf : IsAddFreimanHom 2 P.carrier B f) (i : Fi
 
 /-- A Freiman homomorphism `f` of order `2` is affine on a coset progression: it maps
 `h + ∑ i, nᵢ • vᵢ` to `f h + ∑ i, nᵢ • (f vᵢ - f 0)`. -/
-theorem map_add_sum_zsmul (hf : IsAddFreimanHom 2 P.carrier B f) {h : G} (hh : h ∈ P.H)
-    {n : Fin P.rank → ℤ} (hn : ∀ i, |n i| ≤ (P.len i : ℤ)) :
+theorem _root_.IsAddFreimanHom.map_add_sum_zsmul (hf : IsAddFreimanHom 2 P.carrier B f) {h : G}
+    (hh : h ∈ P.H) {n : Fin P.rank → ℤ} (hn : ∀ i, |n i| ≤ (P.len i : ℤ)) :
     f (h + ∑ i, n i • P.gen i) = f h + ∑ i, n i • (f (P.gen i) - f 0) := by
   classical
   have mem (g : G) (hg : g ∈ P.H) (s : Finset (Fin P.rank)) :
@@ -384,33 +421,38 @@ theorem freimanMap_gen (hf : IsAddFreimanHom 2 P.carrier B f) :
 
 /-- The subgroup part of the image of a coset progression under a Freiman homomorphism `f` is
 `{f h - f 0 | h ∈ H}`. -/
+@[simp]
 theorem coe_freimanMap_H (hf : IsAddFreimanHom 2 P.carrier B f) :
     ((P.freimanMap hf).H : Set G') = (fun h ↦ f h - f 0) '' P.H := by
   ext x
   simp [freimanMap]
 
+/-- An element lies in the subgroup part of the image of a coset progression under a Freiman
+homomorphism `f` if and only if it is `f h - f 0` for some `h` in the original subgroup part. -/
+@[simp]
+theorem mem_freimanMap_H (hf : IsAddFreimanHom 2 P.carrier B f) {x : G'} :
+    x ∈ (P.freimanMap hf).H ↔ ∃ h ∈ P.H, f h - f 0 = x := by
+  simp [← SetLike.mem_coe]
+
 /-- The image of a coset progression under a Freiman homomorphism `f` of order `2` is the translate
 by `f 0` of the coset progression `P.freimanMap hf`. -/
 theorem vadd_carrier_freimanMap (hf : IsAddFreimanHom 2 P.carrier B f) :
     f 0 +ᵥ (P.freimanMap hf).carrier = f '' P.carrier := by
-  have hH {x : G'} : x ∈ (P.freimanMap hf).H ↔ ∃ h ∈ P.H, f h - f 0 = x := by
-    rw [← SetLike.mem_coe, coe_freimanMap_H, Set.mem_image]
-    simp only [SetLike.mem_coe]
   -- `mem_carrier` for `P.freimanMap hf`, whose rank, generators and lengths are given by its
   -- definition.
   have hmem {x : G'} : x ∈ (P.freimanMap hf).carrier ↔ ∃ h ∈ (P.freimanMap hf).H,
       ∃ n : Fin P.rank → ℤ, (∀ i, |n i| ≤ (P.len i : ℤ)) ∧
         h + ∑ i, n i • (f (P.gen i) - f 0) = x := mem_carrier
   ext x
-  simp only [Set.mem_vadd_set, hmem, mem_carrier, hH, Set.mem_image, vadd_eq_add]
+  simp only [Set.mem_vadd_set, hmem, mem_carrier, mem_freimanMap_H, Set.mem_image, vadd_eq_add]
   constructor
   · rintro ⟨_, ⟨_, ⟨h, hh, rfl⟩, n, hn, rfl⟩, rfl⟩
     refine ⟨_, ⟨h, hh, n, hn, rfl⟩, ?_⟩
-    rw [map_add_sum_zsmul hf hh hn]
+    rw [hf.map_add_sum_zsmul hh hn]
     abel
   · rintro ⟨_, ⟨h, hh, n, hn, rfl⟩, rfl⟩
     refine ⟨_, ⟨_, ⟨h, hh, rfl⟩, n, hn, rfl⟩, ?_⟩
-    rw [map_add_sum_zsmul hf hh hn]
+    rw [hf.map_add_sum_zsmul hh hn]
     abel
 
 /-- The image of a coset progression under an injective Freiman homomorphism of order `2` is proper
