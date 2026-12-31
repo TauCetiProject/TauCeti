@@ -10,9 +10,10 @@ public import TauCeti.Geometry.Manifold.Gluing.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sigma
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Holomorphic
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Map
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.AdelicQuotient
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.ContMDiff.Pullback
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Pullback
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sigma
 import TauCeti.Topology.Constructions.SumProd
@@ -37,6 +38,11 @@ A map out of `X_U` is holomorphic exactly when its pullbacks along `z ↦ [(z, a
 on `ℍ`, for all `a ∈ GL₂(𝔸_f)`. So the change-of-level maps `X_{U'} → X_U` are holomorphic, and
 right translation `[z, a] ↦ [z, ah]` is a biholomorphism `X_U ≃ X_{h⁻¹Uh}`.
 
+The double quotient `GL₂(ℚ)\GL₂(𝔸)/K_∞U`, for `K_∞ = ℝ^× SO(2)`, receives its complex structure
+through the homeomorphism `TauCeti.AdelicExamples.GL2.adelicQuotientHomeomorph` onto `X_U`. It is
+again the structure transported from `⊔_c Γ_{g_c,U}\ℍ`, for any representatives `g_c`, and change
+of level and right translation by `GL₂(𝔸_f)` are holomorphic for it.
+
 ## Main definitions
 
 * `TauCeti.AdelicExamples.GL2.componentMapPSL U g`: the map `Γ_{g,U}\ℍ → X_U`, `[z] ↦ [(z, g)]`, on
@@ -47,6 +53,13 @@ right translation `[z, a] ↦ [z, ah]` is a biholomorphism `X_U ≃ X_{h⁻¹Uh}
   `det U` contains the everywhere-integral units; `levelSpaceBiholomorphOfEq` is the same for a
   group given as the image of `Γ_{g,U}`.
 * `TauCeti.AdelicExamples.GL2.translateBiholomorph`: the biholomorphism `X_U ≃ X_{h⁻¹Uh}`.
+* `TauCeti.AdelicExamples.GL2.adelicQuotientChartedSpace`: the charts on `GL₂(ℚ)\GL₂(𝔸)/K_∞U`.
+* `TauCeti.AdelicExamples.GL2.adelicQuotientBiholomorph`: the biholomorphism
+  `GL₂(ℚ)\GL₂(𝔸)/K_∞U ≃ X_U`.
+* `TauCeti.AdelicExamples.GL2.adelicComponentBiholomorph`: the biholomorphism
+  `⊔_c Γ_{g_c,U}\ℍ ≃ GL₂(ℚ)\GL₂(𝔸)/K_∞U`.
+* `TauCeti.AdelicExamples.GL2.adelicTranslateBiholomorph`: right translation by `h ∈ GL₂(𝔸_f)` as a
+  biholomorphism of the double quotients of levels `U` and `h⁻¹Uh`.
 
 ## Main results
 
@@ -58,6 +71,14 @@ right translation `[z, a] ↦ [z, ah]` is a biholomorphism `X_U ≃ X_{h⁻¹Uh}
   structure transported along `⊔_c Γ_{g_c,U}\ℍ ≃ X_U` is independent of the representatives `g_c`.
 * `TauCeti.AdelicExamples.GL2.mdifferentiable_levelSpace_iff`: holomorphy of maps out of `X_U`.
 * `TauCeti.AdelicExamples.GL2.mdifferentiable_levelMap`: change of level is holomorphic.
+* `TauCeti.AdelicExamples.GL2.isManifold_adelicQuotient`: `GL₂(ℚ)\GL₂(𝔸)/K_∞U` is a complex manifold
+  of dimension one. It is Hausdorff by `TauCeti.AdelicExamples.GL2.t2Space_adelicQuotient`.
+* `TauCeti.AdelicExamples.GL2.maximalAtlas_adelicQuotient_eq`: it is the only complex structure for
+  which the maps from the components are local biholomorphisms, for any representatives `g_c`.
+* `TauCeti.AdelicExamples.GL2.mdifferentiable_adelicQuotient_iff`: holomorphy of maps out of
+  `GL₂(ℚ)\GL₂(𝔸)/K_∞U`.
+* `TauCeti.AdelicExamples.GL2.mdifferentiable_quotientMapOfLERight_adelicLevel`: change of level is
+  holomorphic on the double quotients.
 
 ## References
 
@@ -68,6 +89,7 @@ right translation `[z, a] ↦ [z, ah]` is a biholomorphism `X_U ≃ X_{h⁻¹Uh}
 public noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix MulAction Topology UpperHalfPlane
+open TauCeti.AdelicGL2 TauCeti.UpperLowerHalfPlane
 open scoped ContDiff Manifold MatrixGroups
 
 namespace TauCeti
@@ -470,6 +492,286 @@ theorem coe_translateBiholomorph_symm
   (rfl)
 
 end Maps
+
+/-! ### The double quotient `GL₂(ℚ)\GL₂(𝔸)/K_∞U` -/
+
+section AdelicQuotient
+
+variable {U U' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
+
+section Structure
+
+variable (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+  (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+
+/-- **The complex charts on the adelic double quotient** `GL₂(ℚ)\GL₂(𝔸)/K_∞U`, for compact open `U`:
+the charts of the level space `X_U`, transported along `adelicQuotientHomeomorph`. -/
+@[instance_reducible]
+def adelicQuotientChartedSpace : ChartedSpace ℂ (AdelicQuotient U) :=
+  letI := levelSpaceChartedSpace hU hU'
+  (adelicQuotientHomeomorph U).pullbackChartedSpace
+
+/-- The charts on `GL₂(ℚ)\GL₂(𝔸)/K_∞U` are those of `X_U` pulled back along
+`adelicQuotientHomeomorph`. -/
+theorem adelicQuotientChartedSpace_def :
+    adelicQuotientChartedSpace hU hU' =
+      (letI := levelSpaceChartedSpace hU hU'
+       (adelicQuotientHomeomorph U).pullbackChartedSpace) :=
+  (rfl)
+
+/-- **The adelic double quotient is a Riemann surface** for compact open `U`: its charts are
+compatible. -/
+theorem isManifold_adelicQuotient :
+    letI := adelicQuotientChartedSpace hU hU'
+    IsManifold 𝓘(ℂ) ω (AdelicQuotient U) :=
+  letI := levelSpaceChartedSpace hU hU'
+  haveI := isManifold_levelSpace hU hU'
+  (adelicQuotientHomeomorph U).pullback_isManifold 𝓘(ℂ) ω
+
+/-- **The adelic double quotient is the level space as a Riemann surface**: the homeomorphism
+`GL₂(ℚ)\GL₂(𝔸)/K_∞U ≃ X_U` is a biholomorphism. -/
+def adelicQuotientBiholomorph :
+    letI := adelicQuotientChartedSpace hU hU'
+    letI := levelSpaceChartedSpace hU hU'
+    AdelicQuotient U ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ LevelSpace U :=
+  letI := levelSpaceChartedSpace hU hU'
+  (adelicQuotientHomeomorph U).pullbackDiffeomorph 𝓘(ℂ) ω
+
+/-- The underlying map of `adelicQuotientBiholomorph` is the homeomorphism
+`adelicQuotientHomeomorph`. -/
+@[simp]
+theorem coe_adelicQuotientBiholomorph :
+    letI := adelicQuotientChartedSpace hU hU'
+    letI := levelSpaceChartedSpace hU hU'
+    ⇑(adelicQuotientBiholomorph hU hU') = adelicQuotientHomeomorph U :=
+  letI := levelSpaceChartedSpace hU hU'
+  (adelicQuotientHomeomorph U).coe_pullbackDiffeomorph 𝓘(ℂ) ω
+
+/-- The underlying map of the inverse of `adelicQuotientBiholomorph` is the inverse of the
+homeomorphism `adelicQuotientHomeomorph`. -/
+@[simp]
+theorem coe_adelicQuotientBiholomorph_symm :
+    letI := adelicQuotientChartedSpace hU hU'
+    letI := levelSpaceChartedSpace hU hU'
+    ⇑(adelicQuotientBiholomorph hU hU').symm = (adelicQuotientHomeomorph U).symm :=
+  letI := levelSpaceChartedSpace hU hU'
+  (adelicQuotientHomeomorph U).coe_pullbackDiffeomorph_symm 𝓘(ℂ) ω
+
+/-- **Holomorphic maps out of the adelic double quotient.** Write `z = x + i y`. A map from
+`GL₂(ℚ)\GL₂(𝔸)/K_∞U` to a complex manifold is holomorphic exactly when its pullback along
+`z ↦ [(!![y, x; 0, 1], a)]` is holomorphic on `ℍ` for every `a ∈ GL₂(𝔸_f)`. -/
+theorem mdifferentiable_adelicQuotient_iff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    [CompleteSpace E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M']
+    {F : AdelicQuotient U → M'} :
+    letI := adelicQuotientChartedSpace hU hU'
+    MDifferentiable 𝓘(ℂ) I' F ↔ ∀ a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ),
+      MDifferentiable 𝓘(ℂ) I' fun z : ℍ ↦ F (DoubleCoset.mk ofRat.range (adelicLevel U)
+        (glEquiv.symm (sectionGL (ofUpperHalfPlane z), a))) := by
+  let := adelicQuotientChartedSpace hU hU'
+  let := levelSpaceChartedSpace hU hU'
+  let e := adelicQuotientBiholomorph hU hU'
+  have he : MDifferentiable 𝓘(ℂ) I' F ↔ MDifferentiable 𝓘(ℂ) I' (F ∘ e.symm) := by
+    refine ⟨fun h ↦ h.comp (e.symm.mdifferentiable (by simp)), fun h ↦ ?_⟩
+    have hF : (F ∘ e.symm) ∘ e = F := funext fun x ↦ congrArg F (e.symm_apply_apply x)
+    exact hF ▸ h.comp (e.mdifferentiable (by simp))
+  rw [he, mdifferentiable_levelSpace_iff hU hU']
+  simp [e]
+
+/-- For every `a ∈ GL₂(𝔸_f)` the map `ℍ → GL₂(ℚ)\GL₂(𝔸)/K_∞U` sending `z = x + i y` to the class of
+`(!![y, x; 0, 1], a)` is holomorphic. -/
+theorem mdifferentiable_mk_adelicQuotient (a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    letI := adelicQuotientChartedSpace hU hU'
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun z : ℍ ↦ DoubleCoset.mk ofRat.range (adelicLevel U)
+      (glEquiv.symm (sectionGL (ofUpperHalfPlane z), a)) :=
+  letI := adelicQuotientChartedSpace hU hU'
+  haveI := isManifold_adelicQuotient hU hU'
+  (mdifferentiable_adelicQuotient_iff hU hU').1 mdifferentiable_id a
+
+variable {rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+  (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c)
+
+/-- **The adelic double quotient is the disjoint union of its components as a Riemann surface**: for
+all representatives `rep c` of the double cosets `c ∈ GL₂(ℚ)^+\GL₂(𝔸_f)/U`, the map
+`[g i] ↦ [(g, rep c)]`, for `g ∈ GL₂(ℝ)` of positive determinant, is a biholomorphism
+`⊔_c Γ_{rep c,U}\ℍ ≃ GL₂(ℚ)\GL₂(𝔸)/K_∞U`. -/
+def adelicComponentBiholomorph :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    (Σ c : Components U, orbitRel.Quotient (componentGroupPSL U (rep c)) ℍ)
+      ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ AdelicQuotient U :=
+  letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  letI := levelSpaceChartedSpace hU hU'
+  letI := adelicQuotientChartedSpace hU hU'
+  (componentBiholomorph hU hU' hrep).trans (adelicQuotientBiholomorph hU hU').symm
+
+/-- `adelicComponentBiholomorph` followed by the homeomorphism onto the level space is
+`componentHomeomorphPSL`. -/
+@[simp]
+theorem adelicQuotientHomeomorph_adelicComponentBiholomorph
+    (x : Σ c : Components U, orbitRel.Quotient (componentGroupPSL U (rep c)) ℍ) :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    adelicQuotientHomeomorph U (adelicComponentBiholomorph hU hU' hrep x) =
+      componentHomeomorphPSL hU' rep hrep x := by
+  let := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  let := levelSpaceChartedSpace hU hU'
+  let := adelicQuotientChartedSpace hU hU'
+  rw [adelicComponentBiholomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    coe_adelicQuotientBiholomorph_symm, Homeomorph.apply_symm_apply, coe_componentBiholomorph]
+
+/-- `adelicComponentBiholomorph` sends the orbit of `g i` in the component `c` to the class of
+`(g, rep c)`, for `g ∈ GL₂(ℝ)` of positive determinant. -/
+theorem adelicComponentBiholomorph_mk_smul_I (c : Components U) {g : GL (Fin 2) ℝ}
+    (hg : 0 < g.det.val) :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    adelicComponentBiholomorph hU hU' hrep ⟨c, Quotient.mk _ (g • UpperHalfPlane.I)⟩ =
+      DoubleCoset.mk ofRat.range (adelicLevel U) (glEquiv.symm (g, rep c)) := by
+  let := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  let := adelicQuotientChartedSpace hU hU'
+  rw [← adelicQuotientHomeomorph_symm_mk_smul_I hg, Homeomorph.eq_symm_apply,
+    adelicQuotientHomeomorph_adelicComponentBiholomorph, componentHomeomorphPSL_mk]
+
+/-- The open embedding `Γ_{g,U}\ℍ → GL₂(ℚ)\GL₂(𝔸)/K_∞U` is a local biholomorphism, for every
+`g ∈ GL₂(𝔸_f)`. -/
+theorem isLocalDiffeomorph_adelicQuotientHomeomorph_symm_comp_componentMapPSL
+    (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) ω
+      ((adelicQuotientHomeomorph U).symm ∘ componentMapPSL U g) :=
+  letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  letI := levelSpaceChartedSpace hU hU'
+  (Homeomorph.isLocalDiffeomorph_symm_comp_pullbackChartedSpace_iff _).2
+    (isLocalDiffeomorph_componentMapPSL hU hU' g)
+
+include hrep in
+/-- **Uniqueness of the complex structure on the adelic double quotient.** Let `rep c` represent the
+double cosets `c`. A complex structure on the space `GL₂(ℚ)\GL₂(𝔸)/K_∞U` for which the maps
+`Γ_{rep c,U}\ℍ → GL₂(ℚ)\GL₂(𝔸)/K_∞U` are local biholomorphisms has the same maximal atlas as
+`adelicQuotientChartedSpace`. -/
+theorem maximalAtlas_adelicQuotient_eq {c' : ChartedSpace ℂ (AdelicQuotient U)}
+    (hc' : letI := c'; IsManifold 𝓘(ℂ) ω (AdelicQuotient U))
+    (h : ∀ c, letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+      letI := c'
+      IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) ω
+        ((adelicQuotientHomeomorph U).symm ∘ componentMapPSL U (rep c))) :
+    (letI := c'; IsManifold.maximalAtlas 𝓘(ℂ) ω (AdelicQuotient U)) =
+      (letI := adelicQuotientChartedSpace hU hU'
+       IsManifold.maximalAtlas 𝓘(ℂ) ω (AdelicQuotient U)) := by
+  have := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  refine maximalAtlas_eq_of_forall_isLocalDiffeomorph (fun x ↦ ?_) hc'
+    (isManifold_adelicQuotient hU hU') h fun c ↦
+      isLocalDiffeomorph_adelicQuotientHomeomorph_symm_comp_componentMapPSL hU hU' (rep c)
+  obtain ⟨c, y, hy⟩ := exists_componentMapPSL_rep_eq hrep (adelicQuotientHomeomorph U x)
+  exact ⟨c, y, by rw [Function.comp_apply, hy, Homeomorph.symm_apply_apply]⟩
+
+/-- **The transported complex structure does not depend on the representatives.** For all
+representatives `rep c` of the double cosets, the complex structure transported from
+`⊔_c Γ_{rep c,U}\ℍ` to `GL₂(ℚ)\GL₂(𝔸)/K_∞U` has the same maximal atlas as
+`adelicQuotientChartedSpace`. -/
+theorem maximalAtlas_pullbackChartedSpace_adelicQuotient :
+    (letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+     letI := ((adelicQuotientHomeomorph U).trans
+       (componentHomeomorphPSL hU' rep hrep).symm).pullbackChartedSpace (H := ℂ)
+     IsManifold.maximalAtlas 𝓘(ℂ) ω (AdelicQuotient U)) =
+      (letI := adelicQuotientChartedSpace hU hU'
+       IsManifold.maximalAtlas 𝓘(ℂ) ω (AdelicQuotient U)) := by
+  have := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  set e := (adelicQuotientHomeomorph U).trans (componentHomeomorphPSL hU' rep hrep).symm with he
+  refine maximalAtlas_adelicQuotient_eq hU hU' hrep (e.pullback_isManifold 𝓘(ℂ) ω) fun c ↦ ?_
+  let := e.pullbackChartedSpace (H := ℂ)
+  have h := (e.isLocalDiffeomorph_symm_comp_pullbackChartedSpace_iff (I := 𝓘(ℂ)) (I' := 𝓘(ℂ))
+    (n := ω) (f := Sigma.mk c)).2 (isLocalDiffeomorph_sigmaMk c)
+  have hsymm : ⇑e.symm =
+      (adelicQuotientHomeomorph U).symm ∘ componentHomeomorphPSL hU' rep hrep :=
+    funext fun x ↦ e.symm_apply_eq.2 (by simp [he])
+  rwa [hsymm, Function.comp_assoc, componentHomeomorphPSL_comp_sigmaMk] at h
+
+end Structure
+
+section Maps
+
+/-- **Change of level is holomorphic on the adelic double quotients**: for `U'` open, `U` compact and
+`U' ≤ U`, the map `GL₂(ℚ)\GL₂(𝔸)/K_∞U' → GL₂(ℚ)\GL₂(𝔸)/K_∞U`, `[x] ↦ [x]`, is holomorphic. -/
+theorem mdifferentiable_quotientMapOfLERight_adelicLevel
+    (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hU' : IsOpen (U' : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (h : U' ≤ U) :
+    letI := adelicQuotientChartedSpace
+      (hU.of_isClosed_subset (U'.isClosed_of_isOpen hU') h) hU'
+    letI := adelicQuotientChartedSpace hU (U'.isOpen_mono h hU')
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
+      (DoubleCoset.quotientMapOfLERight ofRat.range (adelicLevel_mono h)) := by
+  let := adelicQuotientChartedSpace (hU.of_isClosed_subset (U'.isClosed_of_isOpen hU') h) hU'
+  let := adelicQuotientChartedSpace hU (U'.isOpen_mono h hU')
+  have := isManifold_adelicQuotient hU (U'.isOpen_mono h hU')
+  refine (mdifferentiable_adelicQuotient_iff _ hU').2 fun a ↦ ?_
+  simpa only [DoubleCoset.quotientMapOfLERight_apply_mk] using
+    mdifferentiable_mk_adelicQuotient hU (U'.isOpen_mono h hU') a
+
+/-- **Right translation is a biholomorphism of adelic double quotients**
+`GL₂(ℚ)\GL₂(𝔸)/K_∞U ≃ GL₂(ℚ)\GL₂(𝔸)/K_∞(h⁻¹Uh)`, `[x] ↦ [x h]`, for compact open `U` and
+`h ∈ GL₂(𝔸_f)`. -/
+def adelicTranslateBiholomorph
+    (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    letI := adelicQuotientChartedSpace hU hU'
+    letI := adelicQuotientChartedSpace (U := U.map (MulAut.conj h⁻¹ : _ →* _))
+      (TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU)
+      ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
+    AdelicQuotient U ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ AdelicQuotient (U.map (MulAut.conj h⁻¹ : _ →* _)) :=
+  haveI hV : IsCompact ((U.map (MulAut.conj h⁻¹ : _ →* _) :
+      Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) :=
+    TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU
+  haveI hV' := (Subgroup.isOpen_map_conj_iff h⁻¹).2 hU'
+  letI := adelicQuotientChartedSpace hU hU'
+  letI := adelicQuotientChartedSpace hV hV'
+  letI := levelSpaceChartedSpace hU hU'
+  letI := levelSpaceChartedSpace hV hV'
+  { toEquiv := (adelicTranslate U h).toEquiv
+    contMDiff_toFun := by
+      refine (((adelicQuotientBiholomorph hV hV').symm.contMDiff.comp
+        (translateBiholomorph hU hU' h).contMDiff).comp
+          (adelicQuotientBiholomorph hU hU').contMDiff).congr fun q ↦ ?_
+      simp [Homeomorph.eq_symm_apply, adelicQuotientHomeomorph_adelicTranslate]
+    contMDiff_invFun := by
+      refine (((adelicQuotientBiholomorph hU hU').symm.contMDiff.comp
+        (translateBiholomorph hU hU' h).symm.contMDiff).comp
+          (adelicQuotientBiholomorph hV hV').contMDiff).congr fun q ↦ ?_
+      simp [Homeomorph.eq_symm_apply, ← adelicQuotientHomeomorph_adelicTranslate] }
+
+/-- The underlying map of `adelicTranslateBiholomorph` is the homeomorphism `adelicTranslate`. -/
+@[simp]
+theorem coe_adelicTranslateBiholomorph
+    (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    letI := adelicQuotientChartedSpace hU hU'
+    letI := adelicQuotientChartedSpace (U := U.map (MulAut.conj h⁻¹ : _ →* _))
+      (TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU)
+      ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
+    ⇑(adelicTranslateBiholomorph hU hU' h) = adelicTranslate U h :=
+  (rfl)
+
+/-- The underlying map of the inverse of `adelicTranslateBiholomorph` is the inverse of the
+homeomorphism `adelicTranslate`. -/
+@[simp]
+theorem coe_adelicTranslateBiholomorph_symm
+    (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hU' : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    letI := adelicQuotientChartedSpace hU hU'
+    letI := adelicQuotientChartedSpace (U := U.map (MulAut.conj h⁻¹ : _ →* _))
+      (TauCeti.map_conj_eq_conj_smul h⁻¹ U ▸ Subgroup.isCompact_conj_smul h⁻¹ hU)
+      ((Subgroup.isOpen_map_conj_iff h⁻¹).2 hU')
+    ⇑(adelicTranslateBiholomorph hU hU' h).symm = (adelicTranslate U h).symm :=
+  (rfl)
+
+end Maps
+
+end AdelicQuotient
 
 end AdelicExamples.GL2
 
