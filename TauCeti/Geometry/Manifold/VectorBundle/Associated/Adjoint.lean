@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Module
+public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.BilinMap
 public import Mathlib.Algebra.Lie.Abelian
@@ -47,8 +48,10 @@ associated bundle: it is nondegenerate when `β` is
 (`ContMDiff.bilinMap_associatedBundle`). It is `ad`-invariant on each fibre,
 `β_b (⁅x, y⁆, z) = -β_b (y, ⁅x, z⁆)` (`TauCeti.AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie`).
 In particular the bracket is skew-adjoint for the fibre metric of an `Ad`-invariant inner product
-(`TauCeti.AdjointBundle.inner_lie_left`). Like the bracket, the fibre pairing of an `Ad`-invariant
-real bilinear form `κ` is a smooth section of the bundle of bilinear forms of `ad(P)`
+(`TauCeti.AdjointBundle.inner_lie_left`). For the fibre norm of any `Ad`-invariant norm, the norm
+of the bracket is bounded by that of the bracket of `𝔤` (`TauCeti.AdjointBundle.norm_lie_le`).
+Like the bracket, the fibre pairing of an `Ad`-invariant real bilinear form `κ` is a smooth section
+of the bundle of bilinear forms of `ad(P)`
 (`TauCeti.AssociatedBundle.adPairingSection`), with `κ ([p, u], [p, v]) = κ (u, v)`
 (`TauCeti.AssociatedBundle.adPairingSection_mk_mk`). It is symmetric when `κ` is
 (`TauCeti.AssociatedBundle.adPairingSection_comm`), and the pairing of `⁅x, z⁆` and `y` is
@@ -172,6 +175,28 @@ theorem inner_lie_left {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ
   rw [inner_eq_bilinMap, inner_eq_bilinMap, ← lie_skew x y, ← lie_skew z y, map_neg, map_neg,
     neg_apply, neg_neg, bilinMap_lie_eq_neg_bilinMap_lie
       isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul, neg_neg]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
+/-- **The norm of a bracket in a fibre of the adjoint bundle**, for the fibre norm induced by an
+`Ad`-invariant norm on `𝔤`: `‖⁅x, y⁆‖ ≤ C ‖x‖ ‖y‖`, where `C` is the norm of the bracket of `𝔤`. -/
+theorem norm_lie_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {I : ModelWithCorners ℝ E H} [LieGroup I ∞ G]
+    [IsIsometricSMul G (AdjointModule I G)] {b : B} (x y : AdjointBundle I G P b) :
+    ‖⁅x, y⁆‖ ≤ ‖GroupLieAlgebra.bracketCLM I G‖ * ‖x‖ * ‖y‖ := by
+  obtain ⟨p, X, rfl⟩ := exists_mk x
+  obtain ⟨Y, rfl⟩ := (mk_bijective (G := G) (F := AdjointModule I G) p).2 y
+  obtain ⟨X, rfl⟩ := (AdjointModule.of (I := I) (G := G)).surjective X
+  obtain ⟨Y, rfl⟩ := (AdjointModule.of (I := I) (G := G)).surjective Y
+  have hn (Z : E) : ‖mk G p (AdjointModule.of (I := I) (G := G) Z)‖ = ‖Z‖ := by
+    rw [norm_mk, AdjointModule.norm_of]
+  rw [lie_mk, ← AdjointModule.of_lie, ← GroupLieAlgebra.bracketCLM_apply]
+  -- `X` and `Y` have type `GroupLieAlgebra I G`, which is by definition the model space `E`; `hn`
+  -- and `le_opNorm₂` are stated for the norm of `E`.
+  calc
+    _ = ‖GroupLieAlgebra.bracketCLM I G X Y‖ := hn _
+    _ ≤ ‖GroupLieAlgebra.bracketCLM I G‖ * ‖(show E from X)‖ * ‖(show E from Y)‖ :=
+      (GroupLieAlgebra.bracketCLM I G).le_opNorm₂ X Y
+    _ = _ := congrArg₂ (‖GroupLieAlgebra.bracketCLM I G‖ * · * ·) (hn X).symm (hn Y).symm
 
 end AdjointBundle
 

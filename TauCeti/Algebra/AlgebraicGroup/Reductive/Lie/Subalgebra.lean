@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.FiniteType
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential

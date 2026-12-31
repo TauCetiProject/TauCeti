@@ -30,12 +30,17 @@ morphism induces on `R^q f_*` over `V`.
   computes the pairing on sections, when the source of the square maps into `f⁻¹ V`.
   It determines the pairing by
   `tensor_higherDirectImage_hom_ext_of_restrict_of_isAffineOpen` in `BaseChange.Tensor`.
+* `AlgebraicGeometry.Scheme.Hom.higherDirectImagePairing_comp_map`,
+  `map_whiskerRight_comp_higherDirectImagePairing` and
+  `whiskerLeft_map_comp_higherDirectImagePairing`
+  give naturality in the three modules.
 
 ## References
 
 * The Stacks Project, Remark 20.28.7, Tag 0B68, for the relative cup product on a morphism of ringed
   spaces.
-* The construction is adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
+* The construction and naturality proofs are adapted from Richard Eager's unpublished Lean
+  formalization of Grassmannians.
 -/
 
 public section
@@ -96,7 +101,7 @@ private lemma transpose_app_pairingSections_of_le (w : CommSq g' f' f g) (q : �
         ((f'.preimage_top.ge.trans (f'.preimage_mono hV)).trans
           (preimage_preimage_eq_of_comp_eq w.w V).le) s)).app (g ⁻¹ᵁ V)
         (((higherDirectImageBaseChangeTranspose w.w q).app N).app V x) := by
-  obtain ⟨k, rfl⟩ := g.exists_comp_ι_eq_of_preimage_eq_top (U := V) (top_unique hV)
+  obtain ⟨k, rfl, -⟩ := g.existsUnique_comp_ι_eq_of_preimage_eq_top (U := V) (top_unique hV)
   have w₀ := (isPullback_morphismRestrict f V).flip
   obtain ⟨k', hk', rfl⟩ : ∃ k', k' ≫ f ∣_ V = f' ≫ k ∧ k' ≫ (f ⁻¹ᵁ V).ι = g' :=
     ⟨w₀.lift g' (f' ≫ k) (by simpa only [Category.assoc] using w.w),
@@ -321,3 +326,73 @@ lemma higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmul
   exact transpose_app_pairingSections w q φ hV s x
 
 end CategoryTheory.CommSq
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) (q : ℕ) {M N K : X.Modules} (φ : M ⊗ N ⟶ K)
+
+/-- The pairing is natural in its target. -/
+@[reassoc]
+lemma higherDirectImagePairing_comp_map {K' : X.Modules} (k : K ⟶ K') :
+    f.higherDirectImagePairing q φ ≫ (f.higherDirectImage q).map k =
+      f.higherDirectImagePairing q (φ ≫ k) := by
+  refine f.tensor_higherDirectImage_hom_ext_of_restrict_of_isAffineOpen fun V _ s x ↦ ?_
+  let w := (isPullback_morphismRestrict f V).flip.toCommSq
+  refine (congrArg _ (Scheme.Modules.Hom.comp_app_apply _ _ _)).trans ?_
+  refine (w.higherDirectImageBaseChangeTranspose_app_app_map q k _).trans ?_
+  refine (congrArg _
+    (w.higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmulRight
+      q φ (V := V) (by simp) s x)).trans ?_
+  refine Eq.trans ?_
+    (w.higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmulRight
+      q (φ ≫ k) (V := V) (by simp) s x).symm
+  have e := congrArg ((f ∣_ V).higherDirectImage q).map
+    (sectionMulLE_comp (f ⁻¹ᵁ V).ι φ (U := f ⁻¹ᵁ V) (by simp) s k)
+  rw [Functor.map_comp] at e
+  exact (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans
+    (congrArg (fun a ↦ Scheme.Modules.Hom.app a (V.ι ⁻¹ᵁ V) _) e)
+
+/-- The pairing is natural in its first factor. -/
+@[reassoc]
+lemma map_whiskerRight_comp_higherDirectImagePairing {M' : X.Modules} (m : M' ⟶ M) :
+    (pushforward f).map m ▷ (f.higherDirectImage q).obj N ≫ f.higherDirectImagePairing q φ =
+      f.higherDirectImagePairing q (m ▷ N ≫ φ) := by
+  refine f.tensor_higherDirectImage_hom_ext_of_restrict_of_isAffineOpen fun V _ s x ↦ ?_
+  let w := (isPullback_morphismRestrict f V).flip.toCommSq
+  have hs := ConcreteCategory.congr_hom (pushforward_map_app f m V) s
+  have ht := (whiskerRight_app_tmulRight ((pushforward f).obj M')
+    ((pushforward f).map m) x s).trans
+    (congrArg (tmulRight _ x) hs)
+  refine (congrArg _ ((Scheme.Modules.Hom.comp_app_apply _ _ _).trans (congrArg _ ht))).trans ?_
+  refine (w.higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmulRight
+    q φ (V := V) (by simp) (m.app (f ⁻¹ᵁ V) s) x).trans ?_
+  refine Eq.trans ?_
+    (w.higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmulRight
+      q (m ▷ N ≫ φ) (V := V) (by simp) s x).symm
+  have e := congrArg ((f ∣_ V).higherDirectImage q).map
+    (sectionMulLE_hom_app (f ⁻¹ᵁ V).ι φ (U := f ⁻¹ᵁ V) (by simp) m s)
+  exact congrArg (fun a ↦ Scheme.Modules.Hom.app a (V.ι ⁻¹ᵁ V) _) e
+
+/-- The pairing is natural in its second factor. -/
+@[reassoc]
+lemma whiskerLeft_map_comp_higherDirectImagePairing {N' : X.Modules} (n : N' ⟶ N) :
+    (pushforward f).obj M ◁ (f.higherDirectImage q).map n ≫ f.higherDirectImagePairing q φ =
+      f.higherDirectImagePairing q (M ◁ n ≫ φ) := by
+  refine f.tensor_higherDirectImage_hom_ext_of_restrict_of_isAffineOpen fun V _ s x ↦ ?_
+  let w := (isPullback_morphismRestrict f V).flip.toCommSq
+  refine (congrArg _ ((Scheme.Modules.Hom.comp_app_apply _ _ _).trans (congrArg _
+    (whiskerLeft_app_tmulRight ((pushforward f).obj M) ((f.higherDirectImage q).map n)
+      x s)))).trans ?_
+  refine (w.higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmulRight
+    q φ (V := V) (by simp) s _).trans ?_
+  refine (congrArg _ (w.higherDirectImageBaseChangeTranspose_app_app_map q n x)).trans ?_
+  refine Eq.trans ?_
+    (w.higherDirectImageBaseChangeTranspose_app_app_higherDirectImagePairing_tmulRight
+      q (M ◁ n ≫ φ) (V := V) (by simp) s x).symm
+  have e := congrArg ((f ∣_ V).higherDirectImage q).map
+    (comp_sectionMulLE (f ⁻¹ᵁ V).ι φ (U := f ⁻¹ᵁ V) (by simp) s n)
+  rw [Functor.map_comp] at e
+  exact (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans
+    (congrArg (fun a ↦ Scheme.Modules.Hom.app a (V.ι ⁻¹ᵁ V) _) e)
+
+end AlgebraicGeometry.Scheme.Hom

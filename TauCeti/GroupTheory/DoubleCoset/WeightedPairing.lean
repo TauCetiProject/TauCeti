@@ -611,8 +611,7 @@ theorem levelTrace_heckeOperator {V U : Subgroup G} (hle : V ≤ U) {g : G}
   -- `U ⊆ V (U ∩ g⁻¹Ug)`, inverted
   have hcover' : (U : Set G) ⊆
       (ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) : Subgroup G) * (V : Set G) := by
-    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, inf_comm, ← Set.inv_subset_inv, mul_inv_rev,
-      inv_coe_set, inv_coe_set, inv_coe_set]
+    rw [Subgroup.conjAct_inv_smul_inf_conjAct_smul, inf_comm, Subgroup.subset_mul_comm]
     exact Subgroup.subset_mul_inf_of_subset_mul hle hcover
   -- both sides are traces from `V ∩ gVg⁻¹` to `U`, by base change, translation and transitivity
   rw [heckeOperator, levelTrace_levelTrace inf_le_left hle, heckeOperator]

@@ -68,44 +68,10 @@ namespace TauCeti
 
 open scoped BigOperators
 
-private theorem sum_map_min_rowLens_eq_card_filter_snd (μ : YoungDiagram) (k : ℕ) :
-    (μ.rowLens.map (min k)).sum = (μ.cells.filter fun c => c.2 < k).card := by
-  rw [YoungDiagram.rowLens, List.map_map,
-    ← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
-  symm
-  calc
-    (μ.cells.filter fun c => c.2 < k).card =
-        ∑ i ∈ Finset.range (μ.colLen 0),
-          ((μ.cells.filter fun c => c.2 < k).filter fun c => c.1 = i).card := by
-      apply Finset.card_eq_sum_card_fiberwise
-      intro c hc
-      simp only [Finset.mem_coe, Finset.mem_filter] at hc ⊢
-      rw [Finset.mem_range, ← YoungDiagram.mem_iff_lt_colLen]
-      exact μ.up_left_mem (by rfl) c.2.zero_le hc.1
-    _ = ∑ i ∈ Finset.range (μ.colLen 0), min k (μ.rowLen i) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      have hfiber :
-          (μ.cells.filter fun c => c.2 < k).filter (fun c => c.1 = i) =
-            {i} ×ˢ Finset.range (min k (μ.rowLen i)) := by
-        ext c
-        simp only [Finset.mem_filter, YoungDiagram.mem_cells, Finset.mem_product,
-          Finset.mem_singleton, Finset.mem_range, lt_min_iff]
-        rw [YoungDiagram.mem_iff_lt_rowLen]
-        aesop
-      rw [hfiber, Finset.card_product]
-      simp
-
-private theorem card_filter_fst_transpose (μ : YoungDiagram) (k : ℕ) :
-    (μ.transpose.cells.filter fun c => c.1 < k).card = (μ.cells.filter fun c => c.2 < k).card := by
-  apply Finset.card_equiv (Equiv.prodComm ℕ ℕ)
-  intro c
-  simp
-
 private theorem sum_take_transpose_rowLens (μ : YoungDiagram) (k : ℕ) :
     (μ.transpose.rowLens.take k).sum = (μ.rowLens.map (min k)).sum := by
-  rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst, card_filter_fst_transpose,
-    sum_map_min_rowLens_eq_card_filter_snd]
+  simp only [YoungDiagram.sum_take_rowLens, YoungDiagram.rowLen_transpose,
+    YoungDiagram.sum_map_min_rowLens]
 
 private theorem sum_sub_add_mul_length_takeWhile {l : List ℕ} (hl : l.SortedGE) (k : ℕ) :
     (l.map fun x => x - k).sum +

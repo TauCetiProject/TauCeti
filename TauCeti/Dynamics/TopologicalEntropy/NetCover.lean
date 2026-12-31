@@ -6,14 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
+import TauCeti.Data.Finset.PairwiseDisjoint
 
 /-!
-# Maximal dynamical nets are dynamical covers
+# Maximal and weighted greedy dynamical nets
 
 A `(U, n)`-dynamical net of `F` of maximal cardinality is a `(U ○ U, n)`-dynamical cover of `F`
 (`Dynamics.IsDynNetIn.isDynCoverOf_comp`). This is the argument of Mathlib's
 `Dynamics.coverMincard_le_netMaxcard`, stated for the net itself so that weighted sums over the net
 (as in topological pressure) can be compared with weighted sums over covers.
+
+For a reflexive symmetric relation `U`, from any finite subset `E ⊆ F` with weights in a linear
+order, greedy selection extracts a `(U, n)`-dynamical net `M ⊆ E` such that every point of `E`
+lies in the `(U ○ U, n)`-dynamical ball of a point of `M` of at least as large weight
+(`Dynamics.exists_subset_isDynNetIn_of_finset`).
+For `ℝ≥0∞`-valued weights bounded by `c`, the sum over any `(U, n)`-dynamical net in `F` is at
+most `coverMincard T F U n * c` (`Dynamics.IsDynNetIn.sum_le_coverMincard_mul`).
 -/
 
 public section
@@ -21,7 +29,7 @@ public section
 namespace Dynamics
 
 open Set
-open scoped SetRel
+open scoped ENNReal SetRel
 
 variable {X : Type*} {T : X → X} {U : SetRel X X} {n : ℕ}
 
@@ -48,5 +56,34 @@ theorem IsDynNetIn.isDynCoverOf_comp {F : Set X} [U.IsRefl] [U.IsSymm]
   refine (lt_add_one s.card).trans_eq (s.card_insert_of_notMem fun x_s ↦ ?_).symm
   exact x_uncov x x_s (SetRel.ball_mono (dynEntourage_monotone T n SetRel.left_subset_comp) x <|
     SetRel.rfl (dynEntourage T U n))
+
+/-- **Weighted greedy selection of a dynamical net.** For a reflexive symmetric relation `U`, from
+any finite subset `E ⊆ F` with weights `w : X → β`, one can extract a `(U, n)`-dynamical net
+`M ⊆ E` in `F` such that every `y ∈ E` lies in the `(U ○ U, n)`-dynamical ball of some `z ∈ M` with
+`w y ≤ w z`. -/
+theorem exists_subset_isDynNetIn_of_finset [U.IsRefl] [U.IsSymm] {β : Type*} [LinearOrder β]
+    {F : Set X} {E : Finset X} (hE : (E : Set X) ⊆ F) (w : X → β) :
+    ∃ M ⊆ E, IsDynNetIn T F U n M ∧
+      ∀ y ∈ E, ∃ z ∈ M, y ∈ (dynEntourage T (U ○ U) n).ball z ∧ w y ≤ w z := by
+  obtain ⟨M, hME, hdisj, hcov⟩ := E.exists_subset_pairwiseDisjoint
+    (fun x ↦ (dynEntourage T U n).inv.ball x) w
+  refine ⟨M, hME, ⟨(Finset.coe_subset.2 hME).trans hE, hdisj⟩, fun y hy ↦ ?_⟩
+  obtain ⟨z, hzM, hwy, hcase⟩ := hcov y hy
+  refine ⟨z, hzM, ?_, hwy⟩
+  rcases hcase with rfl | hne
+  · exact SetRel.ball_mono (dynEntourage_monotone T n SetRel.left_subset_comp) y
+      (SetRel.rfl (dynEntourage T U n))
+  · exact mem_ball_dynEntourage_comp T n y z hne
+
+/-- The sum of weights bounded by `c` over a `(U, n)`-dynamical net in `F` is at most
+`coverMincard T F U n * c`. -/
+theorem IsDynNetIn.sum_le_coverMincard_mul {F : Set X} {E : Finset X}
+    (hE : IsDynNetIn T F U n E) {w : X → ℝ≥0∞} {c : ℝ≥0∞} (hw : ∀ y ∈ E, w y ≤ c) :
+    ∑ y ∈ E, w y ≤ (coverMincard T F U n : ℝ≥0∞) * c := by
+  refine (Finset.sum_le_card_nsmul E w c hw).trans ?_
+  rw [nsmul_eq_mul]
+  gcongr
+  simpa only [ENat.toENNReal_coe] using
+    ENat.toENNReal_mono (hE.card_le_netMaxcard.trans (netMaxcard_le_coverMincard T F n))
 
 end Dynamics

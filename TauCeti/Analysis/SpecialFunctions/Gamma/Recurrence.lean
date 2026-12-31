@@ -16,6 +16,9 @@ introduces the factor `Γ(s + 1) / s`. The reciprocal Gamma recurrence gives
 `Complex.Gamma_add_one_div_self` without excluding any poles. The poles of `s ↦ Γ(s + 1)`
 are the negative integers; `Complex.Gamma` takes the value `0` there by convention, and nowhere
 else (`Complex.Gamma_add_one_eq_zero_iff`).
+
+`Real.Gamma_neg_add_one_div_Gamma_add_one` gives the shift by one of the quotient
+`Γ(-s) / Γ(s)` for every real `s`, including poles.
 -/
 
 public section
@@ -43,4 +46,32 @@ theorem Gamma_add_one_eq_zero_iff (s : ℂ) :
     push_cast
     ring
 
+/-- For `b ≠ 0, −1`, applying the Gamma recurrence twice converts `X − b Y = t Z` into
+a relation between `Γ(b) X`, `Γ(b + 1) Y` and `Γ(b + 2) Z`. -/
+theorem Gamma_mul_sub_of_sub_mul {b X Y t Z : ℂ} (hb₀ : b ≠ 0) (hb₁ : b ≠ -1)
+    (h : X - b * Y = t * Z) :
+    b * (b + 1) * (Gamma b * X - Gamma (b + 1) * Y) = t * (Gamma (b + 2) * Z) := by
+  rw [show b + 2 = b + 1 + 1 by ring,
+    Gamma_add_one (b + 1) (by simpa using sub_ne_zero.mpr hb₁),
+    Gamma_add_one b hb₀, sub_eq_iff_eq_add.mp h]
+  ring
+
 end Complex
+
+namespace Real
+
+/-- Shifting the argument of `Γ(-s) / Γ(s)` by one divides it by `-s(s + 1)`.
+At `s = 0` and `s = -1` both sides vanish. -/
+theorem Gamma_neg_add_one_div_Gamma_add_one (s : ℝ) :
+    Gamma (-(s + 1)) / Gamma (s + 1) = -(Gamma (-s) / Gamma s) / (s * (s + 1)) := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · have h : Gamma (-1) = 0 := by simpa using Gamma_neg_nat_eq_zero 1
+    simp [h]
+  rcases eq_or_ne (s + 1) 0 with h | h
+  · simp [h]
+  have hΓ : Gamma (-s) = -(s + 1) * Gamma (-(s + 1)) := by
+    rw [← Gamma_add_one (neg_ne_zero.2 h), neg_add, neg_add_cancel_right]
+  rw [hΓ, Gamma_add_one hs]
+  field_simp
+
+end Real
