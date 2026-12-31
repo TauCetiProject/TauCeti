@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 -- Proof-only: product-measure factor cancellation.
 import TauCeti.MeasureTheory.Measure.Prod
 -- Proof-only: an open subgroup has finite index in a compact subgroup.
@@ -291,6 +292,26 @@ theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [Me
     [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) :
     μ.real {x} = μ.real {1} := by
   rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
+
+/-- An s-finite left-invariant measure on an uncountable type with right cancellation
+and measurable singletons gives every point mass zero. -/
+@[to_additive /-- An s-finite left-invariant measure on an uncountable type with right
+cancellation for addition and measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulLeftInvariant {G : Type*} [Mul G] [IsRightCancelMul G]
+    [Uncountable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulLeftInvariant] : NullSingletonClass μ :=
+  nullSingletonClass_of_injective_eval μ (fun i ↦ (i * ·)) (map_mul_left_eq_self μ)
+    fun _ _ _ h ↦ mul_right_cancel h
+
+/-- An s-finite right-invariant measure on an uncountable type with left cancellation
+and measurable singletons gives every point mass zero. -/
+@[to_additive /-- An s-finite right-invariant measure on an uncountable type with left
+cancellation for addition and measurable singletons gives every point mass zero. -/]
+theorem nullSingletonClass_of_isMulRightInvariant {G : Type*} [Mul G] [IsLeftCancelMul G]
+    [Uncountable G] [MeasurableSpace G] [MeasurableSingletonClass G]
+    (μ : Measure G) [SFinite μ] [μ.IsMulRightInvariant] : NullSingletonClass μ :=
+  nullSingletonClass_of_injective_eval μ (fun i ↦ (· * i)) (map_mul_right_eq_self μ)
+    fun _ _ _ h ↦ mul_left_cancel h
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
