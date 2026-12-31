@@ -53,8 +53,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsRecenteredFloerPairOfPants`:
 * `productClass_eq_zero_iff`: when the class vanishes.
 * `productClass_congr`: the class depends only on the values of the map on `S`.
 * `productClass_zero`: at `c = 0` the class is that of a Floer pair of pants.
-* `productClass_update_zero`, `productClass_update_one`, `productClass_update_inf`: the recapping
-  laws.
+* `productClass_update_zero`, `productClass_update_one`, `productClass_update_inf` and
+  `productClass_vadd`: the recapping laws at one end and at all ends together.
 * `setIntegral_floerEnergyDensity_eq_action_add_action_sub_action`: the energy identity.
 
 ## References
@@ -202,6 +202,26 @@ theorem productClass_update_inf
     (κ : ∀ q, OrbitCapClass a ch (x q)) (B : SphericalPeriodGroup a ch) :
     hu.productClass hc (Function.update κ .inf (B +ᵥ κ .inf)) = hu.productClass hc κ + B :=
   pairOfPantsClass_update_inf ..
+
+/-- **The recapping law.** Recapping the orbits by classes `B_q` of the period group changes the
+class of a recentred Floer pair of pants by `B_∞ - B_0 - B_1`. -/
+@[simp]
+theorem productClass_vadd
+    (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u) (hc : |c| ≤ 1)
+    (κ : ∀ q, OrbitCapClass a ch (x q)) (B : Puncture → SphericalPeriodGroup a ch) :
+    hu.productClass hc (fun q ↦ B q +ᵥ κ q) =
+      hu.productClass hc κ - B .zero - B .one + B .inf := by
+  have h : (fun q ↦ B q +ᵥ κ q) = update (update (update κ .zero (B .zero +ᵥ κ .zero)) .one
+      (B .one +ᵥ κ .one)) .inf (B .inf +ᵥ κ .inf) := by
+    funext q
+    cases q <;> simp [update_of_ne]
+  rw [h]
+  have h₁ := hu.productClass_update_one hc (update κ .zero (B .zero +ᵥ κ .zero)) (B .one)
+  have h₂ := hu.productClass_update_inf hc (update (update κ .zero (B .zero +ᵥ κ .zero)) .one
+    (B .one +ᵥ κ .one)) (B .inf)
+  rw [update_of_ne (by decide)] at h₁
+  rw [update_of_ne (by decide), update_of_ne (by decide)] at h₂
+  rw [h₂, h₁, productClass_update_zero]
 
 end Class
 
