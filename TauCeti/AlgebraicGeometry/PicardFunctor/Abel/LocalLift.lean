@@ -34,6 +34,27 @@ universe u
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   {T : Over S} (L : InvertibleSheaf (pullback T.hom f)) (d : ℕ)
 
+omit [IsProper f] [SmoothOfRelativeDimension 1 f] in
+/-- If a relative effective Cartier divisor `D` is cut out by a section of the line bundle `L`,
+then `𝒪(D)` has the class of `L`. -/
+theorem divisorBundleClass_eq_mk_of_zeroIdealSheaf_eq
+    (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (op T)) {s : Γ(L.obj, ⊤)}
+    (h : L.zeroIdealSheaf s = D.val) : divisorBundleClass f D = LineBundleClass.mk L := by
+  rw [divisorBundleClass_def, L.mk_toInvertibleSheaf_of_zeroIdealSheaf_eq _ h, inv_inv]
+
+/-- If `D` is the divisor cut out by a fibrewise nonzero section of `L`, then `𝒪(D)` has the class
+of `L`. -/
+theorem divisorBundleClass_relativeEffectiveCartierDegreeOfSection (s : Γ(L.obj, ⊤))
+    [∀ t : T.left, IsIntegral ((pullback.fst T.hom f).fiber t)]
+    (hs : ∀ t : T.left, ((pullback.fst T.hom f).fiberι t).pullbackSections L.obj ⊤ s ≠ 0)
+    (hd : ∀ t : T.left, letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
+      ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
+        (T.left.residueField t) = d) :
+    divisorBundleClass f (T := op T) (relativeEffectiveCartierDegreeOfSection f L s d hs hd).val =
+      LineBundleClass.mk L :=
+  divisorBundleClass_eq_mk_of_zeroIdealSheaf_eq f L _
+    (relativeEffectiveCartierDegreeOfSection_val f (T := op T) L s d hs hd).symm
+
 /-- The Abel class of a divisor cut out by a fibrewise nonzero section is the class of the
 line bundle containing the section. -/
 theorem abelMap_app_relativeEffectiveCartierDegreeOfSection (s : Γ(L.obj, ⊤))
@@ -45,7 +66,7 @@ theorem abelMap_app_relativeEffectiveCartierDegreeOfSection (s : Γ(L.obj, ⊤))
     (abelMap f).app (op T) (ULift.up
       (relativeEffectiveCartierDegreeOfSection f L s d hs hd).val) =
       (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) := by
-  rw [abelMap_app_apply, mk_toInvertibleSheaf_relativeEffectiveCartierDegreeOfSection, inv_inv]
+  rw [abelMap_app_apply, divisorBundleClass_relativeEffectiveCartierDegreeOfSection]
 
 /-- On a test family with integral fibres, a relative Picard class represented by a bundle of
 constant fibre degree `d` has a degree-`d` Abel lift near each point where a global section of the

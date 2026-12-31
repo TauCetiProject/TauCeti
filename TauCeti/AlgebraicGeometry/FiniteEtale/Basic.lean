@@ -225,7 +225,7 @@ private theorem exists_spec_iso (X : FiniteEtaleScheme (Spec R)) :
 instance essSurj_spec : (spec R).EssSurj where
   mem_essImage X := exists_spec_iso R X
 
-instance : (spec R).IsEquivalence where
+instance isEquivalence_spec : (spec R).IsEquivalence where
   faithful := ObjectProperty.instFaithfulFullSubcategoryLift _ _ _
   full := ObjectProperty.instFullFullSubcategoryLift _ _ _
 

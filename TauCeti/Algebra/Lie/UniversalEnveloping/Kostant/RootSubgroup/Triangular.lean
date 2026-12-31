@@ -75,10 +75,8 @@ theorem repr_integralDividedPower_eq_zero_of_weight_ne
           (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))) M n
           (fun _ hv ↦ dividedPower_apply_mem_of_kostantForm_apply_mem
             e h ρ hM i n hv) (b s)) r = 0 := by
-  apply repr_eq_zero_of_isCartanWeightVector h ρ M b wt hwt
-  · rw [coe_integralDividedPower_apply]
-    exact IsCartanWeightVector.integralDividedPower e hα (hwt s) n
-  · exact hrs
+  exact not_ne_iff.mp
+    (mt (weight_eq_add_of_repr_integralDividedPower_ne_zero e h ρ M b wt hwt hα n _) hrs)
 
 omit [Fintype η] in
 include e hM in

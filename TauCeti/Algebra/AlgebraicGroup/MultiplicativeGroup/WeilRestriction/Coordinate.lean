@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Basic
 public import TauCeti.RingTheory.Norm.CharP
 
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Points
+import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -53,6 +54,9 @@ In the namespace `TauCeti.Algebra.WeilRestriction`:
   is the unit-group localization at the generic norm.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv`: this isomorphism
   preserves the unit classified by a point.
+* `eq_of_forall_algHom_apply_eq`, `algHom_ext_basePoints`, `bialgHom_ext_of_forall_mapDomain_eq`:
+  over an infinite field, the rational points of `Res_{B/A} 𝔾ₘ` separate functions, so they
+  determine the homomorphisms out of it.
 * `multiplicativeGroupAlgEquiv`: **`Res_{B/A} 𝔾ₘ ≅ Spec A[X][1 / N]`**, for every localization of
   `A[X]` away from the norm form `N`.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupAlgEquiv`: the point attached to a
@@ -96,55 +100,77 @@ variable {A B ι : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 open TauCeti.UnitGroup
 
-private noncomputable def coordinatePoints (R : Type*) [CommRing R] [Algebra A R] :
-    (WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) ≃ (CoordinateRing b →ₐ[A] R) :=
-  (WithConv.equiv _).symm.trans
-    ((multiplicativeGroupPoints A B R).toEquiv.trans (pointsEquiv b R).symm)
-
-private theorem pointsEquiv_coordinatePoints {R : Type*} [CommRing R] [Algebra A R]
+/-- The point `f` of `Res_{B/A} 𝔾ₘ` is the image under `f` of the universal unit. -/
+private theorem map_multiplicativeGroupPoints_id {R : Type*} [CommRing R] [Algebra A R]
     (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
-    pointsEquiv b R (coordinatePoints b R f) = multiplicativeGroupPoints A B R (toConv f) := by
-  rw [coordinatePoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
-    WithConv.symm_equiv_apply]
-  exact congrFun (MulEquiv.coe_toEquiv (multiplicativeGroupPoints A B R)) (toConv f)
+    Units.map (Algebra.TensorProduct.map (.id A B) f : B ⊗[A] _ →* B ⊗[A] R)
+      (multiplicativeGroupPoints A B _ (toConv (.id A _))) =
+        multiplicativeGroupPoints A B R (toConv f) := by
+  have h := multiplicativeGroupPoints_naturality f (toConv (.id A (WeilRestriction A B B[T;T⁻¹])))
+  rw [ofConv_toConv, AlgHom.comp_id] at h
+  -- `B ⊗[A] f` as a map of `A`-algebras and as a map of `B`-algebras are the same function
+  exact h.symm
 
-private theorem coordinatePoints_comp {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra A R] [Algebra A S] (g : R →ₐ[A] S) (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
-    coordinatePoints b S (g.comp f) = g.comp (coordinatePoints b R f) := by
-  apply (pointsEquiv b S).injective
-  rw [pointsEquiv_coordinatePoints, pointsEquiv_comp, pointsEquiv_coordinatePoints]
-  exact multiplicativeGroupPoints_naturality g (toConv f)
-
-private noncomputable def coordinateHom :
-    WeilRestriction A B B[T;T⁻¹] →ₐ[A] CoordinateRing b :=
-  (coordinatePoints b _).symm (AlgHom.id _ _)
-
-private noncomputable def coordinateInv :
-    CoordinateRing b →ₐ[A] WeilRestriction A B B[T;T⁻¹] :=
-  coordinatePoints b _ (AlgHom.id _ _)
+private theorem bijective_map_multiplicativeGroupPoints_id (R : Type*) [CommRing R] [Algebra A R] :
+    Function.Bijective fun f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R ↦
+      Units.map (Algebra.TensorProduct.map (.id A B) f : B ⊗[A] _ →* B ⊗[A] R)
+        (multiplicativeGroupPoints A B _ (toConv (.id A _))) := by
+  simp only [map_multiplicativeGroupPoints_id]
+  exact (multiplicativeGroupPoints A B R).bijective.comp (WithConv.equiv _).symm.bijective
 
 /-- The coordinate algebra of `Res_{B/A} 𝔾ₘ` is isomorphic as an `A`-algebra to the
 coordinate ring `A[X][1 / N]` of the unit group in the basis `b`, where `N` is its norm form. -/
 noncomputable def multiplicativeGroupUnitEquiv :
-    WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b := by
-  refine AlgEquiv.ofAlgHom (coordinateHom b) (coordinateInv b) ?_ ?_
-  · rw [coordinateInv, ← coordinatePoints_comp, AlgHom.comp_id, coordinateHom,
-      Equiv.apply_symm_apply]
-  · apply (coordinatePoints b _).injective
-    rw [coordinatePoints_comp, coordinateHom, Equiv.apply_symm_apply, AlgHom.comp_id, coordinateInv]
-
-private theorem multiplicativeGroupUnitEquiv_toAlgHom :
-    (multiplicativeGroupUnitEquiv b).toAlgHom =
-      (coordinatePoints b _).symm (AlgHom.id _ _) := by
-  rw [multiplicativeGroupUnitEquiv, AlgEquiv.toAlgHom_ofAlgHom, coordinateHom]
+    WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b :=
+  algEquivOfUniversalUnit b (multiplicativeGroupPoints A B _ (toConv (.id A _)))
+    (bijective_map_multiplicativeGroupPoints_id _).1
+    (bijective_map_multiplicativeGroupPoints_id _).2
 
 /-- Pullback along the coordinate comparison preserves the unit classified by a point. -/
 theorem multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv
     {R : Type*} [CommRing R] [Algebra A R] (f : CoordinateRing b →ₐ[A] R) :
     multiplicativeGroupPoints A B R
       (toConv (f.comp (multiplicativeGroupUnitEquiv b).toAlgHom)) = pointsEquiv b R f := by
-  rw [← pointsEquiv_coordinatePoints b, coordinatePoints_comp,
-    multiplicativeGroupUnitEquiv_toAlgHom, Equiv.apply_symm_apply, AlgHom.comp_id]
+  rw [← map_multiplicativeGroupPoints_id, multiplicativeGroupUnitEquiv,
+    map_comp_algEquivOfUniversalUnit]
+
+/-- **Rational points of `Res_{B/K} 𝔾ₘ` separate functions.** For a finite commutative algebra `B`
+over an infinite field `K`, two functions on `Res_{B/K} 𝔾ₘ` with the same value at every rational
+point are equal. -/
+theorem eq_of_forall_algHom_apply_eq {K B : Type*} [Field K] [Infinite K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] {x y : WeilRestriction K B B[T;T⁻¹]}
+    (h : ∀ g : WeilRestriction K B B[T;T⁻¹] →ₐ[K] K, g x = g y) : x = y := by
+  let b := Module.Free.chooseBasis K B
+  exact (multiplicativeGroupUnitEquiv b).injective <|
+    eq_of_forall_algHom_apply_eq_of_away b.normForm fun g ↦
+      h (g.comp (multiplicativeGroupUnitEquiv b).toAlgHom)
+
+/-- **Maps out of `Res_{B/K} 𝔾ₘ` are determined by the rational points.** For a finite commutative
+algebra `B` over an infinite field `K`, two `K`-algebra homomorphisms into the coordinate algebra
+of `Res_{B/K} 𝔾ₘ` are equal if they agree after evaluation at the rational point of every unit `u`
+of `B`. -/
+theorem algHom_ext_basePoints {K B H : Type*} [Field K] [Infinite K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] [Semiring H] [Algebra K H]
+    {f g : H →ₐ[K] WeilRestriction K B B[T;T⁻¹]}
+    (h : ∀ u : Bˣ, ((basePointsMulEquiv K B B[T;T⁻¹]).symm (toConv (laurentEval u))).ofConv.comp f =
+      ((basePointsMulEquiv K B B[T;T⁻¹]).symm (toConv (laurentEval u))).ofConv.comp g) :
+    f = g := by
+  refine AlgHom.ext fun x ↦ eq_of_forall_algHom_apply_eq fun p ↦ ?_
+  obtain ⟨u, hu⟩ := MultiplicativeGroup.pointsMulEquiv.symm.surjective
+    (basePointsMulEquiv K B B[T;T⁻¹] (toConv p))
+  rw [MultiplicativeGroup.pointsMulEquiv_symm_apply] at hu
+  have h := DFunLike.congr_fun (h u) x
+  rwa [hu, MulEquiv.symm_apply_apply] at h
+
+/-- **A homomorphism from `Res_{B/K} 𝔾ₘ` is determined by its effect on rational points**, for a
+finite commutative algebra `B` over an infinite field `K`. -/
+theorem bialgHom_ext_of_forall_mapDomain_eq {K B H : Type*} [Field K] [Infinite K] [CommRing B]
+    [Algebra K B] [Module.Finite K B] [Semiring H] [Bialgebra K H]
+    {f g : H →ₐc[K] WeilRestriction K B B[T;T⁻¹]}
+    (h : ∀ p : WithConv (WeilRestriction K B B[T;T⁻¹] →ₐ[K] K),
+      BialgHom.mapDomain f p = BialgHom.mapDomain g p) : f = g :=
+  BialgHom.ext fun x ↦ eq_of_forall_algHom_apply_eq fun p ↦ by
+    simpa using congrArg (fun q ↦ q.ofConv x) (h (toConv p))
 
 end UnitGroup
 

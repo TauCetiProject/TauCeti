@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.BigOperators.Associated
 import TauCeti.LinearAlgebra.ExteriorPower.RestrictScalars
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.RingTheory.DeRham.FormallyEtale
+import TauCeti.RingTheory.DeRham.FormallyEtale.Basic
 
 /-!
 # Logarithmic differential forms along a normal crossings divisor

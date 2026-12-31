@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 
 /-!
 # The coroots of a split maximal torus
@@ -30,9 +31,14 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`.
   give distinct cocharacters.
 * `TauCeti.SplitMaximalTorus.cocharacter_apply_eq_zero_of_mem_definingIdeal`: these cocharacters
   take values in `T`.
+* `TauCeti.SplitMaximalTorus.pointsHom_cocharacter_sub_zsmul_coroot`: the cocharacter of
+  `y - n α_i^∨` in terms of the cocharacter of `y` and the coroot.
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
+* `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
+  `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
+  coweight of `P` commutes with base change of `T`, and so does each coroot.
 
 ## References
 
@@ -126,6 +132,14 @@ theorem corootPoints_def (i : ι) :
     T.corootPoints P i = Cocharacter.pointsHom A (T.cocharacter P (P.coroot i)) :=
   (rfl)
 
+/-- Subtracting `n` times the coroot `α_i^∨` from a coweight divides its cocharacter, on points, by
+`α_i^∨(cⁿ)`. -/
+theorem pointsHom_cocharacter_sub_zsmul_coroot (y : Y) (n : ℤ) (i : ι) (c : Aˣ) :
+    Cocharacter.pointsHom A (T.cocharacter P (y - n • P.coroot i)) c =
+      Cocharacter.pointsHom A (T.cocharacter P y) c * (T.corootPoints P i (c ^ n))⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, corootPoints_def, ← BialgHom.pointsHom_powCocharacter,
+    ← cocharacter_zsmul, ← pointsHom_cocharacter_add, sub_add_cancel]
+
 /-- The coroot of the opposite root on points is the inverse of the coroot. -/
 @[simp]
 theorem corootPoints_reflectionPerm_self (i : ι) (c : Aˣ) :
@@ -142,5 +156,30 @@ theorem mapValue_corootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →
   rw [corootPoints_def, corootPoints_def, Cocharacter.mapValue_pointsHom]
 
 end Points
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable (S : Type u) [CommRing S] [Algebra R S]
+variable (T : SplitMaximalTorus R H r) (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y)
+
+/-- **The cocharacter of a coweight `y` of `P` commutes with base change**: the cocharacter that `y`
+gives for the base-changed torus is the base change of the one it gives for `T`. -/
+theorem cocharacter_baseChange (y : Y) :
+    (T.baseChange S).cocharacter P y = (T.cocharacter P y).baseChangeCocharacter S := by
+  rw [cocharacter_def, cocharacter_def, hom_baseChange_coordinateMap,
+    BialgHom.cocharacter_monoidAlgebraBaseChange]
+
+/-- **The coroots of the base change of a split maximal torus** are the base changes of its coroots,
+on points with values in an algebra over the new base. -/
+theorem baseChangePointsMulEquiv_corootPoints {A : Type*} [CommRing A] [Algebra R A] [Algebra S A]
+    [IsScalarTower R S A] (i : ι) (c : Aˣ) :
+    AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (T.corootPoints P i c) =
+      (T.baseChange S).corootPoints P i c := by
+  rw [corootPoints_def, corootPoints_def, cocharacter_baseChange,
+    Cocharacter.baseChangePointsMulEquiv_pointsHom]
+
+end BaseChange
 
 end TauCeti.SplitMaximalTorus

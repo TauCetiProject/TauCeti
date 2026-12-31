@@ -10,10 +10,9 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -25,10 +24,10 @@ Let `M` and `N` be modules over `U = QuantizedEnvelopingAlgebra D q`. The coprod
 `K_y (m ⊗ n) = K_y m ⊗ K_y n`.
 
 This file shows that type-1 weight modules, integrable modules and modules in `O_int` are closed
-under tensor products. There the parameter `q` is arbitrary: nilpotence is proved by induction from
-the formulas above and not from the quantum binomial formula, so no quantum factorial has to be
-invertible. The action of the divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum
-factorial is invertible.
+under tensor products, and that the trivial module, their unit, is a type-1 weight module. There
+the parameter `q` is arbitrary: nilpotence is proved by induction from the formulas above and not
+from the quantum binomial formula, so no quantum factorial has to be invertible. The action of the
+divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum factorial is invertible.
 
 ## Main results
 
@@ -44,6 +43,8 @@ factorial is invertible.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.tensor`: closure under tensor products.
+* `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_trivial`: the trivial module is a
+  type-1 weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_tmul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_tmul_eq_zero`: if `Eᵢʳ m = 0` and `Eᵢˢ n = 0`,
   then `Eᵢᵏ (m ⊗ n) = 0` for `r + s ≤ k + 1`, and likewise for `Fᵢ`; the versions for words are
@@ -142,6 +143,15 @@ theorem IsTypeOneWeightModule.tensor (hM : IsTypeOneWeightModule D q M)
       | mem mu n hn =>
         exact Submodule.mem_iSup_of_mem (lam + mu) (tmul_mem_weightSpace hm hn)
 
+variable (D q) in
+/-- The trivial module, on which `U` acts through its counit, is a type-1 weight module: every
+vector has weight `0`, since the counit sends every `K_y` to `1`. -/
+theorem isTypeOneWeightModule_trivial : IsTypeOneWeightModule D q (Trivial K U) := by
+  rw [isTypeOneWeightModule_iff, eq_top_iff]
+  refine fun x _ => Submodule.mem_iSup_of_mem 0 <| mem_weightSpace.mpr fun y =>
+    (trivialEquiv K U).injective ?_
+  simp
+
 /-- **The weight spaces of a tensor product.** For type-1 weight modules `M` and `N`, the weight
 space `(M ⊗ N)_ν` is the sum over `a` of the images of `M_a ⊗ N_(ν-a)`. The parameter `q` is
 arbitrary. -/
@@ -168,10 +178,9 @@ theorem IsTypeOneWeightModule.map_tensorEquiv_weightSpace (hM : IsTypeOneWeightM
   -- The spaces `M_a ⊗ N_b` span `M ⊗ N`, so a joint eigenspace is the sum of those it contains.
   have htop : ⨆ χ : Y → K, ⨆ (p : X × X) (_ : (fun y => q ^ D.pairing (p.1 + p.2) y) = χ), S p =
       ⊤ := by
-    rw [iSup_comm, ← TensorProduct.map₂_mk_top_top_eq_top, ← isTypeOneWeightModule_iff.mp hM,
-      ← isTypeOneWeightModule_iff.mp hN]
-    simp only [iSup_iSup_eq_right, Submodule.map₂_iSup_left, S, iSup_prod]
-    simp only [Submodule.map₂_iSup_right]
+    rw [iSup_comm]
+    simpa only [iSup_iSup_eq_right, S, iSup_prod] using TauCeti.iSup_map₂_mk_eq_top
+      (isTypeOneWeightModule_iff.mp hM) (isTypeOneWeightModule_iff.mp hN)
   rw [hT]
   refine (iInf_eigenspace_eq_of_iSup_eq_top T (g := fun χ => χ)
     (fun χ => iSup₂_le fun p hp => (hS p).trans_eq (by rw [hT, ← hp])) htop
@@ -202,18 +211,9 @@ theorem IsTypeOneWeightModule.finrank_weightSpace_tensor (hq : IsGenericQuantumP
       ∑ᶠ a, Module.finrank K (weightSpace D q M a) *
         Module.finrank K (weightSpace D q N (nu - a)) := by
   classical
-  have hind : iSupIndep fun a => Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
-      (weightSpace D q N (nu - a)) :=
-    (DirectSum.IsInternal.tensorProduct _ _ (hM.isInternal_weightSpace hq)
-      (hN.isInternal_weightSpace hq)).submodule_iSupIndep.comp
-        (f := fun a : X => (a, nu - a)) fun _ _ h => congrArg Prod.fst h
-  have (a : X) : Module.Finite K (Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
-      (weightSpace D q N (nu - a))) :=
-    Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp inferInstance)
-      (Module.Finite.iff_fg.mp inferInstance))
   rw [← (tensorEquiv K U M N).finrank_map_eq, hM.map_tensorEquiv_weightSpace hN]
-  exact (finrank_iSup_eq_finsum_finrank_of_iSupIndep hind).trans
-    (finsum_congr fun a => Submodule.finrank_map₂_tensorProductMk _ _)
+  exact (hM.isInternal_weightSpace hq).finrank_iSup_map₂_mk_eq_finsum
+    (hN.isInternal_weightSpace hq) nu
 
 /-! ### Nilpotence -/
 
@@ -367,7 +367,7 @@ theorem InOint.tensor (hM : InOint D q M) (hN : InOint D q N) :
     obtain ⟨r, hr⟩ := ht
     obtain ⟨s, hs⟩ := ht'
     exact ⟨r + s, fun w hw => by
-      rw [smul_add, list_prod_map_e_smul_eq_zero_of_le hr (by omega),
-        list_prod_map_e_smul_eq_zero_of_le hs (by omega), add_zero]⟩
+      rw [smul_add, list_prod_map_smul_eq_zero_of_le_length hr (by omega),
+        list_prod_map_smul_eq_zero_of_le_length hs (by omega), add_zero]⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

@@ -22,8 +22,10 @@ import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -97,6 +99,8 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
   `Matrix.toBilin_one_apply_self_nonneg`: evaluation on basis vectors, coordinate dot-product
   formula, nondegeneracy, and diagonal nonnegativity for the identity-matrix form in a finite basis.
+* `Matrix.forall_toBilin'_apply_eq_mul_iff`: the form of `D` satisfies `B y x = ε * B x y` exactly
+  when `Dᵀ = ε D`.
 * `TauCeti.isUnit_det_hyperbolic`: the hyperbolic plane `!![0, 1; 1, 0]` is unimodular over every
   commutative ring.
 * `LinearMap.BilinForm.toMatrix_dualBasis`: the Gram matrix of a nondegenerate form in a `B`-dual
@@ -266,6 +270,15 @@ theorem nondegenerate_toBilin_one {n R M : Type*} [Fintype n] [DecidableEq n] [C
     rw [((Matrix.isSymm_toBilin_iff_isSymm b).mpr Matrix.isSymm_one).eq]
     exact hy x⟩
 
+/-- The bilinear form with matrix `D` satisfies `B y x = ε * B x y` exactly when `Dᵀ = ε D`. -/
+theorem forall_toBilin'_apply_eq_mul_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    {D : Matrix n n R} {ε : R} :
+    (∀ x y, toBilin' D y x = ε * toBilin' D x y) ↔ Dᵀ = ε • D := by
+  refine ⟨fun h ↦ Matrix.ext fun i j ↦ by simpa using h (Pi.single i 1) (Pi.single j 1),
+    fun h x y ↦ ?_⟩
+  simpa [toBilin'_apply'] using
+    apply_comp_dotProduct_mulVec (σ := RingHom.id R) (fun _ ↦ rfl) (by simpa using h) y x
+
 /-- Over a linearly ordered commutative semiring satisfying `ExistsAddOfLE` (in particular any
 linearly ordered commutative ring), the identity-matrix bilinear form in a finite basis has
 nonnegative diagonal values. -/
@@ -341,23 +354,13 @@ theorem isAlt_toBilin'_iff (Λ : Matrix I I R) :
     Λ.toBilin'.IsAlt ↔ Λᵀ = -Λ ∧ ∀ i, Λ i i = 0 := by
   refine ⟨fun h ↦ ⟨transpose_eq_neg_of_isAlt_toBilin' h,
     apply_self_eq_zero_of_isAlt_toBilin' h⟩, ?_⟩
-  rintro ⟨ht, hd⟩ x
-  have hsum : (∑ p : I × I, x p.1 * Λ p.1 p.2 * x p.2) = 0 := by
-    apply Finset.sum_ninvolution Prod.swap
-    · rintro ⟨i, j⟩
-      have hij : Λ j i = -Λ i j := congr_fun (congr_fun ht i) j
-      simp only [Prod.fst_swap, Prod.snd_swap]
-      rw [hij]
-      ring
-    · rintro ⟨i, j⟩ hf he
-      have hij : j = i := congrArg Prod.fst he
-      subst j
-      exact hf (by simp [hd])
-    · intro p
-      exact Finset.mem_univ _
-    · intro p
-      exact Prod.swap_swap p
-  simpa only [Matrix.toBilin'_apply, Fintype.sum_prod_type] using hsum
+  rintro ⟨ht, hd⟩
+  refine LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top (ω := Λ.toBilin') (Pi.basisFun R I).span_eq
+    (fun x y ↦ ?_) ?_
+  · rw [toBilin'_apply', toBilin'_apply', dotProduct_mulVec y, ← mulVec_transpose, ht, neg_mulVec,
+      neg_dotProduct, dotProduct_comm (Λ *ᵥ y), add_neg_cancel]
+  · rintro _ ⟨i, rfl⟩
+    simp [hd]
 
 end BilinearAlternationRing
 

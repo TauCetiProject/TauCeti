@@ -28,6 +28,8 @@ are therefore preserved because the radical is homogeneous and stable under word
 * `TauCeti.QuantizedEnvelopingAlgebra.antipodeSqEquiv`, `antipodeEquiv`, `antipodeLinearEquiv`:
   `S²` as an algebra automorphism, `S` as `U_q(D) ≃ₐ[K] U_q(D)ᵐᵒᵖ` and `U_q(D) ≃ₗ[K] U_q(D)`, and
   `S⁻¹` on generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.antipodeLinearEquiv_symm_apply`: `S⁻¹ = ω S ω`, where `ω` is
+  the Chevalley involution.
 * `TauCeti.QuantizedEnvelopingAlgebra.antipodeLinearEquiv_quantumDividedPower_e`,
   `antipodeLinearEquiv_quantumDividedPower_f`, `map_antipodeLinearEquiv`: divided-power formulas
   and naturality under `CartanDatum.Hom`.
@@ -350,6 +352,23 @@ theorem antipodeLinearEquiv_antipodeLinearEquiv_k (y : Y) :
 @[simp] theorem antipodeLinearEquiv_symm_simpleKInv (i : ι) :
     (antipodeLinearEquiv D q).symm (simpleKInv D q i) = simpleK D q i := by
   simp [simpleK_def, simpleKInv_def]
+
+/-- The inverse of the antipode is its conjugate by the Chevalley involution. -/
+theorem antipodeLinearEquiv_symm_apply (x : QuantizedEnvelopingAlgebra D q) :
+    (antipodeLinearEquiv D q).symm x =
+      chevalleyInvolution D q (antipodeLinearEquiv D q (chevalleyInvolution D q x)) := by
+  rw [LinearEquiv.symm_apply_eq]
+  have hK (i : ι) : antipodeLinearEquiv D q (chevalleyInvolution D q (simpleK D q i)) =
+      simpleK D q i := by simp [simpleK_def]
+  have hKInv (i : ι) : antipodeLinearEquiv D q (chevalleyInvolution D q (simpleKInv D q i)) =
+      simpleKInv D q i := by simp [simpleKInv_def]
+  induction x using QuantizedEnvelopingAlgebra.induction D q with
+  | algebraMap' c => simp [Algebra.algebraMap_eq_smul_one]
+  | e i => simp [hK, simpleK_mul_simpleKInv_assoc]
+  | f i => simp [mul_assoc, hKInv]
+  | k y => simp
+  | add x y hx hy => simp only [map_add, ← hx, ← hy]
+  | mul x y hx hy => simp only [map_mul, antipodeLinearEquiv_mul, ← hx, ← hy]
 
 /-- **Antipode of raising divided powers**:
 `S(Eᵢ^(n)) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/

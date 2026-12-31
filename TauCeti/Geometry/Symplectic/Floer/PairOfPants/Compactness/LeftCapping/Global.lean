@@ -211,10 +211,10 @@ private theorem exists_pos_forall_subseq_off_finset_thricePuncturedSphereReal_ca
     (H := update H zero 0) (K := fun c ↦ cappedExchangePerturbation H L c) (J := J) hWS hC
     (subset_inter hCW (prod_mono (subset_univ _) subset_rfl))
     (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL
-      1 α).mono (prod_mono hWS₁ subset_rfl))
-    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation hω hH hHs hL
-      Complex.I α).mono (prod_mono hWS₁ subset_rfl))
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation (n := 2) hω hH
+      hHs hL 1 α).mono (prod_mono hWS₁ subset_rfl))
+    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation (n := 2) hω hH
+      hHs hL Complex.I α).mono (prod_mono hWS₁ subset_rfl))
     hJt hJc (fun D hD hDS ↦ (exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedExchange_le
       hω hH hHs hL (hC.prod hD) (fun q hq ↦ hS₁ q.2 (hDS hq.2)) he).imp
         fun _ h c hc z hz x ↦ h (c, z) ⟨hc, hz⟩ x) (a := id) continuousOn_id

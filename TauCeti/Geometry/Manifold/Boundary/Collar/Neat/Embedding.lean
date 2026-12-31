@@ -269,7 +269,7 @@ theorem neatMap_apply_of_le (ψ : ↥B → V) (g : M → W) (p : ↥B × normalI
 theorem neatMap_boundary (ψ : ↥B → V) (g : M → W) (y : ↥B) :
     c.neatMap ψ g y = ((ψ y, 0), 0) := by
   have h0 : ((normalIioOpensZero one_pos : normalIioOpens 1) : EuclideanHalfSpace 1).val 0 = 0 := by
-    simp [coe_normalIioOpensZero]
+    simp
   have h := c.neatMap_apply_of_le ψ g (y, normalIioOpensZero one_pos) (by rw [h0]; norm_num)
   rwa [c.apply_zero, h0] at h
 

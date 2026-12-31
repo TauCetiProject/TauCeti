@@ -13,14 +13,19 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 
 A schematically dominant homomorphism of affine groups over a field carries the source center
 into the target center. This gives a restricted homomorphism of the represented centers,
-compatible with identity and composition. It also carries central points with values in any algebra
-to central points (`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`). Dominance is
-essential: an arbitrary subgroup's center need not be central in the ambient group.
+compatible with identity and composition. The corresponding statement for central points is
+`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`. Dominance is essential: an arbitrary
+subgroup's center need not be central in the ambient group.
 
 Consequently, a dominant homomorphism with central kernel and centerless target has kernel
 equal to the full scheme-theoretic source center. In particular, a central isogeny onto an
 adjoint semisimple group is a quotient by the source center. The argument retains infinitesimal
 centers and kernels and does not require smoothness, connectedness, or finite type.
+
+Over any commutative ring, a composite `G → H → L` of homomorphisms with central kernel has central
+kernel as soon as the points of `G` with central image in `H` are central
+(`isCentral_kernelHopfIdeal_comp`). Here the coordinate algebras of `G` and `H` are assumed
+projective, so that their centers are represented.
 
 The conjugation-defect argument follows the normal-image proof in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`, using triviality of the action rather
@@ -39,7 +44,7 @@ open CategoryTheory WithConv
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w
+universe u v
 
 variable {k : Type u} [Field k] {H K L : _root_.CommHopfAlgCat.{v} k}
 
@@ -49,21 +54,6 @@ theorem centerDefiningIdeal_le_comap (f : H ⟶ K) (hf : Function.Injective f.ho
     centerDefiningIdeal H ≤ (centerDefiningIdeal K).comap f.hom :=
   (centerDefiningIdeal_le_iff H _).mpr
     ((isCentral_centerDefiningIdeal K).comap_of_injective f.hom hf)
-
-/-- **A dominant affine-group homomorphism carries central points to central points**, with values
-in any `k`-algebra. On coordinate rings: if `g : K → A` is central and `f : H → K` is injective,
-then `g ∘ f` is central. -/
-theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective {H K : Type v}
-    [CommRing H] [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K] {A : Type w} [CommRing A]
-    [Algebra k A] {g : WithConv (K →ₐ[k] A)} (hg : HopfAlgebra.IsCentralPoint g) {f : H →ₐc[k] K}
-    (hf : Function.Injective f) : HopfAlgebra.IsCentralPoint (BialgHom.mapDomain f g) := by
-  have hg' : g ∈ centerPointsSubgroup (.of k K) (CommAlgCat.of k A) :=
-    (mem_centerPointsSubgroup_iff (.of k K) (CommAlgCat.of k A) g).mpr hg
-  refine (mem_centerPointsSubgroup_iff (.of k H) (CommAlgCat.of k A) _).mp ?_
-  rw [mem_quotientPointsSubgroup_iff] at hg' ⊢
-  intro x hx
-  rw [BialgHom.mapDomain_apply]
-  exact hg' _ (HopfIdeal.mem_comap.mp (centerDefiningIdeal_le_comap (ofHom f) hf hx))
 
 /-- The inverse image of the target center under a dominant affine-group homomorphism contains
 the source center. This is `centerDefiningIdeal_le_comap` stated with the extended ideal. -/
@@ -139,5 +129,17 @@ theorem kernelHopfIdeal_eq_centerDefiningIdeal_of_injective (f : H ⟶ K)
     intro x hx
     exact HopfIdeal.mem_comap.mp (hle hx)
   · exact (centerDefiningIdeal_le_iff K _).mpr hcentral
+
+/-- **A composite of homomorphisms with central kernel has central kernel**, provided that the
+inverse image of the center under the first homomorphism is central. In coordinates `f : H ⟶ K` and
+`g : K ⟶ L`, the first homomorphism is the one given by `g`, from the group of `L` to the group of
+`K`. -/
+theorem isCentral_kernelHopfIdeal_comp {R : Type u} [CommRing R]
+    {H K L : _root_.CommHopfAlgCat.{v} R} [Module.Projective R K] [Module.Projective R L]
+    (f : H ⟶ K) (hf : (kernelHopfIdeal f).IsCentral)
+    (g : K ⟶ L) (hg : centerDefiningIdeal L ≤ (centerDefiningIdeal K).map g.hom) :
+    (kernelHopfIdeal (f ≫ g)).IsCentral := by
+  rw [← centerDefiningIdeal_le_iff, kernelHopfIdeal_comp]
+  exact hg.trans (HopfIdeal.map_mono _ ((centerDefiningIdeal_le_iff _ _).mpr hf))
 
 end TauCeti.CommHopfAlgCat

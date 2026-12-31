@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
@@ -88,27 +89,14 @@ private theorem ofProd_toProd (z : CotangentBundle (I.prod J) (M × N)) :
 private theorem toProd_ofProd (w : CotangentBundle I M × CotangentBundle J N) :
     toProd (ofProd w) = w := by
   -- The slice inclusions are right inverse to the projections, and the other projection kills
-  -- each slice. After rewriting the derivatives, this is the evaluation of `inl`, `inr`, `fst`
-  -- and `snd` on the product `E × F` of model spaces.
+  -- each slice.
   refine Prod.ext (ext rfl fun v ↦ ?_) (ext rfl fun v ↦ ?_)
-  · have h₁ : mfderiv (I.prod J) I Prod.fst (w.1.proj, w.2.proj)
-        (mfderiv I (I.prod J) (fun x : M ↦ (x, w.2.proj)) w.1.proj v) = v := by
-      rw [mfderiv_fst, mfderiv_prod_left]
-      rfl
-    have h₂ : mfderiv (I.prod J) J Prod.snd (w.1.proj, w.2.proj)
-        (mfderiv I (I.prod J) (fun x : M ↦ (x, w.2.proj)) w.1.proj v) = 0 := by
-      rw [mfderiv_snd, mfderiv_prod_left]
-      rfl
-    exact (congrArg₂ (fun a b ↦ w.1.snd a + w.2.snd b) h₁ h₂).trans (by rw [map_zero, add_zero])
-  · have h₁ : mfderiv (I.prod J) I Prod.fst (w.1.proj, w.2.proj)
-        (mfderiv J (I.prod J) (fun y : N ↦ (w.1.proj, y)) w.2.proj v) = 0 := by
-      rw [mfderiv_fst, mfderiv_prod_right]
-      rfl
-    have h₂ : mfderiv (I.prod J) J Prod.snd (w.1.proj, w.2.proj)
-        (mfderiv J (I.prod J) (fun y : N ↦ (w.1.proj, y)) w.2.proj v) = v := by
-      rw [mfderiv_snd, mfderiv_prod_right]
-      rfl
-    exact (congrArg₂ (fun a b ↦ w.1.snd a + w.2.snd b) h₁ h₂).trans (by rw [map_zero, zero_add])
+  · exact (congrArg₂ (fun a b ↦ w.1.snd a + w.2.snd b)
+      (mfderiv_fst_mfderiv_prodMkLeft w.1.proj w.2.proj v)
+      (mfderiv_snd_mfderiv_prodMkLeft w.1.proj w.2.proj v)).trans (by rw [map_zero, add_zero])
+  · exact (congrArg₂ (fun a b ↦ w.1.snd a + w.2.snd b)
+      (mfderiv_fst_mfderiv_prodMkRight w.1.proj w.2.proj v)
+      (mfderiv_snd_mfderiv_prodMkRight w.1.proj w.2.proj v)).trans (by rw [map_zero, zero_add])
 
 variable [IsManifold I 2 M] [IsManifold J 2 N]
 

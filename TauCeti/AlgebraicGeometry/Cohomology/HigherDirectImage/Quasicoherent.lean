@@ -66,6 +66,11 @@ quasi-coherent
   unit on `V`.
 * `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_naturality`: this identification
   is natural in the quasi-coherent module `M`;
+* `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_cohomologyOnRes`: it commutes
+  with restriction;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyOnRes_eq_zero_of_forall_hom_eq_zero`: if `Rⁿ f_* M` has
+  no nonzero global section, every class of `Hⁿ(X, M)` restricts to zero over the inverse image of
+  an affine open of the target;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquiv`: over an
   affine base `Y` with `f : X ⟶ Y` a morphism over `Spec R`, the `R`-linear equivalence
   `Hⁿ(X, M) ≃ₗ[R] Γ(Rⁿ f_* M, ⊤)`;
@@ -445,6 +450,36 @@ lemma higherDirectImageSectionsAddEquiv_eq_presheafToSheaf {V : Y.Opens} (hV : I
   -- Both sides are the sheafification unit followed by the identification with `Rⁿ f_* M`;
   -- restricting scalars along the identity leaves the underlying maps of sections unchanged.
   rfl
+
+/-- The identification of `Hⁿ(f⁻¹ V, M)` with the sections of `Rⁿ f_* M` over an affine open `V`
+sends the restriction of a class over `f⁻¹ U`, for any open `U ≥ V`, to the restriction to `V` of
+the section over `U` defined by that class. -/
+lemma higherDirectImageSectionsAddEquiv_cohomologyOnRes {U V : Y.Opens} (hV : IsAffineOpen V)
+    (hVU : V ≤ U) (c : cohomologyOn M n (f ⁻¹ᵁ U)) :
+    f.higherDirectImageSectionsAddEquiv M n hV (cohomologyOnRes M n (f.preimage_mono hVU) c) =
+      ((f.higherDirectImage n).obj M).presheaf.map (homOfLE hVU).op
+        (((f.higherDirectImagePresheafToSheaf n).app M).app (op U)
+          ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op U) c)) := by
+  rw [higherDirectImageSectionsAddEquiv_eq_presheafToSheaf]
+  exact (congrArg _ (NatTrans.naturality_apply
+    (f.higherDirectImagePresheafToPresheafIso M n).inv (homOfLE hVU).op c)).trans
+      (PresheafOfModules.naturality_apply
+        ((f.higherDirectImagePresheafToSheaf n).app M) (homOfLE hVU).op _)
+
+/-- If `Rⁿ f_* M` has no nonzero global section, then every class of `Hⁿ(X, M)` restricts to zero
+over the inverse image of every affine open of the target. -/
+theorem cohomologyOnRes_eq_zero_of_forall_hom_eq_zero
+    (h : ∀ φ : (show Y.Modules from SheafOfModules.unit Y.ringCatSheaf) ⟶
+      (f.higherDirectImage n).obj M, φ = 0)
+    (c : cohomologyOn M n ⊤) {V : Y.Opens} (hV : IsAffineOpen V) :
+    cohomologyOnRes M n (le_top : f ⁻¹ᵁ V ≤ ⊤) c = 0 := by
+  apply (f.higherDirectImageSectionsAddEquiv M n hV).injective
+  have hS (S : Γ((f.higherDirectImage n).obj M, ⊤)) : S = 0 :=
+    ((Equiv.symm_apply_eq _).mp (h (((f.higherDirectImage n).obj M).unitHomEquivTop.symm S))).trans
+      (unitHomEquivTop_zero _)
+  refine (f.higherDirectImageSectionsAddEquiv_cohomologyOnRes M n hV le_top c).trans ?_
+  rw [map_zero]
+  exact (congrArg _ (hS _)).trans (map_zero _)
 
 /-- **Higher direct images of quasi-coherent modules are quasi-coherent.** For a quasi-compact
 quasi-separated morphism `f : X ⟶ Y` and a quasi-coherent `𝒪_X`-module `M`, every higher direct

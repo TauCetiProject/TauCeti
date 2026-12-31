@@ -39,7 +39,7 @@ base-change identification
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), §§19.b and 24.6.
+* J. S. Milne, *Algebraic Groups* (2017), §19.b, in particular Corollary 19.18 and Example 19.19.
 * T. A. Springer, *Linear Algebraic Groups*, §§2.2, 2.4, and Chapter 8.
 -/
 

@@ -12,8 +12,9 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 
 Mathlib's `HomologicalComplex.homologyMap_comp` says that the map induced in homology by a composite
 of two morphisms of complexes is the composite of the induced maps. This file records the
-consequences for a composite of three morphisms and for a commuting square of complexes followed by
-a square which commutes only in homology.
+consequences for a composite of three morphisms, including replacing the middle one by a morphism
+with the same map in homology, and for a commuting square of complexes followed by a square which
+commutes only in homology.
 
 The statements are about arbitrary composable morphisms, with the commutativity as a hypothesis.
 They can therefore be applied as terms when the objects at which the morphisms meet agree only by
@@ -23,6 +24,8 @@ unfolding definitions, where rewriting with `HomologicalComplex.homologyMap_comp
 
 * `HomologicalComplex.homologyMap_comp_comp_eq_of_comp_eq`: if `φ ≫ ψ ≫ χ = ω`, the maps induced by
   `φ`, `ψ` and `χ` compose to the one induced by `ω`.
+* `HomologicalComplex.homologyMap_comp_comp_congr`: if `ψ` and `ψ'` induce the same map in homology,
+  so do `φ ≫ ψ ≫ χ` and `φ ≫ ψ' ≫ χ`.
 * `HomologicalComplex.homologyMap_comp_eq_of_comp_eq_of_homologyMap_comp_eq`: a commuting square
   followed by a square commuting in homology commutes in homology.
 -/
@@ -42,6 +45,14 @@ lemma homologyMap_comp_comp_eq_of_comp_eq {K₁ K₂ K₃ K₄ : HomologicalComp
     [K₂.HasHomology i] [K₃.HasHomology i] [K₄.HasHomology i] :
     homologyMap φ i ≫ homologyMap ψ i ≫ homologyMap χ i = homologyMap ω i := by
   rw [← homologyMap_comp, ← homologyMap_comp, h]
+
+/-- If `ψ` and `ψ'` induce the same map in homology, then so do their composites `φ ≫ ψ ≫ χ` and
+`φ ≫ ψ' ≫ χ` with fixed morphisms on both sides. -/
+lemma homologyMap_comp_comp_congr {K₁ K₂ K₃ K₄ : HomologicalComplex C c} (φ : K₁ ⟶ K₂)
+    {ψ ψ' : K₂ ⟶ K₃} (χ : K₃ ⟶ K₄) {i : ι} [K₁.HasHomology i] [K₂.HasHomology i]
+    [K₃.HasHomology i] [K₄.HasHomology i] (h : homologyMap ψ i = homologyMap ψ' i) :
+    homologyMap (φ ≫ ψ ≫ χ) i = homologyMap (φ ≫ ψ' ≫ χ) i := by
+  simp only [homologyMap_comp, h]
 
 /-- If the square `a ≫ s = b ≫ m ≫ a'` commutes, and `d ≫ e` and `s ≫ d'` induce the same map in
 homology, then the maps induced by `a ≫ d` and `e` compose to the same map as those induced by `b`,

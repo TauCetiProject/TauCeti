@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecificLimits.FloorPow
+import TauCeti.Analysis.SpecificLimits.GeometricSubsequence
 
 /-!
 # Growth of the geometric sequence `⌊c ^ j⌋₊`
@@ -37,19 +38,9 @@ namespace TauCeti
 /-- For `c > 1`, the ratio `⌊c ^ j⌋₊ / ⌊c ^ (j + 1)⌋₊` of consecutive integer parts of a geometric
 sequence tends to `c⁻¹`. -/
 theorem tendsto_nat_floor_pow_div_nat_floor_pow_succ {c : ℝ} (hc : 1 < c) :
-    Tendsto (fun j : ℕ ↦ (⌊c ^ j⌋₊ : ℝ) / ⌊c ^ (j + 1)⌋₊) atTop (𝓝 c⁻¹) := by
-  have ha : Tendsto (fun j : ℕ ↦ (⌊c ^ j⌋₊ : ℝ) / c ^ j) atTop (𝓝 1) :=
-    tendsto_nat_floor_div_atTop.comp (tendsto_pow_atTop_atTop_of_one_lt hc)
-  have h := (ha.div ((tendsto_add_atTop_iff_nat 1).2 ha) one_ne_zero).mul_const c⁻¹
-  rw [div_one, one_mul] at h
-  refine h.congr' ?_
-  filter_upwards [(tendsto_nat_floor_atTop.comp ((tendsto_pow_atTop_atTop_of_one_lt hc).comp
-    (tendsto_add_atTop_nat 1))).eventually_gt_atTop 0] with j hj
-  have hc0 : c ≠ 0 := by positivity
-  have hj' : (⌊c ^ (j + 1)⌋₊ : ℝ) ≠ 0 := by exact_mod_cast hj.ne'
-  rw [Pi.div_apply]
-  field_simp
-  ring
+    Tendsto (fun j : ℕ ↦ (⌊c ^ j⌋₊ : ℝ) / ⌊c ^ (j + 1)⌋₊) atTop (𝓝 c⁻¹) :=
+  tendsto_div_succ_of_tendsto_div_pow
+    (tendsto_nat_floor_div_atTop.comp (tendsto_pow_atTop_atTop_of_one_lt hc))
 
 /-- For `c > 1` and `a < log c`, eventually `j * a ≤ log ⌊c ^ j⌋₊`: the logarithms of the integer
 parts of a geometric sequence grow at least linearly with any rate below `log c`. -/

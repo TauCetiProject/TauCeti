@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Operator.Compact.Domination
 public import TauCeti.Analysis.Sobolev.Wkp.FiniteCover
 public import TauCeti.Analysis.Sobolev.Wkp.Local.Compactness
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Exponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.OrderInclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Transfer
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -81,7 +82,8 @@ from the critical embedding into `W^{k,∞}(V)`
 * `TauCeti.SobolevSection.isCompactOperator_lowerOrderL`: **Rellich's theorem** for Sobolev
   sections, `W^{k+1,p}(V) → W^{k,p}(V)` is compact.
 * `TauCeti.SobolevSection.isCompactOperator_lowerOrdersL`: `W^{k+d+1,p}(V) → W^{k,p}(V)` is compact.
-* `TauCeti.SobolevSection.isCompactOperator_lowerToZeroL`: `W^{k+1,p}(V) → W^{0,p}(V)` is compact.
+* `TauCeti.SobolevSection.isCompactOperator_orderInclusionL`: `W^{m,p}(V) → W^{k,p}(V)` is compact
+  for `k < m`.
 * `TauCeti.SobolevSection.exists_norm_lowerOrdersL_le`: **Ehrling's inequality**
   `‖w‖_{W^{k,p}} ≤ ε ‖w‖_{W^{k+d+1,p}} + C_ε ‖w‖_{Lᵖ}`.
 * `TauCeti.SobolevSection.isCompactOperator_ofExponentLEL_comp_of_lt`: compactness into
@@ -225,13 +227,15 @@ theorem isCompactOperator_lowerOrdersL [T2Space M] (d : ℕ) :
     IsCompactOperator (A.sectionChartData.lowerOrdersL μ p k (d + 1)) :=
   SectionChartData.isCompactOperator_lowerOrdersL (isCompactOperator_lowerOrderL A μ p (k + d))
 
-/-- **Rellich's theorem for Sobolev sections**, forgetting all derivatives: the inclusion
-`W^{k+1,p}(V) → W^{0,p}(V)` is a compact operator for `1 ≤ p ≤ ∞`. -/
-theorem isCompactOperator_lowerToZeroL [T2Space M] :
-    IsCompactOperator (A.sectionChartData.lowerToZeroL μ p (k + 1)) := by
-  have h := (isCompactOperator_lowerOrderL A μ p k).clm_comp
-    (A.sectionChartData.lowerToZeroL μ p k)
-  simpa only [Function.comp_def, SectionChartData.lowerToZeroL_lowerOrderL] using h
+variable {k} in
+/-- **Rellich's theorem for Sobolev sections**, for orders `k < m`: the inclusion
+`W^{m,p}(V) → W^{k,p}(V)` is a compact operator for `1 ≤ p ≤ ∞`. -/
+theorem isCompactOperator_orderInclusionL [T2Space M] {m : ℕ} (h : k < m) :
+    IsCompactOperator (A.sectionChartData.orderInclusionL μ p h.le) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt h)
+  have hc := (isCompactOperator_lowerOrderL A μ p m).clm_comp
+    (A.sectionChartData.orderInclusionL μ p (Nat.le_of_lt_succ h))
+  simpa only [Function.comp_def, SectionChartData.orderInclusionL_lowerOrderL] using hc
 
 /-- **Rellich with exponent change.** The inclusion `W^{k+d+1,q} → W^{k,p}` is compact
 for `1 ≤ p ≤ q`; both exponents may be infinite. -/

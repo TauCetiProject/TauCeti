@@ -1,0 +1,193 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Instances.AddCircle.Real
+public import TauCeti.Dynamics.Annulus.InvariantRegion.Separation
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Geometry.Manifold.Instances.Sphere
+import Mathlib.Topology.Covering.AddCircle
+import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Algebra.AddCircle
+import TauCeti.Topology.Instances.AddCircle.BoundaryCircle
+import TauCeti.Topology.Instances.AddCircle.Lift
+import TauCeti.Topology.IsLocalHomeomorph.Basic
+
+/-!
+# Half-open annuli embedded in an annulus
+
+Let `U` be an open subset of the annulus `AddCircle ℓ × Y`, where `ℓ ≠ 0` and `Y` is an interval of
+`ℝ` with a least element `⊥` and no greatest element, and suppose that `U` is homeomorphic to the
+half-open annulus `AddCircle ℓ × [0, 1)`. Then the homeomorphism matches the two boundary circles,
+so `U` contains the boundary circle `y = ⊥`
+(`TauCeti.mk_bot_mem_of_homeomorph_halfOpenAnnulus`), by
+`TauCeti.snd_apply_bot_of_isOpenEmbedding`. It therefore has
+degree `±1` on the circle factor, and lifts to a homeomorphism of the strip `ℝ × [0, 1)` onto the
+preimage of `U` in `ℝ × Y` (`TauCeti.exists_isOpenEmbedding_lift_halfOpenAnnulus`). In particular
+this preimage is simply connected, and the verticals separate it
+(`TauCeti.hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus`). This is how the topological
+hypothesis on `U` enters Birkhoff's theorem on invariant regions.
+-/
+
+public section
+
+open Function Set Topology
+
+namespace TauCeti
+
+variable {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderTopology Y] [OrderBot Y]
+  [NoMaxOrder Y] {j : Y ↪o ℝ} {ℓ : ℝ} {U : Set (AddCircle ℓ × Y)}
+
+/-- The boundary circle of a half-open annulus embedded as an open subset of `AddCircle ℓ × Y` is
+mapped homeomorphically onto the boundary circle. -/
+private theorem exists_homeomorph_boundary (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
+    (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) :
+    ∃ φ : AddCircle ℓ ≃ₜ AddCircle ℓ,
+      ∀ θ, (e.symm (θ, ⟨0, le_rfl, one_pos⟩) : AddCircle ℓ × Y) = (φ θ, ⊥) := by
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  have h0 : (⟨0, le_rfl, one_pos⟩ : Ico (0 : ℝ) 1) = ⊥ :=
+    le_antisymm (⊥ : Ico (0 : ℝ) 1).property.1 bot_le
+  have hbot (θ : AddCircle ℓ) : (e.symm (θ, ⟨0, le_rfl, one_pos⟩) : AddCircle ℓ × Y).2 = ⊥ := by
+    rw [h0]
+    exact snd_apply_bot_of_isOpenEmbedding (i := OrderEmbedding.subtype (· ∈ Ico (0 : ℝ) 1))
+      (by rw [OrderEmbedding.coe_subtype, Subtype.range_coe]; exact ordConnected_Ico) hj hℓ
+      (hU.isOpenEmbedding_subtypeVal.comp e.symm.isOpenEmbedding) θ
+  set φ : AddCircle ℓ → AddCircle ℓ := fun θ ↦
+    (e.symm (θ, ⟨0, le_rfl, one_pos⟩) : AddCircle ℓ × Y).1
+  have hφ : Continuous φ := by fun_prop
+  have hφi : Injective φ := by
+    intro θ θ' h
+    have := e.symm.injective (Subtype.ext (Prod.ext h ((hbot θ).trans (hbot θ').symm)))
+    exact congrArg Prod.fst this
+  let c := AddCircle.homeomorphCircle hℓ
+  have : CompactSpace (AddCircle ℓ) := c.symm.compactSpace
+  have hs : Surjective (c ∘ φ ∘ c.symm) :=
+    (c.continuous.comp (hφ.comp c.symm.continuous)).surjective_of_injective
+      (E := EuclideanSpace ℝ (Fin 1)) (F := EuclideanSpace ℝ (Fin 1))
+      (c.injective.comp (hφi.comp c.symm.injective)) rfl
+  have hφs : Surjective φ := by
+    intro θ
+    obtain ⟨z, hz⟩ := hs (c θ)
+    exact ⟨c.symm z, c.injective hz⟩
+  exact ⟨hφ.homeoOfEquivCompactToT2 (f := Equiv.ofBijective φ ⟨hφi, hφs⟩), fun θ ↦
+    Prod.ext rfl (hbot θ)⟩
+
+/-- An open subset of the annulus `AddCircle ℓ × Y` homeomorphic to the half-open annulus
+`AddCircle ℓ × [0, 1)` contains the boundary circle. -/
+theorem mk_bot_mem_of_homeomorph_halfOpenAnnulus (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
+    (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) (θ : AddCircle ℓ) : (θ, ⊥) ∈ U := by
+  obtain ⟨φ, hφ⟩ := exists_homeomorph_boundary hj hℓ hU e
+  have h := (e.symm (φ.symm θ, ⟨0, le_rfl, one_pos⟩)).property
+  rwa [hφ, φ.apply_symm_apply] at h
+
+/-- The composite of the inverse of a homeomorphism `e` from `U` onto a half-open annulus with the
+covering of the latter by the strip `ℝ × [0, 1)` lifts to a continuous map to the strip `ℝ × Y`,
+which commutes with the deck translation up to a sign. -/
+private theorem exists_continuous_lift (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
+    (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) :
+    ∃ (g : ℝ × Ico (0 : ℝ) 1 → ℝ × Y) (k : ℤ), Continuous g ∧ k * k = 1 ∧
+      (∀ z, Prod.map ((↑) : ℝ → AddCircle ℓ) id (g z) = e.symm (Prod.map (↑) id z)) ∧
+      ∀ (n : ℤ) (x : ℝ) (s : Ico (0 : ℝ) 1),
+        g (x + n * ℓ, s) = ((g (x, s)).1 + n * (k * ℓ), (g (x, s)).2) := by
+  obtain ⟨φ, hφ⟩ := exists_homeomorph_boundary hj hℓ hU e
+  have : ContractibleSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).contractibleSpace ⟨0, by simp⟩
+  have : LocallyPathConnectedSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).locallyPathConnectedSpace
+  set E : ℝ × Ico (0 : ℝ) 1 → AddCircle ℓ × Y := fun z ↦ e.symm (Prod.map (↑) id z)
+  have hE : Continuous E := by
+    have : Continuous ((↑) : ℝ → AddCircle ℓ) := AddCircle.continuous_mk' ℓ
+    fun_prop
+  obtain ⟨g, hg⟩ := AddCircle.exists_continuousMap_lift (T := ℓ) ⟨fun z ↦ (E z).1, by fun_prop⟩
+  have hEper (z : ℝ × Ico (0 : ℝ) 1) : E (z.1 + ℓ, z.2) = E z := by simp [E, Prod.map]
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, ∀ z : ℝ × Ico (0 : ℝ) 1, g (z.1 + ℓ, z.2) = g z + k * ℓ :=
+    AddCircle.exists_int_forall_eq_add_mul_of_lift (by fun_prop) g.continuous fun z ↦ by
+      rw [hg, hg]
+      exact congrArg Prod.fst (hEper z)
+  -- On the boundary circle `g` lifts a homeomorphism of the circle, so it has degree `±1`.
+  have hk1 : k * k = 1 := by
+    have hφF (x : ℝ) : φ x = (g (x, ⟨0, le_rfl, one_pos⟩) : ℝ) := by
+      rw [hg]
+      exact (congrArg Prod.fst (hφ x)).symm
+    have hk0 := hk (0, ⟨0, le_rfl, one_pos⟩)
+    rcases AddCircle.strictMono_or_strictAnti_of_lift (by fun_prop) hφF with h | h
+    · have h' : (k : ℝ) * ℓ = 1 * ℓ := by linarith [h.2 0]
+      have : (k : ℝ) = 1 := mul_right_cancel₀ hℓ h'
+      exact_mod_cast (by rw [this, one_mul] : (k : ℝ) * k = 1)
+    · have h' : (k : ℝ) * ℓ = -1 * ℓ := by linarith [h.2 0]
+      have : (k : ℝ) = -1 := mul_right_cancel₀ hℓ h'
+      exact_mod_cast (by rw [this]; norm_num : (k : ℝ) * k = 1)
+  refine ⟨fun z ↦ (g z, (E z).2), k, by fun_prop, hk1, fun z ↦ Prod.ext (hg z) rfl,
+    fun n x s ↦ Prod.ext
+      (AddCircle.lift_add_int_mul (F := fun x ↦ g (x, s)) (fun x ↦ hk (x, s)) x n) ?_⟩
+  exact congrArg (fun z ↦ (e.symm z : AddCircle ℓ × Y).2) (Prod.ext (by simp) rfl)
+
+/-- **Lifting a half-open annulus.** A homeomorphism of the half-open annulus `AddCircle ℓ × [0, 1)`
+onto an open subset `U` of `AddCircle ℓ × Y` lifts to an open embedding of the strip `ℝ × [0, 1)`
+whose range is the preimage of `U` in the strip `ℝ × Y`. -/
+theorem exists_isOpenEmbedding_lift_halfOpenAnnulus (hj : (range j).OrdConnected) (hℓ : ℓ ≠ 0)
+    (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) :
+    ∃ g : ℝ × Ico (0 : ℝ) 1 → ℝ × Y, IsOpenEmbedding g ∧
+      range g = Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U ∧
+      ∀ z, Prod.map ((↑) : ℝ → AddCircle ℓ) id (g z) = e.symm (Prod.map (↑) id z) := by
+  obtain ⟨g, k, hg, hkk, hlift, hdeck⟩ := exists_continuous_lift hj hℓ hU e
+  have hkk' : (k : ℝ) * k = 1 := by exact_mod_cast hkk
+  have hinj : Injective g := by
+    rintro ⟨x, s⟩ ⟨x', s'⟩ h
+    have hzw := e.symm.injective (Subtype.ext ((hlift _).symm.trans ((congrArg _ h).trans
+      (hlift _))))
+    obtain ⟨n, hn⟩ := AddCircle.coe_eq_coe_iff_exists_zsmul.1 (congrArg Prod.fst hzw).symm
+    obtain rfl : s = s' := congrArg Prod.snd hzw
+    rw [zsmul_eq_mul] at hn
+    obtain rfl : x' = x + n * ℓ := by linarith
+    have h₁ := congrArg Prod.fst h
+    rw [hdeck n x s] at h₁
+    have hn0 : (n : ℝ) * (k * ℓ) = 0 := by simpa using h₁
+    have : (n : ℝ) * ℓ = 0 := by linear_combination (k : ℝ) * hn0 - n * ℓ * hkk'
+    rw [this, add_zero]
+  have hrange : range g = Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U := by
+    refine Subset.antisymm ?_ fun p hp ↦ ?_
+    · rintro _ ⟨z, rfl⟩
+      rw [mem_preimage, hlift]
+      exact (e.symm _).property
+    obtain ⟨⟨θ, s⟩, hz⟩ := e.symm.surjective ⟨_, hp⟩
+    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
+    have hz' := (hlift (x, s)).trans (congrArg Subtype.val hz)
+    obtain ⟨n, hn⟩ := AddCircle.coe_eq_coe_iff_exists_zsmul.1 (congrArg Prod.fst hz')
+    have h₂ : (g (x, s)).2 = p.2 := (Prod.ext_iff.1 hz').2
+    rw [zsmul_eq_mul] at hn
+    refine ⟨(x + (-n * k : ℤ) * ℓ, s), ?_⟩
+    rw [hdeck]
+    refine Prod.ext ?_ h₂
+    push_cast
+    linear_combination -hn - (n : ℝ) * ℓ * hkk'
+  have hcoe : IsLocalHomeomorph (Prod.map ((↑) : ℝ → AddCircle ℓ) (id : Y → Y)) :=
+    (AddCircle.isLocalHomeomorph_coe ℓ).prodMap (Homeomorph.refl _).isLocalHomeomorph
+  have hcomp : IsLocalHomeomorph (Prod.map ((↑) : ℝ → AddCircle ℓ) (id : Y → Y) ∘ g) := by
+    rw [show Prod.map ((↑) : ℝ → AddCircle ℓ) (id : Y → Y) ∘ g = _ from funext hlift]
+    exact hU.isOpenEmbedding_subtypeVal.isLocalHomeomorph.comp (e.symm.isLocalHomeomorph.comp
+      ((AddCircle.isLocalHomeomorph_coe ℓ).prodMap (Homeomorph.refl _).isLocalHomeomorph))
+  exact ⟨g, (hcomp.of_comp hcoe hg).isOpenEmbedding_of_injective hinj, hrange, hlift⟩
+
+/-- **Verticals separate a half-open annulus.** Let `U` be an open subset of `AddCircle ℓ × Y`
+homeomorphic to `AddCircle ℓ × [0, 1)`. Then the preimage of `U` in the strip `ℝ × Y` is a region
+with separating verticals. -/
+theorem hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus (hj : (range j).OrdConnected)
+    (hℓ : ℓ ≠ 0) (hU : IsOpen U) (e : U ≃ₜ AddCircle ℓ × Ico (0 : ℝ) 1) :
+    HasSeparatingVerticals (Prod.map ((↑) : ℝ → AddCircle ℓ) id ⁻¹' U) := by
+  obtain ⟨g, hg, hrange, -⟩ := exists_isOpenEmbedding_lift_halfOpenAnnulus hj hℓ hU e
+  have : ContractibleSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).contractibleSpace ⟨0, by simp⟩
+  have : LocallyPathConnectedSpace (Ico (0 : ℝ) 1) := (convex_Ico 0 1).locallyPathConnectedSpace
+  rw [← hrange]
+  refine hasSeparatingVerticals_of_hasContinuousLogOn hj hg.isOpen_range
+    (isPreconnected_range hg.continuous) (fun x ↦ ?_) fun p hp ↦ ?_
+  · rw [hrange]
+    exact mk_bot_mem_of_homeomorph_halfOpenAnnulus hj hℓ hU e x
+  -- The strip `ℝ × [0, 1)` is simply connected.
+  exact hasContinuousLogOn_range_of_isEmbedding hg.isEmbedding
+    (continuous_stripSub hj p).continuousOn fun q hq h0 ↦ hp (stripSub_eq_zero_iff.1 h0 ▸ hq)
+
+end TauCeti

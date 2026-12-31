@@ -33,6 +33,9 @@ are both undefined. Joseph's uniqueness theorem, in
   `b_λ ⊗ b_μ` exactly when they agree on `b_(λ+μ)`.
 * `TauCeti.KashiwaraCrystal.IsClosedFamily.fWord_tensor_eq_comm`: two lowering words agree on
   `b_λ ⊗ b_μ` exactly when they agree on `b_μ ⊗ b_λ`.
+* `TauCeti.KashiwaraCrystal.IsClosedFamily.ε_eq_of_fWord_eq_some`,
+  `TauCeti.KashiwaraCrystal.IsClosedFamily.tensor_ε_eq_of_fWord_eq_some`: a lowering word leads from
+  all the elements `b_λ` and `b_λ ⊗ b_μ` on which it is defined to elements with the same `εᵢ`.
 
 ## References
 
@@ -85,7 +88,8 @@ theorem ε_eq_zero (lam : D.dominantWeights) (i : ι) : (c lam).ε i (b lam) = 0
 /-- `φᵢ b_λ = ⟨λ, hᵢ⟩`. -/
 theorem φ_eq_coweight (lam : D.dominantWeights) (i : ι) :
     (c lam).φ i (b lam) = (D.coweight (lam : X) i : WithBot ℤ) := by
-  rw [φ_eq_ε_add, hc.ε_eq_zero, hc.wt_apply, zero_add, D.coweight_def]
+  rw [(hc.isSeminormal lam).isUpperSeminormal.φ_eq_pairing_of_e_eq_none (hc.e_eq_none lam i),
+    hc.wt_apply, D.coweight_def]
 
 /-- Two words agree on `b_λ ⊗ b_μ` exactly when they agree on `b_(λ+μ)`. -/
 theorem fWord_tensor_eq_iff (lam mu : D.dominantWeights) (v w : List ι) :
@@ -124,6 +128,55 @@ theorem fWord_tensor_of_fWord_eq_some {lam mu : D.dominantWeights} {w : List ι}
     (h : (c lam).fWord w (b lam) = some x) :
     ((c lam).tensor (c mu)).fWord w (b lam, b mu) = some (x, b mu) :=
   (hc.isSeminormal lam).fWord_tensor_of_fWord_eq_some (fun i _ => (hc.ε_eq_zero mu i).le) h
+
+/-- `εᵢ (x ⊗ b_μ) = εᵢ x` for `x` in `B_λ`. -/
+theorem tensor_ε_eq_left {lam : D.dominantWeights} (mu : D.dominantWeights) (i : ι) (x : B lam) :
+    ((c lam).tensor (c mu)).ε i (x, b mu) = (c lam).ε i x :=
+  tensor_ε_of_le ((hc.ε_eq_zero mu i).trans_le ((hc.isSeminormal lam).zero_le_φ i x))
+
+/-- `φᵢ (x ⊗ b_μ) = φᵢ x + ⟨μ, hᵢ⟩` for `x` in `B_λ`. -/
+theorem tensor_φ_eq_left_add {lam : D.dominantWeights} (mu : D.dominantWeights) (i : ι)
+    (x : B lam) : ((c lam).tensor (c mu)).φ i (x, b mu) =
+      (c lam).φ i x + (D.coweight (mu : X) i : WithBot ℤ) := by
+  rw [tensor_φ_of_ge ((hc.ε_eq_zero mu i).trans_le ((hc.isSeminormal lam).zero_le_φ i x)),
+    hc.wt_apply, D.coweight_def]
+
+/-- A lowering word defined on `b_λ ⊗ b_μ` is defined on `b_(λ+μ)`, and the two values have the same
+`εᵢ`. -/
+private theorem exists_fWord_eq_some_and_ε_eq {lam mu : D.dominantWeights} {w : List ι}
+    {z : B lam × B mu} (hz : ((c lam).tensor (c mu)).fWord w (b lam, b mu) = some z) :
+    ∃ y, (c (lam + mu)).fWord w (b (lam + mu)) = some y ∧
+      ∀ i, ((c lam).tensor (c mu)).ε i z = (c (lam + mu)).ε i y := by
+  obtain ⟨ψ, hψ⟩ := hc.exists_strictIso lam mu
+  have h := (((c lam).tensor (c mu)).isStrict_componentHom _).map_fWord w
+    ⟨(b lam, b mu), SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩
+  rw [componentHom_apply, Option.bind_some, hz, Option.bind_eq_some_iff] at h
+  obtain ⟨u, hu, huz⟩ := h
+  refine ⟨ψ u, ?_, fun i => ?_⟩
+  · rw [← hψ, ψ.fWord_apply, hu, Option.map_some]
+  · rw [ψ.ε_apply]
+    exact Hom.ε_of_apply_eq_some _ huz
+
+/-- `εᵢ (f_w b_λ)` does not depend on `λ`: a lowering word defined on `b_λ` and on `b_μ` leads to
+elements with the same `εᵢ`. -/
+theorem ε_eq_of_fWord_eq_some {lam mu : D.dominantWeights} {w : List ι} {x : B lam} {y : B mu}
+    (hx : (c lam).fWord w (b lam) = some x) (hy : (c mu).fWord w (b mu) = some y) (i : ι) :
+    (c lam).ε i x = (c mu).ε i y := by
+  obtain ⟨u, hu, hxu⟩ := hc.exists_fWord_eq_some_and_ε_eq
+    (hc.fWord_tensor_of_fWord_eq_some (mu := mu) hx)
+  have h := hc.exists_fWord_eq_some_and_ε_eq (hc.fWord_tensor_of_fWord_eq_some (mu := lam) hy)
+  rw [add_comm mu lam] at h
+  obtain ⟨v, hv, hyv⟩ := h
+  obtain rfl : u = v := Option.some_injective _ (hu.symm.trans hv)
+  rw [← hc.tensor_ε_eq_left mu, hxu, ← hyv, hc.tensor_ε_eq_left]
+
+/-- A lowering word defined on `b_λ ⊗ b_μ` and on `b_ν` leads to elements with the same `εᵢ`. -/
+theorem tensor_ε_eq_of_fWord_eq_some {lam mu nu : D.dominantWeights} {w : List ι}
+    {z : B lam × B mu} {y : B nu} (hz : ((c lam).tensor (c mu)).fWord w (b lam, b mu) = some z)
+    (hy : (c nu).fWord w (b nu) = some y) (i : ι) :
+    ((c lam).tensor (c mu)).ε i z = (c nu).ε i y := by
+  obtain ⟨u, hu, hzu⟩ := hc.exists_fWord_eq_some_and_ε_eq hz
+  rw [hzu, hc.ε_eq_of_fWord_eq_some hu hy]
 
 end IsClosedFamily
 

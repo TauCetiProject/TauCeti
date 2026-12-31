@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Exact.Stable.Triangulation
 /-!
 # Completing morphisms of stable triangles
 
-A commutative square on the first arrow of distinguished stable triangles extends to a
-morphism of triangles. This is the morphism axiom for the Happel triangulation, proved without
+A commutative square on the first arrow of distinguished stable triangles extends to a morphism of
+triangles. This is the morphism axiom for the triangulation of the stable category, proved without
 assuming a pretriangulated structure on the stable category.
 
 Completion holds both for the standard triangles arising from conflations and for all

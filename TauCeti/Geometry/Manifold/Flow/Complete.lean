@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.CompactSupport
 import TauCeti.Geometry.Manifold.IntegralCurve.BoundedSpeed
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Topology.Connected.Level.Set
 
 /-!
 # Complete vector fields
@@ -25,6 +26,8 @@ every `C¹` vector field admitting a proper map that is constant along its integ
 as a Hamiltonian vector field with a proper family of first integrals, and every `C¹` vector
 field along which a proper real function changes at a bounded rate. These criteria
 make completeness available without choosing a global flow or assuming finite dimensionality.
+For a single trajectory, conservation of a map along that trajectory and compactness of the
+component of its starting point in its fibre suffice for existence at all times.
 
 ## Main declarations
 
@@ -49,6 +52,9 @@ make completeness available without choosing a global flow or assuming finite di
 * `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported fields are
   complete.
 * `TauCeti.isCompleteVectorField_of_compactSpace`: fields on compact manifolds are complete.
+* `ContMDiff.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact`: a trajectory
+  preserving a map is defined for all time if the component of its starting point in its fibre
+  is compact, and stays in that component.
 * `TauCeti.isCompleteVectorField_of_isCompact_preimage_singleton`,
   `TauCeti.isCompleteVectorField_of_isProperMap`: fields whose maximal integral curves stay in
   the compact fibres of a map, for instance of a proper map, are complete.
@@ -145,7 +151,7 @@ theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
   exact (hγ.mono Ioo_subset_Icc_self).subset_maximalIntegralCurveInterval
     (abs_lt.mp (by rw [abs_zero]; positivity)) hx (abs_lt.mp (lt_add_one _))
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- A `C¹` vector field is complete precisely when a global integral curve through every point
 exists. -/
@@ -214,7 +220,7 @@ theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
   have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
   rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
 
-variable [CompleteSpace E]
+variable [BoundarylessManifold I M] [CompleteSpace E]
 
 /-- A `C¹` vector field that vanishes outside a compact set is complete. -/
 theorem isCompleteVectorField_of_isCompact_of_eq_zero_off {v : (x : M) → TangentSpace I x}
@@ -238,6 +244,30 @@ theorem isCompleteVectorField_of_compactSpace [CompactSpace M]
   have := CompleteSpace.of_locallyCompact_manifold M I
   exact fun _ ↦ maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv
     isCompact_univ fun _ _ ↦ mem_univ _
+
+/-- **Existence for all time in a compact component of a fibre.** Let `v` be a `C¹` field on a
+boundaryless Hausdorff Banach manifold. Suppose `y` belongs to a compact connected component of
+a fibre of `G` and `G` is constant along the maximal trajectory through `y`. Then this trajectory
+is defined at every time and stays in that component. The target of `G` can be any type. -/
+theorem _root_.ContMDiff.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact
+    {v : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent 1 (fun z ↦ (⟨z, v z⟩ : TangentBundle I M)))
+    {Y : Type*} {G : M → Y} {x y : M} (hK : IsCompact (connectedComponentIn (G ⁻¹' {G x}) x))
+    (hy : y ∈ connectedComponentIn (G ⁻¹' {G x}) x)
+    (hGv : ∀ s ∈ maximalIntegralCurveInterval v y, G (maximalIntegralCurve v y s) = G y)
+    (t : ℝ) :
+    (t, y) ∈ flowDomain v ∧ flowOf v t y ∈ connectedComponentIn (G ⁻¹' {G x}) x := by
+  have hstay : MapsTo (maximalIntegralCurve v y) (maximalIntegralCurveInterval v y)
+      (connectedComponentIn (G ⁻¹' {G x}) x) := by
+    rw [← connectedComponentIn_preimage_singleton_eq hy, mapsTo_iff_image_subset]
+    exact (isPreconnected_maximalIntegralCurveInterval.image _
+      (isMIntegralCurveOn_maximalIntegralCurve hv).continuousOn).subset_connectedComponentIn
+        ⟨0, zero_mem_maximalIntegralCurveInterval hv.contMDiffAt, maximalIntegralCurve_zero⟩
+        (mapsTo_iff_image_subset.mp hGv)
+  have ht : t ∈ maximalIntegralCurveInterval v y :=
+    maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo hv hK hstay ▸ mem_univ t
+  rw [mem_flowDomain, flowOf_apply]
+  exact ⟨ht, hstay ht⟩
 
 /-- **A `C¹` vector field with an invariant map with compact fibres is complete.** If a map `G`
 whose fibre through each point is compact is constant along every maximal integral curve of `v`,
