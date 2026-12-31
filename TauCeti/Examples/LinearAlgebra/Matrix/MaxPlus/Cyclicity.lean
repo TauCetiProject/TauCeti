@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.LinearAlgebra.Matrix.MaxPlus.KleenePlus
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Periodicity
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Ring.Periodic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.Matrix.Irreducible.CyclicClasses
 import Mathlib.Tactic.FinCases
@@ -482,8 +483,7 @@ theorem criticalCyclicity_loopBesideSwap {a : ℝ} (ha : a ≤ 0) :
       (isCriticalNode_iff.mpr ⟨2, harc (by decide) (by decide) (by decide)⟩)
 
 /-- If `a ≠ 0`, the powers of `loopBesideSwap a` are not eventually periodic: for no period
-`p ≠ 0` and no shift `c` is `A ^ (k + p) = c + A ^ k` for all large `k`. The entry `(1, 1)` forces
-`p` to be even and `c = 0`, and then the entry `(0, 0)` forces `p * a = 0`. -/
+`p ≠ 0` and no shift `c` is `A ^ (k + p) = c + A ^ k` for all large `k`. -/
 theorem not_eventually_mpPow_loopBesideSwap_add {a : ℝ} (ha : a ≠ 0) {p : ℕ} (hp : p ≠ 0)
     (c : ℝ) : ¬∀ᶠ k in atTop, mpPow (loopBesideSwap a) (k + p) =
       (mpPow (loopBesideSwap a) k).map (· + (c : WithBot ℝ)) := by
@@ -494,6 +494,8 @@ theorem not_eventually_mpPow_loopBesideSwap_add {a : ℝ} (ha : a ≠ 0) {p : �
   have h11 := congrFun₂ hk 1 1
   rw [map_apply, mpPow_loopBesideSwap_apply_zero_zero, mpPow_loopBesideSwap_apply_zero_zero] at h00
   rw [map_apply, mpPow_loopBesideSwap_apply_one_one, mpPow_loopBesideSwap_apply_one_one] at h11
+  -- The entry `(1, 1)` forces `p` to be even and `c = 0`, and then the entry `(0, 0)` forces
+  -- `p * a = 0`.
   by_cases hpe : Even p
   · have hc : c = 0 := by
       simpa [hpe, Nat.even_add, ← WithBot.coe_zero, ← WithBot.coe_add, eq_comm] using h11
@@ -539,10 +541,9 @@ theorem exists_eventually_mpPow_loopBesideSwap_zero_add_iff (p : ℕ) :
   refine ⟨fun ⟨μ, h⟩ ↦ criticalCyclicity_loopBesideSwap le_rfl ▸ criticalCyclicity_dvd h, ?_⟩
   rintro ⟨m, rfl⟩
   refine ⟨0, Eventually.of_forall fun k ↦ ?_⟩
+  have h2 : Function.Periodic (mpPow (loopBesideSwap 0)) 2 := mpPow_loopBesideSwap_zero_add_two
   have hperiod : mpPow (loopBesideSwap 0) (k + 2 * m) = mpPow (loopBesideSwap 0) k := by
-    induction m with
-    | zero => rfl
-    | succ m ih => rw [Nat.mul_succ, ← add_assoc, mpPow_loopBesideSwap_zero_add_two, ih]
+    simpa [mul_comm] using h2.nat_mul m k
   ext
   simp [hperiod]
 
@@ -566,21 +567,13 @@ theorem mpPow_singleArc_apply {k : ℕ} (hk : 2 ≤ k) (i j : Fin 2) : mpPow sin
     fin_cases i <;> fin_cases j <;> simp [mpMul_apply, singleArc_def, Finset.univ_fin2]
   | succ k _ ih => simp [mpPow_succ, mpMul_apply, ih]
 
-/-- `singleArc` has no cycle means: a closed walk of finite weight would use only the arc
-`0 → 1`, which cannot be followed by another arc of finite weight. -/
+/-- `singleArc` has no cycle means: it has no closed walk of finite weight. -/
 theorem cycleMeans_singleArc : singleArc.cycleMeans = ∅ := by
-  refine Set.eq_empty_iff_forall_notMem.mpr fun μ hμ ↦ ?_
-  obtain ⟨k, c, hc⟩ := (mem_cycleMeans_iff _ μ).mp hμ
-  have hfin := (cycleWeight_ne_bot_iff _ c).mp (hc ▸ WithBot.coe_ne_bot)
-  have hstep (t : Fin (k + 1)) : c t = 0 ∧ c (t + 1) = 1 := by
-    have ht := hfin t
-    revert ht
-    generalize c t = u
-    generalize c (t + 1) = v
-    fin_cases u <;> fin_cases v <;> simp [singleArc_def]
-  have h1 := (hstep 0).2
-  rw [zero_add, (hstep 1).1] at h1
-  exact absurd h1 (by decide)
+  -- Every diagonal entry of every positive power of `singleArc` is `ε`.
+  rw [← Set.not_nonempty_iff_eq_empty, cycleMeans_nonempty_iff]
+  rintro ⟨_ | k, i, h⟩
+  · exact h (by fin_cases i <;> simp [mpPow_one, singleArc_def])
+  · exact h (mpPow_singleArc_apply (by omega) i i)
 
 /-- `singleArc` has no critical node, so its critical cyclicity is `1`. -/
 theorem criticalCyclicity_singleArc : singleArc.criticalCyclicity = 1 :=
