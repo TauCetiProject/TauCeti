@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.ScalarAction
@@ -22,7 +23,8 @@ and twisting a representation by a smooth character (`Representation.charTwist`)
 reflects smoothness.
 
 Over a commutative ring, `TauCeti.IsSmoothCharacter.smoothRep` bundles the character line
-as an object of the smooth category.
+as an object of the smooth category. The restriction of the line of `χ` along a homomorphism `φ` is
+the line of `χ ∘ φ` (`TauCeti.IsSmoothCharacter.resSmoothRepIso`).
 
 ## Main results
 
@@ -176,5 +178,32 @@ noncomputable abbrev IsSmoothCharacter.smoothRep (hχ : IsSmoothCharacter χ) : 
 /-- The action on the character line is the representation associated to the character. -/
 @[simp] theorem IsSmoothCharacter.smoothRep_obj_ρ (hχ : IsSmoothCharacter χ) :
     hχ.smoothRep.obj.ρ = ofLinearCharacter χ := rfl
+
+section Res
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [SeparatelyContinuousMul H]
+
+/-- **The restriction of a character line** `A(χ)` along `φ : H →ₜ* G` is the line `A(χ ∘ φ)`. The
+isomorphism is the identity of `A`. -/
+noncomputable def IsSmoothCharacter.resSmoothRepIso (hχ : IsSmoothCharacter χ) (φ : H →ₜ* G) :
+    (SmoothRep.resFunctor A φ).obj hχ.smoothRep ≅ (hχ.comp φ.continuous).smoothRep :=
+  SmoothRep.mkIso (LinearEquiv.refl A A) fun h ↦ LinearMap.ext fun x ↦
+    -- Both sides are the value at `x` of the action of `φ h`.
+    (LinearMap.congr_fun (SmoothRep.resFunctor_obj_obj_ρ_apply φ hχ.smoothRep h) x).trans <|
+      LinearMap.congr_fun (DFunLike.congr_fun (ofLinearCharacter_comp χ (φ : H →* G)) h) x
+
+/-- The isomorphism `resSmoothRepIso` is the identity of `A`. -/
+theorem IsSmoothCharacter.resSmoothRepIso_hom_hom_hom_apply (hχ : IsSmoothCharacter χ)
+    (φ : H →ₜ* G) (x : A) :
+    (hχ.resSmoothRepIso φ).hom.hom.hom x = x :=
+  (rfl)
+
+/-- The inverse of `resSmoothRepIso` is the identity of `A`. -/
+theorem IsSmoothCharacter.resSmoothRepIso_inv_hom_hom_apply (hχ : IsSmoothCharacter χ)
+    (φ : H →ₜ* G) (x : A) :
+    (hχ.resSmoothRepIso φ).inv.hom.hom x = x :=
+  (rfl)
+
+end Res
 
 end TauCeti
