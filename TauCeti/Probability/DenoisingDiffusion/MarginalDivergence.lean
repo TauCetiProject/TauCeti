@@ -21,8 +21,8 @@ and the cumulative signal level. For an initial law with finite second moment, t
 marginals converge in Kullback–Leibler divergence to the standard Gaussian as the cumulative
 signal tends to zero.
 
-The bound uses `TauCeti.klDiv_comp_le_lintegral` to bound the divergence of the mixture by the
-average of the divergences of its components, and
+The bound uses `MeasureTheory.Measure.klDiv_comp_le_lintegral` to bound the divergence of the
+mixture by the average of the divergences of its components, and
 `TauCeti.klDiv_multivariateGaussian_smul_one` to evaluate them.
 
 ## References
@@ -63,8 +63,8 @@ theorem klDiv_noiseKernel_comp_le (μ : Measure (EuclideanSpace ℝ ι)) [IsProb
     (hint : Integrable (fun x ↦ ‖x‖ ^ 2) μ) :
     klDiv (noiseKernel a ∘ₘ μ) (stdGaussian (EuclideanSpace ℝ ι)) ≤
       ENNReal.ofReal ((a * M - Fintype.card ι * a - Fintype.card ι * Real.log (1 - a)) / 2) := by
-  have hdata := klDiv_comp_le_lintegral (κ := noiseKernel a) (μ := μ)
-    (stdGaussian (EuclideanSpace ℝ ι))
+  have hdata := (stdGaussian (EuclideanSpace ℝ ι)).klDiv_comp_le_lintegral
+    (κ := noiseKernel a) (μ := μ)
   simp only [klDiv_noiseKernel_stdGaussian ha₀ ha₁] at hdata
   refine hdata.trans ?_
   set d := (Fintype.card ι : ℝ)

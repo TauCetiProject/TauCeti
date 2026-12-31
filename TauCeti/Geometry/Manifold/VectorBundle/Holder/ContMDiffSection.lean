@@ -32,9 +32,9 @@ derivatives in its charts.
 
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_contMDiff`: for `k + 1 ≤ n` and `α ≤ 1`, a
   `Cⁿ` section has `C^{k,α}` readings.
-* `TauCeti.FiniteBundleAtlas.MemHolderSection.contMDiff`: conversely, a section with `C^{k,α}`
-  readings is `C^k`. So a section is smooth exactly when it has `C^{k,α}` readings for every `k`
-  (`TauCeti.FiniteBundleAtlas.contMDiff_infty_iff_forall_memHolderSection`).
+* `TauCeti.FiniteBundleAtlas.contMDiff_infty_iff_forall_memHolderSection`: a section is smooth
+  exactly when it has `C^{k,α}` readings for every `k`, since a section with `C^{k,α}` readings is
+  `C^k` (`TauCeti.FiniteBundleAtlas.MemHolderSection.contMDiff`).
 * `TauCeti.HolderSection.ofContMDiffSection`: the linear map from `Cⁿ` sections of `V` to
   `C^{k,α}(V)`, with `TauCeti.HolderSection.toSection_ofContMDiffSection` and
   `TauCeti.HolderSection.ofContMDiffSection_injective`.
@@ -77,17 +77,6 @@ theorem FiniteBundleAtlas.memHolderSection_of_contMDiff (hkn : k + 1 ≤ n) (hα
       (A.isCompact_chart_image_closure_dom i) (A.chart_image_closure_dom_subset i)
       (A.image_subset_chart_image_closure_dom i) hα
   exact_mod_cast A.contDiffOn_coord (hs.of_le hkn') i
-
-variable {A} in
-omit [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] in
-/-- **`C^{k,α}` sections are `C^k`.** A section of a `C^k` vector bundle over a `C^k` manifold whose
-readings in the charts of a finite bundle atlas are `C^{k,α}` is a `C^k` section. -/
-theorem FiniteBundleAtlas.MemHolderSection.contMDiff [IsManifold 𝓘(ℝ, E) k M]
-    [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] {s : ∀ x, V x} (hs : A.MemHolderSection k α s) :
-    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
-  choose g hg using A.memHolderSection_iff.1 hs
-  exact FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord (A := A) fun i ↦
-    (g i).contDiffOn fun y ↦ (hg i y).symm
 
 omit [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] in
 /-- **Smoothness on the Hölder scale.** For `α ≤ 1`, a section of a smooth vector bundle is smooth

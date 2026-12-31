@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.Height
 
+import Mathlib.Topology.AlexandrovDiscrete
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 import TauCeti.RingTheory.Spectrum.Prime.ValuationRing
 
 /-!
@@ -23,6 +26,19 @@ gives the forward implication. If a height-one prime is comparable with every pr
 `TauCeti.PrimeSpectrum.basicOpen_eq_singleton_bot_of_height_eq_one` shows that the principal
 open of each of its nonzero elements is the singleton generic point.
 
+The generic point of a domain with finitely many prime ideals, such as a local domain of dimension
+at most one, is open (`TauCeti.PrimeSpectrum.isOpen_singleton_bot_of_finite_primeSpectrum`).
+
+The generic point of a nonfield domain is not closed
+(`TauCeti.PrimeSpectrum.not_isClosed_singleton_bot`).
+
+A field containing a domain is not free over it at any prime other than the generic point
+(`Module.freeLocus_subset_singleton_bot`). By generic freeness, the generic point of a domain which
+embeds in a field of finite type over it is therefore open
+(`TauCeti.PrimeSpectrum.isOpen_singleton_bot_of_finiteType`). So a homomorphism
+of finite type from a ring `R` to a field gives a locally closed point of `Spec R`
+(`RingHom.FiniteType.isLocallyClosed_singleton_comap`).
+
 ## References
 
 * Peter Scholze, *Étale cohomology of diamonds*, §2, for the context of pro-constructible subsets.
@@ -37,6 +53,11 @@ open PrimeSpectrum
 namespace TauCeti.PrimeSpectrum
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- The generic point of the spectrum of a domain which is not a field is not closed. -/
+theorem not_isClosed_singleton_bot (hR : ¬ IsField R) :
+    ¬ IsClosed ({⊥} : Set (PrimeSpectrum R)) := fun h ↦
+  Ring.ne_bot_of_isMaximal_of_not_isField ((isClosed_singleton_iff_isMaximal _).1 h) hR asIdeal_bot
 
 /-- Openness of the generic point in a nonfield domain implies the existence of
 a height-one prime, without any comparability hypothesis. -/
@@ -107,5 +128,50 @@ example [ValuationRing R] (hR : ¬ IsField R) :
 example (hR : IsField R) : IsOpen ({⊥} : Set (PrimeSpectrum R)) := by
   have := subsingleton_iff_isField_of_isReduced.mpr hR
   exact isOpen_discrete _
+
+/-- The generic point of the spectrum of a domain with finitely many prime ideals is open. This
+applies to local domains of dimension at most one, by `PrimeSpectrum.finite_of_krullDimLE_one`. -/
+theorem isOpen_singleton_bot_of_finite_primeSpectrum (R : Type*) [CommRing R] [IsDomain R]
+    [Finite (PrimeSpectrum R)] : IsOpen ({⊥} : Set (PrimeSpectrum R)) := by
+  -- A subset of a finite space is open when it is stable under generization.
+  refine isOpen_iff_forall_specializes.2 ?_
+  rintro p _ h rfl
+  exact le_bot_iff.1 ((le_iff_specializes p ⊥).2 h)
+
+/-- If a domain `A` embeds in a field `K` which is of finite type as an `A`-algebra, then the
+generic point of `Spec A` is open. -/
+theorem isOpen_singleton_bot_of_finiteType (A K : Type*) [CommRing A] [IsDomain A] [Field K]
+    [Algebra A K] [FaithfulSMul A K] [Algebra.FiniteType A K] :
+    IsOpen ({⊥} : Set (PrimeSpectrum A)) := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ rfl
+  exact Filter.mem_of_superset (Module.freeLocus_mem_nhds_bot (B := K) K)
+    (Module.freeLocus_subset_singleton_bot A K)
+
+/-- The point of `Spec R` given by a homomorphism of finite type from `R` to a field is locally
+closed: it is the generic point of a closed subset in which it is open. -/
+theorem _root_.RingHom.FiniteType.isLocallyClosed_singleton_comap {R K : Type*} [CommRing R]
+    [Field K] {f : R →+* K} (hf : f.FiniteType) (x : PrimeSpectrum K) :
+    IsLocallyClosed {PrimeSpectrum.comap f x} := by
+  let I := RingHom.ker f
+  let g : R ⧸ I →+* K := RingHom.kerLift f
+  have hgf : g.comp (Ideal.Quotient.mk I) = f := RingHom.ext (RingHom.kerLift_mk f)
+  have hg : Function.Injective g := RingHom.kerLift_injective f
+  algebraize [g]
+  have : I.IsPrime := RingHom.ker_isPrime f
+  have : FaithfulSMul (R ⧸ I) K :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 hg
+  have : Algebra.FiniteType (R ⧸ I) K :=
+    RingHom.FiniteType.of_comp_finiteType (f := Ideal.Quotient.mk I) (g := g) (by rwa [hgf])
+  have hI := PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ (Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective
+  have h := (isOpen_singleton_bot_of_finiteType (R ⧸ I) K).isLocallyClosed.image hI.isInducing
+    hI.isClosed_range.isLocallyClosed
+  have hx : PrimeSpectrum.comap f x = PrimeSpectrum.comap (Ideal.Quotient.mk I) ⊥ := by
+    have hgx : PrimeSpectrum.comap g x = ⊥ := PrimeSpectrum.ext <| by
+      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime x.asIdeal, ← RingHom.ker_eq_comap_bot,
+        (RingHom.injective_iff_ker_eq_bot g).1 hg, PrimeSpectrum.asIdeal_bot]
+    rw [← hgx, ← PrimeSpectrum.comap_comp_apply, hgf]
+  rwa [Set.image_singleton, ← hx] at h
 
 end TauCeti.PrimeSpectrum

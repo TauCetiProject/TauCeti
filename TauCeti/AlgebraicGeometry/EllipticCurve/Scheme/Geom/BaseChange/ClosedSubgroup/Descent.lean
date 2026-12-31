@@ -71,7 +71,7 @@ theorem exists_grpObj_isMonHom_comap_iff
           Over.mk (D.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) :=
   GroupScheme.exists_grpObj_isMonHom_comap_iff (G := Over.mk E.structureMap)
     (G' := Over.mk E'.structureMap) hf hg
-    (by simpa only [mul_left, Over.mk_hom] using addition_comp_of_isPullback hg h0) D
+    (addition_comp_of_isPullback hg h0) D
 
 include hg h0 in
 /-- **Subgroup schemes descend along flat surjective morphisms.** Let `g : E' ⟶ E` be a morphism
