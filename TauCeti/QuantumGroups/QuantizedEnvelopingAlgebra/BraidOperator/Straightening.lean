@@ -79,9 +79,8 @@ theorem quantumDividedPower_rootVectorE_mul_quantumDividedPower_rootVectorE_of_s
       ((q ^ D.symmetrizer ω[k]) ^ D.cartan ω[k] ω[l]) ^ (m * n) •
         (quantumDividedPower v (rootVectorE hgen ω k) n *
           quantumDividedPower u (rootVectorE hgen ω l) m) := by
-  rw [mul_quantumDividedPower_of_mul_eq_smul_mul v
-    (quantumDividedPower_mul_of_mul_eq_smul_mul u
-      (rootVectorE_mul_rootVectorE_of_succ hgen hkl hne) m), pow_mul]
+  exact quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul u v
+    (rootVectorE_mul_rootVectorE_of_succ hgen hkl hne) m n
 
 /-- Straightening divided powers of adjacent negative root vectors. The parameters of
 the two divided powers may be chosen independently. -/
@@ -92,9 +91,8 @@ theorem quantumDividedPower_rootVectorF_mul_quantumDividedPower_rootVectorF_of_s
       ((q ^ D.symmetrizer ω[k]) ^ D.cartan ω[k] ω[l]) ^ (m * n) •
         (quantumDividedPower v (rootVectorF hgen ω k) n *
           quantumDividedPower u (rootVectorF hgen ω l) m) := by
-  rw [mul_quantumDividedPower_of_mul_eq_smul_mul v
-    (quantumDividedPower_mul_of_mul_eq_smul_mul u
-      (rootVectorF_mul_rootVectorF_of_succ hgen hkl hne) m), pow_mul]
+  exact quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul u v
+    (rootVectorF_mul_rootVectorF_of_succ hgen hkl hne) m n
 
 section TypeATwo
 
@@ -104,7 +102,7 @@ variable (hkl : l.val = k.val + 1) (hlr : r.val = l.val + 1) (hr : ω[r] = ω[k]
 include hkl hlr hr hij hji
 
 /-- The outer positive root vectors of an `i j i` block of type `A₂` straighten with
-correction term `-qᵢ E_{β_l}`. -/
+correction term `-qᵢ E_{β_{l+1}}`. -/
 theorem rootVectorE_mul_rootVectorE_of_typeATwo :
     rootVectorE hgen ω r * rootVectorE hgen ω k =
       q ^ D.symmetrizer ω[k] • (rootVectorE hgen ω k * rootVectorE hgen ω r) +
@@ -118,7 +116,7 @@ theorem rootVectorE_mul_rootVectorE_of_typeATwo :
     neg_smul, smul_sub, smul_inv_smul₀ (hgen _).ne_zero, ← sub_eq_add_neg, sub_sub_cancel]
 
 /-- The outer negative root vectors of an `i j i` block of type `A₂` straighten with
-correction term `F_{β_l}`. -/
+correction term `F_{β_{l+1}}`. -/
 theorem rootVectorF_mul_rootVectorF_of_typeATwo :
     rootVectorF hgen ω r * rootVectorF hgen ω k =
       q ^ D.symmetrizer ω[k] • (rootVectorF hgen ω k * rootVectorF hgen ω r) +
