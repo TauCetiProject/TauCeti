@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable

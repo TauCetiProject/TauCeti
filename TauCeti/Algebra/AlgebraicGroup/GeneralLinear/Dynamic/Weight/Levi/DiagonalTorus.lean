@@ -95,6 +95,16 @@ theorem weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient :
       (diagonalTorusCoordinateMap (R := R) (N := N)).hom := by
   rw [← CommHopfAlgCat.hom_comp, weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap]
 
+/-- Restricting a function from `GL_N` to the weight Levi and then to the diagonal torus is
+restricting it to the diagonal torus. -/
+@[simp]
+theorem weightLeviDiagonalCoordinateMap_hom_quotientMk (x : coordinateHopfAlgebra R N) :
+    (weightLeviDiagonalCoordinateMap R w).hom
+        (Ideal.Quotient.mk (weightLeviDefiningHopfIdeal R w).toIdeal x) =
+      (diagonalTorusCoordinateMap (R := R) (N := N)).hom x := by
+  rw [← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, BialgHom.comp_apply,
+    CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
+
 /-- **The diagonal torus is a closed subgroup of every weight Levi.** -/
 theorem weightLeviDiagonalCoordinateMap_surjective :
     Function.Surjective (weightLeviDiagonalCoordinateMap R w).hom := by

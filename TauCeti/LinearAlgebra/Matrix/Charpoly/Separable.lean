@@ -152,19 +152,19 @@ theorem injective_of_separable_of_mul_eq_mul_diagonal {R : Type*} [CommRing R] [
 
 /-- An eigenvector of a block-diagonal matrix, taken from a diagonalization with distinct
 eigenvalues, is supported in one block. -/
-theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {F κ : Type*} [Field F]
-    {M : Matrix ι ι F} {b : ι → κ} (hb : ∀ i j, b i ≠ b j → M i j = 0) {P : GL ι F} {d : ι → F}
+theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {R κ : Type*} [CommRing R] [IsDomain R]
+    {M : Matrix ι ι R} {b : ι → κ} (hb : ∀ i j, b i ≠ b j → M i j = 0) {P : GL ι R} {d : ι → R}
     (hd : Function.Injective d) (hP : M * P = P * diagonal d) {i k j : ι} (hi : P i j ≠ 0)
     (hk : P k j ≠ 0) : b i = b k := by
   classical
   -- `E` is the projection onto the block of `i`; it commutes with `M`.
-  let E : Matrix ι ι F := diagonal fun l ↦ if b l = b i then 1 else 0
+  let E : Matrix ι ι R := diagonal fun l ↦ if b l = b i then 1 else 0
   have hE : Commute E M := TauCeti.commute_diagonal_of_apply_eq_zero fun l m h ↦
     hb l m fun h' ↦ h (by rw [h'])
-  let H : Matrix ι ι F := (↑P⁻¹ : Matrix ι ι F) * E * P
+  let H : Matrix ι ι R := (↑P⁻¹ : Matrix ι ι R) * E * P
   have hPH : E * P = P * H := by simp [H, ← mul_assoc]
   have hH : H.IsDiag := TauCeti.isDiag_of_commute_diagonal hd <| by
-    have hD : diagonal d = (↑P⁻¹ : Matrix ι ι F) * M * P := by
+    have hD : diagonal d = (↑P⁻¹ : Matrix ι ι R) * M * P := by
       rw [mul_assoc, hP, ← mul_assoc, Units.inv_mul, one_mul]
     rw [hD, Commute, SemiconjBy]
     simp only [H, mul_assoc, Units.mul_inv_cancel_left]

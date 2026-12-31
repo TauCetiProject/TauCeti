@@ -61,20 +61,23 @@ theorem mem_adjoin_of_forall_domCongr_characterRelabel_eq (f : sigma → κ)
     (f := f) (x := φ.symm p) fun e he ↦ φ.injective <| by
       rw [toMultiplicativeAlgEquiv_laurentRenameEquiv, AlgEquiv.apply_symm_apply, hp e he]
   -- Transport the generators of the Laurent polynomials to the group algebra.
-  suffices h : Algebra.adjoin R _ ≤ (Algebra.adjoin R _).comap φ.toAlgHom by
-    simpa using h hx
-  refine Algebra.adjoin_le (Set.insert_subset ?_ ?_)
+  rw [← φ.apply_symm_apply p]
+  refine (Algebra.adjoin_le (Set.insert_subset ?_ ?_) :
+    Algebra.adjoin R _ ≤ (Algebra.adjoin R _).comap φ.toAlgHom) hx
   · -- The inverse of the product of the variables is a monomial.
     refine Algebra.subset_adjoin (Set.mem_insert_iff.2 (Or.inl ?_))
     have h := congrArg φ (IsLocalization.Away.mul_invSelf (S := LaurentRing R sigma)
       (∏ i, MvPolynomial.X i : MvPolynomial sigma R))
-    rw [map_mul, map_one, toMultiplicativeAlgEquiv_algebraMap] at h
+    rw [map_mul, map_one, LaurentRing.algebraMap_eq_toLaurent,
+      toMultiplicativeAlgEquiv_toLaurent] at h
     refine inv_unique h ?_
     simp only [map_prod, MvPolynomial.aeval_X, ← MonoidAlgebra.of_apply]
-    rw [← map_prod, ← map_mul, ← ofAdd_sum, mul_inv_cancel, map_one]
+    rw [← map_prod, ← map_mul, ← ofAdd_sum, ← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one]
   · rintro _ ⟨⟨k, j⟩, rfl⟩
+    dsimp only
     rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgEquiv.toAlgHom_apply,
-      toMultiplicativeAlgEquiv_algebraMap, MvPolynomial.aeval_rename]
+      LaurentRing.algebraMap_eq_toLaurent,
+      toMultiplicativeAlgEquiv_toLaurent, MvPolynomial.aeval_rename]
     obtain hj | hj := le_or_gt j (Fintype.card {i // f i = k})
     · rw [MvPolynomial.aeval_esymm_eq_coeff_prod_X_sub_C _ hj]
       refine mul_mem (pow_mem (neg_mem (one_mem _)) _) (Algebra.subset_adjoin

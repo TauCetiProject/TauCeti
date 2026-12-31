@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Chevalley
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
+import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
@@ -154,9 +155,9 @@ private theorem adjoin_le_map_classFunctions :
   · refine ⟨_, HopfAlgebra.map_mem_classFunctions (CommHopfAlgCat.mkQuotient
       (coordinateHopfAlgebra R N) (weightLeviDefiningHopfIdeal R w)).hom
       (ringInverse_det_genericMatrix_mem_classFunctions R N), ?_⟩
-    rw [← diagonalTorusCoordinateMap_ringInverse_det_genericMatrix,
-      ← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, BialgHom.comp_apply,
-      RingHom.coe_coe, BialgHom.coe_toAlgHom]
+    rw [RingHom.coe_coe, BialgHom.coe_toAlgHom, CommHopfAlgCat.mkQuotient_apply,
+      Ideal.Quotient.mkₐ_eq_mk, weightLeviDiagonalCoordinateMap_hom_quotientMk,
+      diagonalTorusCoordinateMap_ringInverse_det_genericMatrix]
   · exact ⟨_, coeff_charpoly_toSquareBlock_weightLeviGenericMatrix_mem_classFunctions w k n,
       weightLeviDiagonalCoordinateMap_coeff_charpoly_toSquareBlock_weightLeviGenericMatrix w k n⟩
 

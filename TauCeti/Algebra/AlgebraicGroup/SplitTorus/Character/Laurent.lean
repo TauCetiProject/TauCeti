@@ -20,7 +20,7 @@ coordinate characters, and permutations of the variables relabel the characters.
 
 ## Main declarations
 
-* `TauCeti.SplitTorus.toMultiplicativeAlgEquiv_algebraMap`: the image of a polynomial.
+* `TauCeti.SplitTorus.toMultiplicativeAlgEquiv_toLaurent`: the image of a polynomial.
 * `TauCeti.SplitTorus.toMultiplicativeAlgEquiv_laurentRenameEquiv`: the action of permutations.
 -/
 
@@ -28,22 +28,23 @@ public section
 
 namespace TauCeti.SplitTorus
 
-variable {sigma R : Type*} [CommRing R]
+variable {sigma R : Type*} [CommSemiring R]
 
 /-- In the coordinate ring of the split torus, the value of a polynomial in the variables `sigma` is
 its value at the coordinate characters. -/
-theorem toMultiplicativeAlgEquiv_algebraMap (p : MvPolynomial sigma R) :
+@[simp]
+theorem toMultiplicativeAlgEquiv_toLaurent (p : MvPolynomial sigma R) :
     AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)
-        (algebraMap (MvPolynomial sigma R) (LaurentRing R sigma) p) =
+        (MvPolynomial.toLaurent p) =
       MvPolynomial.aeval (fun i ↦ MonoidAlgebra.single
         (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) (1 : R)) p := by
-  rw [LaurentRing.algebraMap_eq_toLaurent]
   refine (AlgHom.congr_fun (LaurentRing.comp_toLaurent
     (AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)).toAlgHom) p).trans ?_
   simp [LaurentRing.X_def]
 
 /-- Permuting the variables of a Laurent polynomial is relabelling the characters of the split
 torus. -/
+@[simp]
 theorem toMultiplicativeAlgEquiv_laurentRenameEquiv [Fintype sigma] (e : Equiv.Perm sigma)
     (x : LaurentRing R sigma) :
     AddMonoidAlgebra.toMultiplicativeAlgEquiv R R (sigma →₀ ℤ)

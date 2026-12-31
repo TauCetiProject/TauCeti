@@ -53,6 +53,7 @@ theorem weightLeviGenericMatrix_def :
   rw [weightLeviGenericMatrix]
 
 /-- The entries of the generic matrix of a weight Levi between different blocks vanish. -/
+@[simp]
 theorem weightLeviGenericMatrix_apply_of_ne {i j : Fin N} (hij : w i ≠ w j) :
     weightLeviGenericMatrix R w i j = 0 := by
   rw [weightLeviGenericMatrix, Matrix.map_apply, genericMatrix_apply,
