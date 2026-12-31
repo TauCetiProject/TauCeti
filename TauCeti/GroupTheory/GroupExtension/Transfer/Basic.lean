@@ -38,9 +38,9 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 * `GroupExtension.InducesAction.transfer_inl`: on the kernel the transfer is the norm.
 * `GroupExtension.Section.transfer_section`: on a section the transfer is a product of values of
   the factor set.
-* `GroupExtension.transfer_apply_of_bijective`,
-  `GroupExtension.InducesAction.transfer_apply_eq_prod_smul`: the transfer after a morphism of
-  extensions that is the identity on the kernel.
+* `GroupExtension.InducesAction.transfer_apply_eq_prod_smul`: the transfer after a morphism of
+  extensions, and `GroupExtension.transfer_apply_of_bijective`: its invariance under a morphism that
+  is the identity on the kernel and bijective on the quotients.
 * `GroupExtension.InducesAction.transfer_eq_prod_smul_of_pow_eq`: the transfer of an element whose
   power by the order of its image in `G` is known.
 * `GroupExtension.InducesAction.smul_transfer`: the values of the transfer are fixed by `G`.
@@ -199,16 +199,16 @@ theorem InducesAction.transfer_inl [Fintype G] (hS : S.InducesAction) (m : M) :
   S.surjInvRightHom.transfer_eq_prod fun g ↦ by
     rw [S.surjInvRightHom.inl_smul hS, S.rightHom_inl, mul_one, inv_mul_cancel_right]
 
-/-- **The transfer on a subgroup of the quotient.** Let `ρ` be a morphism of extensions that is the
-identity on the kernel `M` and lies over `p : G₁ →* G`. If `f i ∈ G` are representatives of the
+/-- **The transfer on a subgroup of the quotient.** Let `ρ` be a morphism of extensions that is
+`l : M₁ →* M` on the kernels and lies over `p : G₁ →* G`. If `f i ∈ G` are representatives of the
 cosets of the image of `p`, in the sense that `(i, g) ↦ f i * p g` is a bijection onto `G`, then the
-transfer of `ρ e` is the product of the elements `f i • transfer e`. -/
-theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E₁] [Group G₁]
-    {S₁ : GroupExtension M E₁ G₁} [Finite G] [Finite G₁] (hS : S.InducesAction) {p : G₁ →* G}
-    {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
+transfer of `ρ e` is the product of the elements `f i • l (transfer e)`. -/
+theorem InducesAction.transfer_apply_eq_prod_smul {M₁ E₁ G₁ : Type*} [CommGroup M₁] [Group E₁]
+    [Group G₁] {S₁ : GroupExtension M₁ E₁ G₁} [Finite G] [Finite G₁] (hS : S.InducesAction)
+    {p : G₁ →* G} {l : M₁ →* M} {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl.comp l)
     (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) {ι : Type*} [Fintype ι] {f : ι → G}
     (hf : Function.Bijective fun x : ι × G₁ ↦ f x.1 * p x.2) (e : E₁) :
-    S.transfer (ρ e) = ∏ i, f i • S₁.transfer e := by
+    S.transfer (ρ e) = ∏ i, f i • l (S₁.transfer e) := by
   have := Fintype.ofFinite G₁
   let σ := S₁.surjInvRightHom
   let τ := S.surjInvRightHom
@@ -216,11 +216,12 @@ theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E�
     (e := σ g * e) (e' := σ (g * S₁.rightHom e)) (by simp)
   have hσ := σ.rightHom_map_section ρ p hright
   rw [σ.transfer_eq_prod hm]
-  simp only [Finset.smul_prod', ← Fintype.prod_prod_type']
+  simp only [map_prod, Finset.smul_prod', ← Fintype.prod_prod_type']
   refine transfer_eq_prod_of_bijective (fun x : ι × G₁ ↦ τ (f x.1) * ρ (σ x.2))
     (by simpa only [map_mul, τ.rightHom_section, hσ] using hf)
     (fun x ↦ (x.1, x.2 * S₁.rightHom e)) fun x ↦ ?_
-  rw [mul_assoc, ← map_mul, hm, map_mul, τ.inl_smul hS, ← MonoidHom.comp_apply ρ, hinl]
+  rw [mul_assoc, ← map_mul, hm, map_mul, τ.inl_smul hS, ← MonoidHom.comp_apply ρ, hinl,
+    MonoidHom.comp_apply]
   group
 
 omit [MulDistribMulAction G M] in
@@ -236,8 +237,8 @@ theorem transfer_apply_of_bijective {E₁ G₁ : Type*} [Group E₁] [Group G₁
   have hf : Function.Bijective fun x : Unit × G₁ ↦ (1 : G) * p x.2 := by
     simp only [one_mul]
     exact hp.comp (Equiv.punitProd G₁).bijective
-  rw [S.inducesAction_conjugationAction.transfer_apply_eq_prod_smul hinl hright (f := fun _ ↦ 1) hf,
-    Fintype.prod_unique, one_smul]
+  rw [S.inducesAction_conjugationAction.transfer_apply_eq_prod_smul (l := .id M) hinl hright
+    (f := fun _ ↦ 1) hf, Fintype.prod_unique, one_smul, MonoidHom.id_apply]
 
 /-- **The transfer of an element computed over the cosets of its image.** Let `g` be the image of
 `e` in `G` and let `e ^ orderOf g = a ∈ M`. If the `t i` represent the left cosets of the cyclic

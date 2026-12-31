@@ -31,6 +31,10 @@ the idele with that component at `w` and `1` elsewhere. It is unique up to conju
 because `H¹(Gal(L_w/K_v), C_L) = 0`. The square on the right commutes as soon as the left one does.
 This file constructs one such homomorphism.
 
+The composite with `W_{K_v} → W_{L_w/K_v}` is studied in
+`TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative`, and the passage to the
+limit over `L` in `TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute`.
+
 The place `v` is finite, and the maps are homomorphisms of abstract groups: no topology on the
 relative Weil groups is used.
 
@@ -205,18 +209,12 @@ decomposition group of `w`. -/
 theorem map_rightHom_range_relativeLocalWeilMap :
     (relativeLocalWeilMap K L v w).range.map (relativeGlobalWeilExtension K L).rightHom =
       MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal := by
-  ext σ
-  refine ⟨?_, fun hσ ↦ ?_⟩
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-    obtain ⟨g, hg⟩ := (HeightOneSpectrum.decompositionEquiv v w).surjective
-      ((relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).rightHom x)
-    rw [rightHom_relativeLocalWeilMap, ← hg, HeightOneSpectrum.coe_decompositionEquiv,
-      HeightOneSpectrum.restrictNormalHom_restrictScalarsHom_decompositionHom]
-    exact g.property
-  · obtain ⟨x, hx⟩ := (relativeLocalWeilExtension (v.adicCompletion K)
-      (w.adicCompletion L)).rightHom_surjective (HeightOneSpectrum.decompositionHom v w ⟨σ, hσ⟩)
-    refine ⟨_, ⟨x, rfl⟩, ?_⟩
-    rw [rightHom_relativeLocalWeilMap, hx,
-      HeightOneSpectrum.restrictNormalHom_restrictScalarsHom_decompositionHom]
+  have h : (relativeGlobalWeilExtension K L).rightHom.comp (relativeLocalWeilMap K L v w) =
+      ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)).comp
+        (relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).rightHom :=
+    MonoidHom.ext (rightHom_relativeLocalWeilMap K L v w)
+  rw [MonoidHom.map_range, h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.2 (GroupExtension.rightHom_surjective _), ← MonoidHom.range_eq_map,
+    HeightOneSpectrum.range_restrictNormalHom_comp_restrictScalarsHom]
 
 end TauCeti.ClassFieldTheory
