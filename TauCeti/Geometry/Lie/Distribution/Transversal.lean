@@ -205,7 +205,7 @@ private theorem list_prod_ofLieAlgebra_mul_haarDensity_apply_pow_mul (X : κ →
     refine integral_congr_ae (.of_forall fun k ↦ ?_)
     simp only [ContMDiffMap.comp_apply, R_apply, one_mul]
     ring
-  · simp [list_prod_ofLieAlgebra_apply_pow_mul_of_lt X hF1 (hl.lt_of_ne hN)]
+  · simp [list_prod_ofLieAlgebra_apply_pow_mul_eq_zero_of_lt X hF1 (hl.lt_of_ne hN)]
 
 /-- **Transversal derivatives of densities are independent.** Let `X₁, …, Xₙ` be elements of the Lie
 algebra of `G` such that no nontrivial real combination `Y` of them satisfies `exp (t Y) ∈ K` for

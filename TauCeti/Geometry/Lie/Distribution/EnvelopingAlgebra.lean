@@ -45,7 +45,7 @@ left-invariant vector field of `X`, and conjugation by the point mass at `g` is 
   functions by right differentiation.
 * `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply`: the value of a convolution
   product `X₁ * ⋯ * Xₙ` is an iterated right derivative at the identity.
-* `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply_pow_mul_of_lt`,
+* `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply_pow_mul_eq_zero_of_lt`,
   `TauCeti.CompactlySupportedDistribution.list_prod_ofLieAlgebra_apply_pow_length_mul`: its leading
   order, on products `F ^ N * g` with `F 1 = 0`.
 * `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra_pbwMonomial`: a monomial in elements
@@ -165,7 +165,7 @@ private theorem list_prod_ofLieAlgebra_apply_eq_derivation {κ : Type*}
 
 /-- A convolution product of fewer than `N` derivatives at the identity vanishes on `F ^ N * g` if
 `F 1 = 0`. -/
-theorem list_prod_ofLieAlgebra_apply_pow_mul_of_lt {κ : Type*} (X : κ → GroupLieAlgebra I G)
+theorem list_prod_ofLieAlgebra_apply_pow_mul_eq_zero_of_lt {κ : Type*} (X : κ → GroupLieAlgebra I G)
     {l : List κ} {F : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hF : F 1 = 0) {N : ℕ} (hN : l.length < N)
     (g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     ((l.map fun i ↦ ofLieAlgebra (X i)).prod : CompactlySupportedDistribution I G) (F ^ N * g) =
