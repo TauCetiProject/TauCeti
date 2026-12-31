@@ -48,7 +48,8 @@ All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
   centered covariance form `ProbabilityTheory.covarianceBilin` of the law of `X`;
   `TauCeti.inner_centeredCovariance_id_eq_covarianceBilin` is the case of the identity on `H`.
-* `TauCeti.centeredCovariance_id_map`: the centered covariance operator of `X` is that of its law.
+* `MeasureTheory.Measure.centeredCovariance_id_map`: the centered covariance operator of `X` is
+  that of its law.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
@@ -111,7 +112,7 @@ theorem centeredCovariance_of_not_memLp {X : Ω → H}
     ((memLp_map_measure_iff aestronglyMeasurable_id (hm.sub_const _)).1 h)
 
 /-- The centered covariance operator of a random element `X` is that of its law. -/
-theorem centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
+theorem _root_.MeasureTheory.Measure.centeredCovariance_id_map {X : Ω → H} (hX : AEMeasurable X μ) :
     centeredCovariance (μ.map X) id = centeredCovariance μ X := by
   rw [centeredCovariance_def, centeredCovariance_def, integral_map hX aestronglyMeasurable_id,
     AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
