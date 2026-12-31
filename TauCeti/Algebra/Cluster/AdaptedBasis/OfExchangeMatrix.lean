@@ -16,8 +16,8 @@ import TauCeti.Logic.Equiv.Set
 /-!
 # The adapted basis of an extended exchange matrix
 
-An extended exchange matrix `B` along `row : K ↪ I`, with symmetrizer `s`, determines a skew
-lattice datum on `I → ℤ` for which the standard basis `(eᵢ)` is adapted. With
+Let `I` and `K` be finite. An extended exchange matrix `B` along `row : K ↪ I`, with symmetrizer
+`s`, determines a skew lattice datum on `I → ℤ` for which the standard basis `(eᵢ)` is adapted. With
 `L = lcm (s k : k ∈ K)`, the weights are `d (row k) = L / s k` at the mutable indices and `1` at
 the frozen ones, and the form is given by `{e (row k), eᵢ} = B i k / d i`, with
 `{eᵢ, eⱼ} = 0` for frozen `i` and `j`.
@@ -255,8 +255,8 @@ section Fintype
 
 variable [Finite I]
 
-/-- The least common multiple of the mutable weights of `fzToLattice` is the least common multiple
-of the symmetrizer divided by its greatest common divisor. -/
+/-- When `K` is nonempty, the least common multiple of the mutable weights of `fzToLattice` is the
+least common multiple of the symmetrizer divided by its greatest common divisor. -/
 theorem unfrozenWeightLcm_fzToLattice [Fintype K] [Nonempty K] :
     B.fzToLattice.unfrozenWeightLcm =
       B.symmetrizerLcm / Finset.univ.gcd fun k ↦ (B.symmetrizer k).natAbs := by
