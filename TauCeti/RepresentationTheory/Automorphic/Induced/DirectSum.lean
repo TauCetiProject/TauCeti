@@ -51,7 +51,8 @@ decomposition that the proofs use.
   from a sum is induced from a finite partial sum. This does not use `hind` and `hG`, and of `hW`
   only the stability under `D'`.
 * `TauCeti.adelicSmoothFunctions.induced_iSup`,
-  `TauCeti.adelicSmoothFunctions.induced_iSup_of_finite`: induction commutes with direct sums.
+  `TauCeti.adelicSmoothFunctions.induced_iSup_of_finite`: the module induced from the direct sum of
+  the `W i` is the sum of the modules induced from the `W i`.
 * `TauCeti.adelicSmoothFunctions.isSubquotientOf_ker_or_exists_induced`: constituents through a
   restriction map.
 
@@ -365,8 +366,8 @@ theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
   rw [← restr_eq, h]
   exact Submodule.mem_comap.1 (hle (hS c hc k))
 
-/-- **Induction commutes with finite direct sums**, in the form of an inclusion for a finite partial
-sum, under the hypotheses of `induced_iSup_of_finite`. -/
+/-- The module induced from a finite partial sum of the `W i` lies in the sum of the modules induced
+from the `W i`, under the hypotheses of `induced_iSup_of_finite`. -/
 private theorem induced_biSup_le (S : Finset ι) (hind : iSupIndep fun i ↦ (W i).toSubmodule)
     (hW : ∀ i, ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W i, rightTranslate I' P D' y w ∈ W i)
     (hG : ∀ g₀ : G, ∃ p : G → P, ContMDiffAt I I' ∞ p g₀ ∧
@@ -410,7 +411,7 @@ private theorem induced_biSup_le (S : Finset ι) (hind : iSupIndep fun i ↦ (W 
   rw [hf_eq, ← GKSubmodule.mem_toLieSubmodule]
   exact sum_mem fun i _ ↦ le_iSup (fun i ↦ induced κ φ ψ (W i).toSubmodule) i (hf' i)
 
-/-- **Induction commutes with direct sums.** Let `W i` be an independent family of spaces, each
+/-- **The module induced from a direct sum is the sum of the induced modules.** Let `W i` be an independent family of spaces, each
 stable under the Lie algebra of `P` and under right translation by the elements of `P × D'` whose
 archimedean component maps into the image of `K`. Assume the Iwasawa conditions:
 
@@ -420,7 +421,7 @@ archimedean component maps into the image of `K`. Assume the Iwasawa conditions:
 * the finite adelic points are the product of the image of `D'` and a compact set (`hD`).
 
 Then the module induced from the sum of the `W i` is the sum of the modules induced from the `W i`.
--/
+The statement does not include that the latter sum is direct. -/
 theorem induced_iSup [ContinuousConstSMul D D] (hind : iSupIndep fun i ↦ (W i).toSubmodule)
     (hW : ∀ i, ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W i, rightTranslate I' P D' y w ∈ W i)
     (hG : ∀ g₀ : G, ∃ p : G → P, ContMDiffAt I I' ∞ p g₀ ∧
@@ -435,9 +436,10 @@ theorem induced_iSup [ContinuousConstSMul D D] (hind : iSupIndep fun i ↦ (W i)
     simpa using hW i (1, d) ⟨1, by simp⟩ w hw) h𝔤 hC hD hf
   exact induced_biSup_le S hind hW hG h𝔤 hS
 
-/-- **Induction commutes with finite direct sums.** The hypotheses are those of `induced_iSup`
-(independence, stability of each `W i`, and the archimedean Iwasawa conditions `hG` and `h𝔤`), except
-that the condition `hD` on the finite adelic points is not needed for a finite family. -/
+/-- **The module induced from a finite direct sum is the sum of the induced modules.** The
+hypotheses are those of `induced_iSup` (independence, stability of each `W i`, and the archimedean
+Iwasawa conditions `hG` and `h𝔤`), except that the condition `hD` on the finite adelic points is not
+needed for a finite family. -/
 theorem induced_iSup_of_finite [Finite ι] (hind : iSupIndep fun i ↦ (W i).toSubmodule)
     (hW : ∀ i, ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W i, rightTranslate I' P D' y w ∈ W i)
     (hG : ∀ g₀ : G, ∃ p : G → P, ContMDiffAt I I' ∞ p g₀ ∧
