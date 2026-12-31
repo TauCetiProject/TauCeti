@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Stabilizer
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Points
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
 public import TauCeti.AlgebraicGeometry.Over
-public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Homogeneous varieties are quotients by stabilizers
@@ -213,15 +213,14 @@ theorem smul_representedQuotientProjection_one_eq
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
     (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
     (hx : Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI = toUnit _ ≫ x) :
-    (specSectionsMulEquiv R _).symm (Spec.mapMulEquiv g) •
+    WithConv.toGroupSection g •
       (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
         representedQuotientProjection H I eI) = x := by
   let u := toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)))
-  have : IsIso u := by
-    rw [toUnit_unique u (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit R))]
-    infer_instance
-  rw [← cancel_epi u, ModObj.comp_smul, toUnit_comp_specSectionsMulEquiv_symm, ← hx,
-    ← Category.assoc, ← Hom.one_def, ← map_one Spec.mapMulEquiv]
+  have : IsIso u := TauCeti.AlgebraicGeometry.isIso_toUnit_algSpec_self (S := R)
+  rw [← cancel_epi u, ModObj.comp_smul,
+    WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv, ← hx, ← Category.assoc,
+    ← Hom.one_def, ← map_one Spec.mapMulEquiv]
   simpa only [mul_one] using
     mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eI g 1
 
@@ -232,7 +231,7 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
     (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X) [IsClosedImmersion x.left]
     (hx : Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI = toUnit _ ≫ x) :
     SchemeAction.stabilizerHopfIdeal H x = I.conjugate g := by
-  let p := (specSectionsMulEquiv R _).symm (Spec.mapMulEquiv g)
+  let p := WithConv.toGroupSection g
   let x₀ := η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
     representedQuotientProjection H I eI
   have hpx : p • x₀ = x := smul_representedQuotientProjection_one_eq eI g x hx
@@ -240,7 +239,8 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
     have hx₀ : p⁻¹ • x = x₀ := by rw [← hpx, inv_smul_smul]
     rw [← hx₀]
     infer_instance
-  simpa only [hpx, p, toUnit_comp_specSectionsMulEquiv_symm, MulEquiv.symm_apply_apply, x₀,
+  simpa only [hpx, p, WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv,
+    MulEquiv.symm_apply_apply, x₀,
     stabilizerHopfIdeal_representedQuotientProjection_one] using
     SchemeAction.stabilizerHopfIdeal_smul H x₀ p
 

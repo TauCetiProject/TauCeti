@@ -120,6 +120,15 @@ theorem toUnit_comp_toGroupSection (g : WithConv (H →ₐ[R] R)) :
   rw [toGroupSection_eq_ofConv_toSection]
   exact g.ofConv.toUnit_comp_toSection
 
+/-- Evaluation of a section as a multiplicative spectrum point. Use this form for
+`Spec.mapMulEquiv` calculations. The simp rule `toUnit_comp_toGroupSection` targets `algSpec`. -/
+@[reassoc]
+theorem toUnit_comp_toGroupSection_eq_mapMulEquiv (g : WithConv (H →ₐ[R] R)) :
+    CartesianMonoidalCategory.toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R))) ≫
+      g.toGroupSection = Spec.mapMulEquiv g := by
+  rw [toGroupSection, groupSectionMulEquiv, MulEquiv.trans_apply,
+    toUnit_comp_specSectionsMulEquiv_symm]
+
 /-- The section map respects convolution. -/
 @[simp]
 theorem toGroupSection_mul (g h : WithConv (H →ₐ[R] R)) :
