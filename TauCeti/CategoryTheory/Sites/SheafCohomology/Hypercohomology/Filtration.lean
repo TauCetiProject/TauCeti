@@ -70,79 +70,23 @@ namespace RingHom
 
 open TauCeti.CategoryTheory
 
-variable {A : Type*} [Category* A] [Abelian A] [HasDerivedCategory.{w} A]
-  {R : Type*} [Semiring R] {K L : CochainComplex A ℤ}
-  (ρ : R →+* End K) (Z : DerivedCategory A) (n : ℤ)
-
-/-- The brutal-truncation filtration on shifted derived morphisms is stable under an action
-on the target complex. -/
-noncomputable def derivedHomFiltration (p : ℤ) :
-    letI := ρ.derivedHomModule Z n
-    Submodule R (Z ⟶ (Q.obj K)⟦n⟧) :=
-  letI := ρ.derivedHomModule Z n
-  { homStupidFiltration Z K p n with
-    smul_mem' := by
-      intro r x hx
-      rw [derivedHom_smul]
-      exact comp_shift_map_mem_homStupidFiltration (ρ r).asHom hx }
-
-/-- The additive subgroup underlying the stable filtration is the usual truncation image. -/
-@[simp]
-theorem derivedHomFiltration_toAddSubmonoid (p : ℤ) :
-    letI := ρ.derivedHomModule Z n
-    (ρ.derivedHomFiltration Z n p).toAddSubmonoid =
-      (homStupidFiltration Z K p n).toAddSubmonoid := by
-  unfold derivedHomFiltration
-  rfl
-
-/-- The filtration on shifted derived morphisms is decreasing. -/
-theorem antitone_derivedHomFiltration :
-    letI := ρ.derivedHomModule Z n
-    Antitone (ρ.derivedHomFiltration Z n) :=
-  fun _ _ h ↦ antitone_homStupidFiltration Z K n h
-
-/-- An equivariant map of complexes preserves the brutal-truncation filtration. -/
-theorem derivedHomLinearMap_mem (σ : R →+* End L) (f : K ⟶ L)
-    (hf : f ∈ ρ.equivariantHom σ) {p : ℤ} {x : Z ⟶ (Q.obj K)⟦n⟧}
-    (hx : letI := ρ.derivedHomModule Z n; x ∈ ρ.derivedHomFiltration Z n p) :
-    letI := σ.derivedHomModule Z n
-    ρ.derivedHomLinearMap Z n σ f hf x ∈ σ.derivedHomFiltration Z n p := by
-  rw [derivedHomLinearMap_apply]
-  unfold derivedHomFiltration at hx ⊢
-  exact comp_shift_map_mem_homStupidFiltration f hx
-
+variable {R : Type*} [Semiring R]
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
-  {K' L' : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
+  {K' : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℤ}
   (ρ' : R →+* End K') (n' : ℤ)
-
-/-- The hypercohomology filtration is the submodule given by the image of brutal truncation. -/
-noncomputable abbrev hypercohomologyFiltration :=
-  ρ'.derivedHomFiltration (hypercohomologySource (J := J)) n'
 
 /-- A class belongs to the hypercohomology filtration exactly when it lifts to the truncation. -/
 theorem mem_hypercohomologyFiltration_iff {p : ℤ}
     (x : ((hypercohomology (J := J)).shift n').obj (Q.obj K')) :
-    letI := ρ'.hypercohomologyModule n'
-    x ∈ ρ'.hypercohomologyFiltration n' p ↔
+    letI := ρ'.derivedHomModule (hypercohomologySource (J := J)) n'
+    x ∈ ρ'.derivedHomFiltration (hypercohomologySource (J := J)) n' p ↔
       ∃ y, ((hypercohomology (J := J)).shift n').map
         (Q.map (K'.ιStupidTrunc (ComplexShape.embeddingUpIntGE p))) y = x := by
-  unfold hypercohomologyFiltration derivedHomFiltration
+  let := ρ'.derivedHomModule (hypercohomologySource (J := J)) n'
+  refine (Submodule.mem_toAddSubmonoid
+    (ρ'.derivedHomFiltration (hypercohomologySource (J := J)) n' p) x).symm.trans ?_
+  rw [derivedHomFiltration_toAddSubmonoid]
   exact TauCeti.CategoryTheory.mem_homStupidFiltration_iff_hypercohomology x
-
-/-- The hypercohomology filtration is decreasing. -/
-theorem antitone_hypercohomologyFiltration :
-    letI := ρ'.hypercohomologyModule n'
-    Antitone (ρ'.hypercohomologyFiltration n') :=
-  ρ'.antitone_derivedHomFiltration (hypercohomologySource (J := J)) n'
-
-/-- An equivariant cochain map preserves the filtration on hypercohomology. -/
-theorem hypercohomologyLinearMap_mem (σ : R →+* End L') (f : K' ⟶ L')
-    (hf : f ∈ ρ'.equivariantHom σ) {p : ℤ}
-    {x : ((hypercohomology (J := J)).shift n').obj (Q.obj K')}
-    (hx : letI := ρ'.hypercohomologyModule n'; x ∈ ρ'.hypercohomologyFiltration n' p) :
-    letI := σ.hypercohomologyModule n'
-    ρ'.hypercohomologyLinearMap n' σ f hf x ∈ σ.hypercohomologyFiltration n' p :=
-  ρ'.derivedHomLinearMap_mem (hypercohomologySource (J := J)) n' σ f hf hx
 
 end RingHom

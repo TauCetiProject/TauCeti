@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
+public import TauCeti.Algebra.Homology.DerivedCategory.RingAction
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stupid
@@ -171,3 +172,50 @@ lemma homStupidFiltrationSubmodule_toAddSubgroup :
 end Linear
 
 end DerivedCategory
+
+namespace RingHom
+
+open CategoryTheory DerivedCategory
+
+variable {A : Type*} [Category* A] [Abelian A] [HasDerivedCategory.{w} A]
+  {R : Type*} [Semiring R] {K L : CochainComplex A ℤ}
+  (ρ : R →+* End K) (Z : DerivedCategory A) (n : ℤ)
+
+/-- The brutal-truncation filtration on shifted derived morphisms is stable under an action
+on the target complex. -/
+noncomputable def derivedHomFiltration (p : ℤ) :
+    letI := ρ.derivedHomModule Z n
+    Submodule R (Z ⟶ (Q.obj K)⟦n⟧) :=
+  letI := ρ.derivedHomModule Z n
+  { homStupidFiltration Z K p n with
+    smul_mem' := by
+      intro r x hx
+      rw [derivedHom_smul]
+      exact comp_shift_map_mem_homStupidFiltration (ρ r).asHom hx }
+
+/-- The additive subgroup underlying the stable filtration is the usual truncation image. -/
+@[simp]
+theorem derivedHomFiltration_toAddSubmonoid (p : ℤ) :
+    letI := ρ.derivedHomModule Z n
+    (ρ.derivedHomFiltration Z n p).toAddSubmonoid =
+      (homStupidFiltration Z K p n).toAddSubmonoid := by
+  unfold derivedHomFiltration
+  rfl
+
+/-- The filtration on shifted derived morphisms is decreasing. -/
+theorem antitone_derivedHomFiltration :
+    letI := ρ.derivedHomModule Z n
+    Antitone (ρ.derivedHomFiltration Z n) :=
+  fun _ _ h ↦ antitone_homStupidFiltration Z K n h
+
+/-- An equivariant map of complexes preserves the brutal-truncation filtration. -/
+theorem derivedHomLinearMap_mem (σ : R →+* End L) (f : K ⟶ L)
+    (hf : f ∈ ρ.equivariantHom σ) {p : ℤ} {x : Z ⟶ (Q.obj K)⟦n⟧}
+    (hx : letI := ρ.derivedHomModule Z n; x ∈ ρ.derivedHomFiltration Z n p) :
+    letI := σ.derivedHomModule Z n
+    ρ.derivedHomLinearMap Z n σ f hf x ∈ σ.derivedHomFiltration Z n p := by
+  rw [derivedHomLinearMap_apply]
+  unfold derivedHomFiltration at hx ⊢
+  exact comp_shift_map_mem_homStupidFiltration f hx
+
+end RingHom

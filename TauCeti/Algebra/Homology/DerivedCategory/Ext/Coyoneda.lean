@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-public import Mathlib.Algebra.Module.End
-public import TauCeti.CategoryTheory.Preadditive.RingAction
 
 /-!
 # `Ext` groups as a shifted coyoneda functor
@@ -52,89 +50,3 @@ lemma extFunctorObjIsoPreadditiveCoyoneda_inv_app_apply (Z : C) (n : ℕ) {X : C
   rfl
 
 end CategoryTheory.Abelian
-
-namespace RingHom
-
-open CategoryTheory Functor DerivedCategory
-
-variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
-  {R : Type*} [Semiring R] {K L : CochainComplex C ℤ}
-  (ρ : R →+* End K) (Z : DerivedCategory C) (n : ℤ)
-
-/-- An action on a complex acts on shifted derived morphisms by postcomposition. -/
-noncomputable def derivedHomAction : R →+* AddMonoid.End (Z ⟶ (Q.obj K)⟦n⟧) :=
-  let S := (Q (C := C)) ⋙ shiftFunctor _ n
-  (Module.toAddMonoidEnd (End (S.obj K)) (Z ⟶ S.obj K)).comp ((S.mapEndRingHom K).comp ρ)
-
-/-- The induced action is postcomposition by the shifted derived endomorphism. -/
-@[simp]
-theorem derivedHomAction_apply (r : R) (x : Z ⟶ (Q.obj K)⟦n⟧) :
-    ρ.derivedHomAction Z n r x = x ≫ (Q.map (ρ r).asHom)⟦n⟧' := by
-  let S := (Q (C := C)) ⋙ shiftFunctor _ n
-  -- The additive endomorphism attached to an endomorphism acts by the canonical
-  -- postcomposition module structure on the morphism group.
-  change x ≫ (S.mapEndRingHom K (ρ r)).asHom = _
-  rw [Functor.mapEndRingHom_apply_asHom]
-  rfl
-
-/-- The module structure on shifted derived morphisms induced by an action on the complex. -/
-noncomputable abbrev derivedHomModule : Module R (Z ⟶ (Q.obj K)⟦n⟧) :=
-  Module.compHom _ (ρ.derivedHomAction Z n)
-
-/-- Scalar multiplication on shifted derived morphisms is postcomposition. -/
-@[simp]
-theorem derivedHom_smul (r : R) (x : Z ⟶ (Q.obj K)⟦n⟧) :
-    letI := ρ.derivedHomModule Z n
-    r • x = x ≫ (Q.map (ρ r).asHom)⟦n⟧' := ρ.derivedHomAction_apply Z n r x
-
-/-- An equivariant map of complexes gives a linear map of shifted derived morphism groups. -/
-noncomputable def derivedHomLinearMap (σ : R →+* End L) (f : K ⟶ L)
-    (hf : f ∈ ρ.equivariantHom σ) :
-    letI := ρ.derivedHomModule Z n
-    letI := σ.derivedHomModule Z n
-    (Z ⟶ (Q.obj K)⟦n⟧) →ₗ[R] (Z ⟶ (Q.obj L)⟦n⟧) :=
-  letI := ρ.derivedHomModule Z n
-  letI := σ.derivedHomModule Z n
-  { toFun := fun x ↦ x ≫ (Q.map f)⟦n⟧'
-    map_add' := fun x y ↦ Preadditive.add_comp _ _ _ x y _
-    map_smul' := fun r x ↦ by
-      simp only [RingHom.id_apply, derivedHom_smul]
-      let S := (Q (C := C)) ⋙ shiftFunctor _ n
-      have h := S.map_mem_equivariantHom hf
-      have hr := (RingHom.mem_equivariantHom_iff.mp h) r
-      simp only [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom] at hr
-      exact (Category.assoc _ _ _).trans ((congrArg (fun t ↦ x ≫ t) hr).trans
-        (Category.assoc _ _ _).symm) }
-
-@[simp]
-theorem derivedHomLinearMap_apply (σ : R →+* End L) (f : K ⟶ L)
-    (hf : f ∈ ρ.equivariantHom σ) (x : Z ⟶ (Q.obj K)⟦n⟧) :
-    ρ.derivedHomLinearMap Z n σ f hf x = x ≫ (Q.map f)⟦n⟧' := by
-  unfold derivedHomLinearMap
-  rfl
-
-/-- An equivariant quasi-isomorphism induces a linear equivalence on shifted derived morphisms. -/
-noncomputable def derivedHomLinearEquiv (σ : R →+* End L) (f : K ⟶ L)
-    (hf : f ∈ ρ.equivariantHom σ) [QuasiIso f] :
-    letI := ρ.derivedHomModule Z n
-    letI := σ.derivedHomModule Z n
-    (Z ⟶ (Q.obj K)⟦n⟧) ≃ₗ[R] (Z ⟶ (Q.obj L)⟦n⟧) := by
-  letI := ρ.derivedHomModule Z n
-  letI := σ.derivedHomModule Z n
-  refine LinearEquiv.ofBijective (ρ.derivedHomLinearMap Z n σ f hf) ?_
-  have : IsIso (Q.map f) := (isIso_Q_map_iff_quasiIso C f).2 inferInstance
-  constructor
-  · intro x y h
-    exact (cancel_mono ((Q.map f)⟦n⟧')).1 h
-  · intro y
-    exact ⟨y ≫ inv ((Q.map f)⟦n⟧'), by simp⟩
-
-/-- The forward map of the derived equivalence is the induced linear map. -/
-@[simp]
-theorem derivedHomLinearEquiv_apply (σ : R →+* End L) (f : K ⟶ L)
-    (hf : f ∈ ρ.equivariantHom σ) [QuasiIso f] (x : Z ⟶ (Q.obj K)⟦n⟧) :
-    ρ.derivedHomLinearEquiv Z n σ f hf x = ρ.derivedHomLinearMap Z n σ f hf x := by
-  unfold derivedHomLinearEquiv
-  rfl
-
-end RingHom
