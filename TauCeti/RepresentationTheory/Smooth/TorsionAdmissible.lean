@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RepresentationTheory.Smooth.LocallyAdmissible
+import TauCeti.RepresentationTheory.Intertwining.DirectSum
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Length
@@ -202,14 +203,11 @@ instance IsTorsionAdmissible.directSum {ι : Type*} [Finite ι] {V : ι → Type
     [∀ i, IsTorsionAdmissible a (ρ i)] : IsTorsionAdmissible a (directSum ρ) := by
   classical
   refine ⟨fun U hU j ↦ ?_⟩
-  let π i : (Representation.directSum ρ).IntertwiningMap (ρ i) :=
-    (DirectSum.component A ι V i).intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦ by
-      simp only [← DirectSum.apply_eq_component, directSum_apply, DirectSum.lmap_apply]
   refine (IsFiniteLength.pi fun i ↦
     IsTorsionAdmissible.isFiniteLength (ρ := ρ i) U hU j).of_injective
-    (f := LinearMap.pi fun i ↦ (π i).invariantsInfTorsionByMap U (a ^ j))
-    fun x y h ↦ Subtype.ext <| DirectSum.ext_component A fun i ↦
-      congrArg Subtype.val (congrFun h i)
+    (f := LinearMap.pi fun i ↦ (IntertwiningMap.component ρ i).invariantsInfTorsionByMap U (a ^ j))
+    fun x y h ↦ Subtype.ext <| DFinsupp.ext fun i ↦ by
+      simpa using congrArg Subtype.val (congrFun h i)
 
 /-- The restriction of a torsion-admissible representation along a continuous open homomorphism
 is torsion-admissible: the image of a compact open subgroup is a compact open subgroup of `G`. -/

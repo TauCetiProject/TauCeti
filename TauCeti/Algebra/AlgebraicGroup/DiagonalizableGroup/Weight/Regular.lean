@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -34,6 +35,10 @@ the regular representation are then finite in number, and with `x` all powers of
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
+* `TauCeti.DiagonalizableGroup.coalgHom_apply_mem_weightSpace`: coalgebra morphisms preserve the
+  weights of the regular comodules.
+* `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
+  element `y` has weight `q y` for the homomorphism `D(X) → D(Y)` given by `q : Y → X`.
 * `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X`,
   every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
@@ -78,6 +83,28 @@ theorem eq_of_forall_weightSpace_self_eq {π π' : C →ₗc[R] MonoidAlgebra R 
     fun x v hv ↦ ?_
   rw [map_eq_counit_smul_single_of_mem_weightSpace π hv,
     map_eq_counit_smul_single_of_mem_weightSpace π' (h x ▸ hv)]
+
+omit [Nontrivial R] in
+/-- **Coalgebra morphisms preserve weights.** For homomorphisms `D(X) → G → G'` of affine groups,
+the pullback to `G` of functions on `G'` preserves the weights of `D(X)`. -/
+theorem coalgHom_apply_mem_weightSpace {D : Type*} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+    {π : C →ₗc[R] MonoidAlgebra R X} {π' : D →ₗc[R] MonoidAlgebra R X} (f : D →ₗc[R] C)
+    (hf : π.comp f = π') {x : X} {d : D} (hd : d ∈ weightSpace D π' x) :
+    f d ∈ weightSpace C π x := by
+  subst hf
+  let : Comodule R C D := Comodule.Corestrict f
+  rw [← weightSpace_corestrict] at hd
+  simpa only [CoalgHom.toComoduleHom_apply] using map_mem_weightSpace π f.toComoduleHom hd
+
+omit [Nontrivial R] in
+/-- For the homomorphism `D(X) → D(Y)` given by `q : Y → X`, the function on `D(Y)` given by `y` has
+weight `q y`. -/
+theorem single_mem_weightSpace {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) (y : Y) (r : R) :
+    MonoidAlgebra.single y r ∈ weightSpace (MonoidAlgebra R Y)
+      (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom (q y) := by
+  rw [← mul_one r, ← MonoidAlgebra.smul_single']
+  refine Submodule.smul_mem _ r (mem_weightSpace.mpr ?_)
+  simp
 
 section TrivialHom
 
