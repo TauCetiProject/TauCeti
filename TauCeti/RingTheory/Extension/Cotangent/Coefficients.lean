@@ -348,7 +348,8 @@ variable (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T N] [IsScalarTow
 /-- For presentations of the same algebra, the induced map is the restriction of `N ⊗ I/I² → N ⊗
 I'/I'²`. -/
 @[simp high]
-theorem coe_map_of_same {P : Extension.{w} R S} {P' : Extension.{w'} R S} (f : P.Hom P')
+theorem coe_map_of_same {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' S]
+    [IsScalarTower R R' S] {P : Extension.{w} R S} {P' : Extension.{w'} R' S} (f : P.Hom P')
     (x : P.coeffH1Cotangent T N) :
     (coeffH1Cotangent.map T N f x : N ⊗[S] P'.Cotangent) = (Cotangent.map f).lTensor N x := by
   have h : mapOfCompatibleSMul S S T N P'.Cotangent = LinearMap.id := by
@@ -375,7 +376,8 @@ theorem val_equivH1Cotangent (P : Extension.{w} R S) (x : P.coeffH1Cotangent S S
   (LinearMap.coe_kerEquivOfComp_apply ..).trans (congrArg _ (coe_equivKerLTensor S S P x))
 
 /-- The isomorphism `equivH1Cotangent` is natural in the presentation. -/
-theorem equivH1Cotangent_map {P : Extension.{w} R S} {P' : Extension.{w'} R S} (f : P.Hom P')
+theorem equivH1Cotangent_map {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' S]
+    [IsScalarTower R R' S] {P : Extension.{w} R S} {P' : Extension.{w'} R' S} (f : P.Hom P')
     (x : P.coeffH1Cotangent S S) :
     equivH1Cotangent P' (coeffH1Cotangent.map S S f x) =
       H1Cotangent.map f (equivH1Cotangent P x) := by
@@ -426,9 +428,9 @@ variable {T N P₁ P₂}
 
 /-- The isomorphism `equivOfFormallySmooth` is compatible with the maps induced by homomorphisms
 from a third presentation, which may present an algebra over which `S` is an algebra. -/
-theorem equivOfFormallySmooth_map {S₀ : Type*} [CommRing S₀] [Algebra R S₀] [Algebra S₀ S]
-    [Module S₀ N] [IsScalarTower S₀ S N] [Algebra S₀ T] [IsScalarTower S₀ T N]
-    {P : Extension.{w''} R S₀} (f : P.Hom P₁) (g : P.Hom P₂) (x : P.coeffH1Cotangent T N) :
+theorem equivOfFormallySmooth_map {R₀ S₀ : Type*} [CommRing R₀] [CommRing S₀] [Algebra R₀ S₀]
+    [Algebra R₀ R] [Algebra R₀ S] [IsScalarTower R₀ R S] [Algebra S₀ S] [Module S₀ N]
+    [IsScalarTower S₀ S N] [Algebra S₀ T] [IsScalarTower S₀ T N] {P : Extension.{w''} R₀ S₀} (f : P.Hom P₁) (g : P.Hom P₂) (x : P.coeffH1Cotangent T N) :
     equivOfFormallySmooth T N P₁ P₂ (coeffH1Cotangent.map T N f x) =
       coeffH1Cotangent.map T N g x := by
   rw [equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
@@ -478,16 +480,9 @@ corresponds to Mathlib's `Algebra.Extension.H1Cotangent.equivOfFormallySmooth`. 
 theorem equivH1Cotangent_equivOfFormallySmooth (x : P₁.coeffH1Cotangent S S) :
     equivH1Cotangent P₂ (equivOfFormallySmooth S S P₁ P₂ x) =
       H1Cotangent.equivOfFormallySmooth P₁ P₂ (equivH1Cotangent P₁ x) := by
-  -- By definition, the function underlying `H1Cotangent.equiv f₁ f₂` is `H1Cotangent.map f₁`.
-  have h (z) : H1Cotangent.equiv (P₁.homInfinitesimal P₂) (P₂.homInfinitesimal P₁) z =
-      H1Cotangent.map (P₁.homInfinitesimal P₂) z := rfl
   obtain ⟨y, rfl⟩ := (equivOfFormallySmooth S S (Generators.self R S).toExtension P₁).surjective x
   rw [equivOfFormallySmooth_apply P₁.defaultHom, equivOfFormallySmooth_map _ P₂.defaultHom,
-    equivH1Cotangent_map, equivH1Cotangent_map, H1Cotangent.equivOfFormallySmooth,
-    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.eq_symm_apply,
-    LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, h,
-    ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply,
-    H1Cotangent.map_eq]
+    equivH1Cotangent_map, equivH1Cotangent_map, H1Cotangent.equivOfFormallySmooth_map]
 
 variable (T N) in
 /-- A homomorphism of formally smooth presentations of the same algebra induces a bijection of the

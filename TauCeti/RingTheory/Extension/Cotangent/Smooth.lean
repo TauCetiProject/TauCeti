@@ -25,7 +25,9 @@ If only `P` is formally smooth over `R`, Mathlib's
 `Algebra.Extension.equivH1CotangentOfFormallySmooth` identifies the first homology of the naive
 cotangent complex of `P → S` with `Algebra.H1Cotangent R S`. These identifications
 are compatible with homomorphisms of extensions
-(`Algebra.Extension.H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm`).
+(`Algebra.Extension.H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm`), and so is the
+comparison of two formally smooth extensions
+(`Algebra.Extension.H1Cotangent.equivOfFormallySmooth_map`).
 
 For two formally smooth extensions `P → S` and `Q → S`, the conormal module of `Q` is a direct
 summand of the sum of the conormal module of `P` and `S ⊗[Q] Ω[Q⁄R]`
@@ -47,7 +49,7 @@ open TensorProduct KaehlerDifferential
 
 namespace Algebra.Extension
 
-universe w w'
+universe w w' w''
 
 attribute [local instance] SMulCommClass.of_commMonoid
 
@@ -98,6 +100,24 @@ theorem projective_cotangent_of_projective (P : Extension.{w} R S) (Q : Extensio
     Module.Projective S Q.Cotangent :=
   have ⟨i, r, h⟩ := Cotangent.exists_comp_eq_id_of_formallySmooth P Q
   .of_split i r h
+
+/-- The isomorphism `Algebra.Extension.H1Cotangent.equivOfFormallySmooth` is compatible with the
+maps induced by homomorphisms from a third presentation, which may present an algebra over which `S`
+is an algebra. -/
+theorem H1Cotangent.equivOfFormallySmooth_map {R₀ S₀ : Type*} [CommRing R₀] [CommRing S₀]
+    [Algebra R₀ S₀] [Algebra R₀ R] [Algebra R₀ S] [Algebra S₀ S] [IsScalarTower R₀ R S]
+    {P : Extension.{w''} R₀ S₀} {P₁ : Extension.{w} R S} {P₂ : Extension.{w'} R S}
+    [FormallySmooth R P₁.Ring] [FormallySmooth R P₂.Ring] (f : P.Hom P₁) (g : P.Hom P₂)
+    (x : P.H1Cotangent) :
+    H1Cotangent.equivOfFormallySmooth P₁ P₂ (H1Cotangent.map f x) = H1Cotangent.map g x := by
+  have := f.isScalarTower
+  -- By definition, the function underlying `H1Cotangent.equiv f₁ f₂` is `H1Cotangent.map f₁`.
+  have h (z) : H1Cotangent.equiv (P₁.homInfinitesimal P₂) (P₂.homInfinitesimal P₁) z =
+      H1Cotangent.map (P₁.homInfinitesimal P₂) z := rfl
+  rw [H1Cotangent.equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, h,
+    ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply,
+    H1Cotangent.map_eq]
 
 /-- The inverse of `equivH1CotangentOfFormallySmooth` is induced by any homomorphism from the
 standard presentation of `S` by a polynomial algebra. -/

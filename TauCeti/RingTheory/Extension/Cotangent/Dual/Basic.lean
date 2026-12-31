@@ -72,9 +72,11 @@ namespace H1DualCotangentComplex
 
 section Map
 
-variable {P : Extension.{w} R S} {P' : Extension.{w'} R S}
+variable {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' S] [IsScalarTower R R' S]
+  {P : Extension.{w} R S} {P' : Extension.{w'} R' S}
 
-/-- The map induced by a homomorphism of presentations of the same algebra. It is contravariant. -/
+/-- The map induced by a homomorphism of presentations of the same algebra, possibly over a map
+`R → R'` of base rings. It is contravariant. -/
 protected def map (f : P.Hom P') : P'.H1DualCotangentComplex →ₗ[S] P.H1DualCotangentComplex :=
   Submodule.mapQ _ _ (Cotangent.map f).dualMap <| LinearMap.range_le_comap_range_of_comp_eq <| by
     simpa only [LinearMap.restrictScalars_self] using dualMap_map_comp_dualMap_cotangentComplex f
@@ -99,16 +101,23 @@ theorem map_id (P : Extension.{w} R S) : H1DualCotangentComplex.map (.id P) = Li
   simp
 
 /-- The map induced by a composite homomorphism of presentations is the composite. -/
-theorem map_comp {P'' : Extension.{w''} R S} (f : P.Hom P') (g : P'.Hom P'') :
+theorem map_comp {R'' : Type*} [CommRing R''] [Algebra R R''] [Algebra R' R''] [Algebra R'' S]
+    [IsScalarTower R' R'' S] [IsScalarTower R R' R''] {P'' : Extension.{w''} R'' S} (f : P.Hom P')
+    (g : P'.Hom P'') :
+    haveI : IsScalarTower R R'' S := .to₁₃₄ R R' R'' S
     H1DualCotangentComplex.map (g.comp f) =
       H1DualCotangentComplex.map f ∘ₗ H1DualCotangentComplex.map g := by
+  have : IsScalarTower R R'' S := .to₁₃₄ R R' R'' S
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   simp [Cotangent.map_comp, LinearMap.comp_assoc]
 
 /-- The value of the map induced by a composite homomorphism of presentations. -/
 @[simp]
-theorem map_comp_apply {P'' : Extension.{w''} R S} (f : P.Hom P') (g : P'.Hom P'')
+theorem map_comp_apply {R'' : Type*} [CommRing R''] [Algebra R R''] [Algebra R' R'']
+    [Algebra R'' S] [IsScalarTower R' R'' S] [IsScalarTower R R' R'']
+    {P'' : Extension.{w''} R'' S} (f : P.Hom P') (g : P'.Hom P'')
     (x : P''.H1DualCotangentComplex) :
+    haveI : IsScalarTower R R'' S := .to₁₃₄ R R' R'' S
     H1DualCotangentComplex.map (g.comp f) x =
       H1DualCotangentComplex.map f (H1DualCotangentComplex.map g x) := by
   rw [map_comp, LinearMap.comp_apply]
@@ -131,7 +140,8 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
     exact congrArg _ (LinearMap.ext fun x ↦ by simp [e₁])
   exact he ▸ e.bijective
 
-variable (P P') [FormallySmooth R P.Ring] [FormallySmooth R P'.Ring]
+variable (P : Extension.{w} R S) (P' : Extension.{w'} R S) [FormallySmooth R P.Ring]
+  [FormallySmooth R P'.Ring]
 
 /-- Any two formally smooth presentations of `S` have the same first cohomology. -/
 def equivOfFormallySmooth : P.H1DualCotangentComplex ≃ₗ[S] P'.H1DualCotangentComplex :=
@@ -150,7 +160,8 @@ variable {P P'}
 
 /-- The isomorphism `equivOfFormallySmooth` is compatible with the maps induced by homomorphisms
 from a third presentation. -/
-theorem map_equivOfFormallySmooth {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q.Hom P')
+theorem map_equivOfFormallySmooth {R₀ : Type*} [CommRing R₀] [Algebra R₀ R] [Algebra R₀ S]
+    [IsScalarTower R₀ R S] {Q : Extension.{w''} R₀ S} (f : Q.Hom P) (g : Q.Hom P')
     (x : P.H1DualCotangentComplex) :
     H1DualCotangentComplex.map g (equivOfFormallySmooth P P' x) =
       H1DualCotangentComplex.map f x := by
@@ -219,7 +230,8 @@ theorem toHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module T N'
 
 /-- The map `toHom` is natural in the presentation. -/
 @[simp]
-theorem toHom_map {P' : Extension.{w'} R S} (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
+theorem toHom_map {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' S] [IsScalarTower R R' S]
+    {P' : Extension.{w'} R' S} (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
     toHom T N P' (coeffH1Cotangent.map T N f x) =
       toHom T N P x ∘ₗ H1DualCotangentComplex.map f := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)

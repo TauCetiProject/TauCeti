@@ -20,7 +20,7 @@ over `R`, which is `I/I² → S ⊗[P] Ω[P⁄R]` for a formally smooth presenta
 Its spectrum is the relative singularity scheme of `Spec S` over `Spec R`.
 
 Suppose that `S` is syntomic over `R` or, more generally, that `S` admits a formally smooth
-presentation of finite type over `R` with finite projective conormal module
+presentation `P` over `R` such that `S ⊗[P] Ω[P⁄R]` is finite and `I/I²` is finite projective
 (`TauCeti.Algebra.HasFiniteProjectiveConormal`). Then the points of the singularity algebra in an
 `S`-algebra `A` are the elements of `H⁻¹(A ⊗ L)`, naturally in `A`. If `T` is a smooth `S`-algebra,
 the singularity algebra of `T` over `R` is the base change to `T` of that of `S`. On points, this is
