@@ -209,14 +209,13 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   -- `F` consists of the values at `v` of the `K`-maps from the span `C` of the orbit of `v`.
   let C := cyclicSubrepresentation M.ρ v
   let v₀ : C.toSubmodule := ⟨v, mem_cyclicSubrepresentation_self v⟩
-  have : FiniteDimensional ℂ C.toSubmodule := M.finiteDimensional_cyclicSubrepresentation v
+  have := (M.isGFinite v).finiteDimensional_cyclicSubrepresentation
   have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
   let F := (A.fixedTypeHom C.toRepresentation J.toSubgroup I).map
     (LinearMap.applyₗ v₀ ∘ₗ IntertwiningMap.toLinearMapl C.toRepresentation M.ρ)
   have hF {f : IntertwiningMap C.toRepresentation M.ρ}
       (hf : f ∈ A.fixedTypeHom C.toRepresentation J.toSubgroup I) : f v₀ ∈ F := ⟨f, hf, by simp⟩
-  have hvF : v ∈ F := by
-    simpa [v₀] using hF (subtype_cyclicSubrepresentation_mem_fixedTypeHom hvI)
+  have hvF : v ∈ F := by simpa [v₀] using hF (subtype_cyclicSubrepresentation_mem_fixedTypeHom hvI)
   suffices v ∈ U.toLieSubmodule.toSubmodule ⊔ U.toLieSubmodule.toSubmodule.orthogonalBilin P by
     obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.1 this
     exact GKSubmodule.mem_sup.2
