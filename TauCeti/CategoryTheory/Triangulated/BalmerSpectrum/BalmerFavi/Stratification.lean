@@ -54,7 +54,8 @@ are only unique up to isomorphism, so they enter through the predicate
   a subset realize it as a support, so on a weakly noetherian spectrum every subset is the support
   of a localizing tensor ideal;
 * `TauCeti.Spc.SatisfiesLocalToGlobal.hasDetection` and `TauCeti.Spc.IsStratified.hasDetection`:
-  the detection property;
+  the detection property, which by `TauCeti.Spc.HasDetection.supportUnion_eq_empty_iff` says that
+  a class of objects has empty support exactly when all its objects are zero;
 * `TauCeti.Spc.IsStratified.localizingTensorIdealClosure_singleton_eq`: objects with the same
   support generate the same localizing tensor ideal;
 * `TauCeti.Spc.isStratified_iff_satisfiesLocalToGlobal_and_isMinimalAt`: the criterion of Barthel,
@@ -158,6 +159,14 @@ theorem satisfiesLocalToGlobal_iff : SatisfiesLocalToGlobal i ↔
     exact prop_tensor_right (le_localizingTensorIdealClosure (singleton X) X (by simp)) G
 
 variable [∀ X : T, (tensorLeft X).CommShift ℤ] [∀ X : T, (tensorLeft X).IsTriangulated]
+
+/-- Under the detection property, a class of objects has empty Balmer–Favi support exactly when
+all of its objects are zero. -/
+theorem HasDetection.supportUnion_eq_empty_iff (h : HasDetection i) {L : ObjectProperty T} :
+    supportUnion (balmerFaviSupp i) L = ∅ ↔ L ≤ IsZero :=
+  subset_empty_iff.symm.trans <| (gc_supportUnion _ L ∅).trans
+    ⟨fun hL X hX ↦ h X (subset_empty_iff.1 (hL X hX)),
+      fun hL X hX ↦ (balmerFaviSupp_eq_empty_of_isZero (hL X hX)).subset⟩
 
 variable (i) in
 /-- If the Balmer spectrum of `K` is empty, then every object of `T` is zero. -/
