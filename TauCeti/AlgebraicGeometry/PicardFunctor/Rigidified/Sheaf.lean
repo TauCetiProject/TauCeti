@@ -135,9 +135,7 @@ theorem LineBundleClass.eq_of_pullback_baseChangeMap_eq
     ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget CommGrpCat)).1
       (isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphisms f s hs hRigid))
   have hinj := Presieve.isSeparatedFor_singleton.1 (Presieve.isSeparatedFor_iff_generate.2
-    (hsheaf.isSeparated _ ((Scheme.fpqcTopology.generate_singleton_mem_over_iff φ).2
-      (Precoverage.generate_mem_toGrothendieck
-        ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage φ.left).1 ‹_›)))))
+    (hsheaf.isSeparated _ (IsFpqcCover.generate_singleton_mem_fpqcTopology_over φ)))
   have hmap : (rigidifiedPicardFunctor f s hs).map φ.op a = 1 := by
     refine RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
       (baseChangeSection_fst f s hs T') ?_
