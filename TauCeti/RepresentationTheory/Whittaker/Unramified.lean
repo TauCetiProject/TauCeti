@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 public import TauCeti.RepresentationTheory.Whittaker.Function
@@ -28,14 +27,18 @@ dominant weights. These statements are proved for a discrete valuation ring and 
 
 For the spherical vector `v` of an irreducible unramified generic representation with Satake
 parameters `z₀, …, zₙ`, Shintani's formula says that the Whittaker function `W_v` has the values
-`W_v(π^λ) = q ^ (∑ᵢ (i - n / 2) λᵢ) s_λ(z) W_v(1)`, where `q` is the order of the residue field and
-`s_λ` the Schur polynomial. The predicate `TauCeti.IsUnramifiedWhittakerFunction` collects these
-properties of a function, without a representation.
+`W_v(π^λ) = q ^ (∑ᵢ (i - n / 2) λᵢ) (z₀ ⋯ zₙ)^m s_μ(z) W_v(1)` for the dominant weights `λ`, where
+`q` is the order of the residue field, `m = λₙ` the last entry of `λ`, and `s_μ` the Schur
+polynomial of the Young diagram `μ` with rows `λᵢ - m`. If `λ` has nonnegative entries, then
+`(z₀ ⋯ zₙ)^m s_μ(z) = s_λ(z)`. The predicate `TauCeti.IsUnramifiedWhittakerFunction` collects these
+properties of a function, without a representation. If `ψ` is nontrivial on `π⁻¹ 𝒪`, then such a
+function is determined by `z` and its value at `1`.
 
 ## Main definitions
 
 * `TauCeti.IsUnramifiedWhittakerFunction π ψ z W`: `W` is a `GLₙ₊₁(𝒪)`-invariant Whittaker function
-  for `ψ` with the values of Shintani's formula for the parameters `z`.
+  for `ψ` whose values at `π^λ`, for all dominant weights `λ`, are those of Shintani's formula for
+  the parameters `z`.
 
 ## Main results
 
@@ -47,6 +50,7 @@ properties of a function, without a representation.
   `π^λ` for the dominant weights `λ`.
 * `TauCeti.exists_isUnramifiedWhittakerFunction`: for all parameters `z` there is a function `W` as
   above with `W(1) = 1`.
+* `TauCeti.IsUnramifiedWhittakerFunction.eq_of_apply_one_eq`: `W` is determined by `z` and `W(1)`.
 * `TauCeti.isUnramifiedWhittakerFunction_whittakerMap`,
   `TauCeti.isUnramifiedWhittakerFunction_inv_whittakerMap`: the Whittaker function `W_v` of a
   spherical vector `v` with Satake parameters `z` is unramified with parameters `z`.
@@ -185,35 +189,47 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
 
 /-- `W` is an *unramified Whittaker function* on `GLₙ₊₁(F)` with parameters `z₀, …, zₙ`: it is a
 right `GLₙ₊₁(𝒪)`-invariant Whittaker function for `ψ` whose values at `π^λ` are those of Shintani's
-formula, for the dominant weights `λ` with nonnegative entries. The other dominant weights are not
-mentioned, since `s_λ` is then not a polynomial, so `z` and `W 1` do not determine `W`. The factor
-`q ^ (∑ᵢ (i - n / 2) λᵢ)`, the square root of the modular character of the Borel subgroup, is
-written as a power of `√q`. There is no normalization of `W 1`, which can be zero. -/
-structure IsUnramifiedWhittakerFunction (π : Fˣ) (ψ : AddChar F ℂ) (z : Fin (n + 1) → ℂ)
+formula, for all dominant weights `λ`. The factor `q ^ (∑ᵢ (i - n / 2) λᵢ)`, the square root of the
+modular character of the Borel subgroup, is written as a power of `√q`. There is no normalization
+of `W 1`, which can be zero. -/
+structure IsUnramifiedWhittakerFunction (π : Fˣ) (ψ : AddChar F ℂ) (z : Fin (n + 1) → ℂˣ)
     (W : GL (Fin (n + 1)) F → ℂ) : Prop where
   /-- `W` is a Whittaker function. -/
   isWhittakerFunction : IsWhittakerFunction ψ W
   /-- `W` is right invariant under `GLₙ₊₁(𝒪)`. -/
   apply_mul_of_mem (g : GL (Fin (n + 1)) F) {k : GL (Fin (n + 1)) F}
     (hk : k ∈ integralGL 𝒪[F] F (Fin (n + 1))) : W (g * k) = W g
-  /-- Shintani's formula. -/
-  apply_diagonal_zpow {l : DominantWeight (n + 1)} (hl : l.IsPolynomial) :
+  /-- Shintani's formula. For `λ` with nonnegative entries, the product of the power of `∏ᵢ zᵢ` and
+  the value of the Schur polynomial is the value of the Schur polynomial of `λ`, see
+  `TauCeti.IsUnramifiedWhittakerFunction.apply_diagonal_zpow_of_isPolynomial`. -/
+  apply_diagonal_zpow (l : DominantWeight (n + 1)) :
     W (GeneralLinearGroup.diagonal fun i ↦ π ^ l.val i) =
       ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * l.val i) *
-        eval z (diagramSchurPoly (n + 1) ℂ l.shape) * W 1
+        (((∏ i, z i) ^ l.detShift : ℂˣ) *
+          eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.detShiftShape)) * W 1
+
+/-- Shintani's formula for an unramified Whittaker function at the dominant weights `λ` with
+nonnegative entries, in terms of the Schur polynomial `s_λ`. -/
+theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_of_isPolynomial {z : Fin (n + 1) → ℂˣ}
+    (hW : IsUnramifiedWhittakerFunction π ψ z W) {l : DominantWeight (n + 1)}
+    (hl : l.IsPolynomial) :
+    W (GeneralLinearGroup.diagonal fun i ↦ π ^ l.val i) =
+      ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * l.val i) *
+        eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape) * W 1 := by
+  rw [hW.apply_diagonal_zpow, eval_diagramSchurPoly_shape hl]
 
 /-- Unramified Whittaker functions with given parameters can be multiplied by scalars. -/
-theorem IsUnramifiedWhittakerFunction.const_smul {z : Fin (n + 1) → ℂ}
+theorem IsUnramifiedWhittakerFunction.const_smul {z : Fin (n + 1) → ℂˣ}
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (c : ℂ) :
     IsUnramifiedWhittakerFunction π ψ z (c • W) where
   isWhittakerFunction := hW.isWhittakerFunction.const_smul c
   apply_mul_of_mem g k hk := by rw [Pi.smul_apply, Pi.smul_apply, hW.apply_mul_of_mem g hk]
-  apply_diagonal_zpow hl := by
-    rw [Pi.smul_apply, Pi.smul_apply, hW.apply_diagonal_zpow hl, mul_smul_comm]
+  apply_diagonal_zpow l := by
+    rw [Pi.smul_apply, Pi.smul_apply, hW.apply_diagonal_zpow l, mul_smul_comm]
 
 /-- An unramified Whittaker function vanishes at `π^a` unless `a` is weakly decreasing, if `ψ` is
 nontrivial on `π⁻¹ 𝒪`. -/
-theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_eq_zero {z : Fin (n + 1) → ℂ}
+theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_eq_zero {z : Fin (n + 1) → ℂˣ}
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hπ : IsUniformizer F π)
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1) {a : Fin (n + 1) → ℤ} (ha : ¬ Antitone a) :
     W (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = 0 :=
@@ -223,21 +239,36 @@ theorem IsUnramifiedWhittakerFunction.apply_diagonal_zpow_eq_zero {z : Fin (n + 
     ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩
     (fun g _ hk ↦ hW.apply_mul_of_mem g hk) ha
 
+/-- **Uniqueness of unramified Whittaker functions**: if `ψ` is nontrivial on `π⁻¹ 𝒪`, then two
+unramified Whittaker functions for `ψ` with the same parameters are equal if they agree at `1`. -/
+theorem IsUnramifiedWhittakerFunction.eq_of_apply_one_eq {z : Fin (n + 1) → ℂˣ}
+    {W' : GL (Fin (n + 1)) F → ℂ} (hW : IsUnramifiedWhittakerFunction π ψ z W)
+    (hW' : IsUnramifiedWhittakerFunction π ψ z W') (hπ : IsUniformizer F π)
+    (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1) (h : W 1 = W' 1) : W = W' := by
+  obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
+  obtain ⟨x, hx, hψx⟩ := hψ
+  exact hW.isWhittakerFunction.eq_of_apply_diagonal_zpow_eq hW'.isWhittakerFunction hϖ hϖπ
+    ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩
+    (fun g _ hk ↦ hW.apply_mul_of_mem g hk) (fun g _ hk ↦ hW'.apply_mul_of_mem g hk)
+    fun l ↦ by rw [hW.apply_diagonal_zpow, hW'.apply_diagonal_zpow, h]
+
 /-- **Existence of unramified Whittaker functions**: if `ψ` is trivial on `𝒪`, then for all
 parameters `z` there is an unramified Whittaker function `W` with `W(1) = 1`. -/
 theorem exists_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π) (hψ : ∀ x ∈ 𝒪[F], ψ x = 1)
-    (z : Fin (n + 1) → ℂ) : ∃ W, IsUnramifiedWhittakerFunction π ψ z W ∧ W 1 = 1 := by
+    (z : Fin (n + 1) → ℂˣ) : ∃ W, IsUnramifiedWhittakerFunction π ψ z W ∧ W 1 = 1 := by
   obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
   obtain ⟨W, hW, hK, hc⟩ := exists_isWhittakerFunction_apply_diagonal_zpow hϖ hϖπ
     (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
     fun l ↦ ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (∑ i : Fin (n + 1), (2 * (i : ℤ) - n) * l.val i) *
-      eval z (diagramSchurPoly (n + 1) ℂ l.shape)
+      (((∏ i, z i) ^ l.detShift : ℂˣ) *
+        eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.detShiftShape))
   have h1 : W 1 = 1 := by
     have h := hc 0
     simp only [DominantWeight.zero_apply, zpow_zero, mul_zero, Finset.sum_const_zero, one_mul,
-      DominantWeight.shape_zero, diagramSchurPoly_bot, map_one] at h
+      DominantWeight.detShift_zero, DominantWeight.detShiftShape_zero, diagramSchurPoly_bot,
+      map_one, Units.val_one] at h
     rwa [← Pi.one_def, map_one] at h
-  exact ⟨W, ⟨hW, fun g k hk ↦ hK g k hk, fun {l} _ ↦ by rw [hc l, h1, mul_one]⟩, h1⟩
+  exact ⟨W, ⟨hW, fun g k hk ↦ hK g k hk, fun l ↦ by rw [hc l, h1, mul_one]⟩, h1⟩
 
 /-! ### Spherical vectors -/
 
@@ -260,38 +291,43 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
     (hT : ∀ j ≤ n + 1, ρ.doubleCosetOperator (integralGL 𝒪[F] F (Fin (n + 1)))
       (minusculeDiag π (n + 1) j) v = (((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (j * (n + 1 - j)) *
         (univ.val.map fun i ↦ (z i : ℂ)).esymm j) • v) :
-    IsUnramifiedWhittakerFunction π ((Units.coeHom ℂ).compAddChar ψ) (fun i ↦ z i)
+    IsUnramifiedWhittakerFunction π ((Units.coeHom ℂ).compAddChar ψ) z
       (whittakerMap ℓ v).val where
   isWhittakerFunction := isWhittakerFunction_whittakerMap ℓ v
   apply_mul_of_mem g k hk := by rw [whittakerMap_apply_mul_right, hv k hk]
-  apply_diagonal_zpow {l} hl := by
+  apply_diagonal_zpow l := by
     obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
     obtain ⟨x, hx, hψx⟩ := hψ'
     have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
     let s : ℂˣ := .mk0 ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) (Complex.ofReal_sqrt_ne_zero hq)
     have hs : (s : ℂ) = ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) := Units.val_mk0 _
-    have h := whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape hϖ hϖπ
-      (fun x ↦ hψ x x.property) ⟨⟨x, hx⟩, hψx⟩ ℓ
+    have h := whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly hϖ hϖπ
+      (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
+      ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩ ℓ
       (mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv) (s := s)
-      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z hT hl
-    rw [h, Units.val_zpow_eq_zpow_val, hs, whittakerMap_apply_apply, map_one, one_apply_eq_self]
+      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z hT l
+    rw [h, Units.val_mul, Units.val_zpow_eq_zpow_val s, hs, mul_assoc (_ ^ _),
+      whittakerMap_apply_apply, map_one, one_apply_eq_self]
 
 /-- The Whittaker function `g ↦ ℓ (ρ g v)` of a spherical vector `v` with Satake parameters `z`, for
-a Whittaker functional `ℓ` for `ψ⁻¹`, is an unramified Whittaker function for the inverse of `ψ` as
-a character with values in `ℂ`. This is the form of the second function in a Rankin–Selberg
-integral. -/
-theorem isUnramifiedWhittakerFunction_inv_whittakerMap (hπ : IsUniformizer F π) {ψ : AddChar F ℂˣ}
-    (hψ : ∀ x ∈ 𝒪[F], ψ x = 1) (hψ' : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
-    (ℓ : ρ.whittakerFunctionals ψ⁻¹) (hv : ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), ρ k v = v)
+a Whittaker functional `ℓ` for `φ ∘ ψ⁻¹`, is an unramified Whittaker function for the inverse of
+`φ ∘ ψ` as a character with values in `ℂ`. Here `ψ` has values in a commutative monoid `M` with a
+homomorphism `φ` to `ℂˣ`, as in `TauCeti.isWhittakerFunction_inv_whittakerMap`. This is the form of
+the second function in a Rankin–Selberg integral. -/
+theorem isUnramifiedWhittakerFunction_inv_whittakerMap (hπ : IsUniformizer F π) {M : Type*}
+    [CommMonoid M] {φ : M →* ℂˣ} {ψ : AddChar F M} (hψ : ∀ x ∈ 𝒪[F], φ (ψ x) = 1)
+    (hψ' : ∃ x ∈ 𝒪[F], φ (ψ ((π : F)⁻¹ * x)) ≠ 1)
+    (ℓ : ρ.whittakerFunctionals (φ.compAddChar ψ⁻¹))
+    (hv : ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)), ρ k v = v)
     (hT : ∀ j ≤ n + 1, ρ.doubleCosetOperator (integralGL 𝒪[F] F (Fin (n + 1)))
       (minusculeDiag π (n + 1) j) v = (((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ (j * (n + 1 - j)) *
         (univ.val.map fun i ↦ (z i : ℂ)).esymm j) • v) :
-    IsUnramifiedWhittakerFunction π ((Units.coeHom ℂ).compAddChar ψ)⁻¹ (fun i ↦ z i)
+    IsUnramifiedWhittakerFunction π ((Units.coeHom ℂ).compAddChar (φ.compAddChar ψ))⁻¹ z
       (whittakerMap ℓ v).val := by
   obtain ⟨x, hx, hψx⟩ := hψ'
-  convert isUnramifiedWhittakerFunction_whittakerMap hπ (ψ := ψ⁻¹)
-    (fun y hy ↦ by rw [AddChar.inv_apply, hψ _ (neg_mem hy)])
-    ⟨-x, neg_mem hx, by rwa [AddChar.inv_apply, mul_neg, neg_neg]⟩ ℓ hv hT using 1
+  convert isUnramifiedWhittakerFunction_whittakerMap hπ (ψ := φ.compAddChar ψ⁻¹)
+    (fun y hy ↦ by simpa [AddChar.inv_apply] using hψ _ (neg_mem hy))
+    ⟨-x, neg_mem hx, by simpa [AddChar.inv_apply] using hψx⟩ ℓ hv hT using 1
   ext y
   simp [AddChar.inv_apply]
 

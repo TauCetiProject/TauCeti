@@ -13,6 +13,8 @@ import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.HasSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 
@@ -47,20 +49,6 @@ namespace TauCeti
 
 variable {R 𝕜 σ τ : Type*} [CommSemiring R] [NormedField 𝕜] [Algebra R 𝕜] [Fintype σ] [Fintype τ]
 
-/-- The norm of a value of a Schur polynomial is at most its value at the norms, since the
-coefficients are natural numbers. -/
-theorem norm_aeval_schurPoly_le {n : ℕ} (μ : n.Partition) (x : σ → 𝕜) :
-    ‖aeval x (schurPoly σ R μ)‖ ≤ aeval (fun i ↦ ‖x i‖) (schurPoly σ ℕ μ) := by
-  have h : aeval x (schurPoly σ R μ) = aeval x (schurPoly σ ℕ μ) := by
-    rw [← map_schurPoly μ (algebraMap ℕ R), aeval_def, eval₂_map, ← IsScalarTower.algebraMap_eq,
-      aeval_def]
-  rw [h, aeval_def, aeval_def, eval₂_eq', eval₂_eq']
-  refine norm_sum_le_of_le _ fun d _ ↦ ?_
-  rw [norm_mul, norm_prod]
-  simp only [norm_pow, eq_natCast]
-  gcongr
-  simpa using Nat.norm_cast_le (α := 𝕜) ((schurPoly σ ℕ μ).coeff d)
-
 /-- **The Cauchy identity** as a convergent series:
 `∑_μ s_μ(x) s_μ(y) = ∏_{i, j} (1 - xᵢ yⱼ)⁻¹` if `‖xᵢ yⱼ‖ < 1` for all `i` and `j`, where `μ` runs
 over the partitions of all natural numbers. -/
@@ -70,20 +58,22 @@ theorem hasSum_aeval_schurPoly_mul_aeval_schurPoly {x : σ → 𝕜} {y : τ →
         aeval x (schurPoly σ R μ.2) * aeval y (schurPoly τ R μ.2))
       (∏ i, ∏ j, (1 - x i * y j)⁻¹) := by
   classical
+  -- The coefficients of Schur polynomials are natural numbers.
+  simp only [← map_schurPoly _ (algebraMap ℕ R), aeval_map_algebraMap]
   -- Absolute convergence: the partial sums of the norms are bounded by the identity for `‖xᵢ‖`,
   -- `‖yⱼ‖`.
   have hnorm : Summable fun μ : Σ n : ℕ, n.Partition ↦
-      ‖aeval x (schurPoly σ R μ.2) * aeval y (schurPoly τ R μ.2)‖ := by
+      ‖aeval x (schurPoly σ ℕ μ.2) * aeval y (schurPoly τ ℕ μ.2)‖ := by
     have hreal := hasSum_aeval_hsymm (R := ℕ) (x := fun p : σ × τ ↦ ‖x p.1‖ * ‖y p.2‖)
       fun p ↦ by simpa using h p.1 p.2
-    refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun μ ↦ (norm_mul_le _ _).trans <|
-      mul_le_mul (norm_aeval_schurPoly_le μ.2 x) (norm_aeval_schurPoly_le μ.2 y) (norm_nonneg _)
-        ((norm_nonneg _).trans (norm_aeval_schurPoly_le (R := R) μ.2 x)))
+    have hx (μ : Σ n : ℕ, n.Partition) := norm_aeval_le_aeval_norm (schurPoly σ ℕ μ.2) x
+    have hy (μ : Σ n : ℕ, n.Partition) := norm_aeval_le_aeval_norm (schurPoly τ ℕ μ.2) y
+    refine .of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+      (fun μ ↦ norm_mul_le_of_le (hx μ) (hy μ))
       ((summable_sigma_of_nonneg fun μ ↦ ?_).2 ⟨fun n ↦ (hasSum_fintype _).summable, ?_⟩)
-    · exact mul_nonneg ((norm_nonneg _).trans (norm_aeval_schurPoly_le (R := R) μ.2 x))
-        ((norm_nonneg _).trans (norm_aeval_schurPoly_le (R := R) μ.2 y))
+    · exact mul_nonneg ((norm_nonneg _).trans (hx μ)) ((norm_nonneg _).trans (hy μ))
     · simpa only [tsum_fintype, sum_aeval_schurPoly_mul_aeval_schurPoly] using hreal.summable
-  have hsum := (hasSum_aeval_hsymm (R := R) (x := fun p : σ × τ ↦ x p.1 * y p.2)
+  have hsum := (hasSum_aeval_hsymm (R := ℕ) (x := fun p : σ × τ ↦ x p.1 * y p.2)
     fun p ↦ h p.1 p.2).tendsto_sum_nat
   simp only [Fintype.prod_prod_type, ← sum_aeval_schurPoly_mul_aeval_schurPoly] at hsum
   refine hasSum_of_subseq_of_summable hnorm (s := fun N ↦ (range N).sigma fun _ ↦ univ)
@@ -118,8 +108,10 @@ theorem hasSum_of_forall_eq_eval_diagramSchurPoly {M N : ℕ} {x : Fin M → �
       C * (eval x (diagramSchurPoly M 𝕜 l.shape) * eval y (diagramSchurPoly N 𝕜 l.shape))) :
     HasSum g (C * ∏ i, ∏ j, (1 - x i * y j)⁻¹) := by
   have hinj : Function.Injective fun μ : {μ : YoungDiagram // μ.colLen 0 ≤ N} ↦
-      (weightOfShape N μ.val).val :=
-    Subtype.val_injective.comp (Subtype.val_injective.comp (shapeEquivPolynomialWeight N).injective)
+      (weightOfShape N μ.val).val := by
+    simpa only [Function.comp_def, shapeEquivPolynomialWeight_apply_coe] using
+      Subtype.val_injective.comp
+        (Subtype.val_injective.comp (shapeEquivPolynomialWeight N).injective)
   refine (hinj.hasSum_iff fun a ha ↦ ?_).1 ?_
   · by_contra hne
     obtain ⟨hanti, hpos⟩ := h0 a hne

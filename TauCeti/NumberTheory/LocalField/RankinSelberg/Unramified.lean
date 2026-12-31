@@ -26,9 +26,10 @@ Let `F` be a nonarchimedean local field with ring of integers `𝒪`, uniformize
 of order `q`, and let `ψ` be an additive character that is nontrivial on `π⁻¹ 𝒪`. Let `W` and `W'`
 be unramified Whittaker functions on `GLₙ(F)` and `GLₘ(F)`, `m ≤ n`, for `ψ` and `ψ⁻¹`, with
 parameters `z₁, …, zₙ` and `z'₁, …, z'ₘ` (`TauCeti.IsUnramifiedWhittakerFunction`): they are right
-invariant under the invertible matrices over `𝒪`, and their values on the torus are given by
-Shintani's formula. The Whittaker functions of spherical vectors are of this kind, with the Satake
-parameters as `zᵢ` (`TauCeti.isUnramifiedWhittakerFunction_whittakerMap`).
+invariant under the invertible matrices over `𝒪`, and their values at `π^λ`, for weakly decreasing
+`λ`, are given by Shintani's formula. If `ψ` is also trivial on `𝒪`, then the Whittaker functions of
+spherical vectors are of this kind, with the Satake parameters as `zᵢ`
+(`TauCeti.isUnramifiedWhittakerFunction_whittakerMap`).
 
 If `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`, then the local Rankin–Selberg integral, for an
 invariant measure on `N \ GLₘ(F)` that is finite on compact sets, converges absolutely and equals
@@ -124,17 +125,21 @@ private theorem zpow_mul_zpow_mul_zpow_mul_zpow_eq_one {r : ℂ} (hr : r ≠ 0) 
       r ^ (∑ i : Fin (m + 1), (2 * (i : ℤ) - n) * a i) *
         r ^ (∑ i : Fin (m + 1), (2 * (i : ℤ) - m) * a i) *
           (r ^ ((n : ℤ) - m)) ^ ∑ i, a i = 1 := by
-  rw [← zpow_natCast r 2, ← _root_.zpow_mul, ← _root_.zpow_mul, ← zpow_add₀ hr, ← zpow_add₀ hr,
-    ← zpow_add₀ hr, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.sum_eq_zero fun i _ ↦ ?_, zpow_zero]
-  push_cast
-  ring
+  have hexp : ((2 : ℕ) : ℤ) * (∑ i : Fin (m + 1), (((m + 1 : ℕ) : ℤ) - 1 - 2 * (i : ℤ)) * a i) +
+      ∑ i : Fin (m + 1), (2 * (i : ℤ) - n) * a i + ∑ i : Fin (m + 1), (2 * (i : ℤ) - m) * a i +
+        ((n : ℤ) - m) * ∑ i, a i = 0 := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    push_cast
+    ring
+  simp only [← zpow_natCast, ← _root_.zpow_mul, ← zpow_add₀ hr]
+  rw [hexp, zpow_zero]
 
 /-! ### Equal rank -/
 
 section EqualRank
 
-variable {n : ℕ} {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1)) F → ℂ} {z z' : Fin (n + 1) → ℂ} {s : ℂ}
+variable {n : ℕ} {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1)) F → ℂ} {z z' : Fin (n + 1) → ℂˣ} {s : ℂ}
 
 private theorem equalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
@@ -171,12 +176,12 @@ private theorem integrable_and_equalRankIntegral_eq [MeasurableSpace (GL (Fin (n
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
-    (hs : ∀ i j, ‖z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
+    (hs : ∀ i j, ‖(z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
     (IsFiniteMeasureOnCompacts ρ →
       Integrable (fun q ↦ equalRankIntegrand W W' ({v | ∀ i, v i ∈ 𝒪[F]}.indicator 1) s q.out) ρ) ∧
       equalRankIntegral ρ W W' ({v | ∀ i, v i ∈ 𝒪[F]}.indicator 1) s =
         ρ.real (iwasawaCell π 0) * (W 1 * W' 1) *
-          ∏ i, ∏ j, (1 - z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹ := by
+          ∏ i, ∏ j, (1 - (z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹ := by
   rw [equalRankIntegral_def]
   refine integrable_and_integral_eq hπ ρ (c := fun a ↦ if 0 ≤ a (Fin.last n) then
     W (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) *
@@ -198,12 +203,13 @@ private theorem integrable_and_equalRankIntegral_eq [MeasurableSpace (GL (Fin (n
     have h := zpow_mul_zpow_mul_zpow_mul_zpow_eq_one (Complex.ofReal_sqrt_ne_zero hq) n n l.val
     rw [Complex.sq_ofReal_sqrt hq.le, sub_self, zpow_zero, _root_.one_zpow, mul_one] at h
     rw [ite_eq_left ((l.isPolynomial_def.1 hl) _), measureReal_iwasawaCell_fin hπ,
-      hW.apply_diagonal_zpow hl, hW'.apply_diagonal_zpow hl, ← DominantWeight.natCast_card_shape hl,
-      zpow_natCast]
+      hW.apply_diagonal_zpow_of_isPolynomial hl, hW'.apply_diagonal_zpow_of_isPolynomial hl,
+      ← DominantWeight.natCast_card_shape hl, zpow_natCast]
     push_cast at h ⊢
     linear_combination (ρ.real (iwasawaCell π 0) * W 1 * W' 1 *
-      ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ l.shape.card * eval z (diagramSchurPoly (n + 1) ℂ l.shape) *
-        eval z' (diagramSchurPoly (n + 1) ℂ l.shape)) * h
+      ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ l.shape.card *
+        eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape) *
+          eval (fun i ↦ (z' i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape)) * h
 
 variable [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
 
@@ -216,7 +222,7 @@ theorem integrable_equalRankIntegrand_of_isUnramifiedWhittakerFunction (hπ : Is
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
-    (hs : ∀ i j, ‖z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
+    (hs : ∀ i j, ‖(z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
     Integrable (fun q ↦ equalRankIntegrand W W' ({v | ∀ i, v i ∈ 𝒪[F]}.indicator 1) s q.out) ρ :=
   (integrable_and_equalRankIntegral_eq hπ ρ hψ hW hW' hs).1 inferInstance
 
@@ -230,10 +236,10 @@ theorem equalRankIntegral_eq_mul_prod_of_isUnramifiedWhittakerFunction (hπ : Is
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
-    (hs : ∀ i j, ‖z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
+    (hs : ∀ i j, ‖(z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
     equalRankIntegral ρ W W' ({v | ∀ i, v i ∈ 𝒪[F]}.indicator 1) s =
       ρ.real (iwasawaCell π 0) * (W 1 * W' 1) *
-        ∏ i, ∏ j, (1 - z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹ :=
+        ∏ i, ∏ j, (1 - (z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹ :=
   (integrable_and_equalRankIntegral_eq hπ ρ hψ hW hW' hs).2
 
 end EqualRank
@@ -243,7 +249,7 @@ end EqualRank
 section UnequalRank
 
 variable {m n : ℕ} {ψ : AddChar F ℂ} {W : GL (Fin (n + 1)) F → ℂ} {W' : GL (Fin (m + 1)) F → ℂ}
-  {z : Fin (n + 1) → ℂ} {z' : Fin (m + 1) → ℂ} {s : ℂ}
+  {z : Fin (n + 1) → ℂˣ} {z' : Fin (m + 1) → ℂˣ} {s : ℂ}
 
 private theorem unequalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π)
     (h : m + 1 + 0 < n + 1)
@@ -283,11 +289,11 @@ private theorem integrable_and_integral_unequalRankIntegrand_eq
     [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (m + 1)) F) ρ]
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
-    (hs : ∀ i j, ‖z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
+    (hs : ∀ i j, ‖(z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
     (IsFiniteMeasureOnCompacts ρ → Integrable (fun q ↦ unequalRankIntegrand h W W' s q.out 0) ρ) ∧
       ∫ q, unequalRankIntegrand h W W' s q.out 0 ∂ρ =
         ρ.real (iwasawaCell π 0) * (W 1 * W' 1) *
-          ∏ i, ∏ j, (1 - z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹ := by
+          ∏ i, ∏ j, (1 - (z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹ := by
   refine integrable_and_integral_eq hπ ρ
     (c := fun a ↦
       W (GeneralLinearGroup.diagonal fun i ↦ π ^ Function.extend (Fin.castLE h.le) a 0 i) *
@@ -303,18 +309,21 @@ private theorem integrable_and_integral_unequalRankIntegrand_eq
     have hpow := zpow_mul_zpow_mul_zpow_mul_zpow_eq_one (Complex.ofReal_sqrt_ne_zero hq) m n l.val
     rw [Complex.sq_ofReal_sqrt hq.le] at hpow
     have hshape : l.shape.colLen 0 ≤ n + 1 := l.colLen_zero_shape_le.trans (by omega)
-    have hzl := hW.apply_diagonal_zpow (isPolynomial_weightOfShape (n + 1) l.shape)
+    have hzl := hW.apply_diagonal_zpow_of_isPolynomial
+      (isPolynomial_weightOfShape (n + 1) l.shape)
     have hsum := (Fin.castLE_injective h.le).sum_smul_extend_zero
       (fun i : Fin (n + 1) ↦ 2 * (i : ℤ) - n) l.val
     simp only [smul_eq_mul, Fin.val_castLE] at hsum
     rw [weightOfShape_shape_eq_extend h.le hl, shape_weightOfShape hshape, hsum] at hzl
-    rw [measureReal_iwasawaCell_fin hπ, hzl, hW'.apply_diagonal_zpow hl, mul_zpow]
+    rw [measureReal_iwasawaCell_fin hπ, hzl, hW'.apply_diagonal_zpow_of_isPolynomial hl,
+      mul_zpow]
     rw [← DominantWeight.natCast_card_shape hl, zpow_natCast] at hpow
     rw [← DominantWeight.natCast_card_shape hl, zpow_natCast, zpow_natCast]
     push_cast at hpow ⊢
     linear_combination (ρ.real (iwasawaCell π 0) * W 1 * W' 1 *
-      ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ l.shape.card * eval z (diagramSchurPoly (n + 1) ℂ l.shape) *
-        eval z' (diagramSchurPoly (m + 1) ℂ l.shape)) * hpow
+      ((Nat.card 𝓀[F] : ℂ) ^ (-s)) ^ l.shape.card *
+        eval (fun i ↦ (z i : ℂ)) (diagramSchurPoly (n + 1) ℂ l.shape) *
+          eval (fun i ↦ (z' i : ℂ)) (diagramSchurPoly (m + 1) ℂ l.shape)) * hpow
 
 variable [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
 
@@ -327,7 +336,7 @@ theorem integrable_unequalRankIntegrand_of_isUnramifiedWhittakerFunction
     [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (m + 1)) F) ρ]
     (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
-    (hs : ∀ i j, ‖z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
+    (hs : ∀ i j, ‖(z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
     Integrable (fun q ↦ unequalRankIntegrand h W W' s q.out 0) ρ :=
   (integrable_and_integral_unequalRankIntegrand_eq hπ h ρ hψ hW hW' hs).1 inferInstance
 
@@ -345,10 +354,10 @@ theorem unequalRankIntegral_eq_mul_prod_of_isUnramifiedWhittakerFunction
     [MeasurableSpace (Matrix (Fin 0) (Fin (m + 1)) F)]
     (μ : Measure (Matrix (Fin 0) (Fin (m + 1)) F)) (hψ : ∃ x ∈ 𝒪[F], ψ ((π : F)⁻¹ * x) ≠ 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
-    (hs : ∀ i j, ‖z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
+    (hs : ∀ i j, ‖(z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s)‖ < 1) :
     unequalRankIntegral h ρ μ W W' s =
       μ.real Set.univ * (ρ.real (iwasawaCell π 0) * (W 1 * W' 1) *
-        ∏ i, ∏ j, (1 - z i * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹) := by
+        ∏ i, ∏ j, (1 - (z i : ℂ) * z' j * (Nat.card 𝓀[F] : ℂ) ^ (-s))⁻¹) := by
   rw [← (integrable_and_integral_unequalRankIntegrand_eq hπ h ρ hψ hW hW' hs).2,
     unequalRankIntegral_index_zero]
   simp only [unequalRankIntegrand_def, blockEmbedding_zero]

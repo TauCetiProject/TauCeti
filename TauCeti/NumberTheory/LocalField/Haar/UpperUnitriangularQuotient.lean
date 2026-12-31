@@ -49,6 +49,8 @@ most a constant times that of `N π^a K`.
 
 ## Main results
 
+* `TauCeti.UpperUnitriangularQuotient.isCompact_iwasawaCell`,
+  `TauCeti.UpperUnitriangularQuotient.isOpen_iwasawaCell`: the cells are compact and open.
 * `TauCeti.UpperUnitriangularQuotient.iUnion_iwasawaCell`: the cells cover `N \ GL_m(F)`.
 * `TauCeti.UpperUnitriangularQuotient.pairwise_disjoint_iwasawaCell`: different cells are disjoint.
 * `TauCeti.UpperUnitriangularQuotient.isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top`: an
@@ -97,6 +99,12 @@ theorem isCompact_iwasawaCell (π : Fˣ) (a : m → ℤ) : IsCompact (iwasawaCel
   (isCompact_integralGL_integer F m).image
     (continuous_quot_mk.comp (continuous_const_mul _))
 
+/-- The cells are open. -/
+theorem isOpen_iwasawaCell (π : Fˣ) (a : m → ℤ) : IsOpen (iwasawaCell π a) := by
+  rw [iwasawaCell, ← Set.image_image (Quotient.mk _), Set.image_mul_left]
+  exact isOpenMap_quotient_mk'_mul _
+    ((isOpen_integralGL_integer F m).preimage (continuous_const_mul _))
+
 /-- **The Iwasawa decomposition of `N \ GL_m(F)`**: the cells cover the quotient. -/
 theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
     ⋃ a : m → ℤ, iwasawaCell π a = Set.univ := by
@@ -141,15 +149,7 @@ theorem isFiniteMeasureOnCompacts_of_measure_iwasawaCell_ne_top {π : Fˣ} {a : 
     {ρ : Measure (UpperUnitriangularQuotient m F)}
     [SMulInvariantMeasure (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) ρ]
     (h : ρ (iwasawaCell π a) ≠ ∞) : IsFiniteMeasureOnCompacts ρ := by
-  have hopen : IsOpen (iwasawaCell (F := F) π a) := by
-    rw [iwasawaCell, ← Set.image_image (Quotient.mk _), Set.image_mul_left]
-    exact isOpenMap_quotient_mk'_mul _
-      ((isOpen_integralGL_integer F m).preimage (continuous_const_mul _))
-  have : MulAction.IsPretransitive (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) := by
-    refine ⟨fun p q ↦ ?_⟩
-    induction p, q using Quotient.inductionOn₂ with | _ g g'
-    exact ⟨.op (g⁻¹ * g'), by simp [MulAction.orbitRel.Quotient.smul_mk]⟩
-  have := isLocallyFiniteMeasure_of_smulInvariant (GL m F)ᵐᵒᵖ hopen
+  have := isLocallyFiniteMeasure_of_smulInvariant (GL m F)ᵐᵒᵖ (isOpen_iwasawaCell π a)
     ⟨_, Set.mem_image_of_mem _ (one_mem _)⟩ h
   infer_instance
 

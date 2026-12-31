@@ -321,6 +321,7 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
       ((modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t)) • ρ := by
   have : IsClosed (H : Set G) := H.isClosed_of_weaklyLocallyCompactSpace
   let ν : Measure H := (haar : Measure H).inv
+  have hν : ν = (haar : Measure H).map Inv.inv := Measure.inv_def _
   have : ν.IsMulRightInvariant := inferInstance
   have : IsFiniteMeasureOnCompacts ν := inferInstance
   have : ν.IsOpenPosMeasure := inferInstance
@@ -332,13 +333,11 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
     refine ⟨σ.continuous.measurable, ?_⟩
     have h : ν = c • ν.map σ := by
       have hcomm : ν.map σ = ((haar : Measure H).map σ).map Inv.inv := by
-        rw [show ν = (haar : Measure H).map Inv.inv from rfl,
-          Measure.map_map (by fun_prop) (by fun_prop),
+        rw [hν, Measure.map_map (by fun_prop) (by fun_prop),
           Measure.map_map (by fun_prop) (by fun_prop)]
         simp [Function.comp_def]
       rw [hcomm, ← Measure.map_smul _ measurable_inv.aemeasurable, ← ENNReal.smul_def,
-        mulEquivHaarChar_smul_map]
-      rfl
+        mulEquivHaarChar_smul_map, ← hν]
     conv_rhs => rw [h]
     rw [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul]
   have : HasOrbitCutoff (c⁻¹ • ν) G :=
@@ -360,8 +359,7 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
     quotientMeasure_smul_left (measurePreserving_smul_orbitUnfold ρ)
       (ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top) (ENNReal.inv_ne_top.2 hc),
     quotientMeasure_orbitUnfold, inv_inv] at h
-  rw [h, mul_smul]
-  rfl
+  rw [h, mul_smul, Measure.coe_nnreal_smul]
 
 variable (ρ) in
 omit [IsClosed (H : Set G)] in
@@ -386,17 +384,18 @@ theorem measure_image_mk_smul_eq_mul
         ext q
         induction q using Quotient.inductionOn
         simp }
+  have he : ⇑e = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t := MeasurableEquiv.coe_mk ..
   have himage : Quotient.mk (orbitRel H G) '' ((t : G) • S) =
       e '' (Quotient.mk (orbitRel H G) '' S) := by
-    simp only [← Set.image_smul, Set.image_image]
+    simp only [← Set.image_smul, Set.image_image, he]
     exact Set.image_congr fun g _ ↦
       (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t g).symm
   have h := congrArg (fun m : Measure _ ↦ m (e '' (Quotient.mk (orbitRel H G) '' S)))
-    (show ρ.map e = _ from H.map_normalizerOrbitRelQuotientEquiv_eq_smul t)
+    (H.map_normalizerOrbitRelQuotientEquiv_eq_smul (ρ := ρ) t)
   have hc : (modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t) ≠ 0 :=
     mul_ne_zero (inv_ne_zero ((Group.isUnit (t : G)).map modularCharacter).ne_zero)
       (mulEquivHaarChar_pos _).ne'
-  rw [e.map_apply, e.injective.preimage_image, coe_nnreal_smul_apply] at h
+  rw [← he, e.map_apply, e.injective.preimage_image, coe_nnreal_smul_apply] at h
   rw [himage, h, ← mul_assoc, ← ENNReal.coe_mul,
     show modularCharacter (t : G) * (mulEquivHaarChar (H.normalizerConj t))⁻¹ =
       ((modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t))⁻¹ by
