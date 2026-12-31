@@ -27,7 +27,7 @@ its square integrability is proved, as in the closed span of a family of random 
 * `TauCeti.toL2_congr_ae`: almost everywhere equal functions have the same class.
 * `MeasureTheory.Lp.toL2_coeFn`: `toL2 P` of a representative of a class is that class.
 * `ContinuousLinearMap.toL2_comp`: applying a continuous semilinear map pointwise on `L²`.
-* `TauCeti.toL2_inner_const_eq`: taking an inner product with a fixed vector on `L²`.
+* `MeasureTheory.Lp.toL2_inner_const_eq`: taking an inner product with a fixed vector on `L²`.
 * `TauCeti.toL2_zero`, `TauCeti.toL2_neg`, `TauCeti.toL2_smul`: compatibility with zero,
   negation and scalar multiplication, including outside `L²`.
 * `MeasureTheory.MemLp.toL2_add`, `MeasureTheory.MemLp.toL2_sub`, `TauCeti.toL2_finsetSum`: sums,
@@ -178,7 +178,7 @@ theorem ContinuousLinearMap.toL2_comp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P
   rw [← Lp.toL2_coeFn (L.compLpL 2 P Y)]
   exact TauCeti.toL2_congr_ae (L.coeFn_compLpL Y).symm
 
-namespace TauCeti
+namespace MeasureTheory.Lp
 
 open scoped InnerProductSpace
 
@@ -188,7 +188,7 @@ variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCo
 `L²` spaces induced by `⟪·, h⟫`. -/
 theorem toL2_inner_const_eq {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 H]
     (Y : Lp H 2 P) (h : H) :
-    toL2 P (fun ω ↦ ⟪Y ω, h⟫_𝕜) = (innerSLFlip 𝕜 h).compLpL 2 P Y := by
+    TauCeti.toL2 P (fun ω ↦ ⟪Y ω, h⟫_𝕜) = (innerSLFlip 𝕜 h).compLpL 2 P Y := by
   simpa only [innerSLFlip_apply_apply] using (innerSLFlip 𝕜 h).toL2_comp Y
 
-end TauCeti
+end MeasureTheory.Lp

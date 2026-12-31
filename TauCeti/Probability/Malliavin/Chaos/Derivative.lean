@@ -326,7 +326,7 @@ theorem toL2_inner_malliavinDeriv_mem_wienerChaos (hW : IsIsonormal W P) {n : �
     exact (hW.norm_malliavinDeriv_sq_of_mem_wienerChaos X.property).le
   let T := ((innerSLFlip ℝ h).compLpL 2 P).comp D
   have hT (X : wienerChaos W P n) : T X = toL2 P (fun ω ↦ ⟪malliavinDeriv W P X ω, h⟫) :=
-    (toL2_inner_const_eq _ h).symm
+    (Lp.toL2_inner_const_eq _ h).symm
   let K := ((wienerChaos W P (n - 1)).comap T.toLinearMap).map (wienerChaos W P n).subtype
   have hK : IsClosed (K : Set (Lp ℝ 2 P)) := by
     rw [Submodule.map_coe]
@@ -360,13 +360,13 @@ theorem toL2_inner_malliavinDeriv_mem_wienerChaos (hW : IsIsonormal W P) {n : �
     hW.toL2_inner_malliavinDeriv_mem_wienerChaos (chaosProj_apply_mem W P m F) h
   have hs := ((hW.hasSum_malliavinDeriv_chaosProj hF).mapL ((innerSLFlip ℝ h).compLpL 2 P)).mapL
     (chaosProj W P n)
-  simp only [← toL2_inner_const_eq] at hs
+  simp only [← Lp.toL2_inner_const_eq] at hs
   rw [← chaosProj_eq_self_iff.2 (hmem (n + 1)), Nat.add_sub_cancel]
   refine hs.unique (hasSum_single (n + 1) fun m hm ↦ ?_)
   rcases m with _ | m
   · have h0 : malliavinDeriv W P (chaosProj W P 0 F) = 0 := by
       simpa using hW.norm_malliavinDeriv_sq_of_mem_wienerChaos (chaosProj_apply_mem W P 0 F)
-    rw [h0, toL2_inner_const_eq, map_zero, map_zero]
+    rw [h0, Lp.toL2_inner_const_eq, map_zero, map_zero]
   · exact hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos (by lia) (hmem (m + 1))
 
 /-- **The chaos description of `𝔻^{1,2}`.** For an isonormal process on a complete `H`, `F` lies

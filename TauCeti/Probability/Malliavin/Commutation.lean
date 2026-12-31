@@ -74,7 +74,7 @@ theorem malliavinDeriv_ouSemigroup (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
     (Submodule.smul_mem _ _ (hW.ouSemigroup_mem_gaussianL2 t _)) fun n ↦ ?_⟩
   simp only [hW.chaosProj_toL2_inner_malliavinDeriv hmem, hW.chaosProj_ouSemigroup ht,
     map_smul, hW.chaosProj_toL2_inner_malliavinDeriv hF]
-  simp only [toL2_inner_const_eq, hW.malliavinDeriv_smul _
+  simp only [Lp.toL2_inner_const_eq, hW.malliavinDeriv_smul _
     (hW.wienerChaos_le_sobolev12 _ (chaosProj_apply_mem W P (n + 1) F)), map_smul, smul_smul]
   rw [← Real.exp_add]
   congr 2
