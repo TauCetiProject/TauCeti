@@ -18,18 +18,23 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 /-!
 # Continuous equivalences of unitary matrices
 
-Over any topological star semiring `α`:
-* reindexing rows and columns along an equivalence `e : m ≃ n` induces an isomorphism of
-  topological groups `Matrix.unitaryReindexContinuousMulEquiv` between `unitary (Matrix m m α)` and
-  `unitary (Matrix n n α)`, which restricts over a commutative star ring to the isomorphism
-  `Matrix.specialUnitaryReindexContinuousMulEquiv` between the special unitary groups;
+Over any star semiring `α` with a topology:
+* reindexing rows and columns along an equivalence `e : m ≃ n` induces a multiplicative
+  homeomorphism `Matrix.unitaryReindexContinuousMulEquiv` between `unitary (Matrix m m α)` and
+  `unitary (Matrix n n α)`, which restricts over a commutative star ring to the multiplicative
+  homeomorphism `Matrix.specialUnitaryReindexContinuousMulEquiv` between the special unitary groups;
 * for a singleton index type `m` (`[Unique m]`), reading off the unique entry via
-  `Matrix.uniqueStarRingEquiv` induces an isomorphism of topological groups
+  `Matrix.uniqueStarRingEquiv` induces a multiplicative homeomorphism
   `Matrix.unitaryUniqueContinuousMulEquiv` between `unitary (Matrix m m α)` and `unitary α`.
 
-Conjugation by a fixed unitary matrix and by its inverse are continuous for the
-entrywise topology, giving a continuous linear equivalence on the matrix space. With a continuous
-star, conjugation is also jointly continuous in the unitary and the matrix
+No compatibility of the topology with the operations of `α` is assumed. When addition,
+multiplication and star are continuous, these groups are topological groups and the maps are
+isomorphisms of topological groups.
+
+Over a commutative star semiring with continuous addition and multiplication, conjugation by a fixed
+unitary matrix and by its inverse are continuous for the entrywise topology, giving a continuous
+linear equivalence on the matrix space. With a continuous star, conjugation is also
+jointly continuous in the unitary and the matrix
 (`Matrix.UnitaryGroup.continuous_conjStarAlgAut`).
 
 Over a Hausdorff topological semiring with continuous star, commutative or not, the unitary group
@@ -42,22 +47,26 @@ function of `g`, and every matrix preserving the form is invertible.
 
 ## Main definitions
 
-* `Matrix.unitaryReindexContinuousMulEquiv`: the isomorphism of topological groups
+* `Matrix.unitaryReindexContinuousMulEquiv`: the multiplicative homeomorphism
   `unitary (Matrix m m α) ≃ₜ* unitary (Matrix n n α)` induced by `e : m ≃ n`.
-* `Matrix.specialUnitaryReindexContinuousMulEquiv`: the isomorphism of topological groups
+* `Matrix.specialUnitaryReindexContinuousMulEquiv`: the multiplicative homeomorphism
   `specialUnitaryGroup m α ≃ₜ* specialUnitaryGroup n α` induced by `e : m ≃ n`.
-* `Matrix.unitaryUniqueContinuousMulEquiv`: the isomorphism of topological groups
+* `Matrix.unitaryUniqueContinuousMulEquiv`: the multiplicative homeomorphism
   `unitary (Matrix m m α) ≃ₜ* unitary α` for `[Unique m]`.
 * `Matrix.UnitaryGroup.conjStarAlgAutCLE`: the continuous linear equivalence induced by
   unitary conjugation on the matrix space.
 
 ## Main results
 
-* `Matrix.isClosed_unitaryGroupOf`: `unitaryGroupOf A` is closed in `GL n R`.
+* `Matrix.isClosed_unitaryGroupOf`: over a Hausdorff topological semiring with continuous star,
+  `unitaryGroupOf A` is closed in `GL n R`.
 * `Matrix.unitaryGroupOf.continuous_val`: the coercion of `unitaryGroupOf A` to matrices is
   continuous.
-* `Matrix.unitaryGroupOf.isClosedEmbedding_val`: over a commutative ring and for invertible `A`,
-  the coercion of `unitaryGroupOf A` to the matrices is a closed embedding.
+* `Matrix.unitaryGroupOf.continuous_frameEquiv`: the change-of-frame isomorphism `g ↦ b⁻¹ g b`
+  between unitary groups of congruent forms is continuous.
+* `Matrix.unitaryGroupOf.isClosedEmbedding_val`: over a Hausdorff commutative topological ring
+  with continuous star and for invertible `A`, the coercion of `unitaryGroupOf A` to the matrices
+  is a closed embedding.
 -/
 
 public section
@@ -69,8 +78,9 @@ section Reindex
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
   (α : Type*) [Semiring α] [StarRing α] [TopologicalSpace α]
 
-/-- Reindexing rows and columns along an equivalence `e : m ≃ n` induces an isomorphism of
-topological groups between `unitary (Matrix m m α)` and `unitary (Matrix n n α)`. -/
+/-- Reindexing rows and columns along an equivalence `e : m ≃ n` induces a multiplicative
+homeomorphism between `unitary (Matrix m m α)` and `unitary (Matrix n n α)`. It is an isomorphism of
+topological groups when addition, multiplication and star are continuous on `α`. -/
 def unitaryReindexContinuousMulEquiv (e : m ≃ n) :
     unitary (Matrix m m α) ≃ₜ* unitary (Matrix n n α) where
   __ := (Unitary.mapEquiv (.ofClass (reindexStarAlgEquiv ℕ α e))).toMulEquiv
@@ -114,9 +124,10 @@ section SpecialUnitaryReindex
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
   (α : Type*) [CommRing α] [StarRing α] [TopologicalSpace α]
 
-/-- Reindexing rows and columns along an equivalence `e : m ≃ n` induces an isomorphism of
-topological groups between `specialUnitaryGroup m α` and `specialUnitaryGroup n α`: reindexing
-preserves unitarity and the determinant. -/
+/-- Reindexing rows and columns along an equivalence `e : m ≃ n` induces a multiplicative
+homeomorphism between `specialUnitaryGroup m α` and `specialUnitaryGroup n α`: reindexing preserves
+unitarity and the determinant. It is an isomorphism of topological groups when addition,
+multiplication and star are continuous on `α`. -/
 def specialUnitaryReindexContinuousMulEquiv (e : m ≃ n) :
     specialUnitaryGroup m α ≃ₜ* specialUnitaryGroup n α where
   toEquiv := (reindex e e).subtypeEquiv fun A ↦ by
@@ -162,8 +173,9 @@ section Unique
 variable (m α : Type*) [Fintype m] [DecidableEq m] [Unique m]
   [Semiring α] [StarRing α] [TopologicalSpace α]
 
-/-- Reading off the unique entry identifies `1 × 1` unitary matrices over `α` with `unitary α` as
-topological groups. -/
+/-- Reading off the unique entry is a multiplicative homeomorphism from the `1 × 1` unitary matrices
+over `α` to `unitary α`. It is an isomorphism of topological groups when addition, multiplication
+and star are continuous on `α`. -/
 def unitaryUniqueContinuousMulEquiv : unitary (Matrix m m α) ≃ₜ* unitary α where
   __ := (Unitary.mapEquiv (.ofClass (uniqueStarRingEquiv (m := m) (A := α)))).toMulEquiv
   continuous_toFun := continuous_induced_rng.2 <| by
@@ -265,8 +277,8 @@ section UnitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `unitaryGroupOf A` is a closed subgroup of `GL n R`: it is cut out by the continuous equation
-`star g * A * g = A`. -/
+/-- Over a Hausdorff topological semiring with continuous star, `unitaryGroupOf A` is a closed
+subgroup of `GL n R`: it is cut out by the continuous equation `star g * A * g = A`. -/
 theorem isClosed_unitaryGroupOf {R : Type*} [Semiring R] [StarRing R] [TopologicalSpace R]
     [IsTopologicalSemiring R] [ContinuousStar R] [T2Space R] (A : Matrix n n R) :
     IsClosed (unitaryGroupOf A : Set (GL n R)) := by
@@ -281,6 +293,16 @@ theorem isClosed_unitaryGroupOf {R : Type*} [Semiring R] [StarRing R] [Topologic
 theorem unitaryGroupOf.continuous_val {R : Type*} [Semiring R] [StarRing R] [TopologicalSpace R]
     {A : Matrix n n R} : Continuous fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R) :=
   Units.continuous_val.comp continuous_subtypeVal
+
+/-- The change-of-frame isomorphism `g ↦ b⁻¹ g b` (`Matrix.unitaryGroupOf.frameEquiv`) between
+unitary groups of congruent forms is continuous. -/
+@[fun_prop]
+theorem unitaryGroupOf.continuous_frameEquiv {R : Type*} [Semiring R] [StarRing R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] {A A' : Matrix n n R} {b : GL n R}
+    (hx : star (b : Matrix n n R) * A * b = A') : Continuous (frameEquiv hx) :=
+  (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
+    fun g ↦ inv_mul_mul_mem_unitaryGroupOf hx g.property).congr fun g ↦
+    Subtype.ext (coe_frameEquiv hx g).symm
 
 /-- The topology of `unitaryGroupOf A` is induced by its matrix entries: for an invertible
 form matrix `A`, the inverse is the continuous function `g ↦ A⁻¹ * star g * A`. -/

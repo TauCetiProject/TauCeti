@@ -49,6 +49,8 @@ For `p ^ 2 = 1` the pieces are described by the coordinates in the basis of orde
 * `TauCeti.Khovanov.SkewExteriorAlgebra.mul_eq_pow_smul_mul_of_mem_lengthGrading` and
   `TauCeti.Khovanov.SkewExteriorAlgebra.mul_eq_pow_smul_mul_of_mem_superGrading`: homogeneous
   elements commute up to a power of `p`.
+* `TauCeti.Khovanov.SkewExteriorAlgebra.map_mem_quantumGrading_piece`: the map induced by a map
+  from `c` to `c'` circles shifts the quantum degree by `c' - c`.
 * `TauCeti.Khovanov.SkewExteriorAlgebra.finrank_lengthGrading`: for `p ^ 2 = 1` and nontrivial
   coefficients the piece of length `b` on `c` circles has rank `c.choose b`.
 
@@ -273,6 +275,18 @@ theorem mul_mem_quantumGrading_piece {i j : ℤ} {x y : SkewExteriorAlgebra R p 
   rw [show i + j - Fintype.card S = Fintype.card S - 2 * ((a + b : ℕ) : ℤ) by push_cast; omega,
     quantumGrading_piece_card_sub]
   exact SetLike.mul_mem_graded hx hy
+
+/-- The map induced by a map of circles from `c` to `c'` circles shifts the quantum degree by
+`c' - c`. In particular a merge of two circles lowers the quantum degree by one. -/
+theorem map_mem_quantumGrading_piece [Fintype T] (f : S → T) {j : ℤ} {x : SkewExteriorAlgebra R p S}
+    (hx : x ∈ (quantumGrading R p S).piece j) :
+    map R p f x ∈ (quantumGrading R p T).piece (j + Fintype.card T - Fintype.card S) := by
+  rw [quantumGrading_piece] at hx
+  refine coarsenGrading_induction hx (fun b hb y hy ↦ ?_) (by simp) fun y z hy hz ↦ by
+    rw [map_add]; exact add_mem hy hz
+  rw [← hb, show (Fintype.card S - 2 * b : ℤ) + Fintype.card T - Fintype.card S =
+    Fintype.card T - 2 * b by ring, quantumGrading_piece_card_sub]
+  exact map_mem_wordSpan (fun _ ↦ rfl) hy
 
 /-- For `p ^ 2 = 1` an element has quantum degree `j` exactly when only ordered monomials of `b`
 generators with `c - 2 * b = j` occur in it. -/

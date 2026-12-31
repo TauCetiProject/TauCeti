@@ -932,12 +932,17 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
   have hEtot := not_lt.1 fun h ↦
     have ⟨n, hn⟩ := (hω.eventually_lt_setIntegral_floerEnergyDensity_of_levels hW hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) (fun α ↦ (hXs α).of_le (by norm_num))
-      (fun α ↦ (hXt α).of_le (by norm_num)) hJtC hKH hH (fun q ↦ (hHs q).of_le (by norm_num)) hJe he
-      he_inj (fun _ ↦ hpC _) hp₀ (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
+      (fun α ↦ (hXt α).of_le (by norm_num)) hJtC (b := fun _ ↦ 0) (by simp)
+      (by simpa only [endOffset_zero, map_zero, add_zero] using hKH) hH
+      (fun q ↦ (hHs q).of_le (by norm_num))
+      (by simpa only [endOffset_zero, add_zero] using hJe) he he_inj (fun _ ↦ hpC _) hp₀
+      (hpψ.comp hχt) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ
       (fun y hy ↦ (he.continuous.tendsto _).comp (hptχ y hy)) hint_v
       (fun z hz ↦ ((hm z hz).mono fun _ h ↦ h.comp hχt).frequently) htop hσ hZq hper
-      (fun q i y hy ↦ (hconvq q i).tendsto_at hy) hintq
-      (fun q i z hz ↦ (hμ q i z hz).frequently) h).exists
+      (fun q i y hy ↦ by
+        simpa only [endOffset_zero, add_zero, comp_apply] using (hconvq q i).tendsto_at hy)
+      hintq (fun q i z hz ↦ by
+        simpa only [endOffset_zero, add_zero, comp_apply] using (hμ q i z hz).frequently) h).exists
     hn.not_ge (hE _)
   refine ⟨k, σ, γ, Zq, w, μ, hEtot, fun q ↦ ?_⟩
   -- The chain with trees starts at the orbit `γ' 0` at which the loops of `v` end, since `v` is a

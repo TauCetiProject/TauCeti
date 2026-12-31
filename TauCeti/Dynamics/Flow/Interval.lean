@@ -53,7 +53,9 @@ weighted integral of the field error along the first flow
 On a Banach space, a field continuous in time and uniformly Lipschitz in space on `[a, b]`
 admits a jointly continuous flow with bijective time maps. The existence proof extends the
 field constantly in time at each endpoint and applies `ODE.nonautonomousSolution`. The flow
-itself can then be extended constantly past the endpoints.
+itself can then be extended constantly past the endpoints. Conversely, every flow of `v` on `[a, b]`
+agrees there with the solutions of any such extension of `v`
+(`TauCeti.IsFlowOn.eq_nonautonomousSolution`).
 
 If the field is also differentiable in space, with a derivative jointly continuous on
 `[a, b] × E`, then each time map is differentiable (`IsFlowOn.differentiable`), its derivative is
@@ -465,6 +467,17 @@ theorem isFlowOn_timeDependentFlow (hv : LipschitzWith K (timeDependentSuspensio
   ⟨timeDependentFlow_self v hv a,
     fun x t _ ↦ (hasDerivAt_timeDependentFlow v hv a t x).hasDerivWithinAt⟩
 
+/-- On `[a, b]`, a flow of `v` agrees with the solutions of every field on the whole time axis that
+is continuous in time, uniformly Lipschitz in space and equal to `v` on `[a, b]`. -/
+theorem IsFlowOn.eq_nonautonomousSolution (hφ : IsFlowOn v φ a b) {w : ℝ → E → E}
+    (hwc : ∀ x, Continuous (w · x)) (hw : ∀ t, LipschitzWith K (w t)) (hwv : EqOn w v (Icc a b))
+    {t : ℝ} (ht : t ∈ Icc a b) : φ t = fun x ↦ ODE.nonautonomousSolution w hwc hw a x t := by
+  funext x
+  have h := ODE.eqOn_nonautonomousSolution_of_hasDerivWithinAt w hwc hw ordConnected_Icc
+    (left_mem_Icc.2 (ht.1.trans ht.2)) (γ := (φ · x))
+    (fun s hs ↦ by simpa only [hwv hs] using hφ.isIntegralCurveOn x s hs) ht
+  simpa only [hφ.initial] using h
+
 section Differentiable
 
 variable (hφ : IsFlowOn v φ a b) (hcont : ∀ x, ContinuousOn (v · x) (Icc a b))
@@ -482,14 +495,10 @@ theorem IsFlowOn.exists_eq_nonautonomousSolution (hab : a ≤ b) :
       ∀ t ∈ Icc a b, φ t = fun x ↦ ODE.nonautonomousSolution w hwc hw a x t := by
   obtain ⟨clamp, hc, hmem, hfix⟩ := exists_continuous_retraction_Icc hab
   have hwc (x : E) : Continuous fun t ↦ v (clamp t) x := (hcont x).comp_continuous hc hmem
-  refine ⟨fun t ↦ v (clamp t), hwc, fun t ↦ hLip _ (hmem t), fun t ↦ hd _ (hmem t),
+  have hwv : EqOn (fun t ↦ v (clamp t)) v (Icc a b) := fun t ht ↦ congrArg v (hfix ht)
+  exact ⟨fun t ↦ v (clamp t), hwc, fun t ↦ hLip _ (hmem t), fun t ↦ hd _ (hmem t),
     hdc.comp_continuous ((hc.comp continuous_fst).prodMk continuous_snd)
-      fun p ↦ ⟨hmem p.1, mem_univ _⟩, fun t ht ↦ congrArg v (hfix ht), fun t ht ↦ ?_⟩
-  funext x
-  have h := ODE.eqOn_nonautonomousSolution_of_hasDerivWithinAt (fun t ↦ v (clamp t)) hwc
-    (fun t ↦ hLip _ (hmem t)) ordConnected_Icc (left_mem_Icc.2 hab) (γ := (φ · x))
-    (fun s hs ↦ by simpa only [hfix hs] using hφ.isIntegralCurveOn x s hs) ht
-  simpa only [hφ.initial] using h
+      fun p ↦ ⟨hmem p.1, mem_univ _⟩, hwv, fun t ht ↦ hφ.eq_nonautonomousSolution hwc _ hwv ht⟩
 
 /-- Each time map of a flow of a field which is `C¹` in space is differentiable. -/
 theorem IsFlowOn.differentiable {t : ℝ} (ht : t ∈ Icc a b) : Differentiable ℝ (φ t) := by

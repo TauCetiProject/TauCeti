@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Basic
 public import TauCeti.Data.Finsupp.Weight
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import Mathlib.Algebra.Exact.Basic
+import TauCeti.GroupTheory.OrderOfElement.Finsupp
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
@@ -18,9 +19,13 @@ The degree-zero integral families embed into the global weights. Their image is 
 kernel of reduction modulo integers at every place. This gives the left part of
 the weight sequence, before identifying local invariants with Brauer classes.
 
+For a global weight over a field, `addOrderOf_weightResidue` computes the order of its
+residue family as the least common multiple of the denominators of the nonzero slopes.
+
 ## References
 
-* R. Kottwitz, *B(G) for all local and global fields* (2014), §10.6, pp. 47–48.
+* R. Kottwitz, *B(G) for all local and global fields* (2014), (7.6), p. 32 and §10.6, pp. 47–48.
+* Mathlib's `AddCircle.addOrderOf_coe_rat` gives the order at a single place.
 -/
 
 public section
@@ -103,5 +108,19 @@ theorem exact_integralWeight_weightResidue :
     refine ⟨y.val, ?_⟩
     ext v
     rw [integralWeight_apply, mapRange_apply, Int.coe_castAddHom]
+
+/-- The order of the residue family is the least common multiple of the slope denominators
+on the support of the weight. -/
+-- This expands an order into a finite computation, so it is not a simp lemma.
+theorem addOrderOf_weightResidue (x : globalWeight K) :
+    addOrderOf (weightResidue K x) = x.val.support.lcm fun v ↦ (x.val v).den := by
+  have hs : (weightResidue K x).support ⊆ x.val.support := by
+    rw [weightResidue, AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
+      mapRange.addMonoidHom_apply]
+    exact support_mapRange
+  rw [addOrderOf_eq_lcm_of_support_subset _ _ hs]
+  refine Finset.lcm_congr rfl fun v _ ↦ ?_
+  simpa [weightResidue_apply] using
+    (AddCircle.addOrderOf_coe_rat (p := (1 : ℚ)) (q := x.val v))
 
 end TauCeti.GlobalNumberFields

@@ -10,11 +10,13 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Equiv
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -46,6 +48,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `TauCeti.leftMulRepresentation u`: the representation on `∏_x M_n(A)` by left multiplication by
   `(u_x(g))_x`, for a family of homomorphisms `u_x : Γ →* GL_n(A)`.
 * `Representation.ofGL_comp`: `Representation.ofGL` commutes with precomposition.
+* `Representation.nonempty_equiv_iff_exists_matrix`: in bases, an equivalence of representations is
+  an invertible matrix which intertwines their matrices.
 * `Representation.Equiv.exists_conj_ofGL`: over a commutative semiring, an equivalence between
   `Representation.ofGL ρ₀` and `Representation.ofGL ρ₁` yields a conjugating matrix `Q : GL n A`.
 * `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
@@ -147,23 +151,30 @@ theorem isIntertwiningMap_ofGL_comp_mulVecLin_iff {G H K m : Type*} [Monoid G] [
     refine ⟨fun g v ↦ ?_⟩
     simpa [ofGL_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) (h g)
 
+/-- In bases of `V` and `W`, an equivalence of representations is an invertible matrix `P` with
+`P ρ(g) = σ(g) P` for the matrices of the representations. -/
+theorem nonempty_equiv_iff_exists_matrix {K G V W ι : Type*} [CommSemiring K] [Monoid G]
+    [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι K V) (c : Module.Basis ι K W) (ρ : Representation K G V)
+    (σ : Representation K G W) :
+    Nonempty (ρ.Equiv σ) ↔ ∃ P : GL ι K, ∀ g,
+      P.val * LinearMap.toMatrix b b (ρ g) = LinearMap.toMatrix c c (σ g) * P.val := by
+  refine ⟨fun ⟨e⟩ ↦ ⟨e.toLinearEquiv.toMatrixGL b c, fun g ↦
+    LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b c (e.isIntertwining' g)⟩, fun ⟨P, hP⟩ ↦ ?_⟩
+  obtain ⟨e, rfl⟩ := (LinearEquiv.toMatrixGLEquiv b c).surjective P
+  refine ⟨.mk e fun g ↦ (LinearMap.toMatrix b c).injective ?_⟩
+  rw [LinearMap.toMatrix_comp b b c, LinearMap.toMatrix_comp b c c]
+  simpa using hP g
+
 /-- An equivalence between two `Representation.ofGL` representations over a commutative semiring
-yields a conjugating matrix `Q : GL n R` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
-theorem Equiv.exists_conj_ofGL {R : Type*} [CommSemiring R] {ρ₀ ρ₁ : Γ →* GL n R}
+yields a conjugating matrix `Q : GL n A` with `ρ₀ g = Q * ρ₁ g * Q⁻¹` for all `g`. -/
+theorem Equiv.exists_conj_ofGL {ρ₀ ρ₁ : Γ →* GL n A}
     (e : Representation.Equiv (ofGL ρ₀) (ofGL ρ₁)) :
-    ∃ Q : GL n R, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
-  let Q := TauCeti.matrixLinearEquiv.symm e.symm.toLinearEquiv
-  have hQ (v : n → R) : e.symm v = Q.val *ᵥ v :=
-    (DFunLike.congr_fun (MulEquiv.apply_symm_apply TauCeti.matrixLinearEquiv
-      e.symm.toLinearEquiv) v).symm.trans (TauCeti.matrixGeneralLinearEquiv_apply Q v)
-  refine ⟨Q, fun g ↦ ?_⟩
-  rw [eq_mul_inv_iff_mul_eq]
-  apply Units.ext
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun v ↦ ?_
-  simpa only [Units.val_mul, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, ← hQ,
-    ofGL_apply, Matrix.toLin'_apply', Equiv.coe_toIntertwiningMap] using
-    (IntertwiningMap.isIntertwining _ _ e.symm.toIntertwiningMap g v).symm
+    ∃ Q : GL n A, ∀ g : Γ, ρ₀ g = Q * ρ₁ g * Q⁻¹ := by
+  obtain ⟨Q, hQ⟩ := (nonempty_equiv_iff_exists_matrix (Pi.basisFun A n) (Pi.basisFun A n) _ _).1
+    ⟨e.symm⟩
+  refine ⟨Q, fun g ↦ eq_mul_inv_iff_mul_eq.2 <| Units.ext ?_⟩
+  simpa [ofGL_apply, LinearMap.toMatrix_eq_toMatrix'] using (hQ g).symm
 
 end Representation
 

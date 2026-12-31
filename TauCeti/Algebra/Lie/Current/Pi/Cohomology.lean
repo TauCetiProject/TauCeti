@@ -174,12 +174,12 @@ theorem existsUnique_eq_sum_twoCochainOfBilinearSMulRight_add_d₁₂
     ∃! z : ι → Z, ∃ f ∈ continuousOneCochain K (currentAlgebra K (∀ i, L i))
         (TrivialLieModule K (currentAlgebra K (∀ i, L i)) Z),
       c = (∑ i, twoCochainOfBilinearSMulRight K (∀ j, L j) _
-        ((TauCeti.LieAlgebra.isSymm_of_lieInvariant (hΦ i)).compl₁₂
+        ((hΦ i).isSymm_of_isKilling.compl₁₂
           (LieHom.proj (R := K) (L := L) i).toLinearMap) (z i)) + d₁₂ K _ _ f := by
   classical
   have (i : ι) := TauCeti.finite_of_isKilling (R := K) (L := L i)
   have he := (piResidueClassEquiv Z hΦ
-    (fun i ↦ TauCeti.LieAlgebra.isSymm_of_lieInvariant (hΦ i))
+    (fun i ↦ (hΦ i).isSymm_of_isKilling)
     (fun i _ h ↦ TauCeti.LieModule.exists_eq_smul_of_lieInvariant h (hΦ i) (hne i))
     hne).bijective.existsUnique (continuousSecondCohomologyMk K (currentAlgebra K (∀ i, L i))
       (TrivialLieModule K (currentAlgebra K (∀ i, L i)) Z) ⟨c, hc⟩)

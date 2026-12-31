@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
@@ -32,6 +33,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   cocharacters of `G`.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
+* `BialgHom.cocharacter_monoidAlgebraBaseChange`: the cocharacter of a fixed `ψ` commutes with base
+  change.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul`, `BialgHom.cocharacter_pow` and `BialgHom.cocharacter_inv`:
   products, powers and inverses of cocharacters of `D(X)`.
@@ -127,6 +130,27 @@ theorem cocharacter_comp {H' : Type*} [CommRing H'] [Bialgebra R H'] (f : H' →
     (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).comp f = (π.comp f).cocharacter ψ := by
   rw [← cocharacter_id_comp, ← cocharacter_id_comp (π.comp f), BialgHom.comp_assoc]
+
+/-- **The cocharacter of a homomorphism `ψ` of characters commutes with base change** along any ring
+map `R → S`: the cocharacter of `ψ` through the base change `D(X) → G_S` of `D(X) → G` is the base
+change of the cocharacter of `ψ` through `D(X) → G`. -/
+theorem cocharacter_monoidAlgebraBaseChange (S : Type*) [CommRing S] [Algebra R S]
+    (ψ : X →* Multiplicative ℤ) :
+    (π.monoidAlgebraBaseChange S).cocharacter ψ = (π.cocharacter ψ).baseChangeCocharacter S := by
+  -- Extension of scalars and the cocharacter of `ψ` commute on group algebras, where it suffices to
+  -- compare them on characters.
+  have key : (((BialgHom.id S (MonoidAlgebra S X)).cocharacter ψ).toAlgHom.restrictScalars R).comp
+        (MonoidAlgebra.mapAlgHom X (Algebra.ofId R S)) =
+      (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)).comp
+        ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).toAlgHom := by
+    ext χ : 2
+    simp
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
+  rw [← cocharacter_id_comp, ← cocharacter_id_comp π]
+  simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, BialgHom.coe_toAlgHom,
+    BialgHom.comp_apply, Algebra.TensorProduct.includeRight_apply,
+    BialgHom.monoidAlgebraBaseChange_tmul, BialgHom.baseChangeCocharacter_tmul, one_smul] using
+      DFunLike.congr_fun key (π h)
 
 /-- The cocharacter of `ψ` factors through `D(X)`, so it kills every function vanishing on
 `D(X)`. -/
