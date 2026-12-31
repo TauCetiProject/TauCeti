@@ -34,6 +34,8 @@ the submodule and agree on both terms have equal determinants.
   determinant of the compression to a complement of `p`.
 * `LinearMap.det_eq_det_mul_det_of_exact`: the determinant is multiplicative along a short exact
   sequence of free modules.
+* `LinearMap.det_add_eq_det_mapQ`: adding a projection onto a submodule `p` to an endomorphism that
+  vanishes on `p` gives an endomorphism whose determinant is that of the induced map on `M ⧸ p`.
 * `LinearMap.det_eq_of_eqOn_of_sub_mem` compares determinants when the two maps
   agree on a free invariant submodule and its free quotient.
 -/
@@ -120,5 +122,20 @@ theorem det_eq_of_eqOn_of_sub_mem {T : Submodule R M}
     exact LinearMap.ext fun x ↦ (he x.property).symm
   · rw [hQ]
     exact LinearMap.ext fun x ↦ ((Submodule.Quotient.eq T).mpr (hq x)).symm
+
+/-- **The determinant on a quotient as a determinant on the whole module.** Suppose that `f`
+vanishes on a free submodule `p` with free quotient, and that `P` is a projection onto `p`. Then the
+determinant of the endomorphism of `M ⧸ p` induced by `f` is that of `f + P`. -/
+theorem det_add_eq_det_mapQ [Module.Finite R M] {p : Submodule R M} [Module.Free R p]
+    [Module.Free R (M ⧸ p)] {f P : M →ₗ[R] M} (hf : ∀ x ∈ p, f x = 0) (hP : ∀ x, P x ∈ p)
+    (hPp : ∀ x ∈ p, P x = x) (hfp : p ≤ p.comap f) :
+    (f + P).det = (p.mapQ p f hfp).det := by
+  have hid (x : M) (hx : x ∈ p) : (f + P) x = x := by
+    rw [LinearMap.add_apply, hf x hx, hPp x hx, zero_add]
+  rw [det_eq_det_mul_det_of_exact (f' := LinearMap.id) (f'' := p.mapQ p f hfp) p.injective_subtype
+    (exact_subtype_mkQ p) p.mkQ_surjective, det_id, one_mul]
+  · exact LinearMap.ext fun x ↦ hid x x.property
+  · refine LinearMap.ext fun x ↦ (Submodule.Quotient.eq p).2 ?_
+    simpa using hP x
 
 end LinearMap

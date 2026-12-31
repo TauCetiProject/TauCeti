@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Compact.BilinearForm
 public import TauCeti.RepresentationTheory.Stabilizer
@@ -40,6 +41,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   under `ad`, in the sense of Mathlib's `LinearMap.BilinForm.lieInvariant`.
 * `TauCeti.Lie.exists_isSymm_bilinForm_Ad_invariant`: the Lie algebra of a compact Lie group has
   an `Ad`-invariant symmetric positive-definite bilinear form.
+* `TauCeti.Lie.exists_posDef_forall_isIsometry_Ad`: the same form, with every `Ad g` an isometry.
+* `TauCeti.Lie.abs_det_Ad`: on a compact Lie group, `|det (Ad g)| = 1`.
 * `TauCeti.Lie.averageAdjointBilinForm`: the normalized Haar average of a given real form.
 * `TauCeti.Lie.averageAdjointBilinForm_apply`: its inverse-adjoint integral formula.
 * `TauCeti.Lie.averageAdjointBilinForm_idempotent`: averaging is a linear projection on forms.
@@ -148,6 +151,37 @@ theorem exists_isSymm_bilinForm_Ad_invariant [CompactSpace G] :
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   exact ContRepresentation.exists_isSymm_bilinForm_invariant _
     (contMDiff_continuousAdjointRepresentation (I := I) (G := G)).continuous
+
+variable (I G) in
+omit [T2Space G] in
+/-- The Lie algebra of a compact Lie group has a symmetric positive definite form of which every
+`Ad g` is an isometry. -/
+theorem exists_posDef_forall_isIsometry_Ad [CompactSpace G] :
+    ∃ B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G), B.IsSymm ∧
+      (∀ X, X ≠ 0 → 0 < B X X) ∧
+        ∀ g : G, BilinForm.IsIsometry B (Ad (I := I) g).toLinearEquiv.toLinearMap := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨B, hsymm, hpos, hB⟩ := exists_isSymm_bilinForm_Ad_invariant (I := I) (G := G)
+  refine ⟨B, hsymm, hpos, fun g ↦ BilinForm.isIsometry_iff.2 fun X Y ↦ ?_⟩
+  simpa only [ContRepresentation.toRepresentation_apply, continuousAdjointRepresentation_apply,
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using hB.apply g X Y
+
+omit [T2Space G] in
+/-- **The adjoint action of a compact Lie group has determinant `1` or `-1`.** For the tangent
+adjoint action of a unimodular group, see
+`TauCeti.Lie.abs_det_tangentAd_eq_one_of_isMulRightInvariant`. -/
+theorem abs_det_Ad [CompactSpace G] (g : G) :
+    |LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap| = 1 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  obtain ⟨B, -, hpos, hB⟩ := exists_posDef_forall_isIsometry_Ad I G
+  have hsep : B.SeparatingLeft := fun X hX ↦ by
+    by_contra h
+    exact (hpos X h).ne' (hX X)
+  have h := (hB g).det_sq_eq_one (Module.finBasis ℝ _)
+    (mem_nonZeroDivisors_of_ne_zero ((LinearMap.separatingLeft_iff_det_ne_zero _).1 hsep))
+  exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 ((sq_abs _).trans h)
 
 section AverageAdjoint
 
