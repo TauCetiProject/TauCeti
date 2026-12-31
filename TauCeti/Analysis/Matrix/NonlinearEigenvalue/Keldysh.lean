@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.Matrix.NonlinearEigenvalue.JordanChain
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Meromorphic.PrincipalPart
 import TauCeti.LinearAlgebra.Basis.SumExtend
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 

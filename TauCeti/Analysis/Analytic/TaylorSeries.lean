@@ -14,7 +14,6 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
-import TauCeti.Analysis.Meromorphic.PrincipalPart
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.LinearIndependent.Restrict
 import TauCeti.Analysis.Analytic.ExtractZeros
@@ -514,42 +513,6 @@ theorem coeff_taylorSeries_sum_range (a : 𝕜) (x : ℕ → 𝕜) {l s : ℕ} (
   simp only [taylorSeries_sub_const, Polynomial.eval_finsetSum, Polynomial.eval_monomial, map_sum,
     Polynomial.aeval_monomial, algebraMap_eq] at h
   simp [mul_comm _ (x _), h, coeff_X_pow, hs]
-
-open PowerSeries in
-/-- The polar part at `a` of the product of `(z - a)⁻ˡ ∑ i < l, (z - a) ^ i * x i` with an analytic
-function `g`, in terms of the `x i` and the Taylor coefficients of `g`. -/
-theorem exists_analyticAt_inv_pow_mul_eq (x : ℕ → 𝕜) (l : ℕ) {g : 𝕜 → 𝕜} {a : 𝕜}
-    (hg : AnalyticAt 𝕜 g a) :
-    ∃ ρ : 𝕜 → 𝕜, AnalyticAt 𝕜 ρ a ∧ ∀ z ≠ a,
-      (∑ i ∈ Finset.range l, (z - a) ^ i * x i) * ((z - a) ^ l)⁻¹ * g z =
-        ∑ k ∈ Finset.Icc 1 l, ((z - a) ^ k)⁻¹ *
-          ∑ i ∈ Finset.range (l - k + 1), x i * coeff (l - k - i) (taylorSeries g a) + ρ z := by
-  let p : 𝕜 → 𝕜 := fun z ↦ ∑ i ∈ Finset.range l, (z - a) ^ i * x i
-  have hp : AnalyticAt 𝕜 p a := by fun_prop
-  have hcoeff {s : ℕ} (hs : s < l) : coeff s (taylorSeries (p * g) a) =
-      ∑ i ∈ Finset.range (s + 1), x i * coeff (s - i) (taylorSeries g a) := by
-    rw [taylorSeries_mul hp hg, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      fun i j ↦ coeff i (taylorSeries p a) * coeff j (taylorSeries g a)]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [coeff_taylorSeries_sum_range a x (by grind)]
-  refine ⟨_, (hp.mul hg).iterate_dslope a l, fun z hz ↦ ?_⟩
-  have split := inv_pow_sub_mul_eq_eval_inv_sub_add (p * g) l hz
-  simp only [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
-    Polynomial.eval_pow, Polynomial.eval_X, ← coeff_taylorSeries, inv_pow] at split
-  refine Eq.trans (b := ((z - a) ^ l)⁻¹ * (p * g) z) ?_ ?_
-  · simp only [p, Pi.mul_apply]
-    ac_rfl
-  rw [split]
-  congr 1
-  have hreflect := Finset.sum_Ico_reflect
-    (fun k ↦ ((z - a) ^ k)⁻¹ * coeff (l - k) (taylorSeries (p * g) a)) 0
-    (Nat.le_succ l)
-  simp only [← Finset.range_eq_Ico, Nat.add_sub_cancel_left, Nat.sub_zero,
-    Finset.Ico_add_one_right_eq_Icc] at hreflect
-  refine Eq.trans ?_ (hreflect.trans ?_)
-  · refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [Nat.sub_sub_self (Finset.mem_range.mp hi).le, mul_comm]
-  · exact Finset.sum_congr rfl fun k hk ↦ congrArg (_ * ·) (hcoeff (by grind))
 
 /-- The Taylor series at `0` of the function defined by a polynomial is the polynomial itself, with
 its coefficients mapped to `𝕜`. -/
