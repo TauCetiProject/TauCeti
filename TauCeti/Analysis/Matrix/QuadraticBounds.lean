@@ -28,7 +28,8 @@ For a single matrix, `Matrix.toQuadraticForm'_eq_mul_norm_sq` identifies `A.toQu
 a one-dimensional index type with `A default default * ‖ξ‖²`, while
 `Matrix.toQuadraticForm'_le_sum_abs_mul_sq` gives the general explicit upper bound
 `A.toQuadraticForm' ξ ≤ (∑ᵢⱼ |Aᵢⱼ|) ‖ξ‖²`, so a bound on the entries of a coefficient field is an
-upper ellipticity bound (`Matrix.toQuadraticForm'_le_of_forall_abs_le`). Conversely, the diagonal
+upper ellipticity bound (`Matrix.toQuadraticForm'_le_of_forall_abs_le`), and also a lower one
+(`Matrix.abs_dotProduct_mulVec_le_of_forall_abs_le`). Conversely, the diagonal
 entries are values of the form (`Matrix.toQuadraticForm'_single`), so quadratic bounds
 `0 ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` give `0 ≤ tr A ≤ card ι * Λ`
 (`Matrix.trace_nonneg_of_toQuadraticForm'_nonneg`,
@@ -72,6 +73,22 @@ theorem Matrix.toQuadraticForm'_le_of_forall_abs_le {ι : Type*} [Fintype ι] [D
     A.toQuadraticForm' ξ ≤ (∑ _i : ι, ∑ _j : ι, M) * ‖ξ‖ ^ 2 :=
   (A.toQuadraticForm'_le_sum_abs_mul_sq ξ).trans (mul_le_mul_of_nonneg_right
     (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ hA i j) (sq_nonneg _))
+
+/-- A bound `|Aᵢⱼ| ≤ M` on the entries of a real matrix bounds its quadratic form in absolute value:
+`|ξᵀ A ξ| ≤ (∑ᵢⱼ M) ξᵀ ξ`. -/
+theorem Matrix.abs_dotProduct_mulVec_le_of_forall_abs_le {ι : Type*} [Fintype ι]
+    {A : Matrix ι ι ℝ} {M : ℝ} (hA : ∀ i j, |A i j| ≤ M) (ξ : ι → ℝ) :
+    |ξ ⬝ᵥ (A *ᵥ ξ)| ≤ (∑ _i : ι, ∑ _j : ι, M) * (ξ ⬝ᵥ ξ) := by
+  classical
+  have hξ : ‖WithLp.toLp 2 ξ‖ ^ 2 = ξ ⬝ᵥ ξ := by
+    rw [EuclideanSpace.real_norm_sq_eq]
+    simp only [dotProduct, sq]
+  have h := Matrix.toQuadraticForm'_le_of_forall_abs_le hA (WithLp.toLp 2 ξ)
+  have h' := Matrix.toQuadraticForm'_le_of_forall_abs_le (A := -A)
+    (fun i j ↦ by simpa only [Matrix.neg_apply, abs_neg] using hA i j) (WithLp.toLp 2 ξ)
+  rw [Matrix.toQuadraticForm'_apply, hξ] at h h'
+  rw [neg_mulVec, dotProduct_neg] at h'
+  exact abs_le'.2 ⟨h, h'⟩
 
 /-- A lower quadratic bound `λ ‖ξ‖² ≤ ξᵀ A ξ` gives the lower bound `min 1 λ ‖ξ‖²` at every point
 `(1 - s) 1 + s A`, `s ∈ [0, 1]`, of the segment from the identity matrix to `A`. -/

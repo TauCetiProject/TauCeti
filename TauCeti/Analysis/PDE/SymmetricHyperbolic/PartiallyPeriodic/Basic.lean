@@ -1,0 +1,337 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
+public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Multiplier.Matrix
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+
+/-!
+# Linear symmetric hyperbolic operators on curves in partially periodic Sobolev spaces
+
+Let `Λ` be a discrete group of periods of `EuclideanSpace ℝ (Fin n)`, of any rank. A linear system
+`L W = A⁰ ∂ₜW + Σⱼ Aʲ ∂ⱼW + B W` with bounded `Λ`-periodic coefficients acts on curves
+`W ∈ C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)` with values in `L²_Λ`: here `∂ₜW` is the derivative of
+the curve in `L²_Λ`, and the `∂ⱼW` are weak derivatives. This differs from the pointwise expression
+`LinearSystem.apply`, which reads a derivative that does not exist classically as zero.
+
+## Main definitions
+
+* `LinearSystem.HasBoundedPeriodicCoeffs S Λ t₁ t₂`: the periodicity, regularity and boundedness of
+  the coefficients on the slab `[t₁, t₂] × ℝⁿ`.
+* `IsSobolevCurve t₁ t₂ W`: the curve `W` belongs to `C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)`.
+* `LinearSystem.sobolevApply S t w' w`: the element `A⁰ w' + Σⱼ Aʲ ∂ⱼw + B w` of `L²_Λ` at time `t`.
+* `LinearSystem.sobolevSource S t₁ t₂ W`: the curve `L W` in `L²_Λ`.
+
+## Main results
+
+* `LinearSystem.HasBoundedPeriodicCoeffs.toField_sobolevApply_ae_eq`: the values of `L W`.
+* `LinearSystem.HasBoundedPeriodicCoeffs.continuousOn_sobolevSource`: `L W ∈ C([t₁, t₂]; L²_Λ)`.
+
+## References
+
+* K. O. Friedrichs, *Symmetric Hyperbolic Linear Differential Equations* (1954).
+-/
+
+public section
+
+open Filter Function Matrix MeasureTheory Set
+open TauCeti.PartiallyPeriodicSobolev
+open scoped Topology
+
+namespace TauCeti.SymmetricHyperbolic
+
+variable {n N : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {S : LinearSystem n N}
+  {t₁ t₂ t : ℝ}
+
+/-- The coefficients of a linear system are `Λ`-periodic, regular and bounded on the slab
+`[t₁, t₂] × ℝⁿ`: the time coefficient `A⁰` is `C¹` with bounded time derivative, the space
+coefficients `Aʲ` are continuous, with a bounded derivative `∂ⱼAʲ` and `C¹` in space, and `B` is
+continuous. All coefficients are bounded. Of the first derivatives only those in the energy matrix
+`∂ₜA⁰ + Σⱼ ∂ⱼAʲ - B - Bᵀ` need a bound. Derivatives are taken at the interior times, so nothing is
+asked about how the coefficients continue past `t₁` and `t₂`. -/
+structure LinearSystem.HasBoundedPeriodicCoeffs (S : LinearSystem n N)
+    (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))) (t₁ t₂ : ℝ) : Prop where
+  /-- The time coefficient is periodic. -/
+  periodic_A0 : ∀ t ∈ Icc t₁ t₂, ∀ ℓ ∈ Λ, Periodic (S.A0 t) ℓ
+  /-- The space coefficients are periodic. -/
+  periodic_A : ∀ j, ∀ t ∈ Icc t₁ t₂, ∀ ℓ ∈ Λ, Periodic (S.A j t) ℓ
+  /-- The zeroth-order coefficient is periodic. -/
+  periodic_B : ∀ t ∈ Icc t₁ t₂, ∀ ℓ ∈ Λ, Periodic (S.B t) ℓ
+  /-- The time coefficient is `C¹` on the closed slab. -/
+  contDiffOn_A0 : ContDiffOn ℝ 1 (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
+    (Icc t₁ t₂ ×ˢ univ)
+  /-- The space coefficients are continuous on the closed slab. -/
+  continuousOn_A : ∀ j, ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A j p.1 p.2)
+    (Icc t₁ t₂ ×ˢ univ)
+  /-- The space coefficients are `C¹` in space. -/
+  contDiff_A : ∀ j, ∀ t ∈ Ioo t₁ t₂, ContDiff ℝ 1 fun x ↦ of.symm (S.A j t x)
+  /-- The zeroth-order coefficient is continuous on the closed slab. -/
+  continuousOn_B : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2)
+    (Icc t₁ t₂ ×ˢ univ)
+  /-- The time coefficient is bounded. -/
+  exists_bound_A0 : ∃ C, ∀ t ∈ Icc t₁ t₂, ∀ x a b, |S.A0 t x a b| ≤ C
+  /-- The space coefficients are bounded. -/
+  exists_bound_A : ∀ j, ∃ C, ∀ t ∈ Icc t₁ t₂, ∀ x a b, |S.A j t x a b| ≤ C
+  /-- The zeroth-order coefficient is bounded. -/
+  exists_bound_B : ∃ C, ∀ t ∈ Icc t₁ t₂, ∀ x a b, |S.B t x a b| ≤ C
+  /-- The time derivative of the time coefficient is bounded. -/
+  exists_bound_matDt_A0 : ∃ C, ∀ t ∈ Ioo t₁ t₂, ∀ x a b, |matDt S.A0 t x a b| ≤ C
+  /-- The derivative of each space coefficient in its own direction is bounded. -/
+  exists_bound_matDx_A : ∀ j, ∃ C, ∀ t ∈ Ioo t₁ t₂, ∀ x a b, |matDx (S.A j) j t x a b| ≤ C
+
+namespace LinearSystem.HasBoundedPeriodicCoeffs
+
+private theorem continuous_entry {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
+    (hM : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ M p.1 p.2) (Icc t₁ t₂ ×ˢ univ))
+    (ht : t ∈ Icc t₁ t₂) (a b : Fin N) : Continuous fun x ↦ M t x a b :=
+  ((hM.comp_continuous (Continuous.prodMk_right t) fun _ ↦ ⟨ht, mem_univ _⟩).matrix_elem a b)
+
+/-- The entries of `A⁰` are multipliers of `L²_Λ` at every time of the slab. -/
+theorem isMultiplier_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht : t ∈ Icc t₁ t₂)
+    (a b : Fin N) : IsMultiplier Λ fun x ↦ S.A0 t x a b :=
+  have ⟨_, hC⟩ := hS.exists_bound_A0
+  .of_continuous (continuous_entry hS.contDiffOn_A0.continuousOn ht a b)
+    (fun ℓ hℓ ↦ (hS.periodic_A0 t ht ℓ hℓ).comp fun M ↦ M a b) fun x ↦ hC t ht x a b
+
+/-- The entries of `Aʲ` are multipliers of `L²_Λ` at every time of the slab. -/
+theorem isMultiplier_A (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (j : Fin n) (ht : t ∈ Icc t₁ t₂)
+    (a b : Fin N) : IsMultiplier Λ fun x ↦ S.A j t x a b :=
+  have ⟨_, hC⟩ := hS.exists_bound_A j
+  .of_continuous (continuous_entry (hS.continuousOn_A j) ht a b)
+    (fun ℓ hℓ ↦ (hS.periodic_A j t ht ℓ hℓ).comp fun M ↦ M a b) fun x ↦ hC t ht x a b
+
+/-- The entries of `B` are multipliers of `L²_Λ` at every time of the slab. -/
+theorem isMultiplier_B (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht : t ∈ Icc t₁ t₂)
+    (a b : Fin N) : IsMultiplier Λ fun x ↦ S.B t x a b :=
+  have ⟨_, hC⟩ := hS.exists_bound_B
+  .of_continuous (continuous_entry hS.continuousOn_B ht a b)
+    (fun ℓ hℓ ↦ (hS.periodic_B t ht ℓ hℓ).comp fun M ↦ M a b) fun x ↦ hC t ht x a b
+
+/-- At the interior times `A⁰` is `C¹` near every point of space. -/
+theorem contDiffAt_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht : t ∈ Ioo t₁ t₂)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    ContDiffAt ℝ 1 (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2)) (t, x) :=
+  hS.contDiffOn_A0.contDiffAt (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) univ_mem)
+
+/-- At the interior times the entries of `A⁰` are differentiable in time, with derivative
+`matDt S.A0`. -/
+theorem hasDerivAt_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht : t ∈ Ioo t₁ t₂)
+    (x : EuclideanSpace ℝ (Fin n)) (a b : Fin N) :
+    HasDerivAt (fun s ↦ S.A0 s x a b) (matDt S.A0 t x a b) t := by
+  rw [matDt_apply]
+  exact (differentiableAt_entry_fst ((hS.contDiffAt_A0 ht x).differentiableAt one_ne_zero)
+    a b).hasDerivAt
+
+/-- The entries of `∂ₜA⁰` are multipliers of `L²_Λ` at every interior time. -/
+theorem isMultiplier_matDt_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht : t ∈ Ioo t₁ t₂)
+    (a b : Fin N) : IsMultiplier Λ fun x ↦ matDt S.A0 t x a b := by
+  obtain ⟨C, hC⟩ := hS.exists_bound_matDt_A0
+  refine .of_continuous (continuous_iff_continuousAt.2 fun x ↦ ?_) (fun ℓ hℓ x ↦ ?_)
+    fun x ↦ hC t ht x a b
+  · have h := ((hS.contDiffAt_A0 ht x).continuousAt_fderiv one_ne_zero).clm_apply
+      (continuousAt_const (y := ((1 : ℝ), (0 : EuclideanSpace ℝ (Fin n)))))
+    have h' := (continuousAt_pi.1 (continuousAt_pi.1 h a) b).comp
+      (Continuous.prodMk_right t).continuousAt
+    refine h'.congr (.of_forall fun y ↦ ?_)
+    exact (congrArg (fun M : Matrix (Fin N) (Fin N) ℝ ↦ M a b) (matDt_eq_fderiv_apply
+      ((hS.contDiffAt_A0 ht y).differentiableAt one_ne_zero))).symm
+  · simp only [matDt_apply]
+    refine EventuallyEq.deriv_eq ?_
+    filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs
+    rw [hS.periodic_A0 s hs ℓ hℓ x]
+
+/-- The entries of `∂ⱼAʲ` are multipliers of `L²_Λ` at every interior time. -/
+theorem isMultiplier_matDx_A (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (j : Fin n)
+    (ht : t ∈ Ioo t₁ t₂) (a b : Fin N) : IsMultiplier Λ fun x ↦ matDx (S.A j) j t x a b := by
+  obtain ⟨C, hC⟩ := hS.exists_bound_matDx_A j
+  have hA : ContDiff ℝ 1 fun x ↦ S.A j t x a b :=
+    contDiff_pi.1 (contDiff_pi.1 (hS.contDiff_A j t ht) a) b
+  refine .of_continuous ?_ (fun ℓ hℓ x ↦ ?_) fun x ↦ hC t ht x a b
+  · simp only [matDx_apply]
+    exact (hA.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  · have h : (fun y ↦ S.A j t (y + ℓ) a b) = fun y ↦ S.A j t y a b :=
+      funext fun y ↦ by rw [hS.periodic_A j t (Ioo_subset_Icc_self ht) ℓ hℓ y]
+    simp only [matDx_apply]
+    rw [← fderiv_comp_add_right (f := fun y ↦ S.A j t y a b), h]
+
+/-- Bounded periodic coefficients on a slab are so on a shorter slab. -/
+theorem mono (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {s₁ s₂ : ℝ} (h₁ : t₁ ≤ s₁) (h₂ : s₂ ≤ t₂) :
+    S.HasBoundedPeriodicCoeffs Λ s₁ s₂ := by
+  have hI := Icc_subset_Icc h₁ h₂
+  have hO := Ioo_subset_Ioo h₁ h₂
+  have hP : Icc s₁ s₂ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n))) ⊆ Icc t₁ t₂ ×ˢ univ :=
+    prod_mono_left hI
+  exact
+    { periodic_A0 := fun t ht ↦ hS.periodic_A0 t (hI ht)
+      periodic_A := fun j t ht ↦ hS.periodic_A j t (hI ht)
+      periodic_B := fun t ht ↦ hS.periodic_B t (hI ht)
+      contDiffOn_A0 := hS.contDiffOn_A0.mono hP
+      continuousOn_A := fun j ↦ (hS.continuousOn_A j).mono hP
+      contDiff_A := fun j t ht ↦ hS.contDiff_A j t (hO ht)
+      continuousOn_B := hS.continuousOn_B.mono hP
+      exists_bound_A0 := hS.exists_bound_A0.imp fun _ h t ht ↦ h t (hI ht)
+      exists_bound_A := fun j ↦ (hS.exists_bound_A j).imp fun _ h t ht ↦ h t (hI ht)
+      exists_bound_B := hS.exists_bound_B.imp fun _ h t ht ↦ h t (hI ht)
+      exists_bound_matDt_A0 := hS.exists_bound_matDt_A0.imp fun _ h t ht ↦ h t (hO ht)
+      exists_bound_matDx_A := fun j ↦ (hS.exists_bound_matDx_A j).imp fun _ h t ht ↦ h t (hO ht) }
+
+end LinearSystem.HasBoundedPeriodicCoeffs
+
+variable [DiscreteTopology Λ]
+
+/-! ### Curves -/
+
+/-- The curve `W` belongs to `C¹([t₁, t₂]; L²_Λ(ℝᴺ)) ∩ C([t₁, t₂]; H¹_Λ(ℝᴺ))`. -/
+structure IsSobolevCurve (t₁ t₂ : ℝ) (W : ℝ → sobolevSpaceVec Λ 1 N) : Prop where
+  /-- The curve is continuous in `H¹_Λ`. -/
+  continuousOn : ContinuousOn W (Icc t₁ t₂)
+  /-- The curve is continuously differentiable in `L²_Λ`. -/
+  contDiffOn : ContDiffOn ℝ 1 (fun t ↦ inclusionVec N zero_le_one (W t)) (Icc t₁ t₂)
+
+/-- The derivative in `L²_Λ`, within the interval `[t₁, t₂]`, of a curve in `H¹_Λ`. -/
+noncomputable def sobolevTimeDeriv (t₁ t₂ : ℝ) (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
+    sobolevSpaceVec Λ 0 N :=
+  derivWithin (fun s ↦ inclusionVec N zero_le_one (W s)) (Icc t₁ t₂) t
+
+namespace IsSobolevCurve
+
+variable {V W : ℝ → sobolevSpaceVec Λ 1 N}
+
+/-- The time derivative of a curve is its derivative within the interval. -/
+theorem hasDerivWithinAt (hW : IsSobolevCurve t₁ t₂ W) (ht : t ∈ Icc t₁ t₂) :
+    HasDerivWithinAt (fun s ↦ inclusionVec N zero_le_one (W s)) (sobolevTimeDeriv t₁ t₂ W t)
+      (Icc t₁ t₂) t :=
+  (hW.contDiffOn.differentiableOn one_ne_zero t ht).hasDerivWithinAt
+
+/-- The time derivative of a curve is its derivative at the interior times. -/
+theorem hasDerivAt (hW : IsSobolevCurve t₁ t₂ W) (ht : t ∈ Ioo t₁ t₂) :
+    HasDerivAt (fun s ↦ inclusionVec N zero_le_one (W s)) (sobolevTimeDeriv t₁ t₂ W t) t :=
+  (hW.hasDerivWithinAt (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+
+/-- The time derivative of a curve is continuous in `L²_Λ`. -/
+theorem continuousOn_sobolevTimeDeriv (hW : IsSobolevCurve t₁ t₂ W) :
+    ContinuousOn (sobolevTimeDeriv t₁ t₂ W) (Icc t₁ t₂) := by
+  rcases lt_or_ge t₁ t₂ with h | h
+  · exact hW.contDiffOn.continuousOn_derivWithin (uniqueDiffOn_Icc h) le_rfl
+  · exact (subsingleton_Icc_of_ge h).continuousOn _
+
+/-- The difference of two curves of the class is in the class. -/
+theorem sub (hV : IsSobolevCurve t₁ t₂ V) (hW : IsSobolevCurve t₁ t₂ W) :
+    IsSobolevCurve t₁ t₂ fun t ↦ V t - W t :=
+  ⟨hV.continuousOn.sub hW.continuousOn, by
+    simpa only [map_sub] using hV.contDiffOn.sub hW.contDiffOn⟩
+
+/-- The time derivative of a difference. -/
+theorem sobolevTimeDeriv_sub (hV : IsSobolevCurve t₁ t₂ V) (hW : IsSobolevCurve t₁ t₂ W)
+    (ht : t ∈ Ioo t₁ t₂) : sobolevTimeDeriv t₁ t₂ (fun t ↦ V t - W t) t =
+      sobolevTimeDeriv t₁ t₂ V t - sobolevTimeDeriv t₁ t₂ W t :=
+  ((hV.sub hW).hasDerivAt ht).unique <| by
+    simpa only [map_sub] using (hV.hasDerivAt ht).fun_sub (hW.hasDerivAt ht)
+
+end IsSobolevCurve
+
+/-! ### The operator -/
+
+/-- The linear operator `A⁰ w' + Σⱼ Aʲ ∂ⱼw + B w` at time `t`, for `w ∈ H¹_Λ` with weak derivatives
+`∂ⱼw` and `w' ∈ L²_Λ` in the place of the time derivative. -/
+noncomputable def LinearSystem.sobolevApply (S : LinearSystem n N) (t : ℝ)
+    (w' : sobolevSpaceVec Λ 0 N) (w : sobolevSpaceVec Λ 1 N) : sobolevSpaceVec Λ 0 N :=
+  mulVecL (S.A0 t) w' + ∑ j, mulVecL (S.A j t) (weakDerivVec N j w) +
+    mulVecL (S.B t) (inclusionVec N zero_le_one w)
+
+/-- The defining formula of `LinearSystem.sobolevApply`. -/
+theorem LinearSystem.sobolevApply_def (S : LinearSystem n N) (t : ℝ) (w' : sobolevSpaceVec Λ 0 N)
+    (w : sobolevSpaceVec Λ 1 N) :
+    S.sobolevApply t w' w = mulVecL (S.A0 t) w' + ∑ j, mulVecL (S.A j t) (weakDerivVec N j w) +
+      mulVecL (S.B t) (inclusionVec N zero_le_one w) :=
+  (rfl)
+
+/-- The operator is linear: it maps differences to differences. -/
+theorem LinearSystem.sobolevApply_sub (S : LinearSystem n N) (t : ℝ)
+    (v' w' : sobolevSpaceVec Λ 0 N) (v w : sobolevSpaceVec Λ 1 N) :
+    S.sobolevApply t (v' - w') (v - w) = S.sobolevApply t v' v - S.sobolevApply t w' w := by
+  simp only [sobolevApply_def, map_sub, Finset.sum_sub_distrib]
+  abel
+
+/-- The curve `L W` in `L²_Λ` for a curve `W` in the class `IsSobolevCurve t₁ t₂`. -/
+noncomputable def LinearSystem.sobolevSource (S : LinearSystem n N) (t₁ t₂ : ℝ)
+    (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) : sobolevSpaceVec Λ 0 N :=
+  S.sobolevApply t (sobolevTimeDeriv t₁ t₂ W t) (W t)
+
+/-- The defining formula of `LinearSystem.sobolevSource`. -/
+theorem LinearSystem.sobolevSource_def (S : LinearSystem n N) (t₁ t₂ : ℝ)
+    (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
+    S.sobolevSource t₁ t₂ W t = S.sobolevApply t (sobolevTimeDeriv t₁ t₂ W t) (W t) :=
+  (rfl)
+
+/-- The source of a difference of two curves is the difference of their sources. -/
+theorem LinearSystem.sobolevSource_sub (S : LinearSystem n N) {V W : ℝ → sobolevSpaceVec Λ 1 N}
+    (hV : IsSobolevCurve t₁ t₂ V) (hW : IsSobolevCurve t₁ t₂ W) (ht : t ∈ Ioo t₁ t₂) :
+    S.sobolevSource t₁ t₂ (fun t ↦ V t - W t) t =
+      S.sobolevSource t₁ t₂ V t - S.sobolevSource t₁ t₂ W t := by
+  simp only [sobolevSource_def, hV.sobolevTimeDeriv_sub hW ht, sobolevApply_sub]
+
+namespace LinearSystem.HasBoundedPeriodicCoeffs
+
+/-- **The values of the operator**: almost everywhere they are `A⁰ w' + Σⱼ Aʲ ∂ⱼw + B w`. -/
+theorem toField_sobolevApply_ae_eq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht : t ∈ Icc t₁ t₂)
+    (w' : sobolevSpaceVec Λ 0 N) (w : sobolevSpaceVec Λ 1 N) :
+    toField (S.sobolevApply t w' w) =ᵐ[volume] fun x ↦ S.A0 t x *ᵥ toField w' x +
+      ∑ j, S.A j t x *ᵥ toField (weakDerivVec N j w) x + S.B t x *ᵥ toField w x := by
+  rw [sobolevApply_def]
+  filter_upwards [toField_add_ae_eq (mulVecL (S.A0 t) w' +
+      ∑ j, mulVecL (S.A j t) (weakDerivVec N j w)) (mulVecL (S.B t) (inclusionVec N zero_le_one w)),
+    toField_add_ae_eq (mulVecL (S.A0 t) w') (∑ j, mulVecL (S.A j t) (weakDerivVec N j w)),
+    toField_finsetSum_ae_eq Finset.univ fun j ↦ mulVecL (S.A j t) (weakDerivVec N j w),
+    toField_mulVecL_ae_eq (hS.isMultiplier_A0 ht) w',
+    toField_mulVecL_ae_eq (hS.isMultiplier_B ht) (inclusionVec N zero_le_one w),
+    ae_all_iff.2 fun j ↦ toField_mulVecL_ae_eq (hS.isMultiplier_A j ht) (weakDerivVec N j w)]
+    with x h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₁, h₂, h₃, h₄, h₅, toField_inclusionVec]
+  simp only [h₆]
+
+private theorem continuousOn_mulVecL {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
+    {w : ℝ → sobolevSpaceVec Λ 0 N} {C : ℝ}
+    (hM : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ M p.1 p.2) (Icc t₁ t₂ ×ˢ univ))
+    (hMm : ∀ t ∈ Icc t₁ t₂, ∀ a b, IsMultiplier Λ fun x ↦ M t x a b)
+    (hC : ∀ t ∈ Icc t₁ t₂, ∀ x a b, |M t x a b| ≤ C) (hw : ContinuousOn w (Icc t₁ t₂)) :
+    ContinuousOn (fun t ↦ mulVecL (M t) (w t)) (Icc t₁ t₂) := fun t ht ↦ by
+  refine tendsto_mulVecL
+    (fun a b ↦ eventually_of_mem self_mem_nhdsWithin fun s hs ↦ hMm s hs a b)
+    (fun a b ↦ eventually_of_mem self_mem_nhdsWithin fun s hs ↦ .of_forall fun x ↦ hC s hs x a b)
+    (hMm t ht) (fun a b ↦ .of_forall fun x ↦ ?_) (hw t ht)
+  exact (continuous_id.matrix_elem a b).comp_continuousOn
+    (hM.comp (Continuous.prodMk_left x).continuousOn fun s hs ↦ ⟨hs, mem_univ _⟩) t ht
+
+/-- `A⁰ w` is a continuous curve in `L²_Λ` if `w` is. -/
+theorem continuousOn_mulVecL_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
+    {w : ℝ → sobolevSpaceVec Λ 0 N} (hw : ContinuousOn w (Icc t₁ t₂)) :
+    ContinuousOn (fun t ↦ mulVecL (S.A0 t) (w t)) (Icc t₁ t₂) :=
+  have ⟨_, hC⟩ := hS.exists_bound_A0
+  continuousOn_mulVecL hS.contDiffOn_A0.continuousOn (fun _ ↦ hS.isMultiplier_A0) hC hw
+
+/-- **The operator maps the class `C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)` to
+`C([t₁, t₂]; L²_Λ)`.** -/
+theorem continuousOn_sobolevSource (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
+    {W : ℝ → sobolevSpaceVec Λ 1 N} (hW : IsSobolevCurve t₁ t₂ W) :
+    ContinuousOn (S.sobolevSource t₁ t₂ W) (Icc t₁ t₂) := by
+  obtain ⟨_, hC⟩ := hS.exists_bound_B
+  refine ((hS.continuousOn_mulVecL_A0 hW.continuousOn_sobolevTimeDeriv).add
+    (continuousOn_finsetSum _ fun j _ ↦ ?_)).add
+    (continuousOn_mulVecL hS.continuousOn_B (fun _ ↦ hS.isMultiplier_B) hC
+      ((inclusionVec N zero_le_one).continuous.comp_continuousOn hW.continuousOn))
+  obtain ⟨_, hC⟩ := hS.exists_bound_A j
+  exact continuousOn_mulVecL (hS.continuousOn_A j) (fun _ ↦ hS.isMultiplier_A j) hC
+    ((weakDerivVec N j).continuous.comp_continuousOn hW.continuousOn)
+
+end LinearSystem.HasBoundedPeriodicCoeffs
+
+end TauCeti.SymmetricHyperbolic
