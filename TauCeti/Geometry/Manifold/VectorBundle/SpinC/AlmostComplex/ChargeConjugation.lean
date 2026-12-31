@@ -151,7 +151,7 @@ theorem contMDiff_fiberwiseMap_inverseDeterminantBundleEquivCanonicalBundle :
     (fun x q g ↦
       (inverseDeterminantBundleEquivCanonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂).map_smul x q g)
     ((Extend.contMDiff_fiberwiseMap_inl (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P)
-      hδ (contMDiff_real_inv_det 4 hpos)).fiberwiseMap_comp
+      hδ (contMDiff_realDet_inv 4 hpos)).fiberwiseMap_comp
         (contMDiff_fiberwiseMap_canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ d)) ?_
   convert contMDiff_fiberwiseMap_inl_canonicalBundle hJ hJ₂ hJ₀ hF e h₀ h₂ d using 2
   funext x p

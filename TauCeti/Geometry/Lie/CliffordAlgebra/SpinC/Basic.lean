@@ -72,7 +72,7 @@ theorem contMDiff_realDet :
   simpa only [Function.comp_def, det_mk] using contMDiff_snd.pow 2
 
 /-- The inverse determinant character `g ↦ (det g)⁻¹` is smooth on the actual Spinᶜ quotient. -/
-theorem contMDiff_real_inv_det :
+theorem contMDiff_realDet_inv :
     ContMDiff (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) (𝓡 1) ∞
       ⇑(det (realCliffordForm n 0) hQ)⁻¹ :=
   (contMDiff_realDet n hQ).inv

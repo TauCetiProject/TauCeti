@@ -161,11 +161,14 @@ theorem halfSpinorSectionChargeConjTwistEquiv_apply (hε : starRingEnd ℂ ε = 
       ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ ε⟯) (x : X) :
     halfSpinorSectionChargeConjTwistEquiv IB hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε ψ x =
       halfSpinorBundleChargeConjTwistEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b hρ j hj L hε x (ψ x) := by
-  delta halfSpinorSectionChargeConjTwistEquiv
-  refine (ContMDiffSection.mapEquiv_apply _ _ _ _ x).trans ?_
-  rw [halfSpinorBundleChargeConjTwistEquiv_apply,
-    ← SpinCStructure.halfSpinorSectionChargeConjEquiv_apply]
-  rfl
+  -- By definition, the map is charge conjugation of sections followed by `mapEquiv` along `𝔱`.
+  calc
+    _ = (𝔱).associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε') x
+          (((𝔰).twist L).halfSpinorSectionChargeConjEquiv IB hρ hρ j hj hε ψ x) :=
+      ContMDiffSection.mapEquiv_apply _ _ _ _ x
+    _ = _ := by
+      rw [SpinCStructure.halfSpinorSectionChargeConjEquiv_apply,
+        halfSpinorBundleChargeConjTwistEquiv_apply]
 
 /-- The inverse of charge conjugation of smooth spinors between the two labels is taken
 pointwise. -/
