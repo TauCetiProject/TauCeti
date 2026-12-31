@@ -31,8 +31,8 @@ holomorphic functions `M → F` when the model `E` is finite-dimensional and `F`
 
 ## Main declarations
 
-* `TauCeti.Dolbeault.closedForms.mpullback`: pullback of `∂bar`-closed forms of type `(p,q)` along
-  a holomorphic map, with `mpullback_id`, `mpullback_comp` and `mpullback_mem_exactForms`.
+* `TauCeti.dolbeaultCohomology.closedFormsZeroZeroEquiv`: the identification of closed
+  `(0,0)`-forms with the kernel of `∂bar`.
 * `TauCeti.dolbeaultCohomology.map`: the map induced by a holomorphic map, with `map_mk`, `map_id`
   and `map_comp`.
 * `TauCeti.dolbeaultComplex.homologyMap_map`: the map induced on cohomology by the cochain map
@@ -96,7 +96,7 @@ theorem mkZeroEquiv_apply (p : ℕ) (φ : closedForms E M F p 0) : mkZeroEquiv p
 
 variable (E M F) in
 /-- The `∂bar`-closed forms of type `(0,0)` are the smooth functions killed by `∂bar`. -/
-private def closedFormsZeroZeroEquiv :
+def closedFormsZeroZeroEquiv :
     closedForms E M F 0 0 ≃ₗ[ℂ] LinearMap.ker ((ofComplexManifold E M).delBar (F := F) (k := 0))
     where
   toFun φ := ⟨φ.val.val, (mem_closedForms 0 0 φ.val).1 φ.property⟩
@@ -106,6 +106,18 @@ private def closedFormsZeroZeroEquiv :
   map_smul' _ _ := rfl
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-- The underlying form of the degree-zero comparison is unchanged. -/
+@[simp]
+theorem closedFormsZeroZeroEquiv_apply (φ : closedForms E M F 0 0) :
+    (closedFormsZeroZeroEquiv E M F φ).val = φ.val.val := by rw [closedFormsZeroZeroEquiv]; rfl
+
+/-- The inverse degree-zero comparison preserves the underlying form. -/
+@[simp]
+theorem closedFormsZeroZeroEquiv_symm_apply (φ : LinearMap.ker
+    ((ofComplexManifold E M).delBar (F := F) (k := 0))) :
+    ((closedFormsZeroZeroEquiv E M F).symm φ).val.val = φ.val := by
+  rw [closedFormsZeroZeroEquiv]; rfl
 
 variable [FiniteDimensional ℂ E] [CompleteSpace F]
 

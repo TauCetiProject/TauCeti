@@ -128,15 +128,21 @@ theorem injective_mayerVietoris (U V : Opens M) :
           (Opens.inclusion (le_sup_right : V ≤ U ⊔ V)) (contMDiff_inclusion _))) := by
   refine (injective_iff_map_eq_zero _).mpr fun φ hφ ↦ ?_
   rw [LinearMap.prod_apply, Function.prod_apply, Prod.mk_eq_zero] at hφ
-  apply Subtype.ext
-  funext x
-  rcases Opens.mem_sup.mp x.property with hx | hx
-  · have h := congrFun (congrArg Subtype.val hφ.1) ⟨x, hx⟩
-    rw [coe_mpullback, mpullback_inclusion_apply] at h
-    exact h
-  · have h := congrFun (congrArg Subtype.val hφ.2) ⟨x, hx⟩
-    rw [coe_mpullback, mpullback_inclusion_apply] at h
-    exact h
+  let W : Bool → Opens M := fun b ↦ cond b U V
+  have hW (b : Bool) : W b ≤ U ⊔ V := by
+    cases b
+    · exact le_sup_right
+    · exact le_sup_left
+  have hcov (x : ↥(U ⊔ V)) : ∃ b, (x : M) ∈ W b := by
+    rcases Opens.mem_sup.mp x.property with hx | hx
+    · exact ⟨true, hx⟩
+    · exact ⟨false, hx⟩
+  refine (injective_pi_mpullback_inclusion (I := I) (F := F) (k := k) hW hcov)
+    (a₁ := φ) (a₂ := 0) ?_
+  funext b
+  cases b
+  · simpa only [LinearMap.pi_apply, map_zero] using! hφ.2
+  · simpa only [LinearMap.pi_apply, map_zero] using! hφ.1
 
 /-- Smooth forms on `U` and `V` with the same restriction to `U ⊓ V` are the restrictions of a
 smooth form on `U ⊔ V`. -/

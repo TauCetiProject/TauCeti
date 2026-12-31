@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Complexification
-public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
-public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import Mathlib.Algebra.Homology.Additive
 
 /-!
 # De Rham cohomology with complex coefficients
@@ -413,103 +410,5 @@ theorem complexificationEquiv_symm_mk (k : ℕ) (φ : complexClosedForms I M k) 
   exact (liftBaseChange_ofReal_mk_re_add_I_tmul_mk_im I k φ).symm
 
 end complexDeRhamCohomology
-
-end TauCeti
-
-universe u v
-
-open scoped Manifold ContDiff TauCeti.ComplexManifold
-
-namespace TauCeti
-
-open SmoothAlmostComplexStructure Dolbeault
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-
-/-- The holomorphic de Rham complex consists of holomorphic forms with exterior derivative. -/
-def holomorphicDeRhamComplex : CochainComplex (ModuleCat ℂ) ℕ :=
-  CochainComplex.of
-    (fun p ↦ ModuleCat.of ℂ (Dolbeault.closedForms E M ℂ p 0))
-    (fun p ↦ ModuleCat.ofHom (holomorphicFormD p))
-    (fun p ↦ ModuleCat.hom_ext (holomorphicFormD_comp_holomorphicFormD p))
-
-/-- The terms of the holomorphic de Rham complex are holomorphic forms. -/
-def holomorphicDeRhamComplexXIso (p : ℕ) :
-    (holomorphicDeRhamComplex (E := E) (M := M)).X p ≅
-      ModuleCat.of ℂ (Dolbeault.closedForms E M ℂ p 0) := Iso.refl _
-
-/-- The differential of the holomorphic de Rham complex is exterior differentiation. -/
-theorem holomorphicDeRhamComplex_d_apply (p : ℕ)
-    (φ : (holomorphicDeRhamComplex (E := E) (M := M)).X p) :
-    (holomorphicDeRhamComplex (E := E) (M := M)).d p (p + 1) φ =
-      (holomorphicDeRhamComplexXIso (E := E) (M := M) (p + 1)).inv
-        (holomorphicFormD p ((holomorphicDeRhamComplexXIso p).hom φ)) := by
-  simp [holomorphicDeRhamComplex, holomorphicDeRhamComplexXIso, CochainComplex.of_d]
-  rfl
-
-end TauCeti
-
-namespace TauCeti
-
-open SmoothAlmostComplexStructure Dolbeault
-open Opposite TopologicalSpace
-
-variable {E₁ E₂ : Type u} [NormedAddCommGroup E₁] [NormedSpace ℂ E₁]
-  [NormedAddCommGroup E₂] [NormedSpace ℂ E₂]
-  {M₁ M₂ : Type v} [TopologicalSpace M₁] [ChartedSpace E₁ M₁] [IsManifold 𝓘(ℂ, E₁) ∞ M₁]
-  [TopologicalSpace M₂] [ChartedSpace E₂ M₂] [IsManifold 𝓘(ℂ, E₂) ∞ M₂]
-
-/-- Holomorphic pullback as a map of de Rham complexes. -/
-def holomorphicDeRhamComplex.map {f : M₁ → M₂}
-    (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E₁ M₁) (ofComplexManifold E₂ M₂) f) :
-    holomorphicDeRhamComplex (E := E₂) (M := M₂) ⟶
-      holomorphicDeRhamComplex (E := E₁) (M := M₁) :=
-  CochainComplex.ofHom
-    (fun p ↦ ModuleCat.ofHom (Dolbeault.closedForms.mpullback hf hJ p 0)) fun p ↦ by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro φ
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom,
-      holomorphicDeRhamComplex, CochainComplex.of_d]
-    exact (holomorphicFormD_mpullback hf hJ p φ).symm
-
-/-- The cochain map is degreewise pullback under the canonical identifications. -/
-@[reassoc]
-theorem holomorphicDeRhamComplex.map_f {f : M₁ → M₂}
-    (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E₁ M₁) (ofComplexManifold E₂ M₂) f) (p : ℕ) :
-    (holomorphicDeRhamComplex.map hf hJ).f p ≫
-      (holomorphicDeRhamComplexXIso (E := E₁) (M := M₁) p).hom =
-      (holomorphicDeRhamComplexXIso (E := E₂) (M := M₂) p).hom ≫
-        ModuleCat.ofHom (Dolbeault.closedForms.mpullback hf hJ p 0) := by
-  exact (Category.comp_id _).trans (Category.id_comp _).symm
-
-/-- The identity induces the identity on the holomorphic de Rham complex. -/
-@[simp]
-theorem holomorphicDeRhamComplex.map_id :
-    holomorphicDeRhamComplex.map (f := (id : M₁ → M₁)) contMDiff_id
-      (isPseudoholomorphic_id (ofComplexManifold E₁ M₁)) = 𝟙 _ := by
-  ext p : 2
-  simp [holomorphicDeRhamComplex.map, ModuleCat.ofHom_id]
-  rfl
-
-variable {E₃ : Type u} [NormedAddCommGroup E₃] [NormedSpace ℂ E₃]
-  {M₃ : Type v} [TopologicalSpace M₃] [ChartedSpace E₃ M₃] [IsManifold 𝓘(ℂ, E₃) ∞ M₃]
-
-/-- Pullback on holomorphic de Rham complexes reverses composition. -/
-theorem holomorphicDeRhamComplex.map_comp {f : M₁ → M₂} {g : M₂ → M₃}
-    (hf : ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ f)
-    (hJ : IsPseudoholomorphic (ofComplexManifold E₁ M₁) (ofComplexManifold E₂ M₂) f)
-    (hg : ContMDiff 𝓘(ℝ, E₂) 𝓘(ℝ, E₃) ∞ g)
-    (hJ' : IsPseudoholomorphic (ofComplexManifold E₂ M₂) (ofComplexManifold E₃ M₃) g) :
-    holomorphicDeRhamComplex.map (hg.comp hf) (hJ'.comp hJ) =
-      holomorphicDeRhamComplex.map hg hJ' ≫ holomorphicDeRhamComplex.map hf hJ := by
-  ext p : 2
-  simp only [holomorphicDeRhamComplex.map, HomologicalComplex.comp_f,
-    Dolbeault.closedForms.mpullback_comp hf hJ hg hJ', ModuleCat.ofHom_comp]
-  rfl
-
 
 end TauCeti
