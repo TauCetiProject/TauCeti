@@ -283,7 +283,7 @@ theorem ker_unitsToValueGroup_nrdValuation :
     (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup.ker =
       (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units := by
   ext x
-  rw [mem_units_integralElements_iff, MonoidHom.mem_ker, Subtype.ext_iff, Units.ext_iff,
+  simp only [mem_units_integralElements_iff, MonoidHom.mem_ker, Subtype.ext_iff, Units.ext_iff,
     MonoidWithZeroHom.coe_unitsToValueGroup, Valuation.coe_toMonoidWithZeroHom,
     OneMemClass.coe_one, Units.val_one]
 
@@ -298,9 +298,7 @@ theorem scalarUnits_integralElements_eq_comap :
   refine le_antisymm (scalarUnits_le_iff.2 ⟨?_, ?_⟩) fun x hx ↦ ?_
   · rintro _ ⟨t, rfl⟩
     refine MonoidWithZeroHom.mem_valueGroup _ ⟨t, ?_⟩
-    rw [Subgroup.subtype_apply, MonoidWithZeroHom.coe_unitsToValueGroup, Units.coe_map,
-      MonoidHom.coe_ofClass, Valuation.coe_toMonoidWithZeroHom, Valuation.coe_toMonoidWithZeroHom,
-      Valuation.comap_apply]
+    simp
   · rw [← ker_unitsToValueGroup_nrdValuation]
     exact MonoidHom.ker_le_comap _ _
   · -- `x = t (t⁻¹ x)` with `t⁻¹ x ∈ Oˣ`
@@ -312,9 +310,7 @@ theorem scalarUnits_integralElements_eq_comap :
     have hs : (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup s =
         (nrdValuation R c₁ c₂ c₃).toMonoidWithZeroHom.unitsToValueGroup x :=
       Subtype.ext <| Units.ext <| by
-        rw [Subgroup.subtype_apply, Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply] at ht
-        rw [MonoidWithZeroHom.coe_unitsToValueGroup, Units.coe_map, MonoidHom.coe_ofClass,
-          Valuation.coe_toMonoidWithZeroHom, Units.val_mk0, ht]
+        simpa [s] using ht
     have hu : s⁻¹ * x ∈ (integralElements R K ℍ[K,c₁,c₂,c₃]).toSubmonoid.units := by
       rw [← ker_unitsToValueGroup_nrdValuation, MonoidHom.mem_ker, map_mul, map_inv, hs,
         inv_mul_cancel]
@@ -392,10 +388,8 @@ theorem zpowers_mk_eq_top_of_normForm_eq {x : ℍ[K,c₁,c₂,c₃]ˣ} {ϖ : R} 
   refine zpowers_eq_top_of_prime_card
     ((card_quotient_scalarUnits_integralElements (alg := alg)).trans
       (ramificationIdx_nrdValuation_eq_two_iff.2 ⟨x, ϖ, hϖ, hx⟩)) ?_
-  rw [Ne, QuotientGroup.eq_one_iff, scalarUnits_integralElements_eq_comap, Subgroup.mem_comap,
-    Subgroup.mem_subgroupOf, mem_valueGroup_comap_nrdValuation_iff,
-    MonoidWithZeroHom.coe_unitsToValueGroup, Valuation.coe_toMonoidWithZeroHom]
-  exact not_even_log_nrdValuation_of_normForm_eq hϖ hx
+  simpa [scalarUnits_integralElements_eq_comap, Subgroup.mem_subgroupOf,
+    mem_valueGroup_comap_nrdValuation_iff] using not_even_log_nrdValuation_of_normForm_eq hϖ hx
 
 /-- If the ramification index is `1`, an element `y` whose reduced norm lies in the maximal ideal
 of `R` is `ϖ z` for some `z` of the valuation ring `O` and a uniformizer `ϖ`: writing
