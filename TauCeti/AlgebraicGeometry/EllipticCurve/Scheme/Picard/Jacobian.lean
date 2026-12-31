@@ -8,16 +8,16 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Picard.AbelJacobiBaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety.Points
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.Basic
-public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Displacement
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.GenusOne.Represented
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Displacement
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.GenusOne.Represented
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.RationalPoint
 public import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
-public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 
 /-!
 # The Jacobian of a Weierstrass elliptic curve
@@ -67,7 +67,7 @@ variable {K : Type u} [Field K]
 /-- A `K`-point `P` of an abelian variety `A` over `K`, viewed as a morphism out of `Spec K` over
 itself. The two source objects differ only in their structure morphisms,
 `Spec (algebraMap K K)` and the identity `Spec K ⟶ Spec K`. -/
-noncomputable def pointsAsOverMkId {A : TauCeti.AlgebraicGeometry.AbelianVariety K}
+@[expose] noncomputable def pointsAsOverMkId {A : TauCeti.AlgebraicGeometry.AbelianVariety K}
     (P : A.Points K) : Over.mk (𝟙 (Spec (.of K))) ⟶ A.toOver :=
   eqToHom (congrArg Over.mk (AlgebraicGeometry.Spec.map_algebraMap_self K).symm) ≫ P.toMul
 
@@ -100,7 +100,7 @@ private theorem finrank_cohomology_one_projModel :
 
 /-- **The Abel–Jacobi morphism of a Weierstrass elliptic curve.** The morphism
 `projModel W ⟶ Jac (projModel W)` sending a point `P` to the class of `𝒪(P − O)`. -/
-def projModelAbelJacobi :
+@[expose] def projModelAbelJacobi :
     Over.mk (W.projModel ↘ Spec (.of K)) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver :=
   abelJacobi (W.projModel ↘ Spec (.of K)) W.projModelZero_over
@@ -120,13 +120,14 @@ instance isIso_projModelAbelJacobi : IsIso W.projModelAbelJacobi := by
 
 /-- The identity morphism on the projective model of the elliptic curve `W`, viewed as an
 identification over `Spec K` with the scheme underlying `W.toAbelianVariety`. -/
-def projModelOverIsoToAbelianVariety :
+@[expose] def projModelOverIsoToAbelianVariety :
     Over.mk (W.projModel ↘ Spec (.of K)) ≅ W.toAbelianVariety.toOver :=
   eqToIso <| by
     rw [W.toAbelianVariety_toOver]
     exact congrArg Over.mk W.over_projModel.symm
 
-/-- The origin of the projective model is sent to the identity of `W.toAbelianVariety`. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the origin of the projective model is
+sent to the identity of `W.toAbelianVariety`. -/
 theorem basePoint_comp_projModelOverIsoToAbelianVariety :
     basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))) ≫
         W.projModelOverIsoToAbelianVariety.hom =
@@ -143,8 +144,8 @@ theorem basePoint_comp_projModelOverIsoToAbelianVariety :
   rw [one_projModelOver_left] at hone
   rw [← hone, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
 
-/-- The pointed identification of the projective model with `W.toAbelianVariety` has the
-Albanese property. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the pointed identification of the
+projective model with `W.toAbelianVariety` has the Albanese property. -/
 theorem isAlbanese_projModelOverIsoToAbelianVariety :
     IsAlbanese (basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))))
       W.projModelOverIsoToAbelianVariety.hom :=
@@ -153,12 +154,13 @@ theorem isAlbanese_projModelOverIsoToAbelianVariety :
 /-- **The Jacobian of a Weierstrass elliptic curve is the elliptic curve.** The unique
 isomorphism of abelian varieties `Jac (projModel W) ≅ W.toAbelianVariety` carrying the
 Abel–Jacobi morphism pointed at the origin to the identity of the elliptic curve. -/
-def jacobianIsoToAbelianVariety :
+@[expose] def jacobianIsoToAbelianVariety :
     jacobian (W.projModel ↘ Spec (.of K)) ≅ W.toAbelianVariety :=
   (isAlbanese_abelJacobi_jacobian (W.projModel ↘ Spec (.of K)) W.projModelZero_over).uniqueUpToIso
     W.isAlbanese_projModelOverIsoToAbelianVariety
 
-/-- The comparison isomorphism carries Abel–Jacobi to the identity of the elliptic curve. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the comparison isomorphism carries
+Abel–Jacobi to the identity of the elliptic curve. -/
 @[reassoc (attr := simp)]
 theorem projModelAbelJacobi_comp_jacobianIsoToAbelianVariety :
     W.projModelAbelJacobi ≫ toOverHom W.jacobianIsoToAbelianVariety.hom =
@@ -167,7 +169,8 @@ theorem projModelAbelJacobi_comp_jacobianIsoToAbelianVariety :
       W.projModelZero_over).comp_uniqueUpToIso_hom
     W.isAlbanese_projModelOverIsoToAbelianVariety
 
-/-- The inverse comparison carries the identity of the elliptic curve to Abel–Jacobi. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the inverse comparison carries the
+identity of the elliptic curve to Abel–Jacobi. -/
 @[reassoc (attr := simp)]
 theorem projModelOverIsoToAbelianVariety_comp_jacobianIsoToAbelianVariety_inv :
     W.projModelOverIsoToAbelianVariety.hom ≫ toOverHom W.jacobianIsoToAbelianVariety.inv =
@@ -176,8 +179,9 @@ theorem projModelOverIsoToAbelianVariety_comp_jacobianIsoToAbelianVariety_inv :
       W.projModelZero_over).comp_uniqueUpToIso_inv
     W.isAlbanese_projModelOverIsoToAbelianVariety
 
-/-- The comparison isomorphism is the unique homomorphism of abelian varieties carrying
-Abel–Jacobi to the identity of the elliptic curve. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, if a homomorphism `φ` of abelian
+varieties carries Abel–Jacobi to the identity of the elliptic curve (`hφ`), then `φ` is the
+comparison isomorphism `jacobianIsoToAbelianVariety`. -/
 theorem eq_jacobianIsoToAbelianVariety_hom
     {φ : jacobian (W.projModel ↘ Spec (.of K)) ⟶ W.toAbelianVariety}
     (hφ : W.projModelAbelJacobi ≫ toOverHom φ = W.projModelOverIsoToAbelianVariety.hom) :
@@ -203,7 +207,7 @@ local instance : IsIntegral
 
 /-- The origin of the elliptic curve `W`, as a rational point of the fibre of `projModel W` over
 `Spec K`. It is the rational point used to read Picard classes on this fibre. -/
-noncomputable def projModelFibreZero :
+@[expose] noncomputable def projModelFibreZero :
     Spec (.of K) ⟶
       pullback (𝟙 (Spec (.of K))) (W.projModel ↘ Spec (.of K)) :=
   pullback.lift (𝟙 _) W.projModelZero <| by
@@ -219,7 +223,7 @@ theorem projModelFibreZero_fst :
 
 /-- A `K`-point `φ` of the Jacobian of the elliptic curve `W`, viewed as a point of the degree-zero
 Picard component through `jacobian_toOver`. -/
-noncomputable def jacobianPointAsPicardComponent
+@[expose] noncomputable def jacobianPointAsPicardComponent
     (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
     Over.mk (𝟙 (Spec (.of K))) ⟶
@@ -241,7 +245,7 @@ theorem jacobianPointAsPicardComponent_basePoint :
 
 /-- The line-bundle class on the fibre of `projModel W` over `Spec K` represented by a `K`-point `φ`
 of the Jacobian of the elliptic curve `W`. -/
-noncomputable def jacobianPointFibreClass
+@[expose] noncomputable def jacobianPointFibreClass
     (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
     LineBundleClass
@@ -252,7 +256,7 @@ noncomputable def jacobianPointFibreClass
 
 /-- The second projection identifies the fibre of `projModel W` over `Spec K` with `projModel W`,
 for an elliptic Weierstrass curve `W` over `K`. -/
-noncomputable def projModelFibreIso :
+@[expose] noncomputable def projModelFibreIso :
     pullback (𝟙 (Spec (.of K))) (W.projModel ↘ Spec (.of K)) ≅ W.projModel :=
   asIso (pullback.snd (𝟙 (Spec (.of K))) (W.projModel ↘ Spec (.of K)))
 
@@ -283,8 +287,9 @@ theorem projModelFibreIso_inv_comp :
     ((pullback.condition (f := 𝟙 _) (g := W.projModel ↘ Spec (.of K))).symm.trans
       (Category.comp_id _)).symm
 
-/-- The fibre class of a Jacobian point has degree zero. -/
-theorem jacobianPointFibreClass_eulerDegree
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the fibre class of a Jacobian point has
+degree zero, because a Jacobian point lies in the degree-zero Picard component. -/
+theorem eulerDegree_jacobianPointFibreClass
     (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
     (W.jacobianPointFibreClass φ).eulerDegree K = 0 :=
@@ -292,18 +297,10 @@ theorem jacobianPointFibreClass_eulerDegree
     (W.projModel ↘ Spec (.of K)) (𝟙 _) W.projModelFibreZero W.projModelFibreZero_fst
     (W.jacobianPointFibreClass φ)).1 ⟨W.jacobianPointAsPicardComponent φ, rfl⟩
 
-private theorem jacobianPointFibreClass_pullback_inv_eulerDegree
-    (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
-      (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
-    (LineBundleClass.pullback W.projModelFibreIso.inv
-      (W.jacobianPointFibreClass φ)).eulerDegree K = 0 :=
-  (LineBundleClass.eulerDegree_pullback_of_isIso W.projModelFibreIso.inv
-    W.projModelFibreIso_inv_comp _).trans (W.jacobianPointFibreClass_eulerDegree φ)
-
 /-- **The class in `Pic⁰` of a `K`-point of the Jacobian.** For an elliptic Weierstrass curve `W`,
 a `K`-point `φ` of its Jacobian determines a degree-zero line bundle on the fibre over `Spec K`,
 which is transported back to `projModel W`. -/
-noncomputable def jacobianPointPicZero
+@[expose] noncomputable def jacobianPointPicZero
     (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
     LineBundleClass.picZero K W.projModel :=
@@ -311,9 +308,11 @@ noncomputable def jacobianPointPicZero
       (W.jacobianPointFibreClass φ)),
     (LineBundleClass.mem_picZero_iff (k := K)).2 <| by
       rw [toMul_ofMul]
-      exact W.jacobianPointFibreClass_pullback_inv_eulerDegree φ⟩
+      exact (LineBundleClass.eulerDegree_pullback_of_isIso W.projModelFibreIso.inv
+      W.projModelFibreIso_inv_comp _).trans (W.eulerDegree_jacobianPointFibreClass φ)⟩
 
-/-- The underlying line-bundle class of `jacobianPointPicZero`. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the underlying line-bundle class of
+`jacobianPointPicZero` is the pullback of the fibre class along the inverse fibre identification. -/
 @[simp]
 theorem coe_jacobianPointPicZero
     (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
@@ -323,7 +322,8 @@ theorem coe_jacobianPointPicZero
         (W.jacobianPointFibreClass φ)) :=
   (rfl) -- Definitional unfolding.
 
-/-- The fibre class of a product of Jacobian points is the product of the fibre classes. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the fibre class of a product of Jacobian
+points is the product of the fibre classes. -/
 theorem jacobianPointFibreClass_mul
     (φ ψ : Over.mk (𝟙 (Spec (.of K))) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
@@ -341,7 +341,7 @@ theorem jacobianPointFibreClass_mul
 
 /-- The `K`-point of the degree-zero Picard component of the elliptic curve `W` recovering a
 line-bundle class `a` on its fibre over `Spec K`; `ha` says that `a` has Euler degree zero. -/
-noncomputable def picardComponentOfFibreClass
+@[expose] noncomputable def picardComponentOfFibreClass
     (a : LineBundleClass
       (pullback (𝟙 (Spec (.of K))) (W.projModel ↘ Spec (.of K))))
     (ha : a.eulerDegree K = 0) :
@@ -353,7 +353,7 @@ private theorem jacobianPointAsPicardComponent_picardComponentOfFibreClass
     (φ : Over.mk (𝟙 (Spec (.of K))) ⟶
       (jacobian (W.projModel ↘ Spec (.of K))).toOver) :
     W.picardComponentOfFibreClass (W.jacobianPointFibreClass φ)
-        (W.jacobianPointFibreClass_eulerDegree φ) =
+        (W.eulerDegree_jacobianPointFibreClass φ) =
       W.jacobianPointAsPicardComponent φ := by
   apply (picardComponentEquivOfSection (W.projModel ↘ Spec (.of K)) (𝟙 _)
     W.projModelFibreZero W.projModelFibreZero_fst 0).injective
@@ -361,7 +361,8 @@ private theorem jacobianPointAsPicardComponent_picardComponentOfFibreClass
   refine Subtype.ext ?_
   simp [jacobianPointFibreClass, picardComponentZeroToLineBundleClassOfSection_apply]
 
-/-- The fibre class of a recovered Picard-component point is the original class. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, if the line-bundle class `a` has Euler
+degree zero (`ha`), the fibre class of the Picard-component point recovered from `a` is `a`. -/
 theorem jacobianPointFibreClass_picardComponentOfFibreClass
     (a : LineBundleClass
       (pullback (𝟙 (Spec (.of K))) (W.projModel ↘ Spec (.of K))))
@@ -376,7 +377,7 @@ theorem jacobianPointFibreClass_picardComponentOfFibreClass
 
 omit [W.IsElliptic] in
 /-- Pullback of a degree-zero class along the fibre identification has degree zero. -/
-theorem picZero_pullback_fibreIso_hom_eulerDegree (a : LineBundleClass.picZero K W.projModel) :
+theorem eulerDegree_pullback_projModelFibreIso_hom (a : LineBundleClass.picZero K W.projModel) :
     (LineBundleClass.pullback W.projModelFibreIso.hom
       (a : Additive (LineBundleClass W.projModel)).toMul).eulerDegree K = 0 := by
   rw [LineBundleClass.eulerDegree_pullback_of_isIso W.projModelFibreIso.hom
@@ -385,23 +386,25 @@ theorem picZero_pullback_fibreIso_hom_eulerDegree (a : LineBundleClass.picZero K
 
 /-- For an elliptic Weierstrass curve `W` over `K`, the `K`-point of its Jacobian corresponding to
 a class `a` in `Pic⁰ (projModel W)`, obtained by pulling `a` back to the fibre over `Spec K`. -/
-noncomputable def jacobianPointOfPicZero (a : LineBundleClass.picZero K W.projModel) :
+@[expose] noncomputable def jacobianPointOfPicZero (a : LineBundleClass.picZero K W.projModel) :
     (jacobian (W.projModel ↘ Spec (.of K))).Points K :=
   Additive.ofMul (eqToHom (congrArg Over.mk (AlgebraicGeometry.Spec.map_algebraMap_self K)) ≫
     W.picardComponentOfFibreClass
       (LineBundleClass.pullback W.projModelFibreIso.hom
         (a : Additive (LineBundleClass W.projModel)).toMul)
-      (W.picZero_pullback_fibreIso_hom_eulerDegree a) ≫
+      (W.eulerDegree_pullback_projModelFibreIso_hom a) ≫
     eqToHom (jacobian_toOver (W.projModel ↘ Spec (.of K))).symm)
 
-/-- The underlying morphism of a reconstructed Jacobian point. -/
+/-- For an elliptic Weierstrass curve `W` over a field `K`, the underlying morphism of a Jacobian
+point reconstructed from a degree-zero class is obtained by pulling the class back to the fibre and
+recovering the corresponding Picard-component point. -/
 theorem toMul_jacobianPointOfPicZero (a : LineBundleClass.picZero K W.projModel) :
     (W.jacobianPointOfPicZero a).toMul =
       eqToHom (congrArg Over.mk (AlgebraicGeometry.Spec.map_algebraMap_self K)) ≫
         W.picardComponentOfFibreClass
           (LineBundleClass.pullback W.projModelFibreIso.hom
             (a : Additive (LineBundleClass W.projModel)).toMul)
-          (W.picZero_pullback_fibreIso_hom_eulerDegree a) ≫
+          (W.eulerDegree_pullback_projModelFibreIso_hom a) ≫
         eqToHom (jacobian_toOver (W.projModel ↘ Spec (.of K))).symm := by
   unfold jacobianPointOfPicZero
   exact toMul_ofMul _
@@ -412,7 +415,7 @@ private theorem pointsAsOverMkId_jacobianPointOfPicZero
       W.picardComponentOfFibreClass
           (LineBundleClass.pullback W.projModelFibreIso.hom
             (a : Additive (LineBundleClass W.projModel)).toMul)
-          (W.picZero_pullback_fibreIso_hom_eulerDegree a) ≫
+          (W.eulerDegree_pullback_projModelFibreIso_hom a) ≫
         eqToHom (jacobian_toOver (W.projModel ↘ Spec (.of K))).symm := by
   unfold pointsAsOverMkId
   rw [W.toMul_jacobianPointOfPicZero, ← Category.assoc, eqToHom_trans, eqToHom_refl,
@@ -451,7 +454,7 @@ private theorem jacobianPointOfPicZero_jacobianPointPicZero
   let φ := pointsAsOverMkId (A := jacobian (W.projModel ↘ Spec (.of K))) P
   rw [W.toMul_jacobianPointOfPicZero]
   -- The pulled-back class is the fibre class of `φ`.
-  have hdeg := W.picZero_pullback_fibreIso_hom_eulerDegree (W.jacobianPointPicZero φ)
+  have hdeg := W.eulerDegree_pullback_projModelFibreIso_hom (W.jacobianPointPicZero φ)
   have hφ0 : W.picardComponentOfFibreClass
       (LineBundleClass.pullback W.projModelFibreIso.hom
         (W.jacobianPointPicZero φ : Additive (LineBundleClass W.projModel)).toMul) hdeg =
@@ -468,7 +471,7 @@ private theorem jacobianPointOfPicZero_jacobianPointPicZero
 /-- **`K`-points of the Jacobian of an elliptic curve are `Pic⁰` of the projective model.** For an
 elliptic Weierstrass curve `W` over `K`, this sends a `K`-point of the Jacobian to its line-bundle
 class; addition of points becomes tensor product of line bundles. -/
-noncomputable def jacobianPointsPicZeroAddEquiv :
+@[expose] noncomputable def jacobianPointsPicZeroAddEquiv :
     (jacobian (W.projModel ↘ Spec (.of K))).Points K ≃+
       LineBundleClass.picZero K W.projModel where
   toFun P := W.jacobianPointPicZero (pointsAsOverMkId P)
@@ -479,6 +482,7 @@ noncomputable def jacobianPointsPicZeroAddEquiv :
     apply Subtype.ext
     dsimp [jacobianPointPicZero]
     rw [pointsAsOverMkId_add, W.jacobianPointFibreClass_mul, LineBundleClass.pullback_mul]
+    -- Both sides are the same underlying multiplicative classes.
     rfl
 
 /-- For an elliptic Weierstrass curve `W` over `K`, the equivalence assigns to a `K`-point `P`
