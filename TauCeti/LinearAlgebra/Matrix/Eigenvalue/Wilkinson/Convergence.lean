@@ -72,7 +72,7 @@ private theorem mul_sum_eq_mul_apply_last (hT : T.IsHermitian)
     intro i hi
     have him : i ≠ m := by simpa using hi
     rw [hTn i him him, star_zero, mul_zero]
-  have h := sum_star_mul_apply_of_QR (n := n) hQ hQR m
+  have h := sum_star_mul_apply_of_QR (n := n) (Unitary.star_mul_self_of_mem hQ) hQR m
   rw [← Finset.sum_add_sum_compl {m, n}, Finset.sum_pair hmn, hRn] at h
   have hs : ∑ i ∈ ({m, n}ᶜ : Finset ι), star (Q i n) * (T - (w : 𝕜) • 1) i m =
       ∑ i ∈ {m, n}ᶜ, star (Q i n) * star (T m i) := by
@@ -85,7 +85,9 @@ private theorem mul_sum_eq_mul_apply_last (hT : T.IsHermitian)
   rw [hs] at h
   simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, one_apply_ne hmn.symm, smul_eq_mul,
     mul_one, mul_zero, sub_zero] at h
-  rw [shiftedQRFactor_apply_diag_of_sparse_row hmn hT hTn hQ hQR]
+  rw [shiftedQRFactor_apply_diag_of_sparse_col hmn
+    (fun i him hin ↦ by rw [← hT.apply, hTn i him hin, star_zero])
+    (Unitary.star_mul_self_of_mem hQ) hQR, ← hT.apply m n]
   linear_combination ((w : 𝕜) - T n n) * h + star (Q m n) * hw'
 
 /-- The two bounds for `P = ‖r‖²`, where `r` is the last diagonal entry of the triangular
@@ -142,7 +144,9 @@ private theorem norm_apply_last_bounds (hT : T.IsHermitian)
           refine norm_sum_le_of_le _ fun i _ ↦ ?_
           rw [norm_mul, norm_star, norm_star, mul_comm]
       _ ≤ _ := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-  · rw [shiftedQRFactor_apply_diag_of_sparse_row hmn hT hTn hQ hQR]
+  · rw [shiftedQRFactor_apply_diag_of_sparse_col hmn
+      (fun i him hin ↦ by rw [← hT.apply, hTn i him hin, star_zero])
+      (Unitary.star_mul_self_of_mem hQ) hQR, ← hT.apply m n]
     calc _ ≤ (‖T n m‖ * ‖Q m n‖ + |RCLike.re (T n n) - w| * ‖Q n n‖) ^ 2 := by
           gcongr
           refine (norm_add_le _ _).trans_eq ?_
