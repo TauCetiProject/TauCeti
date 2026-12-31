@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Spheroidal.EigenvalueFunction
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Entire solutions of the spheroidal factor equation and the spheroidal spectrum
@@ -115,25 +116,22 @@ theorem
     EqOn g (fun z ↦ g 0 * factorSeries m lam c2 0 z + deriv g 0 * factorSeries m lam c2 1 z)
       (ball 0 1) := by
   have hf := differentiableOn_factorSeries_ball m lam c2
-  -- the derivative of the combination on the unit disc
-  have hd : ∀ z ∈ ball (0 : ℂ) 1,
-      deriv (fun z ↦ g 0 * factorSeries m lam c2 0 z + deriv g 0 * factorSeries m lam c2 1 z) z =
-        g 0 * deriv (factorSeries m lam c2 0) z +
-          deriv g 0 * deriv (factorSeries m lam c2 1) z := by
-    intro z hz
-    have h (j : ℕ) := (hf j).differentiableAt (isOpen_ball.mem_nhds hz)
-    rw [deriv_fun_add ((h 0).const_mul _) ((h 1).const_mul _), deriv_const_mul_field,
-      deriv_const_mul_field]
+  have ha {z : ℂ} (hz : z ∈ ball 0 1) (j : ℕ) : AnalyticAt ℂ (factorSeries m lam c2 j) z :=
+    (hf j).analyticAt (isOpen_ball.mem_nhds hz)
+  have h0 := ha (mem_ball_self one_pos)
   refine isOpen_ball.eqOn_of_spheroidal_factor_equation (convex_ball 0 1).isPreconnected
-    (mem_ball_self one_pos) hg (((hf 0).const_mul _).add ((hf 1).const_mul _)) hode ?_ (by simp)
-    (by simp [hd 0 (mem_ball_self one_pos)])
-  filter_upwards [eventually_factorSeries_ode m lam c2 0, eventually_factorSeries_ode m lam c2 1,
-    isOpen_ball.mem_nhds (mem_ball_self one_pos)] with z h0 h1 hz
-  have h (j : ℕ) := ((hf j).deriv isOpen_ball).differentiableAt (isOpen_ball.mem_nhds hz)
-  rw [((show EqOn _ _ _ from hd).eventuallyEq_of_mem (isOpen_ball.mem_nhds hz)).deriv_eq, hd z hz,
-    deriv_fun_add ((h 0).const_mul _) ((h 1).const_mul _), deriv_const_mul_field,
-    deriv_const_mul_field]
-  linear_combination g 0 * h0 + deriv g 0 * h1
+    (mem_ball_self one_pos) hg (((hf 0).const_mul _).add ((hf 1).const_mul _)) hode ?_ (by simp) ?_
+  · -- a linear combination of solutions is a solution
+    filter_upwards [eventually_factorSeries_ode m lam c2 0, eventually_factorSeries_ode m lam c2 1,
+      isOpen_ball.mem_nhds (mem_ball_self one_pos)] with z hz0 hz1 hz
+    have h2 (f : ℂ → ℂ) : deriv^[2] f = deriv (deriv f) := rfl
+    have key := deriv_deriv_linearCombination_eq_zero (A := 1 - z ^ 2) (B := -(2 * (m + 1) * z))
+      (C := lam - m * (m + 1) + c2 * (1 - z ^ 2)) (ha hz 0).contDiffAt (ha hz 1).contDiffAt
+      (by rw [h2]; linear_combination hz0) (by rw [h2]; linear_combination hz1) (g 0) (deriv g 0)
+    rw [h2] at key
+    linear_combination key
+  · rw [deriv_fun_add ((h0 0).differentiableAt.const_mul _) ((h0 1).differentiableAt.const_mul _)]
+    simp
 
 /-- If an entire solution agrees on the unit disc with a nonzero multiple of the power series
 solution of parity `j`, then that power series solution is entire. -/

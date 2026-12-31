@@ -28,9 +28,9 @@ identically, and two solutions regular at `1` are proportional.
 
 * `IsOpen.eqOn_of_spheroidal_factor_equation`: two holomorphic solutions on a connected open set
   with the same initial data at a point agree.
-* `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one`,
-  `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one`: a solution analytic
-  on a preconnected set containing `1` (resp. `-1`) and vanishing there is zero.
+* `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero`,
+  `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one_eq_zero`: a solution
+  analytic on a preconnected set containing `1` (resp. `-1`) and vanishing there is zero.
 * `AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation`: of two solutions analytic
   on a preconnected set containing `1`, the second is a multiple of the first unless the first
   vanishes identically.
@@ -109,8 +109,8 @@ theorem _root_.IsOpen.eqOn_of_spheroidal_factor_equation {g₁ g₂ : ℂ → �
 
 /-- **Values at the endpoint `1`.** A solution of the factor equation that is analytic on a
 preconnected set `U` containing `1` and vanishes at `1` vanishes on `U`. -/
-theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one {g : ℂ → ℂ}
-    {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : 1 ∈ U)
+theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero
+    {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : 1 ∈ U)
     (hode : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg1 : g 1 = 0) : EqOn g 0 U :=
   hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU h1
@@ -118,7 +118,7 @@ theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_on
 
 /-- **Values at the endpoint `-1`.** A solution of the factor equation that is analytic on a
 preconnected set `U` containing `-1` and vanishes at `-1` vanishes on `U`. -/
-theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one
+theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one_eq_zero
     {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : -1 ∈ U)
     (hode : ∀ᶠ z in 𝓝[≠] (-1), (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg1 : g (-1) = 0) : EqOn g 0 U :=
@@ -138,7 +138,8 @@ theorem _root_.AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation
     (hne : ∃ z ∈ U, g₁ z ≠ 0) : ∃ a, EqOn g₂ (fun z ↦ a * g₁ z) U := by
   have h0 : g₁ 1 ≠ 0 := by
     obtain ⟨z, hz, hgz⟩ := hne
-    exact fun h ↦ hgz (hg₁.eqOn_zero_of_spheroidal_factor_equation_of_apply_one hU h1 hode₁ h hz)
+    exact fun h ↦ hgz
+      (hg₁.eqOn_zero_of_spheroidal_factor_equation_of_apply_one_eq_zero hU h1 hode₁ h hz)
   refine ⟨g₂ 1 / g₁ 1,
     hg₂.eqOn_of_preconnected_of_eventuallyEq (analyticOnNhd_const.mul hg₁) hU h1 ?_⟩
   filter_upwards [(hg₁ 1 h1).eventuallyEq_mul_factorRegular hode₁,
