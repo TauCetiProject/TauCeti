@@ -49,7 +49,7 @@ classes.
 ## References
 
 * Thomas Jech, *Set Theory*, The Third Millennium Edition, Springer (2003), Chapter 13
-  (absoluteness of rank, transitive closure, and `V_α`).
+  (absoluteness of rank and transitive closure, and the internal hierarchy `V_α ∩ M`).
 * Kenneth Kunen, *Set Theory*, Studies in Logic 34, College Publications (2011), Chapter II.4.
 -/
 

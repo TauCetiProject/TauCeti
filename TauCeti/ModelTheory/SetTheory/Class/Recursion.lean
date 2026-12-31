@@ -279,48 +279,6 @@ private theorem realize_recursion_iff_exists_class {K : ZFClass.{u}}
     Matrix.comp_vec2, Matrix.comp_vec3, Sum.elim_inl, Sum.elim_inr, Matrix.cons_val_zero,
     Matrix.cons_val_one, and_assoc]
 
-private theorem IsTransitive.realize_isRecApproxFormula_inclusion
-    (hM : M.IsTransitive) (hMN : M ⊆ N)
-    {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M}
-    (himp : ∀ x f y : M, set.isFuncOnFormula.Realize ![x, f] →
-      φ.Realize (Sum.elim v ![x, f, y]) →
-      φ.Realize (Sum.elim (Set.inclusion hMN ∘ v)
-        ![Set.inclusion hMN x, Set.inclusion hMN f, Set.inclusion hMN y]))
-    {d g : M}
-    (ha : (set.isRecApproxFormula φ).Realize (Sum.elim v ![d, g])) :
-    (set.isRecApproxFormula φ).Realize (Sum.elim (Set.inclusion hMN ∘ v)
-      ![Set.inclusion hMN d, Set.inclusion hMN g]) := by
-  obtain ⟨hdT, hfg, hstep⟩ := (realize_isRecApproxFormula_iff φ v d g).1 ha
-  refine (realize_isRecApproxFormula_iff φ _ _ _).2 ⟨?_, ?_, fun z hz ↦ ?_⟩
-  · rw [show ![Set.inclusion hMN d] = Set.inclusion hMN ∘ ![d] by ext i; fin_cases i; rfl]
-    exact (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_isTransitiveFormula
-      (v := ![d])).2 hdT
-  · simpa only [Matrix.comp_vec2] using
-      (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_isFuncOnFormula (v := ![d, g])).2 hfg
-  · let zM : M := ⟨z.val, hM.mem_trans hz d.prop⟩
-    obtain ⟨h, hh, w, hw, hφ⟩ := hstep zM hz
-    have hfun : set.isFuncOnFormula.Realize ![zM, h] := by
-      have hfg' : (∀ p ∈ (g : ZFSet.{u}), ∃ a ∈ (d : ZFSet.{u}), ∃ b, p = ZFSet.pair a b) ∧
-          ∀ a ∈ (d : ZFSet.{u}), ∃! b, ZFSet.pair a b ∈ (g : ZFSet.{u}) :=
-        (hM.realize_isFuncOnFormula ![d, g]).1 hfg
-      obtain ⟨hgfun, hdom⟩ := ZFSet.isFunction_and_relDom_eq_iff.2 hfg'
-      have hheq : (h : ZFSet.{u}) = ZFSet.restrictGraph g zM :=
-        ZFSet.ext fun p ↦ ((hM.realize_restrictFormula ![g, zM, h]).1 hh p).trans
-          ZFSet.mem_restrictGraph.symm
-      have harg : (⟨ZFSet.restrictGraph g zM, hheq ▸ h.prop⟩ : M) = h := Subtype.ext hheq.symm
-      have hzsub : (zM : ZFSet.{u}) ⊆ ZFSet.relDom g :=
-        hdom.symm ▸ ((hM.realize_isTransitiveFormula ![d]).1 hdT) zM.val hz
-      simpa only [harg] using
-        hM.realize_isFuncOnFormula_restrictGraph hgfun hzsub (hheq ▸ h.prop)
-    have hz_eq : Set.inclusion hMN zM = z := rfl
-    refine ⟨Set.inclusion hMN h, ?_, Set.inclusion hMN w, ?_, himp zM h w hfun hφ⟩
-    · simpa only [Matrix.comp_vec3, hz_eq] using
-        (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_restrictFormula
-          (v := ![g, zM, h])).2 hh
-    · simpa only [Matrix.comp_vec3, hz_eq] using
-        (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_pairMemFormula
-          (v := ![zM, w, g])).2 hw
-
 private theorem IsTransitive.realize_isRecApproxFormula (hM : M.IsTransitive)
     (φ : Language.set.Formula (α ⊕ Fin 3)) (v : α → M) (d g : M) :
     (set.isRecApproxFormula φ).Realize (Sum.elim v ![d, g]) ↔
@@ -339,6 +297,43 @@ private theorem IsTransitive.realize_isRecApproxFormula (hM : M.IsTransitive)
     refine ⟨ha.dom_isTransitive, ⟨ha.pair_of_mem, ha.existsUnique_of_mem⟩, fun z hz ↦ ?_⟩
     obtain ⟨h, hh, w, hw, hφ⟩ := ha.step z hz
     exact ⟨h, hh, ⟨w, hM.mem_of_pair_mem_right (hM.mem_trans hw ha.graph_mem)⟩, hw, hφ⟩
+
+private theorem IsTransitive.realize_isRecApproxFormula_inclusion
+    (hM : M.IsTransitive) (hMN : M ⊆ N)
+    {φ : Language.set.Formula (α ⊕ Fin 3)} {v : α → M}
+    (himp : ∀ x f y : M, set.isFuncOnFormula.Realize ![x, f] →
+      φ.Realize (Sum.elim v ![x, f, y]) →
+      φ.Realize (Sum.elim (Set.inclusion hMN ∘ v)
+        ![Set.inclusion hMN x, Set.inclusion hMN f, Set.inclusion hMN y]))
+    {d g : M}
+    (ha : (set.isRecApproxFormula φ).Realize (Sum.elim v ![d, g])) :
+    (set.isRecApproxFormula φ).Realize (Sum.elim (Set.inclusion hMN ∘ v)
+      ![Set.inclusion hMN d, Set.inclusion hMN g]) := by
+  have ha' := (hM.realize_isRecApproxFormula φ v d g).1 ha
+  obtain ⟨hdT, hfg, hstep⟩ := (realize_isRecApproxFormula_iff φ v d g).1 ha
+  refine (realize_isRecApproxFormula_iff φ _ _ _).2 ⟨?_, ?_, fun z hz ↦ ?_⟩
+  · rw [show ![Set.inclusion hMN d] = Set.inclusion hMN ∘ ![d] by ext i; fin_cases i; rfl]
+    exact (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_isTransitiveFormula
+      (v := ![d])).2 hdT
+  · simpa only [Matrix.comp_vec2] using
+      (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_isFuncOnFormula (v := ![d, g])).2 hfg
+  · let zM : M := ⟨z.val, hM.mem_trans hz d.prop⟩
+    obtain ⟨h, hh, w, hw, hφ⟩ := hstep zM hz
+    have hfun : set.isFuncOnFormula.Realize ![zM, h] := by
+      have hheq : (h : ZFSet.{u}) = ZFSet.restrictGraph g zM :=
+        ZFSet.ext fun p ↦ ((hM.realize_restrictFormula ![g, zM, h]).1 hh p).trans
+          ZFSet.mem_restrictGraph.symm
+      have harg : (⟨ZFSet.restrictGraph g zM, hheq ▸ h.prop⟩ : M) = h := Subtype.ext hheq.symm
+      simpa only [harg] using
+        ha'.realize_isFuncOnFormula (x := zM) (ha'.dom_isTransitive zM.val hz) (hheq ▸ h.prop)
+    have hz_eq : Set.inclusion hMN zM = z := rfl
+    refine ⟨Set.inclusion hMN h, ?_, Set.inclusion hMN w, ?_, himp zM h w hfun hφ⟩
+    · simpa only [Matrix.comp_vec3, hz_eq] using
+        (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_restrictFormula
+          (v := ![g, zM, h])).2 hh
+    · simpa only [Matrix.comp_vec3, hz_eq] using
+        (hM.formula_realize_inclusion_comp hMN set.isDeltaZero_pairMemFormula
+          (v := ![zM, w, g])).2 hw
 
 private theorem IsTransitive.realize_recursion_iff_exists (hM : M.IsTransitive)
     (φ : Language.set.Formula (α ⊕ Fin 3)) (v : α → M) (x y : M) :
@@ -548,8 +543,7 @@ private theorem isRecApprox_insert [M ⊨ Theory.zf] {d g x y : ZFSet.{u}}
     · refine ⟨y, ZFSet.mem_insert _ _, fun b hb ↦ ?_⟩
       rcases ZFSet.mem_insert_iff.1 hb with he | hbg
       · exact (ZFSet.pair_inj.1 he).2
-      · obtain ⟨a', ha', _, he⟩ := h.pair_of_mem _ hbg
-        obtain ⟨rfl, rfl⟩ := ZFSet.pair_inj.1 he; exact (hxD ha').elim
+      · exact (hxD (h.mem_dom_of_pair_mem hbg)).elim
     · obtain ⟨b, hb, hbu⟩ := h.existsUnique_of_mem a had
       refine ⟨b, ZFSet.mem_insert_of_mem _ hb, fun b' hb' ↦ ?_⟩
       rcases ZFSet.mem_insert_iff.1 hb' with he | hbg
