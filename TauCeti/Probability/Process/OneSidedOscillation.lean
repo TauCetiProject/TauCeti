@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Order.LiminfLimsup
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Order.Filter.ENNReal
 import TauCeti.Algebra.Order.Floor.GridComparison
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Oscillations of rescaled sequences from their rises
@@ -64,13 +65,8 @@ theorem tendsto_limsup_measure_exists_le_abs_sub {ι : Type*} {l : Filter ι} {�
   intro ε hε
   have hε2 : 0 < ε / 2 := ENNReal.half_pos hε.ne'
   -- Rises within `3 x a i` steps and increments over the grid of mesh `x a i`, by `(δ / 8) c i`.
-  have h3 : Tendsto (fun x : ℝ ↦ 3 * x) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact (by simpa using (continuous_const_mul (3 : ℝ)).tendsto 0 :
-        Tendsto (fun x : ℝ ↦ 3 * x) (𝓝 0) (𝓝 0)).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with x hx
-      exact mul_pos three_pos hx
-  have hev := (ENNReal.tendsto_nhds_zero.1 ((hrise (T + 1) (δ / 8) (by positivity)).comp h3)
+  have hev := (ENNReal.tendsto_nhds_zero.1 ((hrise (T + 1) (δ / 8) (by positivity)).comp
+    (tendsto_const_mul_nhdsGT_zero three_pos))
     _ hε2).and ((Ioo_mem_nhdsGT (one_pos : (0 : ℝ) < 1)))
   obtain ⟨x, hgx, hrx, hx0, hx1⟩ :=
     ((hgrid (T + 2) (δ / 8) (by positivity) _ hε2).and_eventually hev).exists

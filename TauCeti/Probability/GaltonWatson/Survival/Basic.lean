@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
+public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
 import TauCeti.Topology.Instances.ENNReal
 
@@ -32,6 +34,9 @@ gives the estimate.
 * `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measure_pos`: Kolmogorov's estimate
   `n P(Z n > 0) → 2 / σ²` for a critical Galton–Watson process;
   `MeasureTheory.Measure.IsGaltonWatson.tendsto_mul_measureReal_pos` is its real-valued form.
+* `MeasureTheory.Measure.exists_mul_bgwLaw_real_generationSize_ne_zero_le`: a BGW tree of critical
+  offspring law, other than the point mass at one, reaches generation `h` with probability
+  `O(1 / h)`.
 
 ## References
 
@@ -136,5 +141,24 @@ theorem IsGaltonWatson.tendsto_mul_measureReal_pos (h : IsGaltonWatson ν Z μ)
   simpa [Function.comp_def, measureReal_def, variance, ENNReal.toReal_div] using
     (ENNReal.tendsto_toReal (ENNReal.div_ne_top ENNReal.ofNat_ne_top h0)).comp
       (h.tendsto_mul_measure_pos hmean)
+
+omit [IsProbabilityMeasure ν] in
+/-- **Kolmogorov's bound for the BGW tree.** For a critical offspring law `ν` other than the point
+mass at one, a BGW tree reaches generation `h` with probability at most `C / h`, for some `C > 0`
+and all `h ≥ 1`. No moment beyond the mean is assumed. The bound is stated after multiplication by
+`h`, and is trivial for `h = 0`. If `ν` is not a probability measure, then `bgwLaw ν = 0` by
+convention. -/
+theorem exists_mul_bgwLaw_real_generationSize_ne_zero_le (hmean : ν.offspringMean = 1)
+    (h1 : ν {1} ≠ 1) :
+    ∃ C > (0 : ℝ), ∀ h : ℕ, h * (bgwLaw ν).real {T | T.generationSize h ≠ 0} ≤ C := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · exact ⟨1, one_pos, fun h ↦ by simp [bgwLaw_of_not_isProbabilityMeasure hν]⟩
+  obtain ⟨C, hC⟩ :=
+    ((isGaltonWatson_generationSize ν).tendsto_mul_measureReal_pos hmean h1).bddAbove_range
+  refine ⟨|C| + 1, by positivity, fun h ↦ ?_⟩
+  have hCh := hC (Set.mem_range_self h)
+  simp only [Nat.pos_iff_ne_zero] at hCh
+  linarith [le_abs_self C]
 
 end MeasureTheory.Measure

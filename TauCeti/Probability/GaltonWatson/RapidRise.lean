@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.GaltonWatson.HeightMaximum
@@ -73,9 +74,10 @@ variable {ι : Type*} {l : Filter ι} {ν : ι → Measure ℕ} {a b c : ι → 
 
 /-! ### Rises and descents at general scales -/
 
-/-- The first rise is rarely early: the probability that the height reaches `h i` within `x a i`
-steps has upper limit tending to `0` as `x ↓ 0`, if `b i` times the probability that a tree reaches
-generation `h i` stays bounded and the walk rarely falls by `η b i` in a short time. -/
+/-- The first rise is rarely early. Let `b i → ∞`. If `b i` times the probability that a tree
+reaches generation `h i` stays bounded, and for every `η > 0` the walk rarely falls by `η b i` in a
+short time, then the probability that the height reaches `h i` within `x a i` steps has upper limit
+tending to `0` as `x ↓ 0`. -/
 theorem tendsto_limsup_infinitePi_exists_le_forestHeight (hb : Tendsto b l atTop) {h : ι → ℕ}
     (hsurv : l.IsBoundedUnder (· ≤ ·) fun i ↦
       b i * (bgwLaw (ν i)).real {T | T.generationSize (h i) ≠ 0})
@@ -124,13 +126,6 @@ theorem tendsto_limsup_infinitePi_exists_le_forestHeight (hb : Tendsto b l atTop
       linarith [Nat.le_ceil (η * b i)]
   · exact Eventually.of_forall fun _ ↦ heε
 
-/-- A finite time on the time scale `A > 0`, as an extended nonnegative real. -/
-private theorem toENNReal_natCast_div_ofReal (n : ℕ) {A : ℝ} (hA : 0 < A) :
-    ENat.toENNReal (n : WithTop ℕ) / ENNReal.ofReal A = ENNReal.ofReal (n / A) := by
-  rw [ENNReal.ofReal_div_of_pos hA, ENNReal.ofReal_natCast, ← ENat.toENNReal_coe]
-  -- Rise times are in `WithTop ℕ`, of which `ℕ∞` is a synonym with its own cast of `ℕ`.
-  rfl
-
 /-- The gap after the `j`-th rise time above the threshold `m`, on the time scale `A`: it is shorter
 than `y` after a time before `T` with at most the probability that the height exceeds `m` within
 `y A` steps. For `A ≤ 0`, where division by `0` gives `⊤` or `0 / 0 = 0`, there is no short gap. -/
@@ -150,7 +145,7 @@ private theorem measure_forestRiseTime_gap_le (ν : Measure ℕ) [IsProbabilityM
       rw [ENNReal.div_zero h0] at hx
       exact not_top_lt hx
     have h1 : forestRiseTime m x j ≠ ⊤ := fun h ↦ by
-      rw [h] at h0
+      rw [h, ENat.toENNReal_top_withTop] at h0
       exact ENNReal.top_ne_zero h0
     have h2 : ENat.toENNReal (forestRiseTime m x (j + 1)) ≠ 0 :=
       (zero_le.trans_lt (ENat.toENNReal_lt.2 (forestRiseTime_lt_succ h1))).ne'
@@ -165,16 +160,15 @@ private theorem measure_forestRiseTime_gap_le (ν : Measure ℕ) [IsProbabilityM
     _ ≤ _ := measure_mono ?_
   · rintro x ⟨hx, hx'⟩
     obtain ⟨i, hi⟩ : ∃ i : ℕ, forestRiseTime m x j = i := WithTop.exists_eq_natCast fun h ↦ by
-      rw [h] at hx
-      exact absurd hx ((ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top).symm ▸ not_top_lt)
+      rw [h, ENat.toENNReal_top_withTop, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top] at hx
+      exact not_top_lt hx
     obtain ⟨k, hk⟩ : ∃ k : ℕ, forestRiseTime m x (j + 1) = k := WithTop.exists_eq_natCast fun h ↦ by
-      rw [h, hi, toENNReal_natCast_div_ofReal _ hA] at hx'
-      -- `ENNReal.top_div_of_ne_top` applies as `ENat.toENNReal ⊤` is `⊤` by definition.
-      exact absurd hx' (by
-        rw [show ENat.toENNReal (⊤ : WithTop ℕ) / ENNReal.ofReal A = ⊤ from
-          ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top, ENNReal.top_sub ENNReal.ofReal_ne_top]
-        exact not_top_lt)
-    rw [hi, hk, toENNReal_natCast_div_ofReal _ hA, toENNReal_natCast_div_ofReal _ hA,
+      rw [h, hi, ENat.toENNReal_natCast_withTop_div_ofReal _ hA, ENat.toENNReal_top_withTop,
+        ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top,
+        ENNReal.top_sub ENNReal.ofReal_ne_top] at hx'
+      exact not_top_lt hx'
+    rw [hi, hk, ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
+      ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
       ← ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_lt_ofReal_iff hy, ← sub_div,
       div_lt_iff₀ hA] at hx'
     have hlt : (k : ℝ) < i + (⌊y * A⌋₊ + 1 : ℕ) := by
@@ -208,10 +202,11 @@ private theorem exists_forestRiseTime_gap_lt {m j k : ℕ} {y : ℕ → ℕ} {A 
   have hqk : (q : ℝ) ≤ j + k := by exact_mod_cast hn'
   have hA : 0 < A := pos_of_mul_pos_right (by linarith : 0 < x * A) hx.le
   refine ⟨n, ?_, ?_⟩
-  · rw [hp, toENNReal_natCast_div_ofReal _ hA,
+  · rw [hp, ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
       ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity), div_lt_iff₀ hA]
     nlinarith
-  · rw [hp, hq, toENNReal_natCast_div_ofReal _ hA, toENNReal_natCast_div_ofReal _ hA,
+  · rw [hp, hq, ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
+      ENat.toENNReal_natCast_withTop_div_ofReal _ hA,
       ← ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_lt_ofReal_iff hx, ← sub_div,
       div_lt_iff₀ hA]
     linarith
@@ -326,8 +321,8 @@ theorem tendsto_limsup_infinitePi_exists_forestWalk_le (hB : ∀ᶠ n in atTop, 
     · simp [Function.comp_def, hsum, neg_div]
     · simp [Function.comp_def, Measure.map_id]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (hiid.iIndepFun.tendsto_limsup_measure_exists_lt_sum_range_div (fun i ↦ hiid.identDistrib i 0) h
-      (half_pos hη)) (fun _ ↦ zero_le) fun x ↦ limsup_le_limsup ?_
+    (hiid.iIndepFun.tendsto_limsup_measure_exists_lt_sum_range_sub_div
+      (fun i ↦ hiid.identDistrib i 0) h (half_pos hη)) (fun _ ↦ zero_le) fun x ↦ limsup_le_limsup ?_
   filter_upwards [hB] with n hn
   refine measure_mono ?_
   rintro y ⟨j, hj, hy⟩

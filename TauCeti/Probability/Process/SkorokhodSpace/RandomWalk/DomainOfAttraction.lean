@@ -53,8 +53,9 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
 * `ProbabilityTheory.iIndepFun.countable_setOf_not_tendstoInDistribution_firstPassage_levy`: the
   first-passage time above a level, divided by `n`, converges in distribution to that of `Y`, for
   all but countably many levels.
-* `ProbabilityTheory.iIndepFun.tendsto_limsup_measure_exists_lt_sum_range_div`: the normalized walk
-  passes a level `u > 0` within `x n` steps with small probability for small `x` and large `n`.
+* `ProbabilityTheory.iIndepFun.tendsto_limsup_measure_exists_lt_sum_range_sub_div`: the normalized
+  centred walk passes a level `u > 0` within `x n` steps with small probability for small `x` and
+  large `n`.
 * `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_stepPath`: the convergence of the
   paths, for a law in the domain of attraction of `ν` and some norming and centering constants.
 
@@ -201,7 +202,7 @@ theorem countable_setOf_not_tendstoInDistribution_firstPassage_levy (hξ : iInde
 distributed real random variables with partial sums `S j`, such that `(S n - b n) / a n` converges
 in distribution. For every level `u > 0`, the probability that `(S j - j b n / n) / a n > u` for
 some `j ≤ x n` has upper limit, as `n → ∞`, tending to `0` as `x ↓ 0`. -/
-theorem tendsto_limsup_measure_exists_lt_sum_range_div (hξ : iIndepFun ξ P)
+theorem tendsto_limsup_measure_exists_lt_sum_range_sub_div (hξ : iIndepFun ξ P)
     (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P)
     (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) {u : ℝ} (hu : 0 < u) :
@@ -219,11 +220,8 @@ theorem tendsto_limsup_measure_exists_lt_sum_range_div (hξ : iIndepFun ξ P)
     have hzero : Q.map (firstPassage v) (Set.Iic 0) = 0 := by
       rw [Measure.map_apply (measurable_firstPassage v) measurableSet_Iic]
       refine measure_mono_null (fun y hy ↦ ?_) (ae_iff.1 hQ.ae_eval_zero)
-      intro hy0
-      have hy' := firstPassage_eq_zero_iff.1 (nonpos_iff_eq_zero.1 hy)
-      have hcont : Tendsto y (𝓝[>] 0) (𝓝 (y 0)) :=
-        (y.isCadlag.isRightContinuous 0).tendsto
-      exact hy' ((hcont.eventually_lt_const (hy0.trans_lt hv0)).mono fun t ht ↦ ht.not_gt)
+      exact fun hy0 ↦
+        firstPassage_ne_zero_of_apply_zero_lt (hy0.trans_lt hv0) (nonpos_iff_eq_zero.1 hy)
     have h1 := tendsto_measure_Iic_nhdsGT (μ := Q.map (firstPassage v)) (a := 0)
       ⟨1, one_pos, measure_ne_top _ _⟩
     rw [hzero] at h1

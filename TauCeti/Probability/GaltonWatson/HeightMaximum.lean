@@ -243,24 +243,6 @@ private theorem infinitePi_real_exists_forestWalk_le_neg_mul_sq_le (hcrit : ν.o
   calc _ ≤ 2 * (m * σ2 / (r / 3 : ℝ) ^ 2) * r ^ 2 := by gcongr
     _ = 18 * m * σ2 := by field_simp; ring
 
-/-- For critical offspring numbers of variance `σ² > 0`, a tree reaches generation `h` with
-probability at most `C / h`, for `h ≥ 1`, by Kolmogorov's estimate. The bound is stated after
-multiplication by `h`, and is trivial for `h = 0`. -/
-private theorem exists_mul_bgwLaw_real_generationSize_ne_zero_le (hcrit : ν.offspringMean = 1)
-    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) :
-    ∃ C > (0 : ℝ), ∀ h : ℕ, h * (bgwLaw ν).real {T | T.generationSize h ≠ 0} ≤ C := by
-  have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν := memLp_two_of_variance_ne_zero (by fun_prop) hvar.ne'
-  have heVar : eVar[(fun k : ℕ ↦ (k : ℝ)); ν] ≠ 0 := by
-    rw [← hL2.ofReal_variance_eq]
-    exact (ENNReal.ofReal_pos.2 hvar).ne'
-  obtain ⟨C, hC⟩ := ((ENNReal.tendsto_toReal (ENNReal.div_ne_top ENNReal.ofNat_ne_top heVar)).comp
-    (tendsto_natCast_mul_one_sub_iterate_pgf_zero hcrit)).bddAbove_range
-  refine ⟨|C| + 1, by positivity, fun h ↦ ?_⟩
-  have hCh := hC (Set.mem_range_self h)
-  rw [Function.comp_apply, ← bgwLaw_setOf_generationSize_ne_zero, ENNReal.toReal_mul,
-    ENNReal.toReal_natCast, ← measureReal_def] at hCh
-  linarith [le_abs_self C]
-
 /-- The scale of the maximum is `√m`: for critical offspring numbers of variance `σ² > 0` there is
 `K` such that for `m ≥ 1` and `h ≥ K √m` the height process reaches `h` within `m` steps with
 probability at most `1 / e`. -/
@@ -268,8 +250,10 @@ private theorem exists_infinitePi_real_exists_le_forestHeight_le_exp_neg_one
     (hcrit : ν.offspringMean = 1) (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) :
     ∃ K > (0 : ℝ), ∀ m h : ℕ, 0 < m → K * √m ≤ h →
       (infinitePi fun _ : ℕ ↦ ν).real {x | ∃ k ≤ m, h ≤ forestHeight x k} ≤ Real.exp (-1) := by
+  have h1 : ν {1} ≠ 1 := (evariance_eq_zero_iff_of_offspringMean_eq_one hcrit).not.1 fun h ↦
+    hvar.ne' (by simp [variance, h])
   set σ2 := Var[fun k : ℕ ↦ (k : ℝ); ν]
-  obtain ⟨C, hC0, hC⟩ := exists_mul_bgwLaw_real_generationSize_ne_zero_le hcrit hvar
+  obtain ⟨C, hC0, hC⟩ := exists_mul_bgwLaw_real_generationSize_ne_zero_le hcrit h1
   -- Explore `r = ⌈A √m⌉` trees, where `A² = 108 σ²`.
   set A := √(108 * σ2)
   have : 0 < A := Real.sqrt_pos.2 (by positivity)
