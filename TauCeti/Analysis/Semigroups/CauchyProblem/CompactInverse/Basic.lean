@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Semigroups.CauchyProblem.InverseEvolution
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
@@ -124,8 +125,7 @@ theorem norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply [Compl
   let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
   -- The coefficients of `x 0 = T g` are those of `g` divided by the multiplier.
   have hcoef (i : s) : b.repr (x 0) i = (m i : ℝ)⁻¹ * b.repr g i := by
-    rw [hg, b.repr_apply_apply, b.repr_apply_apply, ← ContinuousLinearMap.coe_coe T,
-      ← hT.isSymmetric (b i) g, ContinuousLinearMap.coe_coe, hTm, real_inner_smul_left]
+    rw [hg, b.repr_apply_apply, b.repr_apply_apply, b.inner_apply_of_apply_eq_smul hTm]
   rw [eqOn_iteratedDeriv_repr_symm b h (n + 1) ht, LinearIsometryEquiv.norm_map]
   calc
     _ ≤ ‖iteratedDeriv n (fun r ↦ M.realOperator r (b.repr g)) t‖ :=
