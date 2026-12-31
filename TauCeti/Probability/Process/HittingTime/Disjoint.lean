@@ -43,12 +43,18 @@ disjoint hits of the vertices of the coarser one.
   `TauCeti.Probability.hittingAfter_skeleton_eq_top_iff`: for `B ⊆ A`, the path is in `B` for the
   first time at `σ_N`, where `N` is the first index at which the skeleton is in `B`, and both are
   infinite together.
-* `TauCeti.Probability.disjointHits_eq_add_sum_durations`: `σ_k = σ₀ + D₀ + ⋯ + D_(k-1)`.
+* `TauCeti.Probability.disjointHits_add_sum_Ico_durations`: `σ_M + D_M + ⋯ + D_(N-1) = σ_N` for
+  `M ≤ N`, if the hit `σ_N` exists. The case `M = 0` is
+  `TauCeti.Probability.disjointHits_eq_add_sum_durations`.
 * `TauCeti.Probability.disjointHits_eq_disjointHits_of_skeleton`,
   `TauCeti.Probability.skeleton_skeleton` and `TauCeti.Probability.durations_eq_sum_Ico`: for
-  `B ⊆ A`, the disjoint hits of `B` by the path are the hits `σ_(S_j)` of `A`, where `S` are the
-  disjoint hits of `B` by the skeleton on `A`. So the skeleton on `B` is that of the skeleton on
-  `A`, and the durations on `B` are the sums `D_(S_j) + ⋯ + D_(S_(j+1) - 1)`.
+  `B ⊆ A`, the disjoint hit `j` of `B` by the path is the hit `σ_(S_j)` of `A`, where `S_j` is the
+  disjoint hit `j` of `B` by the skeleton on `A`, if `S_j` is finite. So the point `j` of the
+  skeleton on `B` is that of the skeleton on `A`, if the path has a disjoint hit `j` of `B`, and the
+  duration `j` on `B` is the sum `D_(S_j) + ⋯ + D_(S_(j+1) - 1)`, if the path has a disjoint hit
+  `j + 1` of `B`.
+* `TauCeti.Probability.disjointHits_le_disjointHits_of_skeleton`: for arbitrary `A` and `B`, the
+  disjoint hit `j` of `B` by the path is at most `σ_(S_j)`, if `S_j` is finite.
 * `Function.Injective.disjointHits_comp`, `Function.Injective.skeleton_comp` and
   `Function.Injective.durations_comp`: how an injective map acts on the hits.
 * `TauCeti.Probability.disjointHits_eq_natCast`: `σ_k = k` for a path in `A` that moves to a
@@ -264,6 +270,7 @@ theorem disjointHits_add_durations (h : disjointHits A ω (k + 1) ≠ ⊤) :
   rw [durations_of_eq hs ht, hs, ht, ← Nat.cast_add, Nat.add_sub_cancel' hst.le]
 
 /-- A duration is positive exactly when the disjoint hit that ends it exists. -/
+@[simp]
 theorem durations_pos_iff : 0 < durations A ω k ↔ disjointHits A ω (k + 1) ≠ ⊤ := by
   refine ⟨fun h htop ↦ h.ne' (durations_of_eq_top htop), fun h ↦ ?_⟩
   obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast h
@@ -271,14 +278,20 @@ theorem durations_pos_iff : 0 < durations A ω k ↔ disjointHits A ω (k + 1) �
   rw [durations_of_eq hs ht]
   exact Nat.sub_pos_of_lt hst
 
+/-- **Durations telescope.** An existing disjoint hit is an earlier one plus the durations in
+between. -/
+theorem disjointHits_add_sum_Ico_durations {M N : ℕ} (hMN : M ≤ N) (h : disjointHits A ω N ≠ ⊤) :
+    disjointHits A ω M + (∑ j ∈ Finset.Ico M N, durations A ω j : ℕ) = disjointHits A ω N := by
+  induction N, hMN using Nat.le_induction with
+  | base => simp
+  | succ N hMN ih =>
+    rw [← disjointHits_add_durations h, Finset.sum_Ico_succ_top hMN, Nat.cast_add, ← add_assoc,
+      ih (ne_top_of_le_ne_top h (monotone_disjointHits A ω N.le_succ))]
+
 /-- An existing disjoint hit is the first one plus the durations in between. -/
 theorem disjointHits_eq_add_sum_durations (h : disjointHits A ω k ≠ ⊤) :
     disjointHits A ω k = hittingAfter ω A 0 + (∑ j ∈ Finset.range k, durations A ω j : ℕ) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [← disjointHits_add_durations h, Finset.sum_range_succ, Nat.cast_add, ← add_assoc,
-      ih (ne_top_of_le_ne_top h (monotone_disjointHits A ω k.le_succ))]
+  rw [← disjointHits_zero, Finset.range_eq_Ico, disjointHits_add_sum_Ico_durations k.zero_le h]
 
 /-! ### Nested sets
 
@@ -356,15 +369,47 @@ theorem disjointHits_eq_top_of_skeleton (hBA : B ⊆ A)
       (hs ▸ Nat.cast_le.2 (Nat.le_of_succ_le hr)) hrB.1 (by rw [skeleton_of_eq hs]; exact hrB.2)
     exact h i hMi ⟨hiω ▸ hrB.1, by rw [hiω, skeleton_of_eq hs]; exact hrB.2⟩
 
-/-- For `B ⊆ A`, if the skeleton on `A` has a disjoint hit `k + 1` of `B`, then the path has a
-disjoint hit `k` of `B`. The index drops by one because a skeleton with missing points reads `ω 0`
-there, which can make up one further hit. -/
-theorem disjointHits_ne_top_of_skeleton_succ (hBA : B ⊆ A)
+/-- If the skeleton on `A` makes its disjoint hit `k` of `B` at the index `N`, then the path makes
+its disjoint hit `k` of `B` at the disjoint hit `N` of `A` at the latest. Here `B` need not be a
+subset of `A`; if it is, the two times agree, by `disjointHits_eq_disjointHits_of_skeleton`. -/
+theorem disjointHits_le_disjointHits_of_skeleton {N : ℕ}
+    (hN : disjointHits B (skeleton A ω) k = N) : disjointHits B ω k ≤ disjointHits A ω N := by
+  by_cases hNfin : disjointHits A ω N = ⊤
+  · exact hNfin ▸ le_top
+  obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hNfin
+  have hNB := skeleton_mem (hN ▸ WithTop.natCast_ne_top N)
+  rw [skeleton_of_eq hN, skeleton_of_eq ht] at hNB
+  rw [ht]
+  induction k generalizing N t with
+  | zero => exact hittingAfter_le_natCast_iff.2 ⟨t, ⟨t.zero_le, le_rfl⟩, hNB⟩
+  | succ k ih =>
+    obtain ⟨M, hMN, hM, -, hne, -⟩ := disjointHits_succ_eq_natCast_iff.1 hN
+    have hle := ht ▸ monotone_disjointHits A ω hMN.le
+    have hMfin := ne_top_of_le_ne_top (WithTop.natCast_ne_top t) hle
+    obtain ⟨s, hs⟩ := WithTop.exists_eq_natCast hMfin
+    have hMB := skeleton_mem (hM ▸ WithTop.natCast_ne_top M)
+    rw [skeleton_of_eq hM, skeleton_of_eq hs] at hMB
+    rw [skeleton_of_eq ht, skeleton_of_eq hs] at hne
+    have hst : s < t := by
+      rw [← Nat.cast_lt (α := WithTop ℕ), ← hs, ← ht]
+      exact (disjointHits_lt_succ hMfin).trans_le (monotone_disjointHits A ω hMN)
+    have hk := ih hM hMfin s hs hMB
+    obtain ⟨r, hr⟩ := WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top s) hk)
+    have hrs : r ≤ s := Nat.cast_le.1 (hr ▸ hk)
+    rw [disjointHits_succ_of_eq hr, hittingAfter_le_natCast_iff]
+    -- The path is in `B` at the times `s < t`, at different points, so one of them is not `ω r`.
+    by_cases hsr : ω s = ω r
+    · exact ⟨t, ⟨hrs.trans_lt hst, le_rfl⟩, hNB, fun h ↦ hne (h.trans hsr.symm)⟩
+    · exact ⟨s, ⟨hrs.lt_of_ne fun h ↦ hsr (h ▸ rfl), hst.le⟩, hMB, hsr⟩
+
+/-- If the skeleton on `A` has a disjoint hit `k + 1` of `B`, then the path has a disjoint hit `k`
+of `B`. The index drops by one because a skeleton with missing points reads `ω 0` there, which can
+make up one further hit. -/
+theorem disjointHits_ne_top_of_skeleton_succ
     (h : disjointHits B (skeleton A ω) (k + 1) ≠ ⊤) : disjointHits B ω k ≠ ⊤ := by
   obtain ⟨N, hN⟩ := WithTop.exists_eq_natCast h
   obtain ⟨M, hMN, hM, -, hne, -⟩ := disjointHits_succ_eq_natCast_iff.1 hN
-  rw [disjointHits_eq_disjointHits_of_skeleton hBA hM]
-  refine fun htop ↦ hne ?_
+  refine ne_top_of_le_ne_top (fun htop ↦ hne ?_) (disjointHits_le_disjointHits_of_skeleton hM)
   rw [skeleton_of_eq_top htop,
     skeleton_of_eq_top (top_le_iff.1 (htop ▸ monotone_disjointHits A ω hMN.le))]
 
@@ -386,17 +431,12 @@ theorem durations_eq_sum_Ico (hBA : B ⊆ A) (h : disjointHits B ω (k + 1) ≠ 
   have hσN := disjointHits_eq_disjointHits_of_skeleton hBA hN
   have hσM := disjointHits_eq_disjointHits_of_skeleton hBA hM
   obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast (hσN ▸ h)
-  have hle : disjointHits A ω M ≤ t := ht ▸ monotone_disjointHits A ω hMN.le
-  obtain ⟨s, hs⟩ := WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top t) hle)
-  obtain ⟨u, hu⟩ := WithTop.exists_eq_natCast (ne_top_of_le_ne_top (WithTop.natCast_ne_top t)
-    ((monotone_disjointHits A ω M.zero_le).trans hle))
-  have hsumN := disjointHits_eq_add_sum_durations (ht ▸ WithTop.natCast_ne_top t)
-  have hsumM := disjointHits_eq_add_sum_durations (hs ▸ WithTop.natCast_ne_top s)
-  rw [← disjointHits_zero, hu, ht, ← Nat.cast_add, Nat.cast_inj] at hsumN
-  rw [← disjointHits_zero, hu, hs, ← Nat.cast_add, Nat.cast_inj] at hsumM
+  obtain ⟨s, hs⟩ := WithTop.exists_eq_natCast
+    (ne_top_of_le_ne_top (hσN ▸ h) (monotone_disjointHits A ω hMN.le))
+  have hsum := disjointHits_add_sum_Ico_durations hMN.le (hσN ▸ h)
+  rw [hs, ht, ← Nat.cast_add, Nat.cast_inj] at hsum
   rw [durations_of_eq (hσM.trans hs) (hσN.trans ht), hM, hN]
   simp only [Nat.cast_withTop, WithTop.untopD_coe]
-  have := Finset.sum_range_add_sum_Ico (durations A ω) hMN.le
   omega
 
 /-! ### Injective images of a path -/
@@ -408,30 +448,27 @@ variable {T : Type*} {f : S → T}
 /-- The disjoint hits of `A` by the image of a path under an injective map are the disjoint hits of
 the preimage of `A` by the path. -/
 theorem _root_.Function.Injective.disjointHits_comp (hf : Injective f) (A : Set T) (ω : ℕ → S) :
-    disjointHits A (fun i ↦ f (ω i)) = disjointHits (f ⁻¹' A) ω := by
-  -- A first hit of `C` by the image of the path is, by definition, one of `f ⁻¹' C` by the path.
-  have hhit (C : Set T) (n : ℕ) :
-      hittingAfter (fun i ↦ f (ω i)) C n = hittingAfter ω (f ⁻¹' C) n := rfl
+    disjointHits A (f ∘ ω) = disjointHits (f ⁻¹' A) ω := by
   funext k
   induction k with
-  | zero => rw [disjointHits_zero, disjointHits_zero, hhit]
+  | zero => rw [disjointHits_zero, disjointHits_zero, hittingAfter_comp]
   | succ k ih =>
     by_cases h : disjointHits (f ⁻¹' A) ω k = ⊤
     · rw [disjointHits_succ_of_eq_top h, disjointHits_succ_of_eq_top (ih.trans h)]
     · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast h
-      rw [disjointHits_succ_of_eq ht, disjointHits_succ_of_eq (ih.trans ht), hhit, preimage_sdiff,
-        ← image_singleton, hf.preimage_image]
+      rw [disjointHits_succ_of_eq ht, disjointHits_succ_of_eq (ih.trans ht), hittingAfter_comp,
+        preimage_sdiff, comp_apply, ← image_singleton, hf.preimage_image]
 
 /-- The skeleton on `A` of the image of a path under an injective map is the image of the skeleton
 on the preimage of `A`. -/
 theorem _root_.Function.Injective.skeleton_comp (hf : Injective f) (A : Set T) (ω : ℕ → S) :
-    skeleton A (fun i ↦ f (ω i)) = fun k ↦ f (skeleton (f ⁻¹' A) ω k) := by
+    skeleton A (f ∘ ω) = f ∘ skeleton (f ⁻¹' A) ω := by
   funext k
-  rw [skeleton, skeleton, hf.disjointHits_comp]
+  rw [comp_apply, skeleton, skeleton, hf.disjointHits_comp, comp_apply]
 
 /-- An injective map does not change the durations of a path. -/
 theorem _root_.Function.Injective.durations_comp (hf : Injective f) (A : Set T) (ω : ℕ → S) :
-    durations A (fun i ↦ f (ω i)) = durations (f ⁻¹' A) ω := by
+    durations A (f ∘ ω) = durations (f ⁻¹' A) ω := by
   funext k
   rw [durations, durations, hf.disjointHits_comp]
 
