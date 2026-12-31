@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-public import TauCeti.Algebra.Jordan.Frame.Peirce
 public import TauCeti.Algebra.Jordan.FunctionalCalculus
 import TauCeti.Algebra.Jordan.AssociativeForm
 import TauCeti.Algebra.Jordan.Euclidean
+import TauCeti.Algebra.Jordan.Frame.Peirce
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
-# Boundedness of eigenvalues in a Euclidean Jordan algebra
+# Boundedness of eigenvalues in a formally real Jordan algebra
 
 Let `B` be a positive definite associative form on a finite-dimensional Jordan algebra over a real
 closed field. The operator norm for `B` of left multiplication by `x` is the largest absolute value
@@ -43,7 +43,7 @@ section OperatorNorm
 variable {K J : Type*} [Field K] [NonAssocCommRing J] [Module K J] [SMulCommClass K J J]
   [IsCommJordan J]
 
-open Polynomial TauCeti.NatPowAssoc in
+open TauCeti.NatPowAssoc in
 /-- Every eigenvalue of `x` is an eigenvalue of left multiplication by `x`. The converse fails
 in general, because `x` acts on an off-diagonal Peirce block by the mean of two eigenvalues. -/
 theorem hasEigenvalue_mulLeft_of_mem_spectralEigenvalues [NeZero (2 : K)] {x : J} {μ : K}
@@ -52,19 +52,8 @@ theorem hasEigenvalue_mulLeft_of_mem_spectralEigenvalues [NeZero (2 : K)] {x : J
   let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
   let : Pow J ℕ := ⟨fun y n ↦ npowRec n y⟩
   have : NatPowAssoc J := natPowAssoc (TauCeti.isSMulRegular_two K J)
-  rw [spectralEigenvalues_eq_eigenvalues, mem_eigenvalues] at hμ
-  obtain ⟨q, hq⟩ := dvd_iff_isRoot.2 (isRoot_of_mem_roots hμ)
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    exact ne_zero_of_mem_roots hμ (by simpa using hq)
-  -- The value at `x` of the cofactor `q` of `X - μ` in the minimal polynomial is an eigenvector.
-  refine Module.End.hasEigenvalue_of_hasEigenvector (x := smevalRingHom K x q)
-    (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩)
-  · have h : smevalRingHom K x (minpoly K x) = 0 := (minpoly_dvd_iff x).1 dvd_rfl
-    rwa [hq, map_mul, map_sub, smevalRingHom_X, smevalRingHom_C, sub_mul, smul_mul_assoc, one_mul,
-      sub_eq_zero] at h
-  · have h1 : (X - C μ) * q ∣ 1 * q := by simpa [← hq] using (minpoly_dvd_iff x).2 h
-    exact not_isUnit_X_sub_C μ (isUnit_of_dvd_one ((mul_dvd_mul_iff_right hq0).1 h1))
+  rw [spectralEigenvalues_eq_eigenvalues] at hμ
+  exact hasEigenvalue_mulLeft_of_mem_eigenvalues hμ
 
 variable [LinearOrder K] [IsStrictOrderedRing K] {B : LinearMap.BilinForm K J}
 
