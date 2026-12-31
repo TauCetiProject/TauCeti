@@ -38,13 +38,6 @@ universe u v w uI uX
 
 namespace TauCeti.TwoKacMoody
 
-/-- The index of a side of `ρ` reduces to its crossing term when the signed pairing
-for that side is nonpositive. -/
-theorem subsingleton_rhoIndex {n : ℤ} (hn : n ≤ 0) :
-    Subsingleton (Unit ⊕ Fin n.toNat) := by
-  simp [subsingleton_iff, Sum.forall, Fin.forall_iff]
-  omega
-
 namespace Family
 
 open CategoryTheory Limits
@@ -60,7 +53,7 @@ from `EᵢFᵢ` onto `FᵢEᵢ` and the identity summands, respectively. -/
 @[simps bicone_pt bicone_π bicone_ι]
 abbrev efBiproduct (hn : 0 ≤ D.coroot i y) : LimitBicone (G.rhoTarget i h').X :=
   haveI : Subsingleton (G.rhoSource i h).ι :=
-    subsingleton_rhoIndex (neg_nonpos.mpr hn)
+    subsingleton_unit_sum_fin_toNat_of_nonpos (neg_nonpos.mpr hn)
   (G.rhoSource i h).limitBiconeOfIso (.inl ()) (asIso (G.rho i h h'))
 
 /-- For nonpositive pairing, the crossing and dotted units are the inclusions
@@ -68,7 +61,7 @@ of `EᵢFᵢ` and the identity summands into `FᵢEᵢ`, respectively. -/
 @[simps bicone_pt bicone_π bicone_ι]
 abbrev feBiproduct (hn : D.coroot i y ≤ 0) : LimitBicone (G.rhoSource i h).X :=
   haveI : Subsingleton (G.rhoTarget i h').ι :=
-    subsingleton_rhoIndex hn
+    subsingleton_unit_sum_fin_toNat_of_nonpos hn
   (G.rhoTarget i h').limitBiconeOfIso (.inl ()) (asIso (G.rho i h h')).symm
 
 /-- The sideways crossing splits onto the lowering-raising composite. -/
@@ -122,7 +115,7 @@ pairing. The point is the image of `EᵢFᵢ`. -/
 def efBiproduct (hn : 0 ≤ D.coroot i y) :
     LimitBicone (fun j ↦ (ofFree D P).map (((freeFamily D k).rhoTarget i h').X j)) :=
   haveI : Subsingleton (invertedMatrix D k (.rho i h h')).ι :=
-    subsingleton_rhoIndex (neg_nonpos.mpr hn)
+    subsingleton_unit_sum_fin_toNat_of_nonpos (neg_nonpos.mpr hn)
   haveI := TwoComputad.Presented.isIso_map_adjoinInverses (invertedMatrix D k)
     (relations D P) (.rho i h h')
   Mat_.limitBiconeOfIso _ (Sum.inl ())
@@ -146,7 +139,7 @@ pairing. The point is the image of `FᵢEᵢ`. -/
 def feBiproduct (hn : D.coroot i y ≤ 0) :
     LimitBicone (fun j ↦ (ofFree D P).map (((freeFamily D k).rhoSource i h).X j)) :=
   haveI : Subsingleton (invertedMatrix D k (.rho i h h')).κ :=
-    subsingleton_rhoIndex hn
+    subsingleton_unit_sum_fin_toNat_of_nonpos hn
   haveI := TwoComputad.Presented.isIso_map_adjoinInverses (invertedMatrix D k)
     (relations D P) (.rho i h h')
   Mat_.limitBiconeOfIso _ (Sum.inl ())

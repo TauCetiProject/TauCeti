@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Invertible biproduct projections
@@ -30,12 +31,7 @@ theorem isIso_π_iff (hb : IsLimit b.toCone) (i : J) :
       rw [← cancel_mono (b.π i), bicone_ι_π_ne b hji, zero_comp]
     rw [IsZero.iff_id_eq_zero, ← bicone_ι_π_self b j, hj, zero_comp]
   · intro h
-    refine ⟨b.ι i, hb.hom_ext ?_, bicone_ι_π_self b i⟩
-    rintro ⟨j⟩
-    by_cases hj : j = i
-    · subst j
-      simp
-    · exact (h j hj).eq_of_tgt _ _
+    exact Fan.IsLimit.isIso_proj_of_isTerminal hb i fun j hj ↦ (h j hj).isTerminal
 
 /-- An inclusion is invertible exactly when all the other summands vanish. -/
 theorem isIso_ι_iff (hb : IsLimit b.toCone) (i : J) :
