@@ -68,6 +68,7 @@ private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [Com
   have : IsProper (pullback g f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst g f))
   have : SmoothOfRelativeDimension 1 (pullback g f ↘ Spec (.of R)) :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g f))
+  have : Smooth (pullback g f ↘ Spec (.of R)) := SmoothOfRelativeDimension.smooth 1 _
   -- The points of `Spec (.of R)` are by definition the primes of `R`, with the same topology, so
   -- the local constancy over `PrimeSpectrum R` is one for a function on `Spec (.of R)`.
   have h : IsLocallyConstant fun q : Spec (.of R) ↦ _ :=
