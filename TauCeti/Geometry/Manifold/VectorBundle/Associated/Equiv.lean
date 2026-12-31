@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Equiv
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Continuous
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
