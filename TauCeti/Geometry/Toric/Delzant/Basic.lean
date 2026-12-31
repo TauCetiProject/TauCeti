@@ -15,6 +15,8 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Analysis.Convex.Recession.Basic
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
 # Delzant polytopes
@@ -82,6 +84,10 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 
 ## Main results
 
+* `TauCeti.Toric.eq_zero_of_isBounded_facetPolyhedron`,
+  `TauCeti.Toric.finiteDimensional_of_isBounded_facetPolyhedron`: a nonempty bounded facet
+  polyhedron contains no half-line, and with finitely many normals it lives in a finite-dimensional
+  space.
 * `TauCeti.Toric.IsDelzant.isCompact`: a Delzant polytope is compact.
 * `TauCeti.Toric.IsDelzant.extremePoints_nonempty`: a Delzant polytope has a vertex.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top`: in finite dimension, the
@@ -402,6 +408,30 @@ theorem isSmoothVertex_of_forall_apply_eq (b : Module.Basis ι ℤ N) (hb : ∀ 
 theorem isCompact_facetPolyhedron_of_isBounded [FiniteDimensional ℝ V]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) : IsCompact (facetPolyhedron i u c) :=
   Metric.isCompact_of_isClosed_isBounded isClosed_facetPolyhedron hb
+
+/-- **A bounded facet polyhedron contains no half-line.** A functional which is nonnegative on
+every facet normal vanishes, as soon as the polyhedron is bounded and nonempty. -/
+theorem eq_zero_of_isBounded_facetPolyhedron
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) {x : StrongDual ℝ V}
+    (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
+    f = 0 := by
+  have h : f ∈ Set.recessionCone ℝ (facetPolyhedron i u c) :=
+    Set.mem_recessionCone.2 fun y hy t ht ↦ mem_facetPolyhedron.2 fun j ↦ by
+      simpa using le_add_of_le_of_nonneg (mem_facetPolyhedron.1 hy j) (mul_nonneg ht (hf j))
+  rw [(NormedSpace.isVonNBounded_of_isBounded ℝ hb).recessionCone_eq_bot ⟨x, hx⟩] at h
+  simpa using h
+
+/-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
+finite-dimensional space. -/
+theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
+    FiniteDimensional ℝ V := by
+  obtain ⟨x, hx⟩ := hne
+  -- A functional annihilating every normal vanishes, so `V*` embeds into `ℝ^ι`.
+  have hinj : Function.Injective (LinearMap.pi (facetPairing i u)) :=
+    LinearMap.ker_eq_bot.1 <| (Submodule.eq_bot_iff _).2 fun f hf ↦
+      eq_zero_of_isBounded_facetPolyhedron hb hx fun j ↦ (congrFun hf j).ge
+  exact SeparatingDual.finiteDimensional_strongDual_iff.1 (FiniteDimensional.of_injective _ hinj)
 
 /-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
 since with no constraints it is all of `V*`. -/

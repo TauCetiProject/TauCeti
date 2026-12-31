@@ -805,7 +805,7 @@ theorem two_pow_div_factorial_mul_covolume_le_prod_mul_measure (L : Submodule �
       field_simp
     _ ≤ ENNReal.ofReal (∏ i, a i) * μ K := by
       gcongr
-      exact hK.weighted_crosspolytope_subset h0 hKs b ha hbK
+      exact hK.weighted_crosspolytope_subset h0 hKs b (fun i ↦ (ha i).le) hbK
 
 /-- **Minkowski's second theorem**, lower bound, in terms of the successive minima. For a full
 lattice `L` in a real normed space `E` of dimension `n`, a Haar measure `μ` on `E`, and a convex

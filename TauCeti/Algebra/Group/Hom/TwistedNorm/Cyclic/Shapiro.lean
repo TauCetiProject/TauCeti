@@ -210,7 +210,7 @@ noncomputable def fixedSubgroupConjCompEquiv (b : G) :
   | n + 1, _, hF, he =>
     (fixedSubgroupCongr (coordEquiv he)
       (comp_conj_comp_of_comp_eq _ (coordEquiv_comp hF he) b)).trans <|
-    (MulEquiv.subgroupCongr (stabilizer_twistedConjAction _ _).symm).trans <|
+    (stabilizerTwistedConjActionEquiv _ _).symm.trans <|
     (cyclicShiftStabilizerEquiv partialProd_lastFamily_last (coordEquiv he b)).trans <|
     .subgroupCongr <| by
       rw [stabilizer_twistedConjAction, familyTwistedProd_coordEquiv τ]
