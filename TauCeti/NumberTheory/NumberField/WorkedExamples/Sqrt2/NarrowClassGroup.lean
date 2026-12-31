@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
-import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusCharacter.SumTwoSquares
+import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.NarrowClassGroup
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Units
 
 /-!
