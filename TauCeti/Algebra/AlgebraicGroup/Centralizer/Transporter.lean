@@ -305,7 +305,8 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
   let : TopologicalSpace Gal(L/R) := ⊥
   have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
   have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
-  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
+  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue
+    fun c _ ↦ hH c
   exact h.of_mapValue_of_subsingleton_nonabelianH1
 
 /-- **Simultaneous conjugacy of families.** Let `H` be of finite type over an algebraically closed

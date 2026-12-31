@@ -153,7 +153,8 @@ theorem _root_.CommHopfAlgCat.Hom.exists_mapDomain_eq_of_forall_exists_eq_inv_mu
   let : TopologicalSpace Gal(L/R) := ⊥
   have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
   have : ContinuousSMul Gal(L/R) (GaloisPoints R K L) := ⟨continuous_of_discreteTopology⟩
-  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue hH
+  have := GaloisPoints.subsingleton_nonabelianH1_of_forall_exists_eq_inv_mul_mapValue
+    fun c _ ↦ hH c
   exact f.exists_mapDomain_eq_of_subsingleton_nonabelianH1 hy
 
 end TauCeti.CommHopfAlgCat

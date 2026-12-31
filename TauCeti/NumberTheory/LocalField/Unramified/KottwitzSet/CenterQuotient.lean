@@ -106,6 +106,7 @@ include hT hf
 `G(Breve E) → G'(Breve E)` is surjective. -/
 theorem torusCommHopfAlgProperty.mapDomain_breve_surjective :
     Function.Surjective (BialgHom.mapDomain (A := Breve E) f.hom) :=
+  have := breveHenselianLocalRing E
   hT.mapDomain_surjective_of_isAlgClosed_residueField 𝒪[Breve E] hf
 
 /-- **`B(G) → B(G')` is surjective for a quotient by a torus.** Here `G → G'` is a surjective

@@ -19,9 +19,9 @@ import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 /-!
 # Lifting points along a quotient by a torus
 
-Let `K` be the fraction field of a complete discrete valuation ring with algebraically closed
-residue field, for instance the completion of the maximal unramified extension of a nonarchimedean
-local field. Let `f : G → G'` be a surjective homomorphism of affine groups over `K`, or over a
+Let `K` be the fraction field of a henselian discrete valuation ring with algebraically closed
+residue field, for instance the maximal unramified extension of a nonarchimedean local field or its
+completion. Let `f : G → G'` be a surjective homomorphism of affine groups over `K`, or over a
 subfield of `K`, whose scheme-theoretic kernel is a torus. Then `G(K) → G'(K)` is
 surjective. The torus is smooth, so a point of `G'(K)` lifts over a finite Galois extension of `K`,
 and the obstruction to a lift over `K` is a class in the first Galois cohomology of the torus, which
@@ -41,8 +41,8 @@ does not lift.
 * `TauCeti.torusCommHopfAlgProperty.mapDomain_surjective_of_norm_surjective`: the surjectivity of
   `G(K) → G'(K)` for a field `K` with surjective norms.
 * `TauCeti.torusCommHopfAlgProperty.mapDomain_surjective_of_isAlgClosed_residueField`: the
-  surjectivity of `G(K) → G'(K)` for the fraction field `K` of a complete discrete valuation ring
-  with algebraically closed residue field.
+  surjectivity of `G(K) → G'(K)` for the fraction field `K` of a henselian discrete valuation
+  ring with algebraically closed residue field.
 
 ## References
 
@@ -98,13 +98,13 @@ theorem torusCommHopfAlgProperty.mapDomain_surjective_of_norm_surjective
   rw [← BialgHom.baseChangePointsMulEquiv_symm_mapDomain, MulEquiv.symm_apply_eq, ← hz,
     hom_baseChangeMap]
 
-/-- **Points lift along a quotient by a torus.** Let `K` be the fraction field of a complete
+/-- **Points lift along a quotient by a torus.** Let `K` be the fraction field of a henselian
 discrete valuation ring `R` with algebraically closed residue field, and `k` a field with a map to
 `K`, for instance `K` itself. If `f : G → G'` is a surjective homomorphism of affine groups over `k`
 whose kernel is a torus, then `G(K) → G'(K)` is surjective. -/
 theorem torusCommHopfAlgProperty.mapDomain_surjective_of_isAlgClosed_residueField
     (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Algebra R K]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R K]
     [IsFractionRing R K]
     (hT : torusCommHopfAlgProperty k (.of k (CommHopfAlgCat.quotient G (kernelHopfIdeal f))))
     (hf : Function.Injective f.hom) :
