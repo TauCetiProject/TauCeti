@@ -17,7 +17,7 @@ obstructs fullness in degree zero.
 
 ## Main result
 
-* `Rep.mapDerivedCategory_forget₂_moduleCat_not_full_of_nontrivial`: for a nontrivial
+* `TauCeti.Rep.mapDerivedCategory_forget₂_moduleCat_not_full_of_nontrivial`: for a nontrivial
   monoid and a nontrivial ring, the functor from the derived category of representations
   to that of modules induced by forgetting the action is not full.
 
@@ -33,7 +33,9 @@ public section
 open CategoryTheory
 open scoped MonoidAlgebra
 
-namespace Rep
+namespace TauCeti.Rep
+
+open _root_.Rep
 
 universe u v w w'
 
@@ -69,4 +71,4 @@ theorem mapDerivedCategory_forget₂_moduleCat_not_full_of_nontrivial
   simp [hg, ha] at he
   exact MonoidAlgebra.single_ne_zero.mpr one_ne_zero he.symm
 
-end Rep
+end TauCeti.Rep

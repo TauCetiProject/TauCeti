@@ -22,6 +22,12 @@ It also gives the restriction `compDomainRestrict` of a partial map `f` to the d
 the identity rational map is the inclusion of its domain. These are used to build partial
 isomorphisms from mutually inverse partial maps.
 
+The composite of two rational maps is defined at every point at which the first is defined and whose
+image lies in the domain of definition of the second. So a composite of rational maps defined
+everywhere is defined everywhere. For `f : X ⤏ Y` and `g : Y ⤏ Z` defined everywhere, with `X` and
+`Y` reduced and `Y` and `Z` separated, the morphism of `f.comp g` is the composite of the morphisms
+of `f` and `g`.
+
 Finally, a partial map `F` from an irreducible scheme, precomposed with the inclusion of its
 domain, is the partial map of its underlying morphism `F.hom`; the same holds for rational maps.
 
@@ -36,6 +42,12 @@ domain, is the partial map of its underlying morphism `F.hom`; the same holds fo
   composite of the representatives of `f` and `g` represents `f.comp g`.
 * `AlgebraicGeometry.Scheme.Hom.toRationalMap_comp`: the rational map of a composite of morphisms,
   the first dominant, is the composite of their rational maps.
+* `AlgebraicGeometry.Scheme.PartialMap.mem_domain_toRationalMap_comp`: the composite of the rational
+  map of a partial map `F` with `g` is defined at the points that `F` sends into the domain of `g`.
+* `AlgebraicGeometry.Scheme.RationalMap.domain_comp_eq_top`: composites of rational maps defined
+  everywhere are defined everywhere.
+* `AlgebraicGeometry.Scheme.RationalMap.toHom_comp`: for reduced sources and separated targets, the
+  morphism of a composite of rational maps defined everywhere is the composite of their morphisms.
 * `AlgebraicGeometry.Scheme.PartialMap.compDomainRestrict`: the restriction of `f` to the domain of
   `f.comp g`, as a morphism into the domain of `g`, with `compDomainRestrict_hom` and
   `compDomainRestrict_ι`.
@@ -90,6 +102,41 @@ theorem Hom.toRationalMap_comp (a : X ⟶ Y) [IsDominant a] (b : Y ⟶ Z) :
     (a ≫ b).toRationalMap = a.toRationalMap.comp b.toRationalMap := by
   rw [RationalMap.comp_toRationalMap, Hom.toRationalMap, Hom.toRationalMap,
     ← RationalMap.compHom_toRationalMap, Hom.toPartialMap_compHom]
+
+/-! ### Composites of rational maps defined everywhere -/
+
+/-- The composite of the rational map of `F` with `g` is defined at every point that `F` sends into
+the domain of definition of `g`. -/
+theorem PartialMap.mem_domain_toRationalMap_comp (F : X.PartialMap Y) [IsDominant F.hom] (g : Y ⤏ Z)
+    {x : F.domain.toScheme} (hx : F.hom x ∈ g.domain) :
+    F.domain.ι x ∈ (F.toRationalMap.comp g).domain := by
+  obtain ⟨G, hxG, rfl⟩ := RationalMap.mem_domain.mp hx
+  rw [RationalMap.toRationalMap_comp]
+  refine (F.comp G).le_domain_toRationalMap ?_
+  rw [comp_domain]
+  exact F.domain.ι.apply_mem_image_iff.mpr hxG
+
+/-- Following `f` by a rational map defined everywhere does not shrink the domain of definition. -/
+theorem RationalMap.domain_le_domain_comp (f : X ⤏ Y) [f.IsDominant] {g : Y ⤏ Z}
+    (hg : g.domain = ⊤) : f.domain ≤ (f.comp g).domain := by
+  intro x hx
+  obtain ⟨F, hxF, rfl⟩ := mem_domain.mp hx
+  have : IsDominant F.hom := F.isDominant_toRationalMap_iff.mp ‹_›
+  exact F.mem_domain_toRationalMap_comp g (x := ⟨x, hxF⟩) (hg.ge (TopologicalSpace.Opens.mem_top _))
+
+/-- A composite of rational maps defined everywhere is defined everywhere. -/
+theorem RationalMap.domain_comp_eq_top {f : X ⤏ Y} [f.IsDominant] {g : Y ⤏ Z}
+    (hf : f.domain = ⊤) (hg : g.domain = ⊤) : (f.comp g).domain = ⊤ :=
+  top_le_iff.mp (hf.ge.trans (f.domain_le_domain_comp hg))
+
+/-- The morphism of a composite of rational maps defined everywhere is the composite of their
+morphisms. -/
+@[simp]
+theorem RationalMap.toHom_comp [IsReduced X] [IsReduced Y] [Y.IsSeparated] [Z.IsSeparated]
+    {f : X ⤏ Y} [f.IsDominant] {g : Y ⤏ Z} (hf : f.domain = ⊤) (hg : g.domain = ⊤) :
+    (f.comp g).toHom (domain_comp_eq_top hf hg) = f.toHom hf ≫ g.toHom hg := by
+  rw [toHom_eq_iff, Hom.toRationalMap_comp, toRationalMap_toHom g]
+  exact comp_congr_left (f.toRationalMap_toHom hf) g
 
 namespace PartialMap
 

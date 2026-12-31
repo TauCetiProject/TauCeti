@@ -36,7 +36,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   Chen's relation `XX s t = XX s u + XX u t + (X u - X s) ⊗ (X t - X u)` and the Hölder bounds
   `‖X t - X s‖ ≤ C |t - s| ^ α`, `‖XX s t‖ ≤ C |t - s| ^ (2α)`.
 * `TauCeti.IsWeaklyGeometric T X XX`: `XX s t + (XX s t)ᵀ = (X t - X s) ⊗ (X t - X s)`.
-* `TauCeti.roughPathDist α T`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`.
+* `TauCeti.roughPathDist α T`: the inhomogeneous `α`-Hölder rough path distance, in `ℝ≥0∞`, with
+  suprema over the increasing pairs of times `s < t`.
 * `TauCeti.canonicalLift X`: the iterated integral `∫_s^t (X r - X s) ⊗ X' r dr`.
 * `TauCeti.IsGeometric α T X XX`: an `α`-Hölder rough path that is a limit of canonical lifts of
   `C¹` paths in `roughPathDist α T`.
@@ -58,8 +59,8 @@ in the step-2 nilpotent group and is not proved here.
 ## References
 
 * P. K. Friz and M. Hairer, *A Course on Rough Paths*, 2nd ed., Springer, 2020, Definition 2.1
-  and (2.1)–(2.2), p. 16 (Hölder rough paths), Definition 2.4, p. 18 (the distance), (2.6) and
-  §2.2, p. 20 (weakly geometric and geometric rough paths).
+  and (2.1)–(2.2), p. 16 (Hölder rough paths), Definition 2.4, p. 18 (the distance, there with
+  suprema over all `s ≠ t`), (2.6) and §2.2, p. 20 (weakly geometric and geometric rough paths).
 -/
 
 public section
@@ -337,7 +338,13 @@ theorem isWeaklyGeometric_iff {T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ �
   Iff.rfl
 
 /-- The inhomogeneous `α`-Hölder rough path distance on `[0, T]`, in `ℝ≥0∞`:
-`sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`. -/
+`sup ‖ΔX - ΔY‖ / (t - s) ^ α + sup ‖XX - YY‖ / (t - s) ^ (2α)` over `0 ≤ s < t ≤ T`.
+
+Friz and Hairer (Definition 2.4) take both suprema over all pairs `s ≠ t` in `[0, T]`, with
+`|t - s|` in the denominators. For the first supremum this makes no difference, as `X t - X s` only
+changes sign. The second one can be larger over all pairs: by Chen's relation
+`XX t s = -XX s t + (X t - X s) ⊗ (X t - X s)`, so `XX t s - YY t s` also contains the difference
+of the squares of the increments of `X` and `Y`. -/
 def roughPathDist (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) : ℝ≥0∞ :=
   (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
