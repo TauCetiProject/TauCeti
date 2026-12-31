@@ -36,11 +36,16 @@ embedding when `E` is `T₁` (`TauCeti.isEmbedding_of_forall_apply_eq_of_continu
 `TauCeti.isInducing_applyₗ_of_continuous`, `TauCeti.isEmbedding_applyₗ_of_continuous`, and
 `TauCeti.strongBidualEquivOfContinuousOfSurjective`.
 
-On a barrelled space `E`, every von Neumann bounded set of continuous semilinear operators into a
-polynormable space is equicontinuous (`Bornology.IsVonNBounded.equicontinuous`). Hence
+In general, `ContinuousLinearMap.applyₗ` is continuous whenever every von Neumann bounded set of
+continuous semilinear maps is equicontinuous at zero
+(`TauCeti.continuous_applyₗ_of_equicontinuousAt_zero`), and into `StrongDual 𝕜 (StrongDual 𝕜 E)`
+continuity of evaluation is equivalent to equicontinuity of every bounded subset of `StrongDual 𝕜 E`
+(`TauCeti.continuous_applyₗ_strongDual_iff_equicontinuous`). On a quasi-barrelled space `E` (in
+particular, any barrelled space), every von Neumann bounded set of continuous semilinear operators
+into a polynormable space is equicontinuous (`Bornology.IsVonNBounded.equicontinuous`). Hence
 `ContinuousLinearMap.applyₗ` is continuous (`TauCeti.continuous_applyₗ`), bundling canonical
 evaluation into `TauCeti.strongEval 𝕜 E : E →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` and upgrading
-surjectivity on a barrelled `T₁` locally convex space directly to
+surjectivity on a quasi-barrelled `T₁` locally convex space directly to
 `TauCeti.strongBidualEquivOfSurjective`.
 
 ## Main declarations
@@ -51,13 +56,16 @@ surjectivity on a barrelled `T₁` locally convex space directly to
 * `TauCeti.isInducing_of_forall_apply_eq_of_continuous`,
   `TauCeti.strongDualEquivOfForallApplyEq`: inducing property and `E ≃L[𝕜] StrongDual 𝕜 G`
   constructor for continuous evaluation maps.
-* `TauCeti.continuous_applyₗ`, `TauCeti.strongEval`: continuity of evaluation on a barrelled space
-  `E` into `(E →SL[σ₁₂] F) →L[𝕜₂] F` for polynormable `F`, and the bundled strong-bidual map.
+* `TauCeti.continuous_applyₗ_of_equicontinuousAt_zero`,
+  `TauCeti.continuous_applyₗ_strongDual_iff_equicontinuous`: continuity of canonical evaluation
+  from equicontinuity of bounded operator sets, and the equivalence for the strong bidual.
+* `TauCeti.continuous_applyₗ`, `TauCeti.strongEval`: continuity of evaluation on a quasi-barrelled
+  space `E` into `(E →SL[σ₁₂] F) →L[𝕜₂] F` for polynormable `F`, and the bundled strong-bidual map.
 * `TauCeti.strongBidualEquivOfContinuousOfSurjective`, `TauCeti.strongBidualEquivOfSurjective`:
   topological linear isomorphisms `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)` from surjectivity of
   evaluation.
 * `ContinuousLinearMap.predualOfSurjectiveApplyₗ`: a continuous linear map between the strong
-  duals of barrelled spaces has a predual when the source predual is a locally convex
+  duals of quasi-barrelled spaces has a predual when the source predual is a locally convex
   `T₁` space with surjective evaluation into the strong bidual.
   `ContinuousLinearMap.precomp_predualOfSurjectiveApplyₗ` identifies its strong transpose with
   the original map.
@@ -221,39 +229,73 @@ theorem toLinearMap_strongBidualEquivOfContinuousOfSurjective [T1Space E]
 
 end InverseContinuity
 
-section Barrelled
+section EquicontinuousEval
 
-variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [NormedField 𝕜₂]
-  {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
-  [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul 𝕜₁ E] [BarrelledSpace 𝕜₁ E]
-  [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [PolynormableSpace 𝕜₂ F]
-
-/-- On a barrelled space, the evaluation map `x ↦ (f ↦ f x)` into `(E →SL[σ₁₂] F) →L[𝕜₂] F` is
-continuous when `F` is polynormable. The isometric ring homomorphism `σ₁₂` makes `𝕜₂`
-nontrivially normed, so no such assumption is needed on `𝕜₂`. -/
-theorem continuous_applyₗ : Continuous (ContinuousLinearMap.applyₗ F σ₁₂ :
-    E → (E →SL[σ₁₂] F) →L[𝕜₂] F) := by
-  let _ : NontriviallyNormedField 𝕜₂ :=
-    { ‹NormedField 𝕜₂› with
-      non_trivial :=
-        let ⟨c, hc⟩ := NontriviallyNormedField.non_trivial (α := 𝕜₁)
-        ⟨σ₁₂ c, by rwa [RingHomIsometric.norm_map]⟩ }
-  let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
-  have _ : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
+/-- Canonical evaluation `x ↦ (f ↦ f x)` into `(E →SL[σ₁₂] F) →L[𝕜₂] F` is continuous whenever
+every von Neumann bounded set of continuous semilinear maps `E →SL[σ₁₂] F` is equicontinuous at
+zero. -/
+theorem continuous_applyₗ_of_equicontinuousAt_zero
+    {𝕜₁ 𝕜₂ E F : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂] {σ₁₂ : 𝕜₁ →+* 𝕜₂}
+    [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜₁ E]
+    [AddCommGroup F] [Module 𝕜₂ F] [UniformSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul 𝕜₂ F]
+    (h : ∀ S : Set (E →SL[σ₁₂] F), Bornology.IsVonNBounded 𝕜₂ S →
+      EquicontinuousAt (fun f : S ↦ (f.val : E → F)) 0) :
+    Continuous (ContinuousLinearMap.applyₗ F σ₁₂ : E → (E →SL[σ₁₂] F) →L[𝕜₂] F) := by
+  have : ContinuousAdd ((E →SL[σ₁₂] F) →L[𝕜₂] F) :=
+    ContinuousLinearMap.isTopologicalAddGroup.toContinuousAdd
   refine continuous_of_continuousAt_zero (ContinuousLinearMap.applyₗ F σ₁₂).toAddMonoidHom ?_
   rw [ContinuousAt, map_zero, ContinuousLinearMap.nhds_zero_eq]
   simp only [tendsto_iInf, tendsto_principal]
   intro S hS V hV
   rw [nhds_eq_comap_uniformity] at hV
   obtain ⟨U, hU, hUV⟩ := hV
-  filter_upwards [hS.equicontinuous 0 U hU] with x hx f hf
-  apply hUV
-  simpa using hx ⟨f, hf⟩
+  filter_upwards [h S hS U hU] with x hx f hf
+  exact hUV (by simpa using hx ⟨f, hf⟩)
+
+/-- On any topological vector space over a nontrivially normed field, canonical evaluation into
+the strong bidual is continuous if and only if every bounded subset of the strong dual is
+equicontinuous. No local convexity is assumed. -/
+theorem continuous_applyₗ_strongDual_iff_equicontinuous
+    {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] :
+    Continuous (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
+      E → StrongDual 𝕜 (StrongDual 𝕜 E)) ↔
+      ∀ S : Set (StrongDual 𝕜 E), Bornology.IsVonNBounded 𝕜 S →
+        Equicontinuous fun f : S ↦ (f.val : E → 𝕜) := by
+  let ev : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) := ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)
+  change Continuous ev ↔ _
+  refine ⟨fun hcont S hS ↦ ?_,
+    fun hequi ↦ continuous_applyₗ_of_equicontinuousAt_zero fun S hS ↦ hequi S hS 0⟩
+  refine equicontinuous_of_equicontinuousAt_zero (fun f : S ↦ f.val) ?_
+  intro U hU
+  filter_upwards [(hcont.tendsto' 0 0 (map_zero ev)).eventually
+    (ContinuousLinearMap.eventually_nhds_zero_mapsTo hS (mem_nhds_left (0 : 𝕜) hU))] with x hx f
+  simpa [ev, Function.comp_def] using hx f.property
+
+end EquicontinuousEval
+
+section QuasiBarrelled
+
+variable {𝕜₁ 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜₁] [NormedField 𝕜₂]
+  {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
+  [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜₁ E] [QuasiBarrelledSpace 𝕜₁ E]
+  [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [PolynormableSpace 𝕜₂ F]
+
+/-- On a quasi-barrelled space, the evaluation map `x ↦ (f ↦ f x)` into `(E →SL[σ₁₂] F) →L[𝕜₂] F`
+is continuous when `F` is polynormable. The isometric ring homomorphism `σ₁₂` makes `𝕜₂`
+nontrivially normed, so no such assumption is needed on `𝕜₂`. -/
+theorem continuous_applyₗ : Continuous (ContinuousLinearMap.applyₗ F σ₁₂ :
+    E → (E →SL[σ₁₂] F) →L[𝕜₂] F) := by
+  let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
+  have _ : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
+  exact continuous_applyₗ_of_equicontinuousAt_zero fun _ hS ↦ hS.equicontinuous 0
 
 variable (𝕜₁ E) in
-/-- Canonical evaluation of a barrelled space into its strong bidual, bundled as a continuous
+/-- Canonical evaluation of a quasi-barrelled space into its strong bidual, bundled as a continuous
 linear map. -/
 def strongEval : E →L[𝕜₁] StrongDual 𝕜₁ (StrongDual 𝕜₁ E) :=
   { ContinuousLinearMap.applyₗ 𝕜₁ (RingHom.id 𝕜₁) with
@@ -273,26 +315,26 @@ theorem strongEval_apply (x : E) :
     strongEval 𝕜₁ E x = ContinuousLinearMap.applyₗ 𝕜₁ (RingHom.id 𝕜₁) x :=
   LinearMap.congr_fun toLinearMap_strongEval x
 
-end Barrelled
+end QuasiBarrelled
 
-section BarrelledRCLike
+section QuasiBarrelledRCLike
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
   [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-  [LocallyConvexSpace ℝ E] [BarrelledSpace 𝕜 E]
+  [LocallyConvexSpace ℝ E] [QuasiBarrelledSpace 𝕜 E]
 
-/-- Canonical evaluation from a barrelled locally convex space over `ℝ` or `ℂ` into its strong
+/-- Canonical evaluation from a quasi-barrelled locally convex space over `ℝ` or `ℂ` into its strong
 bidual is inducing. -/
 theorem isInducing_strongEval : IsInducing (strongEval 𝕜 E) :=
   isInducing_applyₗ_of_continuous (strongEval 𝕜 E).continuous
 
-/-- Canonical evaluation from a barrelled `T₁` locally convex space over `ℝ` or `ℂ` into its
+/-- Canonical evaluation from a quasi-barrelled `T₁` locally convex space over `ℝ` or `ℂ` into its
 strong bidual is a topological embedding. -/
 theorem isEmbedding_strongEval [T1Space E] : IsEmbedding (strongEval 𝕜 E) :=
   isEmbedding_applyₗ_of_continuous (strongEval 𝕜 E).continuous
 
-/-- On a barrelled `T₁` locally convex space over `ℝ` or `ℂ`, surjectivity of canonical evaluation
-into the strong bidual yields a topological linear isomorphism
+/-- On a quasi-barrelled `T₁` locally convex space over `ℝ` or `ℂ`, surjectivity of canonical
+evaluation into the strong bidual yields a topological linear isomorphism
 `E ≃L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)`. -/
 def strongBidualEquivOfSurjective [T1Space E]
     (hsurj : Function.Surjective (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
@@ -323,7 +365,7 @@ theorem toLinearMap_strongBidualEquivOfSurjective [T1Space E]
       ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :=
   (rfl)
 
-end BarrelledRCLike
+end QuasiBarrelledRCLike
 
 end TauCeti
 
@@ -333,13 +375,13 @@ variable {𝕜 F₁ F₂ : Type*} [RCLike 𝕜]
 
 variable [AddCommGroup F₁] [Module 𝕜 F₁] [TopologicalSpace F₁] [IsTopologicalAddGroup F₁]
   [ContinuousSMul 𝕜 F₁] [T1Space F₁] [Module ℝ F₁] [IsScalarTower ℝ 𝕜 F₁] [LocallyConvexSpace ℝ F₁]
-  [BarrelledSpace 𝕜 F₁]
+  [TauCeti.QuasiBarrelledSpace 𝕜 F₁]
   [AddCommGroup F₂] [Module 𝕜 F₂] [TopologicalSpace F₂] [IsTopologicalAddGroup F₂]
-  [ContinuousSMul 𝕜 F₂] [BarrelledSpace 𝕜 F₂]
+  [ContinuousSMul 𝕜 F₂] [TauCeti.QuasiBarrelledSpace 𝕜 F₂]
 
 /-- The predual map `F₂ →L[𝕜] F₁` of a continuous linear map
-`T : StrongDual 𝕜 F₁ →L[𝕜] StrongDual 𝕜 F₂` from the strong dual of a reflexive barrelled
-`T₁` locally convex space into the strong dual of a barrelled space, obtained by precomposing
+`T : StrongDual 𝕜 F₁ →L[𝕜] StrongDual 𝕜 F₂` from the strong dual of a reflexive quasi-barrelled
+`T₁` locally convex space into the strong dual of a quasi-barrelled space, obtained by precomposing
 `T.precomp 𝕜` with canonical evaluation `TauCeti.strongEval 𝕜 F₂` and postcomposing with the
 inverse bidual equivalence on `F₁`. -/
 noncomputable def predualOfSurjectiveApplyₗ

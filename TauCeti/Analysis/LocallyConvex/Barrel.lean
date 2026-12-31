@@ -23,17 +23,18 @@ The two translations between barrels and seminorms are:
 * the closed balls `p.closedBall 0 r`, `r > 0`, of a lower semicontinuous seminorm `p` are barrels
   (`Seminorm.isBarrel_closedBall`); for instance closed balls about zero in a seminormed space
   (`TauCeti.isBarrel_closedBall`);
-* the gauge of a barrel `T` is a lower semicontinuous seminorm
-  (`TauCeti.IsBarrel.lowerSemicontinuous_gauge`, a case of `IsClosed.lowerSemicontinuous_gauge`
-  for closed absorbent sets star-shaped about zero), whose open unit ball lies in `T`; hence in a
-  barrelled space every barrel is a neighbourhood of zero (`TauCeti.IsBarrel.mem_nhds_zero`).
+* an absorbent set star-shaped about zero whose gauge is continuous at zero is a neighbourhood of
+  zero (`StarConvex.mem_nhds_zero_of_continuousAt_gauge`), and the gauge of a barrel `T` is lower
+  semicontinuous (`TauCeti.IsBarrel.lowerSemicontinuous_gauge`); hence in a barrelled space every
+  barrel is a neighbourhood of zero (`TauCeti.IsBarrel.mem_nhds_zero`).
 
-In terms of the dual: on a barrelled space every bounded subset of the weak-star dual
-`WeakDual 𝕜 E` is equicontinuous (`Bornology.IsVonNBounded.equicontinuous_weakDual`, the
-Banach–Steinhaus theorem, over any nontrivially normed field), and a locally convex space with this
-property is barrelled (`TauCeti.barrelledSpace_iff_equicontinuous_of_isVonNBounded`): the polar of
-a barrel is weak-star bounded (`Absorbent.isVonNBounded_weakDual_polar`), and by the bipolar
-theorem the barrel is the polar of its polar.
+In terms of the dual: a closed nonempty absolutely convex set in a locally convex space whose polar
+is equicontinuous at zero is a neighbourhood of zero
+(`AbsConvex.mem_nhds_zero_of_equicontinuousAt_polar`). On a barrelled space every bounded subset of
+the weak-star dual `WeakDual 𝕜 E` is equicontinuous
+(`Bornology.IsVonNBounded.equicontinuous_weakDual`, the Banach–Steinhaus theorem, over any
+nontrivially normed field), and a locally convex space with this property is barrelled
+(`TauCeti.barrelledSpace_iff_equicontinuous_of_isVonNBounded`).
 
 ## References
 
@@ -45,6 +46,35 @@ public section
 
 open Bornology Filter Set Topology
 open scoped ComplexOrder Pointwise
+
+/-- An absorbent set star-shaped about zero (in particular, an absorbent convex set) whose gauge is
+continuous at zero is a neighbourhood of zero. -/
+theorem StarConvex.mem_nhds_zero_of_continuousAt_gauge {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] {s : Set E} (hs : StarConvex ℝ 0 s) (ha : Absorbent ℝ s)
+    (hc : ContinuousAt (gauge s) 0) : s ∈ 𝓝 (0 : E) := by
+  refine mem_of_superset
+    (hc.preimage_mem_nhds (by simpa using Iio_mem_nhds (one_pos : (0 : ℝ) < 1))) fun x hx ↦ ?_
+  obtain ⟨y, hy, hxy⟩ := mem_openSegment_of_gauge_lt_one ha hx
+  exact hs.openSegment_subset hy hxy
+
+/-- In a locally convex space over `ℝ` or `ℂ`, a closed nonempty absolutely convex set whose polar
+is equicontinuous at zero is a neighbourhood of zero. -/
+theorem AbsConvex.mem_nhds_zero_of_equicontinuousAt_polar {𝕜 E : Type*} [RCLike 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [PolynormableSpace 𝕜 E] {T : Set E}
+    (habs : AbsConvex 𝕜 T) (hclosed : IsClosed T) (hne : T.Nonempty)
+    (hequi : EquicontinuousAt (fun f : StrongDual.polar 𝕜 T ↦ (f.val : E → 𝕜)) 0) :
+    T ∈ 𝓝 (0 : E) := by
+  obtain ⟨U, hU, hsub⟩ := StrongDual.exists_mem_nhds_range_subset_polar hequi
+  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
+  have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
+  have : LocallyConvexSpace ℝ E := (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace
+  have hsub' : StrongDual.polar 𝕜 T ⊆ (topDualPairing 𝕜 E).flip.polar U := by
+    simpa [StrongDual.polar, Subtype.range_coe] using hsub
+  refine mem_of_superset hU fun x hx ↦ ?_
+  have hcl : x ∈ (topDualPairing 𝕜 E).polar (StrongDual.polar 𝕜 T) :=
+    (topDualPairing 𝕜 E).polar_antitone hsub' ((topDualPairing 𝕜 E).flip.subset_bipolar U hx)
+  rwa [habs.bipolar_eq_closure hne, hclosed.closure_eq] at hcl
 
 namespace TauCeti
 
@@ -123,15 +153,11 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Topolo
 
 /-- In a barrelled space every barrel is a neighbourhood of zero. -/
 theorem mem_nhds_zero [BarrelledSpace 𝕜 E] (hT : IsBarrel 𝕜 T) : T ∈ 𝓝 (0 : E) := by
-  -- The gauge is taken for the real structure obtained by restricting scalars.
   let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
-  -- The gauge of `T` is a lower semicontinuous, hence continuous, seminorm.
-  set p := gaugeSeminorm hT.balanced hT.convex hT.absorbent_real
-  have hp : Continuous p := p.continuous_of_lowerSemicontinuous hT.lowerSemicontinuous_gauge
-  -- Its open unit ball is a neighbourhood of zero contained in `T`.
-  refine mem_of_superset ((isOpen_lt hp continuous_const).mem_nhds (show p 0 < 1 by simp)) ?_
-  exact setOfPred_gauge_lt_one_subset_self hT.convex hT.zero_mem hT.absorbent_real
+  exact (hT.convex.starConvex hT.zero_mem).mem_nhds_zero_of_continuousAt_gauge hT.absorbent_real
+    ((gaugeSeminorm hT.balanced hT.convex hT.absorbent_real).continuous_of_lowerSemicontinuous
+      hT.lowerSemicontinuous_gauge).continuousAt
 
 end RCLike
 
@@ -188,25 +214,12 @@ theorem barrelledSpace_iff_equicontinuous_of_isVonNBounded :
       Equicontinuous fun f : s ↦ ((f : WeakDual 𝕜 E) : E → 𝕜) := by
   have := PolynormableSpace.isTopologicalAddGroup (𝕜 := 𝕜) (E := E)
   refine ⟨fun _ _ hs ↦ hs.equicontinuous_weakDual, fun h ↦ ?_⟩
-  refine barrelledSpace_iff_isBarrel.2 fun T hT ↦ ?_
-  -- The polar of the barrel `T` is weak-star bounded, since `T` is absorbent; equicontinuity at
-  -- zero makes the set where its elements are small a neighbourhood of zero.
-  have hU : {x : E | ∀ f ∈ StrongDual.polar 𝕜 T, ‖f x‖ < 1} ∈ 𝓝 (0 : E) := by
-    have := h _ hT.absorbent.isVonNBounded_weakDual_polar 0 _
-      (Metric.dist_mem_uniformity one_pos)
-    filter_upwards [this] with x hx f hf
-    -- Pass from the strong-dual polar to the weak-star polar through `StrongDual.toWeakDual`.
-    have hf' : StrongDual.toWeakDual f ∈ WeakDual.polar 𝕜 T := by
-      rwa [WeakDual.polar, Set.mem_preimage, StrongDual.toStrongDual_toWeakDual]
-    simpa [StrongDual.toWeakDual_apply] using hx ⟨_, hf'⟩
-  -- By the bipolar theorem, that polar is the closed absolutely convex set `T` itself.
-  let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
-  have : IsScalarTower ℝ 𝕜 E := IsScalarTower.restrictScalars ℝ 𝕜 E
-  have : LocallyConvexSpace ℝ E := (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace
-  refine mem_of_superset hU fun x hx ↦ ?_
-  have hcl : x ∈ (topDualPairing 𝕜 E).polar (StrongDual.polar 𝕜 T) := by
-    rw [LinearMap.polar_mem_iff]
-    exact fun f hf ↦ (hx f hf).le
-  rwa [hT.absConvex.bipolar_eq_closure hT.nonempty, hT.isClosed.closure_eq] at hcl
+  refine barrelledSpace_iff_isBarrel.2 fun T hT ↦
+    hT.absConvex.mem_nhds_zero_of_equicontinuousAt_polar hT.isClosed hT.nonempty fun u hu ↦ ?_
+  filter_upwards [h _ hT.absorbent.isVonNBounded_weakDual_polar 0 u hu] with x hx f
+  have hf' : StrongDual.toWeakDual f.val ∈ WeakDual.polar 𝕜 T := by
+    rw [WeakDual.polar, Set.mem_preimage, StrongDual.toStrongDual_toWeakDual]
+    exact f.property
+  exact hx ⟨_, hf'⟩
 
 end TauCeti
