@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
@@ -16,8 +18,9 @@ import TauCeti.Analysis.InnerProductSpace.Spectrum
 A self-adjoint operator `D` with compact resolvent on a complex Hilbert space `H` has a complete
 orthonormal basis of eigenvectors, each in the domain of `D` and with a real eigenvalue. This is
 the basis in which the functional calculus of such operators, and in particular of the Dirac
-operator of a spectral triple, is written. Such an `H` is automatically separable
-(`IsSelfAdjoint.separableSpace_of_hasCompactResolvent`), so the index type is countable.
+operator of a spectral triple, is written. Because the eigenvalues satisfy the Northcott property,
+the index type is countable and `H` is automatically separable
+(`IsSelfAdjoint.separableSpace_of_hasCompactResolvent`).
 
 The proof diagonalizes `D` on finite-dimensional pieces. The compact positive injective operator
 `K = (1 + D²)⁻¹` (`LinearPMap.invOneAddSq`) has mutually orthogonal eigenspaces with dense span.
@@ -53,7 +56,9 @@ in `TauCeti.Analysis.InnerProductSpace.Spectrum`.
   same over `ℝ` or `ℂ`, for a self-adjoint operator whose resolvent is compact at a real point of
   its resolvent set; over `ℝ` this is every self-adjoint operator with compact resolvent.
 * `IsSelfAdjoint.separableSpace_of_hasCompactResolvent`: a complex Hilbert space admitting a
-  self-adjoint operator with compact resolvent is separable, and so is a real one.
+  self-adjoint operator with compact resolvent is separable.
+* `LinearPMap.HasCompactResolvent.countable_of_eigenbasis`: countability of the eigenbasis index
+  type.
 
 ## References
 
@@ -117,7 +122,23 @@ theorem IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFa
 
 end LinearPMap
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+
+/-- Any index type of an orthonormal eigenbasis of an operator with compact resolvent is
+countable. -/
+theorem LinearPMap.HasCompactResolvent.countable_of_eigenbasis
+    {A : H →ₗ.[ℂ] H} (h : A.HasCompactResolvent) {ι : Type*} (b : HilbertBasis ι ℂ H)
+    {lam : ι → ℝ} (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k) :
+    Countable ι := by
+  have hN : Northcott fun k ↦ |lam k| := by
+    simpa only [Complex.norm_real, Real.norm_eq_abs] using
+      h.northcott_norm_of_orthonormal b.orthonormal hb
+  have huniv : (Set.univ : Set ι) = ⋃ n : ℕ, {k | |lam k| ≤ (n : ℝ)} := by
+    ext k; simp [exists_nat_ge]
+  rw [← Set.countable_univ_iff, huniv]
+  exact Set.countable_iUnion fun n ↦ (hN.finite_le (n : ℝ)).countable
+
+variable [CompleteSpace H]
 
 open LinearPMap in
 /-- **Orthonormal eigenbasis of a self-adjoint operator with compact resolvent.** A self-adjoint
@@ -145,13 +166,15 @@ theorem IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactReso
   · exact h0.le.trans bot_le
   · simpa using eigenspace_invOneAddSq_le_domainPow hp hm hμ 1
 
-/-- A Hilbert space over `ℝ` or `ℂ` carrying a self-adjoint operator with compact resolvent is
-separable: the operator is densely defined, so `LinearPMap.HasCompactResolvent.separableSpace`
-applies. -/
-theorem IsSelfAdjoint.separableSpace_of_hasCompactResolvent {𝕜 E : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] {A : E →ₗ.[𝕜] E}
-    (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) : TopologicalSpace.SeparableSpace E :=
-  h.separableSpace hA.dense_domain
+/-- A complex Hilbert space carrying a self-adjoint operator with compact resolvent is
+automatically separable: the eigenbasis index type is a countable union of finite sublevel sets
+of `|λᵢ|`. -/
+theorem IsSelfAdjoint.separableSpace_of_hasCompactResolvent
+    {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
+    TopologicalSpace.SeparableSpace H := by
+  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  have : Countable κ := h.countable_of_eigenbasis b hb
+  exact b.separableSpace_iff_countable.2 ‹_›
 
 section RealResolvent
 
