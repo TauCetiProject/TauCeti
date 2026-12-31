@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.ComplexPairing
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Chart
-import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
@@ -21,7 +20,8 @@ statements about distributions on open subsets of a vector space.
 
 ## Main definitions
 
-* `TauCeti.CompactlySupportedDistribution.inChart T x`: the distribution `T` in the chart at `x`.
+* `TauCeti.CompactlySupportedDistribution.inChart I x`: the distributions in the chart at `x`,
+  linearly in the distribution.
 
 ## Main results
 
@@ -47,27 +47,40 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
 
-/-- A compactly supported distribution `T` on `M` in the chart at `x`, as a real distribution on the
-image of the chart: the pullback of `T` along extension by zero from the chart. -/
-def inChart (T : CompactlySupportedDistribution I M) (x : M) :
+/-- The distribution `T` in the chart at `x`, before it is made linear in `T`. -/
+private def inChartAux (x : M) (T : CompactlySupportedDistribution I M) :
     𝓓'(extChartTargetOpens I x, ℂ) :=
   ((T.ofConv ∘L extendChartCLM I x).restrictScalars ℝ) ∘L
     TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
+
+private theorem inChartAux_apply (x : M) (T : CompactlySupportedDistribution I M)
+    (θ : 𝓓(extChartTargetOpens I x, ℝ)) : inChartAux x T θ =
+      T (extendChartCLM I x (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM θ)) :=
+  rfl
+
+variable (I) in
+/-- A compactly supported distribution `T` on `M` in the chart at `x`, as a real distribution on the
+image of the chart: the pullback of `T` along extension by zero from the chart. It is linear
+in `T`. -/
+def inChart (x : M) : CompactlySupportedDistribution I M →ₗ[ℂ] 𝓓'(extChartTargetOpens I x, ℂ) where
+  toFun := inChartAux x
+  map_add' S T := by ext θ; simp [inChartAux_apply]
+  map_smul' c T := by ext θ; simp [inChartAux_apply]
 
 /-- The value of `T` in the chart at a real test function `θ` is the value of `T` at the extension
 by zero of `θ` from the chart. -/
 @[simp]
 theorem inChart_apply (T : CompactlySupportedDistribution I M) (x : M)
-    (θ : 𝓓(extChartTargetOpens I x, ℝ)) : inChart T x θ =
+    (θ : 𝓓(extChartTargetOpens I x, ℝ)) : inChart I x T θ =
       T (extendChartCLM I x (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM θ)) :=
-  (rfl)
+  inChartAux_apply x T θ
 
 /-- The complex-linear extension of `T` in the chart is the pullback of `T` to complex test
 functions. -/
 @[simp]
 theorem complexPairing_inChart (T : CompactlySupportedDistribution I M) (x : M)
     (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
-    (inChart T x).complexPairing φ = T (extendChartCLM I x φ) := by
+    (inChart I x T).complexPairing φ = T (extendChartCLM I x φ) := by
   rw [complexPairing_apply, inChart_apply, inChart_apply]
   conv_rhs => rw [← TestFunction.postcompCLM_re_add_I_smul_im φ]
   simp only [map_add, map_smul, smul_eq_mul]
@@ -75,7 +88,7 @@ theorem complexPairing_inChart (T : CompactlySupportedDistribution I M) (x : M)
 /-- If `T` is supported on `K`, then its support in a chart consists of points of `K`. -/
 theorem symm_mem_of_mem_dsupport_inChart {K : Set M} (hK : IsClosed K)
     {T : CompactlySupportedDistribution I M} (hT : T ∈ supportedOn K) {x : M} {z : E}
-    (hz : z ∈ (extChartAt I x).target) (hzT : z ∈ dsupport (inChart T x)) :
+    (hz : z ∈ (extChartAt I x).target) (hzT : z ∈ dsupport (inChart I x T)) :
     (extChartAt I x).symm z ∈ K := by
   by_contra hzK
   refine (mem_dsupport_iff_not_isVanishingOn _).1 hzT
@@ -100,7 +113,7 @@ read in a chart, in points of `K ∩ tsupport a`. -/
 theorem tsupport_chartEquiv_inter_dsupport_inChart_subset {K : Set M} (hK : IsClosed K)
     {T : CompactlySupportedDistribution I M} (hT : T ∈ supportedOn K) {x : M}
     {a : LieTestFunction I M} (ha : tsupport a ⊆ chartSourceOpens H x) :
-    tsupport (chartEquiv I x (restrict a ha)) ∩ dsupport (inChart T x) ⊆
+    tsupport (chartEquiv I x (restrict a ha)) ∩ dsupport (inChart I x T) ⊆
       extChartAt I x '' (K ∩ tsupport a) := by
   rintro z ⟨hz, hzT⟩
   rw [tsupport_chartEquiv, tsupport_restrict] at hz

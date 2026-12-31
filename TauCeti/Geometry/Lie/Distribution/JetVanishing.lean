@@ -11,7 +11,6 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Distribution.JetVanishing
-import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Geometry.Lie.Distribution.Chart
 import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Lie.TestFunction.Partition
@@ -86,7 +85,7 @@ private theorem exists_apply_mul_eq_zero_of_chart {K : Set M} (hK : IsClosed K)
   have hKψ : IsCompact (ψ '' (K ∩ tsupport χ)) :=
     (χ.hasCompactSupport.isCompact.inter_left hK).image_of_continuousOn
       ((continuousOn_extChartAt x).mono (inter_subset_right.trans hsrc))
-  obtain ⟨N, hN⟩ := (inChart T x).exists_apply_eq_zero_of_iteratedFDeriv_eq_zero hKψ (by
+  obtain ⟨N, hN⟩ := (inChart I x T).exists_apply_eq_zero_of_iteratedFDeriv_eq_zero hKψ (by
     rintro _ ⟨y, hy, rfl⟩
     exact mem_extChartTargetOpens.2 (ψ.map_source (hsrc hy.2)))
   refine ⟨N, fun f hf ↦ ?_⟩
@@ -99,8 +98,8 @@ private theorem exists_apply_mul_eq_zero_of_chart {K : Set M} (hK : IsClosed K)
   have hφ : extendChartCLM I x φ = χ.toContMDiffMap * f := by
     ext y
     simp [φ, a]
-  have hflat (ℓ : ℂ →L[ℝ] ℝ) : inChart T x (TestFunction.postcompCLM (𝕜 := ℝ) ℓ φ) = 0 := by
-    have hmem : ∀ z ∈ tsupport (TestFunction.postcompCLM (𝕜 := ℝ) ℓ φ) ∩ dsupport (inChart T x),
+  have hflat (ℓ : ℂ →L[ℝ] ℝ) : inChart I x T (TestFunction.postcompCLM (𝕜 := ℝ) ℓ φ) = 0 := by
+    have hmem : ∀ z ∈ tsupport (TestFunction.postcompCLM (𝕜 := ℝ) ℓ φ) ∩ dsupport (inChart I x T),
         z ∈ ψ '' (K ∩ tsupport χ) := fun z hz ↦
       image_mono (inter_subset_inter_right K haχ) <|
         tsupport_chartEquiv_inter_dsupport_inChart_subset hK hT ha
@@ -225,7 +224,7 @@ theorem supportedOn_singleton_one :
       ((UniversalEnvelopingAlgebra.fg_pbwFiltration ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N).map
         ofEnvelopingAlgebra.toLinearMap) fun f hf ↦ hN f fun u hu x hx ↦ by
           rw [mem_singleton_iff.1 hx, convolutionOperator_apply_one]
-          exact hf _ (Submodule.mem_map_of_mem hu)
+          simpa only [AlgHom.toLinearMap_apply] using hf _ (Submodule.mem_map_of_mem hu)
     exact ⟨u, rfl⟩
   · rintro _ ⟨u, rfl⟩
     exact ofEnvelopingAlgebra_mem_supportedOn u

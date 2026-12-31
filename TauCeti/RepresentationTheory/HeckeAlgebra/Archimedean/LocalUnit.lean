@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Idempotent
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Action
 
 /-!
 # Local units of the archimedean Hecke algebra
@@ -20,8 +19,8 @@ types of `K` gives an idempotent `e_S` of `H(𝔤, K)`.
 
 These idempotents form a directed local identity: finitely many elements `T` of `H(𝔤, K)` satisfy
 `e_S * T = T = T * e_S` for a common `S`. So `H(𝔤, K)`, which need not have a unit, is an
-idempotented algebra. On either side the reason is that `T` lies in a finite-dimensional space
-stable under translation by `K`, which has only finitely many types.
+idempotented algebra. On either side the reason is that `T`, being finite under translation by `K`,
+is fixed by the density of some `a` in `R(K)`, and that `a = e_S * a = a * e_S` for some `S`.
 
 ## Main definitions
 
@@ -45,8 +44,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory WithConv
-open scoped ContDiff Manifold TensorProduct TauCeti.ManifoldWeakWhitney
+open WithConv
+open scoped ContDiff
 
 namespace TauCeti
 
@@ -57,40 +56,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 open CompactlySupportedDistribution CompactHeckeAlgebra
 
-/-- Let `K` act on the distributions through `ρ`, such that `k ↦ (ρ k T) f` is continuous for all
-`T` and `f`. Then `K` acts on the `K`-finite distributions by a continuous locally finite
-representation. -/
-private theorem isContinuousGFinite_gFiniteSubrepresentation
-    {ρ : Representation ℂ K (CompactlySupportedDistribution I G)}
-    (hρ : ∀ (T : CompactlySupportedDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯),
-      Continuous fun k ↦ ρ k T f) :
-    ρ.gFiniteSubrepresentation.toRepresentation.IsContinuousGFinite := by
-  refine .of_separating ρ.isGFinite_gFiniteSubrepresentation
-    (S := Set.range fun f ↦ eval f ∘ₗ ρ.gFiniteSubrepresentation.toSubmodule.subtype) ?_ ?_
-  · intro T hT
-    obtain ⟨f, hf⟩ := exists_eval_ne_zero (Subtype.coe_ne_coe.2 hT)
-    exact ⟨_, ⟨f, rfl⟩, hf⟩
-  · rintro _ ⟨f, rfl⟩ T
-    simpa using hρ T f
-
 variable [IsTopologicalGroup G] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
-
-/-- A `K`-finite distribution is the average of its translates against some `e_S`. -/
-private theorem exists_finiteTypeIdempotent_integral_eq {ι : Type*} {models : ι → IrrepModel ℂ K}
-    (h : IsIrrepSkeleton models) {ρ : Representation ℂ K (CompactlySupportedDistribution I G)}
-    (hρ : ∀ (T : CompactlySupportedDistribution I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯),
-      Continuous fun k ↦ ρ k T f)
-    {T : CompactlySupportedDistribution I G} (hT : ρ.IsGFinite T) :
-    ∃ S, ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯,
-      ∫ k, finiteTypeIdempotent models S k * ρ k T f ∂haarProb K = T f := by
-  have hc := isContinuousGFinite_gFiniteSubrepresentation hρ
-  let T' : ρ.gFiniteSubrepresentation.toSubmodule := ⟨T, ρ.mem_gFiniteSubrepresentation.2 hT⟩
-  obtain ⟨S, hS⟩ := hc.exists_finiteTypeIdempotent_heckeAction_eq_self h T'
-  refine ⟨S, fun f ↦ ?_⟩
-  have := hc.dual_heckeAction_apply (finiteTypeIdempotent models S) T'
-    (eval f ∘ₗ ρ.gFiniteSubrepresentation.toSubmodule.subtype)
-  rw [hS] at this
-  simpa [T'] using this.symm
 
 namespace archimedeanHeckeAlgebra
 
@@ -115,14 +81,13 @@ theorem coe_ofCompact (a : CompactHeckeAlgebra ℂ K) :
 private theorem exists_finiteTypeIdempotent_mul_eq_self {ι : Type*} {models : ι → IrrepModel ℂ K}
     (h : IsIrrepSkeleton models) (T : archimedeanHeckeAlgebra I K) :
     ∃ S, ofCompact I K (finiteTypeIdempotent models S) * T = T := by
-  obtain ⟨S, hS⟩ := exists_finiteTypeIdempotent_integral_eq h
-    (ρ := (leftTranslation I G).comp K.subtype)
-    (fun T f ↦ by
-      simpa [Function.comp_def] using
-        (contMDiff_delta_mul_apply T f).continuous.comp continuous_subtypeVal)
-    (mem_archimedeanHeckeAlgebra_iff.1 T.property).2.1
-  refine ⟨S, Subtype.ext (CompactlySupportedDistribution.ext fun f ↦ ?_)⟩
-  simpa [haarDensity_mul_apply] using hS f
+  obtain ⟨a, ha, haT⟩ :=
+    exists_haarDensity_mul_eq_self (mem_archimedeanHeckeAlgebra_iff.1 T.property).2.1
+  let b : CompactHeckeAlgebra ℂ K := toConv ⟨a, ha⟩
+  have hb : ofCompact I K b * T = T := Subtype.ext (by simpa [b] using haT)
+  obtain ⟨S, hS⟩ := CompactHeckeAlgebra.exists_finiteTypeIdempotent_mul_eq_self h b
+  refine ⟨S, ?_⟩
+  rw [← hb, ← mul_assoc, ← map_mul, hS]
 
 /-- Every `T` in the Hecke algebra has a right unit `e_S`. -/
 private theorem exists_mul_finiteTypeIdempotent_eq_self {ι : Type*} {models : ι → IrrepModel ℂ K}

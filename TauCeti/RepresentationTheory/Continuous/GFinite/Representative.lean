@@ -76,10 +76,14 @@ theorem mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulRig
     induction hl using Submodule.span_induction with
     | mem l hl =>
       obtain ⟨h, rfl⟩ := hl
+      have hv (g : G) : ((ContinuousMap.evalCLM 𝕜 h).toLinearMap ∘ₗ W.toSubmodule.subtype)
+          (W.toRepresentation g v) = (v : C(G, 𝕜)) (h * g) := by
+        simp [ρ]
+      simp only [hv]
       exact (v : C(G, 𝕜)).continuous.comp (continuous_const_mul h)
     | zero => exact continuous_const
-    | add l l' _ _ h h' => exact h.add h'
-    | smul c l _ h => exact h.const_smul c
+    | add l l' _ _ h h' => exact (h.add h').congr fun _ ↦ (LinearMap.add_apply l l' _).symm
+    | smul c l _ h => exact (h.const_smul c).congr fun _ ↦ (LinearMap.smul_apply c l _).symm
   obtain ⟨T, π, hπ, hT⟩ :=
     Representation.exists_equiv_contRepresentation_euclideanSpace_of_continuous
       (V := W.toSubmodule) W.toRepresentation hcont
@@ -111,6 +115,7 @@ theorem mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLef
   have hS : FiniteDimensional 𝕜 (S.map c) := by
     rw [Submodule.map_span, ← Set.range_comp]
     exact (Submodule.fg_iff_finiteDimensional _).1 (fg_span_range_flip hrow)
-  exact .of_injective (c.submoduleMap S) fun _ _ h ↦ Subtype.ext (hc congr(($h : G → 𝕜)))
+  exact .of_injective (c.submoduleMap S) fun _ _ h ↦ Subtype.ext <| hc <| by
+    simpa only [LinearMap.submoduleMap_coe_apply] using congrArg Subtype.val h
 
 end TauCeti

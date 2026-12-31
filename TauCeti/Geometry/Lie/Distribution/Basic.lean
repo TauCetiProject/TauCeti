@@ -130,8 +130,12 @@ theorem mem_of_forall_apply_eq_zero {W : Submodule ℂ (CompactlySupportedDistri
   have h : e T ∈ W.map e.toLinearMap := by
     rw [← Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
       (W.map e.toLinearMap)]
-    exact fun f hf ↦ hT f fun S hS ↦ hf (e S) (Submodule.mem_map_of_mem hS)
-  exact e.injective.mem_set_image.1 h
+    simp only [Submodule.mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
+    intro f hf
+    rw [WithConv.linearEquiv_apply]
+    refine hT f fun S hS ↦ ?_
+    simpa only [e, WithConv.linearEquiv_apply] using hf (e S) (Submodule.mem_map_of_mem hS)
+  rwa [Submodule.mem_map_equiv, e.symm_apply_apply] at h
 
 /-! ### Support -/
 
@@ -164,7 +168,9 @@ theorem exists_isCompact_mem_supportedOn (T : CompactlySupportedDistribution I G
   refine ⟨⋃ i ∈ s, (fun z : (extChartAt I i.1).target ↦ (extChartAt I i.1).symm z) '' i.2.2,
     s.isCompact_biUnion fun i _ ↦ i.2.2.isCompact.image
       (continuousOn_extChartAt_symm i.1).domRestrict,
-    mem_supportedOn_iff.2 fun f hf ↦ norm_le_zero_iff.1 ((hs f).trans ?_)⟩
+    mem_supportedOn_iff.2 fun f hf ↦ ?_⟩
+  have hTf : ‖T f‖ ≤ c * (s.sup ContMDiffMap.chartSeminormFamily) f := by
+    simpa [L, NNReal.smul_def] using hs f
   -- All the seminorms in the bound vanish on `f`.
   have h : (s.sup ContMDiffMap.chartSeminormFamily) f ≤ 0 :=
     Seminorm.finset_sup_apply_le le_rfl fun i hi ↦ by
@@ -174,7 +180,7 @@ theorem exists_isCompact_mem_supportedOn (T : CompactlySupportedDistribution I G
       rw [ContMDiffMap.chartIteratedFDeriv_eq_zero_of_eventuallyEq_zero _ _ _ _
         (notMem_tsupport_iff_eventuallyEq.1 fun hzf ↦ hf hzf
           (mem_iUnion₂.2 ⟨i, hi, mem_image_of_mem _ hz⟩)), norm_zero]
-  exact mul_nonpos_of_nonneg_of_nonpos c.coe_nonneg h
+  exact norm_le_zero_iff.1 (hTf.trans (mul_nonpos_of_nonneg_of_nonpos c.coe_nonneg h))
 
 end CompactlySupportedDistribution
 
@@ -234,9 +240,11 @@ private def convolveCLM (T : CompactlySupportedDistribution I G) :
       have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
       have := ContMDiffMap.metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := G)
         (F := ℂ) (n := ∞)
-      exact ContMDiffMap.continuous_of_forall_continuous_apply (L.restrictScalars ℝ) fun x ↦
-        T.ofConv.continuous.comp (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-          (continuous_id.prodMk continuous_const)) }
+      refine ContMDiffMap.continuous_of_forall_continuous_apply (L.restrictScalars ℝ) fun x ↦ ?_
+      have hL (f) : L f x = T (f.comp (𝑳 I x)) := convolve_apply T f x
+      simp only [LinearMap.coe_restrictScalars, hL]
+      exact T.ofConv.continuous.comp (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+        (continuous_id.prodMk continuous_const)) }
 
 private theorem convolveCLM_apply (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
