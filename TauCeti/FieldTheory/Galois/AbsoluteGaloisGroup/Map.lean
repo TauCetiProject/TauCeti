@@ -185,8 +185,8 @@ theorem _root_.AlgHom.mem_range_absoluteGaloisGroupMap_iff {h : AbsoluteGaloisGr
     .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
   rw [τ.coe_absoluteGaloisGroupMap fun _ ↦ rfl, ← MonoidHom.coe_range, SetLike.mem_coe,
     range_restrictRestrictAlgEquivMapHom, IntermediateField.mem_fixingSubgroup_iff]
-  -- The algebra map `Kˢ → Lˢ` is `τ`, so `x` lies in the comap of the image of `L` exactly when `τ x`
-  -- comes from `L`, by definition of the comap and of the image.
+  -- The algebra map `Kˢ → Lˢ` is `τ`, so `x` lies in the comap of the image of `L` exactly when
+  -- `τ x` comes from `L`, by definition of the comap and of the image.
   rfl
 
 /-- If `L` and the image of `Kˢ` generate `Lˢ`, for instance if `K` is dense in the complete
