@@ -28,6 +28,9 @@ and records the values `P*ₙ(0) = 1` and `P*ₙ(1) = (-1)ⁿ`, that is `Pₙ(1)
 * `Polynomial.shiftedLegendre_zero`, `Polynomial.shiftedLegendre_one`: the base polynomials.
 * `Polynomial.eval_zero_shiftedLegendre`, `Polynomial.eval_one_shiftedLegendre`: the values at
   `0` and `1`.
+* `Polynomial.eval_zero_iterate_derivative_shiftedLegendre`,
+  `Polynomial.eval_one_iterate_derivative_shiftedLegendre`: the values of all derivatives at `0`
+  and `1`.
 * `Polynomial.iterate_derivative_X_sq_sub_one_pow`: Rodrigues' formula in the variable `x`.
 
 The formula is the polynomial form of `iteratedDeriv_legendreRodrigues_numerator` in lean-DLMF
@@ -66,6 +69,29 @@ theorem eval_zero_shiftedLegendre (n : ℕ) : (shiftedLegendre n).eval 0 = 1 := 
 @[simp]
 theorem eval_one_shiftedLegendre (n : ℕ) : (shiftedLegendre n).eval 1 = (-1) ^ n := by
   simpa using shiftedLegendre_eval_symm n (1 : ℤ)
+
+/-- The derivative of order `j` of the shifted Legendre polynomial of degree `n` takes the value
+`(-1)ʲ (n.choose j) (n + j)! / n!` at `0`. -/
+theorem eval_zero_iterate_derivative_shiftedLegendre (n j : ℕ) :
+    (derivative^[j] (shiftedLegendre n)).eval 0 =
+      (-1) ^ j * n.choose j * (n + 1).ascFactorial j := by
+  rw [← coeff_zero_eq_eval_zero, coeff_zero_iterate_derivative, coeff_shiftedLegendre,
+    Nat.ascFactorial_eq_factorial_mul_choose, Nat.choose_symm_add, nsmul_eq_mul]
+  push_cast
+  ring
+
+/-- The derivative of order `j` of the shifted Legendre polynomial of degree `n` takes the value
+`(-1)ⁿ (n.choose j) (n + j)! / n!` at `1`. -/
+theorem eval_one_iterate_derivative_shiftedLegendre (n j : ℕ) :
+    (derivative^[j] (shiftedLegendre n)).eval 1 =
+      (-1) ^ n * n.choose j * (n + 1).ascFactorial j := by
+  have hC : (-1 : ℤ[X]) ^ n = C ((-1) ^ n) := by simp
+  rw [← neg_one_pow_mul_shiftedLegendre_comp_one_sub_X_eq n, hC, iterate_derivative_C_mul,
+    iterate_derivative_comp_one_sub_X]
+  simp only [eval_mul, eval_C, eval_comp, eval_sub, eval_one, eval_X, sub_self, eval_pow, eval_neg,
+    eval_zero_iterate_derivative_shiftedLegendre]
+  linear_combination (-1) ^ n * n.choose j * ((n + 1).ascFactorial j : ℤ) *
+    (pow_mul_pow_eq_one j (by norm_num : (-1 : ℤ) * -1 = 1))
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
