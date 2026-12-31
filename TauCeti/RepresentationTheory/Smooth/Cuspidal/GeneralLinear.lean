@@ -104,7 +104,7 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
     (a := fun i : {i : Fin n // 0 < (i : ℕ)} ↦ blockCocharacter id π ((Iio i.val).indicator 1))
     (isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F (Fin n)))
     (eq_univ_of_forall fun g ↦ ?_) (fun i _ hu U hU ↦ ?_) (fun k ↦ ?_)
-    (fun i ↦ h i.val i.property) K v
+    (IsSmooth.mem_smoothVectors v) (fun i _ _ ↦ h i.val i.property ▸ Submodule.mem_top) K
   · obtain ⟨a, ha, hg⟩ := exists_antitone_mem_doubleCoset_diagGL_zpow hϖ hπ g
     obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hg
     exact mul_mem_mul (mul_mem_mul hx ⟨a, ha, blockCocharacter_def ..⟩) hy
@@ -176,21 +176,21 @@ theorem IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_genera
         (WithConv (FiniteTypeCommHopfAlgCat.of F (coordinateHopfAlgebra F n) →ₐ[F] F)) : Set _),
         ρ g v ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype) := by
   let e := pointsContinuousMulEquiv (k := F) (R := F) n
-  -- The representation of the matrix group, and the image of `K` in that group.
+  have he : Continuous (pointsMulEquiv (R := F) (A := F) n).symm.toMonoidHom :=
+    e.symm.continuous.congr fun M ↦ by simp [e]
+  -- The representation of the matrix group, and the subgroup of that group corresponding to `K`.
   obtain ⟨σ, hσ⟩ : ∃ σ : Representation A (GL (Fin n) F) V,
       σ = ρ.comp (pointsMulEquiv n).symm.toMonoidHom := ⟨_, rfl⟩
   have hσe (g) : σ (e g) = ρ g := by simp [hσ, e]
-  have : IsSmooth σ := hσ ▸ .comp (e.symm.continuous.congr fun M ↦ by simp [e])
-  let K' : OpenSubgroup (GL (Fin n) F) :=
-    ⟨K.toSubgroup.map (MulEquivClass.toMulEquiv e).toMonoidHom,
-      e.toHomeomorph.isOpenMap _ K.isOpen⟩
+  have : IsSmooth σ := hσ ▸ .comp he
+  let K' : OpenSubgroup (GL (Fin n) F) := K.comap _ he
   have hker : Coinvariants.ker (ρ.comp K.toSubgroup.subtype) =
       Coinvariants.ker (σ.comp K'.toSubgroup.subtype) := by
-    have hK' : K'.toSubgroup =
-        ((MulEquivClass.toMulEquiv e).toMonoidHom.comp K.toSubgroup.subtype).range := by
-      rw [MonoidHom.range_comp, Subgroup.range_subtype]
-    rw [hK', coinvariantsKer_comp_subtype_range]
-    exact congrArg _ (MonoidHom.ext fun k ↦ (hσe k).symm)
+    have hK : K.toSubgroup =
+        ((pointsMulEquiv n).symm.toMonoidHom.comp K'.toSubgroup.subtype).range := by
+      rw [MonoidHom.range_comp, Subgroup.range_subtype, OpenSubgroup.toSubgroup_comap,
+        Subgroup.map_comap_eq_self_of_surjective (pointsMulEquiv n).symm.surjective]
+    rw [hK, coinvariantsKer_comp_subtype_range, hσ, MonoidHom.comp_assoc]
   obtain ⟨C, hC, h⟩ := exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
     (ρ := σ) (fun i hi ↦ hσ ▸ coinvariantsKer_unitriangularSubgroup_eq_top
       (r := ⟨0, hi.trans i.isLt⟩) (s := i) (by simpa [Bool.lt_iff, Fin.lt_def] using hi)) K' v
