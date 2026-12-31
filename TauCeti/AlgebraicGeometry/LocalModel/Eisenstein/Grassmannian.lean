@@ -260,24 +260,31 @@ variable {A B : Type w} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower 
   [CommRing B] [Algebra R B] [Algebra O B] [IsScalarTower O R B]
 
 /-- The map `K ↦ u • π⁻¹(K)` commutes with base change along a homomorphism `A → B`. -/
+@[simp]
 theorem map_grassmannianMap (f : A →ₐ[R] B) (K : G(n, A ⊗[O] P; A)) :
     map f (h.grassmannianMap hr K) = h.grassmannianMap hr (map (f.restrictScalars O) K) := by
   have : IsScalarTower R O A := .to₁₂₄ R O R A
   have : IsScalarTower R O B := .to₁₂₄ R O R B
-  refine eq_of_le ?_
-  rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_grassmannianMap,
-    toSubmodule_grassmannianMap]
-  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-  refine ⟨f.toLinearMap.rTensor P x, ?_, ?_⟩
-  · have hc (x : A ⊗[R] P) : mapOfCompatibleSMul O R B B P
-        (f.toLinearMap.rTensor P x) =
-          (f.restrictScalars O).toLinearMap.rTensor P (mapOfCompatibleSMul O R A A P x) := by
-      induction x with
-      | tmul a p => simp
-      | add x y hx hy => simp only [map_add, hx, hy]
-    rw [SetLike.mem_coe, Submodule.mem_comap, hc]
+  have := h.finite_quotient_range_baseChange P A
+  have := h.projective_quotient_range_baseChange P A
+  have := h.finite_quotient_range_baseChange P B
+  have := h.projective_quotient_range_baseChange P B
+  have hπ := mapOfCompatibleSMul_surjective O R B B P
+  -- `f` commutes with the projections `π`
+  have hf (x : A ⊗[R] P) : mapOfCompatibleSMul O R B B P (f.toLinearMap.rTensor P x) =
+      (f.restrictScalars O).toLinearMap.rTensor P (mapOfCompatibleSMul O R A A P x) := by
+    induction x with
+    | tmul a p => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have hK : map f (K.comap _ (mapOfCompatibleSMul_surjective O R A A P)) =
+      (map (f.restrictScalars O) K).comap _ hπ := by
+    refine eq_of_le ?_
+    rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_comap, toSubmodule_comap]
+    rintro _ ⟨x, hx, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, hf]
     exact rTensor_mem_map (f.restrictScalars O) hx
-  · exact (LinearMap.rTensor_baseChange f x (Algebra.lsmul R R P u)).symm
+  simp only [grassmannianMap, ← hK]
+  exact map_mapOfKerLe ..
 
 end Map
 

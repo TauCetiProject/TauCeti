@@ -266,11 +266,9 @@ theorem map_mapOfInjectiveBaseChange (f : A →ₐ[R] B) (S : G(r, A ⊗[R] M; A
     (hP : P.toSubmodule = LinearMap.range i) :
     map f (S.mapOfInjectiveBaseChange i hi P hP) =
       (map f S).mapOfInjectiveBaseChange i hi P hP := by
-  ext : 1
-  simp only [map_toSubmodule_eq_span, toSubmodule_mapOfInjectiveBaseChange,
-    Submodule.map_span, Submodule.map_coe, ← Set.image_comp]
-  exact congrArg _ (Set.image_congr' rfl fun x ↦
-    LinearMap.rTensor_baseChange f x i)
+  simp only [mapOfInjectiveBaseChange_eq_mapOfInjective, mapOfInjective]
+  -- the instances on the cokernels are those in the definition of `mapOfInjective`
+  apply +allowSynthFailures map_mapOfKerLe
 
 /-- Stability of an image kernel over every test algebra is exactly stability in the source. -/
 theorem mapOfInjectiveBaseChange_mem_invtSubmodule_iff (S : G(r, A ⊗[R] M; A))

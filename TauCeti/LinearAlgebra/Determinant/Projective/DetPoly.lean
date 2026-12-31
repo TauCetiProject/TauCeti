@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.LinearAlgebra.Determinant.ConstantRank
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.MvPolynomial.OrderAt
 
 /-!
 # The determinant polynomial of a family of endomorphisms of a projective module
@@ -203,25 +204,11 @@ theorem projectiveDetPoly_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Mo
 is a nonzerodivisor. -/
 theorem projectiveDetPoly_mem_nonZeroDivisors {φ : κ → Module.End R M} {u : κ → R}
     (hu : ∑ k, u k • φ k = 1) : projectiveDetPoly φ ∈ nonZeroDivisors (MvPolynomial κ R) := by
-  -- after the substitution `θ : X k ↦ X k T + u k` the constant term in `T` is `1`
-  let θ : MvPolynomial κ R →ₐ[R] Polynomial (MvPolynomial κ R) :=
-    aeval fun k ↦ Polynomial.C (X k) * Polynomial.X + Polynomial.C (C (u k))
-  -- `θ` is injective: put `T = 1` and undo the translation by `u`
-  let ρ : Polynomial (MvPolynomial κ R) →ₐ[R] MvPolynomial κ R :=
-    (aeval fun k ↦ X k - C (u k)).comp
-      ((Polynomial.aeval (1 : MvPolynomial κ R)).restrictScalars R)
-  have hθ : Function.Injective θ := by
-    refine Function.LeftInverse.injective (g := ρ) fun p ↦ ?_
-    have h : ρ.comp θ = AlgHom.id R _ := MvPolynomial.algHom_ext fun k ↦ by simp [θ, ρ]
-    exact DFunLike.congr_fun h p
-  refine mem_nonZeroDivisors_of_injective hθ <| Polynomial.mem_nonZeroDivisors_of_coeff_mem 0 ?_
-  have h0 : ((Polynomial.aeval (0 : MvPolynomial κ R)).restrictScalars R).comp θ =
-      (Algebra.ofId R _).comp (aeval u) := MvPolynomial.algHom_ext fun k ↦ by
-    simp [θ, Algebra.ofId_apply]
-  have h1 := DFunLike.congr_fun h0 (projectiveDetPoly φ)
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, aeval_eq_eval, eval_projectiveDetPoly, hu, map_one,
-    map_one] at h1
-  rw [Polynomial.coeff_zero_eq_aeval_zero]
-  exact h1 ▸ one_mem _
+  -- the Taylor shift at `u` has constant coefficient `det (∑ k, u k • φ k) = 1`
+  refine mem_nonZeroDivisors_of_injective
+    (f := (coeToMvPowerSeries.ringHom (R := R)).comp (taylor u).toRingHom)
+    ((MvPolynomial.coe_injective κ R).comp (taylor_injective u)) ?_
+  refine MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff ?_
+  simp [constantCoeff_taylor, hu]
 
 end LinearMap

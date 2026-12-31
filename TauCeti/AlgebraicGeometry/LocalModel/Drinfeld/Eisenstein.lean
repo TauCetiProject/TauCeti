@@ -250,6 +250,7 @@ theorem toSubmodule_eisensteinGrassmannianMap [IsScalarTower R O A] (K : G(n, A 
 
 /-- The map `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap` commutes with base change along a
 homomorphism `A → B`. -/
+@[simp]
 theorem map_eisensteinGrassmannianMap {B : Type u} [CommRing B] [Algebra R B] [Algebra O B]
     [IsScalarTower O R B] (f : A →ₐ[R] B) (K : G(n, A ⊗[O] D; A)) :
     map f (eisensteinGrassmannianMap hE h hr K) =

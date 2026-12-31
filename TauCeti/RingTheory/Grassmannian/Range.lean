@@ -42,6 +42,8 @@ need not be reduced, so this is not a statement about ranks at points.
 
 ## Main results
 
+* `Module.Grassmannian.map_mapOfKerLe`, `Module.Grassmannian.map_comapOfLeRange`: images and
+  inverse images commute with base change.
 * `Module.Grassmannian.exteriorPower_map_mapQ_eq_zero_iff`: for a stable point, being contained in
   the range of an endomorphism is the vanishing of an exterior power.
 * `Module.Grassmannian.exteriorPower_map_mapQ_map_eq_zero`: this vanishing is stable under base
@@ -152,6 +154,44 @@ theorem _root_.LinearMap.grassmannianRangeEquiv_symm_apply_val
   (rfl)
 
 end Range
+
+section BaseChange
+
+open TensorProduct
+
+variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+  (f : M →ₗ[R] P) [Module.Projective A ((A ⊗[R] P) ⧸ range (f.baseChange A))]
+  [Module.Projective B ((B ⊗[R] P) ⧸ range (f.baseChange B))]
+  (hA : ∀ p, rankAtStalk (R := A) ((A ⊗[R] P) ⧸ range (f.baseChange A)) p = r)
+  (hB : ∀ p, rankAtStalk (R := B) ((B ⊗[R] P) ⧸ range (f.baseChange B)) p = r)
+
+/-- **Inverse images commute with base change** along a homomorphism `A → B` of `R`-algebras. -/
+theorem map_comapOfLeRange (N : G(n + r, A ⊗[R] P; A))
+    (hN : N.toSubmodule ≤ range (f.baseChange A))
+    (hN' : (map φ N).toSubmodule ≤ range (f.baseChange B)) :
+    map φ (N.comapOfLeRange (f.baseChange A) hA hN) =
+      (map φ N).comapOfLeRange (f.baseChange B) hB hN' := by
+  refine eq_of_le ?_
+  rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_comapOfLeRange,
+    toSubmodule_comapOfLeRange]
+  rintro _ ⟨x, hx, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, ← rTensor_baseChange]
+  exact rTensor_mem_map φ hx
+
+variable [Module.Finite A ((A ⊗[R] P) ⧸ range (f.baseChange A))]
+  [Module.Finite B ((B ⊗[R] P) ⧸ range (f.baseChange B))]
+
+/-- **Images commute with base change** along a homomorphism `A → B` of `R`-algebras. -/
+theorem map_mapOfKerLe (N : G(n, A ⊗[R] M; A)) (hN : ker (f.baseChange A) ≤ N.toSubmodule)
+    (hN' : ker (f.baseChange B) ≤ (map φ N).toSubmodule) :
+    map φ (N.mapOfKerLe (f.baseChange A) hA hN) =
+      (map φ N).mapOfKerLe (f.baseChange B) hB hN' := by
+  refine eq_of_le ?_
+  rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_mapOfKerLe, toSubmodule_mapOfKerLe]
+  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+  exact ⟨_, rTensor_mem_map φ hx, (rTensor_baseChange φ x f).symm⟩
+
+end BaseChange
 
 /-- **Being contained in the range is an exterior power condition.** Let `f` be an endomorphism of
 `M` whose cokernel is finite projective of constant rank `r`, and let `N` be a point of

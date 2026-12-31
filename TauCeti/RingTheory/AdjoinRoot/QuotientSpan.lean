@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Pi
 
 /-!
 # Quotients of `AdjoinRoot f` by the class of a divisor of `f`
@@ -46,22 +47,19 @@ class of the family `g` is the product of the rings `S[X] ⧸ (g i)`. -/
 noncomputable def quotientSpanPiAlgEquiv (h : ∀ i, g i ∣ f i) :
     ((∀ i, AdjoinRoot (f i)) ⧸ Ideal.span {fun i ↦ mk (f i) (g i)}) ≃ₐ[R]
       ∀ i, AdjoinRoot (g i) :=
-  let φ : (∀ i, AdjoinRoot (f i)) →ₐ[R] ∀ i, AdjoinRoot (g i) :=
-    AlgHom.pi fun i ↦ (algHomOfDvd R (f i) (g i) (h i)).comp (Pi.evalAlgHom R _ i)
-  have hφ : Function.Surjective φ :=
-    Function.Surjective.piMap fun i ↦ algHomOfDvd_surjective R (h i)
-  (Ideal.quotientEquivAlgOfEq R (by
-    ext y
-    simp [← Ideal.pi_span, Ideal.mem_pi, ← ker_algHomOfDvd (R := R) (h _), funext_iff, φ])).trans
-    (Ideal.quotientKerAlgEquivOfSurjective hφ)
+  (AlgEquiv.ofCommutes (Ideal.quotientSpanSingletonPiEquiv fun i ↦ mk (f i) (g i)) fun r ↦ by
+    rw [← Ideal.Quotient.mk_algebraMap, Ideal.quotientSpanSingletonPiEquiv_mk]
+    ext i
+    simp).trans <|
+  .piCongrRight fun i ↦ (Ideal.quotientEquivAlgOfEq R (ker_algHomOfDvd (h i)).symm).trans <|
+    Ideal.quotientKerAlgEquivOfSurjective (algHomOfDvd_surjective R (h i))
 
 /-- `AdjoinRoot.quotientSpanPiAlgEquiv` reduces each component modulo the divisor. -/
 @[simp]
 theorem quotientSpanPiAlgEquiv_mk (h : ∀ i, g i ∣ f i) (y : ∀ i, AdjoinRoot (f i)) (i : ι) :
     quotientSpanPiAlgEquiv R h (Ideal.Quotient.mk _ y) i =
       algHomOfDvd R (f i) (g i) (h i) (y i) := by
-  rw [quotientSpanPiAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk]
-  exact (congrFun (Ideal.quotientKerAlgEquivOfSurjective_mk _ y) i).trans (by simp)
+  simp [quotientSpanPiAlgEquiv]
 
 /-- The inverse of `AdjoinRoot.quotientSpanPiAlgEquiv` sends the classes of a family of polynomials
 modulo the divisors `g i` to the class of the family. -/
