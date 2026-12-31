@@ -117,6 +117,7 @@ variable [IsProper f] [SmoothOfRelativeDimension 1 f] [IsLocallyNoetherian S]
 
 private theorem componentCoproductMap_locallySurjective :
     Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) (componentCoproductMap f) := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   apply isLocallySurjective_of_isLocallyConstant_relativePicardFppfSheafDegree f _
     (fun _ σ ↦ isLocallyConstant_relativePicardFppfSheafDegree f σ)
   intro d T σ hd

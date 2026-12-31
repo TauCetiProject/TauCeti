@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Component
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -50,12 +51,7 @@ theorem IsNef.eulerDegree_nonneg {k : Type u} [Field k] {X : Scheme.{u}} [X.Over
   have hdim : topologicalKrullDim I.subscheme = 1 := by
     rw [I.topologicalKrullDim_subscheme, Scheme.IdealSheafData.coe_support_vanishingIdeal]
     simpa using hξ.2
-  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
-    rw [← comp_over I.subschemeι (Spec (.of k))]
-    infer_instance
-  have : CompactSpace I.subscheme := I.subschemeι.isClosedEmbedding.compactSpace
-  have : QuasiSeparatedSpace I.subscheme :=
-    quasiSeparatedSpace_of_quasiSeparated (I.subscheme ↘ Spec (.of k))
+  have := isNoetherian_of_finiteType (I.subscheme ↘ Spec (.of k))
   rw [eulerIntersectionNumber_eq_eulerDegree (X := I.subscheme) k hdim.le, ← intersectionNumber_def]
   exact ha.intersectionNumber_nonneg I.subschemeι (comp_over I.subschemeι (Spec (.of k))).symm hdim
 

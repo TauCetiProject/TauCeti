@@ -32,6 +32,9 @@ condition.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.exists_specMap_subtype_comp_eq`: if a map from the local ring at `x` to
+  a field `K` corestricts to a local homomorphism to a given valuation subring `V` of `K`, the
+  `K`-point it defines extends to `Spec V`, with the closed point mapping to `x`.
 * `AlgebraicGeometry.Scheme.Hom.specializes_iff_exists_valuationSubring`: a specialization of
   a field-valued point is exactly a centre of an extension to a valuation subring of the field.
 * `Specializes.exists_isDiscreteValuationRing`: a specialization of distinct points of a scheme,
@@ -64,7 +67,7 @@ variable {X : Scheme.{u}} {K : Type u} [Field K]
 /-- A map `ψ` from the local ring of `X` at `x` to `K` that corestricts to a local homomorphism to a
 valuation subring `V` of `K` gives a morphism `Spec V ⟶ X` which extends the `K`-point of `X`
 defined by `ψ` and sends the closed point to `x`. -/
-private theorem exists_specMap_subtype_comp_eq {x : X} (ψ : X.presheaf.stalk x ⟶ .of K)
+theorem exists_specMap_subtype_comp_eq {x : X} (ψ : X.presheaf.stalk x ⟶ .of K)
     {V : ValuationSubring K} (hV : ∀ a, ψ.hom a ∈ V)
     (hlocal : IsLocalHom (ψ.hom.codRestrict V hV)) :
     ∃ g : Spec (.of V) ⟶ X,

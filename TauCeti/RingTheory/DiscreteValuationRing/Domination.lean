@@ -177,11 +177,8 @@ theorem exists_isCenteredAt_isDiscreteValuationRing_of_ker_lt {P : Ideal R} [P.I
   have : FaithfulSMul (R ⧸ I) L := (faithfulSMul_iff_algebraMap_injective _ _).mpr
     (RingHom.kerLift_injective _)
   have : Algebra.EssFiniteType (R ⧸ I) L := .of_comp R _ _
-  have hsurj : Function.Surjective (Ideal.Quotient.mk I) := Ideal.Quotient.mk_surjective
-  have hker : RingHom.ker (Ideal.Quotient.mk I) ≤ P := Ideal.mk_ker.trans_le hP.le
-  have : (P.map (Ideal.Quotient.mk I)).IsPrime := map_isPrime_of_surjective hsurj hker
-  have hunder : (P.map (Ideal.Quotient.mk I)).under R = P :=
-    (comap_map_of_surjective' _ hsurj P).trans (sup_eq_left.mpr hker)
+  have := Ideal.isPrime_map_quotientMk_of_isPrime hP.le
+  have hunder : (P.map (Ideal.Quotient.mk I)).under R = P := Ideal.comap_map_mk hP.le
   obtain ⟨V, hV, hV'⟩ := exists_isCenteredAt_isDiscreteValuationRing L
     (P := P.map (Ideal.Quotient.mk I)) fun h ↦
       hP.not_ge ((map_eq_bot_iff_le_ker _).mp h |>.trans Ideal.mk_ker.le)

@@ -98,6 +98,7 @@ theorem exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq [IsProper f]
     (σ : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op c.pt)) :
     ∃ (i : I) (τ : (relativePicardDegreeFppfSubfunctor f d).toFunctor.obj (op (D.obj i))),
       (relativePicardDegreeFppfSubfunctor f d).toFunctor.map (c.π.app i).op τ = σ := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   have : IsConnected I := IsCofiltered.isConnected I
   obtain ⟨i, τ, hτ⟩ := exists_relativePicardFppfSheaf_map_π_app_eq f hc hD hsurj σ.val
   -- The locus where `τ` has degree `d` is open and contains the image of the limit.

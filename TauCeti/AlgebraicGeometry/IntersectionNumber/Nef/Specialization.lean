@@ -88,7 +88,6 @@ theorem isNef_genericFiber_of_isNef_specialFiber {R K : Type u} [CommRing R] [Is
     inferInstanceAs (RelativeDimensionLE 1 M.toBase)
   -- The special fibre of `M` is closed in that of `X`.
   let M₀ := (specialFiber R M.toBase).left
-  let : M₀.Over (Spec (.of (ResidueField R))) := ⟨(specialFiber R M.toBase).hom⟩
   let j₀ : M₀ ⟶ (specialFiber R f).left := genericFiberMapOfHom R (ResidueField R) j hj
   have hj₀ : j₀ ≫ specialFiberι R f = specialFiberι R M.toBase ≫ j :=
     genericFiberMapOfHom_genericFiberι R (ResidueField R) j hj
@@ -98,13 +97,11 @@ theorem isNef_genericFiber_of_isNef_specialFiber {R K : Type u} [CommRing R] [Is
     (isPullback_genericFiberMapOfHom R (ResidueField R) j hj).flip inferInstance
   -- Degrees are constant in the family `M`, and nonnegative on its special fibre.
   have hdeg := (pullback j a).eulerDegree_pullback_eq_of_isPullback
-    (R := R) (K' := ResidueField R) (Y := C) (Y' := M₀) M.isPullback_genericι
+    (K' := ResidueField R) (Y := C) (Y' := M₀) M.isPullback_genericι
     (isPullback_specialFiber R M.toBase)
   have hgen : M.genericι ≫ j = i ≫ genericFiberι R K f := Model.genericι_closureι i hi.symm
   simp only [pullback_comp, hgen, ← hj₀] at hdeg
   rw [intersectionNumber_def, pullback_comp, hdeg, ← pullback_comp]
-  have : IsProper (M₀ ↘ Spec (.of (ResidueField R))) :=
-    inferInstanceAs (IsProper (pullback.snd M.toBase _))
   have hdim : RelativeDimensionLE 1 (M₀ ↘ Spec (.of (ResidueField R))) :=
     inferInstanceAs (RelativeDimensionLE 1 (pullback.snd M.toBase _))
   refine IsNef.eulerDegree_nonneg ((relativeDimensionLE_iff_of_field _).mp hdim) ?_

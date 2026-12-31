@@ -35,6 +35,7 @@ variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
 theorem isLocallyConstant_picardSchemeDegree :
     IsLocallyConstant (picardSchemeDegree f) := by
   rw [picardSchemeDegree_eq]
+  have := SmoothOfRelativeDimension.smooth 1 f
   exact isLocallyConstant_relativePicardFppfSheafDegree f
     ((picardSchemeRepresentableBy f).homEquiv (𝟙 _))
 

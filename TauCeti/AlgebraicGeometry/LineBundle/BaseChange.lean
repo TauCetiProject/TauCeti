@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 
 /-!
 # Base change of line-bundle Euler characteristics and fibre degrees
@@ -40,8 +41,11 @@ equals the degree on the corresponding fibre of the pulled-back line bundle.
   fibre over a field give the same degree.
 * `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
   arbitrary base change of a quasi-compact quasi-separated family.
-* `CategoryTheory.IsPullback.eulerDegree_pullback_eq_residueFiber`: over `Spec R`, the degree on the
-  fibre at a field-valued point is the degree on the residue fibre at the image prime.
+* `CategoryTheory.IsPullback.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι`: a line-bundle
+  class on `X` has the same degree on the fibre of `X ⟶ S` at a field-valued point of `S` and on
+  the scheme-theoretic fibre over the image of that point.
+* `CategoryTheory.IsPullback.eulerDegree_pullback_eq_residueFiber`: the same over `Spec R`, with the
+  residue fibre at the image prime.
 
 ## References
 
@@ -220,27 +224,48 @@ theorem eulerDegree_fiber_pullback [QuasiCompact f] [QuasiSeparated f]
     (H.toCommSq.fiberBaseChangeCoefficientIso L.obj s').symm).trans
     (InvertibleSheaf.eulerDegree_pullback (H.isPullback_fiberBaseChangeMap s') _)
 
-/-- **Degree at a field-valued point.** Let `X` be a quasi-compact quasi-separated scheme over
-`Spec R` and `Y` its base change along a point `x : Spec K ⟶ Spec R` with values in a field. The
-degree of a line-bundle class on `Y` is its degree on the residue fibre `X ×_R κ(p)` at the
-prime `p` that is the image of `x`. -/
+/-- **Degree at a field-valued point.** Let `Y` be the base change of `f : X ⟶ S` along a point
+`x : Spec K ⟶ S` with values in a field and with image `s`, and suppose that the fibre of `f` over
+`s` is quasi-compact and quasi-separated. For a line-bundle class on `X`, its pullbacks to `Y` and
+to the fibre of `f` over `s` have the same degree. -/
+theorem eulerDegree_pullback_eq_eulerDegree_pullback_fiberι {K : Type u} [Field K]
+    {X Y S : Scheme.{u}} [Y.Over (Spec (.of K))] {f : X ⟶ S} {g : Y ⟶ X} {x : Spec (.of K) ⟶ S}
+    {s : S} [CompactSpace (f.fiber s)] [QuasiSeparatedSpace (f.fiber s)]
+    (H : IsPullback g (Y ↘ Spec (.of K)) f x) (hs : x (IsLocalRing.closedPoint K) = s)
+    (a : LineBundleClass X) :
+    letI := f.fiberOverSpecResidueField s
+    (a.pullback g).eulerDegree K = (a.pullback (f.fiberι s)).eulerDegree (S.residueField s) := by
+  subst hs
+  let := f.fiberOverSpecResidueField (x (IsLocalRing.closedPoint K))
+  obtain ⟨l, rfl, hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  let : Algebra (S.residueField (x (IsLocalRing.closedPoint K))) K :=
+    (S.descResidueField (Scheme.stalkClosedPointTo x)).hom.toAlgebra
+  rw [← LineBundleClass.pullback_comp]
+  exact LineBundleClass.eulerDegree_pullback
+    (k := S.residueField (x (IsLocalRing.closedPoint K))) hl _
+
+/-- **Degree at a field-valued point of an affine base.** Let `X` be a scheme over `Spec R` and `Y`
+its base change along a point `x : Spec K ⟶ Spec R` with values in a field, with image the prime
+`p`, and suppose that the fibre of `X` over `p` is quasi-compact and quasi-separated. For a
+line-bundle class on `X`, its pullbacks to `Y` and to the residue fibre `X ×_R κ(p)` have the same
+degree. -/
 theorem eulerDegree_pullback_eq_residueFiber {R K : Type u} [CommRing R] [Field K]
     {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of K))]
-    [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
     {g : Y ⟶ X} {x : Spec (.of K) ⟶ Spec (.of R)}
+    [CompactSpace ((X ↘ Spec (.of R)).fiber (x (IsLocalRing.closedPoint K)))]
+    [QuasiSeparatedSpace ((X ↘ Spec (.of R)).fiber (x (IsLocalRing.closedPoint K)))]
     (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R)) x) (a : LineBundleClass X) :
     let p : PrimeSpectrum R := x (IsLocalRing.closedPoint K)
     (a.pullback g).eulerDegree K = (a.pullback (pullback.fst (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).eulerDegree
         p.asIdeal.ResidueField := by
   intro p
-  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  have : QuasiCompact (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  have : QuasiSeparated (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  have h := L.eulerDegree_fiber_eq_eulerDegree_residueFiber (R := R) p
-  rw [InvertibleSheaf.residueFiber_def (R := R) L p] at h
-  simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] using
-    (InvertibleSheaf.eulerDegree_fiber_eq_of_field _ (IsLocalRing.closedPoint K)).symm.trans
-      ((H.eulerDegree_fiber_pullback L (IsLocalRing.closedPoint K)).trans h)
+  have hp : PrimeSpectrum.comap (algebraMap R p.asIdeal.ResidueField)
+      (IsLocalRing.closedPoint p.asIdeal.ResidueField) = p :=
+    PrimeSpectrum.ext <| (congrArg (Ideal.comap _) IsLocalRing.maximalIdeal_eq_bot).trans
+      p.asIdeal.ker_algebraMap_residueField
+  exact (H.eulerDegree_pullback_eq_eulerDegree_pullback_fiberι rfl a).trans
+    ((IsPullback.of_hasPullback (X ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField)
+      ).eulerDegree_pullback_eq_eulerDegree_pullback_fiberι hp a).symm
 
 end CategoryTheory.IsPullback

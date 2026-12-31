@@ -123,6 +123,7 @@ theorem IsRelNef.one_tmul_mk_mem_relNefCone {a : LineBundleClass X} (ha : IsRelN
 /-- Over a locally Noetherian base `S`, the class of a line bundle lies in the relative nef cone
 exactly when the line bundle is relatively nef, although the cone only sees the curves in the fibres
 over the closed points of `S`. -/
+@[simp low]
 theorem one_tmul_mk_mem_relNefCone_iff_isRelNef [IsLocallyNoetherian S] {a : LineBundleClass X} :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
       relNefCone f ↔ IsRelNef f a :=
@@ -130,6 +131,7 @@ theorem one_tmul_mk_mem_relNefCone_iff_isRelNef [IsLocallyNoetherian S] {a : Lin
 
 /-- If the points of `S` are closed, the class of a line bundle lies in the relative nef cone
 exactly when the line bundle is relatively nef. -/
+@[simp low]
 theorem one_tmul_mk_mem_relNefCone_iff_isRelNef_of_t1Space [T1Space S] {a : LineBundleClass X} :
     (1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f) ∈
       relNefCone f ↔ IsRelNef f a :=

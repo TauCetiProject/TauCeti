@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Degree.LocallyConstant
-import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 
 /-!
 # Local constancy of the fibre degree over a locally Noetherian scheme
@@ -30,11 +29,9 @@ presheaves from a preconnected locally Noetherian representing scheme therefore 
 degree zero (`mem_relativePicardDegreeZeroSubfunctor_of_representableBy`); this is used to
 construct the degree-zero Picard pullback.
 
-Near a point of `T`, choose an affine open `Spec R` of `T`, with `R` Noetherian, on which `c` is
-the class of a line bundle `L` on `X_R = Spec R ×_S X`. The fibre of `X_T` over a point `p` of
-`Spec R` is the fibre `X_R ×_R κ(p)` of the family of curves `X_R ⟶ Spec R`, and the degree of `L`
-on these fibres is locally constant in `p`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.isLocallyConstant_eulerDegree_fiber`).
+Indeed `c` is the class of a line bundle `L` on `X_T`. Its degree at a point `t` of `T` is the
+degree of `L` on the fibre of `X_T ⟶ T` over `t`, which is a locally constant function of `t`
+(`TauCeti.AlgebraicGeometry.LineBundleClass.isLocallyConstant_eulerDegree_pullback_fiberι`).
 
 The degree is what separates the relative Picard functor of a family of curves into its pieces of
 fixed degree, and local constancy makes these pieces open and closed in every locally Noetherian
@@ -59,32 +56,6 @@ variable {S X : Scheme.{u}} (f : X ⟶ S)
 
 variable [IsProper f] [Flat f] [RelativeDimensionLE 1 f]
 
-open scoped PullbackFirstProjection in
-/-- Over the spectrum of a Noetherian ring, the fibre degree of the class of a line bundle is
-locally constant. -/
-private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [CommRing R]
-    [IsNoetherianRing R] (g : Spec (.of R) ⟶ S) (a : LineBundleClass (pullback g f)) :
-    IsLocallyConstant fun q : Spec (.of R) ↦ relativePicardFiberDegree f (T := op (Over.mk g))
-      ((Spec (.of R)).fromSpecResidueField q) (QuotientGroup.mk a) := by
-  have : IsProper (pullback g f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst g f))
-  have : Flat (pullback g f ↘ Spec (.of R)) := inferInstanceAs (Flat (pullback.fst g f))
-  have : RelativeDimensionLE 1 (pullback g f ↘ Spec (.of R)) :=
-    inferInstanceAs (RelativeDimensionLE 1 (pullback.fst g f))
-  -- The points of `Spec (.of R)` are by definition the primes of `R`, with the same topology, so
-  -- the local constancy over `PrimeSpectrum R` is one for a function on `Spec (.of R)`.
-  have h : IsLocallyConstant fun q : Spec (.of R) ↦ _ :=
-    LineBundleClass.isLocallyConstant_eulerDegree_fiber (R := R) a
-  convert h using 1
-  funext q
-  -- The residue field of `Spec R` at `q` is `κ(q)`.
-  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField]
-  simp only [PullbackFirstProjection.over_hom]
-  let p : PrimeSpectrum R := q
-  let ξ := Spec.algebraMap R p.asIdeal.ResidueField
-  exact (relativePicardFiberDegree_comp_of_quasiCompact_of_quasiSeparated f (T := op (Over.mk g))
-      (Ω := (Spec (.of R)).residueField q) _ ξ (QuotientGroup.mk a)).trans
-    (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := Over.mk g) _ a)
-
 /-- **The fibre degree is locally constant over a locally Noetherian scheme.** For a proper flat
 morphism `f : X ⟶ S` of relative dimension at most one and a locally Noetherian scheme `T` over `S`,
 the degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over the residue field of a point
@@ -93,32 +64,13 @@ theorem isLocallyConstant_relativePicardFiberDegree (T : Over S) [IsLocallyNoeth
     (c : (relativePicardPresheaf f).obj (op T)) :
     IsLocallyConstant fun t : T.left ↦
       relativePicardFiberDegree f (T := op T) (T.left.fromSpecResidueField t) c := by
-  rw [IsLocallyConstant.iff_exists_open]
-  intro t
-  -- Restrict `c` to an affine open neighbourhood `Spec Γ(T, U)` of `t`, where it is the class of
-  -- a line bundle `a`.
-  obtain ⟨U, hU, htU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top t)
-  have : IsNoetherianRing Γ(T.left, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  let φ : Over.mk (hU.fromSpec ≫ T.hom) ⟶ T := Over.homMk hU.fromSpec
-  obtain ⟨a, ha⟩ : ∃ a : LineBundleClass (pullback (hU.fromSpec ≫ T.hom) f),
-      QuotientGroup.mk a = (relativePicardPresheaf f).map φ.op c :=
-    QuotientGroup.mk_surjective _
-  have hq (q : Spec Γ(T.left, U)) :
-      relativePicardFiberDegree f (T := op T) (T.left.fromSpecResidueField (hU.fromSpec q)) c =
-        relativePicardFiberDegree f (T := op (Over.mk (hU.fromSpec ≫ T.hom)))
-          ((Spec Γ(T.left, U)).fromSpecResidueField q) (QuotientGroup.mk a) := by
-    rw [ha]
-    exact (relativePicardFiberDegree_fromSpecResidueField_map_of_quasiCompact_of_quasiSeparated
-      f φ.op q c).symm
-  -- The fibre degree of `a` is constant near the point `q₀` over `t`, and `Spec Γ(T, U)` is open
-  -- in `T`.
-  obtain ⟨q₀, rfl⟩ : t ∈ Set.range hU.fromSpec := by rwa [hU.range_fromSpec]
-  obtain ⟨V, hV, hq₀V, hconst⟩ := (IsLocallyConstant.iff_exists_open _).mp
-    (isLocallyConstant_relativePicardFiberDegree_spec f (R := Γ(T.left, U)) _ a) q₀
-  refine ⟨hU.fromSpec '' V, hU.fromSpec.isOpenEmbedding.isOpenMap V hV, ⟨q₀, hq₀V, rfl⟩, ?_⟩
-  rintro _ ⟨q, hq', rfl⟩
-  rw [hq, hq]
-  exact hconst q hq'
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective c
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  convert LineBundleClass.isLocallyConstant_eulerDegree_pullback_fiberι (pullback.fst T.hom f)
+    (LineBundleClass.mk L) using 1
+  funext t
+  rw [relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber,
+    LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk]
 
 /-- **The fibre degree is a locally constant function** on a locally Noetherian scheme `T` over
 `S`, for a proper flat morphism `f : X ⟶ S` of relative dimension at most one: there is a locally
