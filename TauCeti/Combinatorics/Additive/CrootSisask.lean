@@ -82,10 +82,12 @@ private theorem exists_subset_tsum_norm_expect_inv_mul_sub_pow_le_of_countable [
           ε ^ (2 * m) * ∑' y, ‖f y‖ ^ (2 * m) := by
   let _ : MeasurableSpace G := ⊤
   have : DiscreteMeasurableSpace G := ⟨fun _ ↦ trivial⟩
-  have h2m : 2 * m ≠ 0 := by omega
+  have hp0 : ((2 * m : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have hp : ((2 * m : ℕ) : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
+  -- Read the `2m`-th powers as real powers with exponent `ENNReal.toReal (2 * m)`.
+  simp only [← Real.rpow_natCast _ (2 * m), ← ENNReal.toReal_natCast (2 * m)] at hf ⊢
   have hfp : MemLp f ((2 * m : ℕ) : ℝ≥0∞) count :=
-    (memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.2 h2m)).2
-      ((eLpNorm_count_lt_top_iff_summable h2m f).2 hf)
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((eLpNorm_count_lt_top_iff_summable hp0 hp f).2 hf)
   obtain ⟨T, hTS, -, hTcard, hT⟩ := exists_subset_eLpNorm_mconvolution_sub_le (μ := count)
     A.measurableSet.nullMeasurableSet S.measurableSet.nullMeasurableSet
     (by simpa using hA.ne_empty) (by simp) (count_mul_le hSA) hm (f := f)
@@ -95,7 +97,7 @@ private theorem exists_subset_tsum_norm_expect_inv_mul_sub_pow_le_of_countable [
   · simpa [measureReal_def, count_apply_finset] using hTcard
   · have h := hT x (by exact_mod_cast hx)
     simp only [measureReal_inv_smul_indicator_one_mconvolution_count_apply] at h
-    exact summable_and_tsum_pow_le_of_eLpNorm_count_le h2m hf hε.le (by exact_mod_cast h)
+    exact summable_and_tsum_rpow_le_of_eLpNorm_count_le hp0 hp hf hε.le (by exact_mod_cast h)
 
 private theorem exists_subset_abs_expect_convolution_sub_le_of_countable [Countable G]
     {A S W : Finset G} (B : Finset G) (hA : A.Nonempty) (hW : W.Nonempty) {K : ℝ}

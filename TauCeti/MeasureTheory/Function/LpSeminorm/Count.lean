@@ -23,9 +23,9 @@ resulting comparison with Mathlib's sequence spaces `lp`: for `p ≠ 0`, `f` lie
 when its counting-measure seminorm is finite, and for `1 ≤ p` and `f ∈ lp` the seminorm is the `lp`
 norm. The membership comparison is the countable case of
 `MeasureTheory.AEStronglyMeasurable.memLp_count_iff`, since on a countable type every function is
-strongly measurable. The statements about natural exponents and real sums need no countability,
-since for `n ≠ 0` a function with finite `L^n` seminorm for the counting measure has countable
-support.
+strongly measurable. The statements comparing these seminorms with real sums need no countability,
+since for finite `p ≠ 0` a function with finite `L^p` seminorm for the counting measure has
+countable support.
 
 This lets estimates proved with the measure-theoretic `L^p` machinery, such as Schur's test for
 integral kernels, be read as estimates in `lp`.
@@ -52,12 +52,12 @@ integral kernels, be read as estimates in `lp`.
   `L^p` seminorm on their union at most `M ^ (1 / p)` times the `ℓ^p` norm of `g`.
 * `TauCeti.tsum_eNorm_rpow_eq_ofReal`: for summable `‖h ·‖ ^ s`, the extended sum
   `∑' x, ‖h x‖ₑ ^ s` is the real sum; it transfers `ℓ^p` bounds in `ℝ≥0∞` to real sums.
-* `MeasureTheory.eLpNorm_count_lt_top_iff_summable`: for a natural exponent `n ≠ 0`,
-  `eLpNorm f n count < ∞` exactly when `∑ y, ‖f y‖ ^ n` converges.
-* `MeasureTheory.eLpNorm_count_pow_eq_ofReal_tsum`: in that case `eLpNorm f n count ^ n` is the
-  real sum `∑' y, ‖f y‖ ^ n`.
-* `MeasureTheory.summable_and_tsum_pow_le_of_eLpNorm_count_le`: a bound
-  `eLpNorm g n count ≤ ε * eLpNorm f n count` as an inequality between real sums.
+* `MeasureTheory.eLpNorm_count_lt_top_iff_summable`: for finite `p ≠ 0`, `eLpNorm f p count < ∞`
+  exactly when `∑ y, ‖f y‖ ^ p` converges.
+* `MeasureTheory.eLpNorm_count_rpow_eq_ofReal_tsum`: in that case `eLpNorm f p count ^ p` is the
+  real sum `∑' y, ‖f y‖ ^ p`.
+* `MeasureTheory.summable_and_tsum_rpow_le_of_eLpNorm_count_le`: a bound
+  `eLpNorm g p count ≤ ε * eLpNorm f p count` as an inequality between real sums.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `1 ≤ p` and `f ∈ lp`.
 -/
 
@@ -241,43 +241,45 @@ end TauCeti
 namespace MeasureTheory
 
 omit [Countable α] in
-/-- For a natural exponent `n ≠ 0`, the `L^n` seminorm of `f` for the counting measure is finite
-exactly when `∑ y, ‖f y‖ ^ n` converges. -/
-theorem eLpNorm_count_lt_top_iff_summable {n : ℕ} (hn : n ≠ 0) (f : α → E) :
-    eLpNorm f n count < ∞ ↔ Summable fun y ↦ ‖f y‖ ^ n := by
-  rw [← memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.2 hn),
-    memLp_count_iff_memℓp (ENNReal.natCast_ne_top n),
-    memℓp_gen_iff (by simpa using Nat.pos_of_ne_zero hn)]
-  simp
+/-- For finite `p ≠ 0`, the `L^p` seminorm of `f` for the counting measure is finite exactly when
+`∑ y, ‖f y‖ ^ p` converges. -/
+theorem eLpNorm_count_lt_top_iff_summable (hp0 : p ≠ 0) (hp : p ≠ ∞) (f : α → E) :
+    eLpNorm f p count < ∞ ↔ Summable fun y ↦ ‖f y‖ ^ p.toReal := by
+  rw [← memLp_iff_eLpNorm_of_ne_zero hp0, memLp_count_iff_memℓp hp,
+    memℓp_gen_iff (ENNReal.toReal_pos hp0 hp)]
 
 omit [Countable α] in
-/-- For a natural exponent `n ≠ 0`, if `∑ y, ‖f y‖ ^ n` converges, its value is the `n`-th power of
-the `L^n` seminorm of `f` for the counting measure. -/
-theorem eLpNorm_count_pow_eq_ofReal_tsum {n : ℕ} (hn : n ≠ 0) {f : α → E}
-    (hf : Summable fun y ↦ ‖f y‖ ^ n) :
-    eLpNorm f n count ^ n = ENNReal.ofReal (∑' y, ‖f y‖ ^ n) := by
+/-- For finite `p ≠ 0`, if `∑ y, ‖f y‖ ^ p` converges, its value is the `p`-th power of the `L^p`
+seminorm of `f` for the counting measure. -/
+theorem eLpNorm_count_rpow_eq_ofReal_tsum (hp0 : p ≠ 0) (hp : p ≠ ∞) {f : α → E}
+    (hf : Summable fun y ↦ ‖f y‖ ^ p.toReal) :
+    eLpNorm f p count ^ p.toReal = ENNReal.ofReal (∑' y, ‖f y‖ ^ p.toReal) := by
   have hmeas : AEStronglyMeasurable f count :=
-    aestronglyMeasurable_of_eLpNorm_lt_top ((eLpNorm_count_lt_top_iff_summable hn f).2 hf)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n)
-    hmeas, lintegral_count, one_div, ENNReal.toReal_natCast, ENNReal.rpow_inv_natCast_pow hn]
-  simpa using TauCeti.tsum_eNorm_rpow_eq_ofReal (s := n) n.cast_nonneg (by simpa using hf)
+    aestronglyMeasurable_of_eLpNorm_lt_top ((eLpNorm_count_lt_top_iff_summable hp0 hp f).2 hf)
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hmeas, lintegral_count, one_div,
+    ENNReal.rpow_inv_rpow (ENNReal.toReal_pos hp0 hp).ne',
+    TauCeti.tsum_eNorm_rpow_eq_ofReal ENNReal.toReal_nonneg hf]
 
 omit [Countable α] in
-/-- An inequality `‖g‖ₙ ≤ ε ‖f‖ₙ` between seminorms for the counting measure, written with real
-sums: if `∑ y, ‖f y‖ ^ n` converges, then so does `∑ y, ‖g y‖ ^ n`, and it is at most `ε ^ n`
-times as large. -/
-theorem summable_and_tsum_pow_le_of_eLpNorm_count_le {F : Type*} [NormedAddCommGroup F]
-    {f : α → E} {g : α → F} {n : ℕ} (hn : n ≠ 0) (hf : Summable fun y ↦ ‖f y‖ ^ n) {ε : ℝ}
-    (hε : 0 ≤ ε) (h : eLpNorm g n count ≤ ENNReal.ofReal ε * eLpNorm f n count) :
-    (Summable fun y ↦ ‖g y‖ ^ n) ∧ ∑' y, ‖g y‖ ^ n ≤ ε ^ n * ∑' y, ‖f y‖ ^ n := by
-  have hg : Summable fun y ↦ ‖g y‖ ^ n :=
-    (eLpNorm_count_lt_top_iff_summable hn g).1
+/-- An inequality `‖g‖ₚ ≤ ε ‖f‖ₚ` between seminorms for the counting measure, with `p ≠ 0` finite,
+written with real sums: if `∑ y, ‖f y‖ ^ p` converges, then so does `∑ y, ‖g y‖ ^ p`, and it is at
+most `ε ^ p` times as large. -/
+theorem summable_and_tsum_rpow_le_of_eLpNorm_count_le {F : Type*} [NormedAddCommGroup F]
+    {f : α → E} {g : α → F} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    (hf : Summable fun y ↦ ‖f y‖ ^ p.toReal) {ε : ℝ} (hε : 0 ≤ ε)
+    (h : eLpNorm g p count ≤ ENNReal.ofReal ε * eLpNorm f p count) :
+    (Summable fun y ↦ ‖g y‖ ^ p.toReal) ∧
+      ∑' y, ‖g y‖ ^ p.toReal ≤ ε ^ p.toReal * ∑' y, ‖f y‖ ^ p.toReal := by
+  have hg : Summable fun y ↦ ‖g y‖ ^ p.toReal :=
+    (eLpNorm_count_lt_top_iff_summable hp0 hp g).1
       (h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        ((eLpNorm_count_lt_top_iff_summable hn f).2 hf)))
+        ((eLpNorm_count_lt_top_iff_summable hp0 hp f).2 hf)))
   refine ⟨hg, ?_⟩
-  have h' := pow_le_pow_left₀ zero_le h n
-  rw [mul_pow, eLpNorm_count_pow_eq_ofReal_tsum hn hg, eLpNorm_count_pow_eq_ofReal_tsum hn hf,
-    ← ENNReal.ofReal_pow hε, ← ENNReal.ofReal_mul (by positivity)] at h'
+  have h' := ENNReal.rpow_le_rpow h (ENNReal.toReal_nonneg (a := p))
+  rw [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
+    eLpNorm_count_rpow_eq_ofReal_tsum hp0 hp hg, eLpNorm_count_rpow_eq_ofReal_tsum hp0 hp hf,
+    ENNReal.ofReal_rpow_of_nonneg hε ENNReal.toReal_nonneg,
+    ← ENNReal.ofReal_mul (by positivity)] at h'
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h'
 
 end MeasureTheory
