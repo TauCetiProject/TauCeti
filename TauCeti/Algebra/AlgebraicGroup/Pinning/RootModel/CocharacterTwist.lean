@@ -217,7 +217,6 @@ abbrev twoWeylTwist (κ : Q →* kˣ) : Q →* Aut H :=
       pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut P b (a q).property x) κ
 
 /-- **The twist by `2ρ^∨(κ)` sends the simple root vector `X_i` to `κ(q) ^ 2 • X_{q i}`.** -/
-@[simp]
 theorem dualCotangentMap_twoWeylTwist_simpleRootVector (κ : Q →* kˣ) (q : Q) (i : b.support) :
     Derivation.dualCotangentMap (L.twoWeylTwist κ q).asIso.inv.hom (M.simpleRootVector i) =
       κ q ^ 2 • M.simpleRootVector (b.basedAutSupportPerm (a q) i) := by
