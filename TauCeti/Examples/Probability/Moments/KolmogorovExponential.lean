@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Moments.KolmogorovExponential
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum.NatFactorial
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Bernoulli.Support
 import TauCeti.Probability.IdentDistrib.Basic
@@ -225,18 +226,14 @@ theorem measureReal_sum_rademacher_mem_Ioo_and_lt_exp {X : Fin 100 → Ω → �
       0.9998 < exp (-(x ^ 2 / 200) * (1 + kolmogorovEpsilon (x / 100) (x ^ 2 / 100))) := by
   constructor
   · -- The sum is integer valued, so the tail is constant between zero and one.
-    have h : ∀ᵐ ω ∂P, ∀ i, (⌊X i ω⌋ : ℝ) = X i ω := ae_all_iff.2 fun i ↦
-      (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i).map_eq).mono fun ω hω ↦ by
-        rcases hω with h | h <;> norm_num [h]
+    have h : ∀ᵐ ω ∂P, ∀ i, X i ω = 1 ∨ X i ω = -1 := ae_all_iff.2 fun i ↦
+      ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i).map_eq
     have heq : {ω | x < ∑ i, X i ω} =ᵐ[P] {ω | 0 < ∑ i, X i ω} := by
       refine Filter.eventuallyEqSet_iff.2 (h.mono fun ω hω ↦ ?_)
-      simp only [Set.mem_ofPred_eq]
-      refine ⟨hx.trans_lt, fun hp ↦ ?_⟩
-      have hsum : ((∑ i, ⌊X i ω⌋ : ℤ) : ℝ) = ∑ i, X i ω := by simp [hω]
-      rw [← hsum] at hp ⊢
-      have hint : 0 < ∑ i, ⌊X i ω⌋ := by exact_mod_cast hp
-      exact lt_of_lt_of_le (by linarith : x < 1)
-        (by exact_mod_cast (show 1 ≤ ∑ i, ⌊X i ω⌋ by omega))
+      obtain ⟨j, hj⟩ := univ.exists_sum_eq_card_add_two_mul_of_sign
+        (x := fun i ↦ X i ω) (fun i _ ↦ hω i)
+      have hfloor : ⌊x⌋ = 0 := Int.floor_eq_zero_iff.mpr ⟨hx, by linarith⟩
+      simp only [Set.mem_ofPred_eq, hj, ← Int.floor_lt, hfloor, Int.floor_zero]
     rw [measureReal_congr heq]
     exact hundred_signs_pos hX hindep
   · have hsq : x ^ 2 ≤ 0.01 := by nlinarith
