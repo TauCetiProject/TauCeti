@@ -32,6 +32,9 @@ with an `R`-linear map on the right factor
 compose to a scalar still do so after tensoring on the right with an `R`-module
 (`TensorProduct.AlgebraTensorModule.rTensor_comp_rTensor_eq_smul_id`).
 
+For algebras `R → O → A` the projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`
+(`TensorProduct.mapOfCompatibleSMul_comp_baseChange_restrictScalars`).
+
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
 tensoring the evaluation map `f ↦ f m` with `Q`
@@ -197,6 +200,22 @@ theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω 
   rw [hcomp, rTensor_baseChange_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
 
 end BaseChange
+
+section MapOfCompatibleSMul
+
+variable {R O P Q : Type*} [CommSemiring R] [CommSemiring O] [Algebra R O]
+  [AddCommMonoid P] [Module R P] [Module O P] [IsScalarTower R O P]
+  [AddCommMonoid Q] [Module R Q] [Module O Q] [IsScalarTower R O Q]
+
+/-- The projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`. -/
+theorem mapOfCompatibleSMul_comp_baseChange_restrictScalars (A : Type*) [CommSemiring A]
+    [Algebra R A] [Algebra O A] [IsScalarTower R O A] (f : P →ₗ[O] Q) :
+    mapOfCompatibleSMul O R A A Q ∘ₗ (f.restrictScalars R).baseChange A =
+      f.baseChange A ∘ₗ mapOfCompatibleSMul O R A A P := by
+  ext
+  simp
+
+end MapOfCompatibleSMul
 
 end TensorProduct
 

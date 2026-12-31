@@ -78,7 +78,7 @@ theorem lintegral_map_prodProdProdComm [IsProbabilityMeasure π₁] [IsProbabili
       ((measurable_snd.comp measurable_fst).prodMk (measurable_snd.comp measurable_snd)))
   rw [lintegral_map (f := fun z : (X₁ × X₂) × Y₁ × Y₂ ↦ c₁ (z.1.1, z.2.1) + c₂ (z.1.2, z.2.2))
     (g := fun w : (X₁ × Y₁) × X₂ × Y₂ ↦ ((w.1.1, w.2.1), (w.1.2, w.2.2))) hm hg]
-  simpa using (isCoupling_prod π₁ π₂).lintegral_add_split hc₁ hc₂ 0
+  simpa using (isCoupling_prod π₁ π₂).lintegral_add_split hc₁.aemeasurable hc₂.aemeasurable 0
 
 section Separable
 

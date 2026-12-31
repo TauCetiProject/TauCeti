@@ -33,7 +33,8 @@ Let `G` be a connected reductive group over an algebraically closed field with a
 map is an isomorphism. That theorem is not proved here. The file contains two criteria. For
 injectivity it is enough that the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`,
 is injective. For surjectivity it is enough that every dominant character fixed by `f` is the
-leading character of a twisted class function.
+leading character of a twisted class function. In characteristic zero, injectivity for reductive
+groups is proved in `TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`.
 
 ## Main definitions
 

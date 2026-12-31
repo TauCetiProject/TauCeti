@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 
 /-!
 # The Weyl group under base change and relabelling of characters
