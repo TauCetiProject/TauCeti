@@ -140,7 +140,8 @@ private theorem mapDomain_mul_ofConv_apply_of_isIdempotentElem [ConnectedSpace (
   have he' : IsIdempotentElem e' :=
     (he.map (HopfAlgebra.rightTranslationAlgHom g)).map (φ : H →ₐ[k] L)
   have hf : f.ofConv e' = (1 : WithConv (L →ₐ[k] k)).ofConv e' := by
-    rcases he'.eq_zero_or_eq_one_of_preconnectedSpace with h | h <;> simp only [h, map_zero, map_one]
+    rcases he'.eq_zero_or_eq_one_of_preconnectedSpace with h | h <;>
+      simp only [h, map_zero, map_one]
   rw [← HopfAlgebra.ofConv_rightTranslationAlgHom, BialgHom.mapDomain_apply_apply, hf,
     ← BialgHom.mapDomain_apply_apply, map_one, HopfAlgebra.ofConv_rightTranslationAlgHom, one_mul]
 

@@ -213,15 +213,15 @@ private theorem kernelHopfIdeal_eq_augmentation [IsAlgClosed k] [P.IsReduced]
     CommHopfAlgCat.kernelHopfIdeal p = HopfIdeal.augmentation k _ := by
   have := CommHopfAlgCat.finiteType_of_injective p hp
   have hT : Function.Surjective (p ≫ (T.baseChange k).coordinateMap).hom := by
-    have h := FiniteTypeCommHopfAlgCat.comp_mkQuotient_surjective_of_groupLikeSpanned
-      (G := FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H))
-      (Q := FiniteTypeCommHopfAlgCat.of k Q) p hU
-      (T.baseChange k).splitTorus_quotient.groupLikeSpanned
-    have h' : CommHopfAlgCat.mkQuotient _ (T.baseChange k).definingIdeal ≫
-        ((ObjectProperty.ι _).mapIso (T.baseChange k).coordinateIso).hom =
-          (T.baseChange k).coordinateMap :=
-      congrArg (·.hom) (T.baseChange k).mkQuotient_comp_coordinateIso_hom
-    rw [← h', ← Category.assoc]
+    have h : Function.Surjective
+        (p ≫ CommHopfAlgCat.mkQuotient _ (T.baseChange k).definingIdeal).hom :=
+      FiniteTypeCommHopfAlgCat.comp_mkQuotient_surjective_of_groupLikeSpanned
+        (G := FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H))
+        (Q := FiniteTypeCommHopfAlgCat.of k Q) p hU
+        (T.baseChange k).splitTorus_quotient.groupLikeSpanned
+    rw [definingIdeal_eq_kerOfSurjective] at h
+    rw [← CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom
+      (T.baseChange k).coordinateMap (T.baseChange k).surjective, ← Category.assoc]
     exact CommHopfAlgCat.comp_iso_hom_surjective h _
   have : Algebra.Smooth k (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := k) H)
       (CommHopfAlgCat.kernelHopfIdeal p)) :=

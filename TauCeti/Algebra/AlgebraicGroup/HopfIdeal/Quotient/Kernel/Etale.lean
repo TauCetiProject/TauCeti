@@ -23,9 +23,9 @@ import TauCeti.RingTheory.Unramified.Diagonal
 If the scheme-theoretic kernel of a morphism of affine groups over a field is of finite type, it is
 étale exactly when the differential at the identity is injective. In particular this detects
 whether the kernel of an isogeny has infinitesimal structure. Neither the source nor the target
-is assumed smooth, and the ground field need not be perfect. If the kernel is also geometrically
-connected, then it is trivial
-(`CommHopfAlgCat.Hom.kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective`).
+is assumed smooth, and the ground field need not be perfect. If the kernel is of finite type and
+geometrically connected, and the differential at the identity is injective, then the kernel is
+trivial (`CommHopfAlgCat.Hom.kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective`).
 
 A faithfully flat affine group homomorphism over any commutative base ring is étale
 exactly when its scheme-theoretic kernel is étale. Thus, over a field, a faithfully flat
