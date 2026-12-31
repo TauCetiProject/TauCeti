@@ -79,13 +79,13 @@ theorem coeFn_poissonDilationLpLq (ρ : Ico (0 : ℝ) 1)
     ⟨ρ, ρ.property.1, ρ.property.2.le⟩ f).symm)
 
 /-- At zero the output is the constant Haar average, in the requested exponent. -/
-@[simp] theorem poissonDilationLpLq_zero (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+@[simp] theorem _root_.MeasureTheory.Lp.poissonDilationLpLq_zero
+    (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
     poissonDilationLpLq 𝕜 p q 0 f =
       Lp.const q AddCircle.haarAddCircle (∫ x, f x ∂AddCircle.haarAddCircle) := by
   apply Lp.ext
   refine (coeFn_poissonDilationLpLq _ f).trans ?_
-  change poissonDilation 0 f =ᵐ[AddCircle.haarAddCircle] _
-  rw [poissonDilation_zero]
+  rw [Set.Ico.coe_zero, poissonDilation_zero]
   exact (Lp.coeFn_const _ _ _).symm
 
 /-- An operator norm bound is equivalent to the corresponding estimate on representatives. -/
@@ -117,6 +117,21 @@ output space. -/
   refine (poissonDilation_congr_ae _ (Lp.coeFn_const p AddCircle.haarAddCircle v)).trans ?_
   exact (Filter.EventuallyEq.of_eq (poissonDilation_const ρ.property.1 ρ.property.2.le v)).trans
     (Lp.coeFn_const q AddCircle.haarAddCircle v).symm
+
+/-- A Poisson contraction applied after smoothing gives smoothing at the product radius.
+The contraction may have radius one, where it is the identity. -/
+@[simp] theorem poissonDilationLp_poissonDilationLpLq (ρ : Icc (0 : ℝ) 1) (σ : Ico (0 : ℝ) 1)
+    (f : Lp E p (AddCircle.haarAddCircle (T := (1 : ℝ)))) :
+    poissonDilationLp 𝕜 q ρ (poissonDilationLpLq 𝕜 p q σ f) =
+      poissonDilationLpLq 𝕜 p q ⟨ρ * σ, mul_nonneg ρ.property.1 σ.property.1,
+        (mul_le_of_le_one_left σ.property.1 ρ.property.2).trans_lt σ.property.2⟩ f := by
+  apply Lp.ext
+  refine (coeFn_poissonDilationLp ρ _).trans ?_
+  refine (poissonDilation_congr_ae _ (coeFn_poissonDilationLpLq σ f)).trans ?_
+  rw [poissonDilation_poissonDilation ρ.property.1 ρ.property.2 σ.property.1 σ.property.2.le
+    ((Lp.memLp f).integrable Fact.out)]
+  symm
+  exact coeFn_poissonDilationLpLq _ f
 
 variable [Nontrivial E]
 
@@ -186,16 +201,14 @@ theorem monotone_norm_poissonDilationLpLq :
   have hs : (0 : ℝ) < σ := ρ.property.1.trans_lt hlt
   let r : Icc (0 : ℝ) 1 :=
     ⟨ρ / (σ : ℝ), div_nonneg ρ.property.1 hs.le, (div_le_one hs).mpr h⟩
+  have hr : (r : ℝ) * σ = ρ := by
+    dsimp only [r]
+    rw [div_mul_cancel₀ _ hs.ne']
   have he : poissonDilationLpLq 𝕜 (E := E) p q ρ =
       (poissonDilationLp 𝕜 q r).comp (poissonDilationLpLq 𝕜 p q σ) := by
     ext1 f
-    apply Lp.ext
-    rw [ContinuousLinearMap.comp_apply]
-    refine (coeFn_poissonDilationLpLq ρ f).trans (Filter.EventuallyEq.symm ?_)
-    refine (coeFn_poissonDilationLp r _).trans ?_
-    refine (poissonDilation_congr_ae _ (coeFn_poissonDilationLpLq σ f)).trans ?_
-    rw [poissonDilation_poissonDilation r.property.1 r.property.2 σ.property.1 σ.property.2.le
-      ((Lp.memLp f).integrable Fact.out), show (r : ℝ) * σ = ρ from div_mul_cancel₀ _ hs.ne']
+    simp only [ContinuousLinearMap.comp_apply, poissonDilationLp_poissonDilationLpLq, hr,
+      Subtype.coe_eta]
   simp only [he]
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
     (mul_le_of_le_one_left (norm_nonneg _) (norm_poissonDilationLp_le r))
@@ -218,7 +231,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F
 
 /-- For integrable boundary data, any output seminorm is lower semicontinuous in
 the radius, even if it is infinite at radius one. -/
-theorem lowerSemicontinuous_eLpNorm_poissonDilation {f : UnitAddCircle → F}
+theorem _root_.MeasureTheory.Integrable.lowerSemicontinuous_eLpNorm_poissonDilation
+    {f : UnitAddCircle → F}
     (hf : Integrable f AddCircle.haarAddCircle) (q : ℝ≥0∞) :
     LowerSemicontinuous fun ρ : Icc (0 : ℝ) 1 ↦
       eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle := by
@@ -232,52 +246,12 @@ theorem lowerSemicontinuous_eLpNorm_poissonDilation {f : UnitAddCircle → F}
   exact (lowerSemicontinuous_eLpNorm_Lp .rfl q).comp
     (continuous_poissonDilationLp_apply (𝕜 := ℝ) ENNReal.one_ne_top (hm.toLp f))
 
-/-- The first-mode obstruction in extended exponents. For finite input exponent
-and infinite output exponent, any positive radius violates this inequality. -/
-theorem ofReal_sq_mul_sub_le_of_eLpNorm_poissonDilation_le [Nontrivial F]
-    {p q : ℝ≥0∞} {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1)
-    (h : ∀ f : UnitAddCircle → F, Continuous f →
-      eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle ≤
-        eLpNorm f p AddCircle.haarAddCircle) :
-    ENNReal.ofReal (ρ ^ 2) * (q - 1) ≤ p - 1 := by
-  rcases eq_or_ne p ∞ with rfl | hp'
-  · simp
-  -- Raising the input exponent to at least one leaves the truncated difference unchanged.
-  have ha : 0 < max p.toReal 1 := zero_lt_one.trans_le (le_max_right _ _)
-  have hpa : p ≤ ENNReal.ofReal (max p.toReal 1) := by
-    rw [ENNReal.ofReal_max, ENNReal.ofReal_toReal hp']
-    exact le_max_left _ _
-  have ht (b : ℝ) (hb : 0 < b) (hbq : ENNReal.ofReal b ≤ q) :
-      ρ ^ 2 * (b - 1) ≤ max p.toReal 1 - 1 := by
-    refine sq_mul_sub_le_of_eLpNorm_poissonDilation_le (E := F)
-      ha hb hρ₀ hρ₁ fun f hf ↦ ?_
-    exact (eLpNorm_le_eLpNorm_of_exponent_le hbq).trans
-      ((h f hf).trans (eLpNorm_le_eLpNorm_of_exponent_le hpa))
-  rcases eq_or_ne q ∞ with rfl | hq'
-  · by_cases hr : ρ = 0
-    · simp [hr]
-    have hpos := sq_pos_of_ne_zero hr
-    have hh := ht (max p.toReal 1 / ρ ^ 2 + 1) (by positivity) le_top
-    rw [add_sub_cancel_right, mul_div_cancel₀ _ hpos.ne'] at hh
-    linarith
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
-  have hh := ENNReal.ofReal_le_ofReal (ht q.toReal (ENNReal.toReal_pos hq hq')
-    ENNReal.ofReal_toReal_le)
-  have hsub : max p 1 - 1 = p - 1 := by
-    rcases le_total p 1 with h | h
-    · rw [max_eq_right h, tsub_self, tsub_eq_zero_of_le h]
-    · rw [max_eq_left h]
-  simpa only [ENNReal.ofReal_mul (sq_nonneg ρ), ENNReal.ofReal_sub _ zero_le_one,
-    ENNReal.ofReal_max, ENNReal.ofReal_toReal hp', ENNReal.ofReal_toReal hq',
-    ENNReal.ofReal_one, hsub] using hh
-
 end Radius
 
 /-- **Largest contractive radius.** For `1 ≤ p < q ≤ ∞`, the Poisson operators of norm
 one are exactly those with radii in a closed interval `[0,r]`, where `r < 1` and
 `r² (q - 1) ≤ p - 1`. Larger radii give norm strictly greater than one. -/
-theorem exists_norm_poissonDilationLpLq_eq_one_iff (hpq : p < q) :
+theorem exists_norm_poissonDilationLpLq_eq_one_iff_le (hpq : p < q) :
     ∃ r : Ico (0 : ℝ) 1, ENNReal.ofReal ((r : ℝ) ^ 2) * (q - 1) ≤ p - 1 ∧
       ∀ ρ : Ico (0 : ℝ) 1, ‖poissonDilationLpLq 𝕜 (E := E) p q ρ‖ = 1 ↔ ρ ≤ r := by
   let S := {ρ : Icc (0 : ℝ) 1 | ∀ f : UnitAddCircle → E, MemLp f p AddCircle.haarAddCircle →
@@ -285,13 +259,14 @@ theorem exists_norm_poissonDilationLpLq_eq_one_iff (hpq : p < q) :
   have hc : IsClosed S := by
     simp only [S, ofPred_forall]
     exact isClosed_iInter fun f ↦ isClosed_iInter fun hf ↦
-      (lowerSemicontinuous_eLpNorm_poissonDilation (hf.integrable Fact.out) q).isClosed_preimage _
+      ((hf.integrable Fact.out).lowerSemicontinuous_eLpNorm_poissonDilation q).isClosed_preimage _
   have hp := (Fact.out : 1 ≤ p)
-  have h0 : (0 : Icc (0 : ℝ) 1) ∈ S := fun _ hf ↦
-    eLpNorm_poissonDilation_zero_le hf.aestronglyMeasurable hp
+  have h0 : (0 : Icc (0 : ℝ) 1) ∈ S := fun _ hf ↦ by
+    rw [Set.Icc.coe_zero]
+    exact eLpNorm_poissonDilation_zero_le hf.aestronglyMeasurable hp
       (zero_lt_one.trans (hp.trans_lt hpq)).ne'
   obtain ⟨r, hr, hmax⟩ := hc.isCompact.exists_isGreatest ⟨0, h0⟩
-  have ht := ofReal_sq_mul_sub_le_of_eLpNorm_poissonDilation_le (F := E)
+  have ht := ofReal_sq_mul_sub_le_of_eLpNorm_poissonDilation_le (E := E)
     (p := p) (q := q) r.property.1 r.property.2
     (fun f hf ↦ hr f (hf.memLp_of_hasCompactSupport (.of_compactSpace _)))
   have hr1 : (r : ℝ) < 1 := by
