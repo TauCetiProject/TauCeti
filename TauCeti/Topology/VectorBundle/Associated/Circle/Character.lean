@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
+import TauCeti.Topology.VectorBundle.Orientation.Complex.OrthonormalFrame
 import TauCeti.Analysis.Complex.Inner
 
 /-!
@@ -258,31 +259,19 @@ theorem exists_orthonormalBasis_orientation_eq_complex_characterLine
           (VectorBundleOrientation.complex (CharacterLine χ)
             (AssociatedBundle G P (CharacterLine χ))) x ∧
         b 1 = Complex.I • b 0 := by
-  have := VectorBundle.finiteDimensional ℂ (CharacterLine χ)
-    (AssociatedBundle G P (CharacterLine χ)) x
+  refine VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex
+    (fun x v w ↦ ?_) h x
   obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
   -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
-  let f : ℂ ≃ₗ[ℂ] AssociatedBundle G P (CharacterLine χ) x :=
-    (CharacterLine.toComplex χ).symm.toLinearEquiv.trans
-      (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
-  -- The line of a character is `ℂ` with its norm.
-  let ε : ℂ ≃ₗᵢ[ℝ] CharacterLine χ :=
-    { toLinearEquiv := (CharacterLine.toComplex χ).symm.toLinearEquiv.restrictScalars ℝ
-      norm_map' := fun _ ↦ rfl }
-  let e := ε.trans (mkLinearIsometryEquiv ℝ G p)
-  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
-  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
-        Complex.basisOneI.map (f.restrictScalars ℝ) := by
-      ext i
-      simp [e, ε, f]
-    rw [hb, Basis.orientation_map, ← Complex.orientation,
-      VectorBundleOrientation.reindex_apply, VectorBundleOrientation.complex_apply,
-      Orientation.reindex_finCongr_reindex_finCongr, ← reindex_complexOrientation_complex,
-      Orientation.map_reindex, f.map_complexOrientation,
-      Orientation.reindex_finCongr_reindex_finCongr]
-  · have h1 : f Complex.I = Complex.I • f 1 := by
-      rw [← map_smul, smul_eq_mul, mul_one]
-    simpa [e, ε, f] using h1
+  let e : CharacterLine χ ≃ₗᵢ[ℝ] AssociatedBundle G P (CharacterLine χ) x :=
+    mkLinearIsometryEquiv ℝ G p
+  have he (a : CharacterLine χ) : e (Complex.I • a) = Complex.I • e a := by
+    simpa only [e, mkLinearIsometryEquiv_apply, mkContinuousLinearEquiv_apply] using
+      map_smul (mkContinuousLinearEquiv ℂ G p) Complex.I a
+  obtain ⟨a, rfl⟩ := e.surjective v
+  obtain ⟨b, rfl⟩ := e.surjective w
+  rw [← he, ← he, e.inner_map_map, e.inner_map_map, CharacterLine.real_inner_I_smul_left,
+    Complex.I_smul_I_smul, inner_neg_right, neg_neg]
 
 end AssociatedBundle
 
