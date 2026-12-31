@@ -123,14 +123,18 @@ def ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : C^n⟮𝓘(𝕜, E), E;
 theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff f hf) = f :=
   (rfl)
 
-/-- **Bundling a family of maps where its members are `C^n`.** Given one `C^n` map `u`, so that
-the type of `C^n` maps is nonempty, there is a family `V` of bundled `C^n` maps with `V i = f i` at
-every index `i` for which `f i` is `C^n`. -/
-theorem exists_forall_coe_eq_of_contMDiff (u : C^n⟮I, M; I', M'⟯) {ι : Type*} (f : ι → M → M') :
+/-- **Bundling a family of maps where its members are `C^n`.** For every family `f` of maps there is
+a family `V` of bundled `C^n` maps with `V i = f i` at every index `i` for which `f i` is `C^n`. -/
+theorem exists_forall_coe_eq_of_contMDiff {ι : Type*} (f : ι → M → M') :
     ∃ V : ι → C^n⟮I, M; I', M'⟯, ∀ i, ContMDiff I I' n (f i) → ⇑(V i) = f i := by
-  classical
-  exact ⟨fun i ↦ if hi : ContMDiff I I' n (f i) then ⟨f i, hi⟩ else u, fun i hi ↦
-    congrArg DFunLike.coe (dite_eq_left hi)⟩
+  have key (i : ι) : ∃ v : C^n⟮I, M; I', M'⟯, ContMDiff I I' n (f i) → ⇑v = f i := by
+    by_cases hi : ContMDiff I I' n (f i)
+    · exact ⟨⟨f i, hi⟩, fun _ ↦ rfl⟩
+    · -- A map which is not `C^n` has a value, and the constant map with this value is `C^n`.
+      obtain ⟨x, -⟩ := not_forall.1 hi
+      exact ⟨ContMDiffMap.const (f i x), fun h ↦ absurd h hi⟩
+  choose V hV using key
+  exact ⟨V, hV⟩
 
 /-- **The chain rule** for bundled `C^n` maps with `n ≠ 0`: `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`. -/
 theorem mfderiv_comp (hn : n ≠ 0) (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) (x : M) :

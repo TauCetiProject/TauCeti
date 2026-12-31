@@ -17,13 +17,15 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.ParameterDependence
 Let `u : S → N` be a smooth map from a closed Riemann surface to a manifold with an almost complex
 structure `J`, and let `2 < p < ∞`. In the exponential chart at `u`, the maps near `u` are the maps
 `exp_u ξ` for small sections `ξ` in the Banach space `W^{1,p}(u^* TN)`
-(`TauCeti.SobolevSection.expChart`), and families of pseudoholomorphic curves, such as the one given
-by the implicit function theorem
-(`TauCeti.SobolevSection.exists_parametrization_expChart_isPseudoholomorphic`), are smooth families
-`ξ t` in this Banach space. This file proves that such a family is smooth in the parameter and the
-point of the surface together: if `ξ` is `C^n` at `t₀` and the maps `exp_u (ξ t)` are
-pseudoholomorphic for `t` near `t₀`, then `(t, y) ↦ exp_u (ξ t) (y)` is `C^n` at `(t₀, x)` for every
-`x ∈ S` (`TauCeti.SobolevSection.contMDiffAt_expChart_of_isPseudoholomorphic`).
+(`TauCeti.SobolevSection.expChart`), and a family of maps near `u` is a family `ξ t` in this Banach
+space. A family of pseudoholomorphic curves need not depend smoothly on `t`; the one given by the
+implicit function theorem
+(`TauCeti.SobolevSection.exists_parametrization_expChart_isPseudoholomorphic`) is smooth as a map to
+the Banach space. This file proves that a family of pseudoholomorphic curves which is smooth in this
+sense is smooth in the parameter and the point of the surface together: if `ξ` is `C^n` at `t₀` and
+the maps `exp_u (ξ t)` are pseudoholomorphic for `t` near `t₀`, then `(t, y) ↦ exp_u (ξ t) (y)` is
+`C^n` at `(t₀, x)` for every `x ∈ S`
+(`TauCeti.SobolevSection.contMDiffAt_expChart_of_isPseudoholomorphic`).
 
 In a bundle chart of `u^* TN` and a chart of `N`, the curves `exp_u (ξ t)` are obtained from the
 coordinates of `ξ t` by superposition with a smooth function. So they are a `C^n` family in
@@ -285,9 +287,10 @@ private theorem exists_opens_goodSections_mem_nhds (h : HasContinuousRepresentat
 `2 < p < ∞`. Consider the pairs `(ξ, z)` of an element `ξ` of the source of the exponential chart at
 `u` for which `exp_u ξ` is pseudoholomorphic, and a coordinate `z` in the image of the bundle chart
 `i` of a point which `exp_u ξ` sends to the chart of `N` at `a`. On these pairs, the derivative of
-order `k` at `z` of `exp_u ξ`, read in the charts, is continuous in `(ξ, z)`. In particular, if
-`ξ → 0` in `W^{1,p}` through sections for which `exp_u ξ` is pseudoholomorphic, then the maps
-`exp_u ξ` converge to `u` in `C^∞`. -/
+order `k` at `z` of `exp_u ξ`, read in the charts, is continuous in `(ξ, z)`. In particular, let `u`
+be pseudoholomorphic and let `0` be in the source of the exponential chart. If `ξ → 0` in `W^{1,p}`
+through elements of the source for which `exp_u ξ` is pseudoholomorphic, then the maps `exp_u ξ`
+converge to `u` in `C^∞`. -/
 theorem continuousOn_iteratedFDeriv_expChart_of_isPseudoholomorphic
     (hp : (finrank ℝ ℂ : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) (J : SmoothAlmostComplexStructure I' N)
     (a : N) (i : Fin A.n) (k : ℕ) :

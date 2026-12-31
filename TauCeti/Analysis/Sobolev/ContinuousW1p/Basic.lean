@@ -191,6 +191,43 @@ theorem coeFn_weakFDeriv_prodMkL (u : ContinuousW1p μ Ω p F) (v : ContinuousW1
   rw [h, Pi.add_apply, h₁, h₂]
   ext v <;> simp
 
+/-- The first component of the pair of `u` and `v` is `u`. -/
+@[simp]
+theorem postcompL_fst_prodMkL (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ Ω p G) :
+    postcompL μ Ω p (.fst ℝ F G) (prodMkL μ Ω p F G (u, v)) = u := by
+  refine ext_prev_weakFDeriv (by ext; simp) (Lp.ext ?_)
+  rw [weakFDeriv_postcompL]
+  filter_upwards [(ContinuousLinearMap.compL ℝ E (F × G) F (.fst ℝ F G)).coeFn_compLpL
+    (weakFDeriv _ (prodMkL μ Ω p F G (u, v))), coeFn_weakFDeriv_prodMkL u v] with x h₁ h₂
+  rw [h₁, h₂]
+  ext y
+  simp
+
+/-- The second component of the pair of `u` and `v` is `v`. -/
+@[simp]
+theorem postcompL_snd_prodMkL (u : ContinuousW1p μ Ω p F) (v : ContinuousW1p μ Ω p G) :
+    postcompL μ Ω p (.snd ℝ F G) (prodMkL μ Ω p F G (u, v)) = v := by
+  refine ext_prev_weakFDeriv (by ext; simp) (Lp.ext ?_)
+  rw [weakFDeriv_postcompL]
+  filter_upwards [(ContinuousLinearMap.compL ℝ E (F × G) G (.snd ℝ F G)).coeFn_compLpL
+    (weakFDeriv _ (prodMkL μ Ω p F G (u, v))), coeFn_weakFDeriv_prodMkL u v] with x h₁ h₂
+  rw [h₁, h₂]
+  ext y
+  simp
+
+/-- An element with values in a product is the pair of its two components. -/
+@[simp]
+theorem prodMkL_postcompL_fst_postcompL_snd (w : ContinuousW1p μ Ω p (F × G)) :
+    prodMkL μ Ω p F G (postcompL μ Ω p (.fst ℝ F G) w, postcompL μ Ω p (.snd ℝ F G) w) = w := by
+  refine ext_prev_weakFDeriv (by ext <;> simp) (Lp.ext ?_)
+  filter_upwards [coeFn_weakFDeriv_prodMkL (postcompL μ Ω p (.fst ℝ F G) w)
+      (postcompL μ Ω p (.snd ℝ F G) w),
+    (ContinuousLinearMap.compL ℝ E (F × G) F (.fst ℝ F G)).coeFn_compLpL (weakFDeriv _ w),
+    (ContinuousLinearMap.compL ℝ E (F × G) G (.snd ℝ F G)).coeFn_compLpL (weakFDeriv _ w)]
+    with x h h₁ h₂
+  rw [h, weakFDeriv_postcompL, weakFDeriv_postcompL, h₁, h₂]
+  ext y <;> simp
+
 /-! ### Evaluation at a point -/
 
 variable (μ p F) in
@@ -266,6 +303,24 @@ theorem coeFn_weakFDeriv_restrictL {O : Opens E} [CompactSpace (closure (O : Set
     weakFDeriv _ (restrictL hO u) =ᵐ[μ.restrict (O : Set E)] weakFDeriv _ u := by
   rw [weakFDeriv_restrictL]
   exact Lp.coeFn_restrictOfSubsetL _ _
+
+/-- The restriction to the same open set is the identity. -/
+@[simp]
+theorem restrictL_self (u : ContinuousW1p μ Ω p F) : restrictL le_rfl u = u :=
+  ext_prev_weakFDeriv (by ext; simp) (Lp.ext (coeFn_weakFDeriv_restrictL le_rfl u))
+
+/-- Restricting to `O` and then to `O' ≤ O` is restricting to `O'`. -/
+@[simp]
+theorem restrictL_restrictL {O O' : Opens E} [CompactSpace (closure (O : Set E))]
+    [CompactSpace (closure (O' : Set E))] (hO : O ≤ Ω) (hO' : O' ≤ O)
+    (u : ContinuousW1p μ Ω p F) :
+    restrictL hO' (restrictL hO u) = restrictL (hO'.trans hO) u := by
+  refine ext_prev_weakFDeriv (by ext; simp) (Lp.ext ?_)
+  filter_upwards [coeFn_weakFDeriv_restrictL hO' (restrictL hO u),
+    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hO')
+      (coeFn_weakFDeriv_restrictL hO u),
+    coeFn_weakFDeriv_restrictL (hO'.trans hO) u] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
 
 /-! ### Scalar projections -/
 

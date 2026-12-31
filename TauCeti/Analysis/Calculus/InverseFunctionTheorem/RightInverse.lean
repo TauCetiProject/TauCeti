@@ -27,8 +27,9 @@ theorem `HasStrictFDerivAt.implicitFunction`, which also needs `E` to be complet
 
 If `f` is moreover of class `C^n`, `n ≠ 0`, over the real or complex numbers, then the right inverse
 can be chosen of class `C^n`, with value `a` at `f a`
-(`ContDiffAt.exists_contDiffAt_eventually_apply_eq`): restrict `f` to the range of a right inverse
-of the derivative and apply the inverse function theorem.
+(`ContDiffAt.exists_contDiffAt_eventually_apply_eq`): restrict `f` to the affine subspace
+`a + range R`, for a right inverse `R` of the derivative at `a`, and apply the inverse function
+theorem.
 -/
 
 public section

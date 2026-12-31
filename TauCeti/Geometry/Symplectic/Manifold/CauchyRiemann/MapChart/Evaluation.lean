@@ -279,7 +279,8 @@ theorem exists_contMDiffAt_isPseudoholomorphic_apply_eq
     (by norm_num) huU hJ hsurj hn hh hev
   let e := expChart (A := A) (p := 3) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
     (.of_finrank_lt hp) hU hr
-  obtain ⟨V, hV'⟩ := ContMDiffMap.exists_forall_coe_eq_of_contMDiff u fun τ ↦ e (g τ)
+  obtain ⟨V, hV'⟩ := ContMDiffMap.exists_forall_coe_eq_of_contMDiff (I := 𝓘(ℝ, ℂ)) (I' := I')
+    (n := ∞) fun τ ↦ e (g τ)
   have hV : ∀ᶠ τ in 𝓝 (h (u y₀)), ⇑(V τ) = e (g τ) := hgJ.mono fun τ hτ ↦ hV' τ hτ.1
   refine ⟨V, DFunLike.coe_injective (by simp [hV.self_of_nhds, hg0, e]), ?_, fun x ↦ ?_⟩
   · filter_upwards [hV, hgJ, hgT] with τ hτ hτ' hτT

@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Distribution.TestFunction.Banach
 public import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
+public import TauCeti.Geometry.Symplectic.AlmostComplex.CompleteLift
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.ContinuousW1p
@@ -71,7 +73,8 @@ the two have the same zeros.
 * `TauCeti.ContinuousW1p.coeFn_cauchyRiemannSection`: its pointwise formula.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_eq_zero_iff`: its zeros are the weak solutions.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_lsmul_I_eq_zero_iff`: on a plane domain, the zeros `u`
-  of the section are the weak solutions of `∂ₛu + J(u) ∂ₜu = 0`, if `J(u x)² = -1` for all `x`.
+  of the section are the weak solutions of `∂ₛu + J(u) ∂ₜu = 0`, if `J ∘ u` is continuous on the
+  closure of the domain and `J(u x)² = -1` for all `x`.
 * `TauCeti.ContinuousW1p.contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero`: for `p > 2` and
   a finite-dimensional target, they are of class `C^n` in the interior if `J` is.
 * `TauCeti.ContinuousW1p.cauchyRiemannSection_ae_eq_cauchyRiemannOperator_of_differentiableAt`:
@@ -84,6 +87,9 @@ the two have the same zeros.
   single structure.
 * `fderiv_cauchyRiemannSection_right_ae_eq_cauchyRiemannLinearization_of_differentiableAt`:
   it is the classical linearization where the map and the direction are differentiable.
+* `TauCeti.ContinuousW1p.cauchyRiemannSection_completeLift_prodMkL_eq_zero_iff`: the zeros `(u, ξ)`
+  of the section of the complete lift of `J` are the pairs of a zero `u` of the section of `J` and
+  an element `ξ` of the kernel of its derivative at `u`.
 
 ## References
 
@@ -210,7 +216,7 @@ theorem cauchyRiemannSection_eq_zero_iff (j : E →L[ℝ] E) {J : F → F →L[�
 
 section Plane
 
-variable {Ω : Opens ℂ} [CompactSpace (closure (Ω : Set ℂ))] {J : F → F →L[ℝ] F} {W : Set F}
+variable {Ω : Opens ℂ} [CompactSpace (closure (Ω : Set ℂ))] {J : F → F →L[ℝ] F}
 
 /-- **Zeros of the Cauchy–Riemann section on a plane domain.** If `J` is an almost complex structure
 along `u`, that is, `J(u x)² = -1` for every `x`, and `J ∘ u` is continuous, then `u` is a zero of
@@ -230,31 +236,39 @@ theorem cauchyRiemannSection_lsmul_I_eq_zero_iff {u : ContinuousW1p volume Ω p 
   refine eventually_congr <| (ae_restrict_mem Ω.isOpen.measurableSet).mono fun z hz ↦ ?_
   simpa [ContinuousLinearMap.ext_iff] using key hz
 
-/-- A zero of the Cauchy–Riemann section on a plane domain, with values in a set `W` on which `J` is
-a continuous almost complex structure, is a weak solution of `∂ₛu + J(u) ∂ₜu = 0`. -/
-theorem isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero (hJ : ContinuousOn J W)
-    (hJsq : ∀ x ∈ W, J x * J x = -1) {u : ContinuousW1p volume Ω p F} (hu : u ∈ mapsToSet W)
+/-- A zero `u` of the Cauchy–Riemann section on a plane domain, for which `J ∘ u` is continuous, is
+a weak solution of `∂ₛu + J(u) ∂ₜu = 0`. This direction does not need `J² = -1`. -/
+theorem isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero {u : ContinuousW1p volume Ω p F}
+    (hJ : Continuous fun x ↦ J (prev _ u x))
     (h : cauchyRiemannSection (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) J u = 0) :
-    IsWeakCauchyRiemannOn p Ω (fun _ ↦ J) 0 (prev _ u).extendZero :=
-  (cauchyRiemannSection_lsmul_I_eq_zero_iff (hJ.comp_continuous (prev _ u).continuous
-    (mem_mapsToSet.1 hu)) fun x ↦ hJsq _ (mem_mapsToSet.1 hu x)).1 h
+    IsWeakCauchyRiemannOn p Ω (fun _ ↦ J) 0 (prev _ u).extendZero := by
+  rw [cauchyRiemannSection_eq_zero_iff _ hJ] at h
+  refine isWeakCauchyRiemannOn_extendZero_iff.2 (h.mono fun z hz ↦ ?_)
+  -- Evaluate `Du ∘ i = J(u) ∘ Du` at `i`.
+  have hI : -weakFDeriv _ u z 1 = J ((prev _ u).extendZero z) (weakFDeriv _ u z Complex.I) := by
+    simpa using DFunLike.congr_fun hz Complex.I
+  simp [← hI]
 
 /-- **Interior regularity.** Let `2 < p`, let `V` be a finite-dimensional real normed space, and let
-`J` be an almost complex structure of class `C^n`, `n ≤ ∞`, on an open set `W ⊆ V`. The zeros of the
-Cauchy–Riemann section of `J` on a plane domain, with values in `W`, are of class `C^n` on the
-domain. -/
+`J` be a field of endomorphisms of `V` of class `C^n`, `n ≤ ∞`, on an open set `W ⊆ V`. If `u` is a
+zero of the Cauchy–Riemann section of `J` on a plane domain, with values in `W`, and `J` is an
+almost complex structure along `u`, that is, `J(u x)² = -1` for every `x`, then `u` is of class
+`C^n` on the domain. -/
 theorem contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V} {W : Set V} (hp : 2 < p)
-    (hW : IsOpen W) {n : ℕ∞} (hJ : ContDiffOn ℝ n J W) (hJsq : ∀ x ∈ W, J x * J x = -1)
-    {u : ContinuousW1p volume Ω p V} (hu : u ∈ mapsToSet W)
+    (hW : IsOpen W) {n : ℕ∞} (hJ : ContDiffOn ℝ n J W) {u : ContinuousW1p volume Ω p V}
+    (hu : u ∈ mapsToSet W) (hJsq : ∀ x, J (prev _ u x) * J (prev _ u x) = -1)
     (h : cauchyRiemannSection (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) J u = 0) :
     ContDiffOn ℝ n (prev _ u).extendZero Ω := by
   have hmaps : MapsTo (prev _ u).extendZero Ω W := fun z hz ↦ by
     rw [extendZero_of_mem _ (subset_closure hz)]
     exact mem_mapsToSet.1 hu _
   exact contDiffOn_of_isWeakCauchyRiemannOn_of_sq_eq_neg_one hp hW hJ hmaps
-    (fun z hz v ↦ by simpa using DFunLike.congr_fun (hJsq _ (hmaps hz)) v)
-    (isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero hJ.continuousOn hJsq hu h)
+    (fun z hz v ↦ by
+      rw [extendZero_of_mem _ (subset_closure hz)]
+      simpa using DFunLike.congr_fun (hJsq ⟨z, subset_closure hz⟩) v)
+    (isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero
+      (hJ.continuousOn.comp_continuous (prev _ u).continuous (mem_mapsToSet.1 hu)) h)
 
 end Plane
 
@@ -423,6 +437,31 @@ theorem fderiv_cauchyRiemannSection_right_ae_eq_cauchyRiemannLinearization_of_di
     (hasWeakFDerivOn ξ).ae_eq_fderiv_of_differentiableAt] with x hs hu hξ hxu hxξ
   ext v
   simp [hs, hu hxu, hξ hxξ]
+
+/-- **Prolongation of the Cauchy–Riemann equation.** Let `J` be `C¹` at the values of `u`. Then
+`(u, ξ)` is a zero of the Cauchy–Riemann section of the complete lift of `J` if and only if `u` is a
+zero of the section of `J` and `ξ` is in the kernel of the derivative of this section at `u`. -/
+theorem cauchyRiemannSection_completeLift_prodMkL_eq_zero_iff (j : E →L[ℝ] E) {J : F → F →L[ℝ] F}
+    {u : ContinuousW1p μ Ω p F} (hJ : ∀ x, ContDiffAt ℝ 1 J (prev _ u x))
+    (ξ : ContinuousW1p μ Ω p F) :
+    cauchyRiemannSection j (completeLift J) (prodMkL μ Ω p F F (u, ξ)) = 0 ↔
+      cauchyRiemannSection j J u = 0 ∧
+        fderiv ℝ (cauchyRiemannSection (μ := μ) (Ω := Ω) (p := p) j J) u ξ = 0 := by
+  have hJ0 : Continuous fun x ↦ J (prev _ u x) := continuous_iff_continuousAt.2 fun x ↦
+    (hJ x).continuousAt.comp (prev _ u).continuous.continuousAt
+  -- The complete lift is continuous over the open set on which `J` is `C¹`.
+  have hW : IsOpen {y | ContDiffAt ℝ 1 J y} := isOpen_setOf_contDiffAt (by simp)
+  have hT : Continuous fun x ↦ completeLift J (prev _ (prodMkL μ Ω p F F (u, ξ)) x) :=
+    (contDiffOn_completeLift (n := 0) hW fun _ hy ↦ by
+      simpa using hy.contDiffWithinAt).continuousOn.comp_continuous
+        (prev _ (prodMkL μ Ω p F F (u, ξ))).continuous fun x ↦ by simpa using hJ x
+  rw [cauchyRiemannSection_eq_zero_iff j hT, cauchyRiemannSection_eq_zero_iff j hJ0,
+    Lp.eq_zero_iff_ae_eq_zero, Filter.EventuallyEq, ← eventually_and]
+  refine eventually_congr ?_
+  filter_upwards [coeFn_fderiv_cauchyRiemannSection_right j hJ ξ, coeFn_weakFDeriv_prodMkL u ξ]
+    with x h₁ h₂
+  rw [h₁, h₂, extendZero_prev_prodMkL, Pi.zero_apply, sub_sub, sub_eq_zero]
+  simp [ContinuousLinearMap.ext_iff, forall_and, add_comm]
 
 /-! ### Compactly supported variations of a structure -/
 

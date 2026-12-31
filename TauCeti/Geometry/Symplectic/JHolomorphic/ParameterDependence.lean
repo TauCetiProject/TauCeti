@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ContinuousW1p
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.ContDiff.PartialDerivatives
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Autonomous
-import TauCeti.Geometry.Symplectic.AlmostComplex.CompleteLift
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -18,11 +17,12 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `Ω ⊆ ℂ` be an open set with compact closure, let `J` be an almost complex structure on an open
 set `W` of a finite-dimensional real vector space `V`, and let `2 < p < ∞`. A family `F t` of
 solutions of `∂ₛu + J(u) ∂ₜu = 0` in the Banach space `W^{1,p}(Ω, V) ∩ C⁰(closure Ω, V)`
-(`TauCeti.ContinuousW1p`), for instance one given by the implicit function theorem, is a priori
-smooth in the parameter only as a map to this Banach space. This file proves that it is smooth in
-the parameter and the point together: if `J` is smooth and `F` is `C^n` in a finite-dimensional
-parameter `t`, then `(t, z) ↦ F t z` is `C^n` on the interior, and so are its derivatives of all
-orders in `z`; for the derivative of order `i` it is enough that `J` is `C^{n+i}`
+(`TauCeti.ContinuousW1p`) need not depend smoothly on `t`. Smoothness in `t`, as a map to this
+Banach space, is a hypothesis here; the implicit function theorem gives it for the families it
+constructs. This file proves that such a family is smooth in the parameter and the point together:
+if `J` is smooth and `F` is `C^n` in a finite-dimensional parameter `t`, then `(t, z) ↦ F t z` is
+`C^n` on the interior, and so are its derivatives of all orders in `z`; for the derivative of order
+`i` it is enough that `J` is `C^{n+i}`
 (`contDiffOn_uncurry_iteratedFDeriv_extendZero_of_cauchyRiemannSection_eq_zero` in the namespace
 `TauCeti.ContinuousW1p`).
 
@@ -36,10 +36,12 @@ parameter `(t, e)`, for the structure
 
 `(x, y) ↦ ((v, w) ↦ (J x v, (dJ x y) v + J x w))`
 
-on `V × V` (`TauCeti.completeLift`), which is again almost complex. This structure is of class
-`C^{n+i}` if `J` is of class `C^{n+1+i}`, and the family `(t, e) ↦ (F t, dF_t e)` is of class `C^n`
-if `F` is of class `C^{n+1}`. So by induction the derivatives in `z` of `F t` and of `dF_t e` are
-`C^n` in `(t, z)`, and the derivatives in `z` of `F t` are `C^{n+1}`
+on `V × V` (`TauCeti.completeLift`), because `dF_t e` is in the kernel of the linearized equation at
+`F t` (`TauCeti.ContinuousW1p.cauchyRiemannSection_completeLift_prodMkL_eq_zero_iff`). The structure
+on `V × V` is again almost complex. It is of class `C^{n+i}` if `J` is of class `C^{n+1+i}`, and the
+family `(t, e) ↦ (F t, dF_t e)` is of class `C^n` if `F` is of class `C^{n+1}`. So by induction the
+derivatives in `z` of `F t` and of `dF_t e` are `C^n` in `(t, z)`, and the derivatives in `z` of
+`F t` are `C^{n+1}`
 (`TauCeti.contDiffOn_succ_iteratedFDeriv_of_hasLineDerivAt`).
 
 ## Main results
@@ -72,47 +74,6 @@ namespace TauCeti
 namespace ContinuousW1p
 
 open WeakDerivStep
-
-/-! ### Prolongation of the Cauchy–Riemann equation -/
-
-section Prolongation
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
-  [CompactSpace (closure (Ω : Set E))] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-
-/-- **Prolongation of the Cauchy–Riemann equation.** Let `u` be a zero of the Cauchy–Riemann section
-of `J`, and `ξ` a zero of its linearization at `u`. Then `(u, ξ)` is a zero of the section of the
-complete lift of `J`. -/
-private theorem cauchyRiemannSection_prodMkL_eq_zero (j : E →L[ℝ] E) {J : F → F →L[ℝ] F}
-    {W : Set F} (hW : IsOpen W) (hJ : ContDiffOn ℝ 1 J W) {u ξ : ContinuousW1p μ Ω p F}
-    (hu : u ∈ mapsToSet W) (h : cauchyRiemannSection j J u = 0)
-    (hξ : fderiv ℝ (cauchyRiemannSection (μ := μ) (Ω := Ω) (p := p) j J) u ξ = 0) :
-    cauchyRiemannSection j (completeLift J) (prodMkL μ Ω p F F (u, ξ)) = 0 := by
-  have hJu (x) : ContDiffAt ℝ 1 J (prev _ u x) := hJ.contDiffAt (hW.mem_nhds (mem_mapsToSet.1 hu x))
-  have hJ0 : Continuous fun x ↦ J (prev _ u x) := continuous_iff_continuousAt.2 fun x ↦
-    (hJu x).continuousAt.comp (prev _ u).continuous.continuousAt
-  have hT : Continuous fun x ↦ completeLift J (prev _ (prodMkL μ Ω p F F (u, ξ)) x) :=
-    (contDiffOn_completeLift (n := 0) hW (by simpa using hJ)).continuousOn.comp_continuous
-      (prev _ (prodMkL μ Ω p F F (u, ξ))).continuous fun x ↦ by
-        rw [prev_prodMkL_apply]
-        exact ⟨mem_mapsToSet.1 hu x, mem_univ _⟩
-  rw [cauchyRiemannSection_eq_zero_iff j hT]
-  rw [cauchyRiemannSection_eq_zero_iff j hJ0] at h
-  rw [Lp.eq_zero_iff_ae_eq_zero] at hξ
-  filter_upwards [h, hξ, coeFn_fderiv_cauchyRiemannSection_right j hJu ξ,
-    coeFn_weakFDeriv_prodMkL u ξ, ae_restrict_mem Ω.isOpen.measurableSet] with x h₁ h₂ h₃ h₄ hx
-  rw [h₂, Pi.zero_apply, eq_comm, sub_sub, sub_eq_zero] at h₃
-  rw [h₄]
-  rw [extendZero_of_mem _ (subset_closure hx)] at h₁ h₃ ⊢
-  rw [extendZero_of_mem _ (subset_closure hx)] at h₃
-  rw [prev_prodMkL_apply]
-  ext v
-  · simpa using DFunLike.congr_fun h₁ v
-  · simpa [add_comm] using DFunLike.congr_fun h₃ v
-
-end Prolongation
 
 /-! ### Regularity of single maps and convergence -/
 
@@ -184,8 +145,8 @@ private theorem exists_tendstoLocallyUniformlyOn_iteratedFDeriv_extendZero (hp :
     hi (half_pos hε) (half_lt_self hε) (hJ.mono hεW)
     (fun y hy ↦ hJsq y (hεW (closedBall_subset_ball (half_lt_self hε) hy)))
     (Ω := ⟨ball z₀ ρ, isOpen_ball⟩) (fun n ↦ hmaps (w n) ((hwd n).trans_le (min_le_right _ _)))
-    (fun n ↦ (isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero hJ.continuousOn hJsq (hwW n)
-      (hw0 n)).mono hρΩ)
+    (fun n ↦ (isWeakCauchyRiemannOn_of_cauchyRiemannSection_eq_zero (hJ.continuousOn.comp_continuous
+      (prev _ (w n)).continuous (mem_mapsToSet.1 (hwW n))) (hw0 n)).mono hρΩ)
     (fun O _ hO ↦ ⟨‖u‖₊ + 1, fun n ↦ ⟨weakFDeriv _ (w n),
       (hasWeakFDerivOn (w n)).mono ((subset_closure.trans hO).trans hρΩ),
       eLpNorm_weakFDeriv_le_of_dist_lt ((hwd n).trans_le (min_le_left _ _)) _
@@ -220,8 +181,9 @@ theorem continuousOn_iteratedFDeriv_extendZero (hp : 2 < p) (hp_top : p ≠ ⊤)
   have hz : Tendsto (fun n ↦ (q (n + n₀)).2) atTop (𝓝 z₀) :=
     (tendsto_add_atTop_iff_nat n₀).2 ((continuous_snd.tendsto _).comp hq₁)
   have hcont : ContinuousAt (iteratedFDeriv ℝ i (prev _ u).extendZero) z₀ :=
-    ((contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero (n := i) hp hW hJ hJsq huW
-      hu).contDiffAt (Ω.isOpen.mem_nhds hz₀')).continuousAt_iteratedFDeriv le_rfl
+    ((contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero (n := i) hp hW hJ huW
+      (fun x ↦ hJsq _ (mem_mapsToSet.1 huW x)) hu).contDiffAt
+        (Ω.isOpen.mem_nhds hz₀')).continuousAt_iteratedFDeriv le_rfl
   exact ht.tendsto_apply_of_tendsto tendsto_id (mem_ball_self hρ)
     (tendsto_nhdsWithin_iff.2 ⟨hz, hz.eventually (ball_mem_nhds _ hρ)⟩) (hcont.tendsto.comp hz)
 
@@ -239,10 +201,11 @@ private theorem cauchyRiemannSection_prodMkL_fderiv_eq_zero (hW : IsOpen W)
     {t : P} (ht : t ∈ U) (e : P) :
     cauchyRiemannSection (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (completeLift J)
       (prodMkL volume Ω p V V (F t, fderiv ℝ F t e)) = 0 := by
-  refine cauchyRiemannSection_prodMkL_eq_zero _ hW hJ (hFW _ ht) (hF0 _ ht) ?_
+  have hJt (x) : ContDiffAt ℝ 1 J (prev _ (F t) x) :=
+    hJ.contDiffAt (hW.mem_nhds (mem_mapsToSet.1 (hFW t ht) x))
+  refine (cauchyRiemannSection_completeLift_prodMkL_eq_zero_iff _ hJt _).2 ⟨hF0 _ ht, ?_⟩
   have hS := (contDiffAt_cauchyRiemannSection_right 1
-    (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (J := J) (u := F t) fun x ↦
-      hJ.contDiffAt (hW.mem_nhds (mem_mapsToSet.1 (hFW t ht) x))).differentiableAt (by simp)
+    (ContinuousLinearMap.lsmul ℝ ℂ Complex.I) (J := J) (u := F t) hJt).differentiableAt (by simp)
   have h0 := (hasFDerivAt_const (𝕜 := ℝ) (0 : Lp (ℂ →L[ℝ] V) p (volume.restrict (Ω : Set ℂ))) t
     ).congr_of_eventuallyEq (eventually_of_mem (hU.mem_nhds ht) hF0)
   exact DFunLike.congr_fun ((hS.hasFDerivAt.comp t
@@ -336,11 +299,11 @@ private theorem contDiffOn_nat_uncurry_iteratedFDeriv_extendZero_of_eq_zero (hp 
     exact_mod_cast contDiffOn_succ_iteratedFDeriv_extendZero hU hFd
       (fun t ht ↦ by
         exact_mod_cast contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero (n := (i + 1 : ℕ)) hp
-          hW (hJ.of_le (by exact_mod_cast (by omega : i + 1 ≤ n + 1 + i))) hJsq (hFW _ ht)
-          (hF0 _ ht))
+          hW (hJ.of_le (by exact_mod_cast (by omega : i + 1 ≤ n + 1 + i))) (hFW _ ht)
+          (fun x ↦ hJsq _ (mem_mapsToSet.1 (hFW _ ht) x)) (hF0 _ ht))
       (fun r hr ↦ contDiffOn_extendZero_of_cauchyRiemannSection_eq_zero (n := i) hp
-        (hW.prod isOpen_univ) (hT.of_le (by exact_mod_cast Nat.le_add_left i n)) hTsq (hGW r hr)
-        (hG0 r hr))
+        (hW.prod isOpen_univ) (hT.of_le (by exact_mod_cast Nat.le_add_left i n)) (hGW r hr)
+        (fun x ↦ hTsq _ (mem_mapsToSet.1 (hGW r hr) x)) (hG0 r hr))
       (ih hW (i + 1) (hJ.of_le (by exact_mod_cast (by omega : n + (i + 1) ≤ n + 1 + i))) hJsq hU
         (hF'.of_le (by exact_mod_cast n.le_succ)) hFW hF0)
       (fun j hj ↦ ih (hW.prod isOpen_univ) j
