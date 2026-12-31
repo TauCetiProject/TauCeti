@@ -53,7 +53,9 @@ Similarly, for an s-finite measure `ν` and measurable `A` and `B` the measures 
 the sets of representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
 (`MeasureTheory.measurable_measure_inter_smul_inv`). They integrate to `ν A * μ B` against `μ`
 (`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption and for `A` and
-`B` only null-measurable, for `ν` and `μ` respectively.
+`B` only null-measurable, for `ν` and `μ` respectively. More generally, their
+integral over a measurable set `P` is the measure of the set of pairs `(a, b) ∈ A ×ˢ B` with
+`a * b ∈ P` (`MeasureTheory.setLIntegral_measure_inter_smul_inv`).
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -260,6 +262,35 @@ theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : Measurabl
 
 /-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
 null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ x • B⁻¹)` of the sets of
+representations `x = a * b` with `a ∈ A` and `b ∈ B`, integrated over `x ∈ P` against `μ`, give the
+measure of the set of pairs `(a, b) ∈ A ×ˢ B` with `a * b ∈ P`. -/
+@[to_additive /-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
+null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ (x +ᵥ -B))` of the sets of
+representations `x = a + b` with `a ∈ A` and `b ∈ B`, integrated over `x ∈ P` against `μ`, give the
+measure of the set of pairs `(a, b) ∈ A ×ˢ B` with `a + b ∈ P`. -/]
+theorem setLIntegral_measure_inter_smul_inv (hA : NullMeasurableSet A ν)
+    (hB : NullMeasurableSet B μ) {P : Set G} (hP : MeasurableSet P) :
+    ∫⁻ x in P, ν (A ∩ x • B⁻¹) ∂μ = (ν.prod μ) (A ×ˢ B ∩ {p | p.1 * p.2 ∈ P}) := by
+  -- The sets `A ∩ x • B⁻¹` are the slices of the preimage of `A ×ˢ B` under the
+  -- measure-preserving map `(x, y) ↦ (y, y⁻¹ * x)`.
+  have hT := measurePreserving_prod_inv_mul_swap μ ν
+  have hAB := hA.prod hB
+  have hE := hAB.preimage hT.quasiMeasurePreserving
+  have hPu : MeasurableSet (P ×ˢ (univ : Set G)) := hP.prod .univ
+  have hr : (μ.restrict P).prod ν = (μ.prod ν).restrict (P ×ˢ univ) :=
+    Measure.restrict_prod_eq_prod_univ P
+  have hS : MeasurableSet {p : G × G | p.1 * p.2 ∈ P} := measurable_mul hP
+  rw [← hT.measure_preimage (hAB.inter hS.nullMeasurableSet)]
+  trans ((μ.restrict P).prod ν) ((fun z : G × G ↦ (z.2, z.2⁻¹ * z.1)) ⁻¹' A ×ˢ B)
+  · rw [Measure.prod_apply₀ (hr ▸ hE.mono_ac Measure.restrict_le_self.absolutelyContinuous)]
+    exact lintegral_congr fun x ↦ by rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B x]; rfl
+  · rw [hr, Measure.restrict_apply' hPu]
+    congr 1
+    ext p
+    simp
+
+/-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
+null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ x • B⁻¹)` of the sets of
 representations `x = a * b` with `a ∈ A` and `b ∈ B` integrate to `ν A * μ B` against `μ`. This is
 the `ℝ≥0∞`-valued form of `MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and
 needs no finiteness. -/
@@ -269,13 +300,7 @@ representations `x = a + b` with `a ∈ A` and `b ∈ B` integrate to `ν A * μ
 theorem lintegral_measure_inter_smul_inv (hA : NullMeasurableSet A ν)
     (hB : NullMeasurableSet B μ) :
     ∫⁻ x, ν (A ∩ x • B⁻¹) ∂μ = ν A * μ B := by
-  -- The sets `A ∩ x • B⁻¹` are the slices of the preimage of `A ×ˢ B` under the
-  -- measure-preserving map `(x, y) ↦ (y, y⁻¹ * x)`.
-  have hT := measurePreserving_prod_inv_mul_swap μ ν
-  have hAB := hA.prod hB
-  rw [← Measure.prod_prod, ← hT.measure_preimage hAB,
-    Measure.prod_apply₀ (hAB.preimage hT.quasiMeasurePreserving)]
-  exact lintegral_congr fun x ↦ by rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B x]; rfl
+  simpa using setLIntegral_measure_inter_smul_inv hA hB .univ
 
 end InterSmulInv
 
