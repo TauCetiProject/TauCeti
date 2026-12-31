@@ -142,18 +142,6 @@ theorem op (he : OrthogonalIdempotents e) : OrthogonalIdempotents (MulOpposite.o
   idem i := (he.idem i).op
   ortho _ _ hij := congrArg MulOpposite.op (he.ortho hij.symm)
 
-/-- Two families of orthogonal idempotents that annihilate each other on both sides form together a
-family of orthogonal idempotents. -/
-theorem sumElim {κ : Type*} {f : κ → A} (he : OrthogonalIdempotents e)
-    (hf : OrthogonalIdempotents f) (hef : ∀ i j, e i * f j = 0) (hfe : ∀ j i, f j * e i = 0) :
-    OrthogonalIdempotents (Sum.elim e f) where
-  idem := Sum.rec he.idem hf.idem
-  ortho
-    | .inl _, .inl _, h => he.ortho fun h' ↦ h (congrArg _ h')
-    | .inl i, .inr j, _ => hef i j
-    | .inr j, .inl i, _ => hfe j i
-    | .inr _, .inr _, h => hf.ortho fun h' ↦ h (congrArg _ h')
-
 end OrthogonalIdempotents
 
 namespace CompleteOrthogonalIdempotents
