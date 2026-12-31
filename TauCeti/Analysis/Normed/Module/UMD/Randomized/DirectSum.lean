@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.MeasureTheory.Function.LpSeminorm.DirectSum
+import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # Randomized martingale bounds on ℓᵖ direct sums
@@ -51,10 +52,7 @@ theorem randomBound_lp_iff (hp : p ≠ ∞) :
   classical
   constructor
   · intro h i
-    let T : E i →ₗᵢ[ℝ] lp E p :=
-      { toLinearMap := lp.lsingle p i
-        norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) i }
-    exact h.finitelyRepresentable T.finitelyRepresentable
+    exact h.finitelyRepresentable (lp.singleLI ℝ E p i).finitelyRepresentable
   · intro h
     simp_rw [randomBound_iff] at h
     rw [randomBound_iff]

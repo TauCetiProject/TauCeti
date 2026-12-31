@@ -33,6 +33,9 @@ does, the flattening has a single column or a single row, so the flattening rank
 
 ## Main results
 
+* `TauCeti.CoordTensor.flattening_map`, `TauCeti.CoordTensor.flatRank_map`: a map applied to the
+  coordinates is applied to the entries of the flattening, and a homomorphism of fields does not
+  change the flattening rank.
 * `TauCeti.CoordTensor.flattening_apply_restrict`: every coordinate is an entry of the flattening.
 * `TauCeti.CoordTensor.flattening_mul`, `TauCeti.CoordTensor.exists_flattening_mul_eq_submatrix`:
   the flattening of a Kronecker product `s * t` is the Kronecker product of the flattenings, read
@@ -84,6 +87,13 @@ theorem flattening_apply (t : CoordTensor F ι) (S : Finset ι) [DecidablePred (
     t.flattening S x y =
       t.coeff ((Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p))).symm (x, y)) := by
   rw [flattening, Matrix.of_apply]
+
+/-- Applying `f` to the coordinates of `t` applies it to the entries of its flattenings. -/
+@[simp]
+theorem flattening_map {G : Type*} (t : CoordTensor F ι) (f : F → G) (S : Finset ι)
+    [DecidablePred (· ∈ S)] : (t.map f).flattening S = (t.flattening S).map f := by
+  ext x y
+  simp only [flattening_apply, coeff_map, Matrix.map_apply, dim_map]
 
 /-- Every coordinate of `t` is an entry of its flattening: the entry at the two parts of an index
 tuple `x` is the coordinate at `x`. -/
@@ -137,6 +147,12 @@ theorem flatRank_eq_zero_iff [Ring F] [IsDomain F] [StrongRankCondition F]
   -- The flattening has finitely many rows, as `S` is finite, so its rank in `ℕ∞` is finite.
   rw [flatRank_def, Matrix.rank_eq_zero_iff_of_eRank_ne_top
     (Matrix.eRank_ne_top_of_finite_height _), flattening_eq_zero_iff]
+
+/-- A homomorphism of fields applied to the coordinates does not change the flattening rank. -/
+@[simp]
+theorem flatRank_map [Finite ι] {G : Type*} [Field F] [Field G] (t : CoordTensor F ι) (f : F →+* G)
+    (S : Finset ι) [DecidablePred (· ∈ S)] : (t.map f).flatRank S = t.flatRank S := by
+  rw [flatRank_def, flatRank_def, flattening_map, rank_map]
 
 /-- When every party lies in `S`, the flattening of `t` at `S` has a single column, so its rank is
 at most `1`. -/

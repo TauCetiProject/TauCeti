@@ -7,8 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
 import Mathlib.Tactic.NormNum.RealSqrt
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
+import TauCeti.Geometry.Symplectic.Transport
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
@@ -75,6 +80,13 @@ almost Kähler manifold `dω = 0`, and the bound is `‖∂bar_a α‖ ≤ |∇�
 `|∇β| ≤ C` this gives the pointwise bound `|∂bar_a α| ≤ C` that enters the bounds on the
 negative part of the slice measures of the cutoff current.
 
+**The canonical line as a direct summand.** On a manifold `α` is a section of the canonical line,
+a real bundle of rank two with an isometric inclusion `i` into the Clifford module bundle, and no
+unit spinor `u₀` is chosen. If `A` is the derivative of `α` at a point, with values in the fibre `Y`
+of the line, and `∑ₖ c(bₖ) (i (A bₖ) + wₖ) = 0`, then the complex-antilinear part of `A` is bounded
+by `√(∑ₖ ‖wₖ‖²)`
+(`TauCeti.SeibergWitten.norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero`).
+
 ## Main results
 
 * `TauCeti.SeibergWitten.norm_sum_smul_ι_apply_of_cliffordProjection_apply_eq_self`:
@@ -86,6 +98,8 @@ negative part of the slice measures of the cutoff current.
 * `TauCeti.SeibergWitten.norm_le_norm_mul_sqrt_div_four_add_sqrt_of_sum_ι_apply_eq_zero` and
   `TauCeti.SeibergWitten.norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero`: the pointwise bound on
   `∂bar_a α` from the projected Dirac equation.
+* `TauCeti.SeibergWitten.norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero`: the same
+  bound for the derivative of a section of the canonical line.
 
 ## References
 
@@ -192,6 +206,84 @@ theorem sum_smul_ι_apply_eq_ι_apply_of_inner_eq_re {ψ : positiveHalfSpinors o
     (ι_apply_apply_of_cliffordProjection_apply_eq_self hQ hJ hψ) L hv
 
 end Orthogonal
+
+/-! ### The bound on `∂bar α` for a section of the canonical line -/
+
+section Summand
+
+variable {X Y T : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [NormedAddCommGroup T] [InnerProductSpace ℝ T]
+  {J : X →L[ℝ] X} {i : Y →L[ℝ] X} {q : X →L[ℝ] Y} {κ : X ≃ₗᵢ[ℝ] W} {Ω : ⋀[ℝ]^2 V}
+
+/-- **The Dirac equation bounds `∂bar α` on the canonical line.** Let `τ` be an isometry of the
+tangent space `T` with `V` which reads the Clifford multiplication `c`, and let `Ω` represent the
+Kähler form of the orthogonal complex structure `j` of `T`. If `A : T → Y` satisfies
+`∑ₖ c(bₖ) (i (A bₖ) + wₖ) = 0` in an orthonormal basis `b`, then the antilinear part `D` of `A`
+satisfies `‖D‖ ≤ √(∑ₖ ‖wₖ‖²)`. -/
+theorem norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero
+    (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (hqi : ∀ a, q (i a) = a)
+    (hadj : ∀ a b, ⟪i a, b⟫_ℝ = ⟪a, q b⟫_ℝ) (hiκ : ∀ a, κ (i a) ∈ positiveHalfSpinors o ρ)
+    (hPκ : ∀ (s : X) (ψ : positiveHalfSpinors o ρ), κ s = ψ →
+      κ (i (q s)) = cliffordProjection o ρ Ω ψ)
+    (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (hY : finrank ℝ Y = 2) (τ : T ≃ₗᵢ[ℝ] V)
+    {c : T →L[ℝ] X →L[ℝ] X} (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s))
+    (j : AlmostComplexStructure T) (hj : ∀ v w, ⟪j v, j w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (hΩj : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = ⟪j u, w⟫_ℝ)
+    {k : Type*} [Fintype k] (b : OrthonormalBasis k ℝ T) {A D : T →L[ℝ] Y}
+    (hD : ∀ v, D v = (2⁻¹ : ℝ) • (A v + q (J (i (A (j v)))))) {w : k → X}
+    (hdirac : ∑ l, c (b l) (i (A (b l)) + w l) = 0) : ‖D‖ ≤ √(∑ l, ‖w l‖ ^ 2) := by
+  have : Nontrivial Y := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨u, hu⟩ := exists_norm_eq Y zero_le_one
+  set JY : Y →L[ℝ] Y := q.comp (J.comp i)
+  have hJY (a : Y) : JY a = q (J (i a)) := by simp only [JY, ContinuousLinearMap.comp_apply]
+  have hs (a b : Y) : ⟪JY a, b⟫_ℝ = -⟪a, JY b⟫_ℝ := by
+    simpa only [hJY] using ContinuousLinearMap.inner_apply_apply_apply_eq_neg_of_adjoint
+      (inner_apply_eq_neg_inner_apply_of_isometry κ.toLinearIsometry hκJ) hadj a b
+  have hsq (a : Y) : JY (JY a) = -a := by
+    simpa only [hJY] using canonicalLine_apply_apply_eq_neg hκJ hqi hiκ hPκ a
+  -- The coordinate of the line in the frame `u`, `i u` identifies it with the eigenline.
+  have hκi (a : Y) : κ (i a) = frameCoord JY u a • κ (i u) := by
+    have h := (orthonormal_self_apply_of_skew_of_sq_neg_id hs hsq hu).eq_inner_smul_add_inner_smul
+      hY a
+    conv_lhs => rw [h, map_add, map_add, map_smul, map_smul, map_smul, map_smul, hJY,
+      canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ, hκJ]
+    rw [frameCoord_def, hJY, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+  -- Carried to `V` along `τ`, `j` is an orthogonal complex structure with Kähler two-vector `Ω`.
+  set J₀ := j.transport τ.toLinearEquiv
+  have hτ : IsComplexLinearMap j J₀ τ.toLinearMap := j.isComplexLinearMap_transport _
+  have hJ₀τ (v : T) : J₀ (τ v) = τ (j v) := by simp [J₀]
+  have hJ₀ := AlmostComplexStructure.inner_apply_apply_of_isComplexLinearMap hj hτ
+  have hΩ : Ω = J₀.kahlerForm :=
+    AlmostComplexStructure.eq_kahlerForm_of_isComplexLinearMap hj hτ hΩj
+  let e : V →L[ℝ] T := τ.symm.toContinuousLinearEquiv
+  have he (v : T) : e (τ v) = v := τ.symm_apply_apply v
+  -- The frame bound on `V`, for the eigenspinor `κ (i u)` and the coordinates of `A` and `D`.
+  have h := norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ₀ (b.map τ) hρ
+    (ψ := ⟨κ (i u), hiκ u⟩) (D := (frameCoordCLM JY u).comp (D.comp e)) (w := fun l ↦ κ (w l))
+    (hΩ ▸ cliffordProjection_canonicalLine_apply_eq_self hqi hiκ hPκ u)
+    ((frameCoordCLM JY u).comp (A.comp e))
+    (fun v ↦ by
+      obtain ⟨v, rfl⟩ := τ.surjective v
+      simp only [ContinuousLinearMap.comp_apply, hJ₀τ, he, frameCoordCLM_apply, hD, ← hJY,
+        frameCoord_smul_right, frameCoord_add_right, frameCoord_apply_right hs hsq]
+      push_cast
+      ring)
+    (by
+      have h := congrArg κ hdirac
+      simp only [map_sum, map_zero, hκc, map_add κ, hκi (A _)] at h
+      simpa only [OrthonormalBasis.map_apply, ContinuousLinearMap.comp_apply, he,
+        frameCoordCLM_apply] using h)
+  have hn : ‖(⟨κ (i u), hiκ u⟩ : positiveHalfSpinors o ρ)‖ = 1 := by
+    exact (Submodule.norm_coe _).symm.trans
+      ((κ.norm_map _).trans ((ContinuousLinearMap.norm_apply_eq_of_adjoint hqi hadj u).trans hu))
+  simp only [hn, mul_one, κ.norm_map] at h
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v ↦ ?_
+  have hv := ((frameCoordCLM JY u).comp (D.comp e)).le_of_opNorm_le h (τ v)
+  simpa only [ContinuousLinearMap.comp_apply, he, frameCoordCLM_apply,
+    norm_frameCoord hs hsq hY, hu, one_mul, τ.norm_map] using hv
+
+end Summand
 
 /-! ### The bound on `∂bar_a α` in a unitary frame -/
 

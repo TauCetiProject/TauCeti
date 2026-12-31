@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -39,6 +39,8 @@ a localization of `R` away from `f`.
   `ker (B → A)` is killed by a power of `b`.
 * `IsLocalization.Away.quotient`: `S ⧸ I S` is a localization of `R ⧸ I` away from the image of
   `f` whenever `S` is a localization of `R` away from `f`.
+* `Ideal.algebraMap_quotient_away_mk_eq_zero_iff`: the class of `r` vanishes after inverting
+  the class of `f` if and only if some power of `f` takes `r` into the ideal.
 * `IsLocalization.Away.quotientAlgHomEquiv`: algebra maps out of a localization of `A ⧸ I` away from
   the image of `f` are the algebra maps out of `A` that kill `I` and invert `f`.
 * `TauCeti.exists_isPrime_comap_eq_of_surjective_comp`: if `π ∘ φ : R →+* Q` is surjective with
@@ -71,6 +73,17 @@ instance IsLocalization.Away.quotient {R S : Type*} [CommRing R] [CommRing S] [A
   have := (inferInstance : IsLocalization
     (Algebra.algebraMapSubmonoid (R ⧸ I) (Submonoid.powers f)) (S ⧸ I.map (algebraMap R S)))
   rwa [Algebra.algebraMapSubmonoid, Submonoid.map_powers] at this
+
+/-- A class vanishes on a principal open exactly when some power of the defining
+element takes its representative into the ideal. -/
+theorem Ideal.algebraMap_quotient_away_mk_eq_zero_iff {R : Type*} [CommRing R]
+    (I : Ideal R) (x r : R)
+    {S : Type*} [CommSemiring S] [Algebra (R ⧸ I) S] [IsLocalization.Away (Quotient.mk I x) S] :
+    algebraMap (R ⧸ I) S (Quotient.mk I r) = 0 ↔
+      ∃ n : ℕ, x ^ n * r ∈ I := by
+  rw [IsLocalization.map_eq_zero_iff (.powers (Quotient.mk I x))]
+  simp only [Subtype.exists, Submonoid.mem_powers_iff, exists_prop, exists_exists_eq_and,
+    ← map_pow, ← map_mul, Quotient.eq_zero_iff_mem]
 
 section Points
 

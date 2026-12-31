@@ -49,7 +49,8 @@ is multiplication of `𝓕g` by
 so its `L²` norm is at least `‖A · 𝓕g‖_{L²}`: pair it with the function whose Fourier transform is
 `A · 𝓕g` and use Plancherel and Fubini. Near the ray through `v`, in the paraboloid
 `‖ξ - ⟪v, ξ⟫ v‖² ≤ ⟪v, ξ⟫ / 8`, the frequency `‖ξ‖` exceeds `⟪v, ξ⟫` by at most `1 / 16`, so one
-exponential in the sine stays in phase with the transport and `|A(ξ)| ≥ 1 / (8π ‖ξ‖)`. The slab
+exponential in the sine stays in phase with the transport. Where also `⟪v, ξ⟫ ≥ 4`, the other one
+averages out and `|A(ξ)| ≥ 1 / (8π ‖ξ‖)`. The slab
 `l ≤ ⟪v, ξ⟫ ≤ 2l` of the paraboloid is the image of the slab at `l = 1` under the dilation
 `ξ ↦ l ⟪v, ξ⟫ v + √l (ξ - ⟪v, ξ⟫ v)`, so it has volume of order `l ^ ((n + 1) / 2) ≥ l²`, and each
 of the disjoint slabs at `l = 4, 4², 4³, …` contributes a fixed amount to `∫ |A|²`, which is
@@ -206,8 +207,8 @@ private theorem measurableSet_paraboloidSlab [MeasurableSpace E] [OpensMeasurabl
     (IsClosed.inter (isClosed_le hτ continuous_const)
       (isClosed_le hη (hτ.div_const 8)))).measurableSet
 
-/-- The anisotropic dilation `ξ ↦ t ⟪v, ξ⟫ v + √t (ξ - ⟪v, ξ⟫ v)`, which maps the paraboloid
-`‖ξ - ⟪v, ξ⟫ v‖² ≤ ⟪v, ξ⟫ / 8` to itself. -/
+/-- The anisotropic dilation `ξ ↦ t ⟪v, ξ⟫ v + √t (ξ - ⟪v, ξ⟫ v)`, which for `t > 0` and a unit
+vector `v` maps the paraboloid `‖ξ - ⟪v, ξ⟫ v‖² ≤ ⟪v, ξ⟫ / 8` to itself. -/
 private def paraboloidDilation (v : E) (t : ℝ) : E →L[ℝ] E :=
   √t • (ℝ ∙ v).normalDilation √t
 
@@ -248,8 +249,8 @@ section Volume
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The slab `l ≤ ⟪v, ξ⟫ ≤ 2l` of the paraboloid has volume `l ^ ((n + 1) / 2)` times that of the
-slab `1 ≤ ⟪v, ξ⟫ ≤ 2`. -/
+/-- For a unit vector `v` and `l > 0`, the slab `l ≤ ⟪v, ξ⟫ ≤ 2l` of the paraboloid has volume
+`l ^ ((n + 1) / 2)` times that of the slab `1 ≤ ⟪v, ξ⟫ ≤ 2`. -/
 private theorem volume_paraboloidSlab {v : E} (hv : ‖v‖ = 1) {l : ℝ} (hl : 0 < l) :
     volume (paraboloidSlab v l) =
       ENNReal.ofReal (√l ^ (finrank ℝ E + 1)) * volume (paraboloidSlab v 1) := by

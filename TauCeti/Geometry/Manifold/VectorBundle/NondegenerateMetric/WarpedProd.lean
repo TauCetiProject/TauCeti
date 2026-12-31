@@ -44,6 +44,8 @@ warping function `1` it is `Bundle.ContMDiffRiemannianMetric.prodTangentSpace`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_prodTangentSpace`: in finite dimensions
   the signatures of the factors add.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.prodTangentSpace_ofRiemannianBundle`: for
+  Riemannian bundle instances, the orthogonal product is the metric of the Riemannian product.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_warpedProdTangentSpace` and
   `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_prodTangentSpace`: for Riemannian
   metrics these are the Riemannian warped and orthogonal products.
@@ -178,6 +180,21 @@ signatures of the factors at `x` and at `y`. -/
 theorem signature_prodTangentSpace [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] (p : M × N) :
     (g₁.prodTangentSpace g₂).signature p = g₁.signature p.1 + g₂.signature p.2 :=
   signature_warpedProdTangentSpace g₁ contMDiff_const (fun _ ↦ one_ne_zero) g₂ p
+
+open scoped TauCeti in
+/-- For Riemannian bundle instances, the orthogonal product of the metrics of `M` and `N`, viewed as
+nondegenerate metrics, is the metric of the Riemannian product `M × N`. -/
+@[simp]
+theorem prodTangentSpace_ofRiemannianBundle
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)] :
+    (ofRiemannianBundle I M).prodTangentSpace (ofRiemannianBundle J N) =
+      ofRiemannianBundle (I.prod J) (M × N) :=
+  ext fun p v w ↦ by
+    rw [prodTangentSpace_apply, ofRiemannianBundle_apply, ofRiemannianBundle_apply,
+      ofRiemannianBundle_apply, inner_tangentSpace_prod]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 

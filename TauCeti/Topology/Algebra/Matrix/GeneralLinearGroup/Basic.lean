@@ -70,6 +70,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   or inducing, when `f` is.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
+* `RingHom.discreteTopology_range_generalLinearGroup_map`: the image of `GL n R` in `GL n S` is
+  discrete when the range of `f` is.
 * `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
   ideal is open in `GL n R`.
 * `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
@@ -135,6 +137,22 @@ theorem Topology.IsInducing.units_map_mapMatrix {n R S : Type*} [Fintype n] [Dec
   refine IsInducing.units_map ?_
   rw [hcoe]
   exact hf.matrix_map
+
+/-- If the range of `f` is discrete in `S`, then the image of `GL n R` in `GL n S` is discrete. -/
+theorem RingHom.discreteTopology_range_generalLinearGroup_map {n R S : Type*} [Fintype n]
+    [DecidableEq n] [CommRing R] [CommRing S] [TopologicalSpace S] (f : R →+* S)
+    (hf : DiscreteTopology (Set.range f)) :
+    DiscreteTopology (Matrix.GeneralLinearGroup.map (n := n) f).range := by
+  have hmem (γ : (Matrix.GeneralLinearGroup.map (n := n) f).range) (i j : n) :
+      (γ : GL n S) i j ∈ Set.range f := by
+    obtain ⟨_, γ, rfl⟩ := γ
+    exact ⟨γ i j, (Matrix.GeneralLinearGroup.map_apply f i j γ).symm⟩
+  refine .of_continuous_injective
+    (f := fun γ i j ↦ (⟨_, hmem γ i j⟩ : Set.range f)) ?_ fun γ δ h ↦ ?_
+  · exact continuous_pi fun i ↦ continuous_pi fun j ↦
+      ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem i j).subtype_mk _
+  · exact Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j ↦
+      congrArg Subtype.val (congrFun (congrFun h i) j))
 
 /-- **Change of scalars along an open embedding is an open embedding** `GL n R → GL n S`, for a
 ring homomorphism `f : R →+* S` that is an open embedding. It is an embedding as `f` is one, and its

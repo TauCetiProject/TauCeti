@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Curvature identities for pure-trace Hessians
@@ -40,20 +39,10 @@ theorem secondCovariantDerivative_mgradient_of_hessian_eq_mul_inner {f a : M →
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) {x : M} (ha : MDiffAt a x)
     (h : ∀ x (u v : TangentSpace I x), hessian I f x u v = a x * inner ℝ u v)
     (u v : TangentSpace I x) :
-    ∇.secondCovariantDerivative ∇ (mgradient I f) x u v = mvfderiv I a x u • v := by
-  obtain ⟨V, hV, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  have hG : CMDiff ∞ (T% (mgradient I f)) :=
-    contMDiff_mgradient (n := ∞) (by simpa using hf)
-  have heq : (fun y ↦ ∇ (mgradient I f) y (V y)) = a • V := by
-    funext y
-    exact leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (h y) (V y)
-  rw [∇.secondCovariantDerivative_apply ∇ hG x hV, heq,
-    ∇.isCovariantDerivativeOnUniv.leibniz (hV.mdifferentiableAt (by simp))
-      ha,
-    leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (h x)]
-  simp
+    ∇.secondCovariantDerivative ∇ (mgradient I f) x u v = mvfderiv I a x u • v :=
+  ∇.secondCovariantDerivative_apply_of_cov_eq_smul
+    (contMDiff_mgradient (n := ∞) (by simpa using hf))
+    (fun y ↦ leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (h y)) ha u v
 
 /-- The Ricci identity for a pure-trace Hessian: `R(u,v) grad f = da(u) v - da(v) u`. -/
 theorem curvatureTensor_mgradient_of_hessian_eq_mul_inner {f a : M → ℝ}
@@ -61,16 +50,11 @@ theorem curvatureTensor_mgradient_of_hessian_eq_mul_inner {f a : M → ℝ}
     (h : ∀ x (u v : TangentSpace I x), hessian I f x u v = a x * inner ℝ u v)
     (u v : TangentSpace I x) :
     ∇.curvatureTensor x u v (mgradient I f x) =
-      mvfderiv I a x u • v - mvfderiv I a x v • u := by
-  have ht : ∇.IsTorsionFree := (isTorsionFree_iff_torsion_eq_zero ∇).2
-    (torsion_leviCivitaConnection_eq_zero I)
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := by
-    simpa using (inferInstance : IsManifold I ∞ M)
-  have hG : CMDiff ∞ (T% (mgradient I f)) :=
-    contMDiff_mgradient (n := ∞) (by simpa using hf)
-  rw [← ∇.secondCovariantDerivative_sub_swap_of_isTorsionFree ∇ ht hG x u v,
-    secondCovariantDerivative_mgradient_of_hessian_eq_mul_inner hf ha h,
-    secondCovariantDerivative_mgradient_of_hessian_eq_mul_inner hf ha h]
+      mvfderiv I a x u • v - mvfderiv I a x v • u :=
+  ∇.curvatureTensor_apply_of_cov_eq_smul
+    ((isTorsionFree_iff_torsion_eq_zero ∇).2 (torsion_leviCivitaConnection_eq_zero I))
+    (contMDiff_mgradient (n := ∞) (by simpa using hf))
+    (fun y ↦ leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (h y)) ha u v
 
 /-- Tracing the pure-trace Hessian identity gives `Ric(v, grad f) = (1 - n) da(v)`. -/
 theorem ricciTensor_mgradient_of_hessian_eq_mul_inner {f a : M → ℝ}
