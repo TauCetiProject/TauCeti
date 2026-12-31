@@ -16,7 +16,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 The first coordinate derivative varies continuously with the map and the chart point in the
 weak Whitney topology. The derivative is taken within the extended chart target, including
 boundary and corner points. This is the operator-valued form of joint chart-jet evaluation,
-used when inverting the differential of a diffeomorphism. The proof specializes
+used when inverting the differential of a diffeomorphism. Consequently a condition on the map and
+the point which holds exactly when the derivative in preferred charts lies in a fixed open set of
+operators, such as nonvanishing or injectivity of the differential, is open
+(`TauCeti.isOpen_setOf_of_forall_fderivWithin_mem_iff`). The proof of joint continuity specializes
 `ContMDiffMap.tendsto_iteratedFDerivWithin_extChartAt` to order one and uses Mathlib's
 `continuousMultilinearCurryFin1` to obtain a continuous linear operator.
 
@@ -83,6 +86,41 @@ theorem tendsto_fderivWithin_extChartAt {f₀ : C^n⟮I, M; J, N⟯} {x : M} {y 
   filter_upwards [prod_mem_prod (Filter.univ_mem : Set.univ ∈ 𝓝 f₀)
     self_mem_nhdsWithin] with p hp
   exact continuousMultilinearCurryFin1_iteratedFDerivWithin_extChartAt_target _ hp.2
+
+/-- **Open conditions on the differential are open in the weak Whitney topology.** Let `U` be an
+open set of operators and `P` a condition on a `C^n` map `g`, `1 ≤ n`, and a point `y`. If `P`
+holds exactly when the derivative of `g` at `y` in preferred charts lies in `U`, for all preferred
+charts around `y` and `g y`, then `P` is an open condition on the pair `(g, y)`. -/
+theorem isOpen_setOf_of_forall_fderivWithin_mem_iff (hn : 1 ≤ n) {U : Set (E →L[𝕜] F)}
+    (hU : IsOpen U) {P : C^n⟮I, M; J, N⟯ → M → Prop}
+    (hP : ∀ (g : C^n⟮I, M; J, N⟯) {x y : M} {z : N}, y ∈ (extChartAt I x).source →
+      g y ∈ (extChartAt J z).source →
+      (fderivWithin 𝕜 (extChartAt J z ∘ g ∘ (extChartAt I x).symm) (range I)
+        (extChartAt I x y) ∈ U ↔ P g y)) :
+    IsOpen {p : C^n⟮I, M; J, N⟯ × M | P p.1 p.2} := by
+  refine isOpen_iff_mem_nhds.mpr fun ⟨f, x⟩ h ↦ ?_
+  -- Use the same two charts for all nearby maps and points.
+  have hφ : Tendsto (extChartAt I x) (𝓝 x) (𝓝[(extChartAt I x).target] (extChartAt I x x)) := by
+    rw [Tendsto, map_extChartAt_nhds, nhdsWithin_extChartAt_target_eq]
+  have hψ : f ((extChartAt I x).symm (extChartAt I x x)) ∈ (extChartAt J (f x)).source := by
+    rw [extChartAt_to_inv]
+    exact mem_extChartAt_source _
+  have hd := tendsto_fderivWithin_extChartAt (f₀ := f) hn (mem_extChartAt_target x) hψ
+  have hiff (g : C^n⟮I, M; J, N⟯) {y : M} (hy : y ∈ (extChartAt I x).source)
+      (hgy : g y ∈ (extChartAt J (f x)).source) :
+      fderivWithin 𝕜 (extChartAt J (f x) ∘ g ∘ (extChartAt I x).symm)
+        (extChartAt I x).target (extChartAt I x y) ∈ U ↔ P g y := by
+    rw [fderivWithin_congr_set (extChartAt_target_eventuallyEqSet' hy)]
+    exact hP g hy hgy
+  have hmem := hd.eventually (hU.mem_nhds
+    ((hiff f (mem_extChartAt_source x) (mem_extChartAt_source (f x))).mpr h))
+  have heval : Continuous (fun p : C^n⟮I, M; J, N⟯ × M ↦ p.1 p.2) :=
+    ContMDiffMap.continuous_eval_manifoldWeakWhitney
+  have ht := (continuousAt_fst (p := (f, x))).tendsto.prodMk (hφ.comp continuousAt_snd.tendsto)
+  filter_upwards [ht.eventually hmem,
+    continuousAt_snd (extChartAt_source_mem_nhds (I := I) x),
+    heval.continuousAt (extChartAt_source_mem_nhds (I := J) (f x))] with ⟨g, y⟩ hg hy hgy
+  exact (hiff g hy hgy).mp hg
 
 omit [LocallyCompactSpace E] in
 /-- On a compact subset of a source chart target which `f₀` maps into a target chart, the

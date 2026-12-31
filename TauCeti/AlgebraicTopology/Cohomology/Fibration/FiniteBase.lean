@@ -28,11 +28,21 @@ consecutive stages of the filtration of `E` by the preimages of the skeleta, who
 The inequality can be strict: for the Hopf fibration `S³ → S²`, whose base has one cell in each of
 the dimensions `0` and `2`, the right-hand side is `1` for `m = 0, 1, 2, 3`.
 
+If the base has a single zero-cell and the bound is attained in degree `m`, then restriction
+`Hᵐ(E) ⟶ Hᵐ(F)` to the fibre over it is surjective
+(`TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_sum_le_finrank`): the image of `Hᵐ(E)` in the
+cohomology of a stage of the filtration gains at most the dimension of the cohomology of the pair
+at each step, so the image in the first stage, which is the fibre, must have full dimension. In
+the language of the spectral sequence, every differential into or out of total degree `m` is zero,
+so the edge homomorphism is surjective.
+
 ## Main results
 
 * `TauCeti.TopCat.finite_singularCohomology_of_mem_serreFibrations`: finiteness of the cohomology of
   the total space.
 * `TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`: the bound.
+* `TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_sum_le_finrank`: when the bound is attained,
+  every class of the fibre extends.
 
 ## References
 
@@ -170,5 +180,111 @@ theorem finrank_singularCohomology_le_sum_of_mem_serreFibrations {m : ℕ}
       ∑ x ∈ Finset.antidiagonal m, ∑ᶠ j : cell (univ : Set B) x.1, finrank k
         ((p.fiber (map x.1 j 0)).singularCohomology (ModuleCat.of R R) k M x.2) :=
   (finite_and_finrank_singularCohomology hp R k M hfin).2
+
+/-! ### The equality case -/
+
+/-- The inclusion of the stage `p⁻¹(skeletonLT univ N)` of the skeletal filtration in the total
+space. -/
+private def stageι (p : E ⟶ B) (N : ℕ) :
+    _root_.TopCat.of (p ⁻¹' (skeletonLT (univ : Set B) (N : ℕ∞) : Set B) : Set E) ⟶ E :=
+  _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+
+omit [RelCWComplex.Finite (univ : Set B)] in
+/-- The inclusion of the stage `p⁻¹(skeletonLT univ (N + 1))` is the map of the pair of consecutive
+stages followed by the inclusion of the next stage: both are the inclusion of a subspace of `E`. -/
+private theorem preimageSkeletonPair_map_comp_stageι (N : ℕ) :
+    (preimageSkeletonPair p (univ : Set B) (N + 1)).map ≫ stageι p (N + 1 + 1) =
+      stageι p (N + 1) :=
+  _root_.TopCat.ext fun _ ↦ rfl
+
+include hp in
+/-- The classes of `E` restrict to a space of classes on each stage whose dimension grows by at most
+the cohomology of the pair of consecutive stages. -/
+private theorem finrank_range_stageι_le {m : ℕ}
+    (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
+      ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) (N : ℕ) :
+    finrank k (LinearMap.range (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R)
+        (k := k) (M := M) (stageι p (N + 1)) m).hom) ≤
+      finrank k (LinearMap.range (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R)
+        (k := k) (M := M) (stageι p 1) m).hom) +
+      ∑ n ∈ Finset.range N, if n + 1 ≤ m then ∑ᶠ j : cell (univ : Set B) (n + 1), finrank k
+        ((p.fiber (map (n + 1) j 0)).singularCohomology (ModuleCat.of R R) k M (m - (n + 1)))
+        else 0 := by
+  induction N with
+  | zero => simp
+  | succ n ih =>
+    have : _root_.Finite (cell (univ : Set B) (n + 1)) :=
+      RelCWComplex.FiniteType.finite_cell (D := ∅) (n + 1)
+    obtain ⟨hpair, hpair'⟩ := finite_and_finrank_preimageSkeletonPair hp R k M
+      (C := (univ : Set B)) (n + 1) m fun hnm ↦ hfin (n + 1) (m - (n + 1)) (by omega)
+    have := finite_singularCohomology_of_mem_serreFibrations hp R k M hfin
+    have hS := (preimageSkeletonPair p (univ : Set B) (n + 1)).singularCohomology_exact_space
+      (ModuleCat.of R R) k M m
+    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS
+    -- Restriction to stage `n + 1` is restriction to stage `n + 2` and then to stage `n + 1`.
+    have hfac : (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+        (stageι p (n + 1)) m).hom = (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R)
+          (k := k) (M := M) (preimageSkeletonPair p (univ : Set B) (n + 1)).map m).hom ∘ₗ
+        (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+          (stageι p (n + 1 + 1)) m).hom := by
+      rw [← ModuleCat.hom_comp, ← _root_.TopCat.singularCohomologyMap_comp,
+        preimageSkeletonPair_map_comp_stageι]
+    rw [Finset.sum_range_succ, ← add_assoc, ← hpair']
+    refine (hS.finrank_range_le _).trans (Nat.add_le_add_right ?_ _)
+    exact (congrArg (fun f ↦ finrank k (LinearMap.range f)) hfac).symm.trans_le ih
+
+include hp in
+/-- **The equality case of the bound on the cohomology of a fibration.** Let `p : E ⟶ B` be a Serre
+fibration over a finite CW complex with a single zero-cell `j`, satisfying the hypotheses of
+`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations` in degree `m`. If
+`dim Hᵐ(E)` attains the upper bound of that theorem, then restriction `Hᵐ(E) ⟶ Hᵐ(p⁻¹(b))` to the
+fibre over the point `b = χⱼ(0)` of the zero-cell is surjective. -/
+theorem epi_singularCohomologyMap_fiberι_of_sum_le_finrank {m : ℕ}
+    [Subsingleton (cell (univ : Set B) 0)]
+    (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
+      ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q))
+    (h : ∑ x ∈ Finset.antidiagonal m, ∑ᶠ j : cell (univ : Set B) x.1, finrank k
+        ((p.fiber (map x.1 j 0)).singularCohomology (ModuleCat.of R R) k M x.2) ≤
+      finrank k (E.singularCohomology (ModuleCat.of R R) k M m))
+    (j : cell (univ : Set B) 0) :
+    Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+      (p.fiberι (map 0 j 0)) m) := by
+  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
+  have hE : p ⁻¹' (skeletonLT (univ : Set B) ((max N m + 1 : ℕ) : ℕ∞) : Set B) = univ := by
+    rw [hN _ (by omega), preimage_univ]
+  have := hfin 0 m (zero_add m) j
+  have hlast : (p.preimageIsoOfEqUniv hE).hom = stageι p (max N m + 1) :=
+    _root_.TopCat.ext fun x ↦ TopCat.Hom.preimageIsoOfEqUniv_hom_apply _ _ x
+  have : IsIso (stageι p (max N m + 1)) := hlast ▸ inferInstance
+  -- The first stage is the fibre, so it suffices to show that restriction to it is surjective.
+  let i := fiberIsoPreimageSkeletonLTOne p j
+  have hfirst : p.fiberι (map 0 j 0) = i.hom ≫ stageι p 1 :=
+    _root_.TopCat.ext fun x ↦ (TopCat.Hom.fiberι_apply _ _ x).trans
+      (coe_fiberIsoPreimageSkeletonLTOne_hom_apply p j x).symm
+  let e := (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+    i.hom m)).toLinearEquiv
+  have := Module.Finite.equiv e.symm
+  suffices Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+      (stageι p 1) m) by
+    rw [hfirst, _root_.TopCat.singularCohomologyMap_comp]
+    infer_instance
+  -- Restriction to the last stage is bijective, so the range of restriction to the first stage has
+  -- at least the dimension of the cohomology of the fibre.
+  have hle := finrank_range_stageι_le hp R k M hfin (max N m)
+  rw [LinearMap.range_eq_top.2 ((ModuleCat.epi_iff_surjective _).1 inferInstance), finrank_top,
+    ← (asIso (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
+      (stageι p (max N m + 1)) m)).toLinearEquiv.finrank_eq, ← Finset.sum_filter] at hle
+  have hfilter : (Finset.range (max N m)).filter (· + 1 ≤ m) = Finset.range m := by
+    ext n
+    simp only [Finset.mem_filter, Finset.mem_range]
+    omega
+  rw [hfilter] at hle
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun n q ↦ ∑ᶠ j : cell (univ : Set B) n,
+    finrank k ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)),
+    Finset.sum_range_succ', finsum_eq_single _ j fun l hl ↦ (hl (Subsingleton.elim l j)).elim] at h
+  rw [Nat.sub_zero, ← e.finrank_eq] at h
+  have hge := Nat.le_of_add_le_add_right ((Nat.add_comm _ _).trans_le (h.trans hle))
+  exact (ModuleCat.epi_iff_surjective _).2 <| LinearMap.range_eq_top.1 <|
+    Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) hge)
 
 end TauCeti.TopCat

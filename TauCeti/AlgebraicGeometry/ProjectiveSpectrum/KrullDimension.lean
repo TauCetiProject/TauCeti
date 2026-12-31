@@ -34,14 +34,15 @@ their dimension.
 * `AlgebraicGeometry.Proj.le_iff_asHomogeneousIdeal_ge` and
   `AlgebraicGeometry.Proj.lt_iff_asHomogeneousIdeal_gt`: the specialization order on `Proj A`
   reverses the inclusion of homogeneous primes.
-* `AlgebraicGeometry.Proj.coheight_add_one_le_ringKrullDim`: the codimension of a point of
-  `Proj A` is less than `dim A`.
+* `AlgebraicGeometry.Proj.coheight_add_one_le_ringKrullDim`: the codimension `c` of a point of
+  `Proj A` satisfies `c + 1 ≤ dim A`. If `dim A` is finite, this is `c < dim A`; if `dim A = ∞`,
+  then `c` can be `∞` too.
 * `AlgebraicGeometry.Proj.topologicalKrullDim_add_one_le_ringKrullDim`:
   `topologicalKrullDim (Proj 𝒜) + 1 ≤ ringKrullDim A`.
 
 ## References
 
-* Stacks Project, Tag 00JS (Krull dimension) and Tag 00JM (`Proj` of a graded ring).
+* Stacks Project, Tag 00KE (Krull dimension) and Tag 00JM (`Proj` of a graded ring).
 -/
 
 public section
@@ -93,9 +94,9 @@ theorem lt_iff_asHomogeneousIdeal_gt {x y : Proj 𝒜} :
   rw [lt_iff_le_not_ge, lt_iff_le_not_ge, le_iff_asHomogeneousIdeal_ge,
     le_iff_asHomogeneousIdeal_ge]
 
-/-- The codimension of a point of `Proj A`, for the specialization order, is less than the Krull
-dimension of `A`: a chain of generizations of the point is a chain of primes of `A`, which a
-maximal ideal containing the irrelevant ideal extends by one step. -/
+/-- The codimension of a point of `Proj A`, for the specialization order, plus one is at most the
+Krull dimension of `A`: a chain of generizations of the point is a chain of primes of `A`, which a
+maximal ideal containing the irrelevant ideal extends by one step. Both sides can be infinite. -/
 theorem coheight_add_one_le_ringKrullDim (x : Proj 𝒜) :
     (coheight x : WithBot ℕ∞) + 1 ≤ ringKrullDim A := by
   let f : Proj 𝒜 → (PrimeSpectrum A)ᵒᵈ := fun y ↦

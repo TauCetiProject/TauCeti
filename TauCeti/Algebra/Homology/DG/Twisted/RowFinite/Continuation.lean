@@ -18,7 +18,11 @@ import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 A continuation cocycle between row-finite twisting cocycles specifies a finite row for each
 source generator. Its equation says that the differential of this row is the image of the
 source differential row. The DG Leibniz rule extends this generator equation to a chain map
-on the entire free left module. No finiteness assumption on either generator set is needed.
+on the entire free left module. No finiteness assumption on either generator set is needed. In
+the same way the rows pull solutions of the cocycle equation in a DG left module back along the
+cocycle (`TauCeti.RowFiniteContinuationCocycle.linearCombination_linearCombination_ν`).
+A composite of chain maps of degree zero from one free module to another through a DG left module
+gives a continuation cocycle (`TauCeti.RowFiniteContinuationCocycle.ofLinearMap`).
 
 Composition substitutes finite rows into finite rows, so it again has finite rows. A map of
 generators preserving the indices and the rows gives the continuation cocycle sending each
@@ -51,7 +55,7 @@ open DirectSum MulOpposite
 
 namespace TauCeti
 
-universe uR uA uM uP uQ uS uT
+universe uR uA uM uN uP uQ uS uT
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A}
@@ -125,6 +129,35 @@ theorem ofTotalGrading_ν (g : P → Q →₀ A)
     (ofTotalGrading g hg hgd).ν = g :=
   (rfl)
 
+section OfLinearMap
+
+variable {N : Type uN} [AddCommGroup N] [Module R N] [Module A N] {𝒩 : ℤ → Submodule R N}
+  {dN : N →ₗ[R] N}
+
+/-- **The continuation cocycle of a composite `K_{mP} → N → K_{mQ}`.** The first map is the
+`A`-linear extension of `ε : P → N` and the second is an `A`-linear map `s`, and both are chain maps
+of degree zero. The rows of the cocycle are `s (ε x)`. -/
+def ofLinearMap (s : N →ₗ[A] Q →₀ A)
+    (hs : LinearMap.IsHomogeneous s 𝒩 (rowFiniteTotalGrading 𝒜 indQ) 0)
+    (hsd : ∀ y, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (s y) = s (dN y))
+    (ε : P → N) (hε : ∀ x, ε x ∈ 𝒩 (-indP x))
+    (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x)) :
+    RowFiniteContinuationCocycle mP mQ :=
+  .ofTotalGrading (s ∘ ε)
+    (fun x ↦ by simpa only [add_zero, Function.comp_apply] using hs.map_mem (hε x)) fun x ↦ by
+      rw [Function.comp_apply, hsd, ← hεd, Finsupp.apply_linearCombination]
+
+@[simp]
+theorem ofLinearMap_ν (s : N →ₗ[A] Q →₀ A)
+    (hs : LinearMap.IsHomogeneous s 𝒩 (rowFiniteTotalGrading 𝒜 indQ) 0)
+    (hsd : ∀ y, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (s y) = s (dN y))
+    (ε : P → N) (hε : ∀ x, ε x ∈ 𝒩 (-indP x))
+    (hεd : ∀ x, Finsupp.linearCombination A ε (mP.m x) = dN (ε x)) :
+    (ofLinearMap s hs hsd ε hε hεd).ν = s ∘ ε :=
+  ofTotalGrading_ν _ _ _
+
+end OfLinearMap
+
 variable (ν : RowFiniteContinuationCocycle mP mQ)
 
 /-- Over an algebra concentrated in cohomological degrees `≤ 0`, a row-finite continuation cocycle
@@ -158,16 +191,38 @@ theorem linearCombination_differential (hA : IsDGAlgebra 𝒜 d) (f : P →₀ A
     (mQ.isDGLeftModule_rowFiniteTwistedDifferential hA) mP.m
     (fun x ↦ (ν.continuation x).symm) f).symm
 
+section LeftModule
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module A M]
+  {ℳ : ℤ → Submodule R M} [SetLike.GradedSMul 𝒜 ℳ]
+
+/-- Combining elements `g y` of a graded left module, of degrees `-indQ y`, with the row of a
+generator `x` gives an element of degree `-indP x`. -/
+theorem linearCombination_ν_mem {g : Q → M} (hg : ∀ y, g y ∈ ℳ (-indQ y)) (x : P) :
+    Finsupp.linearCombination A g (ν.ν x) ∈ ℳ (-indP x) :=
+  linearCombination_mem_of_mem_rowFiniteTotalGrading hg (ν.ν_mem_rowFiniteTotalGrading x)
+
+/-- **Continuation cocycles pull solutions of the cocycle equation back**: let `ν` be a continuation
+cocycle from `mP` to `mQ`, and `g` a family of elements of a DG left module solving the cocycle
+equation `∑_z mQ_{y,z} · g_z = d g_y` of `mQ`. The combinations `x ↦ ∑_y ν_{x,y} · g_y` solve the
+cocycle equation of `mP`. -/
+theorem linearCombination_linearCombination_ν [IsScalarTower R A M] [DirectSum.Decomposition ℳ]
+    {hA : IsDGAlgebra 𝒜 d} {dM : M →ₗ[R] M} (hM : IsDGLeftModule hA ℳ dM) {g : Q → M}
+    (hg : ∀ y, Finsupp.linearCombination A g (mQ.m y) = dM (g y)) (x : P) :
+    Finsupp.linearCombination A (fun y ↦ Finsupp.linearCombination A g (ν.ν y)) (mP.m x) =
+      dM (Finsupp.linearCombination A g (ν.ν x)) := by
+  rw [← linearCombination_rowFiniteTwistedDifferential hM mQ.m hg, ν.continuation,
+    Finsupp.linearCombination_linearCombination]
+
+end LeftModule
+
 /-- The identity continuation cocycle has one unit entry in each row. -/
 def refl (m : RowFiniteTwistingCocycle 𝒜 d P indP) (hA : IsDGAlgebra 𝒜 d) :
     RowFiniteContinuationCocycle m m where
   ν x := Finsupp.single x 1
   mem_graded x y := by
-    classical
-    by_cases hxy : x = y
-    · subst y
-      simpa using SetLike.one_mem_graded 𝒜
-    · simp [Finsupp.single_eq_of_ne (Ne.symm hxy)]
+    simpa only [neg_add_eq_sub] using
+      (mem_rowFiniteTotalGrading_iff _ _).1 (single_one_mem_rowFiniteTotalGrading 𝒜 indP x) y
   continuation x := by
     rw [m.differential_single_one hA]
     simp [Finsupp.linearCombination_apply]
@@ -223,11 +278,8 @@ def ofMapDomain (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
     RowFiniteContinuationCocycle mP mQ where
   ν x := Finsupp.single (e x) 1
   mem_graded x y := by
-    classical
-    by_cases hxy : e x = y
-    · subst y
-      simpa [hind] using SetLike.one_mem_graded 𝒜
-    · simp [Finsupp.single_eq_of_ne (Ne.symm hxy)]
+    simpa only [neg_add_eq_sub, hind] using
+      (mem_rowFiniteTotalGrading_iff _ _).1 (single_one_mem_rowFiniteTotalGrading 𝒜 indQ (e x)) y
   continuation x := by
     rw [mQ.differential_single_one hA, hm, Finsupp.linearCombination_single_one_eq_mapDomain]
 
@@ -453,25 +505,77 @@ namespace ContinuationCocycle
 variable [Fintype P] [Fintype Q]
   {mP : TwistingCocycle 𝒜 d P indP} {mQ : TwistingCocycle 𝒜 d Q indQ}
 
+/-- On finite bases, the generator equation of a row-finite continuation cocycle at `x` is the
+continuation equation for the entries of the row of `x`. -/
+private theorem rowFiniteTwistedDifferential_eq_iff (ν : P → Q →₀ A)
+    (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - indP x)) (x : P) :
+    rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.toRowFinite.m (ν x) =
+        Finsupp.linearCombination A ν (mP.toRowFinite.m x) ↔
+      ∀ y, d (ν x y) = ∑ z, mP.m x z * ν z y +
+        ∑ z, (indP x - indQ z - 1).negOnePow • (ν x z * mQ.m z y) := by
+  rw [RowFiniteContinuationCocycle.continuation_iff ν hν, Finsupp.ext_iff]
+  refine forall_congr' fun y ↦ ?_
+  simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
+    Finsupp.linearCombination_apply, Finsupp.sum_apply, _root_.add_apply,
+    _root_.smul_apply, smul_eq_mul, TwistingCocycle.toRowFinite_m]
+  rw [Finsupp.sum_fintype _ _ (by intro z; simp),
+    Finsupp.sum_fintype _ _ (by intro z; simp)]
+  simp only [TwistingCocycle.toRowFinite_m]
+
 /-- A finite continuation cocycle defines finite continuation rows for the row-finite models. -/
 def toRowFinite (ν : ContinuationCocycle mP mQ) :
     RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite where
   ν x := (Finsupp.linearEquivFunOnFinite R A Q).symm (ν.ν x)
   mem_graded x y := ν.mem_graded x y
   continuation x := by
-    apply (RowFiniteContinuationCocycle.continuation_iff _ (fun x y ↦ ν.mem_graded x y) x).mpr
-    ext y
-    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      Finsupp.linearCombination_apply, Finsupp.sum_apply, _root_.add_apply,
-      _root_.smul_apply, smul_eq_mul, TwistingCocycle.toRowFinite_m]
-    rw [Finsupp.sum_fintype _ _ (by intro z; simp),
-      Finsupp.sum_fintype _ _ (by intro z; simp)]
-    simpa only [Finsupp.linearEquivFunOnFinite_symm_apply, TwistingCocycle.toRowFinite_m]
-      using ν.continuation x y
+    refine (rowFiniteTwistedDifferential_eq_iff
+      (fun x ↦ (Finsupp.linearEquivFunOnFinite R A Q).symm (ν.ν x)) ν.mem_graded x).2 fun y ↦ ?_
+    simpa only [Finsupp.linearEquivFunOnFinite_symm_apply] using ν.continuation x y
 
 @[simp]
 theorem toRowFinite_ν (ν : ContinuationCocycle mP mQ) (x : P) (y : Q) :
     ν.toRowFinite.ν x y = ν.ν x y := (rfl)
+
+/-- **A row-finite continuation cocycle on finite bases, as a continuation cocycle**: the inverse of
+`toRowFinite`. -/
+def ofRowFinite (ν : RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite) :
+    ContinuationCocycle mP mQ where
+  ν x y := ν.ν x y
+  mem_graded := ν.mem_graded
+  continuation x := (rowFiniteTwistedDifferential_eq_iff _ ν.mem_graded x).1 (ν.continuation x)
+
+@[simp]
+theorem ofRowFinite_ν (ν : RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite) (x : P)
+    (y : Q) : (ofRowFinite ν).ν x y = ν.ν x y := (rfl)
+
+@[simp]
+theorem toRowFinite_ofRowFinite
+    (ν : RowFiniteContinuationCocycle mP.toRowFinite mQ.toRowFinite) :
+    (ofRowFinite ν).toRowFinite = ν := by
+  ext x y
+  rw [toRowFinite_ν, ofRowFinite_ν]
+
+@[simp]
+theorem ofRowFinite_toRowFinite (ν : ContinuationCocycle mP mQ) :
+    ofRowFinite ν.toRowFinite = ν :=
+  ext fun x y ↦ by simp
+
+/-- The row-finite form of the identity continuation cocycle is the identity. -/
+@[simp]
+theorem toRowFinite_refl [DecidableEq P] (hA : IsDGAlgebra 𝒜 d) :
+    (refl hA.map_one_eq_zero mP).toRowFinite = .refl mP.toRowFinite hA := by
+  ext x y
+  simp [Finsupp.single_apply, Matrix.one_apply, eq_comm]
+
+/-- The row-finite form of a composite of continuation cocycles is the composite. -/
+@[simp]
+theorem toRowFinite_comp {S : Type*} [Fintype S] {indS : S → ℤ} {mS : TwistingCocycle 𝒜 d S indS}
+    (hA : IsDGAlgebra 𝒜 d) (ν : ContinuationCocycle mP mQ) (μ : ContinuationCocycle mQ mS) :
+    (ν.comp hA μ).toRowFinite = ν.toRowFinite.comp μ.toRowFinite hA := by
+  ext x y
+  rw [toRowFinite_ν, comp_ν_apply, RowFiniteContinuationCocycle.comp_ν,
+    Finsupp.linearCombination_apply, Finsupp.sum_apply, Finsupp.sum_fintype _ _ (by simp)]
+  simp
 
 section Coefficients
 

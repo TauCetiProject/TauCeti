@@ -7,14 +7,14 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact
 import TauCeti.GroupTheory.DoubleCoset.Finite
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
-import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 
 /-!
 # Finite presentation and restriction to an open subgroup of finite index
 
-Let `G` be a topological group, `Q` an open subgroup of finite index and `A` a Noetherian
-commutative ring. A representation of `G` over `A` is finitely presented in the smooth sense
+Let `G` be a topological group, `Q` an open subgroup of finite index and `A` a commutative ring. A
+representation of `G` over `A` is finitely presented in the smooth sense
 (`Representation.IsFinitelyPresented`) exactly when its restriction to `Q` is
 (`Representation.isFinitelyPresented_comp_subtype_iff`). This lets one check finite presentation
 for a group such as `GL₂(F) ⧸ ϖ^ℤ` on the finite-index subgroup of elements whose determinant is a
@@ -27,10 +27,16 @@ finitely many double cosets `Q s U` of the compact inductions from the compact o
 (`Representation.isFinitelyPresented_compactInduction_comp_subtype`). Writing a finitely
 presented representation as the quotient of such a compact induction by a subrepresentation of
 finite type, and using that finite type is insensitive to restriction to `Q`
-(`Representation.IntertwiningMap.finite_asModule_ker_res_iff`), gives restriction. Conversely, if
-the restriction is finitely presented, the representation is smooth, of finite type and killed by
-an ideal of finite colength, hence the quotient of a compact induction of finite length; the
-kernel of that quotient map is of finite type over `Q`, hence over `G`.
+(`Representation.IntertwiningMap.finite_asModule_ker_res_iff`), gives restriction. Conversely, a
+compact open subgroup `U` of `Q` is one of `G`, and a surjection `c-Ind_U^Q W → ρ|_Q` with kernel of
+finite type extends along `c-Ind_U^Q W → c-Ind_U^G W` to a map `c-Ind_U^G W → ρ`
+(`Representation.IntertwiningMap.exists_compactInduction_extend`). As `c-Ind_U^G W` is of finite
+type over `Q`, the kernel of the extension is of finite type over `Q`, hence over `G`.
+
+The index has to be finite in both directions. Let `A` be a field, `G` discrete and infinite, and
+`Q` trivial. The regular representation `A[G]` is finitely presented, but its restriction to `Q` is
+infinite-dimensional, hence not finitely presented. If `G` is not finitely generated, the trivial
+representation `A` of `G` is not finitely presented, although its restriction to `Q` is.
 
 ## Main results
 
@@ -55,17 +61,17 @@ universe u v
 
 namespace Representation
 
-variable {A : Type u} {G : Type v} [CommRing A] [IsNoetherianRing A] [Group G] [TopologicalSpace G]
+variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {Q : Subgroup G}
 
-/-- **Restricting a compact induction to an open subgroup of finite index.** Over a Noetherian
-ring, the restriction to an open subgroup `Q` of finite index of the compact induction
-`c-Ind_U^G W` of a smooth representation of finite length of a compact open subgroup `U` is
-finitely presented: it is the direct sum, over the finitely many double cosets `Q s U`, of the
-compact inductions to `Q` from the compact open subgroups `Q ∩ s U s⁻¹`. -/
+/-- **Restricting a compact induction to an open subgroup of finite index.** The restriction to an
+open subgroup `Q` of finite index of the compact induction `c-Ind_U^G W` of a representation of
+finite length of a compact open subgroup `U` is finitely presented: it is the direct sum, over
+the finitely many double cosets `Q s U`, of the compact inductions to `Q` from the compact open
+subgroups `Q ∩ s U s⁻¹`. -/
 theorem isFinitelyPresented_compactInduction_comp_subtype (hQ : IsOpen (Q : Set G))
-    [Q.FiniteIndex] {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {W : Type u}
-    [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W) [IsSmooth σ]
+    [Q.FiniteIndex] {U : OpenSubgroup G} (hU : IsCompact (U : Set G)) {W : Type*}
+    [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W)
     (hW : IsFiniteLength A W) :
     IsFinitelyPresented (σ.compactInduction.toRepresentation.comp Q.subtype) := by
   -- The Mackey subgroup `Q ∩ s U s⁻¹`, as a compact open subgroup of `Q`.
@@ -82,37 +88,30 @@ theorem isFinitelyPresented_compactInduction_comp_subtype (hQ : IsOpen (Q : Set 
       isFinitelyPresented_compactInduction (U := M (r D)) (hM _) (σ.mackeyRep Q (r D)) hW).of_equiv
     (σ.compactInductionMackeyEquiv hQ r hr).symm
 
-/-- **Finite presentation and restriction to an open subgroup of finite index.** Over a
-Noetherian ring, a representation is finitely presented exactly when its restriction to an open
+/-- **Finite presentation and restriction to an open subgroup of finite index.** A
+representation over a commutative ring is finitely presented exactly when its restriction to an open
 subgroup `Q` of finite index is. -/
 theorem isFinitelyPresented_comp_subtype_iff {V : Type*} [AddCommGroup V] [Module A V]
     {ρ : Representation A G V} (hQ : IsOpen (Q : Set G)) [Q.FiniteIndex] :
     IsFinitelyPresented (ρ.comp Q.subtype) ↔ IsFinitelyPresented ρ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- `ρ` is smooth, of finite type, and killed by an ideal `I` of finite colength.
-    have := h.isSmooth
-    have : IsSmooth ρ := smoothVectors_eq_top_iff.1 <| eq_top_iff.2 fun v _ ↦
-      (mem_smoothVectors_comp_subtype_iff ρ hQ).1
-        (smoothVectors_eq_top (ρ := ρ.comp Q.subtype) ▸ Submodule.mem_top)
-    have := (finite_asModule_comp_subtype_iff ρ Q).1 h.finite_asModule
-    obtain ⟨I, hI, hVI⟩ := h.exists_isTorsionBySet
-    -- A compact open subgroup of `Q` is one of `G`.
-    obtain ⟨U', -, hU', -⟩ := h.exists_surjective
-    have hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G) :=
-      ⟨⟨(U' : Subgroup Q).map Q.subtype, hQ.isOpenMap_subtypeVal _ U'.isOpen⟩,
-        hU'.image continuous_subtypeVal⟩
-    -- So `ρ` is a quotient of a compact induction of finite length, by a kernel of finite type
-    -- over `Q`, hence over `G`.
-    obtain ⟨U, W, hU, hW, p, hp⟩ := exists_smoothRep_compactInduction_surjective_of_isFiniteLength
-      (ρ := ρ) hG fun S hS ↦
-        have : Module.Finite A S := Module.Finite.iff_fg.2 hS
-        isFiniteLength_of_isTorsionBySet (I := I) fun x a ↦ Subtype.ext (hVI (x := x.val) (a := a))
-    have := (isFinitelyPresented_compactInduction hU W.obj.ρ hW).finite_asModule
-    have := (finite_asModule_comp_subtype_iff W.obj.ρ.compactInduction.toRepresentation Q).2 this
-    have hpQ : Function.Surjective (p.res Q.subtype) := by rwa [IntertwiningMap.coe_res]
-    exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2 ⟨U, W, hU, hW, p, hp,
-      (p.finite_asModule_ker_res_iff Q).1
-        (h.finite_asModule_ker (M := W.obj.ρ.compactInduction.toSubmodule) hpQ)⟩
+  · obtain ⟨U, W, hU, hW, p, hp, hpk⟩ := h.exists_surjective_finite_asModule_ker
+    -- `U` as a compact open subgroup of `G`, and `W` as a representation of it.
+    have hUo : IsOpen ((U : Subgroup Q).map Q.subtype : Set G) := by
+      rw [Subgroup.coe_map]
+      exact hQ.isOpenMap_subtypeVal _ U.isOpen
+    have hUc : IsCompact ((U : Subgroup Q).map Q.subtype : Set G) := by
+      rw [Subgroup.coe_map]
+      exact hU.image continuous_subtypeVal
+    let U' : OpenSubgroup G := ⟨(U : Subgroup Q).map Q.subtype, hUo⟩
+    let σ : Representation A (U' : Subgroup G) W.obj.V := W.obj.ρ.comp
+      ((U : Subgroup Q).equivMapOfInjective Q.subtype Q.subtype_injective).symm.toMonoidHom
+    obtain ⟨P, j, hPj, -⟩ := p.exists_compactInduction_extend hQ U.isOpen
+    have hσ := isFinitelyPresented_compactInduction (U := U') hUc σ hW
+    have := (finite_asModule_comp_subtype_iff _ Q).2 hσ.finite_asModule
+    obtain ⟨hP, hPk⟩ := IntertwiningMap.surjective_and_finite_asModule_ker_of_res
+      (W := σ.compactInduction.toSubmodule) (V := W.obj.ρ.compactInduction.toSubmodule) hPj hp hpk
+    exact hσ.of_surjective (V := σ.compactInduction.toSubmodule) hP hPk
   · obtain ⟨U, W, hU, hW, p, hp, hpk⟩ := h.exists_surjective_finite_asModule_ker
     exact (isFinitelyPresented_compactInduction_comp_subtype hQ hU W.obj.ρ hW).of_surjective
       (V := W.obj.ρ.compactInduction.toSubmodule) (g := p.res Q.subtype)

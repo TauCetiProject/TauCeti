@@ -9,10 +9,9 @@ public import TauCeti.LinearAlgebra.End.FiniteOrder
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.FieldTheory.Minpoly.IsConjRoot
-import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.LinearAlgebra.End.FiniteOrder.Cyclotomic
 import TauCeti.RepresentationTheory.BaseChange
-import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # The Galois action on character values
@@ -26,7 +25,8 @@ cyclic group, so `σ` acts on them as a power map `μ ↦ μ ^ j`, and then
 maps of the group element**.
 
 This file proves that identity, first for an arbitrary ring endomorphism of an algebraically closed
-field, over any field containing a primitive root of the requisite order, and then, over `ℂ`,
+field, then over any integral domain containing a primitive root of the requisite order, and then,
+over `ℂ`,
 with the exponent `j` supplied by Mathlib's cyclotomic character
 `IsPrimitiveRoot.autToPow`, which reads it off a chosen primitive root of unity and an algebra
 automorphism. A field automorphism of `ℂ` is automatically
@@ -36,10 +36,6 @@ need not be surjective.
 
 Complex conjugation is the instance `j = n - 1` of all this, and gives back
 `Representation.conj_char_eq_char_inv`, `conj (χ g) = χ g⁻¹`.
-
-For a field containing a primitive root, `IsAlgClosed.lift` extends the coefficient endomorphism
-to an embedding of its algebraic closure, where the eigenvalue argument applies;
-`Representation.character_baseChange` then descends the trace identity.
 
 Two consequences are recorded: `χ(g)` and `χ(g ^ j)` are conjugate algebraic numbers over `ℚ`
 (they are `IsConjRoot ℚ`), and a character value that is rational is unchanged by the power maps
@@ -103,36 +99,18 @@ theorem map_character_eq_character_pow (ρ : Representation k G V) {g : G} {n j 
   simp only [Representation.character, map_pow]
   exact Module.End.map_trace_eq_trace_pow (by rw [← map_pow, hg, map_one]) σ hσ
 
-omit [IsAlgClosed k] in
 /-- **The Galois action on character values is by power maps**, in the form where the power `j` is
 witnessed on a single primitive `n`-th root of unity: if `σ ζ = ζ ^ j` for a primitive `n`-th root
-of unity `ζ` and `g ^ n = 1`, then `σ (χ(g)) = χ(g ^ j)`. The coefficient field need not be
-algebraically closed. If `V` is not finite-dimensional, `ρ.character` is identically `0`, since
+of unity `ζ` and `g ^ n = 1`, then `σ (χ(g)) = χ(g ^ j)`. The coefficient ring need only be an
+integral domain. If `V` is not finite and free, `ρ.character` is identically `0`, since
 `LinearMap.trace` is `0` by convention, and the identity holds trivially. -/
-theorem map_character_eq_character_pow_of_isPrimitiveRoot (ρ : Representation k G V) {g : G}
-    {n j : ℕ} [NeZero n] {ζ : k} (hζ : IsPrimitiveRoot ζ n) (hg : g ^ n = 1)
-    (σ : k →+* k) (hσ : σ ζ = ζ ^ j) :
+theorem map_character_eq_character_pow_of_isPrimitiveRoot {k V : Type*} [CommRing k] [IsDomain k]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {g : G} {n j : ℕ} [NeZero n] {ζ : k}
+    (hζ : IsPrimitiveRoot ζ n) (hg : g ^ n = 1) (σ : k →+* k) (hσ : σ ζ = ζ ^ j) :
     σ (ρ.character g) = ρ.character (g ^ j) := by
-  let L := AlgebraicClosure k
-  let ι : k →+* L := algebraMap k L
-  -- Lift the coefficient endomorphism to an embedding of the algebraic closure. The target
-  -- algebra structure is twisted only while constructing the lift.
-  obtain ⟨τ, hτ⟩ : ∃ τ : L →+* L, ∀ x : k, τ (ι x) = ι (σ x) := by
-    -- The copy separates the source and target algebra structures.
-    let : IsAlgClosed (ULift.{0} L) :=
-      IsAlgClosed.of_ringEquiv L _ ULift.ringEquiv.symm
-    let : Algebra k (ULift.{0} L) :=
-      (ULift.ringEquiv.symm.toRingHom.comp (ι.comp σ)).toAlgebra
-    let τ := IsAlgClosed.lift (R := k) (S := L) (M := ULift.{0} L)
-    refine ⟨ULift.ringEquiv.toRingHom.comp τ.toRingHom, fun x => ?_⟩
-    exact congrArg ULift.down (τ.commutes x)
-  have hroot : IsPrimitiveRoot (ι ζ) n := hζ.map_of_injective ι.injective
-  have hpower : τ (ι ζ) = (ι ζ) ^ j := by rw [hτ, hσ, map_pow]
-  have hmap := map_character_eq_character_pow (ρ.baseChange L) hg τ
-    (fun μ hμ => hroot.map_eq_pow τ hpower hμ)
-  simp only [character_baseChange] at hmap
-  apply ι.injective
-  exact (hτ (ρ.character g)).symm.trans hmap
+  simp only [Representation.character, map_pow]
+  exact Module.End.map_trace_eq_trace_pow_of_isPrimitiveRoot (A := k) hζ
+    (by rw [← map_pow, hg, map_one]) rfl σ hσ
 
 end Representation
 
@@ -177,8 +155,8 @@ theorem map_character_eq_character_pow_of_isPrimitiveRoot (X : FDRep ℂ G) {n :
     [NeZero n] {ζ : ℂ}
     (hζ : IsPrimitiveRoot ζ n) {g : G} (hg : g ^ n = 1) (f : ℂ ≃ₐ[ℚ] ℂ) :
     f (X.character g) = X.character (g ^ ((hζ.autToPow ℚ f : ZMod n).val)) :=
-  FDRep.map_character_eq_character_pow X hg f.toAlgHom.toRingHom
-    fun _ hμ => IsPrimitiveRoot.map_eq_pow hζ _ (hζ.autToPow_spec ℚ f).symm hμ
+  Representation.map_character_eq_character_pow_of_isPrimitiveRoot X.ρ hζ hg f.toAlgHom.toRingHom
+    (hζ.autToPow_spec ℚ f).symm
 
 /-- **A character value and its power-map twist are conjugate algebraic numbers**: `χ(g)` and
 `χ(g ^ j)` have the same minimal polynomial over `ℚ`, being images of one another under a field

@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
@@ -153,9 +152,6 @@ business importing Lie-algebra theory.
 * `Matrix.exists_ne_zero_forall_mulVec_eq_zero_of_invariant_submodule` — a nonzero submodule
   invariant under a family of strictly upper-triangular matrices contains a nonzero vector
   annihilated by the whole family.
-* `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
-  block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
-  in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -603,50 +599,6 @@ theorem isNilpotent_of_isUpperTriangular_of_diag_eq_zero [Fintype m] [LinearOrde
   ⟨Fintype.card m, pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero htri hdiag⟩
 
 end Nilpotence
-
-section BlockDiagonalPart
-
-variable {S α : Type*} {b : m → α}
-
-variable [LinearOrder α]
-
-theorem blockTriangular_blockDiagonalPart [Zero S] (M : Matrix m m S) :
-    (M.blockDiagonalPart b).BlockTriangular b :=
-  fun _ _ h ↦ by simp [h.ne']
-
-/-- For a block triangular matrix, the difference from its block-diagonal part vanishes wherever
-the ranking does not strictly increase from row to column. -/
-theorem BlockTriangular.sub_blockDiagonalPart_apply_eq_zero_of_le [AddGroup S] {M : Matrix m m S}
-    (hM : M.BlockTriangular b) ⦃i j : m⦄ (hij : b j ≤ b i) :
-    (M - M.blockDiagonalPart b) i j = 0 := by
-  rcases hij.lt_or_eq with h | h
-  · simp [hM h, h.ne']
-  · simp [h]
-
-/-- The block-diagonal part of a block triangular idempotent matrix is idempotent. -/
-theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [NonUnitalNonAssocSemiring S] [Fintype m]
-    {M : Matrix m m S}
-    (hM : M.BlockTriangular b) (hMM : IsIdempotentElem M) :
-    IsIdempotentElem (M.blockDiagonalPart b) := by
-  rw [IsIdempotentElem]
-  ext i j
-  rw [Matrix.mul_apply, blockDiagonalPart_apply]
-  split_ifs with hij
-  · -- Only the indices `l` of the rank of `i` and `j` contribute to `(M * M) i j`.
-    conv_rhs => rw [← hMM.eq, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    by_cases hl : b i = b l
-    · rw [ite_eq_left hl, ite_eq_left (hl ▸ hij)]
-    · rw [ite_eq_right hl, zero_mul]
-      rcases lt_or_gt_of_ne hl with h | h
-      · rw [hM (show b j < b l from hij ▸ h), mul_zero]
-      · rw [hM h, zero_mul]
-  · refine Finset.sum_eq_zero fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    split_ifs with h1 h2 <;> simp_all
-
-end BlockDiagonalPart
 
 variable [NonUnitalNonAssocSemiring R] {n : Type*} [Fintype n] [LinearOrder n]
   {A B : Matrix n n R}

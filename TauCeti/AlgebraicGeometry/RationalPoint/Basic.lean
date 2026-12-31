@@ -8,8 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -59,6 +61,8 @@ fields and global functions over a field.
   makes `Γ(X, ⊤)` a field, and evaluation at the point is a retraction of `f.appTop`.
 * `exists_section_of_residueDegree_eq_one`: conversely, over `Spec K`, any point of residue
   degree one is the image of a `K`-rational section.
+* `AlgebraicGeometry.Scheme.Hom.appTop_subschemeι_ker_fromSpecResidueField_surjective`: every
+  global function on the closed subscheme of a point of residue degree one extends to `X`.
 
 The divisor-level consequences live in `TauCeti.AlgebraicGeometry.RationalPoint.Degree`, which
 keeps the results here independent of Weil divisor theory. They are the geometric source of the
@@ -485,3 +489,18 @@ end OverField
 end AlgebraicGeometry
 
 end TauCeti
+
+/-- Let `x` be a point of residue degree one of a scheme `X` over a field. Every global function on
+the closed subscheme of `X` cut out by the ideal of `x` is the restriction of a global function on
+`X`. -/
+theorem AlgebraicGeometry.Scheme.Hom.appTop_subschemeι_ker_fromSpecResidueField_surjective
+    {K : Type*} [Field K] {X : Scheme} (f : X ⟶ Spec (.of K)) {x : X} (hx : f.residueDegree x = 1) :
+    Function.Surjective (X.fromSpecResidueField x).ker.subschemeι.appTop := by
+  have := (f.isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one x).mpr hx
+  -- The structure morphism gives a retraction `r` of the inclusion of `x`.
+  let r := f ≫ inv (X.fromSpecResidueField x ≫ f)
+  have hr : X.fromSpecResidueField x ≫ r = 𝟙 _ := by
+    rw [← Category.assoc, IsIso.hom_inv_id]
+  have := isClosedImmersion_of_comp_eq_id r _ hr
+  exact (X.fromSpecResidueField x).ker_subschemeι_appTop_surjective
+    (Scheme.Hom.leftInverse_appTop_of_comp_eq_id hr).surjective

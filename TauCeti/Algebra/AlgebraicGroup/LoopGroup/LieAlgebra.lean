@@ -75,6 +75,8 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
   `Derivation.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff`: a tangent vector with
   values in `R⸨t⸩` comes from `R⟦t⟧` exactly when its values have no polar part, and this can be
   tested after an injective map of coefficients.
+* `Derivation.sum_single_smul_mapValue_toAlgHom_mapValueLinear_coeff`: a tangent vector over `R⸨t⸩`
+  with only finitely many nonzero coefficients is the sum of the corresponding monomials.
 * `TauCeti.HopfAlgebra.mem_loopTangentKer_iff`: a loop over `R[ε]` lies in the kernel exactly when
   its coefficientwise classical part is the identity loop.
 * `TauCeti.HopfAlgebra.coeff_derivationMulEquivLoopTangentKer_apply_ofConv`: the coefficients of
@@ -85,6 +87,9 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
   in the kernel is the coefficientwise infinitesimal part of its values.
 * `TauCeti.HopfAlgebra.mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer`:
   naturality in `R`.
+* `TauCeti.HopfAlgebra.exists_forall_mapValue_mapAlgHom_eq_derivationMulEquivLoopTangentKer`: a
+  finite sum of tangent vectors with parameters in a module `N` is given by a loop over the
+  square-zero extension `k ⊕ N`.
 * `TauCeti.HopfAlgebra.mapDomain_derivationMulEquivLoopTangentKer`: a homomorphism of groups acts
   on the Lie algebra of the loop group by its differential.
 * `TauCeti.HopfAlgebra.mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer`:
@@ -150,6 +155,61 @@ theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [
   rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
     HahnSeries.mapAlgHom_apply, HahnSeries.map_coeff]
   exact map_eq_zero_iff f hf
+
+section Coefficients
+
+variable {R : Type w} [CommSemiring R] [Algebra k R]
+
+/-- The value at `h` of the coefficient of `tᵐ` in a tangent vector `x` over `R⸨t⸩` is the
+coefficient of `tᵐ` in the value of `x` at `h`. -/
+theorem algEquivSelf_mapValueLinear_coeff_apply (m : ℤ)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) (h : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf k H R
+        (mapValueLinear (HahnSeries.coeff.linearMap m) x h) =
+      (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff m :=
+  algEquivSelf_mapValueLinear_apply _ _ _
+
+/-- The value at `h` of the tangent vector `a tⁿ x`, for a tangent vector `x` over `R`, is
+`a x(h) tⁿ`. -/
+theorem algEquivSelf_single_smul_mapValue_toAlgHom_apply (n : ℤ) (a : R)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R)) (h : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩
+        (((HahnSeries.single n a : R⸨X⸩) • mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) x) h) =
+      HahnSeries.single n (a * Bialgebra.CounitAlgebra.algEquivSelf k H R (x h)) := by
+  rw [algEquivSelf_derivation_smul_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    IsScalarTower.toAlgHom_apply, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
+    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero]
+
+/-- For a tangent vector `x` over `R`, the coefficient of `tᵐ` in the tangent vector `tⁿ x` is `x`
+if `m = n`, and zero otherwise. -/
+theorem mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom (m n : ℤ)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R)) :
+    mapValueLinear (HahnSeries.coeff.linearMap m)
+        ((HahnSeries.single n 1 : R⸨X⸩) • mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) x) =
+      if m = n then x else 0 := by
+  refine Derivation.ext fun h ↦ (Bialgebra.CounitAlgebra.algEquivSelf k H R).injective ?_
+  rw [algEquivSelf_mapValueLinear_coeff_apply, algEquivSelf_single_smul_mapValue_toAlgHom_apply,
+    one_mul]
+  split_ifs with hmn
+  · rw [hmn, HahnSeries.coeff_single_same]
+  · rw [HahnSeries.coeff_single_of_ne hmn, zero_apply, map_zero]
+
+/-- A tangent vector over `R⸨t⸩` with only finitely many nonzero coefficients is the sum of the
+corresponding monomials. -/
+theorem sum_single_smul_mapValue_toAlgHom_mapValueLinear_coeff
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} {s : Finset ℤ}
+    (hs : ∀ m ∉ s, mapValueLinear (HahnSeries.coeff.linearMap (V := R) (R := k) m) x = 0) :
+    ∑ m ∈ s, (HahnSeries.single m 1 : R⸨X⸩) • mapValue (IsScalarTower.toAlgHom k R R⸨X⸩)
+      (mapValueLinear (HahnSeries.coeff.linearMap m) x) = x := by
+  refine Derivation.ext fun h ↦ (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩).injective <|
+    HahnSeries.ext <| funext fun n ↦ ?_
+  rw [← algEquivSelf_mapValueLinear_coeff_apply, ← algEquivSelf_mapValueLinear_coeff_apply, map_sum]
+  simp only [mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom, Finset.sum_ite_eq]
+  split_ifs with hn
+  · rfl
+  · rw [hs n hn]
+
+end Coefficients
 
 end Derivation
 
@@ -276,6 +336,31 @@ theorem derivationMulEquivLoopTangentKer_symm_apply (g : loopTangentKer k H R) (
   rw [MulEquiv.symm_apply_apply, AlgEquiv.eq_symm_apply,
     map_sndHom_derivationMulEquivLoopTangentKer_apply_ofConv]
 
+/-- **Change of coefficients and of the infinitesimal parameter.** Let `χ : R[ε] →ₐ[k] S[ε]` be a
+homomorphism which is `f : R →ₐ[k] S` on constants and sends `ε` to `s ε`. The map `LG(χ)` carries
+the loop `1 + ε x` to the loop `1 + ε s (f ∘ x)`. -/
+theorem mapValue_mapAlgHom_derivationMulEquivLoopTangentKer_of_eps {S : Type*} [CommRing S]
+    [Algebra k S] {χ : R[ε] →ₐ[k] S[ε]} {f : R →ₐ[k] S} {s : S}
+    (hχ : χ.comp (inlAlgHom k R R) = (inlAlgHom k S S).comp f) (hs : χ ε = inr s)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) χ)
+        (derivationMulEquivLoopTangentKer k H R (.ofAdd x) : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
+      derivationMulEquivLoopTangentKer k H S
+        (.ofAdd (HahnSeries.C (Γ := ℤ) s • Derivation.mapValue (HahnSeries.mapAlgHom f) x)) := by
+  have hinl (r : R) : χ (inl r) = inl (f r) := DFunLike.congr_fun hχ r
+  have hinr (r : R) : χ (inr r) = inr (s * f r) := by
+    rw [show (inr r : R[ε]) = inl r * ε by ext <;> simp, map_mul, hinl, hs]
+    ext <;> simp [mul_comm]
+  refine WithConv.ofConv_injective <| AlgHom.ext fun h ↦ HahnSeries.ext <| funext fun n ↦ ?_
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, HahnSeries.coeff_mapAlgHom,
+    coeff_derivationMulEquivLoopTangentKer_apply_ofConv, map_add, hinl, hinr,
+    coeff_derivationMulEquivLoopTangentKer_apply_ofConv]
+  congr 2
+  · rw [← HahnSeries.coeff_mapAlgHom, AlgHom.commutes]
+  · rw [toAdd_ofAdd, toAdd_ofAdd, algEquivSelf_derivation_smul_apply, HahnSeries.C_mul_eq_smul,
+      HahnSeries.coeff_smul, smul_eq_mul, Derivation.mapValue_apply,
+      Bialgebra.CounitAlgebra.algEquivSelf_map, HahnSeries.coeff_mapAlgHom]
+
 /-- **Naturality in the coefficients.** The map `LG(f[ε])` induced by a `k`-algebra map
 `f : R →ₐ[k] S`, applied to both parts of the dual numbers, carries the loop `1 + ε x` to the loop
 `1 + ε (f ∘ x)`, with `f` applied to the coefficients of the Laurent series. -/
@@ -286,10 +371,37 @@ theorem mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer {S : T
         (derivationMulEquivLoopTangentKer k H R x : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
       derivationMulEquivLoopTangentKer k H S
         (.ofAdd (Derivation.mapValue (HahnSeries.mapAlgHom f) x.toAdd)) := by
-  simp only [coe_derivationMulEquivLoopTangentKer_apply, toAdd_ofAdd,
-    ← Derivation.mapValue_dualNumberMap_dualNumberPoint, AlgHom.mapValue_mapValue]
-  exact congrArg (AlgHom.mapValue · _) <| AlgHom.ext fun y ↦
-    HahnSeries.mapAlgHom_dualNumberMap_dualNumberEquiv_symm k f y
+  rw [← ofAdd_toAdd x, mapValue_mapAlgHom_derivationMulEquivLoopTangentKer_of_eps (s := 1)
+    f.dualNumberMap_comp_inlAlgHom f.dualNumberMap_eps, map_one, one_smul, toAdd_ofAdd]
+
+/-- **Finite sums of tangent vectors come from one loop over a square-zero extension.** Let `n i` be
+elements of a `k`-module `N` and `x i` tangent vectors of `G` with values in `k⸨t⸩`, for `i` in a
+finite set `s`. There is a loop over the square-zero extension `k ⊕ N` which every homomorphism
+`φ : k ⊕ N → R[ε]` with `φ (n i) = r i ε` carries to the loop `1 + ε ∑ i, r i (x i)`. -/
+theorem exists_forall_mapValue_mapAlgHom_eq_derivationMulEquivLoopTangentKer {N ι : Type*}
+    [AddCommGroup N] [Module k N] [Module kᵐᵒᵖ N] [IsCentralScalar k N] (s : Finset ι) (n : ι → N)
+    (x : ι → Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) :
+    ∃ q : WithConv (H →ₐ[k] (TrivSqZeroExt k N)⸨X⸩), ∀ {R : Type w} [CommRing R] [Algebra k R]
+      (φ : TrivSqZeroExt k N →ₐ[k] R[ε]) (r : ι → R), (∀ i ∈ s, φ (inr (n i)) = inr (r i)) →
+        AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) φ) q =
+          derivationMulEquivLoopTangentKer k H R (.ofAdd (∑ i ∈ s, HahnSeries.C (Γ := ℤ) (r i) •
+            Derivation.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) (x i))) := by
+  induction s using Finset.cons_induction with
+  | empty => exact ⟨1, fun φ r _ ↦ by rw [map_one, Finset.sum_empty, ofAdd_zero, map_one,
+      OneMemClass.coe_one]⟩
+  | cons i s hi ih =>
+    obtain ⟨q, hq⟩ := ih
+    have hε : TrivSqZeroExt.map (LinearMap.toSpanSingleton k N (n i)) ε = inr (n i) :=
+      (TrivSqZeroExt.map_inr _ 1).trans (by simp)
+    refine ⟨AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ)
+      (TrivSqZeroExt.map (LinearMap.toSpanSingleton k N (n i))))
+        (derivationMulEquivLoopTangentKer k H k (.ofAdd (x i))).val * q, fun {R} _ _ φ r hr ↦ ?_⟩
+    rw [map_mul, hq φ r fun j hj ↦ hr j (Finset.mem_cons_of_mem hj), AlgHom.mapValue_mapValue,
+      ← HahnSeries.mapAlgHom_comp,
+      mapValue_mapAlgHom_derivationMulEquivLoopTangentKer_of_eps (f := Algebra.ofId k R) (s := r i)
+        (Subsingleton.elim _ _) (by
+          rw [AlgHom.comp_apply, hε, hr i (Finset.mem_cons_self i s)]),
+      Finset.sum_cons, ofAdd_add, map_mul, Subgroup.coe_mul]
 
 /-- **The differential by dual-number points.** The homomorphism of loop groups given by a
 bialgebra morphism `φ : H' →ₐc[k] H` carries the loop `1 + ε x` to the loop `1 + ε dφ(x)`, for

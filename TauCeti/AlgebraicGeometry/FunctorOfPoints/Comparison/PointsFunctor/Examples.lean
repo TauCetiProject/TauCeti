@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Limits
 public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
+public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.Algebra.Algebra.Prod
 public import TauCeti.Algebra.MvPolynomial.Lift
 import Mathlib.Data.Set.Card
@@ -15,7 +16,7 @@ import Mathlib.Data.Set.Card
 /-!
 # Examples of LRS points functors
 
-This file computes the LRS points functor `TauCeti.CommAlgCat.pointsFunctor` on three LRS-schemes
+This file computes the LRS points functor `TauCeti.CommAlgCat.pointsFunctor` on four LRS-schemes
 over `Spec R`.
 
 ## Main declarations
@@ -26,6 +27,8 @@ over `Spec R`.
   `𝔸(σ; Spec R)` are the families `σ → A`, naturally in `A`
   (`TauCeti.CommAlgCat.pointsFunctorAffineSpaceEquiv_map`). For `σ = Fin n` this is
   `𝔸ⁿ(A) ≃ Aⁿ`.
+* `TauCeti.CommAlgCat.grassmannianFunctorIsoPointsFunctor`: the points functor of the Grassmannian
+  scheme `G(d, M)` is the Grassmannian functor of `M`.
 * `TauCeti.CommAlgCat.isEmpty_pointsFunctor_obj_emptyOver`,
   `TauCeti.CommAlgCat.uniquePointsFunctorObjEmptyOver`: the empty LRS-scheme has no points over a
   nonzero algebra and one point over the zero algebra.
@@ -129,6 +132,55 @@ theorem pointsFunctorAffineSpaceEquiv_map {A B : CommAlgCat.{u} R} (φ : A ⟶ B
     AlgHom.comp_apply, Function.comp_apply, pointsFunctorAffineSpaceEquiv_apply]
 
 end AffineSpace
+
+section Grassmannian
+
+variable (R) (M : Type u) [AddCommGroup M] [Module R M] (d : ℕ)
+
+/-- The bijection between points of the Grassmannian and morphisms `Spec A ⟶ G(d, M)` is natural in
+`A`. -/
+private theorem schemeHomEquiv_map {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
+    (N : (Module.Grassmannian.functor (R := R) (M := M) d).obj A) :
+    (Module.Grassmannian.schemeHomEquiv R M d B
+        ((Module.Grassmannian.functor (R := R) (M := M) d).map φ N)).val =
+      Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫
+        (Module.Grassmannian.schemeHomEquiv R M d A N).val :=
+  -- By definition the Grassmannian functor acts on maps by `Module.Grassmannian.map`.
+  (Module.Grassmannian.coe_schemeHomEquiv_apply _).trans <|
+    (Module.Grassmannian.toSchemeHom_map φ.hom N).trans <|
+      congrArg (_ ≫ ·) (Module.Grassmannian.coe_schemeHomEquiv_apply N).symm
+
+/-- **Points of the Grassmannian.** The Grassmannian functor of an `R`-module `M`, which sends `A`
+to the quotients of `A ⊗ M` that are finite projective of rank `d`, is the points functor of the
+Grassmannian scheme `G(d, M)`. -/
+noncomputable def grassmannianFunctorIsoPointsFunctor :
+    Module.Grassmannian.functor (R := R) (M := M) d ≅
+      (algebraPointsFunctor R).obj (Over.mk (Module.Grassmannian.toSpec R M d)) :=
+  isoPointsFunctorOfEquiv (Over.mk (Module.Grassmannian.toSpec R M d))
+    (fun A ↦ Module.Grassmannian.schemeHomEquiv R M d A) (schemeHomEquiv_map R M d)
+
+variable {R M d} in
+/-- The morphism `Spec A ⟶ G(d, M)` attached to a quotient of `A ⊗ M` is the one classifying it. -/
+@[simp]
+theorem grassmannianFunctorIsoPointsFunctor_hom_app_left {A : CommAlgCat.{u} R}
+    (N : (Module.Grassmannian.functor (R := R) (M := M) d).obj A) :
+    dsimp% Over.Hom.left ((grassmannianFunctorIsoPointsFunctor R M d).hom.app A N) =
+      Module.Grassmannian.toSchemeHom N := by
+  have h := isoPointsFunctorOfEquiv_hom_app_left (Over.mk (Module.Grassmannian.toSpec R M d))
+    (fun A ↦ Module.Grassmannian.schemeHomEquiv R M d A) (schemeHomEquiv_map R M d) N
+  exact h.trans (Module.Grassmannian.coe_schemeHomEquiv_apply N)
+
+variable {R M d} in
+/-- The quotient of `A ⊗ M` attached to a morphism `Spec A ⟶ G(d, M)` over `Spec R` is the one
+which this morphism classifies. -/
+@[simp]
+theorem toSchemeHom_grassmannianFunctorIsoPointsFunctor_inv_app {A : CommAlgCat.{u} R}
+    (x : ((algebraPointsFunctor R).obj (Over.mk (Module.Grassmannian.toSpec R M d))).obj A) :
+    dsimp% Module.Grassmannian.toSchemeHom
+      ((grassmannianFunctorIsoPointsFunctor R M d).inv.app A x) = Over.Hom.left x := by
+  rw [← grassmannianFunctorIsoPointsFunctor_hom_app_left, Iso.inv_hom_id_app_apply]
+
+end Grassmannian
 
 section Empty
 
