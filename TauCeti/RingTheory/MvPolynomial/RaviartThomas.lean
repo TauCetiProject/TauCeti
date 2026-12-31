@@ -169,6 +169,38 @@ theorem finrank_raviartThomas {K : Type*} [Field K] [Fintype σ] [Nonempty σ] (
     finrank_polyFieldsTotalDegreeLE, h₂] at h
   rw [raviartThomas_def, h]
 
+/-- In one variable the Raviart–Thomas space is the full space of fields of
+degree at most `k + 1`. -/
+theorem raviartThomas_eq_polyFieldsTotalDegreeLE_of_unique [Unique σ] (k : ℕ) :
+    raviartThomas σ R k = polyFieldsTotalDegreeLE σ R (k + 1) := by
+  classical
+  refine le_antisymm (raviartThomas_le_polyFieldsTotalDegreeLE_succ k) ?_
+  intro v hv
+  let i : σ := default
+  have he : v = ∑ m ∈ (v i).support, fun _ : σ ↦ monomial m ((v i).coeff m) := by
+    funext j
+    rw [Subsingleton.elim j i, Finset.sum_apply]
+    exact (v i).as_sum
+  rw [he]
+  refine Submodule.sum_mem _ fun m hm ↦ ?_
+  have h := (monomial_le_degreeOf i hm).trans
+    (((v i).degreeOf_le_totalDegree i).trans (mem_polyFieldsTotalDegreeLE.mp hv i))
+  have hm' : m = Finsupp.single i (m i) := Finsupp.unique_single m
+  rcases h.lt_or_eq with h | h
+  · apply polyFieldsTotalDegreeLE_le_raviartThomas
+    refine mem_polyFieldsTotalDegreeLE.mpr fun _ ↦ (totalDegree_monomial_le _ _).trans ?_
+    rw [hm', Finsupp.sum_single_index (by simp)]
+    exact Nat.le_of_lt_succ h
+  · have heq : (fun _ : σ ↦ monomial m ((v i).coeff m)) =
+        xMul (monomial (Finsupp.single i k) ((v i).coeff m)) := by
+      funext j
+      rw [xMul_apply, Subsingleton.elim j i, X, monomial_mul_monomial, one_mul,
+        ← Finsupp.single_add, add_comm 1, ← h, ← hm']
+    rw [heq]
+    apply xMul_mem_raviartThomas_of_totalDegree_le
+    refine (totalDegree_monomial_le _ _).trans ?_
+    simp [Finsupp.sum_single_index]
+
 /-- The divergence maps `RT_k` into `P_k`. -/
 theorem map_polyDivergence_raviartThomas_le [Fintype σ] (k : ℕ) :
     (raviartThomas σ R k).map polyDivergence ≤ restrictTotalDegree σ R k := by

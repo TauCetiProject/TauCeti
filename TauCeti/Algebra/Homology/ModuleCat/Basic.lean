@@ -11,8 +11,10 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
+import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -64,8 +66,9 @@ boundaries (`HomologicalComplex.exists_fin_moduleCat_cycles_generating`).
 Cycles are elements of the kernel of the outgoing differential
 (`HomologicalComplex.moduleCatCyclesToKer`), that kernel has a homology class map
 (`HomologicalComplex.moduleCatKerHomologyClass`), surjective and compatible with chain maps
-(`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`), and the image of the incoming
-differential, the kernel and the homology form an exact sequence
+(`HomologicalComplex.homologyMap_moduleCatKerHomologyClass`) and equal on two elements exactly when
+they differ by a boundary (`HomologicalComplex.moduleCatKerHomologyClass_eq_iff`), and the image of
+the incoming differential, the kernel and the homology form an exact sequence
 (`HomologicalComplex.exact_inclusion_moduleCatKerHomologyClass`). If the homology and the next term
 are torsion-free, then the cokernel of the incoming differential is torsion-free
 (`HomologicalComplex.isTorsionFree_quotient_range_d`). The homology vanishes where
@@ -142,6 +145,9 @@ unique up to boundaries and images of cycles of `X₁`
 (`CategoryTheory.ShortComplex.ShortExact.moduleCat_exists_sub_eq_d_add`). For the chains of a
 pair of spaces, this produces chains relative to a subspace with a prescribed boundary in the
 subspace, such as fundamental chains of a manifold with boundary.
+
+An ideal `I` kills the homology in one degree iff it multiplies the cycles into the boundaries
+(`HomologicalComplex.le_annihilator_homology_iff`).
 -/
 
 public section
@@ -414,18 +420,15 @@ variable {K} in
 /-- The degree-`n` component of a power of a chain endomorphism of a complex of modules is the
 power of its degree-`n` component. -/
 lemma moduleCat_pow_f (φ : K ⟶ K) (k : ℕ) :
-    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k :=
-  -- `φ ↦ (φ.f n).hom` is a monoid homomorphism on endomorphisms.
-  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((eval _ c n).mapEnd K)) (End.of φ) k
+    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k := by
+  simpa only [eval_map] using (eval _ c n).hom_map_asHom_pow (End.of φ) k
 
 variable {K} in
 /-- The map induced on degree-`n` homology by a power of a chain endomorphism of a complex of
 modules is the power of the map it induces. -/
 lemma moduleCat_homologyMap_pow (φ : K ⟶ K) (k : ℕ) :
-    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k :=
-  -- `φ ↦ (homologyMap φ n).hom` is a monoid homomorphism on endomorphisms.
-  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((homologyFunctor _ c n).mapEnd K))
-    (End.of φ) k
+    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k := by
+  simpa only [homologyFunctor_map] using (homologyFunctor _ c n).hom_map_asHom_pow (End.of φ) k
 
 /-- The degree-`n` cycles of a complex of modules whose degree-`n` term is finite form a finite
 set. -/
@@ -699,13 +702,34 @@ lemma homologyMap_moduleCatKerHomologyClass {L : HomologicalComplex (ModuleCat R
   exact homologyMap_moduleCatHomologyClass hm _ _ φ _ _
     ((φ.f n).hom.restrict (φ.d_apply_eq_zero_of_d_apply_eq_zero n m)) (fun _ ↦ rfl) z
 
+/-- The homology class of an element of the kernel of `K.d n m` vanishes if and only if the element
+is a boundary. -/
+lemma moduleCatKerHomologyClass_eq_zero_iff {p : ι} (hp : c.prev n = p)
+    (z : LinearMap.ker (K.d n m).hom) :
+    K.moduleCatKerHomologyClass hm z = 0 ↔ ∃ y : K.X p, K.d p n y = z := by
+  rw [moduleCatKerHomologyClass, K.moduleCatHomologyClass_eq_zero_iff _ _ _ hp,
+    Submodule.subtype_apply]
+
+/-- Two cycles have the same homology class if and only if their difference is a boundary. -/
+lemma moduleCatKerHomologyClass_eq_iff {p : ι} (hp : c.prev n = p)
+    (z z' : LinearMap.ker (K.d n m).hom) :
+    K.moduleCatKerHomologyClass hm z = K.moduleCatKerHomologyClass hm z' ↔
+      ∃ y : K.X p, K.d p n y = (z : K.X n) - z' := by
+  rw [← sub_eq_zero, ← map_sub, K.moduleCatKerHomologyClass_eq_zero_iff hm hp, Submodule.coe_sub]
+
+/-- Changing a cycle by a boundary does not change its homology class. -/
+lemma moduleCatKerHomologyClass_sub_d {p : ι} (hp : c.prev n = p) (x : K.X n) (y : K.X p)
+    (h₁ : K.d n m (x - K.d p n y) = 0) (h₂ : K.d n m x = 0) :
+    K.moduleCatKerHomologyClass hm ⟨x - K.d p n y, h₁⟩ = K.moduleCatKerHomologyClass hm ⟨x, h₂⟩ :=
+  (K.moduleCatKerHomologyClass_eq_iff hm hp _ _).2 ⟨-y, by rw [map_neg, sub_sub_cancel_left]⟩
+
 /-- The boundaries, the cycles and the homology in degree `n` form an exact sequence: the kernel
 of the homology class map on the kernel of `K.d n m` is the image of the incoming differential. -/
 theorem exact_inclusion_moduleCatKerHomologyClass {p : ι} (hp : c.prev n = p) :
     Function.Exact (Submodule.inclusion (K.range_d_le_ker_d n p m))
       (K.moduleCatKerHomologyClass hm) := by
   intro z
-  rw [moduleCatKerHomologyClass, K.moduleCatHomologyClass_eq_zero_iff _ _ _ hp]
+  rw [K.moduleCatKerHomologyClass_eq_zero_iff hm hp]
   constructor
   · rintro ⟨y, hy⟩
     exact ⟨⟨_, y, rfl⟩, Subtype.ext hy⟩
@@ -1317,6 +1341,18 @@ theorem exactAt_iff_of_linearEquiv {i j k i' j' k' : ι} (hi : c.prev j = i) (hk
   rw [D.exactAt_iff_range_eq_ker hi' hk', C.exactAt_iff_range_eq_ker hi hk,
     range_d_eq_map_of_linearEquiv eⱼ eᵢ hu hij, ker_d_eq_map_of_linearEquiv eⱼ eₖ hv hjk]
   exact (Submodule.map_injective_of_injective eⱼ.injective).eq_iff
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- An ideal `I` kills the homology in degree `i` of a complex of modules iff it multiplies the
+cycles into the boundaries. -/
+theorem le_annihilator_homology_iff {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat R) c) (I : Ideal R) (i : ι) :
+    I ≤ Module.annihilator R (K.homology i) ↔
+      I • LinearMap.ker (K.d i (c.next i)).hom ≤ LinearMap.range (K.d (c.prev i) i).hom :=
+  (K.sc i).le_annihilator_homology_iff I
 
 end HomologicalComplex
 

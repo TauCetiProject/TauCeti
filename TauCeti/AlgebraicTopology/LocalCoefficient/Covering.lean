@@ -22,6 +22,8 @@ over `x` is identified with the module of finitely supported functions on the sh
 The construction does not require finite fibres: finiteness is needed only by later transfer
 formulas, not to define the local system. The basis-vector formula records the sheet-level
 transport explicitly, so a later chain-level transfer can use the same path-lifting data.
+Equivalently, transport moves the coefficient of a chain at a sheet to the end point of the lift
+from that sheet (`IsCoveringMap.permutationLocalSystemObjEquiv_transport_monodromy`).
 
 For a ring `R` in the universe of the spaces, the permutation local system is related to the
 constant system with fibre `R` by two morphisms of local systems. The augmentation
@@ -124,6 +126,19 @@ theorem permutationLocalSystem_transport_single (hp : IsCoveringMap p) (R : Type
       Finsupp.single (hp.monodromy γ e) r :=
   (TauCeti.LocalCoefficientSystem.transport_apply _ _ _).trans
     (hp.permutationLocalSystem_map_single R _ e r)
+
+/-- Transport along a path class moves the coefficient of a chain at `e` to the end point of the
+lift from `e`. -/
+theorem permutationLocalSystemObjEquiv_transport_monodromy (hp : IsCoveringMap p) (R : Type v)
+    [Ring R] {x y : B} (γ : Path.Homotopic.Quotient x y) (e : p ⁻¹' {x})
+    (v : (hp.permutationLocalSystem R).obj (FundamentalGroupoid.mk x)) :
+    hp.permutationLocalSystemObjEquiv R _ ((hp.permutationLocalSystem R).transport γ v)
+        (hp.monodromy γ e) =
+      hp.permutationLocalSystemObjEquiv R _ v e := by
+  rw [TauCeti.LocalCoefficientSystem.transport_apply, permutationLocalSystemObjEquiv_apply,
+    permutationLocalSystemObjEquiv_apply]
+  -- Transport is pushing chains forward along the monodromy.
+  exact Finsupp.mapDomain_apply_of_injective (hp.monodromy_bijective γ).injective _ _
 
 section Transfer
 

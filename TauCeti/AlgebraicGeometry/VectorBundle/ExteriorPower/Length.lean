@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSup
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Iso
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.RingTheory.FittingIdeal.Length
 import Mathlib.AlgebraicGeometry.Noetherian
@@ -31,7 +32,7 @@ determinant.
 
 ## References
 
-* The Stacks Project, Lemma 33.44.8, Tag 0DJ5 (degree and determinant).
+* The Stacks Project, Lemma 33.44.9, Tag 0DJ5 (degree and determinant).
 * W. Fulton, *Intersection Theory*, Appendix A.2 (cokernel length and determinant).
 -/
 
@@ -85,7 +86,7 @@ theorem length_stalk_cokernel_exteriorPower_top (f : E ⟶ F)
   let c : cokernel f' ≅ cokernel (C := X.Modules) g := cokernel.mapIso f' g _ _ hcomm
   have hc : Module.length (X.presheaf.stalk x) ((cokernel f').presheaf.stalk x) =
       Module.length (X.presheaf.stalk x) ((cokernel (C := X.Modules) g).presheaf.stalk x) :=
-    (PresheafOfModules.stalkLinearEquivCommRing x ((toPresheafOfModules X).mapIso c)).length_eq
+    length_stalk_congr c x
   rw [hc, ← (Hom.cokernelStalkLinearEquiv g x).length_eq, e.length_eq,
     ← (f.hom.cokernelStalkLinearEquiv x).length_eq]
   exact (f.hom.stalkₗ x).length_quotient_range_exteriorPower_top

@@ -52,14 +52,17 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
 
 * `ContRepresentation.invariants_toRepresentation`: the invariants are those of the underlying
   representation.
-* `ContRepresentation.isClosed_invariants`: the invariants of a representation on a Hausdorff
-  space are closed, hence complete in a complete ambient space.
+* `Representation.isClosed_invariants`, `ContRepresentation.isClosed_invariants`: the invariants
+  of a representation acting by continuous maps on a Hausdorff space are closed, hence complete in
+  a complete ambient space.
 * `TopRep.invariantsFunctor_map`, `TopRep.invariantsFunctor_map_hom`: taking invariants restricts a
   morphism to invariant vectors, as a bundled morphism and as a continuous linear map.
 * `ContRepresentation.apply_mem_invariants_restrict`: the invariants of `π|_S` are a
   `G`-stable submodule when `S` is normal.
 * `ContRepresentation.Equiv.map_invariants_restrict`: an equivalence of continuous representations
   maps the vectors fixed by a restriction onto the vectors fixed by the same restriction.
+* `ContRepresentation.invariants_restrict_of_surjective`: restriction along a surjective
+  homomorphism does not change the invariants.
 * `ContRepresentation.invariants_restrict_bot`,
   `ContRepresentation.invariants_restrict_top`: the two degenerate subgroups.
 * `TopRep.quotientToInvariantsMap_comp_quotientToInvariantsι`: naturality of the inclusion of the
@@ -67,8 +70,9 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
 * `TopRep.isIso_invariantsResMap_quotientToInvariantsι`: taking quotient invariants and then
   invariants under the quotient recovers the original invariants.
 
-These declarations live in the root `AddSubgroup`, `ContRepresentation` and `TopRep` namespaces,
-rather than under `TauCeti`, so that dot notation on the Mathlib types they extend elaborates.
+These declarations live in the root `AddSubgroup`, `Representation`, `ContRepresentation` and
+`TopRep` namespaces, rather than under `TauCeti`, so that dot notation on the Mathlib types they
+extend elaborates.
 -/
 
 public section
@@ -103,6 +107,19 @@ theorem continuousLinearEquivInvariants_symm_val (S : AddSubgroup M)
   (rfl)
 
 end AddSubgroup
+
+namespace Representation
+
+/-- The invariants of a representation acting by continuous maps on a Hausdorff space form a
+closed subspace: they are the intersection of the closed fixed-point sets of the operators
+`ρ g`. -/
+theorem isClosed_invariants {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
+    [TopologicalSpace V] [T2Space V] {ρ : Representation R G V} (hρ : ∀ g, Continuous (ρ g)) :
+    IsClosed (ρ.invariants : Set V) := by
+  simpa only [← invariants_eq_inter, Submodule.carrier_eq_coe] using
+    (isClosed_iInter fun g ↦ isClosed_fixedPoints (hρ g))
+
+end Representation
 
 namespace ContRepresentation
 
@@ -165,6 +182,16 @@ theorem Equiv.map_invariants_restrict (e : ρ.Equiv σ) (f : H →* G) :
   · exact (e.apply_mem_invariants_restrict_iff f (e.symm w)).mp (by rwa [e.apply_symm_apply])
 
 end Equiv
+
+/-- Restricting a representation along a surjective homomorphism does not change its invariant
+vectors. -/
+theorem invariants_restrict_of_surjective {R G H V : Type*} [Ring R] [Monoid G] [Monoid H]
+    [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+    (π : ContRepresentation R G V) {f : H →* G} (hf : Function.Surjective f) :
+    (π.restrict f).invariants = π.invariants := by
+  ext v
+  simp only [mem_invariants, restrict_apply_apply]
+  exact (hf.forall (p := fun g ↦ π g v = v)).symm
 
 variable {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [Module R V]

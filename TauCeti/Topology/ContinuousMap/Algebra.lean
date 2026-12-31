@@ -40,6 +40,19 @@ For a topological semiring `R`, not necessarily commutative or associative,
 constant function with that value. Evaluation at a point, `FunLike.evalRingHom`, is a left inverse
 of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
+
+For any topological space `X` and topological ring `A`, the compact-open topology makes
+`C(X, A)` a topological ring (`ContinuousMap.isTopologicalRing`). This allows nonunital and
+nonassociative rings.
+
+For a subring `S` of a possibly nonassociative topological ring `A`, maps into `S` form the subring
+`⨅ x, S.comap (FunLike.evalRingHom C(X, A) x)`. When `X` is compact and `S` is open, this
+subring is open (`IsOpen.iInf_comap_evalRingHom`).
+
+Precomposition with a homeomorphism `f : X ≃ₜ Y` is an isomorphism of algebras
+`C(Y, A) ≃ₐ[R] C(X, A)`
+(`Homeomorph.compRightAlgEquiv`). Mathlib's `Homeomorph.compStarAlgEquiv'` is the version for star
+algebras.
 -/
 
 public section
@@ -155,4 +168,58 @@ theorem continuous_constRingHom : Continuous (constRingHom X R) :=
 
 end ConstRingHom
 
+/-- For any space `X` and topological ring `A`, possibly nonunital and nonassociative,
+`C(X, A)` is a topological ring in the compact-open topology. Mathlib supplies the additive
+structure for any source. This instance adds continuity of multiplication.
+For locally compact sources and associative ring targets, Mathlib’s instance takes priority. -/
+instance (priority := 100) isTopologicalRing {X A : Type*} [TopologicalSpace X]
+    [NonUnitalNonAssocRing A] [TopologicalSpace A] [IsTopologicalRing A] :
+    IsTopologicalRing C(X, A) where
+  -- The additive group of the target is regular, so pairing is continuous.
+  continuous_mul :=
+    (continuous_postcomp (⟨_, continuous_mul⟩ : C(A × A, A))).comp ContinuousMap.continuous_prodMk
+
+section OpenSubring
+
+variable {X A : Type*} [TopologicalSpace X] [NonAssocRing A] [TopologicalSpace A]
+  [IsTopologicalRing A]
+
+/-- For a compact source, continuous maps valued in an open subring form an open subring. -/
+theorem _root_.IsOpen.iInf_comap_evalRingHom [CompactSpace X] {S : Subring A}
+    (hS : IsOpen (S : Set A)) :
+    IsOpen ((⨅ x, S.comap (FunLike.evalRingHom C(X, A) x) : Subring C(X, A)) :
+      Set C(X, A)) := by
+  convert isOpen_setOfPred_range_subset (X := X) hS using 1
+  ext f
+  simp only [SetLike.mem_coe, Subring.mem_iInf, Subring.mem_comap, FunLike.evalRingHom_apply,
+    Set.mem_ofPred_eq, Set.range_subset_iff]
+
+end OpenSubring
+
 end ContinuousMap
+
+section CompRight
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (R A : Type*) [CommSemiring R]
+  [Semiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+
+/-- Precomposition with a homeomorphism `f : X ≃ₜ Y`, as an isomorphism of the algebras of
+continuous functions. This is `ContinuousMap.compRightAlgHom` for a homeomorphism. -/
+def Homeomorph.compRightAlgEquiv (f : X ≃ₜ Y) : C(Y, A) ≃ₐ[R] C(X, A) :=
+  .ofAlgHom (ContinuousMap.compRightAlgHom R A f.toContinuousMap)
+    (ContinuousMap.compRightAlgHom R A f.symm.toContinuousMap)
+    (by ext; simp) (by ext; simp)
+
+/-- Precomposition with `f` sends `g` to `x ↦ g (f x)`. -/
+@[simp]
+theorem Homeomorph.compRightAlgEquiv_apply_apply (f : X ≃ₜ Y) (g : C(Y, A)) (x : X) :
+    f.compRightAlgEquiv R A g x = g (f x) :=
+  (rfl)
+
+/-- The inverse of precomposition with `f` is precomposition with the inverse of `f`. -/
+@[simp]
+theorem Homeomorph.compRightAlgEquiv_symm (f : X ≃ₜ Y) :
+    (f.compRightAlgEquiv R A).symm = f.symm.compRightAlgEquiv R A :=
+  (rfl)
+
+end CompRight

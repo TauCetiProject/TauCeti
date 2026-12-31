@@ -50,9 +50,7 @@ The counting-measure seminorm of a finite family is its `PiLp` norm
 of the family rescaled by coefficients of norm `μ {i} ^ (1 / p)`, vanishing on null atoms
 (`MeasureTheory.eLpNorm_eq_enorm_toLp_smul`); for a sigma-indexed family, the `ℓᵖ` norm of
 its row norms is its `ℓᵖ` norm over all entries
-(`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
-increase as the exponent increases, including `∞`
-(`MeasureTheory.eLpNorm_count_le_of_exponent_le`). The canonical linear isometry
+(`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The canonical linear isometry
 `PiLp.toLpCount` realizes a finite `PiLp` as counting-measure `Lp`, without completeness.
 Weighting a finite family by independent identically distributed scalar coefficients multiplies
 the `Lᵖ` seminorm of its `ℓᵖ` norm by the scalar `p`-th moment
@@ -324,18 +322,6 @@ theorem eLpNorm_eq_enorm_toLp_smul {ι 𝕜 E : Type*} [Fintype ι] [MeasurableS
     split_ifs with hi
     · rw [hi, mul_zero, ENNReal.zero_rpow_of_pos hr, zero_mul]
     · rw [← ENNReal.rpow_mul, inv_mul_cancel₀ hr.ne', ENNReal.rpow_one, mul_comm]
-
-/-- On a finite index type, the counting-measure seminorm does not increase when the
-exponent increases. The comparison includes the essential-supremum endpoint. -/
-theorem eLpNorm_count_le_of_exponent_le {ι E : Type*} [Finite ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] [NormedAddCommGroup E] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hpq : p ≤ q) (f : ι → E) : eLpNorm f q Measure.count ≤ eLpNorm f p Measure.count := by
-  have := Fintype.ofFinite ι
-  have : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans hpq⟩
-  rw [eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, ← ofReal_norm]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa only [WithLp.ofLp_toLp] using PiLp.norm_toLp_ofLp_le_of_le
-    (WithLp.toLp p f) (zero_lt_one.trans_le Fact.out).ne' hpq
 
 /-- The `ℓᵖ` norm of the coordinate `Lᵖ` seminorms of a function into a finite `ℓᵖ` sum
 is its `Lᵖ` seminorm. This includes infinite seminorms and `p = ∞`. -/

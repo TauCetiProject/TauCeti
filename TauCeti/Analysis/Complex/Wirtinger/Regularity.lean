@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Local.Norm
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Representation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Sobolev.Local.Coordinates
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -110,32 +111,13 @@ theorem exists_hasWeakFDerivOn_eLpNorm_le_of_hasWeakConjWirtingerDerivOn_of_le
   have hloc : LocallyIntegrableOn u V volume := h.locallyIntegrableOn.mono_set hVU'
   have hdir (v : ℂ) (hv : ‖v‖ₑ = 1) : ∃ g : ℂ → F, HasWeakLineDerivOn volume V u g v ∧
       eLpNorm g p (volume.restrict V) ≤ C₀ * (C * A) :=
-    hC₀ u hloc v _ hA fun φ => (hC u f hu hf hUeq φ v).trans_eq (by rw [hv, mul_one])
+    hC₀ u hloc v _ hA fun φ => (hC u f hUeq φ v).trans_eq (by rw [hv, mul_one])
   obtain ⟨g₁, hg₁, hg₁n⟩ := hdir 1 (by simp)
   obtain ⟨gI, hgI, hgIn⟩ := hdir I (by simp [eNorm_eq_nnNorm])
-  let D : ℂ → ℂ →L[ℝ] F := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
-  have hD1 (z : ℂ) : D z 1 = g₁ z := by simp [D]
-  have hDI (z : ℂ) : D z I = gI z := by simp [D]
-  refine ⟨D, Complex.basisOneI.hasWeakFDerivOn_of_forall hloc fun i => ?_, ?_⟩
-  · fin_cases i
-    · simpa [hD1] using hg₁
-    · simpa [hDI] using hgI
-  · have hm₁ := hg₁.locallyIntegrableOn_deriv.aestronglyMeasurable
-    have hmI := hgI.locallyIntegrableOn_deriv.aestronglyMeasurable
-    have hmD : AEStronglyMeasurable D (volume.restrict V) :=
-      ((smulRightL ℝ ℝ ℝ ℂ F reCLM).continuous.comp_aestronglyMeasurable hm₁).add
-        ((smulRightL ℝ ℝ ℝ ℂ F imCLM).continuous.comp_aestronglyMeasurable hmI)
-    calc eLpNorm D p (volume.restrict V)
-        ≤ eLpNorm (fun z => ‖g₁ z‖ + ‖gI z‖) p (volume.restrict V) := by
-          refine eLpNorm_mono_real hmD fun z => ?_
-          refine (norm_add_le _ _).trans_eq ?_
-          simp [norm_smulRight_apply]
-      _ ≤ eLpNorm (fun z => ‖g₁ z‖) p (volume.restrict V) +
-          eLpNorm (fun z => ‖gI z‖) p (volume.restrict V) :=
-          eLpNorm_add_le (f := fun z => ‖g₁ z‖) (g := fun z => ‖gI z‖) Fact.out
-      _ ≤ C₀ * (C * A) + C₀ * (C * A) :=
-          add_le_add ((eLpNorm_norm _ hm₁).trans_le hg₁n) ((eLpNorm_norm _ hmI).trans_le hgIn)
-      _ = ↑(2 * (C₀ * C)) * A := by push_cast; ring
+  obtain ⟨D, hD, hDn⟩ := exists_hasWeakFDerivOn_eLpNorm_le_add (q := p) hg₁ hgI
+  refine ⟨D, hD, hDn.trans ?_⟩
+  refine (add_le_add hg₁n hgIn).trans_eq ?_
+  push_cast; ring
 
 /-- Local `W^{1,p}` regularity for `\bar∂` with values in an inner product space; the general
 finite-dimensional statement `HasWeakConjWirtingerDerivOn.memWkpLoc_one` reduces to it. -/

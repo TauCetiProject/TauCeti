@@ -92,19 +92,13 @@ end MeasureTheory.Measure
 
 namespace Complex
 
-/-- Away from the point `w = ζ`, the conformal-barycenter integrand has norm one. -/
-theorem norm_circleBarycenter_integrand (w : ℂ) {ζ : Circle} (hζ : (ζ : ℂ) ≠ w) :
-    ‖((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ))‖ = 1 := by
-  rw [norm_div, Complex.norm_one_sub_conj_mul_comm,
-    Complex.norm_one_sub_conj_mul ζ.norm_coe, norm_sub_rev]
-  exact div_self (norm_ne_zero_iff.2 (sub_ne_zero.2 hζ.symm))
-
 /-- The conformal-barycenter integrand has norm at most one at every complex parameter. -/
 theorem norm_circleBarycenter_integrand_le_one (w : ℂ) (ζ : Circle) :
     ‖((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ))‖ ≤ 1 := by
   by_cases hζ : (ζ : ℂ) = w
   · simp only [hζ, sub_self, zero_div, norm_zero, zero_le_one]
-  · exact (w.norm_circleBarycenter_integrand hζ).le
+  · rw [← TauCeti.pseudoHyperbolicExpr_def]
+    exact (TauCeti.pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne ζ.norm_coe hζ).le
 
 private theorem measurable_circleBarycenter_integrand (w : ℂ) :
     Measurable (fun ζ : Circle ↦ ((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ))) :=
@@ -133,7 +127,8 @@ theorem continuous_circleBarycenterField (μ : Measure Circle) [NullSingletonCla
       · filter_upwards [μ.ae_ne (⟨w, mem_sphere_zero_iff_norm.2 hw⟩ : Circle)] with ζ hζ
         exact Subtype.coe_injective.ne hζ
       · exact ae_of_all _ fun ζ h ↦ hw (h ▸ ζ.norm_coe)
-    exact hne.mono fun _ hζ ↦ w.norm_circleBarycenter_integrand hζ
+    simp only [← TauCeti.pseudoHyperbolicExpr_def]
+    exact hne.mono fun ζ ↦ TauCeti.pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne ζ.norm_coe
   by_cases hμ : IsFiniteMeasure μ
   · have : IsFiniteMeasure μ := hμ
     refine continuous_iff_continuousAt.2 fun w ↦ continuousAt_of_dominated

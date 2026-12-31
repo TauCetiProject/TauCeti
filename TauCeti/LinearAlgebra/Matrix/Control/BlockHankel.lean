@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
+public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 public import TauCeti.LinearAlgebra.Matrix.Hankel.Block
+import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Block Hankel matrices of Markov sequences
@@ -20,8 +22,9 @@ The basic fact is the factorization of the block Hankel matrices of a Markov seq
 `R_t = [B, A B, …, A ^ (t - 1) B]`, the *extended controllability matrix* of `(A, B)` with `t`
 block columns, and `O_s = R_s(Aᵀ, Cᵀ)ᵀ`, which stacks `C, C A, …, C A ^ (s - 1)`, the block Hankel
 matrix of `k ↦ C * A ^ k * B` is `O_s * R_t`, and that of the shifted sequence
-`k ↦ C * A ^ (k + 1) * B` is `O_s * A * R_t`. Hence no block Hankel matrix of a Markov sequence
-has rank larger than the dimension of the state space.
+`k ↦ C * A ^ (k + 1) * B` is `O_s * A * R_t`. Over a commutative semiring satisfying the
+strong rank condition, this factorization bounds the rank by the state dimension, even with
+infinitely many inputs or outputs.
 
 ## Main results
 
@@ -29,8 +32,10 @@ has rank larger than the dimension of the state space.
   `O_s * A ^ j * R_t` of the block Hankel matrix of `k ↦ C * A ^ (k + j) * B`, with the special
   cases `Matrix.transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix` (`j = 0`) and
   `Matrix.transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix` (`j = 1`).
-* `Matrix.rank_blockHankelMatrix_le_card`: the block Hankel matrices of a Markov sequence have
-  rank at most the dimension of the state space.
+* `Matrix.rank_blockHankelMatrix_le_card`: the state dimension bounds the block Hankel rank
+  over a commutative semiring satisfying the strong rank condition.
+* `Matrix.isControllable_and_isObservable_of_rank_blockHankelMatrix`: equality at any pair
+  of horizons implies controllability and observability over a field.
 
 ## References
 
@@ -78,14 +83,43 @@ theorem transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix (A : Matrix n n 
       TauCeti.blockHankelMatrix (fun k => C * A ^ (k + 1) * B) s t := by
   simpa using transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix A B C s t 1
 
-/-- The block Hankel matrices of the Markov sequence `k ↦ C * A ^ k * B` have rank at most the
-dimension of the state space. -/
-theorem rank_blockHankelMatrix_le_card [Finite m] [StrongRankCondition R]
+-- Unlike `rank_mul_le_left`, this only needs the inner index type to be finite.
+omit [DecidableEq n] in
+private theorem rank_mul_le_left_of_fintype [StrongRankCondition R]
+    (X : Matrix p n R) (Y : Matrix n m R) : (X * Y).rank ≤ X.rank := by
+  rw [← finrank_span_range_col (X * Y), ← finrank_range_mulVecLin X, span_col_mul,
+    LinearMap.restrictScalars_self]
+  exact Submodule.finrank_mono LinearMap.map_le_range
+
+/-- Over a commutative semiring satisfying the strong rank condition, the block Hankel matrices
+of `k ↦ C * A ^ k * B` have rank at most the state dimension. The input and output index types
+may both be infinite. -/
+theorem rank_blockHankelMatrix_le_card [StrongRankCondition R]
     (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) (s t : ℕ) :
     (TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t).rank ≤ Fintype.card n := by
   rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix]
-  exact (rank_mul_le_left _ _).trans (rank_le_card_width _)
+  exact (rank_mul_le_left_of_fintype _ _).trans (rank_le_card_width _)
 
 end CommSemiring
+
+/-- If even one block Hankel matrix has rank equal to the state dimension, then the
+realization is controllable and observable. Neither a lower bound on the block horizons
+nor finiteness of the output index type is needed. -/
+theorem isControllable_and_isObservable_of_rank_blockHankelMatrix {K : Type*} [Field K]
+    [Fintype m] {s t : ℕ} {A : Matrix n n K} {B : Matrix n m K} {C : Matrix p n K}
+    (h : (TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t).rank = Fintype.card n) :
+    IsControllable A B ∧ IsObservable A C := by
+  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix] at h
+  refine ⟨isControllable_of_rank_extendedCtrbMatrix (t := t) ?_, ?_⟩
+  · exact h.symm.le.trans (rank_mul_le_right _ _)
+  have hO := rank_left_factor_eq h (L := (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ)
+    (C := extendedCtrbMatrix A B t) rfl
+  rw [isObservable_iff_free_outputs_eq_zero]
+  intro x hx
+  apply (rank_eq_card_iff_mulVec_injective _).mp hO
+  rw [mulVec_zero]
+  funext ⟨k, i⟩
+  rw [transpose_extendedCtrbMatrix_mulVec, hx]
+  rfl
 
 end Matrix

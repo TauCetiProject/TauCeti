@@ -32,7 +32,7 @@ through the trace (`TauCeti.SU2.eq_of_conjInvariant_of_trace_eq`), and two of th
 the chamber `[0, π]` are equal (`TauCeti.SU2.eq_of_conjInvariant_of_eqOn_torusExp_Icc`). The
 latter sharpens `TauCeti.SU2.eq_of_conjInvariant_of_eqOn_torus`, which reduces a class function to
 the whole torus but does not say how much of the torus is needed. The consequence for characters
-is drawn in `TauCeti/RepresentationTheory/SU2/Character.lean`.
+is drawn in `TauCeti/RepresentationTheory/SU2/Character/Basic.lean`.
 
 ## Main results
 

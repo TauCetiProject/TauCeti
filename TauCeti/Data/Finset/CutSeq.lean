@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Data.Finset.Sort
+public import TauCeti.Data.Finset.GapIndex
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Order.Fin.Basic
 
 /-!
@@ -22,6 +23,13 @@ Cut sequences index the products over the gaps of a set of cut points, such as t
 coefficients counting the permutations whose descents lie in a given set, and the determinants
 obtained from such products by inclusion–exclusion.
 
+They also describe the cuts of `{0, …, n - 1}` into consecutive blocks, some of which may be empty.
+The index of the block containing `i` is the gap number `T.gapIndex (i + 1)`, which counts the cut
+points that are at most `i`; `Finset.gapIndex_eq_iff_cutSeq` describes the blocks, and
+`Finset.card_filter_gapIndex_add_one_eq` says that, if no element of `T` exceeds `n`, each has the
+size of the corresponding gap of the cut sequence. In that case the gaps add up to `n`
+(`Finset.sum_cutSeq_succ_sub_castSucc`).
+
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press,
@@ -33,7 +41,9 @@ obtained from such products by inclusion–exclusion.
   `EnumerativeCombinatorics/Definitions.lean`; the insertion lemmas are the counterparts, for a new
   largest cut point, of `EnumerativeCombinatorics.shiftedSort_insert` and of the product recursion
   in `EnumerativeCombinatorics.hessDet_shiftedSort`, in
-  `EnumerativeCombinatorics/InclusionExclusion/Determinant.lean`.
+  `EnumerativeCombinatorics/InclusionExclusion/Determinant.lean`. The sum of the gaps is
+  `sum_gaps_of_forall_le` in `EnumerativeCombinatorics/IncidenceAlgebra/RankSelection.lean`, proved
+  here from the sizes of the blocks instead of by induction.
 -/
 
 public section
@@ -121,6 +131,46 @@ theorem strictMono_cutSeq_iff : StrictMono (T.cutSeq n) ↔ 0 < n ∧ T ⊆ Ioo 
   exact ⟨Fin.lastCases (by simpa using hn) fun i ↦ by simpa using (h i).1,
     Fin.strictMono_snoc (T.orderEmbOfFin rfl).strictMono fun i ↦ (h i).2⟩
 
+/-- For `x ≤ n`, the gap number of `x` in `T` exceeds `l` exactly when the term of index `l + 1` of
+the cut sequence of `T` lies strictly below `x`. -/
+theorem lt_gapIndex_iff_cutSeq_succ_lt {x : ℕ} (hx : x ≤ n) (l : Fin (#T + 1)) :
+    l < T.gapIndex x ↔ T.cutSeq n l.succ < x := by
+  cases l using Fin.lastCases with
+  | last => simp [hx.not_gt, (Fin.le_last _).not_gt]
+  | cast l => rw [cutSeq_succ_castSucc, orderEmbOfFin_lt_iff_lt_gapIndex, Fin.lt_def,
+      Fin.val_castSucc]
+
+/-- For `0 < x ≤ n`, the gap number of `x` in `T` is `l` exactly when `x` lies in the half-open
+interval `(s_l, s_{l+1}]`, with `(s₀, …, s_{k+1})` the cut sequence of `T`. -/
+theorem gapIndex_eq_iff_cutSeq {x : ℕ} (hx₀ : 0 < x) (hx : x ≤ n) (l : Fin (#T + 1)) :
+    T.gapIndex x = l ↔ T.cutSeq n l.castSucc < x ∧ x ≤ T.cutSeq n l.succ := by
+  have hle : T.gapIndex x ≤ l ↔ x ≤ T.cutSeq n l.succ := by
+    rw [← not_lt, lt_gapIndex_iff_cutSeq_succ_lt hx, not_lt]
+  have hge : l ≤ T.gapIndex x ↔ T.cutSeq n l.castSucc < x := by
+    cases l using Fin.cases with
+    | zero => simp [hx₀]
+    | succ l => rw [← Fin.succ_castSucc, ← lt_gapIndex_iff_cutSeq_succ_lt hx,
+        Fin.castSucc_lt_iff_succ_le]
+  rw [le_antisymm_iff, hle, hge, and_comm]
+
+/-- **The sizes of the blocks of a cut sequence.** If no element of `T` exceeds `n`, then cutting
+`{0, …, n - 1}` before each element of `T` gives blocks of sizes `s_{l+1} - s_l`, with
+`(s₀, …, s_{k+1})` the cut sequence of `T`. The index of the block containing `i` is the number
+`T.gapIndex (i + 1)` of cut points that are at most `i`. -/
+theorem card_filter_gapIndex_add_one_eq (hT : ∀ t ∈ T, t ≤ n) (l : Fin (#T + 1)) :
+    #{i : Fin n | T.gapIndex (i + 1) = l} = T.cutSeq n l.succ - T.cutSeq n l.castSucc := by
+  have hle : T.cutSeq n l.succ ≤ n := by simpa using monotone_cutSeq_iff.2 hT (Fin.le_last l.succ)
+  simp only [gapIndex_eq_iff_cutSeq (Nat.succ_pos _) (Nat.succ_le_of_lt (Fin.is_lt _)),
+    Nat.lt_succ_iff, Nat.succ_le_iff, Fin.card_filter_le_val_lt, min_eq_right hle]
+
+/-- If no element of `T` exceeds `n`, then the gaps of the cut sequence of `T` ending at `n` add up
+to `n`: they are the sizes of the blocks into which `T` cuts `{0, …, n - 1}`. -/
+theorem sum_cutSeq_succ_sub_castSucc (hT : ∀ t ∈ T, t ≤ n) :
+    ∑ l : Fin (#T + 1), (T.cutSeq n l.succ - T.cutSeq n l.castSucc) = n := by
+  simpa only [card_filter_gapIndex_add_one_eq hT, card_univ, Fintype.card_fin] using
+    (card_eq_sum_card_fiberwise (s := (univ : Finset (Fin n))) (t := univ)
+      (f := fun i : Fin n ↦ T.gapIndex (i + 1)) (by simp)).symm
+
 /-- Inserting a new largest cut point `m` cuts the last gap of the cut sequence ending at `n`: the
 new sequence is the cut sequence of `T` ending at `m`, followed by `n`. -/
 theorem cutSeq_insert_of_forall_lt {m : ℕ} (hm : ∀ t ∈ T, t < m) (n : ℕ)
@@ -165,7 +215,8 @@ theorem prod_cutSeq_insert_of_forall_lt {M : Type*} [CommMonoid M] {m : ℕ} (hm
     (Icc 1 k).cutSeq (k + 1) i = i := by
   have hc : #(Icc 1 k) = k := by simp
   have he : (fun i : Fin k ↦ (i : ℕ) + 1) = (Icc 1 k).orderEmbOfFin hc :=
-    orderEmbOfFin_unique hc (by simp [Nat.succ_le_iff]) fun i j hij ↦ by simpa using hij
+    orderEmbOfFin_unique hc (fun i ↦ mem_Icc.2 ⟨Nat.succ_pos i, i.isLt⟩) fun i j hij ↦ by
+      simpa using hij
   rw [cutSeq_apply_of_card_eq hc, ← he, ← Fin.val_cast (by rw [hc]) i]
   cases i.cast (by rw [hc]) using Fin.cases with
   | zero => simp

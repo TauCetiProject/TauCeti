@@ -77,23 +77,40 @@ variable (k : Type u) [Field k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
   [LocallyOfFiniteType (Y ↘ Spec (.of k))]
 
+omit [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+  [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
+/-- Let `f` be a morphism that raises the dimension of the closure of a point by `n` at the generic
+points of its fibres. If the points of a cycle `α` have dimension `m` and their closures satisfy
+`P`, and `Q` holds for the subsets of the inverse images of sets satisfying `P`, then the points of
+the pullback of `α` have dimension `m + n` and their closures satisfy `Q`. -/
+lemma mem_pointsOfDimension_and_closure_of_mem_support_pullback [IsLocallyNoetherian X] (f : X ⟶ Y)
+    {n : ℕ} (hdim : ∀ x, f.IsFiberGenericPoint x → height x = height (f x) + n)
+    {P : Set Y → Prop} {Q : Set X → Prop} (hPQ : ∀ Z W, P Z → W ⊆ f ⁻¹' Z → Q W) {m : ℤ}
+    {α : AlgebraicCycle Y ℤ} (hα : ∀ y ∈ α.support, y ∈ pointsOfDimension Y m ∧ P (closure {y}))
+    {x : X} (hx : x ∈ (AlgebraicCycle.pullback f α).support) :
+    x ∈ pointsOfDimension X (m + n) ∧ Q (closure {x}) := by
+  rw [Function.mem_support, AlgebraicCycle.pullback_apply] at hx
+  obtain ⟨hd, hP⟩ := hα _ (left_ne_zero_of_mul hx)
+  obtain ⟨j, hj, rfl⟩ := mem_pointsOfDimension.mp hd
+  have hg := AlgebraicCycle.isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f
+    (by exact_mod_cast right_ne_zero_of_mul hx)
+  refine ⟨mem_pointsOfDimension.mpr ⟨j + n, ?_, by push_cast; ring⟩, hPQ _ _ hP ?_⟩
+  · rw [hdim x hg, hj]
+    norm_cast
+  · exact (Set.mapsTo_singleton.mpr (Set.mem_singleton _)).closure f.continuous
+
 /-- For a morphism `f` over a field `k`, of pure relative dimension `n`, between schemes locally of
 finite type over `k`, the pullback sends `m`-cycles to `(m + n)`-cycles. -/
 lemma pullback_mem_cyclesOfDimension [IsLocallyNoetherian X] (f : X ⟶ Y)
     [f.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n f] {m : ℤ}
     {α : AlgebraicCycle Y ℤ} (hα : α ∈ cyclesOfDimension Y m) :
     AlgebraicCycle.pullback f α ∈ cyclesOfDimension X (m + n) := by
-  rw [mem_cyclesOfDimension_iff]
-  intro x hx
-  rw [Function.mem_support, AlgebraicCycle.pullback_apply] at hx
-  obtain ⟨j, hj, rfl⟩ :=
-    mem_pointsOfDimension.mp (mem_cyclesOfDimension_iff.mp hα (left_ne_zero_of_mul hx))
   -- A generic point of a fibre over a point of dimension `m` has dimension `m + n`.
-  have hg := AlgebraicCycle.isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f
-    (by exact_mod_cast right_ne_zero_of_mul hx)
-  refine mem_pointsOfDimension.mpr ⟨j + n, ?_, by push_cast; ring⟩
-  rw [height_eq_height_add_of_isFiberGenericPoint k f n hg, hj]
-  norm_cast
+  exact mem_cyclesOfDimension_iff.mpr fun x hx ↦
+    (mem_pointsOfDimension_and_closure_of_mem_support_pullback f
+      (fun _ ↦ height_eq_height_add_of_isFiberGenericPoint k f n) (P := fun _ ↦ True)
+      (Q := fun _ ↦ True) (fun _ _ _ _ ↦ trivial)
+      (fun _ hy ↦ ⟨mem_cyclesOfDimension_iff.mp hα hy, trivial⟩) hx).1
 
 /-- The pullback `Z_m(Y) →+ Z_{m+n}(X)` of `m`-cycles along a morphism `f` of pure relative
 dimension `n` between schemes locally of finite type over a field `k`:

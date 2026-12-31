@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
 
 /-!
 # The period lattice of a point of the upper half-plane
@@ -47,6 +48,10 @@ multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homot
 
 ## Main results
 
+* `UpperHalfPlane.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair` identifies the
+  union of the zero sets of `sin(π(z − nτ))` over `n ∈ ℤ` with the period lattice `ℤ + τℤ`.
+  In particular, none of these sines vanishes at a half-integer
+  (`UpperHalfPlane.sin_pi_mul_intCast_add_half_sub_ne_zero`).
 * `UpperHalfPlane.weierstrassP_periodPair_div_eq_val`: the division value
   `℘((b₀ z + b₁) / N; ℤ z + ℤ)` depends only on `b ∈ ℤ²` modulo `N`.
 * `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`,
@@ -125,6 +130,28 @@ lemma periodPair_im_div_neg (τ : ℍ) : (τ.periodPair.ω₂ / τ.periodPair.ω
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
+
+/-- The translated sines `sin(π(z − nτ))` vanish for some integer `n` exactly when
+`z` belongs to the period lattice `ℤ + τℤ`. -/
+lemma exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair (τ : ℍ) {z : ℂ} :
+    (∃ n : ℤ, sin (π * (z - n * τ)) = 0) ↔ z ∈ τ.periodPair.lattice := by
+  rw [Complex.exists_sin_pi_mul_sub_eq_zero_iff, mem_lattice]
+  simp only [periodPair_ω₁, periodPair_ω₂, mul_one]
+  constructor
+  · rintro ⟨m, n, rfl⟩
+    exact ⟨n, m, add_comm _ _⟩
+  · rintro ⟨n, m, h⟩
+    exact ⟨m, n, h.symm.trans (add_comm _ _)⟩
+
+/-- For every integer `n`, the translated sine `sin(π(z − nτ))` is nonzero at each
+half-integer `z = k + 1/2`. -/
+lemma sin_pi_mul_intCast_add_half_sub_ne_zero (τ : ℍ) (k n : ℤ) :
+    sin (π * ((k + 1 / 2 : ℂ) - n * τ)) ≠ 0 := by
+  intro h
+  have hz := τ.exists_sin_pi_mul_sub_eq_zero_iff_mem_lattice_periodPair.mp ⟨n, h⟩
+  apply τ.periodPair.ω₂_div_two_notMem_lattice
+  simpa using τ.periodPair.lattice.sub_mem hz
+    (intCast_mul_add_intCast_mem_lattice_periodPair τ 0 k)
 
 /-- **The division values of `℘` depend only on the residue class.** For `b ∈ ℤ²`, the value
 `℘((b₀ z + b₁) / N; ℤ z + ℤ)` is the value at the least nonnegative residues of `b` modulo `N`:

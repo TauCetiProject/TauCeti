@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.CoefficientBiduality.Basic
-public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.TorAmplitude
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DerivedCochains
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Duality
 
@@ -19,7 +19,8 @@ the object of the derived category of `k`-modules given by the inhomogeneous coc
 (`TauCeti.groupCohomology.derivedCochainsFunctor`). This file proves that, for `A` finite and
 projective over `k`,
 
-* `RΓ(Γ, A)` is a perfect complex, and
+* `RΓ(Γ, A)` is a perfect complex,
+* `RΓ(Γ, A)` has Tor amplitude in `[0, 2]`, for which `A` flat is enough, and
 * if `q` is a unit of `k`, then `RΓ(Γ, A)^∨ ≅ RΓ(Γ, A^∨(1))[2]`, naturally in `A`.
 
 Here `A^∨(1)` is the contragredient representation twisted by the character `χ` with `χ F = q` and
@@ -30,7 +31,7 @@ residue field of a local field, then `Γ` is a dense subgroup of the tame quotie
 `F` is a lift of the arithmetic Frobenius, and `χ` is the cyclotomic character. The comparison of
 `RΓ(Γ, A)` with the continuous cohomology of the Weil group is not proved here.
 
-Both statements are proved with the tame complex `A → A × A → A`, a bounded complex of finite
+The statements are proved with the tame complex `A → A × A → A`, a bounded complex of finite
 projective modules that computes `RΓ(Γ, A)` (`tameComplexIsoDerivedCochains`). Its dual is computed
 by the linear dual complex, and the latter is the shifted tame complex of `A^∨(1)` by
 `TauCeti.TameCohomology.tameDualityIso`.
@@ -39,6 +40,7 @@ by the linear dual complex, and the latter is the shifted tame complex of `A^∨
 
 * `TauCeti.TameCohomology.tameComplexIsoDerivedCochains`: the tame complex computes `RΓ(Γ, A)`.
 * `TauCeti.TameCohomology.isPerfect_derivedCochains`: `RΓ(Γ, A)` is perfect.
+* `TauCeti.TameCohomology.torAmplitude_derivedCochains`: `RΓ(Γ, A)` has Tor amplitude in `[0, 2]`.
 * `TauCeti.TameCohomology.derivedDualityIso`, `derivedDualityIso_hom_naturality`: the natural
   isomorphism `RΓ(Γ, A)^∨ ≅ RΓ(Γ, A^∨(χ))[2]`; `derivedDualityIso_hom` expresses it through the
   duality of tame complexes.
@@ -139,6 +141,15 @@ theorem isPerfect_derivedCochains [Module.Finite k A] [Module.Projective k A] :
     IsPerfect k ((derivedCochainsFunctor k Γ).obj A) :=
   (isPerfect_Q_obj_extend_tameComplex _ A).of_iso (tameComplexIsoDerivedCochains e A)
 
+variable (A) in
+include e in
+/-- **The derived cohomology of the tame group has Tor amplitude in `[0, 2]`** for representations
+on flat modules. -/
+theorem torAmplitude_derivedCochains [Module.Flat k A] :
+    torAmplitude (ModuleCat.{u} k) 0 2 ((derivedCochainsFunctor k Γ).obj A) :=
+  (torAmplitude _ 0 2).prop_of_iso (tameComplexIsoDerivedCochains e A)
+    (CochainComplex.torAmplitude_Q_obj_extend_embeddingUpNat fun _ ↦ isZero_tameComplex_X _ A)
+
 variable {χ : Γ →* kˣ} (hF : (χ (e (.of true)) : k) = q) (hτ : χ (e (.of false)) = 1)
 
 variable (A) in
@@ -146,10 +157,12 @@ variable (A) in
 projective module over a commutative ring `k`, and let `χ` be the character with `χ F = q` and
 `χ τ = 1`. Then the dual of `RΓ(Γ, A)` is `RΓ(Γ, A^∨(χ))[2]`. -/
 def derivedDualityIso [Module.Finite k A] [Module.Projective k A] :
-    (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k Γ).obj A)) ≅
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).obj
+        (op ((derivedCochainsFunctor k Γ).obj A)) ≅
       ((derivedCochainsFunctor k Γ).obj (Rep.twistedDual χ A))⟦(2 : ℤ)⟧ :=
-  (derivedCoefficientDual k).mapIso (tameComplexIsoDerivedCochains e A).op ≪≫
-    derivedCoefficientDualQObjIso k _ ≪≫
+  (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).mapIso
+      (tameComplexIsoDerivedCochains e A).op ≪≫
+    derivedDualCoefficientQObjIso k _ ≪≫
     Q.mapIso (tameDualityIso (of_true_mul_of_false e) hF hτ A).symm ≪≫
     (Q.commShiftIso (2 : ℤ)).app _ ≪≫
     (shiftFunctor _ (2 : ℤ)).mapIso (tameComplexIsoDerivedCochains e _)
@@ -160,8 +173,9 @@ variable (A) in
 and of the derived dual of the tame complex with its linear dual complex. -/
 theorem derivedDualityIso_hom [Module.Finite k A] [Module.Projective k A] :
     (derivedDualityIso e A hF hτ).hom =
-      (derivedCoefficientDual k).map (tameComplexIsoDerivedCochains e A).hom.op ≫
-        (derivedCoefficientDualQObjIso k _).hom ≫
+      (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+          (tameComplexIsoDerivedCochains e A).hom.op ≫
+        (derivedDualCoefficientQObjIso k _).hom ≫
           Q.map (tameDualityIso (of_true_mul_of_false e) hF hτ A).inv ≫
             (Q.commShiftIso (2 : ℤ)).hom.app _ ≫
               (tameComplexIsoDerivedCochains e (Rep.twistedDual χ A)).hom⟦(2 : ℤ)⟧' :=
@@ -171,7 +185,8 @@ theorem derivedDualityIso_hom [Module.Finite k A] [Module.Projective k A] :
 @[reassoc]
 theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective k A]
     [Module.Finite k B] [Module.Projective k B] :
-    (derivedCoefficientDual k).map ((derivedCochainsFunctor k Γ).map φ).op ≫
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+        ((derivedCochainsFunctor k Γ).map φ).op ≫
         (derivedDualityIso e A hF hτ).hom =
       (derivedDualityIso e B hF hτ).hom ≫
         ((derivedCochainsFunctor k Γ).map (Rep.twistedDualMap χ φ))⟦(2 : ℤ)⟧' := by
@@ -179,8 +194,8 @@ theorem derivedDualityIso_hom_naturality [Module.Finite k A] [Module.Projective 
   let S := shiftFunctor (DerivedCategory (ModuleCat.{u} k)) (2 : ℤ)
   -- The five squares for the five isomorphisms in the definition of the duality isomorphism.
   have s₁ := (CommSq.mk (tameComplexIsoDerivedCochains_hom_naturality e φ)).flip.op.map
-    (derivedCoefficientDual k)
-  have s₂ := CommSq.mk (derivedCoefficientDualQObjIso_hom_naturality k
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k)))
+  have s₂ := CommSq.mk (derivedDualCoefficientQObjIso_hom_naturality k
     (HomologicalComplex.extendMap (tameComplexMap h φ) embeddingUpNat)).symm
   have s₃ := (CommSq.horiz_inv (f := tameDualityIso h hF hτ B) (i := tameDualityIso h hF hτ A)
     (CommSq.mk (tameDualityIso_hom_naturality h hF hτ φ).symm)).map Q

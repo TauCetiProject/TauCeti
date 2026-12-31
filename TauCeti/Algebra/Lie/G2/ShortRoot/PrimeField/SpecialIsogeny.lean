@@ -180,6 +180,21 @@ theorem specialIsogenyExponent_inr (i : Fin 2) :
     specialIsogenyExponent (.inr i) = if i = 0 then 3 else 1 := by
   rw [specialIsogenyExponent]
 
+/-- The parameter exponent at a positive numbered simple root is one at the long and three at the
+short simple root of `G₂`. -/
+theorem specialIsogenyExponent_inl_eq_ite (i : Fin DynkinType.G2.rank) :
+    specialIsogenyExponent (.inl i) = if DynkinType.G2.IsLongSimpleRoot i then 1 else 3 := by
+  revert i
+  decide
+
+/-- The parameter exponents at a numbered simple root and at the root of the other length that the
+special isogeny exchanges it with multiply to three. -/
+theorem specialIsogenyExponent_mul_specialIsogenyExponent_specialIsogenyRootIndex
+    (k : Fin 2 ⊕ Fin 2) :
+    specialIsogenyExponent k * specialIsogenyExponent (specialIsogenyRootIndex k) = 3 := by
+  revert k
+  decide
+
 private theorem g2SpecialIsogeny_coe_rootSubgroupPoints
     (k : Fin 2 ⊕ Fin 2) (t : A) :
     g2SpecialIsogeny ((rootSubgroupPoints k A (Multiplicative.ofAdd t) :

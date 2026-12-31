@@ -24,16 +24,22 @@ rows, Carathéodory's theorem shows that the basis cones cover the cone spanned 
 The *chamber arrangement* of `A` (`Matrix.chamberArrangement`) is the finite family of all basis
 coordinates `b ↦ ((A_e)⁻¹ *ᵥ b) k`. A *chamber* (`Matrix.Chamber`) is the closure of a
 full-dimensional cell of this arrangement lying in some basis cone. Chambers are recorded by their
-sign patterns and are convex polyhedra with nonempty interior. They are the common refinement of the
-basis cones: a chamber either lies in a basis cone or its interior misses it
+sign patterns and are convex polyhedra with nonempty interior. They refine the basis cones: a
+chamber either lies in a basis cone or its interior misses it
 (`Matrix.Chamber.subset_basisCone_or_disjoint_interior`). If `A` has linearly independent rows,
 the chambers cover the cone spanned by the columns (`Matrix.iUnion_chamber`): a vector of this cone
 is a limit of vectors of a basis cone avoiding every wall of the arrangement.
 
 On the interior of a chamber, the column bases whose basic solution is nonnegative are therefore
-the same for every right-hand side. This is the chamber decomposition on which, for unimodular
-`A`, the vector partition function is a polynomial on each chamber (De Loera–Sturmfels,
-Theorem 1.1).
+the same for every right-hand side.
+
+These are the *small chambers* of Baldoni–Vergne, the regions of the cone spanned by the columns cut
+out by all hyperplanes spanned by columns. They refine the chamber complex of De Loera–Sturmfels,
+the common refinement of the basis cones, whose chambers are the *big chambers* of Baldoni–Vergne,
+and they can be strictly finer. For the columns `e₁`, `e₂`, `e₃` and `(1, 1, 1)` there are six small
+and three big chambers: the points `(3, 2, 1)` and `(2, 3, 1)` lie in the same basis cones, but in
+different small chambers. For unimodular `A` the vector partition function is a polynomial on each
+big chamber (De Loera–Sturmfels, Theorem 1.1), and so on each small one.
 
 ## Main definitions
 
@@ -52,6 +58,8 @@ Theorem 1.1).
 
 ## References
 
+* W. Baldoni, M. Vergne, *Residues formulae for volumes and Ehrhart polynomials of convex
+  polytopes*, arXiv:math/0103097 (small and big chambers).
 * B. Sturmfels, *On vector partition functions*, J. Combin. Theory Ser. A **72** (1995), 302–309.
 * J. A. De Loera and B. Sturmfels, *Algebraic unimodular counting*, Math. Program. **96** (2003),
   183–203, §§1 and 3.
@@ -117,7 +125,11 @@ noncomputable def chamberArrangement (A : Matrix κ ι ℤ) (p : A.ColumnBasis �
 inside the cone spanned by the columns of `A`. It is recorded by its sign pattern `sign`, which
 prescribes no zero sign, is realized by some vector, and is positive on all coordinates of some
 column basis. As a set (`Matrix.Chamber.coe_def`) the chamber is closed: it consists of the
-vectors whose basis coordinates have the weak signs prescribed by `sign`. -/
+vectors whose basis coordinates have the weak signs prescribed by `sign`.
+
+These are the small chambers of Baldoni–Vergne. They refine the chamber complex of
+De Loera–Sturmfels, the common refinement of the basis cones, and can be strictly finer: two
+chambers can lie in exactly the same basis cones. -/
 @[ext]
 structure Chamber (A : Matrix κ ι ℤ) where
   /-- The sign of each basis coordinate on the interior of the chamber. -/

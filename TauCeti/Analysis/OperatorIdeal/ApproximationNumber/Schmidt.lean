@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
-public import TauCeti.Topology.Order.DecreasingRearrangement
+public import TauCeti.Topology.Order.DecreasingRearrangement.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
