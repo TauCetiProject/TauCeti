@@ -182,7 +182,7 @@ variable {K : Type w} [Semiring K] (J : Ideal (pathAlgebra K Q))
 def Survives (l : List (Σ x y : Q, x ⟶ y)) : Prop :=
   ∃ p : SurvivingPath J, ArrowWalk.arrows (Q := Quiver.Hom) p.val.2.2 = l
 
-/-- A positive-length surviving path maximal at both ends, written in traversal order. -/
+/-- A nonempty surviving word with no surviving one-arrow extension at either end. -/
 def IsMaximalPath (l : List (Σ x y : Q, x ⟶ y)) : Prop :=
   l ≠ [] ∧ Survives J l ∧ (∀ a, ¬ Survives J (a :: l)) ∧ (∀ a, ¬ Survives J (l ++ [a]))
 

@@ -11,8 +11,9 @@ public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
 /-!
 # Maximal paths with unique continuation
 
-A length bound ensures existence of a maximal extension. Unique predecessors determine
-the path up to a chosen arrow. If that arrow is terminal, this determines the entire path.
+For quadratic monomial relations over a nontrivial ring, a length bound gives maximal
+extensions. Unique predecessors determine the path up to a chosen arrow, hence the
+entire path when that arrow is terminal.
 -/
 
 public section

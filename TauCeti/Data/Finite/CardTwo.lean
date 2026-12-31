@@ -42,7 +42,7 @@ theorem partner_involutive (h : Nat.card X = 2) : Function.Involutive (partner h
 theorem partner_partner (h : Nat.card X = 2) (x : X) : partner h (partner h x) = x :=
   partner_involutive h x
 
-/-- Adjoin a distinct formal position for each missing element up to two. -/
+/-- For a type of size at most two, adjoin one formal position for each missing element. -/
 abbrev Padded (X : Type*) := X ⊕ Fin (2 - Nat.card X)
 
 /-- Padding any type of size at most two gives exactly two positions. -/

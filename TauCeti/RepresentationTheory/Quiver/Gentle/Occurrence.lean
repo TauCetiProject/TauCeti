@@ -15,11 +15,11 @@ import TauCeti.Data.Finite.Matching
 
 We follow Schroll, *Brauer graph algebras*, §3 (arXiv:1612.00061), in the construction
 of the graph of a gentle algebra. A position is either immediately before an arrow
-or at the end of a positive-length maximal path. The former positions correspond
-to outgoing arrows and the latter to incoming arrows without a permitted successor.
-This counts the two ends of a maximal loop separately. Unique predecessors suffice
-for the correspondence at the end of a path. Detecting isolated vertices needs
-only the existence of maximal extensions.
+or at the end of a positive-length maximal path. This counts both ends of a maximal
+loop separately. Over a nontrivial ring the former positions correspond to outgoing
+arrows and the latter to incoming arrows without a permitted successor. Unique
+predecessors suffice for the latter correspondence. Under the same ring hypothesis,
+detecting isolated vertices needs only the existence of maximal extensions.
 
 The completed positions over each vertex are the two half-edges of one graph edge.
 -/
