@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Center
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.Basic
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Operations
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Frechet
@@ -96,6 +97,11 @@ theorem mem_smoothAutomorphicStage_iff_centralAction {f : UniformGrowthStage I H
   simp only [mem_smoothAutomorphicStage, centralAction_apply, ← toSmooth_representation,
     map_eq_zero_iff _ toSmooth_injective]
 
+variable (I H Γ J N) in
+/-- A smaller ideal of the centre defines a larger stage. -/
+theorem smoothAutomorphicStage_antitone : Antitone (smoothAutomorphicStage I H Γ J N) :=
+  fun _ _ h ↦ biInf_mono h
+
 /-! ### Topology -/
 
 /-- **The stage is closed** in the space of functions of uniform moderate growth with fixed level
@@ -111,6 +117,10 @@ theorem completeSpace_smoothAutomorphicStage [FiniteDimensional ℝ E] [I.Bounda
     (hJ : IsOpen (J : Set D)) : CompleteSpace (smoothAutomorphicStage I H Γ J N 𝔞) := by
   have := completeSpace (H := H) (Γ := Γ) (N := N) (I := I) hJ
   exact isClosed_smoothAutomorphicStage.completeSpace_coe
+
+instance instLocallyConvexSpaceSmoothAutomorphicStage :
+    LocallyConvexSpace ℝ (smoothAutomorphicStage I H Γ J N 𝔞) :=
+  .induced ((smoothAutomorphicStage I H Γ J N 𝔞).subtype.restrictScalars ℝ)
 
 /-! ### Inclusions -/
 
@@ -179,12 +189,12 @@ level for the ideal `Ad(y∞) 𝔞`. -/
 theorem rightTranslate_mem_smoothAutomorphicStage [ContinuousConstSMul (ConjAct D) D] (y : G × D)
     {f : UniformGrowthStage I H Γ J N} (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞) :
     UniformGrowthStage.rightTranslate y f ∈ smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N
-      (𝔞.map (Subalgebra.centerCongr
-        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)))) := by
+      (𝔞.map (Lie.centerAd I G y.1)) := by
   rw [mem_smoothAutomorphicStage_iff_centralAction] at hf ⊢
   intro z hz
   obtain ⟨w, hw, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ (AlgEquiv.surjective _)).1 hz
-  rw [toSmooth_rightTranslate, RingHom.coe_coe, ← rightTranslate_centralAction, hf w hw, map_zero]
+  rw [toSmooth_rightTranslate, RingHom.coe_coe, Lie.centerAd_apply, ← rightTranslate_centralAction,
+    hf w hw, map_zero]
 
 variable (I H Γ J N 𝔞) in
 /-- **Right translation by `y` on the stages**, a continuous linear map to the stage of the
@@ -192,8 +202,7 @@ conjugate level `y_f J y_f⁻¹` and the ideal `Ad(y∞) 𝔞`. It is the restri
 `TauCeti.UniformGrowthStage.rightTranslate`. -/
 def smoothAutomorphicStageRightTranslate [ContinuousConstSMul (ConjAct D) D] (y : G × D) :
     smoothAutomorphicStage I H Γ J N 𝔞 →L[ℂ]
-      smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N (𝔞.map (Subalgebra.centerCongr
-        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)))) :=
+      smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N (𝔞.map (Lie.centerAd I G y.1)) :=
   (UniformGrowthStage.rightTranslate y).restrict
     fun _ ↦ rightTranslate_mem_smoothAutomorphicStage y
 

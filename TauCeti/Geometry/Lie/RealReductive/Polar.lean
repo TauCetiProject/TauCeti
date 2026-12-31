@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
+import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The global Cartan decomposition of a real reductive group
@@ -24,6 +26,9 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
 * a diffeomorphism (`TauCeti.Lie.CartanInvolution.cartanDiffeomorph`), for any smooth structure on
   `K` for which the inclusion `K → G` is a smooth embedding, such as the one of the
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
+
+As `K` is compact, `G` has finitely many connected components
+(`TauCeti.Lie.CartanInvolution.finite_quotient_connectedComponentOfOne`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
 the identification of `𝔭` with `𝔭_H` by the differential of the covering homomorphism
@@ -83,6 +88,27 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
   have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
+
+omit [T2Space G] in
+include D in
+/-- **A real reductive group has finitely many connected components**: `G = K exp 𝔭`, the elements
+`exp X` lie in the identity component, and `K` is compact. -/
+theorem finite_quotient_connectedComponentOfOne [IsTopologicalGroup G] :
+    Finite (G ⧸ Subgroup.connectedComponentOfOne G) := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  have := I.locallyPathConnectedSpace_of_chartedSpace G
+  have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
+  have := QuotientGroup.discreteTopology
+    (N := Subgroup.connectedComponentOfOne G) isOpen_connectedComponent
+  have hsurj : Function.Surjective fun k : D.fixedSubgroup ↦
+      (k : G ⧸ Subgroup.connectedComponentOfOne G) := fun x ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+    refine ⟨(D.cartanHomeomorph.symm g).1, QuotientGroup.eq.2 ?_⟩
+    nth_rw 2 [← D.cartanHomeomorph.apply_symm_apply g]
+    rw [cartanHomeomorph_apply, inv_mul_cancel_left]
+    exact lieExp_mem_connectedComponent_one _
+  have := hsurj.compactSpace (QuotientGroup.continuous_mk.comp continuous_subtypeVal)
+  exact finite_of_compact_of_discrete
 
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :

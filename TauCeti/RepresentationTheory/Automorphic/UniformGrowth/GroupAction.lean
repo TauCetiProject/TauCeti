@@ -123,6 +123,13 @@ theorem toSmooth_contRepresentation (g : G) (f : UniformGrowthStage I H Γ J N) 
       adelicSmoothFunctions.rightTranslate I G D (g, 1) (toSmooth I H Γ J N f) :=
   toSmooth_translateCLM g f
 
+/-- The action of `g` is right translation by `(g, 1)`, followed by the inclusion which identifies
+the level `1 J 1⁻¹` of the translate with `J`. -/
+theorem contRepresentation_apply (g : G) (f : UniformGrowthStage I H Γ J N) :
+    contRepresentation I H Γ J N g f = inclusion le_rfl (by simp) (isBigO_refl _ _)
+      (UniformGrowthStage.rightTranslate (g, 1) f) :=
+  ext <| by rw [toSmooth_contRepresentation, toSmooth_inclusion, toSmooth_rightTranslate]
+
 /-- `R(u) R(g) = R(g) R(Ad(g⁻¹) u)` for `u` in the enveloping algebra. -/
 theorem representation_contRepresentation (g : G)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
