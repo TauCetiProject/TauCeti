@@ -47,7 +47,8 @@ namespace AlgebraicGeometry.Scheme
 theorem ofTwoArrows_mem_etaleTopology {U V X : Scheme.{u}} (f : U ⟶ X) (g : V ⟶ X) [Etale f]
     [Etale g] (h : Set.range f ∪ Set.range g = Set.univ) :
     Sieve.ofTwoArrows f g ∈ etaleTopology X := by
-  refine Precoverage.generate_mem_toGrothendieck ((ofArrows_mem_precoverage_iff _).2 ⟨fun x ↦ ?_, ?_⟩)
+  refine Precoverage.generate_mem_toGrothendieck
+    ((ofArrows_mem_precoverage_iff _).2 ⟨fun x ↦ ?_, ?_⟩)
   · obtain hx | hx := h.ge (Set.mem_univ x)
     exacts [⟨.left, hx⟩, ⟨.right, hx⟩]
   · rintro (_ | _)
