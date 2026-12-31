@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.NumberTheory.NumberField.Global.Places.Connected
 
 /-!
 # The adele ring of `ℚ`
@@ -133,10 +134,8 @@ theorem ratEquiv_symm_fst (p : ℝ × FiniteAdeleRing R ℚ) :
     (ratEquiv.symm p).1 Rat.infinitePlace =
       (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm p.1 := by
   rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.ratContinuousAlgEquiv_symm_apply,
-    IsometryEquiv.eq_symm_apply]
-  -- The map of `isometryEquivRealOfIsReal` is `extensionEmbeddingOfIsReal` by definition; Mathlib
-  -- has no lemma for this.
-  exact InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal _ _
+    IsometryEquiv.eq_symm_apply, InfinitePlace.Completion.isometryEquivRealOfIsReal_apply,
+    InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
 
 /-- The finite part of the adele with coordinates `(r, a)` is `a`. -/
 @[simp]

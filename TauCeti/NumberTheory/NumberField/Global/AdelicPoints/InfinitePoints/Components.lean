@@ -48,7 +48,7 @@ public section
 
 open NumberField
 
-open scoped NumberField.InfinitePlace.Completion
+open scoped NumberField.InfinitePlace.Completion TensorProduct
 
 namespace TauCeti.AdelicPoints
 
@@ -97,17 +97,21 @@ end Semiring
 
 section FiniteType
 
-variable [CommSemiring H] [Bialgebra K H] [Algebra.FiniteType K H]
+variable [Semiring H] [Bialgebra K H] [Algebra.FiniteType K H]
 
 /-- The points of an affine monoid or group of finite type over the completion at an infinite place
 have finitely many connected components. -/
 instance instFiniteConnectedComponentsInfiniteLocalPoints (w : InfinitePlace K) :
-    Finite (ConnectedComponents (InfiniteLocalPoints K H w)) :=
+    Finite (ConnectedComponents (InfiniteLocalPoints K H w)) := by
   -- This is the instance for points with values in a finite-dimensional real algebra. It is
   -- recorded separately because the real algebra structure of `K_w` is only a scoped instance.
-  -- The base change of `H` to `K_w` is of finite type by a lemma on commutative rings.
-  let : CommRing H := (algebraMap K H).commSemiringToCommRing
-  inferInstance
+  -- Mathlib's `Algebra.FiniteType.baseChange` is only for commutative `H`.
+  have : Algebra.FiniteType w.Completion (w.Completion ⊗[K] H) := by
+    classical
+    obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := H)
+    exact ⟨s.image (1 ⊗ₜ[K] ·), by
+      rw [Finset.coe_image, Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ hs]⟩
+  infer_instance
 
 /-- **The infinite adelic points of an affine monoid or group of finite type over a number field
 have finitely many connected components.** Only the finiteness of the set of infinite places is
