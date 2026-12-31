@@ -234,10 +234,8 @@ private lemma isBigO_div_pow_sub_and_div_sub_one (hn : n ≠ 0)
       hv.trans_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds)
     simpa using (h.add_const a).isBigO_one 𝕜
   have hzn : (fun z : 𝕜 => z ^ n) =O[𝓝[≠] 0] fun z => z := by
-    refine IsBigO.of_bound 1 ?_
-    filter_upwards [nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : 𝕜) one_pos)] with z hz
-    rw [norm_pow, one_mul]
-    exact pow_le_of_le_one (norm_nonneg z) (by simpa using hz) hn
+    simpa using (isBigO_pow_pow_nhds_zero_of_le (𝕜 := 𝕜)
+      (Nat.one_le_iff_ne_zero.2 hn)).mono nhdsWithin_le_nhds
   refine ⟨hv, (hzn.mul hvb).congr' ?_ (by simp)⟩
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ 0)
   field_simp

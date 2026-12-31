@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.TwistedRoot
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
@@ -337,15 +338,8 @@ theorem norm_petalInv (c w : ℂ) : ‖petalInv n c w‖ = ‖c‖ * ‖w‖ ^ (
 /-- The inverse `TauCeti.petalInv` of the coordinate is holomorphic on the slit plane. -/
 theorem differentiableAt_petalInv (n : ℕ) (c : ℂ) (hw : w ∈ slitPlane) :
     DifferentiableAt ℂ (petalInv n c) w := by
-  have hw0 : w ≠ 0 := slitPlane_ne_zero hw
-  have hinv : w⁻¹ ∈ slitPlane := by
-    have hns : 0 < normSq w := normSq_pos.2 hw0
-    rw [mem_slitPlane_iff] at hw ⊢
-    rw [inv_re, inv_im]
-    rcases hw with h | h
-    · exact .inl (div_pos h hns)
-    · exact .inr (div_ne_zero (neg_ne_zero.2 h) hns.ne')
-  exact ((differentiableAt_inv hw0).cpow_const hinv).const_mul c
+  exact ((differentiableAt_inv (slitPlane_ne_zero hw)).cpow_const
+    (inv_mem_slitPlane_iff.2 hw)).const_mul c
 
 end Coordinate
 
