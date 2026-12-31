@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Harmonic.Defs
+import TauCeti.Analysis.SpecialFunctions.Log.OneAddInv
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 
@@ -195,6 +196,62 @@ theorem sum_range_inv_two_mul_add_one_le (n : ℕ) :
   rw [sum_range_succ']
   push_cast at hterm hlog ⊢
   linarith [harmonic_le_one_add_log m]
+
+open Real in
+/-- For positive `k`, twice the sum of the first `k` odd reciprocals plus the next odd
+reciprocal is at least `7 / 3 + log ((2k + 1) / 3)`. Equality holds at `k = 1`. -/
+theorem seven_div_three_add_log_div_three_le_sub_add_odd_harmonic_sum {k : ℕ} (hk : 0 < k) :
+    7 / 3 + log ((2 * (k : ℝ) + 1) / 3) ≤
+      1 - 2 * k / (2 * (k : ℝ) + 1) + ∑ j ∈ range k, 2 / (2 * (j : ℝ) + 1) := by
+  induction k, hk using Nat.le_induction with
+  | base => norm_num
+  | succ k _ ih =>
+    let r := 2 * (k : ℝ) + 1
+    have hr : 0 < r := by unfold r; positivity
+    have hl : log ((r + 2) / 3) - log (r / 3) ≤ 1 / r + 1 / (r + 2) := by
+      rw [← log_div (by positivity) (by positivity),
+        show (r + 2) / 3 / (r / 3) = 1 + (r / 2)⁻¹ by field_simp]
+      refine (log_one_add_inv_le (by positivity)).trans_eq ?_
+      field_simp
+      ring
+    rw [sum_range_succ, Nat.cast_succ, show 2 * ((k : ℝ) + 1) + 1 = r + 2 by unfold r; ring]
+    have hdiff : 2 * ((k : ℝ) + 1) / (r + 2) - 2 * k / r = 1 / r - 1 / (r + 2) := by
+      field_simp
+      unfold r
+      ring
+    unfold r at *
+    linear_combination ih + hl + hdiff
+
+open Real in
+/-- For `4k + 2 ≤ N ≤ 4k + 6` and positive `k`, twice the sum of the first `k + 1` odd
+reciprocals plus `1 - 4(k + 1) / N` is at least `7 / 3 + log (N / 6)`. -/
+theorem seven_div_three_add_log_div_six_le_sub_add_odd_harmonic_sum {k : ℕ} (hk : 0 < k)
+    {N : ℝ} (hlo : 4 * (k : ℝ) + 2 ≤ N) (hhi : N ≤ 4 * (k : ℝ) + 6) :
+    7 / 3 + log (N / 6) ≤ 1 - 4 * ((k : ℝ) + 1) / N +
+      ∑ j ∈ range (k + 1), 2 / (2 * (j : ℝ) + 1) := by
+  have hn : 0 < N := by linarith [(k.cast_nonneg (α := ℝ))]
+  have hc : ConvexOn ℝ (Set.Ioi 0) (fun t : ℝ ↦ 2 * (k + 1) / 3 * t - log t) :=
+    ((convexOn_id (convex_Ioi (0 : ℝ))).smul (by positivity : 0 ≤ 2 * ((k : ℝ) + 1) / 3)).sub
+      strictConcaveOn_log_Ioi.concaveOn
+  have ht : (N / 6)⁻¹ ∈ Set.Icc ((2 * ((k : ℝ) + 1) + 1) / 3)⁻¹
+      ((2 * (k : ℝ) + 1) / 3)⁻¹ :=
+    ⟨by gcongr ?_⁻¹; linarith,
+      by gcongr ?_⁻¹; linarith⟩
+  have hm := hc.le_max_of_mem_Icc (Set.mem_Ioi.mpr (by positivity))
+    (Set.mem_Ioi.mpr (by positivity)) ht
+  simp only [log_inv, sub_neg_eq_add] at hm
+  rw [show 4 * ((k : ℝ) + 1) / N = 2 * (k + 1) / 3 * (N / 6)⁻¹ by ring]
+  have h₁ := seven_div_three_add_log_div_three_le_sub_add_odd_harmonic_sum (Nat.succ_pos k)
+  have h₂ := seven_div_three_add_log_div_three_le_sub_add_odd_harmonic_sum hk
+  rw [Nat.cast_succ, sum_range_succ] at h₁
+  rw [sum_range_succ]
+  rcases le_max_iff.mp hm with hm | hm
+  · rw [show 2 * ((k : ℝ) + 1) / 3 * ((2 * ((k : ℝ) + 1) + 1) / 3)⁻¹ =
+        2 * (k + 1) / (2 * (k + 1) + 1) by rw [inv_div]; ring] at hm
+    linarith
+  · rw [show 2 * ((k : ℝ) + 1) / 3 * ((2 * (k : ℝ) + 1) / 3)⁻¹ =
+        2 * k / (2 * k + 1) + 2 / (2 * k + 1) by rw [inv_div]; ring] at hm
+    linarith
 
 /-- The natural distance from `n` to `[a, b]` is no larger than its real distance to any point
 `x ∈ [a, b]`. -/
