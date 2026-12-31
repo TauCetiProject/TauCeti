@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.LastPath
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Lift
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.GramFactor
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Petersson
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.GroupTheory.Index.Pi
@@ -47,8 +46,6 @@ chain of theta lifts:
 
 * `TauCeti.OneSidedBound.AdmissibleData.inner_lowerChainAtLevel`: the class inner product of
   `lowerChainAtLevel` in terms of the Petersson product of `lowerChainUpTo`.
-* `TauCeti.OneSidedBound.AdmissibleData.relIndex_lowerChainStepLevel`: the relative index of
-  `D.lowerChainStepLevel ξ j` as a product of `GL` orders over the auxiliary and twist places.
 * `TauCeti.OneSidedBound.AdmissibleData.relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor`,
   `TauCeti.OneSidedBound.AdmissibleData.relIndex_chainLevel_mul_div_eq_twistFactor`: the normalized
   last-level index factorization for `D.chainLevel`.
@@ -205,20 +202,6 @@ private def lowerChainGridEquivBlock (j : ℕ) :
     D.GridIndex false 0 j ≃ D.GridIndex false 0 0 ⊕ Fin j × Fin (5 * 3 ^ D.e') :=
   Equiv.sumCongr (Equiv.sumEmpty _ _).symm (Equiv.emptySum _ _)
 
-/-- The relative index of the step level `D.lowerChainStepLevel ξ j` in `K₀` is the product of
-`|GL(Y_j, 𝔽_w)|` over the auxiliary places and the twist places `ξ.modulus`. -/
-theorem relIndex_lowerChainStepLevel {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (j : ℕ) :
-    (D.lowerChainStepLevel ξ j).relIndex
-        (integralAdelicUnitaryGroup E (D.GridIndex false 0 j)) =
-      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
-        Nat.card (GL (D.GridIndex false 0 j)
-          (𝔽 (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i))) := by
-  rw [lowerChainStepLevel_def,
-    relIndex_residueLevel
-      (ThetaLift.columnFixingPlaces_injective (D.disjoint_auxiliaryPrimePlaces_modulus ξ))
-      (D.conjPlace_ne_columnFixingPlaces ξ),
-    Subgroup.index_bot, Nat.card_pi]
-
 omit [IsCMField (P.hostField (22 * D.e))] in
 /-- Reindexing `Nat.card (GL (D.GridIndex false 0 j) R)` along `lowerChainGridEquivBlock j`. -/
 private theorem natCard_GL_gridIndex_eq (j : ℕ) (R : Type*) [CommRing R] :
@@ -291,63 +274,6 @@ private theorem relIndex_chainLevel_eq_flagLevel
     simp only [H]
     exact D.index_blockTriangularGroup_lowerChainBlockNumber m (𝔽 (w (.inr b)))
 
-/-- Rewriting the products over `columnFixingPlaces` on the right-hand side of
-`ThetaLift.relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor` into explicit products over
-`D.auxiliaryPrimePlaces` and `ξ.modulus`. -/
-private theorem prod_columnFixingPlaces_rallis_eq
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) :
-    let m := 2 ^ D.e
-    let r := 3 ^ D.e'
-    let t := 5 * r
-    let w := ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus
-    ((∏ a : D.auxiliaryPrimePlaces, (Nat.card (GL (D.GridIndex false 0 0) (𝔽 (w (.inl a)))) : ℚ)) *
-        (∏ a : D.auxiliaryPrimePlaces,
-          (Nat.card (GL (D.GridIndex false 0 0 ⊕ Fin 1 × Fin (5 * 3 ^ D.e'))
-              (𝔽 (w (.inl a)))) : ℚ) /
-            (Nat.card (Matrix (D.GridIndex false 0 0 ⊕ Fin 1 × Fin (5 * 3 ^ D.e'))
-              (D.GridIndex false 0 0) (𝔽 (w (.inl a)))) : ℚ)) ^ m) *
-      (∏ b : ξ.modulus, ThetaLift.rallisResidueFactor r t (Nat.card (𝔽 (w (.inr b))))) ^ m /
-        (∏ b : ξ.modulus, (Nat.card (𝔽 (w (.inr b))) : ℚ)) ^ (m * r * t + m.choose 2 * t ^ 2) =
-    ((∏ a : D.auxiliaryPrimePlaces, (Nat.card (GL (D.GridIndex false 0 0) (𝔽 a.val)) : ℚ)) *
-        (∏ a : D.auxiliaryPrimePlaces,
-          (Nat.card (GL (D.GridIndex false 0 1) (𝔽 a.val)) : ℚ) /
-            (Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) (𝔽 a.val)) : ℚ)) ^
-          m) *
-      (∏ v ∈ ξ.modulus, ThetaLift.rallisResidueFactor r t (Nat.card (𝔽 v))) ^ m /
-        (∏ v ∈ ξ.modulus, (Nat.card (𝔽 v) : ℚ)) ^ (m * r * t + m.choose 2 * t ^ 2) := by
-  intro m r t w
-  have hc0 : (∏ a : D.auxiliaryPrimePlaces,
-        (Nat.card (GL (D.GridIndex false 0 0) (𝔽 (w (.inl a)))) : ℚ)) =
-      ∏ a : D.auxiliaryPrimePlaces, (Nat.card (GL (D.GridIndex false 0 0) (𝔽 a.val)) : ℚ) :=
-    Finset.prod_congr rfl fun a _ ↦
-      congrArg (fun v ↦ (Nat.card (GL (D.GridIndex false 0 0) (𝔽 v)) : ℚ))
-        (ThetaLift.columnFixingPlaces_inl a)
-  have hc1 : (∏ a : D.auxiliaryPrimePlaces,
-        (Nat.card (GL (D.GridIndex false 0 0 ⊕ Fin 1 × Fin (5 * 3 ^ D.e')) (𝔽 (w (.inl a)))) : ℚ) /
-        (Nat.card (Matrix (D.GridIndex false 0 0 ⊕ Fin 1 × Fin (5 * 3 ^ D.e'))
-          (D.GridIndex false 0 0) (𝔽 (w (.inl a)))) : ℚ)) =
-      ∏ a : D.auxiliaryPrimePlaces,
-        (Nat.card (GL (D.GridIndex false 0 1) (𝔽 a.val)) : ℚ) /
-          (Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) (𝔽 a.val)) : ℚ) :=
-    Finset.prod_congr rfl fun a _ ↦ by
-      rw [← D.natCard_GL_gridIndex_eq 1, ← D.natCard_matrix_gridIndex_eq]
-      exact congrArg (fun v ↦
-        (Nat.card (GL (D.GridIndex false 0 1) (𝔽 v)) : ℚ) /
-          (Nat.card (Matrix (D.GridIndex false 0 1) (D.GridIndex false 0 0) (𝔽 v)) : ℚ))
-        (ThetaLift.columnFixingPlaces_inl a)
-  have hqr : (∏ b : ξ.modulus, ThetaLift.rallisResidueFactor r t (Nat.card (𝔽 (w (.inr b))))) =
-      ∏ v ∈ ξ.modulus, ThetaLift.rallisResidueFactor r t (Nat.card (𝔽 v)) := by
-    rw [← Finset.prod_coe_sort ξ.modulus]
-    exact Finset.prod_congr rfl fun b _ ↦
-      congrArg (fun v ↦ ThetaLift.rallisResidueFactor r t (Nat.card (𝔽 v)))
-        (ThetaLift.columnFixingPlaces_inr b)
-  have hq : (∏ b : ξ.modulus, (Nat.card (𝔽 (w (.inr b))) : ℚ)) =
-      ∏ v ∈ ξ.modulus, (Nat.card (𝔽 v) : ℚ) := by
-    rw [← Finset.prod_coe_sort ξ.modulus]
-    exact Finset.prod_congr rfl fun b _ ↦
-      congrArg (fun v ↦ (Nat.card (𝔽 v) : ℚ)) (ThetaLift.columnFixingPlaces_inr b)
-  rw [hc0, hc1, hqr, hq]
-
 /-- **Normalized last-level index of the lower chain (rational form).** For every `m`-fold twist
 `ξ` with `m = 2 ^ D.e`, `r = 3 ^ D.e'`, and `t = 5 * r`, let
 `J_ξ^last = D.chainLevel (D.lowerChainBlockNumber m) ξ`,
@@ -412,7 +338,10 @@ theorem relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor
   rw [hI_eq, hg0_eq, hg_eq 1, hg_eq m, hD_eq]
   dsimp only at hmain
   rw [hcardN, hcardT] at hmain
-  exact hmain.trans (D.prod_columnFixingPlaces_rallis_eq ξ)
+  simp only [← D.natCard_GL_gridIndex_eq 1, ← D.natCard_matrix_gridIndex_eq,
+    ← Finset.prod_coe_sort ξ.modulus] at hmain ⊢
+  dsimp only [ThetaLift.columnFixingPlaces, Sum.elim_inl, Sum.elim_inr] at hmain ⊢
+  exact hmain
 
 /-- **Normalized last-level index in terms of `DescentPair.twistFactor`.** Over `ℂ`, for any
 descent pair `O` with twist places `ξ.modulus` and ranks `(3 ^ D.e', 6 * 3 ^ D.e')`, the twist-place

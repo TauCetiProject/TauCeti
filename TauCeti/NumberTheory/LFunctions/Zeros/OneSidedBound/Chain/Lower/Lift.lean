@@ -61,6 +61,8 @@ and blocks `1, …, j` of `D.chainTamePart` on the diagonal block determinants. 
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.relIndex_lowerChainStepLevel`: the relative index of
+  `D.lowerChainStepLevel ξ j` as a product of `GL` orders over the auxiliary and twist places.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainLift_of_isArrow`: for an arrow, `lowerChainLift`
   is `[K₀ : J_ξ(Y_j)]` times `IsArrow.formLift`.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChain_eq_iff`: for the lower chain with Weil data,
@@ -332,6 +334,21 @@ theorem mem_lowerChainStepLevel_iff {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p�
     Subtype.forall]
   -- `columnFixingPlaces` at `.inl w` and `.inr w` is `w`, on which the residue groups depend.
   exact Iff.rfl
+
+/-- The relative index of the step level `D.lowerChainStepLevel ξ j` in `K₀` is the product of
+`|GL(Y_j, 𝔽_w)|` over the auxiliary places and the twist places `ξ.modulus`. -/
+theorem relIndex_lowerChainStepLevel {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (j : ℕ) :
+    (D.lowerChainStepLevel ξ j).relIndex
+        (integralAdelicUnitaryGroup E (D.GridIndex false 0 j)) =
+      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
+        Nat.card (GL (D.GridIndex false 0 j)
+          (ResidueField (HeightOneSpectrum.adicCompletionIntegers E
+            (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i)))) := by
+  rw [lowerChainStepLevel_def,
+    relIndex_residueLevel
+      (ThetaLift.columnFixingPlaces_injective (D.disjoint_auxiliaryPrimePlaces_modulus ξ))
+      (D.conjPlace_ne_columnFixingPlaces ξ),
+    Subgroup.index_bot, Nat.card_pi]
 
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]

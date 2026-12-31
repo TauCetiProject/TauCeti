@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonempty
 
 /-!

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
