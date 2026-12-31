@@ -20,7 +20,7 @@ import TauCeti.AlgebraicGeometry.Stack.Substack.SmoothLocalProperty
 * Let `K` be a nontrivial reduced ring. Of the closed substacks `V(tⁿ)` of the affine line
   `Spec K[t]`, for `n ≠ 0`, which all have the same points, only `V(t)` is reduced, and it is the
   reduced induced substack on the support of each of them. If `K` is a field, their only point is
-  the origin.
+  the origin (`support_ofMono_originInclusion_eq_singleton`).
 * The factorization property of substacks for morphisms from reduced stacks fails for stacks which
   are not reduced: for a nontrivial ring `K`, the image of the morphism `Spec K[ε] ⟶ Spec K[t]`,
   `t ↦ ε`, is contained in the support of `V(t)`, but the morphism does not factor through `V(t)`.
@@ -69,9 +69,7 @@ noncomputable abbrev originInclusion (n : ℕ) :
     Spec (.of (K[X] ⧸ Ideal.span {(X : K[X]) ^ n})) ⟶ Spec (.of K[X]) :=
   Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(X : K[X]) ^ n})))
 
-/-- The inclusion `Spec K[t]/(tⁿ) ⟶ Spec K[t]` is a closed immersion. Mathlib's instance
-`IsClosedImmersion.spec_of_quotient_mk` is about ideals of a bundled ring and does not apply to
-ideals of `K[X]`. -/
+/-- The inclusion `Spec K[t]/(tⁿ) ⟶ Spec K[t]` is a closed immersion. -/
 instance isClosedImmersion_originInclusion (n : ℕ) : IsClosedImmersion (originInclusion K n) :=
   IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
 
@@ -96,6 +94,24 @@ theorem support_ofMono_originInclusion {n : ℕ} (hn : n ≠ 0) :
   ext p
   rw [mem_range_originInclusion_iff, mem_range_originInclusion_iff, pow_one]
   exact p.isPrime.pow_mem_iff_mem n (Nat.pos_of_ne_zero hn)
+
+/-- For `n ≠ 0`, the only point of the closed substack `V(tⁿ)` of the affine line over a field is
+the origin, the point of the prime ideal `(t)`. -/
+theorem support_ofMono_originInclusion_eq_singleton (k : Type u) [Field k] {n : ℕ} (hn : n ≠ 0) :
+    (ofMono (originInclusion k n)).support =
+      {schemeEquivPointSet (Spec (.of k[X]))
+        (⟨Ideal.span {X}, (Ideal.span_singleton_prime X_ne_zero).2 prime_X⟩ :
+          PrimeSpectrum k[X])} := by
+  refine (schemeEquivPointSet _).surjective.preimage_injective ?_
+  rw [support_ofMono_originInclusion k hn, preimage_support_ofMono]
+  ext p
+  rw [mem_range_originInclusion_iff, pow_one, Set.mem_preimage, Set.mem_singleton_iff]
+  refine Iff.trans ?_ (schemeEquivPointSet _).injective.eq_iff.symm
+  -- The ideal `(t)` is maximal, so it is equal to every prime ideal which contains `t`.
+  have hX : (Ideal.span {(X : k[X])}).IsMaximal :=
+    PrincipalIdealRing.isMaximal_of_irreducible irreducible_X
+  refine ⟨fun h ↦ PrimeSpectrum.ext ?_, fun h ↦ h ▸ Ideal.mem_span_singleton_self X⟩
+  exact (hX.eq_of_le p.isPrime.ne_top ((Ideal.span_singleton_le_iff_mem _).2 h)).symm
 
 /-- The closed substack `V(tⁿ)` of the affine line is reduced exactly when the polynomial `tⁿ` is
 radical. -/
