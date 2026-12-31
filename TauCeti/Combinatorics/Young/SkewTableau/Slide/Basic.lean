@@ -309,6 +309,14 @@ theorem slideHole_slideNext (c : ℕ × ℕ) : T.slideHole (T.slideNext c) = T.s
   · rw [hc]
   · simp [slideHole_def, T.slidePath_of_slideNext_ne hc]
 
+/-- A hole that starts at a cell of the path stops where the path ends. -/
+theorem slideHole_eq_of_mem_slidePath (h : d ∈ T.slidePath c) : T.slideHole d = T.slideHole c := by
+  induction c using T.slidePath_induction with
+  | stop c hc => simp_all [slidePath_of_slideNext_eq]
+  | move c hc ih =>
+    rw [T.slidePath_of_slideNext_ne hc, List.mem_cons] at h
+    exact h.elim (fun h => h ▸ rfl) fun h => (ih h).trans (T.slideHole_slideNext c)
+
 /-- The path runs weakly up and to the left of its last cell. -/
 @[grind →]
 theorem le_slideHole_of_mem_slidePath (h : d ∈ T.slidePath c) : d ≤ T.slideHole c :=
