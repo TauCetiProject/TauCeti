@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.Measure
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
-import TauCeti.Probability.StochasticIntegral.ControlProcess.Measure
 
 /-!
 # Approximation by simple processes for the control seminorms
@@ -37,6 +37,10 @@ paths, and the values of the integrals are in a complete space for the convergen
 
 ## Main statements
 
+* `TauCeti.controlNormSq_controlTime_le`,
+  `ContinuousLinearMap.IsControlProcess.isFiniteMeasure_controlMeasure_controlTime`: the squared
+  control seminorm of `V` at `τ_k` is at most `k² P(Ω)`, and the control measure at `τ_k` is finite
+  if `P` is.
 * `ContinuousLinearMap.IsControlProcess.exists_isApproxSeq`: existence of approximating sequences.
 * `ContinuousLinearMap.IsControlProcess.ae_tendstoUniformlyOn_of_controlNormSq_le`: if the squared
   control seminorms at `τ` of the increments of `W` are at most `C 4⁻ⁿ`, then almost surely the
@@ -221,6 +225,40 @@ theorem isStoppingTime_controlTime (hA : B.IsControlProcess X A 𝓕 P)
   TauCeti.isStoppingTime_controlTime hA.adapted hA.monotone hA.isRightContinuous
     hV.isStronglyPredictable.isStronglyProgressive hV.lintegral_ne_top k
 
+omit [NormedSpace ℝ E] in
+/-- The left value of `A` at its localizing time of level `k` is at most `k`. -/
+theorem _root_.TauCeti.leftValue_controlTime_le (A : ι → Ω → ℝ) (V : ι → Ω → E) (k : ℕ) (ω : Ω) :
+    leftValue A (controlTime A V k) ω ≤ k :=
+  leftValue_le_iff.2 fun _ ht ↦ (ofReal_lt_of_lt_controlTime ht).le
+
+omit [NormedSpace ℝ E] in
+/-- The squared control seminorm of `V` at its localizing time of level `k` is at most
+`k ^ 2 * P univ`. No regularity of `A` and `V` is needed. -/
+theorem _root_.TauCeti.controlNormSq_controlTime_le (P : Measure Ω) (A : ι → Ω → ℝ)
+    (V : ι → Ω → E) (k : ℕ) : P.controlNormSq A (controlTime A V k) V ≤ k ^ 2 * P univ := by
+  rw [Measure.controlNormSq_def, ← lintegral_const, sq]
+  exact lintegral_mono fun ω ↦
+    mul_le_mul' (leftValue_controlTime_le A V k ω) (setLIntegral_controlTime_le A V k ω)
+
+/-- For a finite measure, the control measures at the localizing times are finite. -/
+theorem isFiniteMeasure_controlMeasure_controlTime [IsFiniteMeasure P]
+    (hA : B.IsControlProcess X A 𝓕 P) (hV : IsControlIntegrable 𝓕 A V) (k : ℕ) :
+    IsFiniteMeasure (P.controlMeasure A (controlTime A V k)) :=
+  ⟨(Measure.controlMeasure_univ_le_of_leftValue_le (fun t ↦ (hA.adapted t).mono (𝓕.le t) le_rfl)
+    hA.monotone hA.isRightContinuous (hA.isStoppingTime_controlTime hV k).measurable'
+    (ae_of_all _ (hA.nonneg ⊥)) (ae_of_all _ (leftValue_controlTime_le A V k))).trans_lt
+      (by finiteness)⟩
+
+/-- The integral of `‖U‖²` for the control measure at a localizing time is the squared control
+seminorm of the predictable process `U` there. -/
+theorem lintegral_controlMeasure_controlTime_eq [SFinite P] (hA : B.IsControlProcess X A 𝓕 P)
+    (hV : IsControlIntegrable 𝓕 A V) {U : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) (k : ℕ) :
+    ∫⁻ q, ‖U q.1 q.2‖ₑ ^ 2 ∂P.controlMeasure A (controlTime A V k) =
+      P.controlNormSq A (controlTime A V k) U :=
+  Measure.lintegral_controlMeasure_eq_controlNormSq (fun t ↦ (hA.adapted t).mono (𝓕.le t) le_rfl)
+    hA.monotone hA.isRightContinuous (hA.isStoppingTime_controlTime hV k).measurable'
+    (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable.eNorm
+
 /-! ### Existence of approximating sequences -/
 
 /-- **Existence of approximating sequences** (Métivier, 24.1). For a finite measure, every process
@@ -228,31 +266,17 @@ integrable with respect to a control process of `X` has an approximating sequenc
 processes. -/
 theorem exists_isApproxSeq [IsFiniteMeasure P] (hA : B.IsControlProcess X A 𝓕 P)
     (hV : IsControlIntegrable 𝓕 A V) : ∃ W : ℕ → SimpleProcess E 𝓕, B.IsApproxSeq X A V W P := by
-  have hA_meas (t : ι) : Measurable (A t) := (hA.adapted t).mono (𝓕.le t) le_rfl
-  have hτ (k : ℕ) := (hA.isStoppingTime_controlTime hV k).measurable'
-  have h_left (k : ℕ) (ω : Ω) : leftValue A (controlTime A V k) ω ≤ k :=
-    leftValue_le_iff.2 fun _ ht ↦ (ofReal_lt_of_lt_controlTime ht).le
-  have h_eq (k : ℕ) {U : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) :
-      ∫⁻ q, ‖U q.1 q.2‖ₑ ^ 2 ∂P.controlMeasure A (controlTime A V k) =
-        P.controlNormSq A (controlTime A V k) U :=
-    Measure.lintegral_controlMeasure_eq_controlNormSq hA_meas hA.monotone hA.isRightContinuous
-      (hτ k) (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable.eNorm
-  have h_fin (k : ℕ) : IsFiniteMeasure (P.controlMeasure A (controlTime A V k)) :=
-    ⟨(Measure.controlMeasure_univ_le_of_leftValue_le hA_meas hA.monotone hA.isRightContinuous (hτ k)
-      (ae_of_all _ (hA.nonneg ⊥)) (ae_of_all _ (h_left k))).trans_lt (by finiteness)⟩
+  have h_fin (k : ℕ) := hA.isFiniteMeasure_controlMeasure_controlTime hV k
   have hV_lt (k : ℕ) :
       ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂P.controlMeasure A (controlTime A V k) < ∞ := by
-    rw [h_eq k hV.isStronglyPredictable, Measure.controlNormSq_def]
-    refine (lintegral_mono fun ω ↦
-      mul_le_mul' (h_left k ω) (setLIntegral_controlTime_le A V k ω)).trans_lt ?_
-    rw [lintegral_const]
-    finiteness
+    rw [hA.lintegral_controlMeasure_controlTime_eq hV hV.isStronglyPredictable]
+    exact (controlNormSq_controlTime_le P A V k).trans_lt (by finiteness)
   obtain ⟨W, hW⟩ := hV.isStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le hV_lt
     (ε := fun n ↦ 4⁻¹ ^ n) fun n ↦ by simp
   refine ⟨W, hV, hA, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
-  exact ⟨C, hC, fun n ↦
-    (h_eq k ((W n).isStronglyPredictable.sub hV.isStronglyPredictable)).symm.trans_le (hCW n)⟩
+  exact ⟨C, hC, fun n ↦ (hA.lintegral_controlMeasure_controlTime_eq hV
+    ((W n).isStronglyPredictable.sub hV.isStronglyPredictable) k).symm.trans_le (hCW n)⟩
 
 end IsControlProcess
 

@@ -518,6 +518,13 @@ theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (i : ι) (ω : Ω) :
     stoppedProcess u τ i ω = u (min (i : WithTop ι) (τ ω)).untopA ω := rfl
 
+/-- On a path where the random time is `a`, the stopped process is the path stopped at `a`. -/
+theorem stoppedProcess_of_eq_coe {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] {u : ι → Ω → E}
+    {τ : Ω → WithTop ι} {ω : Ω} {a : ι} (h : τ ω = a) (i : ι) :
+    stoppedProcess u τ i ω = u (min i a) ω := by
+  rw [stoppedProcess_apply, h, ← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top,
+    WithTop.untop_coe]
+
 /-- The stopped value of a process restricted to a set of sample points is the restriction of its
 stopped value. -/
 theorem stoppedValue_indicator {ι Ω E : Type*} [Nonempty ι] [Zero E] (u : ι → Ω → E)
