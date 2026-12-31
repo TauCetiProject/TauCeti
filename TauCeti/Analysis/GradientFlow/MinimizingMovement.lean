@@ -62,9 +62,12 @@ lower semicontinuity of the action along piecewise constant interpolants
 with finite `2`-action on each interval `[0, T]`, and the energy estimate passes to the limit:
 `φ (u T) + (1/2) ∫₀ᵀ |u'|² ≤ liminf_k φ (U k 0)`.
 
-The time steps are uniform, and the existence theorem starts every minimizing movement sequence
-at `x₀` itself. Ambrosio–Gigli–Savaré also allow nonuniform partitions of the time axis; the
-definition here allows approximating initial data, but not nonuniform partitions.
+The time steps are uniform. In `TauCeti.exists_isGeneralizedMinimizingMovement` every minimizing
+movement sequence starts at `x₀` itself. The construction on the separation quotient lifts the
+sequences to representatives, so there their initial points tend to `x₀` but need not equal it;
+only the limit curve is set to `x₀` at time `0`. Ambrosio–Gigli–Savaré also allow nonuniform
+partitions of the time axis; the definition here allows approximating initial data, but not
+nonuniform partitions.
 
 ## Main definitions
 
