@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Algebra.Algebra.Units.BaseChange
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.IsOpenUnits
@@ -27,12 +29,17 @@ If `D` is a finite-dimensional division algebra over a locally compact Hausdorff
 `K` with continuous inversion, and `t` is a unit of `K` with `t ^ n → 0`, then `Dˣ` is compact
 modulo the powers of the scalar `t`.
 
+If `D` is a finite-dimensional algebra over a field `K` and `A` is its base change to a topological
+`K`-algebra `R` in which `K` is closed, for instance to the adeles of a number field, then the group
+`Dˣ Rˣ` of the products of a unit of `D` and a scalar unit is closed in `Aˣ`.
+
 ## Main results
 
 * `IsModuleTopology.isOpenUnits`: a finite algebra over a commutative ring with open units has open
   units.
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
+* `IsModuleTopology.isClosed_range_unitsMap_sup_range_algebraMap`: `Dˣ Rˣ` is closed in `Aˣ`.
 -/
 
 public section
@@ -101,5 +108,28 @@ theorem compactSpace_units_quotient_zpowers (K D : Type*) [Field K] [Topological
   have := TauCeti.ModuleTopology.locallyCompactSpace (Module.finBasis K D)
   exact Units.compactSpace_quotient_zpowers
     (ht.map (φ := algebraMap K D) (continuous_algebraMap K D))
+
+/-- **`Dˣ Rˣ` is closed in the units of a base change.** Let `D` be a finite-dimensional algebra
+over a field `K`, let `R` be a commutative topological `K`-algebra in which `K` is closed, and let
+`A` be the base change of `D` to `R`, with the module topology. Then the products of a unit of `D`
+and a scalar unit over `R` form a closed subgroup of `Aˣ`. -/
+theorem isClosed_range_unitsMap_sup_range_algebraMap {K R D A : Type*} [Field K] [CommRing R]
+    [Algebra K R] [TopologicalSpace R] [IsTopologicalRing R] [Ring D] [Algebra K D]
+    [FiniteDimensional K D] [Ring A] [Algebra R A] [Algebra K A] [IsScalarTower K R A]
+    [TopologicalSpace A] [IsModuleTopology R A] {f : D →ₐ[K] A}
+    (hf : IsBaseChange R f.toLinearMap) (hK : IsClosed (Set.range (algebraMap K R))) :
+    IsClosed (((Units.map (f : D →* A)).range ⊔ (Units.map (algebraMap R A : R →* A)).range :
+      Subgroup Aˣ) : Set Aˣ) := by
+  let b := Module.finBasis K D
+  have h (i) : Continuous fun x : A ↦ (hf.basis b).repr x i :=
+    continuous_of_linearMap ((hf.basis b).coord i)
+  have heq : (((Units.map (f : D →* A)).range ⊔ (Units.map (algebraMap R A : R →* A)).range :
+      Subgroup Aˣ) : Set Aˣ) = ⋂ i, ⋂ j, (fun g : Aˣ ↦
+        (hf.basis b).repr g i * (hf.basis b).repr ↑g⁻¹ j) ⁻¹' Set.range (algebraMap K R) := by
+    ext g
+    simpa using hf.mem_range_unitsMap_sup_range_algebraMap_iff b
+  rw [heq]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ hK.preimage
+    (((h i).comp Units.continuous_val).mul ((h j).comp Units.continuous_coe_inv))
 
 end IsModuleTopology

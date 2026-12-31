@@ -69,6 +69,8 @@ invariance of a measure `ρ` on `H \ G` is
   sets, respects almost everywhere equality, and preserves local integrability.
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
+* `Subgroup.exists_measurePreserving_quotient_mk`: every measure on `H \ G` that is finite on
+  compact sets is the image of an s-finite measure on `G`.
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
   translates by elements of a compact set are bounded in `Lᵖ` over compact sets.
 
@@ -225,6 +227,19 @@ theorem exists_smulInvariantMeasure
   rw [hρ f f.continuous hfc, integral_zero_measure]
 
 end Matching
+
+omit [LocallyCompactSpace H] in
+/-- Every measure `ρ` on `H \ G`, for `H` a closed subgroup, that is finite on compact sets is the
+image of an s-finite measure on `G`. -/
+theorem exists_measurePreserving_quotient_mk (ρ : Measure (orbitRel.Quotient H G))
+    [IsFiniteMeasureOnCompacts ρ] :
+    ∃ m : Measure G, SFinite m ∧ MeasurePreserving (Quotient.mk (orbitRel H G)) m ρ := by
+  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  let ν : Measure H := (haar : Measure H).inv
+  have : HasOrbitCutoff ν G := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed ν
+  have hm := measurePreserving_quotient_mk_quotientMeasure ν (ν.orbitUnfold ρ)
+  rw [quotientMeasure_orbitUnfold] at hm
+  exact ⟨_, inferInstance, hm⟩
 
 /-! ### Invariant measures on `H \ G` -/
 

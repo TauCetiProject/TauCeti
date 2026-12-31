@@ -20,6 +20,7 @@ scalars are central.
 
 * `AlgHom.units_map_units_map_of_comp_eq`: a commutative square of algebra homomorphisms
   induces a commutative square on units.
+* `Subgroup.range_unitsMap_algebraMap_le_center`: the scalar units are central in `Aˣ`.
 * `Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center`: the scalar units in a subgroup of
   `Aˣ` are central in it.
 -/
@@ -34,10 +35,15 @@ theorem AlgHom.units_map_units_map_of_comp_eq {R A B C D : Type*} [CommSemiring 
       Units.map f'.toMonoidHom (Units.map g'.toMonoidHom u) :=
   Units.ext (DFunLike.congr_fun h (u : A))
 
+/-- The scalar units of an algebra are central in its group of units. -/
+theorem Subgroup.range_unitsMap_algebraMap_le_center (R A : Type*) [CommSemiring R] [Semiring A]
+    [Algebra R A] : (Units.map (algebraMap R A : R →* A)).range ≤ Subgroup.center Aˣ := by
+  rintro _ ⟨r, rfl⟩
+  exact Subgroup.mem_center_iff.2 fun g ↦ Units.ext (Algebra.commutes (r : R) (g : A)).symm
+
 /-- The scalar units that lie in a subgroup `H` of the units of an algebra are central in `H`. -/
 theorem Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center {R A : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] (H : Subgroup Aˣ) :
-    (Units.map (algebraMap R A : R →* A)).range.subgroupOf H ≤ Subgroup.center H := by
-  rintro ⟨_, _⟩ ⟨r, rfl⟩
-  exact Subgroup.mem_center_iff.2 fun g ↦
-    Subtype.ext (Units.ext (Algebra.commutes (r : R) ((g : Aˣ) : A)).symm)
+    (Units.map (algebraMap R A : R →* A)).range.subgroupOf H ≤ Subgroup.center H :=
+  fun _ hz ↦ Subgroup.mem_center_iff.2 fun g ↦ Subtype.ext <|
+    Subgroup.mem_center_iff.1 (Subgroup.range_unitsMap_algebraMap_le_center R A hz) g
