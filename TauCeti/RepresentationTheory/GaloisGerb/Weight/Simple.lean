@@ -15,10 +15,11 @@ import TauCeti.RepresentationTheory.GaloisGerb.OrbitProjection
 /-!
 # Weights of a simple gerb representation
 
-The projection onto the orbit of a weight fixes a nonzero vector. On a simple object
-this makes the projection monic, hence equal to the identity by idempotence.
-Thus `GroupExtension.GerbRep.weights_subset_orbit_of_simple` supplies the orbit hypothesis
-in the rank formula for a representation over a finite Galois extension.
+Every weight of a simple gerb representation lies in the Galois orbit of any given weight.
+`GroupExtension.GerbRep.weights_subset_orbit_of_simple` supplies this hypothesis to
+`GroupExtension.GerbRep.finrank_eq_ncard_orbit_mul_of_weights_subset` and, over a finite
+Galois extension, to `GroupExtension.GerbRep.finrank_eq_finrank_fixedField_mul_of_weights_subset`.
+Both formulas compute the dimension from the weight space at the given weight.
 -/
 
 public section
@@ -43,7 +44,7 @@ theorem weights_subset_orbit_of_simple [Simple V] {x : X} (hx : x ∈ V.weights)
     apply hne
     have hfix : (V.orbitProj x).hom.hom v = v := by
       rw [V.orbitProj_hom_hom, supportedProj_of_mem hv (mem_orbit_self x)]
-    rw [h] at hfix
+    rw [h, zero_hom, TauCeti.EquivariantModuleCat.zero_hom, LinearMap.zero_apply] at hfix
     exact hfix.symm
   have := mono_of_ne_zero_from_simple hp
   have hid : V.orbitProj x = 𝟙 V := by
@@ -54,7 +55,7 @@ theorem weights_subset_orbit_of_simple [Simple V] {x : X} (hx : x ∈ V.weights)
   apply hne
   have hzero : (V.orbitProj x).hom.hom w = 0 := by
     rw [V.orbitProj_hom_hom, supportedProj_of_notMem hw hout]
-  rw [hid] at hzero
+  rw [hid, id_hom, TauCeti.EquivariantModuleCat.id_hom, LinearMap.id_apply] at hzero
   exact hzero
 
 end GroupExtension.GerbRep
