@@ -17,8 +17,9 @@ Over a nontrivial ring a word of positive length comes from a surviving path exa
 when its adjacent pairs are composable and survive. Thus admissibility bounds the
 lengths of chains in the permitted successor relation.
 
-The pair test and the construction of a path from a chain work for any set of
-relations, even on an infinite quiver. The ideal statements use finitely many
+Defining permitted pairs and realising a permitted chain work for any membership
+relation, even on an infinite quiver. Passing from survival to a permitted chain uses
+closure under multiplication on both sides. The ideal statements use finitely many
 vertices so that the path algebra has a unit.
 
 This is the path description used for the maximal paths in Schroll,
@@ -177,7 +178,7 @@ theorem exists_length_le_of_isChain_permitted (hI : IsQuadraticMonomial I)
 section
 variable {K : Type w} [Semiring K] (J : Ideal (pathAlgebra K Q))
 
-/-- A word realised by a path with nonzero image in the quotient. -/
+/-- A word realised by a path whose basis element lies outside the ideal `J`. -/
 def Survives (l : List (Σ x y : Q, x ⟶ y)) : Prop :=
   ∃ p : SurvivingPath J, ArrowWalk.arrows (Q := Quiver.Hom) p.val.2.2 = l
 
