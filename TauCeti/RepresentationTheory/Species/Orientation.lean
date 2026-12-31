@@ -80,6 +80,35 @@ theorem reflectList [DecidableEq V] (h : G.IsOrientation C) (l : List V) :
   | nil => exact h
   | cons i _ ih => exact ih (h.reflectAt i)
 
+/-- Source reflection preserves the orientation by conjugating reflection by reversal. -/
+theorem unreflectAt [DecidableEq V] (h : G.IsOrientation C) (i : V) :
+    (G.unreflectAt i).IsOrientation C := by
+  rw [unreflectAt_def]
+  exact (h.op.reflectAt i).op
+
 end IsOrientation
+
+/-- Reversal leaves the underlying diagram unchanged. -/
+@[simp] theorem isOrientation_op_iff : G.op.IsOrientation C ↔ G.IsOrientation C :=
+  ⟨fun h => by simpa only [op_op] using h.op, IsOrientation.op⟩
+
+variable [DecidableEq V]
+
+/-- Reflection at a vertex leaves the underlying diagram unchanged. -/
+@[simp] theorem isOrientation_reflectAt_iff (i : V) :
+    (G.reflectAt i).IsOrientation C ↔ G.IsOrientation C :=
+  ⟨fun h => by simpa only [unreflectAt_reflectAt] using h.unreflectAt i,
+    fun h => h.reflectAt i⟩
+
+/-- The inverse reflection leaves the underlying diagram unchanged. -/
+@[simp] theorem isOrientation_unreflectAt_iff (i : V) :
+    (G.unreflectAt i).IsOrientation C ↔ G.IsOrientation C := by
+  rw [unreflectAt_def, isOrientation_op_iff, isOrientation_reflectAt_iff, isOrientation_op_iff]
+
+/-- The orientation condition is invariant under any list of reflections. -/
+@[simp] theorem isOrientation_reflectList_iff (l : List V) :
+    (G.reflectList l).IsOrientation C ↔ G.IsOrientation C := by
+  refine ⟨fun h => ?_, fun h => h.reflectList l⟩
+  simpa only [reflectList_reverse_op_reflectList, op_op] using (h.op.reflectList l.reverse).op
 
 end TauCeti.DimensionSequence.LabeledGraph
