@@ -17,9 +17,9 @@ import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 Let `b` be a Hilbert basis of a real Hilbert space `V`, and write `xᵢ` for the coordinates of
 `x : V`. If the semi-axes `aᵢ` are positive and nonincreasing, the Kolmogorov `n`-width of the
 ellipsoid `∑ᵢ (xᵢ / aᵢ)² ≤ 1` (`HilbertBasis.ellipsoid`) is the semi-axis `aₙ`: the span of the
-first `n` basis vectors is at distance at most `aₙ` from every point, and no subspace of rank at
-most `n` does better, because it is orthogonal to some vector of norm `aₙ` in the span of the first
-`n + 1` basis vectors, and the ellipsoid contains that vector.
+first `n` basis vectors is at distance at most `aₙ` from every point of the ellipsoid, and no
+subspace of rank at most `n` does better, because it is orthogonal to some vector of norm `aₙ` in
+the span of the first `n + 1` basis vectors, and the ellipsoid contains that vector.
 
 Here `n` counts the indices strictly below the chosen index, starting at zero.
 For `V = ℓ²(ℕ, ℝ)` and its standard basis `HilbertBasis.ofRepr (LinearIsometryEquiv.refl _ _)`,
@@ -32,8 +32,15 @@ the coordinates of `x` are its entries `x i`.
 
 ## References
 
+* A. Pinkus, *n-Widths in Approximation Theory*, Springer, 1985, Chapter IV, Theorem 2.2, p. 65:
+  the `n`-width of the image of the unit ball under a compact operator `T` between Hilbert spaces
+  is the singular value `s_(n+1)(T)`, counted from `1`. The ellipsoid is this image for the
+  operator with `T bᵢ = aᵢ bᵢ`, which is compact when `aᵢ → 0`. Theorem 2.5, p. 69, stated there
+  without proof, replaces compactness by an orthogonal basis of eigenvectors of `T T*` whose
+  eigenvalues are positive and satisfy `λ₁ ≥ … ≥ λ_(n+1) ≥ λ_k` for `k ≥ n + 1`; here they are
+  the `aᵢ²`, which are positive and nonincreasing.
 * A. Cohen and R. DeVore, *Approximation of high-dimensional parametric PDEs*, Acta Numerica 24
-  (2015), (1.41), p. 11, and (8.11), p. 134.
+  (2015), (1.41), p. 11, for the definition of the Kolmogorov width.
 -/
 
 public section
