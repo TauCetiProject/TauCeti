@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.Approximation.Muntz.FullL2
 import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Sum
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Topology.TietzeExtension
@@ -91,19 +89,11 @@ private theorem mem_closure_span_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
   -- Pointwise, `|g x - v x| = q |∫ h|` over `[0, x]`, which is at most `q ‖h‖₁ ≤ q ‖h‖₂`.
   have hpt (x : Icc (0 : ℝ) 1) :
       ‖(g - ∑ k ∈ s, (q * c k / lam k) • f k) x‖ ≤ q * B.toReal := by
-    have hx := x.property
-    have hre : ‖∫ t in (0 : ℝ)..x, h t‖ ≤ B.toReal := by
-      rw [intervalIntegral.integral_of_le hx.1]
-      apply TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le ENNReal.toReal_nonneg
-      rw [ENNReal.ofReal_toReal hsc.ne_top]
-      refine (eLpNorm_mono_measure h (Measure.restrict_mono
-        (Ioc_subset_Icc_self.trans (Icc_subset_Icc le_rfl hx.2)) le_rfl)).trans ?_
-      exact eLpNorm_le_eLpNorm_of_exponent_le (by norm_num)
     simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
-      smul_apply, hf, hg, smul_eq_mul]
-    rw [← mul_integral_rpow_sub_sum (by linarith) s (fun k _ ↦ by linarith [hlam k]), norm_mul,
-      Real.norm_of_nonneg (by linarith)]
-    exact mul_le_mul_of_nonneg_left hre (by linarith)
+      smul_apply, hf, hg, smul_eq_mul, Real.norm_eq_abs]
+    exact abs_rpow_sub_sum_le_of_eLpNorm_le one_le_two (by linarith)
+      (fun k _ ↦ by linarith [hlam k]) c ENNReal.toReal_nonneg
+      (ENNReal.ofReal_toReal hsc.ne_top).ge x.property
   refine ⟨∑ k ∈ s, (q * c k / lam k) • f k,
     sum_mem fun k _ ↦ smul_mem _ _ (subset_span ⟨k, rfl⟩), ?_⟩
   rw [dist_eq_norm]
