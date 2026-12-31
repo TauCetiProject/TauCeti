@@ -52,6 +52,25 @@ instance isQuasicoherent_pushforwardStructureAlgebra (f : X ⟶ S) [QuasiCompact
     [QuasiSeparated f] : f.pushforwardStructureAlgebra.X.IsQuasicoherent :=
   inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsQuasicoherent
 
+/-- If the direct image of the structure sheaf is quasi-coherent, a function on an affine
+open pulls back to a nilpotent function exactly when its nonvanishing locus has empty
+inverse image. The exponent is uniform even on a non-quasi-compact inverse image. -/
+theorem isNilpotent_app_iff_preimage_basicOpen_eq_bot (f : X ⟶ S)
+    [f.pushforwardStructureAlgebra.X.IsQuasicoherent] {U : S.Opens} (hU : IsAffineOpen U)
+    (r : Γ(S, U)) : IsNilpotent (f.app U r) ↔ f ⁻¹ᵁ S.basicOpen r = ⊥ := by
+  refine ⟨fun h ↦ (f.preimage_basicOpen r).trans
+    (X.basicOpen_eq_bot_of_isNilpotent _ _ h), fun h ↦ ?_⟩
+  let A := f.pushforwardStructureAlgebra
+  let := (A.restrictSections (homOfLE (S.basicOpen_le r))).toAlgebra
+  have := A.isLocalization_basicOpen hU r
+  have hzero : Subsingleton Γ(X, f ⁻¹ᵁ S.basicOpen r) := by rw [h]; infer_instance
+  have hnil : IsNilpotent (algebraMap Γ(S, U) Γ(A.X, U) r) :=
+    (IsLocalization.subsingleton_iff (M := .powers _) (S := Γ(A.X, S.basicOpen r))).mp
+      (f.pushforwardStructureAlgebraSectionsRingEquiv _).injective.subsingleton
+  have he := hnil.map (f.pushforwardStructureAlgebraSectionsRingEquiv U)
+  rwa [pushforwardStructureAlgebraSectionsRingEquiv_apply,
+    pushforwardStructureAlgebra_algebraMap] at he
+
 /-- The function algebra `f_* 𝒪_X` of a finite morphism `f : X ⟶ S` is of finite type. -/
 instance isFiniteType_pushforwardStructureAlgebra (f : X ⟶ S) [IsFinite f] :
     f.pushforwardStructureAlgebra.X.IsFiniteType :=
