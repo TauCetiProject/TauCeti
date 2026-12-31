@@ -67,6 +67,7 @@ private theorem exists_presentation :
       Nonempty (a ≅ b) ∧ (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
         φ ≫ twoFiberProduct.fst.{u + 1, u} b b = ofSheafMap (source a) ∧
         φ ≫ twoFiberProduct.snd.{u + 1, u} b b = ofSheafMap (target a) := by
+  -- `a` is a strong transformation from the discrete pseudofunctor of `yoneda.obj U` by definition.
   let a' : ofPresheaf.{u + 1} (yoneda.obj U) ⟶ X.toSchPseudofunctor := a
   let ψ := GroupoidObject.isom.toStrongTrans a'
   refine ⟨GroupoidObject.ofObjects (isomGroupoid a) ≫ ψ, GroupoidObject.toTwoFiberProduct ψ,
@@ -119,14 +120,18 @@ theorem prop_of_comp_eq_isomGroupoid
       (hr : κ ≫ r ≅ f ≫ ofSheafMap (Scheme.fppfTopology.yoneda.map m))
       (hγ : φ ≫ r = ofSheafMap γ) : β ≫ Scheme.fppfTopology.yoneda.map m = γ := by
     refine ofSheafMap_injective (StrongTrans.eq_of_iso_of_isDiscrete ?_)
-    exact ofSheafMapComp _ _ ≪≫ eqToIso (by rw [← hβ]; rfl) ≪≫ α_ (φ ≫ E.inv) f _ ≪≫
-      α_ _ _ _ ≪≫ whiskerLeftIso φ (whiskerLeftIso E.inv hr.symm ≪≫ (α_ _ _ _).symm ≪≫
-        whiskerRightIso E.counit r ≪≫ λ_ r) ≪≫ eqToIso hγ
+    -- After the rewrites, the two sides differ only in writing `ofScheme (U ⨯ U)` and `ofScheme U`
+    -- as `ofSheaf` of the represented sheaves, which is the definition of `ofScheme`.
+    exact ofSheafMapComp _ _ ≪≫ eqToIso (by rw [StrongTrans.vcomp_eq_comp, ← hβ]; rfl) ≪≫
+      α_ (φ ≫ E.inv) f _ ≪≫ α_ _ _ _ ≪≫ whiskerLeftIso φ (whiskerLeftIso E.inv hr.symm ≪≫
+        (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit r ≪≫ λ_ r) ≪≫ eqToIso hγ
   have hα : β.hom = α := by
     have h₁' := (Sheaf.hom_ext_iff.1 (key (ofProdMapDiagonalCompFst b b) hs)).trans h₁.symm
     have h₂' := (Sheaf.hom_ext_iff.1 (key (ofProdMapDiagonalCompSnd b b) ht)).trans h₂.symm
     ext T x
-    exact prod.hom_ext congr($(h₁').app T x) congr($(h₂').app T x)
+    refine prod.hom_ext ?_ ?_
+    · simpa using congr($(h₁').app T x)
+    · simpa using congr($(h₂').app T x)
   rw [← hα]
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((φ ≫ E.inv).app S).toFunctor.IsEquivalence :=
     StrongTrans.isEquivalence_comp_app φ E.inv S
@@ -185,8 +190,11 @@ theorem representableProperty_fst_ofSheafMap_comp [P.RespectsIso] [Spaces.IsTest
         (ofScheme W).toSchPseudofunctor ⟶ (ofScheme U).toSchPseudofunctor) ≫ a)) := by
   obtain ⟨b, φ, ⟨e⟩, _, hs, ht⟩ := exists_presentation a
   obtain ⟨κ, _, ⟨η⟩⟩ := exists_presentation_fst i φ hs ht
-  have sq := (IsPullback.of_hasPullback (Scheme.fppfTopology.yoneda.map i) (source a)).map
-    (sheafToPresheaf Scheme.fppfTopology (Type u))
+  have sq : IsPullback (pullback.fst (Scheme.fppfTopology.yoneda.map i) (source a)).hom
+      (pullback.snd (Scheme.fppfTopology.yoneda.map i) (source a)).hom (yoneda.map i)
+      (isomGroupoid a).s :=
+    (IsPullback.of_hasPullback (Scheme.fppfTopology.yoneda.map i) (source a)).map
+      (sheafToPresheaf Scheme.fppfTopology (Type u))
   let π := pullback.snd (Scheme.fppfTopology.yoneda.map i) (source a) ≫ target a
   have hQ : Spaces.IsAlgebraicSpace
       (pullback (Scheme.fppfTopology.yoneda.map i) (source a)).obj :=
@@ -196,8 +204,11 @@ theorem representableProperty_fst_ofSheafMap_comp [P.RespectsIso] [Spaces.IsTest
   have hπ : P π.hom := by
     have : π.hom = sq.isoPullback.hom ≫
         pullback.snd (yoneda.map i) (isomGroupoid a).s ≫ (isomGroupoid a).t := by
-      rw [← Category.assoc]
-      exact congrArg (· ≫ _) sq.isoPullback_hom_snd.symm
+      rw [sq.isoPullback_hom_snd_assoc]
+      -- The composite of `π` in sheaves is the composite of presheaves by definition. No rewrite
+      -- closes the goal: the middle objects are `(Scheme.fppfTopology.yoneda.obj U).obj` and
+      -- `yoneda.obj U`, which are equal only by unfolding the sheaf Yoneda embedding.
+      rfl
     exact this ▸ (P.cancel_left_of_respectsIso sq.isoPullback.hom _).2 h
   have hb := (representableProperty_iff_of_sourceEquiv κ η.symm).1
     ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hQ (.yoneda_obj U) π).2 hπ)

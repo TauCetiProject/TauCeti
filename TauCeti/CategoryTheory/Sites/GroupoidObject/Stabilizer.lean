@@ -265,7 +265,8 @@ private def homMul (a b : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
   (G.stabilizerHomEquiv A.hom).symm
     ⟨G.compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
         ((left_comp_t b).trans (left_comp_s a).symm),
-      (G.compArrows_s _ _ _).trans (left_comp_s b), (G.compArrows_t _ _ _).trans (left_comp_t a)⟩
+      (G.compArrows_comp_s _ _ _).trans (left_comp_s b),
+      (G.compArrows_comp_t _ _ _).trans (left_comp_t a)⟩
 
 /-- The inverse of a morphism over `X` to the stabilizer. -/
 private def homInv (a : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=

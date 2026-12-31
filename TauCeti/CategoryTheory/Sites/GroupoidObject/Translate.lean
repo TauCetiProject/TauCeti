@@ -96,17 +96,17 @@ private lemma isPullback_of_app_eq_iff {Z O T V : Cᵒᵖ ⥤ Type w} {z : Z ⟶
 one, starting at the same points of `W` over `M = L ×_W Y`, and let `N` be the base change of
 `r : R₁ ⟶ G.R` along `α⁻¹ yR : M ⟶ G.R`. Then `N` is the base change of `y` along the morphism
 `L ×_X R₁ ⟶ W ×_X G.R` that composes `α` with `r`. -/
-theorem isPullback_compArrows (hα : α ≫ G.s = p ≫ i) (hy : yR ≫ G.s = yW ≫ i)
-    (hM : IsPullback mL mY p yW)
-    (hN : IsPullback nR nM r
-      (G.compArrows (mL ≫ α ≫ G.i) (mY ≫ yR) (by simp [hα, hy, hM.w_assoc])))
-    (hP : IsPullback pW pR i G.s) (hyW : y ≫ pW = yW) (hyR : y ≫ pR = yR)
+theorem isPullback_compArrows (hα : α ≫ G.s = p ≫ i) (hP : IsPullback pW pR i G.s)
+    (hyW : y ≫ pW = yW) (hyR : y ≫ pR = yR) (hM : IsPullback mL mY p yW)
+    (hN : IsPullback nR nM r (G.compArrows (mL ≫ α ≫ G.i) (mY ≫ yR)
+      (by simp [hα, ← hyW, ← hyR, ← hP.w, hM.w_assoc])))
     {qL : Q ⟶ L} {qR : Q ⟶ R₁} (hQ : IsPullback qL qR (α ≫ G.t) (r ≫ G.s))
     {n : N ⟶ Q} (hnL : n ≫ qL = nM ≫ mL) (hnR : n ≫ qR = nR) {c : Q ⟶ P}
     (hcW : c ≫ pW = qL ≫ p)
     (hcR : c ≫ pR = G.compArrows (qL ≫ α) (qR ≫ r) (by simpa using hQ.w)) :
     IsPullback (nM ≫ mY) n y c := by
   subst hyW hyR
+  have hy : (y ≫ pR) ≫ G.s = (y ≫ pW) ≫ i := by simp [hP.w]
   have key {U : Cᵒᵖ} := exists_app_iff (U := U) hα hy hM hN
   have hc {U : Cᵒᵖ} (q : Q.obj U) (a : Y.obj U) : y.app U a = c.app U q ↔
       p.app U (qL.app U q) = pW.app U (y.app U a) ∧ ∃ h,
@@ -123,17 +123,17 @@ theorem isPullback_compArrows (hα : α ≫ G.s = p ≫ i) (hy : yR ≫ G.s = yW
 /-- In the situation of `isPullback_compArrows`, `N` is also the base change of
 `(p, α) : L ⟶ W ×_X G.R` along the morphism `Y ×_X R₁ ⟶ W ×_X G.R` that composes `yR` with the
 inverse of `r`, where the fibre product is formed with the targets of the arrows. -/
-theorem isPullback_compArrows_inv (hα : α ≫ G.s = p ≫ i) (hy : yR ≫ G.s = yW ≫ i)
-    (hM : IsPullback mL mY p yW)
-    (hN : IsPullback nR nM r
-      (G.compArrows (mL ≫ α ≫ G.i) (mY ≫ yR) (by simp [hα, hy, hM.w_assoc])))
-    (hP : IsPullback pW pR i G.s) {j : L ⟶ P} (hjW : j ≫ pW = p) (hjR : j ≫ pR = α)
+theorem isPullback_compArrows_inv (hy : yR ≫ G.s = yW ≫ i) (hP : IsPullback pW pR i G.s)
+    {j : L ⟶ P} (hjW : j ≫ pW = p) (hjR : j ≫ pR = α) (hM : IsPullback mL mY p yW)
+    (hN : IsPullback nR nM r (G.compArrows (mL ≫ α ≫ G.i) (mY ≫ yR)
+      (by simp [hy, ← hjW, ← hjR, ← hP.w, ← hM.w_assoc])))
     {qY : Q ⟶ Y} {qR : Q ⟶ R₁} (hQ : IsPullback qY qR (yR ≫ G.t) (r ≫ G.t))
     {n : N ⟶ Q} (hnY : n ≫ qY = nM ≫ mY) (hnR : n ≫ qR = nR) {c : Q ⟶ P}
     (hcW : c ≫ pW = qY ≫ yW)
     (hcR : c ≫ pR = G.compArrows (qY ≫ yR) (qR ≫ r ≫ G.i) (by simpa using hQ.w)) :
     IsPullback (nM ≫ mL) n j c := by
   subst hjW hjR
+  have hα : (j ≫ pR) ≫ G.s = (j ≫ pW) ≫ i := by simp [hP.w]
   have key {U : Cᵒᵖ} := exists_app_iff (U := U) hα hy hM hN
   have hc {U : Cᵒᵖ} (q : Q.obj U) (l : L.obj U) : j.app U l = c.app U q ↔
       pW.app U (j.app U l) = yW.app U (qY.app U q) ∧ ∃ h,

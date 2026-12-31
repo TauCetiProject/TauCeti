@@ -66,16 +66,15 @@ variable {G : GroupoidObject.{u} Scheme.{u}} {U W L Y R M N : Scheme.{u}}
   {nM : N ⟶ M} {nR : N ⟶ R}
 
 /-- Let `N` parametrize points `l` of `L` and `γ` of `Y` over the same point of `W`, and a lift of
-the arrow `α(l)⁻¹ γ` to `R`. If the end point `h : L ⟶ U` of `α` is étale and `y : Y ⟶ W ×_U G.R` is
-an étale atlas, then `N ⟶ R` is étale. -/
+the arrow `α(l)⁻¹ γ` to `R`. If the end point `h : L ⟶ U` of `α` is étale and
+`y : Y ⟶ W ×_{G.X} G.R` is an étale atlas, then `N ⟶ R` is étale. -/
 private theorem etale_of_isPullback_compArrows (e : G.X ⟶ yoneda.obj U) [Mono e]
     (hα : α ≫ G.s = yoneda.map p ≫ i) (hy : EtaleAtlas y)
     (hw : y ≫ pullback.fst i G.s = yoneda.map w)
-    (hyR : (y ≫ pullback.snd i G.s) ≫ G.s = yoneda.map w ≫ i)
     (hM : IsPullback (yoneda.map mL) (yoneda.map mY) (yoneda.map p) (yoneda.map w))
     (hN : IsPullback (yoneda.map nR) (yoneda.map nM) r
       (G.compArrows (yoneda.map mL ≫ α ≫ G.i) (yoneda.map mY ≫ y ≫ pullback.snd i G.s)
-        (by simp [hα, hyR, hM.w_assoc])))
+        (by simp [hα, ← pullback.condition, reassoc_of% hw, hM.w_assoc])))
     (h : L ⟶ U) [Etale h] (hh : α ≫ G.t ≫ e = yoneda.map h) (s : R ⟶ U)
     (hs : r ≫ G.s ≫ e = yoneda.map s) : Etale nR := by
   have hNs : yoneda.map nR ≫ r ≫ G.s = yoneda.map nM ≫ yoneda.map mL ≫ α ≫ G.t := by
@@ -84,7 +83,7 @@ private theorem etale_of_isPullback_compArrows (e : G.X ⟶ yoneda.obj U) [Mono 
     (g' := r ≫ G.s) (by simp [hh]) (by simp [hs])
   let q : N ⟶ pullback h s := pullback.lift (nM ≫ mL) nR <|
     yoneda.map_injective <| by simp [← hh, ← hs, reassoc_of% hNs]
-  have sq := GroupoidObject.isPullback_compArrows hα hyR hM hN (.of_hasPullback i G.s) hw rfl hQ
+  have sq := GroupoidObject.isPullback_compArrows hα (.of_hasPullback i G.s) hw rfl hM hN hQ
     (n := yoneda.map q)
     (by rw [← Functor.map_comp, pullback.lift_fst, Functor.map_comp])
     (by rw [← Functor.map_comp, pullback.lift_snd])
@@ -96,9 +95,9 @@ private theorem etale_of_isPullback_compArrows (e : G.X ⟶ yoneda.obj U) [Mono 
   rw [show nR = q ≫ pullback.snd h s from (pullback.lift_snd _ _ _).symm]
   infer_instance
 
-/-- In the situation of `etale_of_isPullback_compArrows`, if instead `(p, α) : L ⟶ W ×_U G.R` is
-étale, then `N ⟶ Y ×_U R` is étale, where the fibre product is formed with the end points of the
-arrows. -/
+/-- In the situation of `etale_of_isPullback_compArrows`, if instead
+`(p, α) : L ⟶ W ×_{G.X} G.R` is étale, then `N ⟶ Y ×_U R` is étale, where the fibre product is
+formed with the end points of the arrows. -/
 private theorem etale_of_isPullback_compArrows_inv (e : G.X ⟶ yoneda.obj U) [Mono e]
     (hα : α ≫ G.s = yoneda.map p ≫ i)
     (hj : IsEtaleSpace (pullback.lift (yoneda.map p) α hα.symm))
@@ -112,8 +111,8 @@ private theorem etale_of_isPullback_compArrows_inv (e : G.X ⟶ yoneda.obj U) [M
     (hg₁ : g ≫ pullback.fst θ t = nM ≫ mY) (hg₂ : g ≫ pullback.snd θ t = nR) : Etale g := by
   have hQ := (IsPullback.of_hasPullback θ t).map_of_comp_mono yoneda e
     (f' := (y ≫ pullback.snd i G.s) ≫ G.t) (g' := r ≫ G.t) (by simp [hθ]) (by simp [ht])
-  have sq := GroupoidObject.isPullback_compArrows_inv hα hyR hM hN (.of_hasPullback i G.s)
-    (pullback.lift_fst _ _ hα.symm) (pullback.lift_snd _ _ _) hQ (n := yoneda.map g)
+  have sq := GroupoidObject.isPullback_compArrows_inv hyR (.of_hasPullback i G.s)
+    (pullback.lift_fst _ _ hα.symm) (pullback.lift_snd _ _ _) hM hN hQ (n := yoneda.map g)
     (by rw [← Functor.map_comp, hg₁, Functor.map_comp]) (by rw [← Functor.map_comp, hg₂])
     (c := pullback.lift (yoneda.map (pullback.fst θ t) ≫ yoneda.map w)
       (G.compArrows (yoneda.map (pullback.fst θ t) ≫ y ≫ pullback.snd i G.s)
@@ -124,11 +123,11 @@ private theorem etale_of_isPullback_compArrows_inv (e : G.X ⟶ yoneda.obj U) [M
 end Translate
 
 /-- Let `G` be a groupoid object in presheaves on schemes whose presheaf of objects is a subpresheaf
-of a scheme `U`, with target flat over `U`, and let `i : W ⟶ U`. Let `L` be a scheme with a
-surjective morphism `p : L ⟶ W` and a family `α` of arrows of `G`, starting at the points `i (p l)`
-and ending at the points `h l`, such that `h : L ⟶ U` is étale and `(p, α) : L ⟶ W ×_U G.R` is
-étale. If `W ×_U G.R ⟶ U`, sending an arrow to its target, is locally of finite presentation, it is
-étale. -/
+of a scheme `U`, with target flat over `U`, and let `i : W ⟶ G.X` be a morphism from a scheme. Let
+`L` be a scheme with a surjective morphism `p : L ⟶ W` and a family `α` of arrows of `G`, starting
+at the points `i (p l)` and ending at the points `h l`, such that `h : L ⟶ U` is étale and
+`(p, α) : L ⟶ W ×_{G.X} G.R` is étale. If `W ×_{G.X} G.R ⟶ U`, sending an arrow to its target, is
+locally of finite presentation, it is étale. -/
 theorem isEtaleSpace_snd_comp_t {G : GroupoidObject.{u} Scheme.{u}} {U W L : Scheme.{u}}
     (e : G.X ⟶ yoneda.obj U) [Mono e] (ht : FlatSpace (G.t ≫ e)) {i : yoneda.obj W ⟶ G.X}
     (hfp : LocallyOfFinitePresentationSpace (pullback.snd i G.s ≫ G.t ≫ e))
@@ -169,28 +168,11 @@ theorem isEtaleSpace_snd_comp_t {G : GroupoidObject.{u} Scheme.{u}} {U W L : Sch
     (pullback.lift_fst _ _ _) (pullback.lift_snd _ _ _)
   have : Etale (g ≫ pullback.snd θ t₁) := by
     rw [pullback.lift_snd]
-    exact etale_of_isPullback_compArrows e hα hy hw.symm hyR hM hN h hh s₁ hs₁.symm
+    exact etale_of_isPullback_compArrows e hα hy hw.symm hM hN h hh s₁ hs₁.symm
   have : Surjective (g ≫ pullback.fst θ t₁) := by
     rw [pullback.lift_fst]
     infer_instance
   exact (IsEtaleSpace.iff_of_etaleAtlas hy hid (by simp [hθ])).2 (.of_comp_pullback_snd θ t₁ g)
-
-/-- Let `w : h_R ⟶ G` be an étale atlas, `f : G ⟶ X` and `i : h_W ⟶ X`, such that `X` is a scheme
-`U` and `w ≫ f` corresponds to `s : R ⟶ U` and `i` to `i' : W ⟶ U`. The morphism from the scheme
-`R ×_U W` to `h_W ×_X G` is étale. -/
-private theorem isEtaleSpace_pullback_lift {G X : SchemePresheaf.{u}} {R U W : Scheme.{u}}
-    (e : X ⟶ yoneda.obj U) [Mono e] {w : yoneda.obj R ⟶ G} (hw : EtaleAtlas w) {f : G ⟶ X}
-    {i : yoneda.obj W ⟶ X}
-    (hW : ∃ (Y : Scheme.{u}) (y : yoneda.obj Y ⟶ pullback i f), EtaleAtlas y)
-    (s : R ⟶ U) (i' : W ⟶ U)
-    (hs : (w ≫ f) ≫ e = yoneda.map s) (hi : i ≫ e = yoneda.map i')
-    (h : yoneda.map (pullback.snd s i') ≫ i = (yoneda.map (pullback.fst s i') ≫ w) ≫ f) :
-    IsEtaleSpace (pullback.lift (yoneda.map (pullback.snd s i'))
-      (yoneda.map (pullback.fst s i') ≫ w) h) := by
-  have sq := (IsPullback.of_hasPullback s i').map_of_comp_mono yoneda e hs hi
-  rw [← pullback.lift_fst _ _ h] at sq
-  exact (IsEtaleSpace.of_etale hw.etale).of_isPullback
-    (.of_bot sq (pullback.lift_snd _ _ _).symm (IsPullback.of_hasPullback i f).flip) hW
 
 section Atlas
 
@@ -250,25 +232,24 @@ theorem exists_isEtaleSpace_snd_comp_t {G : GroupoidObject.{u} Scheme.{u}} {U : 
   obtain ⟨W, i₀, L, j, _, _, _, _, hj⟩ := exists_etale_slice_surjective t s
   let i : yoneda.obj W ⟶ G.X := yoneda.map i₀ ≫ e.inv
   have hi : i ≫ e.hom = yoneda.map i₀ := by simp [i]
-  have hX : IsAlgebraicSpace G.X := (IsAlgebraicSpace.yoneda_obj U).of_iso e.symm
-  have hW := hX.representableDiagonal.exists_etaleAtlas_pullback
-    (IsAlgebraicSpace.yoneda_obj W).exists_etaleAtlas ⟨R, w, hw⟩ i G.s
+  have sq := (IsPullback.of_hasPullback s i₀).map_of_comp_mono yoneda e.hom hs' hi
   have h : yoneda.map (pullback.snd s i₀) ≫ i = (yoneda.map (pullback.fst s i₀) ≫ w) ≫ G.s := by
-    simp only [Category.assoc] at hs'
-    rw [← cancel_mono e.hom]
-    simp only [Category.assoc, hi, hs', ← Functor.map_comp, pullback.condition]
+    simpa using sq.w.symm
+  have hlift : EtaleAtlas (pullback.lift (yoneda.map (pullback.snd s i₀))
+      (yoneda.map (pullback.fst s i₀) ≫ w) h) := by
+    simpa using (EtaleAtlas.of_isIso (𝟙 (yoneda.obj W))).pullback_lift hw (f := i) (g := G.s)
+      (by simpa using sq.flip)
   -- The arrows parametrized by `L`.
   let α : yoneda.obj L ⟶ G.R := yoneda.map (j ≫ pullback.fst s i₀) ≫ w
   have hα : α ≫ G.s = yoneda.map (j ≫ pullback.snd s i₀) ≫ i := by simp [α, h]
   have hh : α ≫ G.t ≫ e.hom = yoneda.map (j ≫ pullback.fst s i₀ ≫ t) := by
     simp [α, ← ht']
   have hj' : IsEtaleSpace (pullback.lift (yoneda.map (j ≫ pullback.snd s i₀)) α hα.symm) := by
-    have hlift : pullback.lift (yoneda.map (j ≫ pullback.snd s i₀)) α hα.symm = yoneda.map j ≫
+    have hcomp : pullback.lift (yoneda.map (j ≫ pullback.snd s i₀)) α hα.symm = yoneda.map j ≫
         pullback.lift (yoneda.map (pullback.snd s i₀)) (yoneda.map (pullback.fst s i₀) ≫ w) h := by
       apply pullback.hom_ext <;> simp [α]
-    rw [hlift]
-    exact (IsEtaleSpace.yoneda_map_iff.2 inferInstance).comp
-      (isEtaleSpace_pullback_lift e.hom hw hW s i₀ hs' hi h)
+    rw [hcomp]
+    exact (IsEtaleSpace.yoneda_map_iff.2 inferInstance).comp (.of_etale hlift.etale)
   refine ⟨W, i, isEtaleSpace_snd_comp_t e.hom ht.flatSpace ?_ (j ≫ pullback.snd s i₀) α hα
     hj' _ hh, ?_⟩
   · have : LocallyOfFinitePresentationSpace i :=

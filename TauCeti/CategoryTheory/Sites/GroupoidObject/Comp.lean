@@ -52,13 +52,13 @@ lemma compArrows_app_apply {U : Cᵒᵖ} (a : A.obj U) :
 
 /-- The source of a composite is the source of the first family. -/
 @[reassoc (attr := simp)]
-lemma compArrows_s : G.compArrows f g h ≫ G.s = f ≫ G.s := by
+lemma compArrows_comp_s : G.compArrows f g h ≫ G.s = f ≫ G.s := by
   ext U a
   exact G.s_c _ _ _
 
 /-- The target of a composite is the target of the second family. -/
 @[reassoc (attr := simp)]
-lemma compArrows_t : G.compArrows f g h ≫ G.t = g ≫ G.t := by
+lemma compArrows_comp_t : G.compArrows f g h ≫ G.t = g ≫ G.t := by
   ext U a
   exact G.t_c _ _ _
 
