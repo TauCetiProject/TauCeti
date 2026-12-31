@@ -39,6 +39,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 * `Representation.asModuleEquiv_mem_isotypicComponent`: over a commutative ring, the sum of
   copies of `σ.asModule` lies in the sum of the images of all intertwiners from `σ`.
 * `Representation.mem_isotypicComponent_iff`: the two sums agree when `σ.asModule` is simple.
+* `Representation.isotypicComponent_congr`: equivalent representations have the same isotypic
+  component.
 * `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
   its own `σ`-isotypic component receives a nonzero `G`-equivariant map from `σ`.
 * `Representation.asAlgebraHom_apply_of_mem_isotypicComponent`: an element of `k[G]` acting on `σ`
@@ -111,6 +113,16 @@ theorem range_le_isotypicComponent (f : IntertwiningMap σ ρ) :
 theorem apply_mem_isotypicComponent (f : IntertwiningMap σ ρ) (w : W) :
     f w ∈ ρ.isotypicComponent σ :=
   range_le_isotypicComponent f ⟨w, rfl⟩
+
+/-- **The isotypic component depends only on the equivalence class**: equivalent representations `σ`
+and `τ` have the same isotypic component in `ρ`. -/
+theorem isotypicComponent_congr {W' : Type*} [AddCommMonoid W'] [Module k W']
+    {τ : Representation k G W'} (φ : σ.Equiv τ) :
+    ρ.isotypicComponent σ = ρ.isotypicComponent τ := by
+  refine le_antisymm ((isotypicComponent_le_iff _ _).2 fun f ↦ ?_)
+    ((isotypicComponent_le_iff _ _).2 fun f ↦ ?_) <;> rintro _ ⟨w, rfl⟩
+  · simpa using apply_mem_isotypicComponent (f.comp φ.symm.toIntertwiningMap) (φ w)
+  · simpa using apply_mem_isotypicComponent (f.comp φ.toIntertwiningMap) (φ.symm w)
 
 /-- A nontrivial representation that is its own `σ`-isotypic component receives a nonzero
 `G`-equivariant map from `σ`. -/

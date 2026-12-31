@@ -300,7 +300,7 @@ variable {G' : Type*} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] [
   {μ : HaarMeasureWithValues ℂ G'}
 
 /-- **Enlarging the type and shrinking the level**: `(e_S ⊗ e_U) * (e_T ⊗ e_W) = e_S ⊗ e_U` for
-`S ⊆ T` and `W ≤ U`. -/
+`S ⊆ T` and `W ≤ U`, for pairwise inequivalent models. -/
 theorem tmul_normalizedIndicator_mul_of_subset_of_ge
     (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
     {S T : Finset ι} (hST : S ⊆ T) {U W : OpenSubgroup G'} {hU : IsCompact (U : Set G')}

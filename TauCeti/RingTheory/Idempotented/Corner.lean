@@ -113,17 +113,18 @@ noncomputable instance instModuleCornerInrSmulTop :
     Module he.Corner ↥((e : Unitization A H) • (⊤ : Submodule S M)) :=
   Module.compHom _ (he.cornerInrEquiv A : he.Corner →+* (IsIdempotentElem.inr A he).Corner)
 
-/-- The action of `eHe` is by definition that of the corner of the unitization. -/
-private theorem corner_smul_eq (b : he.Corner)
+/-- The action of `eHe` on `eM` is that of the corner of the unitization, through
+`IsIdempotentElem.cornerInrEquiv`. -/
+theorem corner_smul_eq_cornerInrEquiv_smul (b : he.Corner)
     (x : ↥((e : Unitization A H) • (⊤ : Submodule S M))) : b • x = he.cornerInrEquiv A b • x :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem coe_corner_inr_smul (b : he.Corner)
     (x : ↥((e : Unitization A H) • (⊤ : Submodule S M))) :
     ((b • x : ↥((e : Unitization A H) • (⊤ : Submodule S M))) : M) =
       (b.val : Unitization A H) • (x : M) := by
-  rw [corner_smul_eq, Corner.coe_smul, val_cornerInrEquiv_apply]
+  rw [corner_smul_eq_cornerInrEquiv_smul, Corner.coe_smul, val_cornerInrEquiv_apply]
 
 instance instSMulCommClassCornerInrSmulTop :
     SMulCommClass he.Corner S ↥((e : Unitization A H) • (⊤ : Submodule S M)) :=
@@ -162,7 +163,7 @@ theorem isSimpleModule_corner_inr_smul_top [IsSimpleModule (Unitization A H) M]
   have : RingHomSurjective σ := ⟨(he.cornerInrEquiv A).surjective⟩
   let l : ↥((e : Unitization A H) • (⊤ : Submodule S M)) →ₛₗ[σ]
       ↥((e : Unitization A H) • (⊤ : Submodule S M)) :=
-    { AddMonoidHom.id _ with map_smul' := he.corner_smul_eq }
+    { AddMonoidHom.id _ with map_smul' := he.corner_smul_eq_cornerInrEquiv_smul }
   exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).2
     ((IsIdempotentElem.inr A he).isSimpleModule_corner_smul_top h)
 
@@ -185,7 +186,7 @@ theorem nonempty_linearEquiv_of_corner_inr [IsSimpleModule (Unitization A H) M]
     { φ with
       map_smul' b x := by
         obtain ⟨b, rfl⟩ := (he.cornerInrEquiv A).surjective b
-        simp [← corner_smul_eq] }
+        simp [← corner_smul_eq_cornerInrEquiv_smul] }
 
 end IsSimpleModule
 

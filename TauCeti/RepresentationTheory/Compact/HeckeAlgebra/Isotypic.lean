@@ -82,16 +82,11 @@ theorem heckeAction_compactTypeIdempotent_apply_mem (hρ : ρ.IsContinuousGFinit
   obtain ⟨e, hu⟩ := exists_isUnitary_congr_euclideanSpace σ hσ
   have hτ := ContinuousLinearEquiv.continuous_congr e hσ
   obtain ⟨φ⟩ := ContRepresentation.nonempty_equiv_iff.1 ⟨σ.congrEquiv e⟩
-  have hle : ρ.isotypicComponent (ContinuousLinearEquiv.congr e σ).toRepresentation ≤
-      ρ.isotypicComponent σ.toRepresentation := by
-    refine (isotypicComponent_le_iff _ _).2 fun f ↦ ?_
-    rintro _ ⟨w, rfl⟩
-    simpa using apply_mem_isotypicComponent (f.comp φ.toIntertwiningMap) (φ.symm w)
-  rw [compactTypeIdempotent_eq_of_equiv hσ hτ φ, heckeAction_eq_integratedAction,
-    toContinuousMap_compactTypeIdempotent, isotypicKernel_eq_smul_star_character,
-    star_character _ hτ (stdOrthonormalBasis 𝕜 _)]
+  rw [isotypicComponent_congr φ, compactTypeIdempotent_eq_of_equiv hσ hτ φ,
+    heckeAction_eq_integratedAction, toContinuousMap_compactTypeIdempotent,
+    isotypicKernel_eq_smul_star_character, star_character _ hτ (stdOrthonormalBasis 𝕜 _)]
   simp only [map_smul, map_sum, LinearMap.smul_apply, LinearMap.sum_apply]
-  exact hle <| Submodule.smul_mem _ _ <| sum_mem fun i _ ↦
+  exact Submodule.smul_mem _ _ <| sum_mem fun i _ ↦
     hρ.integratedAction_matrixCoeff_apply_mem hτ hu _ _ v
 
 /-- **The `σ`-isotypic component is the set of vectors fixed by `e_σ`**, for irreducible `σ` over an
