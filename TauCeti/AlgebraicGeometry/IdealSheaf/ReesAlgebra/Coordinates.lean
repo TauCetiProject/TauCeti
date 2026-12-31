@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.TensorProduct
-import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 

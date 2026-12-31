@@ -118,6 +118,29 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.sectionsAlgHom_pushforwardStructureAlg
   -- `unitToPushforwardObjUnit` is `g.app (q⁻¹ U)`; their composite is `appLE` by definition.
   rfl
 
+/-- Under the identification of iterated and composite direct images, multiplying a
+section by a function on the intermediate scheme acts through the induced
+map of function algebras on the base. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pushforwardComp_app_smul
+    {Y Z : Scheme.{u}} (p : Y ⟶ X) (g : Z ⟶ Y)
+    (N : Z.Modules) {U : X.Opens}
+    {r : Z ⟶ X} (w : g ≫ p = r) (x : Γ(p.pushforwardStructureAlgebra.X, U)) (s : Γ(N, r ⁻¹ᵁ U)) :
+    let e := (Scheme.Modules.pushforwardComp g p).app N ≪≫ (Scheme.Modules.pushforwardCongr w).app N
+    let t : Γ((Scheme.Modules.pushforward g).obj N, p ⁻¹ᵁ U) :=
+      N.presheaf.map (homOfLE (show g ⁻¹ᵁ (p ⁻¹ᵁ U) ≤ r ⁻¹ᵁ U by
+        rw [← w, Scheme.Hom.comp_preimage])).op s
+    e.hom.app U (p.pushforwardStructureAlgebraSectionsRingEquiv U x • t) =
+      r.pushforwardStructureAlgebraSectionsRingEquiv U
+        (CommMon.sectionsAlgHom (Scheme.Hom.pushforwardStructureAlgebraMap g w) U x) • s := by
+  subst r
+  dsimp only
+  erw [Scheme.Hom.sectionsAlgHom_pushforwardStructureAlgebraMap_apply, RingEquiv.apply_symm_apply,
+    Scheme.Hom.appLE_eq_app g, Scheme.Modules.pushforwardCongr_refl]
+  erw [N.presheaf.map_id (Opposite.op (g ⁻¹ᵁ (p ⁻¹ᵁ U)))]
+  -- On sections the composition isomorphism and the reflexive transport act by identity.
+  exact TauCeti.AlgebraicGeometry.pushforward_obj_smul g N
+    (p.pushforwardStructureAlgebraSectionsRingEquiv U x) s
+
 /-- The morphism of function algebras `q_* 𝒪_W ⟶ p_* 𝒪_V` induced by `g : V ⟶ W` over `X` is an
 isomorphism exactly when `g` induces isomorphisms `Γ(W, q⁻¹ U) ⟶ Γ(V, g⁻¹ q⁻¹ U)` for all opens `U`
 of `X`. -/
