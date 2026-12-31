@@ -168,7 +168,8 @@ variable {α : Type*}
 
 /-- The integer polynomial computed by a term of `Language.ring`. -/
 noncomputable def toMvPolynomial (t : Language.ring.Term α) : MvPolynomial α ℤ :=
-  ((LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.empty).onTerm t).toMvPolynomial
+  Term.toMvPolynomial
+    ((LHom.sumInl : Language.ring →ᴸ Language.ring.sum (constantsOn Empty)).onTerm t)
 
 /-- The polynomial of a variable is that variable. -/
 @[simp]
@@ -213,24 +214,14 @@ theorem toMvPolynomial_relabel {β : Type*} (t : Language.ring.Term α) (g : α 
 theorem realize_eq_aeval_toMvPolynomial {R : Type*} [CommRing R] [CompatibleRing R]
     (t : Language.ring.Term α) (v : α → R) :
     t.realize v = aeval v (toMvPolynomial t) := by
-  let : Language.empty.Structure R := Language.emptyStructure
+  let : (constantsOn Empty).Structure R := constantsOn.structure Empty.elim
   rw [toMvPolynomial, ← Term.realize_eq_aeval_toMvPolynomial, LHom.realize_onTerm]
 
 /-- Every integer polynomial is the polynomial of a term of `Language.ring`. -/
 theorem toMvPolynomial_surjective :
-    Function.Surjective (toMvPolynomial : Language.ring.Term α → MvPolynomial α ℤ) := by
-  intro p
-  obtain ⟨t, ht⟩ := Term.toMvPolynomial_surjective (L := Language.empty) p
-  let φ : Language.ring.sum Language.empty →ᴸ Language.ring :=
-    (LHom.id Language.ring).sumElim (LHom.ofIsEmpty Language.empty Language.ring)
-  refine ⟨φ.onTerm t, ?_⟩
-  have hcomp :
-      (LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.empty).comp φ =
-        LHom.id (Language.ring.sum Language.empty) := by
-    refine LHom.funext (by funext _ f; rcases f with f | f; exacts [rfl, isEmptyElim f])
-      (by funext _ r; rcases r with r | r <;> exact isEmptyElim r)
-  rw [toMvPolynomial, ← Function.comp_apply (f := LHom.onTerm _), ← LHom.comp_onTerm, hcomp,
-    LHom.id_onTerm, id_eq, ht]
+    Function.Surjective (toMvPolynomial : Language.ring.Term α → MvPolynomial α ℤ) :=
+  (Term.toMvPolynomial_surjective (L := constantsOn Empty)).comp
+    (LEquiv.addEmptyConstants Language.ring Empty).onTerm.surjective
 
 end FirstOrder.Ring
 

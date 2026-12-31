@@ -53,10 +53,6 @@ noncomputable def fourSquaresSubst {α β R : Type*} [CommSemiring R] :
     MvPolynomial (α ⊕ β) R →ₐ[R] MvPolynomial (α ⊕ (Fin 4 × β)) R :=
   aeval (Sum.elim (fun a => X (.inl a)) fun j => ∑ k : Fin 4, X (.inr (k, j)) ^ 2)
 
-theorem fourSquaresSubst_C {α β R : Type*} [CommSemiring R] (c : R) :
-    fourSquaresSubst (α := α) (β := β) (C c) = C c := by
-  simp [fourSquaresSubst]
-
 @[simp]
 theorem fourSquaresSubst_X_inl {α β R : Type*} [CommSemiring R] (a : α) :
     fourSquaresSubst (β := β) (R := R) (X (.inl a)) = X (.inl a) := by
