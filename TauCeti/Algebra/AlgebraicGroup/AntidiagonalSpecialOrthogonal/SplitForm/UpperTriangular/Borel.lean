@@ -376,9 +376,10 @@ theorem isBorelOverAlgClosed_evenHopfIdeal (n : ℕ) [NeZero n] :
         (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n))
       (evenHopfIdeal k n) := by
   refine isBorelOverAlgClosed_of_comapOfSurjective_eq
-    (FiniteTypeCommHopfAlgCat.ofHom (evenRestriction k n).hom) (evenRestriction_surjective k n)
+    (FiniteTypeCommHopfAlgCat.ofHom (QuadraticOrthogonal.splitDicksonKernelRestriction k n).hom)
+    (QuadraticOrthogonal.splitDicksonKernelRestriction_surjective k n)
     (fun x hx ↦ ?_) _ ?_ <;> simp only [FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-  · exact evenRestriction_eq_zero_of_mem k n hx
+  · exact QuadraticOrthogonal.splitDicksonKernelRestriction_eq_zero_of_mem k n hx
   · exact comapOfSurjective_evenHopfIdeal k n
 
 end Borel
@@ -414,7 +415,9 @@ theorem isBorelOver_evenHopfIdeal :
     HopfIdeal.IsBorelOver R (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n)
       (evenHopfIdeal R n) := by
   have hsmooth := smoothCommHopfAlgProperty_quotient_of_comapOfSurjective_eq
-    (evenRestriction R n) (evenRestriction_surjective R n) _ (comapOfSurjective_evenHopfIdeal R n)
+    (QuadraticOrthogonal.splitDicksonKernelRestriction R n)
+    (QuadraticOrthogonal.splitDicksonKernelRestriction_surjective R n) _
+    (comapOfSurjective_evenHopfIdeal R n)
   refine HopfIdeal.IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hsmooth)
     fun k _ _ _ ↦ ?_
   -- `by exact` waits until the groups in the isomorphism are known.

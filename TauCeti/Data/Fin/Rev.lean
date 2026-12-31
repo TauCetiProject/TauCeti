@@ -42,7 +42,8 @@ reversal of vertices with a simplicial differential.
 `Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
 `Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
 `Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
-`Fin (2 * ϱ + 1)`.
+`Fin (2 * ϱ + 1)`. Every index of `Fin l` is one of the first `l / 2`, the reversal of one of
+them, or fixed by reversal: `Fin.exists_castLE_eq_or_rev_castLE_eq_or_rev_eq`.
 
 Reading a tuple reversed, through a map `f`, turns the update of an entry `k` into the update of
 the entry `rev k`: `Fin.comp_update_comp_rev`.
@@ -156,6 +157,18 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
+
+/-- An index is one of the first `l / 2`, a mirror image of one of them, or fixed by
+reversal. -/
+theorem exists_castLE_eq_or_rev_castLE_eq_or_rev_eq {l : ℕ} (i : Fin l) :
+    (∃ k, castLE (Nat.div_le_self l 2) k = i) ∨
+      (∃ k, (castLE (Nat.div_le_self l 2) k).rev = i) ∨ i.rev = i := by
+  have h := val_rev i
+  by_cases h1 : (i : ℕ) < l / 2
+  · exact .inl ⟨⟨i, h1⟩, Fin.ext rfl⟩
+  by_cases h2 : (i.rev : ℕ) < l / 2
+  · exact .inr (.inl ⟨⟨i.rev, h2⟩, rev_eq_iff.mpr (Fin.ext rfl)⟩)
+  · exact .inr (.inr (Fin.ext (by omega)))
 
 /-- Reading a tuple reversed through a map `f` turns the update of the entry `k` into the update of
 the entry `rev k`. -/

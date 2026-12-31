@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Subgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Kernel
 
 /-!
@@ -31,6 +31,8 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   matrix `x_α(a)` has Dickson invariant `0`.
 * `splitEvenRootSubgroupCoordinateMap` and `splitEvenRootSubgroup`: the coordinate morphism and the
   closed immersion `𝔾ₐ → SO(q_{2n})`.
+* `detKernelSplitDicksonKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap`: the root
+  subgroups of `SO(q_{2n})` and of `ker(det)` agree in `ker(det)`.
 * `pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupCoordinateMap` and
   `splitDicksonKernelPointsMulEquiv_splitEvenRootSubgroupCoordinateMap_apply`: on points, the root
   subgroup of `SO(q_{2n})` is `a ↦ x_α(a)`, as a matrix and as an automorphism of the split even
@@ -119,6 +121,16 @@ theorem mkQuotient_comp_splitEvenRootSubgroupCoordinateMap :
             (splitForm R (2 * n))) ≫
         splitFormRootSubgroupCoordinateMap α R :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- Restricting functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` and then to a root subgroup is
+restricting them to the root subgroup. -/
+@[reassoc (attr := simp)]
+theorem detKernelSplitDicksonKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap :
+    QuadraticOrthogonal.detKernelSplitDicksonKernelRestriction R n ≫
+        splitEvenRootSubgroupCoordinateMap α R =
+      splitFormRootSubgroupCoordinateMap α R :=
+  QuadraticOrthogonal.detKernelSplitDicksonKernelRestriction_comp
+    (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R)
 
 /-- The coordinate morphism of a root subgroup of `SO(q_{2n})` is surjective. -/
 theorem splitEvenRootSubgroupCoordinateMap_surjective :

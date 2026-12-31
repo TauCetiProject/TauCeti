@@ -45,7 +45,7 @@ public section
 
 namespace TauCeti.UpperUnitriangular
 
-open TrivSqZeroExt WithConv
+open _root_.TrivSqZeroExt WithConv
 
 universe u v w
 

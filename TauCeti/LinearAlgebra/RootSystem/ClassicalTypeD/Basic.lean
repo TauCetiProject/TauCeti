@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 import Mathlib.LinearAlgebra.Determinant
 import TauCeti.Data.Fin.DistinctPairs
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 
@@ -255,26 +256,8 @@ theorem TypeDRoot.exists_eq_single_sub_or_add_or_neg_add (x : TypeDRoot n) :
     ∃ i j : Fin n, i ≠ j ∧
       (x.val = Pi.single i 1 - Pi.single j 1 ∨
         x.val = Pi.single i 1 + Pi.single j 1 ∨
-        x.val = -(Pi.single i 1 + Pi.single j 1)) := by
-  obtain ⟨⟨s, p⟩, hx⟩ := typeDRawRoot_surjective x
-  have hxv : x.val = typeDRawVector (s, p) := (congrArg Subtype.val hx).symm
-  let i := p.val.1
-  let j := p.val.2
-  have hij : i ≠ j := p.property
-  by_cases hp : i < j
-  · by_cases hs : s = 0
-    · refine ⟨i, j, hij, Or.inl ?_⟩
-      simpa [typeDRawVector, hs, typeDPairVector, hp, i, j] using hxv
-    · refine ⟨j, i, hij.symm, Or.inl ?_⟩
-      calc
-        x.val = -(Pi.single i 1 - Pi.single j 1) := by
-          simpa [typeDRawVector, hs, typeDPairVector, hp, i, j] using hxv
-        _ = Pi.single j 1 - Pi.single i 1 := by abel
-  · by_cases hs : s = 0
-    · refine ⟨j, i, hij.symm, Or.inr (Or.inl ?_)⟩
-      simpa [typeDRawVector, hs, typeDPairVector, hp, i, j] using hxv
-    · refine ⟨j, i, hij.symm, Or.inr (Or.inr ?_)⟩
-      simpa [typeDRawVector, hs, typeDPairVector, hp, i, j] using hxv
+        x.val = -(Pi.single i 1 + Pi.single j 1)) :=
+  exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two x.property
 
 /-- The classical root `eᵢ - eⱼ`. -/
 def typeDRootSub {i j : Fin n} (hij : i ≠ j) : TypeDRoot n :=

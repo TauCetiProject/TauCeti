@@ -35,7 +35,8 @@ long root subgroups (`TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogon
 
 ## Main declarations
 
-* `TauCeti.AntidiagonalSpecialOrthogonal.ShortRootIndex`: a pair `(i, m)` as above.
+* `TauCeti.AntidiagonalSpecialOrthogonal.ShortRootIndex`: a pair `(i, m)` as above, with
+  `ShortRootIndex.opposite` the pair `(i', m)` of the opposite root.
 * `TauCeti.AntidiagonalSpecialOrthogonal.shortRootMatrix`: the matrix `x_i(a)`, with
   `shortRootMatrix_mul_formMatrix_mul_transpose`, `det_shortRootMatrix`, `shortRootMatrix_add`
   and `shortRootMatrix_apply_i_rev`.
@@ -64,6 +65,7 @@ universe u v w
 
 /-- **An index pair for a short root subgroup of `SO_l^J`**: the middle index `m = l - 1 - m` of
 odd `l` and another index `i ≠ m`. -/
+@[ext]
 structure ShortRootIndex (l : ℕ) where
   /-- The index of the short root. -/
   i : Fin l
@@ -99,6 +101,24 @@ theorem m_eq (u : ShortRootIndex l) : u.m = s.m := by
   have e2 := congrArg Fin.val u.rev_m
   rw [Fin.val_rev] at e1 e2
   exact Fin.ext (by omega)
+
+/-- The index `(i', m)` of the short root opposite to that of `(i, m)`. -/
+def opposite : ShortRootIndex l :=
+  ⟨s.i.rev, s.m, s.rev_m, s.rev_ne_m⟩
+
+@[simp]
+theorem i_opposite : s.opposite.i = s.i.rev :=
+  (rfl)
+
+@[simp]
+theorem m_opposite : s.opposite.m = s.m :=
+  (rfl)
+
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem opposite_opposite : s.opposite.opposite = s := by
+  cases s
+  simp [opposite]
 
 end ShortRootIndex
 
