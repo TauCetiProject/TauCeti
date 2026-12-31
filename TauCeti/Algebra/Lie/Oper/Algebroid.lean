@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.BaseChange
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
 
 /-!
@@ -25,7 +26,7 @@ characteristic zero, let `F_i` be the sum of the eigenspaces of `ad h` for the e
 and `F_2` its nilradical `𝔫`; for `B = K((t))` the connection `d + a dt` is an oper, and the kernel
 of this map is the fibre at this oper of the isomonodromy Lie algebroid.
 
-The main result (`IsSl2Triple.algebroidFibreEquiv`) computes the kernel. Let `κ` be a nondegenerate
+The main result (`IsSl2Triple.algebroidFiberEquiv`) computes the kernel. Let `κ` be a nondegenerate
 invariant form on `𝔤`, not necessarily symmetric, and let `p` be a basis of `ker (ad e)`. Then the
 pairings with the `p j` identify the kernel with the tuples of elements of `B`:
 
@@ -48,7 +49,7 @@ in `B ⊗ F_0`.
 * `IsSl2Triple.quotientAdConnection`: the map `B ⊗ 𝔤 / B ⊗ F_2 → B ⊗ 𝔤 / B ⊗ F_0` induced by `∇`.
 * `IsSl2Triple.centralizerPairing`: the pairings with elements of `ker (ad e)`, on
   `B ⊗ 𝔤 / B ⊗ F_2`.
-* `IsSl2Triple.algebroidFibreEquiv`: the isomorphism of the kernel with the tuples `ν → B`.
+* `IsSl2Triple.algebroidFiberEquiv`: the isomorphism of the kernel with the tuples `ν → B`.
 
 ## Main results
 
@@ -56,9 +57,9 @@ in `B ⊗ F_0`.
   the range of `ad e`, every element lies in the centralizer of `e`.
 * `IsSl2Triple.mem_baseChange_layer_two_iff`: if `∇ x` has nonnegative weight, then `x` has weight
   at least `2` if and only if its pairings with `ker (ad e)` vanish.
-* `IsSl2Triple.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`: every element of
-  the kernel has a representative `x` with `∇ x` in `B ⊗ ker (ad e)`.
-* `IsSl2Triple.algebroidFibreEquiv_mk_map`: the isomorphism is natural in `(B, δ)`.
+* `IsSl2Triple.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`: for every tuple `q`
+  there is an `x` with `κ(x, p j) = q j` for all `j` and `∇ x` in `B ⊗ ker (ad e)`.
+* `IsSl2Triple.algebroidFiberEquiv_mk_map`: the isomorphism is natural in `(B, δ)`.
 
 ## References
 
@@ -95,34 +96,13 @@ theorem exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e {i : ℤ} {y : B ⊗
     (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B) :
     ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2) ⊓ (ad K 𝔤 e).range).baseChange B,
       y + (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈ (ad K 𝔤 e).ker.baseChange B := by
-  obtain ⟨-, N, -, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
-  -- Replacing the connection by the bracket with `f` leaves an error of larger weight.
-  suffices key : ∀ (m : ℕ) (i : ℤ), N ≤ i + m →
-      ∀ y ∈ ((LieFiltration.ofEigenspaceAd K h).layer i).baseChange B,
-        ∃ x ∈ ((LieFiltration.ofEigenspaceAd K h).layer (i + 2) ⊓ (ad K 𝔤 e).range).baseChange B,
-          y + (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈
-            (ad K 𝔤 e).ker.baseChange B from
-    key (N - i).toNat i (by omega) y hy
-  intro m
-  induction m with
-  | zero =>
-    intro i hi y hy
-    have hbot := (LieFiltration.ofEigenspaceAd K h).antitone (by simpa using hi)
-    rw [hN, le_bot_iff] at hbot
-    rw [hbot, Submodule.baseChange_bot, Submodule.mem_bot] at hy
-    exact ⟨0, zero_mem _, by rw [hy, map_zero, zero_add]; exact zero_mem _⟩
-  | succ m ih =>
-    intro i hi y hy
-    obtain ⟨x, hx, hxy⟩ := Submodule.exists_mem_baseChange_add_lie_mem
-      (fun _ ↦ t.exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e) hy
-    obtain ⟨z, hz, hxz⟩ := ih (i + 2) (by push_cast at hi; omega) _
-      (neg_mem (adConnection_sub_lie_mem_baseChange_layer δ ha
-        (Submodule.baseChange_mono B inf_le_left hx)))
-    refine ⟨z - x, sub_mem (Submodule.baseChange_mono B (inf_le_inf_right _
-      (LieFiltration.antitone _ (by omega))) hz) hx, ?_⟩
-    convert add_mem hxy hxz using 1
-    rw [map_sub, ← lie_skew x (1 ⊗ₜ f)]
-    abel
+  obtain ⟨x, hx, hxy⟩ := t.exists_mem_baseChange_layer_inf_range_ad_e_add_mem_ker_ad_e
+    (-((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a : B ⊗[K] 𝔤 →+ B ⊗[K] 𝔤))
+    (fun j x hx ↦ by
+      have h := neg_mem (adConnection_sub_lie_mem_baseChange_layer δ ha hx)
+      rwa [neg_sub', lie_skew] at h)
+    hy
+  exact ⟨-x, neg_mem hx, by rwa [map_neg]⟩
 
 /-- An element `x` of the range of `ad e` for which `∇ x` has nonnegative weight has weight at least
 `2`. -/
@@ -223,23 +203,25 @@ theorem exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq (q : ν 
     (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
   refine ⟨x + z, by rwa [map_add], fun j ↦ ?_⟩
   rw [map_add, LinearMap.add_apply,
-    (hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb) p).1
+    (hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb) p.span_range_coe).1
       (Submodule.baseChange_mono B inf_le_right hz) j, add_zero]
   exact hx j
 
 omit [FiniteDimensional K 𝔤] in
 include t ha hκ hκb in
 /-- If `∇ x` has nonnegative weight, then `x` has weight at least `2` if and only if its pairings
-with the centralizer of `e` vanish. -/
-theorem mem_baseChange_layer_two_iff {x : B ⊗[K] 𝔤}
+with a family which spans the centralizer of `e` vanish. -/
+theorem mem_baseChange_layer_two_iff {p : ν → 𝔤}
+    (hp : Submodule.span K (Set.range p) = (ad K 𝔤 e).ker) {x : B ⊗[K] 𝔤}
     (hx : (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈
         ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B) :
     x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B ↔
-      ∀ j, κ.baseChange B x (1 ⊗ₜ (p j : 𝔤)) = 0 :=
+      ∀ j, κ.baseChange B x (1 ⊗ₜ p j) = 0 :=
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
-  ⟨fun h j ↦ t.baseChange_apply_one_tmul_eq_zero_of_mem_layer_two hκ h (p j).property, fun h ↦
+  ⟨fun h j ↦ t.baseChange_apply_one_tmul_eq_zero_of_mem_layer_two hκ h
+    (hp ▸ Submodule.subset_span ⟨j, rfl⟩), fun h ↦
     t.mem_baseChange_layer_two_of_mem_range_ad_e δ ha
-      ((hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb) p).2 h) hx⟩
+      ((hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb) hp).2 h) hx⟩
 
 variable (B) in
 /-- The pairings `(κ(x, p j))_j` with a family in the centralizer of `e`, as a linear map on the
@@ -263,14 +245,14 @@ omit [FiniteDimensional K 𝔤] in
 /-- **The algebroid fibre is dual to the centralizer of `e`**: for a nondegenerate invariant form
 `κ` and a basis `p` of the centralizer of `e`, the pairings `x ↦ (κ(x, p j))_j` are an isomorphism
 from the kernel of `B ⊗ 𝔤 / B ⊗ F_2 → B ⊗ 𝔤 / B ⊗ F_0` onto the tuples of elements of `B`. -/
-noncomputable def algebroidFibreEquiv : (t.quotientAdConnection δ ha).ker ≃ₗ[K] (ν → B) :=
+noncomputable def algebroidFiberEquiv : (t.quotientAdConnection δ ha).ker ≃ₗ[K] (ν → B) :=
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
   LinearEquiv.ofBijective ((t.centralizerPairing B hκ p).domRestrict _) <| by
     refine ⟨(injective_iff_map_eq_zero _).2 ?_, fun q ↦ ?_⟩
     · rintro ⟨x, hx⟩ h
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
       refine Subtype.ext ((Submodule.Quotient.mk_eq_zero _).2 ?_)
-      exact (t.mem_baseChange_layer_two_iff ha hκ hκb p
+      exact (t.mem_baseChange_layer_two_iff ha hκ hκb p.span_range_coe
         ((t.mk_mem_ker_quotientAdConnection_iff ha).1 hx)).2 fun j ↦ congrFun h j
     · obtain ⟨x, hx, hxq⟩ := t.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq ha hκ
         hκb p q
@@ -278,16 +260,16 @@ noncomputable def algebroidFibreEquiv : (t.quotientAdConnection δ ha).ker ≃�
         (Submodule.baseChange_mono B t.ker_ad_e_le_layer_zero hx)⟩, funext hxq⟩
 
 /-- The isomorphism is the restriction of `IsSl2Triple.centralizerPairing` to the kernel. -/
-theorem algebroidFibreEquiv_apply (x : (t.quotientAdConnection δ ha).ker) :
-    t.algebroidFibreEquiv δ ha hκ hκb p x = t.centralizerPairing B hκ p x :=
+theorem algebroidFiberEquiv_apply (x : (t.quotientAdConnection δ ha).ker) :
+    t.algebroidFiberEquiv δ ha hκ hκb p x = t.centralizerPairing B hκ p x :=
   (rfl)
 
 omit [FiniteDimensional K 𝔤] in
 /-- The isomorphism sends the class of `x` to the pairings `κ(x, p j)`. -/
 @[simp]
-theorem algebroidFibreEquiv_mk {x : B ⊗[K] 𝔤}
+theorem algebroidFiberEquiv_mk {x : B ⊗[K] 𝔤}
     (hx : Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker) (j : ν) :
-    t.algebroidFibreEquiv δ ha hκ hκb p ⟨Submodule.Quotient.mk x, hx⟩ j =
+    t.algebroidFiberEquiv δ ha hκ hκb p ⟨Submodule.Quotient.mk x, hx⟩ j =
       κ.baseChange B x (1 ⊗ₜ (p j : 𝔤)) :=
   (rfl)
 
@@ -312,12 +294,12 @@ theorem mk_map_mem_ker_quotientAdConnection {x : B ⊗[K] 𝔤}
 
 omit [FiniteDimensional K 𝔤] in
 /-- **The isomorphism is natural** in the algebra with derivation. -/
-theorem algebroidFibreEquiv_mk_map {x : B ⊗[K] 𝔤}
+theorem algebroidFiberEquiv_mk_map {x : B ⊗[K] 𝔤}
     (hx : Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker) (j : ν) :
-    t.algebroidFibreEquiv δ' ha' hκ hκb p
+    t.algebroidFiberEquiv δ' ha' hκ hκb p
         ⟨_, t.mk_map_mem_ker_quotientAdConnection ha σ hσ ha' hx⟩ j =
-      σ (t.algebroidFibreEquiv δ ha hκ hκb p ⟨_, hx⟩ j) := by
-  rw [algebroidFibreEquiv_mk, algebroidFibreEquiv_mk,
+      σ (t.algebroidFiberEquiv δ ha hκ hκb p ⟨_, hx⟩ j) := by
+  rw [algebroidFiberEquiv_mk, algebroidFiberEquiv_mk,
     ← LinearMap.BilinForm.baseChange_rTensor_rTensor, ExtendScalars.map_lieHomId_eq_rTensor]
   simp
 

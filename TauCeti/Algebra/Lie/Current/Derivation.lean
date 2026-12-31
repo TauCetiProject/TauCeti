@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.BaseChange.Cancel
 public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.Derivation.Basic
-public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
+public import TauCeti.Algebra.Lie.Derivation.Gauge.AdConnection
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
@@ -253,7 +253,7 @@ theorem residuePairing_eq_residueProductPairing (Φ : LinearMap.BilinForm R L) (
       rw [vectorFieldDerivation_tmul, one_mul, residuePairing_tmul, residueProductPairing_tmul,
         LaurentSeries.residuePairing_eq_residueProductPairing]
 
-/-- **The derivative is skew-adjoint for the residue pairing** of any bilinear form:
+/-- **The derivative is skew-adjoint for the residue product pairing** of any bilinear form:
 `Res Φ(u', v) dt = -Res Φ(u, v') dt`. -/
 theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.BilinForm R L)
     (u v : C) :
@@ -271,8 +271,8 @@ theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.Bil
         ← LaurentSeries.residuePairing_eq_neg_swap, LaurentSeries.residuePairing_apply,
         LaurentSeries.residueProductPairing_apply, mul_comm (LaurentSeries.derivative R f) g]
 
-/-- **The covariant derivative is skew-adjoint for the residue pairing** of an invariant form:
-`Res Φ(u' + [A, u], v) dt = -Res Φ(u, v' + [A, v]) dt`. The form need not be symmetric. -/
+/-- **The covariant derivative is skew-adjoint for the residue product pairing** of an invariant
+form: `Res Φ(u' + [A, u], v) dt = -Res Φ(u, v' + [A, v]) dt`. The form need not be symmetric. -/
 theorem residueProductPairing_adConnection_left {Φ : LinearMap.BilinForm R L}
     (hΦ : Φ.lieInvariant L) (A u v : C) :
     residueProductPairing R L Φ ((vectorFieldDerivation R L 1).adConnection A u) v =

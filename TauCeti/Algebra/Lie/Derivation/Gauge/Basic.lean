@@ -44,8 +44,6 @@ transformation by `exp x`, and the gauge transformations by the exponentials of 
 
 ## Main definitions
 
-* `LieDerivation.adConnection`: the adjoint connection `x ↦ D x + ⁅A, x⁆` of the connection
-  `D + A`.
 * `LieDerivation.expGauge`: the gauge transformation by the exponential of an `ad`-nilpotent
   element.
 * `LieDerivation.gaugeRepresentation`: the representation of `L` on `L × K` by infinitesimal gauge
@@ -59,7 +57,6 @@ transformation by `exp x`, and the gauge transformations by the exponentials of 
   inverts the gauge transformation by `exp x`.
 * `LieDerivation.expGauge_add_of_lie_eq_zero`: the gauge transformations by the exponentials of
   commuting `ad`-nilpotent elements compose.
-* `LieHom.map_adConnection`: the adjoint connection is natural in the Lie algebra with derivation.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
 * `LieDerivation.expGauge_eq_zero_expGauge_sub`: the contribution of `D` is the value of the power
   series `(e^X - 1) / X` at `ad x`, applied to `D x`.
@@ -90,32 +87,6 @@ public section
 open Finset
 
 namespace LieDerivation
-
-section AdConnection
-
-variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] (D : LieDerivation K L L)
-
-/-- **The adjoint connection** `∇ x = D x + ⁅A, x⁆` of the connection `D + A`, as a derivation of
-the Lie algebra. Infinitesimal gauge transformations change `A` by `-∇ x`. -/
-def adConnection (A : L) : LieDerivation K L L :=
-  D + LieDerivation.ad K L A
-
-@[simp]
-theorem adConnection_apply (A x : L) : D.adConnection A x = D x + ⁅A, x⁆ := by
-  simp [adConnection]
-
-@[simp]
-theorem adConnection_zero : D.adConnection 0 = D := by
-  ext; simp
-
-/-- The adjoint connection is natural in the Lie algebra with derivation. -/
-theorem _root_.LieHom.map_adConnection {L' : Type*} [LieRing L'] [LieAlgebra K L']
-    (g : L →ₗ⁅K⁆ L') {D : LieDerivation K L L} {D' : LieDerivation K L' L'} {x : L}
-    (hD : D' (g x) = g (D x)) (A : L) :
-    g (D.adConnection A x) = D'.adConnection (g A) (g x) := by
-  simp [hD]
-
-end AdConnection
 
 section Definition
 

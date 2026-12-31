@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
+public import TauCeti.Algebra.Lie.Derivation.Gauge.AdConnection
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Operations
 import TauCeti.Algebra.Lie.BCHGroup.Abelianization
@@ -120,14 +121,13 @@ theorem expGauge_sub_expGauge_sub_lie_mem_layer (hD : ∀ i, ∀ x ∈ F.layer i
     D.expGauge x a - D.expGauge y a - ⁅x - y, f⁆ ∈ F.layer m := by
   -- `v z = ⁅z, a⁆ - D z` agrees with `⁅z, f⁆` up to the layer of `z`.
   let v (z : L) : L := ⁅z, a⁆ - D z
+  have hveq (z : L) : v z = -D.adConnection a z := by
+    rw [adConnection_apply, ← lie_skew a z, neg_add, neg_neg, neg_add_eq_sub]
   have hv {z : L} {i : ℤ} (hz : z ∈ F.layer i) : v z - ⁅z, f⁆ ∈ F.layer i := by
-    convert neg_mem (D.adConnection_sub_lie_mem_layer hD ha hz) using 1
-    rw [adConnection_apply, ← lie_skew a z, ← lie_skew f z]
-    simp only [v]
-    abel
-  have hv' {z : L} {i : ℤ} (hz : z ∈ F.layer i) : v z ∈ F.layer (i - d) := by
-    rw [← sub_add_cancel (v z) ⁅z, f⁆]
-    exact add_mem (F.antitone (by omega) (hv hz)) (sub_eq_add_neg i d ▸ F.lie_mem hz hf)
+    simpa only [neg_sub', ← hveq, lie_skew] using
+      neg_mem (D.adConnection_sub_lie_mem_layer hD ha hz)
+  have hv' {z : L} {i : ℤ} (hz : z ∈ F.layer i) : v z ∈ F.layer (i - d) :=
+    hveq z ▸ neg_mem (D.adConnection_mem_layer hD hd hf ha hz)
   let P (z : L) (n : ℕ) : L := (LieAlgebra.ad K L z ^ n) (v z)
   have hPsucc (z : L) (n : ℕ) : P z (n + 1) = ⁅z, P z n⁆ := by
     simp only [P, pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply]

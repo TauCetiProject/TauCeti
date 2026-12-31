@@ -105,7 +105,7 @@ of their eigenvalues is a regular element.
 * `LinearMap.BilinForm.lieInvariant.orthogonal_flip_ker_ad`: over a field, if `y ↦ κ (·) y` is
   bijective onto the dual, the orthogonal complement of the centralizer of `x` is `⁅x, L⁆`;
   `LinearMap.BilinForm.lieInvariant.mem_baseChange_range_ad_iff` is the same criterion after
-  extension of scalars, for a basis of the centralizer.
+  extension of scalars, for a family which spans the centralizer.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -383,16 +383,17 @@ theorem orthogonal_flip_ker_ad {K L : Type*} [Field K] [LieRing L] [LieAlgebra K
   rw [← h.orthogonal_flip_ker hκb, LinearMap.ker_neg]
 
 open scoped TensorProduct in
-/-- **The range of the adjoint action after extension of scalars**: for a basis `p` of the
-centralizer of `x`, an element `z` of `A ⊗ L` lies in `A ⊗ ⁅x, L⁆` exactly when `κ z (p j) = 0` for
-all `j`. -/
+/-- **The range of the adjoint action after extension of scalars**: for a family `p` which
+spans the centralizer of `x`, an element `z` of `A ⊗ L` lies in `A ⊗ ⁅x, L⁆` exactly when
+`κ z (p j) = 0` for all `j`. -/
 theorem mem_baseChange_range_ad_iff {K L A ν : Type*} [Field K] [LieRing L] [LieAlgebra K L]
     [CommRing A] [Algebra K A] {κ : LinearMap.BilinForm K L} (hκ : κ.lieInvariant L)
-    (hκb : Function.Bijective κ.flip) {x : L}
-    (p : Module.Basis ν K (LieAlgebra.ad K L x).ker) {z : A ⊗[K] L} :
+    (hκb : Function.Bijective κ.flip) {x : L} {p : ν → L}
+    (hp : Submodule.span K (Set.range p) = (LieAlgebra.ad K L x).ker)
+    {z : A ⊗[K] L} :
     z ∈ (LieAlgebra.ad K L x).range.baseChange A ↔
-      ∀ j, κ.baseChange A z (1 ⊗ₜ (p j : L)) = 0 := by
-  rw [← hκ.orthogonal_flip_ker_ad hκb, κ.mem_baseChange_orthogonal_flip_iff p]
+      ∀ j, κ.baseChange A z (1 ⊗ₜ p j) = 0 := by
+  rw [← hκ.orthogonal_flip_ker_ad hκb, κ.mem_baseChange_orthogonal_flip_iff hp]
 
 end LinearMap.BilinForm.lieInvariant
 

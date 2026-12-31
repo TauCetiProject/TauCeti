@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.DualNumber.Map
+public import TauCeti.Algebra.Lie.Derivation.Gauge.AdConnection
 public import TauCeti.RingTheory.Derivation.DualNumber
 public import TauCeti.RingTheory.Derivation.FirstOrderAut
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
@@ -376,15 +377,16 @@ variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
   [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-- **The adjoint connection** `∇_ad x = x′ + [A, x]` of the connection `D + A`: the connection
-it induces on the tangent vectors `Lie(G)(B)`, the sections of the adjoint bundle. -/
+it induces on the tangent vectors `Lie(G)(B)`, the sections of the adjoint bundle. This is
+`LieDerivation.adConnection` for the derivation `D.tangentLieDerivation` of `Lie(G)(B)`. -/
 noncomputable def adConnection (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     Derivation R H (Bialgebra.CounitAlgebra R H B) →ₗ[R]
       Derivation R H (Bialgebra.CounitAlgebra R H B) :=
-  D.tangentDeriv + LieAlgebra.ad R _ A
+  (D.tangentLieDerivation.adConnection A).toLinearMap
 
 theorem adConnection_apply (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     D.adConnection A x = D.tangentDeriv x + ⁅A, x⁆ :=
-  (rfl)
+  D.tangentLieDerivation.adConnection_apply A x
 
 /-- The adjoint connection of the trivial connection `D` is the derivative of tangent vectors. -/
 @[simp]
