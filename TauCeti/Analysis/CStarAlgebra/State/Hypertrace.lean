@@ -158,12 +158,6 @@ theorem IsHypertrace.comp {A' : Type*} [CStarAlgebra A'] [PartialOrder A'] [Star
 
 variable [StarOrderedRing B]
 
-/-- Every state of `B` is the weak-* dual image of a positive functional. -/
-private theorem exists_toWeakDual_eq_of_mem_stateSpace (hφ : φ ∈ stateSpace B) :
-    ∃ ψ : B →P[ℂ] ℂ, StrongDual.toWeakDual (ψ : B →L[ℂ] ℂ) = φ :=
-  ⟨.mk₀ (toStrongDual φ) fun T hT => (map_nonneg_of_mem_stateSpace hφ hT).trans_eq
-    (toStrongDual_apply φ T).symm, by simp⟩
-
 /-- A hypertrace restricts to `τ` along `π`. -/
 theorem IsHypertrace.comp_ofClass_eq (hψ : ψ.IsHypertrace π τ) : ψ.comp (.ofClass π) = τ :=
   ext hψ.map_apply
