@@ -33,10 +33,10 @@ More generally, a map `v` into the part of the source of `φ` over a set `s` bec
 `φ` lands in the domain of a coordinate expression `g ∘ (φ.extend I).symm` of a map `g` defined
 on `s`.
 
-For the preferred charts at two points, let the subsets `s₁` and `s₂` of their targets correspond to
-the same subset of the manifold. Then `s₁` lies in the domain of the change of charts
-(`TauCeti.subset_extChartAt_symm_trans_source`), which is proper from `s₁` to `s₂`
-(`TauCeti.isCompact_inter_preimage_extChartAt_comp_symm`).
+Let the subsets `s'` and `s` of the targets of `φ'.extend I` and `φ.extend I` correspond to the same
+subset of the manifold. Then `s'` lies in the domain of the change of charts
+(`OpenPartialHomeomorph.subset_extend_symm_trans_extend_source`), which is proper from `s'` to `s`
+(`OpenPartialHomeomorph.isCompact_inter_preimage_extend_comp_extend_symm`).
 -/
 
 public section
@@ -105,44 +105,43 @@ theorem ModelWithCorners.surjective_fderiv_extend_comp_extend_symm [ChartedSpace
     Function.Surjective (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w) :=
   (I.isInvertible_fderiv_extend_comp_extend_symm hn hφ' hφ hw).surjective
 
-namespace TauCeti
-
 open Set
 open scoped Manifold
 
-variable [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H} {x y : M} {s₁ s₂ : Set E}
+namespace OpenPartialHomeomorph
 
-/-- If `s₁` and `s₂` correspond to the same subset of the manifold in the charts at `x` and `y`,
-then `s₁` lies in the domain of the transition map. -/
-theorem subset_extChartAt_symm_trans_source (h₁ : s₁ ⊆ (extChartAt I x).target)
-    (h₂ : s₂ ⊆ (extChartAt I y).target)
-    (h : (extChartAt I x).symm '' s₁ = (extChartAt I y).symm '' s₂) :
-    s₁ ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source := fun z hz ↦ by
+variable {I : ModelWithCorners 𝕜 E H} {φ' φ : OpenPartialHomeomorph M H} {s' s : Set E}
+
+/-- If `s'` and `s` correspond to the same subset of the manifold in the charts `φ'` and `φ`, then
+`s'` lies in the domain of the change of extended charts from `φ'` to `φ`. -/
+theorem subset_extend_symm_trans_extend_source (hs' : s' ⊆ (φ'.extend I).target)
+    (hs : s ⊆ (φ.extend I).target) (h : (φ'.extend I).symm '' s' = (φ.extend I).symm '' s) :
+    s' ⊆ ((φ'.extend I).symm ≫ φ.extend I).source := fun z hz ↦ by
   obtain ⟨w, hw, hwz⟩ := h.subset (mem_image_of_mem _ hz)
   rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-  exact ⟨h₁ hz, mem_preimage.2 (hwz ▸ (extChartAt I y).map_target (h₂ hw))⟩
+  exact ⟨hs' hz, mem_preimage.2 (hwz ▸ (φ.extend I).map_target (hs hw))⟩
 
-/-- The transition map is proper between sets corresponding to the same subset of the manifold. -/
-theorem isCompact_inter_preimage_extChartAt_comp_symm
-    (h₁ : s₁ ⊆ (extChartAt I x).target) (h₂ : s₂ ⊆ (extChartAt I y).target)
-    (h : (extChartAt I x).symm '' s₁ = (extChartAt I y).symm '' s₂) {K : Set E} (hK : IsCompact K)
-    (hKs : K ⊆ s₂) :
-    IsCompact (s₁ ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K) := by
-  let e := (extChartAt I y).symm ≫ extChartAt I x
-  have hKe : K ⊆ e.source := hKs.trans (subset_extChartAt_symm_trans_source h₂ h₁ h.symm)
-  -- It is the image of `K` under the inverse transition map `e`.
-  have heq : s₁ ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K = e '' K := by
+/-- The change of extended charts from `φ'` to `φ` is proper between sets corresponding to the same
+subset of the manifold. -/
+theorem isCompact_inter_preimage_extend_comp_extend_symm (hs' : s' ⊆ (φ'.extend I).target)
+    (hs : s ⊆ (φ.extend I).target) (h : (φ'.extend I).symm '' s' = (φ.extend I).symm '' s)
+    {K : Set E} (hK : IsCompact K) (hKs : K ⊆ s) :
+    IsCompact (s' ∩ (φ.extend I ∘ (φ'.extend I).symm) ⁻¹' K) := by
+  let e := (φ.extend I).symm ≫ φ'.extend I
+  have hKe : K ⊆ e.source := hKs.trans (subset_extend_symm_trans_extend_source hs hs' h.symm)
+  -- It is the image of `K` under the inverse change of charts `e`.
+  have heq : s' ∩ (φ.extend I ∘ (φ'.extend I).symm) ⁻¹' K = e '' K := by
     rw [e.image_eq_target_inter_inv_preimage hKe, PartialEquiv.trans_symm_eq_symm_trans_symm,
       PartialEquiv.symm_symm, PartialEquiv.coe_trans]
     refine Subset.antisymm (inter_subset_inter_left _
-      (subset_extChartAt_symm_trans_source h₁ h₂ h)) fun z hz ↦ ⟨?_, hz.2⟩
-    obtain ⟨hzx, hzy⟩ := PartialEquiv.trans_target .. ▸ hz.1
+      (subset_extend_symm_trans_extend_source hs' hs h)) fun z hz ↦ ⟨?_, hz.2⟩
+    obtain ⟨hz', hzφ⟩ := PartialEquiv.trans_target .. ▸ hz.1
     obtain ⟨w, hw, hwz⟩ := h.superset (mem_image_of_mem _ (hKs hz.2))
-    rw [Function.comp_apply, (extChartAt I y).left_inv hzy] at hwz
-    exact (extChartAt I x).symm.injOn (h₁ hw) hzx hwz ▸ hw
+    rw [Function.comp_apply, (φ.extend I).left_inv hzφ] at hwz
+    exact (φ'.extend I).symm.injOn (hs' hw) hz' hwz ▸ hw
   rw [heq]
-  refine hK.image_of_continuousOn (((continuousOn_extChartAt x).comp_inter
-    (continuousOn_extChartAt_symm y)).mono ?_)
+  refine hK.image_of_continuousOn ((φ'.continuousOn_extend.comp_inter
+    φ.continuousOn_extend_symm).mono ?_)
   rwa [PartialEquiv.trans_source, PartialEquiv.symm_source] at hKe
 
-end TauCeti
+end OpenPartialHomeomorph
