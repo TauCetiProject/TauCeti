@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.StdSimplex
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Order.WellFounded.Basic
 
 /-!
@@ -282,17 +283,18 @@ variable [Fintype J] [DecidableEq J] [∀ j, DecidableEq (A j)]
 /-- **Recursion from the leaves up**: for a forest with finitely many decision points, a utility
 `r s` for each nonempty sequence `s`, and a rule `G j` that computes the value of the decision point
 `j` from the values of its sequences, there is exactly one family `V` of values in which the value
-of each sequence is its utility plus the values of the decision points that directly follow it. -/
-theorem existsUnique_eq_add_sum_parent_eq
-    (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) (r : (Σ j, A j) → ℝ)
-    (G : ∀ j, (A j → ℝ) → ℝ) :
-    ∃! V : (Σ j, A j) → ℝ,
+of each sequence is its utility plus the values of the decision points that directly follow it. The
+utilities and values lie in an arbitrary commutative additive monoid. -/
+theorem existsUnique_eq_add_sum_parent_eq {M : Type*} [AddCommMonoid M]
+    (hρ : ∀ j j' a, parent j = some ⟨j', a⟩ → ρ j' < ρ j) (r : (Σ j, A j) → M)
+    (G : ∀ j, (A j → M) → M) :
+    ∃! V : (Σ j, A j) → M,
       ∀ s, V s = r s + ∑ j with parent j = some s, G j fun a ↦ V ⟨j, a⟩ := by
   have hwf := wellFounded_exists_parent_eq hρ
   -- The right-hand side at `j` depends only on the values at the decision points following `j`.
-  let step (V : ∀ j, A j → ℝ) (j : J) (a : A j) : ℝ :=
+  let step (V : ∀ j, A j → M) (j : J) (a : A j) : M :=
     r ⟨j, a⟩ + ∑ j' with parent j' = some ⟨j, a⟩, G j' (V j')
-  have hstep {V V' : ∀ j, A j → ℝ} {j : J}
+  have hstep {V V' : ∀ j, A j → M} {j : J}
       (h : ∀ j', (∃ a, parent j' = some ⟨j, a⟩) → V j' = V' j') : step V j = step V' j :=
     funext fun a ↦ congrArg (r ⟨j, a⟩ + ·) <| sum_congr rfl fun j' hj' ↦ by
       rw [h j' ⟨a, (mem_filter.1 hj').2⟩]
@@ -308,18 +310,17 @@ theorem existsUnique_eq_add_sum_parent_eq
 each nonempty sequence be its utility plus the values `U j` of the decision points that directly
 follow it. Then, for every vector `x`, the utility of `x` plus the values `U j` weighted by `x` at
 the sequences leading to them is the value of the whole process, weighted by `x none`, plus the
-values `V s` weighted by `x`. -/
-theorem sum_mul_add_sum_mul_parent_eq [∀ j, Fintype (A j)] {ℓ : Option (Σ j, A j) → ℝ}
-    {V : (Σ j, A j) → ℝ} {U : J → ℝ}
+values `V s` weighted by `x`. Only distributivity is used, so the utilities may, for instance, be
+real-valued functions of time. -/
+theorem sum_mul_add_sum_mul_parent_eq {R : Type*} [NonUnitalNonAssocSemiring R]
+    [∀ j, Fintype (A j)] {ℓ : Option (Σ j, A j) → R} {V : (Σ j, A j) → R} {U : J → R}
     (hV : ∀ s, V s = ℓ (some s) + ∑ j with parent j = some s, U j)
-    (x : Option (Σ j, A j) → ℝ) :
+    (x : Option (Σ j, A j) → R) :
     ∑ s, ℓ s * x s + ∑ j, U j * x (parent j) =
       (ℓ none + ∑ j with parent j = none, U j) * x none + ∑ s, V s * x (some s) := by
-  have hfib : ∑ j, U j * x (parent j) = ∑ s, (∑ j with parent j = s, U j) * x s := by
-    simp_rw [← sum_fiberwise univ parent fun j ↦ U j * x (parent j), sum_mul]
-    exact sum_congr rfl fun s _ ↦ sum_congr rfl fun j hj ↦ by rw [(mem_filter.1 hj).2]
-  simp_rw [hfib, Fintype.sum_option, hV, add_mul, sum_add_distrib]
-  ring
+  simp_rw [← sum_sum_filter_mul_eq_sum_mul_comp (fun j _ ↦ mem_univ (parent j)) U x,
+    Fintype.sum_option, hV, add_mul, sum_add_distrib]
+  ac_rfl
 
 end Recursion
 
