@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import Mathlib.Algebra.Lie.Engel
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -40,6 +41,8 @@ centraliser. Over a field of characteristic zero the same holds when `x` only ki
 `⁅x, ⁅x, y⁆⁆ = 0`: then `x` acts by an endomorphism commuting with the commutator of the two
 actions, and `LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero` applies.
 
+By Engel's theorem, an ideal acting nilpotently is orthogonal to all of `L`.
+
 A representation with a nonzero trace form has a finite basis, because on a module with no finite
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
 and free over the base ring.
@@ -61,6 +64,10 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   them acting nilpotently, are orthogonal for the trace form.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero`: in characteristic zero, the same
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
+* `TauCeti.traceForm_apply_apply_of_forall_lie_eq`: invariance of the trace form under a map of `L`
+  implemented by an automorphism of the representation.
+* `TauCeti.traceForm_eq_zero_of_mem_lieIdeal`: an ideal whose elements act nilpotently is orthogonal
+  to the whole Lie algebra.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
   has trace zero on each of its submodules.
 
@@ -155,6 +162,39 @@ theorem traceForm_eq_zero_of_isNilpotent_of_lie_lie_eq_zero {K : Type*} [Field K
   · exact LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero hx <| by
       rw [← LieHom.map_lie, ← LieHom.map_lie, hxy, map_zero]
   · simp [LinearMap.trace_eq_zero_of_not_finite hM]
+
+omit [IsReduced R] in
+/-- **The trace form is invariant under automorphisms implemented on the representation.** If a map
+`φ` of `L` and an automorphism `g` of `M` satisfy `φ x • g m = g (x • m)`, then `φ` preserves the
+trace form of `M`. -/
+theorem traceForm_apply_apply_of_forall_lie_eq {φ : L → L} (g : M ≃ₗ[R] M)
+    (hg : ∀ x m, ⁅φ x, g m⁆ = g ⁅x, m⁆) (x y : L) :
+    traceForm R L M (φ x) (φ y) = traceForm R L M x y := by
+  have hc (x : L) : toEnd R L M (φ x) = g.conj (toEnd R L M x) :=
+    LinearMap.ext fun m ↦ by simpa using hg x (g.symm m)
+  rw [traceForm_apply_apply, traceForm_apply_apply, hc, hc, ← LinearEquiv.conj_comp,
+    LinearMap.trace_conj']
+
+/-- **An ideal acting nilpotently is orthogonal to the whole Lie algebra** for the trace form of a
+Noetherian representation. By Engel's theorem the ideal `I` acts on `M` through a finite chain
+`M ⊇ I M ⊇ I (I M) ⊇ ⋯ ⊇ 0` of `L`-submodules, and the composite of the actions of `x ∈ I` and
+`y ∈ L` moves each term into the next. -/
+theorem traceForm_eq_zero_of_mem_lieIdeal [IsNoetherian R M] {I : LieIdeal R L}
+    (hI : ∀ x ∈ I, IsNilpotent (toEnd R L M x)) {x : L} (hx : x ∈ I) (y : L) :
+    traceForm R L M x y = 0 := by
+  have hn : LieModule.IsNilpotent I M :=
+    (isNilpotent_iff_forall' (R := R)).mpr fun z ↦ hI z z.property
+  obtain ⟨n, hn⟩ := (LieModule.isNilpotent_iff R I M).mp hn
+  have key (i : ℕ) (m : M) : ((toEnd R L M x ∘ₗ toEnd R L M y) ^ i) m ∈ I.lcs M i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [pow_succ', LieIdeal.lcs_succ]
+      exact LieSubmodule.lie_mem_lie hx (LieSubmodule.lie_mem _ ih)
+  rw [traceForm_apply_apply]
+  refine (LinearMap.isNilpotent_trace_of_isNilpotent ⟨n, LinearMap.ext fun m ↦ ?_⟩).eq_zero
+  have := key n m
+  rwa [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_lcs_eq, hn] at this
 
 end Nilpotent
 

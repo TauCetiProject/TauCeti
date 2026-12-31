@@ -7,10 +7,13 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
+import TauCeti.Algebra.AlgebraicGroup.Connected.Descent
 import TauCeti.Algebra.AlgebraicGroup.Connected.Normal
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.NormalSubgroup
@@ -32,6 +35,8 @@ geometric unipotent radical is trivial too.
 * `reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation`, in the namespace
   `TauCeti.FiniteTypeCommHopfAlgCat`: the identity component of a reduced finite-type group with
   trivial unipotent radical over a perfect field is reductive.
+* `TauCeti.FiniteTypeCommHopfAlgCat.reductive_identityComponent_baseChange_iff`: the identity
+  component of `G` is reductive exactly when it is so after an extension of the base field.
 * `TauCeti.HopfIdeal.reductive_quotient_identityComponent_iff`: the identity component of a closed
   subgroup `N` of `G` is reductive as a closed subgroup of `G` exactly when it is reductive as the
   identity component of the group `N`.
@@ -64,6 +69,21 @@ theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmenta
     H.unipotentRadicalDefiningIdeal_baseChange_quotient_eq_augmentation_of_isNormal _
       HopfAlgebra.isNormal_identityComponentHopfIdeal
       ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff H).mpr h)⟩
+
+/-- **The formation of the reductive identity component commutes with extension of the base field.**
+The identity component of `G` is reductive if and only if that of `G_K` is. -/
+theorem reductive_identityComponent_baseChange_iff {k K : Type u} [Field k] [Field K] [Algebra k K]
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    reductiveCommHopfAlgProperty K (identityComponent (baseChange (K := K) H)) ↔
+      reductiveCommHopfAlgProperty k (identityComponent H) := by
+  rw [← reductiveCommHopfAlgProperty.baseChange_iff (K := K) (identityComponent H)]
+  have e := CommHopfAlgCat.quotientBaseChangeIso (K := K)
+    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal] at e
+  exact (reductiveCommHopfAlgProperty K).prop_iff_of_iso
+    (X := identityComponent (baseChange (K := K) H))
+    (Y := baseChange (K := K) (identityComponent H))
+    (CategoryTheory.ObjectProperty.isoMk _ e)
 
 end TauCeti.FiniteTypeCommHopfAlgCat
 

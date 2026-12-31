@@ -8,12 +8,14 @@ module
 public import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
+import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
 import TauCeti.Algebra.Lie.Sl2.RangeKer
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 
 /-!
@@ -47,7 +49,8 @@ over a Kac–Moody algebra, where they identify the weight spaces exchanged by a
 
 Every weight multiplicity `dim M_i`, `i : ℤ`, is therefore the sum over `k : ℕ` of the dimensions
 of the spaces of primitive vectors of weight `|i| + 2k`. The same holds on any subspace stable
-under `e` and `f`.
+under `e` and `f`. On a subspace `W` stable under `h` and `e` only, `eⁿ` embeds `W ∩ M_(-n)` in
+`W ∩ M_n`, so the trace of `h` on `W` is a nonnegative integer.
 
 ## Main results
 
@@ -92,6 +95,9 @@ under `e` and `f`.
   `TauCeti.IsSl2TripleOrZero.finrank_inf_eigenspace_intCast_eq_finsum`: the weight multiplicities
   of `M`, and of a finite-dimensional subspace stable under `e` and `f`, from the dimensions of the
   spaces of primitive vectors.
+* `TauCeti.IsSl2TripleOrZero.exists_natCast_eq_trace_toEnd_h_restrict`: positivity of the trace of
+  `h` on a subspace stable under `h` and `e` that contains `e ^ j v` but not `v`, for some `v` of
+  negative weight `-j`.
 * `TauCeti.IsSl2TripleOrZero.eq_top_of_ker_toEnd_e_le`: a subspace stable under `f` and containing
   the kernel of `e` is everything.
 
@@ -547,6 +553,95 @@ theorem lie_eq_zero_of_forall_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero 
     exact hx
   · rw [LinearMap.mem_ker, toEnd_apply_apply] at hm ⊢
     rw [← lie_lie_comm_of_lie_eq_zero hfx, hm, lie_zero]
+
+/-! ### Traces of the neutral element on subspaces -/
+
+/-- Let `D : ℤ → ℕ` satisfy `D (-n) ≤ D n` for `n ≥ 0`, with strict inequality at some `j > 0`. Then
+the sum of `D n * n` over a symmetric interval containing `j` is positive. -/
+private theorem sum_Icc_mul_pos {D : ℤ → ℕ} {N j : ℕ} (hle : ∀ n : ℕ, D (-n) ≤ D n) (hj : 0 < j)
+    (hjN : (j : ℤ) ∈ Finset.Icc (-N : ℤ) N) (hlt : D (-j) < D j) :
+    0 < ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n := by
+  have hsum : 2 * ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n =
+      ∑ n ∈ Finset.Icc (-N : ℤ) N, ((D n : ℤ) - D (-n)) * n := by
+    have : ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n =
+        ∑ n ∈ Finset.Icc (-N : ℤ) N, (D (-n) : ℤ) * (-n) :=
+      Finset.sum_nbij' (fun n ↦ -n) (fun n ↦ -n) (by simp; omega) (by simp; omega) (by simp)
+        (by simp) (by simp)
+    rw [two_mul]
+    nth_rw 2 [this]
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun n _ ↦ by ring
+  have hnn (n : ℤ) : 0 ≤ ((D n : ℤ) - D (-n)) * n := by
+    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+    · exact mul_nonneg (by have := hle m; omega) (Nat.cast_nonneg m)
+    · rw [neg_neg]
+      exact mul_nonneg_of_nonpos_of_nonpos (by have := hle m; omega) (by omega)
+  have h₁ := Finset.single_le_sum (fun n _ ↦ hnn n) hjN
+  have h₂ : 0 < ((D j : ℤ) - D (-j)) * j := mul_pos (by omega) (by omega)
+  omega
+
+/-- **Positivity of the trace of `h` on a subspace.** Let an `sl₂` triple act on a
+finite-dimensional module, and let `W` be a subspace stable under `h` and `e`. Suppose that some
+vector `v ∉ W` of weight `-j`, with `0 < j`, satisfies `e ^ j v ∈ W`. Then the trace of `h` on `W`
+is a nonzero natural number.
+
+For `n : ℕ` the injective map `eⁿ : M_(-n) → M_n` embeds the part of `W` of weight `-n` in that of
+weight `n`, so the trace is a sum of nonnegative integers, and that for `n = j` is positive. -/
+theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
+    (hh : ∀ w ∈ W, toEnd K L M h w ∈ W) (he : ∀ w ∈ W, toEnd K L M e w ∈ W) {j : ℕ} (hj : 0 < j)
+    {v : M} (hv : v ∈ (toEnd K L M h).eigenspace (-(j : K))) (hvW : v ∉ W)
+    (hev : (toEnd K L M e ^ j) v ∈ W) :
+    ∃ m : ℕ, (m : K) ≠ 0 ∧ (m : K) = LinearMap.trace K W ((toEnd K L M h).restrict hh) := by
+  have hh₀ : h ≠ 0 := by
+    rintro rfl
+    rw [End.mem_eigenspace_iff, map_zero, LinearMap.zero_apply, eq_comm, smul_eq_zero, neg_eq_zero,
+      Nat.cast_eq_zero] at hv
+    exact hvW (hv.resolve_left hj.ne' ▸ zero_mem W)
+  have hf := End.iSup_eigenspace_intCast_restrict_eq_top
+    (iSup_eigenspace_toEnd_intCast_eq_top (K := K) (M := M) (t.isSl2Triple hh₀)) hh
+  have hfin : {n : ℤ | End.eigenspace ((toEnd K L M h).restrict hh) (n : K) ≠ ⊥}.Finite :=
+    WellFoundedGT.finite_ne_bot_of_iSupIndep
+      ((End.eigenspaces_iSupIndep _).comp Int.cast_injective)
+  obtain ⟨N, hN⟩ := (hfin.image Int.natAbs).bddAbove
+  have hNs (n : ℤ) (hn : End.eigenspace ((toEnd K L M h).restrict hh) (n : K) ≠ ⊥) :
+      n ∈ Finset.Icc (-N : ℤ) N := by
+    have := hN ⟨n, hn, rfl⟩
+    exact Finset.mem_Icc.mpr (by omega)
+  have htr := End.trace_eq_sum_finrank_eigenspace_intCast_mul hf (a := fun n ↦ (n : K))
+    (fun n x hx ↦ End.mem_eigenspace_iff.mp hx) hNs
+  let E (n : ℤ) : Submodule K M := (toEnd K L M h).eigenspace (n : K)
+  let D (n : ℤ) : ℕ := finrank K (W ⊓ E n : Submodule K M)
+  have hD (n : ℤ) : finrank K (End.eigenspace ((toEnd K L M h).restrict hh) (n : K)) = D n :=
+    End.finrank_eigenspace_restrict hh _
+  have hneg (n : ℕ) : E (-n) = (toEnd K L M h).eigenspace (-(n : K)) := by simp [E]
+  have hbij (n : ℕ) : Set.BijOn (toEnd K L M e ^ n) (E (-n)) (E n) := by
+    simpa only [hneg, E, Int.cast_natCast] using t.bijOn_toEnd_e_pow_eigenspace_neg n
+  -- The powers of `e` embed the part of `W` of weight `-n` in that of weight `n`.
+  have hmaps (n : ℕ) : (W ⊓ E (-n)).map (toEnd K L M e ^ n) ≤ W ⊓ E n := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨End.pow_apply_mem_of_forall_mem n he x hx.1, (hbij n).mapsTo hx.2⟩
+  have hfin (n : ℕ) : finrank K ((W ⊓ E (-n)).map (toEnd K L M e ^ n)) = D (-n) := by
+    rw [← LinearMap.range_domRestrict]
+    exact LinearMap.finrank_range_of_inj
+      ((Set.injOn_iff_injective).mp ((hbij n).injOn.mono fun x hx ↦ hx.2))
+  have hle (n : ℕ) : D (-n) ≤ D n := (hfin n).symm.trans_le (Submodule.finrank_mono (hmaps n))
+  have hlt : D (-j) < D j := by
+    rw [← hfin j]
+    refine Submodule.finrank_lt_finrank_of_lt ((hmaps j).lt_of_ne fun h ↦ hvW ?_)
+    have hv' : v ∈ E (-j) := hneg j ▸ hv
+    obtain ⟨w, hw, hwv⟩ := h.ge (show (toEnd K L M e ^ j) v ∈ W ⊓ E j from
+      ⟨hev, (hbij j).mapsTo hv'⟩)
+    exact (hbij j).injOn hw.2 hv' hwv ▸ hw.1
+  have hjs : (j : ℤ) ∈ Finset.Icc (-N : ℤ) N := by
+    refine hNs j fun h ↦ hlt.not_ge ?_
+    rw [← hD j, h, finrank_bot]
+    exact Nat.zero_le _
+  have hpos := sum_Icc_mul_pos hle hj hjs hlt
+  lift ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n to ℕ using hpos.le with m hm
+  refine ⟨m, Nat.cast_ne_zero.mpr (by omega), ?_⟩
+  rw [htr, ← Int.cast_natCast (R := K) m, hm]
+  push_cast
+  exact Finset.sum_congr rfl fun n _ ↦ by rw [hD]
 
 /-! ### The adjoint grading -/
 

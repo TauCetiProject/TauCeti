@@ -5,8 +5,11 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
@@ -44,6 +47,9 @@ intrinsic polynomial exponential curve over that field.
   in an algebraically closed extension over which the group is reduced.
 * `exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_baseChange_of_charZero`
   in `TauCeti.HopfAlgebra`: its characteristic-zero form, without a reducedness assumption.
+* `TauCeti.HopfIdeal.isNilpotent_differential_of_mem_lieSubalgebra`: in characteristic zero, the Lie
+  algebra of a closed subgroup with unipotent points acts nilpotently on every finite-dimensional
+  representation of the ambient group.
 
 ## References
 
@@ -82,6 +88,27 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoin
     ∀ h, ∃ m, (Bialgebra.leftInvariantDerivation d)^[m] h = 0 := by
   have := isReduced_of_charZero k H
   exact exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint hH d
+
+open Comodule in
+/-- Over an algebraically closed field of characteristic zero, the Lie algebra of a closed subgroup
+whose rational points are unipotent acts nilpotently on every finite-dimensional representation of
+the ambient group. -/
+theorem _root_.TauCeti.HopfIdeal.isNilpotent_differential_of_mem_lieSubalgebra [CharZero k]
+    {I : HopfIdeal k H} (hI : ∀ g : WithConv ((H ⧸ I.toIdeal) →ₐ[k] k), IsUnipotentPoint g)
+    (V : Type*) [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V]
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} (hd : d ∈ I.lieSubalgebra (B := k)) :
+    IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) d) := by
+  rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hd
+  obtain ⟨d, rfl⟩ := hd
+  let _ : Comodule k (H ⧸ I.toIdeal) V :=
+    Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom I.toIdeal).toCoalgHom
+  have h := exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isUnipotentPoint_of_charZero
+    hI d
+  convert
+    isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+      (M := V) h using 1
+  rw [LinearMap.ext (Comodule.differential_corestrict V
+    (Bialgebra.Quotient.mkBialgHom I.toIdeal) d), ← HopfIdeal.quotientLieHom_apply]
 
 end AlgClosed
 

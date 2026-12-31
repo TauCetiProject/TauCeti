@@ -24,6 +24,8 @@ subspace `S` of an algebra a subgroup of its units, through the conjugation acti
 
 ## Main results
 
+* `LinearEquiv.map_eq_self_of_map_le`: a linear automorphism mapping a finite-dimensional subspace
+  into itself maps it onto itself.
 * `Submodule.pointwise_smul_eq_of_le`: if `g • S ≤ S` for finite-dimensional `S`, then
   `g • S = S`.
 * `Submodule.mem_stabilizer_iff_pointwise_smul_le`,
@@ -40,16 +42,20 @@ namespace Submodule
 variable {α K V : Type*} [Group α] [DivisionRing K] [AddCommGroup V] [Module K V]
   [DistribMulAction α V] [SMulCommClass α K V] {S : Submodule K V} {g : α}
 
-/-- A group element mapping a finite-dimensional subspace into itself maps it onto itself: the
+/-- A linear automorphism mapping a finite-dimensional subspace into itself maps it onto itself: the
 image has the same dimension. -/
+theorem _root_.LinearEquiv.map_eq_self_of_map_le (e : V ≃ₗ[K] V) [FiniteDimensional K S]
+    (h : S.map (e : V →ₗ[K] V) ≤ S) : S.map (e : V →ₗ[K] V) = S :=
+  eq_of_le_of_finrank_eq h (e.finrank_map_eq S)
+
+/-- A group element mapping a finite-dimensional subspace into itself maps it onto itself. -/
 theorem pointwise_smul_eq_of_le [FiniteDimensional K S] (h : g • S ≤ S) : g • S = S := by
   have he : (DistribMulAction.toLinearEquiv K V g : V →ₗ[K] V) = DistribSMul.toLinearMap K V g :=
     LinearMap.ext fun x ↦ by
       rw [LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply,
         DistribSMul.toLinearMap_apply]
-  refine eq_of_le_of_finrank_eq h ?_
-  rw [pointwise_smul_def, ← he]
-  exact (DistribMulAction.toLinearEquiv K V g).finrank_map_eq S
+  rw [pointwise_smul_def, ← he] at h ⊢
+  exact (DistribMulAction.toLinearEquiv K V g).map_eq_self_of_map_le h
 
 /-- A group element stabilizes a finite-dimensional subspace exactly when it maps the subspace
 into itself. -/
