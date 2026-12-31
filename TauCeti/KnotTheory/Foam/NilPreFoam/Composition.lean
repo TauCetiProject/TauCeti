@@ -70,8 +70,11 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
   composite has the same relative attachment parities, given one compatible system of parities.
 * `TauCeti.NilPreFoam.IsGluedOrientable.exists_isGluedOrientation_eq`: on an orientable component
   of the composite, parities of its own boundary circles which compute its relative attachment
-  parities extend to compatible parities of the boundary circles of all its pieces.
-* `TauCeti.NilPreFoam.eulerChar_comp`: Euler characteristics add under gluing.
+  parities extend to compatible parities of the boundary circles of all its pieces;
+  `TauCeti.NilPreFoam.exists_forall_isGluedOrientation_eq` does so on many components at once.
+* `TauCeti.NilPreFoam.eulerChar_comp`: Euler characteristics add under gluing;
+  `TauCeti.NilPreFoam.eulerChar_comp_eq_sum` and `TauCeti.NilPreFoam.sum_ite_eulerChar_comp`
+  write such sums over all pieces.
 * `TauCeti.NilPreFoam.surface_comp_annulus`: closing an annulus by an annulus gives a torus or
   a Klein bottle, according to the two attachment parities.
 
@@ -478,6 +481,28 @@ theorem IsGluedOrientable.exists_isGluedOrientation_eq {K : (F.comp G).Component
     cases a <;> cases b <;> cases x <;> cases y <;> simp
   · exact ⟨s, hs, fun c hc ↦ (h ⟨c, hc⟩).elim⟩
 
+/-- Simultaneous form of
+`TauCeti.NilPreFoam.IsGluedOrientable.exists_isGluedOrientation_eq`: on every orientable component
+`K` of the composite satisfying `P`, parities `σ` of the boundary circles of the composite which
+compute the relative attachment parities of `K` extend to compatible parities `τ K` of the boundary
+circles of all pieces of `K`. -/
+theorem exists_forall_isGluedOrientation_eq (P : (F.comp G).Component → Prop)
+    (hP : ∀ K, P K → F.IsGluedOrientable G K) {σ : A ⊕ C → Bool}
+    (hσ : ∀ K, P K → ∀ c d, (F.comp G).component c = K → (F.comp G).component d = K →
+      (F.comp G).twist c d = (σ c ^^ σ d)) :
+    ∃ τ : (F.comp G).Component → (A ⊕ B) ⊕ (B ⊕ C) → Bool, ∀ K, P K →
+      F.IsGluedOrientation G K (τ K) ∧
+        ∀ c, (F.comp G).component c = K → τ K (Sum.map .inl .inr c) = σ c := by
+  classical
+  have hτ (K : (F.comp G).Component) : ∃ t, P K → F.IsGluedOrientation G K t ∧
+      ∀ c, (F.comp G).component c = K → t (Sum.map .inl .inr c) = σ c := by
+    by_cases h : P K
+    · obtain ⟨t, ht⟩ := (hP K h).exists_isGluedOrientation_eq (hσ K h)
+      exact ⟨t, fun _ ↦ ht⟩
+    · exact ⟨fun _ ↦ false, fun h' ↦ (h h').elim⟩
+  choose τ hτ using hτ
+  exact ⟨τ, hτ⟩
+
 /-! ### Euler characteristic -/
 
 /-- The boundary circles of `F` and `G` on the pieces of a component of the glued surface are its
@@ -533,6 +558,32 @@ theorem eulerChar_comp (K : (F.comp G).Component) :
     nsmul_eq_mul, hcard]
   push_cast
   linear_combination (-2) * hbetti
+
+open Classical in
+/-- The Euler characteristic of a component of the composite is the sum of the Euler
+characteristics of its pieces, written as a sum over all pieces. -/
+theorem eulerChar_comp_eq_sum [Fintype F.Component] [Fintype G.Component]
+    (K : (F.comp G).Component) :
+    (F.comp G).eulerChar K =
+      ∑ p, if Quot.mk (F.Glued G) p = K then (F.sum G).eulerChar p else 0 := by
+  rw [eulerChar_comp, ← Finset.sum_filter]
+  exact (Finset.sum_subtype _ (by simp) _).symm
+
+open Classical in
+/-- The total Euler characteristic of the components of the composite satisfying `P` is the sum of
+the Euler characteristics of the pieces lying on them. -/
+theorem sum_ite_eulerChar_comp [Fintype F.Component] [Fintype G.Component]
+    [Fintype (F.comp G).Component] (P : (F.comp G).Component → Prop) :
+    ∑ K, (if P K then (F.comp G).eulerChar K else 0) =
+      ∑ p, if P (Quot.mk (F.Glued G) p) then (F.sum G).eulerChar p else 0 := by
+  simp_rw [eulerChar_comp_eq_sum]
+  simp only [← Finset.sum_filter]
+  convert Finset.sum_fiberwise_eq_sum_filter (κ := (F.comp G).Component) Finset.univ
+    (Finset.univ.filter P) (Quot.mk (F.Glued G)) (F.sum G).eulerChar using 3
+  · -- The two filters differ only in their decidability instances.
+    exact Finset.filter_congr fun _ _ ↦ Iff.rfl
+  · exact ⟨fun h ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩,
+      fun h ↦ (Finset.mem_filter.mp h).2⟩
 
 /-! ### Closing an annulus -/
 

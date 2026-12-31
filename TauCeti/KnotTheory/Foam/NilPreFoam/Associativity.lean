@@ -49,41 +49,6 @@ namespace NilPreFoam
 
 universe u
 
-/-! ### Euler characteristics of a composite -/
-
-section Composite
-
-variable {A B C : Type u} [Finite A] [Finite B] [Finite C]
-  {F : NilPreFoam (A ⊕ B)} {G : NilPreFoam (B ⊕ C)}
-
-open Classical in
-/-- The Euler characteristic of a component of the composite is the sum of the Euler
-characteristics of its pieces, written as a sum over all pieces. -/
-private theorem eulerChar_comp_eq_sum [Fintype F.Component] [Fintype G.Component]
-    (K : (F.comp G).Component) :
-    (F.comp G).eulerChar K =
-      ∑ p, if Quot.mk (F.Glued G) p = K then (F.sum G).eulerChar p else 0 := by
-  rw [eulerChar_comp, ← Finset.sum_filter]
-  exact (Finset.sum_subtype _ (by simp) _).symm
-
-open Classical in
-/-- The total Euler characteristic of the components of the composite satisfying `P` is the sum of
-the Euler characteristics of the pieces lying on them. -/
-private theorem sum_ite_eulerChar_comp [Fintype F.Component] [Fintype G.Component]
-    [Fintype (F.comp G).Component] (P : (F.comp G).Component → Prop) :
-    ∑ K, (if P K then (F.comp G).eulerChar K else 0) =
-      ∑ p, if P (Quot.mk (F.Glued G) p) then (F.sum G).eulerChar p else 0 := by
-  simp_rw [eulerChar_comp_eq_sum]
-  simp only [← Finset.sum_filter]
-  convert Finset.sum_fiberwise_eq_sum_filter (κ := (F.comp G).Component) Finset.univ
-    (Finset.univ.filter P) (Quot.mk (F.Glued G)) (F.sum G).eulerChar using 3
-  · -- The two filters differ only in their decidability instances.
-    exact Finset.filter_congr fun _ _ ↦ Iff.rfl
-  · exact ⟨fun h ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩,
-      fun h ↦ (Finset.mem_filter.mp h).2⟩
-
-end Composite
-
 /-! ### The two bracketings -/
 
 section Assoc
@@ -122,6 +87,7 @@ private def assocEquiv : ((F.comp G).comp H).Component ≃ (F.comp (G.comp H)).C
     (by
       rintro _ _ ⟨b⟩
       exact congrArg (fun K ↦ Quot.mk ((F.comp G).Glued H) (.inl K)) (F.mk_inl_eq_mk_inr G b))
+  -- On a class of a piece, both maps compute by unfolding `leftClass` and `rightClass`.
   left_inv K := by
     induction K using Quot.ind with
     | mk p =>
@@ -139,6 +105,7 @@ private def assocEquiv : ((F.comp G).comp H).Component ≃ (F.comp (G.comp H)).C
 
 private theorem assocEquiv_leftClass (p : F.Component ⊕ G.Component ⊕ H.Component) :
     assocEquiv F G H (leftClass F G H p) = rightClass F G H p := by
+  -- `assocEquiv` is defined by `Quot.lift`, so it computes on each class `leftClass F G H p`.
   rcases p with K | K | K <;> rfl
 
 private theorem leftClass_eq_iff (p : F.Component ⊕ G.Component ⊕ H.Component)
@@ -260,16 +227,9 @@ private theorem isTripleOrientable_of_isGluedOrientable_left {K : ((F.comp G).co
     · exact ((isGluedOrientable_iff _ _ _).mp (hK' _ hp')).1 (.inr p) rfl
     · exact hp (.inr p) hp'
   -- Orient each piece of `F.comp G` in `K` compatibly with the orientation `s'` of `K`.
-  have hτ (K' : (F.comp G).Component) : ∃ t, Quot.mk ((F.comp G).Glued H) (.inl K') = K →
-      F.IsGluedOrientation G K' t ∧
-        ∀ c, (F.comp G).component c = K' → t (Sum.map .inl .inr c) = s' (.inl c) := by
-    by_cases h : Quot.mk ((F.comp G).Glued H) (.inl K') = K
-    · obtain ⟨t, ht⟩ := (hK' K' h).exists_isGluedOrientation_eq (σ := fun c ↦ s' (.inl c))
-        fun c d hc hd ↦ by
-          simpa using hs'.1 (.inl c) (.inl d) (by simp [hc, hd]) (by rw [← h, ← hc]; rfl)
-      exact ⟨t, fun _ ↦ ht⟩
-    · exact ⟨fun _ ↦ false, fun h' ↦ (h h').elim⟩
-  choose τ hτ using hτ
+  obtain ⟨τ, hτ⟩ := exists_forall_isGluedOrientation_eq _ hK' (σ := fun c ↦ s' (.inl c))
+    fun K' h c d hc hd ↦ by
+      simpa using hs'.1 (.inl c) (.inl d) (by simp [hc, hd]) (by rw [← h, ← hc]; rfl)
   refine ⟨Sum.elim (fun x ↦ τ (Quot.mk _ (.inl (F.component x))) (.inl x))
     (Sum.elim (fun x ↦ τ (Quot.mk _ (.inr (G.component x))) (.inr x)) fun x ↦ s' (.inr x)),
     fun x y hxy hx ↦ ?_, fun b hb ↦ ?_, fun c hc ↦ ?_⟩
@@ -306,6 +266,8 @@ private theorem twist_left_of_isTripleOrientation {K : ((F.comp G).comp H).Compo
     ((F.comp G).comp H).twist c d = (s (tripleCircle c) ^^ s (tripleCircle d)) := by
   obtain ⟨hK, ho⟩ := isGluedOrientable_left_of_isTripleOrientation hp hs
   rw [twist_comp_of_isGluedOrientation hK ho hc hd]
+  -- `leftOuterSign s` and `rightOuterSign s` read the parity of each boundary circle of the
+  -- composite at its copy `tripleCircle`, by unfolding the definitions.
   rcases c with c | c <;> rcases d with d | d <;> rfl
 
 /-! #### The bracketing `F.comp (G.comp H)` -/
@@ -390,16 +352,9 @@ private theorem isTripleOrientable_of_isGluedOrientable_right
     · exact ((isGluedOrientable_iff _ _ _).mp (hK' _ hp')).1 (.inl p) rfl
     · exact ((isGluedOrientable_iff _ _ _).mp (hK' _ hp')).1 (.inr p) rfl
   -- Orient each piece of `G.comp H` in `K` compatibly with the orientation `s'` of `K`.
-  have hτ (K' : (G.comp H).Component) : ∃ t, Quot.mk (F.Glued (G.comp H)) (.inr K') = K →
-      G.IsGluedOrientation H K' t ∧
-        ∀ c, (G.comp H).component c = K' → t (Sum.map .inl .inr c) = s' (.inr c) := by
-    by_cases h : Quot.mk (F.Glued (G.comp H)) (.inr K') = K
-    · obtain ⟨t, ht⟩ := (hK' K' h).exists_isGluedOrientation_eq (σ := fun c ↦ s' (.inr c))
-        fun c d hc hd ↦ by
-          simpa using hs'.1 (.inr c) (.inr d) (by simp [hc, hd]) (by rw [← h, ← hc]; rfl)
-      exact ⟨t, fun _ ↦ ht⟩
-    · exact ⟨fun _ ↦ false, fun h' ↦ (h h').elim⟩
-  choose τ hτ using hτ
+  obtain ⟨τ, hτ⟩ := exists_forall_isGluedOrientation_eq _ hK' (σ := fun c ↦ s' (.inr c))
+    fun K' h c d hc hd ↦ by
+      simpa using hs'.1 (.inr c) (.inr d) (by simp [hc, hd]) (by rw [← h, ← hc]; rfl)
   refine ⟨Sum.elim (fun x ↦ s' (.inl x))
     (Sum.elim (fun x ↦ τ (Quot.mk _ (.inl (G.component x))) (.inl x))
       fun x ↦ τ (Quot.mk _ (.inr (H.component x))) (.inr x)),
@@ -438,6 +393,8 @@ private theorem twist_right_of_isTripleOrientation {K : (F.comp (G.comp H)).Comp
     (F.comp (G.comp H)).twist c d = (s (tripleCircle c) ^^ s (tripleCircle d)) := by
   obtain ⟨hK, ho⟩ := isGluedOrientable_right_of_isTripleOrientation hp hs
   rw [twist_comp_of_isGluedOrientation hK ho hc hd]
+  -- `leftOuterSign s` and `rightOuterSign s` read the parity of each boundary circle of the
+  -- composite at its copy `tripleCircle`, by unfolding the definitions.
   rcases c with c | c <;> rcases d with d | d <;> rfl
 
 /-! ### Euler characteristics -/
@@ -457,7 +414,9 @@ private theorem eulerChar_left_eq_sum [Fintype F.Component] [Fintype G.Component
   -- Regroup the pieces of `F.comp G` in `K` by the pieces of `F` and `G` they consist of.
   rw [sum_ite_eulerChar_comp, Fintype.sum_sum_type]
   simp only [eulerChar_sum_inl, eulerChar_sum_inr, add_assoc]
-  rfl
+  simp only [leftClass]
+  -- The two sides now differ only in their classical decidability instances.
+  congr!
 
 open Classical in
 /-- The Euler characteristic of a component of `F.comp (G.comp H)` is the sum of those of its
@@ -474,7 +433,9 @@ private theorem eulerChar_right_eq_sum [Fintype F.Component] [Fintype G.Componen
   -- Regroup the pieces of `G.comp H` in `K` by the pieces of `G` and `H` they consist of.
   rw [sum_ite_eulerChar_comp, Fintype.sum_sum_type]
   simp only [eulerChar_sum_inl, eulerChar_sum_inr]
-  rfl
+  simp only [rightClass]
+  -- The two sides now differ only in their classical decidability instances.
+  congr!
 
 /-! ### The associativity isomorphism -/
 
@@ -488,6 +449,8 @@ private theorem leftClass_eq_eq (K : ((F.comp G).comp H).Component) :
 
 private theorem component_assocEquiv (c : A ⊕ D) :
     (F.comp (G.comp H)).component c = assocEquiv F G H (((F.comp G).comp H).component c) := by
+  -- The component of either composite carrying `c` is the class of the piece carrying `c`
+  -- (`TauCeti.NilPreFoam.component_comp`), on which `assocEquiv` computes.
   rcases c with a | d <;> rfl
 
 private theorem isOrientable_surface_assocEquiv_iff (K : ((F.comp G).comp H).Component) :
@@ -541,7 +504,7 @@ containing it. -/
     (compAssocIso F G H).component (Quot.mk _ (.inl (Quot.mk _ (.inl K)))) =
       Quot.mk _ (.inl K) := by
   rw [compAssocIso, Iso.ofEulerChar_component]
-  rfl
+  exact assocEquiv_leftClass F G H (.inl K)
 
 /-- The associativity isomorphism sends the component containing a piece of `G` to the component
 containing it. -/
@@ -549,7 +512,7 @@ containing it. -/
     (compAssocIso F G H).component (Quot.mk _ (.inl (Quot.mk _ (.inr K)))) =
       Quot.mk _ (.inr (Quot.mk _ (.inl K))) := by
   rw [compAssocIso, Iso.ofEulerChar_component]
-  rfl
+  exact assocEquiv_leftClass F G H (.inr (.inl K))
 
 /-- The associativity isomorphism sends the component containing a piece of `H` to the component
 containing it. -/
@@ -557,7 +520,7 @@ containing it. -/
     (compAssocIso F G H).component (Quot.mk _ (.inr K)) =
       Quot.mk _ (.inr (Quot.mk _ (.inr K))) := by
   rw [compAssocIso, Iso.ofEulerChar_component]
-  rfl
+  exact assocEquiv_leftClass F G H (.inr (.inr K))
 
 end Assoc
 
