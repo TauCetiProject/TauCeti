@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.TestFunction.ApproximateIdentity
-import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
+public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 
 /-!
 # Test functions acting on a representation of a Lie group
@@ -71,85 +70,40 @@ theorem integrable_lieTestFunction_smul (a : LieTestFunction I G) (v : V) :
     Integrable (fun y ↦ a y • π y v) μ :=
   (a.continuous.smul (hπ v)).integrable_of_hasCompactSupport a.hasCompactSupport.smul_right
 
-/-- The integral `∫ y, a y • π y v ∂μ` as a linear map in `v`. -/
-private def lieIntegratedOperatorₗ (a : LieTestFunction I G) : V →ₗ[ℂ] V where
-  toFun v := ∫ y, a y • π y v ∂μ
-  map_add' v w := by
-    simp only [map_add, smul_add]
-    exact integral_add (integrable_lieTestFunction_smul π hπ μ a v)
-      (integrable_lieTestFunction_smul π hπ μ a w)
-  map_smul' c v := by
-    simp only [map_smul, RingHom.id_apply, smul_comm (a _) c]
-    exact integral_smul c _
-
-/-- Evaluation of `lieIntegratedOperatorₗ`. -/
-private theorem lieIntegratedOperatorₗ_apply (a : LieTestFunction I G) (v : V) :
-    lieIntegratedOperatorₗ π hπ μ a v = ∫ y, a y • π y v ∂μ :=
-  (rfl)
-
-/-- The bound `‖∫ y, a y • π y v ∂μ‖ ≤ C * (∫ ‖a‖ dμ) * ‖v‖` when `‖π y‖ ≤ C` on a set containing
-the support of `a`. -/
-private theorem norm_integral_lieTestFunction_smul_le (a : LieTestFunction I G) {K : Set G}
-    (hK : tsupport a ⊆ K) {C : ℝ} (hC : ∀ y ∈ K, ‖(π y : V →L[ℂ] V)‖ ≤ C) (v : V) :
-    ‖∫ y, a y • π y v ∂μ‖ ≤ C * (∫ y, ‖a y‖ ∂μ) * ‖v‖ := by
-  have hC0 : ∀ y, ‖a y • π y v‖ ≤ ‖a y‖ * (C * ‖v‖) := fun y ↦ by
-    rw [norm_smul]
-    by_cases hy : y ∈ tsupport a
-    · exact mul_le_mul_of_nonneg_left (((π y : V →L[ℂ] V).le_opNorm v).trans
-        (mul_le_mul_of_nonneg_right (hC y (hK hy)) (norm_nonneg v))) (norm_nonneg _)
-    · simp [image_eq_zero_of_notMem_tsupport hy]
-  calc ‖∫ y, a y • π y v ∂μ‖ ≤ ∫ y, ‖a y‖ * (C * ‖v‖) ∂μ :=
-        norm_integral_le_of_norm_le ((a.continuous.norm.integrable_of_hasCompactSupport
-          a.hasCompactSupport.norm).mul_const _) (ae_of_all _ hC0)
-    _ = C * (∫ y, ‖a y‖ ∂μ) * ‖v‖ := by rw [integral_mul_const]; ring
-
 variable [CompleteSpace V]
 
 /-- The **integrated operator** of a strongly continuous representation of a Lie group on a
-complex Banach space: a test function `a` acts by `π(a) v = ∫ y, a y • π y v ∂μ`. -/
-def lieIntegratedOperator : LieTestFunction I G →ₗ[ℂ] V →L[ℂ] V where
-  toFun a := (lieIntegratedOperatorₗ π hπ μ a).mkContinuousOfExistsBound <| by
-    obtain ⟨C, hC⟩ := exists_norm_le_of_isCompact hπ a.hasCompactSupport.isCompact
-    exact ⟨C * ∫ y, ‖a y‖ ∂μ,
-      norm_integral_lieTestFunction_smul_le π μ a subset_rfl hC⟩
-  map_add' a b := by
-    ext v
-    simp only [LinearMap.mkContinuousOfExistsBound_apply, lieIntegratedOperatorₗ_apply,
-      IsAddApply.add_apply, add_smul]
-    exact integral_add (integrable_lieTestFunction_smul π hπ μ a v)
-      (integrable_lieTestFunction_smul π hπ μ b v)
-  map_smul' c a := by
-    ext v
-    simp only [LinearMap.mkContinuousOfExistsBound_apply, lieIntegratedOperatorₗ_apply,
-      IsSMulApply.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
-    exact integral_smul c _
+complex Banach space: a test function `a` acts by `π(a) v = ∫ y, a y • π y v ∂μ`. It is the
+integrated operator `ContRepresentation.integratedOperatorCc` of the compactly supported continuous
+function underlying `a`. -/
+def lieIntegratedOperator : LieTestFunction I G →ₗ[ℂ] V →L[ℂ] V :=
+  integratedOperatorCc π hπ μ ∘ₗ LieTestFunction.toCompactlySupportedContinuousMap I G
+
+/-- The integrated operator of a test function is that of the underlying compactly supported
+continuous function. -/
+theorem lieIntegratedOperator_eq_integratedOperatorCc (a : LieTestFunction I G) :
+    lieIntegratedOperator π hπ μ a =
+      integratedOperatorCc π hπ μ (LieTestFunction.toCompactlySupportedContinuousMap I G a) :=
+  (rfl)
 
 /-- The integrated operator is integration of the orbit against the test function. -/
 theorem lieIntegratedOperator_apply (a : LieTestFunction I G) (v : V) :
-    lieIntegratedOperator π hπ μ a v = ∫ y, a y • π y v ∂μ :=
-  (rfl)
-
-/-- `‖π(a) v‖ ≤ C * (∫ ‖a‖ dμ) * ‖v‖` when `‖π y‖ ≤ C` on a set containing the support of `a`. -/
-theorem norm_lieIntegratedOperator_apply_le (a : LieTestFunction I G) {K : Set G}
-    (hK : tsupport a ⊆ K) {C : ℝ} (hC : ∀ y ∈ K, ‖(π y : V →L[ℂ] V)‖ ≤ C) (v : V) :
-    ‖lieIntegratedOperator π hπ μ a v‖ ≤ C * (∫ y, ‖a y‖ ∂μ) * ‖v‖ :=
-  norm_integral_lieTestFunction_smul_le π μ a hK hC v
+    lieIntegratedOperator π hπ μ a v = ∫ y, a y • π y v ∂μ := by
+  simp [lieIntegratedOperator_eq_integratedOperatorCc, integratedOperatorCc_apply]
 
 /-- `‖π(a)‖ ≤ C * ∫ ‖a‖ dμ` when `‖π y‖ ≤ C` on a set containing the support of `a`. -/
 theorem norm_lieIntegratedOperator_le (a : LieTestFunction I G) {K : Set G}
     (hK : tsupport a ⊆ K) {C : ℝ} (hC : ∀ y ∈ K, ‖(π y : V →L[ℂ] V)‖ ≤ C) :
     ‖lieIntegratedOperator π hπ μ a‖ ≤ C * ∫ y, ‖a y‖ ∂μ := by
-  rcases K.eq_empty_or_nonempty with hKe | ⟨y₀, hy₀⟩
-  · have ha : (a : G → ℂ) = 0 := by
-      funext y
-      exact image_eq_zero_of_notMem_tsupport fun hy ↦ by simpa [hKe] using hK hy
-    have : lieIntegratedOperator π hπ μ a = 0 := by
-      ext v
-      simp [lieIntegratedOperator_apply, ha]
-    simp [this, ha]
-  · refine ContinuousLinearMap.opNorm_le_bound _ ?_
-      (norm_lieIntegratedOperator_apply_le π hπ μ a hK hC)
-    exact mul_nonneg ((norm_nonneg _).trans (hC y₀ hy₀)) (integral_nonneg fun _ ↦ norm_nonneg _)
+  simpa [lieIntegratedOperator_eq_integratedOperatorCc] using
+    norm_integratedOperatorCc_le π hπ μ (LieTestFunction.toCompactlySupportedContinuousMap I G a)
+      (by simpa using hK) hC
+
+/-- `‖π(a) v‖ ≤ C * (∫ ‖a‖ dμ) * ‖v‖` when `‖π y‖ ≤ C` on a set containing the support of `a`. -/
+theorem norm_lieIntegratedOperator_apply_le (a : LieTestFunction I G) {K : Set G}
+    (hK : tsupport a ⊆ K) {C : ℝ} (hC : ∀ y ∈ K, ‖(π y : V →L[ℂ] V)‖ ≤ C) (v : V) :
+    ‖lieIntegratedOperator π hπ μ a v‖ ≤ C * (∫ y, ‖a y‖ ∂μ) * ‖v‖ :=
+  (lieIntegratedOperator π hπ μ a).le_of_opNorm_le (norm_lieIntegratedOperator_le π hπ μ a hK hC) v
 
 variable [LieGroup I ∞ G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 
@@ -158,11 +112,12 @@ variable [LieGroup I ∞ G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 theorem apply_lieIntegratedOperator (g : G) (a : LieTestFunction I G) (v : V) :
     π g (lieIntegratedOperator π hπ μ a v) =
       lieIntegratedOperator π hπ μ (LieTestFunction.leftTranslate g a) v := by
-  rw [lieIntegratedOperator_apply, lieIntegratedOperator_apply,
-    ← (π g : V →L[ℂ] V).integral_comp_comm (integrable_lieTestFunction_smul π hπ μ a v),
-    ← integral_mul_left_eq_self _ g⁻¹]
-  congr 1 with y
-  simp [LieTestFunction.leftTranslate_apply]
+  have h := comp_integratedOperatorCc π hπ μ g
+    (f := LieTestFunction.toCompactlySupportedContinuousMap I G a)
+    (f' := LieTestFunction.toCompactlySupportedContinuousMap I G
+      (LieTestFunction.leftTranslate g a))
+    fun y ↦ by simp [LieTestFunction.leftTranslate_apply]
+  exact congr($h v)
 
 end ContRepresentation
 
