@@ -21,8 +21,9 @@ distribution density with values in `f*B₂`, then push forward along `f`
 Distribution densities with values in `B` are the functionals on the tests of the dual bundle `B*`,
 so this file works on the test side. There `A` acts through its transpose, the smooth family of
 linear maps `τ ↦ τ ∘ A x` from `(f*B₂*)_x = (B₂ (f x))*` to `(B₁ x)*`
-(`Bundle.Pullback.transpose`). More generally, let `V → Y` and `U → X` be smooth vector bundles and
-`ϕ x : V (f x) → U x` a smooth family of linear maps, a section of the Hom bundle from `f*V` to `U`.
+(`ContMDiffMap.bundleTranspose`). More generally, let `V → Y` and `U → X` be smooth vector bundles
+and `ϕ x : V (f x) → U x` a smooth family of linear maps, a section of the Hom bundle from `f*V` to
+`U`.
 A test `s` of `V` pulls back to the section `x ↦ ϕ x (s (f x))` of `U`, and the pushforward through
 `ϕ` of a functional `T` on the tests of `U` is
 
@@ -124,17 +125,8 @@ theorem cutoffCompMapCLM_eventuallyEq {χ : C^∞⟮I, X; ℝ⟯} (hχc : HasCom
 pushforward theory of `TauCeti.BundleTest.IsCutoffPullback` applies to them. -/
 theorem isCutoffPullback_cutoffCompMapCLM :
     IsCutoffPullback (I := I) (J := J) (F := F) (V := V) (F' := G) (V' := U) f
-      (cutoffCompMapCLM ϕ hϕ) where
-  closure_ne_zero_subset χ hχ s := by
-    refine closure_minimal (fun x hx ↦ ?_)
-      ((_root_.isClosed_tsupport _).inter (isClosed_closure.preimage f.contMDiff.continuous))
-    rw [mem_ofPred_eq, cutoffCompMapCLM_apply, smul_ne_zero_iff] at hx
-    exact ⟨subset_tsupport _ hx.1, subset_closure fun h ↦ hx.2 ((congrArg (ϕ x) h).trans
-      (ϕ x).map_zero)⟩
-  closure_sub_ne_zero_subset hχ hχ' s := closure_mono fun x hx ↦ by
-    rw [mem_ofPred_eq, sub_apply, cutoffCompMapCLM_apply, cutoffCompMapCLM_apply, ← sub_smul,
-      smul_ne_zero_iff] at hx
-    exact sub_ne_zero.1 hx.1
+      (cutoffCompMapCLM ϕ hϕ) :=
+  (isCutoffPullback_cutoffCompCLM f).clm_comp _ (closure_mapCLM_ne_zero_subset _ _)
 
 end CutoffComp
 
@@ -158,9 +150,11 @@ smooth family of linear maps `ϕ x : V (f x) → U x`, for a bundle `V` over `Y`
 `supp T ∩ f⁻¹(supp s)`.
 
 For `U = B₁*` and `V = B₂*` the duals of vector bundles over `X` and `Y`, `T` is a distribution
-density with values in `B₁` and `f_*^ϕ T` is one with values in `B₂`. The family `ϕ` is then the
-transpose of a bundle morphism `B₁ → f*B₂` (`Bundle.Pullback.transpose`), which is applied to `T`
-before pushing forward (`TauCeti.BundleTest.Pullback.mapPushforward_eq_pushforward`). -/
+density with values in `B₁` and `f_*^ϕ T` is one with values in `B₂`. Given a smooth bundle morphism
+`A : B₁ → f*B₂`, take for `ϕ` its transpose `f.bundleTranspose A` (`ContMDiffMap.bundleTranspose`):
+then `f_*^ϕ T` is the pushforward of `T` with `A` applied first. In general `ϕ` need not be a
+transpose. The map `ϕ` is applied before pushing forward
+(`TauCeti.BundleTest.Pullback.mapPushforward_eq_pushforward`). -/
 def mapPushforward (hT : IsProperOnSupport ⇑T f) : BundleTest J F V →L_c[ℝ] W :=
   (isCutoffPullback_cutoffCompMapCLM ϕ hϕ).pushforward T hT
 
@@ -323,7 +317,7 @@ theorem mapPushforward_id {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ 
 variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [LocallyCompactSpace E'']
   [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z] [ChartedSpace H'' Z]
   [IsManifold K ∞ Z]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
   {V' : Z → Type*} [∀ z, AddCommGroup (V' z)] [∀ z, Module ℝ (V' z)] [∀ z, TopologicalSpace (V' z)]
   [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V'] [VectorBundle ℝ F' V']
   [ContMDiffVectorBundle ∞ F' V' K]
@@ -333,7 +327,9 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Loc
 be smooth maps and let `ϕ x : V (f x) → U x` and `ψ y : V' (g y) → V y` be smooth families of linear
 maps. If `f` and `g ∘ f` are proper on the support of `T`, pushing `T` forward through `ϕ` along `f`
 and then through `ψ` along `g` is pushing it forward along `g ∘ f` through the family
-`θ x = ϕ x ∘ ψ (f x)`. -/
+`θ x = ϕ x ∘ ψ (f x)`. The cutoff argument is
+`TauCeti.BundleTest.IsCutoffPullback.pushforward_pushforward`, as for the pushforward
+`TauCeti.BundleTest.Pullback.pushforward_pushforward` of functionals on the tests of `f*V`. -/
 theorem mapPushforward_mapPushforward {g : C^∞⟮J, Y; K, Z⟯}
     {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x}
     (hϕ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
@@ -350,32 +346,15 @@ theorem mapPushforward_mapPushforward {g : C^∞⟮J, Y; K, Z⟯}
     (hgT : IsProperOnSupport ⇑(mapPushforward ϕ hϕ T hT) g :=
       isProperOnSupport_mapPushforward ϕ hϕ hT hgfT) :
     mapPushforward ψ hψ (mapPushforward ϕ hϕ T hT) hgT =
-      mapPushforward θ (Bundle.Pullback.contMDiff_hom_comp_comp hψ hϕ hθ) T hgfT := by
-  ext s
-  -- The part `L` of the support of `T` over `supp s` is compact, and so is its image in `Y`.
-  set L := dsupport ⇑T ∩ (g.comp f) ⁻¹' closure {z | s z ≠ 0}
-  have hL : IsCompact L := hgfT.isCompact s.isCompact_tsupport
-  obtain ⟨χ, hχc, hχ⟩ := hL.exists_contMDiffMap_one_nhds_hasCompactSupport I
-  obtain ⟨χ', hχc', hχ'⟩ :=
-    (hL.image f.contMDiff.continuous).exists_contMDiffMap_one_nhds_hasCompactSupport J
-  -- `f (supp T) ∩ g⁻¹(supp s)` is the image of `L`.
-  have hfL : f '' dsupport ⇑T ∩ g ⁻¹' closure {z | s z ≠ 0} = f '' L := by
-    rw [← image_inter_preimage, preimage_preimage]
-    simp_rw [L, ← ContMDiffMap.comp_apply g f]
-  -- Pull `s` back to `Y` with the cutoff `χ'`, which is one near the image of `L`, and to `X` with
-  -- the cutoff `χ`, which is one near `L`.
-  rw [mapPushforward_apply_of_eventuallyEq ψ hψ hgT s fun _ hy ↦
-      cutoffCompMapCLM_eventuallyEq ψ hψ hχc' s (by rwa [hfL])
-        (dsupport_mapPushforward_subset ϕ hϕ hT hy),
-    mapPushforward_apply_eq_cutoffCompMapCLM θ _ hgfT s hχc hχ]
-  refine mapPushforward_apply_of_eventuallyEq ϕ hϕ hT _ fun x hx ↦ ?_
-  filter_upwards [cutoffCompMapCLM_eventuallyEq θ
-      (Bundle.Pullback.contMDiff_hom_comp_comp hψ hϕ hθ) hχc s hχ hx,
-    (f.contMDiff.continuous.tendsto x).eventually (cutoffCompMapCLM_eventuallyEq ψ hψ hχc' s
-      (S := f '' dsupport ⇑T) (by rwa [hfL]) ⟨x, hx, rfl⟩)] with z h h'
-  -- Both sides are `ϕ z (ψ (f z) (s (g (f z))))`. The equations live in fibres over
-  -- `(g.comp f) z` and `g (f z)`, equal only by definition, so they are composed as terms.
-  exact h.trans ((hθ z (s (g (f z)))).trans (congrArg (ϕ z) h').symm)
+      mapPushforward θ (hϕ.clm_bundle_comp_pullback hψ hθ) T hgfT :=
+  (isCutoffPullback_cutoffCompMapCLM ϕ hϕ).pushforward_pushforward f.contMDiff.continuous
+    (isCutoffPullback_cutoffCompMapCLM ψ hψ)
+    (isCutoffPullback_cutoffCompMapCLM θ (hϕ.clm_bundle_comp_pullback hψ hθ))
+    (fun χ hχ χ' hχ' s x h h' ↦ by
+      rw [cutoffCompMapCLM_apply, cutoffCompMapCLM_apply, cutoffCompMapCLM_apply, h, h', one_smul,
+        one_smul, one_smul]
+      -- The fibres over `(g.comp f) x` and `g (f x)` are equal only by definition.
+      exact (hθ x (s (g (f x)))).symm) hT hgfT hgT
 
 end Functoriality
 
@@ -384,11 +363,11 @@ end Functoriality
 section Transpose
 
 variable [T2Space X] {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
-  [FiniteDimensional ℝ F₁] {B₁ : X → Type*} [∀ x, AddCommGroup (B₁ x)] [∀ x, Module ℝ (B₁ x)]
+  {B₁ : X → Type*} [∀ x, AddCommGroup (B₁ x)] [∀ x, Module ℝ (B₁ x)]
   [∀ x, TopologicalSpace (B₁ x)] [TopologicalSpace (TotalSpace F₁ B₁)]
   [FiberBundle F₁ B₁] [VectorBundle ℝ F₁ B₁] [ContMDiffVectorBundle ∞ F₁ B₁ I]
   [∀ x, ContinuousSMul ℝ (B₁ x)]
-  [FiniteDimensional ℝ F] [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
+  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
 
 /-- **Pushing a vector-valued point mass forward through a bundle morphism.** For a smooth bundle
 morphism `A : B₁ → f*V` and a vector `e` of `B₁` at `x`, the point mass `δ_x e : τ ↦ τ x e` on the
@@ -405,8 +384,8 @@ theorem mapPushforward_transpose_delta
     (h : IsProperOnSupport ⇑(delta (I := I) (F := F₁ →L[ℝ] ℝ)
       (V := fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x) x
         (ContinuousLinearMap.applyₗ (Trivial X ℝ x) (.id ℝ) e)) f) :
-    mapPushforward (V := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) (Bundle.Pullback.transpose f A)
-        (Bundle.Pullback.contMDiff_transpose f hA)
+    mapPushforward (V := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) (f.bundleTranspose A)
+        (f.contMDiff_bundleTranspose hA)
         (delta (I := I) (F := F₁ →L[ℝ] ℝ) (V := fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x) x
           (ContinuousLinearMap.applyₗ (Trivial X ℝ x) (.id ℝ) e)) h =
       delta (I := J) (F := F →L[ℝ] ℝ) (V := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) (f x)
@@ -415,7 +394,7 @@ theorem mapPushforward_transpose_delta
   -- pullback of `V*` is `(V (f x))*`, and those of the trivial bundles are `ℝ`, only by definition,
   -- so `rw` with `ContinuousLinearMap.comp_apply` does not apply.
   (mapPushforward_delta _ _ x _ h).trans (congrArg _ (ContinuousLinearMap.ext fun τ ↦
-    Bundle.Pullback.transpose_apply f A x τ e))
+    f.bundleTranspose_apply A x τ e))
 
 end Transpose
 

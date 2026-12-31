@@ -181,9 +181,11 @@ the support of `T`. -/
 theorem dsupport_precompCompactConvergenceCLM_mapCLM_subset {U : Type*} [AddCommGroup U]
     [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U]
     (T : BundleTest I G W →L_c[ℝ] U) :
-    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T :=
-  dsupport_comp_subset_dsupport ⇑T fun s ↦ closure_mono fun x hx h ↦ hx <| by
-    rw [ContinuousLinearMap.coe_coe, mapCLM_apply, h, map_zero]
+    dsupport ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) ⊆ dsupport ⇑T := by
+  have h : ⇑((mapCLM ϕ hϕ).precompCompactConvergenceCLM U T) = ⇑T ∘ ⇑(mapCLM ϕ hϕ) :=
+    funext fun s ↦ ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ T s
+  rw [h]
+  exact dsupport_comp_subset_dsupport ⇑T (closure_mapCLM_ne_zero_subset ϕ hϕ)
 
 end Map
 
@@ -235,9 +237,7 @@ omit [I.Boundaryless] [T2Space M] [LindelofSpace M] in
 theorem closure_smulSectionCLM_ne_zero_subset (s : Cₛ^∞⟮I; F, V⟯)
     (φ : BundleTest I ℝ (Trivial M ℝ)) :
     closure {x | smulSectionCLM s φ x ≠ 0} ⊆ closure {x | φ x ≠ 0} :=
-  closure_mono fun x hx ↦ by
-    rw [mem_ofPred_eq, smulSectionCLM_apply] at hx
-    exact left_ne_zero_of_smul hx
+  closure_mapCLM_ne_zero_subset _ _ φ
 
 variable {U : Type*} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
   [ContinuousConstSMul ℝ U]

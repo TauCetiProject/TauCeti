@@ -69,7 +69,9 @@ They are proved once for every family of cutoff pullbacks along `f` with these t
 (`TauCeti.BundleTest.IsCutoffPullback`), between tests of arbitrary bundles, and specialized here
 to `TauCeti.BundleTest.cutoffCompCLM` (`TauCeti.BundleTest.isCutoffPullback_cutoffCompCLM`) and in
 `TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward` to the cutoff
-pullbacks of tests into pullback bundles.
+pullbacks of tests into pullback bundles. Functoriality is also proved at this level, for families
+along `f`, `g` and `g ∘ f` whose values are compatible where the cutoffs are one
+(`TauCeti.BundleTest.IsCutoffPullback.pushforward_pushforward`).
 
 ## Main declarations
 
@@ -86,6 +88,10 @@ pullbacks of tests into pullback bundles.
 * `TauCeti.BundleTest.IsCutoffPullback`: families of cutoff pullbacks along `f`, with their
   pushforward `TauCeti.BundleTest.IsCutoffPullback.pushforward` and its values
   `TauCeti.BundleTest.IsCutoffPullback.pushforward_apply_of_eventuallyEq`.
+* `TauCeti.BundleTest.IsCutoffPullback.clm_comp`,
+  `TauCeti.BundleTest.IsCutoffPullback.pushforward_clm_comp`: a map of tests which does not enlarge
+  supports, applied after the cutoff pullbacks, is applied to the functional before pushing forward.
+* `TauCeti.BundleTest.IsCutoffPullback.pushforward_pushforward`: functoriality.
 * `TauCeti.BundleTest.pushforward`: the pushforward `f_* T`, with its values
   `TauCeti.BundleTest.pushforward_apply_of_eventuallyEq` on tests supplied by
   `TauCeti.BundleTest.IsProperOnSupport.exists_forall_eventually_eq`, and
@@ -538,6 +544,95 @@ theorem pushforward_smul {R : Type*} [Monoid R] [DistribMulAction R W] [SMulComm
   rw [_root_.smul_apply, hP.pushforward_apply_eq hT s hc h1,
     hP.pushforward_apply_eq hcT s hc (h1.filter_mono <| nhdsSet_mono <|
       inter_subset_inter_left _ hcT'), _root_.smul_apply]
+
+omit [FiniteDimensional ℝ E] [T2Space X] [IsTopologicalAddGroup W] [ContinuousSMul ℝ W]
+  [LocallyConvexSpace ℝ W] in
+/-- **Applying a map of tests after cutoff pullbacks.** If `A` is a continuous linear map from the
+tests of `V'` to the tests of `V''` which does not enlarge supports, such as a smooth bundle map,
+then the maps `A ∘ P χ` form a family of cutoff pullbacks along `f`. -/
+theorem clm_comp {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+    {V'' : X → Type*} [∀ x, AddCommGroup (V'' x)] [∀ x, Module ℝ (V'' x)]
+    [∀ x, TopologicalSpace (V'' x)] [TopologicalSpace (TotalSpace F'' V'')]
+    [FiberBundle F'' V''] [VectorBundle ℝ F'' V''] [ContMDiffVectorBundle ∞ F'' V'' I]
+    (A : BundleTest I F' V' →L[ℝ] BundleTest I F'' V'')
+    (hA : ∀ t, closure {x | A t x ≠ 0} ⊆ closure {x | t x ≠ 0}) :
+    IsCutoffPullback f fun χ hχ ↦ A.comp (P χ hχ) where
+  closure_ne_zero_subset χ hχ s := (hA _).trans (hP.closure_ne_zero_subset χ hχ s)
+  closure_sub_ne_zero_subset hχ hχ' s := by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub]
+    exact (hA _).trans (hP.closure_sub_ne_zero_subset hχ hχ' s)
+
+/-- **The map of tests is applied first.** The pushforward of `T` through the family `A ∘ P χ` is
+the pushforward of `T ∘ A` through `P`. -/
+theorem pushforward_clm_comp {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+    {V'' : X → Type*} [∀ x, AddCommGroup (V'' x)] [∀ x, Module ℝ (V'' x)]
+    [∀ x, TopologicalSpace (V'' x)] [TopologicalSpace (TotalSpace F'' V'')]
+    [FiberBundle F'' V''] [VectorBundle ℝ F'' V''] [ContMDiffVectorBundle ∞ F'' V'' I]
+    (A : BundleTest I F' V' →L[ℝ] BundleTest I F'' V'')
+    (hA : ∀ t, closure {x | A t x ≠ 0} ⊆ closure {x | t x ≠ 0})
+    {T : BundleTest I F'' V'' →L_c[ℝ] W} (hT : IsProperOnSupport ⇑T f)
+    (hAT : IsProperOnSupport ⇑(A.precompCompactConvergenceCLM W T) f) :
+    (hP.clm_comp A hA).pushforward T hT =
+      hP.pushforward (A.precompCompactConvergenceCLM W T) hAT := by
+  ext s
+  -- One cutoff serves `T` and `T ∘ A`.
+  obtain ⟨χ, hχc, hχ⟩ := ((hT.isCompact s.isCompact_tsupport).union
+    (hAT.isCompact s.isCompact_tsupport)).exists_contMDiffMap_one_nhds_hasCompactSupport I
+  rw [(hP.clm_comp A hA).pushforward_apply_eq hT s hχc
+      (hχ.filter_mono (nhdsSet_mono subset_union_left)),
+    hP.pushforward_apply_eq hAT s hχc (hχ.filter_mono (nhdsSet_mono subset_union_right)),
+    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, ContinuousLinearMap.comp_apply]
+
+/-- **Functoriality of the pushforward.** Let `P`, `Q` and `R` be families of cutoff pullbacks along
+`f : X → Y`, along `g : Y → Z` and along `g ∘ f`, such that `P χ (Q χ' s)` and `R χ s` have the same
+value at every point `x` with `χ x = 1` and `χ' (f x) = 1`. If `f` and `g ∘ f` are proper on the
+support of `T`, pushing `T` forward through `P` and then through `Q` is pushing it forward through
+`R`. -/
+theorem pushforward_pushforward [T2Space Y] [FiniteDimensional ℝ E'] (hf : Continuous f)
+    {E'' H'' Z : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
+    {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace Z] [ChartedSpace H'' Z] [IsManifold K ∞ Z]
+    {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F''] {g : Y → Z}
+    {V'' : Z → Type*} [∀ z, AddCommGroup (V'' z)] [∀ z, Module ℝ (V'' z)]
+    [∀ z, TopologicalSpace (V'' z)] [TopologicalSpace (TotalSpace F'' V'')]
+    [FiberBundle F'' V''] [VectorBundle ℝ F'' V''] [ContMDiffVectorBundle ∞ F'' V'' K]
+    {Q : ∀ χ : C^∞⟮J, Y; ℝ⟯, HasCompactSupport χ → BundleTest K F'' V'' →L[ℝ] BundleTest J F V}
+    (hQ : IsCutoffPullback g Q)
+    {R : ∀ χ : C^∞⟮I, X; ℝ⟯, HasCompactSupport χ → BundleTest K F'' V'' →L[ℝ] BundleTest I F' V'}
+    (hR : IsCutoffPullback (g ∘ f) R)
+    (hPQR : ∀ (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (χ' : C^∞⟮J, Y; ℝ⟯)
+      (hχ' : HasCompactSupport χ') (s : BundleTest K F'' V'') (x : X),
+        χ x = 1 → χ' (f x) = 1 → P χ hχ (Q χ' hχ' s) x = R χ hχ s x)
+    (hT : IsProperOnSupport ⇑T f) (hgfT : IsProperOnSupport ⇑T (g ∘ f))
+    (hgT : IsProperOnSupport ⇑(hP.pushforward T hT) g :=
+      hP.isProperOnSupport_pushforward hf hT hgfT) :
+    hQ.pushforward (hP.pushforward T hT) hgT = hR.pushforward T hgfT := by
+  ext s
+  -- `χ` is one near `supp T ∩ (g ∘ f)⁻¹(supp s)`, and `χ'` near `f (supp T) ∩ g⁻¹(supp s)`.
+  obtain ⟨χ, hχc, hχ⟩ := hgfT.exists_eventually_eq_one s.isCompact_tsupport
+  obtain ⟨χ', hχc', hχ'⟩ := (hf.continuousOn.isCompact_image_inter_preimage_of_comp
+    (fun _ ↦ hgfT.isCompact) s.isCompact_tsupport).exists_contMDiffMap_one_nhds_hasCompactSupport J
+  have hQs := hQ.closure_ne_zero_subset χ' hχc' s
+  -- `Q χ' s` is supported over `supp s`, so the cutoff `χ` also serves its pullback along `f`.
+  have hsub : dsupport ⇑T ∩ f ⁻¹' closure {y | Q χ' hχc' s y ≠ 0} ⊆
+      dsupport ⇑T ∩ (g ∘ f) ⁻¹' closure {z | s z ≠ 0} := fun x hx ↦ ⟨hx.1, (hQs hx.2).2⟩
+  rw [hQ.pushforward_apply_eq hgT s hχc' (hχ'.filter_mono (nhdsSet_mono
+      (inter_subset_inter_left _ (hP.dsupport_pushforward_subset hf hT)))),
+    hP.pushforward_apply_eq hT _ hχc (hχ.filter_mono (nhdsSet_mono hsub)),
+    hR.pushforward_apply_eq hgfT s hχc hχ]
+  refine map_eq_map_of_eventuallyEq T (eventually_nhdsSet_iff_forall.2 fun x hx ↦ ?_)
+  by_cases hxs : g (f x) ∈ closure {z | s z ≠ 0}
+  · filter_upwards [hχ.filter_mono (nhds_le_nhdsSet (mem_inter hx (mem_preimage.2 hxs))),
+      (hf.tendsto x).eventually (hχ'.filter_mono (nhds_le_nhdsSet
+        (mem_inter (mem_image_of_mem f hx) (mem_preimage.2 hxs))))]
+      with z hz hz' using hPQR χ hχc χ' hχc' s z hz hz'
+  · -- Off the preimage of `supp s` both sides vanish near `x`.
+    have hP0 : x ∉ closure {z | P χ hχc (Q χ' hχc' s) z ≠ 0} := fun h ↦
+      hxs (hQs (hP.closure_ne_zero_subset χ hχc _ h).2).2
+    have hR0 : x ∉ closure {z | R χ hχc s z ≠ 0} := fun h ↦
+      hxs (hR.closure_ne_zero_subset χ hχc s h).2
+    filter_upwards [isClosed_closure.compl_mem_nhds hP0,
+      isClosed_closure.compl_mem_nhds hR0] with z hz hz'
+    rw [not_not.1 fun h ↦ hz (subset_closure h), not_not.1 fun h ↦ hz' (subset_closure h)]
 
 end IsCutoffPullback
 
@@ -1181,29 +1276,10 @@ theorem pushforward_pushforward [T2Space Y] {E'' H'' Z : Type*} [NormedAddCommGr
     [TopologicalSpace Z] [ChartedSpace H'' Z] [IsManifold K ∞ Z] {g : C^∞⟮J, Y; K, Z⟯}
     (hT : IsProperOnSupport ⇑T f) (hgfT : IsProperOnSupport ⇑T (g.comp f))
     (hgT : IsProperOnSupport ⇑(pushforward T f hT) g := hT.pushforward hgfT) :
-    pushforward (pushforward T f hT) g hgT = pushforward T (g.comp f) hgfT := by
-  ext s
-  -- The part `L` of the support of `T` over `supp s` is compact, and so is its image in `Y`.
-  set L := dsupport ⇑T ∩ (g.comp f) ⁻¹' closure {z | s z ≠ 0}
-  have hL : IsCompact L := hgfT _ s.isCompact_tsupport
-  obtain ⟨χ, hχc, hχ⟩ := hL.exists_contMDiffMap_one_nhds_hasCompactSupport I
-  obtain ⟨χ', hχc', hχ'⟩ :=
-    (hL.image f.contMDiff.continuous).exists_contMDiffMap_one_nhds_hasCompactSupport J
-  -- `f (supp T) ∩ g⁻¹(supp s)` is the image of `L`.
-  have hfL : f '' dsupport ⇑T ∩ g ⁻¹' closure {z | s z ≠ 0} = f '' L := by
-    rw [← image_inter_preimage, preimage_preimage]
-    simp_rw [L, ← ContMDiffMap.comp_apply g f]
-  -- Pull `s` back to `Y` with the cutoff `χ'`, which is one near the image of `L`.
-  have h₁ : pushforward (pushforward T f hT) g hgT s =
-      pushforward T f hT (cutoffCompCLM χ' hχc' g s) :=
-    pushforward_apply_of_eventuallyEq hgT s fun _ hy ↦ cutoffCompCLM_eventuallyEq hχc' g s
-      (by rwa [hfL]) (dsupport_pushforward_subset hT hy)
-  rw [h₁, pushforward_apply_eq_cutoffCompCLM hgfT s hχc hχ]
-  refine pushforward_apply_of_eventuallyEq hT _ fun x hx ↦ ?_
-  filter_upwards [cutoffCompCLM_eventuallyEq hχc (g.comp f) s hχ hx,
-    (f.contMDiff.continuous.tendsto x).eventually (cutoffCompCLM_eventuallyEq hχc' g s
-      (S := f '' dsupport ⇑T) (by rwa [hfL]) ⟨x, hx, rfl⟩)] with z h h'
-  rw [h, h', ContMDiffMap.comp_apply]
+    pushforward (pushforward T f hT) g hgT = pushforward T (g.comp f) hgfT :=
+  (isCutoffPullback_cutoffCompCLM f).pushforward_pushforward f.contMDiff.continuous
+    (isCutoffPullback_cutoffCompCLM g) (isCutoffPullback_cutoffCompCLM (g.comp f))
+    (fun χ hχ χ' hχ' s x h h' ↦ by simp [h, h']) hT hgfT hgT
 
 /-! ### Point masses -/
 

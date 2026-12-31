@@ -369,6 +369,12 @@ theorem support_mapCLM (hinj : ∀ x, Function.Injective (ϕ x)) (s : BundleTest
     {x | mapCLM ϕ hϕ s x ≠ 0} = {x | s x ≠ 0} :=
   Set.ext fun x ↦ by simp only [Set.mem_ofPred_eq, mapCLM_apply, map_ne_zero_iff _ (hinj x)]
 
+/-- A smooth bundle map does not enlarge supports: `mapCLM ϕ hϕ s` is supported in the support
+of `s`. -/
+theorem closure_mapCLM_ne_zero_subset (s : BundleTest I F V) :
+    closure {x | mapCLM ϕ hϕ s x ≠ 0} ⊆ closure {x | s x ≠ 0} :=
+  closure_mono fun x hx h ↦ hx <| by rw [mapCLM_apply, h, map_zero]
+
 end Map
 
 /-! ### Constant multiples of tests -/

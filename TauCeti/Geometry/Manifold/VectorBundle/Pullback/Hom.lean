@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Pullback.Hom
 
 /-!
@@ -34,12 +35,13 @@ iterated pullback `f*(g*W)` are those of the pullback `(g ∘ f)*W` along the co
 (`Bundle.Pullback.compEquiv`). Both identifications are smooth sections of the corresponding Hom
 bundles (`Bundle.Pullback.contMDiff_idEquiv`, `Bundle.Pullback.contMDiff_compEquiv`), so they act
 on distributional sections: this is how the pullback of distributional sections is compared along
-the identity and along composites. Smooth bundle maps `g*W → V` and `f*V → U` compose to a smooth
-bundle map `(g ∘ f)*W → U` (`Bundle.Pullback.contMDiff_hom_comp_comp`).
+the identity and along composites. For `C^n` maps `f` and `g`, `C^n`
+bundle maps `g*W → V` and `f*V → U` compose to a `C^n` bundle map `(g ∘ f)*W → U`
+(`ContMDiff.clm_bundle_comp_pullback`).
 
-A smooth bundle morphism `A : B₁ → f*V` from a bundle `B₁` over the source of `f` has a transpose,
-the smooth bundle map `τ ↦ τ ∘ A x` from the pullback `f*(V*)` of the dual bundle to `B₁*`
-(`Bundle.Pullback.transpose`, `Bundle.Pullback.contMDiff_transpose`).
+A `C^n` bundle morphism `A : B₁ → f*V` from a bundle `B₁` over the source of `f` has a transpose,
+the `C^n` bundle map `τ ↦ τ ∘ A x` from the pullback `f*(V*)` of the dual bundle to `B₁*`
+(`ContMDiffMap.bundleTranspose`, `ContMDiffMap.contMDiff_bundleTranspose`).
 
 Let `θ : N → N'` and `ψ : M → N` be `C^n` maps, and let `W` and `V` be vector bundles over `N` and
 `N'`. A bundle map `Φ : W → θ*V` over `N` acts on sections over `M`: it carries a section `σ` of
@@ -387,103 +389,152 @@ theorem contMDiff_compEquiv [FiniteDimensional ℝ E] [T2Space X]
   exact (contMDiff_iff (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff).2
     ⟨contMDiff_id, h₂⟩
 
-omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V J] in
-/-- **Composing bundle maps along two maps.** Let `ψ y : W (g y) → V y` and `ϕ x : V (f x) → U x` be
-smooth families of linear maps, sections of the Hom bundles from `g*W` to `V` and from `f*V` to `U`.
-Then the composites `θ x = ϕ x ∘ ψ (f x)` form a smooth section of the Hom bundle from the pullback
-`(g ∘ f)*W` along the composite to `U`. -/
-theorem contMDiff_hom_comp_comp [FiniteDimensional ℝ E] [T2Space X]
-    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
-    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-    {W : Z → Type*} [TopologicalSpace (TotalSpace F' W)]
-    [∀ z, AddCommGroup (W z)] [∀ z, Module ℝ (W z)] [∀ z, TopologicalSpace (W z)]
-    [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W K]
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {U : X → Type*} [TopologicalSpace (TotalSpace G U)]
-    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
-    [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul ℝ (U x)]
-    [FiberBundle G U] [VectorBundle ℝ G U] [ContMDiffVectorBundle ∞ G U I]
-    {g : C^∞⟮J, Y; K, Z⟯} {f : C^∞⟮I, X; J, Y⟯}
-    {ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ W) y →L[ℝ] V y}
-    (hψ : ContMDiff J (J.prod 𝓘(ℝ, F' →L[ℝ] F)) ∞
-      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] F)
-        (E := fun y ↦ ((ContinuousMap.ofClass g) *ᵖ W) y →L[ℝ] V y) y (ψ y)))
-    {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x}
-    (hϕ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G)
-        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[ℝ] U x) x (ϕ x)))
-    {θ : ∀ x, ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) x →L[ℝ] U x}
-    (hθ : ∀ x (w : W (g (f x))), θ x w = ϕ x (ψ (f x) w)) :
-    ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G)) ∞
-      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G)
-        (E := fun x ↦ ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) x →L[ℝ] U x) x (θ x)) := by
-  refine (TauCeti.Manifold.contMDiff_hom_iff
-    (V := (ContinuousMap.ofClass (g.comp f)) *ᵖ W) (W := U) _).2 fun σ hσ ↦ ?_
-  -- Read in `g*W` along `f`, the section `σ` of `(g ∘ f)*W` is the smooth map `x ↦ (f x, σ x)`.
-  have h₁ := ((contMDiff_iff (ContinuousMap.ofClass (g.comp f)) (g.comp f).contMDiff).1 hσ).2
-  have h₂ := (contMDiff_iff (F := F') (E := W) (ContinuousMap.ofClass g) g.contMDiff
-    (q := fun x ↦ TotalSpace.mk' F' (E := (ContinuousMap.ofClass g) *ᵖ W) (f x) (σ x))).2
-      ⟨f.contMDiff, h₁⟩
-  have h₃ := (contMDiff_iff (F := F) (E := V) (ContinuousMap.ofClass f) f.contMDiff
-    (q := fun x ↦ TotalSpace.mk' F (E := (ContinuousMap.ofClass f) *ᵖ V) x (ψ (f x) (σ x)))).2
-      ⟨contMDiff_id, (hψ.comp f.contMDiff).clm_bundle_apply h₂⟩
-  exact (hϕ.clm_bundle_apply h₃).congr fun x ↦ congrArg (TotalSpace.mk' G x) (hθ x (σ x))
-
-/-! ### The transpose of a bundle morphism into a pullback bundle -/
-
-section Transpose
-
-variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
-  {B₁ : X → Type*} [∀ x, AddCommGroup (B₁ x)] [∀ x, Module ℝ (B₁ x)]
-  [∀ x, TopologicalSpace (B₁ x)]
-
-omit [IsManifold I ∞ X] in
-/-- The **transpose of a bundle morphism** `A : B₁ → f*V`, a family of continuous linear maps
-`A x : B₁ x → V (f x)`: the maps `τ ↦ τ ∘ A x` from the fibres `(V (f x))*` of the pullback of the
-dual bundle `V*` to the fibres `(B₁ x)*` of the dual bundle `B₁*`. -/
-def transpose (f : C^∞⟮I, X; J, Y⟯) (A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x)
-    (x : X) : ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[ℝ] Trivial Y ℝ y)) x →L[ℝ]
-      (B₁ x →L[ℝ] Trivial X ℝ x) :=
-  -- The fibre of the pullback of `V*` at `x` is `(V (f x))*`.
-  ContinuousLinearMap.precomp ℝ (A x)
-
--- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle in the type of the
--- left-hand side, so tagging this theorem is a `simpNF` violation.
-omit [IsManifold I ∞ X] in
-/-- The transpose of `A x` sends a covector `τ` of `V` at `f x` to `v ↦ τ (A x v)`. -/
-theorem transpose_apply (f : C^∞⟮I, X; J, Y⟯)
-    (A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x) (x : X)
-    (τ : V (f x) →L[ℝ] Trivial Y ℝ (f x)) (v : B₁ x) : transpose f A x τ v = τ (A x v) :=
-  (rfl)
-
-variable [TopologicalSpace (TotalSpace F₁ B₁)] [FiberBundle F₁ B₁] [VectorBundle ℝ F₁ B₁]
-  [ContMDiffVectorBundle ∞ F₁ B₁ I]
-
-/-- **The transpose of a smooth bundle morphism is smooth**: if `A : B₁ → f*V` is a smooth section
-of the Hom bundle, then so is its transpose, from the pullback of `V*` to `B₁*`. -/
-theorem contMDiff_transpose [FiniteDimensional ℝ E] [T2Space X] [FiniteDimensional ℝ F₁]
-    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
-    (f : C^∞⟮I, X; J, Y⟯) {A : ∀ x, B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x}
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, F₁ →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F₁ →L[ℝ] F)
-        (E := fun x ↦ B₁ x →L[ℝ] ((ContinuousMap.ofClass f) *ᵖ V) x) x (A x))) :
-    ContMDiff I (I.prod 𝓘(ℝ, (F →L[ℝ] ℝ) →L[ℝ] (F₁ →L[ℝ] ℝ))) ∞
-      (fun x ↦ TotalSpace.mk' ((F →L[ℝ] ℝ) →L[ℝ] (F₁ →L[ℝ] ℝ))
-        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[ℝ] Trivial Y ℝ y)) x →L[ℝ]
-          (B₁ x →L[ℝ] Trivial X ℝ x)) x (transpose f A x)) := by
-  refine (TauCeti.Manifold.contMDiff_hom_iff
-    (V := (ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[ℝ] Trivial Y ℝ y))
-    (W := fun x ↦ B₁ x →L[ℝ] Trivial X ℝ x) _).2 fun τ hτ ↦ ?_
-  refine (TauCeti.Manifold.contMDiff_hom_iff (V := B₁) (W := Trivial X ℝ) _).2 fun σ hσ ↦
-    Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
-  -- Read along `f`, the sections `τ` of `f*V*` and `x ↦ A x (σ x)` of `f*V` are smooth.
-  have h₁ := ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1 hτ).2
-  have h₂ := ((contMDiff_iff (ContinuousMap.ofClass f) f.contMDiff).1
-    (hA.clm_bundle_apply hσ)).2
-  exact (Bundle.Trivial.contMDiff_mk_iff.1 (h₁.clm_bundle_apply h₂)).2
-
-end Transpose
-
 end Dual
 
 end Bundle.Pullback
+
+section AlongMap
+
+variable {𝕜 EM HM M EN HN N F : Type*} [NontriviallyNormedField 𝕜] {n : WithTop ℕ∞}
+  [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [TopologicalSpace HM] {I : ModelWithCorners 𝕜 EM HM}
+  [TopologicalSpace M] [ChartedSpace HM M]
+  [NormedAddCommGroup EN] [NormedSpace 𝕜 EN] [TopologicalSpace HN] {J : ModelWithCorners 𝕜 EN HN}
+  [TopologicalSpace N] [ChartedSpace HN N]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : N → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ y, AddCommGroup (V y)] [∀ y, Module 𝕜 (V y)] [∀ y, TopologicalSpace (V y)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V]
+
+/-- **Composing bundle maps along two maps.** Let `ϕ x : V (f x) → U x` and `ψ y : W (g y) → V y` be
+`C^n` families of linear maps, sections of the Hom bundles from `f*V` to `U` and from `g*W` to `V`.
+Then the composites `θ x = ϕ x ∘ ψ (f x)` form a `C^n` section of the Hom bundle from the pullback
+`(g ∘ f)*W` along the composite to `U`. The bundles need not have finite rank. -/
+theorem ContMDiff.clm_bundle_comp_pullback
+    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul 𝕜 (V y)]
+    {EN' HN' N' F' G : Type*} [NormedAddCommGroup EN'] [NormedSpace 𝕜 EN'] [TopologicalSpace HN']
+    {K : ModelWithCorners 𝕜 EN' HN'} [TopologicalSpace N'] [ChartedSpace HN' N']
+    [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {W : N' → Type*} [TopologicalSpace (TotalSpace F' W)]
+    [∀ z, AddCommGroup (W z)] [∀ z, Module 𝕜 (W z)] [∀ z, TopologicalSpace (W z)]
+    [FiberBundle F' W] [VectorBundle 𝕜 F' W]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {U : M → Type*} [TopologicalSpace (TotalSpace G U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module 𝕜 (U x)] [∀ x, TopologicalSpace (U x)]
+    [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul 𝕜 (U x)]
+    [FiberBundle G U] [VectorBundle 𝕜 G U]
+    {g : C^n⟮J, N; K, N'⟯} {f : C^n⟮I, M; J, N⟯}
+    {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →L[𝕜] U x}
+    (hϕ : ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] G)) n
+      (fun x ↦ TotalSpace.mk' (F →L[𝕜] G)
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ V) x →L[𝕜] U x) x (ϕ x)))
+    {ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ W) y →L[𝕜] V y}
+    (hψ : ContMDiff J (J.prod 𝓘(𝕜, F' →L[𝕜] F)) n
+      (fun y ↦ TotalSpace.mk' (F' →L[𝕜] F)
+        (E := fun y ↦ ((ContinuousMap.ofClass g) *ᵖ W) y →L[𝕜] V y) y (ψ y)))
+    {θ : ∀ x, ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) x →L[𝕜] U x}
+    (hθ : ∀ x (w : W (g (f x))), θ x w = ϕ x (ψ (f x) w)) :
+    ContMDiff I (I.prod 𝓘(𝕜, F' →L[𝕜] G)) n
+      (fun x ↦ TotalSpace.mk' (F' →L[𝕜] G)
+        (E := fun x ↦ ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) x →L[𝕜] U x) x (θ x)) := by
+  intro x₀
+  have hϕ' := ((contMDiffAt_hom_bundle _).1 (hϕ x₀)).2
+  have hψ' := ((contMDiffAt_hom_bundle _).1 (hψ (f x₀))).2.comp x₀ (f.contMDiff x₀)
+  refine (contMDiffAt_hom_bundle _).2 ⟨contMDiffAt_id, (hϕ'.clm_comp hψ').congr_of_eventuallyEq ?_⟩
+  -- Near `x₀` the coordinates of `θ` are the composites of those of `ϕ` and of `ψ` along `f`.
+  filter_upwards [f.contMDiff.continuous.continuousAt.preimage_mem_nhds
+    ((trivializationAt F V (f x₀)).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' (f x₀)))] with x hx
+  have h : θ x = (ϕ x).comp (ψ (f x)) := ContinuousLinearMap.ext (hθ x)
+  -- The coordinates of `ψ (f x)` as a map of fibres over `x` are those of `ψ` at `f x`.
+  have h₁ : ContinuousLinearMap.inCoordinates F' ((ContinuousMap.ofClass (g.comp f)) *ᵖ W) F
+      ((ContinuousMap.ofClass f) *ᵖ V) x₀ x x₀ x (ψ (f x)) =
+        ContinuousLinearMap.inCoordinates F' ((ContinuousMap.ofClass g) *ᵖ W) F V
+          (f x₀) (f x) (f x₀) (f x) (ψ (f x)) :=
+    (ContinuousLinearMap.inCoordinates_pullback (ContinuousMap.ofClass (g.comp f))
+      (ContinuousMap.ofClass f) x₀ x x₀ x (ψ (f x))).trans
+      (ContinuousLinearMap.inCoordinates_pullback (ContinuousMap.ofClass g)
+        (ContinuousMap.id N) (f x₀) (f x) (f x₀) (f x) (ψ (f x))).symm
+  rw [h]
+  exact (ContinuousLinearMap.inCoordinates_comp (W := (ContinuousMap.ofClass f) *ᵖ V)
+    (ϕ x) (ψ (f x)) hx).trans (congrArg _ h₁)
+
+namespace ContMDiffMap
+
+variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  {B₁ : M → Type*} [∀ x, AddCommGroup (B₁ x)] [∀ x, Module 𝕜 (B₁ x)]
+  [∀ x, TopologicalSpace (B₁ x)]
+
+/-- The **transpose of a bundle morphism** `A : B₁ → f*V`, a family of continuous linear maps
+`A x : B₁ x → V (f x)`: the maps `τ ↦ τ ∘ A x` from the fibres `(V (f x))*` of the pullback of the
+dual bundle `V*` to the fibres `(B₁ x)*` of the dual bundle `B₁*`. -/
+def bundleTranspose (f : C^n⟮I, M; J, N⟯)
+    (A : ∀ x, B₁ x →L[𝕜] ((ContinuousMap.ofClass f) *ᵖ V) x) (x : M) :
+    ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y)) x →L[𝕜]
+      (B₁ x →L[𝕜] Trivial M 𝕜 x) :=
+  -- The fibre of the pullback of `V*` at `x` is `(V (f x))*`.
+  ContinuousLinearMap.precomp 𝕜 (A x)
+
+-- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle in the type of the
+-- left-hand side, so tagging this theorem is a `simpNF` violation.
+/-- The transpose of `A x` sends a covector `τ` of `V` at `f x` to `v ↦ τ (A x v)`. -/
+theorem bundleTranspose_apply (f : C^n⟮I, M; J, N⟯)
+    (A : ∀ x, B₁ x →L[𝕜] ((ContinuousMap.ofClass f) *ᵖ V) x) (x : M)
+    (τ : V (f x) →L[𝕜] Trivial N 𝕜 (f x)) (v : B₁ x) : f.bundleTranspose A x τ v = τ (A x v) :=
+  (rfl)
+
+variable [TopologicalSpace (TotalSpace F₁ B₁)] [FiberBundle F₁ B₁] [VectorBundle 𝕜 F₁ B₁]
+
+/-- **The transpose of a `C^n` bundle morphism is `C^n`**: if `A : B₁ → f*V` is a `C^n` section of
+the Hom bundle, then so is its transpose, from the pullback of `V*` to `B₁*`. The bundles need not
+have finite rank. -/
+theorem contMDiff_bundleTranspose
+    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul 𝕜 (V y)]
+    (f : C^n⟮I, M; J, N⟯) {A : ∀ x, B₁ x →L[𝕜] ((ContinuousMap.ofClass f) *ᵖ V) x}
+    (hA : ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F)) n
+      (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F)
+        (E := fun x ↦ B₁ x →L[𝕜] ((ContinuousMap.ofClass f) *ᵖ V) x) x (A x))) :
+    ContMDiff I (I.prod 𝓘(𝕜, (F →L[𝕜] 𝕜) →L[𝕜] (F₁ →L[𝕜] 𝕜))) n
+      (fun x ↦ TotalSpace.mk' ((F →L[𝕜] 𝕜) →L[𝕜] (F₁ →L[𝕜] 𝕜))
+        (E := fun x ↦ ((ContinuousMap.ofClass f) *ᵖ (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y)) x →L[𝕜]
+          (B₁ x →L[𝕜] Trivial M 𝕜 x)) x (f.bundleTranspose A x)) := by
+  intro x₀
+  have hA' := ((contMDiffAt_hom_bundle _).1 (hA x₀)).2
+  refine (contMDiffAt_hom_bundle _).2 ⟨contMDiffAt_id, hA'.clm_precomp.congr_of_eventuallyEq ?_⟩
+  -- Near `x₀` the coordinates of the transpose are precomposition with the coordinates of `A`.
+  filter_upwards [f.contMDiff.continuous.continuousAt.preimage_mem_nhds
+      ((trivializationAt F V (f x₀)).open_baseSet.mem_nhds
+        (FiberBundle.mem_baseSet_trivializationAt' (f x₀))),
+    (trivializationAt F₁ B₁ x₀).open_baseSet.mem_nhds
+      (FiberBundle.mem_baseSet_trivializationAt' x₀)] with x hx hx₁
+  ext ℓ v
+  -- The chart of the pullback of `V*` at `x₀` is the pullback of the chart of `V*` at `f x₀`.
+  have hx' : x ∈ (trivializationAt (F →L[𝕜] 𝕜) ((ContinuousMap.ofClass f) *ᵖ
+      (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y)) x₀).baseSet :=
+    show f x ∈ (trivializationAt (F →L[𝕜] 𝕜) (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y) (f x₀)).baseSet by
+      simpa using hx
+  have hs : (trivializationAt (F →L[𝕜] 𝕜) ((ContinuousMap.ofClass f) *ᵖ
+      (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y)) x₀).symm x ℓ =
+        (trivializationAt (F →L[𝕜] 𝕜) (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y) (f x₀)).symm (f x) ℓ :=
+    Trivialization.symm_pullback _ (ContinuousMap.ofClass f) (by simpa using hx) ℓ
+  -- The covector of `V` at `f x` with coordinates `ℓ` reads vectors in the chart of `V`.
+  have hℓ (w : V (f x)) :
+      (trivializationAt (F →L[𝕜] 𝕜) (fun y ↦ V y →L[𝕜] Trivial N 𝕜 y) (f x₀)).symm (f x) ℓ w =
+        ℓ ((trivializationAt F V (f x₀)).continuousLinearMapAt 𝕜 (f x) w) := by
+    simpa [Trivialization.coe_linearMapAt_of_mem _ hx] using
+      TauCeti.hom_trivializationAt_symm_apply (L := Trivial N 𝕜) hx (by simp) ℓ w
+  rw [inCoordinates_apply_eq₂ hx' hx₁ (by simp), hs]
+  -- The coordinates of `A x v'` are read in the chart of `V` at `f x₀`.
+  have hAv : ContinuousLinearMap.inCoordinates F₁ B₁ F ((ContinuousMap.ofClass f) *ᵖ V)
+      x₀ x x₀ x (A x) v = (trivializationAt F V (f x₀)).continuousLinearMapAt 𝕜 (f x)
+        (A x ((trivializationAt F₁ B₁ x₀).symm x v)) := by
+    rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hx₁]
+    exact DFunLike.congr_fun (Trivialization.continuousLinearMapAt_pullback (𝕜 := 𝕜)
+      (trivializationAt F V (f x₀)) (ContinuousMap.ofClass f) x) _
+  refine Eq.trans ?_ (congrArg ℓ hAv).symm
+  rw [f.bundleTranspose_apply]
+  simpa using hℓ (A x ((trivializationAt F₁ B₁ x₀).symm x v))
+
+end ContMDiffMap
+
+end AlongMap
