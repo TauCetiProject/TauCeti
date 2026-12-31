@@ -270,17 +270,6 @@ private theorem map_congrInsertBaseChangeLeft_eq_iterate (z : B ⊗[R] A) :
   | tmul b a => simp [hφ]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- The twisted centralizer with coefficients in `B`, for the automorphism `id ⊗ σ`. -/
-private theorem twistedCentralizerBaseChange_eq_twistedCentralizer_congr (σ : A ≃ₐ[R] A)
-    [HopfAlgebra R H] (b : WithConv (H →ₐ[R] A)) :
-    AlgHom.twistedCentralizerBaseChange (σ : A →ₐ[R] A) B b =
-      AlgHom.twistedCentralizer (_root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ :
-        B ⊗[R] A →ₐ[R] B ⊗[R] A)
-        (mapValue (includeRight : A →ₐ[R] B ⊗[R] A) b) := by
-  rw [AlgHom.twistedCentralizerBaseChange_def]
-  exact congrArg (AlgHom.twistedCentralizer · _) (AlgHom.ext fun x ↦
-    (_root_.Algebra.TensorProduct.congr_apply (.refl : B ≃ₐ[R] B) σ x).symm)
-
 /-- Extension of coefficients to `B` commutes with the evaluation of the norm, so the twisted
 centralizers of the two results agree. -/
 private theorem twistedCentralizer_evalPoints_twistedNorm_includeRight (φ : A' →ₐ[S] A')
@@ -295,12 +284,9 @@ private theorem twistedCentralizer_evalPoints_twistedNorm_includeRight (φ : A' 
         ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b)) := by
   rw [AlgHom.twistedCentralizerBaseChange_def,
     ← evalPoints_congrInsertBaseChangeLeft_mapValue_includeRight,
-    MonoidHom.map_twistedNorm (mapValue includeRight)
-      (τ' := mapValue (_root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ :
-        B ⊗[R] A →ₐ[R] B ⊗[R] A)) fun x ↦ ?_]
-  rw [AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue]
-  refine congrArg (mapValue · x) (AlgHom.ext fun a ↦ ?_)
-  simp
+    AlgHom.mapValue_twistedNorm
+      (σ' := (_root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ : B ⊗[R] A →ₐ[R] B ⊗[R] A))
+      (_root_.Algebra.TensorProduct.map_comp_includeRight (.id R B) (σ : A →ₐ[R] A)).symm]
 
 /-- **Twisted centralizers in a Weil restriction, with coefficients.** Let `S / R` be a cyclic
 torsor of degree `d`, let `b` be a point of `Res G₀` over `A`, and let `c` be the evaluation of the
@@ -314,7 +300,8 @@ noncomputable def twistedCentralizerBaseChangeEquiv
     ↥(AlgHom.twistedCentralizerBaseChange (σ : A →ₐ[R] A) B b) ≃*
       ↥(AlgHom.twistedCentralizerBaseChange φ (S ⊗[R] B) (evalPoints H (ψ : A →ₐ[R] A')
         ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b))) :=
-  (MulEquiv.subgroupCongr (twistedCentralizerBaseChange_eq_twistedCentralizer_congr B σ b)).trans <|
+  -- `rfl`: as a homomorphism, `congr .refl σ` is `map (.id R B) σ` by definition.
+  (MulEquiv.subgroupCongr (by rw [AlgHom.twistedCentralizerBaseChange_def]; rfl)).trans <|
     (twistedCentralizerEquiv (σ := _root_.Algebra.TensorProduct.congr (.refl : B ≃ₐ[R] B) σ) hγ hd
       (congrInsertBaseChangeLeft S B ψ)
       (congrInsertBaseChangeLeft_congr_symm_algebraMap B ψ hσ)

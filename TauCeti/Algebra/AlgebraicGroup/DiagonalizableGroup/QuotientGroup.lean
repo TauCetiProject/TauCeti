@@ -122,12 +122,7 @@ theorem _root_.BialgHom.exists_submonoid_surjective_mapDomainBialgHom_comp_eq {k
     ∃ (N : Submonoid X) (g : H →ₐc[k] MonoidAlgebra k N), Function.Surjective g ∧
       (MonoidAlgebra.mapDomainBialgHom k N.subtype).comp g = f := by
   classical
-  let N : Submonoid X :=
-    { carrier := {x | MonoidAlgebra.single x 1 ∈ Set.range f}
-      mul_mem' := by
-        rintro x y ⟨a, ha⟩ ⟨b, hb⟩
-        exact ⟨a * b, by rw [map_mul, ha, hb, MonoidAlgebra.single_mul_single, one_mul]⟩
-      one_mem' := ⟨1, by rw [map_one, MonoidAlgebra.one_def]⟩ }
+  let N : Submonoid X := (MonoidHom.mrange f).comap (MonoidAlgebra.of k X)
   have hf (h : H) : f h ∈ (MonoidAlgebra.mapDomainBialgHom k N.subtype :
       MonoidAlgebra k N →ₐ[k] MonoidAlgebra k X).range := by
     refine (isInternal_weightSpace H f.toCoalgHom).induction (fun x c hc ↦ ?_)
@@ -139,7 +134,7 @@ theorem _root_.BialgHom.exists_submonoid_surjective_mapDomainBialgHom_comp_eq {k
     · rw [h0, zero_smul]
       exact zero_mem _
     · have hx : x ∈ N := ⟨(Coalgebra.counit (R := k) c)⁻¹ • c, by
-        rw [map_smul, hc', inv_smul_smul₀ h0]⟩
+        rw [map_smul, hc', inv_smul_smul₀ h0, MonoidAlgebra.of_apply]⟩
       exact Subalgebra.smul_mem _
         ((AlgHom.mem_range _).2 ⟨MonoidAlgebra.single ⟨x, hx⟩ 1, by simp⟩) _
   have hinj := MonoidAlgebra.mapDomainBialgHom_injective_of_injective k N.subtype_injective
@@ -174,12 +169,8 @@ theorem _root_.BialgHom.exists_surjective_mapDomainBialgHom_comp_eq {k H X : Typ
     obtain ⟨y, hy⟩ := (MonoidAlgebra.mem_range_mapDomain_iff _).1 ⟨_, h⟩ x⁻¹ (by simp)
     exact hy ▸ y.property
   let M : Subgroup X := { N with inv_mem' := hN }
-  let e : N →* M := N.subtype.codRestrict M fun x ↦ x.property
-  refine ⟨M, (MonoidAlgebra.mapDomainBialgHom k e).comp g, ?_, ?_⟩
-  · exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
-      fun x ↦ ⟨⟨x, x.property⟩, rfl⟩).comp hg
-  · rw [← BialgHom.comp_assoc, ← MonoidAlgebra.mapDomainBialgHom_comp]
-    congr 1
+  -- `M` and `N` have the same carrier and multiplication, so `k[M]` is `k[N]` by definition.
+  exact ⟨M, g, hg, rfl⟩
 
 /-- **Reduction to finitely generated character groups.** Let `H` be a bialgebra of finite type over
 a commutative semiring `R`. Every morphism `f : H → R[X]` of bialgebras is a morphism to `R[M]`
