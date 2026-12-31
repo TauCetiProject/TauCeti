@@ -210,9 +210,8 @@ instance : PreservesColimitsOfSize.{w, w} (tensoringLeft.{w} (D := D) (C := C)) 
     ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
       preservesColimits_of_natIso
         (F := LinearBimod.sliceRightFunctor (R := ℤ) d ⋙ ModCat.tensor.flip.obj F)
-        (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun m ↦ by
-          simp only [Iso.refl_hom, Category.comp_id, Category.id_comp]
-          exact (liftLeftMap_app_hom_app ModCat.tensor m F (op d)).symm)
+        (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun m ↦
+          (liftLeftMap_app_hom_app ModCat.tensor m F (op d)).symm)
 
 instance : (tensoringLeft.{w} (D := D) (C := C)).Additive :=
   preservesFiniteColimits_le_additiveFunctor _ _ _
