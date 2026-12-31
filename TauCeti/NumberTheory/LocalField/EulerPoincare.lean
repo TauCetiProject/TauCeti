@@ -76,13 +76,22 @@ section Support
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The Euler–Poincaré function of `GL_n(F)` is invariant under the centre. -/
+/-- The Euler–Poincaré function of `GL_n(F)` is invariant under left multiplication by the centre. -/
 @[simp]
 theorem eulerPoincareFunction_glToGraphIso_scalar_mul (v w : LatticeClass 𝒪[F] F (ι → F)) (a : Fˣ)
     (g : GL ι F) :
     eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w (scalar ι a * g) =
       eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w g :=
   eulerPoincareFunction_mul_left (glToGraphIso_scalar a) v w g
+
+/-- The Euler–Poincaré function of `GL_n(F)` is invariant under right multiplication by the
+centre. -/
+@[simp]
+theorem eulerPoincareFunction_glToGraphIso_mul_scalar (v w : LatticeClass 𝒪[F] F (ι → F)) (a : Fˣ)
+    (g : GL ι F) :
+    eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w (g * scalar ι a) =
+      eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w g :=
+  eulerPoincareFunction_mul_right (glToGraphIso_scalar a) v w g
 
 /-- The support of the Euler–Poincaré function of `GL_n(F)` is compact modulo the powers of a scalar
 uniformizer, and so modulo the centre. -/
