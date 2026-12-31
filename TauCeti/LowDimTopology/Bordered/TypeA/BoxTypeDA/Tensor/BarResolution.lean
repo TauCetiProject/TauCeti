@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Normalized
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Functoriality
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Hom
 
 /-!
@@ -31,7 +31,9 @@ The equivalence is given by the morphisms induced by the section `M → Bar M` a
 identity, and, with no condition on `1`, the section after the augmentation is homotopic to the
 identity. The section, the augmentation and this homotopy have components with any number of inputs,
 whether or not the operations of `M` are bounded, so they only induce maps of box tensor products
-because `P` is left bounded.
+because `P` is left bounded. The section is strictly natural in `M`: a strictly unital morphism `f`
+of type `A` modules induces a map `Bar f` of differential modules, and the morphisms
+`M ⊠_I P → Bar M ⊠_I P` commute with those induced by `f` and `Bar f`.
 
 ## Main definitions
 
@@ -50,6 +52,8 @@ because `P` is left bounded.
   `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorBarAugmentation` and
   `TauCeti.TypeDAStructure.isStrictlyUnital_typeABoxTensorBarHomotopy`: these maps are strictly
   unital for the idempotents of `A` when `P` is.
+* `TauCeti.TypeDAStructure.typeABoxTensorHom_normalizedBarMap_comp_typeABoxTensorBarSection`: the
+  morphism `M ⊠_I P → Bar M ⊠_I P` is natural in `M`.
 
 ## References
 
@@ -148,6 +152,29 @@ theorem coe_typeABoxTensorBarHomotopy_map_apply (n : ℕ) (a : Fin n → A)
         (.inl hP)).map n a ψ := by
   rw [typeABoxTensorBarHomotopy, typeABoxTensorHomotopyId_map,
     coe_typeABoxTensorHomotopy_map_apply]
+
+/-- **The morphism `M ⊠_I P → Bar M ⊠_I P` is natural in `M`**: for a strictly unital morphism `f`
+from `M` to `M'`, with induced map `Bar f` of normalized bar resolutions, it carries `f ⊠_I P` to
+`Bar f ⊠_I P`. -/
+theorem typeABoxTensorHom_normalizedBarMap_comp_typeABoxTensorBarSection {M' : Type*}
+    [AddCommGroup M'] [Module R M'] {Mm' : UngradedAInfinityRightModule dB M'}
+    (hMu' : Mm'.IsStrictlyUnital ιB) {f : UngradedAInfinityRightModuleHom Mm Mm'}
+    (hf : f.IsStrictlyUnital ιB) :
+    (P.typeABoxTensorHom
+        ((Mm.isUngradedDGRightModule_normalizedBarDifferential ιB
+          hdB).toUngradedAInfinityRightModuleHom
+            (Mm'.isUngradedDGRightModule_normalizedBarDifferential ιB hdB) (f.normalizedBarMap hf)
+            (UngradedAInfinityRightModuleHom.normalizedBarMap_normalizedBarDifferential hf hdB))
+        (Mm.isStrictlyUnital_normalizedBarResolution (ι := ιB) hdB ιB)
+        (Mm'.isStrictlyUnital_normalizedBarResolution (ι := ιB) hdB ιB) hdι
+        (IsUngradedDGRightModule.isStrictlyUnital_toUngradedAInfinityRightModuleHom ..)
+        (.inl hP) (.inl hP) (.inl hP)).comp (typeABoxTensorBarSection hP hdB hMu hdι) =
+      (typeABoxTensorBarSection hP hdB hMu' hdι).comp
+        (P.typeABoxTensorHom f hMu hMu' hdι hf (.inl hP) (.inl hP) (.inl hP)) := by
+  rw [typeABoxTensorBarSection, typeABoxTensorBarSection,
+    ← typeABoxTensorHom_comp _ _ _ _ _ _ _ _ _ _ _ _ _ (.inl hP),
+    ← typeABoxTensorHom_comp _ _ _ _ _ _ _ _ _ _ _ _ _ (.inl hP)]
+  simp only [UngradedAInfinityRightModuleHom.normalizedBarMap_comp_normalizedBarSection]
 
 section StrictUnit
 
