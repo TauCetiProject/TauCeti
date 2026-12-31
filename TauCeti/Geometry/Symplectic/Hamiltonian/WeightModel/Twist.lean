@@ -80,6 +80,10 @@ weight chart.
 
 ## Main results
 
+* `TauCeti.fderiv_weightRotation_comp_apply`: the derivative of the rotation of a map into `ℂ^ι` by
+  varying angles.
+* `TauCeti.stdSymplecticForm_fderiv_weightRotation_comp`: the pullback of `ω` by the rotation of a
+  map into `ℂ^ι` by varying angles.
 * `TauCeti.stdSymplecticForm_fderiv_weightRotation_halfSqRadii`: the pullback of `ω` by a rotation
   by angles depending on the radii.
 * `TauCeti.stdSymplecticForm_fderiv_weightRotation_halfSqRadii_of_hasFDerivAt`: rotations by
@@ -130,6 +134,24 @@ theorem differentiableAt_weightRotation_halfSqRadii (hθ : DifferentiableAt ℝ 
   (contDiff_weightRotation (n := 1).differentiable one_ne_zero _).comp x
     ((hθ.comp x (contDiff_halfSqRadii.differentiable one_ne_zero x)).prodMk differentiableAt_id)
 
+/-- The derivative of a rotation with varying angles: for `f : E → ℂ^ι` and `θ : E → ℝ^ι`
+differentiable at `e`, the derivative of `y ↦ weightRotation (θ y) (f y)` sends `v` to the rotation
+of `df v` plus the infinitesimal rotation, at the rotated point, by the variation `dθ v` of the
+angles. -/
+theorem fderiv_weightRotation_comp_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {θ : E → ι → ℝ} {f : E → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {e : E}
+    (hθ : DifferentiableAt ℝ θ e) (hf : DifferentiableAt ℝ f e) (v : E) :
+    fderiv ℝ (fun y ↦ weightRotation (θ y) (f y)) e v =
+      weightRotation (θ e) (fderiv ℝ f e v) +
+        weightGenerator (fderiv ℝ θ e v) (weightRotation (θ e) (f e)) := by
+  have hR := (contDiff_weightRotation (ι := ι) (n := 1).differentiable one_ne_zero
+    (θ e, f e)).hasFDerivAt
+  have h := (HasFDerivAt.comp (f := fun y ↦ (θ y, f y)) e hR
+    (hθ.hasFDerivAt.prodMk hf.hasFDerivAt)).fderiv
+  simp only [Function.comp_def] at h
+  simp only [h, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    fderiv_weightRotation_apply]
+
 /-- The derivative of the rotation `y ↦ weightRotation (θ (halfSqRadii y)) y` by angles depending
 on the half squared radii `s`: it sends `v` to the rotated vector plus the infinitesimal rotation,
 at the rotated point, by the variation `dθ (ds v)` of the angles. -/
@@ -140,16 +162,43 @@ theorem fderiv_weightRotation_halfSqRadii_apply (hθ : DifferentiableAt ℝ θ (
         weightGenerator (fderiv ℝ θ (halfSqRadii x) (fderiv ℝ halfSqRadii x v))
           (weightRotation (θ (halfSqRadii x)) x) := by
   have hs := contDiff_halfSqRadii (ι := ι) (n := 1).differentiable one_ne_zero x
-  have hg : HasFDerivAt (fun y ↦ (θ (halfSqRadii y), y))
-      (((fderiv ℝ θ (halfSqRadii x)).comp (fderiv ℝ halfSqRadii x)).prod
-        (ContinuousLinearMap.id ℝ _)) x :=
-    (hθ.hasFDerivAt.comp x hs.hasFDerivAt).prodMk (hasFDerivAt_id x)
-  have hR := (contDiff_weightRotation (ι := ι) (n := 1).differentiable one_ne_zero
-    (θ (halfSqRadii x), x)).hasFDerivAt
-  have h := (HasFDerivAt.comp (f := fun y ↦ (θ (halfSqRadii y), y)) x hR hg).fderiv
-  simp only [Function.comp_def] at h
-  simp only [h, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.id_apply, fderiv_weightRotation_apply]
+  have h := fderiv_weightRotation_comp_apply (hθ.comp x hs) differentiableAt_id v
+  simpa only [fderiv_comp x hθ hs, id_eq, fderiv_id, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.id_apply, Function.comp_apply] using h
+
+/-- **The pullback of the standard form by a rotation with varying angles.** Let `f : E → ℂ^ι` and
+`θ : E → ℝ^ι` be differentiable at `e`. For the half squared radii `s`, the map
+`Ψ y = weightRotation (θ y) (f y)` satisfies
+
+`ω(dΨ v, dΨ w) = ω(df v, df w) + dθ(w) ⬝ d(s ∘ f)(v) - dθ(v) ⬝ d(s ∘ f)(w)`
+
+at `e`. -/
+theorem stdSymplecticForm_fderiv_weightRotation_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {θ : E → ι → ℝ} {f : E → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {e : E}
+    (hθ : DifferentiableAt ℝ θ e) (hf : DifferentiableAt ℝ f e) (v w : E) :
+    stdSymplecticForm (fderiv ℝ (fun y ↦ weightRotation (θ y) (f y)) e v)
+        (fderiv ℝ (fun y ↦ weightRotation (θ y) (f y)) e w) =
+      stdSymplecticForm (fderiv ℝ f e v) (fderiv ℝ f e w) +
+        (fderiv ℝ θ e w ⬝ᵥ fderiv ℝ (fun y ↦ halfSqRadii (f y)) e v -
+          fderiv ℝ θ e v ⬝ᵥ fderiv ℝ (fun y ↦ halfSqRadii (f y)) e w) := by
+  have hs := ((contDiff_halfSqRadii (ι := ι) (n := 1).differentiable one_ne_zero
+    (f e)).hasFDerivAt.comp e hf.hasFDerivAt).fderiv
+  simp only [Function.comp_def] at hs
+  simp only [fderiv_weightRotation_comp_apply hθ hf, hs, ContinuousLinearMap.comp_apply]
+  set a := fderiv ℝ θ e v
+  set b := fderiv ℝ θ e w
+  set t := θ e
+  set x := f e
+  set v' := fderiv ℝ f e v
+  set w' := fderiv ℝ f e w
+  simp only [stdSymplecticForm_euclideanSpace_apply, dotProduct, fderiv_halfSqRadii_apply,
+    ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Prod.fst_add, Prod.snd_add, PiLp.add_apply, weightRotation_apply_fst,
+    weightRotation_apply_snd, weightGenerator_apply_fst, weightGenerator_apply_snd]
+  linear_combination (v'.1 i * w'.2 i - v'.2 i * w'.1 i +
+    b i * (x.1 i * v'.1 i + x.2 i * v'.2 i) -
+      a i * (x.1 i * w'.1 i + x.2 i * w'.2 i)) * sin_sq_add_cos_sq (t i)
 
 /-- **The pullback of the standard form by a rotation depending on the radii.** For the half
 squared radii `s` and angles `θ` differentiable at `s x`, the map
@@ -165,17 +214,10 @@ theorem stdSymplecticForm_fderiv_weightRotation_halfSqRadii
       stdSymplecticForm v w +
         (fderiv ℝ θ (halfSqRadii x) (fderiv ℝ halfSqRadii x w) ⬝ᵥ fderiv ℝ halfSqRadii x v -
           fderiv ℝ θ (halfSqRadii x) (fderiv ℝ halfSqRadii x v) ⬝ᵥ fderiv ℝ halfSqRadii x w) := by
-  rw [fderiv_weightRotation_halfSqRadii_apply hθ, fderiv_weightRotation_halfSqRadii_apply hθ]
-  set a := fderiv ℝ θ (halfSqRadii x) (fderiv ℝ halfSqRadii x v)
-  set b := fderiv ℝ θ (halfSqRadii x) (fderiv ℝ halfSqRadii x w)
-  set t := θ (halfSqRadii x)
-  simp only [stdSymplecticForm_euclideanSpace_apply, dotProduct, fderiv_halfSqRadii_apply,
-    ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Prod.fst_add, Prod.snd_add, PiLp.add_apply, weightRotation_apply_fst,
-    weightRotation_apply_snd, weightGenerator_apply_fst, weightGenerator_apply_snd]
-  linear_combination (v.1 i * w.2 i - v.2 i * w.1 i + b i * (x.1 i * v.1 i + x.2 i * v.2 i) -
-    a i * (x.1 i * w.1 i + x.2 i * w.2 i)) * sin_sq_add_cos_sq (t i)
+  have hs := contDiff_halfSqRadii (ι := ι) (n := 1).differentiable one_ne_zero x
+  have h := stdSymplecticForm_fderiv_weightRotation_comp (hθ.comp x hs) differentiableAt_id v w
+  simpa only [fderiv_comp x hθ hs, id_eq, fderiv_id, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.id_apply, Function.comp_apply] using h
 
 /-- **Rotations by gradients of functions of the radii are symplectic.** If `k` is differentiable
 at the half squared radii `s x` of `x` and is the gradient of a function `F` near `s x`, then
@@ -191,16 +233,6 @@ theorem stdSymplecticForm_fderiv_weightRotation_halfSqRadii_of_hasFDerivAt
     fderiv_dotProduct_comm_of_eventually_hasFDerivAt hk hF, sub_self, add_zero]
 
 end Twist
-
-/-! ### Complex coordinates -/
-
-private theorem complexCoordCLM_weightRotation (i : ι) (θ : ι → ℝ)
-    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    complexCoordCLM i (weightRotation θ x) =
-      Complex.exp (θ i * Complex.I) * complexCoordCLM i x := by
-  rw [complexCoordCLM_apply, complexCoordCLM_apply,
-    complexEuclideanEquivRealProd_symm_weightRotation_apply,
-    Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
 
 /-! ### Smooth invariant functions on the weight model -/
 

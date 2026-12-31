@@ -249,14 +249,9 @@ theorem positiveLoopOrbit_loopPoint_le_finkelbergMirkovicBound_iff :
     LinearMap.pairing_coweightCocharacter, neg_neg]
   refine forall₄_congr fun ν _ χ hχ ↦ ⟨fun h hne ↦ ?_, fun h y hy ↦ ?_⟩
   · -- Both `ν` and `w₀ ν` are weights of the induced representation.
-    obtain ⟨v, hv⟩ := BialgHom.isHighestWeight_iff.mp
-      ((BialgHom.isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl
-        hne).mpr rfl)
-    have hν : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd ν) ≠ ⊥ :=
-      (Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩
-    have hν' :=
-      (BialgHom.weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW (longestElement P b) ν).not.mpr hν
-    exact ⟨(h _ hν').1, (h _ hν).2⟩
+    have hw {y : M} (hy : y ∈ MulAction.orbit P.weylGroup ν) :=
+      h y (BialgHom.weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit hπ hW hχ hne hy)
+    exact ⟨(hw (MulAction.mem_orbit _ _)).1, (hw (MulAction.mem_orbit_self _)).2⟩
   · have hne : π.oppositeParabolicInduced ψ χ ≠ ⊥ := fun h₀ ↦ hy <| by
       have : Subsingleton (π.oppositeParabolicInduced ψ χ) :=
         Submodule.subsingleton_iff_eq_bot.mpr (Subcomodule.toSubmodule_eq_bot.mpr h₀)
