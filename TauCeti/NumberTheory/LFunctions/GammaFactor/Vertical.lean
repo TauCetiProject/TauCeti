@@ -66,6 +66,9 @@ half-plane margin `ε ≤ 1 - b + Re μ` and `ε ≤ 1 - b + Re ν` (`ε ≤ 1 +
   `isBigO_log_norm_gammaFactor_vertical_sub` (and strip / line / single-record variants):
   vertical-strip asymptotics of `d.gammaFactor`.
 * `hasVerticalStripGrowth_gammaFactor`: the gamma factor has vertical-strip growth.
+* `exists_norm_gammaFactor_le_and_one_le_mul_norm`: on a compact rectangle to the right of the
+  shifted poles, the gamma factor is bounded above and below, uniformly over the records of a
+  given degree with bounded shifts.
 * `exists_abs_log_norm_dual_gammaFactor_div_vertical_sub_le_of_norm_le`,
   `isBigO_log_norm_dual_gammaFactor_div_vertical_sub`,
   `isBigO_log_norm_dual_gammaFactor_div_neg_line_sub`: exponential cancellation in
@@ -655,6 +658,35 @@ private theorem exists_norm_gammaFactor_le_of_re_ge {ε : ℝ} (hε : 0 < ε) (n
   exact h d hd w
     (fun μ hμ ↦ ⟨by simpa using (hR μ hμ).1, (hR μ hμ).2⟩)
     (fun ν hν ↦ ⟨by simpa using (hC ν hν).1, (hC ν hν).2⟩)
+
+/-- **The gamma factor on a compact rectangle.** Fix a degree `n`, a bound `M` for the gamma
+shifts and a margin `ε > 0`. There is `G > 0` such that for every record of degree `n` whose shifts
+satisfy `‖μ‖ ≤ M` and `ε ≤ a + Re μ`, the gamma factor satisfies `‖γ(s)‖ ≤ G` and
+`1 ≤ G ‖γ(s)‖` on `a ≤ Re s ≤ b`, `|Im s| ≤ H`. -/
+theorem exists_norm_gammaFactor_le_and_one_le_mul_norm {ε : ℝ} (hε : 0 < ε) (n : ℕ)
+    (M a b H : ℝ) :
+    ∃ G > 0, ∀ d : AnalyticLFunctionData, d.degree = n →
+      (∀ μ ∈ d.gammaR, ‖μ‖ ≤ M ∧ ε ≤ a + μ.re) → (∀ ν ∈ d.gammaC, ‖ν‖ ≤ M ∧ ε ≤ a + ν.re) →
+      ∀ s : ℂ, s.re ∈ Icc a b → |s.im| ≤ H →
+        ‖d.gammaFactor s‖ ≤ G ∧ 1 ≤ G * ‖d.gammaFactor s‖ := by
+  set R := max |a| |b| + H + M
+  obtain ⟨B₁, hB₁, hgam⟩ := exists_norm_gammaFactor_le_of_re_ge hε n R
+  obtain ⟨B₂, _, hinv⟩ := exists_norm_invGammaFactor_le_of_norm_le n R
+  refine ⟨max B₁ B₂, lt_max_of_lt_left hB₁, fun d hd hR hC s hs ht ↦ ?_⟩
+  -- Every shifted point lies in `closedBall 0 R ∩ {z | ε ≤ z.re}`.
+  have hmem {μ : ℂ} (h : ‖μ‖ ≤ M ∧ ε ≤ a + μ.re) : ‖s + μ‖ ≤ R ∧ ε ≤ (s + μ).re :=
+    ⟨(norm_add_le s μ).trans (add_le_add ((norm_le_abs_re_add_abs_im s).trans
+      (add_le_add (abs_le_max_abs_abs hs.1 hs.2) ht)) h.1),
+      by rw [add_re]; linarith [hs.1, h.2]⟩
+  have hγ0 : d.gammaFactor s ≠ 0 :=
+    d.gammaFactor_ne_zero_of_forall_re_add_pos (fun μ hμ ↦ by linarith [(hR μ hμ).2, hs.1])
+      (fun ν hν ↦ by linarith [(hC ν hν).2, hs.1])
+  refine ⟨(hgam d hd s (fun μ hμ ↦ hmem (hR μ hμ)) fun ν hν ↦ hmem (hC ν hν)).trans
+    (le_max_left _ _), ?_⟩
+  rw [← norm_one (α := ℂ), ← d.invGammaFactor_mul_gammaFactor hγ0, norm_mul]
+  gcongr
+  exact (hinv d hd s (fun μ hμ ↦ (hmem (hR μ hμ)).1) fun ν hν ↦ (hmem (hC ν hν)).1).trans
+    (le_max_right _ _)
 
 /-- Compact-height strip helper: on `s.re ∈ [a, b]` with `|s.im| ≤ T`, if every shifted parameter
 satisfies `ε ≤ 1 - b + Re μ` (`ε > 0`), then `‖d.dual.gammaFactor (1 - s) / d.gammaFactor s‖` is
