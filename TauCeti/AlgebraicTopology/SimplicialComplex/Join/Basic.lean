@@ -35,6 +35,7 @@ The construction follows Rourke--Sanderson, *Introduction to Piecewise-Linear To
 * `disjSum_mem_join_iff`: a disjoint union is a face exactly when each nonempty component is.
 * `join_mono`: join is monotone in both arguments.
 * `bot_join` and `join_bot`: joining with the void precomplex embeds the remaining factor.
+* `join_eq_bot_iff`: a precomplex join is void exactly when both factors are.
 -/
 
 public section
@@ -187,6 +188,16 @@ theorem join_bot [DecidableEq α] [DecidableEq β] :
     join K (⊥ : PreAbstractSimplicialComplex β) = K.map Sum.inl := by
   rw [← map_join_swap, bot_join, map_map]
   rfl
+
+/-- The join of two precomplexes is void exactly when both factors are void. -/
+@[simp]
+theorem join_eq_bot_iff : join K L = ⊥ ↔ K = ⊥ ∧ L = ⊥ := by
+  classical
+  refine ⟨fun h => ⟨eq_bot_iff.mpr fun _ hs => ?_, eq_bot_iff.mpr fun _ ht => ?_⟩, ?_⟩
+  · exact (notMem_bot (h.le (map_inl_mem_join hs))).elim
+  · exact (notMem_bot (h.le (map_inr_mem_join ht))).elim
+  · rintro ⟨rfl, rfl⟩
+    rw [bot_join, map_bot]
 
 end PreAbstractSimplicialComplex
 

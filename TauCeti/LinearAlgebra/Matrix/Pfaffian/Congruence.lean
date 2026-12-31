@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.ExteriorAlgebra.OfAlternating
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Combinatorics.Enumerative.PerfectMatching.ArcProduct
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Alternating.Congruence
@@ -41,6 +42,8 @@ a generic matrix and a generic alternating matrix to every commutative ring.
 ## Main results
 
 * `Matrix.pfaffian_mul_mul_transpose`: `Pf (B * A * Bᵀ) = det B * Pf A` for alternating `A`.
+* `Matrix.pfaffian_diagonal_mul_mul_diagonal`: `Pf (D * A * D) = (∏ᵢ dᵢ) * Pf A` for a diagonal
+  matrix `D` and every square matrix `A`.
 * `Matrix.det_eq_pow_of_mul_mul_transpose_eq_smul`: a similitude `h J hᵀ = r J` of an alternating
   form `J` of size `2n` whose Pfaffian is a non-zero-divisor has `det h = rⁿ`.
 
@@ -131,6 +134,20 @@ theorem pfaffian_mul_mul_transpose [Fintype α] [LinearOrder α] (B A : Matrix �
     rwa [transpose_submatrix, h₁, h₂, h₃, pfaffian_submatrix_orderIso,
       pfaffian_submatrix_orderIso] at h
   · simp [pfaffian_eq_zero_of_odd_card _ h]
+
+/-- **The Pfaffian under diagonal congruence**: scaling row and column `i` of a matrix by `d i`
+multiplies its Pfaffian by `∏ i, d i`. The matrix need not be alternating. -/
+theorem pfaffian_diagonal_mul_mul_diagonal [Fintype α] [LinearOrder α] (d : α → R)
+    (A : Matrix α α R) :
+    (diagonal d * A * diagonal d).pfaffian = (∏ i, d i) * A.pfaffian := by
+  rw [pfaffian_def, pfaffian_def, mul_sum]
+  refine sum_congr rfl fun D _ ↦ ?_
+  have h := D.weight_mul (fun x y ↦ d x * d y) fun x y ↦ A x y
+  rw [D.weight_apply_mul_apply] at h
+  rw [mul_left_comm, ← h]
+  refine congrArg _ (D.weight_congr fun x _ ↦ ?_)
+  rw [mul_diagonal, diagonal_mul]
+  ring
 
 /-- **Similitudes of an alternating form have determinant a power of the multiplier**: if `J` is
 alternating of size `2n` with Pfaffian a non-zero-divisor (for instance `Pf J = 1`) and

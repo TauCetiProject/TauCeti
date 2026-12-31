@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.Redei.Ramification
+import TauCeti.NumberTheory.HilbertSymbol.RationalConic
 
 /-!
 # Minimally ramified conic fields
@@ -38,6 +40,10 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   is minimally ramified exactly when the conditions at `2` hold.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
+* `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
+  ramified for `(a, a)` divide `a`.
+* `TauCeti.IsConicFieldOf.isTwoMinimalAt_of_two_mul`: for `a ≡ 3 mod 4`, so is a conic field at a
+  point `(2X, 2Y, z)` with `X` even and `Y` odd.
 
 ## References
 
@@ -82,6 +88,25 @@ theorem IsConicFieldOf.isTwoMinimalAt {a b u v : ℤ} {z : ℚ}
   refine ⟨sa, sb, r, u, v, by simpa using hsa, by simpa using hsb, ?_, htop⟩
   rw [hr]
   simp only [map_add, map_mul, map_ofNat, map_intCast, map_one]
+
+/-- **Two-minimality after a twist by `2`.** Let `a ≡ 3 mod 4`, and let `X` be even and `Y` odd.
+Then a conic field of `(a, b)` at a point `(2X, 2Y, z)` is two-minimal for `(a, b)`: the product of
+`2 (X + Y √a)` with the square of `(1 - √a) / 2` lies in `1 + 2ℤ[√a]`. -/
+theorem IsConicFieldOf.isTwoMinimalAt_of_two_mul {a b X Y : ℤ} {z : ℚ}
+    (h : IsConicFieldOf (a : ℚ) b (2 * X) (2 * Y) z F) (ha : a % 4 = 3) (hX : X % 2 = 0)
+    (hY : Y % 2 = 1) : IsTwoMinimalAt a b F := by
+  obtain ⟨m, rfl⟩ : ∃ m, a = 4 * m + 3 := ⟨a / 4, by omega⟩
+  obtain ⟨k, rfl⟩ : ∃ k, X = 2 * k := ⟨X / 2, by omega⟩
+  obtain ⟨l, rfl⟩ : ∃ l, Y = 2 * l + 1 := ⟨Y / 2, by omega⟩
+  have hN : (1 / 2 : ℚ) ^ 2 - ((4 * m + 3 : ℤ) : ℚ) * (-1 / 2) ^ 2 ≠ 0 := fun h0 ↦ by
+    push_cast at h0
+    have hm : 2 * (m : ℚ) + 1 = 0 := by linear_combination -2 * h0
+    norm_cast at hm
+    omega
+  refine IsConicFieldOf.isTwoMinimalAt
+    (u := 2 * k * (m + 1) - (4 * m + 3) * l - 2 * m - 2) (v := (2 * l + 1) * (m + 1) - k)
+    (z := z * ((1 / 2 : ℚ) ^ 2 - ((4 * m + 3 : ℤ) : ℚ) * (-1 / 2) ^ 2)) ?_
+  convert h.mul_add_sq hN using 1 <;> push_cast <;> ring
 
 end TwoMinimal
 
@@ -178,6 +203,48 @@ theorem isMinRamifiedOf_iff {a b x y z : ℤ} (h : IsConicFieldOf (a : ℚ) b x 
 
 end IsConicFieldOf
 
+/-! ### Ramified primes in the diagonal case -/
+
+/-- If `(a, a)` has a conic field and `a ≠ 0`, the conic `a x² + a y² = 1` has a rational point. -/
+private theorem IsConicFieldOf.conicSymbol_self_eq_one [Algebra ℚ F] {a x y z : ℚ}
+    (h : IsConicFieldOf a a x y z F) (ha : a ≠ 0) : conicSymbol ℚ a a = 1 := by
+  obtain ⟨hne, hpt, -⟩ := isConicFieldOf_iff.mp h
+  have hx : x ≠ 0 := by
+    rintro rfl
+    have hyz : y ^ 2 + z ^ 2 = 0 :=
+      (mul_eq_zero.mp (by linear_combination -hpt : a * (y ^ 2 + z ^ 2) = 0)).resolve_left ha
+    obtain ⟨hy, hz⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg y) (sq_nonneg z)).mp hyz
+    exact hne (by simp [pow_eq_zero_iff two_ne_zero |>.mp hy, pow_eq_zero_iff two_ne_zero |>.mp hz])
+  refine (conicSymbol_eq_one_iff a a).mpr ⟨y / x, z / x, ?_⟩
+  field_simp
+  linear_combination -hpt
+
+/-- The primes ramified in a field minimally ramified for `(a, a)` divide `a`. -/
+theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [NumberField F] {a : ℤ}
+    (hF : IsMinRamified a a F) {p : ℕ} (hp : p ∈ ramifiedPrimes F) : (p : ℤ) ∣ a := by
+  obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp hF
+  have := h.isConicFieldOf.isGalois
+  by_contra hpa
+  have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; exact hpa (dvd_zero _))
+  obtain ⟨hpp, hram⟩ := mem_ramifiedPrimes_iff.mp hp
+  have : Fact p.Prime := ⟨hpp⟩
+  have hun : IsUnramifiedOverQuadAt ((a : ℚ) * a).squarefreePart F p := by
+    rcases eq_or_ne p 2 with rfl | hp2
+    · have hodd : Odd a := by
+        rw [← Int.not_even_iff_odd, even_iff_two_dvd]
+        exact_mod_cast hpa
+      have := emod_four_eq_one_of_conicSymbol_self_eq_one hodd
+        (h.isConicFieldOf.conicSymbol_self_eq_one ha0)
+      exact h.isUnramifiedOverQuadAt_two (.inl ⟨this, this⟩)
+    · exact h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun h ↦ hpa h.1
+  have hsq : ((a : ℚ) * a).squarefreePart = 1 := by
+    simpa [sq] using Rat.squarefreePart_mul_sq 1 ha0
+  have h1 : ¬(p : ℤ) ∣ 1 := by exact_mod_cast hpp.not_dvd_one
+  rw [hsq, isUnramifiedOverQuadAt_iff, Multiquadratic.fundamentalDiscriminant_one,
+    ite_eq_right h1] at hun
+  refine hram (Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one.mpr fun P _ hP ↦ ?_)
+  rw [← Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F), hun]
+
 /-! ### Examples -/
 
 section Examples
@@ -208,6 +275,13 @@ example (h : IsConicFieldOf (-1 : ℚ) 5 1 2 1 F) : IsMinRamifiedOf (-1) 5 1 2 1
       hp.ne_one (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1)).mpr
     ⟨fun h ↦ absurd h (by decide), fun _ _ ↦ ?_, fun h _ ↦ absurd h (by decide)⟩
   exact IsConicFieldOf.isTwoMinimalAt (u := 0) (v := 1) (by simpa using h)
+
+/-- The conic field `ℚ(i, √5, √(4 + 2i))` of `(-1, 5)` at `(4, 2, 2)` is two-minimal, although
+`4 + 2i` is not in `1 + 2ℤ[i]`: its product with the square `((1 - i) / 2)² = -i / 2` is
+`1 - 2i`. -/
+example (h : IsConicFieldOf (-1 : ℚ) 5 4 2 2 F) : IsTwoMinimalAt (-1) 5 F :=
+  IsConicFieldOf.isTwoMinimalAt_of_two_mul (X := 2) (Y := 1) (z := 2) (by norm_num; exact h)
+    (by decide) (by decide) (by decide)
 
 end Examples
 

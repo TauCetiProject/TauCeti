@@ -18,18 +18,18 @@ of one function are at Gromov–Hausdorff distance exactly `|a - b| * diam T_g /
 (`ContinuousMap.ghDist_codedTree_smul_smul`), where `diam T_g` is the largest value of `d_g`
 (`TauCeti.CodedTree.diam_univ`).
 
-For two functions `g` and `h`, Le Gall's bound `TauCeti.ghDist_codedTree_le` is
-`d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. Adding a constant to `g` does not change `T_g`, so the bound holds
-with `g + c - h` in place of `g - h`
-(`ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub`).
-When `g ≤ h`, the choice `c = ‖h - g‖ / 2` halves the bound
-(`TauCeti.ghDist_codedTree_le_norm_sub_of_le`). In particular the trees coded by `a g` and `b g`,
-for `g ≥ 0`, are at distance at most `|a - b| ‖g‖` (`TauCeti.ghDist_codedTree_smul_smul_le`).
+For two functions `g` and `h`, the form without roots of Le Gall's bound,
+`TauCeti.ghDist_codedTree_le`, is `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. Adding a constant to `g` does not
+change `T_g`, so the bound holds with `g + c - h` in place of `g - h`
+(`ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub`). When `g ≤ h`, the choice
+`c = ‖h - g‖ / 2` halves the bound (`TauCeti.ghDist_codedTree_le_norm_sub_of_le`). In particular the
+trees coded by `a g` and `b g`, for `g ≥ 0`, are at distance at most `|a - b| ‖g‖`
+(`TauCeti.ghDist_codedTree_smul_smul_le`).
 
 ## References
 
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311, Lemma 2.4,
-  p. 276, for the bound `2 ‖g - h‖`.
+  p. 276, for the bound `2 ‖g - h‖`, which he proves for the distance between rooted trees.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   module `BGW.MetricMeasure.ScaledGHDist`, theorem `ghDist_scaledMetric_scaledMetric_le_half`: an
   earlier formalization of the upper bound `|a - b| * diam X / 2` for two rescalings of a compact
@@ -62,8 +62,8 @@ theorem _root_.ContinuousMap.ghDist_codedTree_smul_smul (g : C(I, ℝ)) {a b : �
   exact (hP _).ghDist_eq_abs_sub_mul_diam_div_two (hP _) (hdist (codingDist_smul ha g))
     (hdist (codingDist_smul hb g))
 
-/-- **Le Gall's bound for comparable functions.** If `g ≤ h`, then `d_GH(T_g, T_h) ≤ ‖h - g‖`, half
-of the bound for arbitrary functions. -/
+/-- **The bound without roots for comparable functions.** If `g ≤ h`, then
+`d_GH(T_g, T_h) ≤ ‖h - g‖`, half of the bound for arbitrary functions. -/
 theorem ghDist_codedTree_le_norm_sub_of_le {g h : C(I, ℝ)} (hgh : g ≤ h) :
     ghDist (CodedTree g) (CodedTree h) ≤ ‖h - g‖ := by
   have hnorm : ‖g + .const I (‖h - g‖ / 2) - h‖ ≤ ‖h - g‖ / 2 :=

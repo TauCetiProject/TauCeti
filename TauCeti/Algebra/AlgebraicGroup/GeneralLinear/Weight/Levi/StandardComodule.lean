@@ -84,7 +84,7 @@ theorem weightLeviStandardComodule_coact_single (j : Fin N) :
           (genericMatrix R N i j) := by
   rw [Comodule.corestrict_coact_apply, standardComodule_coact,
     standardCoact_apply_basisFun]
-  simp [genericMatrix_apply, BialgHom.toCoalgHom_apply]
+  simp [genericMatrix_apply]
 
 /-- The standard representation of every weight Levi is faithful. -/
 theorem isFaithful_weightLeviStandardComodule :

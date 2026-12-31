@@ -76,6 +76,9 @@ source naturality `RingHom.extComparisonSemilinearMap_natural`, and bijectivity 
 
 For bounded-degree and `Type`-valued functor comparisons, this file also provides:
 
+* transport of bijective comparisons across isomorphisms of coefficients
+  (`CategoryTheory.Functor.isExtComparisonBijective_iff_of_coeff_iso`,
+  `CategoryTheory.Functor.isExtComparisonBijective_whiskerRight_iff_of_iso`);
 * transport of `TauCeti.BijectiveUpTo` across commuting isomorphisms
   (`CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
 * the stepwise four-lemma along morphisms of short exact sequences
@@ -630,6 +633,19 @@ lemma isExtComparisonBijective_iff_of_coeff_iso
     exact (extComparison_comp_mk₀ φ hcomm.symm α x).symm
   rw [← (TauCeti.extAddEquivOfIso (Iso.refl N') γ' n).bijective.of_comp_iff', hsq,
     (TauCeti.extAddEquivOfIso (Iso.refl N) γ n).bijective.of_comp_iff]
+
+/-- Let `β : φ ⋙ ψ ⟶ ψ'` compare functors to a category `D`. For isomorphic coefficient functors
+`H`, `H'` on `D`, the `Ext` comparison map for `β` with coefficients in `H` is bijective if and only
+if it is so with coefficients in `H'`. -/
+lemma isExtComparisonBijective_whiskerRight_iff_of_iso {D : Type*} [Category* D]
+    {H H' : D ⥤ AddCommGrpCat.{w}} (e : H ≅ H') {φ : C' ⥤ C} {ψ : C ⥤ D} {ψ' : C' ⥤ D}
+    (β : φ ⋙ ψ ⟶ ψ') (α : N' ⟶ φ ⋙ N) :
+    IsExtComparisonBijective.{t, t'} φ
+        ((Functor.associator φ ψ H).inv ≫ Functor.whiskerRight β H) α ↔
+      IsExtComparisonBijective.{t, t'} φ
+        ((Functor.associator φ ψ H').inv ≫ Functor.whiskerRight β H') α :=
+  isExtComparisonBijective_iff_of_coeff_iso (ψ.isoWhiskerLeft e) (ψ'.isoWhiskerLeft e) <|
+    NatTrans.ext <| funext fun A ↦ by simp
 
 /-- Comparison maps commute with the connecting homomorphisms of the long exact sequences
 of two short exact sequences of coefficients related by a ladder `(β₁, β₂, γ)`. -/

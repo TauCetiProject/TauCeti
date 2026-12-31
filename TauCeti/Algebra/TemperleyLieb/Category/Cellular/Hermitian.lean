@@ -91,6 +91,15 @@ theorem cellRep_cellularBasis_conjEquivOfStarEq {δ' : R} (h : star δ = δ') (k
       rw [cellularBasis_basis, cellularBasis_basis]
       exact conjEquivOfStarEq_of_diagBasis _ _) k a
 
+/-- Conjugating half-diagram coordinates intertwines the action with coefficient conjugation
+on diagrams at a self-adjoint loop value. -/
+@[simp]
+theorem star_smul_cellularBasis (hδ : IsSelfAdjoint δ) (k : Fin (n + 1)) (a : TLAlg R δ n)
+    (x : (cellularBasis R δ n).CellModule k) :
+    star (a • x) = conjEquivOfStarEq hδ.star_eq n a • star x :=
+  (cellularBasis R δ n).star_smul_of_cellRep_eq_map_star
+    (cellRep_cellularBasis_conjEquivOfStarEq hδ.star_eq k a) x
+
 variable [hδ : Fact (IsSelfAdjoint δ)]
 
 /-- **Invariance of the Hermitian cell forms under the adjoint**: at a self-adjoint loop value,

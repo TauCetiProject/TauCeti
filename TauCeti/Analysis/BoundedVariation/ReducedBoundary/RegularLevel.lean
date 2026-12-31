@@ -10,6 +10,8 @@ public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.ContinuousNormal
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.LevelSurface
+import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -20,11 +22,10 @@ import TauCeti.Topology.Frontier
 # The reduced boundary of a regular superlevel set
 
 Let `u` be a real function of class `C¹` on an open set `Ω` of a finite-dimensional real inner
-product space `E` of dimension `n ≥ 2`, and let `t` be a regular level of `u` on `Ω`: `u` has
-nonzero derivative at every point of `Ω` where `u = t`. Then the reduced boundary of the
-superlevel set `{u > t}` in `Ω` is the whole level set `{u = t} ∩ Ω`
-(`ContDiffOn.reducedBoundary_setOf_lt`), and its outer normal there is `-∇u / ‖∇u‖`
-(`ContDiffOn.outerNormal_setOf_lt`). Together with
+product space `E`, and let `t` be a regular level of `u` on `Ω`: `u` has nonzero derivative at
+every point of `Ω` where `u = t`. Then the reduced boundary of the superlevel set `{u > t}` in `Ω`
+is the whole level set `{u = t} ∩ Ω` (`ContDiffOn.reducedBoundary_setOf_lt`), and its outer normal
+there is `-∇u / ‖∇u‖` (`ContDiffOn.outerNormal_setOf_lt`). Together with
 `ContDiffOn.perimeter_setOf_lt_eq_euclideanHausdorffMeasure` this is the description of a
 regular superlevel set as a set with `C¹` boundary in `Ω`.
 
@@ -34,9 +35,12 @@ The proof has three steps.
   `(fun y => x + r • y) ⁻¹' {y | u x < u y}` converge locally in measure, as `r → 0⁺`, to the
   half-space `{y | 0 < L y}`
   (`HasFDerivAt.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter`).
-* *The normal.* By the blow-up theorem, at a point `x` of the reduced boundary the same blow-ups
-  converge to `{y | ⟪y, ν⟫ < 0}`, where `ν` is the outer normal. A half-space through the origin
-  determines its unit normal, so `ν = -∇u(x) / ‖∇u(x)‖` (`HasGradientAt.outerNormal_setOf_lt`).
+* *The normal.* By the blow-up theorem, in dimension at least two, at a point `x` of the reduced
+  boundary the same blow-ups converge to `{y | ⟪y, ν⟫ < 0}`, where `ν` is the outer normal. A
+  half-space through the origin determines its unit normal, so `ν = -∇u(x) / ‖∇u(x)‖`
+  (`HasGradientAt.outerNormal_setOf_lt`). In dimension one, `{y | u x < u y}` is itself a half-line
+  near `x` (`HasFDerivAt.eventually_lt_iff_of_finrank_eq_one`), and its outer normal is known
+  (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`).
 * *Every level point.* The reduced boundary lies in the level set, and at each of its points the
   outer normal is the field `-∇u / ‖∇u‖`, which is continuous at every level point. The
   superlevel set has locally finite perimeter
@@ -72,18 +76,27 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
   {Ω : Opens E} {t : ℝ} {g x : E}
 
-/-- **The outer normal at a regular point.** Let `E` have dimension `n ≥ 2` and let `μ` be an
-additive Haar measure. If `u` has a nonzero gradient `g` at a point `x` of the reduced boundary of
-`{y | u x < u y}` in `Ω`, then the outer normal there is `-g / ‖g‖`. -/
-theorem HasGradientAt.outerNormal_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : HasGradientAt u g x)
-    (hg : g ≠ 0) (hx : x ∈ reducedBoundary μ Ω {y | u x < u y}) :
+/-- **The outer normal at a regular point.** Let `μ` be an additive Haar measure. If `u` has a
+nonzero gradient `g` at a point `x` of the reduced boundary of `{y | u x < u y}` in `Ω`, then the
+outer normal there is `-g / ‖g‖`. -/
+theorem HasGradientAt.outerNormal_setOf_lt (hu : HasGradientAt u g x) (hg : g ≠ 0)
+    (hx : x ∈ reducedBoundary μ Ω {y | u x < u y}) :
     outerNormal μ Ω {y | u x < u y} x = -(‖g‖⁻¹ • g) := by
+  have hunit : ‖-(‖g‖⁻¹ • g)‖ = 1 := by
+    rw [norm_neg]
+    exact norm_smul_inv_norm (𝕜 := ℝ) hg
   have hL : toDual ℝ E g ≠ 0 := by simpa using hg
   have hH : {y : E | 0 < toDual ℝ E g y} = {y | ⟪y, -(‖g‖⁻¹ • g)⟫ < 0} := by
     ext y
     simp only [mem_ofPred_eq, toDual_apply_apply, inner_neg_right, inner_smul_right,
       real_inner_comm g y, neg_lt_zero]
     exact (mul_pos_iff_of_pos_left (inv_pos.2 (norm_pos_iff.2 hg))).symm
+  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+  swap
+  · have : Nontrivial E := ⟨g, 0, hg⟩
+    exact outerNormal_eq_of_eventually_mem_iff_inner_sub_lt hunit hx
+      ((hu.hasFDerivAt.eventually_lt_iff_of_finrank_eq_one (hn.antisymm finrank_pos) hL).mono
+        fun z hz => hz.trans (Set.ext_iff.1 hH (z - x)))
   have hconv (K : Set E) (hK : IsCompact K) : Tendsto (fun r : ℝ =>
       μ ((((fun y => x + r • y) ⁻¹' {y | u x < u y}) ∆ {y | ⟪y, -(‖g‖⁻¹ • g)⟫ < 0}) ∩ K))
       (𝓝[>] 0) (𝓝 0) := by
@@ -92,9 +105,6 @@ theorem HasGradientAt.outerNormal_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : HasG
       (hasGradientAt_iff_hasFDerivAt.1 hu) hL hK
   have hae := ae_eq_setOf_inner_lt_of_tendsto_measure_symmDiff_inter (r := fun r : ℝ => r) hn hx
     tendsto_id (measurableSet_lt (by fun_prop) measurable_const).nullMeasurableSet hconv
-  have hunit : ‖-(‖g‖⁻¹ • g)‖ = 1 := by
-    rw [norm_neg]
-    exact norm_smul_inv_norm (𝕜 := ℝ) hg
   exact ((setOf_inner_lt_zero_ae_eq_iff hunit (norm_outerNormal hx)).1 hae).symm
 
 /-- **The reduced boundary of a superlevel set lies in the level set.** If `u` is continuous on
@@ -113,21 +123,20 @@ namespace ContDiffOn
 
 /-- At a point of the reduced boundary of a regular superlevel set, the outer normal is
 `-∇u / ‖∇u‖`. -/
-private theorem outerNormal_eq_of_mem_reducedBoundary (hn : 2 ≤ finrank ℝ E)
-    (hu : ContDiffOn ℝ 1 u Ω) (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0)
+private theorem outerNormal_eq_of_mem_reducedBoundary (hu : ContDiffOn ℝ 1 u Ω)
+    (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0)
     (hx : x ∈ reducedBoundary μ Ω {y | t < u y}) :
     outerNormal μ Ω {y | t < u y} x = -(‖∇ u x‖⁻¹ • ∇ u x) := by
   obtain ⟨hxt, hxΩ⟩ := hu.continuousOn.reducedBoundary_setOf_lt_subset hx
   have hd := (hu.differentiableOn one_ne_zero x hxΩ).differentiableAt (Ω.isOpen.mem_nhds hxΩ)
   have hg : ∇ u x ≠ 0 := gradient_eq_zero_iff.not.2 (hreg x hxΩ hxt)
   subst hxt
-  exact hd.hasGradientAt.outerNormal_setOf_lt hn hg hx
+  exact hd.hasGradientAt.outerNormal_setOf_lt hg hx
 
-/-- **The reduced boundary of a regular superlevel set is the level set.** In dimension `n ≥ 2`,
-if `u` is `C¹` on an open set `Ω` and `t` is a regular level of `u` on `Ω`, so that `u` has
-nonzero derivative at every point of `Ω` where `u = t`, then the reduced boundary of `{u > t}` in
-`Ω` is `{u = t} ∩ Ω`. -/
-theorem reducedBoundary_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ 1 u Ω)
+/-- **The reduced boundary of a regular superlevel set is the level set.** If `u` is `C¹` on an
+open set `Ω` and `t` is a regular level of `u` on `Ω`, so that `u` has nonzero derivative at every
+point of `Ω` where `u = t`, then the reduced boundary of `{u > t}` in `Ω` is `{u = t} ∩ Ω`. -/
+theorem reducedBoundary_setOf_lt (hu : ContDiffOn ℝ 1 u Ω)
     (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0) :
     reducedBoundary volume Ω {x | t < u x} = {x | u x = t} ∩ Ω := by
   refine Subset.antisymm hu.continuousOn.reducedBoundary_setOf_lt_subset fun x ⟨hxt, hxΩ⟩ => ?_
@@ -146,16 +155,16 @@ theorem reducedBoundary_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ
       ⟨hxt, hxΩ⟩).1
     ((hgc.norm.inv₀ (norm_ne_zero_iff.2 hg)).smul hgc).neg
     ⟨univ, univ_mem, ae_mem_reducedBoundary.mono fun _ hy _ =>
-      outerNormal_eq_of_mem_reducedBoundary hn hu hreg hy⟩).1
+      outerNormal_eq_of_mem_reducedBoundary hu hreg hy⟩).1
 
-/-- **The outer normal of a regular superlevel set.** In dimension `n ≥ 2`, if `u` is `C¹` on an
-open set `Ω` and `t` is a regular level of `u` on `Ω`, then at every point `x ∈ Ω` with `u x = t`
-the outer normal of `{u > t}` in `Ω` is `-∇u(x) / ‖∇u(x)‖`. -/
-theorem outerNormal_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ 1 u Ω)
+/-- **The outer normal of a regular superlevel set.** If `u` is `C¹` on an open set `Ω` and `t`
+is a regular level of `u` on `Ω`, then at every point `x ∈ Ω` with `u x = t` the outer normal of
+`{u > t}` in `Ω` is `-∇u(x) / ‖∇u(x)‖`. -/
+theorem outerNormal_setOf_lt (hu : ContDiffOn ℝ 1 u Ω)
     (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0) (hxΩ : x ∈ Ω) (hxt : u x = t) :
     outerNormal volume Ω {y | t < u y} x = -(‖∇ u x‖⁻¹ • ∇ u x) :=
-  outerNormal_eq_of_mem_reducedBoundary hn hu hreg
-    ((reducedBoundary_setOf_lt hn hu hreg).ge ⟨hxt, hxΩ⟩)
+  outerNormal_eq_of_mem_reducedBoundary hu hreg
+    ((reducedBoundary_setOf_lt hu hreg).ge ⟨hxt, hxΩ⟩)
 
 end ContDiffOn
 

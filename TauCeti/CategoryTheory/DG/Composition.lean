@@ -41,6 +41,20 @@ theorem dgHomComplexPostcomp_f_apply (X : C) (g : dgCycles R Y Z) (d : ℤ)
   rw [dgClosedHom_dgClosedHomOf] at h
   exact h
 
+/-- In degree-zero homology, postcomposition by a closed morphism induces postcomposition
+by its class in the DG homotopy category. -/
+@[simp]
+theorem homologyMap_dgHomComplexPostcomp_apply (f : DGHom R 0 Y Z) (hf : f ∈ dgCycles R Y Z)
+    (g : DGHomotopyCategory.of R X ⟶ DGHomotopyCategory.of R Y) :
+    (HomologicalComplex.homologyMap (dgHomComplexPostcomp X ⟨f, hf⟩) 0).hom g =
+      g ≫ DGHomotopyCategory.homOf R f hf := by
+  obtain ⟨g, hg, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R g
+  rw [DGHomotopyCategory.homOf_comp, DGHomotopyCategory.homOf_def,
+    homologyMap_dgHomotopyClass, DGHomotopyCategory.homOf_def]
+  congr 1
+  rw [dgCompZero_def]
+  exact dgHomComplexPostcomp_f_apply _ ⟨f, hf⟩ 0 g
+
 /-- Precomposition by a closed morphism as a cochain map of Hom complexes. -/
 noncomputable def dgHomComplexPrecomp (f : dgCycles R X Y) (Z : C) :
     dgHomComplex R Y Z ⟶ dgHomComplex R X Z :=
@@ -56,6 +70,20 @@ theorem dgHomComplexPrecomp_f_apply (f : dgCycles R X Y) (Z : C) (d : ℤ)
     (ForgetEnrichment.of _ Z) d z
   rw [dgClosedHom_dgClosedHomOf] at h
   exact h
+
+/-- In degree-zero homology, precomposition by a closed morphism induces precomposition
+by its class in the DG homotopy category. -/
+@[simp]
+theorem homologyMap_dgHomComplexPrecomp_apply (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X Y)
+    (g : DGHomotopyCategory.of R Y ⟶ DGHomotopyCategory.of R Z) :
+    (HomologicalComplex.homologyMap (dgHomComplexPrecomp ⟨f, hf⟩ Z) 0).hom g =
+      DGHomotopyCategory.homOf R f hf ≫ g := by
+  obtain ⟨g, hg, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R g
+  rw [DGHomotopyCategory.homOf_comp, DGHomotopyCategory.homOf_def,
+    homologyMap_dgHomotopyClass, DGHomotopyCategory.homOf_def]
+  congr 1
+  rw [dgCompZero_def]
+  exact dgHomComplexPrecomp_f_apply ⟨f, hf⟩ _ 0 g
 
 namespace DGFullSubcategory
 

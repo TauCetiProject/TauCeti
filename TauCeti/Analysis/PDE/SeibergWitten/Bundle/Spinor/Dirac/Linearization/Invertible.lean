@@ -10,8 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearizati
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Surjective
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 
 /-!
 # Invertibility of the gauge-fixed linearized Seiberg–Witten equations at a large spinor
@@ -129,8 +127,6 @@ local instance instFactFinrankTangentSpaceLinearizationInvertible (x : X) :
       finrank_euclideanSpace_fin)⟩
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
-local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ (-1)
-local notation "Λ⁺" => TwoFormModel.selfDual o hQ b
 
 /-- The smooth positive spinors. -/
 local notation "Γ(W⁺)" => Cₛ^∞⟮I₀; S⁺, SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s⟯
@@ -152,38 +148,19 @@ local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection
     (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x)
     (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ)
 
-omit [T2Space X] [CompactSpace X] [IsContMDiffRiemannianBundle I₀ ∞ (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace I₀ x)] [ContinuousFiberNorm (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace I₀ x)] [ContMDiffFiberBundle ∞ SpinC s.P I₀ IC]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- Every smooth one-form and smooth positive spinor are the components of a smooth variation. -/
-private theorem exists_variation_eq (θ : SmoothForm I₀ X ℝ 1) (φ : Γ(W⁺)) :
-    ∃ σ : Γ(Λ¹⊕W⁺), θ[σ] = θ ∧ (fun x ↦ (σ x).2) = φ := by
-  obtain ⟨σ, hσ⟩ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).surjective
-    (SmoothBundleForm.toContMDiffSection θ, φ)
-  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
-  refine ⟨σ, ?_, funext fun x ↦ ?_⟩
-  · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
-  · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
-
 /-- **The gauge-fixed linearization is injective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `12 κ < m`. -/
 theorem injective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hA' : IsConnectionForm A') (ψ : Γ(W⁺)) {m κ : ℝ} (hm : ∀ x, m ≤ ‖ψ x‖ ^ 2)
     (hκ : ∀ x v, ‖(∇⁺) ψ x v‖ ≤ κ * ‖v‖) (hκm : 12 * κ < m) :
     Function.Injective (s.gaugeFixedLinearizationSection hs hA' ψ) := by
-  refine (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_
-  obtain ⟨hθ, hφ⟩ := s.eq_zero_of_gaugeFixedLinearization_eq_zero hs h₂ hA' (θ := θ[σ])
+  refine (injective_iff_map_eq_zero _).2 fun σ hσ ↦ s.variation_eq_zero_iff.2 ?_
+  exact s.eq_zero_of_gaugeFixedLinearization_eq_zero hs h₂ hA' (θ := θ[σ])
     (φ := fun x ↦ (σ x).2) ψ.contMDiff (Bundle.Prod.contMDiff_snd.comp σ.contMDiff)
     hm hκ hκm fun x ↦ by
       rw [← s.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization hs hA', hσ,
         ContMDiffSection.coe_zero, Pi.zero_apply]
       exact Prod.ext rfl (Prod.ext (map_zero (s.selfDualTwoVector o hQ b x)) rfl)
-  have hθ' := congrArg SmoothBundleForm.toContMDiffSection hθ
-  rw [SmoothBundleForm.toContMDiffSection_ofContMDiffSection,
-    SmoothBundleForm.zero_toContMDiffSection] at hθ'
-  refine ContMDiffSection.ext fun x ↦ Prod.ext ?_ (congrFun hφ x)
-  exact (ContMDiffSection.fstLinearMap_apply σ x).symm.trans (congrArg (fun η ↦ η x) hθ')
 
 /-- **The gauge-fixed linearization is surjective on smooth sections at a large spinor**: when
 `|ψ|² ≥ m` and `|∇_(A, v) ψ| ≤ κ |v|` with `6 κ < m`, every smooth section of `(ℝ ⊕ Λ⁺) ⊕ W⁻` is
@@ -196,12 +173,8 @@ theorem surjective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveH
   have : BorelSpace X := ⟨rfl⟩
   have hμ : HasSmoothPositiveDensity (CoordinateSpace n) (riemannianVolume I₀ X) :=
     hasSmoothPositiveDensity_riemannianVolume
-  let : InnerProductSpace ℝ S⁻ := InnerProductSpace.complexToReal
-  have hre {x : X} (u v : s.halfSpinorBundle o hQ b ρ hρ (-1) x) :
-      ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := inner_real_eq_re_inner ℂ u v
-  let g := ((Bundle.Trivial.contMDiffRiemannianMetric I₀ ∞ X ℝ).prod
-    (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ Λ⁺ (s.selfDualTwoFormBundle o hQ b))).prod
-      (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ S⁻ (s.halfSpinorBundle o hQ b ρ hρ (-1)))
+  obtain ⟨g, hg⟩ := s.exists_contMDiffRiemannianMetric_gaugeFixedTargetBundle (o := o) (hQ := hQ)
+    (b := b) (ρ := ρ) (hρ := hρ)
   refine ((s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).surjective_iff_forall_integral_inner_eq_zero hμ _ g).2 fun w hw ↦ ?_
   let v := ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ w
@@ -221,12 +194,7 @@ theorem surjective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveH
       rw [hθ, hσ] at h
       simp only [ContMDiffSection.coeFn_mk] at h
       dsimp only
-      rw [← h, hβ, hf, LinearIsometry.inner_map_map]
-      simp only [g, ContMDiffRiemannianMetric.prod_inner,
-        Bundle.Trivial.contMDiffRiemannianMetric_inner_apply,
-        ContMDiffRiemannianMetric.ofInnerProductSpace_inner, hre]
-      refine congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl (real_inner_comm _ _))
-        (inner_re_symm (𝕜 := ℂ) _ _)
+      rw [← h, hβ, hf, LinearIsometry.inner_map_map, hg]
   refine ContMDiffSection.ext fun x ↦ Prod.ext (Prod.ext ?_ ?_) (congrFun hχ₀ x)
   · exact (hf x).symm.trans (congrFun hf₀ x)
   · refine (s.selfDualTwoVector o hQ b x).injective ?_

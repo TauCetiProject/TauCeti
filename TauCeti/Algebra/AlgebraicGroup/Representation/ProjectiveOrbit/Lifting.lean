@@ -12,7 +12,7 @@ import Mathlib.AlgebraicGeometry.Group.Affine
 /-!
 # Fppf-local lifts of projective orbit points
 
-For a reduced finite-type affine group over an algebraically closed field, every
+For a geometrically reduced finite-type affine group over a field, every
 algebra-valued point of a projective orbit lifts to a group point after one faithfully
 flat, finitely presented extension of the value algebra. No reducedness assumption is
 made on the value algebra. Thus the geometric orbit map supplies the local lifts needed
@@ -37,11 +37,11 @@ namespace TauCeti.Comodule
 
 universe u
 
-variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
+variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H]
   [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
-variable [_root_.IsReduced H]
+variable [Algebra.IsGeometricallyReduced k H]
 
 /-- Every algebra-valued point of the projective orbit lifts to a group point after a
 faithfully flat, finitely presented extension of the value algebra. The value algebra

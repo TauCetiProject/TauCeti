@@ -45,7 +45,9 @@ For every exponent `p`, the `Lᵖ` distance to a fixed function is continuous al
 convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every
 `Y` (`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`); for `p < 1` the squeeze runs on the
 `ρ`-th powers. Neither side needs to be finite and no
-measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
+measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space. Hence an
+equality of the seminorms of two convergent sequences, possibly on different spaces, passes to
+their limits (`TauCeti.eLpNorm_eq_of_tendsto_eLpNorm_sub`).
 An `Lᵖ` limit of a.e. strongly measurable functions is a.e. strongly measurable
 (`TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub`). If two sequences tend to `0` in `Lᵖ`, so
 does their sum (`TauCeti.tendsto_eLpNorm_add_of_tendsto`), by the quasi-triangle inequality.
@@ -300,6 +302,21 @@ theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
         _ = _ := by rw [eLpNorm_neg]
   simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne'] using
     ((ENNReal.continuous_rpow_const (y := ρ⁻¹)).tendsto _).comp key
+
+/-- **Equality of seminorms passes to limits.** If `‖Xᵢ - U‖_{Lᵖ(μ)} → 0` and
+`‖Yᵢ - V‖_{L^q(μ')} → 0`, and `‖Xᵢ‖_{Lᵖ(μ)} = ‖Yᵢ‖_{L^q(μ')}` for all `i`, then
+`‖U‖_{Lᵖ(μ)} = ‖V‖_{L^q(μ')}`. So an isometry on a dense subspace is one on the limits. -/
+theorem eLpNorm_eq_of_tendsto_eLpNorm_sub {ι β : Type*} {mβ : MeasurableSpace β} {μ' : Measure β}
+    {q : ℝ≥0∞} {l : Filter ι} [l.NeBot] {X : ι → α → E} {U : α → E} {Y : ι → β → F} {V : β → F}
+    (hX : Tendsto (fun i ↦ eLpNorm (X i - U) p μ) l (𝓝 0))
+    (hY : Tendsto (fun i ↦ eLpNorm (Y i - V) q μ') l (𝓝 0))
+    (h : ∀ i, eLpNorm (X i) p μ = eLpNorm (Y i) q μ') : eLpNorm U p μ = eLpNorm V q μ' := by
+  have hU := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
+    (hX.congr fun i ↦ eLpNorm_sub_comm _ _ _ _)
+  have hV := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
+    (hY.congr fun i ↦ eLpNorm_sub_comm _ _ _ _)
+  simp only [sub_zero] at hU hV
+  exact tendsto_nhds_unique hU (hV.congr fun i ↦ (h i).symm)
 
 /-- **Sums of `Lᵖ`-null sequences are `Lᵖ`-null.** If `‖f j‖_{Lᵖ} → 0` and `‖g j‖_{Lᵖ} → 0`, then
 `‖f j + g j‖_{Lᵖ} → 0`, for every exponent `p`, by the quasi-triangle inequality. -/
