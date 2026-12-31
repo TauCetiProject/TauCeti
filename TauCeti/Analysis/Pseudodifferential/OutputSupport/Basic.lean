@@ -48,8 +48,10 @@ input but has output support in no proper subset
   functions (`TauCeti.Symbol.coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq`)
   and, for values in a complex Hilbert space, by the pairings of its quantization
   (`TauCeti.Symbol.coefficient_eq_of_forall_integral_inner_eq`).
-* `TauCeti.Symbol.tsupport_quantizeSchwartzValue_subset_iff`: the same for the quantization of a
-  symbol, whose frequency slices are always continuous with polynomial growth.
+* `TauCeti.Symbol.tsupport_quantizeSchwartzValue_subset_iff`: for a symbol `a`, `Op(a) u` is
+  supported in a closed set `K` for every compactly supported `u` exactly when the coefficient
+  vanishes outside `K`. This is `TauCeti.tsupport_quantizeSchwartzValue_subset_iff` for symbols,
+  whose frequency slices are always continuous with polynomial growth.
 * `TauCeti.Symbol.hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset`: a
   symbol has compact spatial support exactly when its quantization has output support in a
   compact set.
