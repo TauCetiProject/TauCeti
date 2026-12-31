@@ -134,7 +134,7 @@ private theorem dualSemigroup_le_nsmulSaturation (hm : hi.realCharacter m = x)
   -- differences says that the pairing with `n` is minimized over the polytope at `m`.
   obtain ⟨n, rfl⟩ := hi.exists_eval_eq φ
   have hmem : i n ∈ normalCone i u (fun j ↦ (k j : ℝ)) x := by
-    refine (hΔ.mem_normalCone_iff hi hx).2 fun z hz ↦ ?_
+    refine (mem_normalCone_iff hx).2 fun z hz ↦ ?_
     obtain ⟨v, hv, hmin⟩ := hΔ.isCompact.exists_mem_extremePoints_isMinOn hΔ.nonempty
       (ContinuousLinearMap.apply ℝ ℝ (i n))
     refine le_trans ?_ (by simpa using hmin hz)

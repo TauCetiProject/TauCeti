@@ -319,6 +319,24 @@ theorem coneDivisorSectionsCartierEquiv_symm_single
       single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1 hu⟩ c :=
   AddSubmonoid.supportedAddSingletonEquiv_symm_single _ _ hu c
 
+/-- **The coordinate of a character section in a Cartier frame.** If `m` is a local Cartier
+character on `sigma`, the monomial section `c χ^u` of `O(D)`, for `u ∈ W_Φ(D)`, has the chart
+coordinate `c χ^(u - m)` in the frame `χ^m`. -/
+@[simp]
+theorem coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single
+    {sigma : Phi.cones} {a : Phi.Ray → ℤ} {m u : N →+ ℤ}
+    (hu : u ∈ Phi.divisorWeights a)
+    (hm : ∀ rho : Phi.Ray, rho.toCone ≤ sigma → m rho.primitiveGenerator = -a rho) (c : R) :
+    (coneDivisorSectionsCartierEquiv hm).symm
+        (divisorSectionsRestrict sigma a ⟨single u c, single_mem_supported (R := R) c hu⟩) =
+      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1
+        (Phi.divisorWeights_subset_coneDivisorWeights sigma a hu)⟩ c := by
+  have hu' := Phi.divisorWeights_subset_coneDivisorWeights sigma a hu
+  rw [show divisorSectionsRestrict sigma a ⟨single u c, single_mem_supported (R := R) c hu⟩ =
+      ⟨single u c, single_mem_supported (R := R) c hu'⟩ from
+    Subtype.ext (coe_divisorSectionsRestrict sigma _),
+    coneDivisorSectionsCartierEquiv_symm_single hm hu' c]
+
 /-! ### Clearing denominators on a face -/
 
 /-- A section on a face becomes a section on the larger chart after multiplication by a

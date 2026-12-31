@@ -35,8 +35,6 @@ of a lattice polytope are for the divisor of the polytope on its normal fan.
   chart of `σ`, the section `g` is the frame `χ^m` multiplied by `χ^{-m} g`.
 * `TauCeti.Toric.Fan.preimage_affineChartι_nonvanishingLocus`: on the chart of `σ`, the
   nonvanishing locus of the section `g` is the basic open set of `χ^{-m} g`.
-* `TauCeti.Toric.Fan.coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single`: in the
-  frame `χ^m`, the character section `χ^u` has the chart coordinate `χ^{u - m}`.
 * `TauCeti.Toric.Fan.preimage_affineChartι_nonvanishingLocus_divisorSheafCharacterSection`: on the
   chart of `σ`, the nonvanishing locus of `χ^u` is the basic open set of `χ^{u - m}`.
 * `TauCeti.Toric.Fan.opensRange_affineChartι_le_nonvanishingLocus_divisorSheafCharacterSection`:
@@ -138,29 +136,6 @@ variable {a : Φ.Ray → ℤ}
   [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible (Φ.finiteFanScheme R)
     (Φ.divisorSheaf R a)]
 
-/-- The monomial `χ^{m - m}` of the chart ring `R[P_σ]` is `1`. -/
-theorem _root_.TauCeti.Toric.single_sub_self_eq_one (R : Type*) [CommSemiring R]
-    {hi : IsIntegralLattice i} {σ : PointedCone ℝ V} (m : N →+ ℤ) (h : m - m ∈ dualSemigroup hi σ) :
-    (single ⟨m - m, h⟩ (1 : R) : affineChartRing R hi σ) = 1 :=
-  (congrArg (single · (1 : R)) (Subtype.ext (sub_self m))).trans one_def.symm
-
-omit [Nonempty Φ.cones] in
-/-- **The coordinate of a character section in a Cartier frame.** If `m` is a local Cartier
-character on `σ`, the monomial section `c χ^u` of `O(D)`, for `u ∈ W_Φ(D)`, has the chart coordinate
-`c χ^{u - m}` in the frame `χ^m`. -/
-theorem coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single (R : Type*)
-    [CommSemiring R] {u : N →+ ℤ} (hu : u ∈ Φ.divisorWeights a) {σ : Φ.cones} {m : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) (c : R) :
-    (coneDivisorSectionsCartierEquiv hm).symm
-        (divisorSectionsRestrict σ a ⟨single u c, single_mem_supported (R := R) c hu⟩) =
-      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1
-        (Φ.divisorWeights_subset_coneDivisorWeights σ a hu)⟩ c := by
-  have hu' := Φ.divisorWeights_subset_coneDivisorWeights σ a hu
-  rw [show divisorSectionsRestrict σ a ⟨single u c, single_mem_supported (R := R) c hu⟩ =
-      ⟨single u c, single_mem_supported (R := R) c hu'⟩ from
-    Subtype.ext (coe_divisorSectionsRestrict σ _),
-    coneDivisorSectionsCartierEquiv_symm_single hm hu' c]
-
 /-- **The nonvanishing locus of a character section on a chart.** If `m` is a local Cartier
 character on `σ`, then on the affine chart `Spec R[P_σ]` of `σ` the character section `χ^u` of
 `O(D)`, for `u ∈ W_Φ(D)`, generates `O(D)` exactly on the basic open set of the monomial
@@ -175,7 +150,7 @@ theorem preimage_affineChartι_nonvanishingLocus_divisorSheafCharacterSection {u
   rw [(LinearEquiv.eq_symm_apply _).2
       (Φ.divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection R hu),
     preimage_affineChartι_nonvanishingLocus R Φ _ hm,
-    coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single R hu hm 1]
+    coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single hu hm 1]
 
 /-- **A local Cartier character in `W_Φ(D)` generates `O(D)` on its chart.** If `m ∈ W_Φ(D)`
 satisfies the Cartier equations `m v_ρ = -a ρ` on the rays of `σ`, the character section `χ^m`
