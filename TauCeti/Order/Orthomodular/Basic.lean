@@ -8,7 +8,6 @@ module
 public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Order.CompleteBooleanAlgebra
 public import TauCeti.Data.Nat.PairSeq
-import Mathlib.Data.Set.Piecewise
 import Mathlib.Order.Bounds.Lattice
 import Mathlib.Order.Bounds.OrderIso
 import TauCeti.Order.Bounds.Basic
@@ -20,9 +19,10 @@ An *orthocomplemented poset* is a bounded poset equipped with an order-reversing
 `a ↦ aᶜ` such that `⊤` is the least upper bound of `{a, aᶜ}`. Two elements `a` and `b` are
 *orthogonal* (`TauCeti.IsOrtho a b`) when `a ≤ bᶜ`.
 
-An *orthomodular poset* additionally admits binary joins of orthogonal pairs and satisfies the
-orthomodular law: if `a ≤ b` and `⊥` is the greatest lower bound of `{b, aᶜ}`, then `a = b`.
-A *σ-orthomodular poset* admits least upper bounds of all countable pairwise orthogonal sequences.
+A *σ-orthocomplemented poset* is an orthocomplemented poset that admits least upper bounds of all
+countable pairwise orthogonal sequences. An *orthomodular poset* additionally admits binary joins of
+orthogonal pairs and satisfies the orthomodular law: if `a ≤ b` and `⊥` is the greatest lower bound
+of `{b, aᶜ}`, then `a = b`. A *σ-orthomodular poset* is both orthomodular and σ-orthocomplemented.
 
 This module develops the basic order theory, the canonical orthogonal join operations
 (`TauCeti.orthoJoin`, `TauCeti.orthoSup`), and the subjoin regrouping lemmas (`TauCeti.subjoin`)
@@ -191,18 +191,20 @@ theorem pairwise_isOrtho_cons_compl (q : ℕ → L) (hq : Pairwise (Function.onF
   | n + 1, 0 => exact isOrtho_def.2 ((hs n).trans (by rw [OrthocomplementedPoset.compl_compl]))
   | n + 1, m + 1 => exact hq (by omega)
 
-/-- Extending a pairwise orthogonal family along an injective map by `⊥` preserves pairwise
+/-- Extending a pairwise orthogonal family along any map by `⊥` preserves pairwise
 orthogonality. -/
-theorem pairwise_isOrtho_extend_bot {ι κ : Type*} {e : ι → κ} (he : Function.Injective e)
-    {q : ι → L} (hq : Pairwise (Function.onFun IsOrtho q)) :
+theorem pairwise_isOrtho_extend_bot {ι κ : Type*} (e : ι → κ) {q : ι → L}
+    (hq : Pairwise (Function.onFun IsOrtho q)) :
     Pairwise (Function.onFun IsOrtho (Function.extend e q fun _ ↦ ⊥)) := by
+  classical
   intro m n hmn
-  by_cases hm : ∃ i, e i = m
-  · by_cases hn : ∃ j, e j = n
-    · obtain ⟨i, rfl⟩ := hm; obtain ⟨j, rfl⟩ := hn
-      simpa only [Function.onFun, he.extend_apply] using hq fun h ↦ hmn (congrArg e h)
-    · simp only [Function.onFun, Function.extend_apply' _ _ _ hn, isOrtho_bot]
-  · simp only [Function.onFun, Function.extend_apply' _ _ _ hm, bot_isOrtho]
+  simp only [Function.onFun, Function.extend_def]
+  split_ifs with hm hn hn
+  · exact hq fun h ↦ hmn ((Classical.choose_spec hm).symm.trans
+      ((congrArg e h).trans (Classical.choose_spec hn)))
+  · exact isOrtho_bot _
+  · exact bot_isOrtho _
+  · exact bot_isOrtho ⊥
 
 end OrthocomplementedPoset
 
@@ -275,31 +277,73 @@ theorem isGLB_compl_of_isOrtho_of_isLUB (hortho : IsOrtho a c) (h : IsLUB {a, c}
   simpa only [Set.image_pair, OrthocomplementedPoset.compl_compl, Set.pair_comm] using
     isGLB_compl_image_iff_isLUB.2 hlub
 
+/-- The least upper bound of two orthogonal elements in an orthomodular poset. -/
+noncomputable def orthoJoin {a b : L} (h : IsOrtho a b) : L :=
+  Classical.choose (OrthomodularPoset.exists_isLUB_pair_of_isOrtho h)
+
+theorem isLUB_orthoJoin {a b : L} (h : IsOrtho a b) :
+    IsLUB {a, b} (orthoJoin h) :=
+  Classical.choose_spec (OrthomodularPoset.exists_isLUB_pair_of_isOrtho h)
+
+theorem orthoJoin_eq_of_isLUB {a b c : L} (h : IsOrtho a b)
+    (hc : IsLUB {a, b} c) : orthoJoin h = c :=
+  (isLUB_orthoJoin h).unique hc
+
+theorem orthoJoin_comm {a b : L} (h : IsOrtho a b) :
+    orthoJoin h = orthoJoin h.symm :=
+  orthoJoin_eq_of_isLUB h (by simpa only [Set.pair_comm] using isLUB_orthoJoin h.symm)
+
+@[simp]
+theorem orthoJoin_bot_right (a : L) :
+    orthoJoin (isOrtho_bot a) = a :=
+  orthoJoin_eq_of_isLUB _ ⟨by rintro x (rfl | rfl) <;> simp, fun _ hu ↦ hu (by simp)⟩
+
+@[simp]
+theorem orthoJoin_bot_left (a : L) :
+    orthoJoin (bot_isOrtho a) = a := by
+  rw [orthoJoin_comm, orthoJoin_bot_right]
+
+@[simp]
+theorem orthoJoin_compl_right (a : L) :
+    orthoJoin (isOrtho_compl_right a) = ⊤ :=
+  orthoJoin_eq_of_isLUB _ (OrthocomplementedPoset.isLUB_pair_compl a)
+
+@[simp]
+theorem orthoJoin_compl_left (a : L) :
+    orthoJoin (isOrtho_compl_left a) = ⊤ := by
+  rw [orthoJoin_comm, orthoJoin_compl_right]
+
 end OrthomodularPoset
 
-/-- A **σ-orthomodular poset**: an orthomodular poset in which every countable pairwise orthogonal
-sequence has a least upper bound. -/
-class SigmaOrthomodularPoset (L : Type*) extends OrthomodularPoset L where
+/-- A **σ-orthocomplemented poset**: an orthocomplemented poset in which every countable
+pairwise orthogonal sequence has a least upper bound. -/
+class SigmaOrthocomplementedPoset (L : Type*) extends OrthocomplementedPoset L where
   /-- Every countable pairwise orthogonal sequence has a least upper bound. -/
   exists_isLUB_range_of_pairwise_isOrtho :
     ∀ (q : ℕ → L), Pairwise (Function.onFun IsOrtho q) → ∃ s, IsLUB (Set.range q) s
 
-section SigmaOrthomodularPoset
+/-- A **σ-orthomodular poset**: an orthomodular poset in which every countable pairwise orthogonal
+sequence has a least upper bound. -/
+class SigmaOrthomodularPoset (L : Type*) extends
+    OrthomodularPoset L, SigmaOrthocomplementedPoset L
 
-variable {L : Type*} [SigmaOrthomodularPoset L]
+section SigmaOrthocomplementedPoset
+
+variable {L : Type*} [SigmaOrthocomplementedPoset L]
 
 private theorem exists_isLUB_range_of_pairwise_isOrtho_countable {ι : Type*} [Countable ι]
     (q : ι → L) (hq : Pairwise (Function.onFun IsOrtho q)) : ∃ s, IsLUB (Set.range q) s := by
   obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
-  obtain ⟨s, hs⟩ := SigmaOrthomodularPoset.exists_isLUB_range_of_pairwise_isOrtho
-    (Function.extend e q fun _ ↦ ⊥) (pairwise_isOrtho_extend_bot he hq)
-  exact ⟨s, (isLUB_range_extend_bot_iff he q).1 hs⟩
+  obtain ⟨s, hs⟩ := SigmaOrthocomplementedPoset.exists_isLUB_range_of_pairwise_isOrtho
+    (Function.extend e q fun _ ↦ ⊥) (pairwise_isOrtho_extend_bot e hq)
+  exact ⟨s, (isLUB_range_extend_bot_iff (he.factorsThrough q)).1 hs⟩
 
 section CountableFamily
 
 variable {ι : Type*} [Countable ι]
 
-/-- The least upper bound of a countable pairwise orthogonal family in a σ-orthomodular poset. -/
+/-- The least upper bound of a countable pairwise orthogonal family in a σ-orthocomplemented
+poset. -/
 noncomputable def orthoSup (q : ι → L) (hq : Pairwise (Function.onFun IsOrtho q)) : L :=
   Classical.choose (exists_isLUB_range_of_pairwise_isOrtho_countable q hq)
 
@@ -322,77 +366,26 @@ theorem _root_.Pairwise.orthoSup_le_iff {q : ι → L} (hq : Pairwise (Function.
 
 end CountableFamily
 
-/-- The least upper bound of two orthogonal elements in an orthomodular poset. -/
-noncomputable def orthoJoin {L : Type*} [OrthomodularPoset L] {a b : L} (h : IsOrtho a b) : L :=
-  Classical.choose (OrthomodularPoset.exists_isLUB_pair_of_isOrtho h)
-
-theorem isLUB_orthoJoin {L : Type*} [OrthomodularPoset L] {a b : L} (h : IsOrtho a b) :
-    IsLUB {a, b} (orthoJoin h) :=
-  Classical.choose_spec (OrthomodularPoset.exists_isLUB_pair_of_isOrtho h)
-
-theorem orthoJoin_eq_of_isLUB {L : Type*} [OrthomodularPoset L] {a b c : L} (h : IsOrtho a b)
-    (hc : IsLUB {a, b} c) : orthoJoin h = c :=
-  (isLUB_orthoJoin h).unique hc
-
-theorem orthoJoin_comm {L : Type*} [OrthomodularPoset L] {a b : L} (h : IsOrtho a b) :
-    orthoJoin h = orthoJoin h.symm :=
-  orthoJoin_eq_of_isLUB h (by simpa only [Set.pair_comm] using isLUB_orthoJoin h.symm)
-
-@[simp]
-theorem orthoJoin_bot_right {L : Type*} [OrthomodularPoset L] (a : L) :
-    orthoJoin (isOrtho_bot a) = a :=
-  orthoJoin_eq_of_isLUB _ ⟨by rintro x (rfl | rfl) <;> simp, fun _ hu ↦ hu (by simp)⟩
-
-@[simp]
-theorem orthoJoin_bot_left {L : Type*} [OrthomodularPoset L] (a : L) :
-    orthoJoin (bot_isOrtho a) = a := by
-  rw [orthoJoin_comm, orthoJoin_bot_right]
-
-@[simp]
-theorem orthoJoin_compl_right {L : Type*} [OrthomodularPoset L] (a : L) :
-    orthoJoin (isOrtho_compl_right a) = ⊤ :=
-  orthoJoin_eq_of_isLUB _ (OrthocomplementedPoset.isLUB_pair_compl a)
-
-@[simp]
-theorem orthoJoin_compl_left {L : Type*} [OrthomodularPoset L] (a : L) :
-    orthoJoin (isOrtho_compl_left a) = ⊤ := by
-  rw [orthoJoin_comm, orthoJoin_compl_right]
-
 section Subjoin
 
-variable {ι : Type*}
-
-private noncomputable def restrictOrthoSeq {L : Type*} [Bot L] (r : ι → L) (I : Set ι) : ι → L :=
-  letI := Classical.propDecidable; I.piecewise r fun _ ↦ ⊥
-
-private theorem pairwise_isOrtho_restrictOrthoSeq {L : Type*} [OrthocomplementedPoset L]
-    {r : ι → L} (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ι) :
-    Pairwise (Function.onFun IsOrtho (restrictOrthoSeq r I)) := by
-  classical
-  have hle : restrictOrthoSeq r I ≤ r := Set.piecewise_le (fun _ _ ↦ le_rfl) fun _ _ ↦ bot_le
-  exact fun i j hij ↦ (hr hij).mono (hle i) (hle j)
-
-variable [Countable ι]
+variable {ι : Type*} [Countable ι]
 
 /-- The subjoin of a countable pairwise orthogonal family `r` over a subset `I : Set ι`. -/
 noncomputable def subjoin (r : ι → L) (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ι) : L :=
-  orthoSup (restrictOrthoSeq r I) (pairwise_isOrtho_restrictOrthoSeq hr I)
+  orthoSup (fun i : I ↦ r i) (hr.comp_of_injective Subtype.val_injective)
+
+theorem isLUB_subjoin (r : ι → L) (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ι) :
+    IsLUB (r '' I) (subjoin r hr I) := by
+  rw [Set.image_eq_range]
+  exact isLUB_orthoSup (fun i : I ↦ r i) (hr.comp_of_injective Subtype.val_injective)
 
 theorem subjoin_le_iff (r : ι → L) (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ι) {u : L} :
     subjoin r hr I ≤ u ↔ ∀ k ∈ I, r k ≤ u := by
-  classical
-  rw [subjoin, Pairwise.orthoSup_le_iff]
-  exact ⟨fun h k hk ↦ by simpa [restrictOrthoSeq, hk] using h k,
-    fun h ↦ Set.piecewise_le h fun _ _ ↦ bot_le⟩
+  rw [subjoin, Pairwise.orthoSup_le_iff, Subtype.forall]
 
 theorem le_subjoin_of_mem (r : ι → L) (hr : Pairwise (Function.onFun IsOrtho r))
     {I : Set ι} {k : ι} (hk : k ∈ I) : r k ≤ subjoin r hr I :=
   (subjoin_le_iff r hr I).1 le_rfl k hk
-
-theorem isLUB_subjoin (r : ι → L) (hr : Pairwise (Function.onFun IsOrtho r)) (I : Set ι) :
-    IsLUB (r '' I) (subjoin r hr I) :=
-  ⟨by rintro _ ⟨k, hk, rfl⟩; exact le_subjoin_of_mem r hr hk,
-    fun _ hu ↦ (subjoin_le_iff r hr I).2 fun k hk ↦ hu ⟨k, hk, rfl⟩⟩
 
 @[simp]
 theorem subjoin_empty (r : ι → L) (hr : Pairwise (Function.onFun IsOrtho r)) :
@@ -422,7 +415,7 @@ theorem isLUB_subjoin_iUnion {κ : Type*} (r : ι → L) (hr : Pairwise (Functio
 
 end Subjoin
 
-end SigmaOrthomodularPoset
+end SigmaOrthocomplementedPoset
 
 section BooleanAlgebraInstances
 

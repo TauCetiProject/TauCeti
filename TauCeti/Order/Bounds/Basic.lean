@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Directed
 public import TauCeti.Data.Nat.PairSeq
+import Mathlib.Data.Set.Restrict
 
 /-!
 # Tail bounds of monotone and antitone families
@@ -25,8 +26,8 @@ the least upper bound of any tail (`TauCeti.isLUB_monotone_tail_iff`).
   coincides with that over any tail `r ≥ s` (`r₀ ≤ s`).
 * `TauCeti.isLUB_range_pairSeq_bot_iff`: a sequence `pairSeq a b ⊥` has the same least upper
   bounds as `{a, b}`.
-* `TauCeti.isLUB_range_extend_bot_iff`: extending a family along an injective map by `⊥` preserves
-  least upper bounds.
+* `TauCeti.isLUB_range_extend_bot_iff`: extending a family along a map through which it factors
+  by `⊥` preserves least upper bounds.
 -/
 
 public section
@@ -72,21 +73,18 @@ theorem isLUB_range_pairSeq_bot_iff {α : Type*} [Preorder α] [OrderBot α] {a 
   ext x
   simp [upperBounds_insert, upperBounds_singleton]
 
-/-- Extending a family along an injective map by `⊥` preserves least upper bounds. -/
+/-- Extending a family along a map through which it factors by `⊥` preserves least upper bounds. -/
 theorem isLUB_range_extend_bot_iff {ι κ α : Type*} [Preorder α] [OrderBot α]
-    {e : ι → κ} (he : Function.Injective e) (q : ι → α) {u : α} :
+    {e : ι → κ} {q : ι → α} (he : q.FactorsThrough e) {u : α} :
     IsLUB (Set.range (Function.extend e q fun _ ↦ ⊥)) u ↔ IsLUB (Set.range q) u := by
+  have hrange : Set.range (Function.extend e q fun _ ↦ ⊥) =
+      Set.range q ∪ (fun _ : κ ↦ (⊥ : α)) '' (Set.range e)ᶜ :=
+    (Set.range_extend_subset _ _ _).antisymm <| by
+      rintro _ (⟨i, rfl⟩ | ⟨k, hk, rfl⟩)
+      exacts [⟨e i, he.extend_apply _ i⟩, ⟨k, Function.extend_apply' _ _ _ hk⟩]
   refine isLUB_congr ?_
+  rw [hrange, upperBounds_union]
   ext x
-  simp only [mem_upperBounds, Set.forall_mem_range]
-  constructor
-  · intro h i
-    simpa only [he.extend_apply] using h (e i)
-  · intro h k
-    by_cases hk : ∃ i, e i = k
-    · obtain ⟨i, rfl⟩ := hk
-      simpa only [he.extend_apply] using h i
-    · rw [Function.extend_apply' _ _ _ hk]
-      exact bot_le
+  simp [mem_upperBounds]
 
 end TauCeti
