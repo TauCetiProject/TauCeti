@@ -6,6 +6,7 @@ Authors: Tau Ceti
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -21,7 +22,9 @@ scalars. Real and imaginary parts identify this real vector space with a pair of
 function spaces, so complex-linear maps out of it are determined on real-valued functions
 (`ContMDiffMap.linearMap_ext_ofReal`), a real-linear map between real-valued functions
 complexifies to a complex-linear map between complex-valued ones
-(`ContMDiffMap.complexifyLinearMap`), and conjugation is a real algebra involution. Conjugating
+(`ContMDiffMap.complexifyLinearMap`), compatibly with composition and with real polynomials in an
+operator (`ContMDiffMap.complexifyLinearMap_comp`, `ContMDiffMap.complexifyLinearMap_aeval`), and
+conjugation is a real algebra involution. Conjugating
 the input and output of a complex-linear map, `f ↦ conj (P (conj f))`, gives a complex-linear map
 (`ContMDiffMap.intrinsicConj`); it fixes exactly the complexifications of real-linear maps
 (`ContMDiffMap.intrinsicConj_eq_self_iff`), so every complex-linear map `P` is `A + i B` with `A`
@@ -497,6 +500,24 @@ theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, 
     complexifyLinearMap D (ofReal u) = ofReal (D u) := by
   ext x
   simp
+
+/-- Complexification is compatible with composition. -/
+@[simp]
+theorem complexifyLinearMap_comp {E'' H'' N' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {J' : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace N'] [ChartedSpace H'' N'] (D' : C^n⟮J, N; ℝ⟯ →ₗ[ℝ] C^n⟮J', N'; ℝ⟯)
+    (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯) :
+    complexifyLinearMap (D' ∘ₗ D) = complexifyLinearMap D' ∘ₗ complexifyLinearMap D :=
+  linearMap_ext_ofReal fun u ↦ by simp [complexifyLinearMap_ofReal, -complexifyLinearMap_apply]
+
+open Polynomial in
+/-- Complexification is compatible with real polynomials in an operator. -/
+@[simp]
+theorem complexifyLinearMap_aeval (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯) (q : ℝ[X]) :
+    complexifyLinearMap (aeval D q) = aeval (complexifyLinearMap D) q :=
+  (aeval_algHom_apply (AlgHom.ofLinearMap (A := Module.End ℝ C^n⟮I, M; ℝ⟯)
+    (B := Module.End ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) complexifyLinearMap complexifyLinearMap_id
+    complexifyLinearMap_comp) D q).symm
 
 /-- **The complexification of a local operator is local.** If `D g` vanishes at `x` whenever the
 real-valued function `g` vanishes near `x`, then `complexifyLinearMap D f` vanishes at `x` whenever

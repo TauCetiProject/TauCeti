@@ -541,8 +541,6 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z)) {C₁ : ℝ}
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
@@ -671,7 +669,7 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
     (hux.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
     (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
     (hvx.mono fun s hs t ht ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
-    huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR
+    huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ hR
     (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
 
 /-- **The zeroth-order term along the capped surface and the derivatives of the data are
@@ -805,8 +803,6 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
       (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I) z)
       (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L₀) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)) y)
     {Qu : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
@@ -937,6 +933,6 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
       (fun r _ ↦ hH r) (fun r _ ↦ hHper r) (by linarith) hc₀ hc₁ hW hJe hJinf.continuous hJeper hK
       hKW hJet hΛ hnd hJeq hJeq₁ hx hxper hxK hxp hxpper hxpK hy hyper hyK hu huF hv hvp hvF hκ₀
       hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L
-      hKs hKt hQ hR hw hwF hwK hwKy hAwxp hAwy hwu hdwu hwv hdwv⟩
+      hKt hQ hR hw hwF hwK hwKy hAwxp hAwy hwu hdwu hwv hdwv⟩
 
 end TauCeti.SymplecticForm

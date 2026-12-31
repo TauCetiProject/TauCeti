@@ -93,8 +93,8 @@ theorem isGIrreducible_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k] k)))
       IsGIrreducible Γ := by
   rw [← MulEquiv.toMonoidHom_eq_coe]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
-  have h' := h.map_conj g⁻¹
-  rwa [Subgroup.map_conj_inv_map_conj] at h'
+  simpa only [map_inv, MulEquiv.toMonoidHom_eq_coe, Subgroup.map_conj_inv_map_conj] using
+    h.map_conj g⁻¹
 
 end CommRing
 

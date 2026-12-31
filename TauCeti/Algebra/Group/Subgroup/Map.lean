@@ -598,11 +598,10 @@ theorem _root_.Subgroup.map_conj_map_conj (R : Subgroup G) (g h : G) :
     ← MulEquiv.toMonoidHom_trans, ← MulAut.mul_def, ← map_mul]
 
 /-- Conjugating a subgroup by `g` and then by `g⁻¹` gives the subgroup back. -/
+@[simp]
 theorem _root_.Subgroup.map_conj_inv_map_conj (R : Subgroup G) (g : G) :
-    (R.map (MulAut.conj g).toMonoidHom).map (MulAut.conj g⁻¹).toMonoidHom = R := by
-  have h1 : (1 : MulAut G).toMonoidHom = MonoidHom.id G :=
-    MonoidHom.ext fun x ↦ MulAut.one_apply _ x
-  rw [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one, h1, Subgroup.map_id]
+    (R.map (MulAut.conj g : G →* G)).map (↑((MulAut.conj g)⁻¹ : MulAut G) : G →* G) = R := by
+  exact (MulAut.conj g).mapSubgroup.symm_apply_apply R
 
 /-- A subgroup `V` lies in the conjugate `gUg⁻¹` of `U` as soon as some map `κ : V → U` sends
 each `v` to `g⁻¹ v g`.

@@ -103,8 +103,8 @@ theorem isGCompletelyReducible_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k
       IsGCompletelyReducible Γ := by
   rw [← MulEquiv.toMonoidHom_eq_coe]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
-  have h' := h.map_conj g⁻¹
-  rwa [Subgroup.map_conj_inv_map_conj] at h'
+  simpa only [map_inv, MulEquiv.toMonoidHom_eq_coe, Subgroup.map_conj_inv_map_conj] using
+    h.map_conj g⁻¹
 
 /-- **The criterion by limits.** A subgroup `Γ` is completely reducible exactly when, for each
 `P(λ)` that contains `Γ`, the limit map agrees on `Γ` with conjugation by a point of `P(λ)`. -/

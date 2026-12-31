@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
-import TauCeti.LinearAlgebra.Basis.Submodule
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Subrepresentation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -36,8 +36,6 @@ filtration with weights `0` and `1`, and a grading that induces it gives a stabl
 ## Main results
 
 * `MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi`: the criterion for semisimplicity.
-* `MonoidHom.exists_basis_and_forall_mem_parabolic`: a basis adapted to a
-  subrepresentation, with a two-weight parabolic that contains the image.
 
 ## References
 
@@ -62,28 +60,6 @@ universe u
 section Criterion
 
 variable {k : Type u} {G : Type*} [Field k] [Monoid G] {n : ℕ}
-
-/-- A subrepresentation `W` of `ρ : G → GL_n(k)` is cut out, in the basis of the columns of some
-matrix `P`, by the vanishing of the coordinates outside a set `s`. The dynamic parabolic of the
-cocharacter with weight `1` on `s` and `0` elsewhere, conjugated by `P`, contains all the
-matrices `ρ(g)`. -/
-theorem _root_.MonoidHom.exists_basis_and_forall_mem_parabolic (ρ : G →* GL (Fin n) k)
-    (W : Subrepresentation (Representation.ofGL ρ)) :
-    ∃ (P : GL (Fin n) k) (s : Finset (Fin n)),
-      (∀ v, v ∈ W.toSubmodule ↔ ∀ i ∉ s, (P • Pi.basisFun k (Fin n)).repr v i = 0) ∧
-      ∀ g, (pointsMulEquiv n).symm (ρ g) ∈ parabolic k
-        ((weightCocharacter (R := k) fun i ↦ if i ∈ s then (1 : ℤ) else 0).conjCocharacter
-          ((pointsMulEquiv n).symm P)) := by
-  obtain ⟨b, s, hs, -⟩ :=
-    W.toSubmodule.exists_basis_mem_iff_forall_repr_eq_zero (ι := Fin n) (by simp)
-  obtain ⟨P, rfl⟩ := smul_basisFun_surjective b
-  refine ⟨P, s, hs, fun g ↦
-    (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr _ P _).2 fun i j hij ↦ ?_⟩
-  have hi : i ∉ s := fun hi ↦ by by_cases hj : j ∈ s <;> simp [hi, hj] at hij
-  have hj : j ∈ s := by by_contra hj; simp [hi, hj] at hij
-  rw [← Matrix.mulVecLin_apply, ← Matrix.toLin'_apply', ← Representation.ofGL_apply]
-  refine (hs _).1 (W.apply_mem_toSubmodule g ((hs _).2 fun m hm ↦ ?_)) i hi
-  simp [ne_of_mem_of_not_mem hj hm]
 
 private theorem exists_levi_of_isSemisimpleRepresentation (ρ : G →* GL (Fin n) k)
     [(Representation.ofGL ρ).IsSemisimpleRepresentation] :

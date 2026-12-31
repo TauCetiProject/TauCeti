@@ -11,7 +11,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Probability.ConditionalProbability
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.InfinitePi
@@ -111,36 +111,22 @@ private theorem integrable_and_integral_log_expansion (n : ℕ) (β : ℝ) (hV :
   set I := ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ
   have hVi (i : Fin n) : Integrable (fun x : Fin n → ℝ ↦ V (x i)) P :=
     integrable_comp_eval hV
-  have hLi {i j : Fin n} (hij : i ≠ j) :
-      Integrable (fun x : Fin n → ℝ ↦ Real.log |x i - x j|) P :=
-    (measurePreserving_eval_pair (fun _ : Fin n ↦ μ) hij).integrable_comp_of_integrable hlog
-  have hLint {i j : Fin n} (hij : i ≠ j) : ∫ x, Real.log |x i - x j| ∂P = I :=
-    (measurePreserving_eval_pair (fun _ : Fin n ↦ μ) hij).hasLaw.integral_comp
-      hlog.aestronglyMeasurable
-  have hne {i j : Fin n} (hj : j ∈ Finset.Ioi i) : i ≠ j := (Finset.mem_Ioi.mp hj).ne
+  obtain ⟨hsumL, hL⟩ := hlog.integrable_and_integral_sum_Ioi_eval_pair (Fin n)
   have hsumV : Integrable (fun x : Fin n → ℝ ↦ ∑ i, V (x i)) P :=
     integrable_finsetSum _ fun i _ ↦ hVi i
-  have hsumL : Integrable
-      (fun x : Fin n → ℝ ↦ ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j|) P :=
-    integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j hj ↦ hLi (hne hj)
   refine ⟨(hsumV.const_mul _).add (hsumL.const_mul _), ?_⟩
   have hcount : ∑ i : Fin n, ∑ _j ∈ Finset.Ioi i, I = (n : ℝ) * ((n : ℝ) - 1) / 2 * I := by
     rw [← Finset.sum_finset_product (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2) _ _
         (fun p ↦ by simp) (f := fun _ ↦ I), Finset.sum_const, ← Fintype.card_subtype,
       card_finStrictUpper, nsmul_eq_mul, Nat.cast_choose_two ℝ]
   rw [integral_add (hsumV.const_mul _) (hsumL.const_mul _), integral_const_mul,
-    integral_const_mul, integral_finsetSum _ fun i _ ↦ hVi i,
-    integral_finsetSum (f := fun i (a : Fin n → ℝ) ↦ ∑ j ∈ Finset.Ioi i, Real.log |a i - a j|)
-      _ fun i _ ↦ integrable_finsetSum _ fun j hj ↦ hLi (hne hj)]
+    integral_const_mul, integral_finsetSum _ fun i _ ↦ hVi i, hL]
   have hV' (i : Fin n) : ∫ x, V (x i) ∂P = ∫ x, V x ∂μ :=
     integral_comp_eval hV.aestronglyMeasurable
-  have hL' : ∑ i : Fin n, ∫ x, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| ∂P =
-      ∑ i : Fin n, ∑ _j ∈ Finset.Ioi i, I := by
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_finsetSum _ fun j hj ↦ hLi (hne hj)]
-    exact Finset.sum_congr rfl fun j hj ↦ hLint (hne hj)
-  simp only [hV', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  rw [hL', hcount]
+  simp only [Finset.sum_const, nsmul_eq_mul, ← Finset.sum_mul] at hcount
+  simp only [hV', Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    Nat.cast_sum]
+  rw [hcount]
   ring
 
 /-- **Integrability of the logarithmic weight of independent particles.** For an atomless

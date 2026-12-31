@@ -9,10 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Irreducibility
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.RepresentationTheory.Irreducible
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Subrepresentation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -69,21 +68,20 @@ theorem MonoidHom.parabolicDefiningHopfIdeal_eq_bot_of_isIrreducible_ofGL (ρ : 
   have hle (i j : Fin n) : w j ≤ w i := by
     -- The span of the basis vectors of weight at least `w j` is stable, so it is everything.
     let W : Subrepresentation (Representation.ofGL ρ) :=
-      Subrepresentation.ofBasis b {m | w j ≤ w m} fun g m hm i hi ↦ by
+      b.subrepresentation {m | w j ≤ w m} fun g m hm i hi ↦ by
         rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
         exact (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P (ρ g)).1
           (hl g) i m ((not_le.mp hi).trans_le hm)
     have hj : b j ∈ W.toSubmodule := by
-      rw [Subrepresentation.toSubmodule_ofBasis]
-      exact subset_span ⟨j, le_refl (w j), rfl⟩
+      rw [b.toSubmodule_subrepresentation]
+      exact b.self_mem_span_image.mpr (le_refl (w j))
     have hW : W = ⊤ := (eq_bot_or_eq_top W).resolve_left fun h ↦ b.ne_zero j (by
       rwa [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hj)
     have hi : b i ∈ W.toSubmodule := by
       rw [hW, Subrepresentation.toSubmodule_top]
       exact Submodule.mem_top
-    rw [Subrepresentation.toSubmodule_ofBasis] at hi
-    by_contra hij
-    simpa using b.mem_span_image_iff_repr_eq_zero.1 hi i hij
+    rw [b.toSubmodule_subrepresentation] at hi
+    exact b.self_mem_span_image.mp hi
   exact fun i j ↦ le_antisymm (hle j i) (hle i j)
 
 /-- **Irreducible representations of a monoid.** For `n ≠ 0`, a homomorphism `ρ : G → GL_n(k)` is an

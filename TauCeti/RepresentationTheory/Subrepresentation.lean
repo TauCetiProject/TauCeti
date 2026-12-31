@@ -165,8 +165,10 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
-* `Subrepresentation.ofBasis`: the subrepresentation spanned by a stable set of basis vectors.
-* `Subrepresentation.toSubmodule_ofBasis`
+* `Module.Basis.subrepresentation`: the subrepresentation spanned by a subset of a basis
+  whose span is stable.
+* `Module.Basis.toSubmodule_subrepresentation`
+* `Module.Basis.mem_subrepresentation_iff`: the coordinates outside the subset vanish.
 * `Representation.IntertwiningMap.equivProdKer`: a retract splits off with complement the kernel
   of the retraction.
 * `Subrepresentation.exists_isCompl_of_basis`: a subrepresentation spanned by a part of a basis
@@ -621,16 +623,23 @@ variable {k G V ι : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k 
 
 /-- The subrepresentation spanned by the basis vectors `b j` with `j ∈ s`, if no operator `ρ g`
 maps one of them to a vector with a nonzero coordinate outside `s`. -/
-noncomputable def ofBasis (b : Module.Basis ι k V) (s : Set ι)
+noncomputable def _root_.Module.Basis.subrepresentation (b : Module.Basis ι k V) (s : Set ι)
     (h : ∀ g, ∀ j ∈ s, ∀ i ∉ s, b.repr (ρ g (b j)) i = 0) : Subrepresentation ρ :=
   ⟨span k (b '' s), fun g _ hv ↦ (b.map_span_image_le_iff (ρ g)).2 (h g) (mem_map_of_mem hv)⟩
 
-/-- The module of `Subrepresentation.ofBasis b s h` is the span of the `b j` with `j ∈ s`. -/
+/-- The module of `Module.Basis.subrepresentation b s h` is the span of the `b j` with `j ∈ s`. -/
 @[simp]
-theorem toSubmodule_ofBasis (b : Module.Basis ι k V) (s : Set ι)
+theorem _root_.Module.Basis.toSubmodule_subrepresentation (b : Module.Basis ι k V) (s : Set ι)
     (h : ∀ g, ∀ j ∈ s, ∀ i ∉ s, b.repr (ρ g (b j)) i = 0) :
-    (ofBasis b s h).toSubmodule = span k (b '' s) := by
-  simp only [ofBasis]
+    (b.subrepresentation s h).toSubmodule = span k (b '' s) := by
+  simp only [Module.Basis.subrepresentation]
+
+/-- Membership in the subrepresentation spanned by the basis vectors indexed by `s`, when their
+span is stable under every `ρ g`, is equivalent to vanishing of the coordinates outside `s`. -/
+theorem _root_.Module.Basis.mem_subrepresentation_iff (b : Module.Basis ι k V) (s : Set ι)
+    (h : ∀ g, ∀ j ∈ s, ∀ i ∉ s, b.repr (ρ g (b j)) i = 0) {v : V} :
+    v ∈ b.subrepresentation s h ↔ ∀ i ∉ s, b.repr v i = 0 := by
+  rw [← mem_toSubmodule, b.toSubmodule_subrepresentation, b.mem_span_image_iff_repr_eq_zero]
 
 end OfBasis
 
@@ -646,10 +655,10 @@ complement. -/
 theorem exists_isCompl_of_basis {ρ : Representation k G V} (W : Subrepresentation ρ)
     (b : Module.Basis ι k V) (s : Set ι) (hW : W.toSubmodule = span k (b '' s))
     (h : ∀ g, ∀ j ∉ s, ∀ i ∈ s, b.repr (ρ g (b j)) i = 0) : ∃ C, IsCompl W C := by
-  let C : Subrepresentation ρ := ofBasis b sᶜ fun g j hj i hi ↦
+  let C : Subrepresentation ρ := b.subrepresentation sᶜ fun g j hj i hi ↦
     h g j hj i (Set.notMem_compl_iff.1 hi)
   refine ⟨C, Subrepresentation.isCompl_toSubmodule.1 ?_⟩
-  rw [toSubmodule_ofBasis]
+  rw [b.toSubmodule_subrepresentation]
   rw [hW]
   exact b.linearIndependent.isCompl_span_image b.span_eq isCompl_compl
 

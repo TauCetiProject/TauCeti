@@ -126,6 +126,19 @@ theorem toEnd_f_pow_apply_mem_eigenspace (t : IsSl2TripleOrZero h e f) {μ : K} 
     (toEnd K L M f ^ j) v ∈ (toEnd K L M h).eigenspace (μ - 2 * j) :=
   Sl2.f_pow_apply_mem_eigenspace (t.map (toEnd K L M)).lie_h_f_nsmul hv j
 
+/-- **The centralizer of a triple acts on the primitive vectors of each weight.** An element that
+commutes with `e` and `f` preserves the space of vectors in `M_μ` killed by `e`. -/
+theorem lie_mem_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero h e f) {x : L} (hex : ⁅e, x⁆ = 0)
+    (hfx : ⁅f, x⁆ = 0) {μ : K} {u : M}
+    (hu : u ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace μ) :
+    ⁅x, u⁆ ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace μ := by
+  have hhx := t.lie_h_eq_zero hex hfx
+  simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff, toEnd_apply_apply]
+    at hu ⊢
+  rw [lie_lie_comm_of_lie_eq_zero hex, lie_lie_comm_of_lie_eq_zero hhx, hu.1, hu.2, lie_zero,
+    lie_smul]
+  exact ⟨rfl, rfl⟩
+
 end CommRing
 
 /-! ### Injectivity -/
@@ -181,6 +194,31 @@ theorem ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (t : IsSl2TripleOrZero h e f)
       rw [← smul_lie, ← neg_eq_zero, ← neg_lie, ← t.lie_lie_smul_f K, zero_lie, zero_lie]
     simpa using h2
   · exact (t.isSl2Triple hh).ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f
+
+/-- If the neutral element has nonzero kernel, there is a nonzero space of primitive vectors of
+even weight. -/
+theorem exists_even_primitive (t : IsSl2TripleOrZero h e f)
+    (hk : LinearMap.ker (toEnd K L M h) ≠ ⊥) :
+    ∃ n : ℕ, Even n ∧
+      (LinearMap.ker (toEnd K L M e) ⊓
+        (toEnd K L M h).eigenspace (n : K) : Submodule K M) ≠ ⊥ := by
+  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hk
+  rcases eq_or_ne h 0 with rfl | hh
+  · refine ⟨0, Even.zero, (Submodule.ne_bot_iff _).mpr ⟨m, ⟨LinearMap.mem_ker.mpr ?_, ?_⟩, hm0⟩⟩
+    · rw [toEnd_apply_apply]
+      have he : (2 : K) • ⁅e, m⁆ = 0 := by
+        rw [← smul_lie, ← t.lie_h_e_smul K, zero_lie, zero_lie]
+      exact (smul_eq_zero.mp he).resolve_left two_ne_zero
+    · rwa [Nat.cast_zero, End.eigenspace_zero]
+  · have hweight : ⁅h, m⁆ = (0 : K) • m := by
+      rw [LinearMap.mem_ker, toEnd_apply_apply] at hm
+      rwa [zero_smul]
+    obtain ⟨k, P⟩ := (t.isSl2Triple hh).exists_hasPrimitiveVectorWith_pow_toEnd_e hweight hm0
+    refine ⟨2 * k, even_two_mul k, (Submodule.ne_bot_iff _).mpr
+      ⟨_, ⟨LinearMap.mem_ker.mpr ?_, End.mem_eigenspace_iff.mpr ?_⟩, P.ne_zero⟩⟩
+    · rw [toEnd_apply_apply, P.lie_e]
+    rw [toEnd_apply_apply, Nat.cast_mul, Nat.cast_ofNat]
+    simpa only [zero_add] using P.lie_h
 
 end Domain
 
@@ -493,6 +531,22 @@ theorem eq_top_of_ker_toEnd_e_le (t : IsSl2TripleOrZero h e f) {N : Submodule K 
       refine add_mem (Submodule.mem_sup_right ⟨b, rfl⟩) (Submodule.mem_sup_left ?_)
       exact Module.End.pow_apply_mem_of_forall_mem k (by simpa using hf) a (he ha)
   simpa [hm] using key m
+
+/-- **An element commuting with `f` is determined by its action on the primitive vectors.** If `x`
+commutes with `f` and kills the vectors of weight `n` killed by `e`, for every `n : ℕ`, then it acts
+on the module by zero. -/
+theorem lie_eq_zero_of_forall_ker_toEnd_e_inf_eigenspace (t : IsSl2TripleOrZero h e f) {x : L}
+    (hfx : ⁅f, x⁆ = 0)
+    (hx : ∀ n : ℕ, ∀ u ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K),
+      ⁅x, u⁆ = 0) (m : M) : ⁅x, m⁆ = 0 := by
+  -- The kernel of `x` is stable under `f`, so it suffices that it contains the primitive vectors.
+  suffices h : LinearMap.ker (toEnd K L M x) = ⊤ by
+    simpa using h.ge (Submodule.mem_top (x := m))
+  refine t.eq_top_of_ker_toEnd_e_le ?_ fun m hm ↦ ?_
+  · rw [t.ker_toEnd_e_eq_iSup_inf_eigenspace, iSup_le_iff]
+    exact hx
+  · rw [LinearMap.mem_ker, toEnd_apply_apply] at hm ⊢
+    rw [← lie_lie_comm_of_lie_eq_zero hfx, hm, lie_zero]
 
 /-! ### The adjoint grading -/
 
