@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
-import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.ModularForms.VectorValued.Intertwiner
@@ -115,6 +114,88 @@ theorem inv_mulVec_exponentCoeff_eq_zero (E : GL ι ℂ) (F : ℍ → ι → ℂ
   rw [inv_mulVec_exponentCoeff]
   exact extend_apply' _ _ _ fun ⟨n, hn⟩ ↦ hx n hn
 
+/-- With the trivial eigenbasis and the zero lifts, the `j`-th entry of the coefficient vector at an
+integer exponent `n` is the coefficient of index `n` of `F_j` in the gauge `0`. -/
+@[simp]
+theorem exponentCoeff_one_zero_intCast (F : ℍ → ι → ℂ) (n : ℤ) (j : ι) :
+    exponentCoeff 1 0 F n j = gaugeCoeff 0 F j n := by
+  simpa using exponentCoeff_one_add_intCast 0 F j n
+
+/-- The coefficient vectors of the zero function vanish. -/
+@[simp]
+theorem exponentCoeff_zero (E : GL ι ℂ) (r : ι → ℂ) (x : ℂ) : exponentCoeff E r 0 x = 0 := by
+  have h : (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ (0 : ℍ → ι → ℂ) τ) = 0 := by
+    funext τ
+    simp
+  have hc : gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ (0 : ℍ → ι → ℂ) τ) = 0 := by
+    funext j n
+    rw [h, gaugeCoeff_zero, Pi.zero_apply, Pi.zero_apply]
+  rw [exponentCoeff, hc]
+  simp only [Pi.zero_apply, extend_zero]
+  exact mulVec_zero _
+
+/-- The coefficient vectors are additive on functions whose gauged components in the eigenbasis
+`E` are meromorphic at the cusp. -/
+theorem exponentCoeff_add {F G : ℍ → ι → ℂ}
+    (hF : ∀ j, MeromorphicAt
+      (cuspFunction 1 (gaugeComponent r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j)) 0)
+    (hG : ∀ j, MeromorphicAt
+      (cuspFunction 1 (gaugeComponent r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ G τ) j)) 0) (x : ℂ) :
+    exponentCoeff E r (F + G) x = exponentCoeff E r F x + exponentCoeff E r G x := by
+  have h : (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ (F + G) τ) =
+      (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) + fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ G τ := by
+    funext τ
+    simp [mulVec_add]
+  rw [exponentCoeff, exponentCoeff, exponentCoeff, ← mulVec_add, h]
+  congr 1
+  funext j
+  have hc : gaugeCoeff r ((fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) +
+      fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ G τ) j =
+      gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j +
+        gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ G τ) j :=
+    funext fun n ↦ gaugeCoeff_add (hF j) (hG j) n
+  have hext := congrFun (extend_add (fun n : ℤ ↦ r j + n)
+    (gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j)
+    (gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ G τ) j) 0 0) x
+  rw [add_zero] at hext
+  rw [Pi.add_apply, hc, hext, Pi.add_apply]
+
+/-- The coefficient vectors are homogeneous on functions whose gauged components in the eigenbasis
+`E` are meromorphic at the cusp. -/
+theorem exponentCoeff_smul {F : ℍ → ι → ℂ}
+    (hF : ∀ j, MeromorphicAt
+      (cuspFunction 1 (gaugeComponent r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j)) 0) (c : ℂ)
+    (x : ℂ) : exponentCoeff E r (c • F) x = c • exponentCoeff E r F x := by
+  have h : (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ (c • F) τ) =
+      c • fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ := by
+    funext τ
+    simp [mulVec_smul]
+  rw [exponentCoeff, exponentCoeff, ← mulVec_smul, h]
+  congr 1
+  funext j
+  have hc : gaugeCoeff r (c • fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j =
+      c • gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j :=
+    funext fun n ↦ gaugeCoeff_smul (hF j) c n
+  have hext := congrFun (extend_smul c (fun n : ℤ ↦ r j + n)
+    (gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j) 0) x
+  rw [smul_zero] at hext
+  rw [Pi.smul_apply, hc, hext, Pi.smul_apply]
+
+/-- With the trivial eigenbasis and the zero lifts, the coefficient vectors of a constant function
+are its value at the exponent `0` and `0` elsewhere. -/
+theorem exponentCoeff_one_zero_const (v : ι → ℂ) (x : ℂ) :
+    exponentCoeff 1 0 (fun _ : ℍ ↦ v) x = if x = 0 then v else 0 := by
+  funext j
+  by_cases hx : ∃ n : ℤ, (n : ℂ) = x
+  · obtain ⟨n, rfl⟩ := hx
+    rw [exponentCoeff_one_zero_intCast, gaugeCoeff_zero_const]
+    split_ifs <;> simp_all
+  · push Not at hx
+    have h := inv_mulVec_exponentCoeff_eq_zero (r := 0) 1 (fun _ : ℍ ↦ v) (j := j) (x := x)
+      (by simpa using hx)
+    rw [ite_eq_right fun h0 ↦ hx 0 (by simp [h0])]
+    simpa using h
+
 namespace IsVectorWeakForm
 
 /-- In an eigenbasis `E` of `ρ(T)`, a weak form for `ρ` becomes one for the conjugate
@@ -127,6 +208,31 @@ private theorem exists_isExponent_inv_mulVec (hF : IsVectorWeakForm k ρ F)
   refine ⟨(MulAut.conj E⁻¹).toMonoidHom.comp ρ, ?_, hF.mulVec fun γ ↦ ?_⟩
   · simpa [isExponent_iff] using hE
   · simp [Matrix.mul_assoc]
+
+/-- In an eigenbasis `E` of `ρ(T)`, every gauged component of `E⁻¹ F` is meromorphic at the cusp. -/
+private theorem meromorphicAt_inv_mulVec (hF : IsVectorWeakForm k ρ F)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j)) (j : ι) :
+    MeromorphicAt
+      (cuspFunction 1 (gaugeComponent r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j)) 0 := by
+  obtain ⟨ρ', hr, hF'⟩ := hF.exists_isExponent_inv_mulVec hE
+  exact hF'.meromorphicAt_cuspFunction_gaugeComponent hr j
+
+/-- The coefficient vectors are additive on weak forms. -/
+theorem exponentCoeff_add {G : ℍ → ι → ℂ} (hF : IsVectorWeakForm k ρ F)
+    (hG : IsVectorWeakForm k ρ G)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j)) (x : ℂ) :
+    exponentCoeff E r (F + G) x = exponentCoeff E r F x + exponentCoeff E r G x :=
+  PrincipalPartsOfVectorValuedModularForms.exponentCoeff_add (hF.meromorphicAt_inv_mulVec hE)
+    (hG.meromorphicAt_inv_mulVec hE) x
+
+/-- The coefficient vectors are homogeneous on weak forms. -/
+theorem exponentCoeff_smul (hF : IsVectorWeakForm k ρ F)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j)) (c : ℂ) (x : ℂ) :
+    exponentCoeff E r (c • F) x = c • exponentCoeff E r F x :=
+  PrincipalPartsOfVectorValuedModularForms.exponentCoeff_smul (hF.meromorphicAt_inv_mulVec hE) c x
 
 /-- **Expansion of a weak form.** For `τ` sufficiently high in the upper half-plane,
 `F(τ) = ∑ₓ exp (2πi x τ) c_F(x)`, where `x` runs over `ℂ` and only the exponents in the finitely

@@ -15,7 +15,10 @@ In `TauCeti.and_iff_exists_transport_eq_smul`, a datum with a transport to an al
 entry has to be allowed. The example shows that this cannot be replaced by the condition that
 transports preserve allowed data in the forward direction. There are two data, `false` and `true`,
 of which only `true` is allowed and in the catalogue, with one transport from each of them to
-`true`. The objects are trivial. All other hypotheses hold, but the conclusion fails at `false`.
+`true`. The example checks that the catalogue entry is allowed, that every allowed datum has a
+transport to it, and that transports preserve allowed data in the forward direction. With trivial
+objects, the conclusion of the theorem reduces to `Allowed d ↔ ∃ i, Nonempty (W d (catalogue i))`,
+and the example shows that this fails at `false`.
 -/
 
 example :

@@ -87,24 +87,6 @@ def oneForm : entry.forms :=
   ⟨fun _ ↦ 1, InputDatum.mem_forms_iff.2
     ⟨isVectorWeakForm_const (ρ := 1) fun _ ↦ by simp, fun _ ↦ Submodule.mem_top⟩⟩
 
-/-- With eigenbasis `1`, the coefficient vector at an integer exponent. -/
-private theorem exponentCoeff_one_zero (F : ℍ → Fin 1 → ℂ) (n : ℤ) (j : Fin 1) :
-    exponentCoeff 1 0 F n j = gaugeCoeff 0 F j n := by
-  simpa using exponentCoeff_one_add_intCast 0 F j n
-
-private theorem exponentCoeff_const (v : Fin 1 → ℂ) (x : ℂ) :
-    exponentCoeff 1 0 (fun _ : ℍ ↦ v) x = if x = 0 then v else 0 := by
-  funext j
-  by_cases hx : ∃ n : ℤ, (n : ℂ) = x
-  · obtain ⟨n, rfl⟩ := hx
-    rw [exponentCoeff_one_zero, gaugeCoeff_zero_const]
-    split_ifs <;> simp_all
-  · push Not at hx
-    have h := inv_mulVec_exponentCoeff_eq_zero (r := 0) 1 (fun _ : ℍ ↦ v) (j := j) (x := x)
-      (by simpa using hx)
-    rw [ite_eq_right fun h0 ↦ hx 0 (by simp [h0])]
-    simpa using h
-
 private theorem isNormalized_entry_iff_forall (F : ℍ → Fin 1 → ℂ) :
     entry.IsNormalized F ↔ ∀ x, exponentCoeff 1 0 F x ∈ regular x :=
   InputDatum.isNormalized_iff
@@ -120,7 +102,7 @@ theorem isNormalized_entry_iff (F : entry.forms) :
     have hFv : (F : ℍ → Fin 1 → ℂ) = fun _ ↦ v := by
       refine hF.eq_of_gaugeCoeff_eq (isVectorWeakForm_const fun _ ↦ by simp) le_rfl
         isExponent_one_zero Matrix.PosDef.one (fun _ ↦ by simp) fun j n hn ↦ ?_
-      rw [gaugeCoeff_zero_const, ← exponentCoeff_one_zero]
+      rw [gaugeCoeff_zero_const, ← exponentCoeff_one_zero_intCast]
       have hn' : n ≤ 0 := by simpa using hn
       rcases hn'.lt_or_eq with hn | rfl
       · have h0 := ((isNormalized_entry_iff_forall _).1 h n).1 (by simpa using hn)
@@ -137,7 +119,7 @@ theorem isNormalized_entry_iff (F : entry.forms) :
     have : ((g • oneForm : entry.forms) : ℍ → Fin 1 → ℂ) = fun _ _ ↦ (g : ℂ) := by
       funext τ j
       simp [oneForm, Units.smul_def]
-    rw [this, exponentCoeff_const]
+    rw [this, exponentCoeff_one_zero_const]
     refine ⟨fun hx ↦ ite_eq_right fun h0 ↦ by simp [h0] at hx, fun hx ↦ ?_⟩
     rw [ite_eq_left hx]
     exact fun h ↦ g.ne_zero (congrFun h 0)
