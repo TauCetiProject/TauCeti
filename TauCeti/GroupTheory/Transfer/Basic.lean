@@ -20,7 +20,8 @@ properties of the transfer `V_ϕ : G →* A`:
 * it can be computed from any family of coset representatives indexed by a finite type, with any
   compatible labelling of the permutation action of `g`:
   `V_ϕ(g) = ∏ᵢ ϕ(t_{π i}⁻¹ g tᵢ)` whenever `g tᵢ H = t_{π i} H`;
-* it is natural in the commutative target and invariant under isomorphisms of the ambient group;
+* it is natural in the commutative target and along surjections of the ambient group, in
+  particular invariant under isomorphisms;
 * it is **transitive**: for subgroups `K ≤ H ≤ G` with `K` of finite index, the transfer from `G`
   to `K` is the transfer from `G` to `H` followed by the transfer from `H` to `K`.
 
@@ -40,6 +41,8 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
   product of the values at the cocycle `QuotientGroup.outCocycle`.
 * `MonoidHom.transfer_comp`: the transfer is natural in the commutative target, and
   `MonoidHom.transfer_one`: the transfer of the trivial homomorphism is trivial.
+* `MonoidHom.transfer_apply_of_surjective`: the transfer is natural along surjections, for the
+  inverse image of a subgroup of finite index.
 * `MonoidHom.transfer_apply_of_mulEquiv`: the transfer is invariant under an isomorphism of
   ambient groups carrying one subgroup onto the other.
 * `MonoidHom.apply_transfer_eq_self_of_conj`: for a normal subgroup, an endomorphism of the
@@ -149,6 +152,31 @@ theorem transfer_comp [H.FiniteIndex] {B : Type*} [CommGroup B] (χ : A →* B) 
   ext
   simp [transfer_eq_prod_out]
 
+/-- **The transfer is natural along surjections.** Let `f : G →* G'` be surjective and let `H` be
+the inverse image of a subgroup `H'` of finite index. If `ϕ : H →* A` is `ϕ' : H' →* A` composed
+with `f`, then `transfer ϕ g = transfer ϕ' (f g)`. -/
+theorem transfer_apply_of_surjective {G' : Type*} [Group G'] {f : G →* G'}
+    (hf : Function.Surjective f) {H' : Subgroup G'} [H'.FiniteIndex] [H.FiniteIndex]
+    (hH : ∀ g, f g ∈ H' ↔ g ∈ H) (ϕ' : H' →* A)
+    (hϕ : ∀ h : H, ϕ' ⟨f h, (hH h).2 h.property⟩ = ϕ h) (g : G) :
+    transfer ϕ g = transfer ϕ' (f g) := by
+  let _ := H'.fintypeQuotientOfFiniteIndex
+  -- Lift the `Quotient.out` transversal of `H'` to a transversal of `H`.
+  choose s hs using fun q : G' ⧸ H' ↦ hf q.out
+  have hcoe (x y : G) : (x : G ⧸ H) = y ↔ (f x : G' ⧸ H') = f y := by
+    simp [QuotientGroup.eq, ← hH]
+  have hmk (q : G' ⧸ H') : (f (s q) : G' ⧸ H') = q := by rw [hs, QuotientGroup.out_eq']
+  have hbij : Function.Bijective fun q ↦ (s q : G ⧸ H) :=
+    ⟨fun q r h ↦ by simpa only [hmk] using (hcoe _ _).1 h, fun x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H x => exact ⟨f x, (hcoe _ _).2 (hmk _)⟩⟩
+  rw [transfer_eq_prod_of_bijective ϕ s hbij g (f g • ·) fun q ↦ (hcoe _ _).2 (by
+      rw [hmk, map_mul, hs]
+      exact (QuotientGroup.out_eq' _).symm.trans (mk_out_smul (f g) q)),
+    transfer_eq_prod_out]
+  exact Fintype.prod_congr _ _ fun q ↦
+    (hϕ _).symm.trans (congrArg ϕ' (Subtype.ext (by simp [hs, mul_assoc])))
+
 /-- The transfer is invariant under an isomorphism `e : G ≃* G'` carrying `H` onto `H'` (which
 then also has finite index): if `ϕ' : H' →* A` corresponds to `ϕ : H →* A` along `e`, then
 `transfer ϕ' (e g) = transfer ϕ g`. -/
@@ -157,15 +185,11 @@ theorem transfer_apply_of_mulEquiv {G' : Type*} [Group G'] (e : G ≃* G') {H' :
     (hϕ : ∀ h : H, ϕ' ⟨e h, he ▸ mem_map_of_mem _ h.property⟩ = ϕ h) (g : G) :
     haveI := (he ▸ Subgroup.FiniteIndex.map_of_surjective (f := (e : G →* G')) H
         e.surjective : H'.FiniteIndex)
-    transfer ϕ' (e g) = transfer ϕ g := by
-  let _ := H.fintypeQuotientOfFiniteIndex
-  have he : ∀ g, e g ∈ H' ↔ g ∈ H := fun _ ↦ he ▸ mem_map_iff_mem e.injective
-  -- `e` carries the `Quotient.out` transversal of `H` to a transversal of `H'`, though not to
-  -- the one `Quotient.out` picks there.
-  rw [transfer_eq_prod_of_bijective ϕ' _ (mk_mulEquiv_out_bijective e he) (e g) (g • ·)
-    (fun q ↦ by simpa [QuotientGroup.eq, ← he] using QuotientGroup.eq.mp (mk_out_smul g q)),
-    transfer_eq_prod_out]
-  simp [← hϕ, mul_assoc]
+    transfer ϕ' (e g) = transfer ϕ g :=
+  haveI := (he ▸ Subgroup.FiniteIndex.map_of_surjective (f := (e : G →* G')) H
+    e.surjective : H'.FiniteIndex)
+  (transfer_apply_of_surjective ϕ (f := (e : G →* G')) e.surjective
+    (fun _ ↦ he ▸ mem_map_iff_mem e.injective) ϕ' hϕ g).symm
 
 /-- The transfer of the trivial homomorphism is trivial. -/
 @[simp]
