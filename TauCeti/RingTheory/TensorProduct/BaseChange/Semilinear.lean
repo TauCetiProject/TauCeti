@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Along
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -44,6 +46,8 @@ API it follows; `LinearMap.isSemilinearBaseChange_iff_isBaseChange` identifies t
   `TauCeti.TensorAlong σ M` exhibits a base change, with `@[simp]` identifications of its `equiv`,
   `lift`, and `map` with `LinearEquiv.refl`, `TensorAlong.lift`, and `TensorAlong.map`.
 * `LinearMap.IsSemilinearBaseChange.hom_ext`, `map_id`, `map_comp`: uniqueness and functoriality.
+* `LinearMap.IsSemilinearBaseChange.isCompl_span_image` and `isCompl_span_image_iff`:
+  base change preserves complementary submodules and reflects them when faithfully flat.
 * `LinearMap.isSemilinearBaseChange_of_bijective`: a bijective semilinear map over a surjective
   ring homomorphism exhibits a base change.
 
@@ -207,6 +211,56 @@ end Map
 end IsSemilinearBaseChange
 
 end LinearMap
+
+namespace LinearMap.IsSemilinearBaseChange
+
+section Compl
+
+variable {R S M N : Type*} [CommRing R] [CommRing S] {σ : R →+* S}
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N]
+  {f : M →ₛₗ[σ] N}
+
+private theorem map_baseChange_eq_span_image (h : f.IsSemilinearBaseChange)
+    (P : Submodule R M) :
+    letI := σ.toAlgebra
+    (P.baseChange S).map h.equiv.toLinearMap = Submodule.span S (f '' P) := by
+  let _ := σ.toAlgebra
+  rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  refine congrArg (Submodule.span S) (Set.image_congr fun m _ ↦ ?_)
+  simpa only [TauCeti.TensorAlong.tmul_def, one_smul, LinearEquiv.coe_toLinearMap,
+    TensorProduct.mk_apply] using h.equiv_tmul 1 m
+
+/-- A semilinear base change preserves complementary submodules after taking spans of images. -/
+theorem isCompl_span_image (h : f.IsSemilinearBaseChange) {P Q : Submodule R M}
+    (hPQ : IsCompl P Q) :
+    IsCompl (Submodule.span S (f '' P)) (Submodule.span S (f '' Q)) := by
+  let _ := σ.toAlgebra
+  rw [← h.map_baseChange_eq_span_image P, ← h.map_baseChange_eq_span_image Q]
+  exact (Submodule.orderIsoMapComapOfBijective h.equiv.toLinearMap h.equiv.bijective).isCompl_iff.mp
+    (hPQ.baseChange S)
+
+/-- Faithfully flat semilinear base change reflects complementary pairs of submodules. -/
+theorem isCompl_span_image_iff (h : f.IsSemilinearBaseChange) (hσ : σ.FaithfullyFlat)
+    {P Q : Submodule R M} :
+    IsCompl (Submodule.span S (f '' P)) (Submodule.span S (f '' Q)) ↔ IsCompl P Q := by
+  let _ := σ.toAlgebra
+  have : Module.FaithfullyFlat R S := hσ
+  refine ⟨fun hPQ ↦ ?_, h.isCompl_span_image⟩
+  rw [← h.map_baseChange_eq_span_image P, ← h.map_baseChange_eq_span_image Q] at hPQ
+  have hbase : IsCompl (P.baseChange S) (Q.baseChange S) :=
+    (Submodule.orderIsoMapComapOfBijective h.equiv.toLinearMap
+      h.equiv.bijective).isCompl_iff.mpr hPQ
+  refine ⟨disjoint_iff_inf_le.mpr ?_, codisjoint_iff_le_sup.mpr ?_⟩
+  · apply (Submodule.baseChange_le_iff (A := S)).mp
+    simpa using (le_inf (Submodule.baseChange_mono S inf_le_left)
+      (Submodule.baseChange_mono S inf_le_right)).trans
+      (disjoint_iff_inf_le.mp hbase.disjoint)
+  · apply (Submodule.baseChange_le_iff (A := S)).mp
+    simpa only [Submodule.baseChange_top, Submodule.baseChange_sup] using
+      codisjoint_iff_le_sup.mp hbase.codisjoint
+
+end Compl
+end LinearMap.IsSemilinearBaseChange
 
 /-- The canonical semilinear map `m ↦ 1 ⊗ m` into `TauCeti.TensorAlong σ M` exhibits it as the
 base change of `M` along `σ`. -/

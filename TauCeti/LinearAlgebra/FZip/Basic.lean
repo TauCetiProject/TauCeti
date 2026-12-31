@@ -28,10 +28,10 @@ not use them.) A morphism of `σ`-zips is a linear map `f : M₁ → M₂` prese
 `M₁' → M₂'` preserves `C`, such that the induced graded maps commute with the `φ i`.
 
 A `σ`-zip is **ordinary** if `IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)` for every
-`i : ℤ`. Suppose `σ` is surjective, `fr` is injective and `C i = (F i).map fr` for every `i`.
-Since some `C i` is the whole target, `fr` is also surjective. Thus
-ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
-(`LinearMap.FZip.isOrdinary_iff_isCompl_of_injective`, Wedhorn, Definition 1.12).
+`i : ℤ`. Suppose `σ` is faithfully flat and `C i` is the span of the image of `F i`
+under `fr` for every `i`. Then ordinarity holds if and only if
+`IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
+(`LinearMap.FZip.isOrdinary_iff_isCompl_of_faithfullyFlat`, Wedhorn, Definition 1.12).
 
 ## Main definitions
 
@@ -43,9 +43,9 @@ ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
 
 ## Main results
 
-* `LinearMap.FZip.isOrdinary_iff_isCompl_of_injective`: for injective `fr` and surjective `σ`
-  (such as Frobenius pullback over a perfect field), if `C i = (F i).map fr` for a filtration
-  `F : ℤ → Submodule R M`, then ordinarity is equivalent to `∀ i, IsCompl (D (i - 1)) (F i)`.
+* `LinearMap.FZip.isOrdinary_iff_isCompl_of_faithfullyFlat`: for faithfully flat `σ`, if
+  `C i` is the span of the `fr`-image of `F i`, ordinarity is equivalent to
+  `∀ i, IsCompl (D (i - 1)) (F i)`.
 
 ## References
 
@@ -206,31 +206,21 @@ end FZip
 
 end FZipDef
 
-section Injective
+section FaithfullyFlat
 
-variable {R : Type*} [CommRing R] {σ : R →+* R} [RingHomSurjective σ]
+variable {R : Type*} [CommRing R] {σ : R →+* R}
   {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
 
-/-- **Opposite-flag transversality for an injective map** (Wedhorn, Definition 1.12).
-For a `σ`-zip `Z` along an injective map `fr` over a surjective `σ` whose descending filtration `C`
-is the transport `F i ↦ (F i).map fr` of a filtration `F` on `M` (as happens for Frobenius pullback
-over a perfect field), `Z` is ordinary if and only if `D (i - 1)` and `F i` are complementary in
-`M` for every `i : ℤ`. -/
-theorem FZip.isOrdinary_iff_isCompl_of_injective
-    {fr : M →ₛₗ[σ] M'} (Z : FZip fr) (hfr : Function.Injective fr)
+/-- Ordinary F-zips for a faithfully flat pullback are characterized by complementary flags. -/
+theorem FZip.isOrdinary_iff_isCompl_of_faithfullyFlat
+    {fr : M →ₛₗ[σ] M'} (Z : FZip fr) (hσ : σ.FaithfullyFlat)
     (F : ℤ → Submodule R M)
-    (hC : ∀ i, Z.C i = (F i).map fr) :
+    (hC : ∀ i, Z.C i = Submodule.span R (fr '' F i)) :
     Z.IsOrdinary ↔ ∀ i : ℤ, IsCompl (Z.D (i - 1)) (F i) := by
-  have hsurj : Function.Surjective fr := by
-    obtain ⟨j, hj⟩ := Z.exists_C_eq_top
-    apply LinearMap.range_eq_top.mp
-    rw [eq_top_iff, ← hj, hC j]
-    exact LinearMap.map_le_range
   rw [FZip.isOrdinary_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [← Submodule.map_coe, Submodule.span_eq, hC i]
-  exact (Submodule.orderIsoMapComapOfBijective fr ⟨hfr, hsurj⟩).isCompl_iff.symm
+  exact forall_congr' fun i ↦ by
+    rw [hC i, Z.isSemilinearBaseChange.isCompl_span_image_iff hσ]
 
-end Injective
+end FaithfullyFlat
 
 end LinearMap

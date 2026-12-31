@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Dense spans of indicator classes in Bochner `Lᵖ` spaces
@@ -39,7 +40,9 @@ classes already have dense span, in the form needed to identify continuous linea
   `(a, b]` span a dense subspace, since they form a π-system generating the Borel sets
   (`MeasureTheory.Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top`).
 * The elementary tensors `s ↦ φ(s) x`, for scalar `φ ∈ Lᵖ(μ)` and `x ∈ E`, span a dense subspace
-  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`).
+  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`). It is enough to let
+  `φ` run through a set with dense span in `Lᵖ(μ)`
+  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top`).
 * For `1 ≤ p < ∞`, postcomposition by a continuous semilinear map with dense range preserves
   dense range on `Lᵖ` (`ContinuousLinearMap.denseRange_compLpL`); the images of simple functions
   with support of finite measure are then already dense
@@ -291,6 +294,26 @@ theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top [NontriviallyNo
     ?_⟩)
   rw [ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
     one_smul]
+
+/-- Let `1 ≤ p < ∞`. If a set `D` of scalar functions has dense span in `Lᵖ(μ)`, then the
+elementary tensors `s ↦ φ(s) x` with `φ ∈ D` and `x ∈ E` have dense span in `Lᵖ(μ; E)`. -/
+theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] (hp : p ≠ ∞) {D : Set (Lp 𝕜 p μ)}
+    (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) :
+    (Submodule.span 𝕜 {f : Lp E p μ | ∃ φ ∈ D, ∃ x : E,
+      (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ = f}).topologicalClosure = ⊤ := by
+  set W := Submodule.span 𝕜 {f : Lp E p μ | ∃ φ ∈ D, ∃ x : E,
+    (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ = f}
+  rw [eq_top_iff, ← Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top (𝕜 := 𝕜) hp]
+  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
+    W.isClosed_topologicalClosure
+  rintro _ ⟨φ, x, rfl⟩
+  -- For fixed `x` the map `φ ↦ (s ↦ φ(s) x)` is continuous, and it sends `D` into `W`.
+  simpa only [SetLike.mem_coe, ContinuousLinearMap.compLpL_apply] using
+    ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLpL p μ).continuous.apply_mem_of_dense_span
+      (Submodule.dense_iff_topologicalClosure_eq_top.2 hD) W.isClosed_topologicalClosure
+      (fun ψ hψ ↦ W.le_topologicalClosure (Submodule.subset_span
+        ⟨ψ, hψ, x, (ContinuousLinearMap.compLpL_apply _ ψ).symm⟩)) φ
 
 end MeasureTheory
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Pullback
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ExternalTensor
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 
@@ -40,6 +40,15 @@ and `g` on that of `T`, then `f × g` is proper on the support of `S ⊠ T`
 (`TauCeti.BundleTest.Pullback.pushforward_externalTensorProduct`). This is the bundle-valued form
 of `TauCeti.BundleTest.pushforward_tensorProduct`, whose tests are scalar.
 
+The same holds for the pushforward through bundle morphisms
+(`TauCeti.BundleTest.Pullback.mapPushforward`). For functionals `S` and `T` on the tests of
+smooth vector bundles of finite rank `V₀` over `M` and `W₀` over `N`, and smooth families of linear
+maps `ϕ x : V (f x) → V₀ x` and `ψ y : W (g y) → W₀ y`,
+
+`(f × g)_*^(ϕ ⊗ ψ) (S ⊠ T) = f_*^ϕ S ⊠ g_*^ψ T`
+
+(`TauCeti.BundleTest.Pullback.mapPushforward_externalTensorProduct`).
+
 ## Main declarations
 
 * `TauCeti.BundleTest.Pullback.cutoffCompExternalTensorCLM`: the cutoff pullback
@@ -48,6 +57,8 @@ of `TauCeti.BundleTest.pushforward_tensorProduct`, whose tests are scalar.
   of cutoff pullbacks along `f × g`.
 * `TauCeti.BundleTest.Pullback.pushforward_externalTensorProduct`:
   `(f × g)_* (S ⊠ T) = f_* S ⊠ g_* T`.
+* `TauCeti.BundleTest.Pullback.mapPushforward_externalTensorProduct`:
+  `(f × g)_*^(ϕ ⊗ ψ) (S ⊠ T) = f_*^ϕ S ⊠ g_*^ψ T`.
 
 ## References
 
@@ -92,13 +103,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 section CutoffComp
 
-/-- The product map `(x, y) ↦ (f x, g y)`. This is `ContMDiffMap.prodMap f g`, restated so that its
-values are `(f x, g y)` by definition here (the body of `ContMDiffMap.prodMap` is not exposed): the
-fibres of the pullback of `V ⊠ W` along it are then those of `f*V ⊠ g*W`, `V (f x) ⊗ W (g y)`. -/
-private def prodMapAux (f : C^∞⟮I, M; IX, X⟯) (g : C^∞⟮J, N; IY, Y⟯) :
-    C^∞⟮I.prod J, M × N; IX.prod IY, X × Y⟯ :=
-  ⟨Prod.map f g, f.contMDiff.prodMap g.contMDiff⟩
-
 /-- The test `(x, y) ↦ χ (x, y) • s (f x, g y)` of `f*V ⊠ g*W`, for a test `s` of `V ⊠ W`. -/
 private def cutoffCompExternalTensorFun (χ : C^∞⟮I.prod J, M × N; ℝ⟯) (hχ : HasCompactSupport χ)
     (f : C^∞⟮I, M; IX, X⟯) (g : C^∞⟮J, N; IY, Y⟯)
@@ -107,13 +111,13 @@ private def cutoffCompExternalTensorFun (χ : C^∞⟮I.prod J, M × N; ℝ⟯) 
       (ExternalTensor ℝ (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W)) :=
   ofCompactlySupported (I.prod J) (ProjectiveTensor ℝ F F') _
     ⟨χ • ContMDiffSection.map (F := ProjectiveTensor ℝ F F') (G := ProjectiveTensor ℝ F F')
-        (V := ContinuousMap.ofClass (prodMapAux f g) *ᵖ (ExternalTensor ℝ V W))
+        (V := ContinuousMap.ofClass (f.prodMap g) *ᵖ (ExternalTensor ℝ V W))
         (W := ExternalTensor ℝ (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W))
         -- The two bundles have the same fibres, so their total spaces unify; elaborate the
         -- smoothness proof only once the instances of both bundles are fixed.
         (fun _ v ↦ v) (by exact ExternalTensor.contMDiff_totalSpace_pullbackProdMap f g)
         (((ofCompactlySupported (IX.prod IY) (ProjectiveTensor ℝ F F')
-          (ExternalTensor ℝ V W)).symm s).val.pullback (prodMapAux f g)),
+          (ExternalTensor ℝ V W)).symm s).val.pullback (f.prodMap g)),
       smul_function_mem_compactlySupported_of_hasCompactSupport χ hχ _⟩
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ E'] [IsManifold J ∞ N]
@@ -164,7 +168,7 @@ def cutoffCompExternalTensorCLM (χ : C^∞⟮I.prod J, M × N; ℝ⟯) (hχ : H
   -- `(f × g)*(V ⊠ W)` with `f*V ⊠ g*W` and multiplication by `χ`; it sends every test into the
   -- tests supported in `tsupport χ`.
   cont := by
-    refine continuous_of_apply_eq_pullback (prodMapAux f g) (F := ProjectiveTensor ℝ F F')
+    refine continuous_of_apply_eq_pullback (f.prodMap g) (F := ProjectiveTensor ℝ F F')
       (V := ExternalTensor ℝ V W) (F' := ProjectiveTensor ℝ F F')
       (V' := ExternalTensor ℝ (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W))
       (fun q (v : ExternalTensor ℝ (ContinuousMap.ofClass f *ᵖ V)
@@ -289,6 +293,61 @@ theorem pushforward_externalTensorProduct (hS : IsProperOnSupport ⇑S f)
   rw [externalTensor_apply, externalTensor_apply,
     cutoffCompCLM_apply, cutoffCompCLM_apply, ContMDiffMap.mulProd_apply]
   exact (ExternalTensor.smul_tmul_smul (χ z.1) (χ' z.2) _ _).symm
+
+section MapPushforward
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {V₀ : M → Type*} [∀ x, AddCommGroup (V₀ x)] [∀ x, Module ℝ (V₀ x)]
+  [∀ x, TopologicalSpace (V₀ x)] [∀ x, IsTopologicalAddGroup (V₀ x)]
+  [∀ x, ContinuousSMul ℝ (V₀ x)] [TopologicalSpace (TotalSpace G V₀)] [FiberBundle G V₀]
+  [VectorBundle ℝ G V₀] [ContMDiffVectorBundle ∞ G V₀ I]
+  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+  {W₀ : N → Type*} [∀ y, AddCommGroup (W₀ y)] [∀ y, Module ℝ (W₀ y)]
+  [∀ y, TopologicalSpace (W₀ y)] [∀ y, IsTopologicalAddGroup (W₀ y)]
+  [∀ y, ContinuousSMul ℝ (W₀ y)] [TopologicalSpace (TotalSpace G' W₀)] [FiberBundle G' W₀]
+  [VectorBundle ℝ G' W₀] [ContMDiffVectorBundle ∞ G' W₀ J]
+  {ϕ : ∀ x, (ContinuousMap.ofClass f *ᵖ V) x →ₗ[ℝ] V₀ x}
+  {ψ : ∀ y, (ContinuousMap.ofClass g *ᵖ W) y →ₗ[ℝ] W₀ y}
+
+/-- **Pushforward through bundle morphisms commutes with the external tensor product.** Let `f` be
+proper on the support of `S` and `g` on that of `T`, for functionals `S` and `T` on the tests of
+bundles `V₀` over `M` and `W₀` over `N`. For smooth families of linear maps `ϕ x : V (f x) → V₀ x`
+and `ψ y : W (g y) → W₀ y`, pushing `S ⊠ T` forward along `f × g` through `ϕ x ⊗ ψ y` gives
+`f_*^ϕ S ⊠ g_*^ψ T`. -/
+theorem mapPushforward_externalTensorProduct
+    (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+      (fun p : TotalSpace F (ContinuousMap.ofClass f *ᵖ V) ↦
+        (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G V₀)))
+    (hψ : ContMDiff (J.prod 𝓘(ℝ, F')) (J.prod 𝓘(ℝ, G')) ∞
+      (fun p : TotalSpace F' (ContinuousMap.ofClass g *ᵖ W) ↦
+        (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace G' W₀)))
+    {S : BundleTest I G V₀ →L_c[ℝ] A} {T : BundleTest J G' W₀ →L_c[ℝ] A}
+    (hS : IsProperOnSupport ⇑S f) (hT : IsProperOnSupport ⇑T g) :
+    mapPushforward (f := f.prodMap g) (V := ExternalTensor ℝ V W) (U := ExternalTensor ℝ V₀ W₀)
+        (fun z ↦ (TensorProduct.map (ϕ z.1) (ψ z.2) :
+          V (f z.1) ⊗[ℝ] W (g z.2) →ₗ[ℝ] V₀ z.1 ⊗[ℝ] W₀ z.2))
+        (ExternalTensor.contMDiff_totalSpace_map_pullbackProdMap f g hϕ hψ)
+        (BundleTest.externalTensorProduct S T) (hS.externalTensorProduct hT) =
+      BundleTest.externalTensorProduct (mapPushforward ϕ hϕ S hS) (mapPushforward ψ hψ T hT) := by
+  refine eq_externalTensorProduct_iff.2 fun s t ↦ ?_
+  obtain ⟨χ, hχc, hχ⟩ := hS.exists_eventually_eq_one s.isCompact_tsupport
+  obtain ⟨χ', hχc', hχ'⟩ := hT.exists_eventually_eq_one t.isCompact_tsupport
+  rw [mapPushforward_apply_eq_cutoffCompCLM ϕ hϕ hS s hχc hχ,
+    mapPushforward_apply_eq_cutoffCompCLM ψ hψ hT t hχc' hχ',
+    ← externalTensorProduct_externalTensor]
+  -- Near the support of `S ⊠ T`, the tensor product of the cut-off pullbacks of `s` and `t` is the
+  -- pullback of `s ⊠ t`.
+  refine mapPushforward_apply_of_eventuallyEq _ _ _ _ fun z hz ↦ ?_
+  obtain ⟨hzS, hzT⟩ := dsupport_externalTensorProduct_subset S T hz
+  filter_upwards [(cutoffCompCLM_eventuallyEq hχc f s hχ hzS).prodMk_nhds
+    (cutoffCompCLM_eventuallyEq hχc' g t hχ' hzT)] with w hw
+  rw [externalTensor_apply, mapCLM_apply, mapCLM_apply, hw.1, hw.2]
+  -- The fibre at `w` of the pullback of `V ⊠ W` is `V (f w.1) ⊗ W (g w.2)` by definition, so the
+  -- value of `s ⊠ t` is substituted as a term instead of by `rw`.
+  exact ((congrArg (TensorProduct.map (ϕ w.1) (ψ w.2))
+    (externalTensor_apply s t (f w.1, g w.2))).trans (TensorProduct.map_tmul ..)).symm
+
+end MapPushforward
 
 end Pushforward
 

@@ -34,8 +34,9 @@ when there are finitely many. This file proves the finiteness for positively sph
 manifolds, for data as in `TauCeti.SmoothTwoForm.isCompact_setOf_isFloerPairOfPants_index_eq_zero`,
 if the rigid solutions are isolated. In that case the rigid solutions with given orbits all have the
 same class, so one coefficient at most is nonzero, and it is the number of all rigid solutions.
-Regular data have isolated rigid solutions, by the implicit function theorem. This is not proved
-here: isolation is a hypothesis.
+Regular data have isolated rigid solutions: see
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Finite`. In this file isolation is
+a hypothesis.
 
 ## Main definitions
 
