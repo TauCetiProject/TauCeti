@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.FormalCharacter
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.WeylGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.MonoidAlgebra
 
 /-!
 # The scheme-theoretic Weyl group of the diagonal torus of `SL_{r+1}`
@@ -23,11 +24,11 @@ diagonal entries of the generic point of `T`, which are the characters of the st
 `ε₀, …, ε_r`. So it normalizes `T` scheme-theoretically and acts on `X` as the Weyl element of the
 diagonal root datum attached to `σ` (`TauCeti.SpecialLinear.diagonalPermCharacterAut`), which
 sends `ε_k` to `ε_{σ k}`. If `R` has connected spectrum, for example if `R` is a domain, these are
-the only elements of the Weyl group. Indeed, a character automorphism is determined by its values
-on the standard weights, which can be compared after reducing coefficients modulo a maximal ideal
-`m`. If the inverse conjugate of the generic diagonal matrix over `(R / m)[X]` is again diagonal,
-then, since its entries are distinct, the conjugating matrix is monomial, and its permutation part
-determines the character automorphism, because the standard weights span `X`.
+the only elements of the Weyl group. Indeed, let a rational point induce the character
+automorphism `w`. Its inverse matrix `m` satisfies `m * diag(ε_i) = diag(w(ε_i)) * m` over `R[X]`,
+so a nonzero entry of `m` at `(i, j)` forces `w(ε_i) = ε_j`. As `m` is invertible, it has a nonzero
+entry in every position of some permutation. This determines `w`, because the standard weights
+span `X`.
 
 Hence, over every ring `R` with connected spectrum, the scheme-theoretic Weyl group of `T` is the
 Weyl group of the diagonal root datum of `SL_{r+1}`, compatibly with the two actions on the
@@ -110,17 +111,6 @@ private theorem coe_weightValue {A : Type w} [CommRing A] [Algebra R A]
     (weightValue f k : A) =
       f (MonoidAlgebra.single (weightCharacter (diagonalTorusWeight.{u} r k)) 1) :=
   (rfl)
-
-/-- Over a nontrivial ring the characters of the standard weights are distinct units of the
-coordinate ring of the diagonal torus. -/
-private theorem weightValue_id_injective [Nontrivial R] :
-    Function.Injective (weightValue (r := r)
-      (AlgHom.id R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))))) := by
-  intro i j hij
-  have hc := congrArg Units.val hij
-  rw [coe_weightValue, coe_weightValue, AlgHom.id_apply, AlgHom.id_apply] at hc
-  exact diagonalTorusWeight_injective r
-    (weightCharacter_injective (MonoidAlgebra.single_left_injective (R := R) one_ne_zero hc))
 
 /-- The matrix of a point of the diagonal torus is the diagonal matrix of its values on the
 characters of the standard weights. This restates
@@ -264,35 +254,6 @@ end WeylGroup
 
 /-! ### The Weyl group over a base with connected spectrum -/
 
-/-- Over a domain, an invertible matrix which conjugates the generic diagonal matrix, with the
-characters of the standard weights as entries, to a diagonal matrix of characters permutes the
-entries. -/
-private theorem exists_perm_of_conj_diagonal_weightValue {S : Type u} [CommRing S] [IsDomain S]
-    {h : GL (Fin (r + 1)) (MonoidAlgebra S (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))}
-    {χ : Fin (r + 1) → Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
-    (hh : h * Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id S _)) * h⁻¹ =
-      Matrix.GeneralLinearGroup.diagonal
-        fun i ↦ DiagonalizableGroup.charOfPoint (AlgHom.id S _) (χ i)) :
-    ∃ ρ : Equiv.Perm (Fin (r + 1)), ∀ i, χ i = weightCharacter (diagonalTorusWeight r (ρ i)) := by
-  -- Conjugation by `h` keeps the generic diagonal matrix, whose entries are distinct, diagonal,
-  -- so `h` is monomial.
-  obtain ⟨d, ρ, hdρ⟩ := exists_eq_diagGL_mul_permutationGL_of_forall_ne (g := h)
-    fun i j hij ↦ ⟨weightValue (AlgHom.id S _), by
-      rw [hh]
-      exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩,
-      weightValue_id_injective.ne hij⟩
-  -- Its diagonal factor commutes with the generic diagonal matrix; its permutation factor
-  -- relabels the entries.
-  have hconj : h * Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id S _)) * h⁻¹ =
-      Matrix.GeneralLinearGroup.diagonal fun i ↦ weightValue (AlgHom.id S _) (ρ⁻¹ i) := by
-    rw [hdρ, diagGL_mul_permutationGL_mul_diagGL_mul_inv]
-  refine ⟨ρ⁻¹, fun i ↦ ?_⟩
-  have hi := congrArg Units.val
-    (congrFun (Matrix.GeneralLinearGroup.diagonal_injective (hconj.symm.trans hh)) i)
-  rw [coe_weightValue, DiagonalizableGroup.charOfPoint_apply_coe, AlgHom.id_apply,
-    AlgHom.id_apply] at hi
-  exact (MonoidAlgebra.single_left_injective (R := S) one_ne_zero hi).symm
-
 section ConnectedBase
 
 variable [ConnectedSpace (PrimeSpectrum R)]
@@ -305,42 +266,36 @@ theorem exists_diagonalPermCharacterAut_eq_of_mem_weylGroup
       (diagonalTorusCoordinateMap_surjective r R)) :
     ∃ σ : Equiv.Perm (Fin (r + 1)), diagonalPermCharacterAut.{u} r σ = w := by
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff _ _).mp hw
-  set h : GL (Fin (r + 1)) (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :=
-    Matrix.GeneralLinearGroup.map (algebraMap R _)
-      (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g))
-  -- The normalization equation, evaluated at the generic point of the diagonal torus.
-  have hpt : h⁻¹ * Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id R _)) * h⁻¹⁻¹ =
-      Matrix.GeneralLinearGroup.diagonal (weightValue (MonoidAlgebra.domCongr R R w).toAlgHom) := by
-    rw [inv_inv,
-      ← toGL_pointsMulEquiv_toConv_diagonalTorusCoordinateMap_comp_pointConjugationAlgHom, hg,
-      toGL_pointsMulEquiv_toConv_comp_diagonalTorusCoordinateMap]
-  -- Reduce the coefficients modulo a maximal ideal, so that they lie in a domain.
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
-  let φ : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R]
-      MonoidAlgebra (R ⧸ m) (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
-    MonoidAlgebra.mapAlgHom _ (Algebra.ofId R (R ⧸ m))
-  have hφ (c : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
-      φ (MonoidAlgebra.single c 1) = MonoidAlgebra.single c 1 := by simp [φ]
-  replace hpt := congrArg (Matrix.GeneralLinearGroup.map φ.toRingHom) hpt
-  rw [map_mul, map_mul, map_inv _ h⁻¹, map_diagGL, map_diagGL] at hpt
-  have h₁ (i : Fin (r + 1)) : Units.map φ.toRingHom (weightValue (AlgHom.id R _) i) =
-      weightValue (AlgHom.id (R ⧸ m) _) i := Units.ext (hφ _)
-  have h₂ (i : Fin (r + 1)) :
-      Units.map φ.toRingHom (weightValue (MonoidAlgebra.domCongr R R w).toAlgHom i) =
-        DiagonalizableGroup.charOfPoint (AlgHom.id (R ⧸ m) _)
-          (w (weightCharacter (diagonalTorusWeight.{u} r i))) := by
-    refine Units.ext ((congrArg φ ?_).trans (hφ _))
-    rw [coe_weightValue, AlgEquiv.coe_toAlgHom, MonoidAlgebra.domCongr_single]
-  obtain ⟨ρ, hρ⟩ := exists_perm_of_conj_diagonal_weightValue <|
-    (congrArg (_ * Matrix.GeneralLinearGroup.diagonal · * _) (funext h₁)).symm.trans <|
-      hpt.trans (congrArg Matrix.GeneralLinearGroup.diagonal (funext h₂))
+  set m : GL (Fin (r + 1)) R :=
+    (Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := R) (r + 1) g))⁻¹ with hm
+  -- The normalization equation, evaluated at the generic point of the diagonal torus.
+  have hpt : Matrix.GeneralLinearGroup.map (algebraMap R _) m *
+        Matrix.GeneralLinearGroup.diagonal (weightValue (AlgHom.id R _)) =
+      Matrix.GeneralLinearGroup.diagonal (weightValue (MonoidAlgebra.domCongr R R w).toAlgHom) *
+        Matrix.GeneralLinearGroup.map (algebraMap R _) m := by
+    rw [← toGL_pointsMulEquiv_toConv_comp_diagonalTorusCoordinateMap
+        (MonoidAlgebra.domCongr R R w).toAlgHom, ← hg,
+      toGL_pointsMulEquiv_toConv_diagonalTorusCoordinateMap_comp_pointConjugationAlgHom, hm,
+      map_inv, mul_inv_cancel_right]
+  -- So the constant matrix `m` carries the diagonal matrix of the characters of the standard
+  -- weights to that of their images under `w`.
+  obtain ⟨σ, hσ⟩ := Matrix.exists_perm_of_map_mul_diagonal_monomial_eq m.det_ne_zero
+    (χ := fun i ↦ weightCharacter (diagonalTorusWeight.{u} r i))
+    (ψ := fun i ↦ w (weightCharacter (diagonalTorusWeight.{u} r i))) <| by
+      have h := congrArg Units.val hpt
+      simpa only [Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+        coe_weightValue, AlgHom.id_apply, AlgEquiv.coe_toAlgHom, MonoidAlgebra.domCongr_single,
+        Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply] using h
   -- The characters of the standard weights generate the character lattice.
-  refine ⟨ρ, MulEquiv.toMonoidHom_injective <| MonoidHom.eq_of_eqOn_dense
+  refine ⟨σ.symm, MulEquiv.toMonoidHom_injective <| MonoidHom.eq_of_eqOn_dense
     ((closure_range_weightCharacter_eq_top_iff _).mpr (span_range_diagonalTorusWeight_eq_top r))
     ?_⟩
   rintro _ ⟨k, rfl⟩
-  exact (diagonalPermCharacterAut_weightCharacter ρ k).trans (hρ k).symm
+  refine (diagonalPermCharacterAut_weightCharacter σ.symm k).trans ?_
+  have hk := hσ (σ.symm k)
+  rw [Equiv.apply_symm_apply] at hk
+  exact hk.symm
 
 /-- Over a ring with connected spectrum, **the Weyl group of the diagonal torus of `SL_{r+1}`
 consists exactly of the character automorphisms attached to coordinate permutations.** -/

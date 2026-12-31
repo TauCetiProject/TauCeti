@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.RootSubgroup.Torus
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Coroot
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.InnerAut
 
 /-!
 # Coroot morphisms of the projective general linear group
@@ -28,6 +31,12 @@ The construction uses `SplitTorus.coordinateCoroot`, `SplitTorus.cocharEquiv`,
 `SplitTorus.cocharacterGroupSchemeMap`, and the projective diagonal-torus and
 root-subgroup maps. The coordinate convention is the one used by
 `GeneralLinear.diagonalCorootCocharacter`, followed by normalization of the last entry.
+
+The projection `GL_{r+1} → PGL_{r+1}` takes the cocharacter `c ↦ diag(c ^ y₀, …, c ^ y_r)` to the
+cocharacter of the projective torus with exponents `y_i - y_r`
+(`cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm`). So the coroots of the split maximal
+torus of `PGL_{r+1}` for its root datum are the images of those of `GL_{r+1}`
+(`corootPoints_splitMaximalTorus`).
 
 ## References
 
@@ -137,10 +146,7 @@ theorem pointsMulEquiv_corootPoints (A : CommAlgCat.{v} R) (i j : Fin (r + 1))
             ((if Fin.last r = i then (1 : ℤ) else 0) -
               (if Fin.last r = j then (1 : ℤ) else 0)))) := by
   rw [corootPoints_def]
-  have h := pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap r R A
-    (DiagonalizableGroup.cocharPoints (diagonalCorootCocharacter.{u} i j) p)
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
-  rw [h]
+  rw [pointsMulEquiv_mapDomain_diagonalTorusCoordinateMap]
   congr 2
   funext k
   have hk := normalized_coroot_diagonal A i j k p
@@ -211,6 +217,69 @@ theorem corootPoints_mul_rootSubgroupPoints_mul_inv_self (A : CommAlgCat.{v} R)
               Multiplicative.toAdd (AdditiveGroup.gaPointsMulEquiv c)))) := by
   simpa only [hij, hij.symm, ↓reduceIte, sub_zero, zero_sub, sub_neg_eq_add,
     Int.reduceAdd] using corootPoints_mul_rootSubgroupPoints_mul_inv A i j hij p c
+
+/-! ### The coroots of the split maximal torus -/
+
+/-- **The cocharacters of the diagonal torus of `PGL_{r+1}`.** The projection
+`GL_{r+1} → PGL_{r+1}` takes the cocharacter `c ↦ diag(c ^ y₀, …, c ^ y_r)` to the cocharacter of
+the projective diagonal torus with exponents `y_i - y_r`. -/
+theorem cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm (y : Fin (r + 1) → ℤ) :
+    (diagonalTorusCoordinateMap r R).hom.cocharacter (SplitTorus.cocharEquiv.symm fun k ↦
+        y k.down.castSucc - y (Fin.last r)) =
+      (GeneralLinear.weightCocharacter (R := R) y).comp (conjugationMap (r + 1) R).hom := by
+  -- Compare the generic points of the two cocharacters.
+  suffices h : Cocharacter.genericPoint R ((diagonalTorusCoordinateMap r R).hom.cocharacter _) =
+      Cocharacter.genericPoint R
+        ((GeneralLinear.weightCocharacter (R := R) y).comp (conjugationMap (r + 1) R).hom) by
+    rw [BialgHom.genericPoint_self, BialgHom.genericPoint_self] at h
+    exact BialgHom.ext fun x ↦ DFunLike.congr_fun (toConv_injective h) x
+  rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.genericPoint_eq_pointsHom]
+  apply (pointsMulEquiv (r + 1) R (CommAlgCat.of R (LaurentPolynomial R))).injective
+  set T := LaurentPolynomial.genericUnit R
+  rw [BialgHom.pointsHom_cocharacter, Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply, ← pointOfMatrix_pointsMulEquiv,
+    pointsMulEquiv_pointOfMatrix,
+    GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter,
+    Matrix.GeneralLinearGroup.innerAut_diagGL_normalize,
+    pointsMulEquiv_mapDomain_diagonalTorusCoordinateMap]
+  congr 3
+  funext k
+  congr 1
+  funext i
+  rw [SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv, freeAbelianCharEquiv_apply,
+    DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom,
+    DiagonalizableGroup.pairing_def, ← SplitTorus.cocharEquiv_apply, Equiv.apply_symm_apply,
+    GeneralLinear.weightDiagonalUnits_apply, GeneralLinear.weightDiagonalUnits_apply, zpow_sub,
+    div_eq_mul_inv]
+
+/-- **The coroots of `PGL_{r+1}` on points**: the coroot of `ε_i - ε_j` sends `c` to the class of
+the diagonal matrix with `c` at `i`, `c⁻¹` at `j` and `1` elsewhere. -/
+@[simp]
+theorem corootPoints_splitMaximalTorus {A : Type v} [CommRing A] [Algebra R A]
+    (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) (c : Aˣ) :
+    (splitMaximalTorus r R).corootPoints (diagonalRootDatum.{u} r) p c =
+      (conjugationMap (r + 1) R).hom.mapDomain (GeneralLinear.diagonalPoint fun k ↦
+        c ^ ((if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 : ℤ)) := by
+  have h : (diagonalRootDatum.{u} r).toLinearMap.coweightCocharacter
+      ((diagonalRootDatum.{u} r).coroot p) = SplitTorus.cocharEquiv.symm fun k ↦
+        (fun k ↦ (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 : Fin (r + 1) → ℤ)
+          k.down.castSucc -
+        (fun k ↦ (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0 : Fin (r + 1) → ℤ)
+          (Fin.last r) := by
+    rw [Equiv.eq_symm_apply, diagonalRootDatum_toLinearMap,
+      SplitTorus.cocharEquiv_coweightCocharacter_dotPairing]
+    ext k
+    simp only [diagonalRootDatum_coroot_apply, eq_comm]
+  rw [SplitMaximalTorus.corootPoints_def, SplitMaximalTorus.cocharacter_def,
+    splitMaximalTorus_coordinateMap, h, cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm
+      fun k ↦ (if k = p.val.1 then 1 else 0) - if k = p.val.2 then 1 else 0,
+    Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    ← Cocharacter.pointsHom_apply]
+  congr 1
+  apply (GeneralLinear.pointsMulEquiv (r + 1)).injective
+  rw [GeneralLinear.pointsMulEquiv_pointsHom_weightCocharacter,
+    GeneralLinear.pointsMulEquiv_diagonalPoint]
+  exact congrArg _ (funext fun k ↦ GeneralLinear.weightDiagonalUnits_apply _ c k)
 
 end
 

@@ -146,7 +146,7 @@ theorem mem_range_mapDomain_diagonalTorusCoordinateMap_of_forall_commute
       e (BialgHom.mapDomain (A := K) (diagonalTorusCoordinateMap r R).hom t) =
         Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal
           (Fin.lastCases 1 fun i ↦ SplitTorus.pointsMulEquiv t (ULift.up i))) :=
-    pointsMulEquiv_mapPointsFunctor_diagonalTorusCoordinateMap r R (CommAlgCat.of R K) t
+    pointsMulEquiv_mapDomain_diagonalTorusCoordinateMap r R t
   -- A tuple of `r + 1` units, divided by its last entry, is a point of the torus.
   have he' (d : Fin (r + 1) → Kˣ) :
       e (BialgHom.mapDomain (A := K) (diagonalTorusCoordinateMap r R).hom
@@ -201,12 +201,16 @@ theorem eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm
     (hI : I ≤ diagonalTorusDefiningIdeal r k) : I = diagonalTorusDefiningIdeal r k := by
   apply le_antisymm hI
   apply HopfIdeal.le_of_quotientPointsSubgroup_le (K := AlgebraicClosure k)
+  have hrange : CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra (r + 1) k)
+      (diagonalTorusDefiningIdeal r k) (CommAlgCat.of k (AlgebraicClosure k)) =
+        ((diagonalTorusCoordinateMap r k).hom.mapDomain (A := AlgebraicClosure k)).range :=
+    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ _ _
   intro q hq
-  rw [quotientPointsSubgroup_diagonalTorusDefiningIdeal]
+  rw [hrange]
   refine mem_range_mapDomain_diagonalTorusCoordinateMap_of_forall_commute r k fun t ↦ ?_
   have ht := CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ hI
     (CommAlgCat.of k (AlgebraicClosure k))
-    ((quotientPointsSubgroup_diagonalTorusDefiningIdeal r k _).ge ⟨t, rfl⟩)
+    (hrange.ge (MonoidHom.mem_range.mpr ⟨t, rfl⟩))
   exact congrArg Subtype.val ((CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup
     (coordinateHopfAlgebra (r + 1) k) I _).is_comm.comm ⟨_, ht⟩ ⟨q, hq⟩)
 

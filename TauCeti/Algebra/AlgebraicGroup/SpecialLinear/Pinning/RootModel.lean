@@ -102,7 +102,9 @@ of the diagonal torus of `PGL_{r+1}` with exponents `∑_{j ≥ i} x_j`. -/
 theorem dualRootModel_characterEquiv_symm_apply (x : ULift.{u} (Fin r) →₀ ℤ)
     (i : ULift.{u} (Fin r)) :
     (dualRootModel R r).characterEquiv.symm x i = ∑ j with i ≤ j, x j := by
-  rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv, rootModel_characterEquiv]
-  exact diagonalRootDatumEquivPGLFlip_weightMap_apply r x i
+  rw [dualRootModel, SplitMaximalTorus.RootModel.map_characterEquiv, rootModel_characterEquiv,
+    LinearEquiv.symm_trans_apply, LinearEquiv.refl_symm, LinearEquiv.refl_apply,
+    LinearEquiv.symm_symm, RootPairing.Equiv.weightEquiv_apply,
+    diagonalRootDatumEquivPGLFlip_weightMap_apply]
 
 end TauCeti.SpecialLinear

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.DiagonalTorus.Base
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
 public import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.Data.Finset.Basic
 
 /-!
 # The root data of `SL_n` and `PGL_n` are dual
@@ -101,6 +102,14 @@ private def tailSumEquiv (r : ℕ) : (ULift.{u} (Fin r) →₀ ℤ) ≃ₗ[ℤ] 
 private lemma tailSumEquiv_apply (x : ULift.{u} (Fin r) →₀ ℤ) (i : ULift.{u} (Fin r)) :
     tailSumEquiv r x i = tailSum x i.down := (rfl)
 
+private lemma tailSumEquiv_symm_apply (y : ULift.{u} (Fin r) → ℤ) (i : ULift.{u} (Fin r)) :
+    (tailSumEquiv r).symm y i =
+      y i - if h : (i.down : ℕ) + 1 < r then y ⟨⟨i.down + 1, h⟩⟩ else 0 := by
+  -- By definition the left side is a difference of two values of `y` extended by zero.
+  have h : (tailSumEquiv r).symm y i = (if h : (i.down : ℕ) < r then y ⟨⟨i.down, h⟩⟩ else 0) -
+      if h : (i.down : ℕ) + 1 < r then y ⟨⟨i.down + 1, h⟩⟩ else 0 := rfl
+  rw [h, dite_eq_left i.down.isLt]
+
 /-- The root `ε_a - ε_b` of `PGL_{r+1}` pairs with a cocharacter of `PGL_{r+1}` as the coroot
 `e_a - e_b` of `SL_{r+1}` pairs with the corresponding character. -/
 private lemma dotPairing_root_tailSumEquiv (p : CoordinateRootIndex (Fin (r + 1)))
@@ -122,8 +131,8 @@ private lemma dotPairing_root_tailSumEquiv (p : CoordinateRootIndex (Fin (r + 1)
     ProjectiveGeneralLinear.diagonalTorusWeight_apply, Equiv.symm_apply_apply, sub_mul,
     Finset.sum_sub_distrib, tailSumEquiv_apply, h, diagonalRootDatum_coroot_apply, mul_sub, h']
 
-/-- The coordinate `i` of a cocharacter of `PGL_{r+1}` is its pairing with the root
-`ε_i - ε_r`. -/
+/-- Coordinate `i` of the cocharacter of `PGL_{r+1}` corresponding to a character `x` of
+`SL_{r+1}` is the pairing of `x` with the coroot `e_i - e_r` of `SL_{r+1}`. -/
 private lemma tailSumEquiv_apply_eq_dotPairing (x : ULift.{u} (Fin r) →₀ ℤ)
     (i : ULift.{u} (Fin r)) :
     tailSumEquiv r x i = dotPairing x ((diagonalRootDatum.{u} r).coroot
@@ -164,8 +173,8 @@ private lemma weightEquiv_eq_tailSumEquiv :
   RootPairing.Equiv.weightEquiv_ofWeightEquiv _ _
 
 private lemma weightMap_eq_tailSumEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
-    (diagonalRootDatumEquivPGLFlip.{u} r).weightMap x = tailSumEquiv r x :=
-  LinearEquiv.congr_fun (weightEquiv_eq_tailSumEquiv r) x
+    (diagonalRootDatumEquivPGLFlip.{u} r).weightMap x = tailSumEquiv r x := by
+  rw [← RootPairing.Equiv.weightEquiv_apply, weightEquiv_eq_tailSumEquiv]
 
 /-- The duality takes a character of the torus of `SL_{r+1}` to the cocharacter of the torus of
 `PGL_{r+1}` whose exponents are the tail sums. -/
@@ -185,8 +194,7 @@ theorem diagonalRootDatumEquivPGLFlip_weightEquiv_symm_apply
     (y : ULift.{u} (Fin r) → ℤ) (i : ULift.{u} (Fin r)) :
     (diagonalRootDatumEquivPGLFlip.{u} r).weightEquiv.symm y i =
       y i - if h : (i.down : ℕ) + 1 < r then y ⟨⟨i.down + 1, h⟩⟩ else 0 := by
-  rw [weightEquiv_eq_tailSumEquiv]
-  exact congrArg (fun a : ℤ ↦ a - _) (dite_eq_left i.down.isLt)
+  rw [weightEquiv_eq_tailSumEquiv, tailSumEquiv_symm_apply]
 
 /-- The duality takes the weight `e_k` of the standard representation of `SL_{r+1}` to the
 cocharacter of `PGL_{r+1}` given by the diagonal matrices with `c` at `k` and `1` elsewhere. -/
@@ -251,17 +259,23 @@ def diagonalRootDatumEquivSLFlip :
   -- Flipping a root pairing twice gives it back by definition.
   (diagonalRootDatumEquivPGLFlip r).flip
 
+/-- The duality of `PGL_{r+1}` and `SL_{r+1}` is the transpose of that of `SL_{r+1}` and
+`PGL_{r+1}`. -/
+theorem diagonalRootDatumEquivSLFlip_eq_flip :
+    diagonalRootDatumEquivSLFlip.{u} r = (diagonalRootDatumEquivPGLFlip.{u} r).flip :=
+  (rfl)
+
 private lemma toHom_diagonalRootDatumEquivSLFlip :
-    (diagonalRootDatumEquivSLFlip.{u} r).toHom = (diagonalRootDatumEquivPGLFlip.{u} r).toHom.flip :=
-  RootPairing.Equiv.toHom_flip _
+    (diagonalRootDatumEquivSLFlip.{u} r).toHom =
+      (diagonalRootDatumEquivPGLFlip.{u} r).toHom.flip := by
+  rw [diagonalRootDatumEquivSLFlip_eq_flip, RootPairing.Equiv.toHom_flip]
 
 /-- The duality of `PGL_{r+1}` and `SL_{r+1}` is the identity on root indices. -/
 @[simp]
 theorem indexEquiv_diagonalRootDatumEquivSLFlip :
-    (diagonalRootDatumEquivSLFlip.{u} r).indexEquiv = .refl _ :=
-  (congrArg RootPairing.Hom.indexEquiv (toHom_diagonalRootDatumEquivSLFlip r)).trans <|
-    (RootPairing.Hom.flip_indexEquiv _).trans <|
-      congrArg Equiv.symm (indexEquiv_diagonalRootDatumEquivPGLFlip r)
+    (diagonalRootDatumEquivSLFlip.{u} r).indexEquiv = .refl _ := by
+  rw [toHom_diagonalRootDatumEquivSLFlip, RootPairing.Hom.flip_indexEquiv,
+    indexEquiv_diagonalRootDatumEquivPGLFlip, Equiv.refl_symm]
 
 /-- The duality takes a character of the torus of `PGL_{r+1}` to the cocharacter of the torus of
 `SL_{r+1}` whose exponents are the partial sums. -/
@@ -269,8 +283,8 @@ theorem indexEquiv_diagonalRootDatumEquivSLFlip :
 theorem diagonalRootDatumEquivSLFlip_weightMap_apply
     (x : ULift.{u} (Fin r) →₀ ℤ) (i : ULift.{u} (Fin r)) :
     (diagonalRootDatumEquivSLFlip.{u} r).weightMap x i = ∑ j with j ≤ i, x j := by
-  rw [toHom_diagonalRootDatumEquivSLFlip, RootPairing.Hom.flip_weightMap]
-  exact diagonalRootDatumEquivPGLFlip_coweightMap_apply r x i
+  rw [toHom_diagonalRootDatumEquivSLFlip, RootPairing.Hom.flip_weightMap,
+    diagonalRootDatumEquivPGLFlip_coweightMap_apply]
 
 /-- The duality takes a cocharacter of the torus of `SL_{r+1}` to the character of the torus of
 `PGL_{r+1}` whose exponents are the consecutive differences. -/
@@ -281,17 +295,14 @@ theorem diagonalRootDatumEquivSLFlip_weightEquiv_symm_apply
       y i - if 0 < (i.down : ℕ) then y ⟨⟨i.down - 1, by omega⟩⟩ else 0 := by
   obtain ⟨x, rfl⟩ := (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv.surjective y
   have h (j : ULift.{u} (Fin r)) :
-      (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv x j = ∑ l with l ≤ j, x l :=
-    diagonalRootDatumEquivSLFlip_weightMap_apply r x j
+      (diagonalRootDatumEquivSLFlip.{u} r).weightEquiv x j = ∑ l with l ≤ j, x l := by
+    rw [RootPairing.Equiv.weightEquiv_apply, diagonalRootDatumEquivSLFlip_weightMap_apply]
   rw [LinearEquiv.symm_apply_apply, h, h, eq_sub_iff_add_eq]
   have hs : ∑ l with l ≤ i, x l = x i + ∑ l with l < i, x l := by
-    simp only [Finset.sum_filter]
-    rw [← Fintype.sum_ite_eq i fun l ↦ x l, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    obtain hl | rfl | hl := lt_trichotomy l i
-    · simp [hl, hl.le, hl.ne']
-    · simp
-    · simp [hl.not_ge, hl.not_gt, hl.ne]
+    classical
+    have hi := Finset.filter_le_eq_insert_filter_lt Function.injective_id i
+    simp only [id] at hi
+    rw [hi, Finset.sum_insert (by simp)]
   rw [hs]
   congr 1
   split_ifs with hi
@@ -309,8 +320,8 @@ theorem diagonalRootDatumEquivSLFlip_weightEquiv_symm_apply
 theorem diagonalRootDatumEquivSLFlip_coweightMap_apply
     (x : ULift.{u} (Fin r) →₀ ℤ) (i : ULift.{u} (Fin r)) :
     (diagonalRootDatumEquivSLFlip.{u} r).coweightMap x i = ∑ j with i ≤ j, x j := by
-  rw [toHom_diagonalRootDatumEquivSLFlip, RootPairing.Hom.flip_coweightMap]
-  exact diagonalRootDatumEquivPGLFlip_weightMap_apply r x i
+  rw [toHom_diagonalRootDatumEquivSLFlip, RootPairing.Hom.flip_coweightMap,
+    diagonalRootDatumEquivPGLFlip_weightMap_apply]
 
 /-- **The based root data of `PGL_{r+1}` and `SL_{r+1}` are dual**: the duality takes the simple
 roots of `PGL_{r+1}` to the simple coroots of `SL_{r+1}`. -/

@@ -34,9 +34,11 @@ the upper-triangular subgroup and whose derivative along the root vector is `1`.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.rootGroups_rootVector_mem_lieSubalgebra_iff`: the root vectors
-  tangent to the upper-triangular subgroup.
-* `TauCeti.ProjectiveGeneralLinear.standardPinning_rootVector`: the root vectors of the pinning.
+* `TauCeti.ProjectiveGeneralLinear.UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff`:
+  the root vectors tangent to the upper-triangular subgroup.
+* `TauCeti.ProjectiveGeneralLinear.standardPinning_rootVector` and
+  `TauCeti.ProjectiveGeneralLinear.standardPinning_rootSpaceEquiv_apply_coe`: the root vectors of
+  the pinning and the trivializations of its simple root spaces.
 
 ## References
 
@@ -55,7 +57,7 @@ universe u
 variable (k : Type u) [Field k] (r : ℕ)
 
 /-- The upper-triangular subgroup of `PGL_{r+1}` contains the diagonal torus. -/
-theorem definingHopfIdeal_le_splitMaximalTorus_definingIdeal :
+theorem UpperTriangular.definingHopfIdeal_le_splitMaximalTorus_definingIdeal :
     UpperTriangular.definingHopfIdeal k (r + 1) ≤ (splitMaximalTorus r k).definingIdeal := by
   intro x hx
   rw [SplitMaximalTorus.mem_definingIdeal, splitMaximalTorus_coordinateMap]
@@ -65,7 +67,7 @@ variable {k r}
 
 /-- **The root vectors tangent to the upper-triangular subgroup of `PGL_{r+1}`** are those of the
 positive roots `ε_i - ε_j`, with `i < j`. -/
-theorem rootGroups_rootVector_mem_lieSubalgebra_iff
+theorem UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff
     (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
     (rootGroups r k).rootVector p ∈ (UpperTriangular.definingHopfIdeal k (r + 1)).lieSubalgebra ↔
       (diagonalRootBase.{u} r).IsPos p := by
@@ -74,17 +76,17 @@ theorem rootGroups_rootVector_mem_lieSubalgebra_iff
     fun x hx ↦ ?_⟩
   · by_contra hp
     have hlt : p.val.2 < p.val.1 := lt_of_le_of_ne (not_lt.mp hp) p.property.symm
-    set f := (CommHopfAlgCat.mkQuotient _ (definingHopfIdeal (r + 1) k)).hom
+    set f := (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal (r + 1) k)).hom
         (GeneralLinear.genericMatrix k ((r + 1) * (r + 1))
           (finProdFinEquiv (p.val.1, p.val.2)) (finProdFinEquiv (p.val.2, p.val.2))) with hf
     have hmem : f ∈ (UpperTriangular.definingHopfIdeal k (r + 1)).toIdeal := by
       refine (UpperTriangular.mem_definingHopfIdeal k (r + 1) f).mpr ?_
       have h := congrFun (congrFun (map_genericMatrix_conjugationMap (r + 1) k)
         (finProdFinEquiv (p.val.1, p.val.2))) (finProdFinEquiv (p.val.2, p.val.2))
-      rw [conjugationMatrix_apply] at h
+      rw [Matrix.map_apply, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, ← hf,
+        conjugationMatrix_apply] at h
       simp only [Equiv.symm_apply_apply, GeneralLinear.genericMatrix_apply] at h
-      have h' : (conjugationMap (r + 1) k).hom f = _ := h
-      rw [h']
+      rw [h]
       refine Ideal.mul_mem_right _ _ ?_
       -- `Ideal.mul_mem_right` leaves the carrier of the Hopf ideal, which is its underlying ideal.
       change _ ∈ (GeneralLinear.UpperTriangular.definingHopfIdeal k (r + 1)).toIdeal
@@ -95,7 +97,7 @@ theorem rootGroups_rootVector_mem_lieSubalgebra_iff
     rw [SplitMaximalTorus.RootGroups.rootVector_def, rootGroups_rootHom] at h0
     -- The coordinate `f` restricts to the parameter of the root group, where the derivative is `1`.
     have h1 := algEquivSelf_derivationComp_apply (B := k)
-      (rootSubgroupCoordinateMap (R := k) p.property).hom
+      (ProjectiveGeneralLinear.rootSubgroupCoordinateMap (R := k) p.property).hom
       (AdditiveGroup.gaTangentLinearEquiv.symm 1) f
     rw [h0, map_zero, hf, BialgHom.coe_toAlgHom, rootSubgroupCoordinateMap_parameter,
       ← AdditiveGroup.gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply] at h1
@@ -116,8 +118,8 @@ Borel subgroup, and the differentials of the root subgroups. -/
 def standardPinning : Pinning k (coordinateHopfAlgebra (r + 1) k) r :=
   (rootGroups r k).pinning (b := diagonalRootBase.{u} r) (reductive_of k r)
     (UpperTriangular.isBorelOver_definingHopfIdeal k r)
-    (definingHopfIdeal_le_splitMaximalTorus_definingIdeal k r)
-    rootGroups_rootVector_mem_lieSubalgebra_iff
+    (UpperTriangular.definingHopfIdeal_le_splitMaximalTorus_definingIdeal k r)
+    UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff
 
 /-- The torus of the standard pinning is the diagonal torus. -/
 @[simp]
@@ -143,8 +145,8 @@ def standardPinningSimpleRootEquiv :
     Fin r ≃ {α // (standardPinning k r).torus.IsSimpleRoot (standardPinning k r).borel α} :=
   (supportEquiv r).trans ((rootGroups r k).pinningSimpleRootEquiv (reductive_of k r)
     (UpperTriangular.isBorelOver_definingHopfIdeal k r)
-    (definingHopfIdeal_le_splitMaximalTorus_definingIdeal k r)
-    rootGroups_rootVector_mem_lieSubalgebra_iff)
+    (UpperTriangular.definingHopfIdeal_le_splitMaximalTorus_definingIdeal k r)
+    UpperTriangular.rootGroups_rootVector_mem_lieSubalgebra_iff)
 
 /-- The simple root with number `i` is `ε_i - ε_(i+1)`. -/
 @[simp]
@@ -167,5 +169,15 @@ theorem standardPinning_rootVector (i : Fin r) :
   rw [LinearEquiv.apply_symm_apply, one_smul]
   -- The index `supportEquiv r i` is `diagonalSimpleRootIndex r i` by definition.
   rfl
+
+/-- The trivialization of the root space of the simple root with number `i` sends `c` to `c` times
+the tangent vector of the matrix unit `E_(i,i+1)`. The attribute is `simp↓` for the same reason as
+in `standardPinning_rootVector`. -/
+@[simp↓]
+theorem standardPinning_rootSpaceEquiv_apply_coe (i : Fin r) (c : k) :
+    ((standardPinning k r).rootSpaceEquiv (standardPinningSimpleRootEquiv k r i) c :
+        Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra (r + 1) k))) =
+      c • rootVector (SpecialLinear.diagonalSimpleRootIndex r i) := by
+  rw [Pinning.coe_rootSpaceEquiv_apply, standardPinning_rootVector]
 
 end TauCeti.ProjectiveGeneralLinear

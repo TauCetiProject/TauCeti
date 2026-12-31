@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
@@ -44,13 +45,6 @@ variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k
   {B : HopfIdeal k H} {b : P.Base}
   (hB : ∀ i, D.rootVector i ∈ B.lieSubalgebra ↔ b.IsPos i)
 
-omit [P.IsReduced] in
-/-- An automorphism of a root datum is determined by its action on the character lattice. -/
-private theorem toMulAut_injective : Function.Injective
-    (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))) :=
-  fun _ _ h ↦ FaithfulSMul.eq_of_smul_eq_smul fun x : ULift.{u} (Fin r) →₀ ℤ ↦
-    Multiplicative.ofAdd.injective (DFunLike.congr_fun h (.ofAdd x))
-
 /-- **A system of root groups realizes its based root datum.** If the roots `α_i` with
 `X_i ∈ Lie B` are the positive roots of the base `b`, then `T` and `B` realize `(P, b)`, with the
 identity as the identification of the character lattices. -/
@@ -58,10 +52,14 @@ noncomputable def rootModel : T.RootModel B b where
   characterEquiv := .refl ℤ _
   range_root_eq := D.nontrivialAdjointWeights_eq_range_root.symm
   isSimpleRoot_root_iff := D.isSimpleRoot_root_iff hB
-  weylGroupEquiv := ((P.weylGroup.equivMapOfInjective _ toMulAut_injective).trans
+  weylGroupEquiv := ((P.weylGroup.equivMapOfInjective _
+    (MulDistribMulAction.toMulAut_multiplicative_injective
+      (A := ULift.{u} (Fin r) →₀ ℤ))).trans
     (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm).symm
   weylGroupEquiv_apply w x := by
-    obtain ⟨w, rfl⟩ := ((P.weylGroup.equivMapOfInjective _ toMulAut_injective).trans
+    obtain ⟨w, rfl⟩ := ((P.weylGroup.equivMapOfInjective _
+      (MulDistribMulAction.toMulAut_multiplicative_injective
+        (A := ULift.{u} (Fin r) →₀ ℤ))).trans
       (MulEquiv.subgroupCongr D.weylGroup_eq_map_weylGroup).symm).surjective w
     rw [MulEquiv.symm_apply_apply]
     -- The equivalence sends `w` to its action on `Multiplicative` of the character lattice, which

@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Classificat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # The upper-triangular subgroup of `PGLₙ₊₁` is a Borel subgroup
@@ -71,10 +72,9 @@ private theorem isSolvable_quotientPointsSubgroup_map
       ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff] at hg
     exact Subgroup.mem_center_iff.mpr fun h ↦ (GeneralLinear.pointsMulEquiv n).injective <| by
       simpa using Subgroup.mem_center_iff.mp hg (GeneralLinear.pointsMulEquiv n h)
-  exact Group.isSolvable_of_ker_le_range (Subgroup.center (S.comap f)).subtype
-    (f.subgroupComap S) fun g hg ↦ by
-      rw [Subgroup.range_subtype, Subgroup.mem_center_iff]
-      exact fun h ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hf (congrArg Subtype.val hg)) h)
+  have : Group.IsSolvable f.ker := Group.isSolvable_of_comm fun a b ↦
+    Subtype.ext (Subgroup.mem_center_iff.mp (hf b.property) a)
+  exact f.isSolvable_comap S
 
 /-- A Borel candidate of `PGLₙ₊₁` containing the upper-triangular subgroup is contained in it, on
 rational points of `GLₙ₊₁`. -/
@@ -148,8 +148,8 @@ theorem isBorelOverAlgClosed_definingHopfIdeal [IsAlgClosed k] :
     g).mp (CommHopfAlgCat.quotientPointsSubgroup_le_of_le _ (HopfIdeal.map_le_iff.mpr
       fun x hx ↦ (mem_definingHopfIdeal k (n + 1) x).mp hx) _ hg)
 
-/-- The base change of the projective upper-triangular subgroup along `k → K` is contained in the
-projective upper-triangular subgroup over `K`. -/
+/-- The projective upper-triangular subgroup over `K` is contained in the base change along `k → K`
+of the one over `k`: the base-changed defining ideal maps into the defining ideal over `K`. -/
 private theorem conjugationMap_coordinateHopfAlgebraBaseChangeIso_mem (K : Type u) [Field K]
     [Algebra k K] {x : CommHopfAlgCat.baseChange (K := K)
       (ProjectiveGeneralLinear.coordinateHopfAlgebra (n + 1) k)}
