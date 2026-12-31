@@ -43,7 +43,8 @@ any `y ∈ A♭` fixed by the Galois elements fixing `S`, and reading off modulo
 
 Along the way, the values of `θ_n` on `S` are algebraic over `ℚ_p`
 (`TauCeti.Perfectoid.Chart.isIntegral_fontaineThetaShifted`), as they are integral over `ℤ_p` in
-`A` (`TauCeti.Perfectoid.Chart.isIntegralElem_fontaineThetaShifted`).
+`A` (`TauCeti.Perfectoid.Chart.isIntegralElem_fontaineThetaShifted`). In particular `j(θ(z))` is an
+element of `PadicAlgCl p` (`TauCeti.Perfectoid.Chart.exists_coe_eq_fontaineTheta_z`).
 
 This is the approximation input to a frame theorem for period matrices over a chart: the matrix of
 a period basis has determinant prime to `p`. It is related to Kisin's construction of the
@@ -97,6 +98,14 @@ theorem isIntegral_fontaineThetaShifted [IsDomain (PreTilt A p)] (n : ℕ) (s : 
     exact c.isIntegralElem_fontaineThetaShifted
       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) n s
   exact h.map_of_comp_eq (algebraMap ℤ_[p] ℚ_[p]) j (RingHom.ext fun x ↦ (hj0 x).symm)
+
+/-- **`θ(z)` is algebraic over `ℚ_p`.** For a chart `c`, the element `j(θ(z))` of `ℂ_p` is the
+image of an element `π` of the algebraic closure `PadicAlgCl p`. -/
+theorem exists_coe_eq_fontaineTheta_z [IsDomain (PreTilt A p)] :
+    ∃ π : PadicAlgCl p, (π : ℂ_[p]) = j (_root_.WittVector.fontaineTheta A p c.z) := by
+  have hz := c.isIntegral_fontaineThetaShifted j hj0 0 ⟨c.z, c.z_mem_S⟩
+  rw [TauCeti.WittVector.fontaineThetaShifted_zero] at hz
+  exact PadicComplex.mem_range_coe_of_isIntegral hz
 
 /-- The subrings `j(θ_n(S))` of `ℂ_p` are saturated for nonzero `p`-adic integers on the closed
 unit ball. -/
