@@ -152,14 +152,15 @@ theorem _root_.CoxeterSystem.exists_hasReductionPolynomials
   | _ n ih
   by_cases hw : φ.IsTwistedTerminal cs.length cs.simple w
   · exact ⟨_, .of_isTwistedTerminal hw⟩
-  obtain ⟨v, hwv, hv, i, hi⟩ :=
-    MonoidHom.exists_twistedReduces_length_lt_of_not_isTwistedTerminal hw
-  rw [← map_inv, cs.inv_simple] at hi
-  have h₁ := cs.length_simple_mul v i
-  have h₂ : ℓ (cs.simple i * v * φ (cs.simple i)) = ℓ (cs.simple i * v) + 1 ∨
-      ℓ (cs.simple i * v * φ (cs.simple i)) + 1 = ℓ (cs.simple i * v) := by
+  have hr (i : B) (x : W) : ℓ (x * (φ (cs.simple i))⁻¹) = ℓ x + 1 ∨
+      ℓ (x * (φ (cs.simple i))⁻¹) + 1 = ℓ x := by
     obtain ⟨j, hj⟩ := hφ i
-    exact hj ▸ cs.length_mul_simple (cs.simple i * v) j
+    rw [hj, cs.inv_simple]
+    exact cs.length_mul_simple x j
+  obtain ⟨v, i, hwv, hv, h₁, h₂, -, -⟩ :=
+    MonoidHom.exists_hasReductionPath_of_not_isTwistedTerminal
+      (fun i x ↦ cs.length_simple_mul x i) hr hw
+  rw [← map_inv, cs.inv_simple] at h₂
   obtain ⟨f, hf⟩ := ih _ (by omega) (cs.simple i * v) rfl
   obtain ⟨g, hg⟩ := ih _ (by omega) (cs.simple i * v * φ (cs.simple i)) rfl
   exact ⟨_, .of_twistedReduces hwv hv (.reduce (by omega) (by omega) hf hg)⟩
