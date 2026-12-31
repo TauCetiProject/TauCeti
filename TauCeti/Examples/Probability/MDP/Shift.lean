@@ -31,7 +31,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal ENNReal unitInterval
+open scoped NNReal unitInterval
 
 namespace TauCeti.Examples.MDPShift
 
@@ -119,34 +119,25 @@ example {A : Type*} [Nonempty A] : ¬∃ M : MDP ℕ A, ∀ n a, M.reward n a = 
 
 /-! ### The occupancy measure -/
 
-/-- For `γ < 1` the discounted occupancy measure of the shift from `0` is the geometric law with
-success probability `1 - γ`. -/
-theorem occupancy_shift_zero (hγ : γ < 1) (π : ℕ → PMF Unit) :
-    shift.occupancy γ π 0 = geometricMeasure (σ ⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩) := by
-  have hσ : σ (⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩ : I) ≠ 0 :=
-    unitInterval.symm_eq_zero.not.2 (unitInterval.lt_one_iff_ne_one.1
-      (unitInterval.coe_lt_one.1 (NNReal.coe_lt_one.2 hγ)))
-  have hw (n : ℕ) : ENNReal.ofReal ((γ : ℝ) ^ n * (1 - γ)) = (1 - (γ : ℝ≥0∞)) * γ ^ n := by
-    have h₁ : (0 : ℝ) ≤ 1 - γ := sub_nonneg.2 (NNReal.coe_le_one.2 hγ.le)
-    rw [mul_comm, ENNReal.ofReal_mul h₁, ENNReal.ofReal_pow γ.coe_nonneg,
-      ENNReal.ofReal_sub _ γ.coe_nonneg, ENNReal.ofReal_one, ENNReal.ofReal_coe_nnreal]
-  rw [shift.occupancy_eq_sum_smul_dirac_iterate (f := Nat.succ) fun n a _ ↦ trans_shift n a,
-    geometricMeasure_eq hσ]
-  ext t ht
-  simp only [FunLike.coe_smul, Pi.smul_apply, Measure.sum_apply _ ht, smul_eq_mul,
-    ← ENNReal.tsum_mul_left, Nat.succ_iterate, zero_add, unitInterval.coe_symm_eq, sub_sub_cancel,
-    hw, mul_assoc]
-
 /-- For `γ ≤ 1` the discounted occupancy measure of the shift from `0` has mass `(1 - γ) γ ^ n` at
 `n`. For `γ = 1` it is the zero measure. -/
 theorem occupancy_shift_zero_real_singleton (hγ : γ ≤ 1) (π : ℕ → PMF Unit) (n : ℕ) :
     (shift.occupancy γ π 0).real {n} = (1 - γ) * (γ : ℝ) ^ n := by
-  rcases hγ.eq_or_lt with rfl | hγ
-  · simp [occupancy_real_apply]
-  · rw [occupancy_shift_zero hγ, geometricMeasure_real_singleton
-        (unitInterval.symm_eq_zero.not.2
-          (unitInterval.lt_one_iff_ne_one.1
-            (unitInterval.coe_lt_one.1 (NNReal.coe_lt_one.2 hγ)))),
-      unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
+  rw [shift.occupancy_eq_sum_smul_dirac_iterate (f := Nat.succ) fun n a _ ↦ trans_shift n a]
+  simp only [Nat.succ_iterate, zero_add]
+  rw [measureReal_ennreal_smul_apply, measureReal_def, Measure.sum_smul_dirac_singleton,
+    ENNReal.toReal_sub_of_le (by exact_mod_cast hγ) ENNReal.one_ne_top]
+  simp
+
+/-- For `γ < 1` the discounted occupancy measure of the shift from `0` is the geometric law with
+success probability `1 - γ`. -/
+theorem occupancy_shift_zero (hγ : γ < 1) (π : ℕ → PMF Unit) :
+    shift.occupancy γ π 0 = geometricMeasure (σ ⟨γ, γ.coe_nonneg, NNReal.coe_le_one.2 hγ.le⟩) := by
+  have := shift.isProbabilityMeasure_occupancy hγ π 0
+  refine Measure.ext_of_measureReal_singleton fun n ↦ ?_
+  rw [occupancy_shift_zero_real_singleton hγ.le, geometricMeasure_real_singleton,
+    unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
+  rw [ne_eq, unitInterval.symm_eq_zero, ← ne_eq, ← unitInterval.coe_ne_one]
+  exact (NNReal.coe_lt_one.2 hγ).ne
 
 end TauCeti.Examples.MDPShift
