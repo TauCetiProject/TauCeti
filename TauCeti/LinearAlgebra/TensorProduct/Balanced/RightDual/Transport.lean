@@ -1,0 +1,116 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
+
+/-!
+# Transport of base-valued right duals
+
+Changing the coefficient algebra and the right module transports a functional by the
+inverse map on arguments and the forward map on values.
+
+## Source
+
+Adapted from the unpublished `RelativeRightDualTransport.lean` by The Tau Ceti
+contributors (Git tree `573d8309e28d3a0ca0d0391df45a313c71f59df3`).
+-/
+
+public section
+
+namespace TauCeti.BimoduleRightDual
+
+open MulOpposite
+open scoped BimoduleRightDual
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+section Functional
+
+variable {k S B V W : Type*} [CommSemiring k] [Semiring S] [Semiring B]
+  [Algebra k S] [Algebra k B] [AddCommMonoid V] [AddCommMonoid W] [Module k V] [Module k W]
+  [Module Sᵐᵒᵖ V] [Module Bᵐᵒᵖ W]
+  (b : S ≃ₐ[k] B) (e : V ≃ₗ[k] W)
+  (hr : ∀ (s : S) v, e (op s • v) = op (b s) • e v)
+
+/-- Transport a right-linear functional along compatible coefficient and module equivalences. -/
+def congrAlong : BimoduleRightDual S V ≃ₗ[k] BimoduleRightDual B W := by
+  let a : V ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.op b.toRingEquiv)] W :=
+    { __ := e.toEquiv, map_smul' := fun s v ↦ hr s.unop v, map_add' := e.map_add }
+  let c : S ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.op b.toRingEquiv)] B :=
+    { __ := b.toEquiv, map_smul' := fun s x ↦ b.map_mul x s.unop, map_add' := b.map_add }
+  exact
+    { __ := a.arrowCongrAddEquiv c
+      map_smul' := fun r f ↦ LinearMap.ext fun w ↦ b.toLinearEquiv.map_smul r (f (e.symm w)) }
+
+/-- Evaluate the transported functional by pulling back its argument and mapping its value. -/
+@[simp]
+theorem congrAlong_apply (f : BimoduleRightDual S V) (w : W) :
+    congrAlong b e hr f w = b (f (e.symm w)) := (rfl)
+
+/-- Evaluate the inverse transport using the inverse map on coefficients. -/
+@[simp]
+theorem congrAlong_symm_apply (g : BimoduleRightDual B W) (v : V) :
+    (congrAlong b e hr).symm g v = b.symm (g (e v)) := (rfl)
+
+/-- Transport respects left multiplication on the values of a right-linear functional. -/
+@[simp]
+theorem congrAlong_smul (s : S) (f : BimoduleRightDual S V) :
+    congrAlong b e hr (s • f) = b s • congrAlong b e hr f :=
+  LinearMap.ext fun _ ↦ b.map_mul _ _
+
+section Bimodule
+
+variable [Module S V] [Module B W] [SMulCommClass S Sᵐᵒᵖ V] [SMulCommClass B Bᵐᵒᵖ W]
+
+/-- Transport respects the action on functionals given by precomposition with left scalars. -/
+theorem congrAlong_op_smul (hl : ∀ (s : S) v, e (s • v) = b s • e v)
+    (s : S) (f : BimoduleRightDual S V) :
+    congrAlong b e hr (op s • f) = op (b s) • congrAlong b e hr f := by
+  ext w
+  have he : e.symm (b s • w) = s • e.symm w := e.injective (by simp [hl])
+  simp only [congrAlong_apply, op_smul_apply, he]
+
+end Bimodule
+
+end Functional
+
+section Pairing
+
+variable {k S B X Y X' Y' : Type*} [CommRing k] [Ring S] [Ring B] [Algebra k S] [Algebra k B]
+  [AddCommGroup X] [Module k X] [Module Sᵐᵒᵖ X] [IsScalarTower k Sᵐᵒᵖ X]
+  [AddCommGroup Y] [Module k Y] [Module S Y] [Module Sᵐᵒᵖ Y]
+  [IsScalarTower k S Y] [IsScalarTower k Sᵐᵒᵖ Y] [SMulCommClass S Sᵐᵒᵖ Y]
+  [AddCommGroup X'] [Module k X'] [Module Bᵐᵒᵖ X'] [IsScalarTower k Bᵐᵒᵖ X']
+  [AddCommGroup Y'] [Module k Y'] [Module B Y'] [Module Bᵐᵒᵖ Y']
+  [IsScalarTower k B Y'] [IsScalarTower k Bᵐᵒᵖ Y'] [SMulCommClass B Bᵐᵒᵖ Y']
+  (b : S ≃ₐ[k] B) (e : X ≃ₗ[k] X') (j : Y ≃ₗ[k] Y')
+  (he : ∀ (s : S) x, e (op s • x) = op (b s) • e x)
+  (hjₗ : ∀ (s : S) y, j (s • y) = b s • j y)
+  (hjᵣ : ∀ (s : S) y, j (op s • y) = op (b s) • j y)
+
+local notation "D" => BimoduleRightDual
+local notation "C" => BalancedTensorProduct.congrAlong b.toEquiv e j he hjₗ
+local notation "Cdual" => BalancedTensorProduct.congrAlong b.toEquiv
+  (congrAlong b j hjᵣ) (congrAlong b e he) (congrAlong_op_smul b j hjᵣ hjₗ) (congrAlong_smul b e he)
+
+/-- Ordered evaluation commutes with transport on both factors and their right duals. -/
+theorem tensorMap_congrAlong (z : BalancedTensorProduct k S (D S Y) (D S X))
+    (r : BalancedTensorProduct k S X Y) :
+    tensorMap k B X' Y' (Cdual z) (C r) = b (tensorMap k S X Y z r) := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht f g =>
+    induction r using BalancedTensorProduct.induction_on with
+    | ht x y =>
+      rw [BalancedTensorProduct.congrAlong_tmul, BalancedTensorProduct.congrAlong_tmul,
+        tensorMap_tmul_tmul, tensorMap_tmul_tmul]
+      simp only [congrAlong_apply, LinearEquiv.symm_apply_apply, ← hjₗ]
+    | ha a c ha hc => simp only [map_add, ha, hc]
+  | ha a c ha hc => simp only [map_add, LinearMap.add_apply, ha, hc]
+
+end Pairing
+
+end TauCeti.BimoduleRightDual
