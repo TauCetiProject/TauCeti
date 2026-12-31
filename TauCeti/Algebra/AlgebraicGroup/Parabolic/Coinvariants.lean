@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
+import TauCeti.AlgebraicGeometry.Morphisms.Integral.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
@@ -95,41 +96,15 @@ theorem IsBorelOverAlgClosed.isIntegral_of_mem_coinvariants {B : HopfIdeal k G}
   obtain ⟨_, _, _, _, _, m, hm, ⟨e⟩⟩ := I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
   have hprop := hB.isProper_projectiveOrbitToSpec_of_le hIB e
   -- The invariant map `G → Spec O(G)^N` factors through the proper scheme `G/N`.
-  obtain ⟨p, f, hpf, hp⟩ : ∃ (p : Spec (.of G) ⟶ Comodule.projectiveOrbitScheme (H := G) m hm)
-      (f : Comodule.projectiveOrbitScheme (H := G) m hm ⟶ Spec (.of I.coinvariants)),
-      p ≫ f = Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom) ∧
-        p ≫ Comodule.projectiveOrbitToSpec (H := G) m hm =
-          Spec.map (CommRingCat.ofHom (algebraMap k G)) :=
-    ⟨(_root_.CommHopfAlgCat.representedQuotientProjection G.obj I e).left,
-      (_root_.CommHopfAlgCat.representedQuotientDesc G.obj I e _
-        fun _ g n ↦ I.mapMulEquiv_mul_comp_specMap_coinvariants g n).left,
-      congrArg CommaMorphism.left <|
-        _root_.CommHopfAlgCat.representedQuotientProjection_comp_desc G.obj I e _ _,
-      Over.w (_root_.CommHopfAlgCat.representedQuotientProjection G.obj I e)⟩
-  set s := Comodule.projectiveOrbitToSpec (H := G) m hm
-  -- Global functions on a proper scheme are integral over `k`.
-  have hint : ((Scheme.ΓSpecIso (.of k)).inv ≫ s.appTop).hom.IsIntegral :=
-    RingHom.IsIntegral.trans _ _
-      (RingHom.isIntegral_of_surjective _
-        (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of k)).inv).2)
-      (isIntegral_appTop_of_universallyClosed s)
-  have hz := (hint (f.appTop.hom ((Scheme.ΓSpecIso (.of I.coinvariants)).inv.hom ⟨x, hx⟩))).map
-    (p.appTop ≫ (Scheme.ΓSpecIso (.of G)).hom).hom
-  have hzx : (Scheme.ΓSpecIso (.of I.coinvariants)).inv ≫ f.appTop ≫ p.appTop ≫
-      (Scheme.ΓSpecIso (.of G)).hom = CommRingCat.ofHom I.coinvariants.val.toRingHom := by
-    rw [← Scheme.Hom.comp_appTop_assoc, hpf, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-  have hk : (Scheme.ΓSpecIso (.of k)).inv ≫ s.appTop ≫ p.appTop ≫ (Scheme.ΓSpecIso (.of G)).hom =
-      CommRingCat.ofHom (algebraMap k G) := by
-    rw [← Scheme.Hom.comp_appTop_assoc, hp, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-  have h₁ : (p.appTop ≫ (Scheme.ΓSpecIso (.of G)).hom).hom
-      (f.appTop.hom ((Scheme.ΓSpecIso (.of I.coinvariants)).inv.hom ⟨x, hx⟩)) = x := by
-    simpa only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subalgebra.coe_val] using
-      congr($(hzx).hom ⟨x, hx⟩)
-  have h₂ := congr($(hk).hom)
-  rw [← CommRingCat.hom_comp] at hz
-  simp only [Category.assoc] at hz
-  rwa [h₂, h₁] at hz
+  let p := _root_.CommHopfAlgCat.representedQuotientProjection G.obj I e
+  let f := _root_.CommHopfAlgCat.representedQuotientDesc G.obj I e _
+    fun _ g n ↦ I.mapMulEquiv_mul_comp_specMap_coinvariants g n
+  have hpf : p.left ≫ f.left = Spec.map (CommRingCat.ofHom I.coinvariants.val.toRingHom) :=
+    congrArg CommaMorphism.left <|
+      _root_.CommHopfAlgCat.representedQuotientProjection_comp_desc G.obj I e _ _
+  have hp : p.left ≫ Comodule.projectiveOrbitToSpec (H := G) m hm =
+      Spec.map (CommRingCat.ofHom (algebraMap k G)) := Over.w p
+  exact isIntegralElem_of_universallyClosed _ hpf hp ⟨x, hx⟩
 
 omit [IsAlgClosed k] in
 /-- **Functions invariant under a subgroup containing a Borel subgroup are constant.** Let `N` be a

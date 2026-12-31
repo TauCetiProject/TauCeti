@@ -7,13 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 
 /-!
 # Integrality of a morphism of affine schemes, checked on functions
 
 A morphism of affine schemes is integral when the functions upstairs are integral over the functions
-downstairs. This file gives two ways to check this on fewer functions, or after pullback.
+downstairs. This file gives two ways to check this on fewer functions, or after pullback. It also
+shows that functions on an affine scheme over `Spec R` are integral over `R` when they are pulled
+back from a scheme universally closed over `Spec R`.
 
 ## Main results
 
@@ -22,6 +25,9 @@ downstairs. This file gives two ways to check this on fewer functions, or after 
 * `AlgebraicGeometry.IsIntegralHom.of_isPullback_of_isIntegralElem`: a morphism from a fibre product
   `Spec R ×_K Spec T` to `Spec A`, over `Spec R`, is integral as soon as the functions coming from
   `T` are integral over `A`.
+* `AlgebraicGeometry.isIntegralElem_of_universallyClosed`: if `Spec A ⟶ Spec C` factors
+  through a scheme universally closed over `Spec R`, then the image of `C` in `A` is integral over
+  `R`.
 -/
 
 public section
@@ -90,5 +96,24 @@ theorem IsIntegralHom.of_isPullback_of_isIntegralElem
   have : IsIntegralHom (e.hom ≫ f) := by rwa [← hφ, IsIntegralHom.SpecMap_iff]
   rw [← e.inv_hom_id_assoc f]
   infer_instance
+
+/-- Let `X` be a scheme universally closed over `Spec R`. If a morphism `Spec A ⟶ Spec C` factors
+through a morphism `Spec A ⟶ X`, then the elements of `A` coming from `C` are integral over `R`,
+where `A` is an `R`-algebra through `Spec A ⟶ X ⟶ Spec R`. -/
+theorem isIntegralElem_of_universallyClosed {R A C : CommRingCat.{u}} {X : Scheme.{u}}
+    {φ : C ⟶ A} {ψ : R ⟶ A} {p : Spec A ⟶ X} {f : X ⟶ Spec C} (s : X ⟶ Spec R)
+    [UniversallyClosed s] (hf : p ≫ f = Spec.map φ) (hs : p ≫ s = Spec.map ψ) (c : C) :
+    ψ.hom.IsIntegralElem (φ.hom c) := by
+  -- Both ring maps factor through the ring of global functions `Γ(X, ⊤)`.
+  have key {B : CommRingCat.{u}} {g : X ⟶ Spec B} {χ : B ⟶ A} (h : p ≫ g = Spec.map χ) :
+      χ = ((Scheme.ΓSpecIso B).inv ≫ g.appTop) ≫ p.appTop ≫ (Scheme.ΓSpecIso A).hom := by
+    rw [Category.assoc, ← Scheme.Hom.comp_appTop_assoc, h, Scheme.ΓSpecIso_naturality,
+      Iso.inv_hom_id_assoc]
+  -- The ring `Γ(X, ⊤)` is integral over `R`.
+  have hint : ((Scheme.ΓSpecIso R).inv ≫ s.appTop).hom.IsIntegral :=
+    (RingHom.isIntegral_respectsIso.cancel_left_isIso _ _).mpr
+      (isIntegral_appTop_of_universallyClosed s)
+  rw [key hf, key hs, CommRingCat.hom_comp _ (p.appTop ≫ _), CommRingCat.hom_comp _ (p.appTop ≫ _)]
+  exact (hint _).map _
 
 end AlgebraicGeometry

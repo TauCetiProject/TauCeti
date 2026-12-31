@@ -37,10 +37,11 @@ here, and it can fail when `G` is not reductive, already for `P = G`.
 
 ## Main declarations
 
-* `TauCeti.LocalIntegration.modularCharacter_eq_of_isParabolic`: the modular character of `P(E)`,
-  for a given `N`.
-* `TauCeti.LocalIntegration.modularCharacter_eq_of_isParabolic_of_perfectField`: the case of a
-  perfect field `k`, with `N` the unipotent radical over `k`.
+* `TauCeti.LocalIntegration.modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_isParabolic`:
+  the modular character of `P(E)`, for a given `N`.
+* `TauCeti.LocalIntegration.
+    modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical`:
+  the case of a perfect field `k`, with `N` the unipotent radical over `k`.
 
 ## References
 
@@ -65,7 +66,8 @@ variable {k E : Type u} [Field k] [Field E] [Algebra k E] [ValuativeRel E] [Topo
 characteristic is `|det (Ad p | Lie N)|_E`. Here `P` is a parabolic subgroup of a smooth connected
 affine group over a field `k` with a homomorphism to `E`, and `N` is a normal closed subgroup of `P`
 whose base change to an algebraic closure of `k` is the unipotent radical of `P` there. -/
-theorem modularCharacter_eq_of_isParabolic (hP : HopfIdeal.IsParabolic k G.obj P)
+theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_isParabolic
+    (hP : HopfIdeal.IsParabolic k G.obj P)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
     {N : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient G P)} (hN : N.IsNormal)
     (hrad : CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) N =
@@ -84,15 +86,15 @@ theorem modularCharacter_eq_of_isParabolic (hP : HopfIdeal.IsParabolic k G.obj P
 /-- **The modular character of a parabolic subgroup** over a nonarchimedean local field `E` is
 `|det (Ad p | Lie R_u(P))|_E`, for a parabolic subgroup `P` of a smooth connected affine group over
 a perfect field `k` with a homomorphism to `E`, for instance `k = E` of characteristic zero. -/
-theorem modularCharacter_eq_of_isParabolic_of_perfectField [PerfectField k]
-    (hP : HopfIdeal.IsParabolic k G.obj P)
+theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_unipotentRadical
+    [PerfectField k] (hP : HopfIdeal.IsParabolic k G.obj P)
     (hG : geometricallyConnectedCommHopfAlgProperty k G.obj)
     (p : WithConv (FiniteTypeCommHopfAlgCat.quotient G P →ₐ[k] E)) :
     Measure.modularCharacter p =
       (normalizedAbsoluteValue E (LinearMap.det
         ((FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
           (FiniteTypeCommHopfAlgCat.quotient G P)).adjointRepresentation E p)) : ℝ≥0) :=
-  modularCharacter_eq_of_isParabolic hP hG _
+  modularCharacter_eq_normalizedAbsoluteValue_det_adjoint_of_isParabolic hP hG _
     (FiniteTypeCommHopfAlgCat.baseChangeHopfIdeal_unipotentRadicalDefiningIdeal_of_perfectField _) p
 
 end TauCeti.LocalIntegration
