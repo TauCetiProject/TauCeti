@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.PathSpace.Moore.OverMap
-public import TauCeti.Topology.PathSpace.Moore.Replacement.Append.Pullback
+public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
 
 /-!
 # Maps of homotopy pullbacks along a homotopy
@@ -20,7 +19,8 @@ fibrations attached to `θ₀` and `θ`:
   (`TauCeti.MooreOverMap.pathMap` for `TauCeti.MooreOverMap.ofHomotopy φ H`), a map equivariant for
   the Moore loops at the base point;
 * on the homotopy pullbacks with a map `p : E → B`, `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ H_d))`
-  (`TauCeti.MooreReplacementPullback.mapTrack`).
+  (`TauCeti.MooreReplacementPullback.mapTrack`), the map `TauCeti.MooreOverMap.pullbackMap` for
+  the same map over `B`.
 
 The two are compatible with appending the paths of the first to the fibre of `p`
 (`TauCeti.MooreReplacementPullback.mapTrack_comp_appendFromMap`). When `θ₀ = θ ∘ φ` and `H` is
@@ -52,44 +52,30 @@ open MooreReplacement
 
 variable {E : Type*} [TopologicalSpace E]
 
-private theorem target_path_snd_eq_source_mooreTrack {p : C(E, B)} (H : θ₀.Homotopy (θ.comp φ))
-    (y : MooreReplacementPullback p θ₀) :
-    y.snd.path.target = (H.mooreTrack y.fst).source := by simp
-
-private theorem source_path_snd_trans_mooreTrack {p : C(E, B)} (H : θ₀.Homotopy (θ.comp φ))
-    (y : MooreReplacementPullback p θ₀) : (y.snd.path.trans (H.mooreTrack y.fst)
-      (target_path_snd_eq_source_mooreTrack H y)).source = p y.snd.point := by simp
-
-private theorem apply_fst_eq_endpoint_mk {p : C(E, B)} (H : θ₀.Homotopy (θ.comp φ))
-    (y : MooreReplacementPullback p θ₀) :
-    θ (φ y.fst) = endpoint p (mk y.snd.point (y.snd.path.trans (H.mooreTrack y.fst)
-      (target_path_snd_eq_source_mooreTrack H y)) (source_path_snd_trans_mooreTrack H y)) := by
-  simp
-
 /-- **The map of homotopy pullbacks along a homotopy** `H` from `θ₀` to `θ ∘ φ`, for a map
 `p : E → B`: `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ H_d))`, where `H_d` is the track of `H` at `d`. -/
 def mapTrack (p : C(E, B)) (H : θ₀.Homotopy (θ.comp φ)) :
-    C(MooreReplacementPullback p θ₀, MooreReplacementPullback p θ) where
-  toFun y := ⟨(φ y.fst, mk y.snd.point (y.snd.path.trans (H.mooreTrack y.fst) _)
-    (source_path_snd_trans_mooreTrack H y)), apply_fst_eq_endpoint_mk H y⟩
-  continuous_toFun := ((φ.continuous.comp Pullback.continuous_fst).prodMk
-    (continuous_mk (MooreReplacement.continuous_point.comp Pullback.continuous_snd)
-      ((continuous_path.comp Pullback.continuous_snd).moorePath_trans
-        ((map_continuous _).comp Pullback.continuous_fst) _) _)).subtype_mk
-          (apply_fst_eq_endpoint_mk H)
+    C(MooreReplacementPullback p θ₀, MooreReplacementPullback p θ) :=
+  (MooreOverMap.ofHomotopy φ H).pullbackMap p
+
+/-- The map of homotopy pullbacks along a homotopy is the one induced by the map over `B` which the
+tracks of the homotopy give. -/
+theorem mapTrack_def (p : C(E, B)) (H : θ₀.Homotopy (θ.comp φ)) :
+    mapTrack p H = (MooreOverMap.ofHomotopy φ H).pullbackMap p :=
+  (rfl)
 
 @[simp]
 theorem fst_mapTrack (p : C(E, B)) (H : θ₀.Homotopy (θ.comp φ))
     (y : MooreReplacementPullback p θ₀) :
-    (mapTrack p H y).fst = φ y.fst :=
-  (rfl)
+    (mapTrack p H y).fst = φ y.fst := by
+  simp [mapTrack]
 
 @[simp]
 theorem snd_mapTrack (p : C(E, B)) (H : θ₀.Homotopy (θ.comp φ))
     (y : MooreReplacementPullback p θ₀) :
     (mapTrack p H y).snd =
-      mk y.snd.point (y.snd.path.trans (H.mooreTrack y.fst) (by simp)) (by simp) :=
-  (rfl)
+      mk y.snd.point (y.snd.path.trans (H.mooreTrack y.fst) (by simp)) (by simp) := by
+  simp [mapTrack]
 
 /-- **Appending paths and then the track is appending paths extended by the track**: the map of
 homotopy pullbacks along `H` and the map of pulled-back based path fibrations along `H` correspond
@@ -98,8 +84,7 @@ theorem mapTrack_comp_appendFromMap (p : C(E, B)) (H : θ₀.Homotopy (θ.comp �
     (mapTrack p H).comp (appendFromMap p θ₀ b) =
       (appendFromMap p θ b).comp
         ((ContinuousMap.id _).prodMap ((MooreOverMap.ofHomotopy φ H).pathMap b)) :=
-  ContinuousMap.ext fun z ↦ Pullback.ext (by simp) <| MooreReplacement.ext (by simp) <| by
-    simp [MoorePath.trans_assoc]
+  (MooreOverMap.ofHomotopy φ H).pullbackMap_comp_appendFromMap p b
 
 end MooreReplacementPullback
 

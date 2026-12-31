@@ -48,6 +48,8 @@ homology of `B` with coefficients in the chains of `F'_b` and the homology of `E
 * `TauCeti.MooreReplacementPullback.fiberHomotopyEquiv`: the fibre homotopy equivalence over `D`
   between `D × F'_b` and the pullback.
 * `TauCeti.MooreReplacementPullback.mapOver`: the map of pullbacks induced by a map over `B`.
+* `TauCeti.MooreReplacementPullback.incl`: the inclusion of the pullback of `p` along `f`, by
+  constant paths.
 
 ## References
 
@@ -289,6 +291,49 @@ theorem mapOver_comp (h : C(E, E')) (h' : C(E', E'')) (hh : p'.comp h = p)
     MooreReplacement.ext (by simp) (by simp)
 
 end MapOver
+
+/-! ### The inclusion of the pullback -/
+
+section Incl
+
+variable (p f)
+
+/-- **The inclusion of the pullback in the homotopy pullback**, by constant paths:
+`(d, e) ↦ (d, (e, const))`, for a parameter `d` and a point `e` with `f d = p e`. -/
+def incl : C(Function.Pullback ⇑f ⇑p, MooreReplacementPullback p f) :=
+  mapPullbackSnd (⇑f) (MooreReplacement.incl p) (congrArg (⇑) (endpoint_comp_incl p))
+
+variable {p f}
+
+@[simp]
+theorem fst_incl (y : Function.Pullback ⇑f ⇑p) : (incl p f y).fst = y.fst :=
+  congrArg Prod.fst (coe_mapPullbackSnd_apply _ _ _ y)
+
+@[simp]
+theorem snd_incl (y : Function.Pullback ⇑f ⇑p) :
+    (incl p f y).snd = MooreReplacement.incl p y.snd :=
+  congrArg Prod.snd (coe_mapPullbackSnd_apply _ _ _ y)
+
+/-- The inclusion of the pullback in the homotopy pullback is compatible with the projections to
+the total space `E`. -/
+theorem proj_comp_pullbackSnd_comp_incl :
+    ((proj p).comp (pullbackSnd f (endpoint p))).comp (incl p f) = pullbackSnd f p :=
+  ContinuousMap.ext fun y ↦ by simp
+
+/-- The inclusion of the pullback in the homotopy pullback is natural in maps over `B`. -/
+theorem mapOver_comp_incl {E' : Type*} [TopologicalSpace E'] {p' : C(E', B)} (h : C(E, E'))
+    (hh : p'.comp h = p) :
+    (mapOver f h hh).comp (incl p f) =
+      (incl p' f).comp (mapPullbackSnd (⇑f) h (congrArg (⇑) hh)) := by
+  subst hh
+  refine ContinuousMap.ext fun y ↦ ?_
+  have h₁ : (mapPullbackSnd (⇑f) h rfl y : Function.Pullback ⇑f ⇑p').fst = y.fst :=
+    congrArg Prod.fst (coe_mapPullbackSnd_apply _ _ _ y)
+  have h₂ : (mapPullbackSnd (⇑f) h rfl y : Function.Pullback ⇑f ⇑p').snd = h y.snd :=
+    congrArg Prod.snd (coe_mapPullbackSnd_apply _ _ _ y)
+  exact Function.Pullback.ext (by simp [h₁]) (MooreReplacement.ext (by simp [h₂]) (by simp [h₂]))
+
+end Incl
 
 end MooreReplacementPullback
 
