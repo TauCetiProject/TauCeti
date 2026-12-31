@@ -14,10 +14,10 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 # Amenability of `c₀(S)`
 
 Let `S` be an arbitrary index set, given the discrete topology, and let `𝕜` be `ℝ` or `ℂ` (more
-generally, a proper nontrivially normed field on which the integers act isometrically,
-`‖n • x‖ = |n| * ‖x‖`). The Banach algebra `c₀(S) = C₀(S, 𝕜)` of families tending to zero along
-the cofinite filter, with the supremum norm and the pointwise product, is amenable: it has an
-approximate diagonal bounded by `1`.
+generally, a proper nontrivially normed field whose norm is multiplicative under integer scalar
+multiplication, `‖n • x‖ = |n| * ‖x‖`). The Banach algebra `c₀(S) = C₀(S, 𝕜)` of families tending
+to zero along the cofinite filter, with the supremum norm and the pointwise product, is amenable:
+it has an approximate diagonal bounded by `1`.
 
 The proof exhibits a bounded approximate diagonal. For a finite set `F ⊆ S` let `δₛ` be the unit
 vector `single s 1` and
@@ -33,14 +33,15 @@ vector `single s 1` and
   at most `1`. This is the only estimate, and it is where the projective norm enters. Averaging
   over all sign vectors `ε : F → {±1}`, orthogonality of the signs gives `m_F = 𝔼_ε x_ε ⊗ x_ε` with
   `x_ε = ∑ s ∈ F, ε s • δₛ`, and each `x_ε` has supremum norm at most `1`, so each `x_ε ⊗ x_ε` has
-  projective norm at most `1`. When `F` is nonempty the norm is exactly `1`, since `Δ` is a
-  contraction and `‖Δ m_F‖ = 1`.
+  projective norm at most `1`. When `F` is nonempty the norm is exactly `1`, since the
+  multiplication map is a contraction for the projective norm and sends `m_F` to the indicator
+  of `F`, of norm `1`.
 
 Hence the tensors `m_F`, along the directed set of finite subsets of `S`, form an approximate
 diagonal bounded by `1`, and Johnson's criterion makes `c₀(S)` amenable. No countability of `S` is
 needed. The first two points hold over any complete nontrivially normed field, so the approximate
-diagonal is stated in that generality; only the norm bound uses that the integers act
-isometrically on `𝕜`, and only Johnson's criterion uses that `𝕜` is proper.
+diagonal is stated in that generality; only the norm bound uses `‖n • x‖ = |n| * ‖x‖` for integers
+`n`, and only Johnson's criterion uses that `𝕜` is proper.
 
 ## Main results
 
@@ -131,25 +132,36 @@ theorem norm_sum_single_tmul_single_le_one (F : Finset S) :
     (one_mul 1))
 
 /-- For a nonempty finite set `F`, the diagonal tensor `m_F = ∑ s ∈ F, δₛ ⊗ δₛ` of
-`c₀(S) ⊗̂π c₀(S)` has projective norm exactly `1`: the contraction `Δ` maps it to the indicator of
-`F`, which has norm `1`. -/
-theorem norm_sum_single_tmul_single_eq_one [CompleteSpace 𝕜] {F : Finset S} (hF : F.Nonempty) :
+`c₀(S) ⊗̂π c₀(S)` has projective norm exactly `1`: the multiplication map, a contraction for the
+projective norm, sends it to the indicator of `F`, which has norm `1`. -/
+theorem norm_sum_single_tmul_single_eq_one {F : Finset S} (hF : F.Nonempty) :
     ‖∑ s ∈ F, ((⟨single s (1 : 𝕜) ⊗ₜ single s (1 : 𝕜)⟩ :
       ProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜)) : CompletedProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜))‖ =
       1 := by
   refine le_antisymm (norm_sum_single_tmul_single_le_one 𝕜 F) ?_
-  refine le_of_eq_of_le ?_ (norm_mul'_apply_le _)
   obtain ⟨s, hs⟩ := hF
-  rw [map_sum]
-  simp_rw [mul'_coe_tmul, ← single_mul, mul_one]
+  -- Work in the uncompleted projective tensor product, where the product map is available
+  -- without assuming `𝕜` complete.
+  have hsum := map_sum (UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜)
+    (E := ProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜)))
+    (fun s ↦ ⟨single s (1 : 𝕜) ⊗ₜ single s (1 : 𝕜)⟩) F
+  rw [UniformSpace.Completion.coe_toComplₗᵢ] at hsum
+  rw [← hsum, UniformSpace.Completion.norm_coe]
+  let L := ProjectiveTensor.liftIsometry 𝕜 C₀(S, 𝕜) C₀(S, 𝕜) C₀(S, 𝕜)
+    (ContinuousLinearMap.mul 𝕜 C₀(S, 𝕜))
+  have hL : ‖L‖ ≤ 1 := by
+    simpa only [L, LinearIsometryEquiv.norm_map] using ContinuousLinearMap.opNorm_mul_le 𝕜 _
+  refine le_of_eq_of_le ?_ ((L.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hL))
+  simp only [L, map_sum, ProjectiveTensor.liftIsometry_apply_tmul, ContinuousLinearMap.mul_apply',
+    ← single_mul, mul_one]
   rw [← coe_nnNorm, nnnorm_sum_single]
   simp only [nnNorm_one]
   exact_mod_cast (Finset.sup_const ⟨s, hs⟩ (1 : NNReal)).symm
 
 omit [DecidableEq S] in
 /-- **`c₀(S)` is amenable.** For every index set `S` with the discrete topology, the Banach algebra
-`C₀(S, 𝕜)` over `ℝ` or `ℂ` (more generally, over a proper nontrivially normed field on which the
-integers act isometrically) is amenable. -/
+`C₀(S, 𝕜)` over `ℝ` or `ℂ` (more generally, over a proper nontrivially normed field with
+`‖n • x‖ = |n| * ‖x‖` for integers `n`) is amenable. -/
 theorem isAmenable [ProperSpace 𝕜] : IsAmenable 𝕜 C₀(S, 𝕜) := by
   classical
   exact (isApproximateDiagonal_sum_single_tmul_single 𝕜).isAmenable (C := 1) <|
