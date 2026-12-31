@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
-import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import TauCeti.Analysis.Calculus.DiffContOnCl
 import TauCeti.Analysis.Complex.UnitDisc.DilationContraction
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
