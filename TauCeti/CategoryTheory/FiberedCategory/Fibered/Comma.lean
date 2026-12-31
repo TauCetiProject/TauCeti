@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Comma
 public import Mathlib.CategoryTheory.Adjunction.Opposites
-public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
+public import TauCeti.CategoryTheory.FiberedCategory.Cleavage
 
 /-!
 # Prefibred functors and adjoints of fibre inclusions into comma categories
@@ -45,9 +45,8 @@ it is deduced from the prefibred case for `p.op` through `Fiber.unopFunctor`, th
   `CategoryTheory.Functor.Cleavage.structuredArrowAdjunction L S`.
 * `CategoryTheory.Functor.Fiber.toCostructuredArrow p S`: the functor
   `Fiber p S ⥤ CostructuredArrow p S`, `a ↦ (a, 𝟙 S)`.
-* `CategoryTheory.Functor.Cleavage.pullbackToStructuredArrow L f`,
-  `CategoryTheory.Functor.Cocleavage.toCostructuredArrowPushforward K f`: under the fibre
-  inclusions, pullback and pushforward of fibres along `f` are compared with composition with `f`.
+* `CategoryTheory.Functor.Cleavage.pullbackToStructuredArrow L f`: under the fibre inclusions,
+  pullback of fibres along `f` is compared with composition with `f`.
 
 ## Main results
 
@@ -399,28 +398,6 @@ theorem IsPreFibered.op_iff_isRightAdjoint_toCostructuredArrow :
   simp only [Fiber.isRightAdjoint_toCostructuredArrow_iff,
     IsPreFibered.iff_isLeftAdjoint_toStructuredArrow]
   exact ⟨fun h S ↦ h (op S), fun h S ↦ by simpa using h S.unop⟩
-
-namespace Cocleavage
-
-variable (K : p.Cocleavage)
-
-/-- **Pushforward of fibres is base change of comma categories.** For `f : R ⟶ S`, the pushforward
-functor from the fibre over `R` to the fibre over `S` corresponds to the functor `p ↓ R ⥤ p ↓ S`
-given by composition with `f`, up to the transformation whose components are the chosen cocartesian
-morphisms. -/
-noncomputable def toCostructuredArrowPushforward {R S : 𝒮} (f : R ⟶ S) :
-    Fiber.toCostructuredArrow p R ⋙ CostructuredArrow.map f ⟶
-      K.pushforward f ⋙ Fiber.toCostructuredArrow p S where
-  app a := CostructuredArrow.homMk (K.hom f a) (by simp [IsHomLift.fac' p f (K.hom f a)])
-
-/-- The underlying morphisms of `K.toCostructuredArrowPushforward f` are the chosen cocartesian
-morphisms. -/
-@[simp]
-lemma toCostructuredArrowPushforward_app_left {R S : 𝒮} (f : R ⟶ S) (a : Fiber p R) :
-    ((K.toCostructuredArrowPushforward f).app a).left = K.hom f a :=
-  (rfl)
-
-end Cocleavage
 
 /-- The fibre inclusion `Fiber.toCostructuredArrow p S` has a left adjoint when `p.op` is
 prefibred, that is, when every morphism `p.obj a ⟶ S` has a cocartesian lift. -/
