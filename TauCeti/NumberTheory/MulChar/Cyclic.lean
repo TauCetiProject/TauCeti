@@ -283,9 +283,9 @@ theorem pow_ne_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F] [CommMo
 /-- **The Teichmüller character.** Let `F` be a finite field with `q` elements, `R` a commutative
 semiring with cancellation by nonzero elements and enough `(q - 1)`-th roots of unity, `S` a
 nontrivial commutative semiring without zero divisors, and `π : R →+* S` and `f : F →+* S` ring
-homomorphisms. Then `f` lifts uniquely to a multiplicative character `ω` of `F` with values in `R`: `π (ω x) = f x` for
-every `x`. On `x ≠ 0`, `ω x` is the unique `(q - 1)`-th root of unity of `R` mapping to `f x`
-under `π`. -/
+homomorphisms. Then `f` lifts uniquely to a multiplicative character `ω` of `F` with values in `R`:
+`π (ω x) = f x` for every `x`. On `x ≠ 0`, `ω x` is the unique `(q - 1)`-th root of unity of `R`
+mapping to `f x` under `π`. -/
 theorem _root_.RingHom.existsUnique_mulChar_comp_eq {R S : Type*} [CommSemiring R]
     [IsCancelMulZero R] [CommSemiring S] [Nontrivial S] [NoZeroDivisors S] (π : R →+* S)
     {F : Type*} [Field F] [Finite F] (f : F →+* S) [HasEnoughRootsOfUnity R (Nat.card F - 1)] :
