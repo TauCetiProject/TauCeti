@@ -42,6 +42,8 @@ a ball of radius `r` of `E`, and the surface measure of the chart patch is at mo
 * `Set.IsLipschitzDomainWith.exists_lintegral_ball_rpow_le`: the surface estimate: for `α > 0`
   the integral of `|x - y|^(α - m)` over the boundary points `y` with `|x - y| < r` is at most
   `C r^α`, for every point `x` of the ambient space and every radius `r`.
+* `Set.IsLipschitzDomainWith.exists_forall_mem_frontier_lintegral_rpow_sub_le`: for `α > 0` the
+  integral of `|x - y|^(α - m)` over the whole boundary is bounded uniformly in `x ∈ ∂Ω`.
 * `Set.IsLipschitzDomainWith.exists_lintegral_compl_closedBall_rpow_neg_le`: the companion away from
   `x`: for `α > 0` the integral of `|x - y|^(-(m + α))` over the boundary points `y` with
   `|x - y| > r` is at most `C r^(-α)`, for every point `x` and every radius `r > 0`.
@@ -198,6 +200,21 @@ theorem IsLipschitzDomainWith.exists_lintegral_ball_rpow_le (hΩ : Ω.IsLipschit
   have h := setLIntegral_ball_ofReal_dist_rpow_sub_le (ρ := r) (fun ρ hρ _ ↦ hC x ρ hρ) hα
   simp_rw [dist_comm _ x, dist_eq_norm] at h
   rwa [mul_assoc, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+
+/-- If `Ω` is a Lipschitz domain with compact frontier, `m = dim E` is the dimension of the boundary
+and `α > 0`, then the integral of `|x - y|^(α - m)` over the whole boundary is bounded uniformly in
+the boundary point `x`. For `α ≤ m` the bound is uniform in all points `x` of the ambient space, see
+`Set.IsLipschitzDomainWith.exists_forall_lintegral_rpow_sub_le`. -/
+theorem IsLipschitzDomainWith.exists_forall_mem_frontier_lintegral_rpow_sub_le
+    (hΩ : Ω.IsLipschitzDomainWith L) (hc : IsCompact (frontier Ω)) {α : ℝ} (hα : 0 < α) :
+    ∃ C : ℝ≥0, ∀ x ∈ frontier Ω,
+      ∫⁻ y, ENNReal.ofReal (‖x - y‖ ^ (α - finrank ℝ E)) ∂boundaryMeasure Ω ≤ C := by
+  obtain ⟨A, hA⟩ := hΩ.exists_lintegral_ball_rpow_le hc hα
+  refine ⟨(A * (diam (frontier Ω) + 1) ^ α).toNNReal, fun x hx ↦ ?_⟩
+  -- The boundary is contained in the ball of radius `diam ∂Ω + 1` about `x`.
+  have h := hA x (diam (frontier Ω) + 1)
+  rwa [Measure.restrict_eq_self_of_ae_mem ((ae_mem_frontier_boundaryMeasure Ω).mono fun y hy ↦
+    mem_ball.2 ((dist_le_diam_of_mem hc.isBounded hy hx).trans_lt (lt_add_one _)))] at h
 
 /-- **The surface estimate away from the pole.** If `Ω` is a Lipschitz domain with compact frontier,
 `m = dim F` is the dimension of the boundary and `α > 0`, there is a constant `C` such that for

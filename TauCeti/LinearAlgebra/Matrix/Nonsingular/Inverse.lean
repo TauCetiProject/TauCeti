@@ -31,7 +31,9 @@ Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` ov
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
 ring is local, so the statement applies, for instance, to the casts `ℚ → ℝ` and `ℝ → ℂ`: an
 inverse computed over `ℚ` is the inverse over `ℝ`. Consequently the entrywise map `f.mapMatrix` of
-a local homomorphism is again local (`Matrix.isLocalHom_mapMatrix`).
+a local homomorphism is again local (`Matrix.isLocalHom_mapMatrix`). For an invertible matrix
+locality is not needed: its inverse commutes with every ring homomorphism
+(`Matrix.map_nonsing_inv_of_isUnit`).
 
 `Matrix.inv_submatrix_mul_row_eq_single` normalizes the rows of a matrix whose columns off a pivot
 set vanish to coordinate vectors, by the inverse of its pivot submatrix.
@@ -100,6 +102,13 @@ theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
   rw [inv_def, inv_def, ← hdet, ← hadj, ← map_ringInverse f]
   ext i j
   simp
+
+/-- Any ring homomorphism applied entrywise commutes with the inverse of an invertible square
+matrix. For a local homomorphism invertibility is not needed (`Matrix.map_nonsing_inv`). -/
+theorem map_nonsing_inv_of_isUnit (f : F) {A : Matrix n n R} (hA : IsUnit A) :
+    A⁻¹.map f = (A.map f)⁻¹ := by
+  simpa only [← nonsing_inv_eq_ringInverse, RingHom.mapMatrix_apply, RingHom.coe_coe] using
+    hA.map_ringInverse (f : R →+* S).mapMatrix
 
 /-- The determinant of the entrywise image under a local ring homomorphism is a unit
 if and only if the original determinant is a unit. -/

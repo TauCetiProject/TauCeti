@@ -12,10 +12,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Topology.Separation.Basic
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -39,10 +41,13 @@ the other ends and the bubbling points of a limit of Floer solutions.
 In the namespace `TauCeti.Floer`:
 
 * `movingEndsDomain c` is the plane minus the centers, in real coordinates; it is open
-  (`isOpen_movingEndsDomain`).
+  (`isOpen_movingEndsDomain`), and so are the pairs of a parameter and a point off centers which
+  move continuously with the parameter (`isOpen_setOf_mem_movingEndsDomain`). With input ends at
+  `0` and `1` it is the pair of pants (`movingEndsDomain_zero_one`).
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
+  On the pair of pants the charts are the positive end charts (`movingEndChart_zero_one`).
 * `movingEndCenter` gives the center of each end: `c i` for the input end `i` and `0` for the
   output end.
 * `movingEndCoord_some_eq_fst_positiveEndCoord` reads the coordinate of an input end through the
@@ -52,6 +57,8 @@ In the namespace `TauCeti.Floer`:
 * `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
+  `det_fderiv_movingEndChart_nonneg` and, for nonzero scales, `det_fderiv_movingEndChart_pos` say
+  that they preserve the orientation,
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
   `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
 * `movingEndCutoff c a e s₀ s₁` is the cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` along the
@@ -113,6 +120,27 @@ theorem mem_movingEndsDomain {z : ℝ × ℝ} :
 theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) : IsOpen (movingEndsDomain c) :=
   isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
 
+/-- For centers `c p` which are continuous on an open set `O` of parameters, the pairs of a
+parameter `p ∈ O` and a point off the centers `c p i` form an open set. -/
+theorem isOpen_setOf_mem_movingEndsDomain [Finite ι] {P : Type*} [TopologicalSpace P] {O : Set P}
+    {c : P → ι → ℂ} (hO : IsOpen O) (hc : ContinuousOn c O) :
+    IsOpen {q : P × (ℝ × ℝ) | q.1 ∈ O ∧ q.2 ∈ movingEndsDomain (c q.1)} := by
+  have hg : ContinuousOn (fun q : P × (ℝ × ℝ) ↦ (c q.1, Complex.equivRealProdCLM.symm q.2))
+      (O ×ˢ univ) :=
+    (hc.comp continuousOn_fst mapsTo_fst_prod).prodMk
+      (Complex.equivRealProdCLM.symm.continuous.comp continuous_snd).continuousOn
+  have h := hg.isOpen_inter_preimage (hO.prod isOpen_univ)
+    (isOpen_forall_ne_fun continuous_snd continuous_fst)
+  convert h using 1
+  ext q
+  simp
+
+/-- The sphere with input ends centered at `0` and `1` is the pair of pants `ℂ ∖ {0, 1}`. -/
+@[simp]
+theorem movingEndsDomain_zero_one : movingEndsDomain ![0, 1] = thricePuncturedSphereReal := by
+  ext z
+  simp [mem_thricePuncturedSphereReal_iff]
+
 /-! ### The ends of a sphere with moving input ends -/
 
 /-- The longitudinal coordinate `s` of the end `e` of a sphere with moving input ends: on the
@@ -172,6 +200,20 @@ theorem movingEndChart_none (c a : ι → ℂ) : movingEndChart c a none = posit
 theorem movingEndChart_some (c a : ι → ℂ) (i : ι) :
     movingEndChart c a (some i) = realChart fun z ↦ c i + a i * zero.cylindricalEndLift z :=
   (rfl)
+
+/-- For input ends centered at `0` and `1`, of scales `1` and `-1`, the end charts are the positive
+end charts of the pair of pants: `φ'_0` and `φ'_1` for the input ends and `φ'_∞` for the output
+end. -/
+theorem movingEndChart_zero_one (e : Option (Fin 2)) :
+    movingEndChart ![0, 1] ![1, -1] e = positiveEndChart (e.elim inf ![zero, one]) := by
+  rcases e with _ | i
+  · simp
+  · funext z
+    fin_cases i
+    · simp [realChart_apply, positiveEndChart_apply, endChart_apply]
+    · simp [realChart_apply, positiveEndChart_apply, endChart_apply,
+        ← one_sub_cylindricalEndLift_zero, ← sub_eq_add_neg, -cylindricalEndLift_zero,
+        -cylindricalEndLift_one]
 
 /-- The center of the end `e` of a sphere with moving input ends: the center `c i` of the input
 end `i`, and `0` for the output end, the center of the positive end chart `φ'_∞`. -/
@@ -417,6 +459,27 @@ theorem isComplexLinearMap_fderiv_movingEndChart (c a : ι → ℂ) (e : Option 
   | some i =>
     rw [movingEndChart_some]
     exact isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- The end charts of a sphere with moving input ends preserve the orientation. -/
+theorem det_fderiv_movingEndChart_nonneg (c a : ι → ℂ) (e : Option ι) (ζ : ℝ × ℝ) :
+    0 ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact (det_fderiv_positiveEndChart_pos inf ζ).le
+  | some i =>
+    rw [movingEndChart_some]
+    exact TauCeti.Complex.det_fderiv_realChart_nonneg (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is a local
+diffeomorphism which preserves the orientation. -/
+theorem det_fderiv_movingEndChart_pos {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (ζ : ℝ × ℝ) : 0 < (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact det_fderiv_positiveEndChart_pos inf ζ
+  | some i =>
+    have := norm_pos_iff.2 (ha i rfl)
+    rw [movingEndChart_some, det_fderiv_realChart_add_mul_cylindricalEndLift,
+      norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
+    positivity
 
 /-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is injective
 on every band `P × [0, 1)`. -/

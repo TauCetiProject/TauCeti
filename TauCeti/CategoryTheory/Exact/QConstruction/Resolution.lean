@@ -8,34 +8,39 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
-public import TauCeti.CategoryTheory.Exact.Resolving
+public import TauCeti.CategoryTheory.Exact.Resolving.Dimension
 import Mathlib.CategoryTheory.MorphismProperty.Comma
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Op
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.TheoremA
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSpace
+import TauCeti.CategoryTheory.EssentialImage
+import TauCeti.CategoryTheory.Exact.QConstruction.DirectedUnion
 import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
 
 /-!
-# Resolutions of length one and the Q-construction
+# The Resolution theorem for the Q-construction
 
-Let `E` be an exact category and `P` a resolving property of its objects, and suppose that every
-object `X` has a `P`-resolution of length at most one, that is, a conflation `P₁ ↣ P₀ ↠ X` with
-`P₀` and `P₁` in `P`. Then the inclusion of the full exact subcategory on `P` induces a homotopy
-equivalence `BQ(P) → BQ(E)` (Quillen).
+Let `E` be an exact category and `P` a resolving property of its objects: `P` is closed under
+extensions and under kernels of deflations between its objects, and every object `X` has a finite
+resolution by objects of `P`. Then the inclusion of the full exact subcategory on `P` induces a
+homotopy equivalence `BQ(P) → BQ(E)` (Quillen). The lengths of the resolutions need not be bounded.
 
 The result is stated for a fully faithful functor `F : B ⥤ C` from an exact category `E'` to an
 exact category `E` that preserves and reflects conflations and whose essential image is resolving.
-For the inclusion of the full subcategory on `P` this is
-`TauCeti.ExactStructure.QConstruction.ιHomotopyEquivOfLengthLeOne`.
 
-The length bound makes `P` closed under all admissible subobjects, not only under kernels of
-deflations between objects of `P`, and the proof uses this throughout. A deflation `P₀ ↠ X` from an
-object of `P` onto each `X`, without control of its kernel, is not enough: for the finitely
-generated modules over `k[ε]/(ε²)`, with `P` the free modules, the Grothendieck groups of `P` and of
-all modules are both `ℤ`, but the inclusion induces multiplication by two.
+A deflation `P₀ ↠ X` from an object of `P` onto each `X`, without finite resolutions, is not
+enough: for the finitely generated modules over `k[ε]/(ε²)`, with `P` the free modules, the
+Grothendieck groups of `P` and of all modules are both `ℤ`, but the inclusion induces multiplication
+by two.
 
 ## Outline of the proof
+
+The objects with a `P`-resolution of length at most `n` form an exact category `Hₙ`, with `H₀ = P`.
+Every object of `Hₙ₊₁` has an `Hₙ`-resolution of length at most one, and `Q(E)` is the colimit of
+the categories `Q(Hₙ)`. So it suffices to treat resolutions of length at most one. In that case `P`
+is closed under all admissible subobjects, not only under kernels of deflations between objects of
+`P`, and the proof uses this throughout.
 
 Let `Q_P` be the full subcategory of `Q(E)` on the objects in the essential image `P` of `F`. The
 functor `Q(E') ⥤ Q(E)` factors through `Q_P`, and Quillen's Theorem A applies to both factors.
@@ -51,20 +56,22 @@ functor `Q(E') ⥤ Q(E)` factors through `Q_P`, and Quillen's Theorem A applies 
 
 ## Main definitions
 
-* `TauCeti.ExactStructure.QConstruction.mapHomotopyEquivOfLengthLeOne`: the homotopy equivalence
+* `TauCeti.ExactStructure.QConstruction.mapHomotopyEquivOfIsResolving`: the homotopy equivalence
   `BQ(E') ≃ BQ(E)` induced by `F`.
-* `TauCeti.ExactStructure.QConstruction.ιHomotopyEquivOfLengthLeOne`: the homotopy
-  equivalence `BQ(P) ≃ BQ(E)` induced by the inclusion of a resolving subcategory.
+* `TauCeti.ExactStructure.QConstruction.resolvingSubcategoryHomotopyEquiv`: the homotopy equivalence
+  `BQ(P) ≃ BQ(E)` induced by the inclusion of a resolving subcategory.
+* `TauCeti.ExactStructure.QConstruction.admitsFiniteResolutionHomotopyEquiv`: the homotopy
+  equivalence from `BQ(P)` for a preresolving `P` to `BQ` of the objects with finite resolutions.
 
 ## Main results
 
-* `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_of_length_le_one`: the functor
+* `TauCeti.ExactStructure.QConstruction.weakEquivalence_nerveMap_map_of_isResolving`: the functor
   `Q(E') ⥤ Q(E)` induces a weak equivalence of nerves.
 
 ## References
 
 * Daniel Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in
-  Mathematics **341** (1973), 85--147, §4, Theorem 3, pp. 108--109.
+  Mathematics **341** (1973), 85--147, §4, Theorem 3 and its Corollary 1, pp. 108--111.
 * Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter V, Section 3.
 -/
 
@@ -222,14 +229,13 @@ private theorem contractibleSpace_classifyingSpace_structuredArrow_ι {C : Type 
     {E : ExactStructure C} {P : ObjectProperty C} [E.IsResolving P]
     (h : ∀ X : C, ∃ r : E.FiniteResolution P X, r.length ≤ 1) (X : C) :
     ContractibleSpace (classifyingSpace (StructuredArrow (mk E X) (objProp E P).ι)) := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   obtain ⟨K, Q, m, a, w, hQ, hS, r, hr⟩ :=
     E.exists_conflation_of_exists_finiteResolution_length_le_succ (h X)
   have := contractibleSpace_classifyingSpace_cover hS (by simpa using r.prop_syzygy hr) hQ
   have := (opHomeomorph (Cover E P X)).contractibleSpace
   have := (asSmallHomeomorph.{max u v} (Cover E P X)ᵒᵖ).symm.contractibleSpace
   have := isLeftAdjoint_coverFunctor (E := E) (P := P) (fun hS h₂ ↦
-    IsResolving.prop_X₁_of_exists_finiteResolution_length_le_one hS h₂ (h _)) X
+    IsPreresolving.prop_X₁_of_exists_finiteResolution_length_le_one hS h₂ (h _)) X
   -- The morphisms of `Cover E P X` lie in `Type v`, and those of `Q(E)` in `Type (max u v)`.
   let L := (AsSmall.equiv.{_, _, max u v} (C := (Cover E P X)ᵒᵖ)).inverse ⋙ coverFunctor E P X
   exact (Adjunction.ofIsLeftAdjoint L).classifyingSpaceHomotopyEquiv.symm.contractibleSpace
@@ -279,24 +285,6 @@ private theorem isThin_costructuredArrow [F.Faithful] (d : (objProp E F.essImage
 
 variable [F.Full] [F.Faithful]
 
-/-- If the essential image of `F` is closed under admissible subobjects, every Q-morphism
-`F W ⟶ Y` to an object `Y` in it is represented by a span `F W ↞ F M ↣ Y` whose deflation is the
-image of a deflation `M ↠ W`. -/
-private theorem exists_homMk_map (hF' : E'.ReflectsConflations E F)
-    (hsub : ∀ {S : ShortComplex C}, E.Conflation S → F.essImage S.X₂ → F.essImage S.X₁)
-    {W : B} {Y : C} (hY : F.essImage Y) (u : mk E (F.obj W) ⟶ mk E Y) :
-    ∃ (M : B) (p : M ⟶ W) (hp : E'.IsDeflation p) (i : F.obj M ⟶ Y) (hi : E.IsInflation i),
-      homMk (F.map p) (hF.map_isDeflation hp) i hi = u := by
-  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective u
-  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E.toConflationClass _).1 hi
-  obtain ⟨M', ⟨e⟩⟩ := hsub hS hY
-  have hp' : E.IsDeflation (F.map (F.preimage (e.hom ≫ p))) := by
-    rw [F.map_preimage]
-    exact E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) hp
-  exact ⟨M', F.preimage (e.hom ≫ p),
-    hF'.isDeflation_of_isDeflation_map hp' fun _ hS ↦ hsub hS (F.obj_mem_essImage _), e.hom ≫ i,
-    E.isInflation_comp _ _ (E.isInflation_of_isIso _) hi, homMk_eq_homMk_iff.2 ⟨e, by simp, rfl⟩⟩
-
 /-- If the span `F W ↞ F M ↣ Y` factors through an inflation `j : F W' ↣ Y` by the image of a
 Q-morphism `W ⟶ W'`, its inflation factors through `j` by the image of an inflation `M ↣ W'`. -/
 private theorem exists_isInflation_map_comp_eq {W M W' : B} {Y : C} {p : M ⟶ W}
@@ -319,7 +307,7 @@ private theorem contractibleSpace_classifyingSpace_costructuredArrow_toEssImage
     ContractibleSpace (classifyingSpace (CostructuredArrow (toEssImage hF) ⟨mk E Y, hY⟩)) := by
   have := isThin_costructuredArrow hF ⟨mk E Y, hY⟩
   choose M p hp i hi h using fun A : CostructuredArrow (toEssImage hF) ⟨mk E Y, hY⟩ ↦
-    exists_homMk_map hF hF' hsub (W := A.left.obj) hY A.hom.hom
+    exists_homMk_map_eq hF hF' hsub (X := A.left.obj) hY A.hom.hom
   have h0 : E.IsInflation (0 : F.obj 0 ⟶ Y) :=
     comp_zero (f := F.mapZeroObject.hom) ▸ E.isInflation_comp F.mapZeroObject.hom 0
       (E.isInflation_of_isIso _) (E.isInflation_zero Y)
@@ -349,7 +337,7 @@ private theorem contractibleSpace_classifyingSpace_costructuredArrow_toEssImage
 
 end Over
 
-/-! ### The comparison theorem -/
+/-! ### Resolutions of length one, and the general case -/
 
 section Comparison
 
@@ -369,10 +357,11 @@ include hF' h
 from an exact category `E'` to an exact category `E` that preserves and reflects conflations and
 whose essential image is resolving. If every object of `E` has a resolution of length at most one by
 objects in the essential image, then `Q(E') ⥤ Q(E)` induces a weak equivalence of nerves. -/
-theorem weakEquivalence_nerveMap_map_of_length_le_one : WeakEquivalence (nerveMap (map hF)) := by
+private theorem weakEquivalence_nerveMap_map_of_length_le_one :
+    WeakEquivalence (nerveMap (map hF)) := by
   have hsub {S : ShortComplex C} (hS : E.Conflation S) (h₂ : F.essImage S.X₂) :
       F.essImage S.X₁ :=
-    IsResolving.prop_X₁_of_exists_finiteResolution_length_le_one hS h₂ (h _)
+    IsPreresolving.prop_X₁_of_exists_finiteResolution_length_le_one hS h₂ (h _)
   have := weakEquivalence_nerveMap_of_contractibleSpace_costructuredArrow
     (F := toEssImage.{v, max u v} hF) fun Y ↦
       contractibleSpace_classifyingSpace_costructuredArrow_toEssImage.{v, max u v}
@@ -384,50 +373,160 @@ theorem weakEquivalence_nerveMap_map_of_length_le_one : WeakEquivalence (nerveMa
     fun Z ↦ F.obj_mem_essImage Z.obj, nerveMap_comp]
   infer_instance
 
-/-- **Comparison for resolutions of length one** (Quillen). Let `F` be a fully faithful functor
-from an exact category `E'` to an exact category `E` that preserves and reflects conflations and
-whose essential image is resolving. If every object of `E` has a resolution of length at most one by
-objects in the essential image, then `F` induces a homotopy equivalence `BQ(E') ≃ BQ(E)`. -/
-noncomputable def mapHomotopyEquivOfLengthLeOne :
+end Map
+
+section Stage
+
+variable (E) (P : ObjectProperty C) [E.IsPreresolving P]
+
+/-- The exact structure on the objects of `P`-dimension at most `n`. -/
+private noncomputable abbrev stage (n : ℕ) :
+    ExactStructure (E.admitsFiniteResolutionOfLengthLE P n).FullSubcategory :=
+  E.fullSubcategory _ (IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E P n)
+
+/-- The inclusion of the objects of `P`-dimension at most `m` in those of `P`-dimension at most `n`
+is conflation-exact. -/
+private theorem isConflationExact_stage {m n : ℕ} (h : m ≤ n) :
+    (stage E P m).IsConflationExact (stage E P n)
+      (ObjectProperty.ιOfLE (E.monotone_admitsFiniteResolutionOfLengthLE P h)) :=
+  E.isConflationExact_ιOfLE _ _ _
+
+/-- The inclusion of the objects of `P`-dimension at most `n` in those of `P`-dimension at most
+`n + 1` induces a weak equivalence of nerves of Q-constructions. -/
+private theorem weakEquivalence_nerveMap_map_stage_succ (n : ℕ) :
+    WeakEquivalence (nerveMap (map (isConflationExact_stage E P n.le_succ))) := by
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  have hess : (ObjectProperty.ιOfLE
+      (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ)).essImage =
+        (E.admitsFiniteResolutionOfLengthLE P n).inverseImage
+          (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι :=
+    ObjectProperty.essImage_ιOfLE_eq_inverseImage _
+  have : (stage E P (n + 1)).IsResolving (ObjectProperty.ιOfLE
+      (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ)).essImage :=
+    hess ▸ IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE E P n
+  exact weakEquivalence_nerveMap_map_of_length_le_one.{v, u} _
+    (E.reflectsConflations_ιOfLE _ _ _)
+    (hess ▸
+      IsPreresolving.exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one E P n)
+
+/-- The inclusion of the objects of `P`-dimension at most `m` in those of `P`-dimension at most `n`
+induces a weak equivalence of nerves of Q-constructions. -/
+private theorem weakEquivalence_nerveMap_map_stage {m n : ℕ} (h : m ≤ n) :
+    WeakEquivalence (nerveMap (map (isConflationExact_stage E P h))) := by
+  induction n, h using Nat.le_induction with
+  | base =>
+    -- The inclusion of a full subcategory in itself is the identity functor by definition.
+    simp only [map_id, nerveMap_id]
+    infer_instance
+  | succ n h ih =>
+    have := weakEquivalence_nerveMap_map_stage_succ E P n
+    rw [← map_ιOfLE_comp_map_ιOfLE _
+      (IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E P n) _
+      (E.monotone_admitsFiniteResolutionOfLengthLE P h)
+      (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ), nerveMap_comp]
+    infer_instance
+
+end Stage
+
+section Resolution
+
+variable {F : B ⥤ C} [F.Additive] [F.Full] [F.Faithful] [E.IsResolving F.essImage]
+  (hF : E'.IsConflationExact E F) (hF' : E'.ReflectsConflations E F)
+
+include hF'
+
+/-- **The Resolution theorem** (Quillen), for nerves. Let `F` be a fully faithful functor from an
+exact category `E'` to an exact category `E` that preserves and reflects conflations and whose
+essential image is resolving. Then `Q(E') ⥤ Q(E)` induces a weak equivalence of nerves. -/
+theorem weakEquivalence_nerveMap_map_of_isResolving : WeakEquivalence (nerveMap (map hF)) := by
+  -- `F` factors through the objects of dimension zero, which are those in its essential image.
+  let P := E.admitsFiniteResolutionOfLengthLE F.essImage 0
+  let G : B ⥤ P.FullSubcategory := P.lift F fun X ↦
+    E.le_admitsFiniteResolutionOfLengthLE _ 0 _ (F.obj_mem_essImage X)
+  -- `(S.map G).map P.ι` is `S.map F` by definition.
+  have hG : E'.IsConflationExact (stage E F.essImage 0) G :=
+    ⟨fun hS ↦ (E.fullSubcategory_conflation_iff _ _).2 (hF.map_conflation hS)⟩
+  have hG' : E'.ReflectsConflations (stage E F.essImage 0) G :=
+    ⟨fun hS ↦ hF'.reflects_conflation ((E.fullSubcategory_conflation_iff _ _).1 hS)⟩
+  have hess : G.essImage = ⊤ := eq_top_iff.2 fun Y _ ↦ (P.essImage_lift F _).ge Y <|
+    (E.admitsFiniteResolutionOfLengthLE_zero F.essImage).le _ Y.property
+  have : (stage E F.essImage 0).IsResolving G.essImage := hess ▸ inferInstance
+  have h₁ := weakEquivalence_nerveMap_map_of_length_le_one.{v, u} hG hG' fun X ↦
+    ⟨.base (hess ▸ trivial), by simp⟩
+  have h₂ := weakEquivalence_nerveMap_map_ι_of_weakEquivalence_nerveMap_map_ιOfLE
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE E F.essImage)
+    (E.monotone_admitsFiniteResolutionOfLengthLE _)
+    (fun X ↦ E.exists_admitsFiniteResolutionOfLengthLE _ (IsResolving.finiteResolution X)) 0
+    fun _ h ↦ weakEquivalence_nerveMap_map_stage E F.essImage h
+  rw [map_eq_map_comp_map hG (P.lift_comp_ι F _) (E.isConflationExact_ι _) hF, nerveMap_comp]
+  infer_instance
+
+/-- **The Resolution theorem** (Quillen). Let `F` be a fully faithful functor from an exact category
+`E'` to an exact category `E` that preserves and reflects conflations and whose essential image is
+resolving. Then `F` induces a homotopy equivalence `BQ(E') ≃ BQ(E)`. -/
+noncomputable def mapHomotopyEquivOfIsResolving :
     ContinuousMap.HomotopyEquiv (classifyingSpace E'.QConstruction)
       (classifyingSpace E.QConstruction) :=
-  have := weakEquivalence_nerveMap_map_of_length_le_one.{v, u} hF hF' h
+  have := weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF'
   toTopHomotopyEquivOfWeakEquivalence (nerveMap (map hF))
 
-/-- The underlying map of `mapHomotopyEquivOfLengthLeOne` is the map `BQ(E') → BQ(E)` induced by
+/-- The underlying map of `mapHomotopyEquivOfIsResolving` is the map `BQ(E') → BQ(E)` induced by
 `F`. -/
 @[simp]
-theorem mapHomotopyEquivOfLengthLeOne_toFun :
-    (mapHomotopyEquivOfLengthLeOne.{v, u} hF hF' h).toFun = (map hF).classifyingSpaceMap.hom :=
-  have := weakEquivalence_nerveMap_map_of_length_le_one.{v, u} hF hF' h
+theorem mapHomotopyEquivOfIsResolving_toFun :
+    (mapHomotopyEquivOfIsResolving.{v, u} hF hF').toFun = (map hF).classifyingSpaceMap.hom :=
+  have := weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF'
   toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap (map hF))
 
-end Map
+end Resolution
 
 section Subcategory
 
-variable (E) (P : ObjectProperty C) [E.IsResolving P]
-  (h : ∀ X : C, ∃ r : E.FiniteResolution P X, r.length ≤ 1)
+variable (E) (P : ObjectProperty C)
 
-include h
-
-/-- **Comparison for resolutions of length one**, for a full subcategory (Quillen). If `P` is
-resolving and every object `X` has a `P`-resolution of length at most one, for example a conflation
-`P₁ ↣ P₀ ↠ X` with `P₀` and `P₁` in `P`, then the inclusion of the full exact subcategory on `P`
-induces a homotopy equivalence of classifying spaces of Q-constructions. -/
-noncomputable def ιHomotopyEquivOfLengthLeOne :
+/-- **The Resolution theorem for a resolving subcategory** (Quillen). If `P` is resolving, then the
+inclusion of the full exact subcategory on `P` induces a homotopy equivalence `BQ(P) ≃ BQ(E)`. -/
+noncomputable def resolvingSubcategoryHomotopyEquiv [E.IsResolving P] :
     ContinuousMap.HomotopyEquiv (classifyingSpace (E.resolvingSubcategory P).QConstruction)
       (classifyingSpace E.QConstruction) :=
-  mapHomotopyEquivOfLengthLeOne.{v, u} (IsResolving.isConflationExact_ι E P)
-    (IsResolving.reflectsConflations_ι E P) ((IsResolving.essImage_ι E P).symm ▸ h)
+  mapHomotopyEquivOfIsResolving.{v, u} (IsResolving.isConflationExact_ι E P)
+    (IsResolving.reflectsConflations_ι E P)
 
-/-- The underlying map of `ιHomotopyEquivOfLengthLeOne` is induced by the inclusion. -/
+/-- The underlying map of `resolvingSubcategoryHomotopyEquiv` is induced by the inclusion. -/
 @[simp]
-theorem ιHomotopyEquivOfLengthLeOne_toFun :
-    (ιHomotopyEquivOfLengthLeOne.{v, u} E P h).toFun =
+theorem resolvingSubcategoryHomotopyEquiv_toFun [E.IsResolving P] :
+    (resolvingSubcategoryHomotopyEquiv.{v, u} E P).toFun =
       (map (IsResolving.isConflationExact_ι E P)).classifyingSpaceMap.hom :=
-  mapHomotopyEquivOfLengthLeOne_toFun.{v, u} (IsResolving.isConflationExact_ι E P)
-    (IsResolving.reflectsConflations_ι E P) ((IsResolving.essImage_ι E P).symm ▸ h)
+  mapHomotopyEquivOfIsResolving_toFun.{v, u} _ _
+
+variable [E.IsPreresolving P]
+
+/-- **The Resolution theorem for a preresolving subcategory** (Quillen). If `P` is preresolving,
+then the inclusion of the full exact subcategory on `P` in the one on the objects with finite
+`P`-resolutions induces a homotopy equivalence of classifying spaces of Q-constructions. -/
+noncomputable def admitsFiniteResolutionHomotopyEquiv :
+    ContinuousMap.HomotopyEquiv
+      (classifyingSpace (E.fullSubcategory P IsPreresolving.isExtensionClosed).QConstruction)
+      (classifyingSpace (E.fullSubcategory (E.admitsFiniteResolution P)
+        (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)).QConstruction) :=
+  have := IsPreresolving.isResolving_essImage_ιOfLE E P
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
+    (E.le_admitsFiniteResolution P)
+  mapHomotopyEquivOfIsResolving.{v, u}
+    (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
+    (E.reflectsConflations_ιOfLE _ _ _)
+
+/-- The underlying map of `admitsFiniteResolutionHomotopyEquiv` is induced by the inclusion. -/
+@[simp]
+theorem admitsFiniteResolutionHomotopyEquiv_toFun :
+    (admitsFiniteResolutionHomotopyEquiv.{v, u} E P).toFun =
+      (map (E.isConflationExact_ιOfLE IsPreresolving.isExtensionClosed
+        (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P)
+        (E.le_admitsFiniteResolution P))).classifyingSpaceMap.hom :=
+  have := IsPreresolving.isResolving_essImage_ιOfLE E P
+    (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
+    (E.le_admitsFiniteResolution P)
+  mapHomotopyEquivOfIsResolving_toFun.{v, u} _ (E.reflectsConflations_ιOfLE _ _ _)
 
 end Subcategory
 

@@ -194,11 +194,10 @@ theorem quotientGorensteinProjectiveStableCokernelEquivalence_functor
       quotientGorensteinProjectiveStableCokernel hw :=
   (rfl)
 
-/-- **The cokernel equivalence is triangulated.** For a non-zero-divisor `w` of a ring `S` of
-finite global dimension, the equivalence `HMF(S,w) ≌ stable(Gproj-S/(w))` is a
-triangulated equivalence, for the triangulation of `HMF(S,w)` by the parity shift and Happel's
-triangulation of the stable category of Gorenstein-projective `S/(w)`-modules: both it and its
-inverse are triangle functors. -/
+/-- **The cokernel equivalence is triangulated.** For a non-zero-divisor `w` of a ring `S` of finite
+global dimension, the equivalence `HMF(S,w) ≌ stable(Gproj-S/(w))` is a triangulated equivalence,
+for the triangulation of `HMF(S,w)` by the parity shift and the triangulation of the stable category
+of Gorenstein-projective `S/(w)`-modules: both it and its inverse are triangle functors. -/
 theorem quotientGorensteinProjectiveStableCokernelEquivalence_isTriangulated
     (hw : w ∈ nonZeroDivisors S) (d : ℕ)
     (hd : ∀ N : ModuleCat.{u} S, HasProjectiveDimensionLE N d) :

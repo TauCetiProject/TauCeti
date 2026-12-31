@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -49,6 +51,9 @@ mixed-norm interchange `TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`.
   either iterated integral of `‖F‖ₑ` gives that almost every section is integrable, in either
   order, that both partial integrals are integrable, and that the two iterated Bochner integrals
   agree (`MeasureTheory.AEStronglyMeasurable.fubini_of_countable_rectangles`).
+* **Parameter integrals.** An element `f` of `Lᵖ(μ)`, `p < ∞`, vanishes off a set on which `μ` is
+  σ-finite. So the pairing `ω ↦ ∫ f x * g x ω dμ(x)` with a jointly measurable `g` is measurable,
+  for every measure `μ` (`MeasureTheory.Lp.measurable_integral_mul`).
 
 Without a support condition the iterated integrals of a measurable function can differ: for
 Lebesgue measure and counting measure on `[0, 1]`, the indicator of the diagonal has iterated
@@ -276,3 +281,16 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fubini_of_countable_rectangles
     integral_integral_swap_of_support_subset hI hFAB'⟩
 
 end TauCeti
+
+/-- The integral of a jointly measurable function against a fixed function of `Lᵖ`, `p < ∞`, is a
+measurable function of the parameter. The measure `μ` is arbitrary. -/
+theorem MeasureTheory.Lp.measurable_integral_mul {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} (hp : p ≠ ∞)
+    (f : Lp 𝕜 p μ) {g : α → β → 𝕜} (hg : Measurable (uncurry g)) :
+    Measurable fun ω ↦ ∫ x, f x * g x ω ∂μ := by
+  -- Only the support of `f` matters, and there `μ` is σ-finite.
+  obtain ⟨t, _, hft, _⟩ := (Lp.finStronglyMeasurable f hp).exists_set_sigmaFinite
+  have h (ω : β) : ∫ x, f x * g x ω ∂μ = ∫ x in t, f x * g x ω ∂μ :=
+    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hft x hx]).symm
+  simp only [h]
+  exact (((Lp.stronglyMeasurable f).measurable.comp measurable_fst).mul
+    hg).stronglyMeasurable.integral_prod_left'.measurable

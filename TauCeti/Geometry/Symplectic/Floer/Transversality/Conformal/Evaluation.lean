@@ -8,12 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Evaluation
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric.Conformal
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Analysis.Fredholm.ClosedRange
-import TauCeti.Analysis.Fredholm.Constraint
-import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.LinearAlgebra.Prod.Ker
-import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Transversality of the evaluation map on perturbed Floer maps
@@ -124,43 +119,12 @@ theorem range_prod_pointEval_sup_span_conformalHamiltonianVariationsOn_prod_bot_
     {W : Set ((ℝ × ℝ) × V)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, u z)) :
     ((ω.floerConformalW1pOperator U ρ p J Ks Kt u).prod (pointEval p hρ z)).range ⊔
       (Submodule.span ℝ (ω.conformalHamiltonianVariationsOn U ρ p u W)).prod ⊥ =
-        (⊤ : Submodule ℝ (Lp V p (areaMeasure U ρ))).prod (LinearMap.funLeft ℝ V z).range := by
-  cases nonempty_fintype κ
-  set D := ω.floerConformalW1pOperator U ρ p J Ks Kt u
-  have hZ : (range z).Finite := finite_range z
-  -- The image `S` under `D_u` of the sections vanishing at the points `z i` has finite codimension,
-  -- and it is closed as the preimage of the range of `D_u` with evaluation.
-  have : FiniteDimensional ℝ (Lp V p (areaMeasure U ρ) ⧸ D.range) := hDf
-  have := ContinuousLinearMap.finiteDimensional_quotient_range_prod D (pointEval p hρ z)
-  have : FiniteDimensional ℝ (ConformalSobolev.W1p V U ρ p ⧸ (pointEval p hρ z).ker) :=
-    Submodule.CoFG.ker _
-  have hSc : IsClosed (((pointEval p hρ z).ker.map
-      (D : ConformalSobolev.W1p V U ρ p →ₗ[ℝ] Lp V p (areaMeasure U ρ)) :
-      Submodule ℝ (Lp V p (areaMeasure U ρ))) : Set (Lp V p (areaMeasure U ρ))) := by
-    rw [← LinearMap.comap_inl_range_prod]
-    exact (D.prod (pointEval p hρ z)).isClosed_range_of_finite_coker.preimage
-      (ContinuousLinearMap.inl ℝ _ (κ → V)).continuous
-  -- Finite sets are null for Lebesgue measure on the plane, the product of that on the line.
-  have : NullSingletonClass (volume : Measure (ℝ × ℝ)) :=
-    inferInstanceAs (NullSingletonClass (volume.prod volume))
-  have hev (ξ : testSection V U) (hξ : tsupport (ξ : ℝ × ℝ → V) ⊆ U \ range z) :
-      pointEval p hρ z (toW1p p hρ.isWeight ξ) = 0 := by
-    ext i
-    rw [pointEval_toW1p hρ hp hpt, comp_apply,
-      image_eq_zero_of_notMem_tsupport fun hi ↦ (hξ hi).2 (mem_range_self i), Pi.zero_apply]
-  -- The complement of the points is open, connected and of full measure in `U`, and `S`
-  -- contains `D_u ξ` for the test sections `ξ` supported there.
-  rw [← range_pointEval hρ hp hpt hz]
-  refine LinearMap.range_prod_sup_prod_bot_eq_iff.2 ?_
-  exact sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem
-    (ENNReal.one_lt_two.trans hp) hpt hρ.isWeight (hρ.isWeight.isOpen.sdiff hZ.isClosed)
-    (hUc.sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank (by simp [one_add_one_eq_two])
-      hρ.isWeight.isOpen (hZ.isClosed.preimage continuous_subtypeVal)
-      (hZ.preimage Subtype.val_injective.injOn).isDiscrete) sdiff_subset
-    (measure_mono_null (by simp) (hZ.measure_zero volume)) (fun x hx ↦ hJ x hx.1)
-    (fun x hx ↦ hJJ x hx.1) (fun x hx ↦ hKs x hx.1) (fun x hx ↦ hKt x hx.1) hu hM hSc inferInstance
-    (fun ξ hξ ↦ Submodule.mem_map_of_mem (LinearMap.mem_ker.2 (hev ξ hξ)))
-    hO hOne hOU hW
+        (⊤ : Submodule ℝ (Lp V p (areaMeasure U ρ))).prod (LinearMap.funLeft ℝ V z).range :=
+  range_prod_pointEval_sup_prod_bot_eq hρ hp hpt hUc hz hDf fun _ hΩ hΩc hΩU hUΩ _ hSc hSf hS ↦
+    sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem
+      (ENNReal.one_lt_two.trans hp) hpt hρ.isWeight hΩ hΩc hΩU hUΩ (fun x hx ↦ hJ x (hΩU hx))
+      (fun x hx ↦ hJJ x (hΩU hx)) (fun x hx ↦ hKs x (hΩU hx)) (fun x hx ↦ hKt x (hΩU hx)) hu hM hSc
+      hSf hS hO hOne hOU hW
 
 /-- **Finitely many Hamiltonian variations suffice for the operator with evaluation.** Under the
 hypotheses of
@@ -189,18 +153,11 @@ theorem exists_hamiltonianVariations_range_prod_pointEval_sup_span_range_prod_bo
       ((ω.floerConformalW1pOperator U ρ p J Ks Kt u).prod (pointEval p hρ z)).range ⊔
         (Submodule.span ℝ (Set.range d)).prod ⊥ =
           (⊤ : Submodule ℝ (Lp V p (areaMeasure U ρ))).prod (LinearMap.funLeft ℝ V z).range := by
-  cases nonempty_fintype κ
-  have h := range_prod_pointEval_sup_span_conformalHamiltonianVariationsOn_prod_bot_eq hρ hp hpt hUc
-    hz hJ hJJ hKs hKt hu hM hDf hO hOne hOU hW
-  rw [← range_pointEval hρ hp hpt hz] at h ⊢
-  have : FiniteDimensional ℝ
-      (Lp V p (areaMeasure U ρ) ⧸ (ω.floerConformalW1pOperator U ρ p J Ks Kt u).range) := hDf
-  have : FiniteDimensional ℝ (ConformalSobolev.W1p V U ρ p ⧸ (pointEval p hρ z).ker) :=
-    Submodule.CoFG.ker _
-  obtain ⟨n, d, hdT, hd⟩ := Submodule.exists_fin_sup_span_range_eq_top
-    (LinearMap.range_prod_sup_prod_bot_eq_iff.1 h)
+  obtain ⟨n, d, hdT, hd⟩ := exists_fin_range_prod_pointEval_sup_span_range_prod_bot_eq hρ hp hpt hz
+    hDf (range_prod_pointEval_sup_span_conformalHamiltonianVariationsOn_prod_bot_eq hρ hp hpt hUc hz
+      hJ hJJ hKs hKt hu hM hDf hO hOne hOU hW)
   choose δK hδK using fun i ↦ mem_conformalHamiltonianVariationsOn_iff.1 (hdT i)
-  exact ⟨n, δK, d, hδK, LinearMap.range_prod_sup_prod_bot_eq_iff.2 hd⟩
+  exact ⟨n, δK, d, hδK, hd⟩
 
 end Linear
 
@@ -250,7 +207,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hd : ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).prod (pointEval p hρ z)).range ⊔
@@ -285,7 +241,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
   obtain ⟨U', hU', N, hN, hreg⟩ :=
     exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod hρ hp hpt
       hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
-      hXs hXt hFred htotal hγn hγ hind
+      hXt hFred htotal hγn hγ hind
   exact ⟨U', hU', N, hN, fun x c hxc hzero hxg ↦
     hreg x c hxc hzero (hxg.trans (congrArg g h0.symm))⟩
 

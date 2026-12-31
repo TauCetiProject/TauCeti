@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 -- Proof-only: the quotient rule.
@@ -20,9 +21,10 @@ import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
-# Iterated derivatives of polynomial functions and Taylor polynomials of rational functions
+# Polynomial derivatives and primitives, and Taylor polynomials of rational functions
 
 The `n`-th derivative of the function `x ↦ p.eval x` is the function of the `n`-th formal
 derivative of `p`. Where `Q` does not vanish, the derivative of the rational function `P / Q` is
@@ -33,14 +35,22 @@ order `m` at `a` is characterized algebraically by `T * Q ≡ P` modulo `(X - a)
 congruence is how analytic Taylor coefficients enter polynomial identities, for example the
 partial-fraction expansion of a rational function with a pole of order `m` at `a`.
 
+In characteristic zero, `a t q(t²)` has a primitive of the form `p(t²)` with any prescribed
+value at zero.
+
 ## Main results
+
+* `Polynomial.exists_hasDerivAt_eval_sq` constructs this primitive with `deg p < m + 1`
+  when `deg q < m`.
 
 * `Polynomial.iteratedDeriv`: the iterated derivative of a polynomial function.
 * `Polynomial.iteratedDerivWithin`: the same within a set with unique derivatives.
 * `TauCeti.derivWithin_eq_eval_derivative_of_eqOn`: a function agreeing with a polynomial on a
   set with unique derivatives has the polynomial derivative there, including at the endpoints of
   an interval.
-* `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`.
+* `Polynomial.hasDerivAt_eval_div_eval`: the quotient rule `(P / Q)' = W(Q, P) / Q²`; it holds
+  near every point where `Q` does not vanish (`Polynomial.eventually_hasDerivAt_eval_div_eval`), and
+  the derivative is continuous there (`Polynomial.continuousAt_eval_wronskian_div_eval_sq`).
 * `Polynomial.natDegree_le_of_hasDerivAt_coeff`, `Polynomial.hasDerivAt_eval_of_hasDerivAt_coeff`:
   a family of polynomials of bounded degree
   whose coefficients are differentiable in a parameter has differentiable values, with the
@@ -67,6 +77,20 @@ namespace Polynomial
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
+/-- A primitive of `a t q(t²)` with prescribed value `L` at zero is a polynomial in `t²`
+of degree less than `m + 1` in that variable when `q` has degree less than `m`. -/
+theorem exists_hasDerivAt_eval_sq [CharZero 𝕜] {m : ℕ} {q : 𝕜[X]}
+    (hq : q ∈ degreeLT 𝕜 m) (a L : 𝕜) :
+    ∃ p ∈ degreeLT 𝕜 (m + 1), p.eval 0 = L ∧
+      ∀ t : 𝕜, HasDerivAt (fun t ↦ p.eval (t ^ 2)) (a * t * q.eval (t ^ 2)) t := by
+  obtain ⟨p, hp, hp', hpL⟩ := exists_mem_degreeLT_derivative_eq
+    ((degreeLT 𝕜 m).smul_mem (a / 2) hq) L
+  refine ⟨p, hp, hpL, fun t ↦ ?_⟩
+  refine ((p.hasDerivAt (t ^ 2)).comp t (hasDerivAt_pow 2 t)).congr_deriv ?_
+  rw [hp', eval_smul, smul_eq_mul]
+  push_cast
+  ring
+
 /-- The `n`-th derivative of a polynomial function is the function of the `n`-th formal
 derivative. -/
 @[simp]
@@ -76,7 +100,7 @@ protected theorem iteratedDeriv (p : 𝕜[X]) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     rw [iteratedDeriv_succ', Function.iterate_succ_apply, ← ih]
-    exact congrArg _ (funext fun x ↦ p.deriv)
+    exact congrArg _ (_root_.funext fun x ↦ p.deriv)
 
 /-- On a set with unique derivatives, the `n`-th derivative within the set of a polynomial
 function is the function of the `n`-th formal derivative. -/
@@ -101,6 +125,19 @@ theorem hasDerivAt_eval_div_eval {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0
   rw [wronskian]
   simp only [eval_sub, eval_mul]
   ring
+
+/-- Near a point `a` where `Q a ≠ 0`, the function `P / Q` has derivative `W(Q, P) / Q²`. -/
+theorem eventually_hasDerivAt_eval_div_eval {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0) :
+    ∀ᶠ x in 𝓝 a, HasDerivAt (fun x ↦ P.eval x / Q.eval x)
+      ((wronskian Q P).eval x / Q.eval x ^ 2) x :=
+  (Q.differentiableAt.continuousAt.eventually_ne hQ).mono fun _ hx ↦ hasDerivAt_eval_div_eval hx
+
+/-- Where `Q a ≠ 0`, the derivative `W(Q, P) / Q²` of the rational function `P / Q` is continuous
+at `a`. -/
+theorem continuousAt_eval_wronskian_div_eval_sq {P Q : 𝕜[X]} {a : 𝕜} (hQ : Q.eval a ≠ 0) :
+    ContinuousAt (fun x ↦ (wronskian Q P).eval x / Q.eval x ^ 2) a :=
+  (wronskian Q P).differentiableAt.continuousAt.div (Q.differentiableAt.continuousAt.pow 2)
+    (pow_ne_zero 2 hQ)
 
 /-- If the polynomials `p s` have degree at most `n` for `s` near `t`, and each coefficient
 `s ↦ (p s).coeff i` has derivative `p'.coeff i` at `t`, then `p'` has degree at most `n`. -/

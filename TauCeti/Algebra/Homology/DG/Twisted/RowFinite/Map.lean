@@ -177,6 +177,12 @@ theorem support_map_m_subset (f : DGAlgHom hA hB) (m : RowFiniteTwistingCocycle 
     (x : P) : ((m.map f).m x).support ⊆ (m.m x).support :=
   Finsupp.support_mapRange (hf := map_zero f)
 
+/-- The image of a one-sided cocycle under a morphism of DG algebras is one-sided. -/
+theorem map_m_eq_zero_of_le (f : DGAlgHom hA hB) (m : RowFiniteTwistingCocycle 𝒜 dA P indP)
+    (hm : ∀ x y, indP x ≤ indP y → m.m x y = 0) (x y : P) (h : indP x ≤ indP y) :
+    (m.map f).m x y = 0 := by
+  rw [map_m_apply, hm x y h, map_zero]
+
 /-- The image under the identity morphism is the cocycle itself. -/
 @[simp]
 theorem map_id (m : RowFiniteTwistingCocycle 𝒜 dA P indP) : m.map (DGAlgHom.id hA) = m := by

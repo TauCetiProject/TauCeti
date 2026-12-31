@@ -45,6 +45,12 @@ homomorphism.
 * `CategoryTheory.Adjunction.homMulEquivOfMonObj`: transposition along an adjunction with a monoidal
   right adjoint is a multiplicative equivalence on points. It also preserves inverses and
   integer powers for group objects.
+* `CategoryTheory.Adjunction.isMonHom_homEquiv_iff_forall_map_comp`: for such an adjunction
+  `L ⊣ R`, the transpose `M ⟶ R N` of `φ : L M ⟶ N` is a homomorphism if and only if `x ↦ L x ≫ φ`
+  preserves the unit and the multiplication of points. Here `L` need not preserve products, so `L M`
+  need not be a monoid object. `CategoryTheory.Adjunction.isMonHom_homEquiv_iff` in
+  `TauCeti.CategoryTheory.Monoidal.Mon` is the criterion in terms of the structure morphisms of `M`
+  and `N`, for monoidal adjunctions with a lax monoidal right adjoint.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
   objects induced by a natural transformation preserves the transported monoid structures.
 * `CategoryTheory.MonObj.comp_prod` and `CategoryTheory.MonObj.prod_comp`: composition laws for
@@ -302,6 +308,21 @@ lemma Adjunction.homEquiv_symm_mul (a b : T ⟶ R.obj P) :
 lemma Adjunction.homEquiv_symm_pow (a : T ⟶ R.obj P) (n : ℕ) :
     (adj.homEquiv T P).symm (a ^ n) = (adj.homEquiv T P).symm a ^ n :=
   map_pow (adj.homMulEquivOfMonObj T P).symm a n
+
+/-- **The transpose of a morphism which is multiplicative on points is a homomorphism**, and
+conversely: for `φ : L M ⟶ N`, the transpose `M ⟶ R N` is a homomorphism of monoid objects if and
+only if `x ↦ L x ≫ φ` preserves the unit and the multiplication of the points `x : X ⟶ M`. -/
+@[to_additive
+  /-- **The transpose of a morphism which is additive on points is a homomorphism**, and
+  conversely: for `φ : L M ⟶ N`, the transpose `M ⟶ R N` is a homomorphism of additive monoid
+  objects if and only if `x ↦ L x ≫ φ` preserves the zero and the addition of the points
+  `x : X ⟶ M`. -/]
+theorem Adjunction.isMonHom_homEquiv_iff_forall_map_comp {M : C} [MonObj M] {N : D} [MonObj N]
+    (φ : L.obj M ⟶ N) :
+    IsMonHom (adj.homEquiv M N φ) ↔ ∀ X : C, L.map (1 : X ⟶ M) ≫ φ = 1 ∧
+      ∀ x y : X ⟶ M, L.map (x * y) ≫ φ = (L.map x ≫ φ) * (L.map y ≫ φ) := by
+  simp only [isMonHom_iff_forall_one_comp_mul_comp, ← homEquiv_naturality_left, ← homEquiv_mul,
+    ← homEquiv_one adj, (adj.homEquiv _ _).injective.eq_iff]
 
 variable {G : D} [GrpObj G]
 

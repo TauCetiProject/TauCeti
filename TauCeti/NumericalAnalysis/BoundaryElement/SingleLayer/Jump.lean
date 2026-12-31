@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Jump
-import TauCeti.NumericalAnalysis.BoundaryElement.NormalDerivative
+import TauCeti.NumericalAnalysis.BoundaryElement.SingleLayer.NormalDerivative
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -79,7 +79,6 @@ theorem tendsto_normalDerivative_singleLayerPotential_of_memLp_top (hΩ : Ω.IsC
           (singleLayerPotential (boundaryMeasure Ω) φ) (x + h • Ω.outerUnitNormal x)⟫) (𝓝[>] 0)
         (𝓝 (adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ x - φ x / 2)) := by
   have hc : IsCompact (frontier Ω) := hb.isCompact_frontier
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hn := hΩ.isOuterUnitNormalAt_outerUnitNormal hx
   obtain ⟨hDin, hDout⟩ := hΩ.tendsto_doubleLayerPotential_of_memLp_top hb hφ hx hφx
   constructor

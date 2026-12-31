@@ -298,9 +298,7 @@ private theorem exp_neg_two_mul_modelWeight_le (ha : ∀ i, a i ≠ 0)
         ((zero.endCoord ((w - c j) / a j)).re - 1)) = 0 := Finset.sum_eq_zero fun j _ ↦ by
       rw [smoothTransitionIntegral_input_eq_zero (ha j) (hnear j), mul_zero, neg_zero]
     rw [hsum, mul_zero] at hg
-    have hρ1 : (1 + ‖w‖ ^ 2)⁻¹ ≤ movingEndsWeight c z := by
-      rw [movingEndsWeight_apply]
-      exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ by positivity)
+    have hρ1 : (1 + ‖w‖ ^ 2)⁻¹ ≤ movingEndsWeight c z := inv_one_add_norm_sq_le_movingEndsWeight c z
     refine (Real.exp_le_one_iff.2 hg).trans ?_
     calc (1 : ℝ) ≤ (1 + ‖w‖) ^ 2 * (1 + ‖w‖ ^ 2)⁻¹ := by
           rw [← div_eq_mul_inv, one_le_div (by positivity)]

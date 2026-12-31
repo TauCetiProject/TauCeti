@@ -9,8 +9,8 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ClassModule
 public import TauCeti.NumberTheory.ClassFieldTheory.LocalExistence.ArtinMap
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.ProfiniteCompletion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
-public import Mathlib.NumberTheory.Padics.LocalField
 public import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.Algebra.Algebra.Units.Action
 
 /-!
 # Local reciprocity for the multiplicative p-adic completion
@@ -26,8 +26,7 @@ construction identifies `A(L)` with the maximal pro-`p` quotient of the profinit
 When `L/K` is normal, `G_K ⧸ V ≃ Gal(L/K)` acts on both sides, and the identification is
 equivariant. This is what lets statements about the class module `V^ab(p)` of the pair `V ◁ G_K`
 be read as statements about the `Gal(L/K)`-module `A(L)`. Equivariance reduces, by density of
-`Lˣ` in `A(L)`, to the naturality of the Artin map under the field automorphisms of `L`
-(`ClassFieldTheory.artinMap_congr`).
+`Lˣ` in `A(L)`, to the equivariance of the Artin map (`ClassFieldTheory.mk_eq_artinMap_smul`).
 
 Second cohomology with this conjugation action is identified with second cohomology of the
 completed-units representation by `explicitH2EquivPadicCompletionUnits`; its cocycle formula
@@ -56,70 +55,6 @@ namespace TauCeti
 open ClassFieldTheory
 
 variable (p : ℕ) [Fact p.Prime] (K L : Type) [Field K] [Field L] [Algebra K L]
-
-/-! ### Conjugating by an element of `G_K` -/
-
-section Conj
-
-variable [CharZero L]
-
-/-- The automorphism `s⁻¹ ∘ g ∘ s` of `Lˢ`, where `s : Lˢ ≃ Kˢ` is the identification of
-separable closures attached to `ι` and `g ∈ G_K`, read on `AlgebraicClosure L`, which is `Lˢ`
-in characteristic zero. It extends `ι.restrictNormalHom g` (`conjAlgebraicClosure_algebraMap`). -/
-private def conjAlgebraicClosure (ι : L →ₐ[K] SeparableClosure K) (g : AbsoluteGaloisGroup K) :
-    AlgebraicClosure L ≃+* AlgebraicClosure L :=
-  let a : SeparableClosure L ≃+* AlgebraicClosure L :=
-    .ofBijective (algebraMap (SeparableClosure L) (AlgebraicClosure L))
-      IsAlgClosed.algebraMap_bijective_of_isIntegral
-  let s := separableClosureRingEquiv K L ι
-  (a.symm.trans ((s.trans g.toRingEquiv).trans s.symm)).trans a
-
-private theorem conjAlgebraicClosure_coe (ι : L →ₐ[K] SeparableClosure K)
-    (g : AbsoluteGaloisGroup K) (w : SeparableClosure L) :
-    conjAlgebraicClosure K L ι g w =
-      ((separableClosureRingEquiv K L ι).symm (g (separableClosureRingEquiv K L ι w)) :
-        AlgebraicClosure L) := by
-  have ha (v : SeparableClosure L) : RingEquiv.ofBijective
-      (algebraMap (SeparableClosure L) (AlgebraicClosure L))
-      IsAlgClosed.algebraMap_bijective_of_isIntegral v = v := (rfl)
-  simp only [conjAlgebraicClosure, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv]
-  rw [← ha w, RingEquiv.symm_apply_apply, ha]
-
-variable [Normal K L]
-
-private theorem conjAlgebraicClosure_algebraMap (ι : L →ₐ[K] SeparableClosure K)
-    (g : AbsoluteGaloisGroup K) (c : L) :
-    conjAlgebraicClosure K L ι g (algebraMap L (AlgebraicClosure L) c) =
-      algebraMap L (AlgebraicClosure L) (ι.restrictNormalHom g c) := by
-  have hc (c : L) : algebraMap L (AlgebraicClosure L) c =
-      (algebraMap L (SeparableClosure L) c : AlgebraicClosure L) :=
-    IsScalarTower.algebraMap_apply L (SeparableClosure L) (AlgebraicClosure L) c
-  rw [hc, conjAlgebraicClosure_coe, separableClosureRingEquiv_algebraMap,
-    ← AlgHom.restrictNormalHom_commutes, separableClosureRingEquiv_symm_apply_eq_algebraMap, hc]
-
-variable [FiniteDimensional K L] in
-/-- If `σ' ∈ G_L` is the conjugate of `σ ∈ G_L` by `conjAlgebraicClosure K L ι g`, then their
-images in `V = galoisSubgroup K L ι` are conjugate by `g`. -/
-private theorem galoisSubgroupEquiv_eq_conjNormal (ι : L →ₐ[K] SeparableClosure K)
-    (g : AbsoluteGaloisGroup K) (σ σ' : Field.absoluteGaloisGroup L)
-    (h : ∀ y, conjAlgebraicClosure K L ι g (σ.toRingEquiv y) =
-      σ'.toRingEquiv (conjAlgebraicClosure K L ι g y)) :
-    galoisSubgroupEquiv K L ι (absoluteGaloisGroupRestrictEquiv L σ') =
-      MulAut.conjNormal g (galoisSubgroupEquiv K L ι (absoluteGaloisGroupRestrictEquiv L σ)) := by
-  set s := separableClosureRingEquiv K L ι
-  -- On `Lˢ`, the restriction of `σ'` is `s⁻¹ ∘ g ∘ s ∘ σ ∘ s⁻¹ ∘ g⁻¹ ∘ s`.
-  have hσ' (w : SeparableClosure L) : absoluteGaloisGroupRestrictEquiv L σ' (s.symm (g (s w))) =
-      s.symm (g (s (absoluteGaloisGroupRestrictEquiv L σ w))) := by
-    refine Subtype.ext ((coe_absoluteGaloisGroupRestrictEquiv_apply L σ' _).trans ?_)
-    rw [← conjAlgebraicClosure_coe, ← conjAlgebraicClosure_coe]
-    exact (h w).symm.trans (congrArg _ (coe_absoluteGaloisGroupRestrictEquiv_apply L σ w).symm)
-  refine Subtype.ext <| AlgEquiv.ext fun y ↦ ?_
-  obtain ⟨w, rfl⟩ : ∃ w, g (s w) = y := ⟨s.symm (g⁻¹ y), by simp⟩
-  rw [← s.apply_symm_apply (g (s w)), galoisSubgroupEquiv_apply_separableClosureRingEquiv, hσ',
-    s.apply_symm_apply, s.apply_symm_apply, ← galoisSubgroupEquiv_apply_separableClosureRingEquiv]
-  simp [s, MulAut.conjNormal_apply]
-
-end Conj
 
 /-! ### The reciprocity isomorphism -/
 
@@ -182,39 +117,25 @@ theorem padicCompletionUnitsEquivAbelianizationProP_of (ι : L →ₐ[K] Separab
 variable [Normal K L]
 
 private theorem padicCompletionUnitsEquivAbelianizationProP_of_smul
-    (ι : L →ₐ[K] SeparableClosure K) (g : AbsoluteGaloisGroup K) (x : Lˣ)
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (ι : L →ₐ[K] SeparableClosure K) (g : AbsoluteGaloisGroup K) (x : Lˣ) :
     padicCompletionUnitsEquivAbelianizationProP p K L ι
         (padicCompletionUnitsAut p L K (ι.restrictNormalHom g)
           (padicCompletionUnitsOf p L x)) =
       (g : AbsoluteGaloisGroup K ⧸ (galoisSubgroup K L ι).toSubgroup) •
         padicCompletionUnitsEquivAbelianizationProP p K L ι
           (padicCompletionUnitsOf p L x) := by
-  have : Nontrivial ℚ_[p] := (Padic.normedField p).toField.toNontrivial
-  have : Algebra.IsAlgebraic ℚ_[p] L := Algebra.IsAlgebraic.of_finite ℚ_[p] L
-  set τ := ι.restrictNormalHom g
-  set e := conjAlgebraicClosure K L ι g
-  have he_symm (c : L) : e.symm (algebraMap L (AlgebraicClosure L) c) =
-      algebraMap L (AlgebraicClosure L) (τ.symm c) := by
-    rw [RingEquiv.symm_apply_eq, conjAlgebraicClosure_algebraMap, τ.apply_symm_apply]
-  -- Conjugating a representative `σ` of the Artin symbol of `x` by `e` gives a representative
-  -- `σ'` of the Artin symbol of `τ x`, by naturality of the Artin map.
   obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap L x)
-  let σ' : Field.absoluteGaloisGroup L :=
-    AlgEquiv.ofCommutes (e := (e.symm.trans σ.toRingEquiv).trans e) fun c ↦ by
-      rw [RingEquiv.trans_apply, RingEquiv.trans_apply, he_symm]
-      exact (congrArg e (AlgEquiv.commutes (R := L) σ _)).trans
-        ((conjAlgebraicClosure_algebraMap K L ι g _).trans (congrArg _ (τ.apply_symm_apply c)))
-  have hσσ' (y : AlgebraicClosure L) : e (σ.toRingEquiv y) = σ'.toRingEquiv (e y) := by
-    simp [σ']
-  have hArtin := artinMap_congr τ.toRingEquiv
-    (τ.restrictScalars ℚ_[p]).continuous_of_valuativeExtension e
-    (conjAlgebraicClosure_algebraMap K L ι g) x σ σ' hσσ' hσ
-  rw [padicCompletionUnitsAut_of,
+  -- The conjugate `σ'` of a representative `σ` of the Artin symbol of `x` represents the Artin
+  -- symbol of the conjugate of `x`, by equivariance of the Artin map.
+  let e := (absoluteGaloisGroupRestrictEquiv L).trans (galoisSubgroupEquiv K L ι)
+  obtain ⟨σ', hσ'⟩ := e.surjective (MulAut.conjNormal g (e σ))
+  simp only [e, ContinuousMulEquiv.trans_apply] at hσ'
+  have hArtin := mk_eq_artinMap_smul (τ' := σ') ι ((absoluteGaloisGroupRestrictEquiv K).symm g) hσ
+    ((absoluteGaloisGroupRestrictEquiv K).injective <| by simp [hσ', MulAut.conjNormal_apply])
+  rw [ContinuousMulEquiv.apply_symm_apply] at hArtin
+  rw [padicCompletionUnitsAut_of, AlgEquiv.unitsMap_toRingEquiv,
     padicCompletionUnitsEquivAbelianizationProP_of p K L ι _ σ' hArtin,
-    padicCompletionUnitsEquivAbelianizationProP_of p K L ι x σ hσ, abelianizationProPMk_conj,
-    galoisSubgroupEquiv_eq_conjNormal K L ι g σ σ' hσσ']
+    padicCompletionUnitsEquivAbelianizationProP_of p K L ι x σ hσ, abelianizationProPMk_conj, hσ']
 
 /-- **Equivariance of local reciprocity for `A(L)`.** Let `L/K` be a finite normal extension of
 `p`-adic fields and `V ≤ G_K` the subgroup fixing `ι(L)`. For `g ∈ G_K`, the action of its
@@ -224,9 +145,7 @@ sends the class of `g` to `ι.restrictNormalHom g`, this is equivariance for `Ga
 -/
 theorem padicCompletionUnitsEquivAbelianizationProP_smul
     (ι : L →ₐ[K] SeparableClosure K) (g : AbsoluteGaloisGroup K)
-    (z : ↑(padicCompletionUnits p L))
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (z : ↑(padicCompletionUnits p L)) :
     padicCompletionUnitsEquivAbelianizationProP p K L ι
         (padicCompletionUnitsAut p L K (ι.restrictNormalHom g) z) =
       (g : AbsoluteGaloisGroup K ⧸ (galoisSubgroup K L ι).toSubgroup) •
@@ -247,9 +166,7 @@ theorem padicCompletionUnitsEquivAbelianizationProP_smul
 /-- Reciprocity intertwines the finite Galois group's action on the completed units with
 its transported conjugation action on the arithmetic pro-`p` class module. -/
 theorem padicCompletionUnitsEquivAbelianizationProP_galois_smul
-    (j : L →ₐ[K] SeparableClosure K) (t : L ≃ₐ[K] L) (z : ↑(padicCompletionUnits p L))
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (j : L →ₐ[K] SeparableClosure K) (t : L ≃ₐ[K] L) (z : ↑(padicCompletionUnits p L)) :
     let := galoisClassModuleAction p K L j
     padicCompletionUnitsEquivAbelianizationProP p K L j
         (padicCompletionUnitsAut p L K t z) =
@@ -264,9 +181,7 @@ theorem padicCompletionUnitsEquivAbelianizationProP_galois_smul
 /-- Inverse reciprocity carries the arithmetic class-module action to the action on units. -/
 theorem padicCompletionUnitsEquivAbelianizationProP_symm_galois_smul
     (j : L →ₐ[K] SeparableClosure K) (t : L ≃ₐ[K] L)
-    (x : abelianizationProP p (AbsoluteGaloisGroup K) (galoisSubgroup K L j).toSubgroup)
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (x : abelianizationProP p (AbsoluteGaloisGroup K) (galoisSubgroup K L j).toSubgroup) :
     let := galoisClassModuleAction p K L j
     (padicCompletionUnitsEquivAbelianizationProP p K L j).symm (t • x) =
       padicCompletionUnitsAut p L K t
@@ -283,9 +198,7 @@ group-algebra action on the completed units, after reading the latter additively
 theorem ofMul_padicCompletionUnitsEquivAbelianizationProP_symm_galois_smul
     (j : L →ₐ[K] SeparableClosure K) (t : L ≃ₐ[K] L)
     (x : Additive (abelianizationProP p (AbsoluteGaloisGroup K)
-      (galoisSubgroup K L j).toSubgroup))
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+      (galoisSubgroup K L j).toSubgroup)) :
     letI := galoisClassModuleAction p K L j
     letI := continuousSMul_galoisClassModuleAction p K L j
     Additive.ofMul ((padicCompletionUnitsEquivAbelianizationProP p K L j).symm (t • x.toMul)) =
@@ -302,9 +215,7 @@ open CategoryTheory ContCohomology _root_.Rep in
 Galois group's conjugation action, is second cohomology of the completed-units representation.
 The comparison reads coefficient values through the inverse of local reciprocity. -/
 def explicitH2EquivPadicCompletionUnits
-    (j : L →ₐ[K] SeparableClosure K)
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (j : L →ₐ[K] SeparableClosure K) :
     letI := galoisClassModuleAction p K L j
     letI := continuousSMul_galoisClassModuleAction p K L j
     H2 (L ≃ₐ[K] L)
@@ -334,8 +245,7 @@ theorem explicitH2EquivPadicCompletionUnits_eq_explicitH2AddEquivGroupCohomology
     (p : ℕ) [Fact p.Prime]
     (K L : Type) [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [Normal K L]
     [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] (j : L →ₐ[K] SeparableClosure K) :
+    (j : L →ₐ[K] SeparableClosure K) :
     letI := galoisClassModuleAction p K L j
     letI := continuousSMul_galoisClassModuleAction p K L j
     let C : Rep ℤ_[p] (L ≃ₐ[K] L) := ofModuleMonoidAlgebra.obj
@@ -360,9 +270,7 @@ open CategoryTheory ContCohomology _root_.Rep in
 /-- The arithmetic second-cohomology comparison sends a cocycle class to the cocycle
 obtained by reading its values through inverse local reciprocity. -/
 theorem explicitH2EquivPadicCompletionUnits_mk
-    (j : L →ₐ[K] SeparableClosure K)
-    [Algebra ℚ_[p] K] [Algebra ℚ_[p] L] [IsScalarTower ℚ_[p] K L]
-    [Module.Finite ℚ_[p] L] [ValuativeExtension ℚ_[p] L] :
+    (j : L →ₐ[K] SeparableClosure K) :
     letI := galoisClassModuleAction p K L j
     letI := continuousSMul_galoisClassModuleAction p K L j
     ∀ (z : Z2 (L ≃ₐ[K] L)

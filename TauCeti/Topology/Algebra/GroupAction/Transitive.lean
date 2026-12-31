@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.OpenMapping
+public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Topological orbit-stabilizer for transitive actions
@@ -47,6 +50,11 @@ topology on `X` for which some orbit map is a quotient map.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
+* `IsOpenMap.isOpen_orbit`: if some orbit map is open and surjective, the orbits of an open subgroup
+  are open.
+* `IsOpenMap.isLocallyConstant_orbitRel_mk`: then the projection to the orbit space of an open
+  subgroup is locally constant. In particular this holds on a coset space `G ⧸ H`
+  (`QuotientGroup.isLocallyConstant_orbitRel_mk`).
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
 * `Topology.IsQuotientMap.eq_orbitTopology`: a topology for which some orbit map is a quotient map
@@ -120,6 +128,41 @@ theorem quotientStabilizerHomeomorph_smul (b : X)
   simpa only [← Homeomorph.coe_toEquiv, quotientStabilizerHomeomorph_toEquiv] using
     quotientStabilizerEquiv_smul G b g q
 
+/-- For a transitive action, a continuous open orbit map identifies the quotient by the
+stabilizer with the whole space. -/
+noncomputable def quotientStabilizerHomeomorphOfOpenMap (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) :
+    G ⧸ stabilizer G b ≃ₜ X :=
+  (quotientStabilizerEquiv G b).toHomeomorphOfContinuousOpen
+    (continuous_quotientStabilizerEquiv G b hc)
+    (IsOpenMap.of_comp (QuotientGroup.isQuotientMap_mk _).continuous
+      (QuotientGroup.isQuotientMap_mk _).surjective <| by
+        simpa only [Function.comp_def, quotientStabilizerEquiv_mk] using ho)
+
+/-- The underlying equivalence of the open orbit homeomorphism is the algebraic
+orbit-stabilizer equivalence. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_toEquiv (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) :
+    (quotientStabilizerHomeomorphOfOpenMap G b hc ho).toEquiv = quotientStabilizerEquiv G b :=
+  (rfl)
+
+/-- The open orbit homeomorphism evaluates a coset by acting on the base point. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_mk (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b) (g : G) :
+    quotientStabilizerHomeomorphOfOpenMap G b hc ho (QuotientGroup.mk g) = g • b :=
+  quotientStabilizerEquiv_mk G b g
+
+/-- The open orbit homeomorphism intertwines the left actions. -/
+@[simp]
+theorem quotientStabilizerHomeomorphOfOpenMap_smul (b : X)
+    (hc : Continuous fun g : G => g • b) (ho : IsOpenMap fun g : G => g • b)
+    (g : G) (q : G ⧸ stabilizer G b) :
+    quotientStabilizerHomeomorphOfOpenMap G b hc ho (g • q) =
+      g • quotientStabilizerHomeomorphOfOpenMap G b hc ho q :=
+  quotientStabilizerEquiv_smul G b g q
+
 section SigmaCompact
 
 variable [IsTopologicalGroup G] [SigmaCompactSpace G] [BaireSpace X] [T2Space X]
@@ -130,11 +173,8 @@ continuously and transitively on a Hausdorff Baire space `X`, for instance a loc
 the quotient by the stabilizer of a point is canonically homeomorphic to `X`. -/
 noncomputable def quotientStabilizerHomeomorphOfSigmaCompact (b : X) :
     G ⧸ stabilizer G b ≃ₜ X :=
-  (quotientStabilizerEquiv G b).toHomeomorphOfContinuousOpen
-    (continuous_quotientStabilizerEquiv G b (continuous_id.smul continuous_const))
-    (QuotientGroup.isOpenQuotientMap_mk.isOpenMap_iff.2 <| by
-      simpa only [Function.comp_def, quotientStabilizerEquiv_mk] using
-        isOpenMap_smul_of_sigmaCompact (G := G) b)
+  quotientStabilizerHomeomorphOfOpenMap G b (continuous_id.smul continuous_const)
+    (isOpenMap_smul_of_sigmaCompact (G := G) b)
 
 /-- The underlying equivalence of `TauCeti.quotientStabilizerHomeomorphOfSigmaCompact` is the
 algebraic orbit-stabilizer equivalence. -/
@@ -221,6 +261,36 @@ theorem isOpenMap_smul_orbitTopology [SeparatelyContinuousMul G] (x : X) :
       exact ⟨g * k, hk, mul_smul g k x⟩
   rw [h]
   exact isOpen_iUnion fun k ↦ hU.preimage (continuous_mul_const (k : G))
+
+/-- If the orbit map `g ↦ g • x` is open and surjective, every orbit of an open subgroup of `G` is
+open. -/
+theorem _root_.IsOpenMap.isOpen_orbit [SeparatelyContinuousMul G] [TopologicalSpace X] {x : X}
+    (hx : IsOpenMap fun g : G ↦ g • x) (hs : Function.Surjective fun g : G ↦ g • x)
+    {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) : IsOpen (orbit H y) := by
+  -- By definition the orbit is the range of `h ↦ h • y` on `H`. It is open for the orbit topology,
+  -- and `X` has at least as many open sets.
+  have himage : (fun g : G ↦ g • y) '' H = orbit H y :=
+    Set.image_eq_range (fun g : G ↦ g • y) (H : Set G)
+  have h := isOpen_orbitTopology_iff.1 (himage ▸ isOpenMap_smul_orbitTopology y _ hH) x
+  exact Set.image_preimage_eq (orbit H y) hs ▸ hx _ h
+
+/-- If the orbit map `g ↦ g • x` is open and surjective, the projection of `X` to the orbit space of
+an open subgroup of `G` is locally constant. -/
+theorem _root_.IsOpenMap.isLocallyConstant_orbitRel_mk [SeparatelyContinuousMul G]
+    [TopologicalSpace X] {x : X} (hx : IsOpenMap fun g : G ↦ g • x)
+    (hs : Function.Surjective fun g : G ↦ g • x) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    IsLocallyConstant (Quotient.mk'' : X → orbitRel.Quotient H X) :=
+  (IsLocallyConstant.iff_exists_open _).2 fun y ↦
+    ⟨orbit H y, hx.isOpen_orbit hs hH y, mem_orbit_self y, fun _ hz ↦ Quotient.sound' hz⟩
+
+/-- The projection of a coset space `G ⧸ H` to the orbit space of an open subgroup of `G` is locally
+constant. -/
+theorem _root_.QuotientGroup.isLocallyConstant_orbitRel_mk [SeparatelyContinuousMul G]
+    (H : Subgroup G) (K : OpenSubgroup G) :
+    IsLocallyConstant (Quotient.mk'' : G ⧸ H → orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) := by
+  refine IsOpenMap.isLocallyConstant_orbitRel_mk (x := ((1 : G) : G ⧸ H)) ?_ ?_ K.isOpen <;>
+    rw [QuotientGroup.smul_mk_one_eq_mk]
+  exacts [QuotientGroup.isOpenMap_coe, QuotientGroup.mk_surjective]
 
 /-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/
 theorem isOpenQuotientMap_smul_orbitTopology [SeparatelyContinuousMul G] [IsPretransitive G X]

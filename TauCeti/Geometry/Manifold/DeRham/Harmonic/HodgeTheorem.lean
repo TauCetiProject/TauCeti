@@ -54,7 +54,8 @@ its harmonic projection (`TauCeti.harmonicFormsEquivDeRhamCohomology_symm_mk`).
 The harmonic forms are finite-dimensional (`TauCeti.finiteDimensional_harmonicForms`): in the
 intermediate degrees they are the `L²` harmonic space, the kernel of an operator with compact
 resolvent, and in the extreme degrees a compact manifold has finitely many connected components.
-Hence so is the de Rham cohomology (`TauCeti.finiteDimensional_deRhamCohomology`).
+Hence so is the de Rham cohomology, which on a compact manifold also follows from Poincaré duality
+without a metric (`TauCeti.Manifold.Orientation.finiteDimensional_deRhamCohomology`).
 
 The statement `TauCeti.hodge_theorem_deRham` combines finiteness with the unique representation of
 each class of positive degree by a closed form annihilated by the codifferential, and holds for a
@@ -87,8 +88,7 @@ from the one on the copy.
   one harmonic representative.
 * `TauCeti.harmonicFormsEquivDeRhamCohomology_symm_mk`: the harmonic representative of the class of
   a closed form is its harmonic projection.
-* `TauCeti.finiteDimensional_harmonicForms`, `TauCeti.finiteDimensional_deRhamCohomology`: the
-  harmonic forms and the de Rham cohomology are finite-dimensional.
+* `TauCeti.finiteDimensional_harmonicForms`: the harmonic forms are finite-dimensional.
 * `TauCeti.hodge_theorem_deRham`: on a compact oriented boundaryless Riemannian manifold with any
   model, the de Rham cohomology in positive degree is finite-dimensional, and each class has
   exactly one closed representative with zero codifferential.
@@ -308,14 +308,6 @@ theorem finiteDimensional_harmonicForms (hkl : k + l = m) :
   have := L2Form.finiteDimensional_harmonicSpace o hkl'
   exact Module.Finite.equiv (harmonicFormsEquivHarmonicSpace o hkl' hkl).symm
 
-include o in
-/-- **The de Rham cohomology of a compact orientable manifold is finite-dimensional**, in every
-degree `k ≤ m`, where `m` is its dimension. -/
-theorem finiteDimensional_deRhamCohomology (hkl : k + l = m) :
-    FiniteDimensional ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M k) :=
-  have := finiteDimensional_harmonicForms o hkl
-  Module.Finite.equiv (harmonicFormsEquivDeRhamCohomology o hkl)
-
 /-- The Hodge theorem `TauCeti.hodge_theorem_deRham` for manifolds modelled on `ℝⁿ`, from which
 the general case is transported. -/
 private theorem hodge_theorem_deRham_coordinateSpace (hkl : k + 1 + l = m) :
@@ -324,7 +316,8 @@ private theorem hodge_theorem_deRham_coordinateSpace (hkl : k + 1 + l = m) :
         ∃! α : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1),
           SmoothForm.codifferential o hkl α.val = 0 ∧
             deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) (k + 1) α = c := by
-  refine ⟨finiteDimensional_deRhamCohomology o hkl, fun c ↦ ?_⟩
+  have := finiteDimensional_harmonicForms o hkl
+  refine ⟨Module.Finite.equiv (harmonicFormsEquivDeRhamCohomology o hkl), fun c ↦ ?_⟩
   obtain ⟨h, rfl⟩ := (harmonicForms.toDeRhamCohomology_bijective o hkl).2 c
   refine ⟨⟨h, harmonicForms_le_closedForms o hkl h.property⟩,
     ⟨codifferential_eq_zero_of_mem_harmonicForms o hkl h.property,

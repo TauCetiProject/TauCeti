@@ -7,9 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
+import TauCeti.RepresentationTheory.Finsupp
 
 /-!
-# Scalar extension of a map out of a direct sum
+# Scalar extension and direct sums of representations
 
 Let `K → L` be an algebra over a commutative semiring and `G i : V i → W` a family of `K`-linear
 maps into an `L`-module `W` whose `K`- and `L`-actions form a scalar tower. The `L`-linear map
@@ -21,11 +22,17 @@ an `L`-linear representation `σ`, it intertwines the scalar extension of the di
 `LinearMap.isIntertwiningMap_liftBaseChange_iff` and
 `Representation.IntertwiningMap.directSumToModule`).
 
+If `L` is free over `K`, not necessarily commutative, the scalar extension of a representation `ρ`
+is itself a direct sum over `K`: a basis of `L` indexed by `ι` identifies `L ⊗[K] V` with the direct
+sum `ρ.finsupp ι` of copies of `ρ`.
+
 ## Main results
 
 * `TauCeti.liftBaseChange_toModule_surjective_iff`: surjectivity of the induced map is spanning.
 * `TauCeti.isIntertwiningMap_liftBaseChange_toModule`: an equivariant family induces an
   equivariant map out of the scalar extension of the direct sum.
+* `Representation.equivFinsuppOfBasisLeft_baseChange`: in a basis of `L` over `K`, the scalar
+  extension of a representation is a direct sum of copies of it.
 -/
 
 public section
@@ -82,3 +89,14 @@ theorem isIntertwiningMap_liftBaseChange_toModule [Monoid Γ] {ρ : ∀ i, Repre
   exact h1
 
 end TauCeti
+
+/-- In a basis of `A` over `R` indexed by `ι`, the scalar extension `A ⊗[R] V` of a representation
+`ρ` is the direct sum `ρ.finsupp ι` of copies of `ρ`. -/
+theorem Representation.equivFinsuppOfBasisLeft_baseChange {R A G V ι : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [Monoid G] [AddCommMonoid V] [Module R V] [DecidableEq ι]
+    (b : Module.Basis ι R A) (ρ : Representation R G V) (g : G) (x : A ⊗[R] V) :
+    equivFinsuppOfBasisLeft b (ρ.baseChange A g x) =
+      ρ.finsupp ι g (equivFinsuppOfBasisLeft b x) := by
+  ext i
+  rw [baseChange_apply, LinearMap.baseChange_eq_lTensor,
+    Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, finsupp_apply_apply]

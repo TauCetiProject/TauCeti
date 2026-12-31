@@ -98,7 +98,7 @@ estimate gives uniqueness
 (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`); these serve
 every class of coefficients whose adjoint problem is regular, such as those of vanishing mean
 oscillation
-(`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.LowerRange`).
+(`TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.LowerRange`).
 
 Existence follows by density
 (`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le`): the estimate

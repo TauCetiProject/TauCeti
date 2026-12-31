@@ -5,25 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+import Mathlib.CategoryTheory.Pi.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Functor
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Pi.Basic
 
 /-!
 # Lifting a monoidal functor along a faithful monoidal functor
 
-Let `W : C ⥤ D` be a faithful monoidal functor, `G : J ⥤ D` a monoidal functor and `L : J ⥤ C` a
-functor with an isomorphism `i : L ⋙ W ≅ G`. If the unit and tensor comparisons of `G` are the
+Let `W : C ⥤ D` be a faithful monoidal functor, `G : J ⥤ D` a lax monoidal functor and `L : J ⥤ C`
+a functor with an isomorphism `i : L ⋙ W ≅ G`. If the unit and tensor comparisons of `G` are the
 images under `W` of isomorphisms `𝟙_ C ≅ L.obj (𝟙_ J)` and `L.obj X ⊗ L.obj Y ≅ L.obj (X ⊗ Y)`, then
 these make `L` monoidal and `i` a monoidal isomorphism
 (`CategoryTheory.Functor.CoreMonoidal.ofFaithful`). The coherence conditions hold because they hold
-after applying `W`: there they are those of `L ⋙ W`, with the monoidal structure transported from
-`G` along `i`.
+after applying `W`: there they are those of `L ⋙ W`, with the lax monoidal structure transported
+from `G` along `i`.
 
-If `W` is also full, then such isomorphisms always exist
+If `W` is also full and `G` is strong monoidal, then such isomorphisms always exist
 (`CategoryTheory.Functor.CoreMonoidal.ofFullyFaithful`). So a monoidal functor `G` whose values lie
 in the essential image of a fully faithful monoidal functor `W` factors through `W` as a monoidal
 functor, `CategoryTheory.Functor.essImage.liftFunctor G W hG`. For example, a monoidal functor to
 the representations of `SL₂` whose values are restrictions of representations of `PGL₂` lifts to a
 monoidal functor to the representations of `PGL₂`.
+
+The construction for one faithful functor also works for a jointly faithful family of monoidal
+functors `W k : C ⥤ D k`, with lax monoidal functors `G k : J ⥤ D k` and isomorphisms
+`i k : L ⋙ W k ≅ G k` (`CategoryTheory.Functor.CoreMonoidal.ofJointlyFaithful`).
 -/
 
 public section
@@ -95,26 +104,26 @@ end Laws
 
 section Faithful
 
-variable {W : C ⥤ D} [W.Monoidal] {G : J ⥤ D} [G.Monoidal] {L : J ⥤ C} (i : L ⋙ W ≅ G)
+variable {W : C ⥤ D} [W.Monoidal] {G : J ⥤ D} [G.LaxMonoidal] {L : J ⥤ C} (i : L ⋙ W ≅ G)
   (e : 𝟙_ C ≅ L.obj (𝟙_ J)) (m : ∀ X Y : J, L.obj X ⊗ L.obj Y ≅ L.obj (X ⊗ Y))
 
 /-- The unit condition for `G`, stated for the structure of `L ⋙ W` transported from `G`. -/
 private theorem ε_transport (he : ε W ≫ W.map e.hom ≫ i.hom.app (𝟙_ J) = ε G) :
-    letI := Monoidal.transport i.symm
+    letI := LaxMonoidal.transport i.symm
     ε W ≫ W.map e.hom = ε (L ⋙ W) := by
-  rw [Monoidal.transport_ε, ← he]
+  rw [LaxMonoidal.transport_ε, ← he]
   simp
 
 /-- The tensor condition for `G`, stated for the structure of `L ⋙ W` transported from `G`. -/
 private theorem μ_transport (hm : ∀ X Y : J, μ W _ _ ≫ W.map (m X Y).hom ≫ i.hom.app (X ⊗ Y) =
       (i.hom.app X ⊗ₘ i.hom.app Y) ≫ μ G X Y) (X Y : J) :
-    letI := Monoidal.transport i.symm
+    letI := LaxMonoidal.transport i.symm
     μ W _ _ ≫ W.map (m X Y).hom = μ (L ⋙ W) X Y := by
-  rw [Monoidal.transport_μ, Iso.symm_inv, Iso.symm_hom, ← reassoc_of% hm X Y]
+  rw [LaxMonoidal.transport_μ, Iso.symm_inv, Iso.symm_hom, ← reassoc_of% hm X Y]
   simp
 
 /-- **Lifting a monoidal structure along a faithful monoidal functor.** Let `i : L ⋙ W ≅ G`, where
-`W` is faithful and monoidal and `G` is monoidal. Isomorphisms `e : 𝟙_ C ≅ L.obj (𝟙_ J)` and
+`W` is faithful and monoidal and `G` is lax monoidal. Isomorphisms `e : 𝟙_ C ≅ L.obj (𝟙_ J)` and
 `m X Y : L.obj X ⊗ L.obj Y ≅ L.obj (X ⊗ Y)` whose images under `W` are the structure morphisms of
 `G`, up to `i`, are the structure morphisms of a monoidal structure on `L`. -/
 def CoreMonoidal.ofFaithful [W.Faithful]
@@ -124,19 +133,19 @@ def CoreMonoidal.ofFaithful [W.Faithful]
   εIso := e
   μIso := m
   μIso_hom_natural_left f Z := W.map_injective <| by
-    let := Monoidal.transport i.symm
+    let := LaxMonoidal.transport i.symm
     exact map_natural_left m (μ_transport i m hm) f Z
   μIso_hom_natural_right Z f := W.map_injective <| by
-    let := Monoidal.transport i.symm
+    let := LaxMonoidal.transport i.symm
     exact map_natural_right m (μ_transport i m hm) Z f
   associativity X Y Z := W.map_injective <| by
-    let := Monoidal.transport i.symm
+    let := LaxMonoidal.transport i.symm
     exact map_associativity m (μ_transport i m hm) X Y Z
   left_unitality X := W.map_injective <| by
-    let := Monoidal.transport i.symm
+    let := LaxMonoidal.transport i.symm
     exact map_left_unitality e m (ε_transport i e he) (μ_transport i m hm) X
   right_unitality X := W.map_injective <| by
-    let := Monoidal.transport i.symm
+    let := LaxMonoidal.transport i.symm
     exact map_right_unitality e m (ε_transport i e he) (μ_transport i m hm) X
 
 @[simp]
@@ -161,16 +170,51 @@ theorem CoreMonoidal.isMonoidal_ofFaithful [W.Faithful]
     letI := (CoreMonoidal.ofFaithful i e m he hm).toMonoidal
     NatTrans.IsMonoidal i.hom :=
   letI := (CoreMonoidal.ofFaithful i e m he hm).toMonoidal
-  { unit := by
-      rw [comp_ε, Category.assoc, CoreMonoidal.toMonoidal_toLaxMonoidal,
-        CoreMonoidal.toLaxMonoidal_ε, CoreMonoidal.ofFaithful_εIso]
-      exact he
-    tensor X Y := by
-      rw [comp_μ, Category.assoc, CoreMonoidal.toMonoidal_toLaxMonoidal,
-        CoreMonoidal.toLaxMonoidal_μ, CoreMonoidal.ofFaithful_μIso]
-      exact hm X Y }
+  .of_functor_comp i.hom (by simpa [CoreMonoidal.toLaxMonoidal_ε] using he) fun X Y ↦ by
+    simpa [CoreMonoidal.toLaxMonoidal_μ] using hm X Y
 
 end Faithful
+
+section JointlyFaithful
+
+variable {I : Type*} {D : I → Type*} [∀ k, Category* (D k)] [∀ k, MonoidalCategory (D k)]
+  {W : ∀ k, C ⥤ D k} [∀ k, (W k).Monoidal] {G : ∀ k, J ⥤ D k} [∀ k, (G k).LaxMonoidal]
+  {L : J ⥤ C} (hW : JointlyFaithful W) (i : ∀ k, L ⋙ W k ≅ G k)
+  (e : 𝟙_ C ≅ L.obj (𝟙_ J)) (m : ∀ X Y : J, L.obj X ⊗ L.obj Y ≅ L.obj (X ⊗ Y))
+  (he : ∀ k, ε (W k) ≫ (W k).map e.hom ≫ (i k).hom.app (𝟙_ J) = ε (G k))
+  (hm : ∀ k (X Y : J), μ (W k) _ _ ≫ (W k).map (m X Y).hom ≫ (i k).hom.app (X ⊗ Y) =
+    ((i k).hom.app X ⊗ₘ (i k).hom.app Y) ≫ μ (G k) X Y)
+
+/-- **Lifting a monoidal structure along a jointly faithful family of monoidal functors.** Let
+`i k : L ⋙ W k ≅ G k`, where the `W k` are jointly faithful and monoidal and the `G k` are lax
+monoidal. Isomorphisms `e : 𝟙_ C ≅ L.obj (𝟙_ J)` and `m X Y : L.obj X ⊗ L.obj Y ≅ L.obj (X ⊗ Y)`
+whose images under each `W k` are the structure morphisms of `G k`, up to `i k`, are the structure
+morphisms of a monoidal structure on `L`. -/
+def CoreMonoidal.ofJointlyFaithful : L.CoreMonoidal :=
+  haveI := (faithful_pi'_iff W).2 hW
+  CoreMonoidal.ofFaithful (W := Functor.pi' W) (G := Functor.pi' G) (NatIso.pi' i) e m
+    (by ext k; simpa using he k) fun X Y ↦ by ext k; simpa using hm k X Y
+
+/-- The unit isomorphism of `CoreMonoidal.ofJointlyFaithful` is the given one. -/
+@[simp]
+theorem CoreMonoidal.ofJointlyFaithful_εIso :
+    (CoreMonoidal.ofJointlyFaithful hW i e m he hm).εIso = e := (rfl)
+
+/-- The tensor isomorphisms of `CoreMonoidal.ofJointlyFaithful` are the given ones. -/
+@[simp]
+theorem CoreMonoidal.ofJointlyFaithful_μIso (X Y : J) :
+    (CoreMonoidal.ofJointlyFaithful hW i e m he hm).μIso X Y = m X Y := (rfl)
+
+/-- For the monoidal structure `CoreMonoidal.ofJointlyFaithful`, the isomorphisms `i k` are
+monoidal. -/
+theorem CoreMonoidal.isMonoidal_ofJointlyFaithful (k : I) :
+    letI := (CoreMonoidal.ofJointlyFaithful hW i e m he hm).toMonoidal
+    NatTrans.IsMonoidal (i k).hom :=
+  letI := (CoreMonoidal.ofJointlyFaithful hW i e m he hm).toMonoidal
+  .of_functor_comp (i k).hom (by simpa [CoreMonoidal.toLaxMonoidal_ε] using he k) fun X Y ↦ by
+    simpa [CoreMonoidal.toLaxMonoidal_μ] using hm k X Y
+
+end JointlyFaithful
 
 section FullyFaithful
 

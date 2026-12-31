@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -30,7 +32,8 @@ over the `k` with `T k ω ≤ t` (`MeasureTheory.sumSingleJump_eq_sum`), and
   `∑ₖ ‖ξₖ‖` (`MeasureTheory.eVariationOn_sumSingleJump_le_tsum`);
 * the left value at `t ≠ ⊥` is the sum of the `ξ k` over the `k` with `T k < t`. It is the limit
   from the left at `t` (`MeasureTheory.tendsto_sumSingleJump_nhdsLT`), and also the value at the
-  predecessor of `t` if there is one (`MeasureTheory.sumSingleJump_of_covBy`);
+  predecessor of `t` if there is one (`MeasureTheory.sumSingleJump_of_covBy`). It is thus
+  the value at `t` of the left-limit process (`MeasureTheory.leftLimProcess_sumSingleJump`);
 * the value at `t` is the sum of the `ξ k` over the `k` with `T k < t` plus the sum of the `ξ k`
   over the `k` with `T k = t` (`MeasureTheory.sumSingleJump_eq_add`). For `t ≠ ⊥` the second sum is
   the jump at `t`;
@@ -41,6 +44,9 @@ over the `k` with `T k ω ≤ t` (`MeasureTheory.sumSingleJump_eq_sum`), and
 A countable sum of adapted single-jump processes is adapted
 (`MeasureTheory.stronglyAdapted_sumSingleJump`). This applies to stopping times `T k` and random
 variables `ξ k` known at time `T k`, by `MeasureTheory.stronglyAdapted_singleJump`.
+
+In discrete time, every path is the sum of its initial value and of its increments, seen as single
+jumps (`MeasureTheory.add_sum_singleJump_eq`).
 
 ## References
 
@@ -233,6 +239,18 @@ theorem tendsto_sumSingleJump_nhdsLT [LinearOrder ι] [TopologicalSpace ι] [Ord
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact (sumSingleJump_eq_sum_singleJump hT (le_of_lt hs)).symm
 
+/-- For locally finite times, the left-limit process of a sum of single jumps is, at a time `t`
+which is not the least one, the sum of the jumps which occur strictly before `t`. -/
+theorem leftLimProcess_sumSingleJump [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [ContinuousAdd E] [T2Space E] (hT : {k | T k ω ≤ t}.Finite) (ht : ¬ IsMin t) :
+    leftLimProcess (sumSingleJump T ξ) t ω = ∑' k, {ω | T k ω < t}.indicator (ξ k) ω := by
+  by_cases hcov : ∃ s, s ⋖ t
+  · obtain ⟨s, hs⟩ := hcov
+    rw [leftLimProcess_of_covBy hs, sumSingleJump_of_covBy hs]
+  · have : (𝓝[<] t).NeBot := neBot_iff.2 fun hbot ↦
+      (nhdsLT_eq_bot_iff.1 hbot).elim (fun hb ↦ ht hb.isMin) hcov
+    exact leftLimProcess_eq_of_tendsto_nhdsLT (tendsto_sumSingleJump_nhdsLT hT)
+
 end LeftValue
 
 section Paths
@@ -316,5 +334,22 @@ theorem stronglyAdapted_sumSingleJump {mΩ : MeasurableSpace Ω} [Preorder ι] [
     StronglyAdapted 𝓕 (sumSingleJump T ξ) := fun t ↦
   letI : MeasurableSpace Ω := 𝓕 t
   StronglyMeasurable.hasSum (fun k ↦ h k t) fun ω ↦ hasSum_singleJump (hT ω t)
+
+/-! ### Paths in discrete time -/
+
+/-- A path in discrete time is the sum of its initial value and of its increments, seen as single
+jumps. Only the increments up to the current time matter. -/
+theorem add_sum_singleJump_eq [AddCommGroup E] {M ζ : ℕ → Ω → E} {ω : Ω} {t n : ℕ}
+    (htn : t ≤ n) (h : ∀ k, k + 1 ≤ t → ζ k ω = M (k + 1) ω - M k ω) :
+    M 0 ω + ∑ k ∈ Finset.range n, singleJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (ζ k) t ω =
+      M t ω := by
+  have hterm (k : ℕ) : singleJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (ζ k) t ω =
+      if k < t then M (k + 1) ω - M k ω else 0 := by
+    split_ifs with hk
+    · rw [← h k hk]
+      exact singleJump_of_le (WithTop.coe_le_coe.2 hk)
+    · exact singleJump_of_lt (WithTop.coe_lt_coe.2 (Nat.lt_succ_of_le (not_lt.1 hk)))
+  simp_rw [hterm]
+  rw [Finset.sum_range_ite_lt _ htn, Finset.sum_range_sub (M · ω), add_sub_cancel]
 
 end MeasureTheory

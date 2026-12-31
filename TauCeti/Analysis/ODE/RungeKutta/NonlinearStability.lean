@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Analysis.ODE.RungeKutta.Basic
+public import TauCeti.Analysis.ODE.RungeKutta.SimplifyingAssumptions
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.Module
@@ -16,6 +16,7 @@ import Mathlib.Tactic.Ring
 import TauCeti.Analysis.InnerProductSpace.Gram.QuadraticBounds
 import TauCeti.LinearAlgebra.Matrix.Module
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Nonlinear stability of Runge–Kutta steps
@@ -32,6 +33,12 @@ of the same nonnegative step, `ButcherTableau.norm_sub_le_of_isAlgebraicallyStab
 contractivity when the field is dissipative at the stage times.
 `ButcherTableau.isStage_unique` uses a weighted quadratic-form bound on the inverse tableau
 and a one-sided Lipschitz bound to prove uniqueness of the stages.
+
+Under the simplifying assumption `C(m)`, the moments `∑ i j, c_i^k M_ij c_j^l` with `k, l < m`
+of the matrix `M = ButcherTableau.algStabMatrix` are given by the quadrature moments
+(`ButcherTableau.SimplifyingC.sum_algStabMatrix_mul_pow_mul_pow`), and a tableau satisfying
+`B(2s)` and `C(s)` has `M = 0`
+(`ButcherTableau.algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC`).
 
 ## References
 
@@ -58,6 +65,52 @@ def algStabMatrix : Matrix (Fin s) (Fin s) ℝ :=
 /-- The `(i, j)` entry of the algebraic-stability matrix. -/
 @[simp] theorem algStabMatrix_apply (i j : Fin s) :
     T.algStabMatrix i j = T.b i * T.A i j + T.b j * T.A j i - T.b i * T.b j := (rfl)
+
+section
+
+open Finset
+
+variable {T}
+
+/-- Under `C(m)`, the moments of the algebraic-stability matrix with both exponents below
+`m` are determined by the quadrature moments. -/
+theorem SimplifyingC.sum_algStabMatrix_mul_pow_mul_pow {m k l : ℕ} (hC : T.SimplifyingC m)
+    (hk : k < m) (hl : l < m) :
+    ∑ i, (∑ j, T.algStabMatrix i j * T.c j ^ l) * T.c i ^ k =
+      (∑ i, T.b i * T.c i ^ (k + l + 1)) / (l + 1) +
+      (∑ i, T.b i * T.c i ^ (k + l + 1)) / (k + 1) -
+      (∑ i, T.b i * T.c i ^ k) * ∑ j, T.b j * T.c j ^ l := by
+  let F (a b : ℕ) (i j : Fin s) := T.b i * T.c i ^ a * (T.A i j * T.c j ^ b)
+  have hsum (a b : ℕ) (hb : b < m) :
+      ∑ i, ∑ j, F a b i j = (∑ i, T.b i * T.c i ^ (a + b + 1)) / (b + 1) := by
+    simp_rw [F, ← mul_sum, simplifyingC_iff.mp hC b hb, sum_div]
+    refine sum_congr rfl fun i _ ↦ ?_
+    ring
+  have hentry (i j : Fin s) :
+      T.algStabMatrix i j * T.c j ^ l * T.c i ^ k =
+        F k l i j + F l k j i - T.b i * T.c i ^ k * (T.b j * T.c j ^ l) := by
+    rw [algStabMatrix_apply]
+    unfold F
+    ring
+  simp only [sum_mul, hentry, sum_sub_distrib, sum_add_distrib]
+  rw [sum_comm (f := fun i j ↦ F l k j i), hsum k l hl, hsum l k hk, Nat.add_comm l k]
+  simp_rw [mul_sum]
+
+/-- **`B(2s)` and `C(s)` give `M = 0`.** A tableau satisfying the simplifying assumptions `B(2s)`
+and `C(s)` has the algebraic-stability matrix `M = BA + AᵀB - bbᵀ = 0`. -/
+theorem algStabMatrix_eq_zero_of_simplifyingB_of_simplifyingC (hB : T.SimplifyingB (2 * s))
+    (hC : T.SimplifyingC s) : T.algStabMatrix = 0 := by
+  have hc := (hB.mono (Nat.sub_le _ 1)).injective_c
+  apply T.algStabMatrix.eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero hc hc
+  intro k l
+  have hb := simplifyingB_iff.mp hB
+  rw [hC.sum_algStabMatrix_mul_pow_mul_pow k.isLt l.isLt,
+    hb _ (by omega), hb _ (by omega), hb _ (by omega)]
+  push_cast
+  field_simp
+  ring
+
+end
 
 /-- A tableau is algebraically stable when its weights are nonnegative and
 `algStabMatrix` is positive semidefinite (Burrage and Butcher, 1979; see Dekker, 1982,

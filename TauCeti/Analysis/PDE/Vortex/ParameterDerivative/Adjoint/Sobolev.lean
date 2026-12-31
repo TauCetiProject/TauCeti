@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
-import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
+import TauCeti.MeasureTheory.Function.L2Space.ExpWeight.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
 # Weighted Sobolev estimates for the adjoints of the vortex right inverses

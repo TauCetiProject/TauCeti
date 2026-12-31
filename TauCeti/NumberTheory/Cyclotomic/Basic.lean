@@ -62,26 +62,18 @@ divides every polynomial over `R` vanishing at `ζ`. -/
 noncomputable def IsPrimitiveRoot.adjoinRootCyclotomicEquiv (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) : AdjoinRoot (cyclotomic n R) ≃ₐ[R] L :=
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
-  AlgEquiv.ofBijective ((AdjoinRoot.algHomEquiv L (cyclotomic n R)).symm
-      ⟨ζ, hζ.aeval_cyclotomic⟩) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-      rw [AdjoinRoot.algHomEquiv_symm_apply_mk] at hx
-      exact AdjoinRoot.mk_eq_zero.2 <| (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F)
-        (by rwa [map_cyclotomic]) hζ.aeval_cyclotomic hx
-    · have hy : y ∈ Algebra.adjoin R {ζ} := by
-        rw [IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ]
-        exact Algebra.mem_top
-      rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
-      obtain ⟨p, rfl⟩ := hy
-      exact ⟨AdjoinRoot.mk _ p, AdjoinRoot.algHomEquiv_symm_apply_mk _ p⟩
+  (AdjoinRoot.algEquivAdjoinSingleton hζ.aeval_cyclotomic fun _ ↦
+    (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F) (by rwa [map_cyclotomic])
+      hζ.aeval_cyclotomic).trans <|
+    (Subalgebra.equivOfEq _ _ (IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ)).trans
+      Subalgebra.topEquiv
 
 /-- The isomorphism `R[X] ⧸ (Φ_n) ≃ₐ[R] L` sends the adjoined root to `ζ`. -/
 @[simp]
 theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) :
-    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ :=
-  (AlgEquiv.ofBijective_apply _ _ _).trans (AdjoinRoot.algHomEquiv_symm_apply_root _)
+    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ := by
+  simp [adjoinRootCyclotomicEquiv]
 
 /-- The inverse isomorphism `L ≃ₐ[R] R[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
 @[simp]

@@ -39,9 +39,13 @@ semidirect product `G(A) ⋊ Θ`.
 ## Main declarations
 
 * `TauCeti.exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints`: points of the
-  nilpotent cone have locally nilpotent left-invariant vector fields.
+  nilpotent cone have locally nilpotent left-invariant vector fields. The version for points with
+  values in the base field is
+  `TauCeti.exists_iterate_leftInvariantDerivation_tangentScalarExtensionEquiv_eq_zero`.
 * `TauCeti.nilpotentConeExp`: the exponential on the nilpotent cone.
 * `TauCeti.nilpotentConeExp_add_smul`: the additive law on a line of the cone.
+* `TauCeti.exists_polynomial_nilpotentConeExp_smul_apply_eq_eval`: the coordinates of `exp (a z)`
+  are polynomials in the scalar `a`.
 * `TauCeti.nilpotentConeExp_nsmul`: `exp (n • z) = (exp z) ^ n`.
 * `TauCeti.nilpotentConeExp_neg` and `TauCeti.nilpotentConeExp_neg_smul`: `exp (-z) = (exp z)⁻¹`.
 * `TauCeti.nilpotentConeExp_inj`: the exponential is injective.
@@ -216,6 +220,22 @@ theorem exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoint
     tangentActionMatrix_pow_card_eq_zero b hz, Matrix.zero_apply, zero_smul, Finset.sum_const_zero,
     smul_zero]
 
+/-- Points of the nilpotent cone with values in the base field have locally nilpotent left-invariant
+vector fields on the group itself. This is
+`TauCeti.exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints` for `A = k`,
+without the extension of scalars. -/
+theorem exists_iterate_leftInvariantDerivation_tangentScalarExtensionEquiv_eq_zero
+    {z : k ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H k) (x : H) :
+    ∃ n, (Bialgebra.leftInvariantDerivation
+      (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := k) z))^[n] x = 0 := by
+  have h := Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue (S := k)
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := k) z)
+  rw [Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply] at h
+  refine (Derivation.exists_iterate_baseChange_eq_zero_iff (S := k) _
+    (Module.Flat.tensorProduct_mk_injective k H k)).mp ?_ x
+  rw [← h]
+  exact exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints hz
+
 section Exponential
 
 variable [CharZero k]
@@ -261,6 +281,18 @@ theorem nilpotentConeExp_zero :
     nilpotentConeExp 0 (zero_mem_nilpotentConePoints k H A) = 1 := by
   let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
   simp only [nilpotentConeExp_eq_expValuePoint, map_zero, Bialgebra.expValuePoint_zero]
+
+/-- **The exponential on a line of the cone is polynomial**: for each function `h` on the group, the
+value of `exp (a • z)` at `h` is a polynomial in `a`. -/
+theorem exists_polynomial_nilpotentConeExp_smul_apply_eq_eval {z : A ⊗[k] 𝔤}
+    (hz : z ∈ nilpotentConePoints k H A) (h : H) :
+    ∃ p : Polynomial A, ∀ a : A,
+      (nilpotentConeExp (a • z) (smul_mem_nilpotentConePoints a hz)).ofConv h = p.eval a := by
+  let := ratAlgebraTensorProduct (k := k) (H := H) (A := A)
+  have hd := exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints hz
+  refine ⟨Bialgebra.expPointPolynomial _ hd (1 ⊗ₜ[k] h), fun a ↦ ?_⟩
+  simp only [nilpotentConeExp_eq_expValuePoint, map_smul]
+  exact Bialgebra.expValuePoint_smul_apply hd a h
 
 /-- **The exponential of a natural multiple** is a power: `exp (n • z) = (exp z) ^ n`. -/
 @[simp]

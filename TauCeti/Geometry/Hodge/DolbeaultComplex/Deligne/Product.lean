@@ -510,11 +510,7 @@ omit [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] in
 identity `e` of type `(0, 0)`. -/
 theorem deligneDiff_eq_zero_of_mul_eq (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :
     X.deligneDiff 0 0 e = 0 := by
-  have hd := X.mul_eq_left_of_mul_eq he hl (DolbeaultComplex.d_mem_totalPiece
-    (X := X.toDolbeaultComplex) (DolbeaultComplex.mem_totalPiece_of_mem he))
-  have h := X.d_mul he e
-  rw [hl, hd, zero_add, Int.negOnePow_zero, one_smul, hl, left_eq_add] at h
-  rw [DolbeaultComplex.deligneDiff_of_le (by norm_num), h]
+  rw [DolbeaultComplex.deligneDiff_of_le (by norm_num), X.d_eq_zero_of_mul_eq he hl]
 
 variable [SetLike.GradedMul 𝒜]
 

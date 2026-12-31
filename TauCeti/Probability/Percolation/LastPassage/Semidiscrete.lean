@@ -36,6 +36,8 @@ inequality says that concatenating two paths gives a path.
 
 * `TauCeti.LastPassage.semidiscreteValue_add_semidiscreteValue_le`: the composition inequality.
 * `TauCeti.LastPassage.isGreatest_semidiscreteValue_pred`: the recursion in the last line.
+* `TauCeti.LastPassage.isGreatest_semidiscreteValue_add_semidiscreteValue`: sharp composition
+  at a prescribed time.
 * `TauCeti.LastPassage.isNegativeDirectedMetric_semidiscreteMetric`,
   `TauCeti.LastPassage.isNegativeDirectedMetric_semidiscreteMetric_subtype`: the semidiscrete
   metric is a directed metric of negative sign, for lines on `ℝ` and for lines on an interval.
@@ -173,6 +175,43 @@ theorem isGreatest_semidiscreteValue_pred
     pred_iterate_card_Ioc hlk] at h
   rw [semidiscreteValue_eq_value hcard]
   simpa only [semidiscreteValue_def] using h
+
+/-- The last passage value is the maximum sum of the two passage values obtained by splitting
+at time `y` on any intermediate line. The split may also be at either endpoint. -/
+theorem isGreatest_semidiscreteValue_add_semidiscreteValue
+    (hf : ∀ i ∈ Finset.Icc l k, ContinuousOn (f i) (Icc x z))
+    (hxy : x ≤ y) (hyz : y ≤ z) (hlk : l ≤ k) :
+    IsGreatest ((fun j ↦ semidiscreteValue f (x, k) (y, j) +
+      semidiscreteValue f (y, j) (z, l)) '' Icc l k) (semidiscreteValue f (x, k) (z, l)) := by
+  refine ⟨?_, forall_mem_image.2 fun j hj ↦
+    semidiscreteValue_add_semidiscreteValue_le hf hxy hyz hj.1 hj.2⟩
+  -- Split on the final line if the last jump precedes y, otherwise split the prefix.
+  induction hlk using Pred.rec generalizing z with
+  | rfl =>
+    exact ⟨k, left_mem_Icc.2 le_rfl, by simp [hxy, hyz, hxy.trans hyz]⟩
+  | pred l hl ih =>
+    obtain ⟨w, hw, he⟩ := (isGreatest_semidiscreteValue_pred hf (hxy.trans hyz) hl).1
+    have hpl := pred_le l
+    have hpk := hpl.trans hl
+    rcases le_total w y with hwy | hyw
+    · refine ⟨pred l, left_mem_Icc.2 hpk, le_antisymm
+        (semidiscreteValue_add_semidiscreteValue_le hf hxy hyz le_rfl hpk) ?_⟩
+      have h := (isGreatest_semidiscreteValue_pred
+        (fun i hi ↦ (hf i hi).mono (Icc_subset_Icc le_rfl hyz)) hxy hl).2
+          (mem_image_of_mem _ (show w ∈ Icc x y from ⟨hw.1, hwy⟩))
+      simp only [← he, semidiscreteValue_same_line f _ hyz]
+      linarith
+    · obtain ⟨j, hj, hjw⟩ := ih
+        (fun i hi ↦ (hf i (Finset.Icc_subset_Icc hpl le_rfl hi)).mono
+          (Icc_subset_Icc le_rfl hw.2)) hyw
+      refine ⟨j, ⟨hpl.trans hj.1, hj.2⟩, le_antisymm
+        (semidiscreteValue_add_semidiscreteValue_le hf hxy hyz (hpl.trans hj.1) hj.2) ?_⟩
+      have h := (isGreatest_semidiscreteValue_pred
+        (fun i hi ↦ (hf i (Finset.Icc_subset_Icc le_rfl hj.2 hi)).mono
+          (Icc_subset_Icc hxy le_rfl)) hyz hj.1).2
+            (mem_image_of_mem _ (show w ∈ Icc y z from ⟨hyw, hw.2⟩))
+      simp only [← he, ← hjw, add_assoc]
+      exact add_le_add_right h _
 
 /-- For `x ≤ y` and `l ≤ k`, the last passage value is Lipschitz in the lines: if each line `i`
 between `l` and `k` changes by at most `c i` on `[x, y]`, then the value changes by at most twice

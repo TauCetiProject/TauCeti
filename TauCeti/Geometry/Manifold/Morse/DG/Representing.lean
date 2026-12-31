@@ -58,9 +58,13 @@ So any two twisting chain systems representing the fundamental classes are homot
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_subsingleton_units`) and give
 isomorphic DG Morse complexes
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso`). Such chain systems
-exist (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`). So the DG Morse complex of a
-representing chain system does not depend on the chain system, up to isomorphism. This
-is the uniqueness half of Barraud and Cornea's representing chain systems.
+exist (`IsMorseSmale.exists_representsFundamentalClasses_and_extendsToLatourCells`). So the DG
+Morse complex of a representing chain system does not depend on the chain system, up to isomorphism.
+This is the uniqueness half of Barraud and Cornea's representing chain systems. Over a general ring,
+such as `ℤ`, fundamental classes are not unique, and the same conclusion holds for the chain systems
+that extend to fundamental chains of the compactified unstable manifolds
+(`IsMorseSmale.nonempty_dgMorseComplex_iso_of_cellChainSystem`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Cell.Uniqueness`).
 
 Representing chain systems of the fundamental classes are also natural under diffeomorphisms. Let
 `σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X` adapted to `f' ∘ σ` with a
@@ -153,7 +157,7 @@ theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
   · -- In index difference at most one no trajectory breaks.
     have : IsEmpty (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (hX.morseBrokenTrajectorySpaceBoundary c x y)).snd :=
-      Set.isEmpty_coe_sort.2 (h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁)
+      Set.isEmpty_coe_sort.2 (h.morseBrokenTrajectorySpaceBoundary_eq_empty hf h₁)
     exact isZero_normalizedCubicalChainComplex_homology_of_isEmpty (R := k) _ _
   · -- Otherwise the boundary is a manifold of dimension `ind x - ind y - 2`, one less than the
     -- degree `ind x - ind y - 1`.
@@ -282,8 +286,8 @@ theorem nonempty_homotopy_of_subsingleton_units [Fintype (criticalPoints 𝓘(�
       (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ :=
     (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦ by
       have hyx' := Nat.cast_lt.1 hyx
-      rw [(h.existsUnique_isFundamentalClassRel hf hc hdense k hyx').unique (hμ x y hyx')
-        (hμ' x y hyx')]
+      rw [(h.existsUnique_isFundamentalClassRel hf hc hdense k (x := x) (y := y)).unique
+        (hμ x y hyx') (hμ' x y hyx')]
       exact (TwistingChainSystem.isRepresenting_iff _ _).1 hS' x y hyx
   exact h.nonempty_homotopy_of_isRepresenting hf hc hdense hS hS'
 

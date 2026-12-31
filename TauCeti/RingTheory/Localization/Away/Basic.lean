@@ -73,6 +73,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   `f` carries `R` into `R'` and `T` into `T'`.
 * `IsLocalization.Away.of_dvd_pow_of_dvd_pow`: inverting `x` also localizes away from `g` when
   each of `g` and `x` divides a power of the other.
+* `IsLocalization.Away.algebraMap_surjective_of_sq_dvd`: if `s ^ 2 ∣ s`, a localization of `A` away
+  from `s` is a quotient of `A`.
 * `IsLocalization.Away.map_symm_algebraMap`: a bijective map of arbitrary away-localizations
   has inverse `b ↦ a/t` whenever `f a = f t * b`.
 * `IsLocalization.Away.injective_iff_isRegular`: the localization map away from `x` is injective
@@ -90,6 +92,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   `r`, then all multiples of `r` in a localization away from `x` come from the original ring.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
+* `IsLocalization.isLocalizationAway_algebraMap_natCast`: for an `A`-algebra `B` and `n : ℕ`, a
+  localization of `B` away from `n` is one away from the image of `n : A`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
   inverting `r` exactly when its annihilator is killed by powers of `r`.
 * `IsLocalization.Away.liftNoncomm_eq`, `IsLocalization.Away.liftNoncomm_comp`,
@@ -99,10 +103,15 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 * `IsLocalization.Away.liftNoncomm_unique`: it is the only ring homomorphism doing so.
 * `IsLocalization.Away.algHomEquiv`: algebra maps out of a localization of `R` away from `x` are the
   algebra maps out of `R` that send `x` to a unit.
+* `IsLocalization.Away.exists_isLocalizationAway_apply_eq_one`: for an algebra map `ε : S →ₐ[k] k`
+  and a homomorphism `φ` from `R` to a monoid with zero with `φ x` nilpotent, the localization `S`
+  of `R` away from `x` is also the localization away from some `g` with `ε g = 1` and `φ g = 0`.
 * `RingHom.map_comp_algebraMap_eq_algebraMap_comp_awayMap`: localization maps commute with away maps
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
   `Localization.awayMap` is compatible with the maps from `A`.
+* `Localization.awayNatCastMap_injective`: the map `R[1/n] → S[1/n]` induced by an injective
+  homomorphism `R → S` is injective.
 * `Localization.bijective_pi_awayNatCastMap`, `Localization.bijective_compLeft_awayNatCastMap`: if
   `R` is a finite product of rings `S k`, then `R[1/n]` is the product of the `S k[1/n]`, and
   vectors over `R[1/n]` are families of vectors over the `S k[1/n]`.
@@ -566,6 +575,18 @@ theorem of_dvd_pow_of_dvd_pow {R A : Type*} [CommSemiring R] [CommSemiring A] [A
   exact (IsLocalization.isLocalization_iff_of_isLocalization M (Submonoid.powers g) B).mp
     inferInstance
 
+/-- If `s ^ 2` divides `s`, the map from `A` to its localization away from `s` is surjective. -/
+theorem algebraMap_surjective_of_sq_dvd {A S : Type*} [CommSemiring A]
+    [CommSemiring S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
+    Function.Surjective (algebraMap A S) := by
+  obtain ⟨t, ht⟩ := h
+  -- The localization is also the one away from `s * t`, which is idempotent.
+  have he : s = s * t * s := ht.trans (by ring)
+  have : IsLocalization.Away (s * t) S :=
+    .of_dvd_pow_of_dvd_pow (x := s) (m := 1) (n := 1) ⟨s, by rwa [pow_one]⟩ ⟨t, pow_one _⟩
+  refine algebraMap_surjective_of_isIdempotentElem (s * t) ?_
+  rw [IsIdempotentElem, ← mul_assoc, ← he]
+
 /-- If the induced map on arbitrary away-localizations is bijective, its inverse sends
 `b` to `a/t` whenever `f a = f t * b`. This computes the inverse of the actual localized map,
 without choosing concrete localization carriers or a section of `f`. -/
@@ -659,6 +680,12 @@ theorem map_eq_map (z : S) :
     simp only [RingHom.comp_apply, map_eq, IsLocalization.map_eq])) z
 
 end Map
+
+/-- A localization of `B` away from `n : ℕ` is one away from the image in `B` of `n : A`. -/
+instance _root_.IsLocalization.isLocalizationAway_algebraMap_natCast {A B S : Type*}
+    [CommSemiring A] [CommSemiring B] [Algebra A B] [CommSemiring S] [Algebra B S] (n : ℕ)
+    [IsLocalization.Away (n : B) S] : IsLocalization.Away (algebraMap A B n) S := by
+  rwa [map_natCast]
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
 
@@ -777,6 +804,23 @@ theorem algHomEquiv_symm_apply_algebraMap (φ : {φ : R →ₐ[k] K // IsUnit (�
     (algHomEquiv (S := S) x).symm φ (algebraMap R S a) = φ.val a := by
   rw [← coe_algHomEquiv_apply (x := x), Equiv.apply_symm_apply]
 
+variable (x) in
+/-- Let `S` be the localization of a `k`-algebra `R` away from `x`, let `ε : S →ₐ[k] k` be a map of
+`k`-algebras and `φ : R →*₀ L` a homomorphism to a monoid with zero, such as a ring homomorphism to
+a semiring, with `φ x` nilpotent. Then `S` is also the localization of `R` away from some `g` with
+`ε g = 1` and `φ g = 0`. -/
+theorem exists_isLocalizationAway_apply_eq_one {L : Type*} [MonoidWithZero L] (ε : S →ₐ[k] k)
+    (φ : R →*₀ L) (hx : IsNilpotent (φ x)) :
+    ∃ g : R, IsLocalization.Away g S ∧ ε (algebraMap R S g) = 1 ∧ φ g = 0 := by
+  obtain ⟨n, hn⟩ := hx
+  have hu := algebraMap_isUnit (S := S) x
+  obtain ⟨c, hc⟩ := ((hu.map ε).pow (n + 1)).exists_left_inv
+  have hcu : IsUnit c := .of_mul_eq_one _ hc
+  refine ⟨algebraMap k R c * x ^ n * x, .mul_of_isUnit' _ _ ?_, ?_, by simp [hn]⟩
+  · rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply]
+    exact (hcu.map _).mul (hu.pow n)
+  · simpa [mul_assoc, ← pow_succ, ← IsScalarTower.algebraMap_apply] using hc
+
 end AlgHom
 
 end IsLocalization.Away
@@ -823,6 +867,12 @@ noncomputable def awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
     Localization.Away (n : R) →+* Localization.Away (n : S) :=
   IsLocalization.map (M := Submonoid.powers (n : R)) (T := Submonoid.powers (n : S))
     (Localization.Away (n : S)) f (Submonoid.powers_le.mpr (by simp))
+
+/-- `awayNatCastMap n f` is the map between the localizations at the powers of `n` induced by
+`f`. -/
+theorem awayNatCastMap_def {R S : Type*} [CommSemiring R] [CommSemiring S] (n : ℕ) (f : R →+* S)
+    (h : Submonoid.powers (n : R) ≤ (Submonoid.powers (n : S)).comap f) :
+    awayNatCastMap n f = IsLocalization.map (Localization.Away (n : S)) f h := (rfl)
 
 @[simp]
 theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
@@ -890,6 +940,16 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
     awayNatCastMap n (g.comp f) = (awayNatCastMap n g).comp (awayNatCastMap n f) := by
   apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
   ext x; simp
+
+/-- The map `R[1/n] → S[1/n]` induced by an injective homomorphism `f : R → S` is injective. -/
+theorem awayNatCastMap_injective {R S : Type*} [CommSemiring R] [CommSemiring S] (n : ℕ)
+    {f : R →+* S} (hf : Function.Injective f) : Function.Injective (awayNatCastMap n f) := by
+  have : IsLocalization ((Submonoid.powers (n : R)).map f) (Localization.Away (n : S)) := by
+    rw [Submonoid.map_powers, map_natCast]
+    infer_instance
+  convert IsLocalization.map_injective_of_injective (Submonoid.powers (n : R))
+    (Localization.Away (n : R)) (Localization.Away (n : S)) hf
+  exact IsLocalization.ringHom_ext (Submonoid.powers (n : R)) (by ext; simp)
 
 /-- `awayNatCastMap n f`, as a map semilinear over `f`. -/
 noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
@@ -976,6 +1036,14 @@ theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp_eq
   have he := congrArg (awayNatCastMap n) e
   rw [awayNatCastMap_comp, awayNatCastMap_comp] at he
   exact DFunLike.congr_fun he x
+
+open Localization in
+/-- Localizing three rings away from the same natural number preserves a commuting triangle. -/
+theorem TauCeti.Localization.awayNatCastMap_apply_eq_of_comp
+    {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+    (n : ℕ) {f : R →+* S} {g : S →+* T} {h : R →+* T} (e : g.comp f = h) (x : Away (n : R)) :
+    awayNatCastMap n g (awayNatCastMap n f x) = awayNatCastMap n h x := by
+  rw [← e, awayNatCastMap_comp, RingHom.comp_apply]
 
 namespace IsLocalization.Away
 

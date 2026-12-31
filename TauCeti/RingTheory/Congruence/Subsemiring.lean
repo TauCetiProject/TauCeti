@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Prod
+public import Mathlib.Algebra.Algebra.Prod
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Ring.Subsemiring.Defs
 public import Mathlib.RingTheory.Congruence.Basic
 
@@ -15,7 +16,10 @@ public import Mathlib.RingTheory.Congruence.Basic
 A congruence `c` on a semiring `R` is a subsemiring `c.subsemiring` of `R × R`: the set of pairs
 `(x, y)` with `c x y`. This is the ring analogue of Mathlib's `Con.submonoid`. For the kernel
 congruence `RingCon.ker f` of a semiring map `f`, it carries the kernel pair of `f`, the pullback
-of `f` along itself.
+of `f` along itself. For a congruence `c` on an `R`-algebra `A`, `c.subsemiring` contains the
+image of `R` in the diagonal, so it is an `R`-subalgebra `c.subalgebra R` of `A × A`. For `A = R`,
+its underlying `R`-submodule of `R × R` is what `Submodule.localized'` localizes in
+`RingCon.toSubmodule_subalgebra_localization`.
 -/
 
 public section
@@ -45,5 +49,29 @@ theorem subsemiring_injective : Function.Injective (RingCon.subsemiring (R := R)
 /-- Comparing congruences is comparing their subsemirings of related pairs. -/
 theorem subsemiring_le_subsemiring {c d : RingCon R} : c.subsemiring ≤ d.subsemiring ↔ c ≤ d :=
   ⟨fun h x y hc ↦ mem_subsemiring.mp (h (x := (x, y)) hc), fun h _ hx ↦ h hx⟩
+
+end RingCon
+
+namespace RingCon
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- For an `R`-algebra `A`, the subsemiring of `A × A` of pairs related by a congruence `c` is an
+`R`-subalgebra, since it contains the diagonal. -/
+protected def subalgebra (c : RingCon A) : Subalgebra R (A × A) where
+  toSubsemiring := c.subsemiring
+  algebraMap_mem' _ := c.refl _
+
+variable {R}
+
+/-- A pair belongs to `c.subalgebra R` exactly when its components are related by `c`. -/
+@[simp]
+theorem mem_subalgebra {c : RingCon A} {x : A × A} : x ∈ c.subalgebra R ↔ c x.1 x.2 :=
+  Iff.rfl
+
+/-- The subsemiring underlying `c.subalgebra R` is `c.subsemiring`. -/
+@[simp]
+theorem toSubsemiring_subalgebra (c : RingCon A) : (c.subalgebra R).toSubsemiring = c.subsemiring :=
+  (rfl)
 
 end RingCon

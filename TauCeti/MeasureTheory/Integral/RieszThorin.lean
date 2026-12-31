@@ -50,6 +50,11 @@ The bound passes from simple functions to bounded operators between Bochner spac
 common elements: see `ContinuousLinearMap.rieszThorin` in
 `TauCeti.MeasureTheory.Integral.RieszThorin.Bochner`.
 
+An operator given only on `L^{p₀} ∩ L^{p₁}` satisfies the same bound there and, if `p ≥ 1` and the
+target space `Y` is complete, extends to a bounded operator on `Lᵖ`: see
+`LinearMap.eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm` and `LinearMap.rieszThorinExtension` in
+`TauCeti.MeasureTheory.Integral.RieszThorin.Intersection`.
+
 ## Operators on `L²`
 
 A bounded operator `T` on `L²` with `‖T‖ ≤ M₁` that also satisfies `‖T f‖_∞ ≤ M₀ ‖f‖₁` for
@@ -440,11 +445,10 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite
     (h₁ : ∀ f, eLpNorm (T f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) (f : SimpleFunc α ℂ) :
     eLpNorm (T f) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
   have hθ' := Set.Ioo_subset_Icc_self hθ
-  have hq1 := one_le_of_inv_eq hq₀ hq₁ hθ' hq
   have hq' := inv_conjExponent_eq_of_inv_eq hq₀ hq₁ hθ' hq
   have := ENNReal.HolderConjugate.conjExponent hq₀
   have := ENNReal.HolderConjugate.conjExponent hq₁
-  have := ENNReal.HolderConjugate.conjExponent hq1
+  have := ENNReal.HolderConjugate.conjExponent (one_le_of_inv_eq hq₀ hq₁ hθ' hq)
   have hq₀0 : q₀ ≠ 0 := (zero_lt_one.trans_le hq₀).ne'
   have hq₁0 : q₁ ≠ 0 := (zero_lt_one.trans_le hq₁).ne'
   -- A source exponent `0`, or a vanishing constant `M₀ ^ (1 - θ) M₁ ^ θ`, makes an endpoint
@@ -476,16 +480,11 @@ private theorem eLpNorm_le_of_ne_top_or_sigmaFinite
       exact ⟨SimpleFunc.memLp_of_finite_measure_preimage p₀ hfib,
         SimpleFunc.memLp_of_finite_measure_preimage p₁ hfib⟩
   -- `T f` lies in both target spaces, hence in the intermediate one.
-  have hT₀ : MemLp (T f) q₀ ν :=
-    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq₀).ne').2
-      ((h₀ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₀.eLpNorm_lt_top))
-  have hT₁ : MemLp (T f) q₁ ν :=
-    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq₁).ne').2
-      ((h₁ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₁.eLpNorm_lt_top))
-  have hTq : MemLp (T f) q ν := by
-    rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq hθ' hq) with ⟨h₁', h₂'⟩ | ⟨h₁', h₂'⟩
-    · exact hT₀.of_le_of_le hT₁ hq₀0 h₁' h₂'
-    · exact hT₁.of_le_of_le hT₀ hq₁0 h₁' h₂'
+  have hT₀ : MemLp (T f) q₀ ν := (memLp_iff_eLpNorm_of_ne_zero hq₀0).2
+    ((h₀ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₀.eLpNorm_lt_top))
+  have hT₁ : MemLp (T f) q₁ ν := (memLp_iff_eLpNorm_of_ne_zero hq₁0).2
+    ((h₁ f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf₁.eLpNorm_lt_top))
+  have hTq : MemLp (T f) q ν := hT₀.of_inv_eq hT₁ hθ' hq
   -- Duality reduces the bound to the bilinear estimate.
   have key : ∀ g : SimpleFunc β ℂ, MemLp g q.conjExponent ν →
       ‖∫ y, T f y * g y ∂ν‖ₑ ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ *

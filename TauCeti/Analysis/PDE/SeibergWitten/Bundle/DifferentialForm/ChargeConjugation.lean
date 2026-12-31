@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ChargeConjugation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.TwoVector
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
 import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
@@ -37,6 +38,8 @@ curvature equations of the two structures:
 
 * `TauCeti.SpinCStructure.selfDualTwoFormBundleChargeConjEquiv`: the identification `κ` on fibres.
 * `TauCeti.SpinCStructure.selfDualChargeConjSection`: the identification `κ` of smooth sections.
+* `TauCeti.SpinCStructure.selfDualChargeConjSectionLinearEquiv`: the same map, as an equivalence
+  linear over the smooth real functions.
 
 ## Main results
 
@@ -44,6 +47,7 @@ curvature equations of the two structures:
   self-dual parts for `s` and `s'` are the same form.
 * `TauCeti.SpinCStructure.selfDualPartForm_chargeConj`: `κ` commutes with the self-dual part of
   two-forms.
+* `TauCeti.SpinCStructure.selfDualTwoVector_chargeConj`: `κ` is the identity on two-vectors.
 * `TauCeti.SpinCStructure.selfDualPartForm_chargeConj_neg_eq_quadraticTwoFormSelfDual_iff`: the
   comparison of the curvature equations at a point.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection_chargeConj_conjDetConnection`:
@@ -167,6 +171,24 @@ theorem selfDualPartForm_chargeConj (s : SpinCStructure F E 4) {x : X} [FiniteDi
     AssociatedBundle.continuousLinearMap_mk, AssociatedBundle.continuousLinearMap_mk,
     selfDualTwoFormBundleChargeConjEquiv_mk]
 
+/-- **The identification `κ` of self-dual two-forms is the identity on two-vectors**: `α` in `Λ⁺_s`
+and `κ α` in `Λ⁺_{s'}` are the same element of `⋀² E x`. -/
+@[simp]
+theorem selfDualTwoVector_chargeConj (s : SpinCStructure F E 4) {x : X}
+    [∀ x, FiniteDimensional ℝ (E x)] (α : s.selfDualTwoFormBundle o hQ b x) :
+    s.chargeConj.selfDualTwoVector o hQ b x (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x α) =
+      s.selfDualTwoVector o hQ b x α := by
+  obtain ⟨p, α, rfl⟩ := AssociatedBundle.exists_mk α
+  -- The two-vector of a vector `v` of the two-form bundle is that of its alternating form.
+  have key (s : SpinCStructure F E 4) (v : s.twoFormBundle hQ b x) :
+      (s.twoFormEquiv hQ b x).symm v =
+        (alternatingFormEquiv (E x) 2).symm (s.twoFormBundleEquivAlternatingForm hQ b x v) := by
+    rw [LinearEquiv.symm_apply_eq, ← twoFormBundleEquivAlternatingForm_symm_apply,
+      LinearEquiv.symm_apply_apply]
+  rw [selfDualTwoFormBundleChargeConjEquiv_mk, selfDualTwoVector_apply, selfDualTwoVector_apply,
+    selfDualTwoFormBundleInclusion_mk, selfDualTwoFormBundleInclusion_mk, key, key,
+    twoFormBundleEquivAlternatingForm_chargeConj_mk_chargeConjInl]
+
 /-! ### The curvature equations at a point -/
 
 variable (s : SpinCStructure F E 4) {x : X} [FiniteDimensional ℝ (E x)]
@@ -272,6 +294,41 @@ theorem selfDualChargeConjSection_symm_apply
   obtain ⟨η, rfl⟩ := (s.selfDualChargeConjSection o hQ b).surjective η
   rw [LinearEquiv.symm_apply_apply, selfDualChargeConjSection_apply,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The identification of smooth self-dual two-forms is linear over the smooth functions. -/
+@[simp]
+theorem selfDualChargeConjSection_smul_function (f : C^∞⟮IB, X; ℝ⟯)
+    (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
+    s.selfDualChargeConjSection o hQ b (f • η) = f • s.selfDualChargeConjSection o hQ b η := by
+  ext x : 1
+  simp only [selfDualChargeConjSection_apply, ContMDiffSection.smul_apply, map_smul]
+
+variable (o hQ b) in
+/-- **The identification of smooth self-dual two-forms, linear over the smooth functions**: the
+equivalence `TauCeti.SpinCStructure.selfDualChargeConjSection` as an isomorphism of modules over
+the smooth real functions. -/
+def selfDualChargeConjSectionLinearEquiv :
+    Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[C^∞⟮IB, X; ℝ⟯]
+      Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯ :=
+  (s.selfDualChargeConjSection o hQ b).toAddEquiv.toLinearEquiv
+    s.selfDualChargeConjSection_smul_function
+
+/-- The equivalence linear over the smooth functions is the identification of smooth self-dual
+two-forms. -/
+@[simp]
+theorem selfDualChargeConjSectionLinearEquiv_apply
+    (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
+    s.selfDualChargeConjSectionLinearEquiv o hQ b η = s.selfDualChargeConjSection o hQ b η :=
+  (rfl)
+
+/-- The inverse of the equivalence linear over the smooth functions is the inverse identification
+of smooth self-dual two-forms. -/
+@[simp]
+theorem selfDualChargeConjSectionLinearEquiv_symm_apply
+    (η : Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯) :
+    (s.selfDualChargeConjSectionLinearEquiv o hQ b).symm η =
+      (s.selfDualChargeConjSection o hQ b).symm η :=
+  (rfl)
 
 end Smooth
 

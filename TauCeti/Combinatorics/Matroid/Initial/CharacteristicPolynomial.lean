@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Sum
 public import TauCeti.Combinatorics.Matroid.Initial.Decomposition
+import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
 /-!
 # Characteristic polynomials of flag initial matroids
@@ -41,6 +42,9 @@ is each product over the layers, through the factor of the layer containing the 
   `(X - 1)^{|𝓕|}` as products of reduced characteristic polynomials of the layers.
 * `Matroid.X_sub_one_pow_dvd_characteristicPolynomial_flagInitial`,
   `Matroid.X_sub_one_pow_dvd_reducedCharacteristicPolynomial_flagInitial`: the divisibility.
+* `Matroid.characteristicPolynomial_flagInitial_eq_mul`,
+  `Matroid.characteristicPolynomial_flagInitial_insert_ground_divByMonic`: the recursion that
+  splits off the contraction by the greatest member of the chain.
 
 ## References
 
@@ -143,5 +147,75 @@ theorem X_sub_one_pow_dvd_characteristicPolynomial_flagInitial
   rw [← (M.flagInitial 𝓕).X_sub_one_mul_reducedCharacteristicPolynomial (by simpa using hE₀)]
   exact dvd_mul_of_dvd_right (X_sub_one_pow_dvd_reducedCharacteristicPolynomial_flagInitial
     h𝓕 hE htop hne) _
+
+/-- **Factorization at the greatest member.** For a chain `𝓕` of sets with greatest member
+`F ⊆ E`, the characteristic polynomial of the flag initial matroid of `M` is that of the contraction
+`M / F` times that of the flag initial matroid of the restriction `M|F`. -/
+theorem characteristicPolynomial_flagInitial_eq_mul {F : Set α} [(M ↾ F).Finite]
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hF : IsGreatest (𝓕 : Set (Set α)) F)
+    (hFE : F ⊆ M.E) :
+    (M.flagInitial 𝓕).characteristicPolynomial =
+      (M ／ F).characteristicPolynomial * ((M ↾ F).flagInitial 𝓕).characteristicPolynomial := by
+  classical
+  obtain rfl | hne := eq_or_ne F M.E
+  · have h (N : Matroid α) [N.Finite] (hN : N = emptyOn α) : N.characteristicPolynomial = 1 := by
+      subst hN
+      exact characteristicPolynomial_emptyOn
+    rw [h (M ／ M.E) (ground_eq_empty_iff.1 (by simp)), one_mul]
+    simp
+  have hE : ∀ G ∈ 𝓕, G ⊆ M.E := fun G hG ↦ (hF.2 hG).trans hFE
+  have hEF : M.E ∉ 𝓕 := fun h ↦ hne (hFE.antisymm (hF.2 h))
+  have h𝓖 : IsChain (· ⊆ ·) ((insert M.E 𝓕 : Finset (Set α)) : Set (Set α)) := by
+    rw [coe_insert]
+    exact h𝓕.insert fun G hG _ ↦ Or.inr (hE G hG)
+  have h1 := fun G : (insert M.E 𝓕 : Finset (Set α)) ↦ M.flagMinor_finite (𝓕 := insert M.E 𝓕)
+    (F := G) (M.ground_finite.subset (by simpa using (mem_insert.1 G.property).imp (·.le) (hE _)))
+  have h2 := fun G : 𝓕 ↦ (M ↾ F).flagMinor_finite (𝓕 := 𝓕) (F := G)
+    (M.ground_finite.subset (hE _ G.property))
+  have key : (M.flagInitial 𝓕).characteristicPolynomial =
+      (M.flagInitial (insert M.E 𝓕)).characteristicPolynomial := by
+    simp only [flagInitial_insert_ground]
+  rw [key, characteristicPolynomial_flagInitial h𝓖 (by simpa using hE)
+    (mem_insert_self _ _), characteristicPolynomial_flagInitial h𝓕 (fun G hG ↦ hF.2 hG) hF.1,
+    ← attach_eq_univ, prod_attach_insert hEF, attach_eq_univ]
+  congr 1
+  · congr! 1
+    have hU : ⋃₀ (↑(insert M.E 𝓕) ∩ Set.Iio M.E) = F := by
+      refine Set.Subset.antisymm (Set.sUnion_subset fun G hG ↦ ?_)
+        (Set.subset_sUnion_of_mem ⟨by simp [mem_coe.1 hF.1], hFE.lt_of_ne hne⟩)
+      exact hF.2 ((mem_insert.1 hG.1).resolve_left hG.2.ne)
+    rw [flagMinor_def, hU, restrict_ground_eq_self]
+  · refine prod_congr rfl fun G _ ↦ ?_
+    congr! 1
+    have hU : (↑(insert M.E 𝓕) ∩ Set.Iio G.val : Set (Set α)) = ↑𝓕 ∩ Set.Iio G.val := by
+      ext H
+      simp only [Set.mem_inter_iff, mem_coe, mem_insert, Set.mem_Iio]
+      exact ⟨fun h ↦ ⟨h.1.resolve_left fun hH ↦ h.2.not_ge (hH ▸ hE _ G.property), h.2⟩,
+        fun h ↦ ⟨Or.inr h.1, h.2⟩⟩
+    rw [flagMinor_def, flagMinor_def, hU, restrict_restrict_eq _ (hF.2 G.property)]
+
+/-- For a chain `𝓕` of nonempty sets with greatest member `F ⊂ E`, the quotient of the
+characteristic polynomial of `M_{𝓕 ∪ {E}}` by `(X - 1)^{|𝓕 ∪ {E}|}` is the reduced characteristic
+polynomial of `M / F` times the quotient of the characteristic polynomial of `(M|F)_𝓕` by
+`(X - 1)^{|𝓕|}`. -/
+theorem characteristicPolynomial_flagInitial_insert_ground_divByMonic [DecidableEq (Set α)]
+    {F : Set α} [(M ↾ F).Finite] (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
+    (hne : ∅ ∉ 𝓕) (hF : IsGreatest (𝓕 : Set (Set α)) F) (hFE : F ⊂ M.E) :
+    (M.flagInitial (insert M.E 𝓕)).characteristicPolynomial /ₘ (X - 1) ^ #(insert M.E 𝓕) =
+      (M ／ F).reducedCharacteristicPolynomial *
+        (((M ↾ F).flagInitial 𝓕).characteristicPolynomial /ₘ (X - 1) ^ #𝓕) := by
+  have hmonic (n : ℕ) : ((X - 1 : ℤ[X]) ^ n).Monic := by simpa using (monic_X_sub_C (1 : ℤ)).pow n
+  have hEF : M.E ∉ 𝓕 := fun h ↦ hFE.not_subset (hF.2 h)
+  obtain ⟨Q, hQ⟩ := (M ↾ F).X_sub_one_pow_dvd_characteristicPolynomial_flagInitial h𝓕
+    (fun G hG ↦ hF.2 hG) hne
+  have h1 : (M.flagInitial (insert M.E 𝓕)).characteristicPolynomial =
+      (X - 1) ^ (#𝓕 + 1) * ((M ／ F).reducedCharacteristicPolynomial * Q) := by
+    simp only [flagInitial_insert_ground]
+    rw [characteristicPolynomial_flagInitial_eq_mul h𝓕 hF hFE.subset, hQ,
+      ← X_sub_one_mul_reducedCharacteristicPolynomial _
+        (by simpa using Set.nonempty_of_ssubset hFE)]
+    ring
+  rw [card_insert_of_notMem hEF, h1, mul_divByMonic_cancel_left _ (hmonic _), hQ,
+    mul_divByMonic_cancel_left _ (hmonic _)]
 
 end Matroid

@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement
+public import TauCeti.LinearAlgebra.LinearMap.Comp
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
+
+/-!
+# Filtrations of multiplicity modules
+
+For triangularity in Koenig–Külshammer–Ovsienko, *Quasi-hereditary algebras, exact Borel
+subalgebras, A-infinity-categories and boxes*, §5.2 (TM1), all multiplicities have filtrations
+with a common finite bound. A coefficient map lowers the filtration if it sends each step into
+the preceding one. Any string of at least this length has zero composite, in the
+order used by the operations of the additive enlargement. No grading on the coefficients
+or splitting of the filtration is required. For tensor components, evaluation modulo the
+preceding step detects the lowering condition when the morphism modules are projective.
+-/
+
+public section
+
+namespace TauCeti.GradedLinearQuiver.AdditiveEnlargement
+
+universe u w z
+
+variable {R : Type w} [CommRing R] {C : Type u} {X : AdditiveEnlargement.{u, w, z} R C}
+
+/-- An increasing filtration of every multiplicity, starting at zero and exhaustive at
+the common step `N`. Repetitions are allowed. -/
+@[ext]
+structure Filtration (X : AdditiveEnlargement.{u, w, z} R C) (N : ℕ) where
+  /-- The submodule at step `p` and vertex `i`. -/
+  step : ℕ → ∀ i, Submodule R (X.obj i)
+  /-- The filtration is increasing. -/
+  mono : Monotone step
+  /-- The initial submodules vanish. -/
+  step_zero : ∀ i, step 0 i = ⊥
+  /-- The last submodules exhaust the multiplicities. -/
+  step_last : ∀ i, step N i = ⊤
+
+attribute [simp] Filtration.step_zero Filtration.step_last
+
+namespace Filtration
+
+variable {N : ℕ} (F : Filtration X N)
+
+/-- The one-step filtration witnesses triangularity of a zero twist. -/
+def oneStep (X : AdditiveEnlargement.{u, w, z} R C) : Filtration X 1 where
+  step p _ := if p = 0 then ⊥ else ⊤
+  mono := by
+    intro p q hpq i
+    by_cases h : p = 0
+    · simp [h]
+    · simp [show q ≠ 0 by omega]
+  step_zero _ := ite_eq_left rfl
+  step_last _ := ite_eq_right one_ne_zero
+
+/-- The one-step filtration is full at every positive index. -/
+@[simp]
+theorem oneStep_step (X : AdditiveEnlargement.{u, w, z} R C) (p : ℕ) (i : C) :
+    (oneStep X).step p i = if p = 0 then ⊥ else ⊤ := (rfl)
+
+/-- After the common bound every step is the full multiplicity module. -/
+@[simp]
+theorem step_eq_top {p : ℕ} (hp : N ≤ p) (i : C) : F.step p i = ⊤ :=
+  top_unique ((F.step_last i) ▸ F.mono hp i : ⊤ ≤ F.step p i)
+
+/-- The coefficient maps which lower the filtration by at least one step. -/
+noncomputable def lowering (i j : C) : Submodule R (X.obj i →ₗ[R] X.obj j) :=
+  ⨅ p : ℕ, (F.step (p + 1) i).compatibleMaps (F.step p j)
+
+/-- Test a lowering coefficient on the individual steps. -/
+@[simp]
+theorem mem_lowering_iff {i j : C} {f : X.obj i →ₗ[R] X.obj j} :
+    f ∈ F.lowering i j ↔ ∀ p, ∀ x ∈ F.step (p + 1) i, f x ∈ F.step p j := by
+  simp only [lowering, Submodule.mem_iInf, Submodule.mem_compatibleMaps]
+  exact ⟨fun h p _ hx ↦ h p hx, fun h p _ hx ↦ h p _ hx⟩
+
+/-- A composite of `n` lowering maps carries step `p + n` into step `p`. -/
+theorem compFin_apply_mem_step {n : ℕ} (i : Fin (n + 1) → C)
+    (f : ∀ k : Fin n, X.obj (i k.succ) →ₗ[R] X.obj (i k.castSucc))
+    (hf : ∀ k, f k ∈ F.lowering (i k.succ) (i k.castSucc))
+    (p : ℕ) (x : X.obj (i (Fin.last n))) (hx : x ∈ F.step (p + n) (i (Fin.last n))) :
+    LinearMap.compFin (fun k ↦ ↥(X.obj (i k))) f x ∈ F.step p (i 0) := by
+  induction n generalizing p with
+  | zero => rw [LinearMap.compFin_zero]; exact hx
+  | succ n ih =>
+    rw [LinearMap.compFin_succ]
+    refine (F.mem_lowering_iff.mp (hf 0)) p _ ?_
+    rw [show p + (n + 1) = p + 1 + n by omega] at hx
+    exact ih (fun k ↦ i k.succ) (fun k ↦ f k.succ) (fun k ↦ hf k.succ) (p + 1) x hx
+
+/-- A string of lowering coefficients of length at least `N` vanishes. This is the
+nilpotence bound needed for finite sums of insertions at a single object. -/
+theorem compFin_eq_zero {n : ℕ} (hn : N ≤ n) (i : Fin (n + 1) → C)
+    (f : ∀ k : Fin n, X.obj (i k.succ) →ₗ[R] X.obj (i k.castSucc))
+    (hf : ∀ k, f k ∈ F.lowering (i k.succ) (i k.castSucc)) :
+    LinearMap.compFin (fun k ↦ ↥(X.obj (i k))) f = 0 := by
+  ext x
+  simpa using F.compFin_apply_mem_step i f hf 0 x (by simp [hn])
+
+end Filtration
+
+end TauCeti.GradedLinearQuiver.AdditiveEnlargement
+
+open scoped TensorProduct
+
+namespace TauCeti.GradedLinearQuiver
+
+universe u v w z
+
+noncomputable section
+
+variable {R : Type w} [CommRing R] {C : Type u} [GradedLinearQuiver.{u, v, w} R C]
+
+open AdditiveEnlargement
+
+namespace AdditiveEnlargement.Filtration
+
+variable {X : AdditiveEnlargement.{u, w, z} R C} {N : ℕ} (F : Filtration X N)
+
+/-- The submodule of a tensor component generated by lowering coefficients. -/
+def loweringComponent (i j : C) : Submodule R (Component X X (i, j)) :=
+  LinearMap.range (TensorProduct.map (F.lowering i j).subtype
+    (LinearMap.id : Module.End R (homModule (R := R) i j)))
+
+/-- Test containment of the lowering component on its pure tensors. -/
+theorem loweringComponent_le_iff {i j : C} {S : Submodule R (Component X X (i, j))} :
+    F.loweringComponent i j ≤ S ↔
+      ∀ f ∈ F.lowering i j, ∀ a : homModule (R := R) i j, f ⊗ₜ[R] a ∈ S := by
+  rw [loweringComponent, TensorProduct.range_map_eq_span_tmul, Submodule.span_le]
+  constructor
+  · intro h f hf a
+    exact h ⟨⟨f, hf⟩, a, rfl⟩
+  · rintro h _ ⟨f, a, rfl⟩
+    exact h f f.property a
+
+/-- A pure tensor is admissible whenever its coefficient lowers the filtration. -/
+theorem tmul_mem_loweringComponent {i j : C} {f : X.obj i →ₗ[R] X.obj j}
+    (hf : f ∈ F.lowering i j) (a : homModule (R := R) i j) :
+    f ⊗ₜ[R] a ∈ F.loweringComponent i j :=
+  (F.loweringComponent_le_iff (i := i) (j := j) (S := F.loweringComponent i j)).mp le_rfl f hf a
+
+/-- Evaluate a component on a multiplicity vector, then project modulo step `p`. -/
+def evalMod (i j : C) (p : ℕ) (x : X.obj i) :
+    Component X X (i, j) →ₗ[R] (X.obj j ⧸ F.step p j) ⊗[R] homModule (R := R) i j :=
+  ((F.step p j).mkQ ∘ₗ LinearMap.applyₗ x).rTensor _
+
+/-- Evaluation modulo a filtration step on an elementary tensor. -/
+@[simp]
+theorem evalMod_tmul (i j : C) (p : ℕ) (x : X.obj i) (f : X.obj i →ₗ[R] X.obj j)
+    (a : homModule (R := R) i j) :
+    F.evalMod i j p x (f ⊗ₜ[R] a) = (F.step p j).mkQ (f x) ⊗ₜ[R] a := by
+  simp [evalMod]
+
+/-- Contracting after evaluation modulo a filtration step gives the quotient class of
+the evaluated coefficient map. -/
+@[simp]
+theorem tensorComponent_evalMod (i j : C) (p : ℕ) (x : X.obj i)
+    (t : Component X X (i, j)) (φ : homModule (R := R) i j →ₗ[R] R) :
+    LinearMap.tensorComponent φ (F.evalMod i j p x t) =
+      (F.step p j).mkQ (LinearMap.tensorComponent φ t x) := by
+  simp [evalMod]
+
+/-- A lowering component induces zero from each step to the quotient by its predecessor. -/
+theorem evalMod_eq_zero {i j : C} {t : Component X X (i, j)}
+    (ht : t ∈ F.loweringComponent i j) (p : ℕ) (x : X.obj i) (hx : x ∈ F.step (p + 1) i) :
+    F.evalMod i j p x t = 0 := by
+  suffices F.loweringComponent i j ≤ LinearMap.ker (F.evalMod i j p x) from this ht
+  refine F.loweringComponent_le_iff.mpr ?_
+  intro f hf a
+  refine LinearMap.mem_ker.mpr ?_
+  rw [evalMod_tmul, Submodule.mkQ_apply,
+    (Submodule.Quotient.mk_eq_zero _).mpr (F.mem_lowering_iff.mp hf p x hx),
+    TensorProduct.zero_tmul]
+
+/-- With a projective morphism module, vanishing on the successive quotients detects the
+lowering condition. -/
+theorem mem_loweringComponent_iff {i j : C} [Module.Projective R (homModule (R := R) i j)]
+    (t : Component X X (i, j)) :
+    t ∈ F.loweringComponent i j ↔
+      ∀ p, ∀ x ∈ F.step (p + 1) i, F.evalMod i j p x t = 0 := by
+  refine ⟨F.evalMod_eq_zero, fun h ↦ ?_⟩
+  rw [loweringComponent, Submodule.tensor_mem_range_iff_forall_tensorComponent_mem]
+  intro φ
+  refine F.mem_lowering_iff.mpr fun p x hx ↦ ?_
+  have ht := congrArg (LinearMap.tensorComponent φ) (h p x hx)
+  rw [F.tensorComponent_evalMod, map_zero] at ht
+  exact (Submodule.Quotient.mk_eq_zero _).mp ht
+
+end AdditiveEnlargement.Filtration
+
+end
+
+end TauCeti.GradedLinearQuiver

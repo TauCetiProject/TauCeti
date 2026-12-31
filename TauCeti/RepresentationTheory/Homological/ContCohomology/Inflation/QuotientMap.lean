@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Bijective
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
 
 /-!
@@ -124,17 +125,9 @@ include hsmul in
 and `G` acts on `M` through `r`, pulling back along `r` is injective on `H¹(H, M)`: a cocycle on
 `H` whose pullback is the coboundary of `m` is itself the coboundary of `m`. -/
 theorem explicitMap1_injective_of_surjective (hr : Function.Surjective r) :
-    Function.Injective (explicitMap1 H M G M r (AddMonoidHom.id M) continuous_id hsmul) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    rw [explicitMap1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hx
-    obtain ⟨m, hm⟩ := hx
-    rw [H1pi_eq_zero_iff, mem_B1_iff]
-    refine ⟨m, fun h ↦ ?_⟩
-    obtain ⟨g, rfl⟩ := hr h
-    rw [hsmul, hm g, cocyclesMap1_apply, AddMonoidHom.id_apply]
+    Function.Injective (explicitMap1 H M G M r (AddMonoidHom.id M) continuous_id hsmul) :=
+  explicitMap1_injective_of_forall_exists hr continuous_id hsmul Function.injective_id
+    fun n _ ↦ ⟨n, by rw [AddMonoidHom.id_apply, sub_self]; exact zero_mem _⟩
 
 end Inflation
 

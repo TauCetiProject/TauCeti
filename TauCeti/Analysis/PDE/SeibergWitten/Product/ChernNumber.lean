@@ -14,7 +14,7 @@ public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 /-!
 # The curvature integral of the determinant line on `(ℝ / pℤ) × Y`
 
-Let `Y` be a closed connected oriented three-manifold and `X = (ℝ / pℤ) × Y`, oriented by the circle
+Let `Y` be a closed oriented three-manifold and `X = (ℝ / pℤ) × Y`, oriented by the circle
 direction followed by `Y`. Consider a label `e ∈ H²(X; ℤ)` and a canonical class `κ` pulled back
 from `Y`, so that the determinant class is `l = 2e - κ` and the dimension of the label is
 `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩`. Let the determinant line be the line `P ×_χ ℂ` of a character `χ` of
@@ -64,7 +64,7 @@ namespace TauCeti.SeibergWitten
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [CompactSpace Y]
-  [ConnectedSpace Y] [IsManifold I ∞ Y] [ChartedSpace E Y]
+  [IsManifold I ∞ Y] [ChartedSpace E Y]
   {p : ℝ} [Fact (0 < p)] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
   {G : Type} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
@@ -78,7 +78,7 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
     (𝟙_ (ModuleCat.{0} ℤ)) 2}
 
 /-- **The curvature integral of the determinant line on `(ℝ / pℤ) × Y` is `16 π² d(e)`.** Let `Y` be
-a closed connected three-manifold oriented by `o`, orient `X = (ℝ / pℤ) × Y` by the circle direction
+a closed three-manifold oriented by `o`, orient `X = (ℝ / pℤ) × Y` by the circle direction
 followed by `o`, and let `κ ∈ H²(X; ℤ)` be pulled back from `Y`. If the line `P ×_χ ℂ` has first
 Chern class `2e - κ`, then the real curvature form `F = c_χ(A)` of a connection `A` on `P` has
 `∫_X F ∧ F = 16 π² ⟨e ⌣ e - κ ⌣ e, [X]⟩`. -/
@@ -102,17 +102,12 @@ theorem integralTopForm_wedge_self_curvaturePairing_eq_addCircle_prod
         (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
           ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
           κ e : ℤ) : ℝ) := by
-  have hY : finrank ℝ E = 2 + 1 := by
+  have hY : finrank ℝ E = 3 := by
     rw [finrank_prod, finrank_self] at hE
     omega
   have h := integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight hE
     ((AddCircle.orientation p).prod o) hβ hA χ χ
   -- The fundamental class of `X` is `[ℝ / pℤ] × [Y]`, on which `l · l = 4 (e · e - κ · e)`.
-  have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
-    hE
-  rw [even_two.neg_one_pow, one_zsmul] at hX
-  -- The degrees `0 + 1` and `2 + 1` of `hX` are `1` and `3` by definition.
-  replace hX := hX.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _)
   have hd : (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
         ((2 : ℤ) • e - κ) ((2 : ℤ) • e - κ) =
@@ -122,7 +117,8 @@ theorem integralTopForm_wedge_self_curvaturePairing_eq_addCircle_prod
         (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
           ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
           κ e) := by
-    rw [hX]
+    rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_of_finrank_eq_three
+      p hY o hE]
     -- The computation on cross products is stated for the space `TopCat.of (AddCircle p) ⊗
     -- TopCat.of Y`, which is by definition `TopCat.of (AddCircle p × Y)`.
     exact singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross (p := p)
@@ -172,7 +168,7 @@ open TauCeti.CliffordAlgebra
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [CompactSpace Y]
-  [ConnectedSpace Y] [IsManifold I ∞ Y] [ChartedSpace E Y]
+  [IsManifold I ∞ Y] [ChartedSpace E Y]
   {p : ℝ} [Fact (0 < p)] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
   {n : ℕ} [NeZero n] {F : Type*} {V : AddCircle p × Y → Type} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] (s : SpinCStructure F V n)
@@ -186,7 +182,7 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
     (𝟙_ (ModuleCat.{0} ℤ)) 2}
 
 /-- **`∫ F ∧ F ≥ 0` for the determinant connections of a `Spinᶜ` structure on `(ℝ / pℤ) × Y` when
-`d(e) ≥ 0`.** Let `Y` be a closed connected three-manifold oriented by `o`, orient
+`d(e) ≥ 0`.** Let `Y` be a closed three-manifold oriented by `o`, orient
 `X = (ℝ / pℤ) × Y` by the circle direction followed by `o`, and let `s` be a `Spinᶜ` structure over
 `X` with `c₁(s) = 2e - κ`, where `κ` is pulled back from `Y` and `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩ ≥ 0`.
 Then every connection form `A` on the determinant circle bundle of `s`, with curvature `F_A = i F`,
