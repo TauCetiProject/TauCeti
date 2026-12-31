@@ -126,7 +126,7 @@ theorem contMDiff_projectivizationEquivPoints_symm :
   have h := projectivizationEquivPoints_symm_chartPoint k b
   rw [chartPoint_eq_map_comp_homEquivAlgHom_symm] at h
   simpa only [Equiv.apply_symm_apply, Function.comp_apply] using
-    ⟨b.apply_awayMk_projCoord_ne_zero, h⟩
+    ⟨b.fun_apply_awayMk_projCoord_ne_zero, h⟩
 
 variable (K n) in
 /-- **The points of projective space are the projectivization.** Over a complete nontrivially normed

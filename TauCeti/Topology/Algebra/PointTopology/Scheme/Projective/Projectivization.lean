@@ -110,7 +110,7 @@ theorem projectivizationEquivPoints_symm_chartPoint [DecidableEq ι] (k : ι)
     (projectivizationEquivPoints.{u, v} K ι).symm (chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
         _ (awayι_projCoord_projToSpec.{u, v} k) a) =
-      .mk K _ a.apply_awayMk_projCoord_ne_zero := by
+      .mk K _ a.fun_apply_awayMk_projCoord_ne_zero := by
   obtain ⟨u, hu, rfl⟩ := exists_eq_projChartEval k a
   have huk : u k ≠ 0 := hu.trans_ne one_ne_zero
   have hcoord : (fun j ↦ projChartEval u (IsUnit.mk0 _ huk) (Away.mk _ (projCoord_mem k) 1
@@ -145,7 +145,7 @@ theorem continuous_projectivizationEquivPoints_symm :
   rw [show (projectivizationEquivPoints.{u, v} K ι).symm ∘ chartPoint _ _ _ _ = fun b ↦ _ from
     funext (projectivizationEquivPoints_symm_chartPoint.{u, v} k)]
   exact (Projectivization.continuous_mk (continuous_pi fun j ↦ PointTopology.continuous_eval _)
-    AlgHom.apply_awayMk_projCoord_ne_zero).continuousAt
+    AlgHom.fun_apply_awayMk_projCoord_ne_zero).continuousAt
 
 variable (K ι) in
 /-- **The `K`-points of projective space are the space of lines.** Over a topological field, the
@@ -248,7 +248,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isEmbedding_toProjectivization [IsIm
       obtain ⟨U, hU, hxy, -⟩ := g.exists_isAffineOpen_superset_of_isImmersion_proj (W := ⊤)
         (Set.toFinite {x.val (IsLocalRing.closedPoint K), y.val (IsLocalRing.closedPoint K)})
         fun _ _ ↦ trivial
-      exact inseparable_of_isAffineOpen hU (hxy (.inl rfl)) (hxy (.inr rfl))
+      exact hU.inseparable_points (hxy (.inl rfl)) (hxy (.inr rfl))
     have : IndiscreteTopology (Points (R := K) (projToSpec K (ι → K))) :=
       (projectivizationHomeomorphPoints.{u, v} K ι).indiscreteTopology
     refine ⟨⟨?_⟩, map_injective g hg⟩

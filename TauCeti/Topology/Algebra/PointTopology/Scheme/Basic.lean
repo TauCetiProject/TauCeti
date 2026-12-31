@@ -377,9 +377,10 @@ theorem continuous_chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
 
 /-- Over a local ring with the indiscrete topology, two points that send the closed point of their
 source into a common affine open are inseparable. -/
-theorem inseparable_of_isAffineOpen [IsLocalRing R] [IndiscreteTopology R] {f : X ⟶ Spec (.of k)}
-    {x y : Points (R := R) f} {U : X.Opens} (hU : IsAffineOpen U)
-    (hx : x.val (IsLocalRing.closedPoint R) ∈ U) (hy : y.val (IsLocalRing.closedPoint R) ∈ U) :
+theorem _root_.AlgebraicGeometry.IsAffineOpen.inseparable_points [IsLocalRing R]
+    [IndiscreteTopology R] {f : X ⟶ Spec (.of k)} {x y : Points (R := R) f} {U : X.Opens}
+    (hU : IsAffineOpen U) (hx : x.val (IsLocalRing.closedPoint R) ∈ U)
+    (hy : y.val (IsLocalRing.closedPoint R) ∈ U) :
     Inseparable x y := by
   let := (Spec.preimage (hU.fromSpec ≫ f)).hom.toAlgebra
   have hi : hU.fromSpec ≫ f = Spec.algebraMap k (CommAlgCat.of k Γ(X, U)) :=
