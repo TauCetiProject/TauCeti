@@ -22,6 +22,8 @@ public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.TensorProduct.Free
 -- `glMapMulAut` and `GeneralLinearGroup.map` occur in the base-change statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+-- `Algebra.normUnits` occurs in the statement of `TauCeti.det_unitsLeftMulMatrix`.
+public import TauCeti.RingTheory.Norm.Units
 -- `Algebra.leftMulMatrix_algebraMap` and `Algebra.leftMulMatrix_map` are used in proofs below.
 import TauCeti.LinearAlgebra.Matrix.ToLin
 -- `Algebra.leftMulMatrix_rTensor` is used in the proof of `TauCeti.unitsLeftMulMatrix_map`.
@@ -67,7 +69,8 @@ automorphisms of `R'`.
   `S →ₐ[R] T` intertwines left multiplication on `S` and on `T`.
 * `TauCeti.unitsLeftMulMatrix_algEquiv`: an algebra isomorphism `S ≃ₐ[R] T` conjugates the
   embedding of `Sˣ` into that of `Tˣ`, by its matrix.
-* `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
+* `TauCeti.det_unitsLeftMulMatrix`: its determinant is `TauCeti.Algebra.normUnits R`, with
+  underlying value `Algebra.norm R` (`TauCeti.val_det_unitsLeftMulMatrix`).
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
 * `TauCeti.mem_range_unitsLeftMulMatrix_iff`: an invertible matrix lies in
   `(unitsLeftMulMatrix b).range` iff its underlying matrix lies in
@@ -178,6 +181,13 @@ variable [CommRing R]
 theorem val_det_unitsLeftMulMatrix [Ring S] [Algebra R S] (b : Module.Basis ι R S) (x : Sˣ) :
     (Matrix.GeneralLinearGroup.det (unitsLeftMulMatrix b x) : R) = Algebra.norm R (x : S) := by
   rw [Matrix.GeneralLinearGroup.val_det_apply, coe_unitsLeftMulMatrix, Algebra.norm_eq_matrix_det b]
+
+/-- The determinant of the matrix of left multiplication by `x` is the algebra norm of `x`, as an
+identity of units. -/
+@[simp]
+theorem det_unitsLeftMulMatrix [Ring S] [Algebra R S] (b : Module.Basis ι R S) (x : Sˣ) :
+    Matrix.GeneralLinearGroup.det (unitsLeftMulMatrix b x) = Algebra.normUnits R x :=
+  Units.ext ((val_det_unitsLeftMulMatrix b x).trans (Algebra.coe_normUnits R x).symm)
 
 -- Not a `simp` lemma, for the same reason `Algebra.trace_eq_matrix_trace` is not.
 /-- The trace of the matrix of left multiplication by `x` is the algebra trace of `x`. -/

@@ -52,8 +52,8 @@ construct the Gauss–Manin connection.
   `Kʳ Ωʳ_(S/R)`.
 * `TauCeti.DeRham.pullback_mem_koszulFiltration_of_mem`: pullback along an `A`-algebra map
   preserves each step `Kʳ`.
-* `TauCeti.DeRham.koszulGradedMap_tmul_pullback`: on graded representatives, pullback fixes
-  the base factor and pulls back the lift of the relative factor.
+* `TauCeti.DeRham.koszulGradedMap_pullback`: on graded representatives, pullback fixes
+  the base factor and acts on the relative factor for arbitrary tensors.
 * `TauCeti.DeRham.d_mem_koszulFiltration`: the de Rham differential preserves `Kʳ`.
 * `TauCeti.DeRham.koszulGradedMap_tmul_map`: the comparison map sends `α ⊗ η` to the class of
   `α ∧ ξ`, for any lift `ξ` of `η`.
@@ -356,23 +356,27 @@ theorem pullback_mem_koszulFiltration_of_mem {n r : ℕ} {ω : Forms R S n}
   rw [map_D, map_D, mapSemilinear_D]
   exact congrArg (D R T) (f.commutes a).symm
 
-/-- On a graded representative, affine pullback fixes the base factor and pulls back
-the lift of the relative factor. The formula holds for every representative `ω`. -/
-theorem koszulGradedMap_tmul_pullback {r j : ℕ} (α : Forms R A r) (η : Forms R S j)
-    {ω : Forms R S (r + j)}
-    (h : koszulGradedMap R A S r j (α ⊗ₜ exteriorPower.map j (map R A S S) η) =
-      Submodule.Quotient.mk ω) :
-    koszulGradedMap R A T r j (α ⊗ₜ exteriorPower.map j (map R A T T)
-      (pullback (f.restrictScalars R) j η)) =
-        Submodule.Quotient.mk (pullback (f.restrictScalars R) (r + j) ω) := by
-  rw [koszulGradedMap_tmul_map, Submodule.Quotient.eq] at h ⊢
-  have hp := pullback_mem_koszulFiltration_of_mem R A S f h
-  rw [map_sub] at hp
-  have hw : pullback (f.restrictScalars R) (r + j) (exteriorPower.wedge S Ω[S⁄R] r j
-      (pullback (IsScalarTower.toAlgHom R A S) r α) η) = _ :=
-    pullback_wedge (f.restrictScalars R) (pullback (IsScalarTower.toAlgHom R A S) r α) η
-  rw [pullback_restrictScalars_pullback_toAlgHom] at hw
-  rwa [hw] at hp
+/-- On the graded piece, pullback fixes the base factor and acts by relative pullback
+on the second factor. This holds for every tensor and every representative of its class. -/
+theorem koszulGradedMap_pullback {r j : ℕ} (t : Forms R A r ⊗[A] Forms A S j)
+    {ω : Forms R S (r + j)} (h : koszulGradedMap R A S r j t = Submodule.Quotient.mk ω) :
+    koszulGradedMap R A T r j ((pullbackLinear f j).lTensor (Forms R A r) t) =
+      Submodule.Quotient.mk (pullback (f.restrictScalars R) (r + j) ω) := by
+  let F := (koszulFiltration R A S (r + j) (r + 1)).mapQ
+    (koszulFiltration R A T (r + j) (r + 1)) (pullback (f.restrictScalars R) (r + j))
+    (fun _ hx ↦ pullback_mem_koszulFiltration_of_mem R A S f hx)
+  suffices koszulGradedMap R A T r j ((pullbackLinear f j).lTensor (Forms R A r) t) =
+      F (koszulGradedMap R A S r j t) by
+    simp only [this, h, F, Submodule.mapQ_apply]
+  clear h
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul α η =>
+    obtain ⟨η, rfl⟩ := exteriorPower.map_surjective (n := j) (map_surjective R A S) η
+    unfold F
+    rw [LinearMap.lTensor_tmul, pullbackLinear_apply, ← exteriorPower_map_map_pullback,
+      koszulGradedMap_tmul_map, koszulGradedMap_tmul_map, Submodule.mapQ_apply,
+      pullback_exteriorPower_wedge, pullback_restrictScalars_pullback_toAlgHom]
 
 end Pullback
 

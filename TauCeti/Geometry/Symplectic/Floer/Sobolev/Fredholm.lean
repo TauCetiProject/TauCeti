@@ -221,6 +221,42 @@ theorem exists_continuous_floerJetCoeff_eq (ω : SymplecticForm V)
   ⟨jetCoeffAt ω _ Ks Kt, continuous_jetCoeffAt ω hJ hKs hKt, fun v z ↦ by
     rw [floerJetCoeff_eq_jetCoeffAt, jetCoeffAt_projIcc ω hcyl]⟩
 
+/-- **Maps with close values and slice velocities have close coefficient fields.** For Floer data
+cylindrical near the ends and `C¹` (with `C²` Hamiltonians) on the whole cylinder, let `u` be
+bounded on the strip `ℝ × [0, 1]` together with its derivative in `t`. Then for `r > 0` there is
+`δ > 0` such that the coefficient fields of the linearized Floer operators along `v` and `u` are at
+distance less than `r` at every point of the strip where `(v, ∂t v)` and `(u, ∂t u)` are at distance
+less than `δ`. The data need only be cylindrical along some map `w`. -/
+theorem exists_pos_forall_dist_floerJetCoeff_lt (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {Hm Hp : ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {R : ℝ} {w u : ℝ × ℝ → V}
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R w)
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt)) {B : ℝ}
+    (hB : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ‖(u z, fderiv ℝ u z (0, 1))‖ ≤ B) {r : ℝ}
+    (hr : 0 < r) :
+    ∃ δ > 0, ∀ (v : ℝ × ℝ → V) (z : ℝ × ℝ), z.2 ∈ Icc (0 : ℝ) 1 →
+      dist (v z, fderiv ℝ v z (0, 1)) (u z, fderiv ℝ u z (0, 1)) < δ →
+      dist (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v z)
+        (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z) < r := by
+  obtain ⟨g, hg, hgu⟩ := ω.exists_continuous_floerJetCoeff_eq hcyl hJ hKs hKt
+  -- The coefficients are a continuous function `g` of the point, the value and the slice velocity,
+  -- which stay in a compact set where `(v, ∂t v)` is at distance at most `1` from `(u, ∂t u)`.
+  have hK : IsCompact ((Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) ×ˢ closedBall (0 : V × V) (B + 1)) :=
+    (isCompact_Icc.prod isCompact_Icc).prod (isCompact_closedBall _ _)
+  obtain ⟨δ, hδ, hδg⟩ := Metric.uniformContinuousOn_iff.1
+    (hK.uniformContinuousOn_of_continuous hg.continuousOn) r hr
+  refine ⟨min δ 1, lt_min hδ one_pos, fun v z hz hd ↦ ?_⟩
+  rw [lt_min_iff] at hd
+  rw [hgu, hgu]
+  refine hδg _ ⟨⟨Subtype.property _, hz⟩, ?_⟩ _ ⟨⟨Subtype.property _, hz⟩, ?_⟩ ?_
+  · rw [dist_eq_norm] at hd
+    exact mem_closedBall_zero_iff.2 ((norm_le_norm_add_norm_sub' _ _).trans
+      (add_le_add (hB z hz) hd.2.le))
+  · exact mem_closedBall_zero_iff.2 ((hB z hz).trans (by linarith))
+  · rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
+    exact hd.1
+
 /-- The end data of Floer data cylindrical near the ends, `C¹` on the whole cylinder (with `C²`
 Hamiltonian `K_t`) and compatible, are `C¹` (with `C²` Hamiltonians) and compatible. -/
 private theorem endData_of_cylindrical (ω : SymplecticForm V)
@@ -259,51 +295,31 @@ private theorem exists_pos_forall_dist_floerJetCoeff_add_smul_sub_lt (ω : Sympl
         (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
           (u + lam • (u' - u)) z) < r := by
   have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 0 ⟨le_rfl, zero_le_one⟩).1
-  -- For `|μ - lam| ≤ 1`, the arguments `((projIcc (-|R|) |R| _ z.1, z.2), u_μ z, ∂t u_μ z)` of
-  -- `jetCoeffAt` on the strip lie in the compact set `K`, on which `jetCoeffAt` is uniformly
-  -- continuous.
-  set B' := B + 2 * (|lam| + 1) * B
-  set K : Set ((ℝ × ℝ) × V × V) :=
-    (Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) ×ˢ (closedBall 0 B' ×ˢ closedBall 0 B')
-  have hK : IsCompact K := (isCompact_Icc.prod isCompact_Icc).prod
-    ((isCompact_closedBall 0 B').prod (isCompact_closedBall 0 B'))
-  have hnorm {μ : ℝ} (hμ : |μ - lam| ≤ 1) {a b : V} (ha : ‖a‖ ≤ B) (hb : ‖b‖ ≤ B) :
-      ‖a + μ • (b - a)‖ ≤ B' := by
-    have hμ' : |μ| ≤ |lam| + 1 := by linarith [abs_sub_abs_le_abs_sub μ lam]
-    calc ‖a + μ • (b - a)‖ ≤ ‖a‖ + |μ| * (‖b‖ + ‖a‖) := by
-          refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-          rw [norm_smul, Real.norm_eq_abs]
-          exact mul_le_mul_of_nonneg_left (norm_sub_le _ _) (abs_nonneg _)
-      _ ≤ B + (|lam| + 1) * (B + B) := by gcongr
-      _ = B' := by ring
-  have hmem {μ : ℝ} (hμ : |μ - lam| ≤ 1) {z : ℝ × ℝ} (hz : z.2 ∈ Icc (0 : ℝ) 1) :
-      (((projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1 : ℝ), z.2), (u + μ • (u' - u)) z,
-        fderiv ℝ (u + μ • (u' - u)) z (0, 1)) ∈ K := by
+  have hjet (μ : ℝ) (z : ℝ × ℝ) :
+      ((u + μ • (u' - u)) z, fderiv ℝ (u + μ • (u' - u)) z (0, 1)) =
+        (u z, fderiv ℝ u z (0, 1)) +
+          μ • ((u' z, fderiv ℝ u' z (0, 1)) - (u z, fderiv ℝ u z (0, 1))) := by
+    ext <;> simp [fderiv_add_smul_sub_apply (hu _) (hu' _)]
+  have hsub (z : ℝ × ℝ) (hz : z.2 ∈ Icc (0 : ℝ) 1) :
+      ‖(u z, fderiv ℝ u z (0, 1))‖ ≤ B ∧
+        ‖(u' z, fderiv ℝ u' z (0, 1)) - (u z, fderiv ℝ u z (0, 1))‖ ≤ 2 * B := by
     obtain ⟨h₁, h₂, h₃, h₄⟩ := hB z.1 z.2 hz
-    refine ⟨⟨Subtype.prop _, hz⟩, mem_closedBall_zero_iff.2 ?_, mem_closedBall_zero_iff.2 ?_⟩
-    · simpa using hnorm hμ h₁ h₂
-    · simpa [fderiv_add_smul_sub_apply (hu _) (hu' _)] using hnorm hμ h₃ h₄
-  obtain ⟨δ, hδ, hΦ⟩ := Metric.uniformContinuousOn_iff.1 (hK.uniformContinuousOn_of_continuous
-    (continuous_jetCoeffAt ω (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) hJ hKs
-      hKt).continuousOn) r hr
-  refine ⟨min 1 (δ / (2 * B + 1)), lt_min one_pos (by positivity), fun μ hμ z hz ↦ ?_⟩
-  rw [lt_min_iff] at hμ
-  rw [floerJetCoeff_eq_jetCoeffAt, floerJetCoeff_eq_jetCoeffAt,
-    jetCoeffAt_projIcc ω hcyl z ((u + μ • (u' - u)) z),
-    jetCoeffAt_projIcc ω hcyl z ((u + lam • (u' - u)) z)]
-  refine hΦ _ (hmem hμ.1.le hz) _ (hmem (by simp) hz) ?_
-  -- The two points differ by `(μ - lam) (u' - u)` in the value and the slice velocity.
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := hB z.1 z.2 hz
-  have hsmall {a b : V} (ha : ‖a‖ ≤ B) (hb : ‖b‖ ≤ B) :
-      dist (a + μ • (b - a)) (a + lam • (b - a)) < δ := by
-    rw [dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul, Real.norm_eq_abs]
-    calc |μ - lam| * ‖b - a‖ ≤ |μ - lam| * (2 * B + 1) := by
-          gcongr; linarith [norm_sub_le b a]
-      _ < δ / (2 * B + 1) * (2 * B + 1) := by gcongr; exact hμ.2
-      _ = δ := div_mul_cancel₀ _ (by positivity)
-  simp only [Prod.dist_eq, dist_self, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
-    fderiv_add_smul_sub_apply (hu _) (hu' _)]
-  exact max_lt hδ (max_lt (hsmall h₁ h₂) (hsmall h₃ h₄))
+    have h : ‖(u z, fderiv ℝ u z (0, 1))‖ ≤ B := norm_prod_le_iff.2 ⟨h₁, h₃⟩
+    have h' : ‖(u' z, fderiv ℝ u' z (0, 1))‖ ≤ B := norm_prod_le_iff.2 ⟨h₂, h₄⟩
+    exact ⟨h, (norm_sub_le _ _).trans (by linarith)⟩
+  obtain ⟨δ, hδ, h⟩ := ω.exists_pos_forall_dist_floerJetCoeff_lt hcyl hJ hKs hKt
+    (u := u + lam • (u' - u)) (B := B + |lam| * (2 * B)) (fun z hz ↦ by
+      rw [hjet]
+      refine (norm_add_le _ _).trans (add_le_add (hsub z hz).1 ?_)
+      rw [norm_smul, Real.norm_eq_abs]
+      gcongr
+      exact (hsub z hz).2) hr
+  refine ⟨δ / (2 * B + 1), by positivity, fun μ hμ z hz ↦ h _ z hz ?_⟩
+  -- The two jets differ by `(μ - lam) (u' - u)` in the value and the slice velocity.
+  rw [hjet, hjet, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul, Real.norm_eq_abs]
+  calc _ ≤ |μ - lam| * (2 * B + 1) := by gcongr; linarith [(hsub z hz).2]
+    _ < δ / (2 * B + 1) * (2 * B + 1) := by gcongr
+    _ = δ := div_mul_cancel₀ _ (by positivity)
 
 /-- **Continuity of the coefficient fields along a segment of maps in `L^∞`.** Under the
 hypotheses of `exists_pos_forall_dist_floerJetCoeff_add_smul_sub_lt`, with `u` and `u'` of class

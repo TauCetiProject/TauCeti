@@ -312,22 +312,16 @@ theorem extDeriv_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
 theorem extDeriv_involute (x : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x) =
       -involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (extDeriv R S x) := by
-  simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading (extDeriv R S) 1
-    (fun hx ↦ ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp <|
-      extDeriv_mem_grading (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr hx)) x
+  simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower (extDeriv R S) 1
+    extDeriv_mem_exteriorPower x
 
 /-- **The exterior derivative squares to zero** in arbitrary characteristic. -/
 @[simp]
 theorem extDeriv_extDeriv (x : ExteriorAlgebra S Ω[S⁄R]) :
-    extDeriv R S (extDeriv R S x) = 0 := by
-  induction x using inductionOn with
-  | algebraMap s => rw [extDeriv_algebraMap, extDeriv_ι_D]
-  | ι_D s => rw [extDeriv_ι_D, map_zero]
-  | mul x y ihx ihy =>
-    simp only [extDeriv_mul, map_add, extDeriv_involute, involute_involute, ihx, ihy, zero_mul,
-      mul_zero, neg_mul]
-    abel
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy, add_zero]
+    extDeriv R S (extDeriv R S x) = 0 :=
+  ExteriorAlgebra.map_map_eq_zero_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    extDeriv_mem_exteriorPower extDeriv_mul (fun s ↦ by rw [extDeriv_algebraMap, extDeriv_ι_D])
+    (fun s ↦ by rw [extDeriv_ι_D, map_zero]) x
 
 /-- As an `R`-linear endomorphism, `extDeriv R S` composes with itself to zero. -/
 @[simp]
