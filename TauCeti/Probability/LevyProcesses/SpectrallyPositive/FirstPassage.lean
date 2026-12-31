@@ -12,7 +12,6 @@ import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 import TauCeti.Probability.Martingale.ContinuousStopping
-import TauCeti.Probability.Process.Stopping
 
 /-!
 # First passage of a spectrally positive Lévy process below a level
@@ -263,14 +262,8 @@ theorem IsSpectrallyPositive.measure_firstPassageBelow_ne_top {Q : Measure (Cadl
     (hQ : IsSpectrallyPositive (fun t (x : Cadlag ℝ) ↦ x t) Q) {a : ℝ} (ha : 0 ≤ a) :
     Q {x | Cadlag.firstPassageBelow a x ≠ ⊤} =
       ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) 0))) := by
-  have h0 := hQ.lintegral_exp_firstPassageBelow ha le_rfl
-  have hLHS : ∫⁻ x in {x | Cadlag.firstPassageBelow a x ≠ ⊤},
-      ENNReal.ofReal (Real.exp (-(0 * (Cadlag.firstPassageBelow a x).toReal))) ∂Q =
-      Q {x | Cadlag.firstPassageBelow a x ≠ ⊤} := by
-    simpa only [zero_mul, neg_zero, Real.exp_zero, ENNReal.ofReal_one] using
-      setLIntegral_one (μ := Q) {x | Cadlag.firstPassageBelow a x ≠ ⊤}
-  rw [hLHS] at h0
-  exact h0
+  simpa only [zero_mul, neg_zero, Real.exp_zero, ENNReal.ofReal_one, setLIntegral_one]
+    using hQ.lintegral_exp_firstPassageBelow ha le_rfl
 
 /-- For a spectrally positive coordinate process and `a > 0`, the probability of passing below
 `-a` is less than one exactly when the Laplace exponent of its time-one law is negative at some

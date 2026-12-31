@@ -45,6 +45,9 @@ gives the following, with no progressivity assumption:
   almost surely, at each fixed time `s`;
 * `MeasureTheory.Martingale.integral_stoppedProcess_eq`: stopping a martingale preserves its
   expectation;
+* `MeasureTheory.Martingale.integral_stoppedProcess_eq_of_dominated`: for a σ-finite filtration,
+  an integrable bound at one time suffices for integrability and preservation of expectation at
+  that time;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq_of_norm_stoppedProcess_le`: under an
   integrable bound on the stopped process, the integral of `M_τ` over `{τ < ∞}` equals the initial
   expectation if `M` tends to zero almost surely on `{τ = ∞}`. This only requires a σ-finite
@@ -381,7 +384,11 @@ theorem integral_stoppedProcess_eq [OrderBot ι] [SecondCountableTopology ι]
   rw [stoppedProcess_eq_stoppedValue, hsamp, hbot]
 
 omit [IsFiniteMeasure μ] in
-private theorem integral_stoppedProcess_eq_of_dominated [OrderBot ι] [SecondCountableTopology ι]
+/-- Let `M` be a martingale with almost surely right-continuous paths for a σ-finite filtration
+with a least time, and let `τ` be a stopping time. If an integrable function `g` almost surely
+bounds the norm of the stopped process at the fixed time `t`, then the stopped process at `t`
+is integrable and its integral equals that of `M` at the initial time. -/
+theorem integral_stoppedProcess_eq_of_dominated [OrderBot ι] [SecondCountableTopology ι]
     [SigmaFiniteFiltration μ ℱ] (hM : Martingale M ℱ μ)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι)
     {g : Ω → ℝ} (hg : Integrable g μ)
