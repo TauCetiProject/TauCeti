@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Reduction
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
-public import Mathlib.Data.Finsupp.SMul
 
 /-!
 # Galois action on global weights
