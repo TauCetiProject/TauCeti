@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -89,9 +88,7 @@ theorem centerAugmentation_apply (b : Subalgebra.center R (MonoidAlgebra R G)) :
 theorem centerAugmentation_classSumCenter {G : Type*} [Group G] [Fintype G] [DecidableEq G]
     (C : ConjClasses G) :
     centerAugmentation R G (classSumCenter C) = (Nat.card C.carrier : R) := by
-  rw [centerAugmentation_apply, classSumCenter_coe, classSum_eq_sum, map_sum]
-  simp only [of_apply, augmentation_single, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_one, Nat.card_eq_fintype_card]
+  rw [centerAugmentation_apply, classSumCenter_coe, augmentation_classSum]
 
 /-- Over a domain, the augmentation of a central idempotent is `0` or `1`. -/
 theorem centerAugmentation_eq_zero_or_one [IsDomain R]
