@@ -11,8 +11,8 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 /-!
 # The prime powers that decide whether a divisor fits beside a fixed factor
 
-Let `f` and `d` both divide `h`. Whether the product `f * d` still divides `h` is decided one
-prime at a time, and only at the primes of `f`: room for `f * d` fails at `p` exactly when `d`
+Let `f` and `d` both divide a nonzero `h`. Whether the product `f * d` still divides `h` is decided
+one prime at a time, and only at the primes of `f`: room for `f * d` fails at `p` exactly when `d`
 carries `p` to a power that exceeds the room `h` leaves after `f`, which is `v_p h - v_p f`. So
 `f * d ∣ h` holds exactly when no prime `p` of `f` divides `d` to the exponent
 `v_p h - v_p f + 1`.
@@ -25,10 +25,10 @@ one prime at a time and all at once, since the primes of `f` are distinct.
 
 ## Main results
 
-* `Nat.mul_dvd_iff_forall_not_pow_dvd`: `f * d ∣ h` as non-divisibility of `d` by a
-  prime power at each prime of `f`.
-* `Nat.pow_factorization_sub_factorization_add_one_dvd`: the tested prime power divides `h`
-  whenever `p` does.
+* `Nat.mul_dvd_iff_forall_not_pow_dvd`: for `f` and `d` dividing a nonzero `h`, `f * d ∣ h` as
+  non-divisibility of `d` by a prime power at each prime of `f`.
+* `Nat.pow_factorization_sub_factorization_add_one_dvd`: the prime power tested at a prime `p` of
+  `f` divides `h` whenever `p` does.
 * `Nat.prod_pow_factorization_sub_factorization_add_one_dvd`: so does their product over the
   primes of `f`, once every prime of `f` divides `h`.
 -/
