@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.Logic.Equiv.Basic
 
 /-!
 # Parity on initial segments
 
-The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. A Boolean sequence
+The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. In particular
+`Fin.oddFinEquiv` numbers the odd elements of `Fin (2k + 1)` by `(i - 1) / 2`. A Boolean sequence
 on `Fin (k + 1)` whose consecutive values differ takes its initial value exactly at the even
 indices (`Fin.apply_eq_apply_zero_iff_even`).
 -/
@@ -65,5 +67,23 @@ lemma even_val_sub_nat {n : ℕ} [NeZero n] (t : Fin (2 * n)) (m : ℕ) :
     Even (t - Fin.ofNat (2 * n) m).val ↔ (Even t.val ↔ Even m) := by
   have h := even_val_add_nat (t - Fin.ofNat (2 * n) m) m
   rw [sub_add_cancel] at h; tauto
+
+/-- The odd elements of `Fin (2k + 1)`, numbered by `(i - 1) / 2`. -/
+@[expose]
+def oddFinEquiv (k : ℕ) : {i : Fin (2 * k + 1) // Odd (i : ℕ)} ≃ Fin k where
+  toFun i :=
+    ⟨i.val.val / 2, by
+      have hi : i.val.val < 2 * k + 1 := i.val.isLt
+      have : i.val.val % 2 = 1 := Nat.odd_iff.1 i.property
+      omega⟩
+  invFun j := ⟨⟨2 * j.val + 1, by omega⟩, odd_two_mul_add_one _⟩
+  left_inv i := Subtype.ext <| Fin.ext <| by
+    have : Odd i.val.val := i.property
+    rw [Nat.odd_iff] at this
+    simp
+    omega
+  right_inv j := Fin.ext <| by
+    simp
+    omega
 
 end Fin

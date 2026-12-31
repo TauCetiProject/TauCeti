@@ -156,6 +156,22 @@ lemma homOfOrderHom_toOrderHom {n m : ℕ} (f : WithInitial.of ⦋n⦌ ⟶ WithI
     homOfOrderHom (toOrderHom f) = f :=
   hom_ext (toOrderHom_homOfOrderHom _)
 
+/-- The underlying index of `homOfOrderHom g`, including the empty and terminal cases. -/
+@[simp]
+lemma toOrderHom_homOfOrderHom_apply {n m : ℕ} (g : Fin n →o Fin m)
+    (i : Fin (card (ofCard n))) :
+    (toOrderHom (homOfOrderHom g) i : ℕ) = g (Fin.cast (card_ofCard n) i) := by
+  cases n with
+  | zero =>
+    exact (Fin.cast (card_ofCard 0) i).elim0
+  | succ n =>
+    cases m with
+    | zero =>
+      exact (g (Fin.cast (card_ofCard (n + 1)) i)).elim0
+    | succ m =>
+      have h := toOrderHom_homOfOrderHom g
+      exact congrArg Fin.val (congrArg (fun φ => φ i) h ▸ rfl)
+
 @[simp]
 lemma homOfOrderHom_id (n : ℕ) : homOfOrderHom (OrderHom.id : Fin n →o Fin n) = 𝟙 _ := by
   cases n with

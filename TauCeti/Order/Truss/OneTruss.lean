@@ -271,6 +271,10 @@ lemma mem_sing_iff {t : OneTruss T} {a : T} : a ∈ t.sing ↔ t.dim a = 0 :=
 lemma mem_reg_iff {t : OneTruss T} {a : T} : a ∈ t.reg ↔ t.dim a = 1 :=
   Iff.rfl
 
+/-- Singular elements of a finite 1-truss form a finite type. -/
+noncomputable instance instFintypeSing [Finite T] (t : OneTruss T) : Fintype t.sing :=
+  Fintype.ofFinite _
+
 @[simp]
 lemma compl_sing (t : OneTruss T) : t.singᶜ = t.reg := by
   ext a
