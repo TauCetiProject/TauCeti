@@ -62,7 +62,7 @@ scalars along the first-order automorphism `1 + e (S ⊗ D_ξ)` is an equivarian
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie_loop`: for a group whose loops fix the
   center and form a perfect group, the elements `b (g, ·)` turn the bracket
   `⁅D_ξ, D_η⁆ = D_ζ + ad c` into the correction of `D_ζ` changed by `c`. The version for `SLₙ` is
-  `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie`.
+  `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie_specialLinear`.
 * `TauCeti.CurrentAlgebra.map_baseChangeLoopOperCorrection`: the elements `b (g, ξ)` are natural in
   `S`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_adjointFormStabilizerMap`: for loops over `K`
@@ -338,8 +338,7 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
 coefficients in `S` form a perfect group and fix the center of `S ⊗[K] Û` pointwise. If
 `S ⊗ ⁅D_ξ, D_η⁆ = S ⊗ D_ζ + ad c`, then
 `D_ξ (b (g, η)) - D_η (b (g, ξ)) + [b (g, ξ), b (g, η)] = b (g, ζ) + (g c - c)` for every loop `g`.
-Both sides are corrections of the same derivation, and these are unique. The commutator is written
-out, since `S ⊗[K] Û` has two instances of the bracket. -/
+The commutator is written out, since `S ⊗[K] Û` has two instances of the bracket. -/
 theorem baseChangeLoopOperCorrection_lie_loop
     [Group.IsPerfect (Derivation.adjointFormStabilizer S⸨X⸩ Φ)]
     (hfix : ∀ g, ∀ z ∈ Subalgebra.center S (S ⊗[K] Û),
@@ -356,6 +355,7 @@ theorem baseChangeLoopOperCorrection_lie_loop
   have hζ := (hb ζ).add_innerDerivation c
   rw [← hc] at hζ
   rw [← Ring.lie_def]
+  -- Both sides are corrections of the same derivation, and these are unique.
   exact congrFun (((hb ξ).lie (hb η)).unique hζ hfix) g
 
 end General
@@ -394,9 +394,10 @@ local notation "b[" ξ "]" => baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs 
 
 /-- **The inner correction of a bracket of differentials.** If `S ⊗ ⁅D_ξ, D_η⁆ = S ⊗ D_ζ + ad c`,
 then `D_ξ (b (g, η)) - D_η (b (g, ξ)) + [b (g, ξ), b (g, η)] = b (g, ζ) + (g c - c)` for every loop
-`g` of `SLₙ` with coefficients in `S`. Both sides are corrections of the same derivation, and these
-are unique. The commutator is written out, since `S ⊗[K] Û` has two instances of the bracket. -/
-theorem baseChangeLoopOperCorrection_lie {ξ η ζ : CompletedDifferential Unit K} {c : S ⊗[K] Û}
+`g` of `SLₙ` with coefficients in `S`. The commutator is written out, since `S ⊗[K] Û` has two
+instances of the bracket. -/
+theorem baseChangeLoopOperCorrection_lie_specialLinear {ξ η ζ : CompletedDifferential Unit K}
+    {c : S ⊗[K] Û}
     (hc : ⁅DS[ξ], DS[η]⁆ = DS[ζ] + innerDerivation S c)
     (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
     (DS[ξ] : Module.End S (S ⊗[K] Û)) (b[η] g) - (DS[η] : Module.End S (S ⊗[K] Û)) (b[ξ] g) +

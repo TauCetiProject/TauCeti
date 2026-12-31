@@ -197,8 +197,7 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_chevalley_tmul_of_mem_center
 variable {hΦ hΦs a} in
 include hD in
 /-- **Inner corrections for the loops of `G` with coefficients in `S` are unique**: a derivation of
-`S ⊗[K] Û` has at most one inner correction for all these loops. They form a perfect group, which
-fixes the centre of `S ⊗[K] Û`. -/
+`S ⊗[K] Û` has at most one inner correction for all these loops. -/
 theorem isInnerCorrection_chevalley_unique [CharZero K]
     {δ : derivationLieAlgebra S (S ⊗[K] Û)}
     {b b' : Derivation.adjointFormStabilizer S⸨X⸩ Φ → S ⊗[K] Û}

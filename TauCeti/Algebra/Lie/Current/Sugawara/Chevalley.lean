@@ -43,6 +43,8 @@ All in the namespace `TauCeti.CurrentAlgebra`:
 * `hasSum_completedCorrection_sugawaraOperLift_chevalley`: the series for `b (g, ξ)`.
 * `isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_chevalley`: the conjugation
   formula and the product law.
+* `hasSum_levelDividedDifference_orderedLift_chevalley`: the first-order change of the ordered lift
+  of a function `z` on opers is given by the series for `b (g, dz)`.
 
 ## References
 
@@ -136,5 +138,31 @@ theorem isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_cheva
   isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift_loop h
     (fun g y ↦ completedEnvelopingAut_chevalley_apply_eq_self_of_mem_center hD hΦ hΦs a g
       (sugawaraOperHom hΦ hΦs h y).property) ξ
+
+/-- **The first-order change under loops of `G` of the ordered lift of a function on opers.** Let
+`z` be a function on opers and let `w` be the element of the deformation of `Û` in the level
+obtained by substituting the lifts `(6 / dim 𝔤) S_{-j-2}(ℏ)` for the coordinates `q_j` in `z`, in
+decreasing order of `j`. It lifts the central element `ψ z`. At the critical level a loop `g`
+changes `w`, to first order in `ℏ`, by `ℏ` times `∑ⱼ ψ (∂z/∂q_j) (6 / dim 𝔤) a⁻¹ c_j(g)`, where
+`c_j(g) = a / 2 · Res(t^{-j-1} Φ(dlog g, dlog g) dt) - ι(t^{-j-1} dlog g)`. -/
+theorem hasSum_levelDividedDifference_orderedLift_chevalley
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) (z : LaurentCoordinateAlgebra Unit K) :
+    HasSum (fun p : Unit × ℤ ↦
+        (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p (d Unit K z)) : Û) *
+          ((6 / Module.finrank K 𝔤 * a⁻¹ : K) •
+            (loopMaurerCartanAction K _ Φ).vectorFieldCorrection hΦ hΦs a (a / 2)
+              (HahnSeries.single (-p.2 - 1) 1) g))
+      (levelDividedDifference
+        ((loopMaurerCartanAction K _ Φ).levelDeformationAut hΦ hΦs a g).toAlgHom
+        ⟨orderedLift (fun p ↦ (sugawaraOperLift hΦ hΦs h p : LevelDeformation Φ hΦ hΦs a))
+            ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp
+              (tendsto_sugawaraOperLift hΦ hΦs h)) z,
+          MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 <| by
+            rw [levelSpecialization_orderedLift_sugawaraOperLift]
+            exact completedEnvelopingAut_chevalley_apply_eq_self_of_mem_center hD hΦ hΦs a g
+              (sugawaraOperHom hΦ hΦs h z).property⟩) :=
+  have := isPerfect_adjointFormStabilizer_chevalley hD K hΦ
+  hasSum_levelDividedDifference_orderedLift_loop h
+    (fun g _ ↦ completedEnvelopingAut_chevalley_apply_eq_self_of_mem_center hD hΦ hΦs a g) g z
 
 end TauCeti.CurrentAlgebra

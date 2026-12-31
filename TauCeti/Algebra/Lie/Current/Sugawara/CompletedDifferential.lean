@@ -42,6 +42,8 @@ formula for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ 
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.levelSpecialization_orderedLift_sugawaraOperLift`: the ordered lift of a
+  function `z` on opers is a lift of `ψ z`.
 * `TauCeti.CurrentAlgebra.hasSum_completedLevelDividedDerivation_sugawaraOperLift`: the formula for
   `D_ξ`.
 * `TauCeti.CurrentAlgebra.exists_lie_completedLevelDividedDerivation_sugawaraOperLift_eq_add`:
@@ -122,6 +124,19 @@ theorem tendsto_sugawaraOperLift :
     (tendsto_atTop_add_const_right _ (-2) tendsto_neg_atBot_atTop).comp tendsto_comap
   have hlim := (tendsto_deformedSugawaraMode (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a)).comp hidx
   simpa using hlim.const_smul (6 / Module.finrank K L : K)
+
+/-- **The ordered lift of a function on opers is a lift.** Let `z` be a function on opers. The
+element of the deformation obtained by substituting the lifts `(6 / dim L) S_{-j-2}(ℏ)` for the
+coordinates `q_j` in `z`, in decreasing order of `j`, specializes to the central element `ψ z`. -/
+theorem levelSpecialization_orderedLift_sugawaraOperLift (z : LaurentCoordinateAlgebra Unit K) :
+    levelSpecialization Φ hΦ hΦs a
+        (orderedLift (fun p ↦ (sugawaraOperLift hΦ hΦs h p : LevelDeformation Φ hΦ hΦs a))
+          ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp
+            (tendsto_sugawaraOperLift hΦ hΦs h)) z) =
+      sugawaraOperHom hΦ hΦs h z :=
+  AlgHom.map_orderedLift_eq_center _ (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) _
+    (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
+    (levelSpecialization_sugawaraOperLift hΦ hΦs h) z
 
 /-- **The derivation of `Û` attached to a continuous differential on opers.** For the lifts
 `(6 / dim L) S_{-j-2}(ℏ)` of the coordinates, the differential `∑ⱼ f_j dq_j` gives the derivation
@@ -329,10 +344,7 @@ theorem hasSum_levelDividedDifference_orderedLift_loop
             ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp
               (tendsto_sugawaraOperLift hΦ hΦs h)) z,
           MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 <| by
-            rw [AlgHom.map_orderedLift_eq_center _
-              (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) _
-              (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
-              (levelSpecialization_sugawaraOperLift hΦ hΦs h) z]
+            rw [levelSpecialization_orderedLift_sugawaraOperLift]
             exact hfix g _ (sugawaraOperHom hΦ hΦs h z).property⟩) := by
   rw [← MaurerCartanAction.completedCorrection_d]
   exact hasSum_completedCorrection_sugawaraOperLift_loop h hfix g _
@@ -411,10 +423,7 @@ theorem hasSum_levelDividedDifference_orderedLift_specialLinear
             ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp
               (tendsto_sugawaraOperLift hΦ hΦs h)) z,
           MaurerCartanAction.mem_equalizer_levelDeformationAut_iff.2 <| by
-            rw [AlgHom.map_orderedLift_eq_center _
-              (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) _
-              (continuous_sugawaraOperHom hΦ hΦs h) (tendsto_sugawaraOperLift hΦ hΦs h)
-              (levelSpecialization_sugawaraOperLift hΦ hΦs h) z]
+            rw [levelSpecialization_orderedLift_sugawaraOperLift]
             exact completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
               (sugawaraOperHom hΦ hΦs h z).property⟩) :=
   have := isPerfect_adjointFormStabilizer_specialLinear hΦ K

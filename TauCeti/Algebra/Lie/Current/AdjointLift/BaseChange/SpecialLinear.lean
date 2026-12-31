@@ -191,7 +191,7 @@ omit [Algebra ℚ S] in
 variable {hΦ hΦs a} in
 /-- **Inner corrections for the loops of `SLₙ` with coefficients in `S` are unique**, if `K` has
 characteristic zero: a derivation of `S ⊗[K] Û` has at most one inner correction for all these
-loops. They form a perfect group, which fixes the centre of `S ⊗[K] Û`. -/
+loops. -/
 theorem isInnerCorrection_specialLinear_unique [CharZero K]
     {δ : derivationLieAlgebra S (S ⊗[K] Û)}
     {b b' : Derivation.adjointFormStabilizer S⸨X⸩ Φ → S ⊗[K] Û}
