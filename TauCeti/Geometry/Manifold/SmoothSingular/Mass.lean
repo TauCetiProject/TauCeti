@@ -173,27 +173,19 @@ theorem norm_integral_le_mass_of_opNorm_le_one
     (mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x).toLinearMap
   have heval := mpullbackWithin_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin p))) (I' := I)
     σ.extension (fullSimplex p) φ x (fun i ↦ EuclideanSpace.single i (1 : ℝ))
-  let form := φ (σ.extension x)
-  let restrictedForm := form.compContinuousLinearMap L.range.subtypeL
   have hbound : ‖φ (σ.extension x)‖ ≤ 1 := by
     rw [σ.extension_coe ⟨x, hx⟩]
     exact hφ ⟨x, hx⟩
-  have hnorm : ‖restrictedForm‖ ≤ 1 :=
-    (form.toContinuousMultilinearMap.norm_compContinuous_linearIsometry_le
-      (fun _ ↦ L.range.subtypeₗᵢ)).trans hbound
-  have hrestrict (v : EuclideanSpace ℝ (Fin p)) :
-      L.range.subtypeL (L.rangeRestrict v) =
-        mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x v :=
-    (Submodule.subtypeL_apply _ _).trans (L.codRestrict_apply L.range v)
   calc
-    _ = ‖restrictedForm (L.rangeRestrict ∘ EuclideanSpace.basisFun (Fin p) ℝ)‖ := by
-      simp only [heval, restrictedForm, form,
-        ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
-        EuclideanSpace.basisFun_apply, hrestrict]
-    _ ≤ ‖restrictedForm‖ * L.normDet := by
-      simpa only [LinearMap.rangeRestrict, LinearMap.normDet_codRestrict] using
-        restrictedForm.le_opNorm_mul_normDet L.rangeRestrict (EuclideanSpace.basisFun (Fin p) ℝ)
-    _ ≤ L.normDet := mul_le_of_le_one_left L.normDet_nonneg hnorm
+    _ = ‖φ (σ.extension x) (L ∘ EuclideanSpace.basisFun (Fin p) ℝ)‖ := by
+      have hcoe (v : EuclideanSpace ℝ (Fin p)) :
+          L v = mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x v :=
+        congrFun (ContinuousLinearMap.coe_coe
+          (mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x)) v
+      simp only [heval, Function.comp_def, EuclideanSpace.basisFun_apply, hcoe]
+    _ ≤ ‖φ (σ.extension x)‖ * L.normDet :=
+      (φ (σ.extension x)).le_opNorm_mul_normDet L (EuclideanSpace.basisFun (Fin p) ℝ)
+    _ ≤ L.normDet := mul_le_of_le_one_left L.normDet_nonneg hbound
 
 end SmoothSimplex
 
