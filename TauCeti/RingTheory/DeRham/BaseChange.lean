@@ -221,13 +221,11 @@ image unit in `B'ˣ`. -/
 theorem baseChangeEquiv_tmul_dlogForm (a' : A') (u : Bˣ) :
     baseChangeEquiv A A' B B' 1 (a' ⊗ₜ dlogForm A B u) =
       a' • dlogForm A' B' (Units.map (algebraMap B B' : B →* B') u) := by
-  rw [dlogForm_def, dlogForm_def, baseChangeEquiv_tmul_smul, baseChangeEquiv_tmul_ιMulti,
-    ← algebraMap_smul B' a', smul_smul, ← algebraMap_smul B' a', smul_smul,
-    mul_comm (algebraMap A' B' a')]
-  congr 1
-  congr 1
+  simp only [dlogForm_def, baseChangeEquiv_tmul_smul, baseChangeEquiv_tmul_ιMulti,
+    Units.coe_map_inv, MonoidHom.coe_ofClass, ← algebraMap_smul B' a']
+  rw [smul_comm]
+  congr 3
   ext i
-  fin_cases i
   simp
 
 variable (A A' B B') in
