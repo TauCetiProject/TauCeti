@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.GameTheory.SequenceForm
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # Decision processes without and with an observation
@@ -24,10 +23,12 @@ decision point it is the simplex of a one-shot decision.
 In the second family the player makes one decision, and one of its actions, `a₀`, leads to an
 observation `o : O`, after which the player decides again. The decision points are `Option O`: the
 first decision is `none`, and `some o` is the decision after observing `o`. All the decision points
-`some o` have the same parent, the sequence `⟨none, a₀⟩`, and at *each* of them the values of the
-sequence form add up to its value at `⟨none, a₀⟩`: the observation is made by the process, so its
-outcomes do not share the probability of `a₀`. Because the player may answer each observation
-differently, the best-response value contains a sum over `o` of maxima, and not a maximum of sums.
+`some o` have the same parent, the sequence `⟨none, a₀⟩`. For a behavioral strategy, whose weights
+at each decision point form a probability vector, the values of the sequence form at *each* of them
+add up to its value at `⟨none, a₀⟩`, the probability of `a₀`: the observation is made by the
+process, so its outcomes do not share that probability. Because the player may answer each
+observation differently, the best-response value contains a sum over `o` of maxima, and not a
+maximum of sums.
 
 ## Main definitions
 
@@ -44,9 +45,10 @@ differently, the best-response value contains a sum over `o` of maxima, and not 
   `TauCeti.isGreatest_linear_sequenceFormPolytope_observationParent`: the polytope and the best
   value of the process with an observation.
 
-The examples test the definitions on small processes: sequence forms with explicit values, two
+The examples test the definitions on small processes: sequence forms with explicit values, distinct
 behavioral strategies with the same sequence form, weights outside the simplex, a process without
-decision points, and a guessing problem in which the observation doubles the best value.
+decision points, and a guessing problem with best value `1`, in which strategies that ignore the
+observation have value at most `1/2`.
 -/
 
 public section
@@ -121,8 +123,8 @@ example : ∃ x, IsSequenceForm (A := fun _ : Unit ↦ Fin 2) (fun _ ↦ none) (
   have := (mem_sequenceFormPolytope.1 h).2.1 (some ⟨(), 1⟩)
   norm_num at this
 
-/-- A process without decision points has a single strategy, whose utility is that of the empty
-sequence. -/
+/-- The sequence-form polytope of a process without decision points has a single point, with value
+`1` at the empty sequence. -/
 example [IsEmpty J] (parent : J → Option (Σ j, A j)) :
     sequenceFormPolytope parent = {fun _ ↦ 1} := by
   refine Set.eq_singleton_iff_unique_mem.2 ⟨by simp, fun x hx ↦ funext ?_⟩
@@ -151,7 +153,7 @@ theorem observationParent_some (a₀ : A none) (o : O) :
 
 /-- The process with an observation is a forest, ranked by `0` at the first decision and `1` at the
 decisions after the observation. -/
-theorem elim_lt_elim_of_observationParent_eq (j j' : Option O) (a : A j')
+theorem _root_.Option.elim_lt_elim_of_observationParent_eq (j j' : Option O) (a : A j')
     (h : observationParent a₀ j = some ⟨j', a⟩) :
     j'.elim 0 (fun _ ↦ 1) < j.elim 0 fun _ ↦ 1 := by
   cases j with
@@ -161,7 +163,7 @@ theorem elim_lt_elim_of_observationParent_eq (j j' : Option O) (a : A j')
     simp
 
 /-- The sequence form in the process with an observation: after the observation `o`, the action `a`
-has the probability of the action `a₀` leading to the observation times its own weight. -/
+has the weight of the action `a₀` leading to the observation times its own weight. -/
 @[simp]
 theorem isSequenceForm_observationParent_iff {b : ∀ j, A j → ℝ} :
     IsSequenceForm (observationParent a₀) b x ↔
@@ -211,7 +213,7 @@ theorem isGreatest_linear_sequenceFormPolytope_observationParent [Fintype O]
       · simp [W, sum_filter, ha, Ne.symm ha]
     · simp [W, sum_filter]
   simpa [W, sum_filter] using
-    isGreatest_linear_bestResponse elim_lt_elim_of_observationParent_eq hW
+    isGreatest_linear_bestResponse Option.elim_lt_elim_of_observationParent_eq hW
 
 /-- Playing `a₀` with probability `1/2` and then `(1/4, 3/4)` has the sequence form
 `(1; 1/2, 1/2; 1/8, 3/8)`. The values after the observation add up to `1/2`, the probability of
@@ -222,14 +224,24 @@ example : IsSequenceForm (A := fun _ : Option Unit ↦ Fin 2) (observationParent
   simp only [isSequenceForm_observationParent_iff, Fin.forall_fin_two]
   norm_num
 
-/-- If the action `a₀` is never played, the sequence form vanishes at the decisions after the
-observation, whatever would be played there: different behavioral strategies can have the same
-sequence form. -/
+/-- If the action `a₀` has weight `0`, the weights at the decisions after the observation can be
+replaced by any others without changing the sequence form. -/
 example {b : ∀ j, A j → ℝ} (hb : b none a₀ = 0) (hx : IsSequenceForm (observationParent a₀) b x)
     (b' : ∀ o, A (some o) → ℝ) :
     IsSequenceForm (observationParent a₀) (fun | none => b none | some o => b' o) x := by
   rw [isSequenceForm_observationParent_iff] at hx ⊢
   simpa [hb] using hx
+
+/-- Two distinct behavioral strategies with the same sequence form: both never play `0`, the action
+leading to the observation, and they answer the observation differently. -/
+example : ∃ b b' : Option Unit → Fin 2 → ℝ, b ≠ b' ∧ (∀ j, b j ∈ simplex (Fin 2)) ∧
+    (∀ j, b' j ∈ simplex (Fin 2)) ∧ ∃ x,
+      IsSequenceForm (A := fun _ : Option Unit ↦ Fin 2) (observationParent 0) b x ∧
+        IsSequenceForm (A := fun _ : Option Unit ↦ Fin 2) (observationParent 0) b' x := by
+  refine ⟨fun j ↦ j.elim ![0, 1] fun _ ↦ ![1, 0], fun _ ↦ ![0, 1], fun h ↦ ?_, ?_, ?_,
+    fun s ↦ s.elim 1 fun s ↦ s.1.elim (![0, 1] s.2) fun _ ↦ 0, ?_, ?_⟩
+  · simpa using congrFun (congrFun h (some ())) 0
+  all_goals simp [mem_simplex_iff, Option.forall, Fin.forall_fin_two]
 
 /-- The utility of a guessing problem: the player may play `true` to observe a fair coin, and then
 wins `1` for naming its outcome; each outcome has probability `1/2`. -/
