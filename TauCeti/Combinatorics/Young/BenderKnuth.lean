@@ -26,11 +26,13 @@ row.  Writing `a i = rowCountLt T i v`, `n i = rowCountLt T i (v + 1)` and
 `b i = rowCountLt T i (v + 2)`, the letters `v` and `v + 1` of row `i` occupy the columns of
 `Finset.Ico (a i) (b i)`, split at `n i`.
 
-A filling with the same entries outside those blocks is then the same thing as a choice of a new
-splitting point `cut i` in each row, and `SemistandardYoungTableau.recut` builds it.  Two
-inequalities per row beyond `a i ≤ cut i ≤ b i` are enough to make the result semistandard again —
-this is `SemistandardYoungTableau.IsCut`, a sufficient condition — and together they place `cut i`
-in the interval `[max (a i) (b (i + 1)), min (b i) (a (i - 1))]`, which contains `n i`.  The
+A filling with the same entries outside those blocks, and with each block filled weakly increasingly
+by the letters `v` and `v + 1`, is then the same thing as a choice of a new splitting point
+`a i ≤ cut i ≤ b i` in each row, and `SemistandardYoungTableau.recut` builds it.  Two further
+inequalities, `b (i + 1) ≤ cut i` and `cut (i + 1) ≤ a i`, are enough to make the result
+semistandard again — this is `SemistandardYoungTableau.IsCut`, a sufficient condition — and together
+they place `cut i` in an interval that contains `n i`: its lower end is `max (a i) (b (i + 1))`, and
+its upper end is `b 0` in row `0` and `min (b i) (a (i - 1))` in each row `i > 0`.  The
 Bender-Knuth involution recuts each row at the reflection of `n i` in that interval, and being a
 reflection is what makes it an involution: the interval is unchanged by a recut, because its
 endpoints depend only on `a` and `b`, which a recut does not move.
@@ -392,7 +394,7 @@ theorem rowCountLt_recut_succ (hcut : IsCut T v cut) (i : ℕ) :
         omega
   rw [rowCountLt, hfilter, Finset.card_range]
 
-/-- Recutting at the splitting points of `T` itself changes nothing. -/
+/-- The splitting points of `T` itself satisfy the recut condition. -/
 theorem isCut_rowCountLt (T : SemistandardYoungTableau μ) (v : ℕ) :
     IsCut T v fun i => rowCountLt T i (v + 1) where
   le_cut i := T.rowCountLt_mono i (Nat.le_succ v)
@@ -547,9 +549,9 @@ theorem content_recut_add (hcut : IsCut T v cut) :
 
 /-! ### The Bender-Knuth involution -/
 
-/-- The start of the block of the row above, the first row being treated as if the row above it
-had an empty block: it is the constraint `SemistandardYoungTableau.IsCut.cut_succ_le` places on a
-splitting point from above. -/
+/-- For a row `i + 1`, the start of the block of the row above it: it is the constraint
+`SemistandardYoungTableau.IsCut.cut_succ_le` places on the splitting point from above. For row `0`,
+which has no row above it, the end of its own block, which adds no constraint. -/
 private def prevBlockStart (T : SemistandardYoungTableau μ) (v : ℕ) : ℕ → ℕ
   | 0 => rowCountLt T 0 (v + 2)
   | i + 1 => rowCountLt T i v
