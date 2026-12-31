@@ -197,16 +197,15 @@ theorem mem_classicalAutomorphicForms {h : ∀ x, 1 ≤ height x} :
 theorem map_smoothLeftTranslate_classicalAutomorphicForms (h : GroupHeight G) (a : G) :
     (classicalAutomorphicForms I Δ K h.one_le).map (smoothLeftTranslate I G a) =
       classicalAutomorphicForms I (MulAut.conj a • Δ) K h.one_le := by
-  have hh (b : G) : HasModerateGrowth h fun x ↦ h (b * x) :=
-    (h.hasModerateGrowth_comp_mul_left b⁻¹).comp (φ := fun x ↦ b * x)
-      (by simpa [Function.comp_def] using HasModerateGrowth.height h.nonneg) h.nonneg
   apply le_antisymm
   · rintro _ ⟨f, hf, rfl⟩
-    exact (mem_classicalAutomorphicForms.mp hf).smoothLeftTranslate h.nonneg a (hh a⁻¹)
+    exact (mem_classicalAutomorphicForms.mp hf).smoothLeftTranslate h.nonneg a
+      (h.hasModerateGrowth_self_comp_mul_left a⁻¹)
   · intro f hf
     refine ⟨smoothLeftTranslate I G a⁻¹ f, ?_, (smoothLeftTranslate I G).self_inv_apply a f⟩
     simpa only [map_inv, inv_smul_smul, SetLike.mem_coe, mem_classicalAutomorphicForms] using
-      (mem_classicalAutomorphicForms.mp hf).smoothLeftTranslate h.nonneg a⁻¹ (hh a⁻¹⁻¹)
+      (mem_classicalAutomorphicForms.mp hf).smoothLeftTranslate h.nonneg a⁻¹
+        (h.hasModerateGrowth_self_comp_mul_left a⁻¹⁻¹)
 
 /-- **Right translation by `a` carries the classical automorphic forms for `K` onto those for
 `a K a⁻¹`.** -/
@@ -216,12 +215,12 @@ theorem map_smoothRightTranslate_classicalAutomorphicForms (h : GroupHeight G) (
   apply le_antisymm
   · rintro _ ⟨f, hf, rfl⟩
     exact (mem_classicalAutomorphicForms.mp hf).smoothRightTranslate h.nonneg a
-      (h.hasModerateGrowth_mul_right a)
+      (h.hasModerateGrowth_self_comp_mul_right a)
   · intro f hf
     refine ⟨smoothRightTranslate I G a⁻¹ f, ?_, (smoothRightTranslate I G).self_inv_apply a f⟩
     simpa only [map_inv, inv_smul_smul, SetLike.mem_coe, mem_classicalAutomorphicForms] using
       (mem_classicalAutomorphicForms.mp hf).smoothRightTranslate h.nonneg a⁻¹
-        (h.hasModerateGrowth_mul_right a⁻¹)
+        (h.hasModerateGrowth_self_comp_mul_right a⁻¹)
 
 variable (I Δ K) in
 /-- **Right translation on the space of classical automorphic forms.** The space is stable under the
@@ -232,7 +231,7 @@ def classicalAutomorphicFormsSubrepresentation (h : GroupHeight G) :
   toSubmodule := classicalAutomorphicForms I Δ K h.one_le
   apply_mem_toSubmodule a _ hf := mem_classicalAutomorphicForms.mpr <|
     (mem_classicalAutomorphicForms.mp hf).smoothRightTranslate_of_mem_normalizer h.nonneg a.property
-      (h.hasModerateGrowth_mul_right a)
+      (h.hasModerateGrowth_self_comp_mul_right a)
 
 @[simp]
 theorem classicalAutomorphicFormsSubrepresentation_toSubmodule (h : GroupHeight G) :

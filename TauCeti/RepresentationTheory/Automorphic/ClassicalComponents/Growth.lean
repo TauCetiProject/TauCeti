@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
 
 /-!
@@ -44,11 +45,14 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
 * `TauCeti.HasPolynomialReduction.of_height_le`: it is enough to bound the height of the element
   of `Γ`.
 * `TauCeti.HasPolynomialReduction.of_isCompact`: it is enough to move every point over a fixed
-  compact set. In particular groups with a compact quotient have polynomial reduction, see
+  compact set. In particular groups with a compact quotient have polynomial reduction for every open
+  level and every family that meets all of its double cosets, see
   `TauCeti.HasPolynomialReduction.of_isCompact_of_forall_exists_mul_mem`.
 * `TauCeti.HasPolynomialReduction.of_isOpen`: if the condition holds for a compact level and
   finitely many representatives, it holds for every open level and every family that meets all of
   its double cosets.
+* `TauCeti.HasPolynomialReduction.finite_doubleCoset`: under the same assumptions every open level
+  has finitely many double cosets.
 * `TauCeti.HasPolynomialReduction.height_change`: the condition is unchanged when the height is
   replaced by a polynomially equivalent one.
 * `TauCeti.adelicSmoothFunctions.exists_forall_isBigO_of_forall_slice`: bounds for the components
@@ -146,7 +150,8 @@ theorem HasPolynomialReduction.of_isCompact [ContinuousConstSMul D D] {S : Set D
     exact (hmul _ ⟨s, hs, rfl⟩ (σ * p)).1.1.trans (mul_le_mul_of_nonneg_left hle hA.le)
 
 /-- **Cocompact groups have polynomial reduction.** If a compact set of `G × D` meets every orbit of
-`Γ`, then `Γ` has polynomial reduction for every open level and every height. -/
+`Γ`, then `Γ` has polynomial reduction for every height, every open level `J` and every family `t`
+that meets all double cosets. -/
 theorem HasPolynomialReduction.of_isCompact_of_forall_exists_mul_mem [ContinuousConstSMul D D]
     {S : Set (G × D)} (hS : IsCompact S) (h : ∀ p, ∃ γ ∈ Γ, γ * p ∈ S) (hJ : IsOpen (J : Set D))
     (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d) : HasPolynomialReduction K Γ J t := by
@@ -168,6 +173,22 @@ theorem HasPolynomialReduction.of_isOpen [ContinuousConstSMul D D] [Finite ι]
     (C := C) (M := M) (fun p ↦ ?_) hJ' ht'
   obtain ⟨i, γ, hγ, hi, hle⟩ := h p
   exact ⟨γ, hγ, Set.mem_iUnion.mpr ⟨i, _, hi, by simp⟩, hle⟩
+
+/-- If polynomial reduction holds for a compact level and finitely many representatives, then every
+open level has finitely many double cosets. -/
+theorem HasPolynomialReduction.finite_doubleCoset [ContinuousConstSMul D D] [Finite ι]
+    (h : HasPolynomialReduction K Γ J t) (hJ : IsCompact (J : Set D)) {J' : Subgroup D}
+    (hJ' : IsOpen (J' : Set D)) :
+    Finite (DoubleCoset.Quotient (((MonoidHom.snd G D).comp Γ.subtype).range : Set D) J') := by
+  -- Finitely many cosets `s * J'` cover the compact set of all `t i * u` with `u ∈ J`.
+  obtain ⟨F, -, hF⟩ := (isCompact_iUnion fun i ↦
+    hJ.image (continuous_const_smul (t i))).elim_nhds_subcover (fun s ↦ (s⁻¹ * ·) ⁻¹' J')
+      fun s _ ↦ (hJ'.preimage (continuous_const_smul s⁻¹)).mem_nhds (by simp)
+  refine .of_surjective (fun s : F ↦ DoubleCoset.mk _ _ s.val) fun q ↦ ?_
+  obtain ⟨d, rfl⟩ := Quotient.exists_rep q
+  obtain ⟨i, γ, hγ, u, hu, rfl⟩ := h.exists_mul_mul_eq d
+  obtain ⟨s, hs, hsJ⟩ := Set.mem_iUnion₂.mp (hF (Set.mem_iUnion.mpr ⟨i, u, hu, rfl⟩))
+  exact ⟨⟨s, hs⟩, DoubleCoset.eq.mpr ⟨γ.2, ⟨⟨γ, hγ⟩, rfl⟩, _, hsJ, by simp [mul_assoc]⟩⟩
 
 /-- Changing finitely many representatives within their double cosets preserves polynomial
 reduction. -/
