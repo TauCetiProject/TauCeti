@@ -65,6 +65,8 @@ Everything here concerns one completion. The comparison of two completions along
   ideal contains a nonzero element whose valuation is below two prescribed nonzero bounds.
 * `IsDedekindDomain.HeightOneSpectrum.isOpen_setOf_valued_le`: a closed valuation ball of `K_v`
   around the origin is open.
+* `IsDedekindDomain.HeightOneSpectrum.exists_forall_valuation_sub_lt_algebraMap_mem`: a
+  neighbourhood in `K_v` of an element of `K` contains a `v`-adic ball of `K` around it.
 * `IsDedekindDomain.HeightOneSpectrum.isAdic_maximalIdeal_adicCompletionIntegers`: the subspace
   topology on `𝒪_v` is the `𝔪`-adic one. The instances
   `isLinearTopology_adicCompletionIntegers` and `fact_isAdic_maximalIdeal_adicCompletionIntegers`
@@ -487,6 +489,17 @@ theorem isOpen_setOf_valued_le {γ : ℤᵐ⁰} (hγ : γ ≠ 0) :
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, Valuation.restrict_le_iff, hz]
   rw [h]
   exact Valued.isOpen_closedBall _ hr0
+
+/-- Every neighbourhood in `K_v` of the image of an element `a` of `K` contains the images of all
+`x` in `K` with `v (x - a) < ε`, for some `ε ≠ 0`. -/
+theorem exists_forall_valuation_sub_lt_algebraMap_mem {a : K} {V : Set (v.adicCompletion K)}
+    (hV : V ∈ nhds (algebraMap K (v.adicCompletion K) a)) :
+    ∃ ε : ℤᵐ⁰, ε ≠ 0 ∧
+      ∀ x : K, v.valuation K (x - a) < ε → algebraMap K (v.adicCompletion K) x ∈ V := by
+  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp hV
+  refine ⟨_, MonoidWithZeroHom.ValueGroup₀.embedding_unit_ne_zero γ, fun x hx ↦
+    hγ (Set.mem_ofPred.mpr ((Valuation.restrict_lt_iff_lt_embedding _).mpr ?_))⟩
+  rwa [← map_sub, valuedAdicCompletion_algebraMap]
 
 /-- **Each power of the maximal ideal of `𝒪_v` is open**: `𝔪 ^ n` is the preimage under the
 inclusion `𝒪_v → K_v` of a closed valuation ball, and those are open. -/

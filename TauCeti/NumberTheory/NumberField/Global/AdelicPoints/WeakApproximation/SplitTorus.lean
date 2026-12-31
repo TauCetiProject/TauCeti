@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Topology
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.AdditiveGroup
 import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!

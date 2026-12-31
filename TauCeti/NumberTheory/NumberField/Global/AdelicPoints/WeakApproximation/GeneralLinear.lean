@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.AdditiveGroup
 import TauCeti.Topology.Instances.Matrix.DenseRange
 
 /-!

@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.AdditiveGroup
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Elementary
 
 /-!

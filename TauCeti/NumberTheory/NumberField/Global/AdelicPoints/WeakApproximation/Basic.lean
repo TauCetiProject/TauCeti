@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Product.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import TauCeti.Data.Finset.Pi
+import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.DenseRange
 
@@ -50,6 +51,7 @@ places.
 
 ## Main results
 
+* `TauCeti.AdelicPoints.denseRange_algebraMap_completionsProd`: `K` is dense in `K_S`.
 * `TauCeti.AdelicPoints.completionsProdPointsContinuousMulEquiv`:
   `G(K_S) ≃ₜ* ∏_{w ∈ S_∞} G(K_w) × ∏_{v ∈ S_f} G(K_v)`.
 * `TauCeti.AdelicPoints.hasWeakApproximation_iff_denseRange_pi`: weak approximation is the density
@@ -89,6 +91,21 @@ variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 topology. -/
 abbrev CompletionsProd (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R)) :=
   (∀ w : Sinf, w.val.Completion) × (∀ v : Sf, v.val.adicCompletion K)
+
+/-- The field `K` is dense in the product `K_S` of its completions at the places of a finite
+set `S`. -/
+theorem denseRange_algebraMap_completionsProd (Sinf : Finset (InfinitePlace K))
+    (Sf : Finset (HeightOneSpectrum R)) :
+    DenseRange (algebraMap K (CompletionsProd R K Sinf Sf)) := by
+  -- This is the diagonal of `weakApproximation_denseRange`, with the infinite factors first.
+  have hd : ⇑(algebraMap K (CompletionsProd R K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
+      fun x : K ↦ ((fun v : Sf ↦ algebraMap K (v.val.adicCompletion K) x),
+        fun w : Sinf ↦ algebraMap K w.val.Completion x) := by
+    funext x
+    simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
+      Homeomorph.coe_prodComm, Prod.swap_prod_mk]
+  rw [hd, HomeomorphClass.comp_denseRange_iff]
+  exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
 
 variable (H : Type*) [Semiring H] [Bialgebra K H]
   (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R))

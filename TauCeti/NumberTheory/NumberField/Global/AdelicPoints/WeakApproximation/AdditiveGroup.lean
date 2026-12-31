@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
-import TauCeti.Topology.DenseRange
 
 /-!
 # Weak approximation for `𝔾ₐ`
@@ -19,11 +17,10 @@ integers, let `S` be a finite set of places of `K`, given by infinite places and
 of `R`, and let `K_S` be the product of the completions at the places of `S`. The points of the
 additive group over `K_S` are the elements of `K_S`, so weak approximation for `𝔾ₐ` is the density
 of `K` in `K_S`, which is the Artin–Whaples approximation theorem
-(`TauCeti.GlobalNumberFields.weakApproximation_denseRange`).
+(`TauCeti.AdelicPoints.denseRange_algebraMap_completionsProd`).
 
 ## Main results
 
-* `TauCeti.AdelicPoints.denseRange_algebraMap_completionsProd`: `K` is dense in `K_S`.
 * `TauCeti.AdelicPoints.hasWeakApproximation_additiveGroup`: weak approximation for `𝔾ₐ`.
 
 ## References
@@ -40,20 +37,6 @@ namespace TauCeti.AdelicPoints
 
 variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R))
-
-/-- The field `K` is dense in the product `K_S` of its completions at the places of a finite
-set `S`. -/
-theorem denseRange_algebraMap_completionsProd :
-    DenseRange (algebraMap K (CompletionsProd R K Sinf Sf)) := by
-  -- This is the diagonal of `weakApproximation_denseRange`, with the infinite factors first.
-  have hd : ⇑(algebraMap K (CompletionsProd R K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
-      fun x : K ↦ ((fun v : Sf ↦ algebraMap K (v.val.adicCompletion K) x),
-        fun w : Sinf ↦ algebraMap K w.val.Completion x) := by
-    funext x
-    simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
-      Homeomorph.coe_prodComm, Prod.swap_prod_mk]
-  rw [hd, HomeomorphClass.comp_denseRange_iff]
-  exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
 
 /-- **Weak approximation for `𝔾ₐ`**, with respect to every finite set of places. -/
 theorem hasWeakApproximation_additiveGroup :

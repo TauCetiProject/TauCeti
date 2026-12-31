@@ -15,6 +15,7 @@ import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.Padics.AbsoluteValue
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Weak approximation at finite and infinite places
@@ -205,26 +206,6 @@ private theorem exists_mixed_approximation
         simp only [a, mixedAbsoluteValue] at hw
         exact hw.trans_le (Finset.inf'_le ρ (Finset.mem_univ (Sum.inr w)))
 
-/-- A neighbourhood of an element `a` of `K` in the completion at a height one prime `v` contains
-all `x` in `K` with `v (x - a) < ε`, for some `ε ≠ 0`. -/
-private theorem exists_forall_valuation_sub_lt_algebraMap_mem (v : HeightOneSpectrum R) (a : K)
-    {V : Set (v.adicCompletion K)} (hV : V ∈ 𝓝 (algebraMap K (v.adicCompletion K) a)) :
-    ∃ ε : ℤᵐ⁰, ε ≠ 0 ∧
-      ∀ x : K, v.valuation K (x - a) < ε → algebraMap K (v.adicCompletion K) x ∈ V := by
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp hV
-  -- Convert the value-group radius supplied by the valued topology back to a `ℤᵐ⁰` radius.
-  refine ⟨MonoidWithZeroHom.ValueGroup₀.embedding
-    (γ : (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).ValueGroup₀), fun h ↦ γ.ne_zero ?_,
-    fun x hx ↦ hγ ?_⟩
-  · exact MonoidWithZeroHom.ValueGroup₀.embedding_injective (h.trans (map_zero _).symm)
-  · -- `Valued.mem_nhds` presents the ball using `restrict`; expose that exact predicate.
-    change Valued.v.restrict
-      (algebraMap K (v.adicCompletion K) x - algebraMap K (v.adicCompletion K) a) < γ
-    rw [Valuation.restrict_lt_iff_lt_embedding, ← map_sub]
-    -- The completion algebra map is the canonical coercion on field elements.
-    change Valued.v ((x - a : K) : v.adicCompletion K) < _
-    rwa [v.valuedAdicCompletion_eq_valuation']
-
 /-- **Artin--Whaples weak approximation at mixed places.** Let `K` be the fraction field of a
 Dedekind domain `R`, for instance a number field with its ring of integers. For finite sets `Sₑ` of
 height one primes of `R` and `Sinf` of infinite places, the diagonal image of `K` is dense in the
@@ -252,7 +233,7 @@ theorem weakApproximation_denseRange
     (AbsoluteValue.Completion.denseRange_algebraMap w.val.val).exists_mem_open (hVinf w).1
       ⟨y.2 w, (hVinf w).2⟩
   choose εₑ hεₑ hballₑ using fun (v : FinitePlace Sₑ) =>
-    exists_forall_valuation_sub_lt_algebraMap_mem v.val (aₑ v) ((hVₑ v).1.mem_nhds (haₑ v))
+    v.val.exists_forall_valuation_sub_lt_algebraMap_mem ((hVₑ v).1.mem_nhds (haₑ v))
   choose einf heinf hballinf using fun (w : {w : InfinitePlace K // w ∈ Sinf}) =>
     Metric.mem_nhds_iff.mp ((hVinf w).1.mem_nhds (hainf w))
   obtain ⟨x, hxₑ, hxinf⟩ := exists_mixed_approximation aₑ ainf εₑ hεₑ einf heinf
