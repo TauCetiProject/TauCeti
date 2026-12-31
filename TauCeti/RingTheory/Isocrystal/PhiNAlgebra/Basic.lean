@@ -90,9 +90,9 @@ section HorizontalFixedSubalgebra
 
 variable [Algebra E S] [IsScalarTower E L S]
 
-/-- The Frobenius fixes the coefficients `E`, as `σ` does. -/
+/-- The Frobenius fixes the base ring `E`, as `σ` does. -/
 @[simp]
-theorem frobenius_algebraMap_coeff (e : E) : P.frobenius (algebraMap E S e) = algebraMap E S e := by
+theorem frobenius_algebraMap_base (e : E) : P.frobenius (algebraMap E S e) = algebraMap E S e := by
   rw [IsScalarTower.algebraMap_apply E L S, frobenius_algebraMap, AlgEquiv.commutes]
 
 variable (E) in
@@ -101,7 +101,7 @@ periods it is `B_e = B_cris^{φ = 1}`, the ring of functions on the Fargues–Fo
 punctured at `∞`. -/
 def horizontalFixedSubalgebra : Subalgebra E S :=
   P.monodromy.kerSubalgebra.restrictScalars E ⊓
-    AlgHom.equalizer { P.frobenius with commutes' := P.frobenius_algebraMap_coeff } (AlgHom.id E S)
+    AlgHom.equalizer { P.frobenius with commutes' := P.frobenius_algebraMap_base } (AlgHom.id E S)
 
 @[simp]
 theorem mem_horizontalFixedSubalgebra_iff {s : S} :
