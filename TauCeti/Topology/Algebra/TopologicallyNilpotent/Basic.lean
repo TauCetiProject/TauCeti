@@ -33,6 +33,9 @@ parity `n` has.
 * `isTopologicallyNilpotent_neg` : the same fact as a `simp` iff, mirroring `isPowerBounded_neg`.
 * `IsTopologicallyNilpotent.pow` : a positive power of a topologically nilpotent element is
   topologically nilpotent.
+* `IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv` : a topologically
+  nilpotent unit gives a tuple of units, indexed by a finite preorder, such that `s i / s j` is
+  topologically nilpotent for `i < j`.
 * `eventually_mul_pow_mem_of_isTopologicallyNilpotent`, and its `.exists` form: a topologically
   nilpotent element absorbs any fixed element into any neighbourhood of `0`.
 * `isTopologicallyNilpotent_pow_iff` : a positive power of an element is topologically nilpotent
@@ -112,6 +115,20 @@ theorem IsTopologicallyNilpotent.pow {a : M} (ha : IsTopologicallyNilpotent a) {
   have h := ha.comp
     (tendsto_atTop_mono (fun m ↦ Nat.le_mul_of_pos_left m (Nat.pos_of_ne_zero hn)) tendsto_id)
   simpa only [IsTopologicallyNilpotent, Function.comp_def, id, pow_mul] using h
+
+/-- If there is a topologically nilpotent unit `x`, then on every finite preorder there is a tuple
+`s` of units such that `s i / s j` is topologically nilpotent for all `i < j`. Conjugation by the
+powers of the diagonal matrix with entries `s` then contracts the upper unitriangular matrices. -/
+theorem IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv {ι : Type*}
+    [Finite ι] [Preorder ι] {x : Mˣ} (hx : IsTopologicallyNilpotent (x : M)) :
+    ∃ s : ι → Mˣ, ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Mˣ) : M) := by
+  refine ⟨fun i ↦ (x ^ (Set.Iio i).ncard)⁻¹, fun i j hij ↦ ?_⟩
+  have hlt := Set.ncard_lt_ncard (Set.Iio_ssubset_Iio hij)
+  have h : (x ^ (Set.Iio i).ncard)⁻¹ * ((x ^ (Set.Iio j).ncard)⁻¹)⁻¹ =
+      x ^ ((Set.Iio j).ncard - (Set.Iio i).ncard) := by
+    rw [inv_inv, inv_mul_eq_iff_eq_mul, pow_mul_pow_sub _ hlt.le]
+  rw [h, Units.val_pow_eq_pow_val]
+  exact hx.pow (Nat.sub_ne_zero_of_lt hlt)
 
 end Pow
 
