@@ -77,6 +77,24 @@ sides themselves is purely set-theoretic: `s ⊆ U` and the covering `U ⊆ s �
 map is open and injective on two disjoint open sides supplies both image hypotheses, as the
 conformal one below does through the open mapping theorem and `Disjoint.image`.
 
+## When taking the image commutes with taking the frontier
+
+Suppose `closure (f '' s) = f '' closure s` and `f '' interior s ⊆ interior (f '' s)`.
+Then `frontier (f '' s) = f '' frontier s` exactly when `f '' frontier s` is disjoint from
+`interior (f '' s)`. The proof compares the frontiers as set differences of closure and interior.
+
+An open map supplies the interior inclusion via `IsOpenMap.image_interior_subset`. For a map into
+a Hausdorff space with `hs : IsCompact (closure s)` and `hf : ContinuousOn f (closure s)`,
+`(image_closure_of_isCompact hs hf).symm` supplies the closure equality.
+
+The relatively compact open-set result used to project a lifted cell of a geodesic filling
+under an open covering map motivates this criterion. The source is
+`shuxuezhuyi/lean-low-dimensional-topology`, copyright (c) 2026 The
+gpt-lean-low-dimensional-topology authors, released under Apache 2.0 as described in its LICENSE
+file.
+[Public source](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Hyperbolic/FillingCellBoundary.lean#L23-L39)
+[License](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE)
+
 ## What a set's frontier sees of a subset
 
 A subset `A` of a set `V` cannot reach `frontier V` except through its own frontier:
@@ -113,15 +131,15 @@ wide as the set itself. The second is the splitting step of
 circular crosscut of a domain and `u` is the crosscut arc. The third is what lets
 `TauCeti/Analysis/Complex/Conformal/ClusterSet.lean` identify the boundary piece that one side of
 such a crosscut cuts off, whose description as a union of cluster sets is naturally a statement
-about a closure. The image lemma is used quite differently, for a partial homeomorphism of a real
-coordinate space. Nothing here is specific to any of those uses; no lemma mentions a metric,
-let alone a holomorphic map.
+about a closure. The bound `TauCeti.frontier_image_subset_of_closure_subset` is used for a partial
+homeomorphism of a real coordinate space. Nothing here is specific to any of those uses; no lemma
+mentions a metric, let alone a holomorphic map.
 
 ## Main results
 
 * `Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempty` locates the first exit
   of increasing families of connected sets and gives a frontier point at that stage.
-* `Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image` gives the corresponding
+* `IsPreconnected.exists_tendsto_atTop_and_mem_frontier_of_subset_image` gives the corresponding
   scales and frontier points for images of iterates.
 
 * `TauCeti.notMem_frontier_iff_eventually` — a point lies off the frontier of a set exactly when
@@ -137,11 +155,16 @@ let alone a holomorphic map.
   closure of a subset exactly where it meets that subset's frontier.
 * `TauCeti.closure_subset_interior_of_subset_of_disjoint_frontier` — the closure of a subset
   lies in the larger set's interior when the two frontiers are disjoint.
+* `Disjoint.frontier_subset_frontier_union_of_disjoint_closure` — the frontier of one of two
+  separated sets lies in the frontier of their union.
 * `IsClosed.forall_mem_of_forall_mem_closure_interior` — a property holds on a closed set once
   it holds on its frontier and follows, on the closure of its interior, from holding on the
   frontier of its interior.
 * `TauCeti.frontier_image_subset_of_closure_subset` — for an open map whose image closure adds at
   most a set `t`, the frontier of an image lies on the image of the frontier, together with `t`.
+* `TauCeti.frontier_image_eq_image_frontier_iff` — under closure equality and interior inclusion,
+  the frontier of the image is the image of the frontier exactly when that image of the frontier
+  is disjoint from the interior of the image.
 * `IsOpenMap.isClosed_preimage_iff_disjoint_frontier` — the preimage of an open set under a
   continuous open map is closed exactly when the range is disjoint from its frontier.
 * `LowerSemicontinuousOn.le_of_mem_frontier_inter_preimage` — a function `f` lower semicontinuous
@@ -303,18 +326,19 @@ theorem _root_.Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempt
     exact ⟨hs, he, (hc _).isPreconnected.inter_frontier_nonempty
       ⟨x, hm (Nat.le_succ _) hx, hs hx⟩ (Set.not_subset.mp he)⟩
 
-/-- Let `D` be a continuous self-map and `B` a compact connected set with `B ⊆ D '' B`.
-Suppose the maps `f i` are eventually continuous along `l` and eventually send each compact
-set into `C`. For each fixed `m`, suppose `f i` eventually sends some point of
-`D^[j i - m] '' B` outside `C`. Then there are scales `T i` such that both `T i` and
-`j i - T i` tend to infinity. Eventually `f i` maps `D^[T i] '' B` into `C`, and the
-image of `D^[T i + 1] '' B` leaves `C` for the first time and meets its frontier. -/
-theorem _root_.Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
+/-- Let `B` be preconnected with `B ⊆ D '' B`. Suppose that eventually along `l` each
+composite `f i ∘ D^[n]` is continuous on `B` for all `n`. For each fixed `n`, suppose
+`f i` eventually maps `D^[n] '' B` into `C`. For each fixed `m`, suppose `f i`
+eventually sends some point of `D^[j i - m] '' B` outside `C`.
+Then there are scales `T i` such that both `T i` and `j i - T i` tend to infinity.
+Eventually `f i` maps `D^[T i] '' B` into `C`, and the image of `D^[T i + 1] '' B`
+leaves `C` for the first time and meets its frontier. -/
+theorem _root_.IsPreconnected.exists_tendsto_atTop_and_mem_frontier_of_subset_image
     {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {l : Filter ι}
     {D : X → X} {B : Set X} {f : ι → X → Y} {C : Set Y} {j : ι → ℕ}
-    (hD : Continuous D) (hb : IsCompact B) (hc : IsConnected B) (hs : B ⊆ D '' B)
-    (hf : ∀ᶠ i in l, Continuous (f i))
-    (hcontrol : ∀ A : Set X, IsCompact A → ∀ᶠ i in l, MapsTo (f i) A C)
+    (hc : IsPreconnected B) (hs : B ⊆ D '' B)
+    (hf : ∀ᶠ i in l, ∀ n : ℕ, ContinuousOn (f i ∘ D^[n]) B)
+    (hcontrol : ∀ n : ℕ, ∀ᶠ i in l, MapsTo (f i) (D^[n] '' B) C)
     (hexit : ∀ m, ∀ᶠ i in l, ∃ x ∈ D^[j i - m] '' B, f i x ∉ C) :
     ∃ T : ι → ℕ, Tendsto T l atTop ∧ Tendsto (fun i ↦ j i - T i) l atTop ∧
       ∀ᶠ i in l, MapsTo (f i) (D^[T i] '' B) C ∧
@@ -323,10 +347,14 @@ theorem _root_.Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
   let F (i : ι) (n : ℕ) := f i '' (D^[n] '' B)
   have hmono : ∀ᶠ i in l, Monotone (F i) := Eventually.of_forall fun i ↦
     (Set.monotone_image (f := f i)).comp (Set.monotone_image_iterate_of_subset_image hs)
-  have hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n) := hf.mono fun _ hi n ↦
-    (hc.image _ (hD.iterate n).continuousOn).image _ hi.continuousOn
+  have hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n) := by
+    filter_upwards [hf, hexit 0] with i hi hi'
+    obtain ⟨_, ⟨x, hx, _⟩, _⟩ := hi'
+    have hb : IsConnected B := ⟨⟨x, hx⟩, hc⟩
+    intro n
+    simpa only [F, Set.image_image, Function.comp_def] using hb.image _ (hi n)
   have hfixed (n) : ∀ᶠ i in l, F i n ⊆ C :=
-    (hcontrol _ (hb.image (hD.iterate n))).mono fun _ hi ↦ hi.image_subset
+    (hcontrol n).mono fun _ hi ↦ hi.image_subset
   have he (m) : ∀ᶠ i in l, ¬ F i (j i - m) ⊆ C := by
     simpa only [F, Set.not_subset, Set.exists_mem_image] using hexit m
   obtain ⟨T, ht, hgap, hfirst⟩ := hmono.exists_tendsto_atTop_and_inter_frontier_nonempty
@@ -417,6 +445,19 @@ theorem closure_subset_interior_of_subset_of_disjoint_frontier {B C : Set X}
     exact ⟨hxC, hx⟩
   exact Set.disjoint_left.mp hdisjoint hxBC.2 hxBC.1
 
+/-- If neither of two sets `B` and `C` meets the closure of the other, then the frontier of `C` lies
+in the frontier of `B ∪ C`. -/
+theorem _root_.Disjoint.frontier_subset_frontier_union_of_disjoint_closure {B C : Set X}
+    (hB : Disjoint (closure B) C) (hC : Disjoint B (closure C)) :
+    frontier C ⊆ frontier (B ∪ C) := by
+  refine fun x hx ↦ ⟨closure_mono subset_union_right hx.1, fun hi ↦ hx.2 ?_⟩
+  -- A point of `closure C` in the interior of `B ∪ C` lies in `C`, and `B` stays away from it.
+  have hxC : x ∈ C := (interior_subset hi).resolve_left (disjoint_right.1 hC hx.1)
+  rw [mem_interior_iff_mem_nhds] at hi ⊢
+  filter_upwards [hi, isClosed_closure.isOpen_compl.mem_nhds (disjoint_right.1 hB hxC)]
+    with y hy hyB
+  exact hy.resolve_left fun h ↦ hyB (subset_closure h)
+
 /-- **A boundary-value statement on a closed set reduces to its interior.** A property holds at
 every point of a closed set `K` if it holds on `frontier K` and if, on the closure of the open set
 `interior K`, it follows from holding on `frontier (interior K)`. Both pieces fit since
@@ -458,6 +499,23 @@ theorem frontier_image_subset_of_closure_subset (hf : IsOpenMap f)
   refine (Set.sdiff_subset_sdiff hcl (hf.image_interior_subset s)).trans ?_
   rw [Set.union_sdiff_distrib]
   exact Set.union_subset_union (Set.subset_image_sdiff f _ _) Set.sdiff_subset
+
+/-- If `f` commutes with closure on `s` and sends its interior into the interior of its image,
+then `f` commutes with frontier on `s` exactly when the image of the frontier avoids the
+interior of the image. -/
+theorem frontier_image_eq_image_frontier_iff (hclosure : closure (f '' s) = f '' closure s)
+    (hinterior : f '' interior s ⊆ interior (f '' s)) :
+    frontier (f '' s) = f '' frontier s ↔ Disjoint (f '' frontier s) (interior (f '' s)) := by
+  constructor
+  · intro h
+    rw [← h]
+    exact disjoint_interior_frontier.symm
+  · intro h
+    refine Subset.antisymm ?_ ?_
+    · simpa only [closure_sdiff_interior] using
+        (sdiff_subset_sdiff hclosure.le hinterior).trans (subset_image_sdiff f _ _)
+    · rw [← closure_sdiff_interior (f '' s), subset_sdiff]
+      exact ⟨(image_mono frontier_subset_closure).trans hclosure.ge, h⟩
 
 /-- The preimage of an open set under a continuous open map is closed exactly when the range
 of the map is disjoint from the frontier of the set. -/

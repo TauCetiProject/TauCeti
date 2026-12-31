@@ -20,6 +20,8 @@ computable function `Nat.Partrec.Code.eval c` of some code `c`. This is the pres
 * `Nat.Partrec.Code.rePred_dom_eval`: the domain of a code is c.e.
 * `TauCeti.Enumeration.rePred_iff_exists_code`: a predicate on `ℕ` is c.e. exactly when it is the
   domain of some code.
+* `REPred.exists_primrec_dom_eval`: the sections of a c.e. relation have indices primitive
+  recursive in the section parameter.
 
 ## References
 
@@ -57,3 +59,16 @@ theorem rePred_iff_exists_code {p : ℕ → Prop} :
 end Enumeration
 
 end TauCeti
+
+open Denumerable
+
+/-- For a c.e. relation on pairs of naturals, an index for the section at `e` can be chosen
+primitive recursively in `e`. -/
+theorem REPred.exists_primrec_dom_eval {R : ℕ × ℕ → Prop} (hR : REPred R) :
+    ∃ f : ℕ → ℕ, Primrec f ∧ ∀ e, (ofNat Code (f e)).eval.Dom = {x | R (e, x)} := by
+  have h : REPred fun n : ℕ => R n.unpair := hR.comp Computable.unpair
+  obtain ⟨c, hc⟩ := TauCeti.Enumeration.rePred_iff_exists_code.mp h
+  refine ⟨fun e => Encodable.encode (c.curry e),
+    Primrec.encode.comp (Code.primrec₂_curry.comp (Primrec.const c) Primrec.id), fun e => ?_⟩
+  ext x
+  simp [PFun.Dom, Code.eval_curry, ← hc, Nat.unpair_pair]

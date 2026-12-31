@@ -17,7 +17,7 @@ gives the limit of the squared-sinc smoothing of the normalised profile `w_k(t) 
 on the positive half-line. There the profile is the regularised lower incomplete Gamma
 function `P(k + 1, t)` by `delangeWeight_mul_pow_eq_regularizedGamma`.
 The kernel has mass one for positive bandwidth (`squaredSinc_mass`), so the limit is one,
-a special case of `MeasureTheory.tendsto_convolution_lsmul_atTop`. Restoring the leading
+a special case of `MeasureTheory.tendsto_convolution_atTop`. Restoring the leading
 factor `A/k!` gives the model term in the smoothed Delange–Ikehara limit.
 
 ## References
@@ -66,8 +66,9 @@ theorem tendsto_integral_delangeWeight_mul_pow_mul_squaredSinc (k : ℕ) {ell : 
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
     have ht' : t ∈ Ioi (0 : ℝ) := ht
     exact (indicator_of_mem ht' (fun u ↦ delangeWeight k u * u ^ k)).symm
-  have h := tendsto_convolution_lsmul_atTop (integrable_squaredSinc ell) hf hbound hlim
-  rw [squaredSinc_mass hell, one_smul] at h
+  have h := tendsto_convolution_atTop (ContinuousLinearMap.lsmul ℝ ℝ)
+    (integrable_squaredSinc ell) hf hbound hlim
+  rw [squaredSinc_mass hell, ContinuousLinearMap.lsmul_apply, one_smul] at h
   refine h.congr fun T ↦ ?_
   rw [convolution_lsmul_swap, ← integral_indicator measurableSet_Ioi]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)

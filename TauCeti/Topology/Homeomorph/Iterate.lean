@@ -99,9 +99,10 @@ theorem exists_isCompact_tendsto_atTop_and_mem_frontier
           ∃ z ∈ B, f i (e^[T i + 1] z) ∈ frontier C := by
   obtain ⟨B, hb, hc, hp, hs, hk⟩ := e.exists_isCompact_isConnected_mapsTo_symm_subset_interior he hK
   refine ⟨B, hb, hc, hp, hs, hk, ?_⟩
-  exact e.continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
-    (j := j) hb hc
+  exact hc.isPreconnected.exists_tendsto_atTop_and_mem_frontier_of_subset_image
+    (j := j) (D := e) (f := f)
     ((Function.LeftInverse.leftInvOn (f := e) (g := e.symm) e.apply_symm_apply B).surjOn hs)
-    hf hcontrol (hexit B hp)
+    (hf.mono fun _ hi n ↦ (hi.comp (e.continuous.iterate n)).continuousOn)
+    (fun n ↦ hcontrol _ (hb.image (e.continuous.iterate n))) (hexit B hp)
 
 end Homeomorph
