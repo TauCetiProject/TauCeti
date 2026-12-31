@@ -115,54 +115,19 @@ private theorem eval_adaptListBase (O : ℕ →. ℕ) (p : QuantifierPrefix) (l 
   simpa [adaptListBase, encode_prod_val] using
     (Code.exists_code_of_computable₂ primrec_adaptList.to_comp).choose_spec O p (l, y)
 
-private noncomputable def boundedLoopStep (p : QuantifierPrefix) (c : Code) : Code :=
-  Code.boolAnd (Code.comp .right .right)
-    (Code.comp c (Code.comp (Code.curry adaptListBase (encode p))
-      (Code.pair .left (Code.comp .left .right))))
-
-private theorem primrec₂_boundedLoopStep : Primrec₂ boundedLoopStep :=
-  (Code.primrec₂_boolAnd.comp (Primrec.const (Code.comp .right .right))
-    (Code.primrec₂_comp.comp Primrec.snd
-      (Code.primrec₂_comp.comp
-        ((Code.primrec₂_curry.comp (Primrec.const adaptListBase) Primrec.encode).comp Primrec.fst)
-        (Primrec.const (Code.pair .left (Code.comp .left .right)))))).to₂
-
 private noncomputable def boundedLoopCode (p : QuantifierPrefix) (c : Code) : Code :=
-  Code.comp (Code.prec (Code.comp .succ .zero) (boundedLoopStep p c))
+  Code.comp (Code.boundedAnd (Code.comp c (Code.curry adaptListBase (encode p))))
     (Code.pair (Code.pair .left .right) (Code.curry headDropBase p.depth))
 
 private theorem primrec₂_boundedLoopCode : Primrec₂ boundedLoopCode :=
   (Code.primrec₂_comp.comp
-    (Code.primrec₂_prec.comp (Primrec.const (Code.comp .succ .zero)) primrec₂_boundedLoopStep)
+    (Code.primrec_boundedAnd.comp
+      (Code.primrec₂_comp.comp Primrec.snd
+        ((Code.primrec₂_curry.comp (Primrec.const adaptListBase) Primrec.encode).comp
+          Primrec.fst)))
     (Code.primrec₂_pair.comp (Primrec.const (Code.pair .left .right))
       ((Code.primrec₂_curry.comp (Primrec.const headDropBase) Primrec.id).comp
         (QuantifierPrefix.primrec_depth.comp Primrec.fst)))).to₂
-
-private theorem eval_prec_boundedLoop {O : ℕ →. ℕ} (p : QuantifierPrefix) (c : Code)
-    (l : List ℕ) (v : ℕ → Bool) (m : ℕ)
-    (hv : ∀ y < m, encode (v y) ∈ Code.eval O c (encode (adaptList p l y))) :
-    ∀ k ≤ m,
-      Code.eval O (Code.prec (Code.comp .succ .zero) (boundedLoopStep p c))
-        (Nat.pair (encode l) k) =
-        Part.some (encode ((List.range k).all v)) := by
-  intro k hk
-  induction k with
-  | zero => simp [Code.eval_prec_zero, Code.eval_comp, Code.eval_zero, Code.eval_succ]
-  | succ k ih =>
-    have hprev := ih (Nat.le_of_succ_le hk)
-    let arg := Nat.pair (encode l) (Nat.pair k (encode ((List.range k).all v)))
-    have hacc : encode ((List.range k).all v) ∈ Code.eval O (Code.comp .right .right) arg := by
-      simp [arg, Code.eval_comp, Code.eval_right]
-    have hcur : encode (v k) ∈ Code.eval O (Code.comp c (Code.comp
-        (Code.curry adaptListBase (encode p)) (Code.pair .left (Code.comp .left .right)))) arg := by
-      have hleft : encode l ∈ Code.eval O .left arg := by simp [arg, Code.eval_left]
-      have hidx : k ∈ Code.eval O (Code.comp .left .right) arg := by
-        simp [arg, Code.eval_comp, Code.eval_right, Code.eval_left]
-      rw [Code.eval_comp, Code.eval_comp_pair hleft hidx, Code.eval_curry, eval_adaptListBase,
-        PFun.some_bind]
-      exact hv k hk
-    rw [Code.eval_prec_succ, hprev]
-    simp [arg, boundedLoopStep, Code.eval_boolAnd O _ _ _ _ _ hacc hcur, List.range_succ]
 
 private theorem eval_boundedLoopCode {O : ℕ →. ℕ} (p : QuantifierPrefix) (c : Code)
     (l : List ℕ) (v : ℕ → Bool)
@@ -172,8 +137,13 @@ private theorem eval_boundedLoopCode {O : ℕ →. ℕ} (p : QuantifierPrefix) (
   have hhead :
       (l.drop p.depth).headI ∈ Code.eval O (Code.curry headDropBase p.depth) (encode l) := by
     rw [Code.eval_curry, eval_headDropBase]; exact Part.mem_some _
+  have hstep : ∀ y < (l.drop p.depth).headI,
+      encode (v y) ∈ Code.eval O (Code.comp c (Code.curry adaptListBase (encode p)))
+        (Nat.pair (encode l) y) := fun y hy => by
+    rw [Code.eval_comp, Code.eval_curry, eval_adaptListBase, PFun.some_bind]
+    exact hv y hy
   rw [boundedLoopCode, Code.eval_comp_pair (Code.eval_pair_left_right _ ▸ Part.mem_some _) hhead]
-  exact eval_prec_boundedLoop p c l v _ hv _ le_rfl
+  exact Code.eval_boundedAnd hstep _ le_rfl
 
 private theorem holds_of_evalList_bound {Z : Set ℕ} {nf nf' : NormalFormCode}
     (har : nf'.arity = nf.arity) (ha : nf.arity ≠ 0) (x : Fin nf'.arity → ℕ)

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TuringDegree
+import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -31,6 +33,10 @@ This file provides reusable, oracle-independent combinators and helper programs 
 * `TauCeti.Oracle.Single.Code.exists_parityJoin`: a primitive recursive combinator forming the
   parity join of two oracle programs, selecting the first on even inputs `2 k` and the second on
   odd inputs `2 k + 1`, each evaluated at `k = n / 2`.
+* `TauCeti.Oracle.Single.Code.boolSearch`: unbounded least-witness search for total Boolean-valued
+  programs, built from `Code.searchStages`.
+* `TauCeti.Oracle.Single.Code.boundedBoolFold`, `TauCeti.Oracle.Single.Code.boundedAnd`, and
+  `TauCeti.Oracle.Single.Code.boundedOr`: bounded Boolean fold combinators over `List.range k`.
 -/
 
 public section
@@ -169,5 +175,144 @@ theorem exists_parityJoin :
       rw [eval_pair_of_left_eq_some he₁, he₂, Part.map_some]
     rw [eval_comp_pair (eval_pair_left_right n ▸ Part.mem_some n) (hp ▸ Part.mem_some _), hs]
     simp
+
+/-! ### Unbounded Boolean search -/
+
+/-- Unbounded least-witness search for a Boolean-valued program on paired inputs `Nat.pair a y`,
+compiled via `searchStages`. -/
+def boolSearch (c : Code) : Code :=
+  (comp (prec zero (comp succ left)) (pair right c)).searchStages
+
+/-- Unbounded Boolean search is primitive recursive on codes. -/
+theorem primrec_boolSearch : Primrec boolSearch :=
+  primrec_searchStages.comp <|
+    primrec₂_comp.comp (Primrec.const (prec zero (comp succ left))) <|
+      primrec₂_pair.comp (Primrec.const right) Primrec.id
+
+/-- Evaluating `boolSearch c` on `a` when `c` computes a total Boolean predicate `b` on
+`Nat.pair a y` yields `Nat.rfind (fun y => Part.some (b y))`. -/
+theorem eval_boolSearch {O : ℕ →. ℕ} {c : Code} {a : ℕ} {b : ℕ → Bool}
+    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
+    eval O (boolSearch c) a = Nat.rfind (fun y => Part.some (b y)) := by
+  have hA : ∀ y, eval O (comp (prec zero (comp succ left)) (pair right c)) (Nat.pair a y) =
+      Part.some (encode (bif b y then some y else (none : Option ℕ))) := fun y => by
+    have h1 : y ∈ eval O right (Nat.pair a y) := by simp
+    have h2 : encode (b y) ∈ eval O c (Nat.pair a y) := by rw [hc y]; exact Part.mem_some _
+    rw [eval_comp_pair h1 h2]
+    cases b y <;> simp [eval_prec_one]
+  refine (eval_searchStages hA).trans ?_
+  ext y
+  rw [Nat.mem_rfindOpt_iff, Nat.mem_rfind (p := fun y => (Part.some (b y) : Part Bool))]
+  simp
+
+/-- `boolSearch c` halts on `a` iff the total Boolean predicate `b` holds at some `y`. -/
+theorem dom_eval_boolSearch_iff {O : ℕ →. ℕ} {c : Code} {a : ℕ} {b : ℕ → Bool}
+    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
+    (eval O (boolSearch c) a).Dom ↔ ∃ y, b y = true := by
+  rw [eval_boolSearch hc]
+  exact (Nat.rfind_dom (p := fun y => (Part.some (b y) : Part Bool))).trans (by simp)
+
+/-- When a witness exists, `boolSearch c` halts with the least witness `Nat.find hex`. -/
+theorem eval_boolSearch_eq_some {O : ℕ →. ℕ} {c : Code} {a : ℕ} {b : ℕ → Bool}
+    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y)))
+    (hex : ∃ y, b y = true) :
+    eval O (boolSearch c) a = Part.some (Nat.find hex) := by
+  classical
+  rw [eval_boolSearch hc, Part.eq_some_iff,
+    Nat.mem_rfind (p := fun y => (Part.some (b y) : Part Bool))]
+  refine ⟨by simp [Nat.find_spec hex], fun {m} hm => ?_⟩
+  have hmin : b m ≠ true := Nat.find_min hex hm
+  cases hb : b m <;> simp_all
+
+/-! ### Bounded Boolean folds -/
+
+/-- Bounded fold over `y < k` starting from `init` and combining the accumulator with `c` on
+`Nat.pair a y` via `op`. -/
+def boundedBoolFold (init : Code) (op : Code → Code → Code) (c : Code) : Code :=
+  prec init (op (comp right right) (comp c (pair left (comp left right))))
+
+/-- Evaluating `boundedBoolFold init op c` on `Nat.pair a k` (for `k ≤ m`) computes the left fold
+of `f` over `(List.range k).map v` starting from `b₀`. -/
+theorem eval_boundedBoolFold {O : ℕ →. ℕ} {init c : Code} {op : Code → Code → Code}
+    {b₀ : Bool} {f : Bool → Bool → Bool} {a m : ℕ} {v : ℕ → Bool}
+    (hinit : encode b₀ ∈ eval O init a)
+    (hop : ∀ {c₁ c₂ : Code} {n : ℕ} {x y : Bool},
+      encode x ∈ eval O c₁ n → encode y ∈ eval O c₂ n →
+        eval O (op c₁ c₂) n = Part.some (encode (f x y)))
+    (hv : ∀ y < m, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    ∀ k ≤ m,
+      eval O (boundedBoolFold init op c) (Nat.pair a k) =
+        Part.some (encode (((List.range k).map v).foldl f b₀)) := by
+  intro k hk
+  induction k with
+  | zero =>
+    simpa [boundedBoolFold, eval_prec_zero] using Part.eq_some_iff.2 hinit
+  | succ k ih =>
+    have hprev := ih (Nat.le_of_succ_le hk)
+    let arg := Nat.pair a (Nat.pair k (encode (((List.range k).map v).foldl f b₀)))
+    have hacc : encode (((List.range k).map v).foldl f b₀) ∈
+        eval O (comp right right) arg := by
+      simp [arg, eval_comp, eval_right]
+    have hcur : encode (v k) ∈
+        eval O (comp c (pair left (comp left right))) arg := by
+      have hleft : a ∈ eval O left arg := by simp [arg, eval_left]
+      have hidx : k ∈ eval O (comp left right) arg := by
+        simp [arg, eval_comp, eval_right, eval_left]
+      rw [eval_comp_pair hleft hidx]
+      exact hv k hk
+    rw [boundedBoolFold, eval_prec_succ]
+    rw [boundedBoolFold] at hprev
+    rw [hprev]
+    simpa [arg, List.range_succ] using hop hacc hcur
+
+/-- Bounded Boolean conjunction over `y < k` for a Boolean-valued program `c` on `Nat.pair a y`. -/
+def boundedAnd (c : Code) : Code :=
+  boundedBoolFold (comp succ zero) boolAnd c
+
+/-- Bounded Boolean conjunction is primitive recursive on codes. -/
+theorem primrec_boundedAnd : Primrec boundedAnd :=
+  primrec₂_prec.comp (Primrec.const (comp succ zero)) <|
+    primrec₂_boolAnd.comp (Primrec.const (comp right right)) <|
+      primrec₂_comp.comp Primrec.id (Primrec.const (pair left (comp left right)))
+
+/-- Evaluating `boundedAnd c` on `Nat.pair a k` (for `k ≤ m`) returns
+`encode ((List.range k).all v)`. -/
+theorem eval_boundedAnd {O : ℕ →. ℕ} {c : Code} {a m : ℕ} {v : ℕ → Bool}
+    (hv : ∀ y < m, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    ∀ k ≤ m,
+      eval O (boundedAnd c) (Nat.pair a k) = Part.some (encode ((List.range k).all v)) := by
+  intro k hk
+  rw [boundedAnd, eval_boundedBoolFold (b₀ := true) (f := and)
+    (by simp [eval_comp, eval_zero, eval_succ])
+    (fun h₁ h₂ => eval_boolAnd O _ _ _ _ _ h₁ h₂) hv k hk]
+  congr 2
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [List.range_succ, ih (Nat.le_of_succ_le hk)]
+
+/-- Bounded Boolean disjunction over `y < k` for a Boolean-valued program `c` on `Nat.pair a y`. -/
+def boundedOr (c : Code) : Code :=
+  boundedBoolFold zero boolOr c
+
+/-- Bounded Boolean disjunction is primitive recursive on codes. -/
+theorem primrec_boundedOr : Primrec boundedOr :=
+  primrec₂_prec.comp (Primrec.const zero) <|
+    primrec₂_boolOr.comp (Primrec.const (comp right right)) <|
+      primrec₂_comp.comp Primrec.id (Primrec.const (pair left (comp left right)))
+
+/-- Evaluating `boundedOr c` on `Nat.pair a k` (for `k ≤ m`) returns
+`encode ((List.range k).any v)`. -/
+theorem eval_boundedOr {O : ℕ →. ℕ} {c : Code} {a m : ℕ} {v : ℕ → Bool}
+    (hv : ∀ y < m, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    ∀ k ≤ m,
+      eval O (boundedOr c) (Nat.pair a k) = Part.some (encode ((List.range k).any v)) := by
+  intro k hk
+  rw [boundedOr, eval_boundedBoolFold (b₀ := false) (f := or)
+    (by simp [eval_zero])
+    (fun h₁ h₂ => eval_boolOr O _ _ _ _ _ h₁ h₂) hv k hk]
+  congr 2
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [List.range_succ, ih (Nat.le_of_succ_le hk)]
 
 end TauCeti.Oracle.Single.Code
