@@ -28,7 +28,8 @@ is again of finite type. This does not assert smoothness or properness of the ho
 space, nor that the dynamic unipotent subgroup is the unipotent radical.
 
 A point lies in the dynamic parabolic exactly when it kills the coefficient ideal
-(`BialgHom.mem_parabolic_iff_toIdeal_le_ker`).
+(`BialgHom.mem_parabolic_iff_toIdeal_le_ker`). So membership can be tested after an injective map of
+value algebras (`TauCeti.Cocharacter.mapValue_mem_parabolic_iff`).
 
 A cocharacter factors through its own dynamic parabolic (`BialgHom.parabolicCocharacter`).
 Universal conjugation is natural in the group
@@ -346,6 +347,15 @@ theorem _root_.BialgHom.mem_parabolic_iff_toIdeal_le_ker (l : H →ₐc[R] Laure
       (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv.toRingHom := by
   rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l]
   exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
+
+/-- Along an injective map of value algebras, a point lies in the dynamic parabolic exactly when its
+image does. -/
+theorem mapValue_mem_parabolic_iff {B : Type*} [CommRing B] [Algebra R B]
+    {l : H →ₐc[R] LaurentPolynomial R} {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
+    {g : WithConv (H →ₐ[R] A)} : AlgHom.mapValue φ g ∈ parabolic B l ↔ g ∈ parabolic A l := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    ← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+  exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff (.of R H) _ hφ g
 
 /-- The universal point of a closed subgroup of the dynamic parabolic, that is, of a closed subgroup
 whose defining ideal contains the coefficient ideal, lies in the dynamic parabolic. -/
