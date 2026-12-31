@@ -34,8 +34,9 @@ When the ambient space is compact, so is the quotient
 exactly the subspace, is injective off it and reaches every point except possibly the image of the
 subspace induces a homeomorphism from the quotient (`TopPair.ordinaryPairQuotientHomeomorph`).
 This is how concrete quotients, such as spheres obtained by collapsing cubes, are recognized.
-A closed embedding of pairs `(X, A) ⟶ (Y, B)` with `X ∪ B = Y` and `X ∩ B = A` induces a
-homeomorphism `X/A ≅ Y/B` (`TopPair.isHomeomorph_ordinaryPairQuotientMap`).
+A map of pairs `(X, A) ⟶ (Y, B)` which is a closed embedding `X ⟶ Y`, with `B` closed in `Y`,
+`X ∪ B = Y` and `X ∩ B = A`, induces a homeomorphism `X/A ≅ Y/B`
+(`TopPair.isHomeomorph_ordinaryPairQuotientMap`).
 The quotient of a regular Hausdorff space by a closed subspace is Hausdorff
 (`TopPair.t2Space_ordinaryPairQuotient`, `IsClosed.t2Space_ordinaryPairQuotient`).
 
