@@ -29,6 +29,8 @@ gives the volumes of the order and chain polytopes of the fence, in
 ## Main definitions
 
 * `TauCeti.Fence n`: the fence on `n` elements, with `TauCeti.toFence : Fin n ≃ Fence n`.
+* `TauCeti.Fence.linExtEquiv`: the bijection from the linear extensions of the fence to the reverse
+  alternating permutations, sending a linear extension to its inverse.
 
 ## Main results
 
@@ -38,7 +40,8 @@ gives the volumes of the order and chain polytopes of the fence, in
   each even element to the next and decreases from each odd one.
 * `TauCeti.Fence.monotone_iff_isReverseAlternating`: for an injective function with values in a
   linear order, this says that it is reverse alternating along `0, 1, …, n - 1`.
-* `TauCeti.natCard_linExt_fence`: the fence `F_n` has `E_n` linear extensions.
+* `TauCeti.natCard_linExt_fence`, `TauCeti.card_linExt_fence`: the fence `F_n` has `E_n` linear
+  extensions.
 
 ## References
 
@@ -58,30 +61,23 @@ strict relations are `i < j` for neighbours `i` and `j` with `j` odd
 variable {n : ℕ}
 
 /-- The identification of `Fin n` with the elements of the fence `Fence n`. -/
-def toFence : Fin n ≃ Fence n := Equiv.refl _
+@[expose] def toFence : Fin n ≃ Fence n := Equiv.refl _
 
 namespace Fence
 
 instance : Fintype (Fence n) := inferInstanceAs (Fintype (Fin n))
 
-instance : PartialOrder (Fence n) where
-  le x y := x = y ∨ Odd (toFence.symm y : ℕ) ∧
+instance : DecidableEq (Fence n) := inferInstanceAs (DecidableEq (Fin n))
+
+instance : PartialOrder (Fence n) :=
+  let r (x y : Fence n) : Prop := Odd (toFence.symm y : ℕ) ∧
     ((toFence.symm x : ℕ) + 1 = toFence.symm y ∨ (toFence.symm y : ℕ) + 1 = toFence.symm x)
-  le_refl _ := .inl rfl
-  le_trans x y z := by
-    rintro (rfl | ⟨hy, hxy⟩) (rfl | ⟨hz, hyz⟩)
-    · exact .inl rfl
-    · exact .inr ⟨hz, hyz⟩
-    · exact .inr ⟨hy, hxy⟩
-    · rw [Nat.odd_iff] at hy hz
-      omega
-  le_antisymm x y := by
-    rintro (rfl | ⟨hy, hxy⟩) (h | ⟨hx, hyx⟩)
-    · rfl
-    · rfl
-    · exact h.symm
-    · rw [Nat.odd_iff] at hx hy
-      omega
+  haveI : IsStrictOrder (Fence n) r :=
+    { irrefl := fun _ ⟨_, h⟩ ↦ by omega
+      trans := fun _ _ _ ⟨hy, _⟩ ⟨hz, _⟩ ↦ by
+        rw [Nat.odd_iff] at hy hz
+        omega }
+  partialOrderOfSO r
 
 end Fence
 
@@ -101,21 +97,16 @@ theorem toFence_le_toFence_iff {i j : Fin n} :
 odd. -/
 @[simp]
 theorem toFence_lt_toFence_iff {i j : Fin n} :
-    toFence i < toFence j ↔ Odd (j : ℕ) ∧ ((i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) := by
-  rw [lt_iff_le_not_ge, toFence_le_toFence_iff, toFence_le_toFence_iff, Fin.ext_iff]
-  constructor
-  · rintro ⟨h | h, h'⟩
-    · exact absurd (.inl (Fin.ext h).symm) h'
-    · exact h
-  · rintro ⟨hj, hij⟩
-    refine ⟨.inr ⟨hj, hij⟩, ?_⟩
-    rintro (h | ⟨hi, -⟩)
-    · rw [Nat.odd_iff] at hj
-      omega
-    · rw [Nat.odd_iff] at hi hj
-      omega
+    toFence i < toFence j ↔ Odd (j : ℕ) ∧ ((i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) :=
+  .rfl
 
 namespace Fence
+
+instance : DecidableLE (Fence n) := fun x y ↦
+  decidable_of_iff _ (toFence_le_toFence_iff (i := toFence.symm x) (j := toFence.symm y)).symm
+
+instance : DecidableLT (Fence n) := fun x y ↦
+  decidable_of_iff _ (toFence_lt_toFence_iff (i := toFence.symm x) (j := toFence.symm y)).symm
 
 /-- A function on the fence is monotone exactly when it increases from each even position to the
 next and decreases from each odd position to the next. -/
@@ -136,8 +127,9 @@ theorem monotone_iff {α : Type*} [Preorder α] {f : Fence n → α} :
     exact (hf j hi).2 hjo
 
 /-- An injective function on the fence with values in a linear order is monotone exactly when, read
-along `0, 1, …, n - 1`, it is reverse alternating: `f 0 < f 1 > f 2 < ⋯`. In particular the linear
-extensions of the fence are the reverse alternating permutations. -/
+along `0, 1, …, n - 1`, it is reverse alternating: `f 0 < f 1 > f 2 < ⋯`. In particular the inverses
+of the linear extensions of the fence, which give the position of each element, are the reverse
+alternating permutations (`TauCeti.Fence.linExtEquiv`). -/
 theorem monotone_iff_isReverseAlternating {α : Type*} [LinearOrder α] {f : Fence n → α}
     (hf : f.Injective) : Monotone f ↔ IsReverseAlternating (f ∘ toFence) := by
   rw [monotone_iff, isReverseAlternating_iff]
@@ -148,16 +140,39 @@ theorem monotone_iff_isReverseAlternating {α : Type*} [LinearOrder α] {f : Fen
   · simp [hi, Nat.not_odd_iff_even.2 hi]
   · simp [hi, Nat.not_even_iff_odd.2 hi, hne.le_iff_lt]
 
+/-- The linear extensions of the fence `F_n` correspond to the reverse alternating permutations of
+`Fin n`: a linear extension `w : Fin n ≃ Fence n` goes to its inverse, which sends `i` to the
+position of the element `toFence i` in `w`. -/
+def linExtEquiv (n : ℕ) :
+    LinExt (Fence n) n ≃ {σ : Equiv.Perm (Fin n) // IsReverseAlternating σ} :=
+  LinExt.equivSubtypeMonotone.trans <|
+    (toFence.symm.equivCongr (.refl _)).subtypeEquiv fun e ↦
+      monotone_iff_isReverseAlternating e.injective
+
+@[simp]
+theorem linExtEquiv_apply (w : LinExt (Fence n) n) (i : Fin n) :
+    (linExtEquiv n w).val i = w.val.symm (toFence i) := by
+  rw [← LinExt.coe_equivSubtypeMonotone_apply]
+  rfl
+
+@[simp]
+theorem linExtEquiv_symm_symm_apply (σ : {σ : Equiv.Perm (Fin n) // IsReverseAlternating σ})
+    (i : Fin n) : ((linExtEquiv n).symm σ).val.symm (toFence i) = σ.val i := by
+  rw [← linExtEquiv_apply, Equiv.apply_symm_apply]
+
 end Fence
 
-/-- **The linear extensions of the fence** `F_n` are counted by the Euler zigzag number `E_n`: they
-are the reverse alternating permutations of `Fin n`, counted by André's theorem. -/
-@[simp]
+/-- **The linear extensions of the fence** `F_n` are counted by the Euler zigzag number `E_n`: their
+inverses, giving the position of each element, are the reverse alternating permutations of `Fin n`
+(`TauCeti.Fence.linExtEquiv`), which André's theorem counts. -/
 theorem natCard_linExt_fence (n : ℕ) : Nat.card (LinExt (Fence n) n) = zigzag n := by
   rw [← card_filter_isReverseAlternating_eq_zigzag, ← Fintype.card_subtype,
-    ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr <| LinExt.equivSubtypeMonotone.trans <|
-    (toFence.symm.equivCongr (.refl _)).subtypeEquiv fun e ↦
-      Fence.monotone_iff_isReverseAlternating e.injective
+    ← Nat.card_eq_fintype_card, Nat.card_congr (Fence.linExtEquiv n)]
+
+/-- The fence `F_n` has `E_n` linear extensions, stated with `Fintype.card`, the form to which
+`simp` rewrites `Nat.card` here because the order of the fence is decidable. -/
+@[simp]
+theorem card_linExt_fence (n : ℕ) : Fintype.card (LinExt (Fence n) n) = zigzag n := by
+  rw [← Nat.card_eq_fintype_card, natCard_linExt_fence]
 
 end TauCeti
