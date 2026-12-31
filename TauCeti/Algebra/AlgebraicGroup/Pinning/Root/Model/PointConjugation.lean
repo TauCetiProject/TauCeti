@@ -126,27 +126,25 @@ theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X 
   have := (p.reductive.baseChange K).reductiveCommHopfAlgProperty.geometricallyConnected
     |>.connectedSpace
   let s : WithConv (MonoidAlgebra K (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[K] K) :=
-    DiagonalizableGroup.pointsMulEquiv.symm ((Units.map (algebraMap k K).toMonoidHom).comp
+    DiagonalizableGroup.pointsMulEquiv.symm ((Units.map (algebraMap k K : k →* K)).comp
       (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv t)))
   have hs : AlgHom.pointsBaseChange K (M.torusPoints t) =
       BialgHom.mapDomain (p.torus.baseChange K).coordinateMap.hom s := by
     rw [torusPoints_eq_mapDomain, ← BialgHom.mapDomain_pointsBaseChange,
-      SplitMaximalTorus.baseChange_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
+      SplitMaximalTorus.hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
       BialgHom.mapDomain_comp, MonoidHom.comp_apply]
     refine congrArg _ (DiagonalizableGroup.baseChangePointsMulEquiv.injective ?_)
-    rw [DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange]
-    exact ((DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv s).trans
-      (MulEquiv.apply_symm_apply _ _)).symm
+    rw [DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange,
+      DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv,
+      MulEquiv.apply_symm_apply]
   rw [← HopfAlgebra.isCentralPoint_pointsBaseChange_iff (K := K), hs]
   refine (BialgHom.isCentralPoint_mapDomain_iff _).mpr fun x hx ↦ ?_
   rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx
   obtain ⟨i, rfl⟩ := hx
   -- The value of `t` at a root is determined by its values at the simple roots.
   have hi : t (.ofAdd (P.root i)) = 1 := by
-    have h := b.apply_root_eq_height_zsmul (MonoidHom.toAdditiveRight t) (c := 0)
-      (fun j hj ↦ congrArg Additive.ofMul (ht j hj)) i
-    rw [zsmul_zero] at h
-    exact Additive.ofMul.injective h
+    simpa using b.apply_root_eq_height_zsmul (MonoidHom.toAdditiveRight t) (c := 0)
+      (fun j hj ↦ by simp [ht j hj]) i
   simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, hi]
 
 end IsDomain

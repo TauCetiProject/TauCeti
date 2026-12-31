@@ -92,12 +92,13 @@ include hy in
 theorem pointsAction_cocharacterPoints_eq_self {R : Type*} [CommRing R] [Algebra k R] (q : Q)
     (u : Rˣ) :
     pointsAction L.coordinate R q (M.cocharacterPoints y u) = M.cocharacterPoints y u := by
-  rw [M.cocharacterPoints_apply, L.pointsAction_torusPoints]
-  refine congrArg M.torusPoints (MonoidHom.ext fun x ↦ ?_)
-  have h := hy q ((a q : P.Aut)⁻¹ • x.toAdd)
-  rw [smul_inv_smul] at h
-  rw [MonoidHom.dualAction_apply, cocharacterHom_apply, cocharacterHom_apply, h]
-  simp
+  have h : (a q : P.Aut).coweightEquiv.symm y = y :=
+    (LinearEquiv.symm_apply_eq _).mpr <| P.flip.toPerfPair.injective <| LinearMap.ext fun x ↦ by
+      have h := hy q x
+      rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply,
+        RootPairing.Equiv.toLinearMap_weightEquiv] at h
+      simpa using h.symm
+  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm, h]
 
 /-- **The crossed cocycle `q ↦ y(κ q)`** of a cocharacter `y` fixed by the based action and a
 character `κ` of `Q`. -/
