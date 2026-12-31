@@ -258,6 +258,15 @@ theorem coe_toSemistandardEquiv_apply (T : SkewStandardYoungTableau inner outer)
       T.toSemistandard :=
   (rfl)
 
+/-- Forgetting that the standard skew tableau with given semistandard tableau is standard gives this
+semistandard tableau. -/
+@[simp]
+theorem toSemistandard_toSemistandardEquiv_symm_apply
+    (T : {T : SkewSemistandardYoungTableau inner outer //
+      ⇑T.content = fun k => if k < outer.card - inner.card then 1 else 0}) :
+    ((toSemistandardEquiv inner outer).symm T).toSemistandard = T := by
+  rw [← coe_toSemistandardEquiv_apply, Equiv.apply_symm_apply]
+
 private def transposeCells (inner outer : YoungDiagram) :
     ↥(outer.transpose.cells \ inner.transpose.cells) ≃ ↥(outer.cells \ inner.cells) :=
   (Equiv.prodComm ℕ ℕ).subtypeEquiv fun c => by
