@@ -11,6 +11,7 @@ public import Mathlib.Probability.Process.HittingTime
 public import Mathlib.Dynamics.BirkhoffSum.Average
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.HittingTime.Shift
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Path-space reindexing and iterates of the one-sided shift
@@ -51,6 +52,11 @@ after time `m` by the path seen from time `n`, as strong Markov arguments need. 
 path that does not enter `s` at a time in `[m, m + n)` enters it after time `m` at time `n` plus the
 entrance time after time `m` of the path seen from time `n`
 (`hittingAfter_eq_hittingAfter_shift_iterate_add`).
+
+A path can be restarted at a random time `τ` over and over. For a measurable `τ`, the states and
+times of all the restarts are jointly measurable (`measurable_prodMk_iterate_stoppedValue`). When
+the first `k` of these times are finite, the `k`-th restarted path is the path seen from their sum,
+by the general `MeasureTheory.iterate_stoppedValue_iterate`.
 
 The shift-specialized statements reuse the general time-reindexing path-law lemmas
 (`measurable_reindex`, `map_reindex_pathLaw`, `map_reindex_prefixProj_pathLaw`) from
@@ -318,6 +324,17 @@ theorem hittingAfter_eq_hittingAfter_shift_iterate_add {s : Set α} {x : ℕ →
     Function.hittingAfter x s m = Function.hittingAfter ((shift α)^[n] x) s m + n := by
   rw [← hittingAfter_coord_add,
     Function.hittingAfter_eq_of_le_hittingAfter (Nat.le_add_right m n) hn]
+
+/-- The states and the times of the iterated restarts of a path at a measurable time `τ` are
+jointly measurable functions of the path. An infinite time is read as `0`. -/
+theorem measurable_prodMk_iterate_stoppedValue {τ : (ℕ → α) → WithTop ℕ} (hτ : Measurable τ) :
+    Measurable fun ω => (fun k => (stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω 0,
+      fun k => (τ ((stoppedValue (fun n => (shift α)^[n]) τ)^[k] ω)).untopD 0) := by
+  have hθ : Measurable (stoppedValue (fun n => (shift α)^[n]) τ) :=
+    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ
+  exact (Measurable.of_eval fun k => (measurable_pi_apply 0).comp (hθ.iterate k)).prodMk
+    (.of_eval fun k => (Measurable.of_discrete (f := fun t : WithTop ℕ => t.untopD 0)).comp
+      (hτ.comp (hθ.iterate k)))
 
 end Probability
 
