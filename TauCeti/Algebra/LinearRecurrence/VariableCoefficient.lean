@@ -70,6 +70,8 @@ proportionality of two solutions of the two-sided recurrence that tend to zero i
 * `TauCeti.IsRecurrenceSolution.add`, `TauCeti.IsRecurrenceSolution.smul`,
   `TauCeti.IsRecurrenceSolution.neg`, `TauCeti.IsRecurrenceSolution.sub` — solutions are closed
   under sums, scalar multiples, negation and differences.
+* `TauCeti.IsRecurrenceSolution.mul_of_succ_eq_mul` — scaling a solution by successive products
+  with factors `cₙ` scales the coefficients by `cₙ₋₁ cₙ` and `cₙ`, respectively.
 * `TauCeti.IsRecurrenceSolution.eq_zero_of_zero_of_one` — a solution vanishing at `0` and `1`
   vanishes.
 * `TauCeti.IsRecurrenceSolution.mul_add_mul_eq` — for a solution `y` and a solution `g` of the
@@ -331,6 +333,24 @@ theorem IsRecurrenceSolution.smul [CommSemiring K] {a b f : ℕ → K}
   simp only [Pi.smul_apply, smul_eq_mul]
   rw [hf.eq hn]
   ring
+
+/-- Scale a recurrence solution by successive products. The first factor is immaterial
+when the initial value vanishes, as it does for the denominator continuants. -/
+theorem IsRecurrenceSolution.mul_of_succ_eq_mul [NonUnitalCommSemiring K]
+    {a b c d f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f)
+    (hd : ∀ n, 1 ≤ n → d (n + 1) = d n * c n) (h₀ : d 1 * f 0 = d 0 * c 0 * f 0) :
+    IsRecurrenceSolution (fun n => c (n - 1) * c n * a n) (fun n => c n * b n)
+      (fun n => d n * f n) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  have hprev : d n * f (n - 1) = d (n - 1) * c (n - 1) * f (n - 1) := by
+    rcases hn.eq_or_lt with rfl | h
+    · exact h₀
+    · rw [← hd _ (by omega : 1 ≤ n - 1), Nat.sub_add_cancel hn]
+  rw [hd n hn, hf.eq hn]
+  rw [mul_add, ← mul_assoc (d n * c n) (a n), mul_right_comm (d n * c n) (a n),
+    mul_right_comm (d n) (c n) (f (n - 1)), hprev]
+  congr 1 <;> ac_rfl
 
 /-- The negation of a solution is a solution. -/
 theorem IsRecurrenceSolution.neg [NonUnitalNonAssocRing K] {a b f : ℕ → K}
