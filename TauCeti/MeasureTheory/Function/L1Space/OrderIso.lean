@@ -47,12 +47,9 @@ variable {S T U X : Type*} [MeasurableSpace S] [MeasurableSpace T] [MeasurableSp
 variable (𝕜) in
 /-- The linear isometric equivalence on Bochner L¹ sending `𝟙_s x` to `𝟙_t x` whenever `e`
 sends the class of `s` to the class of `t`. -/
-noncomputable def transportL1Equiv : Lp X 1 μ ≃ₗᵢ[𝕜] Lp X 1 ν := by
-  have h := (e.isometry_iff_exists_isMeasureAlgebraHom.mp he).choose_spec
-  refine h.1.transportL1Equiv 𝕜 fun t ht hνt ↦ ?_
-  obtain ⟨s, hs⟩ := surjective_mk (e.symm (mk (ofMeasurableSet t ht hνt)))
-  refine ⟨s, s.measurableSet, s.measure_ne_top, ?_⟩
-  simpa only [coe_ofMeasurableSet] using (h.2 s _).mp (e.eq_symm_apply.mp hs)
+noncomputable def transportL1Equiv : Lp X 1 μ ≃ₗᵢ[𝕜] Lp X 1 ν :=
+  let h := (e.isometry_iff_exists_isMeasureAlgebraHom.mp he).choose_spec
+  h.1.transportL1Equiv 𝕜 (e.exists_ae_eq_of_apply_mk fun s t ↦ (h.2 s t).mp)
 
 /-- Computing the transport with any map of representatives gives the same linear isometry. -/
 theorem transportL1Equiv_toLinearIsometry {θ : Set S → Set T} (hθ : IsMeasureAlgebraHom θ μ ν)
@@ -66,8 +63,8 @@ theorem transportL1Equiv_toLinearIsometry {θ : Set S → Set T} (hθ : IsMeasur
     simpa only [coe_ofMeasurableSet] using
       ((h'.2 _ _).mp ht.symm).trans (h _ _ ht.symm).symm
   rw [← heq]
-  refine LinearIsometry.ext fun f ↦ ?_
-  simp [transportL1Equiv]
+  exact LinearIsometry.ext (h'.1.transportL1Equiv_apply
+    (e.exists_ae_eq_of_apply_mk fun s t ↦ (h'.2 s t).mp))
 
 /-- The image of an indicator can be computed with any representative of its image class. -/
 theorem transportL1Equiv_indicatorConstLp {s : FiniteMeasuredSets μ} {t : FiniteMeasuredSets ν}
@@ -137,6 +134,14 @@ theorem eLpNorm_top_transportL1Equiv (f : Lp X 1 μ) :
   rw [← LinearIsometryEquiv.coe_toLinearIsometry,
     e.transportL1Equiv_toLinearIsometry he hθ (fun a b ↦ (h a b).mp), hθ.eLpNorm_top_transportL1]
 
+/-- Transport preserves the Bochner integral over the whole space for arbitrary measures. -/
+@[simp]
+theorem integral_transportL1Equiv (f : Lp X 1 μ) :
+    ∫ b, e.transportL1Equiv he 𝕜 f b ∂ν = ∫ a, f a ∂μ := by
+  obtain ⟨θ, hθ, h⟩ := e.isometry_iff_exists_isMeasureAlgebraHom.mp he
+  rw [← LinearIsometryEquiv.coe_toLinearIsometry,
+    e.transportL1Equiv_toLinearIsometry he hθ (fun a b ↦ (h a b).mp), hθ.integral_transportL1]
+
 /-- Corresponding finite-measure sets have equal integrals of corresponding functions. -/
 theorem setIntegral_transportL1Equiv {s : FiniteMeasuredSets μ} {t : FiniteMeasuredSets ν}
     (hst : e (mk s) = mk t) (f : Lp X 1 μ) :
@@ -160,8 +165,7 @@ theorem transportL1Equiv_apply_eq_iff {f : Lp X 1 μ} {g : Lp X 1 ν} :
     apply Lp.ext
     refine Integrable.ae_eq_of_forall_setIntegral_eq _ _ (L1.integrable_coeFn _)
       (L1.integrable_coeFn _) fun t ht hνt ↦ ?_
-    obtain ⟨s, hs⟩ := surjective_mk (e.symm (mk (ofMeasurableSet t ht hνt.ne)))
-    have hst := e.eq_symm_apply.mp hs
+    obtain ⟨s, hst⟩ := (e.surjective.comp surjective_mk) (mk (ofMeasurableSet t ht hνt.ne))
     simpa only [coe_ofMeasurableSet] using
       (e.setIntegral_transportL1Equiv he (𝕜 := 𝕜) hst f).trans (h _ _ hst).symm
 

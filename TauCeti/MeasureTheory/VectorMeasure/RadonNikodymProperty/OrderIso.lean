@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.L1Space.OrderIso
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.MeasureAlgebraHom
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -14,8 +15,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 Let `e` identify the metric quotients of finite-measure sets. The scalar L¹ transport induced
 by `e` intertwines two operators represented by bounded integrable densities exactly when the
-Bochner L¹ transport identifies their densities. On finite measure spaces this preserves
-representability of each operator, without any Radon–Nikodým assumption on the target.
+Bochner L¹ transport identifies their densities. When the source measure is finite, this preserves
+representability of each operator for arbitrary target measures.
 
 We use the set integral criterion
 `TauCeti.IsMeasureAlgebraHom.representableOperatorMap_comp_transportL1_eq_iff`.
@@ -28,7 +29,7 @@ We use the set integral criterion
 
 public section
 
-open MeasureTheory SeparationQuotient TauCeti TauCeti.FiniteMeasuredSets
+open MeasureTheory SeparationQuotient Set TauCeti TauCeti.FiniteMeasuredSets
 open scoped ENNReal
 
 namespace OrderIso
@@ -94,24 +95,33 @@ theorem comp_transportL1Equiv_mem_image_representableOperatorMap_iff {A : Lp �
     LinearIsometryEquiv.toContinuousLinearEquiv_symm, ContinuousLinearEquiv.coe_comp_coe_symm,
     ContinuousLinearMap.comp_id] using hA
 
-/-- If `μ` is finite and `ν` is σ-finite, an operator is representable exactly when its
-pullback along the scalar L¹ equivalence is representable. The isometric order isomorphism
-forces `ν` to be finite as well. -/
+/-- If `μ` is finite, an operator is representable exactly when its pullback along the
+scalar L¹ equivalence is representable. The image of the whole source suffices to support
+an integrable representing density, even when `ν` is not σ-finite. -/
 theorem comp_transportL1Equiv_mem_range_representableOperatorMap_iff
-    [IsFiniteMeasure μ] [SigmaFinite ν] {A : Lp 𝕜 1 ν →L[𝕜] X} :
+    [IsFiniteMeasure μ] {A : Lp 𝕜 1 ν →L[𝕜] X} :
     A.comp (e.transportL1Equiv he 𝕜).toLinearIsometry.toContinuousLinearMap ∈
         Set.range (representableOperatorMap 𝕜) ↔
       A ∈ Set.range (representableOperatorMap 𝕜) := by
-  have : IsFiniteMeasure ν := by
-    obtain ⟨θ, hθ, h⟩ := e.isometry_iff_exists_isMeasureAlgebraHom.mp he
-    refine ⟨(hθ.measure_univ_le ?_).trans_lt IsFiniteMeasure.measure_univ_lt_top⟩
-    intro t ht hνt
-    obtain ⟨s, hs⟩ := (e.surjective.comp surjective_mk) (mk (ofMeasurableSet t ht hνt))
-    refine ⟨s, s.measurableSet, s.measure_ne_top, ?_⟩
-    simpa only [coe_ofMeasurableSet] using (h s _).mp hs
   have hμ (g : Lp X ∞ μ) : Integrable g μ := (Lp.memLp g).integrable le_top
-  have hν (g : Lp X ∞ ν) : Integrable g ν := (Lp.memLp g).integrable le_top
-  simpa only [hμ, hν, Set.ofPred_true, Set.image_univ] using
-    e.comp_transportL1Equiv_mem_image_representableOperatorMap_iff he (A := A)
+  have hA := e.comp_transportL1Equiv_mem_image_representableOperatorMap_iff he (A := A)
+  simp only [hμ, Set.ofPred_true, Set.image_univ] at hA
+  rw [hA]
+  refine ⟨Set.mem_range_of_mem_image _ _, ?_⟩
+  rintro ⟨g, rfl⟩
+  obtain ⟨θ, hθ, h⟩ := e.isometry_iff_exists_isMeasureAlgebraHom.mp he
+  have ht := hθ.measurableSet MeasurableSet.univ (measure_ne_top μ univ)
+  have hνt := hθ.measure_ne_top MeasurableSet.univ (measure_ne_top μ univ)
+  have hg := (Lp.memLp g).indicator ht.nullMeasurableSet
+  refine ⟨hg.toLp _, ?_, ContinuousLinearMap.ext_indicatorConstLp ENNReal.one_ne_top
+    fun u hu hνu c ↦ ?_⟩
+  · exact ((integrable_indicator_iff ht).2
+      (integrableOn_Lp_of_measure_ne_top g le_top hνt)).congr hg.coeFn_toLp.symm
+  · obtain ⟨s, hs, hμs, hsu⟩ := e.exists_ae_eq_of_apply_mk (fun a b ↦ (h a b).mp) u hu hνu
+    have hst := hθ.inter_ae_eq hs hμs MeasurableSet.univ (measure_ne_top μ univ)
+    rw [Set.inter_univ] at hst
+    simp only [representableOperatorMap_indicatorConstLp, ← setIntegral_congr_set hsu,
+      integral_congr_ae (ae_restrict_of_ae hg.coeFn_toLp), setIntegral_indicator ht,
+      ← setIntegral_congr_set hst]
 
 end OrderIso

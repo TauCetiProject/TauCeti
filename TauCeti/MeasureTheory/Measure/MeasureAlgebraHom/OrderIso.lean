@@ -24,7 +24,7 @@ the underlying point spaces.
 
 public section
 
-open MeasureTheory SeparationQuotient TauCeti TauCeti.FiniteMeasuredSets
+open MeasureTheory SeparationQuotient Set TauCeti TauCeti.FiniteMeasuredSets
 open scoped ENNReal
 
 namespace OrderIso
@@ -68,5 +68,24 @@ theorem isometry_iff_exists_isMeasureAlgebraHom
     obtain ⟨t, rfl⟩ := surjective_mk b
     simp only [hmk, edist_mk_mk, coe_ofMeasurableSet]
     exact hθ.measure_symmDiff s.measurableSet s.measure_ne_top t.measurableSet t.measure_ne_top
+
+variable
+  (e : SeparationQuotient (FiniteMeasuredSets μ) ≃o SeparationQuotient (FiniteMeasuredSets ν))
+
+/-- Any map representing `e` on finite-measure sets is surjective modulo null sets there. -/
+theorem exists_ae_eq_of_apply_mk {θ : Set S → Set T}
+    (h : ∀ (s : FiniteMeasuredSets μ) (t : FiniteMeasuredSets ν),
+      e (mk s) = mk t → θ s =ᵐ[ν] (t : Set T)) :
+    ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t := by
+  intro t ht hνt
+  obtain ⟨s, hs⟩ := (e.surjective.comp surjective_mk) (mk (ofMeasurableSet t ht hνt))
+  refine ⟨s, s.measurableSet, s.measure_ne_top, ?_⟩
+  simpa only [coe_ofMeasurableSet] using h s _ hs
+
+/-- If the target is σ-finite, an isometric order isomorphism bounds its total mass by
+the total mass of the source. -/
+theorem measure_univ_le (he : Isometry e) [SigmaFinite ν] : ν univ ≤ μ univ := by
+  obtain ⟨θ, hθ, h⟩ := e.isometry_iff_exists_isMeasureAlgebraHom.mp he
+  exact hθ.measure_univ_le (e.exists_ae_eq_of_apply_mk fun s t ↦ (h s t).mp)
 
 end OrderIso
