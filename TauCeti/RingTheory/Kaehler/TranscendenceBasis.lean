@@ -13,10 +13,10 @@ public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.Etale.Field
-import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.FieldTheory.Separable.PerfectField
-import TauCeti.RingTheory.Kaehler.FormallyEtale
+import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.RingTheory.Kaehler.Transcendental
 
 /-!
@@ -38,11 +38,10 @@ thereby computed as ranks of differential forms, as in Ax's proof of the Ax–Sc
 ## Main results
 
 * `AlgebraicIndependent.formallyEtale_aeval`: a separating transcendence basis makes `E` formally
-  étale over the polynomial ring.
-* `AlgebraicIndependent.kaehlerBasis`: the basis `(d xᵢ)ᵢ` of `Ω[E⁄C]` given by a separating
-  transcendence basis.
-* `AlgebraicIndependent.kaehlerBasis_repr_D_aeval`: in this basis the coordinates of `d (p (x))`
-  are the partial derivatives `(∂ p / ∂ Xᵢ) (x)`.
+  étale over the polynomial ring. The basis `(d xᵢ)ᵢ` of `Ω[E⁄C]` is then
+  `hx.formallyEtale_aeval.kaehlerBasis` (`RingHom.FormallyEtale.kaehlerBasis`), and the coordinates
+  of `d (p (x))` in it are the partial derivatives `(∂ p / ∂ Xᵢ) (x)`
+  (`RingHom.FormallyEtale.kaehlerBasis_repr_D_aeval`).
 * `TauCeti.rank_kaehlerDifferential_eq_trdeg`: for a separably generated extension,
   `Module.rank E Ω[E⁄C] = Algebra.trdeg C E`; `TauCeti.finrank_kaehlerDifferential_eq_trdeg` is
   the `finrank` form.
@@ -64,7 +63,7 @@ over `𝔽_p` but has differential zero, and the perfect closure of `𝔽_p(t)` 
 
 public section
 
-open KaehlerDifferential Module MvPolynomial
+open KaehlerDifferential MvPolynomial
 
 variable {C E ι : Type*} [Field C] [Field E] [Algebra C E] {x : ι → E}
 
@@ -90,48 +89,6 @@ theorem formallyEtale_aeval (hx : AlgebraicIndependent C x)
   have : Algebra.FormallyEtale F E := .of_isSeparable F E
   exact Algebra.FormallyEtale.comp A F E
 
-/-- The basis `(d xᵢ)ᵢ` of the Kähler differentials `Ω[E⁄C]` given by an algebraically
-independent family `x` over which `E` is separable, that is, by a separating transcendence basis
-of `E / C`. -/
-noncomputable def kaehlerBasis (hx : AlgebraicIndependent C x)
-    [Algebra.IsSeparable (IntermediateField.adjoin C (Set.range x)) E] : Basis ι E Ω[E⁄C] :=
-  let _ : Algebra (MvPolynomial ι C) E := (aeval x).toRingHom.toAlgebra
-  have : IsScalarTower C (MvPolynomial ι C) E := .of_algebraMap_eq fun r ↦ by
-    simp [RingHom.algebraMap_toAlgebra]
-  have : Algebra.FormallyEtale (MvPolynomial ι C) E :=
-    RingHom.formallyEtale_algebraMap.mp hx.formallyEtale_aeval
-  TauCeti.kaehlerBasisOfFormallyEtale C (MvPolynomial ι C) E (mvPolynomialBasis C ι)
-
-@[simp]
-theorem coe_kaehlerBasis (hx : AlgebraicIndependent C x)
-    [Algebra.IsSeparable (IntermediateField.adjoin C (Set.range x)) E] :
-    ⇑hx.kaehlerBasis = fun i ↦ D C E (x i) := by
-  ext i
-  dsimp only [kaehlerBasis]
-  rw [TauCeti.kaehlerBasisOfFormallyEtale_apply, mvPolynomialBasis_apply, map_D,
-    RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X]
-
-theorem kaehlerBasis_apply (hx : AlgebraicIndependent C x)
-    [Algebra.IsSeparable (IntermediateField.adjoin C (Set.range x)) E] (i : ι) :
-    hx.kaehlerBasis i = D C E (x i) := by
-  simp
-
-/-- The coordinates of the differential of `p (x)` in the basis `(d xᵢ)ᵢ` are the partial
-derivatives `(∂ p / ∂ Xᵢ) (x)`. -/
-@[simp]
-theorem kaehlerBasis_repr_D_aeval (hx : AlgebraicIndependent C x)
-    [Algebra.IsSeparable (IntermediateField.adjoin C (Set.range x)) E] (p : MvPolynomial ι C)
-    (i : ι) : hx.kaehlerBasis.repr (D C E (aeval x p)) i = aeval x (pderiv i p) := by
-  classical
-  have h (j : ι) : D C E (x j) = hx.kaehlerBasis j := by simp
-  rw [← hx.kaehlerBasis.coord_apply, (D C E).map_aeval_eq_sum_of_vars_subset x (q := p) subset_rfl,
-    map_sum]
-  simp_rw [map_smul, h, Basis.coord_apply, Basis.repr_self_apply, smul_eq_mul, mul_ite, mul_one,
-    mul_zero, Finset.sum_ite_eq']
-  split_ifs with hi
-  · rfl
-  · rw [pderiv_eq_zero_of_notMem_vars hi, map_zero]
-
 end AlgebraicIndependent
 
 namespace TauCeti
@@ -142,7 +99,7 @@ theorem rank_kaehlerDifferential_eq_trdeg [Algebra.IsSeparablyGenerated C E] :
     Module.rank E Ω[E⁄C] = Algebra.trdeg C E := by
   obtain ⟨s, hs, hsep⟩ := Algebra.IsSeparablyGenerated.isSeparable (k := C) (K := E)
   rw [← Subtype.range_coe (s := s)] at hsep
-  rw [← hs.1.kaehlerBasis.mk_eq_rank'', hs.cardinalMk_eq_trdeg]
+  rw [← hs.1.formallyEtale_aeval.kaehlerBasis.mk_eq_rank'', hs.cardinalMk_eq_trdeg]
 
 /-- The dimension of the Kähler differentials of a separably generated field extension is its
 transcendence degree, both read as natural numbers (zero when infinite). -/
@@ -162,7 +119,8 @@ theorem AlgebraicIndependent.linearIndependent_D (hx : AlgebraicIndependent C x)
   obtain ⟨t, hxt, ht⟩ := exists_isTranscendenceBasis_superset hx.to_subtype_range
   have := ht.isSeparable_adjoin
   have hli : LinearIndependent E fun s : t ↦ D C E s := by
-    simpa using ht.1.kaehlerBasis.linearIndependent
+    simpa [funext ht.1.formallyEtale_aeval.kaehlerBasis_apply] using
+      ht.1.formallyEtale_aeval.kaehlerBasis.linearIndependent
   have hli' : LinearIndepOn E (D C E) t := hli
   exact (linearIndepOn_range_iff hx.injective _).mp (hli'.mono hxt)
 
@@ -174,28 +132,13 @@ theorem algebraicIndependent_iff_linearIndependent_D :
     AlgebraicIndependent C x ↔ LinearIndependent E fun i ↦ D C E (x i) := by
   classical
   refine ⟨AlgebraicIndependent.linearIndependent_D, fun h ↦ ?_⟩
-  by_contra hx
-  rw [algebraicIndependent_iff] at hx
-  push Not at hx
-  -- A relation `p (x) = 0` of least total degree.
-  have hex : ∃ n, ∃ p : MvPolynomial ι C, aeval x p = 0 ∧ p ≠ 0 ∧ p.totalDegree = n :=
-    let ⟨p, hp0, hp⟩ := hx; ⟨_, p, hp0, hp, rfl⟩
-  obtain ⟨p, hp0, hp, hpn⟩ := Nat.find_spec hex
-  -- It is not constant, so it has a nonzero partial derivative `∂ p / ∂ Xᵢ`.
-  obtain ⟨i, hi⟩ : ∃ i, pderiv i p ≠ 0 := by
-    by_contra! h
-    rw [eq_C_constantCoeff_of_forall_pderiv_eq_zero h, aeval_C,
-      map_eq_zero_iff _ (algebraMap C E).injective] at hp0
-    exact hp (by rw [eq_C_constantCoeff_of_forall_pderiv_eq_zero h, hp0, map_zero])
-  have hvars : i ∈ p.vars := by_contra fun h' ↦ hi (pderiv_eq_zero_of_notMem_vars h')
-  have hdeg : p.totalDegree ≠ 0 := fun h0 ↦ hi <| by
-    rw [totalDegree_eq_zero_iff_eq_C.mp h0, pderiv_C]
-  -- By minimality, `(∂ p / ∂ Xᵢ) (x) ≠ 0`, contradicting the chain rule `d (p (x)) = 0`.
-  have hne : aeval x (pderiv i p) ≠ 0 := fun h0 ↦
-    Nat.find_min hex (by have := totalDegree_pderiv_le i p; omega) ⟨_, h0, hi, rfl⟩
-  have hsum := (D C E).map_aeval_eq_sum_of_vars_subset x (q := p) subset_rfl
-  rw [hp0, map_zero] at hsum
-  exact hne (linearIndependent_iff'.mp h p.vars _ hsum.symm i hvars)
+  refine algebraicIndependent_iff.mpr fun p hp ↦ eq_zero_of_mem_of_forall_pderiv_mem
+    (S := {q | aeval x q = 0}) (fun q hq i ↦ ?_) (fun r hr ↦ ?_) hp
+  · -- By the chain rule, the relations between the `xᵢ` are stable under partial derivatives.
+    have hsum := (D C E).map_aeval_eq_sum_of_vars_subset x (Finset.subset_insert i q.vars)
+    rw [Set.mem_ofPred_eq.mp hq, map_zero] at hsum
+    exact linearIndependent_iff'.mp h _ _ hsum.symm i (Finset.mem_insert_self i _)
+  · simpa using hr
 
 /-- In characteristic zero, `E` is algebraic over the algebra generated by a family exactly when
 the differentials of the family span `Ω[E⁄C]`. -/
@@ -207,7 +150,7 @@ theorem isAlgebraic_adjoin_iff_span_D_eq_top :
     -- A transcendence basis inside the range of `x` already gives spanning differentials.
     obtain ⟨t, hts, ht⟩ := exists_isTranscendenceBasis_subset (R := C) (Set.range x)
     have := ht.isSeparable_adjoin
-    refine eq_top_mono (Submodule.span_mono ?_) ht.1.kaehlerBasis.span_eq
+    refine eq_top_mono (Submodule.span_mono ?_) ht.1.formallyEtale_aeval.kaehlerBasis.span_eq
     rintro _ ⟨s, rfl⟩
     obtain ⟨i, hi⟩ := hts s.property
     exact ⟨i, by simp [hi]⟩
@@ -217,13 +160,11 @@ theorem isAlgebraic_adjoin_iff_span_D_eq_top :
     replace he : Transcendental (IntermediateField.adjoin C (Set.range x)) e :=
       IntermediateField.transcendental_adjoin_iff.mpr he
     obtain ⟨δ, hδ⟩ := he.exists_derivation_apply_eq_one
-    let ℓ : Ω[E⁄C] →ₗ[E] E := Derivation.liftKaehlerDifferential (δ.restrictScalars C)
-    have hle : Submodule.span E (Set.range fun i ↦ D C E (x i)) ≤ LinearMap.ker ℓ :=
-      Submodule.span_le.mpr <| by
+    have h0 : δ.restrictScalars C = 0 :=
+      Derivation.ext_of_span_kaehlerD_eq_top (Set.range x) (by rwa [← Set.range_comp']) <| by
         rintro _ ⟨i, rfl⟩
-        simpa [ℓ] using δ.map_algebraMap
-          (⟨x i, IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩⟩ :
-            IntermediateField.adjoin C (Set.range x))
-    simpa [ℓ, hδ] using hle (h ▸ Submodule.mem_top : D C E e ∈ _)
+        exact δ.map_algebraMap (⟨x i, IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩⟩ :
+          IntermediateField.adjoin C (Set.range x))
+    exact one_ne_zero (hδ.symm.trans (Derivation.congr_fun h0 e))
 
 end TauCeti
