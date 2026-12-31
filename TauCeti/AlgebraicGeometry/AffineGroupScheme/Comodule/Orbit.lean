@@ -118,6 +118,8 @@ theorem left_apply_mem_orbitClosure_iff_ker_le {k H A : Type u} [Field k] [CommR
   have hy : (toUnit 𝐗[k, k]).left ≫ y.left = Spec.map (CommRingCat.ofHom (r : A →+* k)) :=
     (Over.comp_left _ _).symm.trans <|
       (congrArg Over.Hom.left hr).trans (algSpec_map_left_ofAlgHom k r)
+  -- The schemes underlying `𝟙_`, `𝐗[k, k]` and `𝐗[k, A]` are `Spec k`, `Spec k` and `Spec A` by
+  -- definition. The type ascriptions in the proof of `ha` use this.
   have ha : y.left a = PrimeSpectrum.comap (r : A →+* k) (IsLocalRing.closedPoint k) := by
     obtain rfl : (toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k) = a :=
       Subsingleton.elim (α := Spec (.of k)) _ _

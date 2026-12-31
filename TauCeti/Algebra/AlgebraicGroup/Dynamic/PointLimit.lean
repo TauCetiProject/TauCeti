@@ -98,9 +98,13 @@ theorem IsCocharacterLimit.ker_orbitAlgHom_le {x y : A →ₐ[R] R} (h : IsCocha
   obtain ⟨F, hF, rfl⟩ := h
   intro a ha
   have ha' : orbitAlgHom H x a = 0 := by simpa using ha
+  -- Both `IsScalarTower.toAlgHom` and `Algebra.ofId` are the algebra map from `R`, which is unique.
+  have h : (toLaurentAlg.restrictScalars R).comp F =
+      (genericPoint R l).ofConv.comp (orbitAlgHom H x) := by
+    rw [hF, comp_orbitAlgHom, toConv_ofConv, Subsingleton.elim
+      (IsScalarTower.toAlgHom R R (LaurentPolynomial R)) (Algebra.ofId R (LaurentPolynomial R))]
   have h0 : F a = 0 := toLaurent_injective <| by
-    simpa [ha'] using
-      DFunLike.congr_fun (hF.trans (comp_orbitAlgHom (genericPoint R l).ofConv x).symm) a
+    simpa [ha'] using DFunLike.congr_fun h a
   simp [RingHom.mem_ker, h0]
 
 end Closure
