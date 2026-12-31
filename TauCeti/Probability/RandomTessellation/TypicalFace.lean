@@ -77,7 +77,7 @@ the typical cell has mean volume `1 / γ^(d)`
   the unit cube is the intensity times the law of the typical face.
 * `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`: the cells with
   centre in a window have mean total volume the volume of the window.
-* `TauCeti.IsRandomTessellation.centredFaceMeasure_finrank_eq_zero` and
+* `TauCeti.IsRandomTessellation.centredFaceMeasure_finrank_apply_eq_zero` and
   `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq`: the centred cell
   measure is carried by the centrings of cells, whose interiors have full Haar measure.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
@@ -448,8 +448,9 @@ theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank
 
 /-- A measurable set of nonempty compact sets that contains no centring of a cell of a tessellation
 is null for the centred cell measure of a random tessellation. -/
-theorem IsRandomTessellation.centredFaceMeasure_finrank_eq_zero (hX : IsRandomTessellation P X)
-    (hc : Measurable c) (U : Set E) {S : Set (NonemptyCompacts E)} (hS : MeasurableSet S)
+theorem IsRandomTessellation.centredFaceMeasure_finrank_apply_eq_zero
+    (hX : IsRandomTessellation P X) (hc : Measurable c) (U : Set E)
+    {S : Set (NonemptyCompacts E)} (hS : MeasurableSet S)
     (hcell : ∀ T : Set (NonemptyCompacts E), IsTessellation T → ∀ K ∈ T,
       NonemptyCompacts.center c K ∉ S) :
     centredFaceMeasure P X c (finrank ℝ E) U S = 0 := by
@@ -474,7 +475,7 @@ theorem IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq
   have hmint : Measurable fun K : NonemptyCompacts E ↦ μ (interior (K : Set E)) :=
     measurable_measure_prodMk_right (μ := μ) measurableSet_setOfPred_mem_interior
   rw [ae_iff]
-  refine hX.centredFaceMeasure_finrank_eq_zero hc U
+  refine hX.centredFaceMeasure_finrank_apply_eq_zero hc U
     (measurableSet_eq_fun hmint NonemptyCompacts.measurable_measure_coe).compl
     fun T hT K hK ↦ ?_
   simp only [mem_ofPred_eq, not_not]

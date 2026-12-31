@@ -49,8 +49,8 @@ counted by a random measure evaluated at that set.
 * `TauCeti.measurableSet_setOfPred_mem_interior`: in a second-countable `T₁` space with
   measurable open sets, the pairs `(x, K)` with `x` in the interior of `K` form a measurable set
   for the product σ-algebra.
-* `TauCeti.measurableSet_setOf_mem_interior`: in a first-countable `T₁` space, the nonempty
-  compact sets whose interior contains a given point form a measurable set.
+* `TauCeti.measurableSet_setOfPred_const_mem_interior`: in a first-countable `T₁` space, the
+  nonempty compact sets whose interior contains a given point form a measurable set.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
   `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
@@ -308,12 +308,12 @@ theorem measurableSet_setOfPred_mem_interior [SecondCountableTopology X] [Measur
       exists_prop]
   rw [h]
   exact .biUnion hBc fun b hb ↦
-    (hB.isOpen hb).measurableSet.prod isClosed_setOf_subset_nonemptyCompacts.measurableSet
+    (hB.isOpen hb).measurableSet.prod (NonemptyCompacts.isClosed_supersets b).measurableSet
 
 /-- In a first-countable `T₁` space, the nonempty compact sets whose interior contains a given
 point `x` form a measurable set. For a countable basis `U` of neighbourhoods of `x`, it is the
 union over `n` of the closed sets of nonempty compact sets containing `U n`. -/
-theorem measurableSet_setOf_mem_interior [FirstCountableTopology X] (x : X) :
+theorem measurableSet_setOfPred_const_mem_interior [FirstCountableTopology X] (x : X) :
     MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
   have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
   obtain ⟨U, hU⟩ := (nhds x).exists_antitone_basis
@@ -322,7 +322,7 @@ theorem measurableSet_setOf_mem_interior [FirstCountableTopology X] (x : X) :
     ext K
     simp only [mem_ofPred_eq, mem_interior_iff_mem_nhds, hU.mem_iff, mem_iUnion]
   rw [h]
-  exact .iUnion fun _ ↦ isClosed_setOf_subset_nonemptyCompacts.measurableSet
+  exact .iUnion fun n ↦ (NonemptyCompacts.isClosed_supersets (U n)).measurableSet
 
 end Interior
 

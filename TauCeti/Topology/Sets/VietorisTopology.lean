@@ -21,9 +21,6 @@ In an R₁ space, for instance in a Hausdorff space, the preconnected compact se
 in the Vietoris topology (`TauCeti.isClosed_setOfPred_isPreconnected`): a limit of preconnected
 compact sets is preconnected if it is compact.
 
-In a `T₁` space the nonempty compact sets containing a fixed set form a closed set
-(`TauCeti.isClosed_setOf_subset_nonemptyCompacts`).
-
 The hitting-set statements are adapted from B. Braams, `lean-MSSS`,
 `MSSS/StochasticGeometry/RandomClosedSets.lean` (<https://github.com/bjbraams/lean-MSSS>),
 where the grains are closed sets with the Fell topology.
@@ -68,16 +65,5 @@ theorem isClosed_setOfPred_isPreconnected [R1Space α] :
     (Compacts.isOpen_inter_nonempty_of_isOpen hV).mem_nhds hKV] with L hLUV hLU hLV hL
   obtain ⟨z, -, hzU, hzV⟩ := hL U V hU hV hLUV hLU hLV
   exact disjoint_left.1 hUV hzU hzV
-
-/-- In a `T₁` space, the nonempty compact sets that contain a given set `s` form a closed set in
-the Vietoris topology: they are the sets lying above every singleton `{y}` with `y ∈ s`. -/
-theorem isClosed_setOf_subset_nonemptyCompacts [T1Space α] {s : Set α} :
-    IsClosed {K : NonemptyCompacts α | s ⊆ (K : Set α)} := by
-  have h : {K : NonemptyCompacts α | s ⊆ (K : Set α)} = ⋂ y ∈ s, Ici {y} := by
-    ext K
-    simp only [mem_ofPred_eq, mem_iInter, mem_Ici, NonemptyCompacts.singleton_le_iff, subset_def,
-      SetLike.mem_coe]
-  rw [h]
-  exact isClosed_biInter fun _ _ ↦ isClosed_Ici
 
 end TauCeti

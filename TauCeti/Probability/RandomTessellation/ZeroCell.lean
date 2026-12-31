@@ -120,7 +120,7 @@ theorem _root_.AEMeasurable.zeroCellLaw_apply [T1Space E] [FirstCountableTopolog
     zeroCellLaw P X A =
       ∫⁻ ω, faceMeasure (finrank ℝ E) (X ω) ({K | (0 : E) ∈ interior (K : Set E)} ∩ A) ∂P := by
   rw [zeroCellLaw_def, Measure.restrict_apply hA, inter_comm,
-    Measure.intensity_apply hX ((measurableSet_setOf_mem_interior 0).inter hA)]
+    Measure.intensity_apply hX ((measurableSet_setOfPred_const_mem_interior 0).inter hA)]
 
 end Definition
 
@@ -138,7 +138,8 @@ theorem IsRandomTessellation.zeroCellLaw_apply_eq_lintegral_encard
   rw [(hX.measurable_faceMeasure _).aemeasurable.zeroCellLaw_apply hA]
   refine lintegral_congr_ae (hX.ae_isTessellation.mono fun ω hT ↦ ?_)
   dsimp only
-  rw [faceMeasure_apply _ _ ((measurableSet_setOf_mem_interior 0).inter hA), hT.tessFaces_finrank]
+  rw [faceMeasure_apply _ _ ((measurableSet_setOfPred_const_mem_interior 0).inter hA),
+    hT.tessFaces_finrank]
   congr 2
   ext K
   simp only [mem_inter_iff, mem_ofPred_eq]
@@ -219,9 +220,9 @@ theorem IsStationaryTessellation.lintegral_zeroCellLaw_eq_inv_mul
   calc ∫⁻ K, f K ∂zeroCellLaw P X
       = ∫⁻ ω, ∫⁻ F, g (c F, NonemptyCompacts.center c F) ∂faceMeasure (finrank ℝ E) (X ω) ∂P := by
         simp_rw [hgF]
-        rw [zeroCellLaw_def, ← lintegral_indicator (measurableSet_setOf_mem_interior 0),
+        rw [zeroCellLaw_def, ← lintegral_indicator (measurableSet_setOfPred_const_mem_interior 0),
           Measure.lintegral_intensity (hX.measurable_faceMeasure _).aemeasurable
-            (hf.indicator (measurableSet_setOf_mem_interior 0)).aemeasurable]
+            (hf.indicator (measurableSet_setOfPred_const_mem_interior 0)).aemeasurable]
     _ = (μ U)⁻¹ * ∫⁻ x, ∫⁻ K, g (x, K) ∂Q ∂μ :=
         hs.lintegral_lintegral_faceMeasure_eq_inv_mul hX hc μ hUm hU hμU hfin hg
     _ = (μ U)⁻¹ * ∫⁻ K, f K * μ (K : Set E) ∂Q := by
@@ -272,7 +273,7 @@ theorem IsStationaryTessellation.lintegral_div_volume_zeroCellLaw
   -- The typical cell has almost surely positive volume, since cells have nonempty interiors.
   have hpos : centredFaceMeasure P X c d (unitCube d)
       {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) = 0} = 0 := by
-    have h := hX.centredFaceMeasure_finrank_eq_zero hc.measurable (unitCube d)
+    have h := hX.centredFaceMeasure_finrank_apply_eq_zero hc.measurable (unitCube d)
       (S := {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) = 0})
       (hvol (measurableSet_singleton 0)) fun T hT K hK ↦ by
         intro h0
@@ -344,10 +345,8 @@ theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
     · simp [indicator_of_mem ha, indicator_of_mem (hsu hab ha)]
     · simp [indicator_of_notMem ha]
   have hind (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
-      A.indicator 1 K = s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) (V K) := by
-    by_cases hK : V K ∈ s
-    · simp [A, indicator_of_mem hK, indicator_of_mem (show K ∈ A from hK)]
-    · simp [A, indicator_of_notMem hK, indicator_of_notMem (show K ∉ A from hK)]
+      A.indicator 1 K = s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) (V K) :=
+    indicator_comp_right V (g := 1)
   have hpt (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
       A.indicator 1 K * m + q * V K ≤ A.indicator 1 K * V K + q * m := by
     rw [hind]
