@@ -80,6 +80,10 @@ end Structure
 /-- The data of the action of `C` on the iso-inserter of two left-linear functors `F` and `G`. The
 structure arrow of `c ⊙ₗ X` is that of `X`, acted on by `c`, between the lineators of `F` and
 `G`. -/
+-- The structure arrow of `mk _ (μₗIso.symm ≪≫ mapIso ≪≫ μₗIso)` is the composite
+-- `δₗ ≫ c ⊴ₗ e ≫ μₗ` in the private lemmas above by definition of these isomorphisms. The goals
+-- name it as `(mk _ _).hom`, so the lemmas are applied with `by exact`, after the objects are
+-- known.
 instance monoidalLeftActionStruct : MonoidalLeftActionStruct C (IsoInserter F G) where
   actionObj c X := mk (c ⊙ₗ X.obj.obj) ((Functor.LeftLinear.μₗIso F c X.obj.obj).symm ≪≫
     (actionLeft E c).mapIso (diagonal X).iso ≪≫ Functor.LeftLinear.μₗIso G c X.obj.obj)
@@ -98,6 +102,9 @@ instance monoidalLeftActionStruct : MonoidalLeftActionStruct C (IsoInserter F G)
 
 /-- **The action on an iso-inserter.** If `C` acts on `D` and `E` and `F G : D ⥤ E` are left-linear,
 then `C` acts on the category of objects `X` of `D` with an isomorphism `F X ≅ G X`. -/
+-- A morphism of the iso-inserter is determined by its underlying morphism in `D`. The morphisms
+-- underlying the data of `monoidalLeftActionStruct` are those of the action on `D`, by definition,
+-- so every axiom is the same axiom for `D`.
 instance monoidalLeftAction : MonoidalLeftAction C (IsoInserter F G) where
   actionHom_def _ _ := hom_ext (actionHom_def _ _)
   actionHomRight_id _ _ := hom_ext (actionHomRight_id _ _)
@@ -192,6 +199,9 @@ instance isLeftLinear_structureIso_hom :
     have h : (μₗ F c X.obj.obj ≫ F.map (𝟙 (c ⊙ₗ X.obj.obj))) ≫
         δₗ F c X.obj.obj ≫ c ⊴ₗ X.obj.hom ≫ μₗ G c X.obj.obj =
           c ⊴ₗ X.obj.hom ≫ μₗ G c X.obj.obj ≫ G.map (𝟙 (c ⊙ₗ X.obj.obj)) := by simp
-    simpa only [Functor.LaxLeftLinear.comp_μₗ, structureIso_hom_app] using! h
+    rw [structureIso_hom_app, structureIso_hom_app, Functor.LaxLeftLinear.comp_μₗ,
+      Functor.LaxLeftLinear.comp_μₗ, forget_μₗ, actionObj_obj_hom]
+    -- The goal has `(forget F G).obj X` in place of `X.obj.obj`, which is the same by definition.
+    exact h
 
 end CategoryTheory.Inserter.IsoInserter

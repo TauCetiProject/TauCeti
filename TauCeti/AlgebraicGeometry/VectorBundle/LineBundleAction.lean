@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality.Modules
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
 public import TauCeti.CategoryTheory.Monoidal.Functor.TensorObjHom
+import TauCeti.CategoryTheory.Category.Basic
 
 /-!
 # Line bundles act on vector bundles by tensoring
@@ -20,7 +21,8 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
 
 ## Main declarations
 
-* The instances `MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X)` and
+* The instances `MonoidalLeftAction (InvertibleSheaf X) X.Modules`,
+  `MonoidalLeftAction (InvertibleSheaf X) (FiniteLocallyFreeSheaf X)` and
   `(isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X)`. The second provides the action
   on `FixedRank X r`.
 * `FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso`: the action commutes with pullback,
@@ -32,11 +34,10 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
   (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`).
 * `InvertibleSheaf.tensorPullbackIsoOfEq`: for a morphism `g : P ⟶ Q` over `X`, the tensor product
   of an isomorphism `g^* A ≅ B` with a line bundle on `X`.
-* `InvertibleSheaf.pullbackToModulesCompIsoOfEq`: for such a `g`, the isomorphism `g^* L_Q ≅ L_P` of
-  the modules underlying the pullbacks of a line bundle `L` on `X`, as an isomorphism of monoidal
-  functors;
 * `InvertibleSheaf.pullbackTensorModulesIsoOfEq`: for such a `g`, the isomorphism
   `g^*(L_Q ⊗ M) ≅ L_P ⊗ g^* M` for an `𝒪_Q`-module `M`;
+* `InvertibleSheaf.pullbackModulesLeftLinear`: with these isomorphisms, pullback of modules along
+  `g` is left-linear for the action of line bundles on `X`;
 * `InvertibleSheaf.pullbackTensorIsoOfCommSq`: for a commutative square `g ≫ q = q' ≫ v`, the
   isomorphism `g^* (q^* L ⊗ A) ≅ q'^* v^* L ⊗ g^* A`.
 -/
@@ -55,6 +56,59 @@ universe u
 noncomputable section
 
 variable {X Y : Scheme.{u}}
+
+namespace InvertibleSheaf
+
+/-- Line bundles act on modules by tensoring: `L ⊙ₗ M = L ⊗ M`. -/
+-- This is `(SheafOfModules.isInvertible X).restrictMonoidalLeftAction X.Modules`, with the
+-- structure isomorphisms given directly by those of the tensor product. For the restricted action
+-- the general `simp` lemmas would rewrite `L ⊙ₗ M` and these isomorphisms in terms of endofunctors
+-- of `X.Modules`, instead of tensor products.
+instance modulesAction : MonoidalLeftAction (InvertibleSheaf X) X.Modules where
+  actionObj L M := L.obj ⊗ M
+  actionHomLeft u M := u.hom ▷ M
+  actionHomRight L _ _ φ := L.obj ◁ φ
+  actionHom u φ := u.hom ⊗ₘ φ
+  actionAssocIso L L' M := α_ L.obj L'.obj M
+  actionUnitIso M := λ_ M
+  actionHom_def _ _ := tensorHom_def _ _
+
+/-- A line bundle `L` acts on a module `M` by `L ⊗ M`. -/
+@[simp]
+theorem actionObj_modules (L : InvertibleSheaf X) (M : X.Modules) : L ⊙ₗ M = L.obj ⊗ M :=
+  (rfl)
+
+/-- A morphism of line bundles acts on a module by tensoring on the left. -/
+@[simp]
+theorem actionHomLeft_modules {L L' : InvertibleSheaf X} (u : L ⟶ L') (M : X.Modules) :
+    u ⊵ₗ M = u.hom ▷ M :=
+  (rfl)
+
+/-- A line bundle acts on a morphism of modules by tensoring. -/
+@[simp]
+theorem actionHomRight_modules (L : InvertibleSheaf X) {M N : X.Modules} (φ : M ⟶ N) :
+    L ⊴ₗ φ = L.obj ◁ φ :=
+  (rfl)
+
+/-- The action of a morphism of line bundles on a morphism of modules is their tensor product. -/
+@[simp]
+theorem actionHom_modules {L L' : InvertibleSheaf X} (u : L ⟶ L') {M N : X.Modules} (φ : M ⟶ N) :
+    u ⊙ₗₘ φ = u.hom ⊗ₘ φ :=
+  (rfl)
+
+/-- The associativity isomorphism of the action on modules is the associator of the tensor
+product. -/
+@[simp]
+theorem actionAssocIso_modules (L L' : InvertibleSheaf X) (M : X.Modules) :
+    αₗ L L' M = α_ L.obj L'.obj M :=
+  (rfl)
+
+/-- The unit isomorphism of the action on modules is the left unitor of the tensor product. -/
+@[simp]
+theorem actionUnitIso_modules (M : X.Modules) : λₗ[InvertibleSheaf X] M = λ_ M :=
+  (rfl)
+
+end InvertibleSheaf
 
 namespace FiniteLocallyFreeSheaf
 
@@ -193,6 +247,45 @@ theorem pullbackLineBundleTensorIso_unit (f : X ⟶ Y) (E : FiniteLocallyFreeShe
   -- In `h` the values of the composite `InvertibleSheaf.pullback f ⋙ toFiniteLocallyFree X` are not
   -- unfolded; they agree with those in the goal by definition (`Functor.comp_obj`).
   exact h
+
+/-- The inclusion of finite locally free sheaves into modules is left-linear for the action of line
+bundles, with identity lineators. -/
+-- The module underlying `L ⊗ E` is the tensor product of the underlying modules, by definition, so
+-- that naturality is `φ ≫ 𝟙 = 𝟙 ≫ φ` and the coherence axioms compare a morphism with itself.
+instance leftLinearι :
+    (Scheme.Modules.isFiniteLocallyFree X).ι.LeftLinear (InvertibleSheaf X) where
+  μₗ L E := 𝟙 (L.obj ⊗ E.obj)
+  δₗ L E := 𝟙 (L.obj ⊗ E.obj)
+  μₗ_comp_δₗ _ _ := Category.id_comp _
+  δₗ_comp_μₗ _ _ := Category.id_comp _
+  μₗ_naturality_left _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
+  μₗ_naturality_right _ _ _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
+  μₗ_associativity L M E := by
+    rw [actionAssocIso_eq, InvertibleSheaf.actionAssocIso_modules]
+    exact Category.comp_eq_comp_comp_of_eq_id rfl (whiskerLeft_id L.obj (M.obj ⊗ E.obj)) rfl rfl
+  μₗ_unitality E := by
+    rw [actionUnitIso_eq, InvertibleSheaf.actionUnitIso_modules]
+    exact (Category.id_comp _).symm
+  δₗ_naturality_left _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
+  δₗ_naturality_right _ _ _ _ := (Category.comp_id _).trans (Category.id_comp _).symm
+  δₗ_associativity L M E := by
+    rw [actionAssocIso_eq, InvertibleSheaf.actionAssocIso_modules]
+    exact Category.comp_eq_comp_comp_of_eq_id rfl rfl (whiskerLeft_id L.obj (M.obj ⊗ E.obj)) rfl
+  δₗ_unitality_inv E := by
+    rw [actionUnitIso_eq, InvertibleSheaf.actionUnitIso_modules]
+    exact (Category.comp_id _).symm
+
+/-- The lineator `μₗ` of the inclusion into modules is the identity. -/
+@[simp]
+theorem ι_μₗ (L : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
+    Functor.LaxLeftLinear.μₗ (Scheme.Modules.isFiniteLocallyFree X).ι L E = 𝟙 (L.obj ⊗ E.obj) :=
+  (rfl)
+
+/-- The lineator `δₗ` of the inclusion into modules is the identity. -/
+@[simp]
+theorem ι_δₗ (L : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
+    Functor.OplaxLeftLinear.δₗ (Scheme.Modules.isFiniteLocallyFree X).ι L E = 𝟙 (L.obj ⊗ E.obj) :=
+  (rfl)
 
 /-- Tensoring with a line bundle does not change the rank. -/
 instance (r : ℕ) : (isConstantRank X r).IsStableUnderLeftAction (InvertibleSheaf X) where
@@ -384,45 +477,6 @@ theorem pullbackCompIsoOfEq_hom_app_comp_pullbackLineBundleTensorIso_hom (L : In
     FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom, Functor.map_comp, Category.assoc, hr,
     pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, ← hL, ← hl, reassoc_of% h]
 
-/-- For a morphism `g : P ⟶ Q` over `X`, the isomorphism `g^* L_Q ≅ L_P` of modules, naturally in
-the line bundle `L` on `X`. -/
-def pullbackToModulesCompIsoOfEq :
-    (pullbackToFiniteLocallyFree q ⋙ (Scheme.Modules.isFiniteLocallyFree Q).ι) ⋙
-        Scheme.Modules.pullback g ≅
-      pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι :=
-  Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft (pullbackToFiniteLocallyFree q)
-      (FiniteLocallyFreeSheaf.pullbackCompιIso g).symm ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (pullbackToFiniteLocallyFreeCompIsoOfEq w) _
-
-/-- The isomorphism `g^* L_Q ≅ L_P` of modules is the comparison `g^* q^* L ≅ p^* L` of line
-bundles, on the underlying modules. -/
-theorem pullbackToModulesCompIsoOfEq_hom_app (L : InvertibleSheaf X) :
-    (pullbackToModulesCompIsoOfEq w).hom.app L =
-      eqToHom (InvertibleSheaf.pullback_obj_obj g _).symm ≫
-        ((pullbackCompIsoOfEq w).hom.app L).hom := by
-  simp [pullbackToModulesCompIsoOfEq]
-
-/-- The inverse of `pullbackToModulesCompIsoOfEq` at a line bundle. -/
-theorem pullbackToModulesCompIsoOfEq_inv_app (L : InvertibleSheaf X) :
-    (pullbackToModulesCompIsoOfEq w).inv.app L =
-      ((pullbackCompIsoOfEq w).inv.app L).hom ≫
-        eqToHom (InvertibleSheaf.pullback_obj_obj g _) :=
-  congrArg Iso.inv (Iso.ext (pullbackToModulesCompIsoOfEq_hom_app w L) :
-    (pullbackToModulesCompIsoOfEq w).app L =
-      eqToIso (InvertibleSheaf.pullback_obj_obj g _).symm ≪≫
-        (SheafOfModules.isInvertible P).ι.mapIso ((pullbackCompIsoOfEq w).app L))
-
-/-- The comparison `pullbackToModulesCompIsoOfEq` is an isomorphism of monoidal functors. -/
-instance isMonoidal_pullbackToModulesCompIsoOfEq_hom :
-    NatTrans.IsMonoidal (pullbackToModulesCompIsoOfEq w).hom := by
-  simp only [pullbackToModulesCompIsoOfEq, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
-    Functor.isoWhiskerRight_hom, Iso.symm_hom]
-  -- Without the regrouping, instance search does not find the fourfold composite.
-  rw [← Category.assoc]
-  exact .comp _ _
-
 /-- For a morphism `g : P ⟶ Q` over `X`, pullback along `g` takes tensoring an `𝒪_Q`-module `M` with
 `L_Q` to tensoring `g^* M` with `L_P`. -/
 def pullbackTensorModulesIsoOfEq (L : InvertibleSheaf X) (M : Q.Modules) :
@@ -448,22 +502,6 @@ theorem pullbackTensorModulesIsoOfEq_inv (L : InvertibleSheaf X) (M : Q.Modules)
         μ (Scheme.Modules.pullback g) ((pullback q).obj L).obj M :=
   (Functor.tensorObjIso_inv _ _).trans
     ((Functor.tensorObjHom_id_left _ _).trans (congrArg (· ≫ _) (tensorHom_id _ _)))
-
-/-- The tensor comparison of pullback of line bundles, as a functor to modules. -/
-private theorem δ_pullbackToModules (p : P ⟶ X) (L L' : InvertibleSheaf X) :
-    δ (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) L L' =
-      (δ (pullback p) L L').hom := by
-  rw [comp_δ, comp_δ, toFiniteLocallyFree_δ, Category.comp_id, ObjectProperty.ι_δ]
-  -- The inclusions of the full subcategories do not change the underlying morphism.
-  exact Category.comp_id _
-
-/-- The unit comparison of pullback of line bundles, as a functor to modules. -/
-private theorem η_pullbackToModules (p : P ⟶ X) :
-    η (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) =
-      (η (pullback p)).hom := by
-  rw [comp_η, comp_η, toFiniteLocallyFree_η, Category.comp_id, ObjectProperty.ι_η]
-  -- As above.
-  exact Category.comp_id _
 
 private theorem pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom (L : InvertibleSheaf X)
     (M : Q.Modules) : (pullbackTensorModulesIsoOfEq w L M).hom =
@@ -531,7 +569,88 @@ theorem pullbackTensorModulesIsoOfEq_unit (M : Q.Modules) :
     (𝟙 ((Scheme.Modules.pullback g).obj M))
   rw [η_pullbackToModules, η_pullbackToModules, Category.comp_id,
     ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom] at h
+  -- As in `pullbackTensorModulesIsoOfEq_tensor`, `h` differs from the goal in how the modules
+  -- underlying the pullbacks are written.
   exact h
+
+/-- The oplax part of `pullbackModulesLeftLinear`. -/
+@[instance_reducible]
+private def pullbackModulesOplaxLeftLinear :
+    letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+    letI := (pullback p).restrictMonoidalLeftAction P.Modules
+    (Scheme.Modules.pullback g).OplaxLeftLinear (InvertibleSheaf X) :=
+  letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+  letI := (pullback p).restrictMonoidalLeftAction P.Modules
+  -- A line bundle on `X` acts on modules by tensoring with its pullback, by definition
+  -- (`actionObj_modules`, `actionHomLeft_modules`, `actionHomRight_modules`).
+  { δₗ L M := (pullbackTensorModulesIsoOfEq w L M).hom
+    δₗ_naturality_left u M := pullbackTensorModulesIsoOfEq_hom_naturality_left w u M
+    δₗ_naturality_right L _ _ φ := pullbackTensorModulesIsoOfEq_hom_naturality_right w L φ
+    δₗ_associativity L L' M := by
+      rw [Functor.restrictMonoidalLeftAction_actionAssocIso_hom (pullback q),
+        Functor.restrictMonoidalLeftAction_actionAssocIso_hom (pullback p), actionAssocIso_modules,
+        actionAssocIso_modules]
+      exact pullbackTensorModulesIsoOfEq_tensor w L L' M
+    δₗ_unitality_inv M := by
+      have h : (pullbackTensorModulesIsoOfEq w (𝟙_ _) M).hom ≫
+          (λₗ[InvertibleSheaf X] ((Scheme.Modules.pullback g).obj M)).hom =
+            (Scheme.Modules.pullback g).map (λₗ[InvertibleSheaf X] M).hom := by
+        rw [Functor.restrictMonoidalLeftAction_actionUnitIso_hom (pullback q),
+          Functor.restrictMonoidalLeftAction_actionUnitIso_hom (pullback p), actionUnitIso_modules,
+          actionUnitIso_modules]
+        exact pullbackTensorModulesIsoOfEq_unit w M
+      exact (Iso.eq_inv_comp ((Scheme.Modules.pullback g).mapIso (λₗ M))).mpr
+        ((Iso.comp_inv_eq _).mpr h.symm) }
+
+private theorem isIso_pullbackModulesOplaxLeftLinear_δₗ (L : InvertibleSheaf X) (M : Q.Modules) :
+    letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+    letI := (pullback p).restrictMonoidalLeftAction P.Modules
+    letI := pullbackModulesOplaxLeftLinear w
+    IsIso (Functor.OplaxLeftLinear.δₗ (Scheme.Modules.pullback g) L M) :=
+  (pullbackTensorModulesIsoOfEq w L M).isIso_hom
+
+/-- For a morphism `g : P ⟶ Q` over `X`, pullback of modules along `g` is left-linear for the
+actions of line bundles on `X` through their pullbacks to `Q` and to `P`. -/
+@[instance_reducible]
+def pullbackModulesLeftLinear :
+    letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+    letI := (pullback p).restrictMonoidalLeftAction P.Modules
+    (Scheme.Modules.pullback g).LeftLinear (InvertibleSheaf X) :=
+  letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+  letI := (pullback p).restrictMonoidalLeftAction P.Modules
+  letI := pullbackModulesOplaxLeftLinear w
+  haveI := isIso_pullbackModulesOplaxLeftLinear_δₗ w
+  .ofOplaxLeftLinear _
+
+/-- The lineators `δₗ` of `pullbackModulesLeftLinear` are the comparisons
+`pullbackTensorModulesIsoOfEq`. -/
+theorem pullbackModulesLeftLinear_δₗ (L : InvertibleSheaf X) (M : Q.Modules) :
+    letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+    letI := (pullback p).restrictMonoidalLeftAction P.Modules
+    letI := pullbackModulesLeftLinear w
+    Functor.OplaxLeftLinear.δₗ (Scheme.Modules.pullback g) L M =
+      (pullbackTensorModulesIsoOfEq w L M).hom :=
+  letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+  letI := (pullback p).restrictMonoidalLeftAction P.Modules
+  letI := pullbackModulesOplaxLeftLinear w
+  haveI := isIso_pullbackModulesOplaxLeftLinear_δₗ w
+  congr(($(Functor.LeftLinear.ofOplaxLeftLinear_toOplaxLeftLinear (C := InvertibleSheaf X)
+    (Scheme.Modules.pullback g))).δₗ L M)
+
+/-- The lineators `μₗ` of `pullbackModulesLeftLinear` are the inverses of the comparisons
+`pullbackTensorModulesIsoOfEq`. -/
+theorem pullbackModulesLeftLinear_μₗ (L : InvertibleSheaf X) (M : Q.Modules) :
+    letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+    letI := (pullback p).restrictMonoidalLeftAction P.Modules
+    letI := pullbackModulesLeftLinear w
+    Functor.LaxLeftLinear.μₗ (Scheme.Modules.pullback g) L M =
+      (pullbackTensorModulesIsoOfEq w L M).inv :=
+  letI := (pullback q).restrictMonoidalLeftAction Q.Modules
+  letI := (pullback p).restrictMonoidalLeftAction P.Modules
+  letI := pullbackModulesOplaxLeftLinear w
+  haveI := isIso_pullbackModulesOplaxLeftLinear_δₗ w
+  (Functor.LeftLinear.ofOplaxLeftLinear_μₗ (Scheme.Modules.pullback g) L M).trans
+    (IsIso.Iso.inv_hom (pullbackTensorModulesIsoOfEq w L M))
 
 end InvertibleSheaf
 

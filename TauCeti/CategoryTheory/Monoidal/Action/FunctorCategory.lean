@@ -16,9 +16,10 @@ Let a monoidal category `C` act on the left on a category `D`. Then `C` acts on 
 ## Main declarations
 
 * `CategoryTheory.Functor.functorCategoryMonoidalLeftAction`: the pointwise action;
-* `CategoryTheory.Functor.evaluationLeftLinear`, `CategoryTheory.Functor.whiskeringLeftLeftLinear`:
-  the evaluations `(evaluation J D).obj j` and the functors `(whiskeringLeft K J D).obj G` of
-  restriction along `G : K ⥤ J` are left-linear, with identity lineators.
+* `CategoryTheory.Functor.whiskeringLeftLeftLinear`: restriction along a functor `G : K ⥤ J` is
+  left-linear, with identity lineators;
+* `CategoryTheory.Functor.whiskeringRightLeftLinear`: composition with a left-linear functor `H` is
+  left-linear, with the lineators of `H` at every object of `J`.
 
 The construction is the analogue for actions of Mathlib's pointwise monoidal structure on a functor
 category (`CategoryTheory.Monoidal.functorCategoryMonoidal`).
@@ -60,24 +61,6 @@ instance functorCategoryMonoidalLeftAction : MonoidalLeftAction C (J ⥤ D) wher
 
 variable (C J D)
 
-/-- Evaluation at an object of `J` is left-linear for the pointwise action, with identity
-lineators. -/
-instance evaluationLeftLinear (j : J) : ((evaluation J D).obj j).LeftLinear C where
-  μₗ _ _ := 𝟙 _
-  δₗ _ _ := 𝟙 _
-  μₗ_comp_δₗ _ _ := Category.id_comp _
-  δₗ_comp_μₗ _ _ := Category.id_comp _
-
-variable {C J D} in
-/-- The lineator `μₗ` of the evaluation at `j` is the identity. -/
-@[simp]
-theorem evaluation_μₗ (j : J) (c : C) (F : J ⥤ D) : μₗ ((evaluation J D).obj j) c F = 𝟙 _ := (rfl)
-
-variable {C J D} in
-/-- The lineator `δₗ` of the evaluation at `j` is the identity. -/
-@[simp]
-theorem evaluation_δₗ (j : J) (c : C) (F : J ⥤ D) : δₗ ((evaluation J D).obj j) c F = 𝟙 _ := (rfl)
-
 /-- Restriction along a functor `G : K ⥤ J` is left-linear for the pointwise actions, with identity
 lineators. -/
 instance whiskeringLeftLeftLinear (G : K ⥤ J) : ((whiskeringLeft K J D).obj G).LeftLinear C where
@@ -99,5 +82,34 @@ variable {C J D} in
 theorem whiskeringLeft_δₗ (G : K ⥤ J) (c : C) (F : J ⥤ D) :
     δₗ ((whiskeringLeft K J D).obj G) c F = 𝟙 _ :=
   (rfl)
+
+section WhiskeringRight
+
+variable {C D} {D' : Type*} [Category* D'] [MonoidalLeftAction C D'] (H : D ⥤ D') [H.LeftLinear C]
+
+variable (C) in
+/-- Composition with a left-linear functor `H` is left-linear for the pointwise actions. At an
+object `j` its lineators are those of `H` at `F.obj j`. -/
+instance whiskeringRightLeftLinear : ((whiskeringRight J D D').obj H).LeftLinear C where
+  μₗ c F := { app j := μₗ H c (F.obj j) }
+  δₗ c F := { app j := δₗ H c (F.obj j) }
+  μₗ_comp_δₗ c F := by ext j; exact LeftLinear.μₗ_comp_δₗ H c (F.obj j)
+  δₗ_comp_μₗ c F := by ext j; exact LeftLinear.δₗ_comp_μₗ H c (F.obj j)
+
+variable {J}
+
+/-- The components of the lineator `μₗ` of composition with `H` are lineators of `H`. -/
+@[simp]
+theorem whiskeringRight_μₗ_app (c : C) (F : J ⥤ D) (j : J) :
+    (μₗ ((whiskeringRight J D D').obj H) c F).app j = μₗ H c (F.obj j) :=
+  (rfl)
+
+/-- The components of the lineator `δₗ` of composition with `H` are lineators of `H`. -/
+@[simp]
+theorem whiskeringRight_δₗ_app (c : C) (F : J ⥤ D) (j : J) :
+    (δₗ ((whiskeringRight J D D').obj H) c F).app j = δₗ H c (F.obj j) :=
+  (rfl)
+
+end WhiskeringRight
 
 end CategoryTheory.Functor

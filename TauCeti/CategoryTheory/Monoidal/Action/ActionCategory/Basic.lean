@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import TauCeti.CategoryTheory.Monoidal.Action.Prod
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
+import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # The action category of a monoidal left action
@@ -312,10 +313,7 @@ instance isIso_translationHom (s : S) [IsInvertible s] (x : X) : IsIso (translat
   obtain ⟨t, ⟨e⟩, ⟨e'⟩⟩ := IsInvertible.exists_tensorIso s
   have h₁ := isIso_translationHom_comp_translationHom e' x
   have h₂ := isIso_translationHom_comp_translationHom e (s ⊙ₗ x)
-  have := mono_of_mono (translationHom t (s ⊙ₗ x)) (translationHom s _)
-  have : IsSplitEpi (translationHom t (s ⊙ₗ x)) :=
-    .mk' ⟨inv (translationHom s x ≫ translationHom t (s ⊙ₗ x)) ≫ translationHom s x, by simp⟩
-  have := isIso_of_mono_of_isSplitEpi (translationHom t (s ⊙ₗ x))
+  have := IsIso.of_isIso_comp_of_isIso_comp h₁ h₂
   exact .of_isIso_comp_right _ (translationHom t (s ⊙ₗ x))
 
 /-- The morphism represented by `φ : s ⊙ₗ x ⟶ y` is an isomorphism exactly when `s` is invertible
@@ -334,10 +332,11 @@ lemma isIso_homMk_iff {x y : MonoidalActionCategory S X} {s : S} (φ : s ⊙ₗ 
       actionLeftEquivOfIso_functor X e' e ▸ (actionLeftEquivOfIso X e' e).isEquivalence_functor
     have : IsIso (t ⊴ₗ φ ≫ ψ) := .of_isIso_fac_left (f := (αₗ t s x.of).hom) he.symm
     have : IsIso (s ⊴ₗ ψ ≫ φ) := .of_isIso_fac_left (f := (αₗ s t y.of).hom) he'.symm
-    have : Mono ((actionLeft X t).map φ) := mono_of_mono (t ⊴ₗ φ) ψ
-    have : Mono φ := (actionLeft X t).mono_of_mono_map this
-    have : IsSplitEpi φ := .mk' ⟨inv (s ⊴ₗ ψ ≫ φ) ≫ s ⊴ₗ ψ, by simp⟩
-    exact ⟨hs, isIso_of_mono_of_isSplitEpi φ⟩
+    have : IsIso (t ⊴ₗ s ⊴ₗ ψ ≫ t ⊴ₗ φ) := by
+      rw [← actionHomRight_comp]
+      infer_instance
+    have : IsIso ((actionLeft X t).map φ) := IsIso.of_isIso_comp_of_isIso_comp this ‹_›
+    exact ⟨hs, isIso_of_reflects_iso φ (actionLeft X t)⟩
   · rw [← translationHom_comp_inclusion_map]
     infer_instance
 

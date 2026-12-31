@@ -268,6 +268,7 @@ formula. -/
 theorem Hom.IsElementaryModification.whiskerLeft (hf : f.IsElementaryModification γ)
     (L : InvertibleSheaf Z) : (L.obj ◁ f).IsElementaryModification γ := by
   obtain ⟨hm, K, hK, ⟨e⟩⟩ := hf
+  -- The module underlying the finite locally free sheaf `E` is `L.obj`, by definition.
   let E := (InvertibleSheaf.toFiniteLocallyFree Z).obj L
   refine ⟨?_, (Scheme.Modules.pullback γ).obj L.obj ⊗ K, inferInstance,
     ⟨(PreservesCokernel.iso (tensorLeft L.obj) f).symm ≪≫ whiskerLeftIso L.obj e ≪≫
@@ -424,6 +425,8 @@ protected theorem tensorOpenHom {S Z : Scheme.{u}} {γ : S ⟶ Z} {E F : FiniteL
     ExtendsToElementaryModification γ
       (tensorOpenHom ((InvertibleSheaf.toFiniteLocallyFree Z).obj L) e) := by
   obtain ⟨g, hg, rfl⟩ := he
+  -- The morphism of modules underlying `_ ◁ g` is `L.obj ◁ g.hom`, by definition: the tensor
+  -- product of finite locally free sheaves is that of the underlying modules.
   exact ⟨_ ◁ g, hg.whiskerLeft L, (tensorOpenHom_map _ g).symm⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.ExtendsToElementaryModification
