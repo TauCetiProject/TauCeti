@@ -22,7 +22,10 @@ Harder–Narasimhan filtration as soon as the imaginary parts of the central cha
 form a well-founded set of real numbers. This condition holds for every object when `Im Z` has
 discrete image in `ℝ`. So `W` has the Harder–Narasimhan property when every object is Noetherian and
 `Im Z` has discrete image (Macrì–Schmidt, Remark 4.14, which extends their Proposition 4.10 to weak
-stability functions). There is no condition on `Re Z`.
+stability functions). There is no condition on `Re Z`. In the other direction, the
+Harder–Narasimhan property makes every object Noetherian if `Im Z` has discrete image, the real
+values of `Z` form a discrete subgroup, and the subobjects of charge zero satisfy the ascending
+chain condition (`CategoryTheory.WeakStabilityFunction.isNoetherianObject_of_discreteTopology`).
 
 The Noetherian hypothesis cannot be replaced by the chain conditions on slopes that suffice for a
 stability function (`CategoryTheory.StabilityFunction.hasHNProperty_of_wellFounded`). A
@@ -279,25 +282,20 @@ theorem hasHNProperty_of_isNoetherianObject_of_isWF [∀ E : C, IsNoetherianObje
 /-- If the image of `Im Z` is discrete in `ℝ`, the imaginary parts of the central charges of objects
 form a well-founded set. -/
 theorem isWF_range_im_of_discreteTopology
-    (h : DiscreteTopology (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im)) :
+    (h : DiscreteTopology (Complex.imAddGroupHom.comp W.centralCharge).range) :
     (Set.range fun X : C ↦ (W.centralCharge (AbelianK0.of X)).im).IsWF := by
-  -- The image of `Im Z` is a discrete subgroup `H` of `ℝ`.
-  let H := (Complex.imAddGroupHom.comp W.centralCharge).range
-  have hH : (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im) = H := by
-    ext
-    simp [H]
-  rw [hH] at h
-  -- The imaginary parts up to `a` lie in the finite set `H ∩ [0, a]`.
+  -- The imaginary parts up to `a` lie in the intersection of `[0, a]` with the image of `Im Z`,
+  -- which is finite.
   refine (Set.IsPWO.of_finite_inter_Iic fun a _ ↦
-    (H.finite_inter (Metric.isBounded_Icc 0 a)).subset ?_).isWF
+    ((Complex.imAddGroupHom.comp W.centralCharge).range.finite_inter
+      (Metric.isBounded_Icc 0 a)).subset ?_).isWF
   rintro _ ⟨⟨X, rfl⟩, hX⟩
-  rw [← hH]
-  exact ⟨⟨W.im_centralCharge_nonneg X, hX⟩, AbelianK0.of X, rfl⟩
+  exact ⟨⟨W.im_centralCharge_nonneg X, hX⟩, AddMonoidHom.mem_range.2 ⟨AbelianK0.of X, by simp⟩⟩
 
 /-- **Macrì–Schmidt, Remark 4.14.** If every object is Noetherian and the image of `Im Z` is
 discrete in `ℝ`, then `W` has the Harder–Narasimhan property. -/
 theorem hasHNProperty_of_isNoetherianObject_of_discreteTopology [∀ E : C, IsNoetherianObject E]
-    (h : DiscreteTopology (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im)) :
+    (h : DiscreteTopology (Complex.imAddGroupHom.comp W.centralCharge).range) :
     W.HasHNProperty :=
   W.hasHNProperty_of_isNoetherianObject_of_isWF fun _ ↦
     (W.isWF_range_im_of_discreteTopology h).mono
