@@ -24,8 +24,9 @@ exactly the mesh
 size times the value at zero. Consequently both sums converge to the integral as the mesh
 tends to zero through positive values, even on the unbounded interval and without continuity.
 These estimates allow step-function approximations in convolution limit theorems.
-`AntitoneOn.sum_mul_sub_le_integral` gives a lower bound by right endpoints on any
-nondecreasing grid for a function decreasing between its endpoints.
+On any nondecreasing grid, `AntitoneOn.sum_mul_sub_le_integral` and
+`AntitoneOn.integral_le_sum_mul_sub` bracket the integral of a decreasing function
+between the right and left endpoint sums.
 Finite uniform-mesh sums also bracket the integral on `[0, δ * N]`, including zero mesh,
 and their gap vanishes under refinement of a fixed interval. For a decreasing or increasing
 function on `[x₀, x₀ + a]` with `a` a natural number, the sum of its values at the right
@@ -293,12 +294,11 @@ theorem sum_Ioc_le_integral {a b : ℕ} (hf : AntitoneOn f (Icc (a : ℝ) (b : �
 
 /-! ### Nonuniform grids -/
 
-/-- The right endpoint sum on a nondecreasing grid bounds the integral from below
-when the function decreases between the first and last nodes. -/
-theorem sum_mul_sub_le_integral {x : ℕ → ℝ} {n : ℕ} (hf : AntitoneOn f (Icc (x 0) (x n)))
-    (hmono : ∀ k < n, x k ≤ x (k + 1)) :
-    ∑ k ∈ Finset.range n, f (x (k + 1)) * (x (k + 1) - x k) ≤
-      ∫ t in x 0..x n, f t := by
+private theorem integral_mem_Icc_endpoint_sums {x : ℕ → ℝ} {n : ℕ}
+    (hf : AntitoneOn f (Icc (x 0) (x n))) (hmono : ∀ k < n, x k ≤ x (k + 1)) :
+    (∫ t in x 0..x n, f t) ∈ Icc
+      (∑ k ∈ Finset.range n, f (x (k + 1)) * (x (k + 1) - x k))
+      (∑ k ∈ Finset.range n, f (x k) * (x (k + 1) - x k)) := by
   have hm : MonotoneOn x (Iic n) :=
     monotoneOn_of_le_succ ordConnected_Iic fun k _ _ hk ↦ hmono k hk
   have hcell (k : ℕ) (hk : k < n) : AntitoneOn f (Icc (x k) (x (k + 1))) :=
@@ -308,12 +308,32 @@ theorem sum_mul_sub_le_integral {x : ℕ → ℝ} {n : ℕ} (hf : AntitoneOn f (
       rw [uIcc_of_le (hmono k hk)]
       exact hcell k hk).intervalIntegrable
   rw [← intervalIntegral.sum_integral_adjacent_intervals (a := x) hint]
-  refine Finset.sum_le_sum fun k hk ↦ ?_
-  have hk := Finset.mem_range.1 hk
-  calc f (x (k + 1)) * (x (k + 1) - x k)
-      = ∫ _ in x k..x (k + 1), f (x (k + 1)) := by simp [mul_comm]
-    _ ≤ _ := intervalIntegral.integral_mono_on (hmono k hk) (by simp) (hint k hk) fun t ht ↦
-      hcell k hk ht (right_mem_Icc.2 (hmono k hk)) ht.2
+  constructor <;> refine Finset.sum_le_sum fun k hk ↦ ?_ <;> replace hk := Finset.mem_range.1 hk
+  · calc f (x (k + 1)) * (x (k + 1) - x k)
+        = ∫ _ in x k..x (k + 1), f (x (k + 1)) := by simp [mul_comm]
+      _ ≤ _ := intervalIntegral.integral_mono_on (hmono k hk) (by simp) (hint k hk) fun t ht ↦
+        hcell k hk ht (right_mem_Icc.2 (hmono k hk)) ht.2
+  · calc (∫ t in x k..x (k + 1), f t)
+        ≤ ∫ _ in x k..x (k + 1), f (x k) :=
+          intervalIntegral.integral_mono_on (hmono k hk) (hint k hk) (by simp) fun t ht ↦
+            hcell k hk (left_mem_Icc.2 (hmono k hk)) ht ht.1
+      _ = _ := by simp [mul_comm]
+
+/-- The right endpoint sum on a nondecreasing grid bounds the integral from below
+when the function decreases between the first and last nodes. -/
+theorem sum_mul_sub_le_integral {x : ℕ → ℝ} {n : ℕ} (hf : AntitoneOn f (Icc (x 0) (x n)))
+    (hmono : ∀ k < n, x k ≤ x (k + 1)) :
+    ∑ k ∈ Finset.range n, f (x (k + 1)) * (x (k + 1) - x k) ≤
+      ∫ t in x 0..x n, f t :=
+  (hf.integral_mem_Icc_endpoint_sums hmono).1
+
+/-- The left endpoint sum on a nondecreasing grid bounds the integral from above
+when the function decreases between the first and last nodes. -/
+theorem integral_le_sum_mul_sub {x : ℕ → ℝ} {n : ℕ} (hf : AntitoneOn f (Icc (x 0) (x n)))
+    (hmono : ∀ k < n, x k ≤ x (k + 1)) :
+    (∫ t in x 0..x n, f t) ≤
+      ∑ k ∈ Finset.range n, f (x k) * (x (k + 1) - x k) :=
+  (hf.integral_mem_Icc_endpoint_sums hmono).2
 
 /-! ### The integral-test constant -/
 

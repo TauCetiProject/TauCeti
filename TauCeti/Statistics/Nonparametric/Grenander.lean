@@ -596,9 +596,10 @@ theorem grenander_isMaxLikelihood (hn : 0 < n) (x : Fin n → ℝ) (hx : ∀ i, 
   exact ⟨h.1, fun heq t ht ↦ eq_grenander_of_forall_le hn hx hf hf1
     (fun i ↦ ((div_eq_one_iff_eq (hpos i).ne').1 (h.2 heq i (Finset.mem_univ i))).ge) ht⟩
 
-/-- **Log-likelihood form.** The Grenander estimator is positive at every observation, and it
-maximizes `∑ log f (x i)` among the nonincreasing densities on `[0, ∞)` that are positive at every
-observation. Without positivity the convention `log 0 = 0` would give another problem: for the
+/-- **Log-likelihood form.** For a nonempty sample of positive observations, the Grenander
+estimator is positive at every observation and maximizes `∑ log f (x i)` among nonincreasing
+densities on `[0, ∞)` that are positive at every observation. For the empty sample both sums are
+zero and the estimator is not a density. Allowing `log 0 = 0` changes the problem. For the
 sample `(1, 3)` a density that vanishes on `[1, ∞)` has the value `0`, more than
 `log (1/2) + log (1/4)`. -/
 theorem grenander_isMaxLogLikelihood (x : Fin n → ℝ) (hx : ∀ i, 0 < x i) :

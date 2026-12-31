@@ -194,32 +194,6 @@ private theorem convexOn_affine_sub_majorant (F : ℝ → ℝ) (a b : ℝ) :
   exact ((f.convexOn (convex_Ici 0)).sub (concaveOn_leastConcaveMajorant F)).congr
     fun s _ ↦ by simp [f, smul_eq_mul]
 
-/-- For `0 ≤ u`, suppose `F u ≤ F w`, `F t ≤ F w`, and `F` is bounded by `F u` on `[u, t)` and
-by `max (F u) (F t)` on `[t, w)`. An affine bound on `[0, u]` and `[w, ∞)` then holds on
-`[0, ∞)` if it also holds at `t` or `F t ≤ F u`. -/
-private theorem forall_le_of_outside (h1 : ∀ s ∈ Ico u t, F s ≤ F u)
-    (h2 : ∀ s ∈ Ico t w, F s ≤ max (F u) (F t)) (hu : 0 ≤ u) (hFuw : F u ≤ F w) (hFtw : F t ≤ F w)
-    (hlow : ∀ s, 0 ≤ s → s ≤ u → F s ≤ a + b * s) (hhigh : ∀ s, w ≤ s → F s ≤ a + b * s)
-    (h : F t ≤ F u ∨ F t ≤ a + b * t) (s : ℝ) (hs : 0 ≤ s) : F s ≤ a + b * s := by
-  -- An affine function that is at least `c` at both ends of an interval is at least `c` on it.
-  have key {c p q r : ℝ} (hp : c ≤ a + b * p) (hq : c ≤ a + b * q) (hpr : p ≤ r) (hrq : r ≤ q) :
-      c ≤ a + b * r := by
-    rcases le_total 0 b with hb | hb
-    · linarith [mul_le_mul_of_nonneg_left hpr hb]
-    · linarith [mul_le_mul_of_nonpos_left hrq hb]
-  rcases le_or_gt s u with hsu | hus
-  · exact hlow s hs hsu
-  rcases le_or_gt w s with hws | hsw
-  · exact hhigh s hws
-  have hu' := hlow u hu le_rfl
-  have hw' := hhigh w le_rfl
-  rcases lt_or_ge s t with hst | hts
-  · exact (h1 s ⟨hus.le, hst⟩).trans (key hu' (hFuw.trans hw') hus.le hsw.le)
-  · refine (h2 s ⟨hts, hsw⟩).trans (max_le (key hu' (hFuw.trans hw') hus.le hsw.le) ?_)
-    rcases h with h | h
-    · exact h.trans (key hu' (hFuw.trans hw') hus.le hsw.le)
-    · exact key h (hFtw.trans hw') hts hsw.le
-
 /-- A line below the majorant at an interior point and above it at both endpoints
 dominates it on the two exterior rays in the nonnegative half-line. -/
 private theorem majorant_le_outside (hu : 0 ≤ u) (hut : u < t) (htw : t < w)
@@ -252,7 +226,7 @@ private theorem exists_affine_eqOn_of_lt_of_lt
       (hr : leastConcaveMajorant F w ≤ c + d * w) (hm : c + d * t < leastConcaveMajorant F t)
       (hf : F t ≤ F u ∨ F t ≤ c + d * t) : False := by
     obtain ⟨left, right⟩ := majorant_le_outside hu hut htw hl hr hm
-    exact hm.not_ge (leastConcaveMajorant_le (forall_le_of_outside h1 h2 hu hFuw hFtw
+    exact hm.not_ge (leastConcaveMajorant_le (le_affine_of_le_outside h1 h2 hu hFuw hFtw
       (fun s hs hsu ↦ (le_leastConcaveMajorant hF hs).trans (left s hs hsu))
       (fun s hws ↦ (le_leastConcaveMajorant hF (ht.le.trans (htw.le.trans hws))).trans
         (right s hws)) hf) ht.le)

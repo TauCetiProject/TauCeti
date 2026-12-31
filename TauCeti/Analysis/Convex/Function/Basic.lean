@@ -29,6 +29,9 @@ this is used to restrict a strictly convex function to a line before applying th
 inequality. The restriction `t ↦ f (x + t • v)` of a convex function to a line is convex
 (`ConvexOn.comp_add_smul`).
 
+`TauCeti.le_affine_of_le_outside` extends an affine upper bound across two successive
+intervals on which the function is bounded by its earlier endpoint values.
+
 The contact set of an affine minorant of a convex function is convex
 (`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
 set is strictly convex there (`Convex.strictConvexOn_of_forall_exists_add_lt`), and conversely an
@@ -361,5 +364,33 @@ theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsS
     (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
   ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
     (convexOn_const 0 convex_univ)
+
+/-- For `l ≤ u`, suppose `F u ≤ F w`, `F t ≤ F w`, and `F` is bounded by `F u` on `[u, t)` and
+by `max (F u) (F t)` on `[t, w)`. An affine bound on `[l, u]` and `[w, ∞)` then holds on
+`[l, ∞)` if it also holds at `t` or `F t ≤ F u`. -/
+theorem le_affine_of_le_outside {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    {F : K → K} {a b l u t w : K}
+    (h1 : ∀ s ∈ Ico u t, F s ≤ F u)
+    (h2 : ∀ s ∈ Ico t w, F s ≤ max (F u) (F t)) (hu : l ≤ u) (hFuw : F u ≤ F w) (hFtw : F t ≤ F w)
+    (hlow : ∀ s, l ≤ s → s ≤ u → F s ≤ a + b * s) (hhigh : ∀ s, w ≤ s → F s ≤ a + b * s)
+    (h : F t ≤ F u ∨ F t ≤ a + b * t) (s : K) (hs : l ≤ s) : F s ≤ a + b * s := by
+  -- An affine function that is at least `c` at both ends of an interval is at least `c` on it.
+  have key {c p q r : K} (hp : c ≤ a + b * p) (hq : c ≤ a + b * q) (hpr : p ≤ r) (hrq : r ≤ q) :
+      c ≤ a + b * r := by
+    rcases le_total 0 b with hb | hb
+    · exact hp.trans (add_le_add_right (mul_le_mul_of_nonneg_left hpr hb) _)
+    · exact hq.trans (add_le_add_right (mul_le_mul_of_nonpos_left hrq hb) _)
+  rcases le_or_gt s u with hsu | hus
+  · exact hlow s hs hsu
+  rcases le_or_gt w s with hws | hsw
+  · exact hhigh s hws
+  have hu' := hlow u hu le_rfl
+  have hw' := hhigh w le_rfl
+  rcases lt_or_ge s t with hst | hts
+  · exact (h1 s ⟨hus.le, hst⟩).trans (key hu' (hFuw.trans hw') hus.le hsw.le)
+  · refine (h2 s ⟨hts, hsw⟩).trans (max_le (key hu' (hFuw.trans hw') hus.le hsw.le) ?_)
+    rcases h with h | h
+    · exact h.trans (key hu' (hFuw.trans hw') hus.le hsw.le)
+    · exact key h (hFtw.trans hw') hts hsw.le
 
 end TauCeti

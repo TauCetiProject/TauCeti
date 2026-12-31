@@ -194,7 +194,7 @@ namespace TauCeti
 
 /-- For `0 < x` there is `e > 0` with `e * p ≤ x` and, if `0 < y`, also `e * q ≤ y`.
 The factors `p` and `q` may have either sign. -/
-theorem exists_pos_mul_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+theorem exists_pos_mul_le {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
     {x y p q : K} (hx : 0 < x) : ∃ e > 0, e * p ≤ x ∧ (0 < y → e * q ≤ y) := by
   obtain ⟨r, hr, hrx, hry⟩ : ∃ r > 0, r ≤ x ∧ (0 < y → r ≤ y) := by
     by_cases hy : 0 < y
