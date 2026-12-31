@@ -164,13 +164,6 @@ theorem adjoin_range_torusBinomial :
   rw [← Set.range_comp] at h
   simpa only [torusBinomial_def, Function.comp_def] using h
 
-/-- The `K_y` and the `[K_y; c choose m]` generate `R ⊗ U_A⁰`. -/
-theorem adjoin_range_torusK_union_range_torusBinomial :
-    Algebra.adjoin R (Set.range (torusK D R) ∪
-      Set.range fun p : Y × ℤ × ℕ => torusBinomial D R p.1 p.2.1 p.2.2) = ⊤ :=
-  top_unique ((adjoin_range_torusBinomial D R).ge.trans
-    (Algebra.adjoin_mono Set.subset_union_right))
-
 /-- Algebra homomorphisms from `R ⊗ U_A⁰` are determined by the images of the
 `[K_y; c choose m]`. -/
 theorem torus_algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : TorusBaseChange D R →ₐ[R] B}

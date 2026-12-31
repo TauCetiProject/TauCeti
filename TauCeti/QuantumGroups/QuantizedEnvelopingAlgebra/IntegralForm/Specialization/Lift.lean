@@ -30,8 +30,7 @@ and `U_A⁰` is always flat, so there is no further hypothesis on these two part
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_integralFormBaseChange_algHom`: the extension
-  theorem.
+* `AlgHom.existsUnique_integralFormBaseChange_algHom`: the extension theorem.
 
 ## References
 
@@ -51,7 +50,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 `A = ℤ[v, v⁻¹]`. Homomorphisms `ρN`, `ρT`, `ρP` from `R ⊗ U_A⁻`, `R ⊗ U_A⁰`, `R ⊗ U_A⁺` to an
 `R`-algebra `C` come from a unique homomorphism `R ⊗ U_A → C`, if the images of the `Fⱼ^(n)`, the
 `[K_y; c choose m]` and the `Eⱼ^(n)` satisfy the commutation relations of `R ⊗ U_A`. -/
-theorem existsUnique_integralFormBaseChange_algHom
+theorem _root_.AlgHom.existsUnique_integralFormBaseChange_algHom
     [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D (FractionRing ℤ[T;T⁻¹]))]
     {C : Type*} [Semiring C] [Algebra R C]
     (ρN : NegativeBaseChange D R →ₐ[R] C) (ρT : TorusBaseChange D R →ₐ[R] C)
