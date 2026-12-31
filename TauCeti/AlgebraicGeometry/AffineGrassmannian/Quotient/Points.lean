@@ -228,6 +228,8 @@ def loopGrassmannianTranslation (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     ext z
     have h := loopGrassmannianMapValue_smul f.unop.unop.hom (extendLoop A.unop.unop x) z
     rw [mapValue_extendLoop, loopGrassmannianMapValue_def, loopGrassmannianMapValue_def] at h
+    -- `exact`, not `rw`: `f` is `(CommAlgCat.ofHom f.unop.unop.hom).op.op`, and the two composites
+    -- are evaluated at `z`, by definition.
     exact h.symm
 
 /-- Translation by `x` acts on the points over `A` through the extension of `x` to `A`. -/

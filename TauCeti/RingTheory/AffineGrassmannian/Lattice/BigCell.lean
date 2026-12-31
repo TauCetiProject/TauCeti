@@ -316,14 +316,8 @@ private noncomputable def coeffSubmodule (hΛ : Λ.IsBounded N) :
     Submodule A (ι → Finset.Ico (-N : ℤ) N → A) :=
   (boundedEquiv A ι N ⟨Λ, hΛ⟩).val.map (piLatticeQuotientEquiv A ι (-N : ℤ) N).toLinearMap
 
-private theorem piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff (hΛ : Λ.IsBounded N)
-    (v : piLattice A ι (-N : ℤ)) :
-    piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v) ∈ coeffSubmodule hΛ ↔
-      (v : ι → A⸨X⸩) ∈ Λ := by
-  rw [coeffSubmodule, ← LinearEquiv.coe_toLinearMap, Submodule.mem_map_equiv,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, mk_mem_boundedEquiv_apply_iff]
-
-/-- For a lattice `Λ` bounded by `N`, the quotient `X ^ (-N) A⟦X⟧^ι / Λ` in terms of coefficients. -/
+/-- For a lattice `Λ` bounded by `N`, the quotient `X ^ (-N) A⟦X⟧^ι / Λ` in terms of
+coefficients. -/
 private noncomputable def quotientCoeffEquiv (hΛ : Λ.IsBounded N) :
     ((piLattice A ι (-N : ℤ)).restrictScalars A).Subquotient (Λ.toSubmodule.restrictScalars A) ≃ₗ[A]
       (ι → Finset.Ico (-N : ℤ) N → A) ⧸ coeffSubmodule hΛ :=
@@ -336,11 +330,17 @@ private noncomputable def quotientCoeffEquiv (hΛ : Λ.IsBounded N) :
 private theorem quotientCoeffEquiv_mk (hΛ : Λ.IsBounded N) (v : piLattice A ι (-N : ℤ)) :
     quotientCoeffEquiv hΛ (Submodule.Quotient.mk ⟨v.val, v.property⟩) =
       Submodule.Quotient.mk (piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v)) := by
-  have h := (LinearEquiv.symm_apply_eq _).2 (quotientJetEquiv_mk_mk (isBounded_iff.1 hΛ).1 v).symm
-  have hW : ((jetSubmodule N Λ.toSubmodule).restrictScalars A).map
-      (piLatticeQuotientEquiv A ι (-N : ℤ) N).toLinearMap = coeffSubmodule hΛ := by
-    rw [coeffSubmodule, coe_boundedEquiv_apply]
-  exact congrArg (Submodule.Quotient.equiv _ _ (piLatticeQuotientEquiv A ι (-N : ℤ) N) hW) h
+  have h : ((quotientJetEquiv (isBounded_iff.1 hΛ).1).symm.trans <|
+      Submodule.Quotient.equiv _ (coeffSubmodule hΛ) (piLatticeQuotientEquiv A ι (-N : ℤ) N) <| by
+        rw [coeffSubmodule, coe_boundedEquiv_apply]) (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v)) := by
+    rw [LinearEquiv.trans_apply, (LinearEquiv.symm_apply_eq _).2
+      (quotientJetEquiv_mk_mk (isBounded_iff.1 hΛ).1 v).symm, Submodule.Quotient.equiv_apply,
+      Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+  -- `exact`, not `rw`: the vectors of `X ^ (-N) A⟦X⟧^ι` over `A` and over `A⟦X⟧` are the same type
+  -- only after unfolding `Submodule.restrictScalars`. The first factor of `quotientCoeffEquiv`,
+  -- `Submodule.Quotient.restrictScalarsEquiv`, fixes representatives by definition.
+  exact h
 
 /-- The projection of a vector `y` of `X⁻¹ A[X⁻¹]^ι` to `X ^ (-N) A⟦X⟧^ι` has the same coefficients
 as `y` at the exponents in `[-N, 0)`, and no others. -/

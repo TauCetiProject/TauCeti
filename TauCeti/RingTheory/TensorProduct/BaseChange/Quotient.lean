@@ -51,7 +51,8 @@ theorem IsBaseChange.quotient {R S M M' : Type*} [CommRing R] [CommRing S] [Alge
     {j : M →ₗ[R] M'} (hj : IsBaseChange S j) {K : Submodule R M} {K' : Submodule S M'}
     (hK : K' = Submodule.span S (j '' K)) {g : M ⧸ K →ₗ[R] M' ⧸ K'}
     (hg : ∀ m, g (Submodule.Quotient.mk m) = Submodule.Quotient.mk (j m)) : IsBaseChange S g := by
-  have h : ((K.restrictScalars R).baseChange S).map hj.equiv.toLinearMap = K'.restrictScalars S := by
+  have h : ((K.restrictScalars R).baseChange S).map hj.equiv.toLinearMap =
+      K'.restrictScalars S := by
     rw [Submodule.restrictScalars_self, Submodule.restrictScalars_self, hK,
       hj.span_image_eq_map_baseChange]
   refine .of_equiv (K.baseChangeQuotientEquiv hj.equiv h) fun x ↦ ?_

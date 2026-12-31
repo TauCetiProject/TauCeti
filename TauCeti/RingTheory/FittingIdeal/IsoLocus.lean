@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.IsomorphismLocus
 
-import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.Algebra.Module.AuslanderReiten.BaseChange
 import TauCeti.LinearAlgebra.Dual.Transpose
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
@@ -57,7 +57,7 @@ The set of primes at which `f` is an isomorphism, which is defined without finit
 
 public section
 
-open Module TensorProduct
+open Module TensorProduct TauCeti.AuslanderReitenTranspose
 
 namespace LinearMap
 
@@ -85,16 +85,15 @@ theorem isoIdeal_def (f : M →ₗ[R] N) :
 @[simp]
 theorem isoIdeal_baseChange (f : M →ₗ[R] N) (S : Type*) [CommRing S] [Algebra R S] :
     (f.baseChange S).isoIdeal = f.isoIdeal.map (algebraMap R S) := by
-  -- The dual of `f_S` is the scalar extension of the dual of `f`, so their cokernels agree.
-  have e : (S ⊗[R] Dual R M ⧸ range (f.dualMap.baseChange S)) ≃ₗ[S]
+  -- The cokernel of the dual of `f` is the transpose of `f`, which commutes with base change.
+  have e : S ⊗[R] (Dual R M ⧸ range f.dualMap) ≃ₗ[S]
       Dual S (S ⊗[R] M) ⧸ range (f.baseChange S).dualMap :=
-    Submodule.Quotient.equiv _ _ TauCeti.Module.Dual.baseChangeEvaluationEquiv <| by
-      rw [TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
-        map_range_baseChange_dualMap_eq]
+    ((cokernelDualMapEquiv f).baseChange R S _ _).symm ≪≫ₗ baseChangeEquiv S f ≪≫ₗ
+      cokernelDualMapEquiv (f.baseChange S)
   rw [isoIdeal_def, isoIdeal_def, Ideal.map_mul, ← TauCeti.fittingIdeal_baseChange,
     ← TauCeti.fittingIdeal_baseChange,
     TauCeti.fittingIdeal_congr (f.cokernelBaseChangeEquiv (S := S)),
-    TauCeti.fittingIdeal_congr ((f.dualMap.cokernelBaseChangeEquiv (S := S)).trans e)]
+    TauCeti.fittingIdeal_congr e]
 
 omit [Projective R N] in
 /-- The ideal of the isomorphism locus is the unit ideal exactly when the map is bijective. -/
