@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
