@@ -29,8 +29,8 @@ The root data of a univariate polynomial at a height `s` are whether `s` is one 
 real roots and how many of them lie below `s`; see `TauCeti.rootDataSet`. The cell is labelled by
 the members of `B`, not of `F`: a member of `F` may have no root of its own on a section. The set
 is the image of a section or a sector of the delineation
-(`TauCeti.Delineation.exists_rootDataSet_eq`), so it is determined by the fibers of the members of
-`B` over `x` alone.
+(`TauCeti.Delineation.exists_rootDataSet_eq`); which cell it is depends only on the root data of
+the members of `B` at `(x, t)`, so no delineation is needed to describe it.
 
 ## References
 
