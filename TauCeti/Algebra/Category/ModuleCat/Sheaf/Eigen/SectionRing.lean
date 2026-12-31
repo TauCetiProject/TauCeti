@@ -140,6 +140,12 @@ theorem restrict_of {U V : Cᵒᵖ} (i : U ⟶ V) (s : B.obj.obj U) :
     restrict ι hT i (of ι hT U s) = of ι hT V (B.obj.map i s) :=
   (rfl)
 
+/-- Restriction along the identity of `U` is the identity. -/
+@[simp]
+theorem restrict_id (s : SectionAlgebra ι hT U) : restrict ι hT (𝟙 U) s = s := by
+  obtain ⟨s, rfl⟩ := (of ι hT U).surjective s
+  simp only [restrict_of, CategoryTheory.Functor.map_id, CommRingCat.id_apply]
+
 /-- Restriction from `U` to `V` followed by restriction to `W` is restriction from `U` to `W`. -/
 theorem restrict_restrict {U V W : Cᵒᵖ} (i : U ⟶ V) (j : V ⟶ W) (s : SectionAlgebra ι hT U) :
     restrict ι hT j (restrict ι hT i s) = restrict ι hT (i ≫ j) s := by

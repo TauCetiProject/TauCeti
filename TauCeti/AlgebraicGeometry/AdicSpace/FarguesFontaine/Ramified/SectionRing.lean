@@ -159,6 +159,17 @@ def ramifiedNonvanishingLocus (d : ℕ) (f : ramifiedSectionRing P hI hπ hR h) 
   (pushforwardRingedSpace (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).basicOpen
     (eigensectionRing.coeff d f)
 
+/-- A point `x` of `X` lies in `D(f)` exactly when the germ at `x` of the function `f`, as a global
+section of `q_* 𝒪_𝒴`, is invertible. -/
+@[simp]
+theorem mem_ramifiedNonvanishingLocus_iff {d : ℕ} {f : ramifiedSectionRing P hI hπ hR h}
+    {x : ramifiedSpaXRingSheafedSpace P hI hπ hR h} :
+    x ∈ ramifiedNonvanishingLocus d f ↔
+      IsUnit ((pushforwardRingedSpace
+        (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).presheaf.Γgerm x
+          (eigensectionRing.coeff d f)) :=
+  RingedSpace.mem_top_basicOpen _ _ _
+
 /-- An open `U` lies in `D(f)` exactly when the function `f` is invertible on the preimage of `U`
 in `𝒴`. -/
 theorem le_ramifiedNonvanishingLocus_iff {d : ℕ} {f : ramifiedSectionRing P hI hπ hR h}

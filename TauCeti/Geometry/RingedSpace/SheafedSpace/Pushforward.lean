@@ -168,14 +168,14 @@ end Ring
 
 section BasicOpen
 
--- Mathlib defines `RingedSpace.basicOpen` only for spaces and rings in the same universe
-variable {X Z : RingedSpace.{v, v}} (q : X ⟶ Z) {U V : Opens Z}
-
 /-- The space `Z` with the sheaf of rings `q_* 𝒪_X`, for a morphism `q : X ⟶ Z` of ringed spaces. -/
-abbrev pushforwardRingedSpace : RingedSpace.{v, v} where
+abbrev pushforwardRingedSpace {X Z : RingedSpace.{v, w}} (q : X ⟶ Z) : RingedSpace.{v, w} where
   carrier := Z.carrier
   presheaf := (pushforwardSheaf q).obj
   IsSheaf := (pushforwardSheaf q).property
+
+-- Mathlib defines `RingedSpace.basicOpen` only for spaces and rings in the same universe
+variable {X Z : RingedSpace.{v, v}} (q : X ⟶ Z) {U V : Opens Z}
 
 /-- **The basic opens of `q_* 𝒪_X`**: an open `V ⊆ U` lies in the basic open of a section `s` of
 `q_* 𝒪_X` over `U` exactly when `q⁻¹ V` lies in the basic open of `s` as a function on `q⁻¹ U`. -/
