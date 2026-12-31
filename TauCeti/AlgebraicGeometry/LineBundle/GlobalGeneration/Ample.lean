@@ -48,6 +48,9 @@ and `F` receives an epimorphism from a finite direct sum `⨁_{Fin k} K`
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isGloballyGenerated_tensorProduct_tensorPow`
   and `exists_isGloballyGenerated_tensorPow`: high ample twists of any line bundle (and high
   powers of an ample line bundle) are globally generated.
+* `LineBundleClass.IsAmple.eventually_exists_isAffineOpen_nonvanishingLocus_le`:
+  for a point `x` of an open `U`, every sufficiently high power of an ample line bundle has a global
+  section whose nonvanishing locus is affine, contains `x` and is contained in `U`.
 * `AlgebraicGeometry.Scheme.Modules.exists_generatingSections_tensor_of_isAmple` and
   `AlgebraicGeometry.Scheme.Modules.exists_epi_biproduct_of_isAmple`: finite global generation and
   negative-twist biproduct presentations for any representative of `L^{⊗n}` and `L^{⊗(-n)}`.
@@ -169,6 +172,38 @@ theorem exists_isGloballyGenerated_tensorPow
 end
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+open _root_.AlgebraicGeometry.Scheme.Modules
+
+variable {X : Scheme.{u}}
+
+/-- **High powers of an ample class separate a point from a closed subset.** Let `a` be ample and
+let `x` be a point of an open `U`. For all sufficiently large `n`, every line bundle of class `aⁿ`
+has a global section with affine nonvanishing locus which contains `x` and is contained in `U`. -/
+theorem IsAmple.eventually_exists_isAffineOpen_nonvanishingLocus_le {a : LineBundleClass X}
+    (ha : a.IsAmple) {x : X} {U : X.Opens} (hxU : x ∈ U) :
+    ∀ᶠ n in Filter.atTop, ∀ L : InvertibleSheaf X, LineBundleClass.mk L = a ^ n →
+      ∃ s : Γ(L.obj, ⊤), x ∈ L.obj.nonvanishingLocus s ∧ L.obj.nonvanishingLocus s ≤ U ∧
+        IsAffineOpen (L.obj.nonvanishingLocus s) := by
+  -- Multiply a section of one power, with the required locus, by a section of a high power that
+  -- does not vanish at `x`.
+  obtain ⟨m, -, K, hK, s, hxs, hsU, hs⟩ := ha.exists_isAffineOpen_nonvanishingLocus_le hxU
+  obtain ⟨A, rfl⟩ := mk_surjective a
+  obtain ⟨n₀, hn₀⟩ := A.exists_isGloballyGenerated_tensorPow ha
+  filter_upwards [Filter.eventually_ge_atTop (m + n₀)] with n hn L hL
+  obtain ⟨t, hxt⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp (hn₀ (n - m) (by omega)) x
+  obtain ⟨φ⟩ := (mk_eq_mul_iff (L := L) (M := K) (N := TauCeti.tensorPow A (n - m))).mp
+    (by rw [hK, mk_tensorPow, hL, ← pow_add, Nat.add_sub_cancel' (by omega)])
+  have hφ : L.obj.nonvanishingLocus (φ.hom.app ⊤ (tmulRight K.obj t s)) =
+      K.obj.nonvanishingLocus s ⊓ (TauCeti.tensorPow A (n - m)).obj.nonvanishingLocus t := by
+    rw [nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]
+  refine ⟨φ.hom.app ⊤ (tmulRight K.obj t s), ?_⟩
+  rw [hφ]
+  exact ⟨⟨hxs, hxt⟩, inf_le_left.trans hsU, hs.inf_nonvanishingLocus le_top t⟩
+
+end TauCeti.AlgebraicGeometry.LineBundleClass
 
 namespace AlgebraicGeometry.Scheme.Modules
 

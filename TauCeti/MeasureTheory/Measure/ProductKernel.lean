@@ -12,8 +12,15 @@ public import Mathlib.Probability.Kernel.Basic
 -- Non-public: `map_infinitePi_infinitePi_of_inj` is used inside the prefix-marginal and
 -- block-selection proofs.
 import Mathlib.Probability.Independence.InfinitePi
+-- Non-public: a product of functions of independent coordinates is integrated factor by factor.
+import Mathlib.Probability.Independence.Integration
+-- Non-public: an infinite product with a factor that is not a probability measure is `0`.
+import TauCeti.Probability.ProductMeasure
 -- Non-public: `preimage_prefixProj_singleton` rewrites the prefix event in the word-mass proof.
 import TauCeti.Probability.Process.PathLaw.Basic
+-- Non-public: products with a factor that is not a probability measure are zero, which is used in
+-- the measurability of products of arbitrary kernels.
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Product probability-measure kernels
@@ -50,6 +57,15 @@ Measurability:
   supplies `Measure.infinitePi` and its projective-limit API but not this measurability, which is
   what a mixture of such products needs for `Measure.bind_apply` and the expected evaluation of
   the mixture as an integral.
+* `MeasureTheory.Measure.measurable_infinitePi_kernel_apply` — the product `x ↦ ⊗ᵢ κ i (x i)` of
+  Markov kernels applied to the coordinates of `x` is measurable, over an arbitrary index type, and
+  `MeasureTheory.Measure.infinitePi_bind_infinitePi` — applied to a product measure `⊗ᵢ ρ i` it
+  gives the product of the laws `(ρ i).bind (κ i)`.
+* `measurable_infinitePi_of_measurable` — the product `ω ↦ ⊗ᵢ ν i ω` over a **countable** index type
+  is measurable for arbitrary measurable families of measures `ν i`, not assumed to be probability
+  measures.
+* `ProbabilityTheory.Kernel.infinitePi` — the resulting product kernel `a ↦ ⊗ᵢ κ i a` of a countable
+  family of kernels, a finite kernel, and a Markov kernel when every `κ i` is one.
 * `map_prefixProj_infinitePi` — the finite-prefix marginal of a countable product, its first `n`
   coordinates being the corresponding finite product, with `map_prefixProj_infinitePi_const` the
   constant-family form. Mathlib's `Measure.infinitePi_map_restrict` gives the marginal indexed by a
@@ -76,8 +92,9 @@ Bind-evaluation of the mixture `μ.bind fun ω ↦ (ProbabilityMeasure.pi fun i 
   `∫⁻ P, ∏ i, P (B i) ∂π` of the evaluation maps. This pairs the prefix-marginal lemma above with
   bind-evaluation, and is what identifiability arguments for the mixing measure consume.
 
-This file does not introduce a new product-kernel structure; the lemmas live directly over Mathlib's
-`ProbabilityMeasure.pi`. It is motivated by the product-kernel layer of
+Apart from the kernels `iidBlockKernel` and `ProbabilityTheory.Kernel.infinitePi`, which bundle the
+measurability statements, the lemmas live directly over Mathlib's `ProbabilityMeasure.pi` and
+`Measure.infinitePi`. The file is motivated by the product-kernel layer of
 `cameronfreer/exchangeability` (`MeasureKernels.lean` and the `bind_pi_apply` of
 `DeFinetti/CommonEnding.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`), implemented using
 Mathlib's `ProbabilityMeasure.pi`, `Measure.bind_apply`, and Giry measurability API; the combinator
@@ -88,7 +105,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti
 
@@ -225,6 +242,24 @@ theorem measurable_infinitePi_const {α ι' : Type*} [MeasurableSpace α] :
       Measure.infinitePi (fun _ : ι' ↦ (p : Measure α)) :=
   measurable_infinitePi.comp (Measurable.of_eval fun _ ↦ measurable_id)
 
+/-- The product `ω ↦ ⊗ᵢ ν i ω` of a countable family of measurable measure-valued maps is
+measurable. The `ν i ω` need not be probability measures: where one of them is not, the product
+is `0`. -/
+@[fun_prop]
+theorem measurable_infinitePi_of_measurable {ι' : Type*} [Countable ι'] {β : ι' → Type*}
+    [∀ i, MeasurableSpace (β i)] {ν : ∀ i, Ω → Measure (β i)} (hν : ∀ i, Measurable (ν i)) :
+    Measurable fun ω ↦ Measure.infinitePi fun i ↦ ν i ω := by
+  have hs : MeasurableSet {ω | ∀ i, IsProbabilityMeasure (ν i ω)} := by
+    simp_rw [ofPred_forall]
+    exact .iInter fun i ↦ hν i ProbabilityMeasure.measurableSet_isProbabilityMeasure
+  refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
+  · exact measurable_infinitePi.comp
+      (f := fun (ω : {ω | ∀ i, IsProbabilityMeasure (ν i ω)}) i ↦
+        (⟨ν i ω, ω.property i⟩ : ProbabilityMeasure (β i))) <|
+      Measurable.of_eval fun i ↦ ((hν i).comp measurable_subtypeVal).subtype_mk
+  · convert measurable_const (a := (0 : Measure (∀ i, β i))) using 1
+    exact funext fun ω ↦ Measure.infinitePi_of_not_isProbabilityMeasure ω.property
+
 /-- The mixture `∫ P^{⊗ι} dπ(P)` of the powers of `P` indexed by an arbitrary type `ι` has the same
 total mass as the mixing measure `π`, since every infinite product of probability measures is itself
 a probability measure. -/
@@ -234,6 +269,51 @@ theorem _root_.MeasureTheory.Measure.bind_infinitePi_univ {α ι : Type*} [Measu
     (π.bind fun P => Measure.infinitePi fun _ : ι => (P : Measure α)) Set.univ = π Set.univ := by
   rw [Measure.bind_apply MeasurableSet.univ measurable_infinitePi_const.aemeasurable]
   simp
+
+/-- Applying Markov kernels `κ i` to the coordinates of `x` and taking the product of the resulting
+laws depends measurably on `x`, over an arbitrary index type. -/
+@[fun_prop]
+theorem _root_.MeasureTheory.Measure.measurable_infinitePi_kernel_apply {ι : Type*}
+    {X Y : ι → Type*} [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Y i)]
+    (κ : ∀ i, Kernel (X i) (Y i)) [∀ i, IsMarkovKernel (κ i)] :
+    Measurable fun x : ∀ i, X i ↦ Measure.infinitePi fun i ↦ κ i (x i) :=
+  measurable_infinitePi.comp
+    (g := fun p : ∀ i, ProbabilityMeasure (Y i) ↦
+      Measure.infinitePi fun i ↦ (p i : Measure (Y i)))
+    (f := fun (x : ∀ i, X i) i ↦ ⟨κ i (x i), inferInstance⟩)
+    (.of_eval fun i ↦ ((κ i).measurable.comp (measurable_pi_apply i)).subtype_mk)
+
+/-- **A product of kernels applied to a product measure.** If the coordinates of `x` are
+independent with laws `ρ i`, and the coordinates of `y` are drawn independently from `κ i (x i)`
+given `x`, then the coordinates of `y` are independent with laws `(ρ i).bind (κ i)`. The index type
+is arbitrary. -/
+theorem _root_.MeasureTheory.Measure.infinitePi_bind_infinitePi {ι : Type*} {X Y : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Y i)] (ρ : ∀ i, Measure (X i))
+    (κ : ∀ i, Kernel (X i) (Y i)) [∀ i, IsMarkovKernel (κ i)] :
+    (Measure.infinitePi ρ).bind (fun x ↦ Measure.infinitePi fun i ↦ κ i (x i)) =
+      Measure.infinitePi fun i ↦ (ρ i).bind (κ i) := by
+  classical
+  by_cases hρ : ∀ i, IsProbabilityMeasure (ρ i)
+  swap
+  · -- Each `(ρ i).bind (κ i)` has the mass of `ρ i`, so both products are `0`.
+    rw [Measure.infinitePi_of_not_isProbabilityMeasure hρ, Measure.bind_zero_left,
+      Measure.infinitePi_of_not_isProbabilityMeasure]
+    refine fun h ↦ hρ fun i ↦ ⟨?_⟩
+    simpa [Measure.bind_apply .univ (κ i).aemeasurable] using (h i).measure_univ
+  refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
+  -- Off the finite set `s` the sides of the box do not matter, so take them to be `univ`.
+  let t' (i : ι) : Set (Y i) := if i ∈ s then t i else univ
+  have ht' (i : ι) : MeasurableSet (t' i) := by
+    by_cases hi : i ∈ s <;> simp [t', hi, ht]
+  have htt (i : ι) (hi : i ∈ s) : t i = t' i := by simp [t', hi]
+  have hm (i : ι) : Measurable fun y ↦ κ i y (t' i) := (κ i).measurable_coe (ht' i)
+  rw [Set.pi_congr rfl htt, Measure.bind_apply (.pi s.countable_toSet fun i _ ↦ ht' i)
+    (Measure.measurable_infinitePi_kernel_apply κ).aemeasurable]
+  simp_rw [Measure.infinitePi_pi _ fun i (_ : i ∈ s) ↦ ht' i]
+  refine (lintegral_prod_eq_prod_lintegral_of_indepFun s _ (iIndepFun_infinitePi hm) fun i ↦
+    (hm i).comp (measurable_pi_apply i)).trans (Finset.prod_congr rfl fun i hi ↦ ?_)
+  rw [htt i hi, Measure.bind_apply (ht' i) (κ i).aemeasurable, ← Measure.infinitePi_map_eval ρ i,
+    lintegral_map (hm i) (measurable_pi_apply i)]
 
 /-- **Parameter-tagged product kernel.** For a measurable family of probability measures
 `P : T → ProbabilityMeasure α`, the random measure `t ↦ δ_t ⊗ (P t)^{⊗ι}` on `T × (ι → α)` is
@@ -398,3 +478,28 @@ theorem map_prefixProj_bind_infinitePi_pi {α : Type*} [MeasurableSpace α]
 end MeasureTheory
 
 end TauCeti
+
+namespace ProbabilityTheory.Kernel
+
+variable {α ι : Type*} [MeasurableSpace α] [Countable ι] {β : ι → Type*}
+  [∀ i, MeasurableSpace (β i)]
+
+/-- The product of a countable family of kernels, sending `a` to the product measure `⊗ᵢ κ i a`. As
+for `MeasureTheory.Measure.infinitePi`, this is `0` at the points `a` where some `κ i a` is not a
+probability measure. -/
+def infinitePi (κ : ∀ i, Kernel α (β i)) : Kernel α (∀ i, β i) where
+  toFun a := Measure.infinitePi fun i ↦ κ i a
+  measurable' := TauCeti.MeasureTheory.measurable_infinitePi_of_measurable fun i ↦ (κ i).measurable
+
+/-- The value of the product kernel at `a` is the product of the measures `κ i a`. -/
+@[simp]
+theorem infinitePi_apply (κ : ∀ i, Kernel α (β i)) (a : α) :
+    infinitePi κ a = Measure.infinitePi fun i ↦ κ i a := (rfl)
+
+instance (κ : ∀ i, Kernel α (β i)) : IsFiniteKernel (infinitePi κ) :=
+  ⟨1, ENNReal.one_lt_top, fun a ↦ by rw [infinitePi_apply]; exact prob_le_one⟩
+
+instance (κ : ∀ i, Kernel α (β i)) [∀ i, IsMarkovKernel (κ i)] : IsMarkovKernel (infinitePi κ) :=
+  ⟨fun a ↦ by rw [infinitePi_apply]; infer_instance⟩
+
+end ProbabilityTheory.Kernel
