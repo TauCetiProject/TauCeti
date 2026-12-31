@@ -25,17 +25,18 @@ idempotents in the `G`-orbit of `b` is a central idempotent of `R[G]`
 (`TauCeti.blockOrbitSum`), and a block `B` of `R[G]` **covers** `b` if it lies below this sum
 (`TauCeti.BlockCovers`).
 
-For a finite group `G`:
+For a finite normal subgroup `N`:
 
 * `B` covers `b` exactly when `B b ≠ 0`;
-* the blocks of `R[N]` covered by `B` form exactly one orbit under conjugation by `G`, and every
-  block of `R[N]` is covered by some block of `R[G]`, when `R` embeds in an Artinian commutative
-  ring, for instance when `R` is a domain;
-* for an irreducible representation `V` in `B` over a field, `B` covers `b` exactly when some
-  irreducible constituent of the restriction of `V` to `N` lies in `b`, and exactly when every
-  irreducible constituent lies in a `G`-conjugate of `b`. This applies both to the irreducible
-  representations in characteristic zero and to those in characteristic `p`, since `R` only maps to
-  the field.
+* the blocks of `R[N]` covered by `B` form exactly one orbit under conjugation by `G`, when `R`
+  embeds in an Artinian commutative ring, for instance when `R` is a domain;
+* if `G` is finite, every block of `R[N]` is covered by some block of `R[G]`, for the same rings
+  `R`;
+* if `G` is finite, for an irreducible representation `V` in `B` over a field, `B` covers `b`
+  exactly when some irreducible constituent of the restriction of `V` to `N` lies in `b`, and
+  exactly when every irreducible constituent lies in a `G`-conjugate of `b`. This applies both to
+  the irreducible representations in characteristic zero and to those in characteristic `p`, since
+  `R` only maps to the field.
 
 ## Main definitions
 
@@ -161,11 +162,14 @@ end Conj
 
 section Finite
 
-variable {R : Type*} [CommRing R] [Finite G] {B : Subalgebra.center R R[G]}
+variable {R : Type*} [CommRing R] [Finite N] {B : Subalgebra.center R R[G]}
   {b b' : Subalgebra.center R R[N]}
 
+/-- The orbit is finite because `G` acts through the finite group `MulAut N`. -/
 private theorem finite_orbit (b : Subalgebra.center R R[N]) :
-    (Set.range fun g ↦ conjCenter R R N g b).Finite := Set.finite_range _
+    (Set.range fun g ↦ conjCenter R R N g b).Finite :=
+  (Set.finite_range fun σ : N ≃* N ↦ Subalgebra.centerCongr (domCongr R R σ) b).subset <|
+    Set.range_subset_iff.2 fun g ↦ ⟨MulAut.conjNormal g, by rw [conjCenter_apply]⟩
 
 /-- An additive map that vanishes on an orbit vanishes on the sum over the orbit. -/
 private theorem map_finsum_orbit_eq_zero {M : Type*} [AddCommMonoid M]
@@ -174,7 +178,7 @@ private theorem map_finsum_orbit_eq_zero {M : Type*} [AddCommMonoid M]
   rw [φ.map_finsum_mem _ (finite_orbit b)]
   exact finsum_mem_eq_zero_of_forall_eq_zero (Set.forall_mem_range.2 h)
 
-omit [Finite G] in
+omit [Finite N] in
 /-- The conjugates of a block are orthogonal idempotents. -/
 private theorem orthogonalIdempotents_orbit (hb : IsBlockIdempotent b) :
     OrthogonalIdempotents ((↑) : (Set.range fun g ↦ conjCenter R R N g b) →
@@ -186,7 +190,7 @@ private theorem orthogonalIdempotents_orbit (hb : IsBlockIdempotent b) :
   exact ⟨fun c ↦ (hc c).isIdempotentElem, fun c d hcd ↦
     (hc c).mul_eq_zero_of_ne (hc d) (Commute.all _ _) (Subtype.coe_injective.ne hcd)⟩
 
-omit [Finite G] in
+omit [Finite N] in
 /-- The sum over an orbit as a sum over a finite type. -/
 private theorem finsum_orbit_eq_sum (b : Subalgebra.center R R[N])
     [Fintype (Set.range fun g ↦ conjCenter R R N g b)] :
@@ -278,11 +282,11 @@ end Finite
 
 section Existence
 
-variable {R : Type*} [CommRing R] [Finite G]
+variable {R : Type*} [CommRing R]
 
 /-- In a complete orthogonal family of block idempotents of `R[N]`, some member is covered by a
 given block of `R[G]`. -/
-theorem IsBlockIdempotent.exists_blockCovers_right_of_completeOrthogonalIdempotents
+theorem IsBlockIdempotent.exists_blockCovers_right_of_completeOrthogonalIdempotents [Finite N]
     {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) {ι : Type*} [Fintype ι]
     {b : ι → Subalgebra.center R R[N]} (hb : CompleteOrthogonalIdempotents b)
     (hbp : ∀ i, IsBlockIdempotent (b i)) : ∃ i, BlockCovers B (b i) := by
@@ -298,7 +302,7 @@ theorem IsBlockIdempotent.exists_blockCovers_right_of_completeOrthogonalIdempote
 
 /-- In a complete orthogonal family of block idempotents of `R[G]`, some member covers a given block
 of `R[N]`. -/
-theorem IsBlockIdempotent.exists_blockCovers_left_of_completeOrthogonalIdempotents
+theorem IsBlockIdempotent.exists_blockCovers_left_of_completeOrthogonalIdempotents [Finite N]
     {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b) {ι : Type*} [Fintype ι]
     {B : ι → Subalgebra.center R R[G]} (hB : CompleteOrthogonalIdempotents B)
     (hBp : ∀ i, IsBlockIdempotent (B i)) : ∃ i, BlockCovers (B i) b := by
@@ -319,7 +323,7 @@ variable {K : Type*} [CommRing K] [IsArtinianRing K] {f : R →+* K}
 ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is Artinian, with
 `K = R`. -/
 theorem IsBlockIdempotent.exists_blockCovers_right (hf : Function.Injective f) (N : Subgroup G)
-    [N.Normal] {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) :
+    [N.Normal] [Finite N] {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) :
     ∃ b : Subalgebra.center R R[N], IsBlockIdempotent b ∧ BlockCovers B b :=
   let ⟨_, b, hb, hbp⟩ := exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective N hf
   let ⟨i, hi⟩ := hB.exists_blockCovers_right_of_completeOrthogonalIdempotents hb hbp
@@ -328,7 +332,7 @@ theorem IsBlockIdempotent.exists_blockCovers_right (hf : Function.Injective f) (
 /-- **Every block of `R[N]` is covered by a block of `R[G]`**, if `R` embeds in an Artinian
 commutative ring `K`: for instance if `R` is a domain, with `K` its fraction field, or if `R` is
 Artinian, with `K = R`. -/
-theorem IsBlockIdempotent.exists_blockCovers_left (hf : Function.Injective f)
+theorem IsBlockIdempotent.exists_blockCovers_left [Finite G] (hf : Function.Injective f)
     {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b) :
     ∃ B : Subalgebra.center R R[G], IsBlockIdempotent B ∧ BlockCovers B b :=
   let ⟨_, B, hB, hBp⟩ := exists_completeOrthogonalIdempotents_isBlockIdempotent_of_injective G hf
@@ -339,13 +343,13 @@ end Existence
 
 section Representation
 
-variable {R k V : Type*} [CommRing R] [Finite G] [Field k] [Algebra R k] [AddCommGroup V]
+variable {R k V : Type*} [CommRing R] [Field k] [Algebra R k] [AddCommGroup V]
   [Module k V] {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[N]}
   {ρ : Representation k G V}
 
 /-- If `B` covers `b` and contains `ρ`, every irreducible constituent of the restriction of `ρ` to
 `N` lies in a conjugate of `b`. -/
-private theorem exists_conjCenter_of_isAtom (hb : IsBlockIdempotent b)
+private theorem exists_conjCenter_of_isAtom [Finite N] (hb : IsBlockIdempotent b)
     (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1) (h : BlockCovers B b)
     {σ : Subrepresentation (ρ.comp N.subtype)} (hσ : IsAtom σ) :
     ∃ g : G, σ.toRepresentation.asAlgebraHom
@@ -382,7 +386,6 @@ private theorem exists_conjCenter_of_isAtom (hb : IsBlockIdempotent b)
   exact one_ne_zero (α := Module.End k σ.toSubmodule) <| hone.symm.trans <|
     map_finsum_orbit_eq_zero φ fun g ↦ (hφ _).trans (hzero g)
 
-omit [Finite G] in
 /-- If a constituent `σ` of the restriction of `ρ` to `N` lies in the conjugate of `b` by `g`, then
 its translate by `g⁻¹` lies in `b`. -/
 private theorem asAlgebraHom_conjSubrep_inv {g : G} {σ : Subrepresentation (ρ.comp N.subtype)}
@@ -397,8 +400,8 @@ private theorem asAlgebraHom_conjSubrep_inv {g : G} {σ : Subrepresentation (ρ.
 
 /-- If a block `B` contains `ρ` and some subrepresentation of the restriction of `ρ` to `N` lies in
 `b`, then `B` covers `b`. -/
-private theorem blockCovers_of_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockIdempotent b)
-    (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1)
+private theorem blockCovers_of_isAtom [Finite N] (hB : IsBlockIdempotent B)
+    (hb : IsBlockIdempotent b) (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1)
     {σ : Subrepresentation (ρ.comp N.subtype)} (hσ : IsAtom σ)
     (h : σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k) (b : R[N])) = 1) :
     BlockCovers B b := by
@@ -414,7 +417,7 @@ private theorem blockCovers_of_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
     one_apply_eq_self] at h1
   exact h1
 
-variable [ρ.IsIrreducible]
+variable [Finite G] [ρ.IsIrreducible]
 
 /-- **Covering, read from one constituent.** Let `V` be an irreducible representation of `G` over a
 field `k` over `R` that belongs to the block `B` of `R[G]`. Then `B` covers `b` if and only if some
