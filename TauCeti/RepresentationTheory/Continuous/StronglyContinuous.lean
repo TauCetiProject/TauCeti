@@ -31,6 +31,8 @@ continuous representations.
 * `ContRepresentation.continuous_subrepresentation_apply` and
   `ContRepresentation.continuous_quotient_apply`: restriction to an invariant submodule and descent
   to the quotient by it preserve strong continuity.
+* `ContRepresentation.continuous_restrict_apply`: restriction along a continuous monoid homomorphism
+  preserves strong continuity.
 * `ContRepresentation.Equiv.continuous_apply`: strong continuity transfers along an equivalence of
   representations.
 * `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
@@ -85,6 +87,13 @@ variable (R G V) in
 /-- The trivial representation acts jointly continuously: `(g, v) ↦ v`. -/
 theorem continuous_apply_prod_trivial : Continuous fun p : G × V ↦ trivial R G V p.1 p.2 := by
   simpa only [trivial_apply] using continuous_snd
+
+/-- Restricting a strongly continuous representation along a continuous monoid homomorphism gives a
+strongly continuous representation. -/
+theorem continuous_restrict_apply {H : Type*} [Monoid H] [TopologicalSpace H] {φ : H →* G}
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hφ : Continuous φ) (v : V) :
+    Continuous fun h ↦ π.restrict φ h v := by
+  simpa only [restrict_apply_apply] using (hπ v).comp' hφ
 
 /-- Restricting a strongly continuous representation to an invariant submodule gives a strongly
 continuous representation. -/
