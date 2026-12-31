@@ -139,7 +139,7 @@ open scoped Pointwise in
 /-- **A compact open subgroup is commensurated by every element.** Each conjugate `g U g⁻¹` is
 open, so it has finite index in the compact group `U`. -/
 theorem Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen {G : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G} (hc : IsCompact (U : Set G))
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {U : Subgroup G} (hc : IsCompact (U : Set G))
     (ho : IsOpen (U : Set G)) : commensurator U = ⊤ := by
   refine commensurator_eq_top_iff.mpr fun g ↦ isFiniteRelIndex_of_isOpen_of_isCompact ?_ hc
   have : ((MulAut.conj g • U : Subgroup G) : Set G) = (fun x ↦ g⁻¹ * x * g) ⁻¹' U := by
