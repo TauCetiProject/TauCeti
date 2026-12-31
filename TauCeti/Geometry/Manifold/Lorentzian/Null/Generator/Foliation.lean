@@ -214,14 +214,12 @@ theorem exists_leaf_generatorFoliation_eq_image [IsManifold J (n + 1) S] [T2Spac
   have hleaf := Foliation.leaf_eq_image_flowOf (F := hF.generatorFoliation hF1 hn hnk) hX1
     (fun z ↦ hL.mem_generatorFoliation_distribution hF hF1 hn hnk (mem_univ z) (hX z (mem_univ z)))
     (fun z ↦ hL.ne_zero_of_mfderiv_eq (mem_univ z) (hX z (mem_univ z))) y
-  have hs : {t | (t, y) ∈ flowDomain X} = maximalIntegralCurveInterval X y :=
-    Set.ext fun t ↦ mem_flowDomain
   have hσ := isMIntegralCurveOn_flowOf hX1 y
   have h0 := mem_flowDomain_zero (hX1 y)
   obtain ⟨φ, u, hu, hu', h0u, hφ0, himage, hφ, hgeo, hvel, hnull⟩ :=
     hL.exists_isGeodesicOn_comp_of_isMIntegralCurveOn hF hcov (hn.trans hnk) isOpen_univ hF2
-      hL1.contMDiffOn hX hσ (hs ▸ isOpen_maximalIntegralCurveInterval)
-      (hs ▸ ordConnected_maximalIntegralCurveInterval) (mapsTo_univ _ _) h0
+      hL1.contMDiffOn hX hσ (isOpen_setOf_mem_flowDomain hX1 continuous_id continuous_const)
+      (ordConnected_setOf_mem_flowDomain X y) (mapsTo_univ _ _) h0
   rw [flowOf_zero] at hvel
   refine ⟨(fun t ↦ flowOf X t y) ∘ φ, u, hu, hu', h0u, ?_, ?_, ?_, hgeo, hvel, hnull⟩
   · rw [comp_apply, hφ0, flowOf_zero]
