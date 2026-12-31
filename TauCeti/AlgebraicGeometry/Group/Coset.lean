@@ -87,8 +87,7 @@ theorem smooth_pullback_snd_of_coset
         inferInstanceAs (IsEmpty (PrimeSpectrum (S ⊗[V] L)))
       have : IsEmpty ↥(pullback s f) := Function.isEmpty (hf ▸ (pullbackSpecIso V S L).hom)
       infer_instance
-    · obtain ⟨ψ, -⟩ := exists_algHom_apply_ne_zero_of_not_isNilpotent (k := L) (K := L)
-        (x := (1 : L ⊗[V] S)) not_isNilpotent_one
+    · obtain ⟨ψ⟩ := nonempty_algHom (k := L) (K := L) (A := L ⊗[V] S)
       -- An `L`-point `φ` turns it into a group scheme with unit `φ`, smooth by Cartier's theorem.
       let φ : S →ₐ[V] L := (ψ.restrictScalars V).comp Algebra.TensorProduct.includeRight
       let a : (Over.map f).obj (𝟙_ (Over (Spec (.of L)))) ⟶ Over.mk s :=

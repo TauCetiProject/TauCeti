@@ -33,6 +33,8 @@ The Hessian may be degenerate, and `f` need not tend to infinity at the frontier
 * `TauCeti.SelfConcordantOn.localNorm_add_smul_le`,
   `TauCeti.SelfConcordantOn.le_localNorm_add_smul`: the two bounds on `|h|_{x + s h}`.
 * `TauCeti.SelfConcordantOn.hessian_comparison`: the comparison of the Hessians.
+* `TauCeti.SelfConcordantOn.localNorm_comparison`: the local norms at `x` and at `x + h` differ by
+  at most a factor `1 / (1 - |h|ₓ)`.
 
 ## References
 
@@ -143,5 +145,18 @@ theorem hessian_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x +
     have := hm h0 h1 zero_le_one
     simp only [hψdef, zero_smul, one_smul, add_zero, zero_mul, one_mul, sub_zero, one_pow] at this
     rwa [le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)]
+
+/-- **Comparison of local norms.** If `x, x + h ∈ U` and `r = |h|ₓ < 1`, then for every direction
+`v`, `(1 - r) |v|ₓ ≤ |v|_{x + h} ≤ |v|ₓ / (1 - r)`. -/
+theorem localNorm_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
+    (hr : localNorm f x h < 1) (v : E) :
+    (1 - localNorm f x h) * localNorm f x v ≤ localNorm f (x + h) v ∧
+      localNorm f (x + h) v ≤ localNorm f x v / (1 - localNorm f x h) := by
+  have hr' := sub_pos.2 hr
+  have hv := localNorm_nonneg f x v
+  have h := hf.hessian_comparison hx hxh hr v
+  rw [← hf.sq_localNorm hx, ← hf.sq_localNorm hxh, ← mul_pow, ← div_pow] at h
+  exact ⟨le_of_sq_le_sq h.1 (localNorm_nonneg _ _ _),
+    le_of_sq_le_sq h.2 (div_nonneg hv hr'.le)⟩
 
 end TauCeti.SelfConcordantOn

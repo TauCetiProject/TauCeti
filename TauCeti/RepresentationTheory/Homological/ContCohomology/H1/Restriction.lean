@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
+import TauCeti.RepresentationTheory.Continuous.TopRep.Res
+import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Restriction
 
 /-!
 # When the restriction of a first cohomology class vanishes
@@ -45,11 +47,10 @@ theorem resMap_explicitH1AddEquivContinuousCohomologyOfDiscrete_eq_zero_iff (A :
         (A.explicitH1AddEquivContinuousCohomologyOfDiscrete (b : H1 G A.V)) = 0 ↔
       ∃ m : A.V, ∀ h : H, φ h • m - m = (b : G → A.V) (φ h) := by
   -- `Y` is `A` as a representation of `H`. By the definition of `TopRep.res`, its carrier is `A.V`,
-  -- and `h` acts on it as `φ h`. The instances, the map `i` and the last step use this.
+  -- and `h` acts on it as `φ h`. The map `i` and the last step use this.
   let Y : TopRep k H := TopRep.res (φ : H →* G) A
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology A.V)
-  have : ContinuousSMul H Y.V :=
-    ⟨(continuous_smul (M := G) (X := A.V)).comp (φ.continuous.prodMap continuous_id)⟩
+  have : DiscreteTopology Y.V := discreteTopology_res _ A
+  have : ContinuousSMul H Y.V := continuousSMul_res φ A
   let i : A.V →+ Y.V := AddMonoidHom.id A.V
   refine (Eq.congr_left (A.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y φ (𝟙 _) i
     (fun _ ↦ rfl) b)).trans ?_

@@ -55,6 +55,6 @@ example (u : (AdeleRing (𝓞 K) K)ˣ) :
         (Multiplicative.ofAdd (1 : ℤ)) = u := by
   rw [GeneralLinear.pointsMulEquiv_determinantPoints_symm_apply]
   ext
-  simp [Matrix.det_unique]
+  simp
 
 end TauCeti.Examples.AdelicDeterminant

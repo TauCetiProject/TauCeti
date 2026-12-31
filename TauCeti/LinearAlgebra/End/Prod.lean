@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 public import TauCeti.RingTheory.Nilpotent.Log
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.RingTheory.Nilpotent.Pi
 import TauCeti.LinearAlgebra.End.Aeval
@@ -283,26 +284,7 @@ theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.
   rw [Module.End.IsSemisimple] at hf hg ⊢
   let _ : IsSemisimpleModule K[X] (Module.AEval' f) := hf
   let _ : IsSemisimpleModule K[X] (Module.AEval' g) := hg
-  have hprod : IsSemisimpleModule K[X] (Module.AEval' f × Module.AEval' g) := inferInstance
-  let E : Module.AEval' (f.prodMap g) ≃ₗ[K[X]]
-      Module.AEval' f × Module.AEval' g := {
-    toFun x := (x.1, x.2)
-    invFun x := (x.1, x.2)
-    left_inv _ := rfl
-    right_inv _ := rfl
-    map_add' _ _ := rfl
-    map_smul' p x := by
-      -- Unfold the two `AEval` scalar actions to compare their underlying endomorphisms.
-      apply Prod.ext
-      · change ((aeval (f.prodMap g) p) x).1 = (aeval f p) x.1
-        rw [Module.End.aeval_prodMap]
-        rfl
-      · change ((aeval (f.prodMap g) p) x).2 = (aeval g p) x.2
-        rw [Module.End.aeval_prodMap]
-        rfl
-  }
-  let _ := hprod
-  exact IsSemisimpleModule.congr E
+  exact IsSemisimpleModule.congr (Module.AEval'.prodMapEquiv f g)
 
 /-- If `f` and `g` have coprime minimal polynomials, the endomorphisms of `V × W` commuting with
 `f × g` are the componentwise products `a × b` with `a` commuting with `f` and `b` commuting with
