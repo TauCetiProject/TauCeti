@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.Bialgebra.Hom.Descend
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Base change of a cocharacter
@@ -284,20 +286,20 @@ theorem baseChangeCocharacter_cocharacter {R S H X : Type*} [CommRing R] [CommRi
     (hπS : ∀ h : H, πS (1 ⊗ₜ[R] h) = MonoidAlgebra.mapAlgHom X (Algebra.ofId R S) (π h))
     (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).baseChangeCocharacter S = πS.cocharacter ψ := by
+  have key (h : H) : (π.cocharacter ψ).baseChangeCocharacter S (1 ⊗ₜ[R] h) =
+      πS.cocharacter ψ (1 ⊗ₜ[R] h) := by
+    -- In multiplicative form, both cocharacters are coordinate maps followed by the map that `ψ`
+    -- induces on group algebras.
+    have h1 := DFunLike.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter πS ψ) (1 ⊗ₜ h)
+    have h2 := DFunLike.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter π ψ) h
+    simp only [comp_apply, BialgEquiv.coe_toBialgHom, TauCeti.MonoidAlgebra.coe_mapDomainBialgHom]
+      at h1 h2
+    refine EquivLike.injective (AddMonoidAlgebra.toMultiplicativeBialgEquiv S S ℤ) ?_
+    ext n
+    rw [coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul, h1, h2, hπS,
+      ← MonoidAlgebra.mapAlgHom_mapDomain, MonoidAlgebra.coeff_mapAlgHom, Algebra.ofId_apply]
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  apply (AddMonoidAlgebra.toMultiplicativeBialgEquiv S S ℤ).injective
-  have h1 := DFunLike.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter πS ψ) (1 ⊗ₜ h)
-  have h2 := DFunLike.congr_fun (toMultiplicativeBialgEquiv_comp_cocharacter π ψ) h
-  rw [comp_apply, comp_apply] at h1 h2
-  refine Eq.trans ?_ h1.symm
-  ext n
-  refine (coeff_toMultiplicativeBialgEquiv_baseChangeCocharacter_one_tmul _ _ _ _).trans ?_
-  refine (congrArg (fun x ↦ algebraMap R S (x.coeff n)) h2).trans ?_
-  rw [hπS]
-  induction π h using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hx, hy]
-  | single x r =>
-    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, apply_ite (algebraMap R S)]
+  simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, coe_toAlgHom,
+    Algebra.TensorProduct.includeRight_apply] using key h
 
 end BialgHom

@@ -78,12 +78,7 @@ theorem coact_eq_tmul_one_iff_of_coinvariants_eq_bot {R : Type u} [CommRing R]
   obtain ⟨c, hc⟩ := Algebra.mem_bot.mp hc
   have hcm := congrArg (Coalgebra.counit (R := R)) hc
   rw [Bialgebra.counit_algebraMap, Comodule.counit_matrixCoefficient] at hcm
-  have hcoeff (z : M ⊗[R] H) : LinearMap.tensorComponent φ (TensorProduct.comm R M H z) =
-      TensorProduct.lid R H (TensorProduct.map φ LinearMap.id z) := by
-    induction z with
-    | tmul m a => simp
-    | add z t hz ht => simp only [map_add, hz, ht]
-  rw [hcoeff, ← Comodule.matrixCoefficient_def, ← hc, hcm, TensorProduct.comm_tmul,
+  rw [Comodule.tensorComponent_comm_coact, ← hc, hcm, TensorProduct.comm_tmul,
     LinearMap.tensorComponent_tmul, Algebra.algebraMap_eq_smul_one]
 
 section Field

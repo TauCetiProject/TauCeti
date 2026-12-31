@@ -174,7 +174,7 @@ theorem exists_isBorel_sigmaCentralizer_iff_mk_eq_mk_diagonal
     obtain ⟨τ, hτ⟩ := hsμ.exists_perm_eq_comp (c := (m : ℚ)) (d := m + 1) (by simp)
       (fun i ↦ (hμ i).imp (congrArg Int.cast) fun h ↦ by simp [h]) fun i ↦ by
         rw [← Rat.intCast_num_of_den_eq_one (hden i)]
-        exact_mod_cast le_or_gt (s i).num m
+        exact_mod_cast (le_or_gt (s i).num m).imp_right Int.add_one_le_iff.2
     refine hs.eq_of_hasNewtonSlopes ?_ (fun _ ↦ exists_minimalPeriod_frobenius_eq E) ?_
     · rw [hϖ]
       exact (frobenius E).commutes _
