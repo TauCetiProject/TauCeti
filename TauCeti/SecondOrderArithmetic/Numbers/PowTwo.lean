@@ -18,6 +18,8 @@ The precision at stage `k` of a coded real is measured in units of `1 / 2^k`
 [Simpson, §II.4]. The index can be nonstandard, so the exponentiation here is internal
 to the model. `IsPowTwo k p` tests for a canonical finite doubling sequence ending in `p`.
 Its `Σ⁰₁` formula `isPowTwoFormula` uses no set parameters.
+The formula and its realization proof follow `isBinarySeqCodeFormula` and
+`realize_isBinarySeqCodeFormula` in `Coding/Sequence/Formula.lean`.
 
 Bounded induction suffices to compare two such sequences, even with an offset in their
 indices. In `RCA₀` the relation agrees with the total coded function `powTwo` supplied by
@@ -144,7 +146,7 @@ include hB hI
 
 /-- Induction along a doubling sequence for a bounded formula in the index and value.
 The induction step is only required below the given exponent. -/
-theorem IsPowTwo.induction {k p : N} (hp : IsPowTwo k p) {n r : ℕ}
+theorem IsPowTwo.induction_on {k p : N} (hp : IsPowTwo k p) {n r : ℕ}
     (φ : BareFormula L2 (n + 2) r) (hφ : φ.IsSigma00)
     (ρ : Fin n → N) (σ : Fin r → CodedSet M) {P : N → N → Prop}
     (hP : ∀ i x, φ.Realize M (Fin.snoc (Fin.snoc ρ i) x) σ ↔ P i x)
@@ -182,7 +184,7 @@ private theorem IsPowTwo.seqAt_mul {k p m q t l : N} (hp : IsPowTwo k p)
     (hstep : ∀ i x : N, lt i l → SeqAt t i x → SeqAt t (add i one) (add x x)) :
     SeqAt t (add m k) (mul q p) := by
   let φ : BareFormula L2 5 0 := seqAtFormula (&0) (&1 + &3) (&2 * &4)
-  refine hp.induction hB hI φ (by simp [φ]) ![t, m, q] Fin.elim0
+  refine hp.induction_on hB hI φ (by simp [φ]) ![t, m, q] Fin.elim0
     (P := fun i x => SeqAt t (add m i) (mul q x))
     (fun i x => by simp [φ, realize_seqAtFormula hB hI]) ?_ ?_
   · rwa [add_zero hB, mul_one hB hI]
@@ -215,7 +217,7 @@ theorem IsPowTwo.eq_mul {m k q p r : N} (hr : IsPowTwo (add m k) r)
 /-- A power of two strictly exceeds its exponent, even at nonstandard indices. -/
 theorem IsPowTwo.lt {k p : N} (hp : IsPowTwo k p) : lt k p := by
   let φ : BareFormula L2 2 0 := ltFormula (&0) (&1)
-  refine hp.induction hB hI φ (by simp [φ]) ![] Fin.elim0 (P := L2.lt)
+  refine hp.induction_on hB hI φ (by simp [φ]) ![] Fin.elim0 (P := L2.lt)
     (fun i x => by simp [φ]) (zero_lt_one hB hI) ?_
   intro i x _ hix
   have hx := lt_of_le_of_lt hB hI (zero_le hB hI i) hix
