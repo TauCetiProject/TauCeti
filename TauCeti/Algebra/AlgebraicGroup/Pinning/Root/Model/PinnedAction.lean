@@ -197,7 +197,7 @@ theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
         (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom : _ →ₐ[k] _) := by
     refine MonoidAlgebra.algHom_ext (fun x ↦ ?_) (by ext)
     obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    simp [ht]
+    simp [ht, -Multiplicative.ofAdd_smul]
   refine BialgHom.ext fun h ↦ ?_
   have := congr(($(L.pointsAction_torusPoints _ q t)).ofConv h)
   rw [CommHopfAlgCat.pointsAction_apply_apply, M.torusPoints_apply, M.torusPoints_apply, hs,

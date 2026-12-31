@@ -151,29 +151,6 @@ variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [Co
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-
-/-- Transported through the base-change comparison, an `A`-valued tangent vector of `H` becomes the
-`A`-valued tangent vector of `S ⊗[R] H` whose value on `1 ⊗ h` is its value on `h`. -/
-private theorem tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul
-    {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
-    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) (h : H) :
-    Bialgebra.CounitAlgebra.algEquivSelf S (S ⊗[R] H) A
-        (tangentScalarExtensionEquiv (R := S) (A := S ⊗[R] H) (B := A)
-          ((cotangentDualBaseChangeEquiv R S H).baseChange S A _ _
-            ((TensorProduct.AlgebraTensorModule.cancelBaseChange R S A A _).symm z))
-          (1 ⊗ₜ h)) =
-      Bialgebra.CounitAlgebra.algEquivSelf R H A
-        (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) z h) := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, _root_.add_apply, hx, hy]
-  | tmul a x =>
-    rw [TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
-      LinearEquiv.baseChange_tmul, algEquivSelf_tangentScalarExtensionEquiv_tmul_apply,
-      cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap,
-      algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, one_mul,
-      ← IsScalarTower.algebraMap_apply]
 
 /-- The point action of the adjoint comodule of `S ⊗[R] H` at the base change of a point `f` of
 `H` is the point action of `f` on the adjoint comodule of `H`, transported through the
@@ -200,7 +177,7 @@ private theorem endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm
   rw [hS]
   ext h
   apply (Bialgebra.CounitAlgebra.algEquivSelf S (S ⊗[R] H) A).injective
-  rw [tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul]
+  rw [TensorProduct.tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul]
   rw [hR]
   rw [adDerivation_apply_one_tmul _ _ (pointInCounitAlgebra (CommAlgCat.of R A) (toConv f))
     (tangentScalarExtensionEquiv (R := R) (A := H) (B := A) z)]
@@ -209,7 +186,7 @@ private theorem endOfPoint_liftEquiv_baseChange_cancelBaseChange_symm
     exact (Bialgebra.CounitAlgebra.algEquivSelf_apply _ _ _ _).trans
       (Bialgebra.CounitAlgebra.algEquivSelf_apply _ _ _ _).symm
   · intro h
-    exact (tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul z h).symm
+    exact (z.tangentScalarExtensionEquiv_cancelBaseChange_apply_one_tmul h).symm
 
 /-- **The adjoint representation commutes with base change.** The identification
 `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` intertwines the base change of the adjoint coaction of `H` with the adjoint
