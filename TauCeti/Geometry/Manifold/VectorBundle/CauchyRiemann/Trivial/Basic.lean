@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Connection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap.Bilinear
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -241,21 +241,6 @@ theorem dbarFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
   ext v
   simp only [zeroOnePart_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
 
-omit [IsManifold I ∞ M] in
-/-- The product rule for a continuous complex bilinear map applied to two functions which are real
-differentiable at a point. -/
-private theorem mvfderiv_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
-    [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] (B : F₁ →L[ℂ] F₂ →L[ℂ] F) {f : M → F₁} {g : M → F₂}
-    {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, F₁) f x) (hg : MDifferentiableAt I 𝓘(ℝ, F₂) g x)
-    (v : TangentSpace I x) :
-    mvfderiv I (fun z ↦ B (f z) (g z)) x v =
-      B (mvfderiv I f x v) (g x) + B (f x) (mvfderiv I g x v) := by
-  -- `B` is a constant family of real bilinear maps.
-  have h := mvfderiv_comp_clm_apply_apply (J := I) (Γ := fun _ : M ↦ B.bilinearRestrictScalars ℝ ℝ)
-    mdifferentiableAt_const mdifferentiableAt_id hf hg v
-  rw [mvfderiv_const] at h
-  simpa using h
-
 /-- The Leibniz rule for `∂bar` and a continuous complex bilinear map `B`:
 `∂bar (B(f, g)) = B(∂bar f, g) + B(f, ∂bar g)`, at a point where `f` and `g` are differentiable. -/
 theorem dbarFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
@@ -264,8 +249,10 @@ theorem dbarFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] 
     (v : TangentSpace I x) :
     j.dbarFunction (fun z ↦ B (f z) (g z)) x v =
       B (j.dbarFunction f x v) (g x) + B (f x) (j.dbarFunction g x v) := by
-  rw [dbarFunction_apply, dbarFunction_apply, dbarFunction_apply, mvfderiv_clm_apply₂ B hf hg,
-    mvfderiv_clm_apply₂ B hf hg,
+  have hd := mvfderiv_clm_apply₂ (B.bilinearRestrictScalars ℝ ℝ) hf hg
+  simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars'] at hd
+  rw [dbarFunction_apply, dbarFunction_apply, dbarFunction_apply, hd, hd,
     LinearMapClass.map_smul_of_tower B, LinearMapClass.map_smul_of_tower (B (f x))]
   simp only [map_add, map_smul, smul_apply, add_apply, smul_add]
   abel
@@ -472,8 +459,10 @@ theorem delFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [
     (v : TangentSpace I x) :
     j.delFunction (fun z ↦ B (f z) (g z)) x v =
       B (j.delFunction f x v) (g x) + B (f x) (j.delFunction g x v) := by
-  simp only [delFunction, sub_apply, mvfderiv_clm_apply₂ B hf hg, dbarFunction_clm_apply₂ j B hf hg,
-    map_sub]
+  have hd := mvfderiv_clm_apply₂ (B.bilinearRestrictScalars ℝ ℝ) hf hg
+  simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars'] at hd
+  simp only [delFunction, sub_apply, hd, dbarFunction_clm_apply₂ j B hf hg, map_sub]
   abel
 
 /-- Conjugation exchanges `∂` and `∂bar`: `∂ (conj f) = conj (∂bar f)` for a complex valued function

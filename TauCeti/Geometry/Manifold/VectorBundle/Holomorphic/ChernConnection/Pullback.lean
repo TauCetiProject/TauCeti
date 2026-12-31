@@ -10,19 +10,20 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
+import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Curvature
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Metric
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Pullback
 
 /-!
 # The Chern connection of a holomorphic pullback
 
 Let `V` be a holomorphic vector bundle with a Hermitian metric over a complex manifold `M`, and let
 `f : N → M` be a holomorphic map of complex manifolds. The pullback bundle `f *ᵖ V` is a holomorphic
-vector bundle over `N` with the pulled back metric. The operator `∂bar` commutes with pulling back,
-`∂bar (s ∘ f) = (∂bar s) ∘ df` (`TauCeti.dbarSection_comp`), and the Chern connection of `f *ᵖ V` is
-the pullback of the Chern connection of `V` (`TauCeti.isChernConnection_pullback_chernConnection`,
+vector bundle over `N` with the pulled back metric. Since `∂bar` commutes with pulling back
+(`TauCeti.dbarSection_comp`), the Chern connection of `f *ᵖ V` is the pullback of the Chern
+connection of `V` (`TauCeti.isChernConnection_pullback_chernConnection`,
 `TauCeti.chernConnection_pullback_apply`). On a pulled back section it is `∇ (s ∘ f) = (∇ s) ∘ df`
 (`TauCeti.chernConnection_pullback_comp`), and its curvature is `R(df u, df v)`
 (`TauCeti.curvatureTensor_chernConnection_pullback`).
@@ -41,45 +42,28 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
+/-- Every vector of `f *ᵖ V` at `x` is the value of a pulled back section `s ∘ f`, with `s`
+differentiable at `f x`. -/
+private theorem exists_mdifferentiableAt_comp_eq {E M E' N F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace M] [ChartedSpace E M] [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace N] [ChartedSpace E' N] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, NormedAddCommGroup (V x)] [FiberBundle F V] {f : C(N, M)} {x : N}
+    (hf : MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E) f x) (w : V (f x)) : ∃ s : Π y : M, V y,
+      MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) (f x) ∧
+      MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F))
+        (fun y ↦ TotalSpace.mk' F (E := (f : N → M) *ᵖ V) y (s (f y))) x ∧ s (f x) = w := by
+  have hs := mdifferentiableAt_extend 𝓘(ℝ, E) F w
+  refine ⟨_, hs, ?_, extend_apply_self ..⟩
+  simpa only [sectionPullback_apply] using Manifold.mdifferentiableAt_sectionPullback f hf hs
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
   {N : Type*} [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-
-/-- **`∂bar` commutes with holomorphic pullback.** For a map `f` complex differentiable at `x` and a
-section `s` real differentiable at `f x`, `∂bar (s ∘ f) = (∂bar s) ∘ df` at `x`. -/
-theorem dbarSection_comp [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, AddCommGroup (V x)]
-    [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
-    [∀ x, IsScalarTower ℝ ℂ (V x)] [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-    {f : C(N, M)} [ContMDiffVectorBundle 1 F ((f : N → M) *ᵖ V) 𝓘(ℂ, E')] {s : Π x : M, V x} {x : N}
-    (hf : MDifferentiableAt 𝓘(ℂ, E') 𝓘(ℂ, E) f x)
-    (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) (f x))
-    (v : TangentSpace 𝓘(ℝ, E') x) :
-    dbarSection E' F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) x v =
-      dbarSection E F s (f x) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E) f x v) := by
-  let e := trivializationAt F V (f x)
-  have hx : f x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f x)
-  have hsf : MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F))
-      (fun y ↦ TotalSpace.mk' F (E := (f : N → M) *ᵖ V) y (s (f y))) x := by
-    simpa only [sectionPullback_apply] using
-      Manifold.mdifferentiableAt_sectionPullback f (hf.restrictScalars_modelWithCornersSelf ℝ) hs
-  -- The coordinates of `s ∘ f` are those of `s`, composed with `f`.
-  have hcoord : (fun y ↦ (e.pullback f ⟨y, s (f y)⟩).2) = (fun y ↦ (e ⟨y, s y⟩).2) ∘ f :=
-    funext fun y ↦ by
-      rw [Trivialization.pullback_apply, Pullback.lift_mk, Function.comp_apply]
-  rw [dbarSection_eq_symmL_comp_dbarFunction e hx hs,
-    dbarSection_eq_symmL_comp_dbarFunction (e.pullback f) hx hsf, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hx,
-    Trivialization.symmL_apply (e.pullback f) hx, hcoord, Trivialization.symm_pullback e f hx]
-  have h := dbarFunction_comp_of_isPseudoholomorphicAt
-    (isPseudoholomorphicAt_ofComplexManifold_iff.2 hf)
-    ((e.mdifferentiableAt_section_iff _ s hx).1 hs)
-  exact congrArg (e.symm (f x)) (DFunLike.congr_fun h v)
-
-variable [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
   (hV : ∀ x (v w : V x), inner ℝ (Complex.I • v) (Complex.I • w) = inner ℝ v w)
@@ -102,42 +86,45 @@ theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(�
   have hc : IsChernConnection (ofComplexManifold E M) (dbarSection E F) cov :=
     isChernConnection_chernConnection hV
   set covf := cov.pullback (J := 𝓘(ℝ, E')) f
-  have hext (x : N) (w : V (f x)) : ∃ s : Π y : M, V y,
-      MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) (f x) ∧ s (f x) = w :=
-    ⟨_, mdifferentiableAt_extend 𝓘(ℝ, E) F w, extend_apply_self ..⟩
-  have hcomp {x : N} {s : Π y : M, V y}
-      (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) (f x)) :
-      MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F))
-        (fun y ↦ TotalSpace.mk' F (E := (f : N → M) *ᵖ V) y (s (f y))) x := by
-    simpa only [sectionPullback_apply] using
-      Manifold.mdifferentiableAt_sectionPullback f (hfℝ x) hs
   -- The two linear conditions are tensorial and hold for the pulled back sections `s ∘ f`, which
   -- take all values, so they hold for all sections.
-  refine ⟨fun σ x hσ ↦ ?_, (CovariantDerivative.isMetricCompatible_iff _).2 ?_, fun σ x hσ ↦ ?_⟩
-  · obtain ⟨s, hs, hsx⟩ := hext x (σ x)
-    rw [← sub_eq_zero, covf.isCovariantDerivativeOnUniv.tensorialAt_apply_I_smul_sub.pointwise hσ
-      (hcomp hs) hsx.symm]
+  refine ⟨fun σ x hσ ↦ ?_, hc.isMetricCompatible.pullback hfℝ, fun σ x hσ ↦ ?_⟩
+  · -- The failure to commute with `i` is the derivative of the endomorphism `i` of `f *ᵖ V`.
+    let A (y : N) := (Complex.smulIEquiv (((f : N → M) *ᵖ V) y)).toContinuousLinearMap
+    have hA : MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F →L[ℝ] F))
+        (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
+          (E := fun z ↦ ((f : N → M) *ᵖ V) z →L[ℝ] ((f : N → M) *ᵖ V) z) y (A y)) x :=
+      (contMDiff_smulIEquiv_bundle (n := 1)).mdifferentiableAt one_ne_zero
+    obtain ⟨s, hs, hsf, hsx⟩ := exists_mdifferentiableAt_comp_eq (F := F) (hfℝ x) (σ x)
+    ext v
+    have h := covf.hom_apply covf hA hσ v
+    have hs' := covf.hom_apply covf hA hsf v
+    have hAσ : (fun y ↦ A y (σ y)) = Complex.I • σ :=
+      funext fun y ↦ Complex.smulIEquiv_apply (σ y)
+    have hAsf : (fun y ↦ A y (s (f y))) = fun y ↦ (Complex.I • s (f y) : V (f y)) :=
+      funext fun y ↦ Complex.smulIEquiv_apply (s (f y))
+    rw [hAσ] at h
+    rw [hAsf] at hs'
+    -- `∇ (i (s ∘ f)) = i ∇ (s ∘ f)`. The fibre of `f *ᵖ V` at `y` is `V (f y)` by definition, with
+    -- the same multiplication by `i`, so `i (s ∘ f)` is `(i s) ∘ f`.
     have hI := cov.pullback_apply_comp f (hfℝ x) (hs.const_smul_section Complex.I)
     rw [hc.apply_I_smul hs] at hI
-    exact sub_eq_zero.2 (hI.trans
-      (congrArg (Complex.I • ·) (cov.pullback_apply_comp f (hfℝ x) hs)).symm)
-  · intro x X σ τ _ hσ hτ
-    simp only [covf, CovariantDerivative.pullback_apply]
-    exact hc.isMetricCompatible.mvfderiv_inner_alongMap (f := f) (hfℝ x)
-      (Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hσ)
-      (Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback _ hτ) (X x)
-  · obtain ⟨s, hs, hsx⟩ := hext x (σ x)
+    have hIsf : covf (fun y ↦ (Complex.I • s (f y) : V (f y))) x v =
+        Complex.I • covf (fun y ↦ s (f y)) x v :=
+      (DFunLike.congr_fun hI v).trans (congrArg (Complex.I • ·)
+        (DFunLike.congr_fun (cov.pullback_apply_comp f (hfℝ x) hs) v)).symm
+    exact (sub_eq_zero.1 (h.symm.trans ((congrArg (covf.hom covf A x v) hsx.symm).trans
+      (hs'.trans (sub_eq_zero.2 (hIsf.trans (Complex.smulIEquiv_apply _).symm)))))).trans
+        (Complex.smulIEquiv_apply _)
+  · obtain ⟨s, hs, hsf, hsx⟩ := exists_mdifferentiableAt_comp_eq (F := F) (hfℝ x) (σ x)
     have hT := (isRealCauchyRiemannOperator_dbarSection (E := E') (F := F)
       (V := (f : N → M) *ᵖ V)).tensorialAt_sub_zeroOnePart covf.isCovariantDerivativeOnUniv
         (mem_univ x)
-    rw [eq_comm, ← sub_eq_zero, hT.pointwise hσ (hcomp hs) hsx.symm,
-      sub_eq_zero]
+    rw [eq_comm, ← sub_eq_zero, hT.pointwise hσ hsf hsx.symm, sub_eq_zero]
     ext v
-    have h (w) := DFunLike.congr_fun (cov.pullback_apply_comp f (hfℝ x) hs) w
-    rw [dbarSection_comp (hf x) hs, ← hc.zeroOnePart_apply hs]
-    refine (zeroOnePart_apply _ _).trans ?_
-    rw [zeroOnePart_apply, ← (hf x).mfderiv_ofComplexManifold_apply]
-    exact congrArg₂ (fun a b ↦ (2⁻¹ : ℝ) • (a + Complex.I • b)) (h v).symm (h _).symm
+    rw [dbarSection_comp (hf x) hs, ← hc.zeroOnePart_apply hs,
+      cov.pullback_apply_comp f (hfℝ x) hs, zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt
+        (isPseudoholomorphicAt_ofComplexManifold_iff.2 (hf x))]
 
 /-- **The Chern connection of a holomorphic pullback** is the pullback of the Chern connection, on
 the sections real differentiable at the point. -/

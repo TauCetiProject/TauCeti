@@ -13,7 +13,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.RCLike.Extend
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
 # The Riesz isomorphism and the positive dual metric
@@ -85,8 +84,6 @@ No inner product instance on the algebraic dual is installed.
 * `ContinuousLinearMap.reGradient P`, `ContinuousLinearMap.imGradient P`: the vectors
   representing the real and imaginary parts of a complex-valued covector `P`, with
   `⟪P.reGradient, v⟫ = Re (P v)`, `⟪P.imGradient, v⟫ = Im (P v)` and norms at most `‖P‖`.
-* `ContinuousLinearMap.reGradient_restrictScalars`: for a complex linear functional `φ` on a
-  complex Hilbert space, `φ.reGradient` is the vector representing `φ`.
 * `ContinuousLinearMap.exists_spatial_representative`: the spatial part of a covector on `ℝ × ℝⁿ`
   is represented by a vector with the same norm.
 * `OrthonormalBasis.exists_inner_eq_re_and_inner_eq_im`: in a space with a finite orthonormal
@@ -579,14 +576,6 @@ theorem inner_reGradient (P : E →L[ℝ] ℂ) (v : E) : ⟪P.reGradient, v⟫ =
 @[simp]
 theorem inner_imGradient (P : E →L[ℝ] ℂ) (v : E) : ⟪P.imGradient, v⟫ = (P v).im := by
   simp [imGradient, InnerProductSpace.toDual_symm_apply]
-
-/-- For a Hermitian inner product and a real inner product with the same norm, the gradient of the
-real part of a complex linear functional `φ` is the vector which represents `φ`. -/
-theorem reGradient_restrictScalars [InnerProductSpace ℂ E] [IsScalarTower ℝ ℂ E] (φ : E →L[ℂ] ℂ) :
-    (φ.restrictScalars ℝ).reGradient = (InnerProductSpace.toDual ℂ E).symm φ := by
-  refine ext_inner_right ℝ fun v ↦ ?_
-  rw [inner_reGradient, TauCeti.inner_real_eq_re_inner ℂ, InnerProductSpace.toDual_symm_apply,
-    coe_restrictScalars', RCLike.re_eq_complex_re]
 
 /-- The gradient of the real part of `P` has norm at most `‖P‖`. -/
 theorem norm_reGradient_le (P : E →L[ℝ] ℂ) : ‖P.reGradient‖ ≤ ‖P‖ := by

@@ -17,6 +17,9 @@ same statements are given for the restriction `φ ∘ inr` of a functional `φ` 
 the second factor, from the values `φ (0, w)`. For `F = ℝ` they give the norm and the representing
 vector of the spatial part of a covector on the spacetime `ℝ × E`.
 
+On a real Hilbert space the map `innerSL ℝ` is invertible, and its inverse sends a functional to the
+vector representing it.
+
 ## Main results
 
 * `InnerProductSpace.eq_innerSL_of_forall_apply_eq_inner`: `ψ = innerSL 𝕜 g`.
@@ -24,6 +27,7 @@ vector of the spatial part of a covector on the spacetime `ℝ × E`.
 * `InnerProductSpace.toDual_symm_eq_of_forall_apply_eq_inner`: `(toDual 𝕜 E).symm ψ = g`.
 * `InnerProductSpace.comp_inr_eq_innerSL`, `InnerProductSpace.norm_comp_inr_eq`,
   `InnerProductSpace.toDual_symm_comp_inr_eq`: the case `ψ = φ ∘ inr`.
+* `InnerProductSpace.inverse_innerSL_apply`: `(innerSL ℝ).inverse q = (toDual ℝ E).symm q`.
 -/
 
 public section
@@ -78,5 +82,12 @@ theorem toDual_symm_comp_inr_eq {E : Type*} [NormedAddCommGroup E] [InnerProduct
   toDual_symm_eq_of_forall_apply_eq_inner h
 
 end Prod
+
+/-- On a real Hilbert space the inverse of the Riesz map `innerSL ℝ` is the inverse of
+`InnerProductSpace.toDual`. -/
+theorem inverse_innerSL_apply {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] (q : StrongDual ℝ E) :
+    (innerSL ℝ : E →L[ℝ] StrongDual ℝ E).inverse q = (toDual ℝ E).symm q := by
+  rw [isInvertible_innerSL.inverse_apply_eq, innerSL_toDual_symm]
 
 end InnerProductSpace

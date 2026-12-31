@@ -94,7 +94,7 @@ theorem curvatureTensor_chernConnection_tmul [FiniteDimensional ℂ E] [T2Space 
         a ⊗ₜ[ℂ] (chernConnection E G W
           (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).curvatureTensor
             x u v b :=
-  CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz _ _ _
+  CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz_of_contMDiff _ _ _
     (m := fun x ↦ (TensorProduct.mkL ℂ (V x) (W x)).bilinearRestrictScalars ℝ ℝ)
     (fun _ _ hs ht ↦ ContMDiff.tmul_section_complex hs ht)
     (fun _ _ _ hs ht v ↦ chernConnection_tmul hs ht v) x u v a b

@@ -31,7 +31,9 @@ For instance a parallel complex structure `J` on `V` commutes with the curvature
 
 If the connections on bundles `V`, `W` and `U` satisfy the product rule for a field of bilinear maps
 `V x × W x → U x`, such as the tensor product, then so do their curvatures
-(`CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz`).
+(`CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz`, and
+`CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz_of_contMDiff` when the smoothness of the
+field is given on pairs of smooth sections).
 
 ## References
 
@@ -145,40 +147,59 @@ theorem curvatureTensor_clm_apply_of_hom_eq_zero {U : Set M} (hU : IsOpen U) {x 
   have h := (covV.hom covW).curvatureTensor_apply_eq_zero_of_cov_eq_zero hU hx hA hpar u v
   rw [← sub_eq_zero, ← curvatureTensor_hom_apply, h, zero_apply]
 
-/-- **Curvature and parallel products.** Let `m x : V x × W x → U x` be bilinear maps which send
-pairs of smooth sections to smooth sections, and for which the connections satisfy the product rule
-`∇ (m(s, t)) = m(∇s, t) + m(s, ∇t)`. Then the curvatures satisfy it as well:
+/-- **Curvature and parallel products.** Let `m x : V x × W x → U x` be bilinear maps, smooth in `x`
+on an open neighbourhood `S` of `x`, for which the connections satisfy the product rule
+`∇ (m(s, t)) = m(∇s, t) + m(s, ∇t)` at the points of `S`. Then the curvatures satisfy it at `x`:
 `Rᵁ(u, v) (m(a, b)) = m(Rⱽ(u, v) a, b) + m(a, Rᵂ(u, v) b)`. -/
 theorem curvatureTensor_clm_apply₂_of_leibniz {G' : Type*} [NormedAddCommGroup G']
     [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] {U : M → Type*} [TopologicalSpace (TotalSpace G' U)]
     [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
     [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul ℝ (U x)] [FiberBundle G' U]
     [VectorBundle ℝ G' U] [ContMDiffVectorBundle ∞ G' U I] (covU : CovariantDerivative I G' U)
-    [ContMDiffCovariantDerivative covU ∞] {m : Π x : M, V x →L[ℝ] W x →L[ℝ] U x}
-    (hm : ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
-      CMDiff ∞ (T% fun y ↦ m y (s y) (t y)))
-    (hleib : ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% s) x →
-      MDiffAt (T% t) x → ∀ v : TangentSpace I x, covU (fun y ↦ m y (s y) (t y)) x v =
-        m x (covV s x v) (t x) + m x (s x) (covW t x v))
-    (x : M) (u v : TangentSpace I x) (a : V x) (b : W x) :
+    [ContMDiffCovariantDerivative covU ∞] {m : Π x : M, V x →L[ℝ] W x →L[ℝ] U x} {S : Set M}
+    (hS : IsOpen S) {x : M} (hx : x ∈ S)
+    (hm : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] G →L[ℝ] G')) ∞ (fun y ↦
+      TotalSpace.mk' (F →L[ℝ] G →L[ℝ] G') (E := fun z ↦ V z →L[ℝ] W z →L[ℝ] U z) y (m y)) S)
+    (hleib : ∀ y ∈ S, ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄, MDiffAt (T% s) y →
+      MDiffAt (T% t) y → ∀ v : TangentSpace I y, covU (fun z ↦ m z (s z) (t z)) y v =
+        m y (covV s y v) (t y) + m y (s y) (covW t y v))
+    (u v : TangentSpace I x) (a : V x) (b : W x) :
     covU.curvatureTensor x u v (m x a b) =
       m x (covV.curvatureTensor x u v a) b + m x a (covW.curvatureTensor x u v b) := by
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
   have : ContMDiffVectorBundle 1 G W I := .of_le (n := ∞) (by simp)
-  have hm : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G →L[ℝ] G')) ∞ (fun y ↦
-      TotalSpace.mk' (F →L[ℝ] G →L[ℝ] G') (E := fun z ↦ V z →L[ℝ] W z →L[ℝ] U z) y (m y)) :=
-    (TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ hs ↦
-      (TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ ht ↦ hm hs ht
-  have hpar (y : M) : covV.hom (covW.hom covU) m y = 0 := by
+  have hpar (y : M) (hy : y ∈ S) : covV.hom (covW.hom covU) m y = 0 := by
     ext w a b
     have hs := mdifferentiableAt_extend I F a
     have ht := mdifferentiableAt_extend I G b
-    have h := hom_hom_apply covV covW covU (hm.mdifferentiableAt (by simp)) hs ht w
-    rw [hleib hs ht, add_sub_cancel_left, sub_self] at h
+    have h := hom_hom_apply covV covW covU
+      ((hm.contMDiffAt (hS.mem_nhds hy)).mdifferentiableAt (by simp)) hs ht w
+    rw [hleib y hy hs ht, add_sub_cancel_left, sub_self] at h
     simpa using h
   have h := congrArg (fun L : W x →L[ℝ] U x ↦ L b)
-    (curvatureTensor_clm_apply_of_hom_eq_zero covV (covW.hom covU) isOpen_univ (Set.mem_univ x)
-      hm.contMDiffOn (fun y _ ↦ hpar y) u v a)
+    (curvatureTensor_clm_apply_of_hom_eq_zero covV (covW.hom covU) hS hx hm hpar u v a)
   rwa [curvatureTensor_hom_apply, sub_eq_iff_eq_add] at h
+
+/-- **Curvature and parallel products, on sections.** The global form of
+`CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz` for bilinear maps
+`m x : V x × W x → U x` whose smoothness in `x` is only known on pairs of smooth sections. -/
+theorem curvatureTensor_clm_apply₂_of_leibniz_of_contMDiff {G' : Type*} [NormedAddCommGroup G']
+    [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] {U : M → Type*} [TopologicalSpace (TotalSpace G' U)]
+    [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
+    [∀ x, IsTopologicalAddGroup (U x)] [∀ x, ContinuousSMul ℝ (U x)] [FiberBundle G' U]
+    [VectorBundle ℝ G' U] [ContMDiffVectorBundle ∞ G' U I] (covU : CovariantDerivative I G' U)
+    [ContMDiffCovariantDerivative covU ∞] {m : Π x : M, V x →L[ℝ] W x →L[ℝ] U x}
+    (hm : ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
+      ContMDiff I (I.prod 𝓘(ℝ, G')) ∞ (fun x ↦ TotalSpace.mk' G' x (m x (s x) (t x))))
+    (hleib : ∀ ⦃s : Π x : M, V x⦄ ⦃t : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% s) x →
+      MDiffAt (T% t) x → ∀ v : TangentSpace I x, covU (fun z ↦ m z (s z) (t z)) x v =
+        m x (covV s x v) (t x) + m x (s x) (covW t x v))
+    (x : M) (u v : TangentSpace I x) (a : V x) (b : W x) :
+    covU.curvatureTensor x u v (m x a b) =
+      m x (covV.curvatureTensor x u v a) b + m x a (covW.curvatureTensor x u v b) :=
+  curvatureTensor_clm_apply₂_of_leibniz covV covW covU isOpen_univ (Set.mem_univ x)
+    (contMDiffOn_univ.2 ((TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ hs ↦
+      (TauCeti.Manifold.contMDiff_hom_iff _).2 fun _ ht ↦ hm hs ht))
+    (fun _ _ _ _ hs ht ↦ hleib hs ht) u v a b
 
 end CovariantDerivative

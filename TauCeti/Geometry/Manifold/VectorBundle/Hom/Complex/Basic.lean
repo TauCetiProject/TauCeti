@@ -183,46 +183,52 @@ omit [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] in
 the complex linear map, with scalars restricted. -/
 private theorem eventually_inCoordinates_restrictScalars [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [VectorBundle ℂ F V] [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [VectorBundle ℂ G W]
-    (φ : ∀ x, V x →L[ℂ] W x) (x : B) :
-    ∀ᶠ y in 𝓝 x, ContinuousLinearMap.inCoordinates F V G W x y x y ((φ y).restrictScalars ℝ) =
-      ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ
-        (ContinuousLinearMap.inCoordinates F V G W x y x y (φ y)) := by
+    (x : B) :
+    ∀ᶠ y in 𝓝 x, ∀ φ : V y →L[ℂ] W y,
+      ContinuousLinearMap.inCoordinates F V G W x y x y (φ.restrictScalars ℝ) =
+        ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ
+          (ContinuousLinearMap.inCoordinates F V G W x y x y φ) := by
   filter_upwards [(trivializationAt F V x).open_baseSet.mem_nhds
       (FiberBundle.mem_baseSet_trivializationAt' x),
     (trivializationAt G W x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' x)] with y hy₁ hy₂
+      (FiberBundle.mem_baseSet_trivializationAt' x)] with y hy₁ hy₂ φ
   ext v
   simp [ContinuousLinearMap.inCoordinates_eq hy₁ hy₂]
 
-/-- A `C^n` family of complex linear maps between complex vector bundles over a real base is a `C^n`
-family of real linear maps. -/
+variable {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M] [ChartedSpace HM M] {b : M → B}
+  {φ : ∀ m, V (b m) →L[ℂ] W (b m)} {s : Set M} {x : M}
+
+/-- A `C^n` family along `b` of complex linear maps between complex vector bundles over a real base
+is a `C^n` family of real linear maps. -/
 theorem ContMDiffWithinAt.clm_bundle_restrictScalars [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [VectorBundle ℂ F V] [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [VectorBundle ℂ G W]
-    [∀ x, ContinuousSMul ℂ (W x)] {φ : ∀ x, V x →L[ℂ] W x} {s : Set B} {x : B}
-    (hφ : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F →L[ℂ] G)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℂ] G) (E := fun x ↦ V x →L[ℂ] W x) x (φ x)) s x) :
-    ContMDiffWithinAt I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((φ x).restrictScalars ℝ)) s x := by
+    [∀ x, ContinuousSMul ℂ (W x)]
+    (hφ : ContMDiffWithinAt IM (I.prod 𝓘(ℝ, F →L[ℂ] G)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℂ] G) (E := fun x ↦ V x →L[ℂ] W x) (b m) (φ m)) s x) :
+    ContMDiffWithinAt IM (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b m)
+        ((φ m).restrictScalars ℝ)) s x := by
   rw [contMDiffWithinAt_totalSpace_iff] at hφ ⊢
-  have h := eventually_inCoordinates_restrictScalars (F := F) (G := G) φ x
+  have h := eventually_inCoordinates_restrictScalars (F := F) (G := G) (V := V) (W := W) (b x)
   let R := ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ
-  exact ⟨hφ.1, (R.contMDiff.contMDiffAt.comp_contMDiffWithinAt x
-    hφ.2).congr_of_eventuallyEq (h.filter_mono nhdsWithin_le_nhds) h.self_of_nhds⟩
+  exact ⟨hφ.1, (R.contMDiff.contMDiffAt.comp_contMDiffWithinAt x hφ.2).congr_of_eventuallyEq
+    ((hφ.1.continuousWithinAt.eventually h).mono fun m hm ↦ hm (φ m)) (h.self_of_nhds (φ x))⟩
 
-/-- A family of complex linear maps between complex vector bundles over a real base which is
-differentiable at a point is differentiable there as a family of real linear maps. -/
+/-- A family along `b` of complex linear maps between complex vector bundles over a real base which
+is differentiable at a point is differentiable there as a family of real linear maps. -/
 theorem MDifferentiableAt.clm_bundle_restrictScalars [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [VectorBundle ℂ F V] [NormedSpace ℂ G] [IsScalarTower ℝ ℂ G] [VectorBundle ℂ G W]
-    [∀ x, ContinuousSMul ℂ (W x)] {φ : ∀ x, V x →L[ℂ] W x} {x : B}
-    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, F →L[ℂ] G))
-      (fun x ↦ TotalSpace.mk' (F →L[ℂ] G) (E := fun x ↦ V x →L[ℂ] W x) x (φ x)) x) :
-    MDifferentiableAt I (I.prod 𝓘(ℝ, F →L[ℝ] G))
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((φ x).restrictScalars ℝ)) x := by
+    [∀ x, ContinuousSMul ℂ (W x)]
+    (hφ : MDifferentiableAt IM (I.prod 𝓘(ℝ, F →L[ℂ] G))
+      (fun m ↦ TotalSpace.mk' (F →L[ℂ] G) (E := fun x ↦ V x →L[ℂ] W x) (b m) (φ m)) x) :
+    MDifferentiableAt IM (I.prod 𝓘(ℝ, F →L[ℝ] G))
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) (b m)
+        ((φ m).restrictScalars ℝ)) x := by
   rw [mdifferentiableAt_totalSpace_iff] at hφ ⊢
-  have h := eventually_inCoordinates_restrictScalars (F := F) (G := G) φ x
+  have h := eventually_inCoordinates_restrictScalars (F := F) (G := G) (V := V) (W := W) (b x)
   exact ⟨hφ.1, ((ContinuousLinearMap.restrictScalarsL ℂ F G ℝ ℝ).mdifferentiableAt.comp x
-    hφ.2).congr_of_eventuallyEq h⟩
+    hφ.2).congr_of_eventuallyEq
+      ((hφ.1.continuousAt.eventually h).mono fun m hm ↦ hm (φ m))⟩
 
 end FibrewiseComplex

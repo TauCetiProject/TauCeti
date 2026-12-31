@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -79,10 +80,6 @@ theorem christoffelSecondKind_smul_innerSL_apply {f : E → ℝ} {x : E}
     christoffelSecondKind (fun y ↦ f y • innerSL ℝ) x u v =
       (2 * f x)⁻¹ • (fderiv ℝ f x v • u + fderiv ℝ f x u • v -
         inner ℝ u v • gradient f x) := by
-  have hinner : innerSL ℝ (E := E) =
-      (InnerProductSpace.toDual ℝ E).toContinuousLinearEquiv.toContinuousLinearMap := by
-    ext1 a
-    exact (InnerProductSpace.toDual_eq_innerSL a).symm
   have hinv : (innerSL ℝ (E := E)).IsInvertible :=
     InnerProductSpace.isInvertible_innerSL
   rw [christoffelSecondKind_smul_apply hf (differentiableAt_const _) hfx hinv]
@@ -92,10 +89,6 @@ theorem christoffelSecondKind_smul_innerSL_apply {f : E → ℝ} {x : E}
       ext w
       simp [christoffelFirstKind_apply]
     simp [hfirst]
-  have hgrad : (innerSL ℝ).inverse (fderiv ℝ f x) = gradient f x := by
-    rw [hinner, ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, ← toDual_gradient]
-    exact (InnerProductSpace.toDual ℝ E).symm_apply_apply _
-  rw [hconst, zero_add, innerSL_apply_apply ℝ, hgrad]
+  rw [hconst, zero_add, innerSL_apply_apply ℝ, InnerProductSpace.inverse_innerSL_apply, gradient]
 
 end TauCeti.Manifold

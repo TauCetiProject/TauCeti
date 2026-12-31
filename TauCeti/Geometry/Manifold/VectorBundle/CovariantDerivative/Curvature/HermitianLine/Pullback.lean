@@ -95,7 +95,9 @@ theorem pullback (hL : cov.IsHermitianLine J)
         y (J (f y))) :=
     (Bundle.Pullback.contMDiff_hom_section_iff (ContinuousMap.ofClass f) f.contMDiff _).2
       (hL.contMDiff.comp f.contMDiff)
-  refine ⟨hL.finrank_eq_two, hL.isMetricCompatible.pullback f, hJ,
+  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
+  refine ⟨hL.finrank_eq_two, hL.isMetricCompatible.pullback
+      (f := ContinuousMap.ofClass f) (f.contMDiff.mdifferentiable (by simp)), hJ,
     fun y ↦ hL.inner_apply_left (f y), fun y ↦ hL.apply_apply (f y), fun y ↦ ?_⟩
   ext v w
   -- Test on the pullback of a section of `V` through `w`. The fibre `(f*V) y` is `V (f y)` by

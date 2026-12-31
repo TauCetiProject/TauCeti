@@ -72,6 +72,8 @@ private theorem dbarFunction_dual_apply
   have hφs : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, ℂ) (fun y ↦ (φ y (s y) : ℂ)) x :=
     Trivial.mdifferentiableAt_section_iff.1 (hφ.clm_bundle_restrictScalars.clm_bundle_apply hs)
   rw [← dbarSection_trivial hφs]
+  -- The values are in the fibre of `Trivial M ℂ`, which is `ℂ` by definition, with the same
+  -- addition.
   exact dbarSection_hom_apply hφ hs v
 
 /-- **The Riesz isomorphism is parallel for the Chern connections of a Hermitian holomorphic bundle
@@ -110,6 +112,8 @@ theorem chernConnection_dual_apply
       hφ.toDual_symm_bundle hs v
   rw [← toDual_symm_chernConnection_dual hφ v] at h
   simp only [InnerProductSpace.toDual_symm_apply] at h
+  -- `φ x` has values in the fibre of `Trivial M ℂ`, which is `ℂ` by definition, with the same
+  -- addition.
   exact eq_sub_of_add_eq h.symm
 
 end Connection
@@ -129,7 +133,7 @@ theorem curvatureTensor_chernConnection_dual_apply [IsContMDiffRiemannianBundle 
       -φ ((chernConnection E F V
         (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).curvatureTensor
           x u v a) := by
-  have h := CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz
+  have h := CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz_of_contMDiff
     (chernConnection E (F →L[ℂ] ℂ) (fun x ↦ V x →L[ℂ] Trivial M ℂ x) _) (chernConnection E F V _)
     (CovariantDerivative.trivial (I := 𝓘(ℝ, E)) (M := M) ℂ)
     (m := fun x ↦ (ContinuousLinearMap.id ℂ (V x →L[ℂ] Trivial M ℂ x)).bilinearRestrictScalars ℝ ℝ)
@@ -137,6 +141,7 @@ theorem curvatureTensor_chernConnection_dual_apply [IsContMDiffRiemannianBundle 
       ContMDiffAt.clm_bundle_apply (ContMDiffWithinAt.clm_bundle_restrictScalars (hφ x)) (hs x))
     (fun φ s x hφ hs v ↦ by
       rw [CovariantDerivative.trivial_apply]
+      -- The fibre of `Trivial M ℂ` is `ℂ` by definition, with the same addition.
       exact (eq_sub_iff_add_eq.1 (chernConnection_dual_apply hφ hs v)).symm) x u v φ a
   rw [CovariantDerivative.curvatureTensor_trivial] at h
   exact eq_neg_of_add_eq_zero_left h.symm

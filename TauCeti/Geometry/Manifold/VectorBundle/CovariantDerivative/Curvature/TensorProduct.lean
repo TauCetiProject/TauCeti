@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.TensorProduct
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -122,13 +123,15 @@ theorem curvatureTensor_tensorProduct_tmul (x : M) (u v : TangentSpace I x) (a :
     (b : E₂ x) :
     (cov₁.tensorProduct cov₂).curvatureTensor x u v (a ⊗ₜ[ℝ] b) =
       cov₁.curvatureTensor x u v a ⊗ₜ[ℝ] b + a ⊗ₜ[ℝ] cov₂.curvatureTensor x u v b := by
-  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  obtain ⟨s, hs, rfl⟩ := exists_contMDiff_section_eq I F₁ ∞ a
-  obtain ⟨t, ht, rfl⟩ := exists_contMDiff_section_eq I F₂ ∞ b
-  rw [curvatureTensor_apply _ x hX hY (hs.tmul_section ht), curvatureTensor_apply _ x hX hY hs,
-    curvatureTensor_apply _ x hX hY ht]
-  exact curvatureOperator_tensorProduct_tmul cov₁ cov₂ hs ht hX hY x
+  -- Instance search does not find the norm of the iterated Hom space without this shortcut.
+  let _ : NormedAddCommGroup (F₂ →L[ℝ] TauCeti.ProjectiveTensor ℝ F₁ F₂) := inferInstance
+  -- The tensor product is a smooth bilinear map for which the connections have the product rule.
+  simpa only [TauCeti.bundleTmul_apply] using
+    cov₁.curvatureTensor_clm_apply₂_of_leibniz cov₂ (cov₁.tensorProduct cov₂)
+      (m := TauCeti.bundleTmul F₁ F₂) isOpen_univ (Set.mem_univ x)
+      (TauCeti.contMDiff_bundleTmul (F₁ := F₁) (F₂ := F₂)).contMDiffOn (fun y _ s t hs ht v ↦ by
+        simpa only [TauCeti.bundleTmul_apply] using tensorProduct_tmul_apply cov₁ cov₂ hs ht v)
+      u v a b
 
 /-- The pointwise curvature of the induced connection on `E₁ ⊗ E₂` is the derivation extension of
 the two curvatures: `R(u, v) = R¹(u, v) ⊗ 1 + 1 ⊗ R²(u, v)`. -/

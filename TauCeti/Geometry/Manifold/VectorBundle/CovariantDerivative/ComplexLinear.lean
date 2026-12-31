@@ -20,9 +20,7 @@ import TauCeti.LinearAlgebra.Complex.Module
 Mathlib's covariant derivatives on a real vector bundle satisfy the Leibniz rule for real-valued
 functions. On a complex vector bundle over a real manifold, a covariant derivative which commutes
 with multiplication by `i` satisfies it for complex-valued functions as well:
-`∇(f σ) = f ∇σ + df ⊗ σ` (`IsCovariantDerivativeOn.leibniz_complex`). For any covariant derivative,
-the failure `∇(i σ) - i ∇σ` to commute with multiplication by `i` is tensorial
-(`IsCovariantDerivativeOn.tensorialAt_apply_I_smul_sub`).
+`∇(f σ) = f ∇σ + df ⊗ σ` (`IsCovariantDerivativeOn.leibniz_complex`).
 
 For such a covariant derivative, multiplication by `i` is a parallel endomorphism of the bundle: its
 covariant derivative for the connection induced on the endomorphism bundle is zero
@@ -66,26 +64,6 @@ theorem leibniz_complex (hcov : IsCovariantDerivativeOn F cov u) {f : M → ℂ}
     Complex.reCLM.mvfderiv_comp_apply hf, Complex.imCLM.mvfderiv_comp_apply hf, add_add_add_comm]
   simp only [add_apply, smul_apply, Pi.smul_apply, ContinuousLinearMap.smulRight_apply,
     Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply, Complex.re_smul_add_im_smul]
-
-omit [VectorBundle ℝ F V] in
-/-- The failure `σ ↦ ∇(i σ) - i ∇σ` of a covariant derivative over `u` on a complex bundle to
-commute with multiplication by `i` is tensorial at the points of `u`. So it vanishes at a point as
-soon as it does on sections taking every value there. -/
-theorem tensorialAt_apply_I_smul_sub (hcov : IsCovariantDerivativeOn F cov u)
-    (hx : x ∈ u := by trivial) :
-    TensorialAt I F (fun σ ↦ cov (Complex.I • σ) x - Complex.I • cov σ x) x where
-  smul {g τ} hg hτ := by
-    have h := hcov.leibniz (hτ.const_smul_section Complex.I) hg hx
-    have h' := hcov.leibniz hτ hg hx
-    rw [smul_comm Complex.I g τ, h, h']
-    ext v
-    simp [smul_sub, smul_comm Complex.I]
-  add {τ τ'} hτ hτ' := by
-    rw [smul_add, hcov.add (hτ.const_smul_section Complex.I) (hτ'.const_smul_section Complex.I) hx,
-      hcov.add hτ hτ' hx]
-    ext v
-    simp only [add_apply, sub_apply, smul_apply, smul_add]
-    abel
 
 end IsCovariantDerivativeOn
 
