@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Lift
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.InnerTwist
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.BaseChange
 
 /-!
 # Infinitesimal inner twists on strict character fibers
@@ -348,7 +348,7 @@ theorem relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_comp_firstOrd
   refine ObjectProperty.hom_ext _ ?_
   rw [ObjectProperty.FullSubcategory.comp_hom,
     relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom]
-  have H := moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso hR hS hg hf hf' hff' hy hy'
+  have H := moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso hf hff' hR hS hg hf' hy hy'
     hyy' M.obj
   rw [← firstOrderFiberTwistIso_hom_app_hom haR hR hzR hf hy M] at H
   -- Base change of an object of the fiber is by definition that of the underlying module.

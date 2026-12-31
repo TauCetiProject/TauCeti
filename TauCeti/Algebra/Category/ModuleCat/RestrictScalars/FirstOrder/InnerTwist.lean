@@ -32,11 +32,6 @@ T_h F_D M ⟶ F_D T_h M
 commutes. The term of order `e * f` in the lineator accounts for the action of `1 + f • y` on
 `F_D M` as `1 + f • y + (e * f) • D y`.
 
-The isomorphisms `θ` are also compatible with change of coefficients. For a morphism `R ⟶ S` of
-commutative `k`-algebras, a `k`-algebra `Λ`, and compatible actions of `H` on `R ⊗[k] Λ` and on
-`S ⊗[k] Λ`, the isomorphism `θ` for `S ⊗[R] M` is the base change of the one for `M`, up to the
-canonical isomorphism `T_h (S ⊗[R] M) ≅ S ⊗[R] T_h M`.
-
 ## Main definitions
 
 * `TauCeti.derivationLieAlgebra.firstOrderTwistIso`: the isomorphism `θ`.
@@ -52,8 +47,6 @@ canonical isomorphism `T_h (S ⊗[R] M) ≅ S ⊗[R] T_h M`.
   `1 - (e * f) • D y`.
 * `TauCeti.derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder_μₗ_comp_firstOrderTwistIso`:
   the commutative triangle.
-* `CommAlgCat.moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso`: the compatibility with base
-  change.
 -/
 
 public section
@@ -89,6 +82,14 @@ noncomputable def firstOrderTwistIso (c : Discrete H) (y : B)
 variable {c c' : Discrete H} {y y' : B}
   (hy : ∀ x, a c.as x = firstOrderAlgEquiv f hf (innerDerivation K y) x)
   (hy' : ∀ x, a c'.as x = firstOrderAlgEquiv f hf (innerDerivation K y') x)
+
+/-- The isomorphism `T_h M ≅ M` is the isomorphism `MonoidHom.twistIsoOfUnit` for the unit
+`1 + f • y`. -/
+theorem firstOrderTwistIso_def :
+    firstOrderTwistIso.{v} hf a c y hy = a.twistIsoOfUnit c (oneAddSmulUnit hf y) fun x ↦ by
+      rw [hy, firstOrderAlgEquiv_innerDerivation_apply, ← val_oneAddSmulUnit hf,
+        ← val_inv_oneAddSmulUnit hf, Units.inv_mul_cancel_right] :=
+  (rfl)
 
 /-- The isomorphism `T_h M ≅ M` multiplies the elements of `M` by `1 + f • y`. -/
 @[simp↓]
@@ -204,40 +205,3 @@ theorem leftLinearRestrictScalarsFirstOrder_μₗ_comp_firstOrderTwistIso (M : M
 end TwistIso
 
 end TauCeti.derivationLieAlgebra
-
-namespace CommAlgCat
-
-open TauCeti TauCeti.derivationLieAlgebra
-open scoped TensorProduct ModuleCat.Algebra
-
-universe w v' u'
-
-variable {k : Type w} [CommRing k] {Λ : Type v'} [Ring Λ] [Algebra k Λ] {R S : CommAlgCat.{u'} k}
-  {H : Type*} [Monoid H] {aR : H →* RingAut (R ⊗[k] Λ)} {aS : H →* RingAut (S ⊗[k] Λ)} {g : R ⟶ S}
-  (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
-  (hS : ∀ h s, aS h (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
-  (hg : ∀ h x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (aR h x) =
-    aS h (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
-  {f : R} (hf : f * f = 0) {f' : S} (hf' : f' * f' = 0) (hff' : g.hom f = f')
-  {c : Discrete H} {y : R ⊗[k] Λ} {y' : S ⊗[k] Λ}
-  (hy : ∀ x, aR c.as x = firstOrderAlgEquiv f hf (innerDerivation R y) x)
-  (hy' : ∀ x, aS c.as x = firstOrderAlgEquiv f' hf' (innerDerivation S y') x)
-  (hyy' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) y = y')
-
-include hff' hyy' in
-/-- **Infinitesimal inner twists are compatible with base change.** Let `c` act on `R ⊗[k] Λ` by
-`1 + f • ad y` and on `S ⊗[k] Λ` by `1 + f' • ad y'`, where `f'` and `y'` are the images of `f` and
-`y`. The isomorphism `T_c (S ⊗[R] M) ≅ S ⊗[R] M` is the composite of the lineator
-`T_c (S ⊗[R] M) ⟶ S ⊗[R] T_c M` with the base change of the isomorphism `T_c M ≅ M`. -/
-theorem moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso (M : ModuleCat.{u'} (R ⊗[k] Λ)) :
-    letI := aR.restrictScalarsMonoidalLeftAction.{u'}
-    letI := aS.restrictScalarsMonoidalLeftAction.{u'}
-    letI := moduleCatBaseChangeLeftLinear hR hS hg
-    μₗ (moduleCatBaseChange Λ g) c M ≫
-        (moduleCatBaseChange Λ g).map ((firstOrderTwistIso hf aR c y hy).hom.app M) =
-      (firstOrderTwistIso hf' aS c y' hy').hom.app ((moduleCatBaseChange Λ g).obj M) :=
-  moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit hR hS hg _ _ (by
-    simp [val_oneAddSmulUnit, ← hff', ← hyy', Algebra.smul_def,
-      Algebra.TensorProduct.algebraMap_apply]) M
-
-end CommAlgCat

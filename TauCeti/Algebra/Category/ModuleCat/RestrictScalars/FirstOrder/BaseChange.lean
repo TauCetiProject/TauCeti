@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.InnerTwist
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed.Twist
 
 import TauCeti.RingTheory.TensorProduct.MapMul
@@ -24,6 +25,9 @@ The same holds for the mixed restrictions of scalars of two derivations and two 
 comparison is the one for the brackets, through the mixed compositors
 `TauCeti.derivationLieAlgebra.mixedRestrictionIso`. Both comparisons are compatible with changes of
 the derivations by inner derivations. No flatness is assumed.
+
+The isomorphisms `T_h M ≅ M` of `TauCeti.derivationLieAlgebra.firstOrderTwistIso`, for the twist
+`T_h` by an automorphism `1 + f • ad y`, are compatible with base change as well.
 
 ## Main definitions
 
@@ -47,6 +51,9 @@ the derivations by inner derivations. No flatness is assumed.
   for `1 + e P` is equivariant for the twists of modules.
 * `CommAlgCat.isLeftLinear_moduleCatBaseChangeCompMixed_hom`: the same for the comparison of mixed
   restrictions.
+* `CommAlgCat.moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso`: the isomorphism
+  `T_h (S ⊗[R] M) ≅ S ⊗[R] M` for an infinitesimal inner twist is the base change of the isomorphism
+  `T_h M ≅ M`, up to the lineator of base change.
 -/
 
 public section
@@ -411,6 +418,29 @@ theorem isLeftLinear_moduleCatBaseChangeCompMixed_hom {c : H → R ⊗[k] Λ} {c
   rw [moduleCatBaseChangeCompMixed, Iso.trans_hom, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
     Iso.symm_hom, Functor.isoWhiskerRight_hom]
   infer_instance
+
+variable {g} in
+include hgf in
+/-- **Infinitesimal inner twists are compatible with base change.** Let `c` act on `R ⊗[k] Λ` by
+`1 + f • ad y` and on `S ⊗[k] Λ` by `1 + f' • ad y'`, where `f'` and `y'` are the images of `f` and
+`y`. The isomorphism `T_c (S ⊗[R] M) ≅ S ⊗[R] M` is the composite of the lineator
+`T_c (S ⊗[R] M) ⟶ S ⊗[R] T_c M` with the base change of the isomorphism `T_c M ≅ M`. -/
+theorem moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso (hf' : f' * f' = 0)
+    {c : Discrete H} {y : R ⊗[k] Λ} {y' : S ⊗[k] Λ}
+    (hy : ∀ x, aR c.as x = firstOrderAlgEquiv f hf (innerDerivation R y) x)
+    (hy' : ∀ x, aS c.as x = firstOrderAlgEquiv f' hf' (innerDerivation S y') x)
+    (hyy' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) y = y')
+    (M : ModuleCat.{u} (R ⊗[k] Λ)) :
+    letI := aR.restrictScalarsMonoidalLeftAction.{u}
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := moduleCatBaseChangeLeftLinear hR hS hg
+    μₗ (moduleCatBaseChange Λ g) c M ≫
+        (moduleCatBaseChange Λ g).map ((firstOrderTwistIso hf aR c y hy).hom.app M) =
+      (firstOrderTwistIso hf' aS c y' hy').hom.app ((moduleCatBaseChange Λ g).obj M) := by
+  rw [firstOrderTwistIso_def, firstOrderTwistIso_def]
+  exact moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit hR hS hg _ _ (by
+    rw [val_oneAddSmulUnit, val_oneAddSmulUnit, map_add, map_one,
+      Algebra.TensorProduct.map_apply_smul, hgf, hyy']) M
 
 end Twist
 
