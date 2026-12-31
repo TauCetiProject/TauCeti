@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.PreAdicSpace
+public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
+public import TauCeti.RingTheory.Localization.Defs
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PeriodWindow
 
 import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.IntervalRing
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
-import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
-import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # The ramified period domain and the Fargues–Fontaine curve are adic spaces
@@ -31,6 +31,12 @@ quotient of `𝒴` by Frobenius in the category `(Adic)` of adic spaces. There i
 hypothesis on `R` or `ϖ`; in particular `R` need not be a valuation ring, and the curve is the
 relative one: for an affinoid perfectoid space `S = Spa(A, A⁺)` over `𝔽_q`, with `R = A⁺` and
 `ϖ` a pseudouniformiser, `X` is the curve `X_S` over `E`.
+
+For `𝒴` alone, `R` may have nilpotent elements: `𝒪_𝒴` is a sheaf if the `q`-th power map of `R` is
+only surjective, and the image of `R` in `R[1/ϖ]` contains every element with a positive power in
+the image of `ϖ R`. This condition on `ϖ` says that `R[1/ϖ]` has a power-multiplicative gauge
+relative to `R` (`TauCeti.Huber.exists_isAwayGauge_iff`), which the comparison with interval rings
+needs. It holds for every `ϖ` if the `q`-th power map is bijective.
 
 The proof is local on windows. For rationals `0 < r ≤ s` the window
 `{v ∈ 𝒴 : r ≤ log v([ϖ]) / log v(π) ≤ s}` is a rational subset `R(T/s₀)` of `Spa(W_π(R), W_π(R))`,
@@ -113,13 +119,19 @@ variable [IsTopologicalRing (RamifiedWittVector π R)]
 
 /-! ### `𝒴` as an adic space -/
 
-variable (hπ : algebraMap O R π = 0)
-  (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
+section Sheafy
 
-include hπ hR in
+variable (hπ : algebraMap O R π = 0)
+  (hR : Function.Surjective fun a : R ↦ a ^ Nat.card (ResidueField O))
+  (hA : ∀ (x : Localization.Away ϖ) (n : ℕ) (a : R),
+    x ^ (n + 1) = algebraMap R (Localization.Away ϖ) (ϖ * a) →
+      x ∈ (algebraMap R (Localization.Away ϖ)).range)
+
+include hπ hR hA in
 /-- **The coordinate ring of a window of `𝒴` is a sheafy Huber ring**, for `0 < r ≤ s`: it is
 isomorphic to an interval ring `B_[r,s]` of `R[1/ϖ]`, for any power-multiplicative ring seminorm on
-`R[1/ϖ]` which satisfies `IsAwayGauge` with a constant `θ ∈ (0, 1)`. -/
+`R[1/ϖ]` which satisfies `IsAwayGauge` with a constant `θ ∈ (0, 1)`. The hypothesis `hA` says that
+there is such a seminorm (`TauCeti.Huber.exists_isAwayGauge_iff`). -/
 theorem isSheafyRing_ratLoc_annulusNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hrs : r ≤ s) :
     IsSheafyRing (ratLoc P
       (annulusNumerators (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num r.den s.num s.den)
@@ -130,16 +142,16 @@ theorem isSheafyRing_ratLoc_annulusNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hr
   have hr' : 0 < (r : ℝ) := by exact_mod_cast pos_of_ne_zero hr
   have hs' : 0 < (s : ℝ) := hr'.trans_le (by exact_mod_cast hrs)
   obtain ⟨f, hpow, hf⟩ :=
-    exists_isAwayGauge ϖ (Localization.Away ϖ) Finite.one_lt_card hR hθ
+    (exists_isAwayGauge_iff ϖ (Localization.Away ϖ) hθ).2 hA
   have hπA : algebraMap O (Localization.Away ϖ) π = 0 := by
     rw [IsScalarTower.algebraMap_apply O R, hπ, map_zero]
   exact (isSheafyRing_iff_of_ringEquiv (windowRatLocEquiv hpow hπA hθ hr' hs' hf hI P
-      hπ hR.surjective hrs)
+      hπ hR hrs)
     (continuous_windowRatLocEquiv ..) (continuous_windowRatLocEquiv_symm ..)).2
       (isSheafyRing_intervalRing hpow hπA hθ hr' hs'
-        (IsLocalization.surjective_pow (.powers ϖ) _ hR.surjective))
+        (IsLocalization.surjective_pow (.powers ϖ) _ hR))
 
-include hπ hR in
+include hπ hR hA in
 /-- `𝒪_𝒴` is a sheaf on every window `[r, s]` with `0 < r ≤ s`. -/
 private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0}
     (hr : r ≠ 0) (hrs : r ≤ s) :
@@ -151,15 +163,18 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
     (PreAdicSpace.restrictRestrictIso (ramifiedSpaPreAdicSpace P hI) hj U).symm ?_
   refine isSheafy_presentationLimitPreAdicSpace_restrict_of_isSheafyRing_ratLoc P _ le_top _
     (isOpen_span_annulusNumerators hI)
-    (isSheafyRing_ratLoc_annulusNumerators P hI hπ hR hr hrs) _ fun x ↦ ?_
+    (isSheafyRing_ratLoc_annulusNumerators P hI hπ hR hA hr hrs) _ fun x ↦ ?_
   rw [rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow hr]
   obtain ⟨_, y, hy, rfl⟩ := x
   exact ⟨y, hy, (ramifiedSpaYInclusion_apply_val ϖ y).symm⟩
 
-include hπ hR in
-/-- **`𝒪_𝒴` is a sheaf**, for every `O`-algebra `R` with `π = 0` and bijective `q`-th power map and
-every `ϖ : R`: it is one on the windows `[2 ^ (-n), 2 ^ n]`, which exhaust `𝒴`. This is the
-hypothesis under which `ramifiedSpaXPreAdicSpace` is defined. -/
+include hπ hR hA in
+/-- **`𝒪_𝒴` is a sheaf**, for every `O`-algebra `R` with `π = 0` and surjective `q`-th power map and
+every `ϖ : R` such that the image of `R` in `R[1/ϖ]` contains all elements with a positive power in
+the image of `ϖ R`: it is a sheaf on the windows `[2 ^ (-n), 2 ^ n]`, which exhaust `𝒴`. This is the
+hypothesis under which `ramifiedSpaXPreAdicSpace` is defined. If the `q`-th power map of `R` is
+bijective, every `ϖ` satisfies the condition, by
+`TauCeti.Huber.mem_range_of_pow_eq_algebraMap_mul`. -/
 theorem isSheafy_ramifiedSpaYPreAdicSpace :
     PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI) := by
   have h2 : (1 : ℚ≥0) < 2 := one_lt_two
@@ -167,16 +182,16 @@ theorem isSheafy_ramifiedSpaYPreAdicSpace :
     (Monotone.directed_le fun m n hmn ↦ ?_) (iSup_ramifiedSpaYWindow
       (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp)))
       (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) h2)
-    fun n ↦ isSheafy_ramifiedSpaYPreAdicSpace_restrict_window P hI hπ hR
+    fun n ↦ isSheafy_ramifiedSpaYPreAdicSpace_restrict_window P hI hπ hR hA
       (zpow_ne_zero _ two_ne_zero) (zpow_le_zpow_right₀ h2.le (by omega))
   exact ramifiedSpaYWindow_mono π ϖ (zpow_le_zpow_right₀ h2.le (by omega))
     (zpow_le_zpow_right₀ h2.le (by omega))
 
-include hπ hR in
+include hπ hR hA in
 /-- **The period domain `𝒴` is an adic space.** -/
 theorem isAdic_ramifiedSpaYPreAdicSpace :
     PreAdicSpace.isAdic (ramifiedSpaYPreAdicSpace P hI) :=
-  PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR,
+  PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR hA,
     (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid⟩
 
 -- The object is exposed, as `ramifiedSpaYPreAdicSpace` is: its underlying pre-adic space must be
@@ -184,37 +199,54 @@ theorem isAdic_ramifiedSpaYPreAdicSpace :
 /-- **`𝒴` as an adic space**, an object of `(Adic)`. -/
 @[expose]
 def ramifiedSpaYAdicSpace : AdicSpace.{v} :=
-  ⟨ramifiedSpaYPreAdicSpace P hI, isAdic_ramifiedSpaYPreAdicSpace P hI hπ hR⟩
+  ⟨ramifiedSpaYPreAdicSpace P hI, isAdic_ramifiedSpaYPreAdicSpace P hI hπ hR hA⟩
 
 /-- The pre-adic space underlying the adic space `𝒴` is `ramifiedSpaYPreAdicSpace`. -/
 @[simp]
 theorem ramifiedSpaYAdicSpace_obj :
-    (ramifiedSpaYAdicSpace P hI hπ hR).obj = ramifiedSpaYPreAdicSpace P hI :=
+    (ramifiedSpaYAdicSpace P hI hπ hR hA).obj = ramifiedSpaYPreAdicSpace P hI :=
   (rfl)
 
-/-! ### The curve as an adic space -/
+end Sheafy
+
+/-! ### The curve as an adic space
+
+From here on, the `q`-th power map of `R` is bijective, so that Frobenius is an automorphism of
+`𝒴`. -/
+
+variable (hπ : algebraMap O R π = 0)
+  (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
+
+/-- A perfect `R` satisfies the condition on `ϖ` in `isSheafy_ramifiedSpaYPreAdicSpace`. -/
+local notation "hₐ" => mem_range_of_pow_eq_algebraMap_mul (ϖ := ϖ) (A := Localization.Away ϖ)
+  Finite.one_lt_card (Function.Bijective.surjective hR)
+  (IsLocalization.injective_pow (Submonoid.powers ϖ) _ (Function.Bijective.injective hR))
+
+/-- The sheaf condition on `𝒪_𝒴`. -/
+local notation "𝒪ₛ" => isSheafy_ramifiedSpaYPreAdicSpace P hI hπ
+  (Function.Bijective.surjective hR) hₐ
+
+/-- The adic space `𝒴`. -/
+local notation "𝒴ₐ" => ramifiedSpaYAdicSpace P hI hπ (Function.Bijective.surjective hR) hₐ
 
 -- The object is exposed for the same reason as `ramifiedSpaYAdicSpace`.
 /-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` as an adic space**, an object of `(Adic)`.
 Its projection from `𝒴` is `ramifiedQuotientAdicHom`. -/
 @[expose]
 def ramifiedSpaXAdicSpace : AdicSpace.{v} :=
-  ⟨ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR),
-    isAdic_ramifiedSpaXPreAdicSpace P hI hπ hR _⟩
+  ⟨ramifiedSpaXPreAdicSpace P hI hπ hR 𝒪ₛ, isAdic_ramifiedSpaXPreAdicSpace P hI hπ hR _⟩
 
 /-- The pre-adic space underlying the adic space `X` is `ramifiedSpaXPreAdicSpace`. -/
 @[simp]
 theorem ramifiedSpaXAdicSpace_obj :
-    (ramifiedSpaXAdicSpace P hI hπ hR).obj =
-      ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR) :=
+    (ramifiedSpaXAdicSpace P hI hπ hR).obj = ramifiedSpaXPreAdicSpace P hI hπ hR 𝒪ₛ :=
   (rfl)
 
 /-! ### The quotient in `(Adic)` -/
 
 /-- **Frobenius as an automorphism of the adic space `𝒴`**: the automorphism
 `ramifiedSpaYFrobeniusIso` of pre-adic spaces, read in the full subcategory `(Adic)`. -/
-def ramifiedSpaYAdicFrobeniusIso :
-    ramifiedSpaYAdicSpace P hI hπ hR ≅ ramifiedSpaYAdicSpace P hI hπ hR :=
+def ramifiedSpaYAdicFrobeniusIso : 𝒴ₐ ≅ 𝒴ₐ :=
   ObjectProperty.isoMk _ (ramifiedSpaYFrobeniusIso P hI hπ hR)
 
 /-- The morphism of pre-adic spaces underlying Frobenius of the adic space `𝒴` is Frobenius of the
@@ -233,17 +265,14 @@ theorem ramifiedSpaYAdicFrobeniusIso_inv_hom :
 
 /-- **The projection `𝒴 ⟶ X` as a morphism of adic spaces**: the morphism
 `ramifiedQuotientPreAdicHom` of pre-adic spaces, read in the full subcategory `(Adic)`. -/
-def ramifiedQuotientAdicHom :
-    ramifiedSpaYAdicSpace P hI hπ hR ⟶ ramifiedSpaXAdicSpace P hI hπ hR :=
-  ObjectProperty.homMk
-    (ramifiedQuotientPreAdicHom P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR))
+def ramifiedQuotientAdicHom : 𝒴ₐ ⟶ ramifiedSpaXAdicSpace P hI hπ hR :=
+  ObjectProperty.homMk (ramifiedQuotientPreAdicHom P hI hπ hR 𝒪ₛ)
 
 /-- The morphism of pre-adic spaces underlying the projection of adic spaces is
 `ramifiedQuotientPreAdicHom`. -/
 @[simp]
 theorem ramifiedQuotientAdicHom_hom :
-    (ramifiedQuotientAdicHom P hI hπ hR).hom =
-      ramifiedQuotientPreAdicHom P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR) :=
+    (ramifiedQuotientAdicHom P hI hπ hR).hom = ramifiedQuotientPreAdicHom P hI hπ hR 𝒪ₛ :=
   (rfl)
 
 /-- **The projection `𝒴 ⟶ X` is Frobenius-invariant** as a morphism of adic spaces. -/
@@ -252,8 +281,7 @@ theorem ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom :
     (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom ≫ ramifiedQuotientAdicHom P hI hπ hR =
       ramifiedQuotientAdicHom P hI hπ hR :=
   ObjectProperty.hom_ext _ (PreAdicSpace.comp_toCyclicQuotient
-    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
-    (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR)
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) 𝒪ₛ
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR))
 
 /-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: the adic space `X` is the
@@ -266,7 +294,6 @@ def isColimitRamifiedQuotientAdicCofork :
       ((Category.id_comp _).trans
         (ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom P hI hπ hR).symm)) :=
   isColimitOfIsColimitCoforkMap (ObjectProperty.ι _) _
-    (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR
-      (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR))
+    (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR 𝒪ₛ)
 
 end TauCeti.FarguesFontaine

@@ -226,12 +226,8 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
   have h1 : f (algebraMap R A (ξ.coeff 1)) = f 1 := by rw [← hmul 1, mul_one]
   rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`
-    have h : (1 : B) = 0 := by
-      have h := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
-      rwa [map_one, map_one, h0, Real.zero_rpow hr.ne', Real.zero_rpow hs.ne', max_self,
-        norm_eq_zero] at h
-    rw [← one_mul x, h]
-    simp
+    have := subsingleton_intervalRing (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) h0
+    simp [Subsingleton.elim x 0]
   · -- the first term of both Gauss norms of `ξ` is `c`
     have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ _ hπ hR ξ : Wᵇ) : W A) 1 = c := by
       simp [gaussTerm_def, h1, h1']

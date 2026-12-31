@@ -44,9 +44,11 @@ Here `B_[r,s]` is the completion of the ring of bounded ramified Witt vectors ov
 inverted, for the larger of the two Gauss norms of radii `r` and `s`. These are formed with a
 power-multiplicative ring seminorm `f` of `A` which is a gauge relative to `R`
 (`TauCeti.Huber.IsAwayGauge`), of constant `θ = |π|`: so `f(ϖ x) = θ f(x)` and
-`{f < 1} ⊆ image of R ⊆ {f ≤ 1}`. Such an `f` exists if the `q`-th power map of `R` is
-bijective (`TauCeti.Huber.exists_isAwayGauge`). If `(A, R)` is a perfectoid Tate pair, it is the
-spectral norm of `A` for the pseudouniformiser `ϖ` and the radius `θ`.
+`{f < 1} ⊆ image of R ⊆ {f ≤ 1}`. Such an `f` exists exactly if the image of `R` contains every
+element of `A` with a positive power in the image of `ϖ R`
+(`TauCeti.Huber.exists_isAwayGauge_iff`), for instance if the `q`-th power map of `R` is bijective.
+If `(A, R)` is a perfectoid Tate pair, it is the spectral norm of `A` for the pseudouniformiser `ϖ`
+and the radius `θ`.
 
 By `TauCeti.Huber.ratLocEquiv` there are two points. The image of `W_π(R)[1/s₀]` in `B_[r,s]` is
 dense because it contains `1 / π` and all elements `V ^ i [α]`, for the Verschiebung `V`. The
@@ -312,8 +314,7 @@ private theorem pow_mul_mem_of_norm_le_one [IsLocalization.Away ϖ A]
   rw [← mul_assoc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hn]
 
 /-- **The two fractions of the presentation have norm at most `1` in `B_[r,s]`.** -/
-private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGauge (A := A) f θ ϖ)
-    (hrs : r ≤ s) {ψ : S →+* B}
+private theorem norm_apply_divBy_le_one (h : IsAwayGauge (A := A) f θ ϖ) (hrs : r ≤ s) {ψ : S →+* B}
     (hψ : ∀ x, ψ (algebraMap (W R) S x) =
       toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one x)
     {x : W R} (hx : x ∈ T) :
@@ -336,8 +337,7 @@ private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGa
     simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller] at hv
     simp only [← map_pow (algebraMap Wᵇ B), ← map_pow (boundedTeichmuller _ _ hπ)] at hv
     exact norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow hpow hπ hθ hρ hσ hrs'
-      ((IsLocalization.Away.algebraMap_isUnit ϖ).pow s.den) (h.map_algebraMap_pow_mul s.den)
-      (hden s) hv
+      (h.map_algebraMap_pow_mul s.den) (hden s) hv
 
 /-- **The key estimate**: if `y` has norm at most `1` in `B_[r,s]`, then `π ^ (a + a') [ϖ] y`
 lies in every subring which contains `W_π(R)` and the two fractions of the presentation. -/

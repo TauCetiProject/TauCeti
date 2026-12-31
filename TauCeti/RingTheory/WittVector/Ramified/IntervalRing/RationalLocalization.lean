@@ -471,7 +471,7 @@ private theorem exists_eq_divBy_and_norm_le_one
         (map_pow_le_pow' hpow.map_one_le_one ϖ b) ?_ hu'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.lower_eq]
   · refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm,
-      norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂ (h.isUnit.pow b')
+      norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂
         (pow_mul_apply_eq_pow_mul f h.map_mul b') ?_ hv'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.upper_eq]
 

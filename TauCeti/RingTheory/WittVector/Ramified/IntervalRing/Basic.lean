@@ -77,6 +77,7 @@ uniform and its power-bounded elements form the unit ball.
   `TauCeti.RamifiedWittVector.norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow`: conditions
   at the exponent `r`, respectively `s`, for the fractions `[a] / π ^ n` and `π ^ n / [a]` to have
   norm at most `1`, if `r ≤ s`.
+* `TauCeti.RamifiedWittVector.subsingleton_intervalRing`: `B_[r,s]` is zero if `f(1) = 0`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
@@ -423,37 +424,13 @@ theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a
   exact max_le (Real.rpow_le_rpow h0 ha hr.le) ((Real.rpow_le_rpow h0 ha hs.le).trans
     (Real.rpow_le_rpow_of_exponent_ge' (h0.trans ha) hy hr.le hrs))
 
-/-- **The fraction `π ^ n / [a]` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if `a` is a unit
-of `A`, multiplication by `a` scales `f` by `y`, and `y ^ s = c ^ n`: the bound for the larger
-exponent is the weaker one. -/
-theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} (ha : IsUnit a)
-    {y : ℝ} (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : y ^ s = c ^ n)
-    {z : B} (hz : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a) * z = algebraMap O B π ^ n) :
-    ‖z‖ ≤ 1 := by
-  obtain ⟨b, hab⟩ := ha.exists_right_inv
-  have hb : y * f b ≤ 1 := by
-    rw [← hay, hab]
-    exact hpow.map_one_le_one
-  have h0 := apply_nonneg f b
-  -- `[b]` is inverse to `[a]`, so `z = π ^ n [b]`
-  have hzb : z = algebraMap O B π ^ n * algebraMap Wᵇ B (boundedTeichmuller _ _ hπ b) := by
-    rw [← hz, mul_right_comm]
-    simp only [← map_mul, hab, map_one, one_mul]
-  rw [hzb, norm_algebraMap_self_pow_mul_intervalRing, norm_teichmuller_intervalRing]
-  rcases lt_or_ge y 0 with hy0 | hy0
-  · -- then `f` vanishes at `b`, since `y f(b) = f(1) ≥ 0`
-    have hb0 : f b = 0 := h0.antisymm' <| nonpos_of_mul_nonneg_right
-      (by rw [← hay]; exact apply_nonneg f _) hy0
-    simp [hb0, hr.ne', hs.ne']
-  have hy1 : y ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hs).not_ge
-    (hyn.trans_le (pow_le_one₀ hc.1.le hc.2.le))
-  have key {σ : ℝ} (hσ : 0 < σ) (hσs : σ ≤ s) : y ^ s * f b ^ σ ≤ 1 :=
-    calc y ^ s * f b ^ σ ≤ y ^ σ * f b ^ σ := mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_of_exponent_ge' hy0 hy1 hσ.le hσs) (Real.rpow_nonneg h0 σ)
-      _ = (y * f b) ^ σ := (Real.mul_rpow hy0 h0).symm
-      _ ≤ 1 := Real.rpow_le_one (mul_nonneg hy0 h0) hb hσ.le
-  rw [← hyn, mul_max_of_nonneg _ _ (Real.rpow_nonneg hy0 s)]
-  exact max_le (key hr hrs) (key hs le_rfl)
+variable {hpow hπ hc hr hs} in
+/-- If `f(1) = 0`, that is `f = 0`, the interval ring is zero. -/
+theorem subsingleton_intervalRing (h : f 1 = 0) : Subsingleton B := by
+  have h1 := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
+  rw [map_one, map_one, h, Real.zero_rpow hr.ne', Real.zero_rpow hs.ne', max_self,
+    norm_eq_zero] at h1
+  exact subsingleton_of_zero_eq_one h1.symm
 
 /-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the
 `qⁿ`-th root of `a` if `A` is perfect. -/
@@ -690,5 +667,28 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     rw [mul_left_comm, ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
       ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, mul_left_comm, hy]
     exact hW y
+
+/-- **The fraction `π ^ n / [a]` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if multiplication
+by `a` scales `f` by `y`, and `y ^ s = c ^ n`: the bound for the larger exponent is the weaker one.
+Here `a` need not be a unit of `A`. -/
+theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} {y : ℝ}
+    (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : y ^ s = c ^ n)
+    {z : B} (hz : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a) * z = algebraMap O B π ^ n) :
+    ‖z‖ ≤ 1 := by
+  rcases hpow.map_one_eq_zero_or_one with h0 | h1
+  · have := subsingleton_intervalRing (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) h0
+    simp [Subsingleton.elim z 0]
+  obtain rfl : f a = y := by simpa [h1] using hay 1
+  have ha0 := apply_nonneg f a
+  have ha1 : f a ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hs).not_ge
+    (hyn.trans_le (pow_le_one₀ hc.1.le hc.2.le))
+  -- both terms of the Gauss norms of `[a]` at the coordinate `0` are at least `f(a) ^ s = c ^ n`
+  have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (boundedTeichmuller _ _ hπ a)
+    (m := 0) (by simpa using hay) z
+  simp only [gaussTerm_zero_right, coe_boundedTeichmuller, coeff_zero_teichmuller] at h
+  rw [min_eq_right (Real.rpow_le_rpow_of_exponent_ge' ha0 ha1 hr.le hrs), hyn, hz,
+    ← mul_one (algebraMap O B π ^ n), norm_algebraMap_self_pow_mul_intervalRing] at h
+  exact (le_of_mul_le_mul_left h (pow_pos hc.1 n)).trans
+    (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one
 
 end TauCeti.RamifiedWittVector
