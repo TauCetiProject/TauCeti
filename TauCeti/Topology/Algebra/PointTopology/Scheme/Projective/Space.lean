@@ -58,11 +58,13 @@ public section
 open CategoryTheory AlgebraicGeometry HomogeneousLocalization TauCeti.SymmetricAlgebra
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
-universe u
+-- Lean does not infer `u` and `v` from the universe `max u v` of the field, and the search for them
+-- is slow or times out. So the universes are given explicitly below.
+universe u v
 
 namespace TauCeti.SchemePointTopology
 
-variable {K : Type u} [Field K] {ι : Type u}
+variable {K : Type (max u v)} [Field K] {ι : Type v}
 
 section Coordinates
 
@@ -95,15 +97,15 @@ noncomputable def projPoint (v : ι → K) (hv : v ≠ 0) : Points (R := K) (pro
     obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
     have h := (chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-      _ (awayι_projCoord_projToSpec k) (projChartEval v (IsUnit.mk0 _ hk))).property
+      _ (awayι_projCoord_projToSpec.{u, v} k) (projChartEval v (IsUnit.mk0 _ hk))).property
     rw [chartPoint_val] at h
-    rw [fromOfGlobalSections_projEval_eq hk]
+    rw [fromOfGlobalSections_projEval_eq.{u, v} hk]
     exact h⟩
 
 /-- The underlying morphism of `projPoint v` is `Proj.fromOfGlobalSections` of the evaluation
 at `v`. -/
 theorem projPoint_val (v : ι → K) (hv : v ≠ 0) :
-    (projPoint v hv).val = Proj.fromOfGlobalSections (homogeneousSubmodule K (ι → K))
+    (projPoint.{u, v} v hv).val = Proj.fromOfGlobalSections (homogeneousSubmodule K (ι → K))
       ((Scheme.ΓSpecIso (.of K)).inv.hom.comp (projEval v : _ →+* K))
       (by exact map_irrelevant_comp_projEval_eq_top _ hv) :=
   (rfl)
@@ -111,7 +113,7 @@ theorem projPoint_val (v : ι → K) (hv : v ≠ 0) :
 /-- **Homogeneous coordinates are defined up to a scalar.** Rescaling the coordinates by a
 nonzero scalar does not change the point. -/
 theorem projPoint_smul {v : ι → K} (hv : v ≠ 0) {c : K} (hc : c ≠ 0) :
-    projPoint (c • v) (smul_ne_zero hc hv) = projPoint v hv :=
+    projPoint.{u, v} (c • v) (smul_ne_zero hc hv) = projPoint.{u, v} v hv :=
   Subtype.ext <| TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling _ _ _
     (Units.map (Scheme.ΓSpecIso (.of K)).inv.hom.toMonoidHom (Units.mk0 c hc))
     (fun n a ha ↦ by simp [projEval_smul_of_mem c v ha]) _
@@ -123,27 +125,29 @@ variable [DecidableEq ι]
 /-- On the standard chart `D₊(X_k)`, the point with homogeneous coordinates `v` is the chart
 applied to the evaluation `X_i / X_k ↦ v i / v k`. -/
 theorem projPoint_eq_chartPoint {v : ι → K} {k : ι} (hk : v k ≠ 0) :
-    projPoint v (Function.ne_iff.mpr ⟨k, hk⟩) = chartPoint (projToSpec K (ι → K))
+    projPoint.{u, v} v (Function.ne_iff.mpr ⟨k, hk⟩) = chartPoint (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k)))
-      _ (awayι_projCoord_projToSpec k) (projChartEval v (IsUnit.mk0 _ hk)) :=
+      _ (awayι_projCoord_projToSpec.{u, v} k) (projChartEval v (IsUnit.mk0 _ hk)) :=
   Subtype.ext <| by
-    rw [chartPoint_val, projPoint_val]
-    exact fromOfGlobalSections_projEval_eq hk
+    rw [chartPoint_val, projPoint_val.{u, v}]
+    exact fromOfGlobalSections_projEval_eq.{u, v} hk
 
 /-- The point with homogeneous coordinates `v` pulls the standard chart `D₊(X_k)` back to the
 basic open of `v k` in `Spec K`. -/
 theorem projPoint_preimage_basicOpen (v : ι → K) (hv : v ≠ 0) (k : ι) :
-    (projPoint v hv).val ⁻¹ᵁ Proj.basicOpen (homogeneousSubmodule K (ι → K)) (projCoord K k) =
+    (projPoint.{u, v} v hv).val ⁻¹ᵁ
+        Proj.basicOpen (homogeneousSubmodule K (ι → K)) (projCoord K k) =
       (Spec (.of K)).basicOpen ((Scheme.ΓSpecIso (.of K)).inv.hom (v k)) := by
-  rw [projPoint_val, Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ one_pos (projCoord_mem k),
+  rw [projPoint_val.{u, v},
+    Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ one_pos (projCoord_mem k),
     RingHom.comp_apply, RingHom.coe_coe, projEval_projCoord]
 
 /-- The point with homogeneous coordinates `v` lies on the standard chart `D₊(X_k)` exactly when
 `v k ≠ 0`. -/
 theorem projPoint_mem_basicOpen_iff (v : ι → K) (hv : v ≠ 0) (k : ι) :
-    (projPoint v hv).val (IsLocalRing.closedPoint K) ∈
+    (projPoint.{u, v} v hv).val (IsLocalRing.closedPoint K) ∈
         Proj.basicOpen (homogeneousSubmodule K (ι → K)) (projCoord K k) ↔ v k ≠ 0 := by
-  rw [← Scheme.Hom.mem_preimage (projPoint v hv).val (x := IsLocalRing.closedPoint K),
+  rw [← Scheme.Hom.mem_preimage (projPoint.{u, v} v hv).val (x := IsLocalRing.closedPoint K),
     projPoint_preimage_basicOpen]
   by_cases hk : v k = 0
   · rw [hk, map_zero, Scheme.basicOpen_zero]
@@ -156,15 +160,15 @@ end StandardChart
 /-- **Homogeneous coordinates are unique up to a scalar.** Two nonzero coordinate vectors give
 the same point exactly when they are proportional. -/
 theorem projPoint_eq_projPoint_iff {v w : ι → K} (hv : v ≠ 0) (hw : w ≠ 0) :
-    projPoint v hv = projPoint w hw ↔ ∃ c : K, c ≠ 0 ∧ w = c • v := by
+    projPoint.{u, v} v hv = projPoint.{u, v} w hw ↔ ∃ c : K, c ≠ 0 ∧ w = c • v := by
   classical
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨k, hk⟩ := Function.ne_iff.mp hv
     -- The point lies on the chart `D₊(X_k)`, so `w k ≠ 0` as well.
     have hwk : w k ≠ 0 := by
-      rw [← projPoint_mem_basicOpen_iff w hw k, ← h]
-      exact (projPoint_mem_basicOpen_iff v hv k).2 hk
-    rw [projPoint_eq_chartPoint hk, projPoint_eq_chartPoint hwk] at h
+      rw [← projPoint_mem_basicOpen_iff.{u, v} w hw k, ← h]
+      exact (projPoint_mem_basicOpen_iff.{u, v} v hv k).2 hk
+    rw [projPoint_eq_chartPoint.{u, v} hk, projPoint_eq_chartPoint.{u, v} hwk] at h
     have hα := chartPoint_injective _ _ _ _ h
     refine ⟨w k / v k, div_ne_zero hwk hk, funext fun i ↦ ?_⟩
     -- Compare the two evaluations at the chart coordinate `X_i / X_k`.
@@ -181,7 +185,7 @@ theorem projPoint_eq_projPoint_iff {v w : ι → K} (hv : v ≠ 0) (hw : w ≠ 0
 /-- **Every point has homogeneous coordinates.** Every `K`-point of `ℙ(K^ι)` is `projPoint v` for
 a coordinate vector `v` with some coordinate equal to `1`. -/
 theorem exists_projPoint_eq (x : Points (R := K) (projToSpec K (ι → K))) :
-    ∃ (v : ι → K) (hv : v ≠ 0) (k : ι), v k = 1 ∧ projPoint v hv = x := by
+    ∃ (v : ι → K) (hv : v ≠ 0) (k : ι), v k = 1 ∧ projPoint.{u, v} v hv = x := by
   classical
   have hspan : Submodule.span K (Set.range fun i : ι ↦ (Pi.single i 1 : ι → K)) = ⊤ := by
     simpa only [← Pi.basisFun_apply] using (Pi.basisFun K ι).span_eq
@@ -194,10 +198,10 @@ theorem exists_projPoint_eq (x : Points (R := K) (projToSpec K (ι → K))) :
   rw [← Proj.opensRange_awayι _ _ (projCoord_mem k) one_pos] at hk
   obtain ⟨α, rfl⟩ := (mem_range_chartPoint_iff_closedPoint (projToSpec K (ι → K))
     (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
-    (awayι_projCoord_projToSpec k) x).2 hk
+    (awayι_projCoord_projToSpec.{u, v} k) x).2 hk
   obtain ⟨v, hk1, rfl⟩ := exists_eq_projChartEval k α
   have hk0 : v k ≠ 0 := hk1.trans_ne one_ne_zero
-  exact ⟨v, Function.ne_iff.mpr ⟨k, hk0⟩, k, hk1, projPoint_eq_chartPoint hk0⟩
+  exact ⟨v, Function.ne_iff.mpr ⟨k, hk0⟩, k, hk1, projPoint_eq_chartPoint.{u, v} hk0⟩
 
 end Points
 
@@ -238,19 +242,19 @@ theorem continuous_projChartEval (k : ι) :
 homogeneous coordinates `v` depends continuously on the nonzero vector `v`, for the chart
 topology on the points of `ℙ(K^ι)`. -/
 theorem continuous_projPoint :
-    Continuous fun v : {v : ι → K // v ≠ 0} ↦ projPoint v.val v.property := by
+    Continuous fun v : {v : ι → K // v ≠ 0} ↦ projPoint.{u, v} v.val v.property := by
   classical
   have hchart (k : ι) : ContinuousOn
-      (fun v : {v : ι → K // v ≠ 0} ↦ projPoint v.val v.property) {v | v.val k ≠ 0} := by
+      (fun v : {v : ι → K // v ≠ 0} ↦ projPoint.{u, v} v.val v.property) {v | v.val k ≠ 0} := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hw : Continuous fun w : {v : {v : ι → K // v ≠ 0} | v.val k ≠ 0} ↦
         (⟨w.val.val, w.property⟩ : {v : ι → K // v k ≠ 0}) :=
       (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
     have h1 := continuous_chartPoint (R := K) (projToSpec K (ι → K))
       (CommAlgCat.of K (Away (homogeneousSubmodule K (ι → K)) (projCoord K k))) _
-      (awayι_projCoord_projToSpec k)
-    exact (h1.comp ((continuous_projChartEval k).comp hw)).congr fun w ↦
-      (projPoint_eq_chartPoint w.property).symm
+      (awayι_projCoord_projToSpec.{u, v} k)
+    exact (h1.comp ((continuous_projChartEval.{u, v} k).comp hw)).congr fun w ↦
+      (projPoint_eq_chartPoint.{u, v} w.property).symm
   by_cases h : T1Space K
   · refine continuous_of_cover_nhds (s := fun k : ι ↦ {v : {v : ι → K // v ≠ 0} | v.val k ≠ 0})
       (fun v ↦ ?_) hchart
@@ -304,7 +308,7 @@ instance compactSpace_points_projToSpec_of_isNonarchimedeanLocalField [Finite ι
   refine ⟨?_⟩
   convert hT.image (continuous_projPoint (K := K) (ι := ι))
   refine (Set.eq_univ_of_forall fun x ↦ ?_).symm
-  obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq x
+  obtain ⟨v, hv, -, -, rfl⟩ := exists_projPoint_eq.{u, v} x
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
   obtain ⟨k, -, hvk, hdiv⟩ := (valuation K).valuationSubring.exists_ne_zero_and_div_mem
     (s := Finset.univ) (g := v) ⟨i₀, Finset.mem_univ _, hi₀⟩

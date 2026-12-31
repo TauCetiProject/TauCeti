@@ -21,7 +21,7 @@ to the manifold `ℙ ℂ (Fin (n + 1) → ℂ)` of lines in `ℂ^{n+1}`
 (`AlgebraicGeometry.Scheme.Hom.toProjectivization`). If `g` is formally unramified, for instance an
 immersion, this map has injective differential, so it pulls the Fubini–Study form back to a Kähler
 form on `X(ℂ)`. The metric of this form is a Kähler metric. In particular the complex points of a
-smooth projective scheme over `ℂ`, which are compact
+projective scheme over `ℂ` that is smooth of a fixed relative dimension, which are compact
 (`TauCeti.SchemePointTopology.compactSpace_of_isProjectiveOver`), carry a Kähler metric.
 
 ## Main definitions
@@ -39,7 +39,7 @@ smooth projective scheme over `ℂ`, which are compact
 * `AlgebraicGeometry.Scheme.Hom.fundamentalForm_fubiniStudyMetric`: its fundamental form is the
   Fubini–Study form.
 * `AlgebraicGeometry.Scheme.exists_isKahlerMetric_of_isProjectiveOver`: the complex points of a
-  smooth projective scheme over `ℂ` carry a Kähler metric.
+  projective scheme over `ℂ`, smooth of a fixed relative dimension, carry a Kähler metric.
 
 ## References
 
@@ -65,7 +65,7 @@ variable {m n : ℕ} {X : Scheme.{0}} (g : X ⟶ Proj (homogeneousSubmodule ℂ 
   {f : X ⟶ Spec (.of ℂ)} (hg : g ≫ projToSpec ℂ _ = f) [SmoothOfRelativeDimension m f]
 
 /-- The **Fubini–Study form** of a morphism `X ⟶ ℙⁿ_ℂ`: the pullback to the complex points of a
-smooth scheme `X` of the Fubini–Study form of projective space. -/
+scheme `X`, smooth of relative dimension `m`, of the Fubini–Study form of projective space. -/
 noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.fubiniStudyForm :
     SmoothTwoForm 𝓘(ℝ, Fin m → ℂ) (Points (R := ℂ) f) :=
   SmoothForm.mpullback (g.toProjectivization hg)
@@ -92,7 +92,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.eval₂_fubiniStudyForm (x : Points 
 variable [FormallyUnramified g]
 
 /-- **The Fubini–Study form of a smooth subscheme of projective space is Kähler.** More generally
-this holds for every formally unramified morphism `X ⟶ ℙⁿ_ℂ` from a smooth scheme. -/
+this holds for every formally unramified morphism `X ⟶ ℙⁿ_ℂ` from a scheme smooth of relative
+dimension `m`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isKahler_fubiniStudyForm :
     (g.fubiniStudyForm (m := m) hg).IsKahler
       (SmoothAlmostComplexStructure.ofComplexManifold (Fin m → ℂ) (Points (R := ℂ) f)) := by
@@ -103,8 +104,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isKahler_fubiniStudyForm :
     (g.injective_mfderiv_toProjectivization (m := m) hg x)
   rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hinj
 
-/-- The **Fubini–Study metric** of a formally unramified morphism `X ⟶ ℙⁿ_ℂ` from a smooth scheme,
-for instance an immersion: the Riemannian metric `ω(v, i w)` of its Fubini–Study form `ω`. -/
+/-- The **Fubini–Study metric** of a formally unramified morphism `X ⟶ ℙⁿ_ℂ`, for instance an
+immersion, from a scheme smooth of relative dimension `m`: the Riemannian metric `ω(v, i w)` of its
+Fubini–Study form `ω`. -/
 noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.fubiniStudyMetric :
     ContMDiffRiemannianMetric 𝓘(ℝ, Fin m → ℂ) ∞ (Fin m → ℂ)
       (fun x : Points (R := ℂ) f ↦ TangentSpace 𝓘(ℝ, Fin m → ℂ) x) :=
@@ -138,8 +140,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.fundamentalForm_fubiniStudyMetric :
   ContMDiffRiemannianMetric.fundamentalForm_eq_of_inner_eq _ _ (g.fubiniStudyMetric_inner hg)
 
 /-- **Smooth projective complex schemes are Kähler.** The complex manifold of complex points of a
-smooth projective scheme over `ℂ` carries a Kähler metric. It is compact by
-`TauCeti.SchemePointTopology.compactSpace_of_isProjectiveOver`. -/
+projective scheme over `ℂ`, smooth of relative dimension `m`, carries a Kähler metric. It is compact
+by `TauCeti.SchemePointTopology.compactSpace_of_isProjectiveOver`. -/
 theorem _root_.AlgebraicGeometry.Scheme.exists_isKahlerMetric_of_isProjectiveOver
     (X : Scheme.{0}) [X.Over (Spec (.of ℂ))] [X.IsProjectiveOver ℂ]
     [SmoothOfRelativeDimension m (X ↘ Spec (.of ℂ))] :

@@ -31,7 +31,7 @@ Over a commutative ring `K`, evaluation extends to the standard chart `D₊(X_k)
 * `TauCeti.projChartEval`: evaluation of the standard chart `D₊(X_k)` at a coordinate vector
   `v` with `v k` a unit.
 * `AlgHom.apply_awayMk_projCoord_ne_zero`: the values of the coordinates `X_j / X_k` under an
-  algebra homomorphism on the chart `D₊(X_k)` do not all vanish.
+  algebra homomorphism from the chart `D₊(X_k)` to a nontrivial algebra do not all vanish.
 * `TauCeti.exists_eq_projChartEval`: every `K`-algebra homomorphism on the chart `D₊(X_k)` is a
   chart evaluation.
 -/
@@ -127,7 +127,7 @@ theorem map_irrelevant_comp_projEval_eq_top {K : Type u} [Semifield K] [Fintype 
   rw [← Ideal.map_map, map_irrelevant_projEval_eq_top (span_range_eq_top_of_ne_zero hv),
     Ideal.map_top]
 
-variable {K : Type v} [CommRing K] [DecidableEq ι] in
+variable {K : Type (max u v)} [CommRing K] [DecidableEq ι] in
 /-- The standard chart `D₊(X_k)` of `Proj (Sym_K (ι → K))` lies over `Spec K`. -/
 theorem awayι_projCoord_projToSpec (k : ι) :
     Proj.awayι (homogeneousSubmodule K (ι → K)) (projCoord K k) (projCoord_mem k) one_pos ≫

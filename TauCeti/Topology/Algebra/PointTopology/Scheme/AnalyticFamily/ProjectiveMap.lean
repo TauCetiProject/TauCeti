@@ -45,7 +45,7 @@ public section
 open CategoryTheory AlgebraicGeometry IsLocalRing MvPolynomial TauCeti.AlgebraicGeometry
 open Filter Topology
 
-universe u
+universe u v
 
 namespace TauCeti.SchemePointTopology
 
@@ -96,11 +96,9 @@ theorem isAnalyticFamilyAt_of_isHomogeneousCoordinates
   simpa only [map_val, Pi.div_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
     (sectionValue_projectiveMap_awayToSection_aeval hs (φ z).property hvz hz p).symm
 
-section ProjPoint
+section ProjEval
 
-open HomogeneousLocalization TauCeti.SymmetricAlgebra
-
-variable {K : Type u} [NontriviallyNormedField K]
+variable {K : Type*} [NontriviallyNormedField K]
   {P : Type*} [NormedAddCommGroup P] [NormedSpace K P] {w : P}
 
 /-- A polynomial evaluated at coordinates depending analytically on a parameter is analytic in the
@@ -116,10 +114,19 @@ theorem _root_.AnalyticAt.projEval {ι : Type*} [Fintype ι] {v : P → ι → K
   | mul a b ha hb => simpa only [map_mul] using ha.fun_mul hb
   | add a b ha hb => simpa only [map_add] using ha.fun_add hb
 
+end ProjEval
+
+section ProjPoint
+
+open HomogeneousLocalization TauCeti.SymmetricAlgebra
+
+variable {K : Type (max u v)} [NontriviallyNormedField K]
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace K P] {w : P}
+
 /-- **Points with analytic homogeneous coordinates.** A family of points of projective space which,
 near `w`, has homogeneous coordinates `v z` depending analytically on `z` is analytic at `w`. -/
 theorem _root_.AnalyticAt.isAnalyticFamilyAt_of_eventually_eq_projPoint
-    {ι : Type u} [Fintype ι] {v : P → ι → K} {φ : P → Points (R := K) (projToSpec K (ι → K))}
+    {ι : Type v} [Fintype ι] {v : P → ι → K} {φ : P → Points (R := K) (projToSpec K (ι → K))}
     (hv : AnalyticAt K v w)
     (hφ : ∀ᶠ z in 𝓝 w, ∃ hz : v z ≠ 0, φ z = projPoint (v z) hz) : IsAnalyticFamilyAt φ w := by
   classical
@@ -140,9 +147,9 @@ theorem _root_.AnalyticAt.isAnalyticFamilyAt_of_eventually_eq_projPoint
     filter_upwards [hvk.continuousAt.eventually_ne hk] with z hz
     rw [Pi.div_apply, Pi.pow_apply, haz z hz, div_eq_mul_inv, ← Ring.inverse_eq_inv]
     exact (projChartEval_awayMk (v z) (IsUnit.mk0 _ hz) hb).symm
-  refine (ha.map _ (awayι_projCoord_projToSpec k)).congr ?_
+  refine (ha.map _ (awayι_projCoord_projToSpec.{u, v} k)).congr ?_
   filter_upwards [hφ, hvk.continuousAt.eventually_ne hk] with z ⟨hz, h⟩ hzk
-  rw [h, projPoint_eq_chartPoint hzk, chartPoint_eq_map_comp_homEquivAlgHom_symm,
+  rw [h, projPoint_eq_chartPoint.{u, v} hzk, chartPoint_eq_map_comp_homEquivAlgHom_symm,
     Function.comp_apply, haz z hzk]
 
 end ProjPoint

@@ -30,17 +30,17 @@ functions near `φ w`, exactly when the derivative of `φ` at `w`, a map of tang
 manifolds, vanishes on `v`. So the analytic immersions in the sense of families of points are the
 analytic maps whose derivative is injective.
 
-Let `g : X ⟶ Y` be a formally unramified morphism of smooth schemes over `K`, for instance an
-immersion. Then `g : X(K) → Y(K)` has injective derivative at every point: in a chart of `X(K)` this
-says that `g` preserves analytic immersions, which holds because a `K[ε]`-point of `X` is determined
-by its reduction and its image in `Y`. If `K` has characteristic zero, as for `ℝ`, `ℂ` and `ℚ_p`,
-the normal form of analytic maps with injective derivative
-(`ContMDiffOn.isImmersionAt_of_injective_mfderiv_of_omega`) shows that `g` is an immersion of
-analytic manifolds. If `g` is moreover an immersion of schemes it is an analytic embedding, whose
-image is an analytic submanifold if `X(K)` is nonempty; for a closed immersion the image is closed
-(`TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`). In particular a closed
-immersion of smooth complex schemes embeds the complex manifold `X(ℂ)`, if it is nonempty, in `Y(ℂ)`
-as a closed complex submanifold.
+Let `g : X ⟶ Y` be a formally unramified morphism, for instance an immersion, of schemes over `K`
+that are smooth of fixed relative dimensions `m` and `n`. Then `g : X(K) → Y(K)` has injective
+derivative at every point: in a chart of `X(K)` this says that `g` preserves analytic immersions,
+which holds because a `K[ε]`-point of `X` is determined by its reduction and its image in `Y`. If
+`K` has characteristic zero, as for `ℝ`, `ℂ` and `ℚ_p`, the normal form of analytic maps with
+injective derivative (`ContMDiffOn.isImmersionAt_of_injective_mfderiv_of_omega`) shows that `g` is
+an immersion of analytic manifolds. If `g` is moreover an immersion of schemes it is an analytic
+embedding, whose image is an analytic submanifold if `X(K)` is nonempty; for a closed immersion the
+image is closed (`TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`). In
+particular a closed immersion of complex schemes, smooth of fixed relative dimensions, embeds the
+complex manifold `X(ℂ)`, if it is nonempty, in `Y(ℂ)` as a closed complex submanifold.
 
 ## Main results
 
@@ -49,11 +49,11 @@ as a closed complex submanifold.
 * `TauCeti.SchemePointTopology.isAnalyticImmersionAt_iff_injective_mfderiv`: an analytic family is
   an analytic immersion at `w` exactly when its derivative at `w` is injective.
 * `AlgebraicGeometry.Scheme.Hom.injective_mfderiv_pointsMap`: a formally unramified morphism of
-  smooth schemes has injective derivative on points.
+  schemes smooth of fixed relative dimensions has injective derivative on points.
 * `AlgebraicGeometry.Scheme.Hom.isImmersion_pointsMap`: in characteristic zero it induces an
   analytic immersion on points.
 * `AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_pointsMap`: in characteristic zero an immersion of
-  smooth schemes is an analytic embedding on points.
+  schemes smooth of fixed relative dimensions is an analytic embedding on points.
 * `AlgebraicGeometry.Scheme.Hom.isMAnalyticSubmanifold_range_pointsMap`: its image, if nonempty, is
   an analytic submanifold.
 
@@ -127,9 +127,9 @@ variable {Y : Scheme.{u}} (g : X ⟶ Y) {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Sp
   (hg : g ≫ fY = fX) {m n : ℕ} [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
 
 /-- **Formally unramified morphisms have injective differential on points.** Let `g : X ⟶ Y` be a
-formally unramified morphism, for instance an immersion, between smooth schemes over a complete
-nontrivially normed field `K`. Then the derivative of `g : X(K) → Y(K)` is injective at every
-point. -/
+formally unramified morphism, for instance an immersion, between schemes over a complete
+nontrivially normed field `K` that are smooth of relative dimensions `m` and `n`. Then the
+derivative of `g : X(K) → Y(K)` is injective at every point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.injective_mfderiv_pointsMap [FormallyUnramified g]
     (x : Points (R := K) fX) :
     Function.Injective (mfderiv 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) (map g hg) x) := by
@@ -153,17 +153,18 @@ variable [CharZero K] {Y : Scheme.{u}} (g : X ⟶ Y) {fX : X ⟶ Spec (.of K)} {
   (hg : g ≫ fY = fX) {m n : ℕ} [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
 
 /-- **Formally unramified morphisms are immersions on points.** Over a complete nontrivially
-normed field of characteristic zero, a formally unramified morphism of smooth schemes induces an
-analytic immersion of the manifolds of points. -/
+normed field of characteristic zero, a formally unramified morphism of schemes smooth of relative
+dimensions `m` and `n` induces an analytic immersion of the manifolds of points. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isImmersion_pointsMap [FormallyUnramified g] :
     Manifold.IsImmersion 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) ω (map (R := K) g hg) :=
   isImmersion_iff_forall_isImmersionAt.2 fun x ↦
     (contMDiff_map g hg).contMDiffOn.isImmersionAt_of_injective_mfderiv_of_omega isOpen_univ
       (Set.mem_univ x) (g.injective_mfderiv_pointsMap hg x)
 
-/-- **Immersions of smooth schemes are analytic embeddings on points**, over a complete
-nontrivially normed field of characteristic zero. For a closed immersion the image is moreover
-closed, by `TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`. -/
+/-- **Immersions of smooth schemes are analytic embeddings on points**, for schemes smooth of
+relative dimensions `m` and `n` over a complete nontrivially normed field of characteristic zero.
+For a closed immersion the image is moreover closed, by
+`TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_pointsMap [IsImmersion g] :
     Manifold.IsSmoothEmbedding 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) ω (map (R := K) g hg) :=
   ⟨g.isImmersion_pointsMap hg, g.isEmbedding_pointsMap hg⟩

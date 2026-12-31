@@ -33,13 +33,13 @@ The map from lines to points is analytic because homogeneous polynomials are ana
 the coordinate vector. Its inverse is analytic because, on the points of the standard chart
 `D₊(X_k)`, it is given by the regular functions `X_j / X_k`.
 
-Consequently a morphism `g : X ⟶ ℙⁿ_K` from a smooth scheme gives an analytic map
-`X(K) → ℙ K (Fin (n + 1) → K)`, `AlgebraicGeometry.Scheme.Hom.toProjectivization`. If `g` is
-formally unramified, for instance an immersion, this map has injective differential. If `g` is an
-immersion and `K` has characteristic zero it is an analytic embedding, and its image, if `X(K)` is
-nonempty, is an analytic submanifold of projective space, a complex submanifold over `ℂ`. If `g` is
-a closed immersion the image is closed
-(`AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`).
+Consequently a morphism `g : X ⟶ ℙⁿ_K` from a scheme smooth of relative dimension `m` over `K`, for
+a fixed `m`, gives an analytic map `X(K) → ℙ K (Fin (n + 1) → K)`,
+`AlgebraicGeometry.Scheme.Hom.toProjectivization`. If `g` is formally unramified, for instance an
+immersion, this map has injective differential. If `g` is an immersion and `K` has characteristic
+zero it is an analytic embedding, and its image, if `X(K)` is nonempty, is an analytic submanifold
+of projective space, a complex submanifold over `ℂ`. If `g` is a closed immersion the image is
+closed (`AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`).
 
 ## Main definitions
 
@@ -50,14 +50,15 @@ a closed immersion the image is closed
 
 * `AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization`,
   `AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization_real`: the map to projective space of a
-  morphism from a smooth scheme is analytic, and for `K = ℂ` also for the underlying real manifolds.
+  morphism from a scheme smooth of relative dimension `m` is analytic, and for `K = ℂ` also for the
+  underlying real manifolds.
 * `AlgebraicGeometry.Scheme.Hom.injective_mfderiv_toProjectivization`: that of a formally unramified
-  morphism has injective differential.
-* `AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_toProjectivization`: that of an immersion is, in
-  characteristic zero, an analytic embedding.
+  morphism from such a scheme has injective differential.
+* `AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_toProjectivization`: that of an immersion of such
+  a scheme is, in characteristic zero, an analytic embedding.
 * `AlgebraicGeometry.Scheme.Hom.isMAnalyticSubmanifold_range_toProjectivization`: in characteristic
-  zero the points of a smooth subscheme of projective space, if there are any, are an analytic
-  submanifold.
+  zero the points of a subscheme of projective space smooth of relative dimension `m`, if there are
+  any, are an analytic submanifold.
 
 ## References
 
@@ -74,11 +75,13 @@ open TauCeti.SymmetricAlgebra
 open scoped ContDiff LinearAlgebra.Projectivization TauCeti.PointTopology
   TauCeti.SchemePointTopology
 
+universe u
+
 namespace TauCeti.SchemePointTopology
 
 section Diffeomorph
 
-variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] {n : ℕ}
+variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {n : ℕ}
 
 /-- The map from lines in `K^{n+1}` to `K`-points of `ℙⁿ_K` is analytic. -/
 theorem contMDiff_projectivizationEquivPoints :
@@ -176,19 +179,20 @@ section ToProjectivization
 
 section Complete
 
-variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] {m n : ℕ} {X : Scheme.{0}}
+variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {m n : ℕ} {X : Scheme.{u}}
   (g : X ⟶ Proj (homogeneousSubmodule K (Fin (n + 1) → K))) {f : X ⟶ Spec (.of K)}
   (hg : g ≫ projToSpec K _ = f) [SmoothOfRelativeDimension m f]
 
-/-- The map to the space of lines given by a morphism from a smooth scheme to projective space is
-analytic. -/
+/-- The map to the space of lines given by a morphism to projective space from a scheme smooth of
+relative dimension `m` is analytic. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization :
     ContMDiff 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) ω (g.toProjectivization hg) := by
   rw [g.toProjectivization_def]
   exact contMDiff_projectivizationEquivPoints_symm.comp (contMDiff_map g hg)
 
-/-- A formally unramified morphism from a smooth scheme to projective space, for instance an
-immersion, gives a map to the space of lines with injective derivative at every point. -/
+/-- A formally unramified morphism to projective space, for instance an immersion, from a scheme
+smooth of relative dimension `m` gives a map to the space of lines with injective derivative at
+every point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.injective_mfderiv_toProjectivization
     [FormallyUnramified g] (x : Points (R := K) f) :
     Function.Injective (mfderiv 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) (g.toProjectivization hg) x) := by
@@ -200,24 +204,25 @@ end Complete
 
 section CharZero
 
-variable {K : Type} [NontriviallyNormedField K] [CompleteSpace K] [CharZero K] {m n : ℕ}
-  {X : Scheme.{0}} (g : X ⟶ Proj (homogeneousSubmodule K (Fin (n + 1) → K)))
+variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] [CharZero K] {m n : ℕ}
+  {X : Scheme.{u}} (g : X ⟶ Proj (homogeneousSubmodule K (Fin (n + 1) → K)))
   {f : X ⟶ Spec (.of K)} (hg : g ≫ projToSpec K _ = f) [SmoothOfRelativeDimension m f]
   [IsImmersion g]
 
 /-- **Smooth subschemes of projective space are analytically embedded.** In characteristic zero, an
-immersion of a smooth scheme into `ℙⁿ_K` gives an analytic embedding of its manifold of points in
-the space of lines in `K^{n+1}`. -/
+immersion into `ℙⁿ_K` of a scheme smooth of relative dimension `m` gives an analytic embedding of
+its manifold of points in the space of lines in `K^{n+1}`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_toProjectivization :
     Manifold.IsSmoothEmbedding 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) ω (g.toProjectivization hg) := by
   rw [g.toProjectivization_def, ← coe_projectivizationDiffeomorphPoints_symm]
   exact isSmoothEmbedding_diffeomorph_comp (g.isSmoothEmbedding_pointsMap hg)
     (projectivizationDiffeomorphPoints K n).symm
 
-/-- **The points of a smooth subscheme are a submanifold of projective space.** In
-characteristic zero, the image of `X(K)`, if nonempty, under an immersion `X ⟶ ℙⁿ_K` is an analytic
-submanifold of the space of lines in `K^{n+1}`, of the dimension of `X`. For a closed immersion it
-is closed, by `AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`. -/
+/-- **The points of a smooth subscheme are a submanifold of projective space.** In characteristic
+zero, let `X` be smooth of relative dimension `m`. The image of `X(K)`, if nonempty, under an
+immersion `X ⟶ ℙⁿ_K` is an `m`-dimensional analytic submanifold of the space of lines in `K^{n+1}`.
+For a closed immersion it is closed, by
+`AlgebraicGeometry.Scheme.Hom.isClosedEmbedding_toProjectivization`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isMAnalyticSubmanifold_range_toProjectivization
     [Nonempty (Points (R := K) f)] :
     IsMAnalyticSubmanifold 𝓘(K, Fin n → K) (.refl K _) m (Set.range (g.toProjectivization hg)) :=
@@ -230,8 +235,9 @@ section Real
 variable {m n : ℕ} {X : Scheme.{0}} (g : X ⟶ Proj (homogeneousSubmodule ℂ (Fin (n + 1) → ℂ)))
   {f : X ⟶ Spec (.of ℂ)} (hg : g ≫ projToSpec ℂ _ = f) [SmoothOfRelativeDimension m f]
 
-/-- The map from the complex points of a smooth scheme to the space of lines given by a morphism to
-projective space is real analytic, hence smooth, for the underlying real manifolds. -/
+/-- The map to the space of lines given by a morphism to projective space from a scheme smooth of
+relative dimension `m` over `ℂ` is, on complex points, real analytic, hence smooth, for the
+underlying real manifolds. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.contMDiff_toProjectivization_real :
     ContMDiff 𝓘(ℝ, Fin m → ℂ) 𝓘(ℝ, Fin n → ℂ) ω (g.toProjectivization hg) := by
   simpa only [modelWithCornersSelf_restrictScalars] using
