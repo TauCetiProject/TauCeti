@@ -54,6 +54,9 @@ Without the Cohen–Macaulay hypothesis the inequality can be strict. In
 * `TauCeti.FormalScheme.coe_localCodim_add_ringKrullDim_stalk`: if the source stalk has dimension
   at most that of the target stalk, its dimension plus the local codimension equals the target
   stalk dimension.
+* `TauCeti.FormalScheme.localCodim_comp`: the local codimension of a composite of morphisms that do
+  not raise the dimensions of the local rings, such as closed immersions, is the sum of the local
+  codimensions.
 * `TauCeti.FormalScheme.codim_eq_top_iff`: over a locally noetherian formal scheme, the
   codimension is `⊤` exactly for an empty source.
 * `TauCeti.FormalScheme.codim_le_codim_comp`: precomposing with a morphism that is surjective on
@@ -153,6 +156,20 @@ theorem localCodim_le_localCodim_comp (g : Z ⟶ Y) (f : Y ⟶ X) (z : Z)
   rw [localCodim_def, localCodim_def, InducedCategory.comp_hom, LocallyRingedSpace.comp_base,
     TopCat.comp_app]
   exact tsub_le_tsub_left h _
+
+/-- **Local codimensions add up.** If `g : Z ⟶ Y` and `f : Y ⟶ X` do not raise the dimension of the
+local rings at `z` and at `g(z)`, for instance if they are surjective on these local rings, then the
+local codimension of `g ≫ f` at `z` is the sum of those of `f` at `g(z)` and of `g` at `z`. -/
+theorem localCodim_comp (g : Z ⟶ Y) (f : Y ⟶ X) (z : Z)
+    (hg : ringKrullDim (Z.presheaf.stalk z) ≤ ringKrullDim (Y.presheaf.stalk (g.hom.base z)))
+    (hf : ringKrullDim (Y.presheaf.stalk (g.hom.base z)) ≤
+      ringKrullDim (X.presheaf.stalk (f.hom.base (g.hom.base z)))) :
+    localCodim (g ≫ f) z = localCodim f (g.hom.base z) + localCodim g z := by
+  rw [← maximalIdeal_height_eq_ringKrullDim, ← maximalIdeal_height_eq_ringKrullDim,
+    WithBot.coe_le_coe] at hg hf
+  rw [localCodim_def, localCodim_def, localCodim_def, InducedCategory.comp_hom,
+    LocallyRingedSpace.comp_base, TopCat.comp_app]
+  exact (tsub_add_tsub_cancel hf hg).symm
 
 /-- In a commuting square with vertical open immersions `j : Z' ⟶ Z` and `i : X' ⟶ X`,
 the local codimension of the top arrow at `z` equals that of the bottom arrow at `j(z)`. -/

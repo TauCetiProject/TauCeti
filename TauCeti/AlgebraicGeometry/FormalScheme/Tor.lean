@@ -146,6 +146,12 @@ theorem torCompιIso_inv_app_app (n : ℕ) (F G : X.Coh) :
     ((torCompιIso n).inv.app F).app G = 𝟙 (((derivedTor X.Modules n).obj F.obj).obj G.obj) :=
   (rfl)
 
+/-- The coherent module `Tor_n(F, G)` vanishes if the underlying `𝒪_X`-module does. -/
+theorem isZero_tor_of_isZero_derivedTor {n : ℕ} {F G : X.Coh}
+    (h : IsZero (((derivedTor X.Modules n).obj F.obj).obj G.obj)) :
+    IsZero (((tor X n).obj F).obj G) :=
+  .of_full_of_faithful_of_isZero (Coh.ι X) _ (h.of_iso (((torCompιIso n).app F).app G))
+
 variable (X)
 
 variable {X} in
@@ -258,8 +264,7 @@ theorem isZero_derivedTor_of_dim_le (hd : X.dim ≤ d) (F G : X.Modules) (hn : d
 above degree `d`. -/
 theorem Coh.isZero_tor_of_dim_le [X.sheaf.IsCoherentRing] (hd : X.dim ≤ d) (F G : X.Coh)
     (hn : d < n) : IsZero (((tor X n).obj F).obj G) :=
-  IsZero.of_full_of_faithful_of_isZero (Coh.ι X) _
-    ((isZero_derivedTor_of_dim_le hd F.obj G.obj hn).of_iso (((torCompιIso n).app F).app G))
+  isZero_tor_of_isZero_derivedTor (isZero_derivedTor_of_dim_le hd F.obj G.obj hn)
 
 end Regular
 
