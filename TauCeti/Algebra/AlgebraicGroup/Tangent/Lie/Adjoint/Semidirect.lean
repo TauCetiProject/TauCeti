@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
@@ -38,6 +40,10 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_eq_endOfPoint`: if `θ` acts trivially on `G`, then
   `(g, θ)` acts as `Ad(g)`.
 * `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
+* `TauCeti.CommHopfAlgCat.semidirectAdjoint_congr`: the action of `(g, θ)` depends on `θ` only
+  through its action on `G`.
+* `TauCeti.CommHopfAlgCat.semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv`:
+  compatibility with base change.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
   stable under `G(A) ⋊ Θ`.
 
@@ -85,9 +91,14 @@ theorem tangentAction_apply (ρ : Θ →* Aut H) (θ : Θ) :
     tangentAction ρ θ = dualCotangentMap ((ρ θ)⁻¹).asIso.hom.hom :=
   (rfl)
 
+/-- Elements that act in the same way on the group act in the same way on the Lie algebra. -/
+theorem tangentAction_congr {Θ' : Type*} [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H} {θ : Θ}
+    {θ' : Θ'} (h : ρ' θ' = ρ θ) : tangentAction ρ' θ' = tangentAction ρ θ := by
+  rw [tangentAction_apply, tangentAction_apply, h]
+
 /-- An element of `Θ` that acts trivially on the group acts trivially on the Lie algebra. -/
 theorem tangentAction_eq_one {ρ : Θ →* Aut H} {θ : Θ} (hθ : ρ θ = 1) : tangentAction ρ θ = 1 := by
-  rw [tangentAction_apply, hθ, ← map_one ρ, ← tangentAction_apply, map_one]
+  rw [tangentAction_congr (ρ := ρ) (θ := 1) (by rw [hθ, map_one]), map_one]
 
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] {A : Type*} [CommRing A] [Algebra R A]
@@ -158,6 +169,16 @@ theorem semidirectAdjoint_eq_endOfPoint {ρ : Θ →* Aut H}
   ext
   simp [semidirectAdjoint_apply, tangentAction_eq_one hx]
 
+/-- Two elements of semidirect products by groups `Θ` and `Θ'`, with the same component in the group
+of points and with components in `Θ` and `Θ'` that act in the same way on the group, act in the same
+way on the Lie algebra. -/
+theorem semidirectAdjoint_congr {Θ' : Type*} [Group Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H}
+    {x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ}
+    {x' : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ' A] Θ'} (hl : x'.left = x.left)
+    (hr : ρ' x'.right = ρ x.right) : semidirectAdjoint ρ' A x' = semidirectAdjoint ρ A x :=
+  LinearMap.ext fun z ↦ by
+    rw [semidirectAdjoint_apply, semidirectAdjoint_apply, hl, tangentAction_congr hr]
+
 /-- The adjoint representation of the semidirect product is natural in the coefficient algebra. -/
 theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebra R B]
     (f : A →ₐ[R] B) (ρ : Θ →* Aut H) (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
@@ -171,6 +192,45 @@ theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebr
   rw [h, ← LinearMap.lTensor_rTensor_comm, AlgHom.mapValue_apply, WithConv.ofConv_toConv]
 
 end SemidirectAdjoint
+
+section BaseChange
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {H : _root_.CommHopfAlgCat.{v} R}
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+/-- The action of `Θ` on the Lie algebra commutes with base change. -/
+theorem baseChange_tangentAction_cotangentDualTowerEquiv {Θ : Type*} [Monoid Θ] (ρ : Θ →* Aut H)
+    (θ : Θ) {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (tangentAction (baseChangeAction S ρ) θ).baseChange A (cotangentDualTowerEquiv R S H A z) =
+      cotangentDualTowerEquiv R S H A ((tangentAction ρ θ).baseChange A z) := by
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x =>
+    rw [cotangentDualTowerEquiv_tmul, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
+      cotangentDualTowerEquiv_tmul, tangentAction_apply, tangentAction_apply,
+      ← dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul, Aut.inv_asIso, Aut.inv_asIso,
+      Iso.symm_hom, Iso.symm_hom, baseChangeAction_asIso_inv, hom_baseChangeMap]
+
+variable [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+
+/-- **The adjoint representation of a semidirect product commutes with base change**: the point of
+the base change of `Spec H` given by `g`, together with `θ`, acts on `A ⊗ 𝔤_S` as `(g, θ)` acts on
+`A ⊗ 𝔤`. -/
+theorem semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv {Θ : Type*} [Group Θ]
+    (ρ : Θ →* Aut H) {A : Type (max u v)} [CommRing A] [Algebra S A] [Algebra R A]
+    [IsScalarTower R S A] (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    semidirectAdjoint (baseChangeAction S ρ) A
+        ⟨AlgHom.baseChangePointsMulEquiv x.left, x.right⟩ (cotangentDualTowerEquiv R S H A z) =
+      cotangentDualTowerEquiv R S H A (semidirectAdjoint ρ A x z) := by
+  rw [semidirectAdjoint_apply, semidirectAdjoint_apply,
+    baseChange_tangentAction_cotangentDualTowerEquiv]
+  exact endOfPoint_liftEquiv_cotangentDualTowerEquiv x.left.ofConv _
+
+end BaseChange
 
 section Cone
 

@@ -1,0 +1,321 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.BaseChange
+public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed.Restriction
+
+/-!
+# Change of coefficients for Weil–Deligne parameters with values in an L-group
+
+Let `K` be a nonarchimedean local field, and let the Weil group `W_K` act through a finite group `Q`
+on an affine group `G = Spec H` over a field `E` of characteristic zero, for example the dual group
+of a reductive group over `K`. Let `E → E'` be a homomorphism of fields. Then `W_K` acts on the base
+change `G_{E'}`, and a Weil–Deligne parameter `(c, N)` for the L-group of `G`
+(`TauCeti.LocalCrossedWeilDeligneParameter`) has a **scalar extension** `(c', N')`, a parameter for
+the L-group of `G_{E'}`: the cocycle `c'` is the composite of `c` with `G(E) → G_{E'}(E')`, and `N'`
+is the image of `N` in the Lie algebra of `G_{E'}`. For an isomorphism `γ : E → E'`, such as an
+isomorphism from an algebraic closure of `ℚ_ℓ` to `ℂ`, take the algebra structure given by `γ`. Then
+`(c', N')` is the transport of `(c, N)` along `γ`.
+
+This is a special case of a comparison for the values in an arbitrary `E'`-algebra `Λ`: the
+parameters for `G` with values in `Λ` are the parameters for `G_{E'}` with values in `Λ`.
+
+**Purity is invariant under scalar extension.** The definition of purity involves the affine group
+`G ⋊ Q`. The proof does not compare the base change of `G ⋊ Q` with `G_{E'} ⋊ Q`. It restricts the
+parameter to a power of a Frobenius lift that acts trivially on `G`
+(`TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_isPure_restrict_zpowersHom`), which gives a
+parameter with values in `G`, and restriction commutes with scalar extension.
+
+## Main definitions
+
+* `TauCeti.LocalCrossedWeilDeligneParameter.baseChangeEquiv`: the parameters for `G` and for
+  `G_{E'}` with values in an `E'`-algebra.
+* `TauCeti.LocalCrossedWeilDeligneParameter.baseChange E' D`: the scalar extension of `D` to `E'`.
+* `TauCeti.LocalCrossedWeilDeligneParameter.baseChangeAdjointCompIso`: the scalar extension of the
+  adjoint composite is the adjoint composite of the scalar extension.
+
+## Main results
+
+* `TauCeti.LocalCrossedWeilDeligneParameter.baseChange_smul`: scalar extension commutes with gauge.
+* `TauCeti.LocalCrossedWeilDeligneParameter.restrict_baseChange`: scalar extension commutes with
+  restriction to a group that acts trivially on `G`.
+* `TauCeti.LocalCrossedWeilDeligneParameter.isPure_baseChange_iff` and
+  `TauCeti.LocalCrossedWeilDeligneParameter.isPure_adjointComp_baseChange_iff`: scalar extension
+  preserves and reflects purity of a parameter and of its adjoint composite.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, in *Automorphic forms, representations and L-functions*,
+  Proc. Sympos. Pure Math. 33, Part 2 (1979), §§2 and 8.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.6.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory WithConv
+open _root_.ValuativeRel
+open scoped TensorProduct
+
+namespace TauCeti.LocalCrossedWeilDeligneParameter
+
+open ClassFieldTheory Derivation GaloisRep _root_.TauCeti.CommHopfAlgCat
+
+universe u
+
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] {E : Type u} [Field E] [CharZero E]
+  {H : _root_.CommHopfAlgCat.{u} E} [Module.Finite E (Bialgebra.CotangentSpace E H)]
+  {E' : Type u} [Field E'] [CharZero E'] [Algebra E E']
+
+section Equiv
+
+variable {Q : Type*} [Group Q] [Finite Q] [TopologicalSpace Q] {ρ : Q →* Aut H}
+  {η : WeilGroup K →ₜ* Q}
+
+section Points
+
+variable {Λ : Type u} [CommRing Λ] [Algebra E Λ] [Algebra E' Λ] [IsScalarTower E E' Λ]
+
+omit [Finite Q] in
+/-- The eigenvalue equations for a pair `(c, N)` over `H` and for its image over the base change
+are equivalent. -/
+private theorem forall_semidirectAdjoint_baseChangeCocycleEquiv_iff
+    (c : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom))
+    (N : Λ ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
+    (∀ w, semidirectAdjoint (baseChangeAction E' ρ) Λ
+        ((baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom c).toSemidirectHom w)
+        (cotangentDualTowerEquiv E E' H Λ N) =
+      (weilUnramifiedHom K (residueCardUnit K E' Λ) w : Λ) • cotangentDualTowerEquiv E E' H Λ N) ↔
+      ∀ w, semidirectAdjoint ρ Λ (c.toSemidirectHom w) N =
+        (weilUnramifiedHom K (residueCardUnit K E Λ) w : Λ) • N := by
+  refine forall_congr' fun w ↦ ?_
+  have hχ : residueCardUnit K E' Λ = residueCardUnit K E Λ := Units.ext (by simp)
+  have hx : (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom c).toSemidirectHom w =
+      ⟨AlgHom.baseChangePointsMulEquiv (c.toSemidirectHom w).left, (c.toSemidirectHom w).right⟩ :=
+    SemidirectProduct.ext (by rw [CrossedCocycle.left_toSemidirectHom,
+      CrossedCocycle.left_toSemidirectHom, baseChangeCocycleEquiv_apply]) (by simp)
+  rw [hx, semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv, hχ,
+    ← LinearEquiv.map_smul, EmbeddingLike.apply_eq_iff_eq]
+
+variable (E' ρ η Λ) in
+/-- **Parameters over the base change.** For an `E'`-algebra `Λ`, the parameters for `Spec H` with
+values in `Λ` are the parameters for the base change of `Spec H` to `E'` with values in `Λ`: the
+groups of `Λ`-points and the Lie algebras with coefficients in `Λ` are the same. -/
+def baseChangeEquiv : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
+    LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ where
+  toFun D :=
+    have h := (forall_semidirectAdjoint_baseChangeCocycleEquiv_iff (E' := E') _ _).mpr
+      D.apply_monodromy
+    { cocycle := baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom D.cocycle
+      exists_openSubgroup := D.exists_openSubgroup.imp fun _ hU w hw ↦ by
+        rw [baseChangeCocycleEquiv_apply, hU w hw, map_one]
+      monodromy := cotangentDualTowerEquiv E E' H Λ D.monodromy
+      monodromy_mem := mem_nilpotentConePoints_of_forall_apply_eq_smul _ h
+      apply_monodromy := h }
+  invFun D :=
+    have h := (forall_semidirectAdjoint_baseChangeCocycleEquiv_iff (E' := E')
+      ((baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle)
+      ((cotangentDualTowerEquiv E E' H Λ).symm D.monodromy)).mp
+        (by simpa only [Equiv.apply_symm_apply, LinearEquiv.apply_symm_apply] using
+          D.apply_monodromy)
+    { cocycle := (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle
+      exists_openSubgroup := D.exists_openSubgroup.imp fun _ hU w hw ↦ by
+        rw [baseChangeCocycleEquiv_symm_apply, hU w hw, map_one]
+      monodromy := (cotangentDualTowerEquiv E E' H Λ).symm D.monodromy
+      monodromy_mem := mem_nilpotentConePoints_of_forall_apply_eq_smul _ h
+      apply_monodromy := h }
+  left_inv D := CrossedWeilDeligneParameter.ext (Equiv.symm_apply_apply _ _)
+    (LinearEquiv.symm_apply_apply _ _)
+  right_inv D := CrossedWeilDeligneParameter.ext (Equiv.apply_symm_apply _ _)
+    (LinearEquiv.apply_symm_apply _ _)
+
+variable (E') (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
+
+/-- The cocycle of the image is the base change of the cocycle. -/
+@[simp]
+theorem cocycle_baseChangeEquiv : (baseChangeEquiv E' ρ η Λ D).cocycle =
+    baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom D.cocycle :=
+  (rfl)
+
+-- Not `@[simp]`: `simp` proves the values of the cocycle from `cocycle_baseChangeEquiv`.
+/-- The value at `w` of the cocycle of the image is the `Λ`-point of the base change given by the
+value of the cocycle. -/
+theorem cocycle_baseChangeEquiv_apply (w : WeilGroup K) :
+    (baseChangeEquiv E' ρ η Λ D).cocycle w = AlgHom.baseChangePointsMulEquiv (D.cocycle w) :=
+  baseChangeCocycleEquiv_apply ρ _ D.cocycle w
+
+/-- The monodromy of the image is the image of the monodromy in `Λ ⊗ 𝔤_{E'}`. -/
+@[simp]
+theorem monodromy_baseChangeEquiv :
+    (baseChangeEquiv E' ρ η Λ D).monodromy = cotangentDualTowerEquiv E E' H Λ D.monodromy :=
+  (rfl)
+
+omit [Finite Q] in
+/-- The gauge action over the base change. It is the instance
+`TauCeti.LocalCrossedWeilDeligneParameter.instMulAction`, which instance search does not find for a
+group of points that is written with the coordinate ring `E' ⊗[E] H`. -/
+instance instMulActionBaseChange [DiscreteTopology Q] :
+    MulAction (WithConv (E' ⊗[E] H →ₐ[E'] Λ))
+      (LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ) :=
+  instMulAction (H := CommHopfAlgCat.baseChange (K := E') H)
+
+/-- The comparison commutes with gauge. -/
+@[simp]
+theorem baseChangeEquiv_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[E] Λ)) :
+    baseChangeEquiv E' ρ η Λ (g • D) =
+      AlgHom.baseChangePointsMulEquiv (K := E') g • baseChangeEquiv E' ρ η Λ D := by
+  -- `g'` is the image of `g`, with the coordinate ring written as a bundled Hopf algebra. The
+  -- lemmas on gauge are stated for such points. The two types are equal by definition.
+  let g' : WithConv (CommHopfAlgCat.baseChange (K := E') H →ₐ[E'] Λ) :=
+    AlgHom.baseChangePointsMulEquiv g
+  refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ ?_) ?_
+  · refine .trans ?_ (DFunLike.congr_fun (cocycle_smul g' (baseChangeEquiv E' ρ η Λ D)) w).symm
+    rw [cocycle_baseChangeEquiv_apply, cocycle_smul, CrossedCocycle.smul_apply,
+      CrossedCocycle.smul_apply, cocycle_baseChangeEquiv_apply, map_mul, map_mul, map_inv]
+    exact congrArg (fun x ↦ _ * _ * x⁻¹) (algHomBaseChangePointsMulEquiv_pointsAction ρ (η w) g)
+  · refine .trans ?_ (monodromy_smul g' (baseChangeEquiv E' ρ η Λ D)).symm
+    rw [monodromy_baseChangeEquiv, monodromy_smul, monodromy_baseChangeEquiv]
+    exact (endOfPoint_liftEquiv_cotangentDualTowerEquiv g.ofConv D.monodromy).symm
+
+end Points
+
+variable (E') in
+/-- The **scalar extension** of a parameter for the L-group of `Spec H` along a homomorphism of
+fields `E → E'`: the parameter for the L-group of the base change of `Spec H` to `E'` given by the
+images of the cocycle and of the monodromy. For an isomorphism `E → E'` it is the transport. -/
+def baseChange (D : LocalCrossedWeilDeligneParameter K ρ η E) :
+    LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η E' :=
+  baseChangeEquiv E' ρ η E' (D.mapAlgHom (Algebra.ofId E E'))
+
+variable (E') (D : LocalCrossedWeilDeligneParameter K ρ η E)
+
+-- Not `@[simp]`: the left side is not in `simp` normal form, because `simp` rewrites the carrier of
+-- the base change of `H` to `E' ⊗[E] H`.
+/-- The values of the cocycle of the scalar extension are the images of the values of the
+cocycle. -/
+theorem cocycle_baseChange_apply (w : WeilGroup K) :
+    (D.baseChange E').cocycle w = AlgHom.pointsBaseChange E' (D.cocycle w) := by
+  rw [baseChange, cocycle_baseChangeEquiv_apply, cocycle_mapAlgHom, CrossedCocycle.map_apply,
+    AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+/-- The monodromy of the scalar extension is the image of the monodromy in the Lie algebra of the
+base change. -/
+@[simp]
+theorem monodromy_baseChange :
+    (D.baseChange E').monodromy = cotangentDualTowerEquiv E E' H E'
+      ((Algebra.ofId E E').toLinearMap.rTensor _ D.monodromy) := by
+  rw [baseChange, monodromy_baseChangeEquiv, monodromy_mapAlgHom]
+
+/-- **Scalar extension commutes with gauge.** -/
+@[simp]
+theorem baseChange_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[E] E)) :
+    (g • D).baseChange E' = AlgHom.pointsBaseChange E' g • D.baseChange E' := by
+  rw [baseChange, mapAlgHom_smul, baseChangeEquiv_smul, AlgHom.pointsBaseChange_def,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, baseChange]
+
+/-- Restriction to a group that acts trivially on `Spec H` commutes with scalar extension. -/
+theorem restrict_baseChange {W' : Type*} [Group W'] [TopologicalSpace W']
+    {deg' : W' →* Multiplicative ℤ} {ι : W' →* WeilGroup K} {hι : Continuous ι} {f : ℕ}
+    {hf : ∀ w, (weilDegree K (ι w)).toAdd = f * (deg' w).toAdd} (hρ : ∀ w, ρ (η (ι w)) = 1) :
+    (D.baseChange E').restrict ι hι f hf
+        (fun w ↦ by rw [baseChangeAction, MonoidHom.comp_apply, hρ, map_one]) =
+      (D.restrict ι hι f hf hρ).baseChange E' := by
+  refine GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
+  · rw [restrict_φ_apply, cocycle_baseChange_apply, GroupWeilDeligneParameter.baseChange_φ,
+      MonoidHom.comp_apply, restrict_φ_apply]
+  · rw [restrict_N, monodromy_baseChange, tangentScalarExtensionEquiv_cotangentDualTowerEquiv,
+      GroupWeilDeligneParameter.baseChange_N, restrict_N, mapValue_tangentScalarExtensionEquiv]
+
+end Equiv
+
+section Pure
+
+variable {Q : Type u} [Group Q] [Finite Q] [TopologicalSpace Q] [DiscreteTopology Q]
+  {ρ : Q →* Aut H} {η : WeilGroup K →ₜ* Q} {D : LocalCrossedWeilDeligneParameter K ρ η E}
+
+/-- **Purity is invariant under scalar extension**, in particular under transport along an
+isomorphism of coefficient fields: a parameter for the L-group of `Spec H` is pure exactly when its
+scalar extension to `E'` is. The group `Spec H` need not be linearly reductive. -/
+@[simp]
+theorem isPure_baseChange_iff : (D.baseChange E').IsPure ↔ D.IsPure := by
+  obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
+  have hn : Nat.card Q ≠ 0 := Nat.card_pos.ne'
+  have h : ρ (η (Φ ^ Nat.card Q)) = 1 := by rw [map_pow, pow_card_eq_one', map_one]
+  rw [isPure_iff_isPure_restrict_zpowersHom hΦ hn h, isPure_iff_isPure_restrict_zpowersHom hΦ hn
+    (by rw [baseChangeAction, MonoidHom.comp_apply, h, map_one]), restrict_baseChange,
+    GroupWeilDeligneParameter.isPure_baseChange_iff]
+
+variable (E E' H) in
+/-- The identification of `E' ⊗ (E ⊗ 𝔤)` with `E' ⊗ 𝔤_{E'}`. -/
+private def adjointBaseChangeEquiv :
+    E' ⊗[E] (E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) ≃ₗ[E']
+      E' ⊗[E'] Module.Dual E' (Bialgebra.CotangentSpace E' (E' ⊗[E] H)) :=
+  (TensorProduct.AlgebraTensorModule.cancelBaseChange E E E' E'
+    (Module.Dual E (Bialgebra.CotangentSpace E H))).trans (cotangentDualTowerEquiv E E' H E')
+
+omit [CharZero E] [CharZero E'] in
+private theorem adjointBaseChangeEquiv_tmul (a : E')
+    (z : E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
+    adjointBaseChangeEquiv E H E' (a ⊗ₜ z) =
+      a • cotangentDualTowerEquiv E E' H E' ((Algebra.ofId E E').toLinearMap.rTensor _ z) := by
+  rw [← LinearEquiv.map_smul]
+  exact congrArg _ (TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor ..)
+
+variable (E' D) in
+/-- **The adjoint composite commutes with scalar extension**: the identification of
+`E' ⊗ (E ⊗ 𝔤)` with `E' ⊗ 𝔤_{E'}` is an isomorphism from the scalar extension of the adjoint
+composite of `D` to the adjoint composite of the scalar extension of `D`. -/
+def baseChangeAdjointCompIso :
+    WeilDeligneParameter.Iso (D.adjointComp.baseChange E') (D.baseChange E').adjointComp where
+  toLinearEquiv := adjointBaseChangeEquiv E H E'
+  isIntertwining' w := TensorProduct.AlgebraTensorModule.ext fun a z ↦ by
+    have hx : (D.baseChange E').cocycle.toSemidirectHom w =
+        ⟨AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (Algebra.ofId E E')
+          (D.cocycle.toSemidirectHom w).left), (D.cocycle.toSemidirectHom w).right⟩ :=
+      SemidirectProduct.ext (by
+        rw [CrossedCocycle.left_toSemidirectHom, CrossedCocycle.left_toSemidirectHom,
+          cocycle_baseChange_apply, AlgHom.pointsBaseChange_def, MonoidHom.comp_apply,
+          MulEquiv.coe_toMonoidHom]) (by simp)
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      WeilDeligneParameter.baseChange_r, Representation.baseChange_apply,
+      LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul, adjointBaseChangeEquiv_tmul,
+      _root_.map_smul, adjointComp_r_apply, adjointComp_r_apply,
+      AlgHom.rTensor_semidirectAdjoint, hx]
+    exact congrArg _ (semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv ρ
+      ⟨AlgHom.mapValue (Algebra.ofId E E') (D.cocycle.toSemidirectHom w).left, _⟩ _).symm
+  comp_N := TensorProduct.AlgebraTensorModule.ext fun a z ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      WeilDeligneParameter.baseChange_N, LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul,
+      adjointBaseChangeEquiv_tmul, _root_.map_smul, adjointComp_N_apply, adjointComp_N_apply,
+      monodromy_baseChange, ← cotangentDualTowerEquiv_bracket]
+    -- `LieAlgebra.ExtendScalars.map f LieHom.id` is by definition the map `f ⊗ id`.
+    exact congrArg (a • cotangentDualTowerEquiv E E' H E' ·)
+      (LieHom.map_lie (LieAlgebra.ExtendScalars.map (Algebra.ofId E E') LieHom.id)
+        D.monodromy z)
+
+variable (E' D) in
+/-- The comparison sends `a ⊗ z` to `a` times the image of `z` in `E' ⊗ 𝔤_{E'}`. -/
+@[simp]
+theorem baseChangeAdjointCompIso_tmul (a : E')
+    (z : E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
+    D.baseChangeAdjointCompIso E' (a ⊗ₜ z) =
+      a • cotangentDualTowerEquiv E E' H E' ((Algebra.ofId E E').toLinearMap.rTensor _ z) :=
+  adjointBaseChangeEquiv_tmul a z
+
+/-- **Purity of the adjoint composite is invariant under scalar extension.** This is the condition
+that is relevant for a group with a central torus. -/
+@[simp]
+theorem isPure_adjointComp_baseChange_iff {n : ℤ} :
+    (D.baseChange E').adjointComp.IsPure n ↔ D.adjointComp.IsPure n := by
+  rw [← (D.baseChangeAdjointCompIso E').isPure_iff, WeilDeligneParameter.isPure_baseChange_iff]
+
+end Pure
+
+end TauCeti.LocalCrossedWeilDeligneParameter
