@@ -36,9 +36,11 @@ in which each trajectory is weighted by the homotopy class of its loop.
   drops along every Floer trajectory between different orbits, as for regular data. If
   `ind x = ind y + 1`, no trajectory from `x` to `y` breaks, and the sum is over the moduli space of
   Floer trajectories from `x` to `y` up to translation.
-* **The coefficients are `1` modulo two.** If the only unit of the coefficient ring is `1`, a chain
-  system that represents the fundamental classes of the spaces `L(x, y)` relative to their
-  boundaries gives every one of these trajectories the coefficient `1`, if they are isolated.
+* **The coefficients are units, and `1` modulo two.** If the trajectories from `x` to `y` are
+  isolated and `ind x = ind y + 1`, a chain of `L(x, y)` represents a fundamental class relative to
+  the boundary exactly when its coefficients are units of the coefficient ring. So if the only unit
+  is `1`, a chain system that represents the fundamental classes of the spaces `L(x, y)` relative to
+  their boundaries gives every one of these trajectories the coefficient `1`.
 * **Forgetting the loops gives the Floer differential.** Suppose that the area and the first Chern
   number of every sphere vanish, and that `ind` is minus the Conley–Zehnder grading `μ` of
   `TauCeti.Floer.CappedOrbit.hamiltonianGrading`. Then, for a chain system modulo two as in the
@@ -59,6 +61,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
   points `w` of the `0`-chain of `L(x, y)`, of the classes of the loops `θ ∘ w`.
 * `loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_finsum`: between consecutive indices it is
   a sum over the moduli space of Floer trajectories.
+* `isFundamentalClassRel_floerBrokenTrajectorySpace_iff`: between consecutive indices, a class of
+  `L(x, y)` relative to the boundary is a fundamental class exactly when a chain representing it has
+  unit coefficients.
 * `zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpace`: modulo two, a
   representing chain system gives every trajectory between consecutive indices the coefficient `1`.
 * `augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m`: the augmentation of the
@@ -198,19 +203,64 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {M : Type u} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
   [T2Space M] [CompactSpace M] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
   {ind : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 → ℤ}
   (hind : ∀ ⦃x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1⦄,
     x ≠ y → (floerTrajectorySpace ω H J x y).Nonempty → ind y < ind x)
 
 include hind in
+/-- **Fundamental chains between consecutive indices are the chains with unit coefficients.** Let
+the index drop along every Floer trajectory between different orbits, let `ind x ≤ ind y + 1`, and
+let the points of the moduli space from `x` to `y` be isolated, as for regular data. Let the chain
+`a` represent a class `ν` of the compactified moduli space relative to its boundary, with
+coefficients in a commutative ring `k`. Then `ν` is a fundamental class exactly when the `0`-chain
+of `a` gives every broken trajectory from `x` to `y` a unit of `k` as coefficient. Over `ℤ` the
+units are `±1`, the signs in a signed count of trajectories. -/
+theorem isFundamentalClassRel_floerBrokenTrajectorySpace_iff
+    {ι : Type v} {c : ι → ℝ} (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    {k : Type (max u v)} [CommRing k]
+    {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
+    [DiscreteTopology (FloerModuliSpace ω H J x y)] (hxy : ind x ≤ ind y + 1)
+    {a : normalizedCubicalChainAlgebra (TopCat.of (floerBrokenTrajectorySpace ω H J c x y)) k}
+    {ν : ((TopPair.ofSubset (X := TopCat.of (floerBrokenTrajectorySpace ω H J c x y))
+      (floerBrokenTrajectorySpaceBoundary ω H J c x y)).cubicalChainComplex k).homology
+      (ind x - ind y - 1).toNat}
+    (ha : IsRepresentingChain a ν) :
+    IsFundamentalClassRel ν ↔ ∀ w, IsUnit (NormalizedCubicalChain.zeroEquiv _ k (a 0) w) := by
+  -- The compactified moduli space is discrete with empty boundary. Without levels between the
+  -- actions it has at most one point, and it is empty if `x = y`.
+  have : DiscreteTopology (floerBrokenTrajectorySpace ω H J c x y) := by
+    by_cases hne : x.val = y.val
+    · have : IsEmpty (floerBrokenTrajectorySpace ω H J c x y) :=
+        ⟨fun w ↦ (mem_floerBrokenTrajectorySpace.1 w.property).1 hne⟩
+      infer_instance
+    rcases (floerLevels ω H c x y).eq_empty_or_nonempty with hl | hl
+    · have := isEmpty_coe_sort.2 hl
+      infer_instance
+    · exact (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper hJt
+        hωe hJ₀ (fun _ ↦ hl) hne hxy).homeomorph.symm.isEmbedding.discreteTopology
+  have hB := floerBrokenTrajectorySpaceBoundary_eq_empty_of_index_le_add_one (c := c) hind hω hH
+    hHper hJ hJper hJt hxy
+  -- The class has degree `(ind x - ind y - 1).toNat = 0`.
+  generalize hn : (ind x - ind y - 1).toNat = n at ν ha
+  obtain rfl : n = 0 := by lia
+  exact ha.isFundamentalClassRel_iff.trans
+    ⟨fun h w ↦ h w (hB ▸ notMem_empty w), fun h w _ ↦ h w⟩
+
+include hind in
 /-- **Representing chain systems take the value `1` between consecutive indices.** Let the index
-drop along every Floer trajectory between different orbits, let `ind x = ind y + 1`, and let the
+drop along every Floer trajectory between different orbits, let `ind x ≤ ind y + 1`, and let the
 points of the moduli space from `x` to `y` be isolated, as for regular data. With coefficients in a
 commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain system representing
 fundamental classes of the compactified moduli spaces relative to their boundaries gives every
-trajectory from `x` to `y` the coefficient `1`. -/
+trajectory from `x` to `y` the coefficient `1`. For other rings the coefficients are units, by
+`TauCeti.SmoothTwoForm.isFundamentalClassRel_floerBrokenTrajectorySpace_iff`. -/
 theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpace
+    [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
     {ι : Type v} {c : ι → ℝ} {hω : ω.IsNondegenerate} {hωe : IsWeaklyExact ω.val}
     {hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)} {hHper : Periodic H 1}
     {hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
@@ -234,28 +284,12 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpac
       (ι := floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc)
       (fun x y ↦ floerBrokenTrajectorySpaceBoundary ω H J c x y) μ)
     {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
-    (hxy : ind x = ind y + 1) (hμ : IsFundamentalClassRel (μ x y))
+    (hxy : ind x ≤ ind y + 1) (hμ : IsFundamentalClassRel (μ x y))
     [DiscreteTopology (FloerModuliSpace ω H J x y)] (w : floerBrokenTrajectorySpace ω H J c x y) :
-    NormalizedCubicalChain.zeroEquiv _ k (S.chain x y 0) w = 1 := by
-  have hne : x.val ≠ y.val := fun h ↦ by rw [Subtype.ext h] at hxy; lia
-  -- The compactified moduli space is discrete with empty boundary. Without levels between the
-  -- actions it has at most one point.
-  have : DiscreteTopology (floerBrokenTrajectorySpace ω H J c x y) := by
-    rcases (floerLevels ω H c x y).eq_empty_or_nonempty with hl | hl
-    · have := isEmpty_coe_sort.2 hl
-      infer_instance
-    · exact (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper hJt
-        hωe hJ₀ (fun _ ↦ hl) hne hxy.le).homeomorph.symm.isEmbedding.discreteTopology
-  have hw : w ∉ floerBrokenTrajectorySpaceBoundary ω H J c x y := by
-    rw [floerBrokenTrajectorySpaceBoundary_eq_empty_of_index_le_add_one hind hω hH hHper hJ hJper
-      hJt hxy.le]
-    exact notMem_empty w
-  have ha := (TwistingChainSystem.isRepresenting_iff _ _).1 hS x y (by lia)
-  -- The class has degree `(ind x - ind y - 1).toNat = 0`.
-  generalize μ x y = ν at ha hμ
-  generalize hn : (ind x - ind y - 1).toNat = n at ν ha hμ
-  obtain rfl : n = 0 := by lia
-  exact isUnit_iff_eq_one.1 (ha.isFundamentalClassRel_iff.1 hμ w hw)
+    NormalizedCubicalChain.zeroEquiv _ k (S.chain x y 0) w = 1 :=
+  isUnit_iff_eq_one.1 <| (isFundamentalClassRel_floerBrokenTrajectorySpace_iff hind hω hωe hH hHper
+    hJ hJper hJt hJ₀ hxy ((TwistingChainSystem.isRepresenting_iff _ _).1 hS x y
+      (index_lt_of_mem_floerBrokenTrajectorySpace hind hω hH hHper hJ hJper hJt w.property))).1 hμ w
 
 end Representing
 
