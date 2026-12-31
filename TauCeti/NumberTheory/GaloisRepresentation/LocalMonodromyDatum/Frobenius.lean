@@ -29,6 +29,10 @@ so `Φ` and `Φ'` are pure of the same weights.
 
 ## Main results
 
+* `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.isGradedPure_iff_of_coe_eq_frobClass_pow`: for
+  `n ≠ 0`, an element of the `n`-th power of the Frobenius class is pure relative to `q ^ n` of the
+  same weight as a Frobenius element relative to `q`, on the graded pieces of the monodromy
+  filtration.
 * `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.isGradedPure_iff_of_mem_frobenius`: two
   Frobenius elements are pure of the same weight on the graded pieces of the monodromy filtration.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator_of_mem_frobenius`:
@@ -57,27 +61,45 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
 variable {E V : Type*} [Field E] [Algebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V] [Module ℚ V]
   [CharZero E] [FiniteDimensional E V] {ρ : Representation E H V} {N : End E V} {w : ℤ}
 
-/-- Given a monodromy operator `N`, if one Frobenius element is pure of weight `w` on the graded
-pieces of the monodromy filtration of `N`, so is every other. -/
-private theorem IsMonodromyOperator.isGradedPure_of_mem_frobenius
-    (h : D.IsMonodromyOperator ρ N) {Φ Φ' : H} (hΦ : Φ ∈ D.frobenius) (hΦ' : Φ' ∈ D.frobenius)
-    (hpure : IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ)) :
-    IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ') := by
+/-- Given a monodromy operator `N`, let `x` and `y` lie in the same power of the Frobenius class. If
+`x` is pure of weight `w` relative to `r` on the graded pieces of the monodromy filtration of `N`,
+so is `y`. -/
+private theorem IsMonodromyOperator.isGradedPure_of_coe_eq_frobClass_pow
+    (h : D.IsMonodromyOperator ρ N) {n : ℕ} {x y : H}
+    (hx : (x : H ⧸ D.inertia) = D.frobClass ^ n) (hy : (y : H ⧸ D.inertia) = D.frobClass ^ n)
+    {r : ℝ} (hr : 0 ≤ r) (hpure : IsGradedPure r w N.monodromyFiltration (ρ x)) :
+    IsGradedPure r w N.monodromyFiltration (ρ y) := by
   obtain ⟨U, hU, hρU⟩ := h.exists_isOpen
   obtain ⟨m, hm, σ, hσ, hpow⟩ :=
-    Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem U hU (inv_mul_mem_inertia hΦ hΦ')
-  have hq : (0 : ℝ) ≤ D.q := Nat.cast_nonneg _
-  refine ⟨h.monodromyFiltration_le_comap hΦ', fun a ↦ ?_⟩
-  rw [← isPure_pow_iff hm hq, ← GradedPiece.map_pow]
-  convert (isPure_pow_iff hm hq).2 (hpure.isPure a) using 1
+    Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem U hU (QuotientGroup.eq.1 (hx.trans hy.symm))
+  have hFx := h.monodromyFiltration_le_comap_of_coe_eq_frobClass_pow hx
+  have hFy := h.monodromyFiltration_le_comap_of_coe_eq_frobClass_pow hy
+  refine ⟨hFy, fun a ↦ ?_⟩
+  rw [← isPure_pow_iff hm hr, ← GradedPiece.map_pow]
+  convert (isPure_pow_iff hm hr).2 (hpure.isPure a) using 1
   rw [← GradedPiece.map_pow]
-  -- `ρ(Φ') ^ m = ρ(Φ) ^ m ρ(σ)`, and `ρ(σ) = exp(t(σ) N)` acts trivially on each graded piece.
-  refine GradedPiece.map_eq_of_sub_mem _ _ fun x hx ↦ ?_
-  rw [← map_pow ρ Φ', hpow, map_mul, map_pow, mul_apply_eq_comp, ← map_sub]
-  refine (N.monodromyFiltration (a - 1)).le_comap_pow_of_le_comap
-    (h.monodromyFiltration_le_comap hΦ (a - 1)) m ?_
+  -- `ρ(y) ^ m = ρ(x) ^ m ρ(σ)`, and `ρ(σ) = exp(t(σ) N)` acts trivially on each graded piece.
+  refine GradedPiece.map_eq_of_sub_mem _ _ fun v hv ↦ ?_
+  rw [← map_pow ρ y, hpow, map_mul, map_pow, mul_apply_eq_comp, ← map_sub]
+  refine (N.monodromyFiltration (a - 1)).le_comap_pow_of_le_comap (hFx (a - 1)) m ?_
   rw [hρU σ hσ]
-  exact N.exp_smul_apply_sub_mem_monodromyFiltration h.isNilpotent _ hx
+  exact N.exp_smul_apply_sub_mem_monodromyFiltration h.isNilpotent _ hv
+
+/-- **Graded purity along powers of Frobenius**: given a monodromy operator `N`, a Frobenius
+element `Φ` and `n ≠ 0`, an element `x` of the class `frobClass ^ n` is pure of weight `w` relative
+to `q ^ n` on the graded pieces of the monodromy filtration of `N` exactly when `Φ` is pure of
+weight `w` relative to `q` on them. -/
+theorem IsMonodromyOperator.isGradedPure_iff_of_coe_eq_frobClass_pow
+    (h : D.IsMonodromyOperator ρ N) {Φ x : H} {n : ℕ} (hn : n ≠ 0) (hΦ : Φ ∈ D.frobenius)
+    (hx : (x : H ⧸ D.inertia) = D.frobClass ^ n) :
+    IsGradedPure ((D.q : ℝ) ^ n) w N.monodromyFiltration (ρ x) ↔
+      IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ) := by
+  have hq : (0 : ℝ) ≤ D.q := Nat.cast_nonneg _
+  have hΦn : ((Φ ^ n : H) : H ⧸ D.inertia) = D.frobClass ^ n := by
+    rw [QuotientGroup.mk_pow, mem_frobenius.1 hΦ]
+  rw [← isGradedPure_pow_iff (h.monodromyFiltration_le_comap hΦ) hn hq, ← map_pow]
+  exact ⟨h.isGradedPure_of_coe_eq_frobClass_pow hx hΦn (pow_nonneg hq n),
+    h.isGradedPure_of_coe_eq_frobClass_pow hΦn hx (pow_nonneg hq n)⟩
 
 /-- **Purity is the same for all Frobenius elements**: given a monodromy operator `N`, two
 Frobenius elements are pure of the same weight on the graded pieces of the monodromy filtration of
@@ -85,8 +107,9 @@ Frobenius elements are pure of the same weight on the graded pieces of the monod
 theorem IsMonodromyOperator.isGradedPure_iff_of_mem_frobenius (h : D.IsMonodromyOperator ρ N)
     {Φ Φ' : H} (hΦ : Φ ∈ D.frobenius) (hΦ' : Φ' ∈ D.frobenius) :
     IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ) ↔
-      IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ') :=
-  ⟨h.isGradedPure_of_mem_frobenius hΦ hΦ', h.isGradedPure_of_mem_frobenius hΦ' hΦ⟩
+      IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ') := by
+  simpa using h.isGradedPure_iff_of_coe_eq_frobClass_pow one_ne_zero hΦ' (x := Φ)
+    (by simpa using hΦ)
 
 /-- **Purity is tested on one Frobenius element**: given a monodromy operator `N` and a Frobenius
 element `Φ`, the representation is weight–monodromy pure of weight `w` exactly when `Φ` is pure of
