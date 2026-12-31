@@ -49,6 +49,8 @@ restriction, and conjugation transport properties.
   `AlgEquiv.restrictNormalHom`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
   intermediate field exactly when its restriction does.
+* `IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff`: its membership form, for
+  an intermediate field `E` of `K/F` inside a normal intermediate field `M`.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
   `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
 * `IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply`: the restriction `σ|_H` is
@@ -253,6 +255,17 @@ theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Norma
   -- `lift` maps along the inclusion; `map_fixingSubgroup` names it via the scalar tower.
   have hval : L.val = IsScalarTower.toAlgHom F L K := (rfl)
   rw [IntermediateField.lift, hval, IntermediateField.map_fixingSubgroup]
+
+/-- The restriction of `σ ∈ Gal(K/F)` to a normal intermediate field `M ⊇ E` fixes `E`, viewed
+inside `M`, exactly when `σ` fixes `E`. This is the membership form of
+`IntermediateField.fixingSubgroup_lift`. -/
+theorem IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff
+    {E M : IntermediateField F K} [Normal F M] (hEM : E ≤ M) (σ : Gal(K/F)) :
+    AlgEquiv.restrictNormalHom M σ ∈ (IntermediateField.restrict hEM).fixingSubgroup ↔
+      σ ∈ E.fixingSubgroup := by
+  have h := IntermediateField.fixingSubgroup_lift (IntermediateField.restrict hEM)
+  rw [IntermediateField.lift_restrict] at h
+  rw [h, Subgroup.mem_comap]
 
 /-- Including the units of a normal intermediate field `L` into `Kˣ` intertwines the action of
 `Gal(L/F)` on `Lˣ`, through restriction, with the action of `Gal(K/F)` on `Kˣ`. -/
