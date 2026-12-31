@@ -406,6 +406,22 @@ theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {
   ext n
   simp [h]
 
+/-- An isomorphism of coefficient algebras induces an isomorphism of ramified Witt vectors. -/
+noncomputable def mapEquiv (e : A ≃ₐ[O] B) : W A ≃ₐ[O] W B :=
+  .ofAlgHom (map (e : A →ₐ[O] B)) (map (e.symm : B →ₐ[O] A))
+    (by rw [← map_comp, AlgEquiv.comp_symm, map_id])
+    (by rw [← map_comp, AlgEquiv.symm_comp, map_id])
+
+/-- `mapEquiv` is the map induced by the isomorphism. -/
+@[simp]
+theorem mapEquiv_apply (e : A ≃ₐ[O] B) (x : W A) : mapEquiv e x = map (e : A →ₐ[O] B) x :=
+  (rfl)
+
+/-- The inverse of `mapEquiv` is induced by the inverse isomorphism. -/
+@[simp]
+theorem mapEquiv_symm (e : A ≃ₐ[O] B) : (mapEquiv (π := π) e).symm = mapEquiv e.symm :=
+  (rfl)
+
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]
 theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
