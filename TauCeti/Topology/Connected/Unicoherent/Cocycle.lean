@@ -202,56 +202,66 @@ private theorem bddAbove_of_isChain [Add G] {c : Set (PartialSplitting U V g)}
 
 variable [UnicoherentSpace X] [LocallyConnectedSpace X]
 
-/-- Let two open sets `U` and `V` cover the space. A component of `U` meets the carrier of a partial
-splitting in a preconnected set: it is contained in the carrier, or it meets it in a component of
-`U ∩ V` or in the empty set. -/
+/-- Let an open set `U` and a set `V` cover the space. A component of `U` meets the carrier of a
+partial splitting in a preconnected set: it is contained in the carrier, or it meets it in a
+component of the intersection of `U` with the carrier or in the empty set. -/
 private theorem isPreconnected_connectedComponentIn_inter [Add G] (s : PartialSplitting U V g)
-    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = univ) (z : X) :
+    (hU : IsOpen U) (hUV : U ∪ V = univ) (z : X) :
     IsPreconnected (connectedComponentIn U z ∩ s.carrier) := by
   by_cases hzs : connectedComponentIn U z ⊆ s.carrier
   · exact (inter_eq_left.2 hzs).symm ▸ isPreconnected_connectedComponentIn
   obtain he | ⟨x, hxz, hxs⟩ := (connectedComponentIn U z ∩ s.carrier).eq_empty_or_nonempty
   · exact he ▸ isPreconnected_empty
-  have hnot {w : X} (hw : w ∈ connectedComponentIn U z) :
-      ¬ connectedComponentIn U w ⊆ s.carrier := connectedComponentIn_eq hw ▸ hzs
-  obtain ⟨hxV, hxVs⟩ := (s.saturated x hxs).resolve_left fun h ↦ hnot hxz h.2
-  have hxk := mem_connectedComponentIn (F := U ∩ V) ⟨connectedComponentIn_subset _ _ hxz, hxV⟩
-  have hkz : connectedComponentIn (U ∩ V) x ⊆ connectedComponentIn U z :=
+  have hV {w : X} (hw : w ∈ connectedComponentIn U z) (hws : w ∈ s.carrier) :
+      w ∈ V ∧ connectedComponentIn V w ⊆ s.carrier :=
+    (s.saturated w hws).resolve_left fun h ↦ hzs (connectedComponentIn_eq hw ▸ h.2)
+  set k := connectedComponentIn (U ∩ s.carrier) x
+  have hxk : x ∈ k := mem_connectedComponentIn ⟨connectedComponentIn_subset _ _ hxz, hxs⟩
+  have hkU : k ⊆ U ∩ s.carrier := connectedComponentIn_subset _ _
+  have hkz : k ⊆ connectedComponentIn U z :=
     connectedComponentIn_eq hxz ▸ connectedComponentIn_mono x inter_subset_left
-  have hks : connectedComponentIn (U ∩ V) x ⊆ s.carrier :=
-    (connectedComponentIn_mono x inter_subset_right).trans hxVs
-  obtain ⟨a, b, ha, hb, hab, hu, haU, hbV⟩ :=
-    hU.isClosed_compl.exists_isClosed_sides_connectedComponentIn_compl_union hV.isClosed_compl
-      (disjoint_compl_left_iff_subset.2 (compl_subset_iff_union.2 (union_comm U V ▸ hUV))) x
-  rw [compl_union, compl_compl, compl_compl] at hu haU hbV
+  have hkV : k ⊆ connectedComponentIn V x :=
+    isPreconnected_connectedComponentIn.subset_connectedComponentIn hxk fun y hy ↦
+      (hV (hkz hy) (hkU hy).2).1
+  -- Outside the carrier, `k` accumulates only at points of `U`.
+  have hq : Disjoint Uᶜ (closure k ∩ s.carrierᶜ) := disjoint_left.2 fun y hyU hy ↦
+    hy.2 <| (hV hxz hxs).2 <| (closure_connectedComponentIn_inter_self V x).le
+      ⟨closure_mono hkV hy.1, (hUV.ge (mem_univ y)).resolve_left hyU⟩
+  have hkq : connectedComponentIn (Uᶜ ∪ closure k ∩ s.carrierᶜ)ᶜ x = k :=
+    isPreconnected_connectedComponentIn.connectedComponentIn_eq_of_closure_inter_subset hxk
+      (hU.inter s.isOpen).connectedComponentIn
+      (inter_eq_left.2 fun y hy h ↦ h.elim (· (hkU hy).1) (·.2 (hkU hy).2))
+      fun y ⟨hyk, hy⟩ ↦ (closure_connectedComponentIn_inter_self _ x).le
+        ⟨hyk, by_contra fun h ↦ hy (.inl h), by_contra fun h ↦ hy (.inr ⟨hyk, h⟩)⟩
+  obtain ⟨a, b, ha, hb, hab, hu, haU, hbs⟩ :=
+    hU.isClosed_compl.exists_isClosed_sides_connectedComponentIn_compl_union
+      (isClosed_closure.inter s.isOpen.isClosed_compl) hq x
+  rw [hkq] at hu haU hbs
   -- The component of `z` in `U` misses the side `a`, and the carrier misses the side `b`.
   have hza := isPreconnected_connectedComponentIn.disjoint_of_disjoint_closure_inter ha hb hab
     hu.ge ⟨x, hxz, hxk⟩ <| disjoint_left.2 fun y hy hya ↦
       haU hya (connectedComponentIn_subset _ _ hy)
   have hsb := s.isPreconnected.disjoint_of_disjoint_closure_inter hb ha hab.symm
-    (union_comm a b ▸ hu.ge) ⟨x, hxs, hxk⟩ <| disjoint_left.2 fun y hy hyb ↦
-      have ⟨hyU, hyUs⟩ := (s.saturated y hy).resolve_right fun h ↦ hbV hyb h.1
-      hnot ((closure_connectedComponentIn_inter_self U z).le
-        ⟨closure_mono hkz hyb.1, hyU⟩) hyUs
-  have heq : connectedComponentIn U z ∩ s.carrier = connectedComponentIn (U ∩ V) x :=
+    (union_comm a b ▸ hu.ge) ⟨x, hxs, hxk⟩ <| disjoint_left.2 fun y hy hyb ↦ (hbs hyb).2 hy
+  have heq : connectedComponentIn U z ∩ s.carrier = k :=
     Subset.antisymm (fun y hy ↦ by_contra fun hyk ↦ (hu.ge hyk).elim
       (disjoint_left.1 hza hy.1) (disjoint_left.1 hsb hy.2))
-      (subset_inter hkz hks)
+      (subset_inter hkz (hkU.trans inter_subset_right))
   exact heq ▸ isPreconnected_connectedComponentIn
 
 /-- The function `a` of a partial splitting is constant on the intersection of the carrier with a
 component of `U`. -/
 private theorem a_eq_of_mem_connectedComponentIn [Add G] [TotallyDisconnectedSpace G]
-    (s : PartialSplitting U V g) (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = univ) {x y z : X}
+    (s : PartialSplitting U V g) (hU : IsOpen U) (hUV : U ∪ V = univ) {x y z : X}
     (hx : x ∈ connectedComponentIn U z ∩ s.carrier)
     (hy : y ∈ connectedComponentIn U z ∩ s.carrier) : s.a x = s.a y :=
-  ((s.isPreconnected_connectedComponentIn_inter hU hV hUV z).image s.a
+  ((s.isPreconnected_connectedComponentIn_inter hU hUV z).image s.a
     (s.continuousOn_a.mono fun _ hw ↦ ⟨hw.2, connectedComponentIn_subset _ _ hw.1⟩)).subsingleton
       (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)
 
 /-- A partial splitting extends to every point of `U` in the closure of its carrier. -/
 private theorem exists_le_of_mem_closure [Add G] [TotallyDisconnectedSpace G]
-    (s : PartialSplitting U V g) (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = univ)
+    (s : PartialSplitting U V g) (hU : IsOpen U) (hUV : U ∪ V = univ)
     (hg : ∀ m, ContinuousOn (fun x ↦ m + g x) (U ∩ V)) {z : X} (hz : z ∈ closure s.carrier)
     (hzU : z ∈ U) : ∃ t, s ≤ t ∧ z ∈ t.carrier := by
   classical
@@ -261,7 +271,7 @@ private theorem exists_le_of_mem_closure [Add G] [TotallyDisconnectedSpace G]
   have hc : IsOpen (connectedComponentIn U z) := hU.connectedComponentIn
   obtain ⟨x, hxz, hxs⟩ := mem_closure_iff.1 hz _ hc (mem_connectedComponentIn hzU)
   have hconst {y : X} (hy : y ∈ connectedComponentIn U z) (hys : y ∈ s.carrier) : s.a y = s.a x :=
-    s.a_eq_of_mem_connectedComponentIn hU hV hUV ⟨hy, hys⟩ ⟨hxz, hxs⟩
+    s.a_eq_of_mem_connectedComponentIn hU hUV ⟨hy, hys⟩ ⟨hxz, hxs⟩
   have ha : EqOn (s.carrier.piecewise s.a fun _ ↦ s.a x) (fun _ ↦ s.a x)
       (connectedComponentIn U z) := fun y hy ↦ by
     by_cases hys : y ∈ s.carrier
@@ -293,10 +303,11 @@ private theorem exists_le_of_mem_closure [Add G] [TotallyDisconnectedSpace G]
   · rw [union_inter_distrib_right, inter_eq_left.2 hcU]
     exact (s.continuousOn_a.congr has).union_of_isOpen (continuousOn_const.congr ha)
       (s.isOpen.inter hU) hc
-  · rw [union_inter_distrib_right]
-    exact (s.continuousOn_b.congr hbs).union_of_isOpen
-      (((hg (s.a x)).mono (inter_subset_inter_left _ hcU)).congr hb) (s.isOpen.inter hV)
-      (hc.inter hV)
+  · -- `V` need not be open, but the carrier and the component are.
+    refine continuousOn_of_locally_continuousOn fun y hy ↦ hy.1.elim
+      (fun hys ↦ ⟨_, s.isOpen, hys, (s.continuousOn_b.congr hbs).mono fun w hw ↦ ⟨hw.2, hw.1.2⟩⟩)
+      fun hyz ↦ ⟨_, hc, hyz, (((hg (s.a x)).mono (inter_subset_inter_left _ hcU)).congr hb).mono
+        fun w hw ↦ ⟨hw.2, hw.1.2⟩⟩
   · rintro y (hy | hy) hyU hyV
     · rw [has ⟨hy, hyU⟩, hbs ⟨hy, hyV⟩, s.eq_add y hy hyU hyV]
     · rw [ha hy, hb ⟨hy, hyV⟩]
@@ -326,10 +337,10 @@ theorem IsOpen.exists_continuousOn_eq_add [UnicoherentSpace X] [LocallyConnected
   -- The carrier of a maximal partial splitting is closed, so it is the whole space.
   have hcl : IsClosed s.carrier := isClosed_of_closure_subset fun z hz ↦ by
     obtain hzU | hzV := hUV.ge (mem_univ z)
-    · obtain ⟨t, hst, hzt⟩ := s.exists_le_of_mem_closure hU hV hUV (fun m ↦ hcomp (m + ·)) hz hzU
+    · obtain ⟨t, hst, hzt⟩ := s.exists_le_of_mem_closure hU hUV (fun m ↦ hcomp (m + ·)) hz hzU
       exact (PartialSplitting.le_def.1 (hs hst)).1 hzt
     · obtain ⟨t, hst, hzt⟩ := (s.symm (g' := fun x ↦ -g x) fun x ↦ (neg_neg _).symm)
-        |>.exists_le_of_mem_closure hV hU (union_comm U V ▸ hUV)
+        |>.exists_le_of_mem_closure hV (union_comm U V ▸ hUV)
           (fun m ↦ inter_comm U V ▸ hcomp (m + -·)) hz hzV
       have ⟨h, hb, ha⟩ := PartialSplitting.le_def.1 hst
       have hst' : s ≤ t.symm fun _ ↦ rfl := PartialSplitting.le_def.2 ⟨h, ha, hb⟩
