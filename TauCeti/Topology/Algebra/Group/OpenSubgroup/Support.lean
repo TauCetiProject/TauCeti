@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Support
-public import Mathlib.Topology.Homeomorph.Quotient
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Supports of vector-valued functions invariant under an open subgroup
@@ -26,35 +26,20 @@ criterion for compact support.
 
 An example is the function `g ↦ [ρ(g) v]` with values in the coinvariants of `K`, for a
 representation `ρ` of `G` and a vector `v`; its compositions with linear forms are matrix
-coefficients of `ρ`. The argument is generalized from the case of compact support for the averages
-of the orbit of a vector
-(`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`).
+coefficients of `ρ`. For compact representations this gives
+`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`, whose original proof
+is generalized here.
 
 ## Main results
 
 * `OpenSubgroup.isCompact_closure_image_mk_support_of_forall_dual`: the criterion for the image of
   the support in `G ⧸ N`.
 * `OpenSubgroup.hasCompactSupport_of_forall_dual`: the criterion for compact support.
-* `QuotientGroup.isCompact_closure_image_mk_bot_iff`: relative compactness of a subset of `G` is
-  relative compactness of its image in `G ⧸ ⊥`.
 -/
 
 public section
 
 open Function Module Set
-
-/-- A subset of `G` is relatively compact exactly when its image in the coset space of the trivial
-subgroup is. -/
-@[to_additive /-- A subset of `G` is relatively compact exactly when its image in the coset space of
-the trivial additive subgroup is. -/]
-theorem QuotientGroup.isCompact_closure_image_mk_bot_iff {G : Type*} [Group G] [TopologicalSpace G]
-    {S : Set G} :
-    IsCompact (closure ((mk : G → G ⧸ (⊥ : Subgroup G)) '' S)) ↔ IsCompact (closure S) := by
-  let e : G ≃ₜ G ⧸ (⊥ : Subgroup G) := (Homeomorph.quotientTrivial (leftRel ⊥) fun x y h ↦ by
-    simpa [leftRel_apply, inv_mul_eq_one] using h).symm
-  have he : (mk : G → G ⧸ (⊥ : Subgroup G)) = e := funext fun g ↦
-    (Homeomorph.quotientTrivial_symm_apply ..).symm
-  rw [he, ← e.image_closure, e.isCompact_image]
 
 namespace OpenSubgroup
 

@@ -158,7 +158,7 @@ theorem HasCompactMatrixCoefficientsModCenter.of_smoothDual [IsSmooth ρ]
     [HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual] :
     HasCompactMatrixCoefficientsModCenter ρ where
   isCompact_closure_image_support_matrixCoefficient {l} hl v :=
-    (isCompact_closure_image_mk_support_smoothDual_iff _ ⟨l, hl⟩ v).1 <|
+    (isCompact_closure_image_mk_support_matrixCoefficient_smoothDual_iff _ ⟨l, hl⟩ v).1 <|
       isCompact_closure_image_support_matrixCoefficient (ρ.smoothDualEval v).property _
 
 /-- **The smooth dual of a representation that is compact modulo the centre is compact modulo the
@@ -172,7 +172,7 @@ theorem HasCompactMatrixCoefficientsModCenter.smoothDual_of_surjective
   isCompact_closure_image_support_matrixCoefficient {b} hb f := by
     obtain ⟨v, hv⟩ := h ⟨b, hb⟩
     obtain rfl : (ρ.smoothDualEval v : Dual A _) = b := congrArg Subtype.val hv
-    exact (isCompact_closure_image_mk_support_smoothDual_iff _ f v).2
+    exact (isCompact_closure_image_mk_support_matrixCoefficient_smoothDual_iff _ f v).2
       (isCompact_closure_image_support_matrixCoefficient f.property v)
 
 end SmoothDual

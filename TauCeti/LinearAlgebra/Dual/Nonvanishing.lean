@@ -24,10 +24,10 @@ linear form is nonzero at infinitely many of its members. No finiteness of the d
 This is used to bound the support of a vector-valued function on a group by the supports of its
 compositions with linear forms
 (`OpenSubgroup.isCompact_closure_image_mk_support_of_forall_dual`), which applies to the orbits of
-vectors in smooth representations. The argument is generalized from the case of the averaged orbits
-of compact representations
-(`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` and
-`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`).
+vectors in smooth representations. For compact representations it gives
+`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` and
+`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage`, whose original proofs
+are generalized here.
 -/
 
 public section

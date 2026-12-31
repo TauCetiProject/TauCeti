@@ -75,8 +75,9 @@ theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
   · simpa only [ShortComplex.unop_f, ShortComplex.map_g] using
       (inferInstance : Mono ((smoothDualFunctor k G).map S.g).unop)
   · rw [hg]
+    obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
     exact S.f.hom.hom.smoothDualMap_surjective_of_injective
-      ((mono_iff_injective S.f).mp hS.mono_f) hG
+      ((mono_iff_injective S.f).mp hS.mono_f) hU₀ hA
 
 /-- Over a field, the smooth dual preserves homology when compact open subgroups of invertible
 pro-order are cofinal. This supplies the standard exact-functor interface. -/

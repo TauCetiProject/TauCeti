@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import Mathlib.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
@@ -17,7 +18,9 @@ import TauCeti.Topology.Compactness.LocallyCompact
 
 The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk` for compact
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact
-lifts when the coset space is Hausdorff. Both results have additive versions.
+lifts when the coset space is Hausdorff. A subset of `G` is relatively compact exactly when its
+image in the coset space `G ⧸ ⊥` is (`QuotientGroup.isCompact_closure_image_mk_bot_iff`). These
+results have additive versions.
 
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
@@ -81,6 +84,19 @@ instance isClosed_map_mk' {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
   have hM : IsClosed (M : Set G) := inferInstance
   rw [Subgroup.coe_map]
   exact isClosedMap_coe hN.isCompact _ hM
+
+/-- A subset of `G` is relatively compact exactly when its image in the coset space of the trivial
+subgroup is. -/
+@[to_additive /-- A subset of `G` is relatively compact exactly when its image in the coset space of
+the trivial additive subgroup is. -/]
+theorem isCompact_closure_image_mk_bot_iff {G : Type*} [Group G] [TopologicalSpace G]
+    {S : Set G} :
+    IsCompact (closure ((mk : G → G ⧸ (⊥ : Subgroup G)) '' S)) ↔ IsCompact (closure S) := by
+  let e : G ≃ₜ G ⧸ (⊥ : Subgroup G) := (Homeomorph.quotientTrivial (leftRel ⊥) fun x y h ↦ by
+    simpa [leftRel_apply, inv_mul_eq_one] using h).symm
+  have he : (mk : G → G ⧸ (⊥ : Subgroup G)) = e := funext fun g ↦
+    (Homeomorph.quotientTrivial_symm_apply ..).symm
+  rw [he, ← e.image_closure, e.isCompact_image]
 
 end QuotientGroup
 

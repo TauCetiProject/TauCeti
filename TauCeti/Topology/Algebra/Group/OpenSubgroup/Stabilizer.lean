@@ -51,8 +51,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] 
 
 /-- If a function on `G` is invariant under left multiplication by an open subgroup, then the left
 translation stabilizer of its support is open. -/
-@[to_additive /-- If a function on `G` is invariant under left addition by an open additive
-subgroup, then the left translation stabilizer of its support is open. -/]
+@[to_additive OpenAddSubgroup.isOpen_addStabilizer_support_of_forall_add_eq /-- If a function on `G`
+is invariant under left addition by an open additive subgroup, then the left translation stabilizer
+of its support is open. -/]
 theorem OpenSubgroup.isOpen_stabilizer_support_of_forall_mul_eq (K : OpenSubgroup G) {M : Type*}
     [Zero M] {f : G → M} (hf : ∀ u ∈ K, ∀ g, f (u * g) = f g) :
     IsOpen (MulAction.stabilizer G (support f) : Set G) := by

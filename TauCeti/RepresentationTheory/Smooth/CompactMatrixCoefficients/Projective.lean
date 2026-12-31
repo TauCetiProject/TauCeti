@@ -122,7 +122,8 @@ compact open subgroups of `G` form a neighbourhood basis of `1`. -/
 theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective W := by
-  have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hG
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   -- The smooth dual is irreducible, so it contains a nonzero linear form.
   have := (IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG).nontrivial
   obtain ⟨⟨l, hls⟩, hl0⟩ := exists_ne (0 : W.obj.ρ.dual.smoothVectors.toSubmodule)
@@ -145,7 +146,7 @@ private theorem projective_smoothDualObj (hG : HasCofinalUnitProOrder 𝕜 G)
   have := hG.isTopologicalGroup
   obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
   have hW : IsAdmissible W.obj.ρ :=
-    HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hG
+    HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   have : HasCompactMatrixCoefficients (smoothDualObj.{v} W).obj.ρ :=
     HasCompactMatrixCoefficients.smoothDual (ρ := W.obj.ρ) hU₀ hA
   have : (smoothDualObj.{v} W).obj.ρ.IsIrreducible :=
@@ -158,7 +159,8 @@ compact open subgroups of `G` form a neighbourhood basis of `1`. -/
 theorem injective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Injective W := by
-  have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hG
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   have := projective_smoothDualObj hG W
   -- `W` is admissible, so it is isomorphic to its smooth bidual.
   exact .of_iso (smoothBidualIso.{v} hG W).symm (injective_smoothDualObj hG (smoothDualObj.{v} W))
