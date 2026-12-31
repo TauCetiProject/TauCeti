@@ -98,6 +98,20 @@ theorem toSubgroup_blockCongruenceCompactOpenSubgroup
       (blockCongruenceSubgroup lev J K).map (GeneralLinearGroup.map (algebraMap _ L)) :=
   (rfl)
 
+/-- The compact open block congruence subgroup grows with both ideals. -/
+theorem blockCongruenceCompactOpenSubgroup_mono
+    {J' K' : Ideal (Valued.v (R := L)).valuationSubring}
+    (hJ : IsOpen (J : Set (Valued.v (R := L)).valuationSubring))
+    (hK : IsOpen (K : Set (Valued.v (R := L)).valuationSubring))
+    (hJ' : IsOpen (J' : Set (Valued.v (R := L)).valuationSubring))
+    (hK' : IsOpen (K' : Set (Valued.v (R := L)).valuationSubring))
+    (hJJ' : J ≤ J') (hKK' : K ≤ K') :
+    blockCongruenceCompactOpenSubgroup lev hJ hK ≤
+      blockCongruenceCompactOpenSubgroup lev hJ' hK' := by
+  rw [← CompactOpenSubgroup.toSubgroup_le, toSubgroup_blockCongruenceCompactOpenSubgroup,
+    toSubgroup_blockCongruenceCompactOpenSubgroup]
+  exact Subgroup.map_mono (blockCongruenceSubgroup_mono hJJ' hKK')
+
 /-- Membership in the compact open level is membership in the image of the integral level. -/
 @[simp]
 theorem mem_blockCongruenceCompactOpenSubgroup
