@@ -55,8 +55,6 @@ or target are also sent to locally closed subsets of the ambient space.
 * `OpenPartialHomeomorph.imageCompact`: the compact image of a compact subset of the source.
 * `OpenPartialHomeomorph.isOpenEmbedding_domRestrict`: its restriction to an open subset of the
   source is an open embedding.
-* `OpenPartialHomeomorph.isOpenEmbedding_comp`: its composition with an open embedding whose range
-  lies in the source is an open embedding.
 * `OpenPartialHomeomorph.exists_isOpenEmbedding_range_eq`: the image of an open subset `U` of the
   source is open, and the inverse restricts to an open embedding of this image with range `U`.
 * `Topology.IsOpenEmbedding.of_continuousOn_inverse`: a continuous map with a continuous inverse
@@ -163,16 +161,6 @@ theorem isOpenEmbedding_domRestrict {U : Set X} (hU : IsOpen U) (hUs : U ⊆ e.s
     Topology.IsOpenEmbedding (U.domRestrict e) :=
   e.isOpenEmbedding_restrict.comp
     (Topology.IsOpenEmbedding.inclusion hUs (hU.preimage continuous_subtypeVal))
-
-/-- The composition of an open embedding whose range lies in the source of an open partial
-homeomorphism with that homeomorphism is again an open embedding. -/
-theorem isOpenEmbedding_comp {Z : Type*} [TopologicalSpace Z] {f : Z → X}
-    (hf : Topology.IsOpenEmbedding f) (hfs : Set.range f ⊆ e.source) :
-    Topology.IsOpenEmbedding (e ∘ f) :=
-  e.isOpenEmbedding_sourceRestrict.comp
-    ((Topology.IsOpenEmbedding.of_comp_iff
-      (Set.codRestrict f e.source (Set.range_subset_iff.1 hfs))
-      e.open_source.isOpenEmbedding_subtypeVal).1 hf)
 
 /-- A point of the source is the only point of the source that `e` sends to its image. -/
 theorem sourceRestrict_preimage {a : X} (ha : a ∈ e.source) :

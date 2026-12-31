@@ -14,6 +14,7 @@ public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
 public import TauCeti.Topology.Sphere.Suspension
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # A marked puncture of the standard sphere product
