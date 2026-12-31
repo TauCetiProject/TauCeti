@@ -17,7 +17,8 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Higher
 # Finite-order extension across a half-space boundary
 
 Functions of class Cᵏ on a closed half-space admit Cᵏ extensions by finite reflection.
-The `K`-term operator preserves Cⁿ regularity whenever `n < K`.
+The `K`-term operator preserves Cⁿ regularity whenever `n < K`, also over a closed set of spatial
+points with unique derivatives (`contDiffOn_halfSpaceReflection_univ_prod`).
 Local versions extend near a boundary point, after cutting the function off near it
 (`exists_contDiffOn_upperHalfSpace_eqOn_ball`); slab versions give Cⁿ regularity of the reflection
 on `Ioo (-T) T ×ˢ A`.
@@ -258,49 +259,57 @@ theorem timeScale_higherReflectionNode_mem_upperHalfSpace {K : ℕ} (j : Fin K)
     {x : ℝ × E} (hx : x.1 ≤ 0) : timeScale (higherReflectionNode j) x ∈ upperHalfSpace E :=
   mem_upperHalfSpace.mpr (mul_nonneg_of_nonpos_of_nonpos (higherReflectionNode_neg j).le hx)
 
+/-- **Reflection over a closed set of spatial points.** Let `A` be a closed set of spatial
+coordinates with unique derivatives, for instance an orthant. The `K`-term reflection of a map which
+is Cⁿ on `Ici 0 ×ˢ A` is Cⁿ on `univ ×ˢ A` whenever `n < K`. -/
+theorem contDiffOn_halfSpaceReflection_univ_prod {n K : ℕ} (hn : n < K) {A : Set E}
+    (hA : IsClosed A) (hAu : UniqueDiffOn ℝ A) (f : ℝ × E → F)
+    (hf : ContDiffOn ℝ n f (Ici 0 ×ˢ A)) :
+    ContDiffOn ℝ n (halfSpaceReflection K f) (univ ×ˢ A) := by
+  classical
+  let p : (ℝ × E) → FormalMultilinearSeries ℝ (ℝ × E) F :=
+    ftaylorSeriesWithin ℝ f (Ici 0 ×ˢ A)
+  have hp : HasFTaylorSeriesUpToOn n f p (Ici 0 ×ˢ A) :=
+    hf.ftaylorSeriesWithin ((uniqueDiffOn_Ici 0).prod hAu)
+  let q : (ℝ × E) → FormalMultilinearSeries ℝ (ℝ × E) F := fun x m ↦
+    ∑ j, higherReflectionCoeff K j •
+      (p (timeScale (higherReflectionNode j) x) m).compContinuousLinearMap
+      (fun _ ↦ timeScale (higherReflectionNode j))
+  have hq : HasFTaylorSeriesUpToOn n (fun x ↦ ∑ j, higherReflectionCoeff K j •
+      f (timeScale (higherReflectionNode j) x)) q (Iic 0 ×ˢ A) := by
+    apply HasFTaylorSeriesUpToOn.sum (u := Finset.univ)
+    intro j _
+    apply ((hp.compContinuousLinearMap (timeScale (higherReflectionNode j))).const_smul
+      (higherReflectionCoeff K j)).mono
+    exact fun x hx ↦ ⟨mem_upperHalfSpace.1
+      (timeScale_higherReflectionNode_mem_upperHalfSpace j hx.1), hx.2⟩
+  -- The dilations fix the hyperplane, so by the moment identities the two series agree there.
+  have hmatch : ∀ x ∈ Ici 0 ×ˢ A ∩ Iic 0 ×ˢ A, ∀ m : ℕ, m ≤ (n : ℕ∞ω) → p x m = q x m := by
+    intro x hx m hm
+    have htime : x.1 = 0 := le_antisymm hx.2.1 hx.1.1
+    have hscale (j : Fin K) : timeScale (higherReflectionNode j) x = x := by
+      ext <;> simp [htime]
+    dsimp only [q]
+    simp_rw [hscale]
+    exact (sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale (p x m)
+      (lt_of_le_of_lt (by exact_mod_cast hm) hn)).symm
+  have hglue := (hp.piecewise hq (isClosed_Ici.prod hA) (isClosed_Iic.prod hA) hmatch).contDiffOn
+  rw [← union_prod, union_comm, Iic_union_Ici] at hglue
+  refine hglue.congr fun x hx ↦ ?_
+  by_cases h : 0 ≤ x.1
+  · rw [halfSpaceReflection_of_nonneg K f h, piecewise_eq_of_mem (Ici (0 : ℝ) ×ˢ A) _ _ ⟨h, hx.2⟩]
+  · rw [halfSpaceReflection_of_neg K f (lt_of_not_ge h),
+      piecewise_eq_of_notMem (Ici (0 : ℝ) ×ˢ A) _ _ fun h' ↦ h h'.1]
+
 /-- The `K`-term reflection of a Cⁿ map on the closed upper half-space is globally Cⁿ
 whenever `n < K`. -/
 theorem contDiff_halfSpaceReflection {n K : ℕ} (hn : n < K)
     (f : ℝ × E → F)
     (hf : ContDiffOn ℝ n f (upperHalfSpace E)) :
     ContDiff ℝ n (halfSpaceReflection K f) := by
-  classical
-  let p : (ℝ × E) → FormalMultilinearSeries ℝ (ℝ × E) F :=
-    ftaylorSeriesWithin ℝ f (upperHalfSpace E)
-  have hp : HasFTaylorSeriesUpToOn n f p (upperHalfSpace E) :=
-    hf.ftaylorSeriesWithin uniqueDiffOn_upperHalfSpace
-  let g : ℝ × E → F := fun x ↦
-    ∑ j, higherReflectionCoeff K j • f (timeScale (higherReflectionNode j) x)
-  let q : (ℝ × E) → FormalMultilinearSeries ℝ (ℝ × E) F := fun x m ↦
-    ∑ j, higherReflectionCoeff K j •
-      (p (timeScale (higherReflectionNode j) x) m).compContinuousLinearMap
-      (fun _ ↦ timeScale (higherReflectionNode j))
-  have hq : HasFTaylorSeriesUpToOn n g q (lowerHalfSpace E) := by
-    apply HasFTaylorSeriesUpToOn.sum (u := Finset.univ)
-    intro j _
-    apply ((hp.compContinuousLinearMap (timeScale (higherReflectionNode j))).const_smul
-      (higherReflectionCoeff K j)).mono
-    intro x hx
-    exact timeScale_higherReflectionNode_mem_upperHalfSpace j (mem_lowerHalfSpace.mp hx)
-  have hmatch : ∀ x ∈ upperHalfSpace E ∩ lowerHalfSpace E,
-      ∀ m : ℕ, m ≤ (n : ℕ∞) → p x m = q x m := by
-    intro x hx m hm
-    have htime : x.1 = 0 := le_antisymm (mem_lowerHalfSpace.mp hx.2) (mem_upperHalfSpace.mp hx.1)
-    have hscale (j : Fin K) : timeScale (higherReflectionNode j) x = x := by
-      ext <;> simp [htime]
-    dsimp only [q]
-    simp_rw [hscale]
-    exact (sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale (p x m) (by
-      exact lt_of_le_of_lt (by exact_mod_cast hm) hn)).symm
-  have hglue := hp.contDiff_piecewise hq isClosed_upperHalfSpace isClosed_lowerHalfSpace
-    upperHalfSpace_union_lowerHalfSpace hmatch
-  convert hglue using 1
-  funext x
-  by_cases hx : 0 ≤ x.1
-  · rw [halfSpaceReflection_of_nonneg _ _ hx,
-      Set.piecewise_eq_of_mem _ _ _ (mem_upperHalfSpace.mpr hx)]
-  · rw [halfSpaceReflection_of_neg _ _ (lt_of_not_ge hx),
-      Set.piecewise_eq_of_notMem _ _ _ (fun h ↦ hx (mem_upperHalfSpace.mp h))]
+  rw [upperHalfSpace] at hf
+  have h := contDiffOn_halfSpaceReflection_univ_prod hn isClosed_univ uniqueDiffOn_univ f hf
+  rwa [univ_prod_univ, contDiffOn_univ] at h
 
 /-- In the closed upper half-space the derivative of the `K`-term reflection of a `C¹` map `f`,
 `1 < K`, is the derivative of `f` within the half-space. -/

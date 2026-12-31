@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Angle
 public import Mathlib.Analysis.Complex.Circle
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
 # The angle between `a` and `a * w`, rotation identities, and polar coordinates about a direction
@@ -31,6 +32,9 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
   between `r * (u * exp (t * I))`, `r > 0`, and `u` is `|t|`.
 * `Complex.norm_mul_mul_exp_arg_div_mul_I`: polar coordinates about a unit direction `u`,
   `‖w‖ * (u * exp (arg (w / u) * I)) = w`.
+* `Complex.eq_add_norm_mul_exp_arg`, `Complex.arg_add_mul_exp_sub_div`,
+  `Complex.norm_add_mul_exp_sub`, `Complex.add_mul_exp_mem_ball`: polar coordinates about a point
+  `v` and a unit direction `u`, with the angle as an element `Circle.exp β` of the circle.
 * `Complex.exists_eq_norm_mul_exp_half`: polar coordinates of `a ≠ 0` and `b` about the bisector
   of their directions.
 * `Complex.frequently_lt_angle`: a direction at an angle in `(0, π)` from `u ≠ 0` is arbitrarily
@@ -112,6 +116,42 @@ theorem norm_mul_mul_exp_arg_div_mul_I (w : ℂ) (u : Circle) :
   have h := norm_mul_exp_arg_mul_I (w / u)
   rw [norm_div, Circle.norm_coe, div_one] at h
   rw [mul_left_comm, h, mul_div_cancel₀ _ u.coe_ne_zero]
+
+/-- A point `z` has polar coordinates `r = ‖z - v‖` and `β = arg ((z - v) / u)` about `v`, with
+respect to the direction `u`. -/
+theorem eq_add_norm_mul_exp_arg (v z : ℂ) (u : Circle) :
+    z = v + ‖z - v‖ * (u * Circle.exp ((z - v) / u).arg : Circle) := by
+  rw [Circle.coe_mul, Circle.coe_exp, norm_mul_mul_exp_arg_div_mul_I, add_sub_cancel]
+
+open scoped Real in
+/-- The angle of the point with polar coordinates `r > 0` and `β ∈ (-π, π]` about `v`, with respect
+to the direction `u`, is `β`. -/
+theorem arg_add_mul_exp_sub_div (v : ℂ) (u : Circle) {r β : ℝ} (hr : 0 < r)
+    (hβ : β ∈ Set.Ioc (-π) π) :
+    ((v + r * (u * Circle.exp β : Circle) - v) / u).arg = β := by
+  rw [add_sub_cancel_left, Circle.coe_mul, mul_left_comm, mul_div_cancel_left₀ _ u.coe_ne_zero,
+    arg_ofReal_mul hr, Circle.arg_exp hβ.1 hβ.2]
+
+/-- The point with polar coordinates `r ≥ 0` and `β` about `v`, with respect to the direction `u`,
+has distance `r` from `v`. -/
+theorem norm_add_mul_exp_sub (v : ℂ) (u : Circle) {r : ℝ} (hr : 0 ≤ r) (β : ℝ) :
+    ‖v + r * (u * Circle.exp β : Circle) - v‖ = r := by
+  rw [add_sub_cancel_left, norm_mul, Circle.norm_coe, mul_one, norm_real,
+    Real.norm_of_nonneg hr]
+
+/-- The point with polar coordinates `0 ≤ r < ρ` and `β` about `v`, with respect to the direction
+`u`, lies in the disc of radius `ρ` about `v`. -/
+theorem add_mul_exp_mem_ball (v : ℂ) (u : Circle) {r ρ : ℝ} (hr : r ∈ Set.Ico 0 ρ) (β : ℝ) :
+    v + r * (u * Circle.exp β : Circle) ∈ Metric.ball v ρ := by
+  rw [mem_ball_iff_norm, norm_add_mul_exp_sub v u hr.1]
+  exact hr.2
+
+/-- The point with polar coordinates `r ≠ 0` and `β` about `v`, with respect to the direction `u`,
+is not `v`. -/
+theorem add_mul_exp_ne (v : ℂ) (u : Circle) {r : ℝ} (hr : r ≠ 0) (β : ℝ) :
+    v + r * (u * Circle.exp β : Circle) ≠ v := by
+  rw [Ne, add_eq_left]
+  exact mul_ne_zero (ofReal_ne_zero.2 hr) (Circle.coe_ne_zero _)
 
 /-- **Polar coordinates of two complex numbers centred on the bisector of their directions**: for
 `a ≠ 0` there is a unit direction `m` with `a = ‖a‖ * (m * exp (-(t / 2) * I))` and

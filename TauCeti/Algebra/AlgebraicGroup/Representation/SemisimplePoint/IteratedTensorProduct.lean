@@ -47,8 +47,7 @@ theorem isSemisimplePoint_iteratedTensorProduct_iff [PerfectField K]
   refine iteratedTensorProduct_points_induction (A := CommAlgCat.of k K)
     (P := fun p ↦ IsSemisimplePoint p) isSemisimplePoint_one
     (fun _ _ hc h h' ↦ h.mul_of_commute h' hc) g fun i ↦ ?_
-  rw [iteratedTensorProductPointsMulEquiv_apply,
-    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
+  rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain]
   exact (hg i).mapDomain _
 
 end TauCeti.HopfAlgebra

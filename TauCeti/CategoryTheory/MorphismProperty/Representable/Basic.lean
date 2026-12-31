@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
@@ -44,8 +45,13 @@ point of `B(T)`, as an object of `C`, with its universal property in terms of po
   `Q`.
 * `CategoryTheory.MorphismProperty.relative_monomorphisms_of_mono`: if `F` reflects monomorphisms,
   a relatively representable monomorphism satisfies `(monomorphisms C).relative F`.
+* `CategoryTheory.MorphismProperty.mono_of_relative_of_isSeparating`: conversely, if `F` is full and
+  faithful with separating image and every morphism satisfying `P` is a monomorphism, then so is a
+  morphism representable by morphisms satisfying `P`.
 * `CategoryTheory.MorphismProperty.presheaf.mono_of_le`: a morphism of presheaves representable by
-  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is.
+  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is;
+  `CategoryTheory.MorphismProperty.mono_of_relative_uliftYoneda` is the version for presheaves with
+  values in a larger universe.
 * `CategoryTheory.Functor.relativelyRepresentable.isPullback_diag_snd`: for `a : F.obj U ⟶ X`
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
@@ -160,6 +166,35 @@ source. -/
 theorem presheaf.mono_of_le {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
     {F G : Cᵒᵖ ⥤ Type v₁} {f : F ⟶ G} (hf : P.presheaf f) (hP : P ≤ monomorphisms C) : Mono f :=
   presheaf_monomorphisms_le_monomorphisms _ (relative_monotone hP _ hf)
+
+/-- Let `F` be full and faithful such that morphisms out of an object `X` are determined by their
+composites with all morphisms `F.obj c ⟶ X`. If `f` is relatively representable by morphisms
+satisfying `P`, and every morphism satisfying `P` is a monomorphism, then `f` is a monomorphism. -/
+theorem mono_of_relative_of_isSeparating {C : Type*} [Category* C] {D : Type*} [Category* D]
+    {F : C ⥤ D} [F.Full] [F.Faithful] (hF : (ObjectProperty.ofObj F.obj).IsSeparating)
+    {P : MorphismProperty C} (hP : P ≤ monomorphisms C) {X Y : D} {f : X ⟶ Y}
+    (hf : P.relative F f) : Mono f := by
+  -- Two morphisms `a, b : F.obj c ⟶ X` with `a ≫ f = b ≫ f` give two sections of the projection to
+  -- `c` from the object representing the pullback of `f` along `a ≫ f`.
+  have key {c : C} {a b : F.obj c ⟶ X} (h : a ≫ f = b ≫ f) : a = b := by
+    have : Mono (hf.rep.snd (a ≫ f)) := hP _ (hf.property_snd _)
+    have ha : a ≫ f = F.map (𝟙 c) ≫ a ≫ f := by simp
+    have hb : b ≫ f = F.map (𝟙 c) ≫ a ≫ f := by simp [h]
+    have hab : hf.rep.lift a (𝟙 c) ha = hf.rep.lift b (𝟙 c) hb := by
+      rw [← cancel_mono (hf.rep.snd (a ≫ f)), hf.rep.lift_snd, hf.rep.lift_snd]
+    rw [← hf.rep.lift_fst _ _ ha, hab, hf.rep.lift_fst]
+  refine ⟨fun a b h ↦ hF a b ?_⟩
+  rintro _ ⟨c⟩ x
+  exact key (by rw [Category.assoc, h, Category.assoc])
+
+/-- A morphism of presheaves which is relatively representable by monomorphisms is a monomorphism.
+This is the version of `MorphismProperty.presheaf_monomorphisms_le_monomorphisms` for presheaves
+with values in a larger universe. -/
+theorem mono_of_relative_uliftYoneda {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
+    {F G : Cᵒᵖ ⥤ Type (max v₂ v₁)} {f : G ⟶ F} (hP : P ≤ monomorphisms C)
+    (hf : P.relative uliftYoneda.{v₂} f) : Mono f :=
+  mono_of_relative_of_isSeparating
+    (fun _ _ _ _ h ↦ hom_ext_uliftYoneda fun c x ↦ h _ (ObjectProperty.ofObj_apply _ c) x) hP hf
 
 end MorphismProperty
 

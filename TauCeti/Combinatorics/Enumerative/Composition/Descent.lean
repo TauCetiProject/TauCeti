@@ -9,12 +9,19 @@ public import TauCeti.Combinatorics.Enumerative.Composition
 import TauCeti.Data.Fin.Tuple.Standardize
 
 /-!
-# Descent compositions of words
+# Descent compositions
 
-The descent composition `ofDescentSet n (descentSet w)` of a word `w : Fin n → τ` in a linear
-order is `c` exactly when `w` strictly descends from a position to the next exactly when they lie
-in different blocks of `c` (`Composition.ofDescentSet_descentSet_eq_iff`), that is, exactly when
-the second position is a boundary of `c`
+The composition `Composition.ofDescentSet n D` of `n` with a given set `D` of descent positions is
+recognized by its interior boundaries (`Composition.ofDescentSet_eq_iff`). For `0 < n`, no descents
+give the composition `(n)` (`Composition.ofDescentSet_empty`). For every `n`, all the descents
+`0, …, n - 2` give `(1, …, 1)` (`Composition.ofDescentSet_range`).
+
+## Descent compositions of words
+
+The descent composition `ofDescentSet n (descentSet w)` of a word `w : Fin n → L` is `c` exactly
+when `w` strictly descends from a position to the next exactly when they lie in different blocks of
+`c` (`Composition.ofDescentSet_descentSet_eq_iff`), that is, exactly when the second position is a
+boundary of `c`
 (`Composition.ofDescentSet_descentSet_eq_iff_mem_boundaries`). A composition `β` refines it
 exactly when `w` weakly increases between adjacent positions in the same block of `β`
 (`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), that is, when the descents of `w`,
@@ -36,6 +43,33 @@ namespace Composition
 
 variable {n : ℕ} {τ : Type*} [LinearOrder τ]
 
+/-- **Recognizing a descent composition**: `ofDescentSet n D` is `c` exactly when the interior
+boundaries `k = i + 1` of `c` are those with `i ∈ D`. For a concrete composition this is a finite
+check. -/
+theorem ofDescentSet_eq_iff {D : Finset ℕ} {c : Composition n} :
+    ofDescentSet n D = c ↔
+      ∀ i k : Fin n, (k : ℕ) = i + 1 → ((i : ℕ) ∈ D ↔ k.castSucc ∈ c.boundaries) := by
+  refine ⟨?_, fun h => eq_of_forall_castSucc_mem_boundaries_iff fun i k hik => ?_⟩
+  · rintro rfl i k hik
+    exact (castSucc_mem_boundaries_ofDescentSet hik).symm
+  · rw [castSucc_mem_boundaries_ofDescentSet hik, h i k hik]
+
+/-- The composition of a positive `n` with no descents is `(n)`. -/
+@[simp]
+theorem ofDescentSet_empty (h : 0 < n) : ofDescentSet n ∅ = single n h :=
+  ofDescentSet_eq_iff.mpr fun i k hik => by
+    have := k.isLt
+    simp only [boundaries_single, Finset.notMem_empty, Finset.mem_insert, Finset.mem_singleton,
+      Fin.ext_iff, Fin.val_castSucc, Fin.val_zero, Fin.val_last, false_iff]
+    omega
+
+/-- The composition of `n` with all the descents `0, …, n - 2` is `(1, …, 1)`. -/
+@[simp]
+theorem ofDescentSet_range (n : ℕ) : ofDescentSet n (Finset.range (n - 1)) = ones n :=
+  ofDescentSet_eq_iff.mpr fun i k hik => by
+    simp only [boundaries_ones, Finset.mem_range, Finset.mem_univ, iff_true]
+    omega
+
 /-- **The descent composition of a word, by its boundaries**: `ofDescentSet n (descentSet w)` is `c`
 exactly when, for adjacent positions `i` and `k = i + 1`, `w` strictly descends from `i` to `k`
 exactly when `k` is a boundary of `c`. For a concrete word and composition the right-hand side can
@@ -44,19 +78,15 @@ compares block indices. -/
 theorem ofDescentSet_descentSet_eq_iff_mem_boundaries {L : Type*} [LT L] [DecidableLT L]
     {c : Composition n} {w : Fin n → L} :
     ofDescentSet n (TauCeti.descentSet w) = c ↔
-      ∀ i k : Fin n, (k : ℕ) = i + 1 → (w k < w i ↔ k.castSucc ∈ c.boundaries) := by
-  have key {i k : Fin n} (hik : (k : ℕ) = i + 1) :
-      k.castSucc ∈ (ofDescentSet n (TauCeti.descentSet w)).boundaries ↔ w k < w i := by
-    rw [castSucc_mem_boundaries_ofDescentSet hik, TauCeti.mem_descentSet_iff_lt hik]
-  refine ⟨?_, fun h => eq_of_forall_castSucc_mem_boundaries_iff fun i k hik => ?_⟩
-  · rintro rfl i k hik
-    exact (key hik).symm
-  · rw [key hik, h i k hik]
+      ∀ i k : Fin n, (k : ℕ) = i + 1 → (w k < w i ↔ k.castSucc ∈ c.boundaries) :=
+  ofDescentSet_eq_iff.trans <| forall₃_congr fun _ _ hik => by
+    rw [TauCeti.mem_descentSet_iff_lt hik]
 
-/-- The **descent composition** `ofDescentSet n (descentSet w)` of a word `w : Fin n → τ` is `c`
+/-- The **descent composition** `ofDescentSet n (descentSet w)` of a word `w : Fin n → L` is `c`
 exactly when, for adjacent positions `i` and `k = i + 1`, `w` strictly descends from `i` to `k`
 exactly when `i` and `k` lie in different blocks of `c`. -/
-theorem ofDescentSet_descentSet_eq_iff {c : Composition n} {w : Fin n → τ} :
+theorem ofDescentSet_descentSet_eq_iff {L : Type*} [LT L] [DecidableLT L]
+    {c : Composition n} {w : Fin n → L} :
     ofDescentSet n (TauCeti.descentSet w) = c ↔
       ∀ i k : Fin n, (k : ℕ) = i + 1 → (w k < w i ↔ c.index i < c.index k) :=
   ofDescentSet_descentSet_eq_iff_mem_boundaries.trans <| forall₃_congr fun _ _ hik => by

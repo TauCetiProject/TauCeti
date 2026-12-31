@@ -57,7 +57,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchi
 /-- **The reduced norm over a local field is an open quotient map** `ℍ[K,a,b]ˣ → Kˣ`. -/
 theorem isOpenQuotientMap_units_map_normFormMonoidHom_of_isNonarchimedeanLocalField :
     IsOpenQuotientMap (Units.map (normFormMonoidHom (a : K) 0 (b : K))) := by
-  have := IsModuleTopology.isTopologicalRing K ℍ[K,(a : K),(b : K)]
   have hsurj := MonoidHom.range_eq_top.mp
     (range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField a b)
   have hcont := continuous_units_map_normFormMonoidHom (a : K) 0 (b : K)

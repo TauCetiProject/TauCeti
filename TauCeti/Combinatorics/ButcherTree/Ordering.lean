@@ -153,4 +153,14 @@ theorem OrderedTree.finite_setOf_order_le (n : ℕ) : {σ : OrderedTree | σ.ord
     (ButcherTree.finite_setOf_order_le n).preimage' (f := ButcherTree.mk)
       fun t _ ↦ Set.finite_coe_iff.1 (ButcherTree.finite_mk_eq t)
 
+/-- The ordered trees of order at most `n`. -/
+noncomputable def OrderedTree.treesLE (n : ℕ) : Finset OrderedTree :=
+  (OrderedTree.finite_setOf_order_le n).toFinset
+
+/-- Membership in the bounded set of ordered trees is determined by the order. -/
+@[simp]
+theorem OrderedTree.mem_treesLE {n : ℕ} {τ : OrderedTree} : τ ∈ OrderedTree.treesLE n ↔
+    τ.order ≤ n := by
+  simp [OrderedTree.treesLE]
+
 end TauCeti

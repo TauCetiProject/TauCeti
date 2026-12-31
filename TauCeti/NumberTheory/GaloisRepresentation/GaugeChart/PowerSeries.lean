@@ -69,6 +69,10 @@ from the crossing lemma (BHHMS23, Lemma 3.3.1) to the component count of the def
 
 ## Main results
 
+* `TauCeti.GaugeChart.map_seriesIdeal`, `TauCeti.GaugeChart.map_seriesComponentIdeal21`,
+  `TauCeti.GaugeChart.map_seriesComponentIdeal30`: a local homomorphism `f` of coefficient rings
+  carries the power series chart ideal and its component ideals to those over the target, with the
+  images under `f` of the constants and the residual values.
 * `TauCeti.GaugeChart.exists_seriesIdeal_eq_comap`: over a complete local ring with `p` in the
   maximal ideal, a retraction onto the power series ring in the free parameters identifies the
   chart ideal and the component ideals with the preimages of the ideals of `G₅` and its factors,
@@ -286,6 +290,63 @@ theorem seriesIdeal_le_seriesComponentIdeal30 :
   Ideal.map_mono (ideal_le_componentIdeal30 w a p)
 
 end Ideals
+
+/-! ### Change of coefficients -/
+
+section Map
+
+variable {O' : Type*} [CommRing O'] (f : O →+* O')
+
+/-- Mapping the coefficients of the power series chart along `f` is the power series chart of the
+mapped polynomial, with the mapped residual values. -/
+@[simp] theorem map_toMvPowerSeries (u₀ d₀ : O) (g : MvPolynomial Param O) :
+    MvPowerSeries.map f (toMvPowerSeries u₀ d₀ g) =
+      toMvPowerSeries (f u₀) (f d₀) (MvPolynomial.map f g) := by
+  induction g using MvPolynomial.induction_on with
+  | C c => simp [algebraMap_apply]
+  | add g h hg hh => simp only [map_add, hg, hh]
+  | mul_X g i hg => cases i <;> simp [hg]
+
+/-- The images of an ideal under the two coefficient changes `MvPolynomial.map f` and
+`MvPowerSeries.map f` generate the same ideal. -/
+private theorem map_seriesIdeal_aux (u₀ d₀ : O) (I : Ideal (MvPolynomial Param O)) :
+    Ideal.map (MvPowerSeries.map f)
+        (I.map (toMvPowerSeries u₀ d₀ : MvPolynomial Param O →+* MvPowerSeries Param O)) =
+      (Ideal.map (MvPolynomial.map f) I).map
+        (toMvPowerSeries (f u₀) (f d₀) : MvPolynomial Param O' →+* MvPowerSeries Param O') := by
+  rw [Ideal.map_map, Ideal.map_map]
+  congr 1
+  exact RingHom.ext fun g ↦ map_toMvPowerSeries f u₀ d₀ g
+
+variable [IsLocalHom f] (w : Shape) (a p u₀ d₀ : O)
+
+/-- Along a local homomorphism `f`, the power series chart ideal extends to the power series chart
+ideal with constant `f a`, `p` replaced by `f p`, and the residual values `f u₀` and `f d₀`. -/
+@[simp]
+theorem map_seriesIdeal :
+    Ideal.map (MvPowerSeries.map f) (seriesIdeal w a p u₀ d₀) =
+      seriesIdeal w (f a) (f p) (f u₀) (f d₀) := by
+  rw [seriesIdeal_def, map_seriesIdeal_aux, map_ideal, seriesIdeal_def]
+
+/-- Along a local homomorphism `f`, the `(2,1)` component ideal of the power series chart extends
+to the one with constants `f a`, `f p` and residual values `f u₀`, `f d₀`. -/
+@[simp]
+theorem map_seriesComponentIdeal21 :
+    Ideal.map (MvPowerSeries.map f) (seriesComponentIdeal21 w a p u₀ d₀) =
+      seriesComponentIdeal21 w (f a) (f p) (f u₀) (f d₀) := by
+  rw [seriesComponentIdeal21_def, map_seriesIdeal_aux, map_componentIdeal21,
+    seriesComponentIdeal21_def]
+
+/-- Along a local homomorphism `f`, the `(3,0)` component ideal of the power series chart extends
+to the one with constants `f a`, `f p` and residual values `f u₀`, `f d₀`. -/
+@[simp]
+theorem map_seriesComponentIdeal30 :
+    Ideal.map (MvPowerSeries.map f) (seriesComponentIdeal30 w a p u₀ d₀) =
+      seriesComponentIdeal30 w (f a) (f p) (f u₀) (f d₀) := by
+  rw [seriesComponentIdeal30_def, map_seriesIdeal_aux, map_componentIdeal30,
+    seriesComponentIdeal30_def]
+
+end Map
 
 /-! ### Elimination of the solved coordinates -/
 
