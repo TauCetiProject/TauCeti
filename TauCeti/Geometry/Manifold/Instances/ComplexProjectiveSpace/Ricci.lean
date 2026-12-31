@@ -32,12 +32,12 @@ the same Ricci form.
   `2π ω_FS = i∂∂bar log (1 + ∑ |z_l|²)`.
 * `TauCeti.ComplexProjectiveSpace.det_metricMatrix_affineParam`: the determinant of a multiple of
   the Fubini–Study metric in an affine chart.
-* `TauCeti.ComplexProjectiveSpace.ricciForm_of_fundamentalForm_eq_smul`: a metric with fundamental
+* `TauCeti.ComplexProjectiveSpace.ricciForm_eq_smul_fubiniStudyForm`: a metric with fundamental
   form `c ω_FS`, `c > 0`, has the Ricci form `2π (n + 1) ω_FS`.
 * `TauCeti.ComplexProjectiveSpace.ricciForm_eq_smul_fundamentalForm`: a metric with fundamental form
   `ω = 2π ω_FS` on `CPⁿ` has `Ric(ω) = (n + 1) ω`.
-* `TauCeti.ComplexProjectiveSpace.ricciForm_projectiveLine`: on `CP¹`, `Ric(c ω) = 2 ω` for
-  every `c > 0`.
+* `TauCeti.ComplexProjectiveSpace.ricciForm_eq_two_smul_of_projectiveLine`: on `CP¹`,
+  `Ric(c ω) = 2 ω` for every `c > 0`.
 
 ## References
 
@@ -158,7 +158,7 @@ theorem det_metricMatrix_affineParam (h : g.fundamentalForm hg = c • fubiniStu
 /-- **The Ricci form of the Fubini–Study metric.** If the fundamental form of a metric `g` on `CPⁿ`
 is a positive multiple `c ω_FS` of the Fubini–Study form, normalized to have area `1` on a
 projective line, then the Ricci form of `g` is `2π (n + 1) ω_FS`, whatever `c` is. -/
-theorem ricciForm_of_fundamentalForm_eq_smul (hc : 0 < c)
+theorem ricciForm_eq_smul_fubiniStudyForm (hc : 0 < c)
     (h : g.fundamentalForm hg = c • fubiniStudyForm n) :
     g.ricciForm hg = (2 * Real.pi * (n + 1)) • fubiniStudyForm n := by
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
@@ -200,21 +200,21 @@ form `ω = 2π ω_FS`, which is `i∂∂bar log (1 + |z|²)` in an affine chart.
 theorem ricciForm_eq_smul_fundamentalForm
     (h : g.fundamentalForm hg = (2 * Real.pi) • fubiniStudyForm n) :
     g.ricciForm hg = (n + 1 : ℝ) • g.fundamentalForm hg := by
-  rw [ricciForm_of_fundamentalForm_eq_smul hg Real.two_pi_pos h, h, smul_smul]
+  rw [ricciForm_eq_smul_fubiniStudyForm hg Real.two_pi_pos h, h, smul_smul]
   congr 1
   ring
 
 /-- **The Ricci form of the round metrics on the projective line.** Let `ω = 2π ω_FS`, which is
 `i∂∂bar log (1 + |z|²)` in an affine chart of `CP¹`. For every `c > 0`, the metric with fundamental
 form `c ω` has `Ric(c ω) = 2 ω`. -/
-theorem ricciForm_projectiveLine
+theorem ricciForm_eq_two_smul_of_projectiveLine
     {g : Bundle.ContMDiffRiemannianMetric 𝓘(ℝ, Fin 1 → ℂ) ∞ (Fin 1 → ℂ)
       (fun x : ComplexProjectiveSpace 1 ↦ TangentSpace 𝓘(ℝ, Fin 1 → ℂ) x)}
     (hg : ∀ x (v w : Fin 1 → ℂ), g.inner x (I • v) (I • w) = g.inner x v w) (hc : 0 < c)
     (h : g.fundamentalForm hg = c • (2 * Real.pi) • fubiniStudyForm 1) :
     g.ricciForm hg = (2 : ℝ) • (2 * Real.pi) • fubiniStudyForm 1 := by
   rw [smul_smul] at h
-  rw [ricciForm_of_fundamentalForm_eq_smul hg (mul_pos hc Real.two_pi_pos) h, smul_smul]
+  rw [ricciForm_eq_smul_fubiniStudyForm hg (mul_pos hc Real.two_pi_pos) h, smul_smul]
   congr 1
   push_cast
   ring

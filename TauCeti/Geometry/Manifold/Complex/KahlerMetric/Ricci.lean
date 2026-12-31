@@ -81,6 +81,16 @@ variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ Tangen
 
 /-! ### Independence of the coordinates -/
 
+omit [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] in
+/-- The inverse of a chart of the holomorphic atlas is immersive, in fact has bijective real
+derivative, on the chart target: `TauCeti.isInvertible_mfderiv_chart_symm` for the underlying real
+atlas. -/
+private theorem bijective_mfderiv_symm_of_mem_maximalAtlas {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {z : E} (hz : z ∈ e.target) :
+    Bijective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm z) :=
+  (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
+    (IsManifold.maximalAtlas_subset_restrictScalars ℝ he)) hz).bijective
+
 omit [IsManifold 𝓘(ℂ, E) ∞ M] in
 /-- If `ψ = ψ₀ ∘ τ` near `w` is immersive at `w`, then so are `τ` at `w` and `ψ₀` at `τ w`, because
 `τ` is a map between spaces of the same finite dimension. -/
@@ -189,8 +199,7 @@ private theorem inChartAt_ricciRoughForm (x₀ : M) {z : E} (hz : z ∈ (chartAt
   set c := chartAt E x₀
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M := IsManifold.chart_mem_maximalAtlas _
   have hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) c.symm z) :=
-    (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
-      (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc)) hz).bijective.injective
+    (bijective_mfderiv_symm_of_mem_maximalAtlas hc hz).injective
   refine _root_.ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [← FinVec.etaExpand_eq v]
   refine (RoughForm.inChartAt_apply _ x₀ z _).trans ?_
@@ -207,8 +216,7 @@ private theorem contDiffOn_logDet_chartAt (x₀ : M) :
   intro z hz
   have hc : chartAt E x₀ ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M :=
     IsManifold.chart_mem_maximalAtlas _
-  have hbij := (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
-    (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc)) hz).bijective
+  have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas hc hz
   exact (contDiffAt_logDet hg (finBasis ℂ E).linearIndependent
     (contMDiffAt_symm_of_mem_maximalAtlas hc hz) hbij.injective).contDiffWithinAt
 
@@ -262,8 +270,7 @@ theorem val_ricciForm_apply_of_mem_maximalAtlas (b : Basis ι ℂ E) {e : OpenPa
     (g.ricciForm hg).val x = -ddbarForm E (g.logDet b e.symm ∘ e) x := by
   obtain ⟨w, hw, rfl⟩ : ∃ w ∈ e.target, e.symm w = x := ⟨e x, e.map_source hx, e.left_inv hx⟩
   have hψ : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e.symm w := contMDiffAt_symm_of_mem_maximalAtlas he hw
-  have hbij := (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
-    (IsManifold.maximalAtlas_subset_restrictScalars ℝ he)) hw).bijective
+  have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas he hw
   have hL : ContDiffAt ℝ ∞ (g.logDet b e.symm) w :=
     contDiffAt_logDet hg b.linearIndependent hψ hbij.injective
   have hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (g.logDet b e.symm ∘ e) (e.symm w) := by
@@ -344,8 +351,7 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
     (contMDiffAt_symm_of_mem_maximalAtlas
       (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hy).mdifferentiableAt (by simp)
   have hfℝ : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ, E) f := hf.mdifferentiable (by simp)
-  have hbij := (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
-    (IsManifold.maximalAtlas_subset_restrictScalars ℝ he)) hw).bijective
+  have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas he hw
   have hcomp : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ (f ∘ e.symm) w :=
     (hfd.contMDiff (e.symm w)).comp w hψ
   have hd (a : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (f ∘ e.symm) w a =
@@ -389,8 +395,7 @@ theorem ricciForm_eq_sub_ddbarSmoothForm {F : M → ℝ} (hF : ContMDiff 𝓘(�
   let b := finBasis ℂ E
   have hL : g'.logDet b c.symm =ᶠ[𝓝 (c x)] g.logDet b c.symm + F ∘ c.symm := by
     filter_upwards [c.open_target.mem_nhds hx] with z hz
-    have hbij := (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
-      (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc)) hz).bijective
+    have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas hc hz
     exact logDet_eq_add_of_wedgePow_eq_smul hg hg' b
       ((contMDiffAt_symm_of_mem_maximalAtlas hc hz).mdifferentiableAt (by simp)) hbij.injective
       (h (c.symm z))
