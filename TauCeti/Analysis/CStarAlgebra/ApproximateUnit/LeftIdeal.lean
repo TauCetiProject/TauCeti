@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Algebra.Star.Submodule
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
@@ -45,6 +48,8 @@ finite initial segments of a dense sequence give such approximate identities ind
   approximate identity in itself, which is a two-sided one on the elements `x ∈ L` with
   `star x ∈ L`.
 * `Submodule.exists_leftApproximateUnit`: the same for right ideals, on the other side.
+* `Submodule.exists_isIncreasingApproximateUnit_of_dense`: a dense left ideal contains an
+  increasing approximate unit of the whole algebra.
 * `Submodule.exists_seq_rightApproximateUnit`, `Submodule.exists_seq_leftApproximateUnit`: the
   same two statements for norm-separable ideals, with approximate identities indexed by `ℕ`.
 
@@ -267,6 +272,25 @@ theorem exists_leftApproximateUnit (R : Submodule ℂ A) (hR : ∀ a : A, ∀ x 
   · simpa using (TauCeti.tendsto_mul_star_iff_tendsto_mul (z := star x) hsa).2
       (hright _ ((hmem _).mpr (by simpa)))
   · exact hright x ((hmem x).mpr hx')
+
+/-- A dense complex left ideal `L` of a C⋆-algebra, not necessarily closed, contains an increasing
+approximate unit of the whole algebra: the right approximate identity of
+`Submodule.exists_rightApproximateUnit` consists of contractions, so convergence on the dense set
+`L` extends to every element, and it is two-sided because its elements are self-adjoint. -/
+theorem exists_isIncreasingApproximateUnit_of_dense (L : Submodule ℂ A)
+    (hL : ∀ a : A, ∀ x ∈ L, a * x ∈ L) (hd : Dense (L : Set A)) :
+    ∃ l : Filter A, l.IsIncreasingApproximateUnit ∧ ∀ᶠ e in l, e ∈ L := by
+  obtain ⟨l, hl, hmem, hpos, hnorm, hright, -⟩ := L.exists_rightApproximateUnit hL
+  -- Right multiplications by contractions are uniformly bounded, so `x * e → x` extends from `L`.
+  have hmul (x : A) : Tendsto (x * ·) l (𝓝 x) := by
+    simpa using ContinuousLinearMap.tendsto_apply_of_dense hd
+      (f := fun e ↦ (ContinuousLinearMap.mul ℂ A).flip e) (g := ContinuousLinearMap.id ℂ A)
+      (hnorm.mono fun e he ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ by
+        simpa using (norm_mul_le y e).trans (mul_le_of_le_one_right (norm_nonneg y) he))
+      (fun y hy ↦ by simpa using hright y hy) x
+  exact ⟨l, .of_tendsto_mul_right hpos hnorm
+    ((CStarAlgebra.tendsto_mul_left_iff_tendsto_mul_right
+      (hpos.mono fun _ ↦ IsSelfAdjoint.of_nonneg)).1 hmul), hmem⟩
 
 /-- A norm-separable complex left ideal `L` of a C⋆-algebra, not necessarily closed, has a
 sequential right approximate identity of positive contractions lying in `L`: `x * e n → x` for
