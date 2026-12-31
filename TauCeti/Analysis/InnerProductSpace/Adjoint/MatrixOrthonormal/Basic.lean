@@ -9,7 +9,6 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Geometry.Lie.Exponential.Units.Basic
-public import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Continuous endomorphisms as matrices in an orthonormal basis

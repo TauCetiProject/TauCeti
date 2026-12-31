@@ -267,7 +267,7 @@ theorem mem_minimalVectors_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A
     Subgroup.mem_minimalVectors_of_forall_norm_le fun g hg ↦ ?_⟩
   obtain ⟨A, hA, hgA⟩ := mem_expSubgroup.1 hg
   rw [← hgA]
-  exact (hs A hA).isSymmetric.norm_le_norm_exp_apply_of_inner_eq_zero (h A hA)
+  exact (hs A hA).isSymmetric.norm_le_norm_exp_apply_of_inner_nonneg (h A hA).ge
 
 /-- `MulAction.closure_orbit_subset_closure_orbit` for the orbits of `exp 𝔱`, written as images. -/
 private theorem closure_expOrbit_subset (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute)

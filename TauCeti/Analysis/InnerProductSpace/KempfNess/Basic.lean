@@ -287,7 +287,7 @@ theorem norm_le_norm_apply_of_mem_minimalVectors [FiniteDimensional ℝ V]
     ‖v‖ ≤ ‖(g : V →L[ℝ] V) v‖ := by
   obtain ⟨k, -, hk, A, hA, hgk⟩ := hG g hg
   rw [hgk, mul_apply_eq_comp, hk]
-  exact hA.1.isSymmetric.norm_le_norm_exp_apply_of_inner_eq_zero (hv A hA)
+  exact hA.1.isSymmetric.norm_le_norm_exp_apply_of_inner_nonneg (hv A hA).ge
 
 /-- **Minimal vectors minimize the norm on their orbit** (Böhm–Lafuente, Lemma 5.1). For a
 subgroup of `GL(V)` with a polar decomposition `G = K exp 𝔭`, on a finite-dimensional real inner

@@ -15,6 +15,7 @@ import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Real reductive linear groups

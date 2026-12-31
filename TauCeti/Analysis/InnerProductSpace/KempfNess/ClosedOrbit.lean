@@ -237,15 +237,15 @@ private theorem apply_eq_zero_of_tendsto_inv_norm_smul (hG : IsClosed (G : Set (
     (.of_forall fun n ↦ smul_mem_symmetricPart _ (hA n))
   -- By monotonicity along exponential lines, `exp (t B) v` is bounded for `0 ≤ t`.
   refine (mem_symmetricPart.1 hB).1.isSymmetric.apply_eq_zero_of_forall_norm_exp_smul_apply_le
-    (mem_minimalVectors.1 hv B hB) (C := R) fun t ht ↦ ?_
+    (mem_minimalVectors.1 hv B hB).ge (C := R) fun t ht ↦ ?_
   have hc : Continuous fun C : V →L[ℝ] V ↦ ‖exp (t • C) v‖ :=
     ((ContinuousLinearMap.apply ℝ V v).continuous.comp
       (exp_continuous.comp (continuous_const_smul t))).norm
   refine le_of_tendsto ((hc.tendsto B).comp hAB) ?_
   filter_upwards [hAn.eventually_ge_atTop t, hAn.eventually_gt_atTop 0] with n htn h0
   have hn := smul_mem_symmetricPart ‖A n‖⁻¹ (hA n)
-  refine ((mem_symmetricPart.1 hn).1.isSymmetric.norm_exp_smul_apply_le_of_inner_eq_zero
-    (mem_minimalVectors.1 hv _ hn) ht htn).trans ?_
+  refine ((mem_symmetricPart.1 hn).1.isSymmetric.norm_exp_smul_apply_le_of_inner_nonneg
+    (mem_minimalVectors.1 hv _ hn).ge ht htn).trans ?_
   rw [smul_inv_smul₀ h0.ne']
   exact hR n
 
@@ -350,7 +350,7 @@ theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecompo
       TauCeti.expUnit_coe,
       ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 (mem_inf.1 hk).2] at h
     have hA0 := (mem_symmetricPart.1 hA).1.isSymmetric.apply_eq_zero_of_norm_exp_apply_le
-      (mem_minimalVectors.1 hwmin A hA) h
+      (mem_minimalVectors.1 hwmin A hA).ge h
     rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe,
       ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
     exact ⟨⟨k, hk⟩, by simp only [smul_eq_apply]⟩

@@ -20,7 +20,7 @@ orthonormal eigenbasis of `A`, with eigenvalues `λᵢ` and coordinates `cᵢ` o
 `‖exp A v‖² = ∑ᵢ e^{2λᵢ} cᵢ²`, `⟪A v, v⟫ = ∑ᵢ λᵢ cᵢ²` and `‖v‖² = ∑ᵢ cᵢ²`. The scalar
 inequality `1 + 2λ ≤ e^{2λ}` therefore gives `‖v‖² + 2 ⟪A v, v⟫ ≤ ‖exp A v‖²`: the convex
 function `t ↦ ‖exp (t A) v‖²` lies above its tangent line at `t = 0`. In particular, if
-`⟪A v, v⟫ = 0` then `exp A` does not decrease the norm of `v`.
+`0 ≤ ⟪A v, v⟫` then `exp A` does not decrease the norm of `v`.
 
 This is the estimate behind the characterization of minimal vectors of a real reductive linear
 group as the vectors of least norm in their orbit (Böhm–Lafuente, Lemma 5.1).
@@ -34,11 +34,11 @@ the split torus `exp 𝔱`.
 
 * `LinearMap.IsSymmetric.norm_sq_add_two_mul_inner_le_norm_exp_apply_sq`:
   `‖v‖² + 2 ⟪A v, v⟫ ≤ ‖exp A v‖²` for a symmetric `A`.
-* `LinearMap.IsSymmetric.norm_le_norm_exp_apply_of_inner_eq_zero`: `‖v‖ ≤ ‖exp A v‖` when
-  `⟪A v, v⟫ = 0`; `LinearMap.IsSymmetric.norm_exp_smul_apply_le_of_inner_eq_zero`: then
+* `LinearMap.IsSymmetric.norm_le_norm_exp_apply_of_inner_nonneg`: `‖v‖ ≤ ‖exp A v‖` when
+  `0 ≤ ⟪A v, v⟫`; `LinearMap.IsSymmetric.norm_exp_smul_apply_le_of_inner_nonneg`: then
   `‖exp (t A) v‖` is nondecreasing for `0 ≤ t`.
 * `LinearMap.IsSymmetric.apply_eq_zero_of_norm_exp_apply_le`,
-  `LinearMap.IsSymmetric.apply_eq_zero_of_forall_norm_exp_smul_apply_le`: if `⟪A v, v⟫ = 0` and
+  `LinearMap.IsSymmetric.apply_eq_zero_of_forall_norm_exp_smul_apply_le`: if `0 ≤ ⟪A v, v⟫` and
   either `‖exp A v‖ ≤ ‖v‖` or `‖exp (t A) v‖` is bounded for `0 ≤ t`, then `A v = 0`.
 * `Submodule.exists_orthonormalBasis_repr_exp_apply_eq_of_pairwise_commute`: `exp 𝔱` acts
   diagonally, by exponentials of linear weights, in a common orthonormal eigenbasis of a commuting
@@ -99,18 +99,17 @@ theorem norm_sq_add_two_mul_inner_le_norm_exp_apply_sq (hA : (A : E →ₗ[ℝ] 
   exact le_add_of_nonneg_right <| Finset.sum_nonneg fun i _ ↦
     mul_nonneg (by linarith [Real.add_one_le_exp (2 * μ i)]) (sq_nonneg _)
 
-/-- If `⟪A v, v⟫ = 0` for a symmetric operator `A` on a finite-dimensional real inner product
+/-- If `0 ≤ ⟪A v, v⟫` for a symmetric operator `A` on a finite-dimensional real inner product
 space, then `exp A` does not decrease the norm of `v`. -/
-theorem norm_le_norm_exp_apply_of_inner_eq_zero (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
-    (hv : ⟪A v, v⟫_ℝ = 0) : ‖v‖ ≤ ‖exp A v‖ := by
+theorem norm_le_norm_exp_apply_of_inner_nonneg (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
+    (hv : 0 ≤ ⟪A v, v⟫_ℝ) : ‖v‖ ≤ ‖exp A v‖ := by
   have h := hA.norm_sq_add_two_mul_inner_le_norm_exp_apply_sq v
-  rw [hv, mul_zero, add_zero] at h
-  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp (by linarith)
 
-/-- If `⟪A v, v⟫ = 0` for a symmetric operator `A` on a finite-dimensional real inner product
+/-- If `0 ≤ ⟪A v, v⟫` for a symmetric operator `A` on a finite-dimensional real inner product
 space, then `exp A` increases the norm of `v` unless `A v = 0`. -/
 theorem apply_eq_zero_of_norm_exp_apply_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
-    (hv : ⟪A v, v⟫_ℝ = 0) (h : ‖exp A v‖ ≤ ‖v‖) : A v = 0 := by
+    (hv : 0 ≤ ⟪A v, v⟫_ℝ) (h : ‖exp A v‖ ≤ ‖v‖) : A v = 0 := by
   obtain ⟨b, μ, hμ, he⟩ := hA.exists_norm_exp_apply_sq_eq v
   have hnonneg (i) (_ : i ∈ Finset.univ) :
       0 ≤ (Real.exp (2 * μ i) - 1 - 2 * μ i) * ⟪b i, v⟫_ℝ ^ 2 :=
@@ -124,20 +123,22 @@ theorem apply_eq_zero_of_norm_exp_apply_le (hA : (A : E →ₗ[ℝ] E).IsSymmetr
   by_contra hne
   linarith [Real.add_one_lt_exp (mul_ne_zero two_ne_zero hne)]
 
-/-- **Monotonicity along the exponential line.** If `⟪A v, v⟫ = 0` for a symmetric operator `A` on a
+/-- **Monotonicity along the exponential line.** If `0 ≤ ⟪A v, v⟫` for a symmetric operator `A` on a
 finite-dimensional real inner product space, then `‖exp (t A) v‖` is nondecreasing for `0 ≤ t`. -/
-theorem norm_exp_smul_apply_le_of_inner_eq_zero (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
-    (hv : ⟪A v, v⟫_ℝ = 0) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+theorem norm_exp_smul_apply_le_of_inner_nonneg (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
+    (hv : 0 ≤ ⟪A v, v⟫_ℝ) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     ‖exp (s • A) v‖ ≤ ‖exp (t • A) v‖ := by
   have hsmul (c : ℝ) : ((c • A : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric :=
     ((IsSelfAdjoint.all c).smul hA.isSelfAdjoint).isSymmetric
   have hin (c : ℝ) (w : E) : ⟪(c • A) w, w⟫_ℝ = c * ⟪A w, w⟫_ℝ := by
     rw [smul_apply, real_inner_smul_left]
   rcases hs.eq_or_lt with rfl | hs
-  · simpa using (hsmul t).norm_le_norm_exp_apply_of_inner_eq_zero (by rw [hin, hv, mul_zero])
+  · simpa using (hsmul t).norm_le_norm_exp_apply_of_inner_nonneg
+      (by rw [hin]; exact mul_nonneg hst hv)
   -- `⟪A w, w⟫` is nonnegative at `w = exp (s A) v`: otherwise the norm would decrease before `s`.
   set w := exp (s • A) v
-  have h1 := (hsmul s).norm_le_norm_exp_apply_of_inner_eq_zero (v := v) (by rw [hin, hv, mul_zero])
+  have h1 := (hsmul s).norm_le_norm_exp_apply_of_inner_nonneg (v := v)
+    (by rw [hin]; exact mul_nonneg hs.le hv)
   have h2 := (hsmul (-s)).norm_sq_add_two_mul_inner_le_norm_exp_apply_sq w
   rw [hin, neg_smul, ContinuousLinearMap.exp_neg_apply_exp_apply] at h2
   have h3 : 0 ≤ ⟪A w, w⟫_ℝ := by
@@ -148,10 +149,10 @@ theorem norm_exp_smul_apply_le_of_inner_eq_zero (hA : (A : E →ₗ[ℝ] E).IsSy
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (le_trans ?_ h4)
   exact le_add_of_nonneg_right (by positivity [mul_nonneg (sub_nonneg.2 hst) h3])
 
-/-- If `⟪A v, v⟫ = 0` for a symmetric operator `A` on a finite-dimensional real inner product space
+/-- If `0 ≤ ⟪A v, v⟫` for a symmetric operator `A` on a finite-dimensional real inner product space
 and `‖exp (t A) v‖` is bounded for `0 ≤ t`, then `A v = 0`. -/
 theorem apply_eq_zero_of_forall_norm_exp_smul_apply_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
-    (hv : ⟪A v, v⟫_ℝ = 0) {C : ℝ} (hC : ∀ t : ℝ, 0 ≤ t → ‖exp (t • A) v‖ ≤ C) : A v = 0 := by
+    (hv : 0 ≤ ⟪A v, v⟫_ℝ) {C : ℝ} (hC : ∀ t : ℝ, 0 ≤ t → ‖exp (t • A) v‖ ≤ C) : A v = 0 := by
   have hsmul (c : ℝ) : ((c • A : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric :=
     ((IsSelfAdjoint.all c).smul hA.isSelfAdjoint).isSymmetric
   have hin (c : ℝ) (w : E) : ⟪(c • A) w, w⟫_ℝ = c * ⟪A w, w⟫_ℝ := by
