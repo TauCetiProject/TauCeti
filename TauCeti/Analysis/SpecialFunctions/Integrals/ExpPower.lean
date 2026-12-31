@@ -28,8 +28,8 @@ moments are recovered from stretched-exponential characteristic functions.
   `TauCeti.integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow`: the corresponding scaled integral
   and its integrability, for a nonnegative scale.
 * `TauCeti.gamma_one_sub_div_div_pos`: the Gamma constant is positive.
-* `TauCeti.lintegral_Ioi_rpow_neg_div_Gamma_mul_one_sub_exp`: for `1 < α < 2`, the integral of
-  `1 - exp (-c x)` against `x ^ (-α) / Gamma (-α)` is `α c ^ (α - 1)`.
+* `TauCeti.lintegral_Ioi_rpow_neg_div_Gamma_mul_one_sub_exp`: for `1 < α < 2` and `0 ≤ c`, the
+  integral of `1 - exp (-c x)` against `x ^ (-α) / Gamma (-α)` is `α c ^ (α - 1)`.
 -/
 
 public section

@@ -33,10 +33,10 @@ that `M`, a measure on pairs of measures on `ℝ`, is carried by pairs of finite
 the Laplace functional
 `∫ exp (-⟨μ, f⟩ - ⟨ν, g⟩) M(dμ dν) = exp (-∫_0^a ancestralExponent α (f r) (g r) dr)`
 for bounded measurable `f, g ≥ 0`. In Duquesne and Le Gall's theory of the height process of a
-stable process without negative jumps, the first marginal of `M_a` gives the occupation law of the
-exploration process under the excursion measure (their Proposition 1.2.5), and the pair formed by
-the exploration process and its dual has occupation law `∫_0^∞ M_a da` under the excursion measure
-(their Proposition 3.1.3).
+stable process without negative jumps, the pair formed by the exploration process and its dual has
+occupation law `∫_0^∞ M_a da` under the excursion measure (their Proposition 3.1.3). The first
+marginal of `∫_0^∞ M_a da` is the occupation law of the exploration process (their
+Proposition 1.2.5).
 
 The main results are:
 
@@ -49,14 +49,16 @@ The main results are:
   with `ψ(λ) = λ ^ α`: each point gives an atom of mass `w ℓ` at height `s` to the first measure,
   and the complementary mass `(1 - w) ℓ` to the second. The jump `ℓ` is split uniformly, which is
   Duquesne and Le Gall's intensity `ds π(dℓ) 1_{[0,ℓ]}(x) dx` in the coordinates `x = w ℓ`;
-* `TauCeti.ancestralPairIntensity`, `TauCeti.ancestralPairMap`: the intensity and the map from
-  configurations to pairs of measures in this construction. The pair carried by any Poisson random
-  measure with this intensity has law `ancestralPairLaw α a`
+* `TauCeti.ancestralPairIntensity`, `MeasureTheory.Measure.ancestralPairMap`: the intensity and the
+  map from configurations to pairs of measures in this construction. The pair carried by any
+  Poisson random measure with this intensity has law `ancestralPairLaw α a`
   (`TauCeti.Probability.IsPoissonRandomMeasure.map_ancestralPairMap`), and
   `TauCeti.lintegral_expNeg_ancestralPairMap` is its Laplace functional;
 * `TauCeti.IsAncestralPairLaw.unique`, `TauCeti.isAncestralPairLaw_iff`: **uniqueness**. The
   Laplace functional determines the law, so `M` is an ancestral pair law exactly when
-  `M = ancestralPairLaw α a`.
+  `M = ancestralPairLaw α a`;
+* `TauCeti.IsAncestralPairLaw.map_swap`: an ancestral pair law is invariant under exchanging the two
+  measures.
 
 ## References
 
@@ -102,6 +104,7 @@ theorem ancestralExponent_comm (α u v : ℝ) : ancestralExponent α u v = ances
 
 /-- The first marginal of the ancestral exponent is the Laplace exponent `u ^ (α - 1)` of the
 ladder height subordinator. -/
+@[simp]
 theorem ancestralExponent_zero_right (hα : α ≠ 0) (u : ℝ) :
     ancestralExponent α u 0 = u ^ (α - 1) := by
   rcases eq_or_ne u 0 with rfl | hu
@@ -112,6 +115,7 @@ theorem ancestralExponent_zero_right (hα : α ≠ 0) (u : ℝ) :
 
 /-- The second marginal of the ancestral exponent is the Laplace exponent `v ^ (α - 1)` of the
 ladder height subordinator. -/
+@[simp]
 theorem ancestralExponent_zero_left (hα : α ≠ 0) (v : ℝ) :
     ancestralExponent α 0 v = v ^ (α - 1) := by
   rw [ancestralExponent_comm, ancestralExponent_zero_right hα v]
@@ -204,29 +208,24 @@ theorem IsAncestralPairLaw.lintegral_exp {M : Measure (Measure ℝ × Measure �
       ENNReal.ofReal (exp (-∫ r in (0 : ℝ)..a, ancestralExponent α (f r) (g r))) :=
   hM.2 f g hf hg hf0 hg0 hfb hgb
 
-private theorem bddAbove_range_const (c : ℝ) : BddAbove (range fun _ : ℝ ↦ c) :=
-  ⟨c, by rintro _ ⟨_, rfl⟩; exact le_rfl⟩
-
-/-- For a pair of finite measures, the Laplace integrand in `ℝ≥0∞`, with `exp (-∞) = 0`, is the
+/-- On pairs of finite measures, the Laplace functional in `ℝ≥0∞`, with `exp (-∞) = 0`, is the
 real one. -/
-private theorem coe_expNeg_lintegral_add {p : Measure ℝ × Measure ℝ}
-    (hp : p.1 univ < ∞ ∧ p.2 univ < ∞) {f g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g)
-    (hf0 : ∀ r, 0 ≤ f r) (hg0 : ∀ r, 0 ≤ g r) (hfb : BddAbove (range f))
+private theorem lintegral_expNeg_eq_lintegral_exp {M : Measure (Measure ℝ × Measure ℝ)}
+    (hM : ∀ᵐ p ∂M, p.1 univ < ∞ ∧ p.2 univ < ∞) {f g : ℝ → ℝ} (hf : Measurable f)
+    (hg : Measurable g) (hf0 : ∀ r, 0 ≤ f r) (hg0 : ∀ r, 0 ≤ g r) (hfb : BddAbove (range f))
     (hgb : BddAbove (range g)) :
-    (ENNReal.expNeg (∫⁻ r, ENNReal.ofReal (f r) ∂p.1 + ∫⁻ r, ENNReal.ofReal (g r) ∂p.2) : ℝ≥0∞) =
-      ENNReal.ofReal (exp (-(∫ r, f r ∂p.1 + ∫ r, g r ∂p.2))) := by
-  have hfin {μ : Measure ℝ} (hμ : μ univ < ∞) {h : ℝ → ℝ} (hb : BddAbove (range h)) :
-      ∫⁻ r, ENNReal.ofReal (h r) ∂μ ≠ ∞ := by
-    obtain ⟨C, hC⟩ := hb
-    refine ne_top_of_le_ne_top (b := ∫⁻ _, ENNReal.ofReal C ∂μ) ?_
-      (lintegral_mono fun r ↦ ENNReal.ofReal_le_ofReal (hC (mem_range_self r)))
-    rw [lintegral_const]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hμ.ne
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) hf.aestronglyMeasurable,
-    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hg0) hg.aestronglyMeasurable,
-    ← ENNReal.coe_expNeg_ofReal (by positivity), ENNReal.ofReal_add ENNReal.toReal_nonneg
-      ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hfin hp.1 hfb),
-    ENNReal.ofReal_toReal (hfin hp.2 hgb)]
+    ∫⁻ p, (ENNReal.expNeg (∫⁻ r, ENNReal.ofReal (f r) ∂p.1 +
+        ∫⁻ r, ENNReal.ofReal (g r) ∂p.2) : ℝ≥0∞) ∂M =
+      ∫⁻ p, ENNReal.ofReal (exp (-(∫ r, f r ∂p.1 + ∫ r, g r ∂p.2))) ∂M := by
+  obtain ⟨Cf, hCf⟩ := hfb
+  obtain ⟨Cg, hCg⟩ := hgb
+  refine lintegral_congr_ae (hM.mono fun p hp ↦ ?_)
+  have : IsFiniteMeasure p.1 := ⟨hp.1⟩
+  have : IsFiniteMeasure p.2 := ⟨hp.2⟩
+  exact (Integrable.of_mem_Icc 0 Cf hf.aemeasurable
+    (ae_of_all _ fun r ↦ ⟨hf0 r, hCf (mem_range_self r)⟩)).coe_expNeg_lintegral_ofReal_add
+      (ae_of_all _ hf0) (Integrable.of_mem_Icc 0 Cg hg.aemeasurable
+        (ae_of_all _ fun r ↦ ⟨hg0 r, hCg (mem_range_self r)⟩)) (ae_of_all _ hg0)
 
 /-- The Laplace functional of an ancestral pair law in `ℝ≥0∞`, with `exp (-∞) = 0`. -/
 theorem IsAncestralPairLaw.lintegral_expNeg {M : Measure (Measure ℝ × Measure ℝ)}
@@ -236,16 +235,15 @@ theorem IsAncestralPairLaw.lintegral_expNeg {M : Measure (Measure ℝ × Measure
     ∫⁻ p, (ENNReal.expNeg (∫⁻ r, ENNReal.ofReal (f r) ∂p.1 +
         ∫⁻ r, ENNReal.ofReal (g r) ∂p.2) : ℝ≥0∞) ∂M =
       ENNReal.ofReal (exp (-∫ r in (0 : ℝ)..a, ancestralExponent α (f r) (g r))) := by
-  rw [← hM.lintegral_exp hf hg hf0 hg0 hfb hgb]
-  exact lintegral_congr_ae (hM.ae_lt_top.mono fun p hp ↦
-    coe_expNeg_lintegral_add hp hf hg hf0 hg0 hfb hgb)
+  rw [lintegral_expNeg_eq_lintegral_exp hM.ae_lt_top hf hg hf0 hg0 hfb hgb,
+    hM.lintegral_exp hf hg hf0 hg0 hfb hgb]
 
 /-- The total mass of an ancestral pair law, from its Laplace functional at `f = g = 0`. -/
 private theorem IsAncestralPairLaw.apply_univ {M : Measure (Measure ℝ × Measure ℝ)}
     (hM : IsAncestralPairLaw α a M) :
     M univ = ENNReal.ofReal (exp (-(α * (a * 0 ^ (α - 1))))) := by
   simpa using hM.lintegral_exp (f := fun _ ↦ 0) (g := fun _ ↦ 0) measurable_const measurable_const
-    (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) (bddAbove_range_const 0) (bddAbove_range_const 0)
+    (fun _ ↦ le_rfl) (fun _ ↦ le_rfl) (by simp) (by simp)
 
 /-- An ancestral pair law is a finite measure, for every `α` and `a`. -/
 theorem IsAncestralPairLaw.isFiniteMeasure {M : Measure (Measure ℝ × Measure ℝ)}
@@ -292,37 +290,39 @@ instance (α a : ℝ) : SigmaFinite (ancestralPairIntensity α a) := by
 
 /-- The pair of measures on heights carried by the points `(s, w, ℓ)` of `ξ`: the first gets an
 atom of mass `w ℓ` at `s`, the second the complementary mass `(1 - w) ℓ`. -/
-def ancestralPairMap (ξ : Measure (ℝ × ℝ × ℝ)) : Measure ℝ × Measure ℝ :=
+def _root_.MeasureTheory.Measure.ancestralPairMap (ξ : Measure (ℝ × ℝ × ℝ)) :
+    Measure ℝ × Measure ℝ :=
   ((ξ.withDensity fun p ↦ ENNReal.ofReal (p.2.1 * p.2.2)).map Prod.fst,
     (ξ.withDensity fun p ↦ ENNReal.ofReal ((1 - p.2.1) * p.2.2)).map Prod.fst)
 
-theorem ancestralPairMap_def (ξ : Measure (ℝ × ℝ × ℝ)) :
-    ancestralPairMap ξ = ((ξ.withDensity fun p ↦ ENNReal.ofReal (p.2.1 * p.2.2)).map Prod.fst,
+theorem _root_.MeasureTheory.Measure.ancestralPairMap_def (ξ : Measure (ℝ × ℝ × ℝ)) :
+    ξ.ancestralPairMap = ((ξ.withDensity fun p ↦ ENNReal.ofReal (p.2.1 * p.2.2)).map Prod.fst,
       (ξ.withDensity fun p ↦ ENNReal.ofReal ((1 - p.2.1) * p.2.2)).map Prod.fst) :=
   (rfl)
 
 @[fun_prop]
-theorem measurable_ancestralPairMap : Measurable ancestralPairMap :=
+theorem _root_.MeasureTheory.Measure.measurable_ancestralPairMap :
+    Measurable Measure.ancestralPairMap :=
   ((Measure.measurable_map _ measurable_fst).comp
       (Measure.measurable_withDensity_left (by fun_prop))).prodMk
     ((Measure.measurable_map _ measurable_fst).comp
       (Measure.measurable_withDensity_left (by fun_prop)))
 
 /-- Integrals against the first measure of the pair weight the point `(s, w, ℓ)` by `w ℓ`. -/
-theorem lintegral_ancestralPairMap_fst (ξ : Measure (ℝ × ℝ × ℝ)) {φ : ℝ → ℝ≥0∞}
-    (hφ : Measurable φ) :
-    ∫⁻ r, φ r ∂(ancestralPairMap ξ).1 = ∫⁻ p, ENNReal.ofReal (p.2.1 * p.2.2) * φ p.1 ∂ξ := by
-  rw [ancestralPairMap, lintegral_map hφ measurable_fst,
+theorem _root_.MeasureTheory.Measure.lintegral_ancestralPairMap_fst
+    (ξ : Measure (ℝ × ℝ × ℝ)) {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
+    ∫⁻ r, φ r ∂ξ.ancestralPairMap.1 = ∫⁻ p, ENNReal.ofReal (p.2.1 * p.2.2) * φ p.1 ∂ξ := by
+  rw [Measure.ancestralPairMap, lintegral_map hφ measurable_fst,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
   simp only [Pi.mul_apply]
 
 /-- Integrals against the second measure of the pair weight the point `(s, w, ℓ)` by
 `(1 - w) ℓ`. -/
-theorem lintegral_ancestralPairMap_snd (ξ : Measure (ℝ × ℝ × ℝ)) {φ : ℝ → ℝ≥0∞}
-    (hφ : Measurable φ) :
-    ∫⁻ r, φ r ∂(ancestralPairMap ξ).2 =
+theorem _root_.MeasureTheory.Measure.lintegral_ancestralPairMap_snd
+    (ξ : Measure (ℝ × ℝ × ℝ)) {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
+    ∫⁻ r, φ r ∂ξ.ancestralPairMap.2 =
       ∫⁻ p, ENNReal.ofReal ((1 - p.2.1) * p.2.2) * φ p.1 ∂ξ := by
-  rw [ancestralPairMap, lintegral_map hφ measurable_fst,
+  rw [Measure.ancestralPairMap, lintegral_map hφ measurable_fst,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
   simp only [Pi.mul_apply]
 
@@ -332,10 +332,10 @@ Poisson random measure with intensity `1_{(0,a]}(s) ds 1_{(0,1]}(w) dw ℓ π(d�
 `π(dℓ) = ℓ ^ (-1 - α) / Γ(-α) dℓ` on `(0, ∞)`. For `1 < α < 2` and `a ≥ 0` it is the unique
 ancestral pair law (`TauCeti.isAncestralPairLaw_iff`). -/
 def ancestralPairLaw (α a : ℝ) : Measure (Measure ℝ × Measure ℝ) :=
-  (ancestralPairIntensity α a).poissonLaw.map ancestralPairMap
+  (ancestralPairIntensity α a).poissonLaw.map Measure.ancestralPairMap
 
 theorem ancestralPairLaw_def (α a : ℝ) :
-    ancestralPairLaw α a = (ancestralPairIntensity α a).poissonLaw.map ancestralPairMap :=
+    ancestralPairLaw α a = (ancestralPairIntensity α a).poissonLaw.map Measure.ancestralPairMap :=
   (rfl)
 
 instance (α a : ℝ) : IsProbabilityMeasure (ancestralPairLaw α a) := by
@@ -347,9 +347,9 @@ instance (α a : ℝ) : IsProbabilityMeasure (ancestralPairLaw α a) := by
 theorem Probability.IsPoissonRandomMeasure.map_ancestralPairMap {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {N : Ω → Measure (ℝ × ℝ × ℝ)}
     (hN : IsPoissonRandomMeasure P N (ancestralPairIntensity α a)) :
-    P.map (fun ω ↦ ancestralPairMap (N ω)) = ancestralPairLaw α a := by
+    P.map (fun ω ↦ (N ω).ancestralPairMap) = ancestralPairLaw α a := by
   rw [ancestralPairLaw, ← hN.hasLaw_poissonLaw.map_eq,
-    Measure.map_map measurable_ancestralPairMap hN.measurable, Function.comp_def]
+    Measure.map_map Measure.measurable_ancestralPairMap hN.measurable, Function.comp_def]
 
 /-- The `w`-integral of the Poisson exponent is the ancestral exponent. -/
 private theorem setLIntegral_Ioc_eq_ancestralExponent (hα : 1 ≤ α) (hu : 0 ≤ u) (hv : 0 ≤ v) :
@@ -390,7 +390,8 @@ private theorem lintegral_one_sub_expNeg_prod_ancestralJumpMeasure (hα : α ∈
   simp only [Pi.mul_apply, hsum, ENNReal.coe_expNeg_ofReal (mul_nonneg hc (le_of_lt hℓ)),
     ENNReal.ofReal_sub 1 (exp_pos _).le, ENNReal.ofReal_one]
 
-/-- The Poisson exponent of `ancestralPairMap` is the integrated ancestral exponent. -/
+/-- The Poisson exponent of `MeasureTheory.Measure.ancestralPairMap` is the integrated ancestral
+exponent. -/
 private theorem lintegral_one_sub_expNeg_ancestralPairIntensity (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a)
     {f g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g) (hf0 : ∀ r, 0 ≤ f r)
     (hg0 : ∀ r, 0 ≤ g r) (hfb : BddAbove (range f)) (hgb : BddAbove (range g)) :
@@ -419,14 +420,14 @@ with intensity `ancestralPairIntensity α a`, with `exp (-∞) = 0`. -/
 theorem lintegral_expNeg_ancestralPairMap (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a) {f g : ℝ → ℝ}
     (hf : Measurable f) (hg : Measurable g) (hf0 : ∀ r, 0 ≤ f r) (hg0 : ∀ r, 0 ≤ g r)
     (hfb : BddAbove (range f)) (hgb : BddAbove (range g)) :
-    ∫⁻ ξ, (ENNReal.expNeg (∫⁻ r, ENNReal.ofReal (f r) ∂(ancestralPairMap ξ).1 +
-        ∫⁻ r, ENNReal.ofReal (g r) ∂(ancestralPairMap ξ).2) : ℝ≥0∞)
+    ∫⁻ ξ, (ENNReal.expNeg (∫⁻ r, ENNReal.ofReal (f r) ∂ξ.ancestralPairMap.1 +
+        ∫⁻ r, ENNReal.ofReal (g r) ∂ξ.ancestralPairMap.2) : ℝ≥0∞)
         ∂(ancestralPairIntensity α a).poissonLaw =
       ENNReal.ofReal (exp (-∫ s in (0 : ℝ)..a, ancestralExponent α (f s) (g s))) := by
   have hF : Measurable fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (p.2.1 * p.2.2) *
       ENNReal.ofReal (f p.1) := by fun_prop
-  simp_rw [lintegral_ancestralPairMap_fst _ hf.ennreal_ofReal,
-    lintegral_ancestralPairMap_snd _ hg.ennreal_ofReal, ← lintegral_add_left hF]
+  simp_rw [Measure.lintegral_ancestralPairMap_fst _ hf.ennreal_ofReal,
+    Measure.lintegral_ancestralPairMap_snd _ hg.ennreal_ofReal, ← lintegral_add_left hF]
   have hL := (ancestralPairIntensity α a).laplaceFunctional_poissonLaw (f := fun p ↦
     ENNReal.ofReal (p.2.1 * p.2.2) * ENNReal.ofReal (f p.1) +
       ENNReal.ofReal ((1 - p.2.1) * p.2.2) * ENNReal.ofReal (g p.1)) (by fun_prop)
@@ -440,7 +441,7 @@ theorem lintegral_expNeg_ancestralPairMap (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a) 
 has `E e^{-t X} = e^{-a α t ^ (α - 1)}`, which tends to `1` as `t ↓ 0`. -/
 private theorem ae_lt_top_ancestralPairMap (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a) :
     ∀ᵐ ξ ∂(ancestralPairIntensity α a).poissonLaw,
-      (ancestralPairMap ξ).1 univ < ∞ ∧ (ancestralPairMap ξ).2 univ < ∞ := by
+      ξ.ancestralPairMap.1 univ < ∞ ∧ ξ.ancestralPairMap.2 univ < ∞ := by
   have hκ : Tendsto (fun c : ℝ≥0∞ ↦ ENNReal.ofReal (a * (α * c.toReal ^ (α - 1)))) (𝓝[>] 0)
       (𝓝 0) := by
     have hq : 0 < α - 1 := by linarith [hα.1]
@@ -451,13 +452,13 @@ private theorem ae_lt_top_ancestralPairMap (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a)
       (ENNReal.tendsto_toReal ENNReal.zero_ne_top)).mono_left nhdsWithin_le_nhds
   have hle : ∀ᶠ c in 𝓝[>] (0 : ℝ≥0∞),
       (ENNReal.expNeg (ENNReal.ofReal (a * (α * c.toReal ^ (α - 1)))) : ℝ≥0∞) ≤
-        ∫⁻ ξ, (ENNReal.expNeg (c * ((ancestralPairMap ξ).1 univ + (ancestralPairMap ξ).2 univ)) :
+        ∫⁻ ξ, (ENNReal.expNeg (c * (ξ.ancestralPairMap.1 univ + ξ.ancestralPairMap.2 univ)) :
           ℝ≥0∞) ∂(ancestralPairIntensity α a).poissonLaw := by
     filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds ENNReal.zero_lt_top)] with c hc
     have hc0 : 0 ≤ c.toReal := ENNReal.toReal_nonneg
     have h := lintegral_expNeg_ancestralPairMap hα ha (f := fun _ ↦ c.toReal)
       (g := fun _ ↦ c.toReal) measurable_const measurable_const (fun _ ↦ hc0) (fun _ ↦ hc0)
-      (bddAbove_range_const _) (bddAbove_range_const _)
+      (by simp) (by simp)
     simp only [lintegral_const, ancestralExponent_self, intervalIntegral.integral_const, sub_zero,
       smul_eq_mul, ← mul_add, ENNReal.ofReal_toReal (ne_of_lt hc)] at h
     rw [h, ENNReal.coe_expNeg_ofReal (mul_nonneg ha
@@ -470,15 +471,15 @@ ancestral pair law at height `a`. -/
 theorem isAncestralPairLaw_ancestralPairLaw (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a) :
     IsAncestralPairLaw α a (ancestralPairLaw α a) := by
   have hfin : ∀ᵐ p ∂ancestralPairLaw α a, p.1 univ < ∞ ∧ p.2 univ < ∞ := by
-    refine (ae_map_iff measurable_ancestralPairMap.aemeasurable ?_).2
+    refine (ae_map_iff Measure.measurable_ancestralPairMap.aemeasurable ?_).2
       (ae_lt_top_ancestralPairMap hα ha)
     exact (measurableSet_lt ((Measure.measurable_coe MeasurableSet.univ).comp measurable_fst)
       measurable_const).inter (measurableSet_lt ((Measure.measurable_coe
         MeasurableSet.univ).comp measurable_snd) measurable_const)
   refine ⟨hfin, fun f g hf hg hf0 hg0 hfb hgb ↦ ?_⟩
-  rw [← lintegral_expNeg_ancestralPairMap hα ha hf hg hf0 hg0 hfb hgb, ← lintegral_congr_ae
-    (hfin.mono fun p hp ↦ coe_expNeg_lintegral_add hp hf hg hf0 hg0 hfb hgb), ancestralPairLaw,
-    lintegral_map _ measurable_ancestralPairMap]
+  rw [← lintegral_expNeg_ancestralPairMap hα ha hf hg hf0 hg0 hfb hgb,
+    ← lintegral_expNeg_eq_lintegral_exp hfin hf hg hf0 hg0 hfb hgb, ancestralPairLaw,
+    lintegral_map _ Measure.measurable_ancestralPairMap]
   exact measurable_coe_nnreal_ennreal.comp (ENNReal.measurable_expNeg.comp
     ((Measure.measurable_lintegral (by fun_prop)).comp measurable_fst |>.add
       ((Measure.measurable_lintegral (by fun_prop)).comp measurable_snd)))
@@ -523,6 +524,17 @@ theorem IsAncestralPairLaw.unique {M M' : Measure (Measure ℝ × Measure ℝ)}
         lintegral_map hh measurable_inl, lintegral_map hh measurable_inr]
     rw [hL hM, hL hM']
   exact Measure.prodMeasurableEquivSumType.map_measurableEquiv_injective henc
+
+/-- **Swap invariance**: an ancestral pair law is invariant under exchanging the two measures,
+because the ancestral exponent is symmetric. -/
+theorem IsAncestralPairLaw.map_swap {M : Measure (Measure ℝ × Measure ℝ)}
+    (hM : IsAncestralPairLaw α a M) : M.map Prod.swap = M := by
+  have hswap : MeasurableEmbedding (Prod.swap : Measure ℝ × Measure ℝ → Measure ℝ × Measure ℝ) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  refine IsAncestralPairLaw.unique (α := α) (a := a) ⟨?_, fun f g hf hg hf0 hg0 hfb hgb ↦ ?_⟩ hM
+  · exact hswap.ae_map_iff.2 (hM.ae_lt_top.mono fun _ hp ↦ hp.symm)
+  · simp_rw [hswap.lintegral_map, Prod.fst_swap, Prod.snd_swap, ancestralExponent_comm α (f _),
+      ← hM.lintegral_exp hg hf hg0 hf0 hgb hfb, add_comm]
 
 /-- For `1 < α < 2` and `a ≥ 0`, the ancestral pair law at height `a` is `ancestralPairLaw α a`. -/
 theorem isAncestralPairLaw_iff (hα : α ∈ Ioo 1 2) (ha : 0 ≤ a)
