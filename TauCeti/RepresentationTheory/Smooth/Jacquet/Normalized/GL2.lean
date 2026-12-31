@@ -30,7 +30,7 @@ The second map is the counit of normalized Frobenius reciprocity, the evaluation
 first one sends `x` to the class of the function `f_{U,x}` supported on `B w U` with value `x` on
 `w U`, for a fixed compact open subgroup `U` of `N` of pro-order invertible in `A`. Such subgroups
 exist by
-`TauCeti.exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup`.
+`TauCeti.exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder`.
 
 For a smooth character `χ` of `T` this is a sequence `0 → χ^w → r_B(i_B χ) → χ → 0`. It splits if
 `χ t - χ (w t w⁻¹)` is a unit for some `t`, by the vanishing of `Ext` between the two characters.
@@ -144,17 +144,6 @@ theorem shortExact_gl2NormalizedBigCellHom_counit
 
 end BigCell
 
-/-- Subgroups `U` as in `gl2NormalizedBigCellHom` exist. -/
-private theorem exists_isOpen_isCompact_hasUnitProOrder (hr : (r : A) ^ 2 = Nat.card 𝓀[F]) :
-    ∃ U ≤ unitriangularSubgroup (id : Fin 2 → Fin 2) F,
-      IsOpen (U.subgroupOf (unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
-        Set (unitriangularSubgroup (id : Fin 2 → Fin 2) F)) ∧
-      IsCompact (U : Set (GL (Fin 2) F)) ∧ HasUnitProOrder A U :=
-  let ⟨K, _, hNK, hKi⟩ :=
-    exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
-      (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
-  ⟨K 0, hNK ▸ le_iSup K 0, hKi 0⟩
-
 /-- If the module of `W` is projective, then the Jacquet module of `i_B W` is, as a module, the sum
 of two copies of the module of `W`. -/
 theorem nonempty_normalizedJacquetFunctorGL_fin_two_linearEquiv_prod
@@ -163,7 +152,9 @@ theorem nonempty_normalizedJacquetFunctorGL_fin_two_linearEquiv_prod
     Nonempty (((normalizedJacquetFunctorGL.{u, v, 0, max v w} A id r).obj
       ((normalizedParabolicIndGL.{u, v, 0, w} A (id : Fin 2 → Fin 2) r).obj W)).obj ≃ₗ[A]
         W.obj × W.obj) := by
-  obtain ⟨U, hUN, ho, hc, hU⟩ := exists_isOpen_isCompact_hasUnitProOrder (F := F) hr
+  obtain ⟨U, hUN, ho, hc, hU⟩ :=
+    exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder (F := F) (id : Fin 2 → Fin 2)
+      (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
   have hS := shortExact_gl2NormalizedBigCellHom_counit.{u, v, w} hUN ho hc hU hr W
   let f := ((gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hU hr).app W).hom.hom.toLinearMap
   let g := ((normalizedJacquetAdjunctionGL.{u, v, 0, w} A id r).counit.app W).hom.hom.toLinearMap
@@ -217,6 +208,7 @@ theorem shortExact_gl2NormalizedBigCellHom_counit_smoothRep :
     ((Iso.hom_inv_id_assoc _ _).trans (Category.comp_id _).symm)
     ((Category.id_comp _).trans (Category.comp_id _).symm)
 
+open scoped IsMulCommutative in
 /-- **The sequence of a regular principal series splits**: if `χ t - χ (w t w⁻¹)` is a unit of the
 coefficient ring for some `t`, then the exact sequence `0 → χ^w → r_B(i_B χ) → χ → 0` splits. -/
 theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_sub
@@ -228,9 +220,6 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_su
   have : IsMulCommutative (leviSubgroup (id : Fin 2 → Fin 2) F) := by
     rw [leviSubgroup_eq_diagonalTorus_of_injective Function.injective_id]
     infer_instance
-  let : CommGroup (leviSubgroup (id : Fin 2 → Fin 2) F) :=
-    { (inferInstance : Group (leviSubgroup (id : Fin 2 → Fin 2) F)) with
-      mul_comm := mul_comm' }
   let := HasExt.standard (SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F))
   have h := hχ.subsingleton_ext_of_isUnit_sub (hχ.comp (gl2WeylConj F).continuous) t ht 1
   obtain ⟨s, hs⟩ := hS.extClass_eq_zero_iff_exists_section.1 (h.elim _ _)
@@ -246,7 +235,9 @@ theorem nonempty_normalizedJacquetFunctorGL_fin_two_iso_biprod_of_isUnit_sub
     Nonempty ((normalizedJacquetFunctorGL.{max v w, v, 0, max v w} A id r).obj
         ((normalizedParabolicIndGL.{max v w, v, 0, w} A (id : Fin 2 → Fin 2) r).obj hχ.smoothRep) ≅
       (hχ.comp (gl2WeylConj F).continuous).smoothRep ⊞ hχ.smoothRep) :=
-  let ⟨_, hUN, ho, hc, hU⟩ := exists_isOpen_isCompact_hasUnitProOrder (F := F) hr
+  let ⟨_, hUN, ho, hc, hU⟩ :=
+    exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder (F := F) (id : Fin 2 → Fin 2)
+      (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
   let ⟨s⟩ := nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_sub.{v, w}
     hUN ho hc hU hr hχ t ht
   ⟨s.isoBinaryBiproduct⟩

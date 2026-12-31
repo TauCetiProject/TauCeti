@@ -35,11 +35,14 @@ chosen open in the radical, by the Baire category theorem.
 
 ## Main results
 
-* `TauCeti.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_forall_mem_upperUnitriangularGroup`:
-  the exhaustion of a topological group with a closed embedding in the upper unitriangular matrices.
+* `TauCeti.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_mem_upperUnitriangularGroup`
+  is the exhaustion of a topological group with a closed embedding in the upper unitriangular
+  matrices.
 * `TauCeti.exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup`:
   the exhaustion of the unipotent radical `TauCeti.unitriangularSubgroup b F` of a standard
   parabolic subgroup of `GL m F` by compact open subgroups.
+* `TauCeti.exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder`: so the unipotent
+  radical has a compact open subgroup of pro-order invertible in `A`.
 
 ## References
 
@@ -61,8 +64,9 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
 with a closed embedding `f` in `GL n F`, whose image consists of upper unitriangular matrices, is an
 increasing union of compact subgroups of pro-order invertible in `A`, if the residue characteristic
 of `F` is a unit in `A`. -/
-theorem exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_forall_mem_upperUnitriangularGroup
-    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {n : ℕ} {f : Γ →* Matrix.GeneralLinearGroup (Fin n) F}
+theorem exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_mem_upperUnitriangularGroup
+    {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {n : ℕ}
+    {f : Γ →* Matrix.GeneralLinearGroup (Fin n) F}
     (hf : IsClosedEmbedding f) (hfu : ∀ x, f x ∈ upperUnitriangularGroup (Fin n) F)
     (hp : IsUnit (p : A)) :
     ∃ K : ℕ → Subgroup Γ, Monotone K ∧ ⨆ i, K i = ⊤ ∧
@@ -103,7 +107,7 @@ theorem exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_e
   let e := GeneralLinearGroup.reindexContinuousMulEquiv F σ.symm
   let f : N →* GL (Fin (Fintype.card m)) F := (e : GL m F →* _).comp N.subtype
   obtain ⟨K, hK, htop, hKc⟩ :=
-    exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_forall_mem_upperUnitriangularGroup
+    exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top_of_mem_upperUnitriangularGroup
     (f := f) (e.toHomeomorph.isClosedEmbedding.comp hcl.isClosedEmbedding_subtypeVal) (fun u ↦ by
       have hu := blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup b).1 u.property)
       rw [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_def]
@@ -125,5 +129,16 @@ theorem exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_e
   · exact (hKc _).2.of_surjective (N.subtype.subgroupMap _)
       ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
       (N.subtype.subgroupMap_surjective _)
+
+/-- The unipotent radical of a standard parabolic subgroup of `GL m F` has a compact open subgroup
+of pro-order invertible in `A`, if the residue characteristic of `F` is a unit in `A`. -/
+theorem exists_le_unitriangularSubgroup_isOpen_isCompact_hasUnitProOrder {α m : Type*}
+    [LinearOrder α] [Fintype m] [DecidableEq m] (b : m → α) (hp : IsUnit (p : A)) :
+    ∃ U ≤ unitriangularSubgroup b F,
+      IsOpen (U.subgroupOf (unitriangularSubgroup b F) : Set (unitriangularSubgroup b F)) ∧
+        IsCompact (U : Set (GL m F)) ∧ HasUnitProOrder A U :=
+  let ⟨K, _, hN, hK⟩ :=
+    exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F) b hp
+  ⟨K 0, hN ▸ le_iSup K 0, hK 0⟩
 
 end TauCeti

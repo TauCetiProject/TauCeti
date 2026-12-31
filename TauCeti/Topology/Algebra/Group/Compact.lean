@@ -63,5 +63,5 @@ theorem Subgroup.exists_subset_of_isCompact {G κ : Type*} [Group G] [Topologica
       simpa [Subgroup.mem_subgroupOf] using
         (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ n.property))
     (hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ (H.subgroupOf N : Set N))
-      fun _ _ hij _ hn ↦ hij hn)
-  exact ⟨i, fun n hn ↦ hi (a := ⟨n, hSN hn⟩) hn⟩
+      fun _ _ hij _ hn ↦ Subgroup.mem_subgroupOf.2 (hij (Subgroup.mem_subgroupOf.1 hn)))
+  exact ⟨i, fun n hn ↦ Subgroup.mem_subgroupOf.1 (hi (a := ⟨n, hSN hn⟩) hn)⟩

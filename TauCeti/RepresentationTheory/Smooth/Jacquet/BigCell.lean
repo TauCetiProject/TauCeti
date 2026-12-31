@@ -20,8 +20,8 @@ semisimple rank one, such as `GL₂`. Suppose that `N` is a directed union of co
 whose pro-orders are invertible in the coefficient ring `A`.
 
 Suppose also that `N` is nonarchimedean, that conjugation by the elements of `P` has modulus in the
-powers of a natural number `q > 1` on `N`, and that `α` inverts the modulus. For a unit `r` of `A` with `r² = q`, there is an exact
-sequence of smooth representations of `M`, natural in `W`,
+powers of a natural number `q > 1` on `N`, and that `α` inverts the modulus. For a unit `r` of `A`
+with `r² = q`, there is an exact sequence of smooth representations of `M`, natural in `W`,
 
 `0 → W^α → r_P(i_P^G W) → W → 0`,
 
@@ -146,6 +146,8 @@ noncomputable def twistedBigCellHom :
     { toLinearMap := mk[((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W).obj.ρ, P, N] ∘ₗ
         cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc
       isIntertwining' m := LinearMap.ext fun x ↦ by
+        -- `h₁` and `h₂` are the actions on `x` and on its class. The equations are composed as
+        -- terms, since the coinvariants agree only after unfolding `resFunctor`.
         have h₁ : ((resFunctor A α ⋙ twist χ hχ).obj W).obj.ρ m x =
             (χ m : A) • W.obj.ρ (α m) x :=
           (twist_obj_resFunctor_obj_ρ_apply hχ α W m x).trans (Units.smul_def _ _)
@@ -156,9 +158,10 @@ noncomputable def twistedBigCellHom :
         exact congrArg (mk[((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W).obj.ρ, P, N] ∘ₗ
           cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc) h₁ }
   naturality W W' g := hom_ext_apply fun x ↦ by
-    -- Cell sections are natural (`h₁`), twists and restrictions keep the linear map of `g` (`h₂` and
-    -- `h₃`), and the Jacquet functor acts on representatives (`h₄`). The types in these equations
-    -- agree only after unfolding the functors, so they are composed as terms and not by `rw`.
+    -- Cell sections are natural (`h₁`), twists and restrictions keep the linear map of `g` (`h₂`
+    -- and `h₃`), and the Jacquet functor acts on representatives (`h₄`). The types in these
+    -- equations agree only after unfolding the functors, so they are composed as terms and not by
+    -- `rw`.
     let V := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W
     let V' := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W'
     have h₁ := indFunctor_map_cellSection h hUN ho hc ((twist δ hδ).map ((resFunctor A φ).map g)) x
@@ -196,6 +199,7 @@ variable (hN : N.subgroupOf P = (φ : P →* M).ker) (hδN : ∀ n ∈ N.subgrou
 
 /-- The classes from the big cell are in the kernel of the counit, since cell sections vanish at
 `1`. -/
+@[reassoc (attr := simp)]
 theorem twistedBigCellHom_app_comp_counit_app (W : SmoothRep.{max v w'} A M) :
     (twistedBigCellHom.{u, v, v', w'} h hUN ho hc hU φ ι hι hP hq hmod ha hδ α hα hχ hχδ).app W ≫
       (twistedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hδ hδN).counit.app W = 0 :=
@@ -218,6 +222,9 @@ theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : Smooth
     (ShortComplex.mk _ _ (twistedBigCellHom_app_comp_counit_app.{u, v, v', w'} h hUN ho hc hU φ ι hι
       hP hq hmod ha hδ α hα hχ hχδ hN hδN W)).ShortExact := by
   set V := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W
+  -- The coinvariants in `hcounit` and `hcell` are those of the restriction of `V` to `P`. They
+  -- agree with those of `V.obj.ρ.comp P.subtype` after unfolding `resFunctor`, so the equations
+  -- are composed as terms and not by `rw`.
   have hcounit := twistedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hδ hδN W
   have hcell := twistedBigCellHom_app_hom_hom_apply h hUN ho hc hU φ ι hι hP hq hmod ha hδ α hα hχ
     hχδ W
@@ -290,6 +297,7 @@ variable (hmodN : ∀ p : P, (p : G) ∈ N → N.conjModulus (Subgroup.inclusion
 
 /-- The classes from the big cell are in the kernel of the counit of normalized Frobenius
 reciprocity. -/
+@[reassoc (attr := simp)]
 theorem normalizedBigCellHom_app_comp_counit_app (W : SmoothRep.{max v w'} A M) :
     (normalizedBigCellHom.{u, v, v', w'} h hUN ho hc hU φ ι hι hP hq hmod α hα hr hinv).app W ≫
       (normalizedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hP hmodN hq hmod r).counit.app W =
@@ -323,8 +331,8 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
   refine ShortComplex.isoMk (twistOneIso.app ((resFunctor A α).obj W)) (Iso.refl _) (Iso.refl _)
     ?_ ?_
   -- `simp` unfolds the twisted objects before it can cancel `twistOneIso`, so the two squares are
-  -- proved by the category laws: `normalizedBigCellHom` is `𝟙 ≫ twistOneIso.inv ≫ twistedBigCellHom`,
-  -- and the two counits agree by `normalizedJacquetAdjunction_def`.
+  -- proved by the category laws: `normalizedBigCellHom` is `twistedBigCellHom` after `𝟙` and
+  -- `twistOneIso.inv`, and the two counits agree by `normalizedJacquetAdjunction_def`.
   · exact ((Iso.hom_inv_id_app_assoc twistOneIso _ _).symm.trans
       (congrArg (_ ≫ ·) (Category.id_comp _).symm)).symm.trans (Category.comp_id _).symm
   · exact (Category.id_comp _).trans ((congrArg (·.counit.app W)

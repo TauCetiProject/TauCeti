@@ -20,18 +20,19 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 # Smooth induction and the open big cell
 
 Let `P` be a subgroup of a topological group `G` with an open big cell `P w N = G \ P`
-(`Subgroup.IsBigCell`), and let `X` be a smooth representation of `P`. The vectors `f` of
-`Ind_P^G X` with `f 1 = 0` are the ones supported on the big cell. They are determined by the
-function `n ↦ f (w * n)` on `N`, which is locally constant, with compact support if `f` has compact
-support modulo `P`; this holds for every `f` if `G ⧸ P` is compact. This file computes the image of these vectors in the coinvariants `(Ind_P^G X)_N`.
+(`Subgroup.IsBigCell`), and let `X` be a smooth representation of `P`. The vectors `f` of `Ind_P^G
+X` with `f 1 = 0` are the ones supported on the big cell. They are determined by the function `n ↦ f
+(w * n)` on `N`, which is locally constant, with compact support if `f` has compact support modulo
+`P`; this holds for every `f` if `G ⧸ P` is compact. This file computes the image of these vectors
+in the coinvariants `(Ind_P^G X)_N`.
 
 For a compact open subgroup `U` of `N` and a vector `x` of `X`, the *cell section* `f_{U,x}` is the
 vector of `Ind_P^G X` supported on `P w U` with `f_{U,x} (w * u) = x` for `u ∈ U`. For `U ≤ V` the
 class of `f_{V,x}` in the coinvariants is `[V : U]` times the class of `f_{U,x}`.
 
-Suppose that `N` is a directed union of compact open subgroups whose pro-orders are invertible in the
-commutative coefficient ring `A`. Then for fixed `U` the map `x ↦ [f_{U,x}]` is an isomorphism of
-`X` with the space of classes of vectors `f` with `f 1 = 0` and with compact support modulo `P`.
+Suppose that `N` is a directed union of compact open subgroups whose pro-orders are invertible in
+the commutative coefficient ring `A`. Then for fixed `U` the map `x ↦ [f_{U,x}]` is an isomorphism
+of `X` with the space of classes of vectors `f` with `f 1 = 0` and with compact support modulo `P`.
 
 Let `m` be an element of `G` that normalizes `N`, with `m' = w m w⁻¹ ∈ P`. If conjugation by `m` on
 `N` has modulus `q ^ k` for a natural number `q` that is a unit in `A`, then
@@ -45,7 +46,8 @@ measure, so that the coefficients can be any commutative ring.
 ## Main results
 
 * `TauCeti.SmoothRep.cellSection_apply_mul_mul_of_mem`,
-  `TauCeti.SmoothRep.cellSection_apply_eq_zero`: the values of a cell section on `P w U` and outside.
+  `TauCeti.SmoothRep.cellSection_apply_eq_zero`: the values of a cell section on and outside
+  `P w U`.
 * `TauCeti.SmoothRep.le_stabilizer_cellSection`: the elements of `U` fix `f_{U,x}`.
 * `TauCeti.SmoothRep.ρ_cellSection`: the translate of `f_{U,x}` by an element `m` of `G` with
   `w m w⁻¹ ∈ P` and `m U m⁻¹ ≤ N`.
@@ -157,13 +159,6 @@ section CellSection
 variable (h : P.IsBigCell N w)
 include h
 
-omit [IsTopologicalGroup G] h in
-/-- A vector `f` of `Ind_P^G X` with `f 1 = 0` vanishes on `P`. -/
-private theorem apply_eq_zero_of_mem [SeparatelyContinuousMul G]
-    {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hf : f.val.val 1 = 0) {g : G} (hg : g ∈ P) :
-    f.val.val g = 0 := by
-  simpa [hf] using indFunctor_obj_apply_mul.{u, v, w'} X f ⟨g, hg⟩ 1
-
 omit [IsTopologicalGroup G] in
 /-- A vector `f` of `Ind_P^G X` is determined by `f 1` and by the values `f (w * n)`. -/
 theorem indFunctor_obj_ext_of_isBigCell [SeparatelyContinuousMul G]
@@ -177,8 +172,8 @@ theorem indFunctor_obj_ext_of_isBigCell [SeparatelyContinuousMul G]
   · obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hg
     rw [mul_assoc, hcov, hcov, hw n n.property]
 
-/-- If `f 1 = 0` and `f` has compact support modulo `P`, then the function `n ↦ f (w * n)` on `N` has
-compact support. -/
+/-- If `f 1 = 0` and `f` has compact support modulo `P`, then the function `n ↦ f (w * n)` on `N`
+has compact support. -/
 private theorem isCompact_setOf_apply_ne_zero
     {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hfc : IsCompact (coindSupport f.val))
     (hf : f.val.val 1 = 0) : IsCompact {n : N | f.val.val (w * n) ≠ 0} := by
@@ -186,7 +181,8 @@ private theorem isCompact_setOf_apply_ne_zero
   · ext n
     exact coindSupport_mk_inv_mem_iff.symm
   · obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).surjective q
-    have hgP : g ∉ P := fun hgP ↦ coindSupport_mk_inv_mem_iff.1 hq (apply_eq_zero_of_mem hf hgP)
+    have hgP : g ∉ P := fun hgP ↦ coindSupport_mk_inv_mem_iff.1 hq
+      (indFunctor_obj_apply_eq_zero_of_mem hf hgP)
     obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hgP
     exact ⟨n, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
 
@@ -351,7 +347,8 @@ private theorem smoothAverage_eq_cellSection [CompactSpace U] (hU : HasUnitProOr
     rw [indEval_apply, indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val]
     exact hg u
   refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
-  · rw [cellSection_apply_one, key 1 fun u ↦ by rw [one_mul, apply_eq_zero_of_mem hf (h.le (hUN u.property)), hf], hf]
+  · rw [cellSection_apply_one, key 1 fun u ↦ by
+      rw [one_mul, indFunctor_obj_apply_eq_zero_of_mem hf (h.le (hUN u.property)), hf], hf]
   · by_cases hnU : n ∈ U
     · rw [cellSection_apply_of_mem h _ _ _ _ hnU, ← indFunctor_obj_ρ_apply_val_val X n F w]
       exact congrArg (fun k ↦ k.val.val w)
@@ -373,8 +370,9 @@ private theorem smoothAverage_cellSection [CompactSpace V] (hUV : U ≤ V) (hVN 
   have := Fintype.ofFinite (V ⧸ U.subgroupOf V)
   have hs : U.subgroupOf V ≤ stabilizer
       (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype)
-        (cellSection h (hUV.trans hVN) ho hc x) := fun u hu ↦
-    mem_stabilizer.2 (mem_stabilizer.1 (le_stabilizer_cellSection h _ ho hc x hu))
+        (cellSection h (hUV.trans hVN) ho hc x) := fun u hu ↦ by
+    rw [mem_stabilizer, MonoidHom.comp_apply, Subgroup.subtype_apply]
+    exact mem_stabilizer.1 (le_stabilizer_cellSection h _ ho hc x (Subgroup.mem_subgroupOf.1 hu))
   rw [smoothAverage_apply_eq_relNorm _ hV hH hs,
     relNorm_cellSection h ho hc x hUV hVN hVo hVc, map_smul, Subgroup.relIndex]
 

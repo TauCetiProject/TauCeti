@@ -147,6 +147,12 @@ theorem indFunctor_obj_apply_mul (X : SmoothRep.{max v w} A H) (f : ((indFunctor
     (h : H) (g : G) : f.val.val (h * g) = X.obj.ρ h (f.val.val g) :=
   Representation.mem_coindV.1 f.val.property h g
 
+/-- A vector `f` of `Ind_H^G σ` with `f 1 = 0` vanishes on `H`. -/
+theorem indFunctor_obj_apply_eq_zero_of_mem {X : SmoothRep.{max v w} A H}
+    {f : ((indFunctor A H).obj X).obj} (hf : f.val.val 1 = 0) {g : G} (hg : g ∈ H) :
+    f.val.val g = 0 := by
+  simpa [hf] using indFunctor_obj_apply_mul X f ⟨g, hg⟩ 1
+
 /-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
 `g` is the value of `φ (π g x)` at `1`. -/
 theorem hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one {X : SmoothRep.{max v w} A G}
