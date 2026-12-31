@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import TauCeti.NumberTheory.DirichletCharacter.Basic
 public import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.NumberTheory.ArithmeticFunction.TwistedDivisorSum
-import TauCeti.NumberTheory.FactorPairs
+import TauCeti.NumberTheory.Divisors
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.Divisibility
 import Mathlib.GroupTheory.Schreier
@@ -18,7 +18,8 @@ import Mathlib.GroupTheory.Schreier
 # Dilated primitive characters span the periodic functions
 
 For a character χ modulo m and m d dividing N, its dilation has value χ(n/d) on multiples
-of d and zero elsewhere. These functions for primitive χ span all functions modulo N.
+of d and zero elsewhere. For positive N and a field containing enough roots of unity for
+the exponent of (ZMod N)ˣ, these dilations of primitive χ span all functions modulo N.
 In a divisor sum, dilating the two factors by d and e raises the index by d e. The
 divisibility constraint here keeps track of the resulting level.
 
@@ -41,12 +42,14 @@ section Dilation
 
 variable [CommMonoidWithZero R] (χ : DirichletCharacter R m)
 
-/-- The dilation of χ by d on the standard representatives modulo N.
+/-- The dilation of χ by d using x.val, the least nonnegative representative for
+positive N and the absolute value for N = 0.
 For positive N divisible by m d this is independent of the representative. -/
 def dilate (N d : ℕ) (x : ZMod N) : R :=
   if d ∣ x.val then χ (x.val / d : ℕ) else 0
 
-/-- Evaluate the dilation on the least nonnegative representative. -/
+/-- Evaluate the dilation using x.val, the least nonnegative representative for N > 0
+and the absolute value for N = 0. -/
 lemma dilate_apply (N d : ℕ) (x : ZMod N) :
     χ.dilate N d x = if d ∣ x.val then χ (x.val / d : ℕ) else 0 := (rfl)
 
@@ -111,31 +114,51 @@ theorem dilate_changeLevel [CommRing R] {u : ℕ} (χ : DirichletCharacter R u)
         · simp
   · simp [hd, fun e ↦ mt (dvd_of_mul_right_dvd (c := x.val) (b := e)) hd]
 
-/-- In a divisor sum the two dilations combine into a single dilation by their product. -/
+/-- In a divisor sum weighted by the r-th power of the second factor, dilation by d and e
+raises the index by d e and scales the value by e to the power r. -/
 theorem sum_dilate_mul_dilate [CommSemiring R] {u v e M : ℕ}
     (ψ : DirichletCharacter R u) (φ : DirichletCharacter R v)
-    (hd : u * d ∣ M) (he : v * e ∣ N) (n : ℕ) :
-    ∑ p ∈ n.divisorsAntidiagonal, ψ.dilate M d p.1 * φ.dilate N e p.2 =
-      if d * e ∣ n then twistedDivisorSum 0 ψ φ (n / (d * e)) else 0 := by
+    (hd : u * d ∣ M) (he : v * e ∣ N) (r n : ℕ) :
+    ∑ p ∈ n.divisorsAntidiagonal, ψ.dilate M d p.1 * φ.dilate N e p.2 * (p.2 : R) ^ r =
+      if d * e ∣ n then (e : R) ^ r * twistedDivisorSum r ψ φ (n / (d * e)) else 0 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   simp only [dilate_natCast _ hd, dilate_natCast _ he, ite_mul, zero_mul]
-  simp only [mul_ite, mul_zero, ← ite_and, ← sum_filter]
+  simp only [mul_ite, mul_zero, ite_mul, zero_mul, ← ite_and, ← sum_filter]
   split_ifs with h
   · have hde := Nat.pos_of_ne_zero (ne_zero_of_dvd_ne_zero hn h)
     rw [Nat.sum_divisorsAntidiagonal_filter_dvd h
-      (fun a b ↦ ψ (a / d : ℕ) * φ (b / e : ℕ))]
+      (fun a b ↦ ψ (a / d : ℕ) * φ (b / e : ℕ) * (b : R) ^ r)]
     simp only [Nat.mul_div_cancel_left _ (Nat.pos_of_mul_pos_right hde),
       Nat.mul_div_cancel_left _ (Nat.pos_of_mul_pos_left hde)]
-    rw [Nat.sum_divisorsAntidiagonal' (fun a b ↦ ψ a * φ b), twistedDivisorSum_apply]
-    simp
+    rw [Nat.sum_divisorsAntidiagonal' (fun a b ↦ ψ a * φ b * (↑(e * b) : R) ^ r),
+      twistedDivisorSum_apply, mul_sum]
+    refine sum_congr rfl fun b _ ↦ ?_
+    rw [Nat.cast_mul, mul_pow, mul_left_comm]
   · refine sum_eq_zero fun p hp ↦ False.elim (h ?_)
     obtain ⟨hp, hx, hy⟩ := mem_filter.mp hp
     exact (Nat.mul_dvd_mul hx hy).trans (Nat.mem_divisorsAntidiagonal.mp hp).1.dvd
 
+/-- The odd divisor sums of a product of dilated characters are the raised twisted
+divisor sums scaled by one minus the product of the two parity signs. -/
+theorem oddDivisorSumLinearMap_vecMulVec_dilate [CommRing R] {u v e M : ℕ}
+    [NeZero M] [NeZero N] (ψ : DirichletCharacter R u) (φ : DirichletCharacter R v)
+    (hd : u * d ∣ M) (he : v * e ∣ N) :
+    TauCeti.oddDivisorSumLinearMap R M N (Matrix.vecMulVec (ψ.dilate M d) (φ.dilate N e)) =
+      (1 - ψ (-1) * φ (-1)) • fun n : ℕ+ ↦
+        if d * e ∣ (n : ℕ) then twistedDivisorSum 0 ψ φ (n / (d * e)) else 0 := by
+  funext n
+  have hs := ψ.sum_dilate_mul_dilate φ hd he 0 n
+  simp only [pow_zero, mul_one, one_mul] at hs
+  rw [TauCeti.oddDivisorSumLinearMap_apply, Pi.smul_apply, smul_eq_mul, ← hs, mul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  simp only [Matrix.vecMulVec_apply, ψ.dilate_neg hd, φ.dilate_neg he]
+  ring
+
 variable [CommRing R] [IsDomain R] [NeZero N]
 
-/-- On the class of a modulo N, divide by g = gcd(a,N) and use orthogonality at N/g.
+/-- For g = gcd(a,N), the indicator of a scaled by the totient of N/g is a sum of
+characters modulo N/g dilated by g, weighted by their values at the inverse of a/g.
 This includes the zero class, for which the character modulus is one. -/
 theorem _root_.ZMod.totient_smul_single_eq_sum_dilate (a : ZMod N)
     [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod (N / a.val.gcd N))ˣ)] :
@@ -161,7 +184,18 @@ theorem _root_.ZMod.totient_smul_single_eq_sum_dilate (a : ZMod N)
   · have hxa : x ≠ a := fun h ↦ hx (h.symm ▸ ha)
     simp [hx, hxa]
 
-/-- Every function modulo N is a linear combination of dilated primitive characters
+/-- In a domain with enough roots of unity for the exponent of the units modulo M,
+the totient of positive M has nonzero image. -/
+theorem _root_.Nat.cast_totient_ne_zero_of_hasEnoughRootsOfUnity (M : ℕ) [NeZero M]
+    [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod M)ˣ)] : (M.totient : R) ≠ 0 := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot R (Monoid.exponent (ZMod M)ˣ)
+  have hcard := card_dvd_exponent_pow_rank (ZMod M)ˣ
+  rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient] at hcard
+  exact ne_zero_of_dvd_ne_zero (by rw [map_pow]; exact pow_ne_zero _ hζ.neZero'.out)
+    (map_dvd (Nat.castRingHom R) hcard)
+
+/-- For positive N and a field K with enough roots of unity for the exponent of (ZMod N)ˣ,
+every K-valued function modulo N is a linear combination of dilated primitive characters
 with conductor times dilation dividing N. -/
 theorem span_dilate_eq_top {K : Type*} [Field K]
     [HasEnoughRootsOfUnity K (Monoid.exponent (ZMod N)ˣ)] :
@@ -177,12 +211,7 @@ theorem span_dilate_eq_top {K : Type*} [Field K]
   have hd : M ∣ N := Nat.div_dvd_of_dvd (Nat.gcd_dvd_right _ _)
   have := HasEnoughRootsOfUnity.of_dvd K
     (MonoidHom.exponent_dvd (ZMod.unitsMap_surjective hd))
-  have ht : (M.totient : K) ≠ 0 := by
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (Monoid.exponent (ZMod M)ˣ)
-    have hcard := card_dvd_exponent_pow_rank (ZMod M)ˣ
-    rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient] at hcard
-    exact ne_zero_of_dvd_ne_zero (by rw [map_pow]; exact pow_ne_zero _ hζ.neZero'.out)
-      (map_dvd (Nat.castRingHom K) hcard)
+  have ht := Nat.cast_totient_ne_zero_of_hasEnoughRootsOfUnity (R := K) M
   refine (Submodule.smul_mem_iff _ ht).mp ?_
   rw [ZMod.totient_smul_single_eq_sum_dilate]
   refine Submodule.sum_mem _ fun χ _ ↦ Submodule.smul_mem _ _ ?_

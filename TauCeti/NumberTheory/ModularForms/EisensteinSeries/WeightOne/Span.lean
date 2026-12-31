@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.Raising
 import TauCeti.NumberTheory.DirichletCharacter.Dilation
-import TauCeti.NumberTheory.FactorPairs
+import TauCeti.NumberTheory.Divisors
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Positive
@@ -42,52 +42,22 @@ namespace TauCeti.EisensteinSeries
 
 variable {N M L : ℕ} [NeZero N]
 
-private def coeffs (N : ℕ) :
-    ModularForm ((Gamma1 N).map (mapGL ℝ)) 1 →ₗ[ℂ] (ℕ+ → ℂ) :=
-  LinearMap.pi fun n ↦ (PowerSeries.coeff (n : ℕ)).comp
-    (ModularForm.qExpansionLinearMap one_pos (one_mem_strictPeriods_Gamma1_map N) 1)
-
-omit [NeZero N] in
-private lemma coeffs_apply (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 1) (n : ℕ+) :
-    coeffs N f n = (qExpansion 1 f).coeff n := by
-  simp [coeffs, ModularForm.qExpansionLinearMap_apply]
-
 private def sequences (N : ℕ) [NeZero N] : Submodule ℂ (ℕ+ → ℂ) :=
-  (Submodule.span ℂ (Set.range CharIndex.weightOneForm)).map (coeffs N)
-
-/-- The divisor sums of the odd part of a two-variable weight. -/
-private def oddSums (M L : ℕ) : Matrix (ZMod M) (ZMod L) ℂ →ₗ[ℂ] (ℕ+ → ℂ) where
-  toFun F n := ∑ p ∈ (n : ℕ).divisorsAntidiagonal,
-    (F p.1 p.2 - F (-↑p.1) (-↑p.2))
-  map_add' F G := by
-    funext n
-    simp only [Pi.add_apply, Matrix.add_apply, add_sub_add_comm, sum_add_distrib]
-  map_smul' a F := by
-    funext n
-    simp [mul_sub, mul_sum]
+  (Submodule.span ℂ (Set.range CharIndex.weightOneForm)).map
+    (ModularForm.positiveQExpansionLinearMap one_pos (one_mem_strictPeriods_Gamma1_map N) 1)
 
 private lemma oddSums_mem (h : M * L ∣ N) (F : Matrix (ZMod M) (ZMod L) ℂ) :
-    oddSums M L F ∈ sequences N := by
+    oddDivisorSumLinearMap ℂ M L F ∈ sequences N := by
   have : NeZero M := NeZero.of_dvd (dvd_of_mul_right_dvd h)
   have : NeZero L := NeZero.of_dvd (dvd_of_mul_left_dvd h)
   have hle : Submodule.map₂ (vecMulVecBilin ℂ ℂ) ⊤ ⊤ ≤
-      (sequences N).comap (oddSums M L) := by
+      (sequences N).comap (oddDivisorSumLinearMap ℂ M L) := by
     rw [← DirichletCharacter.span_dilate_eq_top (N := M) (K := ℂ),
       ← DirichletCharacter.span_dilate_eq_top (N := L) (K := ℂ),
       Submodule.map₂_span_span, Submodule.span_le, Set.image2_subset_iff]
     rintro _ ⟨u, d, hd, ψ, hψ, rfl⟩ _ ⟨v, e, he, φ, hφ, rfl⟩
     rw [SetLike.mem_coe, Submodule.mem_comap, vecMulVecBilin_apply_apply]
-    have hsum : oddSums M L (Matrix.vecMulVec (ψ.dilate M d) (φ.dilate L e)) =
-        (1 - ψ (-1) * φ (-1)) • fun n : ℕ+ ↦
-          if d * e ∣ (n : ℕ) then DirichletCharacter.twistedDivisorSum 0 ψ φ (n / (d * e))
-          else 0 := by
-      funext n
-      simp only [oddSums, Matrix.vecMulVec_apply, LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply,
-        smul_eq_mul, ← ψ.sum_dilate_mul_dilate φ hd he, mul_sum]
-      refine sum_congr rfl fun p _ ↦ ?_
-      rw [ψ.dilate_neg hd, φ.dilate_neg he]
-      ring
-    rw [hsum]
+    rw [ψ.oddDivisorSumLinearMap_vecMulVec_dilate φ hd he]
     have hp := (ψ.mul φ).even_or_odd
     rw [DirichletCharacter.Even, DirichletCharacter.Odd, DirichletCharacter.mul_apply_neg_one] at hp
     rcases hp with hp | hp
@@ -99,7 +69,7 @@ private lemma oddSums_mem (h : M * L ∣ N) (F : Matrix (ZMod M) (ZMod L) ℂ) :
       refine Submodule.smul_mem _ _ (Submodule.mem_map.mpr
         ⟨a.weightOneForm, Submodule.subset_span ⟨a, rfl⟩, ?_⟩)
       funext n
-      rw [coeffs_apply, a.qExpansion_weightOneForm_coeff n.ne_zero]
+      rw [ModularForm.positiveQExpansionLinearMap_apply, a.qExpansion_weightOneForm_coeff n.ne_zero]
   apply Submodule.mem_comap.mp
   apply hle
   refine Matrix.induction_on F (fun _ _ ↦ add_mem) fun i j c ↦ ?_
@@ -125,7 +95,7 @@ private lemma oddSums_mul_index_mem (F : ZMod N → ZMod N → ℂ) :
     if IsUnit x then F (mulCastHom g h x) (mulCastHom m h' y) else 0
   convert oddSums_mem h.dvd A using 1
   funext n
-  rw [sum_filter]
+  rw [sum_filter, oddDivisorSumLinearMap_apply]
   refine sum_congr rfl fun p _ ↦ ?_
   have hm {a b : ℕ} (hab : a * b = N) (x : ℕ) :
       mulCastHom b hab (x : ZMod a) = (↑(b * x) : ZMod N) := by
@@ -142,7 +112,8 @@ theorem exists_mem_span_weightOneForm_coeff_eq_weightedE1MF (W : (Fin 2 → ZMod
   obtain ⟨f, hf, he⟩ := oddSums_mul_index_mem F
   let c := -2 * Real.pi * Complex.I / N
   refine ⟨c • f, Submodule.smul_mem _ _ hf, fun n ↦ ?_⟩
-  refine (coeffs_apply (c • f) n).symm.trans ?_
+  refine (ModularForm.positiveQExpansionLinearMap_apply one_pos
+    (one_mem_strictPeriods_Gamma1_map N) (c • f) n).symm.trans ?_
   rw [qExpansion_weightedE1MF_coeff, ite_eq_right (mul_ne_zero (NeZero.ne N) n.ne_zero),
     _root_.map_smul, he, Pi.smul_apply, smul_eq_mul]
   apply congrArg (c * ·)
