@@ -202,8 +202,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type u} [TopologicalSpa
 nonzero vector `v` fixed by `G`, then `b ↦ [p, v]` is a nowhere vanishing section of `P ×_G V`, so
 the Euler class of `P ×_G V` is zero. -/
 theorem complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints {V : Type u}
-    [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V] [NormedSpace ℝ V]
-    [IsScalarTower ℝ ℂ V] [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V] {r : ℕ}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+    [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V] {r : ℕ}
     {v : V} (hv : v ∈ MulAction.fixedPoints G V) (hv₀ : v ≠ 0) (hV : finrank ℂ V = r + 1) :
     complexEulerClass V (AssociatedBundle G P V) hV = 0 := by
   refine complexEulerClass_eq_zero_of_forall_ne_zero V (AssociatedBundle G P V) hV
@@ -313,7 +313,7 @@ instance on a line, then the bundle associated with a finite product of represen
 theorem complexEulerClass_associatedBundle_pi_eq_zero_of_forall_smul_eq_self
     {κ : Type u} [Fintype κ] {L : κ → Type u}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
-    [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)] [∀ j, DistribMulAction G (L j)]
+    [∀ j, DistribMulAction G (L j)]
     [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)] {j : κ}
     [Nontrivial (L j)] (hj : ∀ (g : G) (v : L j), g • v = v)
     {r : ℕ} (h : finrank ℂ ((j : κ) → L j) = r + 1) :

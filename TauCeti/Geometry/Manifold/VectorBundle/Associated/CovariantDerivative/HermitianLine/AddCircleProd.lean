@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.AddCircleProd
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 import TauCeti.Analysis.Complex.Inner
 
 /-!
