@@ -108,7 +108,8 @@ element of `G` is a unit of `k`. -/
 theorem subsingleton_classifyingSpace_singularHomology_of_forall_isUnit_orderOf
     (h : ∀ g : G, IsUnit (orderOf g : k)) (n : ℕ) :
     Subsingleton (((singularChains k).obj (TopCat.of (classifyingSpace G))).homology (n + 1)) :=
-  have := groupHomology.subsingleton_of_forall_isUnit_orderOf (Rep.trivial k G k) h n
+  have := groupHomology.subsingleton_of_forall_bijective_orderOf_nsmul (Rep.trivial k G k)
+    (fun g ↦ by simpa only [Nat.cast_smul_eq_nsmul] using (h g).smul_bijective (β := k)) n
   (classifyingSpaceSingularHomologyIsoGroupHomology k G (n + 1)).toLinearEquiv.toEquiv.subsingleton
 
 end LocallyFinite
@@ -159,8 +160,9 @@ theorem subsingleton_groupHomology_of_forall_isUnit_addOrderOf
   -- over a nonzero ring the orders are nonzero, so `A` is torsion, hence locally finite
   have := Group.isLocallyFinite_multiplicative_iff.2 fun a ↦
     not_not.1 <| addOrderOf_eq_zero_iff.not.1 fun h0 ↦ (h a).ne_zero (by rw [h0, Nat.cast_zero])
-  exact groupHomology.subsingleton_of_forall_isUnit_orderOf _
-    (fun g ↦ orderOf_ofAdd_eq_addOrderOf g.toAdd ▸ h g.toAdd) n
+  refine groupHomology.subsingleton_of_forall_bijective_orderOf_nsmul _ (fun g ↦ ?_) n
+  have hg : IsUnit (orderOf g : k) := orderOf_ofAdd_eq_addOrderOf g.toAdd ▸ h g.toAdd
+  simpa only [Nat.cast_smul_eq_nsmul] using hg.smul_bijective (β := k)
 
 /-- **`K(A, 1)` is `k`-acyclic when the orders of the elements of `A` are invertible in `k`.** If
 the order of every element of an abelian group `A` is a unit of `k`, then the positive-degree
