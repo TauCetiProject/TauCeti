@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Hom
 
+import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
 import TauCeti.LinearAlgebra.TensorProduct.Map
 
@@ -70,7 +71,7 @@ namespace TauCeti.ModuleConnection
 
 variable {R A Ω M N P : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup Ω] [Module A Ω] [Module R Ω] [IsScalarTower R A Ω]
-  [AddCommGroup M] [Module A M]
+  [AddCommMonoid M] [Module A M]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
   [AddCommGroup P] [Module A P] [Module R P] [IsScalarTower R A P]
   {d : Derivation R A Ω} {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
@@ -112,8 +113,9 @@ theorem homExtDeriv_apply (c : ModuleConnection d M) (c' : ModuleConnection d N)
 
 /-- **The Leibniz rule for the exterior covariant derivative**: for a form `φ` with values in
 `Hom(M, N)` and an `M`-valued form `x`, `d∇' (φ ∧ x) = d∇ φ ∧ x + (-1) ^ |φ| φ ∧ d∇ x`. -/
-theorem extDeriv_extendMulRight [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M)
-    (c' : ModuleConnection d N) (hD : d.IsExtDeriv D)
+theorem extDeriv_extendMulRight {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
+    [IsScalarTower R A M] (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (hD : d.IsExtDeriv D)
     (φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω) (x : M ⊗[A] ExteriorAlgebra A Ω) :
     c'.extDeriv hD (extendMulRight φ x) =
       extendMulRight (c.homExtDeriv c' hD φ) x +
@@ -128,8 +130,9 @@ theorem extDeriv_extendMulRight [Module R M] [IsScalarTower R A M] (c : ModuleCo
 
 /-- The Leibniz rule `TauCeti.ModuleConnection.extDeriv_extendMulRight` characterizes the exterior
 covariant derivative of `φ`. -/
-theorem eq_homExtDeriv_iff [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M)
-    (c' : ModuleConnection d N) (hD : d.IsExtDeriv D)
+theorem eq_homExtDeriv_iff {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
+    [IsScalarTower R A M] (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (hD : d.IsExtDeriv D)
     {φ ψ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω} :
     ψ = c.homExtDeriv c' hD φ ↔ ∀ x, c'.extDeriv hD (extendMulRight φ x) = extendMulRight ψ x +
       extendMulRight ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ)
@@ -159,7 +162,9 @@ theorem homExtDeriv_involute (c : ModuleConnection d M) (c' : ModuleConnection d
         c.homExtDeriv c' hD φ) := by
   ext m
   simp only [homExtDeriv_apply, LinearMap.comp_apply, LinearMap.neg_apply, extDeriv_involute,
-    map_sub, AlgHom.lTensor_extendMulRight, ExteriorAlgebra.involute_lTensor_ι_lTensor, map_neg]
+    map_sub, AlgHom.lTensor_extendMulRight,
+    ExteriorAlgebra.involute_lTensor_of_mem_range (lTensor_ι_mem_range (c m)), pow_one, map_smul,
+    neg_smul, one_smul]
   abel
 
 /-- **The Leibniz rule for the wedge product of forms with values in homomorphisms**: for `ψ` with
@@ -225,8 +230,9 @@ theorem homExtDeriv_flip_mk_one_comp_eq_zero_iff (c : ModuleConnection d M)
 
 /-- **The square of the exterior covariant derivative**: `d∇ (d∇ φ) = K' ∧ φ - φ ∧ K`, where `K` and
 `K'` are the curvatures of the connections on `M` and `N`. -/
-theorem homExtDeriv_homExtDeriv [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M)
-    (c' : ModuleConnection d N) (hD : d.IsExtDeriv D)
+theorem homExtDeriv_homExtDeriv {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
+    [IsScalarTower R A M] (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    (hD : d.IsExtDeriv D)
     (φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω) :
     c.homExtDeriv c' hD (c.homExtDeriv c' hD φ) =
       extendMulRight (c'.curvature hD) ∘ₗ φ - extendMulRight φ ∘ₗ c.curvature hD := by
@@ -240,7 +246,8 @@ theorem homExtDeriv_homExtDeriv [Module R M] [IsScalarTower R A M] (c : ModuleCo
   abel
 
 /-- For integrable connections the exterior covariant derivative squares to zero. -/
-theorem IsIntegrable.homExtDeriv_homExtDeriv [Module R M] [IsScalarTower R A M]
+theorem IsIntegrable.homExtDeriv_homExtDeriv {M : Type*} [AddCommGroup M] [Module A M]
+    [Module R M] [IsScalarTower R A M]
     {c : ModuleConnection d M} {c' : ModuleConnection d N} {hD : d.IsExtDeriv D}
     (hc : c.IsIntegrable hD) (hc' : c'.IsIntegrable hD)
     (φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω) :
@@ -269,7 +276,7 @@ theorem IsHorizontal.homExtDeriv_rTensor_comp {c' : ModuleConnection d N}
 
 /-- The exterior covariant derivative commutes with composition on the right with a horizontal map
 `f : L → M`. -/
-theorem IsHorizontal.homExtDeriv_comp {L : Type*} [AddCommGroup L] [Module A L]
+theorem IsHorizontal.homExtDeriv_comp {L : Type*} [AddCommMonoid L] [Module A L]
     {b : ModuleConnection d L} {c : ModuleConnection d M} {f : L →ₗ[A] M}
     (hf : b.IsHorizontal c f) (c' : ModuleConnection d N) (hD : d.IsExtDeriv D)
     (φ : M →ₗ[A] N ⊗[A] ExteriorAlgebra A Ω) :

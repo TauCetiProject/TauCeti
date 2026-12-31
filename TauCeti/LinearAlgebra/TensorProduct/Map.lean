@@ -119,7 +119,7 @@ theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] 
 /-- Evaluating `(1 ⊗ g) x` at `m` is `(1 ⊗ g)` of the value of `x` at `m`. -/
 @[simp]
 theorem rTensorHomToHomRTensor_lTensor_apply {Q' : Type*} [AddCommMonoid Q'] [Module S Q']
-    (g : Q →ₗ[S] Q') (x : (M →ₛₗ[σ] P) ⊗[S] Q) (m : M) :
+    (x : (M →ₛₗ[σ] P) ⊗[S] Q) (g : Q →ₗ[S] Q') (m : M) :
     rTensorHomToHomRTensor σ M P Q' (g.lTensor _ x) m =
       g.lTensor P (rTensorHomToHomRTensor σ M P Q x m) := by
   simp only [rTensorHomToHomRTensor_apply_eq_rTensor, LinearMap.lTensor_rTensor_comm]

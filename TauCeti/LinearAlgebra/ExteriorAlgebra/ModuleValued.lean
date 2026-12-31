@@ -25,8 +25,6 @@ second factor.
 * `TauCeti.ExteriorAlgebra.involute_lTensor_ι_lTensor`: the grade involution is `-1` on forms of
   degree one, and `TauCeti.ExteriorAlgebra.involute_lTensor_of_mem_range`: it is `(-1) ^ n` on
   forms of degree `n`.
-* `TensorProduct.involute_lTensor_involute_lTensor`: the grade involution of a Clifford algebra is
-  still an involution after tensoring with a module.
 * `TauCeti.ExteriorAlgebra.lTensor_ι_injective`: the inclusion of the forms of degree one is
   injective.
 * `TauCeti.ExteriorAlgebra.extendMulRight_mem_range`: the wedge product of a `Hom(N, P)`-valued form
@@ -49,15 +47,6 @@ open TensorProduct CliffordAlgebra
 namespace TensorProduct
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
-
-/-- The grade involution of a Clifford algebra, tensored with `N`, is an involution. For the zero
-quadratic form this is the grade involution on `N`-valued exterior forms. -/
-@[simp]
-theorem involute_lTensor_involute_lTensor {Q : QuadraticForm R M} (x : N ⊗[R] CliffordAlgebra Q) :
-    (involute (Q := Q)).toLinearMap.lTensor N ((involute (Q := Q)).toLinearMap.lTensor N x) =
-      x := by
-  rw [← LinearMap.lTensor_comp_apply, ← AlgHom.comp_toLinearMap, involute_comp_involute,
-    AlgHom.toLinearMap_id, LinearMap.lTensor_id_apply]
 
 /-- The image of `N ⊗ M` under `ι` consists of forms of degree one. -/
 theorem lTensor_ι_mem_range (z : N ⊗[R] M) :
