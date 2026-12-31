@@ -29,8 +29,10 @@ theorem FDRep.nonempty_iso_baseChange_indFDRep {K L : Type u} [Field K] [Field L
       indFDRep (FDRep.of (Representation.baseChange L V.ρ))) := by
   let A := (forget₂ (FDRep K S) (Rep K S)).obj V
   let W := FDRep.of (Representation.baseChange L V.ρ)
+  have hV := congrArg (fun ρ : Representation K S V ↦ ρ.baseChange L) (FDRep.forget₂_ρ V)
+  have hW := (FDRep.forget₂_ρ W).trans (FDRep.of_ρ' (Representation.baseChange L V.ρ))
   let e : (A.ρ.baseChange L).Equiv ((forget₂ (FDRep L S) (Rep L S)).obj W).ρ :=
-    .ofEq (by simp only [A, W, FDRep.forget₂_ρ, FDRep.of_ρ'])
+    .ofEq (hV.trans hW.symm)
   let i : (Representation.baseChange L (indFDRep V).ρ).Equiv (indFDRep W).ρ := by
     rw [← FDRep.forget₂_ρ (indFDRep V), ← FDRep.forget₂_ρ (indFDRep W)]
     exact ((indFDRepForgetEquiv V).baseChange L).trans
