@@ -52,8 +52,8 @@ homomorphism of monoids.
   characteristic `p`, the simple modules of a block are the inflations of those of its image. If `1`
   is a finite sum of orthogonal block idempotents of `R[H]`, these are the simple modules of the
   blocks it dominates.
-* `TauCeti.centerMapDomain_principalBlockIdempotent_mul`: for finite groups, the principal block of
-  `k[G]` dominates that of `k[H]`, for every kernel.
+* `TauCeti.centerMapDomain_principalBlockIdempotent_mul_principalBlockIdempotent_eq_right`: for
+  finite groups, the principal block of `k[G]` dominates that of `k[H]`, for every kernel.
 * `TauCeti.centerMapDomain_principalBlockIdempotent`: if moreover `|N|` is nonzero in `k`, the
   principal block idempotent of `k[G]` maps to that of `k[H]`.
 
@@ -126,7 +126,8 @@ theorem bijOn_inflate_blockSimpleClasses_inter_range {O k : Type*} [CommSemiring
 
 /-- **The principal block dominates the principal block**: the principal block of `k[H]` lies below
 the image of the principal block of `k[G]`. -/
-theorem centerMapDomain_principalBlockIdempotent_mul {k : Type*} [Field k] [Finite G] [Finite H] :
+theorem centerMapDomain_principalBlockIdempotent_mul_principalBlockIdempotent_eq_right {k : Type*}
+    [Field k] [Finite G] [Finite H] :
     centerMapDomain k f hf (principalBlockIdempotent k G) * principalBlockIdempotent k H =
       principalBlockIdempotent k H := by
   have hH := isBlockIdempotent_principalBlockIdempotent k H
@@ -262,7 +263,7 @@ variable {N : Subgroup G} [Fintype N]
 
 /-- **The principal block lies below `e_N`** for a normal subgroup `N` of order prime to the
 characteristic. -/
-theorem principalBlockIdempotent_mul_groupAlgebraSubgroupAverage [Finite G] [N.Normal]
+theorem principalBlockIdempotent_mul_groupAlgebraSubgroupAverage_eq_left [Finite G] [N.Normal]
     (hk : (Nat.card N : k) ≠ 0) :
     (principalBlockIdempotent k G : k[G]) * groupAlgebraSubgroupAverage k N =
       principalBlockIdempotent k G := by
@@ -283,7 +284,7 @@ theorem centerMapDomain_principalBlockIdempotent [Finite G] [Finite H]
   have := Fintype.ofFinite f.ker
   have hb := (bijOn_centerMapDomain_isBlockIdempotent hf (isUnit_iff_ne_zero.2 hk) rfl).mapsTo
     ⟨isBlockIdempotent_principalBlockIdempotent k G,
-      principalBlockIdempotent_mul_groupAlgebraSubgroupAverage hk⟩
+      principalBlockIdempotent_mul_groupAlgebraSubgroupAverage_eq_left hk⟩
   exact hb.eq_principalBlockIdempotent_iff.2 (by
     rw [centerAugmentation_centerMapDomain, centerAugmentation_principalBlockIdempotent]
     exact one_ne_zero)
