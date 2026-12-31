@@ -82,6 +82,7 @@ theorem playerCost_pigou (i : Fin 2) (a : Fin 2 → Fin 2) :
 
 /-- The social cost in Pigou's network is `4` if both players take the same link, and `3`
 otherwise. -/
+@[simp↓]
 theorem sum_playerCost_pigou (a : Fin 2 → Fin 2) :
     ∑ i, pigou.playerCost i a = if a 0 = a 1 then 4 else 3 := by
   simp only [playerCost_pigou, Fin.sum_univ_two]
@@ -100,6 +101,7 @@ theorem rosenthalPotential_pigou (a : Fin 2 → Fin 2) :
 
 /-- A profile in Pigou's network is a pure Nash equilibrium exactly when the players do not both
 take the first link. -/
+@[simp↓]
 theorem isPureNashEquilibrium_pigou_iff (a : Fin 2 → Fin 2) :
     IsPureNashEquilibrium (fun _ ↦ Set.univ)
       (fun i x ↦ OrderDual.toDual (pigou.playerCost i x)) a ↔ a ≠ ![0, 0] := by
