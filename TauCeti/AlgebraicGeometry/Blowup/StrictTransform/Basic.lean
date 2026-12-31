@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -38,7 +36,7 @@ The proof compares the two morphisms into `X' ×_X Bl_I X` through factorization
 * Conversely, the restriction of `Bl_{I.comap g} X' ⟶ X' ×_X Bl_I X` to the complement of the
   exceptional divisor factors through the open part over `X ∖ V(I)`, and this complement is
   scheme-theoretically dense, because the exceptional divisor is an effective Cartier divisor
-  (`IsEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι`).
+  (`isSchemeTheoreticallyDominant_preimage_blowupToBase_support_compl`).
 
 No finiteness, Noetherianity or flatness hypothesis is needed.
 

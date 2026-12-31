@@ -7,20 +7,23 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
+public import TauCeti.AlgebraicGeometry.NashModification.Plucker
 public import TauCeti.AlgebraicGeometry.NashModification.UniversalProperty
 
 import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
+import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 
 /-!
-# The Nash modification of a rank-one sheaf is a blowup
+# The Nash modification is a blowup
 
 Let `F` be a quasi-coherent sheaf on a scheme `X` which is invertible over an open `U`, and let
 `φ : F ⟶ 𝒪_X` be a morphism to the structure sheaf whose restriction to `U` is injective. Write
@@ -51,6 +54,15 @@ Both morphisms come from universal properties, and so do the identities between 
 * The two composites are morphisms over `X` to `N` and to `Bl_I X`, so they are identities by the
   uniqueness parts of the two universal properties.
 
+If `F` is instead locally free of rank `r` over `U`, the same results hold for a morphism
+`φ : ⋀ʳ F ⟶ 𝒪_X` whose restriction to `U` is injective. The Plücker form identifies `N(X, F, r, U)`
+with the Nash modification `N(X, ⋀ʳ F, 1, U)` of the top exterior power, which is invertible over
+`U` (`AlgebraicGeometry.Scheme.Modules.nashModificationPluckerIso`). So `N = N(X, F, r, U)` is
+isomorphic over `X` to `Bl_I X`
+(`AlgebraicGeometry.Scheme.Modules.nashModificationPluckerBlowupIso`), and on it the ideal `I·𝒪_N`
+is the top exterior power `⋀ʳ L` of the universal quotient `L`
+(`AlgebraicGeometry.Scheme.Modules.exteriorPowerNashModificationQuotientIsoComap`).
+
 The injectivity of `φ` over `U` cannot be dropped: for nonempty `U` and `φ = 0`, the ideal is zero
 and its blowup is empty, while `N` contains `U`. Neither can the density of `U`: for `X` the
 disjoint union of two points, `U` one of them, `F = 𝒪_X` and `φ` the identity, the ideal is the unit
@@ -62,6 +74,10 @@ ideal and its blowup is `X`, while `N` is the closure of `U`, a single point.
   `N(X, F, 1, U) ≅ Bl_I X` over `X`.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationQuotientIsoComap`: the universal invertible
   quotient on `N(X, F, 1, U)` is the ideal `I·𝒪_N`, compatibly with the pullback of `φ`.
+* `AlgebraicGeometry.Scheme.Modules.nashModificationPluckerBlowupIso`: in rank `r`, the isomorphism
+  `N(X, F, r, U) ≅ Bl_I X` over `X`, for `I` the image ideal of `φ : ⋀ʳ F ⟶ 𝒪_X`.
+* `AlgebraicGeometry.Scheme.Modules.exteriorPowerNashModificationQuotientIsoComap`: in rank `r`, the
+  isomorphism `⋀ʳ L ≅ I·𝒪_N`.
 
 ## Main results
 
@@ -70,6 +86,13 @@ ideal and its blowup is `X`, while `N` is the closure of `U`, a single point.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationBlowupIso_hom_blowupToBase` and
   `AlgebraicGeometry.Scheme.Modules.nashModificationBlowupIso_inv_nashModificationToBase`: the
   isomorphism lies over `X`.
+* `AlgebraicGeometry.Scheme.Modules.isEffectiveCartier_comap_nashModificationToBase_exteriorPower`:
+  the ideal `I·𝒪_N` is effective Cartier in rank `r`.
+* `AlgebraicGeometry.Scheme.Modules.nashModificationPluckerBlowupIso_hom_blowupToBase` and
+  `AlgebraicGeometry.Scheme.Modules.nashModificationPluckerBlowupIso_inv_nashModificationToBase`:
+  the isomorphism in rank `r` lies over `X`.
+* `exteriorPowerFiniteLocallyFree_exteriorPowerNashModificationQuotientIsoComap_hom_sheafι`: under
+  `⋀ʳ L ≅ I·𝒪_N`, the top exterior power of the universal quotient map is the pullback of `φ`.
 
 ## References
 
@@ -87,6 +110,8 @@ namespace AlgebraicGeometry.Scheme.Modules
 universe u
 
 noncomputable section
+
+section RankOne
 
 variable {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent] (U : X.Opens)
   (hF : isFiniteLocallyFree U ((pullback U.ι).obj F))
@@ -147,15 +172,10 @@ private theorem mono_nashModificationQuotientToUnit [QuasiCompact U.ι] :
   set j := toNashModification F 1 U hF hr
   set q := nashModificationQuotientπ F 1 U hF hr
   set e := nashModificationQuotientToUnit F U hF hr φ
-  have : Mono ((pullback j).map ((pullback ν).map φ ≫ (pullbackObjUnitIso ν).hom)) := by
-    -- As `j ≫ ν` is the inclusion of `U`, the pullback of `ψ` along `j` is `φ|_U` up to the
-    -- comparison isomorphisms of pullbacks.
-    have : Mono ((pullback j).map ((pullback ν).map φ ≫ (pullbackObjUnitIso ν).hom) ≫
-        (pullbackObjUnitIso j).hom) := by
-      rw [pullback_map_comp_pullbackObjUnitIso j ν
-        (toNashModification_nashModificationToBase F 1 U hF hr)]
-      infer_instance
-    exact mono_of_mono _ (pullbackObjUnitIso j).hom
+  -- As `j ≫ ν` is the inclusion of `U`, the pullback along `j` of the pullback `ν^* F ⟶ 𝒪_N` of `φ`
+  -- is `φ|_U` up to the comparison isomorphisms of pullbacks.
+  have := mono_pullback_map_comp_pullbackObjUnitIso j ν
+    (toNashModification_nashModificationToBase F 1 U hF hr) φ
   have : Mono ((pullback j).map e) := by
     rw [← IsIso.inv_hom_id_assoc ((pullback j).map q) ((pullback j).map e), ← Functor.map_comp,
       nashModificationQuotientπ_comp_nashModificationQuotientToUnit]
@@ -171,9 +191,9 @@ private theorem imageIdealSheaf_nashModificationQuotientToUnit [QuasiCompact U.�
     Hom.imageIdealSheaf_comp_of_epi]
 
 include hφ in
-/-- **The ideal `I·𝒪_N` is invertible.** On the Nash modification `N(X, F, 1, U)`, the inverse
-image of the image ideal sheaf of `φ` is an effective Cartier ideal: it is the image of an
-injection of the universal invertible quotient into the structure sheaf. -/
+/-- **The ideal `I·𝒪_N` is invertible.** If `φ : F ⟶ 𝒪_X` is injective over `U`, whose inclusion is
+quasi-compact, then the inverse image on the Nash modification `N(X, F, 1, U)` of the image ideal
+sheaf of `φ` is an effective Cartier ideal. -/
 theorem isEffectiveCartier_comap_nashModificationToBase [QuasiCompact U.ι] :
     (φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr)).IsEffectiveCartier := by
   have := mono_nashModificationQuotientToUnit F U hF hr φ hφ
@@ -254,6 +274,123 @@ theorem nashModificationQuotientπ_nashModificationQuotientIsoComap_hom_sheafι 
   -- reassociate these composites; the steps are applied as terms.
   exact congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
     ((congrArg (_ ≫ ·) hι).trans (Hom.imageIdealSheafIso_hom_ι _)))
+
+end RankOne
+
+/-! ### Rank `r`, through the Plücker form -/
+
+section Plucker
+
+variable {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent] (r : ℕ) (U : X.Opens)
+  (hF : isFiniteLocallyFree U ((pullback U.ι).obj F))
+  (hr : ∀ x, FiniteLocallyFreeSheaf.rank ⟨(pullback U.ι).obj F, hF⟩ x = r)
+  (φ : (exteriorPower r).obj F ⟶ 𝟙_ X.Modules)
+  (hφ : Mono ((pullback U.ι).map φ ≫ (pullbackObjUnitIso U.ι).hom))
+
+/-- **The Nash modification is a blowup.** Let `F` be locally free of rank `r` over an open `U`
+whose inclusion is quasi-compact and scheme-theoretically dense, and let `φ : ⋀ʳ F ⟶ 𝒪_X` be
+injective over `U`. Then the Nash modification `N(X, F, r, U)` is isomorphic over `X` to the blowup
+of `X` along the image ideal sheaf of `φ`. -/
+def nashModificationPluckerBlowupIso [QuasiCompact U.ι] [IsSchemeTheoreticallyDominant U.ι] :
+    nashModification F r U hF hr ≅ φ.imageIdealSheaf.blowup :=
+  nashModificationPluckerIso F r U hF hr ≪≫ nashModificationBlowupIso _ _ _ _ φ hφ
+
+/-- The isomorphism `N(X, F, r, U) ≅ Bl_I X` lies over `X`. -/
+@[reassoc (attr := simp)]
+theorem nashModificationPluckerBlowupIso_hom_blowupToBase [QuasiCompact U.ι]
+    [IsSchemeTheoreticallyDominant U.ι] :
+    (nashModificationPluckerBlowupIso F r U hF hr φ hφ).hom ≫ φ.imageIdealSheaf.blowupToBase =
+      nashModificationToBase F r U hF hr := by
+  simp [nashModificationPluckerBlowupIso]
+
+/-- The inverse of the isomorphism `N(X, F, r, U) ≅ Bl_I X` lies over `X`. -/
+@[reassoc (attr := simp)]
+theorem nashModificationPluckerBlowupIso_inv_nashModificationToBase [QuasiCompact U.ι]
+    [IsSchemeTheoreticallyDominant U.ι] :
+    (nashModificationPluckerBlowupIso F r U hF hr φ hφ).inv ≫ nashModificationToBase F r U hF hr =
+      φ.imageIdealSheaf.blowupToBase := by
+  rw [Iso.inv_comp_eq, nashModificationPluckerBlowupIso_hom_blowupToBase]
+
+include hφ in
+/-- **The ideal `I·𝒪_N` is invertible in rank `r`.** If `φ : ⋀ʳ F ⟶ 𝒪_X` is injective over `U`,
+whose inclusion is quasi-compact, then the inverse image on the Nash modification `N(X, F, r, U)` of
+the image ideal sheaf of `φ` is an effective Cartier ideal. -/
+theorem isEffectiveCartier_comap_nashModificationToBase_exteriorPower [QuasiCompact U.ι] :
+    (φ.imageIdealSheaf.comap (nashModificationToBase F r U hF hr)).IsEffectiveCartier := by
+  have h := (isEffectiveCartier_comap_nashModificationToBase _ _ _ _ φ hφ).comap
+    (nashModificationPluckerIso F r U hF hr).hom
+  rwa [← IdealSheafData.comap_comp, nashModificationPluckerIso_hom_nashModificationToBase] at h
+
+/-- **The ideal `I·𝒪_N` is the top exterior power of the universal quotient.** If
+`φ : ⋀ʳ F ⟶ 𝒪_X` is injective over `U`, whose inclusion is quasi-compact, then `⋀ʳ L`, for `L` the
+universal rank-`r` quotient on `N(X, F, r, U)`, is isomorphic to the inverse image of the image
+ideal sheaf of `φ`, compatibly with the pullback of `φ`
+(`exteriorPowerFiniteLocallyFree_exteriorPowerNashModificationQuotientIsoComap_hom_sheafι`). -/
+def exteriorPowerNashModificationQuotientIsoComap [QuasiCompact U.ι] :
+    ((FiniteLocallyFreeSheaf.exteriorPower _ r).obj (nashModificationQuotient F r U hF hr)).obj ≅
+      (φ.imageIdealSheaf.comap (nashModificationToBase F r U hF hr)).sheaf :=
+  let P := nashModificationPluckerIso F r U hF hr
+  nashModificationPluckerQuotientIso F r U hF hr ≪≫
+    (pullback P.hom).mapIso (nashModificationQuotientIsoComap _ _ _ _ φ hφ) ≪≫
+    asIso (IdealSheafData.pullbackSheafHom _ P.hom) ≪≫
+    eqToIso (congrArg IdealSheafData.sheaf (by rw [← IdealSheafData.comap_comp,
+      nashModificationPluckerIso_hom_nashModificationToBase]))
+
+/-- The isomorphism `⋀ʳ L ≅ I·𝒪_N`, followed by the inclusion of `I·𝒪_N` into the structure sheaf,
+carries the top exterior power of the universal quotient map `ν^* F ⟶ L`, read through
+`ν^* ⋀ʳ F ≅ ⋀ʳ ν^* F`, to the pullback of `φ`. -/
+-- Only the unassociated form is a simp lemma: simp unfolds `(pullbackObjUnitIso _).hom` on the
+-- right (`Scheme.Modules.pullbackObjUnitIso_hom`), so the simp linter rejects the `_assoc` form.
+@[simp, reassoc]
+theorem exteriorPowerFiniteLocallyFree_exteriorPowerNashModificationQuotientIsoComap_hom_sheafι
+    [QuasiCompact U.ι] :
+    (pullbackExteriorPowerComparison (nashModificationToBase F r U hF hr) r).app F ≫
+        (nashModificationQuotientπ F r U hF hr).exteriorPowerFiniteLocallyFree r ≫
+        (exteriorPowerNashModificationQuotientIsoComap F r U hF hr φ hφ).hom ≫
+        (φ.imageIdealSheaf.comap (nashModificationToBase F r U hF hr)).sheafι =
+      (pullback (nashModificationToBase F r U hF hr)).map φ ≫
+        (pullbackObjUnitIso (nashModificationToBase F r U hF hr)).hom := by
+  let P := nashModificationPluckerIso F r U hF hr
+  let ν := nashModificationToBase F r U hF hr
+  let ν' := nashModificationToBase ((exteriorPower r).obj F) 1 U
+    (isFiniteLocallyFree_pullback_exteriorPower _ _ r hF)
+    (rank_pullback_exteriorPower_eq_one _ _ hF hr)
+  have hP : P.hom ≫ ν' = ν :=
+    nashModificationPluckerIso_hom_nashModificationToBase F r U hF hr
+  let I' := φ.imageIdealSheaf.comap ν'
+  have hI : I'.comap P.hom = φ.imageIdealSheaf.comap ν := by
+    rw [← IdealSheafData.comap_comp, hP]
+  -- The inclusion of `I·𝒪_N` is the pullback along the Plücker isomorphism of the inclusion of
+  -- the inverse image ideal `I'` on `N(X, ⋀ʳ F, 1, U)`.
+  have hι : I'.pullbackSheafHom P.hom ≫ eqToHom (congrArg IdealSheafData.sheaf hI) ≫
+        (φ.imageIdealSheaf.comap ν).sheafι =
+      (pullback P.hom).map I'.sheafι ≫ (pullbackObjUnitIso P.hom).hom := by
+    have h := IdealSheafData.eqToHom_sheafιUnit hI
+    rw [IdealSheafData.sheafιUnit_def, IdealSheafData.sheafιUnit_def] at h
+    -- The unit is presented both in `Scheme.Modules` and in `SheafOfModules`, so `rw` cannot
+    -- rewrite with `h` inside this composite; the step is applied as a term.
+    exact (congrArg (_ ≫ ·) h).trans (I'.pullbackSheafHom_sheafι P.hom)
+  have hq := nashModificationQuotientπ_nashModificationQuotientIsoComap_hom_sheafι
+    ((exteriorPower r).obj F) U (isFiniteLocallyFree_pullback_exteriorPower _ _ r hF)
+    (rank_pullback_exteriorPower_eq_one _ _ hF hr) φ hφ
+  have key := pullback_map_comp_pullbackObjUnitIso P.hom ν' hP φ
+  rw [← hq, Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, ← hι] at key
+  -- Read the inclusion as a morphism to the monoidal unit, so that `simp` can reassociate.
+  let s : (φ.imageIdealSheaf.comap ν).sheaf ⟶ 𝟙_ (nashModification F r U hF hr).Modules :=
+    (φ.imageIdealSheaf.comap ν).sheafι
+  change _ ≫ _ ≫ _ ≫ s = _
+  change _ ≫ _ ≫ _ ≫ _ ≫ s = _ at key
+  simp only [exteriorPowerNashModificationQuotientIsoComap, Iso.trans_hom, Functor.mapIso_hom,
+    asIso_hom, eqToIso.hom, Category.assoc]
+  refine (exteriorPowerFiniteLocallyFree_nashModificationPluckerQuotientIso_hom_assoc
+    F r U hF hr _).trans ?_
+  refine (congrArg (_ ≫ _ ≫ ·) key).trans ?_
+  -- Both `pullbackCongr`s are `eqToIso`s, so the first is the inverse of the second.
+  have hc : (pullbackCongr hP.symm).hom = (pullbackCongr hP).inv := rfl
+  rw [hc, Iso.trans_hom, NatTrans.comp_app, Category.assoc, Iso.inv_hom_id_app_assoc,
+    Iso.inv_hom_id_app_assoc]
+
+end Plucker
 
 end
 

@@ -9,20 +9,18 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
+import TauCeti.AlgebraicGeometry.AffineScheme.Localization
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Basic
-import TauCeti.AlgebraicGeometry.Modules.FiniteType
-import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.HomExt
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.ClearDenominators
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.RingTheory.Localization.Reduced
-import TauCeti.Topology.Sober
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
 # Generically invertible sheaves map onto ideals
@@ -44,8 +42,6 @@ free, and its image ideal generates the unit ideal of `Q`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.exists_isIso_pullback_map_comp`: a trivialization of a finitely
-  presented module over a localization comes from a morphism to the structure sheaf, up to a unit.
 * `AlgebraicGeometry.Scheme.Modules.exists_hom_unit_mono_pullback_map`: a quasi-coherent sheaf of
   finite type on a reduced Noetherian affine scheme which is invertible over a dense open `U` has a
   morphism to the structure sheaf which is injective over `U` and whose image contains a
@@ -61,74 +57,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
 
-/-- **Clearing denominators in a trivialization.** Let `X` be affine and `j : Z ⟶ X` a morphism
-which on global functions is the localization at a submonoid `S`. If `M` is a quasi-coherent module
-on `X` with finitely presented global sections and `j^* M` is isomorphic to the structure sheaf,
-then such an isomorphism can be chosen to be the pullback of a morphism `M ⟶ 𝒪_X`. -/
-theorem exists_isIso_pullback_map_comp {Z X : Scheme.{u}} [IsAffine X] (j : Z ⟶ X)
-    (S : Submonoid Γ(X, ⊤))
-    (hS : letI := j.appTop.hom.toAlgebra; IsLocalization S Γ(Z, ⊤))
-    (M : X.Modules) [M.IsQuasicoherent] [Module.FinitePresentation Γ(X, ⊤) Γ(M, ⊤)]
-    (e : (pullback j).obj M ≅ 𝟙_ Z.Modules) :
-    ∃ φ : M ⟶ 𝟙_ X.Modules, IsIso ((pullback j).map φ ≫ (pullbackObjUnitIso j).hom) := by
-  let := j.appTop.hom.toAlgebra
-  -- The images in `Γ(Z, ⊤)` of the global sections of `M` under the trivialization.
-  let ψ : Γ(M, ⊤) →ₗ[Γ(X, ⊤)] Γ(Z, ⊤) :=
-    { toFun m := e.hom.app ⊤ (j.pullbackSections M ⊤ m)
-      map_add' m n := by rw [map_add]; exact map_add _ _ _
-      map_smul' r m := by
-        rw [map_smulₛₗ]
-        exact Hom.app_smul e.hom (j.app ⊤ r) _ }
-  obtain ⟨φ₀, s, hs⟩ := Module.FinitePresentation.exists_lift_of_isLocalizedModule S
-    (Algebra.linearMap Γ(X, ⊤) Γ(Z, ⊤)) ψ
-  obtain ⟨φ, hφ⟩ := (M.affineSectionsHomEquiv (𝟙_ X.Modules)).surjective φ₀
-  have : IsIso (globalSectionsSmul (𝟙_ Z.Modules) (j.appTop s)) :=
-    isIso_globalSectionsSmul_of_isUnit _ (IsLocalization.map_units Γ(Z, ⊤) s)
-  refine ⟨φ, ?_⟩
-  -- The pullback of `φ` is the trivialization multiplied by the denominator `s`.
-  have key : (pullback j).map φ ≫ (pullbackObjUnitIso j).hom =
-      e.hom ≫ globalSectionsSmul (𝟙_ Z.Modules) (j.appTop s) := by
-    refine pullback_hom_ext_of_isAffine j fun m ↦ ?_
-    have hm : j.appTop (φ.app ⊤ m) = j.appTop s • e.hom.app ⊤ (j.pullbackSections M ⊤ m) := by
-      have h := LinearMap.congr_fun hs m
-      rw [← hφ, affineSectionsHomEquiv_apply] at h
-      exact (congrArg _ (sectionsFunctor_map_hom_apply ⊤ φ m)).symm.trans h
-    refine (Hom.comp_app_apply _ _ _).trans (.trans ?_ (Hom.comp_app_apply _ _ _).symm)
-    rw [globalSectionsSmul_app_top_apply, ← hm]
-    refine (congrArg ((pullbackObjUnitIso j).hom.app ⊤)
-      (j.pullbackSections_naturality M ⊤ φ m)).trans ?_
-    exact j.pullbackObjUnitIso_hom_app_pullbackSections ⊤ (φ.app ⊤ m)
-  rw [key]
-  infer_instance
-
-/-- A flat morphism from the spectrum of an Artinian ring to a locally Noetherian scheme lands in
-every dense open: its points go to generic points. -/
-private theorem range_subset_of_dense {Q : CommRingCat.{u}} [IsArtinianRing Q] {X : Scheme.{u}}
-    [IsLocallyNoetherian X] (j : Spec Q ⟶ X) [Flat j] {U : X.Opens} (hU : Dense (U : Set X)) :
-    Set.range j ⊆ U := by
-  rintro _ ⟨z, rfl⟩
-  have : DiscreteTopology (Spec Q) := inferInstanceAs (DiscreteTopology (PrimeSpectrum Q))
-  refine U.genericPoints_subset_of_dense hU <|
-    (Flat.generalizingMap j).mapsTo_genericPoints j.continuous <|
-      TauCeti.mem_genericPoints_iff.mpr fun y hy ↦ hy.eq
-
-/-- The morphism from the spectrum of a localization `Q` of `Γ(X, ⊤)` to an affine scheme `X` is, on
-global functions, the localization. -/
-private theorem isLocalization_appTop_SpecMap_isoSpec_inv {X : Scheme.{u}} [IsAffine X]
-    (S : Submonoid Γ(X, ⊤)) (Q : Type u) [CommRing Q] [Algebra Γ(X, ⊤) Q] [IsLocalization S Q] :
-    letI := (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, ⊤) Q)) ≫
-      X.isoSpec.inv).appTop.hom.toAlgebra
-    IsLocalization S Γ(Spec (.of Q), ⊤) := by
-  let i : Γ(X, ⊤) ⟶ .of Q := CommRingCat.ofHom (algebraMap Γ(X, ⊤) Q)
-  let := (Spec.map i ≫ X.isoSpec.inv).appTop.hom.toAlgebra
-  have h : i ≫ (ΓSpecIso (.of Q)).inv = (Spec.map i ≫ X.isoSpec.inv).appTop := by
-    rw [ΓSpecIso_inv_naturality, Scheme.Hom.comp_appTop]
-    congr 1
-    rw [← cancel_epi (ΓSpecIso Γ(X, ⊤)).hom, Iso.hom_inv_id, ← X.toSpecΓ_appTop,
-      ← Scheme.Hom.comp_appTop, isoSpec_inv_toSpecΓ, Scheme.Hom.id_appTop]
-  exact IsLocalization.isLocalization_of_algEquiv S
-    (AlgEquiv.ofCommutes (ΓSpecIso (.of Q)).symm.commRingCatIsoToRingEquiv fun a ↦ congr($h a))
-
 /-- Let `j : Z ⟶ X` be a morphism of affine schemes which on global functions is the localization at
 a submonoid `S`. If a morphism to the structure sheaf of `X` becomes an isomorphism on `Z`, then its
 image ideal meets `S`. -/
@@ -140,15 +68,14 @@ private theorem exists_mem_imageIdealSheaf_ideal_of_isIso_pullback {Z X : Scheme
     ∃ s ∈ S, s ∈ φ.imageIdealSheaf.ideal ⟨⊤, isAffineOpen_top X⟩ := by
   set I := φ.imageIdealSheaf.ideal ⟨⊤, isAffineOpen_top X⟩
   have hI : φ.imageIdealSheaf = IdealSheafData.ofIdealTop I :=
-    (IdealSheafData.equivOfIsAffine.symm_apply_apply φ.imageIdealSheaf).symm
+    IdealSheafData.ext_of_isAffine (by simp [I])
   -- The image ideal generates the unit ideal of `Γ(Z, ⊤)`.
   have htop : IdealSheafData.ofIdealTop (I.map j.appTop.hom) = ⊤ := by
     rw [← IdealSheafData.comap_ofIdealTop, ← hI, ← Hom.imageIdealSheaf_pullback,
       Hom.imageIdealSheaf_eq_top_iff]
     infer_instance
-  have hmap : I.map j.appTop.hom = ⊤ :=
-    IdealSheafData.equivOfIsAffine.symm.injective
-      (htop.trans (IdealSheafData.ofIdealTop_top (X := Z)).symm)
+  have hmap : I.map j.appTop.hom = ⊤ := by
+    simpa using congr(($htop).ideal ⟨⊤, isAffineOpen_top Z⟩)
   let := j.appTop.hom.toAlgebra
   have hdisj := mt (IsLocalization.map_algebraMap_ne_top_iff_disjoint S Γ(Z, ⊤) I).mpr
     (not_not.mpr hmap)
@@ -179,9 +106,14 @@ theorem exists_hom_unit_mono_pullback_map {X : Scheme.{u}} [IsAffine X] [IsLocal
   -- On global functions, `j` is the localization `A → Q`.
   have hS : letI := j.appTop.hom.toAlgebra; IsLocalization A⁰ Γ(Spec (.of Q), ⊤) :=
     isLocalization_appTop_SpecMap_isoSpec_inv A⁰ Q
-  -- The points of `Spec Q` go to generic points of `X`, which lie in `U`.
+  -- The inverse image of `U` under the flat morphism `j` is dense, hence all of the discrete
+  -- space `Spec Q`.
+  have : DiscreteTopology (Spec (.of Q)) := inferInstanceAs (DiscreteTopology (PrimeSpectrum Q))
+  have hjU : Set.range j ⊆ U := by
+    rintro _ ⟨z, rfl⟩
+    exact (dense_discrete.mp (j.dense_preimage_of_flat hU)).ge (Set.mem_univ z)
   let j' : Spec (.of Q) ⟶ U := IsOpenImmersion.lift U.ι j
-    (by rw [Scheme.Opens.range_ι]; exact range_subset_of_dense j hU)
+    (by rw [Scheme.Opens.range_ι]; exact hjU)
   have hj' : j' ≫ U.ι = j := IsOpenImmersion.lift_fac _ _ _
   have : QuasiCompact (j' ≫ U.ι) := by rw [hj']; infer_instance
   have : QuasiCompact j' := .of_comp j' U.ι
@@ -200,12 +132,7 @@ theorem exists_hom_unit_mono_pullback_map {X : Scheme.{u}} [IsAffine X] [IsLocal
   obtain ⟨φ, hφ⟩ := exists_isIso_pullback_map_comp j A⁰ hS M e
   refine ⟨φ, ?_, exists_mem_imageIdealSheaf_ideal_of_isIso_pullback j A⁰ hS φ⟩
   -- Over `U`, injectivity can be checked after pullback to `Spec Q`.
-  have : Mono ((pullback j').map ((pullback U.ι).map φ ≫ (pullbackObjUnitIso U.ι).hom) ≫
-      (pullbackObjUnitIso j').hom) := by
-    rw [pullback_map_comp_pullbackObjUnitIso j' U.ι hj']
-    infer_instance
-  have := mono_of_mono ((pullback j').map ((pullback U.ι).map φ ≫
-    (pullbackObjUnitIso U.ι).hom)) (pullbackObjUnitIso j').hom
+  have := mono_pullback_map_comp_pullbackObjUnitIso j' U.ι hj' φ
   exact j'.mono_of_mono_pullback_map hM _
 
 end AlgebraicGeometry.Scheme.Modules

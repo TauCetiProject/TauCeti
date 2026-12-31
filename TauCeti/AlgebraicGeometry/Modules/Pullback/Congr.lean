@@ -34,7 +34,9 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
   `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq`:
   transport of a compatibility of morphisms of modules along equalities of morphisms of schemes.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_comp_pullbackObjUnitIso`: pulling a morphism to
-  the structure sheaf back in two steps is pulling it back along the composite.
+  the structure sheaf back in two steps is pulling it back along the composite, and
+  `AlgebraicGeometry.Scheme.Modules.mono_pullback_map_comp_pullbackObjUnitIso`: injectivity of the
+  pullback along the composite gives injectivity of the iterated pullback.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id` and
   `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp`: the
   unit and cocycle conditions for the identifications `f₁^* M ⟶ g^* f₂^* M` of factorizations
@@ -193,6 +195,19 @@ theorem pullback_map_comp_pullbackObjUnitIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) 
   subst w
   rw [Functor.map_comp, Category.assoc, ← pullbackObjUnitIso_comp, pullbackCongr_refl,
     Iso.trans_refl, ← NatTrans.naturality_assoc, Functor.comp_map, Iso.hom_inv_id_app_assoc]
+
+/-- If the pullback of a morphism `φ : M ⟶ 𝒪_Z` along `h = f ≫ g` is a monomorphism, then so is the
+pullback along `f` of the pullback of `φ` along `g`, each read as a morphism to the structure
+sheaf. -/
+theorem mono_pullback_map_comp_pullbackObjUnitIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    {h : X ⟶ Z} (w : f ≫ g = h) {M : Z.Modules} (φ : M ⟶ 𝟙_ Z.Modules)
+    [Mono ((pullback h).map φ ≫ (pullbackObjUnitIso h).hom)] :
+    Mono ((pullback f).map ((pullback g).map φ ≫ (pullbackObjUnitIso g).hom)) := by
+  have : Mono ((pullback f).map ((pullback g).map φ ≫ (pullbackObjUnitIso g).hom) ≫
+      (pullbackObjUnitIso f).hom) := by
+    rw [pullback_map_comp_pullbackObjUnitIso f g w]
+    infer_instance
+  exact mono_of_mono _ (pullbackObjUnitIso f).hom
 
 section CompEq
 

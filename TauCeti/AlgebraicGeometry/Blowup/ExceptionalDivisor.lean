@@ -202,15 +202,16 @@ theorem isSchemeTheoreticallyDominant_blowupLift {V : Scheme.{u}} (f : V ⟶ X)
   infer_instance
 
 /-- Let `U` be an open of `X` whose inclusion is quasi-compact and scheme-theoretically dominant.
-Then the inverse image of `U` in the blowup is scheme-theoretically dense: it contains the image of
-`U ∖ V(I)` under the inverse of the blowup morphism over the complement of `V(I)`, which is
-scheme-theoretically dense since the complement of the exceptional divisor is. -/
+Then the inverse image of `U` in the blowup is scheme-theoretically dense. -/
 instance isSchemeTheoreticallyDominant_preimage_blowupToBase (U : X.Opens) [QuasiCompact U.ι]
     [IsSchemeTheoreticallyDominant U.ι] :
     IsSchemeTheoreticallyDominant (I.blowupToBase ⁻¹ᵁ U).ι := by
   let C : X.Opens := I.support.compl
   have : IsSchemeTheoreticallyDominant (U.ι ∣_ C) :=
     .of_isPullback (isPullback_morphismRestrict U.ι C).flip
+  -- The inverse image of `U` contains the image of `U ∖ V(I)` under the inverse of the blowup
+  -- morphism over the complement of `V(I)`. That image is scheme-theoretically dense, since the
+  -- complement of the exceptional divisor is.
   refine Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
     ((U.ι ∣_ C) ≫ inv (I.blowupToBase ∣_ C) ≫ (I.blowupToBase ⁻¹ᵁ C).ι) ?_
   rintro _ ⟨x, rfl⟩
