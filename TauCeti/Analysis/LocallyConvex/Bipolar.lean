@@ -173,7 +173,9 @@ theorem dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot
   rw [Submodule.dense_iff_topologicalClosure_eq_top]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← orthogonalBilin_topologicalClosure_topDualPairing_flip S, h]
-    exact eq_bot_iff.2 fun f hf ↦ ContinuousLinearMap.ext fun x ↦ hf x mem_top
+    refine eq_bot_iff.2 fun f hf ↦ ContinuousLinearMap.ext fun x ↦ ?_
+    simpa only [LinearMap.flip_apply, topDualPairing_apply, zero_apply] using
+      mem_orthogonalBilin.1 hf x mem_top
   · rw [← orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure S, h,
       Submodule.orthogonalBilin_bot]
 

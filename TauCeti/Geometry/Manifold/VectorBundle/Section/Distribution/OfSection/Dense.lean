@@ -66,7 +66,7 @@ theorem denseRange_ofSection :
     rw [LinearMap.comp_apply, ofContMDiffSection_apply]
     exact congrArg (ofSection I F) (funext (BundleTest.toSection_apply u))
   have hS : Set.range (fun u : BundleTest I F V ↦ (ofSection I F (⇑u) : BundleDistribution I M F V))
-      = S := congrArg Set.range (funext hval).symm
+      = S := by rw [LinearMap.coe_range, ← funext hval]
   rw [DenseRange, hS, Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot]
   refine eq_bot_iff.2 fun f hf ↦ ?_
   -- A continuous functional `f` vanishing on the tests is evaluation at a dual-density test `k`,
@@ -83,7 +83,8 @@ theorem denseRange_ofSection :
       ContinuousLinearEquiv.toCompactConvergenceCLM_symm_apply]
   have hk0 : k = 0 := BundleTest.ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun u ↦ by
     rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply, map_zero, ← hfk]
-    exact hf _ ⟨u, hval u⟩
+    simpa only [LinearMap.flip_apply, topDualPairing_apply] using
+      Submodule.mem_orthogonalBilin.1 hf _ ⟨u, hval u⟩
   exact ContinuousLinearMap.ext fun R ↦ by rw [hfk, hk0, map_zero, zero_apply]
 
 end TauCeti.BundleDistribution

@@ -112,31 +112,17 @@ theorem mem_testSectionSmoothingPseudodifferentialOperators_of_forall_exists_con
   refine smul_mem_sectionSmoothingPseudodifferentialOperators
     (comp_smul_mem_sectionSmoothingPseudodifferentialOperators ?_ g) f
   obtain ⟨L, hL, hLA⟩ := h θ hθ
-  have hP : IsSectionProperlySupported
-      (ContMDiffMap.ofReal χ • (A ∘ₗ BundleTest.cutoff V E (ContMDiffMap.ofReal θ) hθ')) := by
-    obtain ⟨χ₁, _, hχ₁1⟩ := hχ'.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
-      𝓘(ℝ, CoordinateSpace n)
-    obtain ⟨θ₁, hθ₁, hθ₁1⟩ := hθ'.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
-      𝓘(ℝ, CoordinateSpace n)
-    rw [← smul_comp_smul_comp_cutoff hθ₁ hθ' (fun x hx ↦ hχ₁1.self_of_nhdsSet x hx)
-      fun x hx ↦ hθ₁1.self_of_nhdsSet x hx]
-    exact isSectionProperlySupported_smul_comp_comp_smul hχ' hθ' _
-  let L' : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E →ₗ[ℝ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
-    { toFun T := χ • L T
-      map_add' S T := by rw [map_add, smul_add]
-      map_smul' a T := by rw [map_smul, RingHom.id_apply, smul_comm] }
-  refine mem_sectionSmoothingPseudodifferentialOperators_of_forall_continuous_ofSection_apply hP
-    (L := L') (fun φ ↦ ?_) fun u ↦ ?_
+  refine mem_sectionSmoothingPseudodifferentialOperators_of_forall_continuous_ofSection_apply
+    (isSectionProperlySupported_smul_comp_cutoff hχ' hθ') (L := χ • L) (fun φ ↦ ?_) fun u ↦ ?_
   · refine (hL (BundleTest.smulLeftCLM χ φ)).congr fun T ↦ ?_
     rw [← BundleTest.smulLeftDualCLM_apply, BundleDistribution.smulLeftDualCLM_ofSection]
-    simp [L']
+    simp [LinearMap.smul_apply]
   · have hc : BundleTest.cutoff V E (ContMDiffMap.ofReal θ) hθ' u = BundleTest.cutoff V E θ hθ u :=
       BundleTest.ext fun x ↦ by
         rw [BundleTest.cutoff_apply, BundleTest.cutoff_apply, ContMDiffMap.ofReal_apply]
         exact algebraMap_smul ℂ (θ x) (u x)
     ext x
-    simp [L', hLA, hc]
+    simp [LinearMap.smul_apply, hLA, hc]
 
 omit [FiniteDimensional ℂ V] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
   [VectorBundle ℂ V E] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [VectorBundle ℂ W F] in

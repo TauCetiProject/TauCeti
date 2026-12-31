@@ -72,13 +72,7 @@ theorem exists_forall_ofSection_complexCutoffPullback_smul_apply_eq
   have (x : M) : IsTopologicalAddGroup (E x) := VectorBundle.isTopologicalAddGroup ℝ V E x
   borelize M
   -- Choose a Riemannian metric on `M` and a fibre metric `g` on `E`, so that `φ = g(s, ·) dV`.
-  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤)
-    (F := CoordinateSpace n) (E := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    ⟨gM.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    Bundle.instIsContMDiffRiemannianBundle gM
+  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
   have : IsContinuousRiemannianBundle (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
@@ -104,6 +98,6 @@ theorem exists_forall_ofSection_complexCutoffPullback_smul_apply_eq
           g.integralDensity_inner_smul_riemannianDensitySection (s := z • w) (.inl hs')
     _ = _ := by
         simp only [← BundleTest.toSection_apply (𝕜 := ℝ) s, s', hm]
-        exact integral_re hint
+        simpa only [RCLike.re_eq_complex_re] using integral_re hint
 
 end TauCeti.BundleDistribution
