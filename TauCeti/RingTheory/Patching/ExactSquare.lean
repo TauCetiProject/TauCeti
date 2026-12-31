@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.Algebra.Module.LocalizedModule.Kernel
 public import TauCeti.RingTheory.Localization.Away.MayerVietoris
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -42,6 +43,9 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 * `TauCeti.exactSquare_self`: the identity square of a ring is exact.
 * `TauCeti.ExactSquare.symm`: the two sides of an exact square can be exchanged.
+* `TauCeti.nonempty_equiv_of_basis_of_basis`: two index types of bases of the same pair of modules
+  over the two sides of a square are in bijection, when the corner is nonzero and embeds in the
+  product of the sides.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
@@ -129,6 +133,21 @@ theorem exactSquare_self : ExactSquare R R R R where
     obtain ⟨a, b⟩ := x
     simp [sub_eq_zero, Prod.ext_iff, eq_comm]
   surjective y := ⟨(y, 0), by simp⟩
+
+/-- Let `i : A → B` and `f : A → C` be ring homomorphisms which are jointly injective, such as the
+two maps out of the corner of a fibre-product square, with `A` nonzero. Then `B` or `C` is nonzero.
+So if a module over `B` and a module over `C` have bases indexed by `κ`, and also have bases indexed
+by `ι`, then `κ` and `ι` are in bijection, by comparing the bases over a nonzero side. -/
+theorem nonempty_equiv_of_basis_of_basis {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
+    [Nontrivial A] {i : A →+* B} {f : A →+* C} (hinj : Function.Injective fun r ↦ (i r, f r))
+    {M N ι κ : Type*} [AddCommGroup M] [Module B M] [AddCommGroup N] [Module C N]
+    (b : Module.Basis κ B M) (b' : Module.Basis ι B M) (c : Module.Basis κ C N)
+    (c' : Module.Basis ι C N) : Nonempty (κ ≃ ι) := by
+  rcases subsingleton_or_nontrivial B with hB | hB
+  · rcases subsingleton_or_nontrivial C with hC | hC
+    · exact absurd (hinj (Subsingleton.elim _ _)) (zero_ne_one' A)
+    · exact ⟨c.indexEquiv c'⟩
+  · exact ⟨b.indexEquiv b'⟩
 
 section Zariski
 

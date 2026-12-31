@@ -155,6 +155,15 @@ theorem extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq (hsq : f'.comp i =
   (extendScalarsFiniteProjectiveSquareIso_hom_app_hom hsq M).trans
     (extendScalarsSquareIso_hom_app hsq M.obj).symm
 
+/-- The inverse square comparison of finite projective modules is that of the underlying modules. -/
+theorem extendScalarsFiniteProjectiveSquareIso_inv_app_hom_eq (hsq : f'.comp i = j.comp f)
+    (M : (isFiniteProjective σ).FullSubcategory) :
+    ((extendScalarsFiniteProjectiveSquareIso
+        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app M).hom =
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app M.obj :=
+  (extendScalarsFiniteProjectiveSquareIso_inv_app_hom hsq M).trans
+    (extendScalarsSquareIso_inv_app hsq M.obj).symm
+
 end Square
 
 section RingEquiv

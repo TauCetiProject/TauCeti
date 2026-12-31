@@ -196,25 +196,6 @@ theorem systemMatrix_extendScalars :
   exact (congrArg ((extendScalars f h).obj M).frobenius (b.baseChange_apply S i)).trans
     ((extendScalars_frobenius_tmul f h M 1 (b i)).trans key)
 
-/-- The basis `1 ⊗ bᵢ` of the base change along `f` of a linearized Frobenius module with basis
-`(bᵢ)`. -/
-def extendScalarsBasis {ι : Type*} (b : Basis ι R M.carrier) :
-    Basis ι S ((extendScalars f h).obj M).carrier :=
-  ModuleCat.ExtendScalars.basis f b
-
-@[simp]
-theorem extendScalarsBasis_apply {ι : Type*} (b : Basis ι R M.carrier) (i : ι) :
-    extendScalarsBasis f h b i = ModuleCat.ExtendScalars.oneTmul f M.carrier (b i) :=
-  ModuleCat.ExtendScalars.basis_apply f b i
-
-/-- With `S` an `R`-algebra through `f`, the basis `1 ⊗ bᵢ` is the base change of `b`. -/
-theorem extendScalarsBasis_eq_baseChange {ι : Type*} (b : Basis ι R M.carrier) :
-    letI := f.toAlgebra
-    extendScalarsBasis f h b = b.baseChange S := by
-  let := f.toAlgebra
-  exact Basis.eq_of_apply_eq fun i ↦ (extendScalarsBasis_apply f h b i).trans
-    ((ModuleCat.ExtendScalars.oneTmul_apply f _ _).trans (b.baseChange_apply S i).symm)
-
 /-- Changes of basis are compatible with base change. -/
 @[simp]
 theorem extendScalarsBasis_toMatrix_extendScalarsBasis {ι κ : Type*} (b : Basis ι R M.carrier)
@@ -273,8 +254,17 @@ theorem toMatrix_extendScalarsBasis_extendScalars_map [Finite κ] (φ : M ⟶ N)
         ((extendScalars f h).map φ).hom.f.hom =
       (LinearMap.toMatrix b c φ.hom.f.hom).map f := by
   let := f.toAlgebra
+  -- On pure tensors, extension of scalars of `φ` is the base change of its underlying linear map.
+  have hφ : ((ModuleCat.extendScalars f).map φ.hom.f).hom = φ.hom.f.hom.baseChange S := by
+    refine LinearMap.ext fun t ↦ ?_
+    induction t using TensorProduct.inductionOn with
+    | tmul s m =>
+      exact (ModuleCat.ExtendScalars.map_tmul f φ.hom.f s m).trans
+        (LinearMap.baseChange_tmul (A := S) φ.hom.f.hom s m).symm
+    | add x y hx hy =>
+      exact (map_add _ x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add _ x y).symm)
   rw [extendScalarsBasis_eq_baseChange, extendScalarsBasis_eq_baseChange, extendScalars_map_hom_f]
-  exact b.toMatrix_baseChange_baseChange c φ.hom.f.hom
+  exact (congrArg _ hφ).trans (b.toMatrix_baseChange_baseChange c φ.hom.f.hom)
 
 /-- Let `M` and `N` have finite bases and system matrices `A` and `B`, and let `f` be injective. If
 every horizontal matrix over `S` from `f(A)` to `f(B)` has entries in the image of `f`, then base

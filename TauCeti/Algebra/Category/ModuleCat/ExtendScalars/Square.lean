@@ -24,11 +24,12 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
 
 * `ModuleCat.extendScalarsSquareIso`: the isomorphism
   `extendScalars i ⋙ extendScalars f' ≅ extendScalars f ⋙ extendScalars j`.
-* `ModuleCat.extendScalarsSquareIso_hom_app`: its components as composites of the composition
-  isomorphisms along the two pairs of sides.
+* `ModuleCat.extendScalarsSquareIso_hom_app`, `ModuleCat.extendScalarsSquareIso_inv_app`: its
+  components as composites of the composition isomorphisms along the two pairs of sides.
 * `ModuleCat.extendScalarsSquareIso_hom_app_tmul`,
   `ModuleCat.extendScalarsSquareIso_inv_app_tmul`: its value on `s ⊗ (1 ⊗ m)`, and
-  `ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul`: its value on `1 ⊗ (1 ⊗ m)`.
+  `ModuleCat.extendScalarsSquareIso_hom_app_oneTmul_oneTmul`,
+  `ModuleCat.extendScalarsSquareIso_inv_app_oneTmul_oneTmul`: its value on `1 ⊗ (1 ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_one_tmul_tmul`,
   `ModuleCat.extendScalarsSquareIso_inv_app_one_tmul_tmul`: its value on `1 ⊗ (t ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_id_inv_app` and
@@ -62,6 +63,13 @@ theorem extendScalarsSquareIso_hom_app (M : ModuleCat.{u} R₁) :
       (extendScalarsComp i f').inv.app M ≫ (extendScalarsComp' f j (f'.comp i) hsq).hom.app M :=
   (rfl)
 
+/-- Going around the square backwards is the inverse of the composition isomorphism along the second
+pair of sides followed by the composition isomorphism along the first. -/
+theorem extendScalarsSquareIso_inv_app (M : ModuleCat.{u} R₁) :
+    (extendScalarsSquareIso i f' f j hsq).inv.app M =
+      (extendScalarsComp' f j (f'.comp i) hsq).inv.app M ≫ (extendScalarsComp i f').hom.app M :=
+  (rfl)
+
 /-- Extension of scalars around a commutative square sends `s ⊗ (1 ⊗ m)` to `s ⊗ (1 ⊗ m)`. -/
 theorem extendScalarsSquareIso_hom_app_tmul (M : ModuleCat.{u} R₁) (s : R₄) (m : M) :
     (extendScalarsSquareIso i f' f j hsq).hom.app M
@@ -79,7 +87,9 @@ theorem extendScalarsSquareIso_hom_app_tmul (M : ModuleCat.{u} R₁) (s : R₄) 
   exact extendScalarsComp'_hom_app_tmul f j (f'.comp i) hsq M s m
 
 /-- Extension of scalars around a commutative square sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
--- Not `simp`: `Functor.comp_obj` rewrites the carriers in the type of the left-hand side.
+-- `simp↓`: `Functor.comp_obj` would otherwise rewrite the carriers in the type of the left-hand
+-- side first.
+@[simp↓]
 theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (M : ModuleCat.{u} R₁) (m : M) :
     ((extendScalarsSquareIso i f' f j hsq).hom.app M).hom
         (ExtendScalars.oneTmul f' _ (ExtendScalars.oneTmul i M m)) =
@@ -93,6 +103,16 @@ theorem extendScalarsSquareIso_hom_app_oneTmul_oneTmul (M : ModuleCat.{u} R₁) 
   exact ((ExtendScalars.oneTmul_apply j _ _).trans
     (congrArg (fun x : (extendScalars f).obj M ↦ (1 : R₄) ⊗ₜ[R₃, j] x)
       (ExtendScalars.oneTmul_apply f M m))).symm
+
+/-- The inverse of extension of scalars around a commutative square sends `1 ⊗ (1 ⊗ m)` to
+`1 ⊗ (1 ⊗ m)`. -/
+@[simp↓]
+theorem extendScalarsSquareIso_inv_app_oneTmul_oneTmul (M : ModuleCat.{u} R₁) (m : M) :
+    ((extendScalarsSquareIso i f' f j hsq).inv.app M).hom
+        (ExtendScalars.oneTmul j _ (ExtendScalars.oneTmul f M m)) =
+      ExtendScalars.oneTmul f' _ (ExtendScalars.oneTmul i M m) :=
+  (congrArg _ (extendScalarsSquareIso_hom_app_oneTmul_oneTmul i f' f j hsq M m).symm).trans
+    (((extendScalarsSquareIso i f' f j hsq).app M).hom_inv_id_apply _)
 
 /-- The inverse of extension of scalars around a commutative square sends `s ⊗ (1 ⊗ m)` to
 `s ⊗ (1 ⊗ m)`. -/
