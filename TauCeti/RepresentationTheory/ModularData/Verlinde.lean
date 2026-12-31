@@ -24,6 +24,8 @@ in the raw (unnormalized) convention of Ng–Rowell–Wen. This file develops th
 satisfied by these numbers when the rows of `S` are orthogonal of common squared length, that is
 `S * Sᴴ = c • 1` for some scalar `c` (necessarily `c = δ`).
 
+* `Matrix.verlinde_smul`: the Verlinde coefficients do not change when `S` is multiplied by a
+  nonzero scalar, so they do not depend on the normalization of `S`.
 * `Matrix.sum_verlinde_mul`: the Verlinde contraction
   `∑ k, N i j k * S m k = S m i * S m j / d m`. Equivalently (`Matrix.of_verlinde_mulVec`), every
   row `S m` is an eigenvector of the fusion matrix `(N i j k)_{j,k}` with eigenvalue `S m i / d m`.
@@ -77,6 +79,32 @@ theorem verlinde_comm (S : Matrix ι ι 𝕜) (o i j k : ι) :
   simp only [verlinde_def, mul_comm (S _ i) (S _ j)]
 
 end Star
+
+section StarRing
+
+variable [Field 𝕜] [StarRing 𝕜]
+
+/-- Verlinde coefficients do not change when `S` is multiplied by a nonzero scalar, so the
+unnormalized and normalized `S`-matrices have the same Verlinde coefficients. -/
+@[simp]
+theorem verlinde_smul {c : 𝕜} (hc : c ≠ 0) (S : Matrix ι ι 𝕜) (o i j k : ι) :
+    (c • S).verlinde o i j k = S.verlinde o i j k := by
+  have hcc : c * star c ≠ 0 := mul_ne_zero hc (star_ne_zero.2 hc)
+  have hdot :
+      ∑ l, c * S o l * (star c * star (S o l)) = c * star c * ∑ l, S o l * star (S o l) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  have hsum : ∑ l, c * S l i * (c * S l j) * (star c * star (S l k)) / (c * S o l) =
+      c * star c * ∑ l, S l i * S l j * star (S l k) / S o l := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [show c * S l i * (c * S l j) * (star c * star (S l k)) =
+        c * (c * star c * (S l i * S l j * star (S l k))) by ring, mul_div_mul_left _ _ hc,
+      mul_div_assoc]
+  simp only [verlinde_def, dotProduct, Pi.star_apply, Matrix.smul_apply, smul_eq_mul, star_mul']
+  rw [hdot, hsum, mul_inv, mul_mul_mul_comm, inv_mul_cancel₀ hcc, one_mul]
+
+end StarRing
 
 section RCLike
 
