@@ -32,6 +32,7 @@ the scalar inequality is strict away from `x = 1`, so this element has spectrum 
 
 * `TauCeti.wgm_star_left_conjugate`: equivariance under invertible congruence.
 * `TauCeti.wgm_symm`: exchanging the arguments complements the weight.
+* `TauCeti.wgm_wgm`: `a #ₜ (a #ₛ b) = a #_(s t) b`.
 * `TauCeti.wgm_ringInverse_ringInverse`: the mean of the inverses is the inverse of the mean.
 * `TauCeti.wgm_le_one_sub_smul_add_smul`: the geometric mean is at most the arithmetic mean.
 * `TauCeti.ringInverse_one_sub_smul_ringInverse_add_smul_ringInverse_le_wgm`: the harmonic mean
@@ -77,6 +78,15 @@ theorem wgm_symm (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
   refine opMean_congr_of_isStrictlyPositive (fun x hx ↦ ?_) hb ha
   have hx : 0 < x := hx
   rw [Real.inv_rpow hx.le, Real.rpow_sub hx, Real.rpow_one, div_eq_mul_inv]
+
+/-- Weighted geometric means with the same first argument compose by multiplying the weights:
+`a #ₜ (a #ₛ b) = a #_(s t) b` for strictly positive `a` and `b` and all real `s` and `t`. -/
+theorem wgm_wgm (s t : ℝ) {a b : A} (ha : IsStrictlyPositive a) (hb : IsStrictlyPositive b) :
+    wgm t a (wgm s a b) = wgm (s * t) a b := by
+  have hc := isStrictlyPositive_conjSqrt_ringInverse ha hb
+  simp only [wgm_def, opMean_def, conjSqrt_ringInverse_conjSqrt a _ ha]
+  rw [← rpow_eq_cfc_real hc.nonneg, ← rpow_eq_cfc_real rpow_nonneg,
+    rpow_rpow _ s t hc, rpow_eq_cfc_real hc.nonneg]
 
 /-- The weighted geometric mean of the totalized inverses equals the inverse of the mean.
 The second argument can be singular. -/
