@@ -37,8 +37,8 @@ one on points.
 
 * `TauCeti.CommAlgCat.range_pointsFunctor_map_closedSubschemeι`: the points of the closed subscheme
   are those of the closed subfunctor.
-* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.mem_iff_ideal_ker_closedSubschemeι_le`: its ideal on an
-  affine open cuts out the subfunctor there.
+* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.mem_iff_ideal_ker_closedSubschemeι_le`: its ideal on
+  an affine open cuts out the subfunctor there.
 * `TauCeti.FunctorOfPoints.IsClosedImmersion.exists_isPullback_pointsFunctor_map`: the pullback of a
   closed immersion of presheaves to a scheme is a closed subscheme.
 * `TauCeti.CommAlgCat.isClosedImmersion_iff_isClosedImmersion_pointsFunctor_map`: closed immersions

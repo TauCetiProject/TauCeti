@@ -36,6 +36,8 @@ the latter is composed with `uliftFunctor`.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_generalLinear_of_mono`: monomorphisms from
+  proper schemes to `Gr_{GLₙ}` are closed immersions.
 * `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap`,
   `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono_of_surjective`,
   `TauCeti.HopfAlgebra.isClosedImmersion_loopGrassmannian_of_mono`: monomorphisms from
@@ -47,7 +49,8 @@ the latter is composed with `uliftFunctor`.
 * `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap_of_mono_loopGrassmannianMap`,
   `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap_of_mono_loopGrassmannianMap`:
   the comparison along a homomorphism `G' ⟶ G` that induces a monomorphism of loop Grassmannians,
-  over a commutative ring, if some homomorphism `G ⟶ GLₙ` induces a monomorphism of loop Grassmannians;
+  over a commutative ring, if some homomorphism `G ⟶ GLₙ` induces a monomorphism of loop
+  Grassmannians;
   `CommHopfAlgCat.Hom.isClosedImmersion_comp_loopGrassmannianMap`,
   `CommHopfAlgCat.Hom.isClosedSubfunctor_image_loopGrassmannianMap`: the case of `G` flat of finite
   type over a Dedekind domain.
@@ -72,10 +75,12 @@ universe u
 
 variable {k : Type u} [CommRing k] {X : Over (Spec (CommRingCat.of k))}
 
-namespace TauCeti.FunctorOfPoints
+namespace TauCeti.HopfAlgebra
 
-/-- A monomorphism from a proper scheme to the loop Grassmannian of `GLₙ` is a closed immersion. -/
-private theorem isClosedImmersion_generalLinear [IsProper X.hom] {n : ℕ}
+/-- **Proper schemes in the loop Grassmannian of `GLₙ` are closed.** Every monomorphism from a
+proper scheme over a commutative ring `k` to the loop Grassmannian of `GLₙ` is a closed
+immersion. -/
+theorem isClosedImmersion_loopGrassmannian_generalLinear_of_mono [IsProper X.hom] {n : ℕ}
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k (GeneralLinear.coordinateHopfAlgebra k n)).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion p := by
@@ -89,15 +94,11 @@ private theorem isClosedImmersion_generalLinear [IsProper X.hom] {n : ℕ}
     have : Mono (Functor.whiskerRight q uliftFunctor.{u + 1}) := by rw [hq]; infer_instance
     exact ((Functor.whiskeringRight (CommAlgCat.{u} k)ᵒᵖᵒᵖ _ _).obj
       uliftFunctor.{u + 1, u}).mono_of_mono_map this
-  refine .of_comp (p := e.hom) (hq ▸ IsClosedImmersion.whiskerRight_uliftFunctor ?_)
+  refine .of_comp (p := e.hom) (hq ▸ FunctorOfPoints.IsClosedImmersion.whiskerRight_uliftFunctor ?_)
   refine (AffineGrassmannian.isIndProjectiveIndScheme_latticeFunctor k n).isClosedImmersion_of_mono
     (fun Y hY ↦ ?_) q
   have : IsProper Y.hom := Scheme.IsProjectiveOver.isProper (R := k) (X := Y.left)
   infer_instance
-
-end TauCeti.FunctorOfPoints
-
-namespace TauCeti.HopfAlgebra
 
 variable {H : _root_.CommHopfAlgCat.{u} k}
 
@@ -110,7 +111,8 @@ theorem isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap [IsProper
       (loopGrassmannian k H).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion p := by
   have : Mono ψ.loopGrassmannianMap.hom := (sheafToPresheaf _ _).map_mono ψ.loopGrassmannianMap
-  exact (FunctorOfPoints.isClosedImmersion_generalLinear (p ≫ ψ.loopGrassmannianMap.hom)).of_comp
+  exact (isClosedImmersion_loopGrassmannian_generalLinear_of_mono
+    (p ≫ ψ.loopGrassmannianMap.hom)).of_comp
 
 /-- **Proper schemes in the loop Grassmannian of a linear group are closed.** Let `G` be a closed
 subgroup of `GLₙ` over a commutative ring `k`, given by a surjection `ψ` from the coordinate Hopf
