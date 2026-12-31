@@ -27,7 +27,8 @@ parameter `p` in a finite-dimensional space `P`. This file proves that the exten
 When the family is regular this is the dimension of the kernel, which is the expected dimension of
 the space of pairs `(p, v)`.
 
-It also shows that for a family of data with fixed ends the extended operator is onto if and only if
+It also shows that for a family of data with fixed ends, with values in any finite-dimensional real
+inner product space with a symplectic form, the extended operator is onto if and only if
 the extended operator `W^{1,q}_0(S) × P → L^q(S)` is, for any `2 ≤ q < ∞`. So the regularity of a
 family may be studied on `W^{1,q}`, `q > 2`, where the Floer operator is a smooth section.
 
@@ -54,6 +55,8 @@ open TauCeti.ConformalSobolev
 open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.SymplecticForm
+
+section Index
 
 variable {P F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -120,15 +123,25 @@ theorem isFredholm_floerPairOfPantsExtendedOperator_and_index_eq
   · exact hfred
   · rw [h, Int.cast_add, hind, Int.cast_natCast]
 
-omit [FiniteDimensional ℝ P] in
+end Index
+
+section Exponent
+
+variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+  {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
+  {Je : Puncture → ℝ → V → AlmostComplexStructure V} {B : Set V}
+
 /-- **Regularity of a pair of a parameter and a Floer pair of pants does not depend on the
 exponent.** Let the data `(K_p, J_p)` depend smoothly on a parameter `p` in an open set `O`, with
 the same Hamiltonians `H_q` and structures `J_r` beyond the height `T₀` on the ends, and let the
 data at `p₀ ∈ O` and the Floer pair of pants `v` for them be as in
-`surjective_floerConformalW1pOperator_iff_of_mem_floerPairsOfPants`, in this namespace, with
-`D_{p₀,v}` Fredholm on `W^{1,2}_0(S)`. Then for `2 ≤ q < ∞` the extended operator
-`(ξ, μ) ↦ D_{p₀,v} ξ + S μ` is onto as an operator `W^{1,q}_0(S) × P → L^q(S)`, for the norms of the
-cylindrical metric, if and only if it is onto as an operator `W^{1,2}_0(S) × P → L²(S)`. -/
+`surjective_floerConformalW1pOperator_iff_of_mem_floerPairsOfPants`, in this namespace, but with
+values in a real inner product space `V` with any symplectic form, and with `D_{p₀,v}` Fredholm on
+`W^{1,2}_0(S)`. Then for `2 ≤ q < ∞` the extended operator `(ξ, μ) ↦ D_{p₀,v} ξ + S μ` is onto as an
+operator `W^{1,q}_0(S) × P → L^q(S)`, for the norms of the cylindrical metric, if and only if it is
+onto as an operator `W^{1,2}_0(S) × P → L²(S)`. -/
 theorem surjective_floerConformalExtendedOperator_iff_of_mem_floerPairsOfPants {O : Set P}
     (hO : IsOpen O) {p₀ : P} (hp₀ : p₀ ∈ O)
     (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -139,9 +152,9 @@ theorem surjective_floerConformalExtendedOperator_iff_of_mem_floerPairsOfPants {
     {L : Puncture → ℝ≥0}
     (hL : ∀ r, LipschitzWith (L r)
       (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
-    (hnd : ∀ r, ∀ y : ℝ → F, Periodic y 1 →
+    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
-      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, F)
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
         (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
     (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
       (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
@@ -149,10 +162,10 @@ theorem surjective_floerConformalExtendedOperator_iff_of_mem_floerPairsOfPants {
     (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
       (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
       ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × F ↦
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (P × (ℝ × ℝ)) × V ↦
       (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
       ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → F}
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V}
     (hv : v ∈ ω.floerPairsOfPants (K p₀) (J p₀) H B E a)
     {q : ℝ≥0∞} (hq : 2 ≤ q) (hqt : q ≠ ∞) [Fact (1 ≤ q)]
     (hF : (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
@@ -168,7 +181,7 @@ theorem surjective_floerConformalExtendedOperator_iff_of_mem_floerPairsOfPants {
     fun _ ↦ mk_mem_prod hp₀
   have hTS := preimage_truncation_subset_thricePuncturedSphereReal (max T₀ 2)
   have hn (z : ℝ × ℝ) (hz : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation (max T₀ 2)) :
-      (O ×ˢ thricePuncturedSphereReal) ×ˢ (univ : Set F) ∈ 𝓝 ((p₀, z), v z) :=
+      (O ×ˢ thricePuncturedSphereReal) ×ˢ (univ : Set V) ∈ 𝓝 ((p₀, z), v z) :=
     ((hO.prod isOpen_thricePuncturedSphereReal).prod isOpen_univ).mem_nhds
       ⟨⟨hp₀, hTS hz⟩, mem_univ _⟩
   -- The parameter derivative vanishes off the compact core of `S`.
@@ -186,5 +199,7 @@ theorem surjective_floerConformalExtendedOperator_iff_of_mem_floerPairsOfPants {
       (hJeq p₀ hp₀) hL hnd (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
       (hJ.comp_prodMap_prodMk_right hs) hv) hasBoundedGeometry_cylindricalWeight
     isHeight_cylindricalHeight hq hqt hF (hS 2) (hS q)
+
+end Exponent
 
 end TauCeti.SymplecticForm

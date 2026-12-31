@@ -299,7 +299,7 @@ theorem IsCauchyRiemannField.surjective_coprod_iff {P : Type*} [TopologicalSpace
     (T₀ := (jetOperatorInter (W1p V U ρ 2) (W1p V U ρ p) M).toLinearMap)
     (i₁ := D.interFst.toLinearMap) (i₂ := D.interSnd.toLinearMap)
     (j₁ := C.interFst.toLinearMap) (j₂ := C.interSnd.toLinearMap)
-    (S₁ := S₂.toLinearMap) (S₂ := S.toLinearMap) hcl
+    (S₁ := S₂) (S₂ := S) hcl
     (jetOperator_comp_subtypeL_interFst M)
     C.interFst_injective hC.denseRange_interFst (hM.exists_interFst_eq hρ hτ hp hpt)
     (jetOperator_comp_subtypeL_interSnd M)

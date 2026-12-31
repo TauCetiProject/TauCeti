@@ -48,7 +48,7 @@ In the namespace `TauCeti.SymplecticForm`:
 * `memLp_inv_sqrt_smul_floerParameterDeriv`: in that case, for a compact set in `U`, integrability
   in the orthonormal frame of a conformal metric.
 * `floerConformalParameterOperator_congr_data_of_eventuallyEq`: the operator along `u` only depends
-  on the data near the graph of `u`.
+  on the almost complex structures along the graph of `u` and the Hamiltonians near it.
 * `coprod_floerParameterOperator_const`, `injective_coprod_floerParameterOperator_const` and
   `range_coprod_floerParameterOperator_const`: for a constant family of data the extended operator
   `(ξ, μ) ↦ D ξ + S μ` is `D` applied to `ξ`.
@@ -180,13 +180,14 @@ theorem coeFn_floerConformalParameterOperator (ω : SymplecticForm V) {U : Set (
       fun z ↦ (√(ρ z))⁻¹ • ω.floerParameterDeriv J Ks Kt u q z μ :=
   coeFn_applyToLpL h μ
 
-/-- The parameter derivative along `u`, as an operator to `Lᵖ` of a conformal metric, only depends
-on the data near the graph of `u` and for parameters near `q`. -/
+/-- The parameter derivative along `u`, as an operator to `Lᵖ` of a conformal metric, only depends,
+for parameters near `q`, on the almost complex structures along the graph of `u` and on the
+Hamiltonians near it. -/
 theorem floerConformalParameterOperator_congr_data_of_eventuallyEq (ω : SymplecticForm V)
     {U : Set (ℝ × ℝ)} (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     {J J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {q : P}
-    (h : ∀ z ∈ U, ∀ᶠ q' in 𝓝 q, ∀ᶠ y in 𝓝 (u z),
-      J' q' z y = J q' z y ∧ Ks' q' z y = Ks q' z y ∧ Kt' q' z y = Kt q' z y) :
+    (h : ∀ z ∈ U, ∀ᶠ q' in 𝓝 q, J' q' z (u z) = J q' z (u z) ∧
+      Ks' q' z =ᶠ[𝓝 (u z)] Ks q' z ∧ Kt' q' z =ᶠ[𝓝 (u z)] Kt q' z) :
     ω.floerConformalParameterOperator U ρ p J' Ks' Kt' u q =
       ω.floerConformalParameterOperator U ρ p J Ks Kt u q :=
   applyToLpL_congr_ae ((ae_areaMeasure_mem hU).mono fun z hz ↦ by

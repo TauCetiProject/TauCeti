@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.FloerPairsOfPants
@@ -77,27 +78,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {B : Set F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-- A structure compatible with `ω` over `S` agrees over `S` with one compatible with `ω` over the
-whole plane: only its values at the punctures have to be changed. -/
-private theorem exists_eqOn_forall_compatible
-    (hJ : ContDiffOn ℝ 1 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) :
-    ∃ J' : ℝ × ℝ → F → AlmostComplexStructure F, EqOn J' J thricePuncturedSphereReal ∧
-      ContDiffOn ℝ 1 (fun p : (ℝ × ℝ) × F ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
-        (thricePuncturedSphereReal ×ˢ univ) ∧ ∀ z x, ω.Compatible (J' z x) := by
-  classical
-  have h₁ : positiveEndChart .inf (1, 0) ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal one_pos
-  refine ⟨thricePuncturedSphereReal.piecewise J fun _ ↦ J (positiveEndChart .inf (1, 0)),
-    piecewise_eqOn _ _ _,
-    hJ.congr fun p hp ↦ by rw [piecewise_eq_of_mem _ _ _ hp.1], fun z x ↦ ?_⟩
-  by_cases hz : z ∈ thricePuncturedSphereReal
-  · rw [piecewise_eq_of_mem _ _ _ hz]
-    exact hJc z hz x
-  · rw [piecewise_eq_of_notMem _ _ _ hz]
-    exact hJc _ h₁ x
 
 /-- The linearized operator depends on the almost complex structures only over `S`. -/
 private theorem floerConformalSobolevOperator_congr_structure
@@ -186,7 +166,7 @@ theorem isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPair
       ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry
         (contDiff_uncurry_positiveEndHamiltonian (hHs r))) (hy r)
   -- The values of `J` at the punctures do not matter.
-  obtain ⟨J', hJJ', hJ', hJ'c⟩ := exists_eqOn_forall_compatible (hJ.of_le (hle (n := 1))) hJc
+  obtain ⟨J', hJJ', hJ', hJ'c⟩ := exists_eqOn_forall_compatible hJc (hJ.of_le (hle (n := 1)))
   rw [← floerConformalSobolevOperator_congr_structure hJJ']
   exact isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_exp_of_endStructure hH
     (fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r)

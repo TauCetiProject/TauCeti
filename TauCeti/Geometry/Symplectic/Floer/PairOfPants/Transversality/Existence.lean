@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Family
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
 
 /-!
 # Existence of regular data for the pair-of-pants product

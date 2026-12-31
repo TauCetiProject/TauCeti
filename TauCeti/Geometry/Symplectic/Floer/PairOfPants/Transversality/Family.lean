@@ -16,7 +16,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConverge
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Truncation
@@ -29,23 +28,28 @@ Let `F` be a finite-dimensional complex inner product space with the symplectic 
 `ω = Im ⟪·, ·⟫`, and let `(K_p, J_p)` be a smooth family of data on the pair of pants
 `S = ℂ ∖ {0, 1}`, for `p` in an open subset `O` of a finite-dimensional space `P`: perturbations
 `K_p` and almost complex structures `J_p(z, x)` compatible with `ω`, with the same ends for all `p`.
-The family is regular for a compact set `B ⊆ F` if at every pair of a parameter `p ∈ O` and a Floer
-pair of pants `u` in `B` for the data at `p` the extended operator
-`(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}_0(S) × P → L²(S)` is onto. This file proves that a family
-becomes regular after an arbitrarily small perturbation, which may be required to vanish at
-parameters where the data are already regular.
+On the ends `K_p` is `H_q(t) dt` for one-periodic Hamiltonians `H_q`, whose suspended Hamiltonian
+vector fields are assumed to be globally Lipschitz. Let `B ⊆ F` be a compact set in which all
+one-periodic orbits of the end Hamiltonians are nondegenerate.
 
-* **Density.** Let `C ⊆ S × F` be a compact set whose interior contains `{z₀} × B` for some
-  `z₀ ∈ S`, and let `χ` be a smooth function on `O` such that the data at every zero of `χ` are
-  regular. Arbitrarily close to `0` in the `C^∞` topology there are functions `h` supported in `C`
-  for which the family `(K_p + χ(p) h ds, J_p)` is regular
+The family is regular for `B` if at every pair of a parameter `p ∈ O` and a Floer pair of pants `u`
+in `B` for the data at `p` the extended operator
+`(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}_0(S) × P → L²(S)` is onto. This file proves that, under these
+assumptions, a family becomes regular after an arbitrarily small perturbation, which may be required
+to vanish at parameters where the data are already regular.
+
+* **Density.** Let the family and `B` be as above, let `C ⊆ S × F` be a compact set whose interior
+  contains `{z₀} × B` for some `z₀ ∈ S`, and let `χ` be a smooth function on `O` such that the data
+  at every zero of `χ` are regular. Arbitrarily close to `0` in the `C^∞` topology there are
+  functions `h` supported in `C` for which the family `(K_p + χ(p) h ds, J_p)` is regular
   (`frequently_nhds_zero_forall_surjective_floerPairOfPantsExtendedOperator`, in the namespace
   `TauCeti.SymplecticForm`). One `h` serves for all parameters, all asymptotic orbits, all energies
   and all indices.
-* **Ends.** The perturbed families are smooth, and have the same ends beyond a height that depends
-  only on `C`
-  (in the namespace `TauCeti.Floer`,
-  `exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm_and_contDiffOn`).
+* **Ends.** The perturbed families are smooth, and have the same ends beyond a height `T₁ ≥ T₀` that
+  is the same for all `h` supported in `C` and all parameters, where `T₀` is a height beyond which
+  the `K_p` are `H_q(t) dt`. This is
+  `exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm_and_contDiffOn`, in the
+  namespace `TauCeti.Floer`, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore`.
 
 **The proof.** The generic regularity theorem for families of conformal Floer solutions
 (`frequently_nhds_zero_forall_surjective_floerConformalExtendedOperator_of_ne_zero`), an
@@ -87,52 +91,6 @@ open TauCeti.ThricePuncturedSphere TauCeti.ConformalSobolev TauCeti.Floer
 open scoped ENNReal NNReal Manifold Distributions
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-
-namespace TauCeti.Floer
-
-/-- **Compactly supported perturbations of a family of data keep its ends.** For `p ∈ O` let `K_p`
-be a perturbation on the pair of pants which is `H_q(t) dt` beyond the height `T₀` on every end `q`,
-smooth in all variables on `O × S × V`, let `C ⊆ S × V` be compact and let `χ` be a smooth function
-on `O`. Then there is a height `T₁ ≥ T₀` such that for every smooth function `h` supported in `C`
-the perturbations `K_p + χ(p) h ds` are again smooth on `O × S × V`, and `H_q(t) dt` beyond `T₁`. -/
-theorem exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm_and_contDiffOn
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {O : Set P} {K : P → ℂ → V → ℂ →L[ℝ] ℝ}
-    {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
-    (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞)
-      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
-      (uncurry (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ))
-    {χ : P → ℝ} (hχ : ContDiffOn ℝ (⊤ : ℕ∞) χ O) {C : Compacts ((ℝ × ℝ) × V)}
-    (hCS : (C : Set ((ℝ × ℝ) × V)) ⊆ thricePuncturedSphereReal ×ˢ univ) :
-    ∃ T₁, T₀ ≤ T₁ ∧ ∀ (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) (K' : P → ℂ → V → ℂ →L[ℝ] ℝ),
-      (∀ p w x, K' p w x =
-        K p w x + perturbationOfComponents (fun z x ↦ χ p * h (z, x)) 0 w x) →
-      (∀ p ∈ O, ∀ q w x, T₁ ≤ q.endSign * (q.endCoord w).re →
-        K' p w x = H q (q.endCoord w).im x • q.endAngularForm w) ∧
-      ContDiffOn ℝ (⊤ : ℕ∞)
-        (uncurry (uncurry fun p z x ↦ K' p (Complex.equivRealProdCLM.symm z) x 1))
-        ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) ∧
-      ContDiffOn ℝ (⊤ : ℕ∞)
-        (uncurry (uncurry fun p z x ↦ K' p (Complex.equivRealProdCLM.symm z) x Complex.I))
-        ((O ×ˢ thricePuncturedSphereReal) ×ˢ univ) := by
-  -- The height only depends on `C`: it is the one for the perturbation `0`.
-  obtain ⟨T₁, hT, hT₁⟩ := exists_forall_add_perturbationOfComponents_eq_smul_endAngularForm
-    (X := V) (K := 0) (H := 0) (T₀ := T₀) (by simp) C.isCompact hCS
-  refine ⟨T₁, hT, fun h K' hK' ↦ ⟨fun p hp q w x hw ↦ ?_, ?_, ?_⟩⟩
-  · have h0 := hT₁ (fun y ↦ χ p * h y) (fun y hy ↦ by simp [h.zero_on_compl hy]) q w x hw
-    simp only [Pi.zero_apply, zero_add, zero_smul] at h0
-    rw [hK', h0, add_zero, hKH p hp q w x (hT.trans hw)]
-  · refine (hKs.add ((hχ.comp contDiff_fst.fst.contDiffOn
-      (fun r (hr : r ∈ (O ×ˢ thricePuncturedSphereReal) ×ˢ (univ : Set V)) ↦ hr.1.1)).mul
-      (h.contDiff.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffOn)).congr fun r _ ↦ ?_
-    simp [uncurry, hK']
-  · exact hKt.congr fun r _ ↦ by simp [uncurry, hK']
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 

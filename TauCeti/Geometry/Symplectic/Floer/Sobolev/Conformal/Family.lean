@@ -345,7 +345,9 @@ theorem floerConformalExtendedOperator_congr_data_of_eventuallyEq (ω : Symplect
       ω.floerConformalExtendedOperator U ρ p J Ks Kt u q := by
   rw [floerConformalExtendedOperator_def, floerConformalExtendedOperator_def,
     ω.floerConformalW1pOperator_congr_data_of_eventuallyEq hU ρ p fun z hz ↦ (h z hz).self_of_nhds,
-    ω.floerConformalParameterOperator_congr_data_of_eventuallyEq hU ρ p h]
+    ω.floerConformalParameterOperator_congr_data_of_eventuallyEq hU ρ p fun z hz ↦
+      (h z hz).mono fun _ hq ↦
+        ⟨hq.self_of_nhds.1, hq.mono fun _ hy ↦ hy.2.1, hq.mono fun _ hy ↦ hy.2.2⟩]
 
 section FiniteDimensional
 

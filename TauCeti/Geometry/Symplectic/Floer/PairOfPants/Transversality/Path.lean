@@ -8,20 +8,22 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
 
 /-!
 # Regular paths between regular data on the pair of pants
 
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
-`ω = Im ⟪·, ·⟫`. A datum on the pair of pants `S = ℂ ∖ {0, 1}` is a perturbation `K` and almost
-complex structures `J` compatible with `ω`, which on the ends are given by one-periodic
-Hamiltonians `H_q` and almost complex structures `J_q`. It is regular for a compact set `B ⊆ F` if
-the linearized operators of all Floer pairs of pants in `B` are onto. This file proves that any two
-regular data `(K_0, J_0)` and `(K_1, J_1)` with the same ends are joined by a regular path: a smooth
-family `(K_p, J_p)`, `p ∈ ℝ`, of data with these ends, equal to the given data at `p = 0` and
-`p = 1`, for which the extended operator `(ξ, μ) ↦ D_{p,u} ξ + S μ` is onto at every pair of a
-parameter `p` and a Floer pair of pants `u` in `B` for the data at `p`
+`ω = Im ⟪·, ·⟫`. A datum on the pair of pants `S = ℂ ∖ {0, 1}` is a smooth perturbation `K` and
+smooth almost complex structures `J` compatible with `ω`, which on the ends are given by
+one-periodic Hamiltonians `H_q` and almost complex structures `J_q`. The suspended Hamiltonian
+vector fields of the `H_q` are assumed to be globally Lipschitz, and all one-periodic orbits of the
+`H_q` in a compact set `B ⊆ F` to be nondegenerate. A datum is regular for `B` if the linearized
+operators of all Floer pairs of pants in `B` are onto. This file proves that, under these
+assumptions, any two regular data `(K_0, J_0)` and `(K_1, J_1)` with the same ends are joined by a
+regular path: a smooth family `(K_p, J_p)`, `p ∈ ℝ`, of data with these ends, equal to the given
+data at `p = 0` and `p = 1`, for which the extended operator `(ξ, μ) ↦ D_{p,u} ξ + S μ` is onto at
+every pair of a parameter `p` and a Floer pair of pants `u` in `B` for the data at `p`
 (`TauCeti.SymplecticForm.exists_path_forall_surjective_floerPairOfPantsExtendedOperator`).
 
 A single datum in the path need not be regular. The Floer pairs of pants in a regular path, for `p`
@@ -69,8 +71,10 @@ private theorem exists_path_perturbation {V : Type*} [NormedAddCommGroup V] [Nor
   · beta_reduce
     rw [hKH₀ q w x hw, hKH₁ q w x hw, ← add_smul, sub_add_cancel, one_smul]
   · have hp : ContDiff ℝ (⊤ : ℕ∞) fun r : (ℝ × (ℝ × ℝ)) × V ↦ r.1.1 := contDiff_fst.fst
-    exact ((contDiff_const.sub hp).contDiffOn.mul (hK₀.comp_prodMap_snd univ)).add
-      (hp.contDiffOn.mul (hK₁.comp_prodMap_snd univ))
+    refine ((((contDiff_const (c := (1 : ℝ))).sub hp).contDiffOn.mul
+      (hK₀.comp_prodMap_snd univ)).add (hp.contDiffOn.mul
+        (hK₁.comp_prodMap_snd univ))).congr fun r _ ↦ ?_
+    simp [uncurry]
 
 attribute [local instance] InnerProductSpace.complexToReal
 
@@ -93,18 +97,15 @@ private theorem exists_path_almostComplexStructure
     (hJc₀ : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J₀ z x))
     (hJc₁ : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J₁ z x)) :
     ∃ J : ℝ → ℝ × ℝ → F → AlmostComplexStructure F, J 0 = J₀ ∧ J 1 = J₁ ∧
-      (∀ p r, ∀ ζ : ℝ × ℝ, max T₀ 1 ≤ ζ.1 →
-        J p (positiveEndChart r ζ) = Je r (r.endSign * ζ.2)) ∧
+      (∀ p r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J p (positiveEndChart r ζ) = Je r (r.endSign * ζ.2)) ∧
       (∀ p, ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J p z x)) ∧
       ContDiffOn ℝ (⊤ : ℕ∞) (fun q : (ℝ × (ℝ × ℝ)) × F ↦
           (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap)
         ((univ ×ˢ thricePuncturedSphereReal) ×ˢ univ) := by
   obtain ⟨J, hJ0, hJ1, hJe, hJc, hJ⟩ :=
     exists_path_compatible_contDiffOn isOpen_thricePuncturedSphereReal hJc₀ hJc₁ hJ₀ hJ₁
-  refine ⟨J, hJ0, hJ1, fun p r ζ hζ ↦ ?_, hJc, hJ⟩
-  obtain ⟨hζ₀, hζ₁⟩ := max_le_iff.1 hζ
-  rw [hJe p _ (positiveEndChart_mem_thricePuncturedSphereReal (one_pos.trans_le hζ₁))
-    (by rw [hJeq₀ r ζ hζ₀, hJeq₁ r ζ hζ₀]), hJeq₀ r ζ hζ₀]
+  refine ⟨J, hJ0, hJ1, fun p r ζ hζ ↦ funext fun x ↦ ?_, hJc, hJ⟩
+  rw [hJe p _ x (by rw [hJeq₀ r ζ hζ, hJeq₁ r ζ hζ]), hJeq₀ r ζ hζ]
 
 /-- **Regular data on the pair of pants with the same ends are joined by a regular path.** Let
 `(K₀, J₀)` and `(K₁, J₁)` be smooth data on the pair of pants `S = ℂ ∖ {0, 1}` with values in a
@@ -181,8 +182,7 @@ theorem exists_path_forall_surjective_floerPairOfPantsExtendedOperator
   obtain ⟨K, hK0, hK1, hKH, hK⟩ := exists_path_perturbation hKH₀ hKH₁
   obtain ⟨J, hJ0, hJ1, hJeq, hJc, hJ⟩ :=
     exists_path_almostComplexStructure hJeq₀ hJeq₁ hJ₀ hJ₁ hJc₀ hJc₁
-  have hKH' (p) (_ : p ∈ univ) (q w x) (hw : max T₀ 1 ≤ q.endSign * (q.endCoord w).re) :=
-    hKH p q w x ((le_max_left _ _).trans hw)
+  have hKH' (p) (_ : p ∈ univ) := hKH p
   -- The perturbation is multiplied by a function that vanishes at `0` and `1` only.
   let χ (p : ℝ) := p * (1 - p)
   have hχ : ContDiff ℝ (⊤ : ℕ∞) χ := contDiff_id.mul (contDiff_const.sub contDiff_id)
@@ -217,7 +217,7 @@ theorem exists_path_forall_surjective_floerPairOfPantsExtendedOperator
     ext w x : 2
     rw [perturbationOfComponents_eq (L := 0) (by simp [hp]) (by simp), add_zero]
   exact ⟨_, J, T₁, ⟨⟨(hend (by simp [χ])).trans hK0, hJ0⟩,
-    (hend (by simp [χ])).trans hK1, hJ1⟩, (le_max_left _ _).trans hT,
+    (hend (by simp [χ])).trans hK1, hJ1⟩, hT,
     fun p ↦ hKH' p (mem_univ p), fun p r ζ hζ ↦ hJeq p r ζ (hT.trans hζ), hKs', hKt', hJ, hJc,
     fun p ↦ hh p (mem_univ p)⟩
 
