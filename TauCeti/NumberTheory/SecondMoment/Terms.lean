@@ -76,9 +76,7 @@ unfolded second-moment amplitude sums:
   terms.
 * `TauCeti.SecondMoment.Filling.mem_classUnipotent_iff`, `mem_classUnipotent₀_iff`,
   `mem_termsOver_one_of_mem_classUnipotent`, `mul_mem_termsOver_left_of_mem_classUnipotent`,
-  `mul_mem_termsOver_right_of_mem_classUnipotent`,
-  `mul_mem_termsOver_left_of_mem_classUnipotent₀`,
-  `mul_mem_termsOver_right_of_mem_classUnipotent₀`: properties of `U_c(M)` and `U⁰_c(M)`.
+  `mul_mem_termsOver_right_of_mem_classUnipotent`: properties of `U_c(M)` and `U⁰_c(M)`.
 * `TauCeti.SecondMoment.Filling.classBasis_mem_columnRowFixingSubgroup`,
   `classBasis_mem_columnRowFixingSubgroup_range_besselFrame`, `classBasis_apply_inl`,
   `classBasis_inv_apply_inl`: action of `classBasis` on the standard frame and isotropic rows.
@@ -494,20 +492,6 @@ theorem mul_mem_termsOver_right_of_mem_classUnipotent {k₀ : κ} {c c' : S.Clas
   simpa using
     S.mul_mem_termsOver_cancel_right (s := s) (S.mem_termsOver_one_of_mem_classUnipotent hu)
 
-/-- Left multiplication by a move `u ∈ U⁰_c(M)` preserves `termsOver k₀ c s c'`. -/
-theorem mul_mem_termsOver_left_of_mem_classUnipotent₀ {k₀ : κ} {c c' : S.Classes}
-    {s : S.ResidueGL} {u γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
-    (hu : u ∈ S.classUnipotent₀ k₀ c) :
-    u * γ ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' :=
-  S.mul_mem_termsOver_left_of_mem_classUnipotent (S.classUnipotent₀_le_classUnipotent k₀ c hu)
-
-/-- Right multiplication by a move `u ∈ U⁰_{c'}(M)` preserves `termsOver k₀ c s c'`. -/
-theorem mul_mem_termsOver_right_of_mem_classUnipotent₀ {k₀ : κ} {c c' : S.Classes}
-    {s : S.ResidueGL} {u γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))}
-    (hu : u ∈ S.classUnipotent₀ k₀ c') :
-    γ * u ∈ S.termsOver k₀ c s c' ↔ γ ∈ S.termsOver k₀ c s c' :=
-  S.mul_mem_termsOver_right_of_mem_classUnipotent (S.classUnipotent₀_le_classUnipotent k₀ c' hu)
-
 /-! ### Frame images, frame Gram matrices, and integrality for terms -/
 
 /-- `S.classBasis k₀ c` fixes every basis vector of floor at most `ϱ` (in particular every vector
@@ -551,12 +535,14 @@ theorem classBasis_apply_inl (k₀ : κ) (c : S.Classes) (i : Fin ϱ) (j : Besse
     (.inl i) ⟨i, rfl⟩ j
 
 /-- The inverse `(S.classBasis k₀ c)⁻¹` acts as the identity on the first isotropic block `.inl`. -/
+@[simp]
 theorem classBasis_inv_apply_inl (k₀ : κ) (c : S.Classes) (i : Fin ϱ) (j : BesselIndex ϱ κ) :
-    (((S.classBasis k₀ c)⁻¹ : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) (.inl i) j =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) (.inl i) j :=
-  (mem_columnRowFixingSubgroup_iff.1 (inv_mem (S.classBasis_mem_columnRowFixingSubgroup k₀ c))).2
-    (.inl i) ⟨i, rfl⟩ j
+    ((S.classBasis k₀ c : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])⁻¹ (.inl i) j =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) (.inl i) j := by
+  simpa [Matrix.coe_units_inv] using
+    (mem_columnRowFixingSubgroup_iff.1 (inv_mem (S.classBasis_mem_columnRowFixingSubgroup k₀ c))).2
+      (.inl i) ⟨i, rfl⟩ j
 
 /-- The frame image of `h_c⁻¹ γ h_{c'}` in the lattice basis is `(classBasis c)⁻¹` times the
 finite adelic image of the frame image of `γ`. -/
@@ -640,10 +626,10 @@ theorem isIntegral_besselSharedVectors_of_mem_termsOver {k₀ : κ} {c c' : S.Cl
     (hγ : γ ∈ S.termsOver k₀ c s c') (j : Fin (ϱ + 2)) (a : Fin ϱ) (b : Fin (ϱ + 1)) :
     IsIntegral ℤ (besselSharedVectors (middleGram (κ := κ) (S.N : E)) j
       ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) a b) :=
-  (mem_integralClosure_iff ℤ E).1 <| besselSharedVectors_apply_mem (O := integralClosure ℤ E)
-    (fun a b ↦ (mem_integralClosure_iff ℤ E).2 (S.isIntegral_frameGram_of_mem_termsOver hγ a b))
-    (fun a b ↦ (mem_integralClosure_iff ℤ E).2
-      (S.isIntegral_apply_inl_besselFrame_of_mem_termsOver hγ a b)) a b
+  (mem_integralClosure_iff ℤ E).1 <| besselSharedVectors_apply_mem (O := integralClosure ℤ E) a
+    (fun p q _ ↦ (mem_integralClosure_iff ℤ E).2 (S.isIntegral_frameGram_of_mem_termsOver hγ p q))
+    (fun k ↦ (mem_integralClosure_iff ℤ E).2
+      (S.isIntegral_apply_inl_besselFrame_of_mem_termsOver hγ a k)) b
 
 /-! ### The Bessel tensor kernels -/
 

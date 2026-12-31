@@ -969,6 +969,50 @@ theorem star_dotProduct_splitGram_mulVec_of_besselFrame_orthogonal
   simpa only [conjTranspose_replicateCol, replicateRow_mul_replicateCol_apply] using
     congr_fun₂ hGram () ()
 
+section FrameColumnsFixing
+
+variable {R : Type*} [Semiring R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+
+/-- An invertible matrix fixes the columns of the frame exactly when it fixes the matrix of frame
+columns. -/
+private theorem mem_columnRowFixingSubgroup_iff_mul_frameColumns {g : GL (BesselIndex ϱ κ) R} :
+    g ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅ ↔
+      (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * E = E := by
+  rw [← columnsFixingSubgroup_submatrix_one, mem_columnsFixingSubgroup_iff, MonoidHom.id_apply,
+    Equiv.coe_refl]
+
+/-- Changing basis on the left by `x⁻¹` where `x` carries `splitGram ϱ T` to `splitGram ϱ T'` and
+fixes the frame, and on the right by `y` fixing the frame, preserves the frame Gram matrix. -/
+theorem frameGram_inv_mul_mul_of_mem_columnRowFixingSubgroup [StarRing R]
+    {T T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {x y : GL (BesselIndex ϱ κ) R}
+    (hxT : star (x : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T * x =
+      splitGram ϱ T')
+    (hx : x ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅)
+    (hy : y ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅)
+    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
+    frameGram T'
+        (((x⁻¹ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
+          γ * (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
+      frameGram T γ := by
+  set X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := x.val
+  set Xi : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := (x⁻¹ : GL (BesselIndex ϱ κ) R).val
+  have hxE : X * E = E := mem_columnRowFixingSubgroup_iff_mul_frameColumns.1 hx
+  have hyE := mem_columnRowFixingSubgroup_iff_mul_frameColumns.1 hy
+  have hxx : X * Xi = 1 := by
+    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+  rw [← frameColumns_gram, ← frameColumns_gram, Matrix.mul_assoc (_ * γ), hyE, ← hxT,
+    star_eq_conjTranspose]
+  calc
+    Eᴴ * (Xᴴ * splitGram ϱ T * X) * (Xi * γ * E)
+      = (X * E)ᴴ * splitGram ϱ T * ((X * Xi) * (γ * E)) := by
+        simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = Eᴴ * splitGram ϱ T * (γ * E) := by rw [hxE, hxx, Matrix.one_mul]
+
+end FrameColumnsFixing
+
 /-! ### The Bessel subgroups -/
 
 section BesselSubgroups
@@ -1047,46 +1091,10 @@ theorem mem_frameFixingSubgroup_iff_coe_mem {g : unitaryGroupOf (splitGram ϱ T)
       (g : GL (BesselIndex ϱ κ) R) ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅ := by
   rw [frameFixingSubgroup, Subgroup.mem_subgroupOf]
 
-omit [StarRing R] in
-/-- An invertible matrix fixes the columns of the frame exactly when it fixes the matrix of frame
-columns. -/
-private theorem mem_columnRowFixingSubgroup_iff_mul_frameColumns {g : GL (BesselIndex ϱ κ) R} :
-    g ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅ ↔
-      (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * E = E := by
-  rw [← stabilizer_submatrix_one, MulAction.mem_stabilizer_iff, GeneralLinearGroup.smul_def,
-    Equiv.coe_refl]
-
 /-- An isometry fixes the frame pointwise exactly when it fixes the matrix of frame columns. -/
 theorem mem_frameFixingSubgroup_iff_mul_frameColumns {g : unitaryGroupOf (splitGram ϱ T)} :
     g ∈ frameFixingSubgroup ϱ T ↔ mat g * E = E := by
   rw [mem_frameFixingSubgroup_iff_coe_mem, mem_columnRowFixingSubgroup_iff_mul_frameColumns]
-
-/-- Changing basis on the left by `x⁻¹` where `x` carries `splitGram ϱ T` to `splitGram ϱ T'` and
-fixes the frame, and on the right by `y` fixing the frame, preserves the frame Gram matrix. -/
-theorem frameGram_inv_mul_mul_of_mem_columnRowFixingSubgroup
-    {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {x y : GL (BesselIndex ϱ κ) R}
-    (hxT : star (x : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T * x =
-      splitGram ϱ T')
-    (hx : x ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅)
-    (hy : y ∈ columnRowFixingSubgroup R (Set.range besselFrame) ∅)
-    (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
-    frameGram T'
-        (((x⁻¹ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-          γ * (y : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) =
-      frameGram T γ := by
-  set X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := x.val
-  set Xi : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R := (x⁻¹ : GL (BesselIndex ϱ κ) R).val
-  have hxE : X * E = E := mem_columnRowFixingSubgroup_iff_mul_frameColumns.1 hx
-  have hyE := mem_columnRowFixingSubgroup_iff_mul_frameColumns.1 hy
-  have hxx : X * Xi = 1 := by
-    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-  rw [← frameColumns_gram, ← frameColumns_gram, Matrix.mul_assoc (_ * γ), hyE, ← hxT,
-    star_eq_conjTranspose]
-  calc
-    Eᴴ * (Xᴴ * splitGram ϱ T * X) * (Xi * γ * E)
-      = (X * E)ᴴ * splitGram ϱ T * ((X * Xi) * (γ * E)) := by
-        simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = Eᴴ * splitGram ϱ T * (γ * E) := by rw [hxE, hxx, Matrix.one_mul]
 
 /-- Left multiplication by an isometry fixing the frame preserves the frame Gram matrix of any
 matrix `γ`. -/

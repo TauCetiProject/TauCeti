@@ -31,9 +31,9 @@ any commutative ring.
 ## Main definitions and results
 
 * `TauCeti.besselSharedVectors`: the coordinates along `e₀, …, e_{ϱ-1}` of the columns `k ≥ j` of
-  `γ f · adj Y`, and `0` in the columns `k < j`; `TauCeti.besselSharedVectors_apply_mem`: its
-  entries lie in any subring containing the entries of `frameGram T γ` and the isotropic
-  coordinates `γ (.inl a) (besselFrame b)`.
+  `γ f · adj Y`, and `0` in the columns `k < j`; `TauCeti.besselSharedVectors_apply_mem`: row `a`
+  lies in any subring containing the rows `< j` of `frameGram T γ` and the isotropic row
+  `γ (.inl a) (besselFrame k)`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_mulVec_col_adjugate_rowPad`: for `k ≥ j`,
   column `k` of `γ f · adj Y` is `f w`, where `w` has the entries of column `k` of
   `besselSharedVectors` as its coordinates along `e₀, …, e_{ϱ-1}`.
@@ -111,20 +111,20 @@ theorem besselSharedVectors_apply_of_lt {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 
     (hk : k.val < j.val) : besselSharedVectors T j γ a k = 0 := by
   simp only [besselSharedVectors_apply, not_le.2 hk, ↓reduceIte]
 
-/-- The entries of `TauCeti.besselSharedVectors` lie in any subring (or subalgebra) containing the
-entries of the frame Gram matrix `frameGram T γ` and the isotropic coordinates
-`γ (.inl a) (besselFrame b)`. -/
+/-- Entry `(a, b)` of `TauCeti.besselSharedVectors` lies in any subring (or subalgebra) containing
+the rows `< j` of the frame Gram matrix `frameGram T γ` and the isotropic row
+`γ (.inl a) (besselFrame k)`. -/
 theorem besselSharedVectors_apply_mem {S : Type*} [SetLike S K] [SubringClass S K] {O : S}
     {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {j : Fin (ϱ + 2)}
-    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (hZ : ∀ a b, frameGram T γ a b ∈ O)
-    (hγ : ∀ a b, γ (.inl a) (besselFrame b) ∈ O) (a : Fin ϱ) (b : Fin (ϱ + 1)) :
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K} (a : Fin ϱ)
+    (hZ : ∀ p q, p.val < j.val → frameGram T γ p q ∈ O)
+    (hγ : ∀ k, γ (.inl a) (besselFrame k) ∈ O) (b : Fin (ϱ + 1)) :
     besselSharedVectors T j γ a b ∈ O := by
   rw [besselSharedVectors_apply]
   split_ifs
   · rw [Matrix.mul_apply]
-    refine sum_mem fun k _ ↦ mul_mem (hγ a k) (Matrix.adjugate_apply_mem ?_ k b)
-    exact rowPad_apply_mem fun p q _ ↦ hZ p q
+    refine sum_mem fun k _ ↦ mul_mem (hγ k) (Matrix.adjugate_apply_mem ?_ k b)
+    exact rowPad_apply_mem fun p q hp ↦ hZ p q hp
   · exact zero_mem O
 
 /-- If `γ` and `γ'` have the same frame Gram matrix and the same shared vectors of rank `j`, then
