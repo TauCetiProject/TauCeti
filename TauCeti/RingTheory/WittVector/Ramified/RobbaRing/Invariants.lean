@@ -13,6 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 import TauCeti.Analysis.Normed.Group.Seminorm
 import TauCeti.Analysis.Normed.Module.Localization
+import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Data.Matrix.Mul
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.NormEquivalence
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 import Mathlib.Topology.MetricSpace.Ultra.Pi
@@ -86,7 +88,7 @@ namespace TauCeti.RamifiedWittVector
 
 open CategoryTheory IsLocalRing Set Filter Topology Matrix FrobeniusModuleCat Module
 open scoped Matrix.Norms.Elementwise
-open ExtendedRobbaRing (of of_injective of_comp_mulVec of_comp_puncturedDiscRestrict_comp
+open ExtendedRobbaRing (of of_injective of_comp_puncturedDiscRestrict_comp
   frobeniusEquiv_comp_of_comp)
 
 universe v u
@@ -167,14 +169,14 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
   have hyU (x) : puncturedDiscRestrict hpow hπ hc hr' ∘ y x =
       U *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ y x) := by
     refine (of_injective hr).comp_left ?_
-    simp only [of_comp_mulVec, of_comp_puncturedDiscRestrict_comp, ← frobeniusEquiv_comp_of_comp,
-      hy, hU, ← hU₀, hpi, hF]
+    simp only [← NonUnitalRingHomClass.map_mulVec_comp, of_comp_puncturedDiscRestrict_comp,
+      ← frobeniusEquiv_comp_of_comp, hy, hU, ← hU₀, hpi, hF]
   refine ⟨⟨r, hr, hr', U, V, AddMonoidHom.mk' y fun a b ↦ hy' _ _ ?_, by simpa using hy,
     by simpa using hyU, fun x ↦ ?_, ?_⟩⟩
   · rw [map_add, map_add, ← hy, ← hy]
     exact funext fun k ↦ map_add _ _ _
   · refine (of_injective hr).comp_left ?_
-    simp only [AddMonoidHom.mk'_apply, of_comp_mulVec,
+    simp only [AddMonoidHom.mk'_apply, ← NonUnitalRingHomClass.map_mulVec_comp,
       of_comp_puncturedDiscRestrict_comp, ← frobeniusEquiv_comp_of_comp, hy, hV]
     exact hV' x
   · -- The coordinates are the solutions of the first equation: a solution `z` is the coordinate
@@ -185,7 +187,7 @@ private theorem nonempty_coordinates (hp : p ∘ₗ i = .id) : Nonempty (Coordin
       · rintro _ ⟨x, rfl⟩
         exact hyU x
       · have h := congrArg (of hpow hπ hc hr ∘ ·) (Set.mem_ofPred.1 hz)
-        simp only [of_comp_mulVec, of_comp_puncturedDiscRestrict_comp,
+        simp only [← NonUnitalRingHomClass.map_mulVec_comp, of_comp_puncturedDiscRestrict_comp,
           ← frobeniusEquiv_comp_of_comp, hU, ← hU₀] at h
         have hfix : M.frobenius (p (of hpow hπ hc (hr.trans_le hr') ∘ z)) =
             p (of hpow hπ hc (hr.trans_le hr') ∘ z) := by
@@ -215,7 +217,8 @@ private theorem Coordinates.exists_mulVec_eq (C : Coordinates e he M i) (hp : p 
       (min_le_left r (min R (q * C.r))) (w (k, l))).map (of hpow hπ hc hr') =
         LinearMap.toMatrix' (j ∘ₗ p) :=
     Matrix.ext fun k l ↦ (ExtendedRobbaRing.of_puncturedDiscRestrict ..).trans (hw (k, l))
-  simp only [of_comp_mulVec, of_comp_puncturedDiscRestrict_comp, C.of_y, hT]
+  simp only [← NonUnitalRingHomClass.map_mulVec_comp, of_comp_puncturedDiscRestrict_comp,
+    C.of_y, hT]
   rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply]
   exact congrArg j (LinearMap.congr_fun hp _)
 
@@ -479,7 +482,8 @@ theorem exists_addGroupNorm_fixedVectors_eq_norm_rpow
   have hprime : Prime π := (Ideal.span_singleton_prime (nonZeroDivisors.ne_zero hreg)).1
     ((Fact.out : maximalIdeal O = Ideal.span {π}) ▸ inferInstance)
   exact ⟨N, fun x ↦ by rw [hN, hρ], hmax, IsLocalization.Away.map_smul_eq_norm_mul_of_prime π hprime
-    (isRegular_iff_mem_nonZeroDivisors.2 hreg).left hE (map_zero N) hNO hNπ, htop, hcomplete⟩
+    (isRegular_iff_mem_nonZeroDivisors.2 hreg).left (fun u ↦ norm_map_eq_one_of_isUnit hE u.isUnit)
+    (map_zero N) (fun u ↦ hNO u) hNπ, htop, hcomplete⟩
 
 /-- **The Frobenius-fixed vectors form a Banach space over `E = O[1/π]`.** For every norm on the
 field `E` with `‖a‖ ≤ 1` for `a` in `O` and `‖π‖ < 1`, the canonical topology on the fixed vectors

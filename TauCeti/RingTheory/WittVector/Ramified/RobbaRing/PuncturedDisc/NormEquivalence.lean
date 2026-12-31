@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Normed
 
 import TauCeti.Algebra.Order.Archimedean.Dilation
 import TauCeti.Analysis.Matrix.Ultra.Mul
+import TauCeti.Data.Matrix.Mul
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -80,10 +81,7 @@ theorem norm_puncturedDiscToInterval_comp_mulVec_le {κ' : Type*} [Fintype κ'] 
     (M : Matrix κ' κ (D r)) (v : κ → D r) :
     ‖puncturedDiscToInterval hs hst htr ∘ (M *ᵥ v)‖ ≤
       ‖M.map (puncturedDiscToInterval hs hst htr)‖ * ‖puncturedDiscToInterval hs hst htr ∘ v‖ := by
-  have h : puncturedDiscToInterval hs hst htr ∘ (M *ᵥ v) =
-      M.map (puncturedDiscToInterval hs hst htr) *ᵥ (puncturedDiscToInterval hs hst htr ∘ v) :=
-    funext fun i ↦ RingHom.map_mulVec (puncturedDiscToInterval hs hst htr).toRingHom M v i
-  rw [h]
+  rw [← NonUnitalRingHomClass.map_mulVec_comp]
   exact elementwise_norm_mulVec_le_of_isUltrametricDist _ _
 
 /-- If `ρ(y) = M φ(y)`, then the norm of `y` on the annulus with exponents in `[s, t]` is at most

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 import TauCeti.Algebra.Order.Archimedean.Dilation
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The relative Robba ring
@@ -153,12 +154,6 @@ theorem of_comp_puncturedDiscRestrict_comp {κ : Type*} {r' : ℝ} (hr' : 0 < r'
     (y : κ → D r) : of hpow hπ hc hr' ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
       of hpow hπ hc (hr'.trans_le h) ∘ y :=
   funext fun k ↦ of_puncturedDiscRestrict hr' h (y k)
-
-/-- The inclusion `B_(0,r] → ℛ` commutes with the product of a matrix and a vector. -/
-theorem of_comp_mulVec {κ κ' : Type*} [Fintype κ] (hr : 0 < r) (M : Matrix κ' κ (D r))
-    (y : κ → D r) :
-    of hpow hπ hc hr ∘ (M *ᵥ y) = M.map (of hpow hπ hc hr) *ᵥ (of hpow hπ hc hr ∘ y) :=
-  funext fun k ↦ RingHom.map_mulVec (of hpow hπ hc hr).toRingHom M y k
 
 /-- **The map `B_(0,r] → ℛ` is injective.** -/
 theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
@@ -358,7 +353,8 @@ theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype
       (N.map (puncturedDiscRestrict hpow hπ hc hur) *ᵥ y), funext fun k ↦ ?_⟩
     rw [Function.comp_apply, Function.comp_apply, ← frobeniusEquiv_symm_of hu,
       AlgEquiv.symm_apply_eq]
-    refine (congrFun (of_comp_mulVec hu _ y) k).trans (Eq.trans ?_ (congrFun hv k).symm)
+    refine (congrFun (NonUnitalRingHomClass.map_mulVec_comp (of hpow hπ hc hu) _ y).symm k).trans
+      (Eq.trans ?_ (congrFun hv k).symm)
     congr 1
     exact Matrix.ext fun i j ↦ of_puncturedDiscRestrict ..
   have mono {u u' : ℝ} (hu : 0 < u) (h : u ≤ u') : P u' → P u := by
