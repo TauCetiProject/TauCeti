@@ -38,6 +38,8 @@ the shifts `x ↦ ψ (b * x)` of a continuous character are continuous.
   on a neighbourhood of `0` is again trivial on a neighbourhood of `0`.
 * `AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero`: a character of an additive group with
   continuous translations which is trivial on a neighbourhood of `0` is locally constant.
+* `AddChar.circleToUnits_compAddChar_eq_one_iff`: a circle-valued character is trivial exactly
+  when it is trivial as a character with values in `ℂˣ`.
 * `AddChar.toContinuousMapCircle`: the complex-valued continuous lift of one character, with
   evaluation and sup-norm simp lemmas.
 * `AddChar.addCharContinuousMap`: the bundled continuous lift of an additive character family.
@@ -55,6 +57,13 @@ public section
 open Filter Topology Complex
 
 namespace AddChar
+
+/-- A circle-valued additive character is trivial exactly when it is trivial as a character with
+values in `ℂˣ`. -/
+@[simp]
+theorem circleToUnits_compAddChar_eq_one_iff {A : Type*} [AddMonoid A] {ψ : AddChar A Circle} :
+    Circle.toUnits.compAddChar ψ = 1 ↔ ψ = 1 := by
+  simp [AddChar.ext_iff, Units.ext_iff, Circle.coe_eq_one]
 
 /-- A continuous additive character of a nonarchimedean additive group with values in the unit
 circle is trivial on a neighbourhood of `0`. -/

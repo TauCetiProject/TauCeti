@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Lifts into a pullback
@@ -36,6 +37,10 @@ The same holds with the factors of the targets swapped, for the induced maps `S'
 If `T'` maps compatibly to two objects `T` and `S'` over `S`, then a base change to `T'` of
 `X ×_S T ⟶ T` is also a base change of `X ×_S S' ⟶ S'`
 (`CategoryTheory.IsPullback.lift_of_comp_eq`).
+
+If `B ⟶ R ⟶ V` factors through a monomorphism `V₀ ⟶ V`, then for `V₀ ⟶ X` and `E ⟶ X` the induced
+map `B ×_X E ⟶ R ×_V (V₀ ×_X E)` is the base change of `B ⟶ R`
+(`CategoryTheory.IsPullback.pullbackLift_fst_comp_of_mono`).
 
 A commutative square is a pullback square if and only if every compatible pair `a : T ⟶ X`,
 `b : T ⟶ Y` lifts uniquely (`CategoryTheory.IsPullback.iff_existsUnique`).
@@ -151,6 +156,22 @@ theorem _root_.CategoryTheory.IsPullback.lift_of_comp_eq {S S' T T' X P P' E : C
     IsPullback (hP'.lift (fst ≫ p) (snd ≫ u)
       (by rw [Category.assoc, Category.assoc, hP.w, h.w_assoc, w])) snd q' u :=
   .of_right' (w ▸ h.paste_horiz hP) hP'
+
+/-- Let `ι : B ⟶ R` and `s : R ⟶ V` be such that `ι ≫ s` factors as `σ : B ⟶ V₀` followed by a
+monomorphism `j : V₀ ⟶ V`. For `x : V₀ ⟶ X` and `e : E ⟶ X`, the induced morphism
+`B ×_X E ⟶ R ×_V (V₀ ×_X E)` is the base change of `ι` along the first projection. -/
+theorem _root_.CategoryTheory.IsPullback.pullbackLift_fst_comp_of_mono {R V B V₀ X E : C}
+    {ι : B ⟶ R} {s : R ⟶ V} {σ : B ⟶ V₀} {j : V₀ ⟶ V} [Mono j] (h : ι ≫ s = σ ≫ j) (x : V₀ ⟶ X)
+    (e : E ⟶ X) [HasPullback x e] [HasPullback (σ ≫ x) e] [HasPullback s (pullback.fst x e ≫ j)] :
+    IsPullback
+      (pullback.lift (pullback.fst (σ ≫ x) e ≫ ι)
+        (pullback.lift (pullback.fst (σ ≫ x) e ≫ σ) (pullback.snd _ _)
+          (by rw [Category.assoc, pullback.condition])) (by simp [h]) :
+        pullback (σ ≫ x) e ⟶ pullback s (pullback.fst x e ≫ j))
+      (pullback.fst (σ ≫ x) e) (pullback.fst s (pullback.fst x e ≫ j)) ι := by
+  have h₁ := (IsPullback.pullbackLift_fst_comp σ x e).comp_mono j
+  rw [← h] at h₁
+  exact h₁.flip.pullback_lift
 
 /-- **Pullback squares by their points.** A commutative square is a pullback square if and only if
 every pair of morphisms `a : T ⟶ X` and `b : T ⟶ Y` with `a ≫ f = b ≫ g` lifts to a unique
