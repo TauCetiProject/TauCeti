@@ -8,15 +8,13 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.AdaptedChart
-import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Topology.DerivedSet
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
+import TauCeti.Analysis.Normed.Module.Connected.CountableComplement
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
-import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -54,6 +52,15 @@ The normal frame of the adapted coordinates is the orthogonal complement, in a c
 the regularity of the adapted coordinates; for `J` of class `C²` this follows from elliptic
 regularity, which is not used here.
 
+The same local statement controls the double points of a single disc `u` that is injective near the
+boundary of its domain, so that the double points lie in `K × K` for a compact set `K`. If double
+points accumulate at a pair `(z, w)` with `z ≠ w` and `du(z) ≠ 0`, let `D ⊆ K` be the set of second
+coordinates of all pairs of distinct points at which they accumulate. It is open and closed off the
+finite set `F` of points of `K` over the critical values of `u`. As the complement of `F` in the
+plane is connected and unbounded, `D ⊆ F`
+(`Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure`), although `D` is a neighbourhood
+of `w`.
+
 ## Main results
 
 * `TauCeti.hasSimilarityFactorizationAt_snd_of_norm_sub_le`: in coordinates where the structure
@@ -65,12 +72,11 @@ regularity, which is not used here.
   coincidences.
 * `TauCeti.finite_setOf_apply_eq_of_isCompact`: a compact set of coincidences `u₀ z = u₁ ζ`,
   relatively open in the set of all coincidences and at which `u₀` is immersed, is finite.
-* `TauCeti.injective_fderiv_of_cauchyRiemann`: a disc is immersed wherever its derivative does not
-  vanish.
-* `TauCeti.eventually_apply_fst_ne_apply_snd_of_isCompact`: a disc whose double points stay in a
-  compact subset of its domain has isolated double points, also if it has critical points.
 * `TauCeti.finite_setOf_apply_eq_of_isCompact_of_differentiableOn`: the same for two holomorphic
   curves in a finite-dimensional complex normed space.
+* `TauCeti.eventually_apply_fst_ne_apply_snd_of_isCompact`: if the double points of a disc stay in a
+  compact subset of its domain, every double point `(z, w)` with `du(z) ≠ 0` is isolated; `w` may be
+  a critical point.
 
 ## References
 
@@ -221,18 +227,6 @@ theorem exists_analyticAt_eventuallyEq_comp_of_tendsto [FiniteDimensional ℝ V]
   have hζ' : Tendsto ζ atTop (𝓝[≠] b₀) := tendsto_nhdsWithin_iff.2 ⟨hζ, .of_forall hζb₀⟩
   exact hζ'.frequently ((hz.eventually hS).frequently.mono fun k hk ↦ ⟨z k, hk, hzζ k⟩)
 
-/-- The derivative of a pseudoholomorphic disc is injective at every point where it does not
-vanish. -/
-theorem injective_fderiv_of_cauchyRiemann {u : ℂ → V} {a : ℂ}
-    (hsq : ∀ v, J (u a) (J (u a) v) = -v)
-    (hCR : fderiv ℝ u a 1 + J (u a) (fderiv ℝ u a I) = 0) (hdu : fderiv ℝ u a ≠ 0) :
-    Function.Injective (fderiv ℝ u a) := by
-  have hI : fderiv ℝ u a I = J (u a) (fderiv ℝ u a 1) := by
-    rw [eq_neg_of_add_eq_zero_left hCR, map_neg, hsq, neg_neg]
-  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ by_contra fun hz0 ↦ hdu ?_
-  exact ContinuousLinearMap.coe_injective (LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero
-    (fderiv ℝ u a : ℂ →ₗ[ℝ] V) (A := (J (u a) : V →ₗ[ℝ] V)) hI hsq hz0 hz)
-
 /-- **An accumulating coincidence spreads.** Let `S ⊆ U × U₁` be the set of coincidences
 `u₀ z = u₁ ζ` in an open set `W` of pairs, and let `u₀` be immersed at `a₀`. If `S` accumulates at
 the coincidence `(a₀, b₀) ∈ W`, then every `ζ` near `b₀` is the second coordinate of a point of `W`
@@ -306,53 +300,23 @@ theorem finite_setOf_apply_eq_of_isCompact [FiniteDimensional ℝ V]
   have huniv := IsClopen.eq_univ ⟨hcomp.isClosed, hopen⟩ ⟨_, q₀, hq₀, rfl⟩
   exact noncompact_univ ℂ (huniv ▸ hcomp)
 
-/-- A subset `D` of a compact set of the plane which is open and closed off a finite set `F` is
-contained in `F`, since the complement of `F` is connected and unbounded. -/
-private theorem subset_of_forall_mem_nhds_of_forall_mem_closure {D F K : Set ℂ} (hF : F.Finite)
-    (hK : IsCompact K) (hDK : D ⊆ K) (hopen : ∀ ζ ∈ D, ζ ∉ F → D ∈ 𝓝 ζ)
-    (hclosed : ∀ ζ ∈ closure D, ζ ∉ F → ζ ∈ D) : D ⊆ F := by
-  by_contra h
-  obtain ⟨ζ₀, h₀, h₀F⟩ := not_subset.1 h
-  have hFc : IsPreconnected Fᶜ :=
-    (Set.Countable.isConnected_compl_of_one_lt_rank (by simp) hF.countable).isPreconnected
-  have hsub : Fᶜ ⊆ D \ F := hFc.subset_of_closure_inter_subset
-    (isOpen_iff_mem_nhds.2 fun ζ hζ ↦ Filter.inter_mem (hopen ζ hζ.1 hζ.2)
-      (hF.isClosed.isOpen_compl.mem_nhds hζ.2))
-    ⟨ζ₀, h₀F, h₀, h₀F⟩ fun ζ hζ ↦ ⟨hclosed ζ (closure_mono sdiff_subset hζ.1) hζ.2, hζ.2⟩
-  exact noncompact_univ ℂ ((hF.isCompact.union hK).of_isClosed_subset isClosed_univ fun ζ _ ↦
-    or_iff_not_imp_left.2 fun hζ ↦ hDK (hsub hζ).1)
-
-/-- Double points of a `C¹` disc do not accumulate at a point of the diagonal where the disc is
-immersed. -/
-private theorem notMem_derivedSet_of_injective_fderiv {u : ℂ → V} {a : ℂ} (hu : ContDiffAt ℝ 1 u a)
-    (hdu : Function.Injective (fderiv ℝ u a)) {S : Set (ℂ × ℂ)}
-    (hS : ∀ q ∈ S, q.1 ≠ q.2 ∧ u q.1 = u q.2) : (a, a) ∉ derivedSet S := by
-  intro ha
-  obtain ⟨T, hT, hTi⟩ := (hu.contDiffWithinAt (s := univ)).exists_nhdsWithin_injOn one_ne_zero
-    convex_univ (mem_univ _) uniqueDiffWithinAt_univ (by rwa [fderivWithin_univ])
-  rw [nhdsWithin_univ] at hT
-  obtain ⟨p, ⟨-, hpS⟩, hpT⟩ :=
-    ((accPt_iff_frequently.1 ha).and_eventually (prod_mem_nhds hT hT)).exists
-  exact (hS p hpS).1 (hTi hpT.1 hpT.2 (hS p hpS).2)
-
-/-- **The double points of a curve that is injective near its boundary are isolated.** Let `u` be a
-nonconstant `J`-holomorphic disc of class `C²` on a connected open set `U`, all of whose double
-points, the pairs `z ≠ w` in `U` with `u z = u w`, lie in `K × K` for a compact set `K ⊆ U`. Then no
-double points accumulate at a pair `(z, w)` with `z ≠ w` and `du(z) ≠ 0`. The disc may have critical
-points, and `w` may be one of them.
-
-Otherwise the points `ζ` of pairs `(z', ζ)`, `z' ≠ ζ`, at which double points accumulate form a set
-that is open and closed off the finitely many points of `K` over the critical values of `u`. As the
-complement of a finite set is connected, this set would contain all of the plane but finitely many
-points, although it lies in `K`. -/
+/-- **Double points at which one branch is immersed are isolated, for a curve that is injective near
+its boundary.** Let `u` be a `J`-holomorphic disc of class `C²` on a connected open set `U`, all of
+whose double points, the pairs `z ≠ w` in `U` with `u z = u w`, lie in `K × K` for a compact set
+`K ⊆ U`. Then no double points accumulate at a pair `(z, w)` with `z ≠ w` and `du(z) ≠ 0`. The disc
+may have critical points, and `w` may be one of them. -/
 theorem eventually_apply_fst_ne_apply_snd_of_isCompact [FiniteDimensional ℝ V] {u : ℂ → V}
     (hU : IsOpen U) (hUc : IsPreconnected U) (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ 2 u U)
     (hJ : ContDiffOn ℝ 2 J Ω) (huΩ : MapsTo u U Ω) (hsq : ∀ z ∈ U, ∀ v, J (u z) (J (u z) v) = -v)
     (hCR : ∀ z ∈ U, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
-    (hne : ∃ z ∈ U, ∃ w ∈ U, u z ≠ u w) {K : Set ℂ} (hK : IsCompact K) (hKU : K ⊆ U)
+    {K : Set ℂ} (hK : IsCompact K) (hKU : K ⊆ U)
     (hD : ∀ q ∈ U.offDiag, u q.1 = u q.2 → q ∈ K ×ˢ K) {z w : ℂ} (hzw : (z, w) ∈ U.offDiag)
     (hz : fderiv ℝ u z ≠ 0) : ∀ᶠ p in 𝓝[≠] (z, w), u p.1 ≠ u p.2 := by
   have hW : IsOpen U.offDiag := hU.offDiag
+  have hne : ∃ z ∈ U, ∃ w ∈ U, u z ≠ u w := by
+    by_contra! hconst
+    exact hz ((eventuallyEq_of_mem (g := fun _ ↦ u z) (hU.mem_nhds hzw.1)
+      fun ζ hζ ↦ hconst ζ hζ z hzw.1).fderiv_eq.trans (fderiv_const_apply _))
   set S := {q ∈ U.offDiag | u q.1 = u q.2}
   have hSK : S ⊆ K ×ˢ K := fun q hq ↦ hD q hq.1 hq.2
   have hDK : derivedSet S ⊆ K ×ˢ K := (derivedSet_mono _ _ hSK).trans
@@ -376,7 +340,7 @@ theorem eventually_apply_fst_ne_apply_snd_of_isCompact [FiniteDimensional ℝ V]
     eventually_mem_image_snd_derivedSet hU hΩ hq.2.1 hu hJ huΩ hsq hCR hq0 hU hq.2.2.1
       (hu.of_le (by norm_num)) hCR hW hq.2 (hcoin hq.1) hq.1
   have hDF : Prod.snd '' (derivedSet S ∩ U.offDiag) ⊆ F := by
-    refine subset_of_forall_mem_nhds_of_forall_mem_closure hF hK
+    refine hF.countable.subset_of_forall_mem_nhds_of_forall_mem_closure (by simp) hF.isClosed hK
       (image_subset_iff.2 fun q hq ↦ (hDK hq.1).2) ?_ fun ζ hζ hζF ↦ ?_
     · -- Off `F` the partner of a double point is not critical.
       rintro _ ⟨q, hq, rfl⟩ hqF
@@ -387,8 +351,8 @@ theorem eventually_apply_fst_ne_apply_snd_of_isCompact [FiniteDimensional ℝ V]
         (image_mono inter_subset_left) hζ
       refine ⟨q, ⟨hq, hKU (hDK hq).1, hKU (hDK hq).2, fun hdiag ↦ ?_⟩, rfl⟩
       have hq1 : q.1 ∈ U := hKU (hDK hq).1
-      refine notMem_derivedSet_of_injective_fderiv (S := S)
-        ((hu.contDiffAt (hU.mem_nhds hq1)).of_le (by norm_num))
+      refine ((hu.contDiffAt (hU.mem_nhds hq1)).hasStrictFDerivAt_fderiv
+        two_ne_zero).notMem_derivedSet_of_injective (S := S)
         (injective_fderiv_of_cauchyRiemann (hsq _ hq1) (hCR _ hq1) fun h0 ↦
           hζF ⟨(hDK hq).2, q.1, ⟨(hDK hq).1, h0⟩, hcoin hq⟩)
         (fun p hp ↦ ⟨hp.1.2.2, hp.2⟩) (?_ : (q.1, q.1) ∈ _)

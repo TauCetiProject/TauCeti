@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.DerivedSet
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
@@ -46,7 +47,8 @@ perturbed holomorphic curve near a critical point to a small bidisc, where they 
 
 Third, uniformly in a perturbation: a map `u` with injective strict derivative at `a` stays
 injective on a fixed neighbourhood of `a` after adding any map whose Lipschitz constant on that
-neighbourhood is small enough. This holds over any complete nontrivially normed field.
+neighbourhood is small enough. This holds over any complete nontrivially normed field. In particular
+the double points of `u`, the pairs `z ≠ w` with `u z = u w`, do not accumulate at `(a, a)`.
 
 ## Main results
 
@@ -64,6 +66,8 @@ neighbourhood is small enough. This holds over any complete nontrivially normed 
 * `HasStrictFDerivAt.exists_mem_nhds_forall_injOn_add`: a map with injective strict derivative at
   `a` stays injective on a fixed neighbourhood of `a` after adding any map with small enough
   Lipschitz constant there.
+* `HasStrictFDerivAt.notMem_derivedSet_of_injective`: the double points of a map do not accumulate
+  at a point of the diagonal where its strict derivative is injective.
 * `HasFDerivAt.antilipschitzWith`: conversely, over any nontrivially normed field and without
   finite dimension, a map that is `K`-antilipschitz on a neighbourhood of `x` has a
   `K`-antilipschitz, in particular injective, derivative at `x`.
@@ -205,6 +209,20 @@ theorem HasStrictFDerivAt.exists_mem_nhds_forall_injOn_add (hu : HasStrictFDeriv
   refine mul_lt_of_lt_one_left (inv_pos.2 hC) ?_
   rw [← div_eq_mul_inv]
   exact (div_lt_one (by norm_num)).2 (by norm_num)
+
+/-- **Double points do not accumulate where a map is immersed.** Let `u` have injective strict
+derivative at `a`, and let `S` be a set of double points of `u`, that is of pairs `(z, w)` with
+`z ≠ w` and `u z = u w`. Then `(a, a)` is not an accumulation point of `S`. -/
+theorem HasStrictFDerivAt.notMem_derivedSet_of_injective (hu : HasStrictFDerivAt u f' a)
+    (himm : Injective f') {S : Set (E × E)} (hS : ∀ q ∈ S, q.1 ≠ q.2 ∧ u q.1 = u q.2) :
+    (a, a) ∉ derivedSet S := by
+  intro ha
+  obtain ⟨t, ht, δ, -, hinj⟩ := hu.exists_mem_nhds_forall_injOn_add himm
+  have hinj : InjOn u t := by
+    simpa using hinj (fun _ ↦ 0) ((LipschitzWith.const 0).weaken zero_le).lipschitzOnWith
+  obtain ⟨q, ⟨-, hqS⟩, hqt⟩ :=
+    ((accPt_iff_frequently.1 ha).and_eventually (prod_mem_nhds ht ht)).exists
+  exact (hS q hqS).1 (hinj hqt.1 hqt.2 (hS q hqS).2)
 
 end Perturbation
 

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
@@ -35,6 +36,10 @@ a neighbourhood of `0` in `V`, with
 properties the family is large enough for transversality arguments away from the centre, and for
 removing critical points by a dimension count. In particular every critical `J`-holomorphic disc is
 a `C¹` limit of `J`-holomorphic discs immersed at the centre.
+
+The predicate `TauCeti.IsCauchyRiemannPerturbation` records these properties of a family, and
+`TauCeti.exists_isCauchyRiemannPerturbation` restates the existence theorem with it. For `z ≠ a` the
+map `v ↦ u_v(z)` is then a submersion (`TauCeti.IsCauchyRiemannPerturbation.surjective_fderiv`).
 
 ## Proof
 
@@ -652,5 +657,100 @@ theorem exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation {V : Typ
     · simpa [sub_eq_add_neg, fderiv_comp_add_right] using h₂
     · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using h₃ _ (hsub hz)
     · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using h₄ v' hv' _ (hsub hz)
+
+/-! ### The family of perturbations as a structure -/
+
+/-- `Φ` is a family of `J`-holomorphic perturbations of the disc `u` centred at `a`, with constant
+`c`: for `v` in the ball of radius `r` about `0`, the discs `Φ v` on the ball of radius `r`
+about `a` have the properties given by
+`TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation`. -/
+structure IsCauchyRiemannPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (J : V → V →L[ℝ] V) (u : ℂ → V) (a : ℂ) (r c : ℝ) (Φ : V → ℂ → V) : Prop where
+  /-- The perturbed discs are jointly `C¹` in the parameter and the point. -/
+  contDiffOn : ContDiffOn ℝ 1 (uncurry Φ) (ball 0 r ×ˢ ball a r)
+  /-- The parameter `0` gives the disc `u`. -/
+  zero_apply : ∀ z, Φ 0 z = u z
+  /-- All the discs have the same centre. -/
+  apply_centre : ∀ v ∈ ball (0 : V) r, Φ v a = u a
+  /-- The parameter is the change of the first jet at the centre. -/
+  jet : ∀ v ∈ ball (0 : V) r, fderiv ℝ (Φ v) a 1 = fderiv ℝ u a 1 + v
+  /-- The perturbed discs are `J`-holomorphic. -/
+  cauchyRiemann : ∀ v ∈ ball (0 : V) r, ∀ z ∈ ball a r,
+    fderiv ℝ (Φ v) z 1 + J (Φ v z) (fderiv ℝ (Φ v) z I) = 0
+  /-- Away from the centre the perturbed point moves at a definite rate. -/
+  le_norm_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
+    c * ‖v - v'‖ * ‖z - a‖ ≤ ‖Φ v z - Φ v' z‖
+  /-- The first derivative of the perturbed disc moves at a definite rate. -/
+  le_norm_fderiv_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
+    c * ‖v - v'‖ ≤ ‖fderiv ℝ (Φ v) z 1 - fderiv ℝ (Φ v') z 1‖
+
+/-- A pseudoholomorphic disc of class `C⁴` has perturbations. -/
+theorem exists_isCauchyRiemannPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V} {a : ℂ} (hJ : ContDiffAt ℝ 3 J (u a))
+    (hJJ : ∀ᶠ x in 𝓝 (u a), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 4 u a)
+    (hCR : ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
+    ∃ r > 0, ∃ c > 0, ∃ Φ : V → ℂ → V, IsCauchyRiemannPerturbation J u a r c Φ := by
+  obtain ⟨r, hr, c, hc, Φ, hΦ, h0, h⟩ :=
+    exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation hJ hJJ hu hCR
+  exact ⟨r, hr, c, hc, Φ, hΦ, h0, fun v hv ↦ (h v hv).1, fun v hv ↦ (h v hv).2.1,
+    fun v hv ↦ (h v hv).2.2.1, fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).1,
+    fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).2⟩
+
+namespace IsCauchyRiemannPerturbation
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V}
+  {a : ℂ} {r c : ℝ} {Φ : V → ℂ → V}
+
+/-- A family of perturbations restricts to smaller radii. -/
+theorem mono (h : IsCauchyRiemannPerturbation J u a r c Φ) {r' : ℝ} (hr : r' ≤ r) :
+    IsCauchyRiemannPerturbation J u a r' c Φ := by
+  have hV : ball (0 : V) r' ⊆ ball 0 r := ball_subset_ball hr
+  have hC : ball a r' ⊆ ball a r := ball_subset_ball hr
+  exact ⟨h.contDiffOn.mono (prod_mono hV hC), h.zero_apply, fun v hv ↦ h.apply_centre v (hV hv),
+    fun v hv ↦ h.jet v (hV hv), fun v hv z hz ↦ h.cauchyRiemann v (hV hv) z (hC hz),
+    fun v hv v' hv' z hz ↦ h.le_norm_sub v (hV hv) v' (hV hv') z (hC hz),
+    fun v hv v' hv' z hz ↦ h.le_norm_fderiv_sub v (hV hv) v' (hV hv') z (hC hz)⟩
+
+/-- The perturbed discs are jointly `C¹` at each point. -/
+theorem contDiffAt (h : IsCauchyRiemannPerturbation J u a r c Φ) {v : V} (hv : v ∈ ball 0 r) {z : ℂ}
+    (hz : z ∈ ball a r) : ContDiffAt ℝ 1 (uncurry Φ) (v, z) :=
+  h.contDiffOn.contDiffAt ((isOpen_ball.prod isOpen_ball).mem_nhds ⟨hv, hz⟩)
+
+/-- Each perturbed disc is differentiable. -/
+theorem differentiableAt (h : IsCauchyRiemannPerturbation J u a r c Φ) {v : V} (hv : v ∈ ball 0 r)
+    {z : ℂ} (hz : z ∈ ball a r) : DifferentiableAt ℝ (Φ v) z :=
+  ((h.contDiffAt hv hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero
+
+/-- Away from the centre, the perturbed point moves in every direction. -/
+theorem surjective_fderiv [FiniteDimensional ℝ V] (h : IsCauchyRiemannPerturbation J u a r c Φ)
+    (hc : 0 < c) {v : V} (hv : v ∈ ball 0 r) {z : ℂ} (hz : z ∈ ball a r) (hza : z ≠ a) :
+    Surjective (fderiv ℝ (fun v ↦ Φ v z) v) := by
+  have hd : DifferentiableAt ℝ (fun v ↦ Φ v z) v :=
+    ((h.contDiffAt hv hz).comp v (contDiffAt_id.prodMk contDiffAt_const)).differentiableAt
+      one_ne_zero
+  have hpos : 0 < c * ‖z - a‖ := mul_pos hc (norm_pos_iff.2 (sub_ne_zero.2 hza))
+  have hanti := hd.hasFDerivAt.antilipschitzWith_of_eventually_dist_le_mul_dist
+    (C := (c * ‖z - a‖).toNNReal⁻¹) (by
+      filter_upwards [isOpen_ball.mem_nhds hv] with v' hv'
+      rw [NNReal.coe_inv, Real.coe_toNNReal _ hpos.le, le_inv_mul_iff₀ hpos, dist_eq_norm,
+        dist_eq_norm]
+      exact (le_of_eq (by ring)).trans (h.le_norm_sub v hv v' hv' z hz))
+  exact (LinearMap.injective_iff_surjective
+    (f := (fderiv ℝ (fun v ↦ Φ v z) v : V →ₗ[ℝ] V))).1 hanti.injective
+
+/-- The perturbed disc stays in a given neighbourhood of the centre near the centre. -/
+theorem exists_pos_forall_mem (h : IsCauchyRiemannPerturbation J u a r c Φ) (hr : 0 < r)
+    {N : Set V} (hN : N ∈ 𝓝 (u a)) :
+    ∃ δ > 0, ∀ v ∈ ball (0 : V) δ, ∀ z ∈ ball a δ, Φ v z ∈ N := by
+  have hc := (h.contDiffAt (mem_ball_self hr) (mem_ball_self hr)).continuousAt
+  have hN' : uncurry Φ ⁻¹' N ∈ 𝓝 ((0 : V), a) := hc.preimage_mem_nhds (by
+    simpa [uncurry, h.zero_apply] using hN)
+  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 hN'
+  refine ⟨δ, hδ, fun v hv z hz ↦ (?_ : (v, z) ∈ uncurry Φ ⁻¹' N)⟩
+  refine hsub ?_
+  rw [← ball_prod_same]
+  exact ⟨hv, hz⟩
+
+end IsCauchyRiemannPerturbation
 
 end TauCeti

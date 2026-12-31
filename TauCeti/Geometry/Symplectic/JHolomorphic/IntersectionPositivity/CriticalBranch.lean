@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
-import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
@@ -103,74 +102,6 @@ private theorem exists_mem_linearIndependent {S : Set ((ℂ × ℂ) × ℂ × �
     (hLd.inter_open_nonempty _ isOpen_interior ⟨0, mem_interior_iff_mem_nhds.2 hN⟩)
   exact ⟨v, interior_subset hvN, hvS, hvL⟩
 
-/-- The family of perturbations of the disc `u` centred at `a` provided by
-`TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation`. -/
-private structure IsPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (J : V → V →L[ℝ] V) (u : ℂ → V) (a : ℂ) (r c : ℝ) (Φ : V → ℂ → V) : Prop where
-  contDiffOn : ContDiffOn ℝ 1 (uncurry Φ) (ball 0 r ×ˢ ball a r)
-  zero_apply : ∀ z, Φ 0 z = u z
-  apply_centre : ∀ v ∈ ball (0 : V) r, Φ v a = u a
-  jet : ∀ v ∈ ball (0 : V) r, fderiv ℝ (Φ v) a 1 = fderiv ℝ u a 1 + v
-  cauchyRiemann : ∀ v ∈ ball (0 : V) r, ∀ z ∈ ball a r,
-    fderiv ℝ (Φ v) z 1 + J (Φ v z) (fderiv ℝ (Φ v) z I) = 0
-  le_norm_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
-    c * ‖v - v'‖ * ‖z - a‖ ≤ ‖Φ v z - Φ v' z‖
-  le_norm_fderiv_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
-    c * ‖v - v'‖ ≤ ‖fderiv ℝ (Φ v) z 1 - fderiv ℝ (Φ v') z 1‖
-
-/-- A pseudoholomorphic disc of class `C⁴` has perturbations. -/
-private theorem exists_isPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V} {a : ℂ} (hJ : ContDiffAt ℝ 3 J (u a))
-    (hJJ : ∀ᶠ x in 𝓝 (u a), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 4 u a)
-    (hCR : ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
-    ∃ r > 0, ∃ c > 0, ∃ Φ : V → ℂ → V, IsPerturbation J u a r c Φ := by
-  obtain ⟨r, hr, c, hc, Φ, hΦ, h0, h⟩ :=
-    exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation hJ hJJ hu hCR
-  exact ⟨r, hr, c, hc, Φ, hΦ, h0, fun v hv ↦ (h v hv).1, fun v hv ↦ (h v hv).2.1,
-    fun v hv ↦ (h v hv).2.2.1, fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).1,
-    fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).2⟩
-
-namespace IsPerturbation
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V}
-  {a : ℂ} {r c : ℝ} {Φ : V → ℂ → V}
-
-private theorem mono (h : IsPerturbation J u a r c Φ) {r' : ℝ} (hr : r' ≤ r) :
-    IsPerturbation J u a r' c Φ := by
-  have hV : ball (0 : V) r' ⊆ ball 0 r := ball_subset_ball hr
-  have hC : ball a r' ⊆ ball a r := ball_subset_ball hr
-  exact ⟨h.contDiffOn.mono (prod_mono hV hC), h.zero_apply, fun v hv ↦ h.apply_centre v (hV hv),
-    fun v hv ↦ h.jet v (hV hv), fun v hv z hz ↦ h.cauchyRiemann v (hV hv) z (hC hz),
-    fun v hv v' hv' z hz ↦ h.le_norm_sub v (hV hv) v' (hV hv') z (hC hz),
-    fun v hv v' hv' z hz ↦ h.le_norm_fderiv_sub v (hV hv) v' (hV hv') z (hC hz)⟩
-
-private theorem contDiffAt (h : IsPerturbation J u a r c Φ) {v : V} (hv : v ∈ ball 0 r) {z : ℂ}
-    (hz : z ∈ ball a r) : ContDiffAt ℝ 1 (uncurry Φ) (v, z) :=
-  h.contDiffOn.contDiffAt ((isOpen_ball.prod isOpen_ball).mem_nhds ⟨hv, hz⟩)
-
-private theorem differentiableAt (h : IsPerturbation J u a r c Φ) {v : V} (hv : v ∈ ball 0 r)
-    {z : ℂ} (hz : z ∈ ball a r) : DifferentiableAt ℝ (Φ v) z :=
-  ((h.contDiffAt hv hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero
-
-/-- Away from the centre, the perturbed point moves in every direction. -/
-private theorem surjective_fderiv [FiniteDimensional ℝ V] (h : IsPerturbation J u a r c Φ)
-    (hc : 0 < c) {v : V} (hv : v ∈ ball 0 r) {z : ℂ} (hz : z ∈ ball a r) (hza : z ≠ a) :
-    Surjective (fderiv ℝ (fun v ↦ Φ v z) v) := by
-  have hd : DifferentiableAt ℝ (fun v ↦ Φ v z) v :=
-    ((h.contDiffAt hv hz).comp v (contDiffAt_id.prodMk contDiffAt_const)).differentiableAt
-      one_ne_zero
-  have hpos : 0 < c * ‖z - a‖ := mul_pos hc (norm_pos_iff.2 (sub_ne_zero.2 hza))
-  have hanti := hd.hasFDerivAt.antilipschitzWith_of_eventually_dist_le_mul_dist
-    (C := (c * ‖z - a‖).toNNReal⁻¹) (by
-      filter_upwards [isOpen_ball.mem_nhds hv] with v' hv'
-      rw [NNReal.coe_inv, Real.coe_toNNReal _ hpos.le, le_inv_mul_iff₀ hpos, dist_eq_norm,
-        dist_eq_norm]
-      exact (le_of_eq (by ring)).trans (h.le_norm_sub v hv v' hv' z hz))
-  exact (LinearMap.injective_iff_surjective
-    (f := (fderiv ℝ (fun v ↦ Φ v z) v : V →ₗ[ℝ] V))).1 hanti.injective
-
-end IsPerturbation
-
 /-- The difference of two perturbed discs, as a function of the points and the perturbations. -/
 private def perturbedDiff {V : Type*} [Sub V] (Φ₁ Φ₂ : V → ℂ → V) (p : (ℂ × ℂ) × V × V) : V :=
   Φ₁ p.2.1 p.1.1 - Φ₂ p.2.2 p.1.2
@@ -180,9 +111,9 @@ section PerturbedDiff
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : V → V →L[ℝ] V}
   {u₁ u₂ : ℂ → V} {a b : ℂ} {r c₁ c₂ : ℝ} {Φ₁ Φ₂ : V → ℂ → V}
 
-private theorem contDiffAt_perturbedDiff (h₁ : IsPerturbation J u₁ a r c₁ Φ₁)
-    (h₂ : IsPerturbation J u₂ b r c₂ Φ₂) {q : ℂ × ℂ} (hq : q ∈ ball (a, b) r) {v : V × V}
-    (hv : v ∈ ball 0 r) : ContDiffAt ℝ 1 (perturbedDiff Φ₁ Φ₂) (q, v) := by
+private theorem contDiffAt_perturbedDiff (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) {q : ℂ × ℂ} (hq : q ∈ ball (a, b) r)
+    {v : V × V} (hv : v ∈ ball 0 r) : ContDiffAt ℝ 1 (perturbedDiff Φ₁ Φ₂) (q, v) := by
   rw [← ball_prod_same] at hq
   rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv
   have hp₁ : ContDiff ℝ 1 fun p : (ℂ × ℂ) × V × V ↦ (p.2.1, p.1.1) := by fun_prop
@@ -192,7 +123,8 @@ private theorem contDiffAt_perturbedDiff (h₁ : IsPerturbation J u₁ a r c₁ 
 
 /-- Away from the centres, the difference of the perturbed discs is a submersion. -/
 private theorem surjective_fderiv_perturbedDiff [FiniteDimensional ℝ V] (hc₁ : 0 < c₁)
-    (hc₂ : 0 < c₂) (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂)
+    (hc₂ : 0 < c₂) (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂)
     {q : ℂ × ℂ} (hq : q ∈ ball (a, b) r) (hqab : q ≠ (a, b)) {v : V × V} (hv : v ∈ ball 0 r) :
     Surjective (fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)) := by
   have hG := (contDiffAt_perturbedDiff h₁ h₂ hq hv).differentiableAt one_ne_zero
@@ -249,8 +181,8 @@ variable {J : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ} {u₁ u₂ : ℂ �
 centre and let the perturbed first jets at the centre be independent. Then every intersection of
 the perturbed discs at which `J` is close to `i` has local index one. -/
 private theorem localIndex_perturbedDiff_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
-    (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (h₁ : IsPerturbation J u₁ a r c₁ Φ₁)
-    (h₂ : IsPerturbation J u₂ b r c₂ Φ₂) (hJ₁ : ∀ v, J (u₁ a) v = I • v)
+    (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) (hJ₁ : ∀ v, J (u₁ a) v = I • v)
     {U : Set ((ℂ × ℂ) × (ℂ × ℂ) × ℂ × ℂ)}
     {v : (ℂ × ℂ) × ℂ × ℂ} (hv : v ∈ ball 0 r)
     (hreg : IsRegularParameterOn (perturbedDiff Φ₁ Φ₂) U 0 v)
@@ -297,7 +229,8 @@ private theorem localIndex_perturbedDiff_eq_one {n : ℕ} (hn : finrank ℝ (ℂ
 /-- Near the unperturbed parameter, the perturbed difference is uniformly close to the unperturbed
 one on a compact set. -/
 private theorem eventually_forall_norm_perturbedDiff_sub_lt (hr : 0 < r)
-    (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂) {K : Set (ℂ × ℂ)}
+    (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂) {K : Set (ℂ × ℂ)}
     (hK : IsCompact K) (hKr : K ⊆ ball (a, b) r) {β : ℝ} (hβ : 0 < β) :
     ∀ᶠ v in 𝓝 (0 : (ℂ × ℂ) × ℂ × ℂ), ∀ q ∈ K,
       ‖perturbedDiff Φ₁ Φ₂ (q, v) - (u₁ q.1 - u₂ q.2)‖ < β := by
@@ -309,25 +242,12 @@ private theorem eventually_forall_norm_perturbedDiff_sub_lt (hr : 0 < r)
     with v hv q hq
   simpa [dist_eq_norm', perturbedDiff, h₁.zero_apply, h₂.zero_apply] using hv q hq
 
-/-- The perturbed disc stays in a given neighbourhood of the centre near the centre. -/
-private theorem IsPerturbation.exists_pos_forall_mem {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V} {c : ℝ} {Φ : V → ℂ → V} (hr : 0 < r)
-    (h : IsPerturbation J u a r c Φ) {N : Set V} (hN : N ∈ 𝓝 (u a)) :
-    ∃ δ > 0, ∀ v ∈ ball (0 : V) δ, ∀ z ∈ ball a δ, Φ v z ∈ N := by
-  have hc := (h.contDiffAt (mem_ball_self hr) (mem_ball_self hr)).continuousAt
-  have hN' : uncurry Φ ⁻¹' N ∈ 𝓝 ((0 : V), a) := hc.preimage_mem_nhds (by
-    simpa [uncurry, h.zero_apply] using hN)
-  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.1 hN'
-  refine ⟨δ, hδ, fun v hv z hz ↦ (?_ : (v, z) ∈ uncurry Φ ⁻¹' N)⟩
-  refine hsub ?_
-  rw [← ball_prod_same]
-  exact ⟨hv, hz⟩
-
 /-- The maps required by `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`:
 arbitrarily small perturbations of the two discs all of whose intersections count one. -/
 private theorem exists_perturbation_localIndex_eq_one {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) = n)
     (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
-    (h₁ : IsPerturbation J u₁ a r c₁ Φ₁) (h₂ : IsPerturbation J u₂ b r c₂ Φ₂)
+    (h₁ : IsCauchyRiemannPerturbation J u₁ a r c₁ Φ₁)
+    (h₂ : IsCauchyRiemannPerturbation J u₂ b r c₂ Φ₂)
     (hJ₁ : ∀ v, J (u₁ a) v = I • v) (hab : u₁ a = u₂ b) {s δ : ℝ} (hs : 0 < s) (hsr : s < r)
     (hδ : 0 < δ)
     (hK : ∀ v ∈ ball (0 : ℂ × ℂ) δ, ∀ z ∈ ball a s, (∀ w, J (Φ₁ v z) (J (Φ₁ v z) w) = -w) ∧
@@ -390,8 +310,9 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
     (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
     (hab : u₁ a = u₂ b) {F : C(ℂ × ℂ, ℂ × ℂ)} (hF : ∀ᶠ q in 𝓝 (a, b), F q = u₁ q.1 - u₂ q.2)
     (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) : 0 < o.localIndex o F (a, b) := by
-  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, h₁⟩ := exists_isPerturbation hJ hJJ hu₁ hCR₁
-  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, h₂⟩ := exists_isPerturbation (hab ▸ hJ) (hab ▸ hJJ) hu₂ hCR₂
+  obtain ⟨r₁, hr₁, c₁, hc₁, Φ₁, h₁⟩ := exists_isCauchyRiemannPerturbation hJ hJJ hu₁ hCR₁
+  obtain ⟨r₂, hr₂, c₂, hc₂, Φ₂, h₂⟩ := exists_isCauchyRiemannPerturbation (hab ▸ hJ)
+    (hab ▸ hJJ) hu₂ hCR₂
   have hr : 0 < min r₁ r₂ := lt_min hr₁ hr₂
   have hP₁ := h₁.mono (min_le_left r₁ r₂)
   have hP₂ := h₂.mono (min_le_right r₁ r₂)
