@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Ladder.Basic
 import TauCeti.Data.Nat.Cast.WithTop
+import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Restart
@@ -50,9 +51,10 @@ variable {μ} {weak : Bool}
 theorem ladderDepthLaw_def (weak : Bool) :
     μ.ladderDepthLaw weak = (infinitePi fun _ : ℕ ↦ μ).map (ladderDepth weak 1) := (rfl)
 
-theorem ladderDepthLaw_apply (weak : Bool) {A : Set ℝ≥0} (hA : MeasurableSet A) :
+theorem ladderDepthLaw_apply (weak : Bool) (A : Set ℝ≥0) :
     μ.ladderDepthLaw weak A = infinitePi (fun _ : ℕ ↦ μ) (ladderDepth weak 1 ⁻¹' A) := by
-  rw [ladderDepthLaw_def, map_apply (measurable_ladderDepth weak 1) hA]
+  rw [ladderDepthLaw_def, map_apply_of_standardBorelSpace _
+    (measurable_ladderDepth weak 1).aemeasurable]
 
 instance isProbabilityMeasure_ladderDepthLaw [IsProbabilityMeasure μ] :
     IsProbabilityMeasure (μ.ladderDepthLaw weak) := by
@@ -90,7 +92,7 @@ private theorem ladderDepthLaw_true_singleton_zero_eq_tsum
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤) :
     μ.ladderDepthLaw true {0} = ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
       {w | ladderTime true 1 w = n ∧ position 0 n w = 0} := by
-  rw [ladderDepthLaw_apply true (measurableSet_singleton _),
+  rw [ladderDepthLaw_apply true {0},
     ← measure_inter_eq_of_ae (t := {w | ladderTime true 1 w ≠ ⊤}) hfin,
     measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum]
   refine tsum_congr fun n ↦ ?_
@@ -125,7 +127,7 @@ theorem ladderDepthLaw_true_singleton_zero_eq_neg
 /-- At a tie the remaining strict depth has its original law, independently of the tie. -/
 private theorem measure_tie_inter_ladderDepth_false
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤)
-    {A : Set ℝ≥0} (hA : MeasurableSet A) :
+    (A : Set ℝ≥0) :
     infinitePi (fun _ : ℕ ↦ μ) (ladderDepth true 1 ⁻¹' {0} ∩ ladderDepth false 1 ⁻¹' A) =
       μ.ladderDepthLaw true {0} * μ.ladderDepthLaw false A := by
   by_cases hμ : IsProbabilityMeasure μ
@@ -136,16 +138,16 @@ private theorem measure_tie_inter_ladderDepth_false
   have hlaw := (hτ.indep_stoppedValue_shift_iterate hfin).hasLaw_restrict
     (hτ.hasLaw_stoppedValue_shift_iterate hfin)
     (measurable_measurableSpace_ladderDepth true 1 (measurableSet_singleton 0))
-  have htail := hlaw.measure_eq (p := fun w ↦ ladderDepth false 1 w ∈ A)
-    (measurable_ladderDepth false 1 hA)
-  rw [restrict_apply' (measurable_ladderDepth true 1 (measurableSet_singleton 0)),
-    inter_comm, smul_apply, smul_eq_mul] at htail
-  rw [ladderDepthLaw_apply true (measurableSet_singleton _), ladderDepthLaw_apply false hA]
+  have htail := congrArg (fun ν : Measure (ℕ → ℝ) ↦ ν (ladderDepth false 1 ⁻¹' A)) hlaw.map_eq
+  rw [map_restrict_apply_of_standardBorelSpace _ hlaw.aemeasurable
+    (measurable_ladderDepth true 1 (measurableSet_singleton 0)).nullMeasurableSet,
+    smul_apply, smul_eq_mul] at htail
+  rw [ladderDepthLaw_apply true {0}, ladderDepthLaw_apply false A]
   refine Eq.trans ?_ htail
   apply measure_congr
   filter_upwards [hfin] with w hw
   obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast hw
-  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq,
+  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff,
     stoppedValue_of_eq_natCast hn]
   exact and_congr_right fun hz ↦ by rw [ladderDepth_false_one_of_eq_zero hn hz]
 
@@ -156,9 +158,8 @@ theorem restrict_ladderDepthLaw_true_compl_zero
     (μ.ladderDepthLaw true).restrict {0}ᶜ =
       μ.ladderDepthLaw true {0}ᶜ • μ.ladderDepthLaw false := by
   ext A hA
-  have htie := measure_tie_inter_ladderDepth_false hfin hA
-  rw [ladderDepthLaw_apply true (measurableSet_singleton _), ladderDepthLaw_apply false hA]
-    at htie
+  have htie := measure_tie_inter_ladderDepth_false hfin A
+  rw [ladderDepthLaw_apply true {0}, ladderDepthLaw_apply false A] at htie
   have hind := (indepSet_iff_measure_inter_eq_mul
     (measurable_ladderDepth true 1 (measurableSet_singleton 0))
     (measurable_ladderDepth false 1 hA) (infinitePi fun _ : ℕ ↦ μ)).2 htie
@@ -166,8 +167,8 @@ theorem restrict_ladderDepthLaw_true_compl_zero
     (MeasurableSpace.measurableSet_generateFrom (Set.mem_singleton _)).compl
     (MeasurableSpace.measurableSet_generateFrom (Set.mem_singleton _))
   rw [restrict_apply hA, inter_comm A, smul_apply, smul_eq_mul]
-  rw [ladderDepthLaw_apply true ((measurableSet_singleton 0).compl.inter hA),
-    ladderDepthLaw_apply true (measurableSet_singleton 0).compl, ladderDepthLaw_apply false hA,
+  rw [ladderDepthLaw_apply true ({0}ᶜ ∩ A),
+    ladderDepthLaw_apply true {0}ᶜ, ladderDepthLaw_apply false A,
     preimage_compl, ← hcompl]
   congr 1
   ext w

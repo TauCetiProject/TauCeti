@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomWalk.Ladder.DepthLaw
 public import TauCeti.Probability.Renewal.Measure
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Data.Nat.Cast.WithTop
+import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.Renewal.PositiveIncrements
 
@@ -314,19 +315,31 @@ private theorem record_inter_eq_iUnion_ladderTime (n : ℕ) (A : Set ℝ≥0) :
 /-- **The record measure by ladder epochs.** For any increment law, the record measure of a set
 `A` is the sum over `k` of the probabilities that the `k`-th descending ladder epoch is finite
 with depth in `A`. -/
-theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) {A : Set ℝ≥0}
-    (hA : MeasurableSet A) :
+theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) (A : Set ℝ≥0) :
     μ.recordMeasure weak A = ∑' k, infinitePi (fun _ : ℕ ↦ μ)
       ({w | ladderTime weak k w ≠ ⊤} ∩ ladderDepth weak k ⁻¹' A) := by
+  -- Compare measures on measurable sets, then evaluate the sum on the arbitrary set `A`.
+  let ν := Measure.sum fun k ↦
+    ((infinitePi fun _ : ℕ ↦ μ).restrict {w | ladderTime weak k w ≠ ⊤}).map (ladderDepth weak k)
+  have hν (B : Set ℝ≥0) : ν B = ∑' k, infinitePi (fun _ : ℕ ↦ μ)
+      ({w | ladderTime weak k w ≠ ⊤} ∩ ladderDepth weak k ⁻¹' B) := by
+    unfold ν
+    rw [sum_apply_of_countable]
+    exact tsum_congr fun k ↦ map_restrict_apply_of_standardBorelSpace _
+      (measurable_ladderDepth weak k).aemeasurable
+      (measurable_ladderTime weak k (measurableSet_singleton ⊤).compl).nullMeasurableSet B
+  suffices h : μ.recordMeasure weak = ν by rw [h, hν]
+  ext B hB
+  rw [hν]
   have hmeas (k n : ℕ) : MeasurableSet
-      ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) :=
+      ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' B) :=
     (measurable_ladderTime weak k (measurableSet_singleton _)).inter
-      (measurable_ladderDepth weak k hA)
+      (measurable_ladderDepth weak k hB)
   -- Group the records by the index of the epoch, and the finite epochs by their time.
-  calc μ.recordMeasure weak A
+  calc μ.recordMeasure weak B
       = ∑' (n : ℕ) (k : ℕ), infinitePi (fun _ : ℕ ↦ μ)
-          ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) := by
-        rw [recordMeasure_apply weak hA]
+          ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' B) := by
+        rw [recordMeasure_apply weak hB]
         refine tsum_congr fun n ↦ ?_
         rw [record_inter_eq_iUnion_ladderTime, measure_iUnion ?_ fun k ↦ hmeas k n]
         -- Two epochs at the same finite time are the same epoch.
@@ -337,9 +350,9 @@ theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) {A : Set ℝ≥0}
         have hl : ladderTime weak l w = n := hl
         exact hkl ((ladderTime_inj (hk ▸ WithTop.natCast_ne_top n)).1 (hk.trans hl.symm))
     _ = ∑' k, ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
-          ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) := tsum_comm
+          ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' B) := tsum_comm
     _ = _ := tsum_congr fun k ↦
-      (measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum A).symm
+      (measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum B).symm
 
 /-! ### The record measure as a renewal measure -/
 
@@ -347,10 +360,10 @@ theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) {A : Set ℝ≥0}
 of the laws of the ladder depths, including depth zero at time zero. -/
 theorem recordMeasure_apply_eq_tsum
     (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime weak 1 w ≠ ⊤)
-    {A : Set ℝ≥0} (hA : MeasurableSet A) :
+    (A : Set ℝ≥0) :
     μ.recordMeasure weak A =
       ∑' k, infinitePi (fun _ : ℕ ↦ μ) (ladderDepth weak k ⁻¹' A) := by
-  rw [recordMeasure_apply_eq_tsum_ladderDepth weak hA]
+  rw [recordMeasure_apply_eq_tsum_ladderDepth weak A]
   by_cases hμ : IsProbabilityMeasure μ
   · exact tsum_congr fun k ↦ measure_inter_eq_of_ae
       ((ae_forall_ladderTime_ne_top hfin).mono fun _ hw ↦ hw k)
@@ -365,7 +378,7 @@ theorem recordMeasure_eq_renewalMeasure [IsProbabilityMeasure μ]
     μ.recordMeasure weak =
       ((infinitePi fun _ : ℕ ↦ μ).map (ladderDepth weak 1)).renewalMeasure := by
   ext A hA
-  rw [recordMeasure_apply_eq_tsum hfin hA, renewalMeasure_apply]
+  rw [recordMeasure_apply_eq_tsum hfin A, renewalMeasure_apply]
   refine tsum_congr fun k ↦ ?_
   rw [← (hasLaw_ladderDepth hfin k).map_eq, map_apply (measurable_ladderDepth weak k) hA]
 
