@@ -49,6 +49,8 @@ value can vanish when a Gamma factor has a pole.
 ## Main results
 
 * `Complex.eulerIntegral` — Euler's normalized integral representation.
+* `Complex.eulerIntegral_add_natCast_left` — `eulerIntegral (a + n) b c z` as the integral for `a`
+  with the additional factor `(1 - z t)⁻ⁿ`, for all parameters.
 * `Complex.analyticOnNhd_eulerIntegral` — joint holomorphy in `(a, z)` on
   `{p | 1 - p.2 ∈ slitPlane}` when `0 < b.re < c.re`.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
@@ -102,6 +104,25 @@ theorem eulerIntegral_def (a b c z : ℂ) :
       (Gamma b * Gamma (c - b))⁻¹ *
         ∫ t : ℝ in 0..1, (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) *
           (1 - z * t) ^ (-a) := (rfl)
+
+/-- Raising the first parameter of Euler's integral by `n` multiplies the integrand by
+`(1 - z t)⁻ⁿ`, at all parameters and arguments. -/
+theorem eulerIntegral_add_natCast_left (a b c z : ℂ) (n : ℕ) :
+    eulerIntegral (a + n) b c z =
+      (Gamma b * Gamma (c - b))⁻¹ *
+        ∫ t : ℝ in 0..1, (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) *
+          (1 - z * t) ^ (-a) * ((1 - z * t)⁻¹) ^ n := by
+  -- `1 - z t` vanishes for at most one `t`
+  have h0 : ∀ᵐ t : ℝ, 1 - z * t ≠ 0 := by
+    refine Set.Subsingleton.measure_zero (fun t ht s hs => ?_) volume
+    simp only [mem_compl_iff, mem_ofPred_eq, not_not, sub_eq_zero] at ht hs
+    have hz : z ≠ 0 := left_ne_zero_of_mul (ht ▸ one_ne_zero)
+    exact ofReal_injective (mul_left_cancel₀ hz (ht.symm.trans hs))
+  rw [eulerIntegral_def]
+  congr 1
+  refine intervalIntegral.integral_congr_ae (h0.mono fun t ht _ => ?_)
+  rw [neg_add, cpow_add _ _ ht, cpow_neg _ (n : ℂ), cpow_natCast, inv_pow]
+  ring
 
 /-- The Euler kernel has no branch-cut crossing on the closed integration interval. -/
 theorem continuousOn_eulerKernel (a : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :

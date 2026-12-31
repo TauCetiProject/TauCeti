@@ -41,7 +41,10 @@ vanishing outside `appellDomain1` vanish there too.
   `Complex.deriv_snd_eq_zero_of_notMem_appellDomain1` for zero extensions.
 * `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`,
   `Complex.isConnected_appellDomain2`: `appellDomain2` is open, star-shaped about `0` and
-  connected.
+  connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain2_swap`).
+* `Complex.one_sub_mul_ofReal_mem_slitPlane_of_mem_appellDomain2`,
+  `Complex.one_sub_div_one_sub_mul_ofReal_mem_slitPlane`: on `appellDomain2`, the numbers `1 - x u`
+  and `1 - y / (1 - x u)` lie in the slit plane for `u ∈ [0, 1]`.
 * `Complex.appellSimplex_subset_appellDomain2`: the simplex `‖x‖ + ‖y‖ < 1` lies in
   `appellDomain2`.
 
@@ -141,6 +144,37 @@ theorem isOpen_appellDomain2 : IsOpen appellDomain2 := by
   filter_upwards [this] with p hp
   rw [mem_appellDomain2]
   exact fun u hu v hv => hp (u, v) ⟨hu, hv⟩
+
+/-- `appellDomain2` is invariant under exchange of the two variables. -/
+theorem mem_appellDomain2_swap {x y : ℂ} (h : (x, y) ∈ appellDomain2) : (y, x) ∈ appellDomain2 := by
+  rw [mem_appellDomain2] at h ⊢
+  intro u hu v hv
+  simpa only [sub_right_comm] using h v hv u hu
+
+/-- On `appellDomain2`, the factor `1 - x u` lies in the cut plane for `u ∈ [0, 1]`. -/
+theorem one_sub_mul_ofReal_mem_slitPlane_of_mem_appellDomain2 {x y : ℂ}
+    (h : (x, y) ∈ appellDomain2) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) : 1 - x * u ∈ slitPlane := by
+  simpa [mul_comm x] using mem_appellDomain2.1 h u hu 0 ⟨le_rfl, zero_le_one⟩
+
+/-- On `appellDomain2`, also `1 - y / (1 - x u)` lies in the cut plane for `u ∈ [0, 1]`: otherwise
+`v y = 1 - x u` for some `v ∈ [0, 1]`. -/
+theorem one_sub_div_one_sub_mul_ofReal_mem_slitPlane {x y : ℂ} (h : (x, y) ∈ appellDomain2)
+    {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) : 1 - y / (1 - x * u) ∈ slitPlane := by
+  have hw := slitPlane_ne_zero (one_sub_mul_ofReal_mem_slitPlane_of_mem_appellDomain2 h hu)
+  by_contra hn
+  rw [mem_slitPlane_iff, not_or, not_lt, not_not] at hn
+  set r : ℝ := (1 - y / (1 - x * u)).re
+  have hz : 1 - y / (1 - x * u) = r := Complex.ext rfl (by simpa using hn.2)
+  have hr1 : (0 : ℝ) < 1 - r := by linarith [hn.1]
+  have hr1' : ((1 - r : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hr1.ne'
+  have hy : y = ((1 - r : ℝ) : ℂ) * (1 - x * u) := by
+    rw [← div_eq_iff hw, ofReal_sub, ofReal_one, ← hz, sub_sub_cancel]
+  have h0 := mem_appellDomain2.1 h u hu (1 - r)⁻¹
+    ⟨(inv_pos.2 hr1).le, inv_le_one_of_one_le₀ (by linarith [hn.1])⟩
+  have h1 : 1 - (u : ℂ) * x - ((1 - r)⁻¹ : ℝ) * y = 0 := by
+    rw [hy, ofReal_inv, inv_mul_cancel_left₀ hr1']
+    ring
+  exact zero_notMem_slitPlane (h1 ▸ h0)
 
 /-- `appellDomain2` is star-shaped about the origin. -/
 theorem starConvex_appellDomain2 : StarConvex ℝ 0 appellDomain2 := by
