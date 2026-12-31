@@ -17,7 +17,9 @@ import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 
 /-!
@@ -468,20 +470,13 @@ theorem map_circleAct_haar (g : SU11) :
     have he := congrArg norm (sub_eq_zero.1 h)
     rw [norm_mul, norm_fourier_apply, mul_one] at he
     exact g.norm_entryB_lt_norm_entryA.ne he.symm
-  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity (by
-    rw [← ofReal_integral_eq_lintegral_ofReal (hρ.integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)) (Filter.Eventually.of_forall hρ0)]
-    exact ENNReal.ofReal_ne_top)
-  have hmeas := (continuous_circleAct g).measurable
-  have hnat (n : ℕ) : ∫ θ, AddCircle.fourier (n : ℤ) θ ∂(Measure.map (circleAct g) haarAddCircle) =
-      ∫ θ, AddCircle.fourier (n : ℤ) θ ∂ν := by
-    simp only [ν]
-    rw [integral_map hmeas.aemeasurable (AddCircle.fourier (n : ℤ)).continuous.aestronglyMeasurable,
-      integral_withDensity_eq_integral_toReal_smul hρ.measurable.ennreal_ofReal
-        (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp_rw [ENNReal.toReal_ofReal (hρ0 _)]
-    exact integral_fourier_natCast_circleAct g n
-  exact Measure.ext_of_forall_integral_fourier_eq hnat
+  have : IsFiniteMeasure ν :=
+    isFiniteMeasure_withDensity_ofReal hρ.integrable_of_compactSpace.hasFiniteIntegral
+  refine Measure.ext_of_forall_integral_fourier_eq fun n ↦ ?_
+  rw [integral_map (continuous_circleAct g).measurable.aemeasurable
+      (map_continuous _).aestronglyMeasurable,
+    MeasureTheory.integral_withDensity_ofReal hρ.measurable.aemeasurable (.of_forall hρ0)]
+  exact integral_fourier_natCast_circleAct g n
 
 /-- **Quasi-invariance.** Under the left action `g • θ = circleAct g⁻¹ θ` the Haar probability
 measure of the circle is quasi-invariant, with density `|b e^{iθ} + conj a|⁻²`, where `(a, b)` is
