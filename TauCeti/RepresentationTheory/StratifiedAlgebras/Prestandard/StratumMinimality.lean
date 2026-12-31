@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.SingletonStrata
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.StratumMinimality
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 
 /-!
 # Comparing proper and ordinary costandards
