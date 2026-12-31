@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
-public import TauCeti.RepresentationTheory.NormInvariants
+public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
 import TauCeti.Algebra.Coalgebra.GroupLike.Finite
 import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.LinearAlgebra.Contraction.FractionRing
@@ -150,11 +150,10 @@ theorem dualTensorHom_rationalAverage_mk [Fintype (L ≃ₐ[k] L)] (l : Cocharac
     dualTensorHom ℤ _ ℚ ((cocharacterRepresentation k L H).rationalAverage
         (Coinvariants.mk _ l)) (.ofMul χ) =
       (∑ γ : L ≃ₐ[k] L, l (.ofMul (γ • χ)) : ℤ) / Nat.card (L ≃ₐ[k] L) := by
-  rw [rationalAverage_mk, dualTensorHom_apply, Representation.norm, LinearMap.sum_apply,
-    LinearMap.sum_apply, zsmul_eq_mul, div_eq_mul_inv]
-  simp only [AlgEquiv.cocharacterRepresentation_apply_ofMul]
-  rw [← Equiv.sum_comp (Equiv.inv (L ≃ₐ[k] L))]
-  simp
+  have h := (ofMulDistribMulAction (L ≃ₐ[k] L)
+    (CharacterGroup k L H)).dualTensorHom_rationalAverage_mk l (.ofMul χ)
+  rw [← cocharacterRepresentation_def] at h
+  simpa only [ofMulDistribMulAction_apply_apply, toMul_ofMul] using h
 
 /-! ### The action of an automorphism on cocharacters, and averages -/
 

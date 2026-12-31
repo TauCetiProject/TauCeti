@@ -75,8 +75,7 @@ theorem cocharacterScalarTowerEquiv_apply_ofMul_groupLikeScalarTowerHom
     (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
     cocharacterScalarTowerEquiv K hsplit l (.ofMul (groupLikeScalarTowerHom χ)) =
       l (.ofMul χ) := by
-  rw [← groupLikeScalarTowerEquiv_apply hsplit]
-  exact congrArg l ((groupLikeScalarTowerEquiv (K := K) hsplit).toAdditive.symm_apply_apply _)
+  simp [cocharacterScalarTowerEquiv, ← groupLikeScalarTowerEquiv_apply hsplit]
 
 /-- The cocharacter over `L` that corresponds to `λ` is the restriction of `λ` to the characters
 over `L`. -/
@@ -241,8 +240,10 @@ theorem coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint :
   have : IsScalarTower k K Ω := .of_algHom (IsAlgClosed.lift : K →ₐ[k] Ω)
   have hK : SplitsOver k K H := span_groupLike_eq_top_of_scalarTower hsplit
   let i := IsScalarTower.toAlgHom k N Ω
-  have hi : Function.Injective i :=
-    (FaithfulSMul.algebraMap_injective (FractionRing N) Ω).comp (IsFractionRing.injective N _)
+  have hi : Function.Injective i := by
+    rw [IsScalarTower.coe_toAlgHom', IsScalarTower.algebraMap_eq N (FractionRing N) Ω,
+      RingHom.coe_comp]
+    exact (algebraMap (FractionRing N) Ω).injective.comp (IsFractionRing.injective N _)
   obtain ⟨γ, hγ⟩ := exists_cocharacterScalarTowerEquiv_apply K hsplit o t i hK
   obtain ⟨γ', hγ'⟩ := exists_cocharacterScalarTowerEquiv_apply K hsplit' o t i hK
   rw [← Coinvariants.mk_self_apply _ γ, ← Coinvariants.mk_self_apply _ γ',

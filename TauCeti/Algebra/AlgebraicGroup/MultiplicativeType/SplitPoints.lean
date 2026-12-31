@@ -53,8 +53,6 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
   `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty`.
 * `TauCeti.MultiplicativeType.SplitsOver.isCocomm`: a group that splits over a faithfully flat
   algebra is commutative.
-* `TauCeti.MultiplicativeType.SplitsOver.monoidAlgebraHom_ext`: a homomorphism from a diagonalizable
-  group over `k` to `Spec H` is determined by its composites with the characters over `L`.
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_groupLikeBaseChange`,
@@ -124,18 +122,6 @@ theorem SplitsOver.isCocomm {k L H : Type*} [CommRing k] [CommRing L] [Algebra k
     (MonoidAlgebra.liftGroupLikeBialgHom (R := L) (A := L ⊗[k] H))
       ((GroupLike.liftGroupLikeBialgHom_surjective_iff_span_eq_top L (L ⊗[k] H)).mpr hsplit)
   exact TauCeti.Coalgebra.IsCocomm.of_baseChange (K := L)
-
-/-- Let `Spec H` split over a `k`-algebra `L` with `k → L` injective. A homomorphism over `k` from a
-diagonalizable group to `Spec H` is determined by its composites with the characters over `L`. -/
-theorem SplitsOver.monoidAlgebraHom_ext {k L H X : Type*} [CommSemiring k] [CommSemiring L]
-    [Algebra k L] [FaithfulSMul k L] [CommSemiring H] [HopfAlgebra k H] [CommMonoid X]
-    (hsplit : SplitsOver k L H) {f g : H →ₐc[k] MonoidAlgebra k X}
-    (h : ∀ χ : CharacterGroup k L H,
-      f.monoidAlgebraBaseChange L χ.val = g.monoidAlgebraBaseChange L χ.val) : f = g := by
-  refine BialgHom.monoidAlgebraBaseChange_injective (FaithfulSMul.algebraMap_injective k L) ?_
-  exact BialgHom.ext <| LinearMap.congr_fun <| LinearMap.ext_on_range
-    (f := (f.monoidAlgebraBaseChange L).toLinearMap)
-    (g := (g.monoidAlgebraBaseChange L).toLinearMap) hsplit h
 
 section Points
 

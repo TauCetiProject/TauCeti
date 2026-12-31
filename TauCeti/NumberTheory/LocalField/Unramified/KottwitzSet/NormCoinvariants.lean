@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
@@ -156,10 +157,11 @@ theorem coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv {M' L' : Type u} 
     coinvariantsScalarTowerEquiv P hsplit (torusNormKottwitzMulEquiv hsplit hφ x).toAdd =
       coinvariantsScalarTowerEquiv P hsplit' (torusNormKottwitzMulEquiv hsplit' hφ' x).toAdd := by
   obtain ⟨N, _, _, _, _, _, _, _, _⟩ :=
-    Algebra.IsSeparable.exists_common_isGalois_extension (Breve E) L L'
+    IntermediateField.exists_common_isGalois_extension (Breve E) L L'
   exact coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants hsplit _ _ _ _ _ _
-    hsplit' _ _ _
-    (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F N) P x
+    hsplit' _ _ _ ((Valuation.normalizedValuation_surjective _).comp
+      (norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) (Breve E)
+        N).normUnits) P x
 
 /-- **Naturality in the torus.** For a morphism `ψ : H →ₐc[E] H'` of coordinate rings, that is, a
 homomorphism of tori from `Spec H'` to `Spec H`, the isomorphisms carry the induced map
@@ -191,7 +193,6 @@ theorem TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants
     [IsGalois E M] (hsplit : SplitsOver E M T.obj) :
     Nonempty (KottwitzSet E T.obj ≃*
       Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) := by
-  have := T.property.isMulTorsionFree_characterGroup M
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
   exact ⟨torusNormKottwitzMulEquiv (L := L) hsplit hφ⟩

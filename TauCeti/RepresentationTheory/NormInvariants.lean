@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.LinearAlgebra.Isomorphisms
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # The norm of a finite group into the invariants
@@ -27,16 +26,10 @@ norm. If `|G|` is invertible, `res` is then an isomorphism from `U` onto the inv
 inverse `tr / |G|`. Sometimes only a multiple `c tr` of the transfer is defined on `V`, so the
 statements allow a factor `c`; it must be invertible too.
 
-For an integral representation the order of `G` becomes invertible in `V ⊗ ℚ`. The average
-`v ↦ |G|⁻¹ ∑ g, ρ g v` is then a map `V_G → V ⊗ ℚ` on the integral coinvariants, whose kernel is
-the torsion subgroup of `V_G`.
-
 ## Main definitions
 
 * `Representation.normInvariants`: the norm `V →ₗ[k] ρ.invariants`.
 * `Representation.normCoinvariants`: the norm `ρ.Coinvariants →ₗ[k] ρ.invariants`.
-* `Representation.rationalAverage`: the average `ρ.Coinvariants →+ V ⊗[ℤ] ℚ` of an integral
-  representation.
 * `Representation.invariantsEquivOfTransfer`: the isomorphism `U ≃ₗ[k] ρ.invariants` given by a
   restriction and a transfer map, when `c |G|` is invertible in `k`.
 * `Representation.baseChangeInvariantsEquivOfTransfer`: the isomorphism
@@ -53,9 +46,6 @@ the torsion subgroup of `V_G`.
 * `Representation.Coinvariants.ker_le_ker_norm`: the norm vanishes on the coinvariant kernel.
 * `Representation.norm_apply_of_mem_invariants`: the norm is `|G|` on the invariants.
 * `Representation.norm_baseChange`: the norm commutes with extension of scalars.
-* `Representation.rationalAverage_eq_zero_iff`: the kernel of the average is the torsion subgroup
-  of the coinvariants.
-* `Representation.rationalAverage_map`: the average commutes with intertwining maps.
 * `Representation.mul_card_nsmul_invariantsEquivOfTransfer_symm_apply`: the inverse of
   `Representation.invariantsEquivOfTransfer` is `tr / (c |G|)`.
 -/
@@ -113,59 +103,6 @@ theorem norm_baseChange {k G V : Type*} [CommSemiring k] [Group G] [Fintype G] [
     [Module k V] (ρ : Representation k G V) (A : Type*) [Semiring A] [Algebra k A] :
     (ρ.baseChange A).norm = ρ.norm.baseChange A := by
   simp [norm, baseChange_apply, ← LinearMap.baseChangeHom_apply]
-
-section RationalAverage
-
-variable {G V W : Type*} [Group G] [Fintype G] [AddCommGroup V] [AddCommGroup W]
-  (ρ : Representation ℤ G V) (σ : Representation ℤ G W)
-
-/-- **The rational average** of an integral representation `V` of a finite group `G`, as a map from
-the coinvariants to `V ⊗ ℚ`. It sends the class of `v` to `|G|⁻¹ ∑ g, ρ g v`. -/
-noncomputable def rationalAverage : ρ.Coinvariants →+ V ⊗[ℤ] ℚ :=
-  ((TensorProduct.mk ℤ V ℚ).flip (Nat.card G : ℚ)⁻¹ ∘ₗ ρ.invariants.subtype).toAddMonoidHom.comp
-    ρ.normCoinvariants.toAddMonoidHom
-
-/-- The rational average of the class of `v` is `|G|⁻¹ ∑ g, ρ g v`. -/
-@[simp]
-theorem rationalAverage_mk (v : V) :
-    ρ.rationalAverage (Coinvariants.mk ρ v) = ρ.norm v ⊗ₜ (Nat.card G : ℚ)⁻¹ := by
-  simp [rationalAverage]
-
-/-- The rational average is invariant under `G`, which acts trivially on `ℚ`. -/
-theorem rationalAverage_mem_invariants (c : ρ.Coinvariants) :
-    ρ.rationalAverage c ∈ (ρ.tprod (trivial ℤ G ℚ)).invariants := fun g ↦ by
-  induction c using Coinvariants.induction_on with | _ v => ?_
-  rw [rationalAverage_mk, tprod_apply, TensorProduct.map_tmul, self_norm_apply, trivial_apply]
-
-/-- **The kernel of the rational average is the torsion of the coinvariants.** -/
-@[simp]
-theorem rationalAverage_eq_zero_iff {c : ρ.Coinvariants} :
-    ρ.rationalAverage c = 0 ↔ IsOfFinAddOrder c := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · induction c using Coinvariants.induction_on with | _ v => ?_
-    have hv : (1 : ℚ) ⊗ₜ[ℤ] ρ.norm v = 0 := by
-      have := congrArg (fun x ↦ Nat.card G • _root_.TensorProduct.comm ℤ V ℚ x) h
-      simpa [TensorProduct.smul_tmul'] using this
-    have := (Coinvariants.mk ρ).toAddMonoidHom.isOfFinAddOrder
-      (TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder.1 hv)
-    rw [LinearMap.toAddMonoidHom_coe, Coinvariants.mk_norm_apply] at this
-    exact (isOfFinAddOrder_nsmul.1 this).resolve_right Nat.card_pos.ne'
-  · rw [← (_root_.TensorProduct.comm ℤ V ℚ).map_eq_zero_iff]
-    induction c using Coinvariants.induction_on with | _ v => ?_
-    rw [rationalAverage_mk, _root_.TensorProduct.comm_tmul]
-    refine TauCeti.tmul_eq_zero_of_isOfFinAddOrder _ ?_
-    simpa using (ρ.invariants.subtype.toAddMonoidHom.comp
-      ρ.normCoinvariants.toAddMonoidHom).isOfFinAddOrder h
-
-variable {ρ σ} in
-/-- **Naturality of the rational average** in the representation. -/
-theorem rationalAverage_map (f : ρ.IntertwiningMap σ) (c : ρ.Coinvariants) :
-    σ.rationalAverage (Coinvariants.map ρ σ f c) =
-      f.toLinearMap.rTensor ℚ (ρ.rationalAverage c) := by
-  induction c using Coinvariants.induction_on with | _ v => ?_
-  simp [norm, f.isIntertwining]
-
-end RationalAverage
 
 section Transfer
 

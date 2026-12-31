@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.NewtonAverage
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
@@ -21,10 +23,10 @@ which may be ramified. Kottwitz's isomorphism
 
 identifies the group of `σ`-conjugacy classes in `T(Breve E)` with the coinvariants of
 `Γ = Gal(Ē/E)` on the cocharacters of `T` over `Ē`. Its construction
-(`TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv`) uses a finite splitting field `M` of
-`T` and a finite Galois extension `L` of `Breve E` that contains `M` and to which Frobenius extends.
-This file shows that these choices, and that of the embedding of `M` into `L`, do not matter, and
-defines `κ_T` without reference to them.
+(`TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv`) uses a finite normal extension `M` of
+`E` over which `T` splits and a finite Galois extension `L` of `Breve E` that contains `M` and to
+which Frobenius extends. This file shows that these choices, and that of the embedding of `M` into
+`L`, do not matter, and defines `κ_T` without reference to them.
 
 The rational Newton representative `ν : D → T` of a class `x` is determined by `κ_T(x)`: if
 `κ_T(x)` is the class of a cocharacter `λ`, then `ν` is the rational cocharacter
@@ -37,12 +39,12 @@ cocharacters `Gal(M/E)` acts.
 
 ## Main results
 
-The names are in the namespace `TauCeti.TorusCommHopfAlgCat`.
+Unless a full name is given, the names are in the namespace `TauCeti.TorusCommHopfAlgCat`.
 
-* `toAdd_kottwitzMulEquiv_apply`: the value of `κ_T` computed with arbitrary fields `M` and `L`.
+* `toAdd_kottwitzMulEquiv_apply`: the value of `κ_T` computed with any fields `M` and `L` as above.
 * `kottwitzMulEquiv_mk_galoisNorm`, `kottwitzMulEquiv_symm_mk`: the values of `κ_T` and of its
-  inverse on representatives.
-* `kottwitzMulEquiv_mapDomain`: naturality in `T`.
+  inverse on representatives. Frobenius need not extend to `L` here.
+* `BialgHom.kottwitzMulEquiv_mapDomain`: naturality in `T`.
 * `isNewtonRepresentative_iff_kottwitzMulEquiv`: the Newton point of `x` is the average of `κ_T(x)`.
 * `isNewtonRepresentative_kottwitzMulEquiv_symm_iff`: the Newton point of `κ_T⁻¹([λ])` is the
   average of `λ`.
@@ -71,15 +73,17 @@ universe u
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-/-- There is an isomorphism whose values can be computed with arbitrary auxiliary fields. -/
+/-- There is an isomorphism whose values can be computed with any finite normal splitting field `M`
+and any finite Galois extension `L` of `Breve E` that contains `M` and to which Frobenius
+extends. -/
 private theorem exists_kottwitzMulEquiv (T : TorusCommHopfAlgCat.{u} E) :
     ∃ κ : KottwitzSet E T.obj ≃*
         Multiplicative (cocharacterRepresentation E (AlgebraicClosure E) T.obj).Coinvariants,
       ∀ (M L : Type u) [Field M] [Algebra E M] [Normal E M] [FiniteDimensional E M] [Field L]
         [Algebra E L] [Algebra (Breve E) L] [IsScalarTower E (Breve E) L]
         [FiniteDimensional (Breve E) L] [IsGalois (Breve E) L] [Algebra M L] [IsScalarTower E M L]
-        [IsMulTorsionFree (CharacterGroup E M T.obj)] [Algebra M (AlgebraicClosure E)]
-        [IsScalarTower E M (AlgebraicClosure E)] (hsplit : SplitsOver E M T.obj)
+        [Algebra M (AlgebraicClosure E)] [IsScalarTower E M (AlgebraicClosure E)]
+        (hsplit : SplitsOver E M T.obj)
         (hφ : ∃ φ : L ≃ₐ[E] L, ∀ x, φ (algebraMap (Breve E) L x) =
           algebraMap (Breve E) L (frobenius E x)) (x : KottwitzSet E T.obj),
         (κ x).toAdd = coinvariantsScalarTowerEquiv (AlgebraicClosure E) hsplit
@@ -87,10 +91,9 @@ private theorem exists_kottwitzMulEquiv (T : TorusCommHopfAlgCat.{u} E) :
   obtain ⟨M, hsplit⟩ := T.property.exists_finiteGalois_splitsOver
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
-  have := T.property.isMulTorsionFree_characterGroup M
   refine ⟨(torusNormKottwitzMulEquiv (L := L) hsplit hφ).trans
     (coinvariantsScalarTowerEquiv (AlgebraicClosure E) hsplit).toMultiplicative, ?_⟩
-  intro M' L' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hsplit' hφ' x
+  intro M' L' _ _ _ _ _ _ _ _ _ _ _ _ _ _ hsplit' hφ' x
   exact coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv hsplit hφ hsplit' hφ' _ x
 
 /-- **The Kottwitz map `κ_T : B(T) ≃ X_*(T)_Γ`** of a torus `T` over a nonarchimedean local field
@@ -105,36 +108,62 @@ noncomputable def kottwitzMulEquiv (T : TorusCommHopfAlgCat.{u} E) :
 section Values
 
 variable {T : TorusCommHopfAlgCat.{u} E} {M L : Type u} [Field M] [Algebra E M] [Normal E M]
-  [FiniteDimensional E M] [Algebra M (AlgebraicClosure E)] [IsScalarTower E M (AlgebraicClosure E)]
+  [Algebra M (AlgebraicClosure E)] [IsScalarTower E M (AlgebraicClosure E)]
   [Field L] [Algebra E L] [Algebra (Breve E) L] [IsScalarTower E (Breve E) L]
   [FiniteDimensional (Breve E) L] [IsGalois (Breve E) L] [Algebra M L] [IsScalarTower E M L]
   (hsplit : SplitsOver E M T.obj)
-  (hφ : ∃ φ : L ≃ₐ[E] L, ∀ x, φ (algebraMap (Breve E) L x) = algebraMap (Breve E) L (frobenius E x))
 
 /-- **Independence of all choices.** Let `T` split over the finite normal extension `M` of `E`, and
 let `L` be a finite Galois extension of `Breve E` that contains `M` and to which Frobenius extends.
 Then `κ_T` is the isomorphism defined by `M` and `L`, for every embedding of `M` into the algebraic
 closure of `E`. -/
-theorem toAdd_kottwitzMulEquiv_apply [IsMulTorsionFree (CharacterGroup E M T.obj)]
+theorem toAdd_kottwitzMulEquiv_apply [FiniteDimensional E M]
+    (hφ : ∃ φ : L ≃ₐ[E] L,
+      ∀ x, φ (algebraMap (Breve E) L x) = algebraMap (Breve E) L (frobenius E x))
     (x : KottwitzSet E T.obj) :
     (T.kottwitzMulEquiv x).toAdd = coinvariantsScalarTowerEquiv (AlgebraicClosure E) hsplit
       (torusNormKottwitzMulEquiv hsplit hφ x).toAdd :=
   T.exists_kottwitzMulEquiv.choose_spec M L hsplit hφ x
 
-include hφ in
-/-- The value of `κ_T` at the class of the norm of a point `t` with values in `L` is the class of
-the cocharacter `χ ↦ v(N(χ(t)))`. -/
+/-- The value of `κ_T` at the class of the norm of a point `t` with values in a finite Galois
+extension `L` of `Breve E` is the class of the cocharacter `χ ↦ v(N(χ(t)))`. Here `T` splits over
+the normal extension `M` of `E`, which is contained in `L`. Frobenius need not extend to `L`. -/
 theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
     T.kottwitzMulEquiv (.mk _ (galoisNorm (Breve E) t)) =
       .ofAdd (Coinvariants.mk _ (cocharacterScalarTowerEquiv (AlgebraicClosure E) hsplit
         (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
           (Algebra.normUnits (Breve E))) t).toAdd)) := by
-  have := T.property.isMulTorsionFree_characterGroup M
+  obtain ⟨M', hsplit'⟩ := T.property.exists_finiteGalois_splitsOver
+  obtain ⟨L', _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M'
+  have := hfin inferInstance
+  -- Lift `t` to a point `s` with values in a common extension `N` of `L` and `L'`.
+  obtain ⟨N, _, _, _, _, _, _, _, _⟩ :=
+    IntermediateField.exists_common_isGalois_extension (Breve E) L L'
+  let _ : Algebra E N := Algebra.compHom N (algebraMap E L)
+  have : IsScalarTower E L N := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower E (Breve E) N := .to₁₂₄ E (Breve E) L N
+  have : IsScalarTower E L' N := .to₁₃₄ E (Breve E) L' N
+  let _ : Algebra M N := Algebra.compHom N (algebraMap M L)
+  have : IsScalarTower M L N := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower E M N := .to₁₂₄ E M L N
+  let _ : Algebra M' N := Algebra.compHom N (algebraMap M' L')
+  have : IsScalarTower M' L' N := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower E M' N := .to₁₂₄ E M' L' N
+  have : FiniteDimensional L N := .right (Breve E) L N
+  have : IsGalois L N := .tower_top_of_isGalois (Breve E) L N
+  have : FiniteDimensional L' N := .right (Breve E) L' N
+  have : IsGalois L' N := .tower_top_of_isGalois (Breve E) L' N
+  obtain ⟨s, rfl⟩ := galoisNorm_surjective (K := L) (L := N) hsplit
+    (fun F ↦ have : FiniteDimensional (Breve E) F := .trans (Breve E) L F
+      norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F N) t
+  rw [WithConv.galoisNorm_galoisNorm, ← WithConv.galoisNorm_galoisNorm (K := Breve E) (L := L')]
   apply toAdd.injective
-  rw [toAdd_kottwitzMulEquiv_apply hsplit hφ, torusNormKottwitzMulEquiv_mk_galoisNorm, toAdd_ofAdd,
-    toAdd_ofAdd, coinvariantsScalarTowerEquiv_mk]
+  rw [toAdd_kottwitzMulEquiv_apply hsplit' hφ, torusNormKottwitzMulEquiv_mk_galoisNorm,
+    toAdd_ofAdd, toAdd_ofAdd, ← coinvariantsScalarTowerEquiv_mk, cocharacterOfPoint_galoisNorm,
+    cocharacterOfPoint_galoisNorm, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
+    Algebra.normUnits_comp_normUnits, Algebra.normUnits_comp_normUnits,
+    coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint _ hsplit' hsplit]
 
-include hφ in
 /-- **Kottwitz's representative.** The class in `B(T)` that corresponds under `κ_T` to the class of
 a cocharacter `λ` is the class of the norm of `λ(u)`, for every `u` in `Lˣ` whose norm to `Breve E`
 is a uniformizer. -/
@@ -144,7 +173,7 @@ theorem kottwitzMulEquiv_symm_mk {u : Lˣ}
     T.kottwitzMulEquiv.symm (.ofAdd (Coinvariants.mk _ l)) =
       .mk _ (galoisNorm (Breve E) (pointOfCocharacter hsplit u
         (.ofAdd ((cocharacterScalarTowerEquiv (AlgebraicClosure E) hsplit).symm l)))) := by
-  rw [MulEquiv.symm_apply_eq, kottwitzMulEquiv_mk_galoisNorm hsplit hφ,
+  rw [MulEquiv.symm_apply_eq, kottwitzMulEquiv_mk_galoisNorm hsplit,
     cocharacterOfPoint_pointOfCocharacter hsplit
       (o := (valuation (Breve E)).normalizedValuation.comp _) hu,
     toAdd_ofAdd, AddEquiv.apply_symm_apply]
@@ -154,8 +183,8 @@ end Values
 /-- **Naturality in the torus.** For a homomorphism `T' → T` of tori over `E`, given by a morphism
 `ψ` of coordinate rings, the maps `κ_{T'}` and `κ_T` carry `B(T') → B(T)` to the map on coinvariants
 induced by the map on cocharacters. -/
-theorem kottwitzMulEquiv_mapDomain {T T' : TorusCommHopfAlgCat.{u} E} (ψ : T.obj →ₐc[E] T'.obj)
-    (x : KottwitzSet E T'.obj) :
+theorem _root_.BialgHom.kottwitzMulEquiv_mapDomain {T T' : TorusCommHopfAlgCat.{u} E}
+    (ψ : T.obj →ₐc[E] T'.obj) (x : KottwitzSet E T'.obj) :
     T.kottwitzMulEquiv
         (AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E) ψ x) =
       .ofAdd (Coinvariants.map _ _ (cocharacterIntertwiningMap (AlgebraicClosure E) ψ)
@@ -164,8 +193,6 @@ theorem kottwitzMulEquiv_mapDomain {T T' : TorusCommHopfAlgCat.{u} E} (ψ : T.ob
     T.property.exists_finiteGalois_splitsOver_and T'.property
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
-  have := T.property.isMulTorsionFree_characterGroup M
-  have := T'.property.isMulTorsionFree_characterGroup M
   apply toAdd.injective
   rw [toAdd_kottwitzMulEquiv_apply (L := L) hsplit hφ, torusNormKottwitzMulEquiv_mapDomain hsplit hφ
     hsplit', toAdd_ofAdd, toAdd_ofAdd, toAdd_kottwitzMulEquiv_apply hsplit' hφ,
@@ -184,14 +211,13 @@ theorem isNewtonRepresentative_iff_kottwitzMulEquiv [Algebra M (AlgebraicClosure
     [IsScalarTower E M (AlgebraicClosure E)] {x : KottwitzSet E T.obj}
     {ν : T.obj →ₐc[E] SlopeProtorus.CoordinateRing E} :
     x.IsNewtonRepresentative ν ↔ ∀ χ : CharacterGroup E M T.obj,
-      ν.monoidAlgebraBaseChange M χ.val = MonoidAlgebra.single (ofAdd (dualTensorHom ℤ _ ℚ
+      (ν.splitCharacterMap M χ).toAdd = dualTensorHom ℤ _ ℚ
         ((cocharacterRepresentation E M T.obj).rationalAverage
           ((coinvariantsScalarTowerEquiv (AlgebraicClosure E) hsplit).symm
-            (T.kottwitzMulEquiv x).toAdd)) (.ofMul χ))) 1 := by
+            (T.kottwitzMulEquiv x).toAdd)) (.ofMul χ) := by
   obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
   have := hfin inferInstance
-  have := T.property.isMulTorsionFree_characterGroup M
-  rw [KottwitzSet.isNewtonRepresentative_iff_forall_groupLike hsplit hφ,
+  rw [KottwitzSet.isNewtonRepresentative_iff_splitCharacterMap hsplit hφ,
     toAdd_kottwitzMulEquiv_apply hsplit hφ, AddEquiv.symm_apply_apply]
 
 /-- **The Newton point of `κ_T⁻¹([λ])` is the rational Galois average of `λ`**: if `T` splits over
@@ -203,8 +229,8 @@ theorem isNewtonRepresentative_kottwitzMulEquiv_symm_iff [Algebra M (AlgebraicCl
     (T.kottwitzMulEquiv.symm (.ofAdd (Coinvariants.mk _
         (cocharacterScalarTowerEquiv (AlgebraicClosure E) hsplit l)))).IsNewtonRepresentative ν ↔
       ∀ χ : CharacterGroup E M T.obj,
-        ν.monoidAlgebraBaseChange M χ.val = MonoidAlgebra.single (ofAdd
-          ((∑ γ : M ≃ₐ[E] M, l (.ofMul (γ • χ)) : ℤ) / Nat.card (M ≃ₐ[E] M) : ℚ)) 1 := by
+        (ν.splitCharacterMap M χ).toAdd =
+          (∑ γ : M ≃ₐ[E] M, l (.ofMul (γ • χ)) : ℤ) / Nat.card (M ≃ₐ[E] M) := by
   simp only [isNewtonRepresentative_iff_kottwitzMulEquiv hsplit, MulEquiv.apply_symm_apply,
     toAdd_ofAdd, coinvariantsScalarTowerEquiv_symm_mk, AddEquiv.symm_apply_apply,
     dualTensorHom_rationalAverage_mk]
@@ -221,10 +247,8 @@ theorem mem_newtonKernel_of_smul_eq_inv {T : TorusCommHopfAlgCat.{u} E}
     (x : KottwitzSet E T.obj) :
     x ∈ KottwitzSet.newtonKernel E T.obj := by
   have hρ (l : CocharacterGroup E (AlgebraicClosure E) T.obj) :
-      cocharacterRepresentation E (AlgebraicClosure E) T.obj γ l = -l := LinearMap.ext fun χ ↦ by
-    rw [← ofMul_toMul χ, AlgEquiv.cocharacterRepresentation_apply_ofMul,
-      show γ⁻¹ • χ.toMul = χ.toMul⁻¹ by rw [inv_smul_eq_iff, hγ, inv_inv], ofMul_inv, map_neg,
-      LinearMap.neg_apply]
+      cocharacterRepresentation E (AlgebraicClosure E) T.obj γ l = -l := by
+    rw [← cocharacterAut_apply, cocharacterAut_eq_neg_of_smul_eq_inv hγ, AddEquiv.neg_apply]
   -- The coinvariants, and hence `B(T)`, are killed by `2`.
   have hx : T.kottwitzMulEquiv x = (T.kottwitzMulEquiv x)⁻¹ := by
     obtain ⟨l, hl⟩ := Coinvariants.mk_surjective _ (T.kottwitzMulEquiv x).toAdd

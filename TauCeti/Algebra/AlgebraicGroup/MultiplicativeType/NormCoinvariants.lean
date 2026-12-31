@@ -65,7 +65,8 @@ degrees `0` and `-1`.
 * `twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower`, in the same namespace: its
   value at the norm of a point over a larger field, to which `σ` need not extend.
 * `coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants`, in the same namespace:
-  the isomorphism depends neither on `M` and `L` nor on the embedding of `M` into `L`.
+  two choices of `M`, of `L` and of the embedding of `M` into `L` give the same isomorphism, if both
+  fields `L` lie in a finite Galois extension `N` of `K` such that `o ∘ N_{N/K}` is surjective.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mapDomain`: naturality in
   the group.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_galoisNorm`,
@@ -467,11 +468,11 @@ theorem twistedConjClassesNormMulEquivCoinvariants_eq_of_tower {L' : Type u} [Fi
 
 /-- **Independence of all choices.** Let `T` split over the finite normal extensions `M` and `M'` of
 `k`, and let `L` and `L'` be finite Galois extensions of `K` that contain `M` and `M'` and to which
-`σ` extends. Suppose that `L` and `L'` lie in a finite Galois extension `N` of `K` from which the
-norms are surjective, and that `M` and `M'` lie in a normal extension `P` of `k`, for instance an
-algebraic closure. After the identification of the coinvariants over `M` and over `M'` with those
-over `P`, the isomorphisms defined by `M`, `L` and by `M'`, `L'` agree. No compatibility between the
-embeddings into `N` and into `P` is assumed. -/
+`σ` extends. Suppose that `L` and `L'` lie in a finite Galois extension `N` of `K` such that the
+composite of `o` with the norm from `N` to `K` is surjective, and that `M` and `M'` lie in a normal
+extension `P` of `k`, for instance an algebraic closure. After the identification of the
+coinvariants over `M` and over `M'` with those over `P`, the isomorphisms defined by `M`, `L` and by
+`M'`, `L'` agree. No compatibility between the embeddings into `N` and into `P` is assumed. -/
 theorem coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants
     {M' L' N : Type u} [Field M'] [Algebra k M'] [Normal k M'] [FiniteDimensional k M'] [Field L']
     [Algebra k L'] [Algebra K L'] [IsScalarTower k K L'] [FiniteDimensional K L'] [IsGalois K L']
@@ -483,7 +484,7 @@ theorem coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants
       Set.range (commutatorMap (Units.map (φ' : L' →* L'))^[n]))
     [Field N] [Algebra K N] [FiniteDimensional K N] [IsGalois K N] [Algebra L N]
     [IsScalarTower K L N] [Algebra L' N] [IsScalarTower K L' N]
-    (hNN : ∀ F : IntermediateField K N, Surjective (Algebra.norm F : N → F))
+    (hNN : Surjective (o.comp (Algebra.normUnits K : Nˣ →* Kˣ)))
     (P : Type*) [Field P] [Algebra k P] [Normal k P] [Algebra M P] [IsScalarTower k M P]
     [Algebra M' P] [IsScalarTower k M' P] (c : (σ : K →ₐ[k] K).TwistedConjClasses H) :
     coinvariantsScalarTowerEquiv P hsplit
@@ -500,8 +501,14 @@ theorem coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants
   let _ : Algebra M' N := Algebra.compHom N (algebraMap M' L')
   have : IsScalarTower M' L' N := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower k M' N := .to₁₂₄ k M' L' N
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit hNN b
+  -- The class `c` is that of the norm of a point `t` with values in `N`.
+  obtain ⟨t, rfl⟩ : ∃ t : WithConv (H →ₐ[k] N), .mk _ (galoisNorm K t) = c := by
+    let e := twistedConjClassesNormMulEquivCoinvariants hsplit hN hφ hσ ho hsurj hlang
+    obtain ⟨l, hl⟩ := Coinvariants.mk_surjective _ (e c).toAdd
+    obtain ⟨t, ht⟩ := cocharacterOfPoint_surjective hsplit hNN (.ofAdd l)
+    refine ⟨t, e.injective ?_⟩
+    rw [twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower, ht, toAdd_ofAdd, hl,
+      ofAdd_toAdd]
   rw [twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower,
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower, toAdd_ofAdd, toAdd_ofAdd,
     coinvariantsScalarTowerEquiv_mk_cocharacterOfPoint P hsplit hsplit']

@@ -42,7 +42,7 @@ Any two extensions `K₁` and `L` of `K` have a compositum `E`, generated over `
 Galois, then so is `E / L` for some compositum
 (`TauCeti.IntermediateField.exists_isGalois_fieldRange_sup_fieldRange_eq_top`). If both `K₁ / K` and
 `L / K` are finite separable, then they lie in a common finite Galois extension of `K`
-(`Algebra.IsSeparable.exists_common_isGalois_extension`). If `K₁ / K` is
+(`TauCeti.IntermediateField.exists_common_isGalois_extension`). If `K₁ / K` is
 normal or purely inseparable, then so is `E / L`
 (`TauCeti.IntermediateField.normal_of_adjoin_image_eq_top`,
 `TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top`). If `K₁ / K` is algebraic,
@@ -349,10 +349,9 @@ theorem exists_isGalois_fieldRange_sup_fieldRange_eq_top (K : Type*) (K₁ : Typ
     .tower_top_of_fieldRange_sup_fieldRange_eq_top hs, hs⟩
 
 /-- **Two finite separable extensions lie in a common finite Galois extension.** -/
-theorem _root_.Algebra.IsSeparable.exists_common_isGalois_extension (K : Type*) (K₁ : Type u)
-    (L : Type v) [Field K] [Field K₁] [Field L] [Algebra K K₁] [Algebra K L]
-    [Algebra.IsSeparable K K₁] [Algebra.IsSeparable K L] [FiniteDimensional K K₁]
-    [FiniteDimensional K L] :
+theorem exists_common_isGalois_extension (K : Type*) (K₁ : Type u) (L : Type v) [Field K]
+    [Field K₁] [Field L] [Algebra K K₁] [Algebra K L] [Algebra.IsSeparable K K₁]
+    [Algebra.IsSeparable K L] [FiniteDimensional K K₁] [FiniteDimensional K L] :
     ∃ (E : Type max u v) (_ : Field E) (_ : Algebra K E) (_ : Algebra K₁ E) (_ : Algebra L E),
       IsScalarTower K K₁ E ∧ IsScalarTower K L E ∧ FiniteDimensional K E ∧ IsGalois K E := by
   let N := normalClosure K K₁ (AlgebraicClosure K₁)
