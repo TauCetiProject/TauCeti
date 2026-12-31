@@ -42,7 +42,7 @@ has locally integrable variation
 ## Main statements
 
 * `TauCeti.HasIntegrableVariation.ae_boundedVariationOn`: almost every path of a process of
-  integrable variation with strongly measurable values has finite total variation.
+  integrable variation with a.e. strongly measurable values has finite total variation.
 * `TauCeti.HasIntegrableVariation.stopIndicator`: stopping at any random time preserves integrable
   variation.
 * `TauCeti.HasFiniteVariation.hasIntegrableVariation_stopIndicator_iff`: a process of finite
@@ -152,13 +152,13 @@ theorem hasLocallyIntegrableVariation_zero [OrderBot ι] [OrderTopology ι] [Zer
 
 end Defs
 
-/-- Almost every path of a process of integrable variation with strongly measurable values has
+/-- Almost every path of a process of integrable variation with a.e. strongly measurable values has
 finite total variation. -/
 theorem HasIntegrableVariation.ae_boundedVariationOn [OrderTopology ι] [SecondCountableTopology ι]
     [PseudoEMetricSpace E] {X : ι → Ω → E} (hX : HasIntegrableVariation X P)
-    (hXm : ∀ t, StronglyMeasurable (X t)) : ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) univ :=
-  (ae_lt_top (measurable_eVariationOn_of_isRightContinuousOn (fun t _ ↦ hXm t) fun ω ↦
-    (hX.hasFiniteVariation.isRightContinuous ω).isRightContinuousOn)
+    (hXm : ∀ t, AEStronglyMeasurable (X t) P) : ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) univ :=
+  (ae_lt_top' (aemeasurable_eVariationOn_of_ae_isRightContinuousOn (fun t _ ↦ hXm t)
+    (ae_of_all _ fun ω ↦ (hX.hasFiniteVariation.isRightContinuous ω).isRightContinuousOn))
       hX.lintegral_eVariationOn_lt_top.ne).mono fun _ h ↦ h.ne
 
 section Stopping

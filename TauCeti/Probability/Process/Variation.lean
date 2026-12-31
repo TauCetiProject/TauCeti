@@ -45,7 +45,9 @@ variation does not introduce future information, for the raw filtration:
   at `⊥`, on an index with a least element (`MeasureTheory.StronglyAdapted.variationProcess`).
 
 This right continuity is required for every path; an arbitrary modification on a null set need not
-remain adapted to an incomplete filtration.
+remain adapted to an incomplete filtration. Without a filtration, `variationProcess X a t` is
+measurable for all `a` and `t` if the values of `X` between `a` and `t` are strongly measurable and
+the paths are right-continuous there (`TauCeti.measurable_variationProcess`).
 
 A real process `A` on an index with a least element has a positive and a negative variation process,
 `TauCeti.posVariationProcess A = (Var(A) + (A - A_⊥)) / 2` and
@@ -571,6 +573,25 @@ theorem negVariationProcess (hA : IsStronglyPredictable ℱ A)
 
 end MeasureTheory.IsStronglyPredictable
 
+namespace TauCeti
+
+/-- The variation process from any starting time `a` is measurable at every time `t`, before or
+after `a`, when the values of the process at the times between `a` and `t` are strongly measurable
+and its paths are right-continuous on this interval. The variation may be infinite. -/
+theorem measurable_variationProcess {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace Ω] [PseudoEMetricSpace E]
+    {X : ι → Ω → E} {a t : ι} (hX : ∀ s ∈ uIcc a t, StronglyMeasurable (X s))
+    (hc : ∀ ω, IsRightContinuousOn (X · ω) (uIcc a t)) :
+    Measurable (variationProcess X a t) := by
+  have h := (measurable_eVariationOn_of_isRightContinuousOn hX hc).ennreal_toReal
+  rcases le_total a t with hat | hta
+  · simpa only [uIcc_of_le hat, ← variationProcess_of_le (X := X) hat] using h
+  · rw [uIcc_of_ge hta] at h
+    rw [show variationProcess X a t = _ from funext fun _ ↦ variationProcess_of_ge hta]
+    exact h.neg
+
+end TauCeti
+
 namespace MeasureTheory.StronglyAdapted
 
 section Variation
@@ -598,9 +619,9 @@ theorem measurable_variationProcess (hX : StronglyAdapted ℱ X) {a t : ι}
     (hc : ∀ ω, IsRightContinuousOn (X · ω) (Icc a t)) (h : a ≤ t) :
     Measurable[ℱ t] (TauCeti.variationProcess X a t) := by
   let : MeasurableSpace Ω := ℱ t
-  simpa only [← TauCeti.variationProcess_of_le (X := X) h] using
-    (TauCeti.measurable_eVariationOn_of_isRightContinuousOn
-      (fun _ (hs : _ ∈ Icc a t) ↦ hX.stronglyMeasurable_le hs.2) hc).ennreal_toReal
+  rw [← uIcc_of_le h] at hc
+  exact TauCeti.measurable_variationProcess
+    (fun _ hs ↦ hX.stronglyMeasurable_le (uIcc_of_le h ▸ hs).2) hc
 
 /-- The variation process from the initial time of a strongly adapted process with right-continuous
 paths is strongly adapted. For paths of locally bounded variation its values are the finite

@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes
+import TauCeti.Probability.Process.Stieltjes.VariationProcess
 import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 
 /-!
@@ -76,36 +77,6 @@ variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot
   [MeasurableSpace ι] [BorelSpace ι] [NormedAddCommGroup F]
   {P : Measure Ω} {𝓕 : Filtration ι mΩ} {A : ι → Ω → F} {W : ι → Ω → ℝ}
 
-/-! ### The variation process -/
-
-omit [CompactIccSpace ι] [MeasurableSpace ι] [BorelSpace ι] in
-/-- The variation process of a process of finite variation with strongly measurable values has
-measurable values. -/
-private lemma measurable_variationProcess_bot
-    (hA : ∀ t, StronglyMeasurable (A t)) (hA_var : HasFiniteVariation A) (t : ι) :
-    Measurable (variationProcess A ⊥ t) :=
-  (StronglyAdapted.variationProcess (ℱ := Filtration.const ι mΩ le_rfl) hA
-    hA_var.isRightContinuous t).measurable
-
-/-- The Stieltjes measures of the paths of the variation process form a measurable family. -/
-private lemma measurable_stieltjesMeasureOfMono_variationProcess
-    (hA : ∀ t, StronglyMeasurable (A t)) (hA_var : HasFiniteVariation A) :
-    Measurable fun ω ↦ stieltjesMeasureOfMono (variationProcess A ⊥ · ω) :=
-  measurable_stieltjesMeasureOfMono
-    (measurable_variationProcess_bot hA hA_var)
-    (fun ω ↦ (hA_var.locallyBoundedVariationOn ω).monotone_variationProcess ⊥)
-    (hA_var.variationProcess ⊥).isRightContinuous
-
-/-- The Doléans measure of the variation process has total mass the expected total variation. -/
-private lemma doleansMeasureOfMono_variationProcess_univ [SFinite P]
-    (hA : ∀ t, StronglyMeasurable (A t)) (hA_var : HasFiniteVariation A) :
-    P.doleansMeasureOfMono (variationProcess A ⊥) univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
-  rw [Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
-    (measurable_variationProcess_bot hA hA_var)
-    (fun ω ↦ (hA_var.locallyBoundedVariationOn ω).monotone_variationProcess ⊥)
-    (hA_var.variationProcess ⊥).isRightContinuous]
-  exact lintegral_congr fun ω ↦ (hA_var.locallyBoundedVariationOn ω).eVariationOn_variationProcess ⊥
-
 /-- If the Doléans measure of `W` agrees on predictable sets with that of the variation process of a
 process of integrable variation, then it is finite. -/
 private lemma isFiniteMeasure_doleansMeasureOfMono [SFinite P]
@@ -114,7 +85,7 @@ private lemma isFiniteMeasure_doleansMeasureOfMono [SFinite P]
       P.doleansMeasureOfMono (variationProcess A ⊥) S = P.doleansMeasureOfMono W S) :
     IsFiniteMeasure (P.doleansMeasureOfMono W) := ⟨by
   rw [← hVW univ (@MeasurableSet.univ _ 𝓕.predictable),
-    doleansMeasureOfMono_variationProcess_univ hA hA_var.hasFiniteVariation]
+    hA_var.hasFiniteVariation.doleansMeasureOfMono_variationProcess_univ hA]
   exact hA_var.lintegral_eVariationOn_lt_top⟩
 
 /-! ### Predictable densities -/
@@ -141,9 +112,9 @@ theorem _root_.TauCeti.HasIntegrableVariation.exists_setIntegral_doleansMeasureO
         ∫ p in S, g p.1 p.2 ∂P.doleansMeasureOfMono W
           = ∫ ω, μ ω ((fun t ↦ (t, ω)) ⁻¹' S) ∂P := by
   have hA_rc := hA_var.hasFiniteVariation.isRightContinuous
-  have hV_meas := measurable_stieltjesMeasureOfMono_variationProcess hA hA_var.hasFiniteVariation
+  have hV_meas := hA_var.hasFiniteVariation.measurable_stieltjesMeasureOfMono_variationProcess hA ⊥
   have := isFiniteMeasure_doleansMeasureOfMono hA hA_var hVW
-  have hA_fin := hA_var.ae_boundedVariationOn hA
+  have hA_fin := hA_var.ae_boundedVariationOn fun t ↦ (hA t).aestronglyMeasurable
   -- `g` is the density of the average of a measurable version `ν` of `μ`
   obtain ⟨ν, hν_meas, hν⟩ := exists_randomVectorMeasure_eq_stieltjesMeasure hA hA_rc
   obtain ⟨g, hg, hg_le, hgν⟩ := hF.exists_setIntegral_eq_integral_preimage_prodMk_right
@@ -173,7 +144,7 @@ private lemma exists_predictable_density [SFinite P]
   have : CompleteSpace F := hF.completeSpace
   have := isFiniteMeasure_doleansMeasureOfMono hA hA_var hVW
   have hA_rc := hA_var.hasFiniteVariation.isRightContinuous
-  have hA_fin := hA_var.ae_boundedVariationOn hA
+  have hA_fin := hA_var.ae_boundedVariationOn fun t ↦ (hA t).aestronglyMeasurable
   obtain ⟨μ, -, hμ⟩ := exists_randomVectorMeasure_eq_stieltjesMeasure hA hA_rc
   obtain ⟨g, hg, hg_le, hgμ⟩ := hA_var.exists_setIntegral_doleansMeasureOfMono_eq hF hA hVW
     (ae_of_all P fun ω h ↦ (hμ ω h).1)
@@ -269,7 +240,9 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
   have hV_mono (ω : Ω) := (hA_fv.locallyBoundedVariationOn ω).monotone_variationProcess ⊥
   have hV_rc := (hA_fv.variationProcess ⊥).isRightContinuous
   have hA_meas (t : ι) : StronglyMeasurable (A t) := (hA t).mono (𝓕.le t)
-  have hV_meas := measurable_variationProcess_bot hA_meas hA_fv
+  have hV_meas (t : ι) : Measurable (TauCeti.variationProcess A ⊥ t) :=
+    TauCeti.measurable_variationProcess (fun s _ ↦ hA_meas s)
+      fun ω ↦ (hA_fv.isRightContinuous ω).isRightContinuousOn
   have hV_int (t : ι) : Integrable
       (fun ω ↦ TauCeti.variationProcess A ⊥ t ω - TauCeti.variationProcess A ⊥ ⊥ ω) P := by
     refine ⟨((hV_meas t).sub (hV_meas ⊥)).aestronglyMeasurable,
@@ -287,7 +260,7 @@ theorem StronglyAdapted.exists_isStronglyPredictable_martingale_sub (hF : HasRNP
   have hC_var : ∫⁻ ω, eVariationOn
       (fun t ↦ ∫ s in Ioc ⊥ t, g s ω ∂stieltjesMeasureOfMono (W · ω)) univ ∂P
         ≤ ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
-    rw [← doleansMeasureOfMono_variationProcess_univ hA_meas hA_fv,
+    rw [← hA_fv.doleansMeasureOfMono_variationProcess_univ hA_meas ⊥,
       hVW' univ (@MeasurableSet.univ _ 𝓕.predictable),
       Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn
         (fun t ↦ ((hW.stronglyAdapted t).mono (𝓕.le t)).measurable) hW_mono hW_rc]
