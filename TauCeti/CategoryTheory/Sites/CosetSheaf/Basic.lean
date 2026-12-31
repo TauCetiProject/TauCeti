@@ -288,6 +288,24 @@ theorem π_app_eq_iff_equalizerSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
   exact Presheaf.app_eq_iff_equalizerSieve_mem J (toSheafify J (cosetPresheaf i))
     ((cosetSheaf.{w'} J i).isSheaf_obj_comp (forget (Type (max w w')))).isSeparated _ _
 
+/-- Two classes coincide exactly when their difference locally lifts along the
+universe-lifted group morphism. -/
+theorem π_app_eq_iff_imageSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
+    (π.{w'} J i).app X (ULift.up g) = (π J i).app X (ULift.up g') ↔
+      Presheaf.imageSieve (Functor.whiskerRight i GrpCat.uliftFunctor.{w'})
+        (U := X.unop) (ULift.up (g⁻¹ * g')) ∈ J X.unop := by
+  rw [π_app_eq_iff_equalizerSieve_mem]
+  apply iff_of_eq
+  congr 1
+  ext Y f
+  rw [Presheaf.equalizerSieve_apply, cosetPresheaf.map_mk, cosetPresheaf.map_mk,
+    cosetPresheaf.mk_eq_mk_iff]
+  change _ ↔ ∃ n : ULift.{w'} (N.obj (op Y)),
+    ULift.up.{w'} (i.app _ n.down) = ULift.up (G.map f.op (g⁻¹ * g'))
+  rw [map_mul, map_inv]
+  exact ⟨fun ⟨n, hn⟩ ↦ ⟨⟨n⟩, congrArg ULift.up hn⟩,
+    fun ⟨n, hn⟩ ↦ ⟨n.down, congrArg ULift.down hn⟩⟩
+
 /-- **Fibres of the projection, when the cosets are separated.** If the coset presheaf is
 separated, which by `cosetPresheaf.isSeparated_iff` means that membership in the image of `N` is
 local, then two sections of `G` have the same class in `G/N` exactly when they differ on the right

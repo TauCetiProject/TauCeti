@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.Grp.Limits
 import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.Whiskering
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Sheaves of sets with an action of a sheaf of groups
@@ -38,6 +39,8 @@ simply transitive.
 * `CategoryTheory.Sheaf.MulActionSheaf.exists_smul_eq_of_locally`: if the action is free, two
   sections which locally differ by a section of a subsheaf of groups `K` of `G` differ by a section
   of `K`.
+* `CategoryTheory.Sheaf.MulActionSheaf.compHomFunctor i`: restriction of the action along
+  a morphism of sheaves of groups on the same site.
 * `CategoryTheory.Sheaf.MulActionSheaf.restrict J u X`: the restriction of `X` along a continuous
   functor `u`, functorial in `X` by `MulActionSheaf.restrictFunctor J u G`. The two restrictions
   below are its cases `Over.forget U` and `Over.map a`.
@@ -108,25 +111,6 @@ lemma id_hom (X : MulActionSheaf G) : Hom.hom (𝟙 X) = 𝟙 X.sheaf := rfl
 
 @[simp]
 lemma comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = f.hom ≫ g.hom := rfl
-
-/-- Restrict a group action along a morphism of group sheaves. -/
-@[expose] def compHom (i : G ⟶ G') (X : MulActionSheaf G') : MulActionSheaf G where
-  sheaf := X.sheaf
-  mulAction A := MulAction.compHom _ (i.hom.app A).hom
-  map_smul _ _ f h x := (X.map_smul f _ x).trans
-    (congrArg (· • X.sheaf.obj.map f x)
-      (NatTrans.naturality_apply i.hom f h).symm)
-
-/-- Restricting the action preserves the underlying sheaf. -/
-@[simp]
-lemma compHom_sheaf (i : G ⟶ G') (X : MulActionSheaf G') :
-    (compHom i X).sheaf = X.sheaf := rfl
-
-/-- The restricted action acts through the given group morphism. -/
-@[simp]
-lemma compHom_smul (i : G ⟶ G') (X : MulActionSheaf G') {A : Cᵒᵖ}
-    (h : G.obj.obj A) (x : (compHom i X).sheaf.obj.obj A) :
-    h • x = i.hom.app A h • (show X.sheaf.obj.obj A from x) := rfl
 
 /-- The sheaf `G'`, viewed as a sheaf of sets, with `G` acting through a morphism
 `φ : G ⟶ G'` of sheaves of groups by right multiplication with the inverse,
@@ -260,6 +244,63 @@ lemma exists_smul_eq_of_locally [∀ U, IsCancelSMul (G.obj.obj U) (X.sheaf.obj.
     fun V f hf ↦ ?_⟩
   rw [X.map_smul, ← hk f hf, ← hk' f hf]
   exact congrArg (· • _) (NatTrans.naturality_apply i.hom f.op k').symm
+
+section CompHom
+
+variable {H K : Sheaf J GrpCat.{w}}
+
+/-- Restriction of the action along `i : K ⟶ G`. The sheaf and its morphisms stay unchanged.
+
+The body has `@[expose]` so statements about images can use sections of the restricted action
+as sections of the original sheaf. -/
+@[expose]
+def compHomFunctor (i : K ⟶ G) : MulActionSheaf G ⥤ MulActionSheaf K where
+  obj X :=
+    { sheaf := X.sheaf
+      mulAction U := MulAction.compHom (X.sheaf.obj.obj U) (i.hom.app U).hom
+      map_smul U _ f k x := (X.map_smul f (i.hom.app U k) x).trans
+        (congrArg (· • X.sheaf.obj.map f x) (NatTrans.naturality_apply i.hom f k).symm) }
+  map a := ⟨a.hom, fun U k x ↦ a.map_smul U (i.hom.app U k) x⟩
+
+/-- Restricting the action leaves the underlying sheaf unchanged. -/
+@[simp]
+lemma compHomFunctor_obj_sheaf (i : K ⟶ G) (X : MulActionSheaf G) :
+    ((compHomFunctor i).obj X).sheaf = X.sheaf :=
+  (rfl)
+
+/-- A section of `K` acts through its image in `G`. The type ascription selects the original
+`G`-action on the very same section. -/
+@[simp]
+lemma compHomFunctor_obj_smul (i : K ⟶ G) (X : MulActionSheaf G) {U : Cᵒᵖ}
+    (k : K.obj.obj U) (x : ((compHomFunctor i).obj X).sheaf.obj.obj U) :
+    k • x = i.hom.app U k • (show X.sheaf.obj.obj U from x) :=
+  MulAction.compHom_smul_def (i.hom.app U).hom k (show X.sheaf.obj.obj U from x)
+
+/-- Restricting an equivariant morphism leaves its underlying sheaf morphism unchanged. -/
+@[simp]
+lemma compHomFunctor_map_hom (i : K ⟶ G) {X Y : MulActionSheaf G} (a : X ⟶ Y) :
+    ((compHomFunctor i).map a).hom = a.hom :=
+  (rfl)
+
+/-- Restriction along the identity is the identity functor. -/
+@[simp]
+lemma compHomFunctor_id (G : Sheaf J GrpCat.{w}) : compHomFunctor (𝟙 G) = 𝟭 _ :=
+  (rfl)
+
+/-- Restriction along a composite is successive restriction in the opposite order. -/
+@[simp]
+lemma compHomFunctor_comp (j : H ⟶ K) (i : K ⟶ G) :
+    compHomFunctor (j ≫ i) = compHomFunctor i ⋙ compHomFunctor j :=
+  (rfl)
+
+/-- Restricting a free action along a monomorphism preserves freeness on sections. -/
+instance (i : K ⟶ G) [Mono i] (X : MulActionSheaf G) (U : Cᵒᵖ)
+    [IsCancelSMul (G.obj.obj U) (X.sheaf.obj.obj U)] :
+    IsCancelSMul (K.obj.obj U) (((compHomFunctor i).obj X).sheaf.obj.obj U) :=
+  MulAction.isCancelSMul_compHom (X := X.sheaf.obj.obj U) (i.hom.app U).hom
+    (Sheaf.injective_app_of_mono i U)
+
+end CompHom
 
 section Restrict
 

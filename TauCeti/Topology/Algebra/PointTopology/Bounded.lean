@@ -24,6 +24,10 @@ of a point have compact closure, into estimates on the values of coordinate func
 
 ## Main declarations
 
+* `IsClosed.isCompact_algHom_of_forall_apply_mem`,
+  `IsClosed.isCompact_withConv_of_forall_apply_mem`: over a T1 topological ring, a closed set of
+  points is compact if the evaluation at each member of a generating family maps it into a compact
+  set.
 * `TauCeti.PointTopology.isCompact_closure_iff_forall_isBounded`: a set of points is relatively
   compact exactly when every evaluation is bounded on it.
 * `TauCeti.PointTopology.isCompact_closure_withConv_iff_forall_isBounded`: the same criterion on
@@ -41,6 +45,35 @@ open Bornology Topology
 
 namespace TauCeti.PointTopology
 
+section Compact
+
+variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing R] [TopologicalSpace R]
+  [IsTopologicalSemiring R] [T1Space R] [Algebra k R] {ι : Type*} {a : ι → A}
+  (ha : Algebra.adjoin k (Set.range a) = ⊤) {K : ι → Set R} (hK : ∀ i, IsCompact (K i))
+
+include ha hK
+
+/-- Let the family `a` generate the `k`-algebra `A`. A closed set `S` of `R`-points of `A` is
+compact if the values on `S` of every `a i` lie in a compact set `K i`. The family can be
+infinite. -/
+theorem _root_.IsClosed.isCompact_algHom_of_forall_apply_mem {S : Set (A →ₐ[k] R)}
+    (hS : IsClosed S) (h : ∀ x ∈ S, ∀ i, x (a i) ∈ K i) : IsCompact S :=
+  -- Evaluation embeds the points as a closed subset of `ι → R`.
+  ((isClosedEmbedding_eval_generators ha).isCompact_preimage
+    (isCompact_univ_pi hK)).of_isClosed_subset hS fun x hx i _ ↦ h x hx i
+
+/-- Let the family `a` generate the `k`-algebra `A`. A closed set `S` of points in the convolution
+type `WithConv (A →ₐ[k] R)` is compact if the values on `S` of every `a i` lie in a compact set
+`K i`. -/
+theorem _root_.IsClosed.isCompact_withConv_of_forall_apply_mem {S : Set (WithConv (A →ₐ[k] R))}
+    (hS : IsClosed S) (h : ∀ x ∈ S, ∀ i, x.ofConv (a i) ∈ K i) : IsCompact S := by
+  have he := (isHomeomorph_ofConv (k := k) (A := A) (R := R)).isClosedEmbedding
+  exact he.isCompact_iff.mpr <|
+    (he.isClosed_iff_image_isClosed.mp hS).isCompact_algHom_of_forall_apply_mem ha hK
+      (Set.forall_mem_image.mpr h)
+
+end Compact
+
 variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [NormedCommRing R]
   [ProperSpace R] [Algebra k R]
 
@@ -53,14 +86,10 @@ theorem isCompact_closure_iff_forall_isBounded {S : Set (A →ₐ[k] R)} :
   · intro hS a
     exact (hS.image (continuous_eval a)).isBounded.subset (Set.image_mono subset_closure)
   · intro hS
-    -- Evaluation embeds the points as a closed subset of `A → R`, where the closure of `S` lies
-    -- in the product of the compact closures of its coordinate images.
-    have he := isClosedEmbedding_eval_generators (k := k) (R := R) (a := (id : A → A)) (by simp)
-    rw [he.isCompact_iff, ← he.closure_image_eq]
-    refine (isCompact_univ_pi fun a ↦ (hS a).isCompact_closure).of_isClosed_subset
-      isClosed_closure (closure_minimal ?_ (isClosed_set_pi fun a _ ↦ isClosed_closure))
-    rintro _ ⟨x, hx, rfl⟩ a -
-    exact subset_closure ⟨x, hx, rfl⟩
+    refine isClosed_closure.isCompact_algHom_of_forall_apply_mem (a := id) (by simp)
+      (fun a ↦ (hS a).isCompact_closure) fun x hx a ↦ ?_
+    exact map_mem_closure (f := fun y : A →ₐ[k] R ↦ y a) (continuous_eval a) hx
+      fun y hy ↦ ⟨y, hy, rfl⟩
 
 /-- Over a proper normed commutative ring `R`, a set `S` of points in the convolution type
 `WithConv (A →ₐ[k] R)` of a `k`-algebra `A` has compact closure exactly when every

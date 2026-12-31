@@ -149,18 +149,20 @@ theorem orbitSheafMk_eq_orbitSheafMk_iff [J.WEqualsLocallyBijective (Type w)] {U
     obtain ⟨k, hk⟩ := hS' f hf
     rw [orbitSheaf_map_orbitSheafMk, orbitSheaf_map_orbitSheafMk, hk, orbitSheafMk_smul]
 
-/-- For a free action and a subgroup inclusion, local orbit equality glues to a single
-translating section of the subgroup. -/
-theorem orbitSheafMk_eq_iff_of_free [Mono i] [J.WEqualsLocallyBijective (Type w)]
-    {Y : MulActionSheaf G} [∀ A, IsCancelSMul (G.obj.obj A) (Y.sheaf.obj.obj A)]
+/-- For a free restricted action, local orbit equality glues to a single
+translating section of `K`. -/
+theorem orbitSheafMk_eq_iff_of_free [J.WEqualsLocallyBijective (Type w)]
+    {Y : MulActionSheaf G}
+    [∀ A, IsCancelSMul (K.obj.obj A) (((compHomFunctor i).obj Y).sheaf.obj.obj A)]
     {A : Cᵒᵖ} (p q : Y.sheaf.obj.obj A) :
     Y.orbitSheafMk i p = Y.orbitSheafMk i q ↔
       ∃ k : K.obj.obj A, i.hom.app A k • q = p := by
   constructor
   · intro e
     obtain ⟨S, hS, hs⟩ := (orbitSheafMk_eq_orbitSheafMk_iff _ _).mp e.symm
-    exact Y.exists_smul_eq_of_locally i (x := q) (y := p) hS fun _ f hf ↦
-      (hs f hf).imp fun _ h ↦ h.symm
+    exact ((compHomFunctor i).obj Y).exists_smul_eq_of_locally (𝟙 K)
+      (x := q) (y := p) hS fun _ f hf ↦
+        (hs f hf).imp fun _ h ↦ h.symm
   · rintro ⟨g, rfl⟩
     exact orbitSheafMk_smul g q
 

@@ -71,7 +71,7 @@ abbrev loopGrassmannianAction : MulActionSheaf (loopGroupSheaf k H) where
 
 /-- The Grassmannian with its action restricted to positive loops. -/
 abbrev positiveLoopGrassmannianAction : MulActionSheaf (positiveLoopGroupSheaf k H) :=
-  compHom (positiveLoopToLoopSheaf k H) (loopGrassmannianAction k H)
+  (compHomFunctor (positiveLoopToLoopSheaf k H)).obj (loopGrassmannianAction k H)
 
 /-- Two loops have equal Grassmannian classes precisely when their difference is locally
 a positive loop. -/
@@ -79,26 +79,9 @@ theorem loopGrassmannianProjection_app_eq_iff_locally (A : (CommAlgCat.{u} k)ᵒ
     (g g' : (loopGroupSheaf k H).obj.obj A) :
     (loopGrassmannianProjection k H).app A g = (loopGrassmannianProjection k H).app A g' ↔
       Presheaf.imageSieve (positiveLoopToLoopSheaf k H).hom (g⁻¹ * g') ∈
-        CommAlgCat.fpqcTopology k A.unop := by
-  constructor
-  · intro e
-    obtain ⟨h, hh⟩ := (loopGrassmannianProjection_app_eq_iff k H A g.down g'.down).1 e
-    have he : (positiveLoopToLoopSheaf k H).hom.app A (ULift.up h) = g⁻¹ * g' :=
-      congrArg ULift.up hh
-    rw [← he, Presheaf.imageSieve_app (positiveLoopToLoopSheaf k H).hom
-      (U := A.unop) (ULift.up h)]
-    exact GrothendieckTopology.top_mem _ _
-  · intro hS
-    refine (((isSheaf_iff_isSheaf_of_type _ _).1 (loopGrassmannian k H).property) _
-      hS).isSeparatedFor.ext fun B f ⟨h, hh⟩ ↦ ?_
-    let π := loopGrassmannianProjection k H
-    refine (NatTrans.naturality_apply π f.op g).symm.trans
-      (Eq.trans ?_ (NatTrans.naturality_apply π f.op g'))
-    let G := loopGroupSheaf k H
-    change (positiveLoopToLoopSheaf k H).hom.app _ h = (G.obj.map f.op).hom (g⁻¹ * g') at hh
-    rw [map_mul, map_inv] at hh
-    exact (loopGrassmannianProjection_app_eq_iff k H _ (G.obj.map f.op g).down
-      (G.obj.map f.op g').down).2 ⟨h.down, congrArg ULift.down hh⟩
+        CommAlgCat.fpqcTopology k A.unop :=
+  CategoryTheory.cosetSheaf.π_app_eq_iff_imageSieve_mem.{u + 1, max u v}
+    (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) A g.down g'.down
 
 /-- The two-factor convolution Grassmannian, the fpqc sheafification of the balanced
 quotient of `LG × Gr_G` by positive loops. -/

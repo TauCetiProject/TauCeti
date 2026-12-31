@@ -123,7 +123,7 @@ variable {Q : Sheaf J (Type w)} (π : G.obj ⋙ forget GrpCat ⟶ Q.obj)
 -- The first coordinate of the product is typed as a section of the underlying set sheaf.
 -- Give it the group type explicitly so Lean selects the action on X.
 private def positions :
-    ((mulRight i).prod (compHom i X)).sheaf ⟶
+    ((mulRight i).prod ((compHomFunctor i).obj X)).sheaf ⟶
     Q ⊗ X.sheaf where
   hom :=
     { app A := ↾fun p ↦ (π.app A p.1,
@@ -135,7 +135,7 @@ private def positions :
           (X.map_smul f p.1 p.2).symm }
 
 private def toProduct :
-    twistedProduct i (compHom i X) ⟶ Q ⊗ X.sheaf :=
+    twistedProduct i ((compHomFunctor i).obj X) ⟶ Q ⊗ X.sheaf :=
   twistedProductDesc i _ (positions i X π) fun A g h x ↦ by
     refine Prod.ext ((hπ A g (g * i.hom.app A h)).2 ?_).symm
       (mul_smul g _ (show X.sheaf.obj.obj A from x))
@@ -143,9 +143,9 @@ private def toProduct :
     exact J.top_mem _
 
 private theorem toProduct_app (A : Cᵒᵖ)
-    (p : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A) :
+    (p : ((mulRight i).prod ((compHomFunctor i).obj X)).sheaf.obj.obj A) :
     (toProduct i X π hπ).hom.app A
-      ((twistedProductProjection i (compHom i X)).hom.app A p) =
+      ((twistedProductProjection i ((compHomFunctor i).obj X)).hom.app A p) =
       (positions i X π).hom.app A p := by
   exact twistedProductDesc_app_projection i _ _ _ A p.1 p.2
 
@@ -153,14 +153,14 @@ include hπ in
 private theorem projection_eq_of_positions_eq (A : Cᵒᵖ)
     (g g' : G.obj.obj A) (x x' : X.sheaf.obj.obj A)
     (e : π.app A g = π.app A g') (ex : g • x = g' • x') :
-    (twistedProductProjection i (compHom i X)).hom.app A (g, x) =
-      (twistedProductProjection i (compHom i X)).hom.app A (g', x') := by
-  let T := twistedProduct i (compHom i X)
+    (twistedProductProjection i ((compHomFunctor i).obj X)).hom.app A (g, x) =
+      (twistedProductProjection i ((compHomFunctor i).obj X)).hom.app A (g', x') := by
+  let T := twistedProduct i ((compHomFunctor i).obj X)
   refine (((isSheaf_iff_isSheaf_of_type J _).1 T.property) _
     ((hπ A g g').1 e)).isSeparatedFor.ext fun B f ⟨h, hh⟩ ↦ ?_
-  let η := (twistedProductProjection i (compHom i X)).hom
-  let p : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A := (g, x)
-  let q : ((mulRight i).prod (compHom i X)).sheaf.obj.obj A := (g', x')
+  let η := (twistedProductProjection i ((compHomFunctor i).obj X)).hom
+  let p : ((mulRight i).prod ((compHomFunctor i).obj X)).sheaf.obj.obj A := (g, x)
+  let q : ((mulRight i).prod ((compHomFunctor i).obj X)).sheaf.obj.obj A := (g', x')
   refine (NatTrans.naturality_apply η f.op p).symm.trans
     (Eq.trans ?_ (NatTrans.naturality_apply η f.op q))
   change i.hom.app _ h = (G.obj.map f.op).hom (g⁻¹ * g') at hh
@@ -169,9 +169,9 @@ private theorem projection_eq_of_positions_eq (A : Cᵒᵖ)
     rw [hh, mul_smul, ← X.map_smul, ← ex, X.map_smul, inv_smul_smul]
   have hg : G.obj.map f.op g * i.hom.app _ h = G.obj.map f.op g' := by
     rw [hh, mul_inv_cancel_left]
-  let proj := (twistedProductProjection i (compHom i X)).hom.app (op B)
+  let proj := (twistedProductProjection i ((compHomFunctor i).obj X)).hom.app (op B)
   exact (congrArg (fun z : X.sheaf.obj.obj (op B) ↦ proj (G.obj.map f.op g, z)) hx.symm).trans
-    ((twistedProductProjection_app_mul i (compHom i X) _ (G.obj.map f.op g) h
+    ((twistedProductProjection_app_mul i ((compHomFunctor i).obj X) _ (G.obj.map f.op g) h
       (X.sheaf.obj.map f.op x')).symm.trans
         (congrArg (fun a : G.obj.obj (op B) ↦ proj (a, X.sheaf.obj.map f.op x')) hg))
 
@@ -179,7 +179,7 @@ variable [hlocal : Presheaf.IsLocallySurjective J π]
 
 -- As in MulActionSheaf.isIso_latticeDesc, compare local representatives on a common cover.
 private theorem isIso_toProduct : IsIso (toProduct i X π hπ) := by
-  let proj := twistedProductProjection i (compHom i X)
+  let proj := twistedProductProjection i ((compHomFunctor i).obj X)
   have : Presheaf.IsLocallySurjective J proj.hom :=
     isLocallySurjective_toOrbitSheaf _ _
   refine (Sheaf.isLocallyBijective_iff_isIso _).1 ⟨⟨fun {A} x y h ↦ ?_⟩, ⟨?_⟩⟩
@@ -202,7 +202,7 @@ private theorem isIso_toProduct : IsIso (toProduct i X π hπ) := by
 /-- Translation identifies the twisted product with the ordinary product for any sheaf
 whose action extends to G. Equality under `π` means the difference lifts locally along `i`. -/
 def twistedProductIso :
-    twistedProduct i (compHom i X) ≅ Q ⊗ X.sheaf :=
+    twistedProduct i ((compHomFunctor i).obj X) ≅ Q ⊗ X.sheaf :=
   have := isIso_toProduct i X π hπ
   asIso (toProduct i X π hπ)
 
@@ -211,7 +211,7 @@ def twistedProductIso :
 theorem twistedProductIso_hom_app_projection (A : Cᵒᵖ)
     (g : G.obj.obj A) (x : X.sheaf.obj.obj A) :
     dsimp% (twistedProductIso i X π hπ).hom.hom.app A
-        ((twistedProductProjection i (compHom i X)).hom.app A (g, x)) =
+        ((twistedProductProjection i ((compHomFunctor i).obj X)).hom.app A (g, x)) =
       (π.app A g, g • x) :=
   toProduct_app i X π hπ A (g, x)
 
@@ -221,7 +221,7 @@ theorem twistedProductIso_inv_app_projection (A : Cᵒᵖ)
     (g : G.obj.obj A) (y : X.sheaf.obj.obj A) :
     dsimp% (twistedProductIso i X π hπ).inv.hom.app A
         (π.app A g, y) =
-      (twistedProductProjection i (compHom i X)).hom.app A
+      (twistedProductProjection i ((compHomFunctor i).obj X)).hom.app A
         (g, g⁻¹ • y) := by
   let e := (sheafToPresheaf _ _).mapIso (twistedProductIso i X π hπ)
   refine (congrArg (e.inv.app A) ?_).trans (e.hom_inv_id_app_apply A _)
