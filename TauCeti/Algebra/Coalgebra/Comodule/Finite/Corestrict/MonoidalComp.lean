@@ -140,6 +140,21 @@ def corestrictCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →�
     corestrict.{u, v, x, u} k.toCoalgHom ≅ corestrict f.toCoalgHom ⋙ corestrict g.toCoalgHom :=
   f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h)
 
+/-- The comparison `corestrictCompIsoOfEq` for homomorphisms of bialgebras is the comparison for
+the underlying homomorphisms of coalgebras. -/
+theorem corestrictCompIsoOfEq_def (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E}
+    (h : g.comp f = k) :
+    f.corestrictCompIsoOfEq g h =
+      f.toCoalgHom.corestrictCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h) :=
+  (rfl)
+
+/-- For the composite itself, `corestrictCompIsoOfEq` is `corestrictCompIso`. -/
+@[simp]
+theorem corestrictCompIsoOfEq_rfl (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
+    f.corestrictCompIsoOfEq g rfl = f.corestrictCompIso g :=
+  (f.corestrictCompIsoOfEq_def g rfl).trans <|
+    (f.toCoalgHom.corestrictCompIsoOfEq_rfl g.toCoalgHom).trans (f.corestrictCompIso_def g).symm
+
 /-- The comparison `corestrictCompIsoOfEq` acts by the identity on the underlying modules. -/
 @[simp]
 theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
@@ -159,10 +174,7 @@ instance isMonoidal_corestrictCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐ
     {k : C →ₐc[R] E} (h : g.comp f = k) :
     NatTrans.IsMonoidal (f.corestrictCompIsoOfEq g h).hom := by
   subst h
-  -- Both comparisons are those of the underlying homomorphisms of coalgebras, by definition.
-  have h : f.corestrictCompIsoOfEq g rfl = f.corestrictCompIso g :=
-    f.toCoalgHom.corestrictCompIsoOfEq_rfl g.toCoalgHom
-  rw [h]
+  rw [corestrictCompIsoOfEq_rfl]
   infer_instance
 
 end BialgHom

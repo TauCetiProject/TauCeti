@@ -328,15 +328,29 @@ def corestrictProjectiveCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k
       corestrictProjective f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom :=
   f.toCoalgHom.corestrictProjectiveCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h)
 
+/-- The comparison `corestrictProjectiveCompIsoOfEq` for homomorphisms of bialgebras is the
+comparison for the underlying homomorphisms of coalgebras. -/
+theorem corestrictProjectiveCompIsoOfEq_def (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E}
+    (h : g.comp f = k) :
+    f.corestrictProjectiveCompIsoOfEq g h =
+      f.toCoalgHom.corestrictProjectiveCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h) :=
+  (rfl)
+
+/-- For the composite itself, `corestrictProjectiveCompIsoOfEq` is `corestrictProjectiveCompIso`. -/
+@[simp]
+theorem corestrictProjectiveCompIsoOfEq_rfl (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
+    f.corestrictProjectiveCompIsoOfEq g rfl = f.corestrictProjectiveCompIso g :=
+  (f.corestrictProjectiveCompIsoOfEq_def g rfl).trans <|
+    (f.toCoalgHom.corestrictProjectiveCompIsoOfEq_rfl g.toCoalgHom).trans
+      (f.corestrictProjectiveCompIso_def g).symm
+
 /-- On underlying comodules, `corestrictProjectiveCompIsoOfEq` is `corestrictCompIsoOfEq`. -/
 @[simp]
 theorem corestrictProjectiveCompIsoOfEq_hom_app_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIsoOfEq g h).hom.app V).hom =
       (f.corestrictCompIsoOfEq g h).hom.app V.obj :=
-  hom_ext_toLinearMap <| by
-    rw [corestrictCompIsoOfEq_hom_app_toLinearMap]
-    exact f.toCoalgHom.corestrictCompIsoOfEq_hom_app_toLinearMap g.toCoalgHom _ V.obj
+  congrArg (fun e ↦ e.hom.app V.obj) (corestrictCompIsoOfEq_def f g h).symm
 
 /-- On underlying comodules, the inverse of `corestrictProjectiveCompIsoOfEq` is the inverse of
 `corestrictCompIsoOfEq`. -/
@@ -345,19 +359,14 @@ theorem corestrictProjectiveCompIsoOfEq_inv_app_hom (f : C →ₐc[R] D) (g : D 
     {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIsoOfEq g h).inv.app V).hom =
       (f.corestrictCompIsoOfEq g h).inv.app V.obj :=
-  hom_ext_toLinearMap <| by
-    rw [corestrictCompIsoOfEq_inv_app_toLinearMap]
-    exact f.toCoalgHom.corestrictCompIsoOfEq_inv_app_toLinearMap g.toCoalgHom _ V.obj
+  congrArg (fun e ↦ e.inv.app V.obj) (corestrictCompIsoOfEq_def f g h).symm
 
 /-- The comparison `corestrictProjectiveCompIsoOfEq` is monoidal. -/
 instance isMonoidal_corestrictProjectiveCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) :
     NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom := by
   subst h
-  -- Both comparisons are those of the underlying homomorphisms of coalgebras, by definition.
-  have h : f.corestrictProjectiveCompIsoOfEq g rfl = f.corestrictProjectiveCompIso g :=
-    f.toCoalgHom.corestrictProjectiveCompIsoOfEq_rfl g.toCoalgHom
-  rw [h]
+  rw [corestrictProjectiveCompIsoOfEq_rfl]
   infer_instance
 
 end BialgHom
