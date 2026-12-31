@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Coefficient
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Inflation
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
@@ -181,9 +182,9 @@ theorem repDiagonalRestrictProjective_map_toLinearMap {W : PowerRep R H I} (g : 
 /-- Evaluation at one identifies maps from the unit with invariant vectors. -/
 noncomputable def diagonalVectorEquiv :
     (𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) ≃ₗ[R]
-      ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariants 1 V.obj) where
+      (V.diagonalInvariants n) where
   toFun α := ⟨α.hom.hom.toLinearMap (1 : R), by
-    apply LinearMap.mem_semiInvariants.mpr
+    apply (PowerRep.mem_diagonalInvariants n).mpr
     refine (repDiagonalRestrictProjective_obj_coact_apply n V _).symm.trans ?_
     have h1 : (1 : R) ∈ Comodule.fixedSubcomodule R N (𝟙_ (FGComoduleCat.{u, u, u} R N)) := by
       rw [fixedSubcomodule_tensorUnit_eq_top]
@@ -191,7 +192,7 @@ noncomputable def diagonalVectorEquiv :
     exact Comodule.mem_fixedSubcomodule.mp (α.hom.hom.mem_fixedSubcomodule h1)⟩
   invFun m := ofInvariant (V := (repDiagonalRestrictProjective n I).obj V) m.val
     ((repDiagonalRestrictProjective_obj_coact_apply n V m.val).trans
-      (LinearMap.mem_semiInvariants.mp m.property))
+      ((PowerRep.mem_diagonalInvariants n).mp m.property))
   left_inv _ := isProjective_hom_ext (LinearMap.ext_ring (ofInvariant_apply_one _ _))
   right_inv _ := Subtype.ext (ofInvariant_apply_one _ _)
   map_add' _ _ := Subtype.ext (by rfl)
@@ -206,7 +207,7 @@ theorem diagonalVectorEquiv_apply (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjecti
 /-- The map from the unit sends one to the given invariant vector. -/
 @[simp↓]
 theorem diagonalVectorEquiv_symm_apply_one
-    (m : ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariants 1 V.obj)) :
+    (m : V.diagonalInvariants n) :
     ((diagonalVectorEquiv n V).symm m).hom.hom.toLinearMap (1 : R) = m.val :=
   (diagonalVectorEquiv_apply n V _).symm.trans (congrArg Subtype.val
     ((diagonalVectorEquiv n V).apply_symm_apply m))
@@ -226,14 +227,15 @@ noncomputable section
 
 /-- The diagonal invariance condition on a functional is the morphism condition to the unit. -/
 private theorem diagonalFunctional_iff (φ : Module.Dual R V.obj) :
-    φ ∈ (diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj ↔
+    φ ∈ V.diagonalInvariantFunctionals n ↔
       TensorProduct.map φ (LinearMap.id (R := R) (M := N)) ∘ₗ
           (Comodule.coact (R := R) (C := N)
             (M := ((repDiagonalRestrictProjective n I).obj V).obj) :
               V.obj →ₗ[R] V.obj ⊗[R] N) =
         (Comodule.coact (R := R) (C := N) (M := ↑(𝟙_ (FGComoduleCat.{u, u, u} R N))) :
           R →ₗ[R] R ⊗[R] N) ∘ₗ φ := by
-  rw [LinearMap.mem_semiInvariantFunctionals]
+  rw [V.diagonalInvariantFunctionals_eq_semiInvariantFunctionals n,
+    LinearMap.mem_semiInvariantFunctionals]
   refine Iff.trans ?_ LinearMap.ext_iff.symm
   refine forall_congr' fun m ↦ ?_
   let σ : Comodule R N V.obj :=
@@ -255,7 +257,7 @@ end
 /-- Maps to the unit correspond to invariant functionals. -/
 noncomputable def diagonalFunctionalEquiv :
     ((repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) ≃ₗ[R]
-      ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj) where
+      (V.diagonalInvariantFunctionals n) where
   toFun β := ⟨β.hom.hom.toLinearMap, (diagonalFunctional_iff n V _).mpr β.hom.hom.map_coact⟩
   invFun φ := by
     let W := (repDiagonalRestrictProjective n I).obj V
@@ -278,7 +280,7 @@ theorem diagonalFunctionalEquiv_apply (β : (repDiagonalRestrictProjective n I).
 /-- The map to the unit has the given invariant functional as its linear map. -/
 @[simp↓]
 theorem diagonalFunctionalEquiv_symm_apply
-    (φ : ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj)) :
+    (φ : V.diagonalInvariantFunctionals n) :
     ((diagonalFunctionalEquiv n V).symm φ).hom.hom.toLinearMap = φ.val :=
   (diagonalFunctionalEquiv_apply n V _).symm.trans (congrArg Subtype.val
     ((diagonalFunctionalEquiv n V).apply_symm_apply φ))

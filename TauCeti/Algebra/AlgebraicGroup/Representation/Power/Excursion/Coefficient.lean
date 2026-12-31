@@ -56,13 +56,23 @@ noncomputable def excursionPairing (γ : I → Γ) :
     (diagonalHom n I).hom.toAlgHom.toLinearMap.SemiInvariantPairing 1 1 (End (𝟙_ E))
       (isProjective.{u, u, u} R (tensorPower R H I)) where
   pairing V hV := (L.excursion h hp ⟨V, hV⟩ γ).compl₁₂
-    (diagonalVectorEquiv n ⟨V, hV⟩).symm.toLinearMap
-    (diagonalFunctionalEquiv n ⟨V, hV⟩).symm.toLinearMap
+    ((diagonalVectorEquiv n ⟨V, hV⟩).symm.toLinearMap ∘ₗ
+      (LinearEquiv.ofEq _ _
+        (PowerRep.diagonalInvariants_eq_semiInvariants n
+          (⟨V, hV⟩ : PowerRep R H I))).symm.toLinearMap)
+    ((diagonalFunctionalEquiv n ⟨V, hV⟩).symm.toLinearMap ∘ₗ
+      (LinearEquiv.ofEq _ _ (PowerRep.diagonalInvariantFunctionals_eq_semiInvariantFunctionals
+        n (⟨V, hV⟩ : PowerRep R H I))).symm.toLinearMap)
   naturality {V W} hV hW i m φ := by
     let g : (⟨V, hV⟩ : PowerRep R H I) ⟶ ⟨W, hW⟩ := ObjectProperty.homMk (FGComoduleCat.ofHom i)
-    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap]
-    refine Eq.trans ?_ ((L.excursion_comp_map h hp g γ ((diagonalVectorEquiv n ⟨V, hV⟩).symm m)
-      ((diagonalFunctionalEquiv n ⟨W, hW⟩).symm φ)).trans ?_)
+    simp only [LinearMap.compl₁₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    refine Eq.trans ?_ ((L.excursion_comp_map h hp g γ
+      ((diagonalVectorEquiv n ⟨V, hV⟩).symm ((LinearEquiv.ofEq _ _
+        (PowerRep.diagonalInvariants_eq_semiInvariants n
+          (⟨V, hV⟩ : PowerRep R H I))).symm m))
+      ((diagonalFunctionalEquiv n ⟨W, hW⟩).symm ((LinearEquiv.ofEq _ _
+        (PowerRep.diagonalInvariantFunctionals_eq_semiInvariantFunctionals n
+          (⟨W, hW⟩ : PowerRep R H I))).symm φ))).trans ?_)
     · refine congrArg (fun a ↦ L.excursion h hp ⟨W, hW⟩ γ a _) ?_
       apply (diagonalVectorEquiv n ⟨W, hW⟩).injective
       rw [LinearEquiv.apply_symm_apply]
@@ -86,9 +96,12 @@ theorem excursionPairing_apply (γ : I → Γ)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
     (L.excursionPairing h hp γ).pairing V.obj V.property
-      (diagonalVectorEquiv n V α) (diagonalFunctionalEquiv n V β) = L.excursion h hp V γ α β := by
-  simp only [excursionPairing, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
+      (LinearEquiv.ofEq _ _ (V.diagonalInvariants_eq_semiInvariants n)
+        (diagonalVectorEquiv n V α))
+      (LinearEquiv.ofEq _ _ (V.diagonalInvariantFunctionals_eq_semiInvariantFunctionals n)
+        (diagonalFunctionalEquiv n V β)) = L.excursion h hp V γ α β := by
+  simp only [excursionPairing, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- Over a Dedekind domain with flat coordinate ring of the power, equal coefficient functions
 give equal excursion operators at each fixed tuple. -/
@@ -107,7 +120,8 @@ theorem excursion_eq_of_coefficient_eq [IsDedekindDomain R] [Module.Flat R (tens
     (hc.trans (PowerRep.coefficient_def W _ _))
   refine (L.excursionPairing h hp γ).pairing_eq_of_matrixCoefficient_eq ?_
     V.property W.property _ _ _ _ (by
-      simpa only [diagonalFunctionalEquiv_apply, diagonalVectorEquiv_apply] using he)
+      simpa only [LinearEquiv.coe_ofEq_apply, diagonalFunctionalEquiv_apply,
+        diagonalVectorEquiv_apply] using he)
   intro U i hi
   have : Module.IsTorsionFree R U := Function.Injective.moduleIsTorsionFree i hi (map_smul i)
   have : Module.FinitePresentation R U := Module.finitePresentation_of_finite R U
