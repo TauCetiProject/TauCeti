@@ -374,13 +374,9 @@ theorem exists_nat_root_apply_eq_neg_of_mem_negRoots {x : H}
     ∃ n : ℕ, (i : Weight K H L) x = -n := by
   obtain ⟨n, hn⟩ := exists_nat_root_apply_of_mem_posRoots hx
     ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots (IsKilling.rootSystem H) b i).mpr hi)
-  refine ⟨n, ?_⟩
-  have hroot : (IsKilling.rootSystem H).root ((IsKilling.rootSystem H).reflectionPerm i i) =
-      -(IsKilling.rootSystem H).root i := by
-    rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self]
-  have hval := congr($hroot x)
-  simp only [IsKilling.rootSystem_root_apply, Weight.toLinear_apply, LinearMap.neg_apply] at hval
-  rw [← hn, hval, neg_neg]
+  rw [IsKilling.rootSystem_reflectionPerm_self_eq_neg] at hn
+  -- The weight of the root `-i` is by definition the negative of the weight of `i`.
+  exact ⟨n, neg_eq_iff_eq_neg.1 hn⟩
 
 /-- A sum over all roots is the sum, over the positive roots, of the terms at each root and its
 negative. -/
@@ -608,15 +604,6 @@ theorem _root_.RootPairing.Base.positiveNilradical_eq_lieSpan_of_mem_rootSpace
     exact fun i ↦ mem_positiveNilradical_of_mem_rootSpace H b
       (support_subset_posRoots (IsKilling.rootSystem H) b i.property) (he i)
 
-/-- The automorphism `-1` of the root system carries a root to its negative, as a weight. -/
-private theorem coe_neg_indexEquiv_apply (i : H.root) :
-    ⇑((RootPairing.Equiv.neg (IsKilling.rootSystem H)).indexEquiv i : Weight K H L) =
-      -⇑(i : Weight K H L) := by
-  ext x
-  simpa only [RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_root_apply,
-    Weight.toLinear_apply, LinearMap.neg_apply, Pi.neg_apply] using
-      LinearMap.congr_fun ((IsKilling.rootSystem H).root_reflectionPerm_self i) x
-
 variable {H b} in
 /-- **Induction from the root spaces of the negatives of the simple roots.** A property of elements
 of `L` that is closed under brackets and holds on the root space of `-α` for every simple root `α`
@@ -631,7 +618,8 @@ theorem rootSpace_induction_of_mem_negRoots {p : L → Prop} (hlie : ∀ x y, p 
   refine rootSpace_induction_of_mem_posRoots (b := b.map e) hlie (fun i hi ↦ ?_) ?_
   · obtain ⟨j, rfl⟩ := e.indexEquiv.surjective i
     rw [RootPairing.Base.support_map_eq, e.indexEquiv.injective.mem_finset_image] at hi
-    rw [coe_neg_indexEquiv_apply]
+    rw [RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg]
+    -- The weight of the root `-j` is by definition the negative of the weight of `j`.
     exact hp j hi
   · rwa [posRoots_map, Set.image_congr fun i _ ↦ RootPairing.Equiv.neg_indexEquiv_apply _ i,
       image_reflectionPerm_self_posRoots]
@@ -651,7 +639,9 @@ theorem _root_.RootPairing.Base.negativeNilradical_eq_lieSpan_of_mem_rootSpace
   rw [← positiveNilradical_map_neg, ← σ.symm.surjective.range_comp f]
   refine (b.map e).positiveNilradical_eq_lieSpan_of_mem_rootSpace (fun i ↦ ?_) fun i ↦ hf0 _
   obtain ⟨i, rfl⟩ := σ.surjective i
-  rw [Function.comp_apply, σ.symm_apply_apply, Equiv.subtypeEquiv_apply, coe_neg_indexEquiv_apply]
+  rw [Function.comp_apply, σ.symm_apply_apply, Equiv.subtypeEquiv_apply, Subtype.coe_mk,
+    RootPairing.Equiv.neg_indexEquiv_apply, IsKilling.rootSystem_reflectionPerm_self_eq_neg]
+  -- The weight of the root `-i` is by definition the negative of the weight of `i`.
   exact hf i
 
 variable {H b} in

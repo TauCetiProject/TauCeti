@@ -257,7 +257,8 @@ theorem gaugeDerivation_eq_screening (i : b.support)
   have hcoroot : ⁅f, (z : 𝔤)⁆ = ∑ j, (b.cartanMatrix j i : K) • (a j : 𝔤) := by
     rw [← lie_skew, hzf, b.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis i]
     simp [ha]
-  rw [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection, sliceConnection_def]
+  rw [Lie.Derivation.ofDerivation_genericMiuraConnection, genericMiuraConnection_def,
+    sliceConnection_def]
   have hL (j : b.support) : (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).mapCoeffsPowerSeries
       ((deriv K b.support).formalTaylor (MvPolynomial.X (j, 0))) ⊗ₜ[K] (a j : 𝔤) =
         s ⊗ₜ ((b.cartanMatrix j i : K) • (a j : 𝔤)) := by

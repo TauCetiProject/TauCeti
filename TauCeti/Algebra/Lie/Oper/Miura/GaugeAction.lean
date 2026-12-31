@@ -54,6 +54,8 @@ path vanishes.
 
 * `TauCeti.map_genericMiuraConnection`: every connection `f + ∑ j, y j ⊗ a j` over a commutative
   algebra is the value of the generic one at a point.
+* `Lie.Derivation.ofDerivation_genericMiuraConnection`: the action of a derivation of the
+  coefficients on the generic connection.
 * `IsSl2Triple.existsUnique_mem_layer_two_derivative_add_lie_mem`: the infinitesimal gauge
   transformations that preserve the family of connections `d/dX + f + ∑ j, y j ⊗ a j`.
 * `IsSl2Triple.gaugeDerivation_eq_iff`: the characterization of the derivation attached to `z`.
@@ -99,6 +101,16 @@ theorem map_genericMiuraConnection {R : Type*} [CommRing R] [Algebra K R] (f : �
         (genericMiuraConnection f a) = (sliceConnection f a y : R⟦X⟧ ⊗[K] 𝔤) := by
   rw [genericMiuraConnection_def, map_sliceConnection]
   simp only [mapAlgHom_formalTaylor_X]
+
+/-- A derivation of the power series over the differential polynomials acts on the generic Miura
+connection through the coordinates. -/
+@[simp]
+theorem _root_.Lie.Derivation.ofDerivation_genericMiuraConnection
+    (D : Derivation K (DifferentialPolynomial K μ)⟦X⟧ (DifferentialPolynomial K μ)⟦X⟧)
+    (f : 𝔤) (a : μ → 𝔤) :
+    Lie.Derivation.ofDerivation 𝔤 D (genericMiuraConnection f a) =
+      ∑ j, D ((deriv K μ).formalTaylor (MvPolynomial.X (j, 0))) ⊗ₜ a j := by
+  rw [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection]
 
 end TauCeti
 
@@ -187,10 +199,9 @@ private theorem existsUnique_isGauge
   obtain ⟨g, hg, hgu⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange a hx'
   obtain ⟨D, hD, hDu⟩ := existsUnique_mapCoeffsPowerSeries_formalTaylor_eq g
   refine ⟨D, ⟨x, hx, hx0, ?_⟩, fun D' ⟨y, hy, hy0, hyD⟩ ↦ hDu D' fun j ↦ ?_⟩
-  · rw [hg, genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection]
+  · rw [hg, Lie.Derivation.ofDerivation_genericMiuraConnection]
     simp only [hD]
-  · rw [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection,
-      ← genericMiuraConnection_def] at hyD
+  · rw [Lie.Derivation.ofDerivation_genericMiuraConnection] at hyD
     have hyx : y = x := hxu y ⟨hy, hy0, by
       rw [← sliceConnection_def, ← genericMiuraConnection_def, ← hyD]
       exact Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) _⟩
@@ -308,7 +319,7 @@ private theorem exists_derivative_add_lie_eq
     simp
   · rw [← map_genericMiuraConnection f _ y, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
       (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD]
-    simp only [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection, map_sum,
+    simp only [Lie.Derivation.ofDerivation_genericMiuraConnection, map_sum,
       ExtendScalars.map_apply_tmul, LieHom.id_apply, φ]
 
 /-- **The chain rule for the infinitesimal gauge action.** Let `∂` be a derivation of `R` and let

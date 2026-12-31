@@ -161,6 +161,7 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
 
 /-- A derivation of the coefficients acts on the connections in the slice through the
 coordinates. -/
+@[simp]
 theorem _root_.Lie.Derivation.ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤)
     (p : ν → 𝔤) (q : ν → B) :
     Lie.Derivation.ofDerivation 𝔤 D (sliceConnection f p q) = ∑ j, D (q j) ⊗ₜ p j := by

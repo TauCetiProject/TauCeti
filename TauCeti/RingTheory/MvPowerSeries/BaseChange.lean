@@ -407,18 +407,10 @@ end FiniteFree
 
 section Module
 
-variable {R S V : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V]
+section Semiring
 
-variable (R S V) in
-/-- **Power series with values in a finitely presented module.** For an `R`-algebra `S` and a
-finitely presented `R`-module `V`, an element of `S⟦X⟧ ⊗[R] V` is the same as the sequence of its
-coefficients in `S ⊗[R] V`, which are arbitrary. -/
-theorem rTensor_coeff_bijective [Module.FinitePresentation R V] :
-    Function.Bijective fun (v : S⟦X⟧ ⊗[R] V) (n : ℕ) ↦
-      ((coeff n).restrictScalars R).rTensor V v :=
-  -- `PowerSeries.coeff n` is by definition `MvPowerSeries.coeff (Finsupp.single () n)`.
-  ((Finsupp.uniqueEquiv ()).symm.arrowCongr (.refl _)).symm.bijective.comp
-    (MvPowerSeries.rTensor_coeff_bijective Unit R S V)
+variable {R S V : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid V]
+  [Module R V]
 
 /-- Multiplication by `X ^ k` shifts the coefficients of an element of `S⟦X⟧ ⊗[R] V`. -/
 theorem rTensor_coeff_X_pow_smul (n k : ℕ) (v : S⟦X⟧ ⊗[R] V) :
@@ -440,6 +432,21 @@ theorem rTensor_coeff_derivative (n : ℕ) (v : S⟦X⟧ ⊗[R] V) :
   induction v using TensorProduct.inductionOn with
   | tmul f v => simp [TensorProduct.smul_tmul', coeff_derivative, mul_comm]
   | add v w hv hw => simp only [map_add, hv, hw, smul_add]
+
+end Semiring
+
+variable {R S V : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V]
+
+variable (R S V) in
+/-- **Power series with values in a finitely presented module.** For an `R`-algebra `S` and a
+finitely presented `R`-module `V`, an element of `S⟦X⟧ ⊗[R] V` is the same as the sequence of its
+coefficients in `S ⊗[R] V`, which are arbitrary. -/
+theorem rTensor_coeff_bijective [Module.FinitePresentation R V] :
+    Function.Bijective fun (v : S⟦X⟧ ⊗[R] V) (n : ℕ) ↦
+      ((coeff n).restrictScalars R).rTensor V v :=
+  -- `PowerSeries.coeff n` is by definition `MvPowerSeries.coeff (Finsupp.single () n)`.
+  ((Finsupp.uniqueEquiv ()).symm.arrowCongr (.refl _)).symm.bijective.comp
+    (MvPowerSeries.rTensor_coeff_bijective Unit R S V)
 
 /-- An element of `S⟦X⟧ ⊗[R] V` is a multiple of `X ^ n` if and only if its coefficients below `n`
 vanish. This is `PowerSeries.X_pow_dvd_iff` with values in a module, and it holds for every `V`. -/
