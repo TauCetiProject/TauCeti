@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.LinkStar
+import Mathlib.Data.Finset.Interval
 import Mathlib.Data.Nat.Cast.Order.Basic
+import Mathlib.Order.UpperLower.LocallyFinite
 
 /-!
 # Pure simplicial complexes and dimensions of links
@@ -16,6 +18,9 @@ A complex is pure of dimension `n` if every face is contained in a face with `n 
 vertices. This formulation works for infinite complexes as well: it gives both a uniform
 dimension bound and extension to a top-dimensional face. The void complex is pure in every
 dimension; dimension equalities consequently require nonvoidness.
+
+`PreAbstractSimplicialComplex.IsPure.finite_setOf_card_iff` equates finiteness of the faces with
+any positive size at most `n + 1` and of the top faces with `n + 1` vertices.
 
 Links of faces of a pure complex are pure in the complementary dimension. A top-dimensional
 face has void link, whose dimension is `⊥`, rather than a truncated natural-number dimension.
@@ -57,6 +62,19 @@ theorem isPure_iff : IsPure K n ↔ ∀ σ ∈ K, ∃ τ ∈ K, σ ⊆ τ ∧ τ
 theorem IsPure.exists_coface (h : IsPure K n) (hσ : σ ∈ K) :
     ∃ τ ∈ K, σ ⊆ τ ∧ τ.card = n + 1 :=
   h hσ
+
+/-- In a pure `n`-complex, the `k`-vertex faces form a finite set exactly when the top faces
+do, for every positive `k` at most `n + 1`. -/
+theorem IsPure.finite_setOf_card_iff (h : IsPure K n) {k : ℕ} (hk : 0 < k)
+    (hkn : k ≤ n + 1) :
+    {σ | σ ∈ K ∧ σ.card = k}.Finite ↔ {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
+  classical
+  constructor
+  · exact finite_setOf_card_of_le hk hkn
+  · intro hT
+    refine hT.lowerClosure.subset fun σ hσ => ?_
+    obtain ⟨τ, hτ, hστ, hτc⟩ := h.exists_coface hσ.1
+    exact mem_lowerClosure.mpr ⟨τ, ⟨hτ, hτc⟩, hστ⟩
 
 /-- Every face of a pure `n`-complex has at most `n + 1` vertices. -/
 theorem IsPure.card_le (h : IsPure K n) (hσ : σ ∈ K) : σ.card ≤ n + 1 := by

@@ -25,6 +25,8 @@ the `f j` are invariant functions with values in a discrete coefficient ring.
   `I ∩ ker ρ` is open.
 * `MonoidHom.continuous_of_discrete_coordinates`: if in addition `1 ∈ I`, then `ρ` is
   continuous for every topology on its target.
+* `MonoidHom.isOpen_ker_of_discrete_coordinate`: if a single discrete-valued map `a` continuous at
+  `1` and a neighbourhood `s` of `1` separate `ρ g` from `ρ 1`, then `ker ρ` is open.
 
 ## References
 
@@ -75,5 +77,19 @@ theorem continuous_of_discrete_coordinates [Group W] [SeparatelyContinuousMul W]
   continuous_of_isOpen_ker ρ <| ρ.ker.isOpen_of_mem_nhds <|
     Filter.mem_of_superset ((ρ.isOpen_inter_ker_of_discrete_coordinates hI f hcont hsep).mem_nhds
       ⟨h1, one_mem ρ.ker⟩) Set.inter_subset_right
+
+/-- A homomorphism `ρ : W →* J` out of a group with separately continuous multiplication has open
+kernel whenever a function `a : W → R` into a discrete space that is continuous at `1` and a
+neighbourhood `s` of `1` detect `ρ g = ρ 1`. -/
+@[to_additive /-- A homomorphism `ρ : W →+ J` out of an additive group with separately continuous
+addition has open kernel whenever a function `a : W → R` into a discrete space that is continuous
+at `0` and a neighbourhood `s` of `0` detect `ρ g = ρ 0`. -/]
+theorem isOpen_ker_of_discrete_coordinate [Group W] [SeparatelyContinuousMul W]
+    {R : Type*} [TopologicalSpace R] [DiscreteTopology R] (ρ : W →* J) {a : W → R}
+    (ha : ContinuousAt a 1) {s : Set W} (hs : s ∈ nhds (1 : W))
+    (hconst : ∀ g ∈ s, a g = a 1 → ρ g = ρ 1) : IsOpen (ρ.ker : Set W) :=
+  Subgroup.isOpen_of_mem_nhds ρ.ker (Filter.mem_of_superset
+    (Filter.inter_mem (ha.preimage_mem_nhds ((isOpen_discrete {a 1}).mem_nhds rfl)) hs)
+    fun g ⟨hag, hgs⟩ ↦ (hconst g hgs hag).trans ρ.map_one)
 
 end MonoidHom

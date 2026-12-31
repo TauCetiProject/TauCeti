@@ -40,7 +40,7 @@ hypothesis on `X'`.
 
 The base change `πX` of a universally open morphism such as `Spec K' ⟶ Spec K` pulls dense opens
 back to dense opens
-(`AlgebraicGeometry.Scheme.dense_preimage_of_isPullback_of_universallyOpen`), which supplies the
+(`CategoryTheory.IsPullback.dense_preimage_of_universallyOpen`), which supplies the
 density hypothesis of `AlgebraicGeometry.Scheme.PartialMap.baseChange`.
 -/
 

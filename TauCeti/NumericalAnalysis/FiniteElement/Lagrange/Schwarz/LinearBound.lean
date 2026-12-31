@@ -443,9 +443,9 @@ private theorem isNodalPartitionOfUnity_of_isEmpty {M : SimplicialMesh d}
 the same open domain, the cells of `M` with diameter at most `δ`. Assign every cell `m` of `M₀` to
 a subdomain `J m`, and let the set `S j` contain every cell of `M` that comes closer than `δ` to a
 cell of `M₀` assigned to `j`. If every cell of `M` belongs to at most `N` of the `S j`, then these
-sets carry a nodal partition of unity of the following kind. Its Lipschitz constant `L i` on the
-cell `i` is either zero or at most `(N + 1) / δ`, and in the second case the cell `i` lies in the
-boundary layer of width `2δ` of every cell of `M₀` that contains it. The functions are the cutoffs
+sets carry a nodal partition of unity of the following kind. Its Lipschitz constant `L i` on every
+cell `i` is at most `(N + 1) / δ`, and if `L i` is not zero, then the cell `i` lies in the boundary
+layer of width `2δ` of every cell of `M₀` that contains it. The functions are the cutoffs
 of width `δ` around the unions of the cells of `M₀` assigned to the subdomains, divided by their
 sum. -/
 theorem exists_isNodalPartitionOfUnity_of_thickening_subset [NeZero d] {M₀ M : SimplicialMesh d}
@@ -455,13 +455,14 @@ theorem exists_isNodalPartitionOfUnity_of_thickening_subset [NeZero d] {M₀ M :
     (hS : ∀ m i, ((M.cell i).closedInterior ∩
       thickening δ (M₀.cell m).closedInterior).Nonempty → i ∈ S (J m)) :
     ∃ (θ : ι → EuclideanSpace ℝ (Fin d) → ℝ) (L : Fin M.numCells → ℝ≥0),
-      M.IsNodalPartitionOfUnity k S θ L ∧
+      M.IsNodalPartitionOfUnity k S θ L ∧ (∀ i, L i * δ ≤ N + 1) ∧
       ∀ i m, (M.cell i).closedInterior ⊆ (M₀.cell m).closedInterior → L i ≠ 0 →
-        L i * δ ≤ N + 1 ∧ ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) ⊆
+        ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) ⊆
           thickening (2 * δ) ((M₀.cell m).cellOpen : Set (EuclideanSpace ℝ (Fin d)))ᶜ := by
   classical
   rcases isEmpty_or_nonempty (Fin M.numCells) with hM | ⟨⟨i₀⟩⟩
-  · exact ⟨0, 0, isNodalPartitionOfUnity_of_isEmpty S 0 0, fun i ↦ hM.elim i⟩
+  · exact ⟨0, 0, isNodalPartitionOfUnity_of_isEmpty S 0 0, fun i ↦ hM.elim i,
+      fun i ↦ hM.elim i⟩
   have hδ : 0 < δ := (M.cell i₀).cellDiam_pos.trans_le (hfine i₀)
   -- The cutoff functions of width `δ` around the unions of the coarse cells of the subdomains.
   set g := coarseCutoff M₀ J hδ
@@ -476,9 +477,9 @@ theorem exists_isNodalPartitionOfUnity_of_thickening_subset [NeZero d] {M₀ M :
   refine ⟨fun j x ↦ g j x / ∑ i, g i x, fun i ↦ if steep i then (N + 1) * δ.toNNReal⁻¹ else 0,
     M.isNodalPartitionOfUnity_of_nonneg
       (fun j x _ ↦ div_nonneg (hg₀ j x) (Finset.sum_nonneg fun i _ ↦ hg₀ i x))
-      (fun x hx ↦ ?_) (fun j i hi x _ hxi ↦ 
+      (fun x hx ↦ ?_) (fun j i hi x _ hxi ↦
         div_eq_zero_iff.2 (.inl (coarseCutoff_eq_zero_of_notMem hδ hS hi hxi))) fun j i _ ↦ ?_,
-    fun i m him hi ↦ ?_⟩
+    fun i ↦ ?_, fun i m him hi ↦ ?_⟩
   · rw [← Finset.sum_div, div_self (by linarith [hsum hx])]
   · refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
     split_ifs with hi
@@ -500,13 +501,12 @@ theorem exists_isNodalPartitionOfUnity_of_thickening_subset [NeZero d] {M₀ M :
         (M.cell i).cellOpen_subset_closedInterior hz hx
       simp only [g, hflat hx.2, hflat hy.2, dist_self]
       positivity
-  · have hi' : steep i := by
-      by_contra h
-      simp [h] at hi
-    refine ⟨le_of_eq ?_, hi' m him⟩
-    simp only [hi', ite_true]
-    push_cast [Real.coe_toNNReal _ hδ.le]
-    field_simp
+  · dsimp only
+    split_ifs
+    · push_cast [Real.coe_toNNReal _ hδ.le]
+      rw [inv_mul_cancel_right₀ hδ.ne']
+    · simpa using by positivity
+  · exact (by_contra fun h ↦ hi (ite_eq_right h) : steep i) m him
 
 /-- **The linear bound for the overlapping two-level Schwarz method** (Toselli–Widlund,
 Theorem 3.13; Brenner–Scott, Remark 7.4.29). For positive degrees `l`, `k` and every real `σ` there
@@ -534,7 +534,7 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_one_add_div [NeZero d]
   obtain ⟨C, hC, h⟩ := exists_conditionNumber_lagrangeTwoLevelSchwarz_le_of_subset_thickening
     (d := d) hl hk σ
   refine ⟨2 * C, by positivity, fun M₀ M hdom href hσ₀ hM₀ hσ ι _ J S N hN δ hfine hS ↦ ?_⟩
-  obtain ⟨θ, L, hθ, hL⟩ :=
+  obtain ⟨θ, L, hθ, hLδ, hL⟩ :=
     exists_isNodalPartitionOfUnity_of_thickening_subset (k := k) hdom J hN hfine hS
   have hH := M₀.meshSize_nonneg
   -- Without cells the overlap plays no role, and otherwise it is positive.
@@ -551,7 +551,7 @@ theorem exists_conditionNumber_lagrangeTwoLevelSchwarz_le_one_add_div [NeZero d]
     exact M₀.diam_le_meshSize m
   obtain ⟨hunit, -, hκ⟩ := h M₀ M hdom href hσ₀ hM₀ hσ S N hN θ L hθ (fun _ ↦ 2 * δ)
     (2 * (N + 1)) (M₀.meshSize / (2 * δ)) hr₀.1 hr₀.2
-    fun i m him hi ↦ (hL i m him hi).imp_left fun h ↦ by linarith
+    fun i m him hi ↦ ⟨by linarith [hLδ i], hL i m him hi⟩
   refine ⟨hunit, hκ.trans ?_⟩
   have hone : (1 : ℝ) ≤ 2 * (N + 1) ^ 2 := by nlinarith [N.cast_nonneg (α := ℝ)]
   calc _ = C * (N + 1) ^ 2 * (1 + 2 * (N + 1) ^ 2 * (M₀.meshSize / δ)) := by

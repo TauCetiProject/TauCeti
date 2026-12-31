@@ -127,15 +127,7 @@ theorem gammaAwayEdgeHom_true_eq_iff [NeZero p] (hpN : p.Coprime N)
     gammaAwayEdgeHom hpN true g = γ ↔
       ((γ : SL(2, ℤ)) : Matrix _ _ ℤ) * diagonal ![(p : ℤ), 1] =
         diagonal ![(p : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
-  have hp : (p : ℤ) ≠ 0 := Int.natCast_ne_zero.2 (NeZero.ne p)
-  have key : ((gammaAwayEdgeHom hpN true g : SL(2, ℤ)) : Matrix _ _ ℤ) * diagonal ![(p : ℤ), 1] =
-      diagonal ![(p : ℤ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ) := by
-    have hc := Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 g.property.2)
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [mul_comm _ (p : ℤ), hc]
-  refine ⟨fun h => h ▸ key, fun h => Subtype.ext (Subtype.ext ?_)⟩
-  refine (isRegular_of_isLeftRegular_det ?_).right (key.trans h.symm)
-  simpa using (IsRegular.of_ne_zero hp).left
+  rw [Subtype.ext_iff, coe_gammaAwayEdgeHom_true, conjScaleGamma0_eq_iff_mul_diagonal_eq]
 
 /-- The second embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` is conjugation by `A = diag(p, 1)` on rational
 matrices, for `p ≠ 0`: the image of `g` is the matrix `γ` with `γ = A g A⁻¹` over `ℚ`. -/
@@ -145,11 +137,7 @@ theorem gammaAwayEdgeHom_true_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N)
       ((γ : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) =
         diagonal ![(p : ℚ), 1] * ((g : SL(2, ℤ)) : Matrix _ _ ℤ).map (Int.castRingHom ℚ) *
           diagonal ![(p : ℚ)⁻¹, 1] := by
-  have hp : (p : ℚ) ≠ 0 := NeZero.ne _
-  rw [gammaAwayEdgeHom_true_eq_iff,
-    ← (Matrix.map_injective (Int.castRingHom ℚ).injective_int).eq_iff]
-  simp only [← Matrix.ext_iff, Fin.forall_fin_two]
-  simp [field]
+  rw [Subtype.ext_iff, coe_gammaAwayEdgeHom_true, conjScaleGamma0_eq_iff_map_eq_conj]
 
 /-- The image of the first embedding of `Γ(N) ∩ Γ₀(p)` in `Γ(N)`, the inclusion, consists of the
 matrices whose lower-left entry is divisible by `p`. -/
@@ -176,9 +164,7 @@ theorem mem_range_gammaAwayEdgeHom_true_iff [NeZero p] (hpN : p.Coprime N) {γ :
     exact ((ZMod.isUnit_iff_coprime p N).2 hpN).mul_right_eq_zero.1 h₀₁
   have hg : conjInvScale p γ b hb ∈ Gamma N ⊓ Gamma0 p :=
     ⟨Gamma_mem.2 (by simp [h₀₀, h₁₀, h₁₁, hb']), mem_Gamma0_iff_dvd.2 (by simp)⟩
-  refine ⟨⟨_, hg⟩, (gammaAwayEdgeHom_true_eq_iff hpN).2 ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [hb, mul_comm]
+  exact ⟨⟨_, hg⟩, Subtype.ext (by simp)⟩
 
 variable (p) (R : Type*) [CommRing R] [Algebra ℤ R] [IsLocalization.Away (p : ℤ) R]
 
@@ -257,14 +243,10 @@ variable {p} in
 /-- Both embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are injective, for `p ≠ 0`. -/
 theorem gammaAwayEdgeHom_injective [NeZero p] (hpN : p.Coprime N) (b : Bool) :
     Function.Injective (gammaAwayEdgeHom hpN b) := by
-  -- Followed by the embedding in `Γ_N(ℤ[1/p])`, both become the inclusion of `Γ(N) ∩ Γ₀(p)`.
-  let R := Localization.Away (p : ℤ)
-  have : CharZero R := charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
-  have h : Function.Injective
-      ((gammaAwayVertexHom N p R b).comp (gammaAwayEdgeHom hpN b)) := by
-    rw [gammaAwayVertexHom_comp_gammaAwayEdgeHom]
-    exact GammaOver.ofGamma_injective.comp (Subgroup.inclusion_injective _)
-  exact Function.Injective.of_comp h
+  cases b
+  · exact Subgroup.inclusion_injective inf_le_left
+  · exact (MonoidHom.injective_codRestrict _ _ _).2
+      ((conjScaleGamma0_injective dvd_rfl).comp (Subgroup.inclusion_injective _))
 
 end Homs
 
