@@ -16,10 +16,11 @@ import TauCeti.RingTheory.RingHom.Flat
 # Flatness of monoid algebras along integral homomorphisms
 
 For an injective integral homomorphism `f : M → N` of commutative monoids with cancellative
-target, the monoid algebra of `N` is flat over that of `M`. This applies to the local monomial
-charts of toroidal morphisms. Conversely, for cancellative monoids, flatness over any nonzero
-coefficient ring implies integrality. The converse follows by applying the equational criterion
-for flatness to a two-term relation between monomials.
+target, `R[N]` is flat over `R[M]` for any commutative ring `R`.
+This applies to local monomial charts of toroidal morphisms when the map of characteristic
+monoids is injective and integral. Conversely, for cancellative monoids, flatness over any
+nonzero commutative coefficient ring implies integrality. The converse follows by applying
+the equational criterion for flatness to a two-term relation between monomials.
 
 Each finite set of exponents is covered by disjoint translates of the image of `f`.
 The monomials at the translating elements are linearly independent over the source algebra,

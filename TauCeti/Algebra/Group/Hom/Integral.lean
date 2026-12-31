@@ -27,6 +27,10 @@ also shows that the monoid algebra map of an injective integral homomorphism is 
 * `MonoidHom.isIntegral_id`, `MonoidHom.IsIntegral.comp`: identities are integral and integral
   homomorphisms compose.
 * `MonoidHom.isIntegral_of_group`: every homomorphism out of a group is integral.
+* `MonoidHom.IsIntegral.exists_finite_pairwiseDisjoint_cover` and
+  `AddMonoidHom.IsIntegral.exists_finite_pairwiseDisjoint_cover`: for an integral homomorphism,
+  finitely many pairwise disjoint translates of the image cover any given finite subset of the
+  target. This cover is used to prove flatness of the induced map of monoid algebras.
 * `AddMonoidHom.isIntegral_of_nat`: every homomorphism from `ℕ` to a cancellative monoid is
   integral.
 * `AddMonoidHom.not_isIntegral_subtype_closure_two_three`: the inclusion of the numerical
