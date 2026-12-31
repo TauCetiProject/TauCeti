@@ -78,15 +78,6 @@ private theorem infiniteMatrix_apply (x : AdelicPoints (𝓞 K) K H) (w : Infini
     infiniteMatrix e x w = (e.onPoints w.Completion (infinitePlaceProjection (𝓞 K) K H w x)).val :=
   rfl
 
-/-- The real dimension of `∏_w M_n(K_w)` is `n² [K : ℚ]`. -/
-private theorem finrank_pi_matrix_completion (K : Type*) [Field K] [NumberField K] (n : ℕ) :
-    finrank ℝ (∀ w : InfinitePlace K, Matrix (Fin n) (Fin n) w.Completion) =
-      n ^ 2 * finrank ℚ K := by
-  have (w : InfinitePlace K) : Module.Free ℝ (Matrix (Fin n) (Fin n) w.Completion) :=
-    .of_divisionRing ..
-  rw [finrank_pi_fintype, ← InfinitePlace.sum_mult_eq, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun w _ ↦ by simp [finrank_matrix, sq]
-
 /-- The norm of the matrix of `x` at the infinite places is at most `n` times the height of `x`. -/
 private theorem norm_infiniteMatrix_le (x : AdelicPoints (𝓞 K) K H) :
     ‖infiniteMatrix e x‖ ≤ e.dim * height e.coord x := by
@@ -108,7 +99,10 @@ private theorem isInducing_infiniteMatrix_comp {G : Type*} [TopologicalSpace G]
   have h (w : InfinitePlace K) : IsInducing fun y : InfiniteLocalPoints K H w ↦
       (e.onPoints w.Completion y).val :=
     Units.isOpenEmbedding_val.isInducing.comp (e.isEmbedding_onPoints w.Completion).isInducing
-  exact (IsInducing.piMap h).comp hf
+  convert (IsInducing.piMap h).comp hf using 1
+  ext1 x
+  funext w
+  simp only [Function.comp_apply, Pi.map_apply, infiniteMatrix_apply]
 
 end Matrix
 
@@ -130,11 +124,17 @@ theorem exists_measure_setOf_height_le_le (hφ : Surjective φ)
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ T : ℝ, 1 ≤ T →
       μ {x | height φ (f x) ≤ T} ≤ ENNReal.ofReal (T ^ (2 * (n ^ 2 * finrank ℚ K) : ℝ)) * C := by
   let e : ClosedImmersion K H := ⟨n, φ, hφ⟩
+  have hdim : finrank ℝ (∀ w : InfinitePlace K, Matrix (Fin e.dim) (Fin e.dim) w.Completion) =
+      e.dim ^ 2 * finrank ℚ K := by
+    have (w : InfinitePlace K) : Module.Free ℝ w.Completion := .of_divisionRing ..
+    rw [← InfinitePlace.Completion.finrank_real_pi, finrank_pi_fintype, finrank_pi_fintype,
+      Finset.mul_sum]
+    simp only [finrank_matrix, Fintype.card_fin, sq]
   have := exists_measure_setOf_le_le_of_isInducing μ (ρ := (infiniteMatrix e).comp f)
     (isInducing_infiniteMatrix_comp e hf) n.cast_nonneg
     (fun x ↦ norm_infiniteMatrix_le e (f x))
     fun x ↦ by simpa using norm_infiniteMatrix_le e (f x)⁻¹
-  simpa only [finrank_pi_matrix_completion, Nat.cast_mul, Nat.cast_pow] using this
+  simpa only [hdim, Nat.cast_mul, Nat.cast_pow] using this
 
 /-- **Negative powers of the height are integrable.** Let `r : G' → GL_n` be a closed immersion of
 an affine group over `K` and `f` a continuous homomorphism from a topological group `G` to `G'(𝔸_K)`
@@ -171,21 +171,23 @@ private noncomputable def archimedeanEmbed (K H : Type u) [Field K] [NumberField
     [HopfAlgebra K H] : (∀ w, InfiniteLocalPoints K H w) →* AdelicPoints (𝓞 K) K H :=
   (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm.toMonoidHom.comp (.inl _ _)
 
-private theorem height_archimedeanEmbed (x : ∀ w, InfiniteLocalPoints K H w) :
-    AdelicPoints.height d.embedding.coord (archimedeanEmbed K H x) = d.height (x, 1) :=
-  (d.height_def (x, 1)).symm
+private theorem archimedeanEmbed_apply (x : ∀ w, InfiniteLocalPoints K H w) :
+    archimedeanEmbed K H x = (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (x, 1) :=
+  rfl
 
-private theorem continuous_archimedeanEmbed : Continuous (archimedeanEmbed K H) :=
-  (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm.continuous.comp
-    (continuous_id.prodMk continuous_const)
+private theorem height_archimedeanEmbed (x : ∀ w, InfiniteLocalPoints K H w) :
+    AdelicPoints.height d.embedding.coord (archimedeanEmbed K H x) = d.height (x, 1) := by
+  rw [archimedeanEmbed_apply, height_def]
+
+private theorem continuous_archimedeanEmbed : Continuous (archimedeanEmbed K H) := by
+  simp only [funext archimedeanEmbed_apply]
+  fun_prop
 
 private theorem isInducing_archimedeanEmbed :
     IsInducing fun (x : ∀ w, InfiniteLocalPoints K H w) w ↦
       infinitePlaceProjection (𝓞 K) K H w (archimedeanEmbed K H x) := by
-  have h (x : ∀ w, InfiniteLocalPoints K H w) (w : InfinitePlace K) :
-      infinitePlaceProjection (𝓞 K) K H w (archimedeanEmbed K H x) = x w :=
-    infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm (x, 1) w
-  simp only [h]
+  simp only [archimedeanEmbed_apply,
+    infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
   exact IsInducing.id
 
 variable [MeasurableSpace (∀ w, InfiniteLocalPoints K H w)]

@@ -20,12 +20,11 @@ decays faster than every power of `K` on `G × Gf`
 (`TauCeti.AdelicSchwartzFunction.exists_forall_pow_mul_norm_le`).
 
 Suppose that some negative power of `K (·, 1)` is integrable for the measure `μ` on `G`, and let `ν`
-be an s-finite measure on `Gf`, finite on compact sets, for instance a Haar measure on a second
-countable `Gf`. If `φ` is a measurable function on `G × Gf` with `φ = O(K ^ N)`, then the products
-of `φ` with the translates `p ↦ Φ (x⁻¹ * p)` are integrable for `μ × ν`, and they are dominated by
-one integrable function as long as `x` stays in a compact set. This is the estimate behind the
-absolute convergence of `∫ Φ p * φ (x * p) d(μ × ν)(p)` and behind differentiating it under the
-integral sign.
+be a measure on `Gf` which is finite on compact sets, for instance a Haar measure. If `φ` is a
+measurable function on `G × Gf` with `φ = O(K ^ N)`, then the products of `φ` with the translates
+`p ↦ Φ (x⁻¹ * p)` are integrable for `μ × ν`, and they are dominated by one integrable function as
+long as `x` stays in a compact set. This is the estimate behind the absolute convergence of
+`∫ Φ p * φ (x * p) d(μ × ν)(p)` and behind differentiating it under the integral sign.
 
 ## Main results
 
