@@ -33,8 +33,8 @@ where `D` is the decomposition group of `O ∩ M` and `H ≤ D` the subgroup fix
 
 The proof compares the two filtrations level by level. The images `ι(M')` of the finite Galois
 levels `M' ⊇ M` are cofinal among the finite Galois levels of `Lᵃˡᵍ / L`
-(`FiniteGaloisIntermediateField.exists_le_mapAlgebraicClosure`), and conjugation by `ι`
-(`FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv`) identifies `Gal(ι(M')/L)` acting on
+(`FiniteGaloisIntermediateField.exists_le_mapOfTower`), and conjugation by `ι`
+(`FiniteGaloisIntermediateField.mapOfTowerAutEquiv`) identifies `Gal(ι(M')/L)` acting on
 `O' ∩ ι(M')` with `H' ≤ Gal(M'/K)` acting on `O ∩ M'`, ramification groups included. At each
 level the finite-level identity `H' ∩ D'^u = H'^{φ_{H'}(ψ_{D'}(u))}` applies, and the transition
 function `φ_{H'} ∘ ψ_{D'}` does not depend on the level `M'`, by
@@ -93,74 +93,75 @@ private abbrev levelSubgroup :
 include hO'
 
 /-- `ι` matches the valuation subrings `O ∩ M` and `O' ∩ ι(M)`. -/
-private theorem mem_comap_equivMapAlgebraicClosure_iff (x : M) :
-    M.equivMapAlgebraicClosure hLM x ∈
-        O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L)) ↔
+private theorem mem_comap_equivMapOfTower_iff (x : M) :
+    M.equivMapOfTower (AlgebraicClosure L) hLM x ∈
+        O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM) (AlgebraicClosure L)) ↔
       x ∈ O.comap (algebraMap M (AlgebraicClosure K)) := by
   rw [mem_comap, mem_comap, ← hO', mem_comap, IntermediateField.algebraMap_apply,
-    IntermediateField.algebraMap_apply, coe_equivMapAlgebraicClosure_apply]
+    IntermediateField.algebraMap_apply, coe_equivMapOfTower_apply]
 
 /-- `ι` as an isomorphism `O' ∩ ι(M) ≃ O ∩ M` of valuation rings. -/
 private def levelRingEquiv :
-    O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L)) ≃+*
+    O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM) (AlgebraicClosure L)) ≃+*
       O.comap (algebraMap M (AlgebraicClosure K)) :=
-  (M.equivMapAlgebraicClosure hLM).symm.toRingEquiv.restrict _ _ fun y ↦ by
-    obtain ⟨x, rfl⟩ := (M.equivMapAlgebraicClosure hLM).surjective y
-    have hx : (M.equivMapAlgebraicClosure hLM).symm.toRingEquiv
-        (M.equivMapAlgebraicClosure hLM x) = x :=
-      (M.equivMapAlgebraicClosure hLM).symm_apply_apply x
-    rw [hx, mem_comap_equivMapAlgebraicClosure_iff O hO' M hLM]
+  (M.equivMapOfTower (AlgebraicClosure L) hLM).symm.toRingEquiv.restrict _ _ fun y ↦ by
+    obtain ⟨x, rfl⟩ := (M.equivMapOfTower (AlgebraicClosure L) hLM).surjective y
+    have hx : (M.equivMapOfTower (AlgebraicClosure L) hLM).symm.toRingEquiv
+        (M.equivMapOfTower (AlgebraicClosure L) hLM x) = x :=
+      (M.equivMapOfTower (AlgebraicClosure L) hLM).symm_apply_apply x
+    rw [hx, mem_comap_equivMapOfTower_iff O hO' M hLM]
 
 /-- `levelRingEquiv` is `ι⁻¹` on elements; this holds by definition of `RingEquiv.restrict`. -/
 private theorem coe_levelRingEquiv_apply
-    (y : O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L))) :
-    (levelRingEquiv O hO' M hLM y : M) = (M.equivMapAlgebraicClosure hLM).symm y :=
+    (y : O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM) (AlgebraicClosure L))) :
+    (levelRingEquiv O hO' M hLM y : M) = (M.equivMapOfTower (AlgebraicClosure L) hLM).symm y :=
   rfl
 
 /-- Conjugation by `ι` matches the decomposition groups of `O' ∩ ι(M)` and of `O ∩ M`. -/
-private theorem mapAlgebraicClosureAutEquiv_mem_decompositionSubgroup_iff
-    (g : M.mapAlgebraicClosure hLM ≃ₐ[L] M.mapAlgebraicClosure hLM) :
-    (M.mapAlgebraicClosureAutEquiv hLM g : M ≃ₐ[K] M) ∈
+private theorem mapOfTowerAutEquiv_mem_decompositionSubgroup_iff
+    (g : M.mapOfTower (AlgebraicClosure L) hLM ≃ₐ[L] M.mapOfTower (AlgebraicClosure L) hLM) :
+    (M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM g : M ≃ₐ[K] M) ∈
         (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K ↔
-      g ∈ (O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+      g ∈ (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
         (AlgebraicClosure L))).decompositionSubgroup L := by
   rw [mem_decompositionSubgroup_iff, mem_decompositionSubgroup_iff]
-  refine (M.equivMapAlgebraicClosure hLM).toEquiv.forall_congr fun {x} ↦ ?_
-  rw [← mem_comap_equivMapAlgebraicClosure_iff O hO' M hLM,
-    ← mem_comap_equivMapAlgebraicClosure_iff O hO' M hLM,
-    equivMapAlgebraicClosure_mapAlgebraicClosureAutEquiv_apply, AlgEquiv.toEquiv_eq_coe,
+  refine (M.equivMapOfTower (AlgebraicClosure L) hLM).toEquiv.forall_congr fun {x} ↦ ?_
+  rw [← mem_comap_equivMapOfTower_iff O hO' M hLM,
+    ← mem_comap_equivMapOfTower_iff O hO' M hLM,
+    equivMapOfTower_mapOfTowerAutEquiv_apply, AlgEquiv.toEquiv_eq_coe,
     AlgEquiv.coe_toEquiv]
 
 /-- Conjugation by `ι`, from the decomposition group of `O' ∩ ι(M)` onto the subgroup of the
 decomposition group of `O ∩ M` fixing the image of `L`. -/
 private def levelHom :
-    (O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L))).decompositionSubgroup
-        L →*
+    (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
+        (AlgebraicClosure L))).decompositionSubgroup L →*
       levelSubgroup O M hLM :=
   ((((IntermediateField.restrict hLM).fixingSubgroup.subtype.comp
-        (M.mapAlgebraicClosureAutEquiv hLM).toMonoidHom).comp (Subgroup.subtype _)).codRestrict _
-      fun g ↦ (mapAlgebraicClosureAutEquiv_mem_decompositionSubgroup_iff O hO' M hLM g).mpr
+        (M.mapOfTowerAutEquiv _ hLM).toMonoidHom).comp (Subgroup.subtype _)).codRestrict _
+      fun g ↦ (mapOfTowerAutEquiv_mem_decompositionSubgroup_iff O hO' M hLM g).mpr
         g.property).codRestrict _
-    fun g ↦ Subgroup.mem_subgroupOf.mpr (M.mapAlgebraicClosureAutEquiv hLM g).property
+    fun g ↦ Subgroup.mem_subgroupOf.mpr (M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM g).property
 
 /-- `levelHom g` is conjugation by `ι`, read in `Gal(M/K)`; this holds by definition of
 `MonoidHom.codRestrict`. -/
 private theorem coe_coe_levelHom_apply
-    (g : (O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+    (g : (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
       (AlgebraicClosure L))).decompositionSubgroup L) :
-    ((levelHom O hO' M hLM g : _) : M ≃ₐ[K] M) = M.mapAlgebraicClosureAutEquiv hLM g :=
+    ((levelHom O hO' M hLM g : _) : M ≃ₐ[K] M) = M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM g :=
   rfl
 
 private theorem bijective_levelHom : Function.Bijective (levelHom O hO' M hLM) := by
   refine ⟨fun g g' h ↦ ?_, fun h ↦ ?_⟩
   · have h' := congrArg (fun k : levelSubgroup O M hLM ↦ ((k : _) : M ≃ₐ[K] M)) h
     simp only [coe_coe_levelHom_apply] at h'
-    exact Subtype.ext ((M.mapAlgebraicClosureAutEquiv hLM).injective (Subtype.ext h'))
+    exact Subtype.ext ((M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM).injective (Subtype.ext h'))
   -- the preimage of `h` under conjugation by `ι` lies in the decomposition group of `O' ∩ ι(M)`
-  let g := (M.mapAlgebraicClosureAutEquiv hLM).symm ⟨h, Subgroup.mem_subgroupOf.mp h.property⟩
-  have hg : (M.mapAlgebraicClosureAutEquiv hLM g : M ≃ₐ[K] M) = h :=
-    congrArg Subtype.val ((M.mapAlgebraicClosureAutEquiv hLM).apply_symm_apply _)
-  refine ⟨⟨g, (mapAlgebraicClosureAutEquiv_mem_decompositionSubgroup_iff O hO' M hLM g).mp
+  let g := (M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM).symm
+    ⟨h, Subgroup.mem_subgroupOf.mp h.property⟩
+  have hg : (M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM g : M ≃ₐ[K] M) = h :=
+    congrArg Subtype.val ((M.mapOfTowerAutEquiv (AlgebraicClosure L) hLM).apply_symm_apply _)
+  refine ⟨⟨g, (mapOfTowerAutEquiv_mem_decompositionSubgroup_iff O hO' M hLM g).mp
     (hg ▸ h.val.property)⟩, Subtype.ext (Subtype.ext ?_)⟩
   rw [coe_coe_levelHom_apply, hg]
 
@@ -168,24 +169,24 @@ private theorem bijective_levelHom : Function.Bijective (levelHom O hO' M hLM) :
 conjugation by `ι` to those of `Gal(M/L)` acting on `O ∩ M`. -/
 private theorem ramificationGroup_eq_comap_levelHom (i : ℤ) :
     ramificationGroup
-        ((O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+        ((O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
           (AlgebraicClosure L))).decompositionSubgroup L)
-        (O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L))) i =
+        (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM) (AlgebraicClosure L))) i =
       (ramificationGroup (levelSubgroup O M hLM) (O.comap (algebraMap M (AlgebraicClosure K)))
         i).comap (levelHom O hO' M hLM) := by
   refine ramificationGroup_eq_comap_of_ringEquiv (e := levelRingEquiv O hO' M hLM)
     (fun g y ↦ Subtype.ext ?_) i
   rw [coe_levelRingEquiv_apply, Subgroup.smul_def, coe_decompositionSubgroup_smul,
     coe_decompositionSubgroup_smul, coe_coe_levelHom_apply, coe_levelRingEquiv_apply,
-    mapAlgebraicClosureAutEquiv_apply_apply, AlgEquiv.apply_symm_apply]
+    mapOfTowerAutEquiv_apply_apply, AlgEquiv.apply_symm_apply]
 
 /-- The upper ramification groups of the decomposition group of `O' ∩ ι(M)` correspond under
 conjugation by `ι` to those of `Gal(M/L)` acting on `O ∩ M`. -/
 private theorem upperRamificationGroup_eq_comap_levelHom (v : ℝ) :
     upperRamificationGroup
-        ((O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+        ((O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
           (AlgebraicClosure L))).decompositionSubgroup L)
-        (O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L))) v =
+        (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM) (AlgebraicClosure L))) v =
       (upperRamificationGroup (levelSubgroup O M hLM) (O.comap (algebraMap M (AlgebraicClosure K)))
         v).comap (levelHom O hO' M hLM) :=
   upperRamificationGroup_eq_comap_of_ramificationGroup_eq_comap (bijective_levelHom O hO' M hLM)
@@ -287,16 +288,16 @@ private theorem restrictNormalHom_mapOfAlgebra_mem_iff
             ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
             (O.comap (algebraMap M (AlgebraicClosure K))) u).map
           ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K).subtype ↔
-      AlgEquiv.restrictNormalHom (M.mapAlgebraicClosure hLM) σ ∈
+      AlgEquiv.restrictNormalHom (M.mapOfTower (AlgebraicClosure L) hLM) σ ∈
         (upperRamificationGroup
-            ((O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+            ((O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
               (AlgebraicClosure L))).decompositionSubgroup L)
-            (O'.comap (algebraMap (M.mapAlgebraicClosure hLM) (AlgebraicClosure L)))
+            (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM) (AlgebraicClosure L)))
             (herbrandFun (levelSubgroup O M hLM) (O.comap (algebraMap M (AlgebraicClosure K)))
               (inverseHerbrandFun
                 ((O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K)
                 (O.comap (algebraMap M (AlgebraicClosure K))) u))).map
-          ((O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+          ((O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
             (AlgebraicClosure L))).decompositionSubgroup L).subtype := by
   set τ := AlgEquiv.restrictNormalHom M (Field.absoluteGaloisGroup.mapOfAlgebra K L σ)
   have hD : τ ∈ (O.comap (algebraMap M (AlgebraicClosure K))).decompositionSubgroup K := by
@@ -308,13 +309,13 @@ private theorem restrictNormalHom_mapOfAlgebra_mem_iff
     rw [← range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup _
       fun c ↦ (IsScalarTower.algebraMap_apply L (AlgebraicClosure K) (AlgebraicClosure L) c).symm]
     exact ⟨σ, rfl⟩
-  have hDN : AlgEquiv.restrictNormalHom (M.mapAlgebraicClosure hLM) σ ∈
-      (O'.comap (algebraMap (M.mapAlgebraicClosure hLM)
+  have hDN : AlgEquiv.restrictNormalHom (M.mapOfTower (AlgebraicClosure L) hLM) σ ∈
+      (O'.comap (algebraMap (M.mapOfTower (AlgebraicClosure L) hLM)
         (AlgebraicClosure L))).decompositionSubgroup L := by
     rw [decompositionSubgroup_eq_top_of_comap_eq O'.comap_comap_algebraMap]
     trivial
   have hφ : levelHom O hO' M hLM ⟨_, hDN⟩ = ⟨⟨τ, hD⟩, Subgroup.mem_subgroupOf.mpr hH⟩ :=
-    Subtype.ext (Subtype.ext (M.mapAlgebraicClosureAutEquiv_restrictNormalHom hLM σ))
+    Subtype.ext (Subtype.ext (M.mapOfTowerAutEquiv_restrictNormalHom hLM σ))
   rw [← Subgroup.coe_mk _ τ hD, ← Subgroup.subtype_apply,
     Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _), ← Subgroup.coe_mk _ _ hDN,
     ← Subgroup.subtype_apply, Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _),
@@ -366,8 +367,8 @@ theorem comap_mapOfAlgebra_absoluteUpperRamificationGroup
   rw [Subgroup.mem_comap, mem_absoluteUpperRamificationGroup_iff_of_cofinal O
       (fun M' : {M' // M ≤ M'} ↦ M'.val) fun M'' ↦ ⟨⟨M'' ⊔ M, le_sup_right⟩, le_sup_left⟩,
     mem_absoluteUpperRamificationGroup_iff_of_cofinal O'
-      (fun M' : {M' // M ≤ M'} ↦ M'.val.mapAlgebraicClosure (hLM' M')) fun N ↦
-        let ⟨M', hMM', hN⟩ := M.exists_le_mapAlgebraicClosure hLM N; ⟨⟨M', hMM'⟩, hN⟩]
+      (fun M' : {M' // M ≤ M'} ↦ M'.val.mapOfTower (AlgebraicClosure L) (hLM' M')) fun N ↦
+        let ⟨M', hMM', hN⟩ := M.exists_le_mapOfTower hLM N; ⟨⟨M', hMM'⟩, hN⟩]
   refine forall_congr' fun M' ↦ ?_
   exact (restrictNormalHom_mapOfAlgebra_mem_iff O hO' M'.val (hLM' M') σ u).trans <|
     Iff.of_eq (congrArg (fun v ↦ _ ∈ (upperRamificationGroup _ _ v).map _)
