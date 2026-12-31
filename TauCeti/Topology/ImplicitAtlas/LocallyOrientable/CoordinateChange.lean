@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ImplicitAtlas.LocalHomeomorph
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 /-!
@@ -125,10 +126,9 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
         ρ', g']
   -- Degrees: `n = dim E_(J ∖ I) + m`.
   have hdim : r + m = n := by
-    have hsum := Finset.sum_sdiff hIJ (f := fun α ↦ (finrank ℝ (E α) : ℤ))
-    have hr : (r : ℤ) = ∑ α ∈ J \ I, (finrank ℝ (E α) : ℤ) := by
-      simp only [r, Module.finrank_pi_fintype, Nat.cast_sum]
-      exact Finset.sum_coe_sort (J \ I) fun α ↦ (finrank ℝ (E α) : ℤ)
+    have hsum := congrArg (Nat.cast : ℕ → ℤ)
+      (Module.finrank_pi_sdiff_add_sum_finrank (R := ℝ) (M := E) hIJ)
+    push_cast at hsum
     omega
   rw [← hdim, ← hdet]
   exact localHomologyMap_uliftInt_eq_sign_det_mul_smul_of_slice e' hC x.property hxe' hg

@@ -49,7 +49,7 @@ is recorded by that sign, so the *orientation transport* along `g` is
 
 So the local orientation lines at the lifts of a point of `V_I` form a system of lines identified
 by a coherent family of isomorphisms, the identifications from which the line of `o_X` at that
-point is formed; the line itself and the sheaf `o_X` are not constructed here. In an atlas that is
+point is formed (`TauCeti.ImplicitAtlas.virtualOrientationFiber`). In an atlas that is
 not locally orientable the transport depends on `g`: in the reflection atlas `s(x) = x²`, with
 `ℤ/2` acting on `X_α = ℝ` by `x ↦ -x` and trivially on `E_α`
 (`TauCeti.ImplicitAtlas.not_isLocallyOrientable_reflectionAtlas`), the reflection fixes `0` and
@@ -264,6 +264,16 @@ instance isIso_liftTransport {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
   obtain ⟨g, hg, hgx⟩ := 𝒜.exists_liftTransport_eq h k
   rw [hgx, ← orientationTransportIso_hom]
   infer_instance
+
+/-- The lift transport from `x` to `x'`, read at an equal point `x''`, is the lift transport from
+`x` to `x''`. -/
+theorem liftTransport_comp_eqToHom {x x' x'' : kuranishiZeroSet 𝒜.kuranishi ∅ I} (hx : x' = x'')
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset I) x')
+    (k : ℕ) (h' : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) {x'.val} k =
+      localHomology (ModuleCat.of ℤ (ULift.{w} ℤ)) {x''.val} k) :
+    𝒜.liftTransport h k ≫ eqToHom h' = 𝒜.liftTransport (hx ▸ h) k := by
+  subst hx
+  simp
 
 namespace IsLocallyOrientable
 

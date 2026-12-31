@@ -33,7 +33,10 @@ coordinate (`OpenPartialHomeomorph.localHomologySliceCross`).
 
 * **Orientation lines.** The line `o_x(X_I) ⊗ o(E_I)^∨` is treated as the group of homomorphisms
   `o(E_I) → o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine`), which evaluation at an orientation
-  of `E_I` identifies with `o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine.evalEquiv`).
+  of `E_I` identifies with `o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine.evalEquiv`). At a
+  regular point `x`, in the degree `d + dim E_I`, the local homology of `X_I` is isomorphic to the
+  coefficients, so `o_x(X_I)` is isomorphic to `ℤ`
+  (`TauCeti.ImplicitAtlas.nonempty_localHomology_iso_of_mem_regLocus`).
 * **Independence of the chart.** The atlas only asserts that charts of `X_J` at `x` exist in which
   `s_(J ∖ I)` is a linear projection
   (`TauCeti.ImplicitAtlas.exists_openPartialHomeomorph_fst`). The coordinate change is the same for
@@ -62,8 +65,8 @@ between these lines, which combine them with the dual lines `o(E_I)^∨` and `o(
 cancels (`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition`). The cocycle condition of
 the coordinate changes for `I ⊆ J ⊆ K` is in
 `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Cocycle`, and their local constancy in
-`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`; the sheaf `o_X` itself is not
-treated here.
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant`. The sheaf `o_X` is constructed
+in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Sheaf.Basic`.
 
 The thickenings and the obstruction spaces are taken in `Type`, as for
 `TauCeti.localHomologyCross`.
@@ -81,6 +84,8 @@ public section
 noncomputable section
 
 open CategoryTheory Set Module
+
+universe v u
 
 namespace TauCeti.ImplicitAtlas
 
@@ -130,6 +135,20 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
   {T : Finset A → Type} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d)
+
+/-- The local homology `Hₙ(X_I, X_I ∖ {x}; R)` at a point `x` of the regular locus of `X_I`, in the
+degree `n = d + dim E_I` of the orientation lines, is isomorphic to the coefficients `R`, an object
+of any abelian category with coproducts. -/
+theorem nonempty_localHomology_iso_of_mem_regLocus {C : Type u} [Category.{v} C]
+    [Limits.HasCoproducts.{0} C] [Abelian C] (R : C) {I : Finset A} {x : T I}
+    (hx : x ∈ 𝒜.regLocus I) :
+    Nonempty (localHomology R {x} (d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)).toNat ≅ R) := by
+  obtain ⟨n, hn, φ, hφ⟩ := 𝒜.exists_openPartialHomeomorph_of_mem_regLocus hx
+  have hd : finrank ℝ (EuclideanSpace ℝ (Fin n)) =
+      (d + ∑ α ∈ I, (finrank ℝ (E α) : ℤ)).toNat := by
+    rw [finrank_euclideanSpace_fin, ← hn, Int.toNat_natCast]
+  rw [← hd]
+  exact ⟨singularHomologyComplSingletonFinrankIso R φ hφ⟩
 
 /-- The chart of `X_J` at `x` whose first coordinate is the extra obstruction `s_(J ∖ I)`, chosen
 by `TauCeti.ImplicitAtlas.exists_openPartialHomeomorph_fst`. -/
