@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
 public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.Algebra.DirectSum.HomogeneousExtend
+public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Diagonal extraction for arbitrary internal decompositions
@@ -31,20 +33,14 @@ variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Decidable
 /-- The block-diagonal part of a linear endomorphism, summed over the finitely
 many components supporting each input. No additive structure on the indices is needed. -/
 def diagonal (f : M →ₗ[R] M) : M →ₗ[R] M :=
-  DirectSum.toModule R ι M (fun k ↦
-    (G.piece k).subtype ∘ₗ DirectSum.component R ι (fun i ↦ G.piece i) k ∘ₗ
-      (DirectSum.decomposeLinearEquiv G.piece).toLinearMap ∘ₗ f ∘ₗ (G.piece k).subtype) ∘ₗ
-    (DirectSum.decomposeLinearEquiv G.piece).toLinearMap
+  DirectSum.homogeneousExtend G.piece fun k ↦
+    homogeneousComponent G.piece k ∘ₗ f ∘ₗ (G.piece k).subtype
 
 /-- On a homogeneous input the diagonal selects the matching output component. -/
 theorem diagonal_apply_of_mem (f : M →ₗ[R] M) {k : ι} {x : M} (hx : x ∈ G.piece k) :
     G.diagonal f x = (DirectSum.decompose G.piece (f x) k : M) := by
-  simp only [diagonal, LinearMap.coe_comp, Function.comp_apply,
-    LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_apply]
-  rw [DirectSum.decompose_of_mem G.piece hx, ← DirectSum.lof_eq_of (R := R), DirectSum.toModule_lof]
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply,
-    LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_apply,
-    ← DirectSum.apply_eq_component]
+  rw [diagonal, DirectSum.homogeneousExtend_of_mem G.piece _ hx, LinearMap.comp_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply, homogeneousComponent_apply]
 
 /-- Evaluation on a homogeneous subtype is the diagonal's simplifier normal form. -/
 @[simp]
@@ -67,10 +63,11 @@ theorem diagonal_map_decompose (f : M →ₗ[R] M) (k : ι) (x : M) :
 theorem diagonal_mem (f : M →ₗ[R] M) {P : Submodule R M}
     (hf : ∀ x, f x ∈ P) (hP : DirectSum.SetLike.IsHomogeneous G.piece P) (x : M) :
     G.diagonal f x ∈ P := by
-  induction x using DirectSum.Decomposition.inductionOn G.piece with
-  | zero => simp
-  | @homogeneous k x => rw [G.diagonal_apply]; exact hP k (hf x)
-  | add x y hx hy => rw [map_add]; exact P.add_mem hx hy
+  classical
+  rw [diagonal, DirectSum.homogeneousExtend_eq_sum]
+  refine P.sum_mem fun k _ ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, homogeneousComponent_apply]
+  exact hP k (hf _)
 
 /-- The diagonal of a map fixing a homogeneous submodule fixes that entire submodule. -/
 theorem diagonal_eq_self_of_mem (f : M →ₗ[R] M) {P : Submodule R M}

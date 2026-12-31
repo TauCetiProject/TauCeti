@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Vertex.Module.Projection
 public import TauCeti.Algebra.Vertex.Module.Quotient
 public import TauCeti.Algebra.Vertex.FieldDegree
 public import TauCeti.Algebra.Module.GradedModule.Diagonal
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Level-graded complements of native weak modules
@@ -58,23 +59,24 @@ def Hom.levelDiagonal
     (InternalGrading.ofDecomposition levels) f.toLinearMap 0
   map_ncoeff_field_apply' a n x := by
     let G := InternalGrading.ofDecomposition levels
-    have ha : a ∈ ⨆ w, states w := by rw [hstates]; exact Submodule.mem_top
-    induction ha using Submodule.iSup_induction' with
-    | zero => simp
-    | add a b _ _ ia ib =>
-        simp only [LinearMap.toFun_eq_coe, VertexOperator.ncoeff_apply, map_add, Pi.add_apply,
-          LinearMap.add_apply] at ia ib ⊢
-        rw [ia, ib]
-    | mem w a ha =>
-        have hmode : LinearMap.IsHomogeneous ((B.field a)[[n]]) G.piece G.piece
-            (w - n - 1) := by
-          simpa only [G, InternalGrading.ofDecomposition_piece] using
-            (shift w a ha).isHomogeneous n
-        simpa only [G, LinearMap.toFun_eq_coe, Module.End.smul_def] using
-          G.homogeneousPart_apply_smul G f.toLinearMap 0 (w - n - 1) ((B.field a)[[n]])
-            (fun y ↦ f.map_ncoeff_field_apply a n y)
-            (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy)
-            (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy) x
+    let d := G.homogeneousPart G f.toLinearMap 0
+    -- The mode `a ↦ (B.field a)[[n]] y` at `y`, as a linear map in the state `a`.
+    let e (y : M) : V →ₗ[R] M :=
+      LinearMap.applyₗ y ∘ₗ LinearMap.proj n ∘ₗ VertexOperator.ncoeff ∘ₗ B.field
+    have key : d ∘ₗ e x = e (d x) := by
+      refine Submodule.hom_ext_of_iSup_eq_top hstates fun w a ha ↦ ?_
+      have hmode : LinearMap.IsHomogeneous ((B.field a)[[n]]) G.piece G.piece
+          (w - n - 1) := by
+        simpa only [G, InternalGrading.ofDecomposition_piece] using
+          (shift w a ha).isHomogeneous n
+      simpa only [d, e, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LinearMap.proj_apply,
+        VertexOperator.ncoeff_apply, Module.End.smul_def] using
+        G.homogeneousPart_apply_smul G f.toLinearMap 0 (w - n - 1) ((B.field a)[[n]])
+          (fun y ↦ f.map_ncoeff_field_apply a n y)
+          (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy)
+          (fun _ _ hy ↦ by simpa only [Module.End.smul_def] using hmode.map_mem hy) x
+    simpa only [d, e, LinearMap.toFun_eq_coe, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
+      LinearMap.proj_apply, VertexOperator.ncoeff_apply] using LinearMap.congr_fun key a
 
 /-- The bundled diagonal uses the canonical degree-zero homogeneous part. -/
 @[simp]
@@ -128,9 +130,7 @@ theorem ker_levelDiagonal_projection
     exact Submodule.projection_apply_of_mem_left hPQ hy
   refine ⟨d.isStable_ker,
     (InternalGrading.isHomogeneous_ofDecomposition_piece_iff levels _).mp hd.isHomogeneous_ker, ?_⟩
-  have h := LinearMap.isCompl_of_proj (p := P) (f := d.toLinearMap.codRestrict P dmem)
-    (fun x ↦ Subtype.ext (dleft x x.property))
-  simpa only [LinearMap.ker_codRestrict] using h
+  exact (show LinearMap.IsProj P d.toLinearMap from ⟨dmem, dleft⟩).isCompl
 
 include hstates in
 /-- The weak-complement predicate implies the graded-complement predicate for

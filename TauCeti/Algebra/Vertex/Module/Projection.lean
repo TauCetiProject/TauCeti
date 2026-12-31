@@ -6,7 +6,6 @@ Authors: Leonardo Rastelli, Fedor K. Popov, Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Vertex.Module.Restrict
-public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.LinearAlgebra.Projection
 
 /-!
