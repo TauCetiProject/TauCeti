@@ -23,7 +23,7 @@ points in the path component of `x₀` to `x₀`
 (`Set.Finite.exists_homotopicRel_id_apply_eq_of_locallyEquiconnectedSpace`). Up to homotopy, `θ`
 collapses a tree which joins the points to `x₀`.
 
-Mapping spaces `C(K, X)` out of a compact Hausdorff space `K` are again metrizable and locally
+Mapping spaces `C(K, X)` out of a compact space `K` are again metrizable and locally
 equiconnected. If `X` is connected, the null-homotopic maps `K → X` are all joined to the
 constant map at `x₀`, so finitely many of them are sent to it by a self-map of `C(K, X)` homotopic
 to the identity (`Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic`). For `K = S¹`
@@ -112,13 +112,12 @@ theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_of_locallyEquiconnecte
     (fun x _ ↦ hasHomotopyExtensionProperty_singleton_of_locallyEquiconnectedSpace x) h
 
 /-- **Collapsing finitely many null-homotopic maps to a constant map.** Let `K` be a compact
-space, for instance a compact Hausdorff space (so that `LocallyCompactPair K X` holds), `X` a
-connected metrizable locally equiconnected space, `P` a finite set of null-homotopic maps `K → X`,
-and `x₀ ∈ X`. Then some self-map `θ` of the mapping space `C(K, X)`, homotopic to the identity
-relative to the constant map at `x₀`, sends every element of `P` to that constant map. For `K = S¹`,
-the elements of `P` are contractible free loops. -/
+space, `X` a connected metrizable locally equiconnected space, `P` a finite set of null-homotopic
+maps `K → X`, and `x₀ ∈ X`. Then some self-map `θ` of the mapping space `C(K, X)`, homotopic to the
+identity relative to the constant map at `x₀`, sends every element of `P` to that constant map. For
+`K = S¹`, the elements of `P` are contractible free loops. -/
 theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic {K : Type*}
-    [TopologicalSpace K] [CompactSpace K] [LocallyCompactPair K X] [PreconnectedSpace X]
+    [TopologicalSpace K] [CompactSpace K] [PreconnectedSpace X]
     {P : Set C(K, X)}
     (hP : P.Finite) (h : ∀ g ∈ P, g.Nullhomotopic) (x₀ : X) :
     ∃ θ : C(C(K, X), C(K, X)),
