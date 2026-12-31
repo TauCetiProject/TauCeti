@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 import Mathlib.Analysis.Calculus.Gradient.Basic
-import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
@@ -20,6 +19,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.InnerProductSpace.Trace.PostComp
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
@@ -142,12 +142,9 @@ theorem HasWeakFDerivOn.integral_inner_gradient_eq_neg_integral_smul_trace
     (φ : 𝓓(Ω, ℝ)) :
     ∫ x, ⟪∇ (φ : E → ℝ) x, g x⟫_ℝ ∂μ =
       -∫ x, (φ : E → ℝ) x • LinearMap.trace ℝ E (G x) ∂μ := by
-  have htr (x) : traceL ((innerSL ℝ).comp (G x)) = LinearMap.trace ℝ E (G x) := by
-    simp [ContinuousLinearMap.traceL_apply, real_inner_comm,
-      LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
   have hinner (v w : E) : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) v w = ⟪w, v⟫_ℝ :=
     (innerSL_apply_apply ℝ v w).trans (real_inner_comm w v)
-  simpa only [hinner, htr] using
+  simpa only [hinner, ContinuousLinearMap.traceL_innerSL_comp] using
     (h.clm_comp (innerSL ℝ)).integral_apply_gradient_eq_neg_integral_smul_traceL φ
 
 /-- **The Laplacian pairing is given by the trace of the weak Hessian.** If `u` has weak

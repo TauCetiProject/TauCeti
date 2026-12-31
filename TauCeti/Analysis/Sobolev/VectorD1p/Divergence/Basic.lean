@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 public import TauCeti.Analysis.Sobolev.VectorD1p.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
+import TauCeti.Analysis.InnerProductSpace.Trace.PostComp
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
@@ -53,7 +54,8 @@ variable (μ V q p) in
 def divergenceL : VectorD1p μ ⊤ (E →L[ℝ] V) q p →L[ℝ] Lp V p μ :=
   ((traceL : (E →L[ℝ] E →L[ℝ] V) →L[ℝ] V).compLpL p μ).comp (weakFDerivTopL μ (E →L[ℝ] V) q p)
 
-private theorem divergenceL_apply (a : VectorD1p μ ⊤ (E →L[ℝ] V) q p) :
+/-- The divergence of `a` is the trace composed with the weak derivative of `a`, in `Lᵖ(E; V)`. -/
+theorem divergenceL_apply (a : VectorD1p μ ⊤ (E →L[ℝ] V) q p) :
     divergenceL μ V q p a = traceL.compLp (weakFDerivTopL μ (E →L[ℝ] V) q p a) := (rfl)
 
 theorem coeFn_divergenceL (a : VectorD1p μ ⊤ (E →L[ℝ] V) q p) :
@@ -81,7 +83,7 @@ theorem divergenceL_compVectorD1pL {W : Type*} [NormedAddCommGroup W] [NormedSpa
     ContinuousLinearMap.compLp_compLp]
   congr 1
   ext H
-  simp [ContinuousLinearMap.traceL_apply]
+  simp
 
 end FiniteMeasureOnCompacts
 

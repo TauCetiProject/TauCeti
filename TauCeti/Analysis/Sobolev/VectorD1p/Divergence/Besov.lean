@@ -156,6 +156,7 @@ private theorem divergenceBlocksL_eq_snd (a : DivBesovD1p V φ q p) :
     divergenceBlocksL V φ q p a = a.val.snd := (rfl)
 
 /-- The `j`-th term of `divergenceBlocksL a` is the block `Pⱼ (div a)`. -/
+@[simp]
 theorem coe_divergenceBlocksL_apply (a : DivBesovD1p V φ q p) (j : ℤ) :
     (divergenceBlocksL V φ q p a j : 𝓢'(E, WithLp 2 (Complexification V))) =
       homogeneousLittlewoodPaleyBlock _ φ j
@@ -232,7 +233,7 @@ theorem norm_eq_of_divergenceL_eq_zero {a : DivBesovD1p V φ q p}
     (h : VectorD1p.divergenceL volume V q p (toVectorD1pL V φ q p a) = 0) :
     ‖a‖ = ‖toVectorD1pL V φ q p a‖ := by
   have h0 (j : ℤ) : divergenceBlocksL V φ q p a j = 0 := Lp.toTemperedDistribution_injective <| by
-    simp [coe_divergenceBlocksL_apply, h]
+    simp [h]
   simp [norm_eq, h0]
 
 /-- **A one-form belongs to `ℋ` exactly when its divergence belongs to `\dot B^0_{p,1}`.** -/
