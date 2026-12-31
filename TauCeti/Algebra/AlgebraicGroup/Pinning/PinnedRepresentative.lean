@@ -174,6 +174,11 @@ theorem pinnedIso_eq_self_iff {e : H ≅ L} :
     P.pinnedIso Q e = e ↔ ∃ φ, Q.comapOfIso e = P.reindex φ := by
   rw [pinnedIso_eq_iff, and_iff_left ⟨1, by rw [innerConjugationIso_one, Iso.refl_trans]⟩]
 
+/-- A pinned representative is its own pinned representative. -/
+@[simp]
+theorem pinnedIso_pinnedIso (e : H ≅ L) : P.pinnedIso Q (P.pinnedIso Q e) = P.pinnedIso Q e :=
+  pinnedIso_eq_self_iff.mpr (P.exists_comapOfIso_pinnedIso Q e)
+
 /-- **The pinned representative depends only on the class up to inner automorphisms** of the source
 of the coordinate map. -/
 @[simp]
