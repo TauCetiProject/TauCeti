@@ -45,7 +45,7 @@ single Newton–Schulz step and let the iterates leave the manifold.
   `Matrix.frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent`: the two
   bounds for a tangent step `Y + Z`.
 * `Matrix.frobenius_norm_newtonSchulz_add_sub_sub_le`: for a tangent step `Z` with
-  `‖Z‖ ≤ 1/2` from a contraction `Y`, the correction `Ψ (Y + Z) - Y - Z` has Frobenius
+  `‖Z‖_op² ≤ 5/4` from a contraction `Y`, the correction `Ψ (Y + Z) - Y - Z` has Frobenius
   norm at most `3/4 * (‖1 - Yᵀ Y‖ + ‖Z‖²)`.
 
 ## References
@@ -172,20 +172,24 @@ open TauCeti
 
 variable {Y : Matrix m n ℝ}
 
-/-- Suppose `‖Y‖_op ≤ 1`, `Yᵀ * Z + Zᵀ * Y = 0`, and `‖Z‖ ≤ 1 / 2` in Frobenius norm.
+/-- Suppose `‖Y‖_op ≤ 1`, `Yᵀ * Z + Zᵀ * Y = 0`, and `‖Z‖_op² ≤ 5 / 4`.
 Then the cubic correction satisfies
 `‖Ψ (Y + Z) - Y - Z‖ ≤ 3 / 4 * (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2)` in Frobenius norm. -/
 theorem frobenius_norm_newtonSchulz_add_sub_sub_le {Z : Matrix m n ℝ}
-    (hYZ : Yᵀ * Z + Zᵀ * Y = 0) (hY : Y ∈ opUnitBall m n) (hZ : ‖Z‖ ≤ 1 / 2) :
+    (hYZ : Yᵀ * Z + Zᵀ * Y = 0) (hY : Y ∈ opUnitBall m n)
+    (hZ : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 ≤ 5 / 4) :
     ‖newtonSchulz (Y + Z) - Y - Z‖ ≤ 3 / 4 * (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2) := by
   let E := 1 - (Y + Z)ᵀ * (Y + Z)
   have hE := frobenius_norm_one_sub_transpose_add_mul_self_le_of_tangent hYZ
-  have hb : ‖(Y + Z) * E‖ ≤ 3 / 2 * ‖E‖ := by
-    rw [Matrix.add_mul]
-    refine (norm_add_le _ _).trans ?_
-    have h := add_le_add (frobenius_norm_mul_le_of_mem_opUnitBall hY E)
-      (frobenius_norm_mul Z E)
-    linarith [mul_le_mul_of_nonneg_right hZ (norm_nonneg E)]
+  have h := l2_opNorm_add_sq_le_of_conjTranspose_mul_add_conjTranspose_mul_eq_zero
+    (X := Y) (Y := Z) (by simpa only [conjTranspose_eq_transpose_of_trivial] using hYZ)
+  simp only [← norm_toContinuousLinearMap_toEuclideanLin] at h
+  have hop : ‖(toEuclideanLin (Y + Z)).toContinuousLinearMap‖ ≤ 3 / 2 := by
+    rw [← sq_le_sq₀ (norm_nonneg _) (by norm_num)]
+    linarith only [h, hZ, pow_le_pow_left₀ (norm_nonneg _) (mem_opUnitBall.mp hY) 2]
+  have hb : ‖(Y + Z) * E‖ ≤ 3 / 2 * ‖E‖ :=
+    ((Y + Z).frobenius_norm_mul_le_opNorm_mul E).trans
+      (mul_le_mul_of_nonneg_right hop (norm_nonneg E))
   rw [newtonSchulz_eq_add_half_defect, ← sub_add_eq_sub_sub, add_sub_cancel_left,
     norm_smul, invOf_eq_inv, norm_inv, Real.norm_of_nonneg (by norm_num)]
   dsimp only [E] at hb

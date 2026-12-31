@@ -15,6 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 The skew part of the product of a matrix field and the transpose of the current point
 generates a tangent direction even when the point has lost orthogonality. Its Frobenius
 norm is bounded by that of the field on the operator-norm unit ball.
+For any skew-symmetric `W`, `Matrix.frobenius_inner_mul_of_transpose_eq_neg` expresses
+the pairing of the field with `W * Y` as the pairing of the generator with `W`.
 -/
 
 public section
@@ -52,14 +54,21 @@ theorem transpose_mul_stiefelSkew_mul_add (Y G : Matrix m n ℝ) (a : ℝ) :
   apply Y.transpose_mul_mul_add_transpose_mul_eq_zero_of_transpose_eq_neg
   simp
 
+/-- Pairing `G` with `W * Y` for skew-symmetric `W` only sees the skew part of `G * Yᵀ`. -/
+theorem frobenius_inner_mul_of_transpose_eq_neg (Y G : Matrix m n ℝ)
+    {W : Matrix m m ℝ} (hW : Wᵀ = -W) :
+    ⟪G, W * Y⟫_ℝ = ⟪Y.stiefelSkew G, W⟫_ℝ := by
+  have h := frobenius_inner_conjTranspose_right (G * Yᵀ) W
+  simp only [conjTranspose_eq_transpose_of_trivial, conj_trivial, hW, inner_neg_right] at h
+  rw [← frobenius_inner_mul_conjTranspose_left, conjTranspose_eq_transpose_of_trivial,
+    stiefelSkew_def, real_inner_smul_left, inner_sub_left, ← h]
+  ring
+
 /-- The linear term along the skew direction is the squared norm of its generator. -/
 theorem frobenius_inner_stiefelSkew_mul (Y G : Matrix m n ℝ) :
     ⟪G, Y.stiefelSkew G * Y⟫_ℝ = ‖Y.stiefelSkew G‖ ^ 2 := by
-  have h := frobenius_norm_half_smul_sub_conjTranspose_sq (G * Yᵀ)
-  rw [conjTranspose_eq_transpose_of_trivial, RCLike.re_to_real] at h
-  rw [← frobenius_inner_mul_conjTranspose_left, conjTranspose_eq_transpose_of_trivial,
-    stiefelSkew_def, real_inner_smul_right, inner_sub_right, real_inner_self_eq_norm_sq, h]
-  ring
+  rw [frobenius_inner_mul_of_transpose_eq_neg Y G (transpose_stiefelSkew Y G),
+    real_inner_self_eq_norm_sq]
 
 variable [DecidableEq n] {Y : Matrix m n ℝ}
 

@@ -20,10 +20,11 @@ need not have orthonormal columns.
   Frobenius norm of the Gram defect stays at most `4 * (η * G) ^ 4` for `0 ≤ η * G ≤ 1/2`
   and nonnegative step size.
 * For a smooth objective on the operator-norm unit ball, use the potential
-  `f Y + (L + G) * ‖1 - Yᵀ * Y‖`. One step decreases this potential by at least
-  `η / 2 * ‖S‖ ^ 2` when `0 ≤ η` and `3 * η * (L + G) ≤ 1`.
-  The sum of these decreases is bounded by `f Y₀ - f Y_K`. A uniform lower bound on the
-  objective over the ball makes the resulting bound independent of the horizon.
+  `f Y + (L + G) * ‖1 - Yᵀ * Y‖`. At any `Y` in the ball with `‖1 - Yᵀ * Y‖ ≤ 1 / 8`,
+  one step decreases this potential by at least `η / 2 * ‖S‖ ^ 2` when `0 ≤ η` and
+  `3 * η * (L + G) ≤ 1`. Starting from orthonormal columns, the sum of these decreases
+  is bounded by `f Y₀ - f Y_K`. A uniform lower bound on the objective over the ball
+  makes the resulting bound independent of the horizon.
 
 ## References
 
@@ -160,7 +161,7 @@ theorem skew_step_potential_le (hf : SmoothOnOpBall f g L G) (hη : 0 ≤ η)
       (mem_opUnitBall.mp hY) (by linarith only [hz']))
     have hd' := frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent
       ht (mem_opUnitBall.mp hY) (by linarith only [hz'])
-    have hc := frobenius_norm_newtonSchulz_add_sub_sub_le ht hY hz
+    have hc := frobenius_norm_newtonSchulz_add_sub_sub_le ht hY (by linarith only [hz'])
     have hmove : ‖Y' - Y‖ ≤ ‖Z‖ + ‖Y' - Y - Z‖ := by
       simpa only [add_sub_cancel] using norm_add_le Z (Y' - Y - Z)
     have hx := potential_arithmetic (norm_nonneg _) (norm_nonneg Z) (norm_nonneg _)

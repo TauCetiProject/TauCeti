@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Frobenius
+public import Mathlib.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 
 /-!
