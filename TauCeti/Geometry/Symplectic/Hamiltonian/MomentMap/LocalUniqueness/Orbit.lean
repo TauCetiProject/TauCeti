@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LinearNormalForm
-public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
-import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Presymplectic
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -33,17 +31,17 @@ over the faces of the moment polytope of a symplectic toric manifold. The proof 
   symplectomorphism `A : T_{x₁} M₁ ≃ T_{x₂} M₂` sending each orbit direction `ξ_{M₁}(x₁)` to
   `ξ_{M₂}(x₂)` and intertwining the tangent representations of `K`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousLinearEquiv_of_symplecticSlice`).
-* **Moser's argument along the orbit.** Such an `A` is the differential at `x₁` of a
-  `G`-equivariant symplectomorphism between invariant neighbourhoods of the two orbits
-  (`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq`), built from a linear
-  slice at `x₁` as in the tubular comparison of orbits. Here `K` is a compact Lie group by Cartan's
-  closed-subgroup theorem, and the linear slice is a `K`-invariant complement `V` of the orbit
-  tangent space, on which `K` acts smoothly by the tangent representation
-  (`TauCeti.exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer`).
+* **Moser's argument along the orbit.** A linear isomorphism matching the forms, the orbit
+  directions and the tangent representations of `K` gives a `G`-equivariant partial diffeomorphism
+  from an invariant neighbourhood of `x₁` which sends `x₁` to `x₂` and matches the forms.
 * **Matching the moment maps.** `μ₂ ∘ Φ` and `μ₁` are equivariant moment maps of the same action
   for `σ₁` which agree at `x₁`, so `Φ` restricts to an invariant neighbourhood of the orbit of
-  `x₁` on which they agree
-  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_restrOpen_apply_eq`).
+  `x₁` on which they agree.
+
+The last two steps do not use that the forms are nondegenerate, only that their null directions lie
+along the orbits, and are proved in that generality in
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_partialDiffeomorph_apply_eq_of_ker_le`. Here
+there are no null directions.
 
 ## Main results
 
@@ -118,41 +116,20 @@ theorem exists_partialDiffeomorph_apply_eq_of_symplecticSlice
         σ₂.eval₂ (Φ x) (mfderiv I₁ I₂ Φ x v) (mfderiv I₁ I₂ Φ x w) = σ₁.eval₂ x v w) ∧
       ∀ x ∈ Φ.source, μ₂ (Φ x) = μ₁ x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul G M₁ := ContMDiffSMul.continuousSMul (I := I) (I' := I₁) ∞
-  set K := stabilizer G x₁
-  have hx : IsCompact (K : Set G) :=
+  have hx : IsCompact (stabilizer G x₁ : Set G) :=
     (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
-  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hx.isClosed
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
-    d.contMDiffSMul
-  -- The linear slice: a `K`-invariant complement `V` of the orbit tangent space, on which `K` acts
-  -- smoothly and linearly by the restricted tangent representation.
-  obtain ⟨V, _, _, hVc, hVK⟩ :=
-    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I₁) I hx
-      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
   -- The linear comparison of the tangent spaces.
   obtain ⟨A, hA, hAG, hAK⟩ := hσ₁.exists_continuousLinearEquiv_of_symplecticSlice
     (fun g _ ↦ hG₁ g) (hμ₁.momentCocycle_eq_zero x₁) hx hσ₂ (fun g _ ↦ hG₂ g)
     (hμ₂.momentCocycle_eq_zero x₂) hstab hμ B hB fun k v ↦ by
       simpa using hBK k k.property (hstab ▸ k.property) v
-  -- Moser's argument along the orbit realizes `A`.
-  obtain ⟨Ψ, hΨx, hΨx₁, hΨG, hΨσ, -⟩ := exists_equivariant_partialDiffeomorph_mfderiv_eq
-    (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) hσ₁c hσ₂c hG₁ hG₂
-    (hσ₁.nondegenerate_bilinFormAt x₁) rfl (congrArg _ hstab) V.subtypeL
-    Subtype.val_injective hVc hVK A
-    (fun k v ↦ hAK k k.property v) hAG hA
-  -- Restrict to where the moment maps agree.
-  obtain ⟨Φ, hΦ0, hΦ, hΦs, hΦG, hΦμ⟩ :=
-    hμ₂.exists_restrOpen_apply_eq hμ₁ Ψ hΨG hΨσ hΨx (by rw [hΨx₁, hμ])
-  refine ⟨Φ, by simpa using hΦ0 1, by rw [hΦ, hΨx₁], fun g x hx ↦ ⟨hΦG g x hx, ?_⟩,
-    fun x hx v w ↦ ?_, hΦμ⟩
-  · rw [hΦ]
-    exact (hΨG g x (hΦs hx)).2
-  · rw [hΦ]
-    exact hΨσ x (hΦs hx) v w
+  -- The forms have no null directions, so the comparison for degenerate forms applies with `𝔨 = 0`.
+  obtain ⟨Φ, hΦx, hΦx₁, hΦG, hΦσ, hΦμ⟩ := hμ₁.exists_partialDiffeomorph_apply_eq_of_ker_le hμ₂
+    hσ₁c hσ₂c hG₁ hG₂ (𝔨 := ⊥)
+    (fun g ξ hξ ↦ by rw [(Submodule.mem_bot ℝ).1 hξ, map_zero]; exact zero_mem _)
+    (by simp) (by simp)
+    ((hσ₁.nondegenerate_bilinFormAt x₁).ker_eq_bot.trans_le bot_le) hstab hμ A hAK hAG hA
+  exact ⟨Φ, hΦx, hΦx₁, hΦG, isSymplecticMapOn_iff.1 hΦσ, hΦμ⟩
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

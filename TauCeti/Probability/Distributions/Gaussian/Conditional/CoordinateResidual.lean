@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Independence.Pi
 
 /-!
 # The residual of a Gaussian vector on one coordinate
@@ -34,6 +35,9 @@ equal to `X`, and all statements remain true.
 
 * `ProbabilityTheory.HasLaw.indepFun_gaussianCoordResidual`: the residual is independent of the
   coordinate.
+* `ProbabilityTheory.iIndepFun.indepFun_pi_gaussianCoordResidual`: for independent Gaussian vectors,
+  possibly of different dimensions, the family of residuals is independent of the family of
+  coordinates.
 * `ProbabilityTheory.HasLaw.covariance_sum_gaussianCoordResidual_mul`: the covariances of the
   pairings of the residual with fixed vectors.
 
@@ -160,3 +164,30 @@ theorem integral_sum_gaussianCoordResidual_mul (hX : HasLaw X (multivariateGauss
     integral_id_multivariateGaussian]
 
 end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory
+
+open Matrix
+
+/-- **The residuals of independent Gaussian vectors are jointly independent of the coordinates.**
+Let `X i` be independent Gaussian vectors, possibly of different dimensions, and choose a coordinate
+`k i` of each. Then the family of the residuals of the `X i` on these coordinates is independent of
+the family of the coordinates. -/
+theorem iIndepFun.indepFun_pi_gaussianCoordResidual {Ω κ : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {ι : κ → Type*} [∀ i, Fintype (ι i)] [∀ i, DecidableEq (ι i)]
+    {X : ∀ i, Ω → EuclideanSpace ℝ (ι i)} (hind : iIndepFun X P)
+    {μ : ∀ i, EuclideanSpace ℝ (ι i)} {S : ∀ i, Matrix (ι i) (ι i) ℝ}
+    (hX : ∀ i, HasLaw (X i) (multivariateGaussian (μ i) (S i)) P) (k : ∀ i, ι i) :
+    IndepFun (fun ω i ↦ gaussianCoordResidual (S i) (k i) (X i ω)) (fun ω i ↦ X i ω (k i)) P := by
+  have hR (i : κ) : Measurable (gaussianCoordResidual (S i) (k i)) :=
+    (gaussianCoordResidual (S i) (k i)).measurable
+  have hC (i : κ) : Measurable fun x : EuclideanSpace ℝ (ι i) ↦ x (k i) := by fun_prop
+  exact iIndepFun.indepFun_pi_of_indepFun
+    (X := fun i ω ↦ gaussianCoordResidual (S i) (k i) (X i ω)) (Y := fun i ω ↦ X i ω (k i))
+    (fun i ↦ (hR i).comp_aemeasurable (hX i).aemeasurable)
+    (fun i ↦ (hC i).comp_aemeasurable (hX i).aemeasurable)
+    (hind.comp (fun i x ↦ (gaussianCoordResidual (S i) (k i) x, x (k i)))
+      fun i ↦ (hR i).prodMk (hC i))
+    fun i ↦ (hX i).indepFun_gaussianCoordResidual (k i)
+
+end ProbabilityTheory

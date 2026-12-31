@@ -20,11 +20,16 @@ Schwartz function into its real and imaginary parts (`SchwartzMap.postcompCLM_re
 
 So to show that a complex subspace of `𝓢(X, ℂ)` is dense, it is enough to approximate the real
 compactly supported Schwartz functions, for instance by real test functions.
+
+We also provide `HasCompactSupport.ofRealSchwartzMap` to package a smooth compactly supported
+real function as a complex Schwartz function, together with its evaluation lemma
+`HasCompactSupport.ofRealSchwartzMap_apply` and compact-support lemma
+`HasCompactSupport.hasCompactSupport_ofRealSchwartzMap`.
 -/
 
 public section
 
-open scoped SchwartzMap
+open scoped ContDiff SchwartzMap
 
 namespace SchwartzMap
 
@@ -50,3 +55,29 @@ theorem dense_span_ofReal_hasCompactSupport :
   exact add_mem (hreal _) (Submodule.smul_mem _ _ (hreal _))
 
 end SchwartzMap
+
+namespace HasCompactSupport
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A smooth compactly supported real function viewed as a complex Schwartz function via
+`Complex.ofReal`. -/
+noncomputable def ofRealSchwartzMap {f : E → ℝ} (hfc : HasCompactSupport f)
+    (hf : ContDiff ℝ ∞ f) : 𝓢(E, ℂ) :=
+  (hfc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hf)
+
+/-- Evaluation of `HasCompactSupport.ofRealSchwartzMap`. -/
+@[simp]
+theorem ofRealSchwartzMap_apply {f : E → ℝ} (hfc : HasCompactSupport f)
+    (hf : ContDiff ℝ ∞ f) (x : E) : hfc.ofRealSchwartzMap hf x = (f x : ℂ) :=
+  HasCompactSupport.toSchwartzMap_toFun _ _ x
+
+/-- The complex Schwartz function `hfc.ofRealSchwartzMap hf` has compact support. -/
+theorem hasCompactSupport_ofRealSchwartzMap {f : E → ℝ} (hfc : HasCompactSupport f)
+    (hf : ContDiff ℝ ∞ f) : HasCompactSupport (hfc.ofRealSchwartzMap hf) := by
+  have hcoe : (hfc.ofRealSchwartzMap hf : E → ℂ) = fun x ↦ (f x : ℂ) :=
+    funext (hfc.ofRealSchwartzMap_apply hf)
+  rw [hcoe]
+  exact hfc.comp_left Complex.ofReal_zero
+
+end HasCompactSupport

@@ -59,7 +59,7 @@ bundle, inner derivations, and ideal descent specialize to `M = L`.
 
 The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
-coefficient algebra with derivation (`Lie.Derivation.ofDerivation_map`).
+coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`).
 
 ## Derivations of algebras
 
@@ -79,6 +79,8 @@ where `1 + ε D` is a first-order automorphism.
   derivation at `z` extends to the inner derivation at `1 ⊗ z`.
 * `TauCeti.derivationLieAlgebra.baseChange_injective`: over a faithfully flat coefficient algebra,
   no information is lost.
+* `TauCeti.derivationLieAlgebra.map_baseChange_apply`: along a homomorphism `g` of coefficient
+  algebras, `g ⊗ id` intertwines the two extensions of `D`.
 -/
 
 public section
@@ -95,12 +97,13 @@ theorem Lie.Derivation.ofDerivation_mem_baseChange {R A L : Type*} [CommRing R] 
     Submodule.map_mem_baseChange p d.toLinearMap LinearMap.id hx
 
 /-- The derivations of the scalar extensions of `L` which come from the coefficients are natural in
-the coefficient algebra with derivation. -/
-theorem Lie.Derivation.ofDerivation_map {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] {d : Derivation R A A}
-    {d' : Derivation R B B} (g : A →ₐ[R] B) (hg : ∀ a, d' (g a) = g (d a)) (x : A ⊗[R] L) :
-    Lie.Derivation.ofDerivation L d' (LieAlgebra.ExtendScalars.map g LieHom.id x) =
-      LieAlgebra.ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation L d x) := by
+the coefficient algebra with derivation and in the Lie algebra `L`. -/
+theorem Lie.Derivation.ofDerivation_map {R A B L L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] {d : Derivation R A A} {d' : Derivation R B B} (g : A →ₐ[R] B)
+    (hg : ∀ a, d' (g a) = g (d a)) (f : L →ₗ⁅R⁆ L') (x : A ⊗[R] L) :
+    Lie.Derivation.ofDerivation L' d' (LieAlgebra.ExtendScalars.map g f x) =
+      LieAlgebra.ExtendScalars.map g f (Lie.Derivation.ofDerivation L d x) := by
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a y => simp [hg]
@@ -405,6 +408,23 @@ variable (S : Type w) [CommRing S] [Algebra R S]
 theorem baseChange_innerDerivation (z : A) :
     baseChange S (innerDerivation R z) = innerDerivation S ((1 : S) ⊗ₜ[R] z) :=
   (eq_baseChange_iff.2 fun a => by simp [Ring.lie_def, tmul_sub]).symm
+
+/-- The extension of a derivation is natural in the coefficient algebra. -/
+theorem map_baseChange_apply {T : Type*} [CommRing T] [Algebra R T] {S : Type w} [CommRing S]
+    [Algebra R S] (g : S →ₐ[R] T) (D : derivationLieAlgebra R A) (x : S ⊗[R] A) :
+    Algebra.TensorProduct.map g (AlgHom.id R A) ((baseChange S D : Module.End S (S ⊗[R] A)) x) =
+      (baseChange T D : Module.End T (T ⊗[R] A))
+        (Algebra.TensorProduct.map g (AlgHom.id R A) x) := by
+  rw [coe_baseChange, coe_baseChange]
+  -- As a linear map, `g ⊗ id` is `g.toLinearMap.rTensor A`.
+  exact LinearMap.rTensor_baseChange g x (D : Module.End R A)
+
+/-- If two derivations differ by the inner derivation at `z`, their extensions differ by the inner
+derivation at `1 ⊗ z`. -/
+theorem baseChange_eq_add_innerDerivation {D E : derivationLieAlgebra R A} {z : A}
+    (h : E = D + innerDerivation R z) :
+    baseChange S E = baseChange S D + innerDerivation S ((1 : S) ⊗ₜ[R] z) := by
+  rw [h, baseChange_add, baseChange_innerDerivation]
 
 end Associative
 

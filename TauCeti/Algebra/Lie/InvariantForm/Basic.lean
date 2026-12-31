@@ -12,15 +12,18 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Weights.Span
+import TauCeti.Algebra.Lie.Perfect
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
+import TauCeti.Algebra.Lie.ToEndPow
+import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
 # Invariant bilinear forms on Lie modules
 
 A bilinear form `Φ` on a Lie module `M` is invariant when `Φ ⁅x, y⁆ z = -Φ y ⁅x, z⁆`
-(`LinearMap.BilinForm.lieInvariant`). On a Lie algebra, a symmetric invariant form satisfies the
-cyclic identity `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`, and for commuting `p` and `X` any invariant form makes
+(`LinearMap.BilinForm.lieInvariant`). On a Lie algebra, every invariant form satisfies the
+cyclic identity `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`, and for commuting `p` and `X` it makes
 `(A, C) ↦ Φ ⁅A, p⁆ ⁅C, X⁆` symmetric. This file collects the invariant symmetric forms into the
 submodule `TauCeti.LieModule.invariantForms R L M` and shows that on a finite-dimensional
 irreducible module over an algebraically closed field there is at most one invariant form up to
@@ -43,6 +46,11 @@ modules `M` and `M*` is at most a line (`TauCeti.LieModule.finrank_lieModuleHom_
 For the adjoint module of a simple Lie algebra this makes every invariant form a multiple of the
 Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lean`.
 
+Elements `x` commuting with `f ∈ L` are skew-adjoint for each pairing `(u, v) ↦ B(u, fⁿ v)` given
+by an invariant form `B` on a module. So, over a field, two eigenvectors of `x` are orthogonal for
+it unless their eigenvalues add up to zero. Over a commutative ring, they are orthogonal if the sum
+of their eigenvalues is a regular element.
+
 ## Main definitions
 
 * `TauCeti.LieModule.invariantForms`: the submodule of invariant symmetric bilinear forms on a Lie
@@ -52,6 +60,10 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 * `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.apply_lie_toEnd_pow_apply_of_lie_eq_zero`: elements commuting with `f` are
+  skew-adjoint for the pairing `B(u, fⁿ v)`.
+* `LinearMap.BilinForm.apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul`: eigenvectors `u` and `v` of
+  an element commuting with `f` satisfy `B(u, fⁿ v) = 0` if the sum of their eigenvalues is regular.
 * `LinearMap.BilinForm.lieInvariant.apply_ad_pow_apply`: for an invariant form on the Lie algebra,
   `B((ad x)ᵏ u, v) = B(u, (ad (-x))ᵏ v)`.
 * `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
@@ -73,7 +85,11 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 * `LinearMap.BilinForm.lieInvariant.baseChange`: extension of scalars preserves invariance.
 * `LinearMap.BilinForm.lieInvariant_of_isTrivial`: every form on a trivial Lie module is
   invariant.
-* `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: a symmetric invariant form satisfies
+* `LinearMap.BilinForm.lieInvariant.isSymm_of_derivedSeries_one_eq_top`: an invariant form on a
+  perfect Lie algebra is symmetric.
+* `LinearMap.BilinForm.lieInvariant.apply_lie_assoc`: an invariant form on a Lie algebra satisfies
+  `Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆`.
+* `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: an invariant form on a Lie algebra satisfies
   `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`.
 * `LinearMap.BilinForm.lieInvariant.lie_apply_eq`: an invariant form intertwines a Lie module with
   its dual, `⁅x, Φ y⁆ = Φ ⁅x, y⁆`.
@@ -85,6 +101,11 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   invariant form pairs the generalized weight spaces of `χ` and `ψ` to zero unless `χ + ψ = 0`.
   `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero` is the
   version for the spans of two sets of weight spaces.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_posFittingComp`: an invariant form pairs a
+  nilpotent subalgebra and its Fitting complement to zero.
+* `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: if `L` is Noetherian and Artinian as a
+  module, an invariant form which identifies `L` with its dual identifies every Cartan subalgebra
+  with its dual.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the
@@ -137,6 +158,24 @@ theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k
   rw [LinearMap.IsAdjointPair.pow (g := -toEnd R L M x) (hB.isSkewAdjoint_toEnd x) k u v,
     ← neg_one_smul R (toEnd R L M x), smul_pow]
   simp
+
+/-- **Elements commuting with `f` are skew-adjoint for the pairing `B(u, fⁿ v)`.** For an invariant
+form `B` and `x` commuting with `f`, `B(x u, fⁿ v) = -B(u, fⁿ (x v))`. -/
+theorem apply_lie_toEnd_pow_apply_of_lie_eq_zero (hB : B.lieInvariant L) {f x : L}
+    (hfx : ⁅f, x⁆ = 0) (n : ℕ) (u v : M) :
+    B ⁅x, u⁆ ((toEnd R L M f ^ n) v) = -B u ((toEnd R L M f ^ n) ⁅x, v⁆) := by
+  rw [hB, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero])]
+
+/-- **Orthogonality of eigenvectors for the pairing `B(u, fⁿ v)`.** For an invariant form `B` and
+`x` commuting with `f`, eigenvectors `u` and `v` of `x` satisfy `B(u, fⁿ v) = 0` if the sum of their
+eigenvalues is regular, for instance if it is a nonzero element of a field. -/
+theorem apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul (hB : B.lieInvariant L) {f x : L}
+    (hfx : ⁅f, x⁆ = 0) {a b : R} (hab : IsSMulRegular R (a + b)) {u v : M} (hu : ⁅x, u⁆ = a • u)
+    (hv : ⁅x, v⁆ = b • v) (n : ℕ) : B u ((toEnd R L M f ^ n) v) = 0 := by
+  refine (hB.isSkewAdjoint_toEnd x).apply_eq_zero_of_mem_genEigenspace hab
+    (End.mem_eigenspace_iff.mpr hu) (End.mem_eigenspace_iff.mpr ?_)
+  rw [toEnd_apply_apply, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero]),
+    hv, map_smul]
 
 end LinearMap.BilinForm
 
@@ -192,18 +231,32 @@ namespace LinearMap.BilinForm.lieInvariant
 
 variable {R L : Type*} [CommRing R] [LieRing L] [Module R L] {Φ : LinearMap.BilinForm R L}
 
-/-- A symmetric invariant form on a Lie algebra is invariant under cyclic permutation of a
-bracket and a third argument: `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`. -/
-theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L) :
-    Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
-  rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
+/-- **Associativity of an invariant form** on a Lie algebra: `Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆`. -/
+theorem apply_lie_assoc (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ a ⁅b, c⁆ := by
+  rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
+
+/-- An invariant form on a Lie algebra is invariant under cyclic permutation of a bracket and a
+third argument: `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`. No symmetry of `Φ` is needed. -/
+theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
+  rw [hΦ.apply_lie_assoc, ← lie_skew, map_neg, hΦ a b c]
+
+/-- An invariant form on a Lie algebra is symmetric when one of the arguments is a bracket. -/
+theorem apply_lie_comm (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ c ⁅a, b⁆ := by
+  rw [hΦ.apply_lie_cyclic c a b, hΦ.apply_lie_assoc]
+
+/-- **An invariant form on a perfect Lie algebra is symmetric.** -/
+theorem isSymm_of_derivedSeries_one_eq_top {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    (hL : LieAlgebra.derivedSeries R L 1 = ⊤) : Φ.IsSymm :=
+  ⟨fun x y ↦ LinearMap.congr_fun (LinearMap.ext_on (f := Φ.flip y) (g := Φ y)
+    (TauCeti.derivedSeries_one_eq_top_iff_span_eq_top.mp hL)
+    (by rintro _ ⟨a, b, rfl⟩; exact hΦ.apply_lie_comm a b y)) x⟩
 
 /-- For an invariant form `Φ`, if `⁅h, x⁆ = c • v` then `Φ h ⁅x, y⁆ = c * Φ v y` for every
 `y`. -/
 theorem apply_lie_of_lie_eq_smul (hΦ : Φ.lieInvariant L) {h x v : L} {c : R}
     (hx : ⁅h, x⁆ = c • v) (y : L) : Φ h ⁅x, y⁆ = c * Φ v y := by
-  rw [← neg_eq_iff_eq_neg.2 (hΦ x h y), ← lie_skew x h, hx]
-  simp [smul_eq_mul]
+  rw [← hΦ.apply_lie_assoc, hx, map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 /-- For an invariant form on a Lie algebra and commuting `p` and `X`, the form
 `(A, C) ↦ Φ ⁅A, p⁆ ⁅C, X⁆` is symmetric. No symmetry of `Φ` is needed. -/
@@ -289,6 +342,46 @@ theorem apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero [LieRing.IsNilpot
     (by simp) fun n n' h h' ↦ by simp [h, h']
   exact hΦ.apply_eq_zero_of_mem_genWeightSpace_of_add_ne_zero hm hn
     (h χ χ.property ψ ψ.property)
+
+/-- An invariant form pairs a nilpotent subalgebra `H`, for example a Cartan subalgebra, and the
+Fitting complement of `H` to zero. -/
+theorem apply_eq_zero_of_mem_posFittingComp {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    {H : LieSubalgebra R L} [LieRing.IsNilpotent H] (h : H) {x : L}
+    (hx : x ∈ LieModule.posFittingComp R H L) : Φ h x = 0 :=
+  LieModule.eq_zero_of_mem_genWeightSpace_mem_posFitting R H L (hΦ.lieSubalgebra H)
+    (LieAlgebra.toLieSubmodule_le_rootSpace_zero R L H (by simp)) hx
+
+/-- **Nondegenerate invariant forms are nondegenerate on a Cartan subalgebra**: if an invariant
+form identifies `L` with its dual, then its restriction identifies `H` with its dual. Here `L` is
+Noetherian and Artinian as a module, for example a finite-dimensional Lie algebra over a field, and
+its Killing form may be degenerate. -/
+theorem bijective_compl₁₂_incl [IsNoetherian R L] [IsArtinian R L] {H : LieSubalgebra R L}
+    [H.IsCartanSubalgebra] {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    (hb : Function.Bijective Φ) :
+    Function.Bijective (Φ.compl₁₂ H.incl.toLinearMap H.incl.toLinearMap) := by
+  have hc := H.isCompl_toSubmodule_posFittingComp
+  refine ⟨?_, fun φ ↦ ?_⟩
+  · have hker := LinearMap.BilinForm.ker_restrict_eq_of_codisjoint hc.codisjoint fun x hx m hm ↦
+      hΦ.apply_eq_zero_of_mem_posFittingComp ⟨x, hx⟩ hm
+    rw [LinearMap.ker_eq_bot.2 hb.injective, Submodule.comap_bot, Submodule.ker_subtype] at hker
+    -- The restriction of `Φ` to `H.toSubmodule` is by definition its composite with the inclusion.
+    exact LinearMap.ker_eq_bot.1 hker
+  · -- Extend `φ` by zero to `L`. The extension is `Φ (h + m)` with `h ∈ H` and `m` in the Fitting
+    -- complement, and `Φ m` vanishes on `H`.
+    have hr : IsCompl (LinearMap.range H.incl.toLinearMap)
+        (LieModule.posFittingComp R H L).toSubmodule := by
+      convert hc
+      ext
+      simp
+    have hi : Function.Injective H.incl.toLinearMap := fun y z h ↦ Subtype.ext (by simpa using h)
+    obtain ⟨x, hx⟩ := hb.surjective (φ ∘ₗ LinearMap.linearProjOfIsCompl _ H.incl.toLinearMap hi hr)
+    obtain ⟨h, m, hh, hm, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hc.codisjoint x
+    refine ⟨⟨h, hh⟩, LinearMap.ext fun y ↦ ?_⟩
+    have hm' : Φ m y = 0 :=
+      (LinearMap.BilinForm.lieInvariant_flip hΦ).apply_eq_zero_of_mem_posFittingComp y hm
+    have hy := LinearMap.congr_fun hx (H.incl.toLinearMap y)
+    rw [LinearMap.comp_apply, LinearMap.linearProjOfIsCompl_apply_left] at hy
+    simpa [hm'] using hy
 
 end LinearMap.BilinForm.lieInvariant
 

@@ -45,6 +45,8 @@ of `𝓞 A` under an ideal of `𝓞 K` is carried to the ideal of `𝓞 B` under
   `mapRingEquiv e`) and `NumberField.RingOfIntegers.subfieldMapRingEquiv_symm`.
 * `Ideal.under_map_mapRingEquiv`: the ideal of `𝓞 B` under the image of `P` is the image of the
   ideal of `𝓞 A` under `P`.
+* `Ideal.under_restrict_eq_map`: contraction through a larger intermediate field agrees with
+  direct contraction under the equivalence to the restricted intermediate field.
 * `Ideal.comap_mapRingEquiv_refl`, `Ideal.comap_mapRingEquiv_trans`: functoriality on ideals.
 * `Ideal.comap_mapRingEquiv_eq_bot_iff`: the pullback is the zero ideal only for the zero ideal.
 * `RingEquiv.under_map_integralClosureRingEquiv_ringOfIntegers`: specialization of
@@ -224,6 +226,25 @@ theorem under_map_mapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
   have hAB : ∀ y, y ∈ A ↔ e y ∈ B := fun y ↦ by simp [← h, Subfield.mem_map]
   exact RingEquiv.under_comap_mapRingEquiv_symm (e.restrict A B hAB) e
     (fun a ↦ (RingEquiv.restrict_apply_coe e A B hAB a).symm) P
+
+/-- Contraction to an intermediate field agrees with contraction through a larger intermediate
+field after transporting the ideal along the equivalence to the restricted intermediate field. -/
+theorem under_restrict_eq_map [Algebra K L] (Q : Ideal (𝓞 L)) {E F : IntermediateField K L}
+    (hEF : E ≤ F) :
+    (Q.under (𝓞 F)).under (𝓞 ↥(IntermediateField.restrict hEF)) =
+      (Q.under (𝓞 E)).map (RingOfIntegers.mapAlgEquiv (IntermediateField.restrictAlgEquiv hEF) :
+        𝓞 E →+* 𝓞 ↥(IntermediateField.restrict hEF)) := by
+  let e := RingOfIntegers.mapAlgEquiv (IntermediateField.restrictAlgEquiv hEF)
+  let incl := (algebraMap (𝓞 F) (𝓞 L)).comp
+    (algebraMap (𝓞 ↥(IntermediateField.restrict hEF)) (𝓞 F))
+  -- Both maps send an integer of `E` to its underlying element in `L`.
+  have he : incl.comp (e : 𝓞 E →+* 𝓞 ↥(IntermediateField.restrict hEF)) =
+      algebraMap (𝓞 E) (𝓞 L) :=
+    RingHom.ext fun x ↦ RingOfIntegers.coe_injective rfl
+  simp only [under_def, comap_comap]
+  rw [← he, ← comap_comap (e : 𝓞 E →+* 𝓞 ↥(IntermediateField.restrict hEF))]
+  exact (map_comap_of_surjective (e : 𝓞 E →+* 𝓞 ↥(IntermediateField.restrict hEF))
+    e.surjective _).symm
 
 end Ideal
 

@@ -61,6 +61,8 @@ tensor in the Tucker format for the squared Frobenius distance `sqDist`
   of the squared Frobenius distance.
 * `TauCeti.exists_isMinOn_sqDist_of_isClosed`: every nonempty closed set of tensors contains a
   nearest tensor to any given tensor.
+* `TauCeti.not_exists_isMinOn_sqDist_of_mem_closure`: a set of tensors contains no nearest
+  tensor to a tensor in its closure that is not in the set.
 * `TauCeti.sqDist_eq_frobenius_norm_modeUnfold_sub_sq`: unfolding preserves squared Frobenius
   distances.
 * `TauCeti.modeUnfold_injective`, `TauCeti.modeUnfold_modeApply`, `TauCeti.modeApply_one`,
@@ -171,6 +173,19 @@ theorem exists_isMinOn_sqDist_of_isClosed {𝕜 : Type*} [NormedAddCommGroup �
   obtain ⟨u₀, hu₀⟩ := hne
   have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T u₀)
   exact (continuous_sqDist T).continuousOn.exists_isMinOn' hs hu₀ (hfar.filter_mono inf_le_left)
+
+/-- A tensor `T` in the closure of a set `s` of tensors, but not in `s`, has no nearest tensor in
+`s` for the squared Frobenius distance. -/
+theorem not_exists_isMinOn_sqDist_of_mem_closure {𝕜 : Type*} [NormedAddCommGroup 𝕜]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ι → ℕ} {T : (∀ i, Fin (n i)) → 𝕜}
+    {s : Set ((∀ i, Fin (n i)) → 𝕜)} (hT : T ∈ closure s) (hTs : T ∉ s) :
+    ¬ ∃ u ∈ s, IsMinOn (sqDist T) s u := by
+  rintro ⟨u, hu, hmin⟩
+  -- The distance to `u` is at most the distance to every point of the closure, such as `T`.
+  have h : sqDist T u ≤ sqDist T T :=
+    closure_minimal (fun S hS ↦ hmin hS) (isClosed_le continuous_const (continuous_sqDist T)) hT
+  rw [sqDist_self] at h
+  exact hTs (sqDist_eq_zero_iff.1 (h.antisymm (sqDist_nonneg T u)) ▸ hu)
 
 variable {𝕜 : Type*} {d : ℕ} {n : Fin d → ℕ}
 

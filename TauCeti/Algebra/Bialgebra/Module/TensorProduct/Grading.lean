@@ -44,17 +44,18 @@ grading. -/
 theorem tmul_mem_map_tensorProduct_piece {p q : ι} {x : M} {y : N} (hx : x ∈ G.piece p)
     (hy : y ∈ H.piece q) :
     tmul R A x y ∈ ((G.tensorProduct H).map (tensorEquiv R A M N).symm).piece (p + q) := by
-  rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, tensorEquiv_tmul]
-  exact InternalGrading.tmul_mem_tensorProduct G H hx hy
+  simpa only [tensorEquiv_symm_tmul] using
+    G.apply_tmul_mem_map_tensorProduct_piece H (tensorEquiv R A M N).symm hx hy
 
 /-- A submodule contains the piece of degree `n` of the total grading if it contains the pure
 tensors of homogeneous elements whose degrees have the sum `n`. -/
 theorem map_tensorProduct_piece_le_of_add_eq {n : ι} {C : Submodule R (Tensor R A M N)}
     (h : ∀ p q, p + q = n → ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, tmul R A x y ∈ C) :
     ((G.tensorProduct H).map (tensorEquiv R A M N).symm).piece n ≤ C := by
-  rw [InternalGrading.map_piece, Submodule.map_le_iff_le_comap]
-  exact InternalGrading.tensorProduct_piece_le_of_add_eq G H fun p q hpq x hx y hy => by
-    simpa using h p q hpq x hx y hy
+  refine G.map_tensorProduct_piece_le_of_add_eq H (tensorEquiv R A M N).symm
+    fun p q hpq x hx y hy ↦ ?_
+  rw [tensorEquiv_symm_tmul]
+  exact h p q hpq x hx y hy
 
 /-- If `a` maps the pure tensors of homogeneous elements whose degrees have the sum `n` into a
 submodule `C`, then it maps the piece of degree `n` of the total grading into `C`. -/

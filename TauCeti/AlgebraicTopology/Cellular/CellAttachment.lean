@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Products
-public import TauCeti.AlgebraicTopology.Cellular.Homology
-public import TauCeti.AlgebraicTopology.Cellular.Incidence
-public import TauCeti.Topology.CWComplex.Abstract.AttachCells
+public import TauCeti.AlgebraicTopology.Cellular.AttachCells
 public import TauCeti.Topology.CWComplex.Abstract.CellAttachment
+import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 
 /-!
 # The homology of a cell attachment in the dimension of the cells and the one below
@@ -37,19 +37,32 @@ hypothesis, for a free module `N` over a ring `R` with the strong rank condition
 `N` its `finrank` is at most their number times the `finrank` of `N`
 (`TauCeti.finrank_singularHomology_cellAttachment_le`).
 
-The proof reads the attachment as a relative CW complex whose cells all have dimension `n + 1`.
-Its `n`-skeleton is `X` and its `(n + 1)`-skeleton is `Y`, so the long exact sequence of the pair
-`(Y, X)` is the one of the skeletal pair. The relative homology `Hₙ(Y, X)` vanishes, and the image
-of the connecting morphism `Hₙ₊₁(Y, X) → Hₙ(X)` is spanned by the attaching spheres
-(`TauCeti.range_skeletonPairδ`). In degree `n + 1`, the same sequence maps `Hₙ₊₁(Y)` to the
-relative homology `Hₙ₊₁(Y, X)`, the cellular chain group of the cells: vanishing of `Hₙ₊₁(X)`
-makes this map an embedding, and vanishing of `Hₙ(X)` as well makes it an isomorphism.
+The proof uses the long exact sequence of the pair `(Y, X)`. The relative homology `Hₙ(Y, X)`
+vanishes (`HomotopicalAlgebra.AttachCells.isZero_singularHomology_topPairOf_of_ne`), and
+`Hₙ₊₁(Y, X)` is the coproduct of the relative homology of the cells
+(`TauCeti.singularHomologyCellAttachmentPairIso`). By naturality, the
+connecting morphism `Hₙ₊₁(Y, X) → Hₙ(X)` is given on the `i`-th cell by the connecting morphism of
+`(Dⁿ⁺¹, Sⁿ)` followed by `(φ i)_*`. So its range, which is the kernel of `Hₙ(X) → Hₙ(Y)`, is spanned
+by the attaching spheres; with coefficients in a module `M`, it is a sum of images of
+`Hₙ₊₁(Dⁿ⁺¹, Sⁿ; M)` (`TauCeti.ker_singularHomologyMap_cellAttachmentIncl_eq_iSup`). In degree
+`n + 1`, the same sequence maps `Hₙ₊₁(Y)` to `Hₙ₊₁(Y, X)`: vanishing of `Hₙ₊₁(X)` makes this map an
+embedding, and vanishing of `Hₙ(X)` as well makes it an isomorphism.
+
+## Main definitions
+
+* `TauCeti.cellAttachmentPairMap`: a cell as a map of pairs `(Dⁿ, Sⁿ⁻¹) → (Y, X)`.
+* `TauCeti.singularHomologyCellAttachmentPairIso`: for `n`-cells, `Hₙ(Y, X; N)` is the coproduct of
+  one copy of `N` for each cell, for `N` in an abelian category with exact coproducts.
 
 ## Main results
 
 * `TauCeti.surjective_singularHomologyMap_cellAttachmentIncl`: `Hₙ(X) → Hₙ(Y)` is onto.
-* `TauCeti.ker_singularHomologyMap_cellAttachmentIncl`: its kernel is spanned by the classes of
-  the attaching spheres.
+* `TauCeti.ker_singularHomologyMap_cellAttachmentIncl_eq_iSup`: with coefficients in any module,
+  its kernel is the sum of the images of the relative homology of the cells.
+* `TauCeti.ker_singularHomologyMap_cellAttachmentIncl_le`: hence every class in the kernel is a sum
+  of images of classes of the attaching spheres.
+* `TauCeti.ker_singularHomologyMap_cellAttachmentIncl`: for coefficients in `R`, its kernel is
+  spanned by the classes of the attaching spheres.
 * `TauCeti.nonempty_singularHomology_cellAttachment_iso_sigma`: if `Hₙ₊₁(X; N)` and `Hₙ(X; N)`
   vanish, `Hₙ₊₁(Y; N)` is the coproduct of one copy of `N` for each cell.
 * `TauCeti.exists_mono_singularHomology_cellAttachment_sigma`: if `Hₙ₊₁(X; N)` vanishes,
@@ -73,105 +86,137 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Topology Topology.RelCWComplex HomotopicalAlgebra Set
+open CategoryTheory Limits
 
-universe w
+universe w v u
 
 namespace TauCeti
+
+/-! ### The relative homology of a cell attachment -/
+
+section Pair
+
+variable {X : TopCat.{w}} {ι : Type w} {n : ℕ} (φ : ι → (TopCat.diskBoundary.{w} n ⟶ X))
+
+/-- The `i`-th cell of a cell attachment, as a map from the pair of the disk and its boundary sphere
+to the pair `(Y, X)`. -/
+def cellAttachmentPairMap (i : ι) :
+    diskBoundaryPair.{w} n ⟶
+      TopPair.of (cellAttachmentIncl φ) (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding :=
+  TopPair.ofHom (cellAttachmentCell φ i) (φ i) (cellAttachment_boundary φ i)
+
+/-- On the disk, `cellAttachmentPairMap φ i` is the characteristic map of the cell. -/
+@[simp]
+lemma cellAttachmentPairMap_fst (i : ι) :
+    TopPair.Hom.fst (cellAttachmentPairMap φ i) = cellAttachmentCell φ i :=
+  (rfl)
+
+/-- On the boundary sphere, `cellAttachmentPairMap φ i` is the attaching map of the cell. -/
+@[simp]
+lemma cellAttachmentPairMap_snd (i : ι) : TopPair.Hom.snd (cellAttachmentPairMap φ i) = φ i :=
+  (rfl)
+
+variable [T2Space X] {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
+  [HasExactColimitsOfShape (Discrete ι) A] (N : A)
+
+private lemma isIso_sigmaDesc_singularHomologyMap_cellAttachmentPairMap :
+    IsIso (Sigma.desc fun i ↦ TopPair.singularHomologyMap (cellAttachmentPairMap φ i) N n) :=
+  -- The index type of the cells of `cellAttachmentAttachCells φ` is `ι` by definition.
+  (cellAttachmentAttachCells φ).isIso_sigmaDesc_singularHomologyMap _ N (Equiv.refl ι)
+    (cellAttachmentPairMap φ) fun i ↦
+      (cellAttachmentPairMap_fst φ i).trans (cellAttachmentAttachCells_cell φ i).symm
+
+/-- **The relative homology of a cell attachment**: if `Y` is obtained from a Hausdorff space `X` by
+attaching `n`-cells, then `Hₙ(Y, X; N)` is the coproduct of one copy of `N` for each attached cell.
+Coproducts indexed by the cells must be exact in the coefficient category. -/
+def singularHomologyCellAttachmentPairIso :
+    (TopPair.of (cellAttachmentIncl φ)
+      (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding).singularHomology N n ≅
+        ∐ fun _ : ι ↦ N :=
+  have := isIso_sigmaDesc_singularHomologyMap_cellAttachmentPairMap φ N
+  (asIso (Sigma.desc fun i ↦ TopPair.singularHomologyMap (cellAttachmentPairMap φ i) N n)).symm ≪≫
+    Sigma.mapIso fun _ ↦ singularHomologyDiskBoundaryPairIso N n
+
+/-- The summand of the `i`-th cell in `Hₙ(Y, X; N)` is the image of `Hₙ(Dⁿ, Sⁿ⁻¹; N) ≅ N` under the
+cell. -/
+@[reassoc (attr := simp)]
+lemma ι_singularHomologyCellAttachmentPairIso_inv (i : ι) :
+    Sigma.ι (fun _ : ι ↦ N) i ≫ (singularHomologyCellAttachmentPairIso φ N).inv =
+      (singularHomologyDiskBoundaryPairIso N n).inv ≫
+        TopPair.singularHomologyMap (cellAttachmentPairMap φ i) N n := by
+  simp [singularHomologyCellAttachmentPairIso]
+
+end Pair
 
 variable {X : TopCat.{w}} [T2Space X] {ι : Type w} {n : ℕ}
   (φ : ι → (TopCat.diskBoundary.{w} (n + 1) ⟶ X)) (R : Type w) [Ring R]
 
-namespace CellAttachment
-
-/-! ### The cell attachment as a skeletal pair -/
-
-/-- The classical relative CW structure of a cell attachment, relative to the old space. -/
-@[instance_reducible]
-private def relCWComplex :
-    RelCWComplex (univ : Set (cellAttachment φ)) (range (cellAttachmentIncl φ)) :=
-  (cellAttachmentAttachCells φ).toRelativeCWComplex.toRelCWComplex
-
-attribute [local instance] relCWComplex
-
-/-- The `n`-skeleton of the cell attachment is the old space. -/
-private lemma skeletonLT_eq_range :
-    (skeletonLT (univ : Set (cellAttachment φ)) ((n + 1 : ℕ) : ℕ∞) : Set (cellAttachment φ)) =
-      range (cellAttachmentIncl φ) :=
-  (cellAttachmentAttachCells φ).skeletonLT_toRelCWComplex le_rfl
-
-/-- The `(n + 1)`-skeleton of the cell attachment is the whole space. -/
-private lemma skeletonLT_eq_univ :
-    (skeletonLT (univ : Set (cellAttachment φ)) ((n + 2 : ℕ) : ℕ∞) : Set (cellAttachment φ)) =
-      univ :=
-  skeletonLT_eq_complex_of_isEmpty_cell _ (n + 2) fun _ hm ↦
-    (cellAttachmentAttachCells φ).isEmpty_cell_toRelCWComplex (by omega)
-
-/-- The old space as the `n`-skeleton of the cell attachment, through the inclusion. -/
-private abbrev toSkeletonIso : X ≅ skeletonObj (univ : Set (cellAttachment φ)) (n + 1) :=
-  skeletonObjIsoOfRangeEq (f := (cellAttachmentIncl φ).hom)
-    (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding (skeletonLT_eq_range φ).symm
-
-/-- The `(n + 1)`-skeleton of the cell attachment as the whole space. -/
-private abbrev skeletonIso :
-    skeletonObj (univ : Set (cellAttachment φ)) (n + 2) ≅ cellAttachment φ :=
-  skeletonObjIsoOfEqUniv (skeletonLT_eq_univ φ)
-
-/-- Through the two identifications, the inclusion of the old space is the inclusion of the
-`n`-skeleton into the `(n + 1)`-skeleton. -/
-private lemma cellAttachmentIncl_eq_comp :
-    cellAttachmentIncl φ = (toSkeletonIso φ).hom ≫
-      (skeletonPair (univ : Set (cellAttachment φ)) (n + 1)).map ≫ (skeletonIso φ).hom :=
-  -- `TopCat.ofHom (cellAttachmentIncl φ).hom` is `cellAttachmentIncl φ` (`TopCat.ofHom_hom`).
-  (skeletonObjIsoOfRangeEq_hom_comp_map_comp (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding
-    (skeletonLT_eq_range φ).symm (skeletonLT_eq_univ φ)).symm
-
-/-- The `(n + 1)`-cells of the classical structure are the attached cells. -/
-private def cellEquiv : cell (univ : Set (cellAttachment φ)) (n + 1) ≃ ι :=
-  (cellAttachmentAttachCells φ).cellToRelCWComplexEquiv
-
-/-- The attaching map of an `(n + 1)`-cell of the classical structure is the prescribed attaching
-map, followed by the identification of the old space with the `n`-skeleton. -/
-private lemma cellAttachingMap_eq (j : cell (univ : Set (cellAttachment φ)) (n + 1)) :
-    cellAttachingMap j = φ (cellEquiv φ j) ≫
-      (toSkeletonIso φ).hom := by
-  ext z
-  obtain ⟨i, rfl⟩ := (cellEquiv φ).symm.surjective j
-  rw [coe_cellAttachingMap_apply, Equiv.apply_symm_apply, ConcreteCategory.comp_apply,
-    coe_skeletonObjIsoOfRangeEq_hom_apply]
-  -- The cells of `cellAttachmentAttachCells φ` are indexed by `ι` by definition, which the
-  -- characteristic-map formula states with the index type of the `AttachCells` structure.
-  refine ((cellAttachmentAttachCells φ).map_cellToRelCWComplexEquiv_symm i _).trans ?_
-  rw [Homeomorph.symm_apply_apply, cellAttachmentAttachCells_cell]
-  exact (ConcreteCategory.congr_hom (cellAttachment_boundary φ i) z).symm
-
-end CellAttachment
-
 /-! ### Homology in the dimension below the cells -/
 
-open AlgebraicTopology CellAttachment
+open AlgebraicTopology
 
-attribute [local instance] CellAttachment.relCWComplex
-
+variable {R} in
 /-- **Attaching `(n + 1)`-cells is onto on `Hₙ`.** The inclusion `X → Y` of a Hausdorff space into
-the space obtained by attaching `(n + 1)`-cells induces a surjection on `Hₙ(-; R)`. -/
-theorem surjective_singularHomologyMap_cellAttachmentIncl :
+the space obtained by attaching `(n + 1)`-cells induces a surjection on `Hₙ(-; M)` for every module
+`M` of coefficients. -/
+theorem surjective_singularHomologyMap_cellAttachmentIncl (M : ModuleCat.{w} R) :
     Function.Surjective
-      (((singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map
-        (cellAttachmentIncl φ)).hom := by
-  let H := (singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)
-  -- The relative homology `Hₙ(Y, X)` of the skeletal pair vanishes.
-  have : Epi (H.map (skeletonPair (univ : Set (cellAttachment φ)) (n + 1)).map) :=
-    TopPair.epi_homologyMap_map_of_isZero _ _
-      (isZero_singularHomology_skeletonPair_of_ne _ _ (by omega))
-  rw [cellAttachmentIncl_eq_comp]
-  -- The skeletal pair presents the `n`- and `(n + 1)`-skeleta as `TopPair.snd` and `TopPair.fst`,
-  -- equal to `skeletonObj` only up to unfolding, so `erw` is needed to split the composite.
-  erw [Functor.map_comp, Functor.map_comp]
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.coe_comp, LinearMap.coe_comp]
-  exact (H.mapIso (skeletonIso φ)).toLinearEquiv.surjective.comp
-    (((ModuleCat.epi_iff_surjective _).1 this).comp
-      (H.mapIso (toSkeletonIso φ)).toLinearEquiv.surjective)
+      (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map (cellAttachmentIncl φ)).hom := by
+  rw [singularHomologyFunctor_obj_map]
+  exact (ModuleCat.epi_iff_surjective _).1 <|
+    (TopPair.of (cellAttachmentIncl φ)
+      (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding).epi_homologyMap_map_of_isZero _
+        ((cellAttachmentAttachCells φ).isZero_singularHomology_topPairOf_of_ne _ _
+          -- The index type of the cells of `cellAttachmentAttachCells φ` is `ι` by definition.
+          (Equiv.refl ι) n.lt_succ_self.ne)
+
+variable {R} in
+/-- **The homology killed by attaching cells comes from the boundaries of the disks.** For every
+module `M` of coefficients, the kernel of the map `Hₙ(X; M) → Hₙ(Y; M)` induced by attaching
+`(n + 1)`-cells along the maps `φ i` to a Hausdorff space `X` is the sum of the images of
+`Hₙ₊₁(Dⁿ⁺¹, Sⁿ; M)` under the connecting morphism to `Hₙ(Sⁿ; M)` followed by `(φ i)_*`. -/
+theorem ker_singularHomologyMap_cellAttachmentIncl_eq_iSup (M : ModuleCat.{w} R) :
+    LinearMap.ker (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map
+        (cellAttachmentIncl φ)).hom =
+      ⨆ i, LinearMap.range ((diskBoundaryPair.{w} (n + 1)).singularHomologyδ M (n + 1) n ≫
+        SSet.homologyMap (TopCat.toSSet.map (φ i)) M n).hom := by
+  let P := TopPair.of (cellAttachmentIncl φ) (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding
+  -- The images of the relative homology of the cells span that of the pair `(Y, X)`.
+  let χ (i : ι) := TopPair.singularHomologyMap (cellAttachmentPairMap φ i) M (n + 1)
+  have htop : ⨆ i, LinearMap.range (χ i).hom = ⊤ :=
+    (discreteEquiv.symm.iSup_comp (g := fun i : Discrete ι ↦ LinearMap.range (χ i.as).hom)).trans <|
+      ModuleCat.iSup_range_eq_top_of_isColimit <| Cofan.isColimitOfIsIsoSigmaDesc (Cofan.mk _ χ)
+        (hc := isIso_sigmaDesc_singularHomologyMap_cellAttachmentPairMap φ M)
+  rw [singularHomologyFunctor_obj_map]
+  -- By exactness, the kernel is the range of the connecting morphism of the pair `(Y, X)`.
+  refine (P.singularHomology_exact_subspace M (n + 1) n).moduleCat_range_eq_ker.symm.trans ?_
+  rw [LinearMap.range_eq_map, ← htop, Submodule.map_iSup]
+  refine iSup_congr fun i ↦ ?_
+  -- On a cell, the connecting morphism is natural.
+  have hδ : (diskBoundaryPair.{w} (n + 1)).singularHomologyδ M (n + 1) n ≫
+      SSet.homologyMap (TopCat.toSSet.map (φ i)) M n = χ i ≫ P.singularHomologyδ M (n + 1) n := by
+    rw [← TopPair.singularHomologyδ_naturality M (cellAttachmentPairMap φ i) (n + 1) n,
+      cellAttachmentPairMap_snd]
+  rw [hδ]
+  -- The left side has the connecting morphism as a map of the short complex of the exact sequence,
+  -- so `ModuleCat.hom_comp` does not rewrite the composite, and the lemma is applied as a term.
+  exact (LinearMap.range_comp _ _).symm
+
+variable {R} in
+/-- **The homology killed by attaching cells comes from the attaching spheres.** If `Y` is obtained
+from a Hausdorff space `X` by attaching `(n + 1)`-cells along maps `φ i : Sⁿ → X`, every class of
+`Hₙ(X; M)` that dies in `Hₙ(Y; M)` is a sum of images of classes of the spheres under the `φ i`. -/
+theorem ker_singularHomologyMap_cellAttachmentIncl_le (M : ModuleCat.{w} R) :
+    LinearMap.ker (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map
+        (cellAttachmentIncl φ)).hom ≤
+      ⨆ i, LinearMap.range
+        (((singularHomologyFunctor (ModuleCat.{w} R) n).obj M).map (φ i)).hom := by
+  rw [ker_singularHomologyMap_cellAttachmentIncl_eq_iSup]
+  refine iSup_mono fun i ↦ ?_
+  rw [singularHomologyFunctor_obj_map]
+  -- The connecting morphism lands in the homology of the sphere only up to unfolding, so
+  -- `ModuleCat.hom_comp` does not rewrite the composite, and the lemma is applied as a term.
+  exact LinearMap.range_comp_le_range _ _
 
 /-- **Attaching `(n + 1)`-cells kills exactly the attaching spheres in `Hₙ`.** The kernel of the
 map `Hₙ(X; R) → Hₙ(Y; R)` induced by attaching `(n + 1)`-cells along the maps `φ i` to a
@@ -184,36 +229,23 @@ theorem ker_singularHomologyMap_cellAttachmentIncl :
         (((singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)).map (φ i)).hom
           ((reducedSingularHomologyι (ModuleCat.of R R) n).app (TopCat.diskBoundary.{w} (n + 1))
             ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of R R) n).inv 1))) := by
-  let H := (singularHomologyFunctor (ModuleCat.{w} R) n).obj (ModuleCat.of R R)
-  let σ := (reducedSingularHomologyι (ModuleCat.of R R) n).app (TopCat.diskBoundary.{w} (n + 1))
-    ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of R R) n).inv 1)
-  let P := skeletonPair (univ : Set (cellAttachment φ)) (n + 1)
-  -- Exactness of the skeletal pair at the homology of the `n`-skeleton.
-  have hexact :=
-    (P.singularHomology_exact_subspace (ModuleCat.of R R) (n + 1) n).moduleCat_range_eq_ker
-  -- The attaching spheres of the classical structure are the prescribed ones, read in the
-  -- `n`-skeleton.
-  have hspan : Submodule.span R (Set.range fun j : cell (univ : Set (cellAttachment φ)) (n + 1) ↦
-      (H.map (cellAttachingMap j)).hom σ) =
-      (Submodule.span R (Set.range fun i ↦ (H.map (φ i)).hom σ)).map
-        (H.map (toSkeletonIso φ).hom).hom := by
-    rw [Submodule.map_span, ← Set.range_comp, ← (cellEquiv φ).surjective.range_comp]
-    congr 2
-    funext j
-    rw [Function.comp_apply, Function.comp_apply, cellAttachingMap_eq, Functor.map_comp,
-      ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [cellAttachmentIncl_eq_comp]
-  -- As in `surjective_singularHomologyMap_cellAttachmentIncl`, the skeleta of the pair appear as
-  -- `TopPair.snd` and `TopPair.fst`, so the composite is split and the exactness and span
-  -- identities are applied with `erw`.
-  erw [Functor.map_comp, Functor.map_comp]
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.ker_comp]
-  erw [LinearMap.ker_comp_of_ker_eq_bot _
-      (LinearMap.ker_eq_bot.2
-        (H.mapIso (skeletonIso φ)).toLinearEquiv.injective),
-    ← hexact, range_skeletonPairδ, hspan]
-  exact Submodule.comap_map_eq_of_injective
-    (H.mapIso (toSkeletonIso φ)).toLinearEquiv.injective _
+  rw [ker_singularHomologyMap_cellAttachmentIncl_eq_iSup, Submodule.span_range_eq_iSup]
+  refine iSup_congr fun i ↦ ?_
+  rw [singularHomologyFunctor_obj_map]
+  -- The relative homology of the disk is generated by the class whose boundary is the standard
+  -- generator of the homology of the sphere.
+  let e := (singularHomologyDiskBoundaryPairIso.{w} (ModuleCat.of R R) (n + 1)).symm.toLinearEquiv
+  let g := (SSet.homologyMap (TopCat.toSSet.map (φ i)) (ModuleCat.of R R) n).hom
+  have h := ConcreteCategory.congr_hom
+    (singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ.{w} (ModuleCat.of R R) n) 1
+  have hspan {N : Type w} [AddCommGroup N] [Module R N] (f : R →ₗ[R] N) :
+      LinearMap.range f = Submodule.span R {f 1} := by
+    rw [← LinearMap.range_toSpanSingleton]
+    exact congrArg _ (LinearMap.ext_ring (by simp))
+  -- The connecting morphism lands in the homology of the sphere only up to unfolding, so the
+  -- equations are composed as terms.
+  exact (LinearEquiv.range_comp e _).symm.trans <| (hspan _).trans <|
+    congrArg (fun y ↦ Submodule.span R {g y}) h
 
 /-! ### Homology in the dimension of the cells -/
 
@@ -222,26 +254,21 @@ cell attachment, read as the coproduct of one copy of `N` for each attached cell
 private def singularHomologyToSigma (N : ModuleCat.{w} R) :
     ((singularHomologyFunctor (ModuleCat.{w} R) (n + 1)).obj N).obj (cellAttachment φ) ⟶
       ∐ fun _ : ι ↦ N :=
-  (((singularHomologyFunctor (ModuleCat.{w} R) (n + 1)).obj N).mapIso (skeletonIso φ)).inv ≫
-    (skeletonPair (univ : Set (cellAttachment φ)) (n + 1)).singularHomologyπ N (n + 1) ≫
-      (cellularChainGroupIso (univ : Set (cellAttachment φ)) N (n + 1) ≪≫
-        Sigma.reindex (cellEquiv φ) (fun _ : ι ↦ N)).hom
+  (TopPair.of _ (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding).singularHomologyπ N (n + 1) ≫
+    (singularHomologyCellAttachmentPairIso φ N).hom
 
 /-- If `Hₙ₊₁(X; N)` vanishes, the comparison morphism from `Hₙ₊₁(Y; N)` to the coproduct of one
 copy of `N` for each cell is a monomorphism. -/
 private lemma mono_singularHomologyToSigma (N : ModuleCat.{w} R)
     (h₁ : IsZero (((singularHomologyFunctor (ModuleCat.{w} R) (n + 1)).obj N).obj X)) :
     Mono (singularHomologyToSigma φ R N) := by
-  -- The homology of the `n`-skeleton, which is `X`, vanishes in degree `n + 1`, so the map from
-  -- the homology of the `(n + 1)`-skeleton to that of the pair is injective.
-  have h₁' :=
-    h₁.of_iso (((singularHomologyFunctor (ModuleCat.{w} R) (n + 1)).obj N).mapIso
-      (toSkeletonIso φ)).symm
-  have hmono : Mono ((skeletonPair (univ : Set (cellAttachment φ)) (n + 1)).singularHomologyπ N
-      (n + 1)) :=
-    ((skeletonPair _ (n + 1)).singularHomology_exact_space N (n + 1)).mono_g (h₁'.eq_of_src _ _)
-  -- The two outer factors are isomorphisms.
-  exact mono_comp' inferInstance (mono_comp' hmono inferInstance)
+  -- As `Hₙ₊₁(X; N)` vanishes, the map from the homology of `Y` to that of the pair is injective.
+  -- The homology functor at `X` is the homology of `TopCat.toSSet.obj X` by definition.
+  have hmono : Mono ((TopPair.of _ (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding
+      ).singularHomologyπ N (n + 1)) :=
+    ((TopPair.of _ _).singularHomology_exact_space N (n + 1)).mono_g (h₁.eq_of_src _ _)
+  -- The second factor is an isomorphism.
+  exact mono_comp' hmono inferInstance
 
 /-- **Attaching `(n + 1)`-cells to a space without homology in degrees `n` and `n + 1`.** For
 every module `N` of coefficients, if `Hₙ₊₁(X; N)` and `Hₙ(X; N)` vanish, for instance if `X` is a
@@ -252,16 +279,12 @@ theorem nonempty_singularHomology_cellAttachment_iso_sigma (N : ModuleCat.{w} R)
     (h₀ : IsZero (((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).obj X)) :
     Nonempty (((singularHomologyFunctor (ModuleCat.{w} R) (n + 1)).obj N).obj
       (cellAttachment φ) ≅ ∐ fun _ : ι ↦ N) := by
-  -- The homology of the `n`-skeleton vanishes in degree `n`, so the map from the homology of the
-  -- `(n + 1)`-skeleton to that of the pair is onto; it is injective as `Hₙ₊₁(X; N)` vanishes.
-  have h₀' := h₀.of_iso
-    (((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).mapIso (toSkeletonIso φ)).symm
-  have hepi : Epi ((skeletonPair (univ : Set (cellAttachment φ)) (n + 1)).singularHomologyπ N
-      (n + 1)) :=
-    ((skeletonPair _ (n + 1)).singularHomology_exact_relative N (n + 1) n).epi_f
-      (h₀'.eq_of_tgt _ _)
-  have : Epi (singularHomologyToSigma φ R N) :=
-    epi_comp' inferInstance (epi_comp' hepi inferInstance)
+  -- As `Hₙ(X; N)` vanishes, the map from the homology of `Y` to that of the pair `(Y, X)` is onto;
+  -- it is injective as `Hₙ₊₁(X; N)` vanishes. As above, `h₀` is read on `TopCat.toSSet.obj X`.
+  have hepi : Epi ((TopPair.of _ (isClosedEmbedding_cellAttachmentIncl φ).isEmbedding
+      ).singularHomologyπ N (n + 1)) :=
+    ((TopPair.of _ _).singularHomology_exact_relative N (n + 1) n).epi_f (h₀.eq_of_tgt _ _)
+  have : Epi (singularHomologyToSigma φ R N) := epi_comp' hepi inferInstance
   have := mono_singularHomologyToSigma φ R N h₁
   have : IsIso (singularHomologyToSigma φ R N) := isIso_of_mono_of_epi _
   exact ⟨asIso (singularHomologyToSigma φ R N)⟩
