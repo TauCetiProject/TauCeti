@@ -196,9 +196,10 @@ private theorem norm_rightSide_sub_le (hp : 2 < p) (hε : 0 ≤ ε) (hC : 0 ≤ 
       Lp.coeFn_add κ (n u), (Lp.memLp u).norm.coeFn_toLp, (Lp.memLp (S u)).norm.coeFn_toLp,
       (Lp.memLp (u - v)).norm.coeFn_toLp, (Lp.memLp (S (u - v))).norm.coeFn_toLp]
       with z h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16
-    rw [h3, h7, Pi.sub_apply, h1, h2, Pi.smul_apply, h8, Pi.add_apply, h9, Pi.add_apply, h10,
-      Pi.smul_apply, h11, Pi.add_apply, h12, Pi.add_apply, h6, h13, h14, h15, h16, h4, map_sub, h5,
-      Pi.sub_apply, Pi.sub_apply, smul_eq_mul, smul_eq_mul]
+    -- First the pointwise values of the `Lᵖ` combinations, then those of `u - v` and `S (u - v)`.
+    simp only [κ, n, h1, h2, h3, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, Pi.add_apply,
+      Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [h4, map_sub, h5, Pi.sub_apply]
     by_cases hz : z ∈ ball (0 : ℂ) 1
     · rw [rightSide, rightSide, indicator_of_mem hz, indicator_of_mem hz, indicator_of_mem hz]
       refine (hN z hz _ _ _ _ _ _ (hu z hz) (hv z hz)).trans ((le_abs_self _).trans' ?_)
@@ -297,7 +298,7 @@ the Beurling operator `B`. So `g_c = c + T h_c` solves `∂bar g = N(z, g, ∂ba
 `‖g_c‖ ≤ 1` and `‖T h_c - T h_{c'}‖ ≤ C ε ‖c - c'‖`, and `T h_0 = 0` there. -/
 theorem exists_pos_forall_exists_ae_eq_indicator_apply_add_cauchyTransform (E : Type*)
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] (hp : 2 < p) [Fact (1 ≤ p)]
-    (hp1 : 1 < p) (hp_top : p ≠ ∞) :
+    (hp_top : p ≠ ∞) :
     ∃ ε₀ > 0, ∃ C : ℝ, 0 ≤ C ∧ ∀ (N : ℂ → E → E → E → E) (ε : ℝ), 0 ≤ ε → ε ≤ ε₀ →
       (∀ g h k : ℂ → E, Continuous g → (∀ z ∈ ball (0 : ℂ) 1, ‖g z‖ ≤ 1) →
         AEStronglyMeasurable h volume → AEStronglyMeasurable k volume →
@@ -310,14 +311,14 @@ theorem exists_pos_forall_exists_ae_eq_indicator_apply_add_cauchyTransform (E : 
         (∀ c, ‖c‖ ≤ 2⁻¹ → ∃ hh : MemLp (h c) p volume, eLpNorm (h c) p volume ≤ 1 ∧
           support (h c) ⊆ closedBall 0 1 ∧
           (∀ z ∈ ball (0 : ℂ) 1, ‖c + cauchyTransform (h c) z‖ ≤ 1) ∧
-          h c =ᵐ[volume] (ball 0 1).indicator fun z ↦
-            N z (c + cauchyTransform (h c) z) (h c z) (beurlingLp p hp1 hp_top (hh.toLp _) z)) ∧
+          h c =ᵐ[volume] (ball 0 1).indicator fun z ↦ N z (c + cauchyTransform (h c) z) (h c z)
+            (beurlingLp p ((by norm_num : (1 : ℝ≥0∞) < 2).trans hp) hp_top (hh.toLp _) z)) ∧
         (∀ c c', ‖c‖ ≤ 2⁻¹ → ‖c'‖ ≤ 2⁻¹ → ∀ z ∈ ball (0 : ℂ) 1,
           ‖cauchyTransform (h c) z - cauchyTransform (h c') z‖ ≤ C * ε * ‖c - c'‖) ∧
         ∀ z ∈ ball (0 : ℂ) 1, cauchyTransform (h 0) z = 0 := by
   classical
   obtain ⟨C, hC, hCu⟩ := exists_norm_discCauchy_le E hp
-  set S := beurlingLp (F := E) p hp1 hp_top
+  set S := beurlingLp (F := E) p ((by norm_num : (1 : ℝ≥0∞) < 2).trans hp) hp_top
   have hL := lipConst_pos (S := S) hC
   -- The contraction runs on the ball of radius `r` of `Lᵖ`, on which `T u` is at most `1/2`.
   set r := (2 * (1 + C))⁻¹

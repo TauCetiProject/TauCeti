@@ -14,10 +14,13 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.PrescribedPoints
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
+import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Pseudoholomorphic discs through given points, with countable preimage of a set of finite area
@@ -33,7 +36,7 @@ disc `V` is assumed close to a complex line, in the sense that its derivative is
 `w ↦ w v`. Let `P` be a polynomial vanishing at the given points, and let `η` be a unit vector
 orthogonal to `v`, which exists as the complex dimension is at least two. Consider the discs `U_c`,
 for small `c ∈ ℂ`, that agree with `V` at the zeros of `P` and are close to `V + c P η`
-(`TauCeti.exists_pos_forall_exists_forall_eval_eq_zero_eq`). Then
+(`ContDiffAt.exists_pos_forall_exists_forall_eq_of_eval_eq_zero`). Then
 
 `‖v‖ |z - z'| + |P(z)| |c - c'| ≤ 4 ‖U_c(z) - U_{c'}(z')‖`,
 
@@ -120,10 +123,11 @@ private theorem hausdorffMeasure_ne_top (h : IsNearLinearFamily U p v η s ρ) (
     {m : ℝ} (hm : 0 < m) :
     μH[2] {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖ ∧ U q.1 q.2 ∈ Z}
       ≠ ∞ := by
+  set T := {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖ ∧ U q.1 q.2 ∈ Z}
   set S := {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖}
-  set f : S → F := fun q ↦ U q.val.1 q.val.2
   have hv : 0 < ‖v‖ := norm_pos_iff.2 h.ne_zero
-  have hf : AntilipschitzWith (Real.toNNReal (4 / min ‖v‖ m)) f := by
+  have hf : AntilipschitzWith (Real.toNNReal (4 / min ‖v‖ m))
+      (S.domRestrict fun q ↦ U q.1 q.2) := by
     refine AntilipschitzWith.of_le_mul_dist fun q q' ↦ ?_
     obtain ⟨hq1, hq2, hq3⟩ := q.property
     obtain ⟨hq1', hq2', -⟩ := q'.property
@@ -139,16 +143,11 @@ private theorem hausdorffMeasure_ne_top (h : IsNearLinearFamily U p v η s ρ) (
           gcongr
           · exact min_le_left _ _
           · exact (min_le_right _ _).trans hq3
-  have hset : {q : ℂ × ℂ | q.1 ∈ ball 0 ρ ∧ q.2 ∈ closedBall 0 s ∧ m ≤ ‖p q.2‖ ∧
-      U q.1 q.2 ∈ Z} = Subtype.val '' (f ⁻¹' Z) := by
-    ext q
-    refine ⟨fun ⟨h1, h2, h3, h4⟩ ↦ ⟨⟨q, h1, h2, h3⟩, h4, rfl⟩, ?_⟩
-    rintro ⟨q, hq, rfl⟩
-    exact ⟨q.property.1, q.property.2.1, q.property.2.2, hq⟩
-  rw [hset, isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_two)]
-  exact ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg zero_le_two ENNReal.coe_ne_top) hZ)
-    (hf.hausdorffMeasure_preimage_le zero_le_two _)
+  have himg : (fun q : ℂ × ℂ ↦ U q.1 q.2) '' T ⊆ Z := image_subset_iff.2 fun _ ⟨_, _, _, hq⟩ ↦ hq
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg zero_le_two
+    ENNReal.coe_ne_top) (ne_top_of_le_ne_top hZ (measure_mono himg)))
+    ((hf.domRestrict_mono (t := T) fun _ ⟨h1, h2, h3, _⟩ ↦ ⟨h1, h2, h3⟩)
+      |>.le_hausdorffMeasure_image_of_domRestrict zero_le_two)
 
 /-- **Almost every disc of the family has countable preimage of `Z`**, by Eilenberg's inequality. -/
 private theorem ae_countable (h : IsNearLinearFamily U p v η s ρ) (hZ : μH[2] Z ≠ ∞)
@@ -167,19 +166,6 @@ private theorem ae_countable (h : IsNearLinearFamily U p v η s ρ) (hZ : μH[2]
     inv_le_of_inv_le₀ (norm_pos_iff.2 h0) (by linarith), hzZ⟩)
 
 end IsNearLinearFamily
-
-/-- In dimension at least two there is a unit vector orthogonal to a given nonzero vector. -/
-private theorem exists_norm_eq_one_and_inner_eq_zero (hF : 2 ≤ finrank ℂ F) (hv : v ≠ 0) :
-    ∃ η : F, ‖η‖ = 1 ∧ ⟪v, η⟫_ℂ = 0 := by
-  have : FiniteDimensional ℂ F := Module.finite_of_finrank_pos (by omega)
-  have h : (ℂ ∙ v)ᗮ ≠ ⊥ := fun h ↦ by
-    have h1 := finrank_span_singleton (K := ℂ) hv
-    rw [Submodule.orthogonal_eq_bot_iff.1 h, finrank_top] at h1
-    omega
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  refine ⟨(‖x‖ : ℂ)⁻¹ • x, ?_, ?_⟩
-  · rw [norm_smul, norm_inv, norm_real, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx0)]
-  · rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 hx, mul_zero]
 
 /-- The discs `u (c η)` of a family `u` close to `V + c p`, for small `c`: they are close to `V`,
 and to the affine family when `V` is close to `z ↦ z v`. -/
@@ -239,10 +225,11 @@ private theorem exists_pos_forall_exists_countable_of_apply_zero_eq [FiniteDimen
         (∀ z ∈ ball (0 : ℂ) 1, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
         (∀ a ∈ T, u a = V a) ∧ (∀ z ∈ ball (0 : ℂ) 1, ‖u z - V z‖ ≤ δ) ∧
         {z | ‖z‖ ≤ s ∧ u z ∈ Z}.Countable := by
-  obtain ⟨r, hr, H⟩ := exists_pos_forall_exists_forall_eval_eq_zero_eq hJ hJ0 hJsq
+  obtain ⟨r, hr, H⟩ := hJ.exists_pos_forall_exists_forall_eq_of_eval_eq_zero hJ0 hJsq
     (κ := 8⁻¹) (by norm_num)
   refine ⟨r, hr, fun V v hv hV hVr hDV hcr hlin T Z hZ s δ hs hδ ↦ ?_⟩
-  obtain ⟨η, hη, hvη⟩ := exists_norm_eq_one_and_inner_eq_zero hF hv
+  obtain ⟨η, hη, hvη⟩ :=
+    exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (Module.one_lt_rank_of_one_lt_finrank hF) v
   set P : Polynomial ℂ := ∏ a ∈ T, (Polynomial.X - Polynomial.C a)
   have hP0 : P ≠ 0 := Finset.prod_ne_zero_iff.2 fun a _ ↦ Polynomial.X_sub_C_ne_zero a
   have hPT (a : ℂ) (ha : a ∈ T) : P.eval a = 0 := by
@@ -276,7 +263,7 @@ private theorem apply_eq_apply_smul {J₀ : E →L[ℝ] E} (hJ₀ : ∀ v, J₀ 
     rwa [map_add, map_zero, hJ₀, add_neg_eq_zero] at h
   have h2 : w • Φ.symm (L 1) = w.re • Φ.symm (L 1) + w.im • I • Φ.symm (L 1) := by
     conv_lhs => rw [← re_add_im w, add_smul, mul_smul]
-    rfl
+    rw [Complex.coe_smul, Complex.coe_smul]
   rw [h2, map_add, map_smul, map_smul, hΦ, Φ.apply_symm_apply, h1, ← map_smul, ← map_smul,
     ← map_add]
   simp
@@ -318,8 +305,9 @@ private theorem symm_apply_add_apply_symm_eq_zero (Φ : F ≃L[ℝ] E) {J₁ : F
 private theorem norm_add_apply_sub_le (Φ : F ≃L[ℝ] E) {x₀ x : E} {u : F} {δ : ℝ}
     (h : ‖u - Φ.symm (x - x₀)‖ ≤ δ / (‖Φ.toContinuousLinearMap‖ + 1)) :
     ‖x₀ + Φ u - x‖ ≤ δ := by
-  have h1 : x₀ + Φ u - x = Φ.toContinuousLinearMap (u - Φ.symm (x - x₀)) :=
-    (by rw [map_sub, Φ.apply_symm_apply]; abel : _ = Φ (u - Φ.symm (x - x₀)))
+  have h1 : x₀ + Φ u - x = Φ.toContinuousLinearMap (u - Φ.symm (x - x₀)) := by
+    rw [ContinuousLinearEquiv.coe_coe, map_sub, Φ.apply_symm_apply]
+    abel
   rw [le_div_iff₀ (by positivity)] at h
   rw [h1]
   linarith [Φ.toContinuousLinearMap.le_opNorm (u - Φ.symm (x - x₀)),

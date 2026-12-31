@@ -190,7 +190,8 @@ private theorem card_le_charge_of_segment (hZc : IsClosed Z) {U : Set Y} {r : �
     (fun z ↦ by rw [ContinuousMap.comp_apply, hσ, coe_subdisc_apply, zero_add]) (fun _ ↦ rfl) hK₁
   have hhol := isPseudoholomorphicOn_extChartAt_symm_comp (J := J) hs₁ hs₁1 hu hucr
     fun z hz ↦ (hball (hur hz)).1
-  have hτu (z : 𝔻) : (extChartAt I y).symm (u (0 + s₁ * z)) = τ z := by rw [zero_add]; rfl
+  have hτu (z : 𝔻) : (extChartAt I y).symm (u (0 + s₁ * z)) = τ z := by
+    rw [zero_add, ContinuousMap.coe_mk]
   have hfin : (τ ⁻¹' Z).Finite := by
     refine A.finite_preimage_of_countable hτK ((hcount.preimage (f := fun z : 𝔻 ↦ (s₁ : ℂ) * z)
       ((mul_right_injective₀ (ofReal_ne_zero.2 hs₁.ne')).comp coe_injective)).mono fun z hz ↦ ?_)
@@ -256,108 +257,6 @@ private theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank �
 
 end PositiveCohomologyAssignment
 
-section Chart
-
-variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
-  [ChartedSpace H Y] [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y}
-  {e : OpenPartialHomeomorph (N × ℂ) Y} {y : Y}
-
-namespace IsDiscFoliation
-
-/-- The part of the parameter domain of a foliation that maps into the chart at `y`. -/
-private def chartSource (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (N × ℂ) Y) (y : Y) :
-    Set (N × ℂ) :=
-  e.source ∩ e ⁻¹' (extChartAt I y).source
-
-omit [NormedSpace ℝ N] [IsManifold I ∞ Y] in
-private theorem isOpen_chartSource : IsOpen (chartSource I e y) :=
-  e.isOpen_inter_preimage (isOpen_extChartAt_source y)
-
-private theorem contDiffOn_chart (h : IsDiscFoliation J e) :
-    ContDiffOn ℝ 1 (extChartAt I y ∘ e) (chartSource I e y) := by
-  have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
-  refine contMDiffOn_iff_contDiffOn.1 (ContMDiffOn.comp (t := (chartAt H y).source)
-    contMDiffOn_extChartAt (h.contMDiffOn.mono inter_subset_left) fun p hp ↦ ?_)
-  simpa using hp.2
-
-/-- The derivative of the leaves, read in the chart at `y`. -/
-private def leafDeriv (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (N × ℂ) Y) (y : Y)
-    (p : N × ℂ) : ℂ →L[ℝ] E :=
-  fderiv ℝ (extChartAt I y ∘ e) p ∘L ContinuousLinearMap.inr ℝ N ℂ
-
-private theorem hasFDerivAt_leaf (h : IsDiscFoliation J e) {w : N} {z : ℂ}
-    (hp : (w, z) ∈ chartSource I e y) :
-    HasFDerivAt (fun z ↦ extChartAt I y (e (w, z))) (leafDeriv I e y (w, z)) z :=
-  (((h.contDiffOn_chart).differentiableOn one_ne_zero).differentiableAt
-    (isOpen_chartSource.mem_nhds hp)).hasFDerivAt.comp z (hasFDerivAt_prodMk_right w z)
-
-private theorem leafDeriv_cauchyRiemann (h : IsDiscFoliation J e) {p : N × ℂ}
-    (hp : p ∈ chartSource I e y) : leafDeriv I e y p 1 +
-      J.inChart y (extChartAt I y (e p)) (leafDeriv I e y p Complex.I) = 0 := by
-  have hhol := h.isPseudoholomorphicAt p.1 (h.mem_source_iff.1 hp.1)
-  rw [← SmoothAlmostComplexStructure.ofComplexManifold_self_eq_constSmooth] at hhol
-  have := IsPseudoholomorphicAt.fderiv_extChartAt_comp_add_eq_zero_of_mem (c := (0 : ℂ)) y
-    (z := p.2) (by simp) (by simpa using hhol) (by simpa using hp.2)
-  have heq : extChartAt I y ∘ (fun z ↦ e (p.1, z)) ∘ (extChartAt 𝓘(ℝ, ℂ) (0 : ℂ)).symm =
-      fun z ↦ extChartAt I y (e (p.1, z)) := by
-    ext z
-    simp
-  rw [heq, (h.hasFDerivAt_leaf (w := p.1) (z := p.2) hp).fderiv] at this
-  exact this
-
-private theorem leafDeriv_ne_zero [I.Boundaryless] (h : IsDiscFoliation J e) {p : N × ℂ}
-    (hp : p ∈ chartSource I e y) : leafDeriv I e y p ≠ 0 := by
-  have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
-  -- The inverse of the foliation chart, read in the chart at `y`, is a left inverse.
-  have hx : extChartAt I y (e p) ∈ (extChartAt I y).target := (extChartAt I y).map_source hp.2
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I y).symm (extChartAt I y (e p)) :=
-    (mdifferentiableWithinAt_extChartAt_symm hx).mdifferentiableAt (by simp [I.range_eq_univ])
-  have hinv : MDifferentiableAt I 𝓘(ℝ, N × ℂ) e.symm
-      ((extChartAt I y).symm (extChartAt I y (e p))) := by
-    rw [(extChartAt I y).left_inv hp.2]
-    exact (h.contMDiffOn_symm.mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e.open_target.mem_nhds (e.map_source hp.1))
-  have hd := (mdifferentiableAt_iff_differentiableAt.1 (hinv.comp _ hsymm)).hasFDerivAt.comp p
-    ((h.contDiffOn_chart.differentiableOn one_ne_zero).differentiableAt
-      (isOpen_chartSource.mem_nhds hp)).hasFDerivAt
-  have hid : (e.symm ∘ (extChartAt I y).symm) ∘ (extChartAt I y ∘ e) =ᶠ[𝓝 p] id := by
-    filter_upwards [isOpen_chartSource.mem_nhds hp] with q hq
-    simp only [Function.comp_apply, (extChartAt I y).left_inv hq.2, e.left_inv hq.1, id]
-  have hcomp := hd.unique ((hasFDerivAt_id p).congr_of_eventuallyEq hid)
-  intro h0
-  have h1 : fderiv ℝ (extChartAt I y ∘ e) p (0, 1) = 0 :=
-    congrArg (fun T : ℂ →L[ℝ] E ↦ T 1) h0
-  have h2 := DFunLike.congr_fun hcomp (0, 1)
-  rw [ContinuousLinearMap.comp_apply, h1, map_zero] at h2
-  exact zero_ne_one (α := ℂ) (congrArg Prod.snd h2)
-
-private theorem zero_mem_chartSource (h : IsDiscFoliation J e) :
-    (0 : N × ℂ) ∈ chartSource I e (e 0) :=
-  ⟨h.mem_source_iff.2 (by simp), mem_extChartAt_source (e 0)⟩
-
-/-- Near the origin the leaves are close to `e 0` in the chart there, with derivative close to that
-of the central leaf at `0`. -/
-private theorem exists_pos_forall_dist_leafDeriv_lt (h : IsDiscFoliation J e) {r ε : ℝ} (hr : 0 < r)
-    (hε : 0 < ε) :
-    ∃ δ > 0, ∀ p ∈ ball (0 : N × ℂ) δ, p ∈ chartSource I e (e 0) ∧
-      dist (extChartAt I (e 0) (e p)) (extChartAt I (e 0) (e 0)) < r ∧
-      dist (leafDeriv I e (e 0) p) (leafDeriv I e (e 0) 0) < 1 ∧
-      dist (leafDeriv I e (e 0) p) (leafDeriv I e (e 0) 0) < ε := by
-  have h0 := isOpen_chartSource.mem_nhds (h.zero_mem_chartSource)
-  have hcont : ContinuousAt (leafDeriv I e (e 0)) 0 :=
-    ((h.contDiffOn_chart.continuousOn_fderiv_of_isOpen isOpen_chartSource le_rfl).continuousAt
-      h0).clm_comp continuousAt_const
-  have hG : ContinuousAt (extChartAt I (e 0) ∘ e) 0 :=
-    h.contDiffOn_chart.continuousOn.continuousAt h0
-  exact Metric.eventually_nhds_iff_ball.1 ((eventually_mem_set.2 h0).and
-    ((Metric.tendsto_nhds.1 hG r hr).and ((Metric.tendsto_nhds.1 hcont 1 one_pos).and
-      (Metric.tendsto_nhds.1 hcont ε hε))))
-
-end IsDiscFoliation
-
-end Chart
-
 namespace PositiveCohomologyAssignment
 
 variable {N E H Y : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] [NormedAddCommGroup E]
@@ -422,7 +321,8 @@ theorem exists_pos_forall_finite_preimage_leaf (hE : 4 ≤ finrank ℝ E) (hZc :
     rw [dist_eq_norm] at h1
     rw [hd z hz, ← smul_sub, hRn, hRn, mul_left_comm]
     gcongr
-  · rw [hσ, (extChartAt I (e 0)).left_inv (hp z (mem_ball_zero_iff.2 z.norm_lt_one)).1.2]
+  · rw [hσ, (extChartAt I (e 0)).left_inv
+      (IsDiscFoliation.mem_chartSource_iff.1 (hp z (mem_ball_zero_iff.2 z.norm_lt_one)).1).2]
 
 end PositiveCohomologyAssignment
 

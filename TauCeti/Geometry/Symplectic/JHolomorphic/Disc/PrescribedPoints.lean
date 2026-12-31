@@ -16,7 +16,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Autonomous
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
-import TauCeti.Analysis.Complex.Wirtinger.Beurling.Semilinear
+import TauCeti.Analysis.Complex.Beltrami.Semilinear
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 
 /-!
@@ -48,7 +48,7 @@ converges locally uniformly to that of `V` as `c → 0`.
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_exists_forall_eval_eq_zero_eq`: the family `u_c`, with
+* `ContDiffAt.exists_pos_forall_exists_forall_eq_of_eval_eq_zero`: the family `u_c`, with
   `u_c - u_{c'} = P (c - c')` up to an error `κ |P| ‖c - c'‖`, for any prescribed `κ > 0`.
 
 ## References
@@ -475,8 +475,8 @@ private theorem fderiv_twist_apply (hV : IsSmallDisc J V R a ℓ b) (hz : z ∈ 
   have hP := ((P.hasDerivAt z).hasFDerivAt.restrictScalars ℝ).smul_const
     (ContinuousLinearMap.id ℝ F)
   have h := (hM.clm_comp hP).fderiv
-  rw [show twist J V P = fun z ↦ frameAlong J V z ∘L (P.eval z • ContinuousLinearMap.id ℝ F) from
-    rfl, h]
+  unfold twist
+  rw [h]
   simp [add_comm]
 
 end IsSmallDisc
@@ -876,7 +876,7 @@ private theorem exists_family_of_small (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v,
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   obtain ⟨ε₀, hε₀, C, hC, hS⟩ :=
     exists_pos_forall_exists_ae_eq_indicator_apply_add_cauchyTransform F (p := 3)
-      (by norm_num) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num)
   -- The Lipschitz constant `ε` that is needed, and the constants of `J` that achieve it.
   set ε := min ε₀ (κ / (4 * (C + 1)))
   have hε : 0 < ε := lt_min hε₀ (by positivity)
@@ -926,9 +926,9 @@ than a constant `r` depending only on `J` and `κ`. Then for every polynomial `P
 `u c - u c'` is `P (c - c')` up to an error `κ |P| ‖c - c'‖` for `c`, `c'` in some ball about `0`.
 Moreover `u 0 = V`, and the derivative of `u c` converges to that of `V` locally uniformly on the
 disc as `c → 0`. -/
-theorem exists_pos_forall_exists_forall_eval_eq_zero_eq (hJ : ContDiffAt ℝ 1 J 0)
-    (hJ0 : ∀ v, J 0 v = I • v) (hJsq : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) {κ : ℝ}
-    (hκ : 0 < κ) :
+theorem _root_.ContDiffAt.exists_pos_forall_exists_forall_eq_of_eval_eq_zero
+    (hJ : ContDiffAt ℝ 1 J 0) (hJ0 : ∀ v, J 0 v = I • v)
+    (hJsq : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) {κ : ℝ} (hκ : 0 < κ) :
     ∃ r > 0, ∀ V : ℂ → F, ContDiffOn ℝ 1 V (ball 0 1) →
       (∀ z ∈ ball (0 : ℂ) 1, ‖V z‖ < r) → (∀ z ∈ ball (0 : ℂ) 1, ‖fderiv ℝ V z‖ ≤ r) →
       (∀ z ∈ ball (0 : ℂ) 1, fderiv ℝ V z 1 + J (V z) (fderiv ℝ V z I) = 0) →
