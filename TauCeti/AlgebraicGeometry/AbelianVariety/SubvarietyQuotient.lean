@@ -26,27 +26,33 @@ surjective homomorphism `B ⟶ B / C`
 of `B` factors through `B / C` exactly when it vanishes on `C`, and then uniquely
 (`TauCeti.AlgebraicGeometry.AbelianVariety.subvarietyQuotientDesc`).
 
-Most statements are about any surjective homomorphism `q : B ⟶ Q` with scheme-theoretic kernel `C`,
-which is expressed by the cartesian square
+The universal property and the uniqueness of the quotient are proved for any surjective homomorphism
+`q : B ⟶ Q` with a given scheme-theoretic kernel `i : H ⟶ B`, which is expressed by the cartesian
+square
 
 ```
-C --i--> B
+H --i--> B
 |        |
 v        v q
 0 -----> Q
 ```
 
-over `Spec K`. For such a `q`:
+over `Spec K`. Here `H` can be any scheme over `K`, for instance the finite kernel of an isogeny.
+For such a `q`:
 
 * a homomorphism `g : B ⟶ A` factors through `q` if and only if `i ≫ g = 1`, and the factorization
-  is unique (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_eq_iff_of_isPullback`).
-  Hence `Q` is isomorphic to `B / C`, by a unique isomorphism under `B`
-  (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_iso_comp_eq_of_isPullback`);
+  is unique (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_comp_eq_iff_of_isPullback`);
+* `q` is determined by `i` up to a unique isomorphism under `B`
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_iso_comp_eq_of_isPullback`).
+
+If the kernel of `q` is an abelian subvariety `C`, then `Q` is therefore isomorphic to `B / C`, and:
+
 * `dim C + dim Q = dim B`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_add_dim_of_isPullback`);
-* the base change of `q` along a field extension `L / K` is surjective with kernel `C_L`
-  (`TauCeti.AlgebraicGeometry.AbelianVariety.isPullback_toOverHom_baseChange`), so that the
-  formation of `B / C` commutes with field extension;
+* the scheme-theoretic kernel of the base change of `q` along a field extension `L / K` is `C_L`
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.isPullback_toOverHom_baseChange`), and the formation of
+  `B / C` commutes with field extension
+  (`TauCeti.AlgebraicGeometry.AbelianVariety.existsUnique_subvarietyQuotient_baseChange_iso`);
 * if `j : D ⟶ B` is a complement of `C`, a homomorphism for which the addition map `C × D ⟶ B` is an
   isogeny, then `j ≫ q : D ⟶ Q` is an isogeny with kernel `C ×_B D`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_comp_of_isPullback`,
@@ -54,7 +60,8 @@ over `Spec K`. For such a `q`:
   `B / C` with the quotient of `D` by the finite group scheme `C ∩ D`.
 
 The group law on homomorphisms is written multiplicatively, so `i ≫ g = 1` says that `g` vanishes
-on `C`.
+on `C`. For `i : H ⟶ B` a morphism of schemes over `K`, it is an equation between `K`-morphisms
+`H ⟶ A`.
 
 ## The construction
 
@@ -84,6 +91,66 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 open scoped Hom
 
 variable {K : Type u} [Field K] {A B C D Q : AbelianVariety K}
+
+/-- The dimension of an abelian variety is finite, so it can be cancelled in sums. -/
+private theorem dim_add_cancel (A : AbelianVariety K) {x y : WithBot ℕ∞}
+    (h : A.dim + x = A.dim + y) : x = y := by
+  rw [← finrank_tangentSpace_eq_dim A] at h
+  exact ENat.WithBot.natCast_add_cancel.mp h
+
+/-! ### Surjective homomorphisms with a given kernel -/
+
+section Kernel
+
+variable {H : Over (Spec (.of K))} {i : H ⟶ B.toOver} {q : B ⟶ Q}
+
+/-- A homomorphism vanishes on its scheme-theoretic kernel. -/
+theorem comp_eq_one_of_isPullback (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver]) :
+    i ≫ Hom.toOverHom q = 1 :=
+  h.w.trans Hom.one_def.symm
+
+/-- **The universal property of the quotient by a kernel.** Let `q : B ⟶ Q` be a surjective
+homomorphism of abelian varieties with scheme-theoretic kernel `i : H ⟶ B`. A homomorphism
+`g : B ⟶ A` factors through `q` if and only if it vanishes on `H`, and the factorization is then
+unique. -/
+theorem existsUnique_comp_eq_iff_of_isPullback [Surjective (Hom.toSchemeHom q)]
+    (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver]) (g : B ⟶ A) :
+    (∃! g' : Q ⟶ A, q ≫ g' = g) ↔ i ≫ Hom.toOverHom g = 1 :=
+  existsUnique_comp_eq_iff_comp_eq_one q i
+    (isKernelPair_rightTranslationAlong_of_isPullback_one _ _ h) g
+
+/-- **Quotients by a kernel are unique up to unique isomorphism.** If `q : B ⟶ Q` and
+`q' : B ⟶ Q'` are surjective homomorphisms of abelian varieties with the same scheme-theoretic
+kernel `i : H ⟶ B`, then there is exactly one isomorphism `e : Q ≅ Q'` with `q ≫ e.hom = q'`. -/
+theorem existsUnique_iso_comp_eq_of_isPullback {Q' : AbelianVariety K} {q' : B ⟶ Q'}
+    [Surjective (Hom.toSchemeHom q)] [Surjective (Hom.toSchemeHom q')]
+    (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver])
+    (h' : IsPullback i (toUnit H) (Hom.toOverHom q') η[Q'.toOver]) :
+    ∃! e : Q ≅ Q', q ≫ e.hom = q' := by
+  have hq := comp_eq_one_of_isPullback h
+  have hq' := comp_eq_one_of_isPullback h'
+  obtain ⟨g, hg, hg_unique⟩ := (existsUnique_comp_eq_iff_of_isPullback h q').mpr hq'
+  obtain ⟨g', hg', -⟩ := (existsUnique_comp_eq_iff_of_isPullback h' q).mpr hq
+  refine ⟨⟨g, g', ((existsUnique_comp_eq_iff_of_isPullback h q).mpr hq).unique ?_ ?_,
+    ((existsUnique_comp_eq_iff_of_isPullback h' q').mpr hq').unique ?_ ?_⟩, hg,
+    fun e he ↦ Iso.ext (hg_unique e.hom he)⟩
+  · rw [← Category.assoc, hg, hg']
+  · exact Category.comp_id q
+  · rw [← Category.assoc, hg', hg]
+  · exact Category.comp_id q'
+
+/-- If `i : H ⟶ B` is the scheme-theoretic kernel of `q : B ⟶ Q`, then for every homomorphism
+`j : D ⟶ B` the scheme-theoretic kernel of `j ≫ q` is the fibre product `H ×_B D`. For abelian
+subvarieties `H` and `D` of `B` this is the intersection `H ∩ D`. -/
+theorem isPullback_snd_comp_of_isPullback
+    (h : IsPullback i (toUnit H) (Hom.toOverHom q) η[Q.toOver]) (j : D ⟶ B) :
+    IsPullback (pullback.snd i (Hom.toOverHom j)) (toUnit _) (Hom.toOverHom (j ≫ q))
+      η[Q.toOver] := by
+  have h' := (IsPullback.of_hasPullback i (Hom.toOverHom j)).paste_horiz h.flip
+  rw [← Hom.toOverHom_comp, comp_toUnit] at h'
+  exact h'.flip
+
+end Kernel
 
 /-! ### Construction -/
 
@@ -185,9 +252,8 @@ private theorem exists_surjective_isPullback [IsClosedImmersion (Hom.toSchemeHom
   rw [IsMonHom.one_hom] at hker'
   -- The composite `C × D ⟶ D ⟶ Q` is trivial on `H`, so it descends to `q : B ⟶ Q`.
   obtain ⟨q, hq, -⟩ : ∃! q : B ⟶ Q, φ ≫ q = prod.snd C D ≫ π := by
-    refine (existsUnique_comp_eq_iff_comp_eq_one φ k
-      (isKernelPair_rightTranslationAlong_of_isPullback_one _ _
-        (GroupScheme.isPullback_kernel_hom φ.hom.hom)) _).mpr ?_
+    refine (existsUnique_comp_eq_iff_of_isPullback (i := k) (q := φ)
+      (GroupScheme.isPullback_kernel_hom φ.hom.hom) _).mpr ?_
     rw [Hom.toOverHom_comp, ← Category.assoc]
     exact hker'.w.trans Hom.one_def.symm
   have hiq : i ≫ q = 1 := by
@@ -210,49 +276,11 @@ private theorem exists_surjective_isPullback [IsClosedImmersion (Hom.toSchemeHom
 
 end Construction
 
-/-! ### Surjective homomorphisms with a given kernel -/
+/-! ### Surjective homomorphisms whose kernel is an abelian subvariety -/
 
 section IsPullback
 
 variable {i : C ⟶ B} {q : B ⟶ Q}
-
-/-- A homomorphism vanishes on its scheme-theoretic kernel. -/
-private theorem comp_eq_one_of_isPullback
-    (h : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q) η[Q.toOver]) :
-    i ≫ q = 1 :=
-  Hom.toOverHom_injective (by rw [Hom.toOverHom_comp, h.w, Hom.toOverHom_one, Hom.one_def])
-
-/-- **The universal property of the quotient by an abelian subvariety.** Let `q : B ⟶ Q` be a
-surjective homomorphism of abelian varieties with scheme-theoretic kernel `i : C ⟶ B`. A
-homomorphism `g : B ⟶ A` factors through `q` if and only if it vanishes on `C`, and the
-factorization is then unique. -/
-theorem existsUnique_comp_eq_iff_of_isPullback [Surjective (Hom.toSchemeHom q)]
-    (h : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q) η[Q.toOver])
-    (g : B ⟶ A) : (∃! g' : Q ⟶ A, q ≫ g' = g) ↔ i ≫ g = 1 := by
-  rw [existsUnique_comp_eq_iff_comp_eq_one q _
-    (isKernelPair_rightTranslationAlong_of_isPullback_one _ _ h), ← Hom.toOverHom_comp,
-    ← Hom.toOverHom_one]
-  exact ⟨fun h ↦ Hom.toOverHom_injective h, congrArg _⟩
-
-/-- **Quotients by an abelian subvariety are unique up to unique isomorphism.** If `q : B ⟶ Q` and
-`q' : B ⟶ Q'` are surjective homomorphisms of abelian varieties with the same scheme-theoretic
-kernel `i : C ⟶ B`, then there is exactly one isomorphism `e : Q ≅ Q'` with `q ≫ e.hom = q'`. -/
-theorem existsUnique_iso_comp_eq_of_isPullback {Q' : AbelianVariety K} {q' : B ⟶ Q'}
-    [Surjective (Hom.toSchemeHom q)] [Surjective (Hom.toSchemeHom q')]
-    (h : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q) η[Q.toOver])
-    (h' : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q') η[Q'.toOver]) :
-    ∃! e : Q ≅ Q', q ≫ e.hom = q' := by
-  have hq := comp_eq_one_of_isPullback h
-  have hq' := comp_eq_one_of_isPullback h'
-  obtain ⟨g, hg, hg_unique⟩ := (existsUnique_comp_eq_iff_of_isPullback h q').mpr hq'
-  obtain ⟨g', hg', -⟩ := (existsUnique_comp_eq_iff_of_isPullback h' q).mpr hq
-  refine ⟨⟨g, g', ((existsUnique_comp_eq_iff_of_isPullback h q).mpr hq).unique ?_ ?_,
-    ((existsUnique_comp_eq_iff_of_isPullback h' q').mpr hq').unique ?_ ?_⟩, hg,
-    fun e he ↦ Iso.ext (hg_unique e.hom he)⟩
-  · rw [← Category.assoc, hg, hg']
-  · exact Category.comp_id q
-  · rw [← Category.assoc, hg', hg]
-  · exact Category.comp_id q'
 
 /-- **The dimension of a quotient.** If `q : B ⟶ Q` is a surjective homomorphism of abelian
 varieties whose scheme-theoretic kernel is an abelian subvariety `C` of `B`, then
@@ -294,7 +322,8 @@ theorem isIsogeny_comp_of_isPullback [Surjective (Hom.toSchemeHom q)]
   have := hj.surjective
   have : Surjective (Hom.toSchemeHom (j ≫ q)) := by
     have hq : ((prod.fst C D ≫ i) * (prod.snd C D ≫ j)) ≫ q = prod.snd C D ≫ j ≫ q := by
-      rw [Hom.mul_comp, Category.assoc, Category.assoc, comp_eq_one_of_isPullback h, Hom.comp_one,
+      rw [Hom.mul_comp, Category.assoc, Category.assoc,
+        Hom.toOverHom_comp_toOverHom_eq_one_iff.mp (comp_eq_one_of_isPullback h), Hom.comp_one,
         _root_.one_mul]
     have hs : Surjective (Hom.toSchemeHom (((prod.fst C D ≫ i) * (prod.snd C D ≫ j)) ≫ q)) := by
       rw [Hom.toSchemeHom_comp]
@@ -302,26 +331,7 @@ theorem isIsogeny_comp_of_isPullback [Surjective (Hom.toSchemeHom q)]
     rw [hq, Hom.toSchemeHom_comp] at hs
     exact Surjective.of_comp (Hom.toSchemeHom (prod.snd C D)) _
   refine isIsogeny_of_surjective_of_dim_eq (j ≫ q) ?_
-  have hdim := hj.dim_eq
-  have hdim' := dim_add_dim_of_isPullback h
-  rw [dim_prod] at hdim
-  rw [← finrank_tangentSpace_eq_dim B, ← finrank_tangentSpace_eq_dim C] at hdim hdim'
-  rw [← finrank_tangentSpace_eq_dim D] at hdim ⊢
-  rw [← finrank_tangentSpace_eq_dim Q] at hdim' ⊢
-  norm_cast at hdim hdim' ⊢
-  lia
-
-/-- If `C` is the scheme-theoretic kernel of `q : B ⟶ Q`, then for every homomorphism `j : D ⟶ B`
-the scheme-theoretic kernel of `j ≫ q` is the fibre product `C ×_B D`. For an abelian subvariety `D`
-of `B` this is the intersection `C ∩ D`. -/
-theorem isPullback_snd_comp_of_isPullback
-    (h : IsPullback (Hom.toOverHom i) (toUnit C.toOver) (Hom.toOverHom q) η[Q.toOver])
-    (j : D ⟶ B) :
-    IsPullback (pullback.snd (Hom.toOverHom i) (Hom.toOverHom j)) (toUnit _)
-      (Hom.toOverHom (j ≫ q)) η[Q.toOver] := by
-  have h' := (IsPullback.of_hasPullback (Hom.toOverHom i) (Hom.toOverHom j)).paste_horiz h.flip
-  rw [← Hom.toOverHom_comp, comp_toUnit] at h'
-  exact h'.flip
+  exact dim_add_cancel C (by rw [← dim_prod, hj.dim_eq, dim_add_dim_of_isPullback h])
 
 end IsPullback
 
@@ -352,7 +362,8 @@ theorem isPullback_subvarietyQuotientπ :
 /-- The quotient homomorphism `B ⟶ B / C` vanishes on `C`. -/
 @[reassoc (attr := simp)]
 theorem comp_subvarietyQuotientπ : i ≫ subvarietyQuotientπ i = 1 :=
-  comp_eq_one_of_isPullback (isPullback_subvarietyQuotientπ i)
+  Hom.toOverHom_comp_toOverHom_eq_one_iff.mp
+    (comp_eq_one_of_isPullback (isPullback_subvarietyQuotientπ i))
 
 /-- The dimension of the quotient: `dim C + dim (B / C) = dim B`. -/
 theorem dim_add_dim_subvarietyQuotient : C.dim + (subvarietyQuotient i).dim = B.dim :=
@@ -364,19 +375,20 @@ variable {i} in
 theorem subvarietyQuotient_hom_ext {f g : subvarietyQuotient i ⟶ A}
     (h : subvarietyQuotientπ i ≫ f = subvarietyQuotientπ i ≫ g) : f = g :=
   ((existsUnique_comp_eq_iff_of_isPullback (isPullback_subvarietyQuotientπ i)
-    (subvarietyQuotientπ i ≫ g)).mpr (by rw [comp_subvarietyQuotientπ_assoc, Hom.one_comp])).unique
-      h rfl
+    (subvarietyQuotientπ i ≫ g)).mpr (Hom.toOverHom_comp_toOverHom_eq_one_iff.mpr
+      (by rw [comp_subvarietyQuotientπ_assoc, Hom.one_comp]))).unique h rfl
 
 /-- The homomorphism `B / C ⟶ A` induced by a homomorphism `g : B ⟶ A` that vanishes on `C`. -/
 noncomputable def subvarietyQuotientDesc (g : B ⟶ A) (hg : i ≫ g = 1) : subvarietyQuotient i ⟶ A :=
-  ((existsUnique_comp_eq_iff_of_isPullback (isPullback_subvarietyQuotientπ i) g).mpr hg).choose
+  ((existsUnique_comp_eq_iff_of_isPullback (isPullback_subvarietyQuotientπ i) g).mpr
+    (Hom.toOverHom_comp_toOverHom_eq_one_iff.mpr hg)).choose
 
 /-- The homomorphism induced by `g` on `B / C` composes with `B ⟶ B / C` to `g`. -/
 @[reassoc (attr := simp)]
 theorem subvarietyQuotientπ_desc (g : B ⟶ A) (hg : i ≫ g = 1) :
     subvarietyQuotientπ i ≫ subvarietyQuotientDesc i g hg = g :=
   ((existsUnique_comp_eq_iff_of_isPullback (isPullback_subvarietyQuotientπ i) g).mpr
-    hg).choose_spec.1
+    (Hom.toOverHom_comp_toOverHom_eq_one_iff.mpr hg)).choose_spec.1
 
 /-- **The formation of the quotient by an abelian subvariety commutes with field extension.** There
 is exactly one isomorphism `B_L / C_L ≅ (B / C)_L` compatible with the homomorphisms from `B_L`. -/
@@ -395,11 +407,8 @@ zero-dimensional: `B / 0 = B`. -/
 theorem isIso_subvarietyQuotientπ_iff : IsIso (subvarietyQuotientπ i) ↔ C.dim = 0 := by
   refine ⟨fun _ ↦ ?_, fun hC ↦ ?_⟩
   · have hdim := dim_add_dim_subvarietyQuotient i
-    rw [(isIsogeny_of_isIso (subvarietyQuotientπ i)).dim_eq, ← finrank_tangentSpace_eq_dim C,
-      ← finrank_tangentSpace_eq_dim (subvarietyQuotient i)] at hdim
-    rw [← finrank_tangentSpace_eq_dim C]
-    norm_cast at hdim ⊢
-    lia
+    rw [(isIsogeny_of_isIso (subvarietyQuotientπ i)).dim_eq, add_comm] at hdim
+    exact dim_add_cancel _ (hdim.trans (add_zero _).symm)
   · have hi : i ≫ 𝟙 B = 1 := ((isZero_iff_dim_eq_zero C).mpr hC).eq_of_src _ _
     exact ⟨subvarietyQuotientDesc i (𝟙 B) hi, subvarietyQuotientπ_desc i _ hi, by ext; simp⟩
 
@@ -410,11 +419,8 @@ theorem dim_subvarietyQuotient_eq_zero_iff : (subvarietyQuotient i).dim = 0 ↔ 
   · by_contra hi
     rw [hQ, add_zero] at hdim
     exact (dim_lt_of_isClosedImmersion_of_not_isIso i hi).ne hdim
-  · rw [(isIsogeny_of_isIso i).dim_eq, ← finrank_tangentSpace_eq_dim B,
-      ← finrank_tangentSpace_eq_dim (subvarietyQuotient i)] at hdim
-    rw [← finrank_tangentSpace_eq_dim (subvarietyQuotient i)]
-    norm_cast at hdim ⊢
-    lia
+  · rw [(isIsogeny_of_isIso i).dim_eq] at hdim
+    exact dim_add_cancel B (hdim.trans (add_zero _).symm)
 
 end Quotient
 
