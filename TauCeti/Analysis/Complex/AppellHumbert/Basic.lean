@@ -51,12 +51,14 @@ The semicharacter law forces `E` to be integral on `L`
 datum (`TauCeti.AppellHumbertData.ofHermitian`) whose Riemann form is `Im H` and whose factor of
 automorphy is the classical `α (l) exp (π H (z, l) + π H (l, l) / 2)`
 (`TauCeti.AppellHumbertData.factor_ofHermitian`). Every datum differs from a Hermitian one by a
-complex bilinear symmetric part of `B`, which changes the factor by the coboundary of a quadratic
-exponential (this decomposition is not formalized here). Correspondingly, multiplication by
-`exp ((B' (z, z) - B (z, z)) / 2)` identifies the theta functions of two data with the same
-Riemann form and semicharacter (`TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace`). This is why
-`B` is not required to be Hermitian: the classical factors used to write theta functions as
-Fourier series are of this more general shape.
+complex bilinear symmetric part of `B` (`TauCeti.AppellHumbertData.toHermitian`), which changes the
+factor by the coboundary of a quadratic exponential
+(`TauCeti.AppellHumbertData.differentiable_exp_and_automorphyFactor_eq_changeFrame`).
+Correspondingly, multiplication by `exp ((B' (z, z) - B (z, z)) / 2)` identifies the theta functions
+of two data with the same Riemann form and semicharacter
+(`TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace`). This is why `B` is not required to be
+Hermitian: the classical factors used to write theta functions as Fourier series are of this more
+general shape.
 
 **The canonical multiplier.** For a form `B` with Riemann form `E` and a complex linear
 endomorphism `b` of `V` with `E (b u, w) + E (u, b w) = E (u, w)` and `E (b l, m)` integral on `L`,

@@ -8,14 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Top
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Dual
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.Group.Hom.Rational
-import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
 
 /-!
@@ -157,13 +154,9 @@ theorem sum_mul_sub_nonneg_of_forall_isHighestWeight
     simpa [d, w, hpair] using sum_filter_le_sum_filter_of_forall_isHighestWeight h b hb a
   have hd₀ : ∑ i, d i = 0 := by
     simpa [d, sub_eq_zero] using (sum_eq_sum_of_forall_isHighestWeight h b hb).symm
-  obtain ⟨a, ha⟩ := (Set.finite_range w).bddBelow
-  obtain ⟨c, hc⟩ := (Set.finite_range w).bddAbove
-  have hcake := Finset.univ.sum_Ioc_sum_filter_le d (w := w) (a := a) (b := c)
-    (fun i _ ↦ ha ⟨i, rfl⟩) fun i _ ↦ hc ⟨i, rfl⟩
-  simp only [sub_smul, Finset.sum_sub_distrib, ← Finset.smul_sum, hd₀, smul_zero, sub_zero] at hcake
-  refine nonneg_of_mul_nonneg_right
-    ((Finset.sum_nonneg fun a _ ↦ hd a).trans_eq (hcake.trans ?_)) hm'
+  have hcake := (AddSubmonoid.nonneg ℚ).sum_zsmul_mem_of_forall_sum_filter_le_mem Finset.univ
+    (d := d) (w := w) hd (by simp [hd₀])
+  refine nonneg_of_mul_nonneg_right ((AddSubmonoid.mem_nonneg.mp hcake).trans_eq ?_) hm'
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [← mul_assoc, hμ', zsmul_eq_mul]
 
@@ -187,19 +180,8 @@ theorem exists_nonneg_eq_add_sum_coroot'_of_forall_isHighestWeight
       ∀ x, ν' x = ν x + ∑ i ∈ b.support, P.coroot' i x • c i := by
   have := Algebra.FiniteType.of_surjective π.toAlgHom hπ
   have : IsAddFG X := AddGroup.fg_iff_mul_fg.mpr (MonoidAlgebra.fg_of_finiteType (R := k))
-  obtain ⟨U, hU⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  let : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
-  have : FiniteDimensional k U := hU.finite
-  obtain ⟨J, _, bU, wt, hwt⟩ := exists_basis_mem_weightSpace (V := U) π.toCoalgHom
-  have hclosure : AddSubgroup.closure (Set.range fun j ↦ (wt j).toAdd) = ⊤ :=
-    (Subgroup.closure_range_ofAdd_comp_eq_top_iff _).mp <| by
-      simpa [Function.comp_def] using hU.closure_range_eq_top hπ bU hwt
-  have hperm (i) (hi : i ∈ b.support) :
-      ∃ e : Equiv.Perm J, ∀ j, (wt (e j)).toAdd = P.reflection i (wt j).toAdd := by
-    obtain ⟨σ, hσ, hσx⟩ := hW i hi
-    obtain ⟨e, he⟩ :=
-      bU.exists_perm_diagonalizableGroupWeight_eq_of_mem_weylGroup π hπ hwt hσ
-    exact ⟨e, fun j ↦ by rw [he, ← toAdd_ofAdd (P.reflection i _), ← hσx, ofAdd_toAdd]⟩
+  obtain ⟨U, _, _, _, J, _, bU, wt, hwt, hclosure, hperm⟩ :=
+    exists_basis_closure_range_eq_top_and_exists_perm_reflection π hπ P (s := b.support) hW
   have hstrict : ∃ μ : X →+ ℚ, ∀ i ∈ b.support, 0 < μ (P.root i) := by
     refine ⟨(Int.castAddHom ℚ).comp (AddMonoidHom.toMultiplicative.symm (P.twoWeylCocharacter b)),
       fun i hi ↦ ?_⟩
