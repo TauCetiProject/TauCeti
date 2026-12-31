@@ -251,7 +251,8 @@ theorem exists_eqOn_comp_cpow {g : ℂ → ℂ} {x r : ℝ} (hΩ : HasAnalyticCo
       fun z hz hzi hz₀ => by
         have hzx : z ≠ x := by rintro rfl; exact hz₀ hψ₀
         exact hβ ▸ hray _ ⟨hsU ⟨hz, hzi.ge⟩, hgfr z (hsub hz) hzi hzx⟩ (hne ⟨hz, hzi.ge⟩ hzx)
-  obtain ⟨hre, him⟩ := deriv_re_eq_zero_and_im_nonpos (ball_mem_nhds _ hs) hhpos hhconj
+  obtain ⟨hre, him⟩ :=
+    deriv_re_eq_zero_and_im_nonpos_of_conj_eq_neg_conj (ball_mem_nhds _ hs) hhpos hhconj
   exact ⟨s, ⟨hs, hsr⟩, h, φ, hhd, fun z hz => deriv_ne_zero_of_injOn hhd isOpen_ball hhi hz, hh₀,
     hre, him.lt_of_ne fun h0 => hh' (Complex.ext hre h0), hφ, hφ', fun z hz =>
       (congrArg φ (hhf hz)).trans (hinv (hsU hz))⟩

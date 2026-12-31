@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Reflection.Injective
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
+import TauCeti.Analysis.Complex.Conformal.Reflection.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -26,8 +27,8 @@ The map `I * f ^ (1 / β)` straightens the corner to the upper half-plane. Schwa
 then supplies a holomorphic injection across the real axis. In particular the nonzero
 derivative of the corner coordinate is a conclusion, not a boundary regularity assumption. The
 symmetry of the coordinate puts this derivative on the negative imaginary axis
-(`TauCeti.deriv_re_eq_zero_and_im_nonpos`). This power coordinate is the input for computing the
-pre-Schwarzian residue at a prevertex.
+(`TauCeti.deriv_re_eq_zero_and_im_nonpos_of_conj_eq_neg_conj`). This power coordinate is the
+input for computing the pre-Schwarzian residue at a prevertex.
 
 The same straightening, without any injectivity assumption, reduces isolated boundary zeros of a
 sector-valued map to those of a map real on the axis: a map into the sector, nonzero in the open
@@ -209,10 +210,18 @@ theorem eventually_ne_zero_of_sector {f : ℂ → ℂ} {x r β : ℝ} (hβ : β 
 on the upper part of `Ω`. Then `h' x` lies on the closed negative imaginary axis. These are
 properties of the coordinate given by `TauCeti.exists_differentiableOn_injOn_cpow_eq_of_sector`,
 whose derivative at `x` is moreover nonzero. -/
-theorem deriv_re_eq_zero_and_im_nonpos {Ω : Set ℂ} {h : ℂ → ℂ} {x : ℝ} (hΩ : Ω ∈ 𝓝 (x : ℂ))
+theorem deriv_re_eq_zero_and_im_nonpos_of_conj_eq_neg_conj {Ω : Set ℂ} {h : ℂ → ℂ} {x : ℝ}
+    (hΩ : Ω ∈ 𝓝 (x : ℂ))
     (hpos : ∀ z ∈ Ω, 0 < z.im → 0 < (h z).re)
     (hconj : ∀ z ∈ Ω, h (starRingEnd ℂ z) = -starRingEnd ℂ (h z)) :
     (deriv h x).re = 0 ∧ (deriv h x).im ≤ 0 := by
+  constructor
+  · -- `h' x` is purely imaginary, since the derivative inherits the symmetry
+    have h₁ := congrArg re (deriv_conj_eq_mul_conj_deriv (F := h) (c := 0) (u := -1)
+      isOpen_interior (fun z hz => by simpa using hconj z (interior_subset hz))
+      (mem_interior_iff_mem_nhds.2 hΩ))
+    simp only [conj_ofReal, neg_one_mul, neg_re, conj_re] at h₁
+    linarith
   by_cases hd : DifferentiableAt ℂ h x
   swap
   · simp [deriv_zero_of_not_differentiableAt hd]
@@ -221,32 +230,22 @@ theorem deriv_re_eq_zero_and_im_nonpos {Ω : Set ℂ} {h : ℂ → ℂ} {x : ℝ
     have h₁ := congrArg re (hconj _ (mem_of_mem_nhds hΩ))
     simp only [conj_ofReal, neg_re, conj_re] at h₁
     linarith
-  -- the difference quotient along a ray `x + t * b`, for `t > 0`
-  have hlim (b : ℂ) : Tendsto (fun t : ℝ => ((t⁻¹ : ℝ) : ℂ) * (h (x + t * b) - h x)) (𝓝[>] 0)
-      (𝓝 (deriv h x * b)) := by
-    have hray : HasDerivAt (fun t : ℝ => h (x + t * b)) (deriv h x * b) 0 := by
-      have h₁ : HasDerivAt (fun t : ℝ => (x : ℂ) + t * b) b 0 := by
-        simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const b).const_add (x : ℂ)
+  -- the difference quotient along the vertical ray `x + t * I`, for `t > 0`
+  have hlim : Tendsto (fun t : ℝ => ((t⁻¹ : ℝ) : ℂ) * (h (x + t * I) - h x)) (𝓝[>] 0)
+      (𝓝 (deriv h x * I)) := by
+    have hray : HasDerivAt (fun t : ℝ => h (x + t * I)) (deriv h x * I) 0 := by
+      have h₁ : HasDerivAt (fun t : ℝ => (x : ℂ) + t * I) I 0 := by
+        simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const I).const_add (x : ℂ)
       exact HasDerivAt.comp (h₂ := h) 0 (by simpa using hd.hasDerivAt) h₁
     simpa using hray.tendsto_slope_zero_right
-  have hmem (b : ℂ) : ∀ᶠ t : ℝ in 𝓝[>] 0, (x : ℂ) + t * b ∈ Ω := by
-    have hc : Continuous fun t : ℝ => (x : ℂ) + t * b := by fun_prop
+  have hmem : ∀ᶠ t : ℝ in 𝓝[>] 0, (x : ℂ) + t * I ∈ Ω := by
+    have hc : Continuous fun t : ℝ => (x : ℂ) + t * I := by fun_prop
     exact ((hc.tendsto' 0 _ (by simp)).mono_left nhdsWithin_le_nhds).eventually hΩ
-  constructor
-  · have h₁ := (continuous_re.tendsto _).comp (hlim 1)
-    rw [mul_one] at h₁
-    refine tendsto_nhds_unique (h₁.congr' ?_) tendsto_const_nhds
-    filter_upwards [hmem 1] with t ht
-    have h₂ := congrArg re (hconj _ ht)
-    simp only [map_add, map_mul, conj_ofReal, map_one, neg_re, conj_re] at h₂
-    rw [Function.comp_apply, re_ofReal_mul, sub_re, hx,
-      show (h (x + t * 1)).re = 0 by linarith, sub_zero, mul_zero]
-  · have h₁ := (continuous_re.tendsto _).comp (hlim I)
-    have h₂ : 0 ≤ (deriv h x * I).re := by
-      refine ge_of_tendsto h₁ ?_
-      filter_upwards [hmem I, self_mem_nhdsWithin] with t ht (ht₀ : 0 < t)
-      rw [Function.comp_apply, re_ofReal_mul, sub_re, hx, sub_zero]
-      exact mul_nonneg (inv_nonneg.2 ht₀.le) (hpos _ ht (by simpa using ht₀)).le
-    simpa using h₂
+  have h₂ : 0 ≤ (deriv h x * I).re := by
+    refine ge_of_tendsto ((continuous_re.tendsto _).comp hlim) ?_
+    filter_upwards [hmem, self_mem_nhdsWithin] with t ht (ht₀ : 0 < t)
+    rw [Function.comp_apply, re_ofReal_mul, sub_re, hx, sub_zero]
+    exact mul_nonneg (inv_nonneg.2 ht₀.le) (hpos _ ht (by simpa using ht₀)).le
+  simpa using h₂
 
 end TauCeti
