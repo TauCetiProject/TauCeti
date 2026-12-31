@@ -75,10 +75,8 @@ theorem coeff_logOf_adamsExpand_sub_nsmul_logOf {F : MvPowerSeries σ R} (hF : c
     coeff n (logOf (adamsExpand ψ p F) - (p : ℕ) • logOf F) =
       -((p : ℕ) • ∑ r ∈ n.degree.divisors with ¬ (p : ℕ) ∣ r,
         (r : ℚ)⁻¹ • coeff n (adamsExpand ψ r.toPNat' (plethysticLog ψ F))) := by
-  have hp : ((p : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 p.ne_zero
-  rw [← coeff_logOf_sub_adamsExpand_logOf ψ hF p n, logOf_adamsExpand ψ p hF, map_sub, map_nsmul,
-    smul_sub, neg_sub, ← Nat.cast_smul_eq_nsmul ℚ (p : ℕ) (((p : ℕ) : ℚ)⁻¹ • _), smul_smul,
-    mul_inv_cancel₀ hp, one_smul]
+  rw [← coeff_logOf_sub_adamsExpand_logOf ψ hF p n, logOf_adamsExpand ψ p hF, map_sub, map_nsmul]
+  match_scalars <;> field_simp
 
 /-- **The Dwork identity.** If `q - 1` is a unit and `ψ_r q = q ^ r`, and `L` collects the
 plethystic coefficients `L_n` of `F`, then
@@ -128,6 +126,8 @@ private theorem exists_X_mul_map_coeff_adamsExpand_plethysticLog_eq {q : Rˣ}
         φ (coeff n (adamsExpand ψ r (plethysticLog ψ F))) =
       ofPowerSeries ℤ K (PowerSeries.map (algebraMap S K) g) := by
   let G : PowerSeries S →+* K⸨X⸩ := (ofPowerSeries ℤ K).comp (PowerSeries.map (algebraMap S K))
+  have hG (f : PowerSeries S) : G f = ofPowerSeries ℤ K (PowerSeries.map (algebraMap S K) f) :=
+    RingHom.comp_apply _ _ _
   obtain ⟨k, rfl⟩ | h := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r n
   swap
   · exact ⟨0, by simp [h]⟩
@@ -155,8 +155,7 @@ private theorem exists_X_mul_map_coeff_adamsExpand_plethysticLog_eq {q : Rˣ}
       G ((PowerSeries.C ζ + PowerSeries.X) ^ (r : ℕ) - 1) * G d := by
     rw [← map_mul, ← hd]
     simp [G]
-  change _ = G (d * _)
-  rw [hX, map_mul, ← hψP, plethysticCoeff_def]
+  rw [← hG, hX, map_mul, ← hψP, plethysticCoeff_def]
   simp only [G, RingHom.comp_apply, map_mul, map_sub, map_pow, map_one, map_add, hq, hφ,
     PowerSeries.map_C, PowerSeries.map_X]
   ring

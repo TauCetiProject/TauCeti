@@ -128,8 +128,11 @@ theorem map_inv_natCast_smul_eq_mul {K R T F : Type*} [Semifield K] [Semiring R]
       rw [← map_natCast φ, ← map_natCast (algebraMap K R), hm, map_zero, map_zero]
     have : Subsingleton T := subsingleton_of_zero_eq_one (by rw [← hv, h0, mul_zero])
     exact Subsingleton.elim _ _
-  rw [← one_mul (φ _), ← hv, mul_assoc, ← map_natCast φ m, ← map_mul, Algebra.smul_def,
-    ← mul_assoc, natCast_mul_algebraMap_inv hm, one_mul]
+  -- `m` cancels `m⁻¹ • y` already in `R`.
+  have h : (m : R) * ((m : K)⁻¹ • y) = y := by
+    rw [Algebra.smul_def, ← mul_assoc, natCast_mul_algebraMap_inv hm, one_mul]
+  calc φ ((m : K)⁻¹ • y) = v * (m * φ ((m : K)⁻¹ • y)) := by rw [← mul_assoc, hv, one_mul]
+    _ = v * φ y := by rw [← map_natCast φ, ← map_mul, h]
 
 /-- Multiplying by a numeral `n` and by the image of `n⁻¹ : K` cancel in an algebra over a
 semifield `K`, provided `n` is nonzero in `K`; for instance `2 · (1 / 2) = 1` in a `ℚ`-algebra. -/
