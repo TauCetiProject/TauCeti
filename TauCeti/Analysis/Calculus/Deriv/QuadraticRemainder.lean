@@ -122,7 +122,7 @@ theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ
 
 /-- If `f` is C² on `[0, 1]`, then `t ↦ f |t|` has an expansion at zero given by the right
 derivative of `f`, and the regularity on `(0, 1]` required for quadratic variations. -/
-theorem isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ}
+theorem _root_.ContDiffOn.isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ 2 f (Icc 0 1)) :
     (fun t ↦ f |t| - (f 0 - -derivWithin f (Icc 0 1) 0 * |t|)) =o[𝓝 0] (fun t ↦ t) ∧
       ContDiffOn ℝ 2 (fun t ↦ f |t|) (Ioc 0 1) ∧

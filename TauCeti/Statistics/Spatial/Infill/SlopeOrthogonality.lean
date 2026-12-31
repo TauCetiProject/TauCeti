@@ -177,9 +177,9 @@ theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_derivWithi
   have hlag (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : (c - a) * t ∈ Icc 0 δ :=
     ⟨mul_nonneg hL.le ht.1, (mul_le_of_le_one_right hL.le ht.2).trans
       (sub_le_iff_le_add'.2 (min_le_right _ _))⟩
-  have hg₀ := isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₀ ((c - a) * t))
+  have hg₀ := ContDiffOn.isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₀ ((c - a) * t))
     (fun t ht ↦ (hs (hlag t ht)).1.comp t hmul.contDiffWithinAt fun u hu ↦ (hlag u hu).1)
-  have hg₁ := isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₁ ((c - a) * t))
+  have hg₁ := ContDiffOn.isLittleO_contDiffOn_bounded_comp_abs (f := fun t ↦ f₁ ((c - a) * t))
     (fun t ht ↦ (hs (hlag t ht)).2.comp t hmul.contDiffWithinAt fun u hu ↦ (hlag u hu).1)
   refine .of_map hr.aemeasurable hr.aemeasurable ?_
   rw [hmap f₀ hK₀, hmap f₁ hK₁]

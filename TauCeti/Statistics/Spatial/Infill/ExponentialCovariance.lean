@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.RandomField.GaussianField.Law
 public import TauCeti.Statistics.Spatial.Infill.Microergodic
-import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
+import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
+import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.Statistics.Spatial.Infill.SlopeOrthogonality
 
 /-!
@@ -56,10 +57,15 @@ theorem gaussianFieldLaw_exponential_mutuallySingular {S : Set ℝ} {a b : ℝ} 
       derivWithin (fun t ↦ σsq * Real.exp (-α * t)) (Ici 0) 0 = -(σsq * α) := by
     have h := ((hasDerivAt_id (0 : ℝ)).const_mul (-α)).exp.const_mul σsq
     simpa using h.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ici 0)
-  have hK := posSemidef_mul_exp_neg_mul_abs_sub hσ₀ hα₀
-  refine hK.gaussianFieldLaw_mutuallySingular_of_derivWithin_ne
+  have hK {σsq α : ℝ} (hσ : 0 ≤ σsq) (hα : 0 ≤ α) :
+      (Matrix.of fun s t : ℝ ↦ σsq * Real.exp (-α * |s - t|)).PosSemidef := by
+    convert (isPositiveDefiniteSub_ofReal_iff_posSemidef.mp
+      (isPositiveDefiniteSub_exp_neg_mul_norm (E := ℝ) hα)).smul hσ using 1
+    ext s t
+    simp
+  refine (hK hσ₀ hα₀).gaussianFieldLaw_mutuallySingular_of_derivWithin_ne
     (f₀ := fun t ↦ σsq₀ * Real.exp (-α₀ * t)) (f₁ := fun t ↦ σsq₁ * Real.exp (-α₁ * t))
-    (posSemidef_mul_exp_neg_mul_abs_sub hσ₁ hα₁) m₀ m₁ (by fun_prop) (by fun_prop) ?_ hab hS
+    (hK hσ₁ hα₁) m₀ m₁ (by fun_prop) (by fun_prop) ?_ hab hS
   rw [hder, hder]
   exact neg_injective.ne hne
 
