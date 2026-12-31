@@ -591,6 +591,26 @@ theorem cotangentDualTowerEquiv_tmul (a : A) (x : Module.Dual R (Bialgebra.Cotan
   rw [cotangentDualTowerEquiv_apply, TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
     LinearEquiv.baseChange_tmul]
 
+/-- The inverse of the comparison sends `a ⊗ (s ⊗ x)`, for a tangent vector `s ⊗ x` of the base
+change, to `(s • a) ⊗ x`. -/
+@[simp]
+theorem cotangentDualTowerEquiv_symm_tmul (a : A) (s : S)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (cotangentDualTowerEquiv R S H A).symm (a ⊗ₜ cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x)) =
+      (s • a) ⊗ₜ x := by
+  rw [LieEquiv.symm_apply_eq, cotangentDualTowerEquiv_tmul, TensorProduct.smul_tmul,
+    ← _root_.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
+/-- The comparison is natural in the coefficient algebra `A`. -/
+theorem rTensor_cotangentDualTowerEquiv {B : Type*} [CommRing B] [Algebra S B] [Algebra R B]
+    [IsScalarTower R S B] (f : A →ₐ[S] B)
+    (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    f.toLinearMap.rTensor _ (cotangentDualTowerEquiv R S H A z) =
+      cotangentDualTowerEquiv R S H B ((f.restrictScalars R).toLinearMap.rTensor _ z) := by
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x => simp
+
 end Tower
 
 /-- Along an injective scalar map, the scalar extension of a tangent vector vanishes exactly

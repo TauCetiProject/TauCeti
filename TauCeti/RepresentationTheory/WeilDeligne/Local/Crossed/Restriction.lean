@@ -36,6 +36,8 @@ is pure if this holds for the representations of `G`. Such a representation need
 ## Main definitions
 
 * `TauCeti.LocalCrossedWeilDeligneParameter.restrict`: the restriction, with values in `G`.
+* `TauCeti.LocalCrossedWeilDeligneParameter.restrictAdjointCompIso`: the restriction of the adjoint
+  composite is the adjoint composite of the restriction.
 
 ## Main results
 
@@ -44,6 +46,8 @@ is pure if this holds for the representations of `G`. Such a representation need
   on `Q`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isPure_restrict_iff`: a parameter is pure exactly when
   its restriction is, if `f ≠ 0` and `W'` contains a geometric Frobenius lift.
+* `TauCeti.LocalCrossedWeilDeligneParameter.isPure_adjointComp_restrict_iff`: the same for purity of
+  the adjoint composite.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_isPure_restrict_zpowersHom` and
   `TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_of_isFaithful`: purity is tested on one
   nonzero power of a Frobenius lift that acts trivially on `G` and, if `G` is linearly reductive, on
@@ -215,6 +219,60 @@ theorem isPure_iff_of_isFaithful (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E
     D.IsPure ↔ ((D.restrict ι hι f hf hρ).algebraicComp V).IsPure 0 := by
   rw [← isPure_restrict_iff hf0 hΦ', GroupWeilDeligneParameter.isPure_iff_of_isFaithful hH
     (Nat.one_lt_pow hf0 Finite.one_lt_card) hV]
+
+variable (D) in
+/-- **The adjoint composite commutes with restriction**: the identification of `E ⊗ 𝔤` with `𝔤` is
+an isomorphism from the restriction of the adjoint composite of `D` to the adjoint composite of the
+restriction of `D`. -/
+def restrictAdjointCompIso : WeilDeligneParameter.Iso (D.adjointComp.restrict ι hι f hf)
+    (D.restrict ι hι f hf hρ).adjointComp where
+  toLinearEquiv := TensorProduct.lid E _
+  isIntertwining' w := LinearMap.ext fun z ↦ by
+    let _ := Derivation.adjointComodule (R := E) (H := H)
+    obtain ⟨x, rfl⟩ := (TensorProduct.lid E _).symm.surjective z
+    have hw : ρ (D.cocycle.toSemidirectHom (ι w)).right = 1 := by simpa using hρ w
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      WeilDeligneParameter.restrict_r_apply, adjointComp_r_apply, semidirectAdjoint_eq_endOfPoint hw,
+      CrossedCocycle.left_toSemidirectHom, LinearEquiv.apply_symm_apply,
+      GroupWeilDeligneParameter.adjointComp_r_apply, restrict_φ_apply,
+      Comodule.basePointsRepresentation_apply, TensorProduct.lid_symm_apply]
+  comp_N := LinearMap.ext fun z ↦ by
+    obtain ⟨x, rfl⟩ := (TensorProduct.lid E _).symm.surjective z
+    obtain ⟨y, hy⟩ := (TensorProduct.lid E _).symm.surjective D.monodromy
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      WeilDeligneParameter.restrict_N, adjointComp_N_apply, LinearEquiv.apply_symm_apply,
+      GroupWeilDeligneParameter.adjointComp_N_apply, restrict_N, ← hy,
+      TensorProduct.lid_symm_apply, TensorProduct.lid_symm_apply,
+      LieAlgebra.ExtendScalars.bracket_tmul, Derivation.tangentScalarExtensionEquiv_one_tmul_self,
+      ← Derivation.cotangentDualLieEquiv_apply, LieEquiv.symm_apply_apply, TensorProduct.lid_tmul,
+      mul_one, one_smul]
+
+variable (D) in
+/-- The comparison is the identification of `E ⊗ 𝔤` with `𝔤`. -/
+@[simp]
+theorem restrictAdjointCompIso_apply (z : E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
+    D.restrictAdjointCompIso (hι := hι) (hf := hf) (hρ := hρ) z = TensorProduct.lid E _ z :=
+  (rfl)
+
+variable (D) in
+/-- The inverse of the comparison sends `x` to `1 ⊗ x`. -/
+@[simp]
+theorem restrictAdjointCompIso_symm_apply (x : Module.Dual E (Bialgebra.CotangentSpace E H)) :
+    (D.restrictAdjointCompIso (hι := hι) (hf := hf) (hρ := hρ)).symm x = 1 ⊗ₜ x := by
+  refine EquivLike.injective (D.restrictAdjointCompIso (hι := hι) (hf := hf) (hρ := hρ)) ?_
+  rw [WeilDeligneParameter.Iso.apply_symm_apply, restrictAdjointCompIso_apply,
+    TensorProduct.lid_tmul, one_smul]
+
+/-- **Purity of the adjoint composite is invariant under restriction.** Let `ι : W' → W_K` multiply
+degrees by `f ≠ 0`, let `W'` act trivially on `Spec H` and contain a geometric Frobenius lift. Then
+the adjoint composite of a parameter is pure of weight `n` exactly when that of its restriction
+is. -/
+theorem isPure_adjointComp_restrict_iff {n : ℤ} (hf0 : f ≠ 0) {Φ' : W'}
+    (hΦ' : deg' Φ' = Multiplicative.ofAdd (-1)) :
+    (D.restrict ι hι f hf hρ).adjointComp.IsPure n ↔ D.adjointComp.IsPure n := by
+  obtain ⟨Φ, hΦ⟩ := surjective_weilDegree K (Multiplicative.ofAdd (-1))
+  rw [← D.restrictAdjointCompIso.isPure_iff, WeilDeligneParameter.isPure_restrict_iff
+    (finite_image_ker_weilDegree _ D.adjointComp.isOpen_ker) hΦ hf0 hΦ']
 
 end FiniteForm
 

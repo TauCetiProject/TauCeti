@@ -165,6 +165,20 @@ theorem monodromy_baseChangeEquiv_symm
       (cotangentDualTowerEquiv E E' H Λ).symm D.monodromy := by
   rw [LieEquiv.eq_symm_apply, ← monodromy_baseChangeEquiv, Equiv.apply_symm_apply]
 
+/-- The comparison is natural in the coefficient algebra `Λ`. -/
+@[simp]
+theorem mapAlgHom_baseChangeEquiv {Λ' : Type u} [CommRing Λ'] [Algebra E Λ'] [Algebra E' Λ']
+    [IsScalarTower E E' Λ'] (f : Λ →ₐ[E'] Λ') :
+    (baseChangeEquiv E' ρ η Λ D).mapAlgHom f =
+      baseChangeEquiv E' ρ η Λ' (D.mapAlgHom (f.restrictScalars E)) := by
+  refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ ?_) ?_
+  · rw [cocycle_mapAlgHom, CrossedCocycle.map_apply, cocycle_baseChangeEquiv_apply,
+      cocycle_baseChangeEquiv_apply, cocycle_mapAlgHom, CrossedCocycle.map_apply]
+    exact AlgHom.mapValue_baseChangePointsMulEquiv f _
+  · rw [monodromy_mapAlgHom, monodromy_baseChangeEquiv, monodromy_baseChangeEquiv,
+      monodromy_mapAlgHom]
+    exact rTensor_cotangentDualTowerEquiv f _
+
 omit [Finite Q] in
 /-- The gauge action over the base change. It is the instance
 `TauCeti.LocalCrossedWeilDeligneParameter.instMulAction`, which instance search does not find for a
@@ -382,6 +396,20 @@ theorem baseChangeAdjointCompIso_tmul (a : E')
     D.baseChangeAdjointCompIso E' (a ⊗ₜ z) =
       a • cotangentDualTowerEquiv E E' H E' ((Algebra.ofId E E').toLinearMap.rTensor _ z) :=
   adjointBaseChangeEquiv_tmul a z
+
+variable (E' D) in
+/-- The inverse of the comparison sends `a ⊗ (b ⊗ x)`, for a tangent vector `b ⊗ x` of the base
+change, to `(b * a) ⊗ (1 ⊗ x)`. -/
+@[simp]
+theorem baseChangeAdjointCompIso_symm_tmul (a b : E')
+    (x : Module.Dual E (Bialgebra.CotangentSpace E H)) :
+    (D.baseChangeAdjointCompIso E').symm (a ⊗ₜ cotangentDualBaseChangeEquiv E E' H (b ⊗ₜ x)) =
+      (b * a) ⊗ₜ (1 ⊗ₜ x) := by
+  refine EquivLike.injective (D.baseChangeAdjointCompIso E') ?_
+  rw [WeilDeligneParameter.Iso.apply_symm_apply, baseChangeAdjointCompIso_tmul,
+    LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one, ← _root_.map_smul,
+    TensorProduct.smul_tmul', smul_eq_mul, mul_one, ← LieEquiv.symm_apply_eq,
+    cotangentDualTowerEquiv_symm_tmul, smul_eq_mul]
 
 /-- **Purity of the adjoint composite is invariant under scalar extension.** This is the condition
 that is relevant for a group with a central torus. -/

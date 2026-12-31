@@ -53,8 +53,7 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
 * `TauCeti.Comodule.mem_induced_iff_lTensor_restrictMulRight`: the induced functions are those
   that are `h ↦ h • F(s i)` on each coset `H s i`.
 * `TauCeti.Comodule.finrank_induced`: the rank of an induced representation.
-* `TauCeti.Comodule.inducedEval_surjective`: over a base with connected spectrum, evaluation at the
-  identity `Ind M → M` is surjective.
+* `TauCeti.Comodule.inducedEval_surjective`: evaluation at the identity `Ind M → M` is surjective.
 * `TauCeti.Comodule.inducedPiHom_bijective`: the restriction of an induced representation.
 * `TauCeti.Comodule.inducedPointsHom_bijective`: the points of an induced representation.
 
@@ -160,30 +159,36 @@ section Eval
 
 variable {R C D M ι : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
 variable [HopfAlgebra R D] [AddCommMonoid M] [Module R M] [Finite ι] [Comodule R D M]
-variable [Module.Flat R C] [ConnectedSpace (PrimeSpectrum R)]
+variable [Module.Flat R C]
 variable {f : C →ₐc[R] D} {s : ι → WithConv (C →ₐ[R] R)} (hs : f.IsRightTransversal s)
 
 variable (M) in
 include hs in
 /-- **Evaluation at the identity is surjective** on a module induced from a subgroup of finite
-index, if the spectrum of `R` is connected. So every representation of the subgroup is a quotient of
-the restriction of a representation of the group. -/
+index. So every representation of the subgroup is a quotient of the restriction of a representation
+of the group. -/
 theorem inducedEval_surjective :
     letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
     Function.Surjective (inducedEval (M := M) f.toCoalgHom) := fun m ↦ by
-  -- The identity is `h * s i` for some `i`. The induced function with the values `h⁻¹ • m` at the
-  -- coset representatives has the value `h • h⁻¹ • m = m` there.
-  obtain ⟨h, i, hi⟩ := hs.exists_mul_eq (A := R) 1
-  rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at hi
-  let F := (inducedEquivPi M hs).symm fun _ ↦
-    TensorProduct.lid R M (endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m))
-  have hF : pointCochain M (s i).ofConv (F : M ⊗[R] C) = endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m) :=
-    (TensorProduct.lid R M).injective (lid_pointCochain_inducedEquivPi_symm hs _ i)
-  refine ⟨F, (TensorProduct.lid R M).symm.injective ?_⟩
+  -- `j d` is the function `n * s i ↦ d n` on `G`, and `h` is the point `d ↦ (j d)(1)` of `H`. The
+  -- induced function with the value `v = h⁻¹ • m` at each `s i` is the image under `j` of
+  -- `n ↦ n • v`, so its value at the identity is `h • v = m`.
+  let j : D →ₐ[R] C := hs.algEquiv.symm.toAlgHom.comp (Pi.constAlgHom R ι D)
+  let h : WithConv (D →ₐ[R] R) := toConv ((1 : WithConv (C →ₐ[R] R)).ofConv.comp j)
+  let v : M := TensorProduct.lid R M (endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m))
+  have hv : (1 : R) ⊗ₜ[R] v = endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m) :=
+    (TensorProduct.lid R M).symm_apply_apply _
+  have hF : ((inducedEquivPi M hs).symm fun _ ↦ v : M ⊗[R] C) =
+      j.toLinearMap.lTensor M (coact v) := hs.tensor_ext fun i ↦ by
+    have hj : (f.restrictMulRight (s i)).toLinearMap ∘ₗ j.toLinearMap = LinearMap.id :=
+      LinearMap.ext fun d ↦ hs.restrictMulRight_algEquiv_symm _ i
+    rw [lTensor_restrictMulRight_inducedEquivPi_symm, ← LinearMap.lTensor_comp_apply, hj,
+      LinearMap.lTensor_id_apply]
+  refine ⟨(inducedEquivPi M hs).symm fun _ ↦ v, (TensorProduct.lid R M).symm.injective ?_⟩
   rw [TensorProduct.lid_symm_apply, TensorProduct.lid_symm_apply, inducedEval_apply,
-    ← pointCochain_convOne (A := R), ← hi,
-    pointCochain_mapDomain_convMul_of_mem_induced f F.property, hF, ← LinearMap.comp_apply,
-    endOfPoint_comp_inv, LinearMap.id_apply]
+    ← pointCochain_convOne (A := R), hF, pointCochain_apply, ← LinearMap.lTensor_comp_apply,
+    ← AlgHom.comp_toLinearMap, ← ofConv_toConv (AlgHom.comp _ j), ← pointCochain_apply,
+    ← endOfPoint_one_tmul, hv, ← LinearMap.comp_apply, endOfPoint_comp_inv, LinearMap.id_apply]
 
 end Eval
 
