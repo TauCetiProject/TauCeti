@@ -230,22 +230,26 @@ def restrictAdjointCompIso : WeilDeligneParameter.Iso (D.adjointComp.restrict ι
   isIntertwining' w := LinearMap.ext fun z ↦ by
     let _ := Derivation.adjointComodule (R := E) (H := H)
     obtain ⟨x, rfl⟩ := (TensorProduct.lid E _).symm.surjective z
-    have hw : ρ (D.cocycle.toSemidirectHom (ι w)).right = 1 := by simpa using hρ w
+    have hr : D.adjointComp.r (ι w) = Comodule.endOfPoint _ (D.cocycle (ι w)).ofConv := by
+      rw [adjointComp_r_apply, semidirectAdjoint_eq_endOfPoint (by simpa using hρ w),
+        CrossedCocycle.left_toSemidirectHom]
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      WeilDeligneParameter.restrict_r_apply, adjointComp_r_apply, semidirectAdjoint_eq_endOfPoint hw,
-      CrossedCocycle.left_toSemidirectHom, LinearEquiv.apply_symm_apply,
+      LinearEquiv.apply_symm_apply, WeilDeligneParameter.restrict_r_apply, hr,
       GroupWeilDeligneParameter.adjointComp_r_apply, restrict_φ_apply,
       Comodule.basePointsRepresentation_apply, TensorProduct.lid_symm_apply]
-  comp_N := LinearMap.ext fun z ↦ by
-    obtain ⟨x, rfl⟩ := (TensorProduct.lid E _).symm.surjective z
-    obtain ⟨y, hy⟩ := (TensorProduct.lid E _).symm.surjective D.monodromy
+  comp_N := TensorProduct.ext' fun a x ↦ by
+    obtain ⟨y, hy⟩ : ∃ y, D.monodromy = 1 ⊗ₜ y := ⟨TensorProduct.lid E _ D.monodromy, by
+      rw [← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]⟩
+    have hN : Derivation.cotangentDualLieEquiv.symm (D.restrict ι hι f hf hρ).N = y := by
+      rw [LieEquiv.symm_apply_eq, restrict_N, hy, Derivation.cotangentDualLieEquiv_apply,
+        Derivation.tangentScalarExtensionEquiv_one_tmul_self]
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      WeilDeligneParameter.restrict_N, adjointComp_N_apply, LinearEquiv.apply_symm_apply,
-      GroupWeilDeligneParameter.adjointComp_N_apply, restrict_N, ← hy,
-      TensorProduct.lid_symm_apply, TensorProduct.lid_symm_apply,
-      LieAlgebra.ExtendScalars.bracket_tmul, Derivation.tangentScalarExtensionEquiv_one_tmul_self,
-      ← Derivation.cotangentDualLieEquiv_apply, LieEquiv.symm_apply_apply, TensorProduct.lid_tmul,
-      mul_one, one_smul]
+      WeilDeligneParameter.restrict_N]
+    calc TensorProduct.lid E _ (D.adjointComp.N (a ⊗ₜ x))
+        = TensorProduct.lid E _ ⁅(1 : E) ⊗ₜ[E] y, a ⊗ₜ[E] x⁆ := by rw [adjointComp_N_apply, hy]
+      _ = ⁅y, a • x⁆ := by simp
+      _ = (D.restrict ι hι f hf hρ).adjointComp.N (TensorProduct.lid E _ (a ⊗ₜ x)) := by
+        rw [GroupWeilDeligneParameter.adjointComp_N_apply, hN, TensorProduct.lid_tmul]
 
 variable (D) in
 /-- The comparison is the identification of `E ⊗ 𝔤` with `𝔤`. -/

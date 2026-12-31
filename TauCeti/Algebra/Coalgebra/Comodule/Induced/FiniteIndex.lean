@@ -174,21 +174,28 @@ theorem inducedEval_surjective :
   -- induced function with the value `v = h⁻¹ • m` at each `s i` is the image under `j` of
   -- `n ↦ n • v`, so its value at the identity is `h • v = m`.
   let j : D →ₐ[R] C := hs.algEquiv.symm.toAlgHom.comp (Pi.constAlgHom R ι D)
-  let h : WithConv (D →ₐ[R] R) := toConv ((1 : WithConv (C →ₐ[R] R)).ofConv.comp j)
+  let h : WithConv (D →ₐ[R] R) := toConv ((Bialgebra.counitAlgHom R C).comp j)
   let v : M := TensorProduct.lid R M (endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m))
-  have hv : (1 : R) ⊗ₜ[R] v = endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m) :=
-    (TensorProduct.lid R M).symm_apply_apply _
+  have hv : (1 : R) ⊗ₜ[R] v = endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m) := by
+    rw [← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]
   have hF : ((inducedEquivPi M hs).symm fun _ ↦ v : M ⊗[R] C) =
       j.toLinearMap.lTensor M (coact v) := hs.tensor_ext fun i ↦ by
     have hj : (f.restrictMulRight (s i)).toLinearMap ∘ₗ j.toLinearMap = LinearMap.id :=
       LinearMap.ext fun d ↦ hs.restrictMulRight_algEquiv_symm _ i
     rw [lTensor_restrictMulRight_inducedEquivPi_symm, ← LinearMap.lTensor_comp_apply, hj,
       LinearMap.lTensor_id_apply]
+  have heval (t : M ⊗[R] D) : (1 : R) ⊗ₜ[R] cofreeCounit R C M (j.toLinearMap.lTensor M t) =
+      pointCochain M h.ofConv t := by
+    induction t with
+    | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+    | tmul m d => simp [h, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
   refine ⟨(inducedEquivPi M hs).symm fun _ ↦ v, (TensorProduct.lid R M).symm.injective ?_⟩
-  rw [TensorProduct.lid_symm_apply, TensorProduct.lid_symm_apply, inducedEval_apply,
-    ← pointCochain_convOne (A := R), hF, pointCochain_apply, ← LinearMap.lTensor_comp_apply,
-    ← AlgHom.comp_toLinearMap, ← ofConv_toConv (AlgHom.comp _ j), ← pointCochain_apply,
-    ← endOfPoint_one_tmul, hv, ← LinearMap.comp_apply, endOfPoint_comp_inv, LinearMap.id_apply]
+  rw [TensorProduct.lid_symm_apply, TensorProduct.lid_symm_apply, inducedEval_apply, hF]
+  calc (1 : R) ⊗ₜ[R] cofreeCounit R C M (j.toLinearMap.lTensor M (coact v))
+      = pointCochain M h.ofConv (coact v) := heval _
+    _ = endOfPoint M h.ofConv (1 ⊗ₜ v) := (endOfPoint_one_tmul _ _).symm
+    _ = endOfPoint M h.ofConv (endOfPoint M h⁻¹.ofConv (1 ⊗ₜ m)) := by rw [hv]
+    _ = 1 ⊗ₜ m := LinearMap.congr_fun (endOfPoint_comp_inv M h) _
 
 end Eval
 
