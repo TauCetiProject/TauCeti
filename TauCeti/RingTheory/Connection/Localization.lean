@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Etale.Kaehler
 public import TauCeti.RingTheory.Connection.BaseChange.Basic
-import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -23,10 +22,9 @@ over `A`.
 
 ## Main results
 
-* `TauCeti.ModuleConnection.baseChange_pow_smul_of_natCast_eq_zero`: when `(n : A) = 0`, the
-  pullback connection is `s ^ n`-linear for every `s : A`.
-* `TauCeti.ModuleConnection.baseChange_one_tmul_eq_zero_iff_of_isLocalization`: `1 ⊗ m` is
-  horizontal over a localization at `S` iff some `s ∈ S` kills `c m`.
+* `TauCeti.ModuleConnection.baseChange_one_tmul_eq_zero_iff_of_isLocalization`: for a pullback
+  connection with a compatible isomorphism `B ⊗[A] Ω ≃ₗ[B] Ω'` over a localization at `S`,
+  `1 ⊗ m` is horizontal iff some `s ∈ S` kills `c m`.
 * `TauCeti.ModuleConnection.baseChange_apply_eq_zero_iff_of_isLocalization`: the statement for
   derivations `d : A → Ω` and `d' : B → Ω'` with `B ⊗[A] Ω ≃ Ω'`.
 * `TauCeti.ModuleConnection.baseChange_kaehlerD_apply_eq_zero_iff_of_isLocalization`: the statement
@@ -44,21 +42,9 @@ open TensorProduct
 
 namespace TauCeti.ModuleConnection
 
-/-- If `(n : A) = 0`, the pullback connection commutes with scalar multiplication by `s ^ n`
-for every `s : A`. -/
-theorem baseChange_pow_smul_of_natCast_eq_zero {R A T B Ω Ω' M : Type*} [CommSemiring R]
-    [CommSemiring A] [Algebra R A] [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
-    [AddCommMonoid Ω] [Module A Ω] [Module R Ω] [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
-    [AddCommMonoid M] [Module A M] {d : Derivation R A Ω} (c : ModuleConnection d M)
-    (d' : Derivation T B Ω') (φ : B ⊗[A] Ω →ₗ[B] Ω')
-    (hφ : ∀ a, φ ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a))
-    {n : ℕ} (hnA : (n : A) = 0) (s : A) (y : B ⊗[A] M) :
-    c.baseChange d' φ hφ (s ^ n • y) = algebraMap A B (s ^ n) • c.baseChange d' φ hφ y := by
-  rw [← algebraMap_smul B (s ^ n) y, leibniz, ← hφ, d.map_pow_eq_zero_of_natCast_eq_zero hnA,
-    tmul_zero, map_zero, tmul_zero, add_zero]
-
-/-- Over a localization `B` of `A` at `S`, the section `1 ⊗ m` is horizontal for the pullback
-connection if and only if some `s ∈ S` annihilates `c m`. -/
+/-- Over a localization `B` of `A` at `S`, for a pullback connection with a compatible isomorphism
+`φ : B ⊗[A] Ω ≃ₗ[B] Ω'`, the section `1 ⊗ m` is horizontal if and only if some `s ∈ S` annihilates
+`c m`. -/
 theorem baseChange_one_tmul_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*} [CommSemiring R]
     [CommSemiring A] [Algebra R A] [CommSemiring T] [CommSemiring B] [Algebra T B] [Algebra A B]
     [AddCommMonoid Ω] [Module A Ω] [Module R Ω] [AddCommMonoid Ω'] [Module B Ω'] [Module T Ω']
@@ -100,16 +86,12 @@ theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*
     simp only [Submonoid.mk_smul, TensorProduct.mk_apply] at h
     have hm : s ^ n • x = (1 : B) ⊗ₜ[A] (s ^ (n - 1) • m) := by
       rw [← pow_sub_one_mul hn, mul_smul, tmul_smul, h]
-    have h0 : (1 : B) ⊗ₜ[A] c (s ^ (n - 1) • m) = 0 := by
-      have h1 := hs s x
-      rw [hx, smul_zero, hm, baseChange_tmul, d'.map_one_eq_zero, tmul_zero, add_zero] at h1
-      simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp h1
-    obtain ⟨⟨t, htS⟩, ht⟩ :=
-      (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
-    rw [Submonoid.mk_smul] at ht
+    have h1 := hs s x
+    rw [hx, smul_zero, hm] at h1
+    obtain ⟨t, htS, ht⟩ :=
+      (c.baseChange_one_tmul_eq_zero_iff_of_isLocalization d' φ hφ S _).mp h1
     refine ⟨t ^ n • s ^ (n - 1) • m, ?_, t * s, S.mul_mem htS hsS, ?_⟩
-    · rw [leibniz, d.map_pow_eq_zero_of_natCast_eq_zero hnA, tmul_zero, add_zero,
-        ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
+    · rw [c.pow_smul_of_natCast_eq_zero hnA, ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
     · rw [mul_pow, mul_smul, hm, ← tmul_smul]
   · rintro ⟨m, hm, s, hsS, h⟩
     have h1 := hs s x
