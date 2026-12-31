@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.SkewPolynomial.Basic
 public import TauCeti.Algebra.OreExtension.Degree
 public import TauCeti.Algebra.SkewPolynomial.Coeff
 
