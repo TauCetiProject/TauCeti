@@ -10,7 +10,12 @@ public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Order.Iterate
 
 /-!
-# Monotone orbits on a closed interval
+# Convergence of orbits to a fixed point
+
+The iterates of a constant map are constant from the first one on, so in any topological space
+they converge to its value, which is its only fixed point (`TauCeti.tendsto_iterate_of_forall_eq`).
+
+## Monotone orbits on a closed interval
 
 A self-map of a closed interval `[a, b]` of a conditionally complete linear order which moves no
 point down has nondecreasing orbits (`Set.MapsTo.monotone_iterate_of_le_map`), and each orbit
@@ -25,6 +30,8 @@ as the Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`, which conver
 
 ## Main statements
 
+* `TauCeti.tendsto_iterate_of_forall_eq`: if `f` takes the value `c` everywhere, the orbit of
+  every point converges to `c`.
 * `Set.MapsTo.tendsto_iterate_of_le_map`: if `f` maps `[a, b]` to itself, `y ≤ f y` on
   `[a, b]`, `f` is continuous on `[a, b]` and `b` is its only fixed point there, the orbit of
   every point of `[a, b]` converges to `b`.
@@ -37,6 +44,17 @@ as the Newton–Schulz iterations `t ↦ (3t - t³)/2` on `(0, 1]`, which conver
 public section
 
 open Filter Set Topology
+
+namespace TauCeti
+
+/-- If `f` takes the value `c` everywhere, then its iterates from any point converge to `c`. -/
+theorem tendsto_iterate_of_forall_eq {X : Type*} [TopologicalSpace X] {f : X → X} {c : X}
+    (hf : ∀ x, f x = c) (x : X) : Tendsto (fun n ↦ f^[n] x) atTop (𝓝 c) := by
+  refine tendsto_atTop_of_eventually_const (i₀ := 1) fun n hn ↦ ?_
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [Function.iterate_succ_apply', hf]
+
+end TauCeti
 
 namespace Set.MapsTo
 

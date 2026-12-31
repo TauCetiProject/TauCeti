@@ -9,7 +9,9 @@ public import TauCeti.Probability.MDP.Basic
 public import TauCeti.Probability.ProbabilityMassFunction.Finite
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 public import Mathlib.Topology.MetricSpace.Contracting
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Dynamics.FixedPoints.Topology
 
 /-!
 # Bellman operators of a discounted Markov decision process
@@ -43,6 +45,13 @@ state space whose singletons are measurable.
   iterates from any bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
+* `MDP.sum_toReal_mul_sub_value_eq_zero`: for `γ < 1` the mean advantage of a policy over itself is
+  `0`.
+* `MDP.value_zero_apply`, `MDP.optimalValue_zero_apply`: at discount `0` the value of a policy is
+  its mean immediate reward, and the optimal value is the largest immediate reward.
+* `MDP.value_eq_smul_one`, `MDP.optimalValue_eq_smul_one`: for `γ < 1`, a policy with the constant
+  mean reward `c` has the value `c / (1 - γ)`, and if the largest reward is `c` in every state then
+  so is the optimal value, whatever the transitions.
 * `MDP.le_optimalValue_of_le_bellman`, `MDP.optimalValue_le_of_bellman_le`: for `γ < 1` a
   bounded function `v` with `v ≤ T v` for the optimality operator `T` is at most the optimal
   value, and one with `T v ≤ v` is at least the optimal value.
@@ -56,7 +65,8 @@ state space whose singletons are measurable.
 
 Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
 whose singletons are measurable, the iterates converge, and the statements about the values in
-this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+this file assume these hypotheses, except those at discount `0`, where the operators are constant
+and the state space can be any measurable space. For `1 ≤ γ` the iterates can fail to converge: for
 `γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
 the iterates have no limit.
 
@@ -223,6 +233,13 @@ converge to it (`MDP.tendsto_iterate_bellman`). -/
 def optimalValue (γ : ℝ≥0) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellman γ)^[k] 0
 
+/-- At discount `0` the optimal value is the largest immediate reward. -/
+@[simp]
+theorem optimalValue_zero_apply (s : S) : M.optimalValue 0 s = ⨆ a, M.reward s a := by
+  have h : M.optimalValue 0 = M.bellman 0 0 :=
+    (tendsto_iterate_of_forall_eq (fun v ↦ lp.ext (funext fun t ↦ by simp)) 0).limUnder_eq
+  rw [h, bellman_zero_apply]
+
 section Countable
 
 variable [Countable S] [MeasurableSingletonClass S] {γ : ℝ≥0}
@@ -251,6 +268,16 @@ theorem bellman_eq_self_iff (hγ : γ < 1) {v : BoundedFn S} :
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ M.bellman_optimalValue hγ⟩
   rw [M.optimalValue_eq_fixedPoint hγ]
   exact ContractingWith.fixedPoint_unique _ h
+
+/-- For `γ < 1`, if the largest reward is the same constant `c` in every state, then the optimal
+value is the constant `c / (1 - γ)`, whatever the transitions. -/
+theorem optimalValue_eq_smul_one (hγ : γ < 1) {c : ℝ} (hc : ∀ s, ⨆ a, M.reward s a = c) :
+    M.optimalValue γ = (c / (1 - γ) : ℝ) • 1 := by
+  refine ((M.bellman_eq_self_iff hγ).1 (lp.ext (funext fun s ↦ ?_))).symm
+  have h := M.bellman_add_smul_one γ 0 (c / (1 - γ))
+  rw [zero_add] at h
+  rw [h, lp.infty_coeFn_add_smul_one]
+  simpa [bellman_apply, hc] using add_mul_div_one_sub (NNReal.coe_lt_one.2 hγ).ne c
 
 /-- For `γ < 1` the optimal value is bounded by `rewardBound / (1 - γ)`. -/
 theorem norm_optimalValue_le [Nonempty S] (hγ : γ < 1) :
@@ -355,6 +382,16 @@ measurable, these iterates converge to it (`MDP.tendsto_iterate_bellmanEval`). -
 def value (γ : ℝ≥0) (π : S → PMF A) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellmanEval γ π)^[k] 0
 
+omit [Nonempty A] in
+/-- At discount `0` the value of a randomized stationary policy is its mean immediate reward. -/
+@[simp]
+theorem value_zero_apply (π : S → PMF A) (s : S) :
+    M.value 0 π s = ∑ a, (π s a).toReal * M.reward s a := by
+  have h : M.value 0 π = M.bellmanEval 0 π 0 :=
+    (tendsto_iterate_of_forall_eq (fun v ↦ lp.ext (funext fun t ↦ by simp)) 0).limUnder_eq
+  rw [h]
+  simp
+
 section Countable
 
 variable [Countable S] [MeasurableSingletonClass S] {γ : ℝ≥0}
@@ -382,12 +419,35 @@ theorem bellmanEval_value (hγ : γ < 1) (π : S → PMF A) :
   exact ContractingWith.fixedPoint_isFixedPt _
 
 omit [Nonempty A] in
+/-- For `γ < 1` the mean advantage of a randomized stationary policy over itself is `0`: the
+`π`-mean of `Q^π(s, a) - V^π s` vanishes at every state `s`, where
+`Q^π(s, a) = reward s a + γ ∫ V^π d(trans s a)`. This is the countable-state counterpart of
+`MDP.sum_mul_advantage_eq_zero` for finite weight tables. -/
+theorem sum_toReal_mul_sub_value_eq_zero (hγ : γ < 1) (π : S → PMF A) (s : S) :
+    ∑ a, (π s a).toReal *
+      (M.reward s a + γ * M.expect (M.value γ π) s a - M.value γ π s) = 0 := by
+  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, (π s).sum_toReal_eq_one, one_mul]
+  rw [← bellmanEval_apply, M.bellmanEval_value hγ, sub_self]
+
+omit [Nonempty A] in
 /-- For `γ < 1` the value is the unique fixed point of the evaluation operator. -/
 theorem bellmanEval_eq_self_iff (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn S} :
     M.bellmanEval γ π v = v ↔ v = M.value γ π := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ M.bellmanEval_value hγ π⟩
   rw [M.value_eq_fixedPoint hγ π]
   exact ContractingWith.fixedPoint_unique _ h
+
+omit [Nonempty A] in
+/-- For `γ < 1`, a policy whose mean reward is the same constant `c` in every state has the constant
+value `c / (1 - γ)`, whatever the transitions. -/
+theorem value_eq_smul_one (hγ : γ < 1) {π : S → PMF A} {c : ℝ}
+    (hc : ∀ s, ∑ a, (π s a).toReal * M.reward s a = c) :
+    M.value γ π = (c / (1 - γ) : ℝ) • 1 := by
+  refine ((M.bellmanEval_eq_self_iff hγ π).1 (lp.ext (funext fun s ↦ ?_))).symm
+  have h := M.bellmanEval_add_smul_one γ π 0 (c / (1 - γ))
+  rw [zero_add] at h
+  rw [h, lp.infty_coeFn_add_smul_one]
+  simpa [hc] using add_mul_div_one_sub (NNReal.coe_lt_one.2 hγ).ne c
 
 omit [Nonempty A] in
 /-- For `γ < 1` the value of every policy is bounded by `rewardBound / (1 - γ)`. -/
