@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ComplexManifo
 public import TauCeti.Analysis.Complex.Polydisc.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Polydisc
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Opens.Contraction
 
@@ -26,6 +27,10 @@ Banach space, is `∂bar` of a smooth form of type
 `(p,q)` on the same polydisc: this is the Dolbeault–Grothendieck lemma on polydiscs. Here neither
 form is assumed to extend smoothly across the boundary of the polydisc.
 
+Polydiscs in holomorphic charts give the same statement on arbitrarily small neighbourhoods of each
+point of a complex manifold. It says that the sheaves of forms of type `(p,q)`, for `q = 0, 1, …`,
+form an exact sequence in positive degrees.
+
 ## Main declarations
 
 * `TauCeti.SmoothForm.IsOfType.exists_delBar_eventually_eq_of_pi`: local exactness of closed
@@ -35,6 +40,10 @@ form is assumed to extend smoothly across the boundary of the polydisc.
   closed, with a primitive smooth on all of `ι → ℂ`.
 * `TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_polydisc`: the Dolbeault–Grothendieck lemma
   for smooth `(p,q+1)`-forms on a whole open polydisc.
+* `TauCeti.SmoothForm.IsOfType.exists_delBar_eq_of_leftInverse`: exactness for `∂bar` transfers to
+  holomorphic retracts, in particular along biholomorphisms.
+* `TauCeti.SmoothForm.exists_opens_forall_exists_delBar_eq`: every point of a complex manifold has
+  arbitrarily small open neighbourhoods on which closed `(p,q+1)`-forms are exact.
 
 ## Implementation notes
 
@@ -347,5 +356,89 @@ theorem IsOfType.exists_delBar_eq_of_polydisc {c : ι → ℂ} {r : ι → ℝ} 
     exact ⟨f, hf, Subtype.ext (funext fun z ↦ eventually_top.1 hfη z)⟩
 
 end Polydisc
+
+/-! ### Complex manifolds -/
+
+section Manifold
+
+open TopologicalSpace (Opens)
+
+/-- **Exactness for `∂bar` transfers to holomorphic retracts.** Let `f : M → N` and `g : N → M` be
+holomorphic maps with `g ∘ f = id`, for instance the two directions of a biholomorphism. If every
+smooth `∂bar`-closed form of type `(p,q+1)` on `N` is `∂bar` of a smooth form of type `(p,q)`, then
+so is every such form on `M`: pull the form back along `g`, and a primitive back along `f`. -/
+theorem IsOfType.exists_delBar_eq_of_leftInverse {E' M N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℂ E'] [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+    [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N] {f : M → N} {g : N → M}
+    (hf : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, E') ∞ f) (hg : ContMDiff 𝓘(ℂ, E') 𝓘(ℂ, E) ∞ g)
+    (hgf : Function.LeftInverse g f) {k p q : ℕ}
+    (hN : ∀ η : SmoothForm 𝓘(ℝ, E') N F (k + 1), η.IsOfType (ofComplexManifold E' N) p (q + 1) →
+      (ofComplexManifold E' N).delBar η = 0 → ∃ ξ : SmoothForm 𝓘(ℝ, E') N F k,
+        ξ.IsOfType (ofComplexManifold E' N) p q ∧ (ofComplexManifold E' N).delBar ξ = η)
+    {η : SmoothForm 𝓘(ℝ, E) M F (k + 1)} (hη : η.IsOfType (ofComplexManifold E M) p (q + 1))
+    (hclosed : (ofComplexManifold E M).delBar η = 0) :
+    ∃ ξ : SmoothForm 𝓘(ℝ, E) M F k, ξ.IsOfType (ofComplexManifold E M) p q ∧
+      (ofComplexManifold E M).delBar ξ = η := by
+  have hf' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ f := by
+    simpa only [modelWithCornersSelf_restrictScalars] using hf.restrictScalars ℝ
+  have hg' : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ g := by
+    simpa only [modelWithCornersSelf_restrictScalars] using hg.restrictScalars ℝ
+  have hfJ := isPseudoholomorphic_ofComplexManifold_iff.2 (hf.mdifferentiable (by simp))
+  have hgJ := isPseudoholomorphic_ofComplexManifold_iff.2 (hg.mdifferentiable (by simp))
+  obtain ⟨ξ, hξ, hξη⟩ := hN _ (hη.mpullback hg' hgJ) (by
+    rw [← mpullback_delBar _ hg' hgJ, hclosed, map_zero])
+  refine ⟨SmoothForm.mpullback f hf' ξ, hξ.mpullback hf' hfJ, ?_⟩
+  rw [← mpullback_delBar _ hf' hfJ, hξη, mpullback_mpullback,
+    mpullback_congr _ contMDiff_id hgf.comp_eq_id, mpullback_id, LinearMap.id_apply]
+
+/-- **The Dolbeault–Grothendieck lemma on a complex manifold.** Every neighbourhood `V` of a point
+`x` of a complex manifold contains an open neighbourhood `U` of `x` such that every smooth
+`∂bar`-closed form of type `(p,q+1)` on `U`, with coefficients in a complex Banach space, is `∂bar`
+of a smooth form of type `(p,q)` on `U`. One `U`, a polydisc in a holomorphic chart, serves for all
+types. -/
+theorem exists_opens_forall_exists_delBar_eq [FiniteDimensional ℂ E] [CompleteSpace F]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+    {V : Opens M} {x : M} (hx : x ∈ V) :
+    ∃ U ≤ V, x ∈ U ∧ ∀ {k p q : ℕ} {η : SmoothForm 𝓘(ℝ, E) U F (k + 1)},
+      η.IsOfType (ofComplexManifold E U) p (q + 1) → (ofComplexManifold E U).delBar η = 0 →
+        ∃ ξ : SmoothForm 𝓘(ℝ, E) U F k, ξ.IsOfType (ofComplexManifold E U) p q ∧
+          (ofComplexManifold E U).delBar ξ = η := by
+  let L := (Module.finBasis ℂ E).equivFunL
+  let φ := extChartAt 𝓘(ℂ, E) x
+  -- a polydisc in the image of the chart, and its inverse image in `V`
+  have hC : φ.target ∩ φ.symm ⁻¹' V ∈ 𝓝 (φ x) :=
+    inter_mem (extChartAt_target_mem_nhds x) <|
+      (continuousAt_extChartAt_symm x).preimage_mem_nhds <| by
+        rw [extChartAt_to_inv x]
+        exact V.isOpen.mem_nhds hx
+  obtain ⟨r, hr, hrC⟩ := Metric.mem_nhds_iff.1 (L.symm.continuousAt.preimage_mem_nhds
+    (x := L (φ x)) (by rwa [L.symm_apply_apply]))
+  let c := L (φ x)
+  have hP (z) : z ∈ polydisc c (fun _ ↦ r) ↔ z ∈ Metric.ball c r := by
+    rw [← SetLike.mem_coe, coe_polydisc, ball_pi _ hr]
+  let C : Opens E := ⟨L ⁻¹' (polydisc c fun _ ↦ r), (polydisc c _).isOpen.preimage L.continuous⟩
+  have hCt (z) (hz : z ∈ C) : z ∈ φ.target ∩ φ.symm ⁻¹' V := by
+    simpa using hrC ((hP _).1 hz)
+  let U : Opens M := ⟨(chartAt E x).source ∩ φ ⁻¹' C,
+    isOpen_extChartAt_preimage (I := 𝓘(ℂ, E)) x C.isOpen⟩
+  let e := extChartAtRestrictDiffeomorph (I := 𝓘(ℂ, E)) ∞ x (C := C) (U := U)
+    (fun z hz ↦ (hCt z hz).1) rfl
+  refine ⟨U, fun y hy ↦ ?_, ⟨mem_chart_source E x, ?_⟩, fun hη hclosed ↦ ?_⟩
+  · have hy' := (hCt _ hy.2).2
+    rwa [mem_preimage, φ.left_inv (by rw [extChartAt_source]; exact hy.1)] at hy'
+  · exact (hP _).2 (Metric.mem_ball_self hr)
+  · refine hη.exists_delBar_eq_of_leftInverse (N := polydisc c fun _ ↦ r)
+      (f := fun y ↦ ⟨L (e y), (e y).property⟩)
+      (g := fun z ↦ e.symm ⟨L.symm z, by
+        rw [← SetLike.mem_coe, Opens.coe_mk, mem_preimage, L.apply_symm_apply]
+        exact z.property⟩) ?_ ?_ (fun y ↦ ?_)
+      (fun η hη hclosed ↦ hη.exists_delBar_eq_of_polydisc hclosed) hclosed
+    · refine (ContMDiff.subtypeVal_comp_iff _ _).1 ?_
+      exact (L.contDiff.contMDiff.comp contMDiff_subtypeVal).comp e.contMDiff
+    · refine e.symm.contMDiff.comp ((ContMDiff.subtypeVal_comp_iff _ _).1 ?_)
+      exact L.symm.contDiff.contMDiff.comp contMDiff_subtypeVal
+    · simp
+
+end Manifold
 
 end TauCeti.SmoothForm
