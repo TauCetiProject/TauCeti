@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Decoupling
-import TauCeti.Analysis.Normed.Module.UMD.Decoupling.Independent
-import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
-import TauCeti.Analysis.Normed.Module.UMD.FiniteRepresentability
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
@@ -19,12 +17,13 @@ sums obtained by feeding it the current sign of the first or the second word tim
 fixed vector. A single direction of comparison suffices because the operator can also
 be tested with the two histories interchanged.
 
-For `1 ≤ p < ∞`, a real-sign UMD bound gives this comparison with the same constant. Conversely, for
+At every exponent a cube bound gives this comparison with the same constant. Conversely, for
 an input vector of nonzero seminorm the comparison gives both randomized cube bounds with that
 constant, hence a real-sign UMD bound with its square.
 
-The forward implication uses `CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep`
-on scalar signs. The converse uses the rank-one test
+Fixing the coordinatewise product of the signs turns the first sum into a deterministic
+sign transform of the second. Apply `CubeBound.eLpNorm_sum_units_smul_le` on each such
+cube and then take the outer seminorm. The converse uses the rank-one test
 `cubeRandomBound_of_operator_decoupling` after converting the second word to unit signs
 with `TauCeti.labelUnit`.
 
@@ -68,6 +67,12 @@ theorem binaryDecouplingBound_iff : BinaryDecouplingBound 𝕜 Y x p C ↔
         C * eLpNorm (fun z ↦ ∑ i, A i z (if z.2 i then x else -x)) p (μ.prod μ) :=
   Iff.rfl
 
+/-- Increasing the constant preserves the joint-history comparison. -/
+theorem BinaryDecouplingBound.mono {D : ℝ≥0} (h : BinaryDecouplingBound 𝕜 Y x p C)
+    (hCD : C ≤ D) : BinaryDecouplingBound 𝕜 Y x p D := by
+  intro n T
+  exact (h n T).trans (mul_le_mul_left (by exact_mod_cast hCD) _)
+
 /-- The reverse comparison holds for the very same joint predictable operators. -/
 theorem BinaryDecouplingBound.eLpNorm_sum_snd_le (h : BinaryDecouplingBound 𝕜 Y x p C)
     (n : ℕ) (T : (k : ℕ) → (Fin k → Bool) → (Fin k → Bool) → X →L[𝕜] Y) :
@@ -85,74 +90,53 @@ theorem BinaryDecouplingBound.eLpNorm_sum_snd_le (h : BinaryDecouplingBound 𝕜
 
 section Forward
 
-private theorem joint_sign_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (h : CubeBound ℝ E p C) (hp : 1 ≤ p) (ht : p ≠ ∞)
-    (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → (Fin k → Bool) → E) :
+variable {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜' Y]
+
+private theorem joint_sign_le (h : CubeBound 𝕜' Y p C)
+    (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → (Fin k → Bool) → Y) :
     let μ := uniformOn (Set.univ : Set (Fin n → Bool))
     let a := fun (i : Fin n) (z : (Fin n → Bool) × (Fin n → Bool)) ↦
       v i (bitPrefix (finiteWordBits n) i z.1) (bitPrefix (finiteWordBits n) i z.2)
     eLpNorm (fun z ↦ ∑ i, if z.1 i then a i z else -a i z) p (μ.prod μ) ≤
       C * eLpNorm (fun z ↦ ∑ i, if z.2 i then a i z else -a i z) p (μ.prod μ) := by
-  let μ := uniformOn (Set.univ : Set (Fin n → Bool))
+  intro μ a
+  -- With the second word w fixed, multiplying by its signs permutes the product word b.
+  let mix {k : ℕ} (w b : Fin k → Bool) := fun i ↦ w i == b i
+  have hm : MeasurePreserving (fun z ↦ (mix z.2 z.1, z.2)) (μ.prod μ) (μ.prod μ) := by
+    have hi (w : Fin n → Bool) : Function.Involutive (mix w) := by
+      intro b
+      funext i
+      simp only [mix]
+      cases w i <;> cases b i <;> rfl
+    have hs := (MeasurePreserving.id μ).skew_product (μc := μ) (μd := μ) (g := mix)
+      .of_discrete (ae_of_all _ fun w ↦
+        ((hi w).toPerm.measurePreserving_uniformOn_univ .of_discrete).map_eq)
+    exact Measure.measurePreserving_swap.comp (hs.comp Measure.measurePreserving_swap)
+  rw [← eLpNorm_comp_measurePreserving .of_discrete hm,
+    ← eLpNorm_comp_measurePreserving (g := fun z ↦ ∑ i, if z.2 i then a i z else -a i z)
+      .of_discrete hm, eLpNorm_prod_eq_eLpNorm_eLpNorm .of_discrete,
+    eLpNorm_prod_eq_eLpNorm_eLpNorm .of_discrete, ← eLpNorm_const_mul_ennreal .of_discrete]
+  apply eLpNorm_mono_eNorm .of_discrete
+  intro b
   let r := finiteWordBits n
-  let F := (binaryFiltration (fun _ ↦ Measurable.of_discrete : ∀ k, Measurable (r k))).comp
-    Nat.mono_cast
-  let d (i : Fin n) (w : Fin n → Bool) := if w i then (1 : ℝ) else -1
-  have hd : LpDifferences μ F p d := by
-    have he : d = fun i : Fin n ↦ paleyWalshIncrement r (fun _ _ ↦ (1 : ℝ)) i := by
-      funext i w
-      simp [d, r, paleyWalshIncrement_apply, finiteWordBits_apply]
-    rw [he]
-    exact lpDifferences_paleyWalshIncrement_finiteWordBits n _ p
-  have hz (i : Fin n) : ∫ w, d i w ∂μ = 0 := by
-    simpa using ((lpDifferences_iff.mp hd i).2.2 Set.univ MeasurableSet.univ
-      (measure_lt_top μ _)).2
-  have hi (i : Fin n) : Indep (MeasurableSpace.comap (d i) inferInstance) (F i.val) μ := by
-    rw [Filtration.comp_apply, binaryFiltration_apply, Int.toNat_natCast]
-    have hi := (indepFun_bitPrefix (r := r) (fun _ ↦ .of_discrete)
-      (iIndepFun_finiteWordBits n) i).symm
-    have he : d i = (fun b : Bool ↦ if b then (1 : ℝ) else -1) ∘ r i := by
-      ext w
-      simp [d, r, finiteWordBits_apply]
-    rw [he]
-    exact hi.comp Measurable.of_discrete measurable_id
-  let A (i : Fin n) (z : (Fin n → Bool) × (Fin n → Bool)) :=
-    ContinuousLinearMap.toSpanSingleton ℝ (v i (bitPrefix r i z.1) (bitPrefix r i z.2))
-  have hA (i : Fin n) (u : ℝ) :
-      StronglyMeasurable[(F i.val).prod (F i.val)] fun z ↦ A i z u := by
-    rw [Filtration.comp_apply, binaryFiltration_apply, Int.toNat_natCast]
-    have hm := comap_measurable (m := inferInstance) (bitPrefix r i)
-    simp only [A, ContinuousLinearMap.toSpanSingleton_apply]
-    exact (StronglyMeasurable.of_discrete
-      (f := fun z : (Fin i → Bool) × (Fin i → Bool) ↦ u • v i z.1 z.2)).comp_measurable
-        ((hm.comp measurable_fst).prodMk (hm.comp measurable_snd))
-  have hK (i : Fin n) : ∃ K : ℝ, ∀ u, ∀ᵐ z ∂μ.prod μ, ‖A i z u‖ ≤ K * ‖u‖ := by
-    obtain ⟨K, hK⟩ := (Set.finite_range fun z ↦ ‖A i z‖).bddAbove
-    exact ⟨K, fun u ↦ ae_of_all _ fun z ↦ (A i z).le_of_opNorm_le (hK ⟨z, rfl⟩) u⟩
-  have ha := fun i ↦ (lpDifferences_iff.mp hd i).1
-  have hle := (h.eLpNorm_sum_clm_apply_prod_le_of_indep hp ht d d ha ha
-    (fun i ↦ (lpDifferences_iff.mp hd i).2.1) hz hi hi
-    (fun _ ↦ IdentDistrib.refl Measurable.of_discrete.aemeasurable) A hA hK).1
-  simpa only [A, d, apply_ite, map_neg, ContinuousLinearMap.toSpanSingleton_apply,
-    one_smul] using hle
+  let u (k : ℕ) (t : Fin k → Bool) := v k (mix t (bitPrefix r k b)) t
+  have hp (i : Fin n) (w : Fin n → Bool) :
+      bitPrefix r i (mix w b) = mix (bitPrefix r i w) (bitPrefix r i b) := by
+    funext j
+    simp only [mix, bitPrefix_apply, r, finiteWordBits_apply (j.isLt.trans i.isLt)]
+  have he (d e : Bool) (y : Y) :
+      labelUnit d • (if e then y else -y) = if (e == d) then y else -y := by
+    cases d <;> cases e <;> simp
+  simpa only [eNorm_eq_self, Function.comp_apply, a, r, hp, u, paleyWalshIncrement_apply,
+    fun i : Fin n ↦ finiteWordBits_apply i.isLt, he, mix] using
+    h.eLpNorm_sum_units_smul_le n u (fun i ↦ labelUnit (b i))
 
-variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedSpace ℝ Y]
-
-/-- A real-sign cube bound allows either current bit to drive operators predictable
+/-- A cube bound allows either current bit to drive operators predictable
 for the joint binary filtration, with no change of constant. -/
-theorem CubeBound.binaryDecouplingBound (h : CubeBound ℝ Y p C)
-    (hp : 1 ≤ p) (ht : p ≠ ∞) (x : X) : BinaryDecouplingBound 𝕜 Y x p C := by
+theorem CubeBound.binaryDecouplingBound (h : CubeBound 𝕜' Y p C)
+    (x : X) : BinaryDecouplingBound 𝕜 Y x p C := by
   intro n T
-  -- Complete only the output. Evaluating at x first avoids scalar tower assumptions.
-  let J : Y →ₗᵢ[ℝ] UniformSpace.Completion Y := UniformSpace.Completion.toComplₗᵢ
-  have he (f : (Fin n → Bool) × (Fin n → Bool) → Y) (μ : Measure _) :
-      eLpNorm (fun z ↦ J (f z)) p μ = eLpNorm f p μ :=
-    eLpNorm_congr_norm_ae (.of_discrete) (.of_discrete) (ae_of_all _ fun z ↦ J.norm_map _)
-  have hle := joint_sign_le (cubeBound_completion_iff.mpr h) hp ht n
-    (fun k a b ↦ J (T k a b x))
-  dsimp only
-  rw [← he, ← he]
-  simpa only [map_sum, apply_ite, map_neg] using hle
+  simpa only [apply_ite, map_neg] using joint_sign_le h n (fun k a b ↦ T k a b x)
 
 end Forward
 
@@ -212,11 +196,10 @@ theorem BinaryDecouplingBound.cubeBound (h : BinaryDecouplingBound 𝕜 Y x p C)
 /-- Finiteness of the real-sign UMD constant is equivalent to uniform decoupling
 of two binary words with joint predictable operators along any fixed input vector
 of nonzero seminorm. -/
-theorem beta_ne_top_iff_binaryDecouplingBound {Y : Type*} [NormedAddCommGroup Y]
-    [NormedSpace 𝕜 Y] [NormedSpace ℝ Y] (hp : 1 ≤ p) (ht : p ≠ ∞) (hx : ‖x‖ ≠ 0) :
+theorem beta_ne_top_iff_binaryDecouplingBound (hx : ‖x‖ ≠ 0) :
     beta ℝ Y p ≠ ∞ ↔ ∃ C : ℝ≥0, BinaryDecouplingBound 𝕜 Y x p C := by
   rw [beta_ne_top_iff]
-  exact ⟨fun ⟨C, h⟩ ↦ ⟨C, h.binaryDecouplingBound hp ht x⟩,
+  exact ⟨fun ⟨C, h⟩ ↦ ⟨C, h.binaryDecouplingBound x⟩,
     fun ⟨C, h⟩ ↦ ⟨C ^ 2, h.cubeBound hx⟩⟩
 
 end Characterization
