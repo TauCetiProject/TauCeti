@@ -31,12 +31,12 @@ The entire completion inherits both value, logarithmic-derivative, and order sym
 reflection across the real axis gives `Λ₀(d^∨)(s) = conj (Λ₀(d)(conj s))` and
 `logDeriv Λ₀(d^∨) (conj s) = conj (logDeriv Λ₀(d) s)`, and with a functional equation
 `Λ₀(d)(1 - s) = (-1) ^ deg(P_d) * ε * Λ₀(d^∨)(s)` and
-`logDeriv Λ₀(d) (1 - s) = -logDeriv Λ₀(d^∨) s`. Together, `s ↦ 1 - conj s` preserves the orders
-and divisor of `Λ₀(d)`, and nonvanishing on `1 ≤ Re s` reflects to `Re s ≤ 0`, confining all zeros
-of `Λ₀(d)` to the open critical strip `0 < Re ρ < 1`. Reflection `s ↦ 1 - conj s` likewise
-preserves the analytic orders and natural zero multiplicities of `Λ₀(d)`, sends
-`logDeriv Λ₀(d) s` to `-conj (logDeriv Λ₀(d) s)` at every point, including zeros and cleared poles,
-and hence `Re (logDeriv Λ₀(d) 1) = -Re (logDeriv Λ₀(d) 0)`.
+`logDeriv Λ₀(d) (1 - s) = -logDeriv Λ₀(d^∨) s`. Together, `s ↦ 1 - conj s` preserves the norm,
+the orders and the divisor of `Λ₀(d)`, and nonvanishing on `1 ≤ Re s` reflects to `Re s ≤ 0`,
+confining all zeros of `Λ₀(d)` to the open critical strip `0 < Re ρ < 1`. Reflection
+`s ↦ 1 - conj s` likewise preserves the analytic orders and natural zero multiplicities of
+`Λ₀(d)`, sends `logDeriv Λ₀(d) s` to `-conj (logDeriv Λ₀(d) s)` at every point, including zeros and
+cleared poles, and hence `Re (logDeriv Λ₀(d) 1) = -Re (logDeriv Λ₀(d) 0)`.
 
 ## References
 
@@ -429,6 +429,11 @@ theorem HasFunctionalEquation.entireCompletion_one_sub_conj (hfe : d.HasFunction
     d.entireCompletion (1 - conj s) =
       (-1 : ℂ) ^ d.polarPolynomial.natDegree * d.rootNumber * conj (d.entireCompletion s) := by
   rw [hfe.entireCompletion_one_sub h, h.dual_entireCompletion_conj]
+
+/-- The reflection `s ↦ 1 - conj s` preserves the norm of the entire completion. -/
+theorem HasFunctionalEquation.norm_entireCompletion_one_sub_conj (hfe : d.HasFunctionalEquation)
+    (s : ℂ) : ‖d.entireCompletion (1 - conj s)‖ = ‖d.entireCompletion s‖ := by
+  simp [hfe.entireCompletion_one_sub_conj h, hfe.norm_rootNumber]
 
 /-- Reflection across the real axis conjugates and dualizes the logarithmic derivative of the
 entire completion, relating `logDeriv d.dual.entireCompletion (conj s)` to

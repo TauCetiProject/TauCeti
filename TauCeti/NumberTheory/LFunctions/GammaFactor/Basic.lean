@@ -29,6 +29,9 @@ properties of its completed function.
   `gammaFactor_ne_zero_of_forall_abs_im_lt`, `gammaFactor_ne_zero_of_forall_re_add_pos`, and
   `log_norm_gammaFactor` record nonvanishing off those lattices and the additive log-norm
   decomposition.
+* `exists_norm_gammaFactor_le_and_one_le_mul_norm`: on a compact rectangle to the right of the
+  shifted poles, the gamma factor is bounded above and below, uniformly over the records of a
+  given degree with bounded shifts.
 * `invGammaFactor_eq_zero_iff_meromorphicOrderAt_pos` characterizes zeros by positive order.
 * `analyticAt_dual_gammaFactor_one_sub_div`, `differentiableOn_dual_gammaFactor_one_sub_div`: the
   dual gamma quotient `γ^∨(1 - w) / γ(w)` is analytic wherever `γ^∨` is regular at `1 - w`, in
@@ -161,6 +164,80 @@ theorem gammaFactor_ne_zero_of_forall_re_add_pos {s : ℂ}
     linarith [hR μ hμ, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   · have hre : s.re + ν.re = -(n : ℝ) := by simpa using congrArg re hn
     linarith [hC ν hν, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+
+/-- If `Γ_ℝ` and `1 / Γ_ℝ` are bounded by `g` on a set `K` containing every shifted point `s + μ`,
+`s + ν` and `s + ν + 1`, then `‖γ(s)‖ ≤ g ^ n` and `‖γ(s)‖⁻¹ ≤ g ^ n`, where `n` is the degree,
+since `Γ_ℂ(z) = Γ_ℝ(z) Γ_ℝ(z + 1)`. -/
+private theorem norm_gammaFactor_le_pow_degree_and_inv_le {K : Set ℂ} {g : ℝ} (hg : 0 ≤ g)
+    (hK : ∀ z ∈ K, ‖Gammaℝ z‖ ≤ g ∧ ‖(Gammaℝ z)⁻¹‖ ≤ g) {s : ℂ}
+    (hR : ∀ μ ∈ d.gammaR, s + μ ∈ K) (hC : ∀ ν ∈ d.gammaC, s + ν ∈ K ∧ s + ν + 1 ∈ K) :
+    ‖d.gammaFactor s‖ ≤ g ^ d.degree ∧ ‖d.gammaFactor s‖⁻¹ ≤ g ^ d.degree := by
+  -- A product over a multiset of factors of norm at most `c` has norm at most `c ^ card`.
+  have hprod (m : Multiset ℂ) (f : ℂ → ℂ) (c : ℝ) (h : ∀ μ ∈ m, ‖f μ‖ ≤ c) :
+      ‖(m.map f).prod‖ ≤ c ^ Multiset.card m := by
+    rw [Multiset.norm_prod_map]
+    calc (m.map (‖f ·‖)).prod ≤ (m.map fun _ ↦ c).prod :=
+          Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ norm_nonneg _) h
+      _ = c ^ Multiset.card m := by rw [Multiset.map_const', Multiset.prod_replicate]
+  have hC' : ∀ ν ∈ d.gammaC, ‖Gammaℂ (s + ν)‖ ≤ g * g ∧ ‖(Gammaℂ (s + ν))⁻¹‖ ≤ g * g := by
+    intro ν hν
+    obtain ⟨h0, h1⟩ := hC ν hν
+    rw [← Gammaℝ_mul_Gammaℝ_add_one, mul_inv, norm_mul, norm_mul]
+    exact ⟨mul_le_mul (hK _ h0).1 (hK _ h1).1 (norm_nonneg _) hg,
+      mul_le_mul (hK _ h0).2 (hK _ h1).2 (norm_nonneg _) hg⟩
+  have hpow : g ^ Multiset.card d.gammaR * (g * g) ^ Multiset.card d.gammaC = g ^ d.degree := by
+    rw [degree_def, pow_add, ← sq, ← pow_mul]
+  refine ⟨?_, ?_⟩
+  · rw [gammaFactor_def, norm_mul, ← hpow]
+    exact mul_le_mul (hprod _ _ _ fun μ hμ ↦ (hK _ (hR μ hμ)).1)
+      (hprod _ _ _ fun ν hν ↦ (hC' ν hν).1) (norm_nonneg _) (by positivity)
+  · rw [← norm_inv, gammaFactor_def, mul_inv, ← Multiset.prod_map_inv, ← Multiset.prod_map_inv,
+      norm_mul, ← hpow]
+    exact mul_le_mul (hprod _ _ _ fun μ hμ ↦ (hK _ (hR μ hμ)).2)
+      (hprod _ _ _ fun ν hν ↦ (hC' ν hν).2) (norm_nonneg _) (by positivity)
+
+/-- **The gamma factor on a compact rectangle.** Fix a degree `n`, a bound `M` for the gamma
+shifts and a margin `ε > 0`. There is `G > 0` such that for every record of degree `n` whose shifts
+satisfy `‖μ‖ ≤ M` and `ε ≤ a + Re μ`, the gamma factor satisfies `‖γ(s)‖ ≤ G` and
+`1 ≤ G ‖γ(s)‖` on `a ≤ Re s ≤ b`, `|Im s| ≤ H`. Every point `s + μ`, and `s + ν + 1`, lies in a
+fixed compact subset of `Re z > 0`. -/
+theorem exists_norm_gammaFactor_le_and_one_le_mul_norm {ε : ℝ} (hε : 0 < ε) (n : ℕ)
+    (M a b H : ℝ) :
+    ∃ G > 0, ∀ d : AnalyticLFunctionData, d.degree = n →
+      (∀ μ ∈ d.gammaR, ‖μ‖ ≤ M ∧ ε ≤ a + μ.re) → (∀ ν ∈ d.gammaC, ‖ν‖ ≤ M ∧ ε ≤ a + ν.re) →
+      ∀ s : ℂ, s.re ∈ Set.Icc a b → |s.im| ≤ H →
+        ‖d.gammaFactor s‖ ≤ G ∧ 1 ≤ G * ‖d.gammaFactor s‖ := by
+  set K : Set ℂ := Set.Icc ε (b + M + 1) ×ℂ Set.Icc (-(H + M)) (H + M)
+  have hK : IsCompact K := isCompact_Icc.reProdIm isCompact_Icc
+  have hinv : ContinuousOn (fun z ↦ (Gammaℝ z)⁻¹) K :=
+    differentiable_Gammaℝ_inv.continuous.continuousOn
+  have hdir : ContinuousOn Gammaℝ K :=
+    (hinv.inv₀ fun z hz ↦ inv_ne_zero (Gammaℝ_ne_zero_of_re_pos (hε.trans_le hz.1.1))).congr
+      fun z _ ↦ (inv_inv _).symm
+  obtain ⟨b₁, hb₁⟩ := hK.exists_bound_of_continuousOn hdir
+  obtain ⟨b₂, hb₂⟩ := hK.exists_bound_of_continuousOn hinv
+  set g := max (max b₁ b₂) 1
+  have hg : 0 < g := zero_lt_one.trans_le (le_max_right _ _)
+  have hKg : ∀ z ∈ K, ‖Gammaℝ z‖ ≤ g ∧ ‖(Gammaℝ z)⁻¹‖ ≤ g := fun z hz ↦
+    ⟨(hb₁ z hz).trans ((le_max_left _ _).trans (le_max_left _ _)),
+      (hb₂ z hz).trans ((le_max_right _ _).trans (le_max_left _ _))⟩
+  refine ⟨g ^ n, by positivity, fun d hd hR hC s hs ht ↦ ?_⟩
+  -- The shifted points lie in `K`.
+  have hmem {μ : ℂ} (hμ : ‖μ‖ ≤ M) (hμε : ε ≤ a + μ.re) : s + μ ∈ K ∧ s + μ + 1 ∈ K := by
+    have h1 := re_le_norm μ
+    have h2 := abs_le.1 (abs_im_le_norm μ)
+    have h3 := abs_le.1 ht
+    simp only [K, mem_reProdIm, add_re, add_im, one_re, one_im, Set.mem_Icc]
+    refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [hs.1, hs.2]
+  obtain ⟨hup, hinvle⟩ := hd ▸ d.norm_gammaFactor_le_pow_degree_and_inv_le hg.le hKg
+    (fun μ hμ ↦ (hmem (hR μ hμ).1 (hR μ hμ).2).1) (fun ν hν ↦ hmem (hC ν hν).1 (hC ν hν).2)
+  have hγ0 : d.gammaFactor s ≠ 0 :=
+    d.gammaFactor_ne_zero_of_forall_re_add_pos (fun μ hμ ↦ by linarith [(hR μ hμ).2, hs.1])
+      (fun ν hν ↦ by linarith [(hC ν hν).2, hs.1])
+  refine ⟨hup, ?_⟩
+  calc (1 : ℝ) = ‖d.gammaFactor s‖⁻¹ * ‖d.gammaFactor s‖ :=
+        (inv_mul_cancel₀ (norm_pos_iff.2 hγ0).ne').symm
+    _ ≤ g ^ n * ‖d.gammaFactor s‖ := by gcongr
 
 /-- The dual gamma factor is nonzero at the reflected point `1 - s` whenever every reflected
 shifted real part `1 - s.re + μ.re` and `1 - s.re + ν.re` is strictly positive: conjugating a
