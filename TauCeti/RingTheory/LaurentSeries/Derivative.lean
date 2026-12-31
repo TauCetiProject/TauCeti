@@ -412,6 +412,22 @@ theorem derivative_mapRingHom {R S : Type*} [Ring R] [Ring S] (φ : R →+* S) (
     derivative S (mapRingHom φ f) = mapRingHom φ (derivative R f) := by
   simpa only [mapRingHom_apply] using derivative_map_addMonoidHom (R := R) φ f
 
+/-- Coefficient extension along a ring homomorphism commutes with the derivation `d/dX` of Laurent
+series. -/
+theorem _root_.TauCeti.mapRingHom_laurentSeriesAlgebraDerivation {R S : Type*} [CommRing R]
+    [CommRing S] (φ : R →+* S) (f : R⸨X⸩) :
+    mapRingHom φ (TauCeti.laurentSeriesAlgebraDerivation R f) =
+      TauCeti.laurentSeriesAlgebraDerivation S (mapRingHom φ f) := by
+  rw [TauCeti.laurentSeriesAlgebraDerivation_apply, TauCeti.laurentSeriesAlgebraDerivation_apply,
+    derivative_mapRingHom]
+
+/-- The derivation `d/dX` of Laurent series extends that of power series. -/
+theorem _root_.TauCeti.laurentSeriesAlgebraDerivation_ofPowerSeries {R : Type*} [CommRing R]
+    (f : PowerSeries R) :
+    TauCeti.laurentSeriesAlgebraDerivation R (ofPowerSeries ℤ R f) =
+      ofPowerSeries ℤ R (PowerSeries.derivative f) := by
+  rw [TauCeti.laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]
+
 section Ramified
 
 /-- **Chain rule for Laurent expansion**: the derivative of `f (X ^ d)` is

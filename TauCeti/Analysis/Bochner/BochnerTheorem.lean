@@ -72,16 +72,20 @@ than through `MeasureTheory.charFun`.
   and the unique Fourier representation.
 * `TauCeti.bochner_posSemidef`: the same equivalence with positive definiteness written as
   positive semidefiniteness of the subtraction kernel.
-* `TauCeti.bochner_probabilityMeasure`: the normalized form — a positive-definite function with
-  `F 0 = 1` is the transform of a unique probability measure.
+* `TauCeti.bochner_probabilityMeasure`: the normalized form — a function is continuous and
+  positive definite with `F 0 = 1` if and only if it is the transform of a unique probability
+  measure.
 * `TauCeti.bochnerMeasure`: the representing measure itself, with
-  `TauCeti.integral_fourierAtom_bochnerMeasure` (its transform),
+  `TauCeti.integral_fourierAtom_bochnerMeasure` (its transform, for continuous positive-definite
+  `F`),
   `TauCeti.eq_bochnerMeasure` (uniqueness),
   `TauCeti.bochnerMeasure_eq_zero_of_not` (the fallback branch),
   `TauCeti.bochnerMeasure_univ` and
-  `TauCeti.bochnerMeasure_real_univ` (total mass),
-  `TauCeti.bochnerMeasure_const_mul` and `TauCeti.bochnerMeasure_add` (nonnegative real scaling
-  and additivity), and `TauCeti.isProbabilityMeasure_bochnerMeasure` (normalization).
+  `TauCeti.bochnerMeasure_real_univ` (total mass, for continuous positive-definite `F`),
+  `TauCeti.bochnerMeasure_const_mul` (nonnegative real scaling),
+  `TauCeti.bochnerMeasure_add` (additivity on continuous positive-definite functions), and
+  `TauCeti.isProbabilityMeasure_bochnerMeasure` (normalization, for continuous positive-definite
+  `F` with `F 0 = 1`).
 
 ## References
 
@@ -219,7 +223,9 @@ theorem exists_isFiniteMeasure_integral_fourierAtom_eq
       Complex.real_smul, ← mul_assoc, mul_inv_cancel₀ hcne, one_mul]
 
 /-- **Converse half of Bochner's theorem.** The Fourier-convention transform of a measure is
-continuous and positive definite. -/
+continuous and positive definite. For a finite measure this is the usual statement. For an infinite
+measure the integrand, of absolute value one, is not integrable, so that the transform is `0` by
+Mathlib's convention. -/
 theorem continuous_and_isPositiveDefiniteSub_of_integral_fourierAtom_eq
     {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
     [OpensMeasurableSpace V] {F : V → ℂ}
@@ -329,7 +335,7 @@ instance isFiniteMeasure_bochnerMeasure (F : V → ℂ) : IsFiniteMeasure (bochn
     exact ((bochner F).mp h).exists.choose_spec.1
   · infer_instance
 
-/-- **The Bochner measure represents its function.** -/
+/-- **The Bochner measure of a continuous positive-definite function represents it.** -/
 theorem integral_fourierAtom_bochnerMeasure (hcont : Continuous F) (hpd : IsPositiveDefiniteSub F)
     (v : V) : ∫ q, fourierAtom v q ∂(bochnerMeasure F) = F v :=
   (bochnerMeasure_rep hcont hpd v).symm
@@ -343,21 +349,23 @@ theorem eq_bochnerMeasure (μ : Measure V) [IsFiniteMeasure μ]
   exact Measure.ext_of_forall_integral_fourierAtom_eq
     fun v => (hrep v).symm.trans (bochnerMeasure_rep hcont hpd v)
 
-/-- The total mass of the Bochner measure is the value of the function at the origin. -/
+/-- The total mass of the Bochner measure of a continuous positive-definite function is the value
+of the function at the origin. -/
 theorem bochnerMeasure_real_univ (hcont : Continuous F) (hpd : IsPositiveDefiniteSub F) :
     (bochnerMeasure F).real Set.univ = (F 0).re := by
   have h0 := bochnerMeasure_rep hcont hpd 0
   simp only [fourierAtom_zero_left, integral_const, Complex.real_smul, mul_one] at h0
   rw [h0, Complex.ofReal_re]
 
-/-- The total mass of the Bochner measure, as an extended nonnegative real. -/
+/-- The total mass of the Bochner measure of a continuous positive-definite function, as an extended
+nonnegative real. -/
 theorem bochnerMeasure_univ (hcont : Continuous F) (hpd : IsPositiveDefiniteSub F) :
     bochnerMeasure F Set.univ = ENNReal.ofReal (F 0).re := by
   rw [← bochnerMeasure_real_univ hcont hpd, measureReal_def,
     ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
-/-- **The normalized case.** The Bochner measure of a positive-definite function with `F 0 = 1`
-is a probability measure. -/
+/-- **The normalized case.** The Bochner measure of a continuous positive-definite function with
+`F 0 = 1` is a probability measure. -/
 theorem isProbabilityMeasure_bochnerMeasure (hcont : Continuous F)
     (hpd : IsPositiveDefiniteSub F) (hF0 : F 0 = 1) :
     IsProbabilityMeasure (bochnerMeasure F) :=

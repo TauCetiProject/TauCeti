@@ -268,7 +268,8 @@ theorem inv_mul_integral_add_integral_add_integral_add_mul_integral_le
     (abs_le_of_sq_le_sq' (by nlinarith [mul_nonneg hr0.le (by linarith : (0 : ℝ) ≤ r - 1)])
       hr0.le).2
   -- The `L¹` defect bound and the `α` and `β` Weitzenböck inequalities.
-  have hL := mul_integral_abs_one_sub_sub_le o hr0 hK hs ht hαβ hω hω' hF hFω
+  have hL := mul_integral_abs_one_sub_sub_le o hr0 hK hs ht
+    (fun x ↦ (le_add_of_nonneg_right (sq_nonneg _)).trans (hαβ x)) hω hω' hF hFω
   have hA := integral_norm_sq_le_mul_add_mul_integral_of_laplaceBeltrami hα hDα hWα
   have hB := integral_norm_sq_add_mul_integral_norm_sq_le_of_laplaceBeltrami hr0 hc8 hs hβ hDα hWβ
   have hQ := inv_mul_integral_inner_self_le o hr0 hs ht hFη

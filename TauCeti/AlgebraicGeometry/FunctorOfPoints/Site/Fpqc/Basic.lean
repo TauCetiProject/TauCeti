@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
@@ -43,6 +45,9 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fpqcTopology`: a faithfully flat map covers;
   conversely `TauCeti.CommAlgCat.comap_surjective_of_generate_singleton_mem_fpqcTopology`: a
   single map that covers is surjective on prime spectra.
+* `TauCeti.CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat`: a faithfully flat `R`-algebra
+  covers the whole affine site of `R`.
+* `TauCeti.CommAlgCat.zariskiTopology_le_fpqcTopology`: the Zariski topology is coarser.
 * `TauCeti.CommAlgCat.map_injective_of_isSeparated_fpqcTopology`: the sections of a separated
   presheaf are determined by their images along a faithfully flat map.
 * `TauCeti.CommAlgCat.eq_of_isSeparated_fpqcTopology_of_forall_map_eq`: the same for finitely many
@@ -54,13 +59,14 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
   fpqc sheafification inverts precisely the locally bijective morphisms.
 
 The algebraic fppf topology is in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fppf`, and the
-check that `ℤ → ℚ` is flat but not an fpqc cover in
+checks that `ℤ → ℚ` is flat but not an fpqc cover, and that `{ℤ → ℤ[1/p], ℤ → ℤ_(p)}` is an fpqc
+but not a Zariski cover, in
 `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Examples`.
 -/
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite TensorProduct
 
 universe u v
 
@@ -227,6 +233,32 @@ theorem generate_singleton_op_mem_fpqcTopology {A B : CommAlgCat.{u} R} (φ : A 
     (hφ : φ.hom.toRingHom.FaithfullyFlat) :
     Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A) :=
   Precoverage.generate_mem_toGrothendieck ((singleton_mem_fpqcPrecoverage_iff φ.op).mpr hφ)
+
+/-- A faithfully flat `R`-algebra covers the affine site of `R` for the fpqc topology. -/
+theorem coversTop_fpqcTopology_of_faithfullyFlat (S : CommAlgCat.{u} R)
+    [Module.FaithfullyFlat R S] : (fpqcTopology R).CoversTop fun _ : Unit ↦ op S := by
+  intro X
+  let f : X.unop ⟶ .of R (X.unop ⊗[R] S) := CommAlgCat.ofHom Algebra.TensorProduct.includeLeft
+  refine (fpqcTopology R).superset_covering ?_ (generate_singleton_op_mem_fpqcTopology f ?_)
+  · rw [Sieve.generate_le_iff]
+    rintro _ _ ⟨⟩
+    exact ⟨(), ⟨(CommAlgCat.ofHom Algebra.TensorProduct.includeRight).op⟩⟩
+  · -- The algebra structure of `X ⊗ S` over `X` is given by `includeLeft`, by definition.
+    have hf : f.hom.toRingHom = algebraMap X.unop (X.unop ⊗[R] S) := rfl
+    rw [hf, RingHom.faithfullyFlat_algebraMap_iff]
+    infer_instance
+
+variable (R) in
+/-- The algebraic Zariski topology is coarser than the fpqc topology. -/
+theorem zariskiTopology_le_fpqcTopology : zariskiTopology R ≤ fpqcTopology R := by
+  intro X S hS
+  obtain ⟨n, f, hf, h⟩ := exists_away_of_mem_zariskiTopology (A := X.unop) hS
+  refine mem_fpqcTopology_iff.2 ⟨n, _, fun i ↦ X.unop.principalLocalizationMap (f i), ?_, h⟩
+  have : (RingHom.pi fun i ↦ (X.unop.principalLocalizationMap (f i)).hom.toRingHom) =
+      RingHom.pi fun i ↦ algebraMap X.unop (Localization.Away (f i)) :=
+    RingHom.ext fun a ↦ funext fun i ↦ X.unop.principalLocalizationMap_apply (f i) a
+  rw [this]
+  exact RingHom.FaithfullyFlat.pi_algebraMap_localizationAway f hf
 
 /-- For a presheaf which is separated for the fpqc topology, a section over `A` is determined by its
 image over a faithfully flat `A`-algebra `B`. -/

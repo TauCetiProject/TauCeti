@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -119,28 +120,18 @@ theorem isBoundedParameter_restrictComplex_iff (r : WeilGroupReal →* GL (Fin n
 
 /-! ### A unipotent parameter with unbounded image -/
 
-/-- The homomorphism `ℝˣ →* Multiplicative ℂ`, `t ↦ log |t|`, written `Real.log t` because
-`Real.log` already ignores the sign. -/
-private noncomputable def logAbs : ℝˣ →* Multiplicative ℂ where
-  toFun t := .ofAdd (Real.log (t : ℝ) : ℂ)
-  map_one' := by simp
-  map_mul' s t := by
-    rw [Units.val_mul, Real.log_mul s.ne_zero t.ne_zero, Complex.ofReal_add, ofAdd_add]
-
-private theorem logAbs_apply (t : ℝˣ) : logAbs t = .ofAdd (Real.log (t : ℝ) : ℂ) :=
-  (rfl)
-
 /-- **The parameter `w ↦ [[1, log |norm w|], [0, 1]]` of `W_ℝ`**: every `w` acts by a unipotent
 matrix, with both eigenvalues `1`, and the parameter is continuous
 (`TauCeti.ClassFieldTheory.WeilGroupReal.continuous_logNormUnipotent`) but not bounded
 (`TauCeti.ClassFieldTheory.WeilGroupReal.not_isBoundedParameter_logNormUnipotent`). -/
 noncomputable def logNormUnipotent : WeilGroupReal →* GL (Fin 2) ℂ :=
-  GeneralLinearGroup.upperRightHom.toMonoidHom.comp (logAbs.comp norm)
+  GeneralLinearGroup.upperRightHom.toMonoidHom.comp <|
+    (nnrealLogUnitsHom ℂ : _ →* _).comp <| (Units.map (nnNormHom : ℝ →*₀ _).toMonoidHom).comp norm
 
 /-- `logNormUnipotent w` is Mathlib's unipotent matrix `upperRightHom (log |norm w|)`. -/
 theorem logNormUnipotent_apply (w : WeilGroupReal) :
     logNormUnipotent w = GeneralLinearGroup.upperRightHom (Real.log (norm w : ℝ) : ℂ) := by
-  simp [logNormUnipotent, logAbs_apply]
+  simp [logNormUnipotent]
 
 @[simp]
 theorem coe_logNormUnipotent (w : WeilGroupReal) :

@@ -16,6 +16,7 @@ import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.Order.Rolle
 import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Intervals in order topologies
@@ -99,6 +100,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval gives eventual relative neighborhoods away from that endpoint.
 * `TauCeti.tendsto_sub_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ b - δ` tends to `b` within `[a, b]`
   as `δ → 0⁺`.
+* `TauCeti.tendsto_const_add_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ a + δ` tends to `a` within
+  `[a, b]` as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
   to itself.
 * `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
@@ -710,6 +713,14 @@ theorem tendsto_sub_nhdsGT_nhdsWithin_Icc {G : Type*} [AddCommGroup G] [LinearOr
       nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hab)] with δ hδ
     exact ⟨le_sub_comm.1 hδ.2.le, sub_le_self _ hδ.1.le⟩
+
+/-- The curve `δ ↦ a + δ` tends to `a` within `[a, b]` as `δ → 0⁺`. No subtraction is needed, so
+this applies to `ℝ≥0`. -/
+theorem tendsto_const_add_nhdsGT_nhdsWithin_Icc {G : Type*} [AddZeroClass G] [LinearOrder G]
+    [AddLeftStrictMono G] [TopologicalSpace G] [ContinuousAdd G] [ClosedIciTopology G] {a b : G}
+    (hab : a < b) :
+    Tendsto (fun δ : G ↦ a + δ) (𝓝[>] 0) (𝓝[Icc a b] a) :=
+  (tendsto_const_add_nhdsGT_zero a).mono_right (nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab))
 
 /-- Negation `v ↦ -v` maps the symmetric open interval `(-a, a)` continuously to itself. -/
 theorem continuous_neg_Ioo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Ideal.Power
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.AdicCompletion.Surjective
@@ -44,6 +45,8 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
   `R ⧸ (fⁿ) → S ⧸ (fⁿS)` is bijective for every `n`.
 * `TauCeti.primaryComponentEquivTensorProduct`: for finitely generated `I`, the map `m ↦ 1 ⊗ m`
   identifies `Γ_I(M)` with `Γ_{IS}(S ⊗[R] M)` for every `R`-module `M`.
+* `TauCeti.tensorProduct_mk_bijOn_torsion'`: for `I = (f)`, the same map restricts to a bijection
+  from the `f`-power torsion of `M` onto the `f`-power torsion of `S ⊗[R] M`.
 * `TauCeti.baseChangeHom_bijective_of_primaryComponent_eq_top_right` and
   `TauCeti.baseChangeHom_bijective_of_primaryComponent_eq_top_left`: base change
   `Hom_R(M, N) → Hom_S(S ⊗ M, S ⊗ N)` is bijective if `N`, or (for finitely generated `I`) `M`,
@@ -253,6 +256,33 @@ theorem coe_primaryComponentEquivTensorProduct_apply (hIfg : I.FG) (m : I.primar
     (primaryComponentEquivTensorProduct hI hIfg m : S ⊗[R] M) = 1 ⊗ₜ (m : M) := by
   rw [primaryComponentEquivTensorProduct, LinearEquiv.ofBijective_apply,
     coe_primaryComponentMap_apply]
+
+omit hI in
+/-- If `R → S` is flat and `R ⧸ (f) → S ⧸ (f)S` is bijective, then for every `R`-module `M` the map
+`m ↦ 1 ⊗ m` restricts to a bijection from the `f`-power torsion of `M` onto the `f`-power torsion of
+`S ⊗[R] M`. This is `TauCeti.primaryComponentEquivTensorProduct` for `I = (f)`, in terms of
+`Submodule.torsion'`. -/
+theorem tensorProduct_mk_bijOn_torsion' {f : R}
+    (hq : Bijective (Ideal.quotientMap ((Ideal.span {f}).map (algebraMap R S)) (algebraMap R S)
+      Ideal.le_comap_map)) :
+    Set.BijOn (TensorProduct.mk R S M 1) (torsion' R M (Submonoid.powers f))
+      (torsion' R (S ⊗[R] M) (Submonoid.powers f)) := by
+  have hM (m : M) : m ∈ torsion' R M (Submonoid.powers f) ↔
+      m ∈ (Ideal.span {f}).primaryComponent M := by
+    simp
+  have hT (x : S ⊗[R] M) : x ∈ torsion' R (S ⊗[R] M) (Submonoid.powers f) ↔
+      x ∈ ((Ideal.span {f}).map (algebraMap R S)).primaryComponent (S ⊗[R] M) := by
+    simp [Ideal.map_span, ← map_pow]
+  let e := primaryComponentEquivTensorProduct (M := M) hq (fg_span_singleton f)
+  have he (m) : (e m : S ⊗[R] M) = 1 ⊗ₜ (m : M) := coe_primaryComponentEquivTensorProduct_apply ..
+  refine ⟨fun m hm ↦ (hT _).mpr ?_, fun m hm n hn h ↦ ?_, fun x hx ↦ ?_⟩
+  · have := (e ⟨m, (hM m).mp hm⟩).property
+    rwa [restrictScalars_mem, he] at this
+  · have := e.injective (a₁ := ⟨m, (hM m).mp hm⟩) (a₂ := ⟨n, (hM n).mp hn⟩)
+      (Subtype.ext (by rw [he, he]; simpa using h))
+    exact congr(Subtype.val $this)
+  · obtain ⟨⟨m, hm⟩, h⟩ := e.surjective ⟨x, (hT x).mp hx⟩
+    exact ⟨m, (hM m).mpr hm, (he _).symm.trans congr(Subtype.val $h)⟩
 
 /-- Base change `Hom_R(M, N) → Hom_S(S ⊗ M, S ⊗ N)` is bijective when `N` is `I`-power
 torsion. -/

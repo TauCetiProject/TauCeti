@@ -48,7 +48,7 @@ Nakayama's lemma on `V`, which forces `f ≫ s = 0` and hence `f = 0`.
 * H. Bass, *Finitistic dimension and a homological generalization of semi-primary rings*,
   Trans. Amer. Math. Soc. 95 (1960), 466–488, Proposition 2.7, p. 474.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Springer GTM 131 (2001),
-  (24.4) (1), p. 359, and Theorem (24.7), p. 360, for right modules over a ring.
+  (24.4) (1), p. 348, and Theorem (24.7), p. 349, for right modules over a ring.
 -/
 
 public section

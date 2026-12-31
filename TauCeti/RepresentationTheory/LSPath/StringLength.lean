@@ -80,6 +80,14 @@ variable (f x) in
 noncomputable def raiseIter : ℕ → PLPath 𝕜 V → Option (PLPath 𝕜 V) :=
   Option.iterate (raise f x)
 
+/-- The powers of the lowering operator are the iterates of a partial map. -/
+theorem lowerIter_def (n : ℕ) (p : PLPath 𝕜 V) :
+    lowerIter f x n p = Option.iterate (lower f x) n p := (rfl)
+
+/-- The powers of the raising operator are the iterates of a partial map. -/
+theorem raiseIter_def (n : ℕ) (p : PLPath 𝕜 V) :
+    raiseIter f x n p = Option.iterate (raise f x) n p := (rfl)
+
 @[simp]
 theorem lowerIter_zero (p : PLPath 𝕜 V) : lowerIter f x 0 p = some p :=
   Option.iterate_zero (lower f x) p

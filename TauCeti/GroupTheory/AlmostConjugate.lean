@@ -58,6 +58,8 @@ Through the classification of permutation representations by fixed-point counts 
 ## Main statements
 
 * `Subgroup.AlmostConjugate.refl`, `.symm`, `.trans`: almost-conjugacy is an equivalence relation.
+* `Subgroup.AlmostConjugate.exists_conj_mem`: every element of a finite subgroup has a
+  conjugate in any almost-conjugate subgroup.
 * `Subgroup.AlmostConjugate.map` and `Subgroup.AlmostConjugate.comap`: it is transported along
   group isomorphisms, by `Subgroup.natCard_mem_carrier_map_and_mem_map`. The matching statement
   for conjugacy itself is `Subgroup.exists_map_conj_comap_eq_iff`, in
@@ -155,6 +157,21 @@ theorem trans (h : H.AlmostConjugate K) (h' : K.AlmostConjugate L) : H.AlmostCon
 /-- Almost-conjugacy is an equivalence relation on the subgroups of `G`. -/
 theorem equivalence : Equivalence (AlmostConjugate (G := G)) :=
   ⟨refl, symm, trans⟩
+
+/-- Each element of a finite subgroup has a conjugate in any almost-conjugate subgroup.
+Only the source subgroup needs to be finite, since its intersection with the conjugacy
+class must have positive `Nat.card`. -/
+theorem exists_conj_mem [Finite H] (h : H.AlmostConjugate K) {g : G} (hg : g ∈ H) :
+    ∃ a : G, a * g * a⁻¹ ∈ K := by
+  have hpos : 0 < Nat.card {x : G // IsConj g x ∧ x ∈ H} := by
+    refine Nat.card_pos_iff.mpr ⟨⟨⟨g, IsConj.refl g, hg⟩⟩, ?_⟩
+    have hs : {x : G | IsConj g x ∧ x ∈ H}.Finite :=
+      (Set.toFinite (H : Set G)).subset fun _ hx ↦ hx.2
+    exact hs.to_subtype
+  rw [almostConjugate_iff_forall_natCard_isConj.mp h g] at hpos
+  obtain ⟨⟨x, hx, hxK⟩⟩ := (Nat.card_pos_iff.mp hpos).1
+  obtain ⟨a, rfl⟩ := isConj_iff.mp hx
+  exact ⟨a, hxK⟩
 
 end AlmostConjugate
 

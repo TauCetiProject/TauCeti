@@ -9,11 +9,12 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.Frontier
 
 /-!
-# Corkscrew balls and distances to submodules and to complements of balls
+# Corkscrew balls and distances to submodules, spheres and complements of balls
 
 An interior corkscrew condition on the frontier of a set gives balls of controlled size
 throughout its closure.
@@ -23,7 +24,8 @@ since each is at most `‖v‖`, so each of them is at most their supremum over 
 (`Bornology.IsBounded.infDist_le_iSup_infDist`).
 
 In a nontrivial real normed space, the distance from `x` to the complement of `ball c r` is
-`r - dist x c`, or `0` if this is negative (`TauCeti.infEDist_compl_ball`).
+`r - dist x c`, or `0` if this is negative (`TauCeti.infEDist_compl_ball`), and the distance from
+`x` to the sphere of radius `r ≥ 0` around `c` is `|dist x c - r|` (`TauCeti.infEDist_sphere`).
 
 ## Main results
 
@@ -34,6 +36,9 @@ In a nontrivial real normed space, the distance from `x` to the complement of `b
 * `Bornology.IsBounded.infDist_le_iSup_infDist`: the distance of a point of a bounded set `K` to a
   submodule is at most the supremum of these distances over `K`.
 * `TauCeti.infEDist_compl_ball`: the distance to the complement of a ball.
+* `Real.infEDist_compl_Ioo`: the distance to the complement of an open interval of `ℝ`.
+* `TauCeti.exists_mem_sphere_dist_eq`, `TauCeti.infEDist_sphere`: a nearest point on a sphere, and
+  the distance to the sphere.
 -/
 
 public section
@@ -101,5 +106,40 @@ theorem infEDist_compl_ball {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
   · rw [edist_dist]
     have hy' : r ≤ dist y c := by simpa using hy
     exact ENNReal.ofReal_le_ofReal (by linarith [dist_triangle_left y c x])
+
+/-- The distance from `x` to the complement of the interval `(a, b)` is `min (x - a) (b - x)`, or
+`0` if this is negative. -/
+@[simp]
+theorem _root_.Real.infEDist_compl_Ioo (x a b : ℝ) :
+    infEDist x (Ioo a b)ᶜ = ENNReal.ofReal (min (x - a) (b - x)) := by
+  rw [Real.Ioo_eq_ball, infEDist_compl_ball, Real.dist_eq]
+  grind
+
+/-- In a nontrivial real normed space, every point `x` has a nearest point on the sphere of radius
+`r ≥ 0` around `c`, at distance `|dist x c - r|`. -/
+theorem exists_mem_sphere_dist_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [Nontrivial F] (x c : F) {r : ℝ} (hr : 0 ≤ r) :
+    ∃ p ∈ sphere c r, dist x p = |dist x c - r| := by
+  obtain ⟨e⟩ : Nonempty (sphere (0 : F) 1) :=
+    (NormedSpace.sphere_nonempty.mpr zero_le_one).to_subtype
+  -- Take the point of the sphere in the direction `v` of `x - c`.
+  set v : F := (sphereDirection e (x - c) : F)
+  have hv : ‖v‖ = 1 := norm_eq_of_mem_sphere (sphereDirection e (x - c))
+  have hx : x - (c + r • v) = (‖x - c‖ - r) • v := by
+    rw [sub_smul, norm_smul_sphereDirection, sub_sub]
+  refine ⟨c + r • v, by simp [norm_smul, hv, abs_of_nonneg hr], ?_⟩
+  rw [dist_eq_norm, hx, norm_smul, hv, mul_one, Real.norm_eq_abs, dist_eq_norm]
+
+/-- In a nontrivial real normed space, the distance from `x` to the sphere of radius `r ≥ 0` around
+`c` is `|dist x c - r|`. -/
+@[simp]
+theorem infEDist_sphere {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Nontrivial F]
+    (x c : F) {r : ℝ} (hr : 0 ≤ r) :
+    infEDist x (sphere c r) = ENNReal.ofReal |dist x c - r| := by
+  refine le_antisymm ?_ (le_infEDist.mpr fun a ha ↦ ?_)
+  · obtain ⟨p, hp, hxp⟩ := exists_mem_sphere_dist_eq x c hr
+    exact (infEDist_le_edist_of_mem hp).trans_eq (by rw [edist_dist, hxp])
+  · rw [edist_dist, ← mem_sphere.mp ha]
+    exact ENNReal.ofReal_le_ofReal (abs_dist_sub_le x a c)
 
 end TauCeti

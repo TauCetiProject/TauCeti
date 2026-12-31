@@ -412,7 +412,7 @@ private theorem setIntegral_matrixBilinearForm_smul_add_eq (hΩH : Omega ≤ H)
     (hts : tsupport ψ ∩ H ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (φ : 𝓓(H, ℝ)) :
     ∫ x in Omega, matrixBilinearForm (a x) (ψ x • ∇ φ x + φ x • ∇ ψ x) (W1p.gradient u x) ∂mu =
       ∫ x in Omega, ψ x * f x * φ x ∂mu := by
-  obtain ⟨N, hN, hψN, hgradN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
+  obtain ⟨N, -, hψN, hgradN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
   have hψN' : ∀ x ∈ Omega, |ψ x| ≤ N := fun x _ => hψN x
   have hgradN' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N := fun x _ => hgradN x
   have hΩ : (Omega : Set (EuclideanSpace ℝ ι)) ⊆ H := SetLike.coe_subset_coe.mpr hΩH
@@ -425,13 +425,13 @@ private theorem setIntegral_matrixBilinearForm_smul_add_eq (hΩH : Omega ≤ H)
     rw [h1, W1p.value_ofTestFunctionₗ, h2]
   have hφg : ∀ᵐ x ∂mu.restrict Omega, W1p.gradient φΩ x = ∇ φ x :=
     W1p.gradient_restrictL_ofTestFunctionₗ_ae hΩH φ
-  set v := W1p.contDiffSMul ψ hψ hN hψN' hgradN' φΩ
+  set v := W1p.contDiffSMul ψ hψ hψN' hgradN' φΩ
   -- `ψ φ` vanishes off the compact set `tsupport φ ∩ tsupport ψ ⊆ Ω`.
   have hv : v ∈ w1p0Submodule mu Omega 2 := by
     refine W1p.mem_w1p0Submodule_of_isCompact (by norm_num)
       (φ.hasCompactSupport.inter_right (isClosed_tsupport ψ))
       (fun x hx => hts ⟨hx.2, φ.tsupport_subset hx.1⟩) ?_
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hN hψN' hgradN' φΩ, hφv] with x h1 h2 hxK
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hψN' hgradN' φΩ, hφv] with x h1 h2 hxK
     rw [h1, h2, smul_eq_mul]
     by_cases hxφ : x ∈ tsupport φ
     · rw [image_eq_zero_of_notMem_tsupport fun hxψ => hxK ⟨hxφ, hxψ⟩, zero_mul]
@@ -441,13 +441,13 @@ private theorem setIntegral_matrixBilinearForm_smul_add_eq (hΩH : Omega ≤ H)
   rw [energyFormH1_zero_zero_eq_setIntegral] at h
   calc _ = ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu := by
         refine integral_congr_ae ?_
-        filter_upwards [W1p.gradient_contDiffSMul_ae hψ hN hψN' hgradN' φΩ, hφv, hφg]
+        filter_upwards [W1p.gradient_contDiffSMul_ae hψ hψN' hgradN' φΩ, hφv, hφg]
           with x h1 h2 h3
         rw [h1, h2, h3]
     _ = ∫ x in Omega, f x * W1p.value v x ∂mu := h
     _ = _ := by
         refine integral_congr_ae ?_
-        filter_upwards [W1p.value_contDiffSMul_ae hψ hN hψN' hgradN' φΩ, hφv] with x h1 h2
+        filter_upwards [W1p.value_contDiffSMul_ae hψ hψN' hgradN' φΩ, hφv] with x h1 h2
         rw [h1, h2, smul_eq_mul]
         ring
 
@@ -688,9 +688,9 @@ theorem exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
       ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu)
     {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (hts : tsupport ψ ∩ H ⊆ (Omega : Set (EuclideanSpace ℝ ι))) {N : ℝ} (hN : 0 ≤ N)
+    (hts : tsupport ψ ∩ H ⊆ (Omega : Set (EuclideanSpace ℝ ι))) {N : ℝ}
     (hψN : ∀ x ∈ Omega, |ψ x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N)
-    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN u ∈ w1p0Submodule mu Omega 2) :
+    (hmem : W1p.contDiffSMul ψ hψ hψN hgradN u ∈ w1p0Submodule mu Omega 2) :
     ∃ w : W1p0 mu H 2, ∃ g : Lp ℝ 2 (mu.restrict H),
       IsWeakSolutionDirichlet a 0 0 g w ∧
         (∀ᵐ x ∂mu.restrict H, g x = (Omega : Set (EuclideanSpace ℝ ι)).indicator
@@ -715,12 +715,12 @@ theorem exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem
     by_cases hxΩ : x ∈ (Omega : Set (EuclideanSpace ℝ ι))
     · rw [hx2, indicator_of_mem hxΩ, indicator_of_mem hxΩ, hx3 hxΩ]
     · rw [hx2, indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
-  have hwg := W1p.gradient_extendByZeroL_contDiffSMul_ae hΩH hψ hN hψN hgradN u hmem
+  have hwg := W1p.gradient_extendByZeroL_contDiffSMul_ae hΩH hψ hψN hgradN u hmem
   -- The energy form is continuous, so testing against test functions suffices.
   have hcoeff := memLp_energyIntegrand_of_continuous (mu := mu) hM hK.continuous H
   exact ⟨w, _, (isWeakSolutionDirichlet_iff_forall_testFunction hcoeff _ _).2
     (energyFormH1_ofTestFunctionₗ_eq_of_ae_eq_indicator hK hΩH hu hψ hψc hts hwg hg), hg,
-    W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN hψN hgradN u hmem, hwg⟩
+    W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hψN hgradN u hmem, hwg⟩
 
 /-- **A cutoff of a weak solution solves an equation on the whole space.** Let `a` be a
 coefficient field on the whole space with `‖a(x)‖ ≤ M` and `x ↦ a(x)` Lipschitz, both measured in
@@ -752,12 +752,12 @@ theorem exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul
         ∀ᵐ x ∂mu, W1p.gradient (w : W1p mu ⊤ 2) x =
           (Omega : Set (EuclideanSpace ℝ ι)).indicator
             (fun y => ψ y • W1p.gradient u y + W1p.value u y • ∇ ψ y) x := by
-  obtain ⟨N, hN, hψN, hgradN⟩ :=
+  obtain ⟨N, -, hψN, hgradN⟩ :=
     (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
   have hmem := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (p := 2) (by norm_num)
-    hψ hN (fun x _ => hψN x) (fun x _ => hgradN x) hψc hts u
+    hψ (fun x _ => hψN x) (fun x _ => hgradN x) hψc hts u
   have h := exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK le_top hu hψ
-    hψc (inter_subset_left.trans hts) hN _ _ hmem
+    hψc (inter_subset_left.trans hts) _ _ hmem
   simpa only [Opens.coe_top, Measure.restrict_univ] using h
 
 /-- **Localizing a weak solution to the whole space.** Let `a` be a coefficient field on the
@@ -823,9 +823,9 @@ theorem exists_isWeakSolutionDirichlet_value_ae_eq_indicator_and_norm_eq {H : Op
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 (Wkp.firstOrder k U) (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
     {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (hts : tsupport ψ ∩ H ⊆ (Omega : Set E)) {N : ℝ} (hN : 0 ≤ N)
+    (hts : tsupport ψ ∩ H ⊆ (Omega : Set E)) {N : ℝ}
     (hψN : ∀ x ∈ Omega, |ψ x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N)
-    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN (Wkp.firstOrder k U) ∈
+    (hmem : W1p.contDiffSMul ψ hψ hψN hgradN (Wkp.firstOrder k U) ∈
       w1p0Submodule mu Omega 2) {q : Wkp mu Omega 2 k}
     (hq : Wkp.value k q =ᵐ[mu.restrict Omega]
       localizedForcing a ψ (Wkp.value k F) (Wkp.firstOrder k U)) :
@@ -835,7 +835,7 @@ theorem exists_isWeakSolutionDirichlet_value_ae_eq_indicator_and_norm_eq {H : Op
       ‖G‖ = ‖q‖ := by
   obtain ⟨w, g, hw, hg, hwv, -⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem
-      hM hL hΩH hu hψ hψc hts hN hψN hgradN hmem
+      hM hL hΩH hu hψ hψc hts hψN hgradN hmem
   have hq₀ : ∀ᵐ x ∂mu.restrict Omega, x ∉ tsupport ψ → Wkp.value k q x = 0 := by
     filter_upwards [hq] with x hx h
     rw [hx, localizedForcing_def, image_eq_zero_of_notMem_tsupport h, gradient_of_notMem_tsupport h,
@@ -867,16 +867,16 @@ theorem exists_isWeakSolutionDirichlet_value_ae_eq_indicator {H : Opens E} {M : 
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 (Wkp.firstOrder k U) (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
     {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (hts : tsupport ψ ∩ H ⊆ (Omega : Set E)) {N : ℝ} (hN : 0 ≤ N)
+    (hts : tsupport ψ ∩ H ⊆ (Omega : Set E)) {N : ℝ}
     (hψN : ∀ x ∈ Omega, |ψ x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N)
-    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN (Wkp.firstOrder k U) ∈
+    (hmem : W1p.contDiffSMul ψ hψ hψN hgradN (Wkp.firstOrder k U) ∈
       w1p0Submodule mu Omega 2) :
     ∃ w : W1p0 mu H 2, ∃ G : Wkp mu H 2 k, IsWeakSolutionDirichlet a 0 0 (Wkp.value k G) w ∧
       W1p.value (w : W1p mu H 2) =ᵐ[mu.restrict H]
         (Omega : Set E).indicator (fun x ↦ ψ x * W1p.value (Wkp.firstOrder k U) x) := by
   obtain ⟨q, hq⟩ := exists_value_ae_eq_localizedForcing k ha hψ hψc F U
   obtain ⟨w, G, hw, hwv, -⟩ := exists_isWeakSolutionDirichlet_value_ae_eq_indicator_and_norm_eq hM
-    hL hΩH hu hψ hψc hts hN hψN hgradN hmem hq
+    hL hΩH hu hψ hψc hts hψN hgradN hmem hq
   exact ⟨w, G, hw, hwv⟩
 
 end HigherOrderExtension

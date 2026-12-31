@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import TauCeti.Algebra.Polynomial.Comp.NegX
+public import TauCeti.Algebra.Polynomial.Expand
 
 /-!
 # Even polynomials are polynomials in `X²`
@@ -85,12 +86,12 @@ theorem comp_neg_X_eq_self_iff_mem_adjoin_X_sq (h2 : (2 : R) ∈ nonZeroDivisors
     p.comp (-X) = p ↔ p ∈ Algebra.adjoin R {(X ^ 2 : R[X])} := by
   rw [mem_adjoin_X_sq_iff]
   refine ⟨fun hp ↦ ⟨contract 2 p, ?_⟩, ?_⟩
-  · have h := add_comp_neg_X_eq p
-    rw [hp, ← two_mul, ← expand_eq_comp_X_pow, map_mul, map_ofNat] at h
-    rw [← expand_eq_comp_X_pow]
-    ext n
-    refine (mul_cancel_left_mem_nonZeroDivisors h2).1 ?_
-    rw [← coeff_ofNat_mul, ← coeff_ofNat_mul, h]
+  · rw [← expand_eq_comp_X_pow]
+    refine expand_contract_of_coeff_eq_zero fun n hn ↦ ?_
+    have hc := congrArg (fun q : R[X] ↦ q.coeff n) hp
+    simp only [coeff_comp_neg_X] at hc
+    rw [(Nat.not_even_iff_odd.mp (by rwa [even_iff_two_dvd])).neg_one_pow, neg_one_mul] at hc
+    exact mem_nonZeroDivisors_iff_right.1 h2 _ (by rw [mul_two, add_eq_zero_iff_neg_eq, hc])
   · rintro ⟨r, rfl⟩
     rw [comp_assoc, pow_comp, X_comp, neg_sq]
 

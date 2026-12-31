@@ -11,6 +11,7 @@ public import TauCeti.Probability.Independence.Decoupling
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 import TauCeti.Analysis.Complex.Euclidean.Matrix
 import TauCeti.Analysis.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
@@ -273,11 +274,7 @@ theorem measureReal_abs_dotProduct_mulVec_sub_sum_diag_gt_le_of_ae_bound
   filter_upwards [hA_frob, hA_op] with ω hMf hMop
   dsimp [hwClipped]; split_ifs with hM0
   · positivity
-  · obtain ⟨i₀, j₀, hij₀⟩ : ∃ i j, A ω i j ≠ 0 := by by_contra! h; exact hM0 (Matrix.ext h)
-    have hMf_pos : 0 < ∑ i, ∑ j, A ω i j ^ 2 := lt_of_lt_of_le (sq_pos_of_ne_zero hij₀)
-      ((Finset.single_le_sum (fun j _ ↦ sq_nonneg (A ω i₀ j)) (Finset.mem_univ j₀)).trans
-        (Finset.single_le_sum (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-          (Finset.mem_univ i₀)))
+  · have hMf_pos := (A ω).sum_sum_sq_pos hM0
     have : 0 < ‖A ω‖ := norm_pos_iff.2 hM0
     refine (min_le_right _ _).trans (mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) zero_le_two)
     have hmin := min_le_min

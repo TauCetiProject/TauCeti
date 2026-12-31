@@ -44,7 +44,9 @@ inverse of the comparison map. Both arguments treat jets and arcs uniformly.
 Since localizations are formally étale, the algebra of Hasse–Schmidt derivations of a localization
 `M⁻¹A` is the localization of that of `A` at the elements `a⁽⁰⁾` for `a ∈ M`. When `A` itself is
 formally unramified over `R`, all jets and arcs are constant: the projection
-`A → HasseSchmidtAlgebra R A n` is an isomorphism, with inverse the constant-jet map.
+`A → HasseSchmidtAlgebra R A n` is an isomorphism, with inverse the constant-jet map. Hence the
+algebra of Hasse–Schmidt derivations of a formally unramified (resp. formally étale, étale) algebra
+is again formally unramified (resp. formally étale, étale).
 
 ## Main definitions
 
@@ -66,6 +68,9 @@ formally unramified over `R`, all jets and arcs are constant: the projection
   `TauCeti.HasseSchmidtAlgebra.isLocalization_away_jetCoord`: compatibility with localization.
 * `TauCeti.HasseSchmidtAlgebra.projection_bijective_of_formallyUnramified`: jets and arcs of a
   formally unramified algebra are constant.
+* `TauCeti.HasseSchmidtAlgebra.instFormallyUnramified`,
+  `TauCeti.HasseSchmidtAlgebra.instFormallyEtale`, `TauCeti.HasseSchmidtAlgebra.instEtale`: jet and
+  arc algebras of a formally unramified (resp. formally étale, étale) algebra are of the same kind.
 
 ## References
 
@@ -330,6 +335,23 @@ theorem projectionEquivOfFormallyUnramified_apply [Algebra.FormallyUnramified R 
 theorem projectionEquivOfFormallyUnramified_symm_apply [Algebra.FormallyUnramified R A]
     (x : HasseSchmidtAlgebra R A n) :
     (projectionEquivOfFormallyUnramified R A n).symm x = constantJet R A n x := (rfl)
+
+/-- **Jets and arcs of a formally unramified algebra are formally unramified**, since the
+projection `A → HasseSchmidtAlgebra R A n` is then an isomorphism (Vojta, Lemma 3.3). -/
+instance instFormallyUnramified [Algebra.FormallyUnramified R A] :
+    Algebra.FormallyUnramified R (HasseSchmidtAlgebra R A n) :=
+  .of_equiv (projectionEquivOfFormallyUnramified R A n)
+
+/-- **Jets and arcs of a formally étale algebra are formally étale**, since the projection
+`A → HasseSchmidtAlgebra R A n` is then an isomorphism (Vojta, Lemma 3.3). -/
+instance instFormallyEtale [Algebra.FormallyEtale R A] :
+    Algebra.FormallyEtale R (HasseSchmidtAlgebra R A n) :=
+  .of_equiv (projectionEquivOfFormallyUnramified R A n)
+
+/-- **Jets and arcs of an étale algebra are étale**, since the projection
+`A → HasseSchmidtAlgebra R A n` is then an isomorphism (Vojta, Lemma 3.3). -/
+instance instEtale [Algebra.Etale R A] : Algebra.Etale R (HasseSchmidtAlgebra R A n) :=
+  .of_equiv (projectionEquivOfFormallyUnramified R A n)
 
 end Projection
 

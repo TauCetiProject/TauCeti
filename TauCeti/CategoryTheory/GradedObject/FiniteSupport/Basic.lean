@@ -20,12 +20,15 @@ import TauCeti.CategoryTheory.Limits.Preserves.Finite
 
 The equality `support_characterShift` computes the support after translation by a weight.
 
-The support of a graded object consists of its nonzero components, where zero means
-`Limits.IsZero`, so that support is invariant under isomorphism. Finite support is preserved
-by reindexing via coproducts and by convolution tensor products. In a category with finite
-coproducts, these coproducts exist for finitely supported objects even when the grading type
-and the fibres of its addition map are infinite. If the tensor product also preserves finite
-coproducts, then finitely supported objects satisfy the conditions under which Mathlib constructs
+The support of a graded object consists of the degrees of its nonzero components, where zero means
+`Limits.IsZero`, so that support is invariant under isomorphism. In a category with zero morphisms,
+finite support is preserved by reindexing via coproducts. If moreover tensoring on each side
+preserves zero morphisms, it is preserved by convolution tensor products. In any category with
+finite coproducts, the coproducts that reindex a finitely supported object exist, even when the
+grading type and the fibres of the reindexing map are infinite; the coproducts in the convolution
+of finitely supported objects exist when, in addition, the category has zero morphisms and
+tensoring on each side preserves them. If tensoring also preserves finite coproducts, then
+finitely supported objects satisfy the conditions under which Mathlib constructs
 the associator (`HasFiniteSupport.hasGoodTensor₁₂Tensor`,
 `HasFiniteSupport.hasGoodTensorTensor₂₃`) and proves the pentagon
 (`HasFiniteSupport.hasTensor₄ObjExt`).
@@ -138,8 +141,8 @@ section Reindex
 
 variable [HasZeroMorphisms C] (X : GradedObject I C) (p : I → J) [X.HasMap p]
 
-/-- Reindexing by coproducts cannot introduce a nonzero component outside the image of the
-original support. -/
+/-- In a category with zero morphisms, reindexing by coproducts cannot introduce a nonzero component
+outside the image of the original support. -/
 lemma support_mapObj_subset : (X.mapObj p).support ⊆ p '' X.support := by
   intro j hj
   by_contra h
@@ -151,7 +154,8 @@ lemma support_mapObj_subset : (X.mapObj p).support ⊆ p '' X.support := by
     exact h ⟨i, hXi, hi⟩
   exact hXi.eq_of_src _ _
 
-/-- Reindexing a finitely supported graded object by coproducts preserves finite support. -/
+/-- In a category with zero morphisms, reindexing a finitely supported graded object by coproducts
+preserves finite support. -/
 lemma HasFiniteSupport.mapObj {X : GradedObject I C} (hX : X.HasFiniteSupport)
     (p : I → J) [X.HasMap p] : (X.mapObj p).HasFiniteSupport :=
   (hX.image p).subset (X.support_mapObj_subset p)
@@ -200,7 +204,8 @@ variable [MonoidalCategory C] [HasZeroMorphisms C]
   [∀ A : C, (tensorRight A).PreservesZeroMorphisms]
   [AddMonoid I]
 
-/-- Convolution has support contained in the pairwise sums of the original supports. -/
+/-- When tensoring on each side preserves zero morphisms, convolution has support contained in the
+pairwise sums of the original supports. -/
 lemma support_tensorObj_subset (X Y : GradedObject I C) [HasTensor X Y] :
     (Monoidal.tensorObj X Y).support ⊆
       (fun ij : I × I => ij.1 + ij.2) '' (X.support ×ˢ Y.support) := by
@@ -208,15 +213,16 @@ lemma support_tensorObj_subset (X Y : GradedObject I C) [HasTensor X Y] :
   exact (support_mapObj_subset _ _).trans
     (Set.image_mono (support_mapBifunctor_subset (curriedTensor C) X Y))
 
-/-- The convolution tensor product preserves finite support, regardless of whether the grading
-monoid itself is finite. -/
+/-- When tensoring on each side preserves zero morphisms, the convolution tensor product preserves
+finite support, regardless of whether the grading monoid itself is finite. -/
 lemma HasFiniteSupport.tensorObj {X Y : GradedObject I C}
     (hX : X.HasFiniteSupport) (hY : Y.HasFiniteSupport) [HasTensor X Y] :
     (Monoidal.tensorObj X Y).HasFiniteSupport :=
   ((hX.prod hY).image _).subset (support_tensorObj_subset X Y)
 
-/-- Finite coproducts suffice to construct the convolution of finitely supported graded objects;
-no finiteness of the fibres of addition is required. -/
+/-- When tensoring on each side preserves zero morphisms, finite coproducts suffice to construct the
+convolution of finitely supported graded objects; no finiteness of the fibres of addition is
+required. -/
 lemma HasFiniteSupport.hasTensor [HasFiniteCoproducts C] {X Y : GradedObject I C}
     (hX : X.HasFiniteSupport) (hY : Y.HasFiniteSupport) : HasTensor X Y :=
   (hX.mapBifunctor (curriedTensor C) hY).hasMap _

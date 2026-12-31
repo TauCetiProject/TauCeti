@@ -19,8 +19,9 @@ and written additively, the abelianization map sends products to sums in either 
 the commutator subgroup (`Group.Abelianization.of_eq_one_iff`), so the abelianization map of a
 commutative group is injective (`Group.Abelianization.of_injective`). The homomorphism induced by
 an injective homomorphism to a commutative group is injective
-(`Group.Abelianization.lift_injective`), and isomorphisms out of an abelianization are determined
-by their values on classes (`Group.Abelianization.mulEquiv_ext`).
+(`Group.Abelianization.lift_injective`), every homomorphism to a commutative monoid is trivial on
+the commutator subgroup (`MonoidHom.commutator_le_ker`), and isomorphisms out of an abelianization
+are determined by their values on classes (`Group.Abelianization.mulEquiv_ext`).
 Every element of the additive abelianization is the class of a group element
 (`Group.Abelianization.exists_eq_ofMul_of`). A surjective homomorphism induces a surjection on
 abelianizations (`Group.Abelianization.map_surjective`). The abelianization of a product of two
@@ -55,6 +56,12 @@ theorem exists_eq_ofMul_of (x : Additive (Group.Abelianization G)) : ∃ g : G, 
     g) := by
   obtain ⟨g, hg⟩ : ∃ g, of g = x.toMul := QuotientGroup.mk_surjective x.toMul
   exact ⟨g, by rw [hg, ofMul_toMul]⟩
+
+/-- The commutator subgroup lies in the kernel of every homomorphism to a commutative monoid. For a
+commutative group as target this is `Group.Abelianization.commutator_le_ker`. -/
+theorem _root_.MonoidHom.commutator_le_ker {M : Type*} [CommMonoid M] (f : G →* M) :
+    commutator G ≤ f.ker :=
+  (Group.Abelianization.commutator_le_ker f.toHomUnits).trans f.ker_toHomUnits.le
 
 /-- The abelianization map of a commutative group is injective. -/
 theorem of_injective [IsMulCommutative G] : Function.Injective (of (G := G)) :=

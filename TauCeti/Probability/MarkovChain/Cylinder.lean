@@ -46,6 +46,9 @@ cylinder probability to an integral over a cylinder with one fewer time. This fi
   `ν {a 0} * ∏' n, κ (a n) {a (n + 1)}`. By
   `MeasureTheory.Measure.markovChainLaw_singleton_ne_zero`, it is nonzero when the initial weight
   and every step of `a` have positive mass and the probabilities of leaving `a` are summable.
+* `ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem`: for the chain
+  started at a state, the first-step decomposition of the probability that its states at the times
+  `0, …, n` lie in given measurable sets.
 
 The forms for a process on an arbitrary measure space whose path has law `markovChainLaw ν κ` are
 `ProbabilityTheory.HasLaw.pair_add_markovChainLaw`,
@@ -200,6 +203,26 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
   rw [hset,
     Measure.markovChainLaw_inter_preimage_eval_add_of_const ν κ hC (fun x hx => hx (Fin.last k)) hB,
     Measure.markovChainLaw_setOf_forall_apply_eq ν κ k ht w]
+
+/-- **First-step decomposition of a cylinder.** For the chain started at `a`, the probability that
+its states at the times `0, …, n` lie in `B 0, …, B n` is the indicator of `B 0` at `a` times the
+probability that the states of the chain at the times `0, …, n - 1` lie in `B 1, …, B n`, averaged
+over the first step from `a`. -/
+theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_lt_succ_apply_mem
+    {n : ℕ} {B : ℕ → Set α} (hB : ∀ i, MeasurableSet (B i)) (a : α) :
+    markovChainLaw (Measure.dirac a) κ {x | ∀ i < n + 1, x i ∈ B i} =
+      (B 0).indicator 1 a *
+        ∫⁻ y, markovChainLaw (Measure.dirac y) κ {x | ∀ i < n, x i ∈ B (i + 1)} ∂κ a := by
+  have hF : MeasurableSet {x : ℕ → α | ∀ i < n, x i ∈ B (i + 1)} := by
+    simp only [Set.ofPred_forall]
+    exact .iInter fun i => .iInter fun _ => measurable_pi_apply i (hB _)
+  have h1 := markovChainLaw_dirac_preimage_shift_iterate (κ := κ) 1 hF a
+  rw [pow_one, Function.iterate_one] at h1
+  rw [← h1, ← κ.markovChainLaw_dirac_setOf_apply_zero_mem_inter (hB 0)]
+  congr 1
+  ext x
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, shift_apply,
+    Nat.forall_lt_succ_left']
 
 /-! ### The mass of a single infinite path -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CosetSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
@@ -39,6 +40,10 @@ sum is `(1 - q_w ^ (-M)) / ((1 - mc(g)) * (1 - mc(g⁻¹)))`.
 * `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_eq` and
   `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne`: the sums of
   the moduli over `G_f/K_w`.
+* `TauCeti.WeilData.hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq` and
+  `TauCeti.WeilData.cosetSum_vacuumCoeff_pair_of_conjPlace_eq`: the complex vacuum sum is `1` at a
+  place fixed by conjugation when the determinant character is trivial on the supported integral
+  subgroup.
 * `TauCeti.WeilData.hasSum_vacuumCoeff_cosetRep_of_conjPlace_ne`: the complex vacuum sum for
   positive `M` at a split place when the determinant character is trivial on the supported
   integral subgroup.
@@ -119,6 +124,40 @@ open TauCeti.GlobalNumberFields.HeckeCharacter
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
   (W : WeilData Φ) {ι : Type*} [Fintype ι] [DecidableEq ι]
   {w : HeightOneSpectrum (𝓞 E)}
+
+/-- **The complex vacuum sum at a place fixed by conjugation.** In rank one, if `conj w = w` and
+the automorphic character `b` is trivial after determinant on the integral elements supported on
+`{w, conj w}`, then the complex vacuum coefficients sum to `1` over the cosets of the level at
+`{w, conj w}`: there is one coset, and its representative is integral. -/
+theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq [Unique ι] (hw : w.conjPlace = w) (M : ℕ)
+    (b : normOneAutomorphicCharacters E)
+    (hb : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace},
+      b.val (detNormOneIdele E k) = 1) :
+    HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace} ↦
+      W.vacuumCoeff M b (cosetRep q)) 1 := by
+  have hf : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w},
+      W.vacuumCoeff (n := ι) M b k =
+        W.vacuumCoeff (n := ι) M b (1 : finiteAdelicUnitaryGroup E ι) := by
+    intro k hk
+    have hk' : k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace} := by
+      rwa [hw, Set.pair_eq_singleton]
+    rw [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup (n := ι) M b
+        (Subgroup.mem_inf.1 hk).1,
+      hb k hk', W.vacuumCoeff_one (n := ι)]
+    simp
+  have h := hasSum_comp_cosetRep_of_conjPlace_eq (f := W.vacuumCoeff M b) hw hf
+  rwa [W.vacuumCoeff_one (n := ι)] at h
+
+/-- **The complex vacuum sum at a place fixed by conjugation, as a coset sum.** Under the
+hypotheses of `hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq`,
+`cosetSum (mc_{M,b}) {w, conj w} = 1`. -/
+theorem cosetSum_vacuumCoeff_pair_of_conjPlace_eq [Unique ι] (hw : w.conjPlace = w) (M : ℕ)
+    (b : normOneAutomorphicCharacters E)
+    (hb : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι {w, w.conjPlace},
+      b.val (detNormOneIdele E k) = 1) :
+    cosetSum (ι := ι) (W.vacuumCoeff (n := ι) M b) {w, w.conjPlace} = 1 :=
+  ((W.hasSum_vacuumCoeff_cosetRep_of_conjPlace_eq hw M b hb).tsum_eq.symm.trans
+    (cosetSum_def (ι := ι) (W.vacuumCoeff (n := ι) M b) {w, w.conjPlace}).symm).symm
 
 /-- At a split finite place `w` in rank one, let `ϖ` be a uniformizer, `g` its image in the
 finite adelic unitary group, and `M` a positive natural exponent. If the automorphic character
