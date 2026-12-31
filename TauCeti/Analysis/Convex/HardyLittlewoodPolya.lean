@@ -211,7 +211,7 @@ theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜
   have hsum : StrictConvexOn 𝕜 (Set.univ.pi fun _ : ι ↦ s)
       (fun z ↦ ∑ i, φ (z i)) := by
     have hs : Convex 𝕜 (Set.univ.pi fun _ : ι ↦ s) := convex_pi fun _ _ ↦ hφ.1
-    refine strictConvexOn_sum hs (fun j _ ↦ ⟨hs, ?_⟩) ?_
+    refine hs.strictConvexOn_sum (fun j _ ↦ ⟨hs, ?_⟩) ?_
     · exact fun _ hu _ hv _ _ ha hb hab ↦
         hφ.convexOn.2 (Set.mem_univ_pi.mp hu j) (Set.mem_univ_pi.mp hv j) ha hb hab
     · intro u hu v hv hne a b ha hb hab

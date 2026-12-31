@@ -54,7 +54,7 @@ theorem strictConvexOn_muirheadSum (hx : ∀ i, 0 < x i) (hx' : ∃ i j, x i ≠
   simp only [muirheadSum_eq_sum_exp hx]
   have hs : Convex ℝ {α : ι → ℝ | ∑ i, α i = c} :=
     convex_hyperplane ⟨fun _ _ ↦ by simp [sum_add_distrib], fun _ _ ↦ by simp [mul_sum]⟩ c
-  refine strictConvexOn_sum hs (fun τ _ ↦ ⟨hs, ?_⟩) ?_
+  refine hs.strictConvexOn_sum (fun τ _ ↦ ⟨hs, ?_⟩) ?_
   · intro α _ β _ a b ha hb hab
     simp only [add_dotProduct, smul_dotProduct]
     exact convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha hb hab
