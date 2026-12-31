@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.LinearAlgebra.Basis.LinearEquiv
 
 /-!
 # Transport invariance of matrix coefficients
@@ -103,13 +104,8 @@ theorem _root_.Module.Basis.coefficientMatrix_basisFun_transport_equivFun {ι : 
     (b : Basis ι R M) :
     letI : Comodule R C (ι → R) := Transport b.equivFun
     coefficientMatrix (C := C) (Pi.basisFun R ι) = coefficientMatrix (C := C) b := by
-  classical
-  cases nonempty_fintype ι
   let _ : Comodule R C (ι → R) := Transport b.equivFun
-  have hmap : b.map b.equivFun = Pi.basisFun R ι := by
-    ext j k
-    simp [Pi.basisFun_apply, Pi.single_apply, eq_comm]
-  rw [← hmap, b.equivFun.coefficientMatrix_map_transport]
+  rw [← b.map_equivFun_self, b.equivFun.coefficientMatrix_map_transport]
 
 end Transport
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.Basic
 import TauCeti.LinearAlgebra.Alternating.ConsCons
+import TauCeti.LinearAlgebra.Basis.LinearEquiv
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -123,13 +124,11 @@ theorem orientation_eq_iff_of_cons_cons {n : ℕ} (b c : Basis (Fin (n + 2)) R E
 
 /-- A basis, read in its own coordinates, carries its orientation to the orientation of the
 standard basis of the coordinate space. -/
-theorem orientation_map_equivFun (b : Basis ι R E) :
+theorem orientation_map_equivFun {R E ι : Type*} [CommRing R] [PartialOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup E] [Module R E] [Fintype ι] [DecidableEq ι]
+    (b : Basis ι R E) :
     b.orientation.map ι b.equivFun = (Pi.basisFun R ι).orientation := by
-  rw [← b.orientation_map]
-  congr 1
-  refine Basis.eq_of_apply_eq fun i ↦ ?_
-  ext j
-  simp [Pi.single_apply, eq_comm]
+  rw [← b.orientation_map, b.map_equivFun_self]
 
 end Module.Basis
 

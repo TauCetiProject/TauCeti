@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.LinearAlgebra.Basis.IntSpan
+import TauCeti.LinearAlgebra.Basis.LinearEquiv
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 
 /-!
@@ -176,15 +177,12 @@ theorem measure_eq_measure_fundamentalDomain_mul_volume_image [Fintype ι] [Meas
   set φ := b.equivFun
   let ν : Measure E := volume.map φ.symm
   have hφ : MeasurableEmbedding φ.symm :=
-    φ.symm.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv.measurableEmbedding
+    φ.symm.toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
   have : ν.IsAddHaarMeasure := φ.symm.toContinuousLinearEquiv.isAddHaarMeasure_map volume
   have hν (t : Set E) : ν t = volume (φ '' t) := by
     rw [hφ.map_apply, φ.image_eq_preimage_symm]
-  have hb : b.map φ = Pi.basisFun ℝ ι :=
-    Basis.eq_of_apply_eq fun i ↦ funext fun j ↦ by
-      classical simp [φ, Pi.basisFun_apply, Pi.single_apply, eq_comm]
   have hF : φ '' ZSpan.fundamentalDomain b = Set.pi Set.univ fun _ ↦ Set.Ico (0 : ℝ) 1 := by
-    rw [ZSpan.map_fundamentalDomain, hb, ZSpan.fundamentalDomain_pi_basisFun]
+    rw [ZSpan.map_fundamentalDomain, b.map_equivFun_self, ZSpan.fundamentalDomain_pi_basisFun]
   rw [Measure.isAddLeftInvariant_eq_smul μ ν]
   simp [hν, hF, Real.volume_pi_Ico]
 
@@ -530,8 +528,7 @@ theorem existsUnique_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCom
     [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
     [ContinuousAdd W] [ContinuousSMul ℝ W] (F : L →+ W) :
     ∃! B : E →L[ℝ] W, ∀ l : L, B l = F l := by
-  have : ContinuousNeg W :=
-    ⟨by simpa only [neg_one_smul] using continuous_const_smul (T := W) (-1 : ℝ)⟩
+  have : ContinuousNeg W := .of_continuousConstSMul ℝ W
   have : IsTopologicalAddGroup W := {}
   let h := ZLattice.isBaseChange_subtype ℝ L
   refine ⟨LinearMap.toContinuousLinearMap (h.lift F.toIntLinearMap),

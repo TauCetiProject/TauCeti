@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Matrix.Basis.Basic
+import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.Algebra.Module.ZLattice.Basic
 import Mathlib.RingTheory.Complex
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -48,12 +49,11 @@ theorem intCast_trace_eq_of_forall_apply_eq {E : Type*} [NormedAddCommGroup E]
   by_cases hE : FiniteDimensional ℝ E
   · have := ZLattice.module_free ℝ L
     have := ZLattice.module_finite ℝ L
-    let b := Free.chooseBasis ℤ L
-    let e := b.ofZLatticeBasis ℝ L
-    rw [LinearMap.trace_eq_matrix_trace ℤ b, LinearMap.trace_eq_matrix_trace ℝ e,
-      Matrix.trace, Matrix.trace, Int.cast_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [LinearMap.toMatrix_apply, e, h (b i)]
+    -- `f` is the base change of `u`, read through the identification `ℝ ⊗[ℤ] L ≃ E`.
+    have hu : (TauCeti.ZLattice.baseChangeEquiv ℝ L).conj (u.baseChange ℝ) = f :=
+      (ZLattice.isBaseChange_subtype ℝ L).algHom_ext _ _ fun x ↦ by
+        simp [LinearEquiv.conj_apply, h]
+    rw [← hu, LinearMap.trace_conj', LinearMap.trace_baseChange, eq_intCast]
   · have hL : ¬Module.Finite ℤ L := fun _ ↦ hE (ZLattice.finiteDimensional_of_isZLattice L)
     simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hL,
       TauCeti.LinearMap.trace_eq_zero_of_not_finite hE]
