@@ -84,9 +84,10 @@ alternating sums `q ^ n - q ^ (-n)`, and `θ a = s ^ (a (a + 2))` for `s = exp (
 * `TauCeti.QuantumGroupModularData.unnormalizedS_mul_self`: `S * S = Δ² • 1`.
 * `TauCeti.QuantumGroupModularData.totalDimension_sq`: `Δ² = ∑ a, d a ^ 2`.
 * `TauCeti.QuantumGroupModularData.dimension_mul_dimension`: `d a * d b = ∑ c, N a b c * d c`.
-* `sum_unnormalizedS_mul_div_eq_totalDimension_sq_mul_fusionCoefficient`,
-  `TauCeti.QuantumGroupModularData.verlinde_unnormalizedS`: the Verlinde formula
-  `∑ z, S a z * S b z * S c z / S 0 z = Δ² * N a b c`, and the raw Verlinde coefficients of
+* `sum_unnormalizedS_mul_div_eq_totalDimension_sq_mul_fusionCoefficient`, in the namespace
+  `TauCeti.QuantumGroupModularData`: the Verlinde formula
+  `∑ z, S a z * S b z * S c z / S 0 z = Δ² * N a b c`.
+* `TauCeti.QuantumGroupModularData.verlinde_unnormalizedS`: the raw Verlinde coefficients of
   `unnormalizedS k` are the fusion multiplicities.
 * `TauCeti.QuantumGroupModularData.dimension_eq_quantumInteger`,
   `TauCeti.QuantumGroupModularData.dimension_eq_qInt`,

@@ -20,12 +20,13 @@ distinguished unit label `o`. Write `d l = S o l` for the dimensions and
 
 `N i j k = δ⁻¹ * ∑ l, S l i * S l j * star (S l k) / d l`,
 
-in the raw (unnormalized) convention of Ng–Rowell–Wen. This file develops the spectral identities
-satisfied by these numbers when the rows of `S` are orthogonal of common squared length, that is
-`S * Sᴴ = c • 1` for some scalar `c` (necessarily `c = δ`).
+in the raw (unnormalized) convention of Ng–Rowell–Wen. They do not change when `S` is multiplied
+by a nonzero scalar (`Matrix.verlinde_smul`), so they do not depend on the normalization of `S`.
 
-* `Matrix.verlinde_smul`: the Verlinde coefficients do not change when `S` is multiplied by a
-  nonzero scalar, so they do not depend on the normalization of `S`.
+This file develops the spectral identities satisfied by these numbers when the rows of `S` are
+orthogonal of common squared length, that is `S * Sᴴ = c • 1` for some scalar `c`
+(necessarily `c = δ`).
+
 * `Matrix.sum_verlinde_mul`: the Verlinde contraction
   `∑ k, N i j k * S m k = S m i * S m j / d m`. Equivalently (`Matrix.of_verlinde_mulVec`), every
   row `S m` is an eigenvector of the fusion matrix `(N i j k)_{j,k}` with eigenvalue `S m i / d m`.
