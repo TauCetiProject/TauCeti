@@ -101,9 +101,7 @@ theorem commute_of_unipotent_flow_of_frequently_mem_compact_conj
     refine hb.mono fun t ht ↦ ?_
     simpa only [matrixCoordinates_def, map_mul, map_inv, Units.val_mul,
       ρ.map_flow_neg hm] using hR (mem_image_of_mem _ ht)
-  apply hi
-  rw [map_mul, map_mul]
-  exact Units.ext h
+  exact Commute.of_map hi (Commute.units_of_val h)
 
 end Conjugation
 

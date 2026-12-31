@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.Barrelled
-public import TauCeti.Analysis.LocallyConvex.Bipolar
+public import TauCeti.Analysis.LocallyConvex.Polar.Recovery
 public import TauCeti.Analysis.LocallyConvex.SeparatingDual
 public import TauCeti.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.LocallyConvex.Polynormable
 
 /-!
 # Canonical evaluation into the strong bidual of a locally convex space
@@ -23,8 +24,9 @@ Over `ℝ` or `ℂ` (`RCLike 𝕜`), without any barrelledness, completeness, or
 canonical evaluation on a locally convex space is inverse-continuous at the origin
 (`TauCeti.comap_applyₗ_le_nhds_zero`): the polar `U°` of a closed absolutely convex neighborhood
 `U` of `0` is von Neumann bounded in `StrongDual 𝕜 E` (`StrongDual.isVonNBounded_polar`), and
-functionals bounded by `1` on `U°` pull back under evaluation to the bipolar `U°° = U`
-(`AbsConvex.bipolar_eq_closure`). More generally, any map `ev : E → StrongDual 𝕜 G` that recovers
+the polar topology of these bounded sets is finer at zero than the original topology
+(`LinearMap.nhds_zero_polarTopology_le_of_forall_polar_mem`). More generally, any map
+`ev : E → StrongDual 𝕜 G` that recovers
 canonical evaluation along a continuous linear map `p : StrongDual 𝕜 E →L[𝕜] G`,
 `ev x (p φ) = φ x`, factors `applyₗ` through the continuous transpose `precomp 𝕜 p` and hence
 satisfies `comap ev (𝓝 0) ≤ 𝓝 0` (`TauCeti.comap_le_nhds_zero_of_forall_apply_eq`). By
@@ -91,16 +93,21 @@ theorem comap_applyₗ_le_nhds_zero :
     Filter.comap (ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜) :
       E → StrongDual 𝕜 (StrongDual 𝕜 E)) (𝓝 0) ≤ 𝓝 (0 : E) := by
   have : LocallyConvexSpace 𝕜 E := locallyConvexSpace_RCLike_iff.2 ‹_›
-  intro W hW
-  obtain ⟨U, ⟨hU, hUclosed, hUabs⟩, hUW⟩ := (nhds_hasBasis_absConvex_closed 𝕜 E).mem_iff.1 hW
-  refine ⟨{Φ : StrongDual 𝕜 (StrongDual 𝕜 E) |
-      MapsTo Φ (StrongDual.polar 𝕜 U) (Metric.closedBall (0 : 𝕜) 1)},
-    ContinuousLinearMap.eventually_nhds_zero_mapsTo (StrongDual.isVonNBounded_polar hU)
-      (Metric.closedBall_mem_nhds 0 one_pos), fun x hx ↦ hUW ?_⟩
-  have hne : U.Nonempty := ⟨0, mem_of_mem_nhds hU⟩
-  rw [← hUclosed.closure_eq, ← hUabs.bipolar_eq_closure hne]
-  intro f hf
-  simpa [Metric.mem_closedBall, dist_zero_right] using hx hf
+  have : PolynormableSpace 𝕜 E := (polynormableSpace_iff_locallyConvexSpace 𝕜 E).mpr ‹_›
+  let ev : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) := ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)
+  let 𝔅 := {S : Set (StrongDual 𝕜 E) | Bornology.IsVonNBounded 𝕜 S}
+  have hind : TopologicalSpace.induced ev inferInstance =
+      (topDualPairing 𝕜 E).flip.polarTopology 𝔅 := by
+    rw [← LinearMap.polarTopology_topDualPairing_setOf_isVonNBounded]
+    simp only [LinearMap.polarTopology_eq_induced, induced_compose, Function.comp_def,
+      LinearMap.flip_apply, topDualPairing_apply, ev, ContinuousLinearMap.applyₗ_apply_apply, 𝔅]
+  have heq := nhds_induced ev 0
+  rw [hind, map_zero] at heq
+  rw [← heq]
+  refine (topDualPairing 𝕜 E).flip.nhds_zero_polarTopology_le_of_forall_polar_mem ?_
+  intro U hU _ _
+  simpa only [𝔅, mem_ofPred_eq, StrongDual.polar] using
+    StrongDual.isVonNBounded_polar (𝕜 := 𝕜) hU
 
 /-- For any map `ev : E → StrongDual 𝕜 G` from a locally convex space over `ℝ` or `ℂ` that
 recovers canonical evaluation along a continuous linear map `p : StrongDual 𝕜 E →L[𝕜] G`, the

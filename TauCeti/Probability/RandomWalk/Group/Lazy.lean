@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
+public import TauCeti.MeasureTheory.Measure.AtomMixture
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.OfFunOfCountable
 public import TauCeti.Probability.MarkovChain.RandomWalk
@@ -18,6 +19,7 @@ import TauCeti.InformationTheory.PartitionEntropy.Mixture
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Distributions.Binomial.Basic
+import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 import TauCeti.Probability.Distributions.Binomial.LIntegral
 import TauCeti.Topology.Instances.ENNReal
 
@@ -51,6 +53,8 @@ is `n / 2`, the lazy walk has half the speed. This needs neither cancellation no
 ## Main definitions and results
 
 * `MeasureTheory.Measure.lazyStep`: the lazy step law `(δ₁ + μ) / 2`.
+* `MeasureTheory.Measure.lazyStep_eq_atomMixture`: `lazyStep μ` is the mixture of `μ` with an atom
+  at `1` of weight `1/2`.
 * `MeasureTheory.Measure.multiplicativeWalk_lazyStep`: the step kernel of `lazyStep μ` is the lazy
   version of the step kernel of `μ`.
 * `MeasureTheory.Measure.lazyStep_mconv`: `ν ∗ ρ = (ρ + μ ∗ ρ) / 2`.
@@ -96,6 +100,13 @@ theorem lazyStep_def (μ : Measure M) : μ.lazyStep = (2 : ℝ≥0∞)⁻¹ • 
 theorem lazyStep_apply (μ : Measure M) (s : Set M) :
     μ.lazyStep s = (2 : ℝ≥0∞)⁻¹ * (dirac 1 s + μ s) := by
   simp [lazyStep_def, mul_add]
+
+/-- The lazy step law is the mixture of `μ` with an atom at `1` of weight `1/2`. -/
+theorem lazyStep_eq_atomMixture (μ : Measure M) :
+    μ.lazyStep = μ.atomMixture 1 unitInterval.half := by
+  have h : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  rw [lazyStep_def, atomMixture_def, unitInterval.coe_half, h, ← smul_add]
+  simp
 
 /-- The lazy step law of an s-finite measure is s-finite. -/
 instance sfinite_lazyStep (μ : Measure M) [SFinite μ] : SFinite μ.lazyStep := by
@@ -156,39 +167,22 @@ theorem lazyStep_mconv (μ ρ : Measure M) [SFinite μ] [SFinite ρ] :
     μ.lazyStep ∗ₘ ρ = (2 : ℝ≥0∞)⁻¹ • (ρ + μ ∗ₘ ρ) := by
   rw [lazyStep_def, mconv_smul_left, add_mconv, dirac_one_mconv]
 
-/-- The binomial expansion of the lazy convolution powers, convolved on the right with an
-arbitrary s-finite measure, which is what makes the induction go through. -/
-private theorem mconvolutionPower_lazyStep_mconv (μ : Measure M) [SFinite μ] (n : ℕ)
-    (ρ : Measure M) [SFinite ρ] :
-    μ.lazyStep.mconvolutionPower n ∗ₘ ρ =
-      ((2 : ℝ≥0∞) ^ n)⁻¹ • ∑ k ∈ range (n + 1), n.choose k • (μ.mconvolutionPower k ∗ₘ ρ) := by
-  induction n generalizing ρ with
-  | zero => simp
-  | succ n ih =>
-    have hterm (k : ℕ) : μ.mconvolutionPower k ∗ₘ (μ.lazyStep ∗ₘ ρ) =
-        (2 : ℝ≥0∞)⁻¹ • (μ.mconvolutionPower k ∗ₘ ρ + μ.mconvolutionPower (k + 1) ∗ₘ ρ) := by
-      rw [lazyStep_mconv, mconv_smul_right, mconv_add, ← mconv_assoc, ← mconvolutionPower_succ]
-    have hpascal := sum_choose_succ_nsmul (fun i _ ↦ μ.mconvolutionPower i ∗ₘ ρ) n
-    rw [mconvolutionPower_succ, mconv_assoc, ih]
-    simp_rw [hterm]
-    rw [Finset.sum_congr rfl fun k _ ↦ smul_comm (n.choose k) (2⁻¹ : ℝ≥0∞) _, ← smul_sum,
-      smul_smul, ← ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by simp)), ← pow_succ]
-    simp_rw [smul_add, sum_add_distrib, ← hpascal]
+/-- **The lazy walk at a binomial time.** The `n`-th convolution power of the lazy step law is the
+mixture of the convolution powers `μ^{*k}` of `μ` over `k ∼ Bin(n, 1/2)`. -/
+theorem mconvolutionPower_lazyStep_eq_comp_binomial (μ : Measure M) [SFinite μ] (n : ℕ) :
+    μ.lazyStep.mconvolutionPower n =
+      Kernel.ofFunOfCountable μ.mconvolutionPower ∘ₘ binomial n unitInterval.half := by
+  rw [lazyStep_eq_atomMixture, mconvolutionPower_atomMixture_one, unitInterval.symm_half,
+    funext (Kernel.ofFunOfCountable_apply μ.mconvolutionPower)]
 
 /-- **Binomial expansion of the lazy walk.** The `n`-th convolution power of the lazy step law
 `ν = (δ₁ + μ) / 2` is `ν^{*n} = 2⁻ⁿ ∑ₖ C(n, k) μ^{*k}`. -/
 theorem mconvolutionPower_lazyStep (μ : Measure M) [SFinite μ] (n : ℕ) :
     μ.lazyStep.mconvolutionPower n =
       ((2 : ℝ≥0∞) ^ n)⁻¹ • ∑ k ∈ range (n + 1), n.choose k • μ.mconvolutionPower k := by
-  simpa [mconv_dirac_one] using mconvolutionPower_lazyStep_mconv μ n (dirac 1)
-
-/-- **The lazy walk at a binomial time.** The `n`-th convolution power of the lazy step law is the
-mixture of the convolution powers `μ^{*k}` of `μ` over `k ∼ Bin(n, 1/2)`. -/
-theorem mconvolutionPower_lazyStep_eq_comp_binomial (μ : Measure M) [SFinite μ] (n : ℕ) :
-    μ.lazyStep.mconvolutionPower n =
-      Kernel.ofFunOfCountable μ.mconvolutionPower ∘ₘ binomial n unitInterval.half := by
   ext s hs
-  rw [bind_apply hs (Kernel.aemeasurable _), lintegral_binomial_half, mconvolutionPower_lazyStep]
+  rw [mconvolutionPower_lazyStep_eq_comp_binomial, bind_apply hs (Kernel.aemeasurable _),
+    lintegral_binomial_half]
   simp
 
 section Integral

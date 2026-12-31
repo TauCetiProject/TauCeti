@@ -29,7 +29,8 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
   and hence so is `u`. The two groups are equal because both have index `[K_{π,m} : K]`.
 * **The Lubin–Tate character.** The character `χ_π` of `Gal(AlgebraicClosure K/K)` factors through
   `G_K^ab`, as `lubinTateCharacter hπ`. By the norm groups, `χ_π(Art(x))` is congruent to `1` modulo
-  `𝔪 ^ m` exactly when `x ∈ U(K,m) · π ^ ℤ`. In particular `χ_π(Art(π)) = 1`.
+  `𝔪 ^ m` exactly when `x ∈ U(K,m) · π ^ ℤ`. Equivalently, `Art(x)` fixes the roots of the `m`-th
+  iterate of `f` exactly for these `x`. In particular `χ_π(Art(π)) = 1`.
 * **Injectivity of the Artin map.** If `Art(x) = 1` then `x` is a unit, and it lies in every
   `U(K,m)`, so `x = 1` (`injective_artinMap`). This does not use local existence.
 
@@ -44,8 +45,8 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
   out by the Lubin–Tate extension `K_π`.
 * `TauCeti.ClassFieldTheory.lubinTateCharacter_artinMap_mem_unitFiltration_iff`: the character of an
   Artin symbol modulo `𝔪 ^ m`.
-* `TauCeti.ClassFieldTheory.surjective_lubinTateCharacter_artinMap_unitsMap`: every unit is the
-  character of the Artin symbol of a unit.
+* `TauCeti.ClassFieldTheory.artinMap_fixes_lubinTate_roots_iff`: the Artin symbol of `x` fixes the
+  roots of the `m`-th iterate of `f` exactly when `x ∈ π ^ ℤ · U(K,m)`.
 * `TauCeti.ClassFieldTheory.injective_artinMap` and
   `TauCeti.ClassFieldTheory.injective_geometricArtinMap`: the absolute local Artin map and its
   geometric normalization are injective.
@@ -53,7 +54,7 @@ draws consequences for the absolute local Artin map `Art : Kˣ → G_K^ab`.
 ## References
 
 * J. Lubin and J. Tate, *Formal complex multiplication in local fields*, Ann. of Math. 81
-  (1965), 380–387, §3.
+  (1965), 380–387, §§2–3.
 * J.-P. Serre, *Local class field theory*, in J. W. S. Cassels and A. Fröhlich (eds.),
   *Algebraic Number Theory*, Chapter VI, §3.
 -/
@@ -184,6 +185,29 @@ theorem lubinTateCharacter_artinMap_mem_unitFiltration_iff {x : Kˣ} {m : ℕ} :
   exact Subgroup.mem_comap.symm.trans
     (SetLike.ext_iff.mp (hf.comap_character_unitFiltration K hπ _ m) σ)
 
+include hπ in
+/-- **The Artin symbols fixing the Lubin–Tate torsion points of level `m`** (LT65, §2, corollary of
+Theorem 3). Every lift of the Artin symbol of `x` fixes all roots of the `m`-th iterate of `f` if
+and only if `x ∈ π ^ ℤ · U(K,m)`. -/
+theorem artinMap_fixes_lubinTate_roots_iff (hf : IsLubinTatePolynomial π (Nat.card 𝓀[K]) f)
+    (m : ℕ) (x : Kˣ) :
+    (∀ σ : Field.absoluteGaloisGroup K,
+        (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x →
+        ∀ t : AlgebraicClosure K, aeval t (f.comp^[m] X) = 0 →
+          DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = t) ↔
+      x ∈ Subgroup.zpowers ϖ ⊔ unitFiltration K m := by
+  have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
+  have key (σ : Field.absoluteGaloisGroup K)
+      (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x) :
+      (∀ t : AlgebraicClosure K, aeval t (f.comp^[m] X) = 0 →
+          DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = t) ↔
+        x ∈ Subgroup.zpowers ϖ ⊔ unitFiltration K m := by
+    rw [sup_comm, ← lubinTateCharacter_artinMap_mem_unitFiltration_iff hπ hϖ, ← hσ,
+      lubinTateCharacter_mk hπ hf]
+    exact (hf.character_mem_unitFiltration_iff hπ _).symm
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (artinMap K x)
+  exact ⟨fun h ↦ (key σ hσ).mp (h σ hσ), fun h σ hσ ↦ (key σ hσ).mpr h⟩
+
 /-- **The Artin symbol of `π` has trivial Lubin–Tate character**: `χ_π(Art(π)) = 1`. -/
 theorem lubinTateCharacter_artinMap_uniformizer : lubinTateCharacter hπ (artinMap K ϖ) = 1 := by
   rw [← Subgroup.mem_bot, ← IsLocalRing.iInf_unitFiltration_eq_bot, Subgroup.mem_iInf]
@@ -192,17 +216,9 @@ theorem lubinTateCharacter_artinMap_uniformizer : lubinTateCharacter hπ (artinM
 
 end ArtinMap
 
-/-- The Lubin–Tate character of the Artin symbol of `π ^ n u` is that of the Artin symbol of `u`.
--/
-theorem lubinTateCharacter_artinMap_unitsProdHom (hπ : Irreducible π)
-    (p : Multiplicative ℤ × 𝒪[K]ˣ) :
-    lubinTateCharacter hπ (artinMap K (unitsProdHom hπ p)) =
-      lubinTateCharacter hπ (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) p.2)) := by
-  simp [lubinTateCharacter_artinMap_uniformizer hπ (Units.val_mk0 _)]
-
 /-- A unit of `𝒪[K]`, as an element of `Kˣ`, is `1` if the Lubin–Tate character is trivial on its
 Artin symbol. -/
-theorem eq_one_of_lubinTateCharacter_artinMap_eq_one (hπ : Irreducible π) {x : Kˣ}
+private theorem eq_one_of_lubinTateCharacter_artinMap_eq_one (hπ : Irreducible π) {x : Kˣ}
     (hx : normalizedValuation K x = 1) (h : lubinTateCharacter hπ (artinMap K x) = 1) : x = 1 := by
   let ϖ : Kˣ := Units.mk0 π fun h ↦ hπ.ne_zero (Subtype.ext h)
   rw [← MonoidHom.mem_ker, ker_normalizedValuation] at hx
@@ -235,24 +251,5 @@ theorem surjective_lubinTateCharacter (hπ : Irreducible π) :
   obtain ⟨σ, hσ⟩ := hf.character_surjective K hπ
     (hf.splits_map_iterate_of_isSepClosed hπ (AlgebraicClosure K)) v
   exact ⟨QuotientGroup.mk σ, (lubinTateCharacter_mk hπ hf σ).trans hσ⟩
-
-/-- **Every unit is the Lubin–Tate character of the Artin symbol of a unit**: the map
-`u ↦ χ_π(Art(u))` on the units of `𝒪[K]` is surjective. -/
-theorem surjective_lubinTateCharacter_artinMap_unitsMap (hπ : Irreducible π) :
-    Function.Surjective fun u : 𝒪[K]ˣ ↦
-      lubinTateCharacter hπ (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u)) := by
-  have hc : Continuous fun u : 𝒪[K]ˣ ↦
-      lubinTateCharacter hπ (artinMap K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u)) :=
-    (map_continuous _).comp <|
-      (continuous_artinMap K).comp (Units.continuous_map continuous_subtypeVal)
-  -- The Artin symbols are dense and that of `π` is in the kernel, so the image is dense. It is
-  -- also compact.
-  rw [← Set.range_eq_univ, ← (isCompact_range hc).isClosed.closure_eq, ← dense_iff_closure_eq]
-  refine ((surjective_lubinTateCharacter hπ).denseRange.comp (denseRange_artinMap K)
-    (map_continuous _)).mono ?_
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨⟨n, u⟩, rfl⟩ := (unitsEquivProd hπ).symm.surjective x
-  exact ⟨u, by rw [Function.comp_apply, unitsEquivProd_symm_apply,
-    lubinTateCharacter_artinMap_unitsProdHom]⟩
 
 end TauCeti.ClassFieldTheory

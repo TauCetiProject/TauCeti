@@ -9,9 +9,8 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.Ring.Cast
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
+import TauCeti.LinearAlgebra.Dual.SeparatingBasis
 
 /-!
 # Bases and covector families with nonnegative integral coordinates
@@ -91,71 +90,14 @@ namespace TauCeti
 
 section Covector
 
-
-variable [FiniteDimensional K V] [Fintype ι] {a : ι → Dual K V}
-
-omit [FiniteDimensional K V] [Fintype ι] in
-/-- A family of covectors which separates points is already separated by its nonzero members. -/
-private theorem injective_pi_nonzero (ha : ∀ v, (∀ i, a i v = 0) → v = 0) :
-    Function.Injective (LinearMap.pi fun i : {i // a i ≠ 0} ↦ a i) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ha v fun i ↦ ?_
-  by_cases hi : a i = 0
-  · rw [hi, LinearMap.zero_apply]
-  · exact congrFun hv ⟨i, hi⟩
-
-open Classical in
-/-- The values `v ↦ (a i v)_i` of the nonzero members of a family of covectors which separates
-points and has at most `dim V` nonzero members form a linear isomorphism
-`V ≃ K^{i | a i ≠ 0}`. -/
-private noncomputable def nonzeroEval (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) :
-    V ≃ₗ[K] ({i // a i ≠ 0} → K) :=
-  LinearMap.linearEquivOfInjective _ (injective_pi_nonzero ha) <|
-    le_antisymm (LinearMap.finrank_le_finrank_of_injective (injective_pi_nonzero ha))
-      (by rwa [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card])
-
-private theorem nonzeroEval_apply (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) (v : V) (s : {i // a i ≠ 0}) :
-    nonzeroEval ha ha' v s = a s v := by
-  rw [nonzeroEval, LinearMap.linearEquivOfInjective_apply, LinearMap.pi_apply]
-
-open Classical in
-/-- The vector `v_s` on which the nonzero member `a s` takes the value `1` and every other member
-of the family vanishes. -/
-private theorem apply_nonzeroEval_symm_single (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) (s : {i // a i ≠ 0}) (i : ι) :
-    a i ((nonzeroEval ha ha').symm (Pi.single s 1)) = if i = s then 1 else 0 := by
-  classical
-  by_cases hi : a i = 0
-  · rw [hi, LinearMap.zero_apply, ite_eq_right_iff.2]
-    rintro rfl
-    exact absurd hi s.property
-  · have h := congrFun ((nonzeroEval ha ha').apply_symm_apply (Pi.single s 1)) ⟨i, hi⟩
-    rw [nonzeroEval_apply] at h
-    rw [h, Pi.single_apply]
-    exact if_congr Subtype.ext_iff rfl rfl
-
-open Classical in
-/-- The nonzero members of a family of covectors which separates points and has at most `dim V`
-nonzero members form a basis of the dual space: the dual basis of the basis `v_s` of `V`. -/
-private noncomputable def nonzeroBasis (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) :
-    Basis {i // a i ≠ 0} K (Dual K V) :=
-  ((Pi.basisFun K _).map (nonzeroEval ha ha').symm).dualBasis
-
-private theorem nonzeroBasis_apply (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
-    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V) (s : {i // a i ≠ 0}) :
-    nonzeroBasis ha ha' s = a s := by
-  ext v
-  simp [nonzeroBasis, nonzeroEval_apply]
-
-variable [LinearOrder K]
+variable {a : ι → Dual K V} [LinearOrder K]
 
 /-- The coordinates of a nonzero member `b l` of a second family in the basis of nonzero members of
 `a` are nonnegative if `b l` is a nonnegative combination of the `a i`, and integral if every
 integral point of `a` is an integral point of `b`. -/
-private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast [Fintype κ] {b : κ → Dual K V}
-    (ha : ∀ v, (∀ i, a i v = 0) → v = 0) (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V)
+private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast [Fintype ι] [Finite κ]
+    {b : κ → Dual K V} (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
+    (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V)
     (hb : ∀ v, (∀ j, b j v = 0) → v = 0) (hb' : Nat.card {j // b j ≠ 0} ≤ finrank K V)
     (hab : ∀ j, ∃ t : ι → K, (∀ i, 0 ≤ t i) ∧ b j = ∑ i, t i • a i)
     (hint : ∀ v, (∀ i, a i v ∈ Set.range Int.cast) → ∀ j, b j v ∈ Set.range Int.cast)
@@ -164,7 +106,7 @@ private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast [Fintype κ] {b :
       (nonzeroBasis ha ha').repr (nonzeroBasis hb hb' l) s ∈ Set.range Int.cast := by
   classical
   -- The coordinate along `a s` is the value at `v_s`.
-  rw [nonzeroBasis_apply, nonzeroBasis, Basis.dualBasis_repr, Basis.map_apply, Pi.basisFun_apply]
+  rw [nonzeroBasis_apply, nonzeroBasis_repr_apply]
   refine ⟨?_, hint _ (fun i ↦ ?_) l⟩
   · obtain ⟨t, ht, hbt⟩ := hab l
     simpa [hbt, apply_nonzeroEval_symm_single] using ht s
@@ -176,18 +118,17 @@ private theorem nonzeroBasis_repr_nonneg_and_mem_range_intCast [Fintype κ] {b :
 end Covector
 
 /-- **Families of covectors with the same cone and the same integral points agree.** Let `a` and
-`b` be two families of covectors on a finite-dimensional vector space `V` over a linearly ordered
-field `K`, indexed by finite types of the same cardinality. Suppose that each family separates the
-points of `V` and has at most `dim V` nonzero members, that every member of each family is a
-nonnegative combination of the members of the other, and that a vector of `V` takes integral values
-on every `a i` exactly when it takes integral values on every `b j`. Then `b (e i) = a i` for an
-equivalence `e` of the index types.
+`b` be two families of covectors on a vector space `V` over a linearly ordered field `K`, indexed
+by finite types of the same cardinality. Suppose that each family separates the points of `V` and
+has at most `dim V` nonzero members, that every member of each family is a nonnegative combination
+of the members of the other, and that a vector of `V` takes integral values on every `a i` exactly
+when it takes integral values on every `b j`. Then `b (e i) = a i` for an equivalence `e` of the
+index types.
 
 The bound on the number of nonzero members is needed: the families `(1, 1)` and `(1, 0)` of
 covectors on `K` generate the same cone and the same integral points. -/
 theorem exists_equiv_apply_eq_of_eq_sum_nonneg_of_mem_range_intCast_iff [LinearOrder K]
-    [IsStrictOrderedRing K] [FiniteDimensional K V] [Fintype ι] [Fintype κ] {a : ι → Dual K V}
-    {b : κ → Dual K V}
+    [IsStrictOrderedRing K] [Fintype ι] [Fintype κ] {a : ι → Dual K V} {b : κ → Dual K V}
     (hcard : Fintype.card ι = Fintype.card κ) (ha : ∀ v, (∀ i, a i v = 0) → v = 0)
     (hb : ∀ v, (∀ j, b j v = 0) → v = 0) (ha' : Nat.card {i // a i ≠ 0} ≤ finrank K V)
     (hb' : Nat.card {j // b j ≠ 0} ≤ finrank K V)

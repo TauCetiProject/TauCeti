@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection
+public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection.Basic
 import TauCeti.Analysis.ODE.HyperbolicDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Manifold.Sobolev.Path.ContinuousTube

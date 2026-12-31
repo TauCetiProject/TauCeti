@@ -58,6 +58,10 @@ inverses bounded uniformly in the frequency, also in the `H¹` norm: `‖T_ξ⁻
 The inverse is a smooth function of the frequency on all of `ℂ`
 (`TauCeti.SeibergWitten.contDiff_inverse_sobolevFrequencyNormalModel_of_ae_eq_vacuumField`).
 
+As an application, `forall_inner_sobolevFrequencyNormalModel_eq_iff` identifies the full
+adjoint domain for every `L∞` coefficient. The difference from the vacuum acts by bounded
+multiplication on `L² ⊕₂ L²`, so it can be transferred to the weak datum.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.`
@@ -193,5 +197,56 @@ theorem contDiff_inverse_sobolevFrequencyNormalModel_of_ae_eq_vacuumField
     ContDiff ℝ n fun ξ ↦ (sobolevFrequencyNormalModel a ξ).inverse :=
   (contDiff_sobolevFrequencyNormalModel.comp (contDiff_const.prodMk contDiff_id)).clm_inverse
     (isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField ha)
+
+/-! ### The full adjoint domain by perturbation of the vacuum -/
+
+open ContinuousLinearMap
+open scoped RealInnerProductSpace ComplexConjugate
+
+local notation "H¹" => Fin 4 → W1p (volume : Measure ℂ) ⊤ 2
+local notation "L²" => Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤
+local notation "Y" => WithLp 2 (L² × L²)
+local notation "S" => LinearIsometryEquiv.withLpProdComm 2 ℝ L² L²
+
+/-- **The maximal adjoint domain of the frozen model for any `L∞` coefficient.** If an `L²` pair `g`
+satisfies the adjoint equation weakly with an `L²` datum `f`, its components in reverse order
+are Sobolev fields solving the model at the conjugate frequency, and conversely. -/
+theorem forall_inner_sobolevFrequencyNormalModel_eq_iff (ξ : ℂ) (f g : Y) :
+    (∀ y : H¹ × H¹, ⟪sobolevFrequencyNormalModel a ξ y, g⟫ = ⟪sobolevPairValues y, f⟫) ↔
+      ∃ z : H¹ × H¹, S (sobolevPairValues z) = g ∧
+        S (sobolevFrequencyNormalModel a (conj ξ) z) = f := by
+  constructor
+  · intro h
+    have hv : MemLp Vortex.vacuumField ∞ μ⊤ := by
+      rw [Vortex.vacuumField_eq_const]
+      exact memLp_top_const _
+    let b := hv.toLp Vortex.vacuumField
+    have onto (η : ℂ) : Function.Surjective (sobolevFrequencyNormalModel b η) :=
+      (isInvertible_iff_bijective.1
+        (isInvertible_sobolevFrequencyNormalModel_of_ae_eq_vacuumField hv.coeFn_toLp η)).2
+    -- Move the bounded perturbation to the datum before solving at the vacuum.
+    let Z := Vortex.gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (a - b)
+    let d := WithLp.toLp 2 (adjoint Z g.fst, Z g.snd)
+    have weak (y : H¹ × H¹) :
+        ⟪sobolevFrequencyNormalModel b ξ y, g⟫ = ⟪sobolevPairValues y, f - d⟫ := by
+      rw [inner_sub_right, ← h, sobolevFrequencyNormalModel_eq_add a b, inner_add_left]
+      simp only [d, Z, WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd,
+        sobolevPairValues_apply, adjoint_inner_left, adjoint_inner_right, add_sub_cancel_right]
+    obtain ⟨z, hz⟩ := (onto (conj ξ)) (S (f - d))
+    have hsol : S (sobolevFrequencyNormalModel b (conj ξ) z) = f - d := by
+      rw [hz]
+      have hs := (S).symm_apply_apply (f - d)
+      rwa [LinearIsometryEquiv.withLpProdComm_symm] at hs
+    have hg : S (sobolevPairValues z) = g := by
+      refine ext_inner_left ℝ fun u ↦ ?_
+      obtain ⟨y, rfl⟩ := onto ξ u
+      rw [weak, inner_sobolevFrequencyNormalModel_sobolevPairValues, hsol]
+    refine ⟨z, hg, ?_⟩
+    rw [sobolevFrequencyNormalModel_eq_add a b, map_add, hsol,
+      add_comm, ← eq_sub_iff_add_eq, sub_sub_cancel]
+    simp only [d, Z, ← hg, LinearIsometryEquiv.withLpProdComm_apply, sobolevPairValues_apply,
+      WithLp.toLp_fst, WithLp.toLp_snd]
+  · rintro ⟨z, rfl, rfl⟩ y
+    exact inner_sobolevFrequencyNormalModel_sobolevPairValues ξ y z
 
 end TauCeti.SeibergWitten
