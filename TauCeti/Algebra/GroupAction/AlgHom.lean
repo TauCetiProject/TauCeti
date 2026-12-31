@@ -39,7 +39,8 @@ stabilizer `G_ψ` of a point `ψ` is the subgroup of `G` that acts on the fibre 
 * `AlgHom.op_smul_apply`: it evaluates as `φ` after `g`.
 * `AlgHom.op_smul_eq_self_iff`: `g` fixes `φ` exactly when `φ (g • x) = φ x` for every `x`.
 * `AlgHom.stabilizer`: for a group `G`, the stabilizer `G_φ` of `φ` under the right action, as a
-  subgroup of `G`, characterized by `AlgHom.mem_stabilizer_iff`.
+  subgroup of `G`, characterized by `AlgHom.mem_stabilizer_iff` and identified with Mathlib's
+  stabilizer for `Gᵐᵒᵖ` by `AlgHom.stabilizer_def`.
 -/
 
 public section
@@ -111,6 +112,12 @@ variable (G) in
 (`AlgHom.mem_stabilizer_iff`). For `M = K` it is the stabilizer of the `K`-point `φ` of `L`. -/
 def stabilizer (φ : L →ₐ[K] M) : Subgroup G :=
   (MulAction.stabilizer Gᵐᵒᵖ φ).unop
+
+variable (G) in
+/-- The stabilizer of `φ` is Mathlib's stabilizer `MulAction.stabilizer Gᵐᵒᵖ φ` for the right
+action, transported to `G`; this transfers Mathlib's orbit-stabilizer results to it. -/
+theorem stabilizer_def (φ : L →ₐ[K] M) : φ.stabilizer G = (MulAction.stabilizer Gᵐᵒᵖ φ).unop :=
+  (rfl)
 
 @[simp]
 theorem mem_stabilizer_iff {φ : L →ₐ[K] M} {g : G} :
