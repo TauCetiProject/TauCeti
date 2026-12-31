@@ -295,7 +295,8 @@ rings. -/
 theorem hom_comp_pinnedIso_hom (hσ : σ ∈ P.pinnedAut) (hτ : τ ∈ Q.pinnedAut)
     (h : outerAutCongr e (QuotientGroup.mk σ) = QuotientGroup.mk τ) :
     σ.asIso.hom ≫ (P.pinnedIso Q e).hom = (P.pinnedIso Q e).hom ≫ τ.asIso.hom := by
-  simp [← conjAut_pinnedIso hσ hτ h, Iso.conjAut_apply, -pinnedIso_symm]
+  rw [← conjAut_pinnedIso hσ hτ h, Iso.conjAut_apply]
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc]
 
 end Equivariance
 
