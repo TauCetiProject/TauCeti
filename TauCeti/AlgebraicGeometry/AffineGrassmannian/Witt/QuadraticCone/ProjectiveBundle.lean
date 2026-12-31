@@ -51,7 +51,8 @@ namespace TauCeti.AffineGrassmannian
 /-- **The Demazure resolution of `Gr_{≤(2,0)}`.** Let `μ` be `(2, 0)` or `(0, 2)`. On
 perfect `k`-algebras, `D_μ` is the projective bundle of `𝒪(1) ⊕ 𝒪(-1)` over the projective line. The
 projection of this bundle is the truncation `D_μ ⟶ D_{min(μ, 1)}`, where `D_{min(μ, 1)}` is the
-Grassmannian of rank-one quotients of `k²`, identified with the projective line by `v`. -/
+Grassmannian of rank-one quotients of `k²`, identified with the projective line by `v`. Under `v` the
+universal quotient becomes `𝒪(1)` and the universal kernel becomes `𝒪(-1)`. -/
 theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime] (k : Type u)
     [CommRing k] {μ : Fin 2 → ℕ} (hμ : ∀ j, μ j ≤ 2) (h₀ : #{j | 0 < μ j} = 1)
     (h₁ : #{j | 1 < μ j} = 1) :
@@ -63,6 +64,12 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
     ∃ (v : L ≅ Over.mk (Scheme.Modules.grassmannianToBase
           (tilde (ModuleCat.of (CommRingCat.of k) (Fin 2 → k))) 1))
         (e : perfectAlgebraWittDemazureResolution p 2 μ k ≅ (perfectPointsFunctor p k).obj B),
+      Nonempty ((Scheme.Modules.pullback v.hom.left).obj
+          (Scheme.Modules.grassmannianUniversalQuotient _ 1).obj ≅
+        Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) 1) ∧
+      Nonempty ((Scheme.Modules.pullback v.hom.left).obj
+          (Scheme.Modules.grassmannianUniversalKernel _ 1) ≅
+        Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) (-1)) ∧
       e.hom ≫ (perfectPointsFunctor p k).map
           ((Over.homMk (projectiveBundle.projection (projectiveLine k) E) : B ⟶ L) ≫ v.hom) =
         perfectAlgebraWittDemazureResolutionTruncation p 2 μ 1 k ≫
@@ -70,6 +77,7 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
             (by simpa using h₀ : #{j | 0 < min (μ j) 1} = 1)).hom := by
   obtain ⟨v, hv, ⟨q⟩, ⟨s⟩⟩ := projectiveLine.exists_iso_grassmannian k
   let L : Over (Spec (.of k)) := Over.mk (projectiveLine k ↘ Spec (.of k))
+  -- By definition `w.hom.left` is `v.hom`, so `q` and `s` below are statements about `w`.
   let w : L ≅ Over.mk (Scheme.Modules.grassmannianToBase
     (tilde (ModuleCat.of (CommRingCat.of k) (Fin 2 → k))) 1) := Over.isoMk v hv
   let E : L.left.Modules :=
@@ -91,7 +99,7 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
   have hg : g.hom ≫ π = E.grassmannianOverToBase L 1 := Over.OverMorphism.ext <| by
     simp only [g, π, Over.comp_left, Over.isoMk_hom_left, Over.homMk_left]
     exact Scheme.Modules.grassmannianOneIso_hom_projection E
-  refine ⟨w, e ≪≫ c.symm ≪≫ (perfectPointsFunctor p k).mapIso g, ?_⟩
+  refine ⟨w, e ≪≫ c.symm ≪≫ (perfectPointsFunctor p k).mapIso g, ⟨q⟩, ⟨s⟩, ?_⟩
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Category.assoc]
   rw [← Functor.map_comp, reassoc_of% hg, Functor.map_comp,
     Scheme.Modules.perfectPointsFunctorGrassmannianOverIso_inv_comp_toBase, he]

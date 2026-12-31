@@ -304,7 +304,8 @@ theorem bijective_pullbackTildeToSections_pi (ι : Type) [Finite ι] (U : X.Open
       have ht (s : Γ(O, V)) :
           g.app V ((Limits.biproduct.ι (fun _ : ι ↦ O) i).app V s) = t.app V s := by
         rw [← ConcreteCategory.comp_apply, ← Modules.Hom.comp_app, hι]
-      -- As for `b`, the function `a` is a section of `𝒪_X` by definition, so `rw [ht]` does not apply.
+      -- As for `b`, the function `a` is a section of `𝒪_X` by definition, so `rw [ht]` does not
+      -- apply.
       refine (ht a).trans ((E.unitHomEquivTop_symm_val_app _ V a).trans (congrArg (a • ·) ?_))
       exact f.map_pullbackTildeSections _ le_top _
   have hbij (V : X.Opens) : Function.Bijective (g.app V) ↔
