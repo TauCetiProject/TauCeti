@@ -10,7 +10,7 @@ import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Assoc
 
 /-!
-# Exchanging the last two factors of an iterated wedge
+# Exchanging two factors of an iterated wedge
 
 In an iterated wedge `(φ ∧ ψ) ∧ χ` of forms of degrees `n`, `a` and `b`, the last two factors may be
 exchanged at the cost of the sign `(-1) ^ (a * b)`:
@@ -21,9 +21,15 @@ up to the identification of the degrees `n + a + b` and `n + b + a`. The pairing
 need only have the same trilinear composite, so no associativity or commutativity is needed. For
 instance `φ` may have values in the bilinear maps, and both wedges be taken along evaluation.
 
+With the other bracketing the first two factors are exchanged in the same way:
+`ψ ∧ (φ ∧ χ) = (-1) ^ (n * a) (φ ∧ ψ) ∧ χ`.
+
 ## Main results
 
-* `ContinuousAlternatingMap.pairedWedge_pairedWedge_right_comm`: the exchange formula.
+* `ContinuousAlternatingMap.pairedWedge_pairedWedge_right_comm`: the exchange of the last two
+  factors.
+* `ContinuousAlternatingMap.pairedWedge_pairedWedge_left_comm`: the exchange of the first two
+  factors.
 
 ## References
 
@@ -127,5 +133,27 @@ theorem pairedWedge_pairedWedge_right_comm (mu₁₂ : F₁ →L[ℝ] F₂ →L[
   have hs : (-1 : ℝ) ^ (a * b) * (-1) ^ (a * b) = 1 := by rw [← mul_pow]; norm_num
   push_cast
   linear_combination (-((n.factorial : ℝ) * a.factorial * b.factorial)⁻¹) * hs
+
+/-- **Exchanging the first two factors of an iterated wedge**:
+`ψ ∧ (φ ∧ χ) = (-1) ^ (n * a) (φ ∧ ψ) ∧ χ` for `φ` of degree `n` and `ψ` of degree `a`, along
+pairings with the same trilinear composite `nu y (mu₁₃ x z) = mu (mu₁₂ x y) z`. -/
+theorem pairedWedge_pairedWedge_left_comm (mu₁₂ : F₁ →L[ℝ] F₂ →L[ℝ] F₁₂)
+    (mu : F₁₂ →L[ℝ] F₃ →L[ℝ] G) (mu₁₃ : F₁ →L[ℝ] F₃ →L[ℝ] F₁₃) (nu : F₂ →L[ℝ] F₁₃ →L[ℝ] G)
+    (h₁₂ : Continuous (Function.uncurry fun x y ↦ mu₁₂ x y))
+    (hmu : Continuous (Function.uncurry fun x y ↦ mu x y))
+    (h₁₃ : Continuous (Function.uncurry fun x y ↦ mu₁₃ x y))
+    (hnu : Continuous (Function.uncurry fun x y ↦ nu x y))
+    (h : ∀ x y z, nu y (mu₁₃ x z) = mu (mu₁₂ x y) z)
+    (φ : E [⋀^Fin n]→L[ℝ] F₁) (ψ : E [⋀^Fin a]→L[ℝ] F₂) (χ : E [⋀^Fin b]→L[ℝ] F₃)
+    (v : Fin (a + (n + b)) → E) :
+    pairedWedge nu hnu ψ (pairedWedge mu₁₃ h₁₃ φ χ) v =
+      (-1 : ℝ) ^ (n * a) • pairedWedge mu hmu (pairedWedge mu₁₂ h₁₂ φ ψ) χ
+        (v ∘ Fin.cast (by omega)) := by
+  rw [pairedWedge_pairedWedge_right_comm mu₁₂ mu mu₁₃ (nu.toLinearMap.pairingFlip hnu) h₁₂ hmu h₁₃
+    (nu.toLinearMap.continuous_uncurry_pairingFlip hnu) (by simpa using h),
+    pairedWedge_flip nu hnu ψ, smul_smul, ← pow_add,
+    neg_one_pow_congr (show Even (n * a + a * b) ↔ Even (a * (n + b)) by grind)]
+  -- Both sides evaluate the same form on `v`, reindexed by casts between the same types.
+  rfl
 
 end ContinuousAlternatingMap

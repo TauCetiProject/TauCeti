@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
+public import TauCeti.Analysis.Calculus.DifferentialForm.Along
 public import TauCeti.Analysis.Normed.Module.Alternating.Curry
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
@@ -20,7 +21,10 @@ For an open set `Ω` of a real normed space `E`, a *test `k`-form* on `Ω` with 
 `F` is a test function `ω ∈ 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)`: a smooth compactly supported `k`-form whose
 support lies in `Ω`. This file packages Mathlib's exterior derivative `extDeriv` of differential
 forms on normed spaces as a continuous linear map between test forms, in the style of Mathlib's
-`TestFunction.fderivCLM`.
+`TestFunction.fderivCLM`. It is the case `P = id` of the exterior derivative `D_P` along a linear
+map `P : V → E` (`ContinuousLinearMap.extDerivAlong`), which acts on the test functions
+`ω ∈ 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)` with values in the alternating forms on `V`. For the two projections
+`P : E × E → E` these are the operators `d'` and `d''` on test superforms.
 
 Test forms are the Euclidean chart model of the test forms acted on by currents: a `k`-current
 on `Ω` is a continuous linear functional `T` on test `k`-forms, and its boundary is the transpose
@@ -37,6 +41,10 @@ distributions whose derivatives all vanish.
 
 ## Main declarations
 
+* `TestFunction.extDerivAlongCLM`: the exterior derivative `D_P` along a linear map `P : V → E`, on
+  test functions with values in the alternating forms on `V`. It satisfies `D_P ∘ D_P = 0`
+  (`TestFunction.extDerivAlongCLM_extDerivAlongCLM_self`) and `D_P ∘ D_Q = -D_Q ∘ D_P`
+  (`TestFunction.extDerivAlongCLM_anticomm`).
 * `TestFunction.extDerivCLM`: the exterior derivative `𝓓(Ω, Λᵏ) →L[ℝ] 𝓓(Ω, Λᵏ⁺¹)`.
 * `TestFunction.extDerivCLM_apply`: pointwise, it is Mathlib's `extDeriv`.
 * `TestFunction.extDerivCLM_extDerivCLM`: `d (d ω) = 0`.
@@ -70,20 +78,77 @@ open scoped Distributions
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω Ω' : Opens E} {k : ℕ}
 
+section Along
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The exterior derivative `D_P` along a continuous linear map `P : V → E`, on the test functions
+on `Ω` with values in the alternating `k`-forms on `V`, as a continuous linear map. Pointwise it is
+`ContinuousLinearMap.extDerivAlong`. -/
+noncomputable def extDerivAlongCLM (P : V →L[ℝ] E) :
+    𝓓(Ω, V [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] F) :=
+  postcompCLM P.extDerivAlongCLM ∘L fderivCLM ℝ ⊤ ⊤
+
+@[simp]
+theorem extDerivAlongCLM_apply (P : V →L[ℝ] E) (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) (x : E) :
+    extDerivAlongCLM P ω x = P.extDerivAlong ω x := by
+  simp [extDerivAlongCLM, ContinuousLinearMap.extDerivAlong_def]
+
+/-- The exterior derivative of a test function along `P`, as a function, is its exterior derivative
+along `P`. -/
+theorem coe_extDerivAlongCLM (P : V →L[ℝ] E) (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) :
+    ⇑(extDerivAlongCLM P ω) = P.extDerivAlong ω :=
+  funext (extDerivAlongCLM_apply P ω)
+
+/-- **`D_P ∘ D_P = 0`** on test functions with values in the alternating forms on `V`. -/
+@[simp]
+theorem extDerivAlongCLM_extDerivAlongCLM_self (P : V →L[ℝ] E) (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) :
+    extDerivAlongCLM P (extDerivAlongCLM P ω) = 0 := by
+  ext x : 1
+  rw [extDerivAlongCLM_apply, coe_extDerivAlongCLM,
+    P.extDerivAlong_extDerivAlong_self ω.contDiff (by simp)]
+  simp
+
+/-- **`D_P ∘ D_Q = -D_Q ∘ D_P`** on test functions with values in the alternating forms on `V`. -/
+theorem extDerivAlongCLM_anticomm (P Q : V →L[ℝ] E) (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) :
+    extDerivAlongCLM P (extDerivAlongCLM Q ω) = -extDerivAlongCLM Q (extDerivAlongCLM P ω) := by
+  ext x : 1
+  simp only [extDerivAlongCLM_apply, coe_extDerivAlongCLM, neg_apply]
+  rw [P.extDerivAlong_anticomm Q ω.contDiff (by simp), Pi.neg_apply]
+
+/-- The exterior derivative along a linear map does not enlarge the support of a test function. -/
+theorem tsupport_extDerivAlongCLM_subset (P : V →L[ℝ] E) (ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) :
+    tsupport (extDerivAlongCLM P ω) ⊆ tsupport ω := by
+  rw [coe_extDerivAlongCLM]
+  exact P.tsupport_extDerivAlong_subset
+
+/-- The exterior derivative along a linear map commutes with extending test functions from `Ω'` to a
+larger open set `Ω`. If `Ω' ⊄ Ω` both sides are `0`, since `monoCLM` is then the zero map. -/
+@[simp]
+theorem extDerivAlongCLM_monoCLM (P : V →L[ℝ] E) (ω : 𝓓(Ω', V [⋀^Fin k]→L[ℝ] F)) :
+    extDerivAlongCLM P (monoCLM ℝ ω : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] F)) =
+      (monoCLM ℝ (extDerivAlongCLM P ω) : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] F)) := by
+  by_cases h : Ω' ≤ Ω
+  · ext x : 1
+    simp [monoCLM_apply, h]
+  · have H : ¬ ((⊤ : ℕ∞) ≤ ⊤ ∧ Ω' ≤ Ω) := fun hh ↦ h hh.2
+    simp [monoCLM_eq_zero H]
+
+end Along
+
 /-- The **exterior derivative** of test `k`-forms on `Ω` with coefficients in `F`, as a
-continuous linear map into the test `(k + 1)`-forms. It is the alternatization
-`ContinuousAlternatingMap.alternatizeUncurryFinCLM` of the Fréchet derivative
-`TestFunction.fderivCLM`, so pointwise it is Mathlib's `extDeriv`. -/
+continuous linear map into the test `(k + 1)`-forms: the exterior derivative along the identity.
+Pointwise it is Mathlib's `extDeriv`. -/
 noncomputable def extDerivCLM :
     𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) :=
-  postcompCLM (alternatizeUncurryFinCLM ℝ E F) ∘L fderivCLM ℝ ⊤ ⊤
+  extDerivAlongCLM (.id ℝ E)
 
 /-- The exterior derivative of a test form is pointwise its exterior derivative as a
 differential form. -/
 @[simp]
 theorem extDerivCLM_apply (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) (x : E) :
     extDerivCLM ω x = extDeriv (ω : E → E [⋀^Fin k]→L[ℝ] F) x := by
-  simp [extDerivCLM, extDeriv]
+  simp [extDerivCLM]
 
 /-- The exterior derivative of a test form, as a function, is its exterior derivative as a
 differential form. -/
@@ -94,10 +159,8 @@ theorem coe_extDerivCLM (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
 /-- **`d ∘ d = 0`** on test forms. -/
 @[simp]
 theorem extDerivCLM_extDerivCLM (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
-    extDerivCLM (extDerivCLM ω) = 0 := by
-  ext x : 1
-  rw [extDerivCLM_apply, coe_extDerivCLM, extDeriv_extDeriv ω.contDiff (by simp)]
-  simp
+    extDerivCLM (extDerivCLM ω) = 0 :=
+  extDerivAlongCLM_extDerivAlongCLM_self _ ω
 
 /-- **`d ∘ d = 0`** on test forms, as an identity of continuous linear maps. -/
 @[simp]
@@ -109,9 +172,8 @@ theorem extDerivCLM_comp_extDerivCLM :
 
 /-- The exterior derivative does not enlarge the support of a test form. -/
 theorem tsupport_extDerivCLM_subset (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) :
-    tsupport (extDerivCLM ω : E → E [⋀^Fin (k + 1)]→L[ℝ] F) ⊆ tsupport ω := by
-  rw [coe_extDerivCLM]
-  exact TauCeti.tsupport_extDeriv_subset
+    tsupport (extDerivCLM ω : E → E [⋀^Fin (k + 1)]→L[ℝ] F) ⊆ tsupport ω :=
+  tsupport_extDerivAlongCLM_subset _ ω
 
 /-- The exterior derivative of a test form extended from `Ω'` to a larger open set `Ω` is the
 extension of its exterior derivative. If `Ω' ⊄ Ω` both sides are `0`, since `monoCLM` is then the
@@ -119,12 +181,8 @@ zero map. -/
 @[simp]
 theorem extDerivCLM_monoCLM (ω : 𝓓(Ω', E [⋀^Fin k]→L[ℝ] F)) :
     extDerivCLM (monoCLM ℝ ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F)) =
-      (monoCLM ℝ (extDerivCLM ω) : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) := by
-  by_cases h : Ω' ≤ Ω
-  · ext x : 1
-    simp [monoCLM_apply, h]
-  · have H : ¬ ((⊤ : ℕ∞) ≤ ⊤ ∧ Ω' ≤ Ω) := fun hh ↦ h hh.2
-    simp [monoCLM_eq_zero H]
+      (monoCLM ℝ (extDerivCLM ω) : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F)) :=
+  extDerivAlongCLM_monoCLM _ ω
 
 /-- In degree zero, the exterior derivative of the `0`-form with values `f` is the `1`-form
 `Df`. -/

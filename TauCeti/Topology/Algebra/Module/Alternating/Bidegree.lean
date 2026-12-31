@@ -33,7 +33,8 @@ torsion-free module, this characterizes them.
 
 * `ContinuousAlternatingMap.bidegree`: the submodule of forms of bidegree `(p, q)`.
 * `ContinuousAlternatingMap.bidegreeComponent`: the component of bidegree `(p, n - p)` of an
-  `n`-form.
+  `n`-form, and `ContinuousAlternatingMap.bidegreeComponentCLM`, the same as a continuous linear map
+  over a normed field.
 
 ## Main results
 
@@ -301,6 +302,36 @@ theorem isInternal_bidegree :
   · rw [Fin.sum_univ_eq_sum_range (bidegreeComponent · φ), sum_bidegreeComponent]
 
 end Semiring
+
+section Continuous
+
+variable {𝕜 E₁ E₂ F ι : Type*} [NormedField 𝕜]
+  [AddCommGroup E₁] [Module 𝕜 E₁] [TopologicalSpace E₁]
+  [AddCommGroup E₂] [Module 𝕜 E₂] [TopologicalSpace E₂]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul 𝕜 F] [Fintype ι] [DecidableEq ι]
+
+/-- The projection of the alternating `n`-forms on `E₁ × E₂` onto their components of bidegree
+`(p, n - p)`, as a continuous linear map. -/
+def bidegreeComponentCLM (p : ℕ) :
+    ((E₁ × E₂) [⋀^ι]→L[𝕜] F) →L[𝕜] ((E₁ × E₂) [⋀^ι]→L[𝕜] F) where
+  toLinearMap := bidegreeComponent p
+  cont := by
+    rw [isEmbedding_toContinuousMultilinearMap.continuous_iff]
+    refine (continuous_finsetSum (powersetCard p univ) fun s _ ↦ (map_continuous <|
+      ContinuousMultilinearMap.compContinuousLinearMapL fun i ↦
+        if i ∈ s then (ContinuousLinearMap.fst 𝕜 E₁ E₂).prod 0
+        else (0 : E₁ × E₂ →L[𝕜] E₁).prod (ContinuousLinearMap.snd 𝕜 E₁ E₂)).comp
+          continuous_toContinuousMultilinearMap).congr fun φ ↦ ?_
+    ext v
+    simp [bidegreeComponent]
+
+@[simp]
+theorem bidegreeComponentCLM_apply (p : ℕ) (φ : (E₁ × E₂) [⋀^ι]→L[𝕜] F) :
+    bidegreeComponentCLM p φ = bidegreeComponent p φ :=
+  (rfl)
+
+end Continuous
 
 section Scaling
 

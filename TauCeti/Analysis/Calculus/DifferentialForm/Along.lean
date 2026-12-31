@@ -202,6 +202,11 @@ theorem _root_.ContDiffAt.extDerivAlong (P : V →L[𝕜] E) (hω : ContDiffAt �
   simpa only [Function.comp_def, extDerivAlongCLM_apply, ← extDerivAlong_def] using
     (extDerivAlongCLM P).contDiff.contDiffAt.comp x (hω.fderiv_right hs)
 
+/-- On an open set, the exterior derivative along a linear map loses one degree of regularity. -/
+theorem _root_.ContDiffOn.extDerivAlong {U : Set E} (P : V →L[𝕜] E) (hω : ContDiffOn 𝕜 r ω U)
+    (hU : IsOpen U) (hs : s + 1 ≤ r) : ContDiffOn 𝕜 s (extDerivAlong P ω) U := fun _ hx ↦
+  ((hω.contDiffAt (hU.mem_nhds hx)).extDerivAlong P hs).contDiffWithinAt
+
 theorem _root_.ContDiff.extDerivAlong (P : V →L[𝕜] E) (hω : ContDiff 𝕜 r ω) (hs : s + 1 ≤ r) :
     ContDiff 𝕜 s (extDerivAlong P ω) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ hω.contDiffAt.extDerivAlong P hs
