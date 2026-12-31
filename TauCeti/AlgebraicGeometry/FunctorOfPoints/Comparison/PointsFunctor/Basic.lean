@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The points functor of an LRS-scheme
@@ -280,18 +281,15 @@ theorem hom_ext_of_pointsIso (e : F ≅ (algebraPointsFunctor R).obj X) {f g : X
 
 @[simp]
 theorem isoOfPointsIso_refl (e : F ≅ (algebraPointsFunctor R).obj X) :
-    isoOfPointsIso e e = Iso.refl X :=
-  Iso.ext <| (algebraPointsFunctor R).map_injective <| by
-    rw [algebraPointsFunctor_map_isoOfPointsIso_hom, Iso.inv_hom_id, Iso.refl_hom,
-      (algebraPointsFunctor R).map_id]
+    isoOfPointsIso e e = Iso.refl X := by
+  rw [isoOfPointsIso, Iso.symm_self_id, Functor.preimageIso_refl]
 
 @[simp]
 theorem isoOfPointsIso_trans (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
-    isoOfPointsIso e e' ≪≫ isoOfPointsIso e' e'' = isoOfPointsIso e e'' :=
-  Iso.ext <| (algebraPointsFunctor R).map_injective <| by
-    simp only [Iso.trans_hom, (algebraPointsFunctor R).map_comp,
-      algebraPointsFunctor_map_isoOfPointsIso_hom, Category.assoc, Iso.hom_inv_id_assoc]
+    isoOfPointsIso e e' ≪≫ isoOfPointsIso e' e'' = isoOfPointsIso e e'' := by
+  rw [isoOfPointsIso, isoOfPointsIso, ← Functor.preimageIso_trans, Iso.trans_assoc,
+    Iso.self_symm_id_assoc, isoOfPointsIso]
 
 /-- The composition law `isoOfPointsIso_trans` for the underlying morphisms. -/
 @[reassoc (attr := simp)]
@@ -310,9 +308,9 @@ theorem isoOfPointsIso_inv_comp_inv (e : F ≅ (algebraPointsFunctor R).obj X)
 @[simp]
 theorem isoOfPointsIso_symm (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) :
-    (isoOfPointsIso e e').symm = isoOfPointsIso e' e :=
-  Iso.ext <| Iso.inv_ext <|
-    congrArg Iso.hom ((isoOfPointsIso_trans e e' e).trans (isoOfPointsIso_refl e))
+    (isoOfPointsIso e e').symm = isoOfPointsIso e' e := by
+  rw [isoOfPointsIso, ← Functor.preimageIso_symm, Iso.trans_symm, Iso.symm_symm_eq,
+    isoOfPointsIso]
 
 /-- The inverse of `isoOfPointsIso e e'` sends the point of `Y` given by an element of `F` to the
 point of `X` given by the same element. -/
