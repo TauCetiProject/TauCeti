@@ -13,18 +13,18 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 /-!
 # The Weyl quotient of Chevalley data
 
-For every Chevalley datum of any valid Dynkin type (including `G₂`) over a nontrivial
-commutative ring, the quotient of `weylSubgroup` by its actual character-lattice torus is
-canonically isomorphic to the Weyl group of the pinned root datum. The equivalence sends the class
-of every Steinberg Weyl representative `n_γ(s)` to the reflection `s_γ`, and evaluates the
-word-times-torus normal form of any Weyl-subgroup element as the corresponding Weyl-group word
-product. Conjugation by an element of `weylSubgroup` acts on the characters of the torus through its
-class (`ChevalleyDatum.exists_isCharacterMap_conj_inv`). The inverse is the Coxeter lift `ChevalleyDatum.weylQuotientLift`
-(`ChevalleyDatum.weylSubgroupQuotientMulEquiv_symm_apply`), which is therefore injective, and the
-equivalence is compatible with scalar extension
-(`ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap`). Over a field, the kernel of
-the native Weyl projection is exactly that torus, and the quotient equivalence agrees with the
-descended Weyl projection, which is therefore unchanged by scalar extension
+For every Chevalley datum of any valid Dynkin type (including `G₂`) over a nontrivial commutative
+ring, the quotient of `weylSubgroup` by its actual character-lattice torus is canonically isomorphic
+to the Weyl group of the pinned root datum. The equivalence sends the class of every Steinberg Weyl
+representative `n_γ(s)` to the reflection `s_γ`, and evaluates the word-times-torus normal form of
+any Weyl-subgroup element as the corresponding Weyl-group word product. Conjugation by an element of
+`weylSubgroup` acts on the characters of the torus through its class
+(`ChevalleyDatum.exists_isCharacterMap_conj_inv`). The inverse is the Coxeter lift
+`ChevalleyDatum.weylQuotientLift` (`ChevalleyDatum.weylSubgroupQuotientMulEquiv_symm_apply`), which
+is therefore injective, and the equivalence is compatible with scalar extension
+(`ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap`). Over a field, the kernel of the
+native Weyl projection is exactly that torus, and the quotient equivalence agrees with the descended
+Weyl projection, which is therefore unchanged by scalar extension
 (`ChevalleyDatum.weylProjection_weylSubgroupMap`).
 
 The argument reduces to a residue field to construct the homomorphism on `weylSubgroup`, proves

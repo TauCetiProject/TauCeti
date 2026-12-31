@@ -82,8 +82,8 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
   have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
   exact ⟨ϖ, hπ.unit, hϖ, hπ.unit_spec.symm⟩
 
-/-- Let `π` be the image in the fraction field `K` of a uniformizer of a discrete valuation ring `R`.
-Every unit of `K` is the product of a power of `π` and the image of a unit of `R`. -/
+/-- Let `π` be the image in the fraction field `K` of a uniformizer of a discrete valuation ring
+`R`. Every unit of `K` is the product of a power of `π` and the image of a unit of `R`. -/
 theorem IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap {R K : Type*} [CommRing R]
     [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : (π : K) = algebraMap R K ϖ) (a : Kˣ) :

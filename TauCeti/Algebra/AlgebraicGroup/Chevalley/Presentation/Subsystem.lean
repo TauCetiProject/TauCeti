@@ -62,8 +62,8 @@ in `S` again, the same commutator relations show that the generators at `ε` nor
 * `TauCeti.DynkinType.ChevalleyDatum.mem_map_subsystemPoints_of_forall_apply_mem`: for `S` the roots
   of positive degree, an element of `U_S(A)` whose matrix entries come from a ring `R` comes from
   `U_S(R)`.
-* `TauCeti.DynkinType.ChevalleyDatum.commutator_subsystemPoints_le`: `U_N(A)` contains the commutators
-  of `U_S(A)` if `N ⊆ S` contains every root `jα + kβ` with `α, β ∈ S` and `j, k > 0`.
+* `TauCeti.DynkinType.ChevalleyDatum.commutator_subsystemPoints_le`: `U_N(A)` contains the
+  commutators of `U_S(A)` if `N ⊆ S` contains every root `jα + kβ` with `α, β ∈ S` and `j, k > 0`.
 * `TauCeti.DynkinType.range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup`: the
   generators at a root `ε` normalize `Û_S` when `-ε ∉ S` and `S` is closed under adding positive
   multiples of `ε` to roots linearly independent from `ε`.

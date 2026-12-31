@@ -28,8 +28,8 @@ group and for the units of `𝒪[Breve E]`
 
 ## Main results
 
-* `TauCeti.DynkinType.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_frobenius_eq`: the
-  Iwasawa decomposition.
+* `TauCeti.DynkinType.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_frobenius_eq`:
+  the Iwasawa decomposition.
 * `TauCeti.DynkinType.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq`:
   the Cartan decomposition.
 

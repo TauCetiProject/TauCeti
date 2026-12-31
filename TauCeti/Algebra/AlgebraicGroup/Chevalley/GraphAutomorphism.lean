@@ -367,8 +367,8 @@ theorem chevalleyGraphAut_map_torusPoints_eq_iff (hσ : σ ∈ t.diagramSymmetry
     funext_iff, ← σ.forall_congr_right]
   simp
 
-/-- Let `c` be a unit of infinite order fixed by `φ`. The graph–field map `γ_σ ∘ G(φ)` fixes `T(c^l)`
-exactly when the cocharacter `l` is invariant under `σ`. -/
+/-- Let `c` be a unit of infinite order fixed by `φ`. The graph–field map `γ_σ ∘ G(φ)` fixes
+`T(c^l)` exactly when the cocharacter `l` is invariant under `σ`. -/
 theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff (hσ : σ ∈ t.diagramSymmetry) {A : Type v}
     [CommRing A] {φ : A →+* A} {c : Aˣ} (hφ : φ c = c) (hc : ¬IsOfFinOrder c)
     (l : Fin t.rank → ℤ) :
