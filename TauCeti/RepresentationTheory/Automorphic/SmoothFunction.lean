@@ -462,6 +462,11 @@ theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunction
     Subalgebra.coe_val]
   exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
 
+/-- A function which is left invariant under `Γ` is left invariant under every subgroup of `Γ`. -/
+theorem leftInvariant_antitone :
+    Antitone (leftInvariant I : Subgroup (G × D) → Submodule ℂ (adelicSmoothFunctions I G D)) :=
+  fun _ _ hΓ _ hf ↦ mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1 hf γ (hΓ hγ)
+
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
@@ -482,8 +487,7 @@ theorem mem_leftInvariantLevel_iff {Γ : Subgroup (G × D)} {J : Subgroup D}
 /-- Shrinking the group `Γ` or the level enlarges the space of functions. -/
 theorem leftInvariantLevel_anti {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} (hΓ : Γ' ≤ Γ)
     (hJ : J' ≤ J) : leftInvariantLevel I Γ J ≤ leftInvariantLevel I Γ' J' := fun _ hf ↦
-  ⟨mem_leftInvariant_iff.mpr fun γ hγ ↦ mem_leftInvariant_iff.mp hf.1 γ (hΓ hγ),
-    level_antitone hJ hf.2⟩
+  ⟨leftInvariant_antitone hΓ hf.1, level_antitone hJ hf.2⟩
 
 /-- The value at `γ * (x, d * u)` is the value at `(x, d)`. -/
 theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}

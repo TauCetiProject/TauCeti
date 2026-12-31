@@ -88,6 +88,19 @@ theorem isCenterFinite_iff_fg_range :
         AlgHom.toLinearMap_apply]
     rwa [hker]
 
+/-- A linear map intertwining the Lie actions along an isomorphism `e` of Lie algebras intertwines
+the actions of the centres along the isomorphism induced by `e`. -/
+theorem map_centralAction_of_map_lie {L' N' : Type*} [LieRing L'] [LieAlgebra R L']
+    [AddCommGroup N'] [Module R N'] [LieRingModule L' N'] [LieModule R L' N'] (e : L ≃ₗ⁅R⁆ L')
+    (f : M →ₗ[R] N') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (z : Z) (m : M) :
+    f (centralAction R L M z m) =
+      centralAction R L' N' (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
+  have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
+    Subalgebra.centerCongr_apply_coe _ z
+  rw [centralAction_apply, centralAction_apply, h,
+    _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
+    ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+
 namespace IsCenterFinite
 
 @[simp]
@@ -157,12 +170,8 @@ theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
 finiteness under the centre. For a group acting on a Lie module, `e` is the adjoint action. -/
 theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
     (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
-  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective fun z ↦ by
-    have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
-      Subalgebra.centerCongr_apply_coe _ z
-    rw [centralAction_apply, centralAction_apply, h,
-      _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
-      ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
+    fun z ↦ map_centralAction_of_map_lie e f hf z m
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/
@@ -219,9 +228,14 @@ theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L]
           simpa [c] using Submodule.apply_mem_map₂ c (Submodule.mem_top (x := z * z')) hw
       exact hz ▸ hu _ (hzw hw)
 
-theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ :=
-  hm.map_of_intertwining (LieModule.toEnd R L M x) Function.surjective_id
-    fun z ↦ (centralAction_lie z x m).symm
+/-- The enveloping algebra preserves finiteness under its centre. -/
+theorem representation (hm : IsCenterFinite R L m) (u : _root_.UniversalEnvelopingAlgebra R L) :
+    IsCenterFinite R L (UniversalEnvelopingAlgebra.representation R L M u m) :=
+  hm.map_of_intertwining (UniversalEnvelopingAlgebra.representation R L M u)
+    Function.surjective_id fun z ↦ (centralAction_representation z u m).symm
+
+theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ := by
+  simpa only [representation_ι_apply] using hm.representation (.ι R x)
 
 theorem map (hm : IsCenterFinite R L m) (f : M →ₗ⁅R,L⁆ N) : IsCenterFinite R L (f m) :=
   hm.map_of_intertwining f.toLinearMap Function.surjective_id fun z ↦ map_centralAction f z m
