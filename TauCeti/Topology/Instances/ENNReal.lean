@@ -53,6 +53,8 @@ finitely many `ℝ≥0∞`-valued families.
 * `ENNReal.le_add_of_forall_one_lt_le_add_mul`: if `a ≤ b + t c` for every `t > 1`, then
   `a ≤ b + c`.
 * `ENNReal.tendsto_inv_natCast_add_nhds_zero`: `((k : ℝ≥0∞) + c)⁻¹` converges to `0` as `k → ∞`.
+* `ENNReal.exists_seq_add_eq_one_tendsto_one_zero`: sequences of weights `a n + b n = 1` with
+  `a n → 1` and `b n → 0`, where `a n ≥ 1 / 2` and `b n ≠ 0`.
 * `ENNReal.tendsto_const_div_atTop_nhds_zero_nat`: `c / n → 0` for finite `c`.
 * `ENNReal.le_of_forall_pos_le_add_ofReal_mul`: if `a ≤ b + ε C` for every `ε > 0`, with `C`
   finite, then `a ≤ b`.
@@ -330,6 +332,18 @@ protected theorem _root_.ENNReal.tendsto_inv_natCast_add_nhds_zero (c : ℝ≥0�
     Filter.Tendsto (fun k : ℕ ↦ ((k : ℝ≥0∞) + c)⁻¹) Filter.atTop (𝓝 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ENNReal.tendsto_inv_nat_nhds_zero
     (fun _ ↦ zero_le) fun _ ↦ ENNReal.inv_le_inv.mpr le_self_add
+
+/-- There are weights `a n` and `b n` of sum `1` for convex combinations, such that `a n` converges
+to `1` and `b n` converges to `0`, with `a n` at least `1 / 2` and `b n` nonzero. -/
+theorem _root_.ENNReal.exists_seq_add_eq_one_tendsto_one_zero :
+    ∃ a b : ℕ → ℝ≥0∞, (∀ n, 2⁻¹ ≤ a n) ∧ (∀ n, b n ≠ 0) ∧ (∀ n, a n + b n = 1) ∧
+      Filter.Tendsto a Filter.atTop (𝓝 1) ∧ Filter.Tendsto b Filter.atTop (𝓝 0) := by
+  have hb := ENNReal.tendsto_inv_natCast_add_nhds_zero 2
+  have hle (n : ℕ) : ((n : ℝ≥0∞) + 2)⁻¹ ≤ 2⁻¹ := ENNReal.inv_le_inv.2 le_add_self
+  refine ⟨fun n ↦ 1 - ((n : ℝ≥0∞) + 2)⁻¹, fun n ↦ ((n : ℝ≥0∞) + 2)⁻¹, fun n ↦ ?_, fun n ↦ by simp,
+    fun n ↦ tsub_add_cancel_of_le ((hle n).trans (by simp)), ?_, hb⟩
+  · exact ENNReal.one_sub_inv_two.symm.trans_le (tsub_le_tsub_left (hle n) 1)
+  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds hb (.inl ENNReal.one_ne_top)
 
 /-- For finite `c`, the sequence `c / n` tends to `0` in `ℝ≥0∞`. -/
 theorem _root_.ENNReal.tendsto_const_div_atTop_nhds_zero_nat {c : ℝ≥0∞} (hc : c ≠ ∞) :

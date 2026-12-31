@@ -1,0 +1,581 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Order.Filter.Extr
+public import TauCeti.MeasureTheory.Integral.EReal.Basic
+public import TauCeti.Statistics.EValue.Class
+public import TauCeti.Statistics.EValue.Utility.Basic
+import TauCeti.Data.EReal.Operations
+import TauCeti.Data.EReal.PosNegPart
+import TauCeti.Data.EReal.Sub
+import TauCeti.MeasureTheory.Function.Komlos
+import TauCeti.MeasureTheory.Integral.EReal.Linear
+import TauCeti.Topology.Instances.ENNReal
+import TauCeti.Topology.Instances.EReal.Affine
+import TauCeti.Topology.Order.IsLUB
+
+/-!
+# Numeraires for a bounded utility
+
+Let `U` be a utility of an e-value which is bounded above, `P` a finite measure, and `𝓔` a class in
+the sense of `TauCeti.IsEVarClass`: a convex set of measurable functions with values in `[0, ∞]`,
+which contains `1` and is closed under the lower limit of sequences. An example is the set of the
+e-variables for a set of measures of mass at most `1`. This file proves that some `X ∈ 𝓔` maximizes
+the expected utility `∫ U(X) dP`, and that every maximizer satisfies the first-order condition of
+optimality: for all `Y ∈ 𝓔`, the integral of `U'(X) (Y - X)` with respect to `P` is at most `0`, and
+is not `-∞`. So `X` is a *numeraire* of `𝓔` for `U` and `P`. No dominating measure for the null
+hypothesis is required, and the expected utility of `Y` may be `-∞`.
+
+The existence of a maximizer does not use the constant `1`: it holds for every nonempty convex set
+of `P`-almost everywhere measurable functions which is closed under lower limits, for example for
+the e-variables for an arbitrary set of measures. The first-order condition does not use the closure
+under lower limits: it holds for the maximizers in a convex set of `P`-almost everywhere measurable
+functions which contains `1`.
+
+A utility is nondecreasing, so it is bounded above by a real number if and only if `U ∞ ≠ ⊤`. This
+is the form of the hypothesis in this file. The bounded logarithms `TauCeti.EVarUtility.boundedLog`
+satisfy it.
+
+For the proofs, the utility is replaced with its loss `U ∞ - U x`, which has values in `[0, ∞]`. The
+first-order condition is the limit of the tangent inequality at the mixtures of `X` and `Y`, as the
+weight of `Y` tends to `0`.
+
+## Main results
+
+* `TauCeti.EVarUtility.exists_isMaxOn_erealIntegral`: a nonempty convex set of `P`-almost everywhere
+  measurable functions, closed under lower limits, has an element of greatest expected utility.
+* `TauCeti.IsEVarClass.exists_isMaxOn_erealIntegral`: the case of a class.
+* `TauCeti.EVarUtility.lintegral_deriv_mul_self_ne_top_of_isMaxOn`,
+  `TauCeti.EVarUtility.lintegral_deriv_mul_le_of_isMaxOn`: if `X` maximizes the expected utility in
+  a convex set of `P`-almost everywhere measurable functions which contains `1`, then
+  `∫⁻ U'(X) Y ≤ ∫⁻ U'(X) X < ∞` for every `Y` in the set.
+* `TauCeti.EVarUtility.erealIntegral_deriv_mul_sub_ne_bot_of_isMaxOn`,
+  `TauCeti.EVarUtility.erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn`: the same condition, for the
+  extended integral of `U'(X) (Y - X)`, which is at most `0` and is not `-∞`.
+* `TauCeti.IsEVarClass.exists_forall_erealIntegral_deriv_mul_sub`: a class has an element which
+  satisfies the first-order condition.
+
+## References
+
+* M. Larsson, A. Ramdas, J. Ruf, *The numeraire e-variable and reverse information projection*,
+  Ann. Statist. 53 (2025), 1015–1043, Lemmas 2.9 and 2.10.
+-/
+
+public section
+
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {U : EVarUtility} {P : Measure 𝓧}
+  {X Y : 𝓧 → ℝ≥0∞} {𝓔 : Set (𝓧 → ℝ≥0∞)}
+
+namespace EVarUtility
+
+/-! ### The loss of a bounded utility -/
+
+/-- The loss of a utility at `x`, for a utility which is finite at `∞`: the difference between its
+greatest value `U ∞` and `U x`. -/
+private noncomputable def loss (U : EVarUtility) (x : ℝ≥0∞) : ℝ≥0∞ := (U ∞ - U x).toENNReal
+
+/-- The greatest value of a utility which is finite at `∞` is a real number. -/
+private theorem exists_apply_top_eq_coe (hU : U ∞ ≠ ⊤) : ∃ c : ℝ, U ∞ = c :=
+  ⟨_, (EReal.coe_toReal hU (U.ne_bot ENNReal.top_ne_zero)).symm⟩
+
+private theorem coe_loss (hU : U ∞ ≠ ⊤) (x : ℝ≥0∞) : (U.loss x : EReal) = U ∞ - U x :=
+  EReal.coe_toENNReal ((EReal.sub_nonneg (.inl hU) (.inl (U.ne_bot ENNReal.top_ne_zero))).2
+    (OrderHomClass.mono U le_top))
+
+private theorem loss_top (U : EVarUtility) : U.loss ∞ = 0 :=
+  EReal.toENNReal_eq_zero_iff.2 (EReal.sub_nonpos.2 le_rfl)
+
+private theorem antitone_loss (U : EVarUtility) : Antitone U.loss := fun _ _ h ↦
+  EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl (OrderHomClass.mono U h))
+
+private theorem continuous_loss (hU : U ∞ ≠ ⊤) : Continuous U.loss := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  unfold loss
+  rw [hc]
+  exact EReal.continuous_toENNReal.comp ((EReal.continuous_coe_sub c).comp (map_continuous U))
+
+private theorem loss_ne_top (hU : U ∞ ≠ ⊤) {x : ℝ≥0∞} (hx : x ≠ 0) : U.loss x ≠ ∞ := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  rw [loss, EReal.toENNReal_ne_top_iff, hc, sub_eq_add_neg]
+  exact EReal.add_ne_top (EReal.coe_ne_top c) (by simpa using U.ne_bot hx)
+
+/-- A utility which is finite at `∞` is its greatest value minus its loss. -/
+private theorem apply_eq_sub_loss (hU : U ∞ ≠ ⊤) (x : ℝ≥0∞) : U x = U ∞ - U.loss x := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  rw [coe_loss hU, hc, sub_eq_add_neg, EReal.neg_coe_sub, add_comm, EReal.sub_add_cancel]
+
+/-- The loss is convex. -/
+private theorem loss_add_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞} (hab : a + b = 1) (x y : ℝ≥0∞) :
+    U.loss (a * x + b * y) ≤ a * U.loss x + b * U.loss y := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have hab' : a + b = 1 := by exact_mod_cast hab
+  have h := U.concaveOn.2 (mem_univ x) (mem_univ y) (zero_le (a := a)) (zero_le (a := b)) hab'
+  simp only [EReal.nnreal_smul_def, ← EReal.coe_nnreal_eq_coe_real, ENNReal.smul_def,
+    smul_eq_mul] at h
+  have hc_eq : U ∞ = ((a : ℝ≥0∞) : EReal) * U ∞ + ((b : ℝ≥0∞) : EReal) * U ∞ := by
+    simpa only [EReal.nnreal_smul_def, ← EReal.coe_nnreal_eq_coe_real] using
+      (Convex.combo_self hab' (U ∞)).symm
+  have hne (d : ℝ≥0) (z : ℝ≥0∞) : ((d : ℝ≥0∞) : EReal) * U z ≠ ⊤ :=
+    ne_top_of_le_ne_top (b := ((d * c : ℝ) : EReal)) (EReal.coe_ne_top _) <| by
+      rw [EReal.coe_mul, ← hc, ← EReal.coe_nnreal_eq_coe_real d]
+      exact mul_le_mul_of_nonneg_left (OrderHomClass.mono U le_top) (EReal.coe_ennreal_nonneg _)
+  calc U.loss (a * x + b * y)
+      ≤ (U ∞ - (((a : ℝ≥0∞) : EReal) * U x + ((b : ℝ≥0∞) : EReal) * U y)).toENNReal :=
+        EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl h)
+    _ = ((((a : ℝ≥0∞) : EReal) * U ∞ - ((a : ℝ≥0∞) : EReal) * U x) +
+          (((b : ℝ≥0∞) : EReal) * U ∞ - ((b : ℝ≥0∞) : EReal) * U y)).toENNReal := by
+        conv_lhs => rw [hc_eq]
+        rw [EReal.add_sub_add_comm (.inr (hne b y)) (.inl (hne a x))]
+    _ ≤ a * U.loss x + b * U.loss y := by
+        refine EReal.toENNReal_add_le.trans_eq ?_
+        simp only [EReal.toENNReal_coe_mul_sub_coe_mul, loss]
+
+/-- The tangent inequality for the loss at a mixture `w = a x + b y`, in `[0, ∞]`. The two
+differences are truncated, so one of the terms with the derivative is `0`. -/
+private theorem loss_add_mul_deriv_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞} (ha : a ≠ 0) (hb : b ≠ 0)
+    (hab : a + b = 1) (x y : ℝ≥0∞) :
+    U.loss (a * x + b * y) + b * ((U.deriv (a * x + b * y)).toENNReal * (y - x)) ≤
+      U.loss x + b * ((U.deriv (a * x + b * y)).toENNReal * (x - y)) := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  rcases eq_or_ne (a * x + b * y) ∞ with htop | htop
+  · simp [htop, loss_top, U.deriv_top_eq_zero hU]
+  rcases eq_or_ne (a * x + b * y) 0 with h0 | h0
+  · obtain ⟨rfl, rfl⟩ : x = 0 ∧ y = 0 := by simpa [ha, hb] using h0
+    simp
+  have hx : x ≠ ∞ := by rintro rfl; simp [ENNReal.mul_top ha] at htop
+  have hy : y ≠ ∞ := by rintro rfl; simp [ENNReal.mul_top hb] at htop
+  rcases eq_or_ne (U.loss x) ∞ with hlx | hlx
+  · simp [hlx]
+  have h := U.le_add_deriv_mul_sub_of_ne h0 htop (x := x)
+  rw [apply_eq_sub_loss hU x, apply_eq_sub_loss hU (a * x + b * y), hc,
+    ← EReal.coe_toENNReal (U.deriv_nonneg (a * x + b * y))] at h
+  have hd : (U.deriv (a * x + b * y)).toENNReal ≠ ∞ :=
+    EReal.toENNReal_ne_top_iff.2 (U.deriv_ne_top h0)
+  have hlw := loss_ne_top hU h0
+  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  lift x to ℝ≥0 using hx
+  lift y to ℝ≥0 using hy
+  generalize (U.deriv (a * x + b * y)).toENNReal = d at h hd ⊢
+  generalize U.loss (a * x + b * y) = lw at h hlw ⊢
+  generalize U.loss x = lx at h hlx ⊢
+  lift d to ℝ≥0 using hd
+  lift lw to ℝ≥0 using hlw
+  lift lx to ℝ≥0 using hlx
+  have hab' : (a : ℝ) = 1 - b := by
+    rw [eq_sub_iff_add_eq]
+    exact_mod_cast hab
+  norm_cast at h ⊢
+  simp only [EReal.coe_nnreal_eq_coe_real, ← EReal.coe_sub, ← EReal.coe_mul, ← EReal.coe_add,
+    EReal.coe_le_coe_iff] at h
+  push_cast [hab'] at h
+  rw [← NNReal.coe_le_coe]
+  rcases le_total x y with hxy | hxy <;> push_cast [tsub_eq_zero_of_le hxy, NNReal.coe_sub hxy] <;>
+    linear_combination h
+
+/-! ### The expected loss -/
+
+private theorem aemeasurable_loss (U : EVarUtility) (hX : AEMeasurable X P) :
+    AEMeasurable (fun ω ↦ U.loss (X ω)) P :=
+  U.antitone_loss.measurable.comp_aemeasurable hX
+
+/-- The expected utility is the greatest possible value minus the expected loss. -/
+private theorem erealIntegral_eq_sub_lintegral_loss [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+    (hX : AEMeasurable X P) :
+    erealIntegral P (fun ω ↦ U (X ω)) =
+      (P.real univ : EReal) * U ∞ - (∫⁻ ω, U.loss (X ω) ∂P : ℝ≥0∞) := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  have hconst : erealIntegral P (fun _ ↦ U ∞) = ((P.real univ * c : ℝ) : EReal) := by
+    rw [erealIntegral_const, hc, EReal.coe_mul]
+  simp_rw [fun ω ↦ apply_eq_sub_loss hU (X ω)]
+  rw [erealIntegral_sub aemeasurable_const (U.aemeasurable_loss hX).eintegrable_coe_ennreal
+    (.inl (hconst ▸ EReal.coe_ne_top _)) (.inl (hconst ▸ EReal.coe_ne_bot _)),
+    erealIntegral_const, erealIntegral_coe_ennreal]
+
+/-- The expected loss of `X` is at most that of `Y` if and only if the expected utility of `Y` is at
+most that of `X`. -/
+private theorem lintegral_loss_le_iff [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤) (hX : AEMeasurable X P)
+    (hY : AEMeasurable Y P) :
+    ∫⁻ ω, U.loss (X ω) ∂P ≤ ∫⁻ ω, U.loss (Y ω) ∂P ↔
+      erealIntegral P (fun ω ↦ U (Y ω)) ≤ erealIntegral P (fun ω ↦ U (X ω)) := by
+  obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
+  rw [erealIntegral_eq_sub_lintegral_loss hU hX, erealIntegral_eq_sub_lintegral_loss hU hY, hc]
+  simp only [← EReal.coe_mul, sub_eq_add_neg, (EReal.addLECancellable_coe _).add_le_add_iff_left,
+    EReal.neg_le_neg_iff, EReal.coe_ennreal_le_coe_ennreal_iff]
+
+/-- The expected loss of a function which is bounded below by a positive constant is finite. -/
+private theorem lintegral_loss_ne_top [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤) {δ : ℝ≥0∞}
+    (hδ : δ ≠ 0) (hX : ∀ ω, δ ≤ X ω) : ∫⁻ ω, U.loss (X ω) ∂P ≠ ∞ := by
+  refine ne_top_of_le_ne_top (b := U.loss δ * P univ)
+    (ENNReal.mul_ne_top (loss_ne_top hU hδ) (measure_ne_top P univ)) ?_
+  rw [← lintegral_const]
+  exact lintegral_mono fun ω ↦ U.antitone_loss (hX ω)
+
+/-! ### Minimizers of the expected loss satisfy the first-order condition -/
+
+/-- If an element `X` of a convex set minimizes the expected loss, then the derivative of the
+utility vanishes at `X` almost everywhere where an element `Y` of finite expected loss is
+infinite. -/
+private theorem ae_deriv_eq_zero_of_eq_top (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (hX : X ∈ 𝓔) (hY : Y ∈ 𝓔) (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P)
+    (hmin : ∀ Z ∈ 𝓔, ∫⁻ ω, U.loss (X ω) ∂P ≤ ∫⁻ ω, U.loss (Z ω) ∂P)
+    (hYl : ∫⁻ ω, U.loss (Y ω) ∂P ≠ ∞) :
+    ∀ᵐ ω ∂P, Y ω = ∞ → U.deriv (X ω) = 0 := by
+  classical
+  obtain ⟨a, b, -, hb, hab, -, hb_lim⟩ := ENNReal.exists_seq_add_eq_one_tendsto_one_zero
+  -- A mixture of `X` and `Y` has no loss where `Y` is infinite.
+  let f (ω : 𝓧) : ℝ≥0∞ := if Y ω = ∞ then 0 else U.loss (X ω)
+  have hle (n : ℕ) :
+      ∫⁻ ω, U.loss (X ω) ∂P ≤ ∫⁻ ω, f ω ∂P + b n * ∫⁻ ω, U.loss (Y ω) ∂P := by
+    refine (hmin _ (h𝓔 hX hY zero_le zero_le (hab n))).trans ?_
+    rw [← lintegral_const_mul'' _ (U.aemeasurable_loss hY_meas),
+      ← lintegral_add_right' _ ((U.aemeasurable_loss hY_meas).const_mul _)]
+    refine lintegral_mono fun ω ↦ ?_
+    by_cases hω : Y ω = ∞
+    · simp [f, hω, ENNReal.mul_top (hb n), loss_top]
+    · refine (loss_add_le hU (hab n) _ _).trans ?_
+      simp only [f, hω, ite_false]
+      gcongr
+      exact mul_le_of_le_one_left' (hab n ▸ le_self_add)
+  have hlim : Tendsto (fun n ↦ ∫⁻ ω, f ω ∂P + b n * ∫⁻ ω, U.loss (Y ω) ∂P) atTop
+      (𝓝 (∫⁻ ω, f ω ∂P)) := by
+    simpa using tendsto_const_nhds.add (ENNReal.Tendsto.mul_const hb_lim (.inr hYl))
+  have hfX : f ≤ fun ω ↦ U.loss (X ω) := fun ω ↦ by
+    by_cases hω : Y ω = ∞ <;> simp [f, hω]
+  have hf := ae_eq_of_ae_le_of_lintegral_le (ae_of_all P hfX)
+    (ne_top_of_le_ne_top hYl ((lintegral_mono hfX).trans (hmin Y hY)))
+    (U.aemeasurable_loss hX_meas) (ge_of_tendsto' hlim hle)
+  filter_upwards [hf] with ω hω hY_top
+  rcases eq_or_ne (X ω) ∞ with hX_top | hX_top
+  · rw [hX_top, U.deriv_top_eq_zero hU]
+  · refine U.deriv_eq_zero_of_apply_eq_apply_top hX_top ?_
+    have h0 : U.loss (X ω) = 0 := by simpa [f, hY_top] using hω.symm
+    rw [apply_eq_sub_loss hU, h0, EReal.coe_ennreal_zero, sub_zero]
+
+/-- The integral of the tangent inequality at a mixture of a minimizer `X` of the expected loss and
+of another element `Y`. -/
+private theorem lintegral_deriv_mixture_mul_tsub_le (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (hX : X ∈ 𝓔) (hY : Y ∈ 𝓔) (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P)
+    (hmin : ∀ Z ∈ 𝓔, ∫⁻ ω, U.loss (X ω) ∂P ≤ ∫⁻ ω, U.loss (Z ω) ∂P)
+    (hXl : ∫⁻ ω, U.loss (X ω) ∂P ≠ ∞) {a b : ℝ≥0∞} (ha : a ≠ 0) (hb : b ≠ 0) (hab : a + b = 1) :
+    ∫⁻ ω, (U.deriv (a * X ω + b * Y ω)).toENNReal * (Y ω - X ω) ∂P ≤
+      ∫⁻ ω, (U.deriv (a * X ω + b * Y ω)).toENNReal * (X ω - Y ω) ∂P := by
+  have hb_top : b ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have hmeas : AEMeasurable
+      (fun ω ↦ b * ((U.deriv (a * X ω + b * Y ω)).toENNReal * (Y ω - X ω))) P :=
+    ((U.continuous_deriv.measurable.comp_aemeasurable
+      ((hX_meas.const_mul a).add (hY_meas.const_mul b))).ereal_toENNReal.mul
+        (hY_meas.sub hX_meas)).const_mul b
+  have h := lintegral_mono (μ := P) fun ω ↦ loss_add_mul_deriv_le hU ha hb hab (X ω) (Y ω)
+  rw [lintegral_add_right' _ hmeas, lintegral_add_left' (U.aemeasurable_loss hX_meas),
+    lintegral_const_mul' _ _ hb_top, lintegral_const_mul' _ _ hb_top] at h
+  have h' := (add_le_add_left (hmin _ (h𝓔 hX hY zero_le zero_le hab)) _).trans h
+  exact (ENNReal.mul_le_mul_iff_right hb hb_top).1 ((ENNReal.add_le_add_iff_left hXl).1 h')
+
+/-- At a mixture of `x` and `y` where `x` has weight at least `1 / 2`, the truncated first-order
+term is bounded by twice the loss at `y`. -/
+private theorem deriv_mixture_mul_tsub_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞} (ha : 2⁻¹ ≤ a) (hb : b ≠ 0)
+    (hab : a + b = 1) (x y : ℝ≥0∞) :
+    (U.deriv (a * x + b * y)).toENNReal * (x - y) ≤ 2 * U.loss y := by
+  rcases le_total x y with h | h
+  · simp [tsub_eq_zero_of_le h]
+  have ht := loss_add_mul_deriv_le hU hb (lt_of_lt_of_le (by simp) ha).ne'
+    ((add_comm _ _).trans hab) y x
+  rw [tsub_eq_zero_of_le h, mul_zero, mul_zero, add_zero, add_comm (b * y)] at ht
+  rw [← ENNReal.inv_mul_le_iff (by simp) (by simp)]
+  exact (mul_le_mul_left ha _).trans (le_add_self.trans ht)
+
+/-- The derivative at mixtures of `x` and `y` in which the weight of `y` tends to `0`. -/
+private theorem tendsto_deriv_mixture_mul {a b : ℕ → ℝ≥0∞} (ha : Tendsto a atTop (𝓝 1))
+    (hb : Tendsto b atTop (𝓝 0)) {x y c : ℝ≥0∞} (hy : y ≠ ∞) (hc : c ≠ ∞) :
+    Tendsto (fun n ↦ (U.deriv (a n * x + b n * y)).toENNReal * c) atTop
+      (𝓝 ((U.deriv x).toENNReal * c)) := by
+  have h := (ENNReal.Tendsto.mul_const (b := x) ha (.inl one_ne_zero)).add
+    (ENNReal.Tendsto.mul_const hb (.inr hy))
+  rw [one_mul, zero_mul, add_zero] at h
+  exact ENNReal.Tendsto.mul_const
+    (((EReal.continuous_toENNReal.comp U.continuous_deriv).tendsto x).comp h) (.inr hc)
+
+/-- The first-order condition for a minimizer `X` of the expected loss, tested against an element
+`Y` of finite expected loss: the limit of the tangent inequality at the mixtures of `X` and `Y`, as
+the weight of `Y` tends to `0`. -/
+private theorem lintegral_deriv_mul_tsub_le (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (hX : X ∈ 𝓔) (hY : Y ∈ 𝓔) (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P)
+    (hmin : ∀ Z ∈ 𝓔, ∫⁻ ω, U.loss (X ω) ∂P ≤ ∫⁻ ω, U.loss (Z ω) ∂P)
+    (hYl : ∫⁻ ω, U.loss (Y ω) ∂P ≠ ∞) :
+    ∫⁻ ω, (U.deriv (X ω)).toENNReal * (Y ω - X ω) ∂P ≤
+        ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - Y ω) ∂P ∧
+      ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - Y ω) ∂P ≠ ∞ := by
+  obtain ⟨a, b, ha, hb, hab, ha_lim, hb_lim⟩ := ENNReal.exists_seq_add_eq_one_tendsto_one_zero
+  have ha0 (n : ℕ) : a n ≠ 0 := (lt_of_lt_of_le (by simp) (ha n)).ne'
+  let D (n : ℕ) (ω : 𝓧) : ℝ≥0∞ := (U.deriv (a n * X ω + b n * Y ω)).toENNReal
+  have hD (n : ℕ) : AEMeasurable (D n) P := (U.continuous_deriv.measurable.comp_aemeasurable
+    ((hX_meas.const_mul _).add (hY_meas.const_mul _))).ereal_toENNReal
+  have hbound (n : ℕ) (ω : 𝓧) : D n ω * (X ω - Y ω) ≤ 2 * U.loss (Y ω) :=
+    deriv_mixture_mul_tsub_le hU (ha n) (hb n) (hab n) (X ω) (Y ω)
+  have hfin : ∫⁻ ω, 2 * U.loss (Y ω) ∂P ≠ ∞ := by
+    rw [lintegral_const_mul' _ _ (by simp)]
+    finiteness
+  have hlim (ω : 𝓧) : Tendsto (fun n ↦ D n ω * (X ω - Y ω)) atTop
+      (𝓝 ((U.deriv (X ω)).toENNReal * (X ω - Y ω))) := by
+    rcases le_or_gt (X ω) (Y ω) with h | h
+    · simp [tsub_eq_zero_of_le h]
+    rcases eq_or_ne (X ω) ∞ with hXω | hXω
+    · simp [D, hXω, ENNReal.mul_top (ha0 _), U.deriv_top_eq_zero hU]
+    · exact tendsto_deriv_mixture_mul ha_lim hb_lim h.ne_top (by finiteness)
+  have hint := tendsto_lintegral_of_dominated_convergence' (fun ω ↦ 2 * U.loss (Y ω))
+    (fun n ↦ (hD n).mul (hX_meas.sub hY_meas)) (fun n ↦ ae_of_all _ (hbound n)) hfin
+    (ae_of_all _ hlim)
+  refine ⟨?_, ne_top_of_le_ne_top hfin
+    (lintegral_mono fun ω ↦ le_of_tendsto' (hlim ω) fun n ↦ hbound n ω)⟩
+  calc ∫⁻ ω, (U.deriv (X ω)).toENNReal * (Y ω - X ω) ∂P
+      ≤ ∫⁻ ω, liminf (fun n ↦ D n ω * (Y ω - X ω)) atTop ∂P := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ae_deriv_eq_zero_of_eq_top hU h𝓔 hX hY hX_meas hY_meas hmin hYl] with ω hω
+        rcases eq_or_ne (Y ω) ∞ with hYω | hYω
+        · simp [hω hYω]
+        · exact (tendsto_deriv_mixture_mul ha_lim hb_lim hYω (by finiteness)).liminf_eq.ge
+    _ ≤ liminf (fun n ↦ ∫⁻ ω, D n ω * (Y ω - X ω) ∂P) atTop :=
+        lintegral_liminf_le' fun n ↦ (hD n).mul (hY_meas.sub hX_meas)
+    _ ≤ liminf (fun n ↦ ∫⁻ ω, D n ω * (X ω - Y ω) ∂P) atTop :=
+        liminf_le_liminf <| .of_forall fun n ↦ lintegral_deriv_mixture_mul_tsub_le hU h𝓔 hX hY
+          hX_meas hY_meas hmin (ne_top_of_le_ne_top hYl (hmin Y hY)) (ha0 n) (hb n) (hab n)
+    _ = ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - Y ω) ∂P := hint.liminf_eq
+
+/-- The derivative at `x` is bounded by the first-order term tested against `1`, up to a
+constant. -/
+private theorem toENNReal_deriv_le (U : EVarUtility) (x : ℝ≥0∞) :
+    (U.deriv x).toENNReal ≤ 2 * ((U.deriv x).toENNReal * (1 - x)) + (U.deriv 2⁻¹).toENNReal := by
+  rcases le_total x 2⁻¹ with hx | hx
+  · refine le_add_right ?_
+    have h : (1 : ℝ≥0∞) ≤ 2 * (1 - x) := by
+      rw [← ENNReal.inv_le_iff_le_mul (by simp) (by simp), ← ENNReal.one_sub_inv_two]
+      exact tsub_le_tsub_left hx 1
+    calc (U.deriv x).toENNReal = (U.deriv x).toENNReal * 1 := (mul_one _).symm
+      _ ≤ (U.deriv x).toENNReal * (2 * (1 - x)) := by gcongr
+      _ = 2 * ((U.deriv x).toENNReal * (1 - x)) := by ring
+  · exact le_add_left (EReal.toENNReal_le_toENNReal (U.antitone_deriv hx))
+
+/-! ### Maximizers of the expected utility -/
+
+/-- An element which maximizes the expected utility minimizes the expected loss. -/
+private theorem lintegral_loss_le_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+    (h𝓔 : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P) (hX : X ∈ 𝓔)
+    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) :
+    ∀ Y ∈ 𝓔, ∫⁻ ω, U.loss (X ω) ∂P ≤ ∫⁻ ω, U.loss (Y ω) ∂P := fun _ hY ↦
+  (lintegral_loss_le_iff hU (h𝓔 hX) (h𝓔 hY)).2 (isMaxOn_iff.1 hmax _ hY)
+
+/-- Let `X` maximize the expected utility in a convex set of `P`-almost everywhere measurable
+functions which contains `1`, for a utility which is finite at `∞` and a finite measure `P`. Then
+`U'(X) X` has finite integral. -/
+theorem lintegral_deriv_mul_self_ne_top_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+    (h𝓔 : Convex ℝ≥0∞ 𝓔) (h_one : 1 ∈ 𝓔) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
+    (hX : X ∈ 𝓔)
+    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) :
+    ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P ≠ ∞ := by
+  have hD : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal) P :=
+    (U.continuous_deriv.measurable.comp_aemeasurable (h_meas hX)).ereal_toENNReal
+  obtain ⟨hle, hfin⟩ := lintegral_deriv_mul_tsub_le hU h𝓔 hX h_one (h_meas hX) (h_meas h_one)
+    (lintegral_loss_le_of_isMaxOn hU h_meas hX hmax)
+    (lintegral_loss_ne_top hU one_ne_zero fun _ ↦ le_rfl)
+  simp only [Pi.one_apply] at hle hfin
+  have hfin' := ne_top_of_le_ne_top hfin hle
+  have hU_half : (U.deriv 2⁻¹).toENNReal ≠ ∞ :=
+    EReal.toENNReal_ne_top_iff.2 (U.deriv_ne_top (by simp))
+  refine ne_top_of_le_ne_top (b := ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - 1) ∂P +
+    (2 * ∫⁻ ω, (U.deriv (X ω)).toENNReal * (1 - X ω) ∂P + (U.deriv 2⁻¹).toENNReal * P univ))
+    (by finiteness) ?_
+  have hmeas : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal * (X ω - 1)) P :=
+    hD.mul ((h_meas hX).sub aemeasurable_const)
+  rw [← lintegral_const_mul' _ _ (by simp), ← lintegral_const, ← lintegral_add_right _
+    measurable_const, ← lintegral_add_left' hmeas]
+  refine lintegral_mono fun ω ↦ ?_
+  calc (U.deriv (X ω)).toENNReal * X ω
+      ≤ (U.deriv (X ω)).toENNReal * (X ω - 1 + 1) := by
+        gcongr
+        exact le_tsub_add
+    _ = (U.deriv (X ω)).toENNReal * (X ω - 1) + (U.deriv (X ω)).toENNReal := by
+        rw [mul_add, mul_one]
+    _ ≤ _ := by
+        gcongr
+        exact U.toENNReal_deriv_le (X ω)
+
+/-- The integrals of `U'(X) Y` and `U'(X) X` differ by the two parts of the first-order term. -/
+private theorem lintegral_deriv_mul_add (hX : AEMeasurable X P) (hY : AEMeasurable Y P) :
+    ∫⁻ ω, (U.deriv (X ω)).toENNReal * Y ω ∂P + ∫⁻ ω, (U.deriv (X ω)).toENNReal * (X ω - Y ω) ∂P =
+      ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P +
+        ∫⁻ ω, (U.deriv (X ω)).toENNReal * (Y ω - X ω) ∂P := by
+  have hD : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal) P :=
+    (U.continuous_deriv.measurable.comp_aemeasurable hX).ereal_toENNReal
+  have h₁ : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal * Y ω) P := hD.mul hY
+  have h₂ : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal * X ω) P := hD.mul hX
+  rw [← lintegral_add_left' h₁, ← lintegral_add_left' h₂]
+  refine lintegral_congr fun ω ↦ ?_
+  simp only [← mul_add, add_tsub_eq_max, max_comm]
+
+/-- Let `X` maximize the expected utility in a convex set of `P`-almost everywhere measurable
+functions which contains `1`, for a utility which is finite at `∞` and a finite measure `P`. Then
+the integral of `U'(X) Y`, for `Y` in the set, is greatest for `Y = X`. The expected utility of `Y`
+may be `-∞`. -/
+theorem lintegral_deriv_mul_le_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+    (h𝓔 : Convex ℝ≥0∞ 𝓔) (h_one : 1 ∈ 𝓔) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
+    (hX : X ∈ 𝓔)
+    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) (hY : Y ∈ 𝓔) :
+    ∫⁻ ω, (U.deriv (X ω)).toENNReal * Y ω ∂P ≤ ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P := by
+  -- the case of a finite expected loss
+  have key {Z : 𝓧 → ℝ≥0∞} (hZ : Z ∈ 𝓔) (hZl : ∫⁻ ω, U.loss (Z ω) ∂P ≠ ∞) :
+      ∫⁻ ω, (U.deriv (X ω)).toENNReal * Z ω ∂P ≤ ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P := by
+    obtain ⟨hle, hfin⟩ := lintegral_deriv_mul_tsub_le hU h𝓔 hX hZ (h_meas hX) (h_meas hZ)
+      (lintegral_loss_le_of_isMaxOn hU h_meas hX hmax) hZl
+    refine (ENNReal.add_le_add_iff_right hfin).1 ?_
+    rw [lintegral_deriv_mul_add (h_meas hX) (h_meas hZ)]
+    gcongr
+  -- in general, replace `Y` with its mixtures with `1`, which are bounded below
+  obtain ⟨a, b, -, hb, hab, ha_lim, -⟩ := ENNReal.exists_seq_add_eq_one_tendsto_one_zero
+  refine le_of_tendsto' (f := fun n ↦ a n * ∫⁻ ω, (U.deriv (X ω)).toENNReal * Y ω ∂P)
+    (by simpa using ENNReal.Tendsto.mul_const ha_lim (.inl one_ne_zero)) fun n ↦ ?_
+  have ha_top : a n ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab n ▸ le_self_add)
+  refine le_trans ?_ (key (h𝓔 hY h_one zero_le zero_le (hab n))
+    (lintegral_loss_ne_top hU (hb n) fun ω ↦ by simp))
+  rw [← lintegral_const_mul' _ _ ha_top]
+  refine lintegral_mono fun ω ↦ ?_
+  rw [mul_left_comm]
+  gcongr
+  simp
+
+/-- The positive and negative parts of the first-order term, computed in `[0, ∞]`. -/
+private theorem toENNReal_deriv_mul_sub (hU : U ∞ ≠ ⊤) (x y : ℝ≥0∞) :
+    (U.deriv x * ((y : EReal) - x)).toENNReal = (U.deriv x).toENNReal * (y - x) ∧
+      (-(U.deriv x * ((y : EReal) - x))).toENNReal = (U.deriv x).toENNReal * (x - y) := by
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp [U.deriv_top_eq_zero hU]
+  · rw [← mul_neg, EReal.neg_coe_ennreal_sub_coe_ennreal (.inr hx)]
+    simp [EReal.toENNReal_mul (U.deriv_nonneg x),
+      EReal.toENNReal_sub (EReal.coe_ennreal_nonneg _)]
+
+/-- Let `X` maximize the expected utility in a convex set of `P`-almost everywhere measurable
+functions which contains `1`, for a utility which is finite at `∞` and a finite measure `P`. Then
+the integral of the first-order term `U'(X) (Y - X)` is not `-∞`. This holds for every function `Y`,
+also outside the set. -/
+theorem erealIntegral_deriv_mul_sub_ne_bot_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+    (h𝓔 : Convex ℝ≥0∞ 𝓔) (h_one : 1 ∈ 𝓔) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
+    (hX : X ∈ 𝓔)
+    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X)
+    (Y : 𝓧 → ℝ≥0∞) :
+    erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≠ ⊥ := by
+  simp_rw [Ne, erealIntegral_eq_bot_iff, (toENNReal_deriv_mul_sub hU _ _).2]
+  refine ne_top_of_le_ne_top
+    (lintegral_deriv_mul_self_ne_top_of_isMaxOn hU h𝓔 h_one h_meas hX hmax) ?_
+  gcongr
+  exact tsub_le_self
+
+/-- **The first-order condition for a bounded utility.** Let `X` maximize the expected utility in a
+convex set of `P`-almost everywhere measurable functions which contains `1`, for a utility which is
+finite at `∞` and a finite measure `P`. Then the integral of `U'(X) (Y - X)` is at most `0`, for
+every `Y` in the set. -/
+theorem erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤)
+    (h𝓔 : Convex ℝ≥0∞ 𝓔) (h_one : 1 ∈ 𝓔) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
+    (hX : X ∈ 𝓔)
+    (hmax : IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X) (hY : Y ∈ 𝓔) :
+    erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≤ 0 := by
+  simp_rw [erealIntegral_def, EReal.sub_nonpos, EReal.coe_ennreal_le_coe_ennreal_iff,
+    (toENNReal_deriv_mul_sub hU _ _).1, (toENNReal_deriv_mul_sub hU _ _).2]
+  refine (ENNReal.add_le_add_iff_left
+    (lintegral_deriv_mul_self_ne_top_of_isMaxOn hU h𝓔 h_one h_meas hX hmax)).1 ?_
+  rw [← lintegral_deriv_mul_add (h_meas hX) (h_meas hY)]
+  exact add_le_add_left (lintegral_deriv_mul_le_of_isMaxOn hU h𝓔 h_one h_meas hX hmax hY) _
+
+/-- The expected loss is convex on a convex set of almost everywhere measurable functions. -/
+private theorem convexOn_lintegral_loss (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P) :
+    ConvexOn ℝ≥0∞ 𝓔 fun Y ↦ ∫⁻ ω, U.loss (Y ω) ∂P := by
+  refine ⟨h𝓔, fun Y hY Z hZ a b _ _ hab ↦ ?_⟩
+  have hYm := U.aemeasurable_loss (h_meas hY)
+  have hZm := U.aemeasurable_loss (h_meas hZ)
+  calc ∫⁻ ω, U.loss ((a • Y + b • Z) ω) ∂P
+      ≤ ∫⁻ ω, a * U.loss (Y ω) + b * U.loss (Z ω) ∂P :=
+        lintegral_mono fun ω ↦ loss_add_le hU hab _ _
+    _ = a * ∫⁻ ω, U.loss (Y ω) ∂P + b * ∫⁻ ω, U.loss (Z ω) ∂P := by
+        rw [lintegral_add_left' (hYm.const_mul a), lintegral_const_mul'' _ hYm,
+          lintegral_const_mul'' _ hZm]
+
+/-! ### Existence -/
+
+/-- **Existence of a maximizer.** Let `𝓔` be a nonempty convex set of `P`-almost everywhere
+measurable functions which is closed under the lower limit of sequences. For a utility which is
+finite at `∞` and a finite measure `P`, the set `𝓔` has an element of greatest expected utility. If
+every element of `𝓔` has expected utility `-∞`, then every element is a maximizer. -/
+theorem exists_isMaxOn_erealIntegral [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (h_ne : 𝓔.Nonempty) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
+    (h_liminf : ∀ Y : ℕ → 𝓧 → ℝ≥0∞, (∀ n, Y n ∈ 𝓔) → (fun ω ↦ liminf (Y · ω) atTop) ∈ 𝓔) :
+    ∃ X ∈ 𝓔, IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X := by
+  -- It suffices to minimize the expected loss `F`.
+  let F (Y : 𝓧 → ℝ≥0∞) : ℝ≥0∞ := ∫⁻ ω, U.loss (Y ω) ∂P
+  suffices h : ∃ X ∈ 𝓔, F X ≤ sInf (F '' 𝓔) by
+    obtain ⟨X, hX, hle⟩ := h
+    exact ⟨X, hX, isMaxOn_iff.2 fun W hW ↦ (lintegral_loss_le_iff hU (h_meas hX) (h_meas hW)).1
+      (hle.trans (sInf_le (mem_image_of_mem F hW)))⟩
+  -- By the Komlós lemma, a minimizing sequence for the expected loss converges almost everywhere.
+  obtain ⟨u, hu, hu_anti, hu_lim⟩ :=
+    exists_seq_forall_mem_and_tendsto_sInf (f := F) h_ne (OrderBot.bddBelow _)
+  let K (n : ℕ) : Set (𝓧 → ℝ≥0∞) := {Y ∈ 𝓔 | F Y ≤ F (u n)}
+  have hK_anti : Antitone K := fun _ _ hn _ hY ↦ ⟨hY.1, hY.2.trans (hu_anti hn)⟩
+  obtain ⟨Y, Z, hYK, -, hlim⟩ := hK_anti.exists_forall_mem_ae_tendsto_of_convex (P := P)
+    (fun n ↦ (convexOn_lintegral_loss hU h𝓔 h_meas).convex_le (F (u n)))
+    (fun n ↦ ⟨u n, hu n, le_rfl⟩) fun Y hY ↦ h_meas hY.1
+  refine ⟨_, h_liminf Y fun n ↦ (hYK n).1, ?_⟩
+  -- By Fatou's lemma, the lower limit of the sequence is a minimizer.
+  calc ∫⁻ ω, U.loss (liminf (Y · ω) atTop) ∂P
+      ≤ ∫⁻ ω, liminf (fun n ↦ U.loss (Y n ω)) atTop ∂P := by
+        refine lintegral_mono_ae (hlim.mono fun ω hω ↦ ?_)
+        rw [hω.liminf_eq]
+        exact (((continuous_loss hU).tendsto _).comp hω).liminf_eq.ge
+    _ ≤ liminf (fun n ↦ F (Y n)) atTop :=
+        lintegral_liminf_le' fun n ↦ U.aemeasurable_loss (h_meas (hYK n).1)
+    _ ≤ liminf (fun n ↦ F (u n)) atTop := liminf_le_liminf (.of_forall fun n ↦ (hYK n).2)
+    _ = sInf (F '' 𝓔) := hu_lim.liminf_eq
+
+end EVarUtility
+
+namespace IsEVarClass
+
+/-- For a utility which is finite at `∞` and a finite measure, a class has an element of greatest
+expected utility. This is a case of `TauCeti.EVarUtility.exists_isMaxOn_erealIntegral`, which does
+not require the set to contain `1`. -/
+theorem exists_isMaxOn_erealIntegral (h𝓔 : IsEVarClass 𝓔) (hU : U ∞ ≠ ⊤) (P : Measure 𝓧)
+    [IsFiniteMeasure P] :
+    ∃ X ∈ 𝓔, IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X :=
+  U.exists_isMaxOn_erealIntegral hU h𝓔.convex ⟨1, h𝓔.one_mem⟩
+    (fun _ hY ↦ (h𝓔.measurable hY).aemeasurable) h𝓔.liminf_mem
+
+/-- **Existence of a numeraire for a bounded utility** (Larsson–Ramdas–Ruf). For a utility `U` which
+is finite at `∞` and a finite measure `P`, a class `𝓔` has an element `X` which satisfies the
+first-order condition for the maximality of the expected utility: for every `Y ∈ 𝓔`, the integral of
+`U'(X) (Y - X)` is at most `0`, and it is not `-∞`. The hypothesis on `U` says that `U` is bounded
+above by a real number. The value `-∞` is excluded since it is also the value of the integral when
+both parts of the function have infinite integral. -/
+theorem exists_forall_erealIntegral_deriv_mul_sub (h𝓔 : IsEVarClass 𝓔) (hU : U ∞ ≠ ⊤)
+    (P : Measure 𝓧) [IsFiniteMeasure P] :
+    ∃ X ∈ 𝓔, ∀ Y ∈ 𝓔,
+      erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≠ ⊥ ∧
+      erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≤ 0 := by
+  obtain ⟨X, hX, hmax⟩ := h𝓔.exists_isMaxOn_erealIntegral hU P
+  have h_meas ⦃Y : 𝓧 → ℝ≥0∞⦄ (hY : Y ∈ 𝓔) : AEMeasurable Y P := (h𝓔.measurable hY).aemeasurable
+  exact ⟨X, hX, fun Y hY ↦
+    ⟨U.erealIntegral_deriv_mul_sub_ne_bot_of_isMaxOn hU h𝓔.convex h𝓔.one_mem h_meas hX hmax Y,
+      U.erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn hU h𝓔.convex h𝓔.one_mem h_meas hX hmax hY⟩⟩
+
+end IsEVarClass
+
+end TauCeti
