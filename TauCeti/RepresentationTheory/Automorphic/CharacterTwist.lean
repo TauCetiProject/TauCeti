@@ -46,6 +46,8 @@ automorphic.
 
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
+* `TauCeti.adelicSmoothFunctions.representation_mulCharacter`: the action of the enveloping algebra
+  on `χ f`.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
 * `isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff`, in the namespace
@@ -289,6 +291,18 @@ theorem mulCharacterLieModuleHom_apply (χ : smoothCharacters I G D)
   simp [mulCharacterLieModuleHom, ← LieModuleHom.coe_toLinearMap]
 
 open _root_.TauCeti.UniversalEnvelopingAlgebra
+
+/-- The enveloping algebra acts on `χ f` through the shift `X ↦ X + dχ(X)`:
+`R(u) (χ f) = χ R(u') f`, where `u'` is the image of `u` under the shift. -/
+theorem representation_mulCharacter (χ : smoothCharacters I G D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u (mulCharacter χ f) =
+      mulCharacter χ (representation ℂ _ (adelicSmoothFunctions I G D)
+        (LieCharacter.envelopingShift (differential χ) u) f) := by
+  simpa only [mulCharacterLieModuleHom_apply, ofTwist_representation,
+    LieCharacterTwist.ofTwist_toTwist] using
+    (map_representation ℂ _ _ _ (mulCharacterLieModuleHom χ) u (.toTwist _ f)).symm
 
 /-- **Multiplication by a smooth character preserves and reflects finiteness under the centre of the
 enveloping algebra.** -/

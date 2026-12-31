@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
-public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Square-integrable smooth functions on an adelic quotient
@@ -310,31 +310,10 @@ derivatives to those with character `θ χ`. -/
 theorem mulCharacter_mem_smoothSquareIntegrable {θ : smoothCharacters I G D} {χ' : Δ →* Circle}
     (hθ : ∀ x, ‖(θ.val x : ℂ)‖ = 1) (hχ' : ∀ δ : Δ, (χ' δ : ℂ) = θ.val δ * χ δ)
     (hf : f ∈ smoothSquareIntegrable I χ ν) : mulCharacter θ f ∈ smoothSquareIntegrable I χ' ν := by
-  -- The derivatives of `θ f` are products of `θ` with elements of the original space.
-  have key (u) : ∀ f ∈ smoothSquareIntegrable I χ ν, ∃ g ∈ smoothSquareIntegrable I χ ν,
-      representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ u (mulCharacter θ f) = mulCharacter θ g := by
-    induction u using induction_ι with
-    | algebraMap r => exact fun f hf ↦ ⟨r • f, Submodule.smul_mem _ r hf, by
-        rw [AlgHom.commutes, Module.algebraMap_end_apply, map_smul]⟩
-    | ι X => exact fun f hf ↦ ⟨derivedAction I G D X f + differential θ X • f,
-        add_mem (derivedAction_mem_smoothSquareIntegrable hf X) (Submodule.smul_mem _ _ hf), by
-        rw [representation_ι_apply, lie_eq_derivedAction, derivedAction_mulCharacter, map_add,
-          map_smul]⟩
-    | mul u v hu hv =>
-      intro f hf
-      obtain ⟨g, hg, h⟩ := hv f hf
-      obtain ⟨g', hg', h'⟩ := hu g hg
-      exact ⟨g', hg', by rw [map_mul, mul_apply_eq_comp, h, h']⟩
-    | add u v hu hv =>
-      intro f hf
-      obtain ⟨g, hg, h⟩ := hu f hf
-      obtain ⟨g', hg', h'⟩ := hv f hf
-      exact ⟨g + g', add_mem hg hg', by rw [map_add, LinearMap.add_apply, h, h', map_add]⟩
-  refine mem_smoothSquareIntegrable_iff.mpr
-    ⟨(mulCharacter_mem_leftEquivariant_iff fun δ ↦ Units.ext (hχ' δ)).mpr
-      (smoothSquareIntegrable_le_leftEquivariant I χ ν hf), fun u ↦ ?_⟩
-  obtain ⟨g, hg, h⟩ := key u f hf
-  simpa only [h, mulCharacter_apply, norm_mul, hθ, one_mul] using memLp_norm_apply_out hg
+  rw [mem_smoothSquareIntegrable_iff] at hf ⊢
+  refine ⟨(mulCharacter_mem_leftEquivariant_iff fun δ ↦ Units.ext (hχ' δ)).mpr hf.1, fun u ↦ ?_⟩
+  simpa only [representation_mulCharacter, mulCharacter_apply, norm_mul, hθ, one_mul] using
+    hf.2 (LieAlgebra.LieCharacter.envelopingShift (differential θ) u)
 
 end Space
 

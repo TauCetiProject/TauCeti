@@ -301,7 +301,8 @@ theorem peterssonForm_lie_one_tmul_left (X : GroupLieAlgebra I G)
     rw [Measure.map_apply ((expFlow Δ X).continuous_toFun t).measurable hs,
       funext (expFlow_apply Δ X t)]
     exact SMulInvariantMeasure.measure_preimage_smul _ hs
-  · convert hasDerivAt_conj_mul f.val f'.val X q.out using 1
+  · simp only [coe_lie_smoothSquareIntegrable]
+    convert hasDerivAt_conj_mul f.val f'.val X q.out using 1
     funext s
     have hq (y : G × D) : MulOpposite.op y • q = Quotient.mk (orbitRel Δ (G × D)) (q.out * y) := by
       rw [← op_smul_eq_mul, ← orbitRel.Quotient.smul_mk, Quotient.out_eq]
