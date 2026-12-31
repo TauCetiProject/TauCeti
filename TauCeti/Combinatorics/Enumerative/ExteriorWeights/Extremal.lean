@@ -244,7 +244,7 @@ theorem le_of_mem_image_of_forall_sum_le (hcard : S.card + T.card ≤ m)
 
 /-- If a subset contains every index lighter than `v` and only indices of weight at most `v`,
 its deficit from `v` is the deficit of all indices lighter than `v`. -/
-private theorem sum_filter_lt_sub_eq {v : ℤ} (hsub : ∀ a, w a < v → a ∈ S)
+theorem sum_filter_lt_sub_eq {v : ℤ} (hsub : ∀ a, w a < v → a ∈ S)
     (hle : ∀ a ∈ S, w a ≤ v) :
     ∑ a with w a < v, (v - w a) = S.card * v - ∑ a ∈ S, w a := by
   have hfilter : S.filter (fun a => w a < v) = Finset.univ.filter (fun a => w a < v) := by
