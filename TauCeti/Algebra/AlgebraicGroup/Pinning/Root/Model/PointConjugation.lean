@@ -45,11 +45,15 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
+-- The two `simp↓` lemmas are used before `simp` rewrites the differential of a conjugation as the
+-- adjoint representation. The argument `(R := k)` keeps `CommAlgCat.of k k`, which `simp` would
+-- reduce to `k`, out of their left-hand sides.
 /-- **Conjugation by a point `t` of the torus multiplies the simple root vector `X_i` by
 `t(α_i)`.** -/
+@[simp↓]
 theorem dualCotangentMap_innerConjugationIso_simpleRootVector (t : Multiplicative X →* kˣ)
     (i : b.support) :
-    Derivation.dualCotangentMap (H.innerConjugationIso (M.torusPoints t)).hom.hom
+    Derivation.dualCotangentMap (H.innerConjugationIso (M.torusPoints (R := k) t)).hom.hom
         (M.simpleRootVector i) = t (.ofAdd (P.root i)) • M.simpleRootVector i := by
   have hi := (M.isSimpleRoot_root_iff i).mpr i.property
   have h := Pinning.rootVector_congr
@@ -62,9 +66,10 @@ theorem dualCotangentMap_innerConjugationIso_simpleRootVector (t : Multiplicativ
 
 /-- Conjugation by the point `y(u)` of a cocharacter `y` multiplies the simple root vector `X_i` by
 `u ^ ⟨α_i, y⟩`. -/
+@[simp↓]
 theorem dualCotangentMap_innerConjugationIso_cocharacterPoints_simpleRootVector (y : Y) (u : kˣ)
     (i : b.support) :
-    Derivation.dualCotangentMap (H.innerConjugationIso (M.cocharacterPoints y u)).hom.hom
+    Derivation.dualCotangentMap (H.innerConjugationIso (M.cocharacterPoints (R := k) y u)).hom.hom
         (M.simpleRootVector i) = (u ^ P.toLinearMap (P.root i) y) • M.simpleRootVector i := by
   rw [cocharacterPoints_apply, dualCotangentMap_innerConjugationIso_simpleRootVector,
     RootPairing.cocharacterHom_apply, toAdd_ofAdd]
@@ -83,8 +88,9 @@ theorem comapOfIso_innerConjugationIso_torusPoints_eq_self_iff (t : Multiplicati
     rw [charOfPoint_torusPointsMulEquiv_characterEquiv, ht i hi]
 
 /-- Conjugation by a point of the torus preserves the Borel subgroup. -/
+@[simp]
 theorem innerConjugationIso_torusPoints_mem_borel_iff (t : Multiplicative X →* kˣ) (f : H) :
-    (H.innerConjugationIso (M.torusPoints t)).hom.hom f ∈ p.borel ↔ f ∈ p.borel := by
+    (H.innerConjugationIso (M.torusPoints (R := k) t)).hom.hom f ∈ p.borel ↔ f ∈ p.borel := by
   have h := p.comapOfIso_innerConjugationIso_mapDomain_borel (M.torusPointsMulEquiv t)
   rw [Pinning.comapOfIso_borel, ← torusPoints_eq_mapDomain] at h
   rw [← HopfIdeal.mem_comapOfSurjective

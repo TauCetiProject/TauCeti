@@ -158,16 +158,17 @@ theorem PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm {a : Q
   exact congrArg M.torusPoints h
 
 variable {M} in
-/-- The points of a cocharacter fixed by the based action are fixed by the pinned action. -/
+/-- The points of a cocharacter fixed by the based action of `q` are fixed by the pinned action of
+`q`. -/
 theorem PinnedAction.pointsAction_cocharacterPoints_eq_self {a : Q →* b.basedAut}
-    (L : M.PinnedAction a) {y : Y}
-    (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y) {R : Type*} [CommRing R]
-    [Algebra k R] (q : Q) (u : Rˣ) :
+    (L : M.PinnedAction a) {y : Y} {q : Q}
+    (hy : ∀ x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y) {R : Type*} [CommRing R]
+    [Algebra k R] (u : Rˣ) :
     CommHopfAlgCat.pointsAction L.coordinate R q (M.cocharacterPoints y u) =
       M.cocharacterPoints y u := by
   have h : (a q : P.Aut).coweightEquiv.symm y = y :=
     (LinearEquiv.symm_apply_eq _).mpr <| P.flip.toPerfPair.injective <| LinearMap.ext fun x ↦ by
-      have h := hy q x
+      have h := hy x
       rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply,
         RootPairing.Equiv.toLinearMap_weightEquiv] at h
       simpa using h.symm

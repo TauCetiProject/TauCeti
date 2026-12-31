@@ -19,12 +19,12 @@ L-groups is a topological group, for example if an open subgroup of `W` acts tri
 pinned action, then so is the other.
 
 In geometric Satake `G` is the dual group and `κ` is a square root of the cyclotomic character. The
-geometric action of the Weil group on `G` agrees with the pinned one on the torus, and it multiplies
-the simple root vectors by the cyclotomic character. Over a domain of characteristic zero it is
-therefore the twist by `2ρ^∨(κ)`
+geometric action of the Weil group on `G` agrees with the pinned one on the torus, and it sends the
+simple root vector `X_i` to `χ(w) • X_{w i}` for the cyclotomic character `χ = κ ^ 2`. Over a domain
+of characteristic zero it is therefore the twist by `2ρ^∨(κ)`
 (`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_twoWeylTwist`), and the isomorphism identifies
-the geometric form of the L-group with the usual one. It depends on the choice of the square root:
-another choice `κ'` changes it by the central points `2ρ^∨(κ'(w) / κ(w))`.
+the geometric form of the L-group with the usual one. It can depend on the choice of the square
+root: another choice `κ'` changes it by the central points `2ρ^∨(κ'(w) / κ(w))`.
 
 ## Main definitions
 
@@ -58,7 +58,7 @@ open TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : TauCeti.Pinning k H r}
@@ -79,6 +79,7 @@ def twoWeylTwistContinuousMulEquiv {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist 
 @[simp]
 theorem twoWeylTwistContinuousMulEquiv_apply {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) (x : LGroup ρ k) :
+    haveI := M.finite_index
     twoWeylTwistContinuousMulEquiv L hρ hκ x =
       ⟨x.left * M.cocharacterPoints (twoWeylVector P.flip b.flip) (κ x.right), x.right⟩ := by
   rw [twoWeylTwistContinuousMulEquiv, cocycleTwistContinuousMulEquiv_apply,
@@ -87,6 +88,7 @@ theorem twoWeylTwistContinuousMulEquiv_apply {κ : W →* kˣ} (hρ : ρ = L.two
 @[simp]
 theorem twoWeylTwistContinuousMulEquiv_symm_apply {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) (x : LGroup L.coordinate k) :
+    haveI := M.finite_index
     (twoWeylTwistContinuousMulEquiv L hρ hκ).symm x =
       ⟨x.left * (M.cocharacterPoints (twoWeylVector P.flip b.flip) (κ x.right))⁻¹, x.right⟩ := by
   rw [twoWeylTwistContinuousMulEquiv, cocycleTwistContinuousMulEquiv_symm_apply,
@@ -109,6 +111,7 @@ then the isomorphism for `κ'` is the isomorphism for `κ` multiplied by the poi
 theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) (hρ' : ρ = L.twoWeylTwist κ') (hκ' : Continuous κ')
     (x : LGroup ρ k) :
+    haveI := M.finite_index
     twoWeylTwistContinuousMulEquiv L hρ' hκ' x =
       inl (M.cocharacterPoints (twoWeylVector P.flip b.flip) (κ' x.right / κ x.right)) *
         twoWeylTwistContinuousMulEquiv L hρ hκ x := by

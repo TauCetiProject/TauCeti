@@ -25,11 +25,11 @@ The main case is the sum `y = 2ρ^∨` of the positive coroots, which is fixed b
 that preserves the base. Here all pairings `⟨α_i, 2ρ^∨⟩` are `2`, so the twisted action sends `X_i`
 to `κ(q) ^ 2 • X_{q i}`. In geometric Satake `G` is the dual group and `Q` is the Weil group. The
 action on `G` that comes from the cohomology of the affine Grassmannian agrees with the pinned
-action on the torus and scales the simple root vectors by the cyclotomic character. Over a domain of
-characteristic zero, a square root `κ` of the cyclotomic character therefore writes it as a twist of
-the pinned action, also when `ρ^∨` is not a cocharacter of `G`. Over a domain, the twist does not
-depend on the choice of the square root: two square roots differ by a character `ε` with values
-`±1`, and the points `2ρ^∨(ε)` are central.
+action on the torus and sends `X_i` to `χ(q) • X_{q i}` for the cyclotomic character `χ`. Over a
+domain of characteristic zero, a square root `κ` of `χ` therefore writes it as a twist of the pinned
+action, also when `ρ^∨` is not a cocharacter of `G`. Over a domain, the twist does not depend on the
+choice of the square root: two square roots differ by a character `ε` with values `±1`, and the
+points `2ρ^∨(ε)` are central.
 
 ## Main definitions
 
@@ -89,7 +89,7 @@ variable {y : Y} (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLine
 character `κ` of `Q`. -/
 def cocharacterCocycle (κ : Q →* kˣ) : CrossedCocycle (pointsAction L.coordinate k) :=
   .ofMonoidHom ((M.cocharacterPoints y).comp κ) fun q _ ↦
-    L.pointsAction_cocharacterPoints_eq_self hy q _
+    L.pointsAction_cocharacterPoints_eq_self (hy q) _
 
 /-- The value of the cocycle at `q` is `y(κ q)`. -/
 @[simp]
@@ -138,9 +138,12 @@ theorem pointsAction_cocharacterTwist_torusPoints (κ : Q →* kˣ) (R : Type*) 
 @[simp]
 theorem cocharacterTwist_mem_borel_iff (κ : Q →* kˣ) (q : Q) (f : H) :
     (L.cocharacterTwist hy κ q).asIso.hom.hom f ∈ p.borel ↔ f ∈ p.borel := by
-  rw [cocharacterTwist_apply, Aut.mul_asIso, Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.comp_apply, _root_.CommHopfAlgCat.innerAut_asIso, M.cocharacterPoints_apply, ← map_inv,
-    M.innerConjugationIso_torusPoints_mem_borel_iff, L.coordinate_mem_borel_iff]
+  have h : (L.cocharacterTwist hy κ q).asIso.hom.hom f =
+      (H.innerConjugationIso (M.cocharacterPoints y (κ q))⁻¹).hom.hom
+        ((L.coordinate q).asIso.hom.hom f) := by
+    simp [cocharacterTwist_apply]
+  rw [h, M.cocharacterPoints_apply, ← map_inv, M.innerConjugationIso_torusPoints_mem_borel_iff,
+    L.coordinate_mem_borel_iff]
 
 /-- **The twisted action sends the simple root vector `X_i` to `κ(q) ^ ⟨α_i, y⟩ • X_{q i}`.** -/
 @[simp]
@@ -148,9 +151,12 @@ theorem dualCotangentMap_cocharacterTwist_simpleRootVector (κ : Q →* kˣ) (q 
     (i : b.support) :
     Derivation.dualCotangentMap (L.cocharacterTwist hy κ q).asIso.inv.hom (M.simpleRootVector i) =
       (κ q ^ P.toLinearMap (P.root i) y) • M.simpleRootVector (b.basedAutSupportPerm (a q) i) := by
-  rw [cocharacterTwist_apply, Aut.mul_asIso, Iso.trans_inv, _root_.CommHopfAlgCat.hom_comp,
-    Derivation.dualCotangentMap_comp, LinearMap.comp_apply, L.dualCotangentMap_simpleRootVector,
-    _root_.CommHopfAlgCat.innerAut_asIso, _root_.CommHopfAlgCat.innerConjugationIso_inv_point,
+  have h : (L.cocharacterTwist hy κ q).asIso.inv.hom =
+      (L.coordinate q).asIso.inv.hom.comp
+        (H.innerConjugationIso (M.cocharacterPoints y (κ q))⁻¹).inv.hom := by
+    simp [cocharacterTwist_apply]
+  rw [h, Derivation.dualCotangentMap_comp, LinearMap.comp_apply,
+    L.dualCotangentMap_simpleRootVector, _root_.CommHopfAlgCat.innerConjugationIso_inv_point,
     Iso.symm_inv, M.dualCotangentMap_innerConjugationIso_cocharacterPoints_simpleRootVector]
   -- The simple roots `α_i` and `q α_i` have the same pairing with `y`.
   rw [← hy q (P.root i), Base.coe_basedAutSupportPerm_apply, Equiv.root_indexEquiv_eq_smul]
@@ -162,12 +168,12 @@ theorem cocharacterTwist_one : L.cocharacterTwist hy 1 = L.coordinate := by
   rw [cocharacterTwist_apply, one_apply, map_one, map_one, one_mul]
 
 /-- The twist by the trivial cocharacter is the pinned action. -/
-theorem cocharacterTwist_of_eq_zero (hy₀ : y = 0) (κ : Q →* kˣ) :
-    L.cocharacterTwist hy κ = L.coordinate := by
-  subst hy₀
+@[simp]
+theorem cocharacterTwist_zero
+    (h : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) 0 = P.toLinearMap x 0) (κ : Q →* kˣ) :
+    L.cocharacterTwist h κ = L.coordinate := by
   ext1 q
-  rw [cocharacterTwist_apply, M.cocharacterPoints_apply, cocharacterHom_zero, one_apply,
-    map_one, map_one, one_mul]
+  rw [cocharacterTwist_apply, M.cocharacterPoints_zero, one_apply, map_one, one_mul]
 
 /-- The twists by `y(κ)` and `y'(κ')` agree exactly when the points `y(κ q) / y'(κ' q)` are central
 in the group. -/
@@ -184,13 +190,12 @@ end Cocharacter
 
 section TwoWeyl
 
-variable [Finite ι]
-
 /-- **The twist of a pinned action by `2ρ^∨(κ)`**, where `2ρ^∨` is the sum of the positive coroots:
 `q` acts by `Ad(2ρ^∨(κ q)) ∘ q`. This is an abbreviation, so that the lemmas about
 `cocharacterTwist` apply to it. By `cocharacterTwist_def` it is the twist by the crossed cocycle
 `q ↦ 2ρ^∨(κ q)`. -/
 abbrev twoWeylTwist (κ : Q →* kˣ) : Q →* Aut H :=
+  haveI := M.finite_index
   L.cocharacterTwist (y := twoWeylVector P.flip b.flip)
     (fun q x ↦ by simpa only [pairing_ofAdd_twoWeylCocharacter] using
       pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut P b (a q).property x) κ
@@ -199,15 +204,17 @@ abbrev twoWeylTwist (κ : Q →* kˣ) : Q →* Aut H :=
 theorem dualCotangentMap_twoWeylTwist_simpleRootVector (κ : Q →* kˣ) (q : Q) (i : b.support) :
     Derivation.dualCotangentMap (L.twoWeylTwist κ q).asIso.inv.hom (M.simpleRootVector i) =
       κ q ^ 2 • M.simpleRootVector (b.basedAutSupportPerm (a q) i) := by
+  have := M.finite_index
   rw [dualCotangentMap_cocharacterTwist_simpleRootVector,
-    toLinearMap_root_twoWeylVector_flip P b i.property, zpow_ofNat]
+    P.toLinearMap_root_twoWeylVector_flip b i.property, zpow_ofNat]
 
 end TwoWeyl
 
 /-- For a torus the twist by `2ρ^∨(κ)` is trivial. -/
+@[simp]
 theorem twoWeylTwist_of_isEmpty [IsEmpty ι] (κ : Q →* kˣ) :
-    L.twoWeylTwist κ = L.coordinate :=
-  L.cocharacterTwist_of_eq_zero _ (twoWeylVector_of_isEmpty P.flip b.flip) κ
+    L.twoWeylTwist κ = L.coordinate := by
+  simp [twoWeylTwist]
 
 end Connected
 
@@ -237,10 +244,11 @@ theorem cocharacterTwist_eq_cocharacterTwist_iff {y y' : Y}
   rw [div_apply, cocharacterHom_apply, cocharacterHom_apply, toAdd_ofAdd, div_eq_one]
 
 /-- **The twist by `2ρ^∨(κ)` depends only on `κ ^ 2`.** -/
-theorem twoWeylTwist_eq_of_sq_eq [Finite ι] {κ κ' : Q →* kˣ} (h : ∀ q, κ q ^ 2 = κ' q ^ 2) :
+theorem twoWeylTwist_eq_of_sq_eq {κ κ' : Q →* kˣ} (h : ∀ q, κ q ^ 2 = κ' q ^ 2) :
     L.twoWeylTwist κ = L.twoWeylTwist κ' :=
+  have := M.finite_index
   (L.cocharacterTwist_eq_cocharacterTwist_iff _ _ κ κ').mpr fun q i hi ↦ by
-    rw [toLinearMap_root_twoWeylVector_flip P b hi, zpow_ofNat, zpow_ofNat, h]
+    rw [P.toLinearMap_root_twoWeylVector_flip b hi, zpow_ofNat, zpow_ofNat, h]
 
 end IsDomain
 
@@ -275,8 +283,6 @@ end Cocharacter
 
 section TwoWeyl
 
-variable [Finite ι]
-
 /-- **An action that agrees with the pinned action on the universal point of the torus and sends
 `X_i` to `κ(q) ^ 2 • X_{q i}` is the twist by `2ρ^∨(κ)`.** -/
 theorem eq_twoWeylTwist {ρ : Q →* Aut H} {κ : Q →* kˣ}
@@ -287,8 +293,9 @@ theorem eq_twoWeylTwist {ρ : Q →* Aut H} {κ : Q →* kˣ}
     (hroot : ∀ q i, Derivation.dualCotangentMap (ρ q).asIso.inv.hom (M.simpleRootVector i) =
       κ q ^ 2 • M.simpleRootVector (b.basedAutSupportPerm (a q) i)) :
     ρ = L.twoWeylTwist κ :=
+  have := M.finite_index
   L.eq_cocharacterTwist _ htorus fun q i ↦ by
-    rw [hroot, toLinearMap_root_twoWeylVector_flip P b i.property, zpow_ofNat]
+    rw [hroot, P.toLinearMap_root_twoWeylVector_flip b i.property, zpow_ofNat]
 
 end TwoWeyl
 

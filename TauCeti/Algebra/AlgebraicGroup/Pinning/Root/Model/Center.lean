@@ -223,11 +223,13 @@ theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X 
   simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, b.apply_ofAdd_root_eq_one ht i]
 
 /-- **The point `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.** For `GL_2` and `ε = -1` it is `-1`. -/
-theorem isCentralPoint_cocharacterPoints_twoWeylVector [Finite ι] {ε : kˣ} (hε : ε ^ 2 = 1) :
+theorem isCentralPoint_cocharacterPoints_twoWeylVector {ε : kˣ} (hε : ε ^ 2 = 1) :
+    haveI := M.finite_index
     HopfAlgebra.IsCentralPoint (M.cocharacterPoints (twoWeylVector P.flip b.flip) ε) := by
+  have := M.finite_index
   rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff_forall_mem_support]
   intro i hi
-  rw [RootPairing.cocharacterHom_apply, toAdd_ofAdd, toLinearMap_root_twoWeylVector_flip P b hi,
+  rw [RootPairing.cocharacterHom_apply, toAdd_ofAdd, P.toLinearMap_root_twoWeylVector_flip b hi,
     zpow_ofNat, hε]
 
 end IsDomain

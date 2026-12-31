@@ -57,7 +57,7 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.sum_root_negRootsFinset`: the sum of the negative roots is `-2ρ`.
 * `TauCeti.twoWeylVector_flip`: for the dual pairing, `2ρ` is the sum of the positive coroots
   `2ρ^∨ = ∑_{α > 0} α^∨`.
-* `TauCeti.toLinearMap_root_twoWeylVector_flip`: `⟨αᵢ, 2ρ^∨⟩ = 2` for every simple root `αᵢ`.
+* `RootPairing.toLinearMap_root_twoWeylVector_flip`: `⟨αᵢ, 2ρ^∨⟩ = 2` for every simple root `αᵢ`.
 * `TauCeti.smul_twoWeylVector_sub_twoWeylVector` and `TauCeti.smul_weylVector_sub_weylVector`:
   a Weyl-group element `w` moves `2ρ` and `ρ` by a sum of roots,
   `w (2ρ) - 2ρ = -2 ∑_{α > 0, w⁻¹ α < 0} α` and `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`.
@@ -261,7 +261,7 @@ omit [P.IsReduced] [P.IsCrystallographic] in
 /-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** This is
 `TauCeti.coroot'_twoWeylVector` for the dual pairing. -/
 @[simp]
-theorem toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
+theorem _root_.RootPairing.toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
     P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 :=
   have := b.flip.isCrystallographic
   have := b.flip.isReduced
@@ -599,7 +599,7 @@ theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced]
       2 * ∑ j ∈ b.support, (c j : R) := by
     rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [map_nsmul, LinearMap.smul_apply, toLinearMap_root_twoWeylVector_flip P b hj, nsmul_eq_mul,
+    rw [map_nsmul, LinearMap.smul_apply, P.toLinearMap_root_twoWeylVector_flip b hj, nsmul_eq_mul,
       mul_comm]
   have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
     rw [map_neg, LinearMap.neg_apply] at hval

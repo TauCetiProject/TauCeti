@@ -156,6 +156,12 @@ theorem cocharacterPoints_apply (y : Y) (u : Rˣ) :
     M.cocharacterPoints y u = M.torusPoints (P.cocharacterHom y u) :=
   (rfl)
 
+/-- The zero coweight gives the trivial cocharacter. -/
+@[simp]
+theorem cocharacterPoints_zero : M.cocharacterPoints (R := R) 0 = 1 := by
+  ext1 u
+  rw [cocharacterPoints_apply, RootPairing.cocharacterHom_zero, one_apply, map_one, one_apply]
+
 /-- The cocharacter on points is natural in the coefficient ring. -/
 theorem mapValue_cocharacterPoints (f : R →ₐ[k] S) (y : Y) (u : Rˣ) :
     f.mapValue (M.cocharacterPoints y u) = M.cocharacterPoints y (Units.map f.toMonoidHom u) := by

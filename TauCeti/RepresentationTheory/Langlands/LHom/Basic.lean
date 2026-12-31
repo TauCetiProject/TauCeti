@@ -235,8 +235,9 @@ theorem cocycle_smul_hom_eq_self_iff (φ : LHom σ τ) (w : W) :
     φ.cocycle w • φ.hom = φ.hom ↔
       (τ w).asIso.hom ≫ φ.hom = φ.hom ≫ (σ w).asIso.hom := by
   rw [← cancel_mono ((σ w)⁻¹).asIso.hom, ← φ.cocycle_smul, CommHopfAlgCat.Hom.smul_comp,
-    smul_left_cancel_iff, Aut.inv_asIso, Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom,
-    Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+    smul_left_cancel_iff]
+  simp only [Aut.inv_asIso, Iso.symm_hom]
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
 
 /-- A continuous crossed cocycle `a` gives the L-homomorphism `(1, a)`, whose homomorphism of affine
 groups is trivial. -/
