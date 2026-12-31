@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 public import TauCeti.Topology.Homotopy.CylinderLoops
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 
@@ -133,17 +132,11 @@ theorem hasLoopLimit_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) : HasLoop
 
 /-- The loops of a Floer trajectory converge to `x₀` in `C¹` as `s → -∞`. -/
 theorem hasLoopLimit_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    HasLoopLimit I (fun z ↦ u (-z.1, z.2)) x₀ := by
-  refine .of_mem_periodicSolutions (a := 0)
+    HasLoopLimit I (fun z ↦ u (-z.1, z.2)) x₀ :=
+  .comp_neg_fst_of_mem_periodicSolutions (a := 0)
     (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hH)
-    (hu.left_mem_periodicSolutions hω hH hHper hJ hJper hJt)
-    (hu.contMDiff_one.comp (contDiff_neg.prodMap contDiff_id).contMDiff).contMDiffOn fun t ↦ ?_
-  have h := (hu.tendsto_tangentBundle_mfderiv_atBot hω hH hHper hJ hJper hJt t (0, 1)).comp
-    (tendsto_neg_atTop_atBot.prodMap tendsto_id)
-  simp only [one_smul] at h
-  refine h.congr fun z ↦ congrArg (Bundle.TotalSpace.mk _) ?_
-  rw [TauCeti.mfderiv_comp_prodMap_neg_id_apply u z (0, 1)]
-  simp [Prod.map]
+    (hu.left_mem_periodicSolutions hω hH hHper hJ hJper hJt) hu.contMDiff_one.contMDiffOn
+    fun t ↦ by simpa using hu.tendsto_tangentBundle_mfderiv_atBot hω hH hHper hJ hJper hJt t (0, 1)
 
 end LoopLimit
 

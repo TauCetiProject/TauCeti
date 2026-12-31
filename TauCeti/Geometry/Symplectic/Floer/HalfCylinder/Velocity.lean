@@ -52,6 +52,11 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `tendsto_curveVelocity_fst_atTop_of_floer`: `∂ₛu → 0`. The limit of `∂ₜu` follows from it and the
   Floer equation (`TauCeti.SmoothTwoForm.tendsto_curveVelocity_snd_of_floer`).
 
+In the namespace `TauCeti.SmoothTwoForm`:
+
+* `tendsto_tangentBundle_mfderiv_atBot_of_comp_neg`: convergence of the derivatives at a negative
+  end follows from that of the reflected map at its positive end.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -64,6 +69,46 @@ public section
 
 open Filter Function MeasureTheory Set Topology
 open scoped Manifold
+
+namespace TauCeti.SmoothTwoForm
+
+/-- **The derivatives at a negative end, from the reflected end.** Let `v(s, t) = u(-s, -t)` be the
+reflection of a map `u`. If the derivatives of `v` converge, as `s → ∞`, to those of the stationary
+cylinder over the reversed loop `t ↦ x(-t)` for the reflected Hamiltonian `-H(-t)`, then those of
+`u` converge, as `s → -∞`, to those of the stationary cylinder over `x` for `H`. So the convergence
+at the positive end of a Floer half-cylinder
+(`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_tangentBundle_mfderiv_atTop_of_floer`), applied to
+the reflection, gives that at a negative end. -/
+theorem tendsto_tangentBundle_mfderiv_atBot_of_comp_neg {E G M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
+    [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+    {u : ℝ × ℝ → M} {x : ℝ → M}
+    (h : ∀ (t : ℝ) (w : ℝ × ℝ), Tendsto
+      (fun z ↦ (⟨u (-z), mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (-z)) z w⟩ : TangentBundle I M))
+        (atTop ×ˢ 𝓝 t)
+        (𝓝 ⟨x (-t), w.2 • ω.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))⟩))
+    (t : ℝ) (w : ℝ × ℝ) :
+    Tendsto (fun z ↦ (⟨u z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z w⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x t, w.2 • ω.hamiltonianVectorField (H t) (x t)⟩) := by
+  have h := (h (-t) (-w)).comp (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
+  have hlim : (⟨x (- -t), (-w).2 • ω.hamiltonianVectorField (fun y ↦ -H (- -t) y) (x (- -t))⟩ :
+      TangentBundle I M) = ⟨x t, w.2 • ω.hamiltonianVectorField (H t) (x t)⟩ := by
+    rw [neg_neg]
+    have hX : ω.hamiltonianVectorField (fun y ↦ -H t y) (x t) =
+        -ω.hamiltonianVectorField (H t) (x t) := hamiltonianVectorField_neg (f := H t) _
+    rw [hX, Prod.snd_neg, neg_smul_neg]
+  rw [hlim] at h
+  refine h.congr fun z ↦ ?_
+  -- The derivative of the reflected map at `-z` on `-w` is that of `u` at `z` on `w`.
+  have hz (y : ℝ × ℝ) : (⟨u (-y), mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (-z)) y (-w)⟩ :
+      TangentBundle I M) = ⟨u (-y), mfderiv 𝓘(ℝ, ℝ × ℝ) I u (-y) w⟩ := by
+    refine congrArg (Bundle.TotalSpace.mk _) ?_
+    rw [mfderiv_comp_neg]
+    exact neg_eq_iff_eq_neg.2 (map_neg (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (-y)) w)
+  refine (hz (-z)).trans ?_
+  rw [neg_neg]
+
+end TauCeti.SmoothTwoForm
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
