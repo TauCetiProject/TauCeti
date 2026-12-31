@@ -41,8 +41,11 @@ and the ladder relation telescopes these sums to integrals of the last two Hermi
 (`ContinuousLinearMap.sum_apply_eq_smul_integral_Ioi_of_ladder`). In the edge scaling both functions
 converge to the Airy function with a common exponential tail
 (`TauCeti.tendstoExpTail_edgeHermiteFunction_self`,
-`TauCeti.tendstoExpTail_edgeHermiteFunction_pred`), and so do their tail integrals and translates.
-Hence the determinant of order two converges to the one built from the Airy function, which is
+`TauCeti.tendstoExpTail_edgeHermiteFunction_pred`). Consequently their tail integrals converge to
+the tail integral `t ↦ ∫ₜ^∞ Ai` of the Airy function (`TauCeti.TendstoExpTail.integral_Ioi`), and
+their translates converge in `L²(0, ∞)` to the translates `Ai(· + t)` of the Airy function
+(`TauCeti.TendstoExpTail.tailTranslate`), again with common exponential tails. Hence the
+determinant of order two converges to the one built from the Airy function, which is
 `exp(-∫ₛ^∞ q)`
 (`TauCeti.exp_neg_integral_hastingsMcLeod_eq_add_inner`,
 `TauCeti.exp_neg_integral_hastingsMcLeod_eq_sub_inner`).

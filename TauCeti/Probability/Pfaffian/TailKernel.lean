@@ -61,9 +61,9 @@ one; in the limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel
   common exponential tail of positive rate, and `γ n → γ`, then the entries of the kernels other
   than the upper left one converge locally uniformly. The two rates may be different.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel_zero_zero`,
-  `TauCeti.tendstoLocallyUniformly_tailSkewKernel`: if the derivatives also converge with common
-  exponential tails, again of any positive rates, then the upper left entry, and hence every entry,
-  converges locally uniformly.
+  `TauCeti.tendstoLocallyUniformly_tailSkewKernel`: if moreover the derivatives of `F n` and `G n`
+  converge to those of `f` and `g`, each with a common exponential tail of any positive rate, then
+  the upper left entry, and hence every entry, converges locally uniformly.
 
 ## References
 
@@ -358,10 +358,11 @@ private theorem tendsto_tailSkewKernel_one_one_add_sign (ha : 0 < a) (hb : 0 < b
       (hFi.tendsto_inner ha hb hG x y) |>.div_const 2
 
 /-- **Locally uniform convergence of the upper left entry.** If `F n → f` and `G n → g`, each
-with a common exponential tail, and if the same holds for the derivatives, then the upper left entry
-of `tailSkewKernel (F n) (G n) (γ n)` converges to that of `tailSkewKernel f g γ`, uniformly on
-compact subsets of `ℝ²`. The rates of the four tails are arbitrary positive numbers. This entry does
-not depend on the numbers `γ n` and `γ`, which are arbitrary. -/
+with a common exponential tail, and if the derivatives converge in the same way, `(F n)' → f'` and
+`(G n)' → g'`, then the upper left entry of `tailSkewKernel (F n) (G n) (γ n)` converges to that of
+`tailSkewKernel f g γ`, uniformly on compact subsets of `ℝ²`. The rates of the four tails are
+arbitrary positive numbers. This entry does not depend on the numbers `γ n` and `γ`, which are
+arbitrary. -/
 theorem tendstoLocallyUniformly_tailSkewKernel_zero_zero (ha : 0 < a) (hb : 0 < b)
     (ha' : 0 < a') (hb' : 0 < b') (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l)
     (hF' : TendstoExpTail a' (fun n ↦ deriv (F n)) (deriv f) l)
@@ -400,9 +401,10 @@ theorem tendstoLocallyUniformly_tailSkewKernel_of_ne (ha : 0 < a) (hb : 0 < b)
     simpa only [dist_add_right] using h
 
 /-- **Locally uniform convergence of the matrix kernels.** If `F n → f` and `G n → g`, each with a
-common exponential tail, if the same holds for the derivatives, and if `γ n → γ`, then every entry
-of `tailSkewKernel (F n) (G n) (γ n)` converges to that of `tailSkewKernel f g γ`, uniformly on
-compact subsets of `ℝ²`. The rates of the four tails are arbitrary positive numbers. -/
+common exponential tail, if the derivatives converge in the same way, `(F n)' → f'` and
+`(G n)' → g'`, and if `γ n → γ`, then every entry of `tailSkewKernel (F n) (G n) (γ n)` converges to
+that of `tailSkewKernel f g γ`, uniformly on compact subsets of `ℝ²`. The rates of the four tails
+are arbitrary positive numbers. -/
 theorem tendstoLocallyUniformly_tailSkewKernel (ha : 0 < a) (hb : 0 < b) (ha' : 0 < a')
     (hb' : 0 < b') (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l)
     (hF' : TendstoExpTail a' (fun n ↦ deriv (F n)) (deriv f) l)
