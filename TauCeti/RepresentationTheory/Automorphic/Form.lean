@@ -80,20 +80,6 @@ theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
 
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
 
-/-- Right translation by any element of `G × D` preserves finiteness under the
-enveloping centre, even when `G` is disconnected. -/
-theorem isCenterFinite_rightTranslate
-    (hf : UniversalEnvelopingAlgebra.IsCenterFinite ℂ L f)
-    (y : G × D) : UniversalEnvelopingAlgebra.IsCenterFinite ℂ L (R y f) := by
-  -- The adjoint action preserves the centre as a subalgebra.
-  let e := UniversalEnvelopingAlgebra.mapEquiv ℂ
-    ((Lie.tangentAd (I := I) y.1).baseChange ℂ)
-  refine hf.map_of_intertwining (R y) (Subalgebra.centerCongr e).surjective fun z ↦ ?_
-  simp only [UniversalEnvelopingAlgebra.centralAction_apply]
-  rw [rightTranslate_representation, ← UniversalEnvelopingAlgebra.mapEquiv_toAlgHom]
-  exact congrArg (fun u ↦ UniversalEnvelopingAlgebra.representation ℂ L V u (R y f))
-    (Subalgebra.centerCongr_apply_coe e z).symm
-
 variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
 
 variable (Γ K height) in

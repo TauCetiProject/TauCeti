@@ -55,15 +55,17 @@ Over a linearly ordered field with the order topology, an extreme subset meeting
 interior of its ambient set is the whole set (`IsExtreme.eq_of_mem_intrinsicInterior`); hence
 proper extreme subsets lie in the intrinsic frontier, without convexity or finite dimension.
 
-An extreme point `p + q` of a Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, has extreme
+In a cancellative additive commutative monoid, an extreme point `p + q` of a Minkowski sum `P + Q`,
+with `p ∈ P` and `q ∈ Q`, has extreme
 summands (`TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left` and `_right`), and over a
 linearly ordered semifield this decomposition is unique
-(`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus an extreme point of
-`convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
+(`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus over a linearly ordered field an
+extreme point of `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
 (`TauCeti.existsUnique_add_of_mem_extremePoints`).
 
 The extreme rays `A.extremeRays 𝕜` of a set `A` are the closed half-lines that are extreme subsets
-of `A`. Over a linearly ordered ring, each of them starts at an extreme point of `A`
+of `A`. In a torsion-free module over a linearly ordered ring, each of them starts at an extreme
+point of `A`
 (`Set.exists_mem_extremePoints_of_mem_extremeRays`).
 
 Over a linearly ordered field, a point `x` outside the convex hull of `T` is an extreme point of
