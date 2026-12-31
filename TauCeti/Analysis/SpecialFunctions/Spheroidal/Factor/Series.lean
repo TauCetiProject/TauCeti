@@ -282,6 +282,21 @@ theorem factorSeries_ode {z : ℂ} (hz : ‖z‖ < 1) :
     push_cast
     linear_combination z ^ k * hrec
 
+/-- The power series solution is holomorphic in the unit disc. -/
+theorem differentiableOn_factorSeries_ball :
+    DifferentiableOn ℂ (factorSeries m lam c2 j) (ball 0 1) := by
+  simpa [← Metric.eball_ofReal] using
+    (hasFPowerSeriesOnBall_factorSeries m lam c2 j).differentiableOn
+
+open Filter Topology in
+/-- The power series solution solves the factor equation near `0`. -/
+theorem eventually_factorSeries_ode : ∀ᶠ z in 𝓝 (0 : ℂ),
+    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
+        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 := by
+  filter_upwards [ball_mem_nhds (0 : ℂ) one_pos] with z hz
+  exact factorSeries_ode (mem_ball_zero_iff.1 hz)
+
 /-! ### Joint analyticity -/
 
 /-- Each coefficient is jointly complex differentiable in `(λ, γ²)`. -/
