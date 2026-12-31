@@ -54,25 +54,20 @@ theorem traceCLM_adjoint_comp_eq_sum_inner {ι : Type*} [Fintype ι] (b : Orthon
   rw [traceCLM_apply, LinearMap.trace_eq_sum_inner _ b]
   simp only [coe_coe, comp_apply, adjoint_inner_right]
 
-/-- An operator with a finite-dimensional source is Hilbert–Schmidt. -/
-private theorem mem_hilbertSchmidt_of_finiteDimensional (A : E →L[𝕜] F) :
-    A ∈ ((OperatorIdealFamily.hilbertSchmidt 𝕜).operatorGauge E F).finiteSubmodule := by
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
-  exact (OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff A b).2
-    (A.hilbertSchmidtEnergy_ne_top b)
-
 /-- The trace of `A† A` is the square of the Hilbert–Schmidt norm of `A`. -/
 theorem traceCLM_adjoint_comp_self (A : E →L[𝕜] F) :
     traceCLM 𝕜 E (adjoint A ∘L A) = ((A.hilbertSchmidtNorm ^ 2 : ℝ) : 𝕜) := by
   rw [traceCLM_apply, ← trace_eq_linearMap_trace,
-    trace_adjoint_comp_self A.mem_hilbertSchmidt_of_finiteDimensional]
+    trace_adjoint_comp_self
+      (OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_of_finiteDimensional A)]
 
 /-- **Cauchy–Schwarz for the Hilbert–Schmidt pairing**: `‖tr (A† B)‖ ≤ ‖A‖_HS ‖B‖_HS`. -/
 theorem norm_traceCLM_adjoint_comp_le (A B : E →L[𝕜] F) :
     ‖traceCLM 𝕜 E (adjoint A ∘L B)‖ ≤ A.hilbertSchmidtNorm * B.hilbertSchmidtNorm := by
   rw [traceCLM_apply, ← trace_eq_linearMap_trace, ← A.hilbertSchmidtNorm_adjoint]
   exact norm_trace_comp_le
-    (OperatorIdealFamily.adjoint_mem_hilbertSchmidt A.mem_hilbertSchmidt_of_finiteDimensional)
-    B.mem_hilbertSchmidt_of_finiteDimensional
+    (OperatorIdealFamily.adjoint_mem_hilbertSchmidt
+      (OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_of_finiteDimensional A))
+    (OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_of_finiteDimensional B)
 
 end ContinuousLinearMap
