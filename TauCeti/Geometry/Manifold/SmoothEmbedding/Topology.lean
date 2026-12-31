@@ -65,6 +65,7 @@ theorem toContMDiffMap_injective :
     Function.Injective (toContMDiffMap : SmoothEmbedding I J n N M → C^n⟮I, N; J, M⟯) :=
   fun _ _ h ↦ SmoothEmbedding.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- Two smooth embeddings are equal exactly when their underlying bundled smooth maps are equal. -/
 @[simp]
 theorem toContMDiffMap_inj {f g : SmoothEmbedding I J n N M} :
     f.toContMDiffMap = g.toContMDiffMap ↔ f = g :=
@@ -136,6 +137,7 @@ theorem continuous_eval_const (x : N) : Continuous fun e : SmoothEmbedding I J n
 noncomputable def evalAt (x : N) : C(SmoothEmbedding I J n N M, M) :=
   ⟨fun e ↦ e x, continuous_eval_const x⟩
 
+/-- The bundled evaluation map evaluates a smooth embedding at the chosen point. -/
 @[simp]
 theorem evalAt_apply (x : N) (e : SmoothEmbedding I J n N M) : evalAt x e = e x := by
   rw [evalAt]
