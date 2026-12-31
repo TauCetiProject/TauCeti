@@ -71,7 +71,7 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
   have : Module.IsTorsionFree R H := Module.Flat.isTorsionFree
   have : Module.IsTorsionFree R (CommHopfAlgCat.quotient H I) := Module.Flat.isTorsionFree
   have : Module.IsTorsionFree R W :=
-    Function.Injective.moduleIsTorsionFree _ W.toSubmodule.injective_subtype fun _ _ ↦ rfl
+    Function.Injective.moduleIsTorsionFree _ W.toSubmodule.injective_subtype (map_smul _)
   -- `W / (W ∩ I)` embeds in the flat coordinate ring of the subgroup, so it is free.
   let q : W →ₗ[R] CommHopfAlgCat.quotient H I :=
     (Ideal.Quotient.mkₐ R I.toIdeal).toLinearMap ∘ₗ W.toSubmodule.subtype

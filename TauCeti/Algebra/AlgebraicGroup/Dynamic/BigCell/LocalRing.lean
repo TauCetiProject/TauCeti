@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
-import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
 
 /-!
 # Rational translates of the dynamic big cell cover the points over a local ring
@@ -56,11 +55,9 @@ theorem exists_mapValue_mul_mul_eq_of_vanishingIdeal_eq_bot (l : H →ₐc[k] La
   let C := (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
     (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)
   -- The cell contains a nonempty principal open subset `f ≠ 0` of `G`.
-  have := l.isOpenImmersion_specMap_bigCellCoordinateMap
   have : Nontrivial C := Bialgebra.nontrivial k
   obtain ⟨m, hm⟩ := Ideal.exists_maximal C
-  obtain ⟨f, hf, ψ, hψ⟩ :=
-    l.bigCellCoordinateMap.toRingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion m
+  obtain ⟨f, hf, hcell⟩ := l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq m
   -- A rational translate of `x` maps the closed point of `Spec A` into this open subset.
   obtain ⟨g, hg, hgf⟩ : ∃ g ∈ S, (AlgHom.mapValue (Algebra.ofId k A) g * x).ofConv f ∉
       IsLocalRing.maximalIdeal A := by
@@ -69,24 +66,12 @@ theorem exists_mapValue_mul_mul_eq_of_vanishingIdeal_eq_bot (l : H →ₐc[k] La
     rw [HopfIdeal.eq_zero_of_forall_mapValue_mul_apply_eq_zero hS
       (AlgHom.mapValue (IsScalarTower.toAlgHom k A (IsLocalRing.ResidueField A)) x) (f := f)
       fun g hg ↦ ?_]
-    · exact zero_mem _
+    · simp
     · rw [← AlgHom.mapValue_mapValue_ofId (IsScalarTower.toAlgHom k A _), ← map_mul]
       simpa using h g hg
-  -- Hence the translate is a point `d` of the cell.
-  let y := AlgHom.mapValue (Algebra.ofId k A) g * x
-  let c : Localization.Away f →+* A := IsLocalization.Away.lift f (g := y.ofConv.toRingHom)
-    (by simpa [y] using hgf)
-  have hc : (c.comp ψ).comp l.bigCellCoordinateMap.toRingHom = y.ofConv.toRingHom := by
-    rw [RingHom.comp_assoc, hψ, IsLocalization.Away.lift_comp]
-  let d : C →ₐ[k] A := { c.comp ψ with
-    commutes' r := by
-      have h := DFunLike.congr_fun hc (algebraMap k H r)
-      rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes] at h
-      exact h.trans (y.ofConv.commutes r) }
-  have hd : y = toConv (d.comp l.bigCellCoordinateMap) :=
-    WithConv.ext (AlgHom.ext fun h ↦ (DFunLike.congr_fun hc h).symm)
-  obtain ⟨u, hu, q, hq, huq⟩ := Set.mem_mul.mp (l.toConv_comp_bigCellCoordinateMap_mem d)
+  -- Hence the translate is a point of the cell.
+  obtain ⟨u, hu, q, hq, huq⟩ := hcell (AlgHom.mapValue (Algebra.ofId k A) g * x) (by simpa using hgf)
   refine ⟨g⁻¹, inv_mem hg, u, hu, q, hq, ?_⟩
-  rw [mul_assoc, huq, ← hd, map_inv, inv_mul_cancel_left]
+  rw [mul_assoc, huq, map_inv, inv_mul_cancel_left]
 
 end BialgHom

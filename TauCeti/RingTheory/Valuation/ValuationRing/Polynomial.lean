@@ -84,18 +84,18 @@ theorem exists_unit_mem_lifts_of_eval_mem_range [Infinite (ResidueField V)] (p :
   have hb0 : algebraMap V L b ≠ 0 := by simpa using nonZeroDivisors.ne_zero hbV
   obtain ⟨c, -, q, ⟨i, hi⟩, hq⟩ := exists_coeff_eq_one_and_eq_C_mul
     (mt (IsFractionRing.integerNormalization_eq_zero_iff (A := V)).mp hp)
+  have hbp : algebraMap V L b • p = C (algebraMap V L c) * q.map (algebraMap V L) := by
+    rw [algebraMap_smul, ← hb, hq, Polynomial.map_mul, map_C]
   have hpq : p = C (algebraMap V L c / algebraMap V L b) * q.map (algebraMap V L) := by
-    rw [div_eq_inv_mul, C_mul, mul_assoc, ← map_C, ← Polynomial.map_mul, ← hq, hb,
-      ← algebraMap_smul L, ← smul_eq_C_mul, inv_smul_smul₀ hb0]
+    rw [(eq_inv_smul_iff₀ hb0).mpr hbp, smul_eq_C_mul, ← mul_assoc, ← C_mul, div_eq_inv_mul]
   -- Take a unit that is not a root of the reduction of `q`.
   have hq0 : X * q.map (residue V) ≠ 0 := mul_ne_zero X_ne_zero fun h ↦ by
     simpa [hi] using congrArg (fun r ↦ r.coeff i) h
   obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset (X * q.map (residue V)).roots.toFinset
   obtain ⟨s, rfl⟩ := residue_surjective a
-  rw [Multiset.mem_toFinset, mem_roots hq0, IsRoot.def, eval_mul, eval_X, eval_map_apply,
-    mul_eq_zero, not_or, ← ne_eq, ← ne_eq, residue_ne_zero_iff_isUnit,
-    residue_ne_zero_iff_isUnit] at ha
-  obtain ⟨⟨s, rfl⟩, w, hw⟩ := ha
+  obtain ⟨⟨s, rfl⟩, w, hw⟩ : IsUnit s ∧ IsUnit (q.eval s) := by
+    simpa only [Multiset.mem_toFinset, mem_roots hq0, IsRoot.def, eval_mul, eval_X, eval_map_apply,
+      mul_eq_zero, not_or, ← ne_eq, residue_ne_zero_iff_isUnit] using ha
   refine ⟨s, fun ⟨y, hy⟩ ↦ ?_⟩
   rw [hpq, eval_mul, eval_C, eval_map_apply, ← hw] at hy
   rw [hpq, (eq_mul_inv_iff_mul_eq₀ (by simp)).mpr hy.symm, ← map_units_inv, ← map_mul]

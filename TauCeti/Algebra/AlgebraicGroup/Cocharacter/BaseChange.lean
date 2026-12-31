@@ -93,6 +93,7 @@ theorem baseChangeCocharacter_trivialCocharacter :
   simp [Algebra.smul_def]
 
 /-- Scalar extension of cocharacters commutes with passing to the opposite cocharacter. -/
+@[simp]
 theorem oppositeCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
     (l.baseChangeCocharacter S).oppositeCocharacter =
       l.oppositeCocharacter.baseChangeCocharacter S := by

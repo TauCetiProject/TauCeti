@@ -133,21 +133,22 @@ private theorem IsParabolicSemiInvariant.exists_polynomial [Infinite (ResidueFie
   -- It suffices that the value of `q` at a certain unit `c` is integral.
   obtain ⟨c, hc⟩ := ValuationRing.exists_unit_mem_lifts_of_eval_mem_range (V := V) q
   obtain ⟨Q, hQ⟩ : ∃ Q : V[X], Q.map (algebraMap V L) = q := (mem_lifts q).mp <| hc <| by
-    have h1 := toConv_aeval_unit_comp_extend P (Units.map (algebraMap V L).toMonoidHom c)
-    have h2 : pointsHom L l.oppositeCocharacter (Units.map (algebraMap V L).toMonoidHom c) =
-        AlgHom.mapValue ι (pointsHom V l.oppositeCocharacter c) := by
-      rw [mapValue_pointsHom]; rfl
+    let c' : Lˣ := Units.map ι.toMonoidHom c
+    have hc' : (c' : L) = algebraMap V L c := by simp [c', ι]
+    have h1 : AlgHom.mapValue ((aeval (algebraMap V L c)).restrictScalars R) E =
+        AlgHom.mapValue ι (pointsHom V l.oppositeCocharacter c) * u *
+          (AlgHom.mapValue ι (pointsHom V l.oppositeCocharacter c))⁻¹ := by
+      rw [mapValue_pointsHom, ← hc', AlgHom.mapValue_apply]
+      exact toConv_aeval_unit_comp_extend P c'
     have hP : (pointsHom V l.oppositeCocharacter c)⁻¹ ∈ parabolic V l := by
       rw [pointsHom_oppositeCocharacter, map_inv, inv_inv]
       exact levi_le_parabolic (pointsHom_mem_levi c)
-    rw [← AlgHom.mapValue_apply] at h1
-    rw [hq, show algebraMap V L c = (Units.map (algebraMap V L).toMonoidHom c : L) from rfl, h1,
-      h2, ← mul_assoc, ← mul_assoc, ← map_inv, ← map_mul,
+    rw [hq, h1, ← mul_assoc, ← mul_assoc, ← map_inv, ← map_mul,
       hf.apply_mul_of_mem_parabolic _ (parabolic_le_comap ι hP)]
     obtain ⟨y, hy⟩ := h (x * pointsHom V l.oppositeCocharacter c)
     refine ⟨y * (pointsHom V l.oppositeCocharacter c)⁻¹.ofConv f, ?_⟩
-    rw [map_mul, hy, AlgHom.mapValue_apply ι (pointsHom V l.oppositeCocharacter c)⁻¹]
-    rfl
+    rw [map_mul, hy, AlgHom.mapValue_apply ι (pointsHom V l.oppositeCocharacter c)⁻¹,
+      ofConv_toConv, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
   have hQa (a : V) : algebraMap V L (Q.eval a) = (AlgHom.mapValue ι x *
       AlgHom.mapValue ((aeval (algebraMap V L a)).restrictScalars R) E).ofConv f := by
     rw [← eval_map_apply, hQ, hq]
@@ -184,11 +185,9 @@ private theorem exists_scaled_family [IsAlgClosed L] [Algebra.FiniteType R H]
     (fun h ↦ ⟨algebraMap R V (Coalgebra.counit h), by
       rw [coeff_zero_extend_of_mem_unipotent hu, IsScalarTower.algebraMap_apply R V L]⟩) <| by
     by_contra! hc
-    obtain ⟨v, hv⟩ := (AlgHom.range_comp_left_of_injective (A := H) ι hι).ge
-      (show u.ofConv ∈ _ from fun h ↦ by
-        obtain ⟨y, hy⟩ := hc h
-        exact ⟨y, hy.trans (hE1 h)⟩)
-    exact hcon ⟨toConv v, by rw [AlgHom.mapValue_apply]; exact congrArg toConv hv⟩
+    refine hcon (MonoidHom.mem_mrange.mp ((AlgHom.mem_mrange_mapValue_iff hι).mpr fun h ↦ ?_))
+    obtain ⟨y, hy⟩ := hc h
+    exact ⟨y, hy.trans (hE1 h)⟩
   have he (s : V) : AlgHom.mapValue ι (toConv (((aeval s).restrictScalars R).comp F)) =
       AlgHom.mapValue ((aeval (algebraMap V L (t * s))).restrictScalars R) (extend L l P) := by
     ext h
@@ -235,11 +234,10 @@ theorem IsParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [Algebra.Smo
       zero_mul, map_zero]
   have hone (s : Vˣ) : AlgHom.mapValue (IsScalarTower.toAlgHom R V (ResidueField V)) (e s) = 1 := by
     refine hf.eq_one_of_forall_apply_mul_eq (unipotent_le_comap _ (heu s)) fun x ↦ ?_
-    obtain ⟨x', hx'⟩ := HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := V) x.ofConv
-    obtain rfl : AlgHom.mapValue (IsScalarTower.toAlgHom R V (ResidueField V)) (toConv x') = x :=
-      by rw [AlgHom.mapValue_apply]; exact congrArg toConv hx'
+    obtain ⟨x, rfl⟩ := AlgHom.mapValue_surjective
+      (HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := V)) x
     rw [← map_mul]
-    simpa using key (toConv x') s
+    simpa using key x s
   -- So the reduction of the scaled family is constant, although it has a nonconstant coefficient.
   have hzero : X * ((F h₀).map (residue V) - C (residue V (algebraMap R V (Coalgebra.counit h₀)))) =
       0 := by

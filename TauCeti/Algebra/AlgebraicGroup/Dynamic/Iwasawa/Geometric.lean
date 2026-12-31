@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
@@ -45,17 +46,7 @@ namespace TauCeti.Cocharacter.IsParabolicSemiInvariant
 
 variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] {K : Type u} [Field K]
   [Algebra R K] [IsFractionRing R K]
-
-/-- Every element of `K ⊗ H` is of the form `h / r` with `h ∈ H` and `0 ≠ r ∈ R`. -/
-private theorem exists_smul_eq_one_tmul [Algebra R H] (T : K ⊗[R] H) :
-    ∃ r : R, algebraMap R K r ≠ 0 ∧ ∃ h : H, algebraMap R K r • T = 1 ⊗ₜ h := by
-  have := (algebraMap R K).domain_nontrivial
-  obtain ⟨⟨h, r, hr⟩, hrh⟩ :=
-    IsLocalizedModule.surj (nonZeroDivisors R) (TensorProduct.mk R K H 1) T
-  exact ⟨r, IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hr, h,
-    (algebraMap_smul K r T).trans hrh⟩
-
-variable [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {f : H}
+  [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
 /-- For `g ∈ G(K)`, the function `x ↦ f(x g)` is a nonzero constant times a function `F` on `G` that
 is not divisible by `ϖ`. -/
@@ -68,7 +59,10 @@ private theorem exists_primitive_translate [IsDomain H] [IsNoetherianRing H]
         (x * AlgHom.mapValue (IsScalarTower.toAlgHom R K A) g).ofConv f =
           algebraMap K A c * x.ofConv F := by
   let T := rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := K) g) (1 ⊗ₜ f)
-  obtain ⟨r, hr', h, hrh⟩ := exists_smul_eq_one_tmul (R := R) T
+  obtain ⟨⟨h, r⟩, hrh⟩ :=
+    IsLocalizedModule.surj (nonZeroDivisors R) (TensorProduct.mk R K H 1) T
+  have hr' : algebraMap R K r ≠ 0 := (IsLocalization.map_units K r).ne_zero
+  rw [Submonoid.smul_def, TensorProduct.mk_apply, ← algebraMap_smul K] at hrh
   have key {A : Type u} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
       (x : WithConv (H →ₐ[R] A)) :
       (x * AlgHom.mapValue (IsScalarTower.toAlgHom R K A) g).ofConv f =
@@ -78,10 +72,9 @@ private theorem exists_primitive_translate [IsDomain H] [IsNoetherianRing H]
   have h0 : h ≠ 0 := by
     rintro rfl
     have := key g⁻¹
-    rw [show IsScalarTower.toAlgHom R K K = AlgHom.id R K from rfl, AlgHom.mapValue_id,
-      MonoidHom.id_apply, inv_mul_cancel, AlgHom.convOne_apply, hf.counit_eq_one, map_one,
-      map_zero, mul_zero] at this
-    exact one_ne_zero this
+    rw [IsScalarTower.toAlgHom_self, AlgHom.mapValue_id, MonoidHom.id_apply, inv_mul_cancel,
+      hf.apply_one] at this
+    simp at this
   obtain ⟨F, hF, hF'⟩ :=
     (FiniteMultiplicity.of_not_isUnit hϖ h0).exists_eq_pow_mul_and_not_dvd
   set n := multiplicity (algebraMap R H ϖ) h
@@ -99,8 +92,9 @@ variable {V L : Type u} [CommRing V] [IsDomain V] [ValuationRing V] [Field L] [I
 algebraically closed fraction field `L`, and let `x ∈ G(V)` be injective on functions and take unit
 values on the functions that are not divisible by `ϖ`. Every `g ∈ G(K)` is a product `h p` with
 `h ∈ G(V)` and `p ∈ P(λ)(L)`. Moreover there are a function `F` on `G` over `R` and a unit `e` of
-`V` with `F(y) = e f(y h)` for all `y ∈ G(V)`; so the class of `h` in `G/P(λ)` is defined over `R`
-modulo the maximal ideal. -/
+`V` with `F(y) = e f(y h)` for all `y ∈ G(V)`. The proof of
+`TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq` uses this property to find a rational point in the
+reduction of the coset `h P(λ)`. -/
 theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H]
     (hf : IsParabolicSemiInvariant l f) {ϖ : R} (hϖ0 : ϖ ≠ 0) (hϖ : ¬ IsUnit (algebraMap R H ϖ))
     {x : WithConv (H →ₐ[R] V)} (hx : Function.Injective x.ofConv)
@@ -118,11 +112,14 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
   have hinj : Function.Injective
       (AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.mapValue ι x)).ofConv := by
     refine (injective_iff_map_eq_zero _).mpr fun T hT ↦ ?_
-    obtain ⟨r, hr, h, hrh⟩ := exists_smul_eq_one_tmul (R := R) T
-    have h0 := congrArg (AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.mapValue ι x)).ofConv hrh
-    rw [map_smul, hT, smul_zero, AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul,
-      AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, eq_comm, map_eq_zero_iff _ hι,
-      map_eq_zero_iff _ hx] at h0
+    obtain ⟨⟨h, r⟩, hrh⟩ :=
+      IsLocalizedModule.surj (nonZeroDivisors R) (TensorProduct.mk R K H 1) T
+    have hr : algebraMap R K r ≠ 0 := (IsLocalization.map_units K r).ne_zero
+    rw [Submonoid.smul_def, TensorProduct.mk_apply, ← algebraMap_smul K] at hrh
+    have h0 : h = 0 := by
+      have := congrArg (AlgHom.baseChangePointsMulEquiv (K := K) (AlgHom.mapValue ι x)).ofConv hrh
+      rw [map_smul, hT, smul_zero] at this
+      simpa [map_eq_zero_iff _ hι, map_eq_zero_iff _ hx] using this.symm
     rwa [h0, TensorProduct.tmul_zero, smul_eq_zero_iff_right hr] at hrh
   obtain ⟨u, hu, p, hp, hup⟩ :=
     l.oppositeCocharacter.exists_unipotent_mul_parabolic_eq_mul_mapValue hinj g
@@ -130,8 +127,7 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
   have h1 (y : WithConv (H →ₐ[R] V)) : (AlgHom.mapValue ι y * u).ofConv f * p.ofConv f =
       algebraMap K L c * ι ((y * x).ofConv F) := by
     rw [← hf.apply_mul_of_mem_parabolic _ hp, mul_assoc, hup, ← mul_assoc, ← map_mul, key,
-      AlgHom.mapValue_apply]
-    rfl
+      AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
   have h2 : p.ofConv f = algebraMap K L c * ι (x.ofConv F) := by
     have := h1 1
     rwa [map_one, one_mul, one_mul, hf.apply_eq_one_of_mem_unipotent hu, one_mul] at this
@@ -148,7 +144,7 @@ theorem exists_mapValue_mul_eq_mapValue [IsNoetherianRing R] [Algebra.Smooth R H
   · rw [map_mul, mul_assoc, hup, map_inv, inv_mul_cancel_left]
   · have := h3 (y * x⁻¹)
     rw [inv_mul_cancel_right, ← map_mul, mul_assoc] at this
-    rw [← this, map_mul ι, mul_comm, AlgHom.mapValue_apply ι (y * _)]
-    rfl
+    rw [← this, map_mul ι, mul_comm, AlgHom.mapValue_apply ι (y * _), ofConv_toConv,
+      AlgHom.comp_apply]
 
 end TauCeti.Cocharacter.IsParabolicSemiInvariant

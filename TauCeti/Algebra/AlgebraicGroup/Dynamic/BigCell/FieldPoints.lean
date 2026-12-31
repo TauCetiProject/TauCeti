@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
-import TauCeti.AlgebraicGeometry.AffineScheme.OpenImmersion
 
 /-!
 # Field-valued points of the dynamic big cell
@@ -23,8 +22,9 @@ field `F` this has the following consequences.
 
 * `BialgHom.exists_unipotent_mul_parabolic_eq_of_injective`: a point of `G(F)`
   that is injective on functions, that is, a generic point of `G`, lies in the big cell.
-* `BialgHom.exists_unipotent_mul_parabolic_eq_mul_mapValue`: so do all its translates by points of
-  `G` over a subring of `F`.
+* `BialgHom.exists_unipotent_mul_parabolic_eq_mul_mapValue`: if `F` is an algebra over an
+  `R`-algebra `S` and `x ∈ G(F)` is generic for the base change `G_S`, that is, injective on the
+  functions on `G_S`, then all translates of `x` by points of `G(S)` lie in the big cell.
 * `BialgHom.exists_unipotent_mul_parabolic_eq_of_mapValue`: a point of `G(F)` that is a product
   `u q` with `u ∈ U(λ)` and `q ∈ P(-λ)` over some domain extending `F` is such a product over `F`,
   with the same factors.
@@ -54,27 +54,12 @@ private theorem exists_forall_exists_mul_eq (l : H →ₐc[R] LaurentPolynomial 
     (hq : q ∈ parabolic B l.oppositeCocharacter) :
     ∃ f : H, (u * q).ofConv f ≠ 0 ∧ ∀ x : WithConv (H →ₐ[R] F), x.ofConv f ≠ 0 →
       ∃ u ∈ unipotent F l, ∃ q ∈ parabolic F l.oppositeCocharacter, u * q = x := by
-  let C := (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
-    (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)
   obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
-    ⟨u, hu, q, hq, rfl⟩
-  have := l.isOpenImmersion_specMap_bigCellCoordinateMap
+    ⟨u, hu, q, hq, toConv_ofConv _⟩
   have := RingHom.ker_isPrime d.toRingHom
-  obtain ⟨f, hf, ψ, hψ⟩ :=
-    l.bigCellCoordinateMap.toRingHom.exists_comp_eq_algebraMap_away_of_isOpenImmersion
-      (RingHom.ker d.toRingHom)
-  refine ⟨f, by rwa [← hd], fun x hx ↦ ?_⟩
-  let c : Localization.Away f →+* F := IsLocalization.Away.lift f (g := x.ofConv.toRingHom)
-    (by simpa using hx)
-  have hc : (c.comp ψ).comp l.bigCellCoordinateMap.toRingHom = x.ofConv.toRingHom := by
-    rw [RingHom.comp_assoc, hψ, IsLocalization.Away.lift_comp]
-  let e : C →ₐ[R] F := { c.comp ψ with
-    commutes' r := by
-      have h := DFunLike.congr_fun hc (algebraMap R H r)
-      rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes] at h
-      exact h.trans (x.ofConv.commutes r) }
-  exact l.exists_comp_bigCellCoordinateMap_eq_iff.mp
-    ⟨e, AlgHom.ext fun h ↦ DFunLike.congr_fun hc h⟩
+  obtain ⟨f, hf, hcell⟩ :=
+    l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq (RingHom.ker d.toRingHom)
+  exact ⟨f, by simpa [← hd] using hf, fun x hx ↦ hcell x hx.isUnit⟩
 
 /-- **Generic points lie in the big cell.** A point with values in a field that is injective on
 functions is a product of a point of `U(λ)` and a point of `P(-λ)`. -/
@@ -100,12 +85,7 @@ theorem exists_unipotent_mul_parabolic_eq_mul_mapValue {S : Type u} [CommRing S]
   let y := x * AlgHom.mapValue (IsScalarTower.toAlgHom R S F) g
   have hy : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := S) y).ofConv := by
     rw [← baseChangePointsMulEquiv_comp_rightTranslationAlgHom]
-    refine hx.comp (Function.HasLeftInverse.injective ⟨rightTranslationAlgHom
-      (AlgHom.baseChangePointsMulEquiv (K := S) g)⁻¹, fun a ↦ ?_⟩)
-    have := DFunLike.congr_fun (map_mul rightTranslationAlgHom
-      (AlgHom.baseChangePointsMulEquiv (K := S) g)⁻¹ (AlgHom.baseChangePointsMulEquiv g)) a
-    rw [inv_mul_cancel, map_one, AlgHom.one_apply, AlgHom.mul_apply] at this
-    exact this.symm
+    exact hx.comp (rightTranslationAlgHom_injective _)
   obtain ⟨u, hu, q, hq, h⟩ :=
     (l.baseChangeCocharacter S).exists_unipotent_mul_parabolic_eq_of_injective hy
   obtain ⟨u, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).surjective u

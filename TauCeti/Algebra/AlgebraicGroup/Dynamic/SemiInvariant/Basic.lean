@@ -22,6 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Principa
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Cocharacter
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+import TauCeti.LinearAlgebra.TensorProduct.Span
 
 /-!
 # Semi-invariant functions for a dynamic parabolic subgroup
@@ -51,6 +52,9 @@ of the orbit of the line of `v`, so in the orbit. But `φ` vanishes on the orbit
   on `P(λ)` and equal to `1` on `U(-λ)`.
 * `TauCeti.Comodule.basePointsRepresentation_eq_of_matrixCoefficient_eq`: the separation property
   for a matrix coefficient on a projective orbit with parabolic stabilizer.
+* `TauCeti.Cocharacter.isParabolicSemiInvariant_matrixCoefficient`: the matrix coefficient of a
+  weight vector whose line has stabilizer `P(λ)`, for a functional of the same weight, is a
+  parabolic semi-invariant.
 * `TauCeti.Cocharacter.exists_isParabolicSemiInvariant`: existence over a principal ideal domain.
 
 ## References
@@ -154,13 +158,17 @@ namespace IsParabolicSemiInvariant
 
 variable {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
+/-- A semi-invariant function takes the value `1` at the unit of the group. -/
+theorem apply_one (hf : IsParabolicSemiInvariant l f) {A : Type*} [CommRing A] [Algebra R A] :
+    (1 : WithConv (H →ₐ[R] A)).ofConv f = 1 := by
+  rw [AlgHom.convOne_apply, hf.counit_eq_one, map_one]
+
 /-- The values of a semi-invariant function at a point of `P(λ)` and at its inverse are inverse to
 each other. -/
 theorem apply_mul_apply_inv (hf : IsParabolicSemiInvariant l f) {A : Type u} [CommRing A]
     [Algebra R A] {p : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l) :
     p.ofConv f * p⁻¹.ofConv f = 1 := by
-  rw [← hf.apply_mul_of_mem_parabolic _ (inv_mem hp), mul_inv_cancel, AlgHom.convOne_apply,
-    hf.counit_eq_one, map_one]
+  rw [← hf.apply_mul_of_mem_parabolic _ (inv_mem hp), mul_inv_cancel, hf.apply_one]
 
 /-- A semi-invariant function is invertible on `P(λ)`. -/
 theorem isUnit_apply (hf : IsParabolicSemiInvariant l f) {A : Type u} [CommRing A]
@@ -174,11 +182,17 @@ theorem apply_eq_one_of_mem_unipotent (hf : IsParabolicSemiInvariant l f) {A : T
     (hu : u ∈ unipotent A l.oppositeCocharacter) : u.ofConv f = 1 := by
   have h1 : (conjugate A l.oppositeCocharacter u).ofConv f =
       LaurentPolynomial.C (u.ofConv f) := by
-    rw [conjugate_apply, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, mul_assoc,
-      hf.apply_pointsHom_mul, hf.apply_mul_of_mem_parabolic _
-        (inv_mem (levi_le_parabolic (pointsHom_mem_levi _))), mul_left_comm,
-      hf.apply_mul_apply_inv (levi_le_parabolic (pointsHom_mem_levi _)), mul_one,
-      constPoint_ofConv_apply]
+    let s := LaurentPolynomial.genericUnit A
+    have hs : pointsHom _ l s⁻¹ ∈ parabolic _ l := levi_le_parabolic (pointsHom_mem_levi _)
+    calc (conjugate A l.oppositeCocharacter u).ofConv f
+      _ = (pointsHom _ l s⁻¹ * (constPoint A u * (pointsHom _ l s⁻¹)⁻¹)).ofConv f := by
+        rw [conjugate_apply, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, mul_assoc]
+      _ = (pointsHom _ l s⁻¹).ofConv f * (pointsHom _ l s⁻¹)⁻¹.ofConv f *
+          (constPoint A u).ofConv f := by
+        rw [hf.apply_pointsHom_mul, hf.apply_mul_of_mem_parabolic _ (inv_mem hs)]
+        ring
+      _ = LaurentPolynomial.C (u.ofConv f) := by
+        rw [hf.apply_mul_apply_inv hs, one_mul, constPoint_ofConv_apply]
   obtain ⟨hP, h2⟩ := mem_unipotent_iff.mp hu
   have := limit_eq_one_iff_coeff_conjugate.mp h2 f
   rw [hf.counit_eq_one, map_one] at this
@@ -186,36 +200,6 @@ theorem apply_eq_one_of_mem_unipotent (hf : IsParabolicSemiInvariant l f) {A : T
   simpa using this
 
 end IsParabolicSemiInvariant
-
-/-- A point that maps the scalar extension of the line of `v` onto itself multiplies `v` by a
-scalar. -/
-private theorem exists_endOfPoint_eq_tmul {V : Type u} [AddCommGroup V] [Module R V]
-    [Comodule R H V] {v : V} {A : Type u} [CommRing A] [Algebra R A] {p : WithConv (H →ₐ[R] A)}
-    (hp : ((R ∙ v).baseChange A).map (Comodule.endOfPoint V p.ofConv) = (R ∙ v).baseChange A) :
-    ∃ c : A, Comodule.endOfPoint V p.ofConv (1 ⊗ₜ v) = c ⊗ₜ v := by
-  have h : Comodule.endOfPoint V p.ofConv (1 ⊗ₜ v) ∈ (R ∙ v).baseChange A :=
-    hp ▸ Submodule.mem_map_of_mem
-      (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.mem_span_singleton_self v))
-  rw [Submodule.baseChange_span, Set.image_singleton, TensorProduct.mk_apply,
-    Submodule.mem_span_singleton] at h
-  obtain ⟨c, hc⟩ := h
-  exact ⟨c, by rw [← hc, TensorProduct.smul_tmul', smul_eq_mul, mul_one]⟩
-
-/-- If the points of `P(λ)` preserve a subspace, then the stabilizer of the subspace contains
-`P(λ)`. -/
-private theorem stabilizerHopfIdeal_le_parabolicDefiningHopfIdeal {k H V : Type u} [Field k]
-    [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
-    (l : H →ₐc[k] LaurentPolynomial k) (W : Submodule k V)
-    (h : ∀ {A : Type u} [CommRing A] [Algebra k A] (p : WithConv (H →ₐ[k] A)), p ∈ parabolic A l →
-      Set.MapsTo (Comodule.endOfPoint V p.ofConv) (W.baseChange A) (W.baseChange A)) :
-    W.stabilizerHopfIdeal H ≤ parabolicDefiningHopfIdeal l := by
-  -- Apply the hypothesis to the universal point of `P(λ)`.
-  let q : WithConv (H →ₐ[k] H ⧸ (parabolicDefiningHopfIdeal l).toIdeal) :=
-    toConv (Ideal.Quotient.mkₐ k _)
-  have hq : q ∈ parabolic _ l := (l.mem_parabolic_iff_toIdeal_le_ker _).mpr Ideal.mk_ker.ge
-  have := (W.stabilizerHopfIdeal_le_ker_iff q).mpr (Comodule.map_endOfPoint_eq_of_mapsTo _ q q⁻¹
-    (mul_inv_cancel q) _ (h q hq) (h q⁻¹ (inv_mem hq)))
-  exact this.trans Ideal.mk_ker.le
 
 /-- The separation property in `IsParabolicSemiInvariant` for the matrix coefficient `g ↦ φ(g v)` of
 a weight vector `v` whose line has stabilizer `P(λ)`, over an algebraically closed field over which
@@ -241,28 +225,22 @@ private theorem eq_one_of_forall_mul_apply_matrixCoefficient_eq [Algebra.Smooth 
     rw [BialgHom.cocharacterWeightSpace_oppositeCocharacter, neg_neg,
       l.cocharacterWeightSpace_baseChange]
     exact Submodule.tmul_mem_baseChange_of_mem 1 hv
-  have huμ : AlgHom.baseChangePointsMulEquiv (K := k) u ∈ unipotent k μ := by
-    rw [show μ = l.oppositeCocharacter.baseChangeCocharacter k from
-      l.oppositeCocharacter_baseChangeCocharacter k, baseChangePointsMulEquiv_mem_unipotent_iff]
-    exact hu
+  have huμ : AlgHom.baseChangePointsMulEquiv (K := k) u ∈ unipotent k μ := by simpa [μ] using hu
   -- The geometric fibre of `P(λ)` stabilizes the line, so the stabilizer contains `B`.
   have hstabB : (k ∙ (1 ⊗ₜ v : k ⊗[R] V)).stabilizerHopfIdeal G ≤ B := by
-    refine le_trans (stabilizerHopfIdeal_le_parabolicDefiningHopfIdeal (H := G) _ _
-      fun {A} _ _ p hp ↦ ?_) hle
+    refine le_trans ((Submodule.stabilizerHopfIdeal_le_iff_forall_mapsTo _ _).mpr
+      fun A p hp ↦ ?_) hle
+    rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal] at hp
     let _ : Algebra R A := ((algebraMap k A).comp (algebraMap R k)).toAlgebra
-    have : IsScalarTower R k A := .of_algebraMap_eq fun _ ↦ rfl
+    have : IsScalarTower R k A := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
     obtain ⟨p, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective p
     rw [baseChangePointsMulEquiv_mem_parabolic_iff] at hp
-    obtain ⟨c, hc⟩ := exists_endOfPoint_eq_tmul ((hstab A p).mp hp)
-    have := (Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff (K := k) p.ofConv c
+    obtain ⟨c, hc⟩ := Submodule.map_baseChange_span_singleton_le_iff.mp ((hstab A p).mp hp).le
+    refine Set.mapsTo_iff_image_subset.mpr
+      (Submodule.map_baseChange_span_singleton_le_iff.mpr ⟨c, ?_⟩)
+    rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv]
+    exact (Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff (K := k) p.ofConv c
       (1 ⊗ₜ v : k ⊗[R] V)).mpr (by simpa [TensorProduct.smul_tmul'] using hc)
-    rw [Submodule.baseChange_span, Set.image_singleton, TensorProduct.mk_apply]
-    intro x hx
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    refine Submodule.mem_span_singleton.mpr ⟨a * c, ?_⟩
-    rw [map_smul, AlgHom.baseChangePointsMulEquiv_apply_ofConv]
-    refine Eq.trans ?_ (congrArg (a • ·) this).symm
-    simp [TensorProduct.smul_tmul']
   have key := Comodule.basePointsRepresentation_eq_of_matrixCoefficient_eq (G := G) μ hvμ hB
     hstabB (φ := φ.baseChange k) (by simp [hφ]) huμ <| by
       refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun x ↦ ?_
@@ -280,6 +258,45 @@ private theorem eq_one_of_forall_mul_apply_matrixCoefficient_eq [Algebra.Smooth 
       Submodule.map_span, Set.image_singleton, key]
   refine (disjoint_unipotent_parabolic_oppositeCocharacter l.oppositeCocharacter).le_bot ⟨hu, ?_⟩
   simpa using hP
+
+/-- **Matrix coefficients that are parabolic semi-invariants.** Let `V` be a finite representation of
+a smooth affine group `G`, let `λ` be a cocharacter such that `P(λ)` is a parabolic subgroup, and
+let `v ∈ V` be a vector of weight `n` such that `P(λ)` is the stabilizer of the line of `v`. If `φ`
+is a functional with `φ(v) = 1` and `πₙ` is the projection onto weight `n`, then the matrix
+coefficient `g ↦ φ(πₙ(g v))` is a parabolic semi-invariant for `λ`. -/
+theorem isParabolicSemiInvariant_matrixCoefficient [Algebra.Smooth R H]
+    {l : H →ₐc[R] LaurentPolynomial R}
+    (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
+    {V : Type u} [AddCommGroup V] [Module R V] [Comodule R H V] [Module.Finite R V] {v : V}
+    (hstab : ∀ (A : Type u) [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)),
+      p ∈ parabolic A l ↔ ((R ∙ v).baseChange A).map (Comodule.endOfPoint V p.ofConv) =
+        (R ∙ v).baseChange A)
+    {n : ℤ} (hv : v ∈ l.cocharacterWeightSpace V n) {φ : Module.Dual R V} (hφ : φ v = 1) :
+    IsParabolicSemiInvariant l
+      (Comodule.matrixCoefficient (C := H) (φ ∘ₗ l.cocharacterWeightProj V n) v) := by
+  let ℓ : Module.Dual R V := φ ∘ₗ l.cocharacterWeightProj V n
+  have hℓ : ℓ v = 1 := by simp [ℓ, l.cocharacterWeightProj_of_mem hv, hφ]
+  -- The value of the matrix coefficient at a point, and at a product.
+  have hval {A : Type u} [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
+      g.ofConv (Comodule.matrixCoefficient ℓ v) =
+        Module.Dual.baseChange A ℓ (Comodule.endOfPoint V g.ofConv (1 ⊗ₜ v)) :=
+    (Comodule.baseChange_endOfPoint_one_tmul g.ofConv ℓ v).symm
+  have hmul {A : Type u} [CommRing A] [Algebra R A] (g h : WithConv (H →ₐ[R] A)) :
+      (g * h).ofConv (Comodule.matrixCoefficient ℓ v) = Module.Dual.baseChange A ℓ
+        (Comodule.endOfPoint V g.ofConv (Comodule.endOfPoint V h.ofConv (1 ⊗ₜ v))) := by
+    rw [hval, Comodule.endOfPoint_convMul, LinearMap.comp_apply]
+  refine ⟨by simpa [ℓ] using hℓ, fun {A} _ _ g p hp ↦ ?_, fun s g ↦ ?_, fun {k} _ _ _ u hu h ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := Submodule.map_baseChange_span_singleton_le_iff.mp ((hstab A p).mp hp).le
+    have h1 : (c ⊗ₜ[R] v : A ⊗[R] V) = c • (1 ⊗ₜ v) := by simp [TensorProduct.smul_tmul']
+    have h2 : Module.Dual.baseChange A ℓ (1 ⊗ₜ v) = 1 := by simp [hℓ]
+    rw [hmul, hval, hval, hc, h1]
+    simp only [map_smul, h2, smul_eq_mul, mul_one, mul_comm]
+  · rw [hmul, hval, hval, l.baseChange_comp_cocharacterWeightProj_endOfPoint_pointsHom,
+      l.baseChange_comp_cocharacterWeightProj_endOfPoint_pointsHom]
+    simp [ℓ, l.cocharacterWeightProj_of_mem hv, hφ]
+  · obtain ⟨B, hB, hle⟩ := (hl.geometricFiber k).exists_le_isBorelOverAlgClosed
+    rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hle
+    exact eq_one_of_forall_mul_apply_matrixCoefficient_eq l hstab hv hℓ hB hle hu h
 
 /-- **Existence of parabolic semi-invariants.** Let `G` be a smooth affine group over a principal
 ideal domain and `λ` a cocharacter such that `P(λ)` is a parabolic subgroup. There is a parabolic
@@ -302,30 +319,10 @@ theorem exists_isParabolicSemiInvariant [IsDomain R] [IsPrincipalIdealRing R] [A
         (R ∙ v).baseChange A := by
     rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
     exact hstab (.of R A) p
-  obtain ⟨c, hcl⟩ := exists_endOfPoint_eq_tmul (A := LaurentPolynomial R)
-    ((hP _).mp (levi_le_parabolic (genericPoint_mem_levi (A := R) l)))
+  obtain ⟨c, hcl⟩ := Submodule.map_baseChange_span_singleton_le_iff.mp
+    ((hP _).mp (levi_le_parabolic (genericPoint_mem_levi (A := R) l))).le
   obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.mp hv
   obtain ⟨n, hvn⟩ := l.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq hφ hcl
-  let ℓ : Module.Dual R V := φ ∘ₗ l.cocharacterWeightProj V n
-  have hℓ : ℓ v = 1 := by simp [ℓ, l.cocharacterWeightProj_of_mem hvn, hφ]
-  -- The value of the matrix coefficient at a point.
-  have hval {A : Type u} [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
-      g.ofConv (Comodule.matrixCoefficient ℓ v) =
-        Module.Dual.baseChange A ℓ (Comodule.endOfPoint V g.ofConv (1 ⊗ₜ v)) :=
-    (Comodule.baseChange_endOfPoint_one_tmul g.ofConv ℓ v).symm
-  refine ⟨Comodule.matrixCoefficient ℓ v, by simpa using hℓ, fun {A} _ _ g p hp ↦ ?_,
-    fun s g ↦ ?_, fun {k} _ _ _ u hu h ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := exists_endOfPoint_eq_tmul ((hP p).mp hp)
-    have h1 : (c ⊗ₜ[R] v : A ⊗[R] V) = c • (1 ⊗ₜ v) := by simp [TensorProduct.smul_tmul']
-    rw [hval, hval, hval, Comodule.endOfPoint_convMul, LinearMap.comp_apply, hc, h1, map_smul,
-      map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
-    simp [hℓ]
-  · rw [hval, hval, hval, Comodule.endOfPoint_convMul, LinearMap.comp_apply,
-      l.baseChange_comp_cocharacterWeightProj_endOfPoint_pointsHom,
-      l.baseChange_comp_cocharacterWeightProj_endOfPoint_pointsHom]
-    simp [ℓ, l.cocharacterWeightProj_of_mem hvn, hφ]
-  · obtain ⟨B, hB, hle⟩ := (hl.geometricFiber k).exists_le_isBorelOverAlgClosed
-    rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal] at hle
-    exact eq_one_of_forall_mul_apply_matrixCoefficient_eq l (fun A _ _ p ↦ hP p) hvn hℓ hB hle hu h
+  exact ⟨_, isParabolicSemiInvariant_matrixCoefficient hl (fun A _ _ p ↦ hP p) hvn hφ⟩
 
 end TauCeti.Cocharacter

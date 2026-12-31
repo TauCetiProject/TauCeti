@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Over
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
@@ -40,10 +40,12 @@ example the ring of integers of a nonarchimedean local field. Let `G` be a smoot
 (`TauCeti.Cocharacter.exists_mapValue_ofId_mul_eq`,
 `TauCeti.Cocharacter.integralPoints_mul_parabolic_eq_univ`).
 
-For a reductive group scheme `G` the subgroup `G(R)` is a hyperspecial maximal compact subgroup of
-`G(K)`. No splitting assumption is made, and the proof uses no Bruhat–Tits building. For Chevalley
-groups, a proof by root subgroups over more general valuation rings is in
-`TauCeti/Algebra/AlgebraicGroup/Chevalley/BruhatTits/Iwasawa.lean`.
+If `R` is the ring of integers of a nonarchimedean local field and `G` is a reductive group scheme,
+then `G(R)` is a hyperspecial maximal compact subgroup of `G(K)`. No splitting assumption is made,
+and the proof uses no Bruhat–Tits building. The file
+`TauCeti/Algebra/AlgebraicGroup/Chevalley/BruhatTits/Iwasawa.lean` proves, by root subgroups and
+over more general valuation rings, the Iwasawa decomposition `E(K) = U(K) T(K) E₀(R)` of the
+elementary subgroup `E(K)` of a Chevalley group.
 
 Let `g ∈ G(K)`, and let `f` be a parabolic semi-invariant function for `λ`.
 
@@ -98,20 +100,15 @@ private theorem IsParabolicSemiInvariant.exists_inv_mul_mapValue_mem_parabolic {
       (Algebra.TensorProduct.cancelBaseChange R κ k k H).toRingEquiv).connectedSpace_iff.mp
       (geometricallyConnectedCommHopfAlgProperty.baseChange κ k _ hc).connectedSpace
   let φ : k →ₐ[R] k := (FiniteField.frobeniusAlgHom κ k).restrictScalars R
-  have hφ : Function.Bijective φ := by
-    refine ⟨φ.toRingHom.injective, fun a ↦ ?_⟩
-    obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq a (Fintype.card_pos (α := κ))
-    exact ⟨b, by simpa [φ] using hb⟩
-  let σ : k ≃ₐ[R] k := AlgEquiv.ofBijective φ hφ
+  let σ : k ≃ₐ[R] k := (FiniteField.frobeniusAlgEquiv κ k (ringExpChar k)).restrictScalars R
+  have hσ : (σ : k →ₐ[R] k) = φ := by ext; simp [σ, φ]
   -- As `F` is defined over `κ`, the function `x ↦ f (x h)` is Frobenius invariant up to a factor.
   have hq (x : WithConv (H →ₐ[R] k)) : (x * (h⁻¹ * AlgHom.mapValue φ h)).ofConv f =
       (e / φ e) * x.ofConv f := by
     have h1 (x : WithConv (H →ₐ[R] k)) : x.ofConv F =
         φ e * (x * AlgHom.mapValue φ h).ofConv f := by
-      obtain ⟨x, rfl⟩ : ∃ x', AlgHom.mapValue φ x' = x :=
-        ⟨AlgHom.mapValue σ.symm.toAlgHom x, by
-          rw [AlgHom.mapValue_mapValue, show φ.comp σ.symm.toAlgHom = AlgHom.id R k from
-            AlgHom.ext σ.apply_symm_apply, AlgHom.mapValue_id, MonoidHom.id_apply]⟩
+      obtain ⟨x, rfl⟩ := σ.mapValueMulEquiv.surjective x
+      rw [AlgEquiv.mapValueMulEquiv_apply, hσ]
       rw [← map_mul, AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv,
         AlgHom.comp_apply, AlgHom.comp_apply, hF, map_mul]
     have h2 := h1 (x * h⁻¹)
@@ -174,34 +171,20 @@ private theorem exists_mapValue_mul_eq_of_mapValue_residue [Algebra.Smooth R H]
       (q := AlgHom.mapValue ιV z * p) (by
         rw [BialgHom.oppositeCocharacter_oppositeCocharacter]
         exact mul_mem (parabolic_le_comap ιV hz) hp) (by
-        rw [← mul_assoc, ← map_mul, hvz, map_mul, map_mul, map_inv, map_inv, mul_assoc, hg,
-          AlgHom.mapValue_mapValue_ofId, AlgHom.mapValue_mapValue_ofId])
+        rw [← mul_assoc, ← map_mul, hvz]
+        simp only [map_mul, map_inv, AlgHom.mapValue_mapValue_ofId, mul_assoc, hg, ιV, ιK])
   rw [BialgHom.oppositeCocharacter_oppositeCocharacter] at hq
   -- The unipotent factor of `y⁻¹ g` has coordinates in `K ∩ V = R`.
-  obtain ⟨w, hw⟩ := (AlgHom.range_comp_left_of_injective (A := H) (Algebra.ofId R K)
-    (IsFractionRing.injective R K)).ge (show u.ofConv ∈ _ from fun a ↦ by
+  obtain ⟨w, hw⟩ := MonoidHom.mem_mrange.mp ((AlgHom.mem_mrange_mapValue_iff (f := u)
+    (φ := Algebra.ofId R K) (IsFractionRing.injective R K)).mpr fun a ↦ by
       refine ValuationRing.isInteger_of_isInteger_algebraMap (S := V) (L := L)
         (FaithfulSMul.algebraMap_injective V L) ?_ ⟨v.ofConv a, ?_⟩
       · rw [← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
       · simpa [ιK, ιV] using (congrArg (fun x : WithConv (H →ₐ[R] L) ↦ x.ofConv a) huv).symm)
-  refine ⟨y * toConv w, q, hq, ?_⟩
-  have hw' : AlgHom.mapValue (Algebra.ofId R K) (toConv w) = u := by
-    rw [AlgHom.mapValue_apply]
-    exact congrArg toConv hw
-  rw [map_mul, hw', mul_assoc, huq, mul_inv_cancel_left]
+  refine ⟨y * w, q, hq, ?_⟩
+  rw [map_mul, hw, mul_assoc, huq, mul_inv_cancel_left]
 
 end Descent
-
-/-- For a discrete valuation ring `R` with uniformizer `ϖ`, a function on `G` is divisible by `ϖ`
-exactly when it vanishes on the special fibre. -/
-private theorem dvd_iff_one_tmul_eq_zero [IsDomain R] [IsDiscreteValuationRing R] {ϖ : R}
-    (hϖ : Irreducible ϖ) (a : H) :
-    algebraMap R H ϖ ∣ a ↔ (1 ⊗ₜ a : ResidueField R ⊗[R] H) = 0 := by
-  have h := SetLike.ext_iff.mp (Algebra.TensorProduct.ker_includeRight_of_surjective (T := H)
-    (S := ResidueField R) residue_surjective) a
-  rw [ResidueField.algebraMap_eq, ker_residue, hϖ.maximalIdeal_eq, Ideal.map_span,
-    Set.image_singleton, Ideal.mem_span_singleton] at h
-  exact h.symm
 
 /-- **A generic point with generic reduction.** Over a discrete valuation ring `R` with uniformizer
 `ϖ`, let `G` be integral with integral special fibre. There are a valuation ring `V` dominating `R`,
@@ -227,6 +210,7 @@ private theorem exists_valuationRing_point [IsDomain R] [IsDiscreteValuationRing
   obtain ⟨V, hV, hVP⟩ := j.toRingHom.exists_valuationSubring_mem_and_mem_nonunits_iff P
     ((RingHom.injective_iff_ker_eq_bot _).mp hj ▸ bot_le)
   let i : H →+* V := j.toRingHom.codRestrict V.toSubring hV
+  have hi (a : H) : (i a : L) = j a := by simp [i]
   replace hVP (a : H) : i a ∈ maximalIdeal V ↔ (1 ⊗ₜ a : ResidueField R ⊗[R] H) = 0 :=
     ValuationSubring.coe_mem_nonunits_iff.symm.trans (hVP a)
   let : Algebra R V := (i.comp (algebraMap R H)).toAlgebra
@@ -239,17 +223,22 @@ private theorem exists_valuationRing_point [IsDomain R] [IsDiscreteValuationRing
     .of_algebraMap_eq fun r ↦ (IsFractionRing.lift_algebraMap hRL r).symm
   have hloc : IsLocalHom (algebraMap R V) := by
     refine ⟨fun r hr ↦ by_contra fun hu ↦ ?_⟩
-    have hr' : r ∈ maximalIdeal R := hu
-    rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] at hr'
-    exact (mem_maximalIdeal _).mp ((hVP (algebraMap R H r)).mpr
-      ((dvd_iff_one_tmul_eq_zero hϖ _).mp (map_dvd _ hr'))) hr
-  let x : H →ₐ[R] V := { i with commutes' r := rfl }
+    have h0 : (1 ⊗ₜ algebraMap R H r : ResidueField R ⊗[R] H) = 0 := by
+      rw [← Algebra.TensorProduct.includeRight_apply, AlgHom.commutes,
+        IsScalarTower.algebraMap_apply R (ResidueField R), ResidueField.algebraMap_eq,
+        (residue_eq_zero_iff r).mpr hu, map_zero]
+    exact (mem_maximalIdeal _).mp ((hVP (algebraMap R H r)).mpr h0) hr
+  let x : H →ₐ[R] V :=
+    { i with commutes' r := by simp [RingHom.algebraMap_toAlgebra] }
   refine ⟨V, L, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, hloc, toConv x, fun a b h ↦ hj (congrArg Subtype.val h), fun F hF ↦ ?_⟩
-  by_contra hu
-  refine hF ((dvd_iff_one_tmul_eq_zero hϖ F).mpr ?_)
-  exact (hVP F).mp ((mem_maximalIdeal _).mpr hu)
+    inferInstance, hloc, toConv x, fun a b h ↦ hj ?_, fun F hF ↦ ?_⟩
+  · rw [← hi, ← hi]
+    exact congrArg Subtype.val h
+  · by_contra hu
+    refine hF (Algebra.TensorProduct.dvd_of_one_tmul_eq_zero (S := ResidueField R)
+      residue_surjective ?_ ((hVP F).mp ((mem_maximalIdeal _).mpr hu)))
+    rw [ResidueField.algebraMap_eq, ker_residue, hϖ.maximalIdeal_eq]
 
 /-- **Iwasawa decomposition.** Let `R` be a henselian discrete valuation ring with finite residue
 field and fraction field `K`, let `G` be a smooth affine group over `R` with connected fibres, and
@@ -278,9 +267,8 @@ theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [He
     Function.LeftInverse.injective (g := Coalgebra.counit (R := R)) fun r ↦ by simp
   obtain ⟨V, L, _, _, _, _, _, _, _, _, _, _, _, _, _, x, hx, hxu⟩ :=
     exists_valuationRing_point (R := R) (H := H) (K := K) hϖ
-  have hϖH : ¬ IsUnit (algebraMap R H ϖ) := fun h ↦ by
-    have := (dvd_iff_one_tmul_eq_zero (H := H) hϖ 1).mp h.dvd
-    exact one_ne_zero this
+  have hϖH : ¬ IsUnit (algebraMap R H ϖ) := fun h ↦
+    hϖ.not_isUnit (isUnit_of_map_unit (algebraMap R V) ϖ (by simpa using h.map x.ofConv))
   obtain ⟨h, p, hp, hhp, F, e, he, hF⟩ :=
     hf.exists_mapValue_mul_eq_mapValue (L := L) hϖ.ne_zero hϖH hx hxu g
   -- Reduce to the residue field of `V`, where Lang's theorem applies.
@@ -289,19 +277,15 @@ theorem exists_mapValue_ofId_mul_eq [IsDomain R] [IsDiscreteValuationRing R] [He
   obtain ⟨y, hy⟩ := hf.exists_inv_mul_mapValue_mem_parabolic (κ := ResidueField R)
     (h := AlgHom.mapValue ρ h) (F := F) (e := residue V e)
     ((residue_ne_zero_iff_isUnit e).mpr he) fun z ↦ by
-      obtain ⟨z', hz'⟩ := HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := V) z.ofConv
-      obtain rfl : AlgHom.mapValue ρ (toConv z') = z := by
-        rw [AlgHom.mapValue_apply]; exact congrArg toConv hz'
-      rw [← map_mul, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-      exact (congrArg (residue V) (hF (toConv z'))).trans (map_mul _ _ _)
-  obtain ⟨y', hy'⟩ := HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := R) y.ofConv
-  refine exists_mapValue_mul_eq_of_mapValue_residue (V := V) (L := L) hp hhp (y := toConv y') ?_
-  have hyy : AlgHom.mapValue ρ (AlgHom.mapValue (Algebra.ofId R V) (toConv y')) =
-      AlgHom.mapValue (IsScalarTower.toAlgHom R (ResidueField R) (ResidueField V)) y := by
-    rw [show y = AlgHom.mapValue (Algebra.ofId R (ResidueField R)) (toConv y') by
-      rw [AlgHom.mapValue_apply]; exact congrArg toConv hy'.symm]
-    rw [AlgHom.mapValue_mapValue_ofId, AlgHom.mapValue_mapValue_ofId]
-  rw [map_mul, map_inv, hyy]
+      obtain ⟨z, rfl⟩ := AlgHom.mapValue_surjective
+        (HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := V)) z
+      rw [← map_mul]
+      simpa [ρ, ResidueField.algebraMap_eq] using congrArg (residue V) (hF z)
+  obtain ⟨y, rfl⟩ := AlgHom.mapValue_surjective
+    (HenselianLocalRing.comp_surjective_of_smooth_of_algebra (S := R)) y
+  refine exists_mapValue_mul_eq_of_mapValue_residue (V := V) (L := L) hp hhp (y := y) ?_
+  rw [IsScalarTower.toAlgHom_eq_ofId, AlgHom.mapValue_mapValue_ofId] at hy
+  rw [map_mul, map_inv, AlgHom.mapValue_mapValue_ofId]
   exact hy
 
 /-- **Iwasawa decomposition**, for the subgroup of integral points: `G(K) = G(R) P(λ)(K)`, as
@@ -319,7 +303,7 @@ theorem integralPoints_mul_parabolic_eq_univ [IsDomain R] [IsDiscreteValuationRi
   obtain ⟨w, q, hq, rfl⟩ := exists_mapValue_ofId_mul_eq hl g
   rw [map_mul]
   refine Set.mul_mem_mul (IntegralModel.mem_integralPoints_iff_exists.mpr
-    ⟨w, by rw [AlgHom.pointsBaseChange_def]; rfl⟩)
+    ⟨w, by simp [AlgHom.pointsBaseChange_def]⟩)
     ((baseChangePointsMulEquiv_mem_parabolic_iff l q).mpr hq)
 
 end TauCeti.Cocharacter

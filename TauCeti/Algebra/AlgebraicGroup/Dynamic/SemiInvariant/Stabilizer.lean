@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Basic
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
@@ -56,10 +57,11 @@ private theorem apply_mul_mapValue_eq [Algebra.FiniteType R H] {k : Type u} [Fie
     refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun x ↦ ?_
     obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective (toConv x)
     have h1 := ofConv_mul_mapValue_apply y q f
-    rw [hy, show IsScalarTower.toAlgHom R k k = AlgHom.id R k from rfl, AlgHom.mapValue_id,
-      MonoidHom.id_apply, h] at h1
-    rw [map_smul, ← h1, show x = (toConv x).ofConv from rfl, ← hy]
-    simp
+    rw [hy, ofConv_toConv, IsScalarTower.toAlgHom_self, AlgHom.mapValue_id, MonoidHom.id_apply,
+      h] at h1
+    have h2 : x (1 ⊗ₜ f) = y.ofConv f := by
+      simpa using (congrArg (fun z : WithConv (k ⊗[R] H →ₐ[k] k) ↦ z.ofConv (1 ⊗ₜ f)) hy).symm
+    rw [map_smul, ← h1, h2, smul_eq_mul]
   rw [ofConv_mul_mapValue_apply, this, map_smul]
   simp [Algebra.smul_def]
 
@@ -94,9 +96,8 @@ theorem mem_parabolic_of_forall_apply_mul_eq [Algebra.Smooth R H]
     rw [← hf.apply_mul_of_mem_parabolic _ hp₂, ← hf.apply_mul_of_mem_parabolic _ hp₁,
       ← apply_mul_mapValue_eq d h, mul_assoc, mul_assoc, h₂, ← h₁]
     group
-  have key1 := key 1
-  rw [one_mul, hf.apply_eq_one_of_mem_unipotent hw, one_mul, AlgHom.convOne_apply,
-    hf.counit_eq_one, map_one, one_mul] at key1
+  have key1 : p₂.ofConv f = algebraMap k L d * p₁.ofConv f := by
+    simpa only [one_mul, hf.apply_eq_one_of_mem_unipotent hw, hf.apply_one] using key 1
   have h1 := hf.eq_one_of_forall_apply_mul_eq hw fun z ↦ by
     refine (hf.isUnit_apply hp₂).mul_right_cancel ?_
     rw [key, key1]
