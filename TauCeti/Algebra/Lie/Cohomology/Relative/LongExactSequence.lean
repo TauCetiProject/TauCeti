@@ -99,9 +99,8 @@ variable (H) in
 that commute with the maps `ρ₁ k`, `ρ₂ k`, `ρ₃ k` and satisfy `g ∘ f = 0`: cochains are composed
 with `f` and `g`. -/
 -- Exposed so that the terms of the short complex are, by definition, the equivariant relative
--- complexes, in the types of the connecting maps. Its maps are likewise, by definition, the chain
--- maps `equivariantRelativeCochainComplexMap`; the proofs of exactness and naturality below use
--- this to identify the maps on homology with `equivariantRelativeCohomologyMap`.
+-- complexes, in the types of the connecting maps. For its maps, use
+-- `equivariantRelativeShortComplex_f` and `equivariantRelativeShortComplex_g`.
 @[expose, simps X₁ X₂ X₃]
 noncomputable def equivariantRelativeShortComplex (hρ₁ : ∀ k x m, ρ₁ k ⁅x, m⁆ = ⁅Ad k x, ρ₁ k m⁆)
     (hρ₂ : ∀ k x m, ρ₂ k ⁅x, m⁆ = ⁅Ad k x, ρ₂ k m⁆) (hρ₃ : ∀ k x m, ρ₃ k ⁅x, m⁆ = ⁅Ad k x, ρ₃ k m⁆)
@@ -125,6 +124,24 @@ noncomputable def equivariantRelativeShortComplex (hρ₁ : ∀ k x m, ρ₁ k �
     rw [cochainMap_apply]
     -- The right side is the value of the zero morphism of `ModuleCat`, which is `0` by definition.
     exact hfg _
+
+/-- The first map of `equivariantRelativeShortComplex` is the chain map induced by `f`. This is
+not a `simp` lemma, so that `coe_equivariantRelativeShortComplex_f_f_apply` applies. -/
+theorem equivariantRelativeShortComplex_f (hf : ∀ k m, f (ρ₁ k m) = ρ₂ k (f m))
+    (hg : ∀ k m, g (ρ₂ k m) = ρ₃ k (g m)) (hfg : ∀ m, g (f m) = 0) :
+    (equivariantRelativeShortComplex H hρ₁ hρ₂ hρ₃ hf hg hfg).f =
+      equivariantRelativeCochainComplexMap (hρ := hρ₁) (hρ' := hρ₂) (f : M₁ →ₗ[R] M₂)
+        LieHom.id id f.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hf :=
+  rfl
+
+/-- The second map of `equivariantRelativeShortComplex` is the chain map induced by `g`. This is
+not a `simp` lemma, so that `coe_equivariantRelativeShortComplex_g_f_apply` applies. -/
+theorem equivariantRelativeShortComplex_g (hf : ∀ k m, f (ρ₁ k m) = ρ₂ k (f m))
+    (hg : ∀ k m, g (ρ₂ k m) = ρ₃ k (g m)) (hfg : ∀ m, g (f m) = 0) :
+    (equivariantRelativeShortComplex H hρ₁ hρ₂ hρ₃ hf hg hfg).g =
+      equivariantRelativeCochainComplexMap (hρ := hρ₂) (hρ' := hρ₃) (g : M₂ →ₗ[R] M₃)
+        LieHom.id id g.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hg :=
+  rfl
 
 /-- In degree `n`, the first map of `equivariantRelativeShortComplex` composes cochains with
 `f`. -/
@@ -223,7 +240,7 @@ theorem equivariantRelativeCohomology_exact₁ {i j : ℕ} (hij : i + 1 = j) :
       (equivariantRelativeCohomologyMap (H := H) (hρ := hρ₁) (hρ' := hρ₂) (f : M₁ →ₗ[R] M₂)
         LieHom.id id f.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hf j).hom := by
   rw [equivariantRelativeCohomologyMap_def (f : M₁ →ₗ[R] M₂) LieHom.id id f.map_lie_lieHomId
-    (fun _ hx ↦ hx) (fun _ _ ↦ rfl)]
+    (fun _ hx ↦ hx) (fun _ _ ↦ rfl), ← equivariantRelativeShortComplex_f (hρ₃ := hρ₃) hf hg hfg]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (hX.homology_exact₁ i j hij)
 
@@ -237,7 +254,8 @@ theorem equivariantRelativeCohomology_exact₂ (i : ℕ) :
   rw [equivariantRelativeCohomologyMap_def (f : M₁ →ₗ[R] M₂) LieHom.id id f.map_lie_lieHomId
     (fun _ hx ↦ hx) (fun _ _ ↦ rfl),
     equivariantRelativeCohomologyMap_def (g : M₂ →ₗ[R] M₃) LieHom.id id g.map_lie_lieHomId
-      (fun _ hx ↦ hx) (fun _ _ ↦ rfl)]
+      (fun _ hx ↦ hx) (fun _ _ ↦ rfl), ← equivariantRelativeShortComplex_f (hρ₃ := hρ₃) hf hg hfg,
+    ← equivariantRelativeShortComplex_g (hρ₁ := hρ₁) hf hg hfg]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (hX.homology_exact₂ i)
 
 /-- Exactness of `Hⁱ(L, K; M₂) ⟶ Hⁱ(L, K; M₃) ⟶ Hʲ(L, K; M₁)`, for `i + 1 = j`. -/
@@ -247,7 +265,7 @@ theorem equivariantRelativeCohomology_exact₃ {i j : ℕ} (hij : i + 1 = j) :
         LieHom.id id g.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hg i).hom
       (equivariantRelativeδ hX i j hij).hom := by
   rw [equivariantRelativeCohomologyMap_def (g : M₂ →ₗ[R] M₃) LieHom.id id g.map_lie_lieHomId
-    (fun _ hx ↦ hx) (fun _ _ ↦ rfl)]
+    (fun _ hx ↦ hx) (fun _ _ ↦ rfl), ← equivariantRelativeShortComplex_g (hρ₁ := hρ₁) hf hg hfg]
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (hX.homology_exact₃ i j hij)
 
@@ -314,12 +332,16 @@ theorem equivariantRelativeδ_naturality {L' : Type v} [LieRing L'] [LieAlgebra 
     { τ₁ := equivariantRelativeCochainComplexMap (hρ := hρ₁) (hρ' := hσ₁) a φ κ ha_lie hφ hAd ha
       τ₂ := equivariantRelativeCochainComplexMap (hρ := hρ₂) (hρ' := hσ₂) b φ κ hb_lie hφ hAd hb
       τ₃ := equivariantRelativeCochainComplexMap (hρ := hρ₃) (hρ' := hσ₃) c φ κ hc_lie hφ hAd hc
-      comm₁₂ := equivariantRelativeCochainComplexMap_comp_eq_comp ha_lie hφ hAd ha
-        f'.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hf' f.map_lie_lieHomId
-        (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hf hb_lie hφ hAd hb (LinearMap.ext hab) rfl
-      comm₂₃ := equivariantRelativeCochainComplexMap_comp_eq_comp hb_lie hφ hAd hb
-        g'.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hg' g.map_lie_lieHomId
-        (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hg hc_lie hφ hAd hc (LinearMap.ext hbc) rfl }
+      comm₁₂ := by
+        rw [equivariantRelativeShortComplex_f, equivariantRelativeShortComplex_f]
+        exact equivariantRelativeCochainComplexMap_comp_eq_comp ha_lie hφ hAd ha
+          f'.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hf' f.map_lie_lieHomId
+          (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hf hb_lie hφ hAd hb (LinearMap.ext hab) rfl
+      comm₂₃ := by
+        rw [equivariantRelativeShortComplex_g, equivariantRelativeShortComplex_g]
+        exact equivariantRelativeCochainComplexMap_comp_eq_comp hb_lie hφ hAd hb
+          g'.map_lie_lieHomId (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hg' g.map_lie_lieHomId
+          (fun _ hx ↦ hx) (fun _ _ ↦ rfl) hg hc_lie hφ hAd hc (LinearMap.ext hbc) rfl }
   rw [equivariantRelativeCohomologyMap_def a φ κ ha_lie hφ hAd,
     equivariantRelativeCohomologyMap_def c φ κ hc_lie hφ hAd]
   exact HomologicalComplex.HomologySequence.δ_naturality ψ hX hX' i j hij
