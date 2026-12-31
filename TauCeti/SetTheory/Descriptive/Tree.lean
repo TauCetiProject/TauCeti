@@ -13,6 +13,7 @@ import Mathlib.Data.Fin.Tuple.Take
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.Data.List.OfFn
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.SuccPred.Limit
@@ -188,15 +189,12 @@ theorem not_isWellFounded_iff :
     have hnil : [] ∈ T := mem_of_prefix List.nil_prefix u₀.property
     have hroot : ¬ Acc (ChildRel T) ⟨[], hnil⟩ :=
       not_acc_of_append (x := []) (l := u₀.val) (by simp) (by simp [hu₀])
-    obtain ⟨c, hc0, hstep⟩ := not_acc_iff_exists_descending_chain.mp hroot
-    choose f hf using hstep
-    have hpath (n : ℕ) : (c n).val = List.ofFn (fun i : Fin n => f i) := by
-      induction n with
-      | zero => simp [hc0]
-      | succ n ih =>
-        rw [hf n, ih, List.ofFn_succ', List.concat_eq_append]
-        simp
-    exact ⟨f, fun n => hpath n ▸ (c n).property⟩
+    obtain ⟨f, hf⟩ := List.exists_forall_ofFn
+      (P := fun w => ∃ hw : w ∈ T, ¬ Acc (ChildRel T) ⟨w, hw⟩)
+      ⟨hnil, hroot⟩ fun _ ⟨_, hna⟩ => by
+        obtain ⟨⟨_, hl⟩, hnv, a, rfl⟩ := exists_not_acc_lt_of_not_acc hna
+        exact ⟨a, hl, hnv⟩
+    exact ⟨f, fun n => (hf n).1⟩
   · obtain ⟨n, hn⟩ := hT.exists_notMem f
     exact hn (hf n)
 

@@ -21,6 +21,9 @@ of the group. If `l` maps `g` to `Tⁿ`, the comodule with coaction `v ↦ v ⊗
 step `n` and zero after it (`BialgHom.weightFiltration_groupLike`). The weights of the bundled
 comodule `GroupLike.line g` are stated separately (`BialgHom.cocharacterWeightSpace_line`).
 
+Over a domain such an `n` exists for every `g` (`BialgHom.exists_apply_groupLike_eq_T`). It is the
+pairing of the cocharacter with the character.
+
 For `g = 1` this is the trivial representation, with `n = 0`
 (`BialgHom.cocharacterWeightSpace_trivial`, `BialgHom.weightFiltration_trivial`). In particular it
 describes the filtration of the tensor unit `R`.
@@ -95,6 +98,16 @@ theorem weightFiltration_trivial (a : ℤ) :
     letI : Comodule R H V := Comodule.trivial
     l.weightFiltration V a = if a ≤ 0 then ⊤ else ⊥ :=
   l.weightFiltration_groupLike V 1 (by simp) a
+
+/-- Over a domain, a cocharacter maps every group-like element `g`, that is every character of the
+group, to some `Tⁿ`. For a cocharacter over an extension `S` and a character over `R`, apply this to
+`TauCeti.groupLikeBaseChange g`, whose value is `1 ⊗ₜ g`. -/
+theorem exists_apply_groupLike_eq_T {R H : Type*} [CommRing R] [IsDomain R] [Semiring H]
+    [Bialgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (g : GroupLike R H) :
+    ∃ n : ℤ, l g = LaurentPolynomial.T n := by
+  obtain ⟨n, hn⟩ :=
+    LaurentPolynomial.isGroupLikeElem_iff_mem_range_T.1 (g.isGroupLikeElem_val.map l)
+  exact ⟨n, hn.symm⟩
 
 section Field
 

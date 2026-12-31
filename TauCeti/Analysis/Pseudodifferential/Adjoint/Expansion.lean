@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 

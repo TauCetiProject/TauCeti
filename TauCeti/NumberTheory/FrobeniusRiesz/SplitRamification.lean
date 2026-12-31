@@ -105,7 +105,7 @@ theorem two_mul_frobeniusRieszSum_eq_sum_of_split_ramification [Fintype G]
   classical
   rw [f.frobeniusRieszSum_eq_sum _ w a M (by simpa using hw) (by simpa using hM)]
   simp only [mem_filter, mem_univ, true_and]
-  rw [Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (fun _ hn ↦ by
+  rw [Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (fun _ _ hn ↦ by
     simp [vonMangoldt_eq_zero_iff.mpr hn]), mul_sum]
   refine (sum_congr rfl fun p hp ↦ f.two_mul_sum_vonMangoldt_mul_expect_of_split_ramification q hq
     (Nat.mem_primesLE.mp hp).2 (hg (Nat.mem_primesLE.mp hp).2 (Nat.mem_primesLE.mp hp).1) hI hσ

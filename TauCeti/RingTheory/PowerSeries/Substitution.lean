@@ -101,6 +101,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.transcendental_of_constantCoeff_eq_zero`: such a `φ` is transcendental over the
   coefficients.
 * `PowerSeries.isIntegrallyClosedIn`: a field `K` is integrally closed in `K⟦X⟧`.
+* `PowerSeries.subst_polynomial_smul`: `(p • f) (a) = p (a) * f (a)` for the action of a polynomial
+  `p` on a series `f`.
 * `PowerSeries.coeff_one_subst`: linear coefficients multiply under substitution.
 * `PowerSeries.coeff_two_subst`: the quadratic coefficient of a substitution.
 * `PowerSeries.coeff_subst_of_le_order`: the coefficient of degree `d * n` when the inner and
@@ -385,6 +387,15 @@ theorem map_subst_map_of_comp_eq {R' S' : Type*} [CommRing R'] [CommRing S'] {ι
     map ι' ((map σ f).subst a) = (map τ (map ι f)).subst (map ι' a) := by
   rw [map_subst' _ ha, ← RingHom.comp_apply (map ι'), ← map_comp, ← h, map_comp,
     RingHom.comp_apply]
+
+/-- Substitution is semilinear for the action of polynomials through
+`PowerSeries.algebraPolynomial`: `(p • f) (a) = p (a) * f (a)`. -/
+theorem subst_polynomial_smul {R S T τ : Type*} [CommSemiring R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] {a : MvPowerSeries τ T}
+    (ha : HasSubst a) (p : Polynomial R) (f : S⟦X⟧) :
+    (p • f).subst a = Polynomial.aeval a p * f.subst a := by
+  rw [Algebra.smul_def, subst_mul ha, algebraMap_apply', ← Polynomial.polynomial_map_coe,
+    subst_coe ha, Polynomial.aeval_map_algebraMap]
 
 /-- A variant of `constantCoeff_subst_of_constantCoeff_zero` using `PowerSeries.constantCoeff`
 instead of `MvPowerSeries.constantCoeff`. -/

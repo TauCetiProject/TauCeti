@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring

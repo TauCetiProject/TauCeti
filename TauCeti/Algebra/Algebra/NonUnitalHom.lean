@@ -70,6 +70,22 @@ theorem toLinearMap_comp (g : B →ₙₐ[R] C) (f : A →ₙₐ[R] B) :
 
 end NonUnitalAlgHom
 
+namespace NonUnitalAlgHom
+
+variable {k A B : Type*} [Semiring k]
+  [NonUnitalNonAssocSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
+  [NonUnitalNonAssocSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
+  (φ : A →ₙₐ[k] B) (e f : A) in
+/-- A nonunital algebra homomorphism intertwines multiplication on the left and right with
+multiplication by the images. -/
+theorem mulLeftRight_comp_toLinearMap :
+    LinearMap.mulLeftRight k (φ e, φ f) ∘ₗ φ.toLinearMap =
+      φ.toLinearMap ∘ₗ LinearMap.mulLeftRight k (e, f) :=
+  LinearMap.ext fun x ↦ by simp only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
+    NonUnitalAlgHom.coe_toLinearMap, map_mul]
+
+end NonUnitalAlgHom
+
 section Squares
 
 variable {R A B : Type*} [Semiring R]

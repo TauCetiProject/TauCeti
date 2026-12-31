@@ -303,19 +303,12 @@ theorem killedHeatKernel_mul_hittingDensity (s t x y : ℝ) :
     simp [hs, hv]
   rcases eq_or_ne x 0 with rfl | hx
   · simp [killedHeatKernel_def, hittingDensity_def, gaussianPDFReal_zero_neg]
-  -- The mean and the variance of a Gaussian product density, in terms of real times.
-  have hmean : (t.toNNReal * x + s.toNNReal * 0) / (s.toNNReal + t.toNNReal) = t / (s + t) * x := by
-    rw [Real.coe_toNNReal t ht.le, Real.coe_toNNReal s hs.le]
-    ring
-  have hvar : s.toNNReal * t.toNNReal / (s.toNNReal + t.toNNReal) =
-      (s * t / (s + t)).toNNReal := by
-    rw [← Real.toNNReal_add hs.le ht.le, ← Real.toNNReal_mul hs.le,
-      ← Real.toNNReal_div (by positivity)]
+  -- Complete the square between the times `0`, `s`, `s + t` and the positions `x`, `z`, `0`.
   have hG (z : ℝ) : gaussianPDFReal x s.toNNReal z * gaussianPDFReal 0 t.toNNReal z =
       gaussianPDFReal 0 (s + t).toNNReal x *
         gaussianPDFReal (t / (s + t) * x) (s * t / (s + t)).toNNReal z := by
-    rw [gaussianPDFReal_comm 0, gaussianPDFReal_mul_gaussianPDFReal, hmean, hvar,
-      gaussianPDFReal_comm x, Real.toNNReal_add hs.le ht.le]
+    simpa [gaussianPDFReal_sub, gaussianPDFReal_zero_neg] using
+      gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal 1 0 s (s + t) x z 0
   have hG' := hG (-y)
   rw [gaussianPDFReal_zero_neg] at hG'
   simp only [hittingDensity_eq_div_mul_gaussianPDFReal, killedHeatKernel_def]
@@ -594,31 +587,17 @@ theorem map_eq {Ω' : Type*} [MeasurableSpace Ω'] {e' : Ω' → C(I, ℝ)} {P' 
   have := he'.isProbabilityMeasure
   have h := (isNormalizedExcursion_id_map_iff hm).2 he
   have h' := (isNormalizedExcursion_id_map_iff hm').2 he'
-  refine TauCeti.continuousMap_measure_ext_of_dense dense_Ioo fun J hJ ↦ ?_
-  rcases J.eq_empty_or_nonempty with rfl | hne
-  · -- With no times, both marginals are the Dirac mass of total mass `1`.
-    have hc : (fun γ : C(I, ℝ) ↦ (∅ : Finset I).restrict (γ : I → ℝ)) =
-        fun _ ↦ isEmptyElim := funext fun _ ↦ Subsingleton.elim _ _
+  refine TauCeti.continuousMap_measure_ext_of_dense_of_strictMono dense_Ioo fun n t ht hmem ↦ ?_
+  cases n with
+  | zero =>
+    -- With no times, both marginals are the Dirac mass of total mass `1`.
+    have hc : (fun (γ : C(I, ℝ)) i ↦ γ (t i)) = fun _ ↦ 0 :=
+      funext fun _ ↦ Subsingleton.elim _ _
     rw [hc, Measure.map_const, Measure.map_const, measure_univ, measure_univ]
-  -- Otherwise list the times of `J` in increasing order and use the marginal densities.
-  obtain ⟨p, hp⟩ : ∃ p, J.card = p + 1 := ⟨J.card - 1, by have := hne.card_pos; omega⟩
-  set t := J.orderEmbOfFin hp
-  have hmem : ∀ i, t i ∈ J := J.orderEmbOfFin_mem hp
-  have hres : ∀ μ : Measure C(I, ℝ), μ.map (fun γ : C(I, ℝ) ↦ J.restrict (γ : I → ℝ)) =
-      (μ.map fun (γ : C(I, ℝ)) (i : Fin (p + 1)) ↦ id γ (t i)).map
-        fun (x : Fin (p + 1) → ℝ) (j : J) ↦ x ((J.orderIsoOfFin hp).symm j) := by
-    intro μ
-    have hf : Measurable fun (γ : C(I, ℝ)) (i : Fin (p + 1)) ↦ id γ (t i) :=
-      Measurable.of_eval fun i ↦ ContinuousMap.measurable_eval (t i)
-    have hg : Measurable fun (x : Fin (p + 1) → ℝ) (j : J) ↦ x ((J.orderIsoOfFin hp).symm j) :=
-      Measurable.of_eval fun j ↦ measurable_pi_apply _
-    rw [Measure.map_map hg hf]
-    congr 1
-    funext γ j
-    simp [t, ← Finset.coe_orderIsoOfFin_apply]
-  have h0 := unitInterval.coe_pos.2 (hJ (hmem 0)).1
-  have h1 := unitInterval.coe_lt_one.2 (hJ (hmem (Fin.last p))).2
-  rw [hres, hres, h p t t.strictMono h0 h1, h' p t t.strictMono h0 h1]
+  | succ p =>
+    have h0 := unitInterval.coe_pos.2 (hmem 0).1
+    have h1 := unitInterval.coe_lt_one.2 (hmem (Fin.last p)).2
+    exact (h p t ht h0 h1).trans (h' p t ht h0 h1).symm
 
 /-- If `e` is a normalized excursion, then the normalized excursions are the random paths with the
 same law as `e`. -/

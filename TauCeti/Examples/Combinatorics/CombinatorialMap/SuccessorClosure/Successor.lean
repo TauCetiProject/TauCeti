@@ -60,6 +60,19 @@ def cherryLabel : Fin (2 * 2) → ℤ := ![0, 1, 0, 1]
 /-- The labels of the cherry, dart by dart. -/
 theorem cherryLabel_def : cherryLabel = ![0, 1, 0, 1] := (rfl)
 
+/-- The labels of the cherry are constant around its vertices. -/
+theorem cherryLabel_σ (d : Fin (2 * 2)) : cherryLabel (cherry.σ d) = cherryLabel d := by
+  rw [cherry_σ, cherryLabel_def]
+  revert d
+  decide
+
+/-- The labels of the cherry change by at most `1` along its edges. -/
+theorem abs_cherryLabel_α_sub_le_one (d : Fin (2 * 2)) :
+    |cherryLabel (cherry.α d) - cherryLabel d| ≤ 1 := by
+  rw [cherry_α, cherryLabel_def]
+  revert d
+  decide
+
 /-- The successor of each leaf of the cherry is the next corner of the root, and the corners of the
 root have no successor. -/
 theorem closureSucc_cherry (d : Fin (2 * 2)) :

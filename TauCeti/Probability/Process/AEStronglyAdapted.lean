@@ -19,10 +19,11 @@ of an adapted one at each time need not have this property when the index is unc
 countable index the two notions agree.
 
 Adaptedness itself is not invariant under indistinguishability in general. It is when the
-filtration is complete and `E` is second-countable and pseudometrizable (see
-`TauCeti.AEStronglyAdapted.stronglyAdapted`). The weaker notion is thus the natural hypothesis for
-operations defined up to indistinguishability, such as compensators, brackets and stochastic
-integrals.
+filtration is complete, `E` is pseudometrizable and the values of the process at each time form a
+separable set (see `TauCeti.AEStronglyAdapted.stronglyAdapted_of_isSeparable_range`), for example if
+`E` is second-countable (see `TauCeti.AEStronglyAdapted.stronglyAdapted`). The weaker notion is thus
+the natural hypothesis for operations defined up to indistinguishability, such as compensators,
+brackets and stochastic integrals.
 
 ## Main definitions
 
@@ -36,6 +37,9 @@ integrals.
   maps, from which the stability under sums, differences and scalar multiples follows.
 * `TauCeti.aestronglyAdapted_iff_forall_aestronglyMeasurable`: on a countable index, `X` is a.e.
   strongly adapted iff every `X t` is a.e. equal to an `𝓕 t`-strongly measurable function.
+* `TauCeti.AEStronglyAdapted.stronglyAdapted_of_isSeparable_range`: for a complete filtration, an
+  a.e. strongly adapted process with separable ranges in a pseudometrizable space is strongly
+  adapted.
 * `TauCeti.aestronglyAdapted_iff_stronglyAdapted`: for a complete filtration and values in a
   second-countable pseudometrizable space, a.e. strongly adapted processes are strongly adapted.
 * `MeasureTheory.StronglyAdapted.exists_indist_forall_of_ae`: for a complete filtration, an adapted
@@ -158,6 +162,12 @@ protected theorem sub [Sub E] [ContinuousSub E] (hX : AEStronglyAdapted X 𝓕 P
     (hY : AEStronglyAdapted Y 𝓕 P) : AEStronglyAdapted (X - Y) 𝓕 P :=
   continuous_sub.comp_aestronglyAdapted₂ hX hY
 
+/-- The increments from `⊥` of an a.e. strongly adapted process are a.e. strongly adapted. -/
+theorem sub_bot [OrderBot ι] [Sub E] [ContinuousSub E] (hX : AEStronglyAdapted X 𝓕 P) :
+    AEStronglyAdapted (fun t ω ↦ X t ω - X ⊥ ω) 𝓕 P :=
+  hX.sub ⟨fun _ ↦ hX.mk X ⊥, fun _ ↦ (hX.stronglyAdapted_mk ⊥).mono (𝓕.mono bot_le),
+    hX.indist_mk.mono fun _ hω _ ↦ hω ⊥⟩
+
 protected theorem const_smul {𝕜 : Type*} [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E] (c : 𝕜)
     (hX : AEStronglyAdapted X 𝓕 P) : AEStronglyAdapted (c • X) 𝓕 P :=
   (continuous_const_smul c).comp_aestronglyAdapted hX
@@ -171,16 +181,23 @@ theorem aestronglyAdapted_iff_forall_aestronglyMeasurable [Countable ι] :
   ⟨fun hX ↦ hX.aestronglyMeasurable, fun hX ↦ ⟨fun t ↦ (hX t).mk (X t),
     fun t ↦ (hX t).stronglyMeasurable_mk, ae_all_iff.2 fun t ↦ (hX t).ae_eq_mk⟩⟩
 
-/-- On a complete filtration, an a.e. strongly adapted process with values in a second-countable
-pseudometrizable space is strongly adapted. -/
-theorem AEStronglyAdapted.stronglyAdapted [PseudoMetrizableSpace E] [SecondCountableTopology E]
-    [𝓕.IsComplete P] (hX : AEStronglyAdapted X 𝓕 P) : StronglyAdapted 𝓕 X := by
+/-- On a complete filtration, an a.e. strongly adapted process with values in a pseudometrizable
+space is strongly adapted if its values at each time form a separable set. -/
+theorem AEStronglyAdapted.stronglyAdapted_of_isSeparable_range [PseudoMetrizableSpace E]
+    [𝓕.IsComplete P] (hX : AEStronglyAdapted X 𝓕 P) (hsep : ∀ t, IsSeparable (Set.range (X t))) :
+    StronglyAdapted 𝓕 X := by
   borelize E
   intro t
   have hY := (hX.stronglyAdapted_mk t).measurable
-  refine Measurable.stronglyMeasurable fun s hs ↦ ?_
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, hsep t⟩
   exact Filtration.IsComplete.measurableSet_of_ae_eq (hY hs)
     ((hX.indist_mk.ae_eq_eval t).preimage s)
+
+/-- On a complete filtration, an a.e. strongly adapted process with values in a second-countable
+pseudometrizable space is strongly adapted. -/
+theorem AEStronglyAdapted.stronglyAdapted [PseudoMetrizableSpace E] [SecondCountableTopology E]
+    [𝓕.IsComplete P] (hX : AEStronglyAdapted X 𝓕 P) : StronglyAdapted 𝓕 X :=
+  hX.stronglyAdapted_of_isSeparable_range fun _ ↦ .of_separableSpace _
 
 /-- For a complete filtration and values in a second-countable pseudometrizable space, being a.e.
 strongly adapted and being strongly adapted are the same. -/

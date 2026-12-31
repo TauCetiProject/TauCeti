@@ -15,6 +15,10 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 /-!
 # Perturbing covectors in dual chambers
 
+Over a linearly ordered field, a covector can be moved off the hyperplanes orthogonal to finitely
+many nonzero vectors without changing its sign at the vectors where it does not vanish
+(`Module.Dual.exists_forall_ne_zero_and_forall_pos`).
+
 Fix a chamber in a finite family of finite bases over a linearly ordered field.
 Using `TauCeti.exists_forall_pos_and_forall_notMem`, we can start a line in the
 chamber in a prescribed direction so that it crosses at most one wall of each
@@ -26,6 +30,27 @@ set passes through the whole set. This allows galleries to preserve a common fac
 public section
 
 open Finset Module Module.Basis
+
+/-- A covector `f` can be changed to one which vanishes at no member of a finite family of nonzero
+vectors, without changing its sign at the members where it does not vanish. -/
+theorem Module.Dual.exists_forall_ne_zero_and_forall_pos {ι K M : Type*} [Finite ι] [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] (f : Dual K M) {v : ι → M}
+    (hv : ∀ i, v i ≠ 0) :
+    ∃ g : Dual K M, (∀ i, g (v i) ≠ 0) ∧ (∀ i, 0 < f (v i) → 0 < g (v i)) ∧
+      ∀ i, f (v i) < 0 → g (v i) < 0 := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Move `f` in the dual space off the hyperplanes of the forms vanishing at some `v i`.
+  obtain ⟨g, hg, hg'⟩ := TauCeti.exists_forall_pos_and_forall_notMem f
+    ({i | 0 < f (v i)}.toFinset.image (fun i ↦ Dual.eval K M (v i)) ∪
+      {i | f (v i) < 0}.toFinset.image fun i ↦ -Dual.eval K M (v i))
+    (by simp [or_imp, forall_and])
+    (univ.image fun i ↦ LinearMap.ker (Dual.eval K M (v i)))
+    (by simpa [LinearMap.ker_eq_top, LinearMap.ext_iff, forall_dual_apply_eq_zero_iff] using hv)
+  simp only [mem_union, mem_image, Set.mem_toFinset, Set.mem_ofPred_eq, or_imp, forall_and,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, LinearMap.neg_apply, Dual.eval_apply,
+    neg_pos] at hg
+  exact ⟨g, by simpa using hg', hg⟩
 
 namespace TauCeti
 

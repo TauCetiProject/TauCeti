@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
+public import TauCeti.Topology.Order.LevelSplit
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -23,10 +24,11 @@ values and `p ≠ r`, the records of broken trajectories form the compactified s
 
 This file equips these spaces with their composition maps. A record `w₁` from `p` to `q` and a
 record `w₂` from `q` to `r` are **concatenated** at `q` (`TauCeti.concatLevelRecords`): on a level
-above `f q` the concatenation is `w₁`, on a level below `f q` it is `w₂`. A single family `c` of
-levels serves all pairs of points, so that the levels on the two sides of `f q` are the levels from
-`p` to `r`. Concatenation needs that no level of `c` is the level of `q`, as when `q` is a critical
-point and the levels are regular values. Then:
+above `f q` the concatenation is `w₁`, on a level below `f q` it is `w₂`. This is the concatenation
+at the value `f q` of `TauCeti.Topology.Order.LevelSplit`. A single family `c` of levels serves all
+pairs of points, so that the levels on the two sides of `f q` are the levels from `p` to `r`.
+Concatenation needs that no level of `c` is the level of `q`, as when `q` is a critical point and
+the levels are regular values. Then:
 
 * concatenation is continuous (`TauCeti.continuous_concatLevelRecords`), strictly associative
   (`TauCeti.concatLevelRecords_assoc`), and the records from `p` to `p`, on no level, are units for
@@ -50,14 +52,11 @@ are built, on which twisting chain systems (`TauCeti.TwistingChainSystem`) live.
 
 ## Main definitions
 
-* `TauCeti.concatLevelRecords`: the concatenation of records at a point `q`.
 * `TauCeti.IsAdaptedPseudoGradient.morseRecordsConcat`: the concatenation of broken trajectories at
   a point `q`, as a continuous map.
 
 ## Main results
 
-* `TauCeti.continuous_concatLevelRecords`: concatenation is continuous.
-* `TauCeti.concatLevelRecords_assoc`: concatenation is associative.
 * `TauCeti.IsAdaptedPseudoGradient.concatLevelRecords_mem`: the concatenation of broken
   trajectories is a broken trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.morseRecordsConcat_assoc`: concatenation of broken trajectories
@@ -82,87 +81,6 @@ open Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-! ### Concatenation of records -/
-
-section Concat
-
-variable {M : Type*} {f : M → ℝ} {ι : Type*} {p q r : M} {c : ι → ℝ}
-
-variable (c) in
-/-- **Concatenation of records.** Records `w₁` on the levels of `c` between `f q` and `f p` and
-`w₂` on those between `f r` and `f q`, none of which is the level of `q`, give the record on the
-levels between `f r` and `f p` that is `w₁` above the level of `q` and `w₂` below it. -/
-noncomputable def concatLevelRecords (hq : ∀ i, c i ≠ f q) (w₁ : c ⁻¹' Ioo (f q) (f p) → M)
-    (w₂ : c ⁻¹' Ioo (f r) (f q) → M) (i : c ⁻¹' Ioo (f r) (f p)) : M :=
-  if h : f q < c i then w₁ ⟨i, h, i.property.2⟩
-  else w₂ ⟨i, i.property.1, lt_of_le_of_ne (not_lt.1 h) (hq i)⟩
-
-variable (hq : ∀ i, c i ≠ f q) (w₁ : c ⁻¹' Ioo (f q) (f p) → M) (w₂ : c ⁻¹' Ioo (f r) (f q) → M)
-
-/-- Above the level of `q`, a concatenation of records is the first record. -/
-theorem concatLevelRecords_of_lt {i : c ⁻¹' Ioo (f r) (f p)} (h : f q < c i) :
-    concatLevelRecords c hq w₁ w₂ i = w₁ ⟨i, h, i.property.2⟩ := by
-  simp only [concatLevelRecords, h, ↓reduceDIte]
-
-/-- Below the level of `q`, a concatenation of records is the second record. -/
-theorem concatLevelRecords_of_gt {i : c ⁻¹' Ioo (f r) (f p)} (h : c i < f q) :
-    concatLevelRecords c hq w₁ w₂ i = w₂ ⟨i, i.property.1, h⟩ := by
-  simp only [concatLevelRecords, h.not_gt, ↓reduceDIte]
-
-/-- **The values of a concatenation of records are those of the two records.** If every value of
-`w₁` and every value of `w₂` satisfies `P` at its level, so does every value of their
-concatenation. -/
-theorem concatLevelRecords_induction {P : ι → M → Prop}
-    (h₁ : ∀ i : c ⁻¹' Ioo (f q) (f p), P i (w₁ i)) (h₂ : ∀ i : c ⁻¹' Ioo (f r) (f q), P i (w₂ i))
-    (i : c ⁻¹' Ioo (f r) (f p)) : P i (concatLevelRecords c hq w₁ w₂ i) := by
-  by_cases h : f q < c i
-  · rw [concatLevelRecords_of_lt hq w₁ w₂ h]
-    exact h₁ ⟨i, h, i.property.2⟩
-  · rw [concatLevelRecords_of_gt hq w₁ w₂ (lt_of_le_of_ne (not_lt.1 h) (hq i))]
-    exact h₂ ⟨i, i.property.1, lt_of_le_of_ne (not_lt.1 h) (hq i)⟩
-
-/-- **Concatenation at the source is trivial.** No level lies strictly between `f p` and itself, so
-concatenating at `p` returns the second record. -/
-@[simp]
-theorem concatLevelRecords_self_left (hp : ∀ i, c i ≠ f p) (w₁ : c ⁻¹' Ioo (f p) (f p) → M)
-    (w₂ : c ⁻¹' Ioo (f r) (f p) → M) : concatLevelRecords c hp w₁ w₂ = w₂ :=
-  funext fun i ↦ concatLevelRecords_of_gt hp w₁ w₂ i.property.2
-
-/-- **Concatenation at the target is trivial.** No level lies strictly between `f r` and itself, so
-concatenating at `r` returns the first record. -/
-@[simp]
-theorem concatLevelRecords_self_right (hr : ∀ i, c i ≠ f r) (w₁ : c ⁻¹' Ioo (f r) (f p) → M)
-    (w₂ : c ⁻¹' Ioo (f r) (f r) → M) : concatLevelRecords c hr w₁ w₂ = w₁ :=
-  funext fun i ↦ concatLevelRecords_of_lt hr w₁ w₂ i.property.1
-
-/-- **Concatenation of records is associative.** If `f s ≤ f q` and no level of `c` is the level
-of `q` or of `s`, concatenating at `q` and then at `s` is concatenating at `s` and then at `q`. -/
-theorem concatLevelRecords_assoc {s : M} (hs : ∀ i, c i ≠ f s) (hsq : f s ≤ f q)
-    (a : c ⁻¹' Ioo (f q) (f p) → M) (b : c ⁻¹' Ioo (f s) (f q) → M)
-    (d : c ⁻¹' Ioo (f r) (f s) → M) :
-    concatLevelRecords c hs (concatLevelRecords c hq a b) d =
-      concatLevelRecords c hq a (concatLevelRecords c hs b d) := by
-  funext i
-  -- Compare the level `c i` with `f q` and `f s`; it is neither of them.
-  have := hq i
-  have := hs i
-  simp only [concatLevelRecords]
-  split_ifs <;> first | rfl | (exfalso; grind)
-
-/-- Concatenation of records is continuous. -/
-@[fun_prop]
-theorem continuous_concatLevelRecords [TopologicalSpace M] :
-    Continuous fun w : (c ⁻¹' Ioo (f q) (f p) → M) × (c ⁻¹' Ioo (f r) (f q) → M) ↦
-      concatLevelRecords c hq w.1 w.2 :=
-  continuous_pi fun i ↦ by
-    by_cases h : f q < c i
-    · simp only [concatLevelRecords, h, ↓reduceDIte]
-      exact (continuous_apply _).comp continuous_fst
-    · simp only [concatLevelRecords, h, ↓reduceDIte]
-      exact (continuous_apply _).comp continuous_snd
-
-end Concat
 
 /-! ### Concatenation of broken trajectories -/
 
@@ -357,18 +275,14 @@ private theorem mem_iUnion_image2_concatLevelRecords_of_chain {k : ℕ} {x : Fin
   have hfq : f q ∈ Ioo (f r) (f p) := by
     rw [← hx0, ← hxk]
     exact ⟨hanti Fin.one_lt_last, hanti Fin.zero_lt_one⟩
-  refine mem_iUnion₂.2 ⟨q, ⟨hxc 1, fun h ↦ hfq.2.ne (congrArg f h),
-    fun h ↦ hfq.1.ne' (congrArg f h)⟩,
-    fun i ↦ w ⟨i, hfq.1.trans i.property.1, i.property.2⟩,
-    hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz (fun _ ↦ hw _) fun i ↦ i.property,
-    fun i ↦ w ⟨i, i.property.1, i.property.2.trans hfq.2⟩,
-    hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz (fun _ ↦ hw _)
-      fun i ↦ i.property.2,
-    funext fun i ↦ ?_⟩
   -- The two parts concatenate to the record, since no level is `f q`.
-  · rcases lt_or_gt_of_ne (hc q (hxc 1) i) with h | h
-    · rw [concatLevelRecords_of_gt _ _ _ h]
-    · rw [concatLevelRecords_of_lt _ _ _ h]
+  exact mem_iUnion₂.2 ⟨q, ⟨hxc 1, fun h ↦ hfq.2.ne (congrArg f h),
+    fun h ↦ hfq.1.ne' (congrArg f h)⟩,
+    _, hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz
+      (fun _ ↦ by rw [levelSplitHomeomorph_apply_fst]; exact hw _) fun i ↦ i.property,
+    _, hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz
+      (fun _ ↦ by rw [levelSplitHomeomorph_apply_snd]; exact hw _) fun i ↦ i.property.2,
+    concatLevelRecords_levelSplitHomeomorph hfq.1.le hfq.2.le _ w⟩
 
 /-- **A broken trajectory is unbroken, or a concatenation at its first breaking point.** Let no
 level of `c` be a critical value of `f`. A broken trajectory from `p` to `r`, recorded on the

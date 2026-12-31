@@ -80,15 +80,7 @@ theorem sum_norm_sub_apply_sq_eq_sum_schurWeight_mul {T S : E →ₗ[𝕜] E}
     (b : OrthonormalBasis κ 𝕜 E) :
     ∑ k, ‖(T - S) (b k)‖ ^ 2 = ∑ i, ∑ j, u.schurWeight v i j * ‖α i - β j‖ ^ 2 := by
   rw [(T - S).sum_norm_apply_sq_eq_sum_norm_apply_sq b u]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← v.sum_sq_norm_inner_right]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  -- In the eigenbasis `v`, the `j`-th coordinate of `S (u i)` is `β j` times that of `u i`.
-  have hSu : ⟪v j, S (u i)⟫_𝕜 = β j * ⟪v j, u i⟫_𝕜 := by
-    simpa only [OrthonormalBasis.repr_apply_apply] using v.repr_apply_of_eigenbasis S hS (u i) j
-  rw [LinearMap.sub_apply, inner_sub_right, hSu, hT,
-    inner_smul_right, ← sub_mul, norm_mul, mul_pow,
-    OrthonormalBasis.schurWeight_apply, norm_inner_symm, mul_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ norm_sub_apply_sq_eq_sum_schurWeight_mul i (hT i) hS
 
 /-- **The Hoffman–Wielandt inequality in given eigenbases.** If `T (u i) = α i • u i` and
 `S (v i) = β i • v i` for orthonormal bases `u` and `v` with a common index type, then for every

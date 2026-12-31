@@ -34,10 +34,12 @@ Let `V` be a Haar space of dimension `n + 1` on a nondegenerate interval `[a, b]
 The sufficiency of equioscillation is de la Vallée Poussin's bound. Its necessity combines the
 characterization of best approximation by at most `n + 2` extremal points with positive weights
 (`TauCeti.norm_sub_eq_infDist_iff_exists_sum_mul_eq_zero`) with the zero count of a Haar space:
-the weighted relation forces exactly `n + 2` points, and an element of `V` vanishing at all of
-them but two neighbours shows that the error has opposite signs at those neighbours.
-Uniqueness of the best approximation holds on every compact space
-(`TauCeti.IsHaarSpace.existsUnique_norm_sub_eq_infDist`).
+if `f ≠ v`, the weighted relation forces exactly `n + 2` points, and an element of `V` vanishing at
+all of them but two neighbours shows that the error has opposite signs at those neighbours. If
+`f = v`, the error is zero, and the zero function equioscillates between any number of points
+(`TauCeti.equioscillates_zero`).
+Uniqueness of the best approximation from a Haar space of dimension `N` holds on every compact
+space, if `N ≤ finrank ℝ V` (`TauCeti.IsHaarSpace.existsUnique_norm_sub_eq_infDist`).
 
 For the polynomials of degree at most `n` these are de la Vallée Poussin's bound and Chebyshev's
 alternation theorem.

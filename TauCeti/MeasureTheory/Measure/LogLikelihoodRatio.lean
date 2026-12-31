@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Smul
 
@@ -19,6 +21,9 @@ densities against a common reference measure `R` have log-likelihood ratio `log 
 
 An upper bound `μ ≤ c • ν` bounds the log-likelihood ratio `llr μ ν` above by `log c`, and two
 bounds `exp a • ν ≤ μ ≤ exp b • ν` put it in `[a, b]`.
+
+The log-likelihood ratio is also compared with the extended logarithms `ENNReal.log` of the density
+`dμ/dν` and of the reverse density `dν/dμ`.
 
 ## Main statements
 
@@ -34,6 +39,11 @@ bounds `exp a • ν ≤ μ ≤ exp b • ν` put it in `[a, b]`.
   takes values in `[a, b]`, `ν`-almost everywhere.
 * `MeasureTheory.exists_eq_withDensity_exp_of_smul_le_of_le_smul`: a measure `μ` with
   `exp a • ν ≤ μ ≤ exp b • ν` has density `exp g` against `ν`, with `g` taking values in `[a, b]`.
+* `MeasureTheory.log_rnDeriv_ae_eq_llr`, `MeasureTheory.neg_log_rnDeriv_ae_eq_llr`: for σ-finite
+  measures `μ ≪ ν`, the extended logarithms `log (dμ/dν)` and `-log (dν/dμ)` are `llr μ ν`,
+  `μ`-almost everywhere.
+* `MeasureTheory.lintegral_toENNReal_log_rnDeriv_le`: the positive part of `log (dν/dμ)` has lower
+  integral at most `ν univ` against `μ`.
 
 ## References
 
@@ -174,5 +184,27 @@ theorem exists_eq_withDensity_exp_of_smul_le_of_le_smul {α : Type*} [Measurable
   filter_upwards [TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul ha hb, exp_llr_of_ac' μ ν hνμ,
     Measure.rnDeriv_ne_top μ ν] with x h₁ h₂ h₃
   rw [Set.projIcc_of_mem hab h₁, h₂, ENNReal.ofReal_toReal h₃]
+
+variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+
+/-- If `μ ≪ ν`, where `μ` is σ-finite and has a Lebesgue decomposition with respect to `ν`, the
+extended logarithm of the density `dμ/dν` is `μ`-almost everywhere the log-likelihood ratio. -/
+theorem log_rnDeriv_ae_eq_llr [SigmaFinite μ] [μ.HaveLebesgueDecomposition ν] (hμν : μ ≪ ν) :
+    (fun x ↦ ENNReal.log (μ.rnDeriv ν x)) =ᵐ[μ] fun x ↦ (llr μ ν x : EReal) := by
+  filter_upwards [Measure.rnDeriv_pos hμν, hμν.ae_le (Measure.rnDeriv_ne_top μ ν)] with x hx hx'
+  rw [ENNReal.log_pos_real hx.ne' hx', llr_def]
+
+/-- If `μ ≪ ν` with `μ` and `ν` σ-finite, minus the extended logarithm of the reverse density
+`dν/dμ` is `μ`-almost everywhere the log-likelihood ratio. -/
+theorem neg_log_rnDeriv_ae_eq_llr [SigmaFinite μ] [SigmaFinite ν] (hμν : μ ≪ ν) :
+    (fun x ↦ -ENNReal.log (ν.rnDeriv μ x)) =ᵐ[μ] fun x ↦ (llr μ ν x : EReal) := by
+  filter_upwards [Measure.inv_rnDeriv' hμν, log_rnDeriv_ae_eq_llr hμν] with x hx hx'
+  rw [← hx', ← hx, Pi.inv_apply, ENNReal.log_inv]
+
+/-- The positive part of `log (dν/dμ)` has lower integral at most `ν univ` against `μ`, for
+arbitrary measures `μ` and `ν`. -/
+theorem lintegral_toENNReal_log_rnDeriv_le (μ ν : Measure α) :
+    ∫⁻ x, (ENNReal.log (ν.rnDeriv μ x)).toENNReal ∂μ ≤ ν Set.univ :=
+  (lintegral_mono fun _ ↦ ENNReal.toENNReal_log_le _).trans Measure.lintegral_rnDeriv_le
 
 end MeasureTheory

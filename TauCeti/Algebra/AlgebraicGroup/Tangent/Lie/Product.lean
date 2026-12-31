@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -33,7 +33,9 @@ arbitrary commutative coefficient algebra; it needs no antipode, finiteness, or 
   factors.
 * `Derivation.tensorProductLieEquiv_symm_apply_tmul`: the inverse evaluated on a
   pure tensor.
-* `TauCeti.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
+* `BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map`: the differential of
+  a pair map is the pair of the two differentials.
+* `BialgHom.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff`: surjectivity of the
   differential of the pair map is equivalent to joint surjectivity of the two differentials.
 * `Derivation.finrank_tangent_tensorProduct`: for finite-dimensional tangent spaces over a field,
   tangent dimensions add over products.
@@ -323,21 +325,29 @@ open TauCeti.Bialgebra.TensorProduct
 
 variable {D : Type*} [CommRing D] [Algebra R D]
 
+/-- The differential of a pair of maps to affine monoids is the pair of their differentials. -/
+theorem _root_.BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H D)) :
+    Derivation.tensorProductLieEquiv (derivationCompLieHom (B := D)
+      ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)) x) =
+      (derivationCompLieHom (B := D) f x, derivationCompLieHom (B := D) g x) := by
+  rw [Derivation.tensorProductLieEquiv_apply]
+  simp only [← derivationCompLieHom_apply, ← LieHom.comp_apply, ← derivationCompLieHom_comp,
+    mulBialgHom_comp_map_comp_includeLeft, mulBialgHom_comp_map_comp_includeRight]
+
 /-- The differential of a pair of maps to affine monoids is surjective precisely when
 their two differentials are jointly surjective. -/
-theorem surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
+theorem _root_.BialgHom.surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
     Surjective (derivationCompLieHom (B := D)
       ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g))) ↔
       Surjective ((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
-  let p := (Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)
-  set e := Derivation.tensorProductLieEquiv (R := R) (B := D) (H₁ := A) (H₂ := B) with he_def
-  have he : e ∘ derivationCompLieHom (B := D) p =
+  let e := Derivation.tensorProductLieEquiv (R := R) (B := D) (H₁ := A) (H₂ := B)
+  have he : e ∘ derivationCompLieHom (B := D)
+      ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)) =
       ⇑((derivationCompLieHom (B := D) f).prod (derivationCompLieHom (B := D) g)) := by
     funext x
-    rw [Function.comp_apply, LieHom.prod_apply, he_def, Derivation.tensorProductLieEquiv_apply]
-    simp only [← derivationCompLieHom_apply, ← LieHom.comp_apply,
-      ← derivationCompLieHom_comp, p, mulBialgHom_comp_map_comp_includeLeft,
-      mulBialgHom_comp_map_comp_includeRight]
+    rw [Function.comp_apply, LieHom.prod_apply,
+      BialgHom.tensorProductLieEquiv_derivationCompLieHom_mulBialgHom_comp_map]
   rw [← he]
   exact (EquivLike.comp_surjective _ e).symm
 
