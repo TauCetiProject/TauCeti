@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorization.Defs
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- Proof-only: supplies integral-closure constructions and integrality transitivity.
 -- The statements only need the public imports above.
+import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
@@ -56,6 +59,12 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
 * `IsIntegral.isOfFinOrder`: over a finite commutative ring, a nonzero integral element of a domain
   has finite order.
+* `IsIntegral.exists_pow_eq_pow`, `TauCeti.isIntegral_of_pow_eq_pow`: over a finite commutative
+  ring, an element is integral if and only if two distinct powers of it coincide.
+* `IsIntegral.map_of_finite`: a multiplicative map sends an element integral over a finite ring to
+  an integral element.
+* `IsAlgebraic.isOfFinOrder_of_isMulTorsion_units`: over a field all of whose units have finite
+  order, a nonzero algebraic element has finite order.
 * `IsOfFinOrder.isAlgebraic`: a finite-order element of an algebra over a nontrivial commutative
   ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
@@ -90,6 +99,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
   `R` and commuting with each other, then `y` is integral over `R`. The algebra need not be
   commutative, and `y` need not commute with `b` or `c`.
+* `IsIntegral.of_isNilpotent_pow_sub_one`: an element some positive power of which is unipotent is
+  integral.
 * `Algebra.IsIntegral.of_finrank_pos`: a free algebra of positive finite rank over a commutative
   ring with the strong rank condition is integral.
 * `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
@@ -254,6 +265,18 @@ theorem RingHom.IsIntegralElem.of_range_le {R S T : Type*} [CommRing R] [CommRin
     ((lifts_iff_coeff_lifts _).mpr fun n ↦ h ⟨p.coeff n, by simp [coeff_map]⟩) (hp.map f)
   exact ⟨q, hqm, by rw [eval₂_eq_eval_map, hq, ← eval₂_eq_eval_map, hpx]⟩
 
+/-- If `g x` is integral along `g.comp f` and the kernel of `g` lies in the nilradical,
+then `x` is integral along `f`. -/
+theorem RingHom.IsIntegralElem.of_map_of_ker_le_nilradical {R S T : Type*}
+    [CommRing R] [CommRing S] [Ring T] {f : R →+* S} {g : S →+* T} {x : S}
+    (hx : (g.comp f).IsIntegralElem (g x)) (hker : RingHom.ker g ≤ nilradical S) :
+    f.IsIntegralElem x := by
+  obtain ⟨p, hp, hx⟩ := hx
+  have hmem : p.eval₂ f x ∈ RingHom.ker g := by
+    rw [RingHom.mem_ker, Polynomial.hom_eval₂, hx]
+  obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
+  exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
+
 /-- If a finite set `s ⊆ A` generates `A` as an `R`-algebra and every element of `s` is integral
 over `B` along `f : B →ₐ[R] A`, then `f` is module-finite. -/
 theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B] [CommRing A]
@@ -314,35 +337,77 @@ theorem IsOfFinOrder.isAlgebraic (R : Type*) {A : Type*} [CommRing R] [Nontrivia
     [Algebra R A] {x : A} (hx : IsOfFinOrder x) : IsAlgebraic R x :=
   hx.isIntegral.tower_top.isAlgebraic
 
-/-- Over a finite commutative ring `R`, a nonzero element of a domain that is integral over `R`
-has finite order: the subalgebra it generates is a finite `R`-module, hence a finite set, so two
-distinct powers of the element coincide. This is the converse of `IsOfFinOrder.isAlgebraic` over
-a finite field. -/
-theorem IsIntegral.isOfFinOrder {R A : Type*} [CommRing R] [Finite R] [Ring A] [IsDomain A]
-    [Algebra R A] {x : A} (hx : IsIntegral R x) (hx0 : x ≠ 0) : IsOfFinOrder x := by
+/-- Two distinct powers of an element that is integral over a finite commutative ring `R` coincide:
+the subalgebra it generates is a finite `R`-module, hence a finite set. The converse is
+`TauCeti.isIntegral_of_pow_eq_pow`. -/
+theorem IsIntegral.exists_pow_eq_pow {R A : Type*} [CommRing R] [Finite R] [Ring A] [Algebra R A]
+    {x : A} (hx : IsIntegral R x) : ∃ m n : ℕ, m < n ∧ x ^ m = x ^ n := by
   have := Algebra.finite_adjoin_simple_of_isIntegral hx
   have := Module.finite_of_finite R (M := Algebra.adjoin R {x})
   obtain ⟨a, b, hab, he⟩ := Finite.exists_ne_map_eq_of_infinite fun n : ℕ ↦
     (⟨x ^ n, pow_mem (Algebra.self_mem_adjoin_singleton R x) n⟩ : Algebra.adjoin R {x})
   have he : x ^ a = x ^ b := congrArg Subtype.val he
-  -- From `x ^ m = x ^ n` with `m < n`, cancel `x ^ m` to get `x ^ (n - m) = 1`.
-  have key {m n : ℕ} (hmn : m < n) (h : x ^ m = x ^ n) : IsOfFinOrder x := by
-    refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn,
-      mul_left_cancel₀ (pow_ne_zero m hx0) ?_⟩
-    rw [← pow_add, Nat.add_sub_cancel' hmn.le, mul_one, h]
-  exact hab.lt_or_gt.elim (fun h ↦ key h he) fun h ↦ key h he.symm
+  exact hab.lt_or_gt.elim (fun h ↦ ⟨a, b, h, he⟩) fun h ↦ ⟨b, a, h, he.symm⟩
 
-/-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
-`n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of
-`X - 1`. -/
-theorem TauCeti.isIntegral_of_pow_eq_self {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
-    {n : ℕ} (hn : n ≠ 1) (h : x ^ n = x) : IsIntegral R x := by
-  rcases Nat.lt_or_gt_of_ne hn with hn | hn
-  · rw [Nat.lt_one_iff.mp hn, pow_zero] at h
-    exact h ▸ isIntegral_one
-  · exact ⟨Polynomial.X ^ n - Polynomial.X,
-      Polynomial.monic_X_pow_sub (Polynomial.degree_X_le.trans_lt (by exact_mod_cast hn)),
+/-- Over a finite commutative ring `R`, a nonzero element of a domain that is integral over `R`
+has finite order, because two distinct powers of the element coincide. This is the converse of
+`IsOfFinOrder.isAlgebraic` over a finite field. -/
+theorem IsIntegral.isOfFinOrder {R A : Type*} [CommRing R] [Finite R] [Ring A] [IsDomain A]
+    [Algebra R A] {x : A} (hx : IsIntegral R x) (hx0 : x ≠ 0) : IsOfFinOrder x := by
+  obtain ⟨m, n, hmn, h⟩ := hx.exists_pow_eq_pow
+  -- Cancel `x ^ m` to get `x ^ (n - m) = 1`.
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn,
+    mul_left_cancel₀ (pow_ne_zero m hx0) ?_⟩
+  rw [← pow_add, Nat.add_sub_cancel' hmn.le, mul_one, h]
+
+/-- If every unit of a field `k` has finite order, for instance if `k` is algebraic over a finite
+field, then every nonzero element algebraic over `k` has finite order. Such a field has prime
+characteristic `p`, since `2` has infinite order in characteristic zero, and is algebraic over its
+prime field `ZMod p`. -/
+theorem IsAlgebraic.isOfFinOrder_of_isMulTorsion_units {k K : Type*} [Field k] [Ring K] [IsDomain K]
+    [Algebra k K] (h : IsMulTorsion kˣ) {x : K} (hx : IsAlgebraic k x) (hx0 : x ≠ 0) :
+    IsOfFinOrder x := by
+  obtain ⟨p, hp⟩ := CharP.exists k
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    have := CharP.charP_to_charZero k
+    obtain ⟨n, hn, h2⟩ := isOfFinOrder_iff_pow_eq_one.1 (h (Units.mk0 (2 : k) two_ne_zero))
+    have h2' : (2 : k) ^ n = 1 := by simpa using congrArg Units.val h2
+    exact (Nat.one_lt_two_pow hn.ne').ne' (by exact_mod_cast h2')
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right hp0⟩
+  let := ZMod.algebra k p
+  let := Algebra.compHom K (algebraMap (ZMod p) k)
+  have : IsScalarTower (ZMod p) k K := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic (ZMod p) k := ⟨fun y ↦ by
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact isAlgebraic_zero
+    · exact ((Units.coeHom k).isOfFinOrder (h (.mk0 y hy))).isAlgebraic (ZMod p)⟩
+  exact ((isAlgebraic_iff_isIntegral (K := ZMod p)).1 (hx.restrictScalars _)).isOfFinOrder hx0
+
+/-- An element `x` of an `R`-algebra with `x ^ m = x ^ n` for some `m ≠ n` is integral over `R`: for
+`m < n` it is a root of the monic polynomial `X ^ n - X ^ m`. -/
+theorem TauCeti.isIntegral_of_pow_eq_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
+    {m n : ℕ} (hmn : m ≠ n) (h : x ^ m = x ^ n) : IsIntegral R x := by
+  wlog hlt : m < n generalizing m n
+  · exact this hmn.symm h.symm (hmn.lt_or_gt.resolve_left hlt)
+  · exact ⟨Polynomial.X ^ n - Polynomial.X ^ m,
+      Polynomial.monic_X_pow_sub ((Polynomial.degree_X_pow_le m).trans_lt (by exact_mod_cast hlt)),
       by simp [h]⟩
+
+/-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`. -/
+theorem TauCeti.isIntegral_of_pow_eq_self {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
+    {n : ℕ} (hn : n ≠ 1) (h : x ^ n = x) : IsIntegral R x :=
+  isIntegral_of_pow_eq_pow hn (h.trans (pow_one x).symm)
+
+/-- A multiplicative map sends an element that is integral over a finite commutative ring to an
+element that is integral over every base ring of the target, because two distinct powers of the
+element coincide. In particular every automorphism of a field preserves the set of elements
+algebraic over a finite subfield, even if it moves the subfield. -/
+theorem IsIntegral.map_of_finite {R S A B : Type*} [CommRing R] [Finite R] [Ring A] [Algebra R A]
+    [CommRing S] [Ring B] [Algebra S B] {x : A} (hx : IsIntegral R x) {G : Type*} [FunLike G A B]
+    [MonoidHomClass G A B] (f : G) : IsIntegral S (f x) := by
+  obtain ⟨m, n, hmn, h⟩ := hx.exists_pow_eq_pow
+  exact TauCeti.isIntegral_of_pow_eq_pow hmn.ne (by rw [← map_pow, h, map_pow])
 
 /-- The values of a homomorphism from a finite monoid to the units of a ring are integral
 over `ℤ`. -/
@@ -550,6 +615,13 @@ theorem IsIntegral.of_sq_add_mul_add_eq_zero {R A : Type*} [CommRing R] [Ring A]
   refine Submodule.add_mem_sup (S.mem_toSubmodule.mpr (neg_mem (S.mul_mem ht hcS))) ?_
   simpa only [LinearMap.mulRight_apply] using Submodule.mem_map_of_mem
     (f := LinearMap.mulRight R y) (S.mem_toSubmodule.mpr (sub_mem hs (S.mul_mem ht hbS)))
+
+open Polynomial in
+/-- An element some positive power of which is unipotent is integral over every base ring. -/
+theorem IsIntegral.of_isNilpotent_pow_sub_one {R B : Type*} [CommRing R] [Ring B] [Algebra R B]
+    {T : B} {N : ℕ} (hN : N ≠ 0) (h : IsNilpotent (T ^ N - 1)) : IsIntegral R T := by
+  obtain ⟨m, hm⟩ := h
+  exact ⟨(X ^ N - 1) ^ m, (monic_X_pow_sub_C 1 hN).pow m, by simpa [← aeval_def] using hm⟩
 
 /-- **A positive finite rank forces integrality**: if `0 < Module.finrank K L` for a commutative
 ring `K` with the strong rank condition (for example a nontrivial commutative ring) and a free

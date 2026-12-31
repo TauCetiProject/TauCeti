@@ -144,7 +144,8 @@ private theorem IsSmoothBasedCap.isLoopFrame_complexFrame (hu : IsSmoothBasedCap
   · rw [hρ, hρ]
     exact apply_zero_eq_apply_one_of_eq_on_edges hχ₀ v
 
-omit [T2Space M] [SigmaCompactSpace M] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+  [T2Space M] [SigmaCompactSpace M] in
 /-- A frame `χ` over a smooth based cap, constant on its edges, read along a strip
 `g : I² → ℝ × ℝ` of the cap which keeps the coordinate `t` and stays in `0 ≤ s ≤ 1`, takes the
 same values in the total space of `(TM, J)` on the top and bottom edges of the square. -/

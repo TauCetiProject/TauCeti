@@ -21,6 +21,8 @@ Let `x i → x₀` be converging points of the base of a vector bundle `E`, alon
 This file records how convergence of vectors `ξ i ∈ E (x i)` in the total space interacts with the
 fibrewise linear structure, in the form in which the vectors are not the values of a section:
 
+* `Bundle.tendsto_base_of_tendsto_mk`: the base points of converging vectors converge, in any fibre
+  bundle;
 * `Bundle.tendsto_mk_add`, `Bundle.tendsto_mk_sub`: sums and differences of converging vectors
   converge;
 * `Bundle.tendsto_mk_clm_apply`: linear maps between the fibres of two bundles, converging in the
@@ -28,6 +30,8 @@ fibrewise linear structure, in the form in which the vectors are not the values 
 * `Bundle.tendsto_continuousLinearMapAt_comp`: linear maps `Φ i : G → E (x i)` from a
   finite-dimensional space which converge pointwise in the total space converge in operator norm
   when read in the preferred trivialization at `x₀`;
+* `Bundle.tendsto_mk_apply`: linear maps `Φ i : G → E (x i)` from a finite-dimensional space which
+  converge pointwise in the total space, applied to converging vectors of `G`, converge;
 * `Bundle.eventually_isInvertible_of_tendsto_mk_apply`: linear maps `Φ i : G → E (x i)` from a
   finite-dimensional space which converge pointwise to an isomorphism are eventually isomorphisms;
 * `Bundle.tendsto_of_tendsto_mk_apply`: coordinates in converging frames converge. If linear maps
@@ -45,6 +49,16 @@ open Filter
 open scoped Topology
 
 namespace Bundle
+
+/-- **Base points of converging vectors converge.** Vectors `w i ∈ E (x i)` which converge in the
+total space of a fibre bundle `E` to a vector over `x₀` have base points `x i` converging to `x₀`.
+-/
+theorem tendsto_base_of_tendsto_mk {B F : Type*} [TopologicalSpace B] [TopologicalSpace F]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+    [FiberBundle F E] {ι : Type*} {l : Filter ι} {x : ι → B} {x₀ : B} {w : ∀ i, E (x i)} {w₀ : E x₀}
+    (h : Tendsto (fun i ↦ TotalSpace.mk' F (x i) (w i)) l (𝓝 (TotalSpace.mk' F x₀ w₀))) :
+    Tendsto x l (𝓝 x₀) :=
+  ((FiberBundle.continuous_proj F E).tendsto _).comp h
 
 variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
@@ -129,6 +143,22 @@ theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (x i)} {�
   ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦
     (((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜
       (FiberBundle.mem_baseSet_trivializationAt F E x₀)).1 (hΦ v)).2
+
+omit [CompleteSpace 𝕜] in
+/-- **Converging frames applied to converging vectors converge.** If linear maps
+`Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to
+`Φ₀ : G → E x₀`, and vectors `c i` of `G` converge to `c₀`, then `Φ i (c i)` converges to `Φ₀ c₀` in
+the total space. -/
+theorem tendsto_mk_apply {Φ : ∀ i, G →L[𝕜] E (x i)} {Φ₀ : G →L[𝕜] E x₀}
+    (hΦ : ∀ v, Tendsto (fun i ↦ TotalSpace.mk' F (x i) (Φ i v)) l
+      (𝓝 (TotalSpace.mk' F x₀ (Φ₀ v))))
+    {c : ι → G} {c₀ : G} (hc : Tendsto c l (𝓝 c₀)) :
+    Tendsto (fun i ↦ TotalSpace.mk' F (x i) (Φ i (c i))) l (𝓝 (TotalSpace.mk' F x₀ (Φ₀ c₀))) := by
+  have h₀ := FiberBundle.mem_baseSet_trivializationAt F E x₀
+  exact ((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀).2
+    ⟨(((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀).1 (hΦ 0)).1,
+      (isBoundedBilinearMap_apply.continuous.tendsto _).comp
+        ((tendsto_continuousLinearMapAt_comp hΦ).prodMk_nhds hc)⟩
 
 /-- **Invertibility is an open condition along converging frames.** If linear maps
 `Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to an

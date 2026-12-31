@@ -13,7 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Normed.Group.FunctionSeries
-import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
+import TauCeti.Analysis.Normed.Algebra.PowerSeries.Truncation
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
@@ -50,6 +50,8 @@ the scalar norm is trivial.
 * `NormedSpace.tendsto_log_of_tendsto_one`: the logarithms of a family tending to `1` tend to `0`.
 * `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
   for `‖y - 1‖ < 1`.
+* `NormedSpace.norm_log_one_add_sub_self_le`: linear truncation remainder
+  `‖log (1 + x) - x‖ ≤ ‖x‖ ^ 2 * (1 - ‖x‖)⁻¹ / 2` for `‖x‖ < 1`.
 * `SemiconjBy.log_right`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
   `‖y - 1‖ < 1`.
 * `NormedSpace.isBigO_log_one_add_sub_quadratic`: `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is
@@ -231,6 +233,27 @@ theorem norm_log_le_neg_log_one_sub {A : Type*} [NormedRing A] [NormedAlgebra �
     simp only [norm_div, norm_pow, norm_neg, norm_one, one_pow, ← Rat.norm_cast_real,
       Rat.cast_natCast, Real.norm_natCast, one_div_mul_eq_div]
     exact div_le_div_of_nonneg_right (norm_pow_le' (y - 1) k.succ_pos) (Nat.cast_nonneg _)
+
+/-- In a complete normed `ℚ`-algebra, `log (1 + x)` differs from its linear term `x` by at most
+`‖x‖ ^ 2 * (1 - ‖x‖)⁻¹ / 2` when `‖x‖ < 1`. This is the analogue of
+`Complex.norm_log_one_add_sub_self_le`. For the remainder after the quadratic term see
+`NormedSpace.exists_log_one_add_eq_add_mul`. -/
+theorem norm_log_one_add_sub_self_le {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A] {x : A} (hx : ‖x‖ < 1) :
+    ‖log (1 + x) - x‖ ≤ ‖x‖ ^ 2 * (1 - ‖x‖)⁻¹ / 2 := by
+  have hlog := hasSum_log_of_norm_sub_one_lt_one ℚ (y := 1 + x) (by rwa [add_sub_cancel_left])
+  rw [add_sub_cancel_left] at hlog
+  have hc (k : ℕ) : ‖(-1 : ℚ) ^ (k + (0 + 2) + 1) / ((k + (0 + 2) : ℕ) : ℚ)‖ ≤ 2⁻¹ := by
+    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, one_div, ← Rat.norm_cast_real,
+      Rat.cast_natCast, Real.norm_natCast]
+    exact inv_anti₀ two_pos (by exact_mod_cast Nat.le_add_left 2 k)
+  obtain ⟨r, h_eq, hr⟩ := hlog.exists_eq_sum_range_add_mul 0 hc hx
+  have hsub : log (1 + x) - x = x * r := by
+    rw [h_eq]
+    simp [Finset.sum_range_succ]
+  calc ‖log (1 + x) - x‖ ≤ ‖x‖ * (2⁻¹ * ‖x‖ ^ (0 + 1) * (1 - ‖x‖)⁻¹) :=
+        hsub ▸ (norm_mul_le x r).trans (by gcongr)
+    _ = ‖x‖ ^ 2 * (1 - ‖x‖)⁻¹ / 2 := by ring
 
 /-- On the open unit ball about one, `SemiconjBy a x y` passes to logarithms. -/
 theorem _root_.SemiconjBy.log_right {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]

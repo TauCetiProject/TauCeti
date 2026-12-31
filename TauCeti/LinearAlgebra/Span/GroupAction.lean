@@ -9,12 +9,18 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
-# Faithful actions on spanning invariant subsets
+# Spans and commuting scalar actions
 
 Scalar operators preserving zero and addition (`DistribSMul`) and commuting with a module's scalar
 multiplication (`SMulCommClass`) are determined by their values on any spanning subset.
 Consequently, restricting such a faithful action to an invariant subset spanning the module remains
 faithful (`SubMulAction.faithfulSMul_of_span_eq_top`). The acting type needs no monoid structure.
+
+If a scalar operator of this kind maps a set `s` into the span of a set `t`, then it maps the span
+of `s` into the span of `t` (`TauCeti.smul_mem_span_of_forall_smul_mem`). For instance, the span
+over `R` of a subset of a module over an `R`-algebra is stable under an element of the algebra that
+maps the subset into it. `TauCeti.DistribMulAction.smul_mem_span_of_forall_smul_mem` is the version
+for `s = t` and an action that is semilinear over `R`.
 -/
 
 public section
@@ -34,3 +40,16 @@ theorem faithfulSMul_of_span_eq_top {G R M : Type*} [Semiring R] [AddCommMonoid 
             congrArg Subtype.val (hgh ⟨y, hy⟩)) x
 
 end SubMulAction
+
+namespace TauCeti
+
+open Submodule
+
+/-- If `b` maps `s` into the `R`-span of `t`, and the action of `b` commutes with `R`, then `b` maps
+the `R`-span of `s` into the `R`-span of `t`. -/
+theorem smul_mem_span_of_forall_smul_mem {R B M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DistribSMul B M] [SMulCommClass B R M] {s t : Set M} {b : B}
+    (h : ∀ x ∈ s, b • x ∈ span R t) {x : M} (hx : x ∈ span R s) : b • x ∈ span R t :=
+  (map_span_le (DistribSMul.toLinearMap R M b) s (span R t)).mpr h (mem_map_of_mem hx)
+
+end TauCeti

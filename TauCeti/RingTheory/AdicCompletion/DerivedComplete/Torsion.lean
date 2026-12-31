@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.PiNat
 
@@ -36,7 +36,7 @@ Baire's theorem one of them contains a cylinder, which gives `fᴷ M ⊆ D` for 
 ## References
 
 * B. Bhatt, *Torsion completions are bounded*, J. Pure Appl. Algebra 223 (2019), 1940–1945.
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
 -/
 
 public section

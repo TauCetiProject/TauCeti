@@ -307,6 +307,13 @@ theorem trajectorySign_eq_one_or_eq_neg_one_of_bijective {y : M}
     hX.trajectorySign φp φq op oq hpq y = 1 ∨ hX.trajectorySign φp φq op oq hpq y = -1 :=
   Orientation.linearMapSign_eq_one_or_eq_neg_one_of_bijective h
 
+/-- **The sign of a trajectory is not `0`** wherever the comparison map is an isomorphism. -/
+theorem trajectorySign_ne_zero_of_bijective {y : M}
+    (h : Bijective (hX.trajectoryComparison φp φq y)) :
+    hX.trajectorySign φp φq op oq hpq y ≠ 0 := by
+  rcases trajectorySign_eq_one_or_eq_neg_one_of_bijective (op := op) (oq := oq) (hpq := hpq) h
+    with h | h <;> simp [h]
+
 /-- **The sign as a unit.** Where the comparison map is an isomorphism, it carries `op` to the
 target orientation scaled by a unit sign `u`, and the sign of the trajectory is `u`. -/
 theorem exists_trajectorySign_eq_and_map_eq {y : M}

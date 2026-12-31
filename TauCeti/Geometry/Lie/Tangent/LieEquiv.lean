@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.Tangent.LeftInvariantDerivation
+public import TauCeti.Geometry.Lie.Tangent.Bracket
 
 /-!
 # The Lie equivalence between derivations and the identity tangent space
@@ -17,13 +18,20 @@ linear equivalence between left-invariant derivations and the tangent space at t
 equivalence of Lie algebras. This supplies the bracket-compatible dictionary needed to transport the
 tangent adjoint action to Mathlib's Lie algebra `LeftInvariantDerivation I G`.
 
+The bracket comparison and the resulting Lie action work over any RCLike base field
+with a complete model space. The equivalences below use a finite-dimensional real model.
+
 ## Main results
 
 * `tangentToLeftInvariantDerivation_lie`: the invariant derivation construction preserves brackets.
+* `TauCeti.Lie.tangentToDerivationLieHom`: the Lie action on smooth scalar functions.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra`: the canonical derivation–tangent Lie
   equivalence.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply`: the
   isometric and Lie equivalences agree after viewing the tangent Lie algebra as the model space.
+* `TauCeti.Lie.leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad`: evaluation
+  at the identity carries `ad X` on left-invariant derivations to the tangent `ad` on the model
+  space.
 
 ## References
 
@@ -37,8 +45,11 @@ noncomputable section
 open Manifold VectorField
 open scoped ContDiff Manifold
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+section
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   [LieGroup I ∞ G]
 
@@ -54,9 +65,9 @@ theorem tangentToLeftInvariantDerivation_lie [CompleteSpace E]
         tangentToLeftInvariantDerivation (I := I) (G := G) w⁆ := by
   apply LeftInvariantDerivation.evalAt_one_injective
   ext f
-  let F : C^∞⟮I, G; ℝ⟯ := f
+  let F : C^∞⟮I, G; 𝕜⟯ := f
   -- `PointedContMDiffMap` is Mathlib's type synonym for the same smooth map with a different scalar
-  -- action; expose its canonical global-map view before using the evaluation API.
+  -- action. Expose its canonical global-map view before using the evaluation API.
   change (LeftInvariantDerivation.evalAt (I := I) (1 : G)
       (tangentToLeftInvariantDerivation ⁅v, w⁆)) F =
     (LeftInvariantDerivation.evalAt (I := I) (1 : G)
@@ -65,33 +76,54 @@ theorem tangentToLeftInvariantDerivation_lie [CompleteSpace E]
   rw [LeftInvariantDerivation.commutator_apply]
   simp only [tangentToLeftInvariantDerivation_apply, ContMDiffMap.coe_sub, Pi.sub_apply]
   rw [mulInvariantVectorField_one, GroupLieAlgebra.bracket_def]
-  have hvfun : (⇑((tangentToLeftInvariantDerivation v) F) : G → ℝ) =
-      fun y ↦ mvfderiv I F y (mulInvariantVectorField v y) := by
-    funext y
-    exact tangentToLeftInvariantDerivation_apply v F y
-  have hwfun : (⇑((tangentToLeftInvariantDerivation w) F) : G → ℝ) =
-      fun y ↦ mvfderiv I F y (mulInvariantVectorField w y) := by
-    funext y
-    exact tangentToLeftInvariantDerivation_apply w F y
-  have hvapply := congrArg
-    (fun L : E →L[ℝ] ℝ ↦ L (mulInvariantVectorField w (1 : G)))
-    (mfderiv_congr (I := I) (I' := 𝓘(ℝ, ℝ)) (x := (1 : G)) hvfun)
-  have hwapply := congrArg
-    (fun L : E →L[ℝ] ℝ ↦ L (mulInvariantVectorField v (1 : G)))
-    (mfderiv_congr (I := I) (I' := 𝓘(ℝ, ℝ)) (x := (1 : G)) hwfun)
-  have hbridge :=
-    mvfderiv_mlieBracket
-      (f := (F : G → ℝ))
-      (V := mulInvariantVectorField v)
-      (W := mulInvariantVectorField w)
-      (x := (1 : G))
-      F.contMDiff.contMDiffAt
-      (by simp)
-      ((contMDiff_mulInvariantVectorField_infty v).mdifferentiable
-        (by simp)).mdifferentiableAt
-      ((contMDiff_mulInvariantVectorField_infty w).mdifferentiable
-        (by simp)).mdifferentiableAt
-  exact hbridge.trans (congrArg₂ (· - ·) hwapply.symm hvapply.symm)
+  have hfun (u : GroupLieAlgebra I G) :
+      ⇑((tangentToLeftInvariantDerivation u) F) =
+        fun y ↦ mvfderiv I F y (mulInvariantVectorField u y) :=
+    funext (tangentToLeftInvariantDerivation_apply u F)
+  rw [hfun v, hfun w]
+  exact mvfderiv_mlieBracket
+    (f := (F : G → 𝕜))
+    (V := mulInvariantVectorField v)
+    (W := mulInvariantVectorField w)
+    (x := (1 : G))
+    F.contMDiff.contMDiffAt
+    (by simp)
+    ((contMDiff_mulInvariantVectorField_infty v).mdifferentiable
+      (by simp)).mdifferentiableAt
+    ((contMDiff_mulInvariantVectorField_infty w).mdifferentiable
+      (by simp)).mdifferentiableAt
+
+namespace TauCeti.Lie
+
+variable (I G) in
+/-- The Lie action of the tangent Lie algebra on smooth scalar-valued functions
+by the corresponding left-invariant derivations. -/
+noncomputable def tangentToDerivationLieHom [CompleteSpace E] :
+    GroupLieAlgebra I G →ₗ⁅𝕜⁆ Derivation 𝕜 C^∞⟮I, G; 𝕜⟯ C^∞⟮I, G; 𝕜⟯ where
+  toFun X := (tangentToLeftInvariantDerivation X).toDerivation
+  map_add' X Y := by rw [map_add, LeftInvariantDerivation.lift_add]
+  map_smul' c X := by rw [map_smul, LeftInvariantDerivation.lift_smul, RingHom.id_apply]
+  map_lie' {X Y} := by
+    rw [tangentToLeftInvariantDerivation_lie]
+    apply DFunLike.coe_injective
+    rw [LeftInvariantDerivation.coe_derivation,
+      LeftInvariantDerivation.commutator_coe_derivation]
+
+@[simp]
+theorem tangentToDerivationLieHom_apply [CompleteSpace E] (X : GroupLieAlgebra I G) :
+    tangentToDerivationLieHom I G X = (tangentToLeftInvariantDerivation X).toDerivation := by
+  rfl
+
+end TauCeti.Lie
+
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  [LieGroup I ∞ G]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- Evaluation at the identity identifies left-invariant derivations with the tangent Lie algebra as
 Lie algebras. -/
@@ -161,6 +193,47 @@ theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieE
   rw [leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply,
     leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     leftInvariantDerivationEquivGroupLieAlgebra_apply]
+
+namespace TauCeti.Lie
+
+variable [FiniteDimensional ℝ E]
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- Under the isometry of left-invariant derivations with the model space, evaluation at the
+identity, conjugation carries `ad X` on derivations to the tangent operator `ad (ε X)` read on the
+model space, where `ε` is the same evaluation as a Lie equivalence with the tangent Lie algebra. -/
+theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad
+    (X : LeftInvariantDerivation I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+    (leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
+        ).toContinuousLinearEquiv.conjContinuousAlgEquiv
+        (LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) =
+      GroupLieAlgebra.bracketCLM I G
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint X) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  dsimp only
+  let e := leftInvariantDerivationLinearIsometryEquivModelVectorSpace (I := I) (G := G)
+  let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  -- The isometric identification `e` used for the norm and the Lie equivalence `ε` used for the
+  -- bracket are the same evaluation at the identity, read in `E` and in `GroupLieAlgebra I G`.
+  have he : ∀ Z : LeftInvariantDerivation I G, (e Z : E) = ε Z := fun Z =>
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply Z
+  ext Y
+  rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
+  simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearMap.coe_toContinuousLinearMap',
+    LieAlgebra.ad_apply]
+  rw [he, LieEquiv.map_lie, ← he (e.symm Y), e.apply_symm_apply]
+  exact (GroupLieAlgebra.bracketCLM_apply I G (ε X) Y).symm
+
+end TauCeti.Lie
 
 end CanonicalModelBridges
 

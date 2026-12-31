@@ -8,13 +8,14 @@ module
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
+public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.LocallyConvex.Polynormable
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
+import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.ClosedGraph
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Splitting
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The topology of pseudodifferential operators on a manifold, and continuous quantization
@@ -41,6 +42,16 @@ determine the operator, and the topology is Hausdorff
 one chart of the maximal atlas, so the compressions also see the off-diagonal parts of an operator.
 Moreover, `P ↦ (P u)(x)` is then continuous for every compactly supported `u` and every point `x`:
 `(P u)(x)` is a finite sum of values of chart quantizations of chart compression symbols of `P`.
+
+## Continuity of the formal adjoint
+
+Let `μ` be a measure on `M` with a smooth positive density. If `Q y` is a formal adjoint of `P y`
+for `μ` and `y ↦ P y` is a continuous family of operators of order `m`, then so is `y ↦ Q y`
+(`TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_integral_inner_eq`). In a chart,
+the symbol of a compression of `Q y` is the weighted adjoint of the symbol of a compression of
+`P y`, with cutoffs and a weight that do not depend on `y`, and the weighted adjoint of classical
+symbols is continuous with its homogeneous terms and remainders. The manifold need not be compact,
+and no completeness of the space of operators is used.
 
 ## Automatic continuity
 
@@ -69,7 +80,8 @@ continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any
 ## Main results
 
 * `TauCeti.classicalPseudodifferentialOperators.continuous_iff`: a family of operators is continuous
-  exactly when all its chart compression symbols are.
+  exactly when all its chart compression symbols are. The version for convergence along a filter is
+  `TauCeti.classicalPseudodifferentialOperators.tendsto_nhds_iff`.
 * `TauCeti.classicalPseudodifferentialOperators.eq_zero_of_forall_chartCompressionSymbol_eq_zero`
   and `TauCeti.classicalPseudodifferentialOperators.instT2Space`: if `n ≠ 0`, an operator is
   determined by its chart compression symbols, and the topology is Hausdorff.
@@ -90,6 +102,11 @@ continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any
 * `TauCeti.classicalPseudodifferentialOperators.continuous_mulLeft_comp_comp_mulLeft_of_disjoint`:
   for `f` and `g` with disjoint supports, `P ↦ f P g` is continuous into the classical
   pseudodifferential operators of every order.
+* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_isCompact`: continuity of a
+  family of operators is local in the inputs and the outputs, and so is convergence along a filter
+  (`TauCeti.classicalPseudodifferentialOperators.tendsto_of_forall_isCompact`).
+* `TauCeti.classicalPseudodifferentialOperators.continuous_of_forall_integral_inner_eq`: formal
+  adjoints depend continuously on the operator.
 * `continuous_chartHomogeneousSymbol_classicalPrincipalSymbol` (in the namespace
   `TauCeti.classicalPseudodifferentialOperators`): the principal symbol depends continuously on the
   operator.
@@ -103,8 +120,8 @@ continuous family of operators `P y = Q(s y) + P₀ - Q(s y₀)` starting at any
 
 ## References
 
-* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1, Definition
-  18.1.20 and Theorem 18.1.17.
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1, Theorem 18.1.7,
+  Definition 18.1.20 and Theorem 18.1.17.
 * R. B. Melrose, *Introduction to Microlocal Analysis*, §5.3.
 * W. Rudin, *Functional Analysis*, 2nd ed., Theorem 2.15 (the closed graph theorem).
 -/
@@ -113,7 +130,7 @@ public section
 
 noncomputable section
 
-open Filter Set TauCeti
+open Filter MeasureTheory Set TauCeti
 open scoped ContDiff Manifold Distributions SchwartzMap Topology
 
 variable {n : ℕ} {m : ℝ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -188,6 +205,19 @@ theorem continuous_iff {P : X → classicalPseudodifferentialOperators (n := n) 
       (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
       Continuous fun y ↦ e.chartCompressionSymbol he φ ψ (P y) := by
   simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
+
+/-- **Convergence of pseudodifferential operators.** A family of classical pseudodifferential
+operators of order `m` converges to `P₀` along a filter exactly when the symbols of all its chart
+compressions converge to those of `P₀`. -/
+theorem tendsto_nhds_iff {Y : Type*} {l : Filter Y}
+    {P : Y → classicalPseudodifferentialOperators (n := n) (M := M) m}
+    {P₀ : classicalPseudodifferentialOperators (n := n) (M := M) m} :
+    Tendsto P l (𝓝 P₀) ↔ ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
+      Tendsto (fun y ↦ e.chartCompressionSymbol he φ ψ (P y)) l
+        (𝓝 (e.chartCompressionSymbol he φ ψ P₀)) := by
+  simp only [nhds_iInf, nhds_induced, tendsto_iInf, tendsto_comap_iff, Function.comp_def]
 
 /-- The symbol of a chart compression depends continuously on the operator. -/
 theorem continuous_chartCompressionSymbol {e : OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -283,18 +313,54 @@ theorem continuous_of_forall_continuous_apply {A : Type*} [AddCommGroup A] [Modu
     [T0Space A] [ContinuousSMul ℂ A]
     (L : A →ₗ[ℂ] classicalPseudodifferentialOperators (n := n) (M := M) m)
     (hL : ∀ f x, Continuous fun a ↦ (L a).val f x) : Continuous L := by
-  refine continuous_iff.2 fun e he φ ψ ↦ ?_
-  refine ((e.chartCompressionSymbol he φ ψ).comp L)
-    |>.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun a a₀ b ha hb ↦ ?_
-  -- The quantization of the limit `b` of the symbols is the compression of `L a₀`.
-  refine ((chartCompressionSymbol_eq_iff he φ ψ).2 fun u x ↦ ?_).symm
-  have hq : Continuous fun a : ClassicalSymbol n ℂ ℂ m ↦
-      quantizeSchwartzValue a.toSymbol.coefficient u x :=
-    (Symbol.continuous_quantizeSchwartzValue_apply u x).comp ClassicalSymbol.continuous_toSymbol
-  refine tendsto_nhds_unique ((hq.tendsto b).comp hb) ?_
-  simp only [Function.comp_def, LinearMap.comp_apply, quantizeSchwartzValue_chartCompressionSymbol,
+  refine continuous_iff.2 fun e he φ ψ ↦
+    ClassicalSymbol.continuous_of_forall_continuous_quantizeSchwartzValue
+      ((e.chartCompressionSymbol he φ ψ).comp L) fun u _ x ↦ ?_
+  -- The quantization of the symbol of the compression of `L a` is that compression.
+  simp only [LinearMap.comp_apply, quantizeSchwartzValue_chartCompressionSymbol,
     complexChartCompression_apply]
-  exact (((hL _ _).const_smul (φ x)).tendsto a₀).comp ha
+  exact (hL _ _).const_smul (φ x)
+
+/-! ### Continuity is local -/
+
+section Local
+
+/-- **Convergence is local.** Classical pseudodifferential operators `Q y` of order `m` converge to
+`Q₀` if, for all compact sets `K` and `K'`, there are convergent operators `R y → R₀` such that `R₀`
+and eventually `R y` have the same outputs over `K'` as `Q₀` and `Q y` on all inputs supported in
+`K`. -/
+theorem tendsto_of_forall_isCompact {Y : Type*} {l : Filter Y}
+    {Q : Y → classicalPseudodifferentialOperators (n := n) (M := M) m}
+    {Q₀ : classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (h : ∀ K K' : Set M, IsCompact K → IsCompact K' →
+      ∃ (R : Y → classicalPseudodifferentialOperators (n := n) (M := M) m)
+        (R₀ : classicalPseudodifferentialOperators (n := n) (M := M) m), Tendsto R l (𝓝 R₀) ∧
+        (∀ᶠ y in l, ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, tsupport f ⊆ K →
+          EqOn ((Q y).val f) ((R y).val f) K') ∧
+        ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, tsupport f ⊆ K →
+          EqOn (Q₀.val f) (R₀.val f) K') : Tendsto Q l (𝓝 Q₀) := by
+  refine tendsto_nhds_iff.2 fun e he φ ψ ↦ ?_
+  -- The compression by `φ` and `ψ` only sees outputs over `K'` of inputs supported in `K`.
+  obtain ⟨R, R₀, hR, hQR, hQR₀⟩ :=
+    h _ _ (e.isCompact_symm_image_tsupport ψ) (e.isCompact_symm_image_tsupport φ)
+  rw [chartCompressionSymbol_congr he φ ψ hQR₀]
+  exact (tendsto_nhds_iff.1 hR e he φ ψ).congr'
+    (hQR.mono fun y hy ↦ (chartCompressionSymbol_congr he φ ψ hy).symm)
+
+/-- **Continuity is local.** A family `Q` of classical pseudodifferential operators of order `m` is
+continuous if, for all compact sets `K` and `K'`, some continuous family `R` has the same outputs
+over `K'` as `Q` on all inputs supported in `K`. -/
+theorem continuous_of_forall_isCompact {X : Type*} [TopologicalSpace X]
+    {Q : X → classicalPseudodifferentialOperators (n := n) (M := M) m}
+    (h : ∀ K K' : Set M, IsCompact K → IsCompact K' →
+      ∃ R : X → classicalPseudodifferentialOperators (n := n) (M := M) m, Continuous R ∧
+        ∀ y (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯), tsupport f ⊆ K → ∀ x ∈ K',
+          (Q y).val f x = (R y).val f x) : Continuous Q :=
+  continuous_iff_continuousAt.2 fun y₀ ↦ tendsto_of_forall_isCompact fun K K' hK hK' ↦
+    let ⟨R, hR, hQR⟩ := h K K' hK hK'
+    ⟨R, R y₀, hR.tendsto y₀, .of_forall hQR, hQR y₀⟩
+
+end Local
 
 /-! ### Continuity of the operations -/
 
@@ -344,7 +410,7 @@ theorem continuous_of_forall_apply_eq_finsum {ι : Type*} {S : ι → Set M} (hS
       ∑ i ∈ (hS.finite_nonempty_inter_compact hK).toFinset,
         e.chartCompressionSymbol he φ ψ (P y i) := by
     rw [← map_sum]
-    refine chartCompressionSymbol_congr he φ ψ fun f x hx ↦ ?_
+    refine chartCompressionSymbol_congr he φ ψ fun f _ x hx ↦ ?_
     rw [hQ, finsum_eq_sum_of_support_subset _ fun i hi ↦
       (hS.finite_nonempty_inter_compact hK).mem_toFinset.2
         ⟨x, hsupp y i f (subset_tsupport _ hi), hx⟩]
@@ -402,6 +468,30 @@ theorem continuous_chartHomogeneousSymbol_classicalPrincipalSymbol
       (quantizeSchwartzValue_chartCompressionSymbol he θ θ' P)
       (e.map_target (θ.tsupport_subset hyt)) η
     rwa [e.right_inv (θ.tsupport_subset hyt), hθ'.self_of_nhdsSet y hyt, mul_one] at h
+
+/-- **Formal adjoints depend continuously on the operator.** Let `μ` be a measure on `M` with a
+smooth positive density, and let `Q y` be a formal adjoint of `P y` for `μ`, for two families of
+classical pseudodifferential operators of order `m`. If `y ↦ P y` is continuous, then so is
+`y ↦ Q y`. The manifold need not be compact. -/
+theorem continuous_of_forall_integral_inner_eq [MeasurableSpace M] {μ : Measure M}
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    {P Q : X → classicalPseudodifferentialOperators (n := n) (M := M) m} (hP : Continuous P)
+    (hPQ : ∀ y, ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      HasCompactSupport v →
+        ∫ x, inner ℂ ((P y).val u x) (v x) ∂μ = ∫ x, inner ℂ (u x) ((Q y).val v x) ∂μ) :
+    Continuous Q := by
+  refine continuous_iff.2 fun e he φ ψ ↦ ?_
+  obtain ⟨χ, φ', ψ', -, hψ', hadj⟩ :=
+    exists_forall_quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hμ φ ψ
+  -- The symbols of the compressions of `P y` by `χ` and `φ'` vanish outside the support of `χ`.
+  have hχ (y : X) (x : CoordinateSpace n) (hx : x ∉ tsupport χ) :
+      ∀ ξ, (e.chartCompressionSymbol he χ φ' (P y)).toSymbol.coefficient (x, ξ) = 0 :=
+    coefficient_chartCompressionSymbol_eq_zero he χ φ' (P y) (image_eq_zero_of_notMem_tsupport hx)
+  exact (((continuous_chartCompressionSymbol he χ φ').comp hP).classicalSymbol_weightedAdjoint
+    χ.hasCompactSupport.isCompact hχ contDiff_const
+      (fun _ ↦ ContinuousLinearMap.isInvertible_id) hψ').congr fun y ↦
+    ((chartCompressionSymbol_eq_iff he φ ψ).2 (hadj (hPQ y) _
+      (quantizeSchwartzValue_chartCompressionSymbol he χ φ' (P y)))).symm
 
 end Operations
 

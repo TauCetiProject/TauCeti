@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
@@ -61,6 +62,11 @@ tame with respect to `e`: `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`.
   `ε` of a single `1`-periodic orbit on `[a + η, b - η] × ℝ`
   (`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer`).
   The constants depend neither on `u` nor on the length of the window.
+* **Good loops on long bands.** Since the total energy is bounded, among many consecutive windows
+  of a band one carries little energy, so in every long enough interval of heights there is one at
+  which the loop is close to an orbit and the derivative of `e ∘ u` is bounded by a constant
+  independent of the cylinder
+  (`IsNondegenerate.exists_forall_exists_loop_near_orbit`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, the structures and the Hamiltonian
 vector fields are assumed `C²` in the charts of `M`. The results are in the namespace
@@ -470,5 +476,74 @@ theorem IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_di
     ((lintegral_mono_set (prod_mono hsub le_rfl)).trans_lt
       (hE.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _))))
   exact ⟨x, hx, fun s hs ↦ hxd s ⟨by linarith [hs.1], by linarith [hs.2]⟩⟩
+
+/-- **Every long band has a loop close to an orbit, with bounded velocity.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer` there is a
+constant `C` such that for every bound `B` for the energy and every `ε > 0` there is a length
+`R > 0` such that every Floer cylinder of energy at most `B` on a band `(a, b) × ℝ` has, in every
+interval `(a', a' + R)` inside `(a, b)`, a height at which the loop is `ε`-close to a periodic orbit
+and the derivative of `e ∘ u` is at most `C`. -/
+theorem IsNondegenerate.exists_forall_exists_loop_near_orbit [CompactSpace M] [I.Boundaryless]
+    (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry H)) (hHper : Periodic H 1)
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x) :
+    ∃ C, ∀ ⦃B : ℝ≥0∞⦄, B ≠ ∞ → ∀ ⦃ε : ℝ⦄, 0 < ε → ∃ R > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃a b : ℝ⦄,
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioo a b ×ˢ univ) →
+      (∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1) →
+      (∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap) →
+      ∫⁻ z in Ioo a b ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤ B →
+      ∀ ⦃a' : ℝ⦄, a ≤ a' → a' + R ≤ b → ∃ s ∈ Ioo a' (a' + R),
+        (∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+          ∀ t, dist (e (u (s, t))) (e (x t)) < ε) ∧ ∀ t, ‖fderiv ℝ (e ∘ u) (s, t)‖ ≤ C := by
+  obtain ⟨X, hXb⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
+    (hH.of_le one_le_two) hHper he
+  obtain ⟨δ₁, hδ₁, A, hA⟩ := hω.exists_pos_forall_floerEnergyDensity_le_of_setLIntegral_le hHper
+    hJ hX (fun _ ↦ he.mdifferentiableAt one_ne_zero) he_inj hde hc hJc hXb
+  refine ⟨2 * (√(A / c) + max X 0), fun B hB ε hε ↦ ?_⟩
+  obtain ⟨δ₂, hδ₂, η, -, hneck⟩ :=
+    hω.exists_pos_forall_exists_mem_periodicSolutions_forall_dist_lt_of_floer hH hHper hJ hX he
+      he_inj hde hc hJc hiso hε
+  -- One of `N` consecutive windows of length `L = 2 max(η, 1)` carries energy less than `δ₁`, `δ₂`.
+  have hδ : 0 < min δ₁ δ₂ := lt_min hδ₁ hδ₂
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt (ENNReal.ofReal_pos.2 hδ).ne' hB
+  set L := 2 * max η 1
+  have hL : 0 < L := by positivity
+  have hN₀ : 0 < N := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hN
+  refine ⟨N * L, by positivity, fun u a b hu hper hfl hE a' ha' hb ↦ ?_⟩
+  obtain ⟨s, hs, hsL, hsδ⟩ := exists_setLIntegral_Ioo_add_prod_lt_of_lt_mul hL.le
+    (((lintegral_mono_set (prod_mono (Ioo_subset_Ioo ha' hb) subset_rfl)).trans hE).trans_lt hN)
+  have hsub : Ioo s (s + L) ⊆ Ioo a b := Ioo_subset_Ioo (ha'.trans hs) (hsL.trans hb)
+  have hu' := hu.mono (prod_mono hsub (subset_refl (univ : Set ℝ)))
+  have hper' : ∀ s' ∈ Ioo s (s + L), Periodic (fun t ↦ u (s', t)) 1 := fun s' h ↦ hper s' (hsub h)
+  have hfl' : ∀ z ∈ Ioo s (s + L) ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap :=
+    fun z hz ↦ hfl z ⟨hsub hz.1, hz.2⟩
+  obtain ⟨hη, h1⟩ : η ≤ L / 2 ∧ 1 ≤ L / 2 := by
+    rw [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
+    exact ⟨le_max_left _ _, le_max_right _ _⟩
+  obtain ⟨x, hx, hxu⟩ := hneck (by linarith) hu' hper' hfl'
+    (hsδ.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
+  refine ⟨s + L / 2, ⟨by linarith, by linarith⟩,
+    ⟨x, hx, hxu _ ⟨by linarith, by linarith⟩⟩, fun t ↦ ?_⟩
+  have hmem : ((s + L / 2, t) : ℝ × ℝ) ∈ Ioo s (s + L) ×ˢ univ :=
+    ⟨⟨by linarith, by linarith⟩, mem_univ t⟩
+  exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he.mdifferentiableAt one_ne_zero)
+    ((hu'.contMDiffAt ((isOpen_Ioo.prod isOpen_univ).mem_nhds hmem)).mdifferentiableAt (by simp))
+    (hJc t _) ((norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e _).trans (le_max_right X 0))
+    ((hXb t _).trans (le_max_left X 0)) (hfl' _ hmem)
+    (hA hu' hper' hfl' (hsδ.le.trans (ENNReal.ofReal_le_ofReal (min_le_left _ _))) _
+      ⟨by linarith, by linarith⟩)
 
 end TauCeti.SmoothTwoForm

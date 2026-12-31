@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import TauCeti.Analysis.Analytic.Inverse
 import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Analysis.Analytic.IteratedDeriv
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
@@ -411,12 +411,11 @@ theorem eventually_mul_deriv_snd_eq {𝕜 E : Type*} [NontriviallyNormedField �
         deriv (fun t => w (x.1, t)) x.2 = q x := by
   filter_upwards [hT_left.eventually_nhds, hw, hT] with x hx_nhds hwt hTs
   have hx_eq : T (x.1, w x) = x.2 := hx_nhds.self_of_nhds
-  have hchain := (hTs.hasDerivAt.comp x.2 hwt.hasDerivAt).deriv
-  simp only [Function.comp_def] at hchain
-  have hid : (fun t => T (x.1, w (x.1, t))) =ᶠ[𝓝 x.2] id :=
+  have hid : ∀ᶠ t in 𝓝 x.2, T (x.1, w (x.1, t)) = t :=
     ((continuous_const.prodMk continuous_id).tendsto x.2).eventually hx_nhds
-  have hjac : deriv (fun s => T (x.1, s)) (w x) * deriv (fun t => w (x.1, t)) x.2 = 1 := by
-    rw [← hchain, hid.deriv_eq, deriv_id]
+  have hjac : deriv (fun s => T (x.1, s)) (w x) * deriv (fun t => w (x.1, t)) x.2 = 1 :=
+    deriv_mul_deriv_eq_one_of_eventually_leftInverse (f := fun t => w (x.1, t))
+      (g := fun s => T (x.1, s)) hid hTs hwt
   rw [hx_eq, mul_assoc, hjac, mul_one]
 
 end TauCeti

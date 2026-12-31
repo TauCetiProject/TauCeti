@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.CommonLowerBound
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
 import TauCeti.Order.Chain
 import TauCeti.Topology.MetricSpace.Lebesgue
 
@@ -74,6 +75,11 @@ Theorem 2C.1. Its realization is homotopic to `φ ∘ b_n`
   `b_n` is affine on every closed simplex of `sd^n K`.
 * `exists_support_iteratedBarycentricSubdivisionRealizationHomeomorph_subset`: `b_n` maps every
   closed simplex of `sd^n K` into a closed simplex of `K`.
+* `AbstractSimplicialComplex.eventually_forall_exists_mem_of_support_subset`: for a complex with
+  finitely many faces, the closed vertex stars of `sd^n K`, and in particular its closed simplices,
+  refine any open cover of `|K|` for all large `n`.
+* `AbstractSimplicialComplex.exists_homeomorph_closedBall_forall_exists_mem`: for every open cover
+  of a closed ball there is a finite triangulation of the ball whose closed simplices refine it.
 * `AbstractSimplicialComplex.eventually_forall_exists_image_openStarRealization_subset`: for a
   complex with finitely many faces, the open vertex stars of `sd^n K` refine any open cover of
   `|K|` for all large `n`.
@@ -362,13 +368,14 @@ private theorem exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivi
     rw [pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left hle (pow_nonneg hc n)
 
-/-- The image under `b_n` of a point `x` of the open star of a vertex `w` of `sd^n K` and the image
-of `w` lie in the closed simplex of a face `σ` of `K`, at `ℓ¹` distance at most `2 (1 - 1 / D) ^ n`
-on `σ`. -/
+/-- The image under `b_n` of a point `x` of the closed simplex of a face `ρ` of `sd^n K` and the
+image of a vertex `w` of `ρ` lie in the closed simplex of a face `σ` of `K`, at `ℓ¹` distance at
+most `2 (1 - 1 / D) ^ n` on `σ`. -/
 private theorem exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivision_vertex_le
-    {D : ℕ} (hD : ∀ σ ∈ K, σ.card ≤ D) (n : ℕ) {w : (K.iteratedBarycentricSubdivision n).1}
-    {x : Realization (K.iteratedBarycentricSubdivision n).2}
-    (hx : x ∈ (K.iteratedBarycentricSubdivision n).2.openStarRealization w) :
+    {D : ℕ} (hD : ∀ σ ∈ K, σ.card ≤ D) (n : ℕ) {ρ : Finset (K.iteratedBarycentricSubdivision n).1}
+    (hρ : ρ ∈ (K.iteratedBarycentricSubdivision n).2) {w : (K.iteratedBarycentricSubdivision n).1}
+    (hwρ : w ∈ ρ) {x : Realization (K.iteratedBarycentricSubdivision n).2}
+    (hx : x.val.support ⊆ ρ) :
     ∃ σ ∈ K, (K.iteratedBarycentricSubdivisionRealizationHomeomorph n x).val.support ⊆ σ ∧
       (K.iteratedBarycentricSubdivisionRealizationHomeomorph n
         (vertex (K.iteratedBarycentricSubdivision n).2 w)).val.support ⊆ σ ∧
@@ -376,26 +383,25 @@ private theorem exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivi
           (K.iteratedBarycentricSubdivisionRealizationHomeomorph n
             (vertex (K.iteratedBarycentricSubdivision n).2 w)).val v| ≤
         2 * (1 - (D : ℝ)⁻¹) ^ n := by
-  have hw : (vertex (K.iteratedBarycentricSubdivision n).2 w).val.support ⊆ x.val.support := by
-    rw [support_vertex, Finset.singleton_subset_iff]
-    exact Finsupp.mem_support_iff.mpr ((mem_openStarRealization _).mp hx).ne'
+  have hw : (vertex (K.iteratedBarycentricSubdivision n).2 w).val.support ⊆ ρ := by
+    rwa [support_vertex, Finset.singleton_subset_iff]
   obtain ⟨σ, hσ, hxσ, hwσ, hle⟩ :=
-    exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivision_le hD n
-      (support_mem _ x) subset_rfl hw
+    exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivision_le hD n hρ hx hw
   refine ⟨σ, hσ, hxσ, hwσ, hle.trans ?_⟩
   have hc : 0 ≤ 1 - (D : ℝ)⁻¹ := sub_nonneg.mpr (Nat.cast_inv_le_one D)
   rw [mul_comm 2]
-  exact mul_le_mul_of_nonneg_left (sum_abs_sub_le_two subset_rfl hw) (pow_nonneg hc n)
+  exact mul_le_mul_of_nonneg_left (sum_abs_sub_le_two hx hw) (pow_nonneg hc n)
 
 /-! ### The simplicial approximation theorem -/
 
-/-- **The open vertex stars of `sd^n K` refine every open cover of `|K|`** for all large `n`, when
-`K` has finitely many faces: the image under `b_n : |sd^n K| ≃ₜ |K|` of the open star of every
-vertex of `sd^n K` lies in a member of the cover. -/
-theorem eventually_forall_exists_image_openStarRealization_subset (hfin : K.faces.Finite)
+/-- **The closed vertex stars of `sd^n K` refine every open cover of `|K|`** for all large `n`, when
+`K` has finitely many faces: for every vertex `w` of `sd^n K`, the image under
+`b_n : |sd^n K| ≃ₜ |K|` of the closed simplices with vertex `w` lies in a member of the cover. -/
+theorem eventually_forall_exists_mem_of_support_subset (hfin : K.faces.Finite)
     {α : Sort*} {U : α → Set (Realization K)} (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
-    ∀ᶠ n in atTop, ∀ w, ∃ i, K.iteratedBarycentricSubdivisionRealizationHomeomorph n ''
-      (K.iteratedBarycentricSubdivision n).2.openStarRealization w ⊆ U i := by
+    ∀ᶠ n in atTop, ∀ w, ∃ i, ∀ ρ ∈ (K.iteratedBarycentricSubdivision n).2, w ∈ ρ →
+      ∀ x : Realization (K.iteratedBarycentricSubdivision n).2, x.val.support ⊆ ρ →
+        K.iteratedBarycentricSubdivisionRealizationHomeomorph n x ∈ U i := by
   -- `|K|` is a compact subspace of the coordinate space on the finite vertex set `V` of `K`.
   set V := PreAbstractSimplicialComplex.faceUnion hfin
   have hV (x : Realization K) : x.val.support ⊆ V :=
@@ -424,12 +430,10 @@ theorem eventually_forall_exists_image_openStarRealization_subset (hfin : K.face
   filter_upwards [hlim.eventually (gt_mem_nhds hε)] with n hn w
   obtain ⟨i, hi⟩ := hball (K.iteratedBarycentricSubdivisionRealizationHomeomorph n
     (vertex (K.iteratedBarycentricSubdivision n).2 w))
-  refine ⟨i, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  refine hi _ ?_
+  refine ⟨i, fun ρ hρ hwρ x hx => hi _ ?_⟩
   -- The sup norm on `V` is bounded by the `ℓ¹` distance on a face containing both supports.
   obtain ⟨σ, -, hxσ, hwσ, hle⟩ :=
-    exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivision_vertex_le hD n hx
+    exists_support_subset_and_sum_abs_sub_iteratedBarycentricSubdivision_vertex_le hD n hρ hwρ hx
   rw [dist_eq_norm]
   refine ((pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _)).2
     fun v => ?_).trans_lt (hle.trans_lt hn)
@@ -443,6 +447,37 @@ theorem eventually_forall_exists_image_openStarRealization_subset (hfin : K.face
   · simp only [g, Finsupp.notMem_support_iff.mp fun h => hv (hxσ h),
       Finsupp.notMem_support_iff.mp fun h => hv (hwσ h), sub_self, abs_zero]
     exact Finset.sum_nonneg fun _ _ => abs_nonneg _
+
+/-- **The open vertex stars of `sd^n K` refine every open cover of `|K|`** for all large `n`, when
+`K` has finitely many faces: the image under `b_n : |sd^n K| ≃ₜ |K|` of the open star of every
+vertex of `sd^n K` lies in a member of the cover. -/
+theorem eventually_forall_exists_image_openStarRealization_subset (hfin : K.faces.Finite)
+    {α : Sort*} {U : α → Set (Realization K)} (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
+    ∀ᶠ n in atTop, ∀ w, ∃ i, K.iteratedBarycentricSubdivisionRealizationHomeomorph n ''
+      (K.iteratedBarycentricSubdivision n).2.openStarRealization w ⊆ U i := by
+  filter_upwards [eventually_forall_exists_mem_of_support_subset hfin hU hcov] with n hn w
+  obtain ⟨i, hi⟩ := hn w
+  exact ⟨i, image_subset_iff.2 fun x hx => hi _ (support_mem _ x)
+    ((mem_openStarRealization_iff_mem_support _).1 hx) x subset_rfl⟩
+
+/-- **Fine triangulations of balls.** For every open cover of the closed unit ball of the sup norm
+on `Fin n → ℝ`, there is a triangulation of the ball, with finitely many simplices, each of whose
+closed simplices lies in a member of the cover. -/
+theorem exists_homeomorph_closedBall_forall_exists_mem {n : ℕ} {α : Sort*}
+    {U : α → Set (Metric.closedBall (0 : Fin n → ℝ) 1)} (hU : ∀ i, IsOpen (U i))
+    (hcov : ⋃ i, U i = univ) :
+    ∃ (κ : Type) (L : AbstractSimplicialComplex κ)
+      (θ : Realization L ≃ₜ Metric.closedBall (0 : Fin n → ℝ) 1), L.faces.Finite ∧
+        ∀ ρ ∈ L, ∃ i, ∀ x : Realization L, x.val.support ⊆ ρ → θ x ∈ U i := by
+  let e := realizationTopHomeomorphPiClosedBall n
+  let T : AbstractSimplicialComplex (Fin (n + 1)) := ⊤
+  have hT : T.faces.Finite := toFinite _
+  obtain ⟨r, hr⟩ := (eventually_forall_exists_mem_of_support_subset hT
+    (fun i => (hU i).preimage e.continuous) (by rw [← preimage_iUnion, hcov, preimage_univ])).exists
+  refine ⟨_, _, (T.iteratedBarycentricSubdivisionRealizationHomeomorph r).trans e,
+    T.finite_faces_iteratedBarycentricSubdivision hT r, fun ρ hρ => ?_⟩
+  obtain ⟨w, hw⟩ := (T.iteratedBarycentricSubdivision r).2.isRelLowerSet_faces.prop_of_mem hρ
+  exact (hr w).imp fun i hi => hi ρ hρ hw
 
 /-- **The simplicial approximation theorem.** Let `K` be a simplicial complex with finitely many
 faces and `φ : |K| → |L|` a continuous map. For all large `n`, the map `φ ∘ b_n : |sd^n K| → |L|`,

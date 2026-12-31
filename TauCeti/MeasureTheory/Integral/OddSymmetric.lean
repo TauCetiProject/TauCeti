@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Integrals of odd and even functions over symmetric domains
@@ -69,10 +70,14 @@ functional has null kernel, yielding the half-space formula
   integrable over both symmetric intervals.
 * `MeasureTheory.integral_eq_zero_of_odd` — `∫ x, g x ∂μ = 0` for almost-everywhere odd `g`
   and a measure `μ` invariant under negation.
+* `MeasureTheory.integral_prod_pow_eq_zero_of_odd` — `∫ v, ∏ i ∈ s, v i ^ A i ∂μ = 0` for a
+  monomial of odd total degree and a measure `μ` on `ι → R` invariant under negation.
 * `MeasureTheory.setIntegral_eq_zero_of_odd` — `∫ x in s, g x ∂μ = 0` for almost-everywhere odd
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
+* `TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg` — for `f : E → ℝ≥0∞` on a
+  real vector space, the lower integrals over two opposite rays add up to the one over the line.
 * `MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg` — `∫ x in s ∪ -s, g x ∂μ =
   ∫ x in s, (g x + g (-x)) ∂μ` for negation-invariant `μ`, measurable `s` disjoint from `-s`, and
   `g` integrable on `s ∪ -s`.
@@ -84,6 +89,8 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.setIntegral_halfSpace_of_even` — `∫ y in {y | 0 ≤ L y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, nonzero `L : E →L[ℝ] ℝ`, and additive
   Haar measure `μ`.
+* `MeasureTheory.setIntegral_Ioo_eq_two_smul_of_even` — `∫ x in Ioo (-w) w, g x =
+  (2 : ℝ) • ∫ x in 0..w, g x` for `0 ≤ w` and `g` even almost everywhere on `(-w, w)` only.
 
 ## References
 
@@ -176,6 +183,17 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
   rw [neg_eq_iff_add_eq_zero, ← two_smul ℝ] at h
   exact (smul_eq_zero.1 h).resolve_left two_ne_zero
 
+/-- **Odd mixed moments vanish.** A monomial of odd total degree in the coordinates integrates to
+zero against a measure on `ι → R` invariant under negation. No integrability hypothesis is needed.
+-/
+theorem integral_prod_pow_eq_zero_of_odd {ι R : Type*} [NormedCommRing R] [NormedSpace ℝ R]
+    [MeasurableSpace R] [MeasurableNeg R] {μ : Measure (ι → R)} [μ.IsNegInvariant]
+    {s : Finset ι} {A : ι → ℕ} (hA : Odd (∑ i ∈ s, A i)) :
+    ∫ v, ∏ i ∈ s, v i ^ A i ∂μ = 0 := by
+  refine integral_eq_zero_of_odd (ae_of_all _ fun v ↦ ?_)
+  simp_rw [Pi.neg_apply, neg_pow (v _), Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
+    hA.neg_one_pow, neg_one_mul]
+
 open scoped Pointwise in
 /-- **An almost-everywhere odd integrand integrates to zero over a symmetric set** against a
 measure invariant under negation. Restricting to a set `s` with `-s = s` keeps the measure
@@ -218,6 +236,21 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
     restrict_compl_singleton]
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
+
+open Set in
+open scoped ENNReal in
+/-- The integrals of a function over the two opposite rays from `x` in the directions `v` and `-v`
+add up to its integral over the line. -/
+theorem _root_.TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (f : E → ℝ≥0∞) (x v : E) :
+    (∫⁻ r in Ioi (0 : ℝ), f (x + r • v)) + ∫⁻ r in Ioi (0 : ℝ), f (x + r • -v) =
+      ∫⁻ r : ℝ, f (x + r • v) := by
+  have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
+    measurableEmbedding_neg (fun r : ℝ => f (x + r • v)) (Iio 0)
+  simp only [neg_preimage, neg_Iio, neg_zero] at h
+  simp only [smul_neg, ← neg_smul, h]
+  rw [add_comm, setLIntegral_congr Ioi_ae_eq_Ici, ← compl_Iio,
+    lintegral_add_compl _ measurableSet_Iio]
 
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral
@@ -287,6 +320,27 @@ theorem setIntegral_halfSpace_of_even {E F : Type*} [NormedAddCommGroup E] [Norm
     exact hset ▸ Measure.addHaar_submodule μ (LinearMap.ker L.toLinearMap) hneq
   exact setIntegral_setOf_nonneg_of_even heven L.continuous.aemeasurable
     (.of_forall (map_neg L)) hker
+
+/-- **An integrand that is even almost everywhere on `(-w, w)` integrates over `(-w, w)` to twice
+its integral from `0` to `w`.** Unlike in `intervalIntegral.integral_eq_two_smul_of_even`, nothing
+is assumed outside the interval. No integrability hypothesis is needed. -/
+theorem setIntegral_Ioo_eq_two_smul_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {w : ℝ} (hw : 0 ≤ w) {g : ℝ → E}
+    (heven : ∀ᵐ x ∂volume.restrict (Set.Ioo (-w) w), g (-x) = g x) :
+    ∫ x in Set.Ioo (-w) w, g x = (2 : ℝ) • ∫ x in (0 : ℝ)..w, g x := by
+  calc
+    ∫ x in Set.Ioo (-w) w, g x = ∫ x in Set.Ioo (-w) w, g |x| := by
+      refine integral_congr_ae (heven.mono fun x hx ↦ ?_)
+      rcases abs_choice x with h | h <;> simp only [h, hx]
+    _ = ∫ x in (-w)..w, g |x| :=
+      (TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le (by linarith)).symm
+    _ = (2 : ℝ) • ∫ x in (0 : ℝ)..w, g |x| :=
+      intervalIntegral.integral_eq_two_smul_of_even (.of_forall fun x ↦ by rw [abs_neg]) w
+    _ = _ := by
+      congr 1
+      refine intervalIntegral.integral_congr fun x hx ↦ ?_
+      rw [Set.uIcc_of_le hw] at hx
+      simp only [abs_of_nonneg hx.1]
 
 end MeasureTheory
 

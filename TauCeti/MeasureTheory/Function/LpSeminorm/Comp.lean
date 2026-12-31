@@ -60,8 +60,11 @@ pseudometrizable codomain, with no separability assumption (`MeasureTheory.MemLp
   first coordinate is in `L^∞`.
 * `MeasureTheory.MemLp.id_map`: if `f ∈ Lᵖ(μ)` takes values in a Borel pseudometrizable space,
   then `id ∈ Lᵖ(μ.map f)`.
+* `MeasureTheory.MemLp.id_map_const_smul`: if `id ∈ Lᵖ(μ)`, then `id ∈ Lᵖ(μ.map (c • ·))`.
 * `ContinuousLinearMap.eLpNorm_comp_le`: postcomposition with a continuous semilinear map scales
   `eLpNorm` by at most its operator norm, with no measurability assumption.
+* `ContinuousLinearMap.eLpNorm_comp_le_eLpNorm_comp_add_mul_eLpNorm_sub`: for `1 ≤ p`,
+  `‖A ∘ f‖_p ≤ ‖A ∘ g‖_p + ‖A‖ ‖f - g‖_p`.
 * `MeasureTheory.MemLp.comp_of_norm_le_mul_one_add`: over a finite measure, postcomposition with a
   strongly measurable map of linear growth preserves `Lᵖ`.
 * `LipschitzWith.comp_memLp_of_isFiniteMeasure`: over a finite measure, postcomposition with a
@@ -155,6 +158,14 @@ theorem MemLp.id_map [TopologicalSpace.PseudoMetrizableSpace ε] [MeasurableSpac
     MemLp id p (μ.map f) :=
   (memLp_map_measure_iff hf.aestronglyMeasurable.aestronglyMeasurable_id_map hf.aemeasurable).mpr hf
 
+/-- **Scaling a law in `Lᵖ`.** If the identity lies in `Lᵖ(μ)`, then it lies in `Lᵖ` of the image of
+`μ` under `x ↦ c • x`. -/
+theorem MemLp.id_map_const_smul {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E]
+    [MulActionWithZero 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} {p : ℝ≥0∞} (hμ : MemLp id p μ) (c : 𝕜) :
+    MemLp id p (μ.map (c • ·)) :=
+  MemLp.id_map (f := (c • ·)) (hμ.const_smul c)
+
 /-- **`eLpNorm` bound for postcomposition.** A continuous semilinear map of the codomain scales
 `eLpNorm` by at most its operator norm. No measurability assumption is needed: a function that
 is not almost everywhere strongly measurable has infinite `eLpNorm`. -/
@@ -176,6 +187,22 @@ theorem _root_.ContinuousLinearMap.eLpNorm_comp_le {𝕜 𝕜₂ E F : Type*} [N
     simp [eLpNorm_zero_of_ae_eNorm_zero' hm (.of_forall h0)]
   rw [eLpNorm_of_not_aestronglyMeasurable hu, ENNReal.mul_top hA]
   exact le_top
+
+/-- **Comparing two postcompositions by a continuous semilinear map.** For `1 ≤ p`, `A ∘ f` is
+controlled in `Lᵖ` by `A ∘ g` and by `f - g`:
+`‖A ∘ f‖_p ≤ ‖A ∘ g‖_p + ‖A‖ ‖f - g‖_p`. No measurability assumption is needed. -/
+theorem _root_.ContinuousLinearMap.eLpNorm_comp_le_eLpNorm_comp_add_mul_eLpNorm_sub
+    {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 E] [NormedSpace 𝕜₂ F]
+    {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] {f g : α → E} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (A : E →SL[σ₁₂] F) :
+    eLpNorm (fun x => A (f x)) p μ ≤ eLpNorm (fun x => A (g x)) p μ + ‖A‖ₑ * eLpNorm (f - g) p μ :=
+  calc eLpNorm (fun x => A (f x)) p μ
+      = eLpNorm ((fun x => A (g x)) + fun x => A ((f - g) x)) p μ := by
+        congr 1
+        ext x
+        simp
+    _ ≤ _ := (eLpNorm_add_le hp).trans (add_le_add le_rfl A.eLpNorm_comp_le)
 
 /-- **Postcomposition with a map of linear growth.** A strongly measurable map `v` that grows at
 most linearly, `‖v x‖ ≤ C (1 + ‖x‖)`, maps `Lᵖ` into `Lᵖ` over a finite measure: for
