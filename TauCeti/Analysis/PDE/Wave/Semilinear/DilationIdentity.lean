@@ -59,11 +59,11 @@ The divergence is written basis-free, as the trace of the spatial derivative of 
 * `TauCeti.waveLagrangian_def`, `TauCeti.waveDilationMultiplier_def`,
   `TauCeti.waveDilationDensity_def`, `TauCeti.waveDilationFlux_def`: unfolding lemmas for the
   definitions above.
-* `TauCeti.deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux`: the dilation identity.
-* `TauCeti.deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight`: the
+* `TauCeti.timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux`: the dilation identity.
+* `TauCeti.timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight`: the
   identity at `a = (d - 1) / 2`.
-* `TauCeti.deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow`: the identity at
-  `a = (d - 1) / 2` for the power potential `|u|^(p + 1) / (p + 1)`, `p > 0`.
+* `TauCeti.timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow`: the identity
+  at `a = (d - 1) / 2` for the power potential `|u|^(p + 1) / (p + 1)`, `p > 0`.
 
 ## Provenance
 
@@ -240,7 +240,7 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
   have hLx := ((((k₂.pow 2).sub k₃.norm_sq).mul_const (2 : ℝ)⁻¹).sub
     (hV.hasDerivAt.comp_hasFDerivAt x k₁)).congr_of_eventuallyEq
     (.of_forall fun y ↦ show waveLagrangian V u t y = _ by
-      rw [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def]; rfl)
+      rw [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def, div_eq_mul_inv]; rfl)
   have hy : DifferentiableAt ℝ (fun y ↦ y - x₀) x := differentiableAt_id.sub_const x₀
   have hLx₀ : fderiv ℝ (waveLagrangian V u t) x (x - x₀) =
       ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ * deriv (fun s ↦ u s x) t -
@@ -258,14 +258,17 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
   have hsym : ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ =
       ⟪∇ (u t) x, fderiv ℝ (∇ (u t)) x (x - x₀)⟫_ℝ := by
     rw [real_inner_comm, hH.apply_clm]
+  -- The divergence of `y ↦ y - x₀` is the dimension.
+  have htr : LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ y - x₀) x : E →ₗ[ℝ] E) = finrank ℝ E := by
+    simp [fderiv_sub_const]
+  -- The Leibniz rule for the divergence of each of the two flux terms.
   rw [funext (waveDilationFlux_def V a t₀ x₀ u t),
     fderiv_fun_add (hMx.differentiableAt.fun_smul k₃.differentiableAt)
       (hLx.differentiableAt.fun_smul hy),
     ContinuousLinearMap.toLinearMap_add, map_add,
     trace_fderiv_smul hMx.differentiableAt k₃.differentiableAt,
-    trace_fderiv_smul hLx.differentiableAt hy, ← laplacian_eq_trace_fderiv_gradient, hMx.fderiv,
-    hMg, hLx₀, hsym, fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.coe_id,
-    LinearMap.trace_id]
+    trace_fderiv_smul hLx.differentiableAt hy, ← laplacian_eq_trace_fderiv_gradient]
+  rw [hMx.fderiv, hMg, hLx₀, hsym, htr]
   ring
 
 /-- **The dilation identity.** Let `u` be jointly `C²` at `(t, x)` and `V` differentiable at
@@ -274,7 +277,7 @@ flux `q` of the dilation current satisfy
 `∂ₜe - div q = M (∂ₜ²u - Δu + V'(u)) + (a + 1 - (d + 1) / 2) (|∂ₜu|² - ‖∇u‖²)
   + (d + 1) V(u) - a u V'(u)` at `(t, x)`, where `d` is the dimension of `E` and `div q` is the
 trace of the spatial derivative of `q`. -/
-theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ)
+theorem timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ)
     (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
     timeDeriv (waveDilationDensity V a t₀ x₀ u) t x -
         LinearMap.trace ℝ E (fderiv ℝ (waveDilationFlux V a t₀ x₀ u t) x : E →ₗ[ℝ] E) =
@@ -288,9 +291,9 @@ theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux {V : ℝ →
   ring
 
 /-- **The dilation identity at the conformal weight.** For `a = (d - 1) / 2` the quadratic terms
-of `TauCeti.deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux` cancel:
+of `TauCeti.timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux` cancel:
 `∂ₜe - div q = M (∂ₜ²u - Δu + V'(u)) + (d + 1) V(u) - ((d - 1) / 2) u V'(u)`. -/
-theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight {V : ℝ → ℝ}
+theorem timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight {V : ℝ → ℝ}
     (t₀ : ℝ) (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) (hV : DifferentiableAt ℝ V (u t x)) :
     timeDeriv (waveDilationDensity V ((finrank ℝ E - 1) / 2) t₀ x₀ u) t x -
         LinearMap.trace ℝ E
@@ -298,7 +301,7 @@ theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWei
       waveDilationMultiplier ((finrank ℝ E - 1) / 2) t₀ x₀ u t x *
           (waveOp u t x + deriv V (u t x)) +
         (finrank ℝ E + 1) * V (u t x) - (finrank ℝ E - 1) / 2 * u t x * deriv V (u t x) := by
-  rw [deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux _ t₀ x₀ hu hV]
+  rw [timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux _ t₀ x₀ hu hV]
   ring
 
 /-- **The dilation identity for a power potential.** For `p > 0`, `a = (d - 1) / 2` and the
@@ -306,8 +309,8 @@ potential `V(s) = |s|^(p + 1) / (p + 1)` of the defocusing equation
 `∂ₜ²u - Δu + |u|^(p - 1) u = 0`, the bulk term is
 `((d + 1) / (p + 1) - (d - 1) / 2) |u|^(p + 1)`. For `d ≥ 2` the coefficient vanishes exactly at
 the conformal power `p = (d + 3) / (d - 1)` and is negative for larger `p`. -/
-theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow {p : ℝ} (hp : 0 < p)
-    (t₀ : ℝ) (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
+theorem timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow {p : ℝ}
+    (hp : 0 < p) (t₀ : ℝ) (x₀ : E) (hu : ContDiffAt ℝ 2 (uncurry u) (t, x)) :
     timeDeriv (waveDilationDensity (fun r ↦ |r| ^ (p + 1) / (p + 1)) ((finrank ℝ E - 1) / 2)
           t₀ x₀ u) t x -
         LinearMap.trace ℝ E (fderiv ℝ (waveDilationFlux (fun r ↦ |r| ^ (p + 1) / (p + 1))
@@ -321,7 +324,7 @@ theorem deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow {p 
     convert (hasDerivAt_abs_rpow (u t x) (by linarith : 1 < p + 1)).div_const (p + 1) using 1
     rw [show p + 1 - 2 = p - 1 by ring]
     field_simp
-  rw [deriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight t₀ x₀ hu
+  rw [timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight t₀ x₀ hu
     hV.differentiableAt, hV.deriv]
   have hpow := inner_ofReal_rpow_sub_two_smul (𝕜 := ℝ) hp1 (u t x)
   simp only [Real.inner_apply, Real.norm_eq_abs, smul_eq_mul,
