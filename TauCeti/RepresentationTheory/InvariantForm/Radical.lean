@@ -12,6 +12,7 @@ import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # The radical of an invariant form and the quotient by it
@@ -46,6 +47,8 @@ antisymmetrizer of a tableau and `e` its polytabloid.
 * `TauCeti.Representation.IsInvariantForm.isInvariantForm_quotientForm` and
   `TauCeti.Representation.IsInvariantForm.nondegenerate_quotientForm`: the induced form is invariant
   and nondegenerate.
+* `TauCeti.Representation.IsInvariantForm.isSemisimpleRepresentation_kerRepresentation`: the
+  radical of an invariant form on a semisimple representation is semisimple.
 * `TauCeti.Representation.IsInvariantForm.cyclicSubrepresentation_le_or_forall_apply_eq_zero`: the
   dichotomy for subrepresentations.
 * `TauCeti.Representation.IsInvariantForm.isCoatom_iff_eq_kerSubrepresentation`: the radical is the
@@ -159,6 +162,17 @@ theorem nondegenerate_quotientForm (hB : IsInvariantForm ρ B) (hr : B.IsRefl) :
   exact h hB.toSubmodule_kerSubrepresentation
 
 end CommRing
+
+/-! ### Semisimplicity of the radical -/
+
+/-- The radical of an invariant form on a semisimple representation is a semisimple
+representation. -/
+theorem isSemisimpleRepresentation_kerRepresentation {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {B : BilinForm k V}
+    [ρ.IsSemisimpleRepresentation] (hB : IsInvariantForm ρ B) :
+    hB.kerRepresentation.IsSemisimpleRepresentation :=
+  ((LinearMap.ker B).subtype.intertwiningMap_of_isIntertwiningMap hB.kerRepresentation ρ
+    fun g v ↦ by simp).isSemisimpleRepresentation_of_injective Subtype.val_injective
 
 /-! ### Forms with an element of the group algebra acting by `v ↦ B(v, e) e` -/
 

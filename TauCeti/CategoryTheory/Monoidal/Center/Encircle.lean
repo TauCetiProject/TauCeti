@@ -37,7 +37,10 @@ precomposes with the inverse twist. For the unit object of the centre, `rotate` 
 ## Main declarations
 
 * `CategoryTheory.Center.encircle` and `CategoryTheory.Center.coencircle`: the two partial traces;
-* `CategoryTheory.Center.encircle_eq_coevaluation_comp`: the diagram of `encircle`;
+* `CategoryTheory.Center.encircle_eq_coevaluation_comp` and
+  `CategoryTheory.Center.coencircle_eq_coevaluation_comp`: the diagrams of the two operations;
+* `CategoryTheory.Center.encircle_tensorUnit` and `CategoryTheory.Center.coencircle_tensorUnit`: the
+  two operations for the unit object of the centre;
 * `CategoryTheory.Center.encircle_tensor` and `CategoryTheory.Center.coencircle_tensor`:
   encircling by a tensor product;
 * `CategoryTheory.Center.encircle_eq_of_exactPairing` and
@@ -118,6 +121,14 @@ theorem coencircle_def {B N : C} (g : B ⊗ X.1 ⟶ N ⊗ B) :
     coencircle X g = 𝟙 _ ⊗≫ X.1 ◁ η_ B Bᘁ ⊗≫ (X.2.β B).hom ▷ Bᘁ ⊗≫ g ▷ Bᘁ ⊗≫
       N ◁ @ExactPairing.evaluation C _ _ Bᘁ B (pivotalExactPairing B) ⊗≫ 𝟙 _ :=
   (rfl)
+
+/-- The diagram of `coencircle`, with the associators and unitors written out. -/
+theorem coencircle_eq_coevaluation_comp {B N : C} (g : B ⊗ X.1 ⟶ N ⊗ B) :
+    coencircle X g = (ρ_ X.1).inv ≫ X.1 ◁ η_ B Bᘁ ≫ (α_ X.1 B Bᘁ).inv ≫ (X.2.β B).hom ▷ Bᘁ ≫
+      g ▷ Bᘁ ≫ (α_ N B Bᘁ).hom ≫
+        N ◁ @ExactPairing.evaluation C _ _ Bᘁ B (pivotalExactPairing B) ≫ (ρ_ N).hom := by
+  rw [coencircle_def]
+  monoidal
 
 /-- `encircle` is natural in the target. -/
 theorem encircle_comp_whiskerLeft {B N N' : C} (g : X.1 ⊗ B ⟶ B ⊗ N) (h : N ⟶ N') :
@@ -221,6 +232,29 @@ theorem coencircle_unit {N : C} (g : 𝟙_ C ⊗ X.1 ⟶ N ⊗ 𝟙_ C) :
   conv_lhs => rw [hg]
   rw [coencircle_comp_whiskerRight, coencircle_β_inv, rightDim_unit,
     MonoidalCategory.whiskerLeft_id, Category.id_comp, Iso.inv_hom_id, Category.id_comp]
+
+/-- Encircling the unit object of the centre by `B` is a left partial trace over `B`. -/
+theorem encircle_tensorUnit {B N : C} (g : 𝟙_ C ⊗ B ⟶ B ⊗ N) :
+    encircle (𝟙_ (Center C)) g = leftPartialTrace ((ρ_ B).hom ≫ (λ_ B).inv ≫ g) := by
+  have h : ((𝟙_ (Center C)).2.β B).inv = (ρ_ B).hom ≫ (λ_ B).inv := by
+    rw [tensorUnit_β, Iso.trans_inv, Iso.symm_inv]
+  exact (encircle_def (𝟙_ (Center C)) g).trans
+    (congrArg leftPartialTrace ((congrArg (· ≫ g) h).trans (Category.assoc _ _ _)))
+
+/-- Encircling the unit object of the centre by `B` in the other direction closes the strand `B` on
+the right. -/
+theorem coencircle_tensorUnit {B N : C} (g : B ⊗ 𝟙_ C ⟶ N ⊗ B) :
+    coencircle (𝟙_ (Center C)) g = η_ B Bᘁ ≫ ((ρ_ B).inv ≫ g) ▷ Bᘁ ≫ (α_ N B Bᘁ).hom ≫
+      N ◁ @ExactPairing.evaluation C _ _ Bᘁ B (pivotalExactPairing B) ≫ (ρ_ N).hom := by
+  have h := coencircle_eq_coevaluation_comp (𝟙_ (Center C)) g
+  rw [tensorUnit_β] at h
+  refine h.trans ?_
+  -- The underlying object of the unit of the centre is `𝟙_ C`, by definition.
+  change (ρ_ (𝟙_ C)).inv ≫ 𝟙_ C ◁ η_ B Bᘁ ≫ (α_ (𝟙_ C) B Bᘁ).inv ≫
+      (λ_ B ≪≫ (ρ_ B).symm).hom ▷ Bᘁ ≫ g ▷ Bᘁ ≫ (α_ N B Bᘁ).hom ≫
+        N ◁ @ExactPairing.evaluation C _ _ Bᘁ B (pivotalExactPairing B) ≫ (ρ_ N).hom = _
+  simp only [Iso.trans_hom, Iso.symm_hom]
+  monoidal
 
 /-- **Encircling by a tensor product** is encircling by the first factor and then by the second. -/
 theorem encircle_tensor {A B M N : C} (g : X.1 ⊗ A ⟶ A ⊗ M) (h : M ⊗ B ⟶ B ⊗ N) :

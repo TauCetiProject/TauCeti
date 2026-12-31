@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.RepresentationTheory.GKModule.Schur
+import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
 import TauCeti.RingTheory.Finiteness.Cofinite
 
@@ -44,6 +45,9 @@ then the annihilator of `M` in the centre has finite codimension.
   acts by an operator commuting with `ρ g`.
 * `TauCeti.GKModule.isCenterFinite_apply`: a group `K` preserves the vectors killed by an ideal of
   finite codimension in `Z(U(𝔤))`.
+* `TauCeti.GKModule.exists_finiteDimensional_lie_mem_ρ_mem`: for commutative `𝔤` with trivial action
+  of `K`, a vector killed by such an ideal lies in a finite-dimensional subspace stable under `𝔤`
+  and `K`.
 * `TauCeti.GKModule.finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range`: the
   criterion above for the annihilator in the centre to have finite codimension.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_map_eq`: an irreducible
@@ -95,14 +99,28 @@ theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤
     IsCenterFinite k 𝔤 (M.ρ a v) := by
   let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
     simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
-  refine hv.map_of_intertwining (M.ρ a) (Subalgebra.centerCongr (mapEquiv k e)).surjective
-    fun z ↦ ?_
-  have he : e.toLieHom = Ad.toLieHom a := rfl
-  have hz : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
-      map k (Ad.toLieHom a) z := by
-    rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
-    exact Subalgebra.centerCongr_apply_coe _ z
-  rw [centralAction_apply, centralAction_apply, map_representation, hz]
+  refine hv.map_of_map_lie e (M.ρ a) fun x w ↦ ?_
+  rw [LieEquiv.ofBijective_apply, toLieHom_apply, M.map_lie]
+
+/-- If `𝔤` is commutative and `K` acts trivially on it, then a vector finite under the centre of
+`U(𝔤)` lies in a finite-dimensional subspace stable under `𝔤` and `K`. -/
+theorem exists_finiteDimensional_lie_mem_ρ_mem [IsLieAbelian 𝔤] [Ad.IsTrivial] (M : GKModule Ad V)
+    {v : V} (hv : IsCenterFinite k 𝔤 v) :
+    ∃ S : Submodule k V, FiniteDimensional k S ∧ v ∈ S ∧ (∀ x : 𝔤, ∀ w ∈ S, ⁅x, w⁆ ∈ S) ∧
+      ∀ a, ∀ w ∈ S, M.ρ a w ∈ S := by
+  -- `U(𝔤)` is its own centre, so `U(𝔤) v` is finite-dimensional. Enlarge it for `K`.
+  let S₁ := LinearMap.range ((centralAction k 𝔤 V).toLinearMap.flip v)
+  have : FiniteDimensional k S₁ := Module.Finite.iff_fg.2 (isCenterFinite_iff_fg_range.1 hv)
+  have h₁ (x : 𝔤) : S₁ ≤ S₁.comap (LieModule.toEnd k 𝔤 V x) := by
+    rintro _ ⟨z, rfl⟩
+    exact ⟨⟨_, ι_mem_center k 𝔤 x⟩ * z, by simp [centralAction_apply]⟩
+  obtain ⟨S₂, hS₂, h₁₂, h₂⟩ :=
+    Representation.exists_finiteDimensional_subrepresentation_ge (ρ := M.ρ) S₁
+      fun w _ ↦ M.isGFinite w
+  have hK (x : 𝔤) (a : K) : Commute (LieModule.toEnd k 𝔤 V x) (M.ρ a) :=
+    LinearMap.ext fun w ↦ by simp [M.map_lie, Representation.isTrivial_apply]
+  exact ⟨S₂.toSubmodule, hS₂, h₁₂ ⟨1, by simp⟩, fun x _ hw ↦ h₂ _ (hK x) (h₁ x) hw,
+    fun a _ hw ↦ S₂.apply_mem_toSubmodule a hw⟩
 
 /-- When the centre of `U(𝔤)` commutes with `K` on `M`, composing an intertwining map `j` into `M`
 with the action of a central element `z` gives an intertwining map, linearly in `z`. For the

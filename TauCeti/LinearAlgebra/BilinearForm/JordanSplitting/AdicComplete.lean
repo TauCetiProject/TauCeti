@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.AdicComplete
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -325,8 +326,10 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
     simp only [e₁, Nat.sub_sub_self (Nat.le_of_succ_le hjm), Nat.sub_le, ↓reduceIte] at hw ⊢
     exact hDeven j (Nat.le_of_succ_le hjm) heven w hw
   have hlow := hD.equivalent_restrict_biSup_Iic_of_equivalent hD' hDs hDD' hπ h2 hevenD hnextD
-  rw [TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N hjm,
-    TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N' hjm] at hlow
+  rw [biSup_congr fun k hk ↦ ite_eq_left (hk.trans (Nat.sub_le m _)),
+    biSup_congr fun k hk ↦ ite_eq_left (hk.trans (Nat.sub_le m _)),
+    TauCeti.biSup_Iic_tsub_eq_biSup_Icc N hjm,
+    TauCeti.biSup_Iic_tsub_eq_biSup_Icc N' hjm] at hlow
   -- Back from the duals to `B` and `B'`, on the constituents of index in `[j + 1, m]`.
   obtain ⟨_, _, _, c, hc⟩ := exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul
     (Set.finite_Icc (j + 1) m) (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
@@ -336,7 +339,8 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
     (Set.finite_Icc (j + 1) m) (h'.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
     (fun i _ i' _ ↦ h'.apply_eq_zero i i') (fun i _ i' _ ↦ hD'o i i') fun i hi ↦
       (hBD' i hi.2).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
-  rw [TauCeti.biSup_Ici_eq_biSup_Icc N htop, TauCeti.biSup_Ici_eq_biSup_Icc N' htop']
+  rw [TauCeti.biSup_Ici_eq_biSup_Icc N fun i _ ↦ htop i,
+    TauCeti.biSup_Ici_eq_biSup_Icc N' fun i _ ↦ htop' i]
   exact (equivalent_iff_equivalent_of_toMatrix_mul_eq_smul c c' (pow_mem hπ' m) hc hc').mpr hlow
 
 /-- Across a break between two consecutive constituents that are even at their own scales, the

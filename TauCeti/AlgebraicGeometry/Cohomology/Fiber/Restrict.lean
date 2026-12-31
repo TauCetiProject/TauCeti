@@ -26,6 +26,9 @@ and separated, has base-flat coefficient stalks and has finite cohomology in eve
 cohomology in some degree vanishes on all the fibres over the affine open, it therefore vanishes on
 the preimage
 (`AlgebraicGeometry.Scheme.Hom.subsingleton_cohomology_pullback_preimage_of_isAffineOpen`).
+If the cohomology in degree `n + 1` vanishes on the fibres at the points closed in the affine open,
+the cohomology in degree `n` on the preimage commutes with every extension of the chart ring
+(`AlgebraicGeometry.Scheme.Hom.bijective_cohomologyBaseChange_preimageOverAffineOpen`).
 If the first cohomology vanishes on the fibres at the points closed in the affine open, the zeroth
 cohomology on the preimage is finite projective over the chart ring
 (`finite_projective_cohomology_zero_of_subsingletonCohomologyAtChartClosedPoints`), and the sections
@@ -113,6 +116,34 @@ theorem isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimag
     fun x ↦ (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp
       (hM _ x.property),
     f.finite_cohomology_preimageOverAffineOpen M hU⟩
+
+/-- **Base change over an affine open below fibrewise vanishing.** Let `f` be proper to a locally
+Noetherian scheme, `U` an affine open of the base and `M` a finitely presented sheaf whose stalks at
+the points over `U` are base-flat. If `Hⁿ⁺¹` vanishes on the fibres over the points closed in `U`,
+then the degree `n` cohomology of `M` on `f⁻¹ U` commutes with every extension of `Γ(S, U)`. -/
+theorem bijective_cohomologyBaseChange_preimageOverAffineOpen
+    {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S]
+    (M : X.Modules) [M.IsFinitePresentation] {U : S.Opens} (hU : IsAffineOpen U) (n : ℕ)
+    (hM : ∀ x : X, f x ∈ U →
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x))
+    (h : f.SubsingletonCohomologyAtChartClosedPoints M hU (n + 1))
+    {R' : Type u} [CommRing R'] [Algebra Γ(S, U) R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {j : Y ⟶ (f ⁻¹ᵁ U).toScheme} (H : letI := f.preimageOverAffineOpen hU
+      IsPullback j (Y ↘ Spec (.of R')) ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) R')))) :
+    letI := f.preimageOverAffineOpen hU
+    Function.Bijective (TauCeti.AlgebraicGeometry.cohomologyBaseChange H.toCommSq
+      ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M) n) := by
+  let := f.preimageOverAffineOpen hU
+  obtain ⟨_, _, _, hN, hfin⟩ :=
+    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
+      M hU hM
+  exact Scheme.Modules.bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
+    _ hN hfin (fun I _ ↦
+      (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
+        M hU (n + 1) I).mp (h I)) H
 
 /-- Let `f` be proper to a locally Noetherian scheme and `M` a coherent sheaf flat over the affine
 open `U` of the base. If the degree `n` cohomology of `M` vanishes on the fibres over `U`, then

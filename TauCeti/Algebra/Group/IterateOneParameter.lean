@@ -47,6 +47,8 @@ None of that structure is assumed below: `G` is a bare type, `x` and `y` are bar
 
 * `TauCeti.iterate_apply_pow`: the `n`-th iterate of a map raising a parameter to its `p`-th power
   raises that parameter to its `p ^ n`-th power.
+* `TauCeti.iterate_two_mul_add_one_apply_of_apply_eq`: the odd iterates of a square root of such a
+  map, at a single point that it sends to a value of the one-parameter map.
 * `TauCeti.iterate_two_mul_add_one_apply_pow`: the odd iterates of a square root of such a map, on
   a one-parameter map it may carry to another.
 * `TauCeti.iterate_iterate_apply` and `TauCeti.apply_iterate_two_mul_add_one`: the iterates of a
@@ -88,6 +90,15 @@ theorem apply_iterate_two_mul_add_one {f g : G → G} (h : ∀ a, f (f a) = g a)
   rw [← Function.iterate_succ_apply' f, hn, Function.iterate_mul,
     (Function.iterate_two f).trans (funext h)]
 
+/-- **The odd iterates of a square root of a map that raises a parameter to its `p`-th power, at
+one point.** If `f` sends the point `a` to the value `y s` of the one-parameter map `y`, and `f ∘ f`
+raises the parameter of `y` to its `p`-th power, then `f^[2 * n + 1] a = y (s ^ p ^ n)`. -/
+theorem iterate_two_mul_add_one_apply_of_apply_eq {f : G → G} {y : A → G} {p : ℕ} {a : G} {s : A}
+    (ha : f a = y s) (hsq : ∀ t, f (f (y t)) = y (t ^ p)) (n : ℕ) :
+    f^[2 * n + 1] a = y (s ^ p ^ n) := by
+  rw [Function.iterate_succ_apply, ha, Function.iterate_mul, Function.iterate_two,
+    iterate_apply_pow (f := f ∘ f) hsq]
+
 /-- **The odd iterates of a square root of a map that raises a parameter to its `p`-th power.** Let
 `f` carry the one-parameter map `x` to the one-parameter map `y`, raising the parameter to its
 `e`-th power, and let `f ∘ f` raise the parameter of `y` to its `p`-th power without moving `y`.
@@ -100,7 +111,6 @@ f^[2 * n + 1] (x t) = y (t ^ (p ^ n * e)).
 theorem iterate_two_mul_add_one_apply_pow {f : G → G} {x y : A → G} {e p : ℕ}
     (hf : ∀ t, f (x t) = y (t ^ e)) (hsq : ∀ t, f (f (y t)) = y (t ^ p)) (n : ℕ) (t : A) :
     f^[2 * n + 1] (x t) = y (t ^ (p ^ n * e)) := by
-  rw [Function.iterate_succ_apply, hf, Function.iterate_mul, Function.iterate_two,
-    iterate_apply_pow (f := f ∘ f) hsq, ← pow_mul, Nat.mul_comm e]
+  rw [iterate_two_mul_add_one_apply_of_apply_eq (hf t) hsq, ← pow_mul, Nat.mul_comm e]
 
 end TauCeti

@@ -28,6 +28,9 @@ the places of `ξ'`. No two of these places are conjugate, so this modulus is co
 
 * `TauCeti.OneSidedBound.AdmissibleData.mem_support_triangleRayModulus_iff`: its places.
 * `TauCeti.OneSidedBound.AdmissibleData.isConjFree_triangleRayModulus`: it is conjugation-free.
+* `TauCeti.OneSidedBound.AdmissibleData.natCard_quotient_completedIdeal_triangleRayModulus_false`:
+  the cardinality of the residue ring modulo `D.triangleRayModulus false ξ` as a product of residue
+  field cardinalities over the auxiliary and twist places.
 -/
 
 public section
@@ -100,5 +103,20 @@ theorem isConjFree_triangleRayModulus {m : ℕ} (z : Bool)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) : (D.triangleRayModulus z ξ).IsConjFree :=
   (D.isConjFree_ofIdeal_twistModulus _ _).of_finitePart_le (by
     rw [triangleRayModulus_finitePart, Modulus.ofIdeal_finitePart, triangleModulus_eq_twistModulus])
+
+/-- The cardinality of the residue ring modulo `D.triangleRayModulus false ξ` is the product of
+the residue field cardinalities over the auxiliary places and the twist places `ξ.modulus`. -/
+theorem natCard_quotient_completedIdeal_triangleRayModulus_false {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :
+    Nat.card (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+        FiniteAdeleRing.completedIdeal E (D.triangleRayModulus false ξ).finitePart) =
+      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
+        Nat.card (IsLocalRing.ResidueField
+          ((ThetaLift.columnFixingPlaces
+            D.auxiliaryPrimePlaces ξ.modulus i).adicCompletionIntegers E)) := by
+  classical
+  rw [triangleRayModulus_finitePart, triangleModulus_false,
+    D.twistModulus_one_eq_prod ξ, Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ)]
+  exact ThetaLift.natCard_quotient_completedIdeal_mul_prod_asIdeal D.auxiliaryPrimePlaces ξ.modulus
 
 end TauCeti.OneSidedBound.AdmissibleData

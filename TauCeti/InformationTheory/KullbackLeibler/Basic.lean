@@ -27,6 +27,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
 * `MeasureTheory.Measure.llr_eq_log_real_div_real_singleton`: on a singleton of
   nonzero finite reference mass, the log-likelihood ratio is the logarithm of the quotient of
   the two real singleton masses.
+* `MeasureTheory.Measure.klDiv_map_of_leftInverse`: relative entropy between σ-finite measures is
+  invariant under a measurable map with a measurable left inverse.
 * `MeasureTheory.Measure.klDiv_map_measurableEquiv`: relative entropy between σ-finite measures
   is invariant under a measurable equivalence.
 * `MeasureTheory.Measure.klDiv_withDensity_ofReal_ne_top`: for a σ-finite measure `μ` and an
@@ -67,26 +69,42 @@ theorem llr_eq_log_real_div_real_singleton (π R : Measure α) [π.HaveLebesgueD
   rw [llr, rnDeriv_eq_measure_singleton_div hR hRtop, ENNReal.toReal_div]
   rw [Measure.real, Measure.real]
 
-/-- Relative entropy between σ-finite measures is invariant under a measurable equivalence:
-the Radon–Nikodym derivative is transported along the equivalence. -/
-theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν]
-    (e : α ≃ᵐ β) : klDiv (μ.map e) (ν.map e) = klDiv μ ν := by
+/-- Relative entropy between σ-finite measures is invariant under a measurable map `f` with a
+measurable left inverse `g`: the density of `μ.map f` with respect to `ν.map f` is that of `μ` with
+respect to `ν`, composed with `g`. The range of `f` need not be measurable. -/
+theorem klDiv_map_of_leftInverse (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν]
+    {f : α → β} {g : β → α} (hf : Measurable f) (hg : Measurable g)
+    (hgf : Function.LeftInverse g f) : klDiv (μ.map f) (ν.map f) = klDiv μ ν := by
+  have hmap (ρ : Measure α) : (ρ.map f).map g = ρ := by rw [map_map hg hf, hgf.id, map_id]
   by_cases hac : μ ≪ ν
   swap
   · refine (klDiv_of_not_ac hac).symm ▸ klDiv_of_not_ac fun h ↦ hac ?_
-    simpa [Measure.map_map e.symm.measurable e.measurable] using h.map e.symm.measurable
-  have hllr : (fun x ↦ llr (μ.map e) (ν.map e) (e x)) =ᵐ[μ] llr μ ν :=
-    hac.ae_le <| by
-      filter_upwards [e.measurableEmbedding.rnDeriv_map μ ν] with x hx
-      simp [llr, hx]
-  have hint : Integrable (llr (μ.map e) (ν.map e)) (μ.map e) ↔ Integrable (llr μ ν) μ := by
-    rw [integrable_map_equiv]
+    simpa only [hmap] using h.map hg
+  have : SigmaFinite (ν.map f) := .of_map _ hg.aemeasurable (by rwa [hmap])
+  have hdens : Measurable fun y ↦ μ.rnDeriv ν (g y) := (measurable_rnDeriv μ ν).comp hg
+  have hwd : μ.map f = (ν.map f).withDensity fun y ↦ μ.rnDeriv ν (g y) := by
+    ext s hs
+    rw [map_apply hf hs, withDensity_apply _ hs, setLIntegral_map hs hdens hf]
+    simp only [hgf _, setLIntegral_rnDeriv hac]
+  have hllr : (fun x ↦ llr (μ.map f) (ν.map f) (f x)) =ᵐ[μ] llr μ ν := by
+    have hrn := rnDeriv_withDensity (ν.map f) hdens
+    rw [← hwd] at hrn
+    filter_upwards [hac.ae_le (ae_of_ae_map hf.aemeasurable hrn)] with x hx
+    simp only [llr, hx, hgf x]
+  have hmeas := (measurable_llr (μ.map f) (ν.map f)).aestronglyMeasurable (μ := μ.map f)
+  have hint : Integrable (llr (μ.map f) (ν.map f)) (μ.map f) ↔ Integrable (llr μ ν) μ := by
+    rw [integrable_map_measure hmeas hf.aemeasurable]
     exact integrable_congr hllr
   by_cases hi : Integrable (llr μ ν) μ
-  · rw [klDiv_of_ac_of_integrable (hac.map e.measurable) (hint.2 hi),
-      klDiv_of_ac_of_integrable hac hi, integral_map_equiv, integral_congr_ae hllr]
-    simp [measureReal_def, e.map_apply]
+  · rw [klDiv_of_ac_of_integrable (hac.map hf) (hint.2 hi), klDiv_of_ac_of_integrable hac hi,
+      integral_map hf.aemeasurable hmeas, integral_congr_ae hllr]
+    simp [measureReal_def, map_apply hf]
   · rw [klDiv_of_not_integrable hi, klDiv_of_not_integrable (mt hint.1 hi)]
+
+/-- Relative entropy between σ-finite measures is invariant under a measurable equivalence. -/
+theorem klDiv_map_measurableEquiv (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν]
+    (e : α ≃ᵐ β) : klDiv (μ.map e) (ν.map e) = klDiv μ ν :=
+  klDiv_map_of_leftInverse μ ν e.measurable e.symm.measurable e.symm_apply_apply
 
 /-- For a σ-finite measure `μ` and an a.e. measurable real density `h` with `h log h` integrable,
 the relative entropy `klDiv (μ.withDensity (ENNReal.ofReal ∘ h)) μ` is finite. -/
