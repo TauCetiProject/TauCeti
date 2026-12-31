@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import TauCeti.CategoryTheory.Sites.Units
+public import TauCeti.CategoryTheory.Sites.Units.Basic
 
 /-!
 # Regular units and the additive structure sheaf

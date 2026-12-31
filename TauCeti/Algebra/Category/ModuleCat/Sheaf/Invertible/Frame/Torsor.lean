@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
-public import TauCeti.CategoryTheory.Sites.UnitsGrpSheaf
+public import TauCeti.CategoryTheory.Sites.Units.GrpSheaf
 
 /-!
 # The torsor of frames of an invertible sheaf of modules
@@ -185,8 +185,17 @@ def frameTorsorLift : P ⟶ frameTorsor M where
     { app U := ↾fun p ↦ (frameSheafObjEquiv U).symm ⟨s U p, hs U p⟩
       naturality U V f := by
         ext p
-        exact (frameSheafObjEquiv V).injective (Subtype.ext (hmap f p).symm) }
-  map_smul U g p := (frameSheafObjEquiv U).injective (Subtype.ext (hsmul U g p))
+        -- the two sides apply `s` before and after restriction, by definition of composition
+        refine (frameSheafObjEquiv V).injective (Subtype.ext (Eq.trans ?_
+          (frameSheafObjEquiv_map f ((frameSheafObjEquiv U).symm ⟨s U p, hs U p⟩)).symm))
+        rw [Equiv.apply_symm_apply, hmap]
+        exact congrArg Subtype.val ((frameSheafObjEquiv V).apply_symm_apply ⟨s V _, hs V _⟩) }
+  map_smul U g p := (frameSheafObjEquiv U).injective <| Subtype.ext <| by
+    -- the map on sections over `U` is `p ↦ s U p`, by definition
+    refine Eq.trans ?_
+      (frameSheafObjEquiv_smul g ((frameSheafObjEquiv U).symm ⟨s U p, hs U p⟩)).symm
+    rw [Equiv.apply_symm_apply, ← hsmul]
+    exact congrArg Subtype.val ((frameSheafObjEquiv U).apply_symm_apply ⟨s U _, hs U _⟩)
 
 /-- The morphism of torsors defined by a family of frames `s` sends `p` to the frame `s p`. -/
 @[simp]
@@ -221,6 +230,8 @@ lemma frameTorsorMap_hom_app [IsInvertible M] (e : M ≅ N)
 lemma frameTorsorMap_refl [IsInvertible M] : frameTorsorMap (Iso.refl M) = 𝟙 (frameTorsor M) :=
   Torsor.hom_ext <| Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ by
     ext s
+    rw [Torsor.id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app]
+    -- on sections, the identities of `M` and of the sheaf of frames are the identity, by definition
     exact (frameTorsorMap_hom_app _ s).trans ((frameSheafObjEquiv U).symm_apply_apply s)
 
 /-- A composition of isomorphisms induces the composition on the torsors of frames. -/

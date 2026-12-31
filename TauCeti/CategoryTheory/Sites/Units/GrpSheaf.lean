@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
-public import TauCeti.CategoryTheory.Sites.Units
+public import TauCeti.CategoryTheory.Sites.Units.Basic
 
 /-!
 # The sheaf of groups of units

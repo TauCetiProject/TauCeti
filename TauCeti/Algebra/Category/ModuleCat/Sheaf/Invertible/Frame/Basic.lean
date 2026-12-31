@@ -83,7 +83,8 @@ lemma units_smul (hs : IsFrame s) (u : (R.obj.obj U)ˣ) : IsFrame ((u : R.obj.ob
   fun V f ↦ by
     convert (hs f).comp (Units.mulRight_bijective (Units.map (R.obj.map f).hom.toMonoidHom u))
       using 2 with r
-    exact (congrArg (r • ·) (PresheafOfModules.map_smul M.val f _ s)).trans (mul_smul _ _ _).symm
+    rw [Units.coe_map, Function.comp_apply, mul_smul]
+    exact congrArg (r • ·) (PresheafOfModules.map_smul M.val f _ s)
 
 /-- Two frames over `U` differ by a unique unit of `R(U)`. -/
 lemma existsUnique_units_smul_eq (hs : IsFrame s) (ht : IsFrame t) :
@@ -184,7 +185,9 @@ theorem isFrame_sheafification_unit_app [HasWeakSheafify J AddCommGrpCat.{u}]
   · refine ⟨_, Presheaf.equalizerSieve_mem J ((PresheafOfModules.toPresheaf _).map η)
       (X := V) (r • P.map f p : P.obj V) (0 : P.obj V) ?_, fun W g hg ↦ ?_⟩
     · exact ((hη f r).symm.trans hr).trans (map_zero (η.app V).hom).symm
-    · have h : (P.map g.op) (r • P.map f p) = P.map g.op 0 := hg
+    · -- the restriction maps of the abelian presheaf underlying `P` are those of `P`, by definition
+      have h : (P.map g.op) (r • P.map f p) = P.map g.op 0 :=
+        (Presheaf.equalizerSieve_apply ..).mp hg
       refine (hp (f ≫ g.op)).1 ((P.map_smul_map f g.op r p).symm.trans ?_)
       exact (h.trans (map_zero (P.map g.op).hom)).trans (zero_smul (R.obj.obj (op W)) _).symm
   · refine ⟨_, Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf _).map η) (U := V) y,
@@ -206,6 +209,7 @@ theorem isInvertible_iff_exists_isFrame [∀ Y : C, HasWeakSheafify (J.over Y) A
 /-- The section `1` is a frame of the structure sheaf. -/
 lemma isFrame_one (U : Cᵒᵖ) :
     IsFrame (M := unit R) (U := U) (1 : R.obj.obj U) := fun V f ↦ by
+  -- the action of `R(V)` on the sections `R(V)` of `unit R` is the multiplication, by definition
   have h : (fun r : R.obj.obj V ↦ r • (unit R).val.map f (1 : R.obj.obj U)) = id :=
     funext fun r ↦ (congrArg (r * ·) (PresheafOfModules.unit_map_one R.obj f)).trans (mul_one r)
   rw [h]
