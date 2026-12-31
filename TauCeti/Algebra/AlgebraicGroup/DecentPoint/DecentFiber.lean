@@ -35,12 +35,13 @@ extension `ℚ_{p^r}` inside the completion of `ℚ_p^{ur}`. This file identifie
   `e`, the coordinates in the basis `1 ⊗ e i` of a vector fixed by `σ ^ r` are fixed by `σ ^ r`,
   so they come from `K`.
 
-So the decent fibre is the `K`-span of the vectors `1 ⊗ v`, and for a basis `e` of `V` the
-vectors `1 ⊗ e i` form a `K`-basis of it. If `K` is an `E`-algebra, the map `k ⊗ v ↦ k ⊗ v` is
-therefore an isomorphism `K ⊗[E] V ≃ ω_r(L ⊗ V)`, natural in `V` and compatible with tensor
-products. In the motivating case this is the identification `ω_r(L ⊗ V) = ℚ_{p^r} ⊗ V` of the
-decent fibre functor of Chen with scalar extension, through which the tensor automorphisms of `ω_r`
-on the isocrystals of the representations of `G` become points of `G` over `ℚ_{p^r}`-algebras.
+So the decent fibre is the `K`-span of the vectors `1 ⊗ v`. If moreover `K → L` is injective, then
+for a basis `e` of `V` the vectors `1 ⊗ e i` form a `K`-basis of the decent fibre. If in addition
+`K` is an `E`-algebra, the map `k ⊗ v ↦ k ⊗ v` is therefore an isomorphism
+`K ⊗[E] V ≃ ω_r(L ⊗ V)`, natural in `V` and compatible with tensor products. In the motivating
+case this is the identification `ω_r(L ⊗ V) = ℚ_{p^r} ⊗ V` of the decent fibre functor of Chen with
+scalar extension, through which the tensor automorphisms of `ω_r` on the isocrystals of the
+representations of `G` become points of `G` over `ℚ_{p^r}`-algebras.
 
 ## Main results
 
@@ -53,8 +54,10 @@ on the isocrystals of the representations of `G` become points of `G` over `ℚ_
   decent fibre is the `K`-span of the vectors `1 ⊗ v`.
 * `TauCeti.IsDecentPoint.decentFiberBasis`: for a basis `e` of `V` and `K → L` injective, the
   `K`-basis `1 ⊗ e i` of the decent fibre.
-* `TauCeti.IsDecentPoint.finrank_decentFiber`: the decent fibre has `K`-dimension `dim_E V`.
-* `TauCeti.IsDecentPoint.decentFiberEquiv`: the decent identification `K ⊗[E] V ≃ ω_r(L ⊗ V)`.
+* `TauCeti.IsDecentPoint.finrank_decentFiber`: for `K → L` injective, the decent fibre has
+  `K`-dimension `dim_E V`.
+* `TauCeti.IsDecentPoint.decentFiberEquiv`: for `K → L` injective, the decent identification
+  `K ⊗[E] V ≃ ω_r(L ⊗ V)`.
 * `TauCeti.IsDecentPoint.decentFiberMap_decentFiberEquiv`: it is natural in `V`.
 * `TauCeti.IsDecentPoint.decentFiberMap_decentFiberTensorMap`: it is compatible with the tensor
   comparison maps of the decent fibre and of scalar extension.
@@ -79,15 +82,6 @@ variable {E L H V : Type*} [CommRing E] [Field L] [Algebra E L] [Semiring H] [Bi
   {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
   {K : Type*} [CommRing K] [Algebra K L]
 
-/-- The semilinear action of `b` is the function `y ↦ b (σ • y)` in which
-`TauCeti.IsDecentPoint.iterate_eq_zpow_smul` and `TauCeti.IsDecentPoint.exists_basis_iterate_eq`
-are stated. -/
-private theorem coe_semilinearEndOfPoint_eq :
-    ⇑(Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b) =
-      fun y ↦ Comodule.endOfPoint V b.ofConv (σ • y) := by
-  rw [Comodule.coe_semilinearEndOfPoint]
-  simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
-
 /-- **The vectors `1 ⊗ v` are decent.** For a decent point `b` of period `r`, every vector `1 ⊗ v`
 of `L ⊗ V` lies in the decent fibre of `b σ` of period `r`. -/
 theorem one_tmul_mem_decentFiber (h : IsDecentPoint σ π b r l) (x : V) :
@@ -98,12 +92,26 @@ theorem one_tmul_mem_decentFiber (h : IsDecentPoint σ π b r l) (x : V) :
   obtain ⟨t, ht⟩ := (l.eventually_sum_cocharacterWeightProj ((1 : L) ⊗ₜ[E] x)).exists
   rw [← ht]
   refine Submodule.sum_mem _ fun n _ ↦ LinearMap.mem_decentFiber_of_iterate_eq (c := n) ?_
-  rw [coe_semilinearEndOfPoint_eq]
-  refine h.iterate_eq_zpow_smul (l.cocharacterWeightProj_mem n _) ?_
-  rw [BialgHom.smul_cocharacterWeightProj, h.scalarConjCocharacter_pow_eq, ScalarAut.smul_tmul,
-    map_one]
+  rw [Comodule.coe_semilinearEndOfPoint_eq_smul]
+  exact h.iterate_eq_zpow_smul (l.cocharacterWeightProj_mem n _)
+    (h.pow_smul_cocharacterWeightProj_one_tmul n x)
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+
+/-- For a decent point `b` of period `r`, under the hypotheses of
+`LinearMap.decentFiber_eq_span_range`, the space `L ⊗ V` has a basis of vectors fixed by `σ ^ r`
+whose `K`-span is the decent fibre of `b σ`. -/
+private theorem exists_basis_decentFiber_eq_span_range (h : IsDecentPoint σ π b r l)
+    (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
+    (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
+    ∃ f : Basis (Module.Free.ChooseBasisIndex L (L ⊗[E] V)) L (L ⊗[E] V),
+      (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r =
+        Submodule.span K (Set.range f) ∧ ∀ i, (σ ^ r) • f i = f i := by
+  obtain ⟨f, a, hf⟩ := h.exists_basis_iterate_eq (Module.Free.chooseBasis L (L ⊗[E] V))
+  refine ⟨f, LinearMap.decentFiber_eq_span_range (a := a) (fun x ↦ hv x) π.ne_zero hvπ
+    (fun x hx ↦ hK x (by rwa [AlgEquiv.coe_pow])) fun i ↦ ?_, fun i ↦ (hf i).2.2⟩
+  rw [Comodule.coe_semilinearEndOfPoint_eq_smul]
+  exact (hf i).2.1
 
 /-- **Scalar extension of the decent fibre of a decent point.** Let `b` be decent of period `r`.
 If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed by `σ ^ r` comes
@@ -114,10 +122,9 @@ theorem isBaseChange_decentFiber_subtype (h : IsDecentPoint σ π b r l)
     (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
     IsBaseChange L
       ((Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r).subtype := by
-  obtain ⟨f, a, hf⟩ := h.exists_basis_iterate_eq (Module.Free.chooseBasis L (L ⊗[E] V))
-  exact LinearMap.isBaseChange_decentFiber_subtype (e := f) (a := a) (fun x ↦ hv x)
-    π.ne_zero hvπ (fun x hx ↦ hK x (by rwa [AlgEquiv.coe_pow]))
-    fun i ↦ by rw [coe_semilinearEndOfPoint_eq]; exact (hf i).2.1
+  obtain ⟨f, hspan, -⟩ := h.exists_basis_decentFiber_eq_span_range (V := V) hv hvπ hK
+  rw [hspan]
+  exact f.isBaseChange_span
 
 /-- **The decent fibre of a decent point, in a basis.** Let `b` be decent of period `r`, and let
 `e` be a basis of `V`. If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L`
@@ -131,13 +138,11 @@ theorem decentFiber_eq_span_range_baseChange (h : IsDecentPoint σ π b r l)
   refine le_antisymm ?_ (Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_))
   · -- The decent fibre is spanned by a decent basis `f` of vectors fixed by `σ ^ r`, whose
     -- coordinates in the basis `1 ⊗ e i` are fixed by `σ ^ r`.
-    obtain ⟨f, a, hf⟩ := h.exists_basis_iterate_eq (Module.Free.chooseBasis L (L ⊗[E] V))
-    rw [LinearMap.decentFiber_eq_span_range (e := f) (a := a) (fun x ↦ hv x) π.ne_zero hvπ
-      (fun x hx ↦ hK x (by rwa [AlgEquiv.coe_pow]))
-      fun i ↦ by rw [coe_semilinearEndOfPoint_eq]; exact (hf i).2.1]
+    obtain ⟨f, hspan, hf⟩ := h.exists_basis_decentFiber_eq_span_range (V := V) hv hvπ hK
+    rw [hspan]
     refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦
       ((e.baseChange L).mem_span_range_iff_forall_repr_mem _).2 fun j ↦ hK _ ?_)
-    rw [← AlgEquiv.smul_def, ← e.baseChange_repr_smul, (hf i).2.2]
+    rw [← AlgEquiv.smul_def, ← e.baseChange_repr_smul, hf i]
   · rw [Basis.baseChange_apply]
     exact h.one_tmul_mem_decentFiber (e i)
 
@@ -157,9 +162,9 @@ theorem decentFiber_eq_span_range_one_tmul [Module.Free E V] (h : IsDecentPoint 
 variable [FaithfulSMul K L]
 
 /-- **A basis of the decent fibre of a decent point.** Let `b` be decent of period `r`, and let `e`
-be a basis of `V`. If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed by
-`σ ^ r` comes from `K`, the vectors `1 ⊗ e i` form a `K`-basis of the decent fibre of `b σ` of
-period `r`. -/
+be a basis of `V`. If `K → L` is injective, `σ` preserves a valuation `v` with `v π ≠ 1` and every
+element of `L` fixed by `σ ^ r` comes from `K`, the vectors `1 ⊗ e i` form a `K`-basis of the decent
+fibre of `b σ` of period `r`. -/
 noncomputable def decentFiberBasis (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π ≠ 1) (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) {ι : Type*}
     (e : Basis ι E V) :
@@ -177,8 +182,9 @@ theorem coe_decentFiberBasis (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ 
   exact Basis.baseChange_apply ..
 
 /-- **The dimension of the decent fibre of a decent point.** Let `b` be decent of period `r`, and
-let `V` be free. If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed by
-`σ ^ r` comes from `K`, the decent fibre of `b σ` of period `r` has `K`-dimension `dim_E V`. -/
+let `V` be free. If `K → L` is injective, `σ` preserves a valuation `v` with `v π ≠ 1` and every
+element of `L` fixed by `σ ^ r` comes from `K`, the decent fibre of `b σ` of period `r` has
+`K`-dimension `dim_E V`. -/
 theorem finrank_decentFiber [Module.Free E V] (h : IsDecentPoint σ π b r l)
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1)
     (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
@@ -225,16 +231,16 @@ private theorem toDecentFiber_bijective (h : IsDecentPoint σ π b r l) (hv : �
   have heq : h.toDecentFiber (K := K) (V := V) =
       ((e.baseChange K).equiv (h.decentFiberBasis hv hvπ hK e) (Equiv.refl _)).toLinearMap :=
     (e.baseChange K).ext fun i ↦ Subtype.ext <| by
-      rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply, coe_decentFiberBasis,
-        Basis.baseChange_apply, toDecentFiber, LinearMap.codRestrict_apply,
-        AlgebraTensorModule.map_tmul, Algebra.linearMap_apply, map_one, LinearMap.id_apply]
+      -- `AlgEquiv.toAlgHom_toRingHom` would rewrite `σ` inside the type of the decent fibre.
+      rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply]
+      simp [toDecentFiber, -AlgEquiv.toAlgHom_toRingHom]
   rw [heq]
   exact LinearEquiv.bijective _
 
 /-- **The decent identification.** Let `b` be decent of period `r`, let `V` be free, and let `K`
-be an `E`-algebra. If `σ` preserves a valuation `v` with `v π ≠ 1` and every element of `L` fixed
-by `σ ^ r` comes from `K`, the map `k ⊗ v ↦ k ⊗ v` identifies `K ⊗[E] V` with the decent fibre of
-`b σ` on `L ⊗[E] V` of period `r`. -/
+be an `E`-algebra. If `K → L` is injective, `σ` preserves a valuation `v` with `v π ≠ 1` and every
+element of `L` fixed by `σ ^ r` comes from `K`, the map `k ⊗ v ↦ k ⊗ v` identifies `K ⊗[E] V` with
+the decent fibre of `b σ` on `L ⊗[E] V` of period `r`. -/
 noncomputable def decentFiberEquiv (h : IsDecentPoint σ π b r l) (hv : ∀ x, v (σ x) = v x)
     (hvπ : v π ≠ 1) (hK : ∀ x, (σ ^ r) x = x → x ∈ Set.range (algebraMap K L)) :
     K ⊗[E] V ≃ₗ[K] (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).decentFiber K (π : L) r :=
@@ -294,10 +300,8 @@ theorem decentFiberMap_decentFiberTensorMap {W : Type*} [AddCommGroup W] [Module
     | add y y' hy hy' => simp only [map_add, tmul_add, hy, hy']
     | tmul k' n =>
       apply Subtype.ext
-      rw [LinearMap.coe_decentFiberMap_apply, LinearMap.coe_decentFiberTensorMap_tmul,
-        coe_decentFiberEquiv_tmul, coe_decentFiberEquiv_tmul, LinearEquiv.coe_toLinearMap,
-        AlgebraTensorModule.distribBaseChange_symm_tmul,
-        AlgebraTensorModule.distribBaseChange_symm_tmul, coe_decentFiberEquiv_tmul, map_mul]
+      -- `AlgEquiv.toAlgHom_toRingHom` would rewrite `σ` inside the type of the decent fibre.
+      simp [-AlgEquiv.toAlgHom_toRingHom]
 
 end Tensor
 

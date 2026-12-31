@@ -37,7 +37,8 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 ## Main results
 
 * `TauCeti.Comodule.coe_semilinearEndOfPoint`: if `σ` is an automorphism, the map is the composite
-  of the action of `b` with the action of `σ` on the first factor.
+  of the action of `b` with the action of `σ` on the first factor;
+  `TauCeti.Comodule.coe_semilinearEndOfPoint_eq_smul` writes it as `x ↦ b (σ • x)`.
 * `TauCeti.Comodule.baseChange_semilinearEndOfPoint`: morphisms of comodules intertwine these maps.
 * `TauCeti.Comodule.semilinearEndOfPoint_comm_lTensor_coact`: the image of the coaction of a vector
   evaluated at a linear map is again of this form.
@@ -107,6 +108,14 @@ theorem coe_semilinearEndOfPoint (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R]
       endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ := funext fun x ↦ by
   rw [semilinearEndOfPoint_apply, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
     ScalarAut.rTensor_toLinearMap_eq_smul]
+
+variable (V) in
+/-- For an automorphism `σ` of `A`, the semilinear action of `b` is the function `x ↦ b (σ • x)`,
+where `σ` acts on the first factor of `A ⊗[R] V`. -/
+theorem coe_semilinearEndOfPoint_eq_smul (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+    ⇑(semilinearEndOfPoint V (σ : A →ₐ[R] A) b) = fun x ↦ endOfPoint V b.ofConv (σ • x) := by
+  rw [coe_semilinearEndOfPoint]
+  simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
 
 /-- Morphisms of comodules intertwine the semilinear actions of a point. -/
 theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A))
