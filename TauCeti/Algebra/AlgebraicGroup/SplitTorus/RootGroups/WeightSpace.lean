@@ -209,12 +209,10 @@ system of root groups. Over the zero ring every weight space vanishes, but `P` c
 theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := by
-  refine D.nontrivialAdjointWeights_subset_range_root.antisymm ?_
-  rintro _ ⟨i, rfl⟩
-  refine Derivation.mem_nontrivialAdjointWeights.mpr
-    ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
-  have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
-  exact Submodule.nontrivial_iff_ne_bot.mp this h
+  refine D.nontrivialAdjointWeights_subset_range_root.antisymm
+    (Derivation.range_subset_nontrivialAdjointWeights
+      (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
+  exact (D.rootSpaceEquiv i).toEquiv.symm.nontrivial
 
 include D in
 /-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups
