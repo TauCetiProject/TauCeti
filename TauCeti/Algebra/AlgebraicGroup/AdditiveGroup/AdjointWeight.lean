@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 
 /-!
 # The weight of the differential of a homomorphism from the additive group
@@ -26,8 +27,11 @@ force the weight space to be free of rank one, since the differential of `x` is 
 from `Lie 𝔾ₐ` onto it. A root group whose root space is a nontrivial line bundle has such a
 parametrization only locally on the base.
 
-The proof uses dual numbers: the point `x(ε c)` represents `c` times the image of the unit tangent
-vector, and `t x(ε c) t⁻¹ = x(ε α(t) c)` for the universal point `t` of `D(X)`.
+More generally, let `n ≥ 1` be the lowest positive degree in which some function `a ∘ x` on `𝔾ₐ` has
+a nonzero coefficient. Then `a ↦ (coefficient of a ∘ x in degree n)` is a tangent vector of `G`, and
+its weight is `α ^ n`. In characteristic `p` the degree can be a power of `p`, as for the Frobenius
+endomorphism of `𝔾ₐ`. If no `α ^ n` with `n ≥ 2` is a weight of `Lie G`, the degree is `1`. Over a
+domain, a nontrivial `x` then has an injective differential.
 
 ## Main results
 
@@ -35,6 +39,12 @@ vector, and `t x(ε c) t⁻¹ = x(ε α(t) c)` for the universal point `t` of `D
   `𝔾ₐ → G` of weight `α` has its image in the weight space of `α`**.
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_eq`: the image is the whole weight space if
   this is invertible and `x` induces a surjection on cotangent spaces.
+* `BialgHom.HasConjugationWeight.mem_adjointWeightSpace_pow`: the coefficient of `x` in degree `n`
+  has weight `α ^ n` if it is a tangent vector, as for the lowest positive degree
+  (`BialgHom.exists_dual_cotangentSpace_eq_coeff`).
+* `BialgHom.HasConjugationWeight.dualCotangentMap_injective`: over a domain, a nontrivial
+  `x : 𝔾ₐ → G` of weight `α` has an injective differential if no `α ^ n` with `n ≥ 2` is a weight of
+  `Lie G`.
 
 ## References
 
@@ -55,33 +65,58 @@ variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [HopfA
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   {π : H →ₐc[R] MonoidAlgebra R X} {x : H →ₐc[R] SymmetricAlgebra R R} {α : X}
 
+/-- Let a diagonalizable group act on a homomorphism `x : 𝔾ₐ → G` through the character `α`. If
+the coefficient of `a ∘ x` in degree `n` depends only on the class of `a` in the cotangent space,
+then as a tangent vector it has weight `α ^ n`. -/
+theorem mem_adjointWeightSpace_pow (hx : x.HasConjugationWeight π α) {n : ℕ}
+    {D : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hD : ∀ a, D (Bialgebra.cotangentMap R H a) = coeff R n (x a)) :
+    D ∈ Derivation.adjointWeightSpace π (α ^ n) := by
+  -- The values of the tangent vector `D`, extended to `R[X]`.
+  have hE (a : H) : Bialgebra.CounitAlgebra.algEquivSelf R H (MonoidAlgebra R X)
+      (Derivation.mapValue (Algebra.ofId R _) (Derivation.cotangentLinearEquiv D) a) =
+        algebraMap R _ (coeff R n (x a)) := by
+    rw [Derivation.mapValue_cotangentLinearEquiv,
+      Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearMap.comp_apply,
+      AlgHom.toLinearMap_apply, hD, Algebra.ofId_apply]
+  -- Conjugation of a tangent vector by a point is the gauge action for the zero derivation. So the
+  -- claim is an equality of two convolution products.
+  rw [BialgHom.mem_adjointWeightSpace_iff_adDerivation,
+    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← Derivation.zero_pointGauge,
+    Derivation.pointGauge_eq_iff]
+  rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp, toConv_zero, eq_comm, sub_eq_zero]
+  -- Compare the coefficients of every character `m`. This is the commutation relation between the
+  -- `m`-th coefficient functional of `R[X]` and the `n`-th one of `𝔾ₐ`, pulled back to `G`.
+  refine ofConv_injective (LinearMap.ext fun a ↦ MonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_))
+  rw [← Comodule.monoidCoeff_apply, ← Comodule.monoidCoeff_apply, ← LinearMap.comp_apply,
+    ← LinearMap.comp_apply]
+  let ψ := Comodule.monoidCoeff R X m
+  refine LinearMap.congr_fun (toConv_injective
+    ((LinearMap.toConv_comp_convMul_of_forall ψ fun y z ↦ ?_).trans
+      ((hx.convPrecomp_mul_convPrecomp_coeff ψ n).trans
+        (LinearMap.toConv_comp_convMul_of_forall ψ fun y z ↦ ?_).symm))) a
+  · simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, hE, CoalgHom.convPrecomp_apply_ofConv, LinearMap.coe_ofClass,
+      BialgHom.coe_toAlgHom, BialgHom.coe_toCoalgHom]
+    rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+  · simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, algEquivSelf_derivation_smul_apply, hE,
+      CoalgHom.convPrecomp_apply_ofConv, LinearMap.coe_ofClass, BialgHom.coe_toAlgHom,
+      BialgHom.coe_toCoalgHom, LinearMap.mulLeft_apply]
+    rw [← Algebra.commutes, ← Algebra.smul_def, smul_mul_assoc, map_smul, smul_eq_mul]
+
 /-- If a diagonalizable group acts on a homomorphism `x : 𝔾ₐ → G` through the character `α`, then
 the image of the differential of `x` lies in the weight space of `α` on `Lie G`. -/
 theorem range_dualCotangentMap_le (hx : x.HasConjugationWeight π α) :
     LinearMap.range (Derivation.dualCotangentMap x) ≤ Derivation.adjointWeightSpace π α := by
   rintro _ ⟨y, rfl⟩
-  let K := MonoidAlgebra R X
-  let s : K := MonoidAlgebra.single α 1
-  let e := gaTangentLinearEquiv (R := R) (B := K)
-  obtain ⟨c, hc⟩ := e.symm.surjective
-    (Derivation.mapValue (Algebra.ofId R K) (Derivation.cotangentLinearEquiv (B := R) y))
-  have hs : s • derivationComp (B := K) x (e.symm c) =
-      derivationComp (B := K) x (e.symm (s * c)) := by
-    rw [derivationComp_eq_smul, derivationComp_eq_smul x (e.symm (s * c)),
-      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, smul_smul]
-  rw [BialgHom.mem_adjointWeightSpace_iff_adDerivation,
-    Derivation.cotangentLinearEquiv_dualCotangentMap, Derivation.mapValue_derivationComp, ← hc, hs]
-  -- Compare the dual-number points of the two tangent vectors. For the universal point `t` of
-  -- `D(X)` these are `t x(ε c) t⁻¹` and `x(ε α(t) c)`.
-  apply Derivation.dualNumberPoint_injective
-  have hx' := hx.mapDomain_mul_mapDomain (toConv (TrivSqZeroExt.inlAlgHom R K K))
-    (TrivSqZeroExt.inr c)
-  rw [ofConv_toConv, TrivSqZeroExt.inlAlgHom_apply, TrivSqZeroExt.inl_mul_inr, smul_eq_mul] at hx'
-  simp only [← dualNumberPoint_gaTangentLinearEquiv_symm, Derivation.mapDomain_dualNumberPoint,
-    BialgHom.mapDomain_toConv π] at hx'
-  rw [WithConv.mapValue_inlAlgHom_mul_dualNumberPoint,
-    ← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm] at hx'
-  exact (Group.isUnit _).mul_right_cancel hx'
+  obtain ⟨c, rfl⟩ := ((Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
+    gaTangentLinearEquiv.symm.surjective) y
+  -- The tangent vector with coordinate `c` is `c` times the unit tangent vector.
+  rw [Function.comp_apply, ← mul_one c, ← smul_eq_mul, map_smul, map_smul, map_smul]
+  refine Submodule.smul_mem _ c (pow_one α ▸ hx.mem_adjointWeightSpace_pow fun a ↦ ?_)
+  rw [Derivation.dualCotangentMap_apply_cotangentMap,
+    cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap, smul_eq_mul, mul_one]
 
 /-- Let a diagonalizable group act on a homomorphism `x : 𝔾ₐ → G` through the character `α`, and
 suppose that `x` induces a surjection on cotangent spaces, for instance that `x` is a closed
@@ -111,5 +146,36 @@ theorem range_dualCotangentMap_eq [Module.Invertible R (Derivation.adjointWeight
   -- An invertible module maps onto `R` only by isomorphisms.
   exact ⟨y, congrArg Subtype.val <| (Module.Invertible.bijective_of_surjective hsurj).injective
     (a₁ := ⟨_, hmem y⟩) (a₂ := ⟨w, hw⟩) (by rw [hf, hf, hy])⟩
+
+/-- Over a domain, let a diagonalizable group act on a homomorphism `x : 𝔾ₐ → G` through the
+character `α`. If `x` is nontrivial and no power `α ^ n` with `n ≥ 2` is a weight of `Lie G`, then
+the differential of `x` is injective. Without the condition on weights this fails in positive
+characteristic, for instance for the Frobenius endomorphism of `𝔾ₐ`. -/
+theorem dualCotangentMap_injective [IsDomain R] (hx : x.HasConjugationWeight π α)
+    (h : ∀ n ≥ 2, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
+    (hne : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
+    Function.Injective (Derivation.dualCotangentMap x) := by
+  classical
+  have hex : ∃ n ≠ 0, ∃ a, coeff R n (x a) ≠ 0 := by
+    simpa only [ne_eq, BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero, not_forall,
+      exists_prop] using hne
+  obtain ⟨hn, a, ha⟩ := Nat.find_spec hex
+  obtain ⟨D, hD⟩ := x.exists_dual_cotangentSpace_eq_coeff hn fun m hm hlt a ↦ by
+    by_contra hc
+    exact Nat.find_min hex hlt ⟨hm, a, hc⟩
+  have hn1 : Nat.find hex = 1 := by
+    by_contra hn1
+    have := hx.mem_adjointWeightSpace_pow hD
+    rw [h _ (by lia), Submodule.mem_bot] at this
+    exact ha (by rw [← hD, this, LinearMap.zero_apply])
+  rw [hn1] at ha
+  refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
+  obtain ⟨c, rfl⟩ := (Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
+    gaTangentLinearEquiv.symm.surjective y
+  have hc := congrArg (fun D ↦ D (Bialgebra.cotangentMap R H a)) hy
+  simp only [Function.comp_apply, Derivation.dualCotangentMap_apply_cotangentMap,
+    cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap,
+    LinearMap.zero_apply, smul_eq_mul, mul_eq_zero, ha, false_or] at hc
+  simp [hc]
 
 end BialgHom.HasConjugationWeight

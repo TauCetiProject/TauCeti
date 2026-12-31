@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Distribution.FirstOrder
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
@@ -29,6 +30,10 @@ representation of `G`, over any commutative ring
 (`TauCeti.AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp`). If `φ` is a homomorphism
 from `𝔾ₐ`, then the image of the unit tangent vector acts by the first divided-power operator of `φ`
 (`TauCeti.AdditiveGroup.dividedPower_one_eq_differential`).
+
+The linear coefficients of a homomorphism `𝔾ₐ → G` give its differential. If all coefficients in the
+positive degrees below `n` vanish, then those of degree `n ≥ 1` also define a tangent vector of `G`
+(`BialgHom.exists_dual_cotangentSpace_eq_coeff`).
 
 The tangent normalization is `TauCeti.AdditiveGroup.gaTangentLinearEquiv`. The application to
 root subgroups follows `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint`. The
@@ -123,6 +128,38 @@ theorem derivationComp_eq_smul (φ : H →ₐc[R] SymmetricAlgebra R R)
   simpa only [LieHom.coe_toLinearMap, derivationCompLieHom_apply] using
     (derivationCompLieHom (B := B) φ).map_smul (gaTangentLinearEquiv d)
       ((gaTangentLinearEquiv (R := R) (B := B)).symm 1)
+
+/-- **The lowest positive coefficient of a homomorphism `x : 𝔾ₐ → G` is a tangent vector.** Let
+`n ≥ 1`. If the coefficients of `a ∘ x` in the positive degrees below `n` vanish for every function
+`a` on `G`, then the coefficient in degree `n` is a linear functional on the cotangent space of `G`
+at the identity. For `n = 1` there is no condition on the coefficients, and the functional is the
+differential of `x` at the unit tangent vector. -/
+theorem _root_.BialgHom.exists_dual_cotangentSpace_eq_coeff (x : H →ₐc[R] SymmetricAlgebra R R)
+    {n : ℕ} (hn : n ≠ 0) (h : ∀ m ≠ 0, m < n → ∀ a, coeff R m (x a) = 0) :
+    ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H),
+      ∀ a, D (Bialgebra.cotangentMap R H a) = coeff R n (x a) := by
+  have h0 (a : H) : coeff R 0 (x a) = Coalgebra.counit (R := R) a := by
+    rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
+  have hmul (a b : H) : coeff R n (x (a * b)) =
+      Coalgebra.counit (R := R) a * coeff R n (x b) +
+        Coalgebra.counit (R := R) b * coeff R n (x a) := by
+    rw [map_mul, coeff_mul, Finset.sum_eq_add_of_mem (0, n) (n, 0) (by simp) (by simp)
+      (by simp [hn.symm]), h0, h0, mul_comm (coeff R n (x a))]
+    rintro ⟨i, j⟩ hij hne
+    simp only [Finset.mem_antidiagonal, ne_eq, Prod.mk.injEq, not_and] at hij hne
+    rw [h i (by grind) (by grind), zero_mul]
+  have h1 : coeff R n (x 1) = 0 := by
+    rw [map_one, coeff_one, ite_eq_right hn]
+  -- The coefficient is a distribution of order at most one that vanishes on constants.
+  let μ : ConvolutionDual R H :=
+    WithConv.toConv (coeff R n ∘ₗ (x : H →ₐ[R] SymmetricAlgebra R R).toLinearMap)
+  have hμ (a : H) : μ.ofConv a = coeff R n (x a) := by
+    rw [WithConv.ofConv_toConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      BialgHom.coe_toAlgHom]
+  have hmem : μ ∈ Bialgebra.distributions R H 1 :=
+    Bialgebra.mem_distributions_one_iff.mpr fun a b ↦ by rw [hμ, hμ, hμ, hμ, h1, hmul]; ring
+  exact ⟨(Bialgebra.distributionsOneEquiv R H ⟨μ, hmem⟩).snd, fun a ↦ by
+    rw [Bialgebra.snd_distributionsOneEquiv_cotangentMap, hμ, hμ, h1, mul_zero, sub_zero]⟩
 
 /-- An injective additive one-parameter subgroup differential sends the unit tangent vector
 to a nonzero vector over every nontrivial coefficient algebra. -/

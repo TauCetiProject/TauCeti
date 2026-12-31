@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.RingTheory.Localization.Away.Basic
 
@@ -52,7 +53,8 @@ translate.
 * `ChevalleyDatum.exists_mem_range_bigCellTranslateι`: the translates cover the group scheme.
 * `ChevalleyDatum.smoothOfRelativeDimension_groupScheme_X_hom`: the group scheme is smooth over `ℤ`
   of relative dimension `t.rank + t.numRoots`; in particular it is smooth
-  (`ChevalleyDatum.smooth_groupScheme_X_hom`).
+  (`ChevalleyDatum.smooth_groupScheme_X_hom`), and so is its coordinate algebra
+  (`ChevalleyDatum.smooth_coordinateHopfAlgebra`).
 
 ## References
 
@@ -203,6 +205,11 @@ instance smoothOfRelativeDimension_groupScheme_X_hom :
 /-- The group scheme of a Chevalley datum is smooth over `ℤ`. -/
 instance smooth_groupScheme_X_hom : Smooth D.groupScheme.X.hom :=
   SmoothOfRelativeDimension.smooth (t.rank + t.numRoots) _
+
+/-- The coordinate algebra of the group scheme of a Chevalley datum is smooth over `ℤ`. -/
+instance smooth_coordinateHopfAlgebra : Algebra.Smooth ℤ D.coordinateHopfAlgebra :=
+  (smoothCommHopfAlgProperty_iff _).mp <| (algebraSmooth_iff_smooth_hopfSpec ℤ _).mpr <|
+    (smoothAffineGroupSchemeProperty_iff _ _).mpr D.smooth_groupScheme_X_hom
 
 end
 
