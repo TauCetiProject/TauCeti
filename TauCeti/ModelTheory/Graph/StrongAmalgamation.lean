@@ -7,7 +7,7 @@ module
 
 public import Mathlib.ModelTheory.Graph
 public import TauCeti.Combinatorics.SimpleGraph.FreeAmalgam
-public import TauCeti.ModelTheory.BackAndForth.Graph
+import TauCeti.ModelTheory.BackAndForth.Graph
 public import TauCeti.ModelTheory.Fraisse.StrongAmalgamation
 
 /-!
@@ -103,7 +103,7 @@ private noncomputable def freeAmalgamRoot :
 
 /-- The free amalgam of two graph structures over embeddings of a common base: the two images of
 the base are identified, and no edges are added between the new vertices of the two factors. -/
-noncomputable def freeAmalgamGraph : SimpleGraph (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
+@[expose] noncomputable def freeAmalgamGraph : SimpleGraph (N ⊕ Σ _ : Unit, ↥(range g)ᶜ) :=
   freeAmalgam fun _ : Unit => freeAmalgamRoot f g
 
 /-- The free amalgam of models of the theory of simple graphs is again a model of that theory,

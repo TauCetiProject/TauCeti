@@ -46,7 +46,7 @@ variable {A B C : Type w} [LinearOrder A] [LinearOrder B] [LinearOrder C]
 
 /-- The carrier of the strong amalgam of two linear orders over a common base: the first factor
 together with the points of the second factor outside the base. -/
-abbrev linearOrderAmalgamCarrier (g : A ↪[Language.order] C) : Type w :=
+@[expose] abbrev linearOrderAmalgamCarrier (g : A ↪[Language.order] C) : Type w :=
   B ⊕ {c : C // c ∉ range g}
 
 variable (f : A ↪[Language.order] B) (g : A ↪[Language.order] C)
@@ -58,7 +58,7 @@ noncomputable def linearOrderAmalgamInr (c : C) : linearOrderAmalgamCarrier (B :
   if h : c ∈ range g then .inl (f (Classical.choose (mem_range.1 h))) else .inr ⟨c, h⟩
 
 /-- The base elements weakly below a point of the amalgam, read in the factor that contains it. -/
-def linearOrderAmalgamPred (q : linearOrderAmalgamCarrier (B := B) g) : Set A :=
+@[expose] def linearOrderAmalgamPred (q : linearOrderAmalgamCarrier (B := B) g) : Set A :=
   match q with
   | .inl b => {a | f a ≤ b}
   | .inr c => {a | g a ≤ (c : C)}
@@ -74,7 +74,7 @@ private def tieLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
 
 /-- Comparison of two amalgam points by cuts of the base. Within one factor the original order is
 used when the cuts agree; between different factors the first factor precedes the second. -/
-def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
+@[expose] def linearOrderAmalgamLE (q r : linearOrderAmalgamCarrier (B := B) g) : Prop :=
   linearOrderAmalgamPred f g q ⊂ linearOrderAmalgamPred f g r ∨
     linearOrderAmalgamPred f g q = linearOrderAmalgamPred f g r ∧ tieLE g q r
 
@@ -278,15 +278,11 @@ private theorem pred_nested (q r : linearOrderAmalgamCarrier (B := B) g) :
   · exact cuts_nested g f (HomClass.monotone g) (HomClass.monotone f) c b'
   · exact cuts_nested g g (HomClass.monotone g) (HomClass.monotone g) c c'
 
-omit [LinearOrder A] [Language.order.Structure A] [Language.order.OrderedStructure A] in
-private theorem cutOrder_subset {X : Type*} {p : X → Set A} {R : X → X → Prop} {x y : X}
-    (h : p x ⊂ p y ∨ p x = p y ∧ R x y) : p x ⊆ p y :=
-  h.elim (fun h => h.1) (fun h => h.1.le)
 
 /-- The linear order on the amalgam of the linear orders `B` and `C` along embeddings of the
 linear order `A` into both. The relation is `linearOrderAmalgamLE`. -/
 @[instance_reducible]
-noncomputable def linearOrderAmalgam :
+@[expose] noncomputable def linearOrderAmalgam :
     LinearOrder (linearOrderAmalgamCarrier (B := B) g) := by
   classical
   refine
@@ -304,8 +300,8 @@ noncomputable def linearOrderAmalgam :
   · intro q r s hqr hrs
     rw [amalgamLE_iff] at hqr hrs ⊢
     let p := linearOrderAmalgamPred f g
-    have h1 : p q ⊆ p r := cutOrder_subset hqr
-    have h2 : p r ⊆ p s := cutOrder_subset hrs
+    have h1 : p q ⊆ p r := hqr.elim (fun h => h.1) (fun h => h.1.le)
+    have h2 : p r ⊆ p s := hrs.elim (fun h => h.1) (fun h => h.1.le)
     rcases (h1.trans h2).eq_or_ssubset with he | hl
     · right
       have e1 : p q = p r := h1.antisymm (he ▸ h2)
@@ -335,7 +331,7 @@ noncomputable def linearOrderAmalgam :
   · intro q r hqr hrq
     rw [amalgamLE_iff] at hqr hrq
     rcases hqr with h | ⟨he, h⟩
-    · exact (h.2 (cutOrder_subset hrq)).elim
+    · exact (h.2 (hrq.elim (fun h => h.1) (fun h => h.1.le))).elim
     · rcases hrq with h' | ⟨_, h'⟩
       · exact (h'.2 he.le).elim
       · cases q with
@@ -378,7 +374,7 @@ theorem linearOrderAmalgam_le (q r : linearOrderAmalgamCarrier (B := B) g) :
 /-- The first-order structure on the amalgam given by its linear order. This order differs from
 the canonical ordering of a sum, which puts every left summand before every right summand. -/
 @[instance_reducible]
-noncomputable def linearOrderAmalgamStructure :
+@[expose] noncomputable def linearOrderAmalgamStructure :
     Language.order.Structure (linearOrderAmalgamCarrier (B := B) g) :=
   @orderStructure _ (linearOrderAmalgam f g).toLE
 
