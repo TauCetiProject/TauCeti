@@ -203,11 +203,9 @@ theorem invVars_sum_fundamentalParallelepiped_div_prod (α : κ → ι → ℕ) 
   rw [map_div₀, invVars_sum_fundamentalParallelepiped, map_prod]
   simp only [map_sub, map_one]
   rw [invVars_prod_one_sub_monomial, card_univ, hs]
-  rcases eq_or_ne (∏ k, (1 - algebraMap (MvPolynomial ι R) (FractionRing (MvPolynomial ι R))
-    (monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)))) 0 with h0 | h0
-  · simp [h0]
-  · field_simp
-    rw [← pow_mul, pow_mul', neg_one_sq, one_pow, mul_one]
+  rw [mul_comm ((-1) ^ _ : FractionRing _), mul_assoc, mul_div_mul_left _ _ (inv_ne_zero hm),
+    div_mul_eq_div_div_swap, div_eq_mul_inv _ ((-1) ^ _ : FractionRing _), ← inv_pow, inv_neg_one,
+    mul_comm]
 
 end InvVars
 
