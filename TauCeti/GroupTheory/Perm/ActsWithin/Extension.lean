@@ -87,6 +87,7 @@ theorem extendPerm_injective : Function.Injective (extendPerm (α := α) I) := b
     simpa [e, permCongr_extendPerm] using congrFun (congrArg Prod.fst h) u
 
 /-- Every permutation acting within `I` is an extension of a local permutation. -/
+@[simp]
 theorem range_extendPerm : (extendPerm (α := α) I).range = actsWithinSubgroup I := by
   classical
   ext g
