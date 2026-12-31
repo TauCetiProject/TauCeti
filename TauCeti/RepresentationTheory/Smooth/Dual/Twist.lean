@@ -68,13 +68,15 @@ noncomputable def smoothDualTwistIso (V : SmoothRep.{max u w} A G) :
       Subrepresentation.coe_toRepresentation_apply, smoothDualTwistLinearEquiv_apply_val,
       Units.smul_def]
 
-/-- The isomorphism `smoothDualTwistIso` does not change the underlying linear form. -/
+/-- The isomorphism `smoothDualTwistIso` does not change the underlying linear form. This is not a
+`simp` lemma, because `simp` first rewrites the representations in the type of the left side. -/
 theorem smoothDualTwistIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : (smoothDualObj ((twist χ hχ).obj V)).obj) :
     ((smoothDualTwistIso.{w} hχ V).hom.hom.hom l).val = l.val := by
   rw [smoothDualTwistIso, mkIso_hom_hom_hom_apply, smoothDualTwistLinearEquiv_apply_val]
 
-/-- The inverse of `smoothDualTwistIso` does not change the underlying linear form. -/
+/-- The inverse of `smoothDualTwistIso` does not change the underlying linear form. This is not a
+`simp` lemma, for the same reason as `smoothDualTwistIso_hom_hom_hom_apply_val`. -/
 theorem smoothDualTwistIso_inv_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : ((twist χ⁻¹ hχ.inv).obj (smoothDualObj V)).obj) :
     ((smoothDualTwistIso.{w} hχ V).inv.hom.hom l).val = l.val := by

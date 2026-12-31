@@ -89,13 +89,15 @@ noncomputable def smoothDualResIso (V : SmoothRep.{max u w} A G) :
     exact h₁.trans <| h₂.trans <| h₃.trans <| congrArg Subtype.val
       (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ (smoothDualObj V) x) l').symm
 
-/-- The isomorphism `smoothDualResIso` does not change the underlying linear form. -/
+/-- The isomorphism `smoothDualResIso` does not change the underlying linear form. This is not a
+`simp` lemma, because `simp` first rewrites the representations in the type of the left side. -/
 theorem smoothDualResIso_hom_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : (smoothDualObj ((resFunctor A φ).obj V)).obj) :
     ((smoothDualResIso.{w} hφ V).hom.hom.hom l).val = l.val := by
   rw [smoothDualResIso, mkIso_hom_hom_hom_apply, smoothDualResLinearEquiv_apply_val]
 
-/-- The inverse of `smoothDualResIso` does not change the underlying linear form. -/
+/-- The inverse of `smoothDualResIso` does not change the underlying linear form. This is not a
+`simp` lemma, for the same reason as `smoothDualResIso_hom_hom_hom_apply_val`. -/
 theorem smoothDualResIso_inv_hom_hom_apply_val (V : SmoothRep.{max u w} A G)
     (l : ((resFunctor A φ).obj (smoothDualObj V)).obj) :
     ((smoothDualResIso.{w} hφ V).inv.hom.hom l).val = l.val := by

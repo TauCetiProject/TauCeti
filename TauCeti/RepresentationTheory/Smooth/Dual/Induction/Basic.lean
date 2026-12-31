@@ -86,7 +86,8 @@ theorem smoothDualIndIso_inv (V : SmoothRep.{max u v w} A H) :
     Quiver.Hom.unop_op]
 
 /-- The isomorphism `smoothDualIndIso` is `Representation.smoothDualCompactInductionEquiv`, applied
-to the restriction of a linear form along `c-Ind V ≅ Ind V`. -/
+to the restriction of a linear form along `c-Ind V ≅ Ind V`. This is not a `simp` lemma, because
+`simp` first rewrites the representations in the type of the left side. -/
 theorem smoothDualIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (l : (smoothDualObj.{max v w} ((indFunctor.{u, v, max u w} A H).obj V)).obj) :
     (smoothDualIndIso.{w} hU₀ hA hH V).hom.hom.hom l =
@@ -96,7 +97,8 @@ theorem smoothDualIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
   rw [smoothDualIndIso_hom, comp_hom_hom_apply, smoothDualCIndIso_hom_hom_hom_apply]
 
 /-- The inverse of `smoothDualIndIso` is the inverse of
-`Representation.smoothDualCompactInductionEquiv`, followed by the transpose of `Ind V ≅ c-Ind V`. -/
+`Representation.smoothDualCompactInductionEquiv`, followed by the transpose of `Ind V ≅ c-Ind V`.
+This is not a `simp` lemma, for the same reason as `smoothDualIndIso_hom_hom_hom_apply`. -/
 theorem smoothDualIndIso_inv_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (φ : ((indFunctor.{u, v, max u w} A H).obj ((twist (relativeModulus A hU₀ hA hH)
         (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V))).obj) :

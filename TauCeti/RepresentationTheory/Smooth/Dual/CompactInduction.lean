@@ -686,7 +686,9 @@ noncomputable def smoothDualCIndIso (V : SmoothRep.{max u v w} A H) :
   mkIso (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toLinearEquiv
     (smoothDualCompactInductionEquiv V.obj.ρ hU₀ hA hH).toIntertwiningMap.isIntertwining'
 
-/-- The isomorphism `smoothDualCIndIso` is `Representation.smoothDualCompactInductionEquiv`. -/
+/-- The isomorphism `smoothDualCIndIso` is `Representation.smoothDualCompactInductionEquiv`. This is
+not a `simp` lemma, because `simp` first rewrites the representations in the type of the left
+side. -/
 theorem smoothDualCIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (l : (smoothDualObj.{max v w} ((cIndFunctor.{u, v, max u w} A H).obj V)).obj) :
     (smoothDualCIndIso.{w} hU₀ hA hH V).hom.hom.hom l =
@@ -695,7 +697,8 @@ theorem smoothDualCIndIso_hom_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     Representation.Equiv.coe_toIntertwiningMap]
 
 /-- The inverse of `smoothDualCIndIso` is the inverse of
-`Representation.smoothDualCompactInductionEquiv`. -/
+`Representation.smoothDualCompactInductionEquiv`. This is not a `simp` lemma, for the same reason as
+`smoothDualCIndIso_hom_hom_hom_apply`. -/
 theorem smoothDualCIndIso_inv_hom_hom_apply (V : SmoothRep.{max u v w} A H)
     (φ : ((indFunctor.{u, v, max u w} A H).obj ((twist (relativeModulus A hU₀ hA hH)
         (isSmoothCharacter_relativeModulus hU₀ hA hH)).obj (smoothDualObj.{max v w} V))).obj) :
