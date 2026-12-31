@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Adjoint
+import TauCeti.LinearAlgebra.Alternating.RowOperation
 
 /-!
 # Orthogonal projection of alternating forms
@@ -23,57 +24,46 @@ public section
 open Module TauCeti
 open scoped RealInnerProductSpace
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {k : ℕ}
+variable {V : Type*} [NormedAddCommGroup V] {k : ℕ}
 
 namespace ContinuousAlternatingMap
 
 /-- Contracting with `ν` makes projection of the remaining arguments onto `νᗮ` redundant. -/
 @[simp]
-theorem curryLeft_comp_starProjection_orthogonal {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (α : V [⋀^Fin (k + 1)]→L[ℝ] F) (ν : V) :
-    (α.curryLeft ν).compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection = α.curryLeft ν := by
+theorem curryLeft_comp_starProjection_orthogonal {𝕜 F : Type*} [RCLike 𝕜]
+    [InnerProductSpace 𝕜 V] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (α : V [⋀^Fin (k + 1)]→L[𝕜] F) (ν : V) :
+    (α.curryLeft ν).compContinuousLinearMap (𝕜 ∙ ν)ᗮ.starProjection = α.curryLeft ν := by
   ext v
-  let P := (ℝ ∙ ν)ᗮ.starProjection
-  -- Replace one slot at a time. Each correction term has two copies of the normal.
-  have h (s : Finset (Fin k)) :
-      α.curryLeft ν (s.piecewise (P ∘ v) v) = α.curryLeft ν v := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | @insert i s hi ih =>
-      let w := s.piecewise (P ∘ v) v
-      have hw : w i = v i := Finset.piecewise_eq_of_notMem _ _ _ hi
-      have hz : α.curryLeft ν (Function.update w i ν) = 0 := by
-        rw [curryLeft_apply_apply]
-        exact α.map_eq_zero_of_eq _ (i := i.succ) (j := 0) (by simp) i.succ_ne_zero
-      rw [Finset.piecewise_insert, Function.comp_apply, Submodule.starProjection_orthogonal_val,
-        Submodule.starProjection_singleton, map_update_sub, map_update_smul, hz, smul_zero,
-        sub_zero, ← hw, Function.update_eq_self]
-      exact ih
-  simpa only [compContinuousLinearMap_apply, Finset.piecewise_univ] using h Finset.univ
+  rw [compContinuousLinearMap_apply, curryLeft_apply_apply, curryLeft_apply_apply]
+  refine α.toAlternatingMap.map_eq_of_forall_eq_add_smul
+    (Fin.cons 0 fun i ↦ -(inner 𝕜 ν (v i) / ((‖ν‖ ^ 2 : ℝ) : 𝕜))) 0 (by simp) ?_
+  intro i
+  cases i using Fin.cases <;>
+    simp [Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton,
+      sub_eq_add_neg]
 
 end ContinuousAlternatingMap
 
-variable [FiniteDimensional ℝ V]
+variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-namespace Submodule
-
-/-- Projection in all slots is symmetric for the Gram inner product of alternating forms. -/
-theorem alternatingFormInner_comp_starProjection (P : Submodule ℝ V)
+/-- Precomposition by a symmetric operator in all slots is symmetric for the Gram inner
+product of alternating forms. -/
+theorem LinearMap.IsSymmetric.alternatingFormInner_compContinuousLinearMap {A : V →L[ℝ] V}
+    (hA : A.toLinearMap.IsSymmetric)
     (α β : V [⋀^Fin k]→L[ℝ] ℝ) :
-    alternatingFormInner V k (α.compContinuousLinearMap P.starProjection) β =
-      alternatingFormInner V k α (β.compContinuousLinearMap P.starProjection) := by
-  have hs := P.starProjection_isSymmetric.exteriorPower_map k
+    alternatingFormInner V k (α.compContinuousLinearMap A) β =
+      alternatingFormInner V k α (β.compContinuousLinearMap A) := by
+  have hs := hA.exteriorPower_map k
   have h (γ : V [⋀^Fin k]→L[ℝ] ℝ) :
-      (alternatingFormEquiv V k).symm (γ.compContinuousLinearMap P.starProjection) =
-        exteriorPower.map k P.starProjection.toLinearMap ((alternatingFormEquiv V k).symm γ) := by
+      (alternatingFormEquiv V k).symm (γ.compContinuousLinearMap A) =
+        exteriorPower.map k A.toLinearMap ((alternatingFormEquiv V k).symm γ) := by
     apply (alternatingFormEquiv V k).injective
     ext v
     rw [LinearEquiv.apply_symm_apply, alternatingFormEquiv_apply, hs,
       exteriorPower.map_apply_ιMulti, inner_alternatingFormEquiv_symm_ιMulti]
     simp
   rw [alternatingFormInner_apply, alternatingFormInner_apply, h, h, hs]
-
-end Submodule
 
 namespace TauCeti
 
@@ -100,13 +90,9 @@ theorem wedgeCovector_comp_starProjection_orthogonal (ν : V) (α : V [⋀^Fin k
       wedgeCovector ν k α := by
   by_cases hν : ν = 0
   · simp [hν, wedgeCovector_zero]
-  have hsq : wedgeCovector ν (k + 1) (wedgeCovector ν k α) = 0 := by
-    rw [wedgeCovector_apply ν k, wedgeCovector_alternatingFormEquiv,
-      ← LinearMap.comp_apply, ExteriorAlgebra.wedgeLeft_comp_wedgeLeft]
-    simp
   have h := curryLeftFlipL_wedgeCovector_add ν ν k (wedgeCovector ν k α)
-  rw [hsq, _root_.map_zero, zero_add, curryLeftFlipL_apply_apply, curryLeft_wedgeCovector_self,
-    _root_.map_smul, real_inner_self_eq_norm_sq] at h
+  rw [wedgeCovector_wedgeCovector, _root_.map_zero, zero_add, curryLeftFlipL_apply_apply,
+    curryLeft_wedgeCovector_self, _root_.map_smul, real_inner_self_eq_norm_sq] at h
   exact smul_right_injective _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hν)) h
 
 /-- For a nonzero normal, two forms have the same tangential part precisely when their

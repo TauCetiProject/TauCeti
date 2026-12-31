@@ -333,6 +333,14 @@ theorem wedgeCovector_alternatingFormEquiv (u : V) (k : ℕ) (x : ⋀[ℝ]^k V) 
       alternatingFormEquiv V (k + 1) (ExteriorAlgebra.wedgeLeft u k x) := by
   rw [wedgeCovector_apply, LinearEquiv.symm_apply_apply]
 
+/-- Wedging twice with the same covector gives zero. -/
+@[simp]
+theorem wedgeCovector_wedgeCovector (u : V) {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    wedgeCovector u (k + 1) (wedgeCovector u k α) = 0 := by
+  rw [wedgeCovector_apply u k, wedgeCovector_alternatingFormEquiv,
+    ← LinearMap.comp_apply, ExteriorAlgebra.wedgeLeft_comp_wedgeLeft]
+  simp
+
 /-- **Exterior multiplication as a linear map of the covector**: the map `u ↦ ε_u`, where
 `ε_u = TauCeti.wedgeCovector u k` is exterior multiplication by `⟪u, ·⟫` on `k`-forms. -/
 def wedgeCovectorₗ (k : ℕ) :
