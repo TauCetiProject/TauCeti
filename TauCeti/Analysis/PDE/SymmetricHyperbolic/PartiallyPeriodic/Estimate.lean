@@ -112,7 +112,8 @@ theorem norm_le_exp_mul (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (hW : IsS
         √upperBound * ‖inclusionVec N zero_le_one (W s)‖ := by
       refine (Real.sqrt_le_sqrt (hS.sobolevEnergy_le_mul_norm_sq hs (hupper s hs) _)).trans_eq ?_
       rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-    refine le_of_mul_le_mul_left ((hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hsym ht _).trans (key.trans ?_)) hl'
+    refine le_of_mul_le_mul_left ((hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hsym ht _).trans
+      (key.trans ?_)) hl'
     have h₁ : √lowerBound * √(upperBound / lowerBound) = √upperBound := by
       rw [Real.sqrt_div' _ hl.le, mul_div_cancel₀ _ hl'.ne']
     have h₂ : √lowerBound * lowerBound⁻¹ = (√lowerBound)⁻¹ := by
