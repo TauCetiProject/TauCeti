@@ -88,7 +88,7 @@ theorem charTwist_hamiltonSymPower (t : ℂ) :
   have h : (normCpowCharacter ℍ[ℝ] (2 * t)).toMonoidHom *
       (normCpowCharacter ℍ[ℝ] (2 * s)).toMonoidHom =
         (normCpowCharacter ℍ[ℝ] (2 * (s + t))).toMonoidHom := by
-    rw [mul_add, add_comm, normCpowCharacter_add]
+    rw [show 2 * (s + t) = 2 * t + 2 * s by ring, normCpowCharacter_add]
     refine MonoidHom.ext fun q ↦ ?_
     simp only [mul_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
   rw [hamiltonSymPower_def, hamiltonSymPower_def, Representation.charTwist_charTwist, h]
@@ -161,8 +161,12 @@ theorem hamiltonSymPower_map_algebraMap_apply (t : ℝˣ) (v : Sym[ℂ]^n(Fin 2 
     simp
   have ht' : ((Units.map (algebraMap ℝ ℂ) t : ℂˣ) : ℂ) = ((t : ℝ) : ℂ) := by
     simp
+  have hχ : (realUnitsCharacter (n + 2 * s) n t : ℂ) =
+      (‖(t : ℝ)‖ : ℂ) ^ (2 * s) * ((t : ℝ) : ℂ) ^ n := by
+    rw [hadd, mul_apply, Units.val_mul, hn, hs]
+    ring
   rw [hamiltonSymPower_apply_apply, unitsToGL_map_algebraMap, symPowerRep_scalar, smul_smul, ht,
-    ht', hadd, mul_apply, Units.val_mul, hn, hs, mul_comm]
+    ht', hχ]
 
 /-- For integers `n` and `m`, a real number `t` acts on `Symⁿ ⊗ detᵐ` by `t ^ (n + 2m)`. -/
 theorem hamiltonSymPower_intCast_map_algebraMap_apply (m : ℤ) (t : ℝˣ)

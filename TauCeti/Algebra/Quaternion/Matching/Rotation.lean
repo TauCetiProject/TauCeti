@@ -32,9 +32,17 @@ theorem QuaternionAlgebra.isMatching_smul_orthogonalRotation_iff {q : ℍ[ℝ]} 
     (hr : 0 ≤ r) :
     QuaternionAlgebra.IsMatching q (r • (orthogonalRotation θ : Matrix (Fin 2) (Fin 2) ℝ)) ↔
       ‖q‖ = r ∧ q.re = r * Real.cos θ := by
-  rw [QuaternionAlgebra.isMatching_iff, ← normSq_eq_normForm, normSq_eq_norm_mul_self, det_smul,
-    det_orthogonalRotation, Fintype.card_fin, mul_one, sq, mul_self_inj hr (norm_nonneg q),
-    QuaternionAlgebra.reducedTrace_apply, trace_smul, coe_orthogonalRotation, trace_fin_two_of,
-    smul_eq_mul, and_comm, eq_comm]
-  exact and_congr_right fun _ ↦
-    ⟨fun h ↦ by linear_combination -h / 2, fun h ↦ by linear_combination -2 * h⟩
+  have htrace : (r • (orthogonalRotation θ : Matrix (Fin 2) (Fin 2) ℝ)).trace =
+      2 * (r * Real.cos θ) := by
+    rw [trace_smul, coe_orthogonalRotation, trace_fin_two_of, smul_eq_mul]
+    ring
+  have hdet : (r • (orthogonalRotation θ : Matrix (Fin 2) (Fin 2) ℝ)).det = r ^ 2 := by
+    rw [det_smul, det_orthogonalRotation, Fintype.card_fin, mul_one]
+  have hnorm : QuaternionAlgebra.normForm (-1) 0 (-1) q = ‖q‖ ^ 2 := by
+    rw [← normSq_eq_normForm, normSq_eq_norm_mul_self, sq]
+  rw [QuaternionAlgebra.isMatching_iff, htrace, hdet, hnorm, QuaternionAlgebra.reducedTrace_apply]
+  constructor
+  · rintro ⟨ht, hd⟩
+    exact ⟨((sq_eq_sq₀ hr (norm_nonneg q)).1 hd).symm, by linarith⟩
+  · rintro ⟨hn, hre⟩
+    exact ⟨by linarith, by rw [hn]⟩

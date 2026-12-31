@@ -100,15 +100,15 @@ theorem hasSum_discreteSeriesGKModule_neg_integral_character_hamiltonSymPower (h
     (one_le_two.trans hk) (k - 2 + 2 * s) hf).mul_left ((r : ℂ) ^ (k - 2 + 2 * s))
   convert! h using 1
   · refine funext fun ℓ ↦ ?_
-    simp only [mul_left_comm (f _)]
-    rw [intervalIntegral.integral_const_mul, mul_left_comm]
+    simp only [mul_left_comm (f _), intervalIntegral.integral_const_mul]
+    ring
   · rw [mul_neg, ← intervalIntegral.integral_const_mul]
     refine congrArg _ (intervalIntegral.integral_congr_ae ?_)
     filter_upwards [Real.ae_sin_ne 0] with θ hθ hab
     obtain ⟨hnorm, hre⟩ :=
       (QuaternionAlgebra.isMatching_smul_orthogonalRotation_iff hr).1 (hq θ hab)
-    rw [character_hamiltonSymPower_eq_sin_div_sin _ _ (hnorm ▸ hre) hθ, hnorm, Nat.cast_sub hk,
-      Nat.cast_sub hk, Nat.cast_ofNat, Nat.cast_ofNat, mul_left_comm]
+    rw [character_hamiltonSymPower_eq_sin_div_sin _ _ (hnorm ▸ hre) hθ, hnorm]
+    push_cast [Nat.cast_sub hk]
     ring_nf
 
 /-- **The correspondence is well defined and injective on isomorphism classes**: the modules
