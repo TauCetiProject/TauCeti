@@ -46,6 +46,8 @@ operator `v ↦ L v - Q (u, v) - Q (v, u)` (`TauCeti.quadraticLinearization`), w
 
 * `TauCeti.quadraticLinearization_mem_differentialOperators`: the linearization has the order of
   `L`.
+* `TauCeti.SquareChartPartition.sobolevDifferentialOperatorCLM_quadraticLinearization`: on Sobolev
+  spaces above half the dimension the linearization is `v ↦ L v - (Q (u, v) + Q (v, u))`.
 * `TauCeti.IsSectionElliptic.quadraticLinearization`: the linearizations are elliptic.
 * `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin`: solutions `u ∈ H^s`,
   `n < 2 s`, of `L u + R (Q (u, u)) = f` with `f` smooth are smooth.
@@ -153,6 +155,55 @@ theorem IsSectionElliptic.quadraticLinearization {n : ℕ}
   exact sub_eq_add_neg _ _
 
 end Elliptic
+
+section Sobolev
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+  {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+
+/-- **The linearization on Sobolev spaces.** Let `L` have order at most `m`, and let `n < 2 r` and
+`t + m ≤ r`. The extension `H^r(V) → H^t(W)` of the linearization at a smooth section `u` is
+`v ↦ L v - (Q (u, v) + Q (v, u))`, where `L` and `Q` stand for their extensions to Sobolev spaces.
+So it is the derivative at `u` of the map `u ↦ L u - Q (u, u)` from `H^r(V)` to `H^t(W)`. -/
+theorem SquareChartPartition.sobolevDifferentialOperatorCLM_quadraticLinearization
+    (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
+      (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯} {m : ℕ}
+    (hL : L ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ m)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F →L[ℝ] G,
+      fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) {r t : ℝ}
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + m ≤ r) (v : A.sobolevSpace r) :
+    A.sobolevDifferentialOperatorCLM B
+        (quadraticLinearization_mem_differentialOperators Q u hL) h v =
+      A.sobolevDifferentialOperatorCLM B hL h v -
+        B.inclusion ((le_add_of_nonneg_right m.cast_nonneg).trans h)
+          (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr (A.ofContMDiffSection r u) v +
+            A.sobolevBilinOfFinrankLtTwoMulL A B Q hr v (A.ofContMDiffSection r u)) := by
+  have hle : t ≤ r := (le_add_of_nonneg_right m.cast_nonneg).trans h
+  let q := A.sobolevBilinOfFinrankLtTwoMulL A B Q hr
+  let w := A.ofContMDiffSection r u
+  -- Both sides are continuous in `v`, and they agree on the dense set of smooth sections.
+  refine congrFun ((A.denseRange_ofContMDiffSection r).equalizer
+    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous
+      (A.sobolevDifferentialOperatorCLM B hL h - B.inclusion hle ∘L (q w + q.flip w)))
+    (funext fun v ↦ ?_)) v
+  simp [q, w, quadraticLinearization_apply]
+
+end Sobolev
 
 namespace IsSectionElliptic
 

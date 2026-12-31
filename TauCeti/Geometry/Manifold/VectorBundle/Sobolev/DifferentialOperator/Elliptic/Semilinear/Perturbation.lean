@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperato
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Fredholm.LevelSet.Perturbation
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.Stabilization
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 
 /-!
@@ -118,28 +119,10 @@ private theorem contDiff_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 
   have hq : ContDiff ℝ ∞ fun p : A.sobolevSpace r × N ↦
       A.sobolevBilinOfFinrankLtTwoMulL A B Q hr p.1 p.1 :=
     (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr).contDiff_apply_self.comp contDiff_fst
+  unfold quadraticMap
   exact ((ContinuousLinearMap.contDiff _).comp contDiff_fst |>.sub
     ((ContinuousLinearMap.contDiff _).comp hq)).add ((ContinuousLinearMap.contDiff _).comp
       contDiff_snd)
-
-/-- The realization of the linearization at a smooth section between Sobolev spaces. -/
-private theorem sobolevDifferentialOperatorCLM_quadraticLinearization
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (m + 1 : ℕ) = r)
-    (v : A.sobolevSpace r) :
-    A.sobolevDifferentialOperatorCLM B
-        (quadraticLinearization_mem_differentialOperators Q u hL) h.le v =
-      A.sobolevDifferentialOperatorCLM B hL h.le v -
-        B.inclusion (le_of_add_natCast_eq h)
-          (A.sobolevBilinOfFinrankLtTwoMulL A B Q hr (A.ofContMDiffSection r u) v +
-            A.sobolevBilinOfFinrankLtTwoMulL A B Q hr v (A.ofContMDiffSection r u)) := by
-  have hle := le_of_add_natCast_eq h
-  let q := A.sobolevBilinOfFinrankLtTwoMulL A B Q hr
-  let w := A.ofContMDiffSection r u
-  refine congrFun ((A.denseRange_ofContMDiffSection r).equalizer
-    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous
-      (A.sobolevDifferentialOperatorCLM B hL h.le - B.inclusion hle ∘L (q w + q.flip w)))
-    (funext fun v ↦ ?_)) v
-  simp [q, w, quadraticLinearization_apply]
 
 /-- The derivative of the map at a smooth section is the linearization, extended by `T`. -/
 private theorem fderiv_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
@@ -155,14 +138,19 @@ private theorem fderiv_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * 
       ((q.flip w + q w) ∘L .fst ℝ _ N) (w, g) :=
     HasFDerivAt.comp (g := fun z ↦ q z z) (w, g)
       (q.hasStrictFDerivAt_apply_self w).hasFDerivAt hasFDerivAt_fst
-  have hd := (((A.sobolevDifferentialOperatorCLM B hL h.le).hasFDerivAt.comp (w, g)
-    hasFDerivAt_fst).sub ((B.inclusion hle).hasFDerivAt.comp (w, g) hq)).add
-      ((LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T)).hasFDerivAt.comp (w, g)
-        hasFDerivAt_snd)
-  refine hd.fderiv.trans (ContinuousLinearMap.ext fun p ↦ ?_)
+  have hd : HasFDerivAt (quadraticMap hL Q A B T hr h)
+      (A.sobolevDifferentialOperatorCLM B hL h.le ∘L .fst ℝ _ N -
+        B.inclusion hle ∘L (q.flip w + q w) ∘L .fst ℝ _ N +
+          LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T) ∘L .snd ℝ _ N) (w, g) := by
+    unfold quadraticMap
+    exact (((ContinuousLinearMap.hasFDerivAt _).comp (w, g) hasFDerivAt_fst).fun_sub
+      ((B.inclusion hle).hasFDerivAt.comp (w, g) hq)).fun_add
+        ((ContinuousLinearMap.hasFDerivAt _).comp (w, g) hasFDerivAt_snd)
+  rw [hd.fderiv]
+  refine ContinuousLinearMap.ext fun p ↦ ?_
   simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_snd', ContinuousLinearMap.flip_apply, ContinuousLinearMap.coprod_apply]
-  rw [sobolevDifferentialOperatorCLM_quadraticLinearization (hL := hL) Q u A B hr h,
+  rw [A.sobolevDifferentialOperatorCLM_quadraticLinearization B hL Q u hr h.le,
     add_comm (q p.1 w)]
 
 /-- The solutions `(u, 0)` in `H^r × N` with smooth right-hand side are smooth. -/
@@ -193,47 +181,12 @@ private theorem exists_ofContMDiffSection_eq_of_quadraticMap_eq
   rw [quadraticMap_ofContMDiffSection, map_zero, add_zero] at hu
   exact ⟨v, rfl, sub_eq_iff_eq_add'.1 (B.ofContMDiffSection_injective t hu)⟩
 
-/-- The linearization on smooth sections and `T` span if the derivative on Sobolev spaces is
-onto. -/
-private theorem range_sup_eq_top_of_surjective (hLe : IsSectionElliptic ⟨L, hL⟩)
-    (h : t + (m + 1 : ℕ) = r)
-    (hs : Surjective ((A.sobolevDifferentialOperatorCLM B
-        (quadraticLinearization_mem_differentialOperators Q u hL) h.le).coprod
-        (LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T)))) :
-    LinearMap.range (TauCeti.quadraticLinearization L Q u) ⊔ LinearMap.range T = ⊤ := by
-  refine eq_top_iff.2 fun f _ ↦ ?_
-  obtain ⟨⟨w, g⟩, hw⟩ := hs (B.ofContMDiffSection t f)
-  have hw' : A.sobolevDifferentialOperatorCLM B
-      (quadraticLinearization_mem_differentialOperators Q u hL) h.le w =
-      B.ofContMDiffSection t (f - T g) := by
-    rw [map_sub, ← hw]
-    simp
-  obtain ⟨v, -, hv⟩ := (hLe.quadraticLinearization Q u).exists_ofContMDiffSection_eq A B h.le hw'
-  exact Submodule.mem_sup.2 ⟨_, ⟨v, rfl⟩, _, ⟨g, rfl⟩, by rw [hv, sub_add_cancel]⟩
-
-/-- At a smooth solution the derivative on Sobolev spaces is Fredholm, and its range spans with the
-image of `P` if the range of the linearization on smooth sections spans with `T` and `P`. -/
-private theorem isFredholm_and_range_sup_eq_top (hLe : IsSectionElliptic ⟨L, hL⟩)
-    (h : t + (m + 1 : ℕ) = r) {P : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
-    (hs : LinearMap.range (TauCeti.quadraticLinearization L Q u) ⊔ LinearMap.range T ⊔ P = ⊤) :
-    ((A.sobolevDifferentialOperatorCLM B
-        (quadraticLinearization_mem_differentialOperators Q u hL) h.le).coprod
-        (LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T))).IsFredholm ∧
-      ((A.sobolevDifferentialOperatorCLM B
-        (quadraticLinearization_mem_differentialOperators Q u hL) h.le).coprod
-        (LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T))).range ⊔
-          P.map (B.ofContMDiffSection t) = ⊤ := by
-  have hDe := hLe.quadraticLinearization Q u
-  refine ⟨(hDe.isFredholm_sobolevDifferentialOperatorCLM A B h).coprod_of_finiteDimensional _, ?_⟩
-  obtain ⟨K, hK, hKc⟩ := (codisjoint_iff.2 ((sup_assoc ..).symm.trans hs)).symm.exists_isCompl
-  have hc := eq_top_iff.2 <| (hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h
-    hKc.symm).sup_eq_top.ge.trans (sup_le_sup_left (Submodule.map_mono hK) _)
-  rw [Submodule.map_sup, ← sup_assoc] at hc
-  refine eq_top_iff.2 (hc.ge.trans (sup_le_sup_right (sup_le ?_ ?_) _))
-  · rintro _ ⟨w, rfl⟩
-    exact ⟨(w, 0), by simp⟩
-  · rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-    exact ⟨(0, g), by simp⟩
+omit [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] in
+/-- The range of an operator on Sobolev spaces, extended by `T`. -/
+private theorem range_coprod_ofContMDiffSection (D : A.sobolevSpace r →L[ℝ] B.sobolevSpace t) :
+    (D.coprod (LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T))).range =
+      D.range ⊔ (LinearMap.range T).map (B.ofContMDiffSection t) := by
+  rw [ContinuousLinearMap.range_coprod, LinearMap.coe_toContinuousLinearMap, LinearMap.range_comp]
 
 /-- **Generic perturbations of elliptic equations with a quadratic term.** Let `L` be an elliptic
 operator of positive order, `Q : V × V → W` a smooth fibrewise bilinear map and `f` a smooth
@@ -276,9 +229,12 @@ theorem exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top
           rintro ⟨w, g⟩ ⟨-, rfl : g = 0⟩ hw
           obtain ⟨u, rfl, hu⟩ :=
             exists_ofContMDiffSection_eq_of_quadraticMap_eq Q A B T₀ hLe hr ht hw
-          rw [fderiv_quadraticMap]
-          exact isFredholm_and_range_sup_eq_top Q u A B T₀ hLe ht
-            (hT₀.symm ▸ h u fun x ↦ by simp [hu]))
+          have hDe := hLe.quadraticLinearization Q u
+          rw [fderiv_quadraticMap, range_coprod_ofContMDiffSection, hT₀, sup_assoc,
+            ← Submodule.map_sup,
+            hDe.range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff A B ht, ← sup_assoc]
+          exact ⟨(hDe.isFredholm_sobolevDifferentialOperatorCLM A B ht).coprod_of_finiteDimensional
+            _, h u fun x ↦ by simp [hu]⟩)
   choose q hq hqv using hvP
   refine ⟨k, fun i ↦ -q i, fun i ↦ neg_mem (hq i), Z, hZ, hc.mono fun c hc hcZ u hu huC ↦ ?_⟩
   have hu : L u = (Q.clmApply u).clmApply u + (f + ∑ i, c i • -q i) :=
@@ -288,7 +244,9 @@ theorem exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top
       rw [quadraticMap_ofContMDiffSection, hu]
       simp [hqv])
   rw [fderiv_quadraticMap] at hsurj
-  exact hT₀ ▸ range_sup_eq_top_of_surjective Q u A B T₀ hLe ht hsurj
+  rw [← (hLe.quadraticLinearization Q u).range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff
+    A B ht, ← hT₀, ← range_coprod_ofContMDiffSection]
+  exact LinearMap.range_eq_top.2 hsurj
 
 end Sobolev
 
