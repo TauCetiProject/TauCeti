@@ -395,8 +395,7 @@ private theorem exists_comp_realizationMap_ofMapLE_eq_of_disjoint {G : Realizati
     rw [← hsq, comp_apply] at hy
     have hv := (mem_range_realizationMap_ofMapLE_iff hgB).mp ⟨y, hHi hy⟩
     rw [support_vertex] at hv
-    obtain ⟨σ, -, hσ⟩ := hv
-    obtain ⟨b, -, hb⟩ := Finset.mem_image.mp (hσ ▸ Finset.mem_singleton_self v)
+    obtain ⟨b, -, hb⟩ := _root_.PreAbstractSimplicialComplex.singleton_mem_map_iff.mp hv
     exact ⟨b, hb⟩
   rcases hK'' ρ hρ with ⟨τ, hτ, rfl⟩ | ⟨τ, hτ, rfl⟩
   · -- A face coming from `J` with all its vertices over `B` comes from `B`.
