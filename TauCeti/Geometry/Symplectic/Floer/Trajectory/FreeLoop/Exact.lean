@@ -135,32 +135,8 @@ theorem IsFloerCylinder.strictAnti_exactLoopAction {u : ℝ × ℝ → M} (hu : 
 
 include hQ in
 /-- Let `u` be a Floer cylinder with values in `Q` whose loops converge pointwise to `x` along a
-filter `l` of heights invariant under translation, such as `atBot` or `atTop`. Then the translates
-of `u` converge along `l` to the stationary cylinder over `x`, which is a Floer cylinder. -/
-private theorem exists_tendsto_translationFlow {u : C(ℝ × ℝ, M)}
-    (hu : u ∈ floerCylinderSpace ω H J Q) {l : Filter ℝ} [l.NeBot]
-    (hl : ∀ s : ℝ, Tendsto (fun c ↦ s + c) l l) {x : ℝ → M}
-    (hx : ∀ t, Tendsto (fun s ↦ u (s, t)) l (𝓝 (x t))) :
-    ∃ v ∈ floerCylinderSpace ω H J Q, (∀ z, v z = x z.2) ∧
-      Tendsto (fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) l (𝓝 v) := by
-  have hK := hω.isCompact_floerCylinderSpace_of_mextDeriv_eq hα hQ hH hJ hJt
-  have hmem (c : ℝ) := isInvariant_translationFlow_floerCylinderSpace c hu
-  -- Every cluster point of the translates is the stationary cylinder over `x`.
-  have key {v : C(ℝ × ℝ, M)}
-      (hv : MapClusterPt v l fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) (z : ℝ × ℝ) :
-      v z = x z.2 := by
-    have h₁ := hv.continuousAt_comp (continuous_eval_const z).continuousAt
-    have h₂ : Tendsto ((fun w : C(ℝ × ℝ, M) ↦ w z) ∘
-        fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) l (𝓝 (x z.2)) :=
-      ((hx z.2).comp (hl z.1)).congr fun c ↦ by simp [Prod.add_def]
-    exact eq_of_nhds_neBot (h₁.clusterPt.mono h₂).neBot
-  obtain ⟨v, hvK, hv⟩ := hK.exists_mapClusterPt (f := l) (tendsto_principal.2 (.of_forall hmem))
-  exact ⟨v, hvK, key hv, hK.tendsto_nhds_of_unique_mapClusterPt (.of_forall hmem) fun w _ hw ↦
-    ContinuousMap.ext fun z ↦ (key hw z).trans (key hv z).symm⟩
-
-include hQ in
-/-- In the situation of `exists_tendsto_translationFlow`, the loop `x` is a one-periodic orbit and
-the action of the loops of `u` tends to that of `x`. -/
+filter `l` of heights invariant under translation. Then `x` is a one-periodic orbit and the action
+of the loops of `u` tends to that of `x`. -/
 private theorem mem_periodicSolutions_and_tendsto_exactLoopAction {u : ℝ × ℝ → M}
     (hu : IsFloerCylinder ω H J u) (huQ : ∀ z, u z ∈ Q) {l : Filter ℝ} [l.NeBot]
     (hl : ∀ s : ℝ, Tendsto (fun c ↦ s + c) l l) {x : ℝ → M}
@@ -170,7 +146,8 @@ private theorem mem_periodicSolutions_and_tendsto_exactLoopAction {u : ℝ × �
         (𝓝 (exactLoopAction α.val H x)) := by
   let u' : C(ℝ × ℝ, M) := ⟨u, hu.contMDiff_one.continuous⟩
   have hu' : u' ∈ floerCylinderSpace ω H J Q := mem_floerCylinderSpace.2 ⟨hu, huQ⟩
-  obtain ⟨v, hv, hvx, hlim⟩ := exists_tendsto_translationFlow hω hα hQ hH hJ hJt hu' hl hx
+  obtain ⟨v, hv, hvx, hlim⟩ :=
+    hω.exists_tendsto_translationFlow_floerCylinderSpace hα hQ hH hJ hJt hu' hl hx
   have hvc := (mem_floerCylinderSpace.1 hv).1
   have hv0 : (fun t ↦ v (0, t)) = x := funext fun t ↦ hvx (0, t)
   constructor
@@ -399,6 +376,18 @@ theorem coe_freeLoopFloerTrajectorySpaceHomeomorphProd_snd
       translationFlow ((1, 0) : ℝ × ℝ) (Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ))
         (fun u ↦ exactLoopAction α.val H fun t ↦ u (0, t)) c u) u :=
   Flow.homeomorphProdLevelSlice_snd_coe _ _ _ _ u
+
+/-- In the coordinates of `freeLoopFloerTrajectorySpaceHomeomorphProd`, translating a trajectory by
+`s` adds `s` to the real coordinate and leaves the level-slice coordinate unchanged. -/
+@[simp]
+theorem freeLoopFloerTrajectorySpaceHomeomorphProd_translationFlow (s : ℝ)
+    (u : freeLoopFloerTrajectorySpace ω H J x₀ x₁) :
+    freeLoopFloerTrajectorySpaceHomeomorphProd hω hα hQ hH hJ hJt huQ hc
+        ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
+          isInvariant_translationFlow_freeLoopFloerTrajectorySpace s u) =
+      (s + (freeLoopFloerTrajectorySpaceHomeomorphProd hω hα hQ hH hJ hJt huQ hc u).1,
+        (freeLoopFloerTrajectorySpaceHomeomorphProd hω hα hQ hH hJ hJt huQ hc u).2) :=
+  Flow.homeomorphProdLevelSlice_flow _ _ _ _ s u
 
 /-- **The moduli space is a level slice.** For a value `c` strictly between the actions of `x₁` and
 `x₀` (so that `x₀ ≠ x₁`), the space of Floer trajectories from `x₀` to `x₁` modulo translation is

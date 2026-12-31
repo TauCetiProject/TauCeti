@@ -96,7 +96,7 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [ChartedSpace HM M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {ω : SmoothTwoForm I M}
   {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
-omit [I.Boundaryless] in
+omit [I.Boundaryless] [T2Space M] in
 /-- **A Floer cylinder does not move where the action is constant.** Let `ω` be a nondegenerate
 weakly exact two-form, `H` a jointly `C¹` Hamiltonian and `u` a `C²` map, of period one in `t`,
 one loop of which has a cap, solving the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on

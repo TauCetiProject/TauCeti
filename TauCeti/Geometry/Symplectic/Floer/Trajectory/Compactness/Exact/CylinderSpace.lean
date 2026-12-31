@@ -35,6 +35,8 @@ structures tamed by `ω`. This file studies the space of all Floer cylinders wit
   (`tendstoLocallyUniformlyOn_fderiv_of_tendsto_floerCylinderSpace`, in the same namespace), so
   the action of the loop at any height `s` depends continuously on the cylinder
   (`continuousOn_exactLoopAction_floerCylinderSpace`, in the same namespace).
+* The translates of a cylinder converge to the stationary cylinder over the limit of its loops
+  along `s → ±∞` (`exists_tendsto_translationFlow_floerCylinderSpace`, in the same namespace).
 
 The ends of the cylinders do not enter, and the energy may escape along them: the space contains the
 cylinders with values in `Q` between any two one-periodic orbits, and also the limits of their
@@ -126,6 +128,32 @@ theorem isCompact_floerCylinderSpace_of_mextDeriv_eq : IsCompact (floerCylinderS
   obtain ⟨φ, v, hφ, h, -⟩ :=
     hω.exists_subseq_tendsto_floerCylinderSpace hα hQ hH hJ hJt u
   exact ⟨v, mem_univ v, φ, hφ, h⟩
+
+/-- **The translates of a Floer cylinder converge to the stationary cylinder over the limit of its
+loops.** Let `u` be a Floer cylinder with values in the compact set `Q` whose loops converge
+pointwise to `x` along a filter `l` of heights invariant under translation, such as `atBot` or
+`atTop`. Then the translates `u(· + c, ·)` converge along `l`, in the compact-open topology, to a
+Floer cylinder `v` with values in `Q` with `v(s, t) = x(t)`. -/
+theorem exists_tendsto_translationFlow_floerCylinderSpace {u : C(ℝ × ℝ, M)}
+    (hu : u ∈ floerCylinderSpace ω H J Q) {l : Filter ℝ} [l.NeBot]
+    (hl : ∀ s : ℝ, Tendsto (fun c ↦ s + c) l l) {x : ℝ → M}
+    (hx : ∀ t, Tendsto (fun s ↦ u (s, t)) l (𝓝 (x t))) :
+    ∃ v ∈ floerCylinderSpace ω H J Q, (∀ z, v z = x z.2) ∧
+      Tendsto (fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) l (𝓝 v) := by
+  have hK := hω.isCompact_floerCylinderSpace_of_mextDeriv_eq hα hQ hH hJ hJt
+  have hmem (c : ℝ) := isInvariant_translationFlow_floerCylinderSpace c hu
+  -- Every cluster point of the translates is the stationary cylinder over `x`.
+  have key {v : C(ℝ × ℝ, M)}
+      (hv : MapClusterPt v l fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) (z : ℝ × ℝ) :
+      v z = x z.2 := by
+    have h₁ := hv.continuousAt_comp (continuous_eval_const z).continuousAt
+    have h₂ : Tendsto ((fun w : C(ℝ × ℝ, M) ↦ w z) ∘
+        fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) l (𝓝 (x z.2)) :=
+      ((hx z.2).comp (hl z.1)).congr fun c ↦ by simp [Prod.add_def]
+    exact eq_of_nhds_neBot (h₁.clusterPt.mono h₂).neBot
+  obtain ⟨v, hvK, hv⟩ := hK.exists_mapClusterPt (f := l) (tendsto_principal.2 (.of_forall hmem))
+  exact ⟨v, hvK, key hv, hK.tendsto_nhds_of_unique_mapClusterPt (.of_forall hmem) fun w _ hw ↦
+    ContinuousMap.ext fun z ↦ (key hw z).trans (key hv z).symm⟩
 
 /-- **Converging Floer cylinders converge in `C¹`.** If Floer cylinders with values in the compact
 set `Q` converge to one in the compact-open topology, then so do their derivatives in the charts at

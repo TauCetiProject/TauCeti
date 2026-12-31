@@ -361,7 +361,7 @@ two-form, `H` a jointly `C¹` Hamiltonian and `u` a `C¹` map solving the Floer 
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the rectangle `[a, b] × [0, 1]` for almost complex
 structures `J z` along `u` tamed by `ω` there. If the energy of `u` over the rectangle vanishes,
 then `u (s, t)` does not depend on `s ∈ [a, b]`, for `t ∈ [0, 1]`. -/
-theorem IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero [T2Space M]
+theorem IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {a b : ℝ}
     (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
@@ -383,22 +383,15 @@ theorem IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero [T2Sp
         hu).continuousOn
       (fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)) hE
   -- Hence `∂_s u` vanishes there, and each curve `r ↦ u (r, t)` is constant on `[a, b]`.
-  have hc : MDifferentiable 𝓘(ℝ, ℝ) I fun r ↦ u (r, t) :=
-    (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff).mdifferentiable one_ne_zero
-  have hc₀ (r : ℝ) (hr : r ∈ Ioo a b) : mfderiv 𝓘(ℝ, ℝ) I (fun r ↦ u (r, t)) r = 0 := by
-    have hvel : Manifold.curveVelocity I (fun r ↦ u (r, t)) r = 0 := by
-      rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := t)
-        ((hu (r, t)).mdifferentiableAt one_ne_zero), ← stdComplexLineReal_eq]
-      have hrt : (r, t) ∈ Icc a b ×ˢ Icc 0 1 := ⟨Ioo_subset_Icc_self hr, ht⟩
-      exact (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hrt) (hfloer _ hrt)).1 (hρ0 hrt)
-    ext1
-    exact Manifold.curveVelocity_apply.symm.trans hvel
-  have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
-  have hEq : EqOn (fun r ↦ u (r, t)) (fun _ ↦ u ((a + b) / 2, t)) (Icc a b) :=
-    EqOn.of_subset_closure (fun r hr ↦ hc.mdifferentiableOn.apply_eq_of_mfderiv_eq_zero
-      isOpen_Ioo isPreconnected_Ioo hc₀ hr hm) hc.continuous.continuousOn continuousOn_const
-      Ioo_subset_Icc_self (by rw [closure_Ioo hab.ne])
-  exact (hEq hs).trans (hEq hs').symm
+  refine isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero (I := I) (γ := fun r ↦ u (r, t))
+    isOpen_univ (hu.continuous.comp (by fun_prop)).continuousOn (fun r hr _ ↦ ?_) hs'
+    (mem_univ _) hs
+  have hz : ((r, t) : ℝ × ℝ) ∈ Icc a b ×ˢ Icc (0 : ℝ) 1 := ⟨hr, ht⟩
+  have hr' := Manifold.hasMFDerivAt_apply_fst ((hu (r, t)).mdifferentiableAt one_ne_zero)
+  rw [← stdComplexLineReal_eq,
+    (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (hρ0 hz),
+    ContinuousLinearMap.smulRight_zero] at hr'
+  exact hr'.hasMFDerivWithinAt
 
 omit [FiniteDimensional ℝ E] in
 /-- **Translation-invariant maps have zero energy.** Suppose that a differentiable map `u` has
