@@ -372,15 +372,11 @@ theorem _root_.BoundedVariationOn.arclengthLIntegral_eq_setLIntegral
   have ha := left_mem_Icc.2 hab
   have hs := hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
   have hm := (hs.mono Ioc_subset_Icc_self).aemeasurable (μ := μ) measurableSet_Ioc
-  have hp : MeasurePreserving (hm.mk _) (μ.restrict (Ioc a b))
-      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal)) :=
-    ⟨hm.measurable_mk, (Measure.map_congr hm.ae_eq_mk.symm).trans
-      (hbv.map_variationOnFromTo_restrict_Ioc hc hμ)⟩
-  rw [← hp.lintegral_comp_of_standardBorel (fun u ↦ ρ (naturalParameterization γ (Icc a b) a u))]
-  apply lintegral_congr_ae
-  filter_upwards [hm.ae_eq_mk, ae_restrict_mem measurableSet_Ioc] with t he ht
-  rw [← he, hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
-    (Ioc_subset_Icc_self ht)]
+  rw [← hm.lintegral_comp_of_standardBorel (hbv.map_variationOnFromTo_restrict_Ioc hc hμ)
+    (fun u ↦ ρ (naturalParameterization γ (Icc a b) a u))]
+  exact setLIntegral_congr_fun measurableSet_Ioc fun _ ht ↦ congrArg ρ
+    (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
+      (Ioc_subset_Icc_self ht))
 
 /-- On the unit interval the extended integral agrees with the Stieltjes line integral used
 for the modulus of path families, including paths of infinite length. -/

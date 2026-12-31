@@ -233,15 +233,16 @@ variable {α : Type*} [ConditionallyCompleteLinearOrder α] [DenselyOrdered α]
 /-- The arclength factor of a continuous rectifiable curve is unique on its length interval:
 a curve `g` with `g ∘ variationOnFromTo γ (Icc a b) a = γ` on `[a, b]` agrees there with the
 natural parameterization. -/
-theorem eqOn_naturalParameterization {γ : α → X} {a b : α}
+theorem eqOn_naturalParameterization {γ : α → Y} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
-    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) {g : ℝ → X}
+    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) {g : ℝ → Y}
     (hg : EqOn (g ∘ variationOnFromTo γ (Icc a b) a) γ (Icc a b)) :
     EqOn g (naturalParameterization γ (Icc a b) a) (Icc 0 (eVariationOn γ (Icc a b)).toReal) := by
   rw [← hγ.image_variationOnFromTo_Icc hcont hab]
-  rintro _ ⟨t, ht, rfl⟩
-  exact (hg ht).trans <| .symm <|
-    hγ.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo (left_mem_Icc.2 hab) ht
+  have : Nonempty α := ⟨a⟩
+  intro u hu
+  unfold naturalParameterization
+  simpa only [Function.comp_apply, Function.invFunOn_eq hu] using hg (Function.invFunOn_mem hu)
 
 /-- Curves agreeing on the parameter interval have the same natural parametrization
 on the length interval. -/
@@ -282,20 +283,23 @@ theorem eqOn_naturalParameterization_Icc {γ : α → X} {a b c d : α}
   exact hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha (hsub ht)
 
 /-- Injectivity on the open interval passes to the interior of the length interval. -/
-theorem injOn_naturalParameterization_Ioo {γ : α → X} {a b : α}
+theorem injOn_naturalParameterization_Ioo {γ : α → Y} {a b : α}
     (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b))
     (hinj : InjOn γ (Ioo a b)) :
     InjOn (naturalParameterization γ (Icc a b) a) (Ioo 0 (eVariationOn γ (Icc a b)).toReal) := by
   rcases le_or_gt a b with hab | hba
   case inr => simp [Icc_eq_empty_of_lt hba]
-  have ha := left_mem_Icc.2 hab
-  have hs := hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
-  have hi := intermediate_value_Ioo hab hs
-  rw [variationOnFromTo.self, variationOnFromTo.eq_toReal_eVariationOn_Icc] at hi
-  refine InjOn.mono hi (InjOn.image_of_comp ?_)
-  exact hinj.congr fun _ ht ↦
-    (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
-      (Ioo_subset_Icc_self ht)).symm
+  have : Nonempty α := ⟨a⟩
+  have hi : Ioo 0 (eVariationOn γ (Icc a b)).toReal ⊆ variationOnFromTo γ (Icc a b) a '' Icc a b :=
+    (hbv.image_variationOnFromTo_Icc hc hab).symm ▸ Ioo_subset_Icc_self
+  unfold naturalParameterization
+  refine hinj.comp ((Function.invFunOn_injOn_image _ _).mono hi) ?_
+  intro u hu
+  obtain ⟨ht, he⟩ := Function.invFunOn_pos (hi hu)
+  refine ⟨ht.1.lt_of_ne fun h ↦ hu.1.ne ?_, ht.2.lt_of_ne fun h ↦ hu.2.ne ?_⟩
+  · rwa [← h, variationOnFromTo.self] at he
+  · rw [h, variationOnFromTo.eq_toReal_eVariationOn_Icc] at he
+    exact he.symm
 
 /-- The natural parameterization of a curve continuous on `[a, b]` is `1`-Lipschitz on its length
 interval. When the curve has unbounded variation on `[a, b]` or `b < a`, the length interval is the

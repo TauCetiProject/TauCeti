@@ -94,6 +94,29 @@ theorem lintegral_enorm_deriv_mul_eq_lintegral_tsum (hγ : LipschitzOnWith K γ 
     _ = ∫⁻ y, ∑' t : ↥(Icc a b ∩ f ⁻¹' {y}), g t ∂μHE[1] := harea
     _ = _ := lintegral_congr hfibers
 
+/-- A Lipschitz curve pushes the speed-weighted interval measure forward to one-dimensional
+Hausdorff measure weighted by the number of visits to each point. -/
+theorem map_withDensity_enorm_deriv_eq_withDensity_encard (hγ : LipschitzOnWith K γ (Icc a b)) :
+    ((volume.restrict (Icc a b)).withDensity fun t ↦ ‖deriv γ t‖ₑ).map γ =
+      μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
+  obtain ⟨g, hg, he⟩ := hγ.extend_finite_dimension
+  have heq : γ =ᵐ[volume.restrict (Icc a b)] g := ae_restrict_of_forall_mem measurableSet_Icc he
+  rw [Measure.map_congr (heq.filter_mono (withDensity_absolutelyContinuous _ _).ae_le)]
+  refine Measure.ext fun S hS ↦ ?_
+  let w := S.indicator (1 : V → ℝ≥0∞)
+  have hw : Measurable w := measurable_one.indicator hS
+  have hcomp : Measurable (fun t ↦ w (g t)) := hw.comp hg.continuous.measurable
+  rw [← lintegral_indicator_one hS, lintegral_map hw hg.continuous.measurable,
+    withDensity_apply _ hS, ← lintegral_indicator hS,
+    lintegral_withDensity_eq_lintegral_mul _ (measurable_deriv γ).eNorm hcomp]
+  refine (hγ.lintegral_enorm_deriv_mul_eq_lintegral_tsum hcomp).trans ?_
+  apply lintegral_congr
+  intro y
+  have hty (t : ↥(Icc a b ∩ γ ⁻¹' {y})) : g t = y :=
+    (he t.property.1).symm.trans t.property.2
+  simp only [hty, ENNReal.tsum_set_const]
+  by_cases hy : y ∈ S <;> simp [w, hy]
+
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- Away from the two endpoints `γ a` and `γ b`, injectivity on `(a, b)` collapses the fiber sum of
 the indicator of `Icc a b ∩ γ ⁻¹' S` to the indicator of `γ '' Icc a b ∩ S`. -/
@@ -205,25 +228,12 @@ theorem map_restrict_Icc_eq_withDensity_encard (hγ : HasUnitSpeedOn γ (Icc a b
   have hu : HasUnitSpeedOn γ (uIcc a b) := by rwa [uIcc_of_le hab]
   have hae := HasConstantSpeedOnWith.ae_norm_deriv_eq hu
   rw [uIcc_of_le hab] at hae
-  obtain ⟨g, hg, he⟩ := hγ.lipschitzOnWith.extend_finite_dimension
-  rw [Measure.map_congr (ae_restrict_of_forall_mem measurableSet_Icc he)]
-  refine Measure.ext fun S hS ↦ ?_
-  let w := S.indicator (1 : V → ℝ≥0∞)
-  have hw : Measurable w := measurable_one.indicator hS
-  rw [← lintegral_indicator_one hS, lintegral_map hw hg.continuous.measurable,
-    withDensity_apply _ hS, ← lintegral_indicator hS]
-  refine Eq.trans ?_ ((hγ.lipschitzOnWith.lintegral_enorm_deriv_mul_eq_lintegral_tsum
-    (hw.comp hg.continuous.measurable)).trans ?_)
-  · apply lintegral_congr_ae
+  have hone : (fun t ↦ ‖deriv γ t‖ₑ) =ᵐ[volume.restrict (Icc a b)] (1 : ℝ → ℝ≥0∞) := by
     filter_upwards [hae] with t ht
     rw [← ofReal_norm, ht.2]
-    simp [w]
-  · apply lintegral_congr
-    intro y
-    have hty (t : ↥(Icc a b ∩ γ ⁻¹' {y})) : g t = y :=
-      (he t.property.1).symm.trans t.property.2
-    simp only [Function.comp_apply, hty, ENNReal.tsum_set_const]
-    by_cases hy : y ∈ S <;> simp [w, hy]
+    simp
+  rw [← hγ.lipschitzOnWith.map_withDensity_enorm_deriv_eq_withDensity_encard,
+    withDensity_congr_ae hone, withDensity_one]
 
 /-- Integrating an arbitrary nonnegative density along a unit-speed curve counts every
 traversal, with an infinite fibre counted by infinity. -/
@@ -240,11 +250,7 @@ theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b))
     rw [← isFiniteMeasure_withDensity_iff, ← hγ.map_restrict_Icc_eq_withDensity_encard]
     infer_instance
   have hm := hc.aemeasurable (μ := volume) measurableSet_Icc
-  have hp : MeasurePreserving (hm.mk γ) (volume.restrict (Icc a b))
-      ((volume.restrict (Icc a b)).map γ) :=
-    ⟨hm.measurable_mk, Measure.map_congr hm.ae_eq_mk.symm⟩
-  refine (lintegral_congr_ae (hm.ae_eq_mk.fun_comp f)).trans
-    ((hp.lintegral_comp_of_standardBorel f).trans ?_)
+  refine (hm.lintegral_comp_of_standardBorel rfl f).trans ?_
   rw [hγ.map_restrict_Icc_eq_withDensity_encard]
   exact lintegral_withDensity_eq_lintegral_mul_non_measurable _ hn (ae_lt_top hn hfin) f
 

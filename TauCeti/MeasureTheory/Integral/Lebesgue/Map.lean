@@ -57,4 +57,14 @@ theorem MeasurePreserving.lintegral_comp_of_standardBorel {α β : Type*} [Measu
     _ = ∫⁻ y, w y ∂ν := hf.lintegral_comp' hw.aemeasurable
     _ ≤ ∫⁻ y, g y ∂ν := lintegral_mono hw_le
 
+/-- An almost everywhere measurable map from a standard Borel space to a countably separated
+space transports lower integrals of arbitrary functions when the pushforward is s-finite. -/
+theorem _root_.AEMeasurable.lintegral_comp_of_standardBorel {α β : Type*} [MeasurableSpace α]
+    [StandardBorelSpace α] [MeasurableSpace β] [MeasurableSpace.CountablySeparated β]
+    {μ : Measure α} {ν : Measure β} [SFinite ν] {f : α → β} (hf : AEMeasurable f μ)
+    (hmap : μ.map f = ν) (g : β → ℝ≥0∞) : ∫⁻ x, g (f x) ∂μ = ∫⁻ y, g y ∂ν := by
+  have hp : MeasurePreserving (hf.mk f) μ ν :=
+    ⟨hf.measurable_mk, (Measure.map_congr hf.ae_eq_mk.symm).trans hmap⟩
+  exact (lintegral_congr_ae (hf.ae_eq_mk.fun_comp g)).trans (hp.lintegral_comp_of_standardBorel g)
+
 end MeasureTheory
