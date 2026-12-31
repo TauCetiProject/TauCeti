@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -60,9 +61,8 @@ namespace Complex
 private theorem deriv_regularizedHGFunCoeff_natCast_add_one (a : ℂ) (n k : ℕ) :
     deriv (fun b => regularizedHGFunCoeff {a} {b} k) (n + 1) =
       -((ascPochhammer ℂ k).eval a / (k ! * (n + k)!) * digamma (n + k + 1)) := by
-  have hs : ∀ m : ℕ, (n : ℂ) + 1 + k ≠ -m := fun m h => by
-    have : ((n + 1 + k + m : ℕ) : ℂ) = 0 := by push_cast; linear_combination h
-    exact absurd (Nat.cast_eq_zero.1 this) (by omega)
+  have hs : ∀ m : ℕ, (n : ℂ) + 1 + k ≠ -m := by
+    simpa using TauCeti.natCast_ne_neg_natCast (R := ℂ) (n := n + 1 + k) (by omega)
   have h := ((hasDerivAt_inv_Gamma hs).comp_add_const (n + 1 : ℂ) k).const_mul
     ((ascPochhammer ℂ k).eval a / k !)
   have he : (fun b : ℂ => regularizedHGFunCoeff {a} {b} k) =
@@ -112,10 +112,9 @@ private theorem deriv_regularizedHGFunCoeff_two_sub_add {a : ℂ} (ha : ∀ m : 
         (((n + j)! : ℂ)⁻¹ * (Gamma (2 - b + (n + j : ℕ)))⁻¹) := by
     funext b
     rw [regularizedHGFunCoeff_singleton, div_eq_mul_inv, mul_inv]
-  have hj : ∀ m : ℕ, (1 : ℂ) + j ≠ -m := fun m h => by
-    have : ((1 + j + m : ℕ) : ℂ) = 0 := by push_cast; linear_combination h
-    exact absurd (Nat.cast_eq_zero.1 this) (by omega)
-  have haj : ∀ m : ℕ, a + j ≠ -m := fun m h => ha (j + m) (by push_cast; linear_combination h)
+  have hj : ∀ m : ℕ, (1 : ℂ) + j ≠ -m := by
+    simpa using TauCeti.natCast_ne_neg_natCast (R := ℂ) (n := 1 + j) (by omega)
+  have haj : ∀ m : ℕ, a + j ≠ -m := TauCeti.add_natCast_ne_neg_natCast ha j
   have hpt : (2 : ℂ) - (n + 1) + (n + j : ℕ) = 1 + j := by push_cast; ring
   have hpt' : a - (n + 1) + 1 + (n + j : ℕ) = a + j := by push_cast; ring
   -- the reciprocal Gamma factors
@@ -208,17 +207,12 @@ private theorem logarithmic_term_eq {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n k 
               exp w ^ (k + n)) := by
   have hΓa : Gamma a ≠ 0 := Gamma_ne_zero ha
   have hG : Gamma (a + k) = Gamma a * (ascPochhammer ℂ k).eval a := by
-    have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add a k
-    have hk : Gamma (a + k) ≠ 0 := Gamma_ne_zero fun m h =>
-      ha (k + m) (by push_cast; linear_combination h)
-    field_simp at h
-    exact h
+    rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul ha k, mul_comm]
   have hP : (ascPochhammer ℂ (n + k)).eval (a - (n + 1) + 1) =
       Gamma (a + k) * (Gamma (a - n))⁻¹ := by
     have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (a - n) (n + k)
     rw [show a - n + (n + k : ℕ) = a + k by push_cast; ring] at h
-    have hk : Gamma (a + k) ≠ 0 := Gamma_ne_zero fun m h =>
-      ha (k + m) (by push_cast; linear_combination h)
+    have hk : Gamma (a + k) ≠ 0 := Gamma_ne_zero (TauCeti.add_natCast_ne_neg_natCast ha k)
     rw [show a - (n + 1) + 1 = a - n by ring, h]
     field_simp
   have hE : exp (-(n * w)) = (exp w ^ n)⁻¹ := by rw [exp_neg, exp_natCast_mul]

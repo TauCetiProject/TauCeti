@@ -152,7 +152,8 @@ theorem hasSum_deriv_regularizedHGFun_singleton {f g : ℂ → ℂ} {x : ℂ} (h
         (U ×ˢ Metric.ball 0 (‖z‖ + 1)) :=
       (hfU.continuousOn.comp continuousOn_fst Set.mapsTo_fst_prod).prodMk
         ((hgU.continuousOn.comp continuousOn_fst Set.mapsTo_fst_prod).prodMk continuousOn_snd)
-    exact (continuous_regularizedHGFun_singleton.comp_continuousOn h₁ :)
+    simpa only [Function.uncurry_def, Function.comp_def] using
+      continuous_regularizedHGFun_singleton.comp_continuousOn h₁
   · simpa only [smul_eq_mul, mul_comm (y ^ _)] using
       hasSum_regularizedHGFun (a := {f t}) (b := {g t}) (by simp) y
 
