@@ -34,6 +34,9 @@ after `a`, for instance those strictly before a given time, is the supremum over
 lower integrals over `(a, t]` (`IsLowerSet.setLIntegral_inter_Ioi_eq_iSup`). The case of the points
 strictly between `a` and a possibly infinite time is
 `MeasureTheory.Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup`.
+The points `t > a` with `∫_{(a, t]} f ≤ c` form a measurable set, over which the lower integral of
+`f` is at most `c` (`TauCeti.measurableSet_setOf_setLIntegral_Ioc_le`,
+`TauCeti.setLIntegral_setOf_setLIntegral_Ioc_le`).
 
 For an atomless measure on a conditionally complete linear order, the cumulative lower integral
 attains every positive level below a finite value of the integral at a last point
@@ -185,6 +188,27 @@ theorem _root_.MeasureTheory.Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup {ι : 
     Set.ext fun _ ↦ and_comm
   rw [h_eq, hS.setLIntegral_inter_Ioi_eq_iSup]
   rfl
+
+/-- The points `t > a` up to which the lower integral of `f` over `(a, t]` is at most `c` form a
+measurable set. No measurability of `f` is needed. -/
+theorem measurableSet_setOf_setLIntegral_Ioc_le {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+    (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) (c : ℝ≥0∞) :
+    MeasurableSet {t | a < t ∧ ∫⁻ x in Ioc a t, f x ∂μ ≤ c} := by
+  have hS : IsLowerSet {t | ∫⁻ x in Ioc a t, f x ∂μ ≤ c} := fun _ _ hts hs ↦
+    (lintegral_mono_set (Ioc_subset_Ioc_right hts)).trans hs
+  exact measurableSet_Ioi.inter hS.ordConnected.measurableSet
+
+/-- The lower integral of `f` over the points `t > a` with `∫_{(a, t]} f ≤ c` is at most `c`. No
+measurability of `f` is needed, and `μ` may have atoms. -/
+theorem setLIntegral_setOf_setLIntegral_Ioc_le {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+    (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) (c : ℝ≥0∞) :
+    ∫⁻ x in {t | a < t ∧ ∫⁻ x in Ioc a t, f x ∂μ ≤ c}, f x ∂μ ≤ c := by
+  have hS : IsLowerSet {t | ∫⁻ x in Ioc a t, f x ∂μ ≤ c} := fun _ _ hts hs ↦
+    (lintegral_mono_set (Ioc_subset_Ioc_right hts)).trans hs
+  rw [ofPred_and, inter_comm]
+  exact (hS.setLIntegral_inter_Ioi_eq_iSup μ f a).trans_le (iSup₂_le fun _ ht ↦ ht)
 
 /-- **The last point where a cumulative lower integral reaches a value.**
 For an atomless measure on a conditionally complete linear order, suppose `0 < c` is strictly below
