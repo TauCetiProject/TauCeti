@@ -131,7 +131,8 @@ theorem langevin_macroscopic_coercivity (hβ : 0 < β) {C : ℝ}
 
 /-! ### The square of the transport part -/
 
-/-- On a function `g` of the position, `A² g (x, ω) = D²g(x) ω ω - β⁻¹ ∇Φ(x) · ∇g(x)`. -/
+/-- On a function `g` of the position, `A² g (x, ω) = D²g(x) ω ω - β⁻¹ ∇Φ(x) · ∇g(x)` at every point
+`(x, ω)` such that the derivative `Dg` is differentiable at `x`. -/
 theorem langevinAnti_langevinAnti_comp_fst {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] (Φ : E → ℝ) (β : ℝ) {g : E → ℝ} {z : E × E}
     (hg : DifferentiableAt ℝ (fderiv ℝ g) z.1) :
@@ -186,7 +187,6 @@ private theorem integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le (β : �
           2 * β⁻¹ ^ 2 * (‖fderiv ℝ Φ z.1‖ ^ 2 * ‖fderiv ℝ g z.1‖ ^ 2) := by
   have hDg : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right le_rfl
   have hD2 : Continuous (fderiv ℝ (fderiv ℝ g)) := hDg.continuous_fderiv one_ne_zero
-  have : Continuous (fderiv ℝ Φ) := hΦ.continuous_fderiv one_ne_zero
   have hM : Integrable (fun v : EuclideanSpace ℝ ι ↦ ‖v‖ ^ 4)
       (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) :=
     (IsGaussian.memLp_id (multivariateGaussian (0 : EuclideanSpace ℝ ι)
@@ -196,11 +196,9 @@ private theorem integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le (β : �
     Continuous.integrable_norm_sq_of_hasCompactSupport
       (F := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) (f := fderiv ℝ (fderiv ℝ g))
       hD2 (hgc.fderiv ℝ)
-  have hc : HasCompactSupport fun x ↦ ‖fderiv ℝ g x‖ ^ 2 :=
-    hgc.norm.comp_left (g := (· ^ 2)) (by simp)
-  have hb : Integrable (fun x ↦ ‖fderiv ℝ Φ x‖ ^ 2 * ‖fderiv ℝ g x‖ ^ 2) (gibbsMeasure Φ) := by
-    have h : Continuous fun x ↦ ‖fderiv ℝ Φ x‖ ^ 2 * ‖fderiv ℝ g x‖ ^ 2 := by fun_prop
-    exact h.integrable_of_hasCompactSupport hc.mul_left
+  have hb : Integrable (fun x ↦ ‖fderiv ℝ Φ x‖ ^ 2 * ‖fderiv ℝ g x‖ ^ 2) (gibbsMeasure Φ) :=
+    (hΦ.continuous_fderiv one_ne_zero).norm.integrable_sq_mul_norm_sq_of_hasCompactSupport
+      hDg.continuous hgc
   rw [langevinMeasure_def]
   refine ⟨(ha.mul_prod hM).const_mul 2, (hb.comp_fst _).const_mul _, fun z ↦ ?_⟩
   rw [langevinAnti_langevinAnti_comp_fst Φ β (hDg.differentiable one_ne_zero _)]
@@ -216,7 +214,7 @@ theorem _root_.HasCompactSupport.memLp_langevinAnti_langevinAnti_comp_fst
   obtain ⟨h₁, h₂, hle⟩ := integrable_and_sq_langevinAnti_langevinAnti_comp_fst_le β hΦ hg hgc
   have hA : ContDiff ℝ 1 (langevinAnti Φ β fun w ↦ g w.1) := by
     rw [langevinAnti_comp_fst]
-    exact (((hg.fderiv_right (m := 1) le_rfl).comp contDiff_fst).clm_apply contDiff_snd).neg
+    exact (hg.contDiff_fderiv_apply le_rfl).neg
   have hm := (hΦ.continuous_langevinAnti β hA).aestronglyMeasurable (μ := langevinMeasure Φ β)
   exact (memLp_two_iff_integrable_sq hm).2
     ((h₁.add h₂).mono' (hm.pow 2) (.of_forall fun z ↦ by simpa using hle z))
@@ -320,7 +318,7 @@ theorem velocityAverage_langevinAnti_langevinSym (α : ℝ) (hβ : 0 ≤ β) (h�
   -- `A g` is linear in the velocity, so `S A g = -α A g`.
   have hAg : ContDiff ℝ 2 (langevinAnti Φ β fun w ↦ g w.1) := by
     rw [langevinAnti_comp_fst]
-    exact (((hg.fderiv_right (m := 2) (by simp)).comp contDiff_fst).clm_apply contDiff_snd).neg
+    exact (hg.contDiff_fderiv_apply (by simp)).neg
   have hSA : langevinSym α β (langevinAnti Φ β fun w ↦ g w.1) =
       fun z ↦ -α * langevinAnti Φ β (fun w ↦ g w.1) z := by
     rw [langevinAnti_comp_fst]

@@ -25,10 +25,12 @@ is `L = S - A`, where `S` (`TauCeti.langevinSym`) acts on the velocity alone and
 
 `A f = β⁻¹ ∇Φ · ∇_ω f - ω · ∇_x f`
 
-is the derivative of `f` along a vector field on phase space, up to sign the Hamiltonian vector
-field of the energy. This file defines `A`, and proves that for `Φ` of class `C¹` and `β ≥ 0` it is
-antisymmetric in `L²(μ_{Φ,β})`, where `μ_{Φ,β}` is the invariant measure
-`TauCeti.langevinMeasure Φ β`.
+for differentiable `f`. This is the derivative of `f` along the vector field `(-ω, β⁻¹ ∇Φ(x))` on
+phase space, up to sign the Hamiltonian vector field of the energy. This file defines `A f` by the
+derivative of `f` on phase space, which gives the formula above at every point where `f` is jointly
+differentiable in `(x, ω)`, and is zero at all other points. It proves that for `Φ` of class `C¹`
+and `β ≥ 0` the operator `A` is antisymmetric in `L²(μ_{Φ,β})`, where `μ_{Φ,β}` is the invariant
+measure `TauCeti.langevinMeasure Φ β`.
 
 The operator `A` exchanges position and velocity: it maps a function of the position to a function
 that is linear in the velocity. If the function of the position has compact support, its image
@@ -43,9 +45,11 @@ class `C¹` at the points over `K`.
 
 ## Main results
 
-* `DifferentiableAt.langevinAnti_mul`: `A` is a derivation.
-* `TauCeti.langevinAnti_comp_fst`, `TauCeti.langevinAnti_clm_apply`: `A` on functions of the
-  position and on functions that are linear in the velocity.
+* `DifferentiableAt.langevinAnti_mul`: `A (f g) = f A g + g A f` at every point where `f` and `g`
+  are differentiable.
+* `TauCeti.langevinAnti_comp_fst`: `A` on functions of the position, without regularity.
+* `TauCeti.langevinAnti_clm_apply`: `A` on functions `L x ω` that are linear in the velocity, at the
+  points `(x, ω)` such that `L` is differentiable at `x`.
 * `TauCeti.integral_langevinAnti_eq_zero`,
   `TauCeti.integral_langevinAnti_eq_zero_of_hasCompactSupport`: `∫ A f dμ_{Φ,β} = 0` for `Φ` of
   class `C¹` and `β ≥ 0`, so the measure `μ_{Φ,β}` is infinitesimally invariant under the transport.
@@ -72,9 +76,12 @@ section Defs
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {Φ : E → ℝ} {β : ℝ} {f g : E × E → ℝ} {z : E × E}
 
-/-- The transport part `A f = β⁻¹ ∇Φ · ∇_ω f - ω · ∇_x f` of the generator of the Langevin dynamics
-with potential `Φ` at inverse temperature `β`, evaluated at `z = (x, ω)`. It is the antisymmetric
-part of the generator, which is `S - A` with `S = TauCeti.langevinSym α β`. -/
+/-- The transport part `A` of the generator of the Langevin dynamics with potential `Φ` at inverse
+temperature `β`: the value of `A f` at `z = (x, ω)` is `β⁻¹ Df(z) (0, ∇Φ(x)) - Df(z) (ω, 0)`, where
+`Df` is the derivative of `f` on phase space. If `f` is differentiable at `z`, this is
+`β⁻¹ ∇Φ · ∇_ω f - ω · ∇_x f`, in terms of the gradients of the functions `f (x, ·)` and `f (·, ω)`.
+If `f` is not differentiable at `z`, it is zero, even if these gradients exist. The generator is
+`S - A` with `S = TauCeti.langevinSym α β`. -/
 noncomputable def langevinAnti (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) (z : E × E) : ℝ :=
   β⁻¹ * fderiv ℝ f z (0, ∇ Φ z.1) - fderiv ℝ f z (z.2, 0)
 
@@ -82,7 +89,8 @@ noncomputable def langevinAnti (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) 
 theorem langevinAnti_def (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) (z : E × E) :
     langevinAnti Φ β f z = β⁻¹ * fderiv ℝ f z (0, ∇ Φ z.1) - fderiv ℝ f z (z.2, 0) := (rfl)
 
-/-- `A f` is the derivative of `f` along the vector field `(x, ω) ↦ (-ω, β⁻¹ ∇Φ(x))`. -/
+/-- `A f` is the derivative `Df` of `f` on phase space applied to the vector field
+`(x, ω) ↦ (-ω, β⁻¹ ∇Φ(x))`. No regularity is needed. -/
 theorem langevinAnti_eq_fderiv_apply (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) (z : E × E) :
     langevinAnti Φ β f z = fderiv ℝ f z (-z.2, β⁻¹ • ∇ Φ z.1) := by
   have h : ((-z.2, β⁻¹ • ∇ Φ z.1) : E × E) = β⁻¹ • (0, ∇ Φ z.1) - (z.2, 0) := by simp
@@ -101,7 +109,8 @@ theorem langevinAnti_add_const (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) 
   ext z
   simp [langevinAnti_def, fderiv_add_const]
 
-/-- The transport part of the Langevin generator is additive on differentiable functions. -/
+/-- The transport part of the Langevin generator is additive: `A (f + g) = A f + A g` at every point
+where `f` and `g` are differentiable. -/
 theorem _root_.DifferentiableAt.langevinAnti_add (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     langevinAnti Φ β (f + g) z = langevinAnti Φ β f z + langevinAnti Φ β g z := by
@@ -114,7 +123,8 @@ theorem langevinAnti_smul (Φ : E → ℝ) (β c : ℝ) (f : E × E → ℝ) :
   ext z
   simp only [langevinAnti_eq_fderiv_apply, fderiv_const_smul_field, smul_apply, Pi.smul_apply]
 
-/-- **The transport part of the Langevin generator is a derivation**: `A (f g) = f A g + g A f`. -/
+/-- **The transport part of the Langevin generator is a derivation**: `A (f g) = f A g + g A f` at
+every point where `f` and `g` are differentiable. -/
 theorem _root_.DifferentiableAt.langevinAnti_mul (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) :
     langevinAnti Φ β (fun w ↦ f w * g w) z =
@@ -129,7 +139,8 @@ theorem langevinAnti_comp_fst (Φ : E → ℝ) (β : ℝ) (g : E → ℝ) :
   simp [langevinAnti_def, fderiv_comp_fst]
 
 /-- On a function `f (x, ω) = L x ω` that is linear in the velocity,
-`A f (x, ω) = β⁻¹ L x (∇Φ x) - DL(x) ω ω`. -/
+`A f (x, ω) = β⁻¹ L x (∇Φ x) - DL(x) ω ω` at every point `(x, ω)` such that `L` is differentiable at
+`x`. -/
 theorem langevinAnti_clm_apply (Φ : E → ℝ) (β : ℝ) {L : E → E →L[ℝ] ℝ}
     (hL : DifferentiableAt ℝ L z.1) :
     langevinAnti Φ β (fun w ↦ L w.1 w.2) z =
