@@ -24,6 +24,8 @@ of the invariant metric are compact, so the invariant metric is complete.
 
 * `TauCeti.HyperbolicBall`: the open unit ball with the metric `TauCeti.ballDist`.
 * `TauCeti.HyperbolicBall.homeomorphBall`: the homeomorphism to the ball with its Euclidean metric.
+* `TauCeti.HyperbolicBall.cosh_dist_div_sq` expresses the distance in Euclidean coordinates,
+  with positive denominator factors by `TauCeti.HyperbolicBall.defect_pos`.
 * `TauCeti.HyperbolicBall.dist_le_iff` and `TauCeti.HyperbolicBall.dist_lt_iff` describe closed and
   open balls by inequalities in Euclidean coordinates.
 * `TauCeti.HyperbolicBall.exists_dist_lt_of_ne` gives a point strictly inside every closed ball
@@ -85,30 +87,25 @@ theorem dist_def (x y : HyperbolicBall 𝕜 q) : dist x y = ballDist x.toBall.va
 
 /-! ### Distance bounds in Euclidean coordinates -/
 
-private theorem defect_pos (x : HyperbolicBall 𝕜 q) : 0 < 1 - ‖x.toBall.val‖ ^ 2 :=
+/-- The defect `1 - ‖x‖ ^ 2` in the distance formula is positive inside the unit ball. -/
+theorem defect_pos (x : HyperbolicBall 𝕜 q) : 0 < 1 - ‖x.toBall.val‖ ^ 2 :=
   sub_pos.mpr ((sq_lt_one_iff₀ (norm_nonneg _)).mpr x.norm_toBall_lt_one)
 
-private theorem strictMonoOn_cosh_div_sq :
-    StrictMonoOn (fun t : ℝ ↦ cosh (t / √2) ^ 2) (Set.Ici 0) := by
-  intro s hs t ht hst
-  have h : 0 < √2 := by positivity
-  exact (sq_lt_sq₀ (cosh_pos _).le (cosh_pos _).le).mpr
-    (cosh_strictMonoOn (div_nonneg hs h.le) (div_nonneg ht h.le)
-      ((div_lt_div_iff_of_pos_right h).mpr hst))
-
-private theorem cosh_dist_div_sq (x a : HyperbolicBall 𝕜 q) :
-    cosh (dist x a / √2) ^ 2 =
-      ‖1 - inner 𝕜 a.toBall.val x.toBall.val‖ ^ 2 /
-        ((1 - ‖a.toBall.val‖ ^ 2) * (1 - ‖x.toBall.val‖ ^ 2)) := by
-  rw [dist_comm, dist_def]
-  exact cosh_ballDist_div_sq a.norm_toBall_lt_one x.norm_toBall_lt_one
+/-- The squared hyperbolic cosine of the scaled distance in Euclidean coordinates. -/
+theorem cosh_dist_div_sq (x y : HyperbolicBall 𝕜 q) :
+    cosh (dist x y / √2) ^ 2 =
+      ‖1 - inner 𝕜 x.toBall.val y.toBall.val‖ ^ 2 /
+        ((1 - ‖x.toBall.val‖ ^ 2) * (1 - ‖y.toBall.val‖ ^ 2)) := by
+  rw [dist_def]
+  exact cosh_ballDist_div_sq x.norm_toBall_lt_one y.norm_toBall_lt_one
 
 /-- The sublevel condition for the distance to `a`, with the denominator cleared. -/
 theorem dist_le_iff {a x : HyperbolicBall 𝕜 q} {r : ℝ} (hr : 0 ≤ r) :
     dist x a ≤ r ↔
       ‖1 - inner 𝕜 a.toBall.val x.toBall.val‖ ^ 2 ≤
         (cosh (r / √2) ^ 2 * (1 - ‖a.toBall.val‖ ^ 2)) * (1 - ‖x.toBall.val‖ ^ 2) := by
-  rw [← strictMonoOn_cosh_div_sq.le_iff_le (Set.mem_Ici.mpr dist_nonneg) (Set.mem_Ici.mpr hr),
+  have h := strictMonoOn_cosh_div_sq (by positivity : √2 ≠ 0)
+  rw [dist_comm x a, ← h.le_iff_le (Set.mem_Ici.mpr dist_nonneg) (Set.mem_Ici.mpr hr),
     cosh_dist_div_sq, div_le_iff₀ (mul_pos (defect_pos a) (defect_pos x)), mul_assoc]
 
 /-- The strict sublevel condition for the distance to `a`, with the denominator cleared. -/
@@ -116,7 +113,8 @@ theorem dist_lt_iff {a x : HyperbolicBall 𝕜 q} {r : ℝ} (hr : 0 ≤ r) :
     dist x a < r ↔
       ‖1 - inner 𝕜 a.toBall.val x.toBall.val‖ ^ 2 <
         (cosh (r / √2) ^ 2 * (1 - ‖a.toBall.val‖ ^ 2)) * (1 - ‖x.toBall.val‖ ^ 2) := by
-  rw [← strictMonoOn_cosh_div_sq.lt_iff_lt (Set.mem_Ici.mpr dist_nonneg) (Set.mem_Ici.mpr hr),
+  have h := strictMonoOn_cosh_div_sq (by positivity : √2 ≠ 0)
+  rw [dist_comm x a, ← h.lt_iff_lt (Set.mem_Ici.mpr dist_nonneg) (Set.mem_Ici.mpr hr),
     cosh_dist_div_sq, div_lt_iff₀ (mul_pos (defect_pos a) (defect_pos x)), mul_assoc]
 
 /-- For distinct `x,y` there is a point strictly inside every closed hyperbolic ball
