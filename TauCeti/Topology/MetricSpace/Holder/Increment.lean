@@ -44,7 +44,9 @@ theorem norm_sub_le_of_enorm_div_le {E : Type*} [SeminormedAddGroup E] {f : ℝ 
   exact (enorm_div_ofReal_le_iff (Real.rpow_nonneg (sub_nonneg.2 hst) α) ha).1
     (h s t hs hst ht)
 
-/-- If `x = 0` for `s = t` and `‖x‖ₑ / (t - s) ^ β ≤ a` for `s < t`, then `‖x‖ ≤ a (t - s) ^ β`. -/
+/-- Suppose `s ≤ t` and `a < ∞`. If `x = 0` when `s = t` and
+`‖x‖ₑ / ENNReal.ofReal ((t - s) ^ β) ≤ a` when `s < t`, then
+`‖x‖ ≤ a.toReal * (t - s) ^ β`. -/
 theorem norm_le_of_enorm_div_le {E : Type*} [SeminormedAddGroup E] {x : E} {a : ℝ≥0∞}
     {β s t : ℝ} (ha : a ≠ ⊤) (hst : s ≤ t) (h0 : s = t → x = 0)
     (h : s < t → ‖x‖ₑ / ENNReal.ofReal ((t - s) ^ β) ≤ a) : ‖x‖ ≤ a.toReal * (t - s) ^ β := by
