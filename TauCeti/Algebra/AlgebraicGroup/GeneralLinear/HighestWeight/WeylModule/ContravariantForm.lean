@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.WeylModule.Universal
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Head
 
 /-!
 # The contravariant form on a Weyl module of GLₙ
@@ -142,15 +141,6 @@ theorem matrixCoefficient_hom_contravariantDual
   rw [h, ← Comodule.matrixCoefficient_map, matrixCoefficient_contravariantDual_eval]
 
 end
-
-/-- The coordinate-ring contravariance identity for the normalized form. -/
-theorem matrixCoefficient_contravariantForm (x y : WeylModule R d.val) :
-    Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
-        (contravariantForm R d y) x =
-      transposeCoordinateAlgEquiv R n
-        (Comodule.matrixCoefficient (R := R) (C := coordinateHopfAlgebra R n)
-          (contravariantForm R d x) y) :=
-  matrixCoefficient_hom_contravariantDual R d.val (contravariantForm R d) x y
 
 /-- The radical of the form is the kernel of the normalized map to the induced module. -/
 theorem ker_contravariantForm :
