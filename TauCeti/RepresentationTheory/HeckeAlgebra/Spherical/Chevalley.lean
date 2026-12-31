@@ -7,11 +7,11 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Involution
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
 
 /-!
 # The spherical Hecke algebra of a split Chevalley group
@@ -20,20 +20,18 @@ Let `O` be a discrete valuation ring with fraction field `K`, and `𝒢` the spl
 group scheme of a Chevalley datum. This file proves by Gelfand's trick that the Hecke algebra of
 `(𝒢(K), 𝒢(O))` is commutative, over every commutative semiring of coefficients.
 
-By the Cartan decomposition, `𝒢(K)` is the union of the double cosets `𝒢(O) π^l 𝒢(O)` of the
-cocharacters `l` of the split torus. The Chevalley involution `τ` maps `𝒢(O)` to itself and inverts
-the torus. So `τ g⁻¹` lies in the double coset of `g` for every `g`, and convolution of
-`𝒢(O)`-bi-invariant functions commutes. Unlike the opposition by the longest Weyl element, `τ` needs
-no assumption on the type or the isogeny class. For the algebra of Hecke functions, neither
-completeness of `O` nor finiteness of its residue field is needed. The Hecke algebra of level
-`𝒢(O)` is defined when every double coset of `𝒢(O)` is a finite union of left cosets, as it is over
-a complete `O` with finite residue field.
+The Chevalley involution `τ` maps `𝒢(O)` to itself, and `τ g⁻¹` lies in the double coset
+`𝒢(O) g 𝒢(O)` for every `g ∈ 𝒢(K)`
+(`TauCeti.DynkinType.ChevalleyDatum.exists_chevalleyInvolution_inv_eq_mul_mul`). So convolution of
+`𝒢(O)`-bi-invariant functions commutes. For the algebra of Hecke functions, neither completeness of
+`O` nor finiteness of its residue field is needed. The Hecke algebra of level `𝒢(O)` is defined when
+every double coset of `𝒢(O)` is a finite union of left cosets, as it is over a complete `O` with
+finite residue field.
 
 ## Main results
 
 All in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 
-* `exists_chevalleyInvolution_inv_eq_mul_mul`: `τ g⁻¹ ∈ 𝒢(O) g 𝒢(O)` for every `g ∈ 𝒢(K)`.
 * `instCommSemiringHeckeFunctionAlgebra`: the algebra of Hecke functions of `(𝒢(K), 𝒢(O))` is
   commutative.
 * `isMulCommutative_heckeAlgebraLevel`: the Hecke algebra of level `𝒢(O)` is commutative, if every
@@ -59,22 +57,6 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 /-- The homomorphism `𝒢(O) → 𝒢(K)`. -/
 local notation "φ" => GeneralLinear.IntegralPointsPresentation.map (pointsPresentation D O)
   (pointsPresentation D K) (algebraMap O K)
-
-/-- **Gelfand's double coset condition for a split Chevalley group.** Let `O` be a discrete
-valuation ring with fraction field `K`, and `τ` the Chevalley involution. Then `τ g⁻¹` lies in
-`𝒢(O) g 𝒢(O)` for every `g ∈ 𝒢(K)`. -/
-theorem exists_chevalleyInvolution_inv_eq_mul_mul (g : D.points K) :
-    ∃ a ∈ (φ).range, ∃ b ∈ (φ).range, D.chevalleyInvolution K g⁻¹ = a * g * b := by
-  obtain ⟨p, hp⟩ := IsDiscreteValuationRing.exists_irreducible O
-  have hp0 : algebraMap O K p ≠ 0 := by simpa using hp.ne_zero
-  obtain ⟨l, -, k, k', rfl⟩ :=
-    D.exists_eq_map_mul_torusPoints_zpow_mul_map hp (Units.val_mk0 hp0) g
-  refine ⟨φ (D.chevalleyInvolution O k'⁻¹ * k⁻¹), ⟨_, rfl⟩,
-    φ (k'⁻¹ * D.chevalleyInvolution O k⁻¹), ⟨_, rfl⟩, ?_⟩
-  have h (k : D.points O) : D.chevalleyInvolution K (φ k) = φ (D.chevalleyInvolution O k) :=
-    D.chevalleyInvolution_map _ k
-  simp only [mul_inv_rev, map_mul, map_inv, h, chevalleyInvolution_torusPoints, inv_inv]
-  group
 
 /-- **The spherical Hecke algebra of a split Chevalley group is commutative.** For a discrete
 valuation ring `O` with fraction field `K` and a commutative semiring `A`, the algebra of Hecke

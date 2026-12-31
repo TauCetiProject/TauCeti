@@ -9,9 +9,9 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.MeasureTheory.Group.Convolution.GelfandPair
 public import TauCeti.NumberTheory.HeckeRing.Basic
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 import TauCeti.NumberTheory.HeckeRing.Commensurated
-import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Chevalley
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!

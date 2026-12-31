@@ -106,23 +106,23 @@ theorem ker_kostantRootSubgroupCoordinateMap_le_of_operator_eq_zsmul (z : ℤ)
         (kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b).hom.toAlgHom.toRingHom ≤
       RingHom.ker
         (kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b).hom.toAlgHom.toRingHom := by
-  -- Evaluate both coordinate maps at the universal point `q` of `𝔾ₐ` and at its power `q ^ z`.
-  let q : WithConv (AdditiveGroup.coordinateHopfAlgebra ℤ →ₐ[ℤ]
-      AdditiveGroup.coordinateHopfAlgebra ℤ) := toConv (AlgHom.id ℤ _)
-  have hq : toConv (q.ofConv.comp
-        (kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b).hom.toAlgHom) =
-      toConv ((q ^ z).ofConv.comp
-        (kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b).hom.toAlgHom) := by
+  -- At every point `q` of `𝔾ₐ`, the first coordinate map is the second one at the power `q ^ z`.
+  have key {A : Type} [CommRing A] [hA : Algebra ℤ A]
+      (q : WithConv (AdditiveGroup.coordinateHopfAlgebra ℤ →ₐ[ℤ] A)) :
+      toConv (q.ofConv.comp (kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b).hom.toAlgHom) =
+        toConv ((q ^ z).ofConv.comp
+          (kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b).hom.toAlgHom) := by
+    obtain rfl : hA = Ring.toIntAlgebra A := Subsingleton.elim _ _
     apply (GeneralLinear.pointsMulEquiv (R := ℤ) n).injective
-    rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply]
-    -- `exact` identifies the bundled algebra structure with the canonical integer algebra.
-    exact (pointsMulEquiv_kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b _ q).trans <|
-      (kostantRootSubgroupMatrix_eq_zpow_of_operator_eq_zsmul e h ρ M hM b e' h' ρ' hM' z i i'
-        hnil hnil' hop q).trans <| (map_zpow _ q z).symm.trans
-      (pointsMulEquiv_kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b _ (q ^ z)).symm
+    rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply,
+      pointsMulEquiv_kostantRootSubgroupCoordinateMap,
+      pointsMulEquiv_kostantRootSubgroupCoordinateMap, map_zpow,
+      kostantRootSubgroupMatrix_eq_zpow_of_operator_eq_zsmul e h ρ M hM b e' h' ρ' hM' z i i'
+        hnil hnil' hop]
   intro x hx
-  have h' := DFunLike.congr_fun (congrArg ofConv hq) x
-  exact h'.trans ((congrArg (q ^ z).ofConv hx).trans (map_zero _))
+  -- Take `q` to be the universal point, the identity of the coordinate algebra.
+  have h' := DFunLike.congr_fun (congrArg ofConv (key (toConv (AlgHom.id ℤ _)))) x
+  exact h'.trans ((congrArg (toConv (AlgHom.id ℤ _) ^ z).ofConv hx).trans (map_zero _))
 
 /-- Two presentations on the same lattice whose root operators match up to signs along a bijection
 `σ : I ≃ I'` and whose weight-torus coordinate maps have the same kernel define the same integral

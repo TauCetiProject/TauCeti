@@ -103,6 +103,7 @@ so that the coordinate weights stay the same. -/
 
 /-- The representation of the twist is the original one precomposed with the Chevalley
 involution. -/
+-- Not `@[simp]`: `simp` unfolds `ι` through `UniversalEnvelopingAlgebra.ι_apply`.
 theorem chevalleyTwist_representation_ι (x : t.lieAlgebra ht) :
     D.chevalleyTwist.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ x) =
       D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleyInvolution ht x)) :=

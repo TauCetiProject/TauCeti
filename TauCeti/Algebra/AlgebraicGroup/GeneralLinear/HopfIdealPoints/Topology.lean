@@ -31,9 +31,9 @@ finiteness on the quotient coordinate algebra, which is of finite type. This giv
 assertion of Platonov, Rapinchuk and Rapinchuk, *Algebraic Groups and Number Theory*, vol. 1,
 second edition, Theorem 3.12.
 
-For a homomorphism `f : B → A` of topological rings, the image of the points over `B` in the points
-over `A` is open if `f` is an open embedding, and compact if `B` is compact Hausdorff and `f` is
-continuous.
+A continuous homomorphism `f : B → A` of topological rings induces a continuous map from the points
+over `B` to the points over `A`. Its image is open if `f` is an open embedding, and compact if `B` is
+compact Hausdorff.
 
 ## Main declarations
 
@@ -43,6 +43,8 @@ continuous.
   finiteness transfers from the quotient point space to the matrix subgroup.
 * `TauCeti.GeneralLinear.isClosed_hopfIdealPointsSubgroup`: over a T1 topological ring, the
   points of a closed subgroup scheme of `GL_n` form a closed subgroup of `GL (Fin n) R`.
+* `TauCeti.GeneralLinear.IntegralPointsPresentation.continuous_map`: the map on points induced by a
+  continuous homomorphism of rings is continuous.
 * `TauCeti.GeneralLinear.IntegralPointsPresentation.isOpen_range_map`,
   `TauCeti.GeneralLinear.IntegralPointsPresentation.isCompact_range_map`: the image of the points
   over one ring in the points over another is open, respectively compact.
@@ -119,6 +121,13 @@ theorem isHomeomorph_mulEquiv [IsTopologicalRing A] :
   rw [h]
   exact isHomeomorph_hopfIdealPointsSubgroupMulEquiv n I
 
+/-- Along a continuous homomorphism `f : B → A` of topological rings, the map from the points over
+`B` to the points over `A` is continuous. -/
+@[fun_prop]
+theorem continuous_map {f : B →+* A} (hf : Continuous f) : Continuous (Q.map P f) :=
+  Topology.IsInducing.subtypeVal.continuous_iff.2 <|
+    (hf.generalLinearGroup_map.comp continuous_subtypeVal).congr fun g ↦ (Q.coe_map P f g).symm
+
 /-- Along an open embedding `f : B → A` of topological rings, the points over `B` have open image
 in the points over `A`. -/
 theorem isOpen_range_map {f : B →+* A} (hf : Topology.IsOpenEmbedding f) :
@@ -138,8 +147,7 @@ theorem isCompact_range_map [IsTopologicalRing B] [CompactSpace B] [T2Space B] {
     exact isClosed_hopfIdealPointsSubgroup n I
   have : CompactSpace Q.val := isCompact_iff_compactSpace.1 hQ.isCompact
   rw [MonoidHom.coe_range]
-  exact isCompact_range <| Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-    (hf.generalLinearGroup_map.comp continuous_subtypeVal).congr fun g ↦ (Q.coe_map P f g).symm
+  exact isCompact_range (P.continuous_map Q hf)
 
 end IntegralPointsPresentation
 

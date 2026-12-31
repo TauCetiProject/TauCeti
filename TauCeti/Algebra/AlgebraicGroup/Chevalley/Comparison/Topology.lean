@@ -32,6 +32,7 @@ namespace TauCeti.DynkinType.ChevalleyDatum
 variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} (E : ChevalleyDatum t ht)
 
 /-- **The comparison of Chevalley data is continuous** on points over a topological ring. -/
+@[fun_prop]
 theorem continuous_comparisonPoints (h : E.weightLattice ≤ D.weightLattice) (A : Type*)
     [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] :
     Continuous (D.comparisonPoints E h A) := by
