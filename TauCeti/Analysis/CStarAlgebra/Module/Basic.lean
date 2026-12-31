@@ -49,6 +49,8 @@ Riesz theorem.
   `CStarModule.norm_le_norm_add_right_of_inner_eq_zero`,
   `CStarModule.norm_le_norm_add_left_of_inner_eq_zero`: algebraic and norm Pythagorean identities
   and bounds for orthogonal vectors.
+* `CStarModule.continuous_inner_right`: continuity in the second variable by polarization,
+  without an order compatibility assumption.
 * `CStarModule.isGreatest_norm_inner`: norm recovery, `‖x‖` is the largest value of
   `‖⟪y, x⟫_A‖` over the closed unit ball.
 * `CStarModule.norm_smul_le`: `‖a x‖ ≤ ‖a‖ ‖x‖`, and `CStarModule.norm_inner_smul_le`:
@@ -248,6 +250,36 @@ theorem norm_add_sq_le_of_inner_eq_zero {x y : E} (h : inner A x y = 0) :
   exact norm_add_le _ _
 
 end NormSeminormed
+
+/-- For fixed `x` the inner product is continuous in the second variable, even if the order
+on `A` is unrelated to the star operation. Polarization gives a bound on the unit ball. -/
+theorem continuous_inner_right {A E : Type*} [NonUnitalSeminormedRing A] [StarRing A]
+    [NormedSpace ℂ A] [StarModule ℂ A] [PartialOrder A] [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] [SMul A E] [CStarModule A E] (x : E) :
+    Continuous fun y : E ↦ inner A x y := by
+  have hd (u : E) (hu : ‖u‖ ≤ ‖x‖ + 1) : ‖inner A u u‖ ≤ (‖x‖ + 1) ^ 2 := by
+    have h := pow_le_pow_left₀ (norm_nonneg _) hu 2
+    rwa [norm_eq_sqrt_norm_inner_self (A := A) (x := u), Real.sq_sqrt (norm_nonneg _)] at h
+  have hb (y : E) (hy : y ∈ Metric.ball (0 : E) 1) :
+      ‖inner A x y‖ ≤ (‖x‖ + 1) ^ 2 := by
+    have h := (mem_ball_zero_iff.mp hy).le
+    have hi : ‖I • y‖ ≤ 1 := by simpa only [norm_smul, norm_I, one_mul] using h
+    rw [inner_polarization, norm_smul, norm_inv, Complex.norm_ofNat]
+    refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)).trans ?_
+    have h₁ := norm_sub_le (inner A (x + y) (x + y)) (inner A (x - y) (x - y))
+    have h₂ := norm_sub_le (inner A (x + y) (x + y) - inner A (x - y) (x - y))
+      (I • inner A (x + I • y) (x + I • y))
+    rw [norm_smul, norm_I, one_mul] at h₂ ⊢
+    linarith only [h₁, h₂, hd _ ((norm_add_le x y).trans (add_le_add_right h _)),
+      hd _ ((norm_sub_le x y).trans (add_le_add_right h _)),
+      hd _ ((norm_add_le x _).trans (add_le_add_right hi _)),
+      hd _ ((norm_sub_le x _).trans (add_le_add_right hi _))]
+  let := NormedSpace.restrictScalars ℝ ℂ A
+  apply AddMonoidHom.continuous_of_isBounded_nhds_zero (innerₛₗ (A := A) x).toAddMonoidHom
+    (Metric.ball_mem_nhds _ zero_lt_one)
+  refine isBounded_iff_forall_norm_le.mpr ⟨(‖x‖ + 1) ^ 2, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  exact hb y hy
 
 variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
