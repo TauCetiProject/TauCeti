@@ -266,15 +266,10 @@ theorem integrable_rpow [SigmaFinite μ] (h : MassRV μ θ L) {r : ℝ} (hr : r 
     (c := fun k ↦ μ {k}) fun _ ↦ measure_singleton_lt_top.ne
   rw [μ.sum_smul_dirac] at hint
   refine hint.2 ?_
-  have hε : 0 < (θ - r) / 2 := by linarith
-  refine Summable.of_norm_bounded_eventually_nat
-    (Real.summable_nat_rpow.2 (show -(1 + θ) + (θ - r) / 2 + r < -1 by linarith)) ?_
-  filter_upwards [h.isRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil
-    (a := fun k : ℕ ↦ μ.real {k}) hε, eventually_gt_atTop 0] with k hk hk0
-  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk0
-  rw [Real.rpow_add hk', ← measureReal_def, Real.norm_of_nonneg (by positivity),
-    Real.norm_of_nonneg (by positivity)]
-  exact mul_le_mul_of_nonneg_right hk.2 (by positivity)
+  have hs := (h.isRegularlyVarying.mul (isRegularlyVarying_natCeil_rpow r)).summable_of_natCeil
+    (a := fun k : ℕ ↦ μ.real {k} * (k : ℝ) ^ r) (by linarith)
+  refine hs.congr fun k ↦ ?_
+  rw [← measureReal_def, Real.norm_of_nonneg (by positivity)]
 
 /-- **Moments above the parameter.** If `MassRV μ θ L`, then `k ↦ k ^ r` is not integrable with
 respect to `μ` for any real `r > θ`. -/

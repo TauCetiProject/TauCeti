@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integrals of step functions of the integer part
@@ -25,7 +26,7 @@ theorem.
 
 public section
 
-open Function MeasureTheory Set
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -36,27 +37,16 @@ when the step function is integrable there. -/
 theorem integral_Ioi_natFloor_eq_tsum {f : ℕ → E} (k : ℕ)
     (hi : IntegrableOn (fun t : ℝ ↦ f ⌊t⌋₊) (Ioi (k : ℝ))) :
     ∫ t in Ioi (k : ℝ), f ⌊t⌋₊ = ∑' j, f (j + k) := by
-  set s : ℕ → Set ℝ := fun j ↦ Ico ((j + k : ℕ) : ℝ) ((j + k : ℕ) + 1)
-  have hU : (⋃ j, s j) = Ici (k : ℝ) := by
-    ext t
-    simp only [s, mem_iUnion, mem_Ico, mem_Ici]
-    constructor
-    · rintro ⟨j, hj, -⟩
-      exact le_trans (by exact_mod_cast Nat.le_add_left k j) hj
-    · intro ht
-      have hk : k ≤ ⌊t⌋₊ := Nat.le_floor ht
-      refine ⟨⌊t⌋₊ - k, ?_, ?_⟩ <;> rw [Nat.sub_add_cancel hk]
-      · exact Nat.floor_le ((Nat.cast_nonneg k).trans ht)
-      · exact Nat.lt_floor_add_one t
-  have hd : Pairwise (Disjoint on s) := by
-    intro i j hij
-    refine Set.disjoint_left.2 fun t hi hj ↦ hij ?_
-    have := (Nat.floor_eq_on_Ico _ t hi).symm.trans (Nat.floor_eq_on_Ico _ t hj)
-    omega
-  rw [← integral_Ici_eq_integral_Ioi, ← hU, integral_iUnion (fun _ ↦ measurableSet_Ico) hd
-    (by rwa [hU, integrableOn_Ici_iff_integrableOn_Ioi])]
+  have hs := IntegrableOn.hasSum_setIntegral_Ioc (u := fun j : ℕ ↦ ((j + k : ℕ) : ℝ))
+    (by rwa [Nat.zero_add]) (fun i j hij ↦ by dsimp only; gcongr)
+    (not_bddAbove_iff.2 fun M ↦ ⟨_, ⟨⌈M⌉₊ + 1, rfl⟩, by
+      push_cast; linarith [Nat.le_ceil M, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]⟩)
+  rw [Nat.zero_add] at hs
+  rw [← hs.tsum_eq]
   refine tsum_congr fun j ↦ ?_
-  rw [setIntegral_congr_fun measurableSet_Ico fun t ht ↦ by rw [Nat.floor_eq_on_Ico _ t ht],
+  rw [show ((j + 1 + k : ℕ) : ℝ) = ((j + k : ℕ) : ℝ) + 1 by push_cast; ring,
+    ← integral_Ico_eq_integral_Ioc,
+    setIntegral_congr_fun measurableSet_Ico fun t ht ↦ by rw [Nat.floor_eq_on_Ico _ t ht],
     setIntegral_const, Real.volume_real_Ico_of_le (by linarith), add_sub_cancel_left, one_smul]
 
 end TauCeti
