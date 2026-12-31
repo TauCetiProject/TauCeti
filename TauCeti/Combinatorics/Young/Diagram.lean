@@ -64,8 +64,9 @@ each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
 locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
-`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  A cell of `μ / ν` is a
-cell of a row of `μ` that does not lie in `ν` (`YoungDiagram.mem_cells_sdiff`).  Every column of a
+`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).
+The cell `(i, j)` lies in `μ / ν`
+exactly when `ν.rowLen i ≤ j < μ.rowLen i` (`YoungDiagram.mem_cells_sdiff`).  Every column of a
 diagram has positive height (`YoungDiagram.card_filter_colLen_eq_zero`),
 its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
