@@ -12,10 +12,11 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 /-!
 # Amenability of `c₀(S)`
 
-Let `S` be an arbitrary index set, given the discrete topology, and let `𝕜` be `ℝ` or `ℂ`. The
-Banach algebra `c₀(S) = C₀(S, 𝕜)` of families tending to zero along the cofinite filter, with the
-supremum norm and the pointwise product, is amenable: it has an approximate diagonal bounded
-by `1`.
+Let `S` be an arbitrary index set, given the discrete topology, and let `𝕜` be `ℝ` or `ℂ` (more
+generally, a complete nontrivially normed field on which the integers act isometrically,
+`‖n • x‖ = |n| * ‖x‖`). The Banach algebra `c₀(S) = C₀(S, 𝕜)` of families tending to zero along
+the cofinite filter, with the supremum norm and the pointwise product, is amenable: it has an
+approximate diagonal bounded by `1`.
 
 The proof exhibits a bounded approximate diagonal. For a finite set `F ⊆ S` let `δₛ` be the unit
 vector `single s 1` and
@@ -27,16 +28,18 @@ vector `single s 1` and
 * The product `Δ m_F = ∑ s ∈ F, δₛ` is the indicator of `F`, so `a * Δ m_F` is the coordinate
   projection of `a` onto `F`, which tends to `a` as `F` increases because `a` vanishes at
   infinity.
-* Over `ℝ` or `ℂ`, the projective norm of `m_F` is at most `1`. This is the only estimate, and it
-  is where the projective norm enters. Averaging over all sign vectors `ε : F → {±1}`,
-  orthogonality of the signs gives `m_F = 𝔼_ε x_ε ⊗ x_ε` with `x_ε = ∑ s ∈ F, ε s • δₛ`, and each
-  `x_ε` has supremum norm at most `1`, so each `x_ε ⊗ x_ε` has projective norm at most `1`. When
-  `F` is nonempty the norm is exactly `1`, since `Δ` is a contraction and `‖Δ m_F‖ = 1`.
+* Over `ℝ` or `ℂ`, or any normed field with `NormSMulClass ℤ 𝕜`, the projective norm of `m_F` is
+  at most `1`. This is the only estimate, and it is where the projective norm enters. Averaging
+  over all sign vectors `ε : F → {±1}`, orthogonality of the signs gives `m_F = 𝔼_ε x_ε ⊗ x_ε` with
+  `x_ε = ∑ s ∈ F, ε s • δₛ`, and each `x_ε` has supremum norm at most `1`, so each `x_ε ⊗ x_ε` has
+  projective norm at most `1`. When `F` is nonempty the norm is exactly `1`, since `Δ` is a
+  contraction and `‖Δ m_F‖ = 1`.
 
 Hence the tensors `m_F`, along the directed set of finite subsets of `S`, form an approximate
 diagonal bounded by `1`, and Johnson's criterion makes `c₀(S)` amenable. No countability of `S` is
 needed. The first two points hold over any complete nontrivially normed field, so the approximate
-diagonal is stated in that generality; only the norm bound uses that `𝕜` is `ℝ` or `ℂ`.
+diagonal is stated in that generality; only the norm bound uses that the integers act
+isometrically on `𝕜`.
 
 ## Main results
 
@@ -68,10 +71,10 @@ variable (𝕜 : Type*) {S : Type*} [NontriviallyNormedField 𝕜] [CompleteSpac
   [TopologicalSpace S] [DiscreteTopology S] [DecidableEq S]
 
 /-- **The approximate diagonal of `c₀(S)`.** Along the directed set of finite subsets `F` of `S`,
-the diagonal tensors `m_F = ∑ s ∈ F, δₛ ⊗ δₛ` form an approximate diagonal of `c₀(S)`: every `a`
-commutes exactly with each `m_F`, and `a * Δ m_F` is the coordinate projection of `a` onto `F`.
-Over `ℝ` or `ℂ` it is bounded by `1`
-(`ZeroAtInftyContinuousMap.norm_sum_single_tmul_single_le_one`). -/
+the diagonal tensors `m_F = ∑ s ∈ F, δₛ ⊗ δₛ` form an approximate diagonal of `c₀(S)`: for every
+`a`, the commutator `a · m_F - m_F · a` tends to `0` and `a * Δ m_F` tends to `a`. The uniform
+bound `‖m_F‖ ≤ 1` is the separate theorem
+`ZeroAtInftyContinuousMap.norm_sum_single_tmul_single_le_one`. -/
 theorem isApproximateDiagonal_sum_single_tmul_single :
     IsApproximateDiagonal 𝕜 (atTop.map fun F : Finset S ↦ ∑ s ∈ F,
       ((⟨single s (1 : 𝕜) ⊗ₜ single s (1 : 𝕜)⟩ : ProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜)) :
@@ -86,20 +89,17 @@ theorem isApproximateDiagonal_sum_single_tmul_single :
       TensorProduct.smul_tmul, sub_self]
   tendsto_mul_mul' a := by
     -- `a * Δ m_F` is the coordinate projection of `a` onto `F`.
-    have hF (s : S) : ∀ᶠ F : Finset S in atTop, s ∈ (F : Set S) :=
-      (eventually_ge_atTop {s}).mono fun F hF ↦ hF (Finset.mem_singleton_self s)
-    refine tendsto_map'_iff.2 ((tendsto_indicatorCLM 𝕜 hF a).congr fun F ↦ ?_)
-    simp only [Function.comp_apply, map_sum, mul'_coe_tmul, Finset.mul_sum,
-      indicatorCLM_finset_apply]
+    refine tendsto_map'_iff.2 (Tendsto.congr (fun F ↦ ?_) (hasSum_single a))
+    simp only [Function.comp_apply, map_sum, mul'_coe_tmul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [← single_mul, ← single_mul_right, mul_one, mul_one]
 
 end ApproximateDiagonal
 
-section RCLike
+section NormBound
 
-variable (𝕜 : Type*) {S : Type*} [RCLike 𝕜] [TopologicalSpace S] [DiscreteTopology S]
-  [DecidableEq S]
+variable (𝕜 : Type*) {S : Type*} [NontriviallyNormedField 𝕜] [NormSMulClass ℤ 𝕜]
+  [TopologicalSpace S] [DiscreteTopology S] [DecidableEq S]
 
 /-- The diagonal tensor `m_F = ∑ s ∈ F, δₛ ⊗ δₛ` of `c₀(S) ⊗̂π c₀(S)`, built from the unit vectors
 `δₛ = single s 1`, has projective norm at most `1`. -/
@@ -107,6 +107,8 @@ theorem norm_sum_single_tmul_single_le_one (F : Finset S) :
     ‖∑ s ∈ F, ((⟨single s (1 : 𝕜) ⊗ₜ single s (1 : 𝕜)⟩ :
       ProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜)) : CompletedProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜))‖ ≤
       1 := by
+  have : CharZero 𝕜 :=
+    ⟨fun m n h ↦ by simpa only [norm_natCast, Nat.cast_inj] using congrArg norm h⟩
   let B : C₀(S, 𝕜) →ₗ[𝕜] C₀(S, 𝕜) →ₗ[𝕜] CompletedProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜) :=
     ContinuousLinearMap.toLinearMap₁₂ tmulL
   let x : F → C₀(S, 𝕜) := fun s ↦ single (s : S) 1
@@ -119,7 +121,7 @@ theorem norm_sum_single_tmul_single_le_one (F : Finset S) :
       ← Finset.sum_coe_sort F]
     simp [B, x]
   have hcard : (0 : ℝ) < Fintype.card (F → ℤˣ) := by exact_mod_cast Fintype.card_pos
-  rw [hm, norm_smul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ hcard, mul_one]
+  rw [hm, norm_smul, norm_inv, norm_natCast, inv_mul_le_iff₀ hcard, mul_one]
   refine (norm_sum_le _ _).trans ?_
   -- Each signed sum `x_ε` has norm at most `1`, hence so does `x_ε ⊗ x_ε`.
   refine (Finset.sum_le_card_nsmul _ _ 1 fun ε _ ↦ ?_).trans_eq (by simp)
@@ -131,7 +133,7 @@ theorem norm_sum_single_tmul_single_le_one (F : Finset S) :
 /-- For a nonempty finite set `F`, the diagonal tensor `m_F = ∑ s ∈ F, δₛ ⊗ δₛ` of
 `c₀(S) ⊗̂π c₀(S)` has projective norm exactly `1`: the contraction `Δ` maps it to the indicator of
 `F`, which has norm `1`. -/
-theorem norm_sum_single_tmul_single_eq_one {F : Finset S} (hF : F.Nonempty) :
+theorem norm_sum_single_tmul_single_eq_one [CompleteSpace 𝕜] {F : Finset S} (hF : F.Nonempty) :
     ‖∑ s ∈ F, ((⟨single s (1 : 𝕜) ⊗ₜ single s (1 : 𝕜)⟩ :
       ProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜)) : CompletedProjectiveTensor 𝕜 C₀(S, 𝕜) C₀(S, 𝕜))‖ =
       1 := by
@@ -146,12 +148,13 @@ theorem norm_sum_single_tmul_single_eq_one {F : Finset S} (hF : F.Nonempty) :
 
 omit [DecidableEq S] in
 /-- **`c₀(S)` is amenable.** For every index set `S` with the discrete topology, the Banach algebra
-`C₀(S, 𝕜)` over `ℝ` or `ℂ` is amenable: it has an approximate diagonal bounded by `1`. -/
-theorem isAmenable : IsAmenable 𝕜 C₀(S, 𝕜) := by
+`C₀(S, 𝕜)` over `ℝ` or `ℂ` (more generally, over a proper nontrivially normed field on which the
+integers act isometrically) is amenable. -/
+theorem isAmenable [ProperSpace 𝕜] : IsAmenable 𝕜 C₀(S, 𝕜) := by
   classical
   exact (isApproximateDiagonal_sum_single_tmul_single 𝕜).isAmenable (C := 1) <|
       eventually_map.2 <| Eventually.of_forall (norm_sum_single_tmul_single_le_one 𝕜)
 
-end RCLike
+end NormBound
 
 end ZeroAtInftyContinuousMap
