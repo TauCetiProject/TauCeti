@@ -273,18 +273,29 @@ variable {ι : Type*} {N : ι → Subgroup (G × D)} [∀ i, LocallyCompactSpace
 
 /-- **Decay of cuspidal functions of uniform growth.** Let all derivatives of `f` be `O(H ^ a)`, and
 let `f` be cuspidal along the subgroups `N i`. If at every point `x` of `S` one of them is
-contracted into `r x • B`, for a compact set `B` and a function `r` bounded on `S`, then every
-derivative of `f` is `O(r ^ m * H ^ a)` on `S`, for every `m`. -/
+contracted into `r x • B`, for a compact set `B` and a real function `r`, then every derivative of
+`f` is `O(r ^ m * H ^ a)` on `S`, for every `m`. -/
 theorem isBigO_representation_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈ level I G J)
     (hf : f ∈ cuspidalFunctions I Γ N) (hfH : f.val ∈ uniformGrowth I H a)
-    {B : Set (GroupLieAlgebra I G)} (hB : IsCompact B) (hr : r =O[𝓟 S] fun _ ↦ (1 : ℝ))
+    {B : Set (GroupLieAlgebra I G)} (hB : IsCompact B)
     (hS : ∀ x ∈ S, ∃ i, IsContractedAt I Γ (N i) J (r x • B) x)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (m : ℕ) :
     (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[𝓟 S]
       fun x ↦ r x ^ m * H x ^ a := by
-  obtain ⟨R, hR⟩ := hr.bound
+  -- where `1 < |r x|`, the uniform growth of `f` is enough
+  obtain ⟨A₀, hA₀⟩ := (mem_uniformGrowth_iff_exists_norm_le H.nonneg).mp hfH u
+  have hlarge : (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[𝓟 {x | 1 < |r x|}]
+      fun x ↦ r x ^ m * H x ^ a := by
+    refine (IsBigO.of_bound A₀ (.of_forall fun x ↦ ?_)).trans
+      (.of_bound 1 (mem_principal.2 fun x (hx : 1 < |r x|) ↦ ?_)) (g := fun x ↦ H x ^ a)
+    · simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) a)] using hA₀ x
+    · change ‖H x ^ a‖ ≤ 1 * ‖r x ^ m * H x ^ a‖
+      rw [one_mul, norm_mul, norm_pow, Real.norm_eq_abs (r x)]
+      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hx.le)
+  refine .mono (.sup ?_ hlarge) (sup_principal.symm ▸ principal_mono.2 fun x hx ↦
+    (le_or_gt |r x| 1).imp (⟨hx, ·⟩) id : 𝓟 S ≤ 𝓟 (S ∩ {x | |r x| ≤ 1}) ⊔ _)
   obtain ⟨T, Ω, C, hΩ, -, h⟩ :=
-    exists_forall_norm_apply_mul_le_of_isContractedAt Γ J hB R m
+    exists_forall_norm_apply_mul_le_of_isContractedAt Γ J hB 1 m
       (isCompact_singleton (x := (1 : G)))
   obtain ⟨C₁, k, hC₁, hmul⟩ := H.exists_mul_rpow_le a
   obtain ⟨c, hc⟩ := (hΩ.prod (isCompact_singleton (x := (1 : D)))).exists_bound_of_continuousOn
@@ -293,11 +304,11 @@ theorem isBigO_representation_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈
     (representation_mem_uniformGrowth hfH u) v
   let M := ∑ v ∈ T, |A v|
   refine .of_bound (C * (M * (C₁ * max c 0))) ?_
-  filter_upwards [hR, mem_principal_self S] with x hx hxS
+  filter_upwards [mem_principal_self _] with x ⟨hxS, hx⟩
   obtain ⟨i, hi⟩ := hS x hxS
   have hHx := Real.rpow_nonneg (H.nonneg x) a
   have key := h (N i) ⟨_, representation_mem_leftInvariant f.property u⟩
-    (representation_mem_level hJ u) ?_ (r x) x (by simpa using hx) hi
+    (representation_mem_level hJ u) ?_ (r x) x hx hi
     (M * (C₁ * max c 0) * H x ^ a) (by positivity) (fun v hv y hy ↦ ?_) 1 rfl
   · rw [Prod.mk_one_one, mul_one] at key
     refine key.trans_eq ?_
@@ -324,10 +335,7 @@ theorem isBigO_representation_rpow_of_isContractedAt (hJ : f.val.val ∈ level I
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (b : ℝ) :
     (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[𝓟 S] fun x ↦ H x ^ b := by
   obtain ⟨m, hm⟩ := exists_nat_ge ((a - b) / ε)
-  have hr : (fun x ↦ H x ^ (-ε)) =O[𝓟 S] fun _ ↦ (1 : ℝ) := .of_norm_le fun x ↦ by
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) _)]
-    exact Real.rpow_le_one_of_one_le_of_nonpos (H.one_le x) (neg_nonpos.mpr hε.le)
-  refine (isBigO_representation_pow_mul_rpow_of_isContractedAt hJ hf hfH hB hr hS u m).trans
+  refine (isBigO_representation_pow_mul_rpow_of_isContractedAt hJ hf hfH hB hS u m).trans
     (.of_norm_le fun x ↦ ?_)
   rw [← Real.rpow_mul_natCast (H.nonneg x), ← Real.rpow_add (H.pos x),
     Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) _)]
