@@ -28,7 +28,7 @@ example : Nat.card {σ : Finpartition (univ : Finset (Fin 4)) // σ.parts.val.ma
   have h4 : (({2, 1, 1} : Multiset ℕ).map Nat.factorial).prod *
       ∏ i ∈ ({2, 1, 1} : Multiset ℕ).toFinset,
         (({2, 1, 1} : Multiset ℕ).count i).factorial = 4 := by decide
-  simp only [Nat.Partition.ext_iff, IsExponentialStructure.parts_type_finpartition,
+  simp only [Nat.Partition.ext_iff, Finpartition.parts_type_finpartition,
     ExponentialStructure.denom_finpartition, mul_one, hp, h4] at h
   exact Nat.eq_of_mul_eq_mul_right four_pos (h.trans (by decide))
 

@@ -56,8 +56,7 @@ type can be read off from any decomposition, with positive indices of sum `n`, o
   `(1, …, 1)`, and the greatest element is the one of type `(n)`.
 * `TauCeti.IsExponentialStructure.natCard_isMin_and_le`: the number of minimal elements below `π` is
   the product of the denominators `M(i)` over the parts `i` of the type of `π`.
-* `TauCeti.IsExponentialStructure.parts_type_finpartition`: the type of a set partition consists of
-  its block sizes.
+* `Finpartition.parts_type_finpartition`: the type of a set partition consists of its block sizes.
 
 ## References
 
@@ -169,12 +168,12 @@ theorem map_eq_type_parts_of_orderIso_Iic (hQ : IsExponentialStructure Q) {ι : 
 /-- Let `ρ ≤ π`. Every isomorphism `e` from the elements above `ρ` onto the lattice of partitions of
 a finite set with `n` elements sends `π` to a partition whose block sizes are the parts of the type
 of `π`. The existence of `e` forces `ρ` to be minimal
-(`TauCeti.IsExponentialStructure.isMin_of_orderIso_Ici`). -/
+(`TauCeti.IsExponentialStructure.isMin_of_equiv_Ici`). -/
 theorem map_card_parts_eq_type_parts {β : Type*} [DecidableEq β] {s : Finset β}
     (hQ : IsExponentialStructure Q) (hρπ : ρ ≤ π) (e : Set.Ici ρ ≃o Finpartition s)
     (hs : #s = n) : (e ⟨π, hρπ⟩).parts.val.map card = (hQ.type π).parts :=
   (e.nonempty_orderIso_Icc_pi_iff hρπ hs _).1 <|
-    hQ.nonempty_orderIso_Icc (hQ.isMin_of_orderIso_Ici e hs) hρπ (Multiset.map_univ_coe _)
+    hQ.nonempty_orderIso_Icc (hQ.isMin_of_equiv_Ici e.toEquiv hs) hρπ (Multiset.map_univ_coe _)
 
 /-- The elements above `π` form the lattice of partitions of `Fin k`, where `k` is the number of
 parts of the type of `π`. -/
@@ -234,14 +233,14 @@ theorem natCard_isMin_and_le (hQ : IsExponentialStructure Q) (π : Q n) :
   rw [f.natCard_isMin_and_le_eq_prod, ← Multiset.map_univ, prod_map_val]
   simp only [ExponentialStructure.denom_def]
 
-/-- In the exponential structure of partition lattices, the type of a set partition consists of its
-block sizes. -/
-@[simp]
-theorem parts_type_finpartition (σ : Finpartition (univ : Finset (Fin n))) :
-    (isExponentialStructure_finpartition.type σ).parts = σ.parts.val.map card :=
-  ((σ.nonempty_orderIso_Iic_pi_iff (card_fin n) _).1
-    (isExponentialStructure_finpartition.type_eq_iff.1 rfl)).symm
-
 end IsExponentialStructure
 
 end TauCeti
+
+/-- In the exponential structure of partition lattices, the type of a set partition consists of its
+block sizes. -/
+@[simp]
+theorem Finpartition.parts_type_finpartition {n : ℕ} (σ : Finpartition (univ : Finset (Fin n))) :
+    (TauCeti.isExponentialStructure_finpartition.type σ).parts = σ.parts.val.map card :=
+  ((σ.nonempty_orderIso_Iic_pi_iff (card_fin n) _).1
+    (TauCeti.isExponentialStructure_finpartition.type_eq_iff.1 rfl)).symm
