@@ -19,7 +19,7 @@ import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Algebra.Polynomial.Lifts
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Analysis.Approximation.BestUniformApproximation
 
@@ -195,7 +195,7 @@ private theorem restrict_eq_on_extreme_average {f : C(Icc a b, ℂ)} {p q : ℂ[
     ring
   apply sub_right_inj.1
   by_contra hne
-  have hlt := norm_combo_lt_of_ne (𝕜 := ℝ) h1 h2 hne
+  have hlt := norm_combo_lt_of_ne h1 h2 hne
     (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
   have heq : (1 / 2 : ℝ) • (f - rP) x + (1 / 2 : ℝ) • (f - rQ) x =
       ((f - rP) x + (f - rQ) x) / 2 := by
@@ -210,7 +210,7 @@ of the average error is finite of cardinality at most `n`. -/
 private theorem finite_extreme_average_of_ne {n : ℕ} {f : C(Icc a b, ℂ)} {p q : ℂ[X]} {E : ℝ}
     (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n) (hpq : p ≠ q)
     (hpE : ‖f - complexPolyRestrict a b p‖ = E) (hqE : ‖f - complexPolyRestrict a b q‖ = E) :
-    Finite {x : Icc a b |
+    Set.Finite {x : Icc a b |
         ‖(f - (2 : ℂ)⁻¹ • (complexPolyRestrict a b p + complexPolyRestrict a b q)) x‖ = E} ∧
       Set.ncard ({x : Icc a b |
         ‖(f - (2 : ℂ)⁻¹ • (complexPolyRestrict a b p + complexPolyRestrict a b q)) x‖ = E} ) ≤ n := by
@@ -352,7 +352,7 @@ theorem exists_real_bestApprox_complexPoly (hab : a < b) (n : ℕ)
     rw [lifts_iff_coeff_lifts]
     intro k
     have hk : conj (p.coeff k) = p.coeff k := by
-      rw [← Complex.coe_starRingEnd, ← coeff_map, hpconj]
+      rw [show conj (p.coeff k) = (starRingEnd ℂ) (p.coeff k) from rfl, ← coeff_map, hpconj]
     obtain ⟨z, hz⟩ := Complex.conj_eq_iff_real.1 hk
     exact ⟨z, hz.symm⟩
   obtain ⟨q, rfl⟩ := (Polynomial.mem_lifts p).1 hlift
