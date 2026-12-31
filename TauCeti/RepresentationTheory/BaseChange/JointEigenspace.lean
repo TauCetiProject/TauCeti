@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 public import TauCeti.RingTheory.TensorProduct.FactorIdempotent
+import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
@@ -67,7 +68,9 @@ requires the space to be finite-dimensional. For the summands not to be isomorph
 intertwining map between the summands at `φ` and `ψ` to an endomorphism of `L ⊗[k] ρ`. By
 `Representation.IntertwiningMap.comp_baseChange_eq_baseChange_comp` it commutes with `E`, which acts
 by `φ` on the source and by `ψ` on the target. So `φ e - ψ e` kills the image, and for an
-isomorphism it kills the source, on which `L` acts faithfully.
+isomorphism it kills the source, on which `L` acts faithfully. The cited lemma needs `L` to be
+projective over `k`. If `E` is a field, this holds after replacing `k` by its residue field at the
+kernel of `k → E`, which changes neither `L ⊗[k] V` nor the endomorphisms of `ρ`.
 
 ## Main definitions
 
@@ -252,11 +255,11 @@ theorem baseChangeJointEigenspaceProjection_apply_coe_of_ne [PreconnectedSpace (
     smul_eq_of_mem (fun _ _ ↦ rfl) x.property, AlgHom.liftEquivRight_factorIdempotent_of_ne h,
     zero_smul, ZeroMemClass.coe_zero]
 
-/-- **Every intertwining map from the joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that
-eigenspace**, if `L` is projective over `k`, the evaluation `L ⊗[k] E → L` at `φ` is the projection
-onto a direct factor, and `E` commutes with all the endomorphisms of `ρ`. -/
-theorem intertwiningMap_apply_mem_baseChangeJointEigenspace [Module.Projective k L]
-    (hα : ∀ (f : IntertwiningMap ρ ρ) (e : E), Commute f (α e))
+/-- An intertwining map from the joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that
+eigenspace if the scalar extensions of the `α e` are central. -/
+private theorem intertwiningMap_apply_mem_of_forall_comp_eq
+    (hα : ∀ (F : IntertwiningMap (baseChange L ρ) (baseChange L ρ)) (e : E),
+      F.comp ((α e).baseChange L) = ((α e).baseChange L).comp F)
     (f : IntertwiningMap (ρ.baseChangeJointEigenspace α φ).toRepresentation (baseChange L ρ))
     (x : (ρ.baseChangeJointEigenspace α φ).toSubmodule) :
     f x ∈ ρ.baseChangeJointEigenspace α φ := by
@@ -265,10 +268,20 @@ theorem intertwiningMap_apply_mem_baseChangeJointEigenspace [Module.Projective k
   have hF : F x = f x := by simp [F]
   refine mem_baseChangeJointEigenspace.2 fun e ↦ ?_
   have h : F ((α e).toLinearMap.baseChange L x) = (α e).toLinearMap.baseChange L (F x) := by
-    have hc := F.comp_baseChange_eq_baseChange_comp (c := α e) (d := α e) fun f ↦ (hα f e).eq
     simpa [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
-      congr($hc (x : L ⊗[k] V))
+      congr($(hα F e) (x : L ⊗[k] V))
   rw [← hF, ← h, mem_baseChangeJointEigenspace.1 x.property, map_smul]
+
+/-- **Every intertwining map from the joint eigenspace at `φ` to `L ⊗[k] ρ` takes values in that
+eigenspace**, if `L` is projective over `k`, the evaluation `L ⊗[k] E → L` at `φ` is the projection
+onto a direct factor, and `E` commutes with all the endomorphisms of `ρ`. -/
+theorem intertwiningMap_apply_mem_baseChangeJointEigenspace [Module.Projective k L]
+    (hα : ∀ (f : IntertwiningMap ρ ρ) (e : E), Commute f (α e))
+    (f : IntertwiningMap (ρ.baseChangeJointEigenspace α φ).toRepresentation (baseChange L ρ))
+    (x : (ρ.baseChangeJointEigenspace α φ).toSubmodule) :
+    f x ∈ ρ.baseChangeJointEigenspace α φ :=
+  intertwiningMap_apply_mem_of_forall_comp_eq
+    (fun F e ↦ IntertwiningMap.comp_baseChange_eq_baseChange_comp (fun f ↦ (hα f e).eq) F) f x
 
 /-- **There are no nonzero intertwining maps between the joint eigenspaces at `φ ≠ ψ`**, if `L` is
 projective over `k` with preconnected prime spectrum, for instance a domain that is free over `k`,
@@ -477,7 +490,7 @@ end Twist
 
 section Isomorphic
 
-variable {k E L G V : Type*} [Field k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
+variable {k E L G V : Type*} [CommRing k] [Field E] [Algebra k E] [CommRing L] [Algebra k L]
   [Monoid G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
   {α : E →ₐ[k] IntertwiningMap ρ ρ}
 
@@ -515,12 +528,66 @@ theorem nontrivial_baseChangeJointEigenspace [Nontrivial V] [Nontrivial L]
   exact zero_ne_one (eq_of_smul_eq_smul (α := (ρ.baseChangeJointEigenspace α φ).toSubmodule)
     fun _ ↦ Subsingleton.elim ((0 : L) • _) _)
 
+/-- If `k` acts on `L` and `V` through a field `K` for which `k → K` is an epimorphism of rings, the
+scalar extension to `L` of a central endomorphism of `ρ` is central, although `L` need not be
+projective over `k`. -/
+private theorem comp_baseChange_eq_baseChange_comp_of_isEpi (K : Type*) [Field K] [Algebra k K]
+    [Algebra.IsEpi k K] [Algebra K L] [IsScalarTower k K L] [Module K V] [IsScalarTower k K V]
+    {c : IntertwiningMap ρ ρ} (hc : ∀ f : IntertwiningMap ρ ρ, f.comp c = c.comp f)
+    (F : IntertwiningMap (baseChange L ρ) (baseChange L ρ)) :
+    F.comp (c.baseChange L) = (c.baseChange L).comp F := by
+  -- Every `k`-linear map between `K`-modules is `K`-linear, so `ρ` is the restriction of a
+  -- representation `σ` over `K`, and `L ⊗[k] V = L ⊗[K] V`.
+  have : LinearMap.CompatibleSMul V V K k := ⟨Algebra.IsEpi.linearMap_map_smul⟩
+  have := Algebra.IsEpi.tensorProduct_compatibleSMul k K L V
+  obtain ⟨σ, rfl⟩ : ∃ σ : Representation K G V, σ.restrictScalars k = ρ :=
+    ⟨ρ.restrictScalars K, by ext; simp⟩
+  obtain ⟨d, rfl⟩ : ∃ d : IntertwiningMap σ σ, d.restrictScalars k = c :=
+    ⟨⟨c.toLinearMap.restrictScalars K, fun g ↦ LinearMap.ext fun v ↦ by
+      simpa using c.isIntertwining _ _ g v⟩, DFunLike.ext _ _ fun v ↦ by simp⟩
+  -- Transport `F` to `L ⊗[K] V`, where `L` is free over `K`.
+  let ε : (baseChange L (σ.restrictScalars k)).Equiv (baseChange L σ) :=
+    (baseChangeRestrictScalarsMap k L σ).ofBijective <| by
+      rw [← IntertwiningMap.coe_toLinearMap, toLinearMap_baseChangeRestrictScalarsMap]
+      exact (TensorProduct.equivOfCompatibleSMul K k L L V).bijective
+  have hε (x : L ⊗[k] V) : ε ((d.restrictScalars k).baseChange L x) = d.baseChange L (ε x) := by
+    induction x using TensorProduct.inductionOn with
+    | tmul a v => simp [ε]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h := IntertwiningMap.comp_baseChange_eq_baseChange_comp (c := d) (d := d)
+    (fun f ↦ DFunLike.ext _ _ fun v ↦ by simpa using congr($(hc (f.restrictScalars k)) v))
+    ((ε.toIntertwiningMap.comp F).comp ε.symm.toIntertwiningMap)
+  refine DFunLike.ext _ _ fun x ↦ ε.toLinearEquiv.injective ?_
+  simpa [← hε] using congr($h (ε x))
+
+/-- If `E` is a field that is central in the endomorphisms of `ρ` and maps to `L`, then its action
+on `L ⊗[k] V` is central in the endomorphisms of `L ⊗[k] ρ`, for every commutative ring `k`. -/
+private theorem comp_baseChange_eq_baseChange_comp_of_field
+    (hα : ∀ (f : IntertwiningMap ρ ρ) (e : E), Commute f (α e)) (φ : E →ₐ[k] L)
+    (F : IntertwiningMap (baseChange L ρ) (baseChange L ρ)) (e : E) :
+    F.comp ((α e).baseChange L) = ((α e).baseChange L).comp F := by
+  -- The structure map `k → E` factors through the residue field `K` at its kernel.
+  let p := RingHom.ker (algebraMap k E)
+  have : p.IsPrime := RingHom.ker_isPrime _
+  let K := p.ResidueField
+  let ι : K →ₐ[k] E := Ideal.ResidueField.liftₐ p (Algebra.ofId k E) le_rfl fun x hx ↦
+    IsUnit.mk0 _ hx
+  have : Algebra.IsEpi (Localization.AtPrime p) K :=
+    Algebra.isEpi_of_surjective_algebraMap _ _ IsLocalRing.residue_surjective
+  have : Algebra.IsEpi k K := .trans k (Localization.AtPrime p) K
+  let : Module K V := Module.compHom V (α.comp ι).toRingHom
+  have : IsScalarTower k K V := (α.comp ι).isScalarTower_compHom
+  let : Algebra K L := (φ.comp ι).toRingHom.toAlgebra
+  have : IsScalarTower k K L := IsScalarTower.of_algHom (φ.comp ι)
+  exact comp_baseChange_eq_baseChange_comp_of_isEpi K (fun f ↦ (hα f e).eq) F
+
 /-- **Different joint eigenspaces are not isomorphic**, if `V` is nonzero, `E` is a field commuting
 with all the endomorphisms of `ρ`, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto
-a direct factor, for instance because `E` is finite and separable over `k`. Here `L` is any
-commutative `k`-algebra. If its prime spectrum is not preconnected, there can be nonzero
-intertwining maps between different joint eigenspaces, but no isomorphisms. This applies to an
-irreducible `ρ` and the centre `E` of its endomorphism ring. -/
+a direct factor, for instance because `k` is a field and `E` is finite and separable over `k`. Here
+`L` is any commutative algebra over the commutative ring `k`, not necessarily projective. If its
+prime spectrum is not preconnected, there can be nonzero intertwining maps between different joint
+eigenspaces, but no isomorphisms. This applies to an irreducible `ρ` over a field and the centre `E`
+of its endomorphism ring. -/
 theorem nonempty_equiv_baseChangeJointEigenspace_iff [Nontrivial V]
     (hα : ∀ (f : IntertwiningMap ρ ρ) (e : E), Commute f (α e)) {φ ψ : E →ₐ[k] L}
     [hφ : φ.IsBaseChangeFactor] :
@@ -532,7 +599,8 @@ theorem nonempty_equiv_baseChangeJointEigenspace_iff [Nontrivial V]
     f.toLinearEquiv.injective (Subtype.ext ?_)
   -- The vector `f x` lies in both joint eigenspaces, so `e` acts on it as `φ e` and as `ψ e`.
   have hmem : (f x : L ⊗[k] V) ∈ ρ.baseChangeJointEigenspace α φ := by
-    simpa using intertwiningMap_apply_mem_baseChangeJointEigenspace hα
+    simpa using intertwiningMap_apply_mem_of_forall_comp_eq
+      (comp_baseChange_eq_baseChange_comp_of_field hα φ)
       ((ρ.baseChangeJointEigenspace α ψ).subtype.comp f.toIntertwiningMap) x
   simpa using (mem_baseChangeJointEigenspace.1 hmem e).symm.trans
     (mem_baseChangeJointEigenspace.1 (f x).property e)

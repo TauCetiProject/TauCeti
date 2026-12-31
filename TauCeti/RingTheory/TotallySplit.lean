@@ -28,7 +28,8 @@ characters identifies `A` with the algebra of `K`-valued functions on them
 (`TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`), so `A` is totally split
 (`Algebra.IsFiniteSplit`), and in particular étale over `K`. Conversely, a totally split algebra
 has exactly `finrank K A` characters (`Algebra.IsFiniteSplit.card_algHom_eq_finrank`) and is the
-algebra of functions on them (`Algebra.IsFiniteSplit.pi_id_bijective`).
+algebra of functions on them (`Algebra.IsFiniteSplit.pi_id_bijective`); this holds over every
+commutative ring `K` with preconnected prime spectrum.
 
 More generally, let `K` be a commutative ring and let `Ω` be a commutative `K`-algebra such that the
 prime spectrum of `Ω` is preconnected, for instance a field, a domain or a local ring. If `Ω` splits
@@ -53,8 +54,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   a field with at least `finrank K A` characters is totally split.
 * `Algebra.IsFiniteSplit.of_injective`: over a field, a subalgebra of a totally split algebra is
   totally split.
-* `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra has exactly
-  `finrank K A` characters.
+* `Algebra.IsFiniteSplit.card_algHom_eq_finrank`: a totally split algebra over a ring with
+  preconnected spectrum has exactly `finrank K A` characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
   algebra over a ring with preconnected spectrum with the algebra of functions on its characters.
 * `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
@@ -116,17 +117,6 @@ theorem Algebra.IsFiniteSplit.of_injective {K A B : Type*} [Field K] [CommRing A
   ext i
   exact congr_fun hxy (((Pi.evalAlgHom K (fun _ ↦ K) i).comp e.toAlgHom).comp g)
 
-/-- **A totally split algebra has as many characters as its dimension.** If `A` is isomorphic to
-a finite product of copies of the field `K`, then it has exactly `finrank K A` characters
-`A →ₐ[K] K`. -/
-theorem Algebra.IsFiniteSplit.card_algHom_eq_finrank {K A : Type*} [Field K] [CommRing A]
-    [Algebra K A] [Algebra.IsFiniteSplit K A] :
-    Nat.card (A →ₐ[K] K) = Module.finrank K A := by
-  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A
-  rw [Nat.card_congr (e.arrowCongr AlgEquiv.refl), ← Nat.card_congr (Pi.evalAlgHomEquiv K _),
-    e.toLinearEquiv.finrank_eq]
-  simp
-
 /-- Over a nontrivial ring with preconnected spectrum, the characters of a totally split algebra are
 its coordinates: they are indexed by the factors of a splitting `e`. -/
 private theorem Algebra.IsFiniteSplit.exists_equiv_algHom (K A : Type*) [CommRing K]
@@ -141,6 +131,21 @@ private theorem Algebra.IsFiniteSplit.exists_equiv_algHom (K A : Type*) [CommRin
       exact ⟨j, by rw [Subsingleton.elim ψ (AlgHom.id K K), AlgHom.id_comp]⟩⟩
   have hi (j : Fin n) : i j = Pi.evalAlgHom K (fun _ ↦ K) j := Equiv.ofBijective_apply _ _ _
   exact ⟨n, e, i.trans (e.symm.arrowCongr AlgEquiv.refl), fun j a ↦ by simp [hi]⟩
+
+/-- **A totally split algebra has as many characters as its rank.** If the prime spectrum of `K` is
+preconnected, for instance if `K` is a field or a domain, and `A` is isomorphic to a finite product
+of copies of `K`, then `A` has exactly `finrank K A` characters `A →ₐ[K] K`. -/
+theorem Algebra.IsFiniteSplit.card_algHom_eq_finrank {K A : Type*} [CommRing K]
+    [PreconnectedSpace (PrimeSpectrum K)] [CommRing A] [Algebra K A] [Algebra.IsFiniteSplit K A] :
+    Nat.card (A →ₐ[K] K) = Module.finrank K A := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · have : Nonempty (A →ₐ[K] K) := (Algebra.IsFiniteSplit.nonempty_algEquiv_fun K A).elim
+      fun _ ⟨e⟩ ↦ ⟨(default : (Fin _ → K) →ₐ[K] K).comp e.toAlgHom⟩
+    have : Subsingleton (A →ₐ[K] K) := DFunLike.coe_injective.subsingleton
+    rw [Nat.card_unique, Module.finrank_subsingleton]
+  obtain ⟨n, e, i, -⟩ := Algebra.IsFiniteSplit.exists_equiv_algHom K A
+  rw [← Nat.card_congr i, e.toLinearEquiv.finrank_eq]
+  simp
 
 /-- **A totally split algebra is the algebra of functions on its characters.** If the prime spectrum
 of `K` is preconnected, for instance if `K` is a field or a domain, and `A` is isomorphic to a
