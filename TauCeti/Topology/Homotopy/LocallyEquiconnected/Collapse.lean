@@ -16,11 +16,12 @@ import TauCeti.Topology.Homotopy.Homotopic.With
 # Collapsing finitely many points of a locally equiconnected space
 
 Every point of a metrizable locally equiconnected space has the homotopy extension property
-(`TauCeti.LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton`): the connecting paths
-contract a neighbourhood of the point onto it, and keep the point fixed. So the identity of such a
-space is homotopic, relative to a base point `x₀`, to a map `θ` which sends finitely many points in
-the path component of `x₀` to `x₀` (`Set.Finite.exists_homotopicRel_id_apply_eq_of_joined`). Up to
-homotopy, `θ` collapses a tree which joins the points to `x₀`.
+(`TauCeti.hasHomotopyExtensionProperty_singleton_of_locallyEquiconnectedSpace`): the connecting
+paths contract a neighbourhood of the point onto it, and keep the point fixed. So the identity of
+such a space is homotopic, relative to a base point `x₀`, to a map `θ` which sends finitely many
+points in the path component of `x₀` to `x₀`
+(`Set.Finite.exists_homotopicRel_id_apply_eq_of_locallyEquiconnectedSpace`). Up to homotopy, `θ`
+collapses a tree which joins the points to `x₀`.
 
 Mapping spaces `C(K, X)` out of a compact Hausdorff space `K` are again metrizable and locally
 equiconnected. If `X` is connected, the null-homotopic maps `K → X` are all joined to the
@@ -32,10 +33,10 @@ space, and `θ` turns it into a loop at the constant loop.
 
 ## Main results
 
-* `TauCeti.LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton`: points of a metrizable
-  locally equiconnected space have the homotopy extension property.
-* `Set.Finite.exists_homotopicRel_id_apply_eq_of_joined`: a self-map homotopic to the identity
-  relative to `x₀` which sends finitely many points joined to `x₀` to `x₀`.
+* `TauCeti.hasHomotopyExtensionProperty_singleton_of_locallyEquiconnectedSpace`: points of a
+  metrizable locally equiconnected space have the homotopy extension property.
+* `Set.Finite.exists_homotopicRel_id_apply_eq_of_locallyEquiconnectedSpace`: a self-map homotopic
+  to the identity relative to `x₀` which sends finitely many points joined to `x₀` to `x₀`.
 * `Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic`: the same for finitely
   many null-homotopic maps and a constant map in a mapping space.
 
@@ -55,7 +56,7 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X] [MetrizableSpace X] [LocallyEquiconnectedSpace X]
 
 /-- **A point of a metrizable locally equiconnected space has the homotopy extension property.** -/
-theorem LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton (x : X) :
+theorem hasHomotopyExtensionProperty_singleton_of_locallyEquiconnectedSpace (x : X) :
     HasHomotopyExtensionProperty ({x} : Set X) := by
   let := metrizableSpaceMetric X
   obtain ⟨W, l, h⟩ := LocallyEquiconnectedSpace.exists_isEquiconnecting (X := X)
@@ -104,11 +105,11 @@ theorem LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton (x : X)
 /-- **Collapsing finitely many points to a base point.** In a metrizable locally equiconnected space
 `X`, let `P` be a finite set of points which are joined to `x₀`. Then some self-map `θ` of `X`,
 homotopic to the identity relative to `x₀`, sends every point of `P` to `x₀`. -/
-theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_of_joined {P : Set X} (hP : P.Finite)
-    {x₀ : X} (h : ∀ x ∈ P, Joined x x₀) :
+theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_of_locallyEquiconnectedSpace {P : Set X}
+    (hP : P.Finite) {x₀ : X} (h : ∀ x ∈ P, Joined x x₀) :
     ∃ θ : C(X, X), θ.HomotopicRel (ContinuousMap.id X) {x₀} ∧ ∀ x ∈ P, θ x = x₀ :=
   hP.exists_homotopicRel_id_apply_eq_of_hasHomotopyExtensionProperty
-    (fun x _ ↦ LocallyEquiconnectedSpace.hasHomotopyExtensionProperty_singleton x) h
+    (fun x _ ↦ hasHomotopyExtensionProperty_singleton_of_locallyEquiconnectedSpace x) h
 
 /-- **Collapsing finitely many null-homotopic maps to a constant map.** Let `K` be a compact
 space, for instance a compact Hausdorff space (so that `LocallyCompactPair K X` holds), `X` a
@@ -125,7 +126,7 @@ theorem _root_.Set.Finite.exists_homotopicRel_id_apply_eq_const_of_nullhomotopic
         ∀ g ∈ P, θ g = ContinuousMap.const K x₀ := by
   have : ConnectedSpace X := ⟨⟨x₀⟩⟩
   have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.2 inferInstance
-  refine hP.exists_homotopicRel_id_apply_eq_of_joined fun g hg ↦ ?_
+  refine hP.exists_homotopicRel_id_apply_eq_of_locallyEquiconnectedSpace fun g hg ↦ ?_
   obtain ⟨x, hx⟩ := h g hg
   exact ContinuousMap.homotopic_iff_joined.1
     (hx.trans ⟨(PathConnectedSpace.somePath x x₀).toHomotopyConst⟩)
