@@ -21,7 +21,7 @@ The underlying quiver determines which lists of vertices are sink-admissible. Th
 maps along such a list use the **current** labels, which can change even when the underlying
 quiver returns to its original orientation. The branch system consists of the nonnegative
 integral vectors taken to a coordinate vector by one of these composites. The linear
-action commutes with change of scalars, so negation on the integral coordinate vectors
+action commutes with additive maps on coordinates, so negation on the integral coordinate vectors
 implies negation on every vector over any commutative ring.
 
 The graph and linear operations support computation on concrete finite examples,
@@ -168,6 +168,38 @@ theorem reflectList_append (l m : List V) :
     G.reflectList (l ++ m) = (G.reflectList l).reflectList m :=
   List.foldl_append
 
+/-- For distinct endpoints a repetition-free list reverses an arrow if exactly one
+endpoint occurs, rotating its label once for each endpoint on the list. -/
+theorem label_reflectList_of_nodup {l : List V} (hl : l.Nodup) {i j : V} (hij : i ≠ j) :
+    (G.reflectList l).label i j =
+      if i ∈ l then
+        if j ∈ l then (G.label i j).rotate 2 else (G.label j i).rotate 1
+      else if j ∈ l then (G.label j i).rotate 1 else G.label i j := by
+  induction l generalizing G with
+  | nil => simp
+  | cons k l ih =>
+    obtain ⟨hk, hnd⟩ := List.nodup_cons.mp hl
+    rw [reflectList_cons, ih _ hnd]
+    by_cases hi : i = k
+    · subst k
+      by_cases hj : j ∈ l <;> simp [hk, hj, hij.symm]
+    by_cases hj : j = k
+    · subst k
+      by_cases h : i ∈ l <;> simp [hk, h, hij]
+    · simp [hi, hj]
+
+/-- Each pass through a repetition-free list containing both distinct endpoints
+restores the arrow direction and advances the label by two places. -/
+theorem label_reflectList_flatten_replicate {l : List V} (hl : l.Nodup) {i j : V}
+    (hij : i ≠ j) (hi : i ∈ l) (hj : j ∈ l) (n : ℕ) :
+    (G.reflectList (List.replicate n l).flatten).label i j = (G.label i j).rotate (2 * n) := by
+  induction n generalizing G with
+  | zero => simp
+  | succ n ih =>
+    simp only [List.replicate_succ, List.flatten_cons, reflectList_append, ih,
+      label_reflectList_of_nodup _ hl hij, if_pos hi, if_pos hj, List.rotate_rotate,
+      Nat.mul_succ, Nat.add_comm]
+
 @[simp] theorem toQuiver_reflectList (l : List V) :
     (G.reflectList l).toQuiver = Quiver.reflectList G.toQuiver l :=
   (List.foldl_hom toQuiver (fun G i ↦ (G.toQuiver_reflectAt i).symm)).symm
@@ -217,6 +249,11 @@ omit [DecidableEq V] in
     rw [Quiver.isSinkAdmissible_cons, Quiver.isSourceAdmissible_cons, isSink_iff, isSource_iff,
       ← toQuiver_reflectAt, ← toQuiver_unreflectAt, ← ih (G.unreflectAt i), unreflectAt_def, op_op]
     simp [List.reverse_eq_iff]
+
+/-- Test source admissibility by testing sinks in the opposite graph. -/
+instance decidableIsSourceAdmissible [Fintype V] (l : List V) :
+    Decidable (Quiver.IsSourceAdmissible G.toQuiver l) :=
+  decidable_of_iff _ (G.isSinkAdmissible_op_iff l)
 
 /-! ## The linear action -/
 
@@ -310,19 +347,20 @@ theorem reflectionList_append (l m : List V) :
 
 section Scalars
 
-variable {S : Type*} [CommRing S]
+variable {S : Type*} [CommRing S] {F : Type*} [FunLike F R S] [AddMonoidHomClass F R S]
 
-/-- A ring homomorphism applied to the coordinates commutes with a labeled reflection. -/
-theorem reflection_comp (f : R →+* S) (i : V) (x : V → R) :
+/-- An additive map applied to the coordinates commutes with a labeled reflection. -/
+theorem reflection_comp (f : F) (i : V) (x : V → R) :
     G.reflection i (f ∘ x) = f ∘ G.reflection i x := by
   funext j
   by_cases hj : j = i
   · subst j
-    simp [reflection_apply_self]
+    simp only [reflection_apply_self, Function.comp_apply, map_add, map_neg, map_sum,
+      ← nsmul_eq_mul, map_nsmul]
   · simp [hj]
 
-/-- Changing the coefficient ring commutes with a sequence of labeled reflections. -/
-theorem reflectionList_comp (f : R →+* S) (l : List V) (x : V → R) :
+/-- Applying an additive map coordinatewise commutes with a sequence of reflections. -/
+theorem reflectionList_comp (f : F) (l : List V) (x : V → R) :
     G.reflectionList l (f ∘ x) = f ∘ G.reflectionList l x := by
   induction l generalizing G x with
   | nil => simp

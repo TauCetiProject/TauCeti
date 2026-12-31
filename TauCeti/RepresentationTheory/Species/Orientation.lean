@@ -49,7 +49,7 @@ theorem eq_two_iff (h : G.IsOrientation C) {i j : V} (hne : i ≠ j) :
   · rw [← hl, he, eq_self, true_and]
     exact ⟨(G.isDimensionSequence j i).eq_of_length_eq_two, fun e => by simp [e]⟩
 
-/-- The diagram is unchanged when the incident labels are reversed and rotated. -/
+/-- Reversing incident arrows and rotating their labels preserves the Coxeter diagram. -/
 theorem reflectAt [DecidableEq V] (h : G.IsOrientation C) (i : V) :
     (G.reflectAt i).IsOrientation C where
   loopless j := by

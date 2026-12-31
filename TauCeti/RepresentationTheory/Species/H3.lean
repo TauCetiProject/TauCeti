@@ -49,6 +49,22 @@ def h₃ (a b : Bool) (k : Fin 5) : LabeledGraph (Fin 3) where
       else if (i, j) = (if b then (1, 2) else (2, 1)) then [1, 2, 2, 1, 3].rotate k.val
       else [0, 0] := (rfl)
 
+/-- The two directions and the rotation uniquely determine the graph and can be
+recovered from its labels. -/
+@[simp] theorem h₃_eq_h₃_iff {a b a' b' : Bool} {k k' : Fin 5} :
+    h₃ a b k = h₃ a' b' k' ↔ a = a' ∧ b = b' ∧ k = k' := by
+  constructor
+  · intro h
+    have he : ∀ i j, (h₃ a b k).label i j = (h₃ a' b' k').label i j := by
+      intro i j
+      rw [h]
+    clear h
+    simp only [label_h₃] at he
+    revert he
+    decide +revert +kernel
+  · rintro ⟨rfl, rfl, rfl⟩
+    rfl
+
 /-- Reflection reverses each incident edge and advances the five-term label at 1 and 2. -/
 @[simp] theorem reflectAt_h₃ (a b : Bool) (k : Fin 5) (i : Fin 3) :
     (h₃ a b k).reflectAt i = h₃ (if i = 2 then a else !a) (if i = 0 then b else !b)
@@ -131,16 +147,24 @@ private def diagram (s : State) := h₃ s.1 s.2.1 s.2.2
 
 variable {G : LabeledGraph (Fin 3)}
 
-/-- Five passes through all vertices restore the labels in any order, since each
-edge is reversed ten times. -/
+/-- Five complete passes in any order restore the labels. Ten rotations preserve
+both the constant three-term label and the five-term label. -/
 theorem IsOrientation.reflectList_flatten_replicate_five_eq_self_H₃
     (h : G.IsOrientation CoxeterMatrix.H₃) {l : List (Fin 3)} (hp : l.Perm [0, 1, 2]) :
     G.reflectList (List.replicate 5 l).flatten = G := by
-  obtain ⟨a, b, k, rfl⟩ := h.exists_eq_h₃
+  have hall : ∀ i, i ∈ l := fun i =>
+    hp.mem_iff.mpr ((by decide : ∀ j : Fin 3, j ∈ [0, 1, 2]) i)
   ext i j : 3
-  exact (by decide +kernel : ∀ s : State, ∀ p ∈ ([0, 1, 2] : List (Fin 3)).permutations',
-    ∀ u v, ((diagram s).reflectList (List.replicate 5 p).flatten).label u v =
-      (diagram s).label u v) (a, b, k) l (List.mem_permutations'.mpr hp) i j
+  by_cases hij : i = j
+  · subst j
+    rw [(h.reflectList _).loopless, h.loopless]
+  rw [G.label_reflectList_flatten_replicate (hp.nodup_iff.mpr (by decide))
+    hij (hall i) (hall j)]
+  obtain ⟨a, b, k, rfl⟩ := h.exists_eq_h₃
+  rw [label_h₃]
+  have hk := List.rotate_length_mul (([1, 2, 2, 1, 3] : List ℕ).rotate k.val) 2
+  rw [List.length_rotate] at hk
+  split_ifs <;> first | rfl | exact hk
 
 /-- Five passes through any complete sink-admissible order negate every vector.
 The coefficients come from the current labels at each of the fifteen steps. -/
@@ -177,7 +201,7 @@ private theorem nonneg_candidates :
 
 private theorem nodup_candidates : ∀ s, (candidates s).Nodup := by decide +kernel
 
-private theorem reflection_mem_candidates :
+private theorem reflection_mem_or_neg_mem_candidates :
     ∀ s i, (∀ j, (diagram s).label i j = [0, 0]) →
       ∀ x ∈ candidates (next s i), (diagram s).reflection i x ∈ candidates s ∨
         -((diagram s).reflection i x) ∈ candidates s := by decide +kernel
@@ -191,7 +215,7 @@ theorem IsOrientation.branchSystem_H₃ (h : G.IsOrientation CoxeterMatrix.H₃)
   have hperm := pullbacks_perm_candidates (a, b, k) l (List.mem_permutations'.mpr hp) hl
   have hsub := branchSystem_subset_of_reflection diagram (fun s => {x | x ∈ candidates s})
     simple_mem_candidates (fun s i hi => ⟨next s i, reflectAt_h₃ s.1 s.2.1 s.2.2 i,
-      reflection_mem_candidates s i (((diagram s).isSink_iff i).mp hi)⟩)
+      reflection_mem_or_neg_mem_candidates s i (((diagram s).isSink_iff i).mp hi)⟩)
     (a, b, k) (nonneg_candidates (a, b, k))
   refine Set.Subset.antisymm (fun _ hx => hperm.mem_iff.mpr (hsub hx)) fun x hx => ?_
   exact (h₃ a b k).mem_branchSystem_of_mem_pullbacks (isSinkAdmissible_h₃_replicate hp hl k 5)
