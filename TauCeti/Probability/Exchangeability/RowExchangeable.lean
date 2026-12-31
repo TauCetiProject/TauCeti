@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 -- Non-public: evaluating a random probability measure at a fixed measurable set is measurable.
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
 -- Non-public: equality of process laws is reduced to their finite-dimensional laws.
-import Mathlib.Probability.Process.FiniteDimensionalLaws
+import TauCeti.Probability.Process.FiniteDimensionalLaws
 
 /-!
 # Row exchangeable arrays and the factorization of their directing measure
@@ -156,19 +156,13 @@ theorem rowExchangeable_iff_forall_prodCongrRight_mem_finitary [IsFiniteMeasure 
         Measurable.of_eval fun p => measurable_pi_apply (p.1, ρ p.1 p.2)
       exact hρ.comp_aemeasurable hZ
     by_cases hY : AEMeasurable (fun ω => fun p : ι × ℕ => Y p ω) μ
-    · rw [ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq (hshift π Y hY) hY]
-      intro F
+    · refine (ProbabilityTheory.identDistrib_of_forall_finset_exists (hshift π Y hY)
+        fun F => ?_).map_eq
       obtain ⟨τ, hτfin, hτ⟩ :=
         Equiv.Perm.exists_prodCongrRight_mem_finitary_apply_eq_on_finset π F
-      have hτmap := (ProbabilityTheory.map_eq_iff_forall_finset_map_restrict_eq
-        (hshift τ Y hY) hY).mp (h τ hτfin) F
-      have heq : (fun ω => F.restrict fun p : ι × ℕ => Y (p.1, τ p.1 p.2) ω) =
-          fun ω => F.restrict fun p : ι × ℕ => Y (p.1, π p.1 p.2) ω := by
-        funext ω p
-        obtain ⟨q, hq⟩ := p
-        simpa only [Finset.restrict_def] using
-          congrArg (fun k => Y (q.1, k) ω) (hτ q hq)
-      rwa [heq] at hτmap
+      exact ⟨fun p => Y (p.1, τ p.1 p.2), fun p hp => .of_forall fun ω =>
+          congrArg (fun k => Y (p.1, k) ω) (hτ p hp),
+        ⟨hshift τ Y hY, hY, h τ hτfin⟩⟩
     · have hπ : ¬ AEMeasurable (fun ω => fun p : ι × ℕ => Y (p.1, π p.1 p.2) ω) μ := fun hs =>
         hY (by simpa using hshift (fun a => (π a).symm) _ hs)
       obtain rfl | hμ := eq_or_ne μ 0
