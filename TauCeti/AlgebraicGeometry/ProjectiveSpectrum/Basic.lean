@@ -48,6 +48,9 @@ of the structure sheaf of `Spec` over basic opens
 
 * `AlgebraicGeometry.Proj.mapIso`: the isomorphism `Proj ℬ ≅ Proj 𝒜` induced by mutually inverse
   graded ring homomorphisms.
+* `AlgebraicGeometry.Proj.isoOfAlgEquiv`: the isomorphism `Proj A ≅ Proj B` induced by an
+  `R`-algebra isomorphism `A ≃ₐ[R] B` preserving degrees, over `Spec R`
+  (`AlgebraicGeometry.Proj.isoOfAlgEquiv_hom_toSpecCoeff`).
 
 ## Main results
 
@@ -740,6 +743,34 @@ theorem map_toSpecCoeff {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → S
   rw [toSpecCoeff, map_toSpecZero_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, toSpecCoeff]
   congr 3
   exact RingHom.ext hR
+
+section AlgEquiv
+
+variable {𝒜} {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B} [GradedAlgebra ℬ]
+  (e : A ≃ₐ[R] B) (he : ∀ k x, e x ∈ ℬ k ↔ x ∈ 𝒜 k)
+
+/-- **The projective spectra of isomorphic graded algebras.** An `R`-algebra isomorphism
+`e : A ≃ₐ[R] B` sending the degree `k` part of `A` onto that of `B` induces `Proj A ≅ Proj B`,
+over `Spec R` (`isoOfAlgEquiv_hom_toSpecCoeff`). -/
+noncomputable def isoOfAlgEquiv : Proj 𝒜 ≅ Proj ℬ :=
+  mapIso ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
+    ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩ e.symm_apply_apply e.apply_symm_apply
+
+/-- The isomorphism `Proj A ≅ Proj B` induced by a graded isomorphism `A ≃ₐ[R] B` lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem isoOfAlgEquiv_hom_toSpecCoeff :
+    (isoOfAlgEquiv e he).hom ≫ toSpecCoeff ℬ = toSpecCoeff 𝒜 :=
+  -- On degree zero the map is `e.symm`, which fixes the scalars.
+  map_toSpecCoeff _ _ _ fun r ↦ Subtype.ext (e.symm.commutes r)
+
+/-- The inverse isomorphism `Proj B ≅ Proj A` lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem isoOfAlgEquiv_inv_toSpecCoeff :
+    (isoOfAlgEquiv e he).inv ≫ toSpecCoeff 𝒜 = toSpecCoeff ℬ := by
+  rw [Iso.inv_comp_eq, isoOfAlgEquiv_hom_toSpecCoeff]
+
+end AlgEquiv
 
 end Coeff
 

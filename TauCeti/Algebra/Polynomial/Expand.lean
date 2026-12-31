@@ -175,10 +175,7 @@ theorem exists_pow_eq_of_derivative_eq_zero (p : ℕ) [Fact p.Prime] [CharP R p]
     (hf : derivative f = 0) (hcoeff : ∀ n, ∃ a, a ^ p = f.coeff n) : ∃ g, g ^ p = f := by
   have hp : p.Prime := Fact.out
   have hf' : expand R p (contract p f) = f := by
-    ext n
-    rw [coeff_expand hp.pos, coeff_contract hp.ne_zero]
-    split_ifs with hn
-    · rw [Nat.div_mul_cancel hn]
+    refine expand_contract_of_coeff_eq_zero fun n hn ↦ ?_
     -- For `p ∤ n` the coefficient `n a` of the derivative is zero, and `n` is invertible.
     obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := n)
       (by rintro rfl; exact hn (dvd_zero p))
@@ -187,9 +184,9 @@ theorem exists_pow_eq_of_derivative_eq_zero (p : ℕ) [Fact p.Prime] [CharP R p]
     have h1 : (((n + 1) * m : ℕ) : R) = 1 := by
       rw [CharP.cast_eq_mod R p, hm, Nat.cast_one]
     have h0 : f.coeff (n + 1) * ((n : R) + 1) = 0 := by rw [← coeff_derivative, hf, coeff_zero]
-    calc 0 = f.coeff (n + 1) * ((n : R) + 1) * m := by rw [h0, zero_mul]
-      _ = f.coeff (n + 1) * ((n + 1) * m : ℕ) := by push_cast; ring
-      _ = f.coeff (n + 1) := by rw [h1, mul_one]
+    calc f.coeff (n + 1) = f.coeff (n + 1) * ((n + 1) * m : ℕ) := by rw [h1, mul_one]
+      _ = f.coeff (n + 1) * ((n : R) + 1) * m := by push_cast; ring
+      _ = 0 := by rw [h0, zero_mul]
   obtain ⟨g, hg⟩ : contract p f ∈ lifts (frobenius R p) := by
     refine (lifts_iff_coeff_lifts _).mpr fun n ↦ ?_
     rw [coeff_contract hp.ne_zero]

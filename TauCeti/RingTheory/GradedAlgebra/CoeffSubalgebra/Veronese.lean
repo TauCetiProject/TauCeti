@@ -37,7 +37,7 @@ this identifies the Veronese subalgebra `⨁ₖ I_{dk} X^{dk}` with the Rees alg
   defined when `N k ≤ M (d k)` for every `k`.
 * `TauCeti.coeffSubalgebra.veroneseEquiv d h`: for `d ≠ 0` and `N k = M (d k)`, the isomorphism
   `⨁ₖ Nₖ Xᵏ ≃ₐ[R] (⨁ₙ Mₙ Xⁿ)^{(d)}` onto the `d`-th Veronese subalgebra.
-* `TauCeti.coeffSubalgebra.veroneseEquivReesAlgebra I d h`: for a graded family of ideals `I` with
+* `TauCeti.coeffSubalgebra.reesAlgebraEquivVeronese I d h`: for a graded family of ideals `I` with
   `I_{dk} = (I_d)ᵏ` for every `k`, the isomorphism from the Rees algebra `A[I_d t]` onto the `d`-th
   Veronese subalgebra of `⨁ₙ Iₙ tⁿ`.
 
@@ -47,8 +47,9 @@ this identifies the Veronese subalgebra `⨁ₖ I_{dk} X^{dk}` with the Rees alg
   `TauCeti.coeffSubalgebra.veroneseEquiv_symm_mem_grade_iff`: the isomorphism and its inverse
   preserve degrees, the degree `k` part of the Veronese subalgebra being `M_{dk} X^{dk}`.
 * `TauCeti.coeffSubalgebra.coe_veroneseEquiv_symm_apply`: the inverse is `Polynomial.contract d`.
-* `TauCeti.coeffSubalgebra.veroneseEquivReesAlgebra_mem_veroneseGrading_iff`: that isomorphism
-  sends the degree `k` part `(I_d)ᵏ tᵏ` onto `I_{dk} t^{dk}`.
+* `TauCeti.coeffSubalgebra.reesAlgebraEquivVeronese_mem_veroneseGrading_iff` and
+  `TauCeti.coeffSubalgebra.reesAlgebraEquivVeronese_symm_mem_grade_iff`: that isomorphism sends
+  the degree `k` part `(I_d)ᵏ tᵏ` onto `I_{dk} t^{dk}`, and its inverse preserves degrees.
 * `TauCeti.coeffSubalgebra.exists_mul_eq_pow`: if `⨁ₙ Mₙ Xⁿ` is of finite type over its
   degree-zero part, there is `e > 0` with `M (m d) = (M d)ᵐ` for every multiple `d` of `e` and
   every `m ≠ 0`.
@@ -203,36 +204,44 @@ variable {A : Type*} [CommRing A] (I : ℕ → Ideal A) [SetLike.GradedMonoid I]
 of ideals of `A` and `d ≠ 0` with `I_{dk} = (I_d)ᵏ` for every `k`, substituting `X ^ d` for `X`
 is an isomorphism from the Rees algebra `A[I_d t]` onto the `d`-th Veronese subalgebra
 `⨁ₖ I_{dk} t^{dk}` of `⨁ₙ Iₙ tⁿ`, graded by
-`veroneseEquivReesAlgebra_mem_veroneseGrading_iff`. -/
-noncomputable def veroneseEquivReesAlgebra (h : ∀ k, I (d * k) = I d ^ k) :
+`reesAlgebraEquivVeronese_mem_veroneseGrading_iff`. -/
+noncomputable def reesAlgebraEquivVeronese (h : ∀ k, I (d * k) = I d ^ k) :
     reesAlgebra (I d) ≃ₐ[A] veronese (grade I) d :=
   (Subalgebra.equivOfEq _ _ (reesAlgebra_eq_coeffSubalgebra (I d))).trans
     (veroneseEquiv d fun k ↦ (h k).symm)
 
 @[simp]
-theorem coe_veroneseEquivReesAlgebra_apply (h : ∀ k, I (d * k) = I d ^ k)
+theorem coe_reesAlgebraEquivVeronese_apply (h : ∀ k, I (d * k) = I d ^ k)
     (f : reesAlgebra (I d)) :
-    (((veroneseEquivReesAlgebra I d h f : veronese (grade I) d) : coeffSubalgebra I) : A[X]) =
+    (((reesAlgebraEquivVeronese I d h f : veronese (grade I) d) : coeffSubalgebra I) : A[X]) =
       Polynomial.expand A d f :=
   (rfl)
 
-/-- The inverse of `veroneseEquivReesAlgebra I d h` is `Polynomial.contract d`. -/
+/-- The inverse of `reesAlgebraEquivVeronese I d h` is `Polynomial.contract d`. -/
 @[simp]
-theorem coe_veroneseEquivReesAlgebra_symm_apply (h : ∀ k, I (d * k) = I d ^ k)
+theorem coe_reesAlgebraEquivVeronese_symm_apply (h : ∀ k, I (d * k) = I d ^ k)
     (g : veronese (grade I) d) :
-    ((veroneseEquivReesAlgebra I d h).symm g : A[X]) =
+    ((reesAlgebraEquivVeronese I d h).symm g : A[X]) =
       contract d ((g : coeffSubalgebra I) : A[X]) := by
-  rw [← contract_expand d (f := ((veroneseEquivReesAlgebra I d h).symm g : A[X])) (NeZero.ne d),
-    ← coe_veroneseEquivReesAlgebra_apply I d h, AlgEquiv.apply_symm_apply]
+  rw [← contract_expand d (f := ((reesAlgebraEquivVeronese I d h).symm g : A[X])) (NeZero.ne d),
+    ← coe_reesAlgebraEquivVeronese_apply I d h, AlgEquiv.apply_symm_apply]
 
-/-- `veroneseEquivReesAlgebra I d h` sends the degree `k` part `(I_d)ᵏ tᵏ` of the Rees algebra
+/-- `reesAlgebraEquivVeronese I d h` sends the degree `k` part `(I_d)ᵏ tᵏ` of the Rees algebra
 onto the degree `k` part `I_{dk} t^{dk}` of the Veronese subalgebra. -/
-theorem veroneseEquivReesAlgebra_mem_veroneseGrading_iff (h : ∀ k, I (d * k) = I d ^ k)
+theorem reesAlgebraEquivVeronese_mem_veroneseGrading_iff (h : ∀ k, I (d * k) = I d ^ k)
     {f : reesAlgebra (I d)} {k : ℕ} :
-    veroneseEquivReesAlgebra I d h f ∈ veroneseGrading (grade I) d k ↔
+    reesAlgebraEquivVeronese I d h f ∈ veroneseGrading (grade I) d k ↔
       f ∈ reesAlgebra.grade (I d) k := by
-  rw [veroneseEquivReesAlgebra, AlgEquiv.trans_apply, veroneseEquiv_mem_veroneseGrading_iff,
+  rw [reesAlgebraEquivVeronese, AlgEquiv.trans_apply, veroneseEquiv_mem_veroneseGrading_iff,
     mem_grade_iff, reesAlgebra.mem_grade_iff, Subalgebra.equivOfEq_apply]
+
+/-- The inverse of `reesAlgebraEquivVeronese I d h` preserves degrees. -/
+@[simp]
+theorem reesAlgebraEquivVeronese_symm_mem_grade_iff (h : ∀ k, I (d * k) = I d ^ k)
+    {g : veronese (grade I) d} {k : ℕ} :
+    (reesAlgebraEquivVeronese I d h).symm g ∈ reesAlgebra.grade (I d) k ↔
+      g ∈ veroneseGrading (grade I) d k := by
+  rw [← reesAlgebraEquivVeronese_mem_veroneseGrading_iff I d h, AlgEquiv.apply_symm_apply]
 
 end ReesAlgebra
 

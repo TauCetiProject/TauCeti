@@ -18,7 +18,7 @@ subalgebra `TauCeti.coeffSubalgebra I = ⨁ₙ Iₙ tⁿ` of `A[t]`, is the clas
 ideal `I_d`.
 
 If `I_{dk} = (I_d)ᵏ` for every `k`, with `d ≠ 0`, the `d`-th Veronese subalgebra of `⨁ₙ Iₙ tⁿ` is
-the Rees algebra `A[I_d t]` (`TauCeti.coeffSubalgebra.veroneseEquivReesAlgebra`), and passing to a
+the Rees algebra `A[I_d t]` (`TauCeti.coeffSubalgebra.reesAlgebraEquivVeronese`), and passing to a
 Veronese subalgebra does not change `Proj` (`AlgebraicGeometry.Proj.isoOfVeroneseEquiv`), so
 
 `Proj (⨁ₙ Iₙ tⁿ) ≅ Proj A[I_d t]` over `Spec A`.
@@ -64,11 +64,11 @@ of ideals of `R` and `d ≠ 0` with `I_{dk} = (I_d)ᵏ` for every `k`, `Proj (�
 isomorphic to the blow-up `Proj R[I_d t]` of `Spec R` along `I_d`, over `Spec R`
 (`coeffSubalgebraIsoReesAlgebra_hom_toSpecCoeff`). It is induced by the isomorphism of `R[I_d t]`
 with the `d`-th Veronese subalgebra of `⨁ₙ Iₙ tⁿ`
-(`TauCeti.coeffSubalgebra.veroneseEquivReesAlgebra`). -/
+(`TauCeti.coeffSubalgebra.reesAlgebraEquivVeronese`). -/
 def coeffSubalgebraIsoReesAlgebra (h : ∀ k, I (d * k) = I d ^ k) :
     Proj (coeffSubalgebra.grade I) ≅ Proj (reesAlgebra.grade (I d)) :=
-  (isoOfVeroneseEquiv (coeffSubalgebra.grade I) d (coeffSubalgebra.veroneseEquivReesAlgebra I d h)
-    fun _ _ ↦ coeffSubalgebra.veroneseEquivReesAlgebra_mem_veroneseGrading_iff I d h).symm
+  (isoOfVeroneseEquiv (coeffSubalgebra.grade I) d (coeffSubalgebra.reesAlgebraEquivVeronese I d h)
+    fun _ _ ↦ coeffSubalgebra.reesAlgebraEquivVeronese_mem_veroneseGrading_iff I d h).symm
 
 /-- The isomorphism `Proj (⨁ₙ Iₙ tⁿ) ≅ Proj R[I_d t]` lies over `Spec R`. -/
 @[reassoc (attr := simp)]
