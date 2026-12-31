@@ -11,9 +11,12 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 /-!
 # The idele norm of the determinant of an adelic matrix
 
-For a number field `K` with adeles `𝔸` and a finite type `ι`, the function `g ↦ |det g|` on
-`GL_ι(𝔸)` is multiplicative, and by the product formula it is `1` on `GL_ι(K)`. This file records
-the two facts in the form in which they are used for functions on `GL_ι(K) \ GL_ι(𝔸)`.
+For a number field `K` with adeles `𝔸` and a finite type `ι`, the determinant of the image in
+`GL_ι(𝔸)` of a matrix `γ ∈ GL_ι(K)` is the principal idele of `det γ`
+(`Matrix.GeneralLinearGroup.det_map_algebraMap`). The function `g ↦ |det g|` on `GL_ι(𝔸)` is
+multiplicative, and by the product formula it is `1` on `GL_ι(K)`, which follows from this
+description of the determinant. These norm facts are recorded in the form in which they are used for
+functions on `GL_ι(K) \ GL_ι(𝔸)`.
 
 ## Main results
 
@@ -36,6 +39,7 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
 /-- For a number field `K` and a finite index type `ι`, the determinant of the image in
 `GL_ι(𝔸_K)` of a matrix in `GL_ι(K)` is the principal idele of its determinant. -/
+@[simp]
 theorem det_map_algebraMap (Y : GL ι K) :
     det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
   refine Units.ext ?_
@@ -44,7 +48,6 @@ theorem det_map_algebraMap (Y : GL ι K) :
 
 /-- **The product formula for `GL_ι(K)`**: the determinant of a rational matrix has idele norm
 `1`. -/
-@[simp]
 theorem ideleNorm_det_map (Y : GL ι K) :
     ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
   rw [det_map_algebraMap, ideleNorm_unitEmbedding]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.QuadraticCharacter
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ContinuousDet
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
