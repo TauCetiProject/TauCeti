@@ -117,7 +117,7 @@ variable [CommRing H] [HopfAlgebra E H] {ν : H →ₐc[E] SlopeProtorus.Coordin
 
 /-- The Newton morphism of a point `c` of `Z_G(ν)` is `ν : D → Z_G(ν)` if and only if the Newton
 morphism of the image of `c` in `G` is `ν : D → G`. -/
-theorem newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff
+theorem _root_.BialgHom.newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff
     (ν : H →ₐc[E] SlopeProtorus.CoordinateRing E)
     {c : WithConv (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal →ₐ[E] Breve E)} :
     newtonHom (BialgHom.mapDomain (A := Breve E) (Bialgebra.Quotient.mkBialgHom (R := E)
@@ -332,7 +332,7 @@ theorem bijOn_mapDomain_centralizer :
       ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 hg)
   have hq := Bialgebra.Quotient.mkBialgHom_surjective (R := E)
     (BialgHom.centralizerHopfIdeal ν).toIdeal
-  have hrep (c) := newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff ν (c := c)
+  have hrep (c) := ν.newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff (c := c)
   refine ⟨fun y hy ↦ ?_, ?_, ?_⟩
   · simpa only [Set.mem_ofPred_eq, BialgHom.toCentralizer_comp_mkBialgHom] using
       IsNewtonRepresentative.mapDomain hy (Bialgebra.Quotient.mkBialgHom _)

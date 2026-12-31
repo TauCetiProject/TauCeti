@@ -302,8 +302,9 @@ theorem twistedCentralizerPointsIso_inv_app_apply (A : CommAlgCat.{u} K)
   (rfl)
 
 variable {b} in
-/-- A morphism to the coordinate ring of `J_b` is determined by its effect on the points
-`g ∈ J_b(A)`. -/
+/-- A morphism from the coordinate ring of `J_b` to a commutative Hopf algebra `J`, that is, a
+homomorphism `Spec J → J_b`, is determined by the induced maps from the points of `Spec J` with
+values in `A` to `J_b(A)`. -/
 @[ext]
 theorem twistedCentralizer_hom_ext {J : _root_.CommHopfAlgCat.{u} K}
     {φ ψ : twistedCentralizer hσ b ⟶ J}

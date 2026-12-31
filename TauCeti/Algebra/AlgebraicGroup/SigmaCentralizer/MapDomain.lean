@@ -17,10 +17,11 @@ elements lie in `K`. Let `G → G'` be a homomorphism of affine groups over `K` 
 `g' b' = b' σ(g')`. So there is a homomorphism `J_b → J_{b'}` of affine groups over `K`. Over `L` it
 is the restriction of `G_L → G'_L` to the closed subgroups `(J_b)_L` and `(J_{b'})_L`.
 
-If `G → G'` is a closed immersion, then so is `J_b → J_{b'}`, and `J_b` is the intersection of
-`J_{b'}` with `G`. We show that `J_b → J_{b'}` is an isomorphism if and only if the subgroup
-`(J_{b'})_L` of `G'_L` is contained in `G_L`. This allows one to replace `G'` by a subgroup which
-contains `(J_{b'})_L`, for instance by the centralizer of a Newton morphism.
+If `G → G'` is a closed immersion, then so is `J_b → J_{b'}`, and `J_b(A)` is the intersection of
+`J_{b'}(A)` and `G(A ⊗[K] L)` in `G'(A ⊗[K] L)` for every commutative `K`-algebra `A`. We show that
+`J_b → J_{b'}` is an isomorphism if and only if the subgroup `(J_{b'})_L` of `G'_L` is contained in
+`G_L`. This allows one to replace `G'` by a subgroup which contains `(J_{b'})_L`, for instance by
+the centralizer of a Newton morphism.
 
 ## Main definitions
 
@@ -78,6 +79,8 @@ variable {A : Type u} [CommRing A] [Algebra K A]
 
 /-- **The homomorphism `J_b → J_{b'}` on points** sends the point that corresponds to
 `g ∈ J_b(A)` to the point that corresponds to the image of `g` under `G → G'`. -/
+-- `simp↓`: use this before `BialgHom.mapDomain_apply` rewrites the inner `BialgHom.mapDomain`.
+@[simp↓]
 theorem coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerMap
     (x : WithConv (twistedCentralizer hσ b →ₐ[K] A)) :
     (twistedCentralizerPointsMulEquiv hσ b' A
@@ -106,9 +109,9 @@ theorem mapValue_map_twistedCentralizerMap_twistedCentralizerPoint :
       BialgHom.mapDomain f (twistedCentralizerPoint hσ b) := by
   have key := coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerMap hσ f h
     (toConv (.id K _))
-  rwa [coe_twistedCentralizerPointsMulEquiv, coe_twistedCentralizerPointsMulEquiv, ofConv_toConv,
-    Algebra.TensorProduct.map_id, AlgHom.mapValue_id, MonoidHom.id_apply, BialgHom.mapDomain_apply,
-    ofConv_toConv, AlgHom.id_comp] at key
+  rw [coe_twistedCentralizerPointsMulEquiv hσ b'] at key
+  simpa only [coe_twistedCentralizerPointsMulEquiv, BialgHom.mapDomain_apply, ofConv_toConv,
+    AlgHom.id_comp, Algebra.TensorProduct.map_id, AlgHom.mapValue_id, MonoidHom.id_apply] using key
 
 /-- The coordinate map of `J_b → J_{b'}` on the coordinates of the universal points: the value of
 the universal point of `J_{b'}` at a function `x` on `G'` is mapped to the value of the universal
@@ -125,9 +128,8 @@ theorem map_twistedCentralizerMap_twistedCentralizerPoint (x : H') :
 theorem twistedCentralizerMap_id (h : BialgHom.mapDomain (.id K H) b = b) :
     twistedCentralizerMap hσ (.id K H) h = 𝟙 _ :=
   twistedCentralizer_hom_ext hσ fun A _ _ x ↦ Subtype.ext <| by
-    rw [coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerMap,
-      BialgHom.mapDomain_id, MonoidHom.id_apply, hom_id_eq_bialgHom_id,
-      BialgHom.mapDomain_id, MonoidHom.id_apply]
+    simp only [coe_twistedCentralizerPointsMulEquiv_mapDomain_twistedCentralizerMap,
+      hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 /-- The homomorphism `J_b → J_{b''}` for a composite `G → G' → G''` is the composite of the
 homomorphisms `J_b → J_{b'}` and `J_{b'} → J_{b''}`. -/
@@ -163,10 +165,11 @@ theorem toBaseChangeTwistedCentralizer_comp_baseChangeMap_twistedCentralizerMap 
     have hc := Algebra.TensorProduct.comm_comp_map_apply (twistedCentralizerMap hσ f h).hom.toAlgHom
       (.id K L) ((twistedCentralizerPoint hσ b').ofConv x)
     rw [map_twistedCentralizerMap_twistedCentralizerPoint, AlgHom.coe_tensorProduct_map_id] at hc
-    rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-      BialgHom.comp_apply, baseChangeMap_apply_tmul, toBaseChangeTwistedCentralizer_tmul,
-      toBaseChangeTwistedCentralizer_tmul, map_smul, hom_baseChangeMap,
-      BialgHom.coe_tensorProduct_map_id]
+    simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+    -- The values of the three coordinate maps at a pure tensor.
+    rw [baseChangeMap_apply_tmul, toBaseChangeTwistedCentralizer_tmul,
+      toBaseChangeTwistedCentralizer_tmul]
+    simp only [map_smul, hom_baseChangeMap, BialgHom.coe_tensorProduct_map_id]
     -- On elements, `Algebra.TensorProduct.comm` is `TensorProduct.comm`, which is used in `hc`.
     exact congrArg (l • ·) hc.symm
   | add z w hz hw => rw [map_add, map_add, hz, hw]
@@ -208,14 +211,15 @@ theorem isIso_twistedCentralizerMap_iff (hf : Function.Surjective f) :
   · let g := (twistedCentralizerPointsMulEquiv hσ b' A y : WithConv (H' →ₐ[K] A ⊗[K] L))
     -- The point `g` of `J_{b'}(A)` vanishes on the kernel of `f`, so it is a point of `G`.
     have hg (x : H') (h0 : f x = 0) : g.ofConv x = 0 := by
-      rw [show g = _ from coe_twistedCentralizerPointsMulEquiv hσ b' y, AlgHom.mapValue_apply,
-        ofConv_toConv, AlgHom.comp_apply, hx x h0, map_zero]
+      simp only [g, coe_twistedCentralizerPointsMulEquiv, AlgHom.mapValue_apply, ofConv_toConv,
+        AlgHom.comp_apply, hx x h0, map_zero]
     obtain ⟨g₀, hg₀⟩ : ∃ g₀, BialgHom.mapDomain f g₀ = g :=
       ⟨toConv (AlgHom.liftOfSurjective (f : H' →ₐ[K] H) hf g.ofConv hg),
         (BialgHom.mapDomain_apply _ _).trans
           (WithConv.ext (AlgHom.liftOfSurjective_comp _ _ _ _))⟩
     have hmem : g₀ ∈ AlgHom.twistedCentralizerBaseChange σ A b := by
-      rw [← AlgHom.mapDomain_mem_twistedCentralizerBaseChange_iff σ hf, h, hg₀]
+      rw [← AlgHom.mapDomain_mem_twistedCentralizerBaseChange_iff σ
+        (BialgHom.mapDomain_injective_of_surjective f hf), h, hg₀]
       exact Subtype.property _
     refine ⟨(twistedCentralizerPointsMulEquiv hσ b A).symm ⟨g₀, hmem⟩, ?_⟩
     refine (twistedCentralizerPointsMulEquiv hσ b' A).injective (Subtype.ext ?_)

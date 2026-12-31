@@ -111,9 +111,9 @@ theorem toBaseChangeTwistedCentralizer_comp_baseChangeMap_isoOfTwistedConj_hom
   rw [twistedCentralizerPointsIso_hom_app_apply, twistedCentralizerPointsIso_hom_app_apply] at hy
   simp only [← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
     MonoidHom.comp_apply]
-  rw [mapDomain_toBaseChangeTwistedCentralizer, mapDomain_toBaseChangeTwistedCentralizer,
-    hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain, MulEquiv.symm_apply_apply,
-    hy, hconj]
+  rw [mapDomain_toBaseChangeTwistedCentralizer, mapDomain_toBaseChangeTwistedCentralizer]
+  simp only [hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain,
+    MulEquiv.symm_apply_apply, hy, hconj]
   simp only [map_mul, map_inv, AlgHom.mapValue_mapValue, hr]
 
 section Automorphism

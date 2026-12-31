@@ -71,8 +71,8 @@ centralizer in `G(A)` of the Frobenius norm of `b`.
   by `σ`.
 * `AlgHom.twistedCentralizer_id`: for `σ = id` it is the centralizer of `b`, hence the whole group
   of points when also `b = 1` (`AlgHom.twistedCentralizer_id_one`).
-* `AlgHom.mapDomain_mem_twistedCentralizer_iff`: for a closed immersion `G → G'` the
-  twisted centralizer of `b` is the preimage of that of the image of `b`.
+* `AlgHom.mapDomain_mem_twistedCentralizer_iff`: if `G → G'` is injective on points, for instance a
+  closed immersion, the twisted centralizer of `b` is the preimage of that of the image of `b`.
 * `AlgHom.twistedCentralizerFunctor_naturality`: naturality of homomorphisms to the functor `J_b`
   can be checked on the underlying points.
 * `AlgHom.twistedCentralizerFunctorIso_one` and `AlgHom.twistedCentralizerFunctorIso_mul`: the
@@ -145,15 +145,15 @@ section MapDomain
 variable {H' : Type*} [Semiring H'] [HopfAlgebra R H'] (σ : A →ₐ[R] A)
   {b : WithConv (H →ₐ[R] A)}
 
-/-- For a closed immersion `G → G'`, given by the surjective morphism `f` of coordinate rings, a
-point of `G` lies in the twisted centralizer of `b` if and only if its image in `G'` lies in the
-twisted centralizer of the image of `b`. -/
-theorem mapDomain_mem_twistedCentralizer_iff {f : H' →ₐc[R] H} (hf : Function.Surjective f)
-    {g : WithConv (H →ₐ[R] A)} :
+/-- Let `f` be the morphism of coordinate rings of a homomorphism `G → G'` which is injective on
+points with values in `A`. A point of `G` lies in the twisted centralizer of `b` if and only if its
+image in `G'` lies in the twisted centralizer of the image of `b`. For a closed immersion the
+hypothesis is `BialgHom.mapDomain_injective_of_surjective`. -/
+theorem mapDomain_mem_twistedCentralizer_iff {f : H' →ₐc[R] H}
+    (hf : Function.Injective (BialgHom.mapDomain (A := A) f)) {g : WithConv (H →ₐ[R] A)} :
     BialgHom.mapDomain f g ∈ twistedCentralizer σ (BialgHom.mapDomain f b) ↔
       g ∈ twistedCentralizer σ b := by
-  simp only [mem_twistedCentralizer_iff, ← BialgHom.mapDomain_mapValue_apply, ← map_mul,
-    (BialgHom.mapDomain_injective_of_surjective f hf).eq_iff]
+  simp only [mem_twistedCentralizer_iff, ← BialgHom.mapDomain_mapValue_apply, ← map_mul, hf.eq_iff]
 
 variable {b' : WithConv (H' →ₐ[R] A)}
 
@@ -188,8 +188,7 @@ theorem mapDomain_mem_twistedCentralizer (f : H' →ₐc[R] H) {g : WithConv (H 
 theorem twistedCentralizerMapDomain_id (h : BialgHom.mapDomain (.id R H) b = b) :
     twistedCentralizerMapDomain σ (.id R H) h = .id _ :=
   MonoidHom.ext fun g ↦ Subtype.ext <| by
-    rw [coe_twistedCentralizerMapDomain_apply, BialgHom.mapDomain_id, MonoidHom.id_apply,
-      MonoidHom.id_apply]
+    simp only [coe_twistedCentralizerMapDomain_apply, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 /-- The homomorphism of twisted centralizers induced by a composite `G → G' → G''` is the composite
 of the induced homomorphisms. -/
@@ -350,11 +349,13 @@ theorem mapDomain_mem_twistedCentralizerBaseChange (f : H' →ₐc[R] H)
   rw [← BialgHom.mapDomain_mapValue_apply]
   exact mapDomain_mem_twistedCentralizer _ f hg
 
-/-- For a closed immersion `G → G'`, given by the surjective morphism `f` of coordinate rings, a
-point of `G` lies in the twisted centralizer of `b` with coefficients in `A` if and only if its
-image in `G'` lies in that of the image of `b`. -/
+/-- Let `f` be the morphism of coordinate rings of a homomorphism `G → G'` which is injective on
+points with values in `A ⊗[R] L`. A point of `G` lies in the twisted centralizer of `b` with
+coefficients in `A` if and only if its image in `G'` lies in that of the image of `b`. For a closed
+immersion the hypothesis is `BialgHom.mapDomain_injective_of_surjective`. -/
 theorem mapDomain_mem_twistedCentralizerBaseChange_iff {f : H' →ₐc[R] H}
-    (hf : Function.Surjective f) {g : WithConv (H →ₐ[R] A ⊗[R] L)} :
+    (hf : Function.Injective (BialgHom.mapDomain (A := A ⊗[R] L) f))
+    {g : WithConv (H →ₐ[R] A ⊗[R] L)} :
     BialgHom.mapDomain f g ∈ twistedCentralizerBaseChange σ A (BialgHom.mapDomain f b) ↔
       g ∈ twistedCentralizerBaseChange σ A b := by
   rw [twistedCentralizerBaseChange_def, twistedCentralizerBaseChange_def,
@@ -798,8 +799,7 @@ theorem twistedCentralizerFunctorMapDomain_comp {H' H'' : Type v} [Semiring H'] 
     twistedCentralizerFunctorMapDomain.{u, v, w} σ (f.comp f') h'' =
       twistedCentralizerFunctorMapDomain σ f h ≫ twistedCentralizerFunctorMapDomain σ f' h' := by
   ext A : 2
-  rw [NatTrans.comp_app, twistedCentralizerFunctorMapDomain_app,
-    twistedCentralizerFunctorMapDomain_app, twistedCentralizerFunctorMapDomain_app,
+  simp only [NatTrans.comp_app, twistedCentralizerFunctorMapDomain_app,
     twistedCentralizerBaseChangeMapDomain_comp σ f f' h h' h'', GrpCat.ofHom_comp]
   -- The two sides differ only in the form of the objects: values of the functors or bundled groups.
   rfl

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.MapDomain
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.CentralMorphism
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.MorphismCentralizer
@@ -37,10 +38,10 @@ become isomorphic over `Breve E` if and only if the class of `b` is basic.
   subgroups of `G_{Breve E}`, the group `(J_b)_{Breve E}` is the centralizer of `ν_b`.
 * `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerBaseChangeIso`: the resulting isomorphism from
   `(J_b)_{Breve E}` to the centralizer of `ν_b`.
-* `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerNewtonHom`: the central Newton morphism
-  `D → J_b` over `E`. Its base change is `ν_b`
-  (`TauCeti.MaxUnramifiedCompletion.monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp`), and
-  this determines it (`TauCeti.MaxUnramifiedCompletion.eq_sigmaCentralizerNewtonHom_iff`).
+* `WithConv.sigmaCentralizerNewtonHom`: the central Newton morphism `D → J_b` over `E`. Its base
+  change is `ν_b` (`WithConv.monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp`), and this
+  determines it (`TauCeti.MaxUnramifiedCompletion.eq_sigmaCentralizerNewtonHom_iff`).
+* `BialgHom.sigmaCentralizerNewtonHom_comp_twistedCentralizerMap`: it is functorial in the group.
 * `TauCeti.MaxUnramifiedCompletion.smooth_sigmaCentralizer`: `J_b` is smooth if `G` is.
 * `TauCeti.MaxUnramifiedCompletion.nonempty_baseChange_sigmaCentralizer_iso_iff_isBasic`: `J_b` is a
   form of `G` if and only if `b` is basic.
@@ -152,25 +153,25 @@ theorem nonempty_baseChange_sigmaCentralizer_iso_iff_isBasic [Algebra.FiniteType
 /-- **The central Newton morphism `D → J_b`** of the algebraic `σ`-centralizer, on coordinate rings.
 It is defined over `E`, and over `Breve E` its composite with the embedding of `J_b` into `G` is the
 Newton morphism `ν_b` (`monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp`). -/
-noncomputable def sigmaCentralizerNewtonHom :
+noncomputable def _root_.WithConv.sigmaCentralizerNewtonHom :
     sigmaCentralizer b →ₐc[E] SlopeProtorus.CoordinateRing E :=
   (CommHopfAlgCat.twistedCentralizerPointsIso (σ := (frobenius E : Breve E →ₐ[E] Breve E))
     (fun _ ↦ frobenius_eq_self_iff.1) b).centralNewtonHom
 
 /-- `sigmaCentralizerNewtonHom b` is the general construction `CategoryTheory.Iso.centralNewtonHom`
 for the identification of the points of `J_b`. -/
-theorem sigmaCentralizerNewtonHom_def : sigmaCentralizerNewtonHom b =
+theorem _root_.WithConv.sigmaCentralizerNewtonHom_def : sigmaCentralizerNewtonHom b =
     (CommHopfAlgCat.twistedCentralizerPointsIso (σ := (frobenius E : Breve E →ₐ[E] Breve E))
       (fun _ ↦ frobenius_eq_self_iff.1) b).centralNewtonHom := (rfl)
 
 /-- The morphism `D → J_b` is central, scheme-theoretically. -/
-theorem isCentralPoint_sigmaCentralizerNewtonHom :
+theorem _root_.WithConv.isCentralPoint_sigmaCentralizerNewtonHom :
     HopfAlgebra.IsCentralPoint (toConv (sigmaCentralizerNewtonHom b).toAlgHom) :=
   CategoryTheory.Iso.isCentralPoint_centralNewtonHom _
 
 /-- **The morphism `D → J_b` descends `ν_b`**: over `Breve E`, the composite of `D → J_b` with the
 closed embedding `(J_b)_{Breve E} → G_{Breve E}` is the Newton morphism `ν_b`. -/
-theorem monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp :
+theorem _root_.WithConv.monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp :
     ((sigmaCentralizerNewtonHom b).monoidAlgebraBaseChange (Breve E)).comp
         (CommHopfAlgCat.toBaseChangeTwistedCentralizer
           (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b).hom =
@@ -219,5 +220,34 @@ theorem eq_sigmaCentralizerNewtonHom_iff
     (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b x
   exact DFunLike.congr_fun
     (h.trans (monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp b).symm) y
+
+variable {b} in
+/-- **Functoriality of the central Newton morphism in the group.** Let `f` be the coordinate map of
+a homomorphism `G → G'` over `E` which maps `b` to `b'`. The composite of `D → J_b` with the induced
+homomorphism `J_b → J_{b'}` is the central Newton morphism `D → J_{b'}`.
+
+This is not a `simp` lemma, because the types of its two sides agree only after unfolding
+`sigmaCentralizer`. -/
+theorem _root_.BialgHom.sigmaCentralizerNewtonHom_comp_twistedCentralizerMap {H' : Type u}
+    [CommRing H'] [HopfAlgebra E H'] (f : H' →ₐc[E] H) {b' : WithConv (H' →ₐ[E] Breve E)}
+    (h : BialgHom.mapDomain f b = b') :
+    (sigmaCentralizerNewtonHom b).comp
+        (CommHopfAlgCat.twistedCentralizerMap (σ := (frobenius E : Breve E →ₐ[E] Breve E))
+          (fun _ ↦ frobenius_eq_self_iff.1) f h).hom =
+      sigmaCentralizerNewtonHom b' := by
+  refine eq_sigmaCentralizerNewtonHom_iff.2 ?_
+  have key := congrArg _root_.CommHopfAlgCat.Hom.hom <|
+    CommHopfAlgCat.toBaseChangeTwistedCentralizer_comp_baseChangeMap_twistedCentralizerMap
+      (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) f h
+  simp only [_root_.CommHopfAlgCat.hom_comp] at key
+  rw [CommHopfAlgCat.hom_baseChangeMap, CommHopfAlgCat.hom_baseChangeMap,
+    _root_.CommHopfAlgCat.hom_ofHom] at key
+  -- The steps are composed as terms, because `rw` does not unfold `sigmaCentralizer`.
+  exact (congrArg (BialgHom.comp · _)
+    (BialgHom.monoidAlgebraBaseChange_comp (sigmaCentralizerNewtonHom b) (Breve E) _)).trans <|
+      (BialgHom.comp_assoc _ _ _).trans <| (congrArg (BialgHom.comp _) key).trans <|
+        (BialgHom.comp_assoc _ _ _).symm.trans <| (congrArg (BialgHom.comp · _)
+          (monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp b)).trans <|
+            (newtonHom_comp_map b f).trans (congrArg _ h)
 
 end TauCeti.MaxUnramifiedCompletion

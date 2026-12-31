@@ -98,7 +98,7 @@ theorem isIso_twistedCentralizerMap_mkBialgHom_centralizer
     HopfIdeal.mem_toIdeal] at hx
   have hmem := one_tmul_mem_baseChangeHopfIdeal (K := Breve E) (H := .of E H) hx
   rw [← BialgHom.centralizerHopfIdeal_monoidAlgebraBaseChange,
-    ← (newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff ν).2 hc,
+    ← ν.newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff.2 hc,
     ← kerOfSurjective_toBaseChangeTwistedCentralizer] at hmem
   exact (HopfIdeal.mem_kerOfSurjective _ _).1 hmem
 
@@ -162,7 +162,10 @@ theorem sigmaCentralizerIsoSigmaCentralizer_hom :
   (rfl)
 
 /-- **The isomorphism between the `σ`-centralizers of `c` and of `b`, on points**, sends
-`x ∈ Z_G(ν)(A ⊗[E] Breve E)` to `g⁻¹ x g`. -/
+`x ∈ J_c(A)` to `g⁻¹ x g`. Here `J_c(A) ⊆ Z_G(ν)(A ⊗[E] Breve E)` is the group of the points `x` of
+`Z_G(ν)` with `x c = c σ(x)`. -/
+-- `simp↓`: use this before `BialgHom.mapDomain_apply` rewrites the inner `BialgHom.mapDomain`.
+@[simp↓]
 theorem coe_sigmaCentralizerPointsMulEquiv_mapDomain_sigmaCentralizerIsoSigmaCentralizer_hom
     {A : Type u} [CommRing A] [Algebra E A] (x : WithConv (sigmaCentralizer c →ₐ[E] A)) :
     (sigmaCentralizerPointsMulEquiv b A
@@ -196,8 +199,10 @@ theorem coe_sigmaCentralizerPointsMulEquiv_mapDomain_sigmaCentralizerIsoSigmaCen
           (congrArg Subtype.val
             (twistedCentralizerPointsIso_hom_app_apply _ _ (.of E A) _)).trans h2
 
-/-- **The inverse isomorphism on points** sends `x ∈ J_b(A)` to the point of `Z_G(ν)` whose image in
-`G(A ⊗[E] Breve E)` is `g x g⁻¹`. -/
+/-- **The inverse isomorphism on points** sends `x ∈ J_b(A)` to the point of `J_c(A)`, a subgroup of
+`Z_G(ν)(A ⊗[E] Breve E)`, whose image in `G(A ⊗[E] Breve E)` is `g x g⁻¹`. -/
+-- `simp↓`: use this before `BialgHom.mapDomain_apply` rewrites the terms `BialgHom.mapDomain`.
+@[simp↓]
 theorem mapDomain_sigmaCentralizerPointsMulEquiv_mapDomain_sigmaCentralizerIsoSigmaCentralizer_inv
     {A : Type u} [CommRing A] [Algebra E A] (x : WithConv (sigmaCentralizer b →ₐ[E] A)) :
     BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (R := E)
@@ -225,11 +230,11 @@ theorem scalarConj_sigmaCentralizerBaseChangeIsoCentralizer_hom :
     (sigmaCentralizerBaseChangeIsoCentralizer h hc).hom.hom.scalarConj (frobenius E) =
       ((sigmaCentralizerBaseChangeIsoCentralizer h hc).hom ≫
         (conjIso (equiv E (_root_.CommHopfAlgCat.of E _) (Breve E) c)).hom).hom := by
-  rw [sigmaCentralizerBaseChangeIsoCentralizer, Iso.trans_hom, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.scalarConj_comp, scalarConj_sigmaCentralizerBaseChangeIsoOfIsBasic_hom,
-    Functor.mapIso_hom, baseChangeFunctor_map, hom_baseChangeMap, BialgHom.scalarConj_baseChange]
-  -- Both sides are now the same composite, up to the associativity of composition.
-  rfl
+  simp only [sigmaCentralizerBaseChangeIsoCentralizer, Iso.trans_hom, Functor.mapIso_hom,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp]
+  rw [scalarConj_sigmaCentralizerBaseChangeIsoOfIsBasic_hom, _root_.CommHopfAlgCat.hom_comp,
+    hom_baseChangeMap, BialgHom.scalarConj_baseChange]
+  exact BialgHom.comp_assoc _ _ _
 
 /-- **Compatibility with the embeddings into `G`.** The composite of `ψ : Z_G(ν) ≅ J_b` with the
 embedding `J_b → G` over `Breve E` is the inclusion `Z_G(ν) → G` followed by `Ad(g⁻¹)`. The
@@ -289,7 +294,7 @@ theorem toCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom :
   have h2 := DFunLike.congr_fun (monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp b)
     (k.hom.hom z)
   have h3 : newtonHom b (k.hom.hom z) = ν.monoidAlgebraBaseChange (Breve E) z := by
-    rw [← (newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff ν).2 hc, ← h,
+    rw [← ν.newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff.2 hc, ← h,
       newtonHom_mul_mul_mapValue_inv, BialgHom.comp_apply]
     simp only [k, conjIso_def, _root_.CommHopfAlgCat.innerConjugationIso_hom_hom,
       baseChangeEquiv_apply, MulEquiv.symm_apply_apply]
@@ -354,6 +359,8 @@ theorem sigmaCentralizerEquivCentralizer_symm_mk
     (scalarConj_sigmaCentralizerBaseChangeIsoCentralizer_hom h hc) d
 
 /-- The bijection `B(J_b) ≃ B(Z_G(ν))` sends the class of `1` to the class of `c`. -/
+-- `simp↓`: use this before `sigmaCentralizerEquivCentralizer_mk` rewrites the class of `1`.
+@[simp↓]
 theorem sigmaCentralizerEquivCentralizer_mk_one :
     sigmaCentralizerEquivCentralizer h hc (.mk _ 1) = .mk _ c := by
   rw [sigmaCentralizerEquivCentralizer, AlgHom.TwistedConjClasses.innerTwistEquiv_mk, map_one,
@@ -372,6 +379,8 @@ theorem isBasic_sigmaCentralizerEquivCentralizer_iff {x : KottwitzSet E (sigmaCe
 `x ∈ J_b(Breve E) ⊆ G(Breve E ⊗[E] Breve E)` to the class of `x' b`, where `x' ∈ G(Breve E)` is the
 image of `x` under the multiplication `Breve E ⊗[E] Breve E → Breve E`. So it does not depend on `g`
 and `c`, and it sends the class of `1` to the class of `b`. -/
+-- `simp↓`: use this before `sigmaCentralizerEquivCentralizer_mk` rewrites the inner class.
+@[simp↓]
 theorem mapDomain_sigmaCentralizerEquivCentralizer_mk
     (x : WithConv (sigmaCentralizer b →ₐ[E] Breve E)) :
     AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E)
