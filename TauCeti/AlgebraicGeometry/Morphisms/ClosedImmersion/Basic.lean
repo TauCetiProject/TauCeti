@@ -18,6 +18,8 @@ when the defining ideal vanishes on the source. The factor remains over the same
 When the morphism is itself a closed immersion, so is the lift
 (`AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift`).
 This file packages that lift in `Over S`, for use with structure maps of group schemes.
+The factor exists exactly when the ideal vanishes on the source
+(`TauCeti.exists_over_comp_eq_iff_ker_le_ker`).
 Sections over a base with at most one point are also closed immersions.
 
 A closed immersion `s` that is surjective on global sections stays so when read on the closed
@@ -79,6 +81,14 @@ theorem closedImmersionOverLift_comp (i : X ⟶ Y) (f : Z ⟶ Y)
     closedImmersionOverLift i f h ≫ i = f := by
   ext
   simp
+
+/-- A morphism over `S` factors through a closed immersion over `S` if and only if the defining
+ideal of the immersion vanishes on the morphism. -/
+theorem exists_over_comp_eq_iff_ker_le_ker (i : X ⟶ Y) (f : Z ⟶ Y) [IsClosedImmersion i.left] :
+    (∃ g : Z ⟶ X, g ≫ i = f) ↔ i.left.ker ≤ f.left.ker := by
+  refine ⟨?_, fun h ↦ ⟨closedImmersionOverLift i f h, closedImmersionOverLift_comp i f h⟩⟩
+  rintro ⟨g, rfl⟩
+  exact Scheme.Hom.le_ker_comp g.left i.left
 
 end TauCeti
 

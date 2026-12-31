@@ -211,14 +211,18 @@ theorem isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single [Preserv
     ((HomologicalComplex.termsIn_single_iff (c := ComplexShape.up ℤ) (n := (0 : ℤ))).mpr h)) n
 
 /-- **Objects of an adapted class are right acyclic.** Let `P` be a class
-of objects containing the injective objects, closed under isomorphisms and under cokernels of
+of objects containing the injective objects, closed under cokernels of
 monomorphisms, on whose short exact sequences `F` is exact. Then the objects of `P` are right
 acyclic for `F`. -/
 theorem isRightAcyclic_of_prop (P : ObjectProperty C)
-    [P.IsClosedUnderIsomorphisms]
     (hP : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃)
     (hF : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → (S.map F).ShortExact)
     (hinj : ∀ Y : C, Injective Y → P Y) {B : C} (hB : P B) : F.IsRightAcyclic B := by
+  have : P.IsClosedUnderIsomorphisms := by
+    refine ⟨fun {X Y} e hX ↦ ?_⟩
+    apply hP (ShortComplex.mk (0 : _ ⟶ X) e.hom zero_comp) _
+      (hinj _ (isZero_zero C).injective) hX
+    exact ⟨(ShortComplex.exact_iff_mono _ rfl).2 inferInstance⟩
   have : P.ContainsZero := ⟨_, isZero_zero C, hinj _ (isZero_zero C).injective⟩
   have : IsIso (F.rightDerivedFunctorPlusUnit.app
       ⟨(CochainComplex.singleFunctor C 0).obj B, 0, inferInstance⟩) :=

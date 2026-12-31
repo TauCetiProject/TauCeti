@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
+public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
@@ -55,6 +56,8 @@ language of relative Brauer groups, `Br(M/K) ∩ ker(res_{M/L}) = Br(L/K)`.
 
 ## Main results
 
+* `TauCeti.unitsInflationHom_eq_mapOfMulDistribMulAction`: `unitsInflationHom` is the
+  morphism of the equivariant homomorphism `Lˣ → Mˣ`.
 * `TauCeti.map_unitsInflationHom_comp_map_unitsBaseChangeHom`: inflation followed by restriction
   is base change.
 * `TauCeti.map_unitsInflationHom_two_injective`: inflation `H²(Gal(L/K), Lˣ) → H²(Gal(M/K), Mˣ)`
@@ -85,10 +88,9 @@ noncomputable def unitsInflationHom :
     Rep.res (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K))
         (Rep.ofMulDistribMulAction Gal(L/K) Lˣ) ⟶
       Rep.ofMulDistribMulAction Gal(M/K) Mˣ :=
-  Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
-    (Units.map (algebraMap L M : L →* M)).toAdditive.toIntLinearMap fun σ a =>
-      Additive.toMul.injective <| Units.ext <|
-        AlgEquiv.restrictNormal_commutes σ L (Rep.toAdditive a).toMul
+  Rep.mapOfMulDistribMulAction (AlgEquiv.restrictNormalHom L)
+    (Units.map (algebraMap L M : L →* M)) fun σ a ↦ Units.ext <|
+      AlgEquiv.restrictNormal_commutes σ L a
 
 /-- `unitsInflationHom K L M` is the inclusion `Lˣ → Mˣ`. -/
 theorem unitsInflationHom_apply (a : Lˣ) :
@@ -96,6 +98,15 @@ theorem unitsInflationHom_apply (a : Lˣ) :
         ((Rep.toAdditive (M := Gal(L/K)) (G := Lˣ)).symm (Additive.ofMul a)) =
       (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ)).symm
         (Additive.ofMul (Units.map (algebraMap L M : L →* M) a)) :=
+  -- `Rep.toAdditive` is the identity
+  Rep.mapOfMulDistribMulAction_hom_apply (AlgEquiv.restrictNormalHom L)
+    (Units.map (algebraMap L M : L →* M)) _ (Additive.ofMul a)
+
+/-- `unitsInflationHom K L M` is the morphism of the equivariant homomorphism `Lˣ → Mˣ`. -/
+theorem unitsInflationHom_eq_mapOfMulDistribMulAction :
+    unitsInflationHom K L M = Rep.mapOfMulDistribMulAction (AlgEquiv.restrictNormalHom L)
+      (Units.map (algebraMap L M : L →* M)) (fun σ a ↦ Units.ext <|
+        AlgEquiv.restrictNormal_commutes σ L a) :=
   (rfl)
 
 /-- Read through `Rep.toAdditive`, `unitsInflationHom K L M` is `Units.map (algebraMap L M)`. -/

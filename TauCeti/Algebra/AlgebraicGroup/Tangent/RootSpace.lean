@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Weight spaces of the adjoint representation
@@ -60,6 +61,8 @@ which `Φ` is read off.
   exactly when the trivial weight submodule is the whole Lie algebra.
 * `Derivation.iSup_adjointWeightSpace_eq_sup_iSup`: when the nontrivial weights are in the range
   of `f`, a sum of weight submodules over a predicate is a sum over the trivial weight and `f`.
+* `BialgHom.isCompl_adjointWeightSpace`: each weight submodule is a direct summand of the Lie
+  algebra, hence finite projective.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
   finite.**
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
@@ -80,6 +83,8 @@ which `Φ` is read off.
   action of the scheme normalizer preserves the nontrivial adjoint weights.
 * `BialgHom.normalizerAdjointWeightSpaceEquiv`: the adjoint action of a normalizing rational
   point, as a linear equivalence `𝔤_α ≃ 𝔤_{wα}`.
+* `BialgHom.projection_dualCotangentMap`: the differential of a homomorphism commutes with the
+  projections onto the weight spaces.
 * `Derivation.dualCotangentMap_mem_adjointWeightSpace_iff`: the differential of a closed
   immersion `Spec L → Spec H` detects the adjoint weight spaces of a diagonalizable subgroup of
   `Spec L`.
@@ -254,6 +259,25 @@ theorem isInternal_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) :
   DiagonalizableGroup.isInternal_weightSpace (Module.Dual R (Bialgebra.CotangentSpace R H))
     π.toCoalgHom
 
+/-- Each adjoint weight submodule is a direct summand of the Lie algebra, complemented by the sum of
+the other weight submodules. -/
+theorem _root_.BialgHom.isCompl_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    IsCompl (adjointWeightSpace π α) (⨆ (β) (_ : β ≠ α), adjointWeightSpace π β) := by
+  simp only [adjointWeightSpace_eq_weightSpace]
+  exact DiagonalizableGroup.isCompl_weightSpace _ π.toCoalgHom α
+
+/-- The adjoint weight submodules are projective, as direct summands of the Lie algebra. -/
+instance _root_.BialgHom.projective_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    Module.Projective R (adjointWeightSpace π α) := by
+  rw [adjointWeightSpace_eq_weightSpace]
+  infer_instance
+
+/-- The adjoint weight submodules are finitely generated, as direct summands of the Lie algebra. -/
+instance _root_.BialgHom.finite_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    Module.Finite R (adjointWeightSpace π α) := by
+  rw [adjointWeightSpace_eq_weightSpace]
+  infer_instance
+
 /-- The nontrivial characters of `D(M)` whose adjoint weight submodule in the Lie algebra of `G`
 is nonzero. When `π` exhibits a split maximal torus `T` in a reductive `G`, these are the roots of
 the split pair `(G, T)`. -/
@@ -265,15 +289,17 @@ theorem mem_nontrivialAdjointWeights {π : H →ₐc[R] MonoidAlgebra R M} {α :
     α ∈ nontrivialAdjointWeights π ↔ α ≠ 1 ∧ adjointWeightSpace π α ≠ ⊥ :=
   Iff.rfl
 
-/-- Inverse conjugation by a normalizing rational point preserves membership in the set of
-nontrivial adjoint weights. For a split reductive pair these are the roots. -/
-theorem mem_nontrivialAdjointWeights_apply_iff
-    (π : H →ₐc[R] MonoidAlgebra R M) (g : WithConv (H →ₐ[R] R)) (w : M ≃* M)
-    (hg : π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
+/-- A rational point conjugating one homomorphism from a diagonalizable group to another, for
+instance a normalizing one, matches their nontrivial adjoint weights, by pullback along inverse
+conjugation. For a split reductive pair these are the roots. -/
+theorem mem_nontrivialAdjointWeights_apply_iff {N : Type*} [CommGroup N]
+    (π : H →ₐc[R] MonoidAlgebra R M) {ρ : H →ₐc[R] MonoidAlgebra R N}
+    (g : WithConv (H →ₐ[R] R)) (w : M ≃* N)
+    (hg : ρ.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
       (MonoidAlgebra.domCongr R R w).toAlgHom.comp π.toAlgHom) (α : M) :
-    w α ∈ nontrivialAdjointWeights π ↔ α ∈ nontrivialAdjointWeights π := by
+    w α ∈ nontrivialAdjointWeights ρ ↔ α ∈ nontrivialAdjointWeights π := by
   rw [mem_nontrivialAdjointWeights, mem_nontrivialAdjointWeights]
-  have hbot : adjointWeightSpace π (w α) ≠ ⊥ ↔ adjointWeightSpace π α ≠ ⊥ := by
+  have hbot : adjointWeightSpace ρ (w α) ≠ ⊥ ↔ adjointWeightSpace π α ≠ ⊥ := by
     unfold adjointWeightSpace
     exact DiagonalizableGroup.weightSpace_apply_ne_bot_iff π g w hg α
   exact and_congr (not_congr w.map_eq_one_iff) hbot
@@ -307,7 +333,7 @@ noncomputable def _root_.BialgHom.normalizerAdjointWeightSpaceEquiv
     (π : H →ₐc[R] MonoidAlgebra R M) (hπ : Function.Surjective π)
     (g : π.normalizerPoints hπ) (α : M) :
     adjointWeightSpace π α ≃ₗ[R] adjointWeightSpace π (π.normalizerCharacterHom hπ g α) :=
-  DiagonalizableGroup.weightSpaceEquivOfNormalizes π g _ (π.normalizerCharacterHom_comp hπ g) α
+  DiagonalizableGroup.weightSpaceEquivOfConj π g _ (π.normalizerCharacterHom_comp hπ g) α
 
 @[simp]
 theorem _root_.BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply
@@ -317,7 +343,7 @@ theorem _root_.BialgHom.coe_normalizerAdjointWeightSpaceEquiv_apply
     (π.normalizerAdjointWeightSpaceEquiv hπ g α x : Module.Dual R (Bialgebra.CotangentSpace R H)) =
       Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H))
         (g : WithConv (H →ₐ[R] R)) x :=
-  DiagonalizableGroup.coe_weightSpaceEquivOfNormalizes_apply π g _
+  DiagonalizableGroup.coe_weightSpaceEquivOfConj_apply π g _
     (π.normalizerCharacterHom_comp hπ g) α x
 
 /-- Off the nontrivial adjoint weights and the trivial character the weight submodule vanishes. -/
@@ -527,6 +553,47 @@ theorem lie_mem_adjointWeightSpace_ofAdd {A : Type*} [AddCommGroup A]
   rw [← h, ofAdd_add]
   exact lie_mem_adjointWeightSpace_mul hx hy
 
+section Functoriality
+
+/-! ### Functoriality along homomorphisms -/
+
+variable {L : Type*} [CommRing L] [HopfAlgebra R L]
+  [Module.Finite R (Bialgebra.CotangentSpace R L)]
+  [Module.Projective R (Bialgebra.CotangentSpace R L)]
+
+/-- The differential of a group homomorphism carries an adjoint weight vector to a vector
+of the same weight, after restricting along the same diagonalizable group in the source. -/
+theorem _root_.BialgHom.dualCotangentMap_mem_adjointWeightSpace (φ : H →ₐc[R] L)
+    (π : L →ₐc[R] MonoidAlgebra R M) (α : M)
+    {y : Module.Dual R (Bialgebra.CotangentSpace R L)}
+    (hy : y ∈ adjointWeightSpace π α) :
+    dualCotangentMap φ y ∈ adjointWeightSpace (π.comp φ) α := by
+  rw [adjointWeightSpace_eq_weightSpace, DiagonalizableGroup.mem_weightSpace_iff_endOfPoint] at hy ⊢
+  have h := φ.lTensor_dualCotangentMap_endOfPoint (toConv π.toAlgHom) (1 ⊗ₜ[R] y)
+  rw [ofConv_toConv, hy, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
+    BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom] at h
+  exact h.symm
+
+/-- **The differential of a homomorphism `Spec L → Spec H` commutes with the projections onto the
+weight spaces** of a diagonalizable group `D(M)` mapping to `Spec L`. -/
+theorem _root_.BialgHom.projection_dualCotangentMap (φ : H →ₐc[R] L)
+    (π : L →ₐc[R] MonoidAlgebra R M) (α : M) (y : Module.Dual R (Bialgebra.CotangentSpace R L)) :
+    (adjointWeightSpace (π.comp φ) α).projection _ ((π.comp φ).isCompl_adjointWeightSpace α)
+        (dualCotangentMap φ y) =
+      dualCotangentMap φ ((adjointWeightSpace π α).projection _
+        (π.isCompl_adjointWeightSpace α) y) := by
+  have h (β : M) : adjointWeightSpace π β ≤
+      (adjointWeightSpace (π.comp φ) β).comap (dualCotangentMap φ) := fun _ hx ↦
+    φ.dualCotangentMap_mem_adjointWeightSpace π β hx
+  have hne : ⨆ (β) (_ : β ≠ α), adjointWeightSpace π β ≤
+      (⨆ (β) (_ : β ≠ α), adjointWeightSpace (π.comp φ) β).comap (dualCotangentMap φ) :=
+    iSup₂_le fun β hβ ↦ (h β).trans (Submodule.comap_mono
+      (le_iSup₂ (f := fun β (_ : β ≠ α) ↦ adjointWeightSpace (π.comp φ) β) β hβ))
+  exact Submodule.projection_map_apply_of_mem _ _ (dualCotangentMap φ).toAddMonoidHom
+    (fun _ hx ↦ h α hx) (fun _ hx ↦ hne hx) y
+
+end Functoriality
+
 section Transport
 
 /-! ### Transport along homomorphisms with injective or bijective differential -/
@@ -544,21 +611,6 @@ variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   [Module.Finite R (Bialgebra.CotangentSpace R L)]
   [Module.Projective R (Bialgebra.CotangentSpace R L)]
-
-/-- The differential of a group homomorphism carries an adjoint weight vector to a vector
-of the same weight, after restricting along the same diagonalizable group in the source. -/
-theorem _root_.BialgHom.dualCotangentMap_mem_adjointWeightSpace (φ : H →ₐc[R] L)
-    (π : L →ₐc[R] MonoidAlgebra R M) (α : M)
-    {y : Module.Dual R (Bialgebra.CotangentSpace R L)}
-    (hy : y ∈ adjointWeightSpace π α) :
-    dualCotangentMap φ y ∈ adjointWeightSpace (π.comp φ) α := by
-  let A := CommAlgCat.of R (MonoidAlgebra R M)
-  have h := congrArg ((dualCotangentMap φ).lTensor A)
-    ((mem_adjointWeightSpace_iff_universalPointAction π α y).mp hy)
-  rw [BialgHom.lTensor_dualCotangentMap_adjointAction, LinearMap.lTensor_tmul,
-    LinearMap.lTensor_tmul] at h
-  apply (mem_adjointWeightSpace_iff_universalPointAction (π.comp φ) α _).mpr
-  simpa only [BialgHom.mapDomain_apply, BialgHom.comp_toAlgHom, A] using h
 
 /-- A homomorphism with injective differential detects adjoint weights for any homomorphism
 from a diagonalizable group into its source. No injectivity of the coordinate map is needed. -/

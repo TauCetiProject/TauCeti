@@ -78,10 +78,6 @@ theorem isRightAcyclic_pushforward_of_isBasis {B : Set (Opens Y)} (hB : Opens.Is
     (TopCat.Sheaf.pushforward AddCommGrpCat.{u} f).IsRightAcyclic F := by
   let P : ObjectProperty (TopCat.Sheaf AddCommGrpCat.{u} X) := fun G ↦
     ∀ V ∈ B, ∀ j, Subsingleton (Sheaf.H'.{u} G (j + 1) ((Opens.map f).obj V))
-  have : P.IsClosedUnderIsomorphisms := ⟨fun e h V hV j ↦
-    have := h V hV j
-    ((((cohomologyPresheafFunctor (Opens.grothendieckTopology X) (j + 1)).mapIso e).app
-      (Opposite.op ((Opens.map f).obj V))).addCommGroupIsoToAddEquiv).symm.toEquiv.subsingleton⟩
   exact Functor.isRightAcyclic_of_prop _ P
     (fun S hS h₁ h₂ V hV j ↦ H'.subsingleton_X₃ hS _ _ (h₂ V hV j) (h₁ V hV (j + 1)))
     (fun S hS h₁ _ ↦ shortExact_map_pushforward f hB hS fun V hV ↦ h₁ V hV 0)
