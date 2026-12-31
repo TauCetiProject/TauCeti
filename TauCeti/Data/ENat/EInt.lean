@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Monoid.WithTop
 public import Mathlib.Data.ENat.Lattice
-public import Mathlib.Order.WithBotTop
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
+public import TauCeti.Order.WithBotTop
 
 /-!
 # Extended natural numbers with bottom as extended integers
@@ -21,48 +20,12 @@ take values in `EInt = WithBot (WithTop ℤ)`. This file embeds the first type i
 
 * `ENat.WithBot.toEInt`: the embedding `WithBot ℕ∞ → EInt`.
 * `ENat.WithBot.toEInt_add`, `ENat.WithBot.toEInt_le_toEInt`: it preserves sums and the order.
-* `ENat.WithBot.coe_add_intCast_natCast`: adding a natural number commutes with the coercion of
+* `ENat.WithBot.coe_add_coe_natCast`: adding a natural number commutes with the coercion of
   `ℤ ∪ {∞}` to the extended integers.
 * `ENat.WithBot.toEInt_iSup`: it preserves suprema.
-* `WithBotTop.coe_add`, `WithBotTop.coe_zero`: the coercion to `WithBotTop ι` preserves sums and
-  zero.
-* `WithBotTop.add_intCast_neg_cancel_right`: adding an integer can be undone.
-* `WithBotTop.iSup_add_intCast`: adding an integer preserves suprema of extended integers.
 -/
 
 public section
-
-namespace WithBotTop
-
-/-- The coercion `ι → WithBotTop ι` preserves sums. -/
-@[simp]
-theorem coe_add {ι : Type*} [Add ι] (a b : ι) : ((a + b : ι) : WithBotTop ι) = a + b := (rfl)
-
-/-- The coercion `ι → WithBotTop ι` preserves zero. -/
-@[simp]
-theorem coe_zero {ι : Type*} [Zero ι] : ((0 : ι) : WithBotTop ι) = 0 := (rfl)
-
-/-- Adding an integer to an extended integer and subtracting it again. -/
-theorem add_intCast_neg_cancel_right (e : EInt) (n : ℤ) :
-    e + (n : EInt) + ((-n : ℤ) : EInt) = e := by
-  rw [add_assoc, ← coe_add, add_neg_cancel, coe_zero, add_zero]
-
-/-- Adding an integer preserves suprema of extended integers. -/
-theorem iSup_add_intCast {ι : Sort*} (e : ι → EInt) (n : ℤ) :
-    (⨆ i, e i) + (n : EInt) = ⨆ i, (e i + (n : EInt)) := by
-  -- Adding `n` is left adjoint to adding `-n`.
-  have h : GaloisConnection (fun a : EInt ↦ a + (n : EInt)) (fun a ↦ a + ((-n : ℤ) : EInt)) := by
-    intro a b
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · rw [← add_intCast_neg_cancel_right a n]
-      exact add_le_add_left h _
-    · have hb := add_intCast_neg_cancel_right b (-n)
-      rw [neg_neg] at hb
-      rw [← hb]
-      exact add_le_add_left h _
-  exact h.l_iSup
-
-end WithBotTop
 
 namespace ENat.WithBot
 
@@ -111,7 +74,7 @@ theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e
   exact WithBot.map_add _ d e
 
 /-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
-theorem coe_add_intCast_natCast (d : WithTop ℤ) (n : ℕ) :
+theorem coe_add_coe_natCast (d : WithTop ℤ) (n : ℕ) :
     ((d + ((n : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt) = (d : EInt) + toEInt n := by
   rw [toEInt_natCast_eq_coe_coe, WithBot.coe_add]
 

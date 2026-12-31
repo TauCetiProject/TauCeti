@@ -46,7 +46,7 @@ pseudofunctors on schemes, and an atlas is assumed only where it is needed.
   `dimAt_of_smoothOfRelativeDimension` the case of a smooth scheme over a field.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_add_of_relDimAt_eq`: the dimension of the
   source of a smooth morphism of constant relative dimension `g` which is surjective on points, with
-  `topologicalKrullDim_eq_dim_add_of_smoothAtlas` the case of a smooth atlas and
+  `toEInt_topologicalKrullDim_eq_dim_add_of_smoothAtlas` the case of a smooth atlas and
   `dim_eq_neg_of_smoothAtlas` that of an atlas `Spec K ⟶ X`, where the dimension is `-g`.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEtaleSpace_of_surjective`,
   `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEquivalence`,
@@ -128,7 +128,7 @@ private theorem IsDimAt.unique {p : X.pointSet} {d d' : WithTop ℤ} (hd : IsDim
     whiskerLeftIso ψ (twoFiberProduct.swapCompSnd.{u + 1, u} a b)), hs,
     pointSetOfHom_ofSheafMap_yoneda_map, hsw, htw] at h₂
   have h := congrArg toEInt (h₁.symm.trans h₂)
-  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_intCast_natCast, ← coe_add_intCast_natCast,
+  rw [toEInt_add, toEInt_add, hu, hv, ← coe_add_coe_natCast, ← coe_add_coe_natCast,
     WithBot.coe_inj, add_right_comm] at h
   exact WithTop.add_right_cancel WithTop.coe_ne_top (WithTop.add_right_cancel WithTop.coe_ne_top h)
 
@@ -224,7 +224,7 @@ theorem dimAt_eq_add_relDimAt_of_pointSetOfHom_eq [IsLocallyNoetherian V]
       relDimAt_snd hb', pointSetMap_pointSetOfHom, hh, pointSetOfHom_ofSheafMap_yoneda_map, hhw]
   have h₁ := dimAt_add_relDimAt hc w
   rw [h.topologicalKrullDimAt_eq_add_fiberDimAt, hhw, toEInt_add, ← dimAt_add_relDimAt hb v, hv,
-    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_intCast_natCast, WithBot.coe_inj,
+    fiberDimAt_eq_relDimAt hf' hψ hh, hrel, hw, ← coe_add_coe_natCast, WithBot.coe_inj,
     add_right_comm] at h₁
   exact WithTop.add_right_cancel WithTop.coe_ne_top h₁
 
@@ -315,13 +315,13 @@ theorem dim_eq_add_of_relDimAt_eq [IsLocallyNoetherian V]
     {b : (ofScheme V).toSchPseudofunctor ⟶ Y} (hb : SmoothAtlas b) {f : X ⟶ Y}
     (hf : RepresentableProperty Spaces.SmoothSpace f) (hs : Function.Surjective (pointSetMap f))
     {g : ℕ} (hg : ∀ p, relDimAt f p = g) : dim X = dim Y + ((g : ℤ) : EInt) := by
-  rw [dim_def, dim_def, WithBotTop.iSup_add_intCast, ← hs.iSup_comp]
-  simp_rw [dimAt_eq_add_relDimAt hb hf, hg, coe_add_intCast_natCast, toEInt_natCast]
+  rw [dim_def, dim_def, WithBotTop.iSup_add_coe, ← hs.iSup_comp]
+  simp_rw [dimAt_eq_add_relDimAt hb hf, hg, coe_add_coe_natCast, toEInt_natCast]
 
 /-- If a locally Noetherian scheme `U` is a smooth atlas of `X` of relative dimension `g` at every
 point, then `dim U = dim X + g`. This applies to the atlas `U ⟶ [U/G]` for a smooth group `G` of
 dimension `g`. -/
-theorem topologicalKrullDim_eq_dim_add_of_smoothAtlas [IsLocallyNoetherian U]
+theorem toEInt_topologicalKrullDim_eq_dim_add_of_smoothAtlas [IsLocallyNoetherian U]
     {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {g : ℕ}
     (hg : ∀ p, relDimAt a p = g) :
     toEInt (topologicalKrullDim U) = dim X + ((g : ℤ) : EInt) := by
@@ -335,9 +335,9 @@ dimension `-g`. This applies to the classifying stack of a smooth group of dimen
 theorem dim_eq_neg_of_smoothAtlas {K : Type u} [Field K]
     {a : (ofScheme (Spec (.of K))).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) {g : ℕ}
     (hg : ∀ p, relDimAt a p = g) : dim X = ((-g : ℤ) : EInt) := by
-  have h := topologicalKrullDim_eq_dim_add_of_smoothAtlas ha hg
+  have h := toEInt_topologicalKrullDim_eq_dim_add_of_smoothAtlas ha hg
   rw [topologicalKrullDim_Spec, ringKrullDim_eq_zero_of_field, toEInt_zero] at h
-  rw [← WithBotTop.add_intCast_neg_cancel_right (dim X) g, ← h, zero_add]
+  rw [← WithBotTop.add_coe_neg_cancel_right (dim X) g, ← h, zero_add]
 
 /-- An étale morphism which is surjective on points, for instance an étale atlas of a
 Deligne-Mumford stack, preserves the dimension. -/
