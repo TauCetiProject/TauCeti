@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Shear
+import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # Antipode identities for comodules
@@ -21,6 +24,10 @@ by `h` in the `H` factor. Geometrically, for `G = Spec H` acting on `N`, it is t
 coaction on the `N` factor with `TauCeti.Comodule.antipodeShear`, `(n ⊗ c) ⊗ h ↦ S c h ⊗ n`,
 so that `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀`.
 
+Finally, let `H → K` be a morphism of Hopf algebras, so that `H` is a right and a left comodule over
+`K`. If the antipode of `K` is involutive, conjugation with the antipodes turns a morphism `K → H`
+of right `K`-comodules into a morphism of left `K`-comodules.
+
 ## Main definitions
 
 * `TauCeti.Comodule.antipodeShear`: the map `(n ⊗ c) ⊗ h ↦ S c h ⊗ n`.
@@ -32,6 +39,8 @@ so that `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀`.
 * `TauCeti.Comodule.lTensor_mul_map_coact_antipode_coact`: `∑ n₀ ⊗ n₁ S n₂ = n ⊗ 1`.
 * `TauCeti.Comodule.mulCoact_antipodeShear_coact` and `TauCeti.Comodule.antipodeShear_mulCoact`:
   `n ⊗ h ↦ ∑ S n₁ h ⊗ n₀` is a two-sided inverse of `TauCeti.Comodule.mulCoact`.
+* `TauCeti.Comodule.Hom.rTensor_comp_comul_comp_antipode`: conjugation with the antipodes makes a
+  right colinear map left colinear.
 -/
 
 public section
@@ -92,6 +101,37 @@ theorem lTensor_mul_map_coact_antipode_coact [Comodule R H N] (n : N) :
     HopfAlgebra.mul_antipode_lTensor_comul]
   simp only [LinearMap.lTensor_comp_apply, lTensor_counit_coact, LinearMap.lTensor_tmul,
     Algebra.linearMap_apply, map_one]
+
+/-- **Conjugation with the antipodes exchanges right and left colinearity.** Let `f : H → K` be a
+morphism of Hopf algebras, and let the antipode of `K` be involutive, for example because `K` is
+commutative or cocommutative. If `γ : K → H` commutes with the right coactions of `K`, then
+`S ∘ γ ∘ S` commutes with the left coactions of `K`. -/
+theorem Hom.rTensor_comp_comul_comp_antipode {K : Type*} [Semiring K] [HopfAlgebra R K]
+    {f : H →ₐc[R] K} (γ : letI : Comodule R K H := Corestrict f.toCoalgHom; Hom R K K H)
+    (hK : Function.Involutive (HopfAlgebra.antipode R : K →ₗ[R] K)) :
+    letI : Comodule R K H := Corestrict f.toCoalgHom
+    (f.toCoalgHom : H →ₗ[R] K).rTensor H ∘ₗ Coalgebra.comul ∘ₗ
+        (HopfAlgebra.antipode R ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode R) =
+      (HopfAlgebra.antipode R ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode R).lTensor K ∘ₗ
+        Coalgebra.comul := by
+  let _ : Comodule R K H := Corestrict f.toCoalgHom
+  have hf : (f.toCoalgHom : H →ₗ[R] K) ∘ₗ HopfAlgebra.antipode R =
+      HopfAlgebra.antipode R ∘ₗ (f.toCoalgHom : H →ₗ[R] K) := LinearMap.ext fun _ ↦ by simp
+  have hS : HopfAlgebra.antipode R ∘ₗ HopfAlgebra.antipode R = (.id : K →ₗ[R] K) :=
+    LinearMap.ext hK
+  ext x
+  have hx := γ.map_coact_apply (HopfAlgebra.antipode R x)
+  rw [corestrict_coact_apply, instSelf_coact, instSelf_coact,
+    TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply] at hx
+  -- The antipode exchanges the left and the right coaction of `K`.
+  have hx' := congr(TensorProduct.map (HopfAlgebra.antipode R) (HopfAlgebra.antipode R)
+    (TensorProduct.comm R H K $hx))
+  simp only [← TensorProduct.map_comm, TensorProduct.comm_comm, TensorProduct.map_map,
+    LinearMap.id_comp, hS, CoalgHom.toLinearMap_eq_ofClass] at hx'
+  simp only [LinearMap.comp_apply, TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
+    LinearMap.rTensor_def, LinearMap.lTensor_def, TensorProduct.map_map, hf, LinearMap.id_comp,
+    Hom.coe_toLinearMap]
+  exact hx'.symm
 
 end HopfAlgebra
 

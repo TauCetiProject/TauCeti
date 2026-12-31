@@ -29,6 +29,9 @@ is `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`, and the bijectivity 
 map is `TauCeti.HopfIdeal.IsNormal.canonicalMap_bijective`. Both are proved in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel`.
 
+For the kernel of any morphism of affine groups over a commutative ring, the canonical map is
+injective (`CommHopfAlgCat.Hom.canonicalMap_kernelHopfIdeal_injective`).
+
 ## References
 
 * M. Takeuchi, *A correspondence between Hopf ideals and sub-Hopf algebras*, Manuscripta Math.
@@ -45,7 +48,32 @@ open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v
+
+/-- **The canonical map of a kernel is injective.** Let `N` be the scheme-theoretic kernel of a
+morphism `G → Q` of affine groups over a commutative ring, let `G = Spec K`, and let `B` be the
+algebra of functions on `G` invariant under `N`. Then the canonical map `K ⊗[B] K → K ⊗ O(N)` is
+injective. No flatness is needed. -/
+theorem _root_.CommHopfAlgCat.Hom.canonicalMap_kernelHopfIdeal_injective {R : Type u} [CommRing R]
+    {H K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) :
+    Function.Injective (kernelHopfIdeal f).canonicalMap := by
+  let B := (kernelHopfIdeal f).coinvariants
+  -- Functions pulled back from `Q` are invariant, so `H` acts on `K` through `B`.
+  have hB (x : H) : f.hom.toAlgHom x ∈ B :=
+    HopfIdeal.map_mem_coinvariants (I := HopfIdeal.augmentation R H) f.hom
+      (by rw [kernelHopfIdeal_toIdeal]; exact Ideal.le_comap_map) (by simp)
+  let := f.hom.toAlgHom.toAlgebra
+  let := (f.hom.toAlgHom.codRestrict B hB).toAlgebra
+  have : IsScalarTower H B K := .of_algebraMap_eq fun _ ↦ rfl
+  -- The kernel-pair equivalence factors through the canonical map.
+  have h : (kernelHopfIdeal f).canonicalMap.comp
+      (Algebra.TensorProduct.mapOfCompatibleSMul B H K K K) =
+        (kernelPairTensorEquiv f).toAlgHom :=
+    Algebra.TensorProduct.ext' fun x y ↦ by simp [B]
+  refine Function.Injective.of_comp_right (g := Algebra.TensorProduct.mapOfCompatibleSMul B H K K K)
+    ?_ (Algebra.TensorProduct.mapOfCompatibleSMul_surjective B H K K K)
+  rw [← AlgHom.coe_comp, h]
+  exact (kernelPairTensorEquiv f).injective
 
 noncomputable section
 

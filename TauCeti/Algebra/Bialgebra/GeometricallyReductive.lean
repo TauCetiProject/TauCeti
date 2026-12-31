@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Dual
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
@@ -48,6 +49,10 @@ invariant of `Symᵈ V` for some `d > 0`. If `W` is a commutative comodule algeb
   in the image of a comodule morphism lifts to an invariant of the symmetric algebra.
 * `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_pow`: the version for a comodule
   morphism to a commutative comodule algebra.
+* `TauCeti.Bialgebra.IsGeometricallyReductive.exists_lift_eq_apply_pow`: the version for
+  evaluation at a functional, or at a linear map to a commutative algebra.
+* `TauCeti.Bialgebra.isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv`: it is enough that
+  the invariant polynomial functions separate each nonzero invariant functional from the origin.
 * `BialgHom.isGeometricallyReductive_of_injective`: geometric reductivity passes to
   sub-bialgebras, that is, to quotient groups.
 
@@ -175,7 +180,66 @@ theorem exists_lift_eq_pow {M : Type w} {A : Type x} [AddCommMonoid M] [Module k
   rw [← LinearMap.id_comp f.toLinearMap, ← SymmetricAlgebra.lift_comp_map, AlgHom.comp_apply, h,
     map_pow, SymmetricAlgebra.lift_ι_apply, LinearMap.id_apply]
 
+/-- **Prescribing a power of the value at a point.** Let `M` be a comodule of any dimension over a
+geometrically reductive bialgebra, and let `ψ : M → B` be a linear map to a commutative algebra,
+that is, a point of `Spec (Sym M)` with values in `B`. For `B = k` it is a functional. Let `ψ` be
+constant along the orbit of a vector `m`, that is, `(ψ ⊗ id) (coact m) = ψ m ⊗ 1`. For some `d > 0`,
+there is an invariant of `Symᵈ M` with value `(ψ m) ^ d` at `ψ`. -/
+theorem exists_lift_eq_apply_pow {M : Type w} {B : Type x} [AddCommMonoid M] [Module k M]
+    [Comodule k H M] [CommSemiring B] [Algebra k B] {ψ : M →ₗ[k] B} {m : M}
+    (hm : ψ.rTensor H (Comodule.coact (R := k) (C := H) m) = ψ m ⊗ₜ[k] 1) :
+    ∃ d > 0, ∃ F ∈ coinvariants k H (SymmetricAlgebra k M),
+      F ∈ SymmetricAlgebra.homogeneousSubmodule k M d ∧ SymmetricAlgebra.lift ψ F = ψ m ^ d := by
+  -- The orbit map of `ψ` is a comodule morphism to `B ⊗ H` that sends `m` to `ψ m ⊗ 1`.
+  let _ : ComoduleAlgebra k H (B ⊗[k] H) := ComoduleAlgebra.cofree k H B
+  let f : Comodule.Hom k H M (B ⊗[k] H) := Comodule.Hom.cofreeLift ψ
+  have hf : f m = ψ m ⊗ₜ[k] 1 := (Comodule.Hom.cofreeLift_apply ψ m).trans hm
+  obtain ⟨d, hd, F, hF, hFd, h⟩ := hH.exists_lift_eq_pow f (m := m) (by
+    rw [hf, mem_coinvariants]
+    simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def])
+  refine ⟨d, hd, F, hF, hFd, ?_⟩
+  -- The value of the orbit map at the identity is `ψ`.
+  have hψ : (cofreeCounitAlgHom k H B).comp (SymmetricAlgebra.lift f.toLinearMap) =
+      SymmetricAlgebra.lift ψ :=
+    SymmetricAlgebra.algHom_ext <| LinearMap.ext fun x ↦ by
+      have hx := LinearMap.congr_fun (Comodule.Hom.cofreeCounit_comp_cofreeLift (C := H) ψ) x
+      rw [← toLinearMap_cofreeCounitAlgHom] at hx
+      simpa [f, -toLinearMap_cofreeCounitAlgHom] using hx
+  rw [← hψ, AlgHom.comp_apply, h, hf, map_pow, cofreeCounitAlgHom_tmul, Bialgebra.counit_one,
+    one_smul]
+
 end IsGeometricallyReductive
+
+/-- **Geometric reductivity as separation from the origin.** A commutative bialgebra over a field is
+geometrically reductive exactly when, for each finite-dimensional comodule `V` and each nonzero
+invariant functional `φ` on `V`, some invariant polynomial function takes different values at `φ`
+and at the origin. The invariant need not be homogeneous. -/
+theorem isGeometricallyReductive_iff_exists_lift_ne_algebraMapInv :
+    IsGeometricallyReductive k H ↔
+      ∀ (V : Type u) [AddCommMonoid V] [Module k V] [Comodule k H V] [Module.Finite k V]
+        (φ : Module.Dual k V), φ ≠ 0 →
+        (∀ v : V, φ.rTensor H (Comodule.coact (R := k) (C := H) v) = φ v ⊗ₜ[k] 1) →
+        ∃ F ∈ coinvariants k H (SymmetricAlgebra k V),
+          SymmetricAlgebra.lift φ F ≠ SymmetricAlgebra.algebraMapInv F := by
+  refine ⟨fun hH V _ _ _ _ φ h0 hφ ↦ ?_, fun h ↦ .of_forall_exists_lift_ne_zero
+    fun V _ _ _ _ φ h0 hφ ↦ ?_⟩
+  · obtain ⟨d, hd, F, hF, hFd, hF0⟩ := hH.exists_lift_ne_zero h0 hφ
+    rw [← SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
+      (HomogeneousIdeal.mem_irrelevant_of_mem _ hd hFd)] at hF0
+    exact ⟨F, hF, hF0⟩
+  · let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
+    obtain ⟨F, hF, hF0⟩ := h V φ h0 hφ
+    by_contra! hc
+    -- Otherwise all invariants that vanish at the origin vanish at `φ`, and `F - F(0)` is one.
+    have hle : (coinvariants k H (SymmetricAlgebra k V)).symmetricAlgebraHilbertIdeal ≤
+        RingHom.ker (SymmetricAlgebra.lift φ : SymmetricAlgebra k V →+* k) :=
+      (Subalgebra.symmetricAlgebraHilbertIdeal_le_iff_of_isHomogeneous
+        fun n _ hp ↦ decompose_mem_coinvariants_symmetricAlgebra hp n).2 hc
+    have h1 := hle <| Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem
+      (sub_mem hF (Subalgebra.algebraMap_mem _ (SymmetricAlgebra.algebraMapInv F)))
+      (by simp)
+    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, sub_eq_zero] at h1
+    exact hF0 h1
 
 /-- Geometric reductivity passes to a bialgebra `H` from a bialgebra `K` that contains it. For
 affine groups, this says that a quotient of a geometrically reductive group is geometrically

@@ -19,8 +19,10 @@ coefficient factor of the coaction. In particular, a quotient of a coordinate Ho
 restricts the regular action to the closed subgroup it represents. This uses the comodule
 corestriction `Comodule.Corestrict`, retaining the original algebra structure.
 
-Corestriction along an injective morphism does not change the coinvariants of a flat comodule
-algebra (`BialgHom.coinvariants_corestrict_of_injective`).
+Coinvariants stay coinvariant after corestriction
+(`BialgHom.coinvariants_le_coinvariants_corestrict`). Corestriction along an injective morphism does
+not change the coinvariants of a flat comodule algebra
+(`BialgHom.coinvariants_corestrict_of_injective`).
 -/
 
 public section
@@ -68,6 +70,24 @@ theorem corestrict_coactAlgHom (f : H →ₐc[R] K) :
   ext a
   simp only [coactAlgHom_apply, AlgHom.comp_apply, corestrict_coact_apply]
 
+/-- An element is coinvariant for the corestricted coaction exactly when the original coaction,
+followed by `id ⊗ f`, sends it to `a ⊗ 1`. -/
+theorem _root_.BialgHom.mem_coinvariants_corestrict_iff (f : H →ₐc[R] K) {a : A} :
+    letI := Corestrict (A := A) f
+    a ∈ coinvariants R K A ↔ Algebra.TensorProduct.map (AlgHom.id R A) f.toAlgHom
+      (Comodule.coact (R := R) (C := H) a) = a ⊗ₜ[R] 1 := by
+  let := Corestrict (A := A) f
+  rw [mem_coinvariants, corestrict_coact_apply]
+
+/-- Coinvariants stay coinvariant after corestriction: a function invariant under a group is
+invariant under every group that acts through it. -/
+theorem _root_.BialgHom.coinvariants_le_coinvariants_corestrict (f : H →ₐc[R] K) :
+    letI := Corestrict (A := A) f
+    coinvariants R H A ≤ coinvariants R K A := by
+  intro a ha
+  rw [f.mem_coinvariants_corestrict_iff, mem_coinvariants.1 ha, Algebra.TensorProduct.map_tmul,
+    map_one, AlgHom.id_apply]
+
 /-- Corestriction along an injective bialgebra morphism does not change the coinvariants of a flat
 comodule algebra. -/
 theorem _root_.BialgHom.coinvariants_corestrict_of_injective [Module.Flat R A] (f : H →ₐc[R] K)
@@ -75,8 +95,7 @@ theorem _root_.BialgHom.coinvariants_corestrict_of_injective [Module.Flat R A] (
     letI := Corestrict (A := A) f
     coinvariants R K A = coinvariants R H A := by
   ext a
-  let := Corestrict (A := A) f
-  rw [mem_coinvariants, corestrict_coact_apply, mem_coinvariants,
+  rw [f.mem_coinvariants_corestrict_iff, mem_coinvariants,
     ← (Module.Flat.lTensor_preserves_injective_linearMap (M := A) f.toAlgHom.toLinearMap
       (by simpa using hf)).eq_iff]
   simp [LinearMap.lTensor_def, Algebra.TensorProduct.map_apply_eq_map]
