@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.FundamentalClass
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney.Pi.Transverse
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
+import TauCeti.Analysis.InnerProductSpace.PiL2.ListCoordinates
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -136,19 +137,6 @@ end FacetLines
 
 section Vertex
 
-/-- The complex coordinates of `ℂ^A`, read along a list `l` enumerating `A` once each. -/
-private def listCoordinates {A : Set ι} {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ A) (hnd : l.Nodup) :
-    EuclideanSpace ℂ A ≃ₗ[ℂ] (Fin l.length → ℂ) :=
-  letI := Classical.decEq ι
-  (WithLp.linearEquiv 2 ℂ (A → ℂ)).trans (LinearEquiv.funCongrLeft ℂ ℂ
-    ((List.Nodup.getEquiv l hnd).trans (Equiv.subtypeEquivRight hl)))
-
-omit [Fintype ι] in
-private theorem listCoordinates_apply {A : Set ι} {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ A)
-    (hnd : l.Nodup) (ζ : EuclideanSpace ℂ A) (k : Fin l.length) :
-    listCoordinates hl hnd ζ k = ζ ⟨l.get k, (hl _).1 (List.get_mem l k)⟩ :=
-  (rfl)
-
 omit [FiniteDimensional ℝ V] in
 /-- In the orbit space, the inverse of the vertex chart sends a point of its target to the class of
 the point of the level lifting it. -/
@@ -241,7 +229,7 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
     let e₀ := (DelzantQuotient.homeomorphOrbitRelQuotient i u c).toContinuousMap
     let φ := (DelzantQuotient.vertexChart hsv hi hvP).transHomeomorph
       ((complexEuclideanEquivRealProd _).symm.trans
-        ((listCoordinates hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
+        ((EuclideanSpace.listCoordinates hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
         ).toHomeomorph
     let p := (DelzantQuotient.vertexChart hsv hi hvP).symm 0
     ∃ A : (Fin l.length → ℂ) →L[ℝ] (Fin l.length → ℂ),
@@ -254,7 +242,7 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
   have := hΔ.principalBundle_kernelTorus hi
   set χ := DelzantQuotient.vertexChart hsv hi hvP
   set Ψ := (complexEuclideanEquivRealProd ↑(activeSet (facetPairing i u) c v)).symm.trans
-    ((listCoordinates hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
+    ((EuclideanSpace.listCoordinates hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
   have h0T : (0 : _) ∈ χ.target := DelzantQuotient.zero_mem_vertexChart_target hsv hi hvP
   -- `φ` is the vertex chart followed by `Ψ`.
   have hφp : φ p = 0 := by
@@ -295,7 +283,7 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
   congr 1
   conv_rhs => rw [← Ψ.apply_symm_apply y]
   simp only [Ψ, ContinuousLinearEquiv.trans_apply, LinearEquiv.coe_toContinuousLinearEquiv',
-    LinearEquiv.restrictScalars_apply, listCoordinates_apply,
+    LinearEquiv.restrictScalars_apply, EuclideanSpace.listCoordinates_apply,
     complexEuclideanEquivRealProd_symm_apply, DelzantQuotient.vertexLift_fst_of_mem hsv hi _ hj,
     DelzantQuotient.vertexLift_snd_of_mem hsv hi _ hj]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Basic
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Orientation
 public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Extension
 public import TauCeti.Topology.VectorBundle.Associated.Metric
@@ -38,7 +39,8 @@ which `G` acts by isometries (`ContinuousMonoidHom.isIsometricSMul_distribMulAct
 multiplication by `i` is skew-adjoint: the data of a Hermitian line.
 A principal frame identifies each fibre of `P ×_χ ℂ` with `ℂ`, so the fibre has an orthonormal
 basis `(e, i e)` positive for the orientation underlying the complex structure
-(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`).
+(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`, in
+`TauCeti.Topology.VectorBundle.Associated.Circle.Character.Orientation`).
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -93,8 +95,6 @@ changes sign, `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`: the
-  orientation of `P ×_χ ℂ` underlying its complex structure has orthonormal frames `(e, i e)`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
@@ -137,40 +137,6 @@ noncomputable section
 open Bundle Module MulOpposite
 
 namespace TauCeti
-
-namespace AssociatedBundle
-
-variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type*} [TopologicalSpace B]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] {χ : G →ₜ* Circle}
-
-/-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
-`P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
-complex structure. -/
-theorem exists_orthonormalBasis_orientation_eq_complex_characterLineBundle
-    (h : 2 * finrank ℂ ℂ = 2) (x : B) :
-    ∃ b : OrthonormalBasis (Fin 2) ℝ (CharacterLineBundle P χ x),
-      b.toBasis.orientation = VectorBundleOrientation.reindex (finCongr h)
-          (VectorBundleOrientation.complex ℂ (CharacterLineBundle P χ)) x ∧
-        b 1 = Complex.I • b 0 := by
-  let _ := χ.distribMulActionComplex
-  have := VectorBundle.finiteDimensional ℂ ℂ (CharacterLineBundle P χ) x
-  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
-  -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
-  let f : ℂ ≃ₗ[ℂ] CharacterLineBundle P χ x := (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
-  let e : ℂ ≃ₗᵢ[ℝ] CharacterLineBundle P χ x := mkLinearIsometryEquiv ℝ G p
-  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
-  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
-        Complex.basisOneI.map (f.restrictScalars ℝ) := by
-      ext i
-      simp [e, f]
-    rw [hb, Basis.orientation_map, ← Complex.orientation]
-    exact VectorBundleOrientation.map_orientation_eq_reindex_complex h f
-  · have h1 : f Complex.I = Complex.I • f 1 := by
-      rw [← map_smul, smul_eq_mul, mul_one]
-    simpa [e, f] using h1
-
-end AssociatedBundle
 
 variable {G : Type} [Group G] [TopologicalSpace G]
 

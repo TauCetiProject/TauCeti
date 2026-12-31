@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Basic
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
+
+/-!
+# The complex orientation of the line of a character
+
+Let `P → B` be a principal `G`-bundle and `χ : G → U(1)` a continuous character. A principal frame
+identifies each fibre of the line `P ×_χ ℂ` (`TauCeti.CharacterLineBundle P χ`) with `ℂ`, so the
+fibre has an orthonormal basis `(e, i e)` positive for the orientation underlying the complex
+structure.
+
+## Main results
+
+* `TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`: the
+  orientation of `P ×_χ ℂ` underlying its complex structure has orthonormal frames `(e, i e)`.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Module MulOpposite
+
+namespace TauCeti
+
+namespace AssociatedBundle
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type*} [TopologicalSpace B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] {χ : G →ₜ* Circle}
+
+/-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
+`P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
+complex structure. -/
+theorem exists_orthonormalBasis_orientation_eq_complex_characterLineBundle
+    (h : 2 * finrank ℂ ℂ = 2) (x : B) :
+    ∃ b : OrthonormalBasis (Fin 2) ℝ (CharacterLineBundle P χ x),
+      b.toBasis.orientation = VectorBundleOrientation.reindex (finCongr h)
+          (VectorBundleOrientation.complex ℂ (CharacterLineBundle P χ)) x ∧
+        b 1 = Complex.I • b 0 := by
+  let _ := χ.distribMulActionComplex
+  have := VectorBundle.finiteDimensional ℂ ℂ (CharacterLineBundle P χ) x
+  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
+  -- A principal frame `p` identifies the fibre with `ℂ`, complex linearly and isometrically.
+  let f : ℂ ≃ₗ[ℂ] CharacterLineBundle P χ x := (mkContinuousLinearEquiv ℂ G p).toLinearEquiv
+  let e : ℂ ≃ₗᵢ[ℝ] CharacterLineBundle P χ x := mkLinearIsometryEquiv ℝ G p
+  refine ⟨Complex.orthonormalBasisOneI.map e, ?_, ?_⟩
+  · have hb : (Complex.orthonormalBasisOneI.map e).toBasis =
+        Complex.basisOneI.map (f.restrictScalars ℝ) := by
+      ext i
+      simp [e, f]
+    rw [hb, Basis.orientation_map, ← Complex.orientation]
+    exact VectorBundleOrientation.map_orientation_eq_reindex_complex h f
+  · have h1 : f Complex.I = Complex.I • f 1 := by
+      rw [← map_smul, smul_eq_mul, mul_one]
+    simpa [e, f] using h1
+
+end AssociatedBundle
+
+end TauCeti
