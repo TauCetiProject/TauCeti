@@ -139,6 +139,16 @@ theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_id :
   ext n σ
   rfl
 
+/-- The map of Lipschitz singular subcomplexes induced by a composite is the composite of the
+induced maps. -/
+theorem _root_.LipschitzWith.lipschitzSingularSubcomplexMap_comp {K L : ℝ≥0} {f : Y → Z}
+    {g : Z → W} (hf : LipschitzWith K f) (hg : LipschitzWith L g) :
+    (hg.comp hf).lipschitzSingularSubcomplexMap =
+      hf.lipschitzSingularSubcomplexMap ≫ hg.lipschitzSingularSubcomplexMap := by
+  -- Both sides send a Lipschitz simplex to the same underlying singular simplex.
+  ext n σ
+  rfl
+
 /-- For an isometry `f : Y → Z`, a singular simplex of `Y` is Lipschitz exactly when its image in
 `Z` is. -/
 theorem _root_.Isometry.lipschitzSingularSubcomplex_preimage {f : Y → Z} (hf : Isometry f) :
@@ -184,11 +194,7 @@ theorem _root_.LipschitzWith.lipschitzSingularChainMap_comp {K L : ℝ≥0} {f :
     (hf : LipschitzWith K f) (hg : LipschitzWith L g) :
     (hg.comp hf).lipschitzSingularChainMap =
       hf.lipschitzSingularChainMap ≫ hg.lipschitzSingularChainMap := by
-  have h : (hg.comp hf).lipschitzSingularSubcomplexMap =
-      hf.lipschitzSingularSubcomplexMap ≫ hg.lipschitzSingularSubcomplexMap := by
-    ext n σ
-    rfl
-  simp [LipschitzWith.lipschitzSingularChainMap, h]
+  simp [LipschitzWith.lipschitzSingularChainMap, hf.lipschitzSingularSubcomplexMap_comp hg]
 
 /-- Lipschitz pushforward is the restriction of ordinary singular pushforward. -/
 @[reassoc (attr := simp)]

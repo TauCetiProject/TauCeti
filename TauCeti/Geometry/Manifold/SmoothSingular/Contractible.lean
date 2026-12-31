@@ -102,9 +102,8 @@ variable {C : Type*} [Category C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
 quasi-isomorphism: both complexes vanish. -/
 theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty [CategoryWithHomology C]
     [IsEmpty M] : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) := by
-  have := (SSet.isZero_chainComplex (smoothSingularSubcomplex I M : SSet) R).isIso
-    (SSet.isZero_chainComplex _ R) (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R)
-  infer_instance
+  have : IsEmpty (TopCat.of M) := ‹IsEmpty M›
+  exact quasiIso_chainComplexMap_ι_of_isEmpty R _
 
 /-! ### Smoothly contractible manifolds and star-convex opens -/
 

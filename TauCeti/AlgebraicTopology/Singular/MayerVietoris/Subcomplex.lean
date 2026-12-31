@@ -9,9 +9,8 @@ public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Subcomplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.AlgebraicTopology.Singular.Subspace
 import TauCeti.CategoryTheory.Subfunctor.Coproduct
-import TauCeti.AlgebraicTopology.Singular.Empty
-import TauCeti.Topology.MayerVietoris
 
 /-!
 # Comparing a subcomplex of singular simplices with all of them, over open sets
@@ -22,7 +21,7 @@ Lipschitz singular simplices of a metric space. For an open set `U` of `M`, the 
 of `U` which lie in `S` as simplices of `M` form the preimage of `S` along the inclusion of `U`.
 Say that `U` is good if the inclusion of the chains of this preimage into the singular chains of `U`
 is a quasi-isomorphism. This file proves the two steps of a Mayer–Vietoris induction for this
-property, and the resulting local-to-global principle.
+property.
 
 * If `U`, `V` and `U ∩ V` are good, so is `U ∪ V`. Inside the singular simplices of `W = U ∪ V`,
   the simplices lying in `U ∩ V`, in `U` and in `V` and those lying in `U` or in `V` form a
@@ -31,17 +30,19 @@ property, and the resulting local-to-global principle.
   `U` or in `V`, and the small-chain theorems identify it with the comparison over `W`.
 * If the members of a family of pairwise disjoint open sets are good, so is their union: a simplex
   is connected, so it lies in a single member.
-* In a second-countable locally compact Hausdorff space, all open sets are good as soon as the
-  members of a basis closed under intersections are.
+
+On a manifold, `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt` in
+`TauCeti.AlgebraicTopology.Singular.MayerVietoris.Manifold` concludes that all open sets are good
+once those with convex image in a chart are.
 
 ## Main results
 
 * `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_sup`: the union of two open sets.
-* `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup`: a disjoint union of open sets.
-* `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_basis`: all open sets, from a basis.
+* `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup` and
+  `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup_nat`: a disjoint union of open sets,
+  indexed by a type in the universe of `M` or by `ℕ`.
 * `TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff`: the comparison over the open
   set `⊤` is the comparison over `M`.
-* `TauCeti.quasiIso_chainComplexMap_ι_of_isEmpty`: the comparison over an empty space.
 
 ## References
 
@@ -62,27 +63,9 @@ namespace TauCeti
 variable {M : Type u} [TopologicalSpace M] {C : Type v} [Category.{w} C] [HasCoproducts.{u} C]
   (R : C) (S : (toSSet.obj (of M)).Subcomplex)
 
-/-- For open sets `U ≤ W`, restricting a subcomplex of the singular simplices of `M` to `W` and then
-to `U` is restricting it to `U`. -/
-private lemma preimage_subtypeVal_preimage_inclusion {U W : Opens M} (h : U ≤ W) :
-    (S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (W : Set M))))).preimage
-        (toSSet.map (ofHom ⟨Opens.inclusion h, continuous_inclusion h⟩)) =
-      S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M)))) := by
-  rw [← SSet.Subcomplex.preimage_comp, ← Functor.map_comp, ← ofHom_comp]
-  -- The composite of the two inclusions is the inclusion of `U` into `M`.
-  rfl
-
 section Preadditive
 
 variable [Preadditive C] [CategoryWithHomology C]
-
-/-- Over an empty space, the chains of every subcomplex of the singular simplicial set include into
-singular chains by a quasi-isomorphism: both complexes vanish. -/
-theorem quasiIso_chainComplexMap_ι_of_isEmpty {X : TopCat.{u}} [IsEmpty X]
-    (A : (toSSet.obj X).Subcomplex) : QuasiIso (SSet.chainComplexMap A.ι R) := by
-  have : IsIso (SSet.chainComplexMap A.ι R) :=
-    (SSet.isZero_chainComplex (A : SSet) R).isIso (SSet.isZero_chainComplex (toSSet.obj X) R) _
-  infer_instance
 
 /-- The comparison over the open set `⊤` is a quasi-isomorphism exactly when the comparison over
 `M` is one. -/
@@ -91,11 +74,13 @@ theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff :
         (toSSet.map (ofHom (ContinuousMap.subtypeVal ((⊤ : Opens M) : Set M))))).ι R) ↔
       QuasiIso (SSet.chainComplexMap S.ι R) := by
   let e : of ((⊤ : Opens M) : Set M) ≅ of M := isoOfHomeo (Homeomorph.Set.univ M)
-  have he : ofHom (ContinuousMap.subtypeVal ((⊤ : Opens M) : Set M)) = e.hom := rfl
+  have he : ofHom (ContinuousMap.subtypeVal ((⊤ : Opens M) : Set M)) = e.hom := by
+    ext x
+    simp [e]
   rw [he]
   exact (SSet.Subcomplex.morphismProperty_ι_iff_of_preimage_eq
     ((HomologicalComplex.quasiIso C _).inverseImage ((SSet.chainComplexFunctor C).obj R))
-    (toSSet.mapIso e).symm (A := S) rfl).symm
+    (toSSet.mapIso e).symm (A := S) (by rw [Iso.symm_inv, Functor.mapIso_hom])).symm
 
 /-- For open sets `U ≤ W`, the comparison over `U` is a quasi-isomorphism exactly when it is one
 for the simplices of `W` lying in `U`. -/
@@ -189,37 +174,23 @@ theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup {ι : Type u}
   rw [he] at he'
   exact he'
 
-/-- **From a basis to all open sets.** Let `W` be an open set of `M` that is second-countable,
-locally compact and Hausdorff, and let `B` be a family of open sets containing a basis of `W` and
-the nonempty intersections of its members contained in `W`. If the chains of the simplices in `S`
-include into singular chains by a quasi-isomorphism over the nonempty members of `B` contained in
-`W`, then they do so over all open subsets of `W`. -/
-theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_basis
-    [HasExactColimitsOfShape (Discrete ℕ) C] [S.IsAffineStable] (W : Opens M) [T2Space W]
-    [LocallyCompactSpace W] [SecondCountableTopology W] (B : Set (Opens M))
-    (hB : ∀ U ≤ W, ∀ x ∈ U, ∃ V ∈ B, x ∈ V ∧ V ≤ U)
-    (hB_inf : ∀ U ∈ B, U ≤ W → ∀ V ∈ B, V ≤ W → ((U ⊓ V : Opens M) : Set M).Nonempty →
-      U ⊓ V ∈ B)
-    (hbase : ∀ U ∈ B, U ≤ W → (U : Set M).Nonempty → QuasiIso (SSet.chainComplexMap
-      (S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M))))).ι R)) :
-    ∀ U ≤ W, QuasiIso (SSet.chainComplexMap
-      (S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M))))).ι R) := by
-  refine mayerVietoris_induction_le W _ B hB hB_inf ?_ hbase
-    (fun U V _ _ ↦ quasiIso_chainComplexMap_preimage_subtypeVal_ι_sup R S U V) ?_
-  · have : IsEmpty (of ((⊥ : Opens M) : Set M)) := Subtype.isEmpty_false
-    exact quasiIso_chainComplexMap_ι_of_isEmpty R _
-  · intro s _ hs h
-    have : HasCoproducts.{0} C := hasCoproducts_shrink
-    have : HasExactColimitsOfShape (Discrete (ULift.{u} ℕ)) C :=
-      .of_domain_equivalence C (Discrete.equivalence (Equiv.ulift.symm : ℕ ≃ ULift.{u} ℕ))
-    have hsup : ⨆ n, s n = ⨆ i : ULift.{u} ℕ, s i.down :=
-      (Equiv.ulift.{u}.surjective.iSup_comp s).symm
-    have hs' : Pairwise (Disjoint on fun i : ULift.{u} ℕ ↦ s i.down) :=
-      fun i j hij ↦ hs _ _ fun hd ↦ hij (ULift.ext hd)
-    have h' := quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup (ι := ULift.{u} ℕ) R S
-      (fun i ↦ s i.down) hs' fun i ↦ h i.down
-    rw [hsup]
-    exact h'
+/-- **The countable disjoint-union step.** If countable coproducts are exact in the coefficient
+category and the chains of the simplices in `S` include into singular chains by a quasi-isomorphism
+over each member of a sequence of pairwise disjoint open sets, then they do so over the union. -/
+theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup_nat
+    [HasExactColimitsOfShape (Discrete ℕ) C] (s : ℕ → Opens M) (hs : Pairwise (Disjoint on s))
+    (h : ∀ n, QuasiIso (SSet.chainComplexMap
+      (S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (s n : Set M))))).ι R)) :
+    QuasiIso (SSet.chainComplexMap (S.preimage
+      (toSSet.map (ofHom (ContinuousMap.subtypeVal ((⨆ n, s n : Opens M) : Set M))))).ι R) := by
+  have : HasCoproducts.{0} C := hasCoproducts_shrink
+  have : HasExactColimitsOfShape (Discrete (ULift.{u} ℕ)) C :=
+    .of_domain_equivalence C (Discrete.equivalence (Equiv.ulift.symm : ℕ ≃ ULift.{u} ℕ))
+  have hsup : ⨆ n, s n = ⨆ i : ULift.{u} ℕ, s i.down :=
+    (Equiv.ulift.{u}.surjective.iSup_comp s).symm
+  rw [hsup]
+  exact quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup R S (fun i : ULift.{u} ℕ ↦ s i.down)
+    (fun i j hij ↦ hs fun hd ↦ hij (ULift.ext hd)) fun i ↦ h i.down
 
 end Abelian
 

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Homotopy
 public import TauCeti.Topology.Homotopy.Affine
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
-import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Subcomplex
+import TauCeti.AlgebraicTopology.Singular.Empty
 
 /-!
 # Lipschitz singular comparison for contractible spaces

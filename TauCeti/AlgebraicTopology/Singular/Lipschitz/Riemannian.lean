@@ -12,14 +12,12 @@ public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Filling.Volume
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Relative
 public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.Affine
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.Contractible
-import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Subcomplex
+import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Manifold
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.SubsetLipschitz
 import TauCeti.Geometry.Manifold.SmoothSingular.Smoothing
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Lipschitz singular chains compute the homology of a Riemannian manifold
@@ -32,9 +30,8 @@ need not be connected.
 
 An extended chart is locally Lipschitz with locally Lipschitz inverse. So an open set in the domain
 of a chart whose image is convex has a locally Lipschitz contraction, and the comparison holds
-there. These sets form a basis of the chart domain closed under intersections, and a first
-Mayer–Vietoris induction gives the comparison on the open subsets of a chart domain. Those subsets
-form a basis of `M` closed under intersections, and a second induction gives it on all open sets.
+there. Mayer–Vietoris induction over these sets
+(`TauCeti.quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt`) gives it on all open sets.
 
 On a smooth manifold a smooth singular simplex is Lipschitz, so the inclusion of smooth into
 singular chains factors through Lipschitz chains. Both comparisons being quasi-isomorphisms, so is
@@ -74,16 +71,15 @@ namespace TauCeti
 
 section Comparison
 
-/-- The comparison over an open set, stated for the subcomplex of the ambient space and for the
-subspace. -/
-private lemma quasiIso_preimage_lipschitzSingularSubcomplex_ι_iff {M : Type u}
-    [PseudoEMetricSpace M] {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C]
-    [CategoryWithHomology C] (R : C) (U : Opens M) :
-    QuasiIso (SSet.chainComplexMap ((lipschitzSingularSubcomplex M).preimage
-      (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M))))).ι R) ↔
-      QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex U).ι R) := by
-  rw [lipschitzSingularSubcomplex_preimage_subtypeVal]
-  exact Iff.rfl
+/-- A singular simplex of an open subset `U` of `M` is Lipschitz exactly when it is Lipschitz as a
+simplex of `M`. This is `lipschitzSingularSubcomplex_preimage_subtypeVal` with the subspace written
+as the coercion of `U : Opens M` to a type rather than that of `(U : Set M)`. -/
+private lemma lipschitzSingularSubcomplex_preimage_opens {M : Type u} [PseudoEMetricSpace M]
+    (U : Opens M) :
+    (lipschitzSingularSubcomplex M).preimage
+        (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M)))) =
+      lipschitzSingularSubcomplex U :=
+  (isometry_subtypeVal (s := (U : Set M))).lipschitzSingularSubcomplex_preimage
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   (I : ModelWithCorners ℝ E H) {M : Type u} [PseudoEMetricSpace M] [ChartedSpace H M]
@@ -112,33 +108,8 @@ private lemma quasiIso_of_convex_image_extChartAt [Preadditive C] [CategoryWithH
     (g := fun z ↦ ⟨(extChartAt I x).symm z, hinv z⟩) (fun y ↦ hf y) (fun z ↦ hg z)
     fun y ↦ Subtype.ext ((extChartAt I x).left_inv (hV y.property))
 
-variable [Abelian C] [HasExactColimitsOfShape (Discrete ℕ) C] [T2Space M]
-
-/-- The comparison holds on the open subsets of the domain of an extended chart, by Mayer–Vietoris
-induction over the open sets with convex image. -/
-private lemma quasiIso_of_le_extChartAtOpens [LocallyCompactSpace M] [SecondCountableTopology M]
-    (x : M) {U : Opens M} (hU : U ≤ I.extChartAtOpens x) :
-    QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex U).ι R) := by
-  have : LocallyCompactSpace (I.extChartAtOpens x) :=
-    (I.extChartAtOpens x).isOpen.locallyCompactSpace
-  rw [← quasiIso_preimage_lipschitzSingularSubcomplex_ι_iff]
-  refine quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_basis R _ (I.extChartAtOpens x)
-    {V | Convex ℝ (extChartAt I x '' V)} (fun U hU y hy ↦ ?_)
-    (fun V₁ h₁ hV₁ V₂ h₂ hV₂ _ ↦ ?_) (fun V hc hV _ ↦ ?_) U hU
-  · obtain ⟨V, hVc, hyV, hVU⟩ := Opens.isBasis_iff_nbhd.1 (I.isBasis_convex_image_extChartAt x)
-      (U := Opens.comap ⟨Subtype.val, continuous_subtypeVal⟩ U) (x := ⟨y, hU hy⟩) hy
-    refine ⟨⟨Subtype.val '' (V : Set (I.extChartAtOpens x)),
-      (I.extChartAtOpens x).isOpen.isOpenMap_subtypeVal _ V.isOpen⟩, ?_, ⟨_, hyV, rfl⟩, ?_⟩
-    · rw [Set.mem_ofPred_eq, Opens.coe_mk, image_image]
-      exact hVc
-    · rintro _ ⟨z, hz, rfl⟩
-      exact hVU hz
-  · rw [Set.mem_ofPred_eq, Opens.coe_inf, ((extChartAt I x).injOn).image_inter hV₁ hV₂]
-    exact h₁.inter h₂
-  · rw [quasiIso_preimage_lipschitzSingularSubcomplex_ι_iff]
-    exact quasiIso_of_convex_image_extChartAt I R x hV hc
-
-variable [FiniteDimensional ℝ E] [SigmaCompactSpace M]
+variable [Abelian C] [HasExactColimitsOfShape (Discrete ℕ) C] [T2Space M] [FiniteDimensional ℝ E]
+  [SigmaCompactSpace M]
 
 /-- **Lipschitz chains compute singular homology on open subsets.** Let `U` be an open subset of a
 Hausdorff `σ`-compact finite-dimensional Riemannian manifold, with the restricted Riemannian
@@ -150,15 +121,10 @@ theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens (U : Opens
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have : SecondCountableTopology H := I.secondCountableTopology
   have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact H M
-  have : LocallyCompactSpace (⊤ : Opens M) := (⊤ : Opens M).isOpen.locallyCompactSpace
-  rw [← quasiIso_preimage_lipschitzSingularSubcomplex_ι_iff]
-  refine quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_basis R _ ⊤
-    {V | ∃ x : M, V ≤ I.extChartAtOpens x}
-    (fun U _ y hy ↦ ⟨U ⊓ I.extChartAtOpens y, ⟨y, inf_le_right⟩, ⟨hy, mem_extChartAt_source y⟩,
-      inf_le_left⟩)
-    (fun V₁ ⟨x, hx⟩ _ V₂ _ _ _ ↦ ⟨x, inf_le_left.trans hx⟩) (fun V ⟨x, hx⟩ _ _ ↦ ?_) U le_top
-  rw [quasiIso_preimage_lipschitzSingularSubcomplex_ι_iff]
-  exact quasiIso_of_le_extChartAtOpens I R x hx
+  rw [← lipschitzSingularSubcomplex_preimage_opens]
+  refine quasiIso_chainComplexMap_preimage_subtypeVal_ι_of_extChartAt I R _ (fun x V hV hc _ ↦ ?_) U
+  rw [lipschitzSingularSubcomplex_preimage_opens]
+  exact quasiIso_of_convex_image_extChartAt I R x hV hc
 
 /-- **Lipschitz chains compute singular homology.** On a Hausdorff `σ`-compact finite-dimensional
 Riemannian manifold with its extended Riemannian distance, the inclusion of Lipschitz into singular
@@ -166,7 +132,7 @@ chains, with coefficients in `R`, is a quasi-isomorphism. -/
 theorem quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι :
     QuasiIso (SSet.chainComplexMap (lipschitzSingularSubcomplex M).ι R) := by
   rw [← quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff,
-    quasiIso_preimage_lipschitzSingularSubcomplex_ι_iff]
+    lipschitzSingularSubcomplex_preimage_opens]
   exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens I R ⊤
 
 end Comparison
@@ -175,12 +141,12 @@ section Smooth
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   (I : ModelWithCorners ℝ E H) (M : Type u) [PseudoEMetricSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
 /-- A smooth singular simplex of a Riemannian manifold is Lipschitz for the extended Riemannian
 distance. -/
-theorem smoothSingularSubcomplex_le_lipschitzSingularSubcomplex :
+theorem smoothSingularSubcomplex_le_lipschitzSingularSubcomplex [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] :
     smoothSingularSubcomplex I M ≤ lipschitzSingularSubcomplex M := by
   intro n σ hσ
   have hσ' := ((mem_smoothSingularSubcomplex_iff σ).1 hσ).of_le (m := 1) (by simp)
@@ -192,6 +158,8 @@ theorem smoothSingularSubcomplex_le_lipschitzSingularSubcomplex :
 /-- On a Hausdorff `σ`-compact finite-dimensional smooth Riemannian manifold the inclusion of smooth
 into Lipschitz singular chains, with coefficients in `R`, is a quasi-isomorphism. -/
 theorem quasiIso_chainComplexMap_homOfLE_smoothSingularSubcomplex
+    [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
     {C : Type v} [Category.{w} C] [Abelian C] [HasCoproducts.{u} C]
     [HasExactColimitsOfShape (Discrete ℕ) C] (R : C) :
@@ -229,11 +197,16 @@ variable {M} in
 the comparison from relative Lipschitz to relative singular chains of `(M, A)` is a
 quasi-isomorphism. -/
 theorem quasiIso_relativeLipschitzSingularChainInclusion_of_isOpen {A : Set M} (hA : IsOpen A) :
-    QuasiIso (relativeLipschitzSingularChainInclusion A) :=
-  quasiIso_relativeLipschitzSingularChainInclusion A (quasiIso_lipschitzSingularChainInclusion I M)
-    (by
-      rw [lipschitzSingularChainInclusion_eq_chainComplexMap]
-      exact quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens I _ ⟨A, hA⟩)
+    QuasiIso (relativeLipschitzSingularChainInclusion A) := by
+  have h := quasiIso_chainComplexMap_lipschitzSingularSubcomplex_ι_opens I
+    (ModuleCat.of ℤ (ULift.{u} ℤ)) (⟨A, hA⟩ : Opens M)
+  -- Pass from the open set `⟨A, hA⟩` to its carrier, which is `A` by definition, through the
+  -- subcomplex of `M`.
+  rw [← lipschitzSingularSubcomplex_preimage_opens,
+    lipschitzSingularSubcomplex_preimage_subtypeVal] at h
+  refine quasiIso_relativeLipschitzSingularChainInclusion A
+    (quasiIso_lipschitzSingularChainInclusion I M) ?_
+  rwa [lipschitzSingularChainInclusion_eq_chainComplexMap]
 
 end Integral
 

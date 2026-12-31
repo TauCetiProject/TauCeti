@@ -426,8 +426,6 @@ end SmoothMayerVietoris
 
 section QuasiIso
 
-open SSet.Subcomplex
-
 variable {C : Type v} [Category.{w} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
 
 /-- **The binary-cover step of the smoothing theorem.** Let `U` and `V` be open subsets of `M`
@@ -440,43 +438,9 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_sup_eq_top
     (hV : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I V).ι R))
     (hI : QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I ↥(U ⊓ V)).ι R)) :
     QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) := by
-  let sqS := isPushout_smoothSingularSubcomplex_inter_smallSmoothSingularSubcomplex I U V
-  let sqT := TopCat.isPushout_toSSet_inter_smallSingularSubcomplex (X := TopCat.of M)
-    (U : Set M) (V : Set M)
-  let ψ := SSet.mayerVietorisShortComplexMap R sqS sqT
-    (smoothSingularSubcomplexMap_inclusion_ι (inf_le_left : U ⊓ V ≤ U))
-    (smoothSingularSubcomplexMap_inclusion_ι (inf_le_right : U ⊓ V ≤ V))
-    (toSmallSmoothSingularSubcomplex_homOfLE_right _ _)
-    (toSmallSmoothSingularSubcomplex_homOfLE_right _ _)
-  have h₃ : QuasiIso (SSet.chainComplexMap
-      (homOfLE (smallSmoothSingularSubcomplex_le_smallSingularSubcomplex I
-        ![(U : Set M), (V : Set M)])) R) := by
-    have hτ₃ := HomologicalComplex.HomologySequence.quasiIso_τ₃ ψ
-      (SSet.shortExact_mayerVietorisShortComplex R sqS)
-      (SSet.shortExact_mayerVietorisShortComplex R sqT)
-      (by dsimp only [ψ]; rwa [SSet.mayerVietorisShortComplexMap_τ₁])
-      (by dsimp only [ψ]; rw [SSet.mayerVietorisShortComplexMap_τ₂]
-          exact HomologicalComplex.quasiIso_biprod_map _ _)
-    dsimp only [ψ] at hτ₃
-    rwa [SSet.mayerVietorisShortComplexMap_τ₃] at hτ₃
-  have hcov : ⋃ i, ![(U : Set M), (V : Set M)] i = Set.univ := by
-    rw [Set.iUnion_vecCons_pair, ← Opens.coe_sup, hUV, Opens.coe_top]
-  let jL : (smallSmoothSingularSubcomplex I ![(U : Set M), (V : Set M)] : SSet) ⟶
-      (smoothSingularSubcomplex I M : SSet) :=
-    homOfLE (smallSmoothSingularSubcomplex_le_smoothSingularSubcomplex I _)
-  have : QuasiIso (SSet.chainComplexMap jL R) :=
-    quasiIso_chainComplexMap_homOfLE_inf_smallSingularSubcomplex R
-      (smoothSingularSubcomplex I M) ![(U : Set M), (V : Set M)] (U.isOpen.vecCons V.isOpen) hcov
-  have : QuasiIso (SSet.chainComplexMap
-      ((TopCat.of M).smallSingularSubcomplex ![(U : Set M), (V : Set M)]).ι R) :=
-    quasiIso_chainComplexMap_smallSingularSubcomplex_ι (X := TopCat.of M) R
-      ![(U : Set M), (V : Set M)] (U.isOpen.vecCons V.isOpen) hcov
-  have : QuasiIso (SSet.chainComplexMap jL R ≫
-      SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) := by
-    rw [← Functor.map_comp, homOfLE_ι,
-      ← homOfLE_ι (smallSmoothSingularSubcomplex_le_smallSingularSubcomplex I _), Functor.map_comp]
-    infer_instance
-  exact quasiIso_of_comp_left (SSet.chainComplexMap jL R) _
+  rw [← quasiIso_chainComplexMap_preimage_subtypeVal_ι_top_iff, ← hUV,
+    smoothSingularSubcomplex_preimage_subtypeVal]
+  exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_sup I R U V hU hV hI
 
 end QuasiIso
 
