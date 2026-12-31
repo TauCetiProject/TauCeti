@@ -69,6 +69,16 @@ namespace TauCeti
 
 variable {ι : Type*} {lam : ι → ℝ}
 
+/-- **Uniform approximation on `[0, 1]` is approximation in `Lᵖ[0, 1]`.** A function bounded by
+`C` on `[0, 1]` has `Lᵖ[0, 1]` norm at most `C`. -/
+private theorem eLpNorm_le_ofReal_of_forall_norm_le {p : ℝ≥0∞} {f : ℝ → ℝ}
+    (hf : AEStronglyMeasurable f (volume.restrict (Icc 0 1))) {C : ℝ}
+    (h : ∀ x ∈ Icc (0 : ℝ) 1, ‖f x‖ ≤ C) :
+    eLpNorm f p (volume.restrict (Icc 0 1)) ≤ ENNReal.ofReal C := by
+  refine (eLpNorm_le_of_ae_bound hf
+    ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall h))).trans_eq ?_
+  rw [measure_univ, ENNReal.one_rpow, one_mul]
+
 /-- **Dropping the constant.** If the span of `1` and powers `x ^ λₖ` with `λₖ ≠ 0` is dense in
 `C[0, 1]`, then a continuous function `G` with `G 0 = 0` is a limit in `Lᵖ[0, 1]` of finite
 combinations of the powers `x ^ λₖ` alone. -/
@@ -93,12 +103,9 @@ private theorem exists_eLpNorm_sub_sum_lt {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
     have h0 := hpt ⟨0, left_mem_Icc.2 zero_le_one⟩
     rwa [Finset.sum_eq_zero fun k _ ↦ by rw [Real.zero_rpow (hlam k), mul_zero], hG0, add_zero,
       zero_sub, abs_neg] at h0
-  refine ⟨c.support, c, (eLpNorm_le_of_ae_bound (C := ε / 2 + |a|)
-    (hG.measurable.sub (by fun_prop)).aestronglyMeasurable ((ae_restrict_iff' measurableSet_Icc).2
-      (.of_forall fun x hx ↦ ?_))).trans_lt ?_⟩
-  swap
-  · rw [measure_univ, ENNReal.one_rpow, one_mul]
-    exact (ENNReal.ofReal_lt_ofReal_iff hε).2 (by linarith)
+  refine ⟨c.support, c, (eLpNorm_le_ofReal_of_forall_norm_le (C := ε / 2 + |a|)
+    (hG.measurable.sub (by fun_prop)).aestronglyMeasurable fun x hx ↦ ?_).trans_lt
+      ((ENNReal.ofReal_lt_ofReal_iff hε).2 (by linarith))⟩
   have := hpt ⟨x, hx⟩
   calc ‖G x - ∑ k ∈ c.support, c k * x ^ lam k‖
       = |G x - ∑ k ∈ c.support, c k * x ^ lam k| := Real.norm_eq_abs _
@@ -236,11 +243,9 @@ private theorem exists_eLpNorm_rpow_add_one_sub_lt {p : ℝ≥0∞} (hp : 1 ≤ 
   have hq1 : 0 < q + 1 := by linarith
   obtain ⟨s, c, hsc⟩ := h (ε / (2 * (q + 1))) (by positivity)
   have hB := (eLpNorm_le_eLpNorm_of_exponent_le hp).trans hsc.le
-  refine ⟨s, fun k ↦ (q + 1) * c k / (lam k + 1), (eLpNorm_le_of_ae_bound (C := ε / 2)
-    (by fun_prop) ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun x hx ↦ ?_))).trans_lt ?_⟩
-  swap
-  · rw [measure_univ, ENNReal.one_rpow, one_mul]
-    exact (ENNReal.ofReal_lt_ofReal_iff hε).2 (half_lt_self hε)
+  refine ⟨s, fun k ↦ (q + 1) * c k / (lam k + 1), (eLpNorm_le_ofReal_of_forall_norm_le
+    (C := ε / 2) (by fun_prop) fun x hx ↦ ?_).trans_lt
+      ((ENNReal.ofReal_lt_ofReal_iff hε).2 (half_lt_self hε))⟩
   -- Pointwise, the error is `q + 1` times the integral over `[0, x]` of the `Lᵖ` error.
   have hint := mul_integral_rpow_sub_sum (lam := fun k ↦ lam k + 1) (q := q + 1) hq1 s
     (fun k _ ↦ by linarith [hlam k]) c x
