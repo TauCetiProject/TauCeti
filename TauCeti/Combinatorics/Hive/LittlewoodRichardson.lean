@@ -55,6 +55,8 @@ skew tableau is recovered from its row counts by sorting each row
 
 ## Main results
 
+* `TauCeti.LRTableau.exists_forall_rowCount_eq`: an integer array satisfying the row-count forms of
+  the Littlewood–Richardson conditions holds the row counts of a tableau.
 * `TauCeti.Hive.eq_fixedIntegerHiveEquivLRTableauOfShift_apply_symm_apply_iff`: row-count
   characterization of tableau transport across two admissible determinant-shift pairs.
 * `TauCeti.Hive.hiveCount_productBoundary_eq_natCard_lrTableau`: the hive count of `(λ, μ, γ*)`
@@ -392,6 +394,57 @@ theorem natCast_rowCount_lrTableauEquivGTPattern_symm (hlam : lam.colLen 0 ≤ n
   have h : IsLRPattern n lam γ μ P.val := ⟨hlam, hγ, hμ, P.property.1, P.property.2.1,
       P.property.2.2⟩
   exact (congrArg Nat.cast (h.rowCount_tableau r k)).trans (natCast_gtRowCount h.topRow_nonneg hr k)
+
+/-- **Littlewood–Richardson tableaux with prescribed row counts**: an integer array `a r k`, with
+`r < n`, holds the numbers of letters `k` in the rows `r` of a Littlewood–Richardson tableau of
+shape `γ / λ` and content `μ` as soon as it vanishes for `k > r`, is nonnegative for `k < r`, has
+row sums `γ - λ` and column sums `μ`, and satisfies the row-count forms of column strictness and
+of the ballot condition for the letters `k ≤ r` and `k < r`. -/
+theorem _root_.TauCeti.LRTableau.exists_forall_rowCount_eq (hlam : lam.colLen 0 ≤ n)
+    (hγ : γ.colLen 0 ≤ n) (hμ : μ.colLen 0 ≤ n) {a : ℕ → ℕ → ℤ}
+    (hzero : ∀ r k, r < k → r < n → a r k = 0)
+    (hnonneg : ∀ r k, k < r → r < n → 0 ≤ a r k)
+    (hrow : ∀ r < n, lam.rowLen r + ∑ k ∈ range (r + 1), a r k = γ.rowLen r)
+    (hcontent : ∀ k < n, ∑ r ∈ range n, a r k = μ.rowLen k)
+    (hstrict : ∀ r k, k ≤ r → r + 1 < n →
+      lam.rowLen (r + 1) + ∑ l ∈ range (k + 1), a (r + 1) l ≤
+        lam.rowLen r + ∑ l ∈ range k, a r l)
+    (hballot : ∀ r k, k < r → r < n →
+      ∑ i ∈ range (r + 1), a i (k + 1) ≤ ∑ i ∈ range r, a i k) :
+    ∃ T : LRTableau lam γ μ, ∀ r < n, ∀ k, (T.val.rowCount r k : ℤ) = a r k := by
+  let P : GTPattern n :=
+    { entry k j := if j ≤ n then ∑ r ∈ range j, a r k else 0
+      zeros' {k j} h := by
+        split_ifs with hj
+        · exact sum_eq_zero fun r hr => hzero r k (by grind) (by grind)
+        · rfl
+      interlacing' {k j} hkj hj := by
+        rw [ite_eq_left hj.le, ite_eq_left (Nat.succ_le_of_lt hj),
+          ite_eq_left (Nat.succ_le_of_lt hj)]
+        refine ⟨?_, hballot j k hkj hj⟩
+        rw [sum_range_succ]
+        exact le_add_of_nonneg_right (hnonneg j k hkj hj) }
+  have hP : ∀ k j, j ≤ n → P k j = ∑ r ∈ range j, a r k := fun k j hj => by
+    simp only [← GTPattern.entry_eq_coe, P, ite_eq_left hj]
+  have hsub : ∀ r < n, ∀ k, P k (r + 1) - P k r = a r k := fun r hr k => by
+    rw [hP k _ hr, hP k _ hr.le, sum_range_succ, add_sub_cancel_left]
+  have htop : P.topRow = (weightOfShape n μ).val := by
+    ext k
+    rw [GTPattern.topRow_apply, hP _ _ le_rfl, hcontent _ k.isLt, weightOfShape_apply]
+  have hweight : P.rowWeight = (weightOfShape n γ).val - (weightOfShape n lam).val := by
+    ext r
+    have h := sum_congr rfl fun k (_ : k ∈ range (r.val + 1)) => hsub r r.isLt k
+    rw [sum_sub_distrib, sum_range_succ (fun k => P k r), P.entry_eq_zero_of_le le_rfl,
+      add_zero] at h
+    rw [GTPattern.rowWeight_apply, h, Pi.sub_apply, weightOfShape_apply, weightOfShape_apply]
+    linarith [hrow r r.isLt]
+  have hcomp : IsGTCompletable (weightOfShape n lam) P := by
+    rw [isGTCompletable_iff_sum_sub_le]
+    intro i j hij hj
+    simp only [hsub (j + 1) hj, hsub j (Nat.lt_of_succ_lt hj), weightOfShape_apply]
+    linarith [hstrict j i hij hj]
+  exact ⟨(lrTableauEquivGTPattern hlam hγ hμ).symm ⟨P, htop, hweight, hcomp⟩, fun r hr k =>
+    (natCast_rowCount_lrTableauEquivGTPattern_symm hlam hγ hμ _ hr k).trans (hsub r hr k)⟩
 
 /-- **The hive–Littlewood–Richardson bijection**: for Young diagrams `λ, μ, γ` with at most `n`
 rows, the normalized integer hives with clockwise boundary `(λ, μ, γ*)` correspond to the

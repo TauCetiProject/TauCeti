@@ -8,14 +8,16 @@ module
 public import TauCeti.Probability.Renewal.Excess.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Unused increments at a renewal observation time
 
 At time `t`, increment `T (renewalCountNat T t)` straddles the observation time.
-The increments strictly after it still have their original independent product law.
-This remains true after restricting to any event determined by the count and all
-increments through the straddling increment. In particular the unused tail is
+For independent increments and a nonexplosive count, on the slice where the count is `n` the
+increments strictly after the straddling one have the law of `T (n + 1), T (n + 2), …`, even after
+restricting to any event determined by all increments through the straddling increment. For
+i.i.d. increments this is their original independent product law, and the unused tail is
 independent of the count and the excess. This separates the untouched increments
 from the residual part of the straddling increment in renewal restart arguments.
 
@@ -70,17 +72,16 @@ private theorem measure_eq_sum_restrict_renewalCountNat (hT : ∀ n, Measurable 
         exact disjoint_left.2 fun ω hi hj ↦ hij (hi.symm.trans hj)
       · exact fun n ↦ (measurable_renewalCountNat hT t) (measurableSet_singleton n)
 
-/-- On a count slice, the entire tail after the straddling increment has its original
-product law even after restriction by any event in the increment prefix through that
-increment. The identity also applies to null prefix events. -/
+/-- On a nonexplosive count slice, the entire tail after the straddling increment has the law of
+the increments `T (n + 1), T (n + 2), …` even after restriction by any event in the increment prefix
+through that increment. Only independence is needed, not identical distribution. The identity also
+applies to null prefix events. -/
 theorem map_renewalUnusedTail_restrict_renewalCountNat (hT : ∀ n, Measurable (T n))
-    (hindep : iIndepFun T P) (hid : ∀ n, IdentDistrib (T n) (T 0) P P)
-    (hzero : P {ω | T 0 ω = 0} < 1) (t : ℝ≥0) (n : ℕ) {A : Set Ω}
-    (hA : MeasurableSet[blockSigma T (Iio (n + 1))] A) :
+    (hindep : iIndepFun T P) (hP : ∀ᵐ ω ∂P, Tendsto (fun n ↦ arrival T n ω) atTop atTop)
+    (t : ℝ≥0) (n : ℕ) {A : Set Ω} (hA : MeasurableSet[blockSigma T (Iio (n + 1))] A) :
     (P.restrict (A ∩ {ω | renewalCountNat T t ω = n})).map
         (renewalUnusedTail T t) =
-      P (A ∩ {ω | renewalCountNat T t ω = n}) •
-        Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0)) := by
+      P (A ∩ {ω | renewalCountNat T t ω = n}) • P.map (fun ω k ↦ T (n + 1 + k) ω) := by
   have := hindep.isProbabilityMeasure
   let E := A ∩ {ω | arrival T n ω ≤ t ∧ t < arrival T (n + 1) ω}
   have harr {j : ℕ} (hj : j ≤ n + 1) :
@@ -90,7 +91,7 @@ theorem map_renewalUnusedTail_restrict_renewalCountNat (hT : ∀ n, Measurable (
     hA.inter ((measurableSet_le (harr (by omega)) measurable_const).inter
       (measurableSet_lt measurable_const (harr le_rfl)))
   have heq : A ∩ {ω | renewalCountNat T t ω = n} =ᵐ[P] E := by
-    filter_upwards [ae_tendsto_arrival_atTop hindep hid hzero] with ω hω
+    filter_upwards [hP] with ω hω
     simp only [E, mem_inter_iff, mem_ofPred_eq, renewalCountNat_eq_iff hω]
   have htail : Measurable[blockSigma T (Ici (n + 1))]
       (fun ω k ↦ T (n + 1 + k) ω) := by
@@ -99,13 +100,6 @@ theorem map_renewalUnusedTail_restrict_renewalCountNat (hT : ∀ n, Measurable (
       measurable_blockSigma_of_mem (Z := T) (S := Ici (n + 1))
         (i := n + 1 + k) (Nat.le_add_right _ _)
   have hI := indep_blockSigma_of_disjoint hindep hT (Iio_disjoint_Ici (a := n + 1) le_rfl)
-  have hlaw : P.map (fun ω k ↦ T (n + 1 + k) ω) =
-      Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0)) := by
-    rw [(hindep.precomp (add_right_injective (n + 1))).map_fun_eq_infinitePi_map
-      (fun k ↦ hT (n + 1 + k))]
-    congr 1
-    funext k
-    exact (hid (n + 1 + k)).map_eq
   have hmap : (P.restrict (A ∩ {ω | renewalCountNat T t ω = n})).map
       (renewalUnusedTail T t) =
       (P.restrict E).map (fun ω k ↦ T (n + 1 + k) ω) := by
@@ -120,8 +114,7 @@ theorem map_renewalUnusedTail_restrict_renewalCountNat (hT : ∀ n, Measurable (
   ext B hB
   rw [Measure.map_apply (by fun_prop) hB,
     Measure.restrict_apply ((Measurable.of_eval fun k ↦ hT (n + 1 + k)) hB),
-    smul_apply, smul_eq_mul, ← hlaw, Measure.map_apply (by fun_prop) hB,
-    inter_comm]
+    smul_apply, smul_eq_mul, Measure.map_apply (by fun_prop) hB, inter_comm]
   exact (Indep_iff _ _ P).1 hI _ _ hE (htail hB)
 
 /-- The unused infinite increment sequence at a deterministic observation time has the
@@ -143,8 +136,9 @@ theorem hasLaw_renewalUnusedTail (hT : ∀ n, Measurable (T n))
       rw [Measure.map_sum hU.aemeasurable]
       congr 1
       funext n
-      simpa using map_renewalUnusedTail_restrict_renewalCountNat hT hindep hid hzero t n
-        (A := univ) MeasurableSet.univ
+      simpa [hindep.map_shift_eq_infinitePi hid (n + 1)] using
+        map_renewalUnusedTail_restrict_renewalCountNat hT hindep
+          (ae_tendsto_arrival_atTop hindep hid hzero) t n (A := univ) MeasurableSet.univ
     _ = Measure.infinitePi (fun _ : ℕ ↦ P.map (T 0)) := by
       have hmass := congrArg (fun μ : Measure Ω ↦ μ univ) hpartition
       have hsum : (∑' n : ℕ, P {ω | renewalCountNat T t ω = n}) = 1 := by
@@ -175,8 +169,9 @@ private theorem measure_renewalUnusedTail_inter_slice (hT : ∀ n, Measurable (T
     by_cases hn : renewalCountNat T t ω = n <;> simp [A, renewalExcess_def, hn]
   have h := measure_preimage_inter_eq_of_map_restrict_eq_smul
     (measurable_renewalUnusedTail hT t) hB
-    (map_renewalUnusedTail_restrict_renewalCountNat hT hindep hid hzero t n hA)
-  simpa only [inter_assoc, heq] using h
+    (map_renewalUnusedTail_restrict_renewalCountNat hT hindep
+      (ae_tendsto_arrival_atTop hindep hid hzero) t n hA)
+  simpa only [inter_assoc, heq, hindep.map_shift_eq_infinitePi hid (n + 1)] using h
 
 /-- The increments strictly after the straddling increment are independent of both the
 observed count and the excess. This statement does not assert memorylessness of the excess. -/

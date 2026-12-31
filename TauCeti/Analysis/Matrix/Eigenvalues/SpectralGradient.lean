@@ -207,8 +207,9 @@ theorem re_trace_spectralGradient_mul_self_of_homogeneous (hA : A.IsHermitian)
 
 /-! ### Basis independence and unitary equivariance -/
 
-/-- For a symmetric `f`, the weights of the gradient agree at matrix indices with equal
-eigenvalues, since `∂ᵢ f(μ) = ∂ⱼ f(μ)` whenever `μᵢ = μⱼ`. -/
+/-- If `f` is invariant under permutations of the coordinates near `λ(A)`, the weights of the
+gradient agree at matrix indices with equal eigenvalues, since `∂ᵢ f(μ) = ∂ⱼ f(μ)` whenever
+`μᵢ = μⱼ`. -/
 theorem spectralGradientWeights_eq_of_eigenvalues_eq (hA : A.IsHermitian)
     {f : (Fin (Fintype.card ι) → ℝ) → ℝ}
     (hf : ∀ σ : Equiv.Perm (Fin (Fintype.card ι)),

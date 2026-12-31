@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Kernel
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
 import TauCeti.Geometry.Manifold.ContMDiffMap.Support
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -193,31 +194,19 @@ theorem tsupport_offDiagonalKernel_subset
     tsupport (offDiagonalKernel m hμ hf hg hfg P) ⊆ tsupport f ×ˢ tsupport g := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  set K := offDiagonalKernel m hμ hf hg hfg P with hK
-  have hKc (x : M) : Continuous fun y ↦ K (x, y) :=
-    K.contMDiff.continuous.comp (continuous_const.prodMk continuous_id)
-  refine closure_minimal (fun p hp ↦ ?_) ((isClosed_tsupport f).prod (isClosed_tsupport g))
-  by_contra hfgp
-  refine hp ?_
-  rcases not_and_or.1 hfgp with h | h
-  · -- All the pairings of `K(x, ·)` vanish when `f(x) = 0`.
-    refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero
-      (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ) (hKc p.1).continuousOn isOpen_univ
-      (fun u _ _ ↦ ?_) (mem_univ p.2)
-    simp_rw [mul_comm (u _)]
-    rw [hK, ← mul_apply_mul_eq_integral_offDiagonalKernel, image_eq_zero_of_notMem_tsupport h,
+  refine tsupport_subset_prod_of_forall_integral_mul_eq_zero (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ)
+    (ContMDiffMap.contMDiff _).continuous (isClosed_tsupport f) (isClosed_tsupport g)
+    (fun x hx u _ ↦ ?_) fun x u _ hu ↦ ?_
+  · -- The pairings of `K(x, ·)` vanish when `f(x) = 0`.
+    rw [← mul_apply_mul_eq_integral_offDiagonalKernel, image_eq_zero_of_notMem_tsupport hx,
       zero_mul]
   · -- The pairing of `K(x, ·)` with `u` vanishes when `g u = 0`.
-    refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero
-      (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ) (hKc p.1).continuousOn
-      (isClosed_tsupport g).isOpen_compl (fun u _ hu ↦ ?_) h
     have hgu : g * u = 0 := by
       ext y
       by_cases hy : y ∈ tsupport g
       · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hu h' hy]
       · simp [image_eq_zero_of_notMem_tsupport hy]
-    simp_rw [mul_comm (u _)]
-    rw [hK, ← mul_apply_mul_eq_integral_offDiagonalKernel, hgu]
+    rw [← mul_apply_mul_eq_integral_offDiagonalKernel, hgu]
     simp
 
 /-- The off-diagonal kernels have compact support. -/
@@ -465,27 +454,26 @@ theorem continuous_iff_atlas_offDiagonalKernel (hAM : ∀ x : M, ∃ e ∈ A, x 
     φ).exists_sum_cutoffPullback_eq_one_of_mem_source c (fun x ↦ hA (hcA x)) (fun x _ ↦ hc x)
       (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
   obtain ⟨θ, hθc, hθ⟩ := (e.isCompact_symm_image_tsupport
-    ψ).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+    ψ).exists_contMDiffMap_complex_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
   choose χ hχ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨(c (p i)).target, (c (p i)).open_target⟩) (r i).hasCompactSupport.isCompact
       (r i).tsupport_subset
   have hcM (i : Fin N) : c (p i) ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M := hA (hcA _)
   let ρ (i : Fin N) := (c (p i)).complexCutoffPullback (hcM i) (r i) 1
-  let σ (i : Fin N) := (1 - (c (p i)).complexCutoffPullback (hcM i) (χ i) 1) *
-    ContMDiffMap.ofReal θ
+  let σ (i : Fin N) := (1 - (c (p i)).complexCutoffPullback (hcM i) (χ i) 1) * θ
   -- The terms `ρᵢ P χᵢ` and `ρᵢ P (1 - χᵢ) θ` are continuous.
   have hdiag (i : Fin N) := continuous_mulLeft_comp_comp_mulLeft_complexCutoffPullback
     (hcM i) (r i) (χ i) (hsymb _ (hcA (p i)) (r i) (χ i))
   have hoff (i : Fin N) := continuous_mulLeft_comp_comp_mulLeft_of_continuous_offDiagonalKernel hμ
     (f := ρ i) (g := σ i) (OpenPartialHomeomorph.hasCompactSupport_complexCutoffPullback _ _ _)
-    (by rw [ContMDiffMap.coe_mul]; exact (ContMDiffMap.hasCompactSupport_ofReal.2 hθc).mul_left)
+    (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_left)
     (((c (p i)).disjoint_tsupport_complexCutoffPullback_one_sub (hcM i) (hχ i)).mono_right
       ContMDiffMap.tsupport_mul_subset_left) (hker _ _ _ _ _)
   -- The compression of `P` by `φ` and `ψ` is that of `∑ᵢ (ρᵢ P χᵢ + ρᵢ P (1 - χᵢ) θ)`.
   refine ((continuous_chartCompressionSymbol he φ ψ).comp
     (continuous_finsetSum Finset.univ fun i _ ↦ (hdiag i).add (hoff i))).congr fun y ↦
       chartCompressionSymbol_sum_mulLeft_comp_comp_mulLeft he φ ψ (ρ := ρ)
-        (χ := fun i ↦ (c (p i)).complexCutoffPullback (hcM i) (χ i) 1) (θ := .ofReal θ)
+        (χ := fun i ↦ (c (p i)).complexCutoffPullback (hcM i) (χ i) 1) (θ := θ)
         (fun x hx ↦ ?_) (fun x hx ↦ ?_) (P y) _ (by simp only [Submodule.coe_sum,
           Pi.add_apply, Submodule.coe_add, ρ, σ])
   · simp only [ρ, OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum,

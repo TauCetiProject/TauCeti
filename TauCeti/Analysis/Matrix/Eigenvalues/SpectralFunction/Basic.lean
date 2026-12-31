@@ -80,7 +80,8 @@ for a unitary `U` diagonalizing `A`, so `f` is the spectral function composed wi
 * `Matrix.hasFDerivAt_sum_mul_eigenvalues₀`: a weighted sum of sorted eigenvalues whose weights
   are constant on eigenvalue clusters is differentiable.
 * `Matrix.hasFDerivAt_spectralFunction`, `Matrix.fderiv_spectralFunction_apply`: the derivative of
-  `x ↦ f(λ(M x))` for a symmetric `f` differentiable at `λ(M x₀)`.
+  `x ↦ f(λ(M x))` for `f` differentiable at `λ(M x₀)` and invariant under permutations of the
+  coordinates near it.
 * `Matrix.conjDiagonalSelfAdjoint`, `Matrix.eigenvalues₀_conjDiagonalSelfAdjoint`: the real-linear
   map `μ ↦ U diag(μ) U*` into the Hermitian matrices, whose sorted eigenvalues for a unitary `U`
   are a rearrangement of `μ`.
@@ -209,7 +210,8 @@ theorem hasFDerivAt_sum_mul_eigenvalues₀ (hM : ∀ x, (M x).IsHermitian)
 
 /-- **Lewis's theorem**, the derivative of a spectral function (Lewis 1996, Theorem 1.1). Let `M`
 be a family of Hermitian matrices whose entries are differentiable at `x₀`, and let `f` be a
-symmetric function differentiable at the sorted eigenvalue vector `λ(M x₀)`. For an orthonormal
+function differentiable at the sorted eigenvalue vector `λ(M x₀)` and invariant under permutations
+of the coordinates near it. For an orthonormal
 eigenbasis `(uⱼ)` of `M x₀` ordered as its eigenvalues, `x ↦ f(λ(M x))` has derivative
 `v ↦ ∑ⱼ ∂ⱼ f(λ(M x₀)) Re ⟪uⱼ, (DM (x₀) v) uⱼ⟫` at `x₀`. -/
 theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
@@ -225,7 +227,8 @@ theorem hasFDerivAt_spectralFunction (hM : ∀ x, (M x).IsHermitian)
         (∑ a, ∑ b, (star (u j a) * u j b) • fderiv ℝ (fun x ↦ M x a b) x₀)) x₀ := by
   set μ₀ := (hM x₀).eigenvalues₀
   set y : Fin (Fintype.card n) → ℝ := fun j ↦ fderiv ℝ f μ₀ (Pi.single j 1)
-  -- The linear part: the partial derivatives of the symmetric `f` agree on eigenvalue clusters.
+  -- The linear part: the partial derivatives of the locally symmetric `f` agree on eigenvalue
+  -- clusters.
   have hg := hasFDerivAt_sum_mul_eigenvalues₀ hM hMd (y := y)
     (fun i j hij ↦ fderiv_apply_single_eq_of_comp_swap (hf _) hij 1) u hu
   -- The remainder `f(λ(M x)) - ∑ⱼ yⱼ λⱼ(M x)` has vanishing derivative, since `λ ∘ M` is

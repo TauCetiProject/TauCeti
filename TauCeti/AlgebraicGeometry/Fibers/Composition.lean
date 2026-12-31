@@ -10,8 +10,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Fibres of a composite morphism
@@ -42,6 +45,10 @@ pass from the fibres over `S` to the fibres over `Y`.
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
+* `AlgebraicGeometry.Scheme.Hom.isOpenImmersion_fiberCompMap`: an open immersion induces
+  open immersions on fibres.
+* `AlgebraicGeometry.Scheme.Hom.isIso_fiberCompMap_iff`: for an open immersion `j`, the fibre map
+  is an isomorphism exactly when the image of `j` contains the fibre.
 * `AlgebraicGeometry.Scheme.Hom.surjective_fiberCompMap` and
   `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberCompMap`: the map of fibres inherits
   surjectivity and integrality, respectively, from `j`.
@@ -82,6 +89,15 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y S : Scheme.{u}}
+
+/-- A base-change-stable property of the restriction to the fibre of `g` through `y`
+passes to the fibre of `f` at `y`. -/
+theorem fiberToSpecResidueField_mem_of_pullback_fiberι (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] (f : X ⟶ Y) (g : Y ⟶ S) (y : Y)
+    (h : P (pullback.snd f (g.fiberι (g y)))) : P (f.fiberToSpecResidueField y) := by
+  unfold Scheme.Hom.fiberToSpecResidueField
+  exact MorphismProperty.pullback_snd_of_comp_eq f (g.fiberι (g y)) (g.asFiberHom y)
+    (g.asFiberHom_fiberι y) h
 
 /-- The fibres of a separated morphism are separated over the residue fields. -/
 instance isSeparated_fiberToSpecResidueField (f : X ⟶ S) [IsSeparated f] (s : S) :
@@ -173,6 +189,22 @@ instance isClosedImmersion_fiberCompMap (j : Y ⟶ X) [IsClosedImmersion j] (f :
     IsClosedImmersion (j.fiberCompMap f s) :=
   MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
 
+/-- An open immersion induces open immersions on the fibres. -/
+instance isOpenImmersion_fiberCompMap (j : Y ⟶ X) [IsOpenImmersion j] (f : X ⟶ S) (s : S) :
+    IsOpenImmersion (j.fiberCompMap f s) :=
+  MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- An open immersion induces an isomorphism on a fibre exactly when its image contains
+that fibre. -/
+-- The containment condition is a geometric criterion, not a simp normal form for IsIso.
+theorem isIso_fiberCompMap_iff {X Y S : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j]
+    (f : X ⟶ S) (s : S) :
+    IsIso (j.fiberCompMap f s) ↔ f ⁻¹' {s} ⊆ Set.range j := by
+  rw [isIso_iff_isOpenImmersion_and_surjective,
+    and_iff_right (isOpenImmersion_fiberCompMap j f s), surjective_iff]
+  rw [← Set.range_eq_univ, Scheme.Pullback.range_fst_of_isPullback (j.isPullback_fiberCompMap f s)]
+  rw [Set.preimage_eq_univ_iff, f.range_fiberι s]
+
 /-- A surjection `j` induces surjections from the fibres of `j ≫ f` onto those of `f`. -/
 instance surjective_fiberCompMap (j : Y ⟶ X) [Surjective j] (f : X ⟶ S) (s : S) :
     Surjective (j.fiberCompMap f s) :=
@@ -233,17 +265,14 @@ theorem fiberToSpecResidueField_mem {P : MorphismProperty Scheme.{u}}
     [P.IsStableUnderBaseChange] (f : X ⟶ Y) (y : Y.left)
     (h : P ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left) :
     P (f.left.fiberToSpecResidueField y) := by
-  -- The residue-field point of `y` factors through the base fibre of `Y`.
-  have houter : IsPullback (f.left.fiberι y) (f.left.fiberToSpecResidueField y) f.left
-      (Y.hom.asFiberHom y ≫ Y.hom.fiberι (Y.hom y)) := by
-    rw [Scheme.Hom.asFiberHom_fiberι]
-    unfold Scheme.Hom.fiberι Scheme.Hom.fiberToSpecResidueField
-    exact IsPullback.of_hasPullback _ _
   have hbase : IsPullback (X.hom.fiberι (Y.hom y))
       ((Over.pullback (S.fromSpecResidueField (Y.hom y))).map f).left f.left
       (Y.hom.fiberι (Y.hom y)) := by
     unfold Scheme.Hom.fiberι
     exact (Over.isPullback_pullback_map_left (S.fromSpecResidueField (Y.hom y)) f).flip
-  exact P.of_isPullback (houter.of_right' hbase) h
+  apply f.left.fiberToSpecResidueField_mem_of_pullback_fiberι P Y.hom y
+  have hp := (P.cancel_left_of_respectsIso hbase.isoPullback.inv _).mpr h
+  rw [hbase.isoPullback_inv_snd] at hp
+  exact hp
 
 end CategoryTheory.Over.Hom

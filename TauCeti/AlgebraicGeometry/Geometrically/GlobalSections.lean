@@ -225,4 +225,18 @@ theorem baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometrica
   exact (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected k).comp
     (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of k)).inv)
 
+/-- A universally closed, geometrically reduced and geometrically connected morphism
+to the spectrum of a field induces an isomorphism on global sections. -/
+theorem Hom.isIso_appTop_of_geometricallyReduced_of_geometricallyConnected
+    {X : Scheme.{u}} {k : Type u} [Field k] (f : X ⟶ Spec (.of k))
+    [UniversallyClosed f] [GeometricallyReduced f] [GeometricallyConnected f] :
+    IsIso f.appTop := by
+  -- With this structure map, X ↘ Spec (.of k) is definitionally f.
+  let _ : X.Over (Spec (.of k)) := ⟨f⟩
+  have : UniversallyClosed (X ↘ Spec (.of k)) := inferInstanceAs (UniversallyClosed f)
+  have : GeometricallyReduced (X ↘ Spec (.of k)) := inferInstanceAs (GeometricallyReduced f)
+  have : GeometricallyConnected (X ↘ Spec (.of k)) := inferInstanceAs (GeometricallyConnected f)
+  exact (ConcreteCategory.isIso_iff_bijective _).mpr
+    (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected k)
+
 end AlgebraicGeometry.Scheme

@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
+import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
@@ -36,13 +40,69 @@ closed balls of a common radius, intersected with the range of the model, with t
 (`IsCompact.exists_pos_forall_closedBall_inter_range_subset`). A continuous map on
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
 closed ball inside the chart target
-(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
+(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`). For a boundaryless model, the balls
+of a small radius around the coordinates of the points of a compact set lie in the chart target and
+are mapped into a given open neighbourhood of the set
+(`IsCompact.eventually_ball_extChartAt_subset`). Over `ℝ`, a `C¹` map written in two charts has
+values and derivatives on these balls which are uniformly close to those at the centres
+(`IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt`).
+
+For a map `Φ` of a set `s` into `M`, for any model, the image `Φ '' s` read in an extended chart is
+the image of the part of `s` over the chart source under `Φ` read in the chart
+(`image_extChartAt_comp`, `image_extChartAt_comp_eventuallyEqSet`), and a left inverse of `Φ` on `s`
+gives one of `Φ` read in the chart (`Set.LeftInvOn.comp_extChartAt_symm`).
 -/
 
 public section
 
 open Set
-open scoped Manifold
+open scoped Manifold Topology
+
+section WrittenInCharts
+
+variable {E F H G M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [TopologicalSpace H] [TopologicalSpace G] {I : ModelWithCorners ℝ E H}
+  {J : ModelWithCorners ℝ F G} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+
+/-- **Uniform estimates for a `C¹` map written in charts.** Let the model of `M` be boundaryless,
+let `h : M → N` be `C¹` on the open set `O`, and let `Q` be a compact subset of `O` and of the
+source of the extended chart at `p`, which `h` maps into the source of the extended chart at `q`.
+For `ε > 0` and all small `ρ > 0`, for every `x ∈ Q`, the expression of `h` in these charts is
+defined and `C¹` at the points of the ball of radius `ρ` around the image of `x`, and its values and
+derivatives there differ by less than `ε` from those at the image of `x`. -/
+theorem IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {Q O : Set M}
+    (hQ : IsCompact Q) (hO : IsOpen O) (hQO : Q ⊆ O) {h : M → N} (hh : ContMDiffOn I J 1 h O)
+    {p : M} {q : N} (hp : Q ⊆ (extChartAt I p).source) (hq : MapsTo h Q (extChartAt J q).source)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ Q, ∀ a ∈ Metric.ball (extChartAt I p x) ρ,
+      a ∈ (extChartAt I p).target ∧ h ((extChartAt I p).symm a) ∈ (extChartAt J q).source ∧
+        ContDiffAt ℝ 1 (extChartAt J q ∘ h ∘ (extChartAt I p).symm) a ∧
+        ‖extChartAt J q (h ((extChartAt I p).symm a)) - extChartAt J q (h x)‖ < ε ∧
+        ‖fderiv ℝ (extChartAt J q ∘ h ∘ (extChartAt I p).symm) a -
+          fderiv ℝ (extChartAt J q ∘ h ∘ (extChartAt I p).symm) (extChartAt I p x)‖ < ε := by
+  set W : Set E := (extChartAt I p).target ∩
+    (extChartAt I p).symm ⁻¹' (O ∩ h ⁻¹' (extChartAt J q).source)
+  have hW : IsOpen W := (continuousOn_extChartAt_symm p).isOpen_inter_preimage
+    (isOpen_extChartAt_target p)
+    (hh.continuousOn.isOpen_inter_preimage hO (isOpen_extChartAt_source q))
+  have hG : ContDiffOn ℝ 1 (extChartAt J q ∘ h ∘ (extChartAt I p).symm) W := by
+    refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (x := q)).comp
+      (hh.comp ((contMDiffOn_extChartAt_symm p).mono inter_subset_left) fun a ha ↦ ha.2.1)
+      fun a ha ↦ ?_)
+    rw [mem_preimage, ← extChartAt_source J]
+    exact ha.2.2
+  filter_upwards [hG.eventually_forall_norm_fderiv_sub_lt
+    (hQ.image_of_continuousOn ((continuousOn_extChartAt p).mono hp)) hW (by
+      rintro _ ⟨x, hx, rfl⟩
+      refine ⟨(extChartAt I p).map_source (hp hx), ?_⟩
+      rw [mem_preimage, (extChartAt I p).left_inv (hp hx)]
+      exact ⟨hQO hx, hq hx⟩) hε] with ρ hρ x hx a ha
+  obtain ⟨haW, h₁, h₂⟩ := hρ _ (mem_image_of_mem _ hx) a ha
+  refine ⟨haW.1, haW.2.2, hG.contDiffAt (hW.mem_nhds haW), ?_, h₂⟩
+  simpa only [Function.comp_apply, (extChartAt I p).left_inv (hp hx)] using h₁
+
+end WrittenInCharts
 
 variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M]
@@ -120,6 +180,27 @@ theorem IsCompact.exists_pos_forall_closedBall_inter_range_subset {K : Set E} (h
   exact ⟨R, hR, fun z hz => hWt ▸ inter_subset_inter_left _
     ((Metric.closedBall_subset_cthickening hz R).trans hRW)⟩
 
+/-- **Uniform balls in a chart.** For a boundaryless model, let `O` be open in `M` and let `N` be a
+compact subset of `O` and of the source of the extended chart at `p`. The balls of every small
+radius around the coordinates of the points of `N` lie in the chart target and are mapped into `O`
+by the inverse chart. -/
+theorem IsCompact.eventually_ball_extChartAt_subset {N O : Set M} (hN : IsCompact N)
+    (hO : IsOpen O) (hNO : N ⊆ O) {p : M} (hNs : N ⊆ (extChartAt I p).source) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ N,
+      Metric.ball (extChartAt I p x) ρ ⊆ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O := by
+  obtain ⟨R, hR, h⟩ := (hN.image_of_continuousOn
+    ((continuousOn_extChartAt p).mono hNs)).exists_pos_forall_closedBall_inter_range_subset
+      (I := I) hO p (by
+        rintro _ ⟨x, hx, rfl⟩
+        refine ⟨(extChartAt I p).map_source (hNs hx), ?_⟩
+        rw [mem_preimage, (extChartAt I p).left_inv (hNs hx)]
+        exact hNO hx)
+  filter_upwards [Ioo_mem_nhdsGT hR] with ρ hρ x hx a ha
+  refine h _ (mem_image_of_mem _ hx) ⟨Metric.ball_subset_closedBall
+    (Metric.ball_subset_ball hρ.2.le ha), ?_⟩
+  rw [I.range_eq_univ]
+  exact mem_univ a
+
 omit [I.Boundaryless] in
 /-- **Uniform continuity in a chart on a closed ball.** Let `g : M → Y` be continuous into a
 pseudometric space and let the closed ball of radius `r` about the chart coordinates `y₀` of `x`
@@ -141,6 +222,36 @@ theorem Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt [ProperSpace
   have h' := h _ hx₁.2 _ hx₂.2 (by rwa [dist_eq_norm])
   rwa [Function.comp_apply, Function.comp_apply, (extChartAt I x).left_inv hx₁.1,
     (extChartAt I x).left_inv hx₂.1] at h'
+
+section Comp
+
+variable {α : Type*} {Φ : α → M} {g : M → α} {s : Set α}
+
+omit [I.Boundaryless] in
+/-- The image of a set under a map into a manifold, read in an extended chart. -/
+theorem image_extChartAt_comp (x : M) :
+    (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =
+      (extChartAt I x).symm ⁻¹' (Φ '' s) ∩ (extChartAt I x).target := by
+  rw [image_comp, image_inter_preimage, inter_comm, (extChartAt I x).image_source_inter_eq',
+    inter_comm]
+
+omit [I.Boundaryless] in
+/-- Near the image of the base point, the image of `image_extChartAt_comp` is the set within which
+derivatives on the manifold are taken. -/
+theorem image_extChartAt_comp_eventuallyEqSet (x : M) :
+    (extChartAt I x ∘ Φ) '' (s ∩ Φ ⁻¹' (extChartAt I x).source) =ᶠ[𝓝 (extChartAt I x x)]
+      ((extChartAt I x).symm ⁻¹' (Φ '' s) ∩ range I : Set E) := by
+  rw [image_extChartAt_comp, ← nhdsWithin_eq_iff_eventuallyEqSet, nhdsWithin_inter,
+    nhdsWithin_inter, nhdsWithin_extChartAt_target_eq]
+
+omit [I.Boundaryless] in
+/-- A left inverse of `Φ`, read in an extended chart. -/
+theorem Set.LeftInvOn.comp_extChartAt_symm (hg : LeftInvOn g Φ s) (x : M) :
+    LeftInvOn (g ∘ (extChartAt I x).symm) (extChartAt I x ∘ Φ)
+      (s ∩ Φ ⁻¹' (extChartAt I x).source) := fun v hv ↦ by
+  simp only [Function.comp_apply, (extChartAt I x).left_inv hv.2, hg hv.1]
+
+end Comp
 
 namespace TauCeti
 

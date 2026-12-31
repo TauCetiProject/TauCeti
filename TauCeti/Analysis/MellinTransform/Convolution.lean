@@ -7,9 +7,16 @@ module
 
 public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.Convolution
+public import Mathlib.MeasureTheory.Group.Convolution
 public import TauCeti.Analysis.MellinTransform.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.Fourier.Convolution
+import TauCeti.Analysis.MellinInversion
+import TauCeti.Analysis.MellinTransform.Fourier
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # Mellin convolution and the Parseval formula (DLMF 2.5.3–2.5.5)
@@ -29,6 +36,9 @@ from `MeasureTheory.Integrable.integrable_convolution` and `MeasureTheory.integr
 commutativity on `(0, ∞)` comes from `MeasureTheory.convolution_symm`, and smoothness comes from
 `HasCompactSupport.contDiff_convolution_left`. The raw logarithmic-coordinate identity is stated
 for continuous real-bilinear maps before imposing convergence.
+
+The file also treats the Mellin transform `∫ t^{-s} dμ(t)` of a measure `μ` on `ℝ`: for `μ`
+carried by `[0, ∞)`, it turns the multiplicative convolution `μ ∗ₘ ν` of measures into a product.
 
 ## Main definitions
 
@@ -57,8 +67,18 @@ for continuous real-bilinear maps before imposing convergence.
   vanishes there off `[a, b]` with `0 < a`, and `g` is Mellin convergent at some exponent, then
   `mellinConv f g` is `C^n` on `(0, ∞)`, and on all of `ℝ` if `g` vanishes off `[c, d]` with
   `0 < c`.
+* `TauCeti.hasMellin_integral_inv_smul_bilinear`: if `f` and `g` are Mellin convergent at `s` and
+  `L` is a continuous bilinear map, the Mellin transform of `∫₀^∞ L(f(y), g(x/y)) dy/y` is
+  `L(𝓜f(s), 𝓜g(s))`, with absolute convergence.
 * `TauCeti.hasMellin_mellinConv`: if `f` and `g` are Mellin convergent at `s`, the Mellin
   transform of `mellinConv f g` is `𝓜f(s) 𝓜g(s)`, with absolute convergence.
+* `MellinConvergent.integral_inv_smul_bilinear_mellinInv`: if `f` is Mellin convergent at `c`, `G`
+  is integrable on the line `Re s = c` and `L` is a continuous bilinear map, then
+  `∫₀^∞ L(f(y), (mellinInv c G)(x/y)) dy/y` is the inverse Mellin transform of `L(𝓜f(s), G(s))`
+  along that line at every `x > 0`.
+* `MellinConvergent.mellinConv_mellinInv`: if `f` is Mellin convergent at `c` and `G` is integrable
+  on the line `Re s = c`, then `mellinConv f (mellinInv c G)` is the inverse Mellin transform of
+  `𝓜f(s) G(s)` along that line at every `x > 0`.
 * `TauCeti.mellinConv_comp_inv_div_eq_integral_mul_comp_mul`:
   `mellinConv (fun y ↦ f y⁻¹ / y) h x = ∫₀^∞ f(t) h(xt) dt`.
 * `TauCeti.hasMellin_integral_mul_comp_mul`: if `f` is Mellin convergent at `1 - z` and `h` at
@@ -71,6 +91,11 @@ for continuous real-bilinear maps before imposing convergence.
   the case of `∫₀^∞ conj (h t) g(xt) dt`.
 * `TauCeti.integral_mul_comp_mul_eq_mellinInv`: the Parseval formula (DLMF 2.5.5), under the
   hypotheses above.
+* `TauCeti.integral_cpow_neg_mconv`: for `μ` carried by `[0, ∞)`, the Mellin transform
+  `∫ z^{-s} d(μ ∗ₘ ν)` of a multiplicative convolution of measures is the product of the transforms
+  of `μ` and `ν`. `TauCeti.integrable_rpow_neg_mconv` gives integrability of the real power
+  `z ↦ z^{-σ}` against `μ ∗ₘ ν` when `t ↦ t^{-σ}` is integrable for both `μ` and `ν`; when `ν` is
+  also carried by `(0, ∞)`, this is absolute convergence of the Mellin transform on `Re s = σ`.
 
 ## References
 
@@ -92,7 +117,7 @@ proofs here go through logarithmic coordinates instead.
 public section
 
 open MeasureTheory Complex ComplexConjugate Set Filter
-open scoped Topology
+open scoped Topology FourierTransform
 
 /-- Logarithmic coordinates turn the raw multiplicative convolution into ordinary
 convolution. No convergence or measurability assumption is needed. -/
@@ -298,42 +323,99 @@ theorem contDiff_mellinConv {f g : ℝ → ℂ} {n : ℕ∞} {a b c d : ℝ} (ha
 
 /-! ### Mellin product formulas -/
 
-/-- The weighted form of `TauCeti.mellinConv_exp_neg_eq_convolution`: the weight `e^{-su}` of the
-Mellin transform in logarithmic coordinates distributes over the convolution. -/
-private lemma exp_mul_mellinConv_eq_convolution (f g : ℝ → ℂ) (s : ℂ) (u : ℝ) :
-    cexp (-s * u) * mellinConv f g (Real.exp (-u)) =
-      convolution (fun v : ℝ => cexp (-s * v) * f (Real.exp (-v)))
-        (fun v : ℝ => cexp (-s * v) * g (Real.exp (-v)))
-        (ContinuousLinearMap.mul ℂ ℂ) volume u := by
-  rw [mellinConv_exp_neg_eq_convolution, convolution_def, convolution_def, ← integral_const_mul]
-  refine integral_congr_ae (Eventually.of_forall fun v => ?_)
-  simp only [ContinuousLinearMap.mul_apply']
-  have he : cexp (-s * v) * cexp (-s * ((u - v : ℝ) : ℂ)) = cexp (-s * u) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  rw [← he]
-  ring
+/-- The Mellin transform of the multiplicative convolution `x ↦ ∫₀^∞ L(f(y), g(x/y)) dy/y` along a
+continuous bilinear map `L` is `L(𝓜f(s), 𝓜g(s))`, with absolute convergence. -/
+theorem hasMellin_integral_inv_smul_bilinear {E F G : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup F] [NormedAddCommGroup G] [NormedSpace ℂ E] [NormedSpace ℂ F]
+    [NormedSpace ℂ G] [CompleteSpace E] [CompleteSpace F] [CompleteSpace G]
+    (L : E →L[ℂ] F →L[ℂ] G) {f : ℝ → E} {g : ℝ → F} {s : ℂ}
+    (hf : MellinConvergent f s) (hg : MellinConvergent g s) :
+    HasMellin (fun x : ℝ ↦ ∫ y in Ioi 0, y⁻¹ • L (f y) (g (x / y))) s
+      (L (mellin f s) (mellin g s)) := by
+  have hfi := (mellinConvergent_iff_integrable_exp_smul f s).mp hf
+  have hgi := (mellinConvergent_iff_integrable_exp_smul g s).mp hg
+  -- The weight `e^{-su}` distributes over the convolution in logarithmic coordinates.
+  have hfun : (fun u : ℝ ↦ cexp (-s * u) •
+      ∫ y in Ioi 0, y⁻¹ • L (f y) (g (Real.exp (-u) / y))) =
+      convolution (fun v : ℝ ↦ cexp (-s * v) • f (Real.exp (-v)))
+        (fun v : ℝ ↦ cexp (-s * v) • g (Real.exp (-v))) L volume := by
+    funext u
+    have h := ContinuousLinearMap.integral_inv_smul_bilinear_eq_convolution
+      (L.bilinearRestrictScalars ℝ ℝ) f g u
+    simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars'] at h
+    rw [h, convolution_def, convolution_def, ← integral_smul]
+    refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
+    have he : cexp (-s * u) = cexp (-s * ((u - v : ℝ) : ℂ)) * cexp (-s * v) := by
+      rw [← Complex.exp_add]
+      push_cast
+      ring_nf
+    rw [he]
+    simp [mul_smul]
+  refine ⟨(mellinConvergent_iff_integrable_exp_smul _ _).mpr ?_, ?_⟩
+  · rw [hfun]
+    exact hfi.integrable_convolution L hgi
+  · rw [mellin_eq_integral_exp_smul, hfun, integral_convolution L hfi hgi,
+      ← mellin_eq_integral_exp_smul, ← mellin_eq_integral_exp_smul]
 
 /-- The Mellin transform of the multiplicative convolution `mellinConv f g` is the product of the
 Mellin transforms, with absolute convergence. -/
 theorem hasMellin_mellinConv {f g : ℝ → ℂ} {s : ℂ}
     (hf : MellinConvergent f s) (hg : MellinConvergent g s) :
     HasMellin (mellinConv f g) s (mellin f s * mellin g s) := by
-  have hlog (k : ℝ → ℂ) : mellin k s = ∫ u : ℝ, cexp (-s * u) * k (Real.exp (-u)) := by
-    simpa only [smul_eq_mul] using mellin_eq_integral_exp_smul k s
-  have hfi : Integrable fun u : ℝ => cexp (-s * u) * f (Real.exp (-u)) := by
-    simpa only [smul_eq_mul] using (mellinConvergent_iff_integrable_exp_smul f s).mp hf
-  have hgi : Integrable fun u : ℝ => cexp (-s * u) * g (Real.exp (-u)) := by
-    simpa only [smul_eq_mul] using (mellinConvergent_iff_integrable_exp_smul g s).mp hg
-  have hfun := funext (exp_mul_mellinConv_eq_convolution f g s)
-  refine ⟨(mellinConvergent_iff_integrable_exp_smul _ _).mpr ?_, ?_⟩
-  · simp only [smul_eq_mul]
-    rw [hfun]
-    exact hfi.integrable_convolution (L := ContinuousLinearMap.mul ℂ ℂ) hgi
-  · rw [hlog, hfun, integral_convolution (ContinuousLinearMap.mul ℂ ℂ) hfi hgi]
-    simp only [ContinuousLinearMap.mul_apply', ← hlog]
+  refine (hasMellin_congr fun x _ ↦ ?_).mpr
+    (hasMellin_integral_inv_smul_bilinear (ContinuousLinearMap.mul ℂ ℂ) hf hg)
+  simp only [mellinConv_def, ContinuousLinearMap.mul_apply', real_smul, ofReal_inv,
+    div_eq_inv_mul]
+
+/-- **Bilinear Mellin convolution with an inverse Mellin transform.** Let `L` be a continuous
+bilinear map. If `f` is Mellin convergent at the real point `c` and `G` is integrable on the
+vertical line `Re s = c`, then for `x > 0` the multiplicative convolution along `L` of `f` with the
+inverse Mellin transform of `G` along that line is the inverse Mellin transform of
+`s ↦ L(𝓜f(s), G(s))`. The identity holds at every `x > 0`, with no continuity assumption on `f` or
+on the convolution. -/
+theorem _root_.MellinConvergent.integral_inv_smul_bilinear_mellinInv {E F H : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup H] [NormedSpace ℂ E]
+    [NormedSpace ℂ F] [NormedSpace ℂ H] [CompleteSpace E] [CompleteSpace F]
+    (L : E →L[ℂ] F →L[ℂ] H) {f : ℝ → E} {G : ℂ → F} {c x : ℝ}
+    (hf : MellinConvergent f c) (hG : VerticalIntegrable G c) (hx : 0 < x) :
+    ∫ y in Ioi 0, y⁻¹ • L (f y) (mellinInv c G (x / y)) =
+      mellinInv c (fun s ↦ L (mellin f s) (G s)) x := by
+  -- In logarithmic coordinates this is `Real.convolution_fourierInv_eq` for
+  -- `v ↦ e^{-cv} f(e^{-v})`.
+  obtain ⟨u, rfl⟩ : ∃ u, x = Real.exp (-u) := ⟨-Real.log x, by rw [neg_neg, Real.exp_log hx]⟩
+  have hmellin (ξ : ℝ) : mellin f (c + 2 * Real.pi * ξ * I) =
+      𝓕 (fun v : ℝ ↦ Real.exp (-c * v) • f (Real.exp (-v))) ξ := by
+    rw [mellin_eq_fourier]
+    simp [Real.pi_ne_zero]
+  have hF : Integrable fun v : ℝ ↦ Real.exp (-c * v) • f (Real.exp (-v)) :=
+    (mellinConvergent_ofReal_iff_integrable_exp_smul f c).mp hf
+  have hconv := Real.convolution_fourierInv_eq L hF hG.integrable_two_pi_mul u
+  have hlog := ContinuousLinearMap.integral_inv_smul_bilinear_eq_convolution
+    (L.bilinearRestrictScalars ℝ ℝ) f (mellinInv c G) u
+  simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
+    ContinuousLinearMap.coe_restrictScalars'] at hlog
+  rw [hlog, mellinInv_exp_neg_eq_fourierInv]
+  simp only [hmellin]
+  rw [← hconv, convolution_def, convolution_def, ← integral_smul]
+  refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
+  have he : Real.exp (c * (u - v)) = Real.exp (c * u) * Real.exp (-c * v) := by
+    rw [← Real.exp_add]
+    ring_nf
+  simp only [mellinInv_exp_neg_eq_fourierInv, he]
+  simp [mul_smul]
+
+/-- **Mellin convolution with an inverse Mellin transform.** If `f` is Mellin convergent at the
+real point `c` and `G` is integrable on the vertical line `Re s = c`, then for `x > 0` the Mellin
+convolution of `f` with the inverse Mellin transform of `G` along that line is the inverse Mellin
+transform of `s ↦ 𝓜f(s) G(s)`. The identity holds at every `x > 0`, with no continuity assumption
+on `f` or on the convolution. -/
+theorem _root_.MellinConvergent.mellinConv_mellinInv {f : ℝ → ℂ} {G : ℂ → ℂ} {c x : ℝ}
+    (hf : MellinConvergent f c) (hG : VerticalIntegrable G c) (hx : 0 < x) :
+    mellinConv f (mellinInv c G) x = mellinInv c (fun s ↦ mellin f s * G s) x := by
+  have h := hf.integral_inv_smul_bilinear_mellinInv (ContinuousLinearMap.mul ℂ ℂ) hG hx
+  simpa only [mellinConv_def, ContinuousLinearMap.mul_apply', real_smul, ofReal_inv,
+    div_eq_inv_mul] using h
 
 /-- The substitution `y = 1/t` turns `mellinConv (fun y ↦ f y⁻¹ / y) h x` into
 `∫₀^∞ f(t) h(xt) dt`. -/
@@ -429,5 +511,36 @@ theorem integral_mul_comp_mul_eq_mellinInv {f h : ℝ → ℂ} {c x : ℝ} (hx :
     _ = _ := by
       unfold mellinInv
       simp only [hline]
+
+/-! ### Multiplicative convolution of measures -/
+
+/-- If the real power `t ↦ t ^ (-σ)` (`Real.rpow`) is integrable for `μ` and for `ν`, and `μ` is
+carried by `[0, ∞)`, then `z ↦ z ^ (-σ)` is integrable for `μ ∗ₘ ν`. This is the real power, not
+the complex power `z^{-s}`; when `ν` is also carried by `(0, ∞)`, it is the absolute convergence of
+the Mellin transform `∫ z^{-s} d(μ ∗ₘ ν)(z)` on `Re s = σ`. -/
+theorem integrable_rpow_neg_mconv {σ : ℝ} {μ ν : Measure ℝ} (hμ : μ (Iio 0) = 0)
+    (hμσ : Integrable (fun t ↦ t ^ (-σ)) μ) (hνσ : Integrable (fun t ↦ t ^ (-σ)) ν) :
+    Integrable (fun z ↦ z ^ (-σ)) (μ ∗ₘ ν) := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.mconv_eq_zero_of_not_sfinite_right μ hν]
+  rw [Measure.mconv, integrable_map_measure (by fun_prop) (by fun_prop)]
+  refine (hμσ.mul_prod hνσ).congr ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (measure_eq_zero_iff_ae_notMem.mp hμ)]
+    with p hp
+  rw [Function.comp_apply, Real.mul_rpow_of_nonneg_left (not_lt.mp hp)]
+
+/-- **The Mellin transform of a multiplicative convolution.** For s-finite measures `μ`, `ν` on `ℝ`
+with `μ` carried by `[0, ∞)`, and every `s : ℂ`,
+`∫ z^{-s} d(μ ∗ₘ ν)(z) = ∫ t^{-s} dμ(t) · ∫ t^{-s} dν(t)`. No convergence is assumed. -/
+theorem integral_cpow_neg_mconv {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] (hμ : μ (Iio 0) = 0)
+    (s : ℂ) :
+    ∫ z, (z : ℂ) ^ (-s) ∂(μ ∗ₘ ν) = (∫ t, (t : ℂ) ^ (-s) ∂μ) * ∫ t, (t : ℂ) ^ (-s) ∂ν := by
+  rw [Measure.mconv, integral_map (by fun_prop)
+    (measurable_ofReal.pow_const (-s)).aestronglyMeasurable, ← integral_prod_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (measure_eq_zero_iff_ae_notMem.mp hμ)]
+    with p hp
+  rw [ofReal_mul, ofReal_mul_cpow (not_lt.mp hp)]
 
 end TauCeti

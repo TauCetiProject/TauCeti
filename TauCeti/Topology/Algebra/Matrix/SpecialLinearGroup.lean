@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
@@ -23,7 +24,8 @@ acts jointly continuously on column vectors, and it is second countable when `R`
 topological ring, so then is its quotient `PSL(n, R)`. Over a `T1` topological ring it is a closed
 subset of the matrices, so it is σ-compact, compact, locally compact, or Polish, when `R` is.
 Over any topological ring it is totally disconnected when `R` is. Over a ring without zero
-divisors its centre is finite, hence compact.
+divisors its centre is finite, hence compact. The real dilation family depends continuously
+on its parameter.
 
 ## Main results
 
@@ -33,6 +35,9 @@ divisors its centre is finite, hence compact.
   convergence.
 * `Matrix.SpecialLinearGroup.continuous_transvection`: transvections depend continuously on the
   parameter.
+* `Matrix.SpecialLinearGroup.continuous_diag2nUnit`: the diagonal matrices with entries `a` and
+  `a⁻¹` depend continuously on the unit `a`.
+* `Matrix.SpecialLinearGroup.continuous_dilation` gives continuity of the real dilation family.
 * `Matrix.SpecialLinearGroup.instContinuousSMulVec`: `SL(n, R)` acts jointly continuously on
   column vectors.
 * `Matrix.SpecialLinearGroup.instSigmaCompactSpace`: over a σ-compact `T1` topological ring,
@@ -105,6 +110,25 @@ theorem continuous_transvection {i j : n} (hij : i ≠ j) :
   split_ifs with h
   · rw [← h.1, ← h.2, Matrix.one_apply_ne hij, zero_add, id]
   · rw [add_zero]
+
+/-- The diagonal matrices with entries `a` and `a⁻¹` at a fixed pair of distinct indices depend
+continuously on the unit `a`. -/
+@[fun_prop]
+theorem continuous_diag2nUnit {i j : n} (hij : i ≠ j) :
+    Continuous (diag2nUnit hij : Rˣ → SpecialLinearGroup n R) := by
+  refine continuous_induced_rng.mpr
+    (?_ : Continuous fun a : Rˣ ↦ (diag2nUnit hij a : Matrix n n R))
+  simp only [diag2nUnit_coe]
+  exact (continuous_pi fun r ↦ Units.continuous_val.if_const _
+    (Units.continuous_coe_inv.if_const _ continuous_const)).matrix_diagonal
+
+/-- The dilation matrix depends continuously on its signed real parameter. -/
+@[fun_prop]
+theorem continuous_dilation : Continuous dilation := by
+  have hmatrix : Continuous fun s : ℝ ↦ (dilation s : Matrix (Fin 2) (Fin 2) ℝ) := by
+    simp only [coe_dilation]
+    fun_prop
+  exact (Topology.IsEmbedding.subtypeVal.continuous_iff (f := dilation)).mpr hmatrix
 
 /-- When addition and multiplication are continuous on `R`, `SL(n, R)` acts jointly continuously
 on column vectors, by restricting the action of all square matrices. -/

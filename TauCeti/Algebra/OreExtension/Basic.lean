@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Ore extensions by a skew derivation
@@ -621,6 +622,10 @@ theorem coeff_mul_X_succ (p : OreExtension σ δ) (n : ℕ) :
   | zero => simp
   | add m a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
 
+/-- The variable of an Ore extension can be cancelled on the right. -/
+theorem isRightRegular_X : IsRightRegular (X : OreExtension σ δ) := fun p q h ↦
+  OreExtension.ext fun n ↦ by simpa using congr(coeff $h (n + 1))
+
 /-- Right multiplication by `Xᵐ` shifts left coefficients upward by `m`. -/
 @[simp]
 theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
@@ -648,13 +653,9 @@ section ZeroDerivation
 /-- Without a skew derivation, `Xⁿ` moves past a constant by twisting it with `σⁿ`. -/
 @[simp]
 theorem X_pow_mul_C (n : ℕ) (a : R) :
-    X (σ := σ) (δ := 0) ^ n * C a = C ((σ : R → R)^[n] a) * X ^ n := by
-  induction n generalizing a with
-  | zero => simp
-  | succ n ih =>
-    have hX : X (σ := σ) (δ := 0) * C a = C (σ a) * X := by simp [X_mul_C]
-    rw [pow_succ, mul_assoc, hX, ← mul_assoc, ih, mul_assoc, ← pow_succ,
-      Function.iterate_succ_apply]
+    X (σ := σ) (δ := 0) ^ n * C a = C ((σ : R → R)^[n] a) * X ^ n :=
+  (SemiconjBy.pow_left_iterate (u := X (σ := σ) (δ := 0)) (f := fun a ↦ C a) (φ := σ)
+    (fun a ↦ by simp [SemiconjBy, X_mul_C]) n a).eq
 
 /-- Without a skew derivation, right multiplication of a monomial by a constant twists the
 constant. -/

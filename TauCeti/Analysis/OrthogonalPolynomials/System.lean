@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Algebra.Polynomial.Sequence
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # Orthogonal systems, their constants and the orthonormal polynomials
@@ -30,28 +31,30 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 * `TauCeti.OrthogonalPolynomials.normSq μ p n`: the squared norm `h_n = ⟨p n, p n⟩`.
 * `TauCeti.OrthogonalPolynomials.normSqX μ p n`: the moment `h'_n = ∫ x p_n(x)² dμ(x)`.
 * `TauCeti.OrthogonalPolynomials.orthonormal μ n`: the orthonormal polynomial
-  `h_n^{-1/2} • monic μ n` with positive leading coefficient.
+  `h_n^{-1/2} • monic μ n`, with positive leading coefficient for an orthogonality measure; it is
+  `0` when the squared norm `h_n` of `monic μ n` is `0`.
 
 ## Main results
 
 * `IsOrthogonal.pairing_eq`: `⟨p m, p n⟩ = h_n δ_{mn}`, and `IsOrthogonal.tsum_sum_dirac_eq` its
-  form for weighted point masses; `normSq_pos_of_natDegree_lt`: `h_n > 0` when `p n ≠ 0` has
-  degree less than the number of points of the support, and `IsOrthogonalityMeasure.normSq_pos`
-  for an orthogonality measure.
-* `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: for `p n = monic μ n`, `h_n = 0` exactly
-  when the support has at most `n` points, and then `orthonormal μ n = 0`
+  form for weighted point masses; `normSq_pos_of_natDegree_lt`: for finite moments, `h_n > 0` when
+  `p n ≠ 0` has degree less than the number of points of the support, and
+  `IsOrthogonalityMeasure.normSq_pos` for an orthogonality measure.
+* `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: for finite moments and `p n = monic μ n`,
+  `h_n = 0` exactly when the support has at most `n` points, and then `orthonormal μ n = 0`
   (`orthonormal_eq_zero_of_encard_le`).
-* `normSq_orthonormal_of_lt_encard`, `monic_eq_C_sqrt_mul_orthonormal`: when the support has more
-  than `n` points, `orthonormal μ n` has squared norm `1` and `monic μ n = √h_n • orthonormal μ n`.
-* `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: `p n` is orthogonal to every polynomial of
-  degree `< n`.
+* `normSq_orthonormal_of_lt_encard`, `monic_eq_C_sqrt_mul_orthonormal`: for finite moments, when the
+  support has more than `n` points, `orthonormal μ n` has squared norm `1` and
+  `monic μ n = √h_n • orthonormal μ n`.
+* `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: for finite moments, `p n` is orthogonal to every
+  polynomial of degree `< n`.
 * `isOrthogonal_iff`: for an orthogonality measure, the orthogonal systems are the sequences of
-  nonzero multiples of `monic μ n`; `IsOrthogonal.eq_C_leadingCoeff_mul_monic` gives the
-  multiple, `k_n`, for every `n` up to the number of points of the support.
-* `isOrthogonal_monic`: the monic standardization is an orthogonal system.
-* `orthonormal_spec`: the orthonormal standardization is an orthogonal system with `h_n = 1` and
-  `k_n > 0`.
-* `eq_sum_pairing_of_natDegree_lt`: the finite orthogonal expansion
+  nonzero multiples of `monic μ n`; `IsOrthogonal.eq_C_leadingCoeff_mul_monic` gives, for finite
+  moments, the multiple, `k_n`, for every `n` up to the number of points of the support.
+* `isOrthogonal_monic`: for finite moments, the monic standardization is an orthogonal system.
+* `orthonormal_spec`: for an orthogonality measure, the orthonormal standardization is an orthogonal
+  system with `h_n = 1` and `k_n > 0`.
+* `eq_sum_pairing_of_natDegree_lt`: for finite moments, the finite orthogonal expansion
   `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` when `deg q` is less than the number of points of the
   support; `eq_sum_pairing` for an orthogonality measure.
 * `IsOrthogonal.nextCoeff_zero`, `IsOrthogonal.nextCoeff_succ`: `k'₀ = 0`, and `k'_{n+1}` is the
@@ -80,8 +83,9 @@ namespace TauCeti.OrthogonalPolynomials
 variable {μ : Measure ℝ} {p : ℕ → ℝ[X]} {q : ℝ[X]}
 
 /-- A sequence of real polynomials `p` is an *orthogonal system* for the measure `μ` if `p n` is
-a nonzero polynomial of degree exactly `n` and `⟨p m, p n⟩ = 0` whenever `m ≠ n`
-(DLMF 18.2.1–18.2.4_5). -/
+a nonzero polynomial of degree exactly `n` and `⟨p m, p n⟩ = 0` whenever `m ≠ n` (DLMF
+18.2.1–18.2.4_5). The definition is meant for measures with finite moments: the pairing is a Bochner
+integral, which is `0` when the product is not integrable. -/
 structure IsOrthogonal (μ : Measure ℝ) (p : ℕ → ℝ[X]) : Prop where
   /-- `p n` has degree `n`. -/
   natDegree_eq : ∀ n, (p n).natDegree = n
@@ -89,6 +93,15 @@ structure IsOrthogonal (μ : Measure ℝ) (p : ℕ → ℝ[X]) : Prop where
   ne_zero : ∀ n, p n ≠ 0
   /-- Distinct members of the system are orthogonal. -/
   pairing_eq_zero : ∀ m n, m ≠ n → pairing μ (p m) (p n) = 0
+
+/-- Reflecting the variable in every polynomial of an orthogonal system gives an orthogonal
+system for the pushforward of the measure under negation. -/
+theorem IsOrthogonal.comp_neg_X (hp : IsOrthogonal μ p) :
+    IsOrthogonal (μ.map (MeasurableEquiv.neg ℝ)) fun n => (p n).comp (-X) := by
+  refine ⟨fun n => natDegree_comp_neg_X.trans (hp.natDegree_eq n),
+    fun n h => hp.ne_zero n (comp_neg_X_eq_zero_iff.mp h), fun m n hmn => ?_⟩
+  rw [pairing_def, integral_map_equiv]
+  simpa [eval_comp, pairing_def] using hp.pairing_eq_zero m n hmn
 
 /-- The squared norm `h_n = ⟨p n, p n⟩ = ∫ p_n(x)² dμ(x)` of the `n`-th member of a sequence of
 polynomials (DLMF 18.2.5). -/
@@ -109,6 +122,20 @@ noncomputable def orthonormal (μ : Measure ℝ) (n : ℕ) : ℝ[X] :=
 /-- `h_n` is the pairing of `p n` with itself. -/
 theorem normSq_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSq μ p n = pairing μ (p n) (p n) := (rfl)
+
+/-- Pairing the monic orthogonal polynomial of degree `n` with any monic polynomial of
+degree `n` gives its squared norm, since their leading terms cancel. -/
+theorem pairing_monic_eq_normSq (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ)
+    {n : ℕ} (hq : IsMonicOfDegree q n) :
+    pairing μ (monic μ n) q = normSq μ (monic μ) n := by
+  by_cases hn : n = 0
+  · subst n
+    simp [isMonicOfDegree_zero_iff.mp hq, normSq_def]
+  have hdeg : (q - monic μ n).natDegree < n :=
+    hq.natDegree_sub_lt hn ⟨natDegree_monic μ n, monic_monic μ n⟩
+  have h := pairing_monic_eq_zero hint hdeg
+  rw [pairing_sub_right hint, sub_eq_zero] at h
+  exact h
 
 /-- `h'_n` is the integral of `x p_n(x)²`. -/
 theorem normSqX_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
@@ -133,30 +160,18 @@ when `μ` is finite, and `0` when it is infinite. -/
 theorem normSq_monic_zero (μ : Measure ℝ) : normSq μ (monic μ) 0 = μ.real Set.univ := by
   simp [normSq_def, pairing_def]
 
-/-- Once a squared norm `h_k` of the monic orthogonal polynomials vanishes, so do all later ones:
-`monic μ k` vanishes on the support, and `monic μ n` differs from `X ^ (n - k) * monic μ k` by a
-polynomial of degree less than `n`. -/
+/-- For a measure with finite moments, once a squared norm `h_k` of the monic orthogonal polynomials
+vanishes, so do all later ones: `monic μ k` vanishes on the support, and `monic μ n` differs from
+`X ^ (n - k) * monic μ k` by a polynomial of degree less than `n`. -/
 theorem normSq_monic_eq_zero_of_le
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {k n : ℕ} (hk : normSq μ (monic μ) k = 0)
     (hkn : k ≤ n) : normSq μ (monic μ) n = 0 := by
-  rcases hkn.eq_or_lt with rfl | hlt
-  · exact hk
   have hvan := (pairing_self_eq_zero_iff hint).1 ((normSq_def μ (monic μ) k).symm.trans hk)
-  have hdeg : (monic μ n - X ^ (n - k) * monic μ k).natDegree < n := by
-    refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨natDegree_monic μ n, monic_monic μ n⟩ ?_
+  have hq : IsMonicOfDegree (X ^ (n - k) * monic μ k) n := by
     simpa [Nat.sub_add_cancel hkn] using
       (isMonicOfDegree_X_pow ℝ (n - k)).mul ⟨natDegree_monic μ k, monic_monic μ k⟩
-  -- split the second argument as `(monic μ n - X ^ (n - k) * monic μ k) + X ^ (n - k) * monic μ k`
-  have h1 : pairing μ (monic μ n) (monic μ n - X ^ (n - k) * monic μ k) = 0 :=
-    pairing_monic_eq_zero hint hdeg
-  have h2 : pairing μ (monic μ n) (X ^ (n - k) * monic μ k) = 0 := by
-    rw [pairing_comm]
-    exact pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]) _
-  calc normSq μ (monic μ) n
-      = pairing μ (monic μ n)
-          (monic μ n - X ^ (n - k) * monic μ k + X ^ (n - k) * monic μ k) := by
-        rw [normSq_def, sub_add_cancel]
-    _ = 0 := by rw [pairing_add_right hint, h1, h2, add_zero]
+  rw [← pairing_monic_eq_normSq hint hq, pairing_comm]
+  exact pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]) _
 
 /-- **Vanishing of the squared norms.** For a measure with finite moments, the squared norm
 `h_n = ⟨p_n, p_n⟩` of `p_n = monic μ n` vanishes exactly when the support of `μ` has at most `n`
@@ -193,7 +208,8 @@ theorem orthonormal_zero (μ : Measure ℝ) :
     orthonormal μ 0 = C (Real.sqrt (μ.real Set.univ))⁻¹ := by
   simp [orthonormal_def]
 
-/-- From the size of the support on, the orthonormal polynomial is the junk value `0`. -/
+/-- For a measure with finite moments, the orthonormal polynomial is the junk value `0` from the
+size of the support on. -/
 theorem orthonormal_eq_zero_of_encard_le
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
     (hn : μ.support.encard ≤ n) :
@@ -269,6 +285,53 @@ theorem tsum_sum_dirac_eq {S : Set ℝ} {w : ℝ → NNReal}
 /-- The first `n` members of an orthogonal system span the polynomials of degree `< n`. -/
 theorem span_image_Iio (n : ℕ) : Submodule.span ℝ (p '' Set.Iio n) = degreeLT ℝ n :=
   Sequence.span_degreeLT ⟨p, hp.degree_eq⟩ fun i _ => (leadingCoeff_ne_zero.2 (hp.ne_zero i)).isUnit
+
+/-- If the support of `μ` has at most `n` points, then the squared norm `hₙ` of every orthogonal
+system is `0`. No moment need be finite; if `pₙ²` is not integrable, then `hₙ = 0` by convention. -/
+@[simp] theorem normSq_eq_zero_of_encard_support_le {n : ℕ}
+    (hn : μ.support.encard ≤ n) : normSq μ p n = 0 := by
+  have hfin : μ.support.Finite := Set.finite_of_encard_le_coe hn
+  rw [normSq_def]
+  by_cases hi : Integrable (fun x ↦ (p n).eval x * (p n).eval x) μ
+  swap
+  · rw [pairing_def, integral_undef hi]
+  -- On the finite support `pₙ q` is dominated by a multiple of `pₙ²`.
+  have hint (q : ℝ[X]) : Integrable (fun x ↦ (p n).eval x * q.eval x) μ := by
+    obtain ⟨c, hc⟩ := (hfin.image fun x ↦ ‖q.eval x / (p n).eval x‖).bddAbove
+    have hb : ∀ᵐ x ∂μ, ‖q.eval x / (p n).eval x‖ ≤ c := by
+      filter_upwards [Measure.support_mem_ae] with x hx using hc ⟨x, hx, rfl⟩
+    refine (hi.mul_bdd (Measurable.aestronglyMeasurable (by fun_prop)) hb).congr ?_
+    filter_upwards with x
+    rw [← sq, ← mul_div_assoc, div_sq_cancel]
+  -- So the pairing with `pₙ` is linear, and vanishes on the polynomials of degree less than `n`.
+  let L : ℝ[X] →ₗ[ℝ] ℝ :=
+    { toFun := pairing μ (p n)
+      map_add' := fun q r ↦ by
+        simp only [pairing_def, eval_add, mul_add]
+        exact integral_add (hint q) (hint r)
+      map_smul' := fun c q ↦ pairing_smul_right μ c (p n) q }
+  have hLa (q : ℝ[X]) : L q = pairing μ (p n) q := rfl
+  have hL : degreeLT ℝ n ≤ L.ker := by
+    rw [← hp.span_image_Iio, Submodule.span_le]
+    rintro _ ⟨k, hk, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, hLa]
+    exact hp.pairing_eq_zero n k (ne_of_gt hk)
+  -- Reduce `pₙ` modulo the nodal polynomial `w` of the support, which vanishes on the support.
+  set w := Lagrange.nodal hfin.toFinset (id : ℝ → ℝ)
+  have hdeg : w.degree ≤ n := by
+    rw [Lagrange.degree_nodal]
+    exact_mod_cast hfin.encard_eq_coe_toFinset_card ▸ hn
+  have hr : L (p n %ₘ w) = 0 :=
+    LinearMap.mem_ker.1 <| hL <| mem_degreeLT.2 <|
+      (degree_modByMonic_lt _ Lagrange.nodal_monic).trans_le hdeg
+  have hq : L (w * (p n /ₘ w)) = 0 := by
+    rw [hLa, pairing_comm]
+    refine pairing_eq_zero_of_forall_mem_support (fun x hx ↦ ?_) _
+    have h₀ : w.eval x = 0 := Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)
+    rw [eval_mul, h₀, zero_mul]
+  rw [← hLa]
+  calc L (p n) = L (p n %ₘ w + w * (p n /ₘ w)) := by rw [modByMonic_add_div]
+    _ = 0 := by rw [map_add, hr, hq, add_zero]
 
 /-- With finite moments, a member `p n` of an orthogonal system is orthogonal to every polynomial
 of degree `< n` (DLMF §18.2(iii)). -/

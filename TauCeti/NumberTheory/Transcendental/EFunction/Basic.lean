@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.PowerSeries.DFinite.Algebraic
 public import TauCeti.RingTheory.PowerSeries.DFinite.Borel
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import TauCeti.RingTheory.Algebraic.Basic
 import Mathlib.Order.Filter.AtTopBot.Floor
 
 /-!
@@ -267,7 +268,7 @@ theorem isEFunction_single (k : ℕ) {c : ℂ} (hc : IsAlgebraic ℚ c) :
       positivity
   · set q := Algebra.natDenominator c
     have hq0 : 1 ≤ q :=
-      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hc)
+      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hc)
     have hqint : IsIntegral ℤ ((q : ℂ) * c) := by
       simpa [q, nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul c
     refine ⟨q, by positivity, fun _ ↦ q, fun n ↦ ⟨hq0, ?_, fun m _ ↦ ?_⟩⟩
@@ -346,7 +347,7 @@ protected theorem smul {c : ℂ} (hc : IsAlgebraic ℚ c) {a : ℕ → ℂ} (ha 
   obtain ⟨D, hD, d, hd⟩ := ha.den_le
   set q := Algebra.natDenominator c
   have hq1 : 1 ≤ q :=
-    Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hc)
+    Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hc)
   have hqint : IsIntegral ℤ ((q : ℂ) * c) := by
     simpa [q, nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul c
   refine of_house_le (fun n ↦ hc.mul (ha.isAlgebraic n))
@@ -425,9 +426,8 @@ protected theorem hurwitzMul {a b : ℕ → ℂ} (ha : IsEFunction a) (hb : IsEF
   obtain ⟨D₁, hD₁, d₁, hd₁⟩ := ha.den_le
   obtain ⟨D₂, hD₂, d₂, hd₂⟩ := hb.den_le
   have halg (n : ℕ) : IsAlgebraic ℚ (TauCeti.hurwitzMul a b n) := by
-    rw [hurwitzMul_def, ← mem_algebraicClosure_iff]
-    refine sum_mem fun k _ ↦ mem_algebraicClosure_iff.mpr ?_
-    exact ((ha.isAlgebraic k).mul (hb.isAlgebraic (n - k))).nsmul _
+    rw [hurwitzMul_def]
+    exact IsAlgebraic.sum fun k _ ↦ ((ha.isAlgebraic k).mul (hb.isAlgebraic (n - k))).nsmul _
   refine of_house_le halg (by rw [ePowerSeries_hurwitzMul]; exact ha.isDFinite.mul hb.isDFinite)
     ⟨2 * max 1 (max C₁ C₂) ^ 2, by positivity,
       house_hurwitzMul_le hC₁ hC₂ ha.isAlgebraic hb.isAlgebraic hha hhb⟩ ?_
@@ -489,7 +489,7 @@ protected theorem rescale {α : ℂ} (hα : IsAlgebraic ℚ α) {a : ℕ → ℂ
       _ = B ^ (n + 1) := by rw [← mul_pow]
   · set q := Algebra.natDenominator α
     have hq1 : 1 ≤ q :=
-      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hα)
+      Nat.one_le_iff_ne_zero.mpr (Algebra.natDenominator_ne_zero_iff_isAlgebraic_rat.mpr hα)
     have hqint : IsIntegral ℤ ((q : ℂ) * α) := by
       simpa [q, nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul α
     refine ⟨q * D, by positivity, fun n ↦ q ^ n * d n, fun n ↦ ?_⟩

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -18,15 +19,18 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -75,6 +79,8 @@ the inverse of an invertible matrix.
   `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
   characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
+* `Matrix.exists_mulVec_eq_smul_iff_fin_two`: over a domain, a `2 × 2` matrix `A` has a nonzero
+  eigenvector for `μ` if and only if `μ ^ 2 - (trace A) μ + det A = 0`.
 * `Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one`: a simple root of the characteristic
   polynomial has a left eigenvector that is an eigenvector of every matrix in the commutant.
 * `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
@@ -116,6 +122,9 @@ the inverse of an invertible matrix.
   `Q : GL n K` and the generalized eigenspaces of `X` span, so do those of `Y`.
 * `Matrix.GeneralLinearGroup.iSup_maxGenEigenspace_inv_eq_top`: if the generalized eigenspaces of
   `A : GL n K` span, so do those of `A⁻¹`.
+* `Matrix.eq_smul_one_of_sub_smul_one_mul_eq_zero`: over a field of characteristic zero with a
+  subfield `F`, if `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with `ρ₁ ∉ F`, `ρ₂ ∈ F`, and `M.trace ∈ F`,
+  then `M = ρ₂ • 1`.
 
 ## Main definitions
 
@@ -255,6 +264,13 @@ theorem isRoot_charpoly_iff_exists_mulVec_eq_smul {A : Matrix n n R} {μ : R} :
     A.charpoly.IsRoot μ ↔ ∃ v ≠ 0, A *ᵥ v = μ • v := by
   rw [Polynomial.IsRoot.def, eval_charpoly, ← exists_mulVec_eq_zero_iff]
   simp [sub_mulVec, sub_eq_zero, eq_comm]
+
+/-- Over a domain, `μ` is an eigenvalue of a `2 × 2` matrix `A`, with a nonzero eigenvector,
+exactly when `μ ^ 2 - (trace A) μ + det A = 0`. -/
+theorem exists_mulVec_eq_smul_iff_fin_two {A : Matrix (Fin 2) (Fin 2) R} {μ : R} :
+    (∃ v ≠ 0, A *ᵥ v = μ • v) ↔ μ ^ 2 - A.trace * μ + A.det = 0 := by
+  rw [← isRoot_charpoly_iff_exists_mulVec_eq_smul, Polynomial.IsRoot.def, charpoly_fin_two]
+  simp
 
 /-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
 nonzero left eigenvector for `μ`. -/
@@ -477,7 +493,7 @@ theorem dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose
       A.mulVecLin Aᵀ.mulVecLin := fun u v ↦ by
     simp only [dotProductBilin_apply_apply, mulVecLin_apply, mulVec_transpose]
     rw [dotProduct_comm (A *ᵥ u), dotProduct_mulVec, dotProduct_comm (v ᵥ* A)]
-  exact hadj.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hμν).isUnit hv hw
+  exact hadj.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (sub_ne_zero.mpr hμν)) hv hw
 
 omit [Fintype m] [DecidableEq n] in
 /-- The generalized eigenspaces of `Aᵀ` span if and only if those of `A` span. -/
@@ -616,3 +632,44 @@ theorem coe_eigenspaceEquivKer_symm_apply (b : Basis n R M) (f : Module.End R M)
   b.equivFun_symm_apply x
 
 end Module.Basis
+
+namespace Matrix
+
+/-- Over a field, if a square matrix `M` satisfies `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with
+`ρ₁ ≠ ρ₂`, then the dimensions of the `ρ₁`- and `ρ₂`-eigenspaces of `M.mulVecLin` add up to
+`Fintype.card n`. -/
+theorem finrank_eigenspace_mulVecLin_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+    {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {M : Matrix n n K} {ρ₁ ρ₂ : K}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₁) +
+      Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₂) =
+      Fintype.card n := by
+  rw [Module.End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+      (mulVecLin_sub_smul_one_mul_eq_zero h) hρ,
+    Module.finrank_fintype_fun_eq_card]
+
+/-- Over a field, if a square matrix `M` satisfies `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with
+`ρ₁ ≠ ρ₂`, then its trace is `m₁ * ρ₁ + m₂ * ρ₂`, where `m₁` and `m₂` are the dimensions of the
+`ρ₁`- and `ρ₂`-eigenspaces of `M.mulVecLin`. -/
+theorem trace_eq_of_sub_smul_one_mul_eq_zero
+    {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {M : Matrix n n K} {ρ₁ ρ₂ : K}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    M.trace =
+      (Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₁) : K) * ρ₁ +
+        (Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₂) : K) * ρ₂ := by
+  rw [← trace_mulVecLin_eq]
+  exact Module.End.trace_eq_of_sub_smul_one_mul_eq_zero
+    (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
+
+/-- Over a field `K` of characteristic zero with a subfield `F`, if a square matrix `M` satisfies
+`(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with `ρ₁ ∉ F`, `ρ₂ ∈ F`, and `M.trace ∈ F`, then `M = ρ₂ • 1`.
+This is the matrix form of `Module.End.eq_smul_one_of_sub_smul_one_mul_eq_zero`. -/
+theorem eq_smul_one_of_sub_smul_one_mul_eq_zero
+    {K n : Type*} [Field K] [CharZero K] [Fintype n] [DecidableEq n] (F : Subfield K)
+    {M : Matrix n n K} {ρ₁ ρ₂ : K} (hρ₁ : ρ₁ ∉ F) (hρ₂ : ρ₂ ∈ F) (htr : M.trace ∈ F)
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) : M = ρ₂ • 1 := by
+  have heq := Module.End.eq_smul_one_of_sub_smul_one_mul_eq_zero F hρ₁ hρ₂
+    (by rwa [trace_mulVecLin_eq]) (mulVecLin_sub_smul_one_mul_eq_zero h)
+  exact mulVecLin_injective (by simpa [mulVecLin_one, Module.End.one_eq_id] using heq)
+
+end Matrix

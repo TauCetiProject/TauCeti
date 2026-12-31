@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -35,7 +34,9 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   finite-dimensional domain, pointwise convergence is equivalent to convergence in the
   operator-norm topology, and `ContinuousLinearMap.tendsto_comp_of_tendsto_apply`: pointwise
   convergence becomes operator-norm convergence after composing with an operator of
-  finite-dimensional range.
+  finite-dimensional range. The same equivalence holds for operators with values in a topological
+  vector space isomorphic to a normed space
+  (`ContinuousLinearEquiv.tendsto_pointwise_iff_tendsto_of_finiteDimensional`).
 * `ContinuousLinearMap.IsInvertible.det_ne_zero`,
   `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
   finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
@@ -57,8 +58,6 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   isometric isomorphism on the right.
 * `LinearMap.rank_le_of_tendsto`: a finite rank bound passes to pointwise limits of linear maps, on
   a domain of any dimension.
-* `TauCeti.exists_tendsto_and_eventually_apply_eq_zero`: every vector of the kernel of the limit
-  of convergent maps onto a finite-dimensional space is a limit of vectors of their kernels.
 -/
 
 public section
@@ -283,6 +282,27 @@ end StrictNorm
 
 end ContinuousLinearMap
 
+namespace ContinuousLinearEquiv
+
+open Filter Topology in
+/-- For a finite-dimensional domain, pointwise convergence of continuous linear maps with values in
+a topological vector space `W` isomorphic to a normed space is equivalent to their convergence in
+`E →L[𝕜] W`. -/
+theorem tendsto_pointwise_iff_tendsto_of_finiteDimensional {𝕜 E W F ι : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousConstSMul 𝕜 W] [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (e : W ≃L[𝕜] F) {l : Filter ι} {T : ι → E →L[𝕜] W} {T₀ : E →L[𝕜] W} :
+    (∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (T₀ x))) ↔ Tendsto T l (𝓝 T₀) := by
+  -- Transport along `e` to operators with values in the normed space `F`.
+  rw [((ContinuousLinearEquiv.refl 𝕜 E).arrowCongr e).toHomeomorph.isInducing.tendsto_nhds_iff,
+    ← ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional]
+  refine forall_congr' fun x ↦ ?_
+  simp only [Function.comp_def, coe_toHomeomorph, arrowCongr_apply, refl_symm, refl_apply]
+  exact e.toHomeomorph.isInducing.tendsto_nhds_iff
+
+end ContinuousLinearEquiv
+
 open Set Metric in
 /-- A continuous family of injective linear maps out of a finite-dimensional real normed
 space has a uniform positive lower norm bound on every compact parameter set. -/
@@ -401,46 +421,3 @@ theorem rank_le_of_tendsto {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
   exact absurd (Nat.cast_le.mp hle) (by omega)
 
 end LinearMap
-
-namespace TauCeti
-
-open Filter Topology
-
-/-- **Kernel vectors of convergent maps.** If continuous linear maps `C n` into a
-finite-dimensional space tend to a surjection `L`, then every vector `k` of the kernel of `L` is
-a limit of vectors `v n` of the kernels of the `C n`. -/
-theorem exists_tendsto_and_eventually_apply_eq_zero {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
-    [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W] {ι : Type*} {l : Filter ι}
-    {C : ι → V →L[𝕜] W} {L : V →L[𝕜] W} (hC : Tendsto C l (𝓝 L)) (hL : Function.Surjective L)
-    {k : V}
-    (hk : L k = 0) : ∃ v : ι → V, Tendsto v l (𝓝 k) ∧ ∀ᶠ n in l, C n (v n) = 0 := by
-  have := FiniteDimensional.completeSpace 𝕜 W
-  obtain ⟨s, hs⟩ := L.toLinearMap.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hL)
-  set R : W →L[𝕜] V := LinearMap.toContinuousLinearMap s
-  have hLR : L.comp R = 1 := by
-    ext w
-    simpa [R] using LinearMap.congr_fun hs w
-  -- `C n ∘ R` tends to the identity, so it is eventually invertible; correct `k` by its inverse.
-  have hA : Tendsto (fun n ↦ (C n).comp R) l (𝓝 1) := by
-    rw [← hLR]
-    exact ((ContinuousLinearMap.compL 𝕜 W V W).flip R).continuous.tendsto L |>.comp hC
-  refine ⟨fun n ↦ k - R (Ring.inverse ((C n).comp R) (C n k)), ?_, ?_⟩
-  · have hinv : Tendsto (fun n ↦ Ring.inverse ((C n).comp R)) l (𝓝 1) := by
-      simpa [Function.comp_def] using
-        (NormedRing.inverse_continuousAt (1 : (W →L[𝕜] W)ˣ)).tendsto.comp hA
-    have hCk : Tendsto (fun n ↦ C n k) l (𝓝 0) := by
-      simpa [hk, Function.comp_def] using
-        (ContinuousLinearMap.apply 𝕜 W k).continuous.tendsto L |>.comp hC
-    have := (isBoundedBilinearMap_apply.continuous.tendsto ((1 : W →L[𝕜] W), (0 : W))).comp
-      (hinv.prodMk_nhds hCk)
-    simpa using tendsto_const_nhds.sub ((R.continuous.tendsto 0).comp this)
-  · filter_upwards [hA.eventually (Units.isOpen.mem_nhds isUnit_one)] with n ⟨u, hu⟩
-    have : (C n).comp R * Ring.inverse ((C n).comp R) = 1 := by
-      rw [← hu, Ring.inverse_unit, Units.mul_inv]
-    have h' := congrArg (fun T : W →L[𝕜] W ↦ T (C n k)) this
-    simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
-      one_apply_eq_self] at h'
-    rw [map_sub, h', sub_self]
-
-end TauCeti

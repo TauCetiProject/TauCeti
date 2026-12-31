@@ -266,6 +266,23 @@ theorem IsSectionElliptic.add
     IsSectionElliptic (P + Q) :=
   (isSectionElliptic_add_iff hQ).2 hP
 
+/-- **Segments of operators with the same leading part.** If `D₁` is elliptic of order at most `m`
+and `D - D₁` has order less than `m`, then every operator `D₁ + r (D - D₁)` is elliptic of order at
+most `m`. -/
+theorem IsSectionElliptic.exists_isSectionElliptic_add_smul_sub
+    {D D₁ : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯} {k : ℕ}
+    {hD₁ : D₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m}
+    (hD₁e : IsSectionElliptic ⟨D₁, hD₁⟩)
+    (hsub : D - D₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ k)
+    (hk : k < m) (r : ℝ) :
+    ∃ hr : D₁ + r • (D - D₁) ∈
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m,
+      IsSectionElliptic ⟨D₁ + r • (D - D₁), hr⟩ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hk)
+  have hr := Submodule.smul_mem _ r (differentialOperators_mono hk.le hsub)
+  exact ⟨add_mem hD₁ hr, hD₁e.add (Q := ⟨r • (D - D₁), hr⟩)
+    (Submodule.smul_mem _ r (differentialOperators_mono (Nat.le_of_lt_succ hk) hsub))⟩
+
 section Comp
 
 variable [FiniteDimensional ℝ F'] [ContMDiffVectorBundle ∞ F' W I]

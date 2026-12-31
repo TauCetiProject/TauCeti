@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.GenericFiber
-import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.RankOne
+import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Rank.One
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Normal
@@ -66,20 +66,14 @@ theorem isNormalScheme_pullback_standardChainScheme_one_hom (ha : StrictMono a)
   have := flat_standardChainScheme_one_hom π ha
   have : IsLocallyNoetherian (genericFiber O S X).left :=
     LocallyOfFiniteType.isLocallyNoetherian (pullback.snd X _)
-  have : Flat (genericFiber O S X).hom := inferInstanceAs (Flat (pullback.snd X _))
   have hL : IsUnit (algebraMap O L π) := by
     rw [IsScalarTower.algebraMap_apply O S L, isUnit_iff_ne_zero]
     exact (map_ne_zero_iff _ (IsFractionRing.injective S L)).2 hπ
   have := smooth_pullback_snd_standardChainScheme_hom π a hL 1
   have : IsNormalScheme (genericFiber O L X).left := .of_smooth (pullback.snd X _)
-  have : IsNormalScheme (genericFiber S L (genericFiber O S X).hom).left :=
-    .of_isOpenImmersion (genericFiberTowerIso O S L X).hom
   have : IsReduced (genericFiber O (ResidueField S) X).left :=
     isReduced_pullback_standardChainScheme_one_hom (ResidueField S) π ha
-  have : IsReduced (specialFiber S (genericFiber O S X).hom).left :=
-    isReduced_of_isOpenImmersion (genericFiberTowerIso O S (ResidueField S) X).hom
-  exact Scheme.Hom.isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber
-    (genericFiber O S X).hom L
+  exact Scheme.Hom.isNormalScheme_genericFiber_of_isReduced_genericFiber_residueField X S L
 
 /-- Over a discrete valuation ring in which `π` is not zero, the incidence scheme of a standard
 periodic lattice chain in quotient rank one is normal. Here `π` need not be a uniformizer. -/

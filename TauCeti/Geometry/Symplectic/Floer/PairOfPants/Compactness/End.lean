@@ -103,18 +103,6 @@ private theorem contDiff_toContinuousLinearMap_endSign_mul_snd
       (Jq (q.endSign * p.1.2) p.2).toLinearMap.toContinuousLinearMap :=
   hJq.comp ((contDiff_const.mul (contDiff_snd.comp contDiff_fst)).prodMk contDiff_snd)
 
-omit [FiniteDimensional ℝ V] in
-/-- A translated end `v(z) = u(φ'_q(z + (R, 0)))`, on a window `Ω` whose translate lies in a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of the positive end, is `Cⁿ` on `Ω` when `u` is `Cⁿ` on `S`. -/
-private theorem contDiffOn_comp_positiveEndChart_add {n : WithTop ℕ∞} {q : Puncture}
-    {Ω : Set (ℝ × ℝ)} {u : ℝ × ℝ → V} {R T₀ t₀ : ℝ}
-    (hΩT : ∀ z ∈ Ω, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1))
-    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) :
-    ContDiffOn ℝ n (fun z ↦ u (positiveEndChart q (z + (R, 0)))) Ω :=
-  hu.comp ((contDiff_positiveEndChart q n).comp (contDiff_id.add contDiff_const)).contDiffOn
-    fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
-      ((le_max_right _ _).trans_lt (hΩT z hz).1)
-
 /-- A translated end `v(z) = u(φ'_q(z + (R, 0)))` of a Floer solution on `S`, on an open window `Ω`
 whose translate lies in a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of the positive end, solves the
 cylindrical Floer equation of the positive end on `Ω`, with integrable energy density and energy
@@ -150,7 +138,9 @@ private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
     (contDiff_uncurry_positiveEndHamiltonian hHq).uncurry_comp_snd
   have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
     (hHq.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hvC := contDiffOn_comp_positiveEndChart_add (q := q) hΩT hu
+  have hvC := (hu.comp_positiveEndChart q).comp
+    (contDiff_id.add contDiff_const).contDiffOn
+    fun z hz ↦ ⟨(le_max_right _ _).trans_lt (hΩT z hz).1, mem_univ _⟩
   have hvfl (z : ℝ × ℝ) (hz : z ∈ Ω) :=
     isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add hKH hH hHd
       (hu.differentiableOn (by norm_num)) hfl (fun s t hs ↦ hJ s t _ hs) R (hΩT z hz).1
@@ -158,7 +148,8 @@ private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
     ω.floerEnergyDensity_nonneg (hJqt _ _) (hvfl z hz)
   -- The energy of the translated end over `Ω` is at most the energy of `u` over `S`.
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le hKH hH hHd
-    (hu.differentiableOn (by norm_num)) R hΩ.measurableSet hΩT).trans hE
+    (hu.differentiableOn (by norm_num)) R hΩ.measurableSet
+    fun z hz ↦ prod_mono subset_rfl Ioo_subset_Ico_self (hΩT z hz)).trans hE
   exact ⟨hvfl, integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
     ((ω.continuousOn_floerEnergyDensity hΩ (hvC.of_le (by norm_num))
       contDiffOn_const (hKt.of_le (by norm_num)).contDiffOn).aestronglyMeasurable
@@ -223,7 +214,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_comp_posit
   have hΩT (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ω) :
       z + (R k, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1) :=
     add_mk_zero_mem_Ioi_prod (hDT (hΩD hz)) (hR k)
-  have hvC (k : ℕ) := contDiffOn_comp_positiveEndChart_add (q := q) (hΩT k) (hu k)
+  have hvC (k : ℕ) := ((hu k).comp_positiveEndChart q).comp
+    (contDiff_id.add contDiff_const).contDiffOn
+    fun z hz ↦ ⟨(le_max_right _ _).trans_lt (hΩT k z hz).1, mem_univ _⟩
   have h (k : ℕ) := isComplexLinearMap_and_integral_le_comp_positiveEndChart_add ω hKH hH hHq
     hJqt hJ hΩ (hΩT k) (hu k) (hfl k) hE0 (hE k)
   exact hconv hΩ hΩD hvC (fun k ↦ (h k).1) huK (fun k ↦ (h k).2.1) fun k ↦ (h k).2.2
@@ -294,7 +287,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_com
   have hΩT (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ Ω) :
       z + (R k, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1) :=
     add_mk_zero_mem_Ioi_prod (hDT (hΩD hz)) (hR k)
-  have hvC (k : ℕ) := contDiffOn_comp_positiveEndChart_add (q := q) (hΩT k) (hu k)
+  have hvC (k : ℕ) := ((hu k).comp_positiveEndChart q).comp
+    (contDiff_id.add contDiff_const).contDiffOn
+    fun z hz ↦ ⟨(le_max_right _ _).trans_lt (hΩT k z hz).1, mem_univ _⟩
   have h (k : ℕ) := isComplexLinearMap_and_integral_le_comp_positiveEndChart_add ω hKH hH hHq
     hJqt hJ hΩ (hΩT k) ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k) hE0 (hE k)
   exact hconv hΩ hΩD hvC (fun k ↦ (h k).1) huK (fun k ↦ (h k).2.1) fun k ↦ (h k).2.2

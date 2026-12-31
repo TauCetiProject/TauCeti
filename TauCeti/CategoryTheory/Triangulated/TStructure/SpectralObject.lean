@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Zero
 public import Mathlib.CategoryTheory.Triangulated.TStructure.SpectralObject
-public import Mathlib.Algebra.Homology.SpectralObject.HasSpectralSequence
+public import Mathlib.Algebra.Homology.SpectralObject.FirstPage
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
+public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 
 /-!
@@ -44,13 +45,21 @@ its graded pieces (`CategoryTheory.Abelian.SpectralObject.spectralSequencePageXI
 vanishing condition holds for the represented functor `H = Hom(Z, -)` when `Z` is `≤ 0`, since
 `Hom(Z, -)` vanishes on the objects `≥ q` when `Z` is `≤ p` for some `p < q`
 (`isZero_preadditiveCoyoneda_obj_of_isLE_of_isGE`), and the spectral object is then first
-quadrant by an instance.
+quadrant by an instance. For `X` only bounded below, `X ≥ a`, the spectral object is no longer
+first quadrant when `a < 0`, but its filtrations are still finite: for `H` vanishing on the
+objects `≥ b` it has convergence bounds `a` and `n + b` in each degree `n`
+(`hasConvergenceBounds_mapHomologicalFunctor_spectralObject`), so its spectral sequence still
+converges strongly. Its page-two terms `E₂^{p,q}` vanish for `p + b ≤ 0`
+(`isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le`).
 
 ## Main results
 
 * `CategoryTheory.Triangulated.TStructure.isFirstQuadrant_mapHomologicalFunctor_spectralObject`:
   the spectral object of `X ≥ 0` under a homological functor vanishing on the objects `≥ 1` is
   first quadrant.
+* `TStructure.hasConvergenceBounds_mapHomologicalFunctor_spectralObject`: the same spectral object
+  for `X ≥ a`, under `H` vanishing on the objects `≥ b`, has convergence bounds `a` and `n + b` in
+  degree `n`.
 * `CategoryTheory.Triangulated.TStructure.abutmentMapHomologicalFunctorSpectralObjectIso`: its
   abutment is `(H.shift n).obj X`, through which the map `H^n(⊥ ≤ b) ⟶ H^n(⊥ ≤ ⊤)` is induced by
   `τ_{<b} X ⟶ X`
@@ -145,24 +154,69 @@ lemma isZero_mapHomologicalFunctor_spectralObject_H_obj (X : C) {a : ℤ} [t.IsG
   rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
   exact (H.shift n).map_isZero ((t.eTruncGE.obj i).map_isZero (t.isZero_eTruncLT_obj_obj X a j hj))
 
+/-- For a homological functor `H` vanishing on the objects `≥ b`, the value `H^n(i ≤ j)` of the
+spectral object of the truncations of any object `X` under `H` vanishes when `n + b ≤ i`, since
+`τ_{≥i} τ_{<j} X` is `≥ i`. -/
+lemma isZero_mapHomologicalFunctor_spectralObject_H_obj_of_add_le {b : ℤ}
+    (hH : ∀ Y : C, t.IsGE Y b → IsZero (H.obj Y)) (X : C) (n : ℤ) {i j : EInt} (hij : i ≤ j)
+    (hi : ((n + b : ℤ) : EInt) ≤ i) :
+    IsZero ((((t.spectralObject X).mapHomologicalFunctor H).H n).obj
+      (ComposableArrows.mk₁ (homOfLE hij))) := by
+  rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
+  induction i using WithBotTop.rec with
+  | bot => simp at hi
+  | coe a =>
+    have : t.IsGE ((t.eTruncGE.obj a).obj ((t.eTruncLT.obj j).obj X)) a :=
+      t.isGE_eTruncGE_obj_obj a a le_rfl _
+    exact t.isZero_shift_obj_of_isGE H hH ((t.eTruncGE.obj a).obj ((t.eTruncLT.obj j).obj X))
+      (by simpa using hi : n + b ≤ a)
+  | top =>
+    rw [eTruncGE_obj_top]
+    exact (H.shift n).map_isZero (Functor.zero_obj _)
+
 /-- The spectral object of the truncations of an object `X ≥ 0` under a homological functor
 vanishing on the objects `≥ 1` is first quadrant. -/
 lemma isFirstQuadrant_mapHomologicalFunctor_spectralObject
     (hH : ∀ Y : C, t.IsGE Y 1 → IsZero (H.obj Y)) (X : C) [t.IsGE X 0] :
     ((t.spectralObject X).mapHomologicalFunctor H).IsFirstQuadrant where
-  isZero₁ i j hij hj n := t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X n hij hj
-  isZero₂ i j hij n hi := by
-    rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
-    induction i using WithBotTop.rec with
-    | bot => simp at hi
-    | coe a =>
-      have : t.IsGE ((t.eTruncGE.obj a).obj ((t.eTruncLT.obj j).obj X)) a :=
-        t.isGE_eTruncGE_obj_obj a a le_rfl _
-      exact t.isZero_shift_obj_of_isGE H hH ((t.eTruncGE.obj a).obj ((t.eTruncLT.obj j).obj X))
-        (by simp at hi; lia : n + 1 ≤ a)
-    | top =>
-      rw [eTruncGE_obj_top]
-      exact (H.shift n).map_isZero (Functor.zero_obj _)
+  isZero₁ _ _ hij hj n := t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X n hij hj
+  isZero₂ i _ hij n hi :=
+    t.isZero_mapHomologicalFunctor_spectralObject_H_obj_of_add_le H hH X n hij (by
+      induction i using WithBotTop.rec with
+      | bot => simp at hi
+      | coe a => simp only [WithBotTop.coe_lt_coe] at hi; simp only [WithBotTop.coe_le_coe]; lia
+      | top => exact le_top)
+
+/-- **Convergence bounds for a bounded below object.** For an object `X ≥ a` and a homological
+functor `H` vanishing on the objects `≥ b`, the spectral object of the truncations of `X` under
+`H` has convergence bounds `a` and `n + b` in every degree `n`: the filtration of its abutment
+`(H.shift n).obj X` is finite, with `F_q H^n = 0` for `q ≤ a` and `F_q H^n = H^n` for
+`q ≥ n + b`. For `a = 0` and `b = 1` they sharpen the first-quadrant bounds `min 0 (n + 1)` and
+`n + 1` (`CategoryTheory.Abelian.SpectralObject.hasConvergenceBounds_of_isFirstQuadrant`). -/
+lemma hasConvergenceBounds_mapHomologicalFunctor_spectralObject {b : ℤ}
+    (hH : ∀ Y : C, t.IsGE Y b → IsZero (H.obj Y)) (X : C) {a : ℤ} [t.IsGE X a] (n : ℤ) :
+    ((t.spectralObject X).mapHomologicalFunctor H).HasConvergenceBounds n a (n + b) :=
+  .of_isZero
+    (fun _ hi ↦ t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X n _ (by simpa using hi))
+    (fun _ hi ↦ t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X (n + 1) _
+      (by simpa using hi))
+    (fun _ hj ↦ t.isZero_mapHomologicalFunctor_spectralObject_H_obj_of_add_le H hH X (n - 1) _
+      (by simp; lia))
+    (fun _ hj ↦ t.isZero_mapHomologicalFunctor_spectralObject_H_obj_of_add_le H hH X n _
+      (by simp; lia))
+
+/-- For a homological functor `H` vanishing on the objects `≥ b`, the term `E₂^{p,q}` of the
+spectral sequence of the truncations of any object `X` under `H` vanishes when `p + b ≤ 0`: it is
+`H^{p+q}(q ≤ q + 1)`, the value of `H.shift (p + q)` on an object `≥ q`. For `b = 1` these are
+the columns `p < 0`. -/
+lemma isZero_mapHomologicalFunctor_spectralObject_spectralSequence_page_two_X_of_add_le {b : ℤ}
+    (hH : ∀ Y : C, t.IsGE Y b → IsZero (H.obj Y)) (X : C) {p : ℤ} (hp : p + b ≤ 0) (q : ℤ) :
+    IsZero (((((t.spectralObject X).mapHomologicalFunctor H).spectralSequence
+      Abelian.SpectralObject.coreE₂Cohomological).page 2).X (p, q)) :=
+  (t.isZero_mapHomologicalFunctor_spectralObject_H_obj_of_add_le H hH X (p + q) _
+    (by simp; lia)).of_iso
+    (((t.spectralObject X).mapHomologicalFunctor H).spectralSequenceFirstPageXIso
+      Abelian.SpectralObject.coreE₂Cohomological (p, q) q (q + 1 : ℤ) rfl rfl (p + q) rfl)
 
 /-- The spectral object of the truncations of an object `X ≥ 0` under the functor `Hom(Z, -)`,
 for `Z ≤ 0`, is first quadrant. -/
@@ -196,6 +250,25 @@ lemma abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality {X X' : C}
     Functor.congr_hom t.eTruncGE_obj_bot, Functor.congr_hom t.eTruncLT_obj_top]
   simp only [Functor.id_map, eqToHom_refl, Category.comp_id, Category.id_comp]
   exact Category.comp_id _
+
+/-- The abutment identification read through an identification `e : L ⋙ H.shift n ≅ Ψ` is
+natural: the component at `⊥ ≤ ⊤` of the morphism of spectral objects induced by `L.map f`
+corresponds to `Ψ.map f`. -/
+@[reassoc]
+lemma abutmentMapHomologicalFunctorSpectralObjectIso_trans_hom_naturality {B : Type*}
+    [Category* B] {L : B ⥤ C} {Ψ : B ⥤ A} {X X' : B} (f : X ⟶ X') (n : ℤ)
+    (e : L ⋙ H.shift n ≅ Ψ) :
+    (((SpectralObject.mapHomologicalFunctorFunctor H EInt).map
+        (t.spectralObjectFunctor.map (L.map f))).hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (t.abutmentMapHomologicalFunctorSpectralObjectIso H (L.obj X') n ≪≫ e.app X').hom =
+      (t.abutmentMapHomologicalFunctorSpectralObjectIso H (L.obj X) n ≪≫ e.app X).hom ≫
+        Ψ.map f := by
+  have he := e.hom.naturality f
+  simp only [Functor.comp_map] at he
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.app_hom, Iso.app_hom,
+    reassoc_of% t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality, Category.assoc,
+    he]
 
 /-- Through the identification of the abutment with `(H.shift n).obj X`, the map
 `H^n(⊥ ≤ b) ⟶ H^n(⊥ ≤ ⊤)` of the spectral object of the truncations of `X` is the value of

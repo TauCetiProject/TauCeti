@@ -10,8 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.RingTheory.Ideal.Nonunits
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Spectrum.Maximal.Units
 
 /-!
 # Rings with families of elements whose partial sums are units
@@ -140,16 +139,18 @@ instance of_finite_maximalSpectrum {R : Type*} [CommRing R] [Finite (MaximalSpec
   of_forall_finset fun T ↦ by
     classical
     -- choose `b` that avoids the elements of `-T` modulo every maximal ideal
-    choose t ht using fun 𝔪 : MaximalSpectrum R ↦ Infinite.exists_notMem_finset
-      (T.image fun x ↦ Ideal.Quotient.mk 𝔪.asIdeal (-x))
-    obtain ⟨b, hb⟩ := Ideal.pi_quotient_surjective
-      (fun 𝔪 𝔫 h ↦ Ideal.isCoprime_of_isMaximal fun h' ↦ h (MaximalSpectrum.ext h')) t
+    obtain ⟨b, hb⟩ := (exists_forall_isUnit_add_mul_iff (ι := T) (a := fun x ↦ (x : R)) (b := 1)).2
+      fun m hm ↦ by
+        have : Infinite (R ⧸ m) := ‹∀ 𝔪 : MaximalSpectrum R, Infinite (R ⧸ 𝔪.asIdeal)› ⟨m, hm⟩
+        obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset
+          (T.image fun x ↦ Ideal.Quotient.mk m (-x))
+        obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective t
+        refine ⟨t, fun x hx ↦ ht (mem_image.2 ⟨x, x.property, ?_⟩)⟩
+        rw [eq_comm, Ideal.Quotient.eq, sub_neg_eq_add, add_comm]
+        simpa using hx
     refine ⟨b, fun x hx ↦ ?_⟩
-    by_contra h
-    obtain ⟨𝔪, h𝔪, hmem⟩ := exists_max_ideal_of_mem_nonunits h
-    refine ht ⟨𝔪, h𝔪⟩ (mem_image.2 ⟨x, hx, ?_⟩)
-    rw [← hb ⟨𝔪, h𝔪⟩, eq_comm, Ideal.Quotient.eq, sub_neg_eq_add]
-    exact hmem
+    rw [add_comm]
+    simpa using hb ⟨x, hx⟩
 
 /-- Infinite division rings, and in particular infinite fields, have unit subset sums. -/
 instance of_infinite_divisionRing {D : Type*} [DivisionRing D] [Infinite D] : HasUnitSubsetSums D :=

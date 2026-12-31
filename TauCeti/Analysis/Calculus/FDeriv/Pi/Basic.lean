@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.LinearAlgebra.Pi.Swap
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
@@ -30,11 +31,19 @@ points are the points whose coordinates are critical points of the summands. The
 product* `z ↦ ∏ i, φ i (z i)`, such as a multivariable Hermite function, has partial derivative in
 the `i`-th variable the separated product with the `i`-th factor replaced by its derivative.
 
+A map `z ↦ (φ i (z i))ᵢ` which acts on each coordinate has derivative `v ↦ (φ i' (y i) (v i))ᵢ` at
+`y`, which is invertible if every `φ i' (y i)` is.
+
 ## Main declarations
 
 * `DifferentiableWithinAt.comp_update`: the slice of a function differentiable within a set, within
   any set of coordinates which `update y i` maps into it.
 * `DifferentiableAt.comp_update`: the slice of a function differentiable at a point.
+* `HasDerivAt.hasFDerivAt_comp_eval`: the derivative of a function `z ↦ χ (z i)` of one coordinate.
+* `TauCeti.hasFDerivAt_piMap`: the derivative of `Pi.map φ` is `ContinuousLinearMap.piMap` of those
+  of the `φ i`.
+* `TauCeti.isInvertible_fderiv_piMap`: the derivative of `Pi.map φ` is invertible if those of the
+  `φ i` are.
 * `TauCeti.hasFDerivAt_sum_comp_eval`, `TauCeti.fderiv_sum_comp_eval`: the derivative of a
   separated sum.
 * `TauCeti.fderiv_sum_comp_eval_eventuallyEq`: the same formula for the derivative near a point at
@@ -105,6 +114,31 @@ theorem _root_.DifferentiableAt.comp_update (h : DifferentiableAt 𝕜 f y) (i :
 
 end Update
 
+section PiMap
+
+variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Finite ι]
+  {E F : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+  [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] {φ : ∀ i, E i → F i}
+  {x : ∀ i, E i}
+
+/-- **Maps acting on each coordinate.** If every `φ i` has derivative `φ' i` at `x i`, then the map
+`y ↦ (φ i (y i))ᵢ` has derivative `v ↦ (φ' i (v i))ᵢ` at `x`. -/
+theorem hasFDerivAt_piMap {φ' : ∀ i, E i →L[𝕜] F i} (hφ : ∀ i, HasFDerivAt (φ i) (φ' i) (x i)) :
+    HasFDerivAt (Pi.map φ) (ContinuousLinearMap.piMap φ') x := by
+  have := Fintype.ofFinite ι
+  exact hasFDerivAt_pi'' fun i => (hφ i).comp x (hasFDerivAt_apply i x)
+
+/-- If every `φ i` has an invertible derivative at `x i`, then the map `y ↦ (φ i (y i))ᵢ` has an
+invertible derivative at `x`. -/
+theorem isInvertible_fderiv_piMap (hφ : ∀ i, (fderiv 𝕜 (φ i) (x i)).IsInvertible) :
+    (fderiv 𝕜 (Pi.map φ) x).IsInvertible := by
+  rw [(hasFDerivAt_piMap fun i =>
+    (differentiableAt_of_isInvertible_fderiv (hφ i)).hasFDerivAt).fderiv]
+  choose A hA using hφ
+  exact ⟨.piCongrRight A, by ext v i; simp [← hA]⟩
+
+end PiMap
+
 section SumCompEval
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] {φ : ι → 𝕜 → 𝕜} {y : ι → 𝕜}
@@ -122,10 +156,17 @@ theorem sum_apply_single_smul_proj [DecidableEq ι] (L : (ι → 𝕜) →L[𝕜
   rw [sum_smul_proj_apply, dotProduct, congrFun L.coe_eq_sum_mul_apply_single v]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
+omit [Fintype ι] in
+/-- **A function of one coordinate.** The derivative of `z ↦ χ (z i)` at `y` is `χ' (y i) • dzᵢ`. -/
+theorem _root_.HasDerivAt.hasFDerivAt_comp_eval {χ : 𝕜 → 𝕜} {χ' : 𝕜} {i : ι}
+    (hχ : HasDerivAt χ χ' (y i)) :
+    HasFDerivAt (fun z : ι → 𝕜 ↦ χ (z i)) (χ' • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
+  (hχ.hasFDerivAt.comp y (hasFDerivAt_apply i y)).congr_fderiv (by ext v; simp [mul_comm])
+
 /-- The derivative of the separated sum `z ↦ ∑ i, φ i (z i)` at `y` is `∑ i, φ i' (y i) • dzᵢ`. -/
 theorem hasFDerivAt_sum_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :
     HasFDerivAt (fun z : ι → 𝕜 ↦ ∑ i, φ i (z i)) (∑ i, φ' i • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
-  HasFDerivAt.fun_sum fun i _ ↦ (hφ i).comp_hasFDerivAt y (hasFDerivAt_apply i y)
+  HasFDerivAt.fun_sum fun i _ ↦ (hφ i).hasFDerivAt_comp_eval
 
 /-- The derivative of a separated sum of differentiable functions. -/
 theorem fderiv_sum_comp_eval (hφ : ∀ i, DifferentiableAt 𝕜 (φ i) (y i)) :
@@ -172,7 +213,7 @@ variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [Decidabl
 theorem hasFDerivAt_prod_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :
     HasFDerivAt (fun z : ι → 𝕜 ↦ ∏ i, φ i (z i))
       (∑ i, (∏ j ∈ Finset.univ.erase i, φ j (y j)) • φ' i • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
-  HasFDerivAt.finsetProd fun i _ ↦ (hφ i).comp_hasFDerivAt y (hasFDerivAt_apply i y)
+  HasFDerivAt.finsetProd fun i _ ↦ (hφ i).hasFDerivAt_comp_eval
 
 /-- **The partial derivative of a separated product.** Differentiating `z ↦ ∏ j, φ j (z j)` in the
 `i`-th variable replaces the factor `φ i` by its derivative. -/

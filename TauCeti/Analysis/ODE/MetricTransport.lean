@@ -45,7 +45,7 @@ theorem exists_pairing_preserving_transport_Icc {a b t₀ : ℝ}
       P t₀ = 1 ∧ (∀ t ∈ Icc a b, HasDerivAt P (A t * P t) t) ∧
       (∀ t, (P t).IsInvertible) ∧
       ∀ t ∈ Icc a b, ∀ v w, G t (P t v) (P t w) = G t₀ v w := by
-  obtain ⟨P, hi, hd, hinv⟩ := exists_isInvertible_hasDerivAt_clm_Icc ht₀ A hA
+  obtain ⟨P, hi, hd, hinv⟩ := Real.exists_isInvertible_hasDerivAt_clm_Icc t₀ A hA
   refine ⟨P, hi, hd, hinv, ?_⟩
   intro t ht v w
   let q : ℝ → F := fun s ↦ G s (P s v) (P s w)

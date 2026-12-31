@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.OpenMapping
+public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.GroupAction.Transitive
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Topological orbit-stabilizer for transitive actions
@@ -47,12 +50,19 @@ topology on `X` for which some orbit map is a quotient map.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
+* `IsOpenMap.isOpen_orbit`: if some orbit map is open and surjective, the orbits of an open subgroup
+  are open.
+* `IsOpenMap.isLocallyConstant_orbitRel_mk`: then the projection to the orbit space of an open
+  subgroup is locally constant. In particular this holds on a coset space `G ⧸ H`
+  (`QuotientGroup.isLocallyConstant_orbitRel_mk`).
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
 * `Topology.IsQuotientMap.eq_orbitTopology`: a topology for which some orbit map is a quotient map
   is the orbit topology.
 * `TauCeti.continuousSMul_orbitTopology`: a topological group acts continuously for the orbit
   topology.
+* `Topology.IsQuotientMap.continuousSMul`: a topological group acts continuously if some orbit map
+  is a quotient map.
 * `TauCeti.t2Space_orbitTopology`: for a transitive action the orbit topology is Hausdorff when
   the stabilizer of a point is closed.
 
@@ -220,6 +230,36 @@ theorem isOpenMap_smul_orbitTopology [SeparatelyContinuousMul G] (x : X) :
   rw [h]
   exact isOpen_iUnion fun k ↦ hU.preimage (continuous_mul_const (k : G))
 
+/-- If the orbit map `g ↦ g • x` is open and surjective, every orbit of an open subgroup of `G` is
+open. -/
+theorem _root_.IsOpenMap.isOpen_orbit [SeparatelyContinuousMul G] [TopologicalSpace X] {x : X}
+    (hx : IsOpenMap fun g : G ↦ g • x) (hs : Function.Surjective fun g : G ↦ g • x)
+    {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) : IsOpen (orbit H y) := by
+  -- By definition the orbit is the range of `h ↦ h • y` on `H`. It is open for the orbit topology,
+  -- and `X` has at least as many open sets.
+  have himage : (fun g : G ↦ g • y) '' H = orbit H y :=
+    Set.image_eq_range (fun g : G ↦ g • y) (H : Set G)
+  have h := isOpen_orbitTopology_iff.1 (himage ▸ isOpenMap_smul_orbitTopology y _ hH) x
+  exact Set.image_preimage_eq (orbit H y) hs ▸ hx _ h
+
+/-- If the orbit map `g ↦ g • x` is open and surjective, the projection of `X` to the orbit space of
+an open subgroup of `G` is locally constant. -/
+theorem _root_.IsOpenMap.isLocallyConstant_orbitRel_mk [SeparatelyContinuousMul G]
+    [TopologicalSpace X] {x : X} (hx : IsOpenMap fun g : G ↦ g • x)
+    (hs : Function.Surjective fun g : G ↦ g • x) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    IsLocallyConstant (Quotient.mk'' : X → orbitRel.Quotient H X) :=
+  (IsLocallyConstant.iff_exists_open _).2 fun y ↦
+    ⟨orbit H y, hx.isOpen_orbit hs hH y, mem_orbit_self y, fun _ hz ↦ Quotient.sound' hz⟩
+
+/-- The projection of a coset space `G ⧸ H` to the orbit space of an open subgroup of `G` is locally
+constant. -/
+theorem _root_.QuotientGroup.isLocallyConstant_orbitRel_mk [SeparatelyContinuousMul G]
+    (H : Subgroup G) (K : OpenSubgroup G) :
+    IsLocallyConstant (Quotient.mk'' : G ⧸ H → orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) := by
+  refine IsOpenMap.isLocallyConstant_orbitRel_mk (x := ((1 : G) : G ⧸ H)) ?_ ?_ K.isOpen <;>
+    rw [QuotientGroup.smul_mk_one_eq_mk]
+  exacts [QuotientGroup.isOpenMap_coe, QuotientGroup.mk_surjective]
+
 /-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/
 theorem isOpenQuotientMap_smul_orbitTopology [SeparatelyContinuousMul G] [IsPretransitive G X]
     (x : X) : @IsOpenQuotientMap G X _ (orbitTopology G X) fun g : G ↦ g • x :=
@@ -247,6 +287,14 @@ theorem continuousSMul_orbitTopology [ContinuousMul G] :
   have hc : Continuous fun p : G × G ↦ (p.1 * p.2) • x :=
     (continuous_smul_orbitTopology x).comp continuous_mul
   simpa [Function.comp_def, mul_smul] using hc.tendsto (g, 1)
+
+/-- If some orbit map `g ↦ g • x` of an action of a topological group is a quotient map, the action
+is continuous. -/
+theorem _root_.Topology.IsQuotientMap.continuousSMul [ContinuousMul G] [t : TopologicalSpace X]
+    {x : X} (hx : IsQuotientMap fun g : G ↦ g • x) : ContinuousSMul G X := by
+  have h := hx.eq_orbitTopology
+  subst h
+  exact continuousSMul_orbitTopology
 
 /-- For a transitive action the orbit topology is Hausdorff when the stabilizer of some point is
 closed. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Sphere.SphericalCoordinates
 public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.Rotations
 public import TauCeti.RepresentationTheory.SU2.RotationTorus
@@ -15,7 +16,12 @@ public import TauCeti.RepresentationTheory.SU2.RotationTorus
 The Pauli double cover `TauCeti.SU2.toSO3` takes Edmonds's spin-one-half Euler element
 to a product of rotations about the third, second and third axes. In fixed coordinates
 all three angles acquire minus signs. The image of the north pole records this sign
-convention for applications to spherical harmonics.
+convention for applications to spherical harmonics. In spherical coordinates,
+`TauCeti.SU2.orbitPoint_euler` gives `orbitPoint (euler α β γ) = spherePoint β (π - α)`.
+By `TauCeti.SU2.range_orbitPoint`, the orbit of the north pole under `toSO3` is the entire
+unit sphere, and by `TauCeti.SU2.orbitPoint_eq_orbitPoint_iff` two elements of SU(2) have the
+same orbit point exactly when they differ by an element of the maximal torus `T` on the right,
+so the orbit map identifies `SU(2)/T` with the unit sphere.
 
 Every rotation has such a decomposition. Passing from SU(2) to SO(3) shortens the
 range of the last angle from a full spinor period of `4π` to `2π`. We include the
@@ -73,6 +79,71 @@ theorem toSO3_euler_mulVec_single_two (α β γ : ℝ) :
   rw [coe_toSO3_euler, mulVec_single_one]
   ext i
   fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_three, mul_comm]
+
+/-- The image `R(g) e₃` of the north pole under the rotation `toSO3 g`. -/
+noncomputable def orbitPoint (g : SU2) : EuclideanSpace ℝ (Fin 3) :=
+  WithLp.toLp 2 ((toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1)
+
+/-- Unfold `orbitPoint g` to the image of `e₃` under the matrix of `toSO3 g`. -/
+theorem orbitPoint_def (g : SU2) :
+    orbitPoint g = WithLp.toLp 2 ((toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1) :=
+  (rfl)
+
+/-- The orbit of the north pole is equivariant: `R(gh) e₃ = R(g) (R(h) e₃)`. -/
+theorem orbitPoint_mul (g h : SU2) :
+    orbitPoint (g * h) =
+      WithLp.toLp 2 ((toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ (orbitPoint h).ofLp) := by
+  rw [orbitPoint_def, orbitPoint_def, map_mul, Submonoid.coe_mul, ← mulVec_mulVec]
+
+/-- The identity fixes the north pole. -/
+@[simp] theorem orbitPoint_one : orbitPoint 1 = WithLp.toLp 2 (Pi.single 2 1) := by
+  rw [orbitPoint_def, map_one, Submonoid.coe_one, one_mulVec]
+
+/-- Right multiplication by the diagonal torus preserves the image of the north pole. -/
+theorem orbitPoint_mul_of_mem_torus (g : SU2) {t : SU2} (ht : t ∈ torus) :
+    orbitPoint (g * t) = orbitPoint g := by
+  rw [orbitPoint_mul, orbitPoint_def t, toSO3_mulVec_single_two_eq_self_iff.mpr ht, orbitPoint_def]
+
+/-- Two elements of SU(2) move the north pole to the same point exactly when they differ by an
+element of the maximal torus on the right: the orbit of the north pole is `SU(2)/T`. -/
+theorem orbitPoint_eq_orbitPoint_iff {g h : SU2} :
+    orbitPoint g = orbitPoint h ↔ g⁻¹ * h ∈ torus := by
+  refine ⟨fun e ↦ ?_, fun hT ↦ ?_⟩
+  · have h1 : orbitPoint (g⁻¹ * h) = orbitPoint 1 := by
+      rw [orbitPoint_mul, ← e, ← orbitPoint_mul, inv_mul_cancel]
+    rw [orbitPoint_one, orbitPoint_def] at h1
+    exact toSO3_mulVec_single_two_eq_self_iff.mp (WithLp.toLp_injective 2 h1)
+  · rw [← orbitPoint_mul_of_mem_torus g hT, mul_inv_cancel_left]
+
+/-- Right multiplication by a torus exponential preserves the image of the north pole. -/
+@[simp] theorem orbitPoint_mul_torusExp (g : SU2) (t : ℝ) :
+    orbitPoint (g * torusExp t) = orbitPoint g :=
+  orbitPoint_mul_of_mem_torus g (torusExp_mem_torus t)
+
+/-- **The Euler rotation of the north pole** has polar angle `β` and azimuth `π - α`. -/
+@[simp]
+theorem orbitPoint_euler (α β γ : ℝ) : orbitPoint (euler α β γ) = spherePoint β (π - α) := by
+  rw [orbitPoint_def, toSO3_euler_mulVec_single_two, spherePoint_def, Real.cos_pi_sub,
+    Real.sin_pi_sub, mul_neg, neg_mul]
+
+/-- `orbitPoint g` is a unit vector. -/
+@[simp]
+theorem norm_orbitPoint (g : SU2) : ‖orbitPoint g‖ = 1 := by
+  obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  rw [orbitPoint_euler, norm_spherePoint]
+
+/-- **`SU(2)` acts transitively on the unit sphere:** every unit vector of `ℝ³` is the image of the
+north pole under some `toSO3 g`. -/
+theorem exists_orbitPoint_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ = 1) :
+    ∃ g : SU2, orbitPoint g = x := by
+  obtain ⟨θ, -, φ, rfl⟩ := exists_spherePoint_eq hx
+  exact ⟨euler (π - φ) θ 0, by rw [orbitPoint_euler, sub_sub_cancel]⟩
+
+/-- **The orbit of the north pole is the unit sphere.** -/
+theorem range_orbitPoint : range orbitPoint = Metric.sphere 0 1 := by
+  ext x
+  rw [mem_sphere_zero_iff_norm]
+  exact ⟨by rintro ⟨g, rfl⟩; exact norm_orbitPoint g, exists_orbitPoint_eq⟩
 
 end SU2
 
