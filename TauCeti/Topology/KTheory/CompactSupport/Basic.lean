@@ -34,9 +34,10 @@ Both are functorial, and extension commutes with pullback along a proper map who
 open set is the other open set (`TauCeti.CompactlySupportedTopologicalKZero.pullback_extend`).
 Restricting a triple from `X⁺` to `X` forgets the support: it gives the homomorphism
 `TauCeti.CompactlySupportedTopologicalKZero.forgetSupport : K_c(X) → K⁰(X)`,
-`[E, F, σ] ↦ [E|_X] - [F|_X]`. It is natural for proper maps, and for compact Hausdorff `X` it is
-an isomorphism (`TauCeti.CompactlySupportedTopologicalKZero.forgetSupport_bijective`), because the
-point at infinity is then isolated: `K_c(X) = K⁰(X)` for compact `X`. On a noncompact space it is
+`[E, F, σ] ↦ [E|_X] - [F|_X]`. It is natural for proper maps, and for compact Hausdorff `X` and
+`𝕜 = ℝ` or `ℂ` (`RCLike 𝕜`) it is an isomorphism
+(`TauCeti.CompactlySupportedTopologicalKZero.forgetSupport_bijective`), because the point at
+infinity is then isolated: `K_c(X) = K⁰(X)` for compact `X`. On a noncompact space it is
 not: for the plane `K_c(ℂ) ≅ ℤ` while `K_c(ℂ) → K⁰(ℂ)` is zero
 (`TauCeti/Topology/KTheory/CompactSupport/Plane.lean`). For empty `X` the group vanishes.
 
@@ -47,7 +48,7 @@ not: for the plane `K_c(ℂ) ≅ ℤ` while `K_c(ℂ) → K⁰(ℂ)` is zero
 * `TauCeti.CompactlySupportedTopologicalKZero.pullback`: pullback along a proper map.
 * `TauCeti.CompactlySupportedTopologicalKZero.extend`: extension along an open embedding.
 * `TauCeti.CompactlySupportedTopologicalKZero.forgetSupportAddEquiv`: `K_c(X) ≃+ K⁰(X)` for compact
-  Hausdorff `X`.
+  Hausdorff `X` and `RCLike 𝕜`.
 
 ## Main results
 
@@ -64,7 +65,7 @@ not: for the plane `K_c(ℂ) ≅ ℤ` while `K_c(ℂ) → K⁰(ℂ)` is zero
 * `TauCeti.CompactlySupportedTopologicalKZero.extend_coe_injective`: extension along `X → X⁺` is
   injective.
 * `TauCeti.CompactlySupportedTopologicalKZero.forgetSupport_bijective`: `K_c(X) = K⁰(X)` for compact
-  Hausdorff `X`.
+  Hausdorff `X` and `RCLike 𝕜`.
 
 ## References
 
