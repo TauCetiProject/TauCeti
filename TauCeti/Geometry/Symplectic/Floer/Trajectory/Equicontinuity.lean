@@ -19,9 +19,10 @@ Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a one-periodic H
 contractible one-periodic orbits are nondegenerate, and `J` a one-periodic family of `ω`-tame
 almost complex structures. The action `A_H` of the loops `u(s, ·)` decreases along a Floer
 trajectory `u`. This file shows that the loops of a trajectory move little while the action drops
-little, uniformly in the trajectory: for every uniform structure on the free loop space and every
-entourage `U` there is `δ > 0` such that any two loops of any Floer trajectory from `x₀` to `x₁`,
-with actions differing by less than `δ`, are `U`-close
+little, uniformly in the trajectory: for every continuous map `e` of the free loop space to a
+uniform space, for instance the identity for a uniform structure inducing its topology, and every
+entourage `U` there is `δ > 0` such that `e` maps any two loops of any Floer trajectory from `x₀`
+to `x₁`, with actions differing by less than `δ`, to `U`-close points
 (`TauCeti.SmoothTwoForm.exists_pos_forall_liftCurry_mem_of_abs_contractibleLoopAction_sub_lt`). So
 Floer trajectories, parametrized by the action, form a uniformly equicontinuous family of paths in
 the free loop space. This is what makes the evaluation of the moduli spaces into Moore paths

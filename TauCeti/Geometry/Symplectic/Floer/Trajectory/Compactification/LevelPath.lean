@@ -535,9 +535,9 @@ theorem floerLevelPath_eq_floerMoorePath {u : C(ℝ × ℝ, M)} (hu : IsFloerTra
     hy₀ hy₁ (length_floerLevelPath ..)
     (floerLevelPath_apply_sub hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense w hu hw)
 
-/-- **The level paths are uniformly equicontinuous**, for any uniform structure on the loop space,
-or after any continuous map `e` of the loop space to a uniform space: broken trajectories do not
-move far, in the space of loops, while the action drops little. -/
+/-- **The level paths are uniformly equicontinuous** after any continuous map `e` of the loop space
+to a uniform space, for instance the identity for a uniform structure inducing its topology: broken
+trajectories do not move far, in the space of loops, while the action drops little. -/
 theorem uniformEquicontinuous_floerLevelPath {F : Type*} [UniformSpace F]
     (e : C(C(AddCircle (1 : ℝ), M), F)) :
     UniformEquicontinuous fun w : floerBrokenTrajectorySpace ω H J c x₀ x₁ ↦

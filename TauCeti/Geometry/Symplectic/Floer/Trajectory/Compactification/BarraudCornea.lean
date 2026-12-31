@@ -168,7 +168,8 @@ noncomputable def floerBarraudCorneaCocycle
 /-- The Barraud–Cornea cocycle is the cocycle
 `TauCeti.TwistingChainSystem.mooreTwistingCocycle` of the evaluations into Moore paths, through
 which it reaches the general API, such as naturality in the target of `θ`
-(`TauCeti.TwistingChainSystem.map_loopChainMap_mooreTwistingCocycle`). -/
+(`TauCeti.TwistingChainSystem.map_loopChainMap_mooreTwistingCocycle`). It holds by `rfl`, since
+it is the definition. -/
 theorem floerBarraudCorneaCocycle_eq_mooreTwistingCocycle
     (S : TwistingChainSystem ind
       (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc) R) :
@@ -221,6 +222,12 @@ noncomputable def floerBarraudCorneaContinuationCocycle
     ContinuationCocycle
       (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S)
       (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S') :=
+  -- `T.continuationCocycle` goes from `S.twistingCocycle` to `S'.twistingCocycle`, both taken
+  -- along the evaluations into Moore loops. These are the Barraud–Cornea cocycles by definition:
+  -- `floerBarraudCorneaCocycle` is `mooreTwistingCocycle`, an exposed definition equal to
+  -- `S.twistingCocycle` of `mooreLoopEvaluation`, and `floerLoopEvaluation` is
+  -- `mooreLoopEvaluation`. The same unfolding makes `floerBarraudCorneaContinuationCocycle_ν` an
+  -- application of `continuationCocycle_ν`.
   T.continuationCocycle (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ)
     (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
       hdense hθ)
