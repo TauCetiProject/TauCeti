@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.LinearMap.Index
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.Data.Int.Cast.Pi
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearMap.DomRestrict
 import TauCeti.LinearAlgebra.Prod
@@ -160,8 +161,8 @@ variable [Fintype ι] {k : ℤ} {ρ : SL(2, ℤ) →* GeneralLinearGroup ι ℂ}
 theorem IsExponent.add_single_one (hη : IsExponent ρ η) (j : ι) :
     IsExponent ρ (η + Pi.single j 1) := by
   convert hη.add_intCast (Pi.single j 1) using 2
-  simpa only [Int.cast_one] using
-    Pi.single_op (fun _ ↦ Int.cast (R := ℂ)) (fun _ ↦ Int.cast_zero) j (1 : ℤ)
+  funext i
+  simp only [Pi.intCast_single_apply, Int.cast_one]
 
 variable (hη : IsExponent ρ η) (j : ι)
 
@@ -174,8 +175,8 @@ degree-one Laurent coefficient as its new constant term. -/
 theorem gaugePrincipalMap_add_single_one (F : vectorWeakForms k ρ) :
     P' F = raisePoleDegree j (P F) + principalPartConstant j (a₁ F) := by
   have hcast : (fun i ↦ (((Pi.single j 1 : ι → ℤ) i) : ℂ)) = Pi.single j 1 := by
-    simpa only [Int.cast_one] using
-      (Pi.single_op (fun _ ↦ Int.cast (R := ℂ)) (fun _ ↦ Int.cast_zero) j (1 : ℤ)).symm
+    funext i
+    simp only [Pi.intCast_single_apply, Int.cast_one]
   have hshift (i : ι) (n : ℕ) :
       P' F i n = gaugeCoeff η F i ((Pi.single j 1 : ι → ℤ) i - n) := by
     simpa only [coe_gaugePrincipalMap, hcast] using
