@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.RPartition.Basic
 import TauCeti.Combinatorics.Enumerative.RPartition.Minimal
 import TauCeti.Order.Chain
 import TauCeti.Order.Chain.Maximal
+import TauCeti.Order.Flag.Basic
 import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.MaxChain
 import TauCeti.Order.Pi
@@ -70,9 +71,11 @@ theorem IsMaxChain.ncard_eq_card_of_rPartition {r : ℕ} [NeZero r] {α : Type*}
   have : NeZero #ρ.val.parts := ⟨hcard ▸ Fintype.card_ne_zero⟩
   -- the chain lies above its least element `ρ`, where the `r`-partitions are a partition lattice
   obtain ⟨e⟩ := ρ.val.nonempty_orderIso_Ici_fin
-  have h := ((hC.preimage_val_Ici hρ).image ((RPartition.iciOrderIso ρ).trans e)
+  have h := (((Flag.ofIsMaxChain C hC).restrict (Set.Ici ρ) fun _ _ _ hb hbs =>
+    absurd (hρ.2 hb) hbs).maxChain.image ((RPartition.iciOrderIso ρ).trans e)
     ).ncard_eq_card_of_finpartition univ_nonempty
   rwa [Set.ncard_image_of_injective _ ((RPartition.iciOrderIso ρ).trans e).injective,
+    Flag.coe_restrict, Flag.coe_ofIsMaxChain,
     Set.ncard_preimage_of_injective_subset_range (f := (Subtype.val : Set.Ici ρ → _))
       Subtype.val_injective fun π hπ => ⟨⟨π, hρ.2 hπ⟩, rfl⟩,
     card_univ, Fintype.card_fin, hcard] at h
