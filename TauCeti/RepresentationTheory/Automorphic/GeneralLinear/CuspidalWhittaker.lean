@@ -56,7 +56,8 @@ hypothesis here.
 * `TauCeti.GlobalNumberFields.exists_whittakerCoefficient_ne_zero`: genericity.
 * `TauCeti.GlobalNumberFields.IsLeftMirabolicInvariant.add` and the lemmas for `0`, negatives,
   differences and scalar multiples: mirabolic invariance is a linear condition.
-* `TauCeti.GlobalNumberFields.hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul`:
+* `GlobalNumberFields.hasVanishingConstantTerms_lastColumnCoefficient_leftCornerGL_zero_mul`
+  (in namespace `TauCeti`):
   the last column coefficient of a cuspidal function on `GLₙ` is cuspidal on `GLₙ₋₁`.
 
 ## References

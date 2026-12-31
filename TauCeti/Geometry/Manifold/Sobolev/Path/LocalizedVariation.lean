@@ -59,7 +59,8 @@ variations tangent to the fibres of a projection, are in
   field.
 * `TauCeti.IsPathTube.hasStrictFDerivAt_trajectorySection_add_sum_smul_comp_symm`: the derivative of
   the universal trajectory section.
-* `TauCeti.IsPathTube.eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner_eq_zero`:
+* `IsPathTube.eq_zero_of_mem_orthogonal_range_fderiv_trajectorySection_of_forall_inner_eq_zero`
+  (in namespace `TauCeti`):
   a path orthogonal to the range of the linearized trajectory section and to the localized
   variations vanishes.
 * `TauCeti.IsPathTube.exists_range_fderiv_trajectorySection_sup_span_eq_top`: finitely many

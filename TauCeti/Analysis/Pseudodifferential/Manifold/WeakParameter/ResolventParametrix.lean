@@ -34,8 +34,9 @@ with `C` independent of `r` and `u`.
 
 ## Main results
 
-* `TauCeti.patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators`,
-  `TauCeti.patchedRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators`:
+* `patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators`,
+  `patchedRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators`
+  (in namespace `TauCeti`):
   the patched parametrices of `1 - r P` are weakly parametric pseudodifferential operators of
   frequency order `0`.
 * `TauCeti.smul_patchedExpansionRightNormalizedResolventParametrix_mem`: multiplied by `r`, they

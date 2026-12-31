@@ -22,7 +22,8 @@ is an admissible forcing.
 
 ## Main results
 
-* `TauCeti.SmoothForm.exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_mextDerivₗ_codifferential_le`:
+* `exists_abs_apply_le_and_abs_derivBilinearTensor_le_and_abs_mextDerivₗ_codifferential_le`
+  (in namespace `TauCeti.SmoothForm`):
   one constant bounds `ν`, `∇ν` and `d d* ν`.
 -/
 
