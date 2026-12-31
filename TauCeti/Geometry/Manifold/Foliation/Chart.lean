@@ -54,6 +54,10 @@ through every point do have a ball, centred at the image of the point, as target
   with constant transverse coordinate in a foliation chart is tangent to `F`, and it is leafwise
   where its horizontal coordinate is `C¹`
   (`TauCeti.Foliation.IsFoliationChart.isLeafwiseAt_symm_comp_mk`).
+* `TauCeti.Foliation.IsFoliationChart.countable_setOf_mem_slice`: a plaque of one foliation chart
+  meets a transverse slice of another in countably many points.
+* `TauCeti.Foliation.IsFoliationChart.exists_restrict_target_eq_prod`: a foliation chart restricts
+  to one whose target is any given open box, with convex horizontal side, in its target.
 * `TauCeti.Foliation.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
   onto the horizontal subspace restricts to a foliation chart about any point of its domain.
 * `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
@@ -298,6 +302,51 @@ theorem exists_mem_nhds_snd_eq_iff (hφ : F.IsFoliationChart φ) (hψ : F.IsFoli
     hψ.exists_mem_nhds_snd_eq_imp hφ hm' (zero_lt_one.trans_le hm).ne' hx' hx
   exact ⟨V ∩ W, inter_mem hV hW, fun y hy z hz ↦
     ⟨hforward y hy.1 z hz.1, hbackward y hy.2 z hz.2⟩⟩
+
+/-- A plaque of a foliation chart `φ` meets a transverse slice `{y | (ψ y).1 = a}` of another
+foliation chart `ψ` in countably many points: near a point of the intersection the plaques of the
+two charts agree, and a plaque of `ψ` meets the slice once. -/
+theorem countable_setOf_mem_slice [SecondCountableTopology P] (hφ : F.IsFoliationChart φ)
+    (hψ : F.IsFoliationChart ψ) (hm : 1 ≤ m) (hm' : 1 ≤ m') (a : P') (v : Q) :
+    {b : P | (b, v) ∈ φ.target ∧ φ.symm (b, v) ∈ ψ.source ∧
+      (ψ (φ.symm (b, v))).1 = a}.Countable := by
+  refine (HereditarilyLindelofSpace.isLindelof _).countable_of_isDiscrete
+    (isDiscrete_iff_forall_mem_exists_isOpen.2 ?_)
+  rintro b ⟨hb, hbψ, hba⟩
+  obtain ⟨U, hU, he⟩ := hφ.exists_mem_nhds_snd_eq_iff hψ hm hm' (φ.map_target hb) hbψ
+  have hcont : ContinuousAt (fun c : P ↦ φ.symm (c, v)) b :=
+    (φ.symm.contMDiffOn.continuousOn.continuousAt (φ.open_target.mem_nhds hb)).comp
+      (f := fun c : P ↦ (c, v)) (by fun_prop)
+  obtain ⟨V, hVU, hV, hbV⟩ := mem_nhds_iff.1 (hcont hU)
+  refine ⟨V, hV, Subset.antisymm ?_ (singleton_subset_iff.2 ⟨hbV, hb, hbψ, hba⟩)⟩
+  rintro c ⟨hcV, hc, hcψ, hca⟩
+  have hrb : φ (φ.symm (b, v)) = (b, v) := φ.right_inv hb
+  have hrc : φ (φ.symm (c, v)) = (c, v) := φ.right_inv hc
+  -- Near `φ.symm (b, v)` the plaques of the two charts agree, so `ψ` takes the same value.
+  have hsnd := (he _ (hVU hcV) _ (hVU hbV)).1 (by rw [hrb, hrc])
+  have hψe := ψ.injOn hcψ hbψ (Prod.ext (hca.trans hba.symm) hsnd)
+  exact congrArg Prod.fst (φ.symm.injOn hc hb hψe)
+
+/-- **Restricting a foliation chart to a box.** If the target of a foliation chart `φ` contains
+the product `A ×ˢ B` of a convex open set `A` and an open set `B`, then `φ` restricts to a
+foliation chart with target exactly `A ×ˢ B`. -/
+theorem exists_restrict_target_eq_prod (hφ : F.IsFoliationChart φ) {A : Set P} {B : Set Q}
+    (hA : Convex ℝ A) (hAo : IsOpen A) (hBo : IsOpen B) (hAB : A ×ˢ B ⊆ φ.target) :
+    ∃ ψ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m, F.IsFoliationChart ψ ∧
+      ψ.target = A ×ˢ B ∧ ψ.source = φ.source ∩ φ ⁻¹' (A ×ˢ B) ∧ (ψ : M → P × Q) = φ := by
+  have hs : IsOpen (φ.source ∩ φ ⁻¹' (A ×ˢ B)) :=
+    φ.contMDiffOn.continuousOn.isOpen_inter_preimage φ.open_source (hAo.prod hBo)
+  have hsource : (φ.restrOpen _ hs).source = φ.source ∩ φ ⁻¹' (A ×ˢ B) := by
+    rw [φ.restrOpen_source hs, ← inter_assoc, inter_self]
+  have htarget : (φ.restrOpen _ hs).target = A ×ˢ B := by
+    rw [φ.restrOpen_target hs]
+    refine Subset.antisymm (fun w hw ↦ ?_) fun w hw ↦ ⟨hAB hw, φ.map_target (hAB hw), ?_⟩
+    · simpa only [mem_preimage, φ.right_inv hw.1] using hw.2.2
+    · rwa [mem_preimage, φ.right_inv (hAB hw)]
+  refine ⟨φ.restrOpen _ hs, ⟨⟨A, B, hA, htarget⟩, fun y hy ↦ ?_⟩, htarget, hsource,
+    φ.coe_restrOpen hs⟩
+  rw [φ.coe_restrOpen hs]
+  exact hφ.map_mfderiv_distribution y (hsource ▸ hy).1
 
 end IsFoliationChart
 
