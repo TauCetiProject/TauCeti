@@ -54,6 +54,8 @@ transverse to `f(S)` (`TauCeti.SmoothEmbedding.exists_isOpen_foliation`).
 ## Main definitions
 
 * `TauCeti.SmoothEmbedding.normalDiscBundle`: the open disc bundles in the complex normal bundle.
+* `TauCeti.SmoothEmbedding.IsOrthogonalTube`: a tube whose first jet along the submanifold is the
+  orthogonal splitting of the tangent bundle.
 * `TauCeti.SmoothEmbedding.IsNormalDiscTube`: a tube of pseudoholomorphic normal discs.
 
 ## Main results
@@ -61,19 +63,20 @@ transverse to `f(S)` (`TauCeti.SmoothEmbedding.exists_isOpen_foliation`).
 * `TauCeti.exists_pos_isLocalDiffeomorphOn_of_intertwines`: tubes of pseudoholomorphic discs from
   real vector bundles with complex structures.
 * `TauCeti.SmoothEmbedding.exists_isNormalDiscTube`: the existence of a tube of normal discs.
-* `TauCeti.SmoothEmbedding.IsNormalDiscTube.mfderiv_zeroSection_apply_commute`: along a
+* `TauCeti.SmoothEmbedding.IsOrthogonalTube.mfderiv_zeroSection_apply_commute`: along a
   pseudoholomorphic `f` the differential of `Ψ` carries `j ⊕ J_N` to `J`.
-* `TauCeti.SmoothEmbedding.IsNormalDiscTube.isOpen_image`,
-  `TauCeti.SmoothEmbedding.IsNormalDiscTube.range_subset_image`: the tube is an open neighbourhood
-  of the submanifold.
-* `TauCeti.SmoothEmbedding.IsNormalDiscTube.injOn_smul`,
-  `TauCeti.SmoothEmbedding.IsNormalDiscTube.isEmbedding_domRestrict_smul`,
-  `TauCeti.SmoothEmbedding.IsNormalDiscTube.injective_mfderiv_smul`,
-  `TauCeti.SmoothEmbedding.IsNormalDiscTube.mfderiv_smul_zero`: the discs are embedded and
-  immersed, and orthogonal to the submanifold at their centres.
-* `TauCeti.SmoothEmbedding.IsNormalDiscTube.existsUnique_mem_image_disc`: every point of the tube
+* `TauCeti.SmoothEmbedding.IsOrthogonalTube.isOpen_image`,
+  `TauCeti.SmoothEmbedding.IsOrthogonalTube.range_subset_image`: an orthogonal tube is an open
+  neighbourhood of the submanifold.
+* `TauCeti.SmoothEmbedding.IsOrthogonalTube.injOn_smul`,
+  `TauCeti.SmoothEmbedding.IsOrthogonalTube.isEmbedding_domRestrict_smul`,
+  `TauCeti.SmoothEmbedding.IsOrthogonalTube.injective_mfderiv_smul`,
+  `TauCeti.SmoothEmbedding.IsOrthogonalTube.mfderiv_smul_zero`: the discs are embedded and
+  immersed, and orthogonal to the submanifold at their centres. These, like the next two results,
+  hold for every orthogonal tube, in particular for a tube of normal discs.
+* `TauCeti.SmoothEmbedding.IsOrthogonalTube.existsUnique_mem_image_disc`: every point of the tube
   lies on the disc through exactly one point of the submanifold.
-* `TauCeti.SmoothEmbedding.IsNormalDiscTube.exists_projection`: the `C¹` submersion from the tube
+* `TauCeti.SmoothEmbedding.IsOrthogonalTube.exists_projection`: the `C¹` submersion from the tube
   to the submanifold induced by the bundle projection.
 * `TauCeti.SmoothEmbedding.exists_isOpen_foliation`: a neighbourhood of the submanifold is foliated
   by transverse embedded pseudoholomorphic discs, the fibres of a `C¹` submersion.
@@ -241,18 +244,19 @@ def normalDiscBundle (R : ℝ) :
   letI := f.normalSpaceVectorBundle hn hdim
   {v | ‖f.normalRepresentative v.proj hn ((JN).fiberEquiv v.proj v.snd)‖ < R}
 
-/-- **A tube of pseudoholomorphic normal discs around a submanifold.** Let `f : S → X` be an
-embedding with `J`-invariant tangent spaces and with real normal bundle of rank two, into a
-Riemannian almost complex manifold `(X, J)`, and let `N` be its normal bundle, a complex line bundle
-for the structure `J_N` induced by `J`. A map `Ψ : N → X` is a tube of normal discs of radius `R` if
+/-- **A tube with the orthogonal first jet around a submanifold.** Let `f : S → X` be an embedding
+with `J`-invariant tangent spaces and with real normal bundle of rank two, into a Riemannian almost
+complex manifold `(X, J)`, and let `N` be its normal bundle, a complex line bundle for the structure
+`J_N` induced by `J`. A map `Ψ : N → X` is an orthogonal tube of radius `R` if
 
 * it extends `f`, that is, `Ψ(0_x) = f x`;
 * it is an injective `C¹` local diffeomorphism on the open disc bundle of radius `R` in `N`;
 * its differential at `0_x` is `(u, ν) ↦ df_x u + r(ν)` on `T_x S × N_x`, where `r(ν)` is the
-  representative of the normal class `ν` orthogonal to `f`;
-* for each unit normal class `s` at `x` the map `a ↦ Ψ(a s)` is pseudoholomorphic on the disc of
-  radius `R` in `ℂ`. -/
-structure IsNormalDiscTube
+  representative of the normal class `ν` orthogonal to `f`.
+
+So any two orthogonal tubes have the same first jet along `f`. The discs in the fibres need not be
+pseudoholomorphic. -/
+structure IsOrthogonalTube
     (Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X) (R : ℝ) : Prop where
@@ -278,6 +282,18 @@ structure IsNormalDiscTube
       (mfderiv (I.prod 𝓘(ℝ, ℂ)) I' Ψ (zeroSection ℂ (JN).Fiber x)
         ((TauCeti.Bundle.zeroSectionTangentEquiv (I := I) x).symm (u, v)) : V) =
       mfderiv I I' f x u + f.normalRepresentative x hn ((JN).fiberEquiv x v)
+
+/-- **A tube of pseudoholomorphic normal discs around a submanifold.** Let `f : S → X` be an
+embedding with `J`-invariant tangent spaces and with real normal bundle `N` of rank two, into a
+Riemannian almost complex manifold `(X, J)`. A map `Ψ : N → X` is a tube of normal discs of radius
+`R` if it is an orthogonal tube of radius `R` (`TauCeti.SmoothEmbedding.IsOrthogonalTube`) and for
+each unit normal class `s` at `x` the map `a ↦ Ψ(a s)` is pseudoholomorphic on the disc of radius
+`R` in `ℂ`. -/
+structure IsNormalDiscTube
+    (Ψ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      TotalSpace ℂ (JN).Fiber → X) (R : ℝ) : Prop
+    extends IsOrthogonalTube f J hn hdim hJ Ψ R where
   /-- The tube is pseudoholomorphic on the discs in the fibres. -/
   isPseudoholomorphicAt_smul : letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -446,7 +462,7 @@ theorem exists_isNormalDiscTube [I.Boundaryless] [I'.Boundaryless] [CompactSpace
   simp only [hnorm] at hinj hloc
   -- After rewriting the norm, `hinj` and `hloc` are stated on the set `{v | ‖r(v)‖ < R}`, which is
   -- `normalDiscBundle R` by definition.
-  exact ⟨Ψ, R, hR, h0, hinj, hloc, hD, fun x s hs ↦ hhol x s ((hnorm ⟨x, s⟩).trans hs)⟩
+  exact ⟨Ψ, R, ⟨hR, h0, hinj, hloc, hD⟩, fun x s hs ↦ hhol x s ((hnorm ⟨x, s⟩).trans hs)⟩
 
 end Existence
 
@@ -506,36 +522,60 @@ theorem isOpen_normalDiscBundle [IsContMDiffRiemannianBundle I' 0 V
     IsOpen (f.normalDiscBundle J hn hdim hJ R) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  have : IsManifold I (0 + 1) S := .of_le (n := ∞) (by simp)
-  have : IsManifold I' (0 + 1) X := .of_le (n := ∞) (by simp)
-  have : IsContinuousRiemannianBundle V (fun y : X ↦ TangentSpace I' y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 0) (F := V)
-      (V := fun y : X ↦ TangentSpace I' y)
-  -- The disc bundle is by definition the sublevel set `{v | ‖r(v)‖ < R}` of the length of the
-  -- orthogonal representative, which is continuous on the total space.
-  exact isOpen_lt ((continuous_norm_bundle V (fun y : X ↦ TangentSpace I' y)).comp
-    ((f.contMDiff_normalRepresentative (P := P) hn (m := 0) (by simp) hdim).continuous.comp
-      ((JN).continuous_totalSpaceMk_fiberEquiv ℂ (g := TotalSpace.proj)
-        (w := fun v : TotalSpace ℂ (JN).Fiber ↦ v.snd) continuous_id))) continuous_const
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have hν := isContinuousFiberNorm_normalLengthSeminorm (J := J) (hn := hn) (hdim := hdim)
+    (hJ := hJ) ℂ
+  have hopen := isOpen_lt hν.continuous_totalSpace (continuous_const (y := R))
+  simp only [normalLengthSeminorm_apply] at hopen
+  -- The disc bundle is by definition this sublevel set of the normal length.
+  exact hopen
 
-namespace IsNormalDiscTube
+namespace IsOrthogonalTube
 
 variable {R : ℝ}
 
-/-- A tube of normal discs restricts to a tube of any smaller positive radius. -/
+/-- An orthogonal tube is a `C¹` local diffeomorphism at every zero vector. -/
+theorem isLocalDiffeomorphAt_zeroSection
+    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      TotalSpace ℂ (JN).Fiber → X}
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) (x : S) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℂ)) I' 1 Ψ (zeroSection ℂ (JN).Fiber x) :=
+  h.isLocalDiffeomorphOn ⟨_, mk_zero_mem_normalDiscBundle h.pos x⟩
+
+/-- The submanifold lies in the tube. -/
+theorem range_subset_image
+    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      TotalSpace ℂ (JN).Fiber → X}
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) :
+    range f ⊆ Ψ '' f.normalDiscBundle J hn hdim hJ R := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨_, mk_zero_mem_normalDiscBundle h.pos x, h.apply_zero x⟩
+
+/-- For a continuous Riemannian metric, the tube is an open subset of `X`. -/
+theorem isOpen_image [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
+    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      TotalSpace ℂ (JN).Fiber → X}
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) :
+    IsOpen (Ψ '' f.normalDiscBundle J hn hdim hJ R) :=
+  h.isLocalDiffeomorphOn.isLocalHomeomorphOn.isOpen_image (isOpen_normalDiscBundle R)
+
+/-- An orthogonal tube restricts to an orthogonal tube of any smaller positive radius. -/
 theorem mono
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) {R' : ℝ} (hR' : 0 < R') (hR : R' ≤ R) :
-    IsNormalDiscTube f J hn hdim hJ Ψ R' where
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) {R' : ℝ} (hR' : 0 < R') (hR : R' ≤ R) :
+    IsOrthogonalTube f J hn hdim hJ Ψ R' where
   pos := hR'
   apply_zero := h.apply_zero
   injOn := h.injOn.mono (normalDiscBundle_mono hR)
   isLocalDiffeomorphOn v := h.isLocalDiffeomorphOn ⟨v, normalDiscBundle_mono hR v.property⟩
   mfderiv_zeroSection := h.mfderiv_zeroSection
-  isPseudoholomorphicAt_smul x s hs z hz :=
-    h.isPseudoholomorphicAt_smul x s hs z (ball_subset_ball hR hz)
 
 /-- **The tube is complex linear to first order along the submanifold.** If `f` is
 pseudoholomorphic at `x` for a structure `j` on `S` and `J` is orthogonal at `f x`, the
@@ -544,7 +584,7 @@ theorem mfderiv_zeroSection_apply_commute
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R)
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R)
     {j : SmoothAlmostComplexStructure I S} {x : S} (hf : IsPseudoholomorphicAt j J f x)
     (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v)
     (u : TangentSpace I x) :
@@ -567,32 +607,13 @@ theorem mfderiv_zeroSection_apply_commute
     (hc.trans (congrArg (J (f x)) (h.mfderiv_zeroSection x u v)).symm))
   rw [(JN).fiberEquiv_I_smul, normalComplexStructure_apply]
 
-/-- The submanifold lies in the tube. -/
-theorem range_subset_image
-    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) :
-    range f ⊆ Ψ '' f.normalDiscBundle J hn hdim hJ R := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨_, mk_zero_mem_normalDiscBundle h.pos x, h.apply_zero x⟩
-
-/-- For a continuous Riemannian metric, the tube is an open subset of `X`. -/
-theorem isOpen_image [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
-    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
-      letI := f.normalSpaceVectorBundle hn hdim
-      TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) :
-    IsOpen (Ψ '' f.normalDiscBundle J hn hdim hJ R) :=
-  h.isLocalDiffeomorphOn.isLocalHomeomorphOn.isOpen_image (isOpen_normalDiscBundle R)
-
-/-- **The normal discs are injective.** If `J` is orthogonal at `f x`, then for a unit normal class
+/-- **The fibre discs are injective.** If `J` is orthogonal at `f x`, then for a unit normal class
 `s` at `x` the disc `a ↦ Ψ(a s)` is injective on `|a| < R`. -/
 theorem injOn_smul
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) {x : S}
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) {x : S}
     (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -604,14 +625,14 @@ theorem injOn_smul
     ((mk_smul_mem_normalDiscBundle_iff hJg hs).2 hb) hab
   exact smul_left_injective ℂ hs0 (TotalSpace.mk_injective x hab')
 
-/-- **The normal discs are embedded.** If `J` is orthogonal at `f x`, then for a unit normal class
+/-- **The fibre discs are embedded.** If `J` is orthogonal at `f x`, then for a unit normal class
 `s` at `x` the disc `a ↦ Ψ(a s)`, `|a| < R`, is a homeomorphism onto its image. -/
 theorem isEmbedding_domRestrict_smul
     [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) {x : S}
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) {x : S}
     (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -632,13 +653,13 @@ theorem isEmbedding_domRestrict_smul
   exact hΨ.comp ((hι.comp .subtypeVal).codRestrict _ fun a ↦
     (mk_smul_mem_normalDiscBundle_iff hJg hs).2 a.property)
 
-/-- **The normal discs are immersed.** If `J` is orthogonal at `f x`, then for a unit normal class
+/-- **The fibre discs are immersed.** If `J` is orthogonal at `f x`, then for a unit normal class
 `s` at `x` the disc `a ↦ Ψ(a s)` has injective differential at every point of `|a| < R`. -/
 theorem injective_mfderiv_smul
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) {x : S}
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) {x : S}
     (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -662,13 +683,13 @@ theorem injective_mfderiv_smul
   exact smul_left_injective ℂ hs0 (TauCeti.Manifold.injective_mfderiv_totalSpaceMk x (z • s)
     ((hΨ.isInvertible_mfderiv one_ne_zero).injective ((hd a).symm.trans (hab.trans (hd b)))))
 
-/-- **The normal discs meet the submanifold orthogonally.** The derivative at the centre of the disc
+/-- **The fibre discs meet the submanifold orthogonally.** The derivative at the centre of the disc
 `a ↦ Ψ(a s)` sends `a` to the representative of the normal class `a s` orthogonal to `f`. -/
 theorem mfderiv_smul_zero
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) {x : S} :
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) {x : S} :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∀ (s : (JN).Fiber x) (a : ℂ),
@@ -694,14 +715,14 @@ theorem mfderiv_smul_zero
   rw [map_zero]
   exact zero_add _
 
-/-- **The normal discs partition the tube.** Let `J` be orthogonal along `f`, and choose a unit
+/-- **The fibre discs partition the tube.** Let `J` be orthogonal along `f`, and choose a unit
 normal class `s x` at every point `x` of the submanifold; no continuity in `x` is needed. Then every
 point of the tube lies on the disc `a ↦ Ψ(a (s x))`, `|a| < R`, for exactly one `x`. -/
 theorem existsUnique_mem_image_disc
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R)
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R)
     (hJg : ∀ x (u v : TangentSpace I' (f x)), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v)
     {y : X} (hy : y ∈ Ψ '' f.normalDiscBundle J hn hdim hJ R) :
     letI := f.normalSpaceFiberBundle hn hdim
@@ -722,14 +743,14 @@ theorem existsUnique_mem_image_disc
 /-- **The projection of the tube to the submanifold.** For a continuous Riemannian metric, the
 bundle projection `N → S`, read through `Ψ`, is a `C¹` map from the tube to `S` with surjective
 differentials. Its fibre over `x` in the tube is the image of the fibre at `x` of the disc bundle;
-where `J` is orthogonal at `f x`, this is the normal disc at `x`, by
+where `J` is orthogonal at `f x`, this is the fibre disc at `x`, by
 `normalDiscBundle_inter_preimage_proj_singleton`. -/
 theorem exists_projection [Nonempty S]
     [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       TotalSpace ℂ (JN).Fiber → X}
-    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) :
+    (h : IsOrthogonalTube f J hn hdim hJ Ψ R) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∃ p : X → S, (∀ v ∈ f.normalDiscBundle J hn hdim hJ R, p (Ψ v) = v.proj) ∧
@@ -755,7 +776,18 @@ theorem exists_projection [Nonempty S]
     (Φ := fun y ↦ (Function.invFunOn Ψ D y).proj)
     (Filter.eventuallyEq_of_mem (hD.mem_nhds hv) hpΨ) hpd hΨd u).trans hu⟩
 
-end IsNormalDiscTube
+end IsOrthogonalTube
+
+/-- A tube of normal discs restricts to a tube of any smaller positive radius. -/
+theorem IsNormalDiscTube.mono {R : ℝ}
+    {Ψ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      TotalSpace ℂ (JN).Fiber → X}
+    (h : IsNormalDiscTube f J hn hdim hJ Ψ R) {R' : ℝ} (hR' : 0 < R') (hR : R' ≤ R) :
+    IsNormalDiscTube f J hn hdim hJ Ψ R' where
+  toIsOrthogonalTube := h.toIsOrthogonalTube.mono hR' hR
+  isPseudoholomorphicAt_smul x s hs z hz :=
+    h.isPseudoholomorphicAt_smul x s hs z (ball_subset_ball hR hz)
 
 omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] in
 /-- **A neighbourhood of an almost complex submanifold of codimension two is foliated by transverse

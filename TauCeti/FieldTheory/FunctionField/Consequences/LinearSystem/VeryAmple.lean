@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.RiemannRoch
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Degree
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
+import TauCeti.RingTheory.IntegralClosure.Transfer
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.RingTheory.Finiteness.Small
@@ -150,7 +151,7 @@ theorem IsVeryAmple.dim_conorm_sub_add_degree {k' : Type u'} {F' : Type v'} [Fie
   have hE' : 0 ≤ Finsupp.domCongr (Place.equivOfRingEquiv σ τ hστ) E :=
     WeilDivisor.le_iff.mpr fun Q ↦ by
       simpa [WeilDivisor.coeff] using WeilDivisor.coeff_nonneg hE _
-  have key := hD L M hLM (hex'.of_ringEquiv σ τ hστ) _ hE'
+  have key := hD L M hLM (IsIntegralClosure.of_ringEquiv hex' σ σ τ hστ hστ) _ hE'
     (by rwa [degree_domCongr_equivOfRingEquiv])
   rwa [← domCongr_equivOfRingEquiv_conorm k' F' σ τ hστ τF.commutes D, ← map_sub,
     dim_domCongr_equivOfRingEquiv, degree_domCongr_equivOfRingEquiv] at key

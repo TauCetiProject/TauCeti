@@ -64,6 +64,8 @@ endomorphisms of groups of Lie type use:
   `torusPointMap` is contravariant and additive in the lattice map.
 * `TauCeti.torusPointMap_injective`: over an infinite field, the lattice map is determined by the
   map on points.
+* `TauCeti.rightInverse_torusPointMap`: the dual of a left inverse of lattice maps is a right
+  inverse on points.
 * `TauCeti.torusPointMap_surjective_of_injective`: if the units of `R` are divisible, the dual of
   an injective lattice map is surjective on points.
 * `TauCeti.IsCharacterMap.comp` and `TauCeti.IsCharacterMap.unique`: composition and uniqueness of
@@ -192,6 +194,13 @@ theorem torusPointMap_injective [Finite ι] {K : Type*} [Field K] [Infinite K] :
     simpa only [weightChar_apply, torusPointMap_apply, LinearMap.comp_apply, LinearMap.coe_single]
       using congrFun (DFunLike.congr_fun h s) i
 
+/-- **Dualizing a left inverse of lattice maps gives a right inverse on torus points**: if
+`ψ ∘ φ = id`, then `torusPointMap ψ` is a section of `torusPointMap φ`. -/
+theorem rightInverse_torusPointMap [Fintype ι] [DecidableEq κ]
+    {ψ : (κ → ℤ) →ₗ[ℤ] (ι → ℤ)} {φ : (ι → ℤ) →ₗ[ℤ] (κ → ℤ)} (h : ψ ∘ₗ φ = LinearMap.id) :
+    Function.RightInverse (torusPointMap (R := R) ψ) (torusPointMap φ) := fun s => by
+  rw [← MonoidHom.comp_apply, ← torusPointMap_comp, h, torusPointMap_id, MonoidHom.id_apply]
+
 /-- The dual of a split-injective lattice map is surjective on torus points over every
 commutative ring. -/
 theorem torusPointMap_surjective_of_leftInverse [Finite ι]
@@ -199,10 +208,7 @@ theorem torusPointMap_surjective_of_leftInverse [Finite ι]
     (h : ψ ∘ₗ φ = LinearMap.id) : Function.Surjective (torusPointMap (R := R) φ) := by
   classical
   let := Fintype.ofFinite ι
-  intro s
-  refine ⟨torusPointMap ψ s, ?_⟩
-  rw [← MonoidHom.comp_apply, ← torusPointMap_comp, h, torusPointMap_id,
-    MonoidHom.id_apply]
+  exact (rightInverse_torusPointMap h).surjective
 
 /-- **The dual of an injective lattice map is surjective on torus points when the units are
 divisible**, for instance over an algebraically closed field. The units form a divisible, hence
