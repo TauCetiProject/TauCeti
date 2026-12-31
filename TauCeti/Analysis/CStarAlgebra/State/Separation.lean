@@ -90,7 +90,7 @@ increase norms and preserves the unit maps positive elements to positive element
 theorem LinearMap.map_nonneg_of_norm_map_le_of_map_one {A B : Type*} [CStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
     (T : A →ₗ[ℂ] B) (hT : ∀ a, ‖T a‖ ≤ ‖a‖) (h1 : T 1 = 1) {a : A} (ha : 0 ≤ a) : 0 ≤ T a := by
-  -- `T a` is self-adjoint: `φ ∘ T` is a unital contractive functional for every state `φ` of `B`.
+  -- `T a` is self-adjoint, because `φ ∘ T` is a state of `A` for every state `φ` of `B`.
   have hsa : IsSelfAdjoint (T a) := by
     refine TauCeti.eq_of_forall_mem_stateSpace_apply_eq fun φ hφ ↦ ?_
     let f : A →L[ℂ] ℂ := (toStrongDual φ).comp (T.mkContinuous 1 fun x ↦ by simpa using hT x)
@@ -103,10 +103,10 @@ theorem LinearMap.map_nonneg_of_norm_map_le_of_map_one {A B : Type*} [CStarAlgeb
       · have : Nontrivial B := TauCeti.nontrivial_of_mem_stateSpace hφ
         have : Nontrivial A := ⟨1, 0, fun h ↦ one_ne_zero (h1.symm.trans (by rw [h, map_zero]))⟩
         simpa [hf1] using f.le_opNorm 1
+    have hstate : StrongDual.toWeakDual f ∈ TauCeti.stateSpace A :=
+      TauCeti.mem_stateSpace_iff_norm_eq_one_and_map_one.2 ⟨hnorm, hf1⟩
     have hpos : 0 ≤ φ (T a) := by
-      have hmono : Monotone f := by
-        rw [ContinuousLinearMap.monotone_iff_opNorm_eq_map_one, hnorm, hf1, Complex.ofReal_one]
-      simpa [hf] using hmono ha
+      simpa [hf] using TauCeti.map_nonneg_of_mem_stateSpace hstate ha
     have hstar := map_star (TauCeti.StateSpace.toPositiveLinearMap ⟨φ, hφ⟩) (T a)
     simp only [TauCeti.StateSpace.toPositiveLinearMap_apply] at hstar
     rw [hstar, (IsSelfAdjoint.of_nonneg hpos).star_eq]

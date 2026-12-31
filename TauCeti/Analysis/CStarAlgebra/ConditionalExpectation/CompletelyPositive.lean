@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Basic
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 /-! # Complete positivity of bimodule maps and C⋆-conditional expectations
 

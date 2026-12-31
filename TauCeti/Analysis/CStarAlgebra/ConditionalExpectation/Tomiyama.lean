@@ -8,14 +8,17 @@ module
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Basic
 import Mathlib.Algebra.Order.Star.Unitization
+import Mathlib.Algebra.Star.LinearMap
 import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Algebra.Algebra.Unitization
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.CompletelyPositive
 import TauCeti.Analysis.CStarAlgebra.State.Separation
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 
 /-!
 # Tomiyama's theorem
@@ -133,19 +136,15 @@ private theorem mul_map_eq_zero_of_nonneg [PartialOrder B] [StarOrderedRing B]
     rw [le_div_iff₀' (by positivity)]
     have hgg : CFC.sqrt f' * CFC.sqrt f' = f' := CFC.sqrt_mul_sqrt_self f'
     have hg0 : 0 ≤ CFC.sqrt f' := CFC.sqrt_nonneg f'
-    generalize CFC.sqrt f' = g at hgg hg0
-    have hg1 : ‖g‖ ≤ 1 := by
-      have := CStarRing.norm_star_mul_self (x := g)
-      rw [hg0.isSelfAdjoint.star_eq, hgg] at this
-      nlinarith [norm_nonneg g]
+    have hg1 : ‖CFC.sqrt f'‖ ≤ 1 := CFC.norm_sqrt_le_one hf' hf1'
+    generalize CFC.sqrt f' = g at hgg hg0 hg1
     have hgu : ι g * u = 0 := by
       rw [← star_mul_self_eq_zero, star_mul, ← map_star, hg0.isSelfAdjoint.star_eq, mul_assoc,
         ← mul_assoc (ι g), ← map_mul, hgg, hu', mul_zero]
     have hgL : ‖g * y‖ ≤ L := le_csSup hs ⟨g, hg0, hg1, hgu, rfl⟩
     have horth : star u * (t • ι (g * y)) = 0 := by
-      rw [mul_smul_comm, map_mul, ← mul_assoc]
-      nth_rw 1 [← hg0.isSelfAdjoint.star_eq]
-      rw [map_star, ← star_mul, hgu, star_zero, zero_mul, smul_zero]
+      rw [mul_smul_comm, map_mul, ← mul_assoc,
+        (hg0.isSelfAdjoint.map ι).star_mul_eq_zero_of_mul_eq_zero hgu, zero_mul, smul_zero]
     have hPz : P (u + t • ι (g * y)) = y + t • (g * y) := by
       rw [map_add, LinearMap.map_smul_of_tower, hι]
     refine Real.le_sqrt_of_sq_le ?_
@@ -209,8 +208,8 @@ private theorem norm_sum_range_map_mul_sub_le (hP : ∀ x, ‖P x‖ ≤ ‖x‖
     have h2 : ‖e k * P x‖ ≤ ‖x‖ := (norm_mul_le _ _).trans <|
       (mul_le_of_le_one_left (norm_nonneg _) (he1 k)).trans (hP x)
     linarith [norm_sub_le (P (ι (e k) * x)) (e k * P x)]
-  have he' (j k : ℕ) (hjk : j < k) : e j * e k = e k := by
-    simpa [(hsa j).star_eq, (hsa k).star_eq] using congrArg star (he j k hjk)
+  have he' (j k : ℕ) (hjk : j < k) : e j * e k = e k :=
+    (hsa k).mul_eq_right_of_mul_eq_left (hsa j) (he j k hjk)
   -- `e m` annihilates `d j` for `j < m` and fixes `d k` for `m < k`.
   have hleft (j m : ℕ) (hjm : j < m) : e m * d j = 0 := by
     have h := mul_map_eq_zero hP hι (c := e m) (u := x - ι (e j) * x)
@@ -221,17 +220,8 @@ private theorem norm_sum_range_map_mul_sub_le (hP : ∀ x, ‖P x‖ ≤ ‖x‖
     rw [hd, mul_sub, ← mul_assoc, he' m k hmk,
       mul_map_eq_self hP hι (by rw [← mul_assoc, ← map_mul, he' m k hmk])]
   have horth (j k : ℕ) (hjk : j + 1 < k) : star (d j) * d k = 0 := by
-    rw [← hright (j + 1) k hjk, ← mul_assoc]
-    nth_rw 1 [← (hsa (j + 1)).star_eq]
-    rw [← star_mul, hleft j (j + 1) j.lt_succ_self, star_zero, zero_mul]
-  have hsum : ∑ k ∈ Finset.range (2 * m), d k =
-      ∑ k ∈ Finset.range m, d (2 * k) + ∑ k ∈ Finset.range m, d (2 * k + 1) := by
-    rw [← Finset.sum_add_distrib]
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [show 2 * (m + 1) = 2 * m + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
-        ih, Finset.sum_range_succ, add_assoc]
+    rw [← hright (j + 1) k hjk, ← mul_assoc,
+      (hsa (j + 1)).star_mul_eq_zero_of_mul_eq_zero (hleft j (j + 1) j.lt_succ_self), zero_mul]
   have hbound (d' : ℕ → B) (h1 : ∀ k, ‖d' k‖ ≤ 2 * ‖x‖)
       (h2 : ∀ j k, j < k → star (d' j) * d' k = 0) :
       ‖∑ k ∈ Finset.range m, d' k‖ ≤ √m * (2 * ‖x‖) := by
@@ -245,7 +235,7 @@ private theorem norm_sum_range_map_mul_sub_le (hP : ∀ x, ‖P x‖ ≤ ‖x‖
           CStarRing.norm_sum_sq_le_of_pairwise_star_mul_eq_zero (h2'.set_pairwise _)
       _ ≤ ∑ _k ∈ Finset.range m, (2 * ‖x‖) ^ 2 := by gcongr; exact h1 _
       _ = m * (2 * ‖x‖) ^ 2 := by simp
-  rw [hsum]
+  rw [Finset.sum_range_two_mul]
   refine (norm_add_le _ _).trans ?_
   linarith [hbound (fun k ↦ d (2 * k)) (fun k ↦ hnorm _) fun j k h ↦ horth _ _ (by lia),
     hbound (fun k ↦ d (2 * k + 1)) (fun k ↦ hnorm _) fun j k h ↦ horth _ _ (by lia)]
@@ -339,11 +329,8 @@ theorem map_mul_left_of_norm_map_le_of_leftInverse (hP : ∀ a, ‖P a‖ ≤ �
 theorem map_mul_right_of_norm_map_le_of_leftInverse (hP : ∀ a, ‖P a‖ ≤ ‖a‖)
     (hι : Function.LeftInverse P ι) (a : A) (b : B) : P (a * ι b) = P a * b := by
   -- `x ↦ (P x⋆)⋆` is another contractive retraction.
-  let Q : A →ₗ[ℂ] B :=
-    { toFun x := star (P (star x))
-      map_add' x y := by simp
-      map_smul' c x := by simp }
-  have hQ (x : A) : Q x = star (P (star x)) := rfl
+  let Q : A →ₗ[ℂ] B := (star (WithConv.toConv P)).ofConv
+  have hQ (x : A) : Q x = star (P (star x)) := LinearMap.intrinsicStar_apply _ x
   have h := map_mul_left_of_norm_map_le_of_leftInverse (P := Q) (ι := ι)
     (fun x ↦ by simpa [hQ] using hP (star x)) (fun x ↦ by rw [hQ, ← map_star ι, hι, star_star])
     (star b) (star a)
@@ -431,7 +418,9 @@ theorem tomiyama [PartialOrder A] [StarOrderedRing A] (S : NonUnitalStarSubalgeb
   refine ⟨fun x hx ↦ hΦ x ▸ map_nonneg Φ hx, fun a ha b hb x ↦ ?_, Φ, LinearMap.ext hΦ⟩
   have h1 := Q.map_mul_right_of_norm_map_le_of_leftInverse hQnorm hQι (a * x) ⟨b, hb⟩
   have h2 := Q.map_mul_left_of_norm_map_le_of_leftInverse hQnorm hQι ⟨a, ha⟩ x
-  exact congrArg ι (h1.trans (congrArg (· * _) h2))
+  have h := congrArg ι (h1.trans (congrArg (· * _) h2))
+  rw [map_mul ι, map_mul ι, hQ, hQ] at h
+  simpa only [ι, NonUnitalStarSubalgebraClass.subtype_apply] using h
 
 end Subalgebra
 
@@ -446,7 +435,10 @@ def ofLeftInverse (P : A →ₗ[ℂ] B) (ι : B →⋆ₐ[ℂ] A) (hP : ∀ a, �
     (hι : Function.LeftInverse P ι) : CStarConditionalExpectation ι where
   toPositiveLinearMap := .mk₀ P fun _ ↦
     P.map_nonneg_of_norm_map_le_of_leftInverse (ι := ι.toNonUnitalStarAlgHom) hP hι
-  map_one' := by simpa using! hι 1
+  map_one' := by
+    have h1 : P 1 = 1 := by simpa only [map_one] using hι 1
+    -- `PositiveLinearMap.mk₀ P _` coerces to `P`.
+    exact h1
   map_mul_left' := P.map_mul_left_of_norm_map_le_of_leftInverse (ι := ι.toNonUnitalStarAlgHom) hP hι
   map_mul_right' :=
     P.map_mul_right_of_norm_map_le_of_leftInverse (ι := ι.toNonUnitalStarAlgHom) hP hι

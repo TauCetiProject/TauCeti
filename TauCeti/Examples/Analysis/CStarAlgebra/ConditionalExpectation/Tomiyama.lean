@@ -19,8 +19,9 @@ import Mathlib.Tactic.NormNum
 * The identity of a C⋆-algebra without a unit is a contractive projection onto everything.
 * On the zero algebra every bounded linear map has norm `0`, so none has norm `1`.
 * The hypothesis that the elements of the range are fixed cannot be dropped: the transpose of
-  `M₂(ℂ)` does not fix `e₀₁`, and it is not completely positive. The map
-  `x ↦ x₀₀ e₀₀ + x₁₁ e₁₁ + x₀₁ e₁₀` is not even positive.
+  `M₂(ℂ)` does not fix `e₀₁`, and it is not completely positive.
+* The map `x ↦ x₀₀ e₀₀ + x₁₁ e₁₁ + x₀₁ e₁₀` on `M₂(ℂ)` is not a projection onto a subalgebra, has
+  norm greater than `1`, and is not positive.
 -/
 
 public noncomputable section
@@ -113,7 +114,9 @@ example : (transposeₗ ℂ : CStarMatrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] _) (of
   simpa using congrArg (· 0 1) h
 
 /-- The map `x ↦ x₀₀ e₀₀ + x₁₁ e₁₁ + x₀₁ e₁₀` on `M₂(ℂ)` sends the positive matrix with all entries
-`1` to a matrix that is not self-adjoint, so it is not positive. -/
+`1` to a matrix that is not self-adjoint, so it is not positive. It is not a projection, since it
+sends `e₀₁` to `e₁₀` and `e₁₀` to `0`. Its norm is greater than `1`, since it preserves the unit and
+unital contractions are positive (`LinearMap.map_nonneg_of_norm_map_le_of_map_one`). -/
 example {T : CStarMatrix (Fin 2) (Fin 2) ℂ → CStarMatrix (Fin 2) (Fin 2) ℂ}
     (hT : ∀ x, T x = ofMatrix !![x 0 0, 0; x 0 1, x 1 1]) : ¬ ∀ x, 0 ≤ x → 0 ≤ T x := by
   intro h
