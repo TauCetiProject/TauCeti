@@ -28,6 +28,8 @@ can impose it without introducing a separate bundled category of connected objec
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty_iff`: its connected-spectrum form.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty_iff_idempotent_eq_zero_or_one`: its
   idempotent form.
+* `TauCeti.geometricallyConnectedCommHopfAlgProperty.of_algEquiv_base`: the trivial group is
+  geometrically connected.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.of_injective`: it descends along injective
   algebra homomorphisms of coordinate rings.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.connectedSpace`: the coordinate ring itself
@@ -73,6 +75,15 @@ theorem geometricallyConnectedCommHopfAlgProperty_iff
       ∀ (K : Type u) [Field K] [Algebra k K],
         ConnectedSpace (PrimeSpectrum ((H : Type v) ⊗[k] K)) :=
   Iff.rfl
+
+/-- The trivial group is geometrically connected. It suffices that the coordinate ring is isomorphic
+to the base field as an algebra. -/
+theorem geometricallyConnectedCommHopfAlgProperty.of_algEquiv_base
+    {k : Type u} [Field k] {H : CommHopfAlgCat.{v} k} (e : (H : Type v) ≃ₐ[k] k) :
+    geometricallyConnectedCommHopfAlgProperty k H := by
+  intro K _ _
+  let eK := (Algebra.TensorProduct.congr e AlgEquiv.refl).trans (Algebra.TensorProduct.lid k K)
+  exact (PrimeSpectrum.homeomorphOfRingEquiv eK.toRingEquiv).connectedSpace_iff.mpr inferInstance
 
 /-- A geometrically connected commutative Hopf algebra has connected prime spectrum. -/
 theorem geometricallyConnectedCommHopfAlgProperty.connectedSpace

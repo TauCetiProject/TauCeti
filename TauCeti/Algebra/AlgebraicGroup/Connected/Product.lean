@@ -107,12 +107,9 @@ theorem tensorProduct (H K : CommHopfAlgCat.{u} k)
 theorem iteratedTensorProduct {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{u} k}
     (hH : ∀ i, geometricallyConnectedCommHopfAlgProperty k (H i)) :
     geometricallyConnectedCommHopfAlgProperty k
-      (CommHopfAlgCat.iteratedTensorProduct.{u, u} k H) := by
-  refine CommHopfAlgCat.iteratedTensorProduct_induction.{u, u} k H (fun X e ↦ ?_)
+      (CommHopfAlgCat.iteratedTensorProduct.{u, u} k H) :=
+  CommHopfAlgCat.iteratedTensorProduct_induction.{u, u} k H (fun _ e ↦ of_algEquiv_base e)
     (fun X Y ↦ tensorProduct X Y) hH
-  refine (geometricallyConnectedCommHopfAlgProperty_iff k X).mpr fun K _ _ ↦ ?_
-  let eK := (Algebra.TensorProduct.congr e AlgEquiv.refl).trans (Algebra.TensorProduct.lid k K)
-  exact (PrimeSpectrum.homeomorphOfRingEquiv eK.toRingEquiv).connectedSpace_iff.mpr inferInstance
 
 /-- The semidirect product associated to an action of geometrically connected affine groups is
 geometrically connected.

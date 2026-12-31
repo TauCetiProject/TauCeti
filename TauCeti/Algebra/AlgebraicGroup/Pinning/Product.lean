@@ -296,7 +296,8 @@ theorem reindex_pi (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) 
     (pi P φ).reindex ψ = pi P (φ.trans ψ) := by
   refine ext_rootVector (by simp) (by simp) fun χ hχ hχ' ↦ ?_
   obtain ⟨k, α, -, rfl⟩ := (isSimpleRoot_pi_iff P (φ.trans ψ)).1 hχ'
-  have h : ψ.symm (φ.trans ψ (Pi.single k α)) = φ (Pi.single k α) := ψ.symm_apply_apply _
+  have h : ψ.symm (φ.trans ψ (Pi.single k α)) = φ (Pi.single k α) := by
+    rw [AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
   have hφ := h ▸ ((pi P φ).isSimpleRoot_reindex_iff ψ _).1 hχ
   rw [pi_rootVector P (φ.trans ψ) k α hχ', ← pi_rootVector P φ k α hφ,
     reindex_rootVector]
@@ -328,8 +329,9 @@ theorem pinning_pi (D : ∀ k, (T k).RootGroups (P k)) (e : (RootPairing.pi P).E
   obtain ⟨k, α, hα, h⟩ := (Pinning.isSimpleRoot_pi_iff _ e.weightEquiv.toAddEquiv).1 hχ'
   obtain ⟨i, rfl⟩ := (D k).exists_root_eq_of_isSimpleRoot
     (by rwa [pinning_torus, pinning_borel] at hα)
-  obtain rfl : Q.root (e.indexEquiv ⟨k, i⟩) = χ :=
-    (RootPairing.Equiv.weightEquiv_single_root e k i).symm.trans h
+  obtain rfl : Q.root (e.indexEquiv ⟨k, i⟩) = χ := by
+    rw [← h, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+      RootPairing.Equiv.weightEquiv_single_root]
   rw [Pinning.pi_rootVector_of_single_eq _ _ _ ⟨k, _, hα⟩ h, Pinning.rootVector_def,
     Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply, coe_pinning_rootSpaceEquiv_apply,
     coe_pi_rootSpaceEquiv_apply]

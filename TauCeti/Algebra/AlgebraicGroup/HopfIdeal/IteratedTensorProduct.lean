@@ -233,13 +233,8 @@ theorem derivationComp_projectFactor_mem_lieSubalgebra_pi_iff (I : ∀ i, HopfId
     derivationComp (projectFactor.{u, w} R H i).hom d ∈
         (pi.{u, w} I).lieSubalgebra (B := B) ↔
       d ∈ (I i).lieSubalgebra (B := B) := by
-  classical
-  rw [mem_lieSubalgebra_pi_iff, derivationPiLieEquiv_derivationComp_projectFactor]
-  refine ⟨fun h ↦ by simpa using h i, fun h j ↦ ?_⟩
-  obtain rfl | hj := eq_or_ne j i
-  · rwa [Pi.single_eq_same]
-  · rw [Pi.single_eq_of_ne hj]
-    exact zero_mem _
+  rw [← derivationCompLieHom_apply, ← LieSubalgebra.mem_comap, ← lieSubalgebra_map,
+    map_projectFactor_pi]
 
 /-! ### Base change -/
 

@@ -152,8 +152,9 @@ theorem iteratedTensorProduct [∀ (k : Type u) [Field k], (P k).IsClosedUnderIs
   let e : FiniteTypeCommHopfAlgCat.baseChange (K := k)
       (.of R (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H)) ≅
         FiniteTypeCommHopfAlgCat.iteratedTensorProduct k F :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeIteratedTensorProductIso k H ≪≫
-      eqToIso (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k F).symm)
+    FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso rfl
+      (FiniteTypeCommHopfAlgCat.iteratedTensorProduct_obj k F)
+      (CommHopfAlgCat.baseChangeIteratedTensorProductIso k H)
   exact (P k).prop_of_iso e.symm (hP k F fun i ↦ (hH i).geometricFiber k)
 
 /-- **Smoothness with prescribed geometric fibers descends along faithfully flat base change**
