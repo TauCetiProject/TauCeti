@@ -130,8 +130,8 @@ private theorem comp_ofScheme (hf : QuasiCompactStack f)
   -- `Y ×_V T` has a smooth atlas `c` by a quasi-compact scheme `W`.
   have := hg z
   obtain ⟨W, c, hc, _⟩ := (compactSpace_pointSet_iff_exists_smoothAtlas
-    (exists_smoothAtlas_of_isRepresentableBySpaces ((IsRepresentableBySpaces.ofScheme z).baseChange g)
-      hY)).1 this
+    (exists_smoothAtlas_of_isRepresentableBySpaces
+      ((IsRepresentableBySpaces.ofScheme z).baseChange g) hY)).1 this
   -- `X ×_V T = X ×_Y (Y ×_V T)` is covered by `X ×_Y W`.
   have := (compactSpace_pointSet_twoFiberProduct_snd_iff f r c).2
     (hf.compactSpace_pointSet (c ≫ r))
