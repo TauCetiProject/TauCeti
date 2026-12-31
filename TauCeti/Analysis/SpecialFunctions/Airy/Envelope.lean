@@ -56,6 +56,7 @@ With the phase `θ = Real.airyPhase`, for which `Ai = (Ai² + Bi²)^{1/2} sin θ
   derivatives.
 * `TauCeti.airyEnvModulus_of_le`, `TauCeti.airyEnvDerivModulus_of_le`: on `(−∞, c]`, `M` and `N`
   are the unweighted moduli `Real.airyModulus` and `Real.airyDerivModulus`.
+* `Real.airyEnvModulus_le_airyModulus`: `M ≤ (Ai² + Bi²)^{1/2}` on `ℝ`.
 * `TauCeti.hasDerivAt_airyEnvModulus_of_le`, `TauCeti.deriv_airyEnvModulus_of_le`: on `(−∞, c]`,
   crossing included, `M` has the derivative of `Real.airyModulus`.
 * `TauCeti.envAi_of_le`, `TauCeti.envBi_of_le`, `TauCeti.envAi_of_ge`, `TauCeti.envBi_of_ge`: both
@@ -365,6 +366,14 @@ theorem airyEnvModulus_of_ge (hx : airyCrossing ≤ x) :
   congr 1
   field_simp
   ring
+
+/-- The weighted modulus is at most the unweighted one: `M ≤ (Ai² + Bi²)^{1/2}`. -/
+theorem _root_.Real.airyEnvModulus_le_airyModulus (x : ℝ) :
+    airyEnvModulus x ≤ Real.airyModulus x := by
+  rcases le_total x airyCrossing with hx | hx
+  · exact (airyEnvModulus_of_le hx).le
+  · rw [airyEnvModulus_of_ge hx, Real.airyModulus_def]
+    exact Real.sqrt_le_sqrt (two_mul_le_add_sq _ _)
 
 /-- For `x ≥ c`, substituting `E² = Bi/Ai` gives a closed form for `N`. -/
 theorem airyEnvDerivModulus_of_ge (hx : airyCrossing ≤ x) :

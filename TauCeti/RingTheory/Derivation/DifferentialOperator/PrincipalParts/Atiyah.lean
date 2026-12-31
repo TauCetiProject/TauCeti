@@ -162,6 +162,7 @@ theorem toTensorKaehler_ofTensorKaehler (t : M ⊗[A] Ω[A⁄R]) :
   | add t u ht hu => rw [map_add, map_add, ht, hu]
 
 /-- Every first-order principal part is the jet of its value plus an `M`-valued one-form. -/
+@[simp]
 theorem jet_counit_add_ofTensorKaehler_toTensorKaehler (z : PrincipalParts R A M 1) :
     jet R A M 1 (counit R A M 1 z) + ofTensorKaehler R A M (toTensorKaehler R A M z) = z := by
   induction z using induction_on with
@@ -192,16 +193,6 @@ theorem exact_ofTensorKaehler_counit :
   · rintro ⟨t, rfl⟩
     exact counit_ofTensorKaehler t
 
-/-- Two `M`-valued one-forms have the same image under `ofTensorKaehler` iff they are equal. -/
-@[simp]
-theorem ofTensorKaehler_inj {t₁ t₂ : M ⊗[A] Ω[A⁄R]} :
-    ofTensorKaehler R A M t₁ = ofTensorKaehler R A M t₂ ↔ t₁ = t₂ :=
-  ofTensorKaehler_injective.eq_iff
-
-/-- The retraction `toTensorKaehler : P¹(M) → M ⊗[A] Ω[A⁄R]` is surjective. -/
-theorem toTensorKaehler_surjective : Function.Surjective (toTensorKaehler R A M) :=
-  Function.RightInverse.surjective toTensorKaehler_ofTensorKaehler
-
 variable (R A M) in
 /-- The canonical `R`-linear splitting `P¹(M) ≃ₗ[R] M × (M ⊗[A] Ω[A⁄R])` of the Atiyah exact
 sequence, sending `z` to `(counit z, toTensorKaehler z)` with inverse
@@ -221,14 +212,16 @@ def equivProd : PrincipalParts R A M 1 ≃ₗ[R] M × (M ⊗[A] Ω[A⁄R]) :=
 /-- Forward evaluation of `TauCeti.PrincipalParts.equivProd`. -/
 @[simp]
 theorem equivProd_apply (z : PrincipalParts R A M 1) :
-    equivProd R A M z = (counit R A M 1 z, toTensorKaehler R A M z) :=
-  (rfl)
+    equivProd R A M z = (counit R A M 1 z, toTensorKaehler R A M z) := by
+  simp only [equivProd, LinearEquiv.coe_ofLinearMap, LinearMap.prod_apply, Function.prod_apply,
+    LinearMap.restrictScalars_apply]
 
 /-- Inverse evaluation of `TauCeti.PrincipalParts.equivProd`. -/
 @[simp]
 theorem equivProd_symm_apply (p : M × (M ⊗[A] Ω[A⁄R])) :
-    (equivProd R A M).symm p = jet R A M 1 p.1 + ofTensorKaehler R A M p.2 :=
-  (rfl)
+    (equivProd R A M).symm p = jet R A M 1 p.1 + ofTensorKaehler R A M p.2 := by
+  simp only [equivProd, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
+    LinearMap.coprod_apply, LinearMap.restrictScalars_apply]
 
 /-- For `M = A` the inclusion of the Atiyah sequence sends `da` to the class of `1 ⊗ a - a ⊗ 1`,
 which is the identification of `Ω[A⁄R]` with `I / I²` for the diagonal ideal `I`. -/

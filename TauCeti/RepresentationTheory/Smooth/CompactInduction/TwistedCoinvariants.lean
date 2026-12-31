@@ -236,15 +236,10 @@ private theorem cosetFun_single_mem_of_ne_one {x : G} {v : H} (hv : v ∈ cosetS
     (hθv : θ v ≠ 1) :
     cosetFun K hK (Finsupp.single (x : G ⧸ (K : Subgroup G)) 1) ∈
       (twistedCoinvariantsKer θ).toSubmodule := by
-  have h := cosetFun_single_smul_sub_mem θ K hK v x 1
-  rw [(mem_cosetStabilizer_iff K x v).1 hv] at h
-  replace h : (1 - (θ v : k)⁻¹) • cosetFun K hK (Finsupp.single (x : G ⧸ (K : Subgroup G)) 1) ∈
-      (twistedCoinvariantsKer θ).toSubmodule := by
-    rwa [sub_smul (M := compactlySupported k G k), one_smul]
-  have hne : (1 - (θ v : k)⁻¹) ≠ 0 :=
-    sub_ne_zero.2 fun h ↦ hθv (Units.val_eq_one.1 (inv_eq_one.1 h.symm))
-  simpa [smul_smul, inv_mul_cancel₀ hne] using
-    Submodule.smul_mem _ (1 - (θ v : k)⁻¹)⁻¹ h
+  rw [twistedCoinvariantsKer_toSubmodule, ← inv_inv θ]
+  refine mem_coinvariantsKer_charTwist_inv_of_apply_eq (g := v) ?_ (by simpa using hθv)
+  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, compactlySupportedRep_cosetFun_single,
+    (mem_cosetStabilizer_iff K x v).1 hv]
 
 /-- A function in `c-Ind_H^G θ` that is right `K`-invariant and nonzero at `x` forces `θ` to be
 trivial on the stabilizer `H ∩ x K x⁻¹`. -/

@@ -62,9 +62,12 @@ invertible for the cup product (`TauCeti.exists_singularCup_matrix_eq_one`), and
 class whose values are units is a unit (`TauCeti.exists_singularCup_eq_one`). The inverse has, at
 every point, the inverse matrix of values; it is a class because the matrix of values, and so its
 inverse, is constant on path components. The cup product with a unit is a bijection of the
-cohomology with any coefficients (`TauCeti.bijective_singularCup_left_of_singularCup_eq_one`), so
-the cup product with a class whose values are units is bijective in every degree
-(`TauCeti.bijective_singularCup_left_of_forall_isUnit`).
+cohomology with any coefficients (`TauCeti.bijective_singularCup_left_of_singularCup_eq_one`, and
+`TauCeti.bijective_singularCup_right_of_singularCup_eq_one` for the unit on the left), so the cup
+product with a class whose values are units is bijective in every degree
+(`TauCeti.bijective_singularCup_left_of_forall_isUnit`, and
+`TauCeti.bijective_singularCup_right_of_forall_isUnit` for the product `a ↦ u ⌣ a` with the class on
+the left).
 
 ## References
 
@@ -492,6 +495,37 @@ theorem bijective_singularCup_left_of_forall_isUnit (M : ModuleCat.{w} k)
       X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a u := by
   obtain ⟨v, h₁, -⟩ := exists_singularCup_eq_one u hu
   exact bijective_singularCup_left_of_singularCup_eq_one h₁ M p
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The cup product on the left with a unit of `H⁰(X; k)` is bijective**: if `c ⌣ c' = 1` in
+`H⁰(X; k)` (hence also `c' ⌣ c = 1`, by graded commutativity), then `a ↦ c ⌣ a` is a bijection of
+`H^q(X; M)` for every `k`-module `M`, with inverse `a ↦ c' ⌣ a`. -/
+theorem bijective_singularCup_right_of_singularCup_eq_one
+    {c c' : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0}
+    (hcc' : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c c' = X.singularCohomologyZeroOne)
+    (M : ModuleCat.{w} k) (q : ℕ) :
+    Function.Bijective (X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (λ_ M).hom 0 q q
+      (zero_add q) c) := by
+  -- Since `c` has degree zero, `c ⌣ a = a ⌣ c`.
+  convert bijective_singularCup_left_of_singularCup_eq_one hcc' M q using 1
+  funext a
+  rw [X.singularCup_gradedComm k (u := (λ_ _).inv) (u' := (λ_ _).inv)
+    (by rw [braiding_tensorUnit_left, Iso.inv_hom_id_assoc, unitors_inv_equal])
+    (μ := (ρ_ M).hom) (μ' := (λ_ M).hom) (braiding_leftUnitor M) (add_zero q) a c,
+    mul_zero, pow_zero, one_smul]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The cup product on the left with a degree-zero class whose values are units is bijective**:
+for such a class `u ∈ H⁰(X; k)` and a `k`-module `M`, the map `a ↦ u ⌣ a` on `H^q(X; M)`, along the
+left unitor `k ⊗ M ≅ M`, is a bijection. Its inverse is the cup product with the inverse of `u`
+given by `TauCeti.exists_singularCup_eq_one`. -/
+theorem bijective_singularCup_right_of_forall_isUnit (M : ModuleCat.{w} k)
+    (u : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0)
+    (hu : ∀ x : X, IsUnit (singularCohomologyZeroEval x u)) (q : ℕ) :
+    Function.Bijective (X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (λ_ M).hom 0 q q
+      (zero_add q) u) := by
+  obtain ⟨v, h₁, -⟩ := exists_singularCup_eq_one u hu
+  exact bijective_singularCup_right_of_singularCup_eq_one h₁ M q
 
 end Invertibility
 

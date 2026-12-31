@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 
 /-!
 # The pairs of local solutions of the hypergeometric equation at `0` and at `1`
@@ -281,13 +282,11 @@ theorem wronskian_regularizedGaussHGFun_cpow_mul_ne_zero_iff (a b : ℂ) {c z : 
         deriv (regularizedGaussHGFun a b c) z *
           (z ^ (1 - c) * regularizedGaussHGFun (a - c + 1) (b - c + 1) (2 - c) z) ≠ 0 ↔
       ∀ n : ℤ, c ≠ n := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [wronskian_regularizedGaussHGFun_cpow_mul a b c hz hz₁, Ne, mul_eq_zero, mul_eq_zero,
-    div_eq_zero_iff, sin_eq_zero_iff]
-  simp only [cpow_eq_zero_iff, slitPlane_ne_zero hz,
-    slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz₁), false_and, hπ, or_false,
-    not_exists]
-  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
+  rw [wronskian_regularizedGaussHGFun_cpow_mul a b c hz hz₁]
+  rw [mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl
+      (slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one hz₁)))),
+    mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz))),
+    sin_pi_mul_div_pi_ne_zero_iff]
 
 /-- **The Wronskian of the pair at `0`** (DLMF 15.10.3): if neither `c` nor `2 − c` is a
 nonpositive integer, then on the slit unit disk
@@ -347,15 +346,43 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_regularizedGaussHGFun_of_hypergeomet
 
 /-! ### The pair at `1` -/
 
-/-- The second solution at `0` for the parameters `(a, b, a + b − c + 1)` is
-`w^{c−a−b} 𝐅(c − a, c − b; c − a − b + 1; w)`. -/
-private theorem cpow_mul_regularizedGaussHGFun_reflect (a b c : ℂ) :
-    (fun w => w ^ (1 - (a + b - c + 1)) * regularizedGaussHGFun (a - (a + b - c + 1) + 1)
+/-- For a symmetric kernel `F`, substituting `a + b − c + 1` for the lower parameter
+in the second-solution expression at `0` rewrites it as
+`w^{c−a−b} F(c − a, c − b; c − a − b + 1; w)`. -/
+theorem cpow_mul_hypergeometric_reflect {F : ℂ → ℂ → ℂ → ℂ → ℂ}
+    (hs : ∀ a b c, F a b c = F b a c) (a b c : ℂ) :
+    (fun w => w ^ (1 - (a + b - c + 1)) * F (a - (a + b - c + 1) + 1)
         (b - (a + b - c + 1) + 1) (2 - (a + b - c + 1)) w) =
-      fun w => w ^ (c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) w := by
+      fun w => w ^ (c - a - b) * F (c - a) (c - b) (c - a - b + 1) w := by
   rw [show 1 - (a + b - c + 1) = c - a - b by ring, show a - (a + b - c + 1) + 1 = c - b by ring,
     show b - (a + b - c + 1) + 1 = c - a by ring, show 2 - (a + b - c + 1) = c - a - b + 1 by ring,
-    regularizedGaussHGFun_symm (c - b)]
+    hs (c - b)]
+
+/-- Reflection through `z ↦ 1 - z` transfers the Wronskian formula at zero to the one at
+one for any kernel symmetric in its first two parameters. -/
+theorem wronskian_hypergeometric_reflect {F : ℂ → ℂ → ℂ → ℂ → ℂ}
+    (hs : ∀ a b c, F a b c = F b a c) (a b c z : ℂ)
+    (h : let d := a + b - c + 1
+         F a b d (1 - z) *
+             deriv (fun w => w ^ (1 - d) * F (a - d + 1) (b - d + 1) (2 - d) w) (1 - z) -
+           deriv (F a b d) (1 - z) *
+             ((1 - z) ^ (1 - d) * F (a - d + 1) (b - d + 1) (2 - d) (1 - z)) =
+           sin (π * d) / π * (1 - z) ^ (-d) * (1 - (1 - z)) ^ (d - a - b - 1)) :
+    F a b (a + b - c + 1) (1 - z) *
+          deriv (fun w => (1 - w) ^ (c - a - b) *
+            F (c - a) (c - b) (c - a - b + 1) (1 - w)) z -
+        deriv (fun w => F a b (a + b - c + 1) (1 - w)) z *
+          ((1 - z) ^ (c - a - b) * F (c - a) (c - b) (c - a - b + 1) (1 - z)) =
+      sin (π * (a + b - c)) / π * z ^ (-c) * (1 - z) ^ (c - a - b - 1) := by
+  dsimp only at h
+  rw [cpow_mul_hypergeometric_reflect hs,
+    congrFun (cpow_mul_hypergeometric_reflect hs a b c) (1 - z), sub_sub_cancel,
+    show -(a + b - c + 1) = c - a - b - 1 by ring,
+    show a + b - c + 1 - a - b - 1 = -c by ring, mul_add, mul_one, sin_add_pi] at h
+  rw [deriv_comp_const_sub (fun w => w ^ (c - a - b) *
+      F (c - a) (c - b) (c - a - b + 1) w) 1 z,
+    deriv_comp_const_sub (F a b (a + b - c + 1)) 1 z]
+  linear_combination -h
 
 /-- **The first solution at `1`** (DLMF 15.10.4): where `‖1 − z‖ < 1`,
 `w = 𝐅(a, b; a + b − c + 1; 1 − z)` satisfies the hypergeometric equation, for all complex `a`,
@@ -391,7 +418,7 @@ theorem differentiableOn_one_sub_cpow_mul_regularizedGaussHGFun_one_sub (a b c :
         regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - w))
       {z | 1 - z ∈ slitPlane ∧ ‖1 - z‖ < 1} := by
   have h := differentiableOn_cpow_mul_regularizedGaussHGFun a b (a + b - c + 1)
-  rw [cpow_mul_regularizedGaussHGFun_reflect] at h
+  rw [cpow_mul_hypergeometric_reflect regularizedGaussHGFun_symm] at h
   exact h.comp (differentiableOn_const 1 |>.sub differentiableOn_id) fun z hz =>
     ⟨hz.1, mem_ball_zero_iff.mpr hz.2⟩
 
@@ -407,8 +434,9 @@ theorem one_sub_cpow_mul_regularizedGaussHGFun_one_sub_ode (a b c : ℂ) {z : �
       a * b * ((1 - z) ^ (c - a - b) *
         regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z)) = 0 := by
   have h := cpow_mul_regularizedGaussHGFun_ode a b (a + b - c + 1) hz hz₁
-  rw [cpow_mul_regularizedGaussHGFun_reflect,
-    congrFun (cpow_mul_regularizedGaussHGFun_reflect a b c) (1 - z)] at h
+  rw [cpow_mul_hypergeometric_reflect regularizedGaussHGFun_symm,
+    congrFun (cpow_mul_hypergeometric_reflect regularizedGaussHGFun_symm a b c)
+      (1 - z)] at h
   exact TauCeti.hypergeometricEquation_comp_one_sub_iff
     (u := fun w => w ^ (c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) w).mpr h
 
@@ -424,15 +452,8 @@ theorem wronskian_regularizedGaussHGFun_one_sub (a b c : ℂ) {z : ℂ} (hz : 1 
         deriv (fun w => regularizedGaussHGFun a b (a + b - c + 1) (1 - w)) z *
           ((1 - z) ^ (c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z)) =
       sin (π * (a + b - c)) / π * z ^ (-c) * (1 - z) ^ (c - a - b - 1) := by
-  have h := wronskian_regularizedGaussHGFun_cpow_mul a b (a + b - c + 1) hz hz₁
-  rw [cpow_mul_regularizedGaussHGFun_reflect,
-    congrFun (cpow_mul_regularizedGaussHGFun_reflect a b c) (1 - z), sub_sub_cancel,
-    show -(a + b - c + 1) = c - a - b - 1 by ring,
-    show a + b - c + 1 - a - b - 1 = -c by ring, mul_add, mul_one, sin_add_pi] at h
-  rw [deriv_comp_const_sub (fun w => w ^ (c - a - b) *
-      regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) w) 1 z,
-    deriv_comp_const_sub (regularizedGaussHGFun a b (a + b - c + 1)) 1 z]
-  linear_combination -h
+  exact wronskian_hypergeometric_reflect regularizedGaussHGFun_symm a b c z
+    (wronskian_regularizedGaussHGFun_cpow_mul a b (a + b - c + 1) hz hz₁)
 
 /-- The Wronskian of the regularized pair at `1` does not vanish at a point `z` with `1 − z` in the
 slit unit disk exactly when `c − a − b ∉ ℤ`. -/
@@ -445,20 +466,15 @@ theorem wronskian_regularizedGaussHGFun_one_sub_ne_zero_iff (a b : ℂ) {c z : �
           ((1 - z) ^ (c - a - b) * regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z)) ≠
         0 ↔
       ∀ n : ℤ, c - a - b ≠ n := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  -- `z ≠ 0`, since `‖1 − 0‖ = 1`
   have hz₀ : z ≠ 0 := by
     rintro rfl
     simp at hz₁
-  rw [wronskian_regularizedGaussHGFun_one_sub a b c hz hz₁, Ne, mul_eq_zero, mul_eq_zero,
-    div_eq_zero_iff, sin_eq_zero_iff]
-  simp only [cpow_eq_zero_iff, hz₀, slitPlane_ne_zero hz, false_and, hπ, or_false, not_exists]
-  refine ⟨fun h n hn => h (-n) ?_, fun h n hn => h (-n) ?_⟩
-  · rw [Int.cast_neg, ← hn]
-    ring
-  · rw [mul_comm, mul_left_inj' hπ] at hn
-    rw [Int.cast_neg, ← hn]
-    ring
+  rw [wronskian_regularizedGaussHGFun_one_sub a b c hz hz₁]
+  rw [mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl (slitPlane_ne_zero hz))),
+    mul_ne_zero_iff_right (cpow_ne_zero_iff.2 (.inl hz₀)),
+    sin_pi_mul_div_pi_ne_zero_iff]
+  exact ⟨fun h n hn => h (-n) (by push_cast; linear_combination -hn),
+    fun h n hn => h (-n) (by push_cast; linear_combination -hn)⟩
 
 /-- **The Wronskian of the pair at `1`** (DLMF 15.10.5): if neither `a + b − c + 1` nor
 `c − a − b + 1` is a nonpositive integer, then where `1 − z` lies in the slit unit disk
@@ -486,14 +502,9 @@ theorem wronskian_ordinaryHypergeometric_one_sub {a b c z : ℂ}
   have hFz := congrFun hF z
   have hGz := congrFun hG z
   have hW := wronskian_regularizedGaussHGFun_one_sub a b c hz hz₁
-  -- `sin π(a + b − c) / π = (a + b − c) / (Γ(a + b − c + 1) Γ(c − a − b + 1))`
-  have hs := one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (a + b - c + 1)
-  rw [show 2 - (a + b - c + 1) = c - a - b + 1 by ring, mul_add, mul_one, sin_add_pi] at hs
-  have hΓΓ : Gamma (a + b - c + 1) * Gamma (c - a - b + 1) * (sin (π * (a + b - c)) / π) =
-      a + b - c := by
-    rw [← neg_neg (sin _ / _), ← neg_div, ← hs]
-    field_simp
-    ring
+  have hΓΓ := Gamma_mul_Gamma_mul_sin_pi_mul_div_pi (s := a + b - c) hc
+    (by simpa only [neg_sub, sub_sub] using hc₂)
+  rw [neg_sub, ← sub_sub] at hΓΓ
   rw [hF, hG, deriv_const_mul_field', deriv_const_mul_field']
   rw [hFz, hGz]
   linear_combination Gamma (a + b - c + 1) * Gamma (c - a - b + 1) * hW +

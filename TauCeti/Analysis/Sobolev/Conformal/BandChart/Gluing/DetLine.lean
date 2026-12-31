@@ -299,7 +299,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -353,7 +352,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
               t, Φ.endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
                 c • Φ.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
   obtain ⟨δ, hδ, R₀, hR₀⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
-    hβN hτ hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C
+    hβN hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C
   -- The right inverses `Qᵢ` make the stabilized pieces onto.
   have hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict U)
       M).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
@@ -507,7 +506,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlar
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -598,11 +596,11 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlar
   set Ψ' := (ContinuousLinearMap.id ℝ
     (ConformalSobolev.H1 V U ρ)).prodMap (κ₁'.prodMap κ₂')
   obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
-    hβN hτ hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C
+    hβN hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C
   obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
-    hβN hτ hβ1 hρ hM hN hMG hNG hι₁' hι₂' hQ₁' hQ₂' B C
+    hβN hβ1 hρ hM hN hMG hNG hι₁' hι₂' hQ₁' hQ₂' B C
   obtain ⟨δ₃, hδ₃, R₃, hR₃⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
-    hβN hτ hβ1 hρ hM hN hMG hNG hι₁'' hι₂'' hQ₁'' hQ₂'' B (max (‖Ψ‖ * C) (‖Ψ'‖ * C))
+    hβN hβ1 hρ hM hN hMG hNG hι₁'' hι₂'' hQ₁'' hQ₂'' B (max (‖Ψ‖ * C) (‖Ψ'‖ * C))
   refine ⟨min δ₁ (min δ₂ δ₃), lt_min hδ₁ (lt_min hδ₂ hδ₃), max R₁ (max R₂ R₃),
     fun R hR M' hM' hMB hcore hend Q Q' hQ hQ' hQC hQ'C ↦ ?_⟩
   obtain ⟨hR₁R, hR₂R, hR₃R⟩ : R₁ ≤ R ∧ R₂ ≤ R ∧ R₃ ≤ R := by
@@ -643,7 +641,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -725,7 +722,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
     (κ₁ := ContinuousLinearMap.inl ℝ S₁ S₁') (κ₂ := ContinuousLinearMap.inl ℝ S₂ S₂')
     (κ₁' := ContinuousLinearMap.inr ℝ S₁ S₁') (κ₂' := ContinuousLinearMap.inr ℝ S₂ S₂')
     (by simp) (by simp) (by simp) (by simp) LinearMap.inl_injective LinearMap.inl_injective
-    LinearMap.inr_injective LinearMap.inr_injective hρm hφ hφK hTr hβN hτ hβ1 hρ hM hN hMG hNG
+    LinearMap.inr_injective LinearMap.inr_injective hρm hφ hφK hTr hβN hβ1 hρ hM hN hMG hNG
     hι₁ hι₂ hι₁' hι₂' hι₁'' hι₂'' hQ₁ hQ₂ hQ₁' hQ₂' B C
 
 end Stabilizer

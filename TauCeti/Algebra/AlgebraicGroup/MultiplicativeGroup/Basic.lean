@@ -16,8 +16,8 @@ public import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 This file records the functor-of-points calculation for the multiplicative group. Mathlib
 already equips the Laurent polynomial algebra `R[T;T⁻¹]` with its Hopf algebra structure,
 where `T n` is group-like and the antipode sends `T n` to `T (-n)`. We package the resulting
-`R`-points of `Spec R[T;T⁻¹]`: for every commutative `R`-algebra `A`, convolution points
-`R[T;T⁻¹] →ₐ[R] A` are multiplicatively equivalent to units of `A`.
+`A`-points of `Spec R[T;T⁻¹]` over `R`, for every commutative `R`-algebra `A`: the convolution
+points `R[T;T⁻¹] →ₐ[R] A` are multiplicatively equivalent to the units of `A`.
 
 The evaluation map and its inverse are supplied by `TauCeti.laurentEvalEquiv`, the universal
 property of the Laurent polynomial algebra. Over commutative targets this is Mathlib's
