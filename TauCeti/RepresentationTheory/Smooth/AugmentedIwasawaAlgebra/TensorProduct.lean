@@ -53,7 +53,11 @@ different `φ` can occur in one statement.
 
 ## Main results
 
-* `TauCeti.augmentedIwasawaAlgebra.tensorComparison_trans`: the cocycle identity.
+* `TauCeti.augmentedIwasawaAlgebra.tmul_mul_mapDomain`: the balancing relation for pure tensors.
+* `TauCeti.augmentedIwasawaAlgebra.tensorComparison_self`,
+  `TauCeti.augmentedIwasawaAlgebra.tensorComparison_symm`,
+  `TauCeti.augmentedIwasawaAlgebra.tensorComparison_trans`: the comparison isomorphisms are
+  compatible with identities and inverses, and satisfy the cocycle identity.
 * `TauCeti.augmentedIwasawaAlgebra.tensorComparison_tmul_map`: compatibility with the maps from
   `A[G]` and from the completed group algebras.
 * `TauCeti.augmentedIwasawaAlgebra.tmul_mul_tmul_eq_sum`: the product of `h ⊗ x` and `g ⊗ y` for any
@@ -95,6 +99,25 @@ noncomputable abbrev tmul (φ : Γ →* G) (m : MonoidAlgebra A G) (x : complete
   letI := MonoidAlgebra.mapDomainRightModule A φ
   letI := completedGroupAlgebra.groupAlgebraLeftModule A Γ
   BalancedTensorProduct.tmul A (MonoidAlgebra A Γ) m x
+
+/-- **The balancing relation**: an element of `A[Γ]` moves across the tensor sign, from right
+multiplication on `A[G]` through `φ` to left multiplication on `A[[Γ]]`. -/
+theorem tmul_mul_mapDomain (φ : Γ →* G) (m : MonoidAlgebra A G) (a : MonoidAlgebra A Γ)
+    (x : completedGroupAlgebra A Γ) :
+    tmul φ (m * MonoidAlgebra.mapDomain φ a) x =
+      tmul φ m (MonoidAlgebra.lift A _ Γ (completedGroupAlgebra.of A Γ) a * x) := by
+  let _ := MonoidAlgebra.mapDomainRightModule A φ
+  let _ := completedGroupAlgebra.groupAlgebraLeftModule A Γ
+  simpa only [MonoidAlgebra.mapDomainRightModule_smul, unop_op,
+    completedGroupAlgebra.groupAlgebraLeftModule_smul] using
+      BalancedTensorProduct.balance A (MonoidAlgebra A Γ) a m x
+
+/-- The balancing relation for group elements: `c g φ(γ) ⊗ x = c g ⊗ γ x`. -/
+theorem tmul_single_mul (φ : Γ →* G) (g : G) (γ : Γ) (c : A) (x : completedGroupAlgebra A Γ) :
+    tmul φ (MonoidAlgebra.single (g * φ γ) c) x =
+      tmul φ (MonoidAlgebra.single g c) (completedGroupAlgebra.of A Γ γ * x) := by
+  simpa [MonoidAlgebra.single_mul_single] using
+    tmul_mul_mapDomain φ (MonoidAlgebra.single g c) (MonoidAlgebra.single γ 1) x
 
 variable [TopologicalSpace G] [ContinuousMul G] [CompactSpace Γ] {φ : Γ →* G}
 
@@ -295,6 +318,26 @@ theorem tensorEquiv_tensorComparison (z : tensorProduct A φ) :
     letI := tensorAlgebra A hψ
     tensorEquiv hψ (tensorComparison hφ hψ z) = tensorEquiv hφ z :=
   (tensorEquiv hψ).apply_symm_apply _
+
+/-- The comparison isomorphism of a compact open subgroup with itself is the identity. -/
+@[simp]
+theorem tensorComparison_self :
+    letI := tensorRing A hφ
+    letI := tensorAlgebra A hφ
+    tensorComparison (A := A) hφ hφ = AlgEquiv.refl :=
+  letI := tensorRing A hφ
+  letI := tensorAlgebra A hφ
+  (tensorAlgEquiv hφ).self_trans_symm
+
+/-- The inverse of the comparison isomorphism is the comparison in the other direction. -/
+@[simp]
+theorem tensorComparison_symm :
+    letI := tensorRing A hφ
+    letI := tensorAlgebra A hφ
+    letI := tensorRing A hψ
+    letI := tensorAlgebra A hψ
+    (tensorComparison (A := A) hφ hψ).symm = tensorComparison hψ hφ :=
+  (rfl)
 
 /-- **The cocycle identity** for the comparison isomorphisms of three compact open subgroups. -/
 @[simp]

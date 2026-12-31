@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompletedGroupAlgebra
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 public import Mathlib.GroupTheory.Complement
 import TauCeti.Algebra.MonoidAlgebra.ComapDomain
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
 
 /-!
 # Completed group algebras of compact subgroups in the coset completion
@@ -31,8 +32,8 @@ finitely many cosets meeting `C` contribute.
 
 The restriction, and the decomposition along the cosets, follow the restriction of a completed
 group algebra to an open subgroup of finite index, `TauCeti.completedGroupAlgebra.restrict` and
-`TauCeti.completedGroupAlgebra.sum_of_mul_map_restrict`. Here `G` need not be compact and the
-image of `Γ` need not have finite index, so the sums range over the cosets meeting the support.
+`TauCeti.completedGroupAlgebra.sum_of_mul_map_restrict`. Here the image of `Γ` need not have finite
+index, so the sums range over the cosets meeting the support.
 
 ## Main definitions
 
@@ -55,6 +56,11 @@ image of `Γ` need not have finite index, so the sums range over the cosets meet
   `A[[Γ]]`, and the coefficients of a restriction.
 * `TauCeti.cosetCompletion.restrict_ofCompleted`, `TauCeti.cosetCompletion.ofCompleted_injective`:
   the completed group algebra of a compact open subgroup embeds in the completion of `A[G]`.
+* `TauCeti.cosetCompletion.restrict_ofCompleted_mul`,
+  `TauCeti.cosetCompletion.restrict_mul_ofCompleted`: the restriction is linear for the left and
+  right multiplications by `A[[Γ]]`.
+* `TauCeti.cosetCompletion.isSupportedOn_sub_ofCompleted_restrict`: an element differs from the
+  image of its restriction by an element supported on the complement of the subgroup.
 * `TauCeti.cosetCompletion.IsSupportedOn.ofCompleted_restrict`: the image consists of the elements
   supported on the subgroup.
 * `TauCeti.cosetCompletion.IsSupportedOn.exists_eq_sum`: the decomposition along the left cosets of
@@ -183,9 +189,9 @@ private noncomputable def ofCompletedFun (x : completedGroupAlgebra A Γ) : cose
     (ρ := ofMulAction A G (G ⧸ (U : Subgroup G))) hφ
   mk (fun U ↦ completedSMul ((ofMulAction A G (G ⧸ (U : Subgroup G))).comp φ) x
     (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1)) fun U V hUV ↦ by
-      rw [← cosetLift_single_one_apply (MonoidAlgebra.mapDomain _ _),
-        cosetLift_mapDomain_quotientMapOfLE,
-        cosetLift_completedSMul_single_one φ hφ]
+      rw [← cosetProjection_apply_eq_mapDomain_quotientMapOfLE]
+      simpa using ((cosetProjection A hUV).res φ).map_completedSMul x
+        (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1)
 
 private theorem proj_ofCompletedFun (x : completedGroupAlgebra A Γ) (U : OpenSubgroup G) :
     haveI := IsSmooth.hasOpenNormalInvariants_comp
@@ -407,6 +413,25 @@ theorem IsSupportedOn.restrict_eq_zero {y : cosetCompletion A G} {C : Set G}
     (mk_mem_range_quotientMapₑ_map_iff ho N c).1
       ⟨(γ : Γ ⧸ N.toSubgroup), (Subgroup.quotientMapₑ_mk ..).trans h.symm⟩
 
+/-- The restriction of a group element in the image of `Γ` is that element of `Γ`. -/
+@[simp]
+theorem restrict_of (γ : Γ) :
+    restrict ho hi (of A G (φ γ)) = completedGroupAlgebra.of A Γ γ :=
+  completedGroupAlgebra.ext fun N ↦ by
+    rw [proj_restrict, proj_of, completedGroupAlgebra.proj_of,
+      ← Subgroup.quotientMapₑ_mk φ (le_comap_map ho N), MonoidAlgebra.comapDomain_single_map]
+
+/-- The restriction of a group element outside the image of `Γ` vanishes. -/
+@[simp]
+theorem restrict_of_notMem {g : G} (hg : g ∉ φ.range) : restrict ho hi (of A G g) = 0 :=
+  (isSupportedOn_of (Set.mem_singleton g)).restrict_eq_zero ho hi
+    (Set.disjoint_singleton_left.2 hg)
+
+/-- The restriction of `1` is `1`. -/
+@[simp]
+theorem restrict_one : restrict ho hi (1 : cosetCompletion A G) = 1 := by
+  rw [← map_one (of A G), ← map_one φ, restrict_of, map_one]
+
 variable [CompactSpace Γ] (hφ : IsOpenEmbedding φ)
 
 /-- **`A[[Γ]]` is recovered from its image**: restricting to the image of an open embedding is a
@@ -455,6 +480,52 @@ theorem IsSupportedOn.ofCompleted_restrict {y : cosetCompletion A G}
   rintro ⟨_, ⟨γ, rfl⟩, h⟩
   exact hg <| (mk_mem_range_quotientMapₑ_map_iff hφ.isOpenMap N g).1
     ⟨(γ : Γ ⧸ N.toSubgroup), (Subgroup.quotientMapₑ_mk ..).trans h⟩
+
+/-- An element of the completion differs from the image of its restriction to a compact open
+subgroup by an element supported on the complement of the subgroup. -/
+theorem isSupportedOn_sub_ofCompleted_restrict (y : cosetCompletion A G) :
+    IsSupportedOn (y - ofCompleted φ hφ.continuous (restrict hφ.isOpenMap hφ.injective y))
+      (φ.range : Set G)ᶜ := by
+  classical
+  refine isSupportedOn_iff.2 fun U q hq ↦ ?_
+  obtain ⟨N, hN⟩ := OpenSubgroup.exists_openNormalSubgroup_map_le hφ.isOpenMap hφ.continuous U
+  rw [← mapDomain_quotientMapOfLE_proj hN, MonoidAlgebra.coeff_mapDomain]
+  refine Finsupp.mapDomain_of_notMem_image_support ?_
+  rintro ⟨p, hp, rfl⟩
+  induction p using QuotientGroup.induction_on with | H g =>
+  have hg : g ∈ φ.range := by_contra fun hg ↦ hq ⟨g, hg, rfl⟩
+  refine Finsupp.mem_support_iff.1 hp ?_
+  rw [map_sub, MonoidAlgebra.coeff_sub, sub_apply, coeff_proj_ofCompleted_restrict hφ,
+    ite_eq_left hg, sub_self]
+
+/-- **The restriction is left `A[[Γ]]`-linear**: restricting `a * x`, for `a` in the image of
+`A[[Γ]]`, is multiplying the restriction of `x` on the left by `a`. -/
+@[simp]
+theorem restrict_ofCompleted_mul (hc : Continuous φ) (a : completedGroupAlgebra A Γ)
+    (x : cosetCompletion A G) :
+    restrict ho hi (ofCompleted φ hc a * x) = a * restrict ho hi x := by
+  have hφ : IsOpenEmbedding φ := .of_continuous_injective_isOpenMap hc hi ho
+  -- The part of `x` supported off the image of `Γ` stays there after multiplication by `a`.
+  have h := ((isSupportedOn_ofCompleted φ hc a).mul
+    (isSupportedOn_sub_ofCompleted_restrict hφ x)).restrict_eq_zero ho hi <| by
+      rw [Set.disjoint_left]
+      rintro _ ⟨s, hs, t, ht, rfl⟩ hst
+      exact ht ((Subgroup.mul_mem_cancel_left _ hs).1 hst)
+  rwa [mul_sub, map_sub, ← map_mul, restrict_ofCompleted, sub_eq_zero] at h
+
+/-- **The restriction is right `A[[Γ]]`-linear**: restricting `x * a`, for `a` in the image of
+`A[[Γ]]`, is multiplying the restriction of `x` on the right by `a`. -/
+@[simp]
+theorem restrict_mul_ofCompleted (hc : Continuous φ) (x : cosetCompletion A G)
+    (a : completedGroupAlgebra A Γ) :
+    restrict ho hi (x * ofCompleted φ hc a) = restrict ho hi x * a := by
+  have hφ : IsOpenEmbedding φ := .of_continuous_injective_isOpenMap hc hi ho
+  have h := ((isSupportedOn_sub_ofCompleted_restrict hφ x).mul
+    (isSupportedOn_ofCompleted φ hc a)).restrict_eq_zero ho hi <| by
+      rw [Set.disjoint_left]
+      rintro _ ⟨s, hs, t, ht, rfl⟩ hst
+      exact hs ((Subgroup.mul_mem_cancel_right _ ht).1 hst)
+  rwa [sub_mul, map_sub, ← map_mul, restrict_ofCompleted, sub_eq_zero] at h
 
 /-- **The coset decomposition.** Let `φ : Γ → G` be an open embedding of a compact group and `S` a
 set of representatives of the left cosets of its image. An element `x` of the completion supported

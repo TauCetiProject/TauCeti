@@ -18,9 +18,12 @@ as a right module over `A[[Γ]]`: it is free on any set of representatives of th
 the image of `Γ`, hence flat. The tensor product description `A[G] ⊗_{A[Γ]} A[[Γ]] ≃ A⟨G⟩`, which
 follows, is in `TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.TensorProduct`.
 
-The basis generalizes `TauCeti.completedGroupAlgebra.basisLeftTransversal`, the basis of `R[[Γ]]`
-over `R[[H]]` for an open subgroup `H` of finite index. Here the index may be infinite: an element
-of `A⟨G⟩` has compact support, so only finitely many of its coordinates are nonzero.
+The basis is the analogue for `A⟨G⟩` of `TauCeti.completedGroupAlgebra.basisLeftTransversal`, the
+basis of `R[[G]]` over `R[[H]]` for an open subgroup `H`. That result needs `H` to have finite
+index, but no compactness. Here the index may be infinite, but the subgroup has to be compact: an
+element of `A⟨G⟩` has compact support, so only finitely many of its coordinates are nonzero. When
+`G` is compact, the two bases correspond under
+`TauCeti.augmentedIwasawaAlgebra.completedGroupAlgebraEquiv`.
 
 Right modules over a ring `R` are modules over `Rᵐᵒᵖ`, and the module structures depending on `φ`
 are definitions, not instances.
@@ -33,6 +36,9 @@ are definitions, not instances.
 
 ## Main results
 
+* `TauCeti.augmentedIwasawaAlgebra.smulCommClass_rightModule`,
+  `TauCeti.augmentedIwasawaAlgebra.isScalarTower_rightModule`: the right action commutes with left
+  multiplication by `A⟨G⟩` and is compatible with the action of `A`.
 * `TauCeti.augmentedIwasawaAlgebra.free_rightModule`,
   `TauCeti.augmentedIwasawaAlgebra.balancedFlat_rightModule`: `A⟨G⟩` is free, hence flat, as a
   right module over the completed group algebra of a compact open subgroup.
@@ -73,6 +79,23 @@ theorem rightModule_smul (a : (completedGroupAlgebra A Γ)ᵐᵒᵖ) (x : augmen
     a • x = x * ofCompleted φ hφ a.unop :=
   (rfl)
 
+/-- The right `A[[Γ]]`-action of `rightModule` commutes with left multiplication by `A⟨G⟩`, so
+`A⟨G⟩` is a bimodule and `A⟨G⟩ ⊗_{A[[Γ]]} W` is a left `A⟨G⟩`-module
+(`TauCeti.BalancedTensorProduct.leftModule`). -/
+theorem smulCommClass_rightModule :
+    letI := rightModule A φ hφ
+    SMulCommClass (augmentedIwasawaAlgebra A G) (completedGroupAlgebra A Γ)ᵐᵒᵖ
+      (augmentedIwasawaAlgebra A G) :=
+  SMul.comp.smulCommClass' (α := augmentedIwasawaAlgebra A G) (β := augmentedIwasawaAlgebra A G)
+    (ofCompleted (A := A) φ hφ).toRingHom.op
+
+/-- The right `A[[Γ]]`-action of `rightModule` is compatible with the action of `A`. -/
+theorem isScalarTower_rightModule :
+    letI := rightModule A φ hφ
+    IsScalarTower A (completedGroupAlgebra A Γ)ᵐᵒᵖ (augmentedIwasawaAlgebra A G) :=
+  letI := rightModule A φ hφ
+  ⟨fun r a x ↦ by simp only [rightModule_smul, unop_smul, map_smul, mul_smul_comm]⟩
+
 end Module
 
 variable {φ : Γ →* G} (hφ : IsOpenEmbedding φ) {S : Set G}
@@ -84,16 +107,12 @@ private theorem restrict_of_inv_mul_of_mul [DecidableEq S]
     cosetCompletion.restrict hφ.isOpenMap hφ.injective (cosetCompletion.of A G (s : G)⁻¹ *
       (cosetCompletion.of A G (t : G) * cosetCompletion.ofCompleted φ hφ.continuous a)) =
       if t = s then a else 0 := by
-  rw [← mul_assoc, ← map_mul]
+  rw [← mul_assoc, ← map_mul, cosetCompletion.restrict_mul_ofCompleted]
   split_ifs with h
-  · rw [h, inv_mul_cancel, map_one, one_mul, cosetCompletion.restrict_ofCompleted]
-  · refine ((cosetCompletion.isSupportedOn_of (Set.mem_singleton _)).mul
-      (cosetCompletion.isSupportedOn_ofCompleted φ hφ.continuous a)).restrict_eq_zero hφ.isOpenMap
-        hφ.injective ?_
-    rw [Set.disjoint_left]
-    rintro _ ⟨_, rfl, y, hy, rfl⟩ hmem
-    refine h ((Subgroup.isComplement_subgroup_right_iff_bijective.1 hS).1 ?_).symm
-    exact QuotientGroup.eq.2 ((Subgroup.mul_mem_cancel_right _ hy).1 hmem)
+  · rw [h, inv_mul_cancel, map_one, cosetCompletion.restrict_one, one_mul]
+  · rw [cosetCompletion.restrict_of_notMem, zero_mul]
+    exact fun hmem ↦ h ((Subgroup.isComplement_subgroup_right_iff_bijective.1 hS).1
+      (QuotientGroup.eq.2 hmem)).symm
 
 /-- The coordinates of a finite sum `∑ t * a t`. -/
 private theorem restrict_of_inv_mul_sum [DecidableEq S]

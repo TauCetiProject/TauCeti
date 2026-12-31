@@ -232,6 +232,21 @@ theorem completedGroupAlgebraEquiv_apply [CompactSpace G] (x : completedGroupAlg
     completedGroupAlgebraEquiv x = ofCompleted (.id G) continuous_id x :=
   (rfl)
 
+/-- The inverse of `completedGroupAlgebraEquiv` is the restriction along the identity of `G`. -/
+@[simp low]
+theorem completedGroupAlgebraEquiv_symm_apply [CompactSpace G] (x : augmentedIwasawaAlgebra A G) :
+    completedGroupAlgebraEquiv.symm x =
+      cosetCompletion.restrict (φ := .id G) IsOpenMap.id Function.injective_id x := by
+  obtain ⟨y, rfl⟩ := completedGroupAlgebraEquiv.surjective x
+  rw [AlgEquiv.symm_apply_apply, completedGroupAlgebraEquiv_apply, coe_ofCompleted,
+    cosetCompletion.restrict_ofCompleted]
+
+/-- The inverse of `completedGroupAlgebraEquiv` sends a group element to itself. -/
+@[simp]
+theorem completedGroupAlgebraEquiv_symm_of [CompactSpace G] (g : G) :
+    completedGroupAlgebraEquiv.symm (of A G g) = completedGroupAlgebra.of A G g :=
+  completedGroupAlgebraEquiv.symm_apply_eq.2 <| by simp
+
 end augmentedIwasawaAlgebra
 
 end TauCeti

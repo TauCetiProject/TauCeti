@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
 
 /-!
 # The completion of a group algebra along the open subgroups
@@ -184,14 +185,8 @@ variable [SeparatelyContinuousMul G]
 the component of `y` in the smooth representation `A[G ⧸ U]`. -/
 private noncomputable def mul (x y : cosetFamilies A G) : cosetFamilies A G :=
   ⟨fun U ↦ (ofMulAction A G (G ⧸ (U : Subgroup G))).cosetFamilyHom x (y.val U), fun U V h ↦ by
-    -- The quotient map `A[G ⧸ U] → A[G ⧸ V]` is the coset lift of the coset `V`.
-    have hf (z : MonoidAlgebra A (G ⧸ (U : Subgroup G))) :
-        MonoidAlgebra.mapDomain (Subgroup.quotientMapOfLE h) z =
-          (ofMulAction A G (G ⧸ (V : Subgroup G))).cosetLift U _
-            (le_trans h (le_stabilizer_ofMulAction_single_one A _)) z := by
-      rw [← cosetLift_mapDomain_quotientMapOfLE h (le_stabilizer_ofMulAction_single_one A _),
-        cosetLift_single_one_apply]
-    rw [hf, IntertwiningMap.map_cosetFamilyHom, ← hf, y.property h]⟩
+    rw [← cosetProjection_apply_eq_mapDomain_quotientMapOfLE, IntertwiningMap.map_cosetFamilyHom,
+      cosetProjection_apply_eq_mapDomain_quotientMapOfLE, y.property h]⟩
 
 private theorem mul_val (x y : cosetFamilies A G) (U : OpenSubgroup G) :
     (mul x y).val U = (ofMulAction A G (G ⧸ (U : Subgroup G))).cosetFamilyHom x (y.val U) :=
