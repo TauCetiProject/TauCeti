@@ -110,6 +110,14 @@ theorem constSMulCLM_eq_mapCLM [I.Boundaryless] [T2Space M] [LindelofSpace M]
   ext u τ
   rw [constSMulCLM_apply, mapCLM_apply]
 
+/-- The multiple `c u` of the distribution of a locally integrable section `u` is the distribution
+of the section `x ↦ c (u x)`. -/
+theorem constSMulCLM_ofSection [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
+    [FiniteDimensional ℂ F] [MeasurableSpace E] [BorelSpace E] (c : ℂ) {u : (x : M) → V x}
+    (hu : LocallyIntegrableSection I F u) :
+    constSMulCLM c (ofSection I F u) = ofSection I F fun x ↦ c • u x := by
+  simp only [constSMulCLM_eq_mapCLM, mapCLM_ofSection _ hu, fiberSMulCLM_apply]
+
 /-- The zero multiple of a distributional section is zero. -/
 @[simp]
 theorem constSMulCLM_zero : constSMulCLM (0 : ℂ) = (0 : BundleDistribution I M F V →L[ℝ] _) := by
