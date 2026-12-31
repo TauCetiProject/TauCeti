@@ -173,9 +173,9 @@ private theorem exists_coordMul (e : OrthonormalBasis ι ℝ E) :
   have hg : ∀ k, ∀ x ∈ unitBallOpens E, ‖∇ (fun x : E ↦ ⟪e k, x⟫) x‖ ≤ 1 := fun k x _ ↦ by
     have h : fderiv ℝ (fun x : E ↦ ⟪e k, x⟫) x = innerSL ℝ (e k) := (innerSL ℝ (e k)).fderiv
     rw [norm_gradient_eq_norm_fderiv, h, innerSL_apply_norm, e.norm_eq_one]
-  refine ⟨fun k ↦ W1p.contDiffSMulL _ (hψ k) zero_le_one (hM k) (hg k), fun k u ↦ ?_⟩
+  refine ⟨fun k ↦ W1p.contDiffSMulL _ (hψ k) (hM k) (hg k), fun k u ↦ ?_⟩
   rw [W1p.contDiffSMulL_apply]
-  exact W1p.value_contDiffSMul_ae _ _ _ _ u
+  exact W1p.value_contDiffSMul_ae _ _ _ u
 
 /-- The directional derivatives of a Sobolev function representing the component `a v`. -/
 private theorem directionalGradientL_ae_eq
@@ -376,7 +376,8 @@ private def valueL (ι E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ 
       (ι → Lp ℝ p (volume.restrict (unitBallOpens E : Set E))) :=
   ContinuousLinearMap.pi fun k ↦ W1p.value.comp (proj k)
 
-private theorem isCompactOperator_valueL [Nontrivial E] :
+omit [Fintype ι] in
+private theorem isCompactOperator_valueL [Finite ι] [Nontrivial E] :
     IsCompactOperator (valueL ι E p) := by
   have hball : unitBallOpens E = ⟨ball 0 1, isOpen_ball⟩ := Opens.ext (coe_unitBallOpens E)
   have h : IsCompactOperator (W1p.value (mu := (volume : Measure E)) (Omega := unitBallOpens E)

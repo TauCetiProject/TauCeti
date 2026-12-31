@@ -55,8 +55,8 @@ variable {E V ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fini
 
 /-- A smooth cut-off function equal to `1` on the unit ball and to `0` off the ball of radius
 `2`. -/
-private def cutoff (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
-    ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+private def cutoff (E : Type*) [NormedAddCommGroup E] : ContDiffBump (0 : E) :=
+  ⟨1, 2, one_pos, one_lt_two⟩
 
 /-- The pullback of the one-form `a` under the inversion in the unit sphere. -/
 private def invPullback (a : E → E →L[ℝ] V) (x : E) : E →L[ℝ] V :=
