@@ -202,18 +202,31 @@ theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
   · rintro ⟨hn, f, hf, rfl⟩
     exact isColoringSet_encodeColoring_iff.2 ⟨hn, fun s _ _ => hf s⟩
 
-/-- A constant coded coloring of singletons is computable. -/
-theorem computablePred_mem_encodeColoring_one_const (c : ℕ) :
-    ComputablePred (· ∈ encodeColoring 1 fun _ => c) := by
+/-- The canonical encoding of a computable coloring function is computable. -/
+theorem computablePred_mem_encodeColoring {n : ℕ} {f : List ℕ → ℕ} (hf : Computable f) :
+    ComputablePred (· ∈ encodeColoring n f) := by
   rw [encodeColoring_def, ← Set.turingReducible_empty_iff,
     ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode,
     ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred]
-  refine ((Primrec.eq.comp (Primrec.list_length.comp Primrec.fst) (Primrec.const 1)).and
-    (Primrec.eq.comp (Primrec.const c) Primrec.snd)).computablePred.of_eq fun ⟨s, d⟩ => ?_
-  rw [Set.mem_graphOn, Set.mem_ofPred_eq]
-  refine ⟨fun ⟨hlen, hd⟩ => ⟨⟨?_, hlen⟩, hd⟩, fun ⟨⟨_, hlen⟩, hd⟩ => ⟨hlen, hd⟩⟩
-  obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 hlen
-  simp [List.sortedLT_iff_pairwise]
+  have hlt : PrimrecRel fun (i : ℕ) (s : List ℕ) => s.getD i 0 < s.getD (i + 1) 0 :=
+    Primrec.nat_lt.comp ((Primrec.list_getD 0).comp Primrec.snd Primrec.fst)
+      ((Primrec.list_getD 0).comp Primrec.snd (Primrec.succ.comp Primrec.fst))
+  have hsorted : PrimrecPred (List.SortedLT : List ℕ → Prop) :=
+    (hlt.forall_mem_list.comp
+      (Primrec.list_range.comp (Primrec.pred.comp Primrec.list_length)) Primrec.id).of_eq
+      fun s => by
+        rw [List.sortedLT_iff_isChain, List.isChain_iff_getElem]
+        simp only [List.mem_range, Nat.pred_eq_sub_one, Nat.lt_sub_iff_add_lt]
+        refine forall_congr' fun i => forall_congr' fun hi => ?_
+        simp [List.getD_eq_getElem?_getD, hi, Nat.lt_of_succ_lt hi]
+  have hdom : ComputablePred fun p : List ℕ × ℕ => p.1.SortedLT ∧ p.1.length = n :=
+    ((hsorted.comp Primrec.fst).and
+      (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst) (Primrec.const n))).computablePred
+  have hval : ComputablePred fun p : List ℕ × ℕ => f p.1 = p.2 :=
+    Computable.computablePred <|
+      (Primrec.beq.to_comp.comp (hf.comp Computable.fst) Computable.snd).of_eq fun _ =>
+        beq_eq_decide _ _
+  exact (hdom.and hval).of_eq fun ⟨s, d⟩ => by rw [Set.mem_graphOn, Set.mem_ofPred_eq]
 
 /-- `H : Set ℕ` is an infinite homogeneous set for the coded `n`-tuple coloring `C`. -/
 def IsHomogeneousFor (n : ℕ) (H C : Set ℕ) : Prop :=
@@ -452,7 +465,7 @@ theorem rt_one_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k
     id_computableReducible_iff.2
       ⟨encodeColoring 1 fun _ => 0,
         Problem.mem_instances_rt.2 (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun _ _ _ => hk⟩),
-        computablePred_mem_encodeColoring_one_const 0⟩⟩
+        computablePred_mem_encodeColoring (Computable.const 0)⟩⟩
 
 /-- `IPHP` is computably equivalent to `Problem.id`. -/
 theorem iphp_computableEquivalent_id : Problem.iphp ≡_c Problem.id :=
