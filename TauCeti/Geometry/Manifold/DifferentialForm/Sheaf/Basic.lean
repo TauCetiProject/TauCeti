@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Colimits
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
-public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
-import Mathlib.Topology.Sheaves.LocalPredicate
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 
@@ -32,7 +28,8 @@ The exterior derivative commutes with restriction, so it is a morphism of sheave
 cochain complex of sheaves is `TauCeti.smoothDeRhamSheafComplex I M F`. In degree zero, `Ω⁰(-; F)`
 is the sheaf of smooth `F`-valued functions (`TauCeti.smoothFormSheafZeroIso`).
 
-That the complex is a resolution of the constant sheaf `F` is proved in
+The complex is defined for every normed space `F` and every manifold of class `C²`. If `M` is smooth
+and `F` is complete, it is a resolution of the constant sheaf `F`; this is proved in
 `TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Resolution`.
 
 ## Main definitions
@@ -50,6 +47,9 @@ That the complex is a resolution of the constant sheaf `F` is proved in
 
 ## References
 
+* The proof that smooth forms are a sheaf, by comparison with the subsheaf cut out by a local
+  predicate, follows `TauCeti.formModPresheaf.isSheaf` in
+  `TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.ModPresheaf`.
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in Mathematics
   82, Springer, 1982, Sections 2 and 8.
 * Frank W. Warner, *Foundations of Differentiable Manifolds and Lie Groups*, Graduate Texts in
@@ -89,6 +89,13 @@ subset `U` are the smooth forms on `U`, and restriction is pullback along the in
   map_comp f g := AddCommGrpCat.ext fun φ ↦
     (SmoothForm.mpullback_mpullback (Opens.inclusion g.unop.le) (Opens.inclusion f.unop.le)
       (contMDiff_inclusion g.unop.le) (contMDiff_inclusion f.unop.le) φ).symm
+
+/-- The sections of `TauCeti.smoothFormPresheaf` over an open subset `U` are the smooth forms on
+`U`. -/
+@[simp]
+theorem smoothFormPresheaf_obj (U : (Opens (TopCat.of M))ᵒᵖ) :
+    (smoothFormPresheaf I M F k).obj U = AddCommGrpCat.of (SmoothForm I (U.unop : Opens M) F k) :=
+  (rfl)
 
 variable {I M F k}
 

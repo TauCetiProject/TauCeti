@@ -16,9 +16,9 @@ import TauCeti.Topology.Sheaves.Exact
 /-!
 # The de Rham resolution of the constant sheaf
 
-Let `M` be a manifold modelled on a normed space, possibly with boundary or corners, and let `F`
-be a real Banach space, for instance `ℝ` or `ℂ`. The sheaves of smooth `F`-valued forms resolve the
-constant sheaf with value `F`:
+Let `M` be a smooth manifold modelled on a normed space, possibly with boundary or corners, and let
+`F` be a real Banach space, for instance `ℝ` or `ℂ`. The sheaves of smooth `F`-valued forms resolve
+the constant sheaf with value `F`:
 
 `0 ⟶ F ⟶ Ω⁰(-; F) ⟶ Ω¹(-; F) ⟶ Ω²(-; F) ⟶ ⋯`
 
@@ -33,6 +33,9 @@ The statements for the complex have the form in which
 sheaf cohomology of the constant sheaf when the terms are acyclic.
 
 Exactness at `Ω⁰(-; F)` does not need a complete coefficient space; the Poincaré lemma does.
+In positive degrees the model space, the manifold and `F` may lie in different universes. The
+constant sheaf is embedded through Mathlib's sheaf of smooth functions, which is defined for a
+manifold and coefficients in the same universe.
 
 ## Main definitions
 
@@ -63,7 +66,7 @@ noncomputable section
 open CategoryTheory Limits Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
-universe u
+universe u v w
 
 namespace TauCeti
 
@@ -71,20 +74,25 @@ namespace TauCeti
 
 section Positive
 
-variable {E : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  (I : ModelWithCorners ℝ E H) (M F : Type u) [TopologicalSpace M] [ChartedSpace H M]
+variable {E : Type v} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) (M : Type u) [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  (F : Type w) [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- **The Poincaré lemma for sheaves of forms**: the sequence
 `Ω^k(-; F) ⟶ Ω^(k+1)(-; F) ⟶ Ω^(k+2)(-; F)` of sheaves of smooth forms is exact. -/
 theorem smoothFormSheaf.exact_d_d (k : ℕ) :
-    (ShortComplex.mk (d I M F k) (d I M F (k + 1)) (d_comp_d I M F k)).Exact :=
-  TopCat.Sheaf.exact_iff_locally_exact.2 fun U x hx φ hφ ↦ by
-    obtain ⟨V, hVU, ψ, hxV, hψ⟩ := SmoothForm.exists_mextDerivₗ_eq_mpullback_inclusion
-      ((d_hom_app_apply I M F (k + 1) (op U) φ).symm.trans hφ) hx
-    exact ⟨V, homOfLE hVU, ψ, hxV, (d_hom_app_apply I M F k (op V) ψ).trans
-      (hψ.trans (smoothFormPresheaf_map_apply (homOfLE hVU).op φ).symm)⟩
+    (ShortComplex.mk (d I M F k) (d I M F (k + 1)) (d_comp_d I M F k)).Exact := by
+  -- Sheafification in the universe of the sections, which may be larger than that of `M`.
+  let : SmallCategory (SmallModel.{max u v w} (Opens (TopCat.of M))) :=
+    smallCategorySmallModel.{max u v w} _
+  have : HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{max u v w} :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u v w} _ _
+  refine TopCat.Sheaf.exact_iff_locally_exact.2 fun U x hx φ hφ ↦ ?_
+  obtain ⟨V, hVU, ψ, hxV, hψ⟩ := SmoothForm.exists_mextDerivₗ_eq_mpullback_inclusion
+    ((d_hom_app_apply I M F (k + 1) (op U) φ).symm.trans hφ) hx
+  exact ⟨V, homOfLE hVU, ψ, hxV, (d_hom_app_apply I M F k (op V) ψ).trans
+    (hψ.trans (smoothFormPresheaf_map_apply (homOfLE hVU).op φ).symm)⟩
 
 /-- The de Rham complex of sheaves is exact in positive degrees. -/
 theorem exactAt_smoothDeRhamSheafComplex_succ (k : ℕ) :
@@ -164,7 +172,8 @@ theorem ofConstantSheaf_comp_d : ofConstantSheaf I M F ≫ d I M F 0 = 0 := by
 `F ⟶ Ω⁰(-; F) ⟶ Ω¹(-; F)` is exact. -/
 theorem exact_ofConstantSheaf_d :
     (ShortComplex.mk (ofConstantSheaf I M F) (d I M F 0) (ofConstantSheaf_comp_d I M F)).Exact :=
-  TopCat.Sheaf.exact_iff_locally_exact.2 fun U x hx (φ : SmoothForm I (U : Opens M) F 0) hφ ↦ by
+  TopCat.Sheaf.exact_iff_locally_exact.{u, u}.2 fun U x hx
+      (φ : SmoothForm I (U : Opens M) F 0) hφ ↦ by
     let f : LocallyConstant U F := ⟨fun y ↦ φ.val y 0,
       (mextDerivₗ_zero_eq_zero_iff I φ).1 ((d_hom_app_apply I M F 0 (op U) φ).symm.trans hφ)⟩
     -- On the fibre `V` of `f` through `x`, an open subset of `U`, `φ` is the constant `f ⟨x, hx⟩`.

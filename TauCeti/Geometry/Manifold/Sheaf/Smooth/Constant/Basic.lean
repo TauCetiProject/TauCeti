@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
-public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
-public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 /-!
 # The constant sheaf inside the sheaf of smooth functions
 
-Let `M` be a manifold and `A` an abelian Lie group. Sending `a : A` to the constant function `a` on
-every open subset is a morphism from the constant presheaf to the sheaf of smooth `A`-valued
-functions on `M` (`TauCeti.smoothSheafAddCommGroup.constToSmooth`), so it extends to the constant
-sheaf (`TauCeti.smoothSheafAddCommGroup.ofConstantSheaf`). The extension is a monomorphism, because
+Let `M` be a manifold over a nontrivially normed field `𝕜`, for instance `ℝ` or `ℂ`, and `A` an
+abelian Lie group over `𝕜`. Sending `a : A` to the constant function `a` on every open subset is a
+morphism from the constant presheaf to the sheaf of smooth `A`-valued functions on `M`
+(`TauCeti.smoothSheafAddCommGroup.constToSmooth`), so it extends to the constant sheaf
+(`TauCeti.smoothSheafAddCommGroup.ofConstantSheaf`). The extension is a monomorphism, because
 constants which agree as functions on a neighbourhood of a point are equal, and it is natural in
 `A`.
 
@@ -43,9 +42,10 @@ universe u
 
 namespace TauCeti.smoothSheafAddCommGroup
 
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
-  [TopologicalSpace HM] (IM : ModelWithCorners ℝ EM HM) {E : Type*} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] {HM : Type*}
+  [TopologicalSpace HM] (IM : ModelWithCorners 𝕜 EM HM) {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
   (M : Type u) [TopologicalSpace M] [ChartedSpace HM M]
   (A : Type u) [AddCommGroup A] [TopologicalSpace A] [ChartedSpace H A] [LieAddGroup I ∞ A]
 
@@ -118,7 +118,7 @@ theorem ofConstantSheaf_hom_app_constantSheafAdj_unit_app (a : A) :
   exact ContMDiffMap.ext fun x ↦ constToSmooth_app_apply _ a x
 
 variable {A} {A' : Type u} [AddCommGroup A'] [TopologicalSpace A'] {H' : Type*}
-  [TopologicalSpace H'] (I' : ModelWithCorners ℝ E H') [ChartedSpace H' A'] [LieAddGroup I' ∞ A']
+  [TopologicalSpace H'] (I' : ModelWithCorners 𝕜 E H') [ChartedSpace H' A'] [LieAddGroup I' ∞ A']
 
 /-- The inclusion of constant sheaves into smooth function sheaves is natural in the coefficient
 group: for a smooth additive map `φ : A →+ A'`, applying `φ` to constants and then including

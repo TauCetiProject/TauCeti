@@ -23,7 +23,7 @@ every section over a neighbourhood of that point killed by the second map lifts 
 first map after restricting to a smaller neighbourhood
 (`CategoryTheory.ShortComplex.stalkFunctor_map_exact_of_locally_exact`).
 
-A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact if and
+A short complex `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact if and
 only if every section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` near every point
 (`TopCat.Sheaf.exact_iff_locally_exact`), in particular as soon as the sequences of sections
 `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the topology
@@ -114,15 +114,16 @@ theorem isZero_stalk_cokernel_iff_epi {C : Type u'} [Category.{u} C] [Preadditiv
   have : Φ.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_isLeftAdjoint Φ
   (PreservesCokernel.iso Φ φ).isZero_iff.trans (Preadditive.epi_iff_isZero_cokernel (Φ.map φ)).symm
 
-section Abelian
+section LocallyExact
 
 variable {X : TopCat.{u}}
-  {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
-  {B : Set (Opens X)}
+  {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{w})}
+  [HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{w}]
 
-/-- A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups is exact if and only if every section of
-`F₂` over an open `U` killed by `F₂ ⟶ F₃` restricts, on a neighbourhood of every point of `U`, to
-the image of a section of `F₁`. -/
+/-- A short complex `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups is exact if and only if every section
+of `F₂` over an open `U` killed by `F₂ ⟶ F₃` restricts, on a neighbourhood of every point of `U`, to
+the image of a section of `F₁`. The groups may lie in any universe for which sheafification
+exists. -/
 theorem exact_iff_locally_exact :
     S.Exact ↔ ∀ (U : Opens X), ∀ x ∈ U, ∀ s : S.X₂.obj.obj (op U), S.g.hom.app (op U) s = 0 →
       ∃ (V : Opens X) (i : V ⟶ U) (t : S.X₁.obj.obj (op V)), x ∈ V ∧
@@ -133,10 +134,10 @@ theorem exact_iff_locally_exact :
   · obtain ⟨V, i, t, hxV, ht⟩ := h U x hx s hs
     exact ⟨V, i, ⟨t, ht⟩, hxV⟩
 
-/-- A sequence of sheaves of abelian groups is exact when the sequences of its sections over the
+/-- A short complex of sheaves of abelian groups is exact when the sequences of its sections over the
 members of a basis of the topology are exact: every section of `F₂` over a basic open killed by
 `F₂ ⟶ F₃` comes from a section of `F₁`. -/
-theorem exact_of_isBasis (hB : Opens.IsBasis B)
+theorem exact_of_isBasis {B : Set (Opens X)} (hB : Opens.IsBasis B)
     (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
       ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
     S.Exact :=
@@ -145,6 +146,13 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
     obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
       rw [S.g.hom.naturality_apply, hs, map_zero]
     exact ⟨V, homOfLE hVU, t, hxV, ht⟩
+
+end LocallyExact
+
+section Abelian
+
+variable {X : TopCat.{u}}
+  {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
 
 /-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
 monomorphism, the sections of `F₁` are the sections of `F₂` killed by `F₂ ⟶ F₃`: over every open
