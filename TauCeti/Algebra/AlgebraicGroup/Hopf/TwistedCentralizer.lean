@@ -50,6 +50,8 @@ centralizer in `G(A)` of the Frobenius norm of `b`.
 * `AlgHom.twistedCentralizer σ b`: the subgroup of the points `g` with `g * b = b * σ(g)`.
 * `AlgHom.twistedCentralizerCongr`: conjugation by `g`, from the twisted centralizer of `b` to that
   of `g * b * σ(g)⁻¹`.
+* `AlgHom.twistedCentralizerOneEquiv`: the isomorphism of the group of rational points with the
+  twisted centralizer of the identity, if only the elements of the base ring are fixed by `σ`.
 * `AlgHom.twistedCentralizerBaseChange σ A b`: the twisted centralizer of `b` with coefficients in
   `A`, a subgroup of the points with values in `A ⊗[R] L`.
 * `AlgHom.twistedCentralizerFunctor σ b`: the group-valued functor `J_b`.
@@ -121,6 +123,39 @@ theorem mem_twistedCentralizer_iff {σ : A →ₐ[R] A} {b g : WithConv (H →�
 theorem twistedCentralizer_one (σ : A →ₐ[R] A) :
     twistedCentralizer σ (1 : WithConv (H →ₐ[R] A)) = fixedSubgroup (mapValue σ) :=
   MonoidHom.fixedSubgroup_conj_one_comp (G := WithConv (H →ₐ[R] A)) (mapValue σ)
+
+/-- **The twisted centralizer of the identity is the group of rational points.** If the elements of
+`A` fixed by `σ` are those of `R`, extension of scalars identifies `G(R)` with the twisted
+centralizer of the identity in `G(A)`. -/
+noncomputable def twistedCentralizerOneEquiv [FaithfulSMul R A] {σ : A →ₐ[R] A}
+    (hσ : ∀ a, σ a = a → a ∈ Set.range (algebraMap R A)) :
+    WithConv (H →ₐ[R] R) ≃* twistedCentralizer σ (1 : WithConv (H →ₐ[R] A)) :=
+  MulEquiv.ofBijective
+    ((mapValue (Algebra.ofId R A)).codRestrict (twistedCentralizer σ 1) fun x ↦ by
+      rw [twistedCentralizer_one, mem_fixedSubgroup, mapValue_mapValue_ofId])
+    ⟨fun _ _ h ↦ mapValue_injective (FaithfulSMul.algebraMap_injective R A)
+      (congrArg Subtype.val h), fun ⟨x, hx⟩ ↦ by
+      rw [twistedCentralizer_one, mem_fixedSubgroup] at hx
+      obtain ⟨y, hy⟩ := (mem_mrange_mapValue_iff_mapValue_eq (φ := Algebra.ofId R A)
+        (FaithfulSMul.algebraMap_injective R A) (τ := σ)
+        (Set.Subset.antisymm hσ (by rintro _ ⟨r, rfl⟩; exact σ.commutes r))).2 hx
+      exact ⟨y, Subtype.ext hy⟩⟩
+
+/-- The identification of rational points with the twisted centralizer of the identity is extension
+of scalars. -/
+@[simp]
+theorem coe_twistedCentralizerOneEquiv_apply [FaithfulSMul R A] {σ : A →ₐ[R] A}
+    (hσ : ∀ a, σ a = a → a ∈ Set.range (algebraMap R A)) (x : WithConv (H →ₐ[R] R)) :
+    (twistedCentralizerOneEquiv hσ x : WithConv (H →ₐ[R] A)) = mapValue (Algebra.ofId R A) x :=
+  (rfl)
+
+/-- The rational point of an element of the twisted centralizer of the identity extends to that
+element. -/
+theorem mapValue_twistedCentralizerOneEquiv_symm [FaithfulSMul R A] {σ : A →ₐ[R] A}
+    (hσ : ∀ a, σ a = a → a ∈ Set.range (algebraMap R A))
+    (x : twistedCentralizer σ (1 : WithConv (H →ₐ[R] A))) :
+    mapValue (Algebra.ofId R A) ((twistedCentralizerOneEquiv hσ).symm x) = x := by
+  rw [← coe_twistedCentralizerOneEquiv_apply hσ, MulEquiv.apply_symm_apply]
 
 /-- For the identity endomorphism, the twisted centralizer of `b` is the centralizer of `b`. -/
 theorem twistedCentralizer_id (b : WithConv (H →ₐ[R] A)) :

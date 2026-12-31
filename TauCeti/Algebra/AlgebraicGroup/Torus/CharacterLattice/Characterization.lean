@@ -15,7 +15,8 @@ import TauCeti.Algebra.Group.Equiv.Pow
 
 A group of multiplicative type is a torus exactly when its geometric character group is
 torsion-free. The criterion also applies to any chosen diagonalizable presentation over the
-algebraic closure. No perfectness assumption on the ground field is needed.
+algebraic closure. No perfectness assumption on the ground field is needed. The characters
+of a torus over an arbitrary extension of the ground field are torsion-free too.
 
 ## References
 
@@ -25,6 +26,7 @@ algebraic closure. No perfectness assumption on the ground field is needed.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -59,5 +61,11 @@ theorem multiplicativeTypeCommHopfAlgProperty.torus_iff_isMulTorsionFree_geometr
     (multiplicativeTypeCommHopfAlgProperty_iff_exists_iso_coordinateRing k H).mp hH
   exact (torus_iff_isMulTorsionFree_of_baseChange_iso_coordinateRing G i).trans
     (CommHopfAlgCat.geometricCharacterGroupEquivOfIso k H G i).isMulTorsionFree_iff.symm
+
+/-- The characters of a torus over any extension of the base field form a torsion-free group. -/
+instance TorusCommHopfAlgCat.isMulTorsionFree_characterGroup (T : TorusCommHopfAlgCat.{u} k)
+    (M : Type u) [Field M] [Algebra k M] : IsMulTorsionFree (GroupLike M (M ⊗[k] T.obj)) :=
+  T.obj.obj.isMulTorsionFree_characterGroup
+    (T.property.geometricallyReduced k T.obj) (T.property.geometricallyConnected k T.obj) M
 
 end TauCeti

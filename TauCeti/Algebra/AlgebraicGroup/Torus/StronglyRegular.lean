@@ -39,6 +39,8 @@ Steinberg, for perfect `K`, and of Borel and Springer in general. Then `g` and `
 ## Main definitions
 
 * `WithConv.IsStronglyRegular`: strongly regular elements.
+* `WithConv.IsStronglyRegular.centralizerTorus`: the centralizer of a strongly regular element, as
+  an object of the category of tori.
 
 ## Main results
 
@@ -53,6 +55,8 @@ Steinberg, for perfect `K`, and of Borel and Springer in general. Then `g` and `
   to a strongly regular one over some extension is conjugate to it.
 * `WithConv.IsStronglyRegular.isConj_mapValue_iff`: the same statement for a strongly regular
   element defined over a subfield.
+* `WithConv.IsStronglyRegular.isConj_mapValue_of_isConj_mapValue`: two elements over the subfield
+  that become conjugate over some extension of it are conjugate over the fraction field.
 
 ## References
 
@@ -137,6 +141,12 @@ variable (hg : IsStronglyRegular g)
 
 include hg
 
+/-- The centralizer of a strongly regular element, as an object of the category of tori. -/
+@[expose] noncomputable def centralizerTorus : TorusCommHopfAlgCat K :=
+  ⟨FiniteTypeCommHopfAlgCat.quotient
+    ⟨.of K H, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
+    (HopfIdeal.pointCentralizer {g}), isStronglyRegular_def.1 hg⟩
+
 /-- The centralizer of a strongly regular element is smooth. -/
 theorem smooth_quotient_pointCentralizer :
     Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {g}).toIdeal) :=
@@ -193,6 +203,21 @@ theorem isConj_mapValue_iff {L : Type u} [Field L] [Algebra K L]
   refine e.isConj_apply_iff.1 ((heg ▸ hg.pointsBaseChange L).isConj_of_isConj_mapValue R A ?_)
   rw [he, he, MulEquiv.isConj_apply_iff, hgA]
   exact h
+
+/-- **Two rational points that are conjugate over some extension are conjugate over `L`**, if `g` is
+strongly regular and `L` is an extension of `K` that is the fraction field of a henselian discrete
+valuation ring `R` with algebraically closed residue field. The extension is an arbitrary nonzero
+`K`-algebra `A`, which need not contain `L`. -/
+theorem isConj_mapValue_of_isConj_mapValue (L : Type u) [Field L] [Algebra K L]
+    (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+    [HenselianLocalRing R] [IsAlgClosed (ResidueField R)] [Algebra R L]
+    [IsFractionRing R L] (A : Type v) [CommRing A] [Nontrivial A] [Algebra K A]
+    (h : IsConj (mapValue (Algebra.ofId K A) g) (mapValue (Algebra.ofId K A) g')) :
+    IsConj (mapValue (Algebra.ofId K L) g) (mapValue (Algebra.ofId K L) g') := by
+  have := hg.smooth_quotient_pointCentralizer
+  refine (hg.isConj_mapValue_iff R (AlgebraicClosure L)).1 ?_
+  rw [mapValue_mapValue_ofId]
+  exact HopfAlgebra.isConj_mapValue_of_isSepClosed A h (AlgebraicClosure L)
 
 end IsStronglyRegular
 

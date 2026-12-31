@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.StronglyRegular
+import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hilbert90
 import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.RelativeInvariant
+import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.RelativeInvariant
 
 /-!
 # Examples of relative invariants
@@ -19,7 +21,9 @@ These examples check `WithConv.IsStronglyRegular` and
 * for `b = 1` the relative invariant of `g` is the trivial class;
 * a diagonal matrix in `GL_n(E)` with distinct entries is strongly regular, so an element of
   `GL_n(Breve E)` that is conjugate to it over the algebraic closure is conjugate to it over
-  `Breve E`.
+  `Breve E`;
+* for `b = 1` and a strongly regular element of `SL_n(E)` with centralizer `T`, every torsion class
+  of `B(T)` is the image of the invariant `inv(g, g')` of some `g'` in `SL_n(E)`.
 -/
 
 open TauCeti TauCeti.HopfIdeal TauCeti.MaxUnramifiedCompletion WithConv
@@ -56,3 +60,15 @@ example {n : ℕ} {t : Fin n → Eˣ} (ht : Function.Injective t)
       (AlgHom.mapValue (IsScalarTower.toAlgHom E (Breve E) (AlgebraicClosure (Breve E))) x)) :
     IsConj (AlgHom.mapValue (Algebra.ofId E (Breve E)) (GeneralLinear.diagonalPoint t)) x :=
   ((GeneralLinear.isStronglyRegular_diagonal ht).isConj_mapValue_breve_iff _).1 hx
+
+-- In `SL_n(E)` every torsion class of `B(T)` comes from a rational class in the stable class.
+example {n : ℕ} {g : WithConv (SpecialLinear.coordinateHopfAlgebra E n →ₐ[E] E)}
+    (hg : IsStronglyRegular g) {c : KottwitzSet E hg.centralizerTorus.obj}
+    (hc : c ∈ CommGroup.torsion (KottwitzSet E hg.centralizerTorus.obj)) :
+    ∃ g' h, galoisH1ToKottwitzSet hg.centralizerTorus
+      (GaloisPoints.conjInvariant (L := SeparableClosure E) g g' h) = c := by
+  rw [← range_galoisH1ToKottwitzSet_eq_torsion] at hc
+  obtain ⟨z, rfl⟩ := hc
+  obtain ⟨g', h, hz⟩ := GaloisPoints.exists_conjInvariant_eq (g := g) (z := z)
+    (Subsingleton.elim _ _)
+  exact ⟨g', h, congrArg _ hz⟩
