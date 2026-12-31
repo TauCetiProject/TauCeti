@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Descent
+import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Points of the loop Grassmannian over an algebra
@@ -213,6 +214,18 @@ theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
     {z : LoopGrassmannianPoints k H R} (hz : z ∈ Z.obj (op (op (CommAlgCat.of k R)))) :
     loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) :=
   loopGrassmannianMapValue_def f z ▸ Z.map _ hz
+
+/-- Membership in an fpqc subsheaf `Z` of `Gr_G` can be tested after a faithfully flat extension. -/
+theorem loopGrassmannianMapValue_mem_iff_of_faithfullyFlat
+    {Z : Subfunctor (loopGrassmannian k H).obj}
+    (hZ : Presieve.IsSheaf (CommAlgCat.fpqcTopology k) Z.toFunctor) {f : R →ₐ[k] S}
+    (hf : f.toRingHom.FaithfullyFlat) {z : LoopGrassmannianPoints k H R} :
+    loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) ↔
+      z ∈ Z.obj (op (op (CommAlgCat.of k R))) := by
+  rw [loopGrassmannianMapValue_def]
+  exact (Z.mem_obj_iff_of_covering_singleton
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property) hZ _
+    (CommAlgCat.generate_singleton_op_mem_fpqcTopology (CommAlgCat.ofHom f) hf) z).symm
 
 end MapValue
 

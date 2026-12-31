@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
@@ -37,7 +38,8 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
   `p` together with the quotient map by `kernelHopfIdeal p` is short exact, and every short exact
   sequence is isomorphic to this one (`isShortExact_iff_exists_iso`).
 * The quotient is recovered from the subgroup: the functions on `G` invariant under `N` are
-  exactly the functions pulled back from `Q` (`IsShortExact.coinvariants_eq_range`).
+  exactly the functions pulled back from `Q` (`IsShortExact.coinvariants_eq_range`). The group `G`
+  is faithfully flat over their spectrum `G/N`, and `G × N → G ×_{G/N} G` is an isomorphism.
 * On `A`-points, for every commutative `R`-algebra `A`, the sequence
   `N(A) → G(A) → Q(A)` is exact at `G(A)` (`IsShortExact.ker_mapPointsFunctor_app_eq_range`),
   so the points of `N` map to the identity of `Q(A)`
@@ -70,6 +72,9 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 * `TauCeti.CommHopfAlgCat.isShortExact_iff_exists_iso`: short exact sequences are, up to
   isomorphism, the canonical ones.
 * `TauCeti.CommHopfAlgCat.IsShortExact.coinvariants_eq_range`: `O(Q) = O(G)^N`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.faithfullyFlat_val_coinvariants` and
+  `TauCeti.CommHopfAlgCat.IsShortExact.canonicalMap_injective`: faithful flatness over the invariant
+  functions, and injectivity of the canonical map.
 * `TauCeti.CommHopfAlgCat.IsShortExact.ker_mapPointsFunctor_app_eq_range`: exactness on points.
 * `TauCeti.CommHopfAlgCat.IsShortExact.isIsogeny_iff_moduleFinite`: finite kernels and isogenies.
 * `TauCeti.CommHopfAlgCat.IsShortExact.moduleProjective`: the quotient map of finite projective
@@ -92,6 +97,7 @@ public section
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 
 open CategoryTheory WithConv
+open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -155,6 +161,45 @@ theorem coinvariants_eq_range (h : IsShortExact p i) :
     (HopfIdeal.kerOfSurjective i.hom h.surjective).coinvariants = p.hom.toAlgHom.range := by
   rw [h.kerOfSurjective_eq_kernelHopfIdeal]
   exact coinvariants_kernelHopfIdeal_eq_range p h.faithfullyFlat
+
+/-- In a short exact sequence, `G` is faithfully flat over the spectrum of the functions on `G`
+invariant under the subgroup `N`. -/
+theorem faithfullyFlat_val_coinvariants (h : IsShortExact p i) :
+    (HopfIdeal.kerOfSurjective i.hom h.surjective).coinvariants.val.toRingHom.FaithfullyFlat := by
+  rw [h.coinvariants_eq_range]
+  have hp : Function.Injective p.hom.toAlgHom := h.faithfullyFlat.injective
+  -- The inclusion of the range is the inverse of `Q ≃ range p` followed by `p`.
+  have hcomp : p.hom.toAlgHom.range.val =
+      p.hom.toAlgHom.comp (AlgEquiv.ofInjective _ hp).symm.toAlgHom := by
+    ext x
+    obtain ⟨q, rfl⟩ := (AlgEquiv.ofInjective _ hp).surjective x
+    simp
+  rw [hcomp]
+  exact .comp (.of_bijective (AlgEquiv.ofInjective _ hp).symm.bijective) h.faithfullyFlat
+
+/-- In a short exact sequence, the canonical map `G × N → G ×_{Spec B} G` of the subgroup `N`, where
+`B` is the algebra of functions on `G` invariant under `N`, is injective on coordinate algebras. It
+is always surjective there (`TauCeti.HopfIdeal.canonicalMap_surjective`). -/
+theorem canonicalMap_injective (h : IsShortExact p i) :
+    Function.Injective (HopfIdeal.kerOfSurjective i.hom h.surjective).canonicalMap := by
+  have hB := h.coinvariants_eq_range
+  rw [h.kerOfSurjective_eq_kernelHopfIdeal] at hB ⊢
+  let := p.hom.toAlgHom.toAlgebra
+  have hmem (q : Q) : p.hom q ∈ (kernelHopfIdeal p).coinvariants := hB ▸ ⟨q, rfl⟩
+  have : TensorProduct.CompatibleSMul (kernelHopfIdeal p).coinvariants Q G G :=
+    ⟨fun q x y ↦ TensorProduct.smul_tmul (⟨p.hom q, hmem q⟩ : (kernelHopfIdeal p).coinvariants) x y⟩
+  -- The canonical map of `N` after the projection is the kernel-pair equivalence of `G → Q`.
+  have hcomp (s : G ⊗[Q] G) : (kernelHopfIdeal p).canonicalMap
+      (TensorProduct.mapOfCompatibleSMul (kernelHopfIdeal p).coinvariants Q Q G G s) =
+        kernelPairTensorEquiv p s := by
+    induction s with
+    | tmul x y => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  refine (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
+  obtain ⟨s, rfl⟩ :=
+    TensorProduct.mapOfCompatibleSMul_surjective (kernelHopfIdeal p).coinvariants Q Q G G t
+  rw [hcomp, map_eq_zero_iff _ (kernelPairTensorEquiv p).injective] at ht
+  rw [ht, map_zero]
 
 /-- Exactness on points: for every commutative `R`-algebra `A`, an `A`-point of `G` maps to the
 identity of `Q(A)` exactly when it comes from an `A`-point of `N`. -/
