@@ -24,9 +24,9 @@ the corner `e_S H(𝔤, K) e_S`, an algebra with unit `e_S`. It acts on the part
 The corners exhaust `H(𝔤, K)`, and the parts `e_S M` exhaust a nondegenerate module `M`. For
 `S ⊆ T` there are inclusions of corners and of parts, and these are compatible with the actions.
 
-Let `V` be the `(𝔤, K)`-module of a nondegenerate module. Then `e_S V` is the sum of the isotypic
-components of `V` of the types in `S`. If `V` is irreducible, then `e_S V` is zero or a simple
-module over the corner.
+Let `V` be the `(𝔤, K)`-module of a nondegenerate module `M`. Then `e_S V` is the sum of the
+isotypic components of `V` of the types in `S`. If `V` is irreducible, then `e_S M` is zero or a
+simple module over the corner.
 
 At the finite places the same role is played by the normalized indicators `e_U` of compact open
 subgroups. The elements `e_S ⊗ e_U` are idempotent local units of the tensor product of the two
@@ -51,7 +51,7 @@ algebras, and the corner at `e_S ⊗ e_U` is the tensor product of the corners a
   enlarging `S`.
 * `TauCeti.archimedeanHeckeAlgebra.finiteTypePart_gkCarrier`: `e_S V` is the sum of the isotypic
   components of the types in `S`.
-* `TauCeti.archimedeanHeckeAlgebra.isSimpleModule_finiteTypePart`: `e_S V` is zero or
+* `TauCeti.archimedeanHeckeAlgebra.isSimpleModule_finiteTypePart`: `e_S M` is zero or
   simple for irreducible `V`.
 * `TauCeti.archimedeanHeckeAlgebra.exists_tmul_normalizedIndicator_forall_mul_eq_self`: the
   elements `e_S ⊗ e_U` are local units of the tensor product with a Hecke algebra of a totally
@@ -262,16 +262,13 @@ theorem finiteTypePart_gkCarrier (S : Finset ι) :
 
 variable {hM}
 
-/-- **The part `e_S V` of an irreducible `(𝔤, K)`-module is simple** over the corner
-`e_S H(𝔤, K) e_S` if it is nonzero. -/
+/-- **A nonzero part `e_S M` is simple** over the corner `e_S H(𝔤, K) e_S`, for a nondegenerate
+module `M` with irreducible `(𝔤, K)`-module. -/
 theorem isSimpleModule_finiteTypePart
     (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
-    (hirr : (gkModule hM).IsIrreducible) {S : Finset ι}
-    (hS : finiteTypePart I models (GKCarrier hM) S ≠ ⊥) :
-    IsSimpleModule (finiteTypeCorner I h S) (finiteTypePart I models (GKCarrier hM) S) :=
+    (hirr : (gkModule hM).IsIrreducible) {S : Finset ι} (hS : finiteTypePart I models M S ≠ ⊥) :
+    IsSimpleModule (finiteTypeCorner I h S) (finiteTypePart I models M S) :=
   have := isSimpleModule_of_isIrreducible_gkModule hM hirr
-  have : IsSimpleModule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM) :=
-    .congr (toGKCarrier hM).symm
   IsIdempotentElem.isSimpleModule_corner_inr_smul_top _ hS
 
 /-- **An irreducible `(𝔤, K)`-module is determined by a nonzero part.** Two nondegenerate modules
