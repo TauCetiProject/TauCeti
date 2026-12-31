@@ -29,6 +29,9 @@ ring `⨁ i, H²ⁱ(X; k)`, and can be localized at sets of even classes, such a
   cohomology ring.
 * `TopCat.evenSingularCohomologyInclusion_apply_two_mul`,
   `TopCat.evenSingularCohomologyInclusion_apply_of_odd`: the components of an even class.
+* `TopCat.evenSingularCohomologyInclusion_injective`: the inclusion is injective.
+* `TopCat.evenSingularCohomologyInclusion_surjective_of_isZero_odd`: the inclusion is surjective if
+  the cohomology of `X` vanishes in odd degrees.
 * `TopCat.commute_evenSingularCohomologyInclusion`: even classes commute with all classes.
 * `TopCat.commute_of_singularCohomology_of_even`: a homogeneous class of even degree commutes with
   all classes.
@@ -47,7 +50,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory DirectSum
+open CategoryTheory Limits MonoidalCategory DirectSum
 
 universe w
 
@@ -108,6 +111,31 @@ theorem evenSingularCohomologyInclusion_apply_of_odd
   | zero => rw [map_zero, DirectSum.zero_apply]
   | add x y hx hy => rw [map_add, DirectSum.add_apply, hx, hy, add_zero]
   | of j a => rw [evenSingularCohomologyInclusion_of, of_eq_of_ne _ _ _ (by omega)]
+
+/-- **The inclusion of the even cohomology ring is injective.** -/
+theorem evenSingularCohomologyInclusion_injective :
+    Function.Injective (X.evenSingularCohomologyInclusion (k := k)) := fun x y hxy ↦
+  DirectSum.ext fun i ↦ by
+    rw [← X.evenSingularCohomologyInclusion_apply_two_mul, hxy,
+      X.evenSingularCohomologyInclusion_apply_two_mul]
+
+/-- **If the cohomology of `X` vanishes in odd degrees, every class is even**: the inclusion of the
+even cohomology ring in the cohomology ring is then surjective. -/
+theorem evenSingularCohomologyInclusion_surjective_of_isZero_odd
+    (hX : ∀ n, Odd n → IsZero
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n)) :
+    Function.Surjective (X.evenSingularCohomologyInclusion (k := k)) := fun x ↦ by
+  induction x using DirectSum.induction_on with
+  | zero => exact ⟨0, map_zero _⟩
+  | add x y hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x + y, map_add _ _ _⟩
+  | of n a =>
+    rcases Nat.even_or_odd' n with ⟨i, rfl | rfl⟩
+    · exact ⟨DirectSum.of _ i a, X.evenSingularCohomologyInclusion_of a⟩
+    · have := ModuleCat.subsingleton_of_isZero (hX _ (odd_two_mul_add_one i))
+      exact ⟨0, by rw [Subsingleton.elim a 0, map_zero, map_zero]⟩
 
 /-- **Even classes are central**: they commute with every class of the cohomology ring. -/
 theorem commute_evenSingularCohomologyInclusion
