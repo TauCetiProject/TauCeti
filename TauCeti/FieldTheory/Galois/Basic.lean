@@ -20,6 +20,8 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   `IntermediateField.restrictScalars_fixingSubgroupEquiv`: `IntermediateField.fixingSubgroupEquiv`
   matches `Gal(E/K)` with the fixing subgroup of `K` in `Gal(E/F)` by restriction of scalars;
   in particular `IntermediateField.restrictScalars_mem_fixingSubgroup`.
+* `IntermediateField.apply_aeval_of_mem_fixingSubgroup`: an automorphism fixing `K` commutes with
+  the evaluation of polynomials with coefficients in `K`.
 * `IntermediateField.relIndex_fixingSubgroup_eq_index_extendScalars` identifies the relative
   index `[G_K : G_L]` for intermediate fields `K ≤ L` with the index of the fixing subgroup
   of `L` in the group of `K`-automorphisms of `E`.
@@ -116,6 +118,14 @@ defines by restricting scalars to `F`. -/
 theorem restrictScalars_fixingSubgroupEquiv (σ : K.fixingSubgroup) :
     (K.fixingSubgroupEquiv σ).restrictScalars F = σ :=
   AlgEquiv.ext fun y ↦ congrFun (coe_fixingSubgroupEquiv_apply K σ) y
+
+/-- An automorphism of `E / F` fixing `K` commutes with the evaluation of polynomials with
+coefficients in `K`. -/
+theorem apply_aeval_of_mem_fixingSubgroup {K : IntermediateField F E} {g : Gal(E/F)}
+    (hg : g ∈ K.fixingSubgroup) (p : Polynomial K) (x : E) :
+    g (Polynomial.aeval x p) = Polynomial.aeval (g x) p := by
+  simpa only [coe_fixingSubgroupEquiv_apply] using
+    (Polynomial.aeval_algHom_apply (K.fixingSubgroupEquiv ⟨g, hg⟩) x p).symm
 
 /-- The relative index of two fixing subgroups is the index of the upper field's
 fixing subgroup over the lower field. This holds without normality or separability. -/
