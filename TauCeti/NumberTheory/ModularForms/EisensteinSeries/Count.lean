@@ -253,4 +253,16 @@ theorem card_four : Nat.card (CharIndex 4 k) = if Even k then 3 else 2 := by
   simp only [zpow_natCast, neg_one_pow_eq_one_iff_even (R := ℂ) (by norm_num)] at h₁ h₄ ⊢
   split_ifs <;> omega
 
+/-- In odd weight at levels greater than two, the Eisenstein indices count the regular
+cusps of `Γ₁(N)`. At level four this excludes the cusp `1/2`. -/
+theorem card_eq_card_isRegular_cuspOrbit_Gamma1 (hN : 2 < N) (hk : Odd k) :
+    Nat.card (CharIndex N k) =
+      Nat.card {C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit //
+        C.IsRegular ((Gamma1 N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ)))} := by
+  by_cases h : N = 4
+  · subst N
+    rw [card_four, ite_eq_right (Nat.not_even_iff_odd.mpr hk),
+      card_isRegular_cuspOrbit_Gamma1_four]
+  rw [card_isRegular_cuspOrbit_Gamma1 h, card_eq_card_cuspOrbit_Gamma1 hN h]
+
 end TauCeti.EisensteinSeries.CharIndex
