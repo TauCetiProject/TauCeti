@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Decomposition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.ExponentClass
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OperatorCategory.FullSymbol
 import TauCeti.LinearAlgebra.Submodule.Independent
@@ -110,8 +109,8 @@ def fullSymbolsOfExponentClass (c : UnitAddCircle) (X Y : PseudodifferentialCat.
 theorem mem_fullSymbolsOfExponentClass_iff
     {a : (fullSymbol n M).obj X ⟶ (fullSymbol n M).obj Y} :
     a ∈ fullSymbolsOfExponentClass c X Y ↔
-      ∃ f ∈ homOfExponentClass c X Y, (fullSymbol n M).map f = a :=
-  Iff.rfl
+      ∃ f ∈ homOfExponentClass c X Y, (fullSymbol n M).map f = a := by
+  rw [fullSymbolsOfExponentClass, Submodule.mem_map, Functor.coe_mapLinearMap]
 
 /-- **The full symbol detects the exponent class.** -/
 @[simp]
@@ -139,7 +138,8 @@ variable (X) in
 /-- The identities of the full symbol category have degree `0`. -/
 theorem id_mem_fullSymbolsOfExponentClass :
     𝟙 ((fullSymbol n M).obj X) ∈ fullSymbolsOfExponentClass 0 X X :=
-  ⟨𝟙 X, id_mem_homOfExponentClass X, (fullSymbol n M).map_id X⟩
+  mem_fullSymbolsOfExponentClass_iff.2
+    ⟨𝟙 X, id_mem_homOfExponentClass X, (fullSymbol n M).map_id X⟩
 
 /-- **Composition of full symbols adds exponent classes.** -/
 theorem comp_mem_fullSymbolsOfExponentClass
@@ -147,9 +147,10 @@ theorem comp_mem_fullSymbolsOfExponentClass
     {b : (fullSymbol n M).obj Y ⟶ (fullSymbol n M).obj Z}
     (ha : a ∈ fullSymbolsOfExponentClass c X Y) (hb : b ∈ fullSymbolsOfExponentClass c' Y Z) :
     a ≫ b ∈ fullSymbolsOfExponentClass (c + c') X Z := by
-  obtain ⟨f, hf, rfl⟩ := ha
-  obtain ⟨g, hg, rfl⟩ := hb
-  exact ⟨f ≫ g, comp_mem_homOfExponentClass hf hg, (fullSymbol n M).map_comp f g⟩
+  obtain ⟨f, hf, rfl⟩ := mem_fullSymbolsOfExponentClass_iff.1 ha
+  obtain ⟨g, hg, rfl⟩ := mem_fullSymbolsOfExponentClass_iff.1 hb
+  exact mem_fullSymbolsOfExponentClass_iff.2
+    ⟨f ≫ g, comp_mem_homOfExponentClass hf hg, (fullSymbol n M).map_comp f g⟩
 
 variable (X Y) in
 /-- **The full symbols of distinct exponent classes are linearly independent.** -/

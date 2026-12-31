@@ -63,30 +63,6 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {X Y Z : PseudodifferentialCat.{u, v, w} n M} {m m' : ℝ}
 
-/-! ### The full symbol map on the operators of order `m` -/
-
-/-- The full symbol map `Ψ^m(X, Y) → S^m(X, Y)` on the operators of order `m`. -/
-def fullSymbolLinearMap (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
-    homOfOrder m X Y →ₗ[ℂ] fullSymbolsOfOrder m X Y :=
-  ((fullSymbol n M).mapLinearMap ℂ).restrict fun _ hf ↦
-    fullSymbol_map_mem_fullSymbolsOfOrder_iff.2 hf
-
-@[simp]
-theorem coe_fullSymbolLinearMap_apply (f : homOfOrder m X Y) :
-    (fullSymbolLinearMap m X Y f).val = (fullSymbol n M).map f.val :=
-  (rfl)
-
-theorem fullSymbolLinearMap_surjective : Function.Surjective (fullSymbolLinearMap m X Y) := by
-  rintro ⟨a, ha⟩
-  obtain ⟨f, hf, rfl⟩ := mem_fullSymbolsOfOrder_iff.1 ha
-  exact ⟨⟨f, hf⟩, Subtype.ext (coe_fullSymbolLinearMap_apply _)⟩
-
-/-- **The full symbol of order `m` vanishes exactly on the operators of order `-∞`.** -/
-theorem fullSymbolLinearMap_eq_zero_iff {f : homOfOrder m X Y} :
-    fullSymbolLinearMap m X Y f = 0 ↔ f.val ∈ (smoothingIdeal n M).hom X Y := by
-  rw [← Submodule.coe_eq_zero, coe_fullSymbolLinearMap_apply,
-    MorphismIdeal.quotientFunctor_map_eq_zero_iff]
-
 /-! ### The principal symbol sequence -/
 
 /-- The principal symbol of the morphisms of order `m`, as a linear map on `homOfOrder m X Y`. -/
@@ -106,9 +82,9 @@ theorem coe_homPrincipalSymbol_apply (f : homOfOrder m X Y) :
 /-- **The principal symbol of order `m` vanishes exactly on the operators of order `m - 1`.** -/
 theorem homPrincipalSymbol_eq_zero_iff {f : homOfOrder m X Y} :
     homPrincipalSymbol m X Y f = 0 ↔ f.val ∈ homOfOrder (m - 1) X Y := by
-  rw [homPrincipalSymbol, LinearMap.comp_apply, ← LinearMap.mem_ker,
-    ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap, Submodule.subtype_apply,
-    LinearMap.coe_restrict_apply, toLinearMapLM_apply, mem_homOfOrder_iff]
+  rw [← Submodule.coe_eq_zero, coe_homPrincipalSymbol_apply, mem_homOfOrder_iff,
+    ← sectionClassicalPrincipalSymbol_eq_zero_iff (mem_homOfOrder_iff.1 f.property)]
+  simp only [funext_iff, Pi.zero_apply]
 
 /-- The **principal symbol of a full symbol of order `m`**: the map
 `σ_m : S^m(X, Y) → S^m_hom(T*M \ 0; Hom(X, Y))` induced by the principal symbol of the operators of
@@ -174,6 +150,7 @@ theorem fullSymbolPrincipalSymbol_surjective [SigmaCompactSpace M] :
 variable (X) in
 /-- The principal symbol of the identity of a bundle in the full symbol category is, at every
 nonzero covector, the identity of the fibre. -/
+@[simp]
 theorem fullSymbolPrincipalSymbol_id (x : M)
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     (fullSymbolPrincipalSymbol 0 X X ⟨𝟙 _, id_mem_fullSymbolsOfOrder X⟩).val x ξ =
@@ -183,6 +160,7 @@ theorem fullSymbolPrincipalSymbol_id (x : M)
 
 /-- **The principal symbol of a composite is the fibrewise composite**: for `a ∈ S^m(X, Y)` and
 `b ∈ S^m'(Y, Z)`, `σ_{m + m'}(b ∘ a)(x, ξ) = σ_{m'}(b)(x, ξ) ∘ σ_m(a)(x, ξ)`. -/
+@[simp]
 theorem fullSymbolPrincipalSymbol_comp (a : fullSymbolsOfOrder m X Y)
     (b : fullSymbolsOfOrder m' Y Z) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
