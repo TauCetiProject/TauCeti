@@ -105,7 +105,7 @@ equivariant cohomology, are approached.
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  §4.2, Example 4.45 (the Hopf fibration `S¹ → S²ⁿ⁺¹ → CPⁿ`).
+  §4.2, Example 4.44 (the Hopf fibration `S¹ → S²ⁿ⁺¹ → CPⁿ`).
 -/
 
 public section

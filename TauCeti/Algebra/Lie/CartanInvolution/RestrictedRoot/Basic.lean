@@ -48,6 +48,8 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   `x ∈ 𝔤_μ`.
 * `Submodule.mem_restrictedRootSpace_span_singleton_iff`: for a line `𝔞 = R ∙ H`,
   `x ∈ 𝔤_μ ↔ [H, x] = μ(H) x`.
+* `Submodule.mem_restrictedRootSpace_iff_of_span_eq_top`: membership in `𝔤_μ` can be tested on a
+  family that spans `𝔞`.
 * `Submodule.killingForm_eq_zero_of_mem_restrictedRootSpace`: `B(𝔤_λ, 𝔤_μ) = 0` unless
   `λ + μ = 0`.
 * `Submodule.iSupIndep_restrictedRootSpace`, `Submodule.finite_restrictedRoots`: the restricted
@@ -179,6 +181,18 @@ theorem mem_restrictedRootSpace_span_singleton_iff {H : L} {μ : Dual R (R ∙ H
   obtain ⟨c, rfl⟩ := mem_span_singleton.mp hy
   rw [← SetLike.mk_smul_mk (r := c) (hx := mem_span_singleton_self H), map_smul, smul_eq_mul,
     mul_smul, ← h, coe_smul, smul_lie]
+
+/-- Membership in `𝔤_μ` can be tested on a family that spans `𝔞`: `x ∈ 𝔤_μ` exactly when
+`[v i, x] = μ(v i) x` for every `i`. -/
+theorem mem_restrictedRootSpace_iff_of_span_eq_top {ι : Sort*} {v : ι → 𝔞}
+    (hv : span R (Set.range v) = ⊤) :
+    x ∈ 𝔞.restrictedRootSpace μ ↔ ∀ i, ⁅(v i : L), x⁆ = μ (v i) • x := by
+  refine ⟨fun h i ↦ mem_restrictedRootSpace.mp h (v i),
+    fun h ↦ mem_restrictedRootSpace.mpr fun H ↦ ?_⟩
+  -- the linear maps `H ↦ [H, x]` and `H ↦ μ(H) x` on `𝔞` agree on the spanning family
+  have key : ((ad R L : L →ₗ[R] End R L).flip x).comp 𝔞.subtype = μ.smulRight x :=
+    LinearMap.ext_on_range hv fun i ↦ by simpa using h i
+  simpa using LinearMap.congr_fun key H
 
 /-- An abelian submodule `𝔞` lies in its centralizer `𝔤_0`. -/
 theorem le_restrictedRootSpace_zero (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :

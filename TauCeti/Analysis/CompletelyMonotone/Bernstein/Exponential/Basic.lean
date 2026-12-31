@@ -21,12 +21,13 @@ file proves the converse, so that the two classes determine each other:
 `x > 0`, `e^{-x f}` is continuous on `[0, ∞)` and completely monotone on `(0, ∞)`.**
 
 This is the standard correspondence between the two classes, and the form in which Bernstein
-functions enter probability theory: `e^{-x f}` completely monotone for all `x > 0` says exactly
-that `f` is the Laplace exponent of a possibly killed subordinator, the killing rate being
-`f 0`, which this library allows to be positive.
+functions enter probability theory: for `f` nonnegative and right-continuous at `0`, complete
+monotonicity of `e^{-x f}` for all `x > 0` says exactly that `f` is the Laplace exponent of a
+possibly killed subordinator, the killing rate being `f 0`, which this library allows to be
+positive.
 
-Quantifying over *all* `x > 0` is essential, and the proof shows why: differentiating
-`t ↦ e^{-x f(t)}` gives the exact identity
+It suffices to test a sequence of parameters `x > 0` tending to `0`, and the proof shows why:
+differentiating `t ↦ e^{-x f(t)}` gives the exact identity
 
 `- x⁻¹ · (e^{-x f})'(t) = f'(t) · e^{-x f(t)}`,
 
@@ -48,7 +49,8 @@ exponentials, and constants are completely monotone.
 * `TauCeti.isCompletelyMonotoneOnIoi_deriv_mul_exp_neg_mul`: for `x > 0`, the function
   `t ↦ f'(t) · e^{-x f(t)}` is completely monotone on `(0, ∞)` whenever `e^{-x f}` is.
 * `TauCeti.isBernsteinFunction_of_forall_isCompletelyMonotoneOnIoi_exp_neg_mul`: the converse
-  direction, that the family of exponentials forces `f` to be a Bernstein function.
+  direction, that a function nonnegative on `[0, ∞)` and right-continuous at `0`, all of whose
+  exponentials are completely monotone, is a Bernstein function.
 * `isBernsteinFunction_iff_nonneg_and_forall_isContinuousCompletelyMonotoneOnIoi_exp_neg_mul`: the
   resulting characterization of Bernstein functions.
 
@@ -83,7 +85,7 @@ theorem isCompletelyMonotoneOnIoi_deriv_mul_exp_neg_mul {x : ℝ} (hx : 0 < x)
   rw [Pi.smul_apply, smul_eq_mul, hexp.deriv]
   field_simp
 
-/-- **The exponentials of a Bernstein function determine it.**  If `f` is nonnegative on `[0, ∞)`,
+/-- **The converse, from the exponentials to `f`.**  If `f` is nonnegative on `[0, ∞)`,
 right-continuous at `0`, and `e^{-x f}` is completely monotone on `(0, ∞)` for every `x > 0`,
 then `f` is a Bernstein function.
 

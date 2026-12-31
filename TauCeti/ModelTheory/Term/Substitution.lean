@@ -52,6 +52,7 @@ Substitution fixes constants and acts argument by argument on unary and binary a
   `FirstOrder.Language.Term.exists_liftAt_self_var_inr_iff`,
   `FirstOrder.Language.Term.exists_liftAt_func_iff`,
   `FirstOrder.Language.Term.relabel_liftAt`,
+  `FirstOrder.Language.Term.relabel_sumInr_finSumFinEquiv_liftAt_one`,
   `FirstOrder.Language.Term.subst_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt_one_self_liftSubst`:
   expressing `Term.liftAt` at the boundary as relabelling, composing lifts, characterizing its
@@ -490,6 +491,20 @@ theorem exists_liftAt_func_iff {n n' m l : ℕ} (f : L.Functions l)
 theorem relabel_liftAt {n : ℕ} (n' m : ℕ) (f : α → β) (t : L.Term (α ⊕ Fin n)) :
     (t.liftAt n' m).relabel (Sum.map f id) = (t.relabel (Sum.map f id)).liftAt n' m := by
   simp [liftAt, relabel_relabel, Sum.map_comp_map]
+
+/-- Lifting a term over `Fin p ⊕ Fin n` by `1` at position `n` commutes with moving all
+variables into bound slots via `Sum.inr ∘ finSumFinEquiv`. -/
+theorem relabel_sumInr_finSumFinEquiv_liftAt_one {p n : ℕ} (t : L.Term (Fin p ⊕ Fin n)) :
+    (t.liftAt 1 n).relabel
+        (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin (n + 1) → β ⊕ Fin (p + n + 1)) =
+      (t.relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin n → β ⊕ Fin (p + n))).liftAt 1
+        (p + n) := by
+  rw [liftAt_one_self, liftAt_one_self, relabel_relabel, relabel_relabel]
+  congr 1
+  funext x
+  cases x with
+  | inl i => exact congrArg Sum.inr (Fin.ext (by simp [finSumFinEquiv_apply_left]))
+  | inr j => exact congrArg Sum.inr (Fin.ext (by simp [finSumFinEquiv_apply_right]))
 
 /-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
 with `Term.liftAt`. -/

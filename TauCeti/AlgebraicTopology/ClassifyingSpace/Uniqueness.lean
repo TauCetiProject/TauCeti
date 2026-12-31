@@ -84,10 +84,10 @@ path connected with trivial homotopy groups, but they are not homotopy equivalen
 
 Without it, the classifying space still maps to every aspherical space by a weak homotopy
 equivalence realizing a prescribed identification of the fundamental group with `G`
-(`TauCeti.IsAspherical.exists_isWeakHomotopyEquivalence_classifyingSpace`), which is the case
-`n = 1` of Hatcher's Proposition 4.30. The map factors through the CW approximation of the
-target, which is an aspherical space of CW type and hence homotopy equivalent to
-`classifyingSpace G`. So `classifyingSpace G` computes every weak homotopy invariant, for instance
+(`TauCeti.IsAspherical.exists_isWeakHomotopyEquivalence_classifyingSpace`). The map factors through
+the CW approximation of the target, which is an aspherical space of CW type and hence homotopy
+equivalent to `classifyingSpace G` by the uniqueness of `K(G, 1)` spaces of CW type (Hatcher,
+Theorem 1B.8). So `classifyingSpace G` computes every weak homotopy invariant, for instance
 the singular homology, of an arbitrary `K(G, 1)` space, such as the loop space of a `K(G, 2)` space
 for abelian `G`, which need not have CW type.
 
@@ -123,7 +123,7 @@ for abelian `G`, which need not have CW type.
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 1.B, Theorem 1B.8
   and Proposition 1B.9, and Section 4.1, Theorem 4.5 and Proposition 4.22.
-* R. Schwamberger and R. M. Vogt, *Dold spaces in homotopy theory*, Algebr. Geom. Topol. 9
+* E. Schwamberger and R. M. Vogt, *Dold spaces in homotopy theory*, Algebr. Geom. Topol. 9
   (2009), 1585--1622, for the Warsaw circle.
 -/
 
@@ -191,9 +191,9 @@ theorem IsAspherical.exists_homotopyEquiv_classifyingSpace {G : Type u} [Group G
     (eX.trans (classifyingSpaceFundamentalGroupMulEquiv G).symm)
   exact ⟨e, γ, fun a ↦ by rw [h, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]⟩
 
-/-- A weak homotopy equivalence `c : W → X` out of a space of CW type, followed by a homotopy
-equivalence from `classifyingSpace G` to `W`, realizes a prescribed identification of the
-fundamental group of an aspherical space `X` with `G`. -/
+/-- For a weak homotopy equivalence `c : W → X` from a space of CW type to an aspherical space `X`,
+a homotopy equivalence from `classifyingSpace G` to `W` followed by `c` is a weak homotopy
+equivalence realizing a prescribed identification of the fundamental group of `X` with `G`. -/
 private theorem exists_isWeakHomotopyEquivalence_classifyingSpace_of_cwType {G : Type u}
     [Group G] {W X : Type u} [TopologicalSpace W] [CWType W] [TopologicalSpace X] {w : W} {x : X}
     {c : C(W, X)} (hc : c.IsWeakHomotopyEquivalence) (hcw : c w = x) (hX : IsAspherical X x)
@@ -213,9 +213,9 @@ private theorem exists_isWeakHomotopyEquivalence_classifyingSpace_of_cwType {G :
   rw [map_comp, MonoidHom.comp_apply, ← map_fundamentalGroupMulEquivOfPath, he]
   simp [ψ, MulEquiv.ofBijective_apply_symm_apply]
 
-/-- **Every aspherical space receives a weak homotopy equivalence from the classifying space**
-(Hatcher, Proposition 4.30 for `n = 1`). For an aspherical space `X`, of any kind, whose
-fundamental group is identified with `G` by `eX`, there is a weak homotopy equivalence
+/-- **Every aspherical space receives a weak homotopy equivalence from the classifying space.**
+For an aspherical space `X`, of any kind, whose fundamental group is identified with `G` by `eX`,
+there is a weak homotopy equivalence
 `f : classifyingSpace G → X` compatible with the identifications: for a suitable path `γ` from
 `f` of the base point to `x`, the map induced by `f`, followed by basepoint change along `γ` and
 `eX`, is `classifyingSpaceFundamentalGroupMulEquiv G`.

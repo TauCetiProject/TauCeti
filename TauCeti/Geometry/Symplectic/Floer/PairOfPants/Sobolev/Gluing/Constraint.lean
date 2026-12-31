@@ -145,7 +145,6 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
             (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
               (endConstraint q p z₀ l R)) = ContinuousLinearMap.id ℝ _ ∧
         ‖S‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [endConstraint_def, positiveEndBandChart_chart, positiveEndBandChart_bandCoord,
     endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint
@@ -157,7 +156,6 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
           y (one_add_one_eq_two.symm.trans_le hζ)])
       (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
       (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl)
-      (fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp.le _ ζ).trans (hτ 1 le_rfl ζ))
       (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ)
       (by rwa [positiveEndBandChart_chart]) hNG hQ₁ hinj hQ₂ hker hy hl B
 

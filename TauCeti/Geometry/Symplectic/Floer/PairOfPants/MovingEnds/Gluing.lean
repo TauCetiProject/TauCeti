@@ -757,14 +757,13 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_movingEndGluing (ha : �
             (ConformalSobolev.H1 V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
               (movingEndsWeight c)).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
           ‖Q‖ ≤ C := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
     fst_movingEndBandChart_bandCoord e _ z
   have h := Φ.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     (coe_movingEndFarTransfer ha hsep hout e)
-    (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+    (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
     (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ) hM hN
     (by rwa [hc]) hNG hQ₁ hQ₂ B
   simpa only [hc, hb] using h

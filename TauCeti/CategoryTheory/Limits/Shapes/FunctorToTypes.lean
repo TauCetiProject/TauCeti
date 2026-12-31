@@ -130,6 +130,16 @@ universe containing `I`, so that they lie in the same universe as the tuples. -/
 def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i where
   app _ := ↾fun x ↦ x i
 
+/-- The first projection of a product of two functors, evaluated at a pair. -/
+lemma prod.fst_app_apply {F G : C ⥤ Type w} {A : C} (x : (prod F G).obj A) :
+    prod.fst.app A x = x.1 :=
+  (rfl)
+
+/-- The second projection of a product of two functors, evaluated at a pair. -/
+lemma prod.snd_app_apply {F G : C ⥤ Type w} {A : C} (x : (prod F G).obj A) :
+    prod.snd.app A x = x.2 :=
+  (rfl)
+
 /-- The projection to the entry `i`, evaluated at a tuple. -/
 lemma pi.π_app_apply {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) {A : C}
     (x : (pi F).obj A) : (pi.π F i).app A x = x i :=

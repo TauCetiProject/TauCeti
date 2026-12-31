@@ -23,7 +23,10 @@ discontinuities on `s` if all but finitely many points of `s` and of `f '' s` ar
 
 On a dense order, a monotone function is strictly increasing as soon as it is so on a dense set
 (`Dense.strictMono_of_monotone`). For a countable dense set this makes strict monotonicity a
-countable condition.
+countable condition. A function which is monotone, or antitone, on a set `s` and continuous on the
+closure of `s` is so on this closure (`MonotoneOn.closure`, `AntitoneOn.closure`). In particular, a
+continuous function is monotone, or antitone, as soon as it is so on a dense set
+(`Dense.monotone_of_continuous`, `Dense.antitone_of_continuous`).
 -/
 
 public section
@@ -39,6 +42,45 @@ theorem Dense.strictMono_of_monotone {α β : Type*} [LinearOrder α] [Topologic
   obtain ⟨p, hp, hap, hpb⟩ := hs.exists_between hab
   obtain ⟨q, hq, hpq, hqb⟩ := hs.exists_between hpb
   exact (hf hap.le).trans_lt ((hfs hp hq hpq).trans_le (hf hqb.le))
+
+/-- A function on a linearly ordered space which is monotone on a set `s` and continuous on the
+closure of `s` is monotone on the closure of `s`. The order of the space need not be dense. -/
+protected theorem MonotoneOn.closure {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hfs : MonotoneOn f s) (hf : ContinuousOn f (closure s)) :
+    MonotoneOn f (closure s) := by
+  refine monotoneOn_iff_forall_lt.2 fun a ha b hb hab ↦ ?_
+  have hsub : closure ({p : α × α | p.1 < p.2} ∩ s ×ˢ s) ⊆ closure s ×ˢ closure s :=
+    closure_prod_eq (s := s) (t := s) ▸ closure_mono inter_subset_right
+  have hab' : (a, b) ∈ closure ({p : α × α | p.1 < p.2} ∩ s ×ˢ s) :=
+    (isOpen_lt continuous_fst continuous_snd).inter_closure
+      ⟨hab, closure_prod_eq (s := s) (t := s) ▸ mk_mem_prod ha hb⟩
+  exact le_on_closure (f := fun p : α × α ↦ f p.1) (g := fun p ↦ f p.2)
+    (s := {p : α × α | p.1 < p.2} ∩ s ×ˢ s) (fun p hp ↦ hfs hp.2.1 hp.2.2 (le_of_lt hp.1))
+    (hf.comp continuousOn_fst fun p hp ↦ (hsub hp).1)
+    (hf.comp continuousOn_snd fun p hp ↦ (hsub hp).2) hab'
+
+/-- A function on a linearly ordered space which is antitone on a set `s` and continuous on the
+closure of `s` is antitone on the closure of `s`. -/
+protected theorem AntitoneOn.closure {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hfs : AntitoneOn f s) (hf : ContinuousOn f (closure s)) :
+    AntitoneOn f (closure s) :=
+  MonotoneOn.closure (β := βᵒᵈ) hfs hf
+
+/-- A continuous function on a linearly ordered space is monotone if it is monotone on a dense
+set. -/
+theorem Dense.monotone_of_continuous {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hs : Dense s) (hf : Continuous f) (hfs : MonotoneOn f s) : Monotone f := by
+  simpa only [hs.closure_eq, monotoneOn_univ] using hfs.closure hf.continuousOn
+
+/-- A continuous function on a linearly ordered space is antitone if it is antitone on a dense
+set. -/
+theorem Dense.antitone_of_continuous {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hs : Dense s) (hf : Continuous f) (hfs : AntitoneOn f s) : Antitone f := by
+  simpa only [hs.closure_eq, antitoneOn_univ] using hfs.closure hf.continuousOn
 
 namespace Monotone
 

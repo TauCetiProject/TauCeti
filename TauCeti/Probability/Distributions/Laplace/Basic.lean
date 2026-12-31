@@ -62,6 +62,7 @@ hypothesis.
 * `laplaceMeasure_map_add_const` — translation adds to the location parameter;
 * `integrableExpSet_id_laplaceMeasure` — exponential moments are finite exactly on
   `(-b⁻¹, b⁻¹)`;
+* `memLp_id_laplaceMeasure` — moments of every finite order are finite;
 * `mgf_id_laplaceMeasure`, `cgf_id_laplaceMeasure`, and `charFun_laplaceMeasure` — the three
   standard transforms;
 * `measurable_laplaceMeasure` — the family is measurable in its two parameters, so it can be used
@@ -97,7 +98,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
 
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti
 
@@ -640,6 +641,15 @@ theorem integrableExpSet_id_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
   ext t
   simpa [integrableExpSet] using integrable_exp_mul_laplaceMeasure_iff hb μ t
 
+/-- The identity belongs to every finite `Lᵖ` under every Laplace law, including the zero measure
+at a nonpositive scale. -/
+theorem memLp_id_laplaceMeasure (μ b : ℝ) (p : ℝ≥0) : MemLp id p (laplaceMeasure μ b) := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [laplaceMeasure_of_nonpos hb]
+  refine memLp_of_mem_interior_integrableExpSet ?_ p
+  rw [integrableExpSet_id_laplaceMeasure hb, interior_Ioo]
+  simpa using hb
+
 /-- **The moment-generating function of a Laplace law** with location `μ` and positive scale `b`,
 on its exact finiteness domain. -/
 @[simp]
@@ -850,6 +860,10 @@ theorem integrableExpSet_laplaceMeasure
     (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
     integrableExpSet X P = Set.Ioo (-b⁻¹) b⁻¹ := by
   exact hX.integrableExpSet_eq.trans (TauCeti.Probability.integrableExpSet_id_laplaceMeasure hb m)
+
+/-- A Laplace random variable belongs to every finite `Lᵖ`. -/
+theorem memLp_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (p : ℝ≥0) : MemLp X p P :=
+  hX.memLp (TauCeti.Probability.memLp_id_laplaceMeasure m b p)
 
 /-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
 moment-generating function of a Laplace random variable is an exponential factor times a rational

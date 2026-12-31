@@ -163,12 +163,7 @@ private def coefficientSingleX (x : P) (n : ℤ) :
       (m.coefficientCochainComplex hM).X n :=
   (m.coefficientCochainComplexXEquiv hM n).symm.toLinearMap ∘ₗ
     ((Finsupp.lsingle x ∘ₗ (ℳ (n + ind x)).subtype).codRestrict _ fun α ↦
-      (mem_rowFiniteTotalGrading_iff _ _).2 fun y ↦ by
-        classical
-        by_cases hy : x = y
-        · subst hy
-          simp
-        · simp [hy]) ∘ₗ
+      single_mem_rowFiniteTotalGrading ℳ ind α.property) ∘ₗ
     (shiftedModuleComplexXEquiv hM (ind x) n).toLinearMap
 
 /-- `coefficientSingleX` inserts an element at `x`. -/

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Constraint
+import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Continuity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
@@ -50,6 +52,9 @@ which `w_R + ξ` still does so are the kernel of the end constraint `TauCeti.Flo
   `v`, locally uniformly on the cylinder
   (`TauCeti.Floer.tendstoLocallyUniformlyOn_preglueEnd_add_continuousValue` and
   `TauCeti.Floer.tendstoLocallyUniformly_preglueEnd_add_continuousValue_positiveEndChart`).
+* **The family stays near the broken pair of pants.** For large `R` and small `ξ`, the maps
+  `w_R + ξ` take values in a given neighbourhood of any compact set containing the values of `u` and
+  `v` (`TauCeti.Floer.exists_pos_eventually_preglueEnd_add_continuousValue_mem`).
 
 The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Range`
 for the right inverse of `D_{w_R}` whose range is the kernel of the end constraint. That right
@@ -65,7 +70,12 @@ Sequences of Floer pairs of pants converging to the broken one in `C¹` and in a
 their far ends in a compact set in which every one-periodic orbit is nondegenerate, eventually lie
 in this family after a change `R'_k - R_k → 0` of the gluing parameter, under further conditions on
 the Floer data and the other ends
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`).
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`). Suppose
+moreover that the data are smooth, and tamed by `ω` and cylindrical at all ends as in that file,
+that `v` converges to an orbit at `+∞`, and that `u` and `v` take values in a compact set of which
+the compact set `B` is a neighbourhood. Then the maps of the family have finite energy for large
+`R`, and are points of the moduli space of Floer pairs of pants in `B`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.ModuliSpace`).
 If the glued maps are smooth and `v` converges at `+∞`, different large `R` give different maps
 `w_R + ξ_R` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Injectivity`).
 For smooth data satisfying the conditions of the surjectivity statement, let `M` be a set of Floer
@@ -160,7 +170,6 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -243,10 +252,10 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ
     ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuousOn) hB' hp hpt hCF
     hJℓ.continuousOn (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hA
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hA
   refine ⟨C', r, ξ, hr, ω.exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add hx2
     hxp hu (hv.of_le (by norm_num)) hvp hp hpt hj hJℓ.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L
-    hG hG'K hG'L hKs hKt hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
+    hG hG'K hG'L hKt hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
       (hξ.mono fun R hR ↦ hR.2.1) (tendsto_const_mul_exp_neg_mul_atTop C' hκ))
     (hξ.mono fun R hR ↦ hR.1) (hξ.mono fun R ⟨h0, _, hr, h⟩ ↦ (h _ h0 hr).2 rfl), ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR
@@ -306,5 +315,41 @@ theorem tendstoLocallyUniformly_preglueEnd_add_continuousValue_positiveEndChart
     rw [preglueEnd_positiveEndChart_add_of_one_le hx hv ((le_max_left _ _).trans hR)
       (by linarith [(le_max_right _ _).trans hR, show ζ.1 - 1 < y.1 from hy])]
     exact refl_mem_uniformity hU
+
+/-- **Glued pairs of pants stay near the broken one.** Let `u` map `S`, and `v` the cylinder, to a
+compact set `K`, with `v` and the orbit `x` of period one in `t`. Let the loops of `u` along the end
+`q` converge uniformly to `x`, and those of `v` as `s → -∞`, and let `U` be a neighbourhood of `K`.
+Then there is `r > 0` such that for every large gluing parameter `R` the maps `w_R + ξ`, with
+`w_R = preglueEnd q x u v R` and `ξ ∈ W^{1,p}_0(S)` of norm at most `r`, map `S` to `U`. -/
+theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK : IsCompact K)
+    (huK : MapsTo u thricePuncturedSphereReal K) (hvK : ∀ z, v z ∈ K) (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hux : TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart q) (s, t)) x atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) {U : Set V} (hU : U ∈ 𝓝ˢ K)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p, ‖ξ‖ ≤ r →
+      ∀ z ∈ thricePuncturedSphereReal, preglueEnd q x u v R z +
+        continuousValue p hasBoundedGeometry_cylindricalWeight ξ z ∈ U := by
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_pos_forall_add_mem_of_mem_nhdsSet hU
+  set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
+  refine ⟨δ / (‖T‖ + 1), by positivity, ?_⟩
+  -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1
+    (tendstoUniformlyOn_preglue_setOf_abs_fst_le hux hvx 1) δ hδ, eventually_gt_atTop 1]
+    with R hneck hR ξ hξ z hz
+  refine hδU _ (Metric.mem_thickening_iff.2 ?_) _
+    (((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ))
+  rcases le_total (positiveEndCoord q z).1 (R - 1) with h | h
+  · exact ⟨_, huK hz, by rw [preglueEnd_of_le h]; simpa using hδ⟩
+  obtain ⟨⟨s, t⟩, rfl⟩ : ∃ ζ, positiveEndChart q ζ = z :=
+    ⟨_, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)⟩
+  rw [fst_positiveEndCoord_positiveEndChart] at h
+  rcases le_total (R + 1) s with h' | h'
+  · refine ⟨_, hvK (s - 2 * R, t), ?_⟩
+    rw [preglueEnd_positiveEndChart_of_add_one_le hx hv (by linarith) h']
+    simpa using hδ
+  refine ⟨x t, hK.isClosed.mem_of_tendsto (hvx.tendsto_at t) (.of_forall fun _ ↦ hvK _), ?_⟩
+  rw [preglueEnd_positiveEndChart hx hv (by linarith), dist_comm]
+  exact hneck (s - R, t) (abs_le.2 ⟨by linarith, by linarith⟩)
 
 end TauCeti.Floer
