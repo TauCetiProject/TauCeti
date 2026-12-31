@@ -21,10 +21,6 @@ membership in the ideal underlying that height-one prime. This file restates it 
 ring's maximal ideal, and with divisibility by a uniformiser. On `R` itself, the `𝔪`-adic
 valuation `intValuation` compares elements by divisibility and vanishes only at `0`.
 
-It also compares the valuation of a discrete valuation ring `S` with that of a valued field `K`
-whose valuation ring maps to `S` through a local homomorphism: the valuation of `S`, restricted
-along `K → Frac(S)`, is equivalent to the valuation of `K`.
-
 Finally, the valuation ring of a surjective valuation from a field into a linearly ordered
 commutative group with zero is a discrete valuation ring once the units of the target form a
 nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.

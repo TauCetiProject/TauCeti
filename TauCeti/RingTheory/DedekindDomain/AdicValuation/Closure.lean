@@ -27,8 +27,8 @@ variable {A E R K : Type*} [CommRing A] [IsDedekindDomain A]
   [Field E] [Algebra A E] [IsFractionRing A E]
   [CommRing R] [Field K] [Algebra R K]
   {Λ₀ : Type*} [LinearOrderedCommGroupWithZero Λ₀]
-  {w : Valuation K Λ₀} [MulArchimedean w.ValueGroup₀] (hw : w.Integers R)
-  (v : HeightOneSpectrum A) {f : v.adicCompletion E →+* K}
+  {w : Valuation K Λ₀} [MulArchimedean w.ValueGroup₀]
+  (v : HeightOneSpectrum A) (hw : w.Integers R) {f : v.adicCompletion E →+* K}
   {g : v.adicCompletionIntegers E →+* R} [IsLocalHom g]
   (h : (algebraMap R K).comp g = f.comp (algebraMap (v.adicCompletionIntegers E) _))
 
