@@ -56,7 +56,9 @@ local notation "μ⊗[" K ", " n ", " h "]" =>
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
 
 /-- If a class over `K` vanishes over the algebraic extension `L`, it restricts to zero on the image
-of `G_L` in `G_K`: up to isomorphism, the change of field is the restriction to that image. -/
+of `G_L` in `G_K`: up to isomorphism, the change of field is the restriction to that image. The
+proof is that of `TauCeti.resMap_kummerTensorBaseChange`, which treats finite separable
+extensions. -/
 private theorem res_range_eq_zero_of_kummerTensorBaseChange_eq_zero [Algebra.IsAlgebraic K L]
     [NeZero n] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
     {x : continuousCohomology.{0, u, u} q μ⊗[K, n, h]}
@@ -65,13 +67,13 @@ private theorem res_range_eq_zero_of_kummerTensorBaseChange_eq_zero [Algebra.IsA
       (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range
       _ q x = 0 := by
   let φ := absoluteGaloisGroupMap τ
-  let e : AbsoluteGaloisGroup L ≃* (φ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range :=
-    MonoidHom.ofInjective τ.injective_absoluteGaloisGroupMap
-  have he : Continuous e := φ.continuous_toFun.subtype_mk _
+  let e := φ.equivRangeOfIsEmbedding
+    (φ.continuous_toFun.isClosedEmbedding τ.injective_absoluteGaloisGroupMap).isEmbedding
   let ψ : (φ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range →ₜ* AbsoluteGaloisGroup L :=
-    { (e.symm : (φ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range →* _) with
-      continuous_toFun := he.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv) }
-  have hψ (k) : φ (ψ k) = k := congrArg Subtype.val (e.apply_symm_apply k)
+    e.symm.toContinuousMonoidHom
+  have hψ (k) : φ (ψ k) = k :=
+    congrArg Subtype.val ((φ.equivRangeOfIsEmbedding_apply _ (ψ k)).symm.trans
+      (e.apply_symm_apply k))
   let c := AddEquiv.ofBijective _ (τ.kummerCoeffBaseChange_bijective (n := n))
   have hc (k : (φ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range) (y : KummerCoeff L n) :
       c.symm (ψ k • y) = (k : AbsoluteGaloisGroup K) • c.symm y := by

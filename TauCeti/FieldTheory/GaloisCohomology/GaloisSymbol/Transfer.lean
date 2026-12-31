@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.PrimeToClosure
 import TauCeti.FieldTheory.Separable.PrimeDegree
 import TauCeti.RingTheory.Artinian.Finite
+import TauCeti.RingTheory.TensorProduct.BaseChange.ResidueDegree
 
 /-!
 # The Galois symbol of a transfer
@@ -124,26 +125,6 @@ private theorem galoisSymbol_transfer_of_forall_finrank_eq_pow {F E : Type u} [F
       kummerTensorCor_kummerTensorBaseChange]
   rw [hcor, smul_smul, mul_comm, hmul, hd]
 
-/-- **The degree of a finite extension after base change**: for a finite extension `L/K` and an
-arbitrary extension `F/K`, the degree `[L : K]` is the sum of `e(P) [κ(P) : F]` over the primes `P`
-of `F ⊗[K] L`, where `e(P)` is the length of the local ring at `P`. -/
-private theorem finsum_length_mul_finrank_residueField [FiniteDimensional K L] (F : Type u)
-    [Field F] [Algebra K F] :
-    ∑ᶠ P : PrimeSpectrum (F ⊗[K] L),
-      (Module.length (Localization.AtPrime P.asIdeal) (Localization.AtPrime P.asIdeal)).toNat *
-        finrank F P.asIdeal.ResidueField = finrank K L := by
-  let := Algebra.TensorProduct.rightAlgebra (R := K) (A := F) (B := L)
-  have : IsArtinianRing (F ⊗[K] L) := .of_isPushout K F L _
-  -- this is the base change formula for the transfer in degree zero, where `K_0ᴹ = ℤ`
-  have H := MilnorK.degreeMap_algebraMap_transfer_eq_finsum (F := K) (F' := F) (F ⊗[K] L)
-    (MilnorK.degreeZeroEquiv 1 : MilnorK.degree L 0)
-  have := Fintype.ofFinite (PrimeSpectrum (F ⊗[K] L))
-  rw [finsum_eq_sum_of_fintype] at H ⊢
-  simp only [MilnorK.transfer_degreeZeroEquiv, MilnorK.degreeMap_degreeZeroEquiv, mul_one,
-    ← map_nsmul, ← map_sum, EmbeddingLike.apply_eq_iff_eq] at H
-  simp only [nsmul_eq_mul] at H
-  exact_mod_cast H.symm
-
 /-- The formula `h_K (N z) = [L : K] • y` holds over every extension `F` of `K` all of whose finite
 extensions have `p`-power degree. -/
 private theorem kummerTensorBaseChange_galoisSymbol_transfer [FiniteDimensional K L]
@@ -160,8 +141,8 @@ private theorem kummerTensorBaseChange_galoisSymbol_transfer [FiniteDimensional 
   have := Fintype.ofFinite (PrimeSpectrum (F ⊗[K] L))
   rw [kummerTensorBaseChange_galoisSymbol hn F,
     MilnorK.degreeMap_algebraMap_transfer_eq_finsum (F ⊗[K] L),
-    ← finsum_length_mul_finrank_residueField (K := K) (L := L) F, finsum_eq_sum_of_fintype,
-    finsum_eq_sum_of_fintype, map_sum, Finset.sum_smul]
+    finrank_eq_finsum_length_mul_finrank_residueField_of_isPushout K L F (F ⊗[K] L),
+    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum, Finset.sum_smul]
   refine Finset.sum_congr rfl fun P _ ↦ ?_
   have : FiniteDimensional F P.asIdeal.ResidueField := .residueField_of_isPushout K F L _
   rw [map_nsmul, mul_smul]
