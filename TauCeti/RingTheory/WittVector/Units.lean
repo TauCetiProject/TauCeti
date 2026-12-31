@@ -8,8 +8,11 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+public import TauCeti.RingTheory.Localization.Away.Basic
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Jacobson.Basic
@@ -96,6 +99,9 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `WittVector.map_mem_span_p_pow_iff`: for a ring map `f` to a perfect ring with `p = 0`, `W(f) x`
   is divisible by `p ^ n` exactly when `f` kills the first `n` Witt coordinates of `x`.
+* `Localization.Away.exists_ideal_awayNatCastMap_mem_span_singleton_zpow_iff`: divisibility of an
+  element of `𝕎 A[1/p]` by a power of `p` is a closed condition on `Spec A`, as tested by perfect
+  rings.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
   any ring homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
@@ -499,5 +505,38 @@ scoped instance faithfulSMul_away_p_of_perfectRing [PerfectRing R p] :
     FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
   have := TauCeti.isReduced_of_perfectRing R p
   faithfulSMul_away_p
+
+/-- **Divisibility by a power of `p` is a closed condition.** For `d ∈ W(A)[1/p]` and an integer `m`
+there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with `p = 0`
+carries `d` into `p ^ m W(A')` exactly when it kills `I`. -/
+theorem _root_.Localization.Away.exists_ideal_awayNatCastMap_mem_span_singleton_zpow_iff
+    {A : Type*} [CommRing A] (d : Localization.Away (p : 𝕎 A)) (m : ℤ) :
+    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p] (_ : (p : A') = 0)
+      (f : A →+* A') (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
+      Localization.awayNatCastMap p (map f) d ∈
+        Submodule.span (𝕎 A') {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) :
+          Localization.Away (p : 𝕎 A'))} ↔ I ≤ RingHom.ker f := by
+  -- Write `d = x / p ^ k`; the condition is that `p ^ (m + k)` divides `W(f) x`.
+  obtain ⟨⟨x, ⟨_, k, rfl⟩⟩, hx⟩ := IsLocalization.surj (Submonoid.powers (p : 𝕎 A)) d
+  refine ⟨Ideal.span {a | ∃ i < (m + k).toNat, x.coeff i = a}, fun {A'} _ _ hA' f hξ ↦ ?_⟩
+  have hx' : Localization.awayNatCastMap p (map f) d * (hξ.unit ^ (k : ℤ) :
+      (Localization.Away (p : 𝕎 A'))ˣ) = algebraMap _ _ (map f x) := by
+    rw [← Localization.awayNatCastMap_algebraMap, ← hx, map_mul,
+      Localization.awayNatCastMap_algebraMap]
+    simp
+  rw [Ideal.span_le, Submodule.mem_span_singleton]
+  trans ∀ i < (m + k).toNat, x.coeff i ∈ RingHom.ker f
+  · rw [← map_mem_span_p_pow_iff hA', Ideal.mem_span_singleton,
+      ← (FaithfulSMul.algebraMap_injective (𝕎 A') _).val_inv_zpow_mul_algebraMap_mem_range_iff
+        hξ.unit_spec.symm, RingHom.mem_range]
+    refine exists_congr fun r ↦ ?_
+    have hr : ((hξ.unit ^ (m + k) : (Localization.Away (p : 𝕎 A'))ˣ) :
+        Localization.Away (p : 𝕎 A')) * algebraMap _ _ r =
+          r • ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) : Localization.Away (p : 𝕎 A')) *
+            (hξ.unit ^ (k : ℤ) : (Localization.Away (p : 𝕎 A'))ˣ) := by
+      rw [_root_.zpow_add, Units.val_mul, Algebra.smul_def]
+      ring
+    rw [← hx', Units.eq_inv_mul_iff_mul_eq, hr, Units.mul_left_inj]
+  · exact ⟨by rintro h _ ⟨i, hi, rfl⟩; exact h i hi, fun h i hi ↦ h ⟨i, hi, rfl⟩⟩
 
 end WittVector

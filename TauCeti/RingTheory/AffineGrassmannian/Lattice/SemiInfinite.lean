@@ -98,6 +98,7 @@ theorem hasSemiInfinitePosition_diagonal : HasSemiInfinitePosition hξ a (diagon
   ⟨1, one_mem _, one_smul _ _⟩
 
 /-- The semi-infinite position is invariant under upper unitriangular matrices over `K`. -/
+@[simp]
 theorem hasSemiInfinitePosition_smul_iff {u : GL ι K} (hu : u ∈ upperUnitriangularGroup ι K) :
     HasSemiInfinitePosition hξ a (u • Λ) ↔ HasSemiInfinitePosition hξ a Λ := by
   have key {u : GL ι K} (hu : u ∈ upperUnitriangularGroup ι K)
@@ -108,6 +109,7 @@ theorem hasSemiInfinitePosition_smul_iff {u : GL ι K} (hu : u ∈ upperUnitrian
   exact ⟨fun h ↦ by simpa using key (inv_mem hu) h, key hu⟩
 
 /-- Translation by `diag(ξ^b)` adds `b` to the semi-infinite position. -/
+@[simp]
 theorem hasSemiInfinitePosition_diagGL_smul_iff (b : ι → ℤ) :
     HasSemiInfinitePosition hξ (b + a)
         ((GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i : GL ι K) • Λ) ↔
@@ -184,7 +186,8 @@ private theorem exists_mem_of_forall_minorSpan_eq [Finite ι]
     · simpa [s] using IsUpperSet.Ici i
   have hc : minorSpan Λ (f ∘ Fin.succ) ≤
       Submodule.span B {((hξ.unit ^ ∑ i ∈ t, a i : Kˣ) : K)} := by
-    rw [← h t (by simpa [t] using IsUpperSet.Ioi i)]
+    have hfs : f ∘ Fin.succ = Subtype.val ∘ e := Fin.cons_comp_succ _ _
+    rw [hfs, ← h t (by simpa [t] using IsUpperSet.Ioi i)]
     exact (minorSpan_comp_equiv Λ Subtype.val e).le
   obtain ⟨y, hy, hyi, hy0⟩ := exists_mem_of_mem_minorSpan hd hc
   refine ⟨y, hy, (Units.mul_right_inj (hξ.unit ^ ∑ i ∈ t, a i)).mp (hyi.trans ?_), fun j hj ↦ ?_⟩
@@ -245,7 +248,8 @@ theorem HasSemiInfinitePosition.majorizes (ha : HasSemiInfinitePosition hξ a Λ
   have key (s : Finset ι) {m : ℤ} (hm : ∀ t : Finset ι, t.card = s.card → m ≤ ∑ i ∈ t, ν i) :
       m ≤ ∑ i ∈ s, a i := by
     refine (hξ.span_singleton_zpow_le_iff hξB).mp ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
-    exact hν.minorSpan_le_span_singleton_zpow (κ := s) (by simpa using hm) _ (ha.zpow_sum_mem_minorSpan s)
+    exact hν.minorSpan_le_span_singleton_zpow (κ := s) (by simpa using hm) _
+      (ha.zpow_sum_mem_minorSpan s)
   refine majorizes_iff_forall_exists_sum_le.mpr ⟨?_, fun s ↦ ?_⟩
   · exact (hξ.span_singleton_zpow_inj hξB).mp (ha.detSpan_eq.symm.trans hν.detSpan_eq)
   · obtain ⟨t, ht, hle⟩ := exists_card_eq_forall_sum_le ν s
@@ -361,12 +365,14 @@ theorem HasSemiInfinitePosition.hasSemiInfinitePositionLE_iff_dominates
 
 /-- The bounded semi-infinite position is invariant under upper unitriangular matrices over
 `K`. -/
+@[simp]
 theorem hasSemiInfinitePositionLE_smul_iff {u : GL (Fin n) K}
     (hu : u ∈ upperUnitriangularGroup (Fin n) K) :
     HasSemiInfinitePositionLE hξ a (u • Λ) ↔ HasSemiInfinitePositionLE hξ a Λ := by
   simp only [hasSemiInfinitePositionLE_iff, hasSemiInfinitePosition_smul_iff hu]
 
 /-- Translation by `diag(ξ^b)` adds `b` to the bound on the semi-infinite position. -/
+@[simp]
 theorem hasSemiInfinitePositionLE_diagGL_smul_iff (b : Fin n → ℤ) :
     HasSemiInfinitePositionLE hξ (b + a)
         ((GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i : GL (Fin n) K) • Λ) ↔

@@ -151,8 +151,8 @@ theorem diagonal_mem_minorBoundedLatticeSubfunctor (h : Majorizes ν μ) :
   refine minorBoundedLatticeSubfunctor_mono h _ ⟨fun r m hm f v hv ↦ ?_, ?_⟩
   · rw [LaurentSeries.mem_lattice_iff_mem_span_singleton, ← LaurentSeries.val_unitX_zpow,
       ← LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX]
-    exact (hasRelativePosition_standard_diagonal _ _).minorSpan_le_span_singleton_zpow (by simpa using hm) f
-      (det_mem_minorSpan hv f)
+    exact (hasRelativePosition_standard_diagonal _ _).minorSpan_le_span_singleton_zpow
+      (by simpa using hm) f (det_mem_minorSpan hv f)
   · rw [detSpan_diagonal, LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX,
       LaurentSeries.val_unitX_zpow]
     exact Submodule.mem_span_singleton_self _

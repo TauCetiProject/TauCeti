@@ -69,8 +69,8 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   position `(m, …, m)` differ by the scalar `ξ ^ m`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
-* `TauCeti.ProjectiveLattice.HasRelativePosition.minorSpan_le_span_singleton_zpow`: a bound on the minors of
-  a lattice in relative position `a` to the standard lattice.
+* `TauCeti.ProjectiveLattice.HasRelativePosition.minorSpan_le_span_singleton_zpow`: a bound on the
+  minors of a lattice in relative position `a` to the standard lattice.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
   `TauCeti.ProjectiveLattice.HasRelativePositionLE.baseChange`: preservation under base change of
   lattices along `B → B'`.

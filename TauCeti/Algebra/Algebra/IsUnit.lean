@@ -33,9 +33,9 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
-* `IsUnit.span_singleton_zpow_le_iff`: if the non-unit `a` of `R` maps to a unit of an algebra containing
-  `R`, then `a ^ k R ⊆ a ^ m R` for integers `m` and `k` exactly when `m ≤ k`; so these submodules
-  are pairwise different (`IsUnit.span_singleton_zpow_inj`).
+* `IsUnit.span_singleton_zpow_le_iff`: if the non-unit `a` of `R` maps to a unit of an algebra
+  containing `R`, then `a ^ k R ⊆ a ^ m R` for integers `m` and `k` exactly when `m ≤ k`; so these
+  submodules are pairwise different (`IsUnit.span_singleton_zpow_inj`).
 * `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
   nonzero scalar.
 -/
@@ -128,8 +128,8 @@ namespace IsUnit
 
 /-- For a scalar `a` mapping to a unit of an `R`-algebra, the submodules `a ^ m R` for integers `m`
 decrease. -/
-theorem span_singleton_zpow_antitone {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {a : R}
-    (h : IsUnit (algebraMap R A a)) :
+theorem span_singleton_zpow_antitone {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {a : R} (h : IsUnit (algebraMap R A a)) :
     Antitone fun m : ℤ ↦ Submodule.span R {((h.unit ^ m : Aˣ) : A)} := fun m k hmk ↦ by
   refine (Submodule.span_singleton_le_iff_mem _ _).mpr <|
     Submodule.mem_span_singleton.mpr ⟨a ^ (k - m).toNat, ?_⟩

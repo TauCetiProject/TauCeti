@@ -180,7 +180,9 @@ theorem eq_of_le_of_forall_perfectField (h : Λ ≤ Λ')
     (relQuotientAwayNatCastBaseChangeEquiv (WittVector.map φ) h).toEquiv.subsingleton
   have hker : I.map (WittVector.map φ) ≤ RingHom.ker WittVector.constantCoeff :=
     Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by
-      have hx' : φ (x.coeff 0) = 0 := RingHom.mem_ker.mp (hle (Ideal.mem_map_of_mem _ hx))
+      have hx' : φ (x.coeff 0) = 0 := by
+        rw [← WittVector.constantCoeff_apply]
+        exact RingHom.mem_ker.mp (hle (Ideal.mem_map_of_mem _ hx))
       simp [RingHom.mem_ker, WittVector.map_coeff, hx']
   exact RingHom.ker_ne_top _ (top_le_iff.mp (htop.ge.trans hker))
 

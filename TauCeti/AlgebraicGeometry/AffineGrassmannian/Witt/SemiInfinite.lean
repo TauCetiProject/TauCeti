@@ -159,9 +159,14 @@ theorem diagonal_mem_semiInfiniteWittLatticeSubfunctor (a : Fin n → ℤ)
     diagonal a hξ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A :=
   fun _ _ _ _ _ ↦ (hasSemiInfinitePosition_diagonal hξ a).awayNatCastBaseChange _ _
 
-/-! ### Symmetries -/
+/-! ### Symmetries
+
+The `simp` lemmas of this section have high priority, so that `simp` removes a translation before it
+unfolds membership in the strata.
+-/
 
 /-- The stratum `S_a` is stable under upper unitriangular matrices over `W(A)[1/p]`. -/
+@[simp high]
 theorem smul_mem_semiInfiniteWittLatticeSubfunctor_iff
     {u : GL (Fin n) (Localization.Away (p : 𝕎 A.obj))}
     (hu : u ∈ upperUnitriangularGroup (Fin n) _) :
@@ -173,6 +178,7 @@ theorem smul_mem_semiInfiniteWittLatticeSubfunctor_iff
     hasSemiInfinitePosition_smul_iff (Subtype.property _)]
 
 /-- The subfunctor `S_{≤a}` is stable under upper unitriangular matrices over `W(A)[1/p]`. -/
+@[simp high]
 theorem smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff
     {u : GL (Fin n) (Localization.Away (p : 𝕎 A.obj))}
     (hu : u ∈ upperUnitriangularGroup (Fin n) _) :
@@ -184,6 +190,7 @@ theorem smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff
     hasSemiInfinitePositionLE_smul_iff (Subtype.property _)]
 
 /-- Translation by `diag(p^b)` carries the stratum `S_a` to `S_{b+a}`. -/
+@[simp high]
 theorem diagGL_smul_mem_semiInfiniteWittLatticeSubfunctor_iff (b : Fin n → ℤ)
     (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
     (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i :
@@ -197,6 +204,7 @@ theorem diagGL_smul_mem_semiInfiniteWittLatticeSubfunctor_iff (b : Fin n → ℤ
       (IsLocalization.Away.algebraMap_isUnit _)] using hasSemiInfinitePosition_diagGL_smul_iff b
 
 /-- Translation by `diag(p^b)` carries `S_{≤a}` to `S_{≤b+a}`. -/
+@[simp high]
 theorem diagGL_smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff (b : Fin n → ℤ)
     (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
     (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i :
@@ -312,8 +320,8 @@ theorem mem_semiInfiniteWittLatticeSubfunctor_iff_hasSemiInfinitePosition [Perfe
     Λ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A ↔ HasSemiInfinitePosition hξ a Λ := by
   refine ⟨fun h ↦ hasSemiInfinitePosition_iff_forall_minorSpan_eq.mpr fun s hs ↦ ?_,
     fun h _ _ _ _ φ ↦ h.awayNatCastBaseChange _ _⟩
-  exact minorSpan_eq_span_singleton_zpow_of_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2 hξ
-    fun _ _ _ _ φ ↦ (h φ).minorSpan_eq hs
+  exact minorSpan_eq_span_singleton_zpow_of_forall_perfectField
+    (isReducedFpAlgebra_iff.mp A.property).2 hξ fun _ _ _ _ φ ↦ (h φ).minorSpan_eq hs
 
 /-- Over a nonzero ring, a lattice in `S_a` lies in `S_{≤b}` exactly when `a` is below `b` in the
 dominance order. -/
