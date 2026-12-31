@@ -24,8 +24,10 @@ particular as many partitions of `n` have `j` parts as have largest part `j`
 (`Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`), as many have at most `m` parts
 as have all parts at most `m` (`Nat.Partition.card_filter_card_parts_le_eq_card_restricted`), and
 `Nat.Partition.sum_map_conjugate_parts` turns a sum over the parts of the conjugate into a sum
-over columns, where column `k` counts the parts larger than `k`. Dually, row `i` of the Young
-diagram of `μ` has one cell for each part of the conjugate larger than `i`
+over columns, where column `k` counts the parts larger than `k`. In particular the multiplicity of
+`j ≠ 0` among the parts of the conjugate is the number of columns of length `j`
+(`Nat.Partition.count_conjugate_parts_eq_card_filter`). Dually, row `i` of the Young diagram of `μ`
+has one cell for each part of the conjugate larger than `i`
 (`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
@@ -37,8 +39,6 @@ Since the `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`
 (`Nat.Partition.sum_take_sort_conjugate_parts`), the conjugate of `μ` dominates `ν` exactly when
 the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ` for every `k`
 (`Nat.Partition.conjugate_dominates_iff`), the condition of the Gale–Ryser theorem.
-In particular the multiplicity of `j ≠ 0` among the parts of the conjugate is the number of columns
-of length `j` (`Nat.Partition.count_conjugate_parts_eq_card_filter`).
 Counting columns also identifies the conjugates of the two extreme shapes
 (`TauCeti.Nat.Partition.conjugate_ones`, `TauCeti.Nat.Partition.conjugate_indiscrete`).
 By the first of these, `(1ⁿ)` is the least partition of `n` in dominance order: every partition of

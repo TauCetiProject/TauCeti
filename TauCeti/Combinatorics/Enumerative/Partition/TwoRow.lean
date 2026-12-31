@@ -27,19 +27,15 @@ The conjugate of `(m + k, k)` is `(2ᵏ, 1ᵐ)`.
 * `TauCeti.Nat.Partition.sort_parts_twoRow`: the decreasingly sorted parts, for `k ≠ 0`.
 * `TauCeti.Nat.Partition.twoRow_zero`, `TauCeti.Nat.Partition.twoRow_one`: the shapes `(m)` and
   `(m + 1, 1)`.
+* `Nat.Partition.card_parts_le_two_iff`: the partitions with at most two parts are the
+  `(m + k, k)`.
+* `TauCeti.Nat.Partition.twoRow_parts_inj`: the parts of `(m + k, k)` determine `m` and `k`.
 * `TauCeti.Nat.Partition.conjugate_parts_twoRow`: the conjugate is `(2ᵏ, 1ᵐ)`.
 * `TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`,
   `Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff`: the case `k = 1`, that the
   conjugate of `(n + 1, 1)` is `(2, 1ⁿ)`, and that no other partition has this conjugate.
 * `YoungDiagram.rowLen_ofPartition_twoRow_zero`, `YoungDiagram.rowLen_ofPartition_twoRow_one`: the
   row lengths of the Young diagram.
-
-## Implementation notes
-
-The proof of `TauCeti.Nat.Partition.conjugate_parts_twoRow` is modelled on the original direct proof
-in this library of its case `TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`, which is now
-a corollary, and `TauCeti.Nat.Partition.conjugate_twoRow_zero_two` on
-`TauCeti.Nat.Partition.conjugate_singletonSecondRow_one`.
 -/
 
 public section
@@ -91,6 +87,41 @@ theorem twoRow_zero (m : ℕ) : twoRow m 0 = _root_.Nat.Partition.indiscrete m :
 theorem twoRow_one (m : ℕ) : twoRow m 1 = singletonSecondRow m := by
   ext1
   rw [twoRow_parts_of_ne_zero m one_ne_zero, singletonSecondRow_parts]
+
+/-- **The partitions with at most two parts are the `(m + k, k)`**. The equality is one of parts,
+because `m + 2 * k` is only propositionally equal to `n`. -/
+theorem _root_.Nat.Partition.card_parts_le_two_iff {n : ℕ} (μ : n.Partition) :
+    μ.parts.card ≤ 2 ↔ ∃ m k, m + 2 * k = n ∧ μ.parts = (twoRow m k).parts := by
+  refine ⟨fun h => ?_, fun ⟨m, k, _, h⟩ => h ▸ card_parts_twoRow_le m k⟩
+  have hsum := μ.parts_sum
+  have hpos : ∀ i ∈ μ.parts, i ≠ 0 := fun i hi => (μ.parts_pos hi).ne'
+  obtain hc | hc | hc : μ.parts.card = 0 ∨ μ.parts.card = 1 ∨ μ.parts.card = 2 := by omega
+  · rw [Multiset.card_eq_zero] at hc
+    exact ⟨0, 0, by simpa [hc] using hsum, by simp [hc]⟩
+  · obtain ⟨a, ha⟩ := Multiset.card_eq_one.mp hc
+    have ha0 : a ≠ 0 := hpos a (by simp [ha])
+    exact ⟨a, 0, by simpa [ha] using hsum, by simp [ha, ha0]⟩
+  · obtain ⟨a, b, hab⟩ := Multiset.card_eq_two.mp hc
+    wlog hle : b ≤ a generalizing a b
+    · exact this b a (hab.trans (Multiset.pair_comm a b)) (Nat.le_of_not_le hle)
+    have hb0 : b ≠ 0 := hpos b (by simp [hab])
+    refine ⟨a - b, b, ?_, by rw [twoRow_parts_of_ne_zero _ hb0, Nat.sub_add_cancel hle, hab]⟩
+    simp only [hab, Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton] at hsum
+    omega
+
+/-- The parts of `(m + k, k)` determine `m` and `k`. -/
+theorem twoRow_parts_inj {m k m' k' : ℕ} :
+    (twoRow m k).parts = (twoRow m' k').parts ↔ m = m' ∧ k = k' := by
+  refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  have hsum := congrArg Multiset.sum h
+  have hsup := congrArg Multiset.sup h
+  have hs (m k : ℕ) : (twoRow m k).parts.sup = m + k := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · rcases eq_or_ne m 0 with rfl | hm <;> simp [*]
+    · simp [hk]
+  rw [(twoRow m k).parts_sum, (twoRow m' k').parts_sum] at hsum
+  rw [hs, hs] at hsup
+  omega
 
 /-- **The conjugate of `(m + k, k)` is `(2ᵏ, 1ᵐ)`**: each of the first `k` columns of the diagram
 has two cells and each of the next `m` columns has one. -/

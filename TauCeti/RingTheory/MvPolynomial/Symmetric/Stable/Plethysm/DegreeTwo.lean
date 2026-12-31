@@ -160,10 +160,9 @@ theorem plethysm_stableHsymm_of_stableHsymm_two (h1 : Λ.IsLine 1) (n : ℕ) :
       ∑ p ∈ antidiagonal n with Even p.2,
         DirectSum.of _ (2 * p.1 + 2 * p.2)
           (stableSchur A (Nat.Partition.twoRow (2 * p.1) p.2)) := by
-  have h := plethysm_eq_sum_of_int (c := fun _ => 1) h1
-    (by simpa only [one_smul] using plethysm_stableHsymm_of_stableHsymm_two_int n)
-  simpa only [map_of, stableSymmetricMap_stableHsymm, stableSymmetricMap_stableEsymm, one_smul]
-    using h
+  simpa only [map_plethysm_intCast h1, map_sum, map_of, stableSymmetricMap_stableHsymm,
+    stableSymmetricMap_stableEsymm, stableSymmetricMap_stableSchur] using
+    congrArg (map (Int.castRingHom A)) (plethysm_stableHsymm_of_stableHsymm_two_int n)
 
 /-- **The Schur expansion of `e₂[hₙ]`**: if `1` is a line element of the coefficients, `e₂[hₙ]` is
 the sum of the Schur functions `s_(2 i + j, j)` over `i + j = n` with `j` odd. -/
@@ -173,10 +172,9 @@ theorem plethysm_stableHsymm_of_stableEsymm_two (h1 : Λ.IsLine 1) (n : ℕ) :
       ∑ p ∈ antidiagonal n with Odd p.2,
         DirectSum.of _ (2 * p.1 + 2 * p.2)
           (stableSchur A (Nat.Partition.twoRow (2 * p.1) p.2)) := by
-  have h := plethysm_eq_sum_of_int (c := fun _ => 1) h1
-    (by simpa only [one_smul] using plethysm_stableHsymm_of_stableEsymm_two_int n)
-  simpa only [map_of, stableSymmetricMap_stableHsymm, stableSymmetricMap_stableEsymm, one_smul]
-    using h
+  simpa only [map_plethysm_intCast h1, map_sum, map_of, stableSymmetricMap_stableHsymm,
+    stableSymmetricMap_stableEsymm, stableSymmetricMap_stableSchur] using
+    congrArg (map (Int.castRingHom A)) (plethysm_stableHsymm_of_stableEsymm_two_int n)
 
 /-- **The Schur expansion of `h₂[eₙ]`**: if `1` is a line element of the coefficients, `h₂[eₙ]` is
 the sum of the Schur functions of the conjugates of `(2 i + j, j)` over `i + j = n` with `i`
@@ -187,10 +185,9 @@ theorem plethysm_stableEsymm_of_stableHsymm_two (h1 : Λ.IsLine 1) (n : ℕ) :
       ∑ p ∈ antidiagonal n with Even p.1,
         DirectSum.of _ (2 * p.1 + 2 * p.2)
           (stableSchur A (Nat.Partition.twoRow (2 * p.1) p.2).conjugate) := by
-  have h := plethysm_eq_sum_of_int (c := fun _ => 1) h1
-    (by simpa only [one_smul] using plethysm_stableEsymm_of_stableHsymm_two_int n)
-  simpa only [map_of, stableSymmetricMap_stableHsymm, stableSymmetricMap_stableEsymm, one_smul]
-    using h
+  simpa only [map_plethysm_intCast h1, map_sum, map_of, stableSymmetricMap_stableHsymm,
+    stableSymmetricMap_stableEsymm, stableSymmetricMap_stableSchur] using
+    congrArg (map (Int.castRingHom A)) (plethysm_stableEsymm_of_stableHsymm_two_int n)
 
 /-- **The Schur expansion of `e₂[eₙ]`**: if `1` is a line element of the coefficients, `e₂[eₙ]` is
 the sum of the Schur functions of the conjugates of `(2 i + j, j)` over `i + j = n` with `i`
@@ -201,10 +198,9 @@ theorem plethysm_stableEsymm_of_stableEsymm_two (h1 : Λ.IsLine 1) (n : ℕ) :
       ∑ p ∈ antidiagonal n with Odd p.1,
         DirectSum.of _ (2 * p.1 + 2 * p.2)
           (stableSchur A (Nat.Partition.twoRow (2 * p.1) p.2).conjugate) := by
-  have h := plethysm_eq_sum_of_int (c := fun _ => 1) h1
-    (by simpa only [one_smul] using plethysm_stableEsymm_of_stableEsymm_two_int n)
-  simpa only [map_of, stableSymmetricMap_stableHsymm, stableSymmetricMap_stableEsymm, one_smul]
-    using h
+  simpa only [map_plethysm_intCast h1, map_sum, map_of, stableSymmetricMap_stableHsymm,
+    stableSymmetricMap_stableEsymm, stableSymmetricMap_stableSchur] using
+    congrArg (map (Int.castRingHom A)) (plethysm_stableEsymm_of_stableEsymm_two_int n)
 
 end Plethysm
 

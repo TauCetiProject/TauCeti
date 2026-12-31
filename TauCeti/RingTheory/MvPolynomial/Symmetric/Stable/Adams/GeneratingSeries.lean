@@ -41,6 +41,34 @@ open scoped PowerSeries
 
 variable (R : Type*) [CommRing R]
 
+/-- **`H(t) H(-t) = H'(t²)` at a finite family of values** `ψ`, where `H'` is the generating series
+of the `hₙ` at the squares `ψᵢ²`: both sides are the inverse of `∏ᵢ (1 - ψᵢ² t²)`. -/
+private theorem mk_aeval_hsymm_mul_rescale_neg_one {σ S : Type*} [Fintype σ] [DecidableEq σ]
+    [CommRing S] [Algebra R S] (ψ : σ → S) :
+    PowerSeries.mk (fun n => MvPolynomial.aeval ψ (MvPolynomial.hsymm σ R n)) *
+        PowerSeries.rescale (-1)
+          (PowerSeries.mk fun n => MvPolynomial.aeval ψ (MvPolynomial.hsymm σ R n)) =
+      PowerSeries.expand 2 two_ne_zero
+        (PowerSeries.mk fun n =>
+          MvPolynomial.aeval (fun i => ψ i ^ 2) (MvPolynomial.hsymm σ R n)) := by
+  -- The inverses of the three series.
+  have h₁ := mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R) ψ
+  have h₂ := congrArg (PowerSeries.rescale (-1)) h₁
+  have h₃ := congrArg (PowerSeries.expand 2 two_ne_zero)
+    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R) fun i => ψ i ^ 2)
+  simp only [map_mul, map_prod, map_sub, map_one, PowerSeries.rescale_neg_one_X,
+    PowerSeries.rescale_C, PowerSeries.expand_C, PowerSeries.expand_X] at h₂ h₃
+  have hprod : ∏ i, (1 - PowerSeries.C (ψ i ^ 2) * PowerSeries.X ^ 2 : S⟦X⟧) =
+      (∏ i, (1 - PowerSeries.C (ψ i) * PowerSeries.X)) *
+        ∏ i, (1 - PowerSeries.C (ψ i) * -PowerSeries.X) := by
+    rw [← prod_mul_distrib]
+    refine prod_congr rfl fun i _ => ?_
+    rw [map_pow]
+    ring
+  refine left_inv_eq_right_inv (a := ∏ i, (1 - PowerSeries.C (ψ i ^ 2) * PowerSeries.X ^ 2 : S⟦X⟧))
+    ?_ ((mul_comm _ _).trans h₃)
+  rw [hprod, mul_mul_mul_comm, h₁, h₂, one_mul]
+
 /-- **`H(t) H(-t) = ∑ₙ ψ₂(hₙ) t²ⁿ`**: in finitely many variables both sides are the inverse of
 `∏ᵢ (1 - xᵢ² t²)`. -/
 theorem hsymmSeries_mul_rescale_neg_one_hsymmSeries :
@@ -57,28 +85,6 @@ theorem hsymmSeries_mul_rescale_neg_one_hsymmSeries :
       H fun i => MvPolynomial.X i ^ 2 := by
     ext1 k
     simp [φ, H, specialization_of, MvPolynomial.expand]
-  -- The inverses of the three series.
-  have h₁ := mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
-    (MvPolynomial.X : Fin d → MvPolynomial (Fin d) R)
-  have h₂ := congrArg (PowerSeries.rescale (-1)) h₁
-  have h₃ := congrArg (PowerSeries.expand 2 two_ne_zero)
-    (mk_aeval_hsymm_mul_prod_one_sub_C_mul_X (R := R)
-      fun i : Fin d => (MvPolynomial.X i : MvPolynomial (Fin d) R) ^ 2)
-  simp only [map_mul, map_prod, map_sub, map_one, PowerSeries.rescale_neg_one_X,
-    PowerSeries.rescale_C, PowerSeries.expand_C, PowerSeries.expand_X] at h₂ h₃
-  have key : H MvPolynomial.X * PowerSeries.rescale (-1) (H MvPolynomial.X) =
-      PowerSeries.expand 2 two_ne_zero (H fun i => MvPolynomial.X i ^ 2) := by
-    refine left_inv_eq_right_inv (a := ∏ i : Fin d, (1 - PowerSeries.C (MvPolynomial.X i ^ 2) *
-      PowerSeries.X ^ 2 : (MvPolynomial (Fin d) R)⟦X⟧)) ?_ ((mul_comm _ _).trans h₃)
-    have hprod : ∏ i : Fin d, (1 - PowerSeries.C (MvPolynomial.X i ^ 2) *
-        PowerSeries.X ^ 2 : (MvPolynomial (Fin d) R)⟦X⟧) =
-        (∏ i, (1 - PowerSeries.C (MvPolynomial.X i) * PowerSeries.X)) *
-          ∏ i, (1 - PowerSeries.C (MvPolynomial.X i) * -PowerSeries.X) := by
-      rw [← prod_mul_distrib]
-      refine prod_congr rfl fun i _ => ?_
-      rw [map_pow]
-      ring
-    rw [hprod, mul_mul_mul_comm, h₁, h₂, one_mul]
   -- The rescaling `t ↦ -t` commutes with specialization.
   have hrescale : PowerSeries.map φ (PowerSeries.rescale (-1) (hsymmSeries R)) =
       PowerSeries.rescale (-1) (H MvPolynomial.X) := by
@@ -86,7 +92,8 @@ theorem hsymmSeries_mul_rescale_neg_one_hsymmSeries :
   have hmap : PowerSeries.map φ (hsymmSeries R * PowerSeries.rescale (-1) (hsymmSeries R)) =
       PowerSeries.map φ (PowerSeries.expand 2 two_ne_zero
         (PowerSeries.map (adams R 2 : _ →+* _) (hsymmSeries R))) := by
-    rw [map_mul, hrescale, PowerSeries.map_expand, hH, hψ, key]
+    rw [map_mul, hrescale, PowerSeries.map_expand, hH, hψ,
+      mk_aeval_hsymm_mul_rescale_neg_one]
   simpa only [PowerSeries.coeff_map, φ, RingHom.coe_coe] using congrArg (PowerSeries.coeff n) hmap
 
 /-- **`ψ₂(hₙ) = ∑_{i + j = 2 n} (-1)ʲ hᵢ hⱼ`**, the coefficient of `t²ⁿ` in

@@ -28,8 +28,8 @@ products of power sums, and `pₙ[g] = ψ_n(g)` by
   a morphism of pre-λ structures.
 * `TauCeti.SymmetricFunction.map_plethysm_binomial`: for binomial rings, it commutes with the change
   of coefficients along every ring homomorphism.
-* `TauCeti.SymmetricFunction.plethysm_eq_sum_of_int`: a Schur expansion of a plethysm over `ℤ` holds
-  over every pre-λ ring in which `1` is a line element.
+* `TauCeti.SymmetricFunction.map_plethysm_intCast`: it commutes with the change of coefficients from
+  `ℤ` to every pre-λ ring in which `1` is a line element.
 
 ## References
 
@@ -69,19 +69,15 @@ theorem map_plethysm_binomial [BinomialRing A] [BinomialRing B] (φ : A →+* B)
       plethysm B (symmetricFunction (binomial B)) (map φ g) (map φ f) := by
   simpa only [toRingHom_binomialHom] using map_plethysm (binomialHom φ) g f
 
-/-- **Schur expansions of plethysms over `ℤ` hold over every pre-λ ring in which `1` is a line
-element**: if `f[g] = ∑ᵢ cᵢ s_(μᵢ)` over `ℤ`, with integer coefficients `cᵢ`, then the images of `f`
-and `g` over `A` satisfy the same formula, since `ℤ → A` commutes with the λ-operations. -/
-theorem plethysm_eq_sum_of_int {Λ : PreLambdaStructure A} (h1 : Λ.IsLine 1)
-    {g f : SymmetricFunction ℤ} {ι : Type*} {s : Finset ι} {c : ι → ℤ} {d : ι → ℕ}
-    {μ : ∀ i, (d i).Partition}
-    (h : plethysm ℤ (symmetricFunction (binomial ℤ)) g f =
-      ∑ i ∈ s, c i • DirectSum.of _ (d i) (stableSchur ℤ (μ i))) :
-    plethysm A (symmetricFunction Λ) (map (Int.castRingHom A) g) (map (Int.castRingHom A) f) =
-      ∑ i ∈ s, c i • DirectSum.of _ (d i) (stableSchur A (μ i)) := by
+/-- **Base change of a plethysm from `ℤ` to a pre-λ ring in which `1` is a line element**: the image
+over `A` of a plethysm `f[g]` over `ℤ` is the plethysm of the images of `f` and `g`, since `ℤ → A`
+commutes with the λ-operations. So an identity between plethysms over `ℤ` holds over `A`. -/
+theorem map_plethysm_intCast {Λ : PreLambdaStructure A} (h1 : Λ.IsLine 1)
+    (g f : SymmetricFunction ℤ) :
+    map (Int.castRingHom A) (plethysm ℤ (symmetricFunction (binomial ℤ)) g f) =
+      plethysm A (symmetricFunction Λ) (map (Int.castRingHom A) g) (map (Int.castRingHom A) f) := by
   have hφ : (Λ.intCastHom h1 : ℤ →+* A) = Int.castRingHom A := RingHom.ext_int _ _
-  rw [← hφ, ← map_plethysm, h]
-  simp only [map_sum, map_zsmul, map_of, stableSymmetricMap_stableSchur]
+  rw [← hφ, map_plethysm]
 
 end SymmetricFunction
 
