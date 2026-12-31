@@ -10,6 +10,7 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -82,8 +83,10 @@ theorem rightAdjointObjIsDefined_of_locallyOfFiniteType {X : Scheme.{u}}
     IsComplexAnalyticSpace.{u}.ι.rightAdjointObjIsDefined (Over.mk f.toLRSHom) := by
   refine rightAdjointObjIsDefined_iff_forall_exists_isOpenImmersion.mpr fun x ↦ ?_
   obtain ⟨n, I, j, hj, hjf, hx⟩ := f.exists_isOpenImmersion_uliftMvPolynomialQuotient x
-  refine ⟨_, Over.homMk j.toLRSHom ((Scheme.Hom.comp_toLRSHom j f).symm.trans
-    (congrArg Scheme.Hom.toLRSHom hjf)), ?_, ?_, Ideal.rightAdjointObjIsDefined_specQuotient I⟩
+  have hj' : j.toLRSHom ≫ f.toLRSHom = Spec.locallyRingedSpaceMap
+      (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
+    rw [← Scheme.Hom.comp_toLRSHom, hjf, Spec.map_toLRSHom]
+  refine ⟨_, Over.homMk j.toLRSHom hj', ?_, ?_, Ideal.rightAdjointObjIsDefined_specQuotient I⟩
   -- An open immersion of schemes is by definition one of locally ringed spaces, with the same map
   -- on points.
   exacts [hj, hx]

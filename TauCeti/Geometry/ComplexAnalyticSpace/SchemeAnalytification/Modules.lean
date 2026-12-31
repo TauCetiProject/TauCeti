@@ -7,10 +7,14 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
+public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Modules
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Abelian
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Completion
 
 /-!
@@ -34,9 +38,10 @@ faithful functor of abelian categories reflects isomorphisms, zero objects
 The scheme `X` is locally Noetherian, so its coherent modules are the modules of finite
 presentation, and these have analytifications of finite presentation. This gives the functor
 `TauCeti.complexSchemeAnalytification.coherentAnalytification` from coherent `𝒪_X`-modules to
-`𝒪_{X^an}`-modules of finite presentation, which is faithful and reflects isomorphisms. It is not
-full in general: on the affine line, multiplication by `exp` is an endomorphism of `𝒪_{X^an}` that
-does not come from an endomorphism of `𝒪_X`.
+`𝒪_{X^an}`-modules of finite presentation, which preserves finite limits, finite colimits and tensor
+products, is faithful and reflects isomorphisms. It is not full in general: on the affine line,
+multiplication by `exp` is an endomorphism of `𝒪_{X^an}` that does not come from an endomorphism of
+`𝒪_X`.
 
 ## Main definitions
 
@@ -56,6 +61,8 @@ does not come from an endomorphism of `𝒪_X`.
   finite limits, is a left adjoint, is faithful and reflects isomorphisms.
 * `TauCeti.complexSchemeAnalytification.subsingleton_stalk_moduleAnalytification_obj_iff`: the
   support of `F^an` is the preimage of the support of `F`.
+* The instances saying that `coherentAnalytification X` is braided monoidal, preserves finite limits
+  and finite colimits, is faithful and reflects isomorphisms.
 
 ## References
 
@@ -70,7 +77,7 @@ public noncomputable section
 universe u
 
 open CategoryTheory AlgebraicGeometry
-open CategoryTheory.Limits (PreservesFiniteLimits)
+open CategoryTheory.Limits (PreservesFiniteColimits PreservesFiniteLimits)
 open LocallyRingedSpace.Hom (toRingCatSheafHom)
 open TauCeti.AlgebraicGeometry (FinitelyPresentedSheaf)
 
@@ -264,10 +271,69 @@ theorem coherentAnalytification_map_hom {F G : FinitelyPresentedSheaf X.obj.left
       (moduleAnalytification X).map ((FinitelyPresentedSheaf.toModules X.obj.left).map f) :=
   (rfl)
 
-instance additive_coherentAnalytification : (coherentAnalytification X).Additive where
-  map_add {_ _ f g} := ObjectProperty.hom_ext _
-    ((FinitelyPresentedSheaf.toModules X.obj.left ⋙ moduleAnalytification X).map_add
-      (f := f) (g := g))
+instance additive_coherentAnalytification : (coherentAnalytification X).Additive :=
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
+
+/-- **Coherent analytification is left exact.** Kernels of morphisms of coherent `𝒪_X`-modules are
+computed in all `𝒪_X`-modules, since `X` is locally Noetherian. -/
+instance preservesFiniteLimits_coherentAnalytification :
+    PreservesFiniteLimits (coherentAnalytification X) :=
+  have : IsLocallyNoetherian X.obj.left := LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+  inferInstanceAs (PreservesFiniteLimits (ObjectProperty.lift _ _ _))
+
+/-- **Coherent analytification is right exact.** -/
+instance preservesFiniteColimits_coherentAnalytification :
+    PreservesFiniteColimits (coherentAnalytification X) :=
+  inferInstanceAs (PreservesFiniteColimits (ObjectProperty.lift _ _ _))
+
+/-- **Coherent analytification is compatible with tensor products.** The tensor product of modules
+of finite presentation is that of the underlying modules, and the comparison isomorphisms are those
+of `moduleAnalytification X`. -/
+-- `FinitelyPresentedSheaf.toModules` is by definition the inclusion of the full subcategory, so
+-- `coherentAnalytification X` is the lift of the composite written here.
+instance braidedCoherentAnalytification : (coherentAnalytification X).Braided :=
+  ObjectProperty.braidedLift _
+    ((Scheme.Modules.isFinitePresentation X.obj.left).ι ⋙ moduleAnalytification X) _
+
+/-- The unit map `𝒪_{X^an} ⟶ (𝒪_X)^an` of coherent analytification is that of the analytification
+of modules. -/
+@[simp]
+theorem ε_coherentAnalytification_hom :
+    (Functor.LaxMonoidal.ε (coherentAnalytification X)).hom =
+      Functor.LaxMonoidal.ε (moduleAnalytification X) :=
+  ObjectProperty.lift_ι_comp_ε_hom _ (Scheme.Modules.isFinitePresentation X.obj.left)
+    (moduleAnalytification X) _
+
+/-- The unit map `(𝒪_X)^an ⟶ 𝒪_{X^an}` of coherent analytification is that of the analytification
+of modules. -/
+@[simp]
+theorem η_coherentAnalytification_hom :
+    (Functor.OplaxMonoidal.η (coherentAnalytification X)).hom =
+      Functor.OplaxMonoidal.η (moduleAnalytification X) :=
+  ObjectProperty.lift_ι_comp_η_hom _ (Scheme.Modules.isFinitePresentation X.obj.left)
+    (moduleAnalytification X) _
+
+/-- The tensor comparison `F^an ⊗ G^an ⟶ (F ⊗ G)^an` of coherent analytification is that of the
+analytification of modules. -/
+@[simp]
+theorem μ_coherentAnalytification_hom (F G : FinitelyPresentedSheaf X.obj.left) :
+    (Functor.LaxMonoidal.μ (coherentAnalytification X) F G).hom =
+      Functor.LaxMonoidal.μ (moduleAnalytification X)
+        ((FinitelyPresentedSheaf.toModules X.obj.left).obj F)
+        ((FinitelyPresentedSheaf.toModules X.obj.left).obj G) :=
+  ObjectProperty.lift_ι_comp_μ_hom _ (Scheme.Modules.isFinitePresentation X.obj.left)
+    (moduleAnalytification X) _ F G
+
+/-- The inverse tensor comparison `(F ⊗ G)^an ⟶ F^an ⊗ G^an` of coherent analytification is that of
+the analytification of modules. -/
+@[simp]
+theorem δ_coherentAnalytification_hom (F G : FinitelyPresentedSheaf X.obj.left) :
+    (Functor.OplaxMonoidal.δ (coherentAnalytification X) F G).hom =
+      Functor.OplaxMonoidal.δ (moduleAnalytification X)
+        ((FinitelyPresentedSheaf.toModules X.obj.left).obj F)
+        ((FinitelyPresentedSheaf.toModules X.obj.left).obj G) :=
+  ObjectProperty.lift_ι_comp_δ_hom _ (Scheme.Modules.isFinitePresentation X.obj.left)
+    (moduleAnalytification X) _ F G
 
 /-- **Coherent analytification is faithful.** -/
 instance faithful_coherentAnalytification : (coherentAnalytification X).Faithful :=
