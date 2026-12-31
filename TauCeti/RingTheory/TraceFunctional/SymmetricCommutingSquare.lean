@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.TraceFunctional.MarkovTrace
 
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RingTheory.Finiteness.Subalgebra
+import TauCeti.RingTheory.SimpleModule.Subalgebra
 
 /-!
 # Symmetric commuting squares and their Markov parameters
@@ -180,8 +181,7 @@ theorem IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top_comm (hAB : A₀ �
     toSubmodule B₀ * toSubmodule A₁ = ⊤ ↔ toSubmodule A₁ * toSubmodule B₀ = ⊤ := by
   have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
   exact ⟨h.toSubmodule_mul_toSubmodule_eq_top h₀ hτ hAB,
-    (h.symm h₀ (h.nondegenerate_left h₀) (h.nondegenerate_right h₀) hτ
-      hAB).toSubmodule_mul_toSubmodule_eq_top h₀ hτ (h.le h₀)⟩
+    (h.symm h₀ hτ hAB).toSubmodule_mul_toSubmodule_eq_top h₀ hτ (h.le h₀)⟩
 
 include h₀ hτ in
 /-- **The vertical Markov parameters of a symmetric commuting square are equal.** For a tracial
@@ -218,8 +218,7 @@ theorem IsCommutingSquare.isMarkovTrace_horizontal_iff (hAB : A₀ ≤ B₀)
     (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) {c : K} :
     (A₀.comap A₁.val).IsMarkovTrace (τ ∘ₗ A₁.val.toLinearMap) c ↔ B₀.IsMarkovTrace τ c := by
   have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
-  exact (h.symm h₀ (h.nondegenerate_left h₀) (h.nondegenerate_right h₀) hτ
-    hAB).isMarkovTrace_vertical_iff h₀ hτ (h.le h₀)
+  exact (h.symm h₀ hτ hAB).isMarkovTrace_vertical_iff h₀ hτ (h.le h₀)
     ((h.toSubmodule_mul_toSubmodule_eq_top_comm h₀ hτ hAB).mp hspan)
 
 
@@ -232,9 +231,8 @@ private theorem IsCommutingSquare.exists_mem_sum_mul_traceExpectation_mul_eq (hA
     ∃ (n : ℕ) (u v : Fin n → A), (∀ i, u i ∈ A₁) ∧ (∀ i, v i ∈ A₁) ∧
       ∀ z, ∑ i, u i * B₀.traceExpectation τ (v i * z) = z := by
   have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
-  have h₁ := h.nondegenerate_left h₀
   obtain ⟨n, u, v, hu, hv, -, huv⟩ :=
-    (h.symm h₀ h₁ (h.nondegenerate_right h₀) hτ hAB).exists_sum_mul_traceExpectation_mul_eq h₀ h₁
+    (h.symm h₀ hτ hAB).exists_sum_mul_traceExpectation_mul_eq h₀ (h.nondegenerate_left h₀)
       (h.le h₀) ((h.toSubmodule_mul_toSubmodule_eq_top_comm h₀ hτ hAB).mp hspan)
   exact ⟨n, u, v, hu, hv, huv⟩
 

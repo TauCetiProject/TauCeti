@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 public import TauCeti.RingTheory.SimpleModule.DualBasis
 public import TauCeti.RingTheory.TraceFunctional.Expectation
 
+import TauCeti.RingTheory.SimpleModule.Subalgebra
+
 /-!
 # The basic construction of a finite-dimensional inclusion
 
@@ -65,7 +67,6 @@ finite-dimensional form of `⟨M, e_N⟩ = J N′ J`.
 * `Subalgebra.apply_mem_of_mem_adjoinJonesProjection`: if `E_A` maps `C` into itself, so does every
   element of `⟨C, e_A⟩`.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`: existence of a finite quasi-basis.
-* `Subalgebra.isSemisimpleRing_comap_val`: a semisimple `A ≤ C`, viewed inside `C`, is semisimple.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq_of_le`: for `A ≤ C`, a quasi-basis of `E_A` on
   `C` inside `C`.
 * `Subalgebra.mem_basicConstruction_iff`: for semisimple `A`, `⟨B, e_A⟩` is the algebra of right
@@ -354,7 +355,7 @@ theorem adjoinJonesProjection_le_iff {S : Subalgebra K (A.basicConstruction τ)}
       A.jonesProjection τ ∈ S ∧ ∀ x ∈ C, A.toBasicConstruction τ x ∈ S := by
   rw [adjoinJonesProjection, Algebra.adjoin_le_iff, Set.insert_subset_iff, coe_map,
     Set.image_subset_iff]
-  rfl
+  simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
 /-- Induction on membership in `⟨C, e_A⟩`: a property holding for the Jones projection and the left
 multiplications by elements of `C`, and closed under sums and products, holds on all of
@@ -505,12 +506,6 @@ theorem mem_basicConstruction_iff {z : Module.End K B} :
     traceExpectation_mem_basicConstruction) (lmul_mem_basicConstruction _)
 
 end Semisimple
-
-/-- A semisimple subalgebra `A`, viewed as a subalgebra of `C ⊇ A`, is a semisimple ring: it is
-isomorphic to `A` by `Subalgebra.comapValEquivOfLe`. -/
-theorem isSemisimpleRing_comap_val [IsSemisimpleRing A] (hAC : A ≤ C) :
-    IsSemisimpleRing (A.comap C.val) :=
-  (comapValEquivOfLe A hAC).symm.toRingEquiv.isSemisimpleRing
 
 /-- A relative quasi-basis: for a semisimple subalgebra `A` contained in a finite-dimensional
 subalgebra `C`, with the trace pairing of `τ` nondegenerate on `A` and on `C`, there are finitely

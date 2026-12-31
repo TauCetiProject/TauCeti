@@ -119,26 +119,26 @@ theorem IsCommutingSquare.le (h : IsCommutingSquare A₀ A₁ B₀ τ) : A₀ �
 omit [FiniteDimensional K A₁] [FiniteDimensional K B₀] in
 include h₀ in
 /-- In a commuting square with nondegenerate trace pairing on `A₀`, the trace pairing on the side
-`A₁` is nondegenerate: otherwise `E_{A₁} = 0`, so `E_{A₀} = 0` and `1 = E_{A₀} 1 = 0`. -/
+`A₁` is nondegenerate: otherwise `E_{A₁} = 0`, so `E_{A₀} = 0` and `A` is trivial. -/
 theorem IsCommutingSquare.nondegenerate_left (h : IsCommutingSquare A₀ A₁ B₀ τ) :
     ∀ x ∈ A₁, (∀ y ∈ A₁, τ (x * y) = 0) → x = 0 := by
   by_contra hA₁
-  have h1 := traceExpectation_of_mem h₀ (one_mem A₀)
-  rw [← isCommutingSquare_def.mp h, traceExpectation_of_not fun hc ↦ hA₁ hc.2,
-    LinearMap.zero_comp, LinearMap.zero_apply] at h1
-  exact hA₁ fun x _ _ ↦ by rw [← mul_one x, ← h1, mul_zero]
+  have := subsingleton_of_traceExpectation_eq_zero h₀ <| by
+    rw [← isCommutingSquare_def.mp h, traceExpectation_of_not fun hc ↦ hA₁ hc.2,
+      LinearMap.zero_comp]
+  exact hA₁ fun x _ _ ↦ Subsingleton.elim x 0
 
 omit [FiniteDimensional K A₁] [FiniteDimensional K B₀] in
 include h₀ in
 /-- In a commuting square with nondegenerate trace pairing on `A₀`, the trace pairing on the side
-`B₀` is nondegenerate: otherwise `E_{B₀} = 0`, so `E_{A₀} = 0` and `1 = E_{A₀} 1 = 0`. -/
+`B₀` is nondegenerate: otherwise `E_{B₀} = 0`, so `E_{A₀} = 0` and `A` is trivial. -/
 theorem IsCommutingSquare.nondegenerate_right (h : IsCommutingSquare A₀ A₁ B₀ τ) :
     ∀ x ∈ B₀, (∀ y ∈ B₀, τ (x * y) = 0) → x = 0 := by
   by_contra hB₀
-  have h1 := traceExpectation_of_mem h₀ (one_mem A₀)
-  rw [← isCommutingSquare_def.mp h, traceExpectation_of_not fun hc ↦ hB₀ hc.2,
-    LinearMap.comp_zero, LinearMap.zero_apply] at h1
-  exact hB₀ fun x _ _ ↦ by rw [← mul_one x, ← h1, mul_zero]
+  have := subsingleton_of_traceExpectation_eq_zero h₀ <| by
+    rw [← isCommutingSquare_def.mp h, traceExpectation_of_not fun hc ↦ hB₀ hc.2,
+      LinearMap.comp_zero]
+  exact hB₀ fun x _ _ ↦ Subsingleton.elim x 0
 
 omit [FiniteDimensional K A₁] in
 include h₀ hB in
@@ -151,21 +151,27 @@ theorem isCommutingSquare_iff_forall_mem (hAB : A₀ ≤ B₀) :
   · simpa [traceExpectation_of_mem hB hb] using h.traceExpectation_traceExpectation b
   · rw [h _ (traceExpectation_mem a), traceExpectation_traceExpectation_of_le h₀ hB hAB]
 
-include h₀ h₁ hB in
+omit [FiniteDimensional K A₀] in
+include h₀ in
 /-- For a tracial functional, a commuting square stays commuting when `A₁` and `B₀` are
-exchanged. -/
+exchanged. Only the trace pairing on `A₀` is assumed nondegenerate; those on `A₁` and `B₀` are then
+nondegenerate too. -/
 theorem IsCommutingSquare.symm (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hAB : A₀ ≤ B₀)
     (h : IsCommutingSquare A₀ A₁ B₀ τ) : IsCommutingSquare A₀ B₀ A₁ τ := by
+  have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
+  have h₁ := h.nondegenerate_left h₀
+  have hB := h.nondegenerate_right h₀
   refine isCommutingSquare_iff.mpr fun a ↦ (traceExpectation_eq_iff hB
     (hAB (traceExpectation_mem a))).mpr fun y hy ↦ ?_
   rw [← apply_mul_traceExpectation h₀ hτ, ← h.traceExpectation_traceExpectation,
     traceExpectation_of_mem hB hy, apply_mul_traceExpectation h₁ hτ]
 
-include h₀ h₁ hB in
+omit [FiniteDimensional K A₀] in
+include h₀ in
 /-- For a tracial functional, the commuting condition is symmetric in `A₁` and `B₀`. -/
 theorem isCommutingSquare_comm (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hA : A₀ ≤ A₁)
     (hAB : A₀ ≤ B₀) : IsCommutingSquare A₀ A₁ B₀ τ ↔ IsCommutingSquare A₀ B₀ A₁ τ :=
-  ⟨IsCommutingSquare.symm h₀ h₁ hB hτ hAB, IsCommutingSquare.symm h₀ hB h₁ hτ hA⟩
+  ⟨IsCommutingSquare.symm h₀ hτ hAB, IsCommutingSquare.symm h₀ hτ hA⟩
 
 include h₀ h₁ hB in
 /-- A square commutes exactly when the expectations onto its two sides commute and the two sides
@@ -176,7 +182,7 @@ theorem isCommutingSquare_iff_commute_and_inf_eq (hτ : ∀ a b, τ (a * b) = τ
       Commute (A₁.traceExpectation τ) (B₀.traceExpectation τ) ∧ A₁ ⊓ B₀ = A₀ := by
   refine ⟨fun h ↦ ⟨?_, le_antisymm (fun x hx ↦ ?_) (le_inf hA hAB)⟩, fun ⟨hc, hinf⟩ ↦ ?_⟩
   · rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-      isCommutingSquare_def.mp h, isCommutingSquare_def.mp (h.symm h₀ h₁ hB hτ hAB)]
+      isCommutingSquare_def.mp h, isCommutingSquare_def.mp (h.symm h₀ hτ hAB)]
   · obtain ⟨hx₁, hx₂⟩ := Algebra.mem_inf.mp hx
     rw [← traceExpectation_of_mem h₁ hx₁, ← traceExpectation_of_mem hB hx₂,
       h.traceExpectation_traceExpectation]
@@ -206,9 +212,8 @@ into the corner `A₀`. This is `Subalgebra.isCommutingSquare_iff_forall_traceEx
 the sides `A₁` and `B₀` exchanged. -/
 theorem isCommutingSquare_iff_forall_traceExpectation_mem_of_comm
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hA : A₀ ≤ A₁) (hAB : A₀ ≤ B₀) :
-    IsCommutingSquare A₀ A₁ B₀ τ ↔ ∀ a ∈ A₁, B₀.traceExpectation τ a ∈ A₀ := by
-  have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
-  exact (isCommutingSquare_comm h₀ h₁ hB hτ hA hAB).trans
+    IsCommutingSquare A₀ A₁ B₀ τ ↔ ∀ a ∈ A₁, B₀.traceExpectation τ a ∈ A₀ :=
+  (isCommutingSquare_comm h₀ hτ hA hAB).trans
     (isCommutingSquare_iff_forall_traceExpectation_mem h₀ hB h₁ hAB hA)
 
 omit [FiniteDimensional K A₀] in
@@ -219,9 +224,8 @@ theorem IsCommutingSquare.traceExpectation_eq_of_mem (hτ : ∀ a b, τ (a * b) 
     (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) {x : A} (hx : x ∈ A₁) :
     B₀.traceExpectation τ x = A₀.traceExpectation τ x := by
   have : FiniteDimensional K A₀ := finiteDimensional_of_le hAB
-  have h₁ := h.nondegenerate_left h₀
-  exact (isCommutingSquare_iff_forall_mem h₀ h₁ (h.le h₀)).mp
-    (h.symm h₀ h₁ (h.nondegenerate_right h₀) hτ hAB) x hx
+  exact (isCommutingSquare_iff_forall_mem h₀ (h.nondegenerate_left h₀) (h.le h₀)).mp
+    (h.symm h₀ hτ hAB) x hx
 
 omit [FiniteDimensional K A₀] in
 include h₀ in
@@ -245,7 +249,7 @@ theorem isCommutingSquare_tfae (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hA : A�
     List.TFAE [IsCommutingSquare A₀ A₁ B₀ τ, IsCommutingSquare A₀ B₀ A₁ τ,
       ∀ a ∈ A₁, B₀.traceExpectation τ a = A₀.traceExpectation τ a,
       Commute (A₁.traceExpectation τ) (B₀.traceExpectation τ) ∧ A₁ ⊓ B₀ = A₀] := by
-  tfae_have 1 ↔ 2 := isCommutingSquare_comm h₀ h₁ hB hτ hA hAB
+  tfae_have 1 ↔ 2 := isCommutingSquare_comm h₀ hτ hA hAB
   tfae_have 2 ↔ 3 := isCommutingSquare_iff_forall_mem h₀ h₁ hA
   tfae_have 1 ↔ 4 := isCommutingSquare_iff_commute_and_inf_eq h₀ h₁ hB hτ hA hAB
   tfae_finish
