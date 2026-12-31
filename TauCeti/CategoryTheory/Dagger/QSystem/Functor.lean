@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
+public import TauCeti.CategoryTheory.Dagger.Frobenius.Functor
 public import TauCeti.CategoryTheory.Dagger.QSystem.Bimod
 public import TauCeti.CategoryTheory.Dagger.QSystem.Hom
 public import TauCeti.CategoryTheory.Monoidal.Bimod.Functor
@@ -21,16 +21,17 @@ bimodule `F X` with actions `F(λ) F²` and `F(ρ) F²`, and an intertwiner `f` 
 bimodules between two fixed Q-systems this is a dagger-preserving functor.
 
 The Frobenius equations and the equation `m m† = 1` are transported separately, so that the
-statements hold for dagger Frobenius objects as well as for Q-systems. The conditions on a morphism
-of Q-systems involve `F²` and `F¹` only through their naturality, so its image is a morphism of
-Q-systems also when `F²` and `F¹` are not unitary.
+statements hold for dagger Frobenius objects as well as for Q-systems; the former are in
+`TauCeti.CategoryTheory.Dagger.Frobenius.Functor`. The predicates `TauCeti.IsQSystemHom` and
+`TauCeti.IsQSystemEquiv` on a morphism of monoid objects involve `F²` and `F¹` only through their
+naturality, so they are preserved also when `F²` and `F¹` are not unitary. The images of the source
+and the target need not be Q-systems then.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.daggerFrobeniusObj_obj`, `CategoryTheory.Functor.isQSystem_obj`: the
-  image of a dagger Frobenius object is one, and the image of a Q-system is a Q-system.
-* `CategoryTheory.Functor.isQSystemHom_map`, `CategoryTheory.Functor.isQSystemEquiv_map`: the image
-  of a morphism, respectively a unitary equivalence, of Q-systems is one.
+* `CategoryTheory.Functor.isQSystem_obj`: the image of a Q-system is a Q-system.
+* `CategoryTheory.Functor.isQSystemHom_map`, `CategoryTheory.Functor.isQSystemEquiv_map`: `F`
+  preserves the predicates `TauCeti.IsQSystemHom` and `TauCeti.IsQSystemEquiv` on arrows.
 * `CategoryTheory.Functor.daggerFrobeniusBimod_mapBimod_obj`: the image of a dagger Frobenius
   bimodule is a dagger Frobenius bimodule.
 * `CategoryTheory.Functor.mapDaggerFrobeniusBimod`: the functor on dagger Frobenius bimodules, which
@@ -59,39 +60,7 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [DaggerCategor
 
 /-! ### Q-systems -/
 
-/-- The Frobenius equation `r†r = (r ⊗ 1)(1 ⊗ m†)` is preserved by `F`. -/
-private theorem frobenius_right_map {X Q : C} {r : X ⊗ Q ⟶ X} {m : Q ⊗ Q ⟶ Q}
-    (h : r ≫ dagger r = X ◁ dagger m ≫ (α_ X Q Q).inv ≫ r ▷ Q) :
-    (LaxMonoidal.μ F X Q ≫ F.map r) ≫ dagger (LaxMonoidal.μ F X Q ≫ F.map r) =
-      F.obj X ◁ dagger (LaxMonoidal.μ F Q Q ≫ F.map m) ≫ (α_ (F.obj X) (F.obj Q) (F.obj Q)).inv ≫
-        (LaxMonoidal.μ F X Q ≫ F.map r) ▷ F.obj Q := by
-  let := Functor.Monoidal.ofLaxMonoidal F
-  simp only [dagger_comp, Functor.Monoidal.dagger_μ, ← Functor.map_dagger, Category.assoc,
-    ← F.map_comp_assoc, h]
-  rw [F.map_comp, F.map_comp, Functor.Monoidal.map_whiskerLeft,
-    Functor.Monoidal.map_associator_inv, Functor.Monoidal.map_whiskerRight]
-  simp only [Category.assoc, Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.μ_δ, Category.comp_id,
-    Functor.map_dagger, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
-
-/-- The Frobenius equation `l†l = (1 ⊗ l)(m† ⊗ 1)` is preserved by `F`. -/
-private theorem frobenius_left_map {P X : C} {l : P ⊗ X ⟶ X} {m : P ⊗ P ⟶ P}
-    (h : l ≫ dagger l = dagger m ▷ X ≫ (α_ P P X).hom ≫ P ◁ l) :
-    (LaxMonoidal.μ F P X ≫ F.map l) ≫ dagger (LaxMonoidal.μ F P X ≫ F.map l) =
-      dagger (LaxMonoidal.μ F P P ≫ F.map m) ▷ F.obj X ≫ (α_ (F.obj P) (F.obj P) (F.obj X)).hom ≫
-        F.obj P ◁ (LaxMonoidal.μ F P X ≫ F.map l) := by
-  let := Functor.Monoidal.ofLaxMonoidal F
-  simp only [dagger_comp, Functor.Monoidal.dagger_μ, ← Functor.map_dagger, Category.assoc,
-    ← F.map_comp_assoc, h]
-  rw [F.map_comp, F.map_comp, Functor.Monoidal.map_whiskerRight,
-    Functor.Monoidal.map_associator, Functor.Monoidal.map_whiskerLeft]
-  simp only [Category.assoc, Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.μ_δ, Category.comp_id,
-    Functor.map_dagger, MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
-
 variable {P Q : C} [MonObj P] [MonObj Q]
-
-/-- The image of a dagger Frobenius object is a dagger Frobenius object. -/
-instance daggerFrobeniusObj_obj [DaggerFrobeniusObj Q] : DaggerFrobeniusObj (F.obj Q) where
-  frobenius_right := F.frobenius_right_map (DaggerFrobeniusObj.frobenius_right Q)
 
 /-- The image of a Q-system is a Q-system. -/
 instance isQSystem_obj [IsQSystem Q] : IsQSystem (F.obj Q) where
@@ -102,7 +71,8 @@ instance isQSystem_obj [IsQSystem Q] : IsQSystem (F.obj Q) where
       F.map_id]
 
 omit [F.IsUnitaryMonoidal] in
-/-- The image of a morphism of Q-systems is a morphism of Q-systems. -/
+/-- If `f` satisfies `TauCeti.IsQSystemHom`, so does `F.map f`. The comparison maps of `F` need not
+be unitary; then the images of `P` and `Q` need not be Q-systems, also when `P` and `Q` are. -/
 instance isQSystemHom_map (f : P ⟶ Q) [IsQSystemHom f] : IsQSystemHom (F.map f) where
   whiskerRight_comp_pairing := by
     simp only [obj.μ_def, obj.η_def, dagger_comp, ← Functor.map_dagger, Category.assoc,
@@ -110,7 +80,9 @@ instance isQSystemHom_map (f : P ⟶ Q) [IsQSystemHom f] : IsQSystemHom (F.map f
       ← F.map_comp_assoc, IsQSystemHom.whiskerRight_comp_pairing]
 
 omit [F.IsUnitaryMonoidal] in
-/-- The image of a unitary equivalence of Q-systems is a unitary equivalence of Q-systems. -/
+/-- If `u` satisfies `TauCeti.IsQSystemEquiv`, so does `F.map u`. The comparison maps of `F` need
+not be unitary; then the images of `P` and `Q` need not be Q-systems, also when `P` and `Q`
+are. -/
 instance isQSystemEquiv_map (u : P ⟶ Q) [IsQSystemEquiv u] : IsQSystemEquiv (F.map u) where
   isUnitary := F.map_isUnitary (IsQSystemEquiv.isUnitary u)
 

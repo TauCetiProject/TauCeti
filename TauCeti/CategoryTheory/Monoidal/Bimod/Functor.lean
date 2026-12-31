@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Bimod
+import TauCeti.CategoryTheory.Monoidal.Mod.Bimodule
+import TauCeti.CategoryTheory.Monoidal.Mod.Map.Basic
+import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
+import TauCeti.CategoryTheory.Monoidal.Opposite
 
 /-!
 # Lax monoidal functors on categories of bimodule objects
@@ -22,7 +26,10 @@ composed with the tensorator of `F`. This file bundles the construction as a fun
 
 ## References
 
-* The construction follows `CategoryTheory.Functor.mapMon` in Mathlib.
+* The construction follows `CategoryTheory.Functor.mapMon` in Mathlib and
+  `CategoryTheory.Functor.mapMod`, with `CategoryTheory.Functor.modObjObj`, in
+  `TauCeti.CategoryTheory.Monoidal.Mod.Map.Basic`. The axioms for each of the two actions are
+  deduced from the latter, for the right action in the monoidal opposite.
 -/
 
 public section
@@ -31,49 +38,36 @@ universe v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Functor
 
-open MonoidalCategory LaxMonoidal
+open MonoidalCategory MonoidalOpposite LaxMonoidal
 open scoped MonObj Obj
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
   (F : C ⥤ D) [F.LaxMonoidal] (A B : Mon C)
 
-/-! The bimodule axioms for the images of the actions. The monoid object `F.mapMon.obj A` is
-`F.obj A.X` by definition; the axioms are stated here for `F.obj A.X`, to which the naturality of
-the tensorator applies. -/
-
 section Actions
 
 variable {F A B} (M : Bimod A B)
 
-private theorem one_mapActLeft :
-    η[F.obj A.X] ▷ F.obj M.X ≫ LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft =
-      (λ_ (F.obj M.X)).hom := by
-  simp [← F.map_comp]
+/-- The left module of the image of `M`: the image of the left module underlying `M`. -/
+private abbrev mapLeft : Mod D (F.obj A.X) :=
+  (Bimod.toLeftMod A B ⋙ F.mapMod A.X).obj M
 
-private theorem mapActLeft_assoc :
-    μ[F.obj A.X] ▷ F.obj M.X ≫ LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft =
-      (α_ (F.obj A.X) (F.obj A.X) (F.obj M.X)).hom ≫
-        F.obj A.X ◁ (LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ≫
-          LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft := by
-  simp only [obj.μ_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    μ_natural_left_assoc, μ_natural_right_assoc, ← F.map_comp, Bimod.left_assoc]
-  simp
+/-- The right module of the image of `M`, as a left module in the monoidal opposite: the image of
+the right module underlying `M`. -/
+private abbrev mapRight : Mod Dᴹᵒᵖ (F.opMop.obj (mop B.X)) :=
+  (Bimod.toRightMod A B ⋙ F.opMop.mapMod (mop B.X)).obj M
 
-private theorem mapActRight_one :
-    F.obj M.X ◁ η[F.obj B.X] ≫ LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
-      (ρ_ (F.obj M.X)).hom := by
-  simp [← F.map_comp]
+private theorem mapLeft_smul :
+    (mapLeft (F := F) M).mod.smul = LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft :=
+  F.mapMod_obj_smul A.X ((Bimod.toLeftMod A B).obj M)
 
-private theorem mapActRight_assoc :
-    F.obj M.X ◁ μ[F.obj B.X] ≫ LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
-      (α_ (F.obj M.X) (F.obj B.X) (F.obj B.X)).inv ≫
-        (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight) ▷ F.obj B.X ≫
-          LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight := by
-  simp only [obj.μ_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    μ_natural_left_assoc, μ_natural_right_assoc, ← F.map_comp, Bimod.right_assoc]
-  simp
+/-- The tensorator of `F.opMop` is that of `F` in the opposite order. -/
+private theorem mapRight_smul :
+    (mapRight (F := F) M).mod.smul = (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight).mop :=
+  F.opMop.mapMod_obj_smul (mop B.X) ((Bimod.toRightMod A B).obj M)
 
+/-- The images of the two actions of a bimodule are compatible. -/
 private theorem mapAct_middle_assoc :
     (LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ▷ F.obj B.X ≫
         LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
@@ -84,17 +78,49 @@ private theorem mapAct_middle_assoc :
     μ_natural_left_assoc, μ_natural_right_assoc, ← F.map_comp, Bimod.middle_assoc]
   simp
 
+private theorem one_mapActLeft :
+    η[F.obj A.X] ▷ F.obj M.X ≫ LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft =
+      (λ_ (F.obj M.X)).hom :=
+  mapLeft_smul (F := F) M ▸ (mapLeft (F := F) M).mod.one_smul
+
+private theorem mapActLeft_assoc :
+    μ[F.obj A.X] ▷ F.obj M.X ≫ LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft =
+      (α_ (F.obj A.X) (F.obj A.X) (F.obj M.X)).hom ≫
+        F.obj A.X ◁ (LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ≫
+          LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft :=
+  mapLeft_smul (F := F) M ▸ (mapLeft (F := F) M).mod.mul_smul
+
+private theorem mapActRight_one :
+    F.obj M.X ◁ η[F.obj B.X] ≫ LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
+      (ρ_ (F.obj M.X)).hom := by
+  have h := (mapRight (F := F) M).mod.one_smul
+  rw [mapRight_smul] at h
+  exact Quiver.Hom.mop_inj h
+
+private theorem mapActRight_assoc :
+    F.obj M.X ◁ μ[F.obj B.X] ≫ LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
+      (α_ (F.obj M.X) (F.obj B.X) (F.obj B.X)).inv ≫
+        (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight) ▷ F.obj B.X ≫
+          LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight := by
+  have h := (mapRight (F := F) M).mod.mul_smul
+  rw [mapRight_smul] at h
+  exact Quiver.Hom.mop_inj h
+
 variable {M} {N : Bimod A B} (f : M ⟶ N)
 
 private theorem mapActLeft_comp_map :
     (LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ≫ F.map f.hom =
       F.obj A.X ◁ F.map f.hom ≫ LaxMonoidal.μ F A.X N.X ≫ F.map N.actLeft := by
-  rw [Category.assoc, ← F.map_comp, f.left_act_hom, F.map_comp, μ_natural_right_assoc]
+  have h := ((Bimod.toLeftMod A B ⋙ F.mapMod A.X).map f).isModHom.smul_hom
+  rw [mapLeft_smul M, mapLeft_smul N] at h
+  exact h
 
 private theorem mapActRight_comp_map :
     (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight) ≫ F.map f.hom =
       F.map f.hom ▷ F.obj B.X ≫ LaxMonoidal.μ F N.X B.X ≫ F.map N.actRight := by
-  rw [Category.assoc, ← F.map_comp, f.right_act_hom, F.map_comp, μ_natural_left_assoc]
+  have h := ((Bimod.toRightMod A B ⋙ F.opMop.mapMod (mop B.X)).map f).isModHom.smul_hom
+  rw [mapRight_smul M, mapRight_smul N] at h
+  exact Quiver.Hom.mop_inj h
 
 end Actions
 
