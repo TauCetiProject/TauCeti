@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.SpecialFunctions.Integrals.SplitWeight
 
 /-!
-# Quantization of Balakrishnan integrals of weakly parameter-dependent symbols
+# Quantization of weakly parameter-dependent symbols and their Balakrishnan integrals
 
 Let `a(x, ξ, r)` be a weakly parameter-dependent symbol of frequency order `m` and anisotropy `d`
 (`TauCeti.WeakParameterSymbol`) that decays in the parameter
@@ -36,6 +36,9 @@ quantizations of the parametrix. This is the operator form of the Balakrishnan i
 compare the spectral powers of a classical elliptic operator with the quantizations of the
 Balakrishnan integrals of its weakly parametric resolvent parametrices.
 
+* `TauCeti.WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add` and
+  `TauCeti.WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul`: at each parameter, the
+  quantization is linear in the symbol.
 * `TauCeti.WeakParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`: on a Schwartz function
   `u`, at each position `x`,
   `Op(B_σ(a)) u (x) = (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) Op(a(-t⁻¹)) u (x) dt`.
@@ -74,6 +77,32 @@ open scoped FourierTransform SchwartzMap RealInnerProductSpace BesselPotentialSp
 namespace TauCeti
 
 namespace WeakParameterSymbol
+
+/-! ### Linearity -/
+
+section Linearity
+
+variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {d m : ℝ}
+
+/-- At each parameter, the quantization of a sum of weakly parameter-dependent symbols is the sum
+of their quantizations. -/
+theorem quantizeSchwartzValue_toSymbol_add (a b : WeakParameterSymbol n R V W d m) {r : ℂ}
+    (hr : r ∈ R) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((a + b).toSymbol hr).coefficient u x =
+      quantizeSchwartzValue (a.toSymbol hr).coefficient u x +
+        quantizeSchwartzValue (b.toSymbol hr).coefficient u x := by
+  rw [toSymbol_add, Symbol.coefficient_add, Symbol.quantizeSchwartzValue_coefficient_add]
+
+/-- At each parameter, the quantization of a scalar multiple of a weakly parameter-dependent symbol
+is the scalar multiple of its quantization. -/
+theorem quantizeSchwartzValue_toSymbol_smul (c : ℂ) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
+    (hr : r ∈ R) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((c • a).toSymbol hr).coefficient u x =
+      c • quantizeSchwartzValue (a.toSymbol hr).coefficient u x := by
+  rw [toSymbol_smul, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left]
+
+end Linearity
 
 /-! ### Schwartz input -/
 

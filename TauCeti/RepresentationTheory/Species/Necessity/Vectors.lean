@@ -40,16 +40,15 @@ theorem sink_mem_indecomposableVectors : (0, 1) ∈ indecomposableVectors F :=
   ⟨_, indecomposable_atSink (F := F), dimensionVector_atSink⟩
 
 /-- The regular module at the source realizes the horizontal unit vector. -/
-theorem source_mem_indecomposableVectors : (1, 0) ∈ indecomposableVectors F := by
-  let p : F.obj (of D D) ⟶ 0 := 0
-  exact ⟨_, indecomposable_of_epi_of_left_regular p, by simp [Prod.ext_iff]⟩
+theorem source_mem_indecomposableVectors : (1, 0) ∈ indecomposableVectors F :=
+  ⟨_, indecomposable_regularAtSource F, dimensionVector_regularAtSource F⟩
 
 variable {F} {v : ℤ × ℤ}
 
 /-- The dimension multiplier gives the sink dimension of the source projective. -/
 theorem projective_mem_indecomposableVectors (F : FGModuleCat.{u} D ⥤ FGModuleCat.{w} E)
     [F.Additive] : (1, (Module.finrank E (F.obj (of D D)) : ℤ)) ∈ indecomposableVectors F :=
-  ⟨_, indecomposable_of_epi_of_left_regular (𝟙 (F.obj (of D D))), by simp [Prod.ext_iff]⟩
+  ⟨_, indecomposable_freeObj F, dimensionVector_freeObj F⟩
 
 /-- Membership is witnessed by an actual indecomposable representation. -/
 theorem mem_indecomposableVectors_iff :
@@ -121,14 +120,18 @@ theorem eq_source_of_snd_eq_zero (hv : v ∈ indecomposableVectors F) (h : v.2 =
   have hn : 𝟙 X.left ≠ 0 := fun he ↦
     hX.1 ((Comma.isZero_iff _).mpr ⟨(IsZero.iff_id_eq_zero _).mpr he, hz⟩)
   obtain ⟨i, p, hip⟩ := exists_comp_eq_id_of_ne_zero _ hn
-  let Y : Comma F (𝟭 _) := ⟨of D D, 0, 0⟩
-  let r : Retract Y X :=
-    ⟨⟨i, 0, hz.eq_of_tgt _ _⟩, ⟨p, 0, (isZero_zero _).eq_of_tgt _ _⟩,
-      Comma.hom_ext _ _ (by simpa using hip) ((isZero_zero _).eq_of_src _ _)⟩
+  have hz' := isZero_regularAtSource_right F
+  rw [Category.id_comp] at hip
+  let e := eqToIso (regularAtSource_left F)
+  have he : (e.hom ≫ i) ≫ p ≫ e.inv = 𝟙 _ := by
+    rw [Category.assoc, ← Category.assoc i, hip, Category.id_comp, Iso.hom_inv_id]
+  let r : Retract (regularAtSource F) X :=
+    ⟨⟨e.hom ≫ i, 0, hz.eq_of_tgt _ _⟩, ⟨p ≫ e.inv, 0, hz'.eq_of_tgt _ _⟩,
+      Comma.hom_ext _ _ he (hz'.eq_of_src _ _)⟩
   have : IsSplitEpi r.r := ⟨⟨r.splitEpi⟩⟩
   have := hX.isIso_of_isSplitEpi r.r fun hy ↦
-    not_subsingleton D (isZero_iff_subsingleton.mp ((Comma.isZero_iff _).mp hy).1)
-  rw [dimensionVector_eq_of_iso (asIso r.r)]
-  simp [Y, Prod.ext_iff]
+    not_subsingleton D (isZero_iff_subsingleton.mp
+      (((Comma.isZero_iff _).mp hy).1.of_iso e.symm))
+  rw [dimensionVector_eq_of_iso (asIso r.r), dimensionVector_regularAtSource]
 
 end TauCeti.Species

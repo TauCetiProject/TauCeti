@@ -21,11 +21,13 @@ of indices beyond `1 / tailFn F (x / δ)` to the renewal mass of `[x, x + h]`, n
 by `x * tailFn F x`, is at most `C δ` for large `x`. This includes the singleton window
 `h = 0` needed in the arithmetic case.
 
-The key is to split off the same block of `N` gaps in every term. The uniform window
-estimate `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le` applies
-to that block. Summing over the remaining gaps costs only the renewal mass up to
-`x + h`, controlled by `MeasureTheory.Measure.lintegral_tail_renewalMeasure`. Thus
-we need no comparison of normings over the infinite range of indices.
+The key is to split off the same block of `N` gaps in every term, where `N` is the first
+index beyond `1 / tailFn F y` and `y = x / δ`. The uniform window estimate
+`MeasureTheory.Measure.exists_eventually_mul_measureReal_convolutionPower_Icc_le` gives
+`y F^{∗N}([z, z + h]) ≤ C (1 + h)` for all `z`. Summing over the remaining gaps costs only
+the renewal mass up to `x + h`, controlled by
+`MeasureTheory.Measure.lintegral_tail_renewalMeasure`. Thus the window estimate is needed
+only at the single index `N`, and is not summed over the infinite range of indices.
 -/
 
 public section
@@ -79,18 +81,19 @@ theorem exists_mul_tsum_convolutionPower_real_Icc_le (F : Measure ℝ≥0)
       (x : ℝ) * tailFn F x * (∑' n : ℕ,
         (F.convolutionPower (n + (⌊(tailFn F (x / δ))⁻¹⌋₊ + 1))).real (Icc x (x + h))) ≤
           C * δ := by
-  obtain ⟨C, hC, hW⟩ := F.exists_mul_convolutionPower_real_Icc_le_of_inv_tailFn_le hα hF h
+  obtain ⟨C, hC, hW⟩ := F.exists_eventually_mul_measureReal_convolutionPower_Icc_le hα hF one_pos
   obtain ⟨K, hK, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF one_half_pos
-  refine ⟨K * C, by positivity, fun δ hδ ↦ ?_⟩
+  refine ⟨K * (C * (1 + h)), by positivity, fun δ hδ ↦ ?_⟩
   have ht : Tendsto (fun x : ℝ≥0 ↦ (x : ℝ)) atTop atTop := NNReal.tendsto_coe_atTop.2 tendsto_id
   filter_upwards [eventually_ge_atTop h, eventually_gt_atTop 0,
     (ht.atTop_div_const hδ).eventually hW] with x hx hx₀ hbound
   let N := ⌊(tailFn F (x / δ))⁻¹⌋₊ + 1
   have hy : 0 < (x : ℝ) / δ := by positivity
-  have hB (z : ℝ≥0) : (F.convolutionPower N).real (Icc z (z + h)) ≤ C / (x / δ) :=
-    (le_div_iff₀' hy).mpr (hbound N (by
-      simp only [N, Nat.cast_add, Nat.cast_one]
-      exact (Nat.lt_floor_add_one _).le) z)
+  have hB (z : ℝ≥0) : (F.convolutionPower N).real (Icc z (z + h)) ≤ C * (1 + h) / (x / δ) :=
+    (le_div_iff₀' hy).mpr (hbound N ((inv_le_iff_one_le_mul₀
+      (hF.pos_of_antitone (antitone_tailFn F) _)).1 (by
+        simp only [N, Nat.cast_add, Nat.cast_one]
+        exact (Nat.lt_floor_add_one _).le)) z h)
   have hsum := F.measureReal_Ioi_mul_tsum_convolutionPower_real_Icc_le hB x
   have hcomp : tailFn F x ≤ K * F.real (Ioi (x + h)) := by
     rw [← tailFn_coe]
@@ -103,7 +106,7 @@ theorem exists_mul_tsum_convolutionPower_real_Icc_le (F : Measure ℝ≥0)
     _ ≤ (x : ℝ) * (K * F.real (Ioi (x + h))) * S :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcomp (NNReal.coe_nonneg x)) hS
     _ = (x : ℝ) * K * (F.real (Ioi (x + h)) * S) := by ring
-    _ ≤ (x : ℝ) * K * (C / (x / δ)) := mul_le_mul_of_nonneg_left hsum (by positivity)
-    _ = K * C * δ := by field_simp
+    _ ≤ (x : ℝ) * K * (C * (1 + h) / (x / δ)) := mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = K * (C * (1 + h)) * δ := by field_simp
 
 end MeasureTheory.Measure

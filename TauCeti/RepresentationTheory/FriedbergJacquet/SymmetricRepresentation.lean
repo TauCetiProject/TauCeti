@@ -394,6 +394,16 @@ theorem leftContraction_homRepresentation (g : H₁.form.isometryGroup × H₂.f
   simp [LinearEquiv.conj_apply]
 
 omit [FiniteDimensional K V₁] in
+/-- The determinant of the first contraction is an invariant of the symmetric representation:
+`det r₁(g₁ X g₂⁻¹) = det r₁(X)`. -/
+theorem det_leftContraction_homRepresentation
+    (g : H₁.form.isometryGroup × H₂.form.isometryGroup) (X : V₂ →ₗ[K] V₁) :
+    LinearMap.det (leftContraction H₁ H₂ (homRepresentation H₁ H₂ g X)) =
+      LinearMap.det (leftContraction H₁ H₂ X) := by
+  rw [leftContraction_homRepresentation, LinearEquiv.conj_apply, LinearMap.comp_assoc,
+    LinearMap.det_conj]
+
+omit [FiniteDimensional K V₁] in
 /-- The second contraction is `U(W₂)`-equivariant and `U(W₁)`-invariant:
 `r₂(g₁ X g₂⁻¹) = g₂ r₂(X) g₂⁻¹`. -/
 theorem rightContraction_homRepresentation (g : H₁.form.isometryGroup × H₂.form.isometryGroup)

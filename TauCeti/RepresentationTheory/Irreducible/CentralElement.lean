@@ -7,9 +7,12 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Irreducible
+import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.Finiteness.Nakayama
+import Mathlib.RingTheory.Jacobson.Ring
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -36,16 +39,27 @@ mapping theorem over the algebraically closed field `k`. Let `M` be the
 `M` by a power of `ρ z`, and `ρ z - 1` is surjective, so `M = (X - 1) M`. Nakayama's lemma then
 gives a polynomial `r` with `r(1) = 1` killing `M`, which contradicts the injectivity of `r(ρ z)`.
 
+Over an arbitrary field there need not be a scalar. Still, if `V` is finitely generated over the
+group algebra of the central elements, some maximal ideal of that algebra kills it: the annihilator
+of a simple quotient of `V`, since its elements act by equivariant maps that are not surjective.
+
 ## Main results
 
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul_of_mem_center_of_span_zpow`: a central
   element acts by a scalar on an irreducible representation spanned by the `ρ (z ^ n) x` with `x`
   in a finite set.
+* `Representation.IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero`: over any field `k`,
+  if the operators of a commutative monoid `C` commute with an irreducible representation on the
+  same space, which is finitely generated over `k[C]`, then a maximal ideal of `k[C]` kills that
+  space.
+* `Representation.IsIrreducible.finiteDimensional_of_forall_commute`: if `C` is moreover a finitely
+  generated monoid, then the space is finite-dimensional over `k`.
 -/
 
 public section
 
 open Polynomial
+open scoped MonoidAlgebra
 
 namespace Representation
 
@@ -176,5 +190,57 @@ theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center_of_span_zpow [Is
     rw [h0 hx, map_zero]
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   exact hv (by simpa [this] using hspan.ge (Submodule.mem_top (x := v)))
+
+/-- **A commutative monoid acting by endomorphisms of an irreducible representation is killed by a
+maximal ideal.** Let `ρ` be an irreducible representation, and `ζ` a representation of a
+commutative monoid `C` on the same space whose operators commute with those of `ρ`. If `ζ` is
+finitely generated over `k[C]`, then some maximal ideal of `k[C]` acts on it by zero. No
+finiteness over `k` is assumed. -/
+theorem IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero {k G C V : Type*} [Field k]
+    [Monoid G] [CommMonoid C] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+    [ρ.IsIrreducible] (ζ : Representation k C V) [Module.Finite k[C] ζ.asModule]
+    (h : ∀ g z, Commute (ρ g) (ζ z)) :
+    ∃ m : Ideal k[C], m.IsMaximal ∧ ∀ r ∈ m, ζ.asAlgebraHom r = 0 := by
+  have := ‹ρ.IsIrreducible›.nontrivial
+  have : Nontrivial ζ.asModule := ζ.asModuleEquiv.symm.injective.nontrivial
+  -- Take the annihilator of a simple quotient `ζ.asModule ⧸ N`.
+  obtain ⟨N, hN⟩ := IsCoatomic.exists_coatom (Submodule k[C] ζ.asModule)
+  have := isSimpleModule_iff_isCoatom.2 hN
+  refine ⟨Module.annihilator k[C] (ζ.asModule ⧸ N), IsSimpleModule.annihilator_isMaximal,
+    fun r hr ↦ ?_⟩
+  -- Its elements act by equivariant maps for `ρ` which are not surjective, hence zero.
+  let Φ : ρ.IntertwiningMap ρ := (ζ.asAlgebraHom r).intertwiningMap_of_isIntertwiningMap ρ ρ
+    fun g x ↦ (LinearMap.congr_fun (ζ.commute_asAlgebraHom_of_forall_commute (h g) r) x).symm
+  refine (IsIrreducible.surjective_or_eq_zero Φ).elim (fun hΦ ↦ (hN.1 ?_).elim) fun hΦ ↦
+    LinearMap.ext fun w ↦ by simpa [Φ] using DFunLike.congr_fun hΦ w
+  refine Submodule.eq_top_iff'.2 fun x ↦ ?_
+  obtain ⟨w, hw⟩ := hΦ (ζ.asModuleEquiv x)
+  have hx : x = r • ζ.asModuleEquiv.symm w := ζ.asModuleEquiv.injective (by
+    rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply, ← hw, LinearMap.toIntertwiningMap])
+  rw [hx, ← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
+  exact Module.mem_annihilator.1 hr _
+
+/-- **An irreducible representation that is finitely generated over commuting operators is
+finite-dimensional.** Let `ρ` be an irreducible representation over any field `k`, and `ζ` a
+representation of a finitely generated commutative monoid `C` on the same space whose operators
+commute with those of `ρ`. If `ζ` is finitely generated over `k[C]`, then the space is
+finite-dimensional: it is killed by a maximal ideal of `k[C]`, whose residue field is finite over
+`k` by Zariski's lemma. -/
+theorem IsIrreducible.finiteDimensional_of_forall_commute {k G C V : Type*} [Field k] [Monoid G]
+    [CommMonoid C] [Monoid.FG C] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+    [ρ.IsIrreducible] (ζ : Representation k C V) [Module.Finite k[C] ζ.asModule]
+    (h : ∀ g z, Commute (ρ g) (ζ z)) : FiniteDimensional k V := by
+  obtain ⟨m, hm, h0⟩ := IsIrreducible.exists_isMaximal_forall_asAlgebraHom_eq_zero ζ h
+  let _ : Field (k[C] ⧸ m) := Ideal.Quotient.field m
+  have : Module.Finite k (k[C] ⧸ m) := finite_of_finite_type_of_isJacobsonRing k _
+  -- So `V` is a finitely generated vector space over the residue field `k[C] ⧸ m`.
+  have htors : Module.IsTorsionBySet k[C] ζ.asModule m := fun x r ↦ ζ.asModuleEquiv.injective <| by
+    rw [asModuleEquiv_map_smul, h0 r r.property, LinearMap.zero_apply, map_zero]
+  let _ : Module (k[C] ⧸ m) ζ.asModule := htors.module
+  have : IsScalarTower k[C] (k[C] ⧸ m) ζ.asModule := htors.isScalarTower
+  have : IsScalarTower k (k[C] ⧸ m) ζ.asModule := htors.isScalarTower
+  have : Module.Finite (k[C] ⧸ m) ζ.asModule := .of_restrictScalars_finite k[C] _ _
+  have : Module.Finite k ζ.asModule := .trans (k[C] ⧸ m) _
+  exact .equiv ζ.asModuleEquiv
 
 end Representation

@@ -108,8 +108,7 @@ theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bin
   -- Apply the inequality to `-f`, whose integral is not `⊥`.
   have hneg {ν : Measure β} (hν : ∫⁻ b, (f b).toENNReal ∂ν ≠ ∞) :
       erealIntegral ν f = -erealIntegral ν (-f) := by
-    have h : erealIntegral ν (-f) ≠ ⊥ := by simpa [erealIntegral_eq_bot_iff] using hν
-    rw [← erealIntegral_neg h, neg_neg]
+    rw [erealIntegral_neg (.inl hν), neg_neg]
   have hle : erealIntegral μ (fun a ↦ erealIntegral (m a) f) ≤
       erealIntegral μ (-fun a ↦ erealIntegral (m a) (-f)) := by
     refine erealIntegral_mono_ae ?_
@@ -121,7 +120,7 @@ theorem erealIntegral_bind (hm : AEMeasurable m μ) (hf : AEMeasurable f (μ.bin
   have hbot : erealIntegral μ (fun a ↦ erealIntegral (m a) (-f)) ≠ ⊥ := by
     refine ne_bot_of_le_ne_bot ?_ hf_neg
     simpa [erealIntegral_eq_bot_iff] using hP
-  rw [erealIntegral_neg hbot] at hle
+  rw [erealIntegral_neg (.inr (erealIntegral_eq_bot_iff.not.1 hbot))] at hle
   rw [hneg hP]
   exact hle.trans (EReal.neg_le_neg_iff.2 hf_neg)
 

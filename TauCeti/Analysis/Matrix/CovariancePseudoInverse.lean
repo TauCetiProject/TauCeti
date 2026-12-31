@@ -28,7 +28,8 @@ Penrose equations rather than a choice of eigenbasis, and on positive-semidefini
 the matrix Moore–Penrose inverse `Matrix.moorePenroseInverse`
 (`Matrix.covariancePseudoInverse_eq_moorePenroseInverse`). Through the identity
 `A⁺ = (Aᴴ A)⁺ Aᴴ`, its measurability gives that of the Moore–Penrose inverse of real rectangular
-matrices, `Matrix.measurable_moorePenroseInverse`.
+matrices, `Matrix.measurable_moorePenroseInverse`, and of the orthogonal projector `A A⁺` onto the
+column space, `Matrix.measurable_rangeProj`.
 
 ## References
 
@@ -356,5 +357,13 @@ theorem measurable_moorePenroseInverse {m : Type*} [Fintype m] [DecidableEq m] :
   rw [h]
   exact TauCeti.measurable_matrix_mul.comp ((measurable_covariancePseudoInverse.comp
     (TauCeti.measurable_matrix_mul.comp (hT.prodMk measurable_id))).prodMk hT)
+
+/-- The orthogonal projector `Matrix.rangeProj A` onto the column space of a real matrix `A` is a
+Borel measurable function of `A`. -/
+@[fun_prop]
+theorem measurable_rangeProj {m : Type*} [Fintype m] [DecidableEq m] :
+    Measurable (rangeProj : Matrix m ι ℝ → Matrix m m ℝ) := by
+  simp_rw [funext fun A : Matrix m ι ℝ ↦ (mul_moorePenroseInverse_eq_rangeProj A).symm]
+  exact TauCeti.measurable_matrix_mul.comp (measurable_id.prodMk measurable_moorePenroseInverse)
 
 end Matrix
