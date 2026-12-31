@@ -158,12 +158,9 @@ private lemma edgeι_ιTotal_d_succ (A : IntervalDiagram S (ChainComplex D ℕ))
           (A.obj (op I)).d (k + 1) k ≫ (A.edgeι h).f k ≫
             HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 1 k (k + 1)
               (by simp; omega) := by
-  rw [HomologicalComplex₂.total_d, Preadditive.comp_add, HomologicalComplex₂.ι_D₁,
-    HomologicalComplex₂.ι_D₂,
-    HomologicalComplex₂.d₁_eq _ _ (ComplexShape.down_mk 1 0 rfl) (k + 1) (k + 1) (by simp),
-    HomologicalComplex₂.d₂_eq _ _ 1 (ComplexShape.down_mk (k + 1) k rfl) (k + 1) (by simp; omega)]
+  rw [HomologicalComplex₂.ιTotal_total_d_succ_succ A.flagComplex 0 k k (zero_add k)]
   dsimp
-  rw [one_smul, Preadditive.comp_add, ← HomologicalComplex.comp_f_assoc, edgeι_d,
+  rw [Preadditive.comp_add, ← HomologicalComplex.comp_f_assoc, edgeι_d,
     ← reassoc_of% (A.edgeι h).comm (k + 1) k]
   simp [vertexι_f, sub_eq_add_neg]
 

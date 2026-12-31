@@ -71,7 +71,7 @@ form transported to the range of `j` (`TauCeti.SemiboundedForm.ofModel`) is clos
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Theorem 2.13.
+  Theorem 2.14.
 -/
 
 public section
