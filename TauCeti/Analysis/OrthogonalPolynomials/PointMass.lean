@@ -105,8 +105,10 @@ theorem normSq_monic_add_smul_dirac (hn : (n : ℕ∞) < μ.support.encard) :
   let ν := μ + (M : ℝ≥0∞) • Measure.dirac a
   have hintν (k : ℕ) := (hint k).add_measure (integrable_pow_smul_dirac M a k)
   have hμ : pairing μ (monic ν (n + 1)) (monic μ (n + 1)) = normSq μ (monic μ) (n + 1) :=
-    (pairing_comm μ _ _).trans (pairing_monic_eq_normSq hint ν (n + 1))
-  rw [← pairing_monic_eq_normSq hintν μ, pairing_add_smul_dirac hint, hμ,
+    (pairing_comm μ _ _).trans (pairing_monic_eq_normSq hint
+      ⟨natDegree_monic ν _, monic_monic ν _⟩)
+  rw [← pairing_monic_eq_normSq hintν ⟨natDegree_monic μ (n + 1), monic_monic μ _⟩,
+    pairing_add_smul_dirac hint, hμ,
     monic_add_smul_dirac hint a M hn, eval_monic_sub_kernelPolynomial]
   ring
 
