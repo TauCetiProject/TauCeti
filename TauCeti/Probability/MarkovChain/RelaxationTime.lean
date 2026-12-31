@@ -56,8 +56,9 @@ the variational spectral gap `γ = Kernel.spectralGap κ π` is the least `l` fo
 nonzero variance satisfies `f - P f = l f` at the states charged by `π`
 (`Kernel.IsReversible.isLeast_spectralGap`). For an irreducible chain on at least two states,
 reversible with respect to a probability measure `π`, this says that `1 - γ` is the largest real
-eigenvalue of `P` other than `1`. Under the same hypotheses the absolute spectral gap of the lazy
-chain is `γ / 2`, since its eigenvalues `(1 + r) / 2` are nonnegative.
+eigenvalue of `P` other than `1` (`Kernel.IsReversible.isGreatest_spectrum_diff_one`). Under the
+same hypotheses the absolute spectral gap of the lazy chain is `γ / 2`, since its eigenvalues
+`(1 + r) / 2` are nonnegative.
 
 ## Main declarations
 
@@ -82,8 +83,6 @@ chain is `γ / 2`, since its eigenvalues `(1 + r) / 2` are nonnegative.
   `Var_π (P ^ t g) ≤ (1 - γ⋆) ^ (2 t) Var_π g` and its sharpness.
 * `ProbabilityTheory.Kernel.IsReversible.spectrum_map_algebraMap_eq_image`: the complex spectrum of
   a chain reversible for a law charging every state is real.
-* `ProbabilityTheory.Kernel.IsReversible.isGreatest_spectrum_diff_one`: `1 - γ` is the largest
-  real eigenvalue other than `1`.
 * `ProbabilityTheory.Kernel.IsReversible.absSpectralGap_lazyKernel`: the lazy chain has absolute
   spectral gap `γ / 2`.
 
@@ -611,41 +610,6 @@ theorem IsReversible.mixingTime_le_floor_inv_absSpectralGap_mul_log (hrev : κ.I
   · rw [Nat.ceil_eq_zero.2 h, Nat.cast_zero]
     positivity
   · exact (Nat.ceil_lt_add_one h.le).le.trans hkey
-
-/-- For an irreducible Markov kernel reversible with respect to a probability measure `π`, on at
-least two states, `1 - γ` is the greatest real eigenvalue of the transition matrix other than `1`,
-where `γ = Kernel.spectralGap κ π` is the spectral gap. -/
-theorem IsReversible.isGreatest_spectrum_diff_one [Nontrivial S] (hrev : κ.IsReversible π) :
-    IsGreatest (spectrum ℝ κ.transitionMatrix \ {1}) (1 - κ.spectralGap π) := by
-  have hpos (x : S) : π {x} ≠ 0 := (hrev.invariant.apply_singleton_pos x).ne'
-  -- `l` is an eigenvalue of `1 - P` with a nonconstant eigenfunction iff `1 - l ≠ 1` is one of `P`.
-  have key (l : ℝ) : (∃ f : S → ℝ, Var[f; π] ≠ 0 ∧ f - κ.transitionMatrix *ᵥ f =ᵐ[π] l • f) ↔
-      1 - l ∈ spectrum ℝ κ.transitionMatrix \ {1} := by
-    have heq (f : S → ℝ) : f - κ.transitionMatrix *ᵥ f =ᵐ[π] l • f ↔
-        κ.transitionMatrix *ᵥ f = (1 - l) • f := by
-      simp only [Filter.EventuallyEq, ae_iff_of_countable, hpos, ne_eq, not_false_eq_true,
-        forall_const, sub_smul, one_smul, ← funext_iff]
-      rw [sub_eq_iff_eq_add', eq_sub_iff_add_eq, eq_comm]
-    simp only [heq, TauCeti.variance_ne_zero_iff_exists_ne, hpos, ne_eq, not_false_eq_true,
-      true_and, Set.mem_sdiff, Set.mem_singleton_iff, Matrix.mem_spectrum_iff_exists_mulVec_eq_smul]
-    -- By irreducibility the functions fixed by `P` are the constants.
-    constructor
-    · rintro ⟨f, ⟨x, y, hxy⟩, hf⟩
-      refine ⟨⟨f, fun h => hxy (by simp [h]), hf⟩, fun h1 => ?_⟩
-      obtain ⟨c, rfl⟩ := transitionMatrix_mulVec_eq_self_iff.1 (by rw [hf, h1, one_smul])
-      exact hxy rfl
-    · rintro ⟨⟨f, hf0, hf⟩, h1⟩
-      refine ⟨f, ?_, hf⟩
-      by_contra! hc
-      obtain ⟨x, hx⟩ := Function.ne_iff.1 hf0
-      have hfix := (transitionMatrix_mulVec_eq_self_iff (κ := κ)).2 ⟨f x, funext fun y => hc y x⟩
-      rw [hf] at hfix
-      exact h1 (mul_right_cancel₀ hx ((congrFun hfix x).trans (one_mul _).symm))
-  obtain ⟨x, y, hxy⟩ := exists_pair_ne S
-  have hleast := hrev.isLeast_spectralGap ⟨Pi.single x 1,
-    TauCeti.variance_ne_zero_iff_exists_ne.2 ⟨x, y, hpos x, hpos y, by simp [hxy.symm]⟩⟩
-  refine ⟨(key _).1 hleast.1, fun r hr => ?_⟩
-  linarith [hleast.2 ((key (1 - r)).2 (by rwa [sub_sub_cancel]))]
 
 /-- For an irreducible Markov kernel reversible with respect to a probability measure `π`, on at
 least two states, the lazy chain has absolute spectral gap `γ / 2`, where

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.DirichletForm
-import Mathlib.Algebra.QuadraticDiscriminant
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -30,10 +31,9 @@ classes charged by `π` has other solutions with `l = 0`, and its gap is `0`.
 If `π` does not have total mass `1`, the nonzero constants have nonzero variance or `π` is zero, so
 the gap is the degenerate value `0`; the statements below hold in that case as well.
 
-For an irreducible chain on at least two states with stationary law `π`, the same result in terms of
-the spectrum of `P`, that `1 - γ` is its greatest real element other than `1`, is
-`ProbabilityTheory.Kernel.IsReversible.isGreatest_spectrum_diff_one` in
-`TauCeti/Probability/MarkovChain/RelaxationTime.lean`.
+For an irreducible chain on at least two states, reversible with respect to its stationary law `π`,
+the same result in terms of the spectrum of `P` is that `1 - γ` is its greatest real element other
+than `1`.
 
 ## Main results
 
@@ -43,6 +43,8 @@ the spectrum of `P`, that `1 - γ` is its greatest real element other than `1`, 
   equation of a function that attains the spectral gap.
 * `ProbabilityTheory.Kernel.IsReversible.isLeast_spectralGap`: if some function has nonzero
   variance, the spectral gap is the least eigenvalue of a function of nonzero variance.
+* `ProbabilityTheory.Kernel.IsReversible.isGreatest_spectrum_diff_one`: for an irreducible chain on
+  at least two states, `1 - γ` is the greatest real eigenvalue of `P` other than `1`.
 
 ## References
 
@@ -63,24 +65,6 @@ namespace ProbabilityTheory.Kernel
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
   {κ : Kernel S S} {π : Measure S} [IsFiniteMeasure π] {f : S → ℝ}
-
-/-- If `f` attains the spectral gap, then `E(g, f) = γ Cov_π(g, f)` for every `g`. -/
-private theorem dirichletBilinForm_eq_spectralGap_mul_covariance
-    (hf : κ.dirichletForm π f = κ.spectralGap π * Var[f; π]) (g : S → ℝ) :
-    κ.dirichletBilinForm π g f = κ.spectralGap π * cov[g, f; π] := by
-  -- `E - γ Var` is nonnegative along `f + t g` and `0` at `t = 0`.
-  have hquad (t : ℝ) : 0 ≤ (κ.dirichletForm π g - κ.spectralGap π * Var[g; π]) * (t * t) +
-      2 * (κ.dirichletBilinForm π g f - κ.spectralGap π * cov[g, f; π]) * t + 0 := by
-    have h := spectralGap_mul_variance_le_dirichletForm (κ := κ) (π := π) (f + t • g)
-    simp only [variance_add MemLp.of_discrete MemLp.of_discrete, dirichletForm_add, variance_smul,
-      covariance_smul_right, dirichletForm_smul, map_smul, smul_eq_mul] at h
-    have hB := κ.dirichletBilinForm_comm π f g
-    have hC := covariance_comm (μ := π) f g
-    simp only [hB, hC, hf] at h
-    linarith
-  have hd := discrim_le_zero hquad
-  rw [discrim, mul_zero, sub_zero] at hd
-  linarith [pow_eq_zero_iff two_ne_zero |>.1 (hd.antisymm (sq_nonneg _))]
 
 variable [IsMarkovKernel κ]
 
@@ -116,7 +100,7 @@ theorem IsReversible.sub_mulVec_ae_eq_of_dirichletForm_eq (hrev : κ.IsReversibl
   refine ae_iff_of_countable.2 fun x hx => ?_
   -- Test the first variation with the indicator of the state `x`.
   set g : S → ℝ := Pi.single x 1 with hg
-  have h0 := dirichletBilinForm_eq_spectralGap_mul_covariance hf g
+  have h0 := dirichletBilinForm_eq_spectralGap_mul_covariance_of_dirichletForm_eq hf g
   have hB : κ.dirichletBilinForm π g f =
       (f x - (κ.transitionMatrix *ᵥ f) x) * π.real {x} := by
     rw [hrev.dirichletBilinForm_eq_sum_sub_sum_mulVec]
@@ -164,5 +148,42 @@ theorem IsReversible.isLeast_spectralGap (hrev : κ.IsReversible π)
   · have hle := spectralGap_le_dirichletForm_div_variance (κ := κ) hf
     rwa [hrev.invariant.dirichletForm_eq_mul_variance_of_sub_mulVec_ae_eq hl,
       mul_div_cancel_right₀ _ hf] at hle
+
+omit [IsFiniteMeasure π] in
+/-- For an irreducible Markov kernel reversible with respect to a probability measure `π`, on at
+least two states, `1 - γ` is the greatest real eigenvalue of the transition matrix other than `1`,
+where `γ = Kernel.spectralGap κ π` is the spectral gap. -/
+theorem IsReversible.isGreatest_spectrum_diff_one [DecidableEq S] [Nontrivial S]
+    [IsIrreducible Measure.count κ] [IsProbabilityMeasure π] (hrev : κ.IsReversible π) :
+    IsGreatest (spectrum ℝ κ.transitionMatrix \ {1}) (1 - κ.spectralGap π) := by
+  have hpos (x : S) : π {x} ≠ 0 := (hrev.invariant.apply_singleton_pos x).ne'
+  -- `l` is an eigenvalue of `1 - P` with a nonconstant eigenfunction iff `1 - l ≠ 1` is one of `P`.
+  have key (l : ℝ) : (∃ f : S → ℝ, Var[f; π] ≠ 0 ∧ f - κ.transitionMatrix *ᵥ f =ᵐ[π] l • f) ↔
+      1 - l ∈ spectrum ℝ κ.transitionMatrix \ {1} := by
+    have heq (f : S → ℝ) : f - κ.transitionMatrix *ᵥ f =ᵐ[π] l • f ↔
+        κ.transitionMatrix *ᵥ f = (1 - l) • f := by
+      simp only [Filter.EventuallyEq, ae_iff_of_countable, hpos, ne_eq, not_false_eq_true,
+        forall_const, sub_smul, one_smul, ← funext_iff]
+      rw [sub_eq_iff_eq_add', eq_sub_iff_add_eq, eq_comm]
+    simp only [heq, TauCeti.variance_ne_zero_iff_exists_ne, hpos, ne_eq, not_false_eq_true,
+      true_and, Set.mem_sdiff, Set.mem_singleton_iff, Matrix.mem_spectrum_iff_exists_mulVec_eq_smul]
+    -- By irreducibility the functions fixed by `P` are the constants.
+    constructor
+    · rintro ⟨f, ⟨x, y, hxy⟩, hf⟩
+      refine ⟨⟨f, fun h => hxy (by simp [h]), hf⟩, fun h1 => ?_⟩
+      obtain ⟨c, rfl⟩ := transitionMatrix_mulVec_eq_self_iff.1 (by rw [hf, h1, one_smul])
+      exact hxy rfl
+    · rintro ⟨⟨f, hf0, hf⟩, h1⟩
+      refine ⟨f, ?_, hf⟩
+      by_contra! hc
+      obtain ⟨x, hx⟩ := Function.ne_iff.1 hf0
+      have hfix := (transitionMatrix_mulVec_eq_self_iff (κ := κ)).2 ⟨f x, funext fun y => hc y x⟩
+      rw [hf] at hfix
+      exact h1 (mul_right_cancel₀ hx ((congrFun hfix x).trans (one_mul _).symm))
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne S
+  have hleast := hrev.isLeast_spectralGap ⟨Pi.single x 1,
+    TauCeti.variance_ne_zero_iff_exists_ne.2 ⟨x, y, hpos x, hpos y, by simp [hxy.symm]⟩⟩
+  refine ⟨(key _).1 hleast.1, fun r hr => ?_⟩
+  linarith [hleast.2 ((key (1 - r)).2 (by rwa [sub_sub_cancel]))]
 
 end ProbabilityTheory.Kernel

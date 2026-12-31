@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Lazy
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.MetricSpace.Lipschitz
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
@@ -27,8 +28,8 @@ For a kernel `κ` on a finite state space `S` and a measure `π`, the Dirichlet 
 `E(f) = ½ Σ_{x,y} (f x - f y)² π {x} κ x {y}`. The spectral gap `γ = Kernel.spectralGap κ π` is
 the infimum of the Rayleigh quotients `E(f) / Var_π f` over the functions of nonzero variance; it
 is the junk value `0` when every function has variance `0`, as happens when `π` is a point mass. It
-is also `0` for a finite measure `π` whose total mass is not `1`: then `π = 0` or the constants, of
-energy `0`, have nonzero variance.
+is also `0` for a finite measure `π` whose total mass is not `1`: then `π = 0` or the constant `1`,
+of energy `0`, has nonzero variance.
 
 The bilinear Dirichlet form `E(f, g) = ½ Σ_{x,y} (f x - f y) (g x - g y) π {x} κ x {y}` is the
 symmetric bilinear form whose diagonal is `E(f)`. For a nonnegative `g` and `q ≥ 1` it satisfies
@@ -37,8 +38,9 @@ compares the energy produced by differentiating `Σ_x π {x} g x ^ q` along a Ma
 the energy of `g ^ (q / 2)`; this is how a logarithmic Sobolev inequality, applied to
 `g ^ (q / 2)`, controls `L^q` norms.
 
-By definition every function satisfies the Poincaré inequality `γ Var_π f ≤ E(f)`, and for a
-probability measure `π` the infimum is attained as soon as some function has nonzero variance.
+By definition every function satisfies the Poincaré inequality `γ Var_π f ≤ E(f)`. If equality holds
+for `f` and `π` is finite, then `E(g, f) = γ Cov_π(g, f)` for every `g`. For a probability measure
+`π` the infimum is attained as soon as some function has nonzero variance.
 A function `f` vanishing on `B` has variance at least `π(B) ∫ f² dπ`, so it satisfies
 `γ · π(B) · ∫ f² dπ ≤ E(f)`.
 For a Markov kernel with an invariant finite measure `π`, the Dirichlet form is
@@ -82,6 +84,8 @@ reversible chain and Cheeger's inequality.
   measure `π` of total mass different from `1`.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
+* `ProbabilityTheory.Kernel.dirichletBilinForm_eq_spectralGap_mul_covariance_of_dirichletForm_eq`:
+  if `E(f) = γ Var_π f`, then `E(g, f) = γ Cov_π(g, f)` for every `g`.
 * `ProbabilityTheory.Kernel.spectralGap_mul_measureReal_mul_integral_sq_le_dirichletForm`:
   `γ · π(B) · ∫ f² dπ ≤ E(f)` for `f` vanishing on `B`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
@@ -727,6 +731,26 @@ theorem spectralGap_mul_variance_le_dirichletForm (f : S → ℝ) :
     exact dirichletForm_nonneg κ π f
   · exact (le_div_iff₀ ((variance_nonneg f π).lt_of_ne' hf)).1
       (spectralGap_le_dirichletForm_div_variance hf)
+
+/-- **The equality case of the Poincaré inequality.** For every kernel `κ` and every finite measure
+`π`, if `E(f) = γ Var_π f`, then `E(g, f) = γ Cov_π(g, f)` for every `g`. -/
+theorem dirichletBilinForm_eq_spectralGap_mul_covariance_of_dirichletForm_eq
+    [MeasurableSingletonClass S] [IsFiniteMeasure π] {f : S → ℝ}
+    (hf : κ.dirichletForm π f = κ.spectralGap π * Var[f; π]) (g : S → ℝ) :
+    κ.dirichletBilinForm π g f = κ.spectralGap π * cov[g, f; π] := by
+  -- `E - γ Var` is nonnegative along `f + t g` and `0` at `t = 0`.
+  have hquad (t : ℝ) : 0 ≤ (κ.dirichletForm π g - κ.spectralGap π * Var[g; π]) * (t * t) +
+      2 * (κ.dirichletBilinForm π g f - κ.spectralGap π * cov[g, f; π]) * t + 0 := by
+    have h := spectralGap_mul_variance_le_dirichletForm (κ := κ) (π := π) (f + t • g)
+    simp only [variance_add MemLp.of_discrete MemLp.of_discrete, dirichletForm_add, variance_smul,
+      covariance_smul_right, dirichletForm_smul, map_smul, smul_eq_mul] at h
+    have hB := κ.dirichletBilinForm_comm π f g
+    have hC := covariance_comm (μ := π) f g
+    simp only [hB, hC, hf] at h
+    linarith
+  have hd := discrim_le_zero hquad
+  rw [discrim, mul_zero, sub_zero] at hd
+  linarith [pow_eq_zero_iff two_ne_zero |>.1 (hd.antisymm (sq_nonneg _))]
 
 /-- **An `L²` bound from the spectral gap.** For every kernel `κ`, every probability measure `π`
 and every function `f` vanishing on `B`, `γ · π(B) · ∫ f² dπ ≤ E(f)`. -/
