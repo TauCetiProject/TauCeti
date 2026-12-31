@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.DegreeTwo
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree.Two
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Omega
 
 /-!

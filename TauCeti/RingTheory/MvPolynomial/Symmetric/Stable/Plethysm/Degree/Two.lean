@@ -17,9 +17,9 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Omega
 # The plethysms `h₂[hₙ]`, `e₂[hₙ]`, `h₂[eₙ]` and `e₂[eₙ]`
 
 A plethysm whose outer function has degree two splits a square: `h₂[g] + e₂[g] = g²` and
-`h₂[g] - e₂[g] = p₂[g]`, for `g` in any algebra with a pre-λ structure. When `g` is a complete
-homogeneous or an elementary symmetric function this determines the Schur expansions of `h₂[g]`
-and `e₂[g]`, which are multiplicity free:
+`h₂[g] - e₂[g] = p₂[g]`, for `g` in any algebra with a pre-λ structure. Over `ℤ`, where `2` can be
+cancelled, these two identities determine `h₂[g]` and `e₂[g]`. When `g` is a complete homogeneous
+or an elementary symmetric function, the resulting Schur expansions are multiplicity free:
 
 * `h₂[hₙ] = ∑ s_(2 i + j, j)` over `i + j = n` with `j` even, and `e₂[hₙ]` is the same sum over
   `j` odd;
@@ -37,7 +37,9 @@ for `eₙ`; it exchanges `h₂` and `e₂` when `n` is odd.
 
 The plethysm is taken for the λ-operations `TauCeti.PreLambdaStructure.symmetricFunction` on the
 symmetric functions over any commutative ring `A` with a pre-λ structure in which `1` is a line
-element, for instance over `ℤ` with its binomial structure.
+element, for instance over `ℤ` with its binomial structure. The expansions are proved over `ℤ` and
+transferred to `A` by `TauCeti.SymmetricFunction.map_plethysm_intCast`, since over a ring with
+2-torsion the sum and the difference do not determine the two summands.
 
 ## Main results
 

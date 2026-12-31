@@ -110,6 +110,7 @@ theorem _root_.Nat.Partition.card_parts_le_two_iff {n : ℕ} (μ : n.Partition) 
     omega
 
 /-- The parts of `(m + k, k)` determine `m` and `k`. -/
+@[simp]
 theorem twoRow_parts_inj {m k m' k' : ℕ} :
     (twoRow m k).parts = (twoRow m' k').parts ↔ m = m' ∧ k = k' := by
   refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
