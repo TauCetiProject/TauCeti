@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Orthogonality of a function on the line and its derivative
@@ -74,7 +76,7 @@ theorem integral_norm_deriv_sub_smul_sq (hd : Differentiable ℝ f) (hf : MemLp 
     (h3.const_mul _), integral_add h2 (h1.const_mul _), integral_const_mul, integral_const_mul,
     integral_inner_self_deriv_eq_zero hd hf, mul_zero, sub_zero]
 
-open Filter Set in
+open Filter in
 /-- Symmetric intervals exhausting the line on which the boundary term from integrating
 `⟪f, f''⟫` by parts is bounded above. -/
 private theorem exists_inner_deriv_sub_le (hd : Differentiable ℝ f) (hf : MemLp f 2) (a : ℝ) :
@@ -85,11 +87,8 @@ private theorem exists_inner_deriv_sub_le (hd : Differentiable ℝ f) (hf : MemL
   -- Some point beyond a + 1 has small mass, since the tail has infinite measure.
   obtain ⟨y, hy, hgy⟩ : ∃ y > a + 1, g y < 1 := by
     by_contra! h
-    have hc : IntegrableOn (fun _ ↦ (1 : ℝ)) (Ioi (a + 1)) := by
-      refine hg.integrableOn.mono' aestronglyMeasurable_const ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-      simpa using h x hx
-    simp [integrableOn_const_iff, Real.volume_Ioi] at hc
+    exact TauCeti.MeasureTheory.not_integrable_of_eventually_le_atTop one_pos
+      ((eventually_gt_atTop (a + 1)).mono fun y hy ↦ h y hy) hg
   have dg (x : ℝ) := ((hd x).hasDerivAt.norm_sq).add
     (((hd (-x)).hasDerivAt.norm_sq).comp x (hasDerivAt_neg x))
   have cg : Continuous g := continuous_iff_continuousAt.mpr fun x ↦ (dg x).continuousAt
@@ -124,8 +123,7 @@ theorem MemLp.deriv_of_integrable_inner_deriv_deriv (hf : MemLp f 2)
     (hq.add (hc.intervalIntegrable _ _))
   rw [intervalIntegral.integral_add hq (hc.intervalIntegrable _ _)] at he
   have hbound : ‖∫ x in -(b a)..b a, q x‖ ≤ ∫ x, ‖q x‖ :=
-    intervalIntegral.norm_integral_le_integral_norm_uIoc.trans
-      (setIntegral_le_integral hi.norm (Eventually.of_forall fun _ ↦ norm_nonneg _))
+    hi.norm_intervalIntegral_le_integral_norm (-(b a)) (b a)
   simp only [Function.comp_apply, norm_pow, norm_norm]
   rw [Real.norm_eq_abs] at hbound
   linarith [(abs_le.mp hbound).1, hboundary a]
