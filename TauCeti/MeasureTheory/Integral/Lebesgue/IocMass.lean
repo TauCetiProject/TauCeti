@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.IntegratedCDF
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Integrals of affine functions on an interval through the masses of its subintervals
@@ -45,12 +46,6 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-/-- A function that vanishes on `s \ t` has the same integral over `s` as over `s ∩ t`. -/
-private theorem setLIntegral_eq_setLIntegral_inter {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {g : α → ENNReal} {s t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t)
-    (hg : ∀ x ∈ s \ t, g x = 0) : ∫⁻ x in s, g x ∂μ = ∫⁻ x in s ∩ t, g x ∂μ := by
-  rw [← lintegral_inter_add_sdiff g s ht, setLIntegral_eq_zero (hs.diff ht) hg, add_zero]
-
 /-- The integral over `(a, b]` of the distance to `b` is the Lebesgue integral of the masses of the
 intervals `(a, s]`. -/
 theorem setLIntegral_Ioc_ofReal_const_sub (m : Measure ℝ) (a b : ℝ) :
@@ -61,7 +56,7 @@ theorem setLIntegral_Ioc_ofReal_const_sub (m : Measure ℝ) (a b : ℝ) :
     rw [Ioc_eq_empty hs.2, measure_empty]
   rw [Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio, setLIntegral_congr_fun measurableSet_Iio
     hmass, setLIntegral_congr Iio_ae_eq_Iic,
-    setLIntegral_eq_setLIntegral_inter measurableSet_Iic measurableSet_Ioi hzero, Iic_inter_Ioi]
+    setLIntegral_eq_setLIntegral_inter (.of_forall hzero), Iic_inter_Ioi]
 
 /-- The integral over `(a, b]` of the distance to `a` is the Lebesgue integral of the masses of the
 intervals `(s, b]`. -/
@@ -73,7 +68,6 @@ theorem setLIntegral_Ioc_ofReal_sub_const (m : Measure ℝ) (a b : ℝ) :
   have hzero (s : ℝ) (hs : s ∈ Ioi a \ Iic b) : m (Ioc s b) = 0 := by
     rw [Ioc_eq_empty fun hsb ↦ hs.2 hsb.le, measure_empty]
   rw [Measure.lintegral_ofReal_sub_eq_setLIntegral_Ioi, setLIntegral_congr_fun measurableSet_Ioi
-    hmass, setLIntegral_eq_setLIntegral_inter measurableSet_Ioi measurableSet_Iic hzero,
-    Ioi_inter_Iic]
+    hmass, setLIntegral_eq_setLIntegral_inter (.of_forall hzero), Ioi_inter_Iic]
 
 end TauCeti
