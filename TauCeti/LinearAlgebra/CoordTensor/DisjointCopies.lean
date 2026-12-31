@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Multinomial
-public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent
+public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent.Basic
 import Mathlib.Algebra.Order.Sub.Prod
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Order.Floor.Semifield
