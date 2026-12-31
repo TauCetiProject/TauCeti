@@ -90,9 +90,10 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_iff_le_preimage_basicOpen`: a section restricts,
   respectively pulls back, to a unit exactly on the opens contained in, respectively mapped into,
   its basic open.
-* `AlgebraicGeometry.Scheme.basicOpen_eq_of_basicOpen_sub_eq_bot`: two functions whose difference is
-  invertible at no point, that is, with the same values at all points, are invertible at the same
-  points.
+* `AlgebraicGeometry.Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub` and
+  `AlgebraicGeometry.Scheme.basicOpen_eq_of_basicOpen_sub_eq_bot`: two functions with the same value
+  at a point, that is, whose difference is not invertible there, are both invertible or both not
+  invertible at that point; if this holds at all points, they have the same basic open.
 * `AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop`: a global function pulls back to a unit on
   the open subscheme where it is invertible.
 * `AlgebraicGeometry.Scheme.Opens.toSpecΓ_SpecMap_inj`: a morphism from an open subscheme to
@@ -701,15 +702,23 @@ lemma Scheme.Hom.isUnit_appLE_iff_le_preimage_basicOpen (f : X ⟶ Y) {W : X.Ope
     IsUnit (f.appLE V W e r) ↔ W ≤ f ⁻¹ᵁ Y.basicOpen r := by
   rw [Scheme.Hom.appLE, CommRingCat.comp_apply, X.isUnit_res_iff_le_basicOpen, f.preimage_basicOpen]
 
+/-- If the difference of two functions on an open subset is not invertible at `x`, then one of them
+is invertible at `x` exactly when the other one is. -/
+theorem Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub {U : X.Opens} {r s : Γ(X, U)} {x : X}
+    (h : x ∉ X.basicOpen (r - s)) : x ∈ X.basicOpen r ↔ x ∈ X.basicOpen s := by
+  have h' : x ∉ X.basicOpen (s - r) := by
+    rw [← neg_sub, ← neg_one_mul, X.basicOpen_mul]
+    exact fun hx ↦ h hx.2
+  refine ⟨fun hr ↦ ?_, fun hs ↦ ?_⟩
+  · exact (X.basicOpen_add_le (r - s) s (by rwa [sub_add_cancel])).resolve_left h
+  · exact (X.basicOpen_add_le (s - r) r (by rwa [sub_add_cancel])).resolve_left h'
+
 /-- Two functions on an open subset whose difference is invertible at no point are invertible at
 the same points. -/
 theorem Scheme.basicOpen_eq_of_basicOpen_sub_eq_bot {U : X.Opens} {r s : Γ(X, U)}
-    (h : X.basicOpen (r - s) = ⊥) : X.basicOpen r = X.basicOpen s := by
-  have h' : X.basicOpen (s - r) = ⊥ := by
-    rw [← neg_sub, ← neg_one_mul, X.basicOpen_mul, h, inf_bot_eq]
-  refine le_antisymm ?_ ?_
-  · simpa [h] using X.basicOpen_add_le (r - s) s
-  · simpa [h'] using X.basicOpen_add_le (s - r) r
+    (h : X.basicOpen (r - s) = ⊥) : X.basicOpen r = X.basicOpen s :=
+  TopologicalSpace.Opens.ext <| Set.ext fun _ ↦
+    Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub (by simp [h])
 
 /-- The pullback of a global function `t` to the open where it is invertible is a unit. -/
 lemma Scheme.isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)) :

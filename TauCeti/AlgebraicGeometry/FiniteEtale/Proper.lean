@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.Clopen
 import TauCeti.AlgebraicGeometry.FiniteEtale.FieldExtension
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.FiniteEtale.SubalgebraModel
-import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.Henselization.RationalPoint
 
@@ -30,8 +29,9 @@ change of a finite étale cover of `X`
 (`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isProper`). The characteristic is arbitrary;
 properness cannot be dropped in positive characteristic.
 
-Finite étale covers do not change under an algebraic extension of a separably closed field
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isAlgebraic_of_isSepClosed`), so one may assume that
+An algebraic extension of a separably closed field is purely inseparable, and finite étale covers do
+not change under such an extension
+(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isPurelyInseparable`), so one may assume that
 `k` is algebraically closed. The proof in that case has three steps.
 
 * **Restriction to the closed fibre.** Let `X` be proper and flat over a Noetherian henselian local
@@ -172,8 +172,6 @@ theorem essSurj_pullback_of_isProper {k K : Type u} [Field k] [IsSepClosed k] [F
     [IsSepClosed K] [Algebra k K] {X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} [IsProper p]
     {p' : X' ⟶ Spec (.of K)} {g : X' ⟶ X} (H : IsPullback g p' p (Spec.algebraMap k K)) :
     (pullback g).EssSurj := by
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace p
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated p
   -- Pass to the algebraic closures `k'` and `K'`, over which `X` has the base changes `X₁` and
   -- `X₂`, with projections `q : X₁ ⟶ X` and `r : X₂ ⟶ X'`.
   let k' := AlgebraicClosure k
@@ -194,14 +192,11 @@ theorem essSurj_pullback_of_isProper {k K : Type u} [Field k] [IsSepClosed k] [F
     rw [hmq, Spec.algebraMap_comp_algebraMap, ← Spec.algebraMap_comp_algebraMap k K K']
     exact (IsPullback.of_hasPullback p' (Spec.algebraMap K K')).paste_horiz H
   have := essSurj_pullback_of_isProper_of_isAlgClosed Hm
-  have : (pullback q).EssSurj := essSurj_pullback_of_isAlgebraic_of_isSepClosed
+  have : (pullback q).EssSurj := essSurj_pullback_of_isPurelyInseparable
     (IsPullback.of_hasPullback p (Spec.algebraMap k k')).flip
   -- Base change along `r` is fully faithful.
-  have : GeometricallyConnected r := MorphismProperty.of_isPullback
-    (IsPullback.of_hasPullback p' _).flip (geometricallyConnected_of_isSepClosed _)
-  have : UniversallyOpen r :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback p' _).flip inferInstance
-  let F := fullyFaithfulPullbackOfGeometricallyConnected r
+  let F := fullyFaithfulPullbackOfIsSepClosed
+    (IsPullback.of_hasPullback p' (Spec.algebraMap K K'))
   refine ⟨fun Y ↦ ?_⟩
   let Z := (pullback m).objPreimage ((pullback r).obj Y)
   let Z₀ := (pullback q).objPreimage Z

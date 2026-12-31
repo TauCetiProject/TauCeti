@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.Henselian
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.InfinitesimalLift
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
@@ -30,9 +29,10 @@ intersection with the closed fibre `X₀` is a bijection from the open and close
 those of `X₀`.
 
 Injectivity holds because `X ⟶ Spec R` is a closed map: every point of `X` specializes to a point of
-the closed fibre. For surjectivity, let `C ⊆ X₀` be open and closed, and let `m` be the maximal
-ideal of `R`. The infinitesimal neighbourhoods `Y = X ×_R (R ⧸ m ^ n)` of the closed fibre have
-the same underlying space, so `C` is cut out by an idempotent function `t` on `Y`. For large `n`
+the closed fibre (`TauCeti.AlgebraicGeometry.injOn_isClopen_preimage_closedFiber`). For
+surjectivity, let `C ⊆ X₀` be open and closed, and let `m` be the maximal ideal of `R`. The
+infinitesimal neighbourhoods `Y = X ×_R (R ⧸ m ^ n)` of the closed fibre have the same underlying
+space, so `C` is cut out by an idempotent function `t` on `Y`. For large `n`
 there is a global function `s` on `X` which has the same values as `t` at all points of `Y`
 (`TauCeti.AlgebraicGeometry.exists_forall_basicOpen_sub_appTop_eq_bot`); this is a form of the
 theorem on formal functions, which is proved from the Artin–Rees lemma for a finite complex of
@@ -130,15 +130,13 @@ theorem exists_isIdempotentElem_forall_mem_basicOpen_iff (f : X ⟶ Spec (.of R)
     (hs : ∀ x, f x = closedPoint R → x ∈ X.basicOpen s → x ∉ X.basicOpen (1 - s)) :
     ∃ e : Γ(X, ⊤), IsIdempotentElem e ∧
       ∀ x, f x = closedPoint R → (x ∈ X.basicOpen e ↔ x ∈ X.basicOpen s) := by
-  let : X.Over (Spec (.of R)) := ⟨f⟩
-  have : UniversallyClosed (X ↘ Spec (.of R)) := ‹UniversallyClosed f›
   -- `s * s - s` is invertible at no point of the closed fibre, that is, it lies in the Jacobson
   -- radical of the ring `A` of global functions on `X`, which is integral over `R`.
   let A := Γ(X, ⊤)
   have hA : ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom.IsIntegral := by
-    have h := isIntegral_baseRingToGlobalSections X R
-    rw [← CommRingCat.hom_ofHom (baseRingToGlobalSections R X), ofHom_baseRingToGlobalSections] at h
-    exact h
+    rw [CommRingCat.hom_comp]
+    exact (RingHom.isIntegral_respectsIso.cancel_left_isIso _ _).mpr
+      (isIntegral_appTop_of_universallyClosed f)
   have hjac := mem_ringJacobson_iff_forall_notMem_basicOpen f f.isClosedMap hA
   have hs' : s * s - s ∈ Ring.jacobson A := by
     refine (hjac _).mpr fun x hx ↦ ?_
@@ -151,13 +149,8 @@ theorem exists_isIdempotentElem_forall_mem_basicOpen_iff (f : X ⟶ Spec (.of R)
     rw [← Ring.radical_map_maximalIdeal_eq_jacobson R A]
     infer_instance
   obtain ⟨e, he, hes⟩ := HenselianRing.exists_isIdempotentElem_sub_mem _ hs'
-  refine ⟨e, he, fun x hx ↦ ?_⟩
-  have h₀ : x ∉ X.basicOpen (e - s) := (hjac _).mp hes x hx
-  have h₁ := X.basicOpen_add_le (e - s) s
-  have h₂ := X.basicOpen_add_le (-1 * (e - s)) e
-  rw [sub_add_cancel] at h₁
-  rw [neg_one_mul, neg_sub, sub_add_cancel, ← neg_sub, ← neg_one_mul, X.basicOpen_mul] at h₂
-  exact ⟨fun h ↦ (h₁ h).resolve_left h₀, fun h ↦ (h₂ h).resolve_left fun h ↦ h₀ h.2⟩
+  exact ⟨e, he, fun x hx ↦
+    Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub ((hjac _).mp hes x hx)⟩
 
 variable [IsNoetherianRing R]
 
@@ -208,23 +201,6 @@ theorem exists_isClopen_preimage_closedFiber_eq (f : X ⟶ Spec (.of R)) [IsProp
   obtain ⟨y, hy⟩ := hg.ge x.property
   obtain rfl : q y = x := Subtype.ext hy
   exact (hes _ (hg.le ⟨y, rfl⟩)).trans (hsC y).1
-
-/-- **Open and closed subsets are determined by the closed fibre.** Let `f : X ⟶ Spec R` be a closed
-map to the spectrum of a local ring, for instance a proper morphism. Two open and closed subsets of
-`X` with the same intersection with the closed fibre are equal. -/
-theorem injOn_isClopen_preimage_closedFiber {R : Type u} [CommRing R] [IsLocalRing R]
-    {X : Scheme.{u}} (f : X ⟶ Spec (.of R)) (hf : IsClosedMap f) :
-    Set.InjOn (fun U : Set X ↦ (Subtype.val ⁻¹' U : Set (f ⁻¹' {closedPoint R})))
-      {U | IsClopen U} := by
-  suffices H : ∀ {U V : Set X}, IsClopen U → IsClopen V →
-      (Subtype.val ⁻¹' U : Set (f ⁻¹' {closedPoint R})) = Subtype.val ⁻¹' V → U ⊆ V from
-    fun _ hU _ hV h ↦ (H hU hV h).antisymm (H hV hU h.symm)
-  intro U V hU hV h x hx
-  by_contra hxV
-  obtain ⟨y, hxy, hy⟩ := hf.specializingMap (specializes_closedPoint (f x))
-  have hyU : y ∈ U := hxy.mem_closed hU.isClosed hx
-  have hyV : y ∈ Vᶜ := hxy.mem_closed hV.compl.isClosed hxV
-  exact hyV ((Set.ext_iff.mp h ⟨y, hy⟩).mp hyU)
 
 /-- **Open and closed subsets of a proper flat scheme over a henselian local ring.** Let `X` be
 proper and flat over a Noetherian henselian local ring `R`. Intersection with the closed fibre is a

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.FiniteEtale.Proper
 import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Finite étale covers under extension of a separably closed base field
@@ -23,8 +24,9 @@ Let `k` be a separably closed field, `X` a scheme over `k` and `X' = X ×_k T` i
 * If `X` is connected, `π₁(X', x) → π₁(X, y)` is surjective, for every `T`: the geometric point `x`
   of `X'` lifts to the base change of `X` to the field of `x`, whose fundamental group already maps
   onto that of `X`.
-* If `T` is connected and every finite étale `X'`-scheme is the base change of a finite étale
-  `X`-scheme, then `π₁(X', x) → π₁(X, y)` is bijective, whether or not `X` is connected.
+* If every finite étale `X'`-scheme is the base change of a finite étale `X`-scheme, then
+  `π₁(X', x) → π₁(X, y)` is bijective, whether or not `X` is connected. In that case `T` is
+  connected, so that base change is an equivalence.
 
 No finiteness hypothesis on `X` is needed and the characteristic is arbitrary. If `X` is proper
 and `T = Spec L` for a separably closed extension field `L` of `k`, then every finite étale
@@ -38,8 +40,10 @@ fails for some non-proper `X` in positive characteristic.
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackOfIsSepClosed`: base change along `g` is fully
-  faithful.
+* `TauCeti.FiniteEtaleScheme.connectedSpace_of_essSurj_pullback`: if base change along `g` is
+  essentially surjective and `X'` is nonempty, then `T` is connected.
+* `TauCeti.FiniteEtaleScheme.isEquivalence_pullback_of_isSepClosed_of_essSurj`: if base change along
+  `g` is essentially surjective and `T` is connected, then it is an equivalence.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_surjective_of_isSepClosed`: surjectivity on `π₁`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_bijective_of_isSepClosed_of_essSurj`: bijectivity on `π₁`
   when base change along `g` is essentially surjective.
@@ -62,21 +66,7 @@ universe u
 namespace TauCeti.FiniteEtaleScheme
 
 variable {k : Type u} [Field k] [IsSepClosed k] {T X X' : Scheme.{u}} {t : T ⟶ Spec (.of k)}
-  {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
-
-/-- **Extension of a separably closed base field is fully faithful on finite étale covers.** Let
-`X'` be the product of a scheme `X` over a separably closed field `k` with a connected `k`-scheme,
-for instance the base change of `X` to a field extension of `k`. Then base change along `X' ⟶ X` is
-a bijection from the morphisms between two finite étale `X`-schemes to the morphisms between their
-base changes to `X'`. -/
-noncomputable def fullyFaithfulPullbackOfIsSepClosed [ConnectedSpace T]
-    (H : IsPullback g p' p t) : (pullback g).FullyFaithful :=
-  have : GeometricallyConnected g :=
-    MorphismProperty.of_isPullback H.flip (geometricallyConnected_of_isSepClosed t)
-  have : UniversallyOpen g := MorphismProperty.of_isPullback H.flip inferInstance
-  fullyFaithfulPullbackOfGeometricallyConnected g
-
-variable {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+  {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 
 /-- **Surjectivity on fundamental groups.** Let `X'` be the product of a connected scheme `X` over
 a separably closed field `k` with a `k`-scheme, for instance the base change of `X` to a field
@@ -101,17 +91,62 @@ theorem mapAutFiber_surjective_of_isSepClosed [ConnectedSpace X] (H : IsPullback
   rw [← ContinuousMonoidHom.coe_comp, ← mapAutFiber_comp q g hz h hzy]
   exact mapAutFiber_surjective_of_geometricallyConnected (q ≫ g) hzy
 
-/-- Let `X'` be the product of a scheme `X` over a separably closed field `k` with a connected
-`k`-scheme, for instance the base change of `X` to a field extension of `k`. If every finite étale
-`X'`-scheme is the base change of a finite étale `X`-scheme, then `π₁(X', x) → π₁(X, y)` is
-bijective. -/
-theorem mapAutFiber_bijective_of_isSepClosed_of_essSurj [ConnectedSpace T]
-    (H : IsPullback g p' p t) [(pullback g).EssSurj] {x : Spec (.of Ω) ⟶ X'}
-    {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) :
-    Function.Bijective (mapAutFiber g h) :=
+/-- **Connectedness from descent of finite étale covers.** Let `X'` be a nonempty product of two
+schemes `X` and `T` over a field. If every finite étale `X'`-scheme is the base change of a finite
+étale `X`-scheme, then `T` is connected. -/
+theorem connectedSpace_of_essSurj_pullback {k : Type u} [Field k] {T X X' : Scheme.{u}}
+    {t : T ⟶ Spec (.of k)} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
+    (H : IsPullback g p' p t) [(pullback g).EssSurj] [Nonempty X'] : ConnectedSpace T := by
+  obtain ⟨x⟩ := ‹Nonempty X'›
+  have : Nonempty T := ⟨p' x⟩
+  suffices h : PreconnectedSpace T from { h with toNonempty := inferInstance }
+  refine preconnectedSpace_iff_clopen.mpr fun D hD ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_
+  -- The inverse image of an open and closed subset `D` of `T` is a finite étale `X'`-scheme. As it
+  -- is a base change along `g`, it is the inverse image of a subset `C` of `X`.
+  obtain ⟨C, hC⟩ : ∃ C : Set X, p' ⁻¹' D = g ⁻¹' C := by
+    let U : X'.Opens := ⟨p' ⁻¹' D, hD.isOpen.preimage p'.continuous⟩
+    have : IsClosedImmersion U.ι :=
+      U.isClosedImmersion_ι_iff.mpr (hD.isClosed.preimage p'.continuous)
+    let Y := (pullback g).objPreimage (ofHom U.ι)
+    let e := (pullback g).objObjPreimageIso (ofHom U.ι)
+    let i := ((finiteEtaleSchemeProperty X').ι ⋙ Over.forget X').mapIso e
+    have hi : i.hom ≫ U.ι = ((pullback g).obj Y).obj.hom := Over.w e.hom.hom
+    refine ⟨Set.range Y.obj.hom, ?_⟩
+    rw [← Scheme.Pullback.range_snd_of_isPullback (isPullback_pullbackFst g Y), ← hi,
+      Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
+      Set.range_eq_univ.mpr i.hom.surjective, Set.image_univ]
+    exact (Scheme.Opens.range_ι U).symm
+  -- Over the point `g x` of `X` there is a point of `X'` over every point of `T`.
+  have key (τ : T) : ∃ z : X', g z = g x ∧ p' z = τ :=
+    Scheme.exists_preimage_of_isPullback H (g x) τ (Subsingleton.elim _ _)
+  obtain ⟨τ, hτ⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨z, hz, rfl⟩ := key τ
+  have hx : g x ∈ C := hz ▸ hC.le hτ
+  refine Set.eq_univ_of_forall fun τ' ↦ ?_
+  obtain ⟨z', hz', rfl⟩ := key τ'
+  exact hC.ge (Set.mem_preimage.mpr (hz'.symm ▸ hx))
+
+/-- **Base change is an equivalence once finite étale covers descend.** Let `X'` be the product of a
+scheme `X` over a separably closed field `k` with a connected `k`-scheme, for instance the base
+change of `X` to a field extension of `k`. If every finite étale `X'`-scheme is the base change of a
+finite étale `X`-scheme, then base change along `X' ⟶ X` is an equivalence on finite étale schemes.
+If `X'` is nonempty, the second factor is automatically connected
+(`connectedSpace_of_essSurj_pullback`). -/
+theorem isEquivalence_pullback_of_isSepClosed_of_essSurj [ConnectedSpace T]
+    (H : IsPullback g p' p t) [(pullback g).EssSurj] : (pullback g).IsEquivalence :=
   have := (fullyFaithfulPullbackOfIsSepClosed H).faithful
   have := (fullyFaithfulPullbackOfIsSepClosed H).full
-  have : (pullback g).IsEquivalence := { }
+  { }
+
+/-- Let `X'` be the product of a scheme `X` over a separably closed field `k` with a `k`-scheme, for
+instance the base change of `X` to a field extension of `k`. If every finite étale `X'`-scheme is
+the base change of a finite étale `X`-scheme, then `π₁(X', x) → π₁(X, y)` is bijective. -/
+theorem mapAutFiber_bijective_of_isSepClosed_of_essSurj (H : IsPullback g p' p t)
+    [(pullback g).EssSurj] {x : Spec (.of Ω) ⟶ X'} {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) :
+    Function.Bijective (mapAutFiber g h) :=
+  have : Nonempty X' := .map x inferInstance
+  have := connectedSpace_of_essSurj_pullback H
+  have := isEquivalence_pullback_of_isSepClosed_of_essSurj H
   mapAutFiber_bijective_of_isEquivalence g h
 
 section Proper
@@ -126,9 +161,7 @@ categories of finite étale schemes over `X` and over `X'`. The characteristic i
 theorem isEquivalence_pullback_of_isProper (H : IsPullback g p' p (Spec.algebraMap k K)) :
     (pullback g).IsEquivalence :=
   have := essSurj_pullback_of_isProper H
-  have := (fullyFaithfulPullbackOfIsSepClosed H).faithful
-  have := (fullyFaithfulPullbackOfIsSepClosed H).full
-  { }
+  isEquivalence_pullback_of_isSepClosed_of_essSurj H
 
 /-- **The fundamental group of a proper scheme does not change under extension of a separably
 closed base field.** Let `X` be proper over a separably closed field `k` and `X'` its base change to
@@ -137,8 +170,8 @@ is arbitrary. -/
 theorem mapAutFiber_bijective_of_isProper {Ω : Type u} [Field Ω]
     [IsSepClosed Ω] (H : IsPullback g p' p (Spec.algebraMap k K)) {x : Spec (.of Ω) ⟶ X'}
     {y : Spec (.of Ω) ⟶ X} (h : x ≫ g = y) : Function.Bijective (mapAutFiber g h) :=
-  have := essSurj_pullback_of_isProper H
-  mapAutFiber_bijective_of_isSepClosed_of_essSurj H h
+  have := isEquivalence_pullback_of_isProper H
+  mapAutFiber_bijective_of_isEquivalence g h
 
 end Proper
 

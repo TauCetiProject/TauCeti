@@ -28,6 +28,10 @@ its maximal ideal, this inverse image is the closed fibre. In the same way, for 
 `R`, an open subset containing the fibres over all maximal ideals is all of `X`
 (`TauCeti.AlgebraicGeometry.eq_top_of_forall_isMaximal_pullback_fst_mem`).
 
+If `R` is local and `X ⟶ Spec R` is closed, an open and closed subset of `X` is determined by its
+intersection with the closed fibre
+(`TauCeti.AlgebraicGeometry.injOn_isClopen_preimage_closedFiber`).
+
 For the ring of global functions on `X` over a local ring `R`, this means that a function invertible
 at no point of the closed fibre lies in the Jacobson radical
 (`TauCeti.AlgebraicGeometry.mem_ringJacobson_of_forall_notMem_basicOpen`), and that these functions
@@ -101,6 +105,22 @@ open IsLocalRing
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
 
+/-- **Open and closed subsets are determined by the closed fibre.** Let `f : X ⟶ Spec R` be a closed
+map to the spectrum of a local ring, for instance a proper morphism. Two open and closed subsets of
+`X` with the same intersection with the closed fibre are equal. -/
+theorem injOn_isClopen_preimage_closedFiber (hf : IsClosedMap f) :
+    Set.InjOn (fun U : Set X ↦ (Subtype.val ⁻¹' U : Set (f ⁻¹' {closedPoint R})))
+      {U | IsClopen U} := by
+  suffices H : ∀ {U V : Set X}, IsClopen U → IsClopen V →
+      (Subtype.val ⁻¹' U : Set (f ⁻¹' {closedPoint R})) = Subtype.val ⁻¹' V → U ⊆ V from
+    fun _ hU _ hV h ↦ (H hU hV h).antisymm (H hV hU h.symm)
+  intro U V hU hV h x hx
+  by_contra hxV
+  obtain ⟨y, hxy, hy⟩ := hf.specializingMap (specializes_closedPoint (f x))
+  have hyU : y ∈ U := hxy.mem_closed hU.isClosed hx
+  have hyV : y ∈ Vᶜ := hxy.mem_closed hV.compl.isClosed hxV
+  exact hyV ((Set.ext_iff.mp h ⟨y, hy⟩).mp hyU)
+
 /-- **Functions vanishing on the closed fibre.** Let `f : X ⟶ Spec R` be a closed map to the
 spectrum of a local ring, for instance a universally closed morphism. A global function on `X` which
 is invertible at no point of the closed fibre lies in the Jacobson radical of `Γ(X, 𝒪_X)`. -/
@@ -112,14 +132,12 @@ theorem mem_ringJacobson_of_forall_notMem_basicOpen (hf : IsClosedMap f) {a : Γ
   intro x _
   obtain ⟨y, hxy, hy⟩ := hf.specializingMap (specializes_closedPoint (f x))
   refine hxy.mem_open (X.basicOpen (a * b + 1)).isOpen ?_
-  by_contra h
-  have h1 : y ∈ X.basicOpen (a * b + 1 + a * -b) := by
-    rw [mul_neg, add_neg_cancel_comm, X.basicOpen_one]
+  -- The functions `a * b + 1` and `1` differ by `a * b`, which is not invertible at `y`.
+  refine (Scheme.mem_basicOpen_iff_of_notMem_basicOpen_sub (s := 1) ?_).mpr ?_
+  · rw [add_sub_cancel_right, X.basicOpen_mul]
+    exact fun h ↦ ha y hy h.1
+  · rw [X.basicOpen_one]
     trivial
-  obtain h' | h' := X.basicOpen_add_le _ _ h1
-  · exact h h'
-  · rw [X.basicOpen_mul] at h'
-    exact ha y hy h'.1
 
 /-- **The Jacobson radical of the ring of functions.** Let `f : X ⟶ Spec R` be a closed map to the
 spectrum of a local ring such that `Γ(X, 𝒪_X)` is integral over `R`, for instance a
@@ -133,16 +151,15 @@ theorem mem_ringJacobson_iff_forall_notMem_basicOpen (hf : IsClosedMap f)
   have : Algebra.IsIntegral R Γ(X, ⊤) := ⟨hΓ⟩
   rw [← TauCeti.Ring.radical_map_maximalIdeal_eq_jacobson R] at ha
   -- The functions which are not invertible at `x` form a prime ideal `P`, containing `m`.
-  let P : Ideal Γ(X, ⊤) := (maximalIdeal (X.presheaf.stalk x)).comap
-    (X.presheaf.germ ⊤ x trivial).hom
-  have hP (b : Γ(X, ⊤)) : b ∈ P ↔ x ∉ X.basicOpen b := by
-    rw [X.mem_basicOpen _ _ trivial]
-    exact Iff.rfl
-  refine (hP a).mp (((inferInstance : P.IsPrime).radical_le_iff.mpr ?_) ha)
+  let P : Ideal Γ(X, ⊤) := RingHom.ker (X.evaluation ⊤ x trivial).hom
+  have hP (b : Γ(X, ⊤)) : b ∈ P ↔ x ∉ X.basicOpen b :=
+    RingHom.mem_ker.trans (X.evaluation_eq_zero_iff_notMem_basicOpen x trivial b)
+  refine (hP a).mp (((RingHom.ker_isPrime _ : P.IsPrime).radical_le_iff.mpr ?_) ha)
   refine Ideal.map_le_iff_le_comap.mpr fun r hr ↦ (hP _).mpr ?_
   rw [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply,
     ← Scheme.Hom.preimage_basicOpen_top, Scheme.Hom.mem_preimage, hx, basicOpen_eq_of_affine]
-  exact fun h ↦ h hr
+  -- The prime ideal of the closed point is the maximal ideal, by definition.
+  exact fun h ↦ (PrimeSpectrum.mem_basicOpen r (closedPoint R)).mp h hr
 
 end IsLocalRing
 

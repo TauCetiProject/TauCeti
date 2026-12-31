@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 import TauCeti.AlgebraicGeometry.FiniteEtale.Clopen
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
+import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
 import TauCeti.CategoryTheory.Functor.FullOfGraph
 import TauCeti.Topology.Connected.Clopen
 
@@ -39,6 +41,8 @@ descends too.
   full. It is faithful because `f` is surjective (`TauCeti.FiniteEtaleScheme.faithful_pullback`).
 * `TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackOfGeometricallyConnected`: the resulting
   bijection on morphisms.
+* `TauCeti.FiniteEtaleScheme.fullyFaithfulPullbackOfIsSepClosed`: the case of the projection
+  `X ×_k T ⟶ X` for a connected scheme `T` over a separably closed field `k`.
 
 ## References
 
@@ -94,5 +98,18 @@ morphisms `Y ⟶ Y'` of finite étale `S`-schemes to the morphisms `Y ×_S T ⟶
 noncomputable def fullyFaithfulPullbackOfGeometricallyConnected (f : T ⟶ S)
     [GeometricallyConnected f] [UniversallyOpen f] : (pullback f).FullyFaithful :=
   .ofFullyFaithful _
+
+/-- **Extension of a separably closed base field is fully faithful on finite étale covers.** Let
+`X'` be the product of a scheme `X` over a separably closed field `k` with a connected `k`-scheme,
+for instance the base change of `X` to a field extension of `k`. Then base change along `X' ⟶ X` is
+a bijection from the morphisms between two finite étale `X`-schemes to the morphisms between their
+base changes to `X'`. -/
+noncomputable def fullyFaithfulPullbackOfIsSepClosed {k : Type u} [Field k] [IsSepClosed k]
+    {T X X' : Scheme.{u}} {t : T ⟶ Spec (.of k)} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ T} {g : X' ⟶ X}
+    [ConnectedSpace T] (H : IsPullback g p' p t) : (pullback g).FullyFaithful :=
+  have : GeometricallyConnected g :=
+    MorphismProperty.of_isPullback H.flip (geometricallyConnected_of_isSepClosed t)
+  have : UniversallyOpen g := MorphismProperty.of_isPullback H.flip inferInstance
+  fullyFaithfulPullbackOfGeometricallyConnected g
 
 end TauCeti.FiniteEtaleScheme
