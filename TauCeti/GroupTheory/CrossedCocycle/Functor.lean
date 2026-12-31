@@ -46,7 +46,7 @@ transformations can be composed.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply`: the values of the crossed cocycle that a
   composite classifies, if the functor is corepresentable.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_comp_eq_iff_forall_map_apply`: the
-  comparison of a composite with the morphism that a crossed cocycle classifies.
+  comparison of a composite with the morphism that classifies a crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.homEquiv_comp_apply_of_homEquiv_apply_eq`: if `t` classifies the
   restriction along `f` of the universal crossed cocycle, then `t ≫ p` classifies the restriction
   of the crossed cocycle of `p`.

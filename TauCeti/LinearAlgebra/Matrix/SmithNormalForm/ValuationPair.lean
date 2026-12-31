@@ -193,7 +193,7 @@ theorem IsValuationPair.exists_eq_map_mul_diagonal_mul_map (hR : R.IsValuationPa
     have h := g.isUnit
     rwa [hd, Units.isUnit_mul_units, Units.isUnit_units_mul] at h
   obtain ⟨u, rfl⟩ := isUnit_diagonal.1 hdu
-  exact ⟨k, k', MulEquiv.piUnits u, Units.ext hd⟩
+  exact ⟨k, k', MulEquiv.piUnits u, Units.ext (by simp [hd])⟩
 
 end Subring
 

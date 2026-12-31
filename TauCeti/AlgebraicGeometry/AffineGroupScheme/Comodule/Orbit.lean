@@ -121,8 +121,9 @@ theorem left_apply_mem_orbitClosure_iff_ker_le {k H A : Type u} [Field k] [CommR
   have ha : y.left a = PrimeSpectrum.comap (r : A →+* k) (IsLocalRing.closedPoint k) := by
     obtain rfl : (toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k) = a :=
       Subsingleton.elim (α := Spec (.of k)) _ _
-    -- On points, a composite is the composite and `Spec.map` is `comap`, both by definition.
-    exact congrArg (fun f : Spec (.of k) ⟶ Spec (.of A) ↦ f (IsLocalRing.closedPoint k)) hy
+    exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
+      (congrArg (fun f : Spec (.of k) ⟶ Spec (.of A) ↦ f (IsLocalRing.closedPoint k)) hy).trans <|
+        Spec.map_apply _ _
   rw [orbitClosure_eq_zeroLocus_ker_orbitAlgHom hq, ha]
   refine (PrimeSpectrum.mem_zeroLocus _ _).trans ?_
   rw [SetLike.coe_subset_coe, PrimeSpectrum.comap_asIdeal,

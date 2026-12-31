@@ -17,14 +17,15 @@ import TauCeti.RingTheory.FiniteType.PointSeparation
 
 Let an affine group `G` act on an affine scheme `Y`, both of finite type over an algebraically
 closed field `k`. Let `Z` be a stable closed subscheme of `Y`, and let `x` be a rational point of
-`Y`. If the closure of the orbit of `x` meets `Z`, then there is a cocharacter `λ` of `G` such that
-`λ(t)` moves `x` into `Z` as `t → 0`. This is the theorem of Hilbert, Mumford and Kempf. The
-converse is clear, because the limit is in the closure of the orbit.
+`Y`. Suppose that there is a homomorphism `D(X) → G` from a diagonalizable group with a finitely
+generated character group `X`, for example a torus, for which `G` has a Cartan decomposition over
+each valuation ring that contains `k`. If the closure of the orbit of `x` meets `Z`, then there is a
+cocharacter `λ` of `G` such that `λ(t)` moves `x` into `Z` as `t → 0`. The converse is clear,
+because the limit is in the closure of the orbit. The cocharacter that the theorem gives is a
+conjugate of a cocharacter of `D(X)`.
 
-Here the group `G` is not assumed to be reductive. The input is a homomorphism `D(X) → G` from a
-diagonalizable group, for example a torus, for which `G` has a Cartan decomposition over each
-valuation ring that contains `k`. The character group `X` is finitely generated. The cocharacter
-that the theorem gives is a conjugate of a cocharacter of `D(X)`.
+For reductive `G` this is the theorem of Hilbert, Mumford and Kempf. Here the Cartan decomposition
+is a hypothesis, and `G` is not assumed to be reductive.
 
 The scheme `Y` is `Spec A`, the action is a comodule algebra structure on `A`, and `Z` is the zero
 locus of a stable ideal `J`. The closure of the orbit of `x` is the zero locus of the kernel of the
@@ -164,8 +165,8 @@ theorem exists_isCocharacterLimit_iff_sup_ker_ne_top (hπ : π.HasCartanDecompos
     (ψ := AddMonoidHom.toMultiplicativeRight m) fun a χ h ↦ by
       have hχ : .ofMul χ ∈ AddSubmonoid.closure (Additive.toMul ⁻¹' (s : Set X)) := by
         have hχ' : χ ∈ (orbitAlgHom (MonoidAlgebra k X) x₀ a).coeff.support := by simpa using h
-        rw [← Submonoid.toAddSubmonoid_closure]
-        -- A submonoid and its `toAddSubmonoid` have the same elements, by definition.
+        rw [← Submonoid.toAddSubmonoid_closure, ← SetLike.mem_coe,
+          Submonoid.coe_toAddSubmonoid_apply]
         exact hsω a hχ'
       have hmχ := hm _ hχ
       have hψ : (AddMonoidHom.toMultiplicativeRight m χ).toAdd = m (.ofMul χ) := by simp

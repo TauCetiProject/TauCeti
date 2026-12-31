@@ -18,11 +18,12 @@ for example the diagonal torus of `GLₙ`
 ring of a field `K` over `k`. The Cartan decomposition says that `G(K) = G(V) D(X)(K) G(V)`. This
 file defines the property that this holds for all such `K` and `V`.
 
-For a group of finite type over an algebraically closed field and a finitely generated group `X`,
-this property is the only other condition in the Hilbert–Mumford criterion, which does not ask that
-`G` is reductive. There a point of `G(K)` describes a specialization in an orbit, and the
-decomposition replaces this point by a point of the torus. The valuation rings are arbitrary, so the
-property covers also the valuations of rank more than one.
+The Hilbert–Mumford criterion is for an action of a group `G` of finite type on an affine scheme of
+finite type over an algebraically closed field. If `X` is finitely generated, then this property is
+the only other condition on `G`: the criterion does not ask that `G` is reductive. There a point of
+`G(K)` describes a specialization in an orbit, and the decomposition replaces this point by a point
+of the torus. The valuation rings are arbitrary, so the property covers also the valuations of rank
+more than one.
 
 ## Main definitions
 
