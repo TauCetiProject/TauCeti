@@ -199,12 +199,9 @@ variable {u : G} (hdvd : ∀ c : centralizer {u}, p.Coprime (orderOf c) → orde
     [FiniteDimensional (ResidueField O) W]
     (σ' : Representation (ResidueField O) (centralizer {u}) W), σ'.IsIrreducible →
       ∃ i, Nonempty (σ'.Equiv (σ i)))
-  {P : ι → Type*} [∀ i, AddCommGroup (P i)] [∀ i, Module (ResidueField O) (P i)]
+  {P : ι → Type*} [∀ i, AddCommGroup (P i)]
   [∀ i, Module (ResidueField O)[centralizer {u}] (P i)]
-  [∀ i, IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (P i)]
-  [∀ i, FiniteDimensional (ResidueField O) (P i)]
-  [∀ i, IsNoetherian (ResidueField O)[centralizer {u}] (P i)]
-  [∀ i, IsArtinian (ResidueField O)[centralizer {u}] (P i)]
+  [∀ i, Module.Finite (ResidueField O)[centralizer {u}] (P i)]
   {f : ∀ i, P i →ₗ[(ResidueField O)[centralizer {u}]] (σ i).asModule}
 
 include hρ hcard in
@@ -220,6 +217,12 @@ theorem sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity 
           (generalizedDecompositionNumber p τ hdvd σ h hcomp (ClassFunction.ofCharacter (ρ c)) j) =
       jordanHolderMultiplicity (ResidueField O)[centralizer {u}] (P j) (σ i).asModule := by
   let := Fintype.ofFinite (centralizer {u})
+  let (i : ι) : Module (ResidueField O) (P i) :=
+    .compHom _ (algebraMap (ResidueField O) (ResidueField O)[centralizer {u}])
+  have (i : ι) : IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (P i) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  have (i : ι) : FiniteDimensional (ResidueField O) (P i) :=
+    Module.Finite.trans (ResidueField O)[centralizer {u}] _
   let Φ (i : ι) := (Representation.ofModule' (k := ResidueField O) (G := centralizer {u})
     (P i)).brauerCharacter p τ
   have hsimple (j : ι) : IsSimpleModule (ResidueField O)[centralizer {u}] (σ j).asModule :=
@@ -281,10 +284,8 @@ variable (τ : rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ)
   (P : ι → (finiteProjectiveModules (ResidueField O)[centralizer {u}]).FullSubcategory)
   (S : ι → FGModuleCat.{max u v} (ResidueField O)[centralizer {u}])
   [∀ i, IsSimpleModule (ResidueField O)[centralizer {u}] (S i)]
-  [∀ i, Module (ResidueField O) (P i).obj] [∀ i, Module (ResidueField O) (S i).obj]
-  [∀ i, IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (P i).obj]
+  [∀ i, Module (ResidueField O) (S i).obj]
   [∀ i, IsScalarTower (ResidueField O) (ResidueField O)[centralizer {u}] (S i).obj]
-  [∀ i, FiniteDimensional (ResidueField O) (P i).obj]
   [∀ i, FiniteDimensional (ResidueField O) (S i).obj]
   (hind : ∀ i, IsIndecomposableModule (ResidueField O)[centralizer {u}] (P i).obj)
   (hPnoniso : Pairwise fun i j ↦
@@ -315,8 +316,6 @@ theorem sum_generalizedDecompositionNumber_mul_conj_eq_cartanMatrix {n : ℕ}
           hSexhaustive.exists_equiv_ofModule'
           (ClassFunction.ofCharacter (ρ c)) j) =
       cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
-  have (i : ι) : Module.Finite (ResidueField O)[centralizer {u}] (P i).obj :=
-    .of_restrictScalars_finite (ResidueField O) _ _
   rw [sum_generalizedDecompositionNumber_mul_conj_eq_jordanHolderMultiplicity p τ ρ hρ hcard hdvd
     _ _ _ hu (fun i ↦ (hf i).comp (Representation.ofModule'AsModuleEquiv (S i).obj).symm.surjective
       (by simp)),

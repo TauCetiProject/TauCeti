@@ -180,12 +180,9 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [FiniteDimensional (ResidueField O) W]
     (π : Representation (ResidueField O) (centralizer {r a}) W), π.IsIrreducible →
       ∃ i, Nonempty (π.Equiv (σ a i)))
-  {P : ∀ a, ι a → Type*} [∀ a i, AddCommGroup (P a i)] [∀ a i, Module (ResidueField O) (P a i)]
+  {P : ∀ a, ι a → Type*} [∀ a i, AddCommGroup (P a i)]
   [∀ a i, Module (ResidueField O)[centralizer {r a}] (P a i)]
-  [∀ a i, IsScalarTower (ResidueField O) (ResidueField O)[centralizer {r a}] (P a i)]
-  [∀ a i, FiniteDimensional (ResidueField O) (P a i)]
-  [∀ a i, IsNoetherian (ResidueField O)[centralizer {r a}] (P a i)]
-  [∀ a i, IsArtinian (ResidueField O)[centralizer {r a}] (P a i)]
+  [∀ a i, Module.Finite (ResidueField O)[centralizer {r a}] (P a i)]
   {f : ∀ a i, P a i →ₗ[(ResidueField O)[centralizer {r a}]] (σ a i).asModule}
 
 include hρ hcard in
