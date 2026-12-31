@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Covector.Pullback
+public import TauCeti.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.Distribution.TestFunction.Translation
-import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -222,32 +222,35 @@ theorem extDerivForm_pullbackWpForm (u : WpForm μ V p k) :
   apply WpForm.ext
   simp
 
+/-- Almost everywhere, affine pullback acts on the jet by pulling back the form and its
+weak exterior derivative in degrees `k` and `k + 1`, respectively. -/
+theorem coeFn_pullbackWpForm (u : WpForm μ V p k) :
+    (B.pullbackWpForm b hUV u).val =ᵐ[μ.restrict U] fun x ↦
+      (Covector.pullbackL k (B : E →L[ℝ] E)).withLpProdMap 2
+        (Covector.pullbackL (k + 1) (B : E →L[ℝ] E)) (u.val (B x + b)) := by
+  let h := Wkp.IsChangeOfVariables.continuousLinearEquiv_add (k := 0) B b hUV
+  have hv := coeFn_value (B.pullbackWpForm b hUV u)
+  have hd := coeFn_extDeriv (B.pullbackWpForm b hUV u)
+  rw [value_pullbackWpForm] at hv
+  rw [extDeriv_pullbackWpForm] at hd
+  filter_upwards [hv, hd, B.coeFn_pullbackFormLp b hUV (value u),
+    B.coeFn_pullbackFormLp b hUV (extDeriv u), h.ae_comp (coeFn_value u),
+    h.ae_comp (coeFn_extDeriv u)] with x hx hy hx' hy' hx'' hy''
+  rw [ContinuousLinearMap.withLpProdMap_apply]
+  exact (WithLp.ext_iff 2).2 (Prod.ext
+    (hx.symm.trans (hx'.trans (congrArg _ hx''))) (hy.symm.trans (hy'.trans (congrArg _ hy''))))
+
 /-- The graph norm bound uses the larger of the two degree factors, since the jet carries
 the Euclidean product norm pointwise. -/
 theorem norm_pullbackWpForm_le (u : WpForm μ V p k) :
     ‖B.pullbackWpForm b hUV u‖ ≤
       max (‖(B : E →L[ℝ] E)‖ ^ k) (‖(B : E →L[ℝ] E)‖ ^ (k + 1)) *
         |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ := by
-  let h := Wkp.IsChangeOfVariables.continuousLinearEquiv_add (k := 0) B b hUV
-  let T := (Covector.pullbackL k (B : E →L[ℝ] E)).withLpProdMap 2
-    (Covector.pullbackL (k + 1) (B : E →L[ℝ] E))
-  have ht : ‖T‖ ≤ max (‖(B : E →L[ℝ] E)‖ ^ k) (‖(B : E →L[ℝ] E)‖ ^ (k + 1)) := by
-    rw [ContinuousLinearMap.norm_withLpProdMap]
-    exact max_le_max (Covector.norm_pullbackL_le _ _) (Covector.norm_pullbackL_le _ _)
-  let v := B.pullbackWpForm b hUV u
-  have hv := coeFn_value v
-  have hd := coeFn_extDeriv v
-  rw [value_pullbackWpForm] at hv
-  rw [extDeriv_pullbackWpForm] at hd
-  have he : (v.val : E → FormJet E k) =ᵐ[μ.restrict U] fun x ↦ T (u.val (B x + b)) := by
-    filter_upwards [hv, hd, B.coeFn_pullbackFormLp b hUV (value u),
-      B.coeFn_pullbackFormLp b hUV (extDeriv u), h.ae_comp (coeFn_value u),
-      h.ae_comp (coeFn_extDeriv u)] with x hx hy hx' hy' hx'' hy''
-    rw [ContinuousLinearMap.withLpProdMap_apply]
-    exact (WithLp.ext_iff 2).2 (Prod.ext
-      (hx.symm.trans (hx'.trans (congrArg _ hx''))) (hy.symm.trans (hy'.trans (congrArg _ hy''))))
-  simpa only [Submodule.norm_coe, v] using
-    B.norm_le_of_ae_eq_affine_comp b hUV ht (u := u.val) (v := v.val) he
+  rw [← Submodule.norm_coe (B.pullbackWpForm b hUV u), ← Submodule.norm_coe u]
+  refine B.norm_le_of_ae_eq_affine_comp b hUV ?_ (u := u.val)
+    (v := (B.pullbackWpForm b hUV u).val) (B.coeFn_pullbackWpForm b hUV u)
+  rw [ContinuousLinearMap.norm_withLpProdMap]
+  exact max_le_max (Covector.norm_pullbackL_le _ _) (Covector.norm_pullbackL_le _ _)
 
 /-! ## Composition and inverse changes of variables -/
 
