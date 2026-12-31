@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -34,11 +34,9 @@ partitions therefore have equivalent `Lᵖ` norms
 (`TauCeti.IsDyadicPartition.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le_mul`).
 
 These statements apply to the partition `χ, χ (2⁻¹ ·) - χ, χ (2⁻² ·) - χ (2⁻¹ ·), …` of any smooth
-compactly supported `χ` equal to `1` near the origin (`TauCeti.isDyadicPartition_telescope`). When
-`χ = φ` is a bump function, the blocks are `TemperedDistribution.littlewoodPaleyBlockLp`, and the
-two inequalities are
-`TemperedDistribution.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le` and
-`TemperedDistribution.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow`.
+compactly supported `χ` equal to `1` near the origin (`TauCeti.isDyadicPartition_telescope`), in
+particular to the inhomogeneous Littlewood–Paley partition of a bump function
+(`ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`).
 
 The two inequalities are known for `f ∈ L²` with the blocks taken as `L²` Fourier multipliers
 (`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le` and
@@ -260,44 +258,3 @@ theorem IsDyadicPartition.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le_mul {ψ' 
   exact hC₂ f
 
 end TauCeti
-
-namespace TemperedDistribution
-
-variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-  [CompleteSpace H] (φ : ContDiffBump (0 : E)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **The Littlewood–Paley square function inequality on `Lᵖ`.** Let `E` be a finite-dimensional
-real inner product space, let `φ` be a smooth bump function on `E`, let `1 < p < ∞`, and let `Δⱼ`
-be the Littlewood–Paley blocks on `Lᵖ` with the pieces `ψ₀ = φ`,
-`ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)` of the inhomogeneous partition as symbols. For every complex
-Hilbert space `H` there is a constant `C` such that for every `f ∈ Lᵖ(E, H)`,
-
-`‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`. -/
-theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
-    (hp_top : p ≠ ∞) :
-    ∃ C : ℝ≥0, ∀ f : Lp H p (volume : Measure E),
-      eLpNorm (fun x ↦ (∑' j, ‖littlewoodPaleyBlockLp H φ p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-        C * eLpNorm f p volume := by
-  simpa only [blockLp_inhomogeneousLittlewoodPaley] using
-    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
-      |>.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le (H := H) hp hp_top
-
-/-- **The reverse Littlewood–Paley square function inequality on `Lᵖ`.** Let `E` be a
-finite-dimensional real inner product space, let `φ` be a smooth bump function on `E`, let
-`1 < p < ∞`, and let `Δⱼ` be the Littlewood–Paley blocks on `Lᵖ` with the pieces `ψ₀ = φ`,
-`ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)` of the inhomogeneous partition as symbols. For every complex
-Hilbert space `H` there is a constant `C` such that for every `f ∈ Lᵖ(E, H)`,
-
-`‖f‖_p ≤ C ‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p`. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow (hp : 1 < p)
-    (hp_top : p ≠ ∞) :
-    ∃ C : ℝ≥0, ∀ f : Lp H p (volume : Measure E),
-      eLpNorm f p volume ≤ C *
-        eLpNorm (fun x ↦ (∑' j, ‖littlewoodPaleyBlockLp H φ p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
-          volume := by
-  simpa only [blockLp_inhomogeneousLittlewoodPaley] using
-    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
-      |>.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_blockLp_sq_rpow (H := H) hp hp_top
-
-end TemperedDistribution

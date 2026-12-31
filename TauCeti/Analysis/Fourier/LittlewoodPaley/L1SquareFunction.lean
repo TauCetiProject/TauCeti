@@ -18,7 +18,8 @@ Let `φ` be a smooth bump function on a nonzero finite-dimensional real inner pr
 and let `Pⱼ` be the `L²` Fourier multipliers whose symbols are the homogeneous Littlewood–Paley
 cutoffs `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`, `j ∈ ℤ`, or the pieces `ψ₀ = φ, ψ₁, ψ₂, …` of the
 inhomogeneous partition. For `1 < p < ∞` the square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` satisfies
-`‖S f‖_p ≤ C ‖f‖_p` (`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le` and
+`‖S f‖_p ≤ C ‖f‖_p`
+(`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le` and
 `TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow_le`). This file
 shows that the inequality fails at `p = 1`, for both partitions and for functions with values in
 any nonzero complex Hilbert space `F`. In the `ContDiffBump` namespace:
@@ -248,8 +249,8 @@ Littlewood–Paley partition as symbols. No constant `C` satisfies
 `‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖₁ ≤ C ‖f‖₁`
 
 for every `f ∈ L²(V, F)`, unlike every exponent `1 < p < ∞`
-(`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`). Each symbol enters as any
-element of `L^∞` almost everywhere equal to `ψⱼ`. -/
+(`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`). Each
+symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
 theorem not_exists_eLpNorm_one_tsum_enorm_fourierMultiplierCLM_sq_rpow_le [Nontrivial V]
     [Nontrivial F] (φ : ContDiffBump (0 : V)) {m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V)}
     (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :

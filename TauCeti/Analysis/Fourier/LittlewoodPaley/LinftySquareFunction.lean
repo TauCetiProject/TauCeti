@@ -270,7 +270,8 @@ no constant `C` satisfies
 
 for all `f ∈ L²(V, F)`. Each symbol enters as any element of `L^∞` almost everywhere equal to
 `ψⱼ`. For `1 < p < ∞` the inequality holds
-(`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`). On the zero
+(`TauCeti.IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`).
+On the zero
 space the partition is `ψ₀ = 1`, `ψⱼ = 0` for `j ≥ 1`, and the inequality holds with `C = 1`. -/
 theorem not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
     [Nontrivial V] [Nontrivial F] {m : ℕ → Lp ℂ ∞ (volume : Measure V)}

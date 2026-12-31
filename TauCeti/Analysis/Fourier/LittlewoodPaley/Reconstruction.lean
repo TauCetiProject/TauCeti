@@ -50,8 +50,8 @@ theorem hasSum_fourierMultiplierCLM_of_isDyadicPartition {ψ : ℕ → V → ℝ
   simp only [norm_iteratedFDeriv_zero] at hC
   have hsum (ξ : V) : HasSum (fun j ↦ (ψ j ξ : ℂ)) 1 := by
     simpa using Complex.hasSum_ofReal.2 (hψ.hasSum ξ)
-  refine tendsto_sum_fourierMultiplierCLM_of_tendsto hm (fun t ↦ t) (C := C) (fun t ξ ↦ ?_)
-    (.of_forall hsum) f
+  refine tendsto_sum_fourierMultiplierCLM_of_tendsto hm (fun t ↦ t) (C := C)
+    (.of_forall fun t ↦ .of_forall fun ξ ↦ ?_) (.of_forall hsum) f
   refine (norm_sum_le _ _).trans ?_
   simpa only [Complex.norm_real] using hC t ξ
 
@@ -99,7 +99,8 @@ theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley [Nontrivial V]
       atTop (𝓝 f) := by
   -- The partial sums of the symbols telescope to `φ (2^{-N} ·) - φ (2^N ·)`, with values in
   -- `[-1, 1]`, and tend to `1` away from the origin, which is a null set.
-  refine Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm _ (C := 1) (fun N ξ ↦ ?_) ?_ f
+  refine Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto hm _ (C := 1)
+    (.of_forall fun N ↦ .of_forall fun ξ ↦ ?_) ?_ f
   · rw [← Complex.ofReal_sum, Complex.norm_real, Real.norm_eq_abs,
       φ.sum_littlewoodPaley_Ioc (by omega)]
     exact abs_sub_le_of_nonneg_of_le φ.nonneg φ.le_one φ.nonneg φ.le_one

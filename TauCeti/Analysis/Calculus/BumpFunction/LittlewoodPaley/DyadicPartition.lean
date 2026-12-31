@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
@@ -38,6 +39,7 @@ this form.
 
 * `TauCeti.IsDyadicFamily`: the predicate that `ψ : ℕ → E → ℝ` is a smooth dyadic family.
 * `TauCeti.IsDyadicPartition`: the predicate that `ψ` is a smooth inhomogeneous dyadic partition.
+* `TauCeti.IsDyadicFamily.memLp_top_ofReal`: the pieces are essentially bounded.
 * `TauCeti.IsDyadicFamily.exists_lt_add_of_mem_tsupport` and
   `TauCeti.IsDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsDyadicFamily.exists_sum_norm_iteratedFDeriv_le`: the sums of the norms of the
@@ -60,7 +62,7 @@ this form.
 public section
 
 open Filter Metric Topology
-open scoped ContDiff
+open scoped ContDiff ENNReal
 
 namespace TauCeti
 
@@ -105,6 +107,15 @@ theorem hasCompactSupport [ProperSpace E] (hψ : IsDyadicFamily ψ) (j : ℕ) :
   obtain ⟨a, b, -, hab⟩ := hψ.exists_norm_le_and_le_one_add_norm
   refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 (2 ^ j * b))
     fun ξ hξ ↦ mem_closedBall_zero_iff.2 (hab j ξ hξ).1
+
+/-- The pieces of a dyadic family, as complex functions, are essentially bounded: they are
+continuous and uniformly bounded. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal [MeasurableSpace E] [OpensMeasurableSpace E] (hψ : IsDyadicFamily ψ)
+    (j : ℕ) (μ : MeasureTheory.Measure E) : MeasureTheory.MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ := by
+  obtain ⟨B, -, hB⟩ := hψ.exists_nonneg_and_norm_iteratedFDeriv_le 0
+  refine (MeasureTheory.memLp_top_of_bound (hψ.contDiff j).continuous.aestronglyMeasurable B
+    (.of_forall fun ξ ↦ ?_)).ofReal
+  simpa using hB j ξ
 
 /-- On the closed support of the pieces of a dyadic family, `1 + ‖ξ‖ ^ 2` is comparable to
 `(2^j) ^ 2`, uniformly in `j`. -/

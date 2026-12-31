@@ -32,8 +32,8 @@ with the pieces `ψⱼ` of the inhomogeneous Littlewood–Paley partition built 
 `TauCeti.UnitAddTorus.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow`).
 Neither side is assumed finite, so `f ∈ Lᵖ(𝕋ᵈ)` exactly when its square function is. This is the
 periodic counterpart of the Littlewood–Paley theorem on `ℝᵈ`
-(`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`), and the `L²` case is
-`TauCeti.UnitAddTorus.exists_tsum_norm_sq_littlewoodPaleyBlock_le`.
+(`TauCeti.IsDyadicFamily.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`), and the
+`L²` case is `TauCeti.UnitAddTorus.exists_tsum_norm_sq_littlewoodPaleyBlock_le`.
 
 For `p < 2` a function in `Lᵖ(𝕋ᵈ)` need not lie in `L²(𝕋ᵈ)`, and its blocks are those of its
 Fourier coefficients, the trigonometric polynomials
@@ -507,8 +507,8 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le {p : ℝ≥0�
     ∃ C : ℝ≥0, ∀ f : L²(UnitAddTorus d),
       eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
         C * eLpNorm f p volume := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := ℂ) φ
-    hp hp_top
+  obtain ⟨C, hC⟩ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
+    |>.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le (F := ℂ) hp hp_top
   have hC' := hC (fun j ↦ (φ.inhomogeneousLittlewoodPaleySchwartz j).toLp ∞ volume) fun j ↦
     ((φ.inhomogeneousLittlewoodPaleySchwartz j).coeFn_toLp ENNReal.top_ne_zero volume).trans
       (.of_forall fun ξ ↦ φ.inhomogeneousLittlewoodPaleySchwartz_apply j ξ)

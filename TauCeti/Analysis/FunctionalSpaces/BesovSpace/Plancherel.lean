@@ -59,9 +59,11 @@ norm of an element of `B^0_{2,2}` with `L²` distribution `f` is `∑ⱼ ‖Pⱼ
 private theorem hasSum_norm_fourierMultiplierCLM_sq_of_toDistr_eq {u : BesovSpace H φ 0 2 2}
     {f : Lp H 2 (volume : Measure E)} (hu : u.toDistr = f) :
     HasSum (fun j ↦ ‖Lp.fourierMultiplierCLM H
-      ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _) f‖ ^ 2) (‖u‖ ^ 2) := by
+      ((φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.memLp_top_ofReal j
+        volume).toLp _) f‖ ^ 2) (‖u‖ ^ 2) := by
+  have hψ := φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
   simpa only [zero_mul, Real.rpow_zero, one_mul, block_eq_fourierMultiplierCLM hu
-    (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley _ volume).coeFn_toLp] using hasSum_norm_sq u
+    (hψ.memLp_top_ofReal _ volume).coeFn_toLp] using hasSum_norm_sq u
 
 /-- Every `L²` function is the distribution of an element of `B^0_{2,2}`. -/
 private theorem exists_toDistr_eq (φ : ContDiffBump (0 : E)) (f : Lp H 2 (volume : Measure E)) :
@@ -75,7 +77,8 @@ private theorem forall_toDistr_eq_iff (R : ℝ → ℝ → Prop) :
     (∀ (u : BesovSpace H φ 0 2 2) (f : Lp H 2 (volume : Measure E)),
       u.toDistr = f → R ‖f‖ (‖u‖ ^ 2)) ↔
     ∀ f : Lp H 2 (volume : Measure E), R ‖f‖ (∑' j, ‖Lp.fourierMultiplierCLM H
-      ((φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).toLp _) f‖ ^ 2) := by
+      ((φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.memLp_top_ofReal j
+        volume).toLp _) f‖ ^ 2) := by
   refine ⟨fun h f ↦ ?_, fun h u f hu ↦ ?_⟩
   · obtain ⟨u, hu⟩ := exists_toDistr_eq φ f
     simpa only [(hasSum_norm_fourierMultiplierCLM_sq_of_toDistr_eq hu).tsum_eq] using h u f hu
@@ -90,7 +93,8 @@ theorem norm_sq_eq_integral_of_toDistr_eq {u : BesovSpace H φ 0 2 2}
       ‖(𝓕 f : Lp H 2 (volume : Measure E)) ξ‖ ^ 2 :=
   (hasSum_norm_fourierMultiplierCLM_sq_of_toDistr_eq hu).unique
     (φ.hasSum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq
-      (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp) f)
+      (fun j ↦ (φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.memLp_top_ofReal
+        j volume).coeFn_toLp) f)
 
 /-- **The optimal lower constant of `L² ⊆ B^0_{2,2}` is `1/√2`.** If `φ.rOut ≤ 2 φ.rIn`, then
 `‖f‖₂² / 2 ≤ ‖u‖²` whenever an element `u` of `B^0_{2,2}` is the `L²` function `f`, and no larger
@@ -100,7 +104,9 @@ theorem isGreatest_mul_norm_sq_le_norm_sq_of_toDistr_eq [Nontrivial E] [Nontrivi
     IsGreatest {c : ℝ | ∀ (u : BesovSpace H φ 0 2 2) (f : Lp H 2 (volume : Measure E)),
       u.toDistr = f → c * ‖f‖ ^ 2 ≤ ‖u‖ ^ 2} 2⁻¹ := by
   convert φ.isGreatest_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq
-    (F := H) hφ (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp)
+    (F := H) hφ (fun j ↦
+      (φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.memLp_top_ofReal j
+        volume).coeFn_toLp)
     using 2
   ext c
   exact forall_toDistr_eq_iff fun a b ↦ c * a ^ 2 ≤ b
@@ -112,7 +118,9 @@ theorem isLeast_norm_sq_le_mul_norm_sq_of_toDistr_eq [Nontrivial H] (hφ : φ.rO
     IsLeast {C : ℝ | ∀ (u : BesovSpace H φ 0 2 2) (f : Lp H 2 (volume : Measure E)),
       u.toDistr = f → ‖u‖ ^ 2 ≤ C * ‖f‖ ^ 2} 1 := by
   convert φ.isLeast_tsum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq_le_mul_norm_sq
-    (F := H) hφ (fun j ↦ (φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume).coeFn_toLp)
+    (F := H) hφ (fun j ↦
+      (φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.memLp_top_ofReal j
+        volume).coeFn_toLp)
     using 2
   ext C
   exact forall_toDistr_eq_iff fun a b ↦ b ≤ C * a ^ 2

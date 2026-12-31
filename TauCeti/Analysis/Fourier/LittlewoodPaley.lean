@@ -48,9 +48,9 @@ need the pieces to sum to `1`, and
 
 A smooth bump function `φ` on `V` gives two families of Littlewood–Paley cutoffs. The first is the
 inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` (`ContDiffBump.inhomogeneousLittlewoodPaley`), which
-sums to `1` everywhere and is a smooth dyadic partition; the theorem for it is
-`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le` and
-`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`. The second consists
+sums to `1` everywhere and is a smooth dyadic partition
+(`ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`), so the theorems above apply to
+it. The second consists
 of the homogeneous cutoffs `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`, `j ∈ ℤ`
 (`ContDiffBump.littlewoodPaley`), which sum to `1` away from the origin. Their blocks are written
 `Pⱼ`, and the same inequalities hold for the homogeneous square function
@@ -65,8 +65,7 @@ see any scale, which is what estimates with homogeneous Sobolev and Besov norms,
 Strichartz estimates for the wave equation, need.
 
 At `p = 2` the first inequality is stated for finite sums of blocks as
-`TauCeti.IsDyadicFamily.exists_sum_norm_fourierMultiplierCLM_sq_le`, and for the partition of a bump
-function as `TauCeti.exists_sum_norm_fourierMultiplierCLM_sq_le`: `∑_{j ∈ s} ‖Δⱼ f‖₂² ≤ L ‖f‖₂²`.
+`TauCeti.IsDyadicFamily.exists_sum_norm_fourierMultiplierCLM_sq_le`: `∑_{j ∈ s} ‖Δⱼ f‖₂² ≤ L ‖f‖₂²`.
 
 ## The argument for `‖S f‖_p ≤ C ‖f‖_p`
 
@@ -695,12 +694,6 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic
     (hsum.imp' _ fun _ h ↦ h)
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
-/-- The pieces of a smooth dyadic family, as complex symbols, are essentially bounded: they are
-continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
-theorem IsDyadicFamily.memLp_top_ofReal [MeasurableSpace V] [BorelSpace V] {ψ : ℕ → V → ℝ}
-    (hψ : IsDyadicFamily ψ) (j : ℕ) (μ : Measure V) : MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ :=
-  ((hψ.contDiff j).continuous.memLp_top_of_hasCompactSupport (hψ.hasCompactSupport j) μ).ofReal
-
 namespace LittlewoodPaleySquare
 
 /-- A smooth dyadic family `ψ₀, ψ₁, …` is a dyadic family of symbols. -/
@@ -785,67 +778,6 @@ theorem IsDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultip
       (coeFn_toLp_symbol hP) f).tendsto_sum_nat) hp hp_top
 
 end DyadicPartition
-
-/-! ### The inhomogeneous partition of a bump function -/
-
-/-- **The Littlewood–Paley square function inequality.** Let `V` be a finite-dimensional real
-inner product space, let `φ` be a smooth bump function on `V`, and let `1 < p < ∞`. Let
-`Δⱼ` be the `L²` Fourier multipliers with the pieces `ψ₀ = φ`, `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`
-of the inhomogeneous Littlewood–Paley partition as symbols. For every complex Hilbert space `F`
-there is a constant `C` such that for every `f ∈ L²(V, F)`,
-
-`‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`.
-
-Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le
-    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] (φ : ContDiffBump (0 : V))
-    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) →
-      ∀ f : Lp F 2 (volume : Measure V),
-        eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
-          volume ≤ C * eLpNorm f p volume :=
-  φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
-    |>.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le hp hp_top
-
-/-- **The `L²` Littlewood–Paley inequality.** Let `V` be a finite-dimensional real inner product
-space, let `φ` be a smooth bump function on `V`, and let `Δⱼ` be the `L²` Fourier multipliers with
-the pieces `ψⱼ` of the inhomogeneous Littlewood–Paley partition as symbols. For every complex
-Hilbert space `F` there is a constant `L` such that for every `f ∈ L²(V, F)` and every finite set
-`s` of indices,
-
-`∑_{j ∈ s} ‖Δⱼ f‖₂² ≤ L ‖f‖₂²`.
-
-Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_sum_norm_fourierMultiplierCLM_sq_le [MeasurableSpace V] [BorelSpace V]
-    [CompleteSpace F] (φ : ContDiffBump (0 : V)) :
-    ∃ L : ℝ, 0 ≤ L ∧ ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) →
-      ∀ (f : Lp F 2 (volume : Measure V)) (s : Finset ℕ),
-        ∑ j ∈ s, ‖Lp.fourierMultiplierCLM F (m j) f‖ ^ 2 ≤ L * ‖f‖ ^ 2 :=
-  φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
-    |>.exists_sum_norm_fourierMultiplierCLM_sq_le
-
-/-- **The reverse Littlewood–Paley square function inequality.** Let `V` be a finite-dimensional
-real inner product space, let `φ` be a smooth bump function on `V`, and let `1 < p < ∞`.
-Let `Δⱼ` be the `L²` Fourier multipliers with the pieces `ψ₀ = φ`,
-`ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)` of the inhomogeneous Littlewood–Paley partition as symbols.
-For every complex Hilbert space `F` there is a constant `C` such that for every `f ∈ L²(V, F)`,
-
-`‖f‖_p ≤ C ‖(∑ⱼ ‖Δⱼ f‖²)^{1/2}‖_p`.
-
-Neither side is assumed finite: in particular `f ∈ Lᵖ` as soon as its square function is. Each
-symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
-    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] (φ : ContDiffBump (0 : V))
-    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
-    ∃ C : ℝ≥0, ∀ m : ℕ → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
-      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) →
-      ∀ f : Lp F 2 (volume : Measure V),
-        eLpNorm f p volume ≤ C * eLpNorm
-          (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume :=
-  φ.isDyadicPartition_inhomogeneousLittlewoodPaley
-    |>.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow hp hp_top
 
 /-! ### The homogeneous Littlewood–Paley cutoffs -/
 
@@ -951,12 +883,6 @@ theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) p volume := by
   rw [← coe_littlewoodPaleySchwartz]
   exact (littlewoodPaleySchwartz φ j).memLp p hp volume
-
-/-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
-they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
-theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure V) :
-    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
-  φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily.memLp_top_ofReal j μ
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
