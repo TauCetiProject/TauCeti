@@ -102,17 +102,12 @@ theorem finiteRightTranslate_mem_automorphicFormsOfType {𝔞 : Ideal Z}
   refine mem_automorphicFormsOfType.2 ⟨?_, ?_, fun z hz ↦ ?_, ?_⟩
   · simpa using hf.rightTranslate_mk (fun x ↦ zero_le_one.trans (h x)) 1 t (by simpa using ht)
   · simpa using rightTranslate_mem_level hJ (1, t)
-  · let τ : adelicSmoothFunctions I G D →ₗ⁅ℂ, L⁆ adelicSmoothFunctions I G D :=
-      { finiteRightTranslate I G D t with map_lie' := finiteRightTranslate_lie t _ _ }
-    have hτ (w : adelicSmoothFunctions I G D) : τ w = finiteRightTranslate I G D t w :=
-      congrFun (LieModuleHom.coe_mk ..) w
-    rw [← hτ, ← map_centralAction, h𝔞 z hz, map_zero]
+  · rw [centralAction_apply, ← finiteRightTranslate_representation, ← centralAction_apply, h𝔞 z hz,
+      map_zero]
   · -- Translations by `D` and by `K` commute.
     let ρ := (R).comp ((MonoidHom.inl G D).comp K.subtype)
-    let τ : Representation.IntertwiningMap ρ ρ := ⟨finiteRightTranslate I G D t, fun k ↦ by
-      simp only [← rightTranslate_one_mk, ρ, MonoidHom.comp_apply, ← Module.End.mul_eq_comp,
-        ← map_mul]
-      simp⟩
+    let τ : Representation.IntertwiningMap ρ ρ := ⟨finiteRightTranslate I G D t, fun k ↦
+      LinearMap.ext fun f ↦ by simpa [ρ] using finiteRightTranslate_rightTranslate t (k : G) f⟩
     have hτ : τ f = finiteRightTranslate I G D t f := by simp [τ]
     exact hτ ▸ τ.map_mem_isotypicComponent σ hσ
 
