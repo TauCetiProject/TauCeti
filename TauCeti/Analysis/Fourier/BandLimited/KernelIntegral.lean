@@ -11,10 +11,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedPlancherel
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Complete
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Integrated bounds for the kernels of band-limited symbols of finite smoothness
@@ -40,8 +38,8 @@ sums converge only for `N > n`.
 
 For Schwartz symbols the first two bounds are those of
 `TauCeti/Analysis/Distribution/SchwartzSpace/BandLimited.lean`, and the third follows from the
-weighted Plancherel inequality. A symbol of class `C^N` is a limit of mollified symbols, which are
-Schwartz functions adapted to the scale `2 t`, and Fatou's lemma passes the bounds to the limit.
+weighted `L²` bound of the same file. A symbol of class `C^N` is a limit of mollified symbols, which
+are Schwartz functions adapted to the scale `2 t`, and Fatou's lemma passes the bounds to the limit.
 
 ## Main declarations
 
@@ -186,104 +184,6 @@ theorem exists_setLIntegral_eNorm_fourierInv_sub_sub_le_of_tsupport_subset_close
     ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal (key.trans_eq (by ring))
 
-/-- The integral of `(t ‖x‖) ^ (2N) ‖𝓕⁻ τ x‖ ^ 2` for a Schwartz function `τ` supported in
-`closedBall 0 t` whose `N`-th derivatives along an orthonormal basis are bounded by `A / t ^ N`. The
-case `N = 0` is the hypothesis `hP`. -/
-private theorem pow_mul_integral_norm_pow_mul_norm_fourierInv_sq_le [CompleteSpace H] {N : ℕ}
-    (τ : 𝓢(V, H)) {t A : ℝ} (ht : 0 < t) (hτt : Function.support τ ⊆ closedBall 0 t)
-    (hP : ∫ x, ‖𝓕⁻ τ x‖ ^ 2 ≤
-      (A * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2)) ^ 2)
-    (hτN : ∀ j ξ, ‖(∂_{stdOrthonormalBasis ℝ V j})^[N] τ ξ‖ ≤ A / t ^ N) :
-    t ^ (2 * N) * ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ τ x‖ ^ 2 ≤ (finrank ℝ V : ℝ) ^ N *
-      (A * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2)) ^ 2 := by
-  set b := stdOrthonormalBasis ℝ V
-  set v : ℝ := √(volume.real (ball (0 : V) 1))
-  set s : ℝ := t ^ ((finrank ℝ V : ℝ) / 2)
-  rcases eq_or_ne N 0 with rfl | hN
-  · simpa using hP
-  have h := SchwartzMap.integral_norm_pow_mul_norm_fourierInv_sq_le τ b hN
-  have hj (j) : ‖((∂_{b j})^[N] τ).toLp 2‖ ^ 2 ≤ (A / t ^ N * v * s) ^ 2 := by
-    gcongr
-    refine SchwartzMap.norm_toLp_two_le_of_support_subset_closedBall _ ht.le
-      ((subset_tsupport _).trans ?_) (hτN j)
-    rw [← LineDeriv.iteratedLineDerivOp_const_eq_iter_lineDerivOp]
-    exact (SchwartzMap.tsupport_iteratedLineDerivOp_subset _ τ).trans
-      (closure_minimal hτt isClosed_closedBall)
-  have hI : 0 ≤ ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ τ x‖ ^ 2 := by positivity
-  have h1 : (1 : ℝ) ≤ (2 * Real.pi) ^ (2 * N) :=
-    one_le_pow₀ (by linarith [Real.two_le_pi])
-  calc t ^ (2 * N) * ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ τ x‖ ^ 2
-      ≤ t ^ (2 * N) * ((finrank ℝ V : ℝ) ^ (N - 1) *
-          ∑ _j : Fin (finrank ℝ V), (A / t ^ N * v * s) ^ 2) := by
-        gcongr
-        refine ((le_mul_of_one_le_left hI h1).trans h).trans ?_
-        rw [Fintype.card_fin]
-        exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ hj j) (by positivity)
-    _ = (finrank ℝ V : ℝ) ^ N * (A * v * s) ^ 2 := by
-        obtain ⟨M, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hN
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-          Nat.add_sub_cancel]
-        field_simp
-        ring
-
-/-- The weighted bound `‖(1 + t ‖x‖) ^ N 𝓕⁻ τ‖₂ ≤ C A t ^ (n / 2)` for a Schwartz function `τ`
-supported in `closedBall 0 t`, bounded by `A`, and with `N`-th derivatives along an orthonormal
-basis bounded by `A / t ^ N`: the weighted Plancherel inequality. -/
-private theorem exists_eLpNorm_two_pow_smul_fourierInv_le (N : ℕ) :
-    ∃ C : ℝ≥0, ∀ (τ : 𝓢(V, H)) {t A : ℝ}, 0 < t → 0 ≤ A →
-      Function.support τ ⊆ closedBall 0 t → (∀ ξ, ‖τ ξ‖ ≤ A) →
-      (∀ j ξ, ‖(∂_{stdOrthonormalBasis ℝ V j})^[N] τ ξ‖ ≤ A / t ^ N) →
-        eLpNorm (fun x ↦ (1 + t * ‖x‖) ^ N • 𝓕⁻ τ x) 2 volume ≤
-          C * ENNReal.ofReal (A * t ^ ((finrank ℝ V : ℝ) / 2)) := by
-  by_cases hH : CompleteSpace H
-  swap
-  · exact ⟨0, fun τ _ _ _ _ _ _ _ ↦ by
-      simp [SchwartzMap.fourierInv_eq_zero_of_not_completeSpace hH]⟩
-  set v : ℝ := √(volume.real (ball (0 : V) 1))
-  set c : ℝ := (finrank ℝ V : ℝ) ^ N
-  refine ⟨(2 ^ N * v * √(1 + c)).toNNReal, fun τ {t A} ht hA hτt hτA hτN ↦ ?_⟩
-  set s : ℝ := t ^ ((finrank ℝ V : ℝ) / 2)
-  have h₀ := SchwartzMap.norm_toLp_two_le_of_support_subset_closedBall τ ht.le hτt hτA
-  -- The unweighted integral, by Plancherel.
-  have hP : ∫ x, ‖𝓕⁻ τ x‖ ^ 2 ≤ (A * v * s) ^ 2 := by
-    have := SchwartzMap.integral_inner_pow_mul_norm_fourierInv_sq τ (0 : V) 0
-    simp only [mul_zero, pow_zero, one_mul, Function.iterate_zero, id] at this
-    rw [this]
-    gcongr
-  -- The weighted integral, by the weighted Plancherel bound.
-  have hW : t ^ (2 * N) * ∫ x, ‖x‖ ^ (2 * N) * ‖𝓕⁻ τ x‖ ^ 2 ≤ c * (A * v * s) ^ 2 :=
-    pow_mul_integral_norm_pow_mul_norm_fourierInv_sq_le τ ht hτt hP hτN
-  -- The weight `(1 + t ‖x‖) ^ (2N)` is at most a multiple of `1 + (t ‖x‖) ^ (2N)`.
-  have hint (k : ℕ) : Integrable fun x ↦ ‖x‖ ^ (2 * k) * ‖𝓕⁻ τ x‖ ^ 2 :=
-    SchwartzMap.integrable_norm_pow_mul_norm_sq _ _
-  have hpt (x : V) : ‖(1 + t * ‖x‖) ^ N • 𝓕⁻ τ x‖ ^ 2 ≤ 2 ^ (2 * N) *
-      (‖x‖ ^ (2 * 0) * ‖𝓕⁻ τ x‖ ^ 2 + t ^ (2 * N) * (‖x‖ ^ (2 * N) * ‖𝓕⁻ τ x‖ ^ 2)) := by
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, ← pow_mul, mul_comm N 2]
-    calc (1 + t * ‖x‖) ^ (2 * N) * ‖𝓕⁻ τ x‖ ^ 2
-        ≤ 2 ^ (2 * N) * (1 ^ (2 * N) + (t * ‖x‖) ^ (2 * N)) * ‖𝓕⁻ τ x‖ ^ 2 := by
-          gcongr
-          refine (add_pow_le zero_le_one (by positivity) _).trans ?_
-          gcongr
-          · exact one_le_two
-          · omega
-      _ = _ := by ring
-  have hmem : MemLp (fun x ↦ (1 + t * ‖x‖) ^ N • 𝓕⁻ τ x) 2 volume := by
-    rw [memLp_two_iff_integrable_sq_norm (by fun_prop)]
-    refine (((hint 0).add ((hint N).const_mul (t ^ (2 * N)))).const_mul (2 ^ (2 * N))).mono'
-      (by fun_prop) (.of_forall fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact hpt x
-  refine (hmem.eLpNorm_two_le_ofReal_mul_sqrt (M := 2 ^ N * (A * v * s)) (c := 1 + c)
-    (by positivity) ?_).trans ?_
-  · refine (integral_mono_of_nonneg (.of_forall fun x ↦ by positivity)
-      (((hint 0).add ((hint N).const_mul _)).const_mul _) (.of_forall hpt)).trans ?_
-    rw [integral_const_mul, integral_add' (hint 0) ((hint N).const_mul _), integral_const_mul]
-    simp only [mul_zero, pow_zero, one_mul]
-    calc _ ≤ 2 ^ (2 * N) * ((A * v * s) ^ 2 + c * (A * v * s) ^ 2) := by gcongr
-      _ = _ := by ring
-  · rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal (le_of_eq (by ring))
-
 /-- **The kernel of a band-limited symbol in `L²`, off a ball.** Let `V` have dimension `n`. There
 is a constant `C` such that
 
@@ -296,13 +196,14 @@ theorem exists_eLpNorm_two_fourierInv_restrict_le_of_tsupport_subset_closedBall 
       (∀ k ≤ N, ∀ ξ, ‖iteratedFDeriv ℝ k σ ξ‖ ≤ A / t ^ k) → ∀ r : ℝ, 0 ≤ r →
         eLpNorm (𝓕⁻ σ) 2 (volume.restrict {x | r < ‖x‖}) ≤
           C * ENNReal.ofReal (A * (t ^ ((finrank ℝ V : ℝ) / 2) * (1 + t * r) ^ (-(N : ℝ)))) := by
-  obtain ⟨C, h⟩ := exists_eLpNorm_two_pow_smul_fourierInv_le (V := V) (H := H) N
+  obtain ⟨C, h⟩ := SchwartzMap.exists_eLpNorm_two_pow_smul_fourierInv_le_of_support_subset (H := H)
+    (stdOrthonormalBasis ℝ V) N
   refine ⟨C * (2 ^ N * 2 ^ ((finrank ℝ V : ℝ) / 2)), fun {σ t A} ht hσ hσt hA r hr ↦ ?_⟩
   obtain ⟨τ, hτt, hτA, hτ, hlim⟩ := exists_seq_schwartzMap_tendsto_fourierInv ht hσ hσt hA
   have hA0 : 0 ≤ A := by simpa using (norm_nonneg _).trans (hA 0 (Nat.zero_le _) 0)
   refine eLpNorm_le_of_ae_tendsto_of_frequently_le (.of_forall hlim)
     (Frequently.of_forall fun i ↦ ?_)
-  have key := h (τ i) (by positivity : 0 < 2 * t) (by positivity : 0 ≤ 2 ^ N * A) (hτt i)
+  have key := h (τ i) (by positivity : 0 < 2 * t) (hτt i)
     (fun ξ ↦ (hτA i ξ).trans (le_mul_of_one_le_left hA0 (one_le_pow₀ one_le_two)))
     fun j ↦ hτ i N le_rfl _ ((stdOrthonormalBasis ℝ V).norm_eq_one j)
   -- Off the ball of radius `r` the weight is at least `(1 + t r) ^ N`.

@@ -173,10 +173,10 @@ private theorem exists_adapted_littlewoodPaley_smul (N : ℕ) :
       _ = _ := by ring
 
 /-- Passing from the scale `2 ^ j R` to the scale `2 ^ j` in the decay bounds. -/
-private theorem scale_bound_le {n : ℕ} {N : ℕ} {R δ B r : ℝ} (hR : 1 ≤ R) (hB : 0 ≤ B)
+private theorem scale_bound_le {N : ℕ} {R s B r : ℝ} (hR : 1 ≤ R) (hB : 0 ≤ B)
     (hr : 0 ≤ r) (j : ℤ) :
-    B * (2 ^ j * R) ^ ((n : ℝ) + δ) / (1 + 2 ^ j * R * r) ^ N ≤
-      B * R ^ ((n : ℝ) + δ) * ((2 : ℝ) ^ j) ^ ((n : ℝ) + δ) * (1 + 2 ^ j * r) ^ (-(N : ℝ)) := by
+    B * (2 ^ j * R) ^ s / (1 + 2 ^ j * R * r) ^ N ≤
+      B * R ^ s * ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-(N : ℝ)) := by
   have h2 : (0 : ℝ) < 2 ^ j := by positivity
   rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv,
     Real.mul_rpow h2.le (by positivity)]
@@ -202,9 +202,8 @@ theorem _root_.ContDiffBump.exists_norm_fourierInv_littlewoodPaley_smul_le (N : 
   obtain ⟨hs, hd⟩ := h hm hA j
   refine (norm_fourierInv_le_of_tsupport_subset_closedBall (by positivity)
     (φ.contDiff_littlewoodPaley_smul (n := N) hm j) hs hd x).trans ?_
-  have key := scale_bound_le (n := finrank ℝ V) (N := N) (δ := 0) hR
+  have key := scale_bound_le (N := N) (s := finrank ℝ V) hR
     (by positivity : 0 ≤ 4 ^ N * volume.real (closedBall (0 : V) 1) * (C * A)) (norm_nonneg x) j
-  simp only [add_zero] at key
   rw [Real.rpow_natCast (2 ^ j * R)] at key
   refine key.trans_eq ?_
   rw [NNReal.coe_mul, Real.coe_toNNReal _ hc]
@@ -233,7 +232,7 @@ theorem _root_.ContDiffBump.exists_norm_fourierInv_littlewoodPaley_smul_sub_le (
   obtain ⟨hs, hd⟩ := h hm hA j
   refine (norm_fourierInv_sub_le_of_tsupport_subset_closedBall (by positivity)
     (φ.contDiff_littlewoodPaley_smul (n := N) hm j) hs hd hδ₀ hδ₁ hxy).trans ?_
-  refine (scale_bound_le (n := finrank ℝ V) (N := N) (δ := δ) hR (by positivity)
+  refine (scale_bound_le (N := N) (s := finrank ℝ V + δ) hR (by positivity)
     (norm_nonneg y) j).trans_eq ?_
   rw [NNReal.coe_mul, Real.coe_toNNReal _ hc]
   simp only [c]
@@ -389,18 +388,12 @@ private theorem exists_eLpNorm_two_fourierInv_littlewoodPaley_smul_le (N : ℕ) 
   rw [mul_assoc C, ENNReal.coe_mul, mul_assoc (C : ℝ≥0∞), ← ENNReal.ofReal_coe_nnreal (p := _ * A),
     ← ENNReal.ofReal_mul (by positivity)]
   refine mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal ?_)
-  have h2 : (0 : ℝ) < 2 ^ j := by positivity
-  calc C₀ * A * ((2 ^ j * R) ^ ((finrank ℝ V : ℝ) / 2) * (1 + 2 ^ j * R * r) ^ (-(N : ℝ)))
-      ≤ C₀ * A * ((2 ^ j * R) ^ ((finrank ℝ V : ℝ) / 2) * (1 + 2 ^ j * r) ^ (-(N : ℝ))) := by
-        refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          (Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by simp)) (by positivity))
-          (by positivity)
-        gcongr
-        exact le_mul_of_one_le_right h2.le hR
-    _ = _ := by
-        rw [Real.mul_rpow h2.le R.coe_nonneg]
-        push_cast
-        ring
+  have key := scale_bound_le (N := N) (s := (finrank ℝ V : ℝ) / 2) hR
+    (by positivity : (0 : ℝ) ≤ C₀ * A) hr j
+  rw [div_eq_mul_inv, ← Real.rpow_natCast, ← Real.rpow_neg (by positivity), mul_assoc] at key
+  refine key.trans_eq ?_
+  push_cast
+  ring
 
 /-- Off the ball of radius `r > 0`, the `L²` norms of the kernels of the pieces `ψⱼ • m` sum to at
 most `C A r ^ (-n / 2)`. -/
@@ -473,25 +466,6 @@ theorem _root_.ContDiffBump.exists_eLpNorm_two_multiplierKernel_restrict_le [Non
   rw [← hx.tsum_eq]
   exact eNorm_tsum_le_tsum_eNorm
 
-/-- The dyadic sums of `min (2 ^ j u, (2 ^ j u) ^ (n / 2 - N))`, `2N > n`, are bounded uniformly in
-`u`. -/
-private theorem exists_tsum_ofReal_mul_min_zpow_mul_le {n : ℕ} (hN : n < 2 * N) :
-    ∃ D : ℝ≥0, ∀ (c : ℝ≥0) (u : ℝ), 0 ≤ u → ∑' j : ℤ, ENNReal.ofReal
-      (c * min (2 ^ j * u) ((2 ^ j * u) ^ ((n : ℝ) / 2 - N))) ≤ (c * D : ℝ≥0) := by
-  have hN' : (n : ℝ) < 2 * N := by exact_mod_cast hN
-  obtain ⟨δ, hδ, hδN⟩ : ∃ δ : ℝ, 0 < δ ∧ (n : ℝ) / 2 - N = -δ :=
-    ⟨N - (n : ℝ) / 2, by linarith, by ring⟩
-  have h2 := sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith : -δ < 0))
-  obtain ⟨D, hD⟩ := CanLift.prf (β := ℝ≥0)
-    ((1 - (2 : ℝ)⁻¹)⁻¹ + (1 - (2 : ℝ) ^ (-δ))⁻¹) (by positivity)
-  refine ⟨D, fun c u hu ↦ ?_⟩
-  rw [tsum_eq_iSup_sum]
-  refine iSup_le fun s ↦ ?_
-  rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity, ← Finset.mul_sum, hδN,
-    ← ENNReal.ofReal_coe_nnreal, NNReal.coe_mul]
-  gcongr
-  exact (sum_min_zpow_mul_rpow_neg_le one_lt_two hδ u s).trans_eq hD.symm
-
 /-- **The kernel of a Mihlin multiplier satisfies Hörmander's condition.** Let `V` have dimension
 `n ≥ 1` and let `2N > n`, for instance `N = ⌊n / 2⌋ + 1`. There is a constant `C` such that, for
 every symbol `m` of class `C^N` away from the origin satisfying Mihlin's condition of order `N` with
@@ -511,7 +485,15 @@ theorem _root_.ContDiffBump.exists_setLIntegral_eNorm_multiplierKernel_sub_sub_l
   obtain ⟨C, hC⟩ := exists_setLIntegral_eNorm_fourierInv_sub_sub_le_of_tsupport_subset_closedBall
     (V := V) (H := H) hN
   lift C₀ to ℝ≥0 using hC₀
-  obtain ⟨D, hD⟩ := exists_tsum_ofReal_mul_min_zpow_mul_le hN
+  have hδ : (0 : ℝ) < N - (finrank ℝ V : ℝ) / 2 := by
+    have : (finrank ℝ V : ℝ) < 2 * N := by exact_mod_cast hN
+    linarith
+  -- The dyadic sums of the bounds for the pieces are at most `D`.
+  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ u : ℝ, ∑' j : ℤ, ENNReal.ofReal
+      (min (2 ^ j * u) ((2 ^ j * u) ^ ((finrank ℝ V : ℝ) / 2 - N))) ≤ D :=
+    ⟨((1 - 2⁻¹)⁻¹ + (1 - 2 ^ ((finrank ℝ V : ℝ) / 2 - N))⁻¹ : ℝ).toNNReal, fun u ↦ by
+      simpa only [neg_sub, ENNReal.ofNNReal_toNNReal] using
+        tsum_ofReal_min_zpow_mul_rpow_neg_le one_lt_two hδ u⟩
   refine ⟨C * (C₀ * D), fun {m} hm {A} hA h ↦ ?_⟩
   set K : ℤ → V → H := fun j ↦ 𝓕⁻ (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ)
   have hc (j : ℤ) : Continuous (K j) :=
@@ -537,9 +519,11 @@ theorem _root_.ContDiffBump.exists_setLIntegral_eNorm_multiplierKernel_sub_sub_l
           h).trans_eq ?_
         rw [show 2 * (2 ^ j * R) * ‖h‖ = 2 ^ j * (2 * R * ‖h‖) by ring]
     _ ≤ (C * (C₀ * D) * A : ℝ≥0) := by
-        have := hD (C₀ * A) (2 * R * ‖h‖) (by positivity)
-        rw [ENNReal.tsum_mul_left, mul_assoc C, ENNReal.coe_mul, mul_right_comm C₀]
-        exact mul_le_mul' le_rfl (by simpa only [NNReal.coe_mul] using this)
+        simp_rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ C₀ * A)]
+        rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, mul_assoc C, mul_right_comm C₀,
+          ENNReal.coe_mul, ENNReal.coe_mul (C₀ * A), ← NNReal.coe_mul, ENNReal.ofReal_coe_nnreal]
+        gcongr
+        exact hD _
 
 end Integrated
 

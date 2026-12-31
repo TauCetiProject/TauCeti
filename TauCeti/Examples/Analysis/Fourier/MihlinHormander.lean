@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
+import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Fourier.CompactSupport
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Uniqueness
@@ -157,13 +158,12 @@ private theorem norm_sub_le_of_hasStandardKernel [Nontrivial F]
     by_cases hyr : y ∈ ball (0 : ℝ) r
     · simp [hy, hyr, ha x hx y hyr]
     · simp [hy, hyr]
-  have key : volume.real (ball (0 : ℝ) r) * ‖a - c‖ ≤ ε * volume.real (ball (0 : ℝ) r) := by
-    calc volume.real (ball (0 : ℝ) r) * ‖a - c‖ = ‖∫ y in ball 0 r, (K x y - c)‖ := by
-          rw [integral_sub hint (integrableOn_const measure_ball_lt_top.ne), hKa,
-            setIntegral_const, ← smul_sub, norm_smul, Real.norm_of_nonneg hvol.le]
-      _ ≤ ε * volume.real (ball (0 : ℝ) r) :=
-          norm_setIntegral_le_of_norm_le_const measure_ball_lt_top (hc x hx)
-  exact le_of_mul_le_mul_left (key.trans_eq (mul_comm _ _)) hvol
+  -- The average of `K x` over the ball is `a`, and `closedBall c ε` is convex.
+  have hmem := (convex_closedBall c ε).set_average_mem isClosed_closedBall
+    (measure_ball_pos volume 0 hr).ne' measure_ball_lt_top.ne
+    (ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦
+      mem_closedBall_iff_norm.2 (hc x hx y hy)) hint
+  rwa [setAverage_eq, hKa, inv_smul_smul₀ hvol.ne', mem_closedBall_iff_norm] at hmem
 
 /-- **A Mihlin multiplier without a standard kernel.** The Fourier multiplier on `L²(ℝ, F)`, `F`
 nonzero, with symbol `𝓕 1_{[1, 2]}` has no standard kernel, for any constant and any exponent,
