@@ -38,50 +38,11 @@ multiplication are simple ideals and the plane is their product.
 
 public section
 
-open TauCeti.Jordan
-
-namespace Submodule
-
-variable {R J J' : Type*} [Semiring R] [NonUnitalNonAssocCommSemiring J] [Module R J]
-  [NonUnitalNonAssocCommSemiring J'] [Module R J']
-
-/-- The preimage of a Jordan ideal under a multiplicative linear map is a Jordan ideal. -/
-theorem IsJordanIdeal.comap {I : Submodule R J'} (hI : I.IsJordanIdeal) (f : J →ₗ[R] J')
-    (hf : ∀ x y, f (x * y) = f x * f y) : (I.comap f).IsJordanIdeal where
-  mul_mem_left x y hy := by
-    rw [mem_comap] at hy ⊢
-    exact hf x y ▸ hI.mul_mem_left (f x) hy
-
-/-- An isomorphism carries minimal nonzero ideals to minimal nonzero ideals. -/
-theorem IsMinimalNonzeroIdeal.comap_equiv {I : Submodule R J'} (hI : I.IsMinimalNonzeroIdeal)
-    (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
-    (I.comap e.toLinearMap).IsMinimalNonzeroIdeal where
-  isJordanIdeal := hI.isJordanIdeal.comap _ he
-  ne_bot h := by
-    refine hI.ne_bot (map_injective_of_injective (f := e.symm.toLinearMap) e.symm.injective ?_)
-    rw [← comap_equiv_eq_map_symm, h, Submodule.map_bot]
-  eq_bot_or_eq {L} hL hLI := by
-    have hL' := hL.comap e.symm.toLinearMap (MulEquiv.mk e.toEquiv he).symm_map_mul
-    have hLL : (L.comap e.symm.toLinearMap).comap e.toLinearMap = L := by ext; simp
-    rw [← hLL]
-    refine (hI.eq_bot_or_eq hL' fun x hx ↦ ?_).imp (fun h ↦ ?_) fun h ↦ by rw [h]
-    · simpa using hLI hx
-    · rw [h, comap_equiv_eq_map_symm, Submodule.map_bot]
-
-end Submodule
-
 namespace TauCeti.Jordan
 
 section Uniqueness
 
-variable {R J : Type*} [Semiring R] [NonUnitalNonAssocCommSemiring J] [Module R J] {ι κ : Type*}
-
-/-- Simplicity is invariant under isomorphisms. -/
-theorem IsSimpleJordan.of_linearEquiv {J' : Type*} [NonUnitalNonAssocCommSemiring J'] [Module R J']
-    (hs : IsSimpleJordan R J) (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
-    IsSimpleJordan R J' := by
-  rw [isSimpleJordan_iff_isMinimalNonzeroIdeal_top] at hs ⊢
-  exact hs.comap_equiv e.symm (MulEquiv.mk e.toEquiv he).symm_map_mul
+variable {R J : Type*} [Semiring R] [AddCommMonoid J] [Module R J] [CommMagma J] {ι κ : Type*}
 
 /-- If only zero annihilates every member of a family of minimal nonzero ideals, the family contains
 every minimal nonzero ideal. -/
@@ -120,7 +81,7 @@ theorem IsSimpleJordan.isMinimalNonzeroIdeal_range_single [DecidableEq ι] {i : 
     · rw [h, Submodule.map_bot]
     · rw [h, Submodule.map_top]
 
-variable (hA : ∀ i, IsSimpleJordan R (A i)) (hA' : ∀ i (x x' : A i), (∀ y, x * y = x' * y) → x = x')
+variable (hA : ∀ i, IsSimpleJordan R (A i)) (hA' : ∀ i (x : A i), (∀ y, x * y = 0) → x = 0)
 
 include hA hA'
 
@@ -128,7 +89,7 @@ include hA hA'
 theorem minimalNonzeroIdeals_pi [DecidableEq ι] : minimalNonzeroIdeals R (∀ i, A i) =
     Set.range fun i ↦ LinearMap.range (LinearMap.single R A i) :=
   minimalNonzeroIdeals_eq_range (fun i ↦ (hA i).isMinimalNonzeroIdeal_range_single)
-    fun x hx ↦ funext fun i ↦ hA' i _ _ fun y ↦ by simpa using congrFun (hx i _ ⟨y, rfl⟩) i
+    fun x hx ↦ funext fun i ↦ hA' i _ fun y ↦ by simpa using congrFun (hx i _ ⟨y, rfl⟩) i
 
 /-- An isomorphism of an algebra with a product of simple algebras matches the factors with
 the minimal nonzero ideals of the algebra. -/
@@ -171,7 +132,8 @@ theorem exists_equiv_of_linearEquiv_pi {B : κ → Type*} [∀ j, NonUnitalNonAs
   classical
   -- Both families of factors are matched with the minimal nonzero ideals of the first product.
   obtain ⟨ρ, hρ⟩ := exists_equiv_minimalNonzeroIdeals hA hA' (.refl R _) fun _ _ ↦ rfl
-  obtain ⟨τ, hτ⟩ := exists_equiv_minimalNonzeroIdeals hB hB' e he
+  obtain ⟨τ, hτ⟩ := exists_equiv_minimalNonzeroIdeals hB
+    (fun j x hx ↦ hB' j x 0 fun y ↦ by simpa using hx y) e he
   let σ : ι ≃ κ := ρ.trans τ.symm
   have hmem (i : ι) (x : ∀ i, A i) : x ∈ LinearMap.range (LinearMap.single R A i) ↔
       e x ∈ LinearMap.range (LinearMap.single R B (σ i)) := by
@@ -238,12 +200,15 @@ theorem exists_linearEquiv_pi_of_iSup_eq_top {R J ι : Type*} [CommRing R]
 finite product of simple algebras, which are ideals of it. Every element is the sum of its
 components. -/
 theorem exists_linearEquiv_pi_isSimpleJordan (K : Type*) [Field K] [IsRealClosed K] (J : Type*)
-    [NonUnitalNonAssocCommRing J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
+    [NonUnitalNonAssocCommSemiring J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
     [Module.Finite K J] [IsFormallyReal J] :
     ∃ (n : ℕ) (A : Fin n → NonUnitalSubalgebra K J) (e : J ≃ₗ[K] ∀ i, A i),
       (∀ i, (A i).toSubmodule.IsJordanIdeal ∧ IsSimpleJordan K (A i)) ∧
       (∀ x y, e (x * y) = e x * e y) ∧ ∀ x, ∑ i, (e x i : J) = x := by
   classical
+  let : NonUnitalNonAssocCommRing J :=
+    { ‹NonUnitalNonAssocCommSemiring J›,
+      Module.addCommMonoidToAddCommGroup K (M := J) with }
   obtain ⟨hfin, hint⟩ := simpleDecomposition K (J := J)
   have := hfin.to_subtype
   let ν := (Finite.equivFin (minimalNonzeroIdeals K J)).symm

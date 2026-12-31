@@ -157,6 +157,31 @@ protected theorem IsJordanIdeal.sup [LeftDistribClass J] (hI : I.IsJordanIdeal)
     rw [left_distrib]
     exact add_mem_sup (hI.mul_mem_left x ha) (hL.mul_mem_left x hb)
 
+/-- The preimage of a Jordan ideal under a multiplicative linear map is a Jordan ideal. -/
+theorem IsJordanIdeal.comap {J' : Type*} [AddCommMonoid J'] [Module R J'] [CommMagma J']
+    {I : Submodule R J'} (hI : I.IsJordanIdeal) (f : J →ₗ[R] J')
+    (hf : ∀ x y, f (x * y) = f x * f y) : (I.comap f).IsJordanIdeal where
+  mul_mem_left x y hy := by
+    rw [mem_comap] at hy ⊢
+    exact hf x y ▸ hI.mul_mem_left (f x) hy
+
+/-- An isomorphism carries minimal nonzero ideals to minimal nonzero ideals. -/
+theorem IsMinimalNonzeroIdeal.comap_equiv {J' : Type*} [AddCommMonoid J'] [Module R J']
+    [CommMagma J'] {I : Submodule R J'} (hI : I.IsMinimalNonzeroIdeal)
+    (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
+    (I.comap e.toLinearMap).IsMinimalNonzeroIdeal where
+  isJordanIdeal := hI.isJordanIdeal.comap _ he
+  ne_bot h := by
+    refine hI.ne_bot (map_injective_of_injective (f := e.symm.toLinearMap) e.symm.injective ?_)
+    rw [← comap_equiv_eq_map_symm, h, Submodule.map_bot]
+  eq_bot_or_eq {L} hL hLI := by
+    have hL' := hL.comap e.symm.toLinearMap (MulEquiv.mk e.toEquiv he).symm_map_mul
+    have hLL : (L.comap e.symm.toLinearMap).comap e.toLinearMap = L := by ext; simp
+    rw [← hLL]
+    refine (hI.eq_bot_or_eq hL' fun x hx ↦ ?_).imp (fun h ↦ ?_) fun h ↦ by rw [h]
+    · simpa using hLI hx
+    · rw [h, comap_equiv_eq_map_symm, Submodule.map_bot]
+
 end Ideals
 
 section Sums

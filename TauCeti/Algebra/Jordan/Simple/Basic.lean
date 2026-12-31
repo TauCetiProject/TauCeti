@@ -78,6 +78,13 @@ theorem isSimpleJordan_iff_isMinimalNonzeroIdeal_top :
   · obtain ⟨x, -, hx⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h.ne_bot
     exact ⟨x, 0, hx⟩
 
+/-- Simplicity is invariant under isomorphisms. -/
+theorem IsSimpleJordan.of_linearEquiv {J' : Type*} [AddCommMonoid J'] [Module R J'] [CommMagma J']
+    (hs : IsSimpleJordan R J) (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
+    IsSimpleJordan R J' := by
+  rw [isSimpleJordan_iff_isMinimalNonzeroIdeal_top] at hs ⊢
+  exact hs.comap_equiv e.symm (MulEquiv.mk e.toEquiv he).symm_map_mul
+
 end Basic
 
 /-- A field is a simple Jordan algebra over itself. -/
