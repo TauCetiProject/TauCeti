@@ -106,8 +106,10 @@ theorem corestrict_coordinateInlConj_corestrict_factorProjection (t : Γ ⧸ U) 
         (U.leftTransversalRep s t)⁻¹).hom.toCoalgHom =
       Corestrict (M := V)
         ((action ρ).coordinateInl ≫ includeFactor R (fun _ : Γ ⧸ U ↦ H) t).hom.toCoalgHom := by
-  rw [← factorProjection_comp_coordinateInlConj ρ s t]
-  exact Comodule.ext (corestrictCoact_comp _ _).symm
+  rw [← factorProjection_comp_coordinateInlConj ρ s t, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_toCoalgHom]
+  ext1
+  simp only [corestrict_coact, corestrictCoact_comp]
 
 variable [Module.Flat R H]
 
@@ -181,6 +183,8 @@ theorem factorInducedInlHom_apply (F : factorInduced ρ s V) (t : Γ ⧸ U) :
       (pointCochain V (semidirectPoint (inducedAction.{u, u} ρ s) R
         (SemidirectProduct.inr (U.leftTransversalRep s t)⁻¹)).ofConv F) := by
   let := Corestrict (M := V) (factorProjection ρ s).hom.toCoalgHom
+  -- By definition `factorInducedInlHom` has the linear map of `inducedInlHom` for the
+  -- representatives `r⁻¹`. The two differ only in the coaction on `Γ ⧸ U → V`.
   exact inducedInlHom_apply (inducedAction.{u, u} ρ s) (j := U.subtype) (M := V)
     (t := fun t ↦ (U.leftTransversalRep s t)⁻¹) F t
 
@@ -216,10 +220,9 @@ theorem weightSpace_factorInduced_ne_bot_iff {X : Type*}
   refine (weightSpace_induced_restrictActing_ne_bot_iff _ V
     (t := fun t ↦ (U.leftTransversalRep s t)⁻¹) (U.bijective_mul_leftTransversalRep_inv s)
       π x).trans (exists_congr fun t ↦ ?_)
-  rw [DiagonalizableGroup.weightSpace_corestrict]
-  have h := congrArg (fun f ↦ π.comp f.hom.toCoalgHom)
-    (factorProjection_comp_coordinateInlConj ρ s t)
-  exact iff_of_eq (congrArg (fun f ↦ DiagonalizableGroup.weightSpace V f x ≠ ⊥) h)
+  rw [DiagonalizableGroup.weightSpace_corestrict, CoalgHom.comp_assoc, CoalgHom.comp_assoc,
+    ← BialgHom.comp_toCoalgHom, ← BialgHom.comp_toCoalgHom, ← _root_.CommHopfAlgCat.hom_comp,
+    ← _root_.CommHopfAlgCat.hom_comp, factorProjection_comp_coordinateInlConj]
 
 /-- **Each weight is a weight of `V`, placed in one of the factors.** Let `D(X) → G` and
 `D(Y) → G ^ (Γ ⧸ U)` be homomorphisms such that the component of the second one at the factor `t` is

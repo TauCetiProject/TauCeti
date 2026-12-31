@@ -38,6 +38,7 @@ representation has integer weights exactly when the second one does. So integral
 
 * `TauCeti.Langlands.LGroup.toFactor_left_eq_inducedEquivCoind`: the homomorphism is the evaluation
   at `1` on the coinduced group.
+* `TauCeti.Langlands.LGroup.continuous_toFactor`: the homomorphism is continuous.
 * `TauCeti.Langlands.LGroup.representation_corestrict_factorProjection`: the pullback of an
   algebraic representation of `G ⋊ U` to `G ^ (Γ ⧸ U) ⋊ U`.
 * `TauCeti.Langlands.LGroup.isGeometric_representation_factorInduced_comp_iff` and
@@ -78,6 +79,18 @@ def toFactor : LGroup ((inducedAction.{u, u} ρ s).comp U.subtype) K →* LGroup
   map (includeBaseFactor.{u, u} ρ s) (.id U) (fun x ↦ by
     rw [MonoidHom.id_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
       includeBaseFactor_inducedAction_coe.{u, u}]) K
+
+/-- The projection to one factor is a case of `TauCeti.Langlands.LGroup.map`. -/
+theorem toFactor_def : toFactor ρ s K =
+    map (includeBaseFactor.{u, u} ρ s) (.id U) (fun x ↦ by
+      rw [MonoidHom.id_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+        includeBaseFactor_inducedAction_coe.{u, u}]) K :=
+  (rfl)
+
+/-- The projection to one factor is continuous. -/
+theorem continuous_toFactor [TopologicalSpace K] [TopologicalSpace U] :
+    Continuous (toFactor ρ s K) :=
+  continuous_map _ _ _ K continuous_id
 
 variable {K}
 

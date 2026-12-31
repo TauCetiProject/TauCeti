@@ -102,12 +102,7 @@ theorem mapNormal_comp_mapNormal {φ' : H'' ⟶ H'}
     (h' : ∀ γ, (ρ'' γ).asIso.hom ≫ φ' = φ' ≫ (ρ' γ).asIso.hom) :
     mapNormal φ' h' ≫ mapNormal φ h =
       mapNormal (φ' ≫ φ) (fun γ ↦ by rw [reassoc_of% (h' γ), h γ, Category.assoc]) := by
-  ext x
-  apply (semidirectProductAlgEquiv ρ).injective
-  funext γ
-  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-  simp only [semidirectProductAlgEquiv_mapNormal]
-  simp
+  simp only [mapNormal, GrpObj.Action.coordinateMap_comp_coordinateMap, Category.comp_id]
 
 /-- The change of the normal factor commutes with the change of the acting group. -/
 @[reassoc]
