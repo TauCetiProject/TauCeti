@@ -57,7 +57,7 @@ section Semiring
 variable {R : Type*} [Semiring R] (ϖ : Rˣ) {q : ℕ}
 
 /-- The power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` for `q > 1`. In general its coefficient of `X ^ k` is `ϖ⁻ⁿ`
-for `n = log_q k` if `k` is a power of `q`, and `0` otherwise, so for `q ≤ 1` it is `X`. -/
+for `n = Nat.log q k` if `q ^ n = k`, and `0` otherwise, so for `q ≤ 1` it is `X`. -/
 noncomputable def ramifiedHondaLogSeries (q : ℕ) : R⟦X⟧ :=
   linearizedSeries q fun n ↦ ((ϖ⁻¹ ^ n : Rˣ) : R)
 

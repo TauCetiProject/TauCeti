@@ -448,8 +448,7 @@ theorem _root_.IsPowMul.norm_teichmullerLift_add_sub_le (a b : A') :
       (hpow.teichmullerLift hπ hc hr hs hA' a + hpow.teichmullerLift hπ hc hr hs hA' b)‖ ≤ c := by
   simp only [IsPowMul.teichmullerLift_apply, ← map_add, ← map_sub]
   simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hA'
-    (n := 1) (by
-    simp [add_coeff_zero, sub_coeff_zero])
+    (n := 1) (by simp [add_coeff_zero, sub_coeff_zero])
 
 /-- The Teichmüller lift is compatible with the scalars up to an error of norm at most `c`. -/
 theorem _root_.IsPowMul.norm_teichmullerLift_algebraMap_sub_le (a : O) :
@@ -457,8 +456,7 @@ theorem _root_.IsPowMul.norm_teichmullerLift_algebraMap_sub_le (a : O) :
   rw [IsPowMul.teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hA'),
     ← map_sub]
   simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hA'
-    (n := 1) (by
-    simp [sub_coeff_zero, algebraMap_coeff_zero])
+    (n := 1) (by simp [sub_coeff_zero, algebraMap_coeff_zero])
 
 open Filter Topology in
 /-- If `f` tends to zero at zero, then so does the Teichmüller lift. -/

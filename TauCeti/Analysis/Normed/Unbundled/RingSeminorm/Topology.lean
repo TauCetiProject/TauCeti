@@ -86,20 +86,22 @@ theorem IsPowMul.isTopologicallyNilpotent_subtype_iff_apply_lt_one {A S F : Type
 end Archimedean
 
 /-- Let `f` be a power-multiplicative function on a semiring which is less than one near zero, and
-let `A'` be a subsemiring containing `{f < 1}`. If every element of the semiring is a `q`-th power,
-then every topologically nilpotent element of `A'` is the `q`-th power of an element of `A'`. -/
+let `A'` be a subsemiring containing `{f < 1}`. If every topologically nilpotent element of the
+semiring is a `q`-th power, then every topologically nilpotent element of `A'` is the `q`-th power
+of an element of `A'`. -/
 theorem IsPowMul.exists_pow_eq_of_isTopologicallyNilpotent {A S Γ : Type*} [Semiring A]
     [TopologicalSpace A] [SetLike S A] [SubsemiringClass S A] [MonoidWithZero Γ] [LinearOrder Γ]
     [ZeroLEOneClass Γ] [PosMulMono Γ] {f : A → Γ} (hpow : IsPowMul f) (hf : ∀ᶠ a in 𝓝 0, f a < 1)
     {A' : S} (hA' : ∀ a, f a < 1 → a ∈ A') {q : ℕ}
-    (hsurj : Function.Surjective fun a : A ↦ a ^ q) {a : A'} (ha : IsTopologicallyNilpotent a) :
-    ∃ b : A', b ^ q = a := by
-  obtain ⟨b, hb : b ^ q = a⟩ := hsurj a
-  rcases eq_or_ne q 0 with rfl | hq
-  · exact ⟨a, Subtype.ext (by simpa using hb)⟩
-  have h : f (a : A) < 1 := hpow.apply_lt_one_of_isTopologicallyNilpotent hf <|
+    (hroot : ∀ a : A, IsTopologicallyNilpotent a → ∃ b, b ^ q = a) {a : A'}
+    (ha : IsTopologicallyNilpotent a) : ∃ b : A', b ^ q = a := by
+  have ha' : IsTopologicallyNilpotent (a : A) :=
     (IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff
       (φ := SubsemiringClass.subtype A')).2 ha
+  obtain ⟨b, hb⟩ := hroot a ha'
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact ⟨a, Subtype.ext (by simpa using hb)⟩
+  have h : f (a : A) < 1 := hpow.apply_lt_one_of_isTopologicallyNilpotent hf ha'
   rw [← hb, hpow b (Nat.one_le_iff_ne_zero.2 hq)] at h
   exact ⟨⟨b, hA' b (lt_of_not_ge fun h₁ ↦ h.not_ge (one_le_pow₀ h₁))⟩, Subtype.ext hb⟩
 
