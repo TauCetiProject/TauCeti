@@ -8,9 +8,7 @@ module
 public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Adjoin.PowerBasis
-import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.FieldTheory.Galois.Cyclic
-import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
@@ -482,22 +480,6 @@ theorem exact_degreeMap_sub_transfer [IsGalois F E] {σ : E ≃ₐ[F] E}
         transfer_degreeMap_algEquiv]
 
 omit [FiniteDimensional F E] in
-/-- For an automorphism `σ` of an extension `E / F` of prime degree `p`, `(σ - 1) ^ p` is divisible
-by `p` as an endomorphism of `K_nᴹ(E)`, since it is `σ ^ p - 1 = 0` modulo `p`. -/
-private theorem exists_degreeMap_sub_one_pow_eq (σ : E ≃ₐ[F] E) (hp : (finrank F E).Prime) (n : ℕ) :
-    ∃ r : Module.End ℤ (degree E n),
-      ((degreeMap (σ : E →+* E) n : Module.End ℤ (degree E n)) - 1) ^ finrank F E =
-        finrank F E • r := by
-  have := Module.finite_of_finrank_pos hp.pos
-  have hσ : σ ^ finrank F E = 1 := orderOf_dvd_iff_pow_eq_one.1 <|
-    (orderOf_dvd_natCard σ).trans (natCard_algEquiv_dvd_finrank F E)
-  have hS : (degreeMap (σ : E →+* E) n : Module.End ℤ (degree E n)) =
-      degreeRepresentation F E n σ := LinearMap.ext fun x ↦ (degreeRepresentation_apply σ x).symm
-  have h := hp.dvd_sub_one_pow_of_pow_eq_one (k := 1) (x := degreeRepresentation F E n σ)
-    (by rw [pow_one, ← map_pow, hσ, map_one])
-  simpa only [hS, pow_one, dvd_def, ← nsmul_eq_mul] using h
-
-omit [FiniteDimensional F E] in
 /-- `Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective` for `F` and `E` in the same
 universe, as the transfer requires. -/
 private theorem surjective_finrank_nsmul_degree_aux [IsGalois F E]
@@ -538,8 +520,11 @@ private theorem surjective_finrank_nsmul_degree_aux [IsGalois F E]
     -- and `(σ - 1) ^ p` is divisible by `p`
     intro x
     obtain ⟨z, w, rfl⟩ := hiter (finrank F E) x
-    obtain ⟨r, hr⟩ := exists_degreeMap_sub_one_pow_eq σ hp (n + 1)
-    exact ⟨z + r w, by simp [S, hr]⟩
+    obtain ⟨r, hr⟩ := hp.dvd_degreeRepresentation_sub_one_pow (k := 1) (pow_one _).symm σ (n + 1)
+    have hS : degreeRepresentation F E (n + 1) σ = S :=
+      LinearMap.ext fun x ↦ degreeRepresentation_apply σ x
+    rw [pow_one, hS] at hr
+    exact ⟨z + r w, by simp [hr]⟩
 
 end TauCeti.MilnorK
 

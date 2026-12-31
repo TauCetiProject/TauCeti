@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.FieldTheory.KummerExtension
 import TauCeti.Algebra.BrauerGroup.Index
 import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
-import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.MilnorK.Brauer
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
@@ -48,7 +47,7 @@ extensions.
   images of those of its finite subextensions.
 * Conversely, if `Br(F) = 0` then `b` is a norm from `F(ᵖ√a)`, and `{a, b}` is divisible by `p` by
   the projection formula
-  (`IsPrimitiveRoot.surjective_nsmul_degree_two_of_forall_nsmul_eq_zero_imp_eq_zero`).
+  (`IsPrimitiveRoot.surjective_nsmul_degree_of_forall_nsmul_eq_zero_imp_eq_zero`).
 
 If `p` is not prime, the condition on the degrees says that `F` is algebraically closed, and the
 statements remain true.
@@ -183,7 +182,7 @@ theorem MilnorK.surjective_nsmul_degree_two_iff_subsingleton_brauerGroup (hpF : 
   · have : NeZero p := ⟨by rintro rfl; simp at hpF⟩
     have := (brauerGroupEquivBr F).symm.toEquiv.subsingleton
     obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_forall_finrank_eq_pow hF hpF
-    exact hζ.surjective_nsmul_degree_two_of_forall_nsmul_eq_zero_imp_eq_zero fun _ _ ↦
-      Subsingleton.elim _ _
+    exact hζ.surjective_nsmul_degree_of_forall_nsmul_eq_zero_imp_eq_zero
+      (fun _ _ ↦ Subsingleton.elim _ _) le_rfl
 
 end TauCeti
