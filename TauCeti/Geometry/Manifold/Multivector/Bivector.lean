@@ -35,7 +35,9 @@ On a finite-dimensional model,
 * the sharp map `π♯` takes smooth covector fields to smooth vector fields, characterised by
   `β(π♯α) = π(α, β)` for every covector `β` (`TauCeti.MultivectorField.sharp`,
   `TauCeti.MultivectorField.apply_sharp_apply`), and `{f, ·}` is the derivative along the vector
-  field `π♯df` (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`);
+  field `π♯df` (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`),
+  which vanishes at the critical points of `f`
+  (`TauCeti.MultivectorField.sharp_mvfderivDerivation_apply_eq_zero`);
 * on a Hausdorff base the bracket determines the bivector field: any two covectors at a point are
   the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
   (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
@@ -252,6 +254,13 @@ theorem poissonBracket_apply_eq_of_eventuallyEq {f f' g g' : C^∞⟮I, M; ℝ�
     π.poissonBracket f g x = π.poissonBracket f' g' x := by
   rw [poissonBracket_apply, poissonBracket_apply, hf.mvfderiv_eq, hg.mvfderiv_eq]
 
+/-- A bivector field `π` takes the differentials at `x` of two functions to the value at `x` of the
+bracket of any two smooth functions on `M` with the same germs at `x`. -/
+theorem apply_mvfderiv_eq_poissonBracket_apply {F G : C^∞⟮I, M; ℝ⟯} {f g : M → ℝ} {x : M}
+    (hF : F =ᶠ[𝓝 x] f) (hG : G =ᶠ[𝓝 x] g) :
+    π x ![mvfderiv I f x, mvfderiv I g x] = π.poissonBracket F G x := by
+  rw [poissonBracket_apply, hF.mvfderiv_eq, hG.mvfderiv_eq]
+
 /-! ### The sharp map -/
 
 section Sharp
@@ -276,6 +285,14 @@ theorem apply_sharp_apply (α : Ω¹) (x : M) (β : TangentSpace I x →L[ℝ] �
 theorem poissonBracket_apply_eq_mvfderiv_sharp (x : M) :
     π.poissonBracket f g x = mvfderiv I g x (π.sharp (mvfderivDerivation I M f) x) := by
   rw [apply_sharp_apply, poissonBracket_apply, mvfderivDerivation_apply]
+
+/-- The vector field `π♯df` vanishes at the critical points of `f`. -/
+theorem sharp_mvfderivDerivation_apply_eq_zero {f : C^∞⟮I, M; ℝ⟯} {x : M}
+    (hf : mvfderiv I f x = 0) : π.sharp (mvfderivDerivation I M f) x = 0 := by
+  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
+  refine (SeparatingDual.eq_zero_iff_forall_dual_eq_zero (R := ℝ) _).2 fun β ↦ ?_
+  rw [apply_sharp_apply]
+  exact (π x).map_coord_zero 0 (by simpa using hf)
 
 /-- The derivation `{f, ·}` is the derivation of the vector field `π♯df`. -/
 theorem poissonBracketDerivation_eq_vectorFieldDerivation :
