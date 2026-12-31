@@ -308,15 +308,23 @@ end Differential
 
 /-! ### The conditions on an automorphic form -/
 
+/-- Multiplication by a smooth character `θ` multiplies the character of a left-equivariant
+function by the restriction of `θ`. -/
+theorem mulCharacter_mem_leftEquivariant_iff {θ : smoothCharacters I G D} {Δ : Subgroup (G × D)}
+    {χ χ' : Δ →* ℂˣ} (hχ : ∀ δ : Δ, χ' δ = θ.val δ * χ δ) {f : adelicSmoothFunctions I G D} :
+    mulCharacter θ f ∈ leftEquivariant I χ' ↔ f ∈ leftEquivariant I χ := by
+  simp only [mem_leftEquivariant_iff, mulCharacter_apply]
+  refine forall₂_congr fun δ x ↦ ?_
+  rw [map_mul, hχ, Units.val_mul, Units.val_mul, mul_mul_mul_comm]
+  exact mul_right_inj' (mul_ne_zero (θ.val δ).ne_zero (θ.val x).ne_zero)
+
 /-- Multiplication by a character trivial on `Γ` preserves and reflects left invariance under
 `Γ`. -/
 theorem mulCharacter_mem_leftInvariant_iff {χ : smoothCharacters I G D} {Γ : Subgroup (G × D)}
     (hχ : Γ ≤ χ.val.ker) {f : adelicSmoothFunctions I G D} :
     mulCharacter χ f ∈ leftInvariant I Γ ↔ f ∈ leftInvariant I Γ := by
-  simp only [mem_leftInvariant_iff, mulCharacter_apply]
-  refine forall₂_congr fun γ hγ ↦ forall_congr' fun x ↦ ?_
-  rw [map_mul, MonoidHom.mem_ker.mp (hχ hγ), one_mul]
-  exact mul_right_inj' (χ.val x).ne_zero
+  rw [← leftEquivariant_one]
+  exact mulCharacter_mem_leftEquivariant_iff fun γ ↦ by simp [MonoidHom.mem_ker.mp (hχ γ.property)]
 
 /-- Multiplication by a smooth character preserves and reflects finiteness under right translation
 by any monoid mapping to `G × D`, such as a maximal compact subgroup of `G`. -/

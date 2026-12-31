@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -23,8 +24,11 @@ the orbit space that is finite on compact sets is regular, so it is a Radon meas
 * `MulAction.borelSpace_orbitRel_quotient`: the quotient σ-algebra is the Borel σ-algebra.
 * `MeasureTheory.Measure.regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient`: measures finite on
   compact sets are regular.
+* `MulAction.orbitRel.Quotient.instMeasurableConstSMulOfBorelSpace`: for any action by continuous
+  maps that commutes with that of `H`, the induced action on the orbit space is by Borel maps. No
+  properness is needed.
 
-Both have additive versions.
+All have additive versions.
 -/
 
 public section
@@ -45,6 +49,21 @@ instance MulAction.borelSpace_orbitRel_quotient [ProperSMul H X] :
     ContinuousConstSMul.secondCountableTopology
   have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace X
   exact Quotient.borelSpace
+
+/-- An action on `X` by continuous maps that commutes with the action of `H` descends to an action
+by measurable maps on the orbit space with its Borel σ-algebra. Here `X` carries no σ-algebra; for
+the quotient σ-algebra see `MulAction.orbitRel.Quotient.instMeasurableConstSMul`. -/
+@[to_additive /-- An additive action on `X` by continuous maps that commutes with the additive
+action of `H` descends to an additive action by measurable maps on the orbit space with its Borel
+σ-algebra. Here `X` carries no σ-algebra; for the quotient σ-algebra see
+`AddAction.orbitRel.Quotient.instMeasurableConstVAdd`. -/]
+instance MulAction.orbitRel.Quotient.instMeasurableConstSMulOfBorelSpace {H L X : Type*} [Group H]
+    [MulAction H X] [TopologicalSpace X] [SMul L X] [SMulCommClass L H X] [ContinuousConstSMul L X]
+    [MeasurableSpace (orbitRel.Quotient H X)] [BorelSpace (orbitRel.Quotient H X)] :
+    MeasurableConstSMul L (orbitRel.Quotient H X) :=
+  ⟨fun l ↦ have h : Continuous fun q : orbitRel.Quotient H X ↦ l • q :=
+      isQuotientMap_quot_mk.continuous_iff.2 (continuous_quot_mk.comp (continuous_const_smul l))
+    h.measurable⟩
 
 namespace MeasureTheory.Measure
 
