@@ -120,6 +120,14 @@ theorem iff_nat (hH : ∀ x, 1 ≤ H x) :
     refine ⟨n, Nat.cast_nonneg _, isBigO_of_le' ⊤ (c := C) fun x ↦ ?_⟩
     simpa only [Real.rpow_natCast, Real.norm_of_nonneg (pow_nonneg (h₀ x) n)] using h x
 
+/-- For heights at least one, moderate growth gives a bound with a natural exponent and a
+nonnegative constant. -/
+theorem exists_nonneg_nat (hf : HasModerateGrowth H f) (hH : ∀ x, 1 ≤ H x) :
+    ∃ (C : ℝ) (n : ℕ), 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * H x ^ n := by
+  obtain ⟨C, n, h⟩ := (iff_nat hH).1 hf
+  exact ⟨max C 0, n, le_max_right _ _, fun x ↦ (h x).trans <|
+    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (zero_le_one.trans (hH x)) _)⟩
+
 /-- A map of moderate height growth pulls back functions of moderate growth when
 the source height is nonnegative. -/
 theorem comp (hf : HasModerateGrowth H f)
@@ -203,14 +211,6 @@ theorem rpow_const {a : X → ℝ} (ha : HasModerateGrowth H a) (hH : ∀ x, 0 �
 end HasModerateGrowth
 
 end Norm
-
-/-- A real function of moderate growth with respect to a height at least one is at most a
-nonnegative constant times a natural power of the height. -/
-theorem HasModerateGrowth.exists_nonneg_nat {f : X → ℝ} (hf : HasModerateGrowth H f)
-    (hH : ∀ x, 1 ≤ H x) : ∃ (C : ℝ) (n : ℕ), 0 ≤ C ∧ ∀ x, f x ≤ C * H x ^ n := by
-  obtain ⟨C, n, h⟩ := (iff_nat hH).1 hf
-  exact ⟨max C 0, n, le_max_right _ _, fun x ↦ (Real.le_norm_self _).trans <| (h x).trans <|
-    mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (zero_le_one.trans (hH x)) _)⟩
 
 namespace HasModerateGrowth
 

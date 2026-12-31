@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.Topology.Algebra.PontryaginDual.MulShift
 
 import TauCeti.Algebra.Group.AddChar.Prod
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.NumberField.Countable
@@ -361,29 +362,31 @@ theorem exists_adeleAddChar_mulShift_eq_neg_one {ψ : AddChar 𝔸[K] Circle} {a
       simpa [abs_of_pos (zero_lt_one.trans_le h1)] using inv_le_one_of_one_le₀ h1
     · rw [ht' h, norm_zero]
       positivity
-  · have hmul : (algebraMap K (InfiniteAdeleRing K) a * (t.1 * (algebraMap K 𝔸[K] c).1)) w =
-        algebraMap K (InfiniteAdeleRing K) ((2 * w.mult : ℚ)⁻¹ : ℚ) w := by
-      rw [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.mul_apply, ht,
-        AdeleRing.algebraMap_fst_def, ← InfiniteAdeleRing.mul_apply, ← map_mul,
-        ← InfiniteAdeleRing.mul_apply, ← map_mul]
-      refine congrArg (fun x : K ↦ algebraMap K (InfiniteAdeleRing K) x w) ?_
-      have ha := left_ne_zero_of_mul hc
-      have hc' := right_ne_zero_of_mul hc
+  · -- the only component of `a t c` that is not zero is the one at `w`, which is `(2 [K_w : ℝ])⁻¹`
+    have hmul : algebraMap K (InfiniteAdeleRing K) a w *
+        (t.1 w * algebraMap K (InfiniteAdeleRing K) c w) =
+          algebraMap K (InfiniteAdeleRing K) ((2 * w.mult : ℚ)⁻¹ : ℚ) w := by
+      have h : a * (((2 * w.mult : ℚ)⁻¹ : ℚ) * (a * c)⁻¹ * c) = ((2 * w.mult : ℚ)⁻¹ : ℚ) := by
+        have ha := left_ne_zero_of_mul hc
+        have hc' := right_ne_zero_of_mul hc
+        field_simp
+      simpa only [ht, map_mul, InfiniteAdeleRing.mul_apply] using
+        congrArg (fun x : K ↦ algebraMap K (InfiniteAdeleRing K) x w) h
+    have htrace : infiniteAdeleTrace K
+        (algebraMap K (InfiniteAdeleRing K) a * (t.1 * algebraMap K (InfiniteAdeleRing K) c)) =
+          1 / 2 := by
+      have hm : (w.mult : ℝ) ≠ 0 := by exact_mod_cast w.mult_ne_zero
+      rw [infiniteAdeleTrace_apply, Finset.sum_eq_single w (fun w' _ h ↦ by simp [ht' h]) (by simp)]
+      simp only [InfiniteAdeleRing.mul_apply, hmul,
+        InfiniteAdeleRing.extensionEmbedding_algebraMap_apply, map_ratCast, Complex.ratCast_re]
       push_cast
       field_simp
-    have hm : (w.mult : ℝ) ≠ 0 := by exact_mod_cast w.mult_ne_zero
-    rw [hψ, AddChar.mulShift_apply, adeleAddChar_algebraMap_mul, AdeleRing.snd_mul, zero_mul,
-      mul_zero, AddChar.map_zero_eq_one, mul_one, AdeleRing.fst_mul, infiniteAdeleAddChar_apply,
-      infiniteAdeleTrace_apply, Finset.sum_eq_single w (fun w' _ h ↦ by simp [ht' h]) (by simp),
-      hmul, InfiniteAdeleRing.extensionEmbedding_algebraMap_apply, map_ratCast, Complex.ratCast_re]
-    push_cast
-    rw [mul_inv, mul_left_comm, mul_inv_cancel₀ hm, mul_one]
-    ext
-    rw [Real.fourierChar_apply]
-    push_cast
-    rw [show 2 * (Real.pi : ℂ) * -(2 : ℂ)⁻¹ * Complex.I = -(Real.pi * Complex.I) by ring,
-      Complex.exp_neg, Complex.exp_pi_mul_I]
-    norm_num
+    have hhalf := fourierChar_halfInteger 1 (x := -(1 / 2)) ⟨-1, by norm_num⟩
+    have hψt : ψ (t * algebraMap K 𝔸[K] c) = Real.fourierChar (-(1 / 2)) := by
+      rw [hψ, AddChar.mulShift_apply, adeleAddChar_algebraMap_mul, ← htrace,
+        ← infiniteAdeleAddChar_apply]
+      simp [t]
+    exact hψt.trans (Circle.ext (by simpa using hhalf))
 
 /-- **`K` is its own annihilator for every nontrivial continuous character trivial on `K`**: for
 such a character `ψ'` of `𝔸`, an adele `y` satisfies `ψ' (ξ y) = 1` for every `ξ ∈ K` exactly

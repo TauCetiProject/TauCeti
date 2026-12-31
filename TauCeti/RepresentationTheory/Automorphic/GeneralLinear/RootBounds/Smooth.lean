@@ -82,6 +82,8 @@ def adelicGLToUnitsProd (e : Matrix ι ι (InfiniteAdeleRing K) →+* R) :
   ((Units.map (e : Matrix ι ι (InfiniteAdeleRing K) →* R)).prodMap (MonoidHom.id _)).comp
     (GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K]).toMonoidHom
 
+/-- The two components of `adelicGLToUnitsProd e g`: `e(g_∞)` and `g_f`. -/
+@[simp]
 theorem adelicGLToUnitsProd_apply (e : Matrix ι ι (InfiniteAdeleRing K) →+* R) (g : GL ι 𝔸[K]) :
     adelicGLToUnitsProd e g =
       (Units.map (e : Matrix ι ι (InfiniteAdeleRing K) →* R)
@@ -117,8 +119,10 @@ omit [NumberField K] in
 continuous real linear map for the componentwise real structure on the matrices. -/
 private theorem exists_continuousLinearMap_eq {e : Matrix ι ι (InfiniteAdeleRing K) →+* R}
     (he : Continuous e) :
-    ∃ L : (ι → ι → ∀ w : InfinitePlace K, w.Completion) →L[ℝ] R, ∀ X, L X = e (.of X) :=
-  -- `InfiniteAdeleRing K` is by definition the product of the completions
+    ∃ L : (ι → ι → ∀ w : InfinitePlace K, w.Completion) →L[ℝ] R,
+      ∀ X : Matrix ι ι (InfiniteAdeleRing K), L (fun i j w ↦ X i j w) = e X :=
+  -- `InfiniteAdeleRing K` is by definition the product of the completions, and a matrix is by
+  -- definition the function of its entries
   ⟨AddMonoidHom.toRealLinearMap (⟨⟨fun X ↦ e (.of X), map_zero e⟩, fun _ _ ↦ map_add e _ _⟩ :
     (ι → ι → ∀ w : InfinitePlace K, w.Completion) →+ R) he, fun _ ↦ rfl⟩
 
@@ -152,7 +156,7 @@ private theorem exists_map_conj_transvectionUnit_eq_expUnit [CompleteSpace R]
       (mul_apply' ..).symm.trans ((congrFun₂ (Units.inv_mul k) b a).trans (one_apply_ne hab.symm))
     rw [sq, vecMulVec_mul_vecMulVec, smul_dotProduct, h, smul_zero, zero_smul, vecMulVec_zero]
   refine ⟨e (X y), ?_, fun s z hz ↦ Units.ext ?_⟩
-  · rw [mul_assoc, show e (X y) = L (fun i j w ↦ X y i j w) from (hL _).symm]
+  · rw [mul_assoc, ← hL]
     refine (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ L.opNorm_nonneg)
     refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦
       (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j ↦
@@ -163,8 +167,7 @@ private theorem exists_map_conj_transvectionUnit_eq_expUnit [CompleteSpace R]
           exacts [hB _ w, hy w, hB _ w]
       _ = _ := by ring
   · have hXz : e (X z) = s • e (X y) := by
-      rw [show e (X z) = L (fun i j w ↦ X z i j w) from (hL _).symm,
-        show e (X y) = L (fun i j w ↦ X y i j w) from (hL _).symm, ← map_smul]
+      rw [← hL, ← hL, ← map_smul]
       congr 1
       funext i j w
       refine (hX _ i j w).trans (Eq.trans ?_ (congrArg (s • ·) (hX _ i j w)).symm)
@@ -307,17 +310,20 @@ theorem exists_hasRootBounds_comp_adelicGLToUnitsProd (he : Continuous e) (h1 : 
     (hf : f ∈ adelicSmoothFunctions.uniformModerateGrowth 𝓘(ℝ, R) H Γ) :
     ∃ M, HasRootBounds (fun g ↦ f.val (adelicGLToUnitsProd e g)) M := by
   obtain ⟨-, n, hn⟩ := (adelicSmoothFunctions.mem_uniformModerateGrowth_iff_nat h1).1 hf
-  obtain ⟨C₀, A₀, hC₀, hH⟩ := hH.exists_nonneg_nat one_le_dualAugmentedHeight
+  obtain ⟨C₀, A₀, hC₀, hHnorm⟩ := hH.exists_nonneg_nat one_le_dualAugmentedHeight
+  have hH' g := (Real.le_norm_self _).trans (hHnorm g)
   have h0 (x) : 0 ≤ H x := zero_le_one.trans (h1 x)
   obtain ⟨C, hC, hCf⟩ := adelicSmoothFunctions.exists_norm_derivedAction_pow_le h0 0 hn
   refine ⟨A₀ * n, ⟨C * C₀ ^ n, by positivity, fun g ↦ ?_⟩,
-    exists_norm_sum_adelicGLToUnitsProd_le he h1 hC₀ hH hn,
+    exists_norm_sum_adelicGLToUnitsProd_le he h1 hC₀ hH' hn,
     exists_apply_adelicGLToUnitsProd_mul_eq e f⟩
   have h := hCf 0 (adelicGLToUnitsProd e g)
   rw [pow_zero, one_apply_eq_self, pow_zero, mul_one, Real.rpow_natCast] at h
   have := h0 (adelicGLToUnitsProd e g)
   calc _ ≤ C * H (adelicGLToUnitsProd e g) ^ n := h
-    _ ≤ C * (C₀ * dualAugmentedHeight g ^ A₀) ^ n := by gcongr; exact hH g
+    _ ≤ C * (C₀ * dualAugmentedHeight g ^ A₀) ^ n := by
+        gcongr
+        exact hH' g
     _ = _ := by ring
 
 /-- **Decay of a smooth function in the height of a frequency.** In the situation of

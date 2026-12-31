@@ -137,8 +137,9 @@ theorem HasRootBounds.exists_norm_mul_pow_le (hF : HasRootBounds F M) {a₀ : K}
         exact_mod_cast Nat.sum_range_choose N
       rw [← h2, Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [apply_mul_conj_pow hlaw, ht, Circle.coe_neg, Circle.coe_one, mul_right_comm, ← mul_assoc,
-        ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, mul_comm]
+      have h1 : (-1 : ℂ) ^ j * (-1) ^ j = 1 := by simp [← mul_pow]
+      rw [apply_mul_conj_pow hlaw, ht, Circle.coe_neg, Circle.coe_one]
+      linear_combination (N.choose j * F g) * h1
     have h := hN g k hab t _ ht2 (inv_le_one_of_one_le₀ hw.le) ht1
     rw [hsum, norm_mul, norm_pow, Complex.norm_ofNat, inv_pow] at h
     have _ : 0 < w (a₀ * c) := one_pos.trans hw

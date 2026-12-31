@@ -97,8 +97,9 @@ theorem mul_transvectionUnit_mul_inv_mem_principalLevel {N : Ideal R} {r : R} (h
           (1 : Matrix ι ι 𝔸ᶠ[R, K]) i j + algebraMap R 𝔸ᶠ[R, K] r * v := by
     refine ⟨_, mul_mem (mul_mem hu (hd (.inl (i, a)))) (hd (.inr (b, j))), ?_⟩
     rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
-      coe_mul_one_add_single_mul_inv, Matrix.add_apply, vecMulVec_apply, Pi.smul_apply, col_apply,
-      row_apply, smul_eq_mul, entriesAndInv_inl, entriesAndInv_inr]
+      coe_mul_one_add_single_mul_inv]
+    simp only [Matrix.add_apply, vecMulVec_apply, Pi.smul_apply, col_apply, row_apply, smul_eq_mul,
+      entriesAndInv_inl, entriesAndInv_inr]
     ring
   have hint {u : 𝔸ᶠ[R, K]} (hu : u ∈ integralAdeles R K) (i j : ι) : (k * transvectionUnit hab
       (algebraMap R 𝔸ᶠ[R, K] r * d ^ 2 * u) * k⁻¹).val i j ∈ integralAdeles R K := by

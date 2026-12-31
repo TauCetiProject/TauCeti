@@ -80,12 +80,11 @@ theorem hasDerivAt_apply_mul_expUnit_smul (X : R)
     HasDerivAt (fun s : ℝ ↦ f.val (x * TauCeti.expUnit (s • X), t))
       ((derivedAction 𝓘(ℝ, R) Rˣ D
         (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) f).val (x * expUnit (s • X), t)) s := by
-  have h := hasDerivAt_apply_mul_expUnit_smul_zero X f (x * expUnit (s • X)) t
-  have h' := HasDerivAt.comp_sub_const s s (by simpa using h)
-  refine h'.congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
-  beta_reduce
-  rw [mul_assoc, ← expUnit_add_of_commute (((Commute.refl X).smul_left _).smul_right _), ← add_smul,
-    add_sub_cancel]
+  -- The Lie algebra of `Rˣ` is definitionally `R`, with the same real scalar action.
+  have hexp (r : ℝ) : expUnit (r • X) = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ)
+      (r • (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) := (mulInvariantExp_eq_expUnit (r • X)).symm
+  simp only [hexp]
+  exact hasDerivAt_apply_mul_mulInvariantExp_smul (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t s
 
 /-- **Iterated differences along a one-parameter subgroup.** On the units of a complete normed real
 algebra `R`, the alternating `N`-th difference of `s ↦ f (x exp (s X), t)` at the integers
@@ -104,8 +103,8 @@ theorem norm_sum_choose_mul_apply_mul_expUnit_le (X : R)
       hasDerivAt_apply_mul_expUnit_smul X ((T ^ i) f) x t s
   have hsum := neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum N (h 0) (1 : ℝ) 0
   simp only [zero_add, nsmul_eq_mul, mul_one] at hsum
-  have hle := norm_fwdDiff_iter_le_of_forall_hasDerivAt hd (k := N) (x := 0) zero_le_one
-    (by simpa using hB)
+  have hle := norm_fwdDiff_iter_le_of_forall_hasDerivWithinAt (k := N) (x := 0)
+    (fun i _ s _ ↦ (hd i s).hasDerivWithinAt) zero_le_one (by simpa using hB)
   rw [one_pow, one_mul] at hle
   have h0 (s : ℝ) : f.val (x * expUnit (s • X), t) = h 0 s := by
     simp only [h, pow_zero, one_apply_eq_self]
