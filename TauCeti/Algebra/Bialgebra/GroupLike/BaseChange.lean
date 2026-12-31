@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 
 /-!
 # Scalar extension of characters of a split bialgebra
@@ -54,10 +55,7 @@ variable {R K A : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
 /-- Scalar extension of a group-like element, sending `g` to `1 ⊗ g`. -/
 noncomputable def groupLikeBaseChange :
     _root_.GroupLike R A →* _root_.GroupLike K (K ⊗[R] A) where
-  toFun g := ⟨1 ⊗ₜ[R] g.val, {
-    counit_eq_one := by simp
-    comul_eq_tmul_self := by
-      simp [TensorProduct.comul_tmul, g.isGroupLikeElem_val.comul_eq_tmul_self] }⟩
+  toFun g := ⟨1 ⊗ₜ[R] g.val, g.isGroupLikeElem_val.one_tmul K⟩
   map_one' := _root_.GroupLike.val_injective (by simp [Algebra.TensorProduct.one_def])
   map_mul' g h := _root_.GroupLike.val_injective (by simp [Algebra.TensorProduct.tmul_mul_tmul])
 

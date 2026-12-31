@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -58,6 +59,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   of `σ` is at most the dimension of the isotypic component.
 * `Representation.hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent`: a
   representation whose isotypic components are finite-dimensional has finite multiplicities.
+* `Representation.HasFiniteMultiplicities.finiteDimensional_isotypicComponent`: conversely, in a
+  representation with finite multiplicities the isotypic component of every finite-dimensional `σ`
+  is finite-dimensional.
 * `Representation.iSupIndep_isotypicComponent`: the isotypic components of pairwise inequivalent
   irreducible representations are independent.
 * `Representation.exists_asAlgebraHom_eq_ite`: for finitely many pairwise inequivalent
@@ -336,6 +340,21 @@ theorem hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent
     have := h U hU
     finiteDimensional_intertwiningMap_of_finiteDimensional_isotypicComponent
       (σ := U.toRepresentation)
+
+/-- **Isotypic components are finite-dimensional.** If `ρ` has finite multiplicities, then the sum
+of the images of the intertwining maps from a finite-dimensional `σ`, irreducible or not, is
+finite-dimensional. -/
+theorem HasFiniteMultiplicities.finiteDimensional_isotypicComponent
+    (hρ : ρ.HasFiniteMultiplicities) [FiniteDimensional k W] (σ : Representation k G W) :
+    FiniteDimensional k (ρ.isotypicComponent σ) := by
+  have := hρ.finiteDimensional_of_finiteDimensional σ
+  have : FiniteDimensional k (Submodule.map₂ (IntertwiningMap.toLinearMapl σ ρ) ⊤ ⊤) :=
+    Module.Finite.iff_fg.2 (Module.Finite.fg_top.map₂ _ Module.Finite.fg_top)
+  refine Submodule.finiteDimensional_of_le (S₂ := .map₂ (IntertwiningMap.toLinearMapl σ ρ) ⊤ ⊤)
+    ((ρ.isotypicComponent_le_iff σ).2 ?_)
+  rintro f _ ⟨w, rfl⟩
+  exact Submodule.apply_mem_map₂ (IntertwiningMap.toLinearMapl σ ρ) (Submodule.mem_top (x := f))
+    Submodule.mem_top
 
 section Family
 

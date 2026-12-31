@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Projectivity
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Proper
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Projective quotients and parabolic subgroups
@@ -15,6 +17,9 @@ For a reduced affine group of finite type over an algebraically closed field, a 
 closed subgroup is projective exactly when the subgroup contains a Borel subgroup. For a smooth
 closed subgroup this is exactly parabolicity. These criteria apply to every scheme representing
 the native fppf quotient, and make no reductivity assumption on the ambient group.
+
+For a smooth affine group of finite type over an arbitrary field, the quotient by a smooth closed
+subgroup is projective over that field exactly when the subgroup is parabolic.
 
 ## References
 
@@ -53,5 +58,14 @@ theorem isProjectiveOver_iff_isParabolicOverAlgClosed
     X.IsProjectiveOver k ↔ IsParabolicOverAlgClosed k G I :=
   (CommHopfAlgCat.isProjectiveOver_iff_isProper_of_fppfHomogeneousQuotient_iso G.obj I e).trans
     (isProper_overHom_iff_isParabolicOverAlgClosed I hI e)
+
+omit [IsAlgClosed k] [IsReduced G] in
+/-- Over any field, a smooth closed subgroup of a smooth affine group of finite type is parabolic if
+and only if its homogeneous quotient is projective over the field. -/
+theorem isProjectiveOver_iff_isParabolic [Algebra.Smooth k G]
+    (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I).obj) :
+    X.IsProjectiveOver k ↔ IsParabolic k G.obj I :=
+  (CommHopfAlgCat.isProjectiveOver_iff_isProper_of_fppfHomogeneousQuotient_iso G.obj I e).trans
+    (isProper_overHom_iff_isParabolic I hI e)
 
 end TauCeti.HopfIdeal

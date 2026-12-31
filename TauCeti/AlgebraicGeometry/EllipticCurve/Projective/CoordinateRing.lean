@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.MvPolynomial.Ideal
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Polynomial
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogenization
 
 /-!
@@ -43,8 +42,6 @@ and the general results on such quotients (degree-zero part, irrelevant ideal, f
 
 ## Main results
 
-* `WeierstrassCurve.Projective.isHomogeneous_polynomial`: the Weierstrass polynomial in projective
-  coordinates is homogeneous of degree `3`, so it cuts out a homogeneous ideal.
 * `WeierstrassCurve.Projective.bijective_algebraMap_grading_zero`: the degree-zero part of the
   homogeneous coordinate ring is `R`; hence `Proj` of it lies over `Spec R`.
 * `WeierstrassCurve.Projective.irrelevant_le_span_range_coord`: the irrelevant ideal lies in the
@@ -72,17 +69,6 @@ open MvPolynomial
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {R : Type*} [CommRing R] (W' : Projective R)
-
-/-- The Weierstrass polynomial `Y²Z + a₁XYZ + a₃YZ² - (X³ + a₂X²Z + a₄XZ² + a₆Z³)` in projective
-coordinates is homogeneous of degree `3`. -/
-theorem isHomogeneous_polynomial : W'.polynomial.IsHomogeneous 3 := by
-  have hX (i : Fin 3) : (X i : MvPolynomial (Fin 3) R).IsHomogeneous 1 := isHomogeneous_X R i
-  have hC (r : R) : (C r : MvPolynomial (Fin 3) R).IsHomogeneous 0 := isHomogeneous_C _ r
-  rw [polynomial]
-  refine ((((hX 1).pow 2).mul (hX 2)).add ((((hC _).mul (hX 0)).mul (hX 1)).mul (hX 2))).add
-    (((hC _).mul (hX 1)).mul ((hX 2).pow 2)) |>.sub ?_
-  exact ((((hX 0).pow 3).add (((hC _).mul ((hX 0).pow 2)).mul (hX 2))).add
-    (((hC _).mul (hX 0)).mul ((hX 2).pow 2))).add ((hC _).mul ((hX 2).pow 3))
 
 /-- The homogeneous coordinate ring `R[X, Y, Z] ⧸ (W'(X, Y, Z))` of the projective Weierstrass
 cubic. -/

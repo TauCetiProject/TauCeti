@@ -14,6 +14,7 @@ import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 
