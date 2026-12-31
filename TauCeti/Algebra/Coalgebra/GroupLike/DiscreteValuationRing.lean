@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
-import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
+import TauCeti.RingTheory.Flat.TensorProduct
+import TauCeti.RingTheory.Localization.Away.LinearMap
 
 /-!
 # Group-like elements of flat coalgebras over a discrete valuation ring
@@ -35,8 +36,7 @@ group scheme over `R` with separated coordinate algebra, whose generic and speci
 diagonalizable, is diagonalizable.
 
 The separation hypothesis cannot be dropped: `C` may be the subring of `K[t, t⁻¹]` consisting of the
-`f` with `f(1) ∈ R`, whose special fibre is trivial. It holds for commutative bialgebras that are
-noetherian domains, such as the coordinate algebras of integral group schemes of finite type.
+`f` with `f(1) ∈ R`, whose special fibre is trivial.
 
 ## Main results
 
@@ -47,8 +47,6 @@ noetherian domains, such as the coordinate algebras of integral group schemes of
   reductions.
 * `TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_baseChange`: a coalgebra whose generic and
   special fibres are spanned by group-like elements is spanned by group-like elements.
-* `TauCeti.Bialgebra.isHausdorff_of_ne_top`: a commutative bialgebra that is a noetherian domain is
-  separated for every proper ideal of the base ring.
 
 ## References
 
@@ -179,42 +177,21 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
 
 namespace TauCeti.Subcoalgebra
 
-/-- The span of the group-like elements of `C` is saturated: it contains `a` as soon as it contains
-`ϖ • a`. -/
-private theorem mem_span_groupLike_of_smul_mem
-    (hF : groupLikeSetSpan (R := F) (C := F ⊗[R] C) Set.univ = ⊤) {ϖ : R} (hϖ : Irreducible ϖ)
-    {a : C} (ha : ϖ • a ∈ Submodule.span R (Set.range (GroupLike.val (R := R) (A := C)))) :
-    a ∈ Submodule.span R (Set.range (GroupLike.val (R := R) (A := C))) := by
-  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 ha
-  have hϖ0 : algebraMap R F ϖ = 0 := by
-    simpa only [maximalIdeal_eq_bot, Ideal.mem_bot] using
-      map_nonunit (algebraMap R F) ϖ ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)
-  -- A relation between characters modulo `ϖ` is a relation on the special fibre, hence trivial.
-  have hli : LinearIndependent F fun g : GroupLike R C ↦ (1 : F) ⊗ₜ[R] g.val :=
-    (linearIndep_groupLikeVal (R := F) (A := F ⊗[R] C)).comp
-      (fun g : GroupLike R C ↦ ⟨_, g.isGroupLikeElem_val.one_tmul F⟩) fun g h hgh ↦
-        GroupLike.val_injective <| g.isGroupLikeElem_val.eq_of_one_tmul_eq_one_tmul hF
-          h.isGroupLikeElem_val (congrArg GroupLike.val hgh)
-  have h0 (g) : algebraMap R F (c g) = 0 := by
-    have h1 : Finsupp.linearCombination F (fun g : GroupLike R C ↦ (1 : F) ⊗ₜ[R] g.val)
-        (c.mapRange (algebraMap R F) (map_zero _)) = 0 := by
-      have h2 := congrArg (TensorProduct.mk R F C 1) hc
-      rw [map_smul, ← algebraMap_smul F ϖ, hϖ0, zero_smul] at h2
-      rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp), ← h2]
-      simp [Finsupp.sum]
-    simpa using DFunLike.congr_fun (linearIndependent_iff.1 hli _ h1) g
-  have hdvd (g) : ϖ ∣ c g := by
-    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, ← maximalIdeal_comap (algebraMap R F),
-      Ideal.mem_comap, h0]
-    exact zero_mem _
-  choose d hd using hdvd
-  have : a = c.sum fun g _ ↦ d g • g.val := by
-    apply smul_right_injective C hϖ.ne_zero
-    simp only
-    rw [← hc, Finsupp.smul_sum]
-    exact Finsupp.sum_congr fun g _ ↦ by rw [smul_smul, ← hd]
-  rw [this]
-  exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
+/-- The linear combinations of group-like elements stay independent over a field `L`, as long as
+distinct group-like elements stay distinct. -/
+private theorem injective_lTensor_linearCombination_groupLikeVal {R C : Type*} [CommRing R]
+    [AddCommGroup C] [Module R C] [Coalgebra R C] (L : Type*) [Field L] [Algebra R L]
+    (h : Function.Injective fun g : GroupLike R C ↦ (1 : L) ⊗ₜ[R] g.val) :
+    Function.Injective
+      ((Finsupp.linearCombination R (GroupLike.val (R := R) (A := C))).lTensor L) := by
+  have hli : LinearIndependent L fun g : GroupLike R C ↦ (1 : L) ⊗ₜ[R] g.val :=
+    (linearIndep_groupLikeVal (R := L) (A := L ⊗[R] C)).comp
+      (fun g : GroupLike R C ↦ ⟨_, g.isGroupLikeElem_val.one_tmul L⟩) fun _ _ hgh ↦
+        h (congrArg GroupLike.val hgh)
+  classical
+  rw [LinearIndependent, ← LinearMap.coe_restrictScalars R, Finsupp.linearCombination_one_tmul,
+    LinearMap.coe_comp] at hli
+  exact (Function.Injective.of_comp_iff' _ (LinearEquiv.bijective _)).1 hli
 
 /-- **Diagonalizability can be checked on the fibres.** Let `C` be a flat separated coalgebra over a
 discrete valuation ring `R` with fraction field `K`, and `F` a field over the residue field of `R`.
@@ -224,43 +201,28 @@ theorem groupLikeSetSpan_eq_top_of_baseChange {K : Type*} [Field K] [Algebra R K
     (hF : groupLikeSetSpan (R := F) (C := F ⊗[R] C) Set.univ = ⊤) :
     groupLikeSetSpan (R := R) (C := C) Set.univ = ⊤ := by
   rw [groupLikeSetSpan_eq_top_iff_span_eq_top] at hK ⊢
-  let p := Submodule.span R (Set.range (GroupLike.val (R := R) (A := C)))
+  let f := Finsupp.linearCombination R (GroupLike.val (R := R) (A := C))
+  suffices h : Function.Bijective f by
+    rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top.2 h.surjective]
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hsat (n : ℕ) (a : C) (ha : ϖ ^ n • a ∈ p) : a ∈ p := by
-    induction n with
-    | zero => simpa using ha
-    | succ n ih =>
-      exact ih (mem_span_groupLike_of_smul_mem hF hϖ (by rwa [smul_smul, ← pow_succ']))
-  refine Submodule.eq_top_iff'.2 fun a ↦ ?_
-  -- The quotient `C ⧸ p` vanishes over `K`, since every character of the generic fibre is integral.
-  have h1 : (1 : K) ⊗ₜ[R] p.mkQ a = 0 := by
-    suffices h : p.mkQ.baseChange K = 0 by simpa using LinearMap.congr_fun h (1 ⊗ₜ[R] a)
-    refine LinearMap.ext_on hK ?_
-    rintro _ ⟨x, rfl⟩
-    obtain ⟨c, hc, hcx⟩ := x.isGroupLikeElem_val.exists_one_tmul_eq
-    have : p.mkQ c = 0 := (Submodule.Quotient.mk_eq_zero p).2 (Submodule.subset_span ⟨⟨c, hc⟩, rfl⟩)
-    rw [← hcx, LinearMap.baseChange_tmul, this, TensorProduct.tmul_zero, LinearMap.zero_apply]
-  obtain ⟨⟨d, hd⟩, hda⟩ := (IsLocalizedModule.eq_zero_iff R⁰ (TensorProduct.mk R K (C ⧸ p) 1)).1 h1
-  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
-    (nonZeroDivisors.ne_zero hd) hϖ
-  refine hsat n a ((p.smul_mem_iff_of_isUnit u.isUnit).1 ?_)
-  rwa [Submonoid.mk_smul, Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul,
-    Submodule.Quotient.mk_eq_zero, mul_smul] at hda
+  have : IsLocalization.Away ϖ K := hϖ.isLocalizationAway_fractionRing
+  have hker : RingHom.ker (algebraMap R F) = Ideal.span {ϖ} := by
+    rw [RingHom.ker_eq_comap_bot, ← maximalIdeal_eq_bot, maximalIdeal_comap, hϖ.maximalIdeal_eq]
+  -- It suffices that `f` is injective over `F` and bijective over `K`.
+  refine LinearMap.bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away_of_flat K
+    (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)
+    (LinearMap.injective_lTensor_quotient_of_injective_lTensor F hker <|
+      injective_lTensor_linearCombination_groupLikeVal F fun g h hgh ↦ GroupLike.val_injective <|
+        g.isGroupLikeElem_val.eq_of_one_tmul_eq_one_tmul hF h.isGroupLikeElem_val hgh)
+    ⟨injective_lTensor_linearCombination_groupLikeVal K <|
+      (Module.Flat.tensorProduct_mk_injective (R := R) (S := K) C).comp GroupLike.val_injective, ?_⟩
+  -- Every character of the generic fibre is integral.
+  rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.range_eq_top, eq_top_iff, ← hK,
+    Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨c, hc, hcx⟩ := x.isGroupLikeElem_val.exists_one_tmul_eq
+  exact ⟨1 ⊗ₜ Finsupp.single ⟨c, hc⟩ 1, by simp [f, hcx]⟩
 
 end TauCeti.Subcoalgebra
 
 end DiscreteValuationRing
-
-/-- A commutative bialgebra `B` over `R` that is a noetherian domain is separated for every proper
-ideal of `R`. This provides the separation hypothesis of
-`TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_baseChange` for coordinate algebras. -/
-theorem TauCeti.Bialgebra.isHausdorff_of_ne_top {R B : Type*} [CommRing R] [CommRing B]
-    [Bialgebra R B] [IsNoetherianRing B] [IsDomain B] {I : Ideal R} (hI : I ≠ ⊤) :
-    IsHausdorff I B := by
-  rw [← IsHausdorff.map_algebraMap_iff (S := B)]
-  refine IsHausdorff.of_isDomain _ fun h ↦ hI ?_
-  -- The counit carries the ideal of `B` generated by `I` into `I`.
-  have hle : I.map (algebraMap R B) ≤ I.comap (Bialgebra.counitAlgHom R B) :=
-    Ideal.map_le_iff_le_comap.2 fun r hr ↦ by simpa using hr
-  have h1 := hle (h ▸ Submodule.mem_top (x := 1))
-  rwa [Ideal.mem_comap, map_one, ← Ideal.eq_top_iff_one] at h1

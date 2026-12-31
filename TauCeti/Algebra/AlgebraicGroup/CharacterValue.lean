@@ -156,9 +156,10 @@ end GroupLike
 closed ring `R`, spanned by its group-like elements, and `g` a point of `Spec H` over the total ring
 of fractions `L` of `R`. If, for every group-like `χ`, the values `χ(gⁿ)`, `n ≥ 0`, have a common
 denominator in `R`, then `g` takes values in the image of `R`. -/
-theorem TauCeti.ofConv_apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R] [IsNoetherianRing R]
-    [IsIntegrallyClosed R] [CommRing L] [Algebra R L] [IsFractionRing R L] [Semiring H]
-    [Bialgebra R H] (hH : Submodule.span R (Set.range (GroupLike.val (R := R) (A := H))) = ⊤)
+theorem TauCeti.ofConv_apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R]
+    [IsNoetherianRing R] [IsIntegrallyClosed R] [CommRing L] [Algebra R L] [IsFractionRing R L]
+    [Semiring H] [Bialgebra R H]
+    (hH : Submodule.span R (Set.range (GroupLike.val (R := R) (A := H))) = ⊤)
     {g : WithConv (H →ₐ[R] L)}
     (hg : ∀ χ : GroupLike R H, ∃ d ∈ R⁰, ∀ n : ℕ, d • (g ^ n).ofConv χ ∈ (algebraMap R L).range)
     (x : H) : g.ofConv x ∈ (algebraMap R L).range := by
@@ -169,10 +170,8 @@ theorem TauCeti.ofConv_apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R
     obtain ⟨χ, rfl⟩ := h
     obtain ⟨d, hd, h⟩ := hg χ
     have hpow (n : ℕ) : (g ^ n).ofConv χ.val = g.ofConv χ.val ^ n := by
-      induction n with
-      | zero => simp [AlgHom.convOne_apply]
-      | succ n ih =>
-        simp [pow_succ, ← ih, AlgHom.convMul_apply, χ.isGroupLikeElem_val.comul_eq_tmul_self]
+      simpa [← AlgHom.toLinearMap_convPow] using
+        map_pow χ.isGroupLikeElem_val.evalConv (toConv g.ofConv.toLinearMap) n
     have : IsAlmostIntegral R (g.ofConv χ.val) := ⟨d, hd, fun n ↦ by simpa only [hpow] using h n⟩
     exact IsIntegrallyClosed.isIntegral_iff.1 <|
       this.isIntegral_of_nonZeroDivisors_le_comap fun _ hr ↦

@@ -117,10 +117,13 @@ theorem isReductive_iff_reductiveCommHopfAlgPropertyOver [Ring.DimensionLEOne O]
     exact (reductiveCommHopfAlgProperty k).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso O k 𝒢.coord) (hK.baseChange (K := k))
   · have hmax := IsLocalRing.eq_maximalIdeal (hprime.isMaximal hker)
+    have : IsLocalHom (algebraMap O k) := ⟨fun a ha ↦ by
+      rwa [← IsLocalRing.notMem_maximalIdeal, ← hmax, RingHom.mem_ker, ← ne_eq,
+        ← isUnit_iff_ne_zero]⟩
     let : Algebra (IsLocalRing.ResidueField O) k :=
-      (Ideal.Quotient.lift _ (algebraMap O k) fun a ha ↦ by rwa [← hmax] at ha).toAlgebra
+      (IsLocalRing.ResidueField.lift (algebraMap O k)).toAlgebra
     have : IsScalarTower O (IsLocalRing.ResidueField O) k :=
-      .of_algebraMap_eq fun x ↦ (Ideal.Quotient.lift_mk ..).symm
+      .of_algebraMap_eq fun x ↦ (IsLocalRing.ResidueField.lift_residue_apply _ x).symm
     exact (reductiveCommHopfAlgProperty k).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso O k 𝒢.coord)
       (h.specialFiber.baseChange (K := k))

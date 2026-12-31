@@ -212,7 +212,8 @@ private theorem of_baseChange_of_injective
 /-- Cocommutativity descends along a faithfully flat commutative algebra. -/
 theorem of_baseChange [Module.FaithfullyFlat k K] [h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)] :
     _root_.Coalgebra.IsCocomm k H :=
-  of_baseChange_of_injective (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _) h
+  of_baseChange_of_injective
+    (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _) h
 
 /-- A flat coalgebra is cocommutative if it is so after extension of scalars along an injective map
 of rings. -/

@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Coalgebra.GroupLike.DiscreteValuationRing
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
@@ -42,6 +43,8 @@ first over the extension, and then over `O` by faithfully flat descent.
 
 Here `𝒢` is a reductive model of the torus `T`.
 
+* `TauCeti.torusCommHopfAlgProperty.exists_finiteDVRExtension_split`: every torus splits over a
+  finite extension of discrete valuation rings.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive.torus_specialFiber`: the special fiber of `𝒢` is
   a torus.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive.groupLikeSetSpan_localRing_eq_top`: `𝒢` is
@@ -78,6 +81,23 @@ open scoped nonZeroDivisors
 namespace TauCeti.IntegralModel
 
 universe u
+
+/-- Every torus over the fraction field of a discrete valuation ring splits over a finite extension
+of discrete valuation rings. -/
+theorem _root_.TauCeti.torusCommHopfAlgProperty.exists_finiteDVRExtension_split (O : Type u)
+    {K : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Field K] [Algebra O K]
+    [IsFractionRing O K] {T : FiniteTypeCommHopfAlgCat.{u, u} K}
+    (hT : torusCommHopfAlgProperty K T) :
+    ∃ E : FiniteDVRExtension O K, splitTorusCommHopfAlgProperty E.extensionField
+      (FiniteTypeCommHopfAlgCat.baseChange (K := E.extensionField) T) := by
+  obtain ⟨L, hL⟩ := hT.exists_finiteGalois_split
+  obtain ⟨E, ⟨e⟩⟩ := FiniteDVRExtension.exists_algEquiv_extensionField O K L
+  let : Algebra L E.extensionField := e.symm.toRingHom.toAlgebra
+  have : IsScalarTower K L E.extensionField :=
+    .of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
+  exact ⟨E, (splitTorusCommHopfAlgProperty E.extensionField).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso K E.extensionField T)
+    (hL.baseChange E.extensionField)⟩
 
 namespace SmoothModel
 
@@ -137,8 +157,14 @@ theorem IsReductive.groupLikeSetSpan_localRing_eq_top {𝒢 : SmoothModel O K T}
       (B := O' ⊗[O] 𝒢.coord) (FaithfulSMul.algebraMap_injective O' L)).isDomain
         (Algebra.TensorProduct.includeRight (R := O') (A := L)).toRingHom
   have : IsNoetherianRing (O' ⊗[O] 𝒢.coord) := Algebra.FiniteType.isNoetherianRing O' _
-  have : IsHausdorff (maximalIdeal O') (O' ⊗[O] 𝒢.coord) :=
-    Bialgebra.isHausdorff_of_ne_top (maximalIdeal.isMaximal O').ne_top
+  have : IsHausdorff (maximalIdeal O') (O' ⊗[O] 𝒢.coord) := by
+    rw [← IsHausdorff.map_algebraMap_iff (S := O' ⊗[O] 𝒢.coord), isHausdorff_iff_ne_top]
+    -- The counit is a retraction of `O' → O' ⊗[O] 𝒢.coord`, so proper ideals extend to proper ones.
+    intro h
+    have h1 := congrArg (Ideal.map (Bialgebra.counitAlgHom O' (O' ⊗[O] 𝒢.coord)).toRingHom) h
+    rw [Ideal.map_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
+      Ideal.map_id, Ideal.map_top] at h1
+    exact (maximalIdeal.isMaximal O').ne_top h1
   exact Subcoalgebra.groupLikeSetSpan_eq_top_of_baseChange hK hF
 
 /-- **Homomorphisms to a torus are integral.** Let `𝒢` be a reductive model over `O` of a torus,
