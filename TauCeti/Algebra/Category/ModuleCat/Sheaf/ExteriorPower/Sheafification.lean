@@ -34,7 +34,7 @@ local notation "E" => PresheafOfModulesOfCommRing.exteriorPower
   (R := CategoryTheory.ObjectProperty.FullSubcategory.obj R)
 
 /-- Sheafification inverts the exterior power of any morphism that is bijective on all stalks. -/
-theorem isIso_sheafification_map_exteriorPower (n : ℕ)
+theorem isIso_sheafification_map_exteriorPower_map (n : ℕ)
     {Q : PresheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R).obj} (f : P ⟶ Q)
     (hf : ∀ x : X, Function.Bijective (stalkMapCommRing (S := R.obj) x f)) :
     IsIso ((F).map ((E n).map f)) := by
@@ -47,7 +47,7 @@ theorem isIso_sheafification_map_exteriorPower (n : ℕ)
     congrArg (fun l ↦ l.toFun) (((E n).obj P).sheafificationStalkEquiv_naturality R x g)
   have hb : Function.Bijective (stalkMapCommRing (S := R.obj) x ((F).map g).val) :=
     (Function.Bijective.of_comp_iff _ e.bijective).mp
-      (h ▸ e'.bijective.comp (P.bijective_stalkMap_exteriorPower x n f (hf x)))
+      (h ▸ e'.bijective.comp (P.bijective_stalkMapCommRing_exteriorPower_map x n f (hf x)))
   exact coe_stalkMapCommRing (S := R.obj) x ((F).map g).val ▸ hb
 
 /-- The exterior power of a sheafification is the sheafification of the sectionwise exterior
@@ -55,7 +55,7 @@ power, via the map induced by the sheafification unit. -/
 def sheafificationExteriorPowerIso (n : ℕ) :
     (F).obj ((E n).obj P) ≅ (SheafOfModules.exteriorPower R n).obj ((F).obj P) :=
   let η := (sheafificationAdjunction (𝟙 (TauCeti.SheafOfModules.ringCatSheaf R).obj)).unit.app P
-  have := isIso_sheafification_map_exteriorPower R P n η fun x ↦ by
+  have := isIso_sheafification_map_exteriorPower_map R P n η fun x ↦ by
     -- The sheafification stalk equivalence is induced by the unit.
     rw [← P.sheafificationStalkEquiv_toLinearMap R x]
     exact (P.sheafificationStalkEquiv R x).bijective

@@ -91,6 +91,19 @@ theorem toSheaf_map_sheafificationRestrictScalarsIso_hom (P : PresheafOfModules.
       𝟙 ((SheafOfModules.toSheaf Rₐ).obj ((sheafification (R := Rₐ) η).obj ((res).obj P))) :=
   toSheaf_map_sheafificationRestrictScalarsHom B φ P
 
+/-- The scalar-restriction comparison sends the sheafification unit of a section of the
+restricted presheaf to the sheafification unit of the same section of the original presheaf. -/
+@[simp↓]
+theorem sheafificationRestrictScalarsIso_hom_val_app_unit (P : PresheafOfModules.{v} (Rᵦ).obj)
+    (U : Cᵒᵖ) (m : P.obj U) :
+    (sheafificationRestrictScalarsIso B φ P).hom.val.app U
+        (((sheafificationAdjunction (R := Rₐ) η).unit.app ((res).obj P)).app U m) =
+      ((sheafificationAdjunction (𝟙 (Rᵦ).obj)).unit.app P).app U m := by
+  -- Both module sheafification units are the unit of the same additive presheaf.
+  exact congrArg (fun g ↦ g.hom.app U
+    (((sheafificationAdjunction (𝟙 (Rᵦ).obj)).unit.app P).app U m))
+    (toSheaf_map_sheafificationRestrictScalarsIso_hom B φ P)
+
 end PresheafOfModules
 
 end

@@ -144,19 +144,11 @@ theorem sheafifiedDeRhamComplexXIso_hom_val_app_unit_elementary (n : ℕ) (U : (
   let : Algebra (A.obj U) (B.obj.obj U) := (φ.app U).hom.toAlgebra
   let P := DifferentialsConstruction.relativeDifferentials' φ
   rw [sheafifiedDeRhamComplexUnit_f]
-  let e := PresheafOfModules.sheafificationRestrictScalarsIso B φ (deRhamForms φ n)
   -- The scalar-restricted maps act on the same sections as the maps over the target ring sheaf.
-  change (PresheafOfModules.sheafificationExteriorPowerIso B P n).hom.val.app U
-    (e.hom.val.app U
-      (((PresheafOfModules.sheafificationAdjunction (𝟙 (Rᵦ).obj)).unit.app
-        (deRhamForms φ n)).app U
-          (TauCeti.DeRham.elementary (A.obj U) (B := B.obj.obj U) c b))) = _
-  have happ (z : ((F).obj (deRhamForms φ n)).val.obj U) : e.hom.val.app U z = z :=
-    congrArg (fun g ↦ g.hom.app U z)
-      (PresheafOfModules.toSheaf_map_sheafificationRestrictScalarsIso_hom B φ (deRhamForms φ n))
   refine (congrArg (fun z : ((F).obj (deRhamForms φ n)).val.obj U ↦
     (PresheafOfModules.sheafificationExteriorPowerIso B P n).hom.val.app U z)
-    (happ _)).trans ?_
+    (PresheafOfModules.sheafificationRestrictScalarsIso_hom_val_app_unit B φ (deRhamForms φ n) U
+      (TauCeti.DeRham.elementary (A.obj U) (B := B.obj.obj U) c b))).trans ?_
   -- The presheaf of forms uses the algebraic exterior power on sections.
   erw [TauCeti.DeRham.elementary_def, map_smul, map_smul,
     PresheafOfModules.sheafificationExteriorPowerIso_hom_val_app_unit_mk]

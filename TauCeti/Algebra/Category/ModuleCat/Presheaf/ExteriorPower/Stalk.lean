@@ -321,7 +321,7 @@ theorem exteriorPowerStalkEquiv_naturality
   exact (stalkMapCommRing_germ x f U hx (s i)).symm
 
 /-- Taking sectionwise exterior powers preserves bijectivity of a morphism on a stalk. -/
-theorem bijective_stalkMap_exteriorPower
+theorem bijective_stalkMapCommRing_exteriorPower_map
     {N : PresheafOfModules.{u} (R ⋙ forget₂ CommRingCat RingCat.{u})} (f : M ⟶ N)
     (hf : Function.Bijective (stalkMapCommRing x f)) :
     Function.Bijective

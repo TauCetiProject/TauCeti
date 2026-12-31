@@ -59,6 +59,13 @@ noncomputable def sheafifyLiftToRingCat :
       (sheafCompose J (forget₂ CommRingCat.{u} RingCat.{u})).obj B :=
   ⟨Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat.{u} RingCat.{u})⟩
 
+/-- The underlying presheaf map of the extended ring map is the sheafification lift
+followed by forgetting commutativity. -/
+theorem sheafifyLiftToRingCat_hom :
+    (B.sheafifyLiftToRingCat φ).hom =
+      Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat RingCat) :=
+  (rfl)
+
 /-- The extended ring map agrees with the original on images of presheaf sections. -/
 @[simp]
 theorem sheafifyLiftToRingCat_hom_app_toSheafify_apply (U : Cᵒᵖ) (r : A.obj U) :

@@ -82,6 +82,7 @@ variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
   {P Q : Cᵒᵖ ⥤ D} (φ : P ⟶ Q)
 
 /-- A forgetful functor between concrete categories preserves and reflects local injectivity. -/
+@[simp]
 theorem isLocallyInjective_whiskerRight_forget₂_iff :
     IsLocallyInjective J (Functor.whiskerRight φ (forget₂ D E)) ↔ IsLocallyInjective J φ := by
   rw [← isLocallyInjective_forget_iff J (Functor.whiskerRight φ (forget₂ D E))]
@@ -95,6 +96,7 @@ instance isLocallyInjective_whiskerRight_forget₂ [IsLocallyInjective J φ] :
   (isLocallyInjective_whiskerRight_forget₂_iff J φ).2 inferInstance
 
 /-- A forgetful functor between concrete categories preserves and reflects local surjectivity. -/
+@[simp]
 theorem isLocallySurjective_whiskerRight_forget₂_iff :
     IsLocallySurjective J (Functor.whiskerRight φ (forget₂ D E)) ↔ IsLocallySurjective J φ := by
   rw [isLocallySurjective_iff_whisker_forget J (Functor.whiskerRight φ (forget₂ D E))]
