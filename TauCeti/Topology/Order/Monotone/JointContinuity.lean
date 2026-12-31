@@ -29,7 +29,7 @@ pointwise everywhere, then `t` need not be a limit from both sides: it may be an
   a function continuous at `t` is continuous convergence at `t`.
 * `TauCeti.tendsto_comp_nhds_of_monotoneOn`, `TauCeti.tendsto_comp_nhds_of_antitoneOn`:
   composing continuous convergence with a convergent moving point gives a moving-point limit,
-  assuming convergence on a neighbourhood of the moving point.
+  assuming pointwise convergence on a neighbourhood of the limit point `t`.
 * `Filter.Eventually.tendsto_prod_nhds_of_monotone`,
   `Filter.Eventually.tendsto_prod_nhds_of_antitone`: the same for functions converging at every
   point, without a condition on `t`.

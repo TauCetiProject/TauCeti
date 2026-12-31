@@ -11,8 +11,15 @@ public import TauCeti.Analysis.SpecialFunctions.Log.Limits
 /-!
 # The generating-function defect and its Laplace limit
 
-For the spectrally positive `α`-stable limit (`1 < α < 2`) along a positive norming `B`, this
-module proves `n D (y / B n) → y ^ α` for `D u = f (1 - u) - (1 - u)`, forcing criticality.
+If the centered sums divided by an eventually positive norming `B n` converge to the spectrally
+positive `α`-stable law `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then the generating-function
+defect `D u = f (1 - u) - (1 - u)` satisfies `n D (y / B n) → y ^ α` for `y > 0`. Criticality of
+the offspring law is derived in `offspringMean_eq_one_of_tendstoInDistribution`.
+
+## References
+
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  theorem `Survival.tendsto_realGF_expansion`; earlier Lean formalization, proof here independent.
 -/
 public section
 noncomputable section
@@ -20,7 +27,34 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- **Fixed-scale defect limit:** `n D (y / B n) → y ^ α` for `1 < α < 2`, forcing criticality. -/
+/-- For critical probability `ν`, `B ≠ 0` and `0 < u < 1`, `D u` is the integral of the exponential
+remainder at scale `B` of the centered coordinate `ω 0 - 1`. -/
+private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hcrit : ν.offspringMean = 1) {B u : ℝ} (hB : B ≠ 0) (hu0 : 0 < u) (hu1 : u < 1) :
+    ν.pgfDefect u = (1 - u) * ∫ ω : ℕ → ℕ,
+      expNegRemainder (-B * Real.log (1 - u)) (((ω 0 : ℝ) - 1) / B)
+        ∂(Measure.infinitePi fun _ : ℕ => ν) := by
+  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
+  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
+  have hIIDeval : HasLaw (fun ω : ℕ → ℕ => ω 0) ν P :=
+    (Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν).hasLaw 0
+  have hD := ν.pgfDefect_eq_mul_integral hcrit hu0 hu1
+  have hp : (∫ ω : ℕ → ℕ, expNegRemainder (-Real.log (1 - u)) (X 0 ω) ∂P) =
+      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    have h := hIIDeval.integral_comp
+      (f := fun k : ℕ => expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1))
+      (Measurable.of_discrete.aestronglyMeasurable)
+    simpa [Function.comp_def, P, X] using h
+  have hscale : (∫ ω : ℕ → ℕ, expNegRemainder (-B * Real.log (1 - u)) (X 0 ω / B) ∂P) =
+      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
+    rw [← hp]
+    apply integral_congr_ae
+    filter_upwards with ω
+    rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
+      expNegRemainder_mul_div _ _ B hB]
+  rw [hD, hscale]
+/-- **Fixed-scale defect limit:** if the centered sums divided by an eventually positive `B n`
+converge to `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then `n D (y / B n) → y ^ α` for `y > 0`. -/
 theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ}
     {B : ℕ → ℝ} (hα : α ∈ Ioo 1 2) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
@@ -35,19 +69,24 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hQstable : IsStableLawWithIndex α Q := by
     simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
   let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
-  have hwalk := iIndepFun_centered_infinitePi_and_tendstoInDistribution (ν := ν) (Q := Q) (B := B)
-    (by simpa only [Q] using hconv)
-  have hconvQ : TendstoInDistribution (fun n (ω : ℕ → ℕ) =>
-      (∑ i ∈ Finset.range n, ((ω i : ℝ) - 1)) / B n) atTop id
-      (fun _ : ℕ => Measure.infinitePi fun _ : ℕ => ν) Q := hwalk.2.2
-  have hindep : iIndepFun X P := by simpa only [P, X] using hwalk.1
+  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
+  have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
-    simpa only [P, X] using hwalk.2.1 i
-  obtain ⟨hBtop, hX0int, _⟩ :=
-    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
-      (ν := ν) (Q := Q) (B := B) hQstable hα.1 hB (by simpa only [Q] using hconv)
+    simpa only [P, X] using hhiid.identDistrib i 0
+  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
+      atTop id (fun _ : ℕ => P) Q := by
+    simpa only [P, X, Q] using
+      tendstoInDistribution_sum_centered_infinitePi (Q := Q) (by simpa only [Q] using hconv)
+  have hconvQ0 : TendstoInDistribution
+      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) Q := by
+    simpa only [sub_zero] using hconvQ
+  have hBtop : Tendsto B atTop atTop :=
+    ProbabilityTheory.iIndepFun.tendsto_norming_atTop hindep (b := fun _ : ℕ => (0 : ℝ))
+      hident hB hQstable.not_isDegenerate hconvQ0
+  have hX0int : Integrable (X 0) P :=
+    iIndepFun.integrable_of_tendstoInDistribution hindep hident hQstable hα.1 hconvQ
   have hcrit : ν.offspringMean = 1 :=
-    offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hB hconv
+    offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
   have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω :=
     ae_of_all _ fun ω => by
       simp only [X]

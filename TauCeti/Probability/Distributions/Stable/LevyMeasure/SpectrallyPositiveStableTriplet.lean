@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.Distributions.Stable.Classification
+public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
+public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Zero
 public import TauCeti.Probability.Distributions.Pareto.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -103,7 +104,8 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
       Real.rpow_one]
   have heq := tendsto_nhds_unique hpow hrel
   linarith
-/-- For `c > 0`, `c` times the `c⁻¹`-scaled drift is minus `∫ r in Ioi c` against `levyMeasure`. -/
+/-- For `c > 0`, `c` times the drift of the triplet's image under `x ↦ c⁻¹ * x` is
+`-∫ r in Ioi c, r ∂T.levyMeasure`, with `T = spectrallyPositiveStableTriplet α hα`. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2)
     (hc : 0 < c) : c * ((spectrallyPositiveStableTriplet α hα).mapAffine
       (ne_of_gt (inv_pos.mpr hc)) 0).drift =

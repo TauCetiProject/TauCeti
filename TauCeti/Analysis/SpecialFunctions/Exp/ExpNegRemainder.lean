@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Analysis.Complex.Exponential
-public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # The second-order exponential remainder
 

@@ -8,7 +8,6 @@ public import TauCeti.Probability.GaltonWatson.CriticalPGF
 public import TauCeti.Probability.GaltonWatson.Extinction
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
-public import TauCeti.Probability.Independence.IdenticallyDistributed
 /-!
 # The generating-function defect
 
@@ -177,30 +176,4 @@ theorem one_sub_iterate_pgf_zero_succ (ν : Measure ℕ) (j : ℕ) : 1 - (pgf id
       (1 - (pgf id ν)^[j] 0) - ν.pgfDefect (1 - (pgf id ν)^[j] 0) := by
   rw [Function.iterate_succ_apply', MeasureTheory.Measure.pgfDefect_def]
   ring_nf
-/-- For critical probability `ν`, `B ≠ 0` and `0 < u < 1`, `D u` is the integral of the exponential
-remainder at scale `B` of the centered coordinate. -/
-theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
-    (hcrit : ν.offspringMean = 1) {B u : ℝ} (hB : B ≠ 0) (hu0 : 0 < u) (hu1 : u < 1) :
-    ν.pgfDefect u = (1 - u) * ∫ ω : ℕ → ℕ,
-      expNegRemainder (-B * Real.log (1 - u)) (((ω 0 : ℝ) - 1) / B)
-        ∂(Measure.infinitePi fun _ : ℕ => ν) := by
-  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
-  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hIIDeval : HasLaw (fun ω : ℕ → ℕ => ω 0) ν P :=
-    (Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) ν).hasLaw 0
-  have hD := ν.pgfDefect_eq_mul_integral hcrit hu0 hu1
-  have hp : (∫ ω : ℕ → ℕ, expNegRemainder (-Real.log (1 - u)) (X 0 ω) ∂P) =
-      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
-    have h := hIIDeval.integral_comp
-      (f := fun k : ℕ => expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1))
-      (Measurable.of_discrete.aestronglyMeasurable)
-    simpa [Function.comp_def, P, X] using h
-  have hscale : (∫ ω : ℕ → ℕ, expNegRemainder (-B * Real.log (1 - u)) (X 0 ω / B) ∂P) =
-      ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
-    rw [← hp]
-    apply integral_congr_ae
-    filter_upwards with ω
-    rw [show -B * Real.log (1 - u) = B * (-Real.log (1 - u)) by ring,
-      expNegRemainder_mul_div _ _ B hB]
-  rw [hD, hscale]
 end TauCeti.Probability

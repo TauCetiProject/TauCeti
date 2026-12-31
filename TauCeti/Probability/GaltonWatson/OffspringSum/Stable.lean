@@ -12,8 +12,9 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 /-!
 # Centered offspring sums with a stable limit
 
-The centered coordinates `ω i - 1` of the infinite product walk are i.i.d.; convergence of their
-normalized sums forces a divergent positive norming, mean `1`, and `ν ≠ δ₁`.
+The centered coordinates `ω i - 1` of the infinite product walk are i.i.d. For an eventually
+positive norming `B`, convergence of their normalized sums to a stable law of index `α > 1`
+forces `B → ∞` and offspring mean `1`; convergence to any nondegenerate law gives `ν ≠ δ₁`.
 -/
 public section
 noncomputable section
@@ -48,67 +49,28 @@ theorem tendstoInDistribution_sum_centered_infinitePi {ν : Measure ℕ} [IsProb
     exact (Finset.aemeasurable_fun_sum (Finset.range n) fun i _ =>
       (hhiid.identDistrib i 0).aemeasurable_fst).div_const (B n)
   · intro F; simpa only [P, X, id_eq] using hconv F
-/-- The centered coordinates of `ν` are i.i.d. and their normalized sums converge. -/
-theorem iIndepFun_centered_infinitePi_and_tendstoInDistribution {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {Q : Measure ℝ} [IsProbabilityMeasure Q] {B : ℕ → ℝ}
-    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
-      / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
-    iIndepFun (fun i (ω : ℕ → ℕ) => (ω i : ℝ) - 1) (Measure.infinitePi fun _ : ℕ => ν) ∧
-      (∀ i, IdentDistrib (fun (ω : ℕ → ℕ) => (ω i : ℝ) - 1) (fun (ω : ℕ → ℕ) => (ω 0 : ℝ) - 1)
-        (Measure.infinitePi fun _ : ℕ => ν) (Measure.infinitePi fun _ : ℕ => ν)) ∧
-      TendstoInDistribution (fun n (ω : ℕ → ℕ) =>
-        (∑ i ∈ Finset.range n, ((ω i : ℝ) - 1)) / B n) atTop id
-        (fun _ : ℕ => Measure.infinitePi fun _ : ℕ => ν) Q := by
-  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
-  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
-  have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
-  refine ⟨?_, ?_, ?_⟩
-  · simpa only [P, X] using hhiid.iIndepFun
-  · intro i; simpa only [P, X] using hhiid.identDistrib i 0
-  · simpa only [P, X] using hconvQ
-/-- Stable convergence (`α > 1`) gives `B → ∞`, integrable `ω 0 - 1`, and zero mean. -/
-theorem tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
-    {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ} {Q : Measure ℝ} [IsProbabilityMeasure Q]
-    {B : ℕ → ℝ} (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
-    (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
-      / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
-    Tendsto B atTop atTop ∧
-      Integrable (fun ω : ℕ → ℕ => (ω 0 : ℝ) - 1) (Measure.infinitePi fun _ : ℕ => ν) ∧
-      ∫ ω : ℕ → ℕ, ((ω 0 : ℝ) - 1) ∂(Measure.infinitePi fun _ : ℕ => ν) = 0 := by
-  let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
-  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hwalk := iIndepFun_centered_infinitePi_and_tendstoInDistribution (ν := ν) (Q := Q)
-    (B := B) hconv
-  have hindep : iIndepFun X P := by simpa only [P, X] using hwalk.1
-  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
-    simpa only [P, X] using hwalk.2.1 i
-  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
-      atTop id (fun _ : ℕ => P) Q := by simpa only [P, X] using hwalk.2.2
-  have hconvQ0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) Q := by
-    simpa only [sub_zero] using hconvQ
-  refine ⟨?_, ?_, ?_⟩
-  · exact ProbabilityTheory.iIndepFun.tendsto_norming_atTop hindep (b := fun _ : ℕ => (0 : ℝ))
-      hident hB hQ.not_isDegenerate hconvQ0
-  · simpa only [P, X] using
-      ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution hindep hident hQ hα hconvQ
-  · simpa only [P, X] using
-      ProbabilityTheory.iIndepFun.integral_eq_zero_of_tendstoInDistribution hindep hident hQ hα
-        hconvQ
 /-- Convergence of centered sums to a stable law with `α > 1` gives `ν.offspringMean = 1`. -/
 theorem offspringMean_eq_one_of_tendstoInDistribution {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {α : ℝ} {Q : Measure ℝ} {B : ℕ → ℝ}
-    (hQ : IsStableLawWithIndex α Q) (hα : 1 < α) (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
+    (hQ : IsStableLawWithIndex α Q) (hα : 1 < α)
     (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦ ∫ x, F ((∑ i ∈ Finset.range n, ((x i : ℝ) - 1))
       / B n) ∂(Measure.infinitePi fun _ : ℕ => ν)) atTop (𝓝 (∫ y, F y ∂Q))) :
     ν.offspringMean = 1 := by
-  have hQprob : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
-  let : IsProbabilityMeasure Q := hQprob
-  obtain ⟨_, hX0int, hX0mean⟩ :=
-    tendsto_norming_atTop_and_integrable_centered_and_integral_eq_zero_of_tendstoInDistribution
-      hQ hα hB hconv
+  let : IsProbabilityMeasure Q := hQ.isProbabilityMeasure
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
+  let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
+  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
+  have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
+  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
+    simpa only [P, X] using hhiid.identDistrib i 0
+  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
+      atTop id (fun _ : ℕ => P) Q := by
+    simpa only [P, X] using
+      tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
+  have hX0int : Integrable (X 0) P :=
+    ProbabilityTheory.iIndepFun.integrable_of_tendstoInDistribution hindep hident hQ hα hconvQ
+  have hX0mean : ∫ ω, X 0 ω ∂P = 0 :=
+    ProbabilityTheory.iIndepFun.integral_eq_zero_of_tendstoInDistribution hindep hident hQ hα hconvQ
   have hcast_mean : ∫ ω : ℕ → ℕ, (ω 0 : ℝ) ∂P = 1 := by
     have h1 : (fun ω : ℕ → ℕ => (ω 0 : ℝ)) = fun ω => ((ω 0 : ℝ) - 1) + 1 := by
       funext ω; ring
@@ -130,13 +92,13 @@ theorem measure_singleton_one_ne_one_of_tendstoInDistribution {ν : Measure ℕ}
   intro h1eq
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hwalk := iIndepFun_centered_infinitePi_and_tendstoInDistribution (ν := ν) (Q := Q)
-    (B := B) hconv
+  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
   have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
-    simpa only [P, X] using hwalk.2.1 i
+    simpa only [P, X] using hhiid.identDistrib i 0
   have hconvQ : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) Q := by
-    simpa only [sub_zero, P, X] using hwalk.2.2
+    have h := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q) hconv
+    simpa only [sub_zero, P, X] using h
   have hndegMap := hconvQ.not_isDegenerate_map (b := fun _ : ℕ => (0 : ℝ)) hident hQ
   have hdeg : IsDegenerate (P.map (X 0)) := by
     have hmap := (isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)).map_eq 0

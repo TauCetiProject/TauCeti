@@ -488,7 +488,9 @@ namespace TauCeti
 
 variable {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {α q : ℝ}
 
-/-- **Moments in a stable domain of attraction, for laws:** `MemLp id q` for `q < α`. -/
+/-- **Moments in a stable domain of attraction, for laws.** A law in the domain of attraction of a
+stable law with index `α` has a finite absolute moment of every order `q < α`. For `q ≤ 0` the
+statement has no content. -/
 theorem IsInDomainOfAttraction.memLp_id (h : IsInDomainOfAttraction μ ν)
     (hν : IsStableLawWithIndex α ν) (hq : q < α) : MemLp id (.ofReal q) μ := by
   obtain ⟨a, b, -, hconv⟩ := isInDomainOfAttraction_iff.1 h
@@ -498,7 +500,11 @@ theorem IsInDomainOfAttraction.memLp_id (h : IsInDomainOfAttraction μ ν)
   exact hiid.iIndepFun.memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0) hν
     ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv) hq 0
 
-/-- **Centering at the mean, for laws:** for `α > 1`, `(S n - n m) / a n → ν` centered. -/
+/-- **Centering at the mean, for laws.** If `μ` lies in the domain of attraction of a stable law `ν`
+with index `α > 1`, then there are norming constants `a n > 0` such that `(S n - n m) / a n`
+converges in distribution to `ν` translated by minus its mean, where `S n` is the sum of `n`
+independent draws from `μ` and `m` is the mean of `μ`. If `m = 0`, then `S n / a n` converges
+without centering. -/
 theorem IsInDomainOfAttraction.exists_tendstoInDistribution_sub_mul_integral
     (h : IsInDomainOfAttraction μ ν) (hν : IsStableLawWithIndex α ν) (hα : 1 < α) :
     ∃ a : ℕ → ℝ, (∀ n, 0 < a n) ∧

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Integrability of the exponential remainder
 

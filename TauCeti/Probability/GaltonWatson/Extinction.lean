@@ -276,6 +276,29 @@ theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
   exact tendsto_nhdsWithin_iff.2 ⟨hs_top,
     .of_forall fun n ↦ (iterate_pgf_zero_mem_Ico hm0 n).2⟩
 
+/-- The generation-`j` survival probability `1 - f^[j] 0` is at most `1`. -/
+theorem pgfIterateSurvival_le_one (j : ℕ) : 1 - (pgf id ν)^[j] 0 ≤ 1 := by
+  linarith [(iterate_pgf_zero_mem_Icc (ν := ν) j).1]
+
+/-- For mean at most `1` and `ν ≠ δ₁`, the survival probability `1 - f^[j] 0` tends to `0`. -/
+theorem tendsto_pgfIterateSurvival_zero (hmean : ν.offspringMean ≤ 1) (h1 : ν {1} ≠ 1) :
+    Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝 0) := by
+  by_cases hm0 : ν.offspringMean = 0
+  · have hν : ν = Measure.dirac 0 := Measure.eq_dirac_zero_of_offspringMean_eq_zero hm0
+    have hpgf : pgf id ν = fun _ => 1 := by
+      rw [hν]; funext z; simp
+    have hs (j : ℕ) (hj : 1 ≤ j) : 1 - (pgf id ν)^[j] 0 = 0 := by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
+      simp only [hpgf, Function.iterate_succ_apply', sub_self]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with j hj
+    exact (hs j hj).symm
+  · have hs_iter_one := tendsto_nhds_of_tendsto_nhdsWithin
+      (TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one hm0 hmean h1)
+    have h : Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝 (1 - 1)) :=
+      (tendsto_const_nhds (x := (1 : ℝ))).sub hs_iter_one
+    simpa using h
+
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=
