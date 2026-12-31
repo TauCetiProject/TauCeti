@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Pi
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The product of a root pairing with a torus
@@ -27,6 +29,10 @@ cocharacter lattices of a split torus `S`, this is the root datum of `G × S`.
   and back, given on weights by `x ↦ (x, 0)` and by the first projection.
 * `RootPairing.Hom.prodTorus`: the morphism to a product with a torus given by a morphism `f` and by
   a linear map to `T` which kills the roots. On weights it is `x ↦ (f x, g x)`.
+* `RootPairing.Equiv.prodTorus`: the equivalence of products given by an equivalence of root
+  pairings and a linear isomorphism of the tori.
+* `RootPairing.piOptionEquivProdTorus`: an orthogonal sum with one factor without roots, as the
+  product of the sum of the other factors with a torus.
 * `RootPairing.Base.prodTorus`: a base of `P` as a base of the product.
 
 ## Main results
@@ -216,6 +222,89 @@ theorem eq_prodTorus (h : P.Hom (Q.prodTorus p)) :
   ext <;> simp
 
 end Hom
+
+/-! ### Equivalences -/
+
+namespace Equiv
+
+variable {P} {Q : RootPairing ι₂ R M₂ N₂} {U U' : Type*} [AddCommGroup U] [Module R U]
+  [AddCommGroup U'] [Module R U'] (e : P.Equiv Q) (q : U →ₗ[R] U' →ₗ[R] R) [q.IsPerfPair]
+  (f : T ≃ₗ[R] U)
+
+/-- **An equivalence of root pairings and an isomorphism of tori** give an equivalence of the
+products. The isomorphism of tori is given by the isomorphism `f` of their characters. -/
+noncomputable def prodTorus : (P.prodTorus p).Equiv (Q.prodTorus q) :=
+  ofWeightEquiv _ _ (e.weightEquiv.prodCongr f) e.indexEquiv
+    (fun i ↦ by simpa using e.toHom.root_weightMap_apply _ _ i)
+    (fun i x ↦ by simpa [coroot'] using e.toHom.coroot'_weightMap i x.1)
+
+@[simp]
+theorem prodTorus_weightEquiv :
+    (e.prodTorus p q f).weightEquiv = e.weightEquiv.prodCongr f :=
+  weightEquiv_ofWeightEquiv ..
+
+@[simp]
+theorem prodTorus_weightMap_apply (x : M × T) :
+    (e.prodTorus p q f).weightMap x = (e.weightMap x.1, f x.2) := by
+  rw [← weightEquiv_apply, prodTorus_weightEquiv, LinearEquiv.prodCongr_apply, weightEquiv_apply]
+
+@[simp]
+theorem prodTorus_indexEquiv : (e.prodTorus p q f).indexEquiv = e.indexEquiv :=
+  indexEquiv_ofWeightEquiv ..
+
+end Equiv
+
+/-! ### Orthogonal sums with a torus as one factor -/
+
+section PiOption
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] [NeZero (2 : R)] {ι M N : Option κ → Type*}
+  [∀ o, AddCommGroup (M o)] [∀ o, Module R (M o)] [∀ o, AddCommGroup (N o)] [∀ o, Module R (N o)]
+  (P : ∀ o, RootPairing (ι o) R (M o) (N o)) [IsEmpty (ι none)]
+  (q : M none →ₗ[R] T' →ₗ[R] R) [q.IsPerfPair]
+
+omit [∀ o, AddCommGroup (M o)] [∀ o, Module R (M o)] [Fintype κ] [DecidableEq κ] in
+private theorem sigmaOptionEquivOfSome_mk_some (k : κ) (i : ι (some k)) :
+    _root_.Equiv.sigmaOptionEquivOfSome ι ‹_› ⟨some k, i⟩ = ⟨k, i⟩ :=
+  -- Mathlib defines this equivalence as a composite and has no lemma for its values.
+  rfl
+
+/-- **An orthogonal sum with a factor without roots** is the product of the orthogonal sum of the
+other factors with a torus. The factor without roots has the index `none`. Its coweights may be
+replaced by any module `T'` in perfect pairing `q` with its weights. -/
+noncomputable def piOptionEquivProdTorus :
+    (pi P).Equiv ((pi fun k ↦ P (some k)).prodTorus q) :=
+  Equiv.ofWeightEquiv _ _
+    ((LinearEquiv.piOptionEquivProd R).trans (LinearEquiv.prodComm R (M none) _))
+    (_root_.Equiv.sigmaOptionEquivOfSome ι ‹_›)
+    (by
+      rintro ⟨_ | k, i⟩
+      · exact isEmptyElim i
+      · rw [sigmaOptionEquivOfSome_mk_some, prodTorus_root, root_pi, root_pi]
+        refine Prod.ext (funext fun l ↦ ?_) ?_
+        swap
+        · exact Pi.single_eq_of_ne (Option.some_ne_none k).symm ((P (some k)).root i)
+        obtain rfl | h := eq_or_ne l k
+        · simp [LinearEquiv.piOptionEquivProd]
+        · simp [LinearEquiv.piOptionEquivProd, h])
+    (by
+      rintro ⟨_ | k, i⟩ x
+      · exact isEmptyElim i
+      · rw [sigmaOptionEquivOfSome_mk_some]
+        simp [coroot', LinearEquiv.piOptionEquivProd])
+
+@[simp]
+theorem piOptionEquivProdTorus_weightMap_apply (x : ∀ o, M o) :
+    (piOptionEquivProdTorus P q).weightMap x = (fun k ↦ x (some k), x none) := by
+  rw [← Equiv.weightEquiv_apply, piOptionEquivProdTorus, Equiv.weightEquiv_ofWeightEquiv]
+  simp [LinearEquiv.piOptionEquivProd]
+
+@[simp]
+theorem piOptionEquivProdTorus_indexEquiv_mk (k : κ) (i : ι (some k)) :
+    (piOptionEquivProdTorus P q).indexEquiv ⟨some k, i⟩ = ⟨k, i⟩ := by
+  rw [piOptionEquivProdTorus, Equiv.indexEquiv_ofWeightEquiv, sigmaOptionEquivOfSome_mk_some]
+
+end PiOption
 
 /-! ### Bases -/
 
