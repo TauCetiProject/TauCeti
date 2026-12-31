@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Tree
+public import TauCeti.SecondOrderArithmetic.OmegaModels.Coding
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.Basic
-import TauCeti.Computability.Primrec.List
-import TauCeti.SecondOrderArithmetic.OmegaModels.Axioms
-import TauCeti.SecondOrderArithmetic.OmegaModels.Definability
 
 /-!
 # Binary trees in ω-models
@@ -37,7 +35,7 @@ even before assuming closure under Turing reducibility.
 public section
 
 open TauCeti.SecondOrder TauCeti.SecondOrderArithmetic
-open scoped FirstOrder TauCeti.SecondOrder Computability TauCeti.SecondOrderArithmetic.L2
+open scoped TauCeti.SecondOrder Computability TauCeti.SecondOrderArithmetic.L2
 
 namespace TauCeti.SecondOrderArithmetic
 
@@ -108,7 +106,7 @@ theorem seqAt_binarySeqCode_iff {σ : List Bool} {i j : ℕ} (hi : i < σ.length
   (exists_binarySeqCode σ).choose_spec.2 i hi j
 
 /-- The code of a list of bits is a binary sequence code of the same length. -/
-@[simp]
+@[simp↓]
 theorem isBinarySeqCode_binarySeqCode (σ : List Bool) :
     L2.IsBinarySeqCode σ.binarySeqCode σ.length := by
   rw [L2.isBinarySeqCode_def]
@@ -117,7 +115,7 @@ theorem isBinarySeqCode_binarySeqCode (σ : List Bool) :
   rw [(seqAt_binarySeqCode_iff hi').mp hj, L2.zero_eq, L2.one_eq]
   cases σ[i] <;> simp
 
-@[simp]
+@[simp↓]
 theorem isSeqPrefix_binarySeqCode_iff {σ τ : List Bool} :
     L2.IsSeqPrefix σ.binarySeqCode τ.binarySeqCode ↔ σ <+: τ := by
   rw [L2.isSeqPrefix_iff_of_isSeqCode (models_basicAxioms_nat stdModel)
@@ -138,7 +136,7 @@ theorem binarySeqCode_injective : Function.Injective binarySeqCode := by
   have hτσ : τ <+: σ := isSeqPrefix_binarySeqCode_iff.mp (by rwa [← h])
   exact hστ.eq_of_length_le hτσ.length_le
 
-@[simp]
+@[simp↓]
 theorem binarySeqCode_inj {σ τ : List Bool} : σ.binarySeqCode = τ.binarySeqCode ↔ σ = τ :=
   binarySeqCode_injective.eq_iff
 
@@ -153,7 +151,7 @@ end List
 
 namespace TauCeti.SecondOrderArithmetic.L2
 
-open List ArithmeticalHierarchy
+open List
 
 /-- Every canonical binary sequence code over the standard numbers comes from a list. -/
 theorem isBinarySeqCode_iff_exists_list {s n : ℕ} :
@@ -179,38 +177,6 @@ theorem isBinarySeqCode_iff_exists_list {s n : ℕ} :
     exact ⟨fun h => h.symm ▸ hf ⟨i, hi'⟩, fun h => hs.isSeqCode.eq_of_seqAt hB hI h (hf ⟨i, hi'⟩)⟩
   · rintro ⟨σ, rfl, rfl⟩
     exact σ.isBinarySeqCode_binarySeqCode
-
-/-- Standard quadratic pairing is primitive recursive. -/
-theorem primrec_pair : Primrec₂ (L2.pair (N := ℕ)) :=
-  (Primrec.nat_add.comp (Primrec.nat_mul.comp Primrec.nat_add Primrec.nat_add)
-    Primrec.fst).to₂.of_eq fun i j => (L2.pair_eq i j).symm
-
-/-- The binary code test on the standard numbers is computable uniformly in the length. -/
-theorem computablePred_isBinarySeqCode :
-    ComputablePred fun p : ℕ × ℕ => IsBinarySeqCode p.1 p.2 := by
-  let φ : BareFormula L2 2 0 := isBinarySeqCodeFormula (&0) (&1)
-  have hφ : φ.IsSigma00 := by simp [φ]
-  have hxs : Primrec fun p : ℕ × ℕ => ![p.1, p.2] :=
-    Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp .snd (.const ![]))
-  apply isSigma_zero_empty_iff_computablePred.mp
-  refine ((hφ.isSigma_zero_realize (M := stdModel) (Xs := Fin.elim0)
-    (fun i => i.elim0)).preimage hxs.computableIn).of_eq fun p => ?_
-  simp [φ, realize_isBinarySeqCodeFormula (models_basicAxioms_nat stdModel)
-    (models_sigma0kInd_nat stdModel 0)]
-
-/-- The entry relation on standard sequence codes is computable in all three arguments. -/
-theorem computablePred_seqAt :
-    ComputablePred fun p : ℕ × ℕ × ℕ => SeqAt p.1 p.2.1 p.2.2 := by
-  let φ : BareFormula L2 3 0 := seqAtFormula (&0) (&1) (&2)
-  have hφ : φ.IsSigma00 := by simp [φ]
-  have hxs : Primrec fun p : ℕ × ℕ × ℕ => ![p.1, p.2.1, p.2.2] :=
-    Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp (Primrec.fst.comp .snd)
-      (Primrec.fin_cons.comp (Primrec.snd.comp .snd) (.const ![])))
-  apply isSigma_zero_empty_iff_computablePred.mp
-  refine ((hφ.isSigma_zero_realize (M := stdModel) (Xs := Fin.elim0)
-    (fun i => i.elim0)).preimage hxs.computableIn).of_eq fun p => ?_
-  simp [φ, realize_seqAtFormula (models_basicAxioms_nat stdModel)
-    (models_sigma0kInd_nat stdModel 0)]
 
 end TauCeti.SecondOrderArithmetic.L2
 
@@ -276,34 +242,19 @@ theorem computablePred_range_binarySeqCode :
 
 end List
 
-namespace TauCeti.SecondOrderArithmetic
+namespace Set
 
 /-- For any set of binary strings, passing from list codes to internal sequence codes
 preserves its Turing degree. -/
 theorem turingEquivalent_image_binarySeqCode_encodeTree (T : Set (List Bool)) :
     (List.binarySeqCode '' T).oracle ≡ᵀ (encodeTree T).oracle := by
-  constructor
-  · have hT : IsSigma (encodeTree T) 0 (· ∈ T) := turingReducible_encodeTree_iff.mp .rfl
-    have hc : ComputableIn {(encodeTree T).oracle} List.binarySeqCode :=
-      List.computable_binarySeqCode.computableIn
-    have hr : IsSigma (encodeTree T) 0 (· ∈ Set.range List.binarySeqCode) :=
-      (isSigma_zero_empty_iff_computablePred.mpr List.computablePred_range_binarySeqCode).of_empty
-    -- Enumerate both the image and its complement, accounting for invalid codes.
-    apply isDelta_one_mem_iff_turingReducible.mp
-    refine isDelta_iff.mpr ⟨hc.isSigma_one_mem_image hT.one_of_zero, isSigma_not_iff.mp ?_⟩
-    have hcompl : IsSigma (encodeTree T) 0 (· ∈ Tᶜ) :=
-      isSigma_not_iff.mpr (isPi_zero_iff.mpr hT)
-    have hout := (isSigma_not_iff.mpr (isPi_zero_iff.mpr hr)).one_of_zero
-    refine (hout.or (hc.isSigma_one_mem_image hcompl.one_of_zero)).of_eq fun s => ?_
-    by_cases hs : s ∈ Set.range List.binarySeqCode
-    · obtain ⟨σ, rfl⟩ := hs
-      simp [List.binarySeqCode_injective.mem_set_image]
-    · exact iff_of_true (.inl hs) (fun h => hs (Set.image_subset_range _ _ h))
-  · apply turingReducible_encodeTree_iff.mpr
-    have him : IsSigma (List.binarySeqCode '' T) 0 (· ∈ List.binarySeqCode '' T) :=
-      isSigma_zero_mem_iff_turingReducible.mpr .rfl
-    exact (him.preimage List.computable_binarySeqCode.computableIn).of_eq fun _ =>
-      List.binarySeqCode_injective.mem_set_image
+  rw [encodeTree_def]
+  exact T.oracle_image_turingEquivalent_image_encode List.computable_binarySeqCode
+    List.binarySeqCode_injective List.computablePred_range_binarySeqCode
+
+end Set
+
+namespace TauCeti.SecondOrderArithmetic
 
 /-- The graph under quadratic pairing and the set of positions of ones encode the same
 Turing degree. -/
@@ -367,20 +318,17 @@ corresponds to infinitude of the external tree. -/
 theorem isInfiniteBinaryTree_iff_exists_image :
     T.IsInfiniteBinaryTree ↔ ∃ U : Set (List Bool), SecondOrderArithmetic.IsInfiniteBinaryTree U ∧
       (T : Set ℕ) = List.binarySeqCode '' U := by
-  rw [isInfiniteBinaryTree_def, isBinaryTree_iff_exists_image]
   constructor
-  · rintro ⟨⟨U, hU, hT⟩, hlen⟩
-    refine ⟨U, isInfiniteTree_iff.mpr ⟨hU, ?_⟩, hT⟩
-    have hex : ∀ n, ∃ σ ∈ U, σ.length = n := by
-      intro n
-      obtain ⟨s, hs, hn⟩ := hlen n
-      rw [← SetLike.mem_coe, hT] at hs
-      obtain ⟨σ, hσ, rfl⟩ := hs
-      exact ⟨σ, hσ, σ.isBinarySeqCode_binarySeqCode.isSeqCode.unique_length
-        (models_basicAxioms_nat M) (models_sigma0kInd_nat M 0) hn.isSeqCode⟩
-    choose σ hσ heq using hex
-    exact Set.infinite_of_injective_forall_mem (Function.LeftInverse.injective heq) hσ
+  · intro h
+    obtain ⟨U, hU, hT⟩ := isBinaryTree_iff_exists_image.mp h.isBinaryTree
+    refine ⟨U, isInfiniteTree_iff.mpr ⟨hU, Set.Infinite.of_image List.binarySeqCode ?_⟩, hT⟩
+    rw [← hT]
+    refine Set.infinite_of_forall_exists_gt fun n => ?_
+    obtain ⟨s, hs, hn⟩ := h.isInfiniteNatTree.unbounded (models_basicAxioms_nat M)
+      (models_sigma0kInd_nat M 0) n
+    exact ⟨s, hs, (L2.lt_iff _ _).mp hn⟩
   · rintro ⟨U, hU, hT⟩
+    rw [isInfiniteBinaryTree_def, isBinaryTree_iff_exists_image]
     refine ⟨⟨U, hU.isTree, hT⟩, fun n => ?_⟩
     obtain ⟨σ, hσ, rfl⟩ := hU.exists_length (isFinitelyBranching_of_finite U) n
     exact ⟨σ.binarySeqCode, by rw [← SetLike.mem_coe, hT]; exact Set.mem_image_of_mem _ hσ,
@@ -467,7 +415,7 @@ theorem isScottSet_iff_forall_exists_codedPath {M : Model ℕ} :
     refine ⟨hI, fun T hT => ?_⟩
     obtain ⟨U, hU, heq⟩ := CodedSet.isInfiniteBinaryTree_iff_exists_image.mp hT
     have hmem := (hI.mem_iff_of_turingEquivalent
-      (turingEquivalent_image_binarySeqCode_encodeTree U)).mp (heq ▸ T.coe_mem_sets)
+      U.turingEquivalent_image_binarySeqCode_encodeTree).mp (heq ▸ T.coe_mem_sets)
     obtain ⟨f, hf, hfs⟩ := hS.has_path hU hmem
     have hg := (hI.mem_iff_of_turingEquivalent (turingEquivalent_binaryPathGraph_pathSet f)).mpr hfs
     refine ⟨⟨_, hg⟩, CodedSet.isPath_iff_exists_binaryPathGraph.mpr
@@ -476,7 +424,7 @@ theorem isScottSet_iff_forall_exists_codedPath {M : Model ℕ} :
   · rintro ⟨hI, hpath⟩
     refine isScottSet_iff.mpr ⟨hI, fun {U} hU hmem => ?_⟩
     have hg := (hI.mem_iff_of_turingEquivalent
-      (turingEquivalent_image_binarySeqCode_encodeTree U)).mpr hmem
+      U.turingEquivalent_image_binarySeqCode_encodeTree).mpr hmem
     obtain ⟨F, hF⟩ := hpath ⟨_, hg⟩
       (CodedSet.isInfiniteBinaryTree_iff_exists_image.mpr ⟨U, hU, CodedSet.coe_mk hg⟩)
     obtain ⟨f, heq, hf⟩ := CodedSet.isPath_iff_exists_binaryPathGraph.mp hF

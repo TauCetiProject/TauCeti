@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Trace
+import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Relative
@@ -236,6 +237,29 @@ theorem _root_.ComputableIn.isSigma_one_mem_image {β : Type*} [Primcodable β] 
   have hf' : RecursiveIn {Z.oracle} (f : α →. β) := hf
   exact (hf'.isSigma_one_mem_image hS).of_eq fun y => by
     simp [PFun.mem_image, PFun.coe_val, eq_comm]
+
+/-- A computable injection with computable range encodes any set with the same Turing
+degree as its standard encoding. -/
+theorem _root_.Set.oracle_image_turingEquivalent_image_encode (S : Set α) {f : α → ℕ}
+    (hf : Computable f) (hinj : Function.Injective f) (hrange : ComputablePred (· ∈ Set.range f)) :
+    TuringEquivalent (f '' S).oracle (encode '' S).oracle := by
+  constructor
+  · have hS : IsSigma (encode '' S) 0 (· ∈ S) :=
+      isSigma_zero_mem_iff_turingReducible_image_encode.mpr .rfl
+    have hc : ComputableIn {(encode '' S).oracle} f := hf.computableIn
+    have hr : IsSigma (encode '' S) 0 (· ∈ Set.range f) :=
+      (isSigma_zero_empty_iff_computablePred.mpr hrange).of_empty
+    -- Enumerate both the image and its complement, accounting for invalid codes.
+    apply isDelta_one_mem_iff_turingReducible.mp
+    refine isDelta_iff.mpr ⟨hc.isSigma_one_mem_image hS.one_of_zero, isSigma_not_iff.mp ?_⟩
+    have hcompl : IsSigma (encode '' S) 0 (· ∈ Sᶜ) :=
+      isSigma_not_iff.mpr (isPi_zero_iff.mpr hS)
+    have hout := (isSigma_not_iff.mpr (isPi_zero_iff.mpr hr)).one_of_zero
+    simp only [← Set.mem_compl_iff (f '' S), hinj.compl_image_eq S]
+    exact (hc.isSigma_one_mem_image hcompl.one_of_zero).or hout
+  · apply isSigma_zero_mem_iff_turingReducible_image_encode.mp
+    have him : IsSigma (f '' S) 0 (· ∈ f '' S) := isSigma_zero_mem_iff_turingReducible.mpr .rfl
+    exact (him.preimage hf.computableIn).of_eq fun _ => hinj.mem_set_image
 
 /-- A set in any primitive-codable type is Σ⁰₁ relative to `Z` if and only if it is the range of a
 partial function `ℕ →. α` recursive in `Z`. Unlike total range presentations, this holds for the
