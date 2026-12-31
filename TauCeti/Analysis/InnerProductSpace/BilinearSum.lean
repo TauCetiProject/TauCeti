@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Gram.QuadraticForm
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 
 /-!
@@ -38,15 +39,10 @@ theorem sum_apply_sum_smul_sum_smul_eq {M N : Type*} [AddCommMonoid M] [Module �
     ∑ k : s, ∑ l : t, B (φ k) (ψ l) * ⟪(WithLp.toLp 2 fun i ↦ star (f i k) :
       EuclideanSpace 𝕜 ι), WithLp.toLp 2 fun i ↦ g i l⟫_𝕜 =
     ∑ i, B (∑ k : s, f i k • φ k) (∑ l : t, g i l • ψ l) := by
-  simp only [apply_sum_smul_sum_smul, smul_eq_mul, EuclideanSpace.inner_toLp_toLp,
-    dotProduct, Pi.star_apply, star_star, Finset.mul_sum]
-  calc _ = ∑ k : s, ∑ l : t, ∑ i, B (φ k) (ψ l) * f i k * g i l :=
-        Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦
-          Finset.sum_congr rfl fun i _ ↦ by ring
-    _ = ∑ k : s, ∑ i, ∑ l : t, B (φ k) (ψ l) * f i k * g i l :=
-        Finset.sum_congr rfl fun k _ ↦ Finset.sum_comm
-    _ = ∑ i, ∑ k : s, ∑ l : t, B (φ k) (ψ l) * f i k * g i l := Finset.sum_comm
-    _ = _ := Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
-        Finset.sum_congr rfl fun l _ ↦ by ring
+  rw [Matrix.sum_mul_inner_eq_sum_dotProduct_mulVec (fun k l ↦ B (φ k) (ψ l))]
+  simp only [apply_sum_smul_sum_smul, smul_eq_mul, dotProduct, Matrix.mulVec, Pi.star_apply,
+    star_star, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
+    Finset.sum_congr rfl fun l _ ↦ by ring
 
 end LinearMap
