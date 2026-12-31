@@ -20,6 +20,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Analysis.Approximation.BestUniformApproximation
 
