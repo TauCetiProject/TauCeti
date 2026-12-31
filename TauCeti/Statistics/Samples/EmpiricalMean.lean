@@ -45,6 +45,8 @@ sample, and for `n ≠ 0` and a `P`-integrable `g` the empirical mean is unbiase
 * `TauCeti.empiricalMean_eq_integral`: the empirical mean of a strongly measurable function as
   an integral against `TauCeti.Probability.empiricalFiniteMeasure z`.
 * `TauCeti.empiricalMean_update_sub`: the effect of replacing one sample point.
+* `TauCeti.tendsto_empiricalMean`: on a fixed sample, the empirical means converge when the
+  functions converge at every sample point.
 * `TauCeti.abs_empiricalMean_le_of_abs_le`, `TauCeti.abs_empiricalMean_sub_empiricalMean_le`: on a
   nonempty sample the empirical mean of a function bounded by `M` at the sample points is bounded
   by `M`, and for a function with values in `[a, b]` changing one sample point moves it by at most
@@ -123,6 +125,14 @@ theorem abs_empiricalMean_sub_empiricalMean_le {g : Z → ℝ} {a b : ℝ}
   rw [hu, empiricalMean_update_sub, abs_div, Nat.abs_cast]
   gcongr
   exact abs_sub_le_of_le_of_le (hg (x i)).1 (hg (x i)).2 (hg (x' i)).1 (hg (x' i)).2
+
+/-- If the functions `F j` converge to `g` at every point of the sample `z`, then their empirical
+means over `z` converge to that of `g`. -/
+theorem tendsto_empiricalMean {ι : Type*} {l : Filter ι} {F : ι → Z → ℝ} {g : Z → ℝ}
+    {z : Fin n → Z} (h : ∀ i, Filter.Tendsto (fun j ↦ F j (z i)) l (nhds (g (z i)))) :
+    Filter.Tendsto (fun j ↦ empiricalMean (F j) z) l (nhds (empiricalMean g z)) := by
+  simp only [empiricalMean_eq_finiteMean]
+  exact (continuous_finiteMean.tendsto _).comp (tendsto_pi_nhds.2 h)
 
 variable [MeasurableSpace Z]
 
