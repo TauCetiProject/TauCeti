@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.Normed.Order.ContinuousMap.Basic
 public import TauCeti.Analysis.Normed.Order.Lattice.Basic
