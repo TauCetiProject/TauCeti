@@ -20,8 +20,9 @@ that is `n / m`, then `mod_A(φ) m = n` in `A`.
 
 If `N` is a locally profinite subgroup of a topological group and `P` a subgroup of its normalizer,
 then the modulus of `u ↦ p u p⁻¹` on `N` is a smooth character `P →* Aˣ`. In contrast to
-`Subgroup.modulusChar`, no integer `q` is chosen of which all moduli are powers. If there is such a
-`q`, the two characters agree.
+`Subgroup.modulusChar`, no integer `q` is chosen of which all moduli are powers. If all rational
+moduli are powers of an integer `q > 1`, and `u` is a unit of `A` whose value is `q`, then the two
+characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 
 ## Main definitions
 
@@ -35,6 +36,8 @@ then the modulus of `u ↦ p u p⁻¹` on `N` is a smooth character `P →* Aˣ`
 * `TauCeti.HaarMeasureWithValues.autModulus_eq`, `TauCeti.HaarMeasureWithValues.conjModulus_eq`: the
   moduli do not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.autModulus_mul_natCast`: comparison with the rational modulus.
+* `TauCeti.HaarMeasureWithValues.conjModulus_apply_eq_one_of_mem`: the modulus of conjugation is
+  trivial on the compact open subgroups of `N`.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_conjModulus`: the modulus of conjugation is a
   smooth character.
 * `TauCeti.HaarMeasureWithValues.conjModulus_eq_modulusChar`: comparison with
@@ -228,8 +231,24 @@ theorem conjModulus_apply_eq_one {p : P} (hp : N.conjModulus (Subgroup.inclusion
   rw [conjModulus_apply]
   exact autModulus_apply_eq_one hU₀ h (by rwa [← Subgroup.conjModulus_apply])
 
+omit [WeaklyLocallyCompactSpace N] in
+/-- The conjugation modulus with coefficients is trivial on the elements of `N` that lie in a
+compact open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
+theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
+    (hpU : ⟨p, hp⟩ ∈ U) : conjModulus A hP hU₀ h p = 1 := by
+  have : LocallyCompactSpace N :=
+    U.isCompact.locallyCompactSpace_of_mem_nhds_of_group U.mem_nhds_one
+  refine conjModulus_apply_eq_one hP hU₀ h (Subgroup.conjModulus_apply_eq_one_of_mem _
+    (Subgroup.map_subtype_le U.toSubgroup) ?_ ?_ ⟨⟨p, hp⟩, hpU, rfl⟩)
+  · rw [← Subgroup.comap_subtype, Subgroup.comap_map_eq_self_of_injective N.subtype_injective]
+    exact U.isOpen
+  · exact U.isCompact.image continuous_subtypeVal
+
+omit [WeaklyLocallyCompactSpace N] in
 /-- The conjugation modulus with coefficients is a smooth character. -/
 theorem isSmoothCharacter_conjModulus : IsSmoothCharacter (conjModulus A hP hU₀ h) :=
+  have : LocallyCompactSpace N :=
+    hU₀.locallyCompactSpace_of_mem_nhds_of_group (U₀.isOpen.mem_nhds (one_mem U₀))
   isSmoothCharacter_iff.2 <| Subgroup.isOpen_mono
     (H₁ := N.conjModulus.ker.comap (Subgroup.inclusion hP))
     (fun _ hp ↦ conjModulus_apply_eq_one hP hU₀ h hp)

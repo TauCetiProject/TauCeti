@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import Mathlib.Topology.LocalAtTarget
-import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -295,14 +294,9 @@ private theorem exists_mem_compactInduction_forall_mul_eq (g : G) {v : V}
   refine ⟨K, fun k hk ↦ (hK hk).1.1, ?_, ?_⟩
   · rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
     exact (hK hk).1.2
-  · obtain ⟨f, hfK, hfg, hfU⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := (K : Subgroup G)) g
+  · obtain ⟨f, hf, hfK, hfg, hfU⟩ := exists_mem_compactInduction_le_stabilizer_val_eq (σ := σ) hKc g
       fun h hh ↦ hOv h (hK hh).2
-    have hfs : f ∈ (σ.coind H.subtype).smoothVectors :=
-      mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hfK⟩
-    refine ⟨f, mem_compactInduction_iff.2 ⟨hfs, ?_⟩, hfU, fun k hk ↦ ?_⟩
-    · exact ((hKc.image (continuous_const_mul g)).image hπ.continuous).of_isClosed_subset
-        (isClosed_coindSupport_of_mem_smoothVectors hfs) hfU
-    · rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]
+    exact ⟨f, hf, hfU, fun k hk ↦ by rw [← coe_coind_apply, mem_stabilizer.1 (hfK hk), hfg]⟩
 
 /-- A function `s` on the preimage of `Z` extends over a clopen subset `U` of `W`: there is a vector
 of compact induction supported in `U` which agrees with `s` wherever both `s` and `U` live. -/

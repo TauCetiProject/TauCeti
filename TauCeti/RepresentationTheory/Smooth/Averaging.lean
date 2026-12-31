@@ -73,7 +73,11 @@ Bernstein's notes onto `V^U`.
   `Representation.smoothAverage_subgroup_smoothAverage`,
   `Representation.smoothAverage_comp_smoothAverage_subgroup`,
   `Representation.smoothAverage_subgroup_comp_smoothAverage`: for a compact subgroup `H` of
-  invertible pro-order, `e_K e_H = e_H e_K = e_K`.
+  invertible pro-order, `e_K e_H = e_H e_K = e_K`. The same holds along any homomorphism of compact
+  groups (`Representation.smoothAverage_smoothAverage_comp_hom`,
+  `Representation.smoothAverage_comp_hom_smoothAverage`), and for compact subgroups `C ≤ C'` of any
+  group (`Representation.smoothAverage_smoothAverage_of_le`,
+  `Representation.smoothAverage_smoothAverage_of_ge`).
 * `Representation.smoothAverage_eq_averageMap`: for a finite group of invertible order (with any
   topology for which `σ` is smooth), `e_K` is Mathlib's `Representation.averageMap`.
 * `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
@@ -350,15 +354,31 @@ theorem IntertwiningMap.invariantsMap_surjective {ρ : Representation A K W}
   rw [coe_invariantsMap_apply, Subtype.coe_mk, Subtype.coe_mk, map_smoothAverage σ hK,
     ρ.smoothAverage_apply_of_mem_invariants hK hw]
 
+/-- **Nested averages along a homomorphism** `ψ : K' → K` of compact groups of invertible pro-order:
+averaging over `K'` and then over `K` is averaging over `K`. -/
+theorem smoothAverage_smoothAverage_comp_hom {K' : Type*} [Group K'] [TopologicalSpace K']
+    [SeparatelyContinuousMul K'] [CompactSpace K'] (ψ : K' →* K) [IsSmooth (σ.comp ψ)]
+    (hK' : TauCeti.HasUnitProOrder A K') (v : V) :
+    σ.smoothAverage hK (smoothAverage (σ.comp ψ) hK' v) = σ.smoothAverage hK v := by
+  rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, ker_smoothAverage]
+  exact σ.coinvariantsKer_comp_le ψ (smoothAverage_apply_sub_mem_ker (σ.comp ψ) hK' v)
+
+/-- **Nested averages along a homomorphism** `ψ : K' → K` of compact groups of invertible pro-order:
+averaging over `K` and then over `K'` is averaging over `K`. -/
+theorem smoothAverage_comp_hom_smoothAverage {K' : Type*} [Group K'] [TopologicalSpace K']
+    [SeparatelyContinuousMul K'] [CompactSpace K'] (ψ : K' →* K) [IsSmooth (σ.comp ψ)]
+    (hK' : TauCeti.HasUnitProOrder A K') (v : V) :
+    smoothAverage (σ.comp ψ) hK' (σ.smoothAverage hK v) = σ.smoothAverage hK v :=
+  smoothAverage_apply_of_mem_invariants (σ.comp ψ) hK'
+    fun k ↦ σ.smoothAverage_apply_mem_invariants hK v (ψ k)
+
 /-- **Nested averages.** For a compact subgroup `H` of invertible pro-order, averaging over `H` and
 then over `K` is averaging over `K`. -/
 @[simp]
 theorem smoothAverage_smoothAverage_subgroup (H : Subgroup K) [CompactSpace H]
     (hH : TauCeti.HasUnitProOrder A H) (v : V) :
-    σ.smoothAverage hK (smoothAverage (σ.comp H.subtype) hH v) = σ.smoothAverage hK v := by
-  rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, ker_smoothAverage]
-  exact σ.coinvariantsKer_comp_le H.subtype
-    (smoothAverage_apply_sub_mem_ker (σ.comp H.subtype) hH v)
+    σ.smoothAverage hK (smoothAverage (σ.comp H.subtype) hH v) = σ.smoothAverage hK v :=
+  σ.smoothAverage_smoothAverage_comp_hom hK H.subtype hH v
 
 /-- **Nested averages.** For a compact subgroup `H` of invertible pro-order, averaging over `K` and
 then over `H` is averaging over `K`. -/
@@ -366,8 +386,7 @@ then over `H` is averaging over `K`. -/
 theorem smoothAverage_subgroup_smoothAverage (H : Subgroup K) [CompactSpace H]
     (hH : TauCeti.HasUnitProOrder A H) (v : V) :
     smoothAverage (σ.comp H.subtype) hH (σ.smoothAverage hK v) = σ.smoothAverage hK v :=
-  smoothAverage_apply_of_mem_invariants (σ.comp H.subtype) hH
-    fun h ↦ σ.smoothAverage_apply_mem_invariants hK v h
+  σ.smoothAverage_comp_hom_smoothAverage hK H.subtype hH v
 
 /-- **Nested averages**, as an identity of linear maps: `e_K ∘ e_H = e_K`. -/
 @[simp]
@@ -459,16 +478,34 @@ theorem smoothAverage_apply_mem (W : Subrepresentation σ) {v : V} (hv : v ∈ W
 
 end Compact
 
+section OfLE
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  (σ : Representation A G V) [IsSmooth σ] {C C' : Subgroup G} [CompactSpace C] [CompactSpace C']
+  (h : C ≤ C') (hC : TauCeti.HasUnitProOrder A C) (hC' : TauCeti.HasUnitProOrder A C') (v : V)
+
+include h
+
 /-- **Nested averages** over compact subgroups `C ≤ C'` of any group: `e_{C'} ∘ e_C = e_{C'}`. -/
-theorem smoothAverage_smoothAverage_of_le {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] (σ : Representation A G V) [IsSmooth σ] {C C' : Subgroup G}
-    [CompactSpace C] [CompactSpace C'] (h : C ≤ C') (hC : TauCeti.HasUnitProOrder A C)
-    (hC' : TauCeti.HasUnitProOrder A C') (v : V) :
+@[simp]
+theorem smoothAverage_smoothAverage_of_le :
     smoothAverage (σ.comp C'.subtype) hC' (smoothAverage (σ.comp C.subtype) hC v) =
-      smoothAverage (σ.comp C'.subtype) hC' v := by
-  rw [← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, ker_smoothAverage]
-  exact coinvariantsKer_comp_le (σ.comp C'.subtype) (Subgroup.inclusion h)
-    (smoothAverage_apply_sub_mem_ker (σ.comp C.subtype) hC v)
+      smoothAverage (σ.comp C'.subtype) hC' v :=
+  have : IsSmooth ((σ.comp C'.subtype).comp (Subgroup.inclusion h)) :=
+    IsSmooth.comp (continuous_inclusion h)
+  -- the restriction of `σ` to `C` is by definition its restriction to `C'` and then to `C`; it
+  -- cannot be rewritten, because the smoothness instance depends on it
+  smoothAverage_smoothAverage_comp_hom (σ.comp C'.subtype) hC' (Subgroup.inclusion h) hC v
+
+/-- **Nested averages** over compact subgroups `C ≤ C'` of any group: `e_C ∘ e_{C'} = e_{C'}`. -/
+@[simp]
+theorem smoothAverage_smoothAverage_of_ge :
+    smoothAverage (σ.comp C.subtype) hC (smoothAverage (σ.comp C'.subtype) hC' v) =
+      smoothAverage (σ.comp C'.subtype) hC' v :=
+  smoothAverage_apply_of_mem_invariants (σ.comp C.subtype) hC
+    fun c ↦ smoothAverage_apply_mem_invariants (σ.comp C'.subtype) hC' v ⟨c, h c.property⟩
+
+end OfLE
 
 /-- If `φ : V →ₗ[A] W'` is `C`-invariant, `t : G`, and every `c ∈ C` factors as `c = a * b` with
 `t * a * t⁻¹ ∈ C` and `ρ b v = v`, then the averaging projector `e_C` drops out of

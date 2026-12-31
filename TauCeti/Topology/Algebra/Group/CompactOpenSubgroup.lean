@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Final
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -38,6 +39,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
   compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.comap`: the preimage of a compact open subgroup under a closed
   embedding of groups.
+* `TauCeti.CompactOpenSubgroup.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`,
+  for `H` closed.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
   isomorphism of topological groups.
 
@@ -45,6 +48,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
 
 * `TauCeti.CompactOpenSubgroup.finite_quotient_subgroupOf`: the index of one compact open subgroup
   in another is finite.
+* `TauCeti.CompactOpenSubgroup.relIndex_infTrace`: the relative index of two traces on `H ⊓ N`,
+  computed in `N`.
 * `ContinuousMonoidHom.exists_compactOpenSubgroup_eq_map_ker`: a compact kernel of a homomorphism
   from an open subgroup to a discrete group is a compact open subgroup of the ambient group.
 * `TauCeti.CompactOpenSubgroup.nhds_one_hasBasis`: in a locally profinite group the compact open
@@ -217,6 +222,24 @@ theorem toSubgroup_comap (f : G' →* G) (hf : IsClosedEmbedding f) :
 theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
     (hf : IsClosedEmbedding f) : U.comap f hf ≤ V.comap f hf :=
   fun _ hx ↦ h hx
+
+/-- For `H` closed, the trace on `H ⊓ N` of a compact open subgroup of `N`. -/
+@[to_additive /-- For `H` closed, the trace on `H ⊓ N` of a compact open additive subgroup of
+`N`. -/]
+abbrev infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
+    CompactOpenSubgroup (H ⊓ N : Subgroup G) :=
+  U.comap (Subgroup.inclusion inf_le_right) ⟨.inclusion inf_le_right, by
+    rw [← MonoidHom.coe_range, Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
+    exact hH.preimage continuous_subtypeVal⟩
+
+/-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/
+@[to_additive /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/]
+theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
+    (hH : IsClosed (H : Set G)) :
+    (U.infTrace hH).toSubgroup.relIndex (V.infTrace hH).toSubgroup =
+      U.toSubgroup.relIndex (H.subgroupOf N ⊓ V.toSubgroup) := by
+  rw [toSubgroup_comap, toSubgroup_comap, Subgroup.relIndex_comap, Subgroup.map_comap_eq,
+    Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
 
 end Comap
 

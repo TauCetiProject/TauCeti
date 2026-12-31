@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import TauCeti.RepresentationTheory.Coinduced.Spherical
 
 /-!
 # Compact induction of smooth representations
@@ -34,6 +35,9 @@ writes every compactly induced vector as a sum of translates of these identity-c
 hence compact induction of a torsion module is torsion
 (`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
 scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
+A vector of the inducing representation that is fixed by `H ∩ g K g⁻¹`, for a compact open subgroup
+`K`, is the value at `g` of a compactly induced vector fixed by `K`
+(`Representation.exists_mem_compactInduction_le_stabilizer_val_eq`).
 `Representation.compactInductionCutoff` cuts a compactly induced vector off along a clopen subset of
 the coset space. A vector lies in a submodule that is stable under cutting off as soon as it does so
 locally on the coset space
@@ -240,6 +244,21 @@ theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
     ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
       mem_smoothVectors_of_isLocallyConstant hf hc⟩
 
+/-- **Compactly induced vectors with a prescribed value.** For a compact open subgroup `K` and
+`g ∈ G`, every vector `v` fixed by `H ∩ g K g⁻¹` is the value at `g` of a `K`-fixed vector of
+`c-Ind_H^G σ` whose support is contained in the image of `g K`. -/
+theorem exists_mem_compactInduction_le_stabilizer_val_eq {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (g : G) {v : V}
+    (hv : ∀ h : H, g⁻¹ * h * g ∈ K → σ h v = v) :
+    ∃ f ∈ σ.compactInduction, (K : Subgroup G) ≤ (σ.coind H.subtype).stabilizer f ∧ f.val g = v ∧
+      coindSupport f ⊆ (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) := by
+  obtain ⟨f, hfK, hfg, hfs⟩ := σ.exists_coindV_le_stabilizer_val_eq (K := (K : Subgroup G)) g hv
+  have hf : f ∈ (σ.coind H.subtype).smoothVectors :=
+    mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hfK⟩
+  exact ⟨f, mem_compactInduction_iff.2 ⟨hf, ((hK.image (continuous_const_mul g)).image
+    QuotientGroup.isOpenQuotientMap_mk_inv.continuous).of_isClosed_subset
+      (isClosed_coindSupport_of_mem_smoothVectors hf) hfs⟩, hfK, hfg, hfs⟩
+
 /-- A vector of compact induction may be cut off along a clopen subset of the coset space. -/
 theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     (hf : f ∈ σ.compactInduction) {U : Set (G ⧸ H)} (hU : IsClopen U) :
@@ -293,6 +312,7 @@ theorem compactInductionCutoff_apply {U : Set (G ⧸ H)} (hU : IsClopen U)
   (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
 
 /-- The cut-off of `f` along `U` agrees with `f` on the preimage of `U`. -/
+@[simp]
 theorem compactInductionCutoff_apply_of_mem {U : Set (G ⧸ H)} (hU : IsClopen U)
     (f : σ.compactInduction.toSubmodule) {x : G} (hx : ((x⁻¹ : G) : G ⧸ H) ∈ U) :
     (σ.compactInductionCutoff hU f).val.val x = f.val.val x :=
@@ -300,6 +320,7 @@ theorem compactInductionCutoff_apply_of_mem {U : Set (G ⧸ H)} (hU : IsClopen U
     (indicator_of_mem (Subgroup.mem_invCosetPreimage.2 hx) _)
 
 /-- The cut-off of `f` along `U` vanishes outside the preimage of `U`. -/
+@[simp]
 theorem compactInductionCutoff_apply_of_notMem {U : Set (G ⧸ H)} (hU : IsClopen U)
     (f : σ.compactInduction.toSubmodule) {x : G} (hx : ((x⁻¹ : G) : G ⧸ H) ∉ U) :
     (σ.compactInductionCutoff hU f).val.val x = 0 :=

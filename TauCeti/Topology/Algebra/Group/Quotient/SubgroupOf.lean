@@ -7,16 +7,20 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.SubgroupOf
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
 /-!
-# The topology of the coset space of a subgroup inside the coset space of the group
+# The topology of maps between coset spaces
 
 For subgroups `H` and `K` of a topological group `G`, the injective map
 `Subgroup.quotientSubgroupOfToQuotient : H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of `H`
-is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`.
+is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G`. More generally, the
+map `Subgroup.quotientMapₑ` of coset spaces induced by a continuous homomorphism is continuous.
 
 ## Main results
 
+* `Subgroup.continuous_quotientMapₑ`: a continuous homomorphism induces continuous maps of coset
+  spaces.
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
 -/
@@ -28,6 +32,14 @@ open Topology
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- The map `G' ⧸ H' → G ⧸ H` of coset spaces induced by a continuous homomorphism `f : G' → G` with
+`f H' ≤ H` is continuous. -/
+theorem continuous_quotientMapₑ {G' : Type*} [Group G'] [TopologicalSpace G'] {H' : Subgroup G'}
+    {H : Subgroup G} {f : G' →* G} (hf : Continuous f) (h : H' ≤ H.comap f) :
+    Continuous (H.quotientMapₑ f h) :=
+  (QuotientGroup.isQuotientMap_mk H').continuous_iff.2 <|
+    (QuotientGroup.continuous_mk.comp hf).congr fun x ↦ (quotientMapₑ_mk f h x).symm
 
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is continuous. -/
 @[continuity, fun_prop]

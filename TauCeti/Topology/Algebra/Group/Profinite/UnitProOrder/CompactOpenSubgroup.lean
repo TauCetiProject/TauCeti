@@ -14,13 +14,15 @@ import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 The images of a compact open subgroup of invertible pro-order under continuous automorphisms of the
 ambient group again have invertible pro-order. In particular this holds for its conjugates
-`g U g⁻¹`. The same is true of preimages under closed embeddings of groups, such as the traces on a
-closed subgroup.
+`g U g⁻¹`. If the ambient topological group is totally disconnected, the same is true of preimages
+under closed embeddings of groups, such as the traces on a closed subgroup.
 
 ## Main results
 
 * `TauCeti.HasUnitProOrder.smul_compactOpenSubgroup`: the image under a continuous automorphism.
-* `TauCeti.HasUnitProOrder.comap_compactOpenSubgroup`: the preimage under a closed embedding.
+* `TauCeti.HasUnitProOrder.comap_compactOpenSubgroup`: the preimage under a closed embedding into a
+  totally disconnected topological group.
+* `TauCeti.HasUnitProOrder.infTrace`: the trace on `H ⊓ N` of a compact open subgroup of `N`.
 -/
 
 public section
@@ -41,13 +43,20 @@ theorem HasUnitProOrder.smul_compactOpenSubgroup {U : CompactOpenSubgroup G}
   -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group
   exact key
 
-/-- The preimage of a compact open subgroup of invertible pro-order under a homomorphism that is a
-closed embedding has invertible pro-order. -/
+/-- The preimage of a compact open subgroup of invertible pro-order of a totally disconnected
+topological group, under a homomorphism that is a closed embedding, has invertible pro-order. -/
 theorem HasUnitProOrder.comap_compactOpenSubgroup [IsTopologicalGroup G]
     [TotallyDisconnectedSpace G] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
     {U : CompactOpenSubgroup G} (h : HasUnitProOrder A U.toSubgroup) {f : Γ →* G}
     (hf : Topology.IsClosedEmbedding f) : HasUnitProOrder A (U.comap f hf).toSubgroup := by
   rw [CompactOpenSubgroup.toSubgroup_comap]
   exact HasUnitProOrder.comap (U₀ := U.toOpenSubgroup) h U.isCompact hf.isEmbedding
+
+/-- For `H` closed and `N` totally disconnected, the trace on `H ⊓ N` of a compact open subgroup of
+`N` of invertible pro-order has invertible pro-order. -/
+theorem HasUnitProOrder.infTrace [IsTopologicalGroup G] {N H : Subgroup G}
+    [TotallyDisconnectedSpace N] {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup)
+    (hH : IsClosed (H : Set G)) : HasUnitProOrder A (U.infTrace hH).toSubgroup :=
+  h.comap_compactOpenSubgroup _
 
 end TauCeti

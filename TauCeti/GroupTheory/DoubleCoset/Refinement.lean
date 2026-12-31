@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Fiber
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Fibres of class-set refinement
@@ -51,6 +52,8 @@ the two counting formulas are carried over from there along
   bound on the refined class number.
 * `DoubleCoset.natCard_quotient_eq_relIndex_mul`: if every `Γ_x` acts trivially on `U ⧸ U'`, the
   refined class number is `[U : U']` times the class number.
+* `Subgroup.ncard_image_mk_inter_mul`: for `W ≤ U ≤ U'`, the part of the double coset `M U` in `U'`
+  consists of `[M ∩ U' : M ∩ U] [U : W]` left cosets of `W`.
 -/
 
 public section
@@ -237,3 +240,18 @@ theorem natCard_quotient_eq_relIndex_mul
   simpa using hΓ g⁻¹
 
 end DoubleCoset
+
+open scoped Pointwise in
+/-- **Counting the cosets in a product of subgroups.** For `W ≤ U ≤ U'` and any subgroup `M`, the
+set `U' ∩ M U` consists of `[M ∩ U' : M ∩ U] [U : W]` left cosets of `W`. -/
+@[to_additive /-- For `W ≤ U ≤ U'` and any additive subgroup `M`, the set `U' ∩ (M + U)` consists of
+`[M ∩ U' : M ∩ U] [U : W]` cosets of `W`. -/]
+theorem Subgroup.ncard_image_mk_inter_mul {G : Type*} [Group G] (M : Subgroup G)
+    {W U U' : Subgroup G} (hW : W ≤ U) (hU : U ≤ U') :
+    (((↑) : G → G ⧸ W) '' (U' ∩ ((M : Set G) * (U : Set G)))).ncard =
+      U.relIndex (M ⊓ U') * W.relIndex U := by
+  rw [← Subgroup.inf_mul_assoc _ _ _ hU, Subgroup.ncard_image_mk_of_le ?_ hW,
+    ← QuotientGroup.preimage_image_mk_eq_mul, Set.image_preimage_eq _ QuotientGroup.mk_surjective,
+    Subgroup.ncard_image_mk_eq_relIndex, inf_comm]
+  rintro _ ⟨m, hm, v, hv, rfl⟩ w hw
+  exact ⟨m, hm, v * w, mul_mem hv hw, (mul_assoc _ _ _).symm⟩
