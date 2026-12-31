@@ -64,7 +64,8 @@ variable {A G M V W W' : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V
 
 variable (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
   (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
-  (hφ : IsClosedEmbedding φ) (ha : a ∈ Subgroup.center M) (hl : HasContractingLevels A N N' φ a)
+  (hφ : IsClosedEmbedding φ) (ha : a ∈ Subgroup.center M)
+  (hl : HasCofinalContractingLevels A N N' φ a)
 
 variable {J' : Representation A M W'} (pr' : IntertwiningMap (ρ.smoothDual.comp φ) J')
   (hker' : LinearMap.ker pr'.toLinearMap =
@@ -141,6 +142,22 @@ theorem exists_forall_casselmanPairing_apply_eq (K : OpenSubgroup G) (hKc : IsCo
   rw [casselmanPairing_apply_apply]
   exact hc b hb hbN l hl' v hv
 
+/-- Let `K` be a compact open contracting level of pro-order invertible in `A`. There is one
+exponent `c` such that Casselman's pairing computes the matrix coefficients at `a ^ c * b`, for all
+vectors and smooth linear forms fixed by `K` and all central `b` in `M` such that `φ(b)⁻¹`
+conjugates `K ∩ N'` into `K`. -/
+theorem exists_forall_mem_center_casselmanPairing_apply_eq (K : OpenSubgroup G)
+    (hKc : IsCompact (K : Set G)) (hK : HasUnitProOrder A K)
+    (hKl : K.toSubgroup.IsContractingLevel N N' φ a) :
+    ∃ c : ℕ, ∀ b ∈ Subgroup.center M, (∀ n' ∈ K.toSubgroup ⊓ N', (φ b)⁻¹ * n' * φ b ∈ K) →
+      ∀ v : V, K.toSubgroup ≤ ρ.stabilizer v →
+      ∀ l : ρ.dual.smoothVectors.toSubmodule, K.toSubgroup ≤ ρ.smoothDual.stabilizer l →
+        pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' (J (a ^ c * b) (pr v)) (pr' l) =
+          (l : Dual A V) (ρ (φ (a ^ c * b)) v) :=
+  (pr.exists_forall_casselmanPairing_apply_eq hsurj hker hφ ha hl pr' hker' hsurj' K hKc hK
+    hKl).imp fun _ hc b hb ↦
+      hc b fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ hb) m).1
+
 /-- Casselman's pairing is the only pairing that computes matrix coefficients asymptotically. -/
 theorem eq_casselmanPairing_of_forall_eventually {B : W →ₗ[A] W' →ₗ[A] A}
     (hB : ∀ (v : V) (l : ρ.dual.smoothVectors.toSubmodule), ∀ᶠ k : ℕ in atTop,
@@ -157,16 +174,16 @@ theorem eq_casselmanPairing_of_forall_eventually {B : W →ₗ[A] W' →ₗ[A] A
 cofinally many contracting levels for `a` and cofinally many for `a'`, the two elements define the
 same pairing. -/
 theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.center M)
-    (hl' : HasContractingLevels A N N' φ a') :
+    (hl' : HasCofinalContractingLevels A N N' φ a') :
     pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' =
       pr.casselmanPairing hsurj hker hφ ha' hl' pr' hker' hsurj' := by
   refine pr.eq_casselmanPairing_of_forall_eventually hsurj hker hφ ha' hl' pr' hker' hsurj'
     fun v l ↦ ?_
-  obtain ⟨K, hKc, hK, hKU, hKa⟩ := hasContractingLevels_iff.1 hl _
+  obtain ⟨K, hKc, hK, hKU, hKa⟩ := hasCofinalContractingLevels_iff.1 hl _
     (inter_mem ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
       ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (one_mem _)))
-  obtain ⟨c, hc⟩ := pr.exists_forall_casselmanPairing_apply_eq hsurj hker hφ ha hl pr' hker' hsurj'
-    K hKc hK hKa
+  obtain ⟨c, hc⟩ := pr.exists_forall_mem_center_casselmanPairing_apply_eq hsurj hker hφ ha hl pr'
+    hker' hsurj' K hKc hK hKa
   -- For large `k` the element `b = a' ^ k * (a ^ c)⁻¹` is in the range of the formula for `a`.
   have hU : {g : G | φ a ^ c * g * (φ a ^ c)⁻¹ ∈ K} ∈ 𝓝 1 :=
     (K.isOpen.preimage (by fun_prop)).mem_nhds (by simp)
@@ -175,8 +192,7 @@ theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.cen
     mul_mem (pow_mem ha' k) (inv_mem (pow_mem ha c))
   have hab : a ^ c * (a' ^ k * (a ^ c)⁻¹) = a' ^ k := by
     rw [Subgroup.mem_center_iff.1 hb (a ^ c), inv_mul_cancel_right]
-  have h := hc (a' ^ k * (a ^ c)⁻¹)
-    (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ hb) m).1 hm)
+  have h := hc (a' ^ k * (a ^ c)⁻¹) hb
     (fun n' hn' ↦ by
       simpa only [Set.mem_ofPred_eq, map_mul, map_inv, map_pow, mul_inv_rev, inv_inv, mul_assoc]
         using hk n' hn')

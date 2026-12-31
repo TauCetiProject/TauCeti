@@ -16,6 +16,7 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Profinite groups of invertible pro-order
@@ -507,11 +508,9 @@ theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [Topologic
   have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
   have hfU : Topology.IsEmbedding (f.subgroupComap U₀.toSubgroup) :=
     (hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property
-  refine (h.subgroup_of_forall_mem_nhds_one (fun s hs ↦ ?_) _).of_equiv
+  exact (h.subgroup_of_forall_mem_nhds_one
+    (fun _ hs ↦ NonarchimedeanGroup.is_nonarchimedean (G := U₀) _ hs) _).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨_, hfU.continuous⟩ hfU).symm
-  obtain ⟨s', hs', hsub⟩ := (mem_nhds_subtype _ _ _).1 hs
-  obtain ⟨W, hW⟩ := NonarchimedeanGroup.is_nonarchimedean s' hs'
-  exact ⟨W.comap U₀.toSubgroup.subtype continuous_subtypeVal, (Set.preimage_mono hW).trans hsub⟩
 
 /-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
 pro-order. -/
@@ -519,16 +518,10 @@ theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [Topo
     [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
     (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
     HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) := by
-  -- `U₀` is profinite and open in `G`, so `G` is nonarchimedean.
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
   have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
-  have : NonarchimedeanGroup U₀ := ⟨fun s hs ↦
-    let ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one isOpen_interior
-      (mem_interior_iff_mem_nhds.2 hs)
-    ⟨N.toOpenSubgroup, hN.trans interior_subset⟩⟩
-  have : NonarchimedeanGroup G := NonarchimedeanGroup.nonarchimedean_of_emb
-    U₀.toSubgroup.subtype U₀.isOpen.isOpenEmbedding_subtypeVal
-  exact h.comap hU₀ (f := H.subtype) .subtypeVal
+  exact h.of_isEmbedding (f := H.subtype.subgroupComap U₀.toSubgroup)
+    ((Topology.IsEmbedding.subtypeVal.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
 
 end Subgroups
 

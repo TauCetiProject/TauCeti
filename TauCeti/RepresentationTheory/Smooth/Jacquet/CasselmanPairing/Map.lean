@@ -23,7 +23,7 @@ Let `ρ` be an admissible representation of `G` on `V` over a commutative Artini
 a Levi factor of a parabolic subgroup `P = M N` and `N'` is the unipotent radical of the opposite
 parabolic. Let `pr : V → W` be a surjective intertwining map of representations of `M` with kernel
 `V(N)`, a model of the Jacquet module `V_N`. Assume that `N` and `N'` have cofinally many
-contracting levels for a central element `a` of `M` (`TauCeti.HasContractingLevels`): every
+contracting levels for a central element `a` of `M` (`TauCeti.HasCofinalContractingLevels`): every
 neighbourhood of the identity contains a compact open subgroup `K` whose pro-order is invertible in
 `A` and which is a contracting level (`Subgroup.IsContractingLevel`). Only such `K` are used below.
 
@@ -160,7 +160,7 @@ private theorem invariantsUOperator_smoothDual_pow_apply_eq_zero [IsSmooth ρ]
       (L := (K.toSubgroup ⊓ N : Subgroup G)) (fun _ ↦ hl.exists_eq_mul_symm)
       (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
       (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ (inv_mem ha)) m).1)
-      (by simpa using hl.inv_conj_mem) (by simpa using hl.conj_mem)) k]
+      hl.map_inv_conj_mem hl.inv_map_inv_conj_mem) k]
   refine Subtype.ext ?_
   rw [coe_invariantsUOperator_apply, ZeroMemClass.coe_zero]
   have hmem := ρ.smoothDual.uOperator_apply_mem_invariants K.toSubgroup hK (φ a⁻¹ ^ k) l
@@ -186,12 +186,13 @@ admissible representation over a noetherian ring. Two linear forms on `W` that a
 theorem eq_of_forall_eventually_apply_eq [IsNoetherianRing A] [IsAdmissible ρ]
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
-    (ha : a ∈ Subgroup.center M) (hl : HasContractingLevels A N N' φ a) {μ μ' : Dual A W}
+    (ha : a ∈ Subgroup.center M) (hl : HasCofinalContractingLevels A N N' φ a) {μ μ' : Dual A W}
     (h : ∀ v, ∀ᶠ k : ℕ in atTop, μ (J (a ^ k) (pr v)) = μ' (J (a ^ k) (pr v))) : μ = μ' := by
   refine LinearMap.ext fun w ↦ ?_
   obtain ⟨v, rfl⟩ := hsurj w
   obtain ⟨K, hKc, hK, hKv, hKl⟩ :=
-    hasContractingLevels_iff.1 hl _ ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
+    hasCofinalContractingLevels_iff.1 hl _
+      ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hKc
   have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
   let U := ρ.invariantsUOperator K.toSubgroup hK (φ a)
@@ -214,13 +215,15 @@ theorem eq_of_forall_eventually_apply_eq [IsNoetherianRing A] [IsAdmissible ρ]
           LinearMap.sub_apply, LinearMap.zero_apply, hk, sub_self]).exists
   -- The kernels of the powers of the transpose of `U` are constant from some `m` on.
   obtain ⟨m, hm⟩ := monotone_stabilizes_iff_noetherian.2 inferInstance U.dualMap.iterateKer
+  have hm := hm (m + n) (Nat.le_add_right m n)
+  simp only [LinearMap.iterateKer_coe] at hm
   have hmem : F (a ^ m)⁻¹ ∈ LinearMap.ker (U.dualMap ^ (m + n)) := by
     rw [LinearMap.mem_ker, hF, pow_add, inv_mul_cancel_left, hn]
   have h0 : F 1 = 0 := by
     rw [← inv_mul_cancel (a ^ m), ← hF]
-    exact (hm (m + n) (Nat.le_add_right m n)).ge hmem
+    exact LinearMap.mem_ker.1 (hm.ge hmem)
   have hv : v ∈ invariants (ρ.comp K.toSubgroup.subtype) :=
-    fun c ↦ mem_stabilizer.1 (hKv c.property)
+    mem_invariants_comp_subtype_iff.2 hKv
   have := LinearMap.congr_fun h0 ⟨v, hv⟩
   exact sub_eq_zero.1 (by simpa [F] using this)
 
@@ -228,14 +231,16 @@ variable [IsArtinianRing A] [IsAdmissible ρ]
 
 variable (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
   (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
-  (hφ : IsClosedEmbedding φ) (ha : a ∈ Subgroup.center M) (hl : HasContractingLevels A N N' φ a)
+  (hφ : IsClosedEmbedding φ) (ha : a ∈ Subgroup.center M)
+  (hl : HasCofinalContractingLevels A N N' φ a)
 
 omit [IsArtinianRing A] in
 include hsurj hker hφ ha hl in
 /-- Let `K` be a compact open contracting level of invertible pro-order such that `U = e_K ∘ ρ(φ a)`
-is stable on `V^K`. For a linear form `l` fixed by `K`, there is a smooth linear form on `W`
-that agrees with `l` at `a ^ k (pr v)` for all large `k`, and on the range of the `c`-th power of
-`U = e_K ∘ ρ(φ a)` as soon as the ranges of the powers of `U` are constant from `c` on. -/
+is stable on `V^K`, and let the ranges of the powers of `U` be constant from the exponent `c` on.
+For a linear form `l` fixed by `K` there is a smooth linear form on `W` whose value at
+`a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`, and whose value at `pr y` is
+`l y` for every `y` in the range of `U ^ c`. -/
 private theorem exists_smoothDual_of_isContractingLevel (l : Dual A V) (K : OpenSubgroup G)
     [CompactSpace K.toSubgroup] (hK : HasUnitProOrder A K.toSubgroup)
     (hKl : K.toSubgroup.IsContractingLevel N N' φ a)
@@ -267,7 +272,7 @@ private theorem exists_smoothDual_forall_eventually_apply_eq
     ∃ μ : J.dual.smoothVectors.toSubmodule, ∀ v, ∀ᶠ k : ℕ in atTop,
       (μ : Dual A W) (J (a ^ k) (pr v)) = (l : Dual A V) (ρ (φ (a ^ k)) v) := by
   obtain ⟨K, hKc, hK, hKv, hKl⟩ :=
-    hasContractingLevels_iff.1 hl _
+    hasCofinalContractingLevels_iff.1 hl _
       ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (one_mem _))
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hKc
   have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
@@ -311,8 +316,8 @@ noncomputable def casselmanMap : IntertwiningMap (ρ.smoothDual.comp φ) J.smoot
     rw [h₁, MonoidHom.comp_apply, smoothDual_apply_coe, smoothDual_apply_coe, hJ, h₂, ← hρ,
       map_inv φ]
 
-/-- The defining property of `casselmanMap`: its value at `l` agrees with `l` at `a ^ k (pr v)` for
-all large `k`. -/
+/-- The defining property of `casselmanMap`: the value of the linear form `casselmanMap l` at
+`a ^ k (pr v)` is `l (φ(a) ^ k v)` for all large `k`. -/
 theorem eventually_casselmanMap_apply_eq (l : ρ.dual.smoothVectors.toSubmodule) (v : V) :
     ∀ᶠ k : ℕ in atTop, (pr.casselmanMap hsurj hker hφ ha hl l : Dual A W) (J (a ^ k) (pr v)) =
       (l : Dual A V) (ρ (φ (a ^ k)) v) :=
@@ -329,8 +334,8 @@ theorem casselmanMap_apply_eq_of_forall_eventually {l : ρ.dual.smoothVectors.to
     filter_upwards [pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l v, h v] with k h₁ h₂
     rw [h₁, h₂])
 
-/-- **Casselman's map is surjective.** A smooth linear form `μ` on `W` that is fixed by `φ⁻¹(K)` for
-a contracting level `K` is the image of `μ ∘ pr ∘ e_K`. -/
+/-- **Casselman's map is surjective**: every smooth linear form on `W` is the image of a smooth
+linear form on `V`. -/
 theorem casselmanMap_surjective : Function.Surjective (pr.casselmanMap hsurj hker hφ ha hl) := by
   intro μ
   have : IsSmooth (ρ.comp φ) := IsSmooth.comp hφ.continuous
@@ -338,7 +343,7 @@ theorem casselmanMap_surjective : Function.Surjective (pr.casselmanMap hsurj hke
   have hμ := (IsSmooth.isOpen_stabilizer (ρ := J.smoothDual) μ).mem_nhds (one_mem _)
   rw [hφ.isInducing.nhds_eq_comap, map_one, mem_comap] at hμ
   obtain ⟨U, hU, hUμ⟩ := hμ
-  obtain ⟨K, hKc, hK, hKU, hKl⟩ := hasContractingLevels_iff.1 hl U hU
+  obtain ⟨K, hKc, hK, hKU, hKl⟩ := hasCofinalContractingLevels_iff.1 hl U hU
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hKc
   refine ⟨⟨((μ : Dual A W) ∘ₗ pr.toLinearMap) ∘ₗ smoothAverage (ρ.comp K.toSubgroup.subtype) hK,
     ρ.comp_smoothAverage_mem_smoothVectors_dual K hK _⟩,
@@ -349,9 +354,10 @@ theorem casselmanMap_surjective : Function.Surjective (pr.casselmanMap hsurj hke
   simp only [LinearMap.comp_apply, toLinearMap_apply]
 
 /-- **The range of validity of Casselman's formula.** Let `K` be a compact open contracting level of
-pro-order invertible in `A`. There is one exponent `c` such that the value of `casselmanMap` at `l`
-agrees with `l` at `a ^ c * b`, for all vectors and smooth linear forms fixed by `K` and all `b` in
-`M` such that `b⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(b)⁻¹` conjugates `K ∩ N'` into `K`. -/
+pro-order invertible in `A`. There is one exponent `c` such that the value of the linear form
+`casselmanMap l` at `(a ^ c * b) (pr v)` is `l (φ(a ^ c * b) v)`, for all vectors `v` and smooth
+linear forms `l` fixed by `K` and all `b` in `M` such that `b⁻¹` conjugates `φ⁻¹(K)` into itself and
+`φ(b)⁻¹` conjugates `K ∩ N'` into `K`. -/
 theorem exists_forall_casselmanMap_apply_eq (K : OpenSubgroup G) (hKc : IsCompact (K : Set G))
     (hK : HasUnitProOrder A K) (hKl : K.toSubgroup.IsContractingLevel N N' φ a) :
     ∃ c : ℕ, ∀ b : M, (∀ m ∈ K.toSubgroup.comap φ, b⁻¹ * m * b ∈ K.toSubgroup.comap φ) →
@@ -369,7 +375,7 @@ theorem exists_forall_casselmanMap_apply_eq (K : OpenSubgroup G) (hKc : IsCompac
   have hlK (u : G) (hu : u ∈ K.toSubgroup) (x : V) : (l : Dual A V) (ρ u x) = (l : Dual A V) x :=
     mem_stabilizer_smoothDual_iff.1 (hl' hu) x
   have hvK : v ∈ invariants (ρ.comp K.toSubgroup.subtype) :=
-    fun u ↦ mem_stabilizer.1 (hv u.property)
+    mem_invariants_comp_subtype_iff.2 hv
   obtain ⟨μ, hμ, hμc⟩ := pr.exists_smoothDual_of_isContractingLevel hsurj hker hφ ha hl l K hK hKl
     hU hlK hc
   rw [pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl hμ]
@@ -411,13 +417,13 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
   refine le_antisymm (fun l hl0 ↦ ?_) ?_
   · rw [LinearMap.mem_ker, toLinearMap_apply] at hl0
     obtain ⟨K, hKc, hK, hKl, hKL⟩ :=
-      hasContractingLevels_iff.1 hl _
+      hasCofinalContractingLevels_iff.1 hl _
         ((IsSmooth.isOpen_stabilizer (ρ := ρ.smoothDual) l).mem_nhds (one_mem _))
     have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hKc
     have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
     have hlK : l ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp K.toSubgroup.subtype) :=
-      mem_invariants_comp_subtype_iff.2 fun c hc ↦ mem_stabilizer.1 (hKl hc)
+      mem_invariants_comp_subtype_iff.2 hKl
     -- `l ∘ ρ(φ a ^ k)` vanishes on `V^K` for some `k`
     obtain ⟨k, hk⟩ := (Module.Finite.eventually_linearMap_eq (l := atTop) (F' := fun _ ↦ 0)
       (F := fun k : ℕ ↦ (l : Dual A V) ∘ₗ ρ (φ (a ^ k)) ∘ₗ
@@ -429,10 +435,10 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
       (L := (K.toSubgroup ⊓ N : Subgroup G)) (a := a⁻¹) hker' hK
       (fun _ ↦ hKL.exists_eq_mul_symm) (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
       (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ (inv_mem ha)) m).1)
-      (by simpa using hKL.inv_conj_mem)
-      (by simpa using hKL.conj_mem) (by simpa using hKL.exists_inv_pow_conj_mem) ⟨l, hlK⟩).2
+      hKL.map_inv_conj_mem hKL.inv_map_inv_conj_mem hKL.exists_map_inv_pow_conj_mem ⟨l, hlK⟩).2
       ⟨k, invariantsUOperator_smoothDual_pow_apply_eq_zero ha hK hKL hlK
-        fun x hx ↦ LinearMap.congr_fun hk ⟨x, hx⟩⟩
+        fun x hx ↦ by simpa only [LinearMap.comp_apply, Submodule.subtype_apply,
+          LinearMap.zero_apply] using LinearMap.congr_fun hk ⟨x, hx⟩⟩
   · rw [hker', Coinvariants.ker, Submodule.span_le]
     rintro _ ⟨⟨n', l⟩, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, toLinearMap_apply, map_sub, sub_eq_zero]

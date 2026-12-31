@@ -77,7 +77,7 @@ private theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRin
     (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k)) {ϖ : 𝒪[E]} (hϖ : Irreducible ϖ)
     {t₀ : Eˣ} (ht₀ : algebraMap 𝒪[E] E ϖ = t₀)
     (hφ : IsClosedEmbedding (levi E l).subtype)
-    (hl : HasContractingLevels k (unipotent E l) (unipotent E l.oppositeCocharacter)
+    (hl : HasCofinalContractingLevels k (unipotent E l) (unipotent E l.oppositeCocharacter)
       (levi E l).subtype ⟨pointsHom E l t₀, pointsHom_mem_levi t₀⟩)
     (v : V) (f : ρ.dual.smoothVectors.toSubmodule) :
     ∃ c : ℕ, ∀ x ∈ 𝓂[E] ^ c, ∀ t : Eˣ, algebraMap 𝒪[E] E x = t →
@@ -93,7 +93,7 @@ private theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRin
   have hKl := isContractingLevel_map_congruenceSubgroup (H := H) (l := l)
     ((IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit) ht₀ hr
   rw [← hKr] at hKl
-  obtain ⟨c, hc⟩ := pr.exists_forall_casselmanPairing_apply_eq hsurj hker hφ
+  obtain ⟨c, hc⟩ := pr.exists_forall_mem_center_casselmanPairing_apply_eq hsurj hker hφ
     (l.pointsHom_mem_center_levi t₀) hl pr' hker' hsurj' K hKc (hK.hasUnitProOrder hp) hKl
   refine ⟨c, fun x hx t hxt ↦ ?_⟩
   -- Write `x = ϖ ^ c * y`; then `λ(t) = λ(ϖ) ^ c * λ(y)`, and `λ(y)⁻¹` maps `K ∩ U(-λ)` to `K`.
@@ -106,8 +106,7 @@ private theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRin
       ⟨pointsHom E l s, pointsHom_mem_levi s⟩ = ⟨pointsHom E l t, pointsHom_mem_levi t⟩ :=
     Subtype.ext (by simp [s])
   have h := hc ⟨pointsHom E l s, pointsHom_mem_levi s⟩
-    (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1
-      (Subgroup.center_le_normalizer _ (l.pointsHom_mem_center_levi s)) m).1 hm)
+    (l.pointsHom_mem_center_levi s)
     (fun n hn ↦ by
       rw [hKr] at hn
       rw [← OpenSubgroup.mem_toSubgroup, hKr]
@@ -133,7 +132,7 @@ theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   obtain ⟨t₀, ht₀⟩ := ((map_ne_zero_iff _ (IsFractionRing.injective 𝒪[E] E)).2 hϖ.ne_zero).isUnit
   have hφ : IsClosedEmbedding (levi E l).subtype := l.isClosed_levi.isClosedEmbedding_subtypeVal
-  have hl := hasContractingLevels_unipotent (A := k) (l := l) p hp
+  have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) p hp
     ((IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit) ht₀.symm
   have ha := l.pointsHom_mem_center_levi t₀
   exact ⟨pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj',
@@ -159,7 +158,7 @@ theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   obtain ⟨t₀, ht₀⟩ := ((map_ne_zero_iff _ (IsFractionRing.injective 𝒪[E] E)).2 hϖ.ne_zero).isUnit
   have hϖm : ϖ ∈ 𝓂[E] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
-  have hl := hasContractingLevels_unipotent (A := k) (l := l) p hp hϖm ht₀.symm
+  have hl := hasCofinalContractingLevels_unipotent (A := k) (l := l) p hp hϖm ht₀.symm
   refine LinearMap.flip_inj (LinearMap.ext fun w' ↦ ?_)
   obtain ⟨f, rfl⟩ := hsurj' w'
   refine pr.eq_of_forall_eventually_apply_eq hsurj hN (l.pointsHom_mem_center_levi t₀) hl

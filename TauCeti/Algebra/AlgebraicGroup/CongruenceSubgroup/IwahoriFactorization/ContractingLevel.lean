@@ -34,7 +34,8 @@ contracting levels over every ring in which `p` is invertible.
 
 * `TauCeti.Cocharacter.isContractingLevel_map_congruenceSubgroup`: the image of `G(𝒪)ₘ` is a
   contracting level.
-* `TauCeti.Cocharacter.hasContractingLevels_unipotent`: there are cofinally many contracting levels.
+* `TauCeti.Cocharacter.hasCofinalContractingLevels_unipotent`: there are cofinally many contracting
+  levels.
 
 ## References
 
@@ -94,11 +95,12 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
 smooth affine group `G` over the valuation ring of a nonarchimedean local field `E`, and `ϖ ≠ 0` an
 element of the maximal ideal. If the residue characteristic is a unit in `A`, then `U(λ)(E)` and
 `U(-λ)(E)` have cofinally many contracting levels for `λ(ϖ) ∈ Z(λ)(E)`. -/
-theorem hasContractingLevels_unipotent [IsNonarchimedeanLocalField E] {A : Type*} [Semiring A]
-    (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : A)) (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t) :
-    HasContractingLevels A (unipotent E l) (unipotent E l.oppositeCocharacter) (levi E l).subtype
-      ⟨pointsHom E l t, pointsHom_mem_levi t⟩ :=
-  hasContractingLevels_iff.2 fun _ hU ↦ by
+theorem hasCofinalContractingLevels_unipotent [IsNonarchimedeanLocalField E] {A : Type*}
+    [Semiring A] (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : A)) (hϖ : ϖ ∈ 𝓂[E])
+    (ht : algebraMap 𝒪[E] E ϖ = t) :
+    HasCofinalContractingLevels A (unipotent E l) (unipotent E l.oppositeCocharacter)
+      (levi E l).subtype ⟨pointsHom E l t, pointsHom_mem_levi t⟩ :=
+  hasCofinalContractingLevels_iff.2 fun _ hU ↦ by
     obtain ⟨K, _, hm, hKm, hKc, hK, hKU⟩ := exists_openSubgroup_eq_map_congruenceSubgroup p hU
     have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
     have : SeparatelyContinuousMul K := K.toSubgroup.toSubmonoid.separatelyContinuousMul
