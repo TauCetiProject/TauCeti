@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.HighestRoot
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The affine Weyl group of `GL_n` in coordinates
@@ -27,21 +28,45 @@ finite part of this affine root is `e_a - e_b`, where `(a, b)` is `(k, k + 1)` o
 (`TauCeti.GeneralLinear.affineSimpleRootIndex`). The alcove is shifted along `e_a - e_b` and its
 negative only (`TauCeti.GeneralLinear.alcoveShift_affineSimpleReflection`).
 
+For `n ≥ 1` the affine Dynkin diagram is a cycle with `n + 1` nodes. The element
+`x ↦ (x_n + 1, x_0, …, x_(n-1))` of the extended affine Weyl group preserves the fundamental alcove,
+and conjugation by it rotates this cycle (`TauCeti.GeneralLinear.alcoveRotation`). So every simple
+reflection is conjugate to an adjacent transposition by an element of length zero.
+
 ## Main definitions
 
 * `TauCeti.GeneralLinear.affineSimpleReflection`: the simple reflections in coordinates.
 * `TauCeti.GeneralLinear.affineSimpleRootIndex`: the matrix position of the corresponding affine
   root.
+* `TauCeti.GeneralLinear.alcoveRotation`: the rotation of the fundamental alcove, an element of
+  length zero.
 
 ## Main results
 
 * `TauCeti.GeneralLinear.coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff`: the
   affine Weyl group consists of the pairs `(a, w)` with `∑ i, a i = 0`.
-* `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: the simple reflections have
-  length one.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection`: for `n ≠ 0` the simple
+  reflections have length one.
 * `TauCeti.GeneralLinear.mem_range_componentAffineWeylCoxeterSystem_simple_iff`: these are the
   simple reflections of the Coxeter system
   `RootPairing.Base.componentAffineWeylCoxeterSystem` of the affine Weyl group.
+* `TauCeti.GeneralLinear.exists_inclusion_simple_eq_affineSimpleReflection`: conversely, for
+  `n ≠ 0` every reflection given by the coordinates of a node is one of these.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection_mul_eq_or` and
+  `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_eq_or`: for `n ≠ 0`,
+  multiplication by a simple reflection changes the length by one.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection_mul_of_lt` and
+  `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_of_lt`: the lengths add up if
+  the simple reflection increases the length.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul`: the
+  exchange property.
+* `TauCeti.GeneralLinear.exists_mul_affineSimpleReflection_eq_mul`: for `n ≠ 0` every simple
+  reflection is conjugate to an adjacent transposition by an element of length zero.
+* `TauCeti.GeneralLinear.exists_eq_mul_affineSimpleReflection_some_mul`: an element of positive
+  length is the product of an element of length zero, an adjacent transposition and an element which
+  is shorter by one.
+* `TauCeti.GeneralLinear.exists_eq_mul_affineSimpleReflection_some_mul_of_length_mul_eq`: the same
+  for the second factor of a product in which the lengths add up.
 
 ## References
 
@@ -201,6 +226,76 @@ theorem alcoveShift_affineSimpleReflection (s : Option (Fin n))
   rw [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, toAdd_affineSimpleReflection_left_sub]
   ring
 
+/-! ### The rotation of the fundamental alcove -/
+
+/-- **The rotation of the fundamental alcove** of `GL_(n+1)`: the element
+`x ↦ (x_n + 1, x_0, …, x_(n-1))` of the extended affine Weyl group, with translation part `e_0` and
+permutation `i ↦ i + 1`. It has length zero, and conjugation by it rotates the affine Dynkin
+diagram. -/
+def alcoveRotation (n : ℕ) :
+    PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)) :=
+  ⟨fun i ↦ .ofAdd (if i = 0 then 1 else 0), finRotate (n + 1)⟩
+
+/-- The translation part of the rotation of the alcove is `e_0`. -/
+@[simp]
+theorem alcoveRotation_left_apply (i : Fin (n + 1)) :
+    (alcoveRotation n).left i = .ofAdd (if i = 0 then 1 else 0) :=
+  (rfl)
+
+/-- The permutation of the rotation of the alcove is `i ↦ i + 1`. -/
+@[simp]
+theorem alcoveRotation_right : (alcoveRotation n).right = finRotate (n + 1) :=
+  (rfl)
+
+/-- The rotation of the alcove does not shift the alcove along any root. -/
+@[simp]
+theorem alcoveShift_alcoveRotation (p : DiagonalRootIndex.{u} (n + 1)) :
+    (diagonalRootBase n).alcoveShift
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (alcoveRotation n)) p = 0 := by
+  obtain ⟨⟨⟨i⟩, ⟨j⟩⟩, hp⟩ := p
+  rw [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, alcoveRotation_right,
+    alcoveRotation_left_apply, alcoveRotation_left_apply]
+  cases i using Fin.cases <;> cases j using Fin.cases <;>
+    simp [Fin.finRotate_symm_zero, Fin.finRotate_symm_succ, -finRotate_symm_apply,
+      Fin.castSucc_lt_last, (Fin.le_last _).not_gt] at hp ⊢
+
+/-- The rotation of the alcove carries the affine node to the node `0`. -/
+theorem alcoveRotation_mul_affineSimpleReflection_none (m : ℕ) :
+    alcoveRotation (m + 1) * affineSimpleReflection (m + 1) none =
+      affineSimpleReflection (m + 1) (some 0) * alcoveRotation (m + 1) := by
+  refine SemidirectProduct.ext (funext fun i ↦ Multiplicative.toAdd.injective ?_) ?_
+  · have h : swap (0 : Fin (m + 2)) 1 i = 0 ↔ i = 1 := by
+      rw [swap_apply_eq_iff, swap_apply_left]
+    cases i using Fin.cases with
+    | zero => simp [Fin.finRotate_symm_zero, -finRotate_symm_apply]
+    | succ i =>
+      have h' : i.succ = 1 ↔ i = 0 := by rw [← Fin.succ_zero_eq_one', Fin.succ_inj]
+      simp [Fin.finRotate_symm_succ, -finRotate_symm_apply, h, h']
+  · simp [Equiv.mul_swap_eq_swap_mul, swap_comm]
+
+/-- The rotation of the alcove carries the last node of the finite Dynkin diagram to the affine
+node. -/
+theorem alcoveRotation_mul_affineSimpleReflection_some_last (m : ℕ) :
+    alcoveRotation (m + 1) * affineSimpleReflection (m + 1) (some (Fin.last m)) =
+      affineSimpleReflection (m + 1) none * alcoveRotation (m + 1) := by
+  refine SemidirectProduct.ext (funext fun i ↦ Multiplicative.toAdd.injective ?_) ?_
+  · have h : swap (0 : Fin (m + 2)) (Fin.last _) i = 0 ↔ i = Fin.last _ := by
+      rw [swap_apply_eq_iff, swap_apply_left]
+    simp [h]
+  · simp [Equiv.mul_swap_eq_swap_mul, swap_comm]
+
+/-- The rotation of the alcove carries the node `k` of the finite Dynkin diagram to the node
+`k + 1`, if `k` is not the last one. -/
+theorem alcoveRotation_mul_affineSimpleReflection_some_castSucc (m : ℕ) (k : Fin m) :
+    alcoveRotation (m + 1) * affineSimpleReflection (m + 1) (some k.castSucc) =
+      affineSimpleReflection (m + 1) (some k.succ) * alcoveRotation (m + 1) := by
+  refine SemidirectProduct.ext (funext fun i ↦ Multiplicative.toAdd.injective ?_) ?_
+  · have h : swap k.succ.castSucc k.succ.succ i = 0 ↔ i = 0 := by
+      rw [swap_apply_eq_iff, swap_apply_of_ne_of_ne] <;> simp [Fin.ext_iff]
+    simp [h, -Fin.castSucc_succ]
+  · simp [Equiv.mul_swap_eq_swap_mul, -finRotate_apply, Fin.finRotate_castSucc, Fin.succ_castSucc,
+      -Fin.castSucc_succ]
+
 section Length
 
 variable [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
@@ -262,6 +357,191 @@ theorem mem_range_componentAffineWeylCoxeterSystem_simple_iff
     rw [hw, RootPairing.Base.iwahoriWeylLength_inclusion_affineWeylGroup,
       CoxeterSystem.length_eq_one_iff] at h
     exact h.imp fun _ ↦ Eq.symm
+
+/-- For `n ≠ 0`, every simple reflection `TauCeti.GeneralLinear.affineSimpleReflection` in
+coordinates is one of the simple reflections of the Coxeter system
+`RootPairing.Base.componentAffineWeylCoxeterSystem`. -/
+theorem exists_inclusion_simple_eq_affineSimpleReflection (hn : n ≠ 0) (t : Option (Fin n)) :
+    ∃ s : (diagonalRootBase.{u} n).AffineDynkinNode,
+      Subgroup.inclusion (diagonalRootDatum.{u} _).affineWeylGroup_le_extendedAffineWeylGroup
+          ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) =
+        diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t) := by
+  obtain ⟨s, hs⟩ := (mem_range_componentAffineWeylCoxeterSystem_simple_iff (w := ⟨_,
+    (coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff _).2
+      (sum_toAdd_affineSimpleReflection_left t)⟩)).2 ⟨hn, t, rfl⟩
+  exact ⟨s, Subtype.ext (by rw [hs, Subgroup.coe_inclusion])⟩
+
+/-- For `n ≥ 1`, multiplication on the left by a simple reflection changes the length by one. -/
+theorem iwahoriWeylLength_affineSimpleReflection_mul_eq_or (hn : n ≠ 0) (t : Option (Fin n))
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t * w)) =
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) + 1 ∨
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t * w)) + 1 =
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) := by
+  obtain ⟨s, hs⟩ := exists_inclusion_simple_eq_affineSimpleReflection hn t
+  rw [map_mul, ← hs]
+  exact (diagonalRootBase n).iwahoriWeylLength_inclusion_simple_mul s _
+
+/-- For `n ≥ 1`, multiplication on the right by a simple reflection changes the length by one. -/
+theorem iwahoriWeylLength_mul_affineSimpleReflection_eq_or (hn : n ≠ 0) (t : Option (Fin n))
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (w * affineSimpleReflection n t)) =
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) + 1 ∨
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (w * affineSimpleReflection n t)) + 1 =
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) := by
+  obtain ⟨s, hs⟩ := exists_inclusion_simple_eq_affineSimpleReflection hn t
+  rw [map_mul, ← hs]
+  exact (diagonalRootBase n).iwahoriWeylLength_mul_inclusion_simple _ s
+
+/-- If a simple reflection lengthens `w` from the left, then the lengths add up. -/
+theorem iwahoriWeylLength_affineSimpleReflection_mul_of_lt {t : Option (Fin n)}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (affineSimpleReflection n t * w))) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t * w)) =
+      (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv _ (affineSimpleReflection n t)) +
+        (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  have := iwahoriWeylLength_affineSimpleReflection_mul_eq_or.{u} hn t w
+  rw [iwahoriWeylLength_affineSimpleReflection hn]
+  omega
+
+/-- If a simple reflection lengthens `w` from the right, then the lengths add up. -/
+theorem iwahoriWeylLength_mul_affineSimpleReflection_of_lt {t : Option (Fin n)}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (w * affineSimpleReflection n t))) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (w * affineSimpleReflection n t)) =
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) +
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv _ (affineSimpleReflection n t)) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  have := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{u} hn t w
+  rw [iwahoriWeylLength_affineSimpleReflection hn]
+  omega
+
+/-- **The exchange property.** Let `s` and `t` be simple reflections of the affine Weyl group. If
+`ℓ(s w t) ≤ ℓ(w)`, then `ℓ(s w) < ℓ(w)`, or `ℓ(w t) < ℓ(w)`, or `s w = w t`. -/
+theorem iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul {s t : Option (Fin n)}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _
+        (affineSimpleReflection n s * w * affineSimpleReflection n t)) ≤
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w)) :
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n s * w)) <
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) ∨
+    (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (w * affineSimpleReflection n t)) <
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv _ w) ∨
+    affineSimpleReflection n s * w = w * affineSimpleReflection n t := by
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  obtain ⟨s', hs⟩ := exists_inclusion_simple_eq_affineSimpleReflection.{u} hn s
+  obtain ⟨t', ht⟩ := exists_inclusion_simple_eq_affineSimpleReflection.{u} hn t
+  rw [map_mul, map_mul, ← hs, ← ht] at hw
+  have h :=
+    RootPairing.Base.iwahoriWeylLength_lt_or_lt_or_inclusion_simple_mul_eq_mul_inclusion_simple _
+      hw
+  rwa [hs, ht, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq] at h
+
+/-- The rotation of the alcove has length zero. -/
+@[simp]
+theorem iwahoriWeylLength_alcoveRotation :
+    (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (alcoveRotation n)) = 0 :=
+  (diagonalRootBase n).iwahoriWeylLength_eq_zero_iff_alcoveShift.2 alcoveShift_alcoveRotation
+
+/-- For `n ≥ 1` every simple reflection of the affine Weyl group is conjugate to the transposition
+of two adjacent indices by an element of length zero. -/
+theorem exists_mul_affineSimpleReflection_eq_mul (hn : n ≠ 0) (t : Option (Fin n)) :
+    ∃ τ k, (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) τ) = 0 ∧
+      τ * affineSimpleReflection n t = affineSimpleReflection n (some k) * τ := by
+  obtain _ | k := t
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    exact ⟨_, 0, iwahoriWeylLength_alcoveRotation, alcoveRotation_mul_affineSimpleReflection_none m⟩
+  · exact ⟨1, k, by simp, by rw [one_mul, mul_one]⟩
+
+/-- **Shortening an element of positive length** on the left: it is the product of an element of
+length zero, the transposition of two adjacent indices and an element which is shorter by one. -/
+theorem exists_eq_mul_affineSimpleReflection_some_mul
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hg : (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ g) ≠ 0) :
+    ∃ τ k g', (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) τ) = 0 ∧
+      g = τ * affineSimpleReflection n (some k) * g' ∧
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ g) =
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ g') + 1 := by
+  obtain ⟨s, hs⟩ := (diagonalRootBase n).exists_iwahoriWeylLength_inclusion_simple_mul_add_one hg
+  obtain ⟨hn, t, ht⟩ := mem_range_componentAffineWeylCoxeterSystem_simple_iff.1 ⟨s, rfl⟩
+  have ht : diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t) =
+      Subgroup.inclusion (diagonalRootDatum.{u} _).affineWeylGroup_le_extendedAffineWeylGroup
+        ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) :=
+    Subtype.ext (by rw [ht, Subgroup.coe_inclusion])
+  obtain ⟨τ, k, hτ, hk⟩ := exists_mul_affineSimpleReflection_eq_mul.{u} hn t
+  refine ⟨τ⁻¹, k, τ * (affineSimpleReflection n t * g), ?_, ?_, ?_⟩
+  · rwa [map_inv, RootPairing.Base.iwahoriWeylLength_inv]
+  · calc g = τ⁻¹ * (τ * affineSimpleReflection n t) * (affineSimpleReflection n t * g) := by
+          rw [inv_mul_cancel_left, ← mul_assoc, affineSimpleReflection_mul_self, one_mul]
+      _ = _ := by rw [hk]; simp only [mul_assoc]
+  · rw [map_mul, (diagonalRootBase n).iwahoriWeylLength_mul_of_left_eq_zero hτ, map_mul, ht, hs]
+
+/-- **Splitting off a factor of length one when lengths add up.** If `ℓ(x y) = ℓ(x) + ℓ(y)` and
+`ℓ(y) ≠ 0`, then `y = τ s y'` with an element `τ` of length zero, the transposition `s` of two
+adjacent indices, `ℓ(τ s) = 1` and `ℓ(y) = ℓ(y') + 1`, and the lengths also add up in the products
+`x (τ s)` and `(x (τ s)) y'`. -/
+theorem exists_eq_mul_affineSimpleReflection_some_mul_of_length_mul_eq
+    {x y : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hxy : (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) (x * y)) =
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) x) +
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) y))
+    (hy : (diagonalRootBase n).iwahoriWeylLength
+      (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) y) ≠ 0) :
+    ∃ τ k y', (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) τ) = 0 ∧
+      y = τ * affineSimpleReflection n (some k) * y' ∧
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+          (τ * affineSimpleReflection n (some k))) = 1 ∧
+      (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) y) =
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) y') + 1 ∧
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+          (x * (τ * affineSimpleReflection n (some k)))) =
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) x) + 1 ∧
+      (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+          (x * (τ * affineSimpleReflection n (some k)) * y')) =
+        (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
+          (x * (τ * affineSimpleReflection n (some k)))) +
+        (diagonalRootBase n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1) y') := by
+  obtain ⟨τ, k, y', hτ, rfl, hy'⟩ := exists_eq_mul_affineSimpleReflection_some_mul hy
+  have hs : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u}
+      (n + 1) (τ * affineSimpleReflection n (some k))) = 1 := by
+    rw [map_mul, RootPairing.Base.iwahoriWeylLength_mul_of_left_eq_zero _ hτ,
+      iwahoriWeylLength_affineSimpleReflection (Nat.ne_zero_of_lt k.isLt)]
+  have h := (diagonalRootBase n).iwahoriWeylLength_mul_eq_add_and_mul_mul_eq_add
+    (by simpa only [map_mul] using hxy)
+    ((congrArg _ (map_mul _ _ _)).symm.trans (hy'.trans (by rw [hs, add_comm])))
+  simp only [← map_mul, hs] at h
+  exact ⟨τ, k, y', hτ, rfl, hs, hy', h⟩
 
 end Length
 
