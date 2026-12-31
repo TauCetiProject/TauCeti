@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Space
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelPath
+import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
 import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -83,6 +84,9 @@ empty unless `y` has smaller index than `x`
   `W^u(x) ∩ W^s(y) ∩ {f = c}` on any of its levels `c`.
 * `IsAdaptedPseudoGradient.exists_notMem_morseBrokenTrajectorySpaceBoundary`: every point of a
   trajectory from `x` to `y` lies on an unbroken trajectory of the trajectory space.
+* `IsAdaptedPseudoGradient.exists_isOpenEmbedding_orbitQuotient`: for a Morse function and
+  countably many levels avoiding and separating the critical values, the unparametrized
+  trajectories form an open subspace of the trajectory space, the complement of the boundary.
 * `IsAdaptedPseudoGradient.coe_morseBrokenTrajectorySpaceComplHomeomorph_apply`,
   `IsAdaptedPseudoGradient.coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply`: an unbroken
   trajectory and its record are the same function of the levels.
@@ -229,18 +233,31 @@ theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply (hxy : x ≠ y)
       hX.morseBrokenTrajectorySpace c x y) : c ⁻¹' Ioo (f y) (f x) → M) = r := by
   rfl
 
-/-- **The unparametrized trajectories embed as the unbroken ones.** For distinct points `x` and `y`
-and a level of `c` strictly between `f y` and `f x`, the quotient of `W^u(x) ∩ W^s(y)` by the orbits
-of the flow embeds in `L(x, y)` onto the complement of the boundary, by the map `Flow.orbitRecord`
-to the records of orbits. -/
-theorem exists_isEmbedding_orbitQuotient (hxy : x ≠ y)
-    (hlevel : (c ⁻¹' Ioo (f y) (f x)).Nonempty) :
-    ∃ j : Quotient (Flow.connectingOrbitSetoid hX.flow x y) → hX.morseBrokenTrajectorySpace c x y,
-      Topology.IsEmbedding j ∧ range j = (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ :=
-  ⟨Flow.orbitRecord hX.apply_flow_lt_of_flow_ne hX.mdifferentiable.continuous c hxy,
-    Flow.isEmbedding_orbitRecord _ _ hxy hlevel, Flow.range_orbitRecord _ _ hxy⟩
-
 end Unbroken
+
+/-- **The unparametrized trajectories form the interior of the space of broken trajectories.** For a
+Morse function `f`, distinct critical points `x` and `y`, and countably many levels, none of which
+is a critical value, with a level between any two different critical values, the space of
+unparametrized trajectories from `x` to `y`, the quotient of `W^u(x) ∩ W^s(y)` by the orbits of the
+flow, embeds as an open subspace of `L(x, y)` onto the complement of the boundary, by the map
+`Flow.orbitRecord` to the records of orbits. -/
+theorem exists_isOpenEmbedding_orbitQuotient [Countable ι] (hf : IsMorse 𝓘(ℝ, E) f)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    (hsep : ∀ x y : criticalPoints 𝓘(ℝ, E) f, f x < f y → ∃ i, c i ∈ Ioo (f x) (f y))
+    {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : x ≠ y) :
+    ∃ j : Quotient (Flow.connectingOrbitSetoid hX.flow x y) →
+        hX.morseBrokenTrajectorySpace c x y,
+      Topology.IsOpenEmbedding j ∧ range j = (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
+  -- Rest points of the flow are critical points.
+  have hcrit (z : M) (hz : ∀ t, hX.flow t z = z) : z ∈ criticalPoints 𝓘(ℝ, E) f :=
+    mem_criticalPoints_iff_mfderiv_eq_zero.2 <|
+      hX.mfderiv_eq_zero_of_mem_stableSet (Flow.self_mem_stableSet_iff.2 hz)
+  have hxy' : (x : M) ≠ y := Subtype.coe_injective.ne hxy
+  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  exact ⟨_, Flow.isOpenEmbedding_orbitRecord hX.apply_flow_lt_of_flow_ne
+    hX.mdifferentiable.continuous (hf.finite_criticalPoints.subset hcrit)
+    (fun z hz i ↦ hc i ⟨z, hcrit z hz⟩) (fun a b ha hb ↦ hsep ⟨a, hcrit a ha⟩ ⟨b, hcrit b hb⟩) hxy',
+    Flow.range_orbitRecord _ _ hxy'⟩
 
 /-- The trajectory space from a point to itself is empty. -/
 @[simp]

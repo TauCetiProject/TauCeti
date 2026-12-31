@@ -254,39 +254,39 @@ section Orbits
 
 include hω hH hHper hJ hJper hJt
 
+/-- The ends of a Floer trajectory are contractible one-periodic orbits. -/
+private theorem mem_contractiblePeriodicSolutions_and_mem {a b : ℝ → M} {u : C(ℝ × ℝ, M)}
+    (h : u ∈ floerTrajectorySpace ω H J a b) :
+    a ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
+      b ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  ⟨(mem_floerTrajectorySpace.1 h).left_mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt,
+    (mem_floerTrajectorySpace.1 h).right_mem_contractiblePeriodicSolutions hω hH hHper hJ hJper
+      hJt⟩
+
 /-- The loops through which a broken trajectory passes are contractible one-periodic orbits. -/
 theorem IsBrokenFloerTrajectory.mem_contractiblePeriodicSolutions {k : ℕ}
     {x : Fin (k + 1) → ℝ → M} {z : Fin k → C(ℝ × ℝ, M)}
     (h : IsBrokenFloerTrajectory ω H J x z) (hk : k ≠ 0) (j : Fin (k + 1)) :
-    x j ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  induction j using Fin.cases with
-  | zero =>
-    exact (mem_floerTrajectorySpace.1 (h.rel 0)).left_mem_contractiblePeriodicSolutions hω hH hHper
-      hJ hJper hJt
-  | succ j =>
-    exact (mem_floerTrajectorySpace.1 (h.rel j)).right_mem_contractiblePeriodicSolutions hω hH hHper
-      hJ hJper hJt
+    x j ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  h.mem (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt) hk j
 
 /-- If the compactified moduli space from `x₀` to `x₁` has a point, `x₀` is a contractible
 one-periodic orbit. -/
 theorem left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace
     {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
     (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
-    x₀ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-  obtain ⟨hne, k, x, z, h, rfl, rfl, -⟩ := mem_floerBrokenTrajectorySpace.1 hw
-  exact IsBrokenFloerTrajectory.mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt h
-    (by rintro rfl; exact hne rfl) _
+    x₀ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  Flow.left_mem_of_mem_brokenRecords
+    (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt) hw
 
 /-- If the compactified moduli space from `x₀` to `x₁` has a point, `x₁` is a contractible
 one-periodic orbit. -/
 theorem right_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace
     {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
     (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
-    x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-  obtain ⟨hne, k, x, z, h, rfl, rfl, -⟩ := mem_floerBrokenTrajectorySpace.1 hw
-  exact IsBrokenFloerTrajectory.mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt h
-    (by rintro rfl; exact hne rfl) _
+    x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  Flow.right_mem_of_mem_brokenRecords
+    (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt) hw
 
 end Orbits
 
@@ -305,10 +305,8 @@ theorem isConnectingRelation_floerTrajectorySpace :
   flow h t := isInvariant_translationFlow_floerTrajectorySpace t h
   apply_mem_Ioo hne h := (mem_floerTrajectorySpace.1 h).mem_Ioo_of_translationFlow_eq hω hωe hH
     hHper hJ hJper hJt hJ₀ hne (Flow.map_zero_apply _ _) rfl
-  left_mem h := (mem_floerTrajectorySpace.1 h).left_mem_contractiblePeriodicSolutions hω hH hHper hJ
-    hJper hJt
-  right_mem h := (mem_floerTrajectorySpace.1 h).right_mem_contractiblePeriodicSolutions hω hH hHper
-    hJ hJper hJt
+  left_mem h := (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt h).1
+  right_mem h := (mem_contractiblePeriodicSolutions_and_mem hω hH hHper hJ hJper hJt h).2
   left_unique h h' := (mem_floerTrajectorySpace.1 h).left_unique (mem_floerTrajectorySpace.1 h')
   right_unique h h' := (mem_floerTrajectorySpace.1 h).right_unique (mem_floerTrajectorySpace.1 h')
 

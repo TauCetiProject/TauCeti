@@ -10,7 +10,6 @@ public import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.Flow.BrokenOrbit.Basic
 import TauCeti.Dynamics.Flow.Lyapunov
-import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Order.Interval.Set.Infinite
 
 /-!
@@ -166,25 +165,31 @@ theorem exists_finite_separating_levels (f : X → ℝ) (hfin : {x | ∀ t, φ t
   exact ⟨C, hC, fun x hx ↦ disjoint_right.1 hdisj (mem_image_of_mem f hx),
     fun x y hx hy ↦ hsep _ (mem_image_of_mem f hx) _ (mem_image_of_mem f hy)⟩
 
+section Fixed
+
+variable [T2Space X]
+
+/-- The ends of an orbit from `a` to `b` are rest points. -/
+private theorem fixed_and_fixed {a b x : X} (h : x ∈ φ.unstableSet a ∩ φ.stableSet b) :
+    a ∈ {x | ∀ t, φ t x = x} ∧ b ∈ {x | ∀ t, φ t x = x} :=
+  ⟨fixed_of_mem_unstableSet h.1, fixed_of_mem_stableSet h.2⟩
+
 /-- The points through which a broken orbit with at least one component passes are rest points. -/
-theorem IsBrokenOrbit.fixed [T2Space X] {k : ℕ} {y : Fin (k + 1) → X} {z : Fin k → X}
-    (h : IsBrokenOrbit φ y z) (hk : k ≠ 0) (j : Fin (k + 1)) (t : ℝ) : φ t (y j) = y j := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  induction j using Fin.cases with
-  | zero => exact fixed_of_mem_unstableSet (h.rel 0).1 t
-  | succ j => exact fixed_of_mem_stableSet (h.rel j).2 t
+theorem IsBrokenOrbit.fixed {k : ℕ} {y : Fin (k + 1) → X} {z : Fin k → X}
+    (h : IsBrokenOrbit φ y z) (hk : k ≠ 0) (j : Fin (k + 1)) (t : ℝ) : φ t (y j) = y j :=
+  h.mem fixed_and_fixed hk j t
 
 /-- If the space of broken orbits from `p` to `q` has a point, `p` is a rest point. -/
-theorem left_fixed_of_mem_brokenOrbitSpace [T2Space X] {w : c ⁻¹' Ioo (f q) (f p) → X}
-    (hw : w ∈ brokenOrbitSpace φ f c p q) (t : ℝ) : φ t p = p := by
-  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := mem_brokenOrbitSpace.1 hw
-  exact IsBrokenOrbit.fixed h (by rintro rfl; exact hpq rfl) _ t
+theorem left_fixed_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
+    (hw : w ∈ brokenOrbitSpace φ f c p q) (t : ℝ) : φ t p = p :=
+  left_mem_of_mem_brokenRecords fixed_and_fixed hw t
 
 /-- If the space of broken orbits from `p` to `q` has a point, `q` is a rest point. -/
-theorem right_fixed_of_mem_brokenOrbitSpace [T2Space X] {w : c ⁻¹' Ioo (f q) (f p) → X}
-    (hw : w ∈ brokenOrbitSpace φ f c p q) (t : ℝ) : φ t q = q := by
-  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := mem_brokenOrbitSpace.1 hw
-  exact IsBrokenOrbit.fixed h (by rintro rfl; exact hpq rfl) _ t
+theorem right_fixed_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
+    (hw : w ∈ brokenOrbitSpace φ f c p q) (t : ℝ) : φ t q = q :=
+  right_mem_of_mem_brokenRecords fixed_and_fixed hw t
+
+end Fixed
 
 /-! ### Composition maps -/
 
@@ -234,15 +239,96 @@ end Comp
 
 /-! ### Broken orbits of a flow with a strict Lyapunov function -/
 
-variable [T2Space X] (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f)
+variable (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f)
 
-omit [T2Space X] in
-include hf in
-/-- An orbit from `p` to `q` meets every level strictly between `f q` and `f p`. -/
-private theorem exists_apply_eq_of_mem (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) {b : ℝ}
-    (hb : b ∈ Ioo (f q) (f p)) : ∃ t, f (φ t x) = b :=
-  exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet
-    (hf.comp (φ.continuous continuous_id continuous_const)) hf.continuousAt hf.continuousAt hx hb
+section T1
+
+variable [T1Space X]
+
+include hlt hf
+
+namespace IsBrokenOrbit
+
+variable {k : ℕ} {y : Fin (k + 1) → X} {z : Fin k → X}
+
+/-- **The Lyapunov function drops along a broken orbit.** -/
+theorem strictAnti_apply (h : IsBrokenOrbit φ y z) : StrictAnti fun j ↦ f (y j) :=
+  Fin.strictAnti_iff_succ_lt.2 fun j ↦
+    have hj := apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf (h.ne j) (h.rel j)
+    hj.1.trans hj.2
+
+/-- **A broken orbit passes exactly once through each level** between its ends that is not a value
+at one of its rest points. -/
+theorem existsUnique_apply_eq (h : IsBrokenOrbit φ y z) {a : ℝ}
+    (ha : a ∈ Ioo (f (y (Fin.last k))) (f (y 0))) (hy : ∀ j, f (y j) ≠ a) :
+    ∃! x, f x = a ∧ ∃ j t, φ t (z j) = x := by
+  obtain ⟨j, hj⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ f (y j)) hy ha.2 ha.1
+  obtain ⟨t, ht⟩ := exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet_of_continuous hf
+    (h.rel j) hj
+  refine ⟨φ t (z j), ⟨ht, j, t, rfl⟩, ?_⟩
+  rintro _ ⟨hx, j', t', rfl⟩
+  -- The level lies between the values at the ends of only one component.
+  have hj' := apply_mem_Ioo_of_mem_unstableSet_inter_stableSet hlt hf (h.ne j')
+    (isInvariant_unstableSet_inter_stableSet φ _ _ t' (h.rel j'))
+  obtain rfl : j' = j := (strictAnti_apply hlt hf h).antitone.eq_of_mem_Ioo_of_mem_Icc_fin hj'
+    (Ioo_subset_Icc_self (hx.symm ▸ hj))
+  rw [(strictAnti_apply_of_mem_unstableSet_inter_stableSet hlt (h.ne j') (h.rel j')).injective
+    (hx.trans ht.symm)]
+
+end IsBrokenOrbit
+
+/-- The Lyapunov function drops from `p` to `q` if the space of broken orbits from `p` to `q` has a
+point. -/
+theorem apply_lt_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
+    (hw : w ∈ brokenOrbitSpace φ f c p q) : f q < f p := by
+  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := mem_brokenOrbitSpace.1 hw
+  exact h.strictAnti_apply hlt hf (Fin.pos_iff_ne_zero.2 fun hk ↦ hpq (congrArg y hk).symm)
+
+/-- The space of broken orbits from `p` to `q` is empty if `f p ≤ f q`. -/
+theorem brokenOrbitSpace_eq_empty_of_le (h : f p ≤ f q) : brokenOrbitSpace φ f c p q = ∅ :=
+  eq_empty_of_forall_notMem fun _ hw ↦ (apply_lt_of_mem_brokenOrbitSpace hlt hf hw).not_ge h
+
+/-! ### Unparametrized orbits -/
+
+/-- **The space of unparametrized orbits inside the space of broken orbits.** The class of an orbit
+from `p` to `q ≠ p` is sent to its record, the family of its points on the levels strictly between
+`f q` and `f p`. -/
+noncomputable def orbitRecord (c : ι → ℝ) (hpq : p ≠ q) :
+    C(Quotient (φ.connectingOrbitSetoid p q), brokenOrbitSpace φ f c p q) :=
+  quotientRecord (fun _ hx ↦ hx) hpq (fun _ hb ↦ connectingOrbitHomeomorphLevelSlice hlt hf hpq hb)
+    (fun _ hb ↦ connectingOrbitHomeomorphLevelSlice_symm_apply hlt hf hpq hb) c
+
+/-- The record of a class of orbits consists of its representatives on the levels. -/
+private theorem coe_orbitRecord_apply (hpq : p ≠ q) (m : Quotient (φ.connectingOrbitSetoid p q))
+    (i : c ⁻¹' Ioo (f q) (f p)) :
+    (orbitRecord hlt hf c hpq m).val i =
+      connectingOrbitHomeomorphLevelSlice hlt hf hpq i.property m :=
+  coe_quotientRecord_apply _ hpq _ _ m i
+
+/-- The record of the class of `x` consists of the points at which the orbit of `x` crosses the
+levels. -/
+@[simp]
+theorem coe_orbitRecord_mk_apply (hpq : p ≠ q) (x : ↥(φ.unstableSet p ∩ φ.stableSet q))
+    (i : c ⁻¹' Ioo (f q) (f p)) :
+    (orbitRecord hlt hf c hpq (Quotient.mk _ x)).val i =
+      φ (levelCrossingTime φ f (c i) x) x := by
+  rw [coe_orbitRecord_apply, coe_connectingOrbitHomeomorphLevelSlice_mk]
+
+/-- The image of the space of unparametrized orbits in the space of broken orbits is the complement
+of the boundary: the unbroken orbits. -/
+theorem range_orbitRecord (hpq : p ≠ q) :
+    range (orbitRecord hlt hf c hpq) = (brokenOrbitSpaceBoundary φ f c p q)ᶜ :=
+  range_quotientRecord _ hpq _ _ (fun _ hx ↦ hx) (isInvariant_unstableSet_inter_stableSet φ p q)
+
+/-- The space of unparametrized orbits embeds in the space of broken orbits, as soon as there is a
+level strictly between `f q` and `f p`. -/
+theorem isEmbedding_orbitRecord (hpq : p ≠ q) (hlev : (c ⁻¹' Ioo (f q) (f p)).Nonempty) :
+    IsEmbedding (orbitRecord hlt hf c hpq) :=
+  isEmbedding_quotientRecord _ hpq _ _ hlev
+
+end T1
+
+variable [T2Space X]
 
 include hlt hf
 
@@ -261,25 +347,6 @@ theorem isConnectingRelation_unstableSet_inter_stableSet :
 namespace IsBrokenOrbit
 
 variable {k : ℕ} {y : Fin (k + 1) → X} {z : Fin k → X}
-
-/-- **The Lyapunov function drops along a broken orbit.** -/
-theorem strictAnti_apply (h : IsBrokenOrbit φ y z) : StrictAnti fun j ↦ f (y j) :=
-  (isConnectingRelation_unstableSet_inter_stableSet hlt hf).strictAnti_of_isOrbitChain h
-
-/-- **A broken orbit passes exactly once through each level** between its ends that is not a value
-at one of its rest points. -/
-theorem existsUnique_apply_eq (h : IsBrokenOrbit φ y z) {a : ℝ}
-    (ha : a ∈ Ioo (f (y (Fin.last k))) (f (y 0))) (hy : ∀ j, f (y j) ≠ a) :
-    ∃! x, f x = a ∧ ∃ j t, φ t (z j) = x := by
-  obtain ⟨j, hj⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ f (y j)) hy ha.2 ha.1
-  obtain ⟨t, ht⟩ := exists_apply_eq_of_mem hf (h.rel j) hj
-  refine ⟨φ t (z j), ⟨ht, j, t, rfl⟩, ?_⟩
-  rintro _ ⟨hx, j', t', rfl⟩
-  -- The level lies between the values at the ends of only one component.
-  obtain rfl := (isConnectingRelation_unstableSet_inter_stableSet hlt hf).eq_of_apply_flow_mem_Ioo h
-    (hx.symm ▸ hj)
-  rw [(strictAnti_apply_of_mem_unstableSet_inter_stableSet hlt (h.ne j') (h.rel j')).injective
-    (hx.trans ht.symm)]
 
 /-- **Every broken orbit with at least one component has a record**, if no level is the value at a
 rest point. -/
@@ -306,7 +373,7 @@ theorem exists_flow_apply_eq_level (h : IsBrokenOrbit φ y z) (j : Fin k) :
     ∃ i t, f (φ t (z j)) = c i := by
   obtain ⟨i, hi⟩ := hsep _ _ (fixed_of_mem_stableSet (h.rel j).2)
     (fixed_of_mem_unstableSet (h.rel j).1) (strictAnti_apply hlt hf h j.castSucc_lt_succ)
-  exact ⟨i, exists_apply_eq_of_mem hf (h.rel j) hi⟩
+  exact ⟨i, exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet_of_continuous hf (h.rel j) hi⟩
 
 /-- **A record determines its broken orbit.** Let the levels separate the values at the rest points.
 If `w` is a record of two broken orbits from `p` to `q`, these have the same number of components,
@@ -324,33 +391,6 @@ theorem exists_eq_cast_of_forall_flow_eq {k' : ℕ} {y' : Fin (k' + 1) → X} {z
 end Separating
 
 end IsBrokenOrbit
-
-/-- The Lyapunov function drops from `p` to `q` if the space of broken orbits from `p` to `q` has a
-point. -/
-theorem apply_lt_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
-    (hw : w ∈ brokenOrbitSpace φ f c p q) : f q < f p :=
-  (isConnectingRelation_unstableSet_inter_stableSet hlt hf).lt_of_mem_brokenRecords hw
-
-/-- The space of broken orbits from `p` to `q` is empty if `f p ≤ f q`. -/
-theorem brokenOrbitSpace_eq_empty_of_le (h : f p ≤ f q) : brokenOrbitSpace φ f c p q = ∅ :=
-  (isConnectingRelation_unstableSet_inter_stableSet hlt hf).brokenRecords_eq_empty_of_le h
-
-/-- **Points on a level of convergent orbits converge.** Let the points `v a` tend to a point `x`
-that is not a rest point and whose orbit meets the level `b`. If `w a` is a point of the orbit of
-`v a` on this level, then the `w a` tend to the point of the orbit of `x` on this level. The orbits
-of the `v a` and of `x` may have different ends, as they do when the `v a` converge to a component
-of a broken orbit. -/
-theorem exists_tendsto_flow_of_apply_eq {α : Type*} {l : Filter α} {v w : α → X} {b : ℝ}
-    (hx : ¬ ∀ t, φ t x = x) (hxb : ∃ t, f (φ t x) = b) (hlim : Tendsto v l (𝓝 x))
-    (hw : ∀ a, f (w a) = b ∧ ∃ t, φ t (v a) = w a) :
-    ∃ t, f (φ t x) = b ∧ Tendsto w l (𝓝 (φ t x)) := by
-  refine exists_tendsto_flow_of_apply_eq_of_mem
-    (isInvariant_setOf_strictAnti_and_exists_apply_eq φ f b) hf.continuousOn (fun _ h ↦ h.1)
-    (fun _ h ↦ h.2) ⟨strictAnti_apply_of_not_forall_eq hlt hx, hxb⟩ ?_ hlim hw
-  -- The points that are not rest points form an open set.
-  filter_upwards [hlim ((isClosed_setOf_forall_apply_eq φ).isOpen_compl.mem_nhds hx)] with a ha
-  obtain ⟨hwb, t, ht⟩ := hw a
-  exact ⟨strictAnti_apply_of_not_forall_eq hlt ha, t, by rw [ht, hwb]⟩
 
 section Levels
 
@@ -402,7 +442,8 @@ theorem exists_subseq_tendsto_mem_brokenOrbitSpace {w : ℕ → c ⁻¹' Ioo (f 
   exact ⟨ψ, hψ, hb.exists_tendsto_mem_brokenRecords hpq hy0 hyl (fun j ↦ hc _ (hy j))
     (fun j i hi u hu ↦ exists_tendsto_flow_of_apply_eq hlt hf
       (not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet (hb.ne j) (hg j))
-      (exists_apply_eq_of_mem hf (hg j) hi) (hconv j) hu) fun n ↦ hrec (ψ n)⟩
+      (exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet_of_continuous hf (hg j) hi)
+      (hconv j) hu) fun n ↦ hrec (ψ n)⟩
 
 /-- **The space of broken orbits is sequentially compact**, if the flow has finitely many rest
 points and no level is the value at one of them. -/
@@ -466,62 +507,6 @@ theorem isClosed_brokenOrbitSpaceBoundary [CompactSpace X] [FirstCountableTopolo
     (fun a ha b hb ↦ hsep a b ha hb) hfin fun _ _ ↦ isCompact_brokenOrbitSpace hlt hf hc hfin
 
 end Levels
-
-/-- The unparametrized orbits from `p` to `q ≠ p`, represented by their points on a level. -/
-private noncomputable def orbitLevelHomeomorph (hpq : p ≠ q) {b : ℝ} (hb : b ∈ Ioo (f q) (f p)) :
-    Quotient (φ.connectingOrbitSetoid p q) ≃ₜ
-      ↥(φ.unstableSet p ∩ φ.stableSet q ∩ {x | f x = b}) :=
-  orbitQuotientHomeomorphLevelSlice (isInvariant_unstableSet_inter_stableSet φ p q) hf.continuousOn
-    (fun _ hx ↦ strictAnti_apply_of_mem_unstableSet_inter_stableSet hlt hpq hx)
-    fun _ hx ↦ exists_apply_eq_of_mem hf hx hb
-
-/-- A point on a level represents the class of its orbit. -/
-private theorem orbitLevelHomeomorph_symm_apply (hpq : p ≠ q) {b : ℝ} (hb : b ∈ Ioo (f q) (f p))
-    (x : ↥(φ.unstableSet p ∩ φ.stableSet q ∩ {x | f x = b})) :
-    (orbitLevelHomeomorph hlt hf hpq hb).symm x = Quotient.mk _ ⟨x.val, x.property.1⟩ := by
-  rw [orbitLevelHomeomorph, orbitQuotientHomeomorphLevelSlice_symm_apply]
-
-/-- The class of the orbit of `x` is represented by its point at the crossing time of the level. -/
-private theorem coe_orbitLevelHomeomorph_mk (hpq : p ≠ q) {b : ℝ} (hb : b ∈ Ioo (f q) (f p))
-    (x : ↥(φ.unstableSet p ∩ φ.stableSet q)) :
-    (orbitLevelHomeomorph hlt hf hpq hb (Quotient.mk _ x) : X) =
-      φ (levelCrossingTime φ f b x) x := by
-  rw [orbitLevelHomeomorph, coe_orbitQuotientHomeomorphLevelSlice_mk]
-
-/-- **The space of unparametrized orbits inside the space of broken orbits.** The class of an orbit
-from `p` to `q ≠ p` is sent to its record, the family of its points on the levels strictly between
-`f q` and `f p`. -/
-noncomputable def orbitRecord (c : ι → ℝ) (hpq : p ≠ q) :
-    C(Quotient (φ.connectingOrbitSetoid p q), brokenOrbitSpace φ f c p q) :=
-  quotientRecord (fun _ hx ↦ hx) hpq (fun _ hb ↦ orbitLevelHomeomorph hlt hf hpq hb)
-    (fun _ hb ↦ orbitLevelHomeomorph_symm_apply hlt hf hpq hb) c
-
-/-- The record of a class of orbits consists of its representatives on the levels. -/
-private theorem coe_orbitRecord_apply (hpq : p ≠ q) (m : Quotient (φ.connectingOrbitSetoid p q))
-    (i : c ⁻¹' Ioo (f q) (f p)) :
-    (orbitRecord hlt hf c hpq m).val i = orbitLevelHomeomorph hlt hf hpq i.property m :=
-  coe_quotientRecord_apply _ hpq _ _ m i
-
-/-- The record of the class of `x` consists of the points at which the orbit of `x` crosses the
-levels. -/
-@[simp]
-theorem coe_orbitRecord_mk_apply (hpq : p ≠ q) (x : ↥(φ.unstableSet p ∩ φ.stableSet q))
-    (i : c ⁻¹' Ioo (f q) (f p)) :
-    (orbitRecord hlt hf c hpq (Quotient.mk _ x)).val i =
-      φ (levelCrossingTime φ f (c i) x) x := by
-  rw [coe_orbitRecord_apply, coe_orbitLevelHomeomorph_mk]
-
-/-- The image of the space of unparametrized orbits in the space of broken orbits is the complement
-of the boundary: the unbroken orbits. -/
-theorem range_orbitRecord (hpq : p ≠ q) :
-    range (orbitRecord hlt hf c hpq) = (brokenOrbitSpaceBoundary φ f c p q)ᶜ :=
-  range_quotientRecord _ hpq _ _ (fun _ hx ↦ hx) (isInvariant_unstableSet_inter_stableSet φ p q)
-
-/-- The space of unparametrized orbits embeds in the space of broken orbits, as soon as there is a
-level strictly between `f q` and `f p`. -/
-theorem isEmbedding_orbitRecord (hpq : p ≠ q) (hlev : (c ⁻¹' Ioo (f q) (f p)).Nonempty) :
-    IsEmbedding (orbitRecord hlt hf c hpq) :=
-  isEmbedding_quotientRecord _ hpq _ _ hlev
 
 /-- **The space of unparametrized orbits is an open subspace of the space of broken orbits.** Let
 the flow have finitely many rest points, and let the countably many levels avoid and separate the

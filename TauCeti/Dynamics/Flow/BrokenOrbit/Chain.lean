@@ -30,10 +30,17 @@ A *chain of orbits* from `p` to `q` (`Flow.IsOrbitChain`) is a sequence of ends
 each `j`. Given *levels* `c i ∈ ℝ`, a chain is recorded by its points on the levels strictly between
 `A q` and `A p`. This file proves the properties of the space of these records
 (`Flow.brokenRecords`) that depend only on the properties of `R` collected in
-`Flow.IsConnectingRelation`: composition, splitting at the first intermediate end, compactness, and
-the description of the boundary. Compactness is reduced to the records of single orbits
-(`Flow.unbrokenRecords`): it holds if every sequence of these has a subsequence converging to the
-record of a chain.
+`Flow.IsConnectingRelation`, the ends of orbits lying in a set `P`: composition, splitting at the
+first intermediate end, compactness, and the description of the boundary.
+
+The hypotheses on the levels vary with the result. Splitting, compactness and the boundary assume
+that no level is the value of `A` at an end in `P`. Compactness also assumes that `P` is finite and
+that every sequence of records of single orbits (`Flow.unbrokenRecords`) has a subsequence
+converging to the record of a chain (`Flow.IsConnectingRelation.isSeqCompact_brokenRecords`); it
+is then compact for countably many levels and a compact Hausdorff first-countable `X`
+(`Flow.IsConnectingRelation.isCompact_brokenRecords`). The description of the boundary, and the
+uniqueness of the chain of a record, assume that the levels *separate* the values at the ends in
+`P`: some level lies strictly between any two different ones.
 
 ## Main definitions
 
@@ -48,14 +55,23 @@ record of a chain.
 
 * `Flow.brokenRecordsComp_assoc`, `Flow.isClosedEmbedding_brokenRecordsComp`: composition is
   associative, and a closed embedding if the spaces of records are compact.
-* `Flow.IsConnectingRelation.mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem`: the record of
-  a chain is that of a single orbit, or splits at the first intermediate end.
-* `Flow.IsConnectingRelation.exists_eq_cast_of_forall_flow_eq`: a record determines its chain, up to
-  the choice of a point on each orbit, if the levels separate the ends.
-* `Flow.IsConnectingRelation.isCompact_brokenRecords`: the space of records is compact.
-* `Flow.IsConnectingRelation.brokenRecordsBoundary_eq_iUnion`: the boundary is the union of the
-  images of the composition maps.
-* `Flow.isOpenEmbedding_quotientRecord`: the unparametrized orbits form an open subspace.
+* `Flow.exists_tendsto_record_of_forall_tendsto`: points on the levels of orbits converge to points
+  of a chain if they do on each orbit of the chain.
+* `Flow.IsConnectingRelation.mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem`: for levels
+  avoiding the values at the ends, the record of a chain is that of a single orbit, or splits at
+  the first intermediate end.
+* `Flow.IsConnectingRelation.exists_eq_cast_of_forall_exists_flow_eq`: two chains with the same
+  first and last end, and with a common point on each orbit of the first, agree;
+  `Flow.IsConnectingRelation.exists_eq_cast_of_forall_flow_eq`: so a record determines its chain,
+  up to the choice of a point on each orbit, if the levels separate the ends.
+* `Flow.IsConnectingRelation.isCompact_brokenRecords`: under the hypotheses above, the space of
+  records is compact.
+* `Flow.IsConnectingRelation.brokenRecordsBoundary_eq_iUnion`: for levels avoiding and separating
+  the values at the ends, the boundary is the union of the images of the composition maps.
+* `Flow.isOpenEmbedding_quotientRecord`: the unparametrized orbits from `p` to `q`, represented on
+  each level strictly between `A q` and `A p` by homeomorphisms onto level slices, form an open
+  subspace of the space of records if the boundary is closed and there is such a level as soon as
+  there is an orbit from `p` to `q`.
 
 ## References
 
@@ -150,7 +166,7 @@ theorem unbrokenRecords_subset_brokenRecords :
 
 namespace IsOrbitChain
 
-variable {k k₁ k₂ : ℕ}
+variable {k k₁ k₂ : ℕ} {y : Fin (k + 1) → Y} {z : Fin k → X}
 
 omit [TopologicalSpace X] in
 /-- **Chains of orbits can be put end to end.** -/
@@ -163,6 +179,15 @@ theorem append {y₁ : Fin (k₁ + 1) → Y} {z₁ : Fin k₁ → X} {y₂ : Fin
   rel := Fin.forall_append_init_castSucc_succ (P := R) h h₁.rel h₂.rel
 
 omit [TopologicalSpace X] in
+/-- The ends of a chain with at least one orbit belong to `P`, if the ends of every orbit do. -/
+theorem mem (h : IsOrbitChain R y z) (hP : ∀ {a b x}, R a b x → a ∈ P ∧ b ∈ P) (hk : k ≠ 0)
+    (j : Fin (k + 1)) : y j ∈ P := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  induction j using Fin.cases with
+  | zero => exact (hP (h.rel 0)).1
+  | succ j => exact (hP (h.rel j)).2
+
+omit [TopologicalSpace X] in
 /-- A chain without its first orbit is a chain. -/
 theorem tail {y : Fin (k + 1 + 1) → Y} {z : Fin (k + 1) → X} (h : IsOrbitChain R y z) :
     IsOrbitChain R (Fin.tail y) (Fin.tail z) where
@@ -170,6 +195,27 @@ theorem tail {y : Fin (k + 1 + 1) → Y} {z : Fin (k + 1) → X} (h : IsOrbitCha
   rel j := by simpa only [Fin.tail, Fin.succ_castSucc] using h.rel j.succ
 
 end IsOrbitChain
+
+section Ends
+
+variable (hP : ∀ {a b x}, R a b x → a ∈ P ∧ b ∈ P) {w : c ⁻¹' Ioo (A q) (A p) → X}
+  (hw : w ∈ brokenRecords φ f A R c p q)
+
+include hP hw
+
+/-- If there is a record of a chain from `p` to `q`, and the ends of every orbit belong to `P`, then
+`p` belongs to `P`. -/
+theorem left_mem_of_mem_brokenRecords : p ∈ P := by
+  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
+  exact h.mem hP (by rintro rfl; exact hpq rfl) _
+
+/-- If there is a record of a chain from `p` to `q`, and the ends of every orbit belong to `P`, then
+`q` belongs to `P`. -/
+theorem right_mem_of_mem_brokenRecords : q ∈ P := by
+  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
+  exact h.mem hP (by rintro rfl; exact hpq rfl) _
+
+end Ends
 
 /-! ### Composition maps -/
 
@@ -239,10 +285,37 @@ end Comp
 
 /-! ### Limits of records -/
 
-/-- **Records converge to the record of a chain.** Let the points `φ (τ j a) (v a)` of the orbits of
-`v a` be such that for every level crossed by the `j`-th orbit of a chain, the points of the orbits
-of `φ (τ j a) (v a)` on this level converge to a point of the `j`-th orbit. Then the records of the
-orbits of `v a` converge to a record of the chain. -/
+/-- **Points on levels converge to points of a chain.** Let `c i` be levels strictly between the
+values of `A` at the first and the last of the ends `y j`, and different from the values at all of
+them, so that each lies strictly between the values at the ends of one step `j`. Suppose that for
+every such level `c i` and step `j`, points on the level `c i` of the orbits of the
+`φ (τ j a) (v a)` converge to a point of the orbit of `z j` on that level. If `w a i` is a point of
+the orbit of `v a` on the level `c i`, then the `w a` converge to a family `w₀` of points of the
+orbits of the `z j` on the levels. -/
+theorem exists_tendsto_record_of_forall_tendsto {k : ℕ} {y : Fin (k + 1) → Y} {z : Fin k → X}
+    (hc : ∀ i, c i ∈ Ioo (A (y (Fin.last k))) (A (y 0))) (hy : ∀ j i, c i ≠ A (y j))
+    {α : Type*} {l : Filter α} {v : α → X} {τ : Fin k → α → ℝ}
+    (hlim : ∀ j i, c i ∈ Ioo (A (y j.succ)) (A (y j.castSucc)) →
+      ∀ u : α → X, (∀ a, f (u a) = c i ∧ ∃ t, φ t (φ (τ j a) (v a)) = u a) →
+        ∃ t, f (φ t (z j)) = c i ∧ Tendsto u l (𝓝 (φ t (z j))))
+    {w : α → ι → X} (hw : ∀ a i, f (w a i) = c i ∧ ∃ t, φ t (v a) = w a i) :
+    ∃ w₀ : ι → X, (∀ i, f (w₀ i) = c i ∧ ∃ j t, φ t (z j) = w₀ i) ∧ Tendsto w l (𝓝 w₀) := by
+  -- The points on the level `c i` converge to a point of the orbit of the step crossing it.
+  have key (i : ι) : ∃ j t, f (φ t (z j)) = c i ∧
+      Tendsto (fun a ↦ w a i) l (𝓝 (φ t (z j))) := by
+    obtain ⟨j, hj⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ A (y j)) (c := c i)
+      (fun j ↦ (hy j i).symm) (hc i).2 (hc i).1
+    refine ⟨j, hlim j i hj _ fun a ↦ ⟨(hw a i).1, ?_⟩⟩
+    obtain ⟨t, ht⟩ := (hw a i).2
+    exact ⟨t - τ j a, by rw [← φ.map_add, sub_add_cancel, ht]⟩
+  choose j t ht hlim using key
+  exact ⟨fun i ↦ φ (t i) (z (j i)), fun i ↦ ⟨ht i, j i, t i, rfl⟩, tendsto_pi_nhds.2 hlim⟩
+
+/-- **Records converge to the record of a chain.** Let the levels avoid the values of `A` at the
+ends of a chain from `p` to `q ≠ p`. Suppose that for every level `c i` strictly between the values
+at the ends of the `j`-th orbit of the chain, points on this level of the orbits of the
+`φ (τ j a) (v a)` converge to a point of the `j`-th orbit on this level. Then the records of the
+orbits of the `v a` converge to a record of the chain. -/
 theorem IsOrbitChain.exists_tendsto_mem_brokenRecords {k : ℕ} {y : Fin (k + 1) → Y}
     {z : Fin k → X} (h : IsOrbitChain R y z) (hpq : p ≠ q) (hy0 : y 0 = p)
     (hyl : y (Fin.last k) = q) (hy : ∀ j i, c i ≠ A (y j)) {α : Type*} {l : Filter α} {v : α → X}
@@ -253,18 +326,11 @@ theorem IsOrbitChain.exists_tendsto_mem_brokenRecords {k : ℕ} {y : Fin (k + 1)
     {w : α → c ⁻¹' Ioo (A q) (A p) → X}
     (hw : ∀ a i, f (w a i) = c i ∧ ∃ t, φ t (v a) = w a i) :
     ∃ w₀ ∈ brokenRecords φ f A R c p q, Tendsto w l (𝓝 w₀) := by
-  -- The points on the level `c i` converge to a point of the orbit of the chain crossing it.
-  have key (i : c ⁻¹' Ioo (A q) (A p)) : ∃ j t, f (φ t (z j)) = c i ∧
-      Tendsto (fun a ↦ w a i) l (𝓝 (φ t (z j))) := by
-    obtain ⟨j, hj⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ A (y j)) (c := c i)
-      (fun j ↦ (hy j i).symm) (by simpa only [hy0] using i.property.2)
-      (by simpa only [hyl] using i.property.1)
-    refine ⟨j, hlim j i hj _ fun a ↦ ⟨(hw a i).1, ?_⟩⟩
-    obtain ⟨t, ht⟩ := (hw a i).2
-    exact ⟨t - τ j a, by rw [← φ.map_add, sub_add_cancel, ht]⟩
-  choose j t ht hlim using key
-  exact ⟨fun i ↦ φ (t i) (z (j i)),
-    ⟨hpq, k, y, z, h, hy0, hyl, fun i ↦ ⟨ht i, j i, t i, rfl⟩⟩, tendsto_pi_nhds.2 hlim⟩
+  subst hy0 hyl
+  obtain ⟨w₀, hw₀, hlim⟩ := exists_tendsto_record_of_forall_tendsto (A := A) (y := y) (z := z)
+    (c := fun i : c ⁻¹' Ioo (A (y (Fin.last k))) (A (y 0)) ↦ c i) (fun i ↦ i.property)
+    (fun j i ↦ hy j i) hlim hw
+  exact ⟨w₀, ⟨hpq, k, y, z, h, rfl, rfl, hw₀⟩, hlim⟩
 
 /-! ### Connecting relations -/
 
@@ -297,12 +363,9 @@ section Chain
 
 variable {k : ℕ} {y : Fin (k + 1) → Y} {z : Fin k → X}
 
-/-- The ends of a chain with at least one orbit belong to `P`. -/
-theorem mem_of_isOrbitChain (h : IsOrbitChain R y z) (hk : k ≠ 0) (j : Fin (k + 1)) : y j ∈ P := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  induction j using Fin.cases with
-  | zero => exact hR.left_mem (h.rel 0)
-  | succ j => exact hR.right_mem (h.rel j)
+/-- The ends of an orbit belong to `P`. -/
+theorem mem {a b : Y} {x : X} (h : R a b x) : a ∈ P ∧ b ∈ P :=
+  ⟨hR.left_mem h, hR.right_mem h⟩
 
 /-- The values of `A` decrease strictly along a chain. -/
 theorem strictAnti_of_isOrbitChain (h : IsOrbitChain R y z) : StrictAnti fun j ↦ A (y j) :=
@@ -331,16 +394,6 @@ variable {w : c ⁻¹' Ioo (A q) (A p) → X} (hw : w ∈ brokenRecords φ f A R
 
 include hw
 
-/-- If there is a record of a chain from `p` to `q`, then `p` belongs to `P`. -/
-theorem left_mem_of_mem_brokenRecords : p ∈ P := by
-  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
-  exact hR.mem_of_isOrbitChain h (by rintro rfl; exact hpq rfl) _
-
-/-- If there is a record of a chain from `p` to `q`, then `q` belongs to `P`. -/
-theorem right_mem_of_mem_brokenRecords : q ∈ P := by
-  obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
-  exact hR.mem_of_isOrbitChain h (by rintro rfl; exact hpq rfl) _
-
 /-- If there is a record of a chain from `p` to `q`, then `A q < A p`. -/
 theorem lt_of_mem_brokenRecords : A q < A p := by
   obtain ⟨hpq, k, y, z, h, rfl, rfl, -⟩ := hw
@@ -355,18 +408,13 @@ theorem brokenRecords_eq_empty_of_le (h : A p ≤ A q) : brokenRecords φ f A R 
 
 /-! ### A record determines its chain -/
 
-section Unique
-
-variable (hsep : ∀ a ∈ P, ∀ b ∈ P, A a < A b → ∃ i, c i ∈ Ioo (A a) (A b))
-
-include hsep
-
-/-- Uniqueness of the chain, for two chains having a common point on each level. -/
-private theorem exists_eq_cast_of_forall_exists_flow_eq {k k' : ℕ} {y : Fin (k + 1) → Y}
+/-- **Chains with a common point on each orbit agree.** If two chains have the same first and last
+end, and each orbit of the first has a point on an orbit of the second, they have the same length
+and the same ends, and their orbits agree. -/
+theorem exists_eq_cast_of_forall_exists_flow_eq {k k' : ℕ} {y : Fin (k + 1) → Y}
     {z : Fin k → X} {y' : Fin (k' + 1) → Y} {z' : Fin k' → X} (h : IsOrbitChain R y z)
     (h' : IsOrbitChain R y' z') (h0 : y 0 = y' 0) (hl : y (Fin.last k) = y' (Fin.last k'))
-    (H : ∀ i, c i ∈ Ioo (A (y (Fin.last k))) (A (y 0)) →
-      ∃ x, f x = c i ∧ (∃ j t, φ t (z j) = x) ∧ ∃ j t, φ t (z' j) = x) :
+    (H : ∀ j, ∃ j' t t', φ t' (z' j') = φ t (z j)) :
     ∃ e : k = k', (∀ j, y j = y' (Fin.cast (congrArg (· + 1) e) j)) ∧
       ∀ j, ∃ t, φ t (z j) = z' (Fin.cast e j) := by
   have hA := hR.strictAnti_of_isOrbitChain h
@@ -379,33 +427,36 @@ private theorem exists_eq_cast_of_forall_exists_flow_eq {k k' : ℕ} {y : Fin (k
   | succ k ih =>
     obtain _ | k' := k'
     · exact absurd (congrArg A (h0.trans hl.symm)) (hA (Fin.last_pos)).ne'
-    -- On a level between the first two ends of `y`, both chains are on their first orbit.
-    obtain ⟨i, hi⟩ := hsep _ (hR.right_mem (h.rel 0)) _ (hR.left_mem (h.rel 0))
-      (hA (Fin.castSucc_lt_succ (i := 0)))
-    obtain ⟨_, hx, ⟨j, t, rfl⟩, j', t', ht⟩ :=
-      H i ⟨(hA.antitone (Fin.le_last _)).trans_lt hi.1, hi.2⟩
-    obtain rfl := hR.eq_of_apply_flow_mem_Ioo h (hx ▸ hi)
+    -- The first orbits of both chains have a common point, so they run between the same ends.
+    obtain ⟨j', t, t', ht⟩ := H 0
     have h₁ := hR.flow (h.rel 0) t
     have h₂ := hR.flow (h'.rel j') t'
     rw [ht] at h₂
     obtain rfl : j' = 0 := Fin.castSucc_injective _
       (hA'.injective (congrArg A ((hR.left_unique h₁ h₂).symm.trans h0)))
-    -- Hence the second ends agree, and the remaining chains satisfy the same hypotheses.
     have h1 : y (Fin.succ 0) = y' (Fin.succ 0) := hR.right_unique h₁ h₂
-    obtain ⟨rfl, hy, hz⟩ := ih h.tail h'.tail h1 hl (fun i hi ↦ by
-      obtain ⟨x, hx, ⟨j, t, ht⟩, j', t', ht'⟩ := H i ⟨hi.1, hi.2.trans (hA (Fin.succ_pos 0))⟩
-      refine ⟨x, hx, ?_, ?_⟩
-      · induction j using Fin.cases with
-        | zero =>
-          exact absurd hi.2 (hx ▸ ht ▸ (hR.apply_flow_mem_Ioo h 0 t).1).not_gt
-        | succ j => exact ⟨j, t, ht⟩
-      · induction j' using Fin.cases with
-        | zero =>
-          exact absurd (h1 ▸ hi.2) (hx ▸ ht' ▸ (hR.apply_flow_mem_Ioo h' 0 t').1).not_gt
-        | succ j => exact ⟨j, t', ht'⟩) (hR.strictAnti_of_isOrbitChain h.tail)
+    -- A later orbit of the first chain meets a later orbit of the second, since it does not start
+    -- at the first end.
+    have H' (j : Fin k) : ∃ j' t t', φ t' (z' (Fin.succ j')) = φ t (z j.succ) := by
+      obtain ⟨j', s, s', hs⟩ := H j.succ
+      induction j' using Fin.cases with
+      | zero =>
+        have h₃ := hR.flow (h'.rel 0) s'
+        rw [hs] at h₃
+        refine absurd (hA.injective (congrArg A
+          ((hR.left_unique (hR.flow (h.rel j.succ) s) h₃).trans h0.symm))) ?_
+        exact (Fin.castSucc_pos (Fin.succ_pos j)).ne'
+      | succ j' => exact ⟨j', s, s', hs⟩
+    obtain ⟨rfl, hy, hz⟩ := ih h.tail h'.tail h1 hl H' (hR.strictAnti_of_isOrbitChain h.tail)
       (hR.strictAnti_of_isOrbitChain h'.tail)
     refine ⟨rfl, Fin.cases h0 hy, Fin.cases ⟨-t' + t, ?_⟩ hz⟩
     rw [φ.map_add, ← ht, ← φ.map_add, neg_add_cancel, φ.map_zero_apply, Fin.cast_refl, id]
+
+section Unique
+
+variable (hsep : ∀ a ∈ P, ∀ b ∈ P, A a < A b → ∃ i, c i ∈ Ioo (A a) (A b))
+
+include hsep
 
 /-- **A record determines its chain.** Let the levels separate the values of `A` at the ends in `P`.
 If two chains with the same first and last end have a common record, they have the same length and
@@ -418,8 +469,18 @@ theorem exists_eq_cast_of_forall_flow_eq {k k' : ℕ} {y : Fin (k + 1) → Y} {z
     ∃ e : k = k', (∀ j, y j = y' (Fin.cast (congrArg (· + 1) e) j)) ∧
       ∀ j, ∃ t, φ t (z j) = z' (Fin.cast e j) := by
   subst hy0 hyl
-  exact hR.exists_eq_cast_of_forall_exists_flow_eq hsep h h' hy0'.symm hyl'.symm fun i hi ↦
-    ⟨w ⟨i, hi⟩, (hw ⟨i, hi⟩).1, (hw ⟨i, hi⟩).2, hw' ⟨i, hi⟩⟩
+  have hA := hR.strictAnti_of_isOrbitChain h
+  refine hR.exists_eq_cast_of_forall_exists_flow_eq h h' hy0'.symm hyl'.symm fun j ↦ ?_
+  -- On a level between the ends of the `j`-th orbit of the first chain, the record is a point of
+  -- this orbit and of an orbit of the second chain.
+  obtain ⟨i, hi⟩ := hsep _ (hR.right_mem (h.rel j)) _ (hR.left_mem (h.rel j))
+    (hA j.castSucc_lt_succ)
+  have hi' : c i ∈ Ioo (A (y (Fin.last k))) (A (y 0)) :=
+    ⟨(hA.antitone (Fin.le_last _)).trans_lt hi.1, hi.2.trans_le (hA.antitone (Fin.zero_le _))⟩
+  obtain ⟨hwi, j₀, t, ht⟩ := hw ⟨i, hi'⟩
+  obtain ⟨j', t', ht'⟩ := hw' ⟨i, hi'⟩
+  obtain rfl := hR.eq_of_apply_flow_mem_Ioo h (j := j) (by rwa [ht, hwi])
+  exact ⟨j', t, t', ht'.trans ht.symm⟩
 
 end Unique
 
@@ -469,7 +530,7 @@ theorem mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem
         c i ∈ Ioo (A (y j.succ)) (A (y j.castSucc)) := by
       rw [← (hw i).1, ← ht]
       exact hR.apply_flow_mem_Ioo hb j t
-    refine .inr ⟨y 1, hR.mem_of_isOrbitChain hb (by simp) _, h,
+    refine .inr ⟨y 1, hb.mem hR.mem (by simp) _, h,
       ⟨hb.ne 0, z 0, hb.rel 0, fun i ↦ ?_⟩,
       ⟨fun e ↦ h.1.ne' (congrArg A e), k + 1, _, _, hb.tail, rfl, rfl, fun i ↦ ?_⟩⟩
     · obtain ⟨ha, j, t, ht⟩ := hw ⟨i, h.1.trans i.property.1, i.property.2⟩
@@ -505,7 +566,7 @@ theorem isSeqCompact_brokenRecords : IsSeqCompact (brokenRecords φ f A R c p q)
   -- Induct on the value at `p` over the finitely many ends.
   suffices key : ∀ x ∈ P, IsSeqCompact (brokenRecords φ f A R c x q) by
     intro w hw
-    exact key p (hR.left_mem_of_mem_brokenRecords (hw 0)) hw
+    exact key p (left_mem_of_mem_brokenRecords hR.mem (hw 0)) hw
   intro x hx
   have hwf := hP.wellFoundedOn (r := InvImage (· < ·) A)
   refine hwf.induction (P := fun x ↦ IsSeqCompact (brokenRecords φ f A R c x q)) hx
@@ -520,13 +581,11 @@ theorem isSeqCompact_brokenRecords : IsSeqCompact (brokenRecords φ f A R c p q)
       (levelSplitHomeomorph h.1.le h.2.le (hc r r.property) (w n)).1 ∈
         unbrokenRecords φ f A R c x r ∧
       (levelSplitHomeomorph h.1.le h.2.le (hc r r.property) (w n)).2 ∈
-        brokenRecords φ f A R c r q := by
-    by_contra hcon
-    obtain ⟨n, hn, hn'⟩ := ((not_frequently.1 hU).and
-      (eventually_all.2 fun r ↦ not_frequently.1 (not_exists.1 hcon r))).exists
-    obtain ⟨r, hr, h⟩ :=
-      (hR.mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem hc (hw n)).resolve_left hn
-    exact hn' ⟨r, hr⟩ h
+        brokenRecords φ f A R c r q :=
+    frequently_exists.1 ((not_frequently.1 hU).mono fun n hn ↦
+      let ⟨r, hr, h⟩ :=
+        (hR.mem_unbrokenRecords_or_exists_levelSplitHomeomorph_mem hc (hw n)).resolve_left hn
+      ⟨⟨r, hr⟩, h⟩).frequently
   obtain ⟨ψ, hψ, hwψ⟩ := extraction_of_frequently_atTop hfr
   have h := (hwψ 0).choose
   have hw₁ n := (hwψ n).choose_spec.1
@@ -541,9 +600,9 @@ theorem isSeqCompact_brokenRecords : IsSeqCompact (brokenRecords φ f A R c p q)
 
 variable [T2Space X] [FirstCountableTopology X] [Countable ι]
 
-/-- **The space of records is compact**, for countably many levels, none of them the value at an end
-in the finite set `P`, if every sequence of records of single orbits has a subsequence converging to
-the record of a chain. -/
+/-- **The space of records is compact**, for a compact Hausdorff first-countable space `X` and
+countably many levels, none of them the value at an end in the finite set `P`, if every sequence of
+records of single orbits has a subsequence converging to the record of a chain. -/
 theorem isCompact_brokenRecords [CompactSpace X] : IsCompact (brokenRecords φ f A R c p q) :=
   (hR.isSeqCompact_brokenRecords hc hP hconv).isSeqClosed.isClosed.isCompact
 
@@ -567,7 +626,7 @@ theorem brokenRecordsBoundary_eq_iUnion :
     exact mem_iUnion₂.2 ⟨⟨r, hr⟩, h, ⟨⟨_, unbrokenRecords_subset_brokenRecords h₁⟩, ⟨_, h₂⟩⟩,
       Subtype.ext (concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc r hr) w.val)⟩
   · exact hR.brokenRecordsComp_mem_brokenRecordsBoundary _ h
-      (hsep r r.property p (hR.left_mem_of_mem_brokenRecords w.1.property) h.2) w
+      (hsep r r.property p (left_mem_of_mem_brokenRecords hR.mem w.1.property) h.2) w
 
 include hc in
 /-- **The boundary is closed** in the space of records, if `P` is finite, the levels avoid and
@@ -622,6 +681,12 @@ theorem coe_quotientRecord_apply (m : Quotient (orbitRelOn φ S)) (i : c ⁻¹' 
     (quotientRecord hS hpq e he c m).val i = e (c i) i.property m :=
   (rfl)
 
+/-- **The records of unparametrized orbits are records of single orbits.** -/
+theorem coe_quotientRecord_mem_unbrokenRecords (m : Quotient (orbitRelOn φ S)) :
+    (quotientRecord hS hpq e he c m).val ∈ unbrokenRecords φ f A R c p q := by
+  simpa only [← coe_quotientRecord_apply hS hpq e he] using
+    coe_levelSlice_mem_unbrokenRecords hS hpq e he m
+
 /-- The records of the unparametrized orbits form the complement of the boundary, if `S` consists of
 all points whose orbits run from `p` to `q`. -/
 theorem range_quotientRecord (hS' : ∀ x, R p q x → x ∈ S) (hinv : IsInvariant φ S) :
@@ -630,8 +695,7 @@ theorem range_quotientRecord (hS' : ∀ x, R p q x → x ∈ S) (hinv : IsInvari
   rw [mem_compl_iff, mem_brokenRecordsBoundary, not_not]
   constructor
   · rintro ⟨m, rfl⟩
-    simpa only [← coe_quotientRecord_apply hS hpq e he] using
-      coe_levelSlice_mem_unbrokenRecords hS hpq e he m
+    exact coe_quotientRecord_mem_unbrokenRecords hS hpq e he m
   · rintro ⟨-, x, hx, hw⟩
     refine ⟨Quotient.mk _ ⟨x, hS' x hx⟩, Subtype.ext (funext fun i ↦ ?_)⟩
     obtain ⟨ha, t, ht⟩ := hw i

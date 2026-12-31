@@ -51,10 +51,11 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
 * **The boundary is closed.** A Morse function on a compact manifold has finitely many critical
   points, so the boundary is a finite union of images of compact spaces
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isClosed_morseBrokenTrajectorySpaceBoundary`).
-* **The interior is the space of unparametrized trajectories.** The space of unparametrized
-  trajectories from `x` to `y`, the quotient of `W^u(x) ∩ W^s(y)` by the flow, embeds onto the
-  complement of the boundary, which is open
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isOpenEmbedding_orbitQuotient`). Under
+* **The interior is the space of unparametrized trajectories.** For a Morse function and levels
+  separating the critical values, the space of unparametrized trajectories from `x` to `y`, the
+  quotient of `W^u(x) ∩ W^s(y)` by the flow, embeds onto the complement of the boundary, which is
+  open (`TauCeti.IsAdaptedPseudoGradient.exists_isOpenEmbedding_orbitQuotient`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`). Under
   the Morse–Smale condition this quotient is a manifold of dimension `ind x - ind y - 1`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isManifold_orbitQuotient`), so the
   unbroken trajectories form a topological manifold modelled on `ℝ^(ind x - ind y - 1)`
@@ -87,8 +88,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.compactSpace_morseBrokenTrajectorySpace`: the spaces of broken trajectories are
   compact.
 * `IsMorseSmale.isClosed_morseBrokenTrajectorySpaceBoundary`: their boundaries are closed.
-* `IsMorseSmale.exists_isOpenEmbedding_orbitQuotient`: the unparametrized trajectories form an open
-  subspace, the complement of the boundary.
 * `IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken
   trajectories form a manifold of dimension `ind x - ind y - 1`.
 * `IsMorseSmale.discreteTopology_morseBrokenTrajectorySpace`: between consecutive indices the
@@ -321,37 +320,6 @@ theorem isClosed_morseBrokenTrajectorySpaceBoundary [Countable ι]
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc z y
   exact (isCompact_range (hX.morseBrokenTrajectorySpaceComp hc x z y).continuous).isClosed
 
-/-- **The unparametrized trajectories form the interior of the space of broken trajectories.** For
-distinct critical points `x` and `y`, and countably many levels, dense between the critical values,
-none of which is a critical value, the space of unparametrized trajectories from `x` to `y`, the
-quotient of `W^u(x) ∩ W^s(y)` by the orbits of the flow, embeds as an open subspace of `L(x, y)`
-onto the complement of the boundary. -/
-theorem exists_isOpenEmbedding_orbitQuotient [Countable ι] {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : x ≠ y) :
-    ∃ j : Quotient (Flow.connectingOrbitSetoid hX.flow x y) →
-        hX.morseBrokenTrajectorySpace c x y,
-      IsOpenEmbedding j ∧ range j = (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
-  have hxy' : (x : M) ≠ y := Subtype.coe_injective.ne hxy
-  rcases (hX.flow.unstableSet (x : M) ∩ hX.flow.stableSet (y : M)).eq_empty_or_nonempty
-    with hC | ⟨u, hu⟩
-  · -- Without trajectories from `x` to `y`, the quotient is empty and every broken trajectory lies
-    -- in the boundary.
-    have : IsEmpty (Quotient (Flow.connectingOrbitSetoid hX.flow x y)) :=
-      ⟨fun q ↦ Quotient.inductionOn q fun v ↦ (hC ▸ v.property : (v : M) ∈ (∅ : Set M))⟩
-    refine ⟨isEmptyElim, .of_isEmpty _, ?_⟩
-    rw [range_eq_empty, eq_comm, compl_empty_iff, eq_univ_iff_forall]
-    intro w
-    rw [mem_morseBrokenTrajectorySpaceBoundary, mem_morseTrajectoryRecords]
-    rintro ⟨v, hv, -⟩
-    exact (hC ▸ hv : v ∈ (∅ : Set M))
-  -- Some level lies between `f y` and `f x`, so the unparametrized trajectories embed.
-  have hlt := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxy' hu
-  obtain ⟨j, hj, hrange⟩ := hX.exists_isEmbedding_orbitQuotient (c := c) hxy'
-    (exists_mem_Ioo_of_Ioo_subset_closure_range (hlt.1.trans hlt.2) (hdense x y))
-  refine ⟨j, ⟨hj, ?_⟩, hrange⟩
-  rw [hrange, isOpen_compl_iff]
-  exact h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y
-
 /-- **The unbroken trajectories form a manifold of dimension `ind x - ind y - 1`.** For countably
 many levels, dense between the critical values and none of which is a critical value, the
 interior of the trajectory space `L(x, y)`, the records of its unbroken trajectories, is a
@@ -368,7 +336,8 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
   · obtain ⟨hxy, hne⟩ := hne
     have hxy' : (x : M) ≠ y := Subtype.coe_injective.ne hxy
     obtain ⟨L, hL, C, -⟩ := h.exists_isManifold_orbitQuotient hf hxy' hne
-    obtain ⟨j, hj, hrange⟩ := h.exists_isOpenEmbedding_orbitQuotient hf hc hdense hxy
+    obtain ⟨j, hj, hrange⟩ := hX.exists_isOpenEmbedding_orbitQuotient hf hc
+      (fun a b hab ↦ exists_mem_Ioo_of_Ioo_subset_closure_range hab (hdense b a)) hxy
     have hdL : Module.finrank ℝ L = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
       rw [finrank_euclideanSpace_fin]
       have := hd (by omega)
