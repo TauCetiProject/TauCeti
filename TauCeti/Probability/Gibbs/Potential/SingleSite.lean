@@ -306,6 +306,19 @@ theorem IsAdmissible.stronglyMeasurable_integral_update_singleSiteLaw {F : Type*
   simpa only [Function.comp_def, gibbsDistributionWith_singleton,
     integral_map (measurable_update _).aemeasurable hf.aestronglyMeasurable] using hm
 
+/-- If a function is a.e. strongly measurable after resampling a spin, its single-site
+mean is a.e. strongly measurable under the original boundary law. -/
+theorem IsAdmissible.aestronglyMeasurable_integral_update_singleSiteLaw {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hΦ : Φ.IsAdmissible ρ) (i : I)
+    {ν : Measure (I → E)} {f : (I → E) → F}
+    (hf : AEStronglyMeasurable f (ν.bind (Φ.gibbsDistributionWith ρ {i}))) :
+    AEStronglyMeasurable (fun ω ↦ ∫ y, f (update ω i y) ∂Φ.singleSiteLaw ρ i ω) ν := by
+  refine ⟨_, hΦ.stronglyMeasurable_integral_update_singleSiteLaw i hf.stronglyMeasurable_mk, ?_⟩
+  filter_upwards [Measure.ae_ae_of_ae_bind
+    (hΦ.measurable_gibbsDistributionWith {i}).aemeasurable hf.ae_eq_mk] with ω hω
+  rw [gibbsDistributionWith_singleton] at hω
+  exact integral_congr_ae (ae_of_ae_map (measurable_update ω).aemeasurable hω)
+
 /-- Resampling the spin at `i ∈ Λ` from its single-site law does not change the lower integral of a
 nonnegative extended-real function measurable almost everywhere under the Gibbs distribution
 in `Λ`. -/

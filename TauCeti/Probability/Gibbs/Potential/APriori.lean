@@ -644,6 +644,18 @@ theorem isGibbs_gibbsSpecificationWith_iff [NeZero ρ] (hΦ : Φ.IsAdmissible ρ
   rw [Measure.bind_apply hA ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable]
   simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply]
 
+/-- The configuration law of a Gibbs measure is invariant under finite-volume resampling. -/
+theorem bind_gibbsDistributionWith_of_isGibbs [NeZero ρ] {hΦ : Φ.IsAdmissible ρ}
+    {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
+    (Λ : Finset I) :
+    (μ.map Subtype.val).bind (Φ.gibbsDistributionWith ρ Λ) = μ.map Subtype.val := by
+  rw [Measure.bind_map measurable_subtypeVal.aemeasurable
+    (hΦ.measurable_gibbsDistributionWith Λ).aemeasurable]
+  conv_rhs => rw [← hμ.bind_kernel Λ]
+  rw [Measure.map_bind ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable
+    measurable_subtypeVal.aemeasurable]
+  simp only [gibbsSpecificationWith_kernel, map_val_gibbsKernelWith]
+
 /-- A property holding almost everywhere for a Gibbs measure holds almost everywhere under
 the finite-volume Gibbs distribution for almost every boundary sampled from that measure. -/
 theorem ae_ae_gibbsDistributionWith_of_isGibbs [NeZero ρ] {hΦ : Φ.IsAdmissible ρ}
