@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Tomiyama
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.Tactic.NormNum
+import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
 # Tomiyama's theorem: examples
@@ -42,12 +43,12 @@ def diagonalExpectation : CStarConditionalExpectation (diagonalStarAlgHom ℂ n 
   .ofLeftInverse (Matrix.diagLinearMap n ℂ ℂ ∘ₗ (ofMatrixₗ (R := ℂ)).symm.toLinearMap) _
     (fun x ↦ (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i ↦
       norm_entry_le_norm (M := x) (i := i) (j := i))
-    fun d ↦ funext fun i ↦ (diagonalStarAlgHom_apply d i i).trans (by simp)
+    fun d ↦ funext fun i ↦ by simp
 
 @[simp]
 theorem diagonalExpectation_apply (x : CStarMatrix n n ℂ) (i : n) :
-    diagonalExpectation n x i = x i i :=
-  congrFun (congrFun (CStarConditionalExpectation.coe_ofLeftInverse ..) x) i
+    diagonalExpectation n x i = x i i := by
+  simp [diagonalExpectation]
 
 /-- For `a = diag(2, 3)`, `b = diag(5, 7)` and `x = [[1, 2], [3, 4]]`, the expectation of `a x b` is
 `diag(10, 84)`. -/
@@ -75,19 +76,15 @@ example {p : A} (hp : IsStarProjection p) : ∃ Φ : A →CP A, ∀ x, Φ x = p 
       star_mem' := fun {x} hx ↦
         ⟨by simpa [hp.isSelfAdjoint.star_eq] using congrArg star hx.2,
           by simpa [hp.isSelfAdjoint.star_eq] using congrArg star hx.1⟩ }
-  let P : A →L[ℂ] A :=
-    (ContinuousLinearMap.mul ℂ A).flip p ∘SL ContinuousLinearMap.mul ℂ A p
-  have hP (x : A) : P x = p * x * p := rfl
+  let P : A →L[ℂ] A := ContinuousLinearMap.mulLeftRight ℂ A p p
+  have hP (x : A) : P x = p * x * p := ContinuousLinearMap.mulLeftRight_apply ℂ A p p x
   obtain ⟨-, -, Φ, hΦ⟩ := tomiyama S P (fun x ↦ by
       rw [hP]
       exact ⟨by rw [← mul_assoc, ← mul_assoc, hp.isIdempotentElem.eq], hpp _⟩)
     (fun x hx ↦ by rw [hP, hx.1, hx.2])
-    (P.opNorm_le_bound zero_le_one fun x ↦ by
-      rw [hP, one_mul]
-      calc ‖p * x * p‖ ≤ ‖p‖ * ‖x‖ * ‖p‖ := norm_mul₃_le
-        _ ≤ 1 * ‖x‖ * 1 := by gcongr <;> exact hp.norm_le
-        _ = ‖x‖ := by ring)
-  exact ⟨Φ, fun x ↦ congrArg (· x) hΦ⟩
+    ((ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self ℂ p).trans_le
+      (pow_le_one₀ (norm_nonneg p) hp.norm_le))
+  exact ⟨Φ, fun x ↦ (LinearMap.congr_fun hΦ x).trans (hP x)⟩
 
 /-- Compression of `M₂(ℂ)` by `e₀₀` does not preserve the unit. -/
 example : (ofMatrix (Matrix.single 0 0 1) * 1 * ofMatrix (Matrix.single 0 0 1) :

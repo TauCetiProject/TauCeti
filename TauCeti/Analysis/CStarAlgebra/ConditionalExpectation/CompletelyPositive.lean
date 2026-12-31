@@ -29,7 +29,10 @@ theorem LinearMap.map_cstarMatrix_nonneg_of_map_mul_right {A B n : Type*} [NonUn
     [StarOrderedRing B] [Fintype n] (P : A →ₗ[ℂ] B) (ι : B →⋆ₙₐ[ℂ] A)
     (hpos : ∀ a, 0 ≤ a → 0 ≤ P a) (hmul : ∀ a b, P (a * ι b) = P a * b) {M : CStarMatrix n n A}
     (hM : 0 ≤ M) : 0 ≤ M.map P := by
-  have hstar (a : A) : P (star a) = star (P a) := map_star (PositiveLinearMap.mk₀ P hpos) a
+  -- `PositiveLinearMap.mk₀ P _` has no coercion lemma in Mathlib; by definition it coerces to `P`.
+  have hcoe : ⇑(PositiveLinearMap.mk₀ P hpos) = P := rfl
+  have hstar (a : A) : P (star a) = star (P a) := by
+    simpa only [hcoe] using map_star (PositiveLinearMap.mk₀ P hpos) a
   have hleft (b : B) (a : A) : P (ι b * a) = b * P a := by
     rw [← star_star (ι b * a), hstar, star_mul, ← map_star ι, hmul, hstar, star_mul, star_star,
       star_star]
@@ -44,6 +47,8 @@ variable {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 instance instCompletelyPositiveMapClass :
     CompletelyPositiveMapClass (CStarConditionalExpectation ι) A B where
   map_cstarMatrix_nonneg' E _ _ hM :=
+    -- The coercions of `(E : A →ₗ[ℂ] B)` and `ι.toNonUnitalStarAlgHom` are those of `E` and `ι`
+    -- (`LinearMap.coe_ofClass`, `StarAlgHom.coe_toNonUnitalStarAlgHom`).
     (E : A →ₗ[ℂ] B).map_cstarMatrix_nonneg_of_map_mul_right ι.toNonUnitalStarAlgHom
       (fun _ ha ↦ map_nonneg E ha) E.map_mul_right hM
 end TauCeti.CStarConditionalExpectation

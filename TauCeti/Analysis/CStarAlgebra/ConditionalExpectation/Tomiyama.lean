@@ -108,9 +108,11 @@ private theorem one_add_mul_norm_mul_le [PartialOrder B] [StarOrderedRing B] {g 
           field_simp
       _ = (1 + t) • (g * g) := by
           rw [cfcₙ_smul .., cfcₙ_mul (fun s ↦ s) (fun s ↦ s) g, cfcₙ_id' ℝ g]
+  have hfy : cfcₙ f g * (y + t • (g * y)) = (1 + t) • (g * g * y) := by
+    rw [← smul_mul_assoc (1 + t), ← hmul]
+    simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_assoc]
   calc (1 + t) * ‖g * g * y‖ = ‖cfcₙ f g * (y + t • (g * y))‖ := by
-        rw [mul_add, mul_smul_comm, ← mul_assoc, ← smul_mul_assoc, ← add_mul, hmul,
-          smul_mul_assoc, norm_smul, Real.norm_of_nonneg (by positivity)]
+        rw [hfy, norm_smul, Real.norm_of_nonneg (by positivity)]
     _ ≤ ‖y + t • (g * y)‖ :=
         (norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) hk)
 
@@ -408,19 +410,24 @@ theorem tomiyama [PartialOrder A] [StarOrderedRing A] (S : NonUnitalStarSubalgeb
   have := CStarAlgebra.spectralOrderedRing S
   let ι : S →⋆ₙₐ[ℂ] A := NonUnitalStarSubalgebraClass.subtype S
   let Q : A →ₗ[ℂ] S := P.toLinearMap.codRestrict S.toNonUnitalSubalgebra.toSubmodule hrange
-  have hQ (x : A) : ι (Q x) = P x := rfl
-  have hQnorm (x : A) : ‖Q x‖ ≤ ‖x‖ := (P.le_opNorm x).trans (mul_le_of_le_one_left
-    (norm_nonneg _) hnorm)
-  have hQι : Function.LeftInverse Q ι := fun s ↦ Subtype.ext (hfix s s.property)
+  have hι (s : S) : ι s = s := NonUnitalStarSubalgebraClass.subtype_apply s
+  have hQ (x : A) : ι (Q x) = P x := (hι _).trans (LinearMap.codRestrict_apply _ _ x)
+  have hQnorm (x : A) : ‖Q x‖ ≤ ‖x‖ := by
+    rw [AddSubgroupClass.coe_norm, ← hι, hQ]
+    exact (P.le_opNorm x).trans (mul_le_of_le_one_left (norm_nonneg _) hnorm)
+  have hQι : Function.LeftInverse Q ι := fun s ↦ Subtype.ext <| by
+    rw [← hι, hQ, hι, hfix s s.property]
   let Φ : A →CP A :=
     (CompletelyPositiveMap.ofClass ι).comp (CompletelyPositiveMap.ofLeftInverse Q ι hQnorm hQι)
-  have hΦ (x : A) : Φ x = P x := (CompletelyPositiveMap.comp_apply ..).trans (hQ x)
+  have hΦ (x : A) : Φ x = P x := by
+    simp only [Φ, CompletelyPositiveMap.comp_apply, CompletelyPositiveMap.coe_ofLeftInverse,
+      CompletelyPositiveMapClass.coe_toCompletelyPositiveLinearMap, hQ]
+  -- `Φ.toLinearMap x` is `Φ x` by the definition of the coercion of `Φ` to a function.
   refine ⟨fun x hx ↦ hΦ x ▸ map_nonneg Φ hx, fun a ha b hb x ↦ ?_, Φ, LinearMap.ext hΦ⟩
   have h1 := Q.map_mul_right_of_norm_map_le_of_leftInverse hQnorm hQι (a * x) ⟨b, hb⟩
   have h2 := Q.map_mul_left_of_norm_map_le_of_leftInverse hQnorm hQι ⟨a, ha⟩ x
   have h := congrArg ι (h1.trans (congrArg (· * _) h2))
-  rw [map_mul ι, map_mul ι, hQ, hQ] at h
-  simpa only [ι, NonUnitalStarSubalgebraClass.subtype_apply] using h
+  simpa only [map_mul ι, hQ, hι] using h
 
 end Subalgebra
 
@@ -433,11 +440,12 @@ variable {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [CS
 expectation onto `ι`. -/
 def ofLeftInverse (P : A →ₗ[ℂ] B) (ι : B →⋆ₐ[ℂ] A) (hP : ∀ a, ‖P a‖ ≤ ‖a‖)
     (hι : Function.LeftInverse P ι) : CStarConditionalExpectation ι where
+  -- In every field `PositiveLinearMap.mk₀ P _` coerces to `P`, and `ι.toNonUnitalStarAlgHom` to `ι`
+  -- (`StarAlgHom.coe_toNonUnitalStarAlgHom`).
   toPositiveLinearMap := .mk₀ P fun _ ↦
     P.map_nonneg_of_norm_map_le_of_leftInverse (ι := ι.toNonUnitalStarAlgHom) hP hι
   map_one' := by
     have h1 : P 1 = 1 := by simpa only [map_one] using hι 1
-    -- `PositiveLinearMap.mk₀ P _` coerces to `P`.
     exact h1
   map_mul_left' := P.map_mul_left_of_norm_map_le_of_leftInverse (ι := ι.toNonUnitalStarAlgHom) hP hι
   map_mul_right' :=
