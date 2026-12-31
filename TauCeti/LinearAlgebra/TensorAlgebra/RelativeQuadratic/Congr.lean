@@ -103,8 +103,20 @@ def congrBase : RelativeQuadraticAlgebra R ≃ₐ[k] RelativeQuadraticAlgebra Q 
     exact (h (c.symm z)).1 ((c.apply_symm_apply z).symm ▸ hz)
   apply AlgEquiv.ofAlgHom (mapBase R Q b.toAlgHom e.toLinearMap hl hr hf)
     (mapBase Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg)
-  · apply hom_ext Q <;> intro x <;> simp
-  · apply hom_ext R <;> intro x <;> simp
+  · apply hom_ext Q <;> intro x
+    · rw [AlgHom.comp_apply, mapBase_base Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg x,
+        mapBase_base R Q b.toAlgHom e.toLinearMap hl hr hf, AlgHom.id_apply]
+      simp
+    · rw [AlgHom.comp_apply, mapBase_ι Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg x,
+        mapBase_ι R Q b.toAlgHom e.toLinearMap hl hr hf, AlgHom.id_apply]
+      simp
+  · apply hom_ext R <;> intro x
+    · rw [AlgHom.comp_apply, mapBase_base R Q b.toAlgHom e.toLinearMap hl hr hf x,
+        mapBase_base Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg, AlgHom.id_apply]
+      simp
+    · rw [AlgHom.comp_apply, mapBase_ι R Q b.toAlgHom e.toLinearMap hl hr hf x,
+        mapBase_ι Q R b.symm.toAlgHom e.symm.toLinearMap il ir hg, AlgHom.id_apply]
+      simp
 
 /-- The equivalence applies the specified algebra isomorphism to a coefficient. -/
 @[simp]

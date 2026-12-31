@@ -112,8 +112,9 @@ theorem tensorMap_bimoduleRightDualCongr
     | ht x y =>
       rw [BalancedTensorProduct.congrAlong_tmul, BalancedTensorProduct.congrAlong_tmul,
         tensorMap_tmul_tmul, tensorMap_tmul_tmul]
-      simp only [bimoduleRightDualCongr_apply, ← LinearEquiv.coe_toAddEquiv_symm,
-        LinearEquiv.coe_addEquiv_apply, LinearEquiv.symm_apply_apply, ← hjₗ]
+      rw [bimoduleRightDualCongr_apply, bimoduleRightDualCongr_apply]
+      change b (f (j.symm (b (g (e.symm (e x))) • j y))) = _
+      rw [e.symm_apply_apply, ← hjₗ, j.symm_apply_apply]
     | ha a c ha hc => simp only [map_add, ha, hc]
   | ha a c ha hc => simp only [map_add, LinearMap.add_apply, ha, hc]
 
