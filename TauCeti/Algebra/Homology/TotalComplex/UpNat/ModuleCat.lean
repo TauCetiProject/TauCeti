@@ -74,6 +74,7 @@ lemma totalOfFamily_singleFamily (n p q : ℕ) (h : p + q = n) (a : (K.X p).X q)
   · simp
 
 /-- The differential of the total complex is `HomologicalComplex₂.totalD` on families. -/
+@[simp]
 theorem total_d_totalOfFamily (n : ℕ) (z : ∀ p q, (K.X p).X q) :
     ((K.total (up ℕ)).d n (n + 1)).hom (K.totalOfFamily n z) =
       K.totalOfFamily (n + 1) (K.totalD z) := by
