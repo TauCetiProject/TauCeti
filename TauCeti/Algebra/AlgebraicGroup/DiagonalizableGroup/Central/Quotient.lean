@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Diagonalizable
 import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
@@ -88,7 +89,8 @@ theorem exists_mem_coinvariants_diagonalizableKernel_map_eq_single (y : Y) :
     ∃ h ∈ (π.diagonalizableKernel hπ p).coinvariants, π h = MonoidAlgebra.single (p y) 1 := by
   obtain ⟨h, hh, hπh⟩ := π.toCoalgHom.exists_mem_weightSpace_regular_map_eq_single hπ (p y)
   rw [diagonalizableKernel_def]
-  refine ⟨h, (mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one _ _).mpr ?_, hπh⟩
+  refine ⟨h, ?_, hπh⟩
+  rw [← Subalgebra.mem_toSubmodule, HopfIdeal.toSubmodule_coinvariants_kerOfSurjective]
   -- The character `p y` is trivial on `D(X ⧸ p(Y))`.
   have hy : QuotientGroup.mk' p.range (p y) = 1 := (QuotientGroup.eq_one_iff _).mpr ⟨y, rfl⟩
   rw [diagonalizableKernelMap_def, ← hy]
@@ -99,7 +101,7 @@ invariant functions are flat too (`TauCeti.HopfIdeal.flat_coinvariants`). -/
 instance flat_quotient_coinvariants_diagonalizableKernel [Module.Flat R H] :
     Module.Flat R (H ⧸ Subalgebra.toSubmodule (π.diagonalizableKernel hπ p).coinvariants) := by
   rw [diagonalizableKernel_def]
-  exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
+  infer_instance
 
 /-! ### Centrality -/
 

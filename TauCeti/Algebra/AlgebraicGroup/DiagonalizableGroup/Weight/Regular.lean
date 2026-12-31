@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
-public import TauCeti.RingTheory.Pure.Basic
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -37,14 +35,14 @@ the regular representation are then finite in number, and with `x` all powers of
   surjective.
 * `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
   regular comodule when the coalgebra morphism to `R[X]` is surjective.
-* `BialgHom.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one`: the functions invariant under
-  right translation by a closed diagonalizable subgroup are the vectors of weight `1`.
-* `BialgHom.isPure_subtype_coinvariants_kerOfSurjective`: these functions form a pure submodule of
-  all functions, because they are a direct summand.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_weightSpace_self_eq`: a coalgebra morphism to `R[X]` is
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
+* `TauCeti.DiagonalizableGroup.coalgHom_apply_mem_weightSpace`: coalgebra morphisms preserve the
+  weights of the regular comodules.
+* `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
+  element `y` has weight `q y` for the homomorphism `D(X) → D(Y)` given by `q : Y → X`.
 * `BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite`: for cancellative torsion-free `X`,
   every homomorphism from `D(X)` to a finite group scheme is trivial.
 -/
@@ -102,32 +100,27 @@ theorem eq_of_forall_weightSpace_self_eq {π π' : C →ₗc[R] MonoidAlgebra R 
   rw [map_eq_counit_smul_single_of_mem_weightSpace π hv,
     map_eq_counit_smul_single_of_mem_weightSpace π' (h x ▸ hv)]
 
-/-- **Invariant functions have weight `1`.** Let `π : H → R[X]` present a closed diagonalizable
-subgroup `D(X)` of an affine group `G`. A function on `G` is invariant under right translation by
-`D(X)` exactly when it has weight `1` in the regular comodule. -/
-theorem _root_.BialgHom.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one {R H X : Type*}
-    [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
-    (hπ : Function.Surjective π) {h : H} :
-    h ∈ (HopfIdeal.kerOfSurjective π hπ).coinvariants ↔ h ∈ weightSpace H π.toCoalgHom 1 := by
-  rw [HopfIdeal.mem_coinvariants_kerOfSurjective_iff, mem_weightSpace,
-    Comodule.instSelf_coact, LinearMap.lTensor_def, MonoidAlgebra.one_def]
-  simp
+omit [Nontrivial R] in
+/-- **Coalgebra morphisms preserve weights.** For homomorphisms `D(X) → G → G'` of affine groups,
+the pullback to `G` of functions on `G'` preserves the weights of `D(X)`. -/
+theorem coalgHom_apply_mem_weightSpace {D : Type*} [AddCommMonoid D] [Module R D] [Coalgebra R D]
+    {π : C →ₗc[R] MonoidAlgebra R X} {π' : D →ₗc[R] MonoidAlgebra R X} (f : D →ₗc[R] C)
+    (hf : π.comp f = π') {x : X} {d : D} (hd : d ∈ weightSpace D π' x) :
+    f d ∈ weightSpace C π x := by
+  subst hf
+  let : Comodule R C D := Comodule.Corestrict f
+  rw [← weightSpace_corestrict] at hd
+  simpa only [CoalgHom.toComoduleHom_apply] using map_mem_weightSpace π f.toComoduleHom hd
 
-/-- The functions on an affine group `G` invariant under right translation by a closed
-diagonalizable subgroup are a direct summand of all functions on `G`, namely the summand of weight
-`1`, and hence a pure submodule. -/
-theorem _root_.BialgHom.isPure_subtype_coinvariants_kerOfSurjective {R H X : Type*}
-    [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
-    (hπ : Function.Surjective π) :
-    (Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants).subtype.IsPure := by
-  let _ : Comodule R (MonoidAlgebra R X) H := Comodule.Corestrict (M := H) π.toCoalgHom
-  have h : Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants =
-      Comodule.weightSpace R X H 1 := by
-    ext v
-    rw [Subalgebra.mem_toSubmodule, π.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one,
-      weightSpace_eq_comoduleWeightSpace]
-  rw [h]
-  exact Comodule.isPure_subtype_weightSpace 1
+omit [Nontrivial R] in
+/-- For the homomorphism `D(X) → D(Y)` given by `q : Y → X`, the function on `D(Y)` given by `y` has
+weight `q y`. -/
+theorem single_mem_weightSpace {Y : Type*} [Monoid X] [Monoid Y] (q : Y →* X) (y : Y) (r : R) :
+    MonoidAlgebra.single y r ∈ weightSpace (MonoidAlgebra R Y)
+      (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom (q y) := by
+  rw [← mul_one r, ← MonoidAlgebra.smul_single']
+  refine Submodule.smul_mem _ r (mem_weightSpace.mpr ?_)
+  simp
 
 section TrivialHom
 
