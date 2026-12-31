@@ -55,13 +55,13 @@ theorem hasFiniteFlag_standardObjects_of_hom_eq_zero
 generate exactly the standard-filtered objects left orthogonal to the other standards. -/
 theorem hasFiniteFlag_standardObjects_iff_hom_eq_zero (hs : IsUpperSet s)
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P Set.univ) M)
-    (hp : ∀ i ∈ s, Projective (P i))
+    (hp : ∀ i ∈ s, ¬ IsZero (standardQuotient P i) → Projective (P i))
     (he : ∀ i ∈ s, ∀ j ∉ s,
       ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M ↔
       ∀ j ∉ s, ∀ f : M ⟶ standardQuotient P j, f = 0 :=
   ⟨fun h _ hj ↦ hom_eq_zero_of_hasFiniteFlag_standardObjects P h hp
-      (fun _ hi hij ↦ hj (hs hij hi)),
+      (fun _ hi _ hij ↦ hj (hs hij hi)),
     hasFiniteFlag_standardObjects_of_hom_eq_zero P hM he⟩
 
 end Restrict
@@ -79,8 +79,8 @@ theorem hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero
       ∀ x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1, x = 0) :
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
       (ModuleCat.of R (standardKernel P i)) :=
-  (hasFiniteFlag_standardObjects_iff_hom_eq_zero P (IsUpperSet.Ioi i) hK (fun _ _ ↦ inferInstance)
-    (fun k hk j hj ↦ he k j fun hkj ↦ hj (lt_trans hk hkj))).mpr fun j hj ↦
+  hasFiniteFlag_standardObjects_of_hom_eq_zero P hK
+    (fun k hk j hj ↦ he k j fun hkj ↦ hj (lt_trans hk hkj)) fun j hj ↦
     (ext_standardQuotient_eq_zero_iff P hj).mp (he i j hj)
 
 end TauCeti.StratifiedAlgebras

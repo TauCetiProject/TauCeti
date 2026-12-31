@@ -55,7 +55,9 @@ theorem isWeaklyProperlyStratified_of_filteredBy {V W : I → ModuleCat.{v} R}
     intro j hj
     exact ⟨b j, (D.supportedOn_le_supportedOn_iff _ _).mpr (Set.Iio_subset_Iic hj.2) _ (hb j)⟩
   let e (i : I) := standardQuotientIsoOfKerEq D.P i (q i)
-    (ker_eq_standardKernel_of_triangular D q i (hs i) (hq i) (fun _ _ ↦ inferInstance))
+    (ker_eq_standardKernel_of_triangular D q i
+      ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) (hs i))
+      (hq i) (fun _ _ ↦ inferInstance))
   have hW (i : I) := (filteredBy W (Set.Icc i i)).prop_of_iso (e i).symm (hf i)
   have hw (i : I) := nonempty_iso_properStandard_of_filteredBy D i b
     (fun j _ ↦ hb j) (fun j _ ↦ hW j)
@@ -131,7 +133,9 @@ theorem isWeaklyProperlyStratified_and_isFiniteLength_iff_exists :
     refine ⟨(isWeaklyProperlyStratified_iff_exists D).mpr ⟨V, W, q, b, h₁, hb, h₄⟩,
       fun i ↦ ?_⟩
     let e := standardQuotientIsoOfKerEq D.P i (q i)
-      (ker_eq_standardKernel_of_triangular D q i (hV i).2 (h₁ i).2 (fun j _ ↦ hq j))
+      (ker_eq_standardKernel_of_triangular D q i
+        ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype)
+          (hV i).2) (h₁ i).2 (fun j _ ↦ hq j))
     exact (hV i).1.of_injective e.toLinearEquiv.injective
 
 end TauCeti.StratifiedAlgebras

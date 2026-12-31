@@ -104,7 +104,7 @@ theorem isPrestandardlyStratified_iff :
   · intro h
     exact ⟨fun i ↦ (ExactStructure.abelian _).hasFiniteFlag_monotone
       (standardObjects_monotone D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_P i),
-      fun i _ hij ↦ ext_eq_zero_of_hasFiniteFlag D.P (h i) hij⟩
+      fun i _ hij ↦ ext_eq_zero_of_hasFiniteFlag D.P (h i) (fun _ _ _ ↦ inferInstance) hij⟩
   · rintro ⟨hp, he⟩ i
     exact hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero D.P i
       (((hasFiniteFlag_P_iff D i).mp (hp i)).2) he

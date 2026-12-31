@@ -40,16 +40,16 @@ variable [r : Preorder I]
 /-- At a label with strictly higher kernel flag, the trace of the strictly higher
 projectives already contains the full standard kernel. -/
 theorem isIso_pseudostandardComparison_of_hasFiniteFlag
-    (P : I → ModuleCat.{v} R) (i : I) (hp : ∀ j, i < j → Projective (P j))
+    (P : I → ModuleCat.{v} R) (i : I)
+    (hp : ∀ j, i < j → ¬ IsZero (standardQuotient P j) → Projective (P j))
     (h : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
       (ModuleCat.of R (standardKernel P i))) :
     IsIso (pseudostandardComparison P i) := by
   refine (isIso_pseudostandardComparison_iff P i).mpr
     (le_antisymm (pseudostandardKernel_le_standardKernel P i) ?_)
   exact @le_standardKernel_of_hasFiniteFlag R _ I (standardQuotient P) (LE.ofLT I) P i
-    (Set.Ioi i) _ _ h (fun j hj ↦ by simpa only [LE.ofLT_le_iff, not_not, Set.mem_Ioi] using hj)
-    hp
-    (fun j _ ↦ ⟨standardQuotientπ P j, inferInstance⟩)
+    (Set.Ioi i) _ _ h (fun j hj _ ↦ by simpa only [LE.ofLT_le_iff, not_not, Set.mem_Ioi] using hj)
+    hp (fun j _ _ ↦ ⟨standardQuotientπ P j, inferInstance⟩)
 
 variable {D : LabelledCovers.{u, v} R I}
 
@@ -57,7 +57,7 @@ variable {D : LabelledCovers.{u, v} R I}
 theorem IsPrestandardlyStratified.isAdapted (h : IsPrestandardlyStratified D) :
     IsAdapted D :=
   isAdapted_iff_isIso_pseudostandardComparison.mpr fun i ↦
-    isIso_pseudostandardComparison_of_hasFiniteFlag D.P i (fun _ _ ↦ inferInstance)
+    isIso_pseudostandardComparison_of_hasFiniteFlag D.P i (fun _ _ _ ↦ inferInstance)
       ((isPrestandardlyStratified_def D).mp h i)
 
 end

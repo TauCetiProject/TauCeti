@@ -18,8 +18,8 @@ For a partial order, division endomorphism rings of the candidates give quasiher
 
 This is the module-theoretic recognition step for projective Verma flags in category O.
 It does not require finite length or a duality. The comparison with the trace quotient
-uses lower support of the candidate and the kernel flag at the given label, together
-with presentations of all candidates at strictly higher labels.
+uses lower support of the image and the kernel flag at the given label, together
+with presentations at strictly higher labels.
 
 ## References
 
@@ -41,17 +41,17 @@ section
 
 variable [Preorder I] (D : LabelledCovers.{u, v} R I) (q : ∀ i, D.P i ⟶ V i)
 
-/-- Lower support and a triangular kernel flag at `i` identify the trace kernel.
+/-- Lower support of the image and a triangular kernel flag at `i` identify the trace kernel.
 Only the maps at strictly higher labels need to be epimorphisms. -/
 theorem ker_eq_standardKernel_of_triangular (i : I)
-    (hs : D.supportedOn (Set.Iic i) (V i))
+    (hs : D.supportedOn (Set.Iic i) (ModuleCat.of R (LinearMap.range (q i).hom)))
     (hk : ExactStructure.filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
     (hq : ∀ j ∈ Set.Ioi i, Epi (q j)) :
     LinearMap.ker (q i).hom = standardKernel D.P i :=
-  ker_eq_standardKernel_of_hasFiniteFlag D.P i (q i)
-    ((D.supportedOn_iff _ _).mp hs) (s := Set.Ioi i)
-    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) hk
-    (fun j hj ↦ ⟨q j, hq j hj⟩)
+  le_antisymm
+    (le_standardKernel_of_hasFiniteFlag D.P i hk (fun _ hj _ ↦ not_le_of_gt hj)
+      (fun _ _ _ ↦ inferInstance) (fun j hj _ ↦ ⟨q j, hq j hj⟩))
+    ((standardKernel_le_ker_iff_supportedOn_range D i (q i)).mpr hs)
 
 variable [∀ i, Epi (q i)]
 
@@ -62,8 +62,9 @@ theorem isPrestandardlyStratified_of_hasFiniteFlag_ker
     (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
       (ModuleCat.of R (LinearMap.ker (q i).hom))) :
     IsPrestandardlyStratified D := by
-  have he (i : I) := ker_eq_standardKernel_of_triangular D q i (hs i) (hk i)
-    (fun _ _ ↦ inferInstance)
+  have he (i : I) := ker_eq_standardKernel_of_triangular D q i
+    ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) (hs i))
+    (hk i) (fun _ _ ↦ inferInstance)
   rw [isPrestandardlyStratified_def]
   intro i
   have hV : standardObjects D.P (Set.Ioi i) = ObjectProperty.ofObjOn V (Set.Ioi i) :=
@@ -87,7 +88,9 @@ theorem isQuasihereditary_of_hasFiniteFlag_ker [PartialOrder I]
     ⟨fun hz ↦ (isZero_standardQuotient_iff D i).mp hz le_rfl, ?_⟩⟩
   intro f hf
   let e := standardQuotientIsoOfKerEq D.P i (q i)
-    (ker_eq_standardKernel_of_triangular D q i (hs i) (hk i) (fun _ _ ↦ inferInstance))
+    (ker_eq_standardKernel_of_triangular D q i
+      ((D.supportedOn _).prop_of_mono (ModuleCat.ofHom (LinearMap.range (q i).hom).subtype) (hs i))
+      (hk i) (fun _ _ ↦ inferInstance))
   have h := hEnd i (e.inv ≫ f ≫ e.hom)
     (fun hz ↦ hf ((comp_eq_zero_iff_of_mono e.hom).mp ((comp_eq_zero_iff_of_epi e.inv).mp hz)))
   exact (isIso_comp_right_iff _ _).mp ((isIso_comp_left_iff _ _).mp h)

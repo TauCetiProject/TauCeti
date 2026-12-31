@@ -40,10 +40,8 @@ theorem filteredBy_properStandard_standardQuotient_iff {s : Set I} :
       i ∈ s ∧ filteredBy (properStandard D) s (ModuleCat.of R (properStandardKernel D i)) := by
   constructor
   · intro h
-    obtain ⟨hi, q, hq, hk⟩ := exists_epi_of_filteredBy_standardQuotient D i le_rfl h
+    obtain ⟨hi, q, -, hn, hk⟩ := exists_epi_of_filteredBy_standardQuotient D i le_rfl h
       (fun j _ _ _ ↦ ⟨properStandardHead D j, inferInstance⟩)
-    have hn : q ≠ 0 := fun hz ↦ Simple.not_isZero (D.L i)
-      (IsZero.of_epi_eq_zero (q ≫ properStandardHead D i) (by rw [hz, zero_comp]))
     rw [ker_eq_properStandardKernel_of_ne_zero D i hn] at hk
     exact ⟨hi, hk⟩
   · rintro ⟨hi, hk⟩

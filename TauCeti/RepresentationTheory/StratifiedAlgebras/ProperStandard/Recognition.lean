@@ -42,12 +42,13 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (D : LabelledCovers.{u,
   {W : I → ModuleCat.{v} R}
 
 /-- A proper submodule of the standard lies in the comparison kernel if it has
-a flag by quotients of projectives from outside the strictly lower strata. -/
+a flag whose nonzero factors are quotients of projectives from outside the strictly lower strata. -/
 theorem le_properStandardKernel_of_hasFiniteFlag (i : I)
     {K : Submodule R (standardQuotient D.P i)} (hne : K ≠ ⊤)
     {E : ExactStructure (ModuleCat.{v} R)} {s : Set I}
     (hk : E.hasFiniteFlag (ObjectProperty.ofObjOn W s) (ModuleCat.of R K))
-    (hs : ∀ j ∈ s, ¬ j < i) (hq : ∀ j ∈ s, ∃ q : D.P j ⟶ W j, Epi q) :
+    (hs : ∀ j ∈ s, ¬ IsZero (W j) → ¬ j < i)
+    (hq : ∀ j ∈ s, ¬ IsZero (W j) → ∃ q : D.P j ⟶ W j, Epi q) :
     K ≤ properStandardKernel D i := by
   let k : ModuleCat.of R K ⟶ standardQuotient D.P i := ModuleCat.ofHom K.subtype
   have hK : K ≤ LinearMap.ker (standardHead D i le_rfl).hom :=
@@ -60,7 +61,7 @@ theorem le_properStandardKernel_of_hasFiniteFlag (i : I)
   have hr := supportedOn_jacobson_properStandard D i
   rw [← ker_properStandardHead] at hr
   have hg0 : g = 0 := hk.hom_eq_zero_of_quotients hq
-    (fun j hj ↦ (D.supportedOn_iff _ _).mp hr j (hs j hj)) g
+    (fun j hj hn ↦ (D.supportedOn_iff _ _).mp hr j (hs j hj hn)) g
   rw [← ker_properStandardπ, LinearMap.le_ker_iff_comp_subtype_eq_zero]
   have hzero : k ≫ properStandardπ D i = 0 := by rw [← hg, hg0, zero_comp]
   simpa only [ModuleCat.hom_comp, ModuleCat.hom_zero, k, ModuleCat.hom_ofHom] using
@@ -83,10 +84,7 @@ theorem nonempty_iso_properStandard_of_filteredBy (i : I) (p : ∀ j, W j ⟶ D.
     (exists_epi_of_filteredBy_standardQuotient D j le_rfl (hf j hj)
       (fun k hk _ _ ↦ ⟨p k, hp k (Set.Icc_subset_Icc hj.1 hj.2 hk)⟩)).2
   have hi : i ∈ Set.Icc i i := ⟨le_rfl, le_rfl⟩
-  have := hp i hi
-  obtain ⟨q, hq, hk⟩ := hquot i hi
-  have hn : q ≠ 0 := fun hz ↦ Simple.not_isZero (D.L i)
-    (IsZero.of_epi_eq_zero (q ≫ p i) (by rw [hz, zero_comp]))
+  obtain ⟨q, hq, hn, hk⟩ := hquot i hi
   have hle := IsSemisimpleModule.jacobson_le_ker R R _ _ (p i).hom
   have : Mono (ModuleCat.ofHom (Submodule.inclusion hle)) :=
     (ModuleCat.mono_iff_injective _).mpr (Submodule.inclusion_injective hle)
@@ -94,9 +92,9 @@ theorem nonempty_iso_properStandard_of_filteredBy (i : I) (p : ∀ j, W j ⟶ D.
     refine le_antisymm ?_ ?_
     · refine le_properStandardKernel_of_hasFiniteFlag D i
         (LinearMap.ker_eq_top.not.mpr fun h ↦ hn (ModuleCat.hom_ext h)) hk
-        (fun _ hj ↦ not_lt_of_ge hj.1) ?_
-      intro j hj
-      obtain ⟨qj, _, _⟩ := hquot j hj
+        (fun _ hj _ ↦ not_lt_of_ge hj.1) ?_
+      intro j hj _
+      obtain ⟨qj, _, _, _⟩ := hquot j hj
       exact ⟨standardQuotientπ D.P j ≫ qj, inferInstance⟩
     · exact properStandardKernel_le_ker_of_supportedOn_jacobson D i
         ((D.supportedOn (Set.Iio i)).prop_of_mono (ModuleCat.ofHom (Submodule.inclusion hle))

@@ -37,15 +37,16 @@ theorem exists_epi_of_filteredBy_standardQuotient (i : I) (hi : i ≤ i)
     {V : I → ModuleCat.{v} R} {s : Set I}
     (h : filteredBy V s (standardQuotient D.P i))
     (hp : ∀ j ∈ s, i ≠ j → ¬ IsZero (V j) → ∃ p : V j ⟶ D.L j, Epi p) :
-    i ∈ s ∧ ∃ q : standardQuotient D.P i ⟶ V i, Epi q ∧
+    i ∈ s ∧ ∃ q : standardQuotient D.P i ⟶ V i, Epi q ∧ q ≠ 0 ∧
       filteredBy V s (ModuleCat.of R (LinearMap.ker q.hom)) := by
   have hn : ¬ IsZero (standardQuotient D.P i) :=
     fun hz ↦ (isZero_standardQuotient_iff D i).mp hz hi
-  obtain ⟨hi, -, q, hq, hk⟩ := h.exists_epi_of_hom_eq_zero hn i (L := D.L)
+  obtain ⟨hi, hV, q, hq, hk⟩ := h.exists_epi_of_hom_eq_zero hn i (L := D.L)
     (fun _ _ hne _ ↦ hom_standardQuotient_simple_eq_zero D i hne) (by
       intro j hj hne hV
       obtain ⟨p, hp⟩ := hp j hj hne hV
       exact ⟨p, fun hz ↦ Simple.not_isZero _ (IsZero.of_epi_eq_zero p hz)⟩)
-  exact ⟨hi, q, hq, (filteredBy V s).prop_of_iso (ModuleCat.kernelIsoKer q) hk⟩
+  exact ⟨hi, q, hq, fun hz ↦ hV (IsZero.of_epi_eq_zero q hz),
+    (filteredBy V s).prop_of_iso (ModuleCat.kernelIsoKer q) hk⟩
 
 end TauCeti.StratifiedAlgebras

@@ -108,14 +108,16 @@ theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
   · intro h x
     exact hS.ext_eq_zero_of_exists_f_comp_eq (fun f ↦ ⟨0, (comp_zero).trans (h f).symm⟩) x
 
+omit [∀ i, Projective (P i)] in
 /-- A strictly higher standard flag on the kernel forces the first extensions
-out of the corresponding standard to be strictly directed. -/
-theorem ext_eq_zero_of_hasFiniteFlag
-    (hi : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P (Set.Ioi i))
-      (ModuleCat.of R (standardKernel P i))) (hij : ¬ i < j)
+out of the corresponding standard to be strictly directed. Only `P i` and the
+presenters of nonzero higher standards need to be projective. -/
+theorem ext_eq_zero_of_hasFiniteFlag [Projective (P i)] {E : ExactStructure (ModuleCat.{v} R)}
+    (hi : E.hasFiniteFlag (standardObjects P (Set.Ioi i)) (ModuleCat.of R (standardKernel P i)))
+    (hp : ∀ k ∈ Set.Ioi i, ¬ IsZero (standardQuotient P k) → Projective (P k)) (hij : ¬ i < j)
     (x : Ext.{t} (standardQuotient P i) (standardQuotient P j) 1) : x = 0 :=
-  (ext_standardQuotient_eq_zero_iff P hij).mpr
-    (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi (fun _ _ ↦ inferInstance)
-      (fun _ hik hkj ↦ hij (lt_of_lt_of_le hik hkj))) x
+  (standardKernel P i).shortExact_quotientShortComplex.ext_eq_zero_of_exists_f_comp_eq
+    (fun f ↦ ⟨0, (comp_zero).trans (hom_eq_zero_of_hasFiniteFlag_standardObjects P hi hp
+      (fun _ hik _ hkj ↦ hij (lt_of_lt_of_le hik hkj)) f).symm⟩) x
 
 end TauCeti.StratifiedAlgebras
