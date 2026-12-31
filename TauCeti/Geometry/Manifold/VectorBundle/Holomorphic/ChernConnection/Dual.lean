@@ -17,8 +17,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 # The Chern connection of the dual bundle
 
 Let `V` be a holomorphic vector bundle with a Hermitian metric over a complex manifold. For the dual
-metric `⟪φ, ψ⟫ = ⟪ψ♯, φ♯⟫` on `V*` (`StrongDual.innerProductSpace`), where `φ♯` is the
-vector representing `φ`, the Chern connection of `V*` is the dual of the Chern connection of `V`:
+metric `⟪φ, ψ⟫ = ⟪ψ♯, φ♯⟫` on `V*` (`InnerProductSpace.instStrongDual`), where `φ♯` is the vector
+representing `φ`, the Chern connection of `V*` is the dual of the Chern connection of `V`:
 
 `(∇ φ)(s) = d(φ(s)) - φ(∇ s)`
 
@@ -38,8 +38,6 @@ open Bundle Module Set
 open scoped ContDiff InnerProductSpace Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
-
-attribute [local instance] StrongDual.innerProductSpace
 
 -- The real structure of the fibres of the dual bundle is that of their real inner products, and not
 -- the one induced by the real structure of `ℂ`.
@@ -90,7 +88,8 @@ theorem toDual_symm_chernConnection_dual
         (fun y ↦ (InnerProductSpace.toDual ℂ (V y)).symm (φ y)) x v :=
   (isChernConnection_chernConnection _).map_riesz (isChernConnection_chernConnection _)
     (ρ := fun y φ ↦ (InnerProductSpace.toDual ℂ (V y)).symm φ)
-    (fun _ _ _ ↦ (StrongDual.inner_eq _ _).symm) (InnerProductSpace.toDual ℂ (V x)).symm.surjective
+    (fun _ _ _ ↦ (StrongDual.inner_eq_inner_toDual_symm _ _).symm)
+    (InnerProductSpace.toDual ℂ (V x)).symm.surjective
     (fun _ h ↦ h.toDual_symm_bundle) (fun φ s hφ hs v ↦ by
       simpa only [InnerProductSpace.toDual_symm_apply] using dbarFunction_dual_apply hφ hs v) hφ v
 
@@ -111,7 +110,8 @@ theorem chernConnection_dual_apply
     (isChernConnection_chernConnection
       (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I))
     (ρ := fun y φ ↦ (InnerProductSpace.toDual ℂ (V y)).symm φ)
-    (fun _ _ _ ↦ (StrongDual.inner_eq _ _).symm) (InnerProductSpace.toDual ℂ (V x)).symm.surjective
+    (fun _ _ _ ↦ (StrongDual.inner_eq_inner_toDual_symm _ _).symm)
+    (InnerProductSpace.toDual ℂ (V x)).symm.surjective
     (fun _ h ↦ h.toDual_symm_bundle) (fun φ s hφ hs v ↦ by
       simpa only [InnerProductSpace.toDual_symm_apply] using dbarFunction_dual_apply hφ hs v)
     hφ hs v

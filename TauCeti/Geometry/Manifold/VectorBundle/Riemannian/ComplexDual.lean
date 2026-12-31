@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 public import TauCeti.Analysis.InnerProductSpace.RealModule
-public import TauCeti.Analysis.InnerProductSpace.StrongDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.LocalFrame
 
 Let `V` be a complex vector bundle of finite rank with a Hermitian metric over a real manifold. The
 fibres of the dual bundle `x ↦ V x →L[ℂ] ℂ` carry the inner product `⟪φ, ψ⟫ = ⟪ψ♯, φ♯⟫`
-(`StrongDual.innerProductSpace`), where `φ♯` is the vector representing `φ`.
+(`InnerProductSpace.instStrongDual`), where `φ♯` is the vector representing `φ`.
 
 If the metric of `V` is `C^n`, then `φ ↦ φ♯` takes `C^n` sections of the dual bundle to `C^n`
 sections of `V` (`ContMDiffWithinAt.toDual_symm_bundle`), since `φ♯` is the vector which represents
@@ -106,8 +106,6 @@ theorem MDifferentiableAt.toDual_symm_bundle [IsContMDiffRiemannianBundle I 1 F 
 
 namespace TauCeti
 
-attribute [local instance] StrongDual.innerProductSpace
-
 -- The real structure of the fibres of the dual bundle is that of their real inner products, and not
 -- the one induced by the real structure of `ℂ`.
 attribute [local instance high] InnerProductSpace.realModule InnerProductSpace.realSMul
@@ -134,6 +132,6 @@ instance isContMDiffRiemannianBundle_complexDual
   -- The real inner product of two functionals is that of the vectors representing them.
   have hs' (i) := fun y hy ↦ (hs i y hy).toDual_symm_bundle
   exact (ContMDiffOn.inner_bundle (hs' k) (hs' i)).congr fun y _ ↦ by
-      rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, StrongDual.inner_eq]
+      rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, StrongDual.inner_eq_inner_toDual_symm]
 
 end TauCeti
