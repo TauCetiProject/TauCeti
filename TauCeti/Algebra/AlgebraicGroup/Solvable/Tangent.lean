@@ -129,12 +129,12 @@ theorem geometricallySolvablePointsCommHopfAlgProperty_iff_isSolvable_lieAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- **Lie's theorem for a solvable algebra of tangent vectors.** Let `L` be a solvable subalgebra of
-the Lie algebra of an affine group over a field of characteristic zero. Then a nonzero subspace of a
-representation that is stable under `L` contains a nonzero vector that all brackets of elements of
-`L` kill. The subspace need not be finite-dimensional, because representations are locally finite.
--/
+the Lie algebra of tangent vectors of a commutative bialgebra over a field of characteristic zero,
+for example of the coordinate ring of an affine group. Then a nonzero subspace of a comodule that is
+stable under `L` contains a nonzero vector that all brackets of elements of `L` kill. The subspace
+need not be finite-dimensional, because comodules are locally finite. -/
 theorem Comodule.exists_ne_zero_forall_differential_lie_eq_zero {k : Type*} [Field k] [CharZero k]
-    {H : Type*} [CommRing H] [HopfAlgebra k H]
+    {H : Type*} [CommRing H] [Bialgebra k H]
     (L : LieSubalgebra k (Derivation k H (Bialgebra.CounitAlgebra k H k))) [LieAlgebra.IsSolvable L]
     {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M] {V : Submodule k M} (hV0 : V ≠ ⊥)
     (hV : ∀ z ∈ L, ∀ v ∈ V, Comodule.differential (R := k) (H := H) z v ∈ V) :
