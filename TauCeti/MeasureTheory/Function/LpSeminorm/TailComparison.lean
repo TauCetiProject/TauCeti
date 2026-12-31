@@ -21,7 +21,7 @@ supremum of `g`. The two functions may live on different measure spaces and take
 spaces.
 
 Under probability measures the tail comparison itself follows from the reverse comparison of the
-probabilities of closed balls, by `TauCeti.measure_lt_norm_le_of_measure_norm_le_le`.
+probabilities of closed balls, by `AEMeasurable.measure_lt_norm_le_of_measure_norm_le_le`.
 -/
 
 public section
@@ -29,15 +29,14 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace TauCeti
-
 variable {α β E F : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
   {ν : Measure β}
 
 /-- **Small-ball domination gives tail domination.** Under probability measures, if `‖g‖ ≤ t` is
 at most as likely as `‖f‖ ≤ t`, then `t < ‖f‖` is at most as likely as `t < ‖g‖`. No measurability
 of `g` is needed, and only the norm of `f` needs to be a.e. measurable. -/
-theorem measure_lt_norm_le_of_measure_norm_le_le [Norm E] [Norm F] {f : α → E} {g : β → F}
+theorem AEMeasurable.measure_lt_norm_le_of_measure_norm_le_le [Norm E] [Norm F]
+    {f : α → E} {g : β → F}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hf : AEMeasurable (fun x ↦ ‖f x‖) μ) {t : ℝ} (h : ν {x | ‖g x‖ ≤ t} ≤ μ {x | ‖f x‖ ≤ t}) :
     μ {x | t < ‖f x‖} ≤ ν {x | t < ‖g x‖} := by
@@ -47,6 +46,8 @@ theorem measure_lt_norm_le_of_measure_norm_le_le [Norm E] [Norm F] {f : α → E
     simpa only [compl_compl] using Measure.one_sub_measure_compl_le ν {x | ‖g x‖ ≤ t}ᶜ)
   rw [← prob_compl_eq_one_sub₀ hm] at hle
   simpa only [Set.compl_ofPred, not_le] using hle
+
+namespace TauCeti
 
 variable [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {f : α → E} {g : β → F}
 

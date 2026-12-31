@@ -15,7 +15,9 @@ coefficients has the law of a single coefficient scaled by the Euclidean norm of
 This law identity allows Gaussian arrays to be summed along either coordinate before taking
 random norms. The proof uses the real Gaussian linear-form law
 `TauCeti.Probability.map_dotProduct_pi_gaussianReal` and the real-projection characterization
-of `MeasureTheory.Measure.IsStandardGaussianLaw`.
+of `MeasureTheory.Measure.IsStandardGaussianLaw`. For vector-valued sums,
+`MeasureTheory.Measure.IsStandardGaussianLaw.map_dual_sum_smul` gives the Gaussian law of
+each real projection.
 
 ## References
 
@@ -70,5 +72,29 @@ theorem IsStandardGaussianLaw.map_sum_mul_pi {κ : Type*} [Fintype κ]
     push_cast
     rw [norm_mul, mul_pow, hc, EuclideanSpace.norm_sq_eq]
     simp [norm_mul, mul_pow, Finset.mul_sum]
+
+/-- Each real projection of a standard Gaussian sum is centered Gaussian. Its variance is
+the sum of `‖f.extendRCLike (x i)‖ ^ 2` over the vectors `x i`, divided by `1 + ‖I‖`, which
+is two over the complex field and one over the reals. The target may be any topological vector
+space. -/
+theorem IsStandardGaussianLaw.map_dual_sum_smul {ι E : Type*} [Fintype ι] {g : Measure 𝕜}
+    [TopologicalSpace E] [AddCommGroup E] [Module 𝕜 E]
+    [ContinuousConstSMul 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
+    (hg : IsStandardGaussianLaw g) (x : ι → E) (f : StrongDual ℝ E) :
+    (Measure.pi fun _ : ι ↦ g).map (fun z ↦ f (∑ i, z i • x i)) =
+      gaussianReal 0 ((∑ i, ‖(f.extendRCLike : StrongDual 𝕜 E) (x i)‖₊ ^ 2) /
+        (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
+  let a (i : ι) := (f.extendRCLike : StrongDual 𝕜 E) (x i)
+  have he : (fun z : ι → 𝕜 ↦ f (∑ i, z i • x i)) =
+      RCLike.re ∘ fun z ↦ ∑ i, a i * z i := by
+    funext z
+    rw [← f.re_extendRCLike_apply (𝕜 := 𝕜)]
+    simp only [Function.comp_apply, _root_.map_sum, map_smul, smul_eq_mul, a, mul_comm]
+  rw [he, ← Measure.map_map (by fun_prop) (by fun_prop), hg.map_sum_mul_pi,
+    Measure.map_map (by fun_prop) (by fun_prop), Function.comp_def,
+    isStandardGaussianLaw_iff.mp hg]
+  congr 2
+  ext
+  simp [EuclideanSpace.norm_sq_eq, a]
 
 end MeasureTheory.Measure

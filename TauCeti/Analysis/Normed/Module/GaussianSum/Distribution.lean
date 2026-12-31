@@ -22,7 +22,7 @@ to comparing probabilities of all symmetric convex Borel sets in the opposite or
 Centered closed balls give the comparison of the strict norm tails.
 
 We use the real covariance comparison `TauCeti.gaussianSum_measure_ge_of_weakTwo_le`
-and the scalar law `MeasureTheory.Measure.IsStandardGaussianLaw.map_sum_mul_pi`.
+and the scalar law `MeasureTheory.Measure.IsStandardGaussianLaw.map_dual_sum_smul`.
 The real representation uses two copies of the family, the second rotated by the
 imaginary unit. Over the reals the second copy vanishes. The identity
 `StrongDual.sum_sq_apply_sum_elim_smul` computes the projected variance, and
@@ -39,35 +39,12 @@ imaginary unit. Over the reals the second copy vanishes. The identity
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti
-open scoped ENNReal NNReal Real
+open scoped ENNReal Real
 
 namespace MeasureTheory.Measure.IsStandardGaussianLaw
 
 variable {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   [Fintype ι] [Fintype κ] {g : Measure 𝕜}
-
-/-- Each real projection of a standard Gaussian sum is centered Gaussian. Its variance is
-the sum of `‖f.extendRCLike (x i)‖ ^ 2` over the vectors `x i`, divided by `1 + ‖I‖`, which
-is two over the complex field and one over the reals. The target may be any topological vector
-space. -/
-theorem map_dual_sum_smul [TopologicalSpace E] [AddCommGroup E] [Module 𝕜 E]
-    [ContinuousConstSMul 𝕜 E] [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
-    (hg : IsStandardGaussianLaw g) (x : ι → E) (f : StrongDual ℝ E) :
-    (Measure.pi fun _ : ι ↦ g).map (fun z ↦ f (∑ i, z i • x i)) =
-      gaussianReal 0 ((∑ i, ‖(f.extendRCLike : StrongDual 𝕜 E) (x i)‖₊ ^ 2) /
-        (1 + ‖(RCLike.I : 𝕜)‖₊)) := by
-  let a (i : ι) := (f.extendRCLike : StrongDual 𝕜 E) (x i)
-  have he : (fun z : ι → 𝕜 ↦ f (∑ i, z i • x i)) =
-      RCLike.re ∘ fun z ↦ ∑ i, a i * z i := by
-    funext z
-    rw [← f.re_extendRCLike_apply (𝕜 := 𝕜)]
-    simp only [Function.comp_apply, _root_.map_sum, map_smul, smul_eq_mul, a, mul_comm]
-  rw [he, ← Measure.map_map (by fun_prop) (by fun_prop), hg.map_sum_mul_pi,
-    Measure.map_map (by fun_prop) (by fun_prop), Function.comp_def,
-    isStandardGaussianLaw_iff.mp hg]
-  congr 2
-  ext
-  simp [EuclideanSpace.norm_sq_eq, a]
 
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -142,8 +119,8 @@ theorem forall_measure_preimage_sum_smul_le_iff (hg : IsStandardGaussianLaw g)
       (C := 1) ?_ 2) (by simp)
     intro t _
     rw [one_mul]
-    refine measure_lt_norm_le_of_measure_norm_le_le
-      ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x)).norm.aemeasurable ?_
+    refine ((aestronglyMeasurable_id (μ := g)).sum_smul_pi (f ∘ x)).norm.aemeasurable
+      |>.measure_lt_norm_le_of_measure_norm_le_le ?_
     simpa [Set.preimage, Metric.mem_closedBall, _root_.map_sum] using
       h (f ⁻¹' Metric.closedBall 0 t)
         (Metric.isClosed_closedBall.preimage f.continuous).measurableSet
@@ -168,8 +145,8 @@ theorem measure_lt_norm_sum_smul_le_of_forall_dual (hg : IsStandardGaussianLaw g
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   have := hg.isProbabilityMeasure
   borelize E
-  refine measure_lt_norm_le_of_measure_norm_le_le
-    (aestronglyMeasurable_id.sum_smul_pi x).norm.aemeasurable ?_
+  refine (aestronglyMeasurable_id.sum_smul_pi x).norm.aemeasurable
+    |>.measure_lt_norm_le_of_measure_norm_le_le ?_
   simpa only [Set.preimage, Metric.mem_closedBall, dist_zero_right] using
     hg.measure_preimage_sum_smul_le_of_forall_dual x y h
       Metric.isClosed_closedBall.measurableSet (convex_closedBall (0 : E) t)
