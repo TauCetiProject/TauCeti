@@ -48,7 +48,7 @@ theorem volume_prod_setOf_abs_add_sub_lt {X : Type*} [MeasurableSpace X] {μ : M
 
 section Average
 
-variable {E : Type*} [SeminormedAddCommGroup E] [SecondCountableTopology E] [MeasurableSpace E]
+variable {E : Type*} [SeminormedAddGroup E] [SecondCountableTopology E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [MeasurableAdd E] (ν ρ : Measure E) [ν.IsAddLeftInvariant]
 
 omit [SecondCountableTopology E] [OpensMeasurableSpace E] in
@@ -71,8 +71,9 @@ Lebesgue measure and the other is the counting measure. -/
 theorem lintegral_measure_closedBall [SFinite ν] [SFinite ρ] (r : ℝ) :
     ∫⁻ c, ρ (Metric.closedBall c r) ∂ν = ν (Metric.closedBall 0 r) * ρ univ := by
   have hS : IsClosed (Metric.closedBall (0 : E) r) := Metric.isClosed_closedBall
-  rw [← lintegral_measure_setOf_neg_add_mem ν ρ hS.measurableSet
-    (hS.preimage (continuous_fst.neg.add continuous_snd)).measurableSet]
+  rw [← lintegral_measure_setOf_neg_add_mem ν ρ hS.measurableSet (by
+    simpa only [mem_closedBall_zero_iff, ← dist_eq_norm_neg_add] using
+      (isClosed_le continuous_dist continuous_const).measurableSet)]
   simp [Metric.closedBall, dist_eq_norm_neg_add]
 
 /-- **Averaging the mass of balls over their centre.** Let `ν` be a translation-invariant measure on
@@ -86,7 +87,7 @@ theorem lintegral_measure_ball (r : ℝ) :
   · simp [Metric.ball_eq_empty.2 hr]
   have hr' : 0 < r / 2 := half_pos hr
   have hν (x : E) : ν (Metric.ball x (r / 2)) = ν (Metric.ball 0 (r / 2)) := by
-    rw [← measure_preimage_add ν x, preimage_add_ball, sub_self]
+    rw [← measure_preimage_add ν x, Metric.preimage_add_left_ball, neg_add_cancel]
   -- A measure for which all balls of radius `r / 2` are null is zero.
   have hzero (κ : Measure E) (h : ∀ x, κ (Metric.ball x (r / 2)) = 0) : κ = 0 :=
     Measure.measure_univ_eq_zero.1 (measure_null_of_locally_null _ fun x _ ↦
@@ -98,8 +99,9 @@ theorem lintegral_measure_ball (r : ℝ) :
     have : IsLocallyFiniteMeasure ρ :=
       ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hfin.2 x).lt_top⟩⟩
     have hS : IsOpen (Metric.ball (0 : E) r) := Metric.isOpen_ball
-    rw [← lintegral_measure_setOf_neg_add_mem ν ρ hS.measurableSet
-      (hS.preimage (continuous_fst.neg.add continuous_snd)).measurableSet]
+    rw [← lintegral_measure_setOf_neg_add_mem ν ρ hS.measurableSet (by
+      simpa only [mem_ball_zero_iff, ← dist_eq_norm_neg_add] using
+        (isOpen_lt continuous_dist continuous_const).measurableSet)]
     simp [Metric.ball, dist_eq_norm_neg_add]
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp

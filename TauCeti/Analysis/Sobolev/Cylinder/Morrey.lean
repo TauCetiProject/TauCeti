@@ -85,7 +85,7 @@ open StripSobolev (jet stripMeasure eLpNorm_le_eLpNorm_jet eLpNorm_fderiv_le_two
   continuous_jet)
 open scoped ENNReal NNReal
 
-variable {E V : Type*} [NormedAddCommGroup E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {E V : Type*} [SeminormedAddCommGroup E] [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- In the sup norm of `ℝ × ℝ`, the ball of radius one about `z` lies in two consecutive periods of
 the band `(z.1 - 1, z.1 + 1) × ℝ`. -/
@@ -174,7 +174,7 @@ theorem exists_forall_setLIntegral_ball_enorm_add_sq_le {q : ℝ≥0∞} (hq : 2
     hbz ▸ eLpNorm_le_of_ae_bound aestronglyMeasurable_const (.of_forall fun _ ↦ le_rfl)
   have h₂ : eLpNorm (fun y ↦ ‖g y‖) 2 (volume.restrict (ball z 1)) ≤
       2 * eLpNorm g q stripMeasure * b ^ (1 / (2 : ℝ≥0∞).toReal - 1 / q.toReal) := by
-    rw [eLpNorm_norm g hg.restrict]
+    rw [eLpNorm_congr_eNorm_ae hg.norm.restrict hg.restrict (.of_forall fun y ↦ eNorm_norm (g y))]
     refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hq hg.restrict).trans ?_
     rw [hbz]
     gcongr

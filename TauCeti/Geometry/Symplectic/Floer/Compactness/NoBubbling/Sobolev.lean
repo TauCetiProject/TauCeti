@@ -50,9 +50,10 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **A bound on the derivative of a Floer solution.** Let `A ⊆ ℝ` be open and let `u` be a smooth
 solution on `A × ℝ` of the Floer equation, of period one in `t`, with values in a compact set `K` on
-which `ω` tames `J`. If `∂_s u` differs from a bounded map `g` of period one in `t`, not assumed
-measurable, by an element of `L^q` on `A × [0, 1]`, `2 ≤ q ≤ ∞`, then `du(s, t)` is bounded,
-uniformly over the `s` with `(s - 1, s + 1) ⊆ A` and all `t`. -/
+which `ω` tames `J`. If `∂_s u` differs from a map `g` by an element of `L^q` on `A × [0, 1]`,
+`2 ≤ q ≤ ∞`, where `g` is bounded and of period one in `t` almost everywhere on `A × ℝ` but not
+assumed measurable, then `du(s, t)` is bounded, uniformly over the `s` with `(s - 1, s + 1) ⊆ A` and
+all `t`. -/
 theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -62,7 +63,8 @@ theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hufl : ∀ z ∈ A ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
     {g : ℝ × ℝ → V}
-    (hgper : ∀ s ∈ A, Periodic (fun t ↦ g (s, t)) 1) {M : ℝ} (hgM : ∀ z ∈ A ×ˢ univ, ‖g z‖ ≤ M)
+    (hgper : ∀ᵐ z ∂volume.restrict (A ×ˢ univ), g (z.1, z.2 + 1) = g z) {M : ℝ}
+    (hgM : ∀ᵐ z ∂volume.restrict (A ×ˢ univ), ‖g z‖ ≤ M)
     (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q (stripMeasure.restrict (A ×ˢ univ))) :
     ∃ C, ∀ s t, Ioo (s - 1) (s + 1) ⊆ A → ‖fderiv ℝ u (s, t)‖ ≤ C := by
   obtain ⟨c, hc⟩ :=
@@ -70,12 +72,12 @@ theorem exists_forall_norm_fderiv_le_of_memLp_fderiv_sub (hq : 2 ≤ q)
   have hdens := hc H u
   -- The integrals of `‖∂_s u‖²` over the windows in `A × ℝ` are bounded.
   have hAm : MeasurableSet (A ×ˢ (univ : Set ℝ)) := (hA.prod isOpen_univ).measurableSet
-  obtain ⟨E, hE⟩ := CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le_of_subset hq
-    (ae_restrict_of_forall_mem hAm hgM)
-    (ae_restrict_of_forall_mem hAm fun z hz ↦ by
+  obtain ⟨E, hE⟩ := CylinderSobolev.exists_forall_setLIntegral_ball_enorm_add_sq_le_of_subset hq hgM
+    (by
+      filter_upwards [hgper, ae_restrict_mem hAm] with z hgz hz
       rw [fderiv_add_snd_of_eventually_periodic_snd
         (eventually_of_mem (hA.mem_nhds hz.1) huper) z.2]
-      exact congrArg (_ - ·) (hgper z.1 hz.1 z.2)) hug
+      exact congrArg (_ - ·) hgz) hug
   simp only [add_sub_cancel] at hE
   -- The energy of the translates of `u` over the window about `(0, 1/2)` is bounded.
   obtain ⟨C, hC⟩ :=

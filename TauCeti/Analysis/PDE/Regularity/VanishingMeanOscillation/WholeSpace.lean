@@ -158,8 +158,8 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
   -- The interior estimate on every ball `B(0, R)`, with the norms on the right taken globally.
   refine (fun hle => ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
     (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩)
-    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hexp hg2 ENNReal.coe_ne_top
-      fun R hR => ?_)
+    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le (measure_univ_of_isAddLeftInvariant _) 0 hexp
+      hg2 ENNReal.coe_ne_top fun R hR => ?_)
   set B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 R, isOpen_ball⟩
   obtain ⟨v, hv⟩ := D1p0.exists_w1p_gradient_ae_eq (le_top : B ≤ ⊤) (convex_ball 0 R)
     isBounded_ball u

@@ -129,9 +129,10 @@ private theorem exists_forall_norm_fderiv_comp_positiveEndChart_le (hp : 2 < p) 
         ((hu.differentiableOn (by simp)).differentiableAt
           (isOpen_thricePuncturedSphereReal.mem_nhds (hmaps hζ))) (hfloer _ (hmaps hζ)))
     (g := fun ζ ↦ fderiv ℝ (v ∘ positiveEndChart r) ζ (1, 0))
-    (fun s _ t ↦ congrArg (fun A : ℝ × ℝ →L[ℝ] V ↦ A (1, 0))
-      (fderiv_add_snd_of_periodic_snd (fun s ↦ hper v s) s t))
-    (fun ζ hζ ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hvb ζ (hb₀ hζ).2.2))
+    (.of_forall fun ζ ↦ congrArg (fun A : ℝ × ℝ →L[ℝ] V ↦ A (1, 0))
+      (fderiv_add_snd_of_periodic_snd (fun s ↦ hper v s) ζ.1 ζ.2))
+    (ae_restrict_of_forall_mem hA.measurableSet fun ζ hζ ↦
+      (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hvb ζ (hb₀ hζ).2.2))
     hsub
   refine ⟨b₀ + 1, C', fun ζ hζ ↦ hC' ζ.1 ζ.2 fun s hs ↦ ?_⟩
   exact lt_of_le_of_lt (by linarith) hs.1

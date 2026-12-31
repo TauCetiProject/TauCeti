@@ -646,7 +646,7 @@ private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → �
 
 /-! ### The estimate on the cylinder -/
 
-omit [FiniteDimensional ℂ F] in
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- **Integrating the window estimates over the centre.** Let `J = ∫ ‖jet ξ‖ᵖ` be finite and
 `N = ∫ ‖f‖ᵖ`, and suppose that for almost every centre `c` the window estimates hold: `jet ξ` on
 the window of radius `1` is controlled by `f` and `ξ` on the window of radius `2`, the `Lᵖ` norm of
@@ -654,7 +654,8 @@ the window of radius `1` is controlled by `f` and `ξ` on the window of radius `
 `ξ`, and that power by `∫ w_c² ‖f‖ᵖ`. Integrating over `c` turns windows of radius `r` into `2 r`
 times the whole strip and `∫ w_c²` into `∫ w²`, and if `6 A ε A' ≤ 1` the jet term on the right is
 absorbed: `J ≤ (4 A + A E K I) N`. -/
-private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ → F}
+private theorem lintegral_jet_rpow_le_of_window [NormedSpace ℝ F] {p : ℝ≥0} {ξ : ℝ × ℝ → F}
+    {G : Type*} [ENorm G] {f : ℝ × ℝ → G}
     (hfm : AEMeasurable (fun z ↦ ‖f z‖ₑ ^ (p : ℝ)) stripMeasure) {δ : ℝ} {A A' ε E K I : ℝ≥0∞}
     (hεA : A * (ε * A') * 6 ≤ 1)
     (hI : ∫⁻ u, ENNReal.ofReal (slowWeight δ u ^ 2) = I)

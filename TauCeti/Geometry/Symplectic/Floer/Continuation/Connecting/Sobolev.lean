@@ -74,13 +74,14 @@ include hcyl hH hJ hJper hB hJt
 
 /-- A smooth solution `u` of the Floer equation of data that are cylindrical near the ends, of
 period one in `t` and with values in a compact set on which `ω` tames `J`, has bounded derivative if
-`∂_s u` differs from a bounded map of period one in `t` by an element of `L^q`. -/
+`∂_s u` differs by an element of `L^q` from a map that is bounded and of period one in `t` almost
+everywhere. -/
 private theorem exists_forall_norm_fderiv_le_of_isCylindricalNearEnds (hq : 2 ≤ q)
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) (huper : ∀ s t, u (s, t + 1) = u (s, t)) (huB : ∀ z, u z ∈ B)
     (hufl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) H u z : ℝ × ℝ →ₗ[ℝ] V))
-    {g : ℝ × ℝ → V} (hgper : ∀ s t, g (s, t + 1) = g (s, t)) {M : ℝ}
-    (hgM : ∀ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
+    {g : ℝ × ℝ → V} (hgper : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z) {M : ℝ}
+    (hgM : ∀ᵐ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
     ∃ C, ∀ z, ‖fderiv ℝ u z‖ ≤ C := by
   obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hH
   obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos hJ hH
@@ -90,13 +91,13 @@ private theorem exists_forall_norm_fderiv_le_of_isCylindricalNearEnds (hq : 2 �
     (fun s _ ↦ huper s) (fun z _ ↦ huB z)
     (fun z hz ↦
       (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le_neg u (le_of_lt hz.1)).2 (hufl z))
-    (fun s _ ↦ hgper s) (fun z _ ↦ hgM z) (hug.restrict _)
+    (ae_restrict_of_ae hgper) (ae_restrict_of_ae hgM) (hug.restrict _)
   obtain ⟨Cp, hCp⟩ := exists_forall_norm_fderiv_le_of_memLp_fderiv_sub hq
     hHp hJp (hcyl.periodic_almostComplex_pos hJper) hB
     (hcyl.tames_almostComplex_pos hJt) (A := Ioi R) isOpen_Ioi hu.contDiffOn
     (fun s _ ↦ huper s) (fun z _ ↦ huB z)
     (fun z hz ↦ (hcyl.isComplexLinearMap_perturbedFDeriv_iff_of_le u (le_of_lt hz.1)).2 (hufl z))
-    (fun s _ ↦ hgper s) (fun z _ ↦ hgM z) (hug.restrict _)
+    (ae_restrict_of_ae hgper) (ae_restrict_of_ae hgM) (hug.restrict _)
   obtain ⟨C, hC⟩ := ((isCompact_Icc (a := -(R + 1)) (b := R + 1)).prod
     (isCompact_Icc (a := (0 : ℝ)) (b := 1))).exists_bound_of_continuousOn
       (hu.continuous_fderiv (by simp)).continuousOn
@@ -120,17 +121,17 @@ include hxm hxp
 cylinders.** Let `u` be a smooth solution of the Floer equation of the homotopy `H` and of `J`, of
 period one in `t` and with values in a compact set `B` on which `ω` tames `J`, whose loops `u(s, ·)`
 converge uniformly to the orbit `x₋` of `H₋` as `s → -∞` and to the orbit `x₊` of `H₊` as `s → ∞`.
-Let `g` be a bounded map of period one in `t`, not assumed measurable, such that `∂_s u - g` lies in
-`L^q` on the strip for some `2 ≤ q ≤ ∞`. Then `u` is a Floer cylinder from `x₋` to `x₊`; that is, it
-has finite energy. -/
+Let `g` be bounded and of period one in `t` almost everywhere, not assumed measurable, such that
+`∂_s u - g` lies in `L^q` on the strip for some `2 ≤ q ≤ ∞`. Then `u` is a Floer cylinder from `x₋`
+to `x₊`; that is, it has finite energy. -/
 theorem mem_connectingCylinderSet_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) (huper : ∀ s t, u (s, t + 1) = u (s, t)) (huB : ∀ z, u z ∈ B)
     (hufl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) H u z : ℝ × ℝ →ₗ[ℝ] V))
     (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
     (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
-    {g : ℝ × ℝ → V} (hgper : ∀ s t, g (s, t + 1) = g (s, t)) {M : ℝ}
-    (hgM : ∀ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
+    {g : ℝ × ℝ → V} (hgper : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z) {M : ℝ}
+    (hgM : ∀ᵐ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
     u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp := by
   obtain ⟨C, hC⟩ := exists_forall_norm_fderiv_le_of_isCylindricalNearEnds hcyl hH hJ hJper hB hJt
     hq hu huper huB hufl hgper hgM hug
@@ -223,8 +224,8 @@ theorem add_continuousValue_mem_connectingCylinderSet_iff_ae_floer_of_tendstoUni
       (fun s t ↦ by simp only [hwper s t, continuousValue_add_one hq hqt]) hmem hfl
       (by simpa only [add_zero, Pi.add_def] using hwm.add (hdecay atBot_le_cocompact))
       (by simpa only [add_zero, Pi.add_def] using hwp.add (hdecay atTop_le_cocompact))
-      (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t])
-      hwM
+      (.of_forall fun z ↦ by rw [fderiv_add_snd_of_periodic_snd hwper z.1 z.2])
+      (.of_forall hwM)
       (CylinderSobolev.memLp_fderiv_add_continuousValue_sub hq hqt hw1 (hsm.of_le (by simp)) _)
 
 /-- **Continuation cylinders near a cylinder are weak solutions.** Let `H` be a smooth homotopy and

@@ -224,9 +224,9 @@ section Main
 
 /-- The energy of a cylinder over the square of side one centred at any point is at most its energy
 over the strip `ℝ × [0, 1]`. -/
-private theorem setLIntegral_ball_floerEnergyDensity_le {ε : ℝ}
-    {u : ℝ × ℝ → V} (hper : ∀ s t, u (s, t + 1) = u (s, t))
-    (z₀ : ℝ × ℝ) :
+private theorem setLIntegral_ball_floerEnergyDensity_le {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : V → ℝ} {ε : ℝ}
+    {u : ℝ × ℝ → V} (hper : ∀ s t, u (s, t + 1) = u (s, t)) (z₀ : ℝ × ℝ) :
     ∫⁻ z in ball (0 : ℝ × ℝ) (1 / 2), ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun _ y ↦ ε * H y) (fun w ↦ u (w + z₀)) z) ≤
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,

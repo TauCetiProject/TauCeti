@@ -244,13 +244,12 @@ private theorem setLIntegral_Ioo_rpow_two_le {g : ℝ × ℝ → V} (hgm : Stron
   exact setLIntegral_reProdIm_Ioo_comp_add_le (g := fun z ↦ ‖g z‖ₑ ^ (q : ℝ))
     (.of_forall fun z ↦ by simp only [hgper])
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- **Summing the window estimates.** If, for almost every `c`, `∫ ‖g‖²` over the window
 `(c - 1, c + 1) × [0, 1]` is at most `A` times three times `∫ ‖g‖ᵠ` over
 `(c - 2, c + 2) × [0, 1]`, with `A` finite and `∫ ‖g‖ᵠ` finite over the strip, then `∫ ‖g‖²` is
 finite over the strip: integrating over the centre `c` turns each window of radius `r` into `2 r`
 times the strip. -/
-private theorem lintegral_rpow_two_ne_top_of_ae_window {g : ℝ × ℝ → V}
+private theorem lintegral_rpow_two_ne_top_of_ae_window {W : Type*} [ENorm W] {g : ℝ × ℝ → W}
     {q : ℝ} {A : ℝ≥0∞} (hA : A ≠ ∞)
     (hN : ∫⁻ z, ‖g z‖ₑ ^ q ∂stripMeasure ≠ ∞)
     (hwin : ∀ᵐ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖g z‖ₑ ^ (2 : ℝ) ≤

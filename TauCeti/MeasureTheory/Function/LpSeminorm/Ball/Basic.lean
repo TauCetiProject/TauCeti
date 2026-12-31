@@ -71,9 +71,9 @@ exact form of the bounded-overlap count.
 * `TauCeti.eLpNorm_restrict_le_of_ae_ball_inter_nonempty`: the local form of
   `TauCeti.eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add`, an estimate on a set `V` from local
   estimates on the balls meeting `V`, whose enlargements lie in a set `T`.
-* `TauCeti.eLpNorm_le_of_forall_eLpNorm_restrict_ball_le`: estimates on the balls `B(0, R/2)`
-  whose error term carries a factor `μ (B(0, R)) ^ e` with `e < 0`, which vanishes as `R → ∞`,
-  give a global estimate without that term.
+* `TauCeti.eLpNorm_le_of_forall_eLpNorm_restrict_ball_le`: estimates on the balls `B(x₀, R/2)`
+  whose error term carries a factor `μ (B(x₀, R)) ^ e` with `e < 0`, which vanishes as `R → ∞` if
+  `μ` has infinite total mass, give a global estimate without that term.
 * `MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's
   inequality on a ball, scaled by the volume of a concentric smaller ball.
 -/
@@ -87,7 +87,7 @@ open scoped ENNReal NNReal Topology
 
 section Average
 
-variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+variable {E : Type*} [SeminormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
   [MeasurableAdd E] {F : Type*} [TopologicalSpace F] [ENorm F] {p : ℝ≥0∞}
 
 /-- Let `ν` be a translation-invariant measure on a second-countable seminormed group, and `μ` any
@@ -132,7 +132,7 @@ private theorem isOpenPosMeasure_of_ne_zero {ν : Measure E} [ν.IsAddLeftInvari
   refine ⟨fun U hU ⟨x, hx⟩ h => hν <| Measure.measure_univ_eq_zero.1 <|
     measure_null_of_locally_null _ fun y _ => ?_⟩
   refine ⟨(fun z => (x - y) + z) ⁻¹' U, mem_nhdsWithin_of_mem_nhds
-    ((hU.preimage (continuous_const_add _)).mem_nhds (by simpa using hx)), ?_⟩
+    ((hU.preimage (continuous_const_vadd (x - y))).mem_nhds (by simpa using hx)), ?_⟩
   rw [measure_preimage_add, h]
 
 /-- Let `ν` be a translation-invariant measure on a second-countable seminormed group, `μ` any
@@ -284,7 +284,7 @@ theorem lintegral_rpow_le_of_ae_setLAverage_rpow_le [μ.IsAddLeftInvariant]
       m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
         M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := hloc.mono fun y hy => by
     have hball (s : ℝ) : μ (ball y s) = μ (ball 0 s) := by
-      rw [← measure_preimage_add μ y, preimage_add_ball, sub_self]
+      rw [← measure_preimage_add μ y, preimage_add_left_ball, neg_add_cancel]
     calc ∫⁻ x in ball y (r / 2), g x ^ p ∂μ = m * ⨍⁻ x in ball y (r / 2), g x ^ p ∂μ := by
           rw [← measure_mul_setLAverage _ (by rwa [hball]), hball]
       _ ≤ m * (C * ((⨍⁻ x in ball y r, g x ^ t ∂μ) ^ (p / t) + ⨍⁻ x in ball y r, k x ^ p ∂μ)) :=
@@ -319,34 +319,34 @@ theorem lintegral_rpow_le_of_ae_setLAverage_rpow_le [μ.IsAddLeftInvariant]
 
 end Average
 
-section Haar
+section InfiniteMeasure
 
-variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
-  {μ : Measure E} [μ.IsAddHaarMeasure] {F : Type*} [TopologicalSpace F] [PseudoMetrizableSpace F]
-  [ENorm F] {p : ℝ≥0∞}
+variable {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] {μ : Measure E} {F : Type*}
+  [TopologicalSpace F] [PseudoMetrizableSpace F] [ENorm F] {p : ℝ≥0∞}
 
-/-- **From balls around the origin to the whole space.** Let `μ` be an additive Haar measure on a
-noncompact space, `e < 0`, and `B, C < ∞`. If for every `R > 0` the `Lᵖ` seminorm of `g` on
-`B(0, R/2)` is at most `C (A + μ (B(0, R)) ^ e B)`, then `‖g‖_{Lᵖ} ≤ C A`: the factor
-`μ (B(0, R)) ^ e` tends to zero as `R → ∞`, and the `Lᵖ` seminorm of `g` is the supremum of its
-seminorms on the balls `B(0, k + 1)`. No measurability of `g` is assumed. -/
-theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le [NoncompactSpace E] {g : E → F} {e : ℝ}
-    (he : e < 0) {A B C : ℝ≥0∞} (hB : B ≠ ∞) (hC : C ≠ ∞)
-    (h : ∀ R : ℝ, 0 < R → eLpNorm g p (μ.restrict (ball 0 (R / 2))) ≤
-      C * (A + μ (ball (0 : E) R) ^ e * B)) :
+/-- **From balls around a point to the whole space.** Let `μ` be a measure of infinite total mass on
+a pseudometric space, for instance a Haar measure on a noncompact proper normed group, let `x₀` be
+a point, `e < 0`, and `B, C < ∞`. If for every `R > 0` the `Lᵖ` seminorm of `g` on `B(x₀, R/2)` is
+at most `C (A + μ (B(x₀, R)) ^ e B)`, then `‖g‖_{Lᵖ} ≤ C A`: the factor `μ (B(x₀, R)) ^ e` tends to
+zero as `R → ∞`, and the `Lᵖ` seminorm of `g` is the supremum of its seminorms on the balls
+`B(x₀, k + 1)`. No measurability of `g` is assumed. -/
+theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le (hμ : μ Set.univ = ∞) (x₀ : E) {g : E → F}
+    {e : ℝ} (he : e < 0) {A B C : ℝ≥0∞} (hB : B ≠ ∞) (hC : C ≠ ∞)
+    (h : ∀ R : ℝ, 0 < R → eLpNorm g p (μ.restrict (ball x₀ (R / 2))) ≤
+      C * (A + μ (ball x₀ R) ^ e * B)) :
     eLpNorm g p μ ≤ C * A := by
-  have hunion {c : ℝ} (hc : 0 < c) : (⋃ k : ℕ, ball (0 : E) (c * ((k : ℝ) + 1))) = Set.univ := by
+  have hunion {c : ℝ} (hc : 0 < c) : (⋃ k : ℕ, ball x₀ (c * ((k : ℝ) + 1))) = Set.univ := by
     refine Set.eq_univ_of_forall fun x => Set.mem_iUnion.2 ?_
-    obtain ⟨k, hk⟩ := exists_nat_gt (‖x‖ / c)
-    exact ⟨k, mem_ball_zero_iff.2 (by linarith [(div_lt_iff₀' hc).1 hk])⟩
-  have hmono {c : ℝ} (hc : 0 < c) : Monotone fun k : ℕ => ball (0 : E) (c * ((k : ℝ) + 1)) :=
+    obtain ⟨k, hk⟩ := exists_nat_gt (dist x x₀ / c)
+    exact ⟨k, mem_ball.2 (by linarith [(div_lt_iff₀' hc).1 hk])⟩
+  have hmono {c : ℝ} (hc : 0 < c) : Monotone fun k : ℕ => ball x₀ (c * ((k : ℝ) + 1)) :=
     fun k l hkl => ball_subset_ball (by gcongr)
-  have hV : Tendsto (fun k : ℕ => μ (ball (0 : E) (2 * ((k : ℝ) + 1))) ^ e) atTop (𝓝 0) := by
+  have hV : Tendsto (fun k : ℕ => μ (ball x₀ (2 * ((k : ℝ) + 1))) ^ e) atTop (𝓝 0) := by
     have hvol := tendsto_measure_iUnion_atTop (μ := μ) (hmono two_pos)
-    rw [hunion two_pos, measure_univ_of_isAddLeftInvariant] at hvol
+    rw [hunion two_pos, hμ] at hvol
     have h := (ENNReal.continuous_rpow_const (y := e)).tendsto ∞ |>.comp hvol
     rwa [Function.comp_def, ENNReal.top_rpow_of_neg he] at h
-  have hlim : Tendsto (fun k : ℕ => C * (A + μ (ball (0 : E) (2 * ((k : ℝ) + 1))) ^ e * B))
+  have hlim : Tendsto (fun k : ℕ => C * (A + μ (ball x₀ (2 * ((k : ℝ) + 1))) ^ e * B))
       atTop (𝓝 (C * A)) := by
     have h := ENNReal.Tendsto.const_mul (a := C) ((tendsto_const_nhds (x := A)).add
       (ENNReal.Tendsto.mul_const hV (Or.inr hB))) (Or.inr hC)
@@ -360,7 +360,7 @@ theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le [NoncompactSpace E] {g : E
   exact (eLpNorm_mono_measure g (Measure.restrict_mono_set μ
     ((hmono one_pos hl).trans_eq (by simp only [one_mul])))).trans hl'
 
-end Haar
+end InfiniteMeasure
 
 section FiniteDimensional
 
