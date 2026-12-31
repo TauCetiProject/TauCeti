@@ -233,8 +233,9 @@ theorem baseChange_baseChange_tmul [Algebra B C'] (c : C') (b : B) (x : R) :
       baseChange C' γ δ s t ((c * algebraMap B C' b) ⊗ₜ[A] x) := by
   let := ((algebraMap B C').comp ι).toAlgebra
   simp only [baseChange_tmul, map_mul, mapRingHom_algebraMap, mul_assoc]
-  exact congrArg (fun y ↦ _ * (_ * y)) (RingHom.congr_fun
-    (mapRingHom_comp γ δ s t ι (algebraMap B C')) x)
+  dsimp only [RingHom.algebraMap_toAlgebra]
+  rw [← mapRingHom_comp]
+  dsimp only [RingHom.comp_apply]
 
 local notation "incl" => LinearMap.baseChange B (LinearMap.restrictScalars A (Submodule.subtype J))
 local notation "E" => baseChange B γ δ s t
@@ -445,12 +446,12 @@ theorem sectionDualBaseChange_sectionDualBaseChange_tmul [Algebra B C']
   let := ((algebraMap B C').comp ι).toAlgebra
   apply restrictedValues_injective C' γ δ s t
   funext j
-  have hj : mapSectionIdeal γ δ s t (algebraMap A C') j =
-      mapSectionIdeal (ι γ) (ι δ) (ι s) (ι t) (algebraMap B C') (ψ j) :=
-    (mapSectionIdeal_comp γ δ s t ι (algebraMap B C') j).symm
   simp only [restrictedValues_apply, sectionDualBaseChange_tmul_apply]
-  rw [hj, sectionDualBaseChange_tmul_apply, sectionDualBaseChange_tmul_apply]
-  simpa only [baseChange_tmul] using baseChange_baseChange_tmul B γ δ s t c b (h j)
+  have hcomp := baseChange_baseChange_tmul B γ δ s t c b (h j)
+  simp only [baseChange_tmul] at hcomp
+  dsimp only [RingHom.algebraMap_toAlgebra] at hcomp ⊢
+  rw [← mapSectionIdeal_comp, sectionDualBaseChange_tmul_apply, sectionDualBaseChange_tmul_apply]
+  exact hcomp
 
 end BaseChange
 
@@ -461,8 +462,9 @@ theorem baseChange_self :
   symm
   apply (eq_baseChange_iff A γ δ s t _).mpr
   intro a x
-  rw [Algebra.TensorProduct.lid_tmul, Algebra.smul_def]
-  exact congrArg (algebraMap A R a * ·) (RingHom.congr_fun (mapRingHom_id γ δ s t) x).symm
+  dsimp only [Algebra.algebraMap_self]
+  rw [Algebra.TensorProduct.lid_tmul, Algebra.smul_def, mapRingHom_id]
+  dsimp only [RingHom.id_apply]
 
 /-- Over the unchanged base the ideal comparison is the tensor unit map. -/
 @[simp]
@@ -470,8 +472,9 @@ theorem sectionIdealBaseChange_self :
     sectionIdealBaseChange A γ δ s t = TensorProduct.lid A J := by
   apply LinearEquiv.toLinearMap_injective
   refine AlgebraTensorModule.ext fun a j ↦ ?_
-  have hj : mapSectionIdeal γ δ s t (algebraMap A A) j = j := mapSectionIdeal_id γ δ s t j
-  simp only [LinearEquiv.coe_toLinearMap, sectionIdealBaseChange_tmul, hj, TensorProduct.lid_tmul]
+  simp only [LinearEquiv.coe_toLinearMap, sectionIdealBaseChange_tmul, TensorProduct.lid_tmul]
+  dsimp only [Algebra.algebraMap_self]
+  rw [mapSectionIdeal_id]
 
 /-- Over the unchanged base the dual comparison is the tensor unit map. -/
 @[simp]
@@ -480,10 +483,10 @@ theorem sectionDualBaseChange_self :
   symm
   apply (eq_sectionDualBaseChange_iff A γ δ s t _).mpr
   intro a h j
-  have hj : mapSectionIdeal γ δ s t (algebraMap A A) j = j := mapSectionIdeal_id γ δ s t j
-  rw [TensorProduct.lid_tmul, hj, LinearMap.smul_apply, ← baseChange_tmul]
-  exact (congrArg (fun e : A ⊗[A] R ≃ₐ[A] R ↦ e (a ⊗ₜ[A] h j))
-    (baseChange_self γ δ s t)).symm
+  dsimp only [Algebra.algebraMap_self]
+  rw [TensorProduct.lid_tmul, mapSectionIdeal_id, LinearMap.smul_apply, Algebra.smul_def,
+    mapRingHom_id]
+  dsimp only [RingHom.id_apply]
 
 end PointedNodeRing
 
