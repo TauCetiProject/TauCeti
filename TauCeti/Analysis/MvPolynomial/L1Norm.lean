@@ -46,6 +46,8 @@ values. The one-variable counterpart is `Polynomial.l1Norm`.
 * `MvPolynomial.norm_eval_le_l1Norm_mul_max_one_pow`: the evaluation bound
   `‖p(l)‖ ≤ ℓ(p) max(1, ‖l‖) ^ deg p` for the sup norm on a finite product, and its weakening
   `MvPolynomial.norm_eval_le_l1Norm_mul_one_add_norm_pow` with weight `1 + ‖l‖`.
+* `MvPolynomial.norm_aeval_le_aeval_norm`: for a polynomial with coefficients in `ℕ`, the norm of a
+  value is at most the value at the norms.
 -/
 
 public section
@@ -249,5 +251,15 @@ theorem norm_eval_le_l1Norm_mul_one_add_norm_pow [Fintype σ] (p : MvPolynomial 
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
       (max_le (le_add_of_nonneg_right (norm_nonneg l)) (le_add_of_nonneg_left zero_le_one)) _)
       (l1Norm_nonneg p)
+
+/-- The value of a polynomial with coefficients in `ℕ` at elements `xᵢ` has norm at most its value
+at the `‖xᵢ‖`. -/
+theorem norm_aeval_le_aeval_norm {A : Type*} [SeminormedCommRing A] [NormOneClass A]
+    (p : MvPolynomial σ ℕ) (x : σ → A) : ‖aeval x p‖ ≤ aeval (fun i ↦ ‖x i‖) p := by
+  simp only [aeval_def, eval₂_eq, ← Finsupp.prod.eq_def]
+  refine norm_sum_le_of_le _ fun d _ ↦
+    (Finsupp.norm_mul_prod_pow_le (fun _ ↦ le_rfl) d _).trans <|
+      mul_le_mul_of_nonneg_right ?_ (Finset.prod_nonneg fun _ _ ↦ by positivity)
+  simpa using Nat.norm_cast_le (α := A) (p.coeff d)
 
 end MvPolynomial

@@ -368,18 +368,9 @@ theorem measure_image_mk_smul_eq_mul
     ρ (Quotient.mk (orbitRel H G) '' ((t : G) • S)) =
       (modularCharacter (t : G) * (mulEquivHaarChar (H.normalizerConj t))⁻¹ : ℝ≥0) *
         ρ (Quotient.mk (orbitRel H G) '' S) := by
-  let e : orbitRel.Quotient H G ≃ᵐ orbitRel.Quotient H G :=
-    { toEquiv := TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t
-      measurable_toFun := H.measurable_normalizerOrbitRelQuotientEquiv t
-      measurable_invFun := by
-        -- The inverse is the permutation by `t⁻¹`.
-        have hinv : ⇑(TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := G) H t).symm =
-            TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t⁻¹ :=
-          funext <| Quotient.ind fun g ↦ by
-            rw [TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_symm_apply,
-              TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply, Subgroup.coe_inv]
-        exact hinv ▸ H.measurable_normalizerOrbitRelQuotientEquiv t⁻¹ }
-  have he : ⇑e = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t := MeasurableEquiv.coe_mk ..
+  let e := H.normalizerOrbitRelQuotientMeasurableEquiv (X := G) t
+  have he : ⇑e = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t :=
+    H.coe_normalizerOrbitRelQuotientMeasurableEquiv t
   have himage : Quotient.mk (orbitRel H G) '' ((t : G) • S) =
       e '' (Quotient.mk (orbitRel H G) '' S) := by
     simp only [← Set.image_smul, Set.image_image, he]
