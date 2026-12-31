@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Semigroups.Orbit.LongTime
 public import TauCeti.Probability.MarkovDiffusion.Conservative
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Kernel
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.MeanZero

@@ -8,12 +8,8 @@ module
 public import TauCeti.Probability.MarkovDiffusion.CurvatureDimension
 public import TauCeti.Probability.MarkovDiffusion.Ergodic
 public import TauCeti.Probability.MarkovDiffusion.Poincare
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
-import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.L2Space.MeanZero
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
