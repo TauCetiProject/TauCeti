@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Analysis.Normed.Lp.Coefficients
+import TauCeti.Analysis.Normed.Lp.Supremum
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.SequenceValued
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SequenceValued
@@ -23,6 +25,11 @@ identifies integrated powers of their norms with sums of coordinate integrals. C
 a.e. strongly measurable coordinates with a common countable support and finite integrated
 norm power assemble to an `Lᵖ` function. Scalar norm identities require only a.e.
 measurability of the summed coordinate energy.
+
+For a countable family `x k` of a.e. strongly measurable functions into `lp E p`, the real
+coordinatewise suprema of the norms need not form an element of `ℓᵖ`. The function
+`t ↦ lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k t i‖` is zero where they do not, and its Bochner norm is at
+most the mixed norm of the suprema computed in `[0, ∞]` (`TauCeti.eLpNorm_ofCoeffs_iSup_norm_le`).
 
 ## References
 
@@ -48,9 +55,7 @@ theorem ae_memℓp_of_lintegral_tsum_enorm_rpow_lt_top (hpos : 0 < p.toReal)
     (henergy : (∫⁻ t, ∑' i, ‖a t i‖ₑ ^ p.toReal ∂μ) < ∞) :
     ∀ᵐ t ∂μ, Memℓp (a t) p := by
   filter_upwards [ae_lt_top' hm henergy.ne] with t ht
-  apply (memℓp_gen_iff hpos).mpr
-  simpa only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hpos.le,
-    ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _)] using ENNReal.summable_toReal ht.ne
+  exact (memℓp_iff_tsum_eNorm_rpow_ne_top hpos).2 ht.ne
 
 variable [Fact (1 ≤ p)]
 
@@ -83,7 +88,7 @@ theorem memLp_ofCoeffs (hp : p ≠ ∞) (hs : s.Countable) {a : α → ∀ i, E 
       (hsupp.mono fun t ht i hi ↦ by rw [ht i hi, eNorm_zero, ENNReal.zero_rpow_of_pos hpos])
       fun i ↦ (ha i).eNorm.pow_const _
   have hm := ae_memℓp_of_lintegral_tsum_enorm_rpow_lt_top hpos henergy_meas henergy
-  have hsm := aestronglyMeasurable_ofCoeffs hp hs hsupp ha hm
+  have hsm := aestronglyMeasurable_ofCoeffs hp hs hsupp ha
   apply (memLp_iff_lintegral_rpow_eNorm_lt_top (exponent_ne_zero (p := p)) hp hsm).mpr
   rwa [lintegral_enorm_rpow_ofCoeffs hp hm]
 
@@ -100,6 +105,21 @@ theorem integral_norm_rpow_ofCoeffs (hp : p ≠ ∞) {a : α → ∀ i, E i}
     ← integral_toReal hnorm (.of_forall fun _ ↦
       ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg eNorm_ne_top)]
   simp only [← ENNReal.toReal_rpow, toReal_eNorm]
+
+/-- **The Bochner norm of a coordinatewise supremum.** Let `x k` be a countable family of a.e.
+strongly measurable functions with values in `ℓᵖ(E)`, `1 ≤ p < ∞`. For every exponent `r`, the
+`Lʳ(ℓᵖ)` norm of `t ↦ lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k t i‖` is at most the `Lʳ` norm of
+`t ↦ (∑ᵢ (⨆ k, ‖x k t i‖ₑ) ^ p) ^ (1 / p)`, where the suprema are taken in `[0, ∞]`. On the left
+the supremum is real, hence zero in a coordinate where the norms are unbounded, and `lp.ofCoeffs` is
+the zero vector where the resulting real sequence does not lie in `ℓᵖ`. -/
+theorem eLpNorm_ofCoeffs_iSup_norm_le {κ : Type*} [Countable κ] (hp : p ≠ ∞) {x : κ → α → lp E p}
+    (hx : ∀ k, AEStronglyMeasurable (x k) μ) (r : ℝ≥0∞) :
+    eLpNorm (fun t ↦ lp.ofCoeffs (E := fun _ ↦ ℝ) p fun i ↦ ⨆ k, ‖x k t i‖) r μ ≤
+      eLpNorm (fun t ↦ (∑' i, (⨆ k, ‖x k t i‖ₑ) ^ p.toReal) ^ p.toReal⁻¹) r μ := by
+  refine eLpNorm_mono_eNorm (aestronglyMeasurable_ofCoeffs_iSup_norm hp hx) fun t ↦ ?_
+  rw [eNorm_eq_self]
+  exact lp.eNorm_ofCoeffs_iSup_norm_le (ENNReal.toReal_pos (exponent_ne_zero (p := p)) hp)
+    fun k i ↦ x k t i
 
 end TauCeti
 

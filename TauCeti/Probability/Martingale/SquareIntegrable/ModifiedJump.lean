@@ -1,0 +1,218 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Centering
+public import TauCeti.Probability.Martingale.SquareIntegrable.SingleJump
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+
+/-!
+# Modifying centered jumps from a stopping time on
+
+Let `ξ` be a centered jump at the stopping time `S`, so that `ξ 1_{[[S, ∞[[}` is a square-integrable
+martingale, and let `τ` be another stopping time. Stopping this martingale strictly before `τ`, that
+is, keeping the jump only on `{S < τ}`, can destroy the martingale property: the event `{S < τ}` is
+known at time `S`, but it need not be known strictly before `S`. Métivier's remedy is to replace the
+jump on `{τ ≤ S}` by a random variable known strictly before `S`, chosen so that the modified jump
+`ξ'` is again centered. The cost is controlled by what happens strictly before `τ`:
+
+`E‖ξ' 1_{S < ∞}‖² ≤ E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]`.
+
+This holds for jumps with values in a Banach space. For series of jumps, let the filtration be
+complete and let `E` be a Hilbert space. Let `w` be the sum of a series, convergent in `ℳ²(E)`, of
+centered jumps `ξ_n` at countably many stopping times `S_n` with disjoint graphs. Modifying each
+term gives a series which converges in `ℳ²(E)` to a martingale `W` which coincides with `w` strictly
+before `τ`, with
+
+`‖W‖² ≤ ∑ n, E[1_{S_n < τ} (‖ξ_n‖² + E[‖ξ_n‖² | 𝓕_{S_n−}])]`.
+
+This is the main step of the maximal inequality strictly before a stopping time
+(`TauCeti.Probability.Martingale.SquareIntegrable.StrictMaximalInequality`).
+
+When `ξ` is the jump at a predictable time `S` of a square-integrable martingale `M`, the
+conditional second moment `E[‖ξ‖² | 𝓕_{S−}]` is the jump at `S` of the predictable quadratic
+variation `⟨M⟩`.
+
+## Main statements
+
+* `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt`: the modification of one jump.
+* `MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le`: for every function `ξ`, the right side
+  of the inequality above is at most twice the square of the extended `L²` seminorm (`eLpNorm`) of
+  `ξ 1_{S < ∞}`. If `ξ` is almost everywhere strongly measurable on `{S < ∞}`, this bound is
+  `2 E‖ξ 1_{S < ∞}‖²`.
+* `TauCeti.IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt`: the modification of a series
+  of jumps.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, 19.5.
+
+## Provenance
+
+Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne, declarations
+`IsSquareIntegrable.exists_isCenteredJump_eq_on_lt` and
+`IsSquareIntegrable.exists_modified_predictableJumpPart`.
+There they are stated for the jumps of a square-integrable martingale at predictable times, with the
+jumps of its predictable quadratic variation in place of the conditional second moments.
+-/
+
+public section
+
+open Filter MeasureTheory ProbabilityTheory Set Topology
+open scoped ENNReal InnerProductSpace
+
+namespace TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
+  [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
+
+section OneJump
+
+variable {S τ : Ω → WithTop ι} {ξ : Ω → E}
+
+omit [IsFiniteMeasure P] in
+/-- For a stopping time `S`, any function `ξ` with values in a seminormed group and any random time
+`τ`, `E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]` is at most twice the square of the extended `L²`
+seminorm `eLpNorm (ξ 1_{S < ∞}) 2 P`, which can be infinite. If `ξ` is almost everywhere strongly
+measurable on `{S < ∞}`, this bound is `2 E‖ξ 1_{S < ∞}‖²`; otherwise the seminorm is infinite by
+convention, and the inequality is trivial. For a centered jump `ξ`, which is in `L²`, this shows
+that the bound of `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
+theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
+    [SeminormedAddGroup E] [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S)
+    (ξ : Ω → E) (τ : Ω → WithTop ι) :
+    ∫⁻ ω in {ω | S ω < τ ω}, (‖ξ ω‖ₑ ^ 2 +
+        ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω)) ∂P ≤
+      2 * eLpNorm ({ω | S ω < ⊤}.indicator ξ) 2 P ^ 2 := by
+  have hm := hS.leftMeasurableSpace_le_ambient
+  have hB : MeasurableSet[𝓕.leftMeasurableSpace S] {ω | S ω < ⊤} :=
+    𝓕.measurableSet_leftMeasurableSpace_lt_top S
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hB).nullMeasurableSet]
+  by_cases hξ : AEStronglyMeasurable ξ (P.restrict {ω | S ω < ⊤})
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hξ]
+  have hcond : ∫⁻ ω in {ω | S ω < ⊤},
+      ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω) ∂P ≤
+        ∫⁻ ω in {ω | S ω < ⊤}, ‖ξ ω‖ₑ ^ 2 ∂P := by
+    rw [← ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn
+      (ae_restrict_of_ae (condExp_nonneg (.of_forall fun ω ↦ by positivity)))]
+    refine (ENNReal.ofReal_le_ofReal (setIntegral_condExp_le_of_ae_nonneg hB
+      (.of_forall fun ω ↦ by positivity))).trans ?_
+    refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans_eq ?_
+    simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  have hsub : {ω | S ω < τ ω} ⊆ {ω | S ω < ⊤} := ofPred_subset_ofPred.2 fun _ ↦ lt_top_of_lt
+  refine (lintegral_mono_set hsub).trans ?_
+  rw [lintegral_add_left' (hξ.eNorm.pow_const 2), eLpNorm_two_sq_eq_lintegral hξ, two_mul]
+  gcongr
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι]
+
+/-- **Modifying a centered jump from a stopping time on** (Métivier 19.5). Let `ξ` be a centered
+jump at `S` and let `τ` be a stopping time. There is a centered jump `ξ'` at `S` which coincides
+with `ξ` on `{S < τ}` and satisfies
+`E‖ξ' 1_{S < ∞}‖² ≤ E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]`. -/
+theorem IsCenteredJump.exists_isCenteredJump_eq_on_lt (h : IsCenteredJump S ξ 𝓕 P)
+    (hτ : IsStoppingTime 𝓕 τ) :
+    ∃ ξ' : Ω → E, IsCenteredJump S ξ' 𝓕 P ∧ (∀ ω, S ω < τ ω → ξ' ω = ξ ω) ∧
+      eLpNorm ({ω | S ω < ⊤}.indicator ξ') 2 P ^ 2 ≤ ∫⁻ ω in {ω | S ω < τ ω},
+        (‖ξ ω‖ₑ ^ 2 +
+          ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω)) ∂P := by
+  have hS := h.isStoppingTime
+  have hm := hS.leftMeasurableSpace_le_ambient
+  set g : Ω → ℝ := P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]
+  set A : Set Ω := {ω | S ω < τ ω}
+  set B : Set Ω := {ω | S ω < ⊤}
+  have hAB : A ⊆ B := ofPred_subset_ofPred.2 fun _ ↦ lt_top_of_lt
+  have hAS : MeasurableSet[hS.measurableSpace] A := by
+    simpa only [compl_ofPred, not_le] using (hτ.measurableSet_stopping_time_le hS).compl
+  have hA : MeasurableSet A := hS.measurableSpace_le _ hAS
+  have hB : MeasurableSet[𝓕.leftMeasurableSpace S] B :=
+    𝓕.measurableSet_leftMeasurableSpace_lt_top S
+  have hsq : Integrable (fun ω ↦ ‖ξ ω‖ ^ 2) P := h.memLp_two.integrable_norm_pow two_ne_zero
+  have hg : P[fun ω ↦ ‖B.indicator ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S] =ᵐ[P] B.indicator g := by
+    refine (condExp_congr_ae (.of_forall fun ω ↦ ?_)).trans (condExp_indicator hsq hB)
+    by_cases hω : ω ∈ B <;> simp [hω]
+  obtain ⟨ζ, hζm, hζ2, hζ0, hζle⟩ :=
+    h.memLp_two_indicator.exists_centered_indicator_add h.condExp_eq_zero hA.nullMeasurableSet hg
+  have hA2 : MemLp (A.indicator (B.indicator ξ)) 2 P :=
+    h.memLp_two_indicator.indicator hA.nullMeasurableSet
+  set ξ' : Ω → E := A.indicator (B.indicator ξ) + Aᶜ.indicator ζ
+  have hξ'2 : MemLp ξ' 2 P := hA2.add hζ2
+  have hξ'A {ω : Ω} (hω : ω ∈ A) : ξ' ω = ξ ω := by simp [ξ', hω, hAB hω]
+  refine ⟨ξ', .of_condExp_eq_zero hS ?_ hξ'2 ?_, fun ω hω ↦ hξ'A hω, ?_⟩
+  · exact ((h.stronglyMeasurable.indicator hS.measurableSet_lt_top).indicator hAS).add
+      ((hζm.mono hS.leftMeasurableSpace_le).indicator hAS.compl)
+  · refine (condExp_indicator (hξ'2.integrable one_le_two) hB).trans ?_
+    filter_upwards [hζ0] with ω hω
+    simp [indicator, hω]
+  · have hle : ∫⁻ ω in Aᶜ, ‖ξ' ω‖ₑ ^ 2 ∂P ≤ ∫⁻ ω in A, ENNReal.ofReal (g ω) ∂P := by
+      have hg0 : 0 ≤ᵐ[P] g := condExp_nonneg (.of_forall fun ω ↦ by positivity)
+      rw [← ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn
+        (ae_restrict_of_ae hg0), ← setIntegral_congr_fun hA fun ω hω ↦
+          indicator_of_mem (hAB hω) g]
+      refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal hζle)
+      rw [← (hζ2.integrable_norm_pow two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral,
+        ← lintegral_indicator hA.compl]
+      refine lintegral_congr fun ω ↦ ?_
+      by_cases hω : ω ∈ A <;> simp [ξ', hω]
+    calc eLpNorm (B.indicator ξ') 2 P ^ 2 ≤ eLpNorm ξ' 2 P ^ 2 := by
+          gcongr
+          exact eLpNorm_indicator_le ξ' (hm _ hB).nullMeasurableSet
+      _ = ∫⁻ ω in A, ‖ξ' ω‖ₑ ^ 2 ∂P + ∫⁻ ω in Aᶜ, ‖ξ' ω‖ₑ ^ 2 ∂P := by
+          rw [eLpNorm_two_sq_eq_lintegral hξ'2.aestronglyMeasurable, lintegral_add_compl _ hA]
+      _ ≤ ∫⁻ ω in A, ‖ξ ω‖ₑ ^ 2 ∂P + ∫⁻ ω in A, ENNReal.ofReal (g ω) ∂P :=
+          add_le_add (setLIntegral_congr_fun hA fun ω hω ↦ by simp only [hξ'A hω]).le hle
+      _ = ∫⁻ ω in A, (‖ξ ω‖ₑ ^ 2 + ENNReal.ofReal (g ω)) ∂P :=
+          (lintegral_add_left' (h.memLp_two.aestronglyMeasurable.eNorm.pow_const 2).restrict _).symm
+
+end OneJump
+
+section Series
+
+variable [NormedAddCommGroup E] [CompleteSpace E] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E}
+  {τ : Ω → WithTop ι}
+
+/-- **Modifying a series of centered jumps from a stopping time on** (Métivier 19.5). Let the
+filtration be complete and let `E` be a Hilbert space. Let `w` be the sum in `ℳ²(E)` of a series of
+countably many centered jumps `ξ n` at stopping times `S n` which almost surely are pairwise
+different where they are finite, and let `τ` be a stopping time. There is a series of
+centered jumps at the same times, with a sum `W` in `ℳ²(E)`, which almost surely coincides with `w`
+strictly before `τ` and satisfies
+`‖W‖² ≤ ∑ n, E[1_{S n < τ} (‖ξ n‖² + E[‖ξ n‖² | 𝓕_{S n −}])]`. -/
+theorem IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt [InnerProductSpace ℝ E]
+    [𝓕.IsComplete P] [Countable κ] {w : SquareIntegrable E P 𝓕}
+    (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
+    (hS : Pairwise fun n m ↦ ∀ᵐ ω ∂P, S n ω = S m ω → S m ω = ⊤)
+    (hw : HasSum (fun n ↦ (h n).toSquareIntegrable) w) (hτ : IsStoppingTime 𝓕 τ) :
+    ∃ (ξ' : κ → Ω → E) (h' : ∀ n, IsCenteredJump (S n) (ξ' n) 𝓕 P) (W : SquareIntegrable E P 𝓕),
+      HasSum (fun n ↦ (h' n).toSquareIntegrable) W ∧
+      (∀ᵐ ω ∂P, ∀ t : ι, t < τ ω → W t ω = w t ω) ∧
+      ‖W‖ₑ ^ 2 ≤ ∑' n, ∫⁻ ω in {ω | S n ω < τ ω}, (‖ξ n ω‖ₑ ^ 2 +
+        ENNReal.ofReal ((P[fun ω ↦ ‖ξ n ω‖ ^ 2 | 𝓕.leftMeasurableSpace (S n)]) ω)) ∂P := by
+  choose ξ' h' heq hle using fun n ↦ (h n).exists_isCenteredJump_eq_on_lt hτ
+  have hterm (n : κ) : ‖(h' n).toSquareIntegrable‖ ^ 2 ≤ 2 * ‖(h n).toSquareIntegrable‖ ^ 2 := by
+    have hn := (hle n).trans <| (h n).isStoppingTime.setLIntegral_add_condExp_le (ξ n) τ
+    rw [← (h' n).eNorm_toSquareIntegrable, ← (h n).eNorm_toSquareIntegrable] at hn
+    simpa using ENNReal.toReal_mono (by finiteness) hn
+  have hsum : Summable fun n ↦ (h' n).toSquareIntegrable :=
+    (summable_toSquareIntegrable_iff h' hS).2 <| by
+      have hsq := (summable_toSquareIntegrable_iff h hS).1 hw.summable
+      simp only [← (h _).norm_toSquareIntegrable_sq] at hsq
+      simp only [← (h' _).norm_toSquareIntegrable_sq]
+      exact .of_nonneg_of_le (fun _ ↦ sq_nonneg _) hterm (hsq.mul_left 2)
+  exact ⟨ξ', h', _, hsum.hasSum,
+    SquareIntegrable.ae_eq_of_lt_of_hasSum_toSquareIntegrable h h' hw hsum.hasSum
+      fun n ↦ .of_forall (heq n),
+    (SquareIntegrable.eNorm_sq_eq_tsum_of_hasSum_toSquareIntegrable h' hS hsum.hasSum).trans_le
+      (tsum_le_tsum hle)⟩
+
+end Series
+
+end TauCeti

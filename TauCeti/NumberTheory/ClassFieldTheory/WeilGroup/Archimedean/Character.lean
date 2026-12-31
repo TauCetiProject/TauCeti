@@ -27,7 +27,7 @@ classification of its irreducible finite-dimensional continuous representations.
 
 * `TauCeti.ClassFieldTheory.WeilGroupReal.compNormHomEquiv A`: precomposition with the norm
   identifies continuous homomorphisms `ℝˣ → A` with continuous homomorphisms `W_ℝ → A`, for any
-  commutative topological group `A`.
+  commutative topological monoid `A`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.character s ε`: the character
   `w ↦ |norm w| ^ s * sgn(norm w) ^ ε` of `W_ℝ`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.characterEquiv`: the continuous characters of `W_ℝ` are
@@ -38,7 +38,7 @@ classification of its irreducible finite-dimensional continuous representations.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.character_eq_on_includeComplex_iff`:
   restriction to the complex Weil group determines the radial exponent and forgets the parity.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.exists_eq_comp_normHom`: every continuous homomorphism
-  from `W_ℝ` to a commutative topological group factors through the norm.
+  from `W_ℝ` to a commutative topological monoid factors through the norm.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.character_includeComplex`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.character_j`: `character s ε` is `|z| ^ (2 * s)` on
   `z ∈ ℂˣ` and `(-1) ^ ε` at `j`.
@@ -52,34 +52,32 @@ public section
 
 namespace TauCeti.ClassFieldTheory.WeilGroupReal
 
-/-- **Continuous homomorphisms from `W_ℝ` to a commutative group are those of `ℝˣ`.**
+/-- **Continuous homomorphisms from `W_ℝ` to a commutative monoid are those of `ℝˣ`.**
 Precomposition with the norm identifies them: the kernel of the norm is the commutator subgroup,
-which every homomorphism into a commutative group kills, and the norm is a quotient map. -/
-noncomputable def compNormHomEquiv (A : Type*) [CommGroup A] [TopologicalSpace A] :
+which every homomorphism into a commutative monoid kills, and the norm is a quotient map. -/
+noncomputable def compNormHomEquiv (A : Type*) [CommMonoid A] [TopologicalSpace A] :
     (ℝˣ →ₜ* A) ≃ (WeilGroupReal →ₜ* A) :=
-  (ContinuousMonoidHom.homEquivOfIsQuotientMap normHom isQuotientMap_normHom).trans <|
-    Equiv.subtypeUnivEquiv fun χ ↦ by
-      rw [toMonoidHom_normHom, ker_norm]
-      exact Group.Abelianization.commutator_le_ker _
+  ContinuousMonoidHom.homEquivOfKerLeCommutator normHom isQuotientMap_normHom <| by
+    rw [toMonoidHom_normHom, ker_norm]
 
 @[simp]
-theorem compNormHomEquiv_apply {A : Type*} [CommGroup A] [TopologicalSpace A] (ψ : ℝˣ →ₜ* A) :
+theorem compNormHomEquiv_apply {A : Type*} [CommMonoid A] [TopologicalSpace A] (ψ : ℝˣ →ₜ* A) :
     compNormHomEquiv A ψ = ψ.comp normHom := by
   simp [compNormHomEquiv]
 
 /-- The inverse of `compNormHomEquiv` is the factorization through the norm. -/
-theorem compNormHomEquiv_symm_comp_normHom {A : Type*} [CommGroup A] [TopologicalSpace A]
+theorem compNormHomEquiv_symm_comp_normHom {A : Type*} [CommMonoid A] [TopologicalSpace A]
     (χ : WeilGroupReal →ₜ* A) : ((compNormHomEquiv A).symm χ).comp normHom = χ := by
   rw [← compNormHomEquiv_apply, Equiv.apply_symm_apply]
 
 @[simp]
-theorem compNormHomEquiv_symm_apply_norm {A : Type*} [CommGroup A] [TopologicalSpace A]
+theorem compNormHomEquiv_symm_apply_norm {A : Type*} [CommMonoid A] [TopologicalSpace A]
     (χ : WeilGroupReal →ₜ* A) (w : WeilGroupReal) :
     (compNormHomEquiv A).symm χ (norm w) = χ w := by
   simpa using DFunLike.congr_fun (compNormHomEquiv_symm_comp_normHom χ) w
 
-/-- **Continuous homomorphisms from `W_ℝ` to a commutative group factor through the norm.** -/
-theorem exists_eq_comp_normHom {A : Type*} [CommGroup A] [TopologicalSpace A]
+/-- **Continuous homomorphisms from `W_ℝ` to a commutative monoid factor through the norm.** -/
+theorem exists_eq_comp_normHom {A : Type*} [CommMonoid A] [TopologicalSpace A]
     (χ : WeilGroupReal →ₜ* A) : ∃ ψ : ℝˣ →ₜ* A, χ = ψ.comp normHom :=
   ⟨(compNormHomEquiv A).symm χ, (compNormHomEquiv_symm_comp_normHom χ).symm⟩
 
@@ -106,6 +104,20 @@ theorem character_eq_on_includeComplex_iff (s t : ℂ) (ε η : ZMod 2) :
   simp only [character_includeComplex]
   rw [← DFunLike.ext_iff, complexUnitsCharacter_inj]
   simp
+
+/-- The restriction of a real Weil character has integral exponents `a, b` exactly
+when they coincide and give its radial exponent. -/
+theorem character_includeComplex_eq_zpow_mul_iff (s : ℂ) (ε : ZMod 2) (a b : ℤ) :
+    (∀ z : ℂˣ, character s ε (includeComplex z) = z ^ a * star z ^ b) ↔
+      a = b ∧ s = a := by
+  have h (z : ℂˣ) : z ^ a * star z ^ b =
+      complexUnitsCharacter ((a + b : ℤ) : ℂ) (a - b) z := by
+    apply Units.ext
+    simpa using (coe_complexUnitsCharacter_intCast a b z).symm
+  simp only [character_includeComplex, h]
+  rw [← DFunLike.ext_iff, complexUnitsCharacter_inj, and_comm,
+    show (0 : ℤ) = a - b ↔ a = b by omega]
+  exact and_congr_right fun hab ↦ by simp [← hab, ← two_mul]
 
 /-- At `j`, the character `character s ε` is `(-1) ^ ε`: the norm of `j` is `-1`. -/
 @[simp]

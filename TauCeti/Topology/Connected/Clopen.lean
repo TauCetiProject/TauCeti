@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Clopen
+public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Constructions.Basic
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Clopen subsets and preconnected sets
@@ -31,6 +34,14 @@ preconnected.
 For a coinducing map with preconnected fibres, for instance a quotient map with connected fibres,
 every clopen subset of the source is a union of fibres, hence the preimage of a clopen subset of
 the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected`).
+
+A map that is both open and closed sends clopen sets to clopen sets. Over a preconnected space, all
+its nonempty clopen subsets therefore meet every fibre, so a single preconnected fibre forces the
+source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`). For instance, for a
+proper map `F : X → G` and a continuous map `h : U → G` with `U` preconnected, the projection of the
+fibre product `X ×_G U` to `U` is closed, so `X ×_G U` is preconnected as soon as `F` is open at its
+points and one fibre of `F` over a value of `h` is preconnected
+(`IsProperMap.preconnectedSpace_pullback`).
 
 A set `s` is preconnected if it is not the union of two nonempty separated sets, that is, sets
 neither of which meets the closure of the other. If `s` has a preconnected subset `k`, only the
@@ -117,6 +128,51 @@ theorem Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     (hfib (f y)).subset_isClopen hs ⟨z, hzy, hz⟩ rfl
   exact ⟨f '' s, ⟨hf.isClosed_preimage.mp (h.symm ▸ hs.isClosed),
     hf.isOpen_preimage.mp (h.symm ▸ hs.isOpen)⟩, h⟩
+
+/-- **One preconnected fibre suffices for an open and closed map.** If `f` is an open and closed map
+to a preconnected space and one fibre of `f` is preconnected, then the source is preconnected. The
+map `f` need not be continuous, nor the fibre nonempty. -/
+theorem IsOpenMap.preconnectedSpace_of_isClosedMap {β : Type*} [TopologicalSpace β]
+    [PreconnectedSpace β] {f : α → β} (ho : IsOpenMap f) (hc : IsClosedMap f) {b : β}
+    (hb : IsPreconnected (f ⁻¹' {b})) : PreconnectedSpace α := by
+  -- The image of a nonempty clopen set is clopen, hence everything, so every nonempty clopen set
+  -- meets the given fibre; a clopen set and its complement cannot both do so.
+  have key {u : Set α} (hu : IsClopen u) (hne : u.Nonempty) : ((f ⁻¹' {b}) ∩ u).Nonempty := by
+    obtain ⟨x, hx, hxb⟩ : b ∈ f '' u :=
+      (IsClopen.eq_univ ⟨hc u hu.isClosed, ho u hu.isOpen⟩ (hne.image f)) ▸ mem_univ b
+    exact ⟨x, hxb, hx⟩
+  refine preconnectedSpace_iff_clopen.2 fun u hu ↦ ?_
+  by_contra! h
+  obtain ⟨x, hxb, hx⟩ := key hu.compl (nonempty_compl.2 h.2)
+  exact hx (hb.subset_isClopen hu (key hu h.1) hxb)
+
+/-- **Fibre products along a map that is open at their points.** Let `F : X → G` be a proper map and
+`h : U → G` a continuous map from a preconnected space. If `F` is open at the points of `X ×_G U`
+and one fibre `F⁻¹(h u₀)` is preconnected, then `X ×_G U` is preconnected. -/
+theorem IsProperMap.preconnectedSpace_pullback {X U G : Type*} [TopologicalSpace X]
+    [TopologicalSpace U] [TopologicalSpace G] [PreconnectedSpace U]
+    {F : X → G} {h : U → G} (hF : IsProperMap F) (hh : Continuous h)
+    (hopen : ∀ x u, F x = h u → 𝓝 (F x) ≤ Filter.map F (𝓝 x)) {u₀ : U}
+    (h₀ : IsPreconnected (F ⁻¹' {h u₀})) :
+    PreconnectedSpace (F.Pullback h) := by
+  refine IsOpenMap.preconnectedSpace_of_isClosedMap ?_ (hF.pullback_snd hh).isClosedMap
+    (b := u₀) ?_
+  · refine IsOpenMap.of_nhds_le ?_
+    rintro ⟨⟨x, u⟩, hxu⟩ s hs
+    rw [Filter.mem_map, nhds_subtype_eq_comap, Filter.mem_comap] at hs
+    obtain ⟨t, ht, hts⟩ := hs
+    obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 ht
+    have hFA : F '' A ∈ 𝓝 (h u) := hxu ▸ hopen x u hxu (Filter.image_mem_map hA)
+    filter_upwards [hB, hh.continuousAt hFA] with v hvB ⟨y, hyA, hy⟩
+    exact hts (a := ⟨(y, v), hy⟩) (hAB ⟨hyA, hvB⟩)
+  · -- The fibre over `u₀` is homeomorphic to `F⁻¹(h u₀)`.
+    have := isPreconnected_iff_preconnectedSpace.1 h₀
+    let e := Function.Pullback.fstPreimageHomeomorph (f := h) (g := F) u₀
+    convert (Homeomorph.pullbackComm F h).isPreconnected_preimage.2
+      (isPreconnected_iff_preconnectedSpace.2
+        (e.symm.surjective.denseRange.preconnectedSpace e.symm.continuous)) using 1
+    ext q
+    simp [Function.Pullback.fst, Function.Pullback.snd]
 
 namespace TauCeti
 

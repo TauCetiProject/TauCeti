@@ -15,15 +15,14 @@ Over a commutative ring `A` of prime characteristic `p`, on the affine line `A[x
 Unit A`, the exact one-form `dx` has zero cohomology class (`[dx] = 0`, hence Cartier image `0`),
 while `[x ^ (p - 1) • dx]` is the image of `dx` under the inverse Cartier operator and is the
 `(0, {()})` basis vector of `mvPolynomialCohomologyBasis p A Unit` (hence has Cartier image `dx`
-and is nonzero whenever `A` is nontrivial).
+and is nonzero).
 
 ## Main results
 
 * `TauCeti.Examples.CartierAffineLine.class_dx_eq_zero`: `[dx] = 0` in `H(Ω•_{A[x]/A})`.
 * `TauCeti.Examples.CartierAffineLine.repr_class_pow_sub_one_dx`: the Cartier coordinate of
   `[x ^ (p - 1) • dx]` in `mvPolynomialCohomologyBasis p A Unit` is `Finsupp.single (0, {()}) 1`.
-* `TauCeti.Examples.CartierAffineLine.class_pow_sub_one_dx_ne_zero`: `[x ^ (p - 1) • dx] ≠ 0` when
-  `A` is nontrivial.
+* `TauCeti.Examples.CartierAffineLine.class_pow_sub_one_dx_ne_zero`: `[x ^ (p - 1) • dx] ≠ 0`.
 -/
 
 public section
@@ -37,9 +36,10 @@ image) is zero. -/
 theorem class_dx_eq_zero (A : Type*) [CommRing A] :
     Ideal.Quotient.mk (isDGAlgebra A (MvPolynomial Unit A)).boundaries.asIdeal
       ⟨ExteriorAlgebra.ι (MvPolynomial Unit A) (D A (MvPolynomial Unit A) (X ())),
-        (IsDGAlgebra.mem_cycles _).mpr (by rw [← extDeriv_algebraMap, extDeriv_extDeriv])⟩ = 0 := by
-  rw [Ideal.Quotient.eq_zero_iff_mem, TwoSidedIdeal.mem_asIdeal, IsDGAlgebra.mem_boundaries]
-  exact ⟨algebraMap _ _ (X ()), extDeriv_algebraMap (R := A) (X ())⟩
+        (IsDGAlgebra.mem_cycles _).mpr (by simp only [extDeriv_ι_D])⟩ = 0 := by
+  simpa only [extDeriv_algebraMap] using
+    (isDGAlgebra A (MvPolynomial Unit A)).quotientMk_map_eq_zero
+      (algebraMap (MvPolynomial Unit A) _ (X ()))
 
 section CharP
 
@@ -64,13 +64,14 @@ theorem repr_class_pow_sub_one_dx :
     simp [inverseCartier_ι_D]
   rw [h, Module.Basis.repr_self]
 
-/-- On `𝔸¹_A` over a nontrivial ring `A` of prime characteristic `p`, the cohomology class
+/-- On `𝔸¹_A` over a ring `A` of prime characteristic `p`, the cohomology class
 `[x ^ (p - 1) • dx]` is nonzero. -/
-theorem class_pow_sub_one_dx_ne_zero [Nontrivial A] :
+theorem class_pow_sub_one_dx_ne_zero :
     Ideal.Quotient.mk (isDGAlgebra A (MvPolynomial Unit A)).boundaries.asIdeal
       ⟨(X () ^ (p - 1) : MvPolynomial Unit A) •
           ExteriorAlgebra.ι (MvPolynomial Unit A) (D A (MvPolynomial Unit A) (X ())),
         pow_smul_ι_D_mem_cycles (R := A) (X ()) (p - 1)⟩ ≠ 0 := by
+  have : Nontrivial A := CharP.nontrivial_of_char_ne_one (R := A) (Fact.out : p.Prime).ne_one
   intro h0
   have h1 := repr_class_pow_sub_one_dx p A
   rw [h0, map_zero] at h1

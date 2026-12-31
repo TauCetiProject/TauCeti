@@ -301,36 +301,36 @@ theorem orderLE_cpow_mul (b c : ℂ) : OrderLE (fun s ↦ b ^ (c * s)) 1 := by
   convert orderLE_cexp_mul (Complex.log b * c) using 2 with s
   rw [cpow_def_of_ne_zero hb, mul_assoc]
 
+/-- If `f` dominates `exp (‖s‖ ^ ρ)` up to a constant along a path to infinity, then
+any upper bound on its order is at least `ρ`, for positive `ρ`. -/
+theorem OrderLE.le_of_isBigO_exp_norm_rpow {ι : Type*} {l : Filter ι} [l.NeBot]
+    {z : ι → ℂ} {ρ : ℝ} (h : OrderLE f A) (hρ : 0 < ρ) (ht : Tendsto z l (cobounded ℂ))
+    (hlow : (fun i ↦ Real.exp (‖z i‖ ^ ρ)) =O[l] (f ∘ z)) : ρ ≤ A := by
+  by_contra! hA
+  obtain ⟨A', h₁, h₂⟩ := exists_between (max_lt hA hρ)
+  obtain ⟨h₁, h₀⟩ := max_lt_iff.mp h₁
+  have hO : (fun x ↦ Real.exp (2 * ‖z x‖ ^ A')) =O[l]
+      fun x ↦ Real.exp (‖z x‖ ^ A') :=
+    (((isBigO_exp_mul_norm_rpow 2 h₂).comp_tendsto ht).trans hlow).trans
+      ((h A' h₁).comp_tendsto ht)
+  rw [Real.isBigO_exp_comp_exp_comp] at hO
+  refine not_isBoundedUnder_of_tendsto_atTop ?_ hO
+  have hnorm : Tendsto (fun x ↦ ‖z x‖) l atTop :=
+    tendsto_norm_atTop_iff_cobounded.2 ht
+  refine ((tendsto_rpow_atTop h₀).comp hnorm).congr fun x ↦ ?_
+  simp only [Function.comp_apply, Pi.sub_apply]
+  ring
+
 /-- For `n ≠ 0`, `exp (s ^ n)` has order at most `A` exactly when `n ≤ A`: along the positive
 reals `exp (x ^ n)` outgrows `exp (x ^ A')` for every `A' < n`. -/
 @[simp]
 theorem orderLE_cexp_pow_iff {n : ℕ} (hn : n ≠ 0) :
     OrderLE (fun s ↦ cexp (s ^ n)) A ↔ (n : ℝ) ≤ A := by
   refine ⟨fun h ↦ ?_, fun hA ↦ by simpa using (orderLE_cexp_mul_pow 1 n).mono hA⟩
-  by_contra! hA
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
-  set A' := (max A 0 + n) / 2 with hA'
-  have h₁ : A < A' := by have := le_max_left A 0; linarith
-  have h₀ : 0 < A' := by have := le_max_right A 0; linarith
-  have h₂ : A' < n := by have := max_lt hA hn'; linarith
-  have ht := RCLike.tendsto_ofReal_atTop_cobounded ℂ
-  -- along the positive reals, `exp (2 x ^ A') ≤ C exp (x ^ n) ≤ C' exp (x ^ A')`
-  have hlow : (fun x : ℝ ↦ Real.exp (‖(x : ℂ)‖ ^ (n : ℝ))) =O[atTop]
-      fun x : ℝ ↦ cexp ((x : ℂ) ^ n) := by
-    refine IsBigO.of_bound 1 ?_
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    simp [norm_exp, ← ofReal_pow, abs_of_nonneg hx]
-  have hO : (fun x : ℝ ↦ Real.exp (2 * ‖(x : ℂ)‖ ^ A')) =O[atTop]
-      fun x : ℝ ↦ Real.exp (‖(x : ℂ)‖ ^ A') :=
-    (((isBigO_exp_mul_norm_rpow 2 h₂).comp_tendsto ht).trans hlow).trans
-      ((h A' h₁).comp_tendsto ht)
-  rw [Real.isBigO_exp_comp_exp_comp] at hO
-  refine not_isBoundedUnder_of_tendsto_atTop ?_ hO
-  have hnorm : Tendsto (fun x : ℝ ↦ ‖(x : ℂ)‖) atTop atTop :=
-    tendsto_norm_atTop_iff_cobounded.2 ht
-  refine ((tendsto_rpow_atTop h₀).comp hnorm).congr fun x ↦ ?_
-  simp only [Function.comp_apply, Pi.sub_apply]
-  ring
+  refine h.le_of_isBigO_exp_norm_rpow (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn))
+    (z := Complex.ofReal) (RCLike.tendsto_ofReal_atTop_cobounded ℂ) (IsBigO.of_bound 1 ?_)
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  simp [norm_exp, ← ofReal_pow, abs_of_nonneg hx]
 
 /-- The exponential function has order at most `A` exactly when `1 ≤ A`. -/
 @[simp]

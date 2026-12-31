@@ -80,6 +80,28 @@ theorem tangentSpaceTimeProdEquiv_timeDependentSuspensionField
     NormedSpace.fromTangentSpace_apply, timeDependentSuspensionField_fst,
     timeDependentSuspensionField_snd]
 
+/-- The suspensions of two fields have the same clock component. -/
+@[simp]
+theorem timeDependentSuspensionField_sub_timeDependentSuspensionField_fst
+    (X₁ X₂ : ℝ → (x : M) → TangentSpace I x) (p : ℝ × M) :
+    (timeDependentSuspensionField X₁ p - timeDependentSuspensionField X₂ p).1 =
+      (0 : TangentSpace 𝓘(ℝ, ℝ) p.1) := by
+  -- Subtraction in the tangent space of `ℝ × M` is by definition componentwise.
+  refine (Prod.fst_sub _ _).trans ?_
+  rw [timeDependentSuspensionField_fst, timeDependentSuspensionField_fst]
+  exact sub_self _
+
+/-- The space component of the difference of two suspensions is the difference of the fields. -/
+@[simp]
+theorem timeDependentSuspensionField_sub_timeDependentSuspensionField_snd
+    (X₁ X₂ : ℝ → (x : M) → TangentSpace I x) (p : ℝ × M) :
+    (timeDependentSuspensionField X₁ p - timeDependentSuspensionField X₂ p).2 =
+      X₁ p.1 p.2 - X₂ p.1 p.2 := by
+  -- Subtraction in the tangent space of `ℝ × M` is by definition componentwise.
+  refine (Prod.snd_sub _ _).trans ?_
+  rw [timeDependentSuspensionField_snd, timeDependentSuspensionField_snd]
+  rfl
+
 section Related
 
 variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']

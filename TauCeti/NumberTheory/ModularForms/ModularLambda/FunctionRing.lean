@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
@@ -195,10 +196,9 @@ private theorem eq_zero_of_tendsto_zero {f : ℍ → ℂ} (hf : IsWeakForm (Gamm
   obtain ⟨F, hF⟩ := exists_modularForm_coe_eq_iff.mpr ⟨hf, fun g ↦ by
     rcases Int.even_or_odd (g 1 0) with hc | hc
     · obtain ⟨γ, hγ, m, rfl⟩ := exists_mem_Gamma_two_eq_mul_T_zpow hc
-      rw [SlashAction.slash_mul, hf.slash_eq γ hγ, SL_slash_zero]
-      refine (h₀.comp (tendsto_comap_iff.mpr ?_)).isBigO_one ℝ
-      simp only [Function.comp_def, ModularGroup.im_T_zpow_smul]
-      exact tendsto_comap
+      rw [SlashAction.slash_mul, hf.slash_eq γ hγ, _root_.ModularForm.SL_slash]
+      exact UpperHalfPlane.IsBoundedAtImInfty.slash 0
+        (by simp [-map_zpow, ModularGroup.coe_T_zpow]) (h₀.isBigO_one ℝ)
     · exact hbdd g hc⟩
   obtain ⟨c, hc⟩ := _root_.ModularForm.eq_const_of_weight_zero F
   obtain rfl : f = Function.const ℍ c := hF.symm.trans hc
@@ -227,16 +227,20 @@ private theorem exists_aeval_eq_of_isBoundedAtImInfty {f : ℍ → ℂ} (hf : Is
         UpperHalfPlane.laurentQExpansion_aeval (meromorphicAt hy), hu, HahnSeries.coeff_sub,
         hP n hn, sub_self]
     rw [← hz 0 le_rfl]
-    exact UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero two_pos
-      (by simpa using hd.periodic_level) (meromorphicAt hd)
-      (HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦ hz n (WithTop.coe_lt_coe.mp hn).le)
+    have horder := HahnSeries.le_orderTop_iff_forall.mpr
+      fun n hn ↦ hz n (WithTop.coe_lt_coe.mp hn).le
+    simpa [CongruenceSubgroup.strictLevel_Gamma] using
+      hd.tendsto_slash_atImInfty 1
+        (by simpa [CongruenceSubgroup.strictLevel_Gamma] using horder)
   · intro g hg
     obtain ⟨ℓ, -, hℓ⟩ := exists_tendsto_inv_modularLambda_div_sixteen hg
     rw [SlashAction.sub_slash]
-    refine (hbdd g hg).sub (Tendsto.isBigO_one ℝ (c := aeval ℓ P) ?_)
-    rw [SL_slash_zero]
-    refine ((P.continuous_aeval.tendsto ℓ).comp hℓ).congr fun τ ↦ ?_
-    exact (congrFun (Polynomial.aeval_pi_apply _ P) _).symm
+    rw [SL_slash_zero_aeval]
+    have hbounded' : IsBoundedAtImInfty (fun τ : ℍ ↦ (Λ₁₆)⁻¹ (g • τ)) := hℓ.isBigO_one ℝ
+    have hbounded : IsBoundedAtImInfty ((Λ₁₆)⁻¹ ∣[(0 : ℤ)] g) := by
+      rw [SL_slash_zero]
+      exact hbounded'
+    exact (hbdd g hg).sub (Filter.BoundedAtFilter.aeval hbounded P)
 
 /-- **Clearing the poles.** For every weak form `f` of weight `0` on `Γ(2)` there is `m` such that
 the only pole of `f (y (y - 16)) ^ m`, with `y = 16 / λ`, is at `∞`: the function `y (y - 16)`

@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.TwoTypeWeight
 public import TauCeti.Probability.CombinatorialMap.JansonStefanssonLaw
 
 import TauCeti.Analysis.Analytic.ENNRealSeries
-import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 
 /-!
 # The two-type law of the mobile of a Boltzmann map
@@ -243,9 +243,8 @@ theorem IsAdmissible.offspringMean_whiteOffspringLaw (hq : IsAdmissible q) :
   have hp : (1 - (p : ℝ)) / p = (jsPartition q).toReal - 1 := by
     simp only [p]
     field_simp
-  rw [hq.whiteOffspringLaw_eq_geometricMeasure (p := p) rfl, offspringMean_def,
-    lintegral_cast_geometricMeasure, hp, ENNReal.ofReal_sub _ zero_le_one,
-    ENNReal.ofReal_toReal hZ, ENNReal.ofReal_one]
+  rw [hq.whiteOffspringLaw_eq_geometricMeasure (p := p) rfl, offspringMean_geometricMeasure, hp,
+    ENNReal.ofReal_sub _ zero_le_one, ENNReal.ofReal_toReal hZ, ENNReal.ofReal_one]
 
 /-- The mean of the offspring law of the black vertices is `Z f'(Z) / f(Z)`, where
 `f'(z) = ∑ (k + 1) C(2k + 3, k + 1) q_{k+2} z^k` is the formal derivative series of

@@ -7,13 +7,12 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
-import TauCeti.NumberTheory.NumberField.AutomorphismAction
-import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SignedFrobenius
 import TauCeti.RingTheory.Frobenius
 
 /-!
@@ -99,35 +98,22 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
     P.hostPadicPrime s p ι (u * P.placeOfInt s (-((p ^ j : ℕ) : ℤ))) =
       (complexConj (P.hostField s)).restrictScalars ℚ • P.hostPadicPrime s p ι u := by
   let E := P.hostField s
-  let a : ℤ := -((p ^ j : ℕ) : ℤ)
+  let a : ℤ := -((p : ℤ) ^ j)
   let σ := (autEquivPow E (P.irreducible_cyclotomic_baseField s)).symm (P.placeOfInt s a)
   let c := (complexConj E).restrictScalars ℚ
   let Q := (P.hostPadicPrime s p ι u).asIdeal
-  have hcop : p.Coprime (P.q₁ s) := (Fact.out : p.Prime).coprime_iff_not_dvd.mpr fun h ↦ by
-    have hsplit := P.legendreSym_eq_one_of_dvd_q₁ h
-    rw [hp] at hsplit
-    omega
-  have hunit : IsUnit (a : ZMod P.q₀) := by
-    simpa only [a, Int.cast_neg, Int.cast_natCast] using
-      ((ZMod.isUnit_iff_coprime (p ^ j) P.q₀).mpr
-        ((hcop.coprime_dvd_right (P.q₀_dvd_q₁ s)).pow_left j)).neg
-  have hroot : σ (P.hostRoot s) = (P.hostRoot s ^ (p ^ j))⁻¹ := by
-    simpa only [σ, E, ite_eq_left hunit, a, zpow_neg, zpow_natCast] using
-      P.autEquivPow_symm_placeOfInt_apply s (P.irreducible_cyclotomic_baseField s) (a := a)
-        (P.isPrimitiveRoot_hostRoot s).pow_eq_one
   -- The Frobenius congruence makes the signed step followed by conjugation preserve `Q`.
   have hpQ : (p : 𝓞 E) ∈ Q := P.natCast_mem_hostPadicPrime s ι u
   have hstable : (σ.restrictScalars ℚ * c) • Q = Q := by
     apply MulAction.mem_stabilizer_iff.mp
     apply Ideal.mem_stabilizer_of_forall_smul_sub_pow_mem (q := p ^ j)
     intro z
-    have hdiv := (P.isPrimitiveRoot_hostRoot s).natCast_dvd_pow_sub_smul_complexConj_of_inert
-      (P.inertiaDeg_span_natCast_baseField_of_legendreSym_eq_neg_one hp) hj σ hroot z
+    have hdiv := P.natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj s hp hj z
     simpa only [neg_sub] using Q.neg_mem (Ideal.mem_of_dvd Q hdiv hpQ)
   have hpartner : σ⁻¹ • Q = c • Q := by
     rw [inv_smul_eq_iff, ← AlgEquiv.restrictScalars_smul_ideal (R := ℚ) σ, ← mul_smul, hstable]
   apply asIdeal_injective
-  rw [asIdeal_smul]
+  rw [asIdeal_smul, show (-((p ^ j : ℕ) : ℤ)) = a by simp [a]]
   -- Fold the signed integer into `a`, restricted conjugation into `c`, and the ideal into `Q`
   -- to use the equality `hpartner` proved for these abbreviations.
   change (P.hostPadicPrime s p ι (u * P.placeOfInt s a)).asIdeal = c • Q

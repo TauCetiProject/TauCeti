@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.GDelta.Basic
@@ -22,6 +23,10 @@ every point of a fixed set is a cluster point.
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
 `Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
+An inducing map preserves and reflects cluster points
+(`Topology.IsInducing.mapClusterPt_comp_iff`); in particular so does multiplication by an
+element of a group or by a nonzero element of a group with zero
+(`TauCeti.mapClusterPt_const_smul_iff`, `TauCeti.mapClusterPt_const_smul_iff₀`).
 For a map eventually taking values in a compact set,
 `IsCompact.exists_mapClusterPt_of_comp` lifts cluster points through continuous postcomposition.
 If a relation `p x i` frequently holds along a filter for some point `x` of a compact set `K`,
@@ -57,6 +62,27 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
     (h : Tendsto u f (𝓝 p)) : {q | MapClusterPt q f u} = {p} := by
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
+
+/-- An inducing map preserves and reflects cluster points: `f x` is a cluster point of `f ∘ u`
+exactly when `x` is a cluster point of `u`. -/
+theorem Topology.IsInducing.mapClusterPt_comp_iff {ι X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsInducing f) {l : Filter ι} {u : ι → X} {x : X} :
+    MapClusterPt (f x) l (f ∘ u) ↔ MapClusterPt x l u :=
+  mapClusterPt_comp.trans hf.mapClusterPt_iff
+
+/-- Cluster points are compatible with multiplication by an element of a group. -/
+theorem TauCeti.mapClusterPt_const_smul_iff {ι G X : Type*} [Group G] [TopologicalSpace X]
+    [MulAction G X] [ContinuousConstSMul G X] {l : Filter ι} {u : ι → X} {x : X} (c : G) :
+    MapClusterPt (c • x) l (fun n ↦ c • u n) ↔ MapClusterPt x l u :=
+  (Homeomorph.smul c).isInducing.mapClusterPt_comp_iff
+
+/-- Cluster points are compatible with multiplication by a nonzero element of a group with
+zero. -/
+theorem TauCeti.mapClusterPt_const_smul_iff₀ {ι G₀ X : Type*} [GroupWithZero G₀]
+    [TopologicalSpace X] [MulAction G₀ X] [ContinuousConstSMul G₀ X] {l : Filter ι} {u : ι → X}
+    {x : X} {c : G₀} (hc : c ≠ 0) :
+    MapClusterPt (c • x) l (fun n ↦ c • u n) ↔ MapClusterPt x l u :=
+  (Homeomorph.smulOfNeZero c hc).isInducing.mapClusterPt_comp_iff
 
 /-- Every cluster point of `g ∘ u` lifts to a cluster point of `u` in the compact set `K`,
 provided `u` eventually takes values in `K` and `g` is continuous on `K` with Hausdorff codomain. -/

@@ -10,7 +10,10 @@ public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
 public import TauCeti.RingTheory.MilnorK.Grading
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.TensorPower
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Averaging
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
+import TauCeti.RingTheory.MilnorK.Divisible
 
 /-!
 # The Galois symbol on Milnor `K`-theory
@@ -42,9 +45,9 @@ h_K : K_hᴹ(K) → Hʰ(G_K, μₙ^{⊗h}),   {a₀, …, a_{h-1}} ↦ (a₀) �
 ```
 
 (`TauCeti.galoisSymbol`). In positive degree its values are `n`-torsion, since `n` kills
-`H¹(G_K, μₙ)`, so it factors through `K_hᴹ(K)/n` (`TauCeti.galoisSymbolMod`). In degree one it is
-the Kummer map, carried along `μₙ ≅ μₙ^{⊗1}` (`TauCeti.galoisSymbol_one`), and in degree two it is
-the cup product of the two Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`
+`Hʰ(G_K, μₙ^{⊗h})`, so it factors through `K_hᴹ(K)/n` (`TauCeti.galoisSymbolMod`). In degree one
+it is the Kummer map, carried along `μₙ ≅ μₙ^{⊗1}` (`TauCeti.galoisSymbol_one`), and in degree two
+it is the cup product of the two Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`
 (`TauCeti.kummerCupProduct_two`).
 
 All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cup product is
@@ -67,6 +70,10 @@ All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cu
 * `TauCeti.galoisSymbol_one`: in degree one the Galois symbol is the Kummer map.
 * `TauCeti.nsmul_galoisSymbol_eq_zero`, `TauCeti.galoisSymbolMod_mk`: the factorization through
   `K_hᴹ(K)/n`.
+* `TauCeti.galoisSymbolMod_injective_iff`, `TauCeti.galoisSymbolMod_surjective_iff`: injectivity and
+  surjectivity on `K_hᴹ(K)/n`, read on `K_hᴹ(K)`.
+* `TauCeti.galoisSymbolMod_bijective_of_isSepClosed`: over a separably closed field the Galois
+  symbol on `K_hᴹ(K)/n` is bijective in positive degree, because both sides vanish.
 * `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol`,
   `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11`: on the Matsumoto presentation
   of `K₂(K)`, `h_K {a, b} = (a) ⌣ (b)`, in canonical and in explicit continuous cohomology.
@@ -164,11 +171,10 @@ theorem kummerCupProduct_eq_zero_of_add_eq_one : ∀ {h : ℕ} (a : Fin h → K�
         cup_kummerMapCanonical_eq_zero_of_add_eq_one _ _ hn hai', map_zero, map_zero]
 
 /-- **In positive degree the cup product of Kummer classes is `n`-torsion**, because `n` kills
-`H¹(G_K, μₙ)`. -/
+`Hʰ(G_K, μₙ^{⊗h})`. -/
 theorem nsmul_kummerCupProduct_eq_zero {h : ℕ} (a : Fin (h + 1) → Kˣ) :
-    n • kummerCupProduct K n hn a = 0 := by
-  rw [kummerCupProduct_succ, ← map_nsmul, explicitIso_kummerMap, ← map_nsmul,
-    nsmul_H1_kummerCoeff_eq_zero, map_zero, map_zero]
+    n • kummerCupProduct K n hn a = 0 :=
+  nsmul_kummerTensor_eq_zero h.succ_ne_zero _ _
 
 open CategoryTheory in
 /-- **In degree one the cup product of Kummer classes is the Kummer class** `(a₀) ∈ H¹(G_K, μₙ)`,
@@ -270,16 +276,10 @@ theorem galoisSymbol_one (a : Fin 1 → Kˣ) :
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   rw [galoisSymbol_symbol, kummerCupProduct_one]
 
-/-- **In positive degree the Galois symbol is `n`-torsion**: `n` kills `H¹(G_K, μₙ)`. -/
+/-- **In positive degree the Galois symbol is `n`-torsion**: `n` kills `Hʰ(G_K, μₙ^{⊗h})`. -/
 theorem nsmul_galoisSymbol_eq_zero {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
-    n • galoisSymbol hn h x = 0 := by
-  obtain ⟨h, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hh
-  have hzero : n • galoisSymbol hn (h + 1) = 0 :=
-    AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
-      rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
-        smul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
-        zero_apply]
-  exact DFunLike.congr_fun hzero x
+    n • galoisSymbol hn h x = 0 :=
+  nsmul_kummerTensor_eq_zero hh _ _
 
 /-- **The Galois symbol on `K_hᴹ(K)/n`** in positive degree `h`: the factorization of
 `TauCeti.galoisSymbol`, which vanishes on `n • K_hᴹ(K)`, through the reduction
@@ -301,6 +301,50 @@ noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
 theorem galoisSymbolMod_mk {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
     galoisSymbolMod hn hh (Submodule.Quotient.mk x) = galoisSymbol hn h x :=
   (rfl)
+
+/-- The Galois symbol on `K_hᴹ(K)/n` is injective exactly when every class of `K_hᴹ(K)` with
+vanishing Galois symbol is divisible by `n`. -/
+theorem galoisSymbolMod_injective_iff {h : ℕ} (hh : h ≠ 0) :
+    Function.Injective (galoisSymbolMod hn hh) ↔
+      ∀ x, galoisSymbol hn h x = 0 → ∃ y : MilnorK.degree K h, n • y = x := by
+  have hmk (x : MilnorK.degree K h) :
+      (Submodule.Quotient.mk x : QuotSMulTop (n : ℤ) (MilnorK.degree K h)) = 0 ↔
+        ∃ y, n • y = x := by
+    simp [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_pointwise_iff_exists]
+  rw [injective_iff_map_eq_zero, (Submodule.Quotient.mk_surjective _).forall]
+  simp only [galoisSymbolMod_mk, hmk]
+
+/-- The Galois symbol on `K_hᴹ(K)/n` is surjective exactly when the one on `K_hᴹ(K)` is. -/
+theorem galoisSymbolMod_surjective_iff {h : ℕ} (hh : h ≠ 0) :
+    Function.Surjective (galoisSymbolMod hn hh) ↔ Function.Surjective (galoisSymbol hn h) := by
+  simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).exists, galoisSymbolMod_mk]
+
+/-! ### Separably closed fields -/
+
+/-- **The Galois symbol of a separably closed field.** If `K` is separably closed and `n` is
+invertible in `K`, then `K_hᴹ(K)/n → Hʰ(G_K, μₙ^{⊗h})` is bijective for every `h ≥ 1`: both sides
+vanish. -/
+theorem galoisSymbolMod_bijective_of_isSepClosed [IsSepClosed K] {h : ℕ} (hh : h ≠ 0) :
+    Function.Bijective (galoisSymbolMod hn hh) := by
+  have : NeZero (n : K) := ⟨hn.ne_zero⟩
+  have : NeZero n := .of_neZero_natCast K
+  obtain ⟨h, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hh
+  -- `G_K` is trivial, so its cohomology vanishes in positive degree
+  have := TopRep.subsingleton_continuousCohomology_of_isUnit_natCard
+    (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) (h + 1)))
+    (by rw [Nat.card_unique, Nat.cast_one]; exact isUnit_one) h
+  refine ⟨(galoisSymbolMod_injective_iff hn hh).2 fun x _ ↦ ?_,
+    fun y ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  -- every unit is an `n`-th power, so `K_hᴹ(K)` is divisible by `n`
+  refine MilnorK.surjective_nsmul_degree_of_forall_symbol (k := 1) (fun l hl ↦ ?_)
+    (Nat.le_add_left 1 h) x
+  obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 hl
+  obtain ⟨b, hb⟩ := Units.exists_pow_eq_of_splits (NeZero.ne n)
+    (IsSepClosed.splits_of_separable _ (Polynomial.separable_X_pow_sub_C (a : K) hn.ne_zero
+      a.ne_zero))
+  exact ⟨MilnorK.ofUnit b, MilnorK.ofUnit_mem_degree_one b, by
+    rw [← MilnorK.ofUnit_pow, hb, MilnorK.symbol_singleton]⟩
 
 /-! ### The Galois symbol on `K₂` -/
 

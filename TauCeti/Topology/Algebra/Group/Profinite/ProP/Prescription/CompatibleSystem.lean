@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.Padics.InverseLimit
 Let `G` be a pro-`p` group, `χ : G →ₜ* ℤ_pˣ` a continuous character and `I(χ)/pⁱ = ZModTwist χ i`
 the twisted coefficients `ℤ/pⁱ` with `g` acting by `χ(g)`. Labute's prescription property of `χ`
 (`TauCeti.HasPrescriptionProperty`) asks that every reduction `H¹(G, I(χ)/pⁱ) → H¹(G, I(χ)/p)` be
-surjective. This file proves its third formulation (Labute, Prop. 6, condition (iii)): for a
+surjective. This file proves its third formulation (Labute, Prop. 6, condition (3)): for a
 topologically finitely generated pro-`p` group and a minimal generating tuple `g₁, …, gₙ`, the
 property holds exactly when every tuple `c₁, …, cₙ` of `p`-adic integers is the tuple of values of
 a compatible system of continuous crossed homomorphisms `fᵢ : G → I(χ)/pⁱ`, `fᵢ(gⱼ) = cⱼ mod pⁱ`.
@@ -56,7 +56,7 @@ needs only that `g` generates `G` topologically.
 
 ## References
 
-* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
+* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
   Proposition 6.
 -/
 
@@ -129,7 +129,7 @@ theorem HasPrescriptionProperty.exists_succ_forall_reduce_eq_and_val_eq {i : ℕ
   · rw [AddSubgroup.coe_add, Pi.add_apply, hh', hh₁, hψ, toAdd_ofAdd, hε, add_sub_cancel]
 
 /-- **The prescription property gives compatible systems of crossed homomorphisms with
-prescribed values** (Labute, Prop. 6, (i) ⇒ (iii)). Let `G` be a topologically finitely generated
+prescribed values** (Labute, Prop. 6, (1) ⇒ (3)). Let `G` be a topologically finitely generated
 pro-`p` group, `χ` a continuous character with the prescription property and `g : ι → G` a family
 whose classes in the Frattini quotient are linearly independent over `𝔽_p`. Then for every
 `c : ι → ℤ_p` there are continuous `1`-cocycles `fᵢ : G → I(χ)/pⁱ`, compatible under the reductions
@@ -176,7 +176,7 @@ variable [IsTopologicalGroup G] {χ : G →ₜ* ℤ_[p]ˣ} {ι : Type*} {g : ι 
 include hg
 
 /-- **Compatible systems with prescribed values give the prescription property** (Labute,
-Prop. 6, (iii) ⇒ (i)). If `g` generates `G` topologically and every `c : ι → ℤ_p` is the tuple of
+Prop. 6, (3) ⇒ (1)). If `g` generates `G` topologically and every `c : ι → ℤ_p` is the tuple of
 values on `g` of a compatible system of continuous `1`-cocycles `fᵢ : G → I(χ)/pⁱ`, then `χ` has the
 prescription property. No pro-`p` or finite-generation hypothesis on `G` is needed. -/
 theorem hasPrescriptionProperty_of_forall_exists_forall_reduce_eq_and_val_eq
@@ -204,7 +204,7 @@ theorem hasPrescriptionProperty_of_forall_exists_forall_reduce_eq_and_val_eq
 
 end Converse
 
-/-- **Labute's third formulation of the prescription property** (Labute, Prop. 6, (i) ⇔ (iii)).
+/-- **Labute's third formulation of the prescription property** (Labute, Prop. 6, (1) ⇔ (3)).
 Let `G` be a topologically finitely generated pro-`p` group and `g : ι → G` a minimal generating
 tuple, that is a family of lifts of a basis `b` of the Frattini quotient over `𝔽_p`. A continuous
 character `χ` has the prescription property exactly when every `c : ι → ℤ_p` is the tuple of values
@@ -322,7 +322,7 @@ theorem hasPrescriptionProperty_of_forall_exists_continuous_forall_mul_eq_and_ap
   exact ⟨f, hf, fun i k ↦ (hfF i (g k)).trans (congrArg (PadicInt.toZModPow i) (hF k))⟩
 
 /-- **Labute's third formulation of the prescription property, `p`-adic form** (Labute, Prop. 6,
-(i) ⇔ (iii)). Let `G` be a topologically finitely generated pro-`p` group and `g : ι → G` a minimal
+(1) ⇔ (3)). Let `G` be a topologically finitely generated pro-`p` group and `g : ι → G` a minimal
 generating tuple, that is a family of lifts of a basis `b` of the Frattini quotient over `𝔽_p`. A
 continuous character `χ` has the prescription property exactly when every `c : ι → ℤ_p` is the tuple
 of values on `g` of a continuous crossed homomorphism `F : G → ℤ_p` for `χ`, that is a continuous
