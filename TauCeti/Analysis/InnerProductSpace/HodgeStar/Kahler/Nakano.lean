@@ -235,9 +235,7 @@ theorem complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule {n q k
   have hmem := complexWedgeLeft_mem_typeSubmodule_add_one_right
     (J.antiholomorphicPart_mem_eigenspace_baseChange_neg_I v) hx
   have hbot := typeSubmodule_eq_bot_of_finrank_lt_two_mul_right (k := k + 1) (p := q) (q := n + 1)
-    (J := LinearMap.toContinuousLinearMap J.toLinearMap) (inner_apply_left hJ)
-    (fun w ↦ apply_apply J w) (by omega)
-  rw [LinearMap.coe_toContinuousLinearMap] at hbot
+    (inner_apply_left hJ) (apply_apply J) (by omega)
   rwa [hbot, Submodule.mem_bot] at hmem
 
 /-- **The curvature lower bound on forms of type `(n,q)`**, the scalar case of the curvature

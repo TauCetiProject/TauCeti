@@ -219,17 +219,18 @@ namespace exteriorPower
 
 open TauCeti
 
-variable {J : V →L[ℝ] V} {p q : ℕ}
+variable {J : Module.End ℝ V} {p q : ℕ}
 
 /-- **Complexified `k`-vectors of type `(p,q)` vanish beyond the complex dimension.** For a
 skew-adjoint `J` with `J² = -1` on a real inner product space of dimension less than `2 p`, there
 are no nonzero complexified `k`-vectors of type `(p,q)`: their forms have type `(q,p)`. -/
 theorem typeSubmodule_eq_bot_of_finrank_lt_two_mul_left (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫)
     (hJJ : ∀ v, J (J v) = -v) (hp : finrank ℝ V < 2 * p) :
-    typeSubmodule k (J : V →ₗ[ℝ] V) p q = ⊥ := by
+    typeSubmodule k J p q = ⊥ := by
   by_cases hpq : p + q = k
   · refine eq_bot_iff.2 fun x hx ↦ ?_
-    have hα := (isOfType_complexAlternatingFormEquiv_iff hJ (by omega)).2 hx
+    have hα := (isOfType_complexAlternatingFormEquiv_iff (J := LinearMap.toContinuousLinearMap J)
+      hJ (by omega)).2 hx
     rw [Submodule.mem_bot, ← map_eq_zero_iff _ (complexAlternatingFormEquiv V k).injective]
     exact hα.eq_zero_of_finrank_lt_two_mul_right hJJ hp
   · exact typeSubmodule_eq_bot hpq
@@ -239,7 +240,7 @@ skew-adjoint `J` with `J² = -1` on a real inner product space of dimension less
 are no nonzero complexified `k`-vectors of type `(p,q)`: their forms have type `(q,p)`. -/
 theorem typeSubmodule_eq_bot_of_finrank_lt_two_mul_right (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫)
     (hJJ : ∀ v, J (J v) = -v) (hq : finrank ℝ V < 2 * q) :
-    typeSubmodule k (J : V →ₗ[ℝ] V) p q = ⊥ := by
+    typeSubmodule k J p q = ⊥ := by
   -- Conjugation exchanges the types `(p,q)` and `(q,p)`.
   refine eq_bot_iff.2 fun x hx ↦ ?_
   have h := (typeSubmodule_eq_bot_of_finrank_lt_two_mul_left (k := k) (q := p) hJ hJJ hq).le
