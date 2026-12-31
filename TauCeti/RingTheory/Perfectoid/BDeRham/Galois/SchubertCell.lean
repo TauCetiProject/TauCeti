@@ -89,7 +89,6 @@ noncomputable def bDeRhamFixedSchubertCellEquiv (l : H →ₐc[L] LaurentPolynom
     WithConv (H →ₐ[L] L) ⧸ parabolic L l.oppositeCocharacter ≃
       (fixedSchubertCell Γ A l : Set (WithConv (H →ₐ[L] B) ⧸
         (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom L A B)).range)) :=
-  have : IsFractionRing A B := bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
   have := HopfAlgebra.smooth_of_charZero L H
   fixedSchubertCellEquiv vanishingIdeal_top_eq_bot_of_connectedSpace
     exists_sub_algebraMap_fixedPoints_mem_ideal l
@@ -103,7 +102,6 @@ theorem coe_bDeRhamFixedSchubertCellEquiv_apply_mk (l : H →ₐc[L] LaurentPoly
         ((AlgHom.mapValue (Algebra.ofId L B) g * pointsHom B l t : WithConv (H →ₐ[L] B)) :
           WithConv (H →ₐ[L] B) ⧸
             (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom L A B)).range) :=
-  have : IsFractionRing A B := bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
   have := HopfAlgebra.smooth_of_charZero L H
   coe_fixedSchubertCellEquiv_apply_mk _ _ hξ ht g
 

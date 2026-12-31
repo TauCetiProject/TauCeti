@@ -23,8 +23,15 @@ For real-valued functions we also bound the dual total variation on any open set
 variation of this measure there. In particular classical global bounded variation implies
 finite distributional variation, without requiring integrability on the whole real line.
 
+For every function, `totalVariationOn volume Ω f` is at most the classical variation on `Ω`
+(`TopologicalSpace.Opens.totalVariationOn_le_eVariationOn`). For functions locally integrable
+on `Ω`, the left side is the distributional variation.
+
 We use Mathlib's construction of the vector measure associated to a bounded-variation
 function and the cumulative-measure integration-by-parts identity.
+
+`TauCeti.essVar u` is the supremum defining `totalVariationOn volume ⊤ u`. For locally
+integrable `u` it gives the essential variation on the whole line.
 
 ## References
 
@@ -36,6 +43,15 @@ public section
 
 open MeasureTheory Set Filter TauCeti
 open scoped ENNReal Distributions
+
+namespace TauCeti
+
+/-- The supremum defining `totalVariationOn volume ⊤ u`, which depends only on the almost
+everywhere class of `u`. For locally integrable `u` this is the total variation of its
+distributional derivative on the whole line, possibly infinite. -/
+noncomputable abbrev essVar (u : ℝ → ℝ) : ℝ≥0∞ := totalVariationOn volume ⊤ u
+
+end TauCeti
 
 namespace BoundedVariationOn
 
@@ -108,3 +124,45 @@ theorem totalVariationOn_lt_top
   (hf.totalVariationOn_le_variation_vectorMeasure Ω).trans_lt (measure_lt_top _ _)
 
 end BoundedVariationOn
+
+open TestFunction TopologicalSpace in
+/-- `totalVariationOn volume Ω f` is bounded by the pointwise variation on `Ω`. For `f` locally
+integrable on `Ω`, the left side is the distributional variation. -/
+theorem TopologicalSpace.Opens.totalVariationOn_le_eVariationOn
+    (Ω : Opens ℝ) (f : ℝ → ℝ) :
+    totalVariationOn volume Ω f ≤ eVariationOn f Ω := by
+  by_cases hf : BoundedVariationOn f Ω
+  swap
+  · rw [BoundedVariationOn, not_ne_iff] at hf
+    rw [hf]
+    exact le_top
+  refine totalVariationOn_le_iff.mpr fun φ hφ ↦ ?_
+  -- Retract the line monotonically onto the compact support of the divergence.
+  let K := tsupport (divergenceCLM φ)
+  have hK : IsCompact K := (divergenceCLM φ).hasCompactSupport.isCompact
+  obtain h | h := K.eq_empty_or_nonempty
+  · have hz (x : ℝ) : divergenceCLM φ x = 0 :=
+      image_eq_zero_of_notMem_tsupport (show x ∉ K by simp [h])
+    simp [hz]
+  obtain ⟨m, hm⟩ := hK.exists_isGreatest h
+  have hex (x : ℝ) : ∃ y, IsLeast (K ∩ Ici (min x m)) y :=
+    (hK.inter_right isClosed_Ici).exists_isLeast ⟨m, hm.1, min_le_right _ _⟩
+  choose r hr using hex
+  have hmono : Monotone r := fun x y hxy ↦
+    (hr x).2 ⟨(hr y).1.1, (min_le_min_right m hxy).trans (hr y).1.2⟩
+  have hfix (x : ℝ) (hx : x ∈ K) : r x = x :=
+    le_antisymm ((hr x).2 ⟨hx, min_le_left _ _⟩)
+      ((min_eq_left (hm.2 hx)).ge.trans (hr x).1.2)
+  -- The pairing is unchanged, and the extension cannot increase variation.
+  have heq (x : ℝ) : divergenceCLM φ x * f x = divergenceCLM φ x * (f ∘ r) x := by
+    by_cases hx : x ∈ K
+    · simp [hfix x hx]
+    · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul, zero_mul]
+  have hle : eVariationOn (f ∘ r) univ ≤ eVariationOn f Ω :=
+    eVariationOn.comp_le_of_monotoneOn f r (hmono.monotoneOn univ)
+      fun x _ ↦ (divergenceCLM φ).tsupport_subset (hr x).1.1
+  have hg : BoundedVariationOn (f ∘ r) univ := ne_top_of_le_ne_top hf hle
+  simp_rw [heq]
+  exact (ofReal_integral_le_totalVariationOn φ hφ).trans <|
+    (hg.totalVariationOn_le_variation_vectorMeasure Ω).trans <|
+      (measure_mono (subset_univ _)).trans (hg.variation_vectorMeasure_univ_le.trans hle)

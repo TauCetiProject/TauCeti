@@ -28,14 +28,18 @@ parts is Mathlib's for absolutely continuous functions, so `f''` need only exist
 everywhere.
 
 Under the natural end condition, under the periodic one with `f'(a) = f'(b)`, and under the
-complete one with the slopes of `f`, the boundary term vanishes, so the interpolating spline has
-the least bending energy among all interpolants of class `K²`, with equality only for `f = s` on
-`[a, b]` (Stoer–Bulirsch, (2.4.1.5)).
+complete one with the slopes of `f`, the boundary term vanishes, so `∫ s''² ≤ ∫ f''²`, with equality
+only for `f = s` on `[a, b]` (Stoer–Bulirsch, (2.4.1.5)). So the natural interpolating spline has
+the least bending energy among all interpolants of class `K²`. The complete one has the least among
+the interpolants with the same slopes at `a` and `b` as the spline, and the periodic one among the
+interpolants with `f'(a) = f'(b)`. The periodic end condition here is `s'(a) = s'(b)` and
+`s''(a) = s''(b)`, without a condition on the values.
 
 ## Main statements
 
 * `TauCeti.bendingEnergy_sub_cubicSpline`: Holladay's identity.
-* `TauCeti.bendingEnergy_cubicSpline_le`: the minimum curvature property, with its equality case.
+* `TauCeti.bendingEnergy_cubicSpline_le`: the minimum curvature property under each of the three end
+  conditions, with its equality case.
 
 ## References
 

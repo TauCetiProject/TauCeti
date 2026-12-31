@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.Probability.Renewal.Measure
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Convolution
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Tauberian

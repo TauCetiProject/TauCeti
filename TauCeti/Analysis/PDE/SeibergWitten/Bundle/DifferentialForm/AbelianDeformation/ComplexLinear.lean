@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation.Comparison
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Rescaled
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Section
 public import TauCeti.Geometry.Symplectic.Transport
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 
 /-!
 # The complex-linear abelian deformation operator of a `Spinᶜ` structure
@@ -45,8 +44,13 @@ sections of `ℝ ⊕ Λ⁺_s`, where the quadratic map of the Seiberg–Witten e
   `t`.
 * `TauCeti.SpinCStructure.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero`:
   `T_t - T` has order zero.
+* `TauCeti.SpinCStructure.isSectionElliptic_abelianDeformationHomotopySection`: `T_t` is elliptic.
 * `TauCeti.SpinCStructure.isComplexLinearMap_abelianDeformationHomotopySection_one`: `T₁` is complex
   linear.
+* `TauCeti.SpinCStructure.deformationTargetEquiv_deformationTargetSectionEquiv`: on pairs of forms
+  the identification is `TauCeti.SpinCStructure.deformationTargetEquivSection`.
+* `TauCeti.SpinCStructure.abelianDeformationHomotopySection_one`: `T₁` is the rescaled complex
+  deformation operator of `j`.
 
 ## References
 
@@ -198,6 +202,17 @@ theorem deformationTargetEquiv_apply (q : DeformationTargetSection oM) (x : M) :
       ((q x).1 0, s.selfDualPartForm o hQ b x (q x).2) :=
   s.deformationTargetToSection_apply hs q x
 
+/-- **On pairs of forms the identification of the two models is that of
+`TauCeti.SpinCStructure.deformationTargetEquivSection`.** -/
+@[simp]
+theorem deformationTargetEquiv_deformationTargetSectionEquiv
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) oM) :
+    s.deformationTargetEquiv o hQ b hs hso (deformationTargetSectionEquiv oM p) =
+      s.deformationTargetEquivSection o hQ b hs hso p :=
+  ContMDiffSection.ext fun x ↦ by
+    rw [deformationTargetEquiv_apply, SeibergWitten.deformationTargetSectionEquiv_apply,
+      deformationTargetEquivSection_apply, selfDualFormsEquivSection_apply]
+
 /-- Read in `ℝ × ⋀² T_x M`, the identification of the two models of the target bundle is the
 identity. -/
 theorem deformationTargetEquiv_apply_eq_deformationTargetFiberEval (q : DeformationTargetSection oM)
@@ -269,6 +284,32 @@ theorem abelianDeformationHomotopySection_apply_eq_deformationTargetEval (t : �
     SeibergWitten.deformationTargetEval_deformationTargetRescale]
   simp
 
+/-- **The homotopy on sections is the homotopy of the oriented manifold**, transported along the
+identifications of one-forms and of pairs of a function and a self-dual two-form with sections. -/
+theorem abelianDeformationHomotopySection_eq_arrowCongr (t : ℝ) :
+    s.abelianDeformationHomotopySection o hQ b hs hso hjo t =
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        (s.deformationTargetEquivSection o hQ b hs hso)
+        (abelianDeformationHomotopy oM j hjo t) := by
+  refine LinearMap.ext fun θ ↦ s.ext_of_twoVectorEval fun x ↦ ?_
+  rw [LinearEquiv.arrowCongr_apply, SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
+    ← s.deformationTargetEquiv_deformationTargetSectionEquiv hs hso, twoVectorEval_apply,
+    twoVectorEval_apply, abelianDeformationHomotopySection_apply_eq_deformationTargetEval,
+    deformationTargetEquiv_apply_eq_deformationTargetFiberEval]
+  simp
+
+/-- **The homotopy on sections ends at the rescaled complex deformation operator**: `T₁ = S ∘ δ_ω`
+for the operator `δ_ω` of `j` (`TauCeti.SeibergWitten.complexDeformationOperator`) and the rescaling
+`S` of the target (`TauCeti.SeibergWitten.deformationTargetRescale`), read on sections. -/
+theorem abelianDeformationHomotopySection_one :
+    s.abelianDeformationHomotopySection o hQ b hs hso hjo 1 =
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        ((SeibergWitten.deformationTargetRescale oM).trans
+          (s.deformationTargetEquivSection o hQ b hs hso))
+        (SeibergWitten.complexDeformationOperator oM j hjo) := by
+  rw [abelianDeformationHomotopySection_eq_arrowCongr, SeibergWitten.abelianDeformationHomotopy_one]
+  rfl
+
 /-- **The homotopy on sections starts at the abelian deformation operator of `s`.** -/
 @[simp]
 theorem abelianDeformationHomotopySection_zero :
@@ -295,7 +336,7 @@ theorem abelianDeformationHomotopySection_eq_add_smul_sub (t : ℝ) :
     simp only [SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub oM j hjo t,
       SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub oM j hjo 1,
       SeibergWitten.abelianDeformationHomotopy_zero, one_smul, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.sub_apply, add_sub_cancel_left]
+      LinearMap.smul_apply, add_sub_cancel_left]
   rw [← s.abelianDeformationHomotopySection_zero hs hso hjo]
   refine LinearMap.ext fun θ ↦ s.ext_of_twoVectorEval fun x ↦ ?_
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply, map_add,
@@ -325,6 +366,18 @@ theorem abelianDeformationHomotopySection_mem_differentialOperators_one (t : ℝ
     add_mem (differentialOperators_mono zero_le_one
       (s.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo t))
       (s.abelianDeformationSection_mem_differentialOperators_one hs)
+
+/-- **Every operator of Taubes's homotopy `T_t` is elliptic**: it differs from
+`T θ = (2 div θ♯, d⁺θ)` in order zero. -/
+theorem isSectionElliptic_abelianDeformationHomotopySection (t : ℝ) :
+    IsSectionElliptic ⟨s.abelianDeformationHomotopySection o hQ b hs hso hjo t,
+      s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo t⟩ := by
+  have h₀ := s.abelianDeformationHomotopySection_sub_mem_differentialOperators_zero (hQ := hQ) hs
+    hso hjo t
+  have h := (s.isSectionElliptic_abelianDeformationSection (hQ := hQ) hs).add
+    (Q := ⟨_, differentialOperators_mono zero_le_one h₀⟩) h₀
+  convert h using 1
+  exact Subtype.ext (add_sub_cancel _ _).symm
 
 /-! ### The complex structure of the target -/
 

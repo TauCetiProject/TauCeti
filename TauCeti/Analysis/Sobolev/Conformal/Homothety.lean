@@ -605,7 +605,7 @@ theorem norm_pullbackW1p_apply_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) (
     (x : W1p V U' ρ' p) : ‖h.pullbackW1p V p x‖ ≤ 3 * B * Λ ^ 3 * ‖x‖ := by
   have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
   rw [← Submodule.norm_coe, coe_pullbackW1p]
-  refine (norm_jetOperator_apply_le h.memLp_homothetyCoeff (C := 3 * B * Λ) ?_ _).trans ?_
+  refine (norm_jetOperator_apply_le (C := 3 * B * Λ) ?_ _).trans ?_
   · filter_upwards [ae_areaMeasure_mem h.isWeight.isOpen.measurableSet] with z hz
     exact h.norm_homothetyCoeff_le hz
   · refine (mul_le_mul_of_nonneg_left (h.norm_pullbackLp_apply_le _) (by positivity)).trans_eq ?_

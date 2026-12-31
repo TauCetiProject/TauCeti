@@ -65,30 +65,11 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u}
 
 local notation "𝕎" => WittVector p
 
-/-! ### The loci are fieldwise embedded -/
+/-! ### The strata are fieldwise embedded -/
 
 section Embedding
 
 variable [CommRing k] {n r : ℕ}
-
-/-- The inclusion of `X_{≤μ}(b)` into the lattice functor is a fieldwise embedding: whether a
-lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfect extension field. -/
-theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
-    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
-    IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
-
-/-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
-over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/
-theorem isFieldwiseEmbedding_wittSphericalLocus_ι
-    (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
-    IsFieldwiseEmbedding (wittSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    obtain ⟨J, hJ⟩ := exists_ideal_map_mem_wittSphericalLocus_iff r b μ Λ
-    exact ⟨I, J, fun φ ↦ by rw [hJ φ, hI φ]⟩
 
 /-- The inclusion of the stratum of the extended semi-module `E` in degree `d` into the lattice
 functor is a fieldwise embedding. -/

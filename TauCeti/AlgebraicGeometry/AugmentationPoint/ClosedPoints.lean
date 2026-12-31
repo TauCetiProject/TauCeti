@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.Topology.JacobsonSpace
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
@@ -20,7 +21,7 @@ spectrum are exactly the kernels of algebra homomorphisms to the base field. Thi
 form of the weak Nullstellensatz connects the augmentation-point API to closed-point
 arguments on schemes. It includes nonreduced algebras. In particular, every nonzero finite-type
 algebra over an algebraically closed field has a rational point
-(`TauCeti.nonempty_algHom_of_isAlgClosed`). The images of the spectra of two finite-type algebras in
+(`TauCeti.nonempty_algHom`). The images of the spectra of two finite-type algebras in
 the spectrum of an algebra `A` meet if and only if they have a common rational point, also when `A`
 is of infinite type (`PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne`).
 
@@ -94,14 +95,6 @@ theorem range_kernelPoint_eq_closedPoints :
     exact f.isClosed_singleton_kernelPoint
   · exact PrimeSpectrum.exists_kernelPoint_eq_of_isClosed x
 
-/-- **Weak Nullstellensatz.** A nonzero finite-type algebra over an algebraically closed field has
-an algebra homomorphism to the base field: a rational point of its spectrum. -/
-theorem nonempty_algHom_of_isAlgClosed [Nontrivial A] : Nonempty (A →ₐ[k] k) := by
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal A
-  obtain ⟨f, -⟩ := PrimeSpectrum.exists_kernelPoint_eq_of_isClosed (k := k) ⟨m, hm.isPrime⟩
-    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mpr hm)
-  exact ⟨f⟩
-
 /-- **Disjoint images are tested on rational points.** Let `B` and `C` be finite-type algebras over
 an algebraically closed field `k`, and let `f : A → B` and `g : A → C` be homomorphisms of
 `k`-algebras. The images of `Spec B` and `Spec C` in `Spec A` are disjoint if and only if no
@@ -128,7 +121,7 @@ theorem _root_.PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne {A B C : Ty
   have : Nontrivial (B ⊗[A] C) := z.nontrivial
   have : Algebra.FiniteType A C := .of_restrictScalars_finiteType k A C
   have : Algebra.FiniteType k (B ⊗[A] C) := .trans (S := B) inferInstance inferInstance
-  obtain ⟨χ⟩ := nonempty_algHom_of_isAlgClosed (k := k) (A := B ⊗[A] C)
+  obtain ⟨χ⟩ := nonempty_algHom (k := k) (K := k) (A := B ⊗[A] C)
   refine h (χ.comp (Algebra.TensorProduct.includeLeft (S := k)))
     (χ.comp ((Algebra.TensorProduct.includeRight (R := A) (A := B)).restrictScalars k))
     (AlgHom.ext fun a ↦ congrArg χ ?_)

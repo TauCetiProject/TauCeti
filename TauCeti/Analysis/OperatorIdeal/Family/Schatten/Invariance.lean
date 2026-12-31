@@ -58,6 +58,7 @@ The corresponding statements for the Schatten classes are
 the two-sided multiplication `A ↦ V A W : S_p(E, F) → S_p(E', F')`
 (`TauCeti.SchattenClass.compCompₗ`); for isometries `U`, `U'` the map `A ↦ U A U'†` has the
 contraction `B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compCompₗ_adjoint_compCompₗ`).
+The resulting isometric embedding is `LinearIsometry.schattenClassMap`.
 
 ## References
 
@@ -396,3 +397,75 @@ theorem compCompₗ_adjoint_compCompₗ (U : F →ₗᵢ[𝕜] F') (U' : E →�
 end SchattenClass
 
 end TauCeti
+
+namespace LinearIsometry
+
+open TauCeti TauCeti.SchattenClass
+
+variable {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {E F E' F' E'' F'' : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+  [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [CompleteSpace E']
+  [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
+  [NormedAddCommGroup E''] [InnerProductSpace 𝕜 E''] [CompleteSpace E'']
+  [NormedAddCommGroup F''] [InnerProductSpace 𝕜 F''] [CompleteSpace F'']
+
+/-- Isometries `V : F → F'` and `W : E → E'` embed `S_p(E, F)` isometrically into `S_p(E', F')` by
+`X ↦ V X W†`. -/
+def schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E') :
+    SchattenClass 𝕜 p E F →ₗᵢ[𝕜] SchattenClass 𝕜 p E' F' where
+  toLinearMap := compCompₗ V.toContinuousLinearMap (W.toContinuousLinearMap†)
+  norm_map' X := by
+    rw [← toReal_eNorm, ← toReal_eNorm X, enorm_eq_schattenGauge, enorm_eq_schattenGauge,
+      toContinuousLinearMap_compCompₗ]
+    exact congrArg ENNReal.toReal
+      (schattenGauge_linearIsometry_comp_comp_adjoint p V X.toContinuousLinearMap W)
+
+/-- The linear map underlying the isometric embedding is the two-sided multiplication
+`X ↦ V X W†`. -/
+@[simp]
+theorem toLinearMap_schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E') :
+    (schattenClassMap (p := p) V W).toLinearMap =
+      compCompₗ V.toContinuousLinearMap (W.toContinuousLinearMap†) :=
+  (rfl)
+
+/-- The operator underlying the image of `X` is `V X W†`. -/
+@[simp]
+theorem toContinuousLinearMap_schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E')
+    (X : SchattenClass 𝕜 p E F) :
+    (schattenClassMap V W X).toContinuousLinearMap =
+      V.toContinuousLinearMap ∘L X.toContinuousLinearMap ∘L W.toContinuousLinearMap† :=
+  toContinuousLinearMap_compCompₗ _ _ X
+
+/-- Compressing the embedded operator to its original corner recovers it. -/
+@[simp]
+theorem compCompₗ_adjoint_schattenClassMap (V : F →ₗᵢ[𝕜] F') (W : E →ₗᵢ[𝕜] E')
+    (X : SchattenClass 𝕜 p E F) :
+    compCompₗ (V.toContinuousLinearMap†) W.toContinuousLinearMap (V.schattenClassMap W X) = X :=
+  compCompₗ_adjoint_compCompₗ V W X
+
+/-- The identities of `E` and `F` induce the identity of `S_p(E, F)`. -/
+@[simp]
+theorem schattenClassMap_id :
+    schattenClassMap (p := p) (LinearIsometry.id : F →ₗᵢ[𝕜] F) (LinearIsometry.id : E →ₗᵢ[𝕜] E) =
+      LinearIsometry.id :=
+  LinearIsometry.ext fun X ↦ OperatorGauge.Carrier.ext <| by
+    ext
+    simp [adjoint_id]
+
+/-- The embeddings of Schatten classes along isometries compose. -/
+theorem schattenClassMap_comp (V' : F' →ₗᵢ[𝕜] F'') (V : F →ₗᵢ[𝕜] F') (W' : E' →ₗᵢ[𝕜] E'')
+    (W : E →ₗᵢ[𝕜] E') :
+    schattenClassMap (p := p) (V'.comp V) (W'.comp W) =
+      (schattenClassMap V' W').comp (schattenClassMap V W) :=
+  LinearIsometry.ext fun X ↦ OperatorGauge.Carrier.ext <| by
+    have h : (W'.comp W).toContinuousLinearMap† =
+        W.toContinuousLinearMap† ∘L W'.toContinuousLinearMap† := by
+      rw [← adjoint_comp]
+      -- The operator of a composition of isometries is by definition the composition.
+      rfl
+    ext
+    simp [h]
+
+end LinearIsometry

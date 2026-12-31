@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.NumberTheory.QuadraticForm.Global.Operations
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Transport
 
 /-!
 # Local properties of quadratic forms over number fields
@@ -103,6 +104,27 @@ theorem locallyRepresentsScalar_iff (Q : _root_.QuadraticForm K V) (a : K) :
         ∀ w : {w : InfinitePlace K // w.IsReal},
           QuadraticMap.Represents (Q.atRealPlace w) (embedding_of_isReal w.property a) :=
   Iff.rfl
+
+/-- A diagonal form over a number field locally represents `c` if and only if, for any choice
+of ring isomorphisms `e v : v.adicCompletion K ≃+* L v`, the image form represents the image
+of `c` in every `L v` and at every real place. -/
+theorem locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv
+    {ι : Type*} [Fintype ι] {L : HeightOneSpectrum (𝓞 K) → Type*}
+    [∀ v, CommSemiring (L v)] (e : ∀ v, v.adicCompletion K ≃+* L v) (w : ι → K) (c : K) :
+    LocallyRepresentsScalar (QuadraticMap.weightedSumSquares K w) c ↔
+      (∀ v, QuadraticMap.Represents
+        (QuadraticMap.weightedSumSquares (L v) fun i ↦
+          e v (algebraMap K (v.adicCompletion K) (w i)))
+        (e v (algebraMap K (v.adicCompletion K) c))) ∧
+      (∀ u : {u : InfinitePlace K // u.IsReal},
+        QuadraticMap.Represents
+          (QuadraticMap.weightedSumSquares ℝ fun i ↦ embedding_of_isReal u.property (w i))
+          (embedding_of_isReal u.property c)) := by
+  rw [locallyRepresentsScalar_iff]
+  refine and_congr (forall_congr' fun v ↦ ?_) (forall_congr' fun u ↦ ?_)
+  · rw [(atFinitePlaceWeightedSumSquares v w).represents_iff,
+      QuadraticMap.represents_weightedSumSquares_iff_of_ringEquiv (e v)]
+  · rw [(atRealPlaceWeightedSumSquares u w).represents_iff]
 
 /-- If a quadratic form represents a scalar at every finite and real place, then its
 orthogonal sum with the corresponding one-dimensional negative form is locally isotropic. -/

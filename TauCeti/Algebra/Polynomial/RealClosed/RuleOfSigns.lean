@@ -20,7 +20,8 @@ over a real closed field the difference is even because both numbers have the pa
 the signs of the lowest nonzero and the leading coefficient
 (`Polynomial.even_countP_pos_roots_iff`).
 
-The parity of the positive roots comes from splitting off the linear factors: `f` is the product
+For `f = 0` both numbers are `0`, since `Polynomial.roots 0` is empty by convention. For `f ≠ 0`
+the parity of the positive roots comes from splitting off the linear factors: `f` is the product
 of the `X - a` over its roots `a` with a polynomial `q` without roots, which over a real closed
 field has the sign of its leading coefficient everywhere, in particular at `0`. So
 `sign (trailingCoeff f) * sign (leadingCoeff f) = (-1) ^ m`, with `m` the number of positive
@@ -82,7 +83,8 @@ theorem even_countP_pos_roots_iff {f : R[X]} (hf : f ≠ 0) :
 
 /-- **Descartes' rule of signs.** Over a real closed field, the number of sign variations in the
 coefficients of `f` is the number of positive roots of `f`, counted with multiplicity, plus a
-nonnegative even number. -/
+nonnegative even number. For `f = 0` both numbers are `0`, since `Polynomial.roots 0` is empty by
+convention. -/
 theorem exists_signVariations_eq_countP_pos_add_two_mul (f : R[X]) :
     ∃ k : ℕ, f.signVariations = f.roots.countP (0 < ·) + 2 * k := by
   rcases eq_or_ne f 0 with rfl | hf

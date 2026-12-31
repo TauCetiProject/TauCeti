@@ -61,7 +61,7 @@ The isomorphism is continuous in both directions for the inverse-limit topology 
 and the product topology on the coefficients, with discrete `A_m(R)`. Indeed `ι` is continuous
 (`TauCeti.CycloCompletion.continuous_iota`), the `H_{R,N}` form a neighborhood basis of zero
 (`TauCeti.CycloCompletion.hasBasis_nhds_zero_factorialIdeal`), and the `P_{R,N}` are open
-(`TauCeti.TaylorProduct.isOpen_weightIdeal`).
+(`TauCeti.PowerSeries.isOpen_weightIdeal`).
 
 ## Main definitions
 
@@ -226,8 +226,7 @@ theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
   · -- `P_{R,0}` and `P_{R,1}` are the whole product, so the target is zero.
     have : Subsingleton ((weightIdeal R 0).Subquotient (weightIdeal R (0 + 1))) :=
       Submodule.Subquotient.subsingleton_iff.2 <| by
-        rw [zero_add, weightIdeal_one]
-        exact le_top
+        simp only [zero_add, PowerSeries.weightIdeal_one, le_top]
     exact Function.surjective_to_subsingleton _
   have : NeZero N := ⟨hN0⟩
   -- `D_{m,N/m}` divides `N! ^ (2 (N / m))`, so it is a unit of `R` and of `A_m(R)`.
@@ -269,7 +268,7 @@ theorem iota_mem_weightIdeal_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factoria
     -- which vanishes, so by injectivity of the graded Taylor map `x ∈ H_{R,N+1}`.
     have hxN : x ∈ factorialIdeal R N :=
       ih (hN.of_dvd (Nat.cast_dvd_cast (Nat.factorial_dvd_factorial (Nat.sub_le N 1))))
-        (weightIdeal_antitone N.le_succ hx)
+        (PowerSeries.weightIdeal_antitone N.le_succ hx)
     have h0 : gradedIota R N (Submodule.Quotient.mk ⟨x, hxN⟩) = 0 := by
       rw [gradedIota_mk, Submodule.Subquotient.mk_eq_zero_iff]
       exact hx
@@ -292,7 +291,7 @@ agrees modulo `P_{R,N}` with the Taylor collection of an element of the completi
 theorem exists_sub_iota_mem_weightIdeal {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
     (z : TaylorProduct R) : ∃ x, z - iota R x ∈ weightIdeal R N := by
   induction N with
-  | zero => exact ⟨0, by rw [weightIdeal_zero]; exact Submodule.mem_top⟩
+  | zero => exact ⟨0, by simp⟩
   | succ N ih =>
     rw [Nat.add_sub_cancel] at hN
     obtain ⟨x, hx⟩ := ih (hN.natCast_factorial_of_le (Nat.sub_le N 1))
@@ -351,8 +350,8 @@ theorem mem_range_iota_iff_forall_exists_sub_mem [Module.IsTorsionFree ℤ R] {z
     refine (iota_mem_weightIdeal_iff
       (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left).1 ?_
     rw [map_sub, ← sub_sub_sub_cancel_left _ _ z]
-    exact sub_mem (hx N) (weightIdeal_antitone N.le_succ (hx (N + 1)))
-  refine ⟨y, (sub_eq_zero.1 (isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem _
+    exact sub_mem (hx N) (PowerSeries.weightIdeal_antitone N.le_succ (hx (N + 1)))
+  refine ⟨y, (sub_eq_zero.1 (PowerSeries.isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem _
     fun N ↦ ?_)).symm⟩
   rw [← sub_sub_sub_cancel_right z (iota R y) (iota R (x N)), ← map_sub]
   exact sub_mem (hx N) (iota_mem_weightIdeal (hy N))
@@ -362,9 +361,10 @@ a `ℚ`-algebra (`IsUnit.natCast_factorial_of_algebra`): it is surjective on the
 the factorial filtration is complete. -/
 theorem iota_surjective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.Surjective (iota R) := by
   intro z
-  have hz : z ∈ (weightIdeal R 0).restrictScalars R := by simp [weightIdeal_zero]
+  have hz : z ∈ (weightIdeal R 0).restrictScalars R := by simp
+  have hW : IsCompleteFiltration (weightIdeal R) := PowerSeries.isCompleteFiltration_weightIdeal
   obtain ⟨x, -, hx⟩ := ((isCompleteFiltration_factorialIdeal R).restrictScalars R).surjOn
-    ((isCompleteFiltration_weightIdeal (R := R)).restrictScalars R).eq_zero_of_forall_mem
+    (hW.restrictScalars R).eq_zero_of_forall_mem
     (iota R).toLinearMap (fun _ _ ↦ iota_mem_weightIdeal)
     (fun N _ hw ↦ exists_mem_factorialIdeal_sub_iota_mem_weightIdeal (h N) hw) hz
   exact ⟨x, hx⟩
@@ -434,7 +434,8 @@ theorem continuous_iotaEquiv_symm
   rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_factorialIdeal R).tendsto_right_iff]
   intro N _
   -- The inverse sends the open ideal `P_{R,N}` into `H_{R,N}`.
-  filter_upwards [(isOpen_weightIdeal N).mem_nhds (zero_mem (weightIdeal R N))] with z hz
+  filter_upwards [(PowerSeries.isOpen_weightIdeal N).mem_nhds (zero_mem (weightIdeal R N))]
+    with z hz
   refine (iota_mem_weightIdeal_iff (h (N - 1)).isRegular.left).1 ?_
   rwa [iota_iotaEquiv_symm_apply]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Statistics.EValue.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 import TauCeti.Probability.StochasticOrder.UpperSets
 
@@ -16,14 +17,14 @@ A *p-variable* for a set `S` of measures, the null hypothesis, is a measurable f
 values in `[0, ∞]` such that `μ {p ≤ u} ≤ u` for every `u` and every `μ ∈ S`. Its value on the
 observed data is a *p-value*: rejecting the null when `p ≤ α` is a test of level `α`.
 
-A *calibrator* is a measurable function `f` such that, for every null and every p-variable `p` for
-this null, `f ∘ p` has integral at most `1` for every measure of the null. The values of `f ∘ p` are
-then e-values, a form of evidence against the null that can be averaged. Nonincreasing functions are
-measurable, and among those which vanish on `(1, ∞]`, the calibrators are the functions `f` with
-`∫⁻ u in [0, 1], f u ≤ 1`: this bound is already necessary for the null whose only measure is the
-uniform law on `[0, 1]`.
-In the other direction, Markov's inequality states that the inverse of a measurable function with
-values in `[0, ∞]`, whose integral is at most `1` for every measure of the null, is a p-variable.
+P-variables and e-variables (`TauCeti.IsEVar`) for the same null can be turned into each other. By
+Markov's inequality, the inverse of an e-variable is a p-variable: rejecting the null when the
+e-value is at least `α⁻¹` is a test of level `α`. In the other direction, a *calibrator* is a
+measurable function `f` such that `f ∘ p` is an e-variable for every null and every p-variable `p`
+for this null. Nonincreasing functions are measurable, and among those which vanish on `(1, ∞]`, the
+calibrators are the functions `f` with `∫⁻ u in [0, 1], f u ≤ 1`: this bound is already necessary
+for the null whose only measure is the uniform law on `[0, 1]`. The function `u ↦ u⁻¹` on `[0, 1]`
+is not a calibrator, so the two passages are not inverse to each other.
 
 The measures of `S` are arbitrary. The bound `μ {p ≤ u} ≤ u` for `u ≥ 1` has content only if the
 mass of `μ` is larger than `1`.
@@ -37,15 +38,14 @@ mass of `μ` is larger than `1`.
 * `TauCeti.isPVar_iff_forall_lt_one`: for measures of mass at most `1`, it is enough to bound
   `μ {p ≤ u}` for `u < 1`.
 * `Measurable.isPVar_image_map_iff`: p-variables for the images of the null by a measurable map.
-* `Measurable.isPVar_inv_of_lintegral_le_one`: the inverse of a measurable function with values in
-  `[0, ∞]` and integral at most `1` for every measure of the null is a p-variable.
+* `TauCeti.IsEVar.isPVar_inv`: the inverse of an e-variable is a p-variable, by Markov's inequality.
 * `TauCeti.IsPVar.lintegral_comp_le`: the integral of a nonincreasing function of a p-variable is at
   most its integral for the Lebesgue measure on `(0, ∞)`.
-* `TauCeti.IsPVar.lintegral_comp_le_one`: a nonincreasing function which vanishes on `(1, ∞]` and
-  has integral at most `1` on `[0, 1]` is a calibrator.
-* `Antitone.forall_isPVar_lintegral_comp_le_one_iff`: such a function has integral at most `1` on
-  `[0, 1]` if and only if it turns every p-variable for the uniform law on `[0, 1]` into a function
-  with integral at most `1`.
+* `TauCeti.IsPVar.isEVar_comp`: a nonincreasing function which vanishes on `(1, ∞]` and has integral
+  at most `1` on `[0, 1]` is a calibrator.
+* `Antitone.forall_isPVar_isEVar_comp_iff`: a nonincreasing function which vanishes on `(1, ∞]` has
+  integral at most `1` on `[0, 1]` if and only if it turns every p-variable for the uniform law on
+  `[0, 1]` into an e-variable.
 
 ## References
 
@@ -63,7 +63,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {𝓧 𝓨 : Type*} {m𝓧 : MeasurableSpace 𝓧} {m𝓨 : MeasurableSpace 𝓨}
-  {p q : 𝓧 → ℝ≥0∞} {μ : Measure 𝓧} {S T : Set (Measure 𝓧)} {f : ℝ≥0∞ → ℝ≥0∞}
+  {p q X : 𝓧 → ℝ≥0∞} {μ : Measure 𝓧} {S T : Set (Measure 𝓧)} {f : ℝ≥0∞ → ℝ≥0∞}
 
 /-- A *p-variable* for a set `S` of measures: a measurable function `p` with values in `[0, ∞]` such
 that `μ {p ≤ u} ≤ u` for every `u` and every measure `μ` of `S`. -/
@@ -166,15 +166,10 @@ theorem IsPVar.comp {q : 𝓨 → ℝ≥0∞} {φ : 𝓧 → 𝓨} (hq : IsPVar 
 
 /-! ### Markov's inequality -/
 
-/-- **Markov's inequality.** If `X` is measurable with integral at most `1` for every measure of the
-null, then `X⁻¹` is a p-variable. So rejecting the null when `X` is at least `α⁻¹` is a test of
-level `α`. -/
-theorem _root_.Measurable.isPVar_inv_of_lintegral_le_one {X : 𝓧 → ℝ≥0∞}
-    (hX : Measurable X) (h : ∀ μ ∈ S, ∫⁻ ω, X ω ∂μ ≤ 1) : IsPVar X⁻¹ S := by
-  refine ⟨hX.inv, fun μ hμ u ↦ ?_⟩
-  simp only [Pi.inv_apply, ENNReal.inv_le_iff_inv_le (b := u)]
-  rw [← inv_inv u, ENNReal.le_inv_iff_mul_le, inv_inv, mul_comm]
-  exact (mul_meas_ge_le_lintegral hX u⁻¹).trans (h μ hμ)
+/-- **Markov's inequality**: the inverse of an e-variable is a p-variable. -/
+theorem IsEVar.isPVar_inv (hX : IsEVar X S) : IsPVar X⁻¹ S := by
+  refine ⟨hX.measurable.inv, fun μ hμ u ↦ ?_⟩
+  simpa only [Pi.inv_apply, ENNReal.inv_le_iff_inv_le] using hX.measure_inv_le_le hμ u
 
 /-! ### Calibration -/
 
@@ -207,13 +202,11 @@ theorem IsPVar.lintegral_comp_le (hp : IsPVar p S) (hμ : μ ∈ S) (hf : Antito
     h.lintegral_le hfm hf.dual_left
 
 /-- **Calibration.** Let `f` be nonincreasing, zero on `(1, ∞]` and with integral at most `1` on
-`[0, 1]`. Then `f ∘ p` has integral at most `1` for every measure of the null, for every p-variable
-`p`. -/
-theorem IsPVar.lintegral_comp_le_one (hp : IsPVar p S) (hμ : μ ∈ S) (hf : Antitone f)
-    (hf_zero : ∀ u, 1 < u → f u = 0)
-    (hf_int : ∫⁻ u in Icc (0 : ℝ) 1, f (ENNReal.ofReal u) ≤ 1) :
-    ∫⁻ ω, f (p ω) ∂μ ≤ 1 := by
-  refine (hp.lintegral_comp_le hμ hf).trans (le_trans ?_ hf_int)
+`[0, 1]`. Then `f ∘ p` is an e-variable for every p-variable `p` for the same null. -/
+theorem IsPVar.isEVar_comp (hp : IsPVar p S) (hf : Antitone f) (hf_zero : ∀ u, 1 < u → f u = 0)
+    (hf_int : ∫⁻ u in Icc (0 : ℝ) 1, f (ENNReal.ofReal u) ≤ 1) : IsEVar (f ∘ p) S := by
+  refine ⟨hf.measurable.comp hp.measurable, fun μ hμ ↦
+    (hp.lintegral_comp_le hμ hf).trans (le_trans ?_ hf_int)⟩
   rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Icc]
   refine lintegral_mono fun u ↦ indicator_le (fun u hu ↦ ?_) u
   rcases le_or_gt u 1 with hu1 | hu1
@@ -233,14 +226,14 @@ theorem isPVar_ofReal_volume_restrict_Icc :
     _ = u := by rw [Real.volume_Icc, sub_zero, ENNReal.ofReal_toReal hu]
 
 /-- **Calibrators.** A nonincreasing function `f` which is zero on `(1, ∞]` turns every p-variable
-for the uniform law on `[0, 1]` into a function with integral at most `1` if and only if `f` has
-integral at most `1` on `[0, 1]`. By `IsPVar.lintegral_comp_le_one`, the same then holds for the
-p-variables for every null. -/
-theorem _root_.Antitone.forall_isPVar_lintegral_comp_le_one_iff (hf : Antitone f)
+for the uniform law on `[0, 1]` into an e-variable if and only if `f` has integral at most `1` on
+`[0, 1]`. By `IsPVar.isEVar_comp`, the same then holds for the p-variables for every null. -/
+theorem _root_.Antitone.forall_isPVar_isEVar_comp_iff (hf : Antitone f)
     (hf_zero : ∀ u, 1 < u → f u = 0) :
-    (∀ p, IsPVar p {volume.restrict (Icc (0 : ℝ) 1)} → ∫⁻ x in Icc (0 : ℝ) 1, f (p x) ≤ 1) ↔
+    (∀ p, IsPVar p {volume.restrict (Icc (0 : ℝ) 1)} →
+        IsEVar (f ∘ p) {volume.restrict (Icc (0 : ℝ) 1)}) ↔
       ∫⁻ u in Icc (0 : ℝ) 1, f (ENNReal.ofReal u) ≤ 1 :=
-  ⟨fun h ↦ h _ isPVar_ofReal_volume_restrict_Icc,
-    fun h _ hp ↦ hp.lintegral_comp_le_one rfl hf hf_zero h⟩
+  ⟨fun h ↦ (h _ isPVar_ofReal_volume_restrict_Icc).lintegral_le_one rfl,
+    fun h _ hp ↦ hp.isEVar_comp hf hf_zero h⟩
 
 end TauCeti
