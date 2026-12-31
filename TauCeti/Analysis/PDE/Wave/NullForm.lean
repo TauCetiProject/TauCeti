@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import TauCeti.Analysis.Calculus.DifferentialForm.Exact
+public import TauCeti.Analysis.Normed.Module.Alternating.Curry
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.Analysis.PDE.Wave.Operator
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 
 /-!
 # The null forms `Q₀` and `Q_{αβ}`
@@ -30,7 +35,8 @@ The symbol of `Q₀` on the light cone is treated in
 `TauCeti.Analysis.InnerProductSpace.CauchySchwarzDefect`.
 
 The other null forms are the antisymmetric forms `Q_{vw}(φ, ψ) = ∂_vφ ∂_wψ - ∂_wφ ∂_vψ` along
-space-time directions `v, w ∈ ℝ × E`: the components of `dφ ∧ dψ`. Here `∂_vφ` is the joint Fréchet
+space-time directions `v, w ∈ ℝ × E`: the components `(dφ ∧ dψ)(v, w)` of the wedge
+`ContinuousAlternatingMap.wedgeMul` of the differentials. Here `∂_vφ` is the joint Fréchet
 derivative of `(t, x) ↦ φ t x` applied to `v`, so at a point where `φ` or `ψ` is not jointly
 differentiable `Q_{vw}(φ, ψ) = 0`. The functions may take values in any commutative normed algebra
 over `ℝ`, such as `ℂ`. Along the time direction and the vectors of an orthonormal basis of `E` these
@@ -55,8 +61,11 @@ the span of the `Q_{αβ}` is preserved by every such change of space-time, Lore
 * `TauCeti.waveOp_comp`: the scalar chain rule `P(F(u)) = F''(u) Q₀(u, u) + F'(u) Pu`.
 * `TauCeti.two_mul_nullFormQ₀`: `2 Q₀(φ, ψ) = P(φψ) - φ Pψ - ψ Pφ`, and its form
   `TauCeti.two_mul_nullFormQ₀_of_contDiffAt` for functions that are jointly `C²` at `(t, x)`.
+* `TauCeti.nullFormQ_eq_wedgeMul`: `Q_{vw}(φ, ψ) = (dφ ∧ dψ)(v, w)`.
 * `TauCeti.nullFormQ_mk_one_zero_mk_zero`, `TauCeti.nullFormQ_mk_zero_mk_zero`: the forms `Q_{0j}`
-  and `Q_{ij}` in terms of `∂ₜ` and `∇`.
+  and `Q_{ij}` in terms of `∂ₜ` and the derivative in `x`. For real functions on an inner product
+  space, `TauCeti.nullFormQ_mk_one_zero_mk_zero_eq_inner_gradient` and
+  `TauCeti.nullFormQ_mk_zero_mk_zero_eq_inner_gradient` write them in terms of `∂ₜ` and `∇`.
 * `TauCeti.nullFormQ_eq_sum`: `Q_{vw}` expanded in the forms along the vectors of a finite basis.
 * `TauCeti.nullFormQ_comp`, `TauCeti.nullFormQ_comp_eq_sum`: naturality of `Q_{vw}`, and the
   invariance of the span of the `Q_{αβ}` under linear changes of space-time.
@@ -79,6 +88,8 @@ public section
 
 noncomputable section
 
+open ContinuousAlternatingMap (compContinuousLinearMap_apply_vecCons_two flatL flatL_apply_apply
+  wedgeMul wedgeMul_compContinuousLinearMap)
 open scoped Laplacian RealInnerProductSpace
 
 namespace TauCeti
@@ -166,27 +177,33 @@ variable [NormedSpace ℝ E] {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A
 
 /-- The antisymmetric null form `Q_{vw}(φ, ψ) = ∂_vφ ∂_wψ - ∂_wφ ∂_vψ` of functions of
 `(t, x) ∈ ℝ × E` with values in a commutative normed algebra, along the space-time directions
-`v, w ∈ ℝ × E`. Here `∂_vφ` is the joint Fréchet derivative of `(t, x) ↦ φ t x` applied to `v`.
-It is `0` where `φ` is not jointly differentiable, so `Q_{vw}(φ, ψ)` vanishes where `φ` or `ψ` is
-not. For the time direction `(1, 0)` and the directions `(0, eᵢ)` of an orthonormal basis `(eᵢ)` of
-`E`, these are the null forms `Q_{αβ}`. -/
+`v, w ∈ ℝ × E`: the value of the two-form `dφ ∧ dψ` at `(v, w)`. Here `∂_vφ` is the joint Fréchet
+derivative of `(t, x) ↦ φ t x` applied to `v`. It is `0` where `φ` is not jointly differentiable, so
+`Q_{vw}(φ, ψ)` vanishes where `φ` or `ψ` is not. For the time direction `(1, 0)` and the directions
+`(0, eᵢ)` of an orthonormal basis `(eᵢ)` of `E`, these are the null forms `Q_{αβ}`. -/
 def nullFormQ (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) : A :=
-  fderiv ℝ (Function.uncurry φ) (t, x) v * fderiv ℝ (Function.uncurry ψ) (t, x) w -
-    fderiv ℝ (Function.uncurry φ) (t, x) w * fderiv ℝ (Function.uncurry ψ) (t, x) v
+  flatL ℝ (ℝ × E) A (wedgeMul (differentialOneForm ℝ (Function.uncurry φ) (t, x))
+    (differentialOneForm ℝ (Function.uncurry ψ) (t, x))) v w
+
+/-- `Q_{vw}(φ, ψ)` is the value at `(v, w)` of the wedge `dφ ∧ dψ` of the joint differentials. -/
+theorem nullFormQ_eq_wedgeMul (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
+    nullFormQ v w φ ψ t x =
+      wedgeMul (differentialOneForm ℝ (Function.uncurry φ) (t, x))
+        (differentialOneForm ℝ (Function.uncurry ψ) (t, x)) ![v, w] :=
+  flatL_apply_apply ..
 
 /-- The null form `Q_{vw}` unfolds to `∂_vφ ∂_wψ - ∂_wφ ∂_vψ`, with `∂_v` the joint Fréchet
 derivative applied to `v`. -/
 theorem nullFormQ_def (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v w φ ψ t x =
       fderiv ℝ (Function.uncurry φ) (t, x) v * fderiv ℝ (Function.uncurry ψ) (t, x) w -
-        fderiv ℝ (Function.uncurry φ) (t, x) w * fderiv ℝ (Function.uncurry ψ) (t, x) v :=
-  (rfl)
+        fderiv ℝ (Function.uncurry φ) (t, x) w * fderiv ℝ (Function.uncurry ψ) (t, x) v := by
+  simp [nullFormQ_eq_wedgeMul]
 
 /-- `Q_{wv} = -Q_{vw}`. -/
 theorem nullFormQ_swap (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ w v φ ψ t x = -nullFormQ v w φ ψ t x := by
-  rw [nullFormQ_def, nullFormQ_def]
-  ring
+  simp [nullFormQ_eq_wedgeMul]
 
 /-- `Q_{vw}` is antisymmetric in the two functions: `-Q_{vw}(φ, ψ) = Q_{vw}(ψ, φ)`. -/
 theorem nullFormQ_anticomm (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
@@ -205,74 +222,67 @@ theorem nullFormQ_self (v w : ℝ × E) (φ : ℝ → E → A) (t : ℝ) (x : E)
 @[simp]
 theorem nullFormQ_same (v : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v v φ ψ t x = 0 := by
-  rw [nullFormQ_def]
-  ring
+  simp [nullFormQ_eq_wedgeMul]
 
 /-- `Q_{vw}` vanishes for the zero first direction. -/
 @[simp]
 theorem nullFormQ_zero_left (w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ 0 w φ ψ t x = 0 := by
-  simp [nullFormQ_def]
+  simp only [nullFormQ, map_zero, zero_apply]
 
 /-- `Q_{vw}` vanishes for the zero second direction. -/
 @[simp]
 theorem nullFormQ_zero_right (v : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v 0 φ ψ t x = 0 := by
-  simp [nullFormQ_def]
+  simp only [nullFormQ, map_zero]
 
 /-- `Q_{vw}` is additive in the first direction. -/
 @[simp]
 theorem nullFormQ_add_left (v v' w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ (v + v') w φ ψ t x = nullFormQ v w φ ψ t x + nullFormQ v' w φ ψ t x := by
-  simp only [nullFormQ_def, map_add]
-  ring
+  simp only [nullFormQ, map_add, add_apply]
 
 /-- `Q_{vw}` is additive in the second direction. -/
 @[simp]
 theorem nullFormQ_add_right (v w w' : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v (w + w') φ ψ t x = nullFormQ v w φ ψ t x + nullFormQ v w' φ ψ t x := by
-  simp only [nullFormQ_def, map_add]
-  ring
+  simp only [nullFormQ, map_add]
 
 /-- `Q_{vw}` is odd in the first direction. -/
 @[simp]
 theorem nullFormQ_neg_left (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ (-v) w φ ψ t x = -nullFormQ v w φ ψ t x := by
-  simp only [nullFormQ_def, map_neg]
-  ring
+  simp only [nullFormQ, map_neg, neg_apply]
 
 /-- `Q_{vw}` is odd in the second direction. -/
 @[simp]
 theorem nullFormQ_neg_right (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v (-w) φ ψ t x = -nullFormQ v w φ ψ t x := by
-  simp only [nullFormQ_def, map_neg]
-  ring
+  simp only [nullFormQ, map_neg]
 
 /-- `Q_{vw}` respects subtraction in the first direction. -/
 @[simp]
 theorem nullFormQ_sub_left (v v' w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ (v - v') w φ ψ t x = nullFormQ v w φ ψ t x - nullFormQ v' w φ ψ t x := by
-  simp only [nullFormQ_def, map_sub]
-  ring
+  simp only [nullFormQ, map_sub, sub_apply]
 
 /-- `Q_{vw}` respects subtraction in the second direction. -/
 @[simp]
 theorem nullFormQ_sub_right (v w w' : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v (w - w') φ ψ t x = nullFormQ v w φ ψ t x - nullFormQ v w' φ ψ t x := by
-  simp only [nullFormQ_def, map_sub]
-  ring
+  simp only [nullFormQ, map_sub]
 
 /-- `Q_{vw}` is homogeneous in the first direction. -/
 @[simp]
 theorem nullFormQ_smul_left (c : ℝ) (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ (c • v) w φ ψ t x = c • nullFormQ v w φ ψ t x := by
-  simp only [nullFormQ_def, map_smul, smul_mul_assoc, mul_smul_comm, smul_sub]
+  simp only [nullFormQ, map_smul, smul_apply]
 
 /-- `Q_{vw}` is homogeneous in the second direction. -/
 @[simp]
 theorem nullFormQ_smul_right (c : ℝ) (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v (c • w) φ ψ t x = c • nullFormQ v w φ ψ t x := by
-  simp only [nullFormQ_def, map_smul, smul_mul_assoc, mul_smul_comm, smul_sub]
+  simp only [nullFormQ, map_smul]
 
 /-- `Q_{vw}(0, ψ) = 0`. -/
 @[simp]
@@ -308,30 +318,83 @@ theorem nullFormQ_add_fun_right (v w : ℝ × E) (φ : ℝ → E → A) {ψ ψ' 
   rw [← nullFormQ_anticomm, nullFormQ_add_fun_left v w φ hψ hψ', neg_add, nullFormQ_anticomm,
     nullFormQ_anticomm]
 
+/-- `Q_{vw}` is odd in the first function. -/
+@[simp]
+theorem nullFormQ_neg_fun_left (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
+    nullFormQ v w (-φ) ψ t x = -nullFormQ v w φ ψ t x := by
+  have h : Function.uncurry (-φ) = -Function.uncurry φ := rfl
+  simp only [nullFormQ_def, h, fderiv_neg, neg_apply]
+  ring
+
+/-- `Q_{vw}` is odd in the second function. -/
+@[simp]
+theorem nullFormQ_neg_fun_right (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
+    nullFormQ v w φ (-ψ) t x = -nullFormQ v w φ ψ t x := by
+  rw [← nullFormQ_anticomm, nullFormQ_neg_fun_left, nullFormQ_anticomm]
+
+/-- `Q_{vw}` respects subtraction in the first function, for functions jointly differentiable at
+`(t, x)`. -/
+@[simp]
+theorem nullFormQ_sub_fun_left (v w : ℝ × E) {φ φ' : ℝ → E → A} (ψ : ℝ → E → A) {t : ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x))
+    (hφ' : DifferentiableAt ℝ (Function.uncurry φ') (t, x)) :
+    nullFormQ v w (φ - φ') ψ t x = nullFormQ v w φ ψ t x - nullFormQ v w φ' ψ t x := by
+  have h : Function.uncurry (φ - φ') = Function.uncurry φ - Function.uncurry φ' := rfl
+  simp only [nullFormQ_def, h, fderiv_sub hφ hφ', sub_apply]
+  ring
+
+/-- `Q_{vw}` respects subtraction in the second function, for functions jointly differentiable at
+`(t, x)`. -/
+@[simp]
+theorem nullFormQ_sub_fun_right (v w : ℝ × E) (φ : ℝ → E → A) {ψ ψ' : ℝ → E → A} {t : ℝ} {x : E}
+    (hψ : DifferentiableAt ℝ (Function.uncurry ψ) (t, x))
+    (hψ' : DifferentiableAt ℝ (Function.uncurry ψ') (t, x)) :
+    nullFormQ v w φ (ψ - ψ') t x = nullFormQ v w φ ψ t x - nullFormQ v w φ ψ' t x := by
+  rw [← nullFormQ_anticomm, nullFormQ_sub_fun_left v w φ hψ hψ', neg_sub', nullFormQ_anticomm,
+    nullFormQ_anticomm]
+
 section SMul
 
-variable {R : Type*} [Monoid R] [DistribMulAction R A] [SMulCommClass ℝ R A]
+variable {R : Type*} [DivisionSemiring R] [Module R A] [SMulCommClass ℝ R A]
   [ContinuousConstSMul R A] [IsScalarTower R A A]
 
-/-- `Q_{vw}` is homogeneous in the first function, if that function is jointly differentiable at
-`(t, x)`. The scalars may be real numbers or elements of the algebra `A`. -/
+/-- `Q_{vw}` is homogeneous in the first function, for scalars in a division semiring such as `ℝ`,
+or `ℂ` when `A = ℂ`. -/
 @[simp]
-theorem nullFormQ_smul_fun_left (c : R) (v w : ℝ × E) {φ : ℝ → E → A} (ψ : ℝ → E → A) {t : ℝ}
-    {x : E} (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x)) :
+theorem nullFormQ_smul_fun_left (c : R) (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v w (c • φ) ψ t x = c • nullFormQ v w φ ψ t x := by
   have h : Function.uncurry (c • φ) = c • Function.uncurry φ := rfl
-  simp only [nullFormQ_def, h, fderiv_const_smul hφ, smul_apply,
-    smul_mul_assoc, smul_sub]
+  simp only [nullFormQ_def, h, fderiv_const_smul_field, Pi.smul_apply, smul_apply, smul_mul_assoc,
+    smul_sub]
 
-/-- `Q_{vw}` is homogeneous in the second function, if that function is jointly differentiable at
-`(t, x)`. The scalars may be real numbers or elements of the algebra `A`. -/
+/-- `Q_{vw}` is homogeneous in the second function, for scalars in a division semiring such as `ℝ`,
+or `ℂ` when `A = ℂ`. -/
 @[simp]
-theorem nullFormQ_smul_fun_right (c : R) (v w : ℝ × E) (φ : ℝ → E → A) {ψ : ℝ → E → A} {t : ℝ}
-    {x : E} (hψ : DifferentiableAt ℝ (Function.uncurry ψ) (t, x)) :
+theorem nullFormQ_smul_fun_right (c : R) (v w : ℝ × E) (φ ψ : ℝ → E → A) (t : ℝ) (x : E) :
     nullFormQ v w φ (c • ψ) t x = c • nullFormQ v w φ ψ t x := by
-  rw [← nullFormQ_anticomm, nullFormQ_smul_fun_left c v w φ hψ, ← smul_neg, nullFormQ_anticomm]
+  rw [← nullFormQ_anticomm, nullFormQ_smul_fun_left, ← smul_neg, nullFormQ_anticomm]
 
 end SMul
+
+/-- The forms `Q_{0j}`: along the time direction `(1, 0)` and a spatial direction `(0, y)`, for
+functions jointly differentiable at `(t, x)`, `Q_{vw}(φ, ψ) = ∂ₜφ ∂_yψ - ∂_yφ ∂ₜψ`, with `∂_y` the
+derivative in `x` applied to `y`. -/
+theorem nullFormQ_mk_one_zero_mk_zero {φ ψ : ℝ → E → A} {t : ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x))
+    (hψ : DifferentiableAt ℝ (Function.uncurry ψ) (t, x)) (y : E) :
+    nullFormQ (1, 0) (0, y) φ ψ t x =
+      timeDeriv φ t x * fderiv ℝ (ψ t) x y - fderiv ℝ (φ t) x y * timeDeriv ψ t x := by
+  simp [nullFormQ_def, fderiv_uncurry_apply hφ, fderiv_uncurry_apply hψ, timeDeriv_def]
+
+/-- The forms `Q_{ij}`: along two spatial directions `(0, y)` and `(0, y')`, for functions jointly
+differentiable at `(t, x)`, `Q_{vw}(φ, ψ) = ∂_yφ ∂_{y'}ψ - ∂_{y'}φ ∂_yψ`, with `∂_y` the derivative
+in `x` applied to `y`. -/
+theorem nullFormQ_mk_zero_mk_zero {φ ψ : ℝ → E → A} {t : ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x))
+    (hψ : DifferentiableAt ℝ (Function.uncurry ψ) (t, x)) (y y' : E) :
+    nullFormQ (0, y) (0, y') φ ψ t x =
+      fderiv ℝ (φ t) x y * fderiv ℝ (ψ t) x y' - fderiv ℝ (φ t) x y' * fderiv ℝ (ψ t) x y := by
+  simp [nullFormQ_def, fderiv_uncurry_apply hφ, fderiv_uncurry_apply hψ]
 
 /-- **Expansion in a basis.** For a finite basis `b` of space-time, `Q_{vw}` is the combination
 `∑ᵢ ∑ⱼ vⁱ wʲ Q_{bᵢ bⱼ}` of the null forms along the basis vectors, with `vⁱ`, `wʲ` the coordinates
@@ -341,21 +404,9 @@ theorem nullFormQ_eq_sum {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ (ℝ
     nullFormQ v w φ ψ t x =
       ∑ i, ∑ j, (b.repr v i * b.repr w j) • nullFormQ (b i) (b j) φ ψ t x := by
   have h := LinearMap.sum_repr_mul_repr_mul b b
-    (B := LinearMap.mk₂ ℝ (fun v w ↦ nullFormQ v w φ ψ t x)
-      (fun _ _ _ ↦ nullFormQ_add_left ..) (fun _ _ _ ↦ nullFormQ_smul_left ..)
-      (fun _ _ _ ↦ nullFormQ_add_right ..) (fun _ _ _ ↦ nullFormQ_smul_right ..)) v w
-  simpa [Finsupp.sum_fintype, mul_smul] using h.symm
-
-/-- The derivative at `(t, x)` of the pullback `u ∘ L` of a function of space-time along a
-continuous linear map `L` of space-time. -/
-private theorem hasFDerivAt_uncurry_comp (L : (ℝ × E) →L[ℝ] ℝ × E) {u : ℝ → E → A} {t : ℝ} {x : E}
-    (hu : DifferentiableAt ℝ (Function.uncurry u) (L (t, x))) :
-    HasFDerivAt (Function.uncurry fun s y ↦ Function.uncurry u (L (s, y)))
-      ((fderiv ℝ (Function.uncurry u) (L (t, x))).comp L) (t, x) := by
-  have h : (Function.uncurry fun s y ↦ Function.uncurry u (L (s, y))) = Function.uncurry u ∘ L :=
-    Function.uncurry_curry (Function.uncurry u ∘ L)
-  rw [h]
-  exact hu.hasFDerivAt.comp (t, x) L.hasFDerivAt
+    (B := (flatL ℝ (ℝ × E) A (wedgeMul (differentialOneForm ℝ (Function.uncurry φ) (t, x))
+      (differentialOneForm ℝ (Function.uncurry ψ) (t, x)))).toLinearMap₁₂) v w
+  simpa [Finsupp.sum_fintype, mul_smul, nullFormQ_eq_wedgeMul] using h.symm
 
 /-- **Naturality of `Q_{vw}`.** For a continuous linear map `L` of space-time and functions
 jointly differentiable at `L (t, x)`, the null form of the pullbacks `φ ∘ L`, `ψ ∘ L` along `(v, w)`
@@ -366,8 +417,14 @@ theorem nullFormQ_comp (L : (ℝ × E) →L[ℝ] ℝ × E) (v w : ℝ × E) {φ 
     nullFormQ v w (fun s y ↦ Function.uncurry φ (L (s, y)))
         (fun s y ↦ Function.uncurry ψ (L (s, y))) t x =
       nullFormQ (L v) (L w) φ ψ (L (t, x)).1 (L (t, x)).2 := by
-  simp only [nullFormQ_def, (hasFDerivAt_uncurry_comp L hφ).fderiv,
-    (hasFDerivAt_uncurry_comp L hψ).fderiv, ContinuousLinearMap.comp_apply, Prod.mk.eta]
+  have h {u : ℝ → E → A} (hu : DifferentiableAt ℝ (Function.uncurry u) (L (t, x))) :
+      differentialOneForm ℝ (Function.uncurry fun s y ↦ Function.uncurry u (L (s, y))) (t, x) =
+        (differentialOneForm ℝ (Function.uncurry u) (L (t, x))).compContinuousLinearMap L := by
+    have hu' := (hu.hasFDerivAt.comp_continuousLinearMap L (t, x)).fderiv
+    ext p
+    simpa [Function.uncurry_def, Function.comp_def] using DFunLike.congr_fun hu' (p 0)
+  rw [nullFormQ_eq_wedgeMul, h hφ, h hψ, wedgeMul_compContinuousLinearMap,
+    compContinuousLinearMap_apply_vecCons_two, nullFormQ_eq_wedgeMul, Prod.mk.eta]
 
 /-- **The span of the null forms `Q_{vw}` is invariant under linear changes of space-time.** For a
 finite basis `b` of space-time, a continuous linear map `L` and functions `φ`, `ψ` jointly
@@ -392,28 +449,26 @@ section Minkowski
 
 variable [InnerProductSpace ℝ E] {φ ψ : ℝ → E → ℝ} {t : ℝ} {x : E}
 
-/-- The forms `Q_{0j}`: along the time direction `(1, 0)` and a spatial direction `(0, y)`, for
-functions jointly differentiable at `(t, x)`,
+/-- The forms `Q_{0j}` of real functions on an inner product space, in terms of gradients: along
+`(1, 0)` and `(0, y)`, for functions jointly differentiable at `(t, x)`,
 `Q_{vw}(φ, ψ) = ∂ₜφ ⟪∇ψ, y⟫ - ⟪∇φ, y⟫ ∂ₜψ`. -/
-theorem nullFormQ_mk_one_zero_mk_zero [CompleteSpace E]
+theorem nullFormQ_mk_one_zero_mk_zero_eq_inner_gradient [CompleteSpace E]
     (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x))
     (hψ : DifferentiableAt ℝ (Function.uncurry ψ) (t, x)) (y : E) :
     nullFormQ (1, 0) (0, y) φ ψ t x =
       timeDeriv φ t x * ⟪gradient (ψ t) x, y⟫ - ⟪gradient (φ t) x, y⟫ * timeDeriv ψ t x := by
-  simp [nullFormQ_def, fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient hφ,
-    fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient hψ]
+  simp only [nullFormQ_mk_one_zero_mk_zero hφ hψ, inner_gradient_left]
 
-/-- The forms `Q_{ij}`: along two spatial directions `(0, y)` and `(0, y')`, for functions jointly
-differentiable at `(t, x)`,
+/-- The forms `Q_{ij}` of real functions on an inner product space, in terms of gradients: along
+`(0, y)` and `(0, y')`, for functions jointly differentiable at `(t, x)`,
 `Q_{vw}(φ, ψ) = ⟪∇φ, y⟫ ⟪∇ψ, y'⟫ - ⟪∇φ, y'⟫ ⟪∇ψ, y⟫`. -/
-theorem nullFormQ_mk_zero_mk_zero [CompleteSpace E]
+theorem nullFormQ_mk_zero_mk_zero_eq_inner_gradient [CompleteSpace E]
     (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x))
     (hψ : DifferentiableAt ℝ (Function.uncurry ψ) (t, x)) (y y' : E) :
     nullFormQ (0, y) (0, y') φ ψ t x =
       ⟪gradient (φ t) x, y⟫ * ⟪gradient (ψ t) x, y'⟫ -
         ⟪gradient (φ t) x, y'⟫ * ⟪gradient (ψ t) x, y⟫ := by
-  simp [nullFormQ_def, fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient hφ,
-    fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient hψ]
+  simp only [nullFormQ_mk_zero_mk_zero hφ hψ, inner_gradient_left]
 
 /-- **The Minkowski gradient.** For `ψ` jointly differentiable at `(t, x)`, the Minkowski form
 identifies the space-time vector `(-∂ₜψ, ∇ψ)` with the differential of `ψ` at `(t, x)`: it is the
@@ -454,23 +509,19 @@ theorem nullFormQ₀_comp {Λ : (ℝ × E) →ₗ[ℝ] ℝ × E} (hΛ : (minkows
     nullFormQ₀ (fun s y ↦ Function.uncurry φ (Λ (s, y)))
         (fun s y ↦ Function.uncurry ψ (Λ (s, y))) t x =
       nullFormQ₀ φ ψ (Λ (t, x)).1 (Λ (t, x)).2 := by
-  have h {u : ℝ → E → ℝ} (hu : DifferentiableAt ℝ (Function.uncurry u) (Λ (t, x))) :
-      HasFDerivAt (Function.uncurry fun s y ↦ Function.uncurry u (Λ (s, y)))
-        ((fderiv ℝ (Function.uncurry u) (Λ (t, x))).comp (LinearMap.toContinuousLinearMap Λ))
-        (t, x) :=
-    hasFDerivAt_uncurry_comp (LinearMap.toContinuousLinearMap Λ) hu
-  calc
-    _ = -(minkowskiForm E).dualForm nondegenerate_minkowskiForm
-          ((fderiv ℝ (Function.uncurry φ) (Λ (t, x)) : (ℝ × E) →ₗ[ℝ] ℝ) ∘ₗ Λ)
-          ((fderiv ℝ (Function.uncurry ψ) (Λ (t, x)) : (ℝ × E) →ₗ[ℝ] ℝ) ∘ₗ Λ) := by
-      rw [nullFormQ₀_eq_neg_dualForm (h hφ).differentiableAt (h hψ).differentiableAt]
-      simp only [(h hφ).fderiv, (h hψ).fderiv, ContinuousLinearMap.toLinearMap_comp,
-        LinearMap.coe_toContinuousLinearMap]
-    _ = -(minkowskiForm E).dualForm nondegenerate_minkowskiForm
-          (fderiv ℝ (Function.uncurry φ) (Λ (t, x)))
-          (fderiv ℝ (Function.uncurry ψ) (Λ (t, x))) := by
-      rw [LinearMap.BilinForm.dualForm_comp_comp _ hΛ]
-    _ = _ := (nullFormQ₀_eq_neg_dualForm hφ hψ).symm
+  -- Work with the continuous linear map `L` underlying `Λ`, so that the chain rule applies.
+  obtain ⟨L, rfl⟩ : ∃ L : (ℝ × E) →L[ℝ] ℝ × E, (L : (ℝ × E) →ₗ[ℝ] ℝ × E) = Λ :=
+    ⟨LinearMap.toContinuousLinearMap Λ, LinearMap.coe_toContinuousLinearMap Λ⟩
+  simp only [ContinuousLinearMap.coe_coe] at hφ hψ ⊢
+  have h {u : ℝ → E → ℝ} (hu : DifferentiableAt ℝ (Function.uncurry u) (L (t, x))) :
+      HasFDerivAt (Function.uncurry fun s y ↦ Function.uncurry u (L (s, y)))
+        ((fderiv ℝ (Function.uncurry u) (L (t, x))).comp L) (t, x) := by
+    simpa only [Function.uncurry_def, Function.comp_def] using
+      hu.hasFDerivAt.comp_continuousLinearMap L (t, x)
+  rw [nullFormQ₀_eq_neg_dualForm (h hφ).differentiableAt (h hψ).differentiableAt, (h hφ).fderiv,
+    (h hψ).fderiv, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
+    LinearMap.BilinForm.dualForm_comp_comp _ hΛ,
+    nullFormQ₀_eq_neg_dualForm (t := (L (t, x)).1) (x := (L (t, x)).2) hφ hψ]
 
 end Minkowski
 
