@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.AutomorphismGroup
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Inversion
-public import TauCeti.FieldTheory.RatFunc.Mobius
+public import TauCeti.FieldTheory.RatFunc.Mobius.Basic
 
 /-!
 # The inversion of the projective line and the automorphism `x ↦ 1 / x` of `k(x)`
