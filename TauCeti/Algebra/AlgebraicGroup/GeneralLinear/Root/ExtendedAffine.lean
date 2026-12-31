@@ -765,10 +765,9 @@ theorem kottwitzInvariant_mapIwahoriWeylLift {Γ : Type*} [Monoid Γ] {v : Valua
   obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
   rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
     hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
-  have hsum : ∑ i : Fin n, f.val 0 (.up i) = ∑ i, x i := by
-    rw [← sub_eq_zero, ← h, ← Equiv.ulift.{u}.symm.sum_comp x, ← Finset.sum_sub_distrib,
-      ← Equiv.ulift.{u}.symm.sum_comp]
-    simp
+  have hsum : ∑ i : Fin n, f.val 0 (.up i) = ∑ i, x i :=
+    (Fintype.sum_equiv Equiv.ulift.{u}.symm _ (f.val 0) fun i ↦ by simp).trans
+      (by simpa [sub_eq_zero] using h)
   have hord : v.ord ((u⁻¹ : Rˣ) : R) = -1 := by simp [Valuation.ord_def, map_units_inv, hvu]
   rw [mapIwahoriWeylLift_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift, hord]
   simpa using hsum

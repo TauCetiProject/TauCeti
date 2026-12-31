@@ -76,27 +76,15 @@ theorem exists_mem_affineWeylGroup_baseChange_eq {f : S ⊗[R] N ≃ᵃ[S] S ⊗
   | mem f hf =>
     obtain ⟨⟨i, k⟩, rfl⟩ := hf
     exact ⟨_, P.affineCoreflection_mem_affineWeylGroup i k, by simp⟩
-  | one =>
-    refine ⟨1, one_mem _, ?_⟩
-    rw [AffineEquiv.one_def, AffineEquiv.coe_refl_to_affineMap, AffineMap.baseChange_id,
-      AffineEquiv.one_def, AffineEquiv.coe_refl_to_affineMap]
+  | one => exact ⟨1, one_mem _, AffineEquiv.baseChange_toAffineMap_one S⟩
   | mul f g _ _ hf hg =>
     obtain ⟨f', hf', hf⟩ := hf
     obtain ⟨g', hg', hg⟩ := hg
     refine ⟨f' * g', mul_mem hf' hg', ?_⟩
-    rw [AffineEquiv.baseChange_toAffineMap_mul, hf, hg]
-    ext y
-    simp
+    rw [AffineEquiv.baseChange_toAffineMap_mul, hf, hg, AffineEquiv.mul_def,
+      AffineEquiv.coe_trans_to_affineMap]
   | inv f _ hf =>
     obtain ⟨g, hg, hf⟩ := hf
-    refine ⟨g⁻¹, inv_mem hg, AffineMap.ext fun y ↦ ?_⟩
-    obtain ⟨y, rfl⟩ := f.surjective y
-    have h : (g⁻¹).toAffineMap.comp g.toAffineMap = AffineMap.id R N := by
-      ext x
-      simp [AffineEquiv.inv_def]
-    have h' := congr($hf y)
-    rw [AffineEquiv.coe_toAffineMap] at h'
-    rw [← h', ← AffineMap.comp_apply, ← AffineMap.baseChange_comp, h, AffineMap.baseChange_id, h']
-    simp [AffineEquiv.inv_def]
+    exact ⟨g⁻¹, inv_mem hg, AffineEquiv.baseChange_toAffineMap_inv hf⟩
 
 end RootPairing

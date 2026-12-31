@@ -27,9 +27,10 @@ with the pairs of invariants which occur in `N ⋊ W`.
 
 Let `δ` also denote the action on `V = ℚ ⊗ N`, and let `ν` be the Newton point of `w`. There is a
 point `p` with `w δ p = p + ν`. After a `σ`-conjugation by an element of `W_a`, the point `p` lies
-in the closure of the fundamental alcove `A`. Now multiply `w` from the left by elements of `W_a`
-which fix `p` and `p + ν`. This changes neither the equation for `p` nor the Newton point. Choose
-the product `v` such that as few affine root hyperplanes as possible separate `A` from `v A`.
+in the closure of the alcove `A` on which every positive root takes values in `(0, 1)`. Now multiply
+`w` from the left by elements of `W_a` which fix `p` and `p + ν`. This changes neither the equation
+for `p` nor the Newton point. Choose the product `v` such that as few affine root hyperplanes as
+possible separate `A` from `v A`.
 
 Suppose that `v` shifts `A` down along a root `αⱼ` with `αⱼ(ν) ≥ 0`. Then a hyperplane `αⱼ = k`
 separates `A` from `v A`. Since `p` is in the closure of `A` and `p + ν` in the closure of `v A`,
@@ -42,8 +43,8 @@ It replaces the reduction to minimal length elements in the literature.
 
 ## Main results
 
-* `RootPairing.Base.exists_isStraight_inclusion_affineWeylGroup_mul`: for every `w`, the coset
-  `W_a w` contains a straight element with the dominant Newton point of `w`.
+* `RootPairing.Base.exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_eq`: for
+  every `w`, the coset `W_a w` contains a straight element with the dominant Newton point of `w`.
 * `RootPairing.Base.bijOn_twistedConjClassesInvariants`: the Newton point and the Kottwitz class
   give a bijection from the straight classes to the pairs which occur.
 * `RootPairing.Base.existsUnique_isStraight_twistedConjClassesInvariants_eq`: every class has the
@@ -122,11 +123,8 @@ private theorem newtonPoint_mul_eq [Finite ι] (hF : P.IsInnerFrobenius δ σ F)
   -- The linear part of `u w` is the composite of the linear parts.
   have hmul (z) : (u * w).val.linear.toLinearMap.baseChange ℚ z =
       u.val.linear.toLinearMap.baseChange ℚ (w.val.linear.toLinearMap.baseChange ℚ z) := by
-    have h := (u * w).val.toAffineMap.baseChange_apply_add ℚ 0 z
-    rw [baseChange_mul_apply, baseChange_mul_apply, w.val.toAffineMap.baseChange_apply_add ℚ,
-      u.val.toAffineMap.baseChange_apply_add ℚ] at h
-    simp only [AffineEquiv.linear_toAffineMap] at h
-    exact (add_left_cancel h).symm
+    rw [Subgroup.coe_mul, AffineEquiv.linear_mul, LinearEquiv.mul_eq_trans, LinearEquiv.coe_trans,
+      LinearMap.baseChange_comp, LinearMap.comp_apply]
   refine (hF.newtonPoint_eq_iff (hF.exists_isNormTranslation _)).mpr ⟨?_, q, ?_⟩
   · rw [Subgroup.subtype_apply, hmul, hlin, huν]
   · rw [Subgroup.subtype_apply, baseChange_mul_apply, hw, hu']
@@ -167,9 +165,9 @@ private theorem root'_eq_and_root'_add_eq
   have hkq' : (P.baseChange ℚ).root' j (q + ν) ≤ k := by
     rw [← hw]
     refine root'_apply_le_intCast_of_separatingAffineRoots_eq_empty
-      (f := fun y ↦ w.val.toAffineMap.baseChange ℚ (F y)) (fun i ↦ ?_) hq hkw
+      (f := fun y ↦ w.val.toAffineMap.baseChange ℚ (F y)) ?_ hq hkw
     obtain ⟨i', m, him⟩ :=
-      P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup w.property i
+      P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup w.property j
     refine ⟨δ.indexEquiv.symm i', m, fun y ↦ ?_⟩
     rw [P.root'_baseChange_apply_eq_add ℚ (f := w.val.toAffineMap) him (F y), hFδ]
     simp
@@ -180,9 +178,9 @@ variable [Finite ι] [Free ℤ N] [Module.Finite ℤ N] [Free ℤ M] [Module.Fin
   [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
   [DecidableEq P.rationalRootSystem.Component]
 
-/-- If `w F q = q + ν` for the Newton point `ν` of `w` and a point `q` of the closure of the
-fundamental alcove, then `u w` is straight with Newton point `ν` for some `u` in the affine Weyl
-group. -/
+/-- Let `w F q = q + ν` for the Newton point `ν` of `w` and a point `q` of the closure of the alcove
+of `a`, on which every positive root takes values in `(0, 1)`. Then `u w` is straight with Newton
+point `ν` for some `u` in the affine Weyl group. -/
 private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) (hF : P.IsInnerFrobenius δ σ F)
     (ha : ∀ i, b.IsPos i → (P.baseChange ℚ).root' i a ∈ Ioo 0 1)
@@ -238,7 +236,7 @@ Newton point of `w`.**
 Let `σ` be conjugation by an automorphism of finite order which preserves the base. Then every
 element `w` of the Iwahori–Weyl group can be multiplied from the left by an element of the affine
 Weyl group so that the product is `σ`-straight and has the same dominant Newton point as `w`. -/
-theorem exists_isStraight_inclusion_affineWeylGroup_mul
+theorem exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_eq
     (hδ : δ ∈ b.basedAut) (hfin : IsOfFinOrder δ)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) (w : P.extendedAffineWeylGroup) :
     ∃ u : P.affineWeylGroup,
@@ -256,7 +254,7 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul
     simp [F]
   obtain ⟨a, ha⟩ := (b.baseChange ℚ).exists_forall_isPos_root'_mem_Ioo
   replace ha i (hi : b.IsPos i) := ha i ((b.isPos_baseChange_iff ℚ i).mpr hi)
-  -- Move a point `p` with `w F p = p + ν` into the closure of the fundamental alcove.
+  -- Move a point `p` with `w F p = p + ν` into the closure of the alcove of `a`.
   obtain ⟨-, p, hp⟩ := (hF.newtonPoint_eq_iff (hF.exists_isNormTranslation w)).mp rfl
   obtain ⟨f, hf, hsep⟩ :=
     (P.baseChange ℚ).exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty a p
@@ -291,7 +289,8 @@ theorem bijOn_twistedConjClassesInvariants
   refine ⟨fun c _ ↦ mem_range_self c, injOn_twistedConjClassesInvariants hb hfin hφ hσ, ?_⟩
   rintro _ ⟨c, rfl⟩
   obtain ⟨w, rfl⟩ := TwistedConjClasses.mk_surjective σ c
-  obtain ⟨u, hu, hν⟩ := exists_isStraight_inclusion_affineWeylGroup_mul hb hfin hσ w
+  obtain ⟨u, hu, hν⟩ :=
+    exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_eq hb hfin hσ w
   have hu' : Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u ∈
       P.affineWeylGroup.subgroupOf P.extendedAffineWeylGroup := by
     rw [Subgroup.mem_subgroupOf, Subgroup.coe_inclusion]

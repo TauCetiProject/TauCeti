@@ -436,8 +436,8 @@ private theorem apply_zero_mem_convexHull_orbit_of_eq_affineCoreflection_mul
   have hx' := fundamentalAlcove_subset_closedFundamentalAlcove P b hx
   have h0 : (k : R) ≤ 0 := by
     simpa using b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast
-      (f := id) (fun j ↦ ⟨j, 0, by simp⟩) hx' zero_mem_closedFundamentalAlcove hik
-  have hf0 := b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast hperm hx'
+      (f := id) ⟨i, 0, by simp⟩ hx' zero_mem_closedFundamentalAlcove hik
+  have hf0 := b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast (hperm i) hx'
     zero_mem_closedFundamentalAlcove hfx
   have hg0 : g.val 0 = f.val 0 - (P.root' i (f.val 0) - k) • P.coroot i := by
     rw [hfg, AffineEquiv.coe_mul, Function.comp_apply, affineCoreflection_apply_eq_sub]

@@ -151,7 +151,7 @@ private theorem root'_sub_mul_root'_apply_sub_neg {x y : N}
   have hiy : P.root' i y = m := by
     refine le_antisymm ?_ (not_lt.mp fun h ↦ hsep i m ⟨hx, h⟩)
     simpa only [huy] using root'_apply_le_intCast_of_separatingAffineRoots_eq_empty
-      (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hu) hy hux
+      (P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hu i) hy hux
   rcases hj i m hiy with rfl | rfl
   · rw [← hn, hiy]
     exact mul_neg_of_pos_of_neg (sub_pos.mpr hx) (sub_neg.mpr hux)

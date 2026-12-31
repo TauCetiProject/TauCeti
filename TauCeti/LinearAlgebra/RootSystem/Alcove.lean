@@ -78,8 +78,9 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   hyperplane and on the same side as a given point of the alcove of each of them.
 * `RootPairing.mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove`: the fundamental alcove is
   the part of the closed fundamental alcove lying on no affine root hyperplane.
-* `RootPairing.root'_apply_le_intCast_of_separatingAffineRoots_eq_empty`: a map which carries roots
-  to roots plus integers preserves the property that no affine root separates two points.
+* `RootPairing.root'_apply_le_intCast_of_separatingAffineRoots_eq_empty`: if no affine root
+  separates `x` from `y`, and `αᵢ ∘ f` is a root functional plus an integer, no affine root
+  `m - αᵢ` separates `f x` from `f y`.
 * `RootPairing.separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove`: no affine root
   separates two points of the closed fundamental alcove.
 * `RootPairing.separatingAffineRoots_eq_of_mem_fundamentalAlcove`: the affine roots separating a
@@ -327,15 +328,15 @@ lemma separatingAffineRoots_self (x : N) : P.separatingAffineRoots x x = ∅ :=
 end SeparatingAffineRoots
 
 variable {P} in
-/-- **A map which permutes the affine roots does not separate points.** Let `f` be a map such that
-each `αⱼ ∘ f` is a root functional plus an integer, and suppose that no affine root separates `x`
-from `y`. If `αᵢ` is below the integer `m` at `f x`, then it is at most `m` at `f y`. -/
+/-- Suppose that no affine root separates `x` from `y`, and let `f` be a map such that `αᵢ ∘ f` is a
+root functional plus an integer. If `αᵢ` is below the integer `m` at `f x`, then it is at most `m`
+at `f y`. This applies to every root `αᵢ` if `f` permutes the affine roots. -/
 theorem root'_apply_le_intCast_of_separatingAffineRoots_eq_empty [LinearOrder R]
-    [IsOrderedAddMonoid R] {f : N → N}
-    (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m) {x y : N}
-    (hxy : P.separatingAffineRoots x y = ∅) {i : ι} {m : ℤ} (h : P.root' i (f x) < m) :
+    [IsOrderedAddMonoid R] {f : N → N} {i : ι}
+    (hf : ∃ (j : ι) (n : ℤ), ∀ x, P.root' i (f x) = P.root' j x + n) {x y : N}
+    (hxy : P.separatingAffineRoots x y = ∅) {m : ℤ} (h : P.root' i (f x) < m) :
     P.root' i (f y) ≤ m := by
-  obtain ⟨j, n, hn⟩ := hf i
+  obtain ⟨j, n, hn⟩ := hf
   by_contra! hlt
   -- otherwise the affine root `-αⱼ - (n - m)` separates `x` from `y`
   refine Set.eq_empty_iff_forall_notMem.mp hxy (P.reflectionPerm j j, n - m)

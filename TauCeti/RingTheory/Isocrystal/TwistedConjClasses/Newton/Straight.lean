@@ -94,8 +94,9 @@ theorem bijOn_mapIwahoriWeylLift_isStraight (hu : σ u = u)
         obtain ⟨z, hz⟩ :=
           (TwistedConjClasses.hasNewtonSlopes_mk.1 hs).exists_int_card_mul_eq hv hvu i
         exact ⟨-z, by simp [← hz]⟩)
-    obtain ⟨g, hg, hν⟩ := b.exists_isStraight_inclusion_affineWeylGroup_mul (σ := .id _)
-      (one_mem _) .one (by simp) (e w)
+    obtain ⟨g, hg, hν⟩ :=
+      b.exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_eq (σ := .id _)
+        (one_mem _) .one (by simp) (e w)
     obtain ⟨w', hw'⟩ := e.surjective (Subgroup.inclusion
       (diagonalRootDatum.{v} n).affineWeylGroup_le_extendedAffineWeylGroup g * e w)
     rw [← hw'] at hg hν
