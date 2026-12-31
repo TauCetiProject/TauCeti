@@ -77,49 +77,34 @@ variable {R : Type*} [LinearOrder R] [Zero R] [One R] [TopologicalSpace R]
   {S : OMinimalStructure R} {n : ℕ}
 
 /-- A definable continuous path `γ : [0, 1] → C` from `a` to `b` in an o-minimal structure `S`. -/
-def IsDefinablePath (S : OMinimalStructure R) (C : Set (Fin n → R))
-    (a b : Fin n → R) (γ : R → Fin n → R) : Prop :=
-  S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1} ∧
-    ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) C ∧ γ 0 = a ∧ γ 1 = b
+structure IsDefinablePath [ZeroLEOneClass R] (S : OMinimalStructure R) (C : Set (Fin n → R))
+    (a b : Fin n → R) (γ : R → Fin n → R) : Prop where
+  /-- A definable path is definable as a map on `{t | t 0 ∈ [0, 1]}`. -/
+  definableMapOn : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1}
+  /-- A definable path is continuous on `[0, 1]`. -/
+  continuousOn : ContinuousOn γ (Icc 0 1)
+  /-- A definable path maps `[0, 1]` into its target set. -/
+  mapsTo : MapsTo γ (Icc 0 1) C
+  /-- A definable path starts at its left endpoint. -/
+  apply_zero : γ 0 = a
+  /-- A definable path ends at its right endpoint. -/
+  apply_one : γ 1 = b
+
+variable [ZeroLEOneClass R]
 
 /-- Characterization of `IsDefinablePath` by its defining conditions. -/
 theorem isDefinablePath_def {C : Set (Fin n → R)} {a b : Fin n → R} {γ : R → Fin n → R} :
     S.IsDefinablePath C a b γ ↔
       S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1} ∧
         ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) C ∧ γ 0 = a ∧ γ 1 = b :=
-  Iff.rfl
-
-/-- A definable path is definable as a map on `{t | t 0 ∈ [0, 1]}`. -/
-theorem IsDefinablePath.definableMapOn {C : Set (Fin n → R)} {a b : Fin n → R}
-    {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ) :
-    S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1} :=
-  hγ.1
-
-/-- A definable path is continuous on `[0, 1]`. -/
-theorem IsDefinablePath.continuousOn {C : Set (Fin n → R)} {a b : Fin n → R}
-    {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ) : ContinuousOn γ (Icc 0 1) :=
-  hγ.2.1
-
-/-- A definable path maps `[0, 1]` into its target set. -/
-theorem IsDefinablePath.mapsTo {C : Set (Fin n → R)} {a b : Fin n → R}
-    {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ) : MapsTo γ (Icc 0 1) C :=
-  hγ.2.2.1
-
-/-- A definable path starts at its left endpoint. -/
-theorem IsDefinablePath.apply_zero {C : Set (Fin n → R)} {a b : Fin n → R}
-    {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ) : γ 0 = a :=
-  hγ.2.2.2.1
-
-/-- A definable path ends at its right endpoint. -/
-theorem IsDefinablePath.apply_one {C : Set (Fin n → R)} {a b : Fin n → R}
-    {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ) : γ 1 = b :=
-  hγ.2.2.2.2
+  ⟨fun h => ⟨h.definableMapOn, h.continuousOn, h.mapsTo, h.apply_zero, h.apply_one⟩,
+    fun ⟨h1, h2, h3, h4, h5⟩ => ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- Enlarging the target set preserves definable paths. -/
 theorem IsDefinablePath.mono {C D : Set (Fin n → R)} {a b : Fin n → R}
     {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ) (hCD : C ⊆ D) :
     S.IsDefinablePath D a b γ :=
-  ⟨hγ.1, hγ.2.1, hγ.2.2.1.mono_right hCD, hγ.2.2.2⟩
+  ⟨hγ.definableMapOn, hγ.continuousOn, hγ.mapsTo.mono_right hCD, hγ.apply_zero, hγ.apply_one⟩
 
 /-- Pushing forward a definable path along a continuous definable map yields a definable path. -/
 theorem IsDefinablePath.map {m : ℕ} {C : Set (Fin n → R)} {D : Set (Fin m → R)}
@@ -127,8 +112,8 @@ theorem IsDefinablePath.map {m : ℕ} {C : Set (Fin n → R)} {D : Set (Fin m �
     (hγ : S.IsDefinablePath C a b γ) (hf : S.DefinableMapOn f C) (hfc : ContinuousOn f C)
     (hmaps : MapsTo f C D) :
     S.IsDefinablePath D (f a) (f b) (f ∘ γ) :=
-  ⟨hf.comp hγ.1 (fun _ ht => hγ.2.2.1 ht), hfc.comp hγ.2.1 hγ.2.2.1,
-    hmaps.comp hγ.2.2.1, congrArg f hγ.2.2.2.1, congrArg f hγ.2.2.2.2⟩
+  ⟨hf.comp hγ.definableMapOn (fun _ ht => hγ.mapsTo ht), hfc.comp hγ.continuousOn hγ.mapsTo,
+    hmaps.comp hγ.mapsTo, congrArg f hγ.apply_zero, congrArg f hγ.apply_one⟩
 
 /-- The constant path at a point of `C` is a definable path in `C`. -/
 theorem isDefinablePath_const (S : OMinimalStructure R) {C : Set (Fin n → R)}
@@ -141,7 +126,7 @@ end DefinablePath
 /-- Reversing a definable path by `t ↦ γ (1 - t)` yields a definable path when addition is
 definable. -/
 theorem IsDefinablePath.symm {R : Type*} [AddGroup R] [One R] [LinearOrder R]
-    [AddLeftMono R] [AddRightMono R] [TopologicalSpace R] [ContinuousSub R]
+    [AddLeftMono R] [AddRightMono R] [ZeroLEOneClass R] [TopologicalSpace R] [ContinuousSub R]
     {S : OMinimalStructure R} {n : ℕ} {C : Set (Fin n → R)} {a b : Fin n → R}
     {γ : R → Fin n → R} (hγ : S.IsDefinablePath C a b γ)
     (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) :
@@ -159,15 +144,13 @@ theorem IsDefinablePath.symm {R : Type*} [AddGroup R] [One R] [LinearOrder R]
     simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
     intro _
     simp only [Fin.tail, Fin.succ_zero_eq_one, eq_sub_iff_add_eq]
-  refine ⟨hγ.1.comp (definableFunOn_def.mp hrev) (fun _ ht => hmap ht),
-    hγ.2.1.comp (continuous_const.sub continuous_id).continuousOn hmap, hγ.2.2.1.comp hmap,
-    ?_, ?_⟩
-  · dsimp only
-    rw [sub_zero]
-    exact hγ.2.2.2.2
-  · dsimp only
-    rw [sub_self]
-    exact hγ.2.2.2.1
+  refine ⟨hγ.definableMapOn.comp (definableFunOn_def.mp hrev) (fun _ ht => hmap ht),
+    hγ.continuousOn.comp (continuous_const.sub continuous_id).continuousOn hmap,
+    hγ.mapsTo.comp hmap, ?_, ?_⟩
+  · rw [sub_zero]
+    exact hγ.apply_one
+  · rw [sub_self]
+    exact hγ.apply_zero
 
 /-- Concatenating two definable paths with matching endpoints yields a definable path when addition
 is definable. -/
@@ -200,10 +183,10 @@ theorem IsDefinablePath.trans {R : Type*} [AddCommGroup R] [One R] [LinearOrder 
       S.DefinableFunOn (fun t : Fin 1 → R => t 0 + t 0 - 1) A := by
     simpa only [sub_eq_add_neg] using (htwo hA).add hadd (definableFunOn_const hA (-1))
   have hdef₁ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 m} :=
-    (h₁.1.comp (definableFunOn_def.mp (htwo (by simp)))
+    (h₁.definableMapOn.comp (definableFunOn_def.mp (htwo (by simp)))
       (fun _ ht => by simpa using hm₁ ht)).congr fun _ ht => by simp [hγ_eq, ht.2]
   have hdef₂ : S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Ioc m 1} :=
-    (h₂.1.comp (definableFunOn_def.mp (htwo_sub (by simp)))
+    (h₂.definableMapOn.comp (definableFunOn_def.mp (htwo_sub (by simp)))
       (fun _ ht => by simpa using hm₂ ⟨ht.1.le, ht.2⟩)).congr fun _ ht => by
         simp [hγ_eq, not_le_of_gt ht.1]
   have hc2 : Continuous (fun t : R => t + t) := continuous_id.add continuous_id
@@ -211,22 +194,22 @@ theorem IsDefinablePath.trans {R : Type*} [AddCommGroup R] [One R] [LinearOrder 
     simp_rw [sub_eq_add_neg]; exact hc2.add continuous_const
   have hcont : ContinuousOn γ (Icc 0 1) := by
     rw [hγ_eq]
-    exact (h₁.2.1.comp hc2.continuousOn hm₁).piecewise_Iic_Icc
-      (h₂.2.1.comp hc2sub.continuousOn hm₂) fun _ => by
-        dsimp only [Function.comp_apply]; rw [hm, sub_self, h₁.2.2.2.2, h₂.2.2.2.1]
+    exact (h₁.continuousOn.comp hc2.continuousOn hm₁).piecewise_Iic_Icc
+      (h₂.continuousOn.comp hc2sub.continuousOn hm₂) fun _ => by
+        dsimp only [Function.comp_apply]; rw [hm, sub_self, h₁.apply_one, h₂.apply_zero]
   have hmaps : MapsTo γ (Icc 0 1) C := by
-    rw [hγ_eq]; exact (h₁.2.2.1.comp hm₁).ite_le_Icc (h₂.2.2.1.comp hm₂)
+    rw [hγ_eq]; exact (h₁.mapsTo.comp hm₁).ite_le_Icc (h₂.mapsTo.comp hm₂)
   have hIcc_eq : {t : Fin 1 → R | t 0 ∈ Icc 0 1} =
       {t | t 0 ∈ Icc 0 m} ∪ {t | t 0 ∈ Ioc m 1} := by
     simpa only [Set.preimage, mem_union, ofPred_or] using
       congrArg (preimage fun t : Fin 1 → R => t 0) (Icc_union_Ioc_eq_Icc hm0 hm1).symm
   refine ⟨hIcc_eq ▸ hdef₁.union hdef₂, hcont, hmaps,
-    by simp only [add_zero, zero_le_one, ↓reduceIte, h₁.2.2.2.1], ?_⟩
+    by simp only [add_zero, zero_le_one, ↓reduceIte, h₁.apply_zero], ?_⟩
   rcases (zero_le_one : (0 : R) ≤ 1).lt_or_eq with h01 | h01
   · have hnot : ¬ (1 : R) + 1 ≤ 1 := not_le_of_gt (lt_add_of_pos_right 1 h01)
-    simp only [hnot, ↓reduceIte, add_sub_cancel_right, h₂.2.2.2.2]
-  · simp only [← h01, add_zero, le_rfl, ↓reduceIte, h₁.2.2.2.1]
-    rw [← h₁.2.2.2.1, h01, h₁.2.2.2.2, ← h₂.2.2.2.1, h01, h₂.2.2.2.2]
+    simp only [hnot, ↓reduceIte, add_sub_cancel_right, h₂.apply_one]
+  · simp only [← h01, add_zero, le_rfl, ↓reduceIte, h₁.apply_zero]
+    rw [← h₁.apply_zero, h01, h₁.apply_one, ← h₂.apply_zero, h01, h₂.apply_one]
 
 section Paths
 
@@ -333,10 +316,11 @@ private theorem exists_definablePath_of_mem_closure (hadd : S.Definable 3 {x | x
     continuousOn_const.congr fun _ ht =>
       extendIoo_apply_of_left_lt_of_right_le (hcpos.trans_le ht.1) ht.1
   have hU : Icc (0 : R) 1 = Icc 0 c ∪ Icc c 1 := (Icc_union_Icc_eq_Icc hcpos.le hcle).symm
-  refine ⟨η c, hηmaps ⟨hcpos, hcε⟩, γ, hIcc_eq ▸ (h0def.union h1def).union h2def,
-    hU ▸ hleft.union_of_isClosed hright isClosed_Icc isClosed_Icc, fun t _ => ?_,
-    extendIoo_apply_of_le_left le_rfl,
-    extendIoo_apply_of_left_lt_of_right_le (hcpos.trans_le hcle) hcle⟩
+  refine ⟨η c, hηmaps ⟨hcpos, hcε⟩, γ,
+    ⟨hIcc_eq ▸ (h0def.union h1def).union h2def,
+      hU ▸ hleft.union_of_isClosed hright isClosed_Icc isClosed_Icc, fun t _ => ?_,
+      extendIoo_apply_of_le_left le_rfl,
+      extendIoo_apply_of_left_lt_of_right_le (hcpos.trans_le hcle) hcle⟩⟩
   by_cases h0 : t ≤ 0
   · simp only [γ, extendIoo_apply_of_le_left h0, mem_insert_iff, true_or]
   · by_cases hc : c ≤ t
