@@ -10,9 +10,9 @@ public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 import TauCeti.GroupTheory.GroupExtension.Of.Surjective
-import TauCeti.GroupTheory.GroupExtension.Over
 import TauCeti.GroupTheory.GroupExtension.Pushout
 
 /-!
@@ -158,21 +158,15 @@ theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
     (hT : T.InducesAction) (hA : ∀ u : Q → A, IsMulCocycle₁ u → IsMulCoboundary₁ u) :
     ∃ a : A, ∀ e, φ' e = T.inl a * φ e * (T.inl a)⁻¹ := by
   have hsurj : Function.Surjective (q.comp S.rightHom) := hq.comp S.rightHom_surjective
-  -- Both homomorphisms are the transfer on the kernel of `E → Q`, so they differ by a `1`-cocycle.
-  have hker : φ.comp (ofSurjective hsurj).inl = φ'.comp (ofSurjective hsurj).inl := by
-    rw [ofSurjective_inl]
-    ext x
-    obtain ⟨a, ha, hia⟩ := h.exists_eq_inl ⟨x, x.property⟩
-    exact ha.trans ((h'.apply_eq_inl_iff hi ⟨x, x.property⟩ a).2 hia).symm
-  obtain ⟨⟨u, hu⟩, hφ, -⟩ := hT.exists_unique_cocycle_of_comp_inl_eq φ φ' hker
-    (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
+  -- Both homomorphisms are the transfer on the kernel of `E → Q`, and `E` is an extension of `Q` by
+  -- this kernel.
+  refine hT.exists_eq_conj_of_comp_inl_eq (S := ofSurjective hsurj) (MonoidHom.id Q)
+    (fun _ _ ↦ rfl) hA φ φ' ?_ (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
     (h'.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
-  obtain ⟨a, ha⟩ := hA u hu
-  refine ⟨a⁻¹, fun e ↦ ?_⟩
-  have hconj : φ e * T.inl a = T.inl (q (S.rightHom e) • a) * φ e := by
-    rw [← h.rightHom_apply, ← inducesAction_iff.1 hT, T.inl_conjAct_comm, inv_mul_cancel_right]
-  rw [map_inv, inv_inv, mul_assoc, hconj, ← mul_assoc, ← map_inv, ← map_mul, ← div_eq_inv_mul]
-  rw [hφ e, ofSurjective_rightHom, MonoidHom.comp_apply, ha]
+  rw [ofSurjective_inl]
+  ext x
+  obtain ⟨a, ha, hia⟩ := h.exists_eq_inl ⟨x, x.property⟩
+  exact ha.trans ((h'.apply_eq_inl_iff hi ⟨x, x.property⟩ a).2 hia).symm
 
 variable (S) in
 /-- The identity is a transfer homomorphism over the identity. -/
@@ -225,6 +219,24 @@ theorem comp [Finite r.ker] [Finite (r.comp q).ker] (h' : T.IsTransferHom U r j 
   rw [MonoidHom.comp_apply, h'.map_eq_transfer x' b hb, hτ, map_prod,
     transfer_restrict_ker_comp q r σ hσ x y z hz]
   exact Fintype.prod_congr _ _ hia
+
+/-- **A transfer homomorphism commutes with the transfers to the kernels.** If `φ : E → E'` is a
+transfer homomorphism over a surjection `q : G → Q` along `i : A → M`, then the transfer `E → M` is
+`φ` followed by the transfer `E' → A` and by `i`. -/
+theorem map_transfer [Finite G] [Finite Q] (h : S.IsTransferHom T q i φ)
+    (hq : Function.Surjective q) (e : E) : i (T.transfer (φ e)) = S.transfer e := by
+  -- `T.transfer` is a transfer homomorphism onto the extension of the trivial group by `A`.
+  let U : GroupExtension A A Unit :=
+    { inl := MonoidHom.id A
+      rightHom := 1
+      inl_injective := Function.injective_id
+      range_inl_eq_ker_rightHom := by ext; simp
+      rightHom_surjective := fun _ ↦ ⟨1, rfl⟩ }
+  have hT : T.IsTransferHom U 1 (MonoidHom.id A) T.transfer :=
+    ⟨rfl, fun x a hx ↦ by
+      rw [transfer_restrict_of_eq_top (MonoidHom.ker_one)]; exact hx.symm⟩
+  have key := (hT.comp h hq).map_eq_transfer ⟨e, by simp⟩ (T.transfer (φ e)) rfl
+  rwa [transfer_restrict_of_eq_top (by ext; simp)] at key
 
 end IsTransferHom
 

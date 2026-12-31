@@ -133,11 +133,8 @@ private theorem map_inl_of_isTransferHom
   rw [hφ.map_eq_prod_smul (inducesAction_relativeGlobalWeilExtension K M) ha,
     Fintype.prod_equiv e.toEquiv _ (fun σ ↦ σ • c) fun σ ↦ by
       rw [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ← ideleClass_restrictScalars_smul K (e σ),
-        he]]
-  induction c using QuotientGroup.induction_on with | H a => ?_
-  rw [ideleClassExtension_ideleClassNormMap]
-  refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [ideleClass_smul_mk, idele_smul_def]
+        he],
+    ideleClassExtension_ideleClassNormMap]
 
 /-- **The transition map `W_{M/K} → W_{L/K}`** between the relative Weil groups of a tower
 `K ⊆ L ⊆ M` of number fields with `L/K` and `M/K` Galois. It is a choice of a continuous
