@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
@@ -43,6 +44,8 @@ value `1/2`, so it is not integral; here `e = 2`, and `2 E^∨ = E₀^∨` is pr
 ## Main results
 
 * `LinearMap.BilinForm.dualForm_toDual_toDual`: `Q^∨(Q♭ x, Q♭ y) = Q(x, y)`.
+* `LinearMap.BilinForm.dualForm_comp_comp`: a map preserving `Q` preserves `Q^∨` on pulled-back
+  covectors.
 * `LinearMap.BilinForm.toDual_symm_dualBasis`: `Q♭⁻¹` carries the dual basis of `b` to the
   `Q`-dual basis of `b`.
 * `LinearMap.BilinForm.toMatrix_dualBasis_dualForm`: in the dual basis, the Gram matrix of `Q^∨`
@@ -125,6 +128,18 @@ theorem dualForm_smul {c : K} (hc : c ≠ 0) (hcQ : (c • Q).Nondegenerate) :
   obtain ⟨y, rfl⟩ := (Q.toDual hQ).surjective η
   rw [LinearMap.smul_apply, LinearMap.smul_apply, dualForm_apply_toDual_right, ← h,
     dualForm_apply_toDual_right, map_smul]
+
+/-- **The dual form is invariant under orthogonal maps.** If `f` preserves `Q`, then
+`Q^∨(ξ ∘ f, η ∘ f) = Q^∨(ξ, η)`: pulling covectors back along `f` preserves the dual form. -/
+theorem dualForm_comp_comp {f : V →ₗ[K] V} (hf : Q.IsOrthogonal f) (ξ η : Dual K V) :
+    Q.dualForm hQ (ξ ∘ₗ f) (η ∘ₗ f) = Q.dualForm hQ ξ η := by
+  have key (w : V) : Q.toDual hQ (f w) ∘ₗ f = Q.toDual hQ w :=
+    LinearMap.ext fun v ↦ by rw [LinearMap.comp_apply, toDual_def, toDual_def, hf w v]
+  have hsurj : Function.Surjective f :=
+    (TauCeti.BilinForm.IsIsometry.bijective hQ.1 (TauCeti.BilinForm.isIsometry_iff.2 hf)).surjective
+  obtain ⟨w, rfl⟩ := ((Q.toDual hQ).surjective.comp hsurj) η
+  rw [Function.comp_apply, key, dualForm_apply_toDual_right, dualForm_apply_toDual_right,
+    LinearMap.comp_apply]
 
 /-- `Q♭⁻¹` carries the dual basis of `b` in `Module.Dual K V` to the `Q`-dual basis of `b` in `V`,
 that is `Q♭⁻¹ bᵢ^* = Q.dualBasis hQ b i`. -/
