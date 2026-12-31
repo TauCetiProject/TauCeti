@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
 
 import Mathlib.LinearAlgebra.DirectSum.Basis
 import Mathlib.LinearAlgebra.DirectSum.Finite
+import TauCeti.Algebra.MonoidAlgebra.TensorProduct.Induction
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.LinearMap.ScalarTower
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -364,39 +365,7 @@ private theorem youngSymmetrizerEval_rat_bijective {V : Type*} [AddCommMonoid V]
     exact Subtype.ext (by simp [coe_youngSymmetrizerRangeAction, c])
   · rw [youngSymmetrizerEval_transfer, hz, map_one, one_apply_eq_self]
 
-open scoped MonoidAlgebra
-
-/-- Extending rational coefficients acts on `M` just as restricting the representation does. -/
-private theorem asAlgebraHom_restrictScalars_rat [Module ℚ M] [IsScalarTower ℚ k M]
-    (a : ℚ[Equiv.Perm (Fin d)]) :
-    (ρ.restrictScalars ℚ).asAlgebraHom a =
-      (ρ.asAlgebraHom (MonoidAlgebra.mapAlgHom _ (Algebra.ofId ℚ k) a)).restrictScalars ℚ := by
-  refine LinearMap.ext fun m => ?_
-  simp only [LinearMap.restrictScalars_apply, asAlgebraHom_eq_sum, LinearMap.sum_apply,
-    LinearMap.smul_apply, MonoidAlgebra.coeff_mapAlgHom, Algebra.ofId_apply, algebraMap_smul,
-    restrictScalars_apply]
-
-/-- To generate a summand additively, it suffices to use translates of `c_μ` on the left:
-the tensor relation moves every coefficient to the right. -/
-private theorem eq_top_of_youngSymmetrizer_tmul_mem (μ : d.Partition)
-    {P : Submodule ℚ ((Ideal.span {μ.youngSymmetrizer k} : Ideal k[Equiv.Perm (Fin d)]) ⊗[k] M)}
-    (h : ∀ (g : Equiv.Perm (Fin d)) (m : M),
-      (MonoidAlgebra.of k _ g • spanSingletonGenerator (μ.youngSymmetrizer k)) ⊗ₜ[k] m ∈ P) :
-    P = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr fun t => ?_
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => exact add_mem hs ht
-  | tmul a m =>
-    obtain ⟨x, rfl⟩ := exists_smul_spanSingletonGenerator a
-    induction x using MonoidAlgebra.induction_on generalizing m with
-    | of g => exact h g m
-    | add x y hx hy =>
-      rw [add_smul, TensorProduct.add_tmul]
-      exact add_mem (hx m) (hy m)
-    | smul r x hx =>
-      rw [smul_assoc, TensorProduct.smul_tmul]
-      exact hx _
-
+open scoped MonoidAlgebra in
 /-- **The Young-symmetrizer evaluation map is bijective**: every representation `M` of `S_d`
 over a commutative `ℚ`-algebra `k` is `⨁_μ k[S_d] c_μ ⊗[k] c_μ M`. -/
 theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerEval := by
@@ -416,7 +385,7 @@ theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerE
   have hr (μ : d.Partition) : LinearMap.range ((ρ.restrictScalars ℚ).asAlgebraHom
       (μ.youngSymmetrizer ℚ)) =
       (LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k))).restrictScalars ℚ := by
-    rw [← hc, asAlgebraHom_restrictScalars_rat, LinearMap.range_restrictScalars]
+    rw [← hc, asAlgebraHom_restrictScalars, LinearMap.range_restrictScalars]
   let e (μ : d.Partition) : LinearMap.range ((ρ.restrictScalars ℚ).asAlgebraHom
       (μ.youngSymmetrizer ℚ)) ≃ₗ[ℚ] LinearMap.range (ρ.asAlgebraHom (μ.youngSymmetrizer k)) :=
     LinearEquiv.ofEq _ _ (hr μ)
@@ -426,21 +395,24 @@ theorem youngSymmetrizerEval_bijective : Function.Bijective ρ.youngSymmetrizerE
   have hf (μ : d.Partition) (a) (w) : f μ (a ⊗ₜ w) = i μ a ⊗ₜ[k] e μ w := by simp [f]
   have hsurj : Function.Surjective (DirectSum.lmap f) := by
     refine (DirectSum.lmap_surjective _).mpr fun μ => LinearMap.range_eq_top.mp ?_
-    refine eq_top_of_youngSymmetrizer_tmul_mem μ fun g w => ?_
-    obtain ⟨w, rfl⟩ := (e μ).surjective w
-    refine ⟨(MonoidAlgebra.of ℚ _ g • spanSingletonGenerator (μ.youngSymmetrizer ℚ)) ⊗ₜ w, ?_⟩
-    rw [hf]
-    congr 1
-    apply Subtype.ext
-    simp only [hi, Submodule.coe_smul, smul_eq_mul, coe_spanSingletonGenerator, map_mul, hc]
-    simp [φ, MonoidAlgebra.of_apply]
+    refine Submodule.eq_top_iff'.mpr fun t => ?_
+    induction t using MonoidAlgebra.span_singleton_tmul_induction (μ.youngSymmetrizer k) with
+    | add _ _ hx hy => exact add_mem hx hy
+    | tmul g w =>
+      obtain ⟨w, rfl⟩ := (e μ).surjective w
+      refine ⟨(MonoidAlgebra.of ℚ _ g • spanSingletonGenerator (μ.youngSymmetrizer ℚ)) ⊗ₜ w, ?_⟩
+      rw [hf]
+      congr 1
+      apply Subtype.ext
+      simp only [hi, Submodule.coe_smul, smul_eq_mul, coe_spanSingletonGenerator, map_mul, hc]
+      simp [φ, MonoidAlgebra.of_apply]
   have hcomp : ρ.youngSymmetrizerEval.restrictScalars ℚ ∘ₗ DirectSum.lmap f =
       (ρ.restrictScalars ℚ).youngSymmetrizerEval := by
     refine DirectSum.linearMap_ext ℚ fun μ => TensorProduct.ext' fun a w => ?_
     simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, DirectSum.lmap_lof, hf]
     rw [DirectSum.lof_eq_of ℚ, ← DirectSum.lof_eq_of k, youngSymmetrizerEval_lof_tmul,
       youngSymmetrizerEval_lof_tmul, hi, he]
-    exact (LinearMap.congr_fun (ρ.asAlgebraHom_restrictScalars_rat a) w).symm
+    exact (LinearMap.congr_fun (ρ.asAlgebraHom_restrictScalars (R := ℚ) a) w).symm
   have hb := (ρ.restrictScalars ℚ).youngSymmetrizerEval_rat_bijective
   rw [← hcomp, LinearMap.coe_comp, LinearMap.coe_restrictScalars] at hb
   exact ⟨hb.1.of_comp_right hsurj, hb.2.of_comp⟩

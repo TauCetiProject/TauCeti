@@ -28,6 +28,8 @@ taken in `Rep ℤ G`.
 
 * `Representation.restrictScalars`: a representation over `k`, read as a representation over a
   compatible semiring `R` with the same operators.
+* `Representation.asAlgebraHom_restrictScalars`: the action of `R[G]` on the restriction is
+  obtained by mapping coefficients into `k[G]`.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
@@ -54,6 +56,23 @@ def restrictScalars (ρ : Representation k G V) : Representation R G V where
 theorem restrictScalars_apply (ρ : Representation k G V) (g : G) (v : V) :
     ρ.restrictScalars R g v = ρ g v :=
   (rfl)
+
+/-- On the restriction of `ρ` to `R`, an element of `R[G]` acts by the same operator as its
+image in `k[G]`, now read as an `R`-linear map. -/
+@[simp]
+theorem asAlgebraHom_restrictScalars {R k G V : Type*} [CommSemiring R] [CommSemiring k]
+    [Algebra R k] [Monoid G] [AddCommMonoid V] [Module R V] [Module k V] [IsScalarTower R k V]
+    (ρ : Representation k G V) (a : MonoidAlgebra R G) :
+    (ρ.restrictScalars R).asAlgebraHom a =
+      (ρ.asAlgebraHom (MonoidAlgebra.mapAlgHom G (Algebra.ofId R k) a)).restrictScalars R := by
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, ha, hb, LinearMap.restrictScalars_add]
+  | single g r =>
+    refine LinearMap.ext fun v => ?_
+    simp only [asAlgebraHom_single, LinearMap.smul_apply, restrictScalars_apply,
+      LinearMap.restrictScalars_apply, MonoidAlgebra.mapAlgHom_single, Algebra.ofId_apply,
+      algebraMap_smul]
 
 section Equivalence
 
