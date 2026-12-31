@@ -82,7 +82,7 @@ namespace TauCeti.GeneralLinear
 
 section MatrixHom
 
-variable {k : Type*} [Field k] {m n : ℕ}
+variable {k : Type*} [CommRing k] {m n : ℕ}
   (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n)
 
 /-- A closed orbit of `GLₙ(ℝ)` has a point of least Euclidean norm in the coordinates given by
@@ -129,9 +129,9 @@ private theorem exists_representation_inner_star_left [Algebra k ℂ] {q : GL (F
     simp [mulVec_mulVec, Matrix.mul_assoc]
 
 /-- **A real vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
-representation of `GLₙ` on `kᵐ`, for a field `k` with a homomorphism to `ℝ`, and `w` a real vector
-whose orbit under `GLₙ(ℝ)` is closed. There is a real matrix `a` such that the stabilizer of
-`a w` in `GLₙ(ℂ)` is stable under conjugate transpose. -/
+representation of `GLₙ` on `kᵐ`, for a commutative ring `k` with a homomorphism to `ℝ`, and `w` a
+real vector whose orbit under `GLₙ(ℝ)` is closed. There is a real matrix `a` such that the
+stabilizer of `a w` in `GLₙ(ℂ)` is stable under conjugate transpose. -/
 theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [IsScalarTower k ℝ ℂ]
     {w : Fin m → ℝ}
     (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w)) :
@@ -222,28 +222,28 @@ private theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec {m : ℕ}
     refine ⟨pointsMulEquiv n (toConv g), (matrixHom_coordinateBialgHom_mulVec b _ v).trans ?_⟩
     rw [MulEquiv.symm_apply_apply, Function.comp_apply, he]
 
-/-- The finite-dimensional case of
-`TauCeti.GeneralLinear.exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq`. -/
-private theorem exists_comapOfSurjective_conjugate_eq_of_finite [Module.Finite ℝ V]
-    (hv : IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
-      Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] v))) :
-    ∃ a : WithConv (coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℝ),
-      ((Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ n) v).conjugate
-          a).comapOfSurjective (inverseTransposeCoordinateIso ℝ n).hom.hom
-          (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso ℝ n).hom).2 =
-        (Comodule.stabilizerHopfIdeal ℝ (coordinateHopfAlgebra ℝ n) v).conjugate a := by
-  let b := Module.finBasis ℝ V
-  let φ := Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b
-  obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ
-    (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ
-      (isClosed_range_matrixHom_coordinateBialgHom_mulVec b hv))
-  refine ⟨(pointsMulEquiv n).symm a, ?_⟩
-  rw [comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem,
-    ← Comodule.stabilizerHopfIdeal_basePointsRepresentation]
-  intro g hg
-  rw [mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_iff_matrixHom_mulVec b,
-    ← matrixHom_coordinateBialgHom_mulVec_equivFun, Complex.coe_algebraMap] at hg ⊢
-  exact ha g hg
+/-- If the orbit of a vector of a subrepresentation `N` of `V` is closed in `ℂ ⊗ V`, then it is
+closed in `ℂ ⊗ N`. -/
+private theorem isClosed_range_endOfPoint_of_isClosed_coe
+    {N : Subcomodule ℝ (coordinateHopfAlgebra ℝ n) V} [TopologicalSpace (ℂ ⊗[ℝ] N)]
+    [IsModuleTopology ℂ (ℂ ⊗[ℝ] N)] {w : N}
+    (hw : IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
+      Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] (w : V)))) :
+    IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
+      Comodule.endOfPoint N g (1 ⊗ₜ[ℝ] w)) := by
+  let ι : ℂ ⊗[ℝ] N →ₗ[ℂ] ℂ ⊗[ℝ] V := (Subcomodule.subtype N).toLinearMap.baseChange ℂ
+  have hι : Function.Injective ι :=
+    Module.Flat.lTensor_preserves_injective_linearMap _ (Subcomodule.subtype_injective N)
+  have hιcont : Continuous ι := by
+    have : ContinuousAdd (ℂ ⊗[ℝ] V) := IsModuleTopology.toContinuousAdd ℂ _
+    exact IsModuleTopology.continuous_of_linearMap ι
+  have hg (g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ) :
+      ι (Comodule.endOfPoint N g (1 ⊗ₜ[ℝ] w)) = Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] (w : V)) :=
+    (LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint (Subcomodule.subtype N) g)
+      (1 ⊗ₜ[ℝ] w)).trans (by simp)
+  convert hw.preimage hιcont
+  ext x
+  simp only [Set.mem_range, Set.mem_preimage, ← hg, hι.eq_iff]
 
 /-- **The stabilizer of a vector with closed orbit is conjugate to a transpose-stable group.** If
 the orbit of `v` under `GLₙ(ℂ)` is closed, then for some `a` in `GLₙ(ℝ)` the conjugate by `a` of the
@@ -259,26 +259,24 @@ theorem exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq
   -- Replace `V` by a finite-dimensional subrepresentation containing `v`.
   obtain ⟨N, hN, hvN⟩ :=
     Subcomodule.exists_finite_subcomodule_mem (R := ℝ) (C := coordinateHopfAlgebra ℝ n) v
+  lift v to N using hvN
   have : Module.Finite ℝ N := hN
   let _ : TopologicalSpace (ℂ ⊗[ℝ] N) := moduleTopology ℂ _
   have : IsModuleTopology ℂ (ℂ ⊗[ℝ] N) := ⟨rfl⟩
-  let ι : ℂ ⊗[ℝ] N →ₗ[ℂ] ℂ ⊗[ℝ] V := (Subcomodule.subtype N).toLinearMap.baseChange ℂ
-  have hι : Function.Injective ι :=
-    Module.Flat.lTensor_preserves_injective_linearMap _ (Subcomodule.subtype_injective N)
-  have hιcont : Continuous ι := by
-    have : ContinuousAdd (ℂ ⊗[ℝ] V) := IsModuleTopology.toContinuousAdd ℂ _
-    exact IsModuleTopology.continuous_of_linearMap ι
-  have hg (g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ) :
-      ι (Comodule.endOfPoint N g (1 ⊗ₜ[ℝ] ⟨v, hvN⟩)) = Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] v) :=
-    (LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint (Subcomodule.subtype N) g)
-      (1 ⊗ₜ[ℝ] ⟨v, hvN⟩)).trans (by simp)
-  have hclosed : IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
-      Comodule.endOfPoint N g (1 ⊗ₜ[ℝ] ⟨v, hvN⟩)) := by
-    convert hv.preimage hιcont
-    ext x
-    simp only [Set.mem_range, Set.mem_preimage, ← hg, hι.eq_iff]
-  simpa only [← Comodule.stabilizerHopfIdeal_coe] using
-    exists_comapOfSurjective_conjugate_eq_of_finite hclosed
+  let b := Module.finBasis ℝ N
+  let φ := Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b
+  obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ
+    (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ
+      (isClosed_range_matrixHom_coordinateBialgHom_mulVec b
+        (isClosed_range_endOfPoint_of_isClosed_coe hv)))
+  refine ⟨(pointsMulEquiv n).symm a, ?_⟩
+  rw [Comodule.stabilizerHopfIdeal_coe,
+    comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem,
+    ← Comodule.stabilizerHopfIdeal_basePointsRepresentation]
+  intro g hg
+  rw [mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_iff_matrixHom_mulVec b,
+    ← matrixHom_coordinateBialgHom_mulVec_equivFun, Complex.coe_algebraMap] at hg ⊢
+  exact ha g hg
 
 /-- **The stabilizer of a vector with closed orbit has a Cartan involution.** Here the orbit is the
 one under `GLₙ(ℂ)`, and the stabilizer is a closed subgroup of `GLₙ` over `ℝ`. -/

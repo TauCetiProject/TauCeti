@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Dominant
@@ -30,6 +31,8 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.matrixHom_apply_apply`: the entries of its values.
 * `TauCeti.GeneralLinear.map_matrixHom`, `TauCeti.GeneralLinear.map_algebraMap_matrixHom`: it is
   natural in `A`, in particular compatible with extension of scalars.
+* `TauCeti.GeneralLinear.matrixHom_baseChange`: it does not change when `φ` is replaced by its base
+  change to an `R`-algebra `S`, on `S`-algebras.
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
 * `TauCeti.GeneralLinear.continuous_matrixHom`: it is continuous over a topological ring.
@@ -48,7 +51,7 @@ open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
-universe u v
+universe u v w
 
 section CommRing
 
@@ -112,6 +115,32 @@ theorem map_algebraMap_matrixHom {B : Type*} [CommRing B] [Algebra R B] [Algebra
     GeneralLinearGroup.map (algebraMap A B) (matrixHom φ A g) =
       matrixHom φ B (GeneralLinearGroup.map (algebraMap A B) g) := by
   rw [← IsScalarTower.coe_toAlgHom R A B, map_matrixHom]
+
+/-- **Base change does not change `matrixHom`.** Let `S` be a commutative `R`-algebra. The base
+change of `φ` to `S`, read as a morphism of the coordinate Hopf algebras over `S`, induces the same
+homomorphism `GLₙ(A) → GLₘ(A)` as `φ` for every commutative `S`-algebra `A`. -/
+theorem matrixHom_baseChange (S : Type w) [CommRing S] [Algebra R S] [Algebra S A]
+    [IsScalarTower R S A] :
+    matrixHom (((coordinateHopfAlgebraBaseChangeBialgEquiv R S n).toBialgHom.comp
+      (Bialgebra.TensorProduct.map (.id S S) φ)).comp
+        (coordinateHopfAlgebraBaseChangeBialgEquiv R S m).symm.toBialgHom) A = matrixHom φ A := by
+  ext g i j
+  -- The point of `GLₙ` over `S` with matrix `g` is the base change of the one over `R`.
+  have h : (generalLinearToPoint (R := S) n g).ofConv.comp
+      (coordinateHopfAlgebraBaseChangeBialgEquiv R S n).toBialgHom.toAlgHom =
+        (AlgHom.baseChangePointsMulEquiv (generalLinearToPoint (R := R) n g)).ofConv := by
+    refine coordinateHopfAlgebra_baseChange_algHom_ext R S n fun i j ↦ ?_
+    simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.toBialgHom_eq_ofClass,
+      BialgHom.coe_ofClass, AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
+    rw [coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X, generalLinearToPoint_apply,
+      generalLinearToPoint_apply]
+  have hX := coordinateHopfAlgebraBaseChangeBialgEquiv_symm_coordinateRingMap R S m
+    (MvPolynomial.X (i, j))
+  rw [MvPolynomial.map_X] at hX
+  have hφ := DFunLike.congr_fun h (1 ⊗ₜ[R] φ (coordinateHopfAlgebraAlgEquiv R m
+    (coordinateRingMap R m (MvPolynomial.X (i, j)))))
+  rw [matrixHom_apply_apply, matrixHom_apply_apply]
+  simpa [hX] using hφ
 
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/

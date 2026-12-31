@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 /-!
 # Coordinates in which a real representation of `GLₙ` is compatible with adjoints
 
-Let `φ` be a representation of the algebraic group `GLₙ` on `kᵐ`, for a field `k` with a
-homomorphism to `ℝ`, such as `ℚ` or `ℝ`, and let `ρ : GLₙ(ℂ) → GLₘ(ℂ)` be its complex points. There
+Let `φ` be a representation of the algebraic group `GLₙ` on `kᵐ`, for a commutative ring `k` with a
+homomorphism to `ℝ`, such as `ℤ` or `ℚ`, and let `ρ : GLₙ(ℂ) → GLₘ(ℂ)` be its complex points. There
 is a real invertible matrix `q` such that `ρ' = q ρ q⁻¹` satisfies `ρ'(g*) = ρ'(g)*` for every `g`,
 where `*` is the conjugate transpose
 (`TauCeti.GeneralLinear.exists_forall_star_conj_matrixHom`). In other words, `ℝᵐ` has an inner
@@ -53,7 +53,7 @@ open scoped ComplexOrder MatrixOrder Pointwise
 
 namespace TauCeti.GeneralLinear
 
-variable {k : Type*} [Field k] [Algebra k ℂ] {m n : ℕ}
+variable {k : Type*} [CommRing k] [Algebra k ℂ] {m n : ℕ}
   (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n)
 
 /-- **A real unitary structure.** After a real change of coordinates `q` of `ℝᵐ`, a representation
@@ -154,13 +154,21 @@ private theorem star_conj_matrixHom_diagonal {q : GL (Fin m) ℝ}
         (map (algebraMap ℝ ℂ) q)⁻¹) =
       map (algebraMap ℝ ℂ) q * matrixHom φ ℂ (GeneralLinearGroup.diagonal t) *
         (map (algebraMap ℝ ℂ) q)⁻¹ := by
-  obtain ⟨p, d, hp⟩ := exists_matrixHom_diagonal_eq φ
-  set R : GL (Fin m) ℂ := map (algebraMap ℝ ℂ) q * map (algebraMap k ℂ) p with hR
+  -- The torus acts through characters after base change to the field `ℂ`.
+  obtain ⟨p, d, hp'⟩ := exists_matrixHom_diagonal_eq
+    (((coordinateHopfAlgebraBaseChangeBialgEquiv k ℂ n).toBialgHom.comp
+      (Bialgebra.TensorProduct.map (.id ℂ ℂ) φ)).comp
+        (coordinateHopfAlgebraBaseChangeBialgEquiv k ℂ m).symm.toBialgHom)
+  have hp (t : Fin n → ℂˣ) : matrixHom φ ℂ (GeneralLinearGroup.diagonal t) =
+      p * GeneralLinearGroup.diagonal (fun i ↦ ∏ j, t j ^ d i j) * p⁻¹ := by
+    rw [← matrixHom_baseChange φ ℂ, hp' ℂ t, Algebra.algebraMap_self, GeneralLinearGroup.map_id,
+      MonoidHom.id_apply]
+  set R : GL (Fin m) ℂ := map (algebraMap ℝ ℂ) q * p with hR
   let D (t : Fin n → ℂˣ) : GL (Fin m) ℂ := GeneralLinearGroup.diagonal fun i ↦ ∏ j, t j ^ d i j
   have hD (t : Fin n → ℂˣ) : map (algebraMap ℝ ℂ) q *
       matrixHom φ ℂ (GeneralLinearGroup.diagonal t) * (map (algebraMap ℝ ℂ) q)⁻¹ =
         R * D t * R⁻¹ := by
-    rw [hp ℂ t]
+    rw [hp t]
     simp only [hR, D, _root_.mul_inv_rev, mul_assoc]
   -- The Gram matrix of `R` is supported on pairs of equal characters.
   have hcomm : star (D t) * (star R * R) = star R * R * D t := by
@@ -172,15 +180,16 @@ private theorem star_conj_matrixHom_diagonal {q : GL (Fin m) ℝ}
     · simp [hij]
     · rw [mul_comm]
       congr 1
-      simp [weight_eq_of_conjTranspose_mul_self_apply_ne_zero φ hq (hp ℂ) hij,
+      simp [weight_eq_of_conjTranspose_mul_self_apply_ne_zero φ hq hp hij,
         ← Units.coe_star, ht]
   rw [hD, star_mul, star_mul, star_inv]
   calc _ = (star R)⁻¹ * (star (D t) * (star R * R)) * R⁻¹ := by group
     _ = _ := by rw [hcomm]; group
 
-/-- **Coordinates compatible with adjoints.** For a representation of `GLₙ` on `kᵐ`, for a field
-`k` with a homomorphism to `ℝ`, there is a real change of coordinates `q` after which the image of
-`star g` is the conjugate transpose of the image of `g`, for every complex matrix `g`. -/
+/-- **Coordinates compatible with adjoints.** For a representation of `GLₙ` on `kᵐ`, for a
+commutative ring `k` with a homomorphism to `ℝ`, there is a real change of coordinates `q` after
+which the image of `star g` is the conjugate transpose of the image of `g`, for every complex matrix
+`g`. -/
 theorem exists_forall_star_conj_matrixHom [Algebra k ℝ] [IsScalarTower k ℝ ℂ] :
     ∃ q : GL (Fin m) ℝ, ∀ g : GL (Fin n) ℂ,
       star (map (algebraMap ℝ ℂ) q * matrixHom φ ℂ g * (map (algebraMap ℝ ℂ) q)⁻¹) =
