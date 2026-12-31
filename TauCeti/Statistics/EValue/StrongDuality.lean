@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.KullbackLeibler.Integral
 public import TauCeti.Statistics.EValue.EffectiveNull
 public import TauCeti.Statistics.EValue.Utility.Maximal
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.StrongDuality
 
 /-!
@@ -64,7 +65,7 @@ variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {P : Measure 𝓧} {S : S
 /-- **Strong duality** for a finite alternative `P`. For a null `S` of measures of mass at most `1`,
 the supremum of the expected logarithms under `P` of the e-variables for `S` is the least value of
 `klIntegral P (P(𝓧) • μ)` over the measures `μ` in the effective null of `S`. The least value is
-attained; the supremum need not be. -/
+attained. The theorem does not say whether an e-variable attains the supremum. -/
 theorem isLeast_klIntegral_smul_maxEVarUtility_log (P : Measure 𝓧) [IsFiniteMeasure P]
     (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     IsLeast ((fun μ ↦ P.klIntegral (P univ • μ)) '' effectiveSet S) (maxEVarUtility P S .log) := by
@@ -89,7 +90,7 @@ theorem isLeast_klIntegral_smul_maxEVarUtility_log (P : Measure 𝓧) [IsFiniteM
 /-- **Strong duality.** For a null `S` of measures of mass at most `1` and a measure `P` which is a
 probability measure or `0`, the supremum of the expected logarithms under `P` of the e-variables for
 `S` is the least value of `klIntegral P` on the effective null of `S`. The least value is attained,
-also if it is infinite; the supremum need not be. -/
+also if it is infinite. The theorem does not say whether an e-variable attains the supremum. -/
 theorem isLeast_klIntegral_maxEVarUtility_log (P : Measure 𝓧) [IsZeroOrProbabilityMeasure P]
     (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     IsLeast (P.klIntegral '' effectiveSet S) (maxEVarUtility P S .log) := by
@@ -124,18 +125,11 @@ theorem maxEVarUtility_log_eq_top_iff [IsFiniteMeasure P] (hS : ∀ μ ∈ S, μ
     maxEVarUtility P S .log = ⊤ ↔ ∀ μ ∈ effectiveSet S, klDiv P μ = ∞ := by
   rw [maxEVarUtility_log_eq_iInf_klIntegral_smul P hS]
   simp only [iInf_eq_top, klIntegral_eq_top_iff_klDiv_eq_top]
-  refine forall₂_congr fun μ hμ ↦ ?_
-  have : IsFiniteMeasure μ :=
-    ⟨(measure_univ_le_one_of_mem_effectiveSet hS hμ).trans_lt ENNReal.one_lt_top⟩
+  refine forall₂_congr fun μ _ ↦ ?_
   rcases eq_or_ne P 0 with rfl | hP
-  · simp
-  have hP0 : P univ ≠ 0 := measure_univ_ne_zero.2 hP
-  have hac : P ≪ P univ • μ ↔ P ≪ μ :=
-    ⟨fun h ↦ h.trans smul_absolutelyContinuous, fun h ↦ h.trans (absolutelyContinuous_smul hP0)⟩
-  rw [← not_iff_not, ← ne_eq, ← ne_eq, klDiv_ne_top_iff, klDiv_ne_top_iff, hac]
-  refine and_congr_right fun h ↦ ?_
-  rw [integrable_congr (llr_smul_right h _ hP0 (measure_ne_top P univ))]
-  simpa only [sub_eq_add_neg] using integrable_add_const_iff (c := -Real.log (P univ).toReal)
+  · exact iff_of_false (klDiv_ne_top (.zero _) integrable_zero_measure)
+      (klDiv_ne_top (.zero _) integrable_zero_measure)
+  · exact klDiv_smul_right_eq_top_iff (measure_univ_ne_zero.2 hP) (measure_ne_top P univ)
 
 /-- For a measure `P` which is a probability measure or `0`, the supremum of the expected logarithms
 under `P` of the e-variables for `S` is `0`, the value for the constant e-variable `1`, if and only
