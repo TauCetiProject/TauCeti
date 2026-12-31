@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.Algebra.Order.Antidiag.Prod
 import Mathlib.SetTheory.Cardinal.Arithmetic
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Evaluation
 
 /-!
 # Exactness and reindexing for tensor products of graded objects
@@ -162,9 +163,7 @@ lemma exact_mapMap [Abelian C] (S : ShortComplex (GradedObject I C)) (p : I → 
       (Discrete.natTrans fun i ↦ S.f i.as.val) (Discrete.natTrans fun i ↦ S.g i.as.val)
       (by ext i; exact congr_fun S.zero i.as.val)
   have hT : T.Exact := by
-    have hP : JointlyReflectIsomorphisms fun i : Discrete (p ⁻¹' {j}) ↦ (evaluation _ C).obj i :=
-      ⟨fun f h ↦ have : ∀ i, IsIso (f.app i) := h; NatIso.isIso_of_isIso_app f⟩
-    rw [hP.exact_iff]
+    rw [(jointlyReflectIsomorphisms_evaluation (Discrete (p ⁻¹' {j})) C).exact_iff]
     exact fun i ↦ hS i.as.val
   exact colim.exact_mapShortComplex hT (colimit.isColimit _) (colimit.isColimit _)
     (colimit.isColimit _) (mapMap S.f p j) (mapMap S.g p j)
