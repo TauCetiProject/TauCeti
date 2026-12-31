@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 
@@ -40,8 +40,10 @@ arbitrary rational point `g` normalizing `B`, the maximal tori `T` and `g T g⁻
 conjugate by a point `b` of `B`, and the argument applies to `n = b g`.
 
 A rational point of `B` that normalizes a diagonalizable subgroup of `B` centralizes it, since `B`
-modulo its unipotent radical is commutative; this applies to `T`. So a rational point normalizing
-`T` and `B` lies in `Z(T)`: the Weyl group acts freely on the Borel subgroups containing `T`.
+modulo its unipotent radical is commutative
+(`BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`); this applies to `T`. So a
+rational point normalizing `T` and `B` lies in `Z(T)`: the Weyl group acts freely on the Borel
+subgroups containing `T`.
 
 ## Main declarations
 
@@ -56,9 +58,6 @@ modulo its unipotent radical is commutative; this applies to `T`. So a rational 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
     normalizer_quotientPointsSubgroup_of_le_of_smooth_of_connectedSpace`: the rational points of a
   closed subgroup containing a Borel subgroup form a self-normalizing subgroup.
-* `BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`: a rational point of a
-  connected solvable subgroup that normalizes a diagonalizable subgroup of it centralizes the
-  latter.
 * `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_eq_self`: a rational point
   normalizing a maximal torus and a Borel subgroup containing it centralizes the torus.
 * `TauCeti.SplitMaximalTorus.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self`: for a
@@ -77,77 +76,6 @@ public section
 open CategoryTheory TauCeti.Cocharacter
 
 universe u
-
-namespace BialgHom
-
-open TauCeti
-
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  {X : Type*} [CommGroup X]
-
-/-- **A rational point of a connected solvable subgroup that normalizes a diagonalizable subgroup
-centralizes it.** Here `B` is a smooth connected solvable subgroup, for instance a Borel subgroup,
-of an affine group of finite type over an algebraically closed field, and `B` contains the closed
-subgroup `D(X)`, for instance a maximal torus. So `N_B(D(X)) = Z_B(D(X))` on rational points. -/
-theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup
-    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {B : HopfIdeal k H}
-    (hB : HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) B)
-    (hBπ : B ≤ HopfIdeal.kerOfSurjective π hπ) {n : WithConv (H →ₐ[k] k)}
-    (hnπ : (HopfIdeal.kerOfSurjective π hπ).conjugate n = HopfIdeal.kerOfSurjective π hπ)
-    (hnB : n ∈ CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) :
-    n ∈ π.centralizerPointsSubgroup (CommAlgCat.of k k) := by
-  let Q := FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B
-  have : IsReduced Q := isReduced_of_smoothCommHopfAlgProperty hB.smooth
-  have : ConnectedSpace (PrimeSpectrum Q) := hB.geometricallyConnected.connectedSpace
-  have : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hB.geometricallySolvable.isSolvable
-  let q : H →ₐc[k] Q := Bialgebra.Quotient.mkBialgHom B.toIdeal
-  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) B.toIdeal
-  let πB : Q →ₐc[k] MonoidAlgebra k X := Bialgebra.Quotient.liftBialgHom B.toIdeal π
-    fun x hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mp (hBπ hx)
-  have hπq (y : H) : πB (q y) = π y := by
-    rw [Bialgebra.Quotient.mkBialgHom_apply]
-    exact Bialgebra.Quotient.liftBialgHom_mk B.toIdeal π _ y
-  have hπB : Function.Surjective πB := .of_comp (g := q) (by simpa only [Function.comp_def, hπq])
-  obtain ⟨m, hmn⟩ := hnB
-  obtain rfl : BialgHom.mapDomain q m = n := by
-    rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
-  lift BialgHom.mapDomain q m to π.normalizerPoints hπ using
-    (mem_normalizerPoints ..).mpr hnπ with g hgm
-  have hg := normalizerCharacterHom_comp π hπ g⁻¹
-  rw [InvMemClass.coe_inv, inv_inv, hgm] at hg
-  rw [hgm]
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker ..).mpr <|
-    (centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq _ _).mpr
-      (AlgHom.ext fun x ↦ ?_)
-  -- Replace `x` by a function `y` with the same restriction to `D(X)`, whose restriction to `B` is
-  -- a class function.
-  have hspan : DiagonalizableGroup.groupLikeSpannedProperty k
-      (FiniteTypeCommHopfAlgCat.quotient Q (HopfIdeal.kerOfSurjective πB hπB)) :=
-    (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr <|
-      (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
-        (HopfIdeal.kerLiftBialgEquiv πB hπB).toCoalgEquiv).mpr
-          (MonoidAlgebra.groupLikeSetSpan_eq_top k X)
-  obtain ⟨c, hc, hcx⟩ :=
-    HopfIdeal.exists_mem_classFunctions_sub_mem_of_groupLikeSpanned hspan (q x)
-  rw [HopfIdeal.mem_kerOfSurjective, map_sub, hπq, sub_eq_zero] at hcx
-  obtain ⟨y, rfl⟩ := hq c
-  have hgz (z : H) : π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) z) =
-      MonoidAlgebra.domCongr k k (normalizerCharacterHom π hπ g⁻¹) (π z) := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom] using
-      DFunLike.congr_fun hg z
-  have hm : q (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) =
-      HopfAlgebra.pointConjugationAlgHom m (q y) := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom] using
-      DFunLike.congr_fun (comp_pointConjugationAlgHom_mapDomain q m) y
-  -- Conjugation by `n` acts on `D(X)` through its characters, and fixes the restriction of `y`.
-  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  calc π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) x)
-      = π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
-        rw [hgz, hgz, ← hπq y, hcx]
-    _ = πB (HopfAlgebra.pointConjugationAlgHom m (q y)) := by rw [← hm, hπq]
-    _ = π x := by rw [HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions hc, hcx]
-
-end BialgHom
 
 namespace TauCeti
 
