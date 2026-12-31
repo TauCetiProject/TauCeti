@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.D1p0.W1p
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 import TauCeti.Analysis.PDE.EnergyForm.L2
+import TauCeti.Analysis.PDE.EnergyForm.TestFunction
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -221,12 +222,9 @@ theorem energyFormH1_ofTestFunctionₗ_eq_integral_inner_of_gradient_ae_eq
     (φ : 𝓓(U, ℝ)) :
     energyFormH1 a 0 0 v (W1p.ofTestFunctionₗ volume U 2 φ) =
       ∫ x in U, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ := by
-  -- A test function on `U` is one on `Ω`, and its gradient vanishes off `U`.
-  set ψ : 𝓓(Omega, ℝ) := TestFunction.monoCLM ℝ φ
+  let ψ : 𝓓(Omega, ℝ) := TestFunction.monoCLM ℝ φ
   have hψ : (ψ : EuclideanSpace ℝ ι → ℝ) = φ := TestFunction.coe_monoCLM_of_le le_rfl hU φ
-  have hsupp : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)) \ U,
-      ∇ (φ : EuclideanSpace ℝ ι → ℝ) x = 0 := fun x hx =>
-    Function.notMem_support.1 fun h => hx.2 (support_gradient_testFunction_subset φ h)
+  have hs : tsupport (ψ : EuclideanSpace ℝ ι → ℝ) ⊆ U := hψ ▸ φ.tsupport_subset
   have hφU : ∀ᵐ x ∂volume.restrict (U : Set (EuclideanSpace ℝ ι)),
       W1p.gradient (W1p.ofTestFunctionₗ volume U 2 φ) x = ∇ (φ : EuclideanSpace ℝ ι → ℝ) x := by
     rw [W1p.gradient_ofTestFunctionₗ]
@@ -239,11 +237,9 @@ theorem energyFormH1_ofTestFunctionₗ_eq_integral_inner_of_gradient_ae_eq
         filter_upwards [hv, hφU] with x hvx hφx
         rw [hvx, hφx]
     _ = ∫ x in U, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ := by
-        rw [← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet
-            (SetLike.coe_subset_coe.mpr hU) fun x hx => by simp [hsupp x hx],
-          ← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet
-            (SetLike.coe_subset_coe.mpr hU) fun x hx => by simp [hsupp x hx], ← hψ]
-        exact hu ψ
+        simpa only [zero_mul, integral_zero, zero_add, hψ] using
+          setIntegral_matrixBilinearForm_eq_of_tsupport_subset (G := G) (f := fun _ ↦ 0)
+            hs (by simpa using hu ψ)
 
 variable [DecidableEq ι] {lam : ℝ}
 

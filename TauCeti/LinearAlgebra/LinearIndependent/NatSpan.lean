@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Antidiagonal
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.Abel
 
 /-!
@@ -18,8 +19,9 @@ sum of its unique nonnegative coordinates. Height is additive, vanishes only at 
 has finite sublevel sets when the family is finite. In an additive group the cone is pointed,
 and translating its bounded-height pieces gives finite lower intervals.
 
-The final result proves finiteness of the pairs of weights in two translated negative cones
-with a prescribed sum. This is the local finiteness needed to convolve cone-supported series.
+The final results prove finiteness of the pairs of weights in two translated negative cones
+with a prescribed sum, and in two finite unions of such cones. This is the local finiteness needed
+to convolve cone-supported series.
 No positive-definite form or nonsingular Cartan matrix is needed: for simple roots one uses
 independence in the full weight space, not independence after restriction to the coroot span.
 
@@ -166,6 +168,19 @@ theorem finite_pairs_sub_mem_natSpan (hv : LinearIndependent ℕ v) (lam μ ξ :
       abel
     rw [hempty]
     exact Set.finite_empty
+
+/-- For finite sets `S` and `T`, only finitely many `μ` lie in a translated negative cone with
+vertex in `S` while `ξ - μ` lies in one with vertex in `T`. This gives finitely many nonzero
+terms in the convolution at `ξ` of functions supported in finite unions of such cones. -/
+theorem finite_setOf_exists_sub_mem_natSpan (hv : LinearIndependent ℕ v) {S T : Set M}
+    (hS : S.Finite) (hT : T.Finite) (ξ : M) :
+    {μ : M | ∃ lam ∈ S, ∃ lam' ∈ T, lam - μ ∈ Submodule.span ℕ (Set.range v) ∧
+      lam' - (ξ - μ) ∈ Submodule.span ℕ (Set.range v)}.Finite := by
+  refine (hS.biUnion fun lam _ ↦ hT.biUnion fun lam' _ ↦
+    (hv.finite_pairs_sub_mem_natSpan lam lam' ξ).image Prod.fst).subset ?_
+  rintro μ ⟨lam, hlam, lam', hlam', h₁, h₂⟩
+  exact Set.mem_biUnion hlam (Set.mem_biUnion hlam'
+    ⟨(μ, ξ - μ), ⟨h₁, h₂, add_sub_cancel μ ξ⟩, rfl⟩)
 
 end Group
 

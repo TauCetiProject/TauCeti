@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
-import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.Boundary.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Floer.Gluing.End
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart
 
@@ -180,18 +180,12 @@ theorem exists_chartedSpace_compactifiedModuliSpace_boundary_eq (hq : 2 < q) (hq
     hT, ?_⟩
   obtain ⟨_⟩ := nonempty_chartedSpace_connectingModuliSpace (d := 1) hq hqt hH hHper hJ hJper hK hJt
     hL hnd hx₀ hx₁ hne (fun w hw ↦ ⟨K₀, hK₀, hK₀K, (hreg₁ w hw).1⟩) fun w hw ↦ (hreg₁ w hw).2
-  refine exists_chartedSpace_euclideanHalfSpace_one_boundary_eq
-    (F := EuclideanSpace ℝ (Fin 1)) (by simp) ?_ ?_
-  · rintro _ ⟨b, rfl⟩
-    obtain ⟨hx, h₀, h₁⟩ := b.1.property
-    obtain ⟨R₀, g, hg, hgb⟩ := exists_isOpenEmbedding_map_atTop_eq_breakingFilter hq hqt hH hHper hJ
-      hJper hK hJt hL hnd hx₀ hx₁ hK₀ hK₀K b (hreg _ hx h₀ h₁)
-    obtain ⟨S, hS, e, he⟩ := AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq
-      (N := breakingFilter) (fun _ ↦ interior_mem_breakingFilter) hg.continuous hg.injective hgb
-    exact ⟨S, hS, 1, one_pos, e, he⟩
-  · rintro (m | b) hb
-    · exact AdjoinPoints.exists_nhds_homeomorph_of_chartedSpace m
-    · exact (hb ⟨b, rfl⟩).elim
+  refine AdjoinPoints.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq
+    (F := EuclideanSpace ℝ (Fin 1)) (by simp) (fun _ _ ↦ interior_mem_breakingFilter) fun b ↦ ?_
+  obtain ⟨hx, h₀, h₁⟩ := b.1.property
+  obtain ⟨R₀, g, hg, hgb⟩ := exists_isOpenEmbedding_map_atTop_eq_breakingFilter hq hqt hH hHper hJ
+    hJper hK hJt hL hnd hx₀ hx₁ hK₀ hK₀K b (hreg _ hx h₀ h₁)
+  exact ⟨R₀, g, hg.continuous, hg.injective, hgb⟩
 
 end Real
 
