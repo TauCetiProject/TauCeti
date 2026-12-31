@@ -40,6 +40,8 @@ into `O`.
 
 * `TauCeti.ValuationSpectrum.vle_iff_norm_le_of_mem_spa`: every point of `Spa (K, K°)` compares
   elements of `K` by their norms.
+* `TauCeti.ValuationSpectrum.valuation_algebraMap_le_iff_norm_le_of_mem_spa`: every point of
+  `Spa (A, A°)`, for a topological `K`-algebra `A`, compares constants by their norms.
 * `TauCeti.ValuationSpectrum.ofValuation_valuation_mem_spa_iff`: the points of `Spa (K, K⁺)` are
   the valuation subrings `O` with `K⁺ ⊆ O ≠ K`.
 * `TauCeti.ValuationSpectrum.eq_normSpaPoint`: every point of `Spa (K, K°)` equals `normSpaPoint K`.
@@ -116,6 +118,53 @@ noncomputable instance : Unique (spa (powerBoundedSubring K)) where
   uniq := eq_normSpaPoint
 
 end Ultrametric
+
+section Algebra
+
+variable {K : Type*} [NontriviallyNormedField K]
+  {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanAddGroup A] [Algebra K A]
+  [ContinuousSMul K A]
+
+/-- **Every point of `Spa (A, A°)` compares constants by their norms.** For a topological
+`K`-algebra `A` and a point `v` of `Spa (A, A°)`, `v(c) ≤ v(d)` for constants `c d : K` exactly
+when `‖c‖ ≤ ‖d‖`. If `‖c‖ ≤ ‖d‖` then `d⁻¹ c` is power-bounded in `A`, so `v(d⁻¹ c) ≤ 1`. If
+`‖d‖ < ‖c‖` then `c⁻¹ d` is topologically nilpotent in `A`, so `v(c⁻¹ d) < 1` by continuity. -/
+theorem valuation_algebraMap_le_iff_norm_le_of_mem_spa {v : Spv A}
+    (hv : v ∈ spa (powerBoundedSubring A)) (c d : K) :
+    v.valuation (algebraMap K A c) ≤ v.valuation (algebraMap K A d) ↔ ‖c‖ ≤ ‖d‖ := by
+  have hunit {e : K} (he : e ≠ 0) :
+      v.valuation (algebraMap K A e⁻¹) * v.valuation (algebraMap K A e) = 1 := by
+    rw [← map_mul, ← map_mul, inv_mul_cancel₀ he, map_one, map_one]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · by_contra! hlt
+    have hc : c ≠ 0 := norm_pos_iff.mp ((norm_nonneg d).trans_lt hlt)
+    have hnil : IsTopologicallyNilpotent (c⁻¹ * d) :=
+      tendsto_pow_atTop_nhds_zero_of_norm_lt_one (by
+        rwa [norm_mul, norm_inv, inv_mul_lt_one₀ (norm_pos_iff.mpr hc)])
+    have hlt' := ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hv).1
+      ).lt_one_of_isTopologicallyNilpotent (hnil.map (continuous_algebraMap K A))
+    rw [map_mul, map_mul] at hlt'
+    have hle : v.valuation (algebraMap K A c⁻¹) * v.valuation (algebraMap K A c) ≤
+        v.valuation (algebraMap K A c⁻¹) * v.valuation (algebraMap K A d) := by
+      gcongr
+    rw [hunit hc] at hle
+    exact (hle.trans_lt hlt').false
+  · rcases eq_or_ne d 0 with rfl | hd
+    · rw [norm_zero, norm_le_zero_iff] at h
+      rw [h]
+    have hle := valuation_le_one_of_mem_spa hv (mem_powerBoundedSubring.mpr
+      (isPowerBounded_algebraMap_of_norm_le_one (A := A) (c := d⁻¹ * c) (by
+        rwa [norm_mul, norm_inv, inv_mul_le_one₀ (norm_pos_iff.mpr hd)])))
+    rw [map_mul, map_mul] at hle
+    calc v.valuation (algebraMap K A c)
+        = v.valuation (algebraMap K A d) *
+            (v.valuation (algebraMap K A d⁻¹) * v.valuation (algebraMap K A c)) := by
+          rw [← mul_assoc, mul_comm (v.valuation _) (v.valuation (algebraMap K A d⁻¹)),
+            hunit hd, one_mul]
+      _ ≤ v.valuation (algebraMap K A d) * 1 := by gcongr
+      _ = v.valuation (algebraMap K A d) := mul_one _
+
+end Algebra
 
 section Nonarchimedean
 
