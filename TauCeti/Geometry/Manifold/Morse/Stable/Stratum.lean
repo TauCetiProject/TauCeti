@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Compactification
+import TauCeti.Dynamics.Flow.BrokenOrbit.Space
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -367,41 +368,25 @@ theorem sigma_mk_eq_of_mem_morseBrokenTrajectoryStratum {k k' : ℕ} {x : Fin (k
     (hw : w ∈ hX.morseBrokenTrajectoryStratum x c)
     (hw' : w ∈ hX.morseBrokenTrajectoryStratum x' c) :
     (⟨k, x⟩ : (n : ℕ) × (Fin (n + 1) → M)) = ⟨k', x'⟩ := by
-  have hw₀ := hw
+  obtain ⟨z, hz, hwz⟩ := hw
   obtain ⟨z', hz', hwz'⟩ := hw'
-  -- The chain `x'` is injective, since `f` decreases strictly along it.
-  have hinj : Function.Injective x' :=
-    Function.Injective.of_comp (f := f) (hX.strictAnti_apply_of_chain hxne' hz').injective
-  -- If `x j = x' m`, the step `j` of `x` is a step of `x'` starting at `m`.
-  have hstep (j : Fin k) (m : Fin (k' + 1)) (hjm : x j.castSucc = x' m) :
-      ∃ j' : Fin k', j'.castSucc = m ∧ x j.succ = x' j'.succ := by
-    obtain ⟨i, hi⟩ := hlev j
-    have hwi := hX.mem_unstableSet_inter_stableSet_of_mem_morseBrokenTrajectoryStratum hw₀ hi
-    obtain ⟨-, j', t, ht⟩ := hwz' i
-    have hwi' := ht ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t (hz' j')
-    -- The orbit of `w i` has one limit in backward time and one in forward time.
-    have hu : x j.castSucc = x' j'.castSucc := by
-      by_contra h
-      exact disjoint_left.1 (Flow.disjoint_unstableSet h) hwi.1 hwi'.1
-    have hs : x j.succ = x' j'.succ := by
-      by_contra h
-      exact disjoint_left.1 (Flow.disjoint_stableSet h) hwi.2 hwi'.2
-    exact ⟨j', hinj (hu.symm.trans hjm), hs⟩
-  -- By induction, the two chains agree as long as both are defined.
-  have hagree (n : ℕ) (hn : n ≤ k) : ∃ hn' : n ≤ k', x ⟨n, by omega⟩ = x' ⟨n, by omega⟩ := by
-    induction n with
-    | zero => exact ⟨Nat.zero_le _, hx0⟩
-    | succ n ih =>
-      obtain ⟨hn', hxn⟩ := ih (by omega)
-      obtain ⟨j', hj', hx⟩ := hstep ⟨n, by omega⟩ ⟨n, by omega⟩ hxn
-      obtain rfl : (j' : ℕ) = n := congrArg Fin.val hj'
-      exact ⟨j'.isLt, hx⟩
-  -- At the end of `x`, the chain `x'` reaches its end too.
-  obtain ⟨hk, hxk'⟩ := hagree k le_rfl
-  obtain rfl : k = k' := congrArg Fin.val (hinj (hxk'.symm.trans hxk))
-  congr
-  funext j
-  exact (hagree j (by omega)).2
+  have hR := Flow.isConnectingRelation_unstableSet_inter_stableSet hX.apply_flow_lt_of_flow_ne
+    hX.mdifferentiable.continuous
+  -- A level lies between the values at the ends of each step, so these are distinct.
+  have h : Flow.IsBrokenOrbit hX.flow x z :=
+    ⟨fun j e ↦ by
+      obtain ⟨i, hi⟩ := hlev j
+      exact (hi.1.trans hi.2).ne' (congrArg f e), hz⟩
+  -- On such a level the record is a point of the step of `x` and of a step of `x'`.
+  obtain ⟨rfl, hx, -⟩ := hR.exists_eq_cast_of_forall_exists_flow_eq h ⟨hxne', hz'⟩ hx0 hxk
+    fun j ↦ by
+      obtain ⟨i, hi⟩ := hlev j
+      obtain ⟨hwi, j₀, t, ht⟩ := hwz i
+      obtain ⟨-, j', t', ht'⟩ := hwz' i
+      obtain rfl := hR.eq_of_apply_flow_mem_Ioo h (j := j) (by rwa [ht, hwi])
+      exact ⟨j', t, t', ht'.trans ht.symm⟩
+  simp only [Fin.cast_eq_self] at hx
+  rw [funext hx]
 
 /-- **Strata of different chains are disjoint.** Let `x 0, …, x k` be a chain with a level
 strictly between `f (x (j + 1))` and `f (x j)` for every step `j`, and `x' 0, …, x' k'` a

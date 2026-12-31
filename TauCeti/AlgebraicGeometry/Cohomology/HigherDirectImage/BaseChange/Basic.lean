@@ -335,6 +335,19 @@ def higherDirectImageBaseChange :
     Functor.whiskerLeft (Scheme.Modules.pullback g' ⋙ f'.higherDirectImage q)
       (Scheme.Modules.pullbackPushforwardAdjunction g).counit
 
+/-- The higher direct image base change maps for two commutative squares with the same
+vertical arrows and equal horizontal arrows agree under the pullback identifications. -/
+@[reassoc]
+lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChange_congr
+    {g₁ g₂ : Y' ⟶ Y} {g₁' g₂' : X' ⟶ X}
+    (w₁ : CommSq g₁' f' f g₁) (w₂ : CommSq g₂' f' f g₂) (hg : g₁ = g₂) (hg' : g₁' = g₂')
+    (q : ℕ) (M : X.Modules) :
+    (pullbackCongr hg).hom.app _ ≫ (higherDirectImageBaseChange w₂.w q).app M =
+      (higherDirectImageBaseChange w₁.w q).app M ≫
+        (f'.higherDirectImage q).map ((pullbackCongr hg').hom.app M) := by
+  subst hg hg'
+  simp
+
 /-- The base change map is adjoint to `higherDirectImageBaseChangeTranspose`. -/
 lemma higherDirectImageBaseChange_app (M : X.Modules) :
     (higherDirectImageBaseChange h q).app M =

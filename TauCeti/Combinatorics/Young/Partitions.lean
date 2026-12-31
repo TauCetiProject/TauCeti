@@ -29,7 +29,8 @@ exactly when it holds for all parts (`YoungDiagram.forall_rowLen_ofPartition_iff
 rows hold the `k` largest parts, and any `k` rows numbered by parts hold at most as much as the
 first `k`), row- and column-length bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
-`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, the resulting rewriting
+`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition` (partitions of the same
+number with nested diagrams are equal, `YoungDiagram.eq_of_ofPartition_le`), the resulting rewriting
 of a sum over Young diagrams as a sum over the partitions of each size
 (`YoungDiagram.sum_antidiagonal_sum_filter_ofPartition_mem`) and count of the partitions whose
 diagram is the unique witness of a property
@@ -187,6 +188,11 @@ theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n
 /-- The Young diagram construction is injective on partitions of a fixed size. -/
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
+
+/-- Two partitions of the same number whose Young diagrams are nested are equal. -/
+theorem eq_of_ofPartition_le {n : ℕ} {μ ν : n.Partition} (h : ofPartition μ ≤ ofPartition ν) :
+    μ = ν :=
+  ofPartition_injective (eq_of_le_of_card_le h (by rw [card_ofPartition, card_ofPartition]))
 
 open Finset in
 /-- **Summing over Young diagrams by size.** A sum over a finite set `T` of Young diagrams with at

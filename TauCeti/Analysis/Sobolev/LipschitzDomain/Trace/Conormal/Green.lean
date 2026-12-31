@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.W1p.ContDiff
 /-!
 # Green's formula for the conormal derivative
 
-Let `Ω` be a bounded Lipschitz domain of a real inner product space of dimension `n ≥ 2`, with
+Let `Ω` be a bounded Lipschitz domain of a real inner product space of dimension `n ≥ 1`, with
 measure-theoretic outer normal `ν` (`TauCeti.outerNormal`) and surface measure `σ = Hⁿ⁻¹` on
 `∂Ω`. Applying Green's first identity from
 `TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Green` gives the following representation.
@@ -48,12 +48,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {Ω : Opens F} [Nontrivial F]
 
-/-- **Green's formula for the conormal derivative** on a bounded Lipschitz domain in dimension at
-least two. Let `U` be harmonic on `Ω` and of class `C²` at every frontier point, with
+/-- **Green's formula for the conormal derivative** on a bounded Lipschitz domain in every
+positive dimension. Let `U` be harmonic on `Ω` and of class `C²` at every frontier point, with
 restriction `u ∈ H¹(Ω)` to `Ω`. Then the weak conormal derivative of `u` is
 `v ↦ ∫_{∂Ω} ⟪∇U, ν⟫ Tr v dσ`, where `ν` is the outer normal of `Ω`. -/
 theorem conormalDerivative_apply_eq_setIntegral_inner_outerNormal
-    (hn : 2 ≤ finrank ℝ F) (hΩ : (Ω : Set F).IsLipschitzDomain E)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) {U : F → ℝ} (hU : ∀ x ∈ frontier (Ω : Set F), ContDiffAt ℝ 2 U x)
     (hharm : HarmonicOnNhd U Ω) {u : W1p volume Ω 2}
     (hu : W1p.value u =ᵐ[volume.restrict Ω] U) (v : HHalf volume Ω) :
@@ -70,19 +70,19 @@ theorem conormalDerivative_apply_eq_setIntegral_inner_outerNormal
       rw [(hharm x hx).2.self_of_nhds, Pi.zero_apply, zero_mul]
   rw [HHalf.traceL_apply,
     ← W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_eq_setIntegral_frontierTrace
-      (p := 2) hn ENNReal.ofNat_ne_top hΩ hb hU', hzero, add_zero,
+      (p := 2) ENNReal.ofNat_ne_top hΩ hb hU', hzero, add_zero,
     conormalDerivative_apply_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [hgrad] with x hx
   rw [hx]
 
-/-- **Green's formula for the conormal derivative on a bounded `C²` domain** of `ℝ × H`, with `H`
-of positive dimension. Let `U` be harmonic on `Ω` and of class `C²` at every frontier
+/-- **Green's formula for the conormal derivative on a bounded `C²` domain** of `ℝ × H`, for
+every finite-dimensional `H`. Let `U` be harmonic on `Ω` and of class `C²` at every frontier
 point, with restriction `u ∈ H¹(Ω)` to `Ω`. Then the weak conormal derivative of `u` is
 `v ↦ ∫ ⟪∇U, ν⟫ Tr v dσ`, where `ν` is the pointwise outer unit normal and `σ` the surface
 measure. -/
 theorem conormalDerivative_apply_eq_integral_inner_outerUnitNormal {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] [Nontrivial H]
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
     [MeasurableSpace H] [BorelSpace H] {Ω : Opens (WithLp 2 (ℝ × H))}
     (hΩ : (Ω : Set (WithLp 2 (ℝ × H))).IsC2Domain) (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × H))))
     {U : WithLp 2 (ℝ × H) → ℝ}
@@ -93,7 +93,7 @@ theorem conormalDerivative_apply_eq_integral_inner_outerUnitNormal {H : Type*}
       ∫ x, ⟪∇ U x, (Ω : Set (WithLp 2 (ℝ × H))).outerUnitNormal x⟫ *
         HHalf.traceL (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain hb v x
           ∂boundaryMeasure (Ω : Set (WithLp 2 (ℝ × H))) := by
-  rw [conormalDerivative_apply_eq_setIntegral_inner_outerNormal WithLp.two_le_finrank_prod
+  rw [conormalDerivative_apply_eq_setIntegral_inner_outerNormal
     (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain hb hU hharm hu, boundaryMeasure_def]
   simp only [hΩ.outerNormal_eq_outerUnitNormal (Opens.mem_top _)]
 
