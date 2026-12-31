@@ -23,15 +23,14 @@ normed-space codomain, together with the circle average of `|log ‖f‖|` and t
 integral of `log⁺ ‖f‖⁻¹` over one period.
 
 Fatou's lemma and `2π`-periodicity then show that if `log⁺ ‖f‖⁻¹` is circle integrable with
-bounded circle averages along infinitely many circles of a sequence `ρ n`, then the set of all
-angles along which `f (circleMap c (ρ n) θ)` tends to `0` through nonzero values is null.
+bounded averages on the circles of radii `ρ i` frequently along a countably generated filter `l`,
+then the set of all angles `θ` at which `f (circleMap c (ρ i) θ)` tends to `0` through nonzero
+values along `l` is null.
 
 ## Main results
 
 * `ContinuousOn.circleIntegrable_posLog_norm` — `log⁺ ‖f‖` is circle integrable when `f` is
   continuous on the circle.
-* `DifferentiableOn.circleIntegrable_posLog_norm` — `log⁺ ‖f‖` is circle integrable on every
-  circle inside a disc on which `f` is differentiable.
 * `CircleIntegrable.circleAverage_posLog_norm_sub_const_le` — circle averages of `log⁺ ‖f - a‖`
   are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`, provided `log⁺ ‖f‖` is circle
   integrable.
@@ -49,8 +48,9 @@ angles along which `f (circleMap c (ρ n) θ)` tends to `0` through nonzero valu
 * `MeromorphicOn.lintegral_ofReal_posLog_inv_norm_circleMap` — the lower Lebesgue integral of
   `log⁺ ‖f‖⁻¹` over one period of the circle is `2π` times that difference.
 * `Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero` — if `log⁺ ‖f‖⁻¹` is circle
-  integrable with bounded circle averages for infinitely many indices, then the angles with
-  nonzero radial values tending to zero form a null set.
+  integrable with bounded averages on the circles of radii `ρ i` frequently along a countably
+  generated filter, then the angles at which the values of `f` on these circles tend to `0` through
+  nonzero values along that filter form a null set.
 -/
 
 public section
@@ -66,15 +66,6 @@ theorem _root_.ContinuousOn.circleIntegrable_posLog_norm
     (hf : ContinuousOn f (sphere c |r|)) :
     CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r :=
   (continuous_posLog.comp_continuousOn hf.norm).circleIntegrable'
-
-/-- `log⁺ ‖f‖` is circle integrable over every circle inside a disc on which `f` is
-differentiable. -/
-theorem _root_.DifferentiableOn.circleIntegrable_posLog_norm {𝕜 E : Type*}
-    [NontriviallyNormedField 𝕜] [Module 𝕜 ℂ] [ContinuousSMul 𝕜 ℂ]
-    [SeminormedAddCommGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] {f : ℂ → E} {R : ℝ}
-    (hf : DifferentiableOn 𝕜 f (ball c R)) (hr : |r| < R) :
-    CircleIntegrable (fun z ↦ log⁺ ‖f z‖) c r :=
-  (hf.continuousOn.mono (sphere_subset_ball hr)).circleIntegrable_posLog_norm
 
 /-- Circle averages of `log⁺ ‖f - a‖` are at most those of `log⁺ ‖f‖` plus `log⁺ ‖a‖ + log 2`,
 provided `log⁺ ‖f‖` is circle integrable. -/
@@ -180,18 +171,19 @@ section Fatou
 open Filter Topology
 open scoped ENNReal
 
-/-- **Fatou's lemma on circles.** If `log⁺ ‖f‖⁻¹` is circle integrable with circle average at most
-`B` on infinitely many of the circles about `c` of radii `ρ n`, then the angles along which
-`f (circleMap c (ρ n) θ)` tends to `0` through nonzero values form a null set. -/
-theorem _root_.Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero {E : Type*}
-    [NormedAddGroup E] {f : ℂ → E} {ρ : ℕ → ℝ} {B : ℝ}
-    (hB : ∃ᶠ n in atTop, CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ∧
-      circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ n) ≤ B) :
-    volume {θ : ℝ | Tendsto (fun n ↦ f (circleMap c (ρ n) θ)) atTop (𝓝[≠] 0)} = 0 := by
-  obtain ⟨φ, hφ, hφB⟩ := extraction_of_frequently_atTop hB
+/-- **Fatou's lemma on circles.** Let `l` be a countably generated filter. If, frequently along `l`,
+`log⁺ ‖f‖⁻¹` is circle integrable with circle average at most `B` on the circle about `c` of radius
+`ρ i`, then the angles `θ` at which `f (circleMap c (ρ i) θ)` tends to `0` through nonzero values
+along `l` form a null set. -/
+theorem _root_.Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero {E ι : Type*}
+    [NormedAddGroup E] {l : Filter ι} [l.IsCountablyGenerated] {f : ℂ → E} {ρ : ι → ℝ} {B : ℝ}
+    (hB : ∃ᶠ i in l, CircleIntegrable (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ i) ∧
+      circleAverage (fun z ↦ log⁺ ‖f z‖⁻¹) c (ρ i) ≤ B) :
+    volume {θ : ℝ | Tendsto (fun i ↦ f (circleMap c (ρ i) θ)) l (𝓝[≠] 0)} = 0 := by
+  obtain ⟨φ, hφ, hφB⟩ := exists_seq_forall_of_frequently hB
   refine (isAddFundamentalDomain_Ioc two_pi_pos 0).measure_zero_of_invariant _ (fun g ↦ ?_) ?_
   · ext θ
-    have hθ (n : ℕ) := (periodic_circleMap c (ρ n)).map_vadd_zmultiples (-g) θ
+    have hθ (i : ι) := (periodic_circleMap c (ρ i)).map_vadd_zmultiples (-g) θ
     simp [Set.mem_vadd_set_iff_neg_vadd_mem, hθ]
   · set G : ℕ → ℝ → ℝ≥0∞ := fun k θ ↦ ENNReal.ofReal (log⁺ ‖f (circleMap c (ρ (φ k)) θ)‖⁻¹)
     have hG (k : ℕ) : AEMeasurable (G k) (volume.restrict (Ioc 0 (2 * π))) :=
@@ -208,6 +200,6 @@ theorem _root_.Filter.Frequently.volume_setOf_tendsto_circleMap_nhdsNE_zero {E :
     exact (ENNReal.tendsto_ofReal_atTop.comp (tendsto_atTop_mono
       (fun _ ↦ by rw [posLog_apply]; exact le_max_right _ _) (tendsto_log_atTop.comp
         (tendsto_inv_nhdsGT_zero.comp
-          (tendsto_norm_nhdsNE_zero.comp (hθ.1.comp hφ.tendsto_atTop)))))).liminf_eq
+          (tendsto_norm_nhdsNE_zero.comp (hθ.1.comp hφ)))))).liminf_eq
 
 end Fatou
