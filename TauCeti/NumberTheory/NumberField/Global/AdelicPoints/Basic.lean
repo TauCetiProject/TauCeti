@@ -88,6 +88,9 @@ its infinite coordinate is the identity point, not zero.
   into local components. The diagonal uses the same rational point in every component.
 * `TauCeti.AdelicPoints.finiteEmbed`, with `TauCeti.AdelicPoints.finiteProjection_finiteEmbed`
   and `TauCeti.AdelicPoints.infiniteProjection_finiteEmbed`.
+* `TauCeti.AdelicPoints.infiniteEmbed`, the embedding `G(K_∞) → G(𝔸_K)`, with
+  `TauCeti.AdelicPoints.infiniteEmbed_mul_finiteEmbed_projection`: an adelic point is the product
+  of its infinite and finite components.
 * `TauCeti.AdelicPoints.ext_iff_projection`: an adelic point is determined by its infinite and
   finite components.
 * `TauCeti.AdelicPoints.exists_finiteEmbed_eq_iff`, `TauCeti.AdelicPoints.mrange_finiteEmbed`,
@@ -628,6 +631,62 @@ theorem exists_finiteEmbed_eq_iff {y : AdelicPoints R K H} :
 theorem isEmbedding_finiteEmbed : Topology.IsEmbedding (finiteEmbed R K H) :=
   Function.LeftInverse.isEmbedding finiteProjection_finiteEmbed continuous_finiteProjection
     continuous_finiteEmbed
+
+variable (R K H) in
+/-- The embedding `G(K_∞) → G(𝔸_K)`, `y ↦ (y, 1)`, of an infinite point as the adelic point with
+infinite component `y` and trivial finite component, through the splitting
+`TauCeti.AdelicPoints.prodContinuousMulEquiv`. -/
+noncomputable def infiniteEmbed : InfinitePoints K H →* AdelicPoints R K H :=
+  (prodContinuousMulEquiv R K H).symm.toMonoidHom.comp (MonoidHom.inl _ _)
+
+theorem infiniteEmbed_apply (y : InfinitePoints K H) :
+    infiniteEmbed R K H y = (prodContinuousMulEquiv R K H).symm (y, 1) :=
+  (rfl)
+
+@[simp]
+theorem infiniteEmbed_apply_apply (y : InfinitePoints K H) (h : H) :
+    infiniteEmbed R K H y h = (y h, algebraMap K (FiniteAdeleRing R K) (Coalgebra.counit h)) := by
+  rw [infiniteEmbed_apply, prodContinuousMulEquiv_symm_apply_apply, AlgHom.convOne_apply]
+
+/-- The splitting sends `infiniteEmbed y` to `(y, 1)`. -/
+theorem prodContinuousMulEquiv_infiniteEmbed (y : InfinitePoints K H) :
+    prodContinuousMulEquiv R K H (infiniteEmbed R K H y) = (y, 1) :=
+  (prodContinuousMulEquiv R K H).apply_symm_apply (y, 1)
+
+/-- The infinite component of `infiniteEmbed y` is `y`. -/
+@[simp]
+theorem infiniteProjection_infiniteEmbed (y : InfinitePoints K H) :
+    infiniteProjection R K H (infiniteEmbed R K H y) = y :=
+  congr_arg Prod.fst ((prodContinuousMulEquiv_apply _).symm.trans
+    (prodContinuousMulEquiv_infiniteEmbed y))
+
+/-- The finite component of `infiniteEmbed y` is the identity point. -/
+@[simp]
+theorem finiteProjection_infiniteEmbed (y : InfinitePoints K H) :
+    finiteProjection R K H (infiniteEmbed R K H y) = 1 :=
+  congr_arg Prod.snd ((prodContinuousMulEquiv_apply _).symm.trans
+    (prodContinuousMulEquiv_infiniteEmbed y))
+
+/-- The embedding of infinite points into adelic points is continuous. -/
+@[fun_prop]
+theorem continuous_infiniteEmbed : Continuous (infiniteEmbed R K H) :=
+  (prodContinuousMulEquiv R K H).symm.continuous.comp (continuous_id.prodMk continuous_const)
+
+/-- `infiniteEmbed` is injective: `infiniteProjection` is a left inverse. -/
+theorem infiniteEmbed_injective : Function.Injective (infiniteEmbed R K H) :=
+  Function.LeftInverse.injective infiniteProjection_infiniteEmbed
+
+/-- Every adelic point is the product of its infinite and finite components. -/
+@[simp]
+theorem infiniteEmbed_mul_finiteEmbed_projection (x : AdelicPoints R K H) :
+    infiniteEmbed R K H (infiniteProjection R K H x) *
+      finiteEmbed R K H (finiteProjection R K H x) = x :=
+  ext_projection (by simp) (by simp)
+
+/-- Infinite and finite adelic points commute inside `G(𝔸_K)`. -/
+theorem commute_infiniteEmbed_finiteEmbed (y : InfinitePoints K H) (x : FiniteAdelicPoints R K H) :
+    Commute (infiniteEmbed R K H y) (finiteEmbed R K H x) :=
+  ext_projection (by simp) (by simp)
 
 section ChangeOfIntegers
 

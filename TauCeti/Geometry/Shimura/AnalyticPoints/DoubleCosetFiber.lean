@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Map
-public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
-import TauCeti.Topology.Constructions.SumProd
-import TauCeti.Topology.Homeomorph.Quotient
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.BalancedProduct
 
 /-!
 # The decomposition of the analytic points by double cosets
@@ -67,26 +65,23 @@ abbrev DoubleCosets : Type :=
 
 /-- The projection `Sh_K(G, X) → G(ℚ)\G(𝔸_f)/K`, `[x, a]_K ↦ G(ℚ) a K`. -/
 def doubleCoset (s : AnalyticPoints D K) : DoubleCosets D K :=
-  (AdelicPoints.doubleCosetEquivOrbitRelQuotient K).symm (BalancedProduct.orbitProj s)
+  AdelicPoints.balancedProductToClassSet s
 
 /-- The class `[x, a]_K` lies over the double coset of `a`. -/
 @[simp]
 theorem doubleCoset_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
     doubleCoset (mk K x a) =
       DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a := by
-  rw [doubleCoset, mk_def, BalancedProduct.orbitProj_mk]
-  exact AdelicPoints.doubleCosetEquivOrbitRelQuotient_symm_mk K a
+  rw [doubleCoset, mk_def, AdelicPoints.balancedProductToClassSet_mk]
 
 /-- Every double coset is attained, because `X` is nonempty. -/
 theorem doubleCoset_surjective : Function.Surjective (doubleCoset (D := D) (K := K)) :=
-  (AdelicPoints.doubleCosetEquivOrbitRelQuotient K).symm.surjective.comp
-    BalancedProduct.orbitProj_surjective
+  AdelicPoints.balancedProductToClassSet_surjective K
 
 /-- When `X` is a single point, a class `[x, a]_K` is determined by the double coset of `a`. -/
 theorem doubleCoset_injective [Subsingleton D.Point] :
     Function.Injective (doubleCoset (D := D) (K := K)) :=
-  (AdelicPoints.doubleCosetEquivOrbitRelQuotient K).symm.injective.comp
-    BalancedProduct.orbitProj_injective
+  AdelicPoints.balancedProductToClassSet_injective K
 
 /-- For an open level the projection to the double cosets is locally constant. -/
 theorem isLocallyConstant_doubleCoset (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
@@ -107,51 +102,33 @@ theorem doubleCoset_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
 /-! ### The fibres over the double cosets -/
 
 variable (K) in
-/-- The orbit space `Γ_a\X` is the orbit space of the stabilizer of the coset `a K`. -/
-private def stabilizerHomeomorph (a : D.FiniteAdelicPoints) :
-    orbitRel.Quotient (AdelicPoints.levelArithmetic a K) D.Point ≃ₜ
-      orbitRel.Quotient (stabilizer D.RationalPoints (a : D.FiniteAdelicPoints ⧸ K)) D.Point :=
-  Homeomorph.Quotient.congrRight fun _ _ ↦ by rw [AdelicPoints.stabilizer_mk]
-
-variable (K) in
 /-- The map `Γ_a\X → Sh_K(G, X)`, `[x] ↦ [x, a]_K`, for `Γ_a = G(ℚ) ∩ a K a⁻¹`. -/
 def fiberMap (a : D.FiniteAdelicPoints) :
     orbitRel.Quotient (AdelicPoints.levelArithmetic a K) D.Point → AnalyticPoints D K :=
-  TauCeti.MulAction.orbitRelQuotientStabilizerMap (a : D.FiniteAdelicPoints ⧸ K) ∘
-    stabilizerHomeomorph K a
+  AdelicPoints.levelFiberMap K a
 
 /-- The map `Γ_a\X → Sh_K(G, X)` sends the orbit of `x` to `[x, a]_K`. -/
 @[simp]
 theorem fiberMap_mk (a : D.FiniteAdelicPoints) (x : D.Point) :
     fiberMap K a (Quotient.mk _ x) = mk K x a := by
-  rw [fiberMap, Function.comp_apply, stabilizerHomeomorph, Homeomorph.Quotient.congrRight_mk,
-    mk_def]
-  exact TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk (G := D.RationalPoints)
-    (a : D.FiniteAdelicPoints ⧸ K) x
+  rw [fiberMap, AdelicPoints.levelFiberMap_mk, mk_def]
 
 /-- The map `Γ_a\X → Sh_K(G, X)` is injective. -/
 theorem fiberMap_injective (a : D.FiniteAdelicPoints) :
     Function.Injective (fiberMap K a) :=
-  (TauCeti.MulAction.orbitRelQuotientStabilizerMap_injective _).comp
-    (stabilizerHomeomorph K a).injective
+  AdelicPoints.levelFiberMap_injective K a
 
 /-- The image of `Γ_a\X` in `Sh_K(G, X)` is the fibre over the double coset of `a`. -/
 theorem range_fiberMap (a : D.FiniteAdelicPoints) :
     Set.range (fiberMap K a) =
       doubleCoset ⁻¹'
-        {DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a} := by
-  rw [fiberMap, (stabilizerHomeomorph K a).surjective.range_comp,
-    BalancedProduct.range_orbitRelQuotientStabilizerMap]
-  ext s
-  rw [Set.mem_preimage, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_singleton_iff,
-    doubleCoset, Equiv.symm_apply_eq, AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk]
+        {DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a} :=
+  AdelicPoints.range_levelFiberMap K a
 
 /-- For an open level `K`, the orbit space `Γ_a\X` is an open subspace of `Sh_K(G, X)`. -/
 theorem isOpenEmbedding_fiberMap (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (a : D.FiniteAdelicPoints) : IsOpenEmbedding (fiberMap K a) :=
-  have := QuotientGroup.discreteTopology hK
-  (BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap _).comp
-    (stabilizerHomeomorph K a).isOpenEmbedding
+  AdelicPoints.isOpenEmbedding_levelFiberMap K hK a
 
 /-- Let `K' ≤ K` and let `b = q a k` with `q ∈ G(ℚ)` and `k ∈ K`. The change-of-level map carries
 the piece `Γ_{b,K'}\X` to the piece `Γ_{a,K}\X` by `[x] ↦ [q⁻¹ x]`. -/
@@ -172,12 +149,8 @@ def sigmaFiberHomeomorph (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (hrep : ∀ c, DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K (rep c) = c) :
     (Σ c, orbitRel.Quotient (AdelicPoints.levelArithmetic (rep c) K) D.Point) ≃ₜ
       AnalyticPoints D K :=
-  have := QuotientGroup.discreteTopology hK
-  (Homeomorph.sigmaCongrRight fun c ↦ stabilizerHomeomorph K (rep c)).trans <|
-    BalancedProduct.stabilizerHomeomorph (fun c ↦ (rep c : D.FiniteAdelicPoints ⧸ K)) <| by
-      convert (AdelicPoints.doubleCosetEquivOrbitRelQuotient K).bijective using 2 with c
-      conv_rhs => rw [← hrep c]
-      exact (AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk K (rep c)).symm
+  AdelicPoints.sigmaLevelFiberHomeomorph hK rep <| by
+    simpa only [hrep] using! Function.bijective_id
 
 /-- On the piece of `c` the decomposition is the map `Γ_{rep c}\X → Sh_K(G, X)`. -/
 theorem sigmaFiberHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoints))
@@ -186,10 +159,7 @@ theorem sigmaFiberHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (c : DoubleCosets D K)
     (x : orbitRel.Quotient (AdelicPoints.levelArithmetic (rep c) K) D.Point) :
     sigmaFiberHomeomorph hK rep hrep ⟨c, x⟩ = fiberMap K (rep c) x := by
-  have := QuotientGroup.discreteTopology hK
-  rw [sigmaFiberHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply]
-  exact BalancedProduct.stabilizerHomeomorph_apply (G := D.RationalPoints) (E := D.Point)
-    (fun c ↦ (rep c : D.FiniteAdelicPoints ⧸ K)) _ c _
+  rw [sigmaFiberHomeomorph, AdelicPoints.sigmaLevelFiberHomeomorph_apply, fiberMap]
 
 /-- The decomposition sends the orbit of `x` in the piece of `c` to `[x, rep c]_K`. -/
 @[simp]
