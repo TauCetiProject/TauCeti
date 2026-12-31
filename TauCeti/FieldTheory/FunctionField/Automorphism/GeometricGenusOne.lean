@@ -17,7 +17,6 @@ import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.RingTheory.Algebraic.Cardinality
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # Automorphism groups when the geometric genus is one
@@ -174,7 +173,7 @@ theorem finite_algEquiv_of_two_le_genus_of_genus_constantCompositum_eq_one {k : 
     SetLike.coe_injective (e.surjective.range_comp (algebraMap F F'))
   have := finite_algEquiv_of_genus_constantCompositum_eq_one_of_univ (K := K)
     (hF.of_algEquiv e.symm)
-    (hex.of_ringEquiv (RingEquiv.refl k) e.symm.toRingEquiv e.symm.commutes)
+    (e.symm.isIntegrallyClosedIn.mp hex)
     ((constantCompositum_eq_top_iff_of_range_eq _ K F' hrange).2 hc)
     (by rwa [← genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes]) hK
   exact Finite.of_equiv _ e.autCongr.toEquiv

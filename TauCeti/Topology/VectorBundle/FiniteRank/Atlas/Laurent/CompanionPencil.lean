@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Companion.Pencil
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.LinearPencil
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.Polynomial
 
 /-!
@@ -24,8 +25,10 @@ The *companion pencil* of `p` is the endomorphism of the pullback of `E^(d + 1)`
 |                 1  -z|
 | p_d   …        p₁  p₀|
 ```
-(`TauCeti.FiniteRankAtlas.companionPencilHom`). It is the Laurent polynomial `B - z N` with constant
-coefficients `B` and `N` over `X`, for the matrix `TauCeti.companionPencil` over the ring `End E`.
+(`TauCeti.FiniteRankAtlas.companionPencilHom`). It is the linear pencil `z (-N) + B`
+(`TauCeti.FiniteRankAtlas.linearPencilHom`) with coefficients `-N` and `B` over `X`. Here `N` has
+ones on the superdiagonal, and `B` has ones on the diagonal and last row `(p_d, …, p₀)`. The matrix
+is `TauCeti.companionPencil` over the ring `End E`.
 
 ## Main results
 
@@ -64,12 +67,19 @@ variable {X : Type u} [TopologicalSpace X] {E E' : FiniteRankAtlas ℂ X} {d : �
 /-- **The companion pencil of a polynomial clutching function.** For a polynomial `p` with
 coefficients endomorphisms of `E` and a biproduct `b.pt` of `d + 1` copies of `E`, this is the
 endomorphism of the pullback of `b.pt` to `X × S¹` whose matrix has rows `(1, -z)` along the
-diagonal and superdiagonal and last row `(p_d, …, p₀)`. It is defined as a Laurent polynomial of
-degree at most `1` in `z`. Its matrix is `companionPencilHom_eq_endRingEquivMatrix_symm`. -/
+diagonal and superdiagonal and last row `(p_d, …, p₀)`. It is defined as a linear pencil in `z`.
+Its matrix is `companionPencilHom_eq_endRingEquivMatrix_symm`. -/
 noncomputable def companionPencilHom (hb : b.IsBilimit) (p : (End E)[X]) :
     b.pt.pullback (ContinuousMap.fst : C(X × Circle, X)) ⟶ b.pt.pullback ContinuousMap.fst :=
-  laurentHom (.single 0 (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom -
-    .single 1 (hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+  linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+    (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom
+
+/-- The companion pencil is the linear pencil `z (-N) + B`, where `B` has ones on the diagonal and
+last row `(p_d, …, p₀)`, and `N` has ones on the superdiagonal. -/
+theorem companionPencilHom_eq_linearPencilHom (hb : b.IsBilimit) (p : (End E)[X]) :
+    companionPencilHom hb p =
+      linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+        (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom := (rfl)
 
 /-- The companion pencil is `B - z N`, where `B` has ones on the diagonal and last row
 `(p_d, …, p₀)`, and `N` has ones on the superdiagonal. -/
@@ -78,7 +88,8 @@ theorem companionPencilHom_eq (hb : b.IsBilimit) (p : (End E)[X]) :
       pullbackMap .fst (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom -
         circlePow X 1 •
           pullbackMap .fst (hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom := by
-  simp [companionPencilHom]
+  rw [companionPencilHom_eq_linearPencilHom, linearPencilHom_def, pullbackMap_neg, smul_neg,
+    neg_add_eq_sub]
 
 variable (hb : b.IsBilimit) (hb' : b'.IsBilimit)
 
@@ -179,8 +190,9 @@ theorem companionPencilHom_comp_pullbackMap {g : E ⟶ E'} {G : b.pt ⟶ b'.pt}
   have h₁ := hb.endRingEquivMatrix_symm_asHom_comp hb' hG (A := superdiagonalShift (d + 1))
     (A' := superdiagonalShift (d + 1)) fun i j ↦ by
       by_cases h : (j : ℕ) = i + 1 <;> simp [superdiagonalShift_apply, h]
-  simp only [companionPencilHom_eq, Preadditive.sub_comp, Preadditive.comp_sub, Linear.smul_comp,
-    Linear.comp_smul, ← pullbackMap_comp, h₀, h₁]
+  rw [companionPencilHom_eq_linearPencilHom, companionPencilHom_eq_linearPencilHom]
+  exact linearPencilHom_comp_pullbackMap_of_comp_eq
+    (by rw [Preadditive.neg_comp, Preadditive.comp_neg, h₁]) h₀
 
 /-- **The companion pencil commutes with base change.** The pullback along `h : X' → X` of the
 companion pencil of `p` is the companion pencil of the polynomial with pulled-back coefficients. -/
@@ -188,12 +200,11 @@ companion pencil of `p` is the companion pencil of the polynomial with pulled-ba
     (p : (End E)[X]) :
     pullbackMap (h.prodMap (.id Circle)) (companionPencilHom hb p) =
       companionPencilHom (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h)) := by
-  rw [companionPencilHom, companionPencilHom,
+  rw [companionPencilHom_eq_linearPencilHom, companionPencilHom_eq_linearPencilHom,
     ← pullbackMap_endRingEquivMatrix_symm_companionPencil,
-    ← pullbackMap_endRingEquivMatrix_symm_superdiagonalShift]
+    ← pullbackMap_endRingEquivMatrix_symm_superdiagonalShift, ← pullbackMap_neg]
   -- Both sides are maps between the pullbacks of `b.pt` along `(x', z) ↦ h x'`, which agree
   -- literally by `pullback_comp`, so the lemma is applied by unification.
-  refine (pullbackMap_laurentHom h _).trans (congrArg laurentHom ?_)
-  rw [Finsupp.mapRange_sub (pullbackMap_sub h), Finsupp.mapRange_single, Finsupp.mapRange_single]
+  exact pullbackMap_linearPencilHom h _ _
 
 end TauCeti.FiniteRankAtlas

@@ -68,27 +68,14 @@ variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E]
 theorem isSemisimple_pointHom [PerfectField E] [Finite σ.range] [Finite τ.range] (φ : LHom σ τ)
     {x : LGroup σ E} (hφ : LGroup.IsSemisimple (φ.pointHom (inr x.right)))
     (hx : LGroup.IsSemisimple x) : LGroup.IsSemisimple (φ.pointHom x) := by
-  have hτ : (orderOf (τ x.right) : E) ≠ 0 := by
-    simpa only [pointHom_right, right_inr] using hφ.natCast_orderOf_apply_right_ne_zero
-  -- For the product `n` of the two orders, `w ^ n` acts trivially on both groups.
-  set n := orderOf (σ x.right) * orderOf (τ x.right) with hn
-  have hn0 : (n : E) ≠ 0 := by
-    rw [hn, Nat.cast_mul]
-    exact mul_ne_zero hx.natCast_orderOf_apply_right_ne_zero hτ
-  have hσn : σ (x ^ n).right = 1 := by
-    rw [pow_right, map_pow, hn, pow_mul, pow_orderOf_eq_one, one_pow]
-  have hdecomp : x ^ n = inl (x ^ n).left * inr (x.right ^ n) := by
-    rw [← pow_right, ← mk_eq_inl_mul_inr]
-  have hcomm : Commute (inl (x ^ n).left : LGroup σ E) (inr (x.right ^ n)) :=
-    (commute_inr_inl (by
-      rw [← pow_right, MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ E hσn),
-        MulAut.one_apply])).symm
-  rw [← LGroup.isSemisimple_pow_iff hn0, ← map_pow, hdecomp, map_mul]
-  refine .mul_of_commute ?_ ?_ (hcomm.map φ.pointHom)
-  · rw [pointHom_inl, LGroup.isSemisimple_inl_iff]
-    exact ((LGroup.isSemisimple_iff_of_map_right_eq_one hσn).mp (hx.pow n)).mapDomain _
-  · rw [map_pow, map_pow]
-    exact hφ.pow n
+  -- For the order `n` of the action of `w` on the source, `x ^ n` acts trivially on the source.
+  have hn := hx.natCast_orderOf_apply_right_ne_zero
+  have hw := pow_orderOf_eq_one (σ x.right)
+  rw [← LGroup.isSemisimple_pow_iff hn, pointHom_pow_eq]
+  refine .mul_of_commute ?_ (hφ.pow _) (φ.commute_pointHom_inl_pointHom_inr_pow hw _)
+  rw [pointHom_inl, LGroup.isSemisimple_inl_iff]
+  exact ((LGroup.isSemisimple_iff_of_map_right_eq_one (by rw [pow_right, map_pow, hw])).mp
+    (hx.pow _)).mapDomain _
 
 /-- **Admissible L-homomorphisms** over a topological field of characteristic zero. An
 L-homomorphism is admissible if its point homomorphism takes semisimple values on `W`. -/
@@ -156,16 +143,8 @@ variable {W' : Type*} [Group W'] [TopologicalSpace W'] {ι : W' →ₜ* W}
 the Galois form to the Weil form and to restriction to a place. -/
 theorem IsAdmissible.comap [Finite τ.range] {φ : LHom σ τ}
     (hφ : φ.IsAdmissible) : (φ.comap ι).IsAdmissible := isAdmissible_iff.mpr fun w ↦ by
-  have hτ : (orderOf (τ (ι w)) : E) ≠ 0 := by
-    simpa only [pointHom_right, right_inr] using
-      (hφ.isSemisimple_pointHom_inr (ι w)).natCast_orderOf_apply_right_ne_zero
-  have h := map_pointHom_comap_apply φ ι (inr w)
-  rw [LGroup.map_inr] at h
-  refine (LGroup.isSemisimple_map_iff_of_surjective (σ' := τ) (φ := 𝟙 B) (f := (ι : W' →* W))
-    (x := (φ.comap ι).pointHom (inr w)) (fun _ ↦ by simp) Function.surjective_id ?_).mp ?_
-  · rwa [pointHom_right, right_inr]
-  · rw [h]
-    exact hφ.isSemisimple_pointHom_inr (ι w)
+  rw [← LGroup.isSemisimple_map_id_left_iff, map_pointHom_comap_apply, LGroup.map_inr]
+  exact hφ.isSemisimple_pointHom_inr (ι w)
 
 end Comap
 

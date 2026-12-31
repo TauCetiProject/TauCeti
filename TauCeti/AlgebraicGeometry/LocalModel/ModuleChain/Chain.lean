@@ -30,6 +30,7 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 * `TauCeti.ELDatum.ModuleChain D R`: chains of modules of type `𝓛` over `R`.
 * `TauCeti.ELDatum.ModuleChain.standard`, `TauCeti.ELDatum.ModuleChain.baseChange`: the standard
   chain, and extension of scalars of chains.
+* `TauCeti.ELDatum.ModuleChain.isoSetoid D R`: the relation of being isomorphic on chains.
 
 ## Main results
 
@@ -283,6 +284,18 @@ theorem standardBaseChangeIso_equiv (S : Type v) [CommRing S] [Algebra O S] [Alg
     (standardBaseChangeIso D R S).equiv Λ =
       (D.latticeSystem.baseChangeTowerIso R S).equiv Λ :=
   (rfl)
+
+variable (D R) in
+/-- The relation of being isomorphic on chains of modules over `R`. -/
+def isoSetoid : Setoid (ModuleChain.{u, w} D R) where
+  r M M' := Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem)
+  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩
+
+/-- Two chains of modules are related by `isoSetoid` exactly when they are isomorphic. -/
+@[simp]
+theorem isoSetoid_r {M M' : ModuleChain.{u, w} D R} :
+    (isoSetoid D R).r M M' ↔ Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem) :=
+  Iff.rfl
 
 end ModuleChain
 

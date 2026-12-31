@@ -10,8 +10,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Curvature of a product metric
@@ -36,10 +37,10 @@ factor. Since every isometry preserves the Ricci tensor
 that the isometries of these geometries preserve the line factor. The scalar curvature formula is
 the input for constructing metrics of positive scalar curvature on products.
 
-The curvature tensor is evaluated on smooth product fields, on which the Levi-Civita connection
-of the product acts factor by factor (`TauCeti.Manifold.leviCivitaConnection_prodVectorField`) and
-whose Lie brackets are computed factor by factor
-(`TauCeti.Manifold.mlieBracket_prodVectorField`).
+The formulas for the tensors are deduced from those for nondegenerate metrics of any signature. On
+smooth product fields, the Levi-Civita connection of the product acts factor by factor
+(`TauCeti.Manifold.leviCivitaConnection_prodVectorField`) and Lie brackets are computed factor by
+factor (`TauCeti.Manifold.mlieBracket_prodVectorField`), which gives the curvature operator.
 
 ## Main results
 
@@ -72,6 +73,8 @@ open Bundle CovariantDerivative FiberBundle Manifold VectorField
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
+
+open ContMDiffNondegenerateMetric
 
 open scoped TauCeti
 
@@ -135,25 +138,10 @@ theorem tangentSpaceProdEquiv_curvatureTensor_leviCivitaConnection_prod (p : M �
           (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1,
         (leviCivitaConnection J N).curvatureTensor p.2 (tangentSpaceProdEquiv p u).2
           (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2) := by
-  set e := tangentSpaceProdEquiv (I := I) (J := J) p
-  -- Extend the components of `u`, `v` and `w` to smooth vector fields on the factors.
-  obtain ⟨X₁, hX₁, hX₁p⟩ := exists_contMDiff_section_eq I E ∞ (V := TangentSpace I) (e u).1
-  obtain ⟨X₂, hX₂, hX₂p⟩ := exists_contMDiff_section_eq J F ∞ (V := TangentSpace J) (e u).2
-  obtain ⟨Y₁, hY₁, hY₁p⟩ := exists_contMDiff_section_eq I E ∞ (V := TangentSpace I) (e v).1
-  obtain ⟨Y₂, hY₂, hY₂p⟩ := exists_contMDiff_section_eq J F ∞ (V := TangentSpace J) (e v).2
-  obtain ⟨Z₁, hZ₁, hZ₁p⟩ := exists_contMDiff_section_eq I E ∞ (V := TangentSpace I) (e w).1
-  obtain ⟨Z₂, hZ₂, hZ₂p⟩ := exists_contMDiff_section_eq J F ∞ (V := TangentSpace J) (e w).2
-  have hvalue {W₁ : Π x : M, TangentSpace I x} {W₂ : Π y : N, TangentSpace J y}
-      {t : TangentSpace (I.prod J) p} (h₁ : W₁ p.1 = (e t).1) (h₂ : W₂ p.2 = (e t).2) :
-      prodVectorField W₁ W₂ p = t := by
-    apply e.injective
-    rw [tangentSpaceProdEquiv_prodVectorField, h₁, h₂]
-  rw [← hvalue hX₁p hX₂p, ← hvalue hY₁p hY₂p, ← hvalue hZ₁p hZ₂p,
-    curvatureTensor_apply _ p (contMDiff_prodVectorField hX₁ hX₂)
-      (contMDiff_prodVectorField hY₁ hY₂) (contMDiff_prodVectorField hZ₁ hZ₂),
-    curvatureOperator_leviCivitaConnection_prodVectorField hX₁ hY₁ hZ₁ hX₂ hY₂ hZ₂]
-  simp only [e, tangentSpaceProdEquiv_prodVectorField, curvatureTensor_apply _ _ hX₁ hY₁ hZ₁,
-    curvatureTensor_apply _ _ hX₂ hY₂ hZ₂]
+  rw [IsLeviCivitaConnection.tangentSpaceProdEquiv_curvatureTensor_prodTangentSpace
+    (isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection I M J N)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp)]
 
 /-- The metric-lowered curvature tensor of a product is the sum of the tensors applied
 componentwise. -/
@@ -177,20 +165,10 @@ theorem ricciTensor_leviCivitaConnection_prod (p : M × N) (u v : TangentSpace (
           (tangentSpaceProdEquiv p v).1 +
         (leviCivitaConnection J N).ricciTensor p.2 (tangentSpaceProdEquiv p u).2
           (tangentSpaceProdEquiv p v).2 := by
-  set e := tangentSpaceProdEquiv (I := I) (J := J) p
-  -- Read in the product decomposition, `w ↦ R(w, u) v` is block diagonal.
-  have hconj : e.toLinearEquiv.conj
-      ((((leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p).flip u).flip v) =
-      ((((leviCivitaConnection I M).curvatureTensor p.1).flip (e u).1).flip (e v).1).prodMap
-        ((((leviCivitaConnection J N).curvatureTensor p.2).flip (e u).2).flip (e v).2) := by
-    refine LinearMap.ext fun z ↦ ?_
-    rw [LinearEquiv.conj_apply_apply, LinearMap.flip_apply, LinearMap.flip_apply,
-      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
-      tangentSpaceProdEquiv_curvatureTensor_leviCivitaConnection_prod, e.apply_symm_apply,
-      LinearMap.prodMap_apply, LinearMap.flip_apply, LinearMap.flip_apply, LinearMap.flip_apply,
-      LinearMap.flip_apply]
-  rw [ricciTensor_apply, ricciTensor_apply, ricciTensor_apply,
-    ← LinearMap.trace_conj' _ e.toLinearEquiv, hconj, LinearMap.trace_prodMap']
+  rw [IsLeviCivitaConnection.ricciTensor_prodTangentSpace
+    (isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection I M J N)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp)]
 
 /-- **The scalar curvature of a product metric** is the sum of the scalar curvatures of the
 factors: `Scal(x, y) = Scal(x) + Scal(y)`. -/
@@ -198,16 +176,12 @@ theorem scalarCurvature_leviCivitaConnection_prod (p : M × N) :
     (leviCivitaConnection (I.prod J) (M × N)).scalarCurvature p =
       (leviCivitaConnection I M).scalarCurvature p.1 +
         (leviCivitaConnection J N).scalarCurvature p.2 := by
-  -- Orthonormal bases of the factors combine into an orthonormal basis of the product, whose
-  -- vectors lie in one factor each, so only that factor's Ricci tensor contributes.
-  let b₁ := stdOrthonormalBasis ℝ (TangentSpace I p.1)
-  let b₂ := stdOrthonormalBasis ℝ (TangentSpace J p.2)
-  rw [scalarCurvature_eq_sum _ p ((b₁.prod b₂).map (tangentSpaceProdLinearIsometryEquiv p).symm),
-    scalarCurvature_eq_sum _ p.1 b₁, scalarCurvature_eq_sum _ p.2 b₂, Fintype.sum_sum_type]
-  simp only [ricciTensor_leviCivitaConnection_prod, OrthonormalBasis.map_apply,
-    tangentSpaceProdLinearIsometryEquiv_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
-    OrthonormalBasis.prod_apply, Sum.elim_inl, Sum.elim_inr, Function.comp_apply,
-    LinearMap.inl_apply, LinearMap.inr_apply, map_zero, add_zero, zero_add]
+  have hS := IsLeviCivitaConnection.scalarCurvature_prodTangentSpace
+    (isLeviCivitaConnection_prodTangentSpace_leviCivitaConnection I M J N)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
+    (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection J N) (by simp) p
+  rwa [prodTangentSpace_ofRiemannianBundle, scalarCurvature_ofRiemannianBundle,
+    scalarCurvature_ofRiemannianBundle, scalarCurvature_ofRiemannianBundle] at hS
 
 end TauCeti.Manifold
 
