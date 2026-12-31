@@ -25,18 +25,18 @@ variable (X Y Z : Type*) [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
   [LocallyCompactSpace X] [LocallyCompactSpace Y]
   [T2Space X] [T2Space Y]
 
-/-- The minimal tensor associator of three function algebras is reindexing by the product
-homeomorphism `(X × Y) × Z ≃ₜ X × (Y × Z)` in product coordinates. -/
-theorem zeroAtInftyProdCoeffEquiv_assoc :
-    (congrLeftStarAlgEquiv ℂ ℂ (Homeomorph.prodAssoc X Y Z)).toNonUnitalStarAlgHom.comp
-      ((zeroAtInftyProdCoeffEquiv (X × Y) Z ℂ).toNonUnitalStarAlgHom.comp
-        (map (zeroAtInftyProdCoeffEquiv X Y ℂ).toNonUnitalStarAlgHom (.id ℂ C₀(Z, ℂ)))) =
-    (zeroAtInftyProdCoeffEquiv X (Y × Z) ℂ).toNonUnitalStarAlgHom.comp
-      ((map (.id ℂ C₀(X, ℂ)) (zeroAtInftyProdCoeffEquiv Y Z ℂ).toNonUnitalStarAlgHom).comp
-        (assoc C₀(X, ℂ) C₀(Y, ℂ) C₀(Z, ℂ)).toNonUnitalStarAlgHom) := by
+/-- The minimal tensor associator of two scalar function algebras and a coefficient-valued
+function algebra is reindexing by `(X × Y) × Z ≃ₜ X × (Y × Z)` in product coordinates. -/
+theorem zeroAtInftyProdCoeffEquiv_assoc (B : Type*) [NonUnitalCStarAlgebra B] :
+    (congrLeftStarAlgEquiv ℂ B (Homeomorph.prodAssoc X Y Z)).toNonUnitalStarAlgHom.comp
+      ((zeroAtInftyProdCoeffEquiv (X × Y) Z B).toNonUnitalStarAlgHom.comp
+        (map (zeroAtInftyProdCoeffEquiv X Y ℂ).toNonUnitalStarAlgHom (.id ℂ C₀(Z, B)))) =
+    (zeroAtInftyProdCoeffEquiv X (Y × Z) B).toNonUnitalStarAlgHom.comp
+      ((map (.id ℂ C₀(X, ℂ)) (zeroAtInftyProdCoeffEquiv Y Z B).toNonUnitalStarAlgHom).comp
+        (assoc C₀(X, ℂ) C₀(Y, ℂ) C₀(Z, B)).toNonUnitalStarAlgHom) := by
   apply CStarTensorProduct.starAlgHom_ext_threefold minCStarTensorNorm_tmul_le
   intro f g h
   ext ⟨x, y, z⟩
-  simp [Homeomorph.prodAssoc, mul_assoc]
+  simp [Homeomorph.prodAssoc, mul_smul]
 
 end TauCeti.MinTensorProduct

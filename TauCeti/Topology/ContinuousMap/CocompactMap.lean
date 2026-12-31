@@ -9,7 +9,10 @@ public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.ContinuousMap.CocompactMap
 
 /-!
-# Cocompact maps from closed subgroups
+# Cocompact maps into products and from closed subgroups
+
+The diagonal and the two sections of a product are cocompact because they
+have continuous left inverses given by coordinate projections.
 
 For a closed subgroup `H` of a topological group `G` and `g : G`, right multiplication
 `u ↦ u g` from `H` to `G` is a closed embedding, hence a cocompact map
@@ -18,6 +21,39 @@ into compactly supported functions on `H`.
 -/
 
 public section
+
+namespace CocompactMap
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The diagonal as a cocompact map, with first projection as a continuous left inverse. -/
+def diagonal (X : Type*) [TopologicalSpace X] : CocompactMap X (X × X) where
+  toContinuousMap := (ContinuousMap.id X).prodMk (.id X)
+  cocompact_tendsto' := Filter.Tendsto.of_tendsto_comp (g := Prod.fst) Filter.tendsto_id
+    (Filter.comap_cocompact_le continuous_fst)
+
+@[simp]
+theorem diagonal_apply (x : X) : diagonal X x = (x, x) := by rfl
+
+/-- Fix the first coordinate of a product to obtain a cocompact map from the second factor. -/
+def prodMkLeft (a : X) : CocompactMap Y (X × Y) where
+  toContinuousMap := (ContinuousMap.const Y a).prodMk (.id Y)
+  cocompact_tendsto' := Filter.Tendsto.of_tendsto_comp (g := Prod.snd) Filter.tendsto_id
+    (Filter.comap_cocompact_le continuous_snd)
+
+@[simp]
+theorem prodMkLeft_apply (a : X) (y : Y) : prodMkLeft a y = (a, y) := by rfl
+
+/-- Fix the second coordinate of a product to obtain a cocompact map from the first factor. -/
+def prodMkRight (b : Y) : CocompactMap X (X × Y) where
+  toContinuousMap := (ContinuousMap.id X).prodMk (.const X b)
+  cocompact_tendsto' := Filter.Tendsto.of_tendsto_comp (g := Prod.fst) Filter.tendsto_id
+    (Filter.comap_cocompact_le continuous_fst)
+
+@[simp]
+theorem prodMkRight_apply (b : Y) (x : X) : prodMkRight b x = (x, b) := by rfl
+
+end CocompactMap
 
 namespace Subgroup
 
