@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Topology.MetricSpace.PartitionOfUnity
+import TauCeti.Topology.PartitionOfUnity.Approximation
 
 /-!
 # Uniform approximation by finite partitions of unity
@@ -103,17 +103,8 @@ theorem exists_tendsto_sum_smul_eval (K F : Type*) [TopologicalSpace K]
     ∃ (J : ℕ → Finset K) (ρ : ∀ n, J n → C(K, ℝ)), ∀ x : C(K, F),
       Tendsto (fun n ↦ ∑ i : J n, ρ n i • const K (x i)) atTop (𝓝 x) := by
   let _ : MetricSpace K := TopologicalSpace.metrizableSpaceMetric K
-  have key (n : ℕ) : ∃ (J : Finset K) (ρ : PartitionOfUnity J K), ∀ i t, ρ i t ≠ 0 →
-      dist (i : K) t < 1 / (n + 1 : ℝ) := by
-    obtain ⟨J, -, hJ⟩ := (isCompact_univ (X := K)).elim_nhds_subcover
-      (fun t ↦ ball t (1 / (n + 1 : ℝ))) fun t _ ↦ ball_mem_nhds t (by positivity)
-    obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
-      (fun i : J ↦ ball (i : K) (1 / (n + 1 : ℝ))) (fun _ ↦ isOpen_ball)
-      (by simpa only [iUnion_subtype] using hJ)
-    refine ⟨J, ρ, fun i t ht ↦ ?_⟩
-    rw [dist_comm]
-    exact hρ i (subset_closure ht)
-  choose J ρ hρ using key
+  choose J ρ hρ using fun n : ℕ ↦
+    PartitionOfUnity.exists_forall_dist_lt (X := K) (Nat.one_div_pos_of_nat (α := ℝ) (n := n))
   refine ⟨J, fun n i ↦ ρ n i, fun x ↦ tendsto_atTop.2 fun ε hε ↦ ?_⟩
   obtain ⟨δ, hδ, hx⟩ := uniformContinuous_iff.1
     (CompactSpace.uniformContinuous_of_continuous x.continuous) (ε / 2) (half_pos hε)

@@ -56,12 +56,9 @@ theorem computableIn_jump_toOption {α β : Type*} [Primcodable α] [Primcodable
     Nat.RecursiveIn.subst hf fun _ hg =>
       (Set.mem_singleton_iff.1 hg) ▸ RecursiveIn.iff_nat.1 Z.turingReducible_jump
   have : DecidablePred fun n => (F n).Dom := Classical.decPred _
-  have hchi : ComputableIn {Z.jump.oracle} ({n | (F n).Dom}.indicator 1 : ℕ → ℕ) :=
-    ({n | (F n).Dom}.turingReducible_iff_computableIn_indicator Z.jump.oracle).1
-      (Z.turingReducible_jump_of_recursiveIn hf)
   have hc : ComputableIn {Z.jump.oracle} fun n => decide (F n).Dom :=
-    RecursiveIn.of_eq ((Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hchi)
-      fun n => by by_cases hn : (F n).Dom <;> simp [hn]
+    ({n | (F n).Dom}.turingReducible_iff_computableIn_decide_mem Z.jump.oracle).1
+      (Z.turingReducible_jump_of_recursiveIn hf)
   have hsome : Nat.RecursiveIn {Z.jump.oracle}
       fun n => (F n).map fun m => encode (decode (α := β) m) :=
     hF_jump.map_primrec (Primrec.nat_iff.1 (Primrec.encode.comp (Primrec.decode (α := β))))

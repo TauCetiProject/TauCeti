@@ -10,8 +10,11 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import TauCeti.RingTheory.Ideal.Order.Adic
 
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.Analysis.Subadditive
+import TauCeti.RingTheory.Ideal.IntegralClosure.DiscreteValuation
 import TauCeti.RingTheory.Ideal.Reduction
+import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
 # The asymptotic Samuel function of an ideal
@@ -37,8 +40,11 @@ for every natural number `c`,
   `x ^ (n + k) ∈ I ^ (c k)` for some `n` and every `k`.
 
 Over a Noetherian ring the gap closes: `x ∈ (I ^ c)‾` exactly when `c ≤ v_I(x)`
-(Huneke–Swanson, Corollary 6.9.1), which rests on the valuative criterion for discrete valuation
-rings. In general it does not: in a valuation ring with value group `ℤ × ℤ`, ordered
+(`Ideal.natCast_le_asymptoticSamuelFunction_iff`; Huneke–Swanson, Corollary 6.9.1). By the valuative
+criterion for Noetherian valuation rings this only has to be checked in a field or a discrete
+valuation ring, where `I = (a)` and `v_{(a)}(a) = 1` for a nonzero nonunit `a`.
+
+In general the gap does not close: in a valuation ring with value group `ℤ × ℤ`, ordered
 lexicographically, take `t` and `x` of values `(1, 0)` and `(1, -1)`; then
 `ord_{(t)}(xⁿ) = n - 1`, so `v_{(t)}(x) = 1`, while `x ∉ (t) = (t)‾`.
 
@@ -58,6 +64,10 @@ lexicographically, take `t` and `x` of values `(1, 0)` and `(1, -1)`; then
   `x ∈ (I ^ c)‾`.
 * `Ideal.natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow`: if `x ∈ (I ^ c)‾`, then
   `c ≤ v_I(x)`.
+* `Ideal.natCast_le_asymptoticSamuelFunction_iff`: over a Noetherian ring, `c ≤ v_I(x)` if and only
+  if `x ∈ (I ^ c)‾`. In particular `1 ≤ v_I(x)` if and only if `x ∈ I‾`
+  (`Ideal.one_le_asymptoticSamuelFunction_iff`).
+* `Ideal.asymptoticSamuelFunction_span_singleton_self`: `v_{(a)}(a) = 1` for a regular nonunit `a`.
 
 ## References
 
@@ -201,6 +211,17 @@ theorem asymptoticSamuelFunction_add_le_asymptoticSamuelFunction_mul (x y : R) :
       rw [← ENNReal.add_div, mul_pow, ← ENat.toENNReal_add]
       exact ENNReal.div_le_div_right (ENat.toENNReal_le.2 (adicOrder_add_le_adicOrder_mul I _ _)) _
 
+/-- The asymptotic Samuel function of a principal ideal `(a)` takes the value `1` at a regular
+nonunit `a`. -/
+@[simp]
+theorem asymptoticSamuelFunction_span_singleton_self {a : R} (ha : IsRegular a) (hau : ¬ IsUnit a) :
+    (span {a}).asymptoticSamuelFunction a = 1 := by
+  refine le_antisymm ((asymptoticSamuelFunction_le_iff _).mpr fun n _ ↦ ?_) ?_
+  · rw [adicOrder_span_singleton_pow_self ha hau]
+    exact ENNReal.div_self_le_one
+  · refine (adicOrder_le_asymptoticSamuelFunction _ a).trans' ?_
+    exact_mod_cast (one_le_adicOrder_iff _).mpr (mem_span_singleton_self a)
+
 end CommSemiring
 
 section CommRing
@@ -256,6 +277,82 @@ theorem natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow {c : ℕ}
         push_cast
         ring
     _ ≤ _ := by gcongr
+
+/-- Over a Noetherian valuation domain, `c ≤ v_I(y)` implies `y ∈ I ^ c`. -/
+private theorem mem_pow_of_natCast_le_asymptoticSamuelFunction {V : Type*} [CommRing V] [IsDomain V]
+    [ValuationRing V] [IsNoetherianRing V] {I : Ideal V} {y : V} {c : ℕ}
+    (h : (c : ℝ≥0∞) ≤ I.asymptoticSamuelFunction y) : y ∈ I ^ c := by
+  obtain ⟨a, rfl⟩ := (IsBezout.isPrincipal_of_FG I (IsNoetherian.noetherian I)).principal
+  rw [submodule_span_eq] at h ⊢
+  by_contra hy
+  rw [span_singleton_pow, mem_span_singleton] at hy
+  have hc : c ≠ 0 := fun hc ↦ hy (by simp [hc])
+  have hau : ¬ IsUnit a := fun hau ↦ hy (hau.pow c).dvd
+  obtain ⟨t, ht⟩ := (ValuationRing.dvd_total (a ^ c) y).resolve_left hy
+  have htu : ¬ IsUnit t := fun htu ↦ hy (htu.dvd_mul_right.mp (by rw [← ht]))
+  rcases eq_or_ne a 0 with rfl | ha
+  · -- `y ^ n ≠ 0` for every `n`, so `v_{(0)}(y) = 0`.
+    have hy0 : y ≠ 0 := by
+      rintro rfl
+      exact hy (dvd_zero _)
+    have h0 : (span {(0 : V)}).asymptoticSamuelFunction y ≤ 0 :=
+      (asymptoticSamuelFunction_le_iff _).mpr fun n _ ↦ by
+        rw [(adicOrder_eq_zero_iff _).mpr (by simp [hy0])]
+        simp
+    exact hc (by exact_mod_cast nonpos_iff_eq_zero.mp (h.trans h0))
+  -- `a ^ c = y t` with `t` a nonunit, so `t ^ e = a s` for some `e`, and `a ^ (c e) = y ^ e (a s)`.
+  have := IsHausdorff.of_isDomain (I := span {t}) (mt span_singleton_eq_top.mp htu)
+  obtain ⟨e, s, hs⟩ := TauCeti.PreValuationRing.exists_dvd_pow_of_isHausdorff (ϖ := t) ha
+  have he : e ≠ 0 := by
+    rintro rfl
+    exact hau (.of_mul_eq_one s (by rw [← hs, pow_zero]))
+  have ha1 := asymptoticSamuelFunction_span_singleton_self (IsRegular.of_ne_zero ha) hau
+  set v := (span {a}).asymptoticSamuelFunction
+  have hv (y z : V) : v y + v z ≤ v (y * z) :=
+    asymptoticSamuelFunction_add_le_asymptoticSamuelFunction_mul _ y z
+  have hpow (z : V) {n : ℕ} (hn : n ≠ 0) : v (z ^ n) = n * v z :=
+    asymptoticSamuelFunction_pow _ z hn
+  have hle : ((e * c + 1 : ℕ) : ℝ≥0∞) ≤ (c * e : ℕ) :=
+    calc ((e * c + 1 : ℕ) : ℝ≥0∞) ≤ e * v y + (v a + v s) := by
+          rw [ha1, ← add_assoc]
+          push_cast
+          exact le_add_right (by gcongr)
+      _ ≤ v (y ^ e) + v (a * s) := by
+          rw [hpow y he]
+          gcongr
+          exact hv a s
+      _ ≤ v (a ^ (c * e)) := by
+          rw [pow_mul, ht, mul_pow, hs]
+          exact hv _ _
+      _ = (c * e : ℕ) := by
+          rw [hpow a (mul_ne_zero hc he), ha1, mul_one]
+  rw [Nat.cast_le] at hle
+  lia
+
+/-- Over a Noetherian ring, `c ≤ v_I(x)` exactly when `x ∈ (I ^ c)‾`, for every natural number `c`
+(Huneke–Swanson, Corollary 6.9.1). -/
+@[simp]
+theorem natCast_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] {c : ℕ} :
+    (c : ℝ≥0∞) ≤ I.asymptoticSamuelFunction x ↔ x ∈ (I ^ c).integralClosure := by
+  refine ⟨fun h ↦ mem_integralClosure_iff_forall_isNoetherianRing_valuationRing.mpr
+    fun V _ _ _ _ φ ↦ ?_, natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow I⟩
+  rw [Ideal.map_pow]
+  exact mem_pow_of_natCast_le_asymptoticSamuelFunction
+    (h.trans (asymptoticSamuelFunction_le_asymptoticSamuelFunction_map I φ x))
+
+/-- Over a Noetherian ring, `1 ≤ v_I(x)` exactly when `x` is integral over `I`. -/
+@[simp]
+theorem one_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] :
+    1 ≤ I.asymptoticSamuelFunction x ↔ x ∈ I.integralClosure := by
+  simpa using natCast_le_asymptoticSamuelFunction_iff I (x := x) (c := 1)
+
+/-- The numeral form of `Ideal.natCast_le_asymptoticSamuelFunction_iff`: over a Noetherian ring,
+`c ≤ v_I(x)` exactly when `x ∈ (I ^ c)‾`. -/
+@[simp]
+theorem ofNat_le_asymptoticSamuelFunction_iff [IsNoetherianRing R] {c : ℕ} [c.AtLeastTwo] :
+    (ofNat(c) : ℝ≥0∞) ≤ I.asymptoticSamuelFunction x ↔
+      x ∈ (I ^ (ofNat(c) : ℕ)).integralClosure := by
+  rw [← Nat.cast_ofNat, natCast_le_asymptoticSamuelFunction_iff]
 
 end CommRing
 

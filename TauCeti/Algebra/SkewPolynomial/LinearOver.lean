@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.Algebra.SkewPolynomial.Expand
 public import TauCeti.FieldTheory.Finite.LinearOver
 import TauCeti.Algebra.SkewPolynomial.Coeff
@@ -24,7 +25,9 @@ commutative `R`-algebra by the twisted evaluation `x ↦ ∑ aᵢ x ^ q ^ i`
 
 This action is `K`-linear and turns products into composition. At the variable of `R[X]` it
 identifies `R{τ}` with the `K`-linear polynomials (`Polynomial.IsLinearOver`), the polynomials with
-`f(X + Y) = f(X) + f(Y)` and `f(c X) = c f(X)` for `c ∈ K`, under addition and composition.
+`f(X + Y) = f(X) + f(Y)` and `f(c X) = c f(X)` for `c ∈ K`, under addition and composition. The
+derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`, so this polynomial is separable exactly when
+`a₀` is a unit.
 
 If `q = p ^ r`, then `R{τ}` embeds by `τ ↦ F ^ r` in the ring `R{F}` of twisted polynomials
 with `F * a = a ^ p * F` (`SkewPolynomial.expandRingHom`). The image consists of the
@@ -43,6 +46,12 @@ elements of `R{F}` whose polynomial is `K`-linear, and it is the centralizer of 
   `∑ aᵢ X ^ q ^ i` with `∑ aᵢ τⁱ` in `R{τ}`.
 * `SkewPolynomial.twistedEval_natCard_mul_X_right`: the polynomial of a product in `R{τ}` is the
   composite of the polynomials of the factors.
+* `SkewPolynomial.derivative_twistedEval_natCard_X_right`: the polynomial `∑ aᵢ X ^ q ^ i` has
+  derivative `a₀`.
+* `SkewPolynomial.separable_twistedEval_natCard_X_right_iff`: `∑ aᵢ X ^ q ^ i` is separable exactly
+  when `a₀` is a unit.
+* `SkewPolynomial.splits_map_twistedEval_natCard_X_right`: over a field, if `a₀ ≠ 0`, then
+  `∑ aᵢ X ^ q ^ i` splits in every separably closed extension.
 * `SkewPolynomial.isLinearOver_twistedEval_X_right_iff`: the polynomial of an element of `R{F}` is
   `K`-linear exactly when the element lies in the image of `R{τ}`.
 * `SkewPolynomial.range_expandRingHom`: the image of the ring homomorphism `R{τ} → R{F}` is the
@@ -128,6 +137,29 @@ theorem twistedEval_natCard_mul_X_right [MulSemiringAction (Multiplicative ℕ) 
 theorem isLinearOver_twistedEval_natCard_X_right (f : SkewPolynomial R) :
     (twistedEval (Nat.card K) f (Polynomial.X : R[X])).IsLinearOver K :=
   Polynomial.isLinearOver_iff_mem_span.2 ((range_twistedEval _ Polynomial.X).subset ⟨f, rfl⟩)
+
+omit [Finite K] in
+/-- The derivative of `∑ aᵢ X ^ q ^ i` is the constant `a₀`. -/
+@[simp]
+theorem derivative_twistedEval_natCard_X_right (f : SkewPolynomial R) :
+    Polynomial.derivative (twistedEval (Nat.card K) f (Polynomial.X : R[X])) =
+      Polynomial.C (f.coeff 0) :=
+  derivative_twistedEval_X_right _ (FiniteField.natCast_natCard_eq_zero K R) f
+
+variable {K} in
+/-- The polynomial `∑ aᵢ X ^ q ^ i` is separable exactly when `a₀` is a unit. -/
+theorem separable_twistedEval_natCard_X_right_iff {f : SkewPolynomial R} :
+    (twistedEval (Nat.card K) f (Polynomial.X : R[X])).Separable ↔ IsUnit (f.coeff 0) :=
+  have : NeZero (Nat.card K) := ⟨Nat.card_pos.ne'⟩
+  separable_twistedEval_X_right_iff _ (FiniteField.natCast_natCard_eq_zero K R)
+
+variable {K} in
+/-- If `a₀ ≠ 0`, the polynomial `∑ aᵢ X ^ q ^ i` over a field splits in every separably closed
+extension. -/
+theorem splits_map_twistedEval_natCard_X_right {L E : Type*} [Field L] [Algebra K L] [Field E]
+    [Algebra L E] [IsSepClosed E] {f : SkewPolynomial L} (hf : f.coeff 0 ≠ 0) :
+    ((twistedEval (Nat.card K) f (Polynomial.X : L[X])).map (algebraMap L E)).Splits :=
+  IsSepClosed.splits_codomain _ (separable_twistedEval_natCard_X_right_iff.2 hf.isUnit)
 
 end SkewPolynomial
 

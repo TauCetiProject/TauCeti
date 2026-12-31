@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 public import TauCeti.Analysis.Sobolev.Wkp.ShiftedMollification
-import TauCeti.Analysis.Normed.Affine.Isometry.Basic
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SegmentCondition
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 
 /-!
@@ -63,13 +63,6 @@ private theorem norm_chartNormal (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 
   simp [chartNormal]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Translating by `s` along the chart normal raises the normal chart coordinate by `s`. -/
-private theorem chart_add_smul_chartNormal (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
-    (x : WithLp 2 (ℝ × E)) (s : ℝ) :
-    e (x + s • chartNormal e) = e x + s • WithLp.toLp 2 ((1 : ℝ), (0 : E)) := by
-  rw [e.map_add_smul, chartNormal, LinearIsometryEquiv.apply_symm_apply]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The segment condition in a chart.** Let `K` have its `δ`-thickening inside a chart
 cylinder. If `(L + 1) r ≤ s` and `s + r ≤ δ`, `2 r ≤ δ`, then for every `x ∈ Ω` the closed ball
 of radius `r` around `x + s n`, where `n` is the chart normal, either lies in `Ω` or misses `K`. -/
@@ -92,38 +85,11 @@ private theorem chart_ballCondition {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] With
       Real.norm_of_nonneg hs, mul_one]
   have hxC : e x ∈ normalCylinder a b := hKC (mem_cthickening_of_dist_le x y δ K hyK (by
     linarith [dist_triangle x (x + s • chartNormal e) y, dist_comm y (x + s • chartNormal e)]))
-  have hxΩ := (hc.mem_iff hxC).1 hx
   intro z hz
   rw [mem_closedBall] at hz
   have hzC : e z ∈ normalCylinder a b := hKC (mem_cthickening_of_dist_le z y δ K hyK (by
     linarith [dist_triangle z (x + s • chartNormal e) y, dist_comm y (x + s • chartNormal e)]))
-  refine (hc.mem_iff hzC).2 ?_
-  -- In chart coordinates `e z = e x + s (1, 0) + w` with `‖w‖ ≤ r`.
-  set w := e z - e (x + s • chartNormal e) with hw
-  have hwr : ‖w‖ ≤ r := by
-    rw [hw, ← dist_eq_norm, e.dist_map]
-    exact hz
-  have hez : e z = e x + s • WithLp.toLp 2 ((1 : ℝ), (0 : E)) + w := by
-    rw [hw, chart_add_smul_chartNormal, add_sub_cancel]
-  have hfst : (e z).fst = (e x).fst + s + w.fst := by
-    rw [hez]
-    simp
-  have hsnd : (e z).snd = (e x).snd + w.snd := by
-    rw [hez]
-    simp
-  have hw1 : -r ≤ w.fst := by
-    have := WithLp.norm_fst_le (x := w)
-    rw [Real.norm_eq_abs] at this
-    linarith [neg_abs_le w.fst]
-  have hw2 : ‖w.snd‖ ≤ r := (WithLp.norm_snd_le (x := w)).trans hwr
-  have hLip : φ (e z).snd ≤ φ (e x).snd + L * r := by
-    have h := hc.lipschitzWith.dist_le_mul (e z).snd (e x).snd
-    rw [Real.dist_eq, hsnd, dist_eq_norm, add_sub_cancel_left] at h
-    have hL : (L : ℝ) * ‖w.snd‖ ≤ L * r := mul_le_mul_of_nonneg_left hw2 L.coe_nonneg
-    rw [hsnd]
-    linarith [le_abs_self (φ ((e x).snd + w.snd) - φ (e x).snd)]
-  rw [hfst]
-  nlinarith
+  exact hc.toIsLipschitzChart.mem_of_dist_add_smul_le hx hxC hzC hrs hz
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The translations along the chart normal used in a chart tend to zero. -/

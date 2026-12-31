@@ -1,15 +1,17 @@
 /-
 Copyright (c) 2026 GromovWitten Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: GromovWitten Contributors, Codex
+Authors: GromovWitten Contributors, Codex, The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.RingTheory.ReesAlgebra.Extended
+public import TauCeti.RingTheory.ReesAlgebra.Map
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # Maps of extended Rees algebras
@@ -20,9 +22,20 @@ a comparison homomorphism `R[It,t⁻¹] → S[Jt,t⁻¹]`. If `f` is surjective 
 the affine deformation to the normal cone of a closed subscheme maps into the
 ambient deformation space by a closed immersion.
 
+## Main declarations
+
+* `Ideal.extendedReesAlgebra.map`: the comparison homomorphism.
+* `Ideal.extendedReesAlgebra.map_surjective`: it is surjective if `f` is surjective and `J` is the
+  image ideal of `I`.
+
+## References
+
+* W. Fulton, *Intersection Theory*, 2nd ed., Chapter 5.
+
 ## Source
 
-Adapted from `GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean` in
+The comparison and its surjectivity are adapted from
+`GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean` in
 Paul-Lez/GromovWitten at commit `f27f369076556f42df6f09bb02cdd802fc0bfa2f` (Apache-2.0).
 -/
 
@@ -49,6 +62,12 @@ noncomputable def map (f : R →+* S) (h : I ≤ J.comap f) :
 theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : I.extendedReesAlgebra) :
     (map f h g : S[T;T⁻¹]) = AddMonoidAlgebra.mapRingHom ℤ f (g : R[T;T⁻¹]) :=
   (rfl)
+
+/-- Equal ring homomorphisms induce equal comparison maps. -/
+theorem map_congr {f g : R →+* S} (hfg : f = g) (h : I ≤ J.comap f) :
+    map f h = map g (hfg ▸ h) := by
+  subst hfg
+  rfl
 
 /-- The comparison for the identity ring homomorphism is the identity. -/
 @[simp]
@@ -78,6 +97,15 @@ theorem map_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
   rw [coe_map, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
     ← C_eq_algebraMap, ← C_eq_algebraMap, LaurentPolynomial.mapRingHom_C]
 
+/-- The inclusion of the Rees algebra in the extended Rees algebra commutes with coefficient
+comparison. -/
+@[simp]
+theorem map_toExtendedRees (f : R →+* S) (h : I ≤ J.comap f) (x : reesAlgebra I) :
+    map f h (toExtendedRees I x) = toExtendedRees J (reesAlgebra.map f h x) := by
+  apply Subtype.ext
+  rw [coe_map, coe_toExtendedRees, coe_toExtendedRees, reesAlgebra.coe_map,
+    LaurentPolynomial.mapRingHom_toLaurent]
+
 /-- The symbol map to the special fibre commutes with coefficient comparison. -/
 @[simp]
 theorem toAssociatedGraded_map (f : R →+* S) (h : I ≤ J.comap f)
@@ -93,6 +121,20 @@ theorem toAssociatedGraded_map (f : R →+* S) (h : I ≤ J.comap f)
 theorem map_tInv (f : R →+* S) (h : I ≤ J.comap f) :
     map f h (tInv I) = tInv J := by
   exact Subtype.ext (by rw [coe_map, coe_tInv, coe_tInv, LaurentPolynomial.mapRingHom_T])
+
+/-- Coefficient comparison commutes with evaluation of a polynomial at the deformation
+parameter. -/
+@[simp]
+theorem map_aevalTInv (f : R →+* S) (h : I ≤ J.comap f) :
+    (map f h).comp (aevalTInv I) =
+      (aevalTInv J).toRingHom.comp (Polynomial.mapRingHom f) := by
+  refine RingHom.ext fun p ↦ ?_
+  have he := Polynomial.map_aeval_eq_aeval_map (φ := f) (ψ := map f h)
+    (RingHom.ext fun r ↦ (map_algebraMap f h r).symm) p (tInv I)
+  rw [map_tInv, ← aevalTInv_X I, ← aevalTInv_X J, Polynomial.aeval_algHom_apply,
+    Polynomial.aeval_algHom_apply (aevalTInv J), Polynomial.aeval_X_left_apply,
+    Polynomial.aeval_X_left_apply] at he
+  exact he
 
 /-- An extended Rees element belongs to the kernel precisely when all of its
 coefficients belong to the kernel of the underlying ring map. -/

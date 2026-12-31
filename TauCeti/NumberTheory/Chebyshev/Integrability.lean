@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Integrating weights against the Chebyshev function
@@ -26,6 +27,8 @@ windows `(v, (1 + d) v]` contain fewer primes than predicted.
 * `Chebyshev.measurable_theta_mul_sub_theta`: the increment `v ↦ θ(c v) - θ(v)` is measurable.
 * `Chebyshev.intervalIntegrable_theta_mul_sub_theta_sub_mul_sq`: the squared error
   `v ↦ (θ(c v) - θ(v) - d v)²` is interval integrable on every bounded interval.
+* `Chebyshev.intervalIntegrable_psi_sub_div`: the relative error `(ψ(t) - t) / t` of `ψ` is
+  interval integrable on every bounded interval.
 -/
 
 public section
@@ -36,12 +39,7 @@ open MeasureTheory Set
 theorem IntervalIntegrable.mul_chebyshevTheta {w : ℝ → ℝ} {μ : Measure ℝ} {a b : ℝ}
     (hw : IntervalIntegrable w μ a b) :
     IntervalIntegrable (fun t ↦ w t * Chebyshev.theta t) μ a b := by
-  rw [intervalIntegrable_iff] at hw ⊢
-  refine Integrable.mul_bdd (c := Chebyshev.theta (max a b)) hw
-    Chebyshev.theta_mono.measurable.aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
-  rw [Real.norm_eq_abs, abs_of_nonneg (Chebyshev.theta_nonneg t)]
-  exact Chebyshev.theta_mono ht.2
+  simpa only [mul_comm (w _)] using (Chebyshev.theta_mono.monotoneOn _).intervalIntegrable_mul hw
 
 namespace Chebyshev
 
@@ -73,5 +71,26 @@ theorem intervalIntegrable_theta_mul_sub_theta_sub_mul_sq (c d a b : ℝ) :
     refine abs_le.mpr ⟨?_, ?_⟩ <;> linarith [theta_nonneg (c * v), theta_nonneg v]
   rw [Real.norm_eq_abs, abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) herr 2
+
+/-- The relative error `(ψ(t) - t) / t` of the Chebyshev function `ψ` is interval integrable
+on every bounded interval: it is `-1` for `t < 2`, `t ≠ 0`, and bounded by Chebyshev's bound
+`ψ(t) ≤ (log 4 + 4) t` beyond. -/
+theorem intervalIntegrable_psi_sub_div (a b : ℝ) :
+    IntervalIntegrable (fun t ↦ (ψ t - t) / t) volume a b := by
+  rw [intervalIntegrable_iff]
+  refine Measure.integrableOn_of_bounded (M := Real.log 4 + 5)
+    (measure_mono uIoc_subset_uIcc |>.trans_lt measure_Icc_lt_top).ne
+    ((psi_mono.measurable.sub measurable_id).div measurable_id |>.aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun t ↦ ?_)
+  have hlog : 0 < Real.log 4 := Real.log_pos (by norm_num)
+  rw [Real.norm_eq_abs, abs_div]
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [psi_eq_zero_of_lt_two (by linarith), zero_sub, abs_neg, div_self (abs_ne_zero.2 ht.ne)]
+    linarith
+  · simp only [abs_zero, div_zero]
+    linarith
+  · have h := psi_le_const_mul_self ht.le
+    rw [abs_of_pos ht, div_le_iff₀ ht, abs_le]
+    constructor <;> nlinarith [psi_nonneg t]
 
 end Chebyshev

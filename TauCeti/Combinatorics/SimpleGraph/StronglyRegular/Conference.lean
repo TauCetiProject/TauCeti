@@ -131,11 +131,8 @@ private theorem adjEigenMultiplicity_eq_two_mul [Nonempty V] (h : G.IsSRGWith n 
     have := (mul_eq_zero.1 hx).resolve_left hμ'
     omega
   have htop : G ≠ ⊤ := by
-    obtain ⟨v⟩ := ‹Nonempty V›
     intro hG
-    have hv : G.IsUniversal v := fun w hw ↦ by rw [hG]; exact hw
-    have := (G.degree_eq_card_sub_one v).2 hv
-    rw [h.regular v, h.card] at this
+    have := h.eq_top_iff.1 hG (h.card ▸ Fintype.card_pos)
     omega
   have hfg := (h.adjEigenMultiplicity_srgEigenvalueR_eq_adjEigenMultiplicity_srgEigenvalueS_iff
     hμ htop).2 ⟨hn, hk, hℓ⟩

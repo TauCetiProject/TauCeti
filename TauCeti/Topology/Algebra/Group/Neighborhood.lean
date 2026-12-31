@@ -21,9 +21,10 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
 * `TauCeti.isInducing_iff_nhds_one` characterises inducing group homomorphisms by the neighbourhood
   filters at the identity, assuming only continuous left translations on both groups.
 * `TauCeti.isInducing_iff_nhds_zero` is the additive counterpart.
-* `TauCeti.continuous_of_tendsto_nhds_one` proves continuity of a monoid homomorphism tending to
-  `1` at `1`, assuming only continuous left translations on both domain and codomain;
-  `TauCeti.continuous_of_tendsto_nhds_zero` is the additive counterpart.
+* `TauCeti.continuous_of_tendsto_nhds_one` proves continuity of a homomorphism from a group to a
+  monoid tending to `1` at `1`, assuming only continuous left translations on both domain and
+  codomain; `TauCeti.continuous_of_tendsto_nhds_zero` is the additive counterpart, with an additive
+  group as domain.
 * `TauCeti.preimage_mul_mem_nhds_one` and `TauCeti.frontier_preimage_mul` move a neighbourhood
   of `p` to one of the identity, and a frontier, along left multiplication by `p`;
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
@@ -39,6 +40,9 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
   has a single identity neighbourhood `V` such that each translate `x * V`, `x ∈ K`, lies in
   a member of the cover that may depend on `x`; `IsCompact.lebesgue_number_lemma_nhds_zero` is
   the additive counterpart.
+* `MonoidHom.isClosedEmbedding_of_domRestrict`: a continuous homomorphism is a closed embedding if
+  its restriction to the preimage of some open subgroup is one;
+  `AddMonoidHom.isClosedEmbedding_of_domRestrict` is the additive counterpart.
 * `Subgroup.eventually_mem_iff_exists_mul_eq_of_mem` transports an eventual identity-neighbourhood
   characterisation `f y = x` to the translated form `g * f y = x` near `g ∈ K`.
 * `AddSubgroup.eventually_mem_iff_exists_add_eq_of_mem` is the additive counterpart.
@@ -195,5 +199,36 @@ theorem eventually_mem_iff_exists_mul_eq_of_mem
   simp_rw [eq_inv_mul_iff_mul_eq]
 
 end Subgroup
+
+/-- **A closed embedding of groups is detected on an open subgroup.** Let `f : G →* H` be a
+continuous homomorphism and `U` an open subgroup of `H`. If the restriction of `f` to `f⁻¹(U)` is a
+closed embedding, then so is `f`. -/
+@[to_additive
+  /-- **A closed embedding of additive groups is detected on an open subgroup.** Let `f : G →+ H` be
+  a continuous homomorphism and `U` an open additive subgroup of `H`. If the restriction of `f` to
+  `f⁻¹(U)` is a closed embedding, then so is `f`. -/]
+theorem MonoidHom.isClosedEmbedding_of_domRestrict {H : Type*} [Group H] [TopologicalSpace H]
+    [ContinuousConstSMul H H] {f : G →* H} (hf : Continuous f) {U : Subgroup H}
+    (hU : IsOpen (U : Set H)) (h : Topology.IsClosedEmbedding (f.domRestrict (U.comap f))) :
+    Topology.IsClosedEmbedding f := by
+  have hinj : Function.Injective f := (injective_iff_map_eq_one f).2 fun x hx ↦
+    congrArg Subtype.val (h.injective (a₁ := ⟨x, by simp [hx]⟩) (a₂ := 1) (by simp [hx]))
+  refine .of_continuous_injective_isClosedMap hf hinj fun C hC ↦ ?_
+  refine isClosed_of_closure_subset fun y hy ↦ ?_
+  have hV : IsOpen ((y⁻¹ • ·) ⁻¹' (U : Set H)) := hU.preimage (continuous_const_smul _)
+  obtain ⟨_, hcU, c, _, rfl⟩ := mem_closure_iff.1 hy _ hV (by simp)
+  -- Near `y`, the set `f(C)` is a translate of the image of a closed subset of `f⁻¹(U)`.
+  let C' : Set (U.comap f) := {x | c • (x : G) ∈ C}
+  have hC' : IsClosed ((f c • ·) '' (f.domRestrict (U.comap f) '' C')) :=
+    (Homeomorph.smul (f c)).isClosedMap _ <| h.isClosedMap _ <|
+      hC.preimage ((continuous_const_smul c).comp continuous_subtypeVal)
+  have hsub : f '' C ∩ (y⁻¹ • ·) ⁻¹' (U : Set H) ⊆
+      (f c • ·) '' (f.domRestrict (U.comap f) '' C') := by
+    rintro _ ⟨⟨d, hd, rfl⟩, hdU⟩
+    have hdc : c⁻¹ * d ∈ U.comap f := by
+      simpa [mul_assoc] using U.mul_mem (U.inv_mem hcU) hdU
+    exact ⟨_, ⟨⟨c⁻¹ * d, hdc⟩, by simpa [C'] using hd, rfl⟩, by simp⟩
+  obtain ⟨_, ⟨x, hx, rfl⟩, h'⟩ := closure_minimal hsub hC' (hV.closure_inter ⟨hy, by simp⟩)
+  exact ⟨c * x, hx, by simpa using h'⟩
 
 end

@@ -297,10 +297,7 @@ theorem norm_piLpToBochnerComplexMethod_le {ι : Type*} [Fintype ι] {A : ι →
     (hd : Pairwise (Function.onFun Disjoint A))
     (v : (C.piLp ι p₀ p₁).ComplexMethodSpace θ) :
     ‖C.piLpToBochnerComplexMethod p₀ p₁ hA hμA v‖ ≤ ‖v‖ := by
-  by_cases hθ : θ ∉ Icc (0 : ℝ) 1
-  · simp [ComplexMethodSpace.eq_zero_of_notMem hθ v]
-  rw [not_not] at hθ
-  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
+  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ (M₀ := 1) (M₁ := 1)
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
   · rw [one_mul]
     simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
@@ -460,7 +457,7 @@ theorem lpToBochnerComplexMethod_eq_ofInter_iff (f : Lp (C.ComplexMethodSpace θ
 /-- Every element `u` of the intersection of the Bochner couple is the image of a function in
 `Lᵖ([X₀, X₁]_θ)` under the inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ`, of norm at
 most `‖u‖_{L^{p₀}(X₀)} ^ (1 - θ) ‖u‖_{L^{p₁}(X₁)} ^ θ`. -/
-theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
+theorem exists_lpToBochnerComplexMethod_eq_ofInter
     (u : (C.bochnerCouple p₀ p₁ μ).inter) :
     ∃ f : Lp (C.ComplexMethodSpace θ) p μ,
       C.lpToBochnerComplexMethod hθ hp hp_top f = ComplexMethodSpace.ofInter θ u ∧
@@ -468,14 +465,14 @@ theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
         ‖(C.bochnerCouple p₀ p₁ μ).interSnd u‖ ^ θ := by
   obtain ⟨v, hvu, hmem, hle⟩ := C.exists_interFst_ae_eq_and_memLp_comp hθ hp
     (ComplexMethodSpace.ofInter θ) (fun x ↦ (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
-      ((ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x).trans_eq (one_mul _).symm)) u
+      ((ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow θ x).trans_eq (one_mul _).symm)) u
   rw [ENNReal.ofReal_one, one_mul, ← eLpNorm_congr_ae hmem.coeFn_toLp] at hle
   exact ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
     hvu).2 hmem.coeFn_toLp, Lp.norm_le_norm_rpow_mul_norm_rpow_of_eLpNorm_le hθ hle⟩
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` has dense range: its range contains
 the image of the intersection of the Bochner couple. -/
-theorem denseRange_lpToBochnerComplexMethod [T2Space V] :
+theorem denseRange_lpToBochnerComplexMethod :
     DenseRange (C.lpToBochnerComplexMethod (μ := μ) hθ hp hp_top) := by
   refine Dense.mono ?_ (ComplexMethodSpace.denseRange_ofInter (C := C.bochnerCouple p₀ p₁ μ) θ)
   rintro _ ⟨u, rfl⟩
@@ -597,16 +594,13 @@ theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
     (hd : Pairwise (Function.onFun Disjoint A))
     (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
     ‖C.bochnerToPiLpComplexMethod p₀ p₁ hμA v‖ ≤ ‖v‖ := by
-  by_cases hθ : θ ∉ Icc (0 : ℝ) 1
-  · simp [ComplexMethodSpace.eq_zero_of_notMem hθ v]
-  rw [not_not] at hθ
   have hc₀ (i : ι) (t : ℝ) : μ.real (A i) ^ (1 - p₀.toReal⁻¹) *
       ‖weight (1 - p₀.toReal⁻¹) (1 - p₁.toReal⁻¹) (μ.real (A i)) (t * I)‖ ≤ 1 := by
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
   have hc₁ (i : ι) (t : ℝ) : μ.real (A i) ^ (1 - p₁.toReal⁻¹) *
       ‖weight (1 - p₀.toReal⁻¹) (1 - p₁.toReal⁻¹) (μ.real (A i)) (1 + t * I)‖ ≤ 1 := by
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
-  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
+  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ (M₀ := 1) (M₁ := 1)
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
   · have h := TauCeti.norm_toLp_smul_setIntegral_le (fun i => (hA i).nullMeasurableSet) hμA
       hd.aedisjoint (fun i => hc₀ i t) x
@@ -789,7 +783,7 @@ theorem norm_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpace θ) p μ) :
 /-- **The reverse inclusion `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ ⊆ Lᵖ([X₀, X₁]_θ)`.** For `0 < θ < 1`,
 `1 / p = (1 - θ) / p₀ + θ / p₁` and `p < ∞`, the inclusion
 `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is onto. -/
-theorem lpToBochnerComplexMethod_surjective [T2Space V] :
+theorem lpToBochnerComplexMethod_surjective :
     Function.Surjective (C.lpToBochnerComplexMethod (μ := μ) (p₀ := p₀) (p₁ := p₁)
       (Ioo_subset_Icc_self hθ) hp hp_top) :=
   LinearIsometry.surjective_of_denseRange
@@ -803,7 +797,7 @@ theorem lpToBochnerComplexMethod_surjective [T2Space V] :
 `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ = Lᵖ(μ; [X₀, X₁]_θ)`. The inverse is the inclusion
 `lpToBochnerComplexMethod` (`bochnerComplexMethodEquiv_symm_apply`), and the equivalence keeps
 the underlying function (`ofLp_toSum_compLp_bochnerComplexMethodEquiv`). -/
-def bochnerComplexMethodEquiv [T2Space V] :
+def bochnerComplexMethodEquiv :
     (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ ≃ₗᵢ[ℂ] Lp (C.ComplexMethodSpace θ) p μ :=
   (LinearIsometry.equivOfDenseRange
     ⟨(C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top).toLinearMap,
@@ -811,21 +805,21 @@ def bochnerComplexMethodEquiv [T2Space V] :
     (C.denseRange_lpToBochnerComplexMethod _ hp hp_top)).symm
 
 @[simp]
-theorem bochnerComplexMethodEquiv_symm_apply [T2Space V] (f : Lp (C.ComplexMethodSpace θ) p μ) :
+theorem bochnerComplexMethodEquiv_symm_apply (f : Lp (C.ComplexMethodSpace θ) p μ) :
     (C.bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top).symm f =
       C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f := by
   rw [bochnerComplexMethodEquiv, LinearIsometryEquiv.symm_symm]
   exact congrFun (LinearIsometry.coe_equivOfDenseRange _ _) f
 
 @[simp]
-theorem lpToBochnerComplexMethod_bochnerComplexMethodEquiv [T2Space V]
+theorem lpToBochnerComplexMethod_bochnerComplexMethodEquiv
     (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
     C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top
       (C.bochnerComplexMethodEquiv hθ hp hp_top v) = v := by
   rw [← C.bochnerComplexMethodEquiv_symm_apply hθ hp hp_top, LinearIsometryEquiv.symm_apply_apply]
 
 @[simp]
-theorem bochnerComplexMethodEquiv_lpToBochnerComplexMethod [T2Space V]
+theorem bochnerComplexMethodEquiv_lpToBochnerComplexMethod
     (f : Lp (C.ComplexMethodSpace θ) p μ) :
     C.bochnerComplexMethodEquiv (p₀ := p₀) (p₁ := p₁) hθ hp hp_top
       (C.lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f) = f := by
@@ -834,7 +828,7 @@ theorem bochnerComplexMethodEquiv_lpToBochnerComplexMethod [T2Space V]
 /-- `bochnerComplexMethodEquiv` keeps the underlying function: the image of `v`, with values taken
 in `X₀ + X₁`, is the element of `L¹ + L^∞` that `v` represents. -/
 @[simp]
-theorem ofLp_toSum_compLp_bochnerComplexMethodEquiv [T2Space V]
+theorem ofLp_toSum_compLp_bochnerComplexMethodEquiv
     (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
     L1AddLinfty.ofLp
         (ComplexMethodSpace.toSum.compLp (C.bochnerComplexMethodEquiv hθ hp hp_top v)) =

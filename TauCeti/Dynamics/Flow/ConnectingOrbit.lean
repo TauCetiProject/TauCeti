@@ -13,9 +13,13 @@ public import TauCeti.Topology.Path.Extend.Real
 
 Time translation on the points of a set `S` defines `Flow.orbitRelOn`, with no separation
 assumption on the phase space; reversing time does not change it (`Flow.orbitRelOn_reverse`). If
-`S` is invariant, flowing a point does not change its class (`Flow.quotient_mk_restrict_apply`),
-and the projection from `S` to the quotient is open (`Flow.isOpenMap_quotient_mk_orbitRelOn`). So
-convergence of classes lifts to convergence of time translates of representatives
+`S` is invariant, flowing a point does not change its class (`Flow.quotient_mk_restrict_apply`), so
+convergence of time translates of points gives convergence of their classes
+(`Flow.tendsto_quotient_mk_of_tendsto_apply`), and the quotient is compact when it is
+pseudometrizable and every sequence has such convergent translates of a subsequence
+(`Flow.compactSpace_quotient_orbitRelOn`). The projection from `S` to the quotient is open
+(`Flow.isOpenMap_quotient_mk_orbitRelOn`). So, conversely, convergence of classes lifts to
+convergence of time translates of representatives
 (`Flow.neBot_comap_fst_inf_comap_of_tendsto_quotient_mk`). For the connecting set
 `S = Wᵘ(p) ∩ Wˢ(q)` the relation `Flow.orbitRelOn` is `Flow.connectingOrbitSetoid`, whose quotient
 represents unparametrized connecting orbits; unions of connecting sets, such as the trajectories
@@ -46,7 +50,9 @@ The range of the path is the orbit of `y` together with `p` and `q`
 (`Flow.range_connectingPath`), so in a Hausdorff space this set is closed
 (`Flow.isClosed_insert_insert_orbit`), and it is the closure of the orbit (`Flow.closure_orbit`).
 A closed part of this closure avoiding `p` is carried into any neighbourhood of `q` by some time
-map of the flow (`Flow.exists_mapsTo_of_subset_insert_orbit`).
+map of the flow (`Flow.exists_mapsTo_of_subset_insert_orbit`). In a Hausdorff space such closed
+connecting orbits are disjoint as soon as their pairs of limits are
+(`Flow.disjoint_insert_insert_orbit`).
 -/
 
 public section
@@ -82,6 +88,34 @@ theorem orbitRelOn_reverse (φ : _root_.Flow ℝ E) (S : Set E) :
 theorem quotient_mk_restrict_apply (hS : IsInvariant φ S) (t : ℝ) (x : ↥S) :
     Quotient.mk (orbitRelOn φ S) (φ.restrict hS t x) = Quotient.mk _ x :=
   Quotient.eq.2 ((orbitRelOn_apply _ _).2 ⟨t, (coe_restrict_apply ..).symm⟩)
+
+/-- **Convergence in the quotient by time translation.** If time translates `φ (τ i) (G i)` of
+points `G i` of an invariant set `S` converge to a point `w` of `S`, then the classes of the `G i`
+converge to the class of `w`. -/
+theorem tendsto_quotient_mk_of_tendsto_apply (hS : IsInvariant φ S) {ι : Type*} {l : Filter ι}
+    {G : ι → S} {τ : ι → ℝ} {w : S} (h : Tendsto (fun i ↦ φ (τ i) (G i).val) l (𝓝 w.val)) :
+    Tendsto (fun i ↦ Quotient.mk (orbitRelOn φ S) (G i)) l (𝓝 (Quotient.mk _ w)) := by
+  have hG : (fun i ↦ Quotient.mk (orbitRelOn φ S) (G i)) =
+      fun i ↦ Quotient.mk _ (φ.restrict hS (τ i) (G i)) :=
+    funext fun i ↦ (quotient_mk_restrict_apply hS _ _).symm
+  rw [hG]
+  exact (continuous_quotient_mk'.tendsto w).comp
+    (tendsto_subtype_rng.2 (by simpa only [coe_restrict_apply] using h))
+
+/-- **Compactness of the quotient by time translation.** If the quotient of an invariant set `S` by
+time translation is pseudometrizable, and every sequence in `S` has a subsequence some time
+translates of which converge to a point of `S`, then the quotient is compact. -/
+theorem compactSpace_quotient_orbitRelOn
+    [TopologicalSpace.PseudoMetrizableSpace (Quotient (orbitRelOn φ S))]
+    (hS : IsInvariant φ S)
+    (h : ∀ G : ℕ → S, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ (τ : ℕ → ℝ) (w : S),
+      Tendsto (fun n ↦ φ (τ n) (G (ψ n)).val) atTop (𝓝 w.val)) :
+    CompactSpace (Quotient (orbitRelOn φ S)) := by
+  refine isCompact_univ_iff.1 (IsSeqCompact.isCompact fun q _ ↦ ?_)
+  choose G hG using fun k ↦ Quotient.exists_rep (q k)
+  obtain ⟨ψ, hψ, τ, w, hw⟩ := h G
+  refine ⟨Quotient.mk _ w, mem_univ _, ψ, hψ, ?_⟩
+  simpa only [Function.comp_def, hG] using tendsto_quotient_mk_of_tendsto_apply hS hw
 
 /-- The projection from an invariant set `S` to its quotient by time translation is open. -/
 theorem isOpenMap_quotient_mk_orbitRelOn (hS : IsInvariant φ S) :
@@ -280,6 +314,26 @@ theorem exists_mapsTo_of_subset_insert_orbit [T2Space α] (hp : y ∈ unstableSe
       exact hS s h hz
     have := hT (T - S + s) (by linarith)
     rwa [map_add] at this
+
+/-- **Closed connecting orbits with disjoint pairs of limits are disjoint.** If the trajectory of
+`y` runs from `p` to `q` and the trajectory of `y'` from `p'` to `q'`, and `{p, q}` and `{p', q'}`
+are disjoint, then the two orbits completed by their limits are disjoint: every point of the first
+has forward limit `p` or `q`, and every point of the second has forward limit `p'` or `q'`. -/
+theorem disjoint_insert_insert_orbit [T2Space α] {p' q' y' : α} (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) (hp' : y' ∈ unstableSet φ p') (hq' : y' ∈ stableSet φ q')
+    (h : Disjoint ({p, q} : Set α) {p', q'}) :
+    Disjoint (insert p (insert q (orbit φ y))) (insert p' (insert q' (orbit φ y'))) := by
+  have key {a b z x : α} (ha : z ∈ unstableSet φ a) (hb : z ∈ stableSet φ b)
+      (hx : x ∈ insert a (insert b (orbit φ z))) : ∃ c ∈ ({a, b} : Set α), x ∈ stableSet φ c := by
+    rcases hx with rfl | rfl | hx
+    · exact ⟨x, mem_insert _ _, self_mem_stableSet_iff.2 (fixed_of_mem_unstableSet ha)⟩
+    · exact ⟨x, mem_insert_of_mem _ rfl, self_mem_stableSet_iff.2 (fixed_of_mem_stableSet hb)⟩
+    · obtain ⟨t, rfl⟩ := (mem_orbit_iff φ).1 hx
+      exact ⟨b, mem_insert_of_mem _ rfl, (apply_mem_stableSet_iff φ t).2 hb⟩
+  refine disjoint_left.2 fun x hx hx' ↦ ?_
+  obtain ⟨c, hc, hxc⟩ := key hp hq hx
+  obtain ⟨c', hc', hxc'⟩ := key hp' hq' hx'
+  exact disjoint_left.1 h hc (eq_of_mem_stableSet_of_mem_stableSet hxc hxc' ▸ hc')
 
 end ConnectingPath
 

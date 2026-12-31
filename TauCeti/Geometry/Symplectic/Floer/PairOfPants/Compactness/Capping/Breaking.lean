@@ -160,7 +160,7 @@ private theorem floer_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_
   have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q hKH
     hH hHd hU (hu.mdifferentiableOn one_ne_zero) le_rfl
     (fun ζ _ ↦ equivRealProdCLM_symm_positiveEndChart_ne_zero hq ζ) hΩ.measurableSet (t₀ := 0)
-    (by rw [zero_add])).trans hE
+    (by rw [zero_add]; exact prod_mono subset_rfl Ioo_subset_Ico_self)).trans hE
   have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) := floerEnergyDensity_nonneg hω
     (hJqt _ _) (hfl' z (le_of_lt hz.1))
   -- The vector fields of the data `0` and `H'_q(t) dt` are continuous.

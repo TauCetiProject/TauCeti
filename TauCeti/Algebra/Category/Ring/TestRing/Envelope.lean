@@ -38,7 +38,7 @@ this `u`-small family of test-ring quotients yields `envelopeFunctor R`.
   test ring factoring through some `R o` also factors through `(envelopeUnit R).app S`.
 * `TauCeti.TestRingCat.exists_hom_comp_envelopeUnit`,
   `TauCeti.TestRingCat.exists_natTrans_testRing_and_factors`: categorical forms in
-  `TauCeti.TestRingCat.{u}`.
+  `TauCeti.TestRingCat.{u}`, the second for families indexed by any `u`-small type.
 
 ## References
 
@@ -155,15 +155,18 @@ theorem exists_hom_comp_envelopeUnit (R : J → CommRingCat.{u}) (o : J)
   obtain ⟨ψ, hψ⟩ := exists_ringHom_comp_envelopeUnit R o φ.hom
   exact ⟨ObjectProperty.homMk (CommRingCat.ofHom ψ), CommRingCat.hom_ext hψ⟩
 
-/-- For any family `R : J → CommRingCat.{u}` of commutative rings, there exist a functor
+/-- For any `u`-small family `R : ι → CommRingCat.{u}` of commutative rings, there exist a functor
 `E : CommRingCat.{u} ⥤ TestRingCat.{u}` and a natural transformation
 `θ : 𝟭 CommRingCat.{u} ⟶ E ⋙ CommRingCat.isTestRing.ι` through which every morphism from any
 `R o` to a test ring factors. -/
-theorem exists_natTrans_testRing_and_factors (R : J → CommRingCat.{u}) :
+theorem exists_natTrans_testRing_and_factors {ι : Type*} [Small.{u} ι] (R : ι → CommRingCat.{u}) :
     ∃ (E : CommRingCat.{u} ⥤ TestRingCat.{u})
       (θ : 𝟭 CommRingCat.{u} ⟶ E ⋙ CommRingCat.isTestRing.ι),
-      ∀ (o : J) (A : TestRingCat.{u}) (φ : R o ⟶ A.obj),
-        ∃ ψ : E.obj (R o) ⟶ A, θ.app (R o) ≫ ψ.hom = φ :=
-  ⟨envelopeFunctor R, envelopeUnit R, exists_hom_comp_envelopeUnit R⟩
+      ∀ (o : ι) (A : TestRingCat.{u}) (φ : R o ⟶ A.obj),
+        ∃ ψ : E.obj (R o) ⟶ A, θ.app (R o) ≫ ψ.hom = φ := by
+  let R' (i : Shrink.{u} ι) : CommRingCat.{u} := R ((equivShrink ι).symm i)
+  refine ⟨envelopeFunctor R', envelopeUnit R', fun o A φ ↦ ?_⟩
+  obtain ⟨i, rfl⟩ := (equivShrink ι).symm.surjective o
+  exact exists_hom_comp_envelopeUnit R' i A φ
 
 end TauCeti.TestRingCat

@@ -298,11 +298,7 @@ theorem natCard_torsionCoeff [W.IsElliptic] {m : ℕ} (hm : IsUnit (m : K)) :
     rw [Int.cast_natCast]
     exact hm.natCast_ne_zero_of_algebra
   rw [Nat.card_congr (AddEquiv.torsionByCongr W.pointCoeffEquiv.symm _).toEquiv]
-  -- `W.PointCoeff` carries the group law for one choice of decidable equality on `Kˢ`, and
-  -- `natCard_torsionBy` is stated for another; the two choices agree.
-  have hI : (fun a b ↦ Subtype.instDecidableEq a b : DecidableEq (SeparableClosure K)) =
-      fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  rw [hI, WeierstrassCurve.natCard_torsionBy (W.baseChange (SeparableClosure K)) hm',
+  rw [WeierstrassCurve.natCard_torsionBy (W.baseChange (SeparableClosure K)) hm',
     Int.natAbs_natCast]
 
 /-- **The quotient of `E(Kˢ)[n]` by a subgroup of order `n` has order `n`**, for `W` elliptic and

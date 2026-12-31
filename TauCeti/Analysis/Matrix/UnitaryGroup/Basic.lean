@@ -35,6 +35,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   `Aᴴ A` is a scalar matrix and `‖det A‖ = 1` is unitary. This turns conditions that determine a
   matrix only up to a scalar factor, such as those coming from its action on a projective space,
   into unitarity.
+* `Matrix.mem_unitaryGroup_of_transpose_mul_map_star_eq_scalar`: the same with the conjugate on the
+  other factor, for a matrix `A` for which `Aᵀ conj(A)` is a scalar matrix.
 * `Matrix.inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq`: a matrix `A` over `ℝ` or `ℂ`
   with `A Aᴴ = r • 1` for a positive real number `r` becomes unitary after division by `√r`.
 * `Matrix.forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup`: a complex `2 × 2` matrix is
@@ -96,6 +98,15 @@ theorem mem_unitaryGroup_of_star_mul_self_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
     (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     Fintype.card_ne_zero).mp hpow]
   simp
+
+/-- **Recognizing unitary matrices, with the conjugate on the right.** If `Aᵀ conj(A)` is a scalar
+matrix and the determinant of `A` has norm one, then `A` is unitary. -/
+theorem mem_unitaryGroup_of_transpose_mul_map_star_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
+    {A : Matrix n n 𝕜} {u : 𝕜} (hdet : ‖A.det‖ = 1) (h : Aᵀ * A.map star = scalar n u) :
+    A ∈ unitaryGroup n 𝕜 := by
+  refine mem_unitaryGroup_of_star_mul_self_eq_scalar (u := u) hdet ?_
+  have h' := (transpose_mul_mul_map_star_eq_iff A 1 (scalar n u)).1 (by rw [Matrix.mul_one, h])
+  simpa [star_eq_conjTranspose] using h'
 
 /-- **Normalizing a matrix with orthogonal rows of a common length.** If `A Aᴴ = r • 1` for a
 positive real number `r`, then `A / √r` is unitary. -/

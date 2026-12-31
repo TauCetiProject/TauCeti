@@ -115,6 +115,12 @@ noncomputable def bDeRhamPlusMap (g : R →ₐ[O] S) :
     BDeRhamPlus π R p f Q →ₐ[O] BDeRhamPlus π S p f Q' :=
   AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g)
 
+/-- The defining formula of `bDeRhamPlusMap`. -/
+theorem bDeRhamPlusMap_def (g : R →ₐ[O] S) :
+    bDeRhamPlusMap π p f Q Q' g =
+      AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g) :=
+  (rfl)
+
 /-- Modulo the `n`-th powers of the ideals of the untilts, `bDeRhamPlusMap` is the map induced by
 `mapAway`. -/
 @[simp]
@@ -184,6 +190,30 @@ theorem fontaineThetaAway_mapAway (g : R →ₐ[O] S) (h : C →+* D)
     IsLocalization.ringHom_ext (.powers (algebraMap O W[R, Q] π)) <| RingHom.ext fun y ↦ by
       simp [hgh]
   exact congr($key x)
+
+omit [CharP (S ⧸ Ideal.span {algebraMap O S π}) p]
+  [IsAdicComplete (Ideal.span {algebraMap O S π}) S] in
+variable (R C) in
+/-- The canonical isomorphism between two localizations `C` and `C'` of `R` away from `π` commutes
+with Fontaine's maps to them. As a `simp` lemma it has high priority, to apply before
+`IsLocalization.algEquiv_apply`, which unfolds the isomorphism. -/
+@[simp high]
+theorem algEquiv_fontaineThetaAway (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
+    [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] (x : L[R, Q]) :
+    IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' (fontaineThetaAway π R p f Q C x) =
+      fontaineThetaAway π R p f Q C' x := by
+  simpa using (fontaineThetaAway_mapAway π p f Q Q (AlgHom.id O R)
+    (IsLocalization.algEquiv (.powers (algebraMap O R π)) C C' : C →+* C') (by simp) x).symm
+
+variable (R C) in
+/-- Surjectivity of Fontaine's map after inverting `π` does not depend on the localization of `R`
+away from `π`. -/
+theorem surjective_fontaineThetaAway_iff (C' : Type*) [CommRing C'] [Algebra O C'] [Algebra R C']
+    [IsScalarTower O R C'] [IsLocalization.Away (algebraMap O R π) C'] :
+    Function.Surjective (fontaineThetaAway π R p f Q C) ↔
+      Function.Surjective (fontaineThetaAway π R p f Q C') := by
+  rw [← EquivLike.comp_surjective _ (IsLocalization.algEquiv (.powers (algebraMap O R π)) C C')]
+  exact iff_of_eq (congrArg _ (funext (algEquiv_fontaineThetaAway π R p f Q C C')))
 
 /-- **Naturality of Fontaine's map on `B_dR⁺`**: over a map `h : R[1/π] → S[1/π]` extending `g`,
 the map induced by `g` intertwines Fontaine's maps. -/

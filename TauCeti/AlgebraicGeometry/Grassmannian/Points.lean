@@ -56,6 +56,8 @@ Consequently, a map on points natural in the algebra is induced by a morphism of
 * `Module.Grassmannian.toSchemeHom_chartHomEquiv_id`: `chartι R x` classifies the universal point
   of `ChartAlgebra R x`.
 * `Module.Grassmannian.toSchemeHom_map`: naturality of `toSchemeHom` in the algebra.
+* `Module.Grassmannian.toSchemeHom_comp_eqToHom`: the identification of the Grassmannian schemes of
+  two equal ranks, on points.
 * `Module.Grassmannian.map_sectionsPoint`: the points classified by the restrictions of a
   morphism to nested affine opens are related by restriction of functions.
 * `Module.Grassmannian.toSchemeHom_sectionsPoint_comp`: the points classified by the restrictions
@@ -356,6 +358,16 @@ theorem toSchemeHom_toSpec (N : G(k, A ⊗[R] M; A)) :
       congr 1
       ext r
       simp [← IsScalarTower.algebraMap_apply]
+
+/-- If the ranks `k` and `k'` are equal, the identification of `G(k, M)` with `G(k', M)` sends the
+point classifying `N` to the point classifying `N'`, for `N` and `N'` with the same underlying
+submodule. -/
+@[reassoc]
+theorem toSchemeHom_comp_eqToHom {k' : ℕ} (hk : k = k') {N : G(k, A ⊗[R] M; A)}
+    {N' : G(k', A ⊗[R] M; A)} (h : N.toSubmodule = N'.toSubmodule) :
+    toSchemeHom N ≫ eqToHom (congrArg (scheme R M) hk) = toSchemeHom N' := by
+  subst hk
+  rw [eqToHom_refl, Category.comp_id, Module.Grassmannian.ext h]
 
 /-- Distinct points are classified by distinct morphisms. -/
 theorem toSchemeHom_injective :

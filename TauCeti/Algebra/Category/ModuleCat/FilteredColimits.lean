@@ -25,7 +25,8 @@ in the apex already have a common image somewhere deeper in the diagram
 `AddCommGrpCat`, which reflects colimits whatever the universes of the ring and the modules. This
 covers modules of chains with local coefficients, whose universe is that of the space rather than
 that of the ring. Over a directed order, injectivity only needs checking on elements mapped to zero
-in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`). In particular a
+in the apex (`TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`), again by reflecting the
+criterion for abelian groups. In particular a
 subdiagram that eventually exhausts a directed diagram has the same colimit
 (`TauCeti.ModuleCat.isColimitPrecomposeOfInjective`).
 
@@ -86,16 +87,15 @@ def isColimitOfJointlySurjectiveOfMapEqZero {ι : Type u} [Preorder ι] [IsDirec
     (hsurj : ∀ x : t.pt, ∃ (j : ι) (y : F.obj j), (t.ι.app j).hom y = x)
     (hzero : ∀ (i : ι) (x : F.obj i), (t.ι.app i).hom x = 0 →
       ∃ (j : ι) (hij : i ≤ j), (F.map (homOfLE hij)).hom x = 0) :
-    IsColimit t :=
-  isColimitOfJointlySurjective t hsurj fun i j xi xj hij ↦ by
-    obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
-    -- the difference of the two images at a common upper bound vanishes in the apex
-    obtain ⟨m, hlm, hm⟩ := hzero l ((F.map (homOfLE hil)).hom xi - (F.map (homOfLE hjl)).hom xj)
-      (by rwa [map_sub, sub_eq_zero, ← ConcreteCategory.comp_apply, Cocone.w,
-        ← ConcreteCategory.comp_apply, Cocone.w])
-    refine ⟨m, homOfLE (hil.trans hlm), homOfLE (hjl.trans hlm), ?_⟩
-    rwa [map_sub, sub_eq_zero, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      ← F.map_comp, ← F.map_comp] at hm
+    IsColimit t := by
+  let Φ := forget₂ (_root_.ModuleCat.{v} R) _root_.AddCommGrpCat.{v}
+  let hc : IsColimit (Φ.mapCocone t) :=
+    -- by definition, `Φ` keeps the elements of the modules and the values of the maps
+    AddCommGrpCat.isColimitOfJointlySurjectiveOfMapEqZero (Φ.mapCocone t) hsurj fun i x hx ↦
+      let ⟨j, hij, h⟩ := hzero i x hx
+      ⟨j, homOfLE hij, h⟩
+  have : HasColimit (F ⋙ Φ) := ⟨⟨_, hc⟩⟩
+  exact isColimitOfReflects Φ hc
 
 /-! ### Elements of filtered colimits -/
 

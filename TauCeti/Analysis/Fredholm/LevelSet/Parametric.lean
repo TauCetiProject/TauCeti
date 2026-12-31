@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.LevelSet.Smooth
 public import TauCeti.Analysis.Fredholm.LevelSet.Tangent
 public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Fredholm.SardSmale
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
@@ -71,6 +72,8 @@ smooth compatibility and a countable cover, and is not asserted here.
   set of parameters.
 * `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl`: the same, stated
   for a map whose derivative at the solution is a given universal operator `D.coprod T`.
+* `TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul`: the same, for
+  the family `S + ∑ cᵢ Nᵢ` of maps perturbed by finitely many variations.
 
 ## References
 
@@ -557,6 +560,39 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl {f : E 
   obtain ⟨U, hU, hUQ⟩ := (mem_nhds_subtype _ _ _).1 hQ
   exact ⟨U, hU, N, hN, fun x l hxl h0 hlN ↦
     by_contra fun hns ↦ hlN (hQN ⟨(x, l), h0⟩ (hUQ hxl) hns)⟩
+
+omit [CompleteSpace Λ] [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] in
+/-- **Local parametric transversality for finitely many variations.** Let `S` and `Nᵢ` be maps
+between Banach spaces that are `Cⁿ` at `x₀`, let `(x₀, c₀)` solve `S x + ∑ cᵢ Nᵢ x = y`, let the
+derivative `D` of `S + ∑ c₀ᵢ Nᵢ` at `x₀` be Fredholm with `n > max (index D, 0)`, and let the range
+of `D` and the vectors `Nᵢ x₀` together span `F`. Then for `c` outside a nowhere dense set, the
+derivative of `S + ∑ cᵢ Nᵢ` is onto at every solution `(x, c)` near `(x₀, c₀)`. -/
+theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul {ι : Type*}
+    [Fintype ι] {S : E → F} {N : ι → E → F} {n : ℕ} {x₀ : E} {c₀ : ι → ℝ} {y : F}
+    (hS : ContDiffAt ℝ n S x₀) (hN : ∀ i, ContDiffAt ℝ n (N i) x₀)
+    (h₀ : S x₀ + ∑ i, c₀ i • N i x₀ = y)
+    (hFred : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).IsFredholm)
+    (hspan : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).range ⊔
+      Submodule.span ℝ (range fun i ↦ N i x₀) = ⊤)
+    (hn : (fderiv ℝ S x₀ + ∑ i, c₀ i • fderiv ℝ (N i) x₀).index.toNat < n) :
+    ∃ U ∈ 𝓝 (x₀, c₀), ∃ Z : Set (ι → ℝ), IsNowhereDense Z ∧ ∀ x c, (x, c) ∈ U →
+      S x + ∑ i, c i • N i x = y → c ∉ Z →
+        Surjective (fderiv ℝ S x + ∑ i, c i • fderiv ℝ (N i) x) := by
+  have hn0 : (n : ℕ∞ω) ≠ 0 := by exact_mod_cast (Nat.zero_le _).trans_lt hn |>.ne'
+  -- `S` and every `Nᵢ` stay `Cⁿ`, hence strictly differentiable, on a neighbourhood of `x₀`.
+  have hev : ∀ᶠ x in 𝓝 x₀, ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x :=
+    (hS.eventually (by simp)).and (Filter.eventually_all.2 fun i ↦ (hN i).eventually (by simp))
+  have hf {x : E} (hx : ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x) (c : ι → ℝ) :=
+    (hx.1.hasStrictFDerivAt_fderiv hn0).add_sum_smul_snd c
+      fun i ↦ (hx.2 i).hasStrictFDerivAt_fderiv hn0
+  obtain ⟨U, hU, Z, hZ, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
+    (f := fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (z := (x₀, c₀)) h₀
+    (hS.add_sum_smul_snd c₀ hN) (hf hev.self_of_nhds c₀).hasFDerivAt hFred
+    (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hn
+  refine ⟨U ∩ Prod.fst ⁻¹' {x | ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x},
+    Filter.inter_mem hU (continuousAt_fst.preimage_mem_nhds hev), Z, hZ, fun x c hxc h hc ↦ ?_⟩
+  have h' := hreg x c hxc.1 h hc
+  rwa [(hf hxc.2 c).hasFDerivAt.fderiv, ContinuousLinearMap.coprod_comp_inl] at h'
 
 end Real
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -23,11 +24,28 @@ the variations on `s ∩ (-∞, y]` for the points `y < x` of `s`, once the last
 Without the last increment, the variation up to `y` tends to the variation on `s ∩ (-∞, x)`, and
 there `y` need not be in `s` (`eVariationOn.tendsto_inter_Iic_nhdsLT`).
 
-There is no assumption on `f`: the variations can be infinite, and `f` need not have a left limit
-at `x`. When it has one, Mathlib's `eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist`
-expresses the jump of the variation at `x` through this limit. The statements here use only the
-values of `f`, so they apply to functions of locally bounded variation with values in a space that
-is not complete, and they are suited to measurability arguments.
+Consequently, if the variations up to the points of `s` before `x` are all at most `r`, then the
+variation up to `x` is at most `r` plus a bound on the last increment. This bound can be one on the
+distances between `f x` and all the earlier values (`eVariationOn.inter_Iic_le_add_of_edist_le`),
+for instance twice the supremum of the norm (`eVariationOn.Iic_le_add_two_mul_biSup_eNorm`). On the
+whole order it can also be a bound on the jump of `f` at `x`, computed from the left limit or from
+the predecessor of `x` (`eVariationOn.Iic_le_add_of_tendsto_nhdsLT`).
+
+The approximation results have no assumption on `f`: the variations can be infinite, and `f` need
+not have a left limit at `x`. When `x` is a limit of points of `s` before it, that is,
+`(𝓝[s ∩ Iio x] x).NeBot`, and `f` has a left limit there, Mathlib's
+`eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist` writes the variation up to `x` as the
+variation on `s ∩ (-∞, x)` plus the distance between `f x` and this limit. When `x` has a
+predecessor in `s`, `eVariationOn.inter_Iic_eq_add_edist_of_isGreatest` gives the same decomposition
+with the value at the predecessor in place of the limit. If the variation on `s ∩ (-∞, x)` is
+finite, the last term is therefore the jump of the variation at `x`; if it is infinite, both sides
+are infinite and the identities do not determine the last term.
+
+The approximation results and the bounds by distances or norms use only the values of `f`, so they
+apply to functions of locally bounded variation with values in a space that is not complete, and
+they are suited to measurability arguments. The bound by the jump,
+`eVariationOn.Iic_le_add_of_tendsto_nhdsLT`, is the exception: it takes a left limit of `f` at `x`
+as a hypothesis.
 -/
 
 public section
@@ -88,6 +106,32 @@ private theorem exists_lt_inter_Iic_add_edist {f : α → E} {c : ℝ≥0∞}
       gcongr
       exact hle m m.le_succ
 
+/-- If the variation up to every point of `s` before `x` is at most `r`, and the value at `x` is at
+distance at most `C` from all the values at these points, then the variation up to `x` is at most
+`r + C`. -/
+theorem inter_Iic_le_add_of_edist_le {f : α → E} {r C : ℝ≥0∞}
+    (hr : ∀ y ∈ s ∩ Iio x, eVariationOn f (s ∩ Iic y) ≤ r)
+    (hC : ∀ y ∈ s ∩ Iio x, edist (f y) (f x) ≤ C) :
+    eVariationOn f (s ∩ Iic x) ≤ r + C := by
+  refine le_of_forall_lt fun c hc ↦ ?_
+  obtain ⟨b, hb, hcb⟩ := exists_lt_inter_Iic_add_edist hc
+  exact hcb.trans_le (add_le_add (hr b hb) (hC b hb))
+
+/-- If the variation up to every point before `x` is at most `r`, then the variation up to `x` is at
+most `r` plus twice the supremum of the norm up to `x`. -/
+theorem Iic_le_add_two_mul_biSup_eNorm {E : Type*} [SeminormedAddGroup E] {f : α → E}
+    {r : ℝ≥0∞} (hr : ∀ y < x, eVariationOn f (Iic y) ≤ r) :
+    eVariationOn f (Iic x) ≤ r + 2 * ⨆ y ≤ x, ‖f y‖ₑ := by
+  suffices h : eVariationOn f (univ ∩ Iic x) ≤ r + 2 * ⨆ y ≤ x, ‖f y‖ₑ by rwa [univ_inter] at h
+  refine inter_Iic_le_add_of_edist_le (fun y hy ↦ (univ_inter (Iic y)).symm ▸ hr y hy.2)
+    fun y hy ↦ ?_
+  have hle {z : α} (hz : z ≤ x) : ‖f z‖ₑ ≤ ⨆ y ≤ x, ‖f y‖ₑ :=
+    le_iSup₂ (f := fun y (_ : y ≤ x) ↦ ‖f y‖ₑ) z hz
+  calc edist (f y) (f x) ≤ edist (f y) 0 + edist (f x) 0 := edist_triangle_right _ _ _
+    _ = ‖f y‖ₑ + ‖f x‖ₑ := by simp only [edist_zero_right]
+    _ ≤ 2 * ⨆ y ≤ x, ‖f y‖ₑ :=
+      (add_le_add (hle (le_of_lt hy.2)) (hle le_rfl)).trans_eq (two_mul _).symm
+
 variable [TopologicalSpace α] [ClosedIicTopology α]
 
 /-- As `y` tends to a point `x` of `s` from the left in `s`, the variation up to `y` plus the
@@ -123,5 +167,30 @@ theorem tendsto_inter_Iic_nhdsLT (f : α → E) (s : Set α) (x : α) :
     exact hcb.trans_le (eVariationOn.mono f fun z hz ↦ ⟨hz.1.1, hz.2.2.trans (le_of_lt hby)⟩)
   · filter_upwards [self_mem_nhdsWithin] with y hy
     exact (eVariationOn.mono f (inter_subset_inter_right s (Iic_subset_Iio.2 hy))).trans_lt hc
+
+/-- If the variation up to every point before `x` is at most `r`, and the jump of `f` at `x` is at
+most `C`, then the variation up to `x` is at most `r + C`. The jump is computed from the left limit
+`l` of `f` at `x`, or from the value at the predecessor of `x` if there is one. In the latter case
+`𝓝[<] x = ⊥`, so every `l` is a left limit and one can take `l = f x`. -/
+theorem Iic_le_add_of_tendsto_nhdsLT {α M : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [PseudoEMetricSpace M] {f : α → M} {x : α} {l : M} {r C : ℝ≥0∞}
+    (hr : ∀ y < x, eVariationOn f (Iic y) ≤ r) (hcov : ∀ y, y ⋖ x → edist (f y) (f x) ≤ C)
+    (hl : Tendsto f (𝓝[<] x) (𝓝 l)) (hC : edist l (f x) ≤ C) :
+    eVariationOn f (Iic x) ≤ r + C := by
+  by_cases hx : ∃ y, y ⋖ x
+  · obtain ⟨y, hy⟩ := hx
+    have h := inter_Iic_eq_add_edist_of_isGreatest f (s := univ) (p := y) (x := x)
+      ⟨⟨mem_univ _, hy.lt⟩, fun _ hz ↦ hy.le_of_lt hz.2⟩ (mem_univ x)
+    simp only [univ_inter] at h
+    exact h.trans_le (add_le_add (hr y hy.lt) (hcov y hy))
+  by_cases hbot : IsBot x
+  · exact (eVariationOn.subsingleton f fun a ha b hb ↦
+      (ha.antisymm (hbot a)).trans (hb.antisymm (hbot b)).symm).trans_le zero_le
+  have : (𝓝[<] x).NeBot := ⟨fun h ↦ (nhdsLT_eq_bot_iff.1 h).elim hbot hx⟩
+  have h := tendsto_inter_Iic_add_edist f (mem_univ x)
+  simp only [univ_inter] at h
+  exact (le_of_tendsto_of_tendsto h (tendsto_const_nhds.add (hl.edist tendsto_const_nhds))
+    (eventually_mem_nhdsWithin.mono fun y hy ↦ add_le_add_left (hr y hy) _)).trans
+      (add_le_add_right hC r)
 
 end eVariationOn

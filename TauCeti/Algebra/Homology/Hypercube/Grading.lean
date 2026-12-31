@@ -73,6 +73,9 @@ hypothesis: they have degree `-e` because `dN S = p_S D_{S,S} i_S`.
   `(|T \ S| - 1) • e`, the form of Manolescu and Ozsváth.
 * `TauCeti.ChainHypercube.IsGraded.arrow_eq_zero_of_even`: an arrow of even length between vertex
   modules concentrated in even degree vanishes.
+* `TauCeti.ChainHypercube.IsGraded.arrow_eq_zero_of_not_covBy`: between vertex modules
+  concentrated in even degree, the arrows other than the edge maps vanish as soon as those of odd
+  length at least three do.
 * `TauCeti.ChainHypercube.IsGraded.transfer`: transferring a graded hypercube along graded
   contractions of its vertices gives a graded hypercube, and
   `TauCeti.ChainHypercube.IsGraded.transferIncl`, `TauCeti.ChainHypercube.IsGraded.transferProj`
@@ -206,6 +209,22 @@ theorem arrow_eq_zero_of_even [DecidableEq ι] {Cg : ∀ S, ZMod 2 → Submodule
       simp [add_smul, CharTwo.two_eq_zero]
     rwa [zero_add, hdeg]
   · exact H.arrow_eq_zero hST
+
+/-- **Arrows off the edges.** Let a hypercube be graded modulo two, with step `1`, and let the
+vertex modules `C S` and `C T` be concentrated in even degree. If `S ⋖ T` fails, then the arrow
+`D_{S,T}` vanishes, provided that it does when `S ⊆ T` and its length `|T \ S|` is odd and at
+least three: the arrows of even length vanish by parity. -/
+theorem arrow_eq_zero_of_not_covBy [DecidableEq ι] {Cg : ∀ S, ZMod 2 → Submodule R (C S)}
+    (hH : H.IsGraded Cg 1) {S T : Finset ι} (hS : Cg S 0 = ⊤) (hT : Cg T 1 = ⊥) (hST : ¬S ⋖ T)
+    (hodd : S ⊆ T → Odd #(T \ S) → 3 ≤ #(T \ S) → H.arrow S T = 0) : H.arrow S T = 0 := by
+  by_cases hsub : S ⊆ T
+  · rcases Nat.even_or_odd #(T \ S) with heven | hodd'
+    · exact hH.arrow_eq_zero_of_even hS hT heven
+    · refine hodd hsub hodd' ?_
+      have hne : #(T \ S) ≠ 1 := fun h₁ ↦ hST (covBy_iff_card_sdiff_eq_one.2 ⟨hsub, h₁⟩)
+      obtain ⟨m, hm⟩ := hodd'
+      omega
+  · exact H.arrow_eq_zero hsub
 
 /-- The direct sum of the vertex differentials of a graded hypercube has degree `-e` for the total
 grading. -/
