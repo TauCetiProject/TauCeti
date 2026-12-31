@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Matroid.Flat.Sum
 public import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.Reciprocity
 public import TauCeti.Combinatorics.Matroid.Sum
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Restriction
-import TauCeti.Combinatorics.Matroid.Flat.Sum
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Inverse.ConstantTerm
 import TauCeti.Combinatorics.Matroid.KazhdanLusztig.Sum
 import TauCeti.Combinatorics.Matroid.Loop
@@ -29,10 +29,14 @@ with loops: the inverse polynomial is defined from the lattice of flats of any f
 The lattice of flats of `M ⊕ N` is the product of those of `M` and `N`
 (`Matroid.Flat.sumOrderIso`). By multiplicativity of `P`
 (`Matroid.kazhdanLusztigIncidence_sum_apply`), the sign-twisted Kazhdan–Lusztig function of `M ⊕ N`
-is the product of those of `M` and `N`, so its inverse is the product of their inverses.
+is the product of those of `M` and `N`, so its inverse is the product of their inverses. This gives
+the inverse Kazhdan–Lusztig function of `M ⊕ N` at every pair of flats, and the inverse polynomial
+is its value at the pair of the least and the greatest flat.
 
 ## Main results
 
+* `Matroid.inverseKazhdanLusztigIncidence_sum_apply`: the inverse Kazhdan–Lusztig function of the
+  lattice of flats of `M ⊕ N` is the product of those of `M` and `N`.
 * `Matroid.inverseKazhdanLusztigPolynomial_sum`: `Q_{M ⊕ N} = Q_M Q_N`.
 * `Matroid.inverseKazhdanLusztigPolynomial_eq_mul_of_orderIso`: the same for any finite matroid
   whose lattice of flats is isomorphic to the product of those of `M` and `N`.
@@ -61,6 +65,36 @@ namespace Matroid
 
 variable {α β : Type*}
 
+/-- The inverse Kazhdan–Lusztig function of the lattice of flats of `M.sum N` is the product of
+those of `M` and `N`, evaluated at the components of the flats. The matroids may have loops. -/
+theorem inverseKazhdanLusztigIncidence_sum_apply (M : Matroid α) (N : Matroid β) [M.Finite]
+    [N.Finite] (F G : (M.sum N).Flat) :
+    (M.sum N).inverseKazhdanLusztigIncidence F G =
+      M.inverseKazhdanLusztigIncidence (Flat.sumOrderIso M N F).1 (Flat.sumOrderIso M N G).1 *
+        N.inverseKazhdanLusztigIncidence (Flat.sumOrderIso M N F).2 (Flat.sumOrderIso M N G).2 := by
+  classical
+  rw [← IncidenceAlgebra.prod_apply]
+  -- Both sides are entries of inverses of sign-twisted Kazhdan–Lusztig functions, which agree.
+  refine ((Flat.sumOrderIso M N).Icc F G).inv_apply_eq_of_Icc
+    (g := (incidenceSignTwist (grade ℕ) M.kazhdanLusztigIncidence).prod
+      (incidenceSignTwist (grade ℕ) N.kazhdanLusztigIncidence))
+    inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence ?_
+    fun A B _ ↦ ?_
+  · rw [IncidenceAlgebra.prod_mul_prod,
+      incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
+      incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
+      IncidenceAlgebra.one_prod_one]
+  · have hgrade (A : (M.sum N).Flat) : grade ℕ A =
+        grade ℕ (Flat.sumOrderIso M N A).1 + grade ℕ (Flat.sumOrderIso M N A).2 := by
+      simp only [Flat.grade_eq_toNat_eRk]
+      rw [← Flat.eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd,
+        ENat.toNat_add (M.isRkFinite_set _).eRk_lt_top.ne (N.isRkFinite_set _).eRk_lt_top.ne]
+    have he (A : Set.Icc F G) :
+        ((Flat.sumOrderIso M N).Icc F G A : M.Flat × N.Flat) = Flat.sumOrderIso M N A := rfl
+    simp only [he, IncidenceAlgebra.prod_apply, incidenceSignTwist_apply, hgrade,
+      kazhdanLusztigIncidence_sum_apply]
+    ring
+
 /-- **The inverse Kazhdan–Lusztig polynomial is multiplicative over direct sums**: for finite
 matroids `M` and `N`, the inverse polynomial of `M.sum N` is the product of those of `M` and `N`.
 The matroids may have loops. -/
@@ -69,33 +103,8 @@ theorem inverseKazhdanLusztigPolynomial_sum (M : Matroid α) (N : Matroid β) [M
     [N.Finite] :
     (M.sum N).inverseKazhdanLusztigPolynomial =
       M.inverseKazhdanLusztigPolynomial * N.inverseKazhdanLusztigPolynomial := by
-  classical
-  simp only [← inverseKazhdanLusztigIncidence_bot_top]
-  have hbot : Flat.sumOrderIso M N ⊥ = ⊥ := map_bot _
-  have htop : Flat.sumOrderIso M N ⊤ = ⊤ := map_top _
-  -- Both sides are entries of inverses of sign-twisted Kazhdan–Lusztig functions, which agree.
-  refine (((Flat.sumOrderIso M N).Icc ⊥ ⊤).inv_apply_eq_of_Icc
-    (g := (incidenceSignTwist (grade ℕ) M.kazhdanLusztigIncidence).prod
-      (incidenceSignTwist (grade ℕ) N.kazhdanLusztigIncidence))
-    (g' := M.inverseKazhdanLusztigIncidence.prod N.inverseKazhdanLusztigIncidence)
-    inverseKazhdanLusztigIncidence_mul_incidenceSignTwist_kazhdanLusztigIncidence ?_
-    fun F G _ ↦ ?_).trans ?_
-  · rw [IncidenceAlgebra.prod_mul_prod,
-      incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
-      incidenceSignTwist_kazhdanLusztigIncidence_mul_inverseKazhdanLusztigIncidence,
-      IncidenceAlgebra.one_prod_one]
-  · have hgrade (F : (M.sum N).Flat) : grade ℕ F =
-        grade ℕ (Flat.sumOrderIso M N F).1 + grade ℕ (Flat.sumOrderIso M N F).2 := by
-      simp only [Flat.grade_eq_toNat_eRk]
-      rw [← Flat.eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd,
-        ENat.toNat_add (M.isRkFinite_set _).eRk_lt_top.ne (N.isRkFinite_set _).eRk_lt_top.ne]
-    have he (F : Set.Icc (⊥ : (M.sum N).Flat) ⊤) :
-        ((Flat.sumOrderIso M N).Icc ⊥ ⊤ F : M.Flat × N.Flat) = Flat.sumOrderIso M N F := rfl
-    simp only [he, IncidenceAlgebra.prod_apply, incidenceSignTwist_apply, hgrade,
-      kazhdanLusztigIncidence_sum_apply]
-    ring
-  · rw [hbot, htop, IncidenceAlgebra.prod_apply]
-    simp only [Prod.fst_bot, Prod.snd_bot, Prod.fst_top, Prod.snd_top]
+  simp only [← inverseKazhdanLusztigIncidence_bot_top, inverseKazhdanLusztigIncidence_sum_apply,
+    map_bot, map_top, Prod.fst_bot, Prod.snd_bot, Prod.fst_top, Prod.snd_top]
 
 /-- If the lattice of flats of a finite matroid `S` is the product of the lattices of flats of `M`
 and `N`, then the inverse Kazhdan–Lusztig polynomial of `S` is the product of those of `M` and `N`.
