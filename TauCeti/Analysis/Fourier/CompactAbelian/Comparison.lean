@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Fourier.CompactAbelian.Transform
 public import TauCeti.MeasureTheory.Group.TypeTags
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
+import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -113,19 +114,10 @@ variable {N : ℕ} [NeZero N] (μ : Measure (ZMod N)) [μ.IsAddLeftInvariant] [I
 times the discrete Fourier transform, under the indexing `AddChar.zmod` of the characters. -/
 theorem cft_zmod_eq_dft (f : ZMod N → ℂ) (k : ZMod N) :
     cft f μ (AddChar.zmod N k) = (N : ℂ)⁻¹ • 𝓕 f k := by
-  have h_zmod (j : ZMod N) : AddChar.zmod N k j = ZMod.toCircle (k * j) := by
-    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective k
-    obtain ⟨j, rfl⟩ := ZMod.intCast_surjective j
-    refine Circle.ext ?_
-    rw [AddChar.zmod_intCast, ← Int.cast_mul (α := ZMod N), ZMod.toCircle_intCast,
-      Circle.coe_exp]
-    push_cast
-    ring_nf
   have h (j : ZMod N) : conj (AddChar.zmod N k j : ℂ) = ZMod.stdAddChar (-(j * k)) := by
-    rw [AddChar.map_neg_eq_conj, ZMod.stdAddChar_apply, mul_comm j k, h_zmod]
-  simp_rw [cft_eq_expect, ZMod.dft_apply, Finset.expect_univ, h, smul_eq_mul, mul_comm (f _),
-    ZMod.card, ← NNRat.cast_smul_eq_nnqsmul ℂ]
-  simp
+    rw [AddChar.map_neg_eq_conj, ZMod.stdAddChar_apply, mul_comm j k, AddChar.zmod_apply]
+  rw [cft_eq_expect, ZMod.dft_apply, Fintype.expect_eq_sum_div_card, ZMod.card, div_eq_inv_mul]
+  simp only [h, smul_eq_mul, mul_comm (f _)]
 
 /-- Every Fourier coefficient of the indicator function of `{0}` on `ZMod N` is `1 / N`. -/
 theorem cft_zmod_indicator_zero (ψ : AddChar (ZMod N) Circle) :

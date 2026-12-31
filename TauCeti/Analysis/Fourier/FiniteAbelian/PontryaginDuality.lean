@@ -46,6 +46,7 @@ any fixed nontrivial one.
   nontrivial complex characters of `A` take at `g` the values `exp (2πik/|A|)` with `|A| ∤ k`;
   `AddChar.image_apply_add_apply_neg_of_forall_mem_zmultiples` is the corresponding statement for
   `ψ g + ψ (-g) = 2 cos (2πk/|A|)`.
+* `AddChar.zmod_apply`: `AddChar.zmod n a b = ZMod.toCircle (a * b)`.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
@@ -57,6 +58,11 @@ any fixed nontrivial one.
 public section
 
 open Multiplicative AddChar
+
+/-- The character `AddChar.zmod n a` of `ZMod n` takes the value `ZMod.toCircle (a * b)` at `b`. -/
+theorem AddChar.zmod_apply (n : ℕ) [NeZero n] (a b : ZMod n) :
+    zmod n a b = ZMod.toCircle (a * b) := by
+  simp [zmod, ZMod.toCircle, AddCircle.toCircle_addChar]
 
 namespace TauCeti
 
@@ -72,9 +78,8 @@ noncomputable def zmodPairing :
 `zmodPairing n a b = ZMod.toCircle (a b)`. -/
 theorem zmodPairing_apply (a b : Multiplicative (ZMod n)) :
     zmodPairing n a b = ZMod.toCircle (a.toAdd * b.toAdd) := by
-  -- `AddChar.zmod n a` is defined as `b ↦ ZMod.toCircle (a * b)`. A tactic proof, unlike a term
-  -- `rfl`, does not require the body of `zmodPairing` to be exposed.
-  rfl
+  -- `zmodPairing n a b` is by definition `AddChar.zmod n a.toAdd b.toAdd`.
+  exact zmod_apply n a.toAdd b.toAdd
 
 /-- The standard pairing on `ℤ/n` is symmetric. -/
 theorem zmodPairing_comm (a b : Multiplicative (ZMod n)) :

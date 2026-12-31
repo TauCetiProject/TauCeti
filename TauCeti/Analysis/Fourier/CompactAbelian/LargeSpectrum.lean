@@ -100,6 +100,16 @@ theorem one_mem_largeSpec {f : G → ℝ} (hf : 0 ≤ᵐ[μ] f) (hη : η ≤ 1)
     (integral_nonneg_of_ae hf)]
   exact mul_le_of_le_one_left (integral_nonneg_of_ae hf) hη
 
+/-- The trivial character lies in the large spectrum of the indicator function of a set at every
+level `η ≤ 1`. -/
+theorem one_mem_largeSpec_indicator_one (A : Set G) (μ : Measure G) (hη : η ≤ 1) :
+    1 ∈ largeSpec (A.indicator 1) μ η := by
+  have h : (A.indicator 1 : G → ℂ) = fun x ↦ ((A.indicator 1 x : ℝ) : ℂ) := by
+    ext x
+    by_cases hx : x ∈ A <;> simp [hx]
+  rw [h]
+  exact one_mem_largeSpec (.of_forall (indicator_nonneg fun _ _ ↦ zero_le_one)) hη
+
 end Defs
 
 section Group
@@ -120,6 +130,14 @@ theorem inv_mem_largeSpec_ofReal {f : G → ℝ} {ψ : AddChar G Circle} :
     ψ⁻¹ ∈ largeSpec (fun x ↦ (f x : ℂ)) μ η ↔ ψ ∈ largeSpec (fun x ↦ (f x : ℂ)) μ η := by
   simpa only [Complex.conj_ofReal] using
     inv_mem_largeSpec_conj (f := fun x ↦ (f x : ℂ)) (μ := μ) (η := η) (ψ := ψ)
+
+/-- The large spectrum of the indicator function of a set is closed under inversion. -/
+theorem inv_mem_largeSpec_indicator_one {A : Set G} {ψ : AddChar G Circle} :
+    ψ⁻¹ ∈ largeSpec (A.indicator 1) μ η ↔ ψ ∈ largeSpec (A.indicator 1) μ η := by
+  have h : (fun x ↦ conj (A.indicator (1 : G → ℂ) x)) = A.indicator 1 := by
+    ext x
+    by_cases hx : x ∈ A <;> simp [hx]
+  simpa only [h] using inv_mem_largeSpec_conj (f := A.indicator 1) (μ := μ) (η := η) (ψ := ψ)
 
 /-- Translating a function does not change its large spectrum. -/
 theorem largeSpec_comp_add_right [MeasurableAdd G] [μ.IsAddLeftInvariant] (f : G → ℂ) (a : G) :
