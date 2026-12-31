@@ -102,8 +102,19 @@ where `Nat.card` takes the value `0` on infinite types. -/
 theorem card_flat_of_nonempty {B : Finset ι} (hB : (A.flat B).Nonempty) :
     Nat.card (A.flat B) = Nat.card K ^ Module.finrank K (vectorSpan K (A.flat B)) := by
   obtain ⟨x₀, hx₀⟩ := hB
-  rw [Nat.card_congr (flatEquivVectorSpan A hx₀),
-    Module.natCard_eq_pow_finrank (K := K) (V := vectorSpan K (A.flat B))]
+  let S : AffineSubspace K (d → K) := AffineSubspace.mk' x₀ (vectorSpan K (A.flat B))
+  have hflat : A.flat B = (S : Set (d → K)) := by
+    ext x
+    simp only [S, SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub,
+      mem_vectorSpan_flat_iff A hx₀, mem_flat, dotProduct_sub]
+    refine forall₂_congr fun i hi ↦ ?_
+    rw [mem_flat.1 hx₀ i hi, sub_eq_zero]
+  let p : S := ⟨x₀, AffineSubspace.self_mem_mk' _ _⟩
+  calc
+    Nat.card (A.flat B) = Nat.card S := Nat.card_congr (Set.equivOfEq hflat)
+    _ = Nat.card S.direction := Nat.card_congr (Equiv.vaddConst p).symm
+    _ = Nat.card (vectorSpan K (A.flat B)) := by rw [AffineSubspace.direction_mk']
+    _ = _ := Module.natCard_eq_pow_finrank
 
 variable [Finite K] [Finite ι]
 
