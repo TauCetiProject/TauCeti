@@ -363,6 +363,14 @@ open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
 variable {X Y : LocallyOfFiniteTypeComplexScheme.{u}}
 
+private theorem map_left_comp_comparison (f : X ⟶ Y) :
+    (complexSchemeAnalytification.map f).hom.left ≫ (comparison Y).left =
+      (comparison X).left ≫ f.hom.left.toLRSHom := by
+  have hc := congrArg (·.left) (map_comp_comparison f)
+  simp only [Over.comp_left,
+    LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left] at hc
+  exact hc
+
 /-- The homeomorphism with complex points is natural in the scheme. -/
 theorem complexPointHomeomorph_map (f : X ⟶ Y)
     (x : (complexSchemeAnalytification.obj X).obj.left) :
@@ -372,7 +380,7 @@ theorem complexPointHomeomorph_map (f : X ⟶ Y)
   symm
   exact (ComplexAnalyticSpace.complexPoint_map (comparison X) f.hom.left (Over.w f.hom)
     ((complexSchemeAnalytification.map f).hom ≫ comparison Y)
-    (congrArg (·.left) (map_comp_comparison f)) x).symm.trans
+    ((Over.comp_left _ _).trans (map_left_comp_comparison f)) x).symm.trans
       (ComplexAnalyticSpace.complexPoint_comp _ _ x)
 
 /-- A closed immersion of complex schemes gives a closed embedding on analytic spaces. -/
@@ -404,9 +412,7 @@ theorem range_map_base (f : X ⟶ Y) :
     infer_instance
   have : LocallyOfFiniteType f.hom.left := locallyOfFiniteType_of_comp _ Y.obj.hom
   have : JacobsonSpace Y.obj.left := LocallyOfFiniteType.jacobsonSpace Y.obj.hom
-  have hc := congrArg (·.left) (map_comp_comparison f)
-  simp only [Over.comp_left,
-    LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left] at hc
+  have hc := map_left_comp_comparison f
   apply (Set.image_eq_image (comparison_base_injective (X := Y))).mp
   rw [← LocallyRingedSpace.range_comp_base, hc]
   refine (LocallyRingedSpace.range_comp_base (comparison X).left f.hom.left.toLRSHom).trans ?_

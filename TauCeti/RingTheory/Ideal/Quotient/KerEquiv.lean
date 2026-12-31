@@ -69,3 +69,29 @@ theorem quotientAlgEquivOfKerEq_symm_apply {f : A →ₐ[R] B} (hf : Function.Su
   (AlgEquiv.symm_apply_eq _).2 (quotientAlgEquivOfKerEq_mk hf hI a).symm
 
 end TauCeti.Ideal
+
+namespace AlgHom
+
+/-- A surjective algebra homomorphism from a quotient factors through the quotient by
+an enlarged ideal and an algebra equivalence. -/
+theorem exists_eq_comp_factorₐ {R A B : Type*} [CommSemiring R] [CommRing A] [Semiring B]
+    [Algebra R A] [Algebra R B] {L : Ideal A} (g : A ⧸ L →ₐ[R] B)
+    (hg : Function.Surjective g) :
+    ∃ (K : Ideal A) (h : L ≤ K) (e : (A ⧸ K) ≃ₐ[R] B),
+      g = e.toAlgHom.comp (Ideal.Quotient.factorₐ R h) := by
+  let ψ := g.comp (Ideal.Quotient.mkₐ R L)
+  have hψ : Function.Surjective ψ := hg.comp (Ideal.Quotient.mk_surjective (I := L))
+  have h : L ≤ RingHom.ker ψ.toRingHom := by
+    intro p hp
+    rw [RingHom.mem_ker]
+    simp [ψ, Ideal.Quotient.eq_zero_iff_mem.mpr hp]
+  let e := Ideal.quotientKerAlgEquivOfSurjective hψ
+  refine ⟨RingHom.ker ψ.toRingHom, h, e, AlgHom.ext fun q ↦ ?_⟩
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [AlgHom.comp_apply, Ideal.Quotient.factorₐ_apply, Ideal.Quotient.factor_mk]
+  have he : g (Ideal.Quotient.mk L p) = e (Ideal.Quotient.mk (RingHom.ker ψ.toRingHom) p) := by
+    simpa only [ψ, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] using!
+      (Ideal.quotientKerAlgEquivOfSurjective_mk hψ p).symm
+  exact he.trans (AlgEquiv.toAlgHom_apply e _).symm
+
+end AlgHom

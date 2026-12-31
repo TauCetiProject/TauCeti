@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Scheme
+public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Hom
+import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 
 /-!
 # Affine analytic closed inclusions
@@ -20,6 +21,8 @@ actual ideals and their nilpotents.
 * `TauCeti.affineClosedInclusion_stalkMap_surjective` gives surjectivity on stalks.
 * `TauCeti.affineClosedInclusion_hom_left_comp_toSpecQuotient` identifies the map on comparisons
   with the morphism of spectra of the quotient factor.
+* `AlgHom.exists_toComplexAnalyticSpaceMap_eq_comp_affineClosedInclusion` describes the map
+  induced by a surjection of polynomial quotient algebras.
 
 ## References
 
@@ -230,5 +233,49 @@ theorem affineClosedInclusion_hom_left_comp_toSpecQuotient {I J : Ideal (MvPolyn
   rw [affineClosedInclusion_hom_left, closedAnalyticSubspace.inclusion_left]
   simp only [toComplexAnalyticSpaceLeftIso_hom, toComplexAnalyticSpaceLeftIso_inv]
   exact ComplexAnalyticSpace.uliftMap_comp_toSpecQuotient g (Ideal.Quotient.factor h) hg
+
+end TauCeti
+
+open Ideal
+
+namespace TauCeti
+
+variable {m n : ℕ} {I : Ideal (MvPolynomial (Fin m) ℂ)}
+  {J : Ideal (MvPolynomial (Fin n) ℂ)}
+  (φ : (MvPolynomial (Fin m) ℂ ⧸ I) →ₐ[ℂ] (MvPolynomial (Fin n) ℂ ⧸ J))
+
+/-- The map of analytic models of a surjective polynomial quotient homomorphism is a
+closed inclusion after an isomorphism of the source. -/
+theorem _root_.AlgHom.exists_toComplexAnalyticSpaceMap_eq_comp_affineClosedInclusion
+    (hφ : Function.Surjective φ) :
+    ∃ (K : Ideal (MvPolynomial (Fin m) ℂ)) (h : I ≤ K)
+      (e : J.toComplexAnalyticSpace.{u} ≅ K.toComplexAnalyticSpace.{u}),
+      φ.toComplexAnalyticSpaceMap.{u} = e.hom ≫ affineClosedInclusion h := by
+  obtain ⟨K, h, e, he⟩ := φ.exists_eq_comp_factorₐ hφ
+  have hmap : affineClosedInclusion.{u} h =
+      (Ideal.Quotient.factorₐ ℂ h).toComplexAnalyticSpaceMap := by
+    apply (Ideal.Quotient.factorₐ ℂ h).eq_toComplexAnalyticSpaceMap
+    rw [show (Ideal.Quotient.factorₐ ℂ h).toRingHom = Ideal.Quotient.factor h from
+      Ideal.Quotient.coe_factorₐ ℂ h]
+    exact affineClosedInclusion_hom_left_comp_toSpecQuotient h
+  refine ⟨K, h, e.toComplexAnalyticSpaceIso, ?_⟩
+  rw [he, AlgHom.toComplexAnalyticSpaceMap_comp, ← hmap,
+    ← AlgEquiv.toComplexAnalyticSpaceIso_hom]
+
+/-- A surjection of polynomial quotient algebras factors through the closed inclusion
+defined by the kernel of the lifted map, up to an isomorphism of analytic models. -/
+theorem _root_.AlgHom.toComplexAnalyticSpaceMap_stalkMap_surjective_of_surjective
+    (hφ : Function.Surjective φ)
+    (z : (J.toComplexAnalyticSpace.{u}).obj.left) :
+    Function.Surjective ((φ.toComplexAnalyticSpaceMap.hom.left.stalkMap z).hom) := by
+  obtain ⟨K, h, e, heq⟩ := φ.exists_toComplexAnalyticSpaceMap_eq_comp_affineClosedInclusion hφ
+  rw [heq, ObjectProperty.FullSubcategory.comp_hom, Over.comp_left,
+    LocallyRingedSpace.stalkMap_comp]
+  let w := e.hom.hom.left.base z
+  have h₂ : Function.Surjective ((e.hom.hom.left.stalkMap z).hom) :=
+    (ConcreteCategory.bijective_of_isIso (e.hom.hom.left.stalkMap z)).2
+  have h₃ : Function.Surjective (((affineClosedInclusion.{u} h).hom.left.stalkMap w).hom) :=
+    affineClosedInclusion_stalkMap_surjective h w
+  exact h₂.comp h₃
 
 end TauCeti
