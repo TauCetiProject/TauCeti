@@ -25,7 +25,10 @@ function; the results here describe the whole transform.
 ## Main results
 
 * `TauCeti.mgf_tilted_mul`: the shifted and renormalized moment-generating function;
+* `TauCeti.moment_tilted_mul`: the moments of the tilt as ratios of integrals against `μ`;
 * `TauCeti.integrableExpSet_tilted_mul`: the translated exponential-integrability domain;
+* `TauCeti.integrable_pow_tilted_mul`: the powers of `X` are integrable under a tilt by a
+  parameter in the interior of the exponential-integrability domain;
 * `TauCeti.cgf_tilted_mul`: the shifted and recentred cumulant-generating function;
 * `TauCeti.complexMGF_tilted_mul`: the shifted and renormalized complex moment-generating
   function, and `MeasureTheory.Measure.charFun_tilted_mul`: the characteristic function
@@ -46,6 +49,14 @@ theorem mgf_tilted_mul (X : Ω → ℝ) (μ : Measure Ω) (t s : ℝ) :
     mgf X (μ.tilted (t * X ·)) s = mgf X μ (t + s) / mgf X μ t := by
   simp [mgf, integral_tilted_mul_eq_mgf, div_mul_eq_mul_div, ← exp_add, ← add_mul, integral_div]
 
+/-- **The moments of an exponential tilt** as ratios of integrals against `μ`. No integrability
+hypothesis is needed: when `exp (t * X)` is not integrable both sides vanish. -/
+theorem moment_tilted_mul (X : Ω → ℝ) (μ : Measure Ω) (t : ℝ) (n : ℕ) :
+    moment X n (μ.tilted (t * X ·)) = μ[fun ω ↦ X ω ^ n * exp (t * X ω)] / mgf X μ t := by
+  simp_rw [moment_def, Pi.pow_apply, integral_tilted_mul_eq_mgf, smul_eq_mul, ← integral_div]
+  congr with ω
+  ring
+
 /-- When `exp (t * X)` is `μ`-integrable, the exponential-integrability domain of the tilt
 `μ.tilted (t * X ·)` is that of `μ` translated by `-t`. Without this hypothesis the tilt is the
 zero measure, whose domain is all of `ℝ`. -/
@@ -54,6 +65,14 @@ theorem integrableExpSet_tilted_mul (ht : Integrable (fun ω ↦ exp (t * X ω))
   ext s
   simp only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_preimage,
     integrable_tilted_iff ht, smul_eq_mul, ← exp_add, ← add_mul]
+
+/-- The powers of `X` are integrable under a tilt by a parameter in the interior of the
+exponential-integrability domain. -/
+theorem integrable_pow_tilted_mul (ht : t ∈ interior (integrableExpSet X μ)) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) (μ.tilted (t * X ·)) := by
+  rw [integrable_tilted_iff (interior_subset (s := integrableExpSet X μ) ht)]
+  simpa only [smul_eq_mul, mul_comm] using
+    integrable_pow_mul_exp_of_mem_interior_integrableExpSet ht n
 
 /-- **The cumulant-generating function of an exponential tilt.** When the exponential moments at
 `t` and `t + s` are both finite, tilting by `t` shifts the cumulant-generating function by `t` and

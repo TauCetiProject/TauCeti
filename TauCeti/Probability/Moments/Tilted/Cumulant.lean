@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Tilted
 public import TauCeti.Probability.Moments.Cumulant
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant.Recursion
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Tilted.Basic
 
 /-!
 # Cumulants as derivatives of the cumulant-generating function
@@ -64,13 +65,6 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ} {t : ℝ}
 
-/-- A raw moment of the tilt `μ.tilted (u * X ·)` as a ratio of integrals against `μ`. -/
-private lemma moment_tilted_mul_eq_div (u : ℝ) (n : ℕ) :
-    moment X n (μ.tilted (u * X ·)) = μ[fun ω ↦ X ω ^ n * exp (u * X ω)] / mgf X μ u := by
-  simp_rw [moment_def, Pi.pow_apply, integral_tilted_mul_eq_mgf, smul_eq_mul, ← integral_div]
-  congr with ω
-  ring
-
 /-- **Derivative of the moments of an exponential tilt.** On the interior of the
 exponential-integrability domain, the moment of order `n` of `X` under `μ.tilted (u * X ·)` has
 derivative `m (n + 1) - m n * m 1` in the parameter `u`, where `m k` denotes the moment of
@@ -83,7 +77,7 @@ theorem hasDerivAt_moment_tilted_mul (ht : t ∈ interior (integrableExpSet X μ
   · simpa using hasDerivAt_const t (0 : ℝ)
   have hM : mgf X μ t ≠ 0 :=
     (mgf_pos' (NeZero.ne μ) (interior_subset (s := integrableExpSet X μ) ht)).ne'
-  simp_rw [moment_tilted_mul_eq_div]
+  simp_rw [moment_tilted_mul]
   simp only [pow_one]
   convert (hasDerivAt_integral_pow_mul_exp_real ht n).div (hasDerivAt_mgf ht) hM using 1
   field_simp
@@ -109,7 +103,7 @@ private lemma iteratedDeriv_succ_cgf (ht : t ∈ interior (integrableExpSet X μ
     Nat.cast_one, one_mul] at hL
   have hm (k : ℕ) :
       moment X k (μ.tilted (t * X ·)) = iteratedDeriv k (mgf X μ) t / mgf X μ t := by
-    rw [moment_tilted_mul_eq_div, iteratedDeriv_mgf ht]
+    rw [moment_tilted_mul, iteratedDeriv_mgf ht]
   simp_rw [hm]
   rw [hL, add_div, mul_div_cancel_right₀ _ (hpos ht).ne', sum_div]
   simp_rw [mul_div_assoc]
@@ -136,14 +130,6 @@ theorem iteratedDeriv_cgf_id_eq_cumulant {P : Measure ℝ}
     iteratedDeriv n (cgf id P) t = (P.tilted (t * ·)).cumulant n := by
   rw [iteratedDeriv_cgf_eq_cumulantSeq ht hn, Measure.cumulant_def]
   simp [moment_def]
-
-/-- The powers of `X` are integrable under a tilt by a parameter in the interior of the
-exponential-integrability domain. -/
-private lemma integrable_pow_tilted_mul (ht : t ∈ interior (integrableExpSet X μ)) (k : ℕ) :
-    Integrable (fun ω ↦ X ω ^ k) (μ.tilted (t * X ·)) := by
-  rw [integrable_tilted_iff (interior_subset (s := integrableExpSet X μ) ht)]
-  simpa only [smul_eq_mul, mul_comm] using
-    integrable_pow_mul_exp_of_mem_interior_integrableExpSet ht k
 
 /-- **The third cumulant as a derivative.** On the interior of the exponential-integrability
 domain, the third derivative of the cumulant-generating function of `X` is the third central
