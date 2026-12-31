@@ -25,13 +25,13 @@ open subsets `D(fᵢ)` cover `Spec R`, and let `Sᵢ` be the localization `R[1/f
   over every nonzero `Sᵢ` is monic with leading exponent `e`
   (`MonomialOrder.monic_and_degree_eq_of_span_eq_top`).
 
-The first two reduce to the corresponding statements for the ring `R[σ]` and the family of
-constants `C fᵢ`, because `Sᵢ[σ]` is the localization of `R[σ]` away from `C fᵢ`
-(`MvPolynomial.isLocalization_away_C`). The first rests on the
-description of the contraction of an extended polynomial ideal from a localization of the
-coefficients (`MvPolynomial.map_mem_map_iff_exists_C_mul_mem`): a polynomial over `R` lies in the
-extension of `I` exactly when some constant from the inverted submonoid multiplies it into `I`.
-The third reads off the coefficients at `e` and above over the `Sᵢ`.
+The first rests on the description of the contraction of an extended polynomial ideal from a
+localization of the coefficients (`MvPolynomial.map_mem_map_iff_exists_C_mul_mem`): a polynomial
+over `R` lies in the extension of `I` exactly when some constant from the inverted submonoid
+multiplies it into `I`. The second is the corresponding statement for the ring `R[σ]` and the
+family of constants `C fᵢ`, because `Sᵢ[σ]` is the localization of `R[σ]` away from `C fᵢ`
+(`MvPolynomial.isLocalization_away_C`). The third reads off the coefficients at `e` and above over
+the `Sᵢ`, and holds for commutative semirings.
 
 These are the local tests used to check that polynomial data given on a cover of the parameter
 space, such as reduced Gröbner bases on charts, comes from data over `R`.
@@ -90,14 +90,14 @@ namespace MonomialOrder
 
 open MvPolynomial
 
-variable {σ R : Type*} [CommRing R] {m : MonomialOrder σ} {ι : Type*} {f : ι → R}
-  {S : ι → Type*} [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)]
+variable {σ R : Type*} [CommSemiring R] {m : MonomialOrder σ} {ι : Type*} {f : ι → R}
+  {S : ι → Type*} [∀ i, CommSemiring (S i)] [∀ i, Algebra R (S i)]
   [∀ i, IsLocalization.Away (f i) (S i)]
 
 /-- **Leading exponents and monicity are local on the coefficients.** Let `(fᵢ)` generate the
-unit ideal of a nontrivial ring `R` and let `Sᵢ = R[1/fᵢ]`. A polynomial over `R` that is monic
-with leading exponent `e` over every nonzero `Sᵢ` is monic with leading exponent `e`: its
-coefficients at `e` and above can be read off over the `Sᵢ`. -/
+unit ideal of a nontrivial commutative semiring `R` and let `Sᵢ = R[1/fᵢ]`. A polynomial over `R`
+that is monic with leading exponent `e` over every nonzero `Sᵢ` is monic with leading exponent `e`:
+its coefficients at `e` and above can be read off over the `Sᵢ`. -/
 theorem monic_and_degree_eq_of_span_eq_top [Nontrivial R]
     (hf : Ideal.span (Set.range f) = ⊤) {p : MvPolynomial σ R} {e : σ →₀ ℕ}
     (h : ∀ i, Nontrivial (S i) →
