@@ -30,8 +30,9 @@ Along a homomorphism from an ordered real closed field to an ordered field, unso
 do remain unsolvable, by the transfer of polynomial systems `TauCeti.exists_sign_eval_map_iff`.
 So the extension of the empty set is empty, and the extension of a set is described by any one
 of its descriptions, with mapped coefficients. It follows that extension commutes with
-complements and with composition of homomorphisms, and takes finite sets to their images.
-When the target is also real closed, extension commutes with the projection forgetting one
+complements, with inverse images under polynomial maps and with composition of homomorphisms, and
+takes finite sets to their images. When the target is also real closed, extension commutes with
+existential quantification over any block of coordinates, so with the projection forgetting one
 coordinate; the proof eliminates that coordinate uniformly in all ordered real closed fields
 (`TauCeti.isUniformlySemialgebraic_exists_sign_aeval_sumElim`), with the coefficients of the
 description as parameters.
@@ -45,7 +46,14 @@ description as parameters.
 * `RingHom.preimage_semialgebraicExtension`: the trace of the extension is the original set.
 * `RingHom.semialgebraicExtension_comp`: extension along a composite of homomorphisms.
 * `RingHom.semialgebraicExtension_eq_image_of_finite`: the extension of a finite set is its image.
-* `RingHom.semialgebraicExtension_image_tail`: extension commutes with projections.
+* `RingHom.semialgebraicExtension_preimage_eval`, `RingHom.semialgebraicExtension_preimage_comp`:
+  extension commutes with inverse images under polynomial maps and under maps of coordinates.
+* `RingHom.eq_of_sumElim_mem_semialgebraicExtension`: the extension of a relation
+  that relates every point to at most one point has the same property.
+* `RingHom.semialgebraicExtension_setOf_exists_sumElim`: extension commutes with existential
+  quantification over a block of coordinates.
+* `RingHom.semialgebraicExtension_image_tail`: extension commutes with the projection forgetting
+  the coordinate `0`.
 
 ## References
 
@@ -55,7 +63,7 @@ description as parameters.
 * S. Basu, R. Pollack and M.-F. Roy, *Algorithms in Real Algebraic Geometry*, second edition,
   Springer, 2006, §2.5.3, Propositions 2.87–2.88 and Exercise 2.16, pp. 72–73.
 
-The proof of `RingHom.semialgebraicExtension_image_tail` follows
+The proof of `RingHom.semialgebraicExtension_setOf_exists_sumElim` follows
 `TauCeti.isSemialgebraic_image_tail_of_isRealClosed`, adapted from B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>, `POLY/Semialgebraic/Projection.lean`.
 -/
@@ -113,6 +121,13 @@ theorem semialgebraicExtension_eq_empty_of_not_isSemialgebraic (hs : ¬ IsSemial
   intro y hy
   obtain ⟨_, p, Φ, rfl, _⟩ := f.mem_semialgebraicExtension_iff.mp hy
   exact hs (isSemialgebraic_setOf_sign_eval p Φ)
+
+/-- A set whose extension has a point is semialgebraic. -/
+theorem isSemialgebraic_of_mem_semialgebraicExtension (hy : y ∈ f.semialgebraicExtension s) :
+    IsSemialgebraic s := by
+  by_contra hs
+  rw [f.semialgebraicExtension_eq_empty_of_not_isSemialgebraic hs] at hy
+  exact hy
 
 /-- The points missed by a particular description but present in the extension satisfy
 some mapped sign condition with no solution in the source. Conversely, all solutions of
@@ -215,6 +230,13 @@ theorem preimage_semialgebraicExtension (hs : IsSemialgebraic s) :
     (fun x : σ → R => f ∘ x) ⁻¹' f.semialgebraicExtension s = s :=
   f.preimage_semialgebraicExtension_of_strictMono f.strictMono_of_isRealClosed hs
 
+/-- The image under `f` of a point of `R ^ σ` lies in the extension of a semialgebraic set if and
+only if the point lies in the set. -/
+@[simp]
+theorem comp_mem_semialgebraicExtension_iff (hs : IsSemialgebraic s) {x : σ → R} :
+    f ∘ x ∈ f.semialgebraicExtension s ↔ x ∈ s :=
+  Set.ext_iff.mp (f.preimage_semialgebraicExtension hs) x
+
 /-- Extension from a real closed field preserves and reflects inclusion of semialgebraic sets
 (Bochnak–Coste–Roy, Proposition 5.1.4). -/
 @[simp]
@@ -278,6 +300,56 @@ theorem semialgebraicExtension_compl (hs : IsSemialgebraic s) :
 theorem semialgebraicExtension_univ : f.semialgebraicExtension (univ : Set (σ → R)) = univ := by
   simpa using f.semialgebraicExtension_compl (isSemialgebraic_empty (σ := σ))
 
+/-- Extension commutes with inverse images under polynomial maps: the extension of the inverse
+image of a semialgebraic set is the inverse image of its extension under the polynomial map with
+mapped coefficients. -/
+theorem semialgebraicExtension_preimage_eval {τ : Type*} (p : σ → MvPolynomial τ R)
+    (hs : IsSemialgebraic s) :
+    f.semialgebraicExtension ((fun x i ↦ eval x (p i)) ⁻¹' s) =
+      (fun y i ↦ eval y ((p i).map f)) ⁻¹' f.semialgebraicExtension s := by
+  obtain ⟨_, q, Φ, rfl⟩ := hs.exists_eq_setOf_sign_eval
+  -- The value of `q i` at the point with coordinates `p` is the value of `aeval p (q i)`.
+  simp only [f.semialgebraicExtension_setOf_sign_eval, preimage_ofPred_eq]
+  simp only [← aeval_eq_eval, ← comp_aeval_apply]
+  simp only [aeval_eq_eval, f.semialgebraicExtension_setOf_sign_eval, map_aeval_eq_aeval_map_map]
+
+/-- Extension commutes with inverse images under a map of coordinates, such as a renaming of the
+coordinates or the addition of dummy coordinates. -/
+theorem semialgebraicExtension_preimage_comp {τ : Type*} (g : σ → τ) (hs : IsSemialgebraic s) :
+    f.semialgebraicExtension ((fun x : τ → R ↦ x ∘ g) ⁻¹' s) =
+      (fun y : τ → S ↦ y ∘ g) ⁻¹' f.semialgebraicExtension s := by
+  simpa [Function.comp_def] using f.semialgebraicExtension_preimage_eval (fun i ↦ X (g i)) hs
+
+/-- If a relation `s` between points of `R ^ σ` and points of `R ^ τ` relates every point to at
+most one point, then so does its extension. -/
+theorem eq_of_sumElim_mem_semialgebraicExtension {τ : Type*} {s : Set (σ ⊕ τ → R)}
+    (h : ∀ x y y', Sum.elim x y ∈ s → Sum.elim x y' ∈ s → y = y') {x : σ → S} {y y' : τ → S}
+    (hy : Sum.elim x y ∈ f.semialgebraicExtension s)
+    (hy' : Sum.elim x y' ∈ f.semialgebraicExtension s) : y = y' := by
+  have hs := f.isSemialgebraic_of_mem_semialgebraicExtension hy
+  ext j
+  -- Over `R` the coordinates `j` of the two values agree on the set of all `(x, y, y')` with
+  -- `(x, y)` and `(x, y')` in `s`; this inclusion of semialgebraic sets extends to `S`.
+  let a : σ ⊕ τ → σ ⊕ (τ ⊕ τ) := Sum.map _root_.id Sum.inl
+  let b : σ ⊕ τ → σ ⊕ (τ ⊕ τ) := Sum.map _root_.id Sum.inr
+  let p : Unit → MvPolynomial (σ ⊕ (τ ⊕ τ)) R := fun _ ↦ X (.inr (.inl j)) - X (.inr (.inr j))
+  let Φ : (Unit → SignType) → Prop := fun ε ↦ ε () = 0
+  have hsub : (fun z ↦ z ∘ a) ⁻¹' s ∩ (fun z ↦ z ∘ b) ⁻¹' s ⊆
+      {z | Φ fun i ↦ sign (eval z (p i))} := by
+    rintro z ⟨h₁, h₂⟩
+    obtain ⟨x, y, y', rfl⟩ : ∃ x y y', Sum.elim x (Sum.elim y y') = z :=
+      ⟨_, _, _, by rw [Sum.elim_comp_inl_inr, Sum.elim_comp_inl_inr]⟩
+    have := h x y y' (by simpa [a, Sum.elim_comp_map] using h₁)
+      (by simpa [b, Sum.elim_comp_map] using h₂)
+    simp [p, Φ, this]
+  have := f.semialgebraicExtension_mono (isSemialgebraic_setOf_sign_eval p Φ) hsub
+  rw [f.semialgebraicExtension_inter (hs.preimage_comp a) (hs.preimage_comp b),
+    f.semialgebraicExtension_preimage_comp a hs, f.semialgebraicExtension_preimage_comp b hs,
+    f.semialgebraicExtension_setOf_sign_eval p Φ] at this
+  have hz := @this (Sum.elim x (Sum.elim y y'))
+    ⟨by simpa [a, Sum.elim_comp_map] using hy, by simpa [b, Sum.elim_comp_map] using hy'⟩
+  simpa [p, Φ, sub_eq_zero] using hz
+
 /-- In finitely many coordinates, the extension of a point is its image. -/
 @[simp]
 theorem semialgebraicExtension_singleton [_root_.Finite σ] (a : σ → R) :
@@ -318,32 +390,79 @@ theorem semialgebraicExtension_comp [IsRealClosed S] {T : Type*} [Field T] [Line
 
 end OrderedField
 
-/-- Solvability in the coordinate `0` of a sign condition on integer polynomials in the
-coordinates `Fin (n + 1)` and parameters `τ`, rewritten with the coordinate `0` as the only
-unknown and the other coordinates as parameters. -/
-private theorem exists_sign_aeval_rename_iff_exists_cons {K τ ι : Type*} [CommRing K]
-    [LinearOrder K] {n : ℕ} (p : ι → MvPolynomial (Fin (n + 1) ⊕ τ) ℤ)
-    (Φ : (ι → SignType) → Prop) (x : Fin n → K) (c : τ → K) :
-    (∃ y : Unit → K, Φ fun i ↦ sign (aeval (Sum.elim y (Sum.elim x c))
-      (rename (Sum.elim (Fin.cases (Sum.inl ()) (Sum.inr ∘ Sum.inl)) (Sum.inr ∘ Sum.inr))
-        (p i)))) ↔
-      ∃ t : K, Φ fun i ↦ sign (aeval (Sum.elim (Fin.cons t x) c) (p i)) := by
-  have hc (t : K) : Sum.elim (fun _ : Unit ↦ t) (Sum.elim x c) ∘
-      Sum.elim (Fin.cases (Sum.inl ()) (Sum.inr ∘ Sum.inl)) (Sum.inr ∘ Sum.inr) =
-        Sum.elim (Fin.cons t x) c := by
-    ext (j | r)
-    · cases j using Fin.cases <;> simp
-    · simp
-  simp only [aeval_rename]
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨t, rfl⟩ : ∃ t, (fun _ : Unit ↦ t) = y := ⟨y (), funext fun _ ↦ rfl⟩
-    exact ⟨t, by rwa [hc] at hy⟩
-  · rintro ⟨t, ht⟩
-    exact ⟨fun _ ↦ t, by rwa [hc]⟩
-
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
   [Field S] [LinearOrder S] [IsStrictOrderedRing S] [IsRealClosed S] (f : R →+* S)
+
+/-- In a finite block of coordinates `κ`, extension commutes with existential quantification: the
+special case of `semialgebraicExtension_setOf_exists_sumElim` to which the general one reduces. -/
+private theorem semialgebraicExtension_setOf_exists_sumElim_of_finite {κ : Type*}
+    [_root_.Finite κ] {s : Set (σ ⊕ κ → R)} (hs : IsSemialgebraic s) :
+    f.semialgebraicExtension {x | ∃ y : κ → R, Sum.elim x y ∈ s} =
+      {x | ∃ y : κ → S, Sum.elim x y ∈ f.semialgebraicExtension s} := by
+  obtain ⟨m, p, Φ, rfl⟩ := hs.exists_eq_setOf_sign_eval
+  choose p₀ hp₀ using fun i ↦ (p i).exists_aeval_X_C_eq
+  -- Eliminate the block `κ` from the integer models, uniformly in the ordered real closed fields
+  -- of the universe `max u v`; the other coordinates and the coefficient variables are parameters.
+  let g : (σ ⊕ κ) ⊕ R → κ ⊕ (σ ⊕ R) :=
+    Sum.elim (Sum.elim (Sum.inr ∘ Sum.inl) Sum.inl) (Sum.inr ∘ Sum.inr)
+  obtain ⟨k, q, Ψ, h⟩ := isUniformlySemialgebraic_def.mp
+    (isUniformlySemialgebraic_exists_sign_aeval_sumElim.{max u v} (fun i ↦ rename g (p₀ i)) Φ)
+  -- The projection is described by `Ψ` on the polynomials with integer models `q`, over `R` and,
+  -- with coefficients mapped by `f`, over `S`.
+  have hR (x : σ → R) : (∃ y, Φ fun i ↦ sign (eval (Sum.elim x y) (p i))) ↔
+      Ψ fun j ↦ sign (eval x (aeval (Sum.elim X C) (q j))) := by
+    have := exists_sign_aeval_sumElim_iff_of_forall.{u, v} h (Sum.elim x (RingHom.id R))
+    simpa only [aeval_rename, g, Sum.comp_elim, ← Function.comp_assoc, Sum.elim_comp_inl,
+      Sum.elim_comp_inr, ← eval_map_aeval_X_C, hp₀, map_id] using this
+  have hS (x : σ → S) : (∃ y, Φ fun i ↦ sign (eval (Sum.elim x y) ((p i).map f))) ↔
+      Ψ fun j ↦ sign (eval x ((aeval (Sum.elim X C) (q j)).map f)) := by
+    have := exists_sign_aeval_sumElim_iff_of_forall.{v, u} h (Sum.elim x f)
+    simpa only [aeval_rename, g, Sum.comp_elim, ← Function.comp_assoc, Sum.elim_comp_inl,
+      Sum.elim_comp_inr, ← eval_map_aeval_X_C, hp₀] using this
+  simp only [f.semialgebraicExtension_setOf_sign_eval, mem_ofPred_eq, hR, hS]
+
+/-- **Extension commutes with existential quantification** over any block of coordinates
+(Bochnak–Coste–Roy, Proposition 5.2.1; Basu–Pollack–Roy, Proposition 2.88). Along a homomorphism
+of ordered real closed fields, possibly of different universes, the extension of the projection of
+a semialgebraic set forgetting the coordinates `κ` is the projection of its extension. -/
+theorem semialgebraicExtension_setOf_exists_sumElim {κ : Type*} {s : Set (σ ⊕ κ → R)}
+    (hs : IsSemialgebraic s) :
+    f.semialgebraicExtension {x | ∃ y : κ → R, Sum.elim x y ∈ s} =
+      {x | ∃ y : κ → S, Sum.elim x y ∈ f.semialgebraicExtension s} := by
+  -- Membership in `s` involves only the coordinates of `κ` in a finite set `Set.range a`.
+  obtain ⟨N, a, T, hT, hsT⟩ := (hs.preimage_comp Sum.swap).exists_sumElim_mem_iff
+  obtain ⟨T', hT', rfl⟩ : ∃ T' : Set (σ ⊕ Set.range a → R), IsSemialgebraic T' ∧
+      s = (fun z ↦ z ∘ Sum.map _root_.id (↑)) ⁻¹' T' := by
+    refine ⟨_, hT.preimage_comp (Sum.elim (Sum.inr ∘ rangeFactorization a) Sum.inl), ?_⟩
+    ext z
+    obtain ⟨x, y, rfl⟩ : ∃ x y, Sum.elim x y = z := ⟨_, _, Sum.elim_comp_inl_inr z⟩
+    have h : Sum.elim y x ∘ Sum.swap = Sum.elim x y := Sum.elim_swap
+    simpa only [mem_preimage, h, Sum.comp_elim, ← Function.comp_assoc, Sum.elim_comp_map,
+      Sum.elim_comp_inr, Sum.elim_comp_inl, Function.comp_assoc y,
+      subtypeVal_comp_rangeFactorization, Function.comp_id] using hsT y x
+  -- Every point of the finite block `Set.range a` extends to a point of the block `κ`.
+  have hR (x : σ → R) := (Subtype.val_injective.surjective_comp_right (γ := R)).exists
+    (p := fun y : Set.range a → R ↦ Sum.elim x y ∈ T')
+  have hS (x : σ → S) := (Subtype.val_injective.surjective_comp_right (γ := S)).exists
+    (p := fun y : Set.range a → S ↦ Sum.elim x y ∈ f.semialgebraicExtension T')
+  simp only [f.semialgebraicExtension_preimage_comp _ hT', mem_preimage, Sum.elim_comp_map,
+    Function.comp_id, ← hR, ← hS]
+  exact f.semialgebraicExtension_setOf_exists_sumElim_of_finite hT'
+
+/-- The projection forgetting the coordinate `0`, with this coordinate read from a block of one
+coordinate. -/
+private theorem image_tail_eq_setOf_exists_sumElim {K : Type*} {n : ℕ}
+    (t : Set (Fin (n + 1) → K)) :
+    Fin.tail '' t = {x | ∃ y : Unit → K, Sum.elim x y ∈
+      (fun z ↦ z ∘ (Fin.cons (Sum.inr ()) Sum.inl : Fin (n + 1) → Fin n ⊕ Unit)) ⁻¹' t} := by
+  have hcons (x : Fin n → K) (y : Unit → K) :
+      Sum.elim x y ∘ (Fin.cons (Sum.inr ()) Sum.inl : Fin (n + 1) → _) = Fin.cons (y ()) x := by
+    ext i
+    cases i using Fin.cases <;> simp
+  ext x
+  simp only [mem_image, Fin.exists_fin_succ_pi, Fin.tail_cons, exists_eq_right, mem_preimage,
+    hcons, mem_ofPred_eq]
+  exact (Equiv.funUnique Unit K).symm.exists_congr_left
 
 /-- **Extension commutes with projections** (Bochnak–Coste–Roy, Proposition 5.2.1;
 Basu–Pollack–Roy, Proposition 2.88). Along a homomorphism of ordered real closed fields, possibly
@@ -353,33 +472,8 @@ coordinate `0` is the projection of its extension. -/
 theorem semialgebraicExtension_image_tail {n : ℕ} {s : Set (Fin (n + 1) → R)}
     (hs : IsSemialgebraic s) :
     f.semialgebraicExtension (Fin.tail '' s) = Fin.tail '' f.semialgebraicExtension s := by
-  obtain ⟨m, p, Φ, rfl⟩ := hs.exists_eq_setOf_sign_eval
-  choose p₀ hp₀ using fun i ↦ (p i).exists_aeval_X_C_eq
-  -- Eliminate the coordinate `0` from the integer models, uniformly in the ordered real closed
-  -- fields of the universe `max u v`; the coefficient variables are parameters.
-  obtain ⟨k, q, Ψ, h⟩ := isUniformlySemialgebraic_def.mp
-    (isUniformlySemialgebraic_exists_sign_aeval_sumElim.{max u v} (fun i ↦ rename
-      (Sum.elim (Fin.cases (Sum.inl ()) (Sum.inr ∘ Sum.inl)) (Sum.inr ∘ Sum.inr)) (p₀ i)) Φ)
-  -- The projection is described by `Ψ` on the polynomials with integer models `q`, over `R` and,
-  -- with coefficients mapped by `f`, over `S`.
-  have hR (x : Fin n → R) : (∃ t, Φ fun i ↦ sign (eval (Fin.cons t x) (p i))) ↔
-      Ψ fun j ↦ sign (eval x (aeval (Sum.elim X C) (q j))) := by
-    have := (exists_sign_aeval_rename_iff_exists_cons p₀ Φ x (RingHom.id R)).symm.trans
-      (exists_sign_aeval_sumElim_iff_of_forall.{u, v} h _)
-    simpa only [← eval_map_aeval_X_C, hp₀, map_id] using this
-  have hS (y : Fin n → S) : (∃ t, Φ fun i ↦ sign (eval (Fin.cons t y) ((p i).map f))) ↔
-      Ψ fun j ↦ sign (eval y ((aeval (Sum.elim X C) (q j)).map f)) := by
-    have := (exists_sign_aeval_rename_iff_exists_cons p₀ Φ y f).symm.trans
-      (exists_sign_aeval_sumElim_iff_of_forall.{v, u} h _)
-    simpa only [← eval_map_aeval_X_C, hp₀] using this
-  have htail : Fin.tail '' {x | Φ fun i ↦ sign (eval x (p i))} =
-      {x | Ψ fun j ↦ sign (eval x (aeval (Sum.elim X C) (q j)))} := by
-    ext x
-    simp only [mem_image, mem_ofPred_eq, Fin.exists_fin_succ_pi, Fin.tail_cons, exists_eq_right,
-      hR]
-  rw [htail, f.semialgebraicExtension_setOf_sign_eval, f.semialgebraicExtension_setOf_sign_eval]
-  ext y
-  simp only [mem_image, mem_ofPred_eq, Fin.exists_fin_succ_pi, Fin.tail_cons, exists_eq_right,
-    hS]
+  rw [image_tail_eq_setOf_exists_sumElim, image_tail_eq_setOf_exists_sumElim,
+    f.semialgebraicExtension_setOf_exists_sumElim (hs.preimage_comp _),
+    f.semialgebraicExtension_preimage_comp _ hs]
 
 end RingHom

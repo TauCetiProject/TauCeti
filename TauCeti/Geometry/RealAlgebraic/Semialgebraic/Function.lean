@@ -102,6 +102,27 @@ theorem mem_preimage_sumArrowEquivProdArrow_graphOn {f : (σ → R) → (τ → 
   rfl
 
 omit [CommRing R] [LinearOrder R] in
+/-- The point with input coordinates `x` and output coordinates `y` lies on the encoded graph of
+`f` over `s` exactly when `x ∈ s` and `f x = y`. -/
+theorem sumElim_mem_preimage_sumArrowEquivProdArrow_graphOn {f : (σ → R) → (τ → R)}
+    {s : Set (σ → R)} {x : σ → R} {y : τ → R} :
+    Sum.elim x y ∈ Equiv.sumArrowEquivProdArrow σ τ R ⁻¹' s.graphOn f ↔ x ∈ s ∧ f x = y := by
+  rw [mem_preimage_sumArrowEquivProdArrow_graphOn, Sum.elim_comp_inl, Sum.elim_comp_inr]
+
+omit [CommRing R] [LinearOrder R] in
+/-- The encoded graph of `f` over a subset `t` of `s` is the part of the encoded graph over `s`
+with input coordinates in `t`. -/
+theorem preimage_sumArrowEquivProdArrow_graphOn_eq_inter {f : (σ → R) → (τ → R)}
+    {s t : Set (σ → R)} (h : t ⊆ s) :
+    Equiv.sumArrowEquivProdArrow σ τ R ⁻¹' t.graphOn f =
+      (Equiv.sumArrowEquivProdArrow σ τ R ⁻¹' s.graphOn f) ∩
+        (fun z : σ ⊕ τ → R => z ∘ Sum.inl) ⁻¹' t := by
+  ext z
+  rw [mem_inter_iff, mem_preimage_sumArrowEquivProdArrow_graphOn,
+    mem_preimage_sumArrowEquivProdArrow_graphOn, mem_preimage]
+  exact ⟨fun hz => ⟨⟨h hz.1, hz.2⟩, hz.1⟩, fun hz => ⟨hz.2, hz.1.2⟩⟩
+
+omit [CommRing R] [LinearOrder R] in
 /-- Membership in a scalar graph encoded using `Unit` output coordinates is given by the
 input-domain condition and equality of the scalar output coordinate. -/
 theorem mem_preimage_sumArrowEquivProdArrow_scalar_graphOn {f : (σ → R) → R}
@@ -128,20 +149,7 @@ theorem IsSemialgebraicOn.mono {f : (σ → R) → (τ → R)} {s t : Set (σ �
     (hf : IsSemialgebraicOn f s) (ht : IsSemialgebraic t) (h : t ⊆ s) :
     IsSemialgebraicOn f t := by
   refine ⟨ht, ?_⟩
-  have hgraph : Equiv.sumArrowEquivProdArrow σ τ R ⁻¹' t.graphOn f =
-      (Equiv.sumArrowEquivProdArrow σ τ R ⁻¹' s.graphOn f) ∩
-        (fun z : σ ⊕ τ → R => z ∘ Sum.inl) ⁻¹' t := by
-    ext z
-    have hfst : (Equiv.sumArrowEquivProdArrow σ τ R z).1 = z ∘ Sum.inl := by
-      funext i
-      exact Equiv.sumArrowEquivProdArrow_apply_fst z i
-    simp only [mem_preimage, mem_graphOn, mem_inter_iff, hfst]
-    constructor
-    · intro hz
-      exact ⟨⟨h hz.1, hz.2⟩, hz.1⟩
-    · intro hz
-      exact ⟨hz.2, hz.1.2⟩
-  rw [hgraph]
+  rw [preimage_sumArrowEquivProdArrow_graphOn_eq_inter h]
   exact hf.graph.inter (ht.preimage_comp Sum.inl)
 
 /-- A semialgebraic map is semialgebraic on every semialgebraic domain. -/
