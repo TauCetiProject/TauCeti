@@ -247,10 +247,10 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
   let π := ((resIndHomEquiv X Y).symm f).hom
   obtain ⟨x, hx⟩ : ∃ x, π x ≠ 0 := by
     by_contra! h
-    refine hf ((resIndHomEquiv X Y).symm.injective (Rep.hom_ext (IntertwiningMap.ext
-      (LinearMap.ext fun x ↦ (h x).trans ?_))))
-    exact ((resIndHomEquiv_symm_apply_hom_apply (0 : X ⟶ (indFunctor A _).obj Y) x).trans
-      (by simp)).symm
+    refine hf (((resIndHomEquiv X Y).apply_symm_apply f).symm.trans
+      (resIndHomEquiv_apply_eq_zero_iff.mpr ?_))
+    ext x
+    exact h x
   refine .of_forall_mem_coinvariantsKer hx fun J hJ hJ' ↦
     apply_mem_coinvariantsKer_of_forall_lt hI hX hp hN π.toLinearMap
       (fun K hK hIK g hg x ↦ ?_) hJ hJ' x

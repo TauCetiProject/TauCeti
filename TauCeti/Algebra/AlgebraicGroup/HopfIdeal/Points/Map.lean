@@ -23,6 +23,7 @@ homomorphism.
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.quotientPointsMap`: the homomorphism `P(A) → M(A)`.
+* `TauCeti.CommHopfAlgCat.quotientPointsMap_comp`: composition with a homomorphism `M → M'`.
 * `TauCeti.CommHopfAlgCat.quotientPointsMap_mem_quotientPointsSubgroup_iff`: inverse images of
   closed subgroups.
 * `TauCeti.CommHopfAlgCat.ker_quotientPointsMap`: the kernel.
@@ -84,6 +85,13 @@ theorem quotientPointsMap_quotientPointsHom (p : K ⟶ quotient H I)
   rw [quotientPointsMap_apply]
   exact congrArg _
     (quotientPointsHom_injective H I _ (quotientPointsHom_liftQuotientPoint H I _ _ _))
+
+/-- The map on points of a composite `P → M → M'` is the composite of the maps on points. -/
+theorem quotientPointsMap_comp {K' : _root_.CommHopfAlgCat.{v} R} (f : K' ⟶ K)
+    (p : K ⟶ quotient H I) : quotientPointsMap A (f ≫ p) =
+      (BialgHom.mapDomain f.hom).comp (quotientPointsMap A p) := by
+  rw [quotientPointsMap, quotientPointsMap, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_assoc]
 
 /-- The map `P(A) → M(A)` is surjective exactly when composition with `p` is, on the points of the
 coordinate algebra of `P`. -/

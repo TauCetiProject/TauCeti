@@ -29,10 +29,12 @@ equivariant for the group `Γ` of `k`-automorphisms of `L`. Consequently two cla
 class of `H¹(Γ, Z(L))`.
 
 Now let `L` be a commutative ring and `k` the subring fixed by the group `Γ` of `k`-automorphisms of
-`L`, for instance a Galois extension `L/k` of fields. For a homomorphism `G → Q` of affine groups
-over `k` with kernel `N`, central or not, a rational point of `Q` that lifts to `G(L)` defines a
-class in `H¹(Γ, N(L))`, which is trivial exactly when the point lifts to `G(k)`. So `G(k) → Q(k)` is
-surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is trivial. If `k` is a perfect field and `L` is
+`L`, for instance a Galois extension `L/k` of fields. Let `G → Q` be a homomorphism of affine groups
+over `k` with kernel `N`, central or not, and give `Γ` a topology for which it acts continuously on
+the discrete group `G(L)`. For a Galois extension of fields the Krull topology has this property if
+`G` is of finite type or `L/k` is finite. If `G(L) → Q(L)` is surjective, a rational point of `Q`
+defines a class in `H¹(Γ, N(L))`, which is trivial exactly when the point lifts to `G(k)`. So
+`G(k) → Q(k)` is surjective if `G(L) → Q(L)` is and `H¹(Γ, N(L))` is trivial. If `k` is a perfect field and `L` is
 its algebraic closure, the first condition holds for every quotient homomorphism of groups of finite
 type. For the kernels `GLₙ` and `SLₙ` the second one is Hilbert's Theorem 90.
 

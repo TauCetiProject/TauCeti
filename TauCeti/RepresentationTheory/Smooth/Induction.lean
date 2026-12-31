@@ -52,6 +52,8 @@ function supported on `H * K` with value `σ h v` on `h * K`.
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
 * `TauCeti.SmoothRep.hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one`: a morphism to
   `Ind_H^G σ` is determined by its values at `1`.
+* `TauCeti.SmoothRep.resIndHomEquiv_apply_eq_zero_iff`: only the zero map corresponds to the zero
+  map.
 * `TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`: a nonzero `H`-map from an
   irreducible representation `π` to `σ` corresponds to an embedding of `π` into `Ind_H^G σ`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
@@ -244,6 +246,16 @@ theorem resIndHomEquiv_symm_apply_hom_apply {X : SmoothRep.{max v w} A G}
   rw [resIndHomEquiv, Equiv.symm_trans_apply, Adjunction.homEquiv_counit]
   simp
 
+/-- Frobenius reciprocity sends only the zero map to the zero map. -/
+@[simp]
+theorem resIndHomEquiv_apply_eq_zero_iff {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} {f : Rep.res H.subtype X.obj ⟶ Y.obj} :
+    resIndHomEquiv X Y f = 0 ↔ f = 0 := by
+  have h : (resIndHomEquiv X Y).symm 0 = 0 := by
+    ext x
+    exact (resIndHomEquiv_symm_apply_hom_apply 0 x).trans (by simp)
+  rw [← Equiv.eq_symm_apply, h]
+
 /-- **Embeddings into induced representations.** If `π` is irreducible and `f : π|_H → σ` is not
 zero, then the `G`-map `π → Ind_H^G σ` corresponding to `f` under Frobenius reciprocity is
 injective. -/
@@ -253,14 +265,10 @@ theorem resIndHomEquiv_apply_injective_of_ne_zero {X : SmoothRep.{max v w} A G}
     Function.Injective (resIndHomEquiv X Y f).hom.hom := by
   let φ := (resIndHomEquiv X Y f).hom.hom
   have hφ (x) : x ∈ φ.ker ↔ φ x = 0 := Representation.IntertwiningMap.mem_ker _ _ φ x
-  have hker : φ.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦ hf <| Rep.hom_ext <| by
-    ext x
-    have h0 : (resIndHomEquiv X Y f).hom.hom x = 0 := (hφ x).mp (h.ge Subrepresentation.mem_top)
-    have h1 := resIndHomEquiv_apply_hom_hom_apply_val_val f x 1
-    rw [h0, map_one, one_apply_eq_self] at h1
-    simp only [Representation.IntertwiningMap.toLinearMap_apply]
-    rw [← h1, Rep.zero_hom, Representation.IntertwiningMap.coe_zero, Pi.zero_apply,
-      ZeroMemClass.coe_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
+  have hker : φ.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦
+    hf <| resIndHomEquiv_apply_eq_zero_iff.mp <| ObjectProperty.hom_ext _ <|
+      Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x ↦
+        (hφ x).mp (h.ge Subrepresentation.mem_top)
   exact (injective_iff_map_eq_zero φ).mpr fun x hx ↦
     Subrepresentation.mem_bot.mp (hker.le ((hφ x).mpr hx))
 

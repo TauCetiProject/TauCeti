@@ -161,6 +161,14 @@ theorem toMonoidHom_quotientPointsMap (p : K ⟶ CommHopfAlgCat.quotient H I) :
       WithConv (K →ₐ[R] A)) = CommHopfAlgCat.quotientPointsMap A p :=
   (rfl)
 
+/-- The continuous homomorphism on points of a composite `P → M → M'` is the composite of the
+continuous homomorphisms on points. -/
+theorem quotientPointsMap_comp {K' : _root_.CommHopfAlgCat.{u} R} (f : K' ⟶ K)
+    (p : K ⟶ CommHopfAlgCat.quotient H I) : quotientPointsMap A (f ≫ p) =
+      (⟨BialgHom.mapDomain f.hom, BialgHom.continuous_mapDomain f.hom⟩ :
+        WithConv (K →ₐ[R] A) →ₜ* WithConv (K' →ₐ[R] A)).comp (quotientPointsMap A p) :=
+  ContinuousMonoidHom.toMonoidHom_injective (CommHopfAlgCat.quotientPointsMap_comp f p)
+
 end Map
 
 /-- **Conjugation on the points of a closed subgroup.** Let `I` cut out the closed subgroup `N`, and
