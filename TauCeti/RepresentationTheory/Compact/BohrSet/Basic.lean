@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Unitary.Displacement
 public import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 public import TauCeti.RepresentationTheory.Compact.PeterWeyl
+import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Bohr sets of unitary representations
@@ -36,7 +38,7 @@ measure, and in the abelian case they are the usual Bohr sets of a finite set of
   conjugation, closedness, and, for finitely many positive widths, being a neighbourhood of `1`.
   Symmetry, the sum rule and conjugation invariance come from the corresponding facts about the
   distance `‖u - 1‖` of a unitary operator from the identity, `TauCeti.norm_star_sub_one`,
-  `Unitary.norm_mul_sub_one_le` and `Unitary.norm_mul_mul_star_sub_one`.
+  `Unitary.norm_mul_sub_one_le` and `CStarRing.norm_unitary_conj_sub`.
 * `ContRepresentation.IsUnitary.exists_norm_sub_one_eq_iSup`: for a finite-dimensional continuous
   unitary representation `σ` there are finitely many irreducible models `π j` with
   `‖σ x - 1‖ = ⨆ j, ‖(π j).rep x - 1‖` for every `x`. Hence
@@ -134,8 +136,10 @@ theorem unitaryBohrSet_mul_subset :
 theorem conj_mem_unitaryBohrSet (g : G) :
     g * x * g⁻¹ ∈ unitaryBohrSet π ρ ↔ x ∈ unitaryBohrSet π ρ := by
   refine forall_congr' fun i ↦ ?_
-  rw [map_mul, map_mul, ← (π i).isUnitary.star_eq_inv,
-    Unitary.norm_mul_mul_star_sub_one ((π i).isUnitary.mem_unitary g)]
+  have hu := (π i).isUnitary.mem_unitary g
+  have h := CStarRing.norm_unitary_conj_sub ⟨_, hu⟩ ((π i).rep x) 1
+  rw [mul_one, Unitary.mul_star_self_of_mem hu] at h
+  rw [map_mul, map_mul, ← (π i).isUnitary.star_eq_inv, h]
 
 /-- A Bohr set is closed: each model is continuous in operator norm. -/
 theorem isClosed_unitaryBohrSet : IsClosed (unitaryBohrSet π ρ) := by
@@ -195,7 +199,11 @@ theorem exists_norm_sub_one_eq_iSup (hσ : σ.IsUnitary) (hc : Continuous σ) :
   rw [ContinuousLinearMap.opNorm_eq_iSup_restrict_of_orthogonalFamily (σ x - 1) horth
     hint.submodule_iSup_eq_top hx]
   refine iSup_congr fun j ↦ ?_
-  rw [hπ, LinearIsometryEquiv.norm_congr_apply_sub_one]
+  -- `congr e τ x` is the conjugate of `τ x` by `e`, and conjugation fixes `1`.
+  simp only [hπ, ContinuousLinearEquiv.coe_congr]
+  set e := (stdOrthonormalBasis ℂ (U j).toSubmodule).repr
+  rw [← map_one e.toContinuousLinearEquiv.conjContinuousAlgEquiv, ← map_sub,
+    e.norm_conjContinuousAlgEquiv_apply]
   congr 1
   ext v
   simp

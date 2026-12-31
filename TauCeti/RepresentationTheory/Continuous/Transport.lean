@@ -42,8 +42,6 @@ so nothing is lost by pinning a model.
   transport is functorial, so "transportable onto" is an equivalence relation on representations
   (symmetry is `simp` from these two).
 * `ContinuousLinearEquiv.character_congr`: the transport has the same character.
-* `LinearIsometryEquiv.norm_congr_apply_sub_one`: transport along a linear isometry equivalence
-  keeps the operator-norm distance `‖π g - 1‖` of each action operator from the identity.
 * `LinearIsometryEquiv.matrixCoeff_congr`: the matrix coefficients of the transport at the
   transported vectors are those of the original representation.
 * `ContinuousLinearEquiv.matrixCoeff_congr_adjoint`: the same for an equivalence that is not
@@ -142,25 +140,6 @@ theorem character_congr (e : V ≃L[𝕜] W) {π : ContRepresentation 𝕜 G V}
   exact LinearMap.trace_conj' (π g : V →ₗ[𝕜] V) e.toLinearEquiv
 
 end CongrCharacter
-
-section CongrNorm
-
-variable {𝕜 G V W : Type*} [NontriviallyNormedField 𝕜] [Monoid G]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
-
-/-- Transport along a linear isometry equivalence does not change the distance `‖π g - 1‖` of an
-action operator from the identity, in operator norm. -/
-theorem _root_.LinearIsometryEquiv.norm_congr_apply_sub_one (e : V ≃ₗᵢ[𝕜] W)
-    (π : ContRepresentation 𝕜 G V) (g : G) :
-    ‖congr e.toContinuousLinearEquiv π g - 1‖ = ‖π g - 1‖ := by
-  have h : congr e.toContinuousLinearEquiv π g - 1 =
-      ((e : V →L[𝕜] W).comp (π g - 1)).comp (e.symm : W →L[𝕜] V) := by
-    ext w
-    simp
-  rw [h, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
-    ContinuousLinearMap.opNorm_linearIsometryEquiv_comp]
-
-end CongrNorm
 
 section CongrIsometry
 
