@@ -56,7 +56,6 @@ surgery, and the action on `H₁` has determinant `det A`
 ## Main results
 
 * `TauCeti.torus3Map_one`, `TauCeti.torus3Map_mul`: `A ↦ torus3Map A` is multiplicative.
-* `Matrix.torus3Map_meridian`: the first column parametrizes the meridian image.
 * `Matrix.torus3FundamentalGroupMulEquiv_mapOfEq_torus3Map`: the induced map on winding
   vectors is multiplication by `A`.
 * `TauCeti.contMDiff_torus3Map`: every map `torus3Map A` is analytic.
@@ -129,7 +128,8 @@ theorem torus3EquivPi_torus3Map (A : Matrix (Fin 3) (Fin 3) ℤ)
   torus3EquivPi.apply_symm_apply _
 
 /-- **The coordinates of `torus3Map A`.** The map of `A` sends `(θ, y₁, y₂)` to
-`(A₀₀ θ + A₀₁ y₁ + A₀₂ y₂, A₁₀ θ + A₁₁ y₁ + A₁₂ y₂, A₂₀ θ + A₂₁ y₁ + A₂₂ y₂)`. -/
+`(A₀₀ θ + A₀₁ y₁ + A₀₂ y₂, A₁₀ θ + A₁₁ y₁ + A₁₂ y₂, A₂₀ θ + A₂₁ y₁ + A₂₂ y₂)`.
+On the meridian `(t, 0)`, the first column parametrizes the image, a possibly constant loop. -/
 @[simp]
 theorem torus3Map_apply (A : Matrix (Fin 3) (Fin 3) ℤ)
     (x : UnitAddCircle × (UnitAddCircle × UnitAddCircle)) :
@@ -139,11 +139,6 @@ theorem torus3Map_apply (A : Matrix (Fin 3) (Fin 3) ℤ)
         A 2 0 • x.1 + A 2 1 • x.2.1 + A 2 2 • x.2.2) := by
   rw [← torus3EquivPi.symm_apply_apply (torus3Map A x), torus3EquivPi_torus3Map]
   simp [Fin.sum_univ_three]
-
-/-- The first column parametrizes the meridian image, a possibly constant loop. -/
-theorem _root_.Matrix.torus3Map_meridian (A : Matrix (Fin 3) (Fin 3) ℤ) (t : UnitAddCircle) :
-    torus3Map A (t, 0) = (A 0 0 • t, A 1 0 • t, A 2 0 • t) := by
-  simp
 
 /-- The zero matrix collapses the entire three-torus to the origin. -/
 @[simp]
