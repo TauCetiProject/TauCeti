@@ -140,6 +140,7 @@ theorem le_ker_cocycle_smul_iff (hN : N ≤ τ.ker) (g : WithConv (B →ₐ[E] E
   simpa using CrossedCocycle.smul_apply_eq_one_of_mem hN' (@hg) g⁻¹ hw
 
 /-- **The descent of a conjugate** is the conjugate of the descent. -/
+@[simp]
 theorem descend_smul [SeparatelyContinuousMul (LGroup τ' E)] (g : WithConv (B →ₐ[E] E))
     (hg : N ≤ (g • φ).cocycle.ker) :
     (g • φ).descend hσ hτ hg = g • φ.descend hσ hτ

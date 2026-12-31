@@ -154,8 +154,8 @@ theorem isLocalTransfer_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
   refine exists_congr fun hσ ↦ exists_congr fun hτ ↦ ?_
   have hg : I ≤ ((g • φ).comap ι).cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker :=
     φ.le_ker_cocycle_comap_smul_iff hτ g
-  exact ⟨fun ⟨h, hc, hm⟩ ↦ ⟨hg.1 h, hc, φ.mapConjClass_atPlace_smul hσ hτ (hg.1 h) g h ▸ hm⟩,
-    fun ⟨h, hc, hm⟩ ↦ ⟨hg.2 h, hc, (φ.mapConjClass_atPlace_smul hσ hτ h g (hg.2 h)).symm ▸ hm⟩⟩
+  exact ⟨fun ⟨h, hc, hm⟩ ↦ ⟨hg.1 h, hc, φ.mapConjClass_atPlace_smul hσ hτ g h ▸ hm⟩,
+    fun ⟨h, hc, hm⟩ ↦ ⟨hg.2 h, hc, (φ.mapConjClass_atPlace_smul hσ hτ g (hg.2 h)).symm ▸ hm⟩⟩
 
 /-- **Transport of transfer at a place** along maps of classes. Let `φ` and `φ'` be L-homomorphisms
 over `W` and `Q` such that `φ'` is unramified at the place for `ι'` exactly when `φ` is for `ι`. If
@@ -190,6 +190,7 @@ private theorem isLocalTransfer_iff_of_image {Q : Type*} [Group Q] [TopologicalS
 
 /-- **Transfer at a place does not depend on the choice of `ι` in its conjugacy class**, if the
 classes are transported accordingly. -/
+@[simp]
 theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
     φ.IsLocalTransfer ι' I (c.conj hι) (d.conj hι) ↔ φ.IsLocalTransfer ι I c d :=
   isLocalTransfer_iff_of_image
@@ -202,6 +203,7 @@ theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹
 
 /-- **Transfer at a place and pull-back**: transfer along the pull-back of `φ` along `κ : W → Q` for
 `ι` is transfer along `φ` for `ι' = κ ∘ ι`. -/
+@[simp]
 theorem isLocalTransfer_comap_iff {Q : Type*} [Group Q] [TopologicalSpace Q] {σ : Q →* Aut A}
     {τ : Q →* Aut B} {φ : LHom σ τ} {κ : W →ₜ* Q} {ι' : W' →ₜ* Q} (hι : ∀ w, ι' w = κ (ι w))
     {c : LocalClasses σ (ι' : W' →* Q) I E} {d : LocalClasses τ (ι' : W' →* Q) I E} :
@@ -306,6 +308,7 @@ theorem isWeakTransfer_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
 
 /-- **Weak transfer does not depend on the choice of the homomorphisms `ι v`** in their conjugacy
 classes, if the classes are transported accordingly. -/
+@[simp]
 theorem isWeakTransfer_conj_iff {u : P → W} (hι : ∀ v w, ι' v w = u v * ι v w * (u v)⁻¹) :
     φ.IsWeakTransfer ι' I (fun v ↦ (c v).conj (hι v)) (fun v ↦ (d v).conj (hι v)) ↔
       φ.IsWeakTransfer ι I c d := by
@@ -314,6 +317,7 @@ theorem isWeakTransfer_conj_iff {u : P → W} (hι : ∀ v w, ι' v w = u v * ι
 /-- **Weak transfer and pull-back**: weak transfer along the pull-back of `φ` along `κ : W → Q` is
 weak transfer along `φ` for the homomorphisms `ι' v = κ ∘ ι v`. For the homomorphism `κ` from the
 Weil group to the Galois group this compares the Galois form with its inflation. -/
+@[simp]
 theorem isWeakTransfer_comap_iff {Q : Type*} [Group Q] [TopologicalSpace Q] {σ : Q →* Aut A}
     {τ : Q →* Aut B} {φ : LHom σ τ} {κ : W →ₜ* Q} {ι' : ∀ v, Wl v →ₜ* Q}
     (hι : ∀ v w, ι' v w = κ (ι v w)) {c : ∀ v, LocalClasses σ (ι' v : Wl v →* Q) (I v) E}
@@ -352,6 +356,7 @@ theorem isWeaklyFunctorial_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
 
 /-- **Weak functoriality does not depend on the choice of the homomorphisms `ι v`** in their
 conjugacy classes, if the systems are transported accordingly. -/
+@[simp]
 theorem isWeaklyFunctorial_conj_iff {u : P → W} (hι : ∀ v w, ι' v w = u v * ι v w * (u v)⁻¹) :
     φ.IsWeaklyFunctorial ι' I ((fun c v ↦ (c v).conj (hι v)) '' 𝒜)
         ((fun d v ↦ (d v).conj (hι v)) '' ℬ) ↔ φ.IsWeaklyFunctorial ι I 𝒜 ℬ := by
@@ -360,6 +365,7 @@ theorem isWeaklyFunctorial_conj_iff {u : P → W} (hι : ∀ v w, ι' v w = u v 
 
 /-- **Weak functoriality and pull-back**: weak functoriality along the pull-back of `φ` along
 `κ : W → Q` is weak functoriality along `φ`. -/
+@[simp]
 theorem isWeaklyFunctorial_comap_iff {Q : Type*} [Group Q] [TopologicalSpace Q] {σ : Q →* Aut A}
     {τ : Q →* Aut B} {φ : LHom σ τ} {κ : W →ₜ* Q} {ι' : ∀ v, Wl v →ₜ* Q}
     (hι : ∀ v w, ι' v w = κ (ι v w)) {𝒜 : Set (∀ v, LocalClasses σ (ι' v : Wl v →* Q) (I v) E)}

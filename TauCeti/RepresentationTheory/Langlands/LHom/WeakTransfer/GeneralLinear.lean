@@ -73,10 +73,13 @@ theorem mem_satakeClasses_iff {h} {x} :
       ∃ t, π.HasSatakeParameterAt v t ∧ x = .mk ⟨(pointsMulEquiv n).symm t, Fr v⟩ :=
   .rfl
 
-/-- The class of `(g, Fr v)` belongs to `π` exactly if the matrix of `g` is a Satake parameter. -/
+/-- The class of `(g, Fr v)` belongs to `π` exactly if the matrix of `g` is a Satake parameter. The
+element is written as a product, which is the simp normal form of a pair. -/
+@[simp]
 theorem mk_mem_satakeClasses_iff {h} {g : WithConv (coordinateHopfAlgebra ℂ n →ₐ[ℂ] ℂ)} :
-    InlConjClasses.mk ⟨g, Fr v⟩ ∈ satakeClasses ι I Fr π v h ↔
+    InlConjClasses.mk (inl g * inr (Fr v)) ∈ satakeClasses ι I Fr π v h ↔
       π.HasSatakeParameterAt v (pointsMulEquiv n g) := by
+  rw [← mk_eq_inl_mul_inr]
   refine ⟨fun ⟨t, ht, hx⟩ ↦ ht.congr_isConj ?_, fun hg ↦ ⟨_, hg, by simp⟩⟩
   rw [InlConjClasses.mk_eq_mk_iff_isConj (by simp [pointsAction_one])] at hx
   simpa using ((pointsMulEquiv n).toMonoidHom.map_isConj hx).symm
@@ -118,8 +121,8 @@ theorem isWeakTransfer_satakeClasses_iff :
       (φ.atPlace (hone n) (hone m) h).mapConjClass
           (.mk ⟨(pointsMulEquiv n).symm t, Fr v⟩) ∈ satakeClasses ι I Fr P v (hone m) ↔
         P.HasSatakeParameterAt v (φ.generalLinearHom (t, ι v w)) := by
-    rw [← hw, mapConjClass_mk, pointHom_atPlace_mk, hw, mk_mem_satakeClasses_iff,
-      generalLinearHom_apply, pointHom_left, map_mul]
+    rw [← hw, mapConjClass_mk, pointHom_atPlace_mk, hw, mk_eq_inl_mul_inr,
+      mk_mem_satakeClasses_iff, generalLinearHom_apply, pointHom_left, map_mul]
   refine ⟨?_, ?_⟩
   · rintro hm t ht _ ⟨w, hw, rfl⟩
     exact (key t hw).1 (hm ⟨t, ht, rfl⟩)

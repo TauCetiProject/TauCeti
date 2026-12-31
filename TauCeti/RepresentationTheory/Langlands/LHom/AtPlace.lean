@@ -149,9 +149,11 @@ theorem le_ker_cocycle_comap_conj_iff (hτ : I ≤ (τ.comp (ι : W' →* W)).ke
 
 /-- **The map on classes at a place depends only on the equivalence class** of the L-homomorphism.
 -/
+@[simp]
 theorem mapConjClass_atPlace_smul [SeparatelyContinuousMul (LGroup τ E)]
     (g : WithConv (B →ₐ[E] E)) (hg : I ≤ ((g • φ).comap ι).cocycle.ker) :
-    ((g • φ).atPlace hσ hτ hg).mapConjClass = (φ.atPlace hσ hτ h).mapConjClass := by
+    ((g • φ).atPlace hσ hτ hg).mapConjClass =
+      (φ.atPlace hσ hτ ((φ.le_ker_cocycle_comap_smul_iff hτ g).1 hg)).mapConjClass := by
   funext c
   induction c using InlConjClasses.ind with | h x =>
   obtain ⟨a, q⟩ := x
@@ -217,6 +219,7 @@ theorem le_ker_cocycle_comap_of_le_ker (hI : I ≤ (ι : W' →* W).ker) :
 homomorphism `W' ⧸ I → W`, and the map on classes over `W' ⧸ I` is compatible with the map on
 classes over `W`. For the Galois group `W` of a finite extension that is unramified at a place, this
 computes the map on classes over Frobenius from the finite form of the L-homomorphism. -/
+@[simp]
 theorem map_mapConjClass_atPlace (hI : I ≤ (ι : W' →* W).ker)
     (c : LGroup.ConjClass (unramifiedAction σ (ι : W' →* W) I hσ) E) :
     InlConjClasses.map (LGroup.map (σ' := τ) (𝟙 B) (QuotientGroup.lift I (ι : W' →* W) hI)
