@@ -432,6 +432,11 @@ theorem l1Norm_mul_X_add_C_le (Q : R[X]) (a : R) :
       · simpa only [l1Norm_C] using l1Norm_mul_le Q (C a)
     _ = Q.l1Norm * (1 + ‖a‖) := by ring
 
+/-- Multiplying by `X - C a` multiplies the coefficient l¹-norm by at most `1 + ‖a‖`. -/
+theorem l1Norm_mul_X_sub_C_le (Q : R[X]) (a : R) :
+    (Q * (X - C a)).l1Norm ≤ Q.l1Norm * (1 + ‖a‖) := by
+  simpa [sub_eq_add_neg] using l1Norm_mul_X_add_C_le Q (-a)
+
 /-- The coefficient l¹-norm of the translate `P.comp (X + C a)` is at most
 `(1 + ‖a‖) ^ natDegree` times that of `P`. -/
 theorem l1Norm_comp_X_add_C_le (P : R[X]) (a : R) :

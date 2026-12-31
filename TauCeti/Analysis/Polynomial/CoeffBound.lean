@@ -51,8 +51,6 @@ polynomial whose coefficients lie within `3 / 4` of those of the approximate pro
   remaining roots have norm at most `B`.
 * `Polynomial.norm_coeff_le_of_roots_erase_le`: every coefficient `p.coeff (n - k)` (`k ≤ n`) of
   a monic split polynomial with a root `w` and all remaining roots of norm at most `B`.
-* `Polynomial.l1Norm_mul_X_sub_C_le`: multiplying by `X - a` scales the l¹-norm by at most
-  `1 + ‖a‖`.
 * `Polynomial.l1Norm_mul_prod_X_sub_C_le`, `Polynomial.l1Norm_prod_X_sub_C_le`,
   `Polynomial.norm_coeff_prod_X_sub_C_le`: multiplying by `∏ₖ (X - zₖ)` with `‖zₖ‖ ≤ Mₖ` scales
   the l¹-norm by at most `∏ₖ (1 + Mₖ)`, bounding the l¹-norm and coefficients of the product.
@@ -147,11 +145,6 @@ end Roots
 section RootProduct
 
 open scoped Finset
-
-/-- Multiplying by `X - C a` multiplies the coefficient l¹-norm by at most `1 + ‖a‖`. -/
-theorem l1Norm_mul_X_sub_C_le {R : Type*} [SeminormedRing R] (Q : R[X]) (a : R) :
-    (Q * (X - C a)).l1Norm ≤ Q.l1Norm * (1 + ‖a‖) := by
-  simpa [sub_eq_add_neg] using l1Norm_mul_X_add_C_le Q (-a)
 
 variable {R : Type*} [SeminormedCommRing R] {ι : Type*}
 
