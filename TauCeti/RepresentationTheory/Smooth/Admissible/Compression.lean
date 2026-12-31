@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.MulAction
+import Mathlib.Topology.Bornology.Real
 
 /-!
 # Compressions of admissible representations to the invariants

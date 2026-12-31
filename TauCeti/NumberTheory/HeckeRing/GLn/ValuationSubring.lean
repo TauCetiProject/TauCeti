@@ -52,7 +52,8 @@ For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
-* `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`: the Iwasawa decomposition.
+* `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
+  Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
 
 ## References
 
@@ -253,6 +254,34 @@ theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [
     by rw [h, mul_assoc _ (permutationGL σ)]⟩
   rw [v.integralGL_integer_eq]
   exact ⟨k, rfl⟩
+
+/-- **Uniqueness in the Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪`
+of a valuation of a field `F`: the valuations of the entries of the diagonal factor are determined
+by the matrix. -/
+theorem _root_.Valuation.map_eq_of_mul_diagGL_mul_eq {m F : Type*} [Fintype m] [LinearOrder m]
+    [Field F] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀)
+    {u u' k k' : GL m F} {t t' : m → Fˣ} (hu : u ∈ upperUnitriangularGroup m F)
+    (hu' : u' ∈ upperUnitriangularGroup m F) (hk : k ∈ integralGL v.integer F m)
+    (hk' : k' ∈ integralGL v.integer F m)
+    (h : u * GeneralLinearGroup.diagonal t * k = u' * GeneralLinearGroup.diagonal t' * k') (i : m) :
+    v (t i : F) = v (t' i : F) := by
+  wlog hle : v (t' i : F) ≤ v (t i : F) generalizing u u' k k' t t'
+  · exact (this hu' hu hk' hk h.symm (le_of_not_ge hle)).symm
+  refine le_antisymm ?_ hle
+  -- The matrix `t'⁻¹ (u'⁻¹ u) t` lies in `GL_m(𝒪)` and has the diagonal entries `tᵢ / t'ᵢ`.
+  have hmem : GeneralLinearGroup.diagonal t'⁻¹ * (u'⁻¹ * u) * GeneralLinearGroup.diagonal t ∈
+      integralGL v.integer F m := by
+    convert mul_mem hk' (inv_mem hk) using 1
+    rw [map_inv, eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, inv_mul_eq_iff_eq_mul, mul_assoc,
+      inv_mul_eq_iff_eq_mul, ← mul_assoc, ← mul_assoc, h]
+  have hui : ((u'⁻¹ * u : GL m F) : Matrix m m F) i i = 1 :=
+    ((isUpperUnitriangular_iff _).1
+      (UpperUnitriangularGroup.mem_iff.1 (mul_mem (inv_mem hu') hu))).2 i
+  have hint := (Valuation.mem_integer_iff ..).1 ((mem_integralGL_integer_iff.1 hmem).1 i i)
+  rwa [Units.val_mul, Units.val_mul _ (u'⁻¹ * u), GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui, mul_one,
+    Pi.inv_apply, Units.val_inv_eq_inv_val, map_mul, map_inv₀,
+    inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t' i).ne_zero))] at hint
 
 end HeckeRing.GLn
 

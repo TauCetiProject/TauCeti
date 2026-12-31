@@ -103,29 +103,14 @@ theorem iUnion_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
 /-- **Uniqueness of the exponents in the Iwasawa decomposition**: different cells are disjoint. -/
 theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
     Pairwise (Function.onFun Disjoint (iwasawaCell (m := m) π)) := by
-  have key {a b : m → ℤ} {q : UpperUnitriangularQuotient m F} (ha : q ∈ iwasawaCell π a)
-      (hb : q ∈ iwasawaCell π b) : b ≤ a := fun i ↦ by
-    obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
-    obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
-    obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
-    rw [Subgroup.smul_def, smul_eq_mul] at hu
-    -- The matrix `π^(-b) u π^a` lies in `GL_m(𝒪[F])` and has the diagonal entries `π^(aᵢ - bᵢ)`.
-    have hmem : GeneralLinearGroup.diagonal (fun i ↦ π ^ b i)⁻¹ * (u : GL m F) *
-        GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) ∈ integralGL 𝒪[F] F m := by
-      convert mul_mem hk' (inv_mem hk) using 1
-      rw [map_inv, eq_mul_inv_iff_mul_eq, mul_assoc, mul_assoc, inv_mul_eq_iff_eq_mul, hu]
-    have hui : (u : GL m F) i i = 1 :=
-      ((isUpperUnitriangular_iff _).1 (UpperUnitriangularGroup.mem_iff.1 u.property)).2 i
-    have hent : (GeneralLinearGroup.diagonal (fun i ↦ π ^ b i)⁻¹ * (u : GL m F) *
-        GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) : GL m F) i i = (π ^ (a i - b i) : Fˣ) := by
-      rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
-        GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul, hui]
-      simp [zpow_sub₀ π.ne_zero, div_eq_inv_mul]
-    have hle := (Valuation.mem_integer_iff ..).1 ((mem_integralGL_integer_iff.1 hmem).1 i i)
-    rw [hent, ← zpow_zero (uniformizer F), valuation_le_uniformizer_zpow_iff,
-      normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd] at hle
-    exact sub_nonneg.1 hle
-  exact fun a b hab ↦ Set.disjoint_left.2 fun q ha hb ↦ hab (le_antisymm (key hb ha) (key ha hb))
+  refine fun a b hab ↦ Set.disjoint_left.2 fun q ha hb ↦ hab (funext fun i ↦ ?_)
+  obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 ha
+  obtain ⟨k', hk', h⟩ := mem_iwasawaCell.1 hb
+  obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
+  have hv := (valuation F).map_eq_of_mul_diagGL_mul_eq u.property (one_mem _) hk hk'
+    (by rwa [one_mul, mul_assoc]) i
+  simpa [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ)] using
+    (toAdd_normalizedValuation_eq_iff_valuation_eq _ _).2 hv
 
 variable [MeasurableSpace (GL m F)]
 
