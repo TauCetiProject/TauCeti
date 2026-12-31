@@ -44,6 +44,7 @@ the product of the character lattices of the `T k` is presented as this lattice 
 
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_pi_iff` and
   `TauCeti.SplitMaximalTorus.isSimpleRoot_pi_iff`: the positive and the simple roots of a product.
+* `TauCeti.Pinning.isSimpleRoot_pi_iff`: the simple roots of the product of pinnings.
 * `TauCeti.Pinning.pi_rootVector` and `TauCeti.Pinning.pi_rootVector_of_single_eq`: the root vectors
   of the product.
 * `TauCeti.Pinning.reindex_pi`: change of the presentation of the character lattice.
@@ -222,6 +223,20 @@ theorem pi_torus : (pi P φ).torus = SplitMaximalTorus.pi (fun k ↦ (P k).torus
 theorem pi_borel : (pi P φ).borel = HopfIdeal.pi.{u, u} fun k ↦ (P k).borel :=
   (rfl)
 
+/-- A character of the torus of `P k`, extended by zero, is a simple root of the product of pinnings
+exactly when it is a simple root of `P k`. -/
+theorem isSimpleRoot_pi_single_iff (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ) :
+    (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α)) ↔
+      (P k).torus.IsSimpleRoot (P k).borel α := by
+  rw [pi_torus, pi_borel, SplitMaximalTorus.isSimpleRoot_pi_single_iff]
+
+/-- **The simple roots of a product of pinnings** are the simple roots of the factors, extended by
+zero. -/
+theorem isSimpleRoot_pi_iff {χ : ULift.{u} (Fin n) →₀ ℤ} :
+    (pi P φ).torus.IsSimpleRoot (pi P φ).borel χ ↔
+      ∃ k α, (P k).torus.IsSimpleRoot (P k).borel α ∧ φ (Pi.single k α) = χ := by
+  rw [pi_torus, pi_borel, SplitMaximalTorus.isSimpleRoot_pi_iff]
+
 /-- The root space at a simple root `χ` of the product is trivialized as that of the factor to which
 `χ` belongs: if `χ` is the extension by zero of the simple root `α.2` of the factor `α.1`, then the
 trivialization is that of `P α.1` at `α.2`, followed by the embedding of this factor. -/
@@ -250,8 +265,7 @@ theorem coe_pi_rootSpaceEquiv_apply (k : κ) (α : ULift.{u} (Fin (r k)) →₀ 
     ((pi P φ).rootSpaceEquiv ⟨φ (Pi.single k α), h⟩ c :
         Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
       dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv
-        ⟨α, (SplitMaximalTorus.isSimpleRoot_pi_single_iff (fun k ↦ (P k).torus)
-          (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩ c) :=
+        ⟨α, (isSimpleRoot_pi_single_iff P φ k α).1 h⟩ c) :=
   coe_pi_rootSpaceEquiv_apply_of_single_eq P φ ⟨_, h⟩ ⟨k, α, _⟩ rfl c
 
 /-- The root vector at a simple root `χ` of the product is that of the factor to which `χ` belongs:
@@ -273,8 +287,7 @@ theorem pi_rootVector (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
     (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α))) :
     (pi P φ).rootVector ⟨φ (Pi.single k α), h⟩ =
       dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector
-        ⟨α, (SplitMaximalTorus.isSimpleRoot_pi_single_iff (fun k ↦ (P k).torus)
-          (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩) :=
+        ⟨α, (isSimpleRoot_pi_single_iff P φ k α).1 h⟩) :=
   pi_rootVector_of_single_eq P φ ⟨_, h⟩ ⟨k, α, _⟩ rfl
 
 /-- Reindexing the product of pinnings changes the presentation of the character lattice. -/
@@ -282,7 +295,7 @@ theorem pi_rootVector (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
 theorem reindex_pi (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ)) :
     (pi P φ).reindex ψ = pi P (φ.trans ψ) := by
   refine ext_rootVector (by simp) (by simp) fun χ hχ hχ' ↦ ?_
-  obtain ⟨k, α, -, rfl⟩ := (SplitMaximalTorus.isSimpleRoot_pi_iff _ _ (φ.trans ψ)).1 hχ'
+  obtain ⟨k, α, -, rfl⟩ := (isSimpleRoot_pi_iff P (φ.trans ψ)).1 hχ'
   have h : ψ.symm (φ.trans ψ (Pi.single k α)) = φ (Pi.single k α) := ψ.symm_apply_apply _
   have hφ := h ▸ ((pi P φ).isSimpleRoot_reindex_iff ψ _).1 hχ
   rw [pi_rootVector P (φ.trans ψ) k α hχ', ← pi_rootVector P φ k α hφ,
@@ -312,7 +325,7 @@ theorem pinning_pi (D : ∀ k, (T k).RootGroups (P k)) (e : (RootPairing.pi P).E
         (by rw [definingIdeal_pi]; exact HopfIdeal.pi_mono hT) =
       Pinning.pi (fun k ↦ (D k).pinning (hG k) (hBorel k) (hT k)) e.weightEquiv.toAddEquiv := by
   refine Pinning.ext_rootVector (by simp) (by simp) fun χ hχ hχ' ↦ ?_
-  obtain ⟨k, α, hα, h⟩ := (isSimpleRoot_pi_iff _ _ e.weightEquiv.toAddEquiv).1 hχ'
+  obtain ⟨k, α, hα, h⟩ := (Pinning.isSimpleRoot_pi_iff _ e.weightEquiv.toAddEquiv).1 hχ'
   obtain ⟨i, rfl⟩ := (D k).exists_root_eq_of_isSimpleRoot
     (by rwa [pinning_torus, pinning_borel] at hα)
   obtain rfl : Q.root (e.indexEquiv ⟨k, i⟩) = χ :=
