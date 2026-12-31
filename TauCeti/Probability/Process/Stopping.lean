@@ -521,6 +521,7 @@ theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     stoppedProcess u τ i ω = u (min (i : WithTop ι) (τ ω)).untopA ω := rfl
 
 /-- A process stopped at a deterministic time `T` takes at time `t` its value at `min t T`. -/
+@[simp]
 theorem stoppedProcess_coe {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] (u : ι → Ω → E) (T t : ι) :
     stoppedProcess u (fun _ ↦ (T : WithTop ι)) t = u (min t T) := by
   ext ω
