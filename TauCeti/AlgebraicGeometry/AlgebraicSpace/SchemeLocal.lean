@@ -18,10 +18,10 @@ from a property of morphisms representable by algebraic spaces, which is defined
 schemes, to a property of base changes to algebraic spaces.
 
 The étale-local extension of a property of morphisms of schemes stable under base change is tested
-on schemes, so being smooth, étale or locally of finite type is; so are representability by schemes
-with a property stable under base change, surjectivity on points, and the conjunction of two such
-properties. In particular, being smooth and surjective, and being étale and surjective, are tested
-on schemes; étale atlases have both properties.
+on schemes, so being smooth, étale, flat, locally of finite type or locally of finite presentation
+is; so are representability by schemes with a property stable under base change, surjectivity on
+points, and the conjunction of two such properties. In particular, being smooth and surjective, and
+being étale and surjective, are tested on schemes; étale atlases have both properties.
 
 ## Main declarations
 
@@ -85,6 +85,15 @@ instance smoothSpace : IsTestedOnSchemes SmoothSpace.{u} :=
 /-- Being locally of finite type is tested on schemes over the target. -/
 instance locallyOfFiniteTypeSpace : IsTestedOnSchemes LocallyOfFiniteTypeSpace.{u} :=
   locallyOfFiniteTypeSpace_def ▸ etaleLocal _
+
+/-- Being locally of finite presentation is tested on schemes over the target. -/
+instance locallyOfFinitePresentationSpace :
+    IsTestedOnSchemes LocallyOfFinitePresentationSpace.{u} :=
+  locallyOfFinitePresentationSpace_def ▸ etaleLocal _
+
+/-- Being flat is tested on schemes over the target. -/
+instance flatSpace : IsTestedOnSchemes FlatSpace.{u} :=
+  flatSpace_def ▸ etaleLocal _
 
 /-- Being étale is tested on schemes over the target. -/
 instance isEtaleSpace : IsTestedOnSchemes IsEtaleSpace.{u} :=
