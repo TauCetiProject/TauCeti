@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Quasicharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
@@ -44,6 +44,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   `C_L`.
 * `relativeGlobalWeilAbsNorm_of_transfer_eq`: `‖w‖ = |c|⁻¹` if the transfer of `w` is the extension
   of `c ∈ C_K`.
+* `relativeGlobalWeilHomEquiv_symm_relativeGlobalWeilNormPow`: the norm quasicharacter `‖·‖ ^ s`
+  corresponds to the Hecke character `|·| ^ (-s)` of `K`.
 * `coe_relativeGlobalWeilNormPow_of_transfer_eq_ofAdicCompletion`: the value `N(v) ^ s` of the norm
   quasicharacter at an element whose transfer is a uniformizer at `v`.
 * `relativeGlobalWeilAbsNorm_comp_eq`: homomorphisms `W_{M/F} → W_{L/K}` that are the idele class
@@ -240,6 +242,17 @@ theorem relativeGlobalWeilNormPow_of_transfer_eq (s : ℂ) {w : RelativeGlobalWe
     (h : (relativeGlobalWeilExtension K L).transfer w = ideleClassExtension K L c) :
     relativeGlobalWeilNormPow K L s w = HeckeCharacter.normPow K (-s) c :=
   relativeGlobalWeilNormPow_apply_of_eq_inv s (relativeGlobalWeilAbsNorm_of_transfer_eq h)
+
+/-- **The Hecke character of the norm quasicharacter**: `‖·‖ ^ s` on `W_{L/K}` corresponds to the
+Hecke character `|·| ^ (-s)` of `K`. -/
+@[simp]
+theorem relativeGlobalWeilHomEquiv_symm_relativeGlobalWeilNormPow (s : ℂ) :
+    (relativeGlobalWeilHomEquiv K L ℂˣ).symm (relativeGlobalWeilNormPow K L s) =
+      HeckeCharacter.normPow K (-s) :=
+  (MulEquiv.symm_apply_eq _).2 <| ContinuousMonoidHom.ext fun w ↦ by
+    rw [relativeGlobalWeilHomEquiv_apply]
+    exact relativeGlobalWeilNormPow_of_transfer_eq s
+      (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
 
 /-- **The norm quasicharacter at a uniformizer**: if the transfer of `w` is the extension to `L` of
 the class of a uniformizer at the finite place `v` of `K`, then `‖w‖ ^ s = N(v) ^ s`. -/
