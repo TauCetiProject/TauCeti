@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Probability.BranchingRandomWalk.Intensity
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.MeasureTheory.Integral.PosLog
+import TauCeti.MeasureTheory.Measure.Prod.WithDensity
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -17,6 +20,7 @@ child in proportion to its individual weight. The joint law `pairLaw` implements
 operations in one density, avoiding division by the mass of an empty family. It retains
 the slot index even when several children share a displacement.
 
+* `pairLaw_prod_singleton` evaluates the joint law on a family event with a prescribed slot.
 * `pairLaw_map_fst` gives the law of the whole family at a spine vertex.
 * `measurePreserving_pairLaw_stepLaw` identifies the displacement of the selected child
   with a step of the tilted walk.
@@ -53,6 +57,15 @@ noncomputable def pairLaw (t : ℝ) : Measure (Family × ℕ) :=
 theorem slotWeight_def (t : ℝ) (f : Family) (i : ℕ) :
     slotWeight L t f i = (f i).elim 0 (weight L t 1) := (rfl)
 
+@[simp] theorem slotWeight_of_eq_none (t : ℝ) {f : Family} {i : ℕ} (h : f i = none) :
+    slotWeight L t f i = 0 := by
+  simp [slotWeight_def, h]
+
+@[simp] theorem slotWeight_of_ne_none (t : ℝ) {f : Family} {i : ℕ} (h : f i ≠ none) :
+    slotWeight L t f i = weight L t 1 ((f i).getD 0) := by
+  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.mp h
+  simp [slotWeight_def, hx]
+
 theorem familyWeight_def (t : ℝ) (f : Family) :
     familyWeight L t f = ∑' i, slotWeight L t f i := (rfl)
 
@@ -85,20 +98,26 @@ theorem lintegral_pairLaw (t : ℝ) {g : Family × ℕ → ℝ≥0∞}
   rw [lintegral_prod _ (hw.mul_of_withDensity hg)]
   simp only [lintegral_count]
 
+/-- For a prescribed slot, the joint law weights each family by that slot's weight. -/
+theorem pairLaw_prod_singleton (t : ℝ) {A : Set Family} (hA : MeasurableSet A) (i : ℕ) :
+    pairLaw L t (A ×ˢ {i}) = ∫⁻ f in A, slotWeight L t f i ∂L := by
+  have hs := hA.prod (measurableSet_singleton i)
+  rw [← lintegral_indicator_one hs, lintegral_pairLaw t (measurable_one.indicator hs).aemeasurable,
+    ← lintegral_indicator hA]
+  refine lintegral_congr fun f ↦ ?_
+  by_cases hf : f ∈ A <;> simp [Set.indicator, hf, mul_ite]
+
 /-- The family on the spine has density equal to its total normalized weight. -/
 theorem pairLaw_map_fst (t : ℝ) :
     (pairLaw L t).map Prod.fst = L.withDensity (familyWeight L t) := by
-  ext s hs
-  rw [← lintegral_indicator_one hs, lintegral_map (measurable_one.indicator hs) measurable_fst,
-    lintegral_pairLaw t (g := fun p ↦ s.indicator 1 p.1) (by fun_prop),
-    withDensity_apply _ hs, ← lintegral_indicator hs]
-  congr 1 with f
-  by_cases hf : f ∈ s <;> simp [hf, familyWeight_def]
+  rw [pairLaw_def, ← Measure.fst,
+    Measure.fst_withDensity_prod (measurable_slotWeight t).aemeasurable]
+  simp only [lintegral_count, funext (familyWeight_def L t)]
 
 /-- The selected slot is occupied almost surely, so a default displacement is immaterial. -/
 theorem ae_slot_ne_none_pairLaw (t : ℝ) : ∀ᵐ p ∂pairLaw L t, p.1 p.2 ≠ none := by
   rw [pairLaw_def, ae_withDensity_iff (measurable_slotWeight t)]
-  exact ae_of_all _ fun p hp h ↦ hp (by simp [slotWeight_def, h])
+  exact ae_of_all _ fun p hp h ↦ hp (slotWeight_of_eq_none L t h)
 
 /-- The displacement selected by the joint bias has the tilted step law. -/
 theorem measurePreserving_pairLaw_stepLaw (t : ℝ) :
@@ -113,7 +132,7 @@ theorem measurePreserving_pairLaw_stepLaw (t : ℝ) :
     ← lintegral_indicator_one hs, lintegral_stepLaw t (measurable_one.indicator hs).aemeasurable]
   congr 1 with f
   refine tsum_congr fun i ↦ ?_
-  cases h : f i <;> simp [slotWeight_def, h]
+  cases h : f i <;> simp [h]
 
 /-- The joint law has the same total mass as its displacement marginal. -/
 theorem pairLaw_univ (t : ℝ) : pairLaw L t univ = stepLaw L t univ :=
@@ -132,18 +151,9 @@ theorem isProbabilityMeasure_pairLaw {t : ℝ} (ht : Admissible L t) :
 
 /-- Outside the admissible range the joint bias vanishes. -/
 theorem pairLaw_eq_zero_iff {t : ℝ} : pairLaw L t = 0 ↔ ¬ Admissible L t := by
-  constructor
-  · intro h ht
-    have := isProbabilityMeasure_pairLaw ht
-    exact NeZero.ne _ h
-  · intro ht
-    rw [← Measure.measure_univ_eq_zero, pairLaw_univ, stepLaw_def]
-    by_cases h : laplace L t = 0
-    · simp [laplace_eq_zero_iff.mp h]
-    · have hnot := mt (integrable_exp_neg_mul_iff (L := L) (t := t)).mp
-        (fun hfin ↦ ht ((admissible_def L t).mpr ⟨h, hfin⟩))
-      rw [tilted_of_not_integrable (f := fun x ↦ -t * x) hnot]
-      simp
+  rw [← Measure.measure_univ_eq_zero, pairLaw_univ, Measure.measure_univ_eq_zero, stepLaw_def,
+    ← not_ne_iff, Measure.tilted_ne_zero_iff, integrable_exp_neg_mul_iff, admissible_def]
+  simp only [ne_eq, laplace_eq_zero_iff]
 
 /-- The expected family weight is the total mass of the tilted law, hence one at
 admissible parameters. -/
@@ -180,23 +190,11 @@ theorem integrable_mul_posLog_familyWeight_const_mul_iff (t : ℝ) {c : ℝ} (hc
       Real.posLog (c * (familyWeight L t f).toReal)) L ↔
     Integrable (fun f ↦ (familyWeight L t f).toReal *
       Real.posLog (familyWeight L t f).toReal) L := by
-  let Y := fun f ↦ (familyWeight L t f).toReal
-  have hY : Integrable Y L := by
+  have hY : Integrable (fun f ↦ (familyWeight L t f).toReal) L := by
     refine integrable_toReal_of_lintegral_ne_top (measurable_familyWeight t).aemeasurable ?_
     rw [lintegral_familyWeight]
     exact measure_ne_top _ _
-  have hdiff : Integrable (fun f ↦ Y f * (Real.posLog (c * Y f) - Real.posLog (Y f))) L := by
-    refine (hY.mul_const (Real.posLog c + Real.posLog c⁻¹)).mono' ?_ ?_
-    · have hm : Measurable Y := (measurable_familyWeight t).ennreal_toReal
-      exact (hm.mul ((Real.continuous_posLog.measurable.comp (measurable_const.mul hm)).sub
-        (Real.continuous_posLog.measurable.comp hm))).aestronglyMeasurable
-    · refine ae_of_all _ fun f ↦ ?_
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg ENNReal.toReal_nonneg]
-      exact mul_le_mul_of_nonneg_left (Real.abs_posLog_mul_sub_posLog_le_posLog_add_posLog hc)
-        ENNReal.toReal_nonneg
-  simp only [mul_assoc, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hc)]
-  simpa only [Y, mul_sub, sub_add_cancel] using
-    (integrable_add_iff_integrable_right' (g := fun f ↦ Y f * Real.posLog (Y f)) hdiff)
+  exact hY.integrable_mul_posLog_const_mul_iff hc
 
 /-- Under the joint law the selected weight is the exponential of an affine function
 of the tilted displacement. -/
@@ -205,8 +203,8 @@ theorem ae_log_slotWeight_pairLaw (t : ℝ) :
       -t * (p.1 p.2).getD 0 - logLaplace (intensity L) t := by
   by_cases ht : Admissible L t
   · filter_upwards [ae_slot_ne_none_pairLaw t] with p hp
-    obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.mp hp
-    simp [slotWeight_def, hx, weight_eq_ofReal_exp ht, (Real.exp_pos _).le]
+    rw [slotWeight_of_ne_none L t hp, weight_eq_ofReal_exp ht,
+      ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.log_exp, Nat.cast_one, one_mul]
   · simp [pairLaw_eq_zero_iff.mpr ht]
 
 /-- A finite tilted first moment suffices for integrability of the selected log weight. -/
@@ -250,8 +248,7 @@ theorem integral_log_slotWeight_pairLaw_eq_integral_tsum {t : ℝ}
   have heq : (fun p ↦ Real.log (slotWeight L t p.1 p.2).toReal) =ᵐ[pairLaw L t]
       g ∘ (fun p : Family × ℕ ↦ (p.1 p.2).getD 0) := by
     filter_upwards [ae_slot_ne_none_pairLaw t] with p hslot
-    obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.mp hslot
-    simp [slotWeight_def, hx, g]
+    simp only [slotWeight_of_ne_none L t hslot, Function.comp_apply, g]
   have hi := (hp.integrable_comp hg.aestronglyMeasurable).mp (h.congr heq)
   calc
     _ = ∫ x, g x ∂stepLaw L t := by
@@ -262,12 +259,13 @@ theorem integral_log_slotWeight_pairLaw_eq_integral_tsum {t : ℝ}
       rw [integral_stepLaw hi]
       congr 1 with f
       refine tsum_congr fun i ↦ ?_
-      cases hfi : f i <;> simp [slotWeight_def, hfi, g]
+      cases hfi : f i <;> simp [hfi, g]
 
-/-- At a supercritical mean the selected log weight cannot vanish almost surely.
+/-- When the mean offspring count differs from one, the selected log weight cannot
+vanish almost surely.
 This excludes the degenerate walk in the zero-drift case of Biggins' theorem. -/
 theorem not_ae_log_slotWeight_eq_zero {t : ℝ} (ht : Admissible L t)
-    (hN : 1 < ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L) :
+    (hN : (∫⁻ f, (numChildren f : ℝ≥0∞) ∂L) ≠ 1) :
     ¬ ∀ᵐ p ∂pairLaw L t, Real.log (slotWeight L t p.1 p.2).toReal = 0 := by
   intro h
   rw [pairLaw_def, ae_withDensity_iff (measurable_slotWeight t)] at h
@@ -277,7 +275,7 @@ theorem not_ae_log_slotWeight_eq_zero {t : ℝ} (ht : Admissible L t)
     refine tsum_congr fun i ↦ ?_
     have hi := Measure.ae_count_iff.mp hf i
     cases hfi : f i with
-    | none => simp [slotWeight_def, hfi]
+    | none => simp [hfi]
     | some x =>
       have hw := (weight_pos ht.laplace_ne_top 1 x).ne'
       have hfin := weight_ne_top ht.laplace_ne_zero 1 x
@@ -286,6 +284,6 @@ theorem not_ae_log_slotWeight_eq_zero {t : ℝ} (ht : Admissible L t)
       rw [← ENNReal.ofReal_toReal hfin, hone, ENNReal.ofReal_one]
   have := isProbabilityMeasure_stepLaw ht
   rw [lintegral_congr_ae hmass, lintegral_familyWeight, measure_univ] at hN
-  exact lt_irrefl _ hN
+  exact hN rfl
 
 end TauCeti.BranchingRandomWalk
