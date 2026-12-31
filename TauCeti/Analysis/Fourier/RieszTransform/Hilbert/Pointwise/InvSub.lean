@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Moment
 
 /-!
 # The Hilbert transform of a function divided by a linear factor
@@ -29,6 +29,10 @@ part of the conclusion. It rests on the partial fraction
 
 * F. W. King, *Hilbert Transforms*, Volume 1, Cambridge University Press, 2009, (4.111), p. 160,
   for the moment formula.
+* The division proofs use the truncation and limit arguments of `Moment.lean`
+  (`IntegrableOn.hilbertTruncated_id_smul` and `HasHilbertTransformAt.pow_smul`), adapted there
+  from B. Braams, [lean-SFIT](https://github.com/bjbraams/lean-SFIT),
+  `SFIT/Hilbert/Basic/PrincipalValue.lean`.
 -/
 
 public section
@@ -48,32 +52,23 @@ theorem _root_.MeasureTheory.IntegrableOn.hilbertTruncated_inv_sub_smul {ε : �
     hilbertTruncated (fun t : ℝ ↦ ((t : ℂ) - z)⁻¹ • f t) ε x = ((x : ℂ) - z)⁻¹ •
       (hilbertTruncated f ε x +
         π⁻¹ • ∫ y : ℝ in {y : ℝ | ε < |x - y|}, ((y : ℂ) - z)⁻¹ • f y) := by
-  have hS : MeasurableSet {y : ℝ | ε < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
-  -- On the truncation set the kernel `(x - y)⁻¹` is bounded by `ε⁻¹`.
-  have hg : IntegrableOn (fun y : ℝ ↦ (x - y)⁻¹ • ((y : ℂ) - z)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
-    Integrable.bdd_smul (𝕜 := ℝ) hf ε⁻¹
-      (by fun_prop : Measurable fun y : ℝ ↦ (x - y)⁻¹).aestronglyMeasurable
-      (ae_restrict_of_forall_mem hS fun y (hy : ε < |x - y|) ↦ by
-        rw [norm_inv, Real.norm_eq_abs]
-        exact inv_anti₀ hε hy.le)
-  have hg' : IntegrableOn (fun y : ℝ ↦ ((x : ℂ) - z) • ((x - y)⁻¹ • ((y : ℂ) - z)⁻¹ • f y))
-      {y : ℝ | ε < |x - y|} := hg.smul _
-  -- Only the real part of `z` can be a real `y` with `y = z`.
-  have hae : ∀ᵐ y : ℝ, y ≠ z.re := (countable_singleton z.re).ae_notMem volume
-  have key : ∫ y in {y : ℝ | ε < |x - y|}, (x - y)⁻¹ • f y =
-      ∫ y : ℝ in {y : ℝ | ε < |x - y|},
-        (((x : ℂ) - z) • ((x - y)⁻¹ • ((y : ℂ) - z)⁻¹ • f y) - ((y : ℂ) - z)⁻¹ • f y) := by
-    refine setIntegral_congr_ae hS ?_
-    filter_upwards [hae] with y hyz (hy : ε < |x - y|)
-    have hxy : (x : ℂ) - y ≠ 0 := by exact_mod_cast abs_pos.1 (hε.trans hy)
-    have hy' : (y : ℂ) - z ≠ 0 := fun h ↦ hyz (by simp [← sub_eq_zero.1 h])
-    rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, smul_smul, ← sub_smul]
-    congr 1
-    push_cast
-    field_simp
-    ring
-  rw [hilbertTruncated_def, hilbertTruncated_def, key, integral_sub hg' hf, integral_smul,
-    smul_sub, sub_add_cancel, smul_comm π⁻¹, inv_smul_smul₀ (sub_ne_zero.2 hz)]
+  let g (t : ℝ) := ((t : ℂ) - z)⁻¹ • f t
+  have hg : IntegrableOn g {y : ℝ | ε < |x - y|} := hf
+  have hk := hg.inv_sub_smul_of_pos hε
+  have ht := integrableOn_inv_sub_smul_smul_of_sub_eq (p := fun y ↦ y) (q := fun _ ↦ 1)
+    hε.le (fun y ↦ (mul_one _).symm) hk (by simpa using hg)
+  have hz' : IntegrableOn (fun y ↦ (x - y)⁻¹ • (z • g) y) {y : ℝ | ε < |x - y|} :=
+    IntegrableOn.inv_sub_smul_of_pos (hg.smul z) hε
+  -- Cancel the linear factor off the possible real pole.
+  have heq : f =ᵐ[volume] (fun y ↦ y • g y) - z • g := by
+    filter_upwards [(countable_singleton z.re).ae_notMem volume] with y hy
+    have hy' : (y : ℂ) - z ≠ 0 := fun h ↦ hy (by simp [← sub_eq_zero.1 h])
+    simp only [Pi.sub_apply, Pi.smul_apply, ← Complex.coe_smul, ← sub_smul]
+    exact (smul_inv_smul₀ hy' (f y)).symm
+  rw [hilbertTruncated_congr_ae heq, hilbertTruncated_sub ht hz',
+    hg.hilbertTruncated_id_smul hε, hilbertTruncated_const_smul]
+  rw [sub_right_comm, sub_add_cancel, ← Complex.coe_smul, ← sub_smul,
+    inv_smul_smul₀ (sub_ne_zero.2 hz)]
 
 /-- **The Hilbert transform of a function divided by a linear factor.** If `H f (x) = L`, `x ≠ z`
 and `g(t) = f(t) / (t - z)` is integrable, then `H g (x) = (x - z)⁻¹ (L + π⁻¹ ∫ g)`. -/
@@ -82,12 +77,7 @@ theorem HasHilbertTransformAt.inv_sub_smul (h : HasHilbertTransformAt f L x) (hz
     HasHilbertTransformAt (fun t : ℝ ↦ ((t : ℂ) - z)⁻¹ • f t)
       (((x : ℂ) - z)⁻¹ • (L + π⁻¹ • ∫ t : ℝ, ((t : ℂ) - z)⁻¹ • f t)) x := by
   rw [hasHilbertTransformAt_iff_tendsto] at h ⊢
-  have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
-    ext y
-    simp [Real.dist_eq, abs_sub_comm y x]
-  have hlim := (integrableOn_univ.2 hf).tendsto_integral_sdiff_closedBall_nhdsGT
-    (measure_singleton x)
-  simp only [hset, setIntegral_univ] at hlim
+  have hlim := hf.tendsto_integral_hilbertTruncation x
   refine ((h.add (hlim.const_smul π⁻¹)).const_smul ((x : ℂ) - z)⁻¹).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   exact (hf.integrableOn.hilbertTruncated_inv_sub_smul hz hε).symm

@@ -66,6 +66,31 @@ theorem cayleyRational_def (n : ℤ) (x : ℝ) :
     cayleyRational n x = (√π : ℂ)⁻¹ * ((1 + I * x) ^ n / (1 - I * x) ^ (n + 1)) :=
   (rfl)
 
+/-- `φ_0` is a multiple of the Cauchy kernel at `-i`. -/
+theorem cayleyRational_zero (t : ℝ) :
+    cayleyRational 0 t = (√π : ℂ)⁻¹ * I * ((t : ℂ) - -I)⁻¹ := by
+  simp [cayleyRational_def, mul_comm I, one_sub_mul_I_eq_neg_I_mul_add_I, mul_assoc]
+
+/-- The product of `φ_n` with the Cauchy kernel at `-i` is a multiple of `φ_0 φ_n`. -/
+theorem inv_sub_mul_cayleyRational (n : ℤ) (t : ℝ) :
+    ((t : ℂ) - -I)⁻¹ * cayleyRational n t =
+      -(√π : ℂ) * I * (cayleyRational 0 t * cayleyRational n t) := by
+  have hπ : (√π : ℂ) * (√π : ℂ)⁻¹ = 1 :=
+    mul_inv_cancel₀ (ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos))
+  rw [cayleyRational_zero]
+  linear_combination (((t : ℂ) - -I)⁻¹ * cayleyRational n t) * (I_sq * (√π : ℂ) * (√π : ℂ)⁻¹ - hπ)
+
+/-- The recurrence `φ_{n+1} = 2 i φ_n / (t + i) - φ_n`. -/
+theorem cayleyRational_add_one (n : ℤ) (t : ℝ) :
+    cayleyRational (n + 1) t =
+      2 * I * (((t : ℂ) - -I)⁻¹ * cayleyRational n t) - cayleyRational n t := by
+  have h₂ : 1 - I * (t : ℂ) ≠ 0 := ne_zero_of_re_pos (by simp)
+  have h₃ : 1 + I * (t : ℂ) ≠ 0 := ne_zero_of_re_pos (by simp)
+  have h₄ : (t : ℂ) - -I = I * (1 - I * t) := by linear_combination (t : ℂ) * I_sq
+  rw [cayleyRational_def, cayleyRational_def, zpow_add_one₀ h₂ (n + 1), zpow_add_one₀ h₃, h₄]
+  field_simp
+  ring
+
 /-- The functions `φ_n` are continuous: their denominators do not vanish on the line. -/
 @[fun_prop]
 theorem continuous_cayleyRational (n : ℤ) : Continuous (cayleyRational n) := by
