@@ -1327,6 +1327,17 @@ end Complex
 
 namespace TauCeti
 
+/-- A complex square lies in the slit plane exactly when its base has nonzero real part. -/
+@[simp] theorem sq_mem_slitPlane_iff {w : ℂ} : w ^ 2 ∈ slitPlane ↔ w.re ≠ 0 := by
+  simpa [mul_pow, I_sq, not_lt_of_ge (abs_nonneg w.im)] using
+    Complex.ofReal_sq_sub_sq_mem_slitPlane_iff (c := 0) (z := w * I)
+
+/-- If `Re w ≠ 0` and `c` is a nonzero real, then `w² / c²` lies in the slit plane. -/
+theorem sq_div_sq_mem_slitPlane {w : ℂ} {c : ℝ} (hw : w.re ≠ 0) (hc : c ≠ 0) :
+    w ^ 2 / (c : ℂ) ^ 2 ∈ slitPlane := by
+  rw [← ofReal_pow]
+  exact div_ofReal_mem_slitPlane (sq_mem_slitPlane_iff.2 hw) (sq_pos_of_ne_zero hc)
+
 open Complex TopologicalSpace
 
 /-- The complex plane cut along the nonnegative real ray. -/
