@@ -19,12 +19,16 @@ that field. When the coalgebra itself is flat, it is enough that the extension `
 injective. This applies to a flat model over a domain `R` and its generic fibre over the fraction
 field `K`, which is in general not faithfully flat over `R`.
 
+The file also records when distinct group-like elements stay linearly independent after base change.
+
 ## Main results
 
 * `IsGroupLikeElem.one_tmul`: base change of a group-like element.
 * `TauCeti.isGroupLikeElem_one_tmul_iff`: descent along a faithfully flat extension.
 * `TauCeti.isGroupLikeElem_one_tmul_iff_of_flat`: descent for a flat coalgebra along an injective
   map of rings.
+* `TauCeti.injective_lTensor_linearCombination_groupLikeVal`: group-like elements that stay distinct
+  after an extension of scalars to a field stay linearly independent.
 -/
 
 public section
@@ -73,5 +77,23 @@ theorem isGroupLikeElem_one_tmul_iff_of_flat [FaithfulSMul R K] [Module.Flat R C
     IsGroupLikeElem K ((1 : K) ⊗ₜ[R] x) ↔ IsGroupLikeElem R x :=
   ⟨isGroupLikeElem_of_one_tmul (Module.Flat.tensorProduct_mk_injective (R := R) (S := K) _),
     fun hx ↦ hx.one_tmul K⟩
+
+/-- **Characters stay linearly independent after base change.** Let `K` be a domain such that
+`K ⊗[R] C` is torsion-free, for instance a field. If the group-like elements of `C` stay distinct in
+`K ⊗[R] C`, then the linear map from the free module on them to `C` is injective after extension of
+scalars to `K`. -/
+theorem injective_lTensor_linearCombination_groupLikeVal [IsDomain K]
+    [Module.IsTorsionFree K (K ⊗[R] C)]
+    (h : Function.Injective fun g : GroupLike R C ↦ (1 : K) ⊗ₜ[R] g.val) :
+    Function.Injective
+      ((Finsupp.linearCombination R (GroupLike.val (R := R) (A := C))).lTensor K) := by
+  classical
+  have hli : LinearIndependent K fun g : GroupLike R C ↦ (1 : K) ⊗ₜ[R] g.val :=
+    (linearIndep_groupLikeVal (R := K) (A := K ⊗[R] C)).comp
+      (fun g : GroupLike R C ↦ ⟨_, g.isGroupLikeElem_val.one_tmul K⟩) fun _ _ hgh ↦
+        h (congrArg GroupLike.val hgh)
+  rw [LinearIndependent, ← LinearMap.coe_restrictScalars R, Finsupp.linearCombination_one_tmul,
+    LinearMap.coe_comp] at hli
+  exact (Function.Injective.of_comp_iff' _ (LinearEquiv.bijective _)).1 hli
 
 end TauCeti

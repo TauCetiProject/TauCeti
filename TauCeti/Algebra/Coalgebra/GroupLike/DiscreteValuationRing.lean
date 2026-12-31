@@ -177,22 +177,6 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
 
 namespace TauCeti.Subcoalgebra
 
-/-- The linear combinations of group-like elements stay independent over a field `L`, as long as
-distinct group-like elements stay distinct. -/
-private theorem injective_lTensor_linearCombination_groupLikeVal {R C : Type*} [CommRing R]
-    [AddCommGroup C] [Module R C] [Coalgebra R C] (L : Type*) [Field L] [Algebra R L]
-    (h : Function.Injective fun g : GroupLike R C ↦ (1 : L) ⊗ₜ[R] g.val) :
-    Function.Injective
-      ((Finsupp.linearCombination R (GroupLike.val (R := R) (A := C))).lTensor L) := by
-  have hli : LinearIndependent L fun g : GroupLike R C ↦ (1 : L) ⊗ₜ[R] g.val :=
-    (linearIndep_groupLikeVal (R := L) (A := L ⊗[R] C)).comp
-      (fun g : GroupLike R C ↦ ⟨_, g.isGroupLikeElem_val.one_tmul L⟩) fun _ _ hgh ↦
-        h (congrArg GroupLike.val hgh)
-  classical
-  rw [LinearIndependent, ← LinearMap.coe_restrictScalars R, Finsupp.linearCombination_one_tmul,
-    LinearMap.coe_comp] at hli
-  exact (Function.Injective.of_comp_iff' _ (LinearEquiv.bijective _)).1 hli
-
 /-- **Diagonalizability can be checked on the fibres.** Let `C` be a flat separated coalgebra over a
 discrete valuation ring `R` with fraction field `K`, and `F` a field over the residue field of `R`.
 If `K ⊗[R] C` and `F ⊗[R] C` are spanned by group-like elements, then so is `C`. -/
@@ -212,9 +196,9 @@ theorem groupLikeSetSpan_eq_top_of_baseChange {K : Type*} [Field K] [Algebra R K
   refine LinearMap.bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away_of_flat K
     (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)
     (LinearMap.injective_lTensor_quotient_of_injective_lTensor F hker <|
-      injective_lTensor_linearCombination_groupLikeVal F fun g h hgh ↦ GroupLike.val_injective <|
+      injective_lTensor_linearCombination_groupLikeVal fun g h hgh ↦ GroupLike.val_injective <|
         g.isGroupLikeElem_val.eq_of_one_tmul_eq_one_tmul hF h.isGroupLikeElem_val hgh)
-    ⟨injective_lTensor_linearCombination_groupLikeVal K <|
+    ⟨injective_lTensor_linearCombination_groupLikeVal <|
       (Module.Flat.tensorProduct_mk_injective (R := R) (S := K) C).comp GroupLike.val_injective, ?_⟩
   -- Every character of the generic fibre is integral.
   rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.range_eq_top, eq_top_iff, ← hK,

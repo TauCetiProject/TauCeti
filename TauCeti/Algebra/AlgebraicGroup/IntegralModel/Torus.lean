@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.Algebra.Coalgebra.GroupLike.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
@@ -159,12 +160,9 @@ theorem IsReductive.groupLikeSetSpan_localRing_eq_top {𝒢 : SmoothModel O K T}
   have : IsNoetherianRing (O' ⊗[O] 𝒢.coord) := Algebra.FiniteType.isNoetherianRing O' _
   have : IsHausdorff (maximalIdeal O') (O' ⊗[O] 𝒢.coord) := by
     rw [← IsHausdorff.map_algebraMap_iff (S := O' ⊗[O] 𝒢.coord), isHausdorff_iff_ne_top]
-    -- The counit is a retraction of `O' → O' ⊗[O] 𝒢.coord`, so proper ideals extend to proper ones.
-    intro h
-    have h1 := congrArg (Ideal.map (Bialgebra.counitAlgHom O' (O' ⊗[O] 𝒢.coord)).toRingHom) h
-    rw [Ideal.map_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
-      Ideal.map_id, Ideal.map_top] at h1
-    exact (maximalIdeal.isMaximal O').ne_top h1
+    have : Module.FaithfullyFlat O' (O' ⊗[O] 𝒢.coord) := Bialgebra.faithfullyFlat_of_flat
+    exact fun h ↦ (maximalIdeal.isMaximal O').ne_top <|
+      Ideal.map_injective_of_faithfullyFlat (h.trans (Ideal.map_top _).symm)
   exact Subcoalgebra.groupLikeSetSpan_eq_top_of_baseChange hK hF
 
 /-- **Homomorphisms to a torus are integral.** Let `𝒢` be a reductive model over `O` of a torus,
