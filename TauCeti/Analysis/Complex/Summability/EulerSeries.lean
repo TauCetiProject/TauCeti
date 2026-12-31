@@ -161,19 +161,22 @@ theorem euler_rayLaplace_ode {θ : ℝ} {z : ℂ}
 theorem eulerSum_sub_sum (ζ : ℂ) (n : ℕ) :
     eulerSum ζ - ∑ k ∈ Finset.range (n + 1), cexp (k * ζ) • eulerCoeff k =
       cexp ζ ^ (n + 1) * ((-1) ^ n * (n ! : ℂ)) *
-        (cexp ((1 - -(n : ℂ)) * -ζ + cexp (-ζ)) * upperIncompleteGammaLog (-n) (-ζ)) := by
+        (cexp (-(((n : ℂ) + 1) * ζ) + cexp (-ζ)) * upperIncompleteGammaLog (-n) (-ζ)) := by
   have h := exp_mul_upperIncompleteGammaLog_eq_sum_add 0 (-ζ) n
   simp only [zero_sub, sub_zero, one_mul, descPochhammer_eval_neg, ascPochhammer_eval_one,
     mul_neg, neg_neg, exp_natCast_mul] at h
   have he : cexp (cexp (-ζ)) = cexp ζ * cexp (-ζ + cexp (-ζ)) := by
     rw [← exp_add, add_neg_cancel_left]
-  rw [eulerSum_def, expIntegralELog_one_left, Finset.sum_range_succ', eulerCoeff_zero, smul_zero,
-    add_zero, sub_eq_iff_eq_add', he, mul_assoc, h, mul_add, Finset.mul_sum]
+  have hsum : eulerSum ζ = cexp ζ *
+      (cexp (-ζ + cexp (-ζ)) * upperIncompleteGammaLog 0 (-ζ)) := by
+    rw [eulerSum_def, expIntegralELog_one_left, he, mul_assoc]
+  simp only [Finset.sum_range_succ', eulerCoeff_zero, smul_zero, add_zero]
+  rw [sub_eq_iff_eq_add', hsum, h, mul_add, Finset.mul_sum]
   congr 1
   · refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [eulerCoeff_succ, smul_eq_mul, exp_natCast_mul, pow_succ]
     ring
-  · rw [pow_succ, mul_neg (1 - _)]
+  · rw [sub_neg_eq_add, add_comm (1 : ℂ) n, pow_succ (cexp ζ) n]
     ring
 
 /-- The remainder of `eulerSum` after `n + 1` terms. -/
@@ -186,15 +189,20 @@ theorem norm_eulerSum_sub_sum_le {ζ : ℂ} (hζ : |ζ.im| < 3 * π / 2) (n : �
     Real.cos_pos_of_mem_Ioo (by constructor <;> linarith)
   have hb := norm_exp_mul_upperIncompleteGammaLog_le (a := -(n : ℂ)) (w := -ζ)
     (by simp; linarith) hθ (by rw [neg_im, abs_lt]; constructor <;> linarith)
-  rw [show 2 / 3 * ζ.im / 2 = ζ.im / 3 by ring, neg_im ζ,
-    show -ζ.im + 2 / 3 * ζ.im = -(ζ.im / 3) by ring, Real.cos_neg] at hb
-  simp only [neg_im, natCast_im, neg_zero, abs_zero, mul_zero, Real.exp_zero, one_mul,
-    neg_re, natCast_re, ← neg_add', Real.rpow_neg hc.le, Real.rpow_add_one hc.ne',
-    Real.rpow_natCast] at hb
-  rw [eulerSum_sub_sum, norm_mul, norm_mul, norm_pow, norm_exp]
-  rw [norm_mul ((-1 : ℂ) ^ n), norm_pow, norm_neg, norm_one, one_pow, one_mul, Complex.norm_natCast]
-  refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
-  rw [pow_succ _ (n + 1), pow_succ _ n, mul_inv, div_eq_mul_inv, inv_pow]
+  have hangle : (-ζ).im + 2 / 3 * ζ.im = -(ζ.im / 3) := by rw [neg_im]; ring
+  have hexp : (1 - -(n : ℂ)) * -ζ = -(((n : ℂ) + 1) * ζ) := by ring
+  rw [hexp, show 2 / 3 * ζ.im / 2 = ζ.im / 3 by ring, hangle, Real.cos_neg] at hb
+  have hp : Real.cos (ζ.im / 3) ^ (-(n : ℝ) - 1) / Real.cos (ζ.im / 3) =
+      (Real.cos (ζ.im / 3))⁻¹ ^ (n + 2) := by
+    rw [← neg_add', Real.rpow_neg hc.le, Real.rpow_add_one hc.ne', Real.rpow_natCast]
+    simp only [div_eq_mul_inv, mul_inv, inv_pow, pow_succ]
+  have hbound : ‖cexp (-(((n : ℂ) + 1) * ζ) + cexp (-ζ)) * upperIncompleteGammaLog (-n) (-ζ)‖ ≤
+      (Real.cos (ζ.im / 3))⁻¹ ^ (n + 2) := by simpa [hp] using hb
+  rw [eulerSum_sub_sum, norm_mul]
+  have hfactor : ‖cexp ζ ^ (n + 1) * ((-1) ^ n * (n ! : ℂ))‖ =
+      Real.exp ζ.re ^ (n + 1) * (n ! : ℝ) := by simp [norm_exp]
+  rw [hfactor]
+  refine (mul_le_mul_of_nonneg_left hbound (by positivity)).trans_eq ?_
   ring
 
 /-- **The Euler series is Gevrey asymptotic of order `1` to its sum** on the sector
@@ -245,7 +253,7 @@ theorem not_isGevrey_zero_eulerCoeff : ¬ IsGevrey 0 eulerCoeff := fun h ↦ by
 
 /-- The Euler series is `1`-summable in every direction `θ ∈ (-π, π)`, with sum `eulerSum`. -/
 theorem isKSumOn_eulerSum {θ : ℝ} (hθ : θ ∈ Ioo (-π) π) :
-    IsKSumOn 1 (θ - π / (2 * 1)) (θ + π / (2 * 1)) eulerCoeff eulerSum :=
+    IsKSumOn 1 (θ - π / 2) (θ + π / 2) eulerCoeff eulerSum :=
   IsGevreyAsymp.isKSumOn (ρ := 1) (by simpa using isGevreyAsymp_eulerSum 1) (le_of_eq (by ring))
     (by linarith [hθ.1]) (by linarith [hθ.2]) one_pos
 
@@ -278,14 +286,16 @@ theorem not_isKSummable_eulerCoeff_pi : ¬ IsKSummable 1 π eulerCoeff := by
     by linarith⟩)).symm.trans (h₂ (mem_logSector.2 ⟨hre, by linarith,
       lt_min (by linarith) (by linarith)⟩))
   change eulerSum ζ = eulerSum (ζ - 2 * π * I) at he
-  rw [eulerSum_def, eulerSum_def, neg_sub, sub_eq_neg_add, exp_periodic,
-    expIntegralELog_add_two_pi_I, mul_right_inj' (exp_ne_zero _)] at he
+  have hturn : -(ζ - 2 * π * I) = -ζ + 2 * π * I := by ring
+  simp only [eulerSum_def, hturn, exp_periodic (-ζ), expIntegralELog_add_two_pi_I] at he
+  rw [mul_right_inj' (exp_ne_zero _)] at he
   simp [Real.pi_ne_zero] at he
 
 /-- **Summability of the Euler series** (Loday-Richaud, Example 1.1.4 and Comments 5.1.5 and 5.1.9):
 it is `1`-summable in every direction of `(-π, π)` and not in the direction `π`. -/
 theorem euler_isKSummable :
     (∀ θ ∈ Ioo (-π) π, IsKSummable 1 θ eulerCoeff) ∧ ¬ IsKSummable 1 π eulerCoeff :=
-  ⟨fun _ hθ ↦ isKSummable_iff.2 (isKSumOn_eulerSum hθ).isKSummableOn, not_isKSummable_eulerCoeff_pi⟩
+  ⟨fun _ hθ ↦ isKSummable_iff.2 (by simpa only [mul_one] using
+    (isKSumOn_eulerSum hθ).isKSummableOn), not_isKSummable_eulerCoeff_pi⟩
 
 end TauCeti
