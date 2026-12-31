@@ -359,8 +359,8 @@ theorem coe_automorphicFormsConstantTermHom
   exact congrArg (fun g : adelicSmoothFunctions I G D ↦ Γ.constantTerm N g.val)
     (realization_apply _ f)
 
-/-- The kernel of the constant term consists of the automorphic forms whose constant term is the zero
-function. -/
+/-- The kernel of the constant term consists of the automorphic forms whose constant term is the
+zero function. -/
 theorem mem_ker_automorphicFormsConstantTermHom_iff
     {f : (automorphicFormsGKSubmodule hK H Γ).toLieSubmodule} :
     f ∈ (automorphicFormsConstantTermHom hK H Γ N).ker ↔
