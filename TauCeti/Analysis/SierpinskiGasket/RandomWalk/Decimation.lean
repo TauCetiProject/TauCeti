@@ -152,8 +152,6 @@ theorem ae_walkLaw_disjointHits_levelSet_succ_ne_top (x : ↥(vertices (n + 1)))
 
 /-! ### The one-step joint law -/
 
-/-! ### The one-step joint law -/
-
 private theorem levelSet_succ_eq (n : ℕ) :
     levelSet n (n + 1) = {v : ↥(vertices (n + 1)) | (v : Plane) ∈ vertices n} := by
   ext v
@@ -291,7 +289,7 @@ private theorem nextLevelHit_shift_iterate {ω : ℕ → ↥(vertices (n + 1))} 
     rw [shift_iterate_apply, zero_add]
   have hnot : (shift (↥(vertices (n + 1))))^[t] ω 0 ∉
       levelSet n (n + 1) \ {(shift (↥(vertices (n + 1))))^[t] ω 0} := by simp
-  rw [nextLevelHit, hittingAfter_succ_of_notMem (u := fun k (η : ℕ → _) ↦ η k) hnot',
+  rw [nextLevelHit, hittingAfter_succ_of_notMem (u := fun k (η : ℕ → _) ↦ η k) hnot,
     ← hittingAfter_coord_add, hθ0, add_comm 1 t]
 
 /-- The path remaining after `k` successive restarts at `nextLevelHit`. -/
@@ -299,10 +297,11 @@ private def restartedPath (n : ℕ) (ω : ℕ → ↥(vertices (n + 1))) (k : �
     ℕ → ↥(vertices (n + 1)) :=
   (stoppedValue (fun m ↦ (shift (↥(vertices (n + 1))))^[m]) (nextLevelHit n))^[k] ω
 
-private theorem restartedPath_zero (ω : ℕ → ↥(vertices (n + 1))) :
-    restartedPath n ω 0 = ω :=
-  -- The zeroth iterate is the identity.
-  rfl
+private theorem restartedPath_def (ω : ℕ → ↥(vertices (n + 1))) (k : ℕ) :
+    restartedPath n ω k =
+      (stoppedValue (fun m ↦ (shift (↥(vertices (n + 1))))^[m]) (nextLevelHit n))^[k] ω :=
+  -- restartedPath names this iterate solely to shorten the induction below.
+  (rfl)
 
 private theorem restartedPath_sum {ω : ℕ → ↥(vertices (n + 1))} {k : ℕ}
     (h : ∀ i < k, nextLevelHit n (restartedPath n ω i) ≠ ⊤) :
@@ -358,13 +357,14 @@ private theorem ae_skeleton_durations_eq_iterate (x : ↥(vertices n)) :
     with ω hω hfin
   have h0 : ω 0 ∈ levelSet n (n + 1) := hω ▸ mem_levelSet.2 x.property
   apply Prod.ext <;> funext k
-  · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast (hfin k)
+  · dsimp only
+    obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast (hfin k)
     have h := iterate_nextLevelHit_eq h0 hfin k
     rw [skeleton_of_eq ht, restartedPath_sum h.1, Nat.cast_inj.1 (h.2.symm.trans ht),
       shift_iterate_apply, zero_add]
-  · have h := iterate_nextLevelHit_eq h0 hfin k
+  · dsimp only
+    have h := iterate_nextLevelHit_eq h0 hfin k
     have h' := iterate_nextLevelHit_eq h0 hfin (k + 1)
-    simp only []
     rw [durations_of_eq h.2 h'.2, Finset.sum_range_succ, Nat.add_sub_cancel_left]
 
 are independent of each other. -/
@@ -397,11 +397,15 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
             ((fun k ↦ ((skeleton (levelSet n (n + 1)) ω k : ↥(vertices (n + 1))) : Plane)),
               durations (levelSet n (n + 1)) ω)) =
         ((walkLaw (n + 1) (succInclusion n x)).map
-          (fun ω ↦ (fun k ↦ restartedPath n ω k 0,
-            fun k ↦ (nextLevelHit n (restartedPath n ω k)).untopD 0))).map φ := by
+          (fun ω ↦ (fun k ↦ (stoppedValue (fun m ↦ (shift (↥(vertices (n + 1))))^[m])
+              (nextLevelHit n))^[k] ω 0,
+            fun k ↦ (nextLevelHit n
+              ((stoppedValue (fun m ↦ (shift (↥(vertices (n + 1))))^[m])
+                (nextLevelHit n))^[k] ω)).untopD 0)).map φ := by
     rw [Measure.map_map hφ hiter]
     refine Measure.map_congr ?_
     filter_upwards [ae_skeleton_durations_eq_iterate x] with ω hω
+    simp only [restartedPath_def] at hω
     exact congrArg φ hω
   rw [hleft, walkLaw_def, walkLaw_def, ← hdirac, hgen]
   let ψ : (ℕ → ↥(vertices (n + 1))) → ℕ → Plane := fun s k ↦ (s k : Plane)
