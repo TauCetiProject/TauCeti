@@ -90,8 +90,10 @@ def bundleIsoEquiv (hφ : MeasurePreserving φ μ ν) (A : ∀ x, E x ≃ₗᵢ[
     LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F' E' p ν :=
   compBundleMapEquiv p hφ.homeomorph_symm hφ
     (fun y ↦ (bundleIsoFiber φ A y).toLinearIsometry) (fun x ↦ (A x).symm.toLinearIsometry)
-    (isContinuousBundleMap_bundleIsoFiber hΦ)
-    (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ)
+    ((isContinuousBundleMap_bundleIsoFiber hΦ).aestronglyMeasurableBundleMap
+      hφ.homeomorph_symm.aemeasurable)
+    ((isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph
+      hΦ).aestronglyMeasurableBundleMap hφ.aemeasurable)
     (fun s x ↦ (congrArg (A x).symm (bundleIsoFiber_apply_section φ A s x)).trans
       ((A x).symm_apply_apply (s x)))
     (fun t y ↦ bundleIsoFiber_apply_symm_section φ A t y)
@@ -108,7 +110,8 @@ variable (hφ : MeasurePreserving φ μ ν) {A : ∀ x, E x ≃ₗᵢ[𝕜] E' (
 theorem coe_bundleIsoEquiv :
     ⇑(bundleIsoEquiv p hφ A Φ hΦ) =
       compBundleMapₗᵢ p hφ.homeomorph_symm (fun y ↦ (bundleIsoFiber φ A y).toLinearIsometry)
-        (isContinuousBundleMap_bundleIsoFiber hΦ) :=
+        ((isContinuousBundleMap_bundleIsoFiber hΦ).aestronglyMeasurableBundleMap
+          hφ.homeomorph_symm.aemeasurable) :=
   coe_compBundleMapEquiv ..
 
 /-- The inverse of `TauCeti.LpSection.bundleIsoEquiv` is the transport of sections along the
@@ -116,7 +119,8 @@ inverses of the maps `A x`, which cover `φ`. -/
 theorem coe_bundleIsoEquiv_symm :
     ⇑(bundleIsoEquiv p hφ A Φ hΦ).symm =
       compBundleMapₗᵢ p hφ (fun x ↦ (A x).symm.toLinearIsometry)
-        (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ) :=
+        ((isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph
+          hΦ).aestronglyMeasurableBundleMap hφ.aemeasurable) :=
   coe_compBundleMapEquiv_symm ..
 
 /-- The image of `s` under `TauCeti.LpSection.bundleIsoEquiv` is `y ↦ A (φ⁻¹ y) (s (φ⁻¹ y))`, almost
@@ -145,7 +149,8 @@ theorem bundleIsoEquiv_mk {s : ∀ x, E x} (hs : AEStronglyMeasurableSection �
     (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     bundleIsoEquiv p hφ A Φ hΦ (mk s hs hsp) =
       mk (fun y ↦ bundleIsoFiber φ A y (s (φ.symm y)))
-        (hs.comp_bundleMap (isContinuousBundleMap_bundleIsoFiber hΦ)
+        (hs.comp_bundleMap ((isContinuousBundleMap_bundleIsoFiber
+          hΦ).aestronglyMeasurableBundleMap hφ.homeomorph_symm.aemeasurable)
           hφ.homeomorph_symm.quasiMeasurePreserving)
         (by simpa only [LinearIsometryEquiv.norm_map, Function.comp_def] using
           hsp.comp_measurePreserving hφ.homeomorph_symm) :=
@@ -159,8 +164,8 @@ theorem bundleIsoEquiv_symm_mk {t : ∀ y, E' y} (ht : AEStronglyMeasurableSecti
     (htp : MemLp (fun y ↦ ‖t y‖) p ν) :
     (bundleIsoEquiv p hφ A Φ hΦ).symm (mk t ht htp) =
       mk (fun x ↦ (A x).symm (t (φ x)))
-        (ht.comp_bundleMap (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ)
-          hφ.quasiMeasurePreserving)
+        (ht.comp_bundleMap ((isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph
+          hΦ).aestronglyMeasurableBundleMap hφ.aemeasurable) hφ.quasiMeasurePreserving)
         (by simpa only [LinearIsometryEquiv.norm_map, Function.comp_def] using
           htp.comp_measurePreserving hφ) :=
   (congrFun ((coe_bundleIsoEquiv_symm hφ hΦ).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
@@ -207,8 +212,7 @@ theorem bundleIsoEquiv_trans {φ₂ : N ≃ₜ P} (hφ : MeasurePreserving φ μ
     (congrArg Φ₂ (hΦ x v)).trans (hΦ₂ (φ x) (A x v))
   rw [LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply, coe_bundleIsoEquiv_symm,
     coe_bundleIsoEquiv_symm]
-  exact (DFunLike.congr_fun (compBundleMapₗᵢ_comp hφ₂ hφ _ _
-    (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ₁₂)) u).trans
-      (congrFun (coe_bundleIsoEquiv_symm (φ := φ.trans φ₂) (hφ₂.comp hφ) hΦ₁₂) u).symm
+  exact (DFunLike.congr_fun (compBundleMapₗᵢ_comp hφ₂ hφ _ _) u).trans
+    (congrFun (coe_bundleIsoEquiv_symm (φ := φ.trans φ₂) (hφ₂.comp hφ) hΦ₁₂) u).symm
 
 end TauCeti.LpSection

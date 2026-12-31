@@ -101,8 +101,9 @@ def metricChangeEquiv : LpSection 𝕜 F' E' p μ ≃ₗᵢ[𝕜] LpSection 𝕜
   compBundleMapEquiv p (MeasurePreserving.id μ) (MeasurePreserving.id μ)
     (fun x ↦ (metricChangeUnitary G x).toLinearIsometry)
     (fun x ↦ (metricChangeUnitary G x).symm.toLinearIsometry)
-    (isContinuousBundleMap_metricChangeUnitary hG)
-    (isContinuousBundleMap_metricChangeUnitary_symm hG)
+    ((isContinuousBundleMap_metricChangeUnitary hG).aestronglyMeasurableBundleMap aemeasurable_id)
+    ((isContinuousBundleMap_metricChangeUnitary_symm hG).aestronglyMeasurableBundleMap
+      aemeasurable_id)
     (fun t x ↦ (metricChangeUnitary G x).symm_apply_apply (t x))
     (fun s x ↦ (metricChangeUnitary G x).apply_symm_apply (s x))
 
@@ -127,8 +128,8 @@ theorem metricChangeEquiv_mk {t : ∀ x, E' x} (ht : AEStronglyMeasurableSection
     (htp : MemLp (fun x ↦ ‖t x‖) p μ) :
     metricChangeEquiv hG p μ (mk t ht htp) =
       mk (fun x ↦ metricChangeUnitary G x (t x))
-        (ht.comp_bundleMap (isContinuousBundleMap_metricChangeUnitary hG)
-          (QuasiMeasurePreserving.id μ))
+        (ht.comp_bundleMap ((isContinuousBundleMap_metricChangeUnitary
+          hG).aestronglyMeasurableBundleMap aemeasurable_id) (QuasiMeasurePreserving.id μ))
         (by simpa only [LinearIsometryEquiv.norm_map] using htp) :=
   -- `metricChangeEquiv` is the transport `compBundleMap` along the metric change unitaries.
   (congrFun ((coe_compBundleMapEquiv ..).trans (coe_compBundleMapₗᵢ ..)) (mk t ht htp)).trans <|
@@ -141,8 +142,8 @@ theorem metricChangeEquiv_symm_mk {s : ∀ x, E x} (hs : AEStronglyMeasurableSec
     (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     (metricChangeEquiv hG p μ).symm (mk s hs hsp) =
       mk (fun x ↦ (metricChangeUnitary G x).symm (s x))
-        (hs.comp_bundleMap (isContinuousBundleMap_metricChangeUnitary_symm hG)
-          (QuasiMeasurePreserving.id μ))
+        (hs.comp_bundleMap ((isContinuousBundleMap_metricChangeUnitary_symm
+          hG).aestronglyMeasurableBundleMap aemeasurable_id) (QuasiMeasurePreserving.id μ))
         (by simpa only [LinearIsometryEquiv.norm_map] using hsp) :=
   (congrFun ((coe_compBundleMapEquiv_symm ..).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
     compBundleMap_mk (MeasurePreserving.id μ) _ _ hs hsp

@@ -117,27 +117,33 @@ private theorem exists_norm_symm_le
     exact exists_forall_opNorm_le_of_continuous_bundle
       (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG))
 
+omit [CompactSpace M] [ContinuousFiberNorm F E] [ContinuousFiberNorm F' E'] in
+private theorem aestronglyMeasurableBundleMap_symm (μ : Measure M)
+    (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
+    AEStronglyMeasurableBundleMap 𝕜 F' F id μ fun x ↦ ((G x).symm : E' x →L[𝕜] E x) :=
+  (isContinuousBundleMap_id_of_continuous
+    (continuous_bundle_symm G hG)).aestronglyMeasurableBundleMap aemeasurable_id
+
 variable (p μ) in
 /-- The bounded operator `t ↦ (x ↦ (G x)⁻¹ (t x))` from `Lᵖ(E', μ)` to `Lᵖ(E, μ)`. -/
 private def clmSymmL
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
     LpSection 𝕜 F' E' p μ →L[𝕜] LpSection 𝕜 F E p μ :=
   compBundleMap p (.id μ) (fun x ↦ ((G x).symm : E' x →L[𝕜] E x))
-    (isContinuousBundleMap_id_of_continuous (continuous_bundle_symm G hG))
+    (aestronglyMeasurableBundleMap_symm μ hG)
     ((exists_norm_symm_le hG).imp fun _ hC ↦ .of_forall hC.2)
 
 private theorem coeFn_clmSymmL
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
     (t : LpSection 𝕜 F' E' p μ) : ∀ᵐ x ∂μ, clmSymmL p μ hG t x = (G x).symm (t x) :=
-  coeFn_compBundleMap (.id μ) (isContinuousBundleMap_id_of_continuous (continuous_bundle_symm G hG))
+  coeFn_compBundleMap (.id μ) (aestronglyMeasurableBundleMap_symm μ hG)
     ((exists_norm_symm_le hG).imp fun _ hC ↦ .of_forall hC.2) t
 
 private theorem norm_clmSymmL_le
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd))
     {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ x, ‖((G x).symm : E' x →L[𝕜] E x)‖ ≤ C) :
     ‖clmSymmL p μ hG‖ ≤ C :=
-  norm_compBundleMap_le (.id μ)
-    (isContinuousBundleMap_id_of_continuous (continuous_bundle_symm G hG))
+  norm_compBundleMap_le (.id μ) (aestronglyMeasurableBundleMap_symm μ hG)
     ((exists_norm_symm_le hG).imp fun _ hC ↦ .of_forall hC.2) hC₀ (.of_forall hC)
 
 variable (p μ) in

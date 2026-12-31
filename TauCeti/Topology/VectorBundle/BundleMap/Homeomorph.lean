@@ -63,8 +63,8 @@ theorem bundleIsoFiber_apply (y : N) (v : E (φ.symm y)) :
 theorem bundleIsoFiber_apply_section (s : ∀ x, E x) (x : M) :
     bundleIsoFiber φ A (φ x) (s (φ.symm (φ x))) = A x (s x) :=
   (bundleIsoFiber_apply φ A (φ x) _).trans
-    (fiberCast_apply_section_comp (R := 𝕜) (E := E') (f := φ) (fun x ↦ A x (s x))
-      (φ.symm_apply_apply x) _)
+    (fiberCast_apply_section_comp (R := 𝕜) (E := E') (f := φ) (φ.symm_apply_apply x) _
+      fun x ↦ A x (s x))
 
 /-- Transporting a section of `E'` along the inverses of the maps `A x` and then along `A` gives it
 back. -/
