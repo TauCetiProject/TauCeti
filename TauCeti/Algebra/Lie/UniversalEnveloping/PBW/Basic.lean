@@ -43,8 +43,6 @@ comes from the tensor-algebra presentation.
   `TauCeti.UniversalEnvelopingAlgebra.pbwFiltration_one`: the scalar and generator steps.
 * `TauCeti.UniversalEnvelopingAlgebra.adjoin_image_ι_eq_top`: the image of any Lie generating set
   generates `U(L)` as an `R`-algebra.
-* `TauCeti.UniversalEnvelopingAlgebra.fg_pbwFiltration`: the steps are finitely generated if `L`
-  is finite as a module.
 * `TauCeti.UniversalEnvelopingAlgebra.iSup_pbwFiltration_eq_top`: the filtration is exhaustive.
 * `TauCeti.UniversalEnvelopingAlgebra.exists_mem_pbwFiltration`: exhaustivity read elementwise.
 * `TauCeti.UniversalEnvelopingAlgebra.instIsRingFiltration`: the bundled `IsRingFiltration`
@@ -244,10 +242,6 @@ theorem pbwFiltration_succ_eq_sup (k : ℕ) :
 theorem pbwFiltration_one :
     pbwFiltration R L 1 = 1 ⊔ LinearMap.range (_root_.UniversalEnvelopingAlgebra.ι R).toLinearMap :=
   TauCeti.Algebra.wordFiltration_one _
-
-/-- If `L` is finite as a module, then so is every step of the PBW filtration of `U(L)`. -/
-theorem fg_pbwFiltration [Module.Finite R L] (k : ℕ) : (pbwFiltration R L k).FG :=
-  TauCeti.Algebra.fg_wordFiltration (Submodule.fg_range _) k
 
 /-- **A Lie generating set generates the enveloping algebra.** If `S` generates `L` as a Lie
 algebra, then the image of `S` under the canonical map generates `U(L)` as an `R`-algebra.

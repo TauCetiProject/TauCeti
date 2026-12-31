@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Distribution.JetVanishing

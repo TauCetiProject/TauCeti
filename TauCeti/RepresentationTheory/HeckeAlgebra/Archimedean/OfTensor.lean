@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Functoriality
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 import TauCeti.Geometry.Lie.Distribution.JetVanishing
 import TauCeti.RepresentationTheory.Continuous.GFinite.Representative
 
