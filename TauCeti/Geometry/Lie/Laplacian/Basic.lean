@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantInner
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
-public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.Geometry.Lie.InvariantVectorField.RightTranslationDeriv
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
