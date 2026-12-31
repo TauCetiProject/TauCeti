@@ -230,6 +230,6 @@ theorem baseChangeHopfIdeal_diagonalizableKernel {R H X Y : Type*} [CommRing R] 
       monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def, ← comp_assoc,
       MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
   simp only [diagonalizableKernel_def, ← h]
-  exact baseChangeHopfIdeal_kerOfSurjective _ _ S
+  exact baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange _ _ S
 
 end BialgHom

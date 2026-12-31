@@ -26,7 +26,8 @@ For coordinate rings of affine groups, `i` presents a quotient `G → Q` and `f`
 ## Main declarations
 
 * `BialgHom.codRestrictOfInjectiveTensor`: the factorization of `f` through `i`, for injective
-  `i ⊗ i`, with its composite `BialgHom.codRestrictOfInjectiveTensor_comp` with `i`.
+  `i ⊗ i`, with its composite `BialgHom.codRestrictOfInjectiveTensor_comp` with `i` and its
+  uniqueness `BialgHom.eq_codRestrictOfInjectiveTensor`.
 * `BialgHom.codRestrictOfInjective`: the factorization of `f` through an injective `i`, for flat
   `B` and `C`.
 * `BialgHom.codRestrictOfInjective_toAlgHom`: on underlying algebras it is
@@ -97,6 +98,14 @@ theorem codRestrictOfInjectiveTensor_comp :
     i.comp (f.codRestrictOfInjectiveTensor i hinj hf) = f :=
   BialgHom.ext fun a ↦ codRestrictOfInjectiveTensor_comp_apply f i hinj hf a
 
+variable {f i}
+
+/-- The factorization of `f` through `i` is the only morphism whose composite with `i` is `f`. -/
+theorem eq_codRestrictOfInjectiveTensor {g : A →ₐc[R] B} (hg : i.comp g = f) :
+    g = f.codRestrictOfInjectiveTensor i hinj hf :=
+  BialgHom.ext fun a ↦ i.injective_of_injective_tensorProductMap hinj <| by
+    rw [codRestrictOfInjectiveTensor_comp_apply, ← hg, comp_apply]
+
 end Tensor
 
 variable [Module.Flat R B] [Module.Flat R C]
@@ -135,7 +144,6 @@ theorem codRestrictOfInjective_comp (f : A →ₐc[R] C) (i : B →ₐc[R] C)
 theorem eq_codRestrictOfInjective {f : A →ₐc[R] C} {i : B →ₐc[R] C}
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) {g : A →ₐc[R] B}
     (hg : i.comp g = f) : g = f.codRestrictOfInjective i hi hf :=
-  BialgHom.ext fun a ↦ hi <| by
-    rw [codRestrictOfInjective_comp_apply, ← hg, comp_apply]
+  eq_codRestrictOfInjectiveTensor _ hf hg
 
 end BialgHom

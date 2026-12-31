@@ -80,22 +80,18 @@ every root.** -/
 theorem isCentral_torusLatticeKernel_iff :
     (D.torusLatticeKernel p).IsCentral ↔
       ∀ γ, SplitTorus.weightCharacter (D.coordinateRoot γ) ∈ p.range :=
-  ⟨fun h γ ↦ BialgHom.mem_range_of_isNormal_diagonalizableKernel _ _ p
-      (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
-      (D.rootSubgroupCoordinateMap_surjective γ) h.isNormal,
-    BialgHom.isCentral_diagonalizableKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
-      fun _ _ h ↦ D.hopfIdeal_eq_bot_of_le_ker_simpleRoot
-        (fun _ ↦ h _) fun _ ↦ h _⟩
+  BialgHom.isCentral_diagonalizableKernel_iff _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
+    D.rootSubgroupCoordinateMap_surjective fun _ _ h ↦
+      D.hopfIdeal_eq_bot_of_le_ker_simpleRoot (fun _ ↦ h _) fun _ ↦ h _
 
 /-- **The subgroup `D(X ⧸ p(Y))` of the torus is normal in `G_D` exactly when `p(Y)` contains every
 root.** So it is central as soon as it is normal (`isCentral_torusLatticeKernel_iff`). -/
 theorem isNormal_torusLatticeKernel_iff :
     (D.torusLatticeKernel p).IsNormal ↔
       ∀ γ, SplitTorus.weightCharacter (D.coordinateRoot γ) ∈ p.range :=
-  ⟨fun h γ ↦ BialgHom.mem_range_of_isNormal_diagonalizableKernel _ _ p
-      (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
-      (D.rootSubgroupCoordinateMap_surjective γ) h,
-    fun h ↦ ((D.isCentral_torusLatticeKernel_iff p).mpr h).isNormal⟩
+  BialgHom.isNormal_diagonalizableKernel_iff _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
+    D.rootSubgroupCoordinateMap_surjective fun _ _ h ↦
+      D.hopfIdeal_eq_bot_of_le_ker_simpleRoot (fun _ ↦ h _) fun _ ↦ h _
 
 variable {p}
 
@@ -117,6 +113,7 @@ theorem isCentralIsogeny_coinvariantsι_torusLatticeKernel
     ((D.isCentral_torusLatticeKernel_iff p).mpr ((D.isNormal_torusLatticeKernel_iff p).mp h))
 
 /-- **The kernel of `G_D → G_D ⧸ D(X ⧸ p(Y))` is `D(X ⧸ p(Y))`** when `D(X ⧸ p(Y))` is normal. -/
+@[simp]
 theorem kernelHopfIdeal_coinvariantsι_torusLatticeKernel
     (h : (D.torusLatticeKernel p).IsNormal) :
     CommHopfAlgCat.kernelHopfIdeal (CommHopfAlgCat.coinvariantsι h) = D.torusLatticeKernel p :=

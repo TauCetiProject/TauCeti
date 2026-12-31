@@ -43,8 +43,8 @@ diagonalizable affine group is diagonalizable.
   coordinate map onto a group algebra.
 * `BialgHom.groupLikeSetSpan_quotient_kerOfSurjective_eq_top`: over any commutative ring, the
   functions on a closed subgroup `D(X)` are spanned by its characters.
-* `BialgHom.baseChangeHopfIdeal_kerOfSurjective`: over any commutative ring, the closed subgroup
-  `D(X)` commutes with base change.
+* `BialgHom.baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange`: over any commutative
+  ring, the closed subgroup `D(X)` commutes with base change.
 
 ## References
 
@@ -153,20 +153,18 @@ theorem groupLikeSetSpan_quotient_kerOfSurjective_eq_top {R H X : Type*} [CommRi
 /-- **A closed diagonalizable subgroup commutes with base change.** If `π : H → R[X]` presents a
 closed diagonalizable subgroup `D(X)` of `G`, then the base change of this subgroup to `S` is the
 subgroup `D(X)` of `G_S` presented by the base change `S ⊗ H → S[X]` of `π`. -/
-theorem baseChangeHopfIdeal_kerOfSurjective {R H X : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
-    (S : Type*) [CommRing S] [Algebra R S] :
+theorem baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange {R H X : Type*}
+    [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (S : Type*) [CommRing S] [Algebra R S] :
     CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := _root_.CommHopfAlgCat.of R H)
         (HopfIdeal.kerOfSurjective π hπ) =
       HopfIdeal.kerOfSurjective (π.monoidAlgebraBaseChange S)
         (monoidAlgebraBaseChange_surjective S hπ) := by
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective]
   ext y
-  have hker : (π.monoidAlgebraBaseChange S) y = 0 ↔
-      Algebra.TensorProduct.map (AlgHom.id R S) π.toAlgHom y = 0 := by
-    rw [monoidAlgebraBaseChange_def, comp_apply]
-    exact EmbeddingLike.map_eq_zero_iff (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))
-  rw [HopfIdeal.mem_kerOfSurjective, hker, ← HopfIdeal.mem_toIdeal,
-    CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, HopfIdeal.kerOfSurjective_toIdeal]
-  exact (SetLike.ext_iff.mp (Algebra.TensorProduct.lTensor_ker (A := S) π.toAlgHom hπ) y).symm
+  refine (HopfIdeal.mem_kerOfSurjective (Bialgebra.TensorProduct.map (.id S S) π) _).trans ?_
+  rw [HopfIdeal.mem_kerOfSurjective, monoidAlgebraBaseChange_def, comp_apply]
+  exact (EmbeddingLike.map_eq_zero_iff
+    (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))).symm
 
 end BialgHom
