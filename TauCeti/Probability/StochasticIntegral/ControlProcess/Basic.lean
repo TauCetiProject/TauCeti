@@ -66,9 +66,6 @@ tool with which the stochastic integral is extended from simple to predictable p
 * `MeasureTheory.Measure.lintegral_iSup_le_controlNormSq_const_mul`: for `c ≥ 0`, a bound along
   almost every path by `c² A_t ∫_{(⊥, t]} ‖V‖² dA` at the times `t < τ` gives a maximal inequality
   with the squared control seminorm of `V` for `c A`.
-* `MeasureTheory.lintegral_iSup_lt_sq_le_of_forall_eLpNorm_min_le`: a maximal inequality in `L²`
-  strictly before the minimum of `τ` and of each time of a localizing sequence holds strictly
-  before `τ`.
 * `ContinuousLinearMap.IsControlProcess.mono`, `add_right`, `add_const`, `const_mul`: a control
   process can be replaced by an adapted process with nondecreasing and right-continuous paths, if
   its values and the Stieltjes measures of its paths are larger.
@@ -339,42 +336,6 @@ theorem tendsto_controlNormSq_add (P : Measure Ω)
 end Triangle
 
 end MeasureTheory.Measure
-
-/-! ### Maximal inequalities along a localizing sequence -/
-
-/-- **Fatou's lemma for maximal functions.** Let `ρ k` be random times such that almost surely every
-time `t` is strictly before `ρ k` for `k` large enough. If the squared `L²` seminorms of the
-suprema of `f` strictly before `τ ∧ ρ k` are at most `C`, then `E[sup_{t < τ} f_t²] ≤ C`. No
-measurability is assumed, since the `L²` seminorm of a function which is not almost everywhere
-measurable is `∞`. -/
-theorem MeasureTheory.lintegral_iSup_lt_sq_le_of_forall_eLpNorm_min_le {ι Ω : Type*} [LinearOrder ι]
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {f : ι → Ω → ℝ≥0∞} {τ : Ω → WithTop ι}
-    {ρ : ℕ → Ω → WithTop ι} {C : ℝ≥0∞}
-    (hρ : ∀ᵐ ω ∂P, ∀ t : ι, ∀ᶠ k in atTop, (t : WithTop ι) < ρ k ω)
-    (h : ∀ k, eLpNorm (fun ω ↦ ⨆ (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)), f t ω) 2 P ^ 2 ≤
-      C) :
-    ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω ^ 2 ∂P ≤ C := by
-  rcases eq_or_ne C ∞ with rfl | hC
-  · exact le_top
-  let g (k : ℕ) (ω : Ω) : ℝ≥0∞ := ⨆ (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)), f t ω
-  have hg (k : ℕ) : AEMeasurable (g k) P :=
-    (aestronglyMeasurable_of_eLpNorm_lt_top ((ENNReal.pow_lt_top_iff.1
-      ((h k).trans_lt hC.lt_top)).resolve_right two_ne_zero)).aemeasurable
-  calc ∫⁻ ω, ⨆ (t : ι) (_ : (t : WithTop ι) < τ ω), f t ω ^ 2 ∂P
-      ≤ ∫⁻ ω, liminf (fun k ↦ g k ω ^ 2) atTop ∂P := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hρ] with ω hω
-        refine iSup₂_le fun t ht ↦ le_liminf_of_le (by isBoundedDefault) ?_
-        filter_upwards [hω t] with k hk
-        gcongr
-        exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < min (τ ω) (ρ k ω)) ↦ f t ω) t
-          (lt_min ht hk)
-    _ ≤ liminf (fun k ↦ ∫⁻ ω, g k ω ^ 2 ∂P) atTop :=
-        lintegral_liminf_le' fun k ↦ (hg k).pow_const 2
-    _ ≤ C := by
-        refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
-        obtain ⟨k, hk⟩ := hb.exists
-        exact hk.trans ((eLpNorm_two_sq_eq_lintegral_sq (hg k)).symm.trans_le (h k))
 
 namespace ContinuousLinearMap
 

@@ -291,8 +291,7 @@ theorem of_tendsto_integral (hA : B₄.IsControlProcess X A 𝓕 P)
   refine lintegral_iSup_lt_sq_le_of_forall_eLpNorm_min_le hρ_lim fun k ↦ ?_
   have h := hA.eLpNorm_iSup_integral_sub_integral_sq_le hX_rc hX h_assoc (hτ.min (hρ k))
     (hV.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
-    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hVn k) (fun _ ↦ zero_le)
-      fun n ↦ Measure.controlNormSq_mono_right (ae_of_all _ fun ω ↦ min_le_right _ _) _)
+    ((hVn k).controlNormSq_of_le (ae_of_all _ fun ω ↦ min_le_right _ _))
     (hS.mono fun ω hω t _ ↦ hω t) W 0
   simp only [SimpleProcess.integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg,
     SimpleProcess.coe_zero] at h
