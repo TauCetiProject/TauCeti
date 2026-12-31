@@ -73,13 +73,12 @@ theorem cft_toAddChar (f : G → ℂ) (μ : Measure G) [μ.IsAddHaarMeasure] [Is
 
 end PontryaginDual
 
-section Finite
+section Singleton
 
-variable {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+variable {G : Type*} [AddMonoid G] [MeasurableSpace G] [MeasurableSingletonClass G]
 
 /-- The Fourier coefficients of the indicator function of a point. -/
-theorem cft_indicator_singleton [MeasurableSingletonClass G] (a : G) (μ : Measure G)
-    (ψ : AddChar G Circle) :
+theorem cft_indicator_singleton (a : G) (μ : Measure G) (ψ : AddChar G Circle) :
     cft (({a} : Set G).indicator 1) μ ψ = μ.real {a} * conj (ψ a : ℂ) := by
   have h : (fun x ↦ ({a} : Set G).indicator (1 : G → ℂ) x * conj (ψ x : ℂ)) =
       ({a} : Set G).indicator fun x ↦ conj (ψ x : ℂ) := by
@@ -88,8 +87,12 @@ theorem cft_indicator_singleton [MeasurableSingletonClass G] (a : G) (μ : Measu
   rw [cft_def, h, integral_indicator (measurableSet_singleton a), integral_singleton,
     Complex.real_smul]
 
-variable [Fintype G] [MeasurableSingletonClass G] (μ : Measure G) [μ.IsAddLeftInvariant]
-  [IsProbabilityMeasure μ]
+end Singleton
+
+section Finite
+
+variable {G : Type*} [AddCommGroup G] [MeasurableSpace G] [Fintype G] [MeasurableSingletonClass G]
+  (μ : Measure G) [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ]
 
 /-- On a finite abelian group with its invariant probability measure, the compact Fourier transform
 is the normalised discrete Fourier transform. -/
