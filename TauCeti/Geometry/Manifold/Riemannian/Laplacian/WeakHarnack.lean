@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.Regularity.Harnack.Classical
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart.DivergenceForm
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.IntegralBound
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Restrict.Chain.Pointwise
@@ -131,31 +132,28 @@ private theorem exists_mem_nhds_setIntegral_le_mul_add_of_laplaceBeltrami_le [Li
     (((isOpen_extChartAt_target (I := I) z).preimage e.symm.continuous).mem_nhds
       (show z₀ ∈ e.symm ⁻¹' (extChartAt I z).target by simp [z₀]))
   obtain ⟨R, hR, rfl⟩ : ∃ R : ℝ, 0 < R ∧ 2 * R = ε := ⟨ε / 2, by positivity, by ring⟩
-  let B : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))) := ⟨ball z₀ R, isOpen_ball⟩
-  have hBs : (B : Set _) ⊆ closedBall z₀ (2 * R) :=
+  have hBs : ball z₀ R ⊆ closedBall z₀ (2 * R) :=
     (ball_subset_ball (by linarith)).trans ball_subset_closedBall
   have hK := isCompact_closedBall z₀ (2 * R)
-  obtain ⟨D, hD⟩ := hK.exists_bound_of_continuousOn
-    (continuousOn_chartVolumeDensity_chartInvMap (I := I) z hεt)
-  have hD₀ : 0 ≤ D := (norm_nonneg _).trans (hD z₀ (mem_closedBall_self (by positivity)))
+  obtain ⟨D, hD, hD'⟩ := exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm
+    (I := I) e z isOpen_ball hK hBs hεt
   obtain ⟨C, hC, h⟩ :=
     exists_setIntegral_comp_chartInvMap_le_mul_add_of_laplaceBeltrami_le (I := I) z hR hεt
-  refine ⟨chartSet (I := I) z B, (isOpen_chartSet z B).mem_nhds
-    (mem_chartSet_self z (mem_ball_self hR)), D * C, by positivity,
-    fun {u A} hu hu₀ hA hle x hx ↦ ?_⟩
-  have key := h hu hu₀ hA hle _ (mapsTo_euclideanEquivL_extChartAt_chartSet z B hx)
-  rw [chartInvMap_euclideanEquivL_extChartAt (chartSet_subset_source z B hx)] at key
-  rw [setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted z
-    (fun _ hy ↦ hεt (hBs hy)) u, mul_assoc]
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left key hD₀)
-  rw [← integral_const_mul]
-  refine setIntegral_mono_on ?_ ?_ measurableSet_ball fun y hy ↦ ?_
-  · exact ((continuousOn_chartWeighted z hεt
-      hu.continuous.continuousOn).integrableOn_compact hK).mono_set hBs
-  · exact (((hu.continuous.comp_continuousOn (continuousOn_chartInvMap z hεt)).integrableOn_compact
-      hK).mono_set hBs).const_mul D
-  · rw [chartWeighted_apply]
-    exact mul_le_mul_of_nonneg_right ((Real.le_norm_self _).trans (hD y (hBs hy))) (hu₀ _)
+  refine ⟨_, (isOpen_extChartAt_preimage' z (e.symm.toHomeomorph.isOpenMap _ isOpen_ball)).mem_nhds
+    ⟨mem_extChartAt_source z, z₀, mem_ball_self hR, e.symm_apply_apply _⟩, D * C, by positivity,
+    fun {u A} hu hu₀ hA hle x ⟨hxs, y, hy, hyx⟩ ↦ ?_⟩
+  have key := h hu hu₀ hA hle y hy
+  have hyx' : chartInvMap (I := I) z y = x := by
+    rw [chartInvMap_apply, ← (extChartAt I z).left_inv hxs]
+    exact congrArg _ hyx
+  rw [hyx'] at key
+  simp only [chartInvMap_apply] at key
+  rw [mul_assoc]
+  have hint : IntegrableOn (fun y ↦ u (chartInvMap (I := I) z y)) (ball z₀ R) :=
+    ((hu.continuous.comp_continuousOn (continuousOn_chartInvMap z hεt)).integrableOn_compact
+      hK).mono_set hBs
+  simp only [chartInvMap_apply] at hint
+  exact (hD' u hu₀ hint).trans (mul_le_mul_of_nonneg_left key hD)
 
 /-- **The weak Harnack inequality for the Laplace-Beltrami operator on a compact connected
 manifold.** For a `C¹` Riemannian metric on a compact connected manifold `M` without boundary there

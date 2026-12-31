@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Complex.Laplacian.Kahler
 import TauCeti.Geometry.Manifold.Complex.LeviForm
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.WeakHarnack
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.IntegralBound
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Measure.Restrict.Chain.Pointwise
 
@@ -45,9 +46,9 @@ Laplace-Beltrami operator, and the weak Harnack inequality
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.Compatible.exists_formPowIntegral_neg_le_mul_one_sub_of_ddbar_nonneg` and
-  `TauCeti.SmoothTwoForm.Compatible.exists_formPowIntegral_neg_le_of_ddbar_nonneg`: the bounds for
-  quasi-plurisubharmonic functions.
+* `SmoothTwoForm.Compatible.exists_formPowIntegral_neg_le_mul_one_sub_of_ddbarHermitianForm_nonneg`
+  and `SmoothTwoForm.Compatible.exists_formPowIntegral_neg_le_of_ddbarHermitianForm_nonneg`:
+  the bounds for quasi-plurisubharmonic functions.
 * `SmoothTwoForm.Compatible.exists_formPowIntegral_neg_le_mul_sub_of_neg_le_complexLaplacian`
   and `SmoothTwoForm.Compatible.exists_formPowIntegral_neg_le_of_neg_le_complexLaplacian`:
   the bounds for subsolutions of the complex Laplacian of a Kähler metric.
@@ -65,7 +66,7 @@ public section
 noncomputable section
 
 open Bundle Complex MeasureTheory Metric Module Set
-open scoped ContDiff ENNReal Laplacian Manifold TauCeti.ComplexManifold Topology
+open scoped ContDiff Laplacian Manifold TauCeti.ComplexManifold Topology
 
 namespace TauCeti
 
@@ -154,28 +155,24 @@ private theorem exists_mem_nhds_setIntegral_le_mul_setIntegral_ball {F : Type*}
   have hball : ball w₀ r ⊆ closedBall w₀ (3 * r) :=
     (ball_subset_ball (by linarith)).trans ball_subset_closedBall
   obtain ⟨D, hD, hle⟩ :=
-    exists_setLIntegral_inter_preimage_le_mul_setLIntegral_comp_extChartAt_symm
+    exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm
       (I := 𝓘(ℝ, E)) (M := X) e z (V := ball w₀ r) isOpen_ball hK hball
       (fun w hw ↦ by simpa [he] using hεt hw)
   refine ⟨w₀, r, hr, hεt, (extChartAt 𝓘(ℝ, E) z).source ∩
       extChartAt 𝓘(ℝ, E) z ⁻¹' (e.symm '' ball w₀ r), (isOpen_extChartAt_preimage' z
     (e.symm.toHomeomorph.isOpenMap _ isOpen_ball)).mem_nhds
       ⟨mem_extChartAt_source z, w₀, mem_ball_self hr, by simp [he, w₀, c]⟩,
-    fun x ⟨hxs, w, hw, hwx⟩ ↦ ⟨w, hw, ?_⟩, D.toReal, ENNReal.toReal_nonneg, fun u hu hu₀ ↦ ?_⟩
+    fun x ⟨hxs, w, hw, hwx⟩ ↦ ⟨w, hw, ?_⟩, D, hD, fun u hu hu₀ ↦ ?_⟩
   · have hwx' : L w = c x := by simpa [he] using hwx
     rw [hwx', c.left_inv (by simpa using hxs)]
   have hui : IntegrableOn (fun w ↦ u (c.symm (L w))) (ball w₀ r) :=
     ((hu.comp_continuousOn (c.continuousOn_symm.comp L.continuous.continuousOn hεt))
       |>.integrableOn_compact hK).mono_set hball
-  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall hu₀) hu.aestronglyMeasurable,
-    integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ hu₀ _) hui.aestronglyMeasurable,
-    ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top hD hui.lintegral_lt_top.ne)
-    (by simpa [he] using hle fun y ↦ ENNReal.ofReal (u y))
+  simpa [he] using hle u hu₀ (by simpa [he] using hui)
 
 /-- The integral of a nonpositive quasi-plurisubharmonic function over a small neighbourhood of a
 point is controlled by its values there. The unitary space `F` provides Euclidean coordinates. -/
-private theorem exists_mem_nhds_setIntegral_neg_le_mul_of_ddbar_nonneg {F : Type*}
+private theorem exists_mem_nhds_setIntegral_neg_le_mul_of_ddbarHermitianForm_nonneg {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
     (b : OrthonormalBasis (Fin (finrank ℂ E)) ℂ F)
     (hα : IsSmoothForm 𝓘(ℝ, E) 0 α) (z : X) :
@@ -221,16 +218,6 @@ private theorem exists_mem_nhds_setIntegral_neg_le_mul_of_ddbar_nonneg {F : Type
 
 end Local
 
-/-- A continuous function with supremum zero on a nonempty compact space is nonpositive and
-vanishes somewhere. -/
-private theorem exists_eq_zero_forall_nonpos_of_iSup_eq_zero {Y : Type*} [TopologicalSpace Y]
-    [CompactSpace Y] [Nonempty Y] {f : Y → ℝ} (hf : Continuous f) (hsup : ⨆ y, f y = 0) :
-    ∃ y, f y = 0 ∧ ∀ y', f y' ≤ 0 := by
-  obtain ⟨y, hy⟩ := hf.exists_forall_ge_of_hasCompactSupport (.of_compactSpace f)
-  have hy₀ : f y = 0 :=
-    (IsGreatest.csSup_eq ⟨mem_range_self y, forall_mem_range.2 hy⟩).symm.trans hsup
-  exact ⟨y, hy₀, fun y' ↦ (hy y').trans hy₀.le⟩
-
 namespace SmoothTwoForm.Compatible
 
 variable [CompactSpace X]
@@ -240,7 +227,7 @@ Hermitian metric on a compact connected complex manifold `X` of dimension `n`, a
 continuous two-form. There is a constant `C > 0` such that every `C²` function `ψ ≤ 0` with
 `α + i ∂∂bar ψ ≥ 0` satisfies `∫ (-ψ) κⁿ ≤ C (1 - ψ x)` at every point `x`. Neither form is assumed
 closed. -/
-theorem exists_formPowIntegral_neg_le_mul_one_sub_of_ddbar_nonneg [PreconnectedSpace X]
+theorem exists_formPowIntegral_neg_le_mul_one_sub_of_ddbarHermitianForm_nonneg [PreconnectedSpace X]
     (hκ : κ.Compatible J) (hα : IsSmoothForm 𝓘(ℝ, E) 0 α) :
     ∃ C : ℝ, 0 < C ∧ ∀ ψ : X → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 ψ →
       (∀ x, ∀ v : E, 0 ≤ (ddbarHermitianForm E α ψ x v v).re) → (∀ x, ψ x ≤ 0) →
@@ -258,8 +245,9 @@ theorem exists_formPowIntegral_neg_le_mul_one_sub_of_ddbar_nonneg [PreconnectedS
       (∀ x, ∀ v : E, 0 ≤ (ddbarHermitianForm E α ψ x v v).re) ∧ ∀ x, ψ x ≤ 0})
     (u := fun ψ x ↦ -ψ.val x) (N := fun _ ↦ 1)
     (fun ⟨_, _, _, hψ₀⟩ x ↦ neg_nonneg.2 (hψ₀ x)) (fun _ ↦ zero_le_one) fun z ↦ by
-      obtain ⟨V, hV, C, hC, h⟩ := exists_mem_nhds_setIntegral_neg_le_mul_of_ddbar_nonneg
-        (EuclideanSpace.basisFun (Fin (finrank ℂ E)) ℂ) hα z
+      obtain ⟨V, hV, C, hC, h⟩ :=
+        exists_mem_nhds_setIntegral_neg_le_mul_of_ddbarHermitianForm_nonneg
+          (EuclideanSpace.basisFun (Fin (finrank ℂ E)) ℂ) hα z
       exact ⟨V, hV, C, hC, fun ⟨ψ, hψ, hpos, hψ₀⟩ ↦ h ψ hψ hpos hψ₀⟩
   refine ⟨(finrank ℂ E).factorial * C, by positivity, fun ψ hψ hpos hψ₀ x ↦ ?_⟩
   rw [hκ.formPowIntegral_eq_factorial_mul_integral (f := fun y ↦ -ψ y) hψ.continuous.neg
@@ -271,15 +259,16 @@ fundamental form of a Hermitian metric on a compact connected complex manifold `
 and let `α` be a continuous two-form. There is a constant `C > 0` such that every `C²` function `ψ`
 with `α + i ∂∂bar ψ ≥ 0` and `sup ψ = 0` satisfies `∫ (-ψ) κⁿ ≤ C`. Neither form is assumed
 closed. -/
-theorem exists_formPowIntegral_neg_le_of_ddbar_nonneg [ConnectedSpace X]
+theorem exists_formPowIntegral_neg_le_of_ddbarHermitianForm_nonneg [ConnectedSpace X]
     (hκ : κ.Compatible J) (hα : IsSmoothForm 𝓘(ℝ, E) 0 α) :
     ∃ C : ℝ, 0 < C ∧ ∀ ψ : X → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 ψ →
       (∀ x, ∀ v : E, 0 ≤ (ddbarHermitianForm E α ψ x v v).re) → ⨆ x, ψ x = 0 →
       formPowIntegral κ (fun y ↦ -ψ y) ≤ C := by
-  obtain ⟨C, hC, h⟩ := hκ.exists_formPowIntegral_neg_le_mul_one_sub_of_ddbar_nonneg hα
+  obtain ⟨C, hC, h⟩ := hκ.exists_formPowIntegral_neg_le_mul_one_sub_of_ddbarHermitianForm_nonneg hα
   refine ⟨C, hC, fun ψ hψ hpos hsup ↦ ?_⟩
-  obtain ⟨x, hx₀, hx⟩ := exists_eq_zero_forall_nonpos_of_iSup_eq_zero hψ.continuous hsup
-  simpa [hx₀] using h ψ hψ hpos hx x
+  obtain ⟨⟨x, hx₀⟩, hx⟩ : IsGreatest (range ψ) 0 :=
+    hsup ▸ (isCompact_range hψ.continuous).isGreatest_sSup (range_nonempty ψ)
+  simpa [hx₀] using h ψ hψ hpos (forall_mem_range.1 hx) x
 
 /-- **`L¹` bound for subsolutions of the Kähler Laplacian.** Let `κ` be the fundamental form of a
 Kähler metric on a compact connected complex manifold `X` of dimension `n`. There is a constant
@@ -326,8 +315,9 @@ theorem exists_formPowIntegral_neg_le_of_neg_le_complexLaplacian [ConnectedSpace
       formPowIntegral κ (fun y ↦ -φ y) ≤ C := by
   obtain ⟨C, hC, h⟩ := hκ.exists_formPowIntegral_neg_le_mul_sub_of_neg_le_complexLaplacian hdκ
   refine ⟨C * (|A| + 1), by positivity, fun φ hφ hle hsup ↦ ?_⟩
-  obtain ⟨x, hx₀, hx⟩ := exists_eq_zero_forall_nonpos_of_iSup_eq_zero hφ.continuous hsup
-  refine (h φ A hφ hle hx x).trans (mul_le_mul_of_nonneg_left ?_ hC.le)
+  obtain ⟨⟨x, hx₀⟩, hx⟩ : IsGreatest (range φ) 0 :=
+    hsup ▸ (isCompact_range hφ.continuous).isGreatest_sSup (range_nonempty φ)
+  refine (h φ A hφ hle (forall_mem_range.1 hx) x).trans (mul_le_mul_of_nonneg_left ?_ hC.le)
   linarith [le_abs_self A]
 
 end SmoothTwoForm.Compatible
