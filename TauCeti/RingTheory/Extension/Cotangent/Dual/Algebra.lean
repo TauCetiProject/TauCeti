@@ -63,7 +63,7 @@ noncomputable section
 
 open Module TensorProduct Algebra
 
-universe u w w'
+universe v v' u w w'
 
 namespace TauCeti.Algebra
 
@@ -137,7 +137,7 @@ variable (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T N] [IsScalarTow
 
 /-- If `S` has finite projective conormal module over `R`, then `coeffH1Cotangent.toHom` is
 bijective for the standard presentation. -/
-private theorem toHom_self_bijective [h : HasFiniteProjectiveConormal R S] :
+private theorem toHom_self_bijective [h : HasFiniteProjectiveConormal.{v} R S] :
     Function.Bijective
       (coeffH1Cotangent.toHom T N (Generators.self R S).toExtension) := by
   -- The conormal module of the standard presentation need not be finite, so we compare it with a
@@ -154,7 +154,7 @@ private theorem toHom_self_bijective [h : HasFiniteProjectiveConormal R S] :
   exact (coeffH1Cotangent.toHom_bijective T N P).comp
     (coeffH1Cotangent.map_bijective_of_formallySmooth T N P.defaultHom)
 
-variable [HasFiniteProjectiveConormal R S]
+variable [HasFiniteProjectiveConormal.{v} R S]
 
 /-- **The universal property of `H¹(L^∨)`.** If `S` has finite projective conormal module over `R`,
 then `H⁻¹(N ⊗ L)`, computed by any formally smooth presentation, is the module of `S`-linear maps
@@ -252,7 +252,7 @@ open Algebra.Extension
 section SmoothPullback
 
 variable (R : Type u) (S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  [Algebra S T] [Algebra R T] [IsScalarTower R S T] [HasFiniteProjectiveConormal R S]
+  [Algebra S T] [Algebra R T] [IsScalarTower R S T] [HasFiniteProjectiveConormal.{v} R S]
 
 /-- The homomorphism of standard presentations over `S → T`. -/
 private def selfHom (R S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
@@ -325,7 +325,7 @@ omit [IsScalarTower R S T] in
 from `H⁻¹(N ⊗ L)` for `S` to `H⁻¹(N ⊗ L)` for `T` is composition with
 `TauCeti.Algebra.H1DualCotangentComplex.toBaseChange`. -/
 theorem _root_.Algebra.Extension.coeffH1CotangentEquivHom_map_eq_comp_toBaseChange
-    [HasFiniteProjectiveConormal R T] {P : Extension.{w} R S} {Q : Extension.{w'} R T}
+    [HasFiniteProjectiveConormal.{v'} R T] {P : Extension.{w} R S} {Q : Extension.{w'} R T}
     [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] (f : P.Hom Q)
     (x : P.coeffH1Cotangent A N) :
     haveI := f.isScalarTower
@@ -357,7 +357,7 @@ theorem toBaseChange_self (x : Algebra.H1DualCotangentComplex R S) :
 /-- The maps `toBaseChange` are transitive for a tower `S → T → U`. -/
 theorem toBaseChange_trans (U : Type*) [CommRing U] [Algebra R U] [Algebra S U] [Algebra T U]
     [IsScalarTower R T U] [IsScalarTower S T U]
-    [HasFiniteProjectiveConormal R T] (x : Algebra.H1DualCotangentComplex R U) :
+    [HasFiniteProjectiveConormal.{v'} R T] (x : Algebra.H1DualCotangentComplex R U) :
     haveI : IsScalarTower R S U := .to₁₂₄ R S T U
     toBaseChange R S U x = AlgebraTensorModule.cancelBaseChange S T U U _
       ((toBaseChange R S T).baseChange U (toBaseChange R T U x)) := by

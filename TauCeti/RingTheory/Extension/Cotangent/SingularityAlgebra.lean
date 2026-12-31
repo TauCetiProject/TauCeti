@@ -61,7 +61,7 @@ noncomputable section
 
 open Module TensorProduct Algebra
 
-universe u w w'
+universe v u w w'
 
 namespace TauCeti.Algebra
 
@@ -82,7 +82,7 @@ open Algebra.Extension
 namespace SingularityAlgebra
 
 variable {R : Type u} {S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  [Algebra S T] [HasFiniteProjectiveConormal R S]
+  [Algebra S T] [HasFiniteProjectiveConormal.{v} R S]
 
 section Points
 
