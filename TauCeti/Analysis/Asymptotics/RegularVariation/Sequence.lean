@@ -194,12 +194,7 @@ theorem IsRegularlyVarying.summable_inv_of_natCeil (h : IsRegularlyVarying ρ fu
 /-- A regularly varying sequence with index `ρ < -1` is summable. -/
 theorem IsRegularlyVarying.summable_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
     (hρ : ρ < -1) : Summable a := by
-  have hε : 0 < (-1 - ρ) / 2 := by linarith
-  refine Summable.of_norm_bounded_eventually_nat
-    (Real.summable_nat_rpow.2 (show ρ + (-1 - ρ) / 2 < -1 by linarith)) ?_
-  filter_upwards [h.eventually_rpow_le_and_le_rpow_of_natCeil hε] with n hn
-  rw [Real.norm_of_nonneg ((Real.rpow_nonneg (Nat.cast_nonneg n) _).trans hn.1)]
-  exact hn.2
+  simpa using h.inv.summable_inv_of_natCeil (a := fun n ↦ (a n)⁻¹) (by linarith)
 
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero
