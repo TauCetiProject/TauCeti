@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Lifting valuative squares through charts
@@ -56,6 +57,9 @@ closed pieces.
   source, since the `K`-point of a valuative square factors through one of them.
 * `AlgebraicGeometry.UniversallyClosed.of_openCover`: hence a quasi-compact morphism is universally
   closed once its restriction to each member of an open cover of the source is.
+* `AlgebraicGeometry.Scheme.Hom.isIntegralElem_of_forall_specializes`: along a universally closed
+  morphism `f`, an element of `κ(y)` which is the residue of a germ at every specialization of `y`
+  in its fibre is integral over `κ(f y)`.
 * `AlgebraicGeometry.UniversallyClosed.exists_specMap_comp_left_eq`: over a valuation ring `R`
   with fraction field `K`, every `K`-point of a universally closed scheme over `R` extends to a
   section.
@@ -236,6 +240,57 @@ theorem UniversallyClosed.valuativeCriterion_existence {X Y : Scheme.{u}} (f : X
   have h : UniversallyClosed f := inferInstance
   rw [UniversallyClosed.eq_valuativeCriterion] at h
   exact h.1
+
+/-- **Integrality in residue fields from the fibre.** Let `f : Y ⟶ X` be universally closed and
+let `u` be an element of the residue field `κ(y)` of a point `y` of `Y`. If at every specialization
+`z` of `y` in the fibre of `f` through `y` the element `u` is the residue at `y` of a germ at `z`,
+then `u` is integral, that is algebraic, over `κ(f y)`. For instance, a rational function without
+poles on a complete integral curve is algebraic over the base field. -/
+theorem Scheme.Hom.isIntegralElem_of_forall_specializes {Y X : Scheme.{u}} (f : Y ⟶ X)
+    [UniversallyClosed f] (y : Y) (u : Y.residueField y)
+    (h : ∀ (z : Y) (hz : y ⤳ z), f z = f y → ∃ a : Y.presheaf.stalk z,
+      Y.residue y (Y.presheaf.stalkSpecializes hz a) = u) :
+    (f.residueFieldMap y).hom.IsIntegralElem u := by
+  let := (f.residueFieldMap y).hom.toAlgebra
+  -- Test integrality on the valuation rings `W` of `κ(y)` containing `κ(f y)`. By the valuative
+  -- criterion `W` has a centre `l ζ` in the fibre, and `W` contains the residues of germs there.
+  refine (ValuationSubring.isIntegral_iff_forall_algebraMap_mem
+    (R := X.residueField (f y))).2 fun W hW ↦ ?_
+  let ψ : X.residueField (f y) ⟶ .of W := CommRingCat.ofHom
+    ((algebraMap (X.residueField (f y)) (Y.residueField y)).codRestrict W.toSubring hW)
+  obtain ⟨l, hl₁, hl₂⟩ : ∃ l : Spec (.of W) ⟶ Y,
+      Spec.map (CommRingCat.ofHom (algebraMap W (Y.residueField y))) ≫ l =
+        Y.fromSpecResidueField y ∧ l ≫ f = Spec.map ψ ≫ X.fromSpecResidueField (f y) := by
+    obtain ⟨⟨l, hl₁, hl₂⟩⟩ := UniversallyClosed.valuativeCriterion_existence f
+      { R := W
+        K := Y.residueField y
+        i₁ := Y.fromSpecResidueField y
+        i₂ := Spec.map ψ ≫ X.fromSpecResidueField (f y)
+        commSq := ⟨by
+          rw [← f.SpecMap_residueFieldMap_fromSpecResidueField y, ← Spec.map_comp_assoc]
+          -- The inclusion of `W` after the corestriction to `W` is the map of residue fields.
+          rfl⟩ }
+    exact ⟨l, hl₁, hl₂⟩
+  let ζ : Spec (.of W) := IsLocalRing.closedPoint (CommRingCat.of W)
+  let η : Spec (Y.residueField y) := IsLocalRing.closedPoint (Y.residueField y)
+  have hyz : y ⤳ l ζ := by
+    have hy : l (Spec.map (CommRingCat.ofHom (algebraMap W (Y.residueField y))) η) = y := by
+      rw [← Scheme.Hom.comp_apply, hl₁, Scheme.fromSpecResidueField_apply]
+    conv_lhs => rw [← hy]
+    exact (IsLocalRing.specializes_closedPoint _).map l.continuous
+  have hfz : f (l ζ) = f y := by
+    rw [← Scheme.Hom.comp_apply, hl₂, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
+  obtain ⟨a, rfl⟩ := h (l ζ) hyz hfz
+  have key : Scheme.stalkClosedPointTo l ≫ CommRingCat.ofHom (algebraMap W (Y.residueField y)) =
+      Y.presheaf.stalkSpecializes hyz ≫ Y.residue y := by
+    refine Spec.map_injective ?_
+    rw [← cancel_mono (Y.fromSpecStalk (l ζ)), Spec.map_comp, Category.assoc,
+      Scheme.Spec_stalkClosedPointTo_fromSpecStalk, Spec.map_comp, Category.assoc,
+      Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
+    rw [hl₁, Scheme.fromSpecResidueField]
+  rw [← CommRingCat.comp_apply, ← key, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+    ValuationSubring.algebraMap_apply]
+  exact SetLike.coe_mem _
 
 /-- A quasi-compact morphism `f : X ⟶ Y` is universally closed if its restriction to each member
 of an open cover of `X` is. The converse fails: an open subscheme of a universally closed scheme

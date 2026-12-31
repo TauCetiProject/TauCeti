@@ -55,6 +55,8 @@ nonconstant, `ord_x df` is one less than the local multiplicity of `f`, the rami
 ## Main results
 
 * `TauCeti.RiemannSurface.OneForm.coeff_smul_mvfderiv`: `ω = f dz` in a chart.
+* `TauCeti.RiemannSurface.OneForm.coeff_mul_trivializationAt_snd`: `ω(v)` is the coefficient
+  times the coordinate of `v` in the tangent trivialization.
 * `TauCeti.RiemannSurface.OneForm.coeff_eq_coeff_mul_deriv`: the transformation law.
 * `TauCeti.RiemannSurface.OneForm.order_smul`: `ord_x (f ω) = ord_x f + ord_x ω`.
 * `TauCeti.RiemannSurface.OneForm.order_mvfderiv`: `ord_x df = ord_x f - 1` at zeros and poles.
@@ -148,6 +150,23 @@ theorem coeff_eq_iff (ω : OneForm X) (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) {y
   rw [e.left_inv hy] at h
   rw [← h]
   exact ⟨fun hc ↦ hc ▸ rfl, fun hc ↦ smul_left_injective ℂ (mvfderiv_ne_zero he hy) hc.symm⟩
+
+/-- **`ω = f dz` against the tangent trivialization.** In the chart `z` at `x`, the coefficient
+`f` of `ω` times the coordinate of a tangent vector `v` in the trivialization of the tangent
+bundle at `x` is `ω(v)`. -/
+theorem coeff_mul_trivializationAt_snd [IsManifold 𝓘(ℂ) 1 X] (ω : OneForm X) {x z : X}
+    (hz : z ∈ (chartAt ℂ x).source) (v : TangentSpace 𝓘(ℂ) z) :
+    ω.coeff (chartAt ℂ x) (chartAt ℂ x z) * (trivializationAt ℂ (TangentSpace 𝓘(ℂ)) x ⟨z, v⟩).2 =
+      ω z v := by
+  have h := ω.coeff_smul_mvfderiv (chart_mem_maximalAtlas x) ((chartAt ℂ x).map_source hz)
+  rw [(chartAt ℂ x).left_inv hz] at h
+  rw [← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) _ (by simpa using hz),
+    TangentBundle.continuousLinearMapAt_trivializationAt hz, (hasMFDerivAt_extChartAt hz).mfderiv,
+    ← h, smul_apply, smul_eq_mul, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
+  -- the sides differ only in reading the fibre `TangentSpace 𝓘(ℂ) (chartAt ℂ x z)` as `ℂ`, the
+  -- identification behind `TangentBundle.continuousLinearMapAt_trivializationAt`
+  rfl
 
 /-- **The coefficient of `df`** in a chart is the derivative of the chart representative of `f`. -/
 theorem coeff_mvfderiv {f : X → ℂ} (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) {z : ℂ} (hz : z ∈ e.target) :

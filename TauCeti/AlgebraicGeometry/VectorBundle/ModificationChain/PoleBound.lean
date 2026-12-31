@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Coarsen
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
+public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.LineBundleAction
 public import TauCeti.AlgebraicGeometry.VectorBundle.PoleBound
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Chains of modifications with bounded poles
@@ -25,6 +28,13 @@ is the condition `t ^ N Λ ⊆ Λ' ⊆ t ^ (-N) Λ` on two lattices `Λ` and `Λ
   and pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial`: if
   restriction to the `U_j` is faithful, a framed chain has no poles if and only if it is trivial;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_top_eq_essImage_const`: under the same
+  condition, a chain has no poles if and only if it is isomorphic to a constant chain;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.composite`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.coarsen`: bounds multiply when
+  modifications are composed;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded_actionObj_iff`: bounds do not change
+  when the chain is tensored with a line bundle;
 * `TauCeti.AlgebraicGeometry.ModificationChain.eventually_isPoleBounded_pow`: if `X` is
   quasi-compact, the `I_j` are locally finitely generated and the `U_j` are quasi-compactly
   embedded, scheme-theoretically dense opens containing the complements of `V(I_j)`, then the poles
@@ -69,20 +79,9 @@ theorem isPoleBounded_iff {C : ModificationChain n U} : isPoleBounded I J C ↔
 /-- Bounds on the poles of a chain only depend on its isomorphism class. -/
 instance : (isPoleBounded (n := n) (U := U) I J).IsClosedUnderIsomorphisms where
   of_iso {C D} e hC j := by
-    -- The components of `modificationIso` are the modifications, by definition.
-    have h₁ : (D.modification j).hom =
-        (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.inv.app j.castSucc) ≫
-          (C.modification j).hom ≫
-            (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.hom.app j.succ) :=
-      (NatTrans.naturality_1 (modificationIso n U j).hom e).symm
-    have h₂ : (D.modification j).inv =
-        (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.inv.app j.succ) ≫
-          (C.modification j).inv ≫
-            (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.hom.app j.castSucc) :=
-      (NatTrans.naturality_1 (modificationIso n U j).inv e).symm
-    rw [h₁, h₂]
-    simp only [toModuleHom_comp, toModuleHom_map]
-    exact ⟨((hC j).1.comp_map _).map_comp _, ((hC j).2.comp_map _).map_comp _⟩
+    let i (j : Fin (k + 1)) : (C.bundle j).obj ≅ (D.bundle j).obj :=
+      ⟨e.hom.app j, e.inv.app j, by simp [← comp_app], by simp [← comp_app]⟩
+    exact (hasPolesBoundedBy_hom_inv_iff_of_iso (i j.castSucc) (i j.succ) (e.hom.comm j)).mp (hC j)
 
 /-- Bounds on the poles of a chain are weaker for smaller ideals. -/
 theorem isPoleBounded_anti (hI : I' ≤ I) (hJ : J' ≤ J) :
@@ -123,6 +122,19 @@ theorem isPoleBounded_top_iff (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι 
   choose φ hφ using h
   exact isPoleBounded_of_modification_eq_mapIso _ _ φ fun j ↦ (hφ j).symm
 
+/-- **Chains without poles are constant.** If restriction to each of the opens `U_j` is faithful,
+the chains without poles in either direction are those isomorphic to the constant chain
+`E ⤳ ⋯ ⤳ E` of a bundle `E` on `X`. -/
+theorem isPoleBounded_top_eq_essImage_const
+    (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j))).Faithful) :
+    isPoleBounded ⊤ ⊤ = (const n U).essImage := by
+  refine le_antisymm (fun C hC ↦ ?_) fun C ⟨E, ⟨e⟩⟩ ↦
+    (isPoleBounded ⊤ ⊤).prop_of_iso e (isPoleBounded_const ⊤ ⊤ E)
+  choose φ hφ using (isPoleBounded_top_iff hU).mp hC
+  obtain ⟨e, -⟩ := C.exists_const_iso_of_modification_eq_map φ
+    fun j ↦ (congrArg Iso.hom (hφ j)).symm
+  exact ⟨_, ⟨e⟩⟩
+
 /-- Restricting the modifications to smaller opens keeps the bounds on the poles. -/
 theorem isPoleBounded.restrict {C : ModificationChain n U} (hC : isPoleBounded I J C)
     (h : ∀ j, V j ≤ U j) : isPoleBounded I J ((restrict h).obj C) := fun j ↦ by
@@ -145,6 +157,59 @@ theorem isPoleBounded.pullback {C : ModificationChain n U} (hC : isPoleBounded I
       ((ModificationChain.pullback g h).obj C) := fun j ↦ by
   rw [pullback_obj_modification_hom, pullback_obj_modification_inv]
   exact ⟨(hC j).1.pullbackOpenHom g (h j), (hC j).2.pullbackOpenHom g (h j)⟩
+
+/-- **Bounds on poles multiply along a chain.** If the poles of a chain are bounded by the
+ideal sheaves `I_l` and `J_l`, then those of the composite `E_a ⤳ E_b` are bounded by the product of
+the `I_l` with `a ≤ l < b`, and those of its inverse by the product of the `J_l`. -/
+theorem isPoleBounded.composite {C : ModificationChain n U} (hC : isPoleBounded I J C)
+    (W : X.Opens) {a b : Fin (k + 1)} (hab : a ≤ b)
+    (hW : ∀ l : Fin k, a ≤ l.castSucc → l.castSucc < b → W ≤ U l) :
+    (toModuleHom (C.composite W hab hW).hom).HasPolesBoundedBy
+        (∏ l with a ≤ l.castSucc ∧ l.castSucc < b, I l) ∧
+      (toModuleHom (C.composite W hab hW).inv).HasPolesBoundedBy
+        (∏ l with a ≤ l.castSucc ∧ l.castSucc < b, J l) := by
+  induction a, b, hab using Fin.le_induction_castSucc with
+  | refl a =>
+    rw [composite_self, ← (FiniteLocallyFreeSheaf.pullback (ι W)).mapIso_refl]
+    exact ⟨hasPolesBoundedBy_toModuleHom_map _ _, hasPolesBoundedBy_toModuleHom_map _ _⟩
+  | succ a l hal ih =>
+    have hl := hC l
+    obtain ⟨h₁, h₂⟩ := ih fun l' h₁ h₂ ↦ hW l' h₁ (h₂.trans l.castSucc_lt_succ)
+    rw [composite_succ C W l hal, Fin.filter_le_castSucc_lt_succ_eq_insert hal,
+      Finset.prod_insert (by simp), Finset.prod_insert (by simp)]
+    constructor
+    · rw [Iso.trans_hom, asIso_hom, mul_comm]
+      exact h₁.toModuleHom_comp (hl.1.restrictOpenHom _)
+    · rw [Iso.trans_inv, asIso_inv, ← restrictOpenHom_inv, IsIso.Iso.inv_hom]
+      exact (hl.2.restrictOpenHom _).toModuleHom_comp h₂
+
+/-- **Forgetting intermediate bundles.** If the poles of a chain are bounded by the ideal sheaves
+`I_l` and `J_l`, then those of the chain `E_{s 0} ⤳ ⋯ ⤳ E_{s k'}` are bounded by the products of the
+`I_l` and of the `J_l` with `s j ≤ l < s (j + 1)`. -/
+theorem isPoleBounded.coarsen {C : ModificationChain n U} (hC : isPoleBounded I J C)
+    {k' : ℕ} {V : Fin k' → X.Opens} (s : Fin (k' + 1) →o Fin (k + 1))
+    (hV : ∀ (j : Fin k') (l : Fin k), s j.castSucc ≤ l.castSucc → l.castSucc < s j.succ →
+      V j ≤ U l) :
+    isPoleBounded (fun j ↦ ∏ l with s j.castSucc ≤ l.castSucc ∧ l.castSucc < s j.succ, I l)
+      (fun j ↦ ∏ l with s j.castSucc ≤ l.castSucc ∧ l.castSucc < s j.succ, J l)
+      ((ModificationChain.coarsen s hV).obj C) := fun j ↦ by
+  rw [coarsen_obj_modification]
+  exact hC.composite (V j) (s.monotone.imp j.castSucc_le_succ) (hV j)
+
+open MonoidalCategory MonoidalLeftAction in
+/-- Tensoring a chain with a line bundle does not change the bounds on its poles. -/
+@[simp]
+theorem isPoleBounded_actionObj_iff (L : InvertibleSheaf X) {C : ModificationChain n U} :
+    isPoleBounded I J (L ⊙ₗ C) ↔ isPoleBounded I J C := by
+  have key (L : InvertibleSheaf X) {C : ModificationChain n U} (hC : isPoleBounded I J C) :
+      isPoleBounded I J (L ⊙ₗ C) := fun j ↦ by
+    rw [actionObj_modification, tensorOpenIso_hom, tensorOpenIso_inv]
+    exact ⟨(hC j).1.tensorOpenHom _, (hC j).2.tensorOpenHom _⟩
+  -- The converse is the same statement for the dual line bundle. By definition, the functor
+  -- `(curriedAction _ _).obj K` sends `C` to `K ⊙ₗ C`.
+  refine ⟨fun h ↦ ?_, key L⟩
+  exact (isPoleBounded I J).prop_of_iso ((αₗ L.dual L C).symm ≪≫
+    ((curriedAction _ _).mapIso (InvertibleSheaf.dualTensorUnitIso L)).app C ≪≫ λₗ C) (key L.dual h)
 
 /-- **The poles of a chain are bounded.** Let `X` be quasi-compact and let `U_j` be quasi-compactly
 embedded, scheme-theoretically dense opens containing the complements of the zero loci of locally
