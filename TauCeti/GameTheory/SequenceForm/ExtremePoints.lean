@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.GameTheory.SequenceForm
+import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 
@@ -148,10 +150,7 @@ theorem mem_extremePoints_sequenceFormPolytope_iff
   · refine sequence_induction hρ (.inr (mem_sequenceFormPolytope.1 hx.1).1) (fun j a h ↦ ?_) s
     rcases eq_zero_or_eq_apply_parent_of_mem_extremePoints hρ hx j a with h' | h'
     exacts [.inl h', h' ▸ h]
-  · have hind : {s | x s = 1}.indicator (1 : Option (Σ j, A j) → ℝ) = x := by
-      funext s
-      rcases h01 s with h | h <;> simp [h]
-    rw [← hind] at hx ⊢
+  · rw [Set.eq_indicator_one_of_eq_zero_or_eq_one h01] at hx ⊢
     exact indicator_one_mem_extremePoints (sequenceFormPolytope_subset_Icc hρ) hx
 
 /-- For a forest in which every decision point has an action, the extreme points of the
@@ -172,13 +171,9 @@ theorem mem_extremePoints_sequenceFormPolytope_iff_exists_isSequenceForm
       by_cases h : ∃ a, x (some ⟨j, a⟩) ≠ 0
       · obtain ⟨a, ha⟩ := h
         have hap := (eq_zero_or_eq_apply_parent_of_mem_extremePoints hρ hx j a).resolve_left ha
-        refine ⟨a, fun a' ↦ ?_⟩
-        obtain rfl | hne := eq_or_ne a' a
-        · simp [hap]
-        · have := add_le_sum (f := fun a ↦ x (some ⟨j, a⟩)) (fun a _ ↦ hx0 _) (mem_univ a)
-            (mem_univ a') hne.symm
-          rw [hxsum, ← hap] at this
-          simpa [hne] using le_antisymm (by linarith) (hx0 (some ⟨j, a'⟩))
+        have hsingle := Pi.eq_single_of_apply_eq_sum (α := fun a ↦ x (some ⟨j, a⟩))
+          (fun _ ↦ hx0 _) (hxsum j) hap
+        exact ⟨a, fun a' ↦ by simpa [Pi.single_apply] using congrFun hsingle a'⟩
       · push Not at h
         exact ⟨Classical.arbitrary _, fun a' ↦ by rw [← hxsum j]; simp [h]⟩
     choose a ha using key
