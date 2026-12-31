@@ -16,15 +16,14 @@ public import TauCeti.RingTheory.SimpleModule.Isotypic
 Over an algebraically closed field `k`, Burnside's theorem says that a `k`-algebra `A` maps onto
 `End_k(T)` for a finite-dimensional simple module `T`. This file extends it to finitely many
 pairwise non-isomorphic finite-dimensional simple modules `T_j`: `A` maps onto `∏ j, End_k(T_j)`.
-Each factor is Burnside's theorem (`IsSimpleModule.lsmul_surjective_of_isAlgClosed`), and the
-isotypic projections of `∏ j, T_j`, which are actions of elements of `A`
-(`IsSemisimpleModule.exists_forall_smul_eq_ite`), separate the factors. That second step needs
-nothing of `k`: over any field, `A` maps onto `∏ j, End_k(T_j)` as soon as it maps onto each
-factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
+Each factor is Burnside's theorem (`IsSimpleModule.lsmul_surjective_of_isAlgClosed`), and Jacobson
+density for several simple modules (`IsSemisimpleModule.exists_forall_mem_smul_eq`) combines the
+factors. That second step needs nothing of `k`: over any field, `A` maps onto `∏ j, End_k(T_j)` as
+soon as it maps onto each factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 
-For infinite-dimensional `T_j` there is still a statement about finitely many vectors, over any ring
-`A`: a family of endomorphisms `f_j` of the `T_j`, each linear over `End_A(T_j)`, agrees on given
-finite sets with the action of one element of `A` (`IsSemisimpleModule.exists_forall_mem_smul_eq`).
+The density theorem holds over any ring `A` and for infinite-dimensional `T_j`: a family of
+endomorphisms `f_j` of the `T_j`, each linear over `End_A(T_j)`, agrees on given finite sets with
+the action of one element of `A`.
 
 ## Main results
 
@@ -108,15 +107,14 @@ theorem exists_forall_lsmul_eq_of_surjective (hT : Pairwise fun i j => IsEmpty (
     (hs : ∀ i, Function.Surjective (Algebra.lsmul k k (T i) : A →ₐ[k] Module.End k (T i)))
     (f : ∀ i, Module.End k (T i)) : ∃ a : A, ∀ i, Algebra.lsmul k k (T i) a = f i := by
   classical
-  cases nonempty_fintype ι
-  have : Module.Finite (Module.End A (∀ i, T i)) (∀ i, T i) :=
-    Module.Finite.of_restrictScalars_finite k _ _
   choose b hb using fun i => hs i (f i)
-  -- The isotypic projections of `∏ j, T_j` are actions of elements `e i`, which separate the
-  -- factors.
-  choose e hδ using exists_forall_smul_eq_ite_of_pairwise (R := A) hT
-  refine ⟨∑ i, e i * b i, fun j => LinearMap.ext fun x => ?_⟩
-  simpa [Finset.sum_smul, mul_smul, hδ] using LinearMap.congr_fun (hb j) x
+  -- One element acts on a basis of each `T i` as `b i`, whose action is `f i`.
+  obtain ⟨a, ha⟩ := exists_forall_mem_smul_eq hT
+    (fun i => Module.toModuleEnd (Module.End A (T i)) (T i) (b i))
+    fun i => Finset.univ.image (finBasis k (T i))
+  refine ⟨a, fun i => (finBasis k (T i)).ext fun j => ?_⟩
+  rw [← hb i]
+  simpa using ha i _ (Finset.mem_image_of_mem _ (Finset.mem_univ j))
 
 /-- **The split Wedderburn isomorphism.** Let `T_i` be a complete finite family of pairwise
 non-isomorphic simple modules of a semisimple `k`-algebra `A`, finite-dimensional over `k`, such

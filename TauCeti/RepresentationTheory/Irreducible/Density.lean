@@ -20,7 +20,7 @@ agrees with the action of an element of `k[G]` on any given finite set of vector
 finite-dimensional, it follows that `k[G]` maps onto `End V`:
 `Representation.asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective`.
 
-The representation need not be irreducible for the step before Jacobson density: if the intertwining
+The step before Jacobson density needs neither irreducibility nor a field: if the intertwining
 endomorphisms are scalars, then every linear endomorphism of `V` is linear over `End_{k[G]}(V)`
 (`Representation.exists_end_asModule_apply_eq`).
 -/
@@ -31,13 +31,12 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
-variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
-
-/-- If the intertwining endomorphisms of `ρ` are scalars, then every linear endomorphism of the space
-`V` of the representation is an endomorphism of `V` as a module over `End_{k[G]}(V)`. -/
-theorem exists_end_asModule_apply_eq (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
-    (f : V →ₗ[k] V) : ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
+/-- If the intertwining endomorphisms of `ρ` are scalars, then every linear endomorphism of the
+space `V` of the representation is an endomorphism of `V` as a module over `End_{k[G]}(V)`. -/
+theorem exists_end_asModule_apply_eq {k G V : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V]
+    [Module k V] {ρ : Representation k G V}
+    (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) (f : V →ₗ[k] V) :
+    ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
       ∀ v, F (ρ.asModuleEquiv.symm v) = ρ.asModuleEquiv.symm (f v) := by
   have h : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := by
     rw [← (IntertwiningMap.equivAlgEnd (ρ := ρ)).toAlgHom.comp_algebraMap, RingHom.coe_comp]
@@ -45,6 +44,9 @@ theorem exists_end_asModule_apply_eq (hEnd : Function.Surjective (algebraMap k (
   exact ⟨(ρ.asModuleEquiv.symm.conj f).extendScalarsOfSurjective h, fun v ↦ by
     simp only [LinearMap.extendScalarsOfSurjective_apply, LinearEquiv.conj_apply_apply,
       LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]⟩
+
+variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V}
 
 /-- **Density for an irreducible representation with scalar endomorphisms.** Every linear
 endomorphism of the space of the representation, which may be infinite-dimensional, agrees on any

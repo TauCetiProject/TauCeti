@@ -283,8 +283,8 @@ theorem HasCompactMatrixCoefficients.exists_isCompact_forall_invariantsUOperator
 
 /-- **Finiteness is equivalent to a common compact support.** Let `K` be a compact open subgroup of
 invertible pro-order, and let `V_i` be pairwise non-isomorphic irreducible compact representations
-with `V_i^K ≠ 0`. They are finite in number if and only if there
-is one compact set outside which the operators `U_g = e_K ∘ ρ_i(g)` on all the `V_i^K` vanish. -/
+with `V_i^K ≠ 0`. They are finite in number if and only if there is one compact set outside which
+the operators `U_g = e_K ∘ ρ_i(g)` on all the `V_i^K` vanish. -/
 theorem finite_iff_exists_isCompact_forall_invariantsUOperator_eq_zero {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] {ρ : ∀ i, Representation k G (V i)}
     [∀ i, HasCompactMatrixCoefficients (ρ i)] [∀ i, (ρ i).IsIrreducible]

@@ -91,8 +91,8 @@ open scoped MonoidAlgebra in
 finite-dimensional invariants `V^H` under a group `H` mapping to `G`. Then every linear endomorphism
 of `V^H` extends to an endomorphism of `V` that commutes with `End_{k[G]}(V)`. -/
 theorem IsIrreducible.exists_end_asModule_apply_eq_of_finiteDimensional_invariants
-    {k G H V : Type*} [Field k] [IsAlgClosed k]
-    [Monoid G] [Group H] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+    {k G H V : Type*} [Field k] [IsAlgClosed k] [Monoid G] [Group H] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V}
     [ρ.IsIrreducible] (φ : H →* G) [FiniteDimensional k (invariants (ρ.comp φ))]
     (f : Module.End k (invariants (ρ.comp φ))) :
     ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
