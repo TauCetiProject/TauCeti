@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
@@ -16,14 +18,18 @@ import TauCeti.MeasureTheory.OuterMeasure.AE
 # Pairings with a unit field along a Lebesgue decomposition
 
 Let `ν` and `μ` be measures on `α` and `η` a field of vectors `η x` in real inner product spaces
-`F x`. The Lebesgue decomposition `ν = (dν/dμ) μ + ν_s` splits the integral of a pairing
-`⟪η, f⟫` against `ν` as
+`F x`. The Lebesgue decomposition `ν = (dν/dμ) μ + ν_s` splits the integral of a `ν`-integrable
+vector-valued function `g` as `∫ g dν = ∫ (dν/dμ) g dμ + ∫ g dν_s`
+(`MeasureTheory.integral_eq_integral_rnDeriv_smul_add_integral_singularPart`), and so the integral
+of a pairing `⟪η, f⟫` as
 
 `∫ ⟪η, f⟫ dν = -∫ ⟪h, f⟫ dμ + ∫ ⟪η, f⟫ dν_s`, where `h = -(dν/dμ) η`
 
-(`MeasureTheory.integral_inner_eq_neg_integral_add_integral_singularPart`). Conversely, a field `h`
-and a measure `σ` concentrated on a `μ`-null set `Zᶜ`, carrying a unit field `η'`, define the unit
-field `ζ`, equal to `-h/|h|` on `Z` and to `η'` off `Z`, with
+(`MeasureTheory.integral_inner_eq_neg_integral_add_integral_singularPart`). If `ν ≤ Λ μ` and
+`|η| ≤ 1`, then `|h| ≤ Λ` (`MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul`).
+
+Conversely, a field `h` and a measure `σ` concentrated on a `μ`-null set `Zᶜ`, carrying a unit field
+`η'`, define the unit field `ζ`, equal to `-h/|h|` on `Z` and to `η'` off `Z`, with
 `-∫ ⟪h, f⟫ dμ + ∫ ⟪η', f⟫ dσ = ∫ ⟪ζ, f⟫ d(|h| μ + σ)`
 (`MeasureTheory.integral_inner_piecewise_withDensity_add`,
 `MeasureTheory.ae_norm_piecewise_withDensity_add_eq_one`). If `|h| μ + σ = ν` and `ζ = η`
@@ -39,30 +45,47 @@ varifold into the generalized mean curvature and boundary measure, and in its un
 public section
 
 open Set
-open scoped ENNReal RealInnerProductSpace
+open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {F : α → Type*} [∀ x, NormedAddCommGroup (F x)]
   [∀ x, InnerProductSpace ℝ (F x)] {μ ν σ : Measure α}
 
+/-- **Integration along the Lebesgue decomposition.** The integral of a `ν`-integrable function `g`
+is `∫ (dν/dμ) g dμ + ∫ g dν_s`, with `ν_s` the singular part of `ν` with respect to `μ`. -/
+theorem integral_eq_integral_rnDeriv_smul_add_integral_singularPart {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [ν.HaveLebesgueDecomposition μ] {g : α → G}
+    (hg : Integrable g ν) :
+    ∫ x, g x ∂ν = ∫ x, (ν.rnDeriv μ x).toReal • g x ∂μ + ∫ x, g x ∂ν.singularPart μ := by
+  have hd := hg.mono_measure (Measure.withDensity_rnDeriv_le ν μ)
+  rw [← hd.integral_withDensity_eq_integral_toReal_smul (ν.measurable_rnDeriv μ).aemeasurable,
+    ← integral_add_measure hd (hg.mono_measure (Measure.singularPart_le ν μ)),
+    Measure.rnDeriv_add_singularPart]
+
 /-- **Pairing with a unit field along the Lebesgue decomposition.** The integral of `⟪η, f⟫`
 against `ν` is `-∫ ⟪h, f⟫ dμ + ∫ ⟪η, f⟫ dν_s` with `h = -(dν/dμ) η` and `ν_s` the singular part
 of `ν` with respect to `μ`. -/
-theorem integral_inner_eq_neg_integral_add_integral_singularPart [SigmaFinite ν]
+theorem integral_inner_eq_neg_integral_add_integral_singularPart
     [ν.HaveLebesgueDecomposition μ] {η f : (x : α) → F x}
     (hi : Integrable (fun x ↦ ⟪η x, f x⟫) ν) :
     ∫ x, ⟪η x, f x⟫ ∂ν = -∫ x, ⟪-(ν.rnDeriv μ x).toReal • η x, f x⟫ ∂μ +
       ∫ x, ⟪η x, f x⟫ ∂ν.singularPart μ := by
-  have hdec : ν = μ.withDensity (ν.rnDeriv μ) + ν.singularPart μ :=
-    (Measure.rnDeriv_add_singularPart _ _).symm
-  rw [hdec] at hi
-  rw [hdec, TauCeti.MeasureTheory.integral_withDensity_add
-    (Measure.measurable_rnDeriv _ _).aemeasurable (Measure.rnDeriv_lt_top ν μ) hi, ← integral_neg,
-    ← hdec]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  rw [integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := μ) hi, ← integral_neg]
   simp [inner_smul_left]
+
+/-- If `ν ≤ Λ μ` and the field `η` has norm at most one `ν`-almost everywhere, then
+`h = -(dν/dμ) η` has norm at most `Λ` at `μ`-almost every point. -/
+theorem ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul [SigmaFinite μ] {Λ : ℝ≥0}
+    (hν : ν ≤ Λ • μ) {η : (x : α) → F x} (hη : ∀ᵐ x ∂ν, ‖η x‖ ≤ 1) :
+    ∀ᵐ x ∂μ, ‖-(ν.rnDeriv μ x).toReal • η x‖ ≤ Λ := by
+  filter_upwards [Measure.rnDeriv_le_of_le_smul (μ := ν) (c := Λ) (by rwa [ENNReal.smul_def] at hν),
+    Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := μ) (ae_iff.1 hη)] with x hx h0
+  by_cases h1 : ‖η x‖ ≤ 1
+  · rw [norm_smul, norm_neg, Real.norm_of_nonneg ENNReal.toReal_nonneg]
+    exact (mul_le_of_le_one_right ENNReal.toReal_nonneg h1).trans
+      (ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+  · simp [h0 h1]
 
 section Piecewise
 
@@ -106,8 +129,8 @@ theorem integral_inner_piecewise_withDensity_add (hσZ : σ Z = 0) (hμZ : μ Z�
 
 variable {η : (x : α) → F x}
 
-/-- **Identifying the density part.** Let `σ ⟂ₘ μ` vanish on `Z` while `μ` vanishes off `Z`. If
-`ν = |h| μ + σ` and `η` agrees `ν`-almost everywhere with the field that is `-h/|h|` on `Z` and
+/-- **Identifying the density part.** Let `ν` be σ-finite, `σ ⟂ₘ μ`, and let `μ` vanish off `Z`.
+If `ν = |h| μ + σ` and `η` agrees `ν`-almost everywhere with the field that is `-h/|h|` on `Z` and
 `η'` off `Z`, then `h = -(dν/dμ) η` at `μ`-almost every point. -/
 theorem ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add [SigmaFinite ν] (hσ : σ ⟂ₘ μ)
     (hμZ : μ Zᶜ = 0) (hf : AEMeasurable (fun x ↦ ‖h x‖ₑ) μ)

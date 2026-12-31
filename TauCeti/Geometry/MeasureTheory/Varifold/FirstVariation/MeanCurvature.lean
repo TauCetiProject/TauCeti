@@ -7,13 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
@@ -59,7 +56,7 @@ outward unit co-normal of a smooth submanifold with boundary.
 * `isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoundaryMeasure_eq_zero`
   (in the namespace `Euclidean`): `V` is stationary if and only if `H_V = 0` almost everywhere
   and `σ_V = 0`.
-* `Euclidean.forall_enorm_firstVariation_le_iff`: `|H_V| ≤ Λ` almost everywhere and `σ_V = 0` if
+* `Euclidean.forall_eNorm_firstVariation_le_iff`: `|H_V| ≤ Λ` almost everywhere and `σ_V = 0` if
   and only if `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `X`.
 
 ## References
@@ -150,7 +147,7 @@ theorem stronglyMeasurable_generalizedMeanCurvature :
 
 /-- **The norm of the generalized mean curvature is the density of `‖δV‖`.** At `‖V‖`-almost every
 point, `|H_V| = D_{‖V‖}‖δV‖`. -/
-theorem ae_enorm_generalizedMeanCurvature_eq_rnDeriv :
+theorem ae_eNorm_generalizedMeanCurvature_eq_rnDeriv :
     ∀ᵐ x ∂(weight V).comap (↑), ‖generalizedMeanCurvature V x‖ₑ =
       (firstVariationMeasure V).rnDeriv ((weight V).comap (↑)) x := by
   filter_upwards [Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv
@@ -292,7 +289,7 @@ theorem isStationary_iff_generalizedMeanCurvature_ae_eq_zero_and_generalizedBoun
 /-- **Bounded generalized mean curvature.** Let `V` have locally bounded first variation and
 `Λ ≥ 0`. Then `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every `C¹` vector field `X` with compact support in `W`
 if and only if `|H_V| ≤ Λ` at `‖V‖`-almost every point and `σ_V = 0`. -/
-theorem forall_enorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation V) (Λ : ℝ≥0) :
+theorem forall_eNorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation V) (Λ : ℝ≥0) :
     (∀ X : 𝓓^{1}(W, E), ‖firstVariation V X‖ₑ ≤ Λ * ∫⁻ x : W, ‖X x‖ₑ ∂(weight V).comap (↑)) ↔
       (∀ᵐ x ∂(weight V).comap (↑), ‖generalizedMeanCurvature V x‖ ≤ Λ) ∧
         generalizedBoundaryMeasure V = 0 := by
@@ -306,19 +303,13 @@ theorem forall_enorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation
     simp [hx]
   refine ⟨fun h ↦ ?_, fun ⟨hH, hσ⟩ X ↦ ?_⟩
   · have hle := firstVariationMeasure_le_smul h
-    refine ⟨?_, Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular ?_
-      mutuallySingular_generalizedBoundaryMeasure⟩
-    · filter_upwards [Measure.rnDeriv_le_of_le_smul (μ := firstVariationMeasure V) (c := Λ)
-        (by rwa [ENNReal.smul_def] at hle), ae_enorm_generalizedMeanCurvature_eq_rnDeriv]
-        with x hx hH
-      rwa [← hH, eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at hx
-    · exact (Measure.absolutelyContinuous_of_le (generalizedBoundaryMeasure_le.trans hle)).trans
-        (Measure.AbsolutelyContinuous.rfl.smul_left _)
+    simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
+    exact ⟨ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
+        (ae_norm_firstVariationVector_eq_one.mono fun _ hx ↦ hx.le),
+      Measure.singularPart_eq_zero_of_ac (Measure.absolutelyContinuous_of_le_smul hle)⟩
   · rw [firstVariation_eq_neg_integral_add_integral hV, hσ, integral_zero_measure, add_zero,
-      eNorm_neg, ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
-    filter_upwards [hH] with x hx
-    grw [eNorm_inner_le_eNorm, eNorm_le_coe.2 (by exact_mod_cast hx)]
+      eNorm_neg]
+    exact TauCeti.eNorm_integral_inner_le_mul_lintegral_eNorm hH _
 
 /-! ### Uniqueness of the decomposition -/
 

@@ -36,7 +36,8 @@ stationary exactly when `‖δV‖ = 0` (`TauCeti.grassmannBundle.firstVariation
 Moreover `spt ‖δV‖ ⊆ spt ‖V‖` (`TauCeti.grassmannBundle.support_firstVariationMeasure_subset`),
 `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` (`TauCeti.grassmannBundle.firstVariationMeasure_add_le`),
 `‖δ(cV)‖ = c ‖δV‖` (`TauCeti.grassmannBundle.firstVariationMeasure_smul`), and `‖δV‖ ≤ μ` when
-`|δV(X)| ≤ ∫ |X| dμ` for every `X` (`TauCeti.grassmannBundle.firstVariationMeasure_le`).
+`|δV(X)| ≤ ∫ |X| dμ` for every `X` (`TauCeti.grassmannBundle.firstVariationMeasure_le`); for
+`μ = Λ ‖V‖` this is `TauCeti.grassmannBundle.firstVariationMeasure_le_smul`.
 
 Measurability of vector fields is that of sections of the tangent bundle,
 `TauCeti.AEStronglyMeasurableSection`: the coordinates in each bundle chart are measurable. By
@@ -281,22 +282,42 @@ theorem firstVariationMeasure_le {V : Measure (G k)} [IsFiniteMeasureOnCompacts 
   rw [firstVariationMeasure_apply (hasLocallyBoundedFirstVariation_of_eNorm_firstVariation_le h) hU]
   exact firstVariationMass_le_measure fun X hX hXc _ ↦ h X hX hXc
 
-/-- **Subadditivity in the varifold.** `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖`. -/
+/-- **Domination of `‖δV‖` by the weight.** If `|δV(X)| ≤ Λ ∫ |X| d‖V‖` for every compactly
+supported `C¹` vector field `X`, then `‖δV‖ ≤ Λ ‖V‖`. -/
+theorem firstVariationMeasure_le_smul {V : Measure (G k)} [IsFiniteMeasureOnCompacts V] {Λ : ℝ≥0}
+    (h : ∀ X : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
+        HasCompactSupport (β := E) X →
+          ‖firstVariation I V X‖ₑ ≤ Λ * ∫⁻ x, ‖X x‖ₑ ∂weight V) :
+    firstVariationMeasure I V ≤ Λ • weight V :=
+  firstVariationMeasure_le fun X hX hXc ↦ by
+    simpa only [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] using h X hX hXc
+
+/-- **Subadditivity in the varifold.** `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖` if at least one of `V₁` and
+`V₂` has locally bounded first variation. -/
 theorem firstVariationMeasure_add_le {V₁ V₂ : Measure (G k)} [IsFiniteMeasureOnCompacts V₁]
-    [IsFiniteMeasureOnCompacts V₂] (h₁ : HasLocallyBoundedFirstVariation I V₁)
-    (h₂ : HasLocallyBoundedFirstVariation I V₂) :
+    [IsFiniteMeasureOnCompacts V₂]
+    (h : HasLocallyBoundedFirstVariation I V₁ ∨ HasLocallyBoundedFirstVariation I V₂) :
     firstVariationMeasure I (V₁ + V₂) ≤
       firstVariationMeasure I V₁ + firstVariationMeasure I V₂ := by
+  by_cases hs : HasLocallyBoundedFirstVariation I (V₁ + V₂)
+  swap
+  · rw [firstVariationMeasure_of_not_hasLocallyBoundedFirstVariation hs]
+    exact Measure.zero_le _
+  have ⟨h₁, h₂⟩ : HasLocallyBoundedFirstVariation I V₁ ∧ HasLocallyBoundedFirstVariation I V₂ :=
+    h.elim (fun h₁ ↦ ⟨h₁, h₁.hasLocallyBoundedFirstVariation_add_iff.1 hs⟩)
+      fun h₂ ↦ ⟨h₂.hasLocallyBoundedFirstVariation_add_iff.1 (add_comm V₁ V₂ ▸ hs), h₂⟩
   have : IsFiniteMeasureOnCompacts (firstVariationMeasure I V₁ + firstVariationMeasure I V₂) :=
     isFiniteMeasureOnCompacts_add_iff.2 ⟨inferInstance, inferInstance⟩
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have := Manifold.metrizableSpace I M
   refine Measure.OuterRegular.le_of_isOpen fun U hU ↦ ?_
-  rw [add_apply, firstVariationMeasure_apply (h₁.add h₂) hU, firstVariationMeasure_apply h₁ hU,
+  rw [add_apply, firstVariationMeasure_apply hs hU, firstVariationMeasure_apply h₁ hU,
     firstVariationMeasure_apply h₂ hU]
   exact firstVariationMass_add_le U
 
 /-- **Homogeneity in the varifold.** `‖δ(cV)‖ = c ‖δV‖` for `c ≥ 0`. -/
+@[simp]
 theorem firstVariationMeasure_smul (c : ℝ≥0) (V : Measure (G k)) [IsFiniteMeasureOnCompacts V] :
     firstVariationMeasure I (c • V) = c • firstVariationMeasure I V := by
   rcases eq_or_ne c 0 with rfl | hc
