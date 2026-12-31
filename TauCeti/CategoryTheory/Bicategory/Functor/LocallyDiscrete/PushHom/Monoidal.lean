@@ -18,7 +18,8 @@ their tensor. Under these identifications, `pushHom` preserves the tensor of two
 
 The tensor formula is the covariant counterpart of
 `CategoryTheory.Pseudofunctor.pullHom_δ_comp_tensorHom_comp_μ` in
-`TauCeti.CategoryTheory.Sites.Descent.Monoidal`.
+`TauCeti.CategoryTheory.Sites.Descent.Monoidal`. The contravariant counterpart of
+`pushHom_η_comp_ε` is `CategoryTheory.Pseudofunctor.pullHom_η_comp_ε` in the same module.
 -/
 
 public section

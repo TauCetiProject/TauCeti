@@ -40,6 +40,8 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
 
 ## Main results
 
+* `zeros_eq_of_monotone`: a factorization `monic μ n = ∏ i, (X - v i)` with `v`
+  nondecreasing determines the zeros, `zeros μ n = v`.
 * `card_roots_monic_of_le_encard`, `nodup_roots_monic_of_le_encard`, `zeros_spec_of_le_encard`:
   if `μ` has finite moments and its support has at least `n` points, `monic μ n` has `n` real
   roots, all simple, and is the product of the `X - zeros μ n i` with strictly increasing zeros.
@@ -117,6 +119,19 @@ theorem zeros_one (μ : Measure ℝ) (i : Fin 1) :
     zeros μ 1 i = (∫ x, x ∂μ) / μ.real Set.univ := by
   rw [zeros_def, monic_one, roots_X_sub_C, Fin.val_eq_zero i]
   simp
+
+/-- **Zeros from a factorization.** If `monic μ n = ∏ i, (X - v i)` with `v` nondecreasing, then
+the zeros of `monic μ n` are the `v i`, in this order. This holds for every measure `μ`. -/
+theorem zeros_eq_of_monotone {n : ℕ} {v : Fin n → ℝ} (hv : Monotone v)
+    (h : monic μ n = ∏ i, (X - C (v i))) : zeros μ n = v := by
+  have hroots : (monic μ n).roots = List.ofFn v := by
+    rw [h, ← List.prod_ofFn, ← roots_multiset_prod_X_sub_C (List.ofFn v : Multiset ℝ),
+      Multiset.map_coe, Multiset.prod_coe, List.map_ofFn, Function.comp_def]
+  have hsort : (monic μ n).roots.sort (· ≤ ·) = List.ofFn v :=
+    List.Perm.eq_of_pairwise' (Multiset.pairwise_sort _ _) hv.sortedLE_ofFn.pairwise
+      (Multiset.coe_eq_coe.1 ((Multiset.sort_eq _ _).trans hroots))
+  ext i
+  rw [zeros_def, hsort, List.getD_eq_getElem _ _ (by simp), List.getElem_ofFn]
 
 section FiniteMoments
 
