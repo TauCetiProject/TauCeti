@@ -45,6 +45,8 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
   to `ℓ²(ℕ, ·)` is a single matrix coefficient of the ampliation.
 * `lp.summable_inner_prod`, `lp.inner_eq_tsum_prod`: summability and product-sum formula for inner
   products in iterated `ℓ²` Hilbert sums.
+* `IsHilbertSum.sigmaHilbertBasis`: Hilbert bases of the summands of a Hilbert sum combine to a
+  Hilbert basis of the sum.
 
 ## References
 
@@ -238,3 +240,45 @@ theorem inner_eq_tsum_prod (f g : lp (fun i ↦ lp (G i) 2) 2) :
 end Iterated
 
 end lp
+
+namespace IsHilbertSum
+
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, InnerProductSpace 𝕜 (F i)] {V : ∀ i, F i →ₗᵢ[𝕜] E}
+
+/-- A vector orthogonal to every summand of a Hilbert sum is zero. -/
+theorem eq_zero_of_forall_inner_eq_zero (hV : IsHilbertSum 𝕜 F V) {x : E}
+    (hx : ∀ i y, ⟪V i y, x⟫_𝕜 = 0) : x = 0 := by
+  obtain ⟨w, hw⟩ := hV.surjective_isometry x
+  have h := (hV.OrthogonalFamily.hasSum_linearIsometry w).mapL (innerSL 𝕜 x)
+  simp only [hw, innerSL_apply_apply, inner_eq_zero_symm.1 (hx _ _)] at h
+  exact inner_self_eq_zero.1 (h.unique hasSum_zero)
+
+variable {κ : ι → Type*}
+
+/-- Hilbert bases of the summands of a Hilbert sum, taken together, form a Hilbert basis of the
+sum. -/
+noncomputable def sigmaHilbertBasis (hV : IsHilbertSum 𝕜 F V)
+    (b : ∀ i, HilbertBasis (κ i) 𝕜 (F i)) : HilbertBasis (Σ i, κ i) 𝕜 E :=
+  .mkOfOrthogonalEqBot (v := fun p : Σ i, κ i ↦ V p.1 (b p.1 p.2))
+    (hV.OrthogonalFamily.orthonormal_sigma_orthonormal fun i ↦ (b i).orthonormal) <| by
+    refine (Submodule.eq_bot_iff _).2 fun x hx ↦ hV.eq_zero_of_forall_inner_eq_zero fun i y ↦ ?_
+    have : CompleteSpace (F i) :=
+      (completeSpace_congr (e := (b i).repr.toEquiv) (b i).repr.isometry.isUniformEmbedding).2
+        inferInstance
+    have h : ((V i).toContinuousLinearMap†) x = 0 := (b i).repr.injective <| by
+      ext j
+      rw [HilbertBasis.repr_apply_apply, ContinuousLinearMap.adjoint_inner_right, map_zero]
+      exact hx _ (Submodule.subset_span ⟨⟨i, j⟩, rfl⟩)
+    have h' := ContinuousLinearMap.adjoint_inner_right (V i).toContinuousLinearMap y x
+    rwa [h, inner_zero_right, eq_comm] at h'
+
+/-- The vectors of the combined basis are the images of the basis vectors of the summands. -/
+@[simp]
+theorem sigmaHilbertBasis_apply (hV : IsHilbertSum 𝕜 F V)
+    (b : ∀ i, HilbertBasis (κ i) 𝕜 (F i)) (p : Σ i, κ i) :
+    hV.sigmaHilbertBasis b p = V p.1 (b p.1 p.2) := by
+  rw [sigmaHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
+
+end IsHilbertSum

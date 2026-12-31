@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Amplification
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
 
 /-!
 # The trace of a block matrix of operators
@@ -22,6 +23,11 @@ Hilbert sums are trace class (`ContinuousLinearMap.piLpEntry_mem_traceClass`), b
 trace-class operators are stable under composition with bounded operators on both sides
 (`ContinuousLinearMap.comp_comp_mem_traceClass`).
 
+If `E` is the Hilbert sum of an arbitrary family of Hilbert spaces, the trace of `T` is likewise the
+sum of the traces of the diagonal blocks (`IsHilbertSum.hasSum_trace`). For closed subspaces that
+`T` preserves, these are the traces of the restrictions of `T`
+(`IsHilbertSum.hasSum_trace_restrict`).
+
 ## References
 
 * B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 3.
@@ -30,6 +36,7 @@ trace-class operators are stable under composition with bounded operators on bot
 public section
 
 open TauCeti TauCeti.OperatorIdealFamily
+open scoped InnerProduct
 
 namespace ContinuousLinearMap
 
@@ -68,3 +75,39 @@ theorem trace_eq_sum_trace_piLpEntry [DecidableEq ι]
     rw [trace_comp_comm _ (hproj i), piLpEntry_def, comp_assoc]
 
 end ContinuousLinearMap
+
+/-- **The trace along a Hilbert sum.** If `E` is the Hilbert sum of the spaces `F i` along the
+isometries `V i`, the traces of the diagonal blocks `(V i)† T (V i)` of a trace-class operator `T`
+on `E` sum to the trace of `T`. -/
+theorem IsHilbertSum.hasSum_trace {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
+    [∀ i, InnerProductSpace 𝕜 (F i)] [∀ i, CompleteSpace (F i)] {V : ∀ i, F i →ₗᵢ[𝕜] E}
+    (hV : IsHilbertSum 𝕜 F V) {T : E →L[𝕜] E}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) :
+    HasSum (fun i ↦ ((V i).toContinuousLinearMap† ∘L T ∘L (V i).toContinuousLinearMap).trace)
+      T.trace := by
+  choose w b _ using fun i ↦ exists_hilbertBasis 𝕜 (F i)
+  refine (ContinuousLinearMap.hasSum_inner_apply_trace (hV.sigmaHilbertBasis b) hT).sigma
+    fun i ↦ ?_
+  have h := ContinuousLinearMap.hasSum_inner_apply_trace (b i)
+    (ContinuousLinearMap.comp_comp_mem_traceClass ((V i).toContinuousLinearMap†) hT
+      (V i).toContinuousLinearMap)
+  simpa [ContinuousLinearMap.adjoint_inner_right] using h
+
+/-- **The trace along invariant subspaces.** If a Hilbert space is the Hilbert sum of closed
+subspaces `W i` preserved by a trace-class operator `T`, the traces of the restrictions of `T` to
+the `W i` sum to the trace of `T`. -/
+theorem IsHilbertSum.hasSum_trace_restrict {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] {W : ι → Submodule 𝕜 E} [∀ i, CompleteSpace (W i)]
+    (hW : IsHilbertSum 𝕜 (fun i ↦ W i) fun i ↦ (W i).subtypeₗᵢ) {T : E →L[𝕜] E}
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
+    (hTW : ∀ i, ∀ x ∈ W i, T x ∈ W i) :
+    HasSum (fun i ↦ (T.restrict (hTW i)).trace) T.trace := by
+  have h (i : ι) : (W i).subtypeₗᵢ.toContinuousLinearMap† ∘L T ∘L
+      (W i).subtypeₗᵢ.toContinuousLinearMap = T.restrict (hTW i) := by
+    ext1 w
+    refine ext_inner_left 𝕜 fun v ↦ ?_
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
+      Submodule.coe_inner]
+    simp
+  simpa only [h] using hW.hasSum_trace hT

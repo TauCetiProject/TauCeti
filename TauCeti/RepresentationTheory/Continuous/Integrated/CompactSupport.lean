@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
@@ -51,6 +52,8 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
   representation and an inversion-invariant measure.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
+* `ContRepresentation.coe_integratedOperatorCc_subrepresentation`: on a closed invariant subspace,
+  the integrated operator is the restriction of `π(f)`.
 
 ## References
 
@@ -134,6 +137,18 @@ theorem _root_.ContIntertwiningMap.comp_integratedOperatorCc {W : Type*} [Normed
   rw [← T.toContinuousLinearMap.integral_comp_comm
     (integrable_compactlySupported_smul π hπ μ f v)]
   simp [T.toContinuousLinearMap_apply, T.isIntertwining]
+
+/-- **Invariant subspaces.** On a closed subspace `W` invariant under `π`, the integrated operator
+of the subrepresentation is the restriction of `π(f)`. -/
+@[simp]
+theorem coe_integratedOperatorCc_subrepresentation {W : Submodule 𝕜 V} [CompleteSpace W]
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (f : C_c(G, 𝕜)) (w : W) :
+    (integratedOperatorCc (π.subrepresentation W hW) (continuous_subrepresentation_apply hπ) μ f w :
+      V) = integratedOperatorCc π hπ μ f w := by
+  rw [integratedOperatorCc_apply, integratedOperatorCc_apply, ← W.subtypeL_apply,
+    ← W.subtypeL.integral_comp_comm (integrable_compactlySupported_smul _
+      (continuous_subrepresentation_apply hπ) μ f w)]
+  simp
 
 end Monoid
 
