@@ -165,8 +165,10 @@ theorem le_ramifiedNonvanishingLocus_iff {d : ℕ} {f : ramifiedSectionRing P hI
     {U : Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h)} :
     U ≤ ramifiedNonvanishingLocus d f ↔
       IsUnit ((pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map
-        (isTerminalTop.from U).op (eigensectionRing.coeff d f)) :=
-  (pushforwardRingedSpace (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).le_basicOpen_iff
+        (isTerminalTop.from U).op (eigensectionRing.coeff d f)) := by
+  rw [Subsingleton.elim (isTerminalTop.from U) (homOfLE le_top)]
+  -- the presheaf of `pushforwardRingedSpace q` is that of `pushforwardSheaf q` by definition
+  exact (pushforwardRingedSpace (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).le_basicOpen_iff
     le_top (eigensectionRing.coeff d f)
 
 /-- **The preimage of `D(f)` in `𝒴`** is the locus where the function `f` is invertible. -/

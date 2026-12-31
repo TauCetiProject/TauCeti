@@ -139,6 +139,25 @@ theorem restrict_of {U V : Cᵒᵖ} (i : U ⟶ V) (s : B.obj.obj U) :
     restrict ι hT i (of ι hT U s) = of ι hT V (B.obj.map i s) :=
   (rfl)
 
+/-- The ring `B(U)` as an algebra over the ring `B(T)` of global sections, through restriction. It
+is not a global instance, as for `U = T` it is not by definition the algebra structure of a ring over
+itself. -/
+abbrev restrictionAlgebra (U : Cᵒᵖ) :
+    Algebra (SectionAlgebra ι hT (op T)) (SectionAlgebra ι hT U) :=
+  (restrict ι hT (hT.from U.unop).op).toRingHom.toAlgebra
+
+attribute [local instance] restrictionAlgebra
+
+/-- The algebra map of `TauCeti.SheafOfModules.SectionAlgebra.restrictionAlgebra` is restriction. -/
+theorem algebraMap_restrictionAlgebra {U : Cᵒᵖ} (s : SectionAlgebra ι hT (op T)) :
+    algebraMap _ (SectionAlgebra ι hT U) s = restrict ι hT (hT.from U.unop).op s :=
+  (rfl)
+
+/-- The algebra structures of `B(U)` over `A(T)` and over `B(T)` are compatible. -/
+theorem isScalarTower_restrictionAlgebra (U : Cᵒᵖ) :
+    IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T)) (SectionAlgebra ι hT U) :=
+  .of_algHom (restrict ι hT (hT.from U.unop).op)
+
 variable {ι} {φ : B ⟶ B} (hφ : ι ≫ φ = ι)
 
 /-- The endomorphism of `B(U)` given by `φ`, as a homomorphism of algebras over the global sections
@@ -263,7 +282,7 @@ theorem coeff_eq_zero_of_mem {m n : ℕ} {f : eigensectionRing hφ hT a}
 theorem ext_of_mem {n : ℕ} {f g : eigensectionRing hφ hT a}
     (hf : f ∈ eigensectionRingGrade hφ hT a n) (hg : g ∈ eigensectionRingGrade hφ hT a n)
     (h : coeff n f = coeff n g) : f = g :=
-  coeffSubalgebra.ext_of_mem_grade hf hg ((SectionAlgebra.of ι hT (op T)).symm.injective h)
+  coeffSubalgebra.ext_of_mem_grade hf hg (by rw [← of_coeff, ← of_coeff, h])
 
 /-- The coefficient of degree `m + n` of the product of an element `f` of degree `m` with `g` is the
 product of the eigensections given by `f` and by the coefficient of `g` of degree `n`. -/
@@ -345,6 +364,10 @@ end Ring
 
 section Chart
 
+-- `B(U)` is an algebra over `B(T)` by restriction
+attribute [local instance] SectionAlgebra.restrictionAlgebra
+  SectionAlgebra.isScalarTower_restrictionAlgebra
+
 variable (hfix : IsFixedSubsheaf ι φ) (hT : IsTerminal T) (a : A.obj.obj (op T))
 
 /-- If `A` is the fixed subsheaf of `φ`, then the degree-zero part of
@@ -379,16 +402,12 @@ homogeneous fraction `b / fⁿ`, with `b ∈ B(T)^{φ = aⁿᵈ}`, to the invari
 def eigensectionRingAwayToSections
     (hu : IsUnit (B.obj.map (hT.from U).op (eigensectionRing.coeff d f))) :
     Away (eigensectionRingGrade hfix.comp_eq hT a) f →+* A.obj.obj (op U) :=
-  -- `B(U)` is an algebra over `B(T)` by restriction
-  letI := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
-  haveI : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
-      (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   eigenspaceRingAwayToFixed (hfix.sectionsEquiv hT (op U))
     (fun s ↦ by
-      simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+      simpa only [SectionAlgebra.algebraMap_restrictionAlgebra] using
         SectionAlgebra.endHom_restrict hT hfix.comp_eq _ s) hf
     (by
-      rw [RingHom.algebraMap_toAlgebra, ← eigensectionRing.of_coeff]
+      rw [SectionAlgebra.algebraMap_restrictionAlgebra, ← eigensectionRing.of_coeff]
       simpa using hu)
 
 /-- The value of `TauCeti.SheafOfModules.eigensectionRingAwayToSections` at `b / fⁿ` is the only
@@ -400,11 +419,9 @@ theorem eigensectionRingAwayToSections_mk_eq_iff
     eigensectionRingAwayToSections hfix hf hu (Away.mk _ hf n x hx) = r ↔
       ι.hom.app (op U) r * B.obj.map (hT.from U).op (eigensectionRing.coeff d f) ^ n =
         B.obj.map (hT.from U).op (eigensectionRing.coeff (n • d) x) := by
-  let := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
-  have : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
-      (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   refine (eigenspaceRingAwayToFixed_mk_eq_iff ..).trans ?_
-  rw [RingHom.algebraMap_toAlgebra, ← (SectionAlgebra.of ι hT (op U)).injective.eq_iff, map_mul,
+  simp only [SectionAlgebra.algebraMap_restrictionAlgebra]
+  rw [← (SectionAlgebra.of ι hT (op U)).injective.eq_iff, map_mul,
     map_pow, ← eigensectionRing.of_coeff, ← eigensectionRing.of_coeff]
   simp
 
@@ -428,11 +445,8 @@ theorem eigensectionRingAwayToSections_algebraMap_eigensectionRingGradeZeroEquiv
           (Away (eigensectionRingGrade hfix.comp_eq hT a) f) : _ →+* _)
             (eigensectionRingGradeZeroEquiv hfix hT a r)) =
       A.obj.map (hT.from U).op r := by
-  let := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
-  have : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
-      (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   refine (eigenspaceRingAwayToFixed_algebraMap_eq_iff ..).mpr ?_
-  rw [RingHom.algebraMap_toAlgebra, ← eigensectionRing.of_coeff,
+  rw [SectionAlgebra.algebraMap_restrictionAlgebra, ← eigensectionRing.of_coeff,
     coeff_eigensectionRingGradeZeroEquiv]
   simp [NatTrans.naturality_apply]
 
@@ -462,9 +476,6 @@ theorem eigensectionRingAwayToSections_awayMap {e m : ℕ} {g x : eigensectionRi
     eigensectionRingAwayToSections hfix hxm hux
         (awayMap (eigensectionRingGrade hfix.comp_eq hT a) hg hx z) =
       eigensectionRingAwayToSections hfix hf hu z := by
-  let := (SectionAlgebra.restrict ι hT (hT.from U).op).toRingHom.toAlgebra
-  have : IsScalarTower (A.obj.obj (op T)) (SectionAlgebra ι hT (op T))
-      (SectionAlgebra ι hT (op U)) := .of_algHom (SectionAlgebra.restrict ι hT (hT.from U).op)
   exact eigenspaceRingAwayToFixed_awayMap _ _ hf hg hxm hx _ _ z
 
 end Chart
