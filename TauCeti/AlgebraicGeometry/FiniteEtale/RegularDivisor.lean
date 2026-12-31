@@ -133,7 +133,7 @@ private theorem isUnramifiedAt_localization [Module.Finite R S]
   · have := Algebra.isEtaleAt_of_formallyEtale_away_of_notMem (R := R) _ haq
     infer_instance
   have := Module.IsTorsionFree.localization_of_flat_localization (Submonoid.powers_le.mpr haS)
-    p.primeCompl (Localization.AtPrime p)
+    p.primeCompl (Algebra.algebraMapSubmonoid S p.primeCompl) (Localization.AtPrime p)
     (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
   have hQ : (q.under S).height = 1 :=
     (IsLocalization.height_under (Algebra.algebraMapSubmonoid S p.primeCompl) q).trans hq
@@ -176,7 +176,7 @@ private theorem etale_localization (h : IsUnramifiedAlong R S a) (p : Ideal R) [
   have hRp : ¬IsField (Localization.AtPrime p) :=
     fun h ↦ by norm_num [ringKrullDim_eq_zero_of_isField h] at hdim
   have := Module.IsTorsionFree.localization_of_flat_localization (Submonoid.powers_le.mpr haS)
-    p.primeCompl (Localization.AtPrime p)
+    p.primeCompl (Algebra.algebraMapSubmonoid S p.primeCompl) (Localization.AtPrime p)
     (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
   -- Purity holds for the regular local rings of `R_p` of dimension at least two.
   have hpurity (𝔮 : Ideal (Localization.AtPrime p)) [𝔮.IsPrime] (h𝔮 : 2 ≤ 𝔮.height) :

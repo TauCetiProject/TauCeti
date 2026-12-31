@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Saturation
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Etale.Field
-import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.Localization.Saturation
 import TauCeti.RingTheory.Etale.FlatUnramified
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Localization.GenericFinitePresentation
@@ -28,8 +30,8 @@ assumed; Mathlib's `Algebra.IsEtaleAt.of_isUnramifiedAt_of_flat` asks for flatne
 
 Étaleness also spreads out: if a localization `S_M` is formally étale over `R` and `S` is finitely
 presented, then `S[1/δ]` is étale over `R` for some `δ ∈ M`. Over a domain `R` it is enough that `S`
-is of finite type and that `M` contains the image of `R ∖ {0}`, as for the generic fibre of
-`S`.
+is of finite type and that the nonzero elements of `R` are invertible in `S_M`, as for the generic
+fibre of `S`.
 
 ## Main results
 
@@ -44,10 +46,10 @@ is of finite type and that `M` contains the image of `R ∖ {0}`, as for the gen
 * `Algebra.exists_etale_away_of_formallyEtale`: if `S` is finitely presented over `R` and its
   localization at `M` is formally étale over `R`, then `S[1/δ]` is étale over `R` for some `δ ∈ M`.
 * `Algebra.exists_etale_away_of_formallyEtale_of_isDomain`: the same for `S` of finite type over a
-  domain `R`, when `M` contains the image of `R ∖ {0}`.
+  domain `R`, when the nonzero elements of `R` are invertible in the localization.
 * `Algebra.exists_etale_away_of_isAlgebraic`: for a domain `R` with perfect fraction field (for
-  instance of characteristic zero) and a reduced `R`-algebra `S` of finite type and algebraic over
-  `R`, `S[1/r]` is étale over `R` for some nonzero `r : R`.
+  instance of characteristic zero) and an `R`-algebra `S` of finite type and algebraic over `R` with
+  reduced generic fibre, `S[1/r]` is étale over `R` for some nonzero `r : R`.
 * `Algebra.isEtaleAt_of_formallyEtale_away_of_notMem`: if `S_f` is formally étale over `R`, then
   `S` is étale over `R` at every prime not containing `f`.
 
@@ -140,37 +142,47 @@ theorem exists_etale_away_of_formallyEtale [FinitePresentation R S] (M : Submono
   exact ⟨δ, hδM, basicOpen_subset_etaleLocus_iff_etale.mp hδ⟩
 
 /-- Étaleness spreads out from a localization, for a finite type algebra `S` over a domain `R`. Let
-`L` be the localization of `S` at a submonoid `M` containing the image of `R ∖ {0}`, for instance
-the generic fibre of `S`. If `L` is formally étale over `R`, then `S[1/δ]` is étale over `R` for
-some `δ ∈ M`. -/
+`L` be a localization of `S` at a submonoid `M` in which the nonzero elements of `R` are invertible,
+that is, whose saturation contains the image of `R ∖ {0}`; for instance the generic fibre of `S`. If
+`L` is formally étale over `R`, then `S[1/δ]` is étale over `R` for some `δ ∈ M`. -/
 theorem exists_etale_away_of_formallyEtale_of_isDomain [IsDomain R] [FiniteType R S]
-    (M : Submonoid S) (hM : algebraMapSubmonoid S (nonZeroDivisors R) ≤ M) (L : Type*)
-    [CommRing L] [Algebra S L] [IsLocalization M L] [Algebra R L] [IsScalarTower R S L]
-    [FormallyEtale R L] : ∃ δ ∈ M, Etale R (Localization.Away δ) := by
+    (M : Submonoid S) (hM : algebraMapSubmonoid S (nonZeroDivisors R) ≤ M.saturation.toSubmonoid)
+    (L : Type*) [CommRing L] [Algebra S L] [IsLocalization M L] [Algebra R L]
+    [IsScalarTower R S L] [FormallyEtale R L] : ∃ δ ∈ M, Etale R (Localization.Away δ) := by
+  let N := M.saturation.toSubmonoid
+  have : IsLocalization N L := IsLocalization.saturation_iff.mpr ‹_›
   -- Inverting a nonzero `r : R` makes `S` finitely presented.
   obtain ⟨r, hr, _⟩ := TauCeti.exists_finitePresentation_away_of_finiteType (R := R) (S := S)
   let rS : S := algebraMap R S r
-  have hrM : rS ∈ M := hM (mem_algebraMapSubmonoid_of_mem ⟨r, mem_nonZeroDivisors_of_ne_zero hr⟩)
+  have hrN : rS ∈ N := hM (mem_algebraMapSubmonoid_of_mem ⟨r, mem_nonZeroDivisors_of_ne_zero hr⟩)
   let B := Localization.Away rS
-  have hle : Submonoid.powers rS ≤ M := Submonoid.powers_le.mpr hrM
-  let : Algebra B L := IsLocalization.localizationAlgebraOfSubmonoidLe B L _ M hle
+  have hle : Submonoid.powers rS ≤ N := Submonoid.powers_le.mpr hrN
+  let : Algebra B L := IsLocalization.localizationAlgebraOfSubmonoidLe B L _ N hle
   have : IsScalarTower S B L :=
-    IsLocalization.localization_isScalarTower_of_submonoid_le B L _ M hle
-  have : IsLocalization (M.map (algebraMap S B)) L :=
-    IsLocalization.isLocalization_of_submonoid_le B L _ M hle
+    IsLocalization.localization_isScalarTower_of_submonoid_le B L _ N hle
+  have : IsLocalization (N.map (algebraMap S B)) L :=
+    IsLocalization.isLocalization_of_submonoid_le B L _ N hle
   have : IsScalarTower R B L := .to₁₃₄ _ S _ _
-  obtain ⟨_, ⟨m, hm, rfl⟩, _⟩ :=
-    exists_etale_away_of_formallyEtale (R := R) (M.map (algebraMap S B)) L
-  have : IsLocalization.Away (rS * m) (Localization.Away (algebraMap S B m)) :=
-    IsLocalization.Away.mul' B _ rS m
-  exact ⟨rS * m, mul_mem hrM hm, .of_equiv ((IsLocalization.algEquiv (.powers (rS * m))
-    (Localization.Away (algebraMap S B m)) (Localization.Away _)).restrictScalars R)⟩
+  obtain ⟨_, ⟨n, hn, rfl⟩, _⟩ :=
+    exists_etale_away_of_formallyEtale (R := R) (N.map (algebraMap S B)) L
+  let C := Localization.Away (algebraMap S B n)
+  have : IsLocalization.Away (rS * n) C := IsLocalization.Away.mul' B _ rS n
+  -- `S[1/(r n)]` is étale over `R`, and so is its localization `S[1/(r n b)]`, where `r n b ∈ M`.
+  obtain ⟨b, hb⟩ := Submonoid.mem_saturation_iff.mp (mul_mem hrN hn)
+  let C' := Localization.Away (algebraMap S C b)
+  have : IsLocalization.Away (rS * n * b) C' := IsLocalization.Away.mul' C _ (rS * n) b
+  have : Etale C C' := .of_isLocalizationAway (algebraMap S C b)
+  have : Etale R C' := .comp R C C'
+  let e : C' ≃ₐ[R] Localization.Away (rS * n * b) :=
+    (IsLocalization.algEquiv (.powers (rS * n * b)) C' _).restrictScalars R
+  exact ⟨rS * n * b, hb, .of_equiv (A := C') e⟩
 
-/-- Let `R` be a domain whose fraction field is perfect, for instance of characteristic zero. A
-reduced `R`-algebra `S` of finite type and algebraic over `R` becomes étale over `R` after
-inverting a nonzero `r : R`. -/
+/-- Let `R` be a domain whose fraction field is perfect, for instance of characteristic zero. An
+`R`-algebra `S` of finite type and algebraic over `R` whose generic fibre is reduced, for instance a
+reduced one, becomes étale over `R` after inverting a nonzero `r : R`. -/
 theorem exists_etale_away_of_isAlgebraic [IsDomain R] [PerfectField (FractionRing R)]
-    [IsReduced S] [FiniteType R S] (h_alg : Algebra.IsAlgebraic R S) :
+    [IsReduced (Localization (algebraMapSubmonoid S (nonZeroDivisors R)))] [FiniteType R S]
+    (h_alg : Algebra.IsAlgebraic R S) :
     ∃ r : R, r ≠ 0 ∧ Etale R (Localization.Away (algebraMap R S r)) := by
   let K := FractionRing R
   let L := Localization (algebraMapSubmonoid S (nonZeroDivisors R))
@@ -182,7 +194,7 @@ theorem exists_etale_away_of_isAlgebraic [IsDomain R] [PerfectField (FractionRin
   have : FormallyEtale R K := .of_isLocalization (nonZeroDivisors R)
   have : FormallyEtale R L := .comp R K L
   obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := exists_etale_away_of_formallyEtale_of_isDomain
-    (algebraMapSubmonoid S (nonZeroDivisors R)) le_rfl L
+    (algebraMapSubmonoid S (nonZeroDivisors R)) Submonoid.le_toSubmonoid_saturation L
   exact ⟨r, nonZeroDivisors.ne_zero hr, h⟩
 
 /-- If `S_f` is formally étale over `R`, then `S` is étale over `R` at every prime not containing

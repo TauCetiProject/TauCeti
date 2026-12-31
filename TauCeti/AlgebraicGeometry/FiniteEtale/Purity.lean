@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.FiniteNormal
 import TauCeti.AlgebraicGeometry.FiniteEtale.Lefschetz
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.Normal
@@ -149,8 +150,7 @@ theorem etale_of_finiteNormal_of_isRegularLocalRing (hdim : 2 ≤ ringKrullDim A
     hdim hnormal fun q _ hq ↦ ?_
   -- Off the closed point, unramified is étale, by going down.
   have := hunram q hq
-  have : IsIntegrallyClosed (Localization.AtPrime (q.under A)) :=
-    isIntegrallyClosed_of_isLocalization _ _ (q.under A).primeCompl_le_nonZeroDivisors
+  have : Algebra.HasGoingDown A (Localization.AtPrime q) := .trans A B _
   exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown (q.under A) q
 
 end TauCeti.Algebra

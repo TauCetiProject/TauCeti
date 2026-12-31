@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FiniteEtale.FiniteNormal
 import TauCeti.AlgebraicGeometry.FiniteEtale.Purity
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.Normal
@@ -88,8 +89,6 @@ private theorem isUnramifiedAt_of_purityHolds_localization (𝔭 : Ideal A) [�
     (q : Ideal B) [q.IsPrime] (hq : q.under A = 𝔭) : Algebra.IsUnramifiedAt A q := by
   let A𝔭 := Localization.AtPrime 𝔭
   let B𝔭 := Localization (Algebra.algebraMapSubmonoid B 𝔭.primeCompl)
-  have : IsIntegrallyClosed A𝔭 :=
-    isIntegrallyClosed_of_isLocalization _ _ 𝔭.primeCompl_le_nonZeroDivisors
   have : Module.IsTorsionFree A𝔭 B𝔭 :=
     IsLocalizedModule.isTorsionFree (IsScalarTower.toAlgHom A B B𝔭).toLinearMap 𝔭.primeCompl
   -- `B𝔭` is étale over `A𝔭` at every prime not over the closed point.
@@ -105,8 +104,7 @@ private theorem isUnramifiedAt_of_purityHolds_localization (𝔭 : Ideal A) [�
       hlt _ (by rwa [Ideal.under_under, ← Ideal.under_under (B := A𝔭)])
     have : Algebra.IsUnramifiedAt A𝔭 q' :=
       (Algebra.isUnramifiedAt_localization_iff 𝔭.primeCompl q').mpr this
-    have : IsIntegrallyClosed (Localization.AtPrime P) :=
-      isIntegrallyClosed_of_isLocalization _ _ P.primeCompl_le_nonZeroDivisors
+    have : Algebra.HasGoingDown A𝔭 (Localization.AtPrime q') := .trans A𝔭 B𝔭 _
     exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown P q'
   -- The localizations of `B𝔭` at its primes are those of `B`, hence normal domains.
   have hnormal' (𝔮 : Ideal B𝔭) [𝔮.IsMaximal] :
@@ -159,7 +157,8 @@ theorem etale_of_isUnramifiedAt_height_eq_one_of_purityHolds (hA : ¬IsField A)
     intro q _ hn
     have hq := q.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := A)
     rcases le_or_gt (q.under A).height 1 with h1 | h2
-    · exact Algebra.IsUnramifiedAt.of_forall_height_eq_one hA hunram q (hq ▸ h1)
+    · exact Algebra.IsUnramifiedAt.of_forall_height_eq_one
+        (Ideal.exists_isPrime_height_eq_one_of_not_isField hA) hunram q (hq ▸ h1)
     have h2 : 2 ≤ (q.under A).height := Order.add_one_le_of_lt h2
     refine isUnramifiedAt_of_purityHolds_localization _ (hpurity _ h2) h2 hnormal'
       (fun q' _ hlt ↦ ih _ ?_ q' rfl) q rfl
@@ -170,8 +169,7 @@ theorem etale_of_isUnramifiedAt_height_eq_one_of_purityHolds (hA : ¬IsField A)
     Algebra.FinitePresentation.of_finiteType.mp inferInstance
   refine (Algebra.etaleLocus_eq_univ_iff_etale).mp (Set.eq_univ_of_forall fun q ↦ ?_)
   have := hall _ q.asIdeal rfl
-  have : IsIntegrallyClosed (Localization.AtPrime (q.asIdeal.under A)) :=
-    isIntegrallyClosed_of_isLocalization _ _ (q.asIdeal.under A).primeCompl_le_nonZeroDivisors
+  have : Algebra.HasGoingDown A (Localization.AtPrime q.asIdeal) := .trans A B _
   exact Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown (q.asIdeal.under A) q.asIdeal
 
 end PurityHolds

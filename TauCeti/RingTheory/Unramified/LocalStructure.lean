@@ -53,8 +53,10 @@ theorem exists_standardEtale_localization_surjective (R S : Type*) [CommRing R] 
   let ψ : P.Ring →ₐ[R] S := g.comp φ
   have hg : g.toRingHom.SurjectiveOnStalks := by
     refine .of_comp (f := algebraMap A (Localization.Away f)) ?_
-    convert RingHom.surjectiveOnStalks_of_isLocalization (M := q.primeCompl) S
-    exact IsLocalization.lift_comp hf
+    unfold g
+    rw [IsLocalization.liftAlgHom_toRingHom, IsLocalization.lift_comp, AlgHom.toRingHom_eq_coe,
+      IsScalarTower.coe_toAlgHom]
+    exact RingHom.surjectiveOnStalks_of_isLocalization (M := q.primeCompl) S
   have hψ : ψ.toRingHom.SurjectiveOnStalks := hg.comp (RingHom.surjectiveOnStalks_of_surjective hφ)
   -- Hence `ψ` induces a surjection from a localization of `P.Ring` onto `S`, which is local.
   let Q := (IsLocalRing.maximalIdeal S).comap ψ.toRingHom

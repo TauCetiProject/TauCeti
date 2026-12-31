@@ -15,7 +15,7 @@ import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.RingTheory.Unramified.LocalStructure
 
 /-!
-# Flat unramified algebras are étale
+# Formal étaleness of flat unramified algebras
 
 An essentially finite type, flat, formally unramified algebra `S` over any ring `R` is formally
 étale (`Algebra.FormallyEtale.of_flat_of_formallyUnramified`), without any finite presentation
