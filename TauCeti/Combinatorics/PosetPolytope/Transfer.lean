@@ -11,6 +11,7 @@ public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Order.Atoms
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.PosetPolytope.Basic
+public import TauCeti.Order.Antichain
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Basic.Real.Pointwise
@@ -66,6 +67,12 @@ For a finite partial order `P`:
   `TauCeti.transfer_integral`, the transfer map matches the lattice points of the dilates of the
   two polytopes.
 * `TauCeti.continuous_inverseTransfer`: the inverse transfer map is continuous.
+* `TauCeti.transfer_eq_self_of_isAntichain`, `TauCeti.inverseTransfer_eq_self_of_isAntichain`:
+  both maps are the identity when `P` is an antichain.
+* `TauCeti.transfer_apply_of_forall_eq_or_eq`,
+  `TauCeti.inverseTransfer_apply_of_forall_eq_or_eq`: on a two-element chain `x < y`, transfer
+  is `(f x, f y - f x)` and its inverse is partial summation, once the value at `x` is
+  nonnegative.
 
 ## References
 
@@ -430,5 +437,78 @@ theorem continuous_inverseTransfer : Continuous (inverseTransfer : (P → ℝ) �
       ⟨continuous_const, fun y ↦ ih y.val y.property⟩))
 
 end Finite
+
+/-- **On an antichain, Stanley's transfer map is the identity.** Every element is minimal, so
+the supremum subtracted at each coordinate is zero. -/
+@[simp]
+theorem transfer_eq_self_of_isAntichain (hP : IsAntichain (· ≤ ·) (Set.univ : Set P))
+    (f : P → ℝ) : transfer f = f :=
+  funext fun _ ↦ transfer_apply_of_isMin f hP.isMin
+
+/-- **On an antichain, the inverse transfer map is the identity.** The only chain whose greatest
+element is `x` is `{x}`. -/
+@[simp]
+theorem inverseTransfer_eq_self_of_isAntichain (hP : IsAntichain (· ≤ ·) (Set.univ : Set P))
+    (g : P → ℝ) : inverseTransfer g = g := by
+  funext x
+  have hsums : chainSums g x = {g x} := by
+    ext r
+    constructor
+    · rintro ⟨s, hxs, -, hsx, rfl⟩
+      have hs : s = {x} :=
+        Finset.eq_singleton_iff_unique_mem.2 ⟨hxs, fun y hy ↦
+          hP.eq (Set.mem_univ y) (Set.mem_univ x) (hsx y hy)⟩
+      simp [hs]
+    · rintro rfl
+      exact ⟨{x}, mem_singleton_self x, by simp, by simp, sum_singleton g x⟩
+  rw [inverseTransfer, hsums, csSup_singleton]
+
+/-- If `x < y` are the only two elements of `P`, then `x` is minimal. -/
+private theorem isMin_of_forall_eq_or_eq {x y : P} (hxy : x < y) (hP : ∀ z, z = x ∨ z = y) :
+    IsMin x := by
+  intro z hzx
+  rcases hP z with rfl | rfl
+  · exact le_rfl
+  · exact (hxy.not_ge hzx).elim
+
+/-- The unique strict predecessor of the larger element of a two-element chain is the smaller
+element. -/
+private theorem Iio_eq_singleton_of_forall_eq_or_eq {x y : P} (hxy : x < y)
+    (hP : ∀ z, z = x ∨ z = y) : Set.Iio y = {x} := by
+  ext z
+  constructor
+  · intro hz
+    rcases hP z with rfl | rfl
+    · exact Set.mem_singleton _
+    · exact (lt_irrefl _ hz).elim
+  · rintro rfl
+    exact hxy
+
+/-- **Transfer on a two-element chain.** If `x < y` are the only elements of `P` and `0 ≤ f x`,
+then transfer leaves the value at `x` unchanged and replaces the value at `y` by `f y - f x`.
+The nonnegativity hypothesis is needed: if `f x < 0`, the zero endpoint in the definition of
+transfer gives `transfer f y = f y`. -/
+theorem transfer_apply_of_forall_eq_or_eq {x y : P} (hxy : x < y) (hP : ∀ z, z = x ∨ z = y)
+    (f : P → ℝ) (hx : 0 ≤ f x) : transfer f x = f x ∧ transfer f y = f y - f x := by
+  refine ⟨transfer_apply_of_isMin f (isMin_of_forall_eq_or_eq hxy hP), ?_⟩
+  rw [transfer_apply, Set.Iio_def, Iio_eq_singleton_of_forall_eq_or_eq hxy hP,
+    Set.image_singleton, csSup_insert bddAbove_singleton (Set.singleton_nonempty _),
+    csSup_singleton, max_eq_right hx]
+
+/-- **Inverse transfer on a two-element chain.** If `x < y` are the only elements of `P` and
+`0 ≤ g x`, then inverse transfer leaves the value at `x` unchanged and replaces the value at `y`
+by `g x + g y`. -/
+theorem inverseTransfer_apply_of_forall_eq_or_eq {x y : P} (hxy : x < y)
+    (hP : ∀ z, z = x ∨ z = y) (g : P → ℝ) (hx : 0 ≤ g x) :
+    inverseTransfer g x = g x ∧ inverseTransfer g y = g x + g y := by
+  have : Finite P :=
+    Set.finite_univ_iff.1 (((Set.finite_singleton y).insert x).subset fun z _ ↦ by
+      rcases hP z with rfl | rfl <;> simp)
+  have hxmin : inverseTransfer g x = g x :=
+    inverseTransfer_apply_of_isMin g (isMin_of_forall_eq_or_eq hxy hP)
+  refine ⟨hxmin, ?_⟩
+  rw [inverseTransfer_eq_add g y, Iio_eq_singleton_of_forall_eq_or_eq hxy hP,
+    Set.image_singleton, hxmin, csSup_insert bddAbove_singleton (Set.singleton_nonempty _),
+    csSup_singleton, max_eq_right hx, add_comm]
 
 end TauCeti

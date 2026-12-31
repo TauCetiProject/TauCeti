@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Antichain
 public import Mathlib.Data.Finset.Pairwise
+public import Mathlib.Order.Max
 
 /-!
 # Antichains
@@ -16,6 +17,7 @@ public import Mathlib.Data.Finset.Pairwise
 * `IsAntichain.subset_of_forall_exists_le`: an antichain is contained in every set with the property
   that each element of either set lies below an element of the other. So two such antichains are
   equal.
+* `IsAntichain.isMin`: every element of an antichain that comprises the whole type is minimal.
 -/
 
 public section
@@ -29,6 +31,11 @@ theorem IsAntichain.subset_of_forall_exists_le {α : Type*} [PartialOrder α] {s
   obtain ⟨a', ha', hba'⟩ := hts b hb
   obtain rfl := hs.eq ha ha' (hab.trans hba')
   rwa [hab.antisymm hba']
+
+/-- Every element of an antichain that comprises the whole type is minimal. -/
+theorem IsAntichain.isMin {α : Type*} [Preorder α] {x : α}
+    (h : IsAntichain (· ≤ ·) (Set.univ : Set α)) : IsMin x :=
+  fun _ hyx ↦ (h.eq (Set.mem_univ _) (Set.mem_univ _) hyx).symm.le
 
 namespace Finset
 

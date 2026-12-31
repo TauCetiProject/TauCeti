@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Antichain
 public import Mathlib.Order.Preorder.Chain
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # The order and chain polytopes of a poset
@@ -25,7 +27,8 @@ Stanley uses it to show that the two polytopes have the same lattice-point count
 volume.
 
 The chain polytope depends only on which pairs of elements are comparable
-(`TauCeti.comp_mem_chainPolytope_iff`).
+(`TauCeti.comp_mem_chainPolytope_iff`). When `P` is an antichain both polytopes are the unit
+cube, and when `P` is empty each polytope is a single point.
 
 The definitions only need the order relation, so they are stated for a preorder and a relation
 `≤` respectively; the transfer map needs a partial order, and its inverse identities a finite
@@ -84,5 +87,47 @@ theorem comp_mem_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
       σ.injective.injOn.pairwise_image]
     simp only [Set.Pairwise, Function.onFun_apply, hσ']
   · simp
+
+/-- On an antichain every function is monotone, so the order polytope is the unit cube. -/
+theorem orderPolytope_eq_Icc_of_isAntichain [Preorder P]
+    (hP : IsAntichain (· ≤ ·) (Set.univ : Set P)) : orderPolytope P = Set.Icc 0 1 := by
+  rw [orderPolytope_eq_Icc_inter_setOf_monotone]
+  refine Set.inter_eq_left.2 fun f _ x y hxy ↦ ?_
+  have : x = y := hP.eq (Set.mem_univ x) (Set.mem_univ y) hxy
+  simp [this]
+
+/-- On an antichain every chain has at most one element, so the chain polytope is the unit
+cube. -/
+theorem chainPolytope_eq_Icc_of_isAntichain [LE P]
+    (hP : IsAntichain (· ≤ ·) (Set.univ : Set P)) : chainPolytope P = Set.Icc 0 1 := by
+  ext g
+  constructor
+  · intro hg
+    refine ⟨(mem_chainPolytope.1 hg).1, fun x ↦ ?_⟩
+    simpa [Finset.sum_singleton] using (mem_chainPolytope.1 hg).2 {x} (by simp)
+  · intro hg
+    refine mem_chainPolytope.2 ⟨hg.1, fun s hs ↦ ?_⟩
+    have hsub : (s : Set P).Subsingleton :=
+      (isChain_and_isAntichain_iff_subsingleton (r := (· ≤ ·))).1
+        ⟨hs, hP.subset (Set.subset_univ _)⟩
+    rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+    · simp
+    · have hsx : s = {x} :=
+        Finset.eq_singleton_iff_unique_mem.2 ⟨hx, fun y hy ↦ hsub hy hx⟩
+      simpa [hsx, Finset.sum_singleton] using hg.2 x
+
+/-- The order polytope of the empty poset is the set of all real-valued functions. -/
+theorem orderPolytope_eq_univ_of_isEmpty [Preorder P] [IsEmpty P] :
+    orderPolytope P = Set.univ := by
+  have hP : IsAntichain (· ≤ ·) (Set.univ : Set P) := fun a _ ↦ isEmptyElim a
+  rw [orderPolytope_eq_Icc_of_isAntichain hP]
+  exact Set.eq_univ_of_forall fun _ ↦ ⟨fun x ↦ isEmptyElim x, fun x ↦ isEmptyElim x⟩
+
+/-- The chain polytope of the empty poset is the set of all real-valued functions. -/
+theorem chainPolytope_eq_univ_of_isEmpty [LE P] [IsEmpty P] :
+    chainPolytope P = Set.univ := by
+  have hP : IsAntichain (· ≤ ·) (Set.univ : Set P) := fun a _ ↦ isEmptyElim a
+  rw [chainPolytope_eq_Icc_of_isAntichain hP]
+  exact Set.eq_univ_of_forall fun _ ↦ ⟨fun x ↦ isEmptyElim x, fun x ↦ isEmptyElim x⟩
 
 end TauCeti
