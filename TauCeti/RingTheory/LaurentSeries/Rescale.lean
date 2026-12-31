@@ -57,6 +57,8 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
   semiring, the series fixed by the generic rescaling `X ↦ (1 + Y) X` are exactly the constants.
 * `TauCeti.LaurentSeries.exists_rescale_sub_eq_iff`: solvability of an additive difference
   equation by divisibility at every Laurent degree.
+* `TauCeti.LaurentSeries.minimalPeriod_rescale`: a series with a nonzero coefficient at an exponent
+  prime to the order of `a` has that order as its minimal period under rescaling by `a`.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
   rescaling preserves the order and multiplies the leading coefficient by `a` to the power of the
@@ -121,6 +123,24 @@ theorem _root_.LaurentSeries.rescale_eq_smul_iff [IsCancelMulZero R]
   by_cases hn : f.coeff n = 0
   · simp [hn]
   · rw [h n hn]
+
+/-- **Minimal periods of rescaling.** Over a commutative semiring in which nonzero elements cancel,
+let `f` have a nonzero coefficient at an exponent `n` prime to the order of `a`. Then the minimal
+period of `f` under rescaling by `a` is the order of `a`. If `a` has infinite order, the condition
+on `n` is `n = 1` or `n = -1`, and both sides are `0`. -/
+theorem minimalPeriod_rescale [IsCancelMulZero R] {a : Rˣ} {f : R⸨X⸩} {n : ℤ}
+    (hn : IsCoprime (orderOf a : ℤ) n) (hf : f.coeff n ≠ 0) :
+    Function.minimalPeriod (rescale a) f = orderOf a := by
+  have hiter (k : ℕ) : (rescale a)^[k] f = rescale (a ^ k) f := by
+    rw [map_pow, AlgEquiv.coe_pow]
+  refine Nat.dvd_antisymm (Function.IsPeriodicPt.minimalPeriod_dvd ?_) ?_
+  · rw [Function.IsPeriodicPt, Function.IsFixedPt, hiter, pow_orderOf_eq_one, map_one,
+      AlgEquiv.one_apply]
+  · have h := Function.iterate_minimalPeriod (f := rescale a) (x := f)
+    rw [hiter] at h
+    have hpow := (_root_.LaurentSeries.rescale_eq_smul_iff f _ 1).1 (by rw [h, one_smul]) n hf
+    rw [Units.val_eq_one, ← zpow_natCast, ← zpow_mul, ← orderOf_dvd_iff_zpow_eq_one] at hpow
+    exact Int.natCast_dvd_natCast.1 (hn.dvd_of_dvd_mul_right hpow)
 
 /-- Rescaling sends the monomial `c Xⁿ` to `a ^ n c Xⁿ`. -/
 @[simp]
