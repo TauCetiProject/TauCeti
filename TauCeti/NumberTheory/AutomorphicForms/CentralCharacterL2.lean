@@ -31,9 +31,9 @@ its modular character and that of `GLₙ(𝔸)` are trivial on it; it is unique 
 `TauCeti.EquivariantL2`, so it is complete, right translation is unitary
 (`TauCeti.EquivariantL2.isUnitary_rightTranslation`), and rescaling the measure rescales the squared
 norm (`TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`). The functions that represent
-its elements are described by `TauCeti.isEquivariantL2_centerMulRangeCharacter_iff`, and scalar matrices
-act through `ω` by `TauCeti.EquivariantL2.rightTranslation_scalar`. Continuity of `ω` is not needed
-for any of this.
+its elements are described by `TauCeti.isEquivariantL2_centerMulRangeCharacter_iff`, and scalar
+matrices act through `ω` by `TauCeti.EquivariantL2.rightTranslation_scalar`. Continuity of `ω` is
+not needed for any of this.
 
 The group `Z(𝔸) GLₙ(K)` is `Matrix.GeneralLinearGroup.centerMulRange ι K 𝔸[K]`, and its character
 `z γ ↦ ω z` is `Matrix.GeneralLinearGroup.centerMulRangeCharacter ω hω`.
@@ -46,7 +46,7 @@ The group `Z(𝔸) GLₙ(K)` is `Matrix.GeneralLinearGroup.centerMulRange ι K �
 
 * `TauCeti.isClosed_centerMulRange_adeleRing`: `Z(𝔸) GLₙ(K)` is closed in `GLₙ(𝔸)`.
 * `TauCeti.exists_smulInvariantMeasure_centerMulRange`: the invariant measure.
-* `TauCeti.continuous_rightTranslation_centralCharacterL2`: right translation is strongly
+* `TauCeti.continuous_rightTranslation_apply_centralCharacterL2`: right translation is strongly
   continuous.
 
 ## References
@@ -101,7 +101,7 @@ variable [SMulInvariantMeasure (GL ι 𝔸[K])ᵐᵒᵖ
 
 /-- **Right translation by `GLₙ(𝔸)` on the `L²` space with central character `ω` is strongly
 continuous.** By `TauCeti.EquivariantL2.isUnitary_rightTranslation` it is unitary. -/
-theorem continuous_rightTranslation_centralCharacterL2 [IsFiniteMeasureOnCompacts ρ]
+theorem continuous_rightTranslation_apply_centralCharacterL2 [IsFiniteMeasureOnCompacts ρ]
     (v : CentralCharacterL2 hω ρ) : Continuous fun g ↦
       EquivariantL2.rightTranslation (GL ι 𝔸[K]) ℂ (centerMulRangeCharacter ω hω) ρ g v :=
   EquivariantL2.continuous_rightTranslation_apply_of_isClosed v

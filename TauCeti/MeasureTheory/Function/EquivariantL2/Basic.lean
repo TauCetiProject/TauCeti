@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Normed.Group.Completeness
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Variation
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
@@ -20,9 +22,10 @@ a measure on the orbit space `H \ X`. For a function `f` on `X` with `f (h • x
 norm `‖f x‖` depends only on the orbit of `x`, although `f x` does not. This file constructs the
 inner product space `L²(H \ X, ω; ρ)` of the strongly measurable functions of this kind for which
 `∫_{H \ X} ‖f‖² dρ` is finite, where two functions are identified if they agree on almost every
-orbit. It is a Hilbert space if the functions have values in a Hilbert space. For scalar functions
-its elements are the square integrable sections of the Hermitian line bundle on `H \ X` associated
-with `ω`; no measurable section of `X → H \ X` is chosen.
+orbit. It is a Hilbert space if the functions have values in a Hilbert space. No measurable
+section of `X → H \ X` is chosen. If `H` acts freely, as a subgroup of a group does by translation,
+the scalar functions of this kind can be viewed as the square integrable sections of the Hermitian
+line bundle on `H \ X` associated with `ω`.
 
 The main case is a closed subgroup `H` of a locally compact group `X = G`. For `G` the adelic points
 of a reductive group, `H` the product of the rational points and of the adelic points of the
@@ -100,7 +103,7 @@ invariant. -/
 theorem inner_map_smul (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) (h : H) (x : X) :
     ⟪f (h • x), g (h • x)⟫_𝕜 = ⟪f x, g x⟫_𝕜 := by
   rw [hf.map_smul, hg.map_smul, inner_smul_left, inner_smul_right, ← mul_assoc]
-  exact (congrArg (· * _) (Unitary.coe_star_mul_self (ω h))).trans (one_mul _)
+  rw [starRingEnd_apply, Unitary.coe_star_mul_self, one_mul]
 
 /-- The inner product of two functions in the space is integrable over the orbit space. -/
 theorem integrable_inner (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
@@ -140,9 +143,12 @@ protected theorem const_smul (hf : IsEquivariantL2 ω ρ f) (c : 𝕜) :
     (fun h x ↦ by simp only [Pi.smul_apply, hf.map_smul, smul_comm c])
     (hf.memLp_norm.const_mul ‖c‖) (.of_forall fun _ ↦ (norm_smul_le _ _))
 
+protected theorem neg (hf : IsEquivariantL2 ω ρ f) : IsEquivariantL2 ω ρ (-f) := by
+  simpa only [neg_one_smul] using hf.const_smul (-1 : 𝕜)
+
 protected theorem sub (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
     IsEquivariantL2 ω ρ (f - g) := by
-  simpa only [neg_one_smul, ← sub_eq_add_neg] using hf.add (hg.const_smul (-1 : 𝕜))
+  simpa only [← sub_eq_add_neg] using hf.add hg.neg
 
 end IsEquivariantL2
 
@@ -247,6 +253,10 @@ theorem toEquivariantL2_add (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2
     (hf.add hg).toEquivariantL2 = hf.toEquivariantL2 + hg.toEquivariantL2 :=
   (rfl)
 
+theorem toEquivariantL2_neg (hf : IsEquivariantL2 ω ρ f) :
+    hf.neg.toEquivariantL2 = -hf.toEquivariantL2 :=
+  (rfl)
+
 theorem toEquivariantL2_sub (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g) :
     (hf.sub hg).toEquivariantL2 = hf.toEquivariantL2 - hg.toEquivariantL2 :=
   (rfl)
@@ -301,12 +311,13 @@ theorem toEquivariantL2_eq_zero_iff (hf : IsEquivariantL2 ω ρ f) :
 
 /-- Finite sums of functions in the space lie in the space. -/
 protected theorem sum {ι : Type*} (s : Finset ι) {f : ι → X → E}
-    (hf : ∀ i, IsEquivariantL2 ω ρ (f i)) : IsEquivariantL2 ω ρ (∑ i ∈ s, f i) :=
-  mem_equivariantL2Submodule.1 <| Submodule.sum_mem _ fun i _ ↦ mem_equivariantL2Submodule.2 (hf i)
+    (hf : ∀ i ∈ s, IsEquivariantL2 ω ρ (f i)) : IsEquivariantL2 ω ρ (∑ i ∈ s, f i) :=
+  mem_equivariantL2Submodule.1 <| Submodule.sum_mem _ fun i hi ↦
+    mem_equivariantL2Submodule.2 (hf i hi)
 
 theorem toEquivariantL2_sum {ι : Type*} (s : Finset ι) {f : ι → X → E}
     (hf : ∀ i, IsEquivariantL2 ω ρ (f i)) :
-    (IsEquivariantL2.sum s hf).toEquivariantL2 = ∑ i ∈ s, (hf i).toEquivariantL2 := by
+    (IsEquivariantL2.sum s fun i _ ↦ hf i).toEquivariantL2 = ∑ i ∈ s, (hf i).toEquivariantL2 := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -319,40 +330,6 @@ end IsEquivariantL2
 namespace EquivariantL2
 
 /-! ### Completeness -/
-
-/-- Let `f n` be strongly measurable functions with values in a Hilbert space that transform under
-`ω`. Then some strongly measurable function that transforms under `ω` is equal to the sum of the
-series `∑ f n` wherever this converges absolutely. -/
-private theorem exists_equivariant_eq_tsum [CompleteSpace E] {f : ℕ → X → E}
-    (hf : ∀ n, StronglyMeasurable (f n))
-    (hω : ∀ n (h : H) (x : X), f n (h • x) = (ω h : 𝕜) • f n x) :
-    ∃ g : X → E, StronglyMeasurable g ∧ (∀ (h : H) (x : X), g (h • x) = (ω h : 𝕜) • g x) ∧
-      ∀ x, (Summable fun n ↦ ‖f n x‖) → g x = ∑' n, f n x := by
-  -- The series converges absolutely on an invariant measurable set `S`; extend its sum by zero.
-  let S : Set X := {x | ∑' n, ‖f n x‖ₑ ≠ ∞}
-  have hS : MeasurableSet S :=
-    (Measurable.tsum fun n ↦ (hf n).eNorm) (measurableSet_singleton (∞ : ℝ≥0∞)).compl
-  have hSsum {x : X} (hx : x ∈ S) : Summable fun n ↦ f n x :=
-    .of_norm (by simpa using ENNReal.summable_toReal hx)
-  have hSinv (h : H) (x : X) : h • x ∈ S ↔ x ∈ S := by
-    simp only [S, Set.mem_ofPred_eq, hω, ← ofReal_norm, norm_smul, CStarRing.norm_coe_unitary,
-      one_mul]
-  let g : X → E := S.indicator fun x ↦ ∑' n, f n x
-  have hlim (x : X) : Tendsto
-      (fun n ↦ S.indicator (∑ i ∈ Finset.range n, f i) x) atTop (𝓝 (g x)) := by
-    by_cases hx : x ∈ S
-    · simpa only [g, Set.indicator_of_mem hx, Finset.sum_apply] using
-        (hSsum hx).hasSum.tendsto_sum_nat
-    · simp only [g, Set.indicator_of_notMem hx, tendsto_const_nhds]
-  refine ⟨g, stronglyMeasurable_of_tendsto atTop (fun n ↦
-    (Finset.stronglyMeasurable_sum _ fun i _ ↦ hf i).indicator hS) (tendsto_pi_nhds.2 hlim),
-    fun h x ↦ ?_, fun x hx ↦ Set.indicator_of_mem ?_ _⟩
-  · by_cases hx : x ∈ S
-    · simp only [g, Set.indicator_of_mem hx, Set.indicator_of_mem ((hSinv h x).2 hx), hω,
-        tsum_const_smul'']
-    · simp only [g, Set.indicator_of_notMem hx, Set.indicator_of_notMem (mt (hSinv h x).1 hx),
-        smul_zero]
-  · simpa only [S, Set.mem_ofPred_eq, ← ofReal_norm] using hx.tsum_ofReal_ne_top
 
 /-- **The space `L²(H \ X, ω; ρ)` is complete**, for functions with values in a Hilbert space. -/
 instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω ρ E) := by
@@ -372,9 +349,11 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω �
   obtain ⟨W, hW, hWmem, hWlim⟩ := exists_ae_tendsto_and_tendsto_eLpNorm_of_eLpNorm_tsum_ne_top
     two_ne_zero ENNReal.ofNat_ne_top
     (fun n ↦ (Finset.stronglyMeasurable_fun_sum _ fun i _ ↦ hmeas i).aestronglyMeasurable) hV
-  -- Let `g` be the sum of the series of the `f n` where it converges absolutely.
-  obtain ⟨g, hg_meas, hg_smul, hg_sum⟩ := exists_equivariant_eq_tsum
-    (fun n ↦ (hf n).stronglyMeasurable) fun n ↦ (hf n).map_smul
+  -- Let `g` be the sum of the series of the `f n`.
+  let g (x : X) : E := ∑' n, f n x
+  have hg_meas : StronglyMeasurable g := .tsum fun n ↦ (hf n).stronglyMeasurable
+  have hg_smul (h : H) (x : X) : g (h • x) = (ω h : 𝕜) • g x := by
+    simp only [g, (hf _).map_smul, tsum_const_smul'']
   -- The tails of the series are dominated by the tails of the series of norms.
   have hle : ∀ᵐ q ∂ρ, ∀ n, ‖(∑ i ∈ Finset.range n, f i) q.out - g q.out‖ ≤ ‖(F n - W) q‖ := by
     filter_upwards [hW] with q hq n
@@ -383,8 +362,8 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω �
     have hW_sub : W q - F n q = ∑' i, ‖f (i + n) q.out‖ := by
       rw [← hsum.tsum_eq, ← hsum.summable.sum_add_tsum_nat_add n, add_sub_cancel_left]
     calc ‖(∑ i ∈ Finset.range n, f i) q.out - g q.out‖ = ‖∑' i, f (i + n) q.out‖ := by
-          rw [hg_sum _ hsum.summable, Finset.sum_apply,
-            ← hsum.summable.of_norm.sum_add_tsum_nat_add n, sub_add_cancel_left, norm_neg]
+          simp only [g, Finset.sum_apply]
+          rw [← hsum.summable.of_norm.sum_add_tsum_nat_add n, sub_add_cancel_left, norm_neg]
       _ ≤ W q - F n q := hW_sub ▸ norm_tsum_le_tsum_norm ((summable_nat_add_iff n).2 hsum.summable)
       _ ≤ ‖(F n - W) q‖ := by
           rw [Pi.sub_apply, norm_sub_rev]
@@ -394,7 +373,7 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω �
   refine ⟨hg.toEquivariantL2, tendsto_iff_eNorm_sub_tendsto_zero.2 <|
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hWlim (fun _ ↦ zero_le)
       fun n ↦ ?_⟩
-  have hsum := IsEquivariantL2.sum (Finset.range n) hf
+  have hsum := IsEquivariantL2.sum (Finset.range n) fun i _ ↦ hf i
   have h : ∑ i ∈ Finset.range n, u i - hg.toEquivariantL2 = (hsum.sub hg).toEquivariantL2 := by
     rw [toEquivariantL2_sub hsum hg, IsEquivariantL2.toEquivariantL2_sum _ hf]
     simp only [hfu]
@@ -423,17 +402,14 @@ def liftIsometry (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W)
       map_add' f g := map_add f.val g.val f.property g.property
       map_smul' c f := map_smul c f.val f.property
       norm_map' f := norm_map f.val f.property }
-  { SeparationQuotient.liftCLM T₀.toContinuousLinearMap fun _ _ h ↦
-      (h.map T₀.continuous).eq with
-    norm_map' := fun u ↦ by
-      obtain ⟨f, rfl⟩ := SeparationQuotient.surjective_mk u
-      exact norm_map f.val f.property }
+  SeparationQuotient.liftₗᵢ T₀
 
 @[simp]
 theorem liftIsometry_toEquivariantL2 (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W) (map_add)
     (map_smul) (norm_map) (hf : IsEquivariantL2 ω ρ f) :
-    liftIsometry (𝕜 := 𝕜) T map_add map_smul norm_map hf.toEquivariantL2 = T f hf :=
-  (rfl)
+    liftIsometry (𝕜 := 𝕜) T map_add map_smul norm_map hf.toEquivariantL2 = T f hf := by
+  rw [liftIsometry, IsEquivariantL2.toEquivariantL2]
+  exact SeparationQuotient.liftₗᵢ_mk _ _
 
 end Lift
 

@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -36,7 +35,7 @@ For `F` a number field and `A` its adele ring this describes the group by whose 
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff_exists`: the elements of `Z(A) GLₙ(F)` are the
   products of a scalar matrix over `A` and an invertible matrix over `F`.
 * `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization by equations.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_mem_center`: a homomorphism from `Z(A) GLₙ(F)` to a
+* `Matrix.GeneralLinearGroup.centerMulRange_monoidHom_eq_one_of_forall_mem_center`: a homomorphism from `Z(A) GLₙ(F)` to a
   torsion-free commutative group that is trivial on `Z(A)` is trivial.
 -/
 
@@ -92,8 +91,8 @@ theorem mem_centerMulRange_iff {g : GL n A} :
     rintro ⟨u, γ, rfl⟩ a i j b
     have hz := TauCeti.scalar_mem_center (ι := n) u
     refine ⟨γ.val a i * (γ⁻¹).val j b, ?_⟩
-    rw [← Subgroup.mem_center_iff.1 hz, mul_apply_mul_inv_apply_of_mem_center _ hz, ← map_inv]
-    exact map_mul _ _ _
+    rw [← Subgroup.mem_center_iff.1 hz, mul_apply_mul_inv_apply_of_mem_center _ hz, ← map_inv,
+      GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply, map_mul]
   · intro h
     rcases subsingleton_or_nontrivial A with hA | hA
     · rw [Subsingleton.elim g 1]
@@ -124,16 +123,14 @@ theorem mem_centerMulRange_iff {g : GL n A} :
 /-- Let `φ` be a homomorphism from the group of products of a scalar matrix over `A` and an
 invertible matrix over `F` to a torsion-free commutative group. If `φ` is trivial on scalar
 matrices, then it is trivial. -/
-theorem eq_one_of_forall_mem_center {M : Type*} [CommGroup M] [IsMulTorsionFree M]
+theorem centerMulRange_monoidHom_eq_one_of_forall_mem_center {M : Type*} [CommGroup M] [IsMulTorsionFree M]
     {φ : centerMulRange n F A →* M}
     (hφ : ∀ z : centerMulRange n F A, (z : GL n A) ∈ Subgroup.center (GL n A) → φ z = 1) :
     φ = 1 := by
   let j : GL n F →* centerMulRange n F A :=
     (map (algebraMap F A)).codRestrict _ map_mem_centerMulRange
-  have hj : φ.comp j = 1 := eq_one_of_forall_scalar fun u ↦ hφ _ <| by
-    refine center_eq_range_scalar.ge ⟨Units.map (algebraMap F A) u, ?_⟩
-    ext a b
-    by_cases hab : a = b <;> simp [j, scalar_apply, hab]
+  have hj : φ.comp j = 1 := eq_one_of_forall_scalar fun u ↦
+    hφ _ (map_center_le (algebraMap F A) (TauCeti.scalar_mem_center u))
   ext ⟨g, hg⟩
   obtain ⟨u, γ, rfl⟩ := mem_centerMulRange_iff_exists.1 hg
   have h : (⟨scalar n u * map (algebraMap F A) γ, hg⟩ : centerMulRange n F A) =
@@ -143,11 +140,6 @@ theorem eq_one_of_forall_mem_center {M : Type*} [CommGroup M] [IsMulTorsionFree 
 
 variable [Nonempty n] {D : Type*} [Group D]
 
-/-- The inverse of `u ↦ scalar n u`, as an isomorphism onto its range. -/
-private theorem ofInjective_scalar_symm_apply (u : Aˣ) :
-    (MonoidHom.ofInjective (scalar_injective (n := n))).symm ⟨scalar n u, u, rfl⟩ = u :=
-  (MulEquiv.symm_apply_eq _).2 rfl
-
 /-- Let `ω` be a homomorphism on the units of `A` that is trivial on the nonzero elements of `F`.
 This is the homomorphism `z γ ↦ ω z` on the group of products of a scalar matrix `z` and an
 invertible matrix `γ` over `F`. -/
@@ -155,8 +147,7 @@ noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
     (hω : ∀ x : Fˣ, ω (Units.map (algebraMap F A) x) = 1) :
     centerMulRange n F A →* D :=
   Subgroup.liftSupOfRightLeNormalizer _ _ Subgroup.le_normalizer_of_normal
-    (ω.comp ((MonoidHom.ofInjective scalar_injective).symm.toMonoidHom.comp
-      (MulEquiv.subgroupCongr center_eq_range_scalar).toMonoidHom)) 1
+    (ω.comp (scalarEquivCenter n A).symm.toMonoidHom) 1
     (fun γ ↦ by
       have h (z : Subgroup.center (GL n A)) :
           (Subgroup.normalizerMonoidHom _ (Subgroup.inclusion Subgroup.le_normalizer_of_normal γ))
@@ -166,7 +157,7 @@ noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
       simp [h])
     (fun ⟨g, ⟨hg, γ, hγ⟩⟩ ↦ by
       obtain ⟨u, rfl⟩ := center_eq_range_scalar.le hg
-      refine (congrArg ω (ofInjective_scalar_symm_apply _)).trans ?_
+      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, scalarEquivCenter_symm_scalar, one_apply]
       rcases subsingleton_or_nontrivial A with hA | hA
       · exact (congrArg ω (Subsingleton.elim _ _)).trans (map_one ω)
       · obtain ⟨x, rfl⟩ :=
@@ -183,8 +174,8 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
   rw [centerMulRangeCharacter]
   refine (Subgroup.liftSupOfRightLeNormalizer_mul _ _ _ _ _ _ _ ⟨_, hu⟩
     (⟨_, γ, rfl⟩ : (map (n := n) (algebraMap F A)).range)).trans ?_
-  rw [one_apply, mul_one]
-  exact congrArg ω (ofInjective_scalar_symm_apply u)
+  rw [one_apply, mul_one, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    scalarEquivCenter_symm_scalar]
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/
 @[simp]

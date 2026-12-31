@@ -20,8 +20,8 @@ square integrable functions that transform under `ω` with ordinary `L²` spaces
   modulo `m`-null sets is an isometric embedding into `L²(X, m)`. In particular the space is
   separable if `m` is and the functions have values in a separable space.
 * For the trivial character the space is `L²(H \ X, ρ)`.
-* Multiplying `ρ` by a constant `c` does not change the functions in the space, and multiplies the
-  inner product and the squared norm by `c`.
+* Multiplying `ρ` by a constant `c` multiplies the inner product and the squared norm by `c`. If
+  `c ≠ 0`, it does not change the functions in the space.
 
 ## Main definitions
 

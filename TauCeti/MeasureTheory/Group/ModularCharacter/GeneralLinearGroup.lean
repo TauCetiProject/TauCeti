@@ -75,9 +75,9 @@ over `A` and an invertible matrix over `F` is locally compact, then it is unimod
 theorem Matrix.GeneralLinearGroup.modularCharacter_centerMulRange_eq_one :
     (modularCharacter : GeneralLinearGroup.centerMulRange ι F A →* ℝ≥0) = 1 := by
   have h : (modularCharacter : GeneralLinearGroup.centerMulRange ι F A →* ℝ≥0).toHomUnits = 1 :=
-    eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
-      TauCeti.modularCharacter_eq_one_of_mem_center <| Subgroup.mem_center_iff.2 fun g ↦
-        Subtype.ext (Subgroup.mem_center_iff.1 hz g)
+    centerMulRange_monoidHom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+      TauCeti.modularCharacter_eq_one_of_mem_center <|
+        Subgroup.comap_center_le_center (Subgroup.subtype_injective _) (Subgroup.mem_comap.2 hz)
   exact MonoidHom.ext fun g ↦ congrArg Units.val (DFunLike.congr_fun h g)
 
 /-- The modular character of the group of products of a scalar matrix over `A` and an invertible
@@ -87,7 +87,7 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_coe_centerMulRange
     modularCharacter (h : GL ι A) = modularCharacter h := by
   have h' : ((modularCharacter : GL ι A →* ℝ≥0).comp
       (GeneralLinearGroup.centerMulRange ι F A).subtype).toHomUnits = 1 :=
-    eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
+    centerMulRange_monoidHom_eq_one_of_forall_mem_center fun z hz ↦ Units.ext <|
       TauCeti.modularCharacter_eq_one_of_mem_center hz
   rw [modularCharacter_centerMulRange_eq_one, one_apply]
   exact congrArg Units.val (DFunLike.congr_fun h' h)

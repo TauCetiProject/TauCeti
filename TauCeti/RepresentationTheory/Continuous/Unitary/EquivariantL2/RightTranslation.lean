@@ -26,8 +26,9 @@ group `G` act on `X` on the right, commuting with `H` and preserving a measure `
 under `ω`, by `(R(g) f) x = f (x g)`. This representation is unitary.
 
 It is strongly continuous if `H` is a closed subgroup of a second countable locally compact group
-`X = G` and `ρ` is finite on compact sets. More generally this holds if `ρ` is the image of a
-separable s-finite measure on `X`. The proof is by measurability: the matrix coefficients are
+`X = G` and `ρ` is finite on compact sets. More generally this holds for a Baire topological
+group `G` that acts jointly measurably on `X`, if `ρ` is the image of a separable s-finite measure
+on `X`. The proof is by measurability: the matrix coefficients are
 integrals over `X` of jointly measurable functions, hence measurable, and a unitary representation
 of a Baire group on a separable Hilbert space with measurable matrix coefficients is strongly
 continuous. It suffices to consider functions with values in a separable Hilbert space, as a
@@ -95,6 +96,11 @@ private def translate (ω : H →* unitary 𝕜) (g : Gᵐᵒᵖ) :
       exact integral_smul_out_eq_self ρ (f := fun x ↦ ‖f x‖ ^ 2)
         (fun h x ↦ by rw [hf.norm_map_smul]) g
 
+@[simp]
+private theorem translate_toEquivariantL2 (g : Gᵐᵒᵖ) (hf : IsEquivariantL2 ω ρ f) :
+    translate ω g hf.toEquivariantL2 = (hf.comp_smul g).toEquivariantL2 :=
+  liftIsometry_toEquivariantL2 _ _ _ _ hf
+
 variable (G E ω ρ) in
 /-- **The right translation representation** of `G` on `L²(H \ X, ω; ρ)`, for a right action of `G`
 on `X` that commutes with `H` and preserves the measure `ρ` on `H \ X`: the element `g` sends the
@@ -106,21 +112,26 @@ def rightTranslation : ContRepresentation 𝕜 G (EquivariantL2 ω ρ E) :=
       map_one' := by
         ext u
         induction u using induction_on with
-        | h f hf => simp [translate]
+        | h f hf => simp
       map_mul' g k := by
         ext u
         induction u using induction_on with
-        | h f hf => simp [translate, mul_smul] }
+        | h f hf => simp [mul_smul] }
+
+private theorem rightTranslation_apply (g : G) (u : EquivariantL2 ω ρ E) :
+    rightTranslation G E ω ρ g u = translate ω (op g) u :=
+  (rfl)
 
 /-- Right translation by `g` sends the class of `f` to the class of `x ↦ f (op g • x)`. -/
 @[simp]
 theorem rightTranslation_toEquivariantL2 (g : G) (hf : IsEquivariantL2 ω ρ f) :
-    rightTranslation G E ω ρ g hf.toEquivariantL2 = (hf.comp_smul (op g)).toEquivariantL2 :=
-  liftIsometry_toEquivariantL2 _ _ _ _ hf
+    rightTranslation G E ω ρ g hf.toEquivariantL2 = (hf.comp_smul (op g)).toEquivariantL2 := by
+  rw [rightTranslation_apply, translate_toEquivariantL2]
 
 /-- **Right translation is unitary.** -/
 theorem isUnitary_rightTranslation : (rightTranslation G E ω ρ).IsUnitary :=
-  (ContRepresentation.isUnitary_iff_norm_map _).2 fun g ↦ (translate ω (op g)).norm_map
+  (ContRepresentation.isUnitary_iff_norm_map _).2 fun g u ↦ by
+    rw [rightTranslation_apply, LinearIsometry.norm_map]
 
 /-- For the trivial character, the identification with `L²(H \ X, ρ; E)` commutes with right
 translation. -/
