@@ -19,7 +19,7 @@ Locality can then be checked on the zeroth thickening.
 The equivalence `mapThickeningEquiv` identifies morphisms respecting two chosen ideals
 of definition with natural transformations between the thickening diagrams.
 `relativeReductionEquiv` restricts this equivalence to morphisms over a base.
-Its components agree under restriction (`relativeReductionEquiv_restrict`).
+Components of any such family agree under restriction (`restrictRelativeThickeningHom_app`).
 
 ## References
 
@@ -225,20 +225,6 @@ variable (hp : ℒ.extension p ≤ 𝒥) (hq : ℒ.extension q = 𝒦)
 theorem relativeReductionEquiv_apply (f : { f : X ⟶ Y // f ≫ q = p }) :
     (relativeReductionEquiv h k l hp hq f).val =
       mapThickening h k f.val (IdealSheafData.extension_le_of_comp_eq f.property hp hq.ge) := (rfl)
-
-/-- Restricting a component of the relative reduction gives its lower component. -/
-@[simp↓]
-theorem relativeReductionEquiv_restrict (f : { f : X ⟶ Y // f ≫ q = p }) {m n : ℕ}
-    (hmn : m ≤ n) :
-    restrictRelativeThickeningHom h k l hp hq hmn
-      ⟨(relativeReductionEquiv h k l hp hq f).val.app n,
-        NatTrans.congr_app (relativeReductionEquiv h k l hp hq f).property n⟩ =
-      ⟨(relativeReductionEquiv h k l hp hq f).val.app m,
-        NatTrans.congr_app (relativeReductionEquiv h k l hp hq f).property m⟩ := by
-  apply Subtype.ext
-  rw [restrictRelativeThickeningHom_eq_iff]
-  -- The diagram maps for homOfLE hmn are the two thickening transitions by definition.
-  exact (relativeReductionEquiv h k l hp hq f).val.naturality (homOfLE hmn)
 
 /-- Forgetting the base commutes with reconstructing the morphism from its reductions. -/
 @[simp]

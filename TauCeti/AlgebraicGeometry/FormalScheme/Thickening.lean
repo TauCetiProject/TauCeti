@@ -224,16 +224,15 @@ private theorem exists_relativeThickeningHom (hmn : m ≤ n)
       b.val ≫ thickeningTransition k hmn = thickeningTransition h hmn ≫ a.val := by
   let t := ofScheme.map (thickeningTransition h hmn ≫ a.val) ≫ thickeningι k n
   have ht : t ≫ q = thickeningι h m ≫ p := by
-    have e := congrArg ofScheme.map a.property
-    rw [Functor.map_comp] at e
-    unfold t
-    rw [Functor.map_comp, Category.assoc, Category.assoc,
-      ← mapThickening_app_thickeningι k l q hq.le, ← Category.assoc (ofScheme.map a.val), e,
-      mapThickening_app_thickeningι, thickeningTransition_thickeningι_assoc]
+    have e := congrArg (fun f ↦ ofScheme.map (thickeningTransition h hmn) ≫
+      ofScheme.map f ≫ thickeningι l n) a.property
+    simpa only [t, Functor.map_comp, Category.assoc, mapThickening_app_thickeningι,
+      thickeningTransition_thickeningι_assoc] using e
   have hk : 𝒦 ^ (m + 1) ≤ ker t := by
-    rw [← hq, ← extension_pow, extension_le_iff_le_contraction, contraction_ker, ht,
-      ← contraction_ker, ← extension_le_iff_le_contraction, IsIdealOfDefinition.ker_quotientι]
-    exact extension_pow_le p hp _
+    have hs : (ℒ ^ (m + 1)).extension p ≤ ker (thickeningι h m) :=
+      (extension_pow_le p hp _).trans_eq (h.pow (Nat.succ_pos m)).ker_quotientι.symm
+    rw [← hq, ← extension_pow]
+    simpa only [extension_le_iff_le_contraction, contraction_ker, ht] using hs
   let b := ofScheme.preimage ((k.pow (Nat.succ_pos m)).quotientLift t hk)
   have hb : ofScheme.map b ≫ thickeningι k m = t := by
     unfold b
@@ -242,8 +241,8 @@ private theorem exists_relativeThickeningHom (hmn : m ≤ n)
   refine ⟨⟨b, ?_⟩, ?_⟩
   · apply ofScheme.map_injective
     apply (cancel_mono (thickeningι l m)).mp
-    rw [Functor.map_comp, Category.assoc, mapThickening_app_thickeningι,
-      ← Category.assoc, hb, ht, mapThickening_app_thickeningι]
+    simpa only [Functor.map_comp, Category.assoc, mapThickening_app_thickeningι, ht] using
+      congrArg (fun f ↦ f ≫ q) hb
   · apply ofScheme.map_injective
     apply (cancel_mono (thickeningι k n)).mp
     rw [Functor.map_comp, Category.assoc, thickeningTransition_thickeningι, hb]
@@ -283,9 +282,21 @@ theorem restrictRelativeThickeningHom_trans (hmn : m ≤ n) (hnr : n ≤ r)
         restrictRelativeThickeningHom h k l hp hq (hmn.trans hnr) a := by
   symm
   apply Subtype.ext
-  rw [restrictRelativeThickeningHom_eq_iff, ← thickeningTransition_comp k hmn hnr,
-    ← Category.assoc, restrictRelativeThickeningHom_thickeningTransition, Category.assoc,
+  rw [restrictRelativeThickeningHom_eq_iff, ← thickeningTransition_comp k hmn hnr]
+  simp only [restrictRelativeThickeningHom_thickeningTransition_assoc,
     restrictRelativeThickeningHom_thickeningTransition, thickeningTransition_comp_assoc]
+
+/-- Restricting a component of a compatible relative family gives its lower component. -/
+@[simp↓]
+theorem restrictRelativeThickeningHom_app
+    (a : { a : thickeningDiagram h ⟶ thickeningDiagram k //
+      a ≫ mapThickening k l q hq.le = mapThickening h l p hp }) (hmn : m ≤ n) :
+    restrictRelativeThickeningHom h k l hp hq hmn ⟨a.val.app n, NatTrans.congr_app a.property n⟩ =
+      ⟨a.val.app m, NatTrans.congr_app a.property m⟩ := by
+  apply Subtype.ext
+  rw [restrictRelativeThickeningHom_eq_iff]
+  -- The diagram maps for homOfLE hmn are the two thickening transitions by definition.
+  exact a.val.naturality (homOfLE hmn)
 
 end Relative
 
@@ -361,24 +372,8 @@ factor map between quotient sheaves. -/
 theorem thickeningTransition_toHom {m n : ℕ} (hmn : m ≤ n) :
     (ofScheme.map (thickeningTransition h hmn)).hom.toHom =
       ⟨𝟙 X.carrier, (thickeningSheafTransition 𝒥 hmn).hom⟩ := by
-  let t : (thickening h m).toPresheafedSpace ⟶ (thickening h n).toPresheafedSpace :=
-    ⟨𝟙 X.carrier, (thickeningSheafTransition 𝒥 hmn).hom⟩
-  have ht : t ≫ (thickeningι h n).hom.toHom = (thickeningι h m).hom.toHom := by
-    rw [thickeningι_toHom, thickeningι_toHom]
-    -- Pushforward along the identity leaves the quotient factor map unchanged.
-    exact congrArg (fun c ↦ PresheafedSpace.Hom.mk (X := (thickening h m).toPresheafedSpace)
-      (Y := X.toPresheafedSpace) (𝟙 X.carrier) c)
-      (congrArg (fun f ↦ f.hom) (toQuotient_thickeningSheafTransition (𝒥 := 𝒥) hmn))
-  let g : ofScheme.obj (thickening h m) ⟶ ofScheme.obj (thickening h n) :=
-    InducedCategory.homMk ⟨t, fun x ↦
-      LocallyRingedSpace.isLocalHom_stalkMap_of_comp_eq_of_surjective t
-        (thickeningι h n).hom (thickeningι h m).hom ht x
-        ((h.pow (Nat.succ_pos n)).quotientι_stalkMap_surjective _)⟩
-  have hg : ofScheme.map (thickeningTransition h hmn) = g := by
-    apply (cancel_mono (thickeningι h n)).mp
-    rw [thickeningTransition_thickeningι]
-    exact InducedCategory.hom_ext (LocallyRingedSpace.Hom.ext' ht.symm)
-  exact congrArg (fun f ↦ f.hom.toHom) hg
+  exact (h.pow (Nat.succ_pos m)).quotientMap_id_toHom (h.pow (Nat.succ_pos n))
+    (SheafOfModules.Submodule.pow_le_pow_right 𝒥 (Nat.succ_le_succ hmn))
 
 /-- The reduction from a thickening to itself is the identity. -/
 @[simp]
