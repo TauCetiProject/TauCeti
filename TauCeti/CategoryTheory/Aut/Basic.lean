@@ -68,6 +68,7 @@ theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=
 
 /-- Conjugation by the isomorphism of an automorphism `σ` is conjugation by `σ` in the automorphism
 group. -/
+@[simp]
 theorem asIso_conjAut (σ τ : Aut X) : σ.asIso.conjAut τ = σ * τ * σ⁻¹ := by
   ext1
   simp [Iso.conjAut_apply]
