@@ -10,19 +10,14 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.LocallyConstant.Compact
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
 
 /-!
 # Topology of double cosets
 
-A double coset is open if its right-hand set is open. If `H` is an open subgroup, then a compact set
-is covered by finitely many cosets `H x` (`IsCompact.exists_finite_subset_subgroup_mul`). So is the
-product of a set that has such a cover with a compact set
-(`IsCompact.exists_finite_mul_subset_subgroup_mul`), for instance a product of several compact sets,
-which need not be compact if the multiplication is only separately continuous. A set with such a
-cover meets only finitely many double cosets of `H` and `K`
-(`DoubleCoset.finite_image_mk_mul_of_subset_subgroup_mul`).
+A double coset is open if its right-hand set is open. If `H` is an open subgroup, then a product
+`C₁ ⋯ Cₙ K` of compact sets and a subgroup `K` meets only finitely many double cosets of `H` and `K`
+(`DoubleCoset.finite_image_mk_list_prod_mul_of_isCompact`).
 
 For a compact open subgroup `K` of a topological group `G` and `g ∈ G`, the double coset `K g K`
 is compact and `G ⧸ K` is discrete, so `K g K` is a union of finitely many left cosets of `K`. In
@@ -78,42 +73,16 @@ namespace DoubleCoset
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- If `H` is an open subgroup, then a compact set `C` is covered by finitely many cosets `H x` with
-`x ∈ C`. -/
-theorem _root_.IsCompact.exists_finite_subset_subgroup_mul [SeparatelyContinuousMul G]
-    {C : Set G} (hC : IsCompact C) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
-    ∃ F ⊆ C, F.Finite ∧ C ⊆ (H : Set G) * F := by
-  have hloc : IsLocallyConstant (mk H (⊥ : Subgroup G)) :=
-    OpenSubgroup.isLocallyConstant_of_forall_mul_eq ⟨H, hH⟩ fun h hh g ↦ mk_mem_mul ⟨h, hh⟩ g
-  obtain ⟨F, hFC, hF⟩ := Set.exists_subset_bijOn C (mk H (⊥ : Subgroup G))
-  refine ⟨F, hFC, hF.finite_iff_finite.2 (hloc.finite_image_of_isCompact hC), fun c hc ↦ ?_⟩
-  obtain ⟨x, hx, hxc⟩ := hF.surjOn (Set.mem_image_of_mem _ hc)
-  obtain ⟨h, hh, y, hy, rfl⟩ := DoubleCoset.eq.1 hxc
-  rw [Subgroup.mem_bot.1 hy, mul_one]
-  exact Set.mul_mem_mul hh hx
-
-/-- Let `H` be an open subgroup and let `B` be compact. If `A` is covered by finitely many cosets
-`H x`, then so is `A * B`. -/
-theorem _root_.IsCompact.exists_finite_mul_subset_subgroup_mul [SeparatelyContinuousMul G]
-    {A B F : Set G} (hB : IsCompact B) {H : Subgroup G} (hH : IsOpen (H : Set G)) (hF : F.Finite)
-    (hA : A ⊆ (H : Set G) * F) : ∃ F' : Set G, F'.Finite ∧ A * B ⊆ (H : Set G) * F' := by
-  have hFB : IsCompact (F * B) := by
-    rw [← Set.iUnion_mul_left_image]
-    exact hF.isCompact_biUnion fun x _ ↦ hB.image (continuous_const_mul x)
-  obtain ⟨F', -, hF', h⟩ := hFB.exists_finite_subset_subgroup_mul hH
-  refine ⟨F', hF', (Set.mul_subset_mul_right hA).trans ?_⟩
-  rw [mul_assoc]
-  refine (Set.mul_subset_mul_left h).trans ?_
-  rw [← mul_assoc, coe_mul_coe]
-
-omit [TopologicalSpace G] in
-/-- If `A` is covered by finitely many cosets `H x`, then `A * K` meets only finitely many double
-cosets of `H` and `K`. -/
-theorem finite_image_mk_mul_of_subset_subgroup_mul {A F : Set G} {H : Subgroup G} (hF : F.Finite)
-    (hA : A ⊆ (H : Set G) * F) (K : Subgroup G) : (mk H K '' (A * (K : Set G))).Finite := by
+/-- If `H` is an open subgroup and `C₁, …, Cₙ` are compact sets, then `C₁ ⋯ Cₙ K` meets only
+finitely many double cosets of `H` and `K`. The multiplication need not be jointly continuous, so
+`C₁ ⋯ Cₙ` need not be compact. -/
+theorem finite_image_mk_list_prod_mul_of_isCompact [SeparatelyContinuousMul G] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) (K : Subgroup G) {l : List (Set G)} (hl : ∀ C ∈ l, IsCompact C) :
+    (mk H K '' (l.prod * (K : Set G))).Finite := by
+  obtain ⟨F, hF, hlF⟩ := Subgroup.exists_finite_list_prod_subset_mul_of_isCompact hH hl
   refine (hF.image (mk H K)).subset ?_
   rintro _ ⟨_, ⟨a, ha, k, hk, rfl⟩, rfl⟩
-  obtain ⟨h, hh, x, hx, rfl⟩ := hA ha
+  obtain ⟨h, hh, x, hx, rfl⟩ := hlF ha
   exact ⟨x, hx, DoubleCoset.eq.2 ⟨h, hh, k, hk, rfl⟩⟩
 
 /-- The space of double cosets `H \ G / K` has the quotient topology of `G`. -/

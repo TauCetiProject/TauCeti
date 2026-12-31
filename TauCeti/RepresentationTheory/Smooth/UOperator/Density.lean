@@ -51,30 +51,6 @@ namespace Representation
 variable {k G : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   {K : Subgroup G} [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K)
 
-/-- Over an algebraically closed field, an endomorphism of the finite-dimensional space `V^K` of an
-irreducible representation extends to an endomorphism of `V` that commutes with `End_{k[G]}(V)`. -/
-private theorem exists_end_asModule_eq {k G V : Type*} [Field k] [IsAlgClosed k] [Group G]
-    [AddCommGroup V] [Module k V] {K : Subgroup G} (ρ : Representation k G V) [ρ.IsIrreducible]
-    [FiniteDimensional k (invariants (ρ.comp K.subtype))]
-    (φ : Module.End k (invariants (ρ.comp K.subtype))) :
-    ∃ f : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
-      ∀ v : invariants (ρ.comp K.subtype),
-        f (ρ.asModuleEquiv.symm v) = ρ.asModuleEquiv.symm (φ v) := by
-  rcases subsingleton_or_nontrivial (invariants (ρ.comp K.subtype)) with _ | _
-  · exact ⟨0, fun v ↦ by rw [Subsingleton.elim v 0, map_zero, ZeroMemClass.coe_zero, map_zero,
-      map_zero]⟩
-  -- By Schur's lemma, `End_{k[G]}(V)` consists of scalars.
-  have hS : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := by
-    rw [← (IntertwiningMap.equivAlgEnd (ρ := ρ)).toAlgHom.comp_algebraMap, RingHom.coe_comp]
-    exact (IntertwiningMap.equivAlgEnd (ρ := ρ)).surjective.comp
-      (IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants
-        (ρ := ρ) K.subtype).surjective
-  obtain ⟨F, hF⟩ := (Submodule.subtype _ ∘ₗ φ).exists_extend
-  refine ⟨(ρ.asModuleEquiv.symm.conj F).extendScalarsOfSurjective hS, fun v ↦ ?_⟩
-  rw [LinearMap.extendScalarsOfSurjective_apply, LinearEquiv.conj_apply_apply,
-    LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply]
-  exact congrArg ρ.asModuleEquiv.symm (LinearMap.congr_fun hF v)
-
 variable {ι : Type*} {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
   {ρ : ∀ i, Representation k G (V i)} [∀ i, IsSmooth (ρ i)]
 
@@ -147,7 +123,7 @@ theorem span_range_invariantsUOperator_eq_top [IsAlgClosed k]
     Submodule.span k (Set.range fun g i ↦ (ρ i).invariantsUOperator K hK g) = ⊤ := by
   classical
   refine eq_top_iff.2 fun φ _ ↦ ?_
-  choose f hf using fun i ↦ exists_end_asModule_eq (ρ i) (φ i)
+  choose f hf using fun i ↦ IsIrreducible.exists_end_asModule_apply_eq (ρ := ρ i) K.subtype (φ i)
   let b (i : ι) := finBasis k (invariants ((ρ i).comp K.subtype))
   obtain ⟨e, he, h⟩ := exists_mem_span_forall_mem_apply_eq hK hne f fun i ↦ Finset.univ.image (b i)
   suffices e = φ from this ▸ he
