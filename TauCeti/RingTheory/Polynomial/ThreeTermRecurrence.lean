@@ -41,6 +41,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   applied to the coefficients.
 * `Polynomial.monicThreeTerm_congr`: `p_n` depends only on `α₀, …, α_{n-1}` and
   `β₁, …, β_{n-1}`.
+* `Polynomial.monicThreeTerm_eq_iff`: the sequence `(p_n)` determines the coefficients `α_n` and,
+  for `n ≥ 1`, `β_n`.
 * `Polynomial.C_prod_mul_eq_mul_monicThreeTerm_of_X_mul_eq`: a solution `p` of the recurrence
   `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}` in degrees below `n` satisfies
   `a₀ ⋯ a_{n-1} p_n = p₀ · monicThreeTerm b β n` with `β_k = a_{k-1} c_k`.
@@ -225,6 +227,39 @@ theorem monicThreeTerm_congr {α' β' : ℕ → R} {n : ℕ} (hα : ∀ k < n, �
     rw [monicThreeTerm_add_two, monicThreeTerm_add_two, hα (n + 1) (by omega),
       hβ (n + 1) (by omega) (by omega), ih₀ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦
         hβ k hk (by omega), ih₁ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦ hβ k hk (by omega)]
+
+variable {α β} in
+/-- **The recurrence polynomials determine the coefficients.** Two recurrences have the same
+polynomials iff they have the same coefficients `α_n`, and the same `β_n` for `n ≥ 1`. -/
+theorem monicThreeTerm_eq_iff {α' β' : ℕ → R} :
+    monicThreeTerm α β = monicThreeTerm α' β' ↔ α = α' ∧ ∀ n, β (n + 1) = β' (n + 1) := by
+  refine ⟨fun h ↦ ?_, fun ⟨hα, hβ⟩ ↦ funext fun n ↦ monicThreeTerm_congr (fun k _ ↦ by rw [hα])
+    fun k hk _ ↦ ?_⟩
+  · nontriviality R
+    have h₀ : α 0 = α' 0 := by simpa using congrFun h 1
+    -- the difference of the two recurrences for `p_{n+2}`
+    have hrec (n : ℕ) : C (α' (n + 1) - α (n + 1)) * monicThreeTerm α β (n + 1) =
+        C (β (n + 1) - β' (n + 1)) * monicThreeTerm α β n := by
+      have h₂ := congrFun h (n + 2)
+      rw [monicThreeTerm_add_two, monicThreeTerm_add_two, ← h] at h₂
+      rw [C_sub, C_sub]
+      linear_combination h₂
+    have hcoeff (n : ℕ) : (monicThreeTerm α β n).coeff n = 1 := by
+      simpa using (monic_monicThreeTerm α β n).coeff_natDegree
+    have hα (n : ℕ) : α' (n + 1) - α (n + 1) = 0 := by
+      have hlt : (monicThreeTerm α β n).coeff (n + 1) = 0 :=
+        coeff_eq_zero_of_natDegree_lt (by simp)
+      simpa only [coeff_C_mul, hcoeff, hlt, mul_one, mul_zero] using
+        congrArg (fun q ↦ q.coeff (n + 1)) (hrec n)
+    refine ⟨funext fun n ↦ ?_, fun n ↦ ?_⟩
+    · cases n with
+      | zero => exact h₀
+      | succ n => exact (sub_eq_zero.1 (hα n)).symm
+    · have := congrArg (fun q ↦ q.coeff n) (hrec n)
+      simp only [hα, C_0, zero_mul, coeff_zero, coeff_C_mul, hcoeff, mul_one] at this
+      exact sub_eq_zero.1 this.symm
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk.ne'
+    exact hβ k
 
 /-- **A three-term recurrence in its second form is a rescaled monic recurrence**, in a
 division-free form. Let `x p₀ = a₀ p₁ + b₀ p₀` (when `0 < n`) and

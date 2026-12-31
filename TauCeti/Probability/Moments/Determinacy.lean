@@ -74,6 +74,8 @@ moment-generating function takes on an arbitrarily small neighbourhood of the or
   measure moment-determinate among *all* measures with finite moments, not only among those with
   exponential moments. The exponential moment passes to every measure with the same moments by
   `TauCeti.integrable_exp_mul_abs_of_integral_pow_le`.
+* `MeasureTheory.Measure.IsMomentDeterminate.smul`: finite multiples of a moment-determinate
+  measure are moment-determinate.
 
 ## References
 
@@ -266,6 +268,8 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+open scoped ENNReal
+
 /-- A measure `μ` on `ℝ` is *moment-determinate* if all of its polynomial moments `∫ xⁿ dμ` are
 finite and `μ` is the only measure on `ℝ` with these moments: every measure `ν` with finite
 moments `∫ xⁿ dν = ∫ xⁿ dμ` is `μ`. Taking `n = 0` shows that such `ν` are finite.
@@ -316,6 +320,22 @@ theorem of_isCompact_of_measure_compl_eq_zero {μ : Measure ℝ} [IsFiniteMeasur
   refine of_integrable_exp_mul_abs one_pos ?_
   rw [← restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμK)]
   exact ContinuousOn.integrableOn_compact hK (by fun_prop)
+
+/-- A finite multiple of a moment-determinate measure is moment-determinate. The factor `0` is
+allowed: the zero measure is the only measure with vanishing moments. -/
+protected theorem smul {μ : Measure ℝ} (h : μ.IsMomentDeterminate) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    (c • μ).IsMomentDeterminate := by
+  rcases eq_or_ne c 0 with rfl | hc₀
+  · rw [zero_smul]
+    exact of_integrable_exp_mul_abs one_pos integrable_zero_measure
+  refine ⟨fun n ↦ (h.integrable_pow n).smul_measure hc, fun {ν} hν hmom ↦ ?_⟩
+  have hc₁ : c.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hc₀, hc⟩
+  have key : c⁻¹ • ν = μ := by
+    refine h.eq_of_forall_integral_pow_eq
+      (fun n ↦ (hν n).smul_measure (ENNReal.inv_ne_top.2 hc₀)) fun n ↦ ?_
+    rw [integral_smul_measure, hmom, integral_smul_measure, ENNReal.toReal_inv,
+      inv_smul_smul₀ hc₁]
+  rw [← key, smul_smul, ENNReal.mul_inv_cancel hc₀ hc, one_smul]
 
 end IsMomentDeterminate
 
