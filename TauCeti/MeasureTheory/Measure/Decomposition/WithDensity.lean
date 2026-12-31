@@ -23,12 +23,17 @@ to `μ.withDensity f`, where the zeros and the infinities of `f` matter. The cri
 * `MeasureTheory.Measure.singularPart_self_withDensity`: if `f` is almost everywhere finite, the
   singular part of `μ` with respect to `μ.withDensity f` is the restriction of `μ` to `{f = 0}`.
 * `MeasureTheory.Measure.rnDeriv_self_withDensity`: if `μ.withDensity f` is σ-finite, the density of
-  `μ` with respect to `μ.withDensity f` is `f⁻¹`.
-* `MeasureTheory.Measure.singularPart_self_withDensity_inv`,
-  `MeasureTheory.Measure.rnDeriv_self_withDensity_inv`: the same for the density `f⁻¹`. The singular
-  part is the restriction of `μ` to `{f = ∞}`, and the density is `f`.
-* `MeasureTheory.Measure.withDensity_inv_rnDeriv`: if `μ ≪ ν`, weighting `μ` by the inverse of its
-  density with respect to `ν` restricts `ν` to the set where this density is nonzero.
+  `μ` with respect to `μ.withDensity f` is `f⁻¹`, almost everywhere for `μ.withDensity f`.
+* `MeasureTheory.Measure.singularPart_self_withDensity_inv`: if `f` is almost everywhere nonzero,
+  the singular part of `μ` with respect to `μ.withDensity f⁻¹` is the restriction of `μ` to
+  `{f = ∞}`.
+* `MeasureTheory.Measure.rnDeriv_self_withDensity_inv`: if `μ.withDensity f⁻¹` is σ-finite, the
+  density of `μ` with respect to it is `f`, almost everywhere for `μ.withDensity f⁻¹`. If `f` is
+  `μ`-almost everywhere finite, this holds `μ`-almost everywhere
+  (`MeasureTheory.Measure.rnDeriv_self_withDensity_inv_of_ae_ne_top`).
+* `MeasureTheory.Measure.withDensity_inv_rnDeriv`: if `μ` is σ-finite, has a Lebesgue decomposition
+  with respect to `ν` and satisfies `μ ≪ ν`, weighting `μ` by the inverse of its density with
+  respect to `ν` restricts `ν` to the set where this density is nonzero.
 -/
 
 public section
@@ -68,7 +73,8 @@ theorem singularPart_self_withDensity (hf : AEMeasurable f μ) (hf_top : ∀ᵐ 
   filter_upwards [(withDensity_absolutelyContinuous μ f).ae_le hf.ae_eq_mk] with x hx
   simp [hx]
 
-/-- If `μ.withDensity f` is σ-finite, the density of `μ` with respect to it is `f⁻¹`. -/
+/-- If `μ.withDensity f` is σ-finite, the density of `μ` with respect to it is `f⁻¹`, almost
+everywhere for `μ.withDensity f`. -/
 theorem rnDeriv_self_withDensity (hf : AEMeasurable f μ) [SigmaFinite (μ.withDensity f)] :
     μ.rnDeriv (μ.withDensity f) =ᵐ[μ.withDensity f] f⁻¹ :=
   (eq_rnDeriv₀ (hf.inv.mono_ac (withDensity_absolutelyContinuous _ _))
@@ -99,8 +105,9 @@ theorem rnDeriv_self_withDensity_inv_of_ae_ne_top (hf : AEMeasurable f μ)
   ((absolutelyContinuous_self_withDensity_inv_iff hf).2 hf_top).ae_eq
     (rnDeriv_self_withDensity_inv hf)
 
-/-- If `μ ≪ ν`, weighting `μ` by the inverse of its density with respect to `ν` restricts `ν` to the
-set where this density is nonzero. -/
+/-- If `μ` is σ-finite, has a Lebesgue decomposition with respect to `ν` and satisfies `μ ≪ ν`,
+weighting `μ` by the inverse of its density with respect to `ν` restricts `ν` to the set where this
+density is nonzero. -/
 theorem withDensity_inv_rnDeriv [SigmaFinite μ] [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν) :
     μ.withDensity (μ.rnDeriv ν)⁻¹ = ν.restrict {x | μ.rnDeriv ν x ≠ 0} := by
   have := withDensity_withDensity_inv_of_ae_ne_top (measurable_rnDeriv μ ν).aemeasurable

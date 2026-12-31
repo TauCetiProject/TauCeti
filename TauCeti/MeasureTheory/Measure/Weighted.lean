@@ -18,8 +18,8 @@ and dividing by the total weight. The construction is totalized to the zero meas
 normalizing integral is zero or infinite.
 
 The main results compute its density, integrals, and iterated weightings. For an almost
-everywhere measurable weight `w` with positive finite total weight `Z`, the base measure is, in
-turn, the weighted measure with density `Z / w` plus its restriction to the zero set of `w`
+everywhere measurable weight `w` with finite total weight `Z`, the base measure is, in turn, the
+weighted measure with density `Z / w` plus its restriction to the zero set of `w`
 (`MeasureTheory.Measure.eq_restrict_add_withDensity_weighted`), and that restriction is the
 singular part (`MeasureTheory.Measure.singularPart_weighted_right`). With no condition on `Z`, the
 Radon–Nikodym derivative of the base measure with respect to the weighted measure is `Z / w`
@@ -146,14 +146,24 @@ theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0
   simpa using (restrict_mutuallySingular_withDensity hw.coe_nnreal_ennreal).mono_ac .rfl
     weighted_absolutelyContinuous_withDensity
 
-/-- For an almost everywhere measurable weight with positive finite total weight `Z`, the base
-measure is its restriction to the zero set of the weight plus the weighted measure with density
-`Z / w`. -/
+/-- If the total weight is zero, the restriction of the base measure to the zero set of the weight
+is the base measure. -/
+private theorem restrict_eq_self_of_lintegral_eq_zero {μ : Measure α} {w : α → ℝ≥0}
+    (hw : AEMeasurable w μ) (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = 0) :
+    μ.restrict {x | w x = 0} = μ :=
+  restrict_eq_self_of_ae_mem <|
+    ((lintegral_eq_zero_iff' hw.coe_nnreal_ennreal).1 h0).mono fun _ hx => by simpa using hx
+
+/-- For an almost everywhere measurable weight with finite total weight `Z`, the base measure is its
+restriction to the zero set of the weight plus the weighted measure with density `Z / w`. A zero
+total weight is allowed: then the weighted measure is zero and `w = 0` almost everywhere. -/
 theorem eq_restrict_add_withDensity_weighted {μ : Measure α} {w : α → ℝ≥0}
-    (hw : AEMeasurable w μ) (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0)
-    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    (hw : AEMeasurable w μ) (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ = μ.restrict {x | w x = 0} +
       (μ.weighted w).withDensity fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
+  · rw [weighted_eq_zero_of_lintegral_eq_zero h0, withDensity_zero_left, add_zero,
+      restrict_eq_self_of_lintegral_eq_zero hw h0]
   have hdiv : (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) =
       (∫⁻ y, (w y : ℝ≥0∞) ∂μ) • (fun x => (w x : ℝ≥0∞))⁻¹ :=
     funext fun _ => div_eq_mul_inv _ _
@@ -176,12 +186,15 @@ theorem rnDeriv_weighted_right (μ : Measure α) {w : α → ℝ≥0} (hw : AEMe
   rw [hx, Pi.inv_apply, ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl (ENNReal.inv_ne_top.2 h0)),
     inv_inv, div_eq_mul_inv]
 
-/-- For an almost everywhere measurable weight with positive finite total weight, the singular
+/-- For an almost everywhere measurable weight with finite total weight, possibly zero, the singular
 part of the base measure with respect to the weighted measure is its restriction to the zero set
 of the weight. -/
 theorem singularPart_weighted_right {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasurable w μ)
-    (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0) (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     μ.singularPart (μ.weighted w) = μ.restrict {x | w x = 0} := by
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
+  · rw [weighted_eq_zero_of_lintegral_eq_zero h0, singularPart_zero_right,
+      restrict_eq_self_of_lintegral_eq_zero hw h0]
   rw [weighted_eq_withDensity μ hw, singularPart_self_withDensity
     (hw.coe_nnreal_ennreal.const_mul _)
     (ae_of_all _ fun _ => ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 h0) ENNReal.coe_ne_top)]

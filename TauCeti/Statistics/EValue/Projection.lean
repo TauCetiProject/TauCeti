@@ -28,8 +28,9 @@ with this measure.
   absolute continuity holds if and only if `X` is finite `P`-almost everywhere
   (`MeasureTheory.absolutelyContinuous_self_withDensity_inv_iff`).
 
-The Lebesgue decomposition of `P` with respect to the projection does not depend on `S`, and it is
-given by results on arbitrary functions `X`. For a numeraire, the first result above shows that the
+The Lebesgue decomposition of `P` with respect to the projection does not depend on `S`. It is given
+by results on arbitrary `P`-almost everywhere measurable functions `X`, which use neither the
+e-variable condition nor the bound on ratios. For a numeraire, the first result above shows that the
 projection is a finite measure. Then `X` is nonzero `P`-almost everywhere
 (`MeasureTheory.ae_ne_top_of_sigmaFinite_withDensity`, for the density `X⁻¹`), and these results
 apply:

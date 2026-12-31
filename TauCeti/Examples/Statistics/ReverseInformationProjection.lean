@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.Projection
 import TauCeti.MeasureTheory.Measure.Decomposition.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Topology.UnitInterval.Half
 
@@ -17,12 +18,13 @@ import TauCeti.Topology.UnitInterval.Half
 # Checks of the reverse information projection
 
 The reverse information projection of `P` on a null hypothesis is the measure with density `X⁻¹`
-with respect to `P`, for a numeraire `X`. In both examples `P` is a probability measure, and the
-mass of the projection can be smaller than `1`.
+with respect to `P`, for a numeraire `X`. The mass of the projection can be smaller than `1`, even
+if `P` is a probability measure.
 
 * For the null `{Q}` and an alternative `P ≪ Q`, a numeraire is the likelihood ratio `dP/dQ`. If `P`
-  is the conditional law of `Q` given an event `A`, the projection is the restriction of `Q` to `A`,
-  of mass `Q A`.
+  is the conditional law of `Q` given an event `A` with `Q A ≠ 0`, the projection is the restriction
+  of `Q` to `A`, of mass `Q A`. The identity between measures also holds if `Q A = 0`: then `Q[|A]`
+  and the restriction are both zero.
 * For the null `{δ_false}` on `Bool` and the fair Bernoulli law, the function with value `1` at
   `false` and `∞` at `true` is a numeraire. The projection is `δ_false / 2`, of mass `1/2`, which is
   the bound of `TauCeti.withDensity_inv_univ_le`. The alternative is not absolutely continuous with
@@ -40,17 +42,9 @@ namespace TauCeti.Examples.ReverseInformationProjection
 
 /-- The projection of the conditional law `Q[|A]` on the null `{Q}` is the restriction of `Q` to
 `A`. -/
-theorem withDensity_inv_rnDeriv_cond {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧)
-    [IsFiniteMeasure Q] {A : Set 𝓧} (hA : MeasurableSet A) :
-    Q[|A].withDensity (Q[|A].rnDeriv Q)⁻¹ = Q.restrict A := by
-  have hdens : Q[|A] = Q.withDensity (A.indicator fun _ ↦ (Q A)⁻¹) := by
-    rw [withDensity_indicator hA, withDensity_const, ProbabilityTheory.cond]
-  rw [withDensity_inv_rnDeriv cond_absolutelyContinuous]
-  refine restrict_congr_set ?_
-  have hrn := rnDeriv_withDensity Q (measurable_const.indicator hA (f := fun _ ↦ (Q A)⁻¹))
-  rw [← hdens] at hrn
-  filter_upwards [hrn] with x hx
-  simp [hx]
+example {𝓧 : Type*} [MeasurableSpace 𝓧] (Q : Measure 𝓧) [IsFiniteMeasure Q] {A : Set 𝓧}
+    (hA : MeasurableSet A) : Q[|A].withDensity (Q[|A].rnDeriv Q)⁻¹ = Q.restrict A :=
+  Q.withDensity_inv_rnDeriv_cond hA.nullMeasurableSet (measure_ne_top Q A)
 
 /-! ### An infinite numeraire -/
 
