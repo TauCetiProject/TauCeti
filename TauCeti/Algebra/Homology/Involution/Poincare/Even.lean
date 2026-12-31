@@ -468,6 +468,12 @@ theorem mk_eq_mk_of_quasiIso (hX : X.IsEven) (φ : X.complex ⟶ Y.complex) [Qua
     (hX.of_homologyMap_eq φ hφ) φ hφ
   exact mk_eq_mk_of_boundary_eq hX _ hP h
 
+/-- Isometric even Poincaré complexes have the same class in the short even L-group. -/
+theorem mk_eq_mk_of_isIsometric (hX : X.IsEven) (h : IsIsometric X Y) :
+    mk X hX = mk Y (h.isEven_iff.1 hX) := by
+  obtain ⟨e, he⟩ := isIsometric_iff.1 h
+  exact mk_eq_mk_of_quasiIso hX e.hom he
+
 end
 
 /-! ### The universal property -/
