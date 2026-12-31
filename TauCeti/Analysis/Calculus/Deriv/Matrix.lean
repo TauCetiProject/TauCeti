@@ -20,7 +20,6 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Instances.Matrix.Trace
 
 /-!
@@ -28,11 +27,9 @@ import TauCeti.Topology.Instances.Matrix.Trace
 
 The transpose and the trace commute with differentiation (`HasDerivAt.matrix_transpose`,
 `HasDerivAt.matrix_trace`), and a curve of matrices is differentiable (within a set) if and
-only if every entry is (`Matrix.hasDerivWithinAt_iff_entries`, `Matrix.hasDerivAt_iff_entries`,
-with the entrywise constructors `Matrix.hasDerivWithinAt_of_entries`,
-`Matrix.hasDerivAt_of_entries` for finite matrices under the `L∞` operator norm). The inverse has
-derivative `-A⁻¹ * A' * A⁻¹` at an invertible matrix (`HasDerivAt.matrix_inv`, and entrywise
-`Matrix.hasDerivWithinAt_inv_of_entries`). Entrywise derivatives obey the product rule
+only if every entry is (`Matrix.hasDerivWithinAt_iff_entries`, `Matrix.hasDerivAt_iff_entries`).
+The inverse has derivative `-A⁻¹ * A' * A⁻¹` at an invertible matrix (`HasDerivAt.matrix_inv`, and
+entrywise `Matrix.hasDerivWithinAt_inv_of_entries`). Entrywise derivatives obey the product rule
 `(A B)' = A' B + A B'` (`Matrix.hasDerivWithinAt_mul_of_entries`) and constant sandwiching
 `(L M R)' = L M' R` (`Matrix.hasDerivWithinAt_const_mul_mul_const_of_entries`). Along a set with
 unique derivative at `t`, the derivative of a curve of Hermitian matrices is Hermitian, provided
@@ -260,12 +257,8 @@ theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedFi
     (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)
     (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian := by
   have hHt : (H t).IsHermitian := by
-    have : (nhdsWithin t s).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hs.mem_closure
-    have htend : Filter.Tendsto H (nhdsWithin t s) (nhds (H t)) :=
-      tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦
-        (hasDerivWithinAt_iff_entries.1 hHd i j).continuousWithinAt.tendsto
     have hmem : H t ∈ closure {X : Matrix n n R | X.IsHermitian} :=
-      mem_closure_of_tendsto htend (Filter.eventually_of_mem self_mem_nhdsWithin hH)
+      hHd.hasFDerivWithinAt.continuousWithinAt.mem_closure hs.mem_closure (fun _ hτ ↦ hH _ hτ)
     rwa [Matrix.isClosed_setOfPred_isHermitian.closure_eq] at hmem
   have hstar_lin :
       ((starL' 𝕜 : Matrix n n R ≃L[𝕜] Matrix n n R).toContinuousLinearMap ∘L
@@ -282,33 +275,6 @@ theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedFi
     hstar.congr (fun τ hτ ↦ (hH τ hτ).isSelfAdjoint.star_eq.symm)
       hHt.isSelfAdjoint.star_eq.symm
   exact IsSelfAdjoint.isHermitian (hs.eq_deriv s hsame hHd)
-
-/-- **A matrix curve is differentiated entrywise.** If every entry of a matrix curve `A` has
-derivative given by the corresponding entry of `A'` at `t` within `s`, then `A` has derivative `A'`
-there, for the `L∞` operator norm on matrices. That norm induces the entrywise topology
-(`Matrix.linftyOpTopologicalSpace_eq`), along which `Matrix.of` is continuous as the identity. -/
-theorem hasDerivWithinAt_of_entries {𝕜 α m n : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Finite m] [Finite n] {A : 𝕜 → Matrix m n α}
-    {A' : Matrix m n α} {s : Set 𝕜} {t : 𝕜}
-    (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t) : HasDerivWithinAt A A' s t := by
-  have := Fintype.ofFinite m
-  have := Fintype.ofFinite n
-  -- Read `A` as a curve in the product space of its entries.
-  have hA' : HasDerivWithinAt (fun τ ↦ of.symm (A τ)) (of.symm A') s t :=
-    hasDerivWithinAt_pi.2 fun i ↦ hasDerivWithinAt_pi.2 fun j ↦ hA i j
-  have h := (ofContinuousLinearEquiv 𝕜).hasFDerivAt.comp_hasDerivWithinAt t hA'
-  simp only [Function.comp_def, ContinuousLinearEquiv.coe_coe, coe_ofContinuousLinearEquiv,
-    Equiv.apply_symm_apply] at h
-  exact h
-
-/-- **A matrix curve is differentiated entrywise.** If every entry of a matrix curve `A` has
-derivative given by the corresponding entry of `A'` at `t`, then `A` has derivative `A'` at `t`,
-for the `L∞` operator norm on matrices. -/
-theorem hasDerivAt_of_entries {𝕜 α m n : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup α] [NormedSpace 𝕜 α] [Finite m] [Finite n] {A : 𝕜 → Matrix m n α}
-    {A' : Matrix m n α} {t : 𝕜} (hA : ∀ i j, HasDerivAt (fun τ ↦ A τ i j) (A' i j) t) :
-    HasDerivAt A A' t :=
-  hasDerivWithinAt_univ.1 <| hasDerivWithinAt_of_entries fun i j ↦ (hA i j).hasDerivWithinAt
 
 /-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
 has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry
@@ -373,7 +339,7 @@ theorem hasDerivWithinAt_det_of_entries_adjugate {s : Set 𝕜}
     (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t) :
     HasDerivWithinAt (fun τ ↦ (A τ).det) ((A t).adjugate * A').trace s t := by
   have h := ((differentiable_det (𝕜 := 𝕜') _).hasFDerivAt.restrictScalars 𝕜).comp_hasDerivWithinAt
-    t (hasDerivWithinAt_of_entries hA)
+    t (hasDerivWithinAt_iff_entries.2 hA)
   exact h.congr_deriv (fderiv_det_apply_adjugate _ _)
 
 /-- **Jacobi's adjugate formula along a curve.** If every entry of a matrix curve `A` has
@@ -420,6 +386,6 @@ theorem hasDerivWithinAt_inv_of_entries {s : Set 𝕜}
   -- Differentiate `A` as a matrix curve, invert, and read off the entries.
   exact hasDerivWithinAt_iff_entries.1
     (((hasFDerivAt_inv hdet).restrictScalars 𝕜).comp_hasDerivWithinAt t
-      (hasDerivWithinAt_of_entries hA)) i j
+      (hasDerivWithinAt_iff_entries.2 hA)) i j
 
 end Matrix

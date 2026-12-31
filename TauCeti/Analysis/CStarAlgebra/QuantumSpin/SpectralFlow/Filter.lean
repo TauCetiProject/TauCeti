@@ -8,9 +8,9 @@ module
 public import Mathlib.Basic.Real.Sign
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.Analysis.Fourier.PhysicalFrequency
+import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -127,17 +127,6 @@ private theorem unitDensityC_neg (t : ℝ) : unitDensityC (-t) = unitDensityC t 
     _ = 𝓕⁻ (unitCutoff : ℝ → ℂ) t :=
         (congrFun (Real.fourierInv_eq_fourier_comp_neg _) t).symm
 
-private theorem unitDensityC_im (t : ℝ) : (unitDensityC t).im = 0 := by
-  have hconj : star (unitDensityC t) = unitDensityC t := by
-    simp only [unitDensityC, SchwartzMap.fourierInv_coe]
-    rw [Real.star_fourierInv_apply]
-    refine congrArg (fun g : ℝ → ℂ ↦ 𝓕⁻ g t) (funext fun ξ ↦ ?_)
-    rw [unitCutoff_neg, unitCutoff_apply]
-    simp
-  have h := congrArg Complex.im hconj
-  simp only [Complex.star_def, Complex.conj_im] at h
-  linarith
-
 /-- The real even Schwartz density `φ` of integral `1` whose physical-frequency transform is a
 smooth even cutoff equal to `1` on `[-1/2, 1/2]` and supported in `(-1, 1)`. -/
 def unitFilterDensity : 𝓢(ℝ, ℝ) :=
@@ -154,18 +143,16 @@ theorem unitFilterDensity_eq :
   unfold unitFilterDensity unitDensityC unitCutoff unitBump
   rfl
 
-private theorem ofReal_unitFilterDensity (t : ℝ) : (unitFilterDensity t : ℂ) = unitDensityC t := by
-  apply Complex.ext
-  · simp [unitFilterDensity, SchwartzMap.postcompCLM_apply]
-  · simp [unitDensityC_im]
-
 /-- The complexified filter density equals the inverse Schwartz Fourier transform of the explicit
 low-pass cutoff. -/
 theorem ofReal_unitFilterDensity_eq_fourierInv (t : ℝ) :
     (unitFilterDensity t : ℂ) =
       (𝓕⁻ ((⟨1 / 2, 3 / 4, by norm_num, by norm_num⟩ : ContDiffBump (0 : ℝ)).lowPassSchwartz
-        (R := (2 * Real.pi)⁻¹) (inv_ne_zero (by positivity)))) t :=
-  ofReal_unitFilterDensity t
+        (R := (2 * Real.pi)⁻¹) (inv_ne_zero (by positivity)))) t := by
+  have h := (TauCeti.fourierInv_eq_re_of_map_neg_eq_conj (unitCutoff : ℝ → ℂ)
+    (fun ξ ↦ by rw [unitCutoff_neg, unitCutoff_apply]; simp) t).symm
+  simpa only [unitFilterDensity, SchwartzMap.postcompCLM_apply, Complex.reCLM_apply,
+    unitDensityC, unitCutoff, unitBump, SchwartzMap.fourierInv_coe] using h
 
 /-- The filter density `unitFilterDensity` is even. -/
 @[simp]
@@ -198,7 +185,8 @@ theorem integral_Ioi_unitFilterDensity :
 private theorem physFourier_unitFilterDensity_eq (ω : ℝ) :
     physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = (unitBump ω : ℂ) := by
   have heq : (fun t ↦ (unitFilterDensity t : ℂ)) = (unitDensityC : ℝ → ℂ) :=
-    funext ofReal_unitFilterDensity
+    funext fun t ↦ by simpa only [unitDensityC, unitCutoff, unitBump] using
+      ofReal_unitFilterDensity_eq_fourierInv t
   rw [heq, physFourier_eq_fourier, unitDensityC, ← SchwartzMap.fourier_coe,
     FourierTransform.fourier_fourierInv_eq]
   rw [unitCutoff_neg, unitCutoff_apply, mul_div_cancel₀ _ (by positivity)]
@@ -504,13 +492,11 @@ private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
       ((integrable_filter 1).congr (.of_forall filter_one))).integrableOn
   have hf_int : Integrable (fun t : ℝ ↦ Complex.exp (-s * (t : ℂ)) • f t)
       (volume.restrict (Set.Ioi 0)) :=
-    (show IntegrableOn (fun t : ℝ ↦ -Complex.I *
-        (Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * unitFilter t)) (Set.Ioi 0) volume from
-      hunit_on.const_mul (-Complex.I)).congr_fun (fun t ht ↦ by
+    (hunit_on.integrable.const_mul (-Complex.I)).congr <|
+      ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
         simp only [smul_eq_mul, hexp, f, unitFilter, ite_eq_left (mem_Ioi.1 ht)]
         linear_combination (unitTail t : ℂ) *
-          Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (by simp : -Complex.I * Complex.I = 1))
-      measurableSet_Ioi
+          Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (by simp : -Complex.I * Complex.I = 1)
   have hf'_int : Integrable (fun t : ℝ ↦ Complex.exp (-s * (t : ℂ)) • f' t)
       (volume.restrict (Set.Ioi 0)) :=
     ((integrable_cexp_smul_iff ω).2

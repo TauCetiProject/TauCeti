@@ -194,7 +194,7 @@ private lemma IsSectorialSolution.exists_eq_mul_const
       HasDerivAt (fun ξ ↦ F ξ u * formalExponential r (Λ u) ξ)
         ((cexp (-(r * ζ)) • A (cexp ζ) u) * (F ζ u * formalExponential r (Λ u) ζ)) ζ := by
     rw [Matrix.smul_mul]
-    exact Matrix.hasDerivAt_of_entries (h.hasDerivAt_mul_formalExponential hu hΛ hζ)
+    exact Matrix.hasDerivAt_iff_entries.2 (h.hasDerivAt_mul_formalExponential hu hΛ hζ)
   exact isOpen_logSector.exists_eq_mul_const_of_hasDerivAt_mul convex_logSector.isPreconnected
     dense_univ (fun ζ hζ ↦ (hsol h₁ ζ hζ).differentiableAt.differentiableWithinAt)
     (fun ζ hζ ↦ (hsol h₂ ζ hζ).differentiableAt.differentiableWithinAt) hζ₀

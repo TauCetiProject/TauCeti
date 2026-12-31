@@ -189,6 +189,21 @@ theorem _root_.Matrix.IsHermitian.hasDerivWithinAt_aeval_of_entries {M : ℝ →
     (star (u : Matrix n n 𝕜)) hP a b
   exact h.congr (fun t _ ↦ by rw [hconj t]) (by rw [hconj t₀])
 
+omit [Fintype n] [DecidableEq n] in
+/-- Given points `x : n → ℝ` covering a set `S : Set ℝ`, there is a real polynomial `p` whose
+Loewner matrix at `x` agrees with that of `f` and which agrees with `f` to first order on `S`. -/
+private theorem exists_polynomial_loewnerMatrix_eq_and_firstOrder [Finite n]
+    {S : Set ℝ} {x : n → ℝ} (hS : S ⊆ Set.range x) (f : ℝ → ℝ) :
+    ∃ p : ℝ[X],
+      (loewnerMatrix (fun y ↦ p.eval y) x : Matrix n n 𝕜) = loewnerMatrix f x ∧
+      ∀ y ∈ S, p.eval y = f y ∧ p.derivative.eval y = deriv f y := by
+  have := Fintype.ofFinite n
+  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) x
+  refine ⟨p, loewnerMatrix_congr (fun i ↦ (hp i).1)
+    (fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]), fun y hy ↦ ?_⟩
+  obtain ⟨i, rfl⟩ := hS hy
+  exact hp i
+
 /-- **The entrywise Daleckii–Krein formula along a curve.** Let `M : ℝ → Matrix n n 𝕜` be
 Hermitian on `s`, with `t₀ ∈ s` and entrywise derivative `M'` within `s` at `t₀`. If `f : ℝ → ℝ`
 is differentiable at every eigenvalue of `M t₀`, then each entry of `t ↦ cfc f (M t)` has
@@ -205,14 +220,12 @@ theorem _root_.Matrix.hasDerivWithinAt_cfc_of_entries {M : ℝ → Matrix n n �
           (star ((hM t₀ ht₀).eigenvectorUnitary : Matrix n n 𝕜) * M' *
             ((hM t₀ ht₀).eigenvectorUnitary : Matrix n n 𝕜))) *
         star ((hM t₀ ht₀).eigenvectorUnitary : Matrix n n 𝕜)) a b) s t₀ := by
-  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) (hM t₀ ht₀).eigenvalues
+  obtain ⟨p, hloew, hp⟩ := exists_polynomial_loewnerMatrix_eq_and_firstOrder (𝕜 := 𝕜)
+    (hM t₀ ht₀).spectrum_real_eq_range_eigenvalues.subset f
   have hpoly := (hM t₀ ht₀).hasDerivWithinAt_aeval_of_entries hM' p
-  rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
-    fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly
-  refine Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
-    (fun i j ↦ (hM' i j).differentiableWithinAt) hf (fun x hx ↦ ?_) (hpoly a b)
-  obtain ⟨i, rfl⟩ := (hM t₀ ht₀).spectrum_real_eq_range_eigenvalues ▸ hx
-  exact hp i
+  rw [hloew] at hpoly
+  exact Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
+    (fun i j ↦ (hM' i j).differentiableWithinAt) hf hp (hpoly a b)
 
 /-- **The entrywise Daleckii–Krein formula along a locally Hermitian curve.** Let
 `M : ℝ → Matrix n n 𝕜` be Hermitian in a neighborhood of `t₀` with entrywise derivative `M'` at
@@ -244,16 +257,14 @@ theorem _root_.Matrix.hasDerivWithinAt_cfc_diagonal_of_entries {M : ℝ → Matr
     (hM' : ∀ a b, HasDerivWithinAt (fun t ↦ M t a b) (M' a b) s t₀)
     (hf : ∀ i, DifferentiableAt ℝ f (x i)) (a b : n) :
     HasDerivWithinAt (fun t ↦ cfc f (M t) a b) ((loewnerMatrix f x ⊙ M') a b) s t₀ := by
-  obtain ⟨p, hp⟩ := exists_eval_eq_and_derivative_eval_eq f (deriv f) x
-  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x hM₀ hM' p
-  rw [loewnerMatrix_congr (g := f) (fun i ↦ (hp i).1)
-    fun i ↦ by rw [(p.hasDerivAt _).deriv, (hp i).2]] at hpoly
   have hspec : spectrum ℝ (M t₀) = Set.range x := by
     rw [hM₀, spectrum_real_diagonal_ofReal]
-  refine Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
-    (fun i j ↦ (hM' i j).differentiableWithinAt) ?_ (fun y hy ↦ ?_) (hpoly a b)
-  · rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i
-  · rw [hspec] at hy; obtain ⟨i, rfl⟩ := hy; exact hp i
+  obtain ⟨p, hloew, hp⟩ := exists_polynomial_loewnerMatrix_eq_and_firstOrder (𝕜 := 𝕜) hspec.subset f
+  have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x hM₀ hM' p
+  rw [hloew] at hpoly
+  exact Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries ht₀ hM
+    (fun i j ↦ (hM' i j).differentiableWithinAt)
+    (by rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i) hp (hpoly a b)
 
 /-- **The Daleckii–Krein formula.** Let `A` and `H` be Hermitian and let `f` be differentiable at
 every eigenvalue of `A`. Then `t ↦ cfc f (A + t • H)` is differentiable at `0`, with derivative

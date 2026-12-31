@@ -18,14 +18,18 @@ import TauCeti.Analysis.Matrix.Spectrum
 # First-order differentiation of the Hermitian functional calculus
 
 This module provides general entrywise remainder and transfer lemmas for differentiating
-`t ↦ cfc f (M t)` along a curve `M : ℝ → Matrix n n 𝕜` of Hermitian matrices on a set `s ⊆ ℝ`:
+`t ↦ cfc f (M t)` within `s ⊆ ℝ` at `t₀ ∈ s` along a curve `M : ℝ → Matrix n n 𝕜` that is
+Hermitian on `s` and entrywise differentiable within `s` at `t₀`:
 
-* `Matrix.hasDerivWithinAt_cfc_of_eq_zero_of_entries`: if `g : ℝ → ℝ` vanishes to first order at
-  every eigenvalue of `M t₀`, then `t ↦ cfc g (M t)` has entrywise derivative `0` within `s` at
+* `Matrix.hasDerivWithinAt_cfc_of_eq_zero_of_entries`: if `t₀ ∈ s`, `M` is Hermitian on `s` and
+  entrywise differentiable within `s` at `t₀`, and `g : ℝ → ℝ` vanishes to first order at every
+  real eigenvalue of `M t₀`, then `t ↦ cfc g (M t)` has entrywise derivative `0` within `s` at
   `t₀`.
-* `Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries`: if a real polynomial `p`
-  agrees with `f` to first order at every eigenvalue of `M t₀`, then an entry of `t ↦ cfc f (M t)`
-  has the same derivative within `s` at `t₀` as the corresponding entry of `t ↦ aeval (M t) p`.
+* `Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries`: if `t₀ ∈ s`, `M` is Hermitian
+  on `s` and entrywise differentiable within `s` at `t₀`, `f` is differentiable at every real
+  eigenvalue of `M t₀`, a real polynomial `p` agrees with `f` to first order at every real
+  eigenvalue of `M t₀`, and entry `(a, b)` of `t ↦ aeval (M t) p` has derivative `d` within `s` at
+  `t₀`, then entry `(a, b)` of `t ↦ cfc f (M t)` has derivative `d` within `s` at `t₀`.
 
 These lemmas use Weyl's perturbation bound (`Matrix.isBigO_eigenvalues₀_sub_within`) and the
 isometric continuous functional calculus for the `ℓ²` operator norm, and require only
@@ -43,8 +47,9 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- If `g : ℝ → ℝ` vanishes to first order at every real eigenvalue of `M t₀`, then
-`t ↦ cfc g (M t)` has entrywise derivative `0` within `s` at `t₀`. -/
+/-- If `t₀ ∈ s`, `M` is Hermitian on `s` and entrywise differentiable within `s` at `t₀`, and
+`g : ℝ → ℝ` vanishes to first order at every real eigenvalue of `M t₀`, then `t ↦ cfc g (M t)` has
+entrywise derivative `0` within `s` at `t₀`. -/
 theorem hasDerivWithinAt_cfc_of_eq_zero_of_entries {M : ℝ → Matrix n n 𝕜}
     {s : Set ℝ} {t₀ : ℝ} (ht₀ : t₀ ∈ s)
     (hM : ∀ t ∈ s, (M t).IsHermitian)
@@ -86,9 +91,11 @@ theorem hasDerivWithinAt_cfc_of_eq_zero_of_entries {M : ℝ → Matrix n n 𝕜}
     exact (Matrix.norm_apply_le_l2_opNorm (cfc g (M t)) a b).trans hnorm
   exact hO_cfc.trans_isLittleO (isLittleO_pi.2 ho)
 
-/-- Along a Hermitian curve `M`, an entry of `t ↦ cfc f (M t)` has derivative within `s` at `t₀`
-equal to that of `t ↦ aeval (M t) p` for any real polynomial `p` agreeing with `f` to first order
-at every real eigenvalue of `M t₀`. -/
+/-- If `t₀ ∈ s`, `M` is Hermitian on `s` and entrywise differentiable within `s` at `t₀`, `f` is
+differentiable at every real eigenvalue of `M t₀`, a real polynomial `p` agrees with `f` to first
+order at every real eigenvalue of `M t₀`, and entry `(a, b)` of `t ↦ aeval (M t) p` has derivative
+`d` within `s` at `t₀`, then entry `(a, b)` of `t ↦ cfc f (M t)` has derivative `d` within `s` at
+`t₀`. -/
 theorem hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries
     {M : ℝ → Matrix n n 𝕜} {s : Set ℝ} {t₀ : ℝ} {f : ℝ → ℝ} {p : ℝ[X]}
     (ht₀ : t₀ ∈ s) (hM : ∀ t ∈ s, (M t).IsHermitian)

@@ -22,8 +22,9 @@ relates it explicitly to Mathlib's `-2π` forward transform `𝓕`
 (`TauCeti.physFourier_eq_fourier`) and `+2π` inverse transform `𝓕⁻`
 (`TauCeti.physFourier_eq_fourierInv`), records its zero-frequency value
 (`TauCeti.physFourier_zero`), establishes its scaling rule for arbitrary real dilations
-(`TauCeti.physFourier_comp_mul`), decomposes functions of almost-everywhere definite parity
-over `(0, ∞)` (`TauCeti.physFourier_eq_integral_Ioi_add_smul`), and records that modulation by
+(`TauCeti.physFourier_comp_mul`), decomposes functions satisfying a reflection identity
+`f (-t) = s • f t` almost everywhere on `(0, ∞)`
+(`TauCeti.physFourier_eq_integral_Ioi_add_smul`), and records that modulation by
 `exp (i ω t)` preserves integrability with respect to any measure on `ℝ`
 (`TauCeti.integrable_cexp_smul_iff`).
 -/
@@ -92,18 +93,17 @@ theorem integrable_cexp_smul_iff {μ : Measure ℝ} (ω : ℝ) {f : ℝ → E} :
   have h := VectorFourier.fourierIntegral_convergent_iff (μ := μ) (f := f)
     Real.continuous_probChar (L := LinearMap.mul ℝ ℝ) continuous_mul (-ω)
   refine (integrable_congr (.of_forall fun t ↦ ?_)).trans h
-  change Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t =
-    (Real.probChar (-(t * -ω)) : ℂ) • f t
-  rw [Real.probChar_apply]
+  simp only [Circle.smul_def, LinearMap.mul_apply', Real.probChar_apply]
   congr 2
   push_cast
   ring
 
-/-- For a function `f : ℝ → E` satisfying `f (-t) = s • f t` almost everywhere (such as `s = 1`
-for even functions and `s = -1` for odd functions), the physical-frequency Fourier transform splits
-over `(0, ∞)` as `∫_{t > 0} exp (i ω t) • f t + s • ∫_{t > 0} exp (-i ω t) • f t`. No
+/-- For a function `f : ℝ → E` satisfying `f (-t) = s • f t` almost everywhere on `(0, ∞)` (such as
+`s = 1` for even functions and `s = -1` for odd functions), the physical-frequency Fourier transform
+splits over `(0, ∞)` as `∫_{t > 0} exp (i ω t) • f t + s • ∫_{t > 0} exp (-i ω t) • f t`. No
 integrability hypothesis is needed: if `f` is not integrable then all three integrals vanish. -/
-theorem physFourier_eq_integral_Ioi_add_smul {f : ℝ → E} {s : ℂ} (hs : ∀ᵐ t, f (-t) = s • f t)
+theorem physFourier_eq_integral_Ioi_add_smul {f : ℝ → E} {s : ℂ}
+    (hs : ∀ᵐ t ∂volume.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t)
     (ω : ℝ) :
     physFourier f ω =
       (∫ t in Set.Ioi (0 : ℝ), Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) +
@@ -116,7 +116,7 @@ theorem physFourier_eq_integral_Ioi_add_smul {f : ℝ → E} {s : ℂ} (hs : ∀
       hneg.integrableOn.smul s
     rw [physFourier_def, MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg hpos,
       ← integral_smul, ← integral_add hpos.integrableOn hsneg]
-    refine integral_congr_ae (ae_restrict_of_ae (hs.mono fun t ht ↦ ?_))
+    refine integral_congr_ae (hs.mono fun t ht ↦ ?_)
     simp only [ht, mul_neg, neg_mul, smul_comm s]
   · have hnot_full : ¬Integrable (fun t : ℝ ↦
         Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t) :=

@@ -77,8 +77,8 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
 * `MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul` — a function `f : ℝ → E`
-  satisfying `f (-t) = s • f t` almost everywhere is integrable on `ℝ` if and only if it is
-  integrable on `(0, ∞)`.
+  satisfying `f (-t) = s • f t` almost everywhere on `(0, ∞)` is integrable on `ℝ` if and only if
+  it is integrable on `(0, ∞)`.
 * `TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg` — for `f : E → ℝ≥0∞` on a
   real vector space, the lower integrals over two opposite rays add up to the one over the line.
 * `MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg` — `∫ x in s ∪ -s, g x ∂μ =
@@ -240,19 +240,19 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
 
-/-- A function `f : ℝ → E` satisfying the a.e. parity relation `f (-t) = s • f t` is integrable
-on `ℝ` if and only if it is integrable on `(0, ∞)`. -/
+/-- A function `f : ℝ → E` satisfying the a.e. reflection relation `f (-t) = s • f t` on `(0, ∞)`
+is integrable on `ℝ` if and only if it is integrable on `(0, ∞)`. -/
 theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {R E : Type*} [NormedAddCommGroup R]
     [NormedAddCommGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
-    {f : ℝ → E} {s : R} (hs : ∀ᵐ t, f (-t) = s • f t) :
+    {f : ℝ → E} {s : R} (hs : ∀ᵐ t ∂volume.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t) :
     Integrable f ↔ IntegrableOn f (Set.Ioi 0) := by
   refine ⟨Integrable.integrableOn, fun hfIoi ↦ ?_⟩
-  have hneg : ∀ᵐ t : ℝ, s • f (-t) = f t := by
-    have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving.ae hs
-    exact h.mono fun t ht ↦ by simpa only [neg_neg] using ht.symm
+  have hmp := (Measure.measurePreserving_neg (volume : Measure ℝ)).restrict_preimage_emb
+    measurableEmbedding_neg (Set.Iio (0 : ℝ))
+  rw [Set.neg_preimage, Set.neg_Iio, neg_zero] at hmp
   have hfIio : IntegrableOn f (Set.Iio 0) :=
-    (((show IntegrableOn f (Set.Ioi (-0)) volume by simpa using hfIoi).comp_neg_Iio).smul s).congr
-      (ae_restrict_of_ae hneg)
+    (hmp.integrable_comp_emb measurableEmbedding_neg).1
+      ((hfIoi.smul s).congr (hs.mono fun _ ht ↦ ht.symm))
   have hcompl : IntegrableOn f {0}ᶜ := by
     rw [← Set.Iio_union_Ioi]
     exact hfIio.union hfIoi

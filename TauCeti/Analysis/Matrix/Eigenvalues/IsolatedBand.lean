@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.OperatorMonotone.DaleckiiKrein
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
@@ -116,15 +117,10 @@ theorem abs_sub_ge_of_isIsolatedBand {H : Matrix n n 𝕜} {a b γ : ℝ}
     (h : H.IsIsolatedBand a b γ) {lam μ : ℝ}
     (hμ : μ ∈ spectrum ℝ H) (h1 : lam ∈ Set.Icc a b) (h2 : μ ∉ Set.Icc a b) :
     γ ≤ |lam - μ| := by
-  by_cases hγ0 : γ ≤ 0
-  · exact hγ0.trans (abs_nonneg _)
-  push Not at hγ0
-  rcases h μ hμ with hmem | hle | hge
-  · exact (h2 hmem).elim
-  · rw [abs_of_nonneg (by linarith [h1.1])]
-    linarith [h1.1]
-  · rw [abs_of_nonpos (by linarith [h1.2])]
-    linarith [h1.2]
+  have hd : γ ≤ Metric.infDist μ (Set.Icc a b) :=
+    ((isIsolatedBand_iff_infDist (h1.1.trans h1.2)).1 h μ hμ).resolve_left h2
+  have hle : γ ≤ dist μ lam := hd.trans (Metric.infDist_le_dist_of_mem h1)
+  rwa [Real.dist_eq, abs_sub_comm] at hle
 
 namespace IsIsolatedBand
 
@@ -215,11 +211,8 @@ theorem bandProjector_mul_self (H : Matrix n n 𝕜) (a b : ℝ) :
 /-- Every band projector commutes with its matrix `H` (for non-Hermitian `H` it is `0`). -/
 theorem bandProjector_mul_comm (H : Matrix n n 𝕜) (a b : ℝ) :
     H.bandProjector a b * H = H * H.bandProjector a b := by
-  by_cases hH : H.IsHermitian
-  · rw [bandProjector_def, hH.cfc_mul, hH.mul_cfc]
-    exact cfc_congr fun x _ ↦ mul_comm _ x
-  · rw [bandProjector_def, cfc_apply_of_not_predicate H (mt IsSelfAdjoint.isHermitian hH),
-      zero_mul, mul_zero]
+  rw [bandProjector_def]
+  exact (Commute.cfc_real (Commute.refl H) _).eq
 
 /-- Replacing the window `[a, b]` by any window `[a', b']` that captures the same spectral points
 of `H` leaves `bandProjector` unchanged. -/

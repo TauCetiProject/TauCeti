@@ -249,12 +249,13 @@ theorem star_mul_generator_mul_of_mem_unitary (γ : ℝ)
   let _ : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ _
   let u : unitary (Matrix n n ℂ) := ⟨U, hU⟩
   let e := Unitary.conjStarAlgAut ℂ (Matrix n n ℂ) u
-  let L : Matrix n n ℂ →ₗᵢ[ℝ] Matrix n n ℂ :=
-    ⟨(e.symm : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ).restrictScalars ℝ, StarAlgEquiv.norm_map e.symm⟩
+  let L : Matrix n n ℂ →ₗᵢ[ℂ] Matrix n n ℂ :=
+    ⟨e.symm.toLinearMap, StarAlgEquiv.norm_map e.symm⟩
+  have hLe (X : Matrix n n ℂ) : L X = e.symm X := by
+    rw [← LinearIsometry.coe_toLinearMap]
+    simp only [L, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv]
   have hL (X : Matrix n n ℂ) : L X = star U * X * U :=
-    Unitary.conjStarAlgAut_symm_apply (S := ℂ) u X
-  have hLe (X : Matrix n n ℂ) : L X = e.symm X :=
-    (hL X).trans (Unitary.conjStarAlgAut_symm_apply (S := ℂ) u X).symm
+    (hLe X).trans (Unitary.conjStarAlgAut_symm_apply (S := ℂ) u X)
   have hcont_e : Continuous e.symm := (StarAlgEquiv.isometry e.symm).continuous
   rw [generator_def, generator_def, ← hL, ← L.integral_comp_comm]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
@@ -357,8 +358,10 @@ private theorem loewnerMatrix_indicator_apply_eq_of_isIsolatedBand
 /-- **Commutator identity.** For `0 < γ`, Hermitian `H`, and an isolated band in `[a, b]` with
 window separation `γ`, `[generator γ H H', P]` equals the algebraic Daleckii–Krein expression
 `U (L ⊙ (Uᴴ H' U)) Uᴴ` for the widened indicator `(Set.Icc (a - γ / 2) (b + γ / 2)).indicator 1`.
-Along a differentiable curve with continuous moving window endpoints, this equals the derivative of
-the band projector by `hasDerivWithinAt_bandProjector_eq_commutator`. -/
+Along a Hermitian curve on `S ⊆ ℝ` with uniform window separation `γ > 0`, moving window endpoints
+continuous within `S` at `s₀ ∈ S`, and derivative `H'` within `S` at `s₀`, this equals the
+derivative of the band projector within `S` at `s₀` by
+`hasDerivWithinAt_bandProjector_eq_commutator`. -/
 theorem generator_mul_bandProjector_sub_bandProjector_mul_generator
     {γ : ℝ} (hγ : 0 < γ) {H : Matrix n n ℂ} (hH : H.IsHermitian) (H' : Matrix n n ℂ)
     {a b : ℝ} (hgap : H.IsIsolatedBand a b γ) :
@@ -497,18 +500,6 @@ theorem hasDerivAt_unitaryFlow (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
   have h := TauCeti.hasDerivAt_dysonSeriesLeft
     (continuous_clampedGenerator γ hH hHcont hH'cont) s
   rwa [clampedGenerator_of_mem hs] at h
-
-/-- Equivalent ODE form: `U' s = i • hermitianGenerator γ (H s) (H' s) * U s` for `s ∈ [0, 1]`,
-assuming `H` is Hermitian on `[0, 1]` and both `H` and `H'` are continuous on `[0, 1]`, for
-arbitrary `γ : ℝ`. (No Hermiticity of `H'` is required here.) -/
-theorem hasDerivAt_unitaryFlow_hermitian (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1))
-    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    HasDerivAt (unitaryFlow γ H H')
-      (Complex.I • hermitianGenerator γ (H s) (H' s) * unitaryFlow γ H H' s) s := by
-  rw [I_smul_hermitianGenerator]
-  exact hasDerivAt_unitaryFlow γ hH hHcont hH'cont hs
 
 /-- Uniqueness of the solution to `V' = A V`, `V 0 = 1` on `[0, 1]`, assuming `H` is Hermitian on
 `[0, 1]` and both `H` and `H'` are continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
