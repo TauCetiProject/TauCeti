@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Opposite
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.YElements
 public import TauCeti.Algebra.Group.Units.Opposite
 import TauCeti.Algebra.Algebra.Units.Hom
-import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.Units.Basic
 
 /-!
@@ -330,13 +329,6 @@ theorem dualRotation_eq_mul_X_zero :
 
 /-! ### The dual family -/
 
-private theorem commute_unitY (i j : Fin (n + 1)) : Commute (d.unitY i) (d.unitY j) :=
-  Commute.units_val_iff.mp (by rw [val_unitY, val_unitY]; exact d.Y_commute i j)
-
-private theorem unitY_cross (i : Fin n) :
-    (d.T i)⁻¹ * d.unitY i.castSucc * (d.T i)⁻¹ = s t⁻¹ * d.unitY i.succ :=
-  Units.ext (by simpa using d.Y_cross i)
-
 private theorem T_mul_inv_unitY_mul_T (i : Fin n) :
     d.T i * (d.unitY i.castSucc)⁻¹ * d.T i = s t * (d.unitY i.succ)⁻¹ := by
   have h' := congrArg (·⁻¹) (d.unitY_cross i)
@@ -367,9 +359,7 @@ def dual : CyclicData k Aᵐᵒᵖ q t n where
       congrArg Units.val (d.T_mul_inv_unitY_mul_T i)
   cross_distant i j hi hj := by
     rw [← Commute.units_val_iff]
-    have h : Commute (d.T i) (d.unitY j) :=
-      Commute.units_val_iff.mp (by simpa using d.commute_T_Y hi.symm hj.symm)
-    simpa using h.inv_right.units_val.op
+    simpa using (d.commute_T_unitY hi.symm hj.symm).inv_right.units_val.op
   cyclic_X i := by
     apply Units.ext
     apply unop_injective
@@ -439,20 +429,16 @@ private def dualityHom : H →ₐ[k] Hᵐᵒᵖ := lift (D).dual
 
 private theorem dualityHom_unitY (i : Fin (n + 1)) (m : ℤ) :
     dualityHom q t n ↑((D).unitY i ^ m) = op ↑((D).X i ^ (-m)) := by
-  have h : dualityHom q t n ↑((D).unitY i) = ↑(Units.opEquiv.symm (op ((D).X i)⁻¹)) := by
-    rw [CyclicData.val_unitY, dualityHom, lift_Y, CyclicData.dual_Y, Units.coe_opEquiv_symm,
-      unop_op]
-  rw [Units.map_val_zpow h, ← map_zpow, ← op_zpow, Units.coe_opEquiv_symm, unop_op, inv_zpow']
+  rw [dualityHom, lift_zpow_unitY, CyclicData.dual_unitY, Units.val_opEquiv_symm_zpow, unop_op,
+    inv_zpow']
 
 private theorem dualityHom_X (i : Fin (n + 1)) (m : ℤ) :
     dualityHom q t n ↑((D).X i ^ m) = op ↑((D).unitY i ^ (-m)) := by
-  rw [dualityHom, lift_zpow_X, CyclicData.dual_X, ← map_zpow, ← op_zpow, Units.coe_opEquiv_symm,
-    unop_op, inv_zpow']
+  rw [dualityHom, lift_zpow_X, CyclicData.dual_X, Units.val_opEquiv_symm_zpow, unop_op, inv_zpow']
 
 private theorem dualityHom_T (i : Fin n) (m : ℤ) :
     dualityHom q t n ↑((D).T i ^ m) = op ↑((D).T i ^ m) := by
-  rw [dualityHom, lift_zpow_T, CyclicData.dual_T, ← map_zpow, ← op_zpow, Units.coe_opEquiv_symm,
-    unop_op]
+  rw [dualityHom, lift_zpow_T, CyclicData.dual_T, Units.val_opEquiv_symm_zpow, unop_op]
 
 private theorem opComm_dualityHom_apply (x : Hᵐᵒᵖ) :
     AlgHom.opComm (dualityHom q t n) x = unop (dualityHom q t n (unop x)) := (rfl)
@@ -461,26 +447,30 @@ private theorem opComm_dualityHom_comp :
     (AlgHom.opComm (dualityHom q t n)).comp (dualityHom q t n) = AlgHom.id k H := by
   apply hom_ext_X_zero_Y_zero
   · have h := dualityHom_X q t n 0 1
-    have h' := dualityHom_unitY q t n 0 (-1)
     rw [zpow_one] at h
-    rw [AlgHom.comp_apply, opComm_dualityHom_apply, h, unop_op, h', unop_op, neg_neg, zpow_one,
-      AlgHom.id_apply]
+    simp only [AlgHom.comp_apply, opComm_dualityHom_apply, h, unop_op, dualityHom_unitY, neg_neg,
+      zpow_one, AlgHom.id_apply]
   · have h := dualityHom_unitY q t n 0 1
-    have h' := dualityHom_X q t n 0 (-1)
     rw [zpow_one, CyclicData.val_unitY] at h
-    rw [AlgHom.comp_apply, opComm_dualityHom_apply, h, unop_op, h', unop_op, neg_neg, zpow_one,
-      CyclicData.val_unitY, AlgHom.id_apply]
+    simp only [AlgHom.comp_apply, opComm_dualityHom_apply, h, unop_op, dualityHom_X, neg_neg,
+      zpow_one, CyclicData.val_unitY, AlgHom.id_apply]
   · intro i
     have h := dualityHom_T q t n i 1
     rw [zpow_one] at h
-    rw [AlgHom.comp_apply, opComm_dualityHom_apply, h, unop_op, h, unop_op, AlgHom.id_apply]
+    simp only [AlgHom.comp_apply, opComm_dualityHom_apply, h, unop_op, AlgHom.id_apply]
+
+/-- `dualityHom` is an involution, read pointwise through the opposite algebra. -/
+private theorem unop_dualityHom_unop_dualityHom (x : H) :
+    unop (dualityHom q t n (unop (dualityHom q t n x))) = x := by
+  rw [← opComm_dualityHom_apply, ← AlgHom.comp_apply, opComm_dualityHom_comp, AlgHom.id_apply]
 
 /-- The duality of the double affine Hecke algebra of `GL (n + 1)`, as an algebra isomorphism with
 the opposite algebra. It fixes the finite Hecke generators and exchanges `X i` with `(Y i)⁻¹`. -/
 def dualityEquiv : H ≃ₐ[k] Hᵐᵒᵖ :=
   AlgEquiv.ofAlgHom (dualityHom q t n) (AlgHom.opComm (dualityHom q t n))
-    (AlgHom.ext fun x ↦ unop_injective
-      (DFunLike.congr_fun (opComm_dualityHom_comp q t n) (unop x)))
+    (AlgHom.ext fun x ↦ by
+      rw [AlgHom.comp_apply, opComm_dualityHom_apply, AlgHom.id_apply]
+      exact unop_injective (unop_dualityHom_unop_dualityHom q t n (unop x)))
     (opComm_dualityHom_comp q t n)
 
 private theorem dualityEquiv_eq_dualityHom (x : H) : dualityEquiv q t n x = dualityHom q t n x := by
@@ -503,23 +493,23 @@ theorem unop_dualityEquiv (x : H) : unop (dualityEquiv q t n x) = duality q t n 
 @[simp]
 theorem duality_mul (x y : H) :
     duality q t n (x * y) = duality q t n y * duality q t n x :=
-  op_injective (map_mul (dualityEquiv q t n) x y)
+  op_injective (by simp only [op_mul, ← dualityEquiv_apply, map_mul])
 
 /-- Duality fixes the unit. -/
 @[simp]
-theorem duality_one : duality q t n 1 = 1 := op_injective (map_one (dualityEquiv q t n))
+theorem duality_one : duality q t n 1 = 1 :=
+  op_injective (by rw [← dualityEquiv_apply, map_one, op_one])
 
 /-- Duality fixes the scalars, and in particular both parameters. -/
 @[simp]
 theorem duality_algebraMap (r : k) : duality q t n (algebraMap k H r) = algebraMap k H r :=
-  op_injective ((dualityEquiv q t n).commutes r)
+  op_injective (by rw [← dualityEquiv_apply, AlgEquiv.commutes, MulOpposite.algebraMap_apply])
 
 /-- Duality is an involution. -/
 @[simp]
 theorem duality_duality (x : H) : duality q t n (duality q t n x) = x := by
   rw [← unop_dualityEquiv, ← unop_dualityEquiv, dualityEquiv_eq_dualityHom,
-    dualityEquiv_eq_dualityHom]
-  exact DFunLike.congr_fun (opComm_dualityHom_comp q t n) x
+    dualityEquiv_eq_dualityHom, unop_dualityHom_unop_dualityHom]
 
 /-- Duality is an involution, as a function. -/
 theorem duality_involutive : Function.Involutive (duality (k := k) q t n) := duality_duality q t n
@@ -535,8 +525,7 @@ theorem duality_val_zpow {u v : (H)ˣ} (h : duality q t n u = v) (m : ℤ) :
     duality q t n ↑(u ^ m) = ↑(v ^ m) := by
   have h' : dualityEquiv q t n u = ↑(Units.opEquiv.symm (op v)) := by
     rw [dualityEquiv_apply, h, Units.coe_opEquiv_symm, unop_op]
-  rw [← unop_dualityEquiv, Units.map_val_zpow h', ← map_zpow, ← op_zpow, Units.coe_opEquiv_symm,
-    unop_op, unop_op]
+  rw [← unop_dualityEquiv, Units.map_val_zpow h', Units.val_opEquiv_symm_zpow, unop_op, unop_op]
 
 /-- Duality sends powers of a coordinate to the opposite powers of the `Y`-element. -/
 @[simp]
@@ -597,5 +586,26 @@ theorem duality_π : duality q t n (D).π = (D).dualRotation := by
 @[simp]
 theorem duality_dualRotation : duality q t n (D).dualRotation = (D).π := by
   rw [← duality_π, duality_duality]
+
+/-- Duality sends powers of the rotation to powers of `X n (T 0 ⋯ T (n - 1))⁻¹`. -/
+@[simp]
+theorem duality_zpow_π (m : ℤ) : duality q t n ↑((D).π ^ m) = ↑((D).dualRotation ^ m) :=
+  duality_val_zpow q t n (duality_π q t n) m
+
+/-- Duality sends the inverse rotation to the inverse of `X n (T 0 ⋯ T (n - 1))⁻¹`. -/
+@[simp]
+theorem duality_inv_π : duality q t n ↑(D).π⁻¹ = ↑(D).dualRotation⁻¹ := by
+  simpa only [zpow_neg_one] using duality_zpow_π q t n (-1)
+
+/-- Duality sends powers of `X n (T 0 ⋯ T (n - 1))⁻¹` to powers of the rotation. -/
+@[simp]
+theorem duality_zpow_dualRotation (m : ℤ) :
+    duality q t n ↑((D).dualRotation ^ m) = ↑((D).π ^ m) :=
+  duality_val_zpow q t n (duality_dualRotation q t n) m
+
+/-- Duality sends the inverse of `X n (T 0 ⋯ T (n - 1))⁻¹` to the inverse rotation. -/
+@[simp]
+theorem duality_inv_dualRotation : duality q t n ↑(D).dualRotation⁻¹ = ↑(D).π⁻¹ := by
+  simpa only [zpow_neg_one] using duality_zpow_dualRotation q t n (-1)
 
 end TauCeti.DoubleAffineHeckeAlgebra

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Duality
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.UpperShear
+import Mathlib.Algebra.Group.AddChar
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -85,11 +86,9 @@ theorem lowerShear_symm : (lowerShear q t n c m).symm = lowerShear q t n c (-m) 
 /-- Integral powers of the shear scale its parameter. -/
 @[simp]
 theorem lowerShear_zpow : lowerShear q t n c m ^ l = lowerShear q t n c (l * m) := by
-  let f : Multiplicative ℤ →* (H ≃ₐ[k] H) :=
-    { toFun := fun a ↦ lowerShear q t n c a.toAdd
-      map_one' := lowerShear_zero q t n c
-      map_mul' := fun a b ↦ lowerShear_add q t n c a.toAdd b.toAdd }
-  simpa [f] using (map_zpow f (Multiplicative.ofAdd m) l).symm
+  let ψ : AddChar ℤ (H ≃ₐ[k] H) :=
+    ⟨lowerShear q t n c, lowerShear_zero q t n c, lowerShear_add q t n c⟩
+  simpa only [ψ, AddChar.coe_mk, smul_eq_mul] using (ψ.map_zsmul_eq_zpow l m).symm
 
 /-- All integral powers of the `Y`-elements are fixed. -/
 @[simp]
@@ -167,9 +166,7 @@ theorem lowerShear_inv_π : lowerShear q t n c m ↑(D).π⁻¹ = ↑(D).π⁻¹
 theorem lowerShear_X_zero : lowerShear q t n c m ((D).X 0) = (D).X 0 * (↑(V ^ m) : H) := by
   have hV : duality q t n ↑(Units.map (algebraMap k H : k →* H) c⁻¹ * (D).X 0) = ↑(V)⁻¹ := by
     simp [← map_inv]
-  have h := upperShear_zpow_unitY_zero q t n c⁻¹ m (-1)
-  rw [zpow_neg_one, zpow_neg_one, mul_inv_rev, ← zpow_neg] at h
-  rw [lowerShear_apply, duality_X, h, Units.val_mul, duality_mul, duality_inv_unitY,
+  rw [lowerShear_apply, duality_X, upperShear_inv_unitY_zero, duality_mul, duality_inv_unitY,
     duality_val_zpow q t n hV, inv_zpow', neg_neg]
 
 /-- Integral powers of the first coordinate go to powers of its image. -/

@@ -48,8 +48,12 @@ quadratic relations nor any relation involving the `X`'s. For `n = 0` there is a
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.commute_T_Y`: `T j` commutes with `Y i` unless
   `j + 1 = i` or `j = i`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_commute`: the `Y`-elements pairwise commute.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.commute_unitY`,
+  `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.unitY_cross`,
+  `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.commute_T_unitY`: the same relations for the units.
 * `TauCeti.DoubleAffineHeckeAlgebra.lift_Y`: the universal property `lift d` maps the
-  `Y`-elements of the generators to those of `d`.
+  `Y`-elements of the generators to those of `d`, with integral powers in
+  `TauCeti.DoubleAffineHeckeAlgebra.lift_zpow_unitY`.
 * `TauCeti.DoubleAffineHeckeAlgebra.hom_ext_X_zero_Y_zero`: a map out of the algebra is determined
   by its values on `X 0`, `Y 0` and the finite Hecke generators.
 
@@ -194,6 +198,23 @@ theorem Y_commute (i j : Fin (n + 1)) : d.Y i * d.Y j = d.Y j * d.Y i := by
   have hc (r : k) (x : A) : Commute (algebraMap k A r) x := Algebra.commute_algebraMap_left r x
   exact ((hc _ _).mul_left ((hc _ _).symm.mul_right h)).eq
 
+/-- **The `Y`-elements commute**, as units. -/
+theorem commute_unitY (i j : Fin (n + 1)) : Commute (d.unitY i) (d.unitY j) :=
+  Commute.units_val_iff.mp (by rw [val_unitY, val_unitY]; exact d.Y_commute i j)
+
+/-- **The cross relation for the normalized `Y`-elements**, as units:
+`(T i)⁻¹ Y i (T i)⁻¹ = t⁻¹ Y (i + 1)`. -/
+theorem unitY_cross (i : Fin n) :
+    (d.T i)⁻¹ * d.unitY i.castSucc * (d.T i)⁻¹ =
+      Units.map (algebraMap k A : k →* A) t⁻¹ * d.unitY i.succ :=
+  Units.ext (by simpa using d.Y_cross i)
+
+/-- **Distant commutation**, as units: `T j` commutes with `Y i` unless `j + 1 = i` or
+`j = i`. -/
+theorem commute_T_unitY {i : Fin (n + 1)} {j : Fin n} (h1 : j.castSucc ≠ i) (h2 : j.succ ≠ i) :
+    Commute (d.T j) (d.unitY i) :=
+  Commute.units_val_iff.mp (by rw [val_unitY]; exact d.commute_T_Y h1 h2)
+
 end TauCeti.DoubleAffineHeckeAlgebra.CyclicData
 
 namespace TauCeti.DoubleAffineHeckeAlgebra
@@ -209,6 +230,19 @@ theorem lift_Y (i : Fin (n + 1)) : lift d ((generators q t n).Y i) = d.Y i := by
     map_mul, map_mul, map_mul, AlgHom.commutes, lift_inv_π]
   simp only [Units.val_list_prod_map, map_list_prod, List.map_map, Function.comp_def, lift_T,
     lift_inv_T]
+
+/-- The universal property maps integral powers of the `Y`-elements of the generators to those
+of `d`. -/
+@[simp]
+theorem lift_zpow_unitY (i : Fin (n + 1)) (m : ℤ) :
+    lift d ↑((generators q t n).unitY i ^ m) = ↑(d.unitY i ^ m) :=
+  Units.map_val_zpow (by rw [CyclicData.val_unitY, CyclicData.val_unitY, lift_Y]) m
+
+/-- The universal property maps the inverse `Y`-elements of the generators to those of `d`. -/
+@[simp]
+theorem lift_inv_unitY (i : Fin (n + 1)) :
+    lift d ↑((generators q t n).unitY i)⁻¹ = ↑(d.unitY i)⁻¹ := by
+  simpa only [zpow_neg_one] using lift_zpow_unitY d i (-1)
 
 /-- An algebra map out of the double affine Hecke algebra is determined by its values on the
 finite Hecke generators and on the two elements `X 0` and `Y 0`. -/

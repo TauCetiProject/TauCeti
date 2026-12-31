@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.LowerShear
 public import TauCeti.KnotTheory.Burau.Reduced.Modular
 import TauCeti.Algebra.Algebra.Units.Hom
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The three-strand braid group acts on the GL double affine Hecke algebra
@@ -57,15 +58,10 @@ private theorem lowerShear_X_zero' :
   rw [zpow_one, zpow_one, zpow_neg_one, mul_inv_rev, map_inv, inv_inv] at h
   rw [h, (commute_scalar c _).eq]
 
-private theorem upperShear_inv_unitY_zero :
-    upperShear q t n c 1 ↑((D).unitY 0)⁻¹ = ↑((D).unitY 0 * (s c * (D).X 0))⁻¹ := by
-  simpa only [zpow_neg_one, zpow_one] using upperShear_zpow_unitY_zero q t n c 1 (-1)
-
 private theorem upperShear_mul_lowerShear_X_zero :
     upperShear q t n c 1 (lowerShear q t n c⁻¹ (-1) ↑((D).X 0)) = ↑((D).unitY 0)⁻¹ := by
   rw [lowerShear_X_zero']
-  simp [upperShear_inv_unitY_zero, Algebra.algebraMap_eq_smul_one, smul_smul, mul_assoc,
-    -CyclicData.val_unitY]
+  simp [Algebra.algebraMap_eq_smul_one, smul_smul, -CyclicData.val_unitY]
 
 /-- The left side of the braid relation sends `Y₀` to `c² Y₀ X₀ Y₀⁻¹`. -/
 private theorem upperShear_mul_lowerShear_mul_upperShear_Y_zero :
@@ -73,7 +69,7 @@ private theorem upperShear_mul_lowerShear_mul_upperShear_Y_zero :
       ↑(s (c ^ 2) * ((D).unitY 0 * (D).X 0 * ((D).unitY 0)⁻¹)) := by
   have hL : lowerShear q t n c⁻¹ (-1) ↑((D).unitY 0) = ↑((D).unitY 0) := by simp
   rw [upperShear_unitY_zero]
-  simp [hL, upperShear_inv_unitY_zero, upperShear_unitY_zero, Algebra.algebraMap_eq_smul_one,
+  simp [hL, upperShear_unitY_zero, Algebra.algebraMap_eq_smul_one,
     smul_smul, mul_assoc, sq, -CyclicData.val_unitY]
 
 /-- The right side of the braid relation sends `Y₀` to `c² Y₀ X₀ Y₀⁻¹`. -/
@@ -181,15 +177,51 @@ theorem shearBraidHom_halfTwistThree_Y_zero :
     upperShear_mul_lowerShear_mul_upperShear_Y_zero]
   simp
 
+/-- The half twist sends integral powers of each coordinate to the opposite powers of the
+`Y`-element. -/
+@[simp]
+theorem shearBraidHom_halfTwistThree_zpow_X (i : Fin (n + 1)) (m : ℤ) :
+    shearBraidHom q t n c halfTwistThree ↑((D).X i ^ m) = ↑((D).unitY i ^ (-m)) := by
+  rw [zpow_neg, ← inv_zpow]
+  exact Units.map_val_zpow (shearBraidHom_halfTwistThree_X q t n c i) m
+
+/-- The half twist sends each inverse coordinate to the `Y`-element. -/
+@[simp]
+theorem shearBraidHom_halfTwistThree_inv_X (i : Fin (n + 1)) :
+    shearBraidHom q t n c halfTwistThree ↑((D).X i)⁻¹ = (D).Y i := by
+  simpa only [zpow_neg_one, neg_neg, zpow_one, CyclicData.val_unitY] using
+    shearBraidHom_halfTwistThree_zpow_X q t n c i (-1)
+
+/-- The half twist sends integral powers of the first `Y`-element to powers of
+`c² Y₀ X₀ Y₀⁻¹`. -/
+@[simp]
+theorem shearBraidHom_halfTwistThree_zpow_unitY_zero (m : ℤ) :
+    shearBraidHom q t n c halfTwistThree ↑((D).unitY 0 ^ m) =
+      ↑((s (c ^ 2) * ((D).unitY 0 * (D).X 0 * ((D).unitY 0)⁻¹)) ^ m) := by
+  apply Units.map_val_zpow
+  rw [shearBraidHom_halfTwistThree_apply, upperShear_mul_lowerShear_mul_upperShear_Y_zero]
+
+/-- The half twist sends the inverse first `Y`-element to `c⁻² Y₀ X₀⁻¹ Y₀⁻¹`. -/
+@[simp]
+theorem shearBraidHom_halfTwistThree_inv_unitY_zero :
+    shearBraidHom q t n c halfTwistThree ↑((D).unitY 0)⁻¹ =
+      algebraMap k H (↑c⁻¹ ^ 2 : k) * ((D).Y 0 * ↑((D).X 0)⁻¹ * ↑((D).unitY 0)⁻¹) := by
+  have h := shearBraidHom_halfTwistThree_zpow_unitY_zero q t n c (-1)
+  rw [zpow_neg_one, zpow_neg_one] at h
+  rw [h]
+  simp [Algebra.algebraMap_eq_smul_one, smul_pow, mul_assoc]
+
 /-! ### Translates indexed by a column -/
 
 private theorem shearBraidHom_apply_eq_iff_sigma (j : Fin 2) (x : H) :
     (∀ b b' : BraidGroup 3, (modularHom b).val.col j = (modularHom b').val.col j →
       shearBraidHom q t n c b x = shearBraidHom q t n c b' x) ↔
       shearBraidHom q t n c (sigma (n := 3) j) x = x ∧
-        shearBraidHom q t n c (halfTwistThree ^ 4) x = x :=
-  letI : MulAction (BraidGroup 3) H := MulAction.compHom H (shearBraidHom q t n c)
-  smul_eq_of_modularHom_col_eq_iff j x
+        shearBraidHom q t n c (halfTwistThree ^ 4) x = x := by
+  let : MulAction (BraidGroup 3) H := MulAction.compHom H (shearBraidHom q t n c)
+  have hsmul (b : BraidGroup 3) (y : H) : b • y = shearBraidHom q t n c b y := by
+    rw [MulAction.compHom_smul_def, AlgEquiv.smul_def]
+  simpa only [hsmul] using smul_eq_of_modularHom_col_eq_iff j x
 
 /-- **Independence of the completion of a first column.** Let `x` lie in the subalgebra generated
 by the coordinates and the finite crossings. The translate of `x` by a braid depends only on the
