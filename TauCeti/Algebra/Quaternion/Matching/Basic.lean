@@ -71,9 +71,9 @@ the same measure to be put on the two tori.
 * `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq_of_notMem_range`: if `D` is a simple ring, two
   of its elements that are not scalars are conjugate exactly when they have the same reduced
   characteristic polynomial, whether or not `D` is a division algebra.
-* `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne`: in particular, elements with the
-  same reduced trace and reduced norm are conjugate if their reduced characteristic polynomial has
-  nonzero discriminant.
+* `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne`: in particular, elements
+  with the same reduced trace and reduced norm are conjugate if their reduced characteristic
+  polynomial has nonzero discriminant.
 * `QuaternionAlgebra.bijOn_matchingClass`: if `D` is a central division algebra and every elliptic
   element is matched, matching is a bijection from the noncentral classes of `Dˣ` to the elliptic
   classes of `GL₂(F)`.

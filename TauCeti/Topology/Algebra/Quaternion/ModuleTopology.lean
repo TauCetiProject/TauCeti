@@ -311,8 +311,9 @@ theorem denseRange_units_map {K L : Type*} [Field K] [Field L] [TopologicalSpace
     have := DivisionRing.indiscreteTopology_of_not_t1Space hT
     refine fun g ↦ closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))
       (specializes_iff_mem_closure.1 (Inseparable.specializes ?_))
-    rw [← ((isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀).isInducing.inseparable_iff,
-      ← (isHomeomorph_equivTuple a' b' c').isInducing.inseparable_iff, inseparable_pi]
+    have hi := ((isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀).isInducing
+    rw [← hi.inseparable_iff, ← (isHomeomorph_equivTuple a' b' c').isInducing.inseparable_iff,
+      inseparable_pi]
     exact fun _ ↦ .all _ _
 
 /-- The extension by one of quaternions along a continuous section is continuous. -/

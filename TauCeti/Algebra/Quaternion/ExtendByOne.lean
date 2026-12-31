@@ -68,8 +68,8 @@ def extendByOne (a b c : R) (p : R →+* L) (s : L →+ R) (hs : ∀ t y, s (p t
     rw [IsIdempotentElem.cut_eq_one_iff, section_one_smul_eq_iff_map_eq_map hs hps ha hb hc]
     ext <;> simp [hps]
   map_mul' x y := by
-    rw [← map_mul, IsIdempotentElem.cut_eq_cut_iff, section_one_smul_eq_iff_map_eq_map hs hps ha hb hc,
-      map_mul]
+    rw [← map_mul, IsIdempotentElem.cut_eq_cut_iff,
+      section_one_smul_eq_iff_map_eq_map hs hps ha hb hc, map_mul]
     ext <;> simp [hps]
 
 variable (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y)
@@ -97,6 +97,10 @@ theorem map_extendByOne (x : ℍ[L,a',b',c']) :
     map a b c p ha hb hc (extendByOne a b c p s hs hps ha hb hc x) = x := by
   rw [extendByOne_apply]
   ext <;> simp [hps]
+
+/-- The extension by one is injective. -/
+theorem extendByOne_injective : Function.Injective (extendByOne a b c p s hs hps ha hb hc) :=
+  Function.LeftInverse.injective (map_extendByOne hs hps ha hb hc)
 
 /-- A homomorphism of coefficient rings that kills the section maps every extension by one to
 `1`. -/

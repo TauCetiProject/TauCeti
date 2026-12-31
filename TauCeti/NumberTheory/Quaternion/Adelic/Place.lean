@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.RestrictedProduct
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Idempotent
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
+import TauCeti.Topology.Algebra.Algebra.Idempotent.Cut
 
 /-!
 # The components of an adelic quaternion
@@ -47,6 +48,8 @@ at a place embed in the adelic points by the component `1` at every other place.
 * `TauCeti.QuaternionAlgebra.mul_unitsMap_finitePlaceEmbedding_mul_inv`,
   `TauCeti.QuaternionAlgebra.mul_unitsMap_infinitePlaceEmbedding_mul_inv`: an adelic unit conjugates
   the embedded local points through its component.
+* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_forall_place`: a closed subgroup
+  containing the local points of reduced norm `1` at every place contains the adelic ones.
 * `TauCeti.QuaternionAlgebra.exists_box_subset_of_mem_nhds`: neighbourhoods contain boxes.
 -/
 
@@ -232,7 +235,7 @@ theorem exists_unitsMap_finitePart_eq
     {x : ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ}
     (hx : normForm _ 0 _ x.val = 1) :
     ∃ y : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ,
-      Units.map (finitePart a b).toMonoidHom y = x ∧ normForm _ 0 _ y.val = 1 := by
+      Units.map (finitePart a b : _ →* _) y = x ∧ normForm _ 0 _ y.val = 1 := by
   -- The adele ring is by definition the product of the infinite and the finite adele rings.
   let σ : ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)] →*
       ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] :=
@@ -306,8 +309,8 @@ theorem exists_units_evalPlace_eq
     (hy : ∀ᶠ v in cofinite, ∀ k, equivTuple _ _ _ (y v).val k ∈ v.adicCompletionIntegers F)
     (hy' : ∀ᶠ v in cofinite, ∀ k, equivTuple _ _ _ (y v)⁻¹.val k ∈ v.adicCompletionIntegers F) :
     ∃ z : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ,
-      (∀ w, Units.map (evalInfinitePlace a b w).toMonoidHom z = x w) ∧
-        ∀ v, Units.map (evalFinitePlace a b v).toMonoidHom z = y v := by
+      (∀ w, Units.map (evalInfinitePlace a b w : _ →* _) z = x w) ∧
+        ∀ v, Units.map (evalFinitePlace a b v : _ →* _) z = y v := by
   obtain ⟨z, hz, hz'⟩ := exists_evalPlace_eq (fun w ↦ (x w).val) (fun v ↦ (y v).val) hy
   obtain ⟨t, ht, ht'⟩ := exists_evalPlace_eq (fun w ↦ (x w)⁻¹.val) (fun v ↦ (y v)⁻¹.val) hy'
   exact ⟨⟨z, t, ext_evalPlace (by simp [hz, ht]) (by simp [hz', ht']),
@@ -345,12 +348,22 @@ theorem evalFinitePlace_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
     evalFinitePlace a b v (finitePlaceEmbedding a b v x) = x :=
   map_extendByOne ..
 
+/-- The embedding at a finite place is injective. -/
+theorem finitePlaceEmbedding_injective (v : HeightOneSpectrum (𝓞 F)) :
+    Function.Injective (finitePlaceEmbedding a b v) :=
+  extendByOne_injective ..
+
 /-- The component at `w` of the embedding at `w`. -/
 @[simp]
 theorem evalInfinitePlace_infinitePlaceEmbedding (w : InfinitePlace F)
     (x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
     evalInfinitePlace a b w (infinitePlaceEmbedding a b w x) = x :=
   map_extendByOne ..
+
+/-- The embedding at an infinite place is injective. -/
+theorem infinitePlaceEmbedding_injective (w : InfinitePlace F) :
+    Function.Injective (infinitePlaceEmbedding a b w) :=
+  extendByOne_injective ..
 
 /-- The embedding at a finite place is `1` at the infinite places. -/
 @[simp]
@@ -461,25 +474,25 @@ The following are the statements above for the induced homomorphisms of unit gro
 /-- The quaternion underlying the component at `w` of a unit. -/
 theorem coe_unitsMap_evalInfinitePlace (w : InfinitePlace F)
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
-    (Units.map (evalInfinitePlace a b w).toMonoidHom x).val = evalInfinitePlace a b w x := by
+    (Units.map (evalInfinitePlace a b w : _ →* _) x).val = evalInfinitePlace a b w x := by
   simp
 
 /-- The quaternion underlying the component at `v` of a unit. -/
 theorem coe_unitsMap_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
-    (Units.map (evalFinitePlace a b v).toMonoidHom x).val = evalFinitePlace a b v x := by
+    (Units.map (evalFinitePlace a b v : _ →* _) x).val = evalFinitePlace a b v x := by
   simp
 
 /-- The quaternion underlying the finite part of a unit. -/
 theorem coe_unitsMap_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
-    (Units.map (finitePart a b).toMonoidHom x).val = finitePart a b x := by
+    (Units.map (finitePart a b : _ →* _) x).val = finitePart a b x := by
   simp
 
 /-- The component at `v` of the embedding of a unit at `v`. -/
 @[simp]
 theorem unitsMap_evalFinitePlace_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
     (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
-    Units.map (evalFinitePlace a b v).toMonoidHom (Units.map (finitePlaceEmbedding a b v) d) =
+    Units.map (evalFinitePlace a b v : _ →* _) (Units.map (finitePlaceEmbedding a b v) d) =
       d := by
   ext1
   simp
@@ -488,7 +501,7 @@ theorem unitsMap_evalFinitePlace_finitePlaceEmbedding (v : HeightOneSpectrum (�
 @[simp]
 theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding (w : InfinitePlace F)
     (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
-    Units.map (evalInfinitePlace a b w).toMonoidHom (Units.map (infinitePlaceEmbedding a b w) d) =
+    Units.map (evalInfinitePlace a b w : _ →* _) (Units.map (infinitePlaceEmbedding a b w) d) =
       d := by
   ext1
   simp
@@ -498,8 +511,9 @@ theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding (w : InfinitePlace F)
 theorem unitsMap_evalInfinitePlace_finitePlaceEmbedding (w : InfinitePlace F)
     (v : HeightOneSpectrum (𝓞 F))
     (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
-    Units.map (evalInfinitePlace a b w).toMonoidHom (Units.map (finitePlaceEmbedding a b v) d) =
-      1 := by
+    Units.map (evalInfinitePlace a b w : _ →*
+      ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)])
+        (Units.map (finitePlaceEmbedding a b v) d) = 1 := by
   ext1
   simp
 
@@ -507,8 +521,9 @@ theorem unitsMap_evalInfinitePlace_finitePlaceEmbedding (w : InfinitePlace F)
 @[simp]
 theorem unitsMap_evalFinitePlace_finitePlaceEmbedding_of_ne {u v : HeightOneSpectrum (𝓞 F)}
     (h : u ≠ v) (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
-    Units.map (evalFinitePlace a b u).toMonoidHom (Units.map (finitePlaceEmbedding a b v) d) =
-      1 := by
+    Units.map (evalFinitePlace a b u : _ →*
+      ℍ[u.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)])
+        (Units.map (finitePlaceEmbedding a b v) d) = 1 := by
   ext1
   simp [h]
 
@@ -516,8 +531,9 @@ theorem unitsMap_evalFinitePlace_finitePlaceEmbedding_of_ne {u v : HeightOneSpec
 @[simp]
 theorem unitsMap_evalFinitePlace_infinitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
     (w : InfinitePlace F) (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
-    Units.map (evalFinitePlace a b v).toMonoidHom (Units.map (infinitePlaceEmbedding a b w) d) =
-      1 := by
+    Units.map (evalFinitePlace a b v : _ →*
+      ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)])
+        (Units.map (infinitePlaceEmbedding a b w) d) = 1 := by
   ext1
   simp
 
@@ -525,8 +541,9 @@ theorem unitsMap_evalFinitePlace_infinitePlaceEmbedding (v : HeightOneSpectrum (
 @[simp]
 theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding_of_ne {u w : InfinitePlace F}
     (h : u ≠ w) (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
-    Units.map (evalInfinitePlace a b u).toMonoidHom (Units.map (infinitePlaceEmbedding a b w) d) =
-      1 := by
+    Units.map (evalInfinitePlace a b u : _ →*
+      ℍ[u.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)])
+        (Units.map (infinitePlaceEmbedding a b w) d) = 1 := by
   ext1
   simp [h]
 
@@ -534,7 +551,7 @@ theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding_of_ne {u w : InfiniteP
 @[simp]
 theorem unitsMap_evalInfinitePlace_adelicUnitEmbedding (w : InfinitePlace F)
     (y : ℍ[F,(a : F),(b : F)]ˣ) :
-    Units.map (evalInfinitePlace a b w).toMonoidHom (adelicUnitEmbedding a b y) =
+    Units.map (evalInfinitePlace a b w : _ →* _) (adelicUnitEmbedding a b y) =
       Units.map (map (a : F) 0 (b : F) (algebraMap F w.Completion) rfl (map_zero _)
         rfl).toMonoidHom y := by
   ext1
@@ -544,7 +561,7 @@ theorem unitsMap_evalInfinitePlace_adelicUnitEmbedding (w : InfinitePlace F)
 @[simp]
 theorem unitsMap_evalFinitePlace_adelicUnitEmbedding (v : HeightOneSpectrum (𝓞 F))
     (y : ℍ[F,(a : F),(b : F)]ˣ) :
-    Units.map (evalFinitePlace a b v).toMonoidHom (adelicUnitEmbedding a b y) =
+    Units.map (evalFinitePlace a b v : _ →* _) (adelicUnitEmbedding a b y) =
       Units.map (map (a : F) 0 (b : F) (algebraMap F (v.adicCompletion F)) rfl (map_zero _)
         rfl).toMonoidHom y := by
   ext1
@@ -553,7 +570,7 @@ theorem unitsMap_evalFinitePlace_adelicUnitEmbedding (v : HeightOneSpectrum (�
 /-- Embedding the component at `v` of a unit gives its cut along the idempotent at `v`. -/
 theorem unitsMap_finitePlaceEmbedding_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
-    Units.map (finitePlaceEmbedding a b v) (Units.map (evalFinitePlace a b v).toMonoidHom x) =
+    Units.map (finitePlaceEmbedding a b v) (Units.map (evalFinitePlace a b v : _ →* _) x) =
       Units.map ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inr v)).cut x := by
   ext1
   rw [Units.coe_map, coe_unitsMap_evalFinitePlace, finitePlaceEmbedding_evalFinitePlace,
@@ -562,7 +579,7 @@ theorem unitsMap_finitePlaceEmbedding_evalFinitePlace (v : HeightOneSpectrum (�
 /-- Embedding the component at `w` of a unit gives its cut along the idempotent at `w`. -/
 theorem unitsMap_infinitePlaceEmbedding_evalInfinitePlace (w : InfinitePlace F)
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
-    Units.map (infinitePlaceEmbedding a b w) (Units.map (evalInfinitePlace a b w).toMonoidHom x) =
+    Units.map (infinitePlaceEmbedding a b w) (Units.map (evalInfinitePlace a b w : _ →* _) x) =
       Units.map ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inl w)).cut x := by
   ext1
   rw [Units.coe_map, coe_unitsMap_evalInfinitePlace, infinitePlaceEmbedding_evalInfinitePlace,
@@ -583,8 +600,8 @@ theorem mul_unitsMap_finitePlaceEmbedding_mul_inv (v : HeightOneSpectrum (𝓞 F
     (g : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ)
     (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
     g * Units.map (finitePlaceEmbedding a b v) d * g⁻¹ =
-      Units.map (finitePlaceEmbedding a b v) (Units.map (evalFinitePlace a b v).toMonoidHom g * d *
-        (Units.map (evalFinitePlace a b v).toMonoidHom g)⁻¹) :=
+      Units.map (finitePlaceEmbedding a b v) (Units.map (evalFinitePlace a b v : _ →* _) g * d *
+        (Units.map (evalFinitePlace a b v : _ →* _) g)⁻¹) :=
   mul_unitsMap_extendByOne_mul_inv ..
 
 /-- Conjugating the embedding at an infinite place by an adelic unit conjugates by its component. -/
@@ -592,8 +609,8 @@ theorem mul_unitsMap_infinitePlaceEmbedding_mul_inv (w : InfinitePlace F)
     (g : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ)
     (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
     g * Units.map (infinitePlaceEmbedding a b w) d * g⁻¹ =
-      Units.map (infinitePlaceEmbedding a b w) (Units.map (evalInfinitePlace a b w).toMonoidHom g *
-        d * (Units.map (evalInfinitePlace a b w).toMonoidHom g)⁻¹) :=
+      Units.map (infinitePlaceEmbedding a b w) (Units.map (evalInfinitePlace a b w : _ →* _) g *
+        d * (Units.map (evalInfinitePlace a b w : _ →* _) g)⁻¹) :=
   mul_unitsMap_extendByOne_mul_inv ..
 
 /-- The adelic units normalize the image of a normal subgroup of the local units at a finite
@@ -648,6 +665,30 @@ theorem normForm_infinitePlaceEmbedding_eq_one {w : InfinitePlace F}
 
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
+
+/-- If a closed subgroup contains the local points of reduced norm `1` at every place, then it
+contains every adelic unit of reduced norm `1`. -/
+theorem ker_units_map_normFormMonoidHom_le_of_forall_place
+    {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
+    (hH : IsClosed (H : Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ))
+    (hinf : ∀ w : InfinitePlace F, (Units.map (normFormMonoidHom (algebraMap F w.Completion a) 0
+      (algebraMap F w.Completion b))).ker ≤ H.comap (Units.map (infinitePlaceEmbedding a b w)))
+    (hfin : ∀ v : HeightOneSpectrum (𝓞 F), (Units.map (normFormMonoidHom
+      (algebraMap F (v.adicCompletion F) a) 0 (algebraMap F (v.adicCompletion F) b))).ker ≤
+        H.comap (Units.map (finitePlaceEmbedding a b v))) :
+    (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker ≤ H := by
+  intro x hx
+  have hx := normForm_eq_one_iff_forall_evalPlace.1
+    ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hx)
+  refine (AdeleRing.orthogonalIdempotents_placeIdempotent F).mem_of_forall_unitsMap_cut_mem
+    (AdeleRing.hasSum_placeIdempotent F) hH fun i ↦ ?_
+  rcases i with w | v
+  · rw [← unitsMap_infinitePlaceEmbedding_evalInfinitePlace, ← Subgroup.mem_comap]
+    refine hinf w ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_)
+    rw [coe_unitsMap_evalInfinitePlace, hx.1 w]
+  · rw [← unitsMap_finitePlaceEmbedding_evalFinitePlace, ← Subgroup.mem_comap]
+    refine hfin v ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_)
+    rw [coe_unitsMap_evalFinitePlace, hx.2 v]
 
 /-- The component at an infinite place is continuous for the module topologies. -/
 @[fun_prop]

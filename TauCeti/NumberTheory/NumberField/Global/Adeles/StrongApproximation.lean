@@ -10,7 +10,6 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Strong
 import TauCeti.Topology.Instances.Matrix.Prod
@@ -26,10 +25,10 @@ The diagonal copy of `K` is discrete in the adele ring, so `K + 𝔸_∅ = K` is
 `S` is nonempty, `K + 𝔸_S` is dense (`NumberField.AdeleRing.dense_range_algebraMap_add_supported`):
 this is strong approximation for the additive group, with the infinite places kept and the
 finite places of `S` left out. It follows from strong approximation away from one finite place
-`v₀ ∈ S` (`NumberField.AdeleRing.exists_forall_algebraMap_mem_of_isOpen`): an element `x ∈ K` in
-prescribed neighbourhoods of the components of a given adele at the places other than `v₀`, which
-are the local integers at almost all of them, differs from the adele by an element of `𝔸_{v₀}` up to
-a small error.
+`v₀ ∈ S` (`TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen`): an element `x ∈ K`
+in prescribed neighbourhoods of the components of a given adele at the places other than `v₀`,
+which are the local integers at almost all of them, differs from the adele by an element of
+`𝔸_{v₀}` up to a small error.
 
 Because `𝔸_S` is an ideal, the matrices with entries in `𝔸_S` are stable under left multiplication
 by every matrix over the adeles. So for every `x ∈ GL_n(𝔸)` and every index type `κ`, the set
@@ -46,8 +45,6 @@ matrices over the adeles
 
 * `NumberField.AdeleRing.dense_range_algebraMap_add_supported`: `K + 𝔸_S` is dense in the adele
   ring for nonempty `S`.
-* `NumberField.AdeleRing.exists_forall_algebraMap_mem_of_isOpen`: an element of `K` in prescribed
-  open sets at all places but one finite place.
 * `NumberField.AdeleRing.dense_range_inv_mul_map_algebraMap_add_supported`: the matrix form,
   after moving by `x⁻¹` for `x ∈ GL_n(𝔸)`.
 * `NumberField.AdeleRing.dense_prod_inv_mul_map_algebraMap_add_supported`: the matrix form read
@@ -114,33 +111,6 @@ theorem single_mem_supported {S : Set (HeightOneSpectrum R)} {v : HeightOneSpect
 
 variable [NumberField K]
 
-/-- **Strong approximation at all places but one.** Given nonempty open subsets of the completions
-of `K` at the infinite places and at the finite places other than `v₀`, which are the local integers
-at almost all finite places, there is an element of `K` lying in all of them. -/
-theorem exists_forall_algebraMap_mem_of_isOpen (v₀ : HeightOneSpectrum (𝓞 K))
-    (A : ∀ w : InfinitePlace K, Set w.Completion)
-    (B : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K))
-    (hA : ∀ w, IsOpen (A w)) (hA' : ∀ w, (A w).Nonempty)
-    (hB : ∀ v ≠ v₀, IsOpen (B v)) (hB' : ∀ v ≠ v₀, (B v).Nonempty)
-    (hBv : ∀ᶠ v in Filter.cofinite, B v = v.adicCompletionIntegers K) :
-    ∃ t : K, (∀ w, algebraMap K w.Completion t ∈ A w) ∧
-      ∀ v ≠ v₀, algebraMap K (v.adicCompletion K) t ∈ B v := by
-  classical
-  let S := (Filter.eventually_cofinite.1 hBv).toFinset.erase v₀
-  obtain ⟨t, htB, htA, ht⟩ :=
-    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_and_forall_norm_le_one (.inl v₀) S
-      Finset.univ (fun v hv ↦ Sum.inl_injective.ne (Finset.ne_of_mem_erase hv))
-      (fun _ _ ↦ Sum.inr_ne_inl) B A
-      (fun v hv ↦ ⟨hB v (Finset.ne_of_mem_erase hv), hB' v (Finset.ne_of_mem_erase hv)⟩)
-      fun w _ ↦ ⟨hA w, hA' w⟩
-  refine ⟨t, fun w ↦ htA w (Finset.mem_univ w), fun v hv ↦ ?_⟩
-  by_cases hvS : v ∈ S
-  · exact htB v hvS
-  · have hBv : B v = v.adicCompletionIntegers K := by simpa [S, hv] using hvS
-    rw [hBv, SetLike.mem_coe, ← FinitePlace.mk_apply_le_one_iff_algebraMap_mem,
-      ← FinitePlace.norm_algebraMap_adicCompletion]
-    exact ht v hvS (Sum.inl_injective.ne hv)
-
 /-- **Strong approximation omitting finite places.** For a nonempty set `S` of finite places of a
 number field `K`, the sum `K + 𝔸_S` of the diagonal copy of `K` and the adeles supported on `S` is
 dense in the adele ring.
@@ -154,8 +124,9 @@ theorem dense_range_algebraMap_add_supported {S : Set (HeightOneSpectrum (𝓞 K
   obtain ⟨v₀, hv₀⟩ := hS
   refine fun a ↦ mem_closure_iff_nhds.2 fun W hW ↦ ?_
   obtain ⟨A, B, hA, hB, hBv, hAB⟩ := exists_box_subset_of_mem_nhds hW
-  obtain ⟨t, htA, htB⟩ := exists_forall_algebraMap_mem_of_isOpen v₀ (fun w ↦ interior (A w))
-    (fun v ↦ interior (B v)) (fun _ ↦ isOpen_interior)
+  obtain ⟨t, htA, htB⟩ :=
+    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen v₀
+    (fun w ↦ interior (A w)) (fun v ↦ interior (B v)) (fun _ ↦ isOpen_interior)
     (fun w ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hA w)⟩) (fun _ _ ↦ isOpen_interior)
     (fun v _ ↦ ⟨_, mem_interior_iff_mem_nhds.2 (hB v)⟩) <| hBv.mono fun v hv ↦ by
       rw [hv]

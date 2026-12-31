@@ -148,8 +148,8 @@ normalizer of `S` such that `Γ \ G` is compact. Then the union of the conjugate
 theorem isClosed_setOf_exists_conj_mem {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (Γ : Subgroup G) [CompactSpace (orbitRel.Quotient Γ G)] {S : Set G}
     (hΓ : Γ ≤ normalizer S) (hS : IsClosed S) : IsClosed {x : G | ∃ g : G, g * x * g⁻¹ ∈ S} := by
-  -- As `Γ` normalizes `S`, the condition `g x g⁻¹ ∈ S` on `g` descends to the compact space `Γ \ G`.
-  -- So the set is the projection of a closed subset of `(Γ \ G) × G`.
+  -- As `Γ` normalizes `S`, the condition `g x g⁻¹ ∈ S` on `g` descends to the compact space
+  -- `Γ \ G`. So the set is the projection of a closed subset of `(Γ \ G) × G`.
   let C : Set (G × G) := {p | p.1 * p.2 * p.1⁻¹ ∈ S}
   let π : G × G → orbitRel.Quotient Γ G × G := Prod.map (Quotient.mk _) id
   have hπ : IsOpenQuotientMap π :=
