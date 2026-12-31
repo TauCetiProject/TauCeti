@@ -60,6 +60,8 @@ scalar multiplies the induced map of Čech complexes by that scalar.
   presheaf.
 * `TauCeti.CategoryTheory.isZero_homology_cechComplex_comp_iff`: for a faithful `F`, the cohomology
   of `Č(U, P ⋙ F)` vanishes exactly when that of `Č(U, P)` does.
+* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_comp_iff`: for an `F` which reflects
+  isomorphisms, the augmented Čech complex of `P ⋙ F` is exact exactly when that of `P` is.
 * `TauCeti.CategoryTheory.cechComplexFunctor_linear`: the Čech complex functor is linear.
 -/
 
@@ -314,6 +316,22 @@ theorem isZero_homology_cechComplex_comp_iff [F.Faithful] (P : Cᵒᵖ ⥤ A) (n
       IsZero (((cechComplexFunctor U).obj P).homology n) := by
   rw [← (cechComplexFunctorMapHomologyIso U F P n).isZero_iff]
   exact ⟨F.isZero_of_isZero_obj, F.map_isZero⟩
+
+/-- **Čech acyclicity under a change of coefficients.** For a functor `F` which preserves homology
+and the products of the Čech complexes and reflects isomorphisms, the augmented Čech complex of
+`P ⋙ F` for the family `U` is exact if and only if that of `P` is. -/
+theorem quasiIso_cechAugmentation_comp_iff [HasZeroObject A] [HasZeroObject B]
+    [F.ReflectsIsomorphisms] {T : C} (hT : IsTerminal T) (P : Cᵒᵖ ⥤ A) :
+    QuasiIso (cechAugmentation U hT (P ⋙ F)) ↔ QuasiIso (cechAugmentation U hT P) := by
+  let e := (HomologicalComplex.singleMapHomologicalComplex F (ComplexShape.up ℕ) 0).app
+    (P.obj (op T))
+  have h : e.inv ≫ (F.mapHomologicalComplex _).map (cechAugmentation U hT P) ≫
+      (cechComplexFunctorMapIso U F).hom.app P = cechAugmentation U hT (P ⋙ F) := by
+    refine HomologicalComplex.from_single_hom_ext ?_
+    rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso]
+    simp [e]
+  rw [← h, quasiIso_iff_comp_left, quasiIso_iff_comp_right,
+    HomologicalComplex.quasiIso_map_iff_of_preservesHomology]
 
 end Homology
 
