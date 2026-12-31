@@ -34,7 +34,7 @@ of `GL₂` leaves out. The results on them only need a finite invariant measure 
 
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.CentralCharacterL2 a b hω ρ`: the space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`.
+* `TauCeti.QuaternionAlgebra.UnitsCentralCharacterL2 a b hω ρ`: the space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`.
 
 ## Main results
 
@@ -81,7 +81,7 @@ variable [MeasurableSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F
 /-- The space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` for the quaternion algebra `D = ℍ[F,a,b]`: the case of
 `TauCeti.GlobalNumberFields.UnitsCentralCharacterL2` for the coefficientwise map
 `ℍ[F,a,b] → ℍ[𝔸_F,a,b]`. -/
-abbrev CentralCharacterL2 : Type _ :=
+abbrev UnitsCentralCharacterL2 : Type _ :=
   EquivariantL2 (rationalUnitsMulIdelesCharacter a b hω) ρ ℂ
 
 variable {ρ} [IsFiniteMeasure ρ]
@@ -135,7 +135,7 @@ vectors of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` on which `D(𝔸)ˣ` acts throu
 multiples of the function `χ ∘ Nrd`. -/
 theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z)
-    {u : CentralCharacterL2 a b hω ρ} :
+    {u : UnitsCentralCharacterL2 a b hω ρ} :
     u ∈ Submodule.span ℂ
         {(isEquivariantL2_heckeCharacter_comp_normIdeleClass (ρ := ρ) hω hχ).toEquivariantL2} ↔
       ∀ x, EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
@@ -153,7 +153,7 @@ theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
 one-dimensional invariant subspace of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` is spanned by the function
 `χ ∘ Nrd`, for a unique Hecke character `χ` of `F`, and `χ² = ω`. -/
 theorem existsUnique_heckeCharacter_comp_normIdeleClass_eq_span
-    {W : Submodule ℂ (CentralCharacterL2 a b hω ρ)} (hW : finrank ℂ W = 1)
+    {W : Submodule ℂ (UnitsCentralCharacterL2 a b hω ρ)} (hW : finrank ℂ W = 1)
     (hinv : ∀ x, ∀ u ∈ W,
       EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
         (rationalUnitsMulIdelesCharacter a b hω) ρ x u ∈ W) :
