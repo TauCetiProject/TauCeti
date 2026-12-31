@@ -13,10 +13,10 @@ import Mathlib.Order.Atoms
 # Labelled 1-trusses and labelled bordisms
 
 A `C`-labelled 1-truss is a 1-truss `T` with a labelling functor `L : T ⥤ C` on the face order.
-For a bordism `R` from `T` to `S` the *collage* `T ⊕_R S` is the partial order on the disjoint union that
-restricts to the face orders of `T` and of `S`, with `inl a ≤ inr b` exactly when `R a b`, and with
-no relation from `S` to `T`. A labelled bordism is a bordism together with a functor on the collage
-that restricts to the two labellings.
+For a bordism `R` from `T` to `S` the *collage* `T ⊕_R S` is the partial order on the
+disjoint union that restricts to the face orders of `T` and of `S`, with `inl a ≤ inr b` exactly
+when `R a b`, and with no relation from `S` to `T`. A labelled bordism is a bordism together with a
+functor on the collage that restricts to the two labellings.
 
 Composition of labelled bordisms is well-defined because the intermediate elements of a composite
 form a nonempty frame interval, consecutive elements of which are face-comparable. The resulting
