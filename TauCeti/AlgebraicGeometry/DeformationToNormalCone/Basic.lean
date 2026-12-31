@@ -353,7 +353,7 @@ theorem comap_deformationSpaceToBase_le :
     (Ideal.extendedReesAlgebra.C_mul_T_one_mul_tInv _).symm.trans (mul_comm _ _)
   refine ⟨(I.deformationSpaceSectionsIso U').inv at',
     (ConcreteCategory.bijective_of_isIso (I.deformationSpaceSectionsIso U').hom).injective ?_⟩
-  rw [map_mul, CommRingCat.inv_hom_apply, deformationSpaceSectionsIso_hom_parameter]
+  rw [map_mul, CommRingCat.hom_inv_apply, deformationSpaceSectionsIso_hom_parameter]
   exact (I.deformationSpaceSectionsIso_hom_toBase_app U' a).trans h
 
 end
