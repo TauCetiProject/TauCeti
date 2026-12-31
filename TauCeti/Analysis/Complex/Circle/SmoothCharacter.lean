@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Analysis.Complex.Circle.RestrictTorsion
 
 /-!
 # Smooth complex characters with values in the unit circle
 
-Let `G` be a topological group in which every element lies in a compact subgroup. The main example is
-the additive group of a nonarchimedean local field, the union of its closed balls around `0`. A
+Let `G` be a topological group in which every element lies in a compact subgroup. The main example
+is the additive group of a nonarchimedean local field, the union of its closed balls around `0`. A
 smooth character of `G`, that is, one with open kernel, has values of finite order. So a smooth
 character with values in `ℂˣ` is a continuous character with values in the unit circle.
 
@@ -38,15 +39,11 @@ theorem IsSmoothCharacter.exists_continuous_toUnits_comp_eq {G : Type*} [Group G
     [TopologicalSpace G] [SeparatelyContinuousMul G] {χ : G →* ℂˣ} (hχ : IsSmoothCharacter χ)
     (hG : ∀ x : G, ∃ K : Subgroup G, IsCompact (K : Set G) ∧ x ∈ K) :
     ∃ φ : G →* Circle, Continuous φ ∧ Circle.toUnits.comp φ = χ := by
-  have hnorm (x : G) : (χ x : ℂ) ∈ Submonoid.unitSphere ℂ := by
-    obtain ⟨K, hK, hx⟩ := hG x
-    exact mem_sphere_zero_iff_norm.2
-      ((Units.coeHom ℂ).isOfFinOrder (hχ.isOfFinOrder_of_mem_of_isCompact hK hx)).norm_eq_one
-  -- `Circle` is by definition the submonoid `Submonoid.unitSphere ℂ`.
-  let φ : G →* Circle := ((Units.coeHom ℂ).comp χ).codRestrict (Submonoid.unitSphere ℂ) hnorm
-  have hφ (x : G) : (φ x : ℂ) = χ x := rfl
-  refine ⟨φ, ?_, by ext; simp [hφ]⟩
-  exact continuous_induced_rng.2
-    ((isSmoothCharacter_iff_isLocallyConstant.1 hχ).comp Units.val).continuous
+  have h (x : G) : IsOfFinOrder (χ x) :=
+    have ⟨_, hK, hx⟩ := hG x
+    hχ.isOfFinOrder_of_mem_of_isCompact hK hx
+  refine ⟨χ.restrictToCircle h, continuous_induced_rng.2 ?_, by ext; simp⟩
+  exact ((isSmoothCharacter_iff_isLocallyConstant.1 hχ).comp Units.val).continuous.congr fun x ↦
+    (χ.coe_restrictToCircle_apply h x).symm
 
 end TauCeti

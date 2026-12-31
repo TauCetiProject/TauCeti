@@ -133,8 +133,10 @@ theorem exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero {k N V : Typ
   let e := AlgEquiv.ofBijective (Algebra.ofId k (MonoidAlgebra k N ⧸ m))
     (IsSepClosed.algebraMap_bijective _ _)
   let φ : MonoidAlgebra k N →ₐ[k] k := e.symm.toAlgHom.comp π
-  refine ⟨((φ : MonoidAlgebra k N →* k).comp (MonoidAlgebra.of k N)).toHomUnits, fun r hr ↦ ?_⟩
-  have hφ : φ r = 0 := by simp [φ, hπ ((hmem r).2 hr)]
-  rwa [MonoidAlgebra.lift_unique' φ] at hφ
+  let χ : N →* k := (φ : MonoidAlgebra k N →* k).comp (MonoidAlgebra.of k N)
+  have hχ : (Units.coeHom k).comp χ.toHomUnits = χ := MonoidHom.ext fun n ↦ by simp
+  refine ⟨χ.toHomUnits, fun r hr ↦ ?_⟩
+  rw [hχ, ← MonoidAlgebra.lift_unique' φ]
+  simp [φ, hπ ((hmem r).2 hr)]
 
 end Representation

@@ -117,9 +117,9 @@ theorem IsIrreducible.existsUnique_centralCharacter_of_isSmooth
     existsUnique_character_of_forall_mem_center_of_isSmooth (ρ := ρ) hG
       (ContinuousMonoidHom.subgroupSubtype (Subgroup.center G)) fun z ↦ z.property
 
-/-- **An irreducible smooth representation by commuting operators is a line**, if every open subgroup
-has countable index and the coefficients are an uncountable algebraically closed field. The group
-itself need not be commutative. -/
+/-- **An irreducible smooth representation by commuting operators is a line**, if every open
+subgroup has countable index and the coefficients are an uncountable algebraically closed field. The
+group itself need not be commutative. -/
 theorem IsIrreducible.finrank_eq_one_of_pairwise_commute_of_isSmooth (ρ : Representation k G V)
     [hρ : ρ.IsIrreducible] [ρ.IsSmooth]
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U))
