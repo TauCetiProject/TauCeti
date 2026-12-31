@@ -274,7 +274,7 @@ theorem wrappedCauchyMeasure_eq_withDensity (m : AddCircle (2 * π)) {γ : ℝ�
   have : IsFiniteMeasure (AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ)) := by
     rw [hpdf]
     exact isFiniteMeasure_withDensity_ofReal hint.hasFiniteIntegral
-  refine Measure.ext_of_forall_integral_fourier_eq fun n ↦ ?_
+  refine Measure.ext_of_forall_integral_fourier_eq two_pi_pos.ne' fun n ↦ ?_
   rw [integral_fourier_wrappedCauchyMeasure, hpdf,
     MeasureTheory.integral_withDensity_ofReal
       hcont.measurable.aemeasurable (ae_of_all _ hnonneg),

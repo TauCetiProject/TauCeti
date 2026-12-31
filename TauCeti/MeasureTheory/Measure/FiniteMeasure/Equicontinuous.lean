@@ -8,26 +8,14 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Topology.ContinuousMap.Ascoli
 import Mathlib.Analysis.RCLike.Lemmas
-import TauCeti.Analysis.Normed.Operator.Dense.Basic
-import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 
 /-!
-# Narrow convergence: dense test functions and uniformity over families
+# Uniform narrow convergence over totally bounded and equicontinuous families
 
-Narrow convergence of finite measures `μs n → μ` means that `∫ f d(μs n)` converges to `∫ f dμ` for
-every bounded continuous function `f`. This file shows that fewer test functions suffice, and that
-the convergence is uniform over suitable families of them.
-
-It is enough to test against a set of `RCLike`-valued functions whose linear span is dense in the
-supremum metric. No bound on the total masses has to be assumed, because a function in the span that
-is close to `1` controls them. On a compact space the test functions can be taken in `C(α, 𝕜)`,
-where the Stone–Weierstrass theorem provides sets with dense span. The characters of a circle are
-an example, and they give the criterion by Fourier moments in
-`TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier`.
-
-For uniformity, when a family `g : ι → α →ᵇ 𝕜` of `RCLike`-valued bounded continuous functions has
-totally bounded range in the supremum metric, a finite `ε`-net reduces the whole family to finitely
-many test functions, so the integrals `∫ g i d(μs n)` converge to `∫ g i dμ` uniformly in `i`.
+Narrow convergence of finite measures `μs n → μ` tests against one bounded continuous function at a
+time. When a family `g : ι → α →ᵇ 𝕜` of `RCLike`-valued bounded continuous functions has totally
+bounded range in the supremum metric, a finite `ε`-net reduces the whole family to finitely many
+test functions, so the integrals `∫ g i d(μs n)` converge to `∫ g i dμ` uniformly in `i`.
 
 On a compact space `α`, Arzelà–Ascoli (`EquicontinuousOn.exists_finite_approx_of_isCompact`) makes
 every equicontinuous, pointwise totally bounded family `g : ι → α → 𝕜` totally bounded in `α →ᵇ 𝕜`.
@@ -38,11 +26,6 @@ families, for both `FiniteMeasure α` and `ProbabilityMeasure α`.
 
 * `MeasureTheory.FiniteMeasure.lipschitzWith_integral`: integration against a finite measure `ν` is
   `ν.mass`-Lipschitz on `α →ᵇ E`.
-* `MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_tendsto_of_dense_span`: finite measures
-  `μs i` converge narrowly to `μ` if and only if `∫ g d(μs i)` converges to `∫ g dμ` for every `g`
-  in a set with dense span in `α →ᵇ 𝕜`.
-* `MeasureTheory.FiniteMeasure.tendsto_iff_forall_integral_continuousMap_tendsto_of_dense_span`: the
-  same criterion on a compact space, for a set with dense span in `C(α, 𝕜)`.
 * `MeasureTheory.FiniteMeasure.tendstoUniformly_integral_of_totallyBounded`: narrow convergence of
   finite measures implies uniform convergence of integrals over any family in `α →ᵇ 𝕜` with totally
   bounded range.
@@ -82,64 +65,6 @@ theorem FiniteMeasure.lipschitzWith_integral {E : Type*} [NormedAddCommGroup E] 
   rw [dist_eq_norm, ← integral_sub (hint f₁) (hint f₂)]
   refine (norm_integral_le_of_norm_le_const (ae_of_all _ (f₁ - f₂).norm_coe_le_norm)).trans_eq ?_
   rw [measureReal_def, ← FiniteMeasure.ennreal_mass, ENNReal.coe_toReal, mul_comm, dist_eq_norm]
-
-/-- **Narrow convergence from test functions with dense span.** Let `S` be a set of bounded
-continuous functions whose `𝕜`-linear span is dense in `α →ᵇ 𝕜`. Finite measures `μs i` converge
-narrowly to `μ` if and only if `∫ g d(μs i)` converges to `∫ g dμ` for every `g ∈ S`. The total
-masses of the `μs i` need not be assumed bounded. -/
-theorem FiniteMeasure.tendsto_iff_forall_integral_tendsto_of_dense_span {l : Filter γ}
-    {μs : γ → FiniteMeasure α} {μ : FiniteMeasure α} {S : Set (α →ᵇ 𝕜)}
-    (hS : Dense (Submodule.span 𝕜 S : Set (α →ᵇ 𝕜))) :
-    Tendsto μs l (𝓝 μ) ↔
-      ∀ g ∈ S, Tendsto (fun i ↦ ∫ x, g x ∂(μs i : Measure α)) l
-        (𝓝 (∫ x, g x ∂(μ : Measure α))) := by
-  rw [FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto 𝕜]
-  refine ⟨fun h g _ ↦ h g, fun h f ↦ ?_⟩
-  have hspan : ∀ g ∈ Submodule.span 𝕜 S, Tendsto (fun i ↦ ∫ x, g x ∂(μs i : Measure α)) l
-      (𝓝 (∫ x, g x ∂(μ : Measure α))) := fun g hg ↦ by
-    induction hg using Submodule.span_induction with
-    | mem g hg => exact h g hg
-    | zero => simpa using tendsto_const_nhds
-    | add f₁ f₂ _ _ hf₁ hf₂ =>
-      simpa only [add_apply, integral_add (f₁.integrable _) (f₂.integrable _)] using hf₁.add hf₂
-    | smul c g _ hg => simpa only [smul_apply, integral_smul] using hg.const_smul c
-  -- A function `g₀` in the span within `1 / 2` of `1` bounds the total masses.
-  obtain ⟨g₀, hg₀, h1g₀⟩ := hS.exists_dist_lt 1 one_half_pos
-  have hmass (ν : FiniteMeasure α) : (ν.mass : ℝ) ≤ 2 * ‖∫ x, g₀ x ∂(ν : Measure α)‖ := by
-    have hdist := (ν.lipschitzWith_integral.dist_le_mul 1 g₀).trans
-      (mul_le_mul_of_nonneg_left h1g₀.le ν.mass.coe_nonneg)
-    have hone : ‖∫ x, (1 : α →ᵇ 𝕜) x ∂(ν : Measure α)‖ = ν.mass := by
-      simp [norm_smul, FiniteMeasure.measureReal_eq_coe_coeFn, FiniteMeasure.mass]
-    rw [dist_eq_norm] at hdist
-    linarith [norm_sub_norm_le (∫ x, (1 : α →ᵇ 𝕜) x ∂(ν : Measure α))
-      (∫ x, g₀ x ∂(ν : Measure α))]
-  let I (ν : FiniteMeasure α) : (α →ᵇ 𝕜) →L[ℝ] 𝕜 :=
-    BoundedContinuousFunction.integralSMulCLM (integrable_const (1 : ℝ) (μ := (ν : Measure α)))
-  have hI (ν : FiniteMeasure α) : ‖I ν‖ ≤ ν.mass :=
-    (BoundedContinuousFunction.norm_integralSMulCLM_le _).trans_eq <| by
-      simp [FiniteMeasure.measureReal_eq_coe_coeFn, FiniteMeasure.mass]
-  have hbound : ∀ᶠ i in l, ‖I (μs i)‖ ≤ 2 * (‖∫ x, g₀ x ∂(μ : Measure α)‖ + 1) :=
-    ((hspan g₀ hg₀).norm.eventually (eventually_lt_nhds (lt_add_one _))).mono fun i hi ↦
-      (hI _).trans <| (hmass _).trans <| by gcongr
-  simpa [I] using ContinuousLinearMap.tendsto_apply_of_dense hS (g := I μ) hbound
-    (by simpa [I] using hspan) f
-
-/-- **Narrow convergence on a compact space from continuous test functions with dense span.** Let
-`S` be a set of continuous functions on a compact space `α` whose `𝕜`-linear span is dense in
-`C(α, 𝕜)`. Finite measures `μs i` converge narrowly to `μ` if and only if `∫ g d(μs i)` converges to
-`∫ g dμ` for every `g ∈ S`. -/
-theorem FiniteMeasure.tendsto_iff_forall_integral_continuousMap_tendsto_of_dense_span
-    [CompactSpace α] {l : Filter γ} {μs : γ → FiniteMeasure α} {μ : FiniteMeasure α}
-    {S : Set C(α, 𝕜)} (hS : Dense (Submodule.span 𝕜 S : Set C(α, 𝕜))) :
-    Tendsto μs l (𝓝 μ) ↔
-      ∀ g ∈ S, Tendsto (fun i ↦ ∫ x, g x ∂(μs i : Measure α)) l
-        (𝓝 (∫ x, g x ∂(μ : Measure α))) := by
-  let e := ContinuousMap.linearIsometryBoundedOfCompact α 𝕜 𝕜
-  have hdense : Dense (Submodule.span 𝕜 (e '' S) : Set (α →ᵇ 𝕜)) := by
-    have hmap := Submodule.map_span (e.toLinearEquiv : C(α, 𝕜) →ₗ[𝕜] α →ᵇ 𝕜) S
-    exact (e.surjective.denseRange.dense_image e.continuous hS).mono (congrArg _ hmap).subset
-  rw [FiniteMeasure.tendsto_iff_forall_integral_tendsto_of_dense_span hdense, forall_mem_image]
-  simp only [e, ContinuousMap.linearIsometryBoundedOfCompact_apply_apply]
 
 /-- **Uniform narrow convergence over a totally bounded family.** If finite measures `μs n`
 converge narrowly to `μ`, then for every family `g : ι → α →ᵇ 𝕜` with totally bounded range in

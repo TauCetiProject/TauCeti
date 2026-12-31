@@ -126,7 +126,7 @@ binary digits forward to Haar probability on the circle. -/
 theorem measurePreserving_binaryExpansion :
     MeasurePreserving binaryExpansion fairDigits AddCircle.haarAddCircle := by
   have hmeas : Measurable binaryExpansion := continuous_binaryExpansion.measurable
-  refine ⟨hmeas, Measure.ext_of_forall_integral_fourier_eq fun n ↦ ?_⟩
+  refine ⟨hmeas, Measure.ext_of_forall_integral_fourier_eq one_ne_zero fun n ↦ ?_⟩
   rw [integral_map hmeas.aemeasurable (map_continuous _).aestronglyMeasurable,
     AddCircle.integral_fourier_haarAddCircle]
   split_ifs with hn

@@ -472,7 +472,7 @@ theorem map_circleAct_haar (g : SU11) :
     exact g.norm_entryB_lt_norm_entryA.ne he.symm
   have : IsFiniteMeasure ν :=
     isFiniteMeasure_withDensity_ofReal hρ.integrable_of_compactSpace.hasFiniteIntegral
-  refine Measure.ext_of_forall_integral_fourier_eq fun n ↦ ?_
+  refine Measure.ext_of_forall_integral_fourier_eq two_pi_pos.ne' fun n ↦ ?_
   rw [integral_map (continuous_circleAct g).measurable.aemeasurable
       (map_continuous _).aestronglyMeasurable,
     MeasureTheory.integral_withDensity_ofReal hρ.measurable.aemeasurable (.of_forall hρ0)]
