@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TransferInstance
 public import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -25,6 +26,7 @@ packages the comparison as a Lie equivalence.
 
 * `Derivation.cotangentDualLieEquiv`: the cotangent dual is canonically the tangent Lie
   algebra of counit-valued derivations.
+* `Derivation.dualCotangentMap_lie`: the differential of a homomorphism preserves the bracket.
 * `LinearMap.toConvLieHom_cotangentLinearEquiv`: in the convolution algebra, the tangent vector
   of a linear map `f` on the cotangent space is `a ↦ f (da)`.
 * `Derivation.tangentScalarExtensionLieEquiv`: scalar extension of the cotangent-dual
@@ -102,6 +104,16 @@ theorem cotangentLinearEquiv_bracket
     cotangentLinearEquiv (R := R) (A := H) (B := R) ⁅f, g⁆ =
       ⁅cotangentLinearEquiv f, cotangentLinearEquiv g⁆ :=
   (cotangentDualLieEquiv (R := R) (H := H)).map_lie f g
+
+/-- The differential of a homomorphism of affine monoid schemes preserves the Lie bracket of the
+cotangent-dual model. -/
+@[simp]
+theorem dualCotangentMap_lie {L : Type*} [CommRing L] [Bialgebra R L] (φ : H →ₐc[R] L)
+    (x y : Module.Dual R (Bialgebra.CotangentSpace R L)) :
+    dualCotangentMap φ ⁅x, y⁆ = ⁅dualCotangentMap φ x, dualCotangentMap φ y⁆ := by
+  apply (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective
+  simp only [cotangentLinearEquiv_dualCotangentMap, cotangentLinearEquiv_bracket,
+    derivationComp_bracket]
 
 end Base
 

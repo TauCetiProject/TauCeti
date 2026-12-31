@@ -85,6 +85,17 @@ theorem mem_nontrivialAdjointWeights_iff (χ : Multiplicative (ULift.{u} (Fin r)
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
   (M.mem_nontrivialAdjointWeights_iff _).mpr ⟨i, rfl⟩
 
+/-- The character of a root of the model is not trivial. -/
+theorem characterEquiv_root_ne_zero (i : ι) : M.characterEquiv (P.root i) ≠ 0 :=
+  (map_ne_zero_iff _ M.characterEquiv.injective).mpr (P.ne_zero i)
+
+/-- The root space of a root of the model contains a nonzero vector. -/
+theorem exists_mem_adjointWeightSpace_root_ne_zero (i : ι) :
+    ∃ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (M.characterEquiv (P.root i))), x ≠ 0 :=
+  Submodule.exists_mem_ne_zero_of_ne_bot
+    ((Derivation.mem_nontrivialAdjointWeights ..).mp (M.root_mem_nontrivialAdjointWeights i)).2
+
 /-- The action on characters corresponding to a Weyl element of the root datum. -/
 @[simp] theorem weylGroupEquiv_symm_apply (w : P.weylGroup) (x : X) :
     (M.weylGroupEquiv.symm w).val (.ofAdd (M.characterEquiv x)) =
