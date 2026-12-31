@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.End.CyclicDifference
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
-import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Algebra.Group.TwistedPeriodic
 import TauCeti.Analysis.Convex.Sequence.LogConvex
 import TauCeti.Analysis.Normed.Group.TwistedDifference

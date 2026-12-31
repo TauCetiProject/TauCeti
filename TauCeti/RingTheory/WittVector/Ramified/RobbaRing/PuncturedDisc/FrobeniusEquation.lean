@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
-import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
 /-!
 # Continuing solutions of a Frobenius equation to the punctured disc
