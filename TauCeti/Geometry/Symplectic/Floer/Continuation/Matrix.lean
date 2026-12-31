@@ -74,12 +74,15 @@ trajectories in `B` for the data of the two ends, are surjective.
   `isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_connectingCylinderSet`).
 * **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s`, the matrix is the
   identity (`TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`): a nonstationary Floer
-  trajectory raises the index, so only the stationary cylinders over the orbits are counted. Here
+  trajectory raises the index, so only the stationary cylinders over the orbits are counted
+  (`TauCeti.SymplecticForm.connectingCylinderSet_comp_snd_self`). Here
   regularity is needed only for the nonstationary connecting trajectories.
 
 The action `TauCeti.SymplecticForm.hamiltonianAction` is the negative of the action functional for
 which Floer trajectories are negative gradient lines. In terms of the latter, the vectors supported
 on action at most `c` are sent to vectors supported on action at most `c + ∫ b`.
+
+The count with signs is in `TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix.Signed`.
 
 Only cylinders with values in `B` are counted, so the matrix is meant for a compact set `B` that
 satisfies an a priori bound: every finite-energy cylinder between orbits in `B` has its values in
@@ -229,18 +232,8 @@ theorem coe_eq_coe_of_continuationMatrix_comp_snd_ne_zero {J : ℝ → V → Alm
     (h : ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hHm hHp B x y ≠ 0) :
     (x : ℝ → V) = y := by
   by_contra hne
-  obtain ⟨u, hu⟩ := nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero h
-  rw [mem_connectingCylinderSet_comp_snd_iff] at hu
-  have hinj : Injective fun a : ℝ ↦ (⟨fun z ↦ u (z + (a, 0)),
-      mem_connectingCylinderSet_comp_snd_iff.2 (hu.comp_add_right a)⟩ :
-        ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y) := by
-    intro a b hab
-    refine (sub_eq_zero.1 (hu.eq_zero_of_comp_add_eq hne fun z ↦ ?_)).symm
-    have hz : u (z + (-a, 0) + (a, 0)) = u (z + (-a, 0) + (b, 0)) :=
-      congrFun (congrArg Subtype.val hab) (z + (-a, 0))
-    rwa [show z + (-a, 0) + (a, 0) = z by ext <;> simp,
-      show z + (-a, 0) + (b, 0) = z + (b - a, 0) by ext <;> simp [sub_eq_neg_add, add_assoc]] at hz
-  have := Infinite.of_injective _ hinj
+  have := (infinite_connectingCylinderSet_comp_snd hne
+    (nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero h)).to_subtype
   rw [continuationMatrix_apply_of_eq (orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero h),
     Nat.card_eq_zero_of_infinite, Nat.cast_zero] at h
   exact h rfl
@@ -593,7 +586,6 @@ theorem isFredholm_floerSobolevOperator_and_surjective_and_index_eq_of_mem_conne
 section Constant
 
 variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
-  [DecidableEq (ω.periodicOrbitsIn H B)]
   (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
   (hHper : Periodic H 1)
   (hJ : ContDiff ℝ 2 fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -607,6 +599,28 @@ variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
 include hω hH hHper hJ hJper hJc hL hnd hreg
 
+/-- **From an orbit to itself there is only the stationary cylinder.** Let `ω = Im ⟪·, ·⟫`. Let `H`
+be smooth and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
+suspended vector field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the set
+`B` be nondegenerate. Suppose that the linearized operator on `W^{1,2}` of every nonstationary
+connecting trajectory in `B` is surjective. For the data `(J_t, 0, H_t)`, the only Floer cylinder in
+`B` from the orbit `x` to itself is `(s, t) ↦ x(t)`. -/
+theorem connectingCylinderSet_comp_snd_self (x : ω.periodicOrbitsIn H B) :
+    ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x x =
+      {fun z ↦ (x : ℝ → F) z.2} := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hndx := hnd _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
+    (periodicOrbitsIn.apply_mem x)
+  refine eq_singleton_iff_unique_mem.2 ⟨mem_connectingCylinderSet_comp_snd_iff.2
+    (isConnectingTrajectory_comp_snd hH J (periodicOrbitsIn.periodic x)
+      (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x)), fun u hu ↦ ?_⟩
+  rw [mem_connectingCylinderSet_comp_snd_iff] at hu
+  exact hu.eq_comp_snd_of_orbitConleyZehnderIndex_eq hω (hH.of_le (hle (n := 3))) hHper hJ
+    hJper hJc hL (periodicOrbitsIn.hasDerivAt x) hndx (periodicOrbitsIn.hasDerivAt x) hndx rfl
+    (hreg _ _ u hu)
+
+variable [DecidableEq (ω.periodicOrbitsIn H B)]
+
 /-- **The continuation map of a constant homotopy is the identity.** Let `ω = Im ⟪·, ·⟫`. Let `H`
 be smooth and `J` jointly `C²`, both of period one in time, with `J` compatible with `ω` and the
 suspended vector field of `H` globally Lipschitz, and let the one-periodic orbits of `H` in the set
@@ -615,34 +629,12 @@ connecting trajectory in `B` is surjective. Then the continuation matrix of the 
 `(J_t, 0, H_t)`, which do not depend on `s`, is the identity matrix. -/
 theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurry H)} :
     ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hH₀ hH₁ B = 1 := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hndw (w : ω.periodicOrbitsIn H B) := hnd _ (periodicOrbitsIn.periodic w)
-    (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
-  -- A trajectory between orbits of the same index is stationary, since others raise the index.
-  have hstat {x y : ω.periodicOrbitsIn H B}
-      (hxy : ω.orbitConleyZehnderIndex hH₀ (periodicOrbitsIn.continuous x) =
-        ω.orbitConleyZehnderIndex hH₁ (periodicOrbitsIn.continuous y)) {u : ℝ × ℝ → F}
-      (hu : ω.IsConnectingTrajectory H J B x y u) (s t : ℝ) : u (s, t) = u (0, t) := by
-    by_contra hne
-    exact (lt_add_one _).not_ge ((hu.orbitConleyZehnderIndex_add_one_le ⟨s, t, hne⟩ hω
-      (hH.of_le (hle (n := 3))) hHper hJ hJper hJc hL
-      (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y)
-      (hreg _ _ u hu ⟨s, t, hne⟩)).trans_eq hxy.symm)
   ext x y
   by_cases hxy : x = y
   · -- From an orbit to itself there is only the stationary cylinder.
     subst hxy
-    have hset : ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x x =
-        {fun z ↦ (x : ℝ → F) z.2} := by
-      refine eq_singleton_iff_unique_mem.2 ⟨mem_connectingCylinderSet_comp_snd_iff.2
-        (isConnectingTrajectory_comp_snd hH J (periodicOrbitsIn.periodic x)
-          (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x)),
-        fun u hu ↦ ?_⟩
-      rw [mem_connectingCylinderSet_comp_snd_iff] at hu
-      refine funext fun ⟨s, t⟩ ↦ (hstat rfl hu s t).trans (tendsto_nhds_unique ?_
-        (hu.tendstoUniformly_atTop.tendsto_at t))
-      exact tendsto_const_nhds.congr fun s ↦ (hstat rfl hu s t).symm
-    rw [Matrix.one_apply_eq, continuationMatrix_apply_of_eq rfl, hset]
+    rw [Matrix.one_apply_eq, continuationMatrix_apply_of_eq rfl,
+      connectingCylinderSet_comp_snd_self hω hH hHper hJ hJper hJc hL hnd hreg]
     simp
   · -- A nonzero entry keeps the loop.
     rw [Matrix.one_apply_ne hxy]
