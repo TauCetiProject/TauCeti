@@ -110,8 +110,8 @@ theorem floerMatrix_add_const_mul_self_eq_zero_iff :
     ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0 ↔
       ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0 := by
   rw [← floerMatrix_submatrix_addConst hH hHc, submatrix_mul_equiv]
-  exact (reindexLinearEquiv (ZMod 2) (ZMod 2) (periodicOrbitsIn.addConst c).symm
-    (periodicOrbitsIn.addConst c).symm).map_eq_zero_iff.symm
+  exact ((submatrix_injective (periodicOrbitsIn.addConst c).surjective
+    (periodicOrbitsIn.addConst c).surjective).eq_iff' (by simp)).symm
 
 variable (hD : ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0)
   (hDc : ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0)

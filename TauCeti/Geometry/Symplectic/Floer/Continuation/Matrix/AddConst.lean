@@ -27,9 +27,9 @@ index are the stationary ones, as for a constant homotopy
   defines the isomorphism `TauCeti.SymplecticForm.floerComplexAddConstIso` of the Floer complexes.
 * **The action shift is attained.** The action `𝒜 = -A` changes along the continuation map by
   exactly `-∫₀¹ c`
-  (`TauCeti.SymplecticForm.hamiltonianAction_eq_of_continuationMatrix_add_const_ne_zero`). For
-  `H₋ = H` and `H₊ = H + c(t)` one has `H₋ - H₊ = -c`, so this is the general bound
-  `∫₀¹ max (H₋ - H₊) dt` for the shift of the action by a continuation map
+  (`hamiltonianAction_eq_add_integral_of_continuationMatrix_add_const_ne_zero`, in the namespace
+  `TauCeti.SymplecticForm`). For `H₋ = H` and `H₊ = H + c(t)` one has `H₋ - H₊ = -c`, so this is the
+  general bound `∫₀¹ max (H₋ - H₊) dt` for the shift of the action by a continuation map
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
   namespace `TauCeti.SymplecticForm`). The bound is attained for `c` of either sign: `c = δ > 0`
   lowers every action by exactly `δ`, and `c = -δ` raises every action by exactly `δ`. In the second
@@ -111,7 +111,7 @@ theorem continuationMatrix_add_const_eq_submatrix_one [DecidableEq (ω.periodicO
 /-- **The action shift of the continuation map from `H` to `H + c(t)` is exactly `-∫₀¹ c`.** If the
 entry at `(x, y)` of the continuation matrix of the data `(J_t, 0, H_t + e(s, t))` is not zero, the
 action `𝒜 = -A` of `y` is that of `x` minus `∫₀¹ c`. -/
-theorem hamiltonianAction_eq_of_continuationMatrix_add_const_ne_zero
+theorem hamiltonianAction_eq_add_integral_of_continuationMatrix_add_const_ne_zero
     (hc : IntervalIntegrable c volume 0 1) {x y}
     (h : ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z x ↦ H z.2 x + e z) hH₂ hHc B
       x y ≠ 0) :

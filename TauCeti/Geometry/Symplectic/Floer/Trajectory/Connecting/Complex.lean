@@ -382,8 +382,10 @@ theorem map_floerHomologyFiltration_floerComplexIsoOfEquiv (n : ℤ) (b : ℝ) :
       have hy := hδ (e.symm y)
       rw [e.apply_symm_apply] at hy
       exact (by linarith : False).elim
-    exact ⟨_, hinv ⟨σ, hσ, rfl⟩, ConcreteCategory.congr_hom (HomologicalComplex.homologyMapIso
-      (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat) n).inv_hom_id σ⟩
+    refine ⟨_, hinv ⟨σ, hσ, rfl⟩, ?_⟩
+    simpa only [HomologicalComplex.homologyMapIso_hom, HomologicalComplex.homologyMapIso_inv] using
+      (HomologicalComplex.homologyMapIso
+        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat) n).inv_hom_id_apply σ
 
 include hδ in
 /-- **A bijection of the orbits that shifts the action shifts spectral invariants.** If `e`
@@ -397,9 +399,10 @@ theorem spectralInvariant_homologyMap_floerComplexIsoOfEquiv {n : ℤ}
   rw [← spectralInvariant_comp_add_right, ← spectralInvariant_map_linearEquiv
     (HomologicalComplex.homologyMapIso (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat)
       n).toLinearEquiv]
-  refine congrArg₂ spectralInvariant (funext fun b ↦ ?_) rfl
-  exact ((map_floerHomologyFiltration_floerComplexIsoOfEquiv hDD hDD' e hdeg hmat hδ n
-    (b + δ)).trans (by rw [add_sub_cancel_right])).symm
+  simp only [Iso.toLinearMap_toLinearEquiv, Iso.toLinearEquiv_apply,
+    HomologicalComplex.homologyMapIso_hom,
+    map_floerHomologyFiltration_floerComplexIsoOfEquiv hDD hDD' e hdeg hmat hδ,
+    add_sub_cancel_right]
 
 end OfEquiv
 
