@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
-public import TauCeti.Algebra.Module.Cotrace.Basic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.Algebra.Module.Cotrace.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
@@ -182,15 +182,16 @@ theorem mem_isotypicComponentSubrep {v : V} :
 open scoped MonoidAlgebra in
 /-- The **reject** of `σ` in `ρ`: the common kernel of the `G`-equivariant maps from `ρ` to `σ`, as
 a subrepresentation (`Representation.mem_reject_iff`). It is the notion dual to the isotypic
-component, which is the sum of the images of the `G`-equivariant maps from `σ` to `ρ`. The
-underlying `k[G]`-submodule is the cotrace `TauCeti.Module.cotraceFamily` of the one-member family
-`σ.asModule`. -/
+component, which is the sum of the images of the `G`-equivariant maps from `σ` to `ρ`. -/
 noncomputable def reject : Subrepresentation ρ :=
   .ofSubmodule' (TauCeti.Module.cotraceFamily k[G] (fun _ : Unit ↦ σ.asModule) ρ.asModule)
 
 open scoped MonoidAlgebra in
-/-- The `k[G]`-submodule carried by the reject of `σ` is the cotrace of `σ.asModule`. -/
-theorem asSubmodule_reject : (ρ.reject σ).asSubmodule =
+/-- The `k[G]`-submodule carried by the reject of `σ` is the cotrace of `σ.asModule`. This is
+private because a public statement needs a public import of the cotrace, and its namespace
+`TauCeti.Module` would make `open Module` ambiguous in the modules that import this one. The public
+description is `Representation.mem_reject_iff`. -/
+private theorem asSubmodule_reject : (ρ.reject σ).asSubmodule =
     TauCeti.Module.cotraceFamily k[G] (fun _ : Unit ↦ σ.asModule) ρ.asModule :=
   Subrepresentation.subrepresentationSubmoduleOrderIso.right_inv _
 
