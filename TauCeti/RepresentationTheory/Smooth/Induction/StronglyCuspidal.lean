@@ -14,11 +14,11 @@ import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 /-!
 # Strongly cuspidal test functions act by zero on induced representations
 
-Let `N ≤ P` be subgroups of a locally compact group `G` with `N` closed, for instance a parabolic
-subgroup `P` and its unipotent radical `N`, and let `σ` be a smooth representation of `P` on which
-`N` acts trivially. A test function `f` on `G` is strongly cuspidal along `N` if
-`∫_N f(x n y) dn = 0` for all `x, y ∈ G`. Such a function acts by zero on `Ind_P^G σ`: for `φ` in
-the induced representation,
+Let `N ≤ P` be subgroups of a second countable locally compact Hausdorff group `G` with `N` closed,
+for instance a parabolic subgroup `P` and its unipotent radical `N`, and let `σ` be a smooth
+representation of `P` on which `N` acts trivially. A test function `f` on `G` is strongly cuspidal
+along `N` if `∫_N f(x n y) dn = 0` for all `x, y ∈ G`. Such a function acts by zero on `Ind_P^G σ`:
+for `φ` in the induced representation,
 
 `(f · φ)(x) = ∫_G f(g) φ(x g) dg = ∫_G f(x⁻¹ g) φ(g) dg`,
 
@@ -55,8 +55,9 @@ variable {𝕜 : Type u} [RCLike 𝕜] {G : Type v} [Group G] [TopologicalSpace 
   {X : SmoothRep.{max v w} 𝕜 P} {f : compactlySupported 𝕜 G 𝕜}
 
 /-- **A strongly cuspidal test function acts by zero on induced representations.** Let `N`
-be a closed subgroup of `G`, with a left Haar measure `dn`, and let `X` be a smooth representation
-of a subgroup `P ⊇ N` on which `N` acts trivially. If `∫_N f(x n y) dn = 0` for all `x, y ∈ G`, then
+be a closed subgroup of a second countable locally compact Hausdorff group `G`, with a left Haar
+measure `dn`, and let `X` be a smooth representation of a subgroup `P ⊇ N` on which `N` acts
+trivially. If `∫_N f(x n y) dn = 0` for all `x, y ∈ G`, then
 `f` acts by zero on `Ind_P^G X`. -/
 theorem integratedAction_indFunctor_eq_zero
     (hf : lam.IsStronglyCuspidal (f : LocallyConstant G 𝕜)) (μ : Measure G) [μ.IsHaarMeasure]
@@ -67,11 +68,12 @@ theorem integratedAction_indFunctor_eq_zero
   refine (Module.forall_dual_apply_eq_zero_iff 𝕜 _).1 fun ℓ ↦ ?_
   let e : ((SmoothRep.indFunctor 𝕜 P).obj X).obj →ₗ[𝕜] 𝕜 :=
     ℓ ∘ₗ (LinearMap.proj x) ∘ₗ (Submodule.subtype _) ∘ₗ (Submodule.subtype _)
+  have he_apply (ψ : ((SmoothRep.indFunctor 𝕜 P).obj X).obj) : e ψ = ℓ (ψ.val.val x) := by
+    simp only [e, LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply]
   have he (g : G) :
-      e (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ g φ) = ℓ (φ.val.val (x * g)) :=
-    congrArg ℓ (SmoothRep.indFunctor_obj_ρ_apply_val_val X g φ x)
-  refine (map_integratedAction_ofMeasureRCLike μ
-    ((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ e f φ).trans ?_
+      e (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ g φ) = ℓ (φ.val.val (x * g)) := by
+    rw [he_apply, SmoothRep.indFunctor_obj_ρ_apply_val_val]
+  rw [← he_apply, map_integratedAction_ofMeasureRCLike]
   -- Substitute `g ↦ x⁻¹ g`, so that the second factor is left `N`-invariant.
   simp only [he]
   rw [← integral_mul_left_eq_self _ x⁻¹]

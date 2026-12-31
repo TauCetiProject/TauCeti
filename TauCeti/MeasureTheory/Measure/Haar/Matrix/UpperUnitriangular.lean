@@ -115,8 +115,8 @@ variable [BorelSpace R] [BorelSpace (GL (Fin 2) R)] (μ : Measure R)
 
 /-- An additive Haar measure on the ring corresponds to a Haar measure. -/
 instance isHaarMeasure_finTwoMeasure [μ.IsAddHaarMeasure] : (finTwoMeasure μ).IsHaarMeasure :=
-  -- `Multiplicative R` has the topology and the σ-algebra of `R`, and `μ` is a Haar measure on it by
-  -- `TauCeti.instIsHaarMeasureMultiplicative`; `ofAdd` is the identity map.
+  -- `Multiplicative R` has the topology and the σ-algebra of `R`, and `μ` is a Haar measure on it
+  -- by `TauCeti.instIsHaarMeasureMultiplicative`; `ofAdd` is the identity map.
   finTwoContinuousMulEquiv.isHaarMeasure_map (G := Multiplicative R) μ
 
 private theorem measurableEmbedding_finTwo : MeasurableEmbedding fun x : R ↦

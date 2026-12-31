@@ -40,8 +40,8 @@ columns of length `n`.
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
-* `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup of `GL₂`
-  is the additive group of the ring, as a topological group.
+* `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup
+  of `GL₂` is the additive group of the ring, as a topological group.
 * `TauCeti.exists_isCompact_forall_diagonal_mul_upperRightHom_mem`: the entry `x` of the matrices
   `t * !![1, x; 0, 1]`, for `t` diagonal, in a set that is compact modulo the centre is bounded.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
