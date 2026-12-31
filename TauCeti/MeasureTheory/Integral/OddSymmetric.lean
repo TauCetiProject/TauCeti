@@ -285,15 +285,11 @@ theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {R E : Type*} [NormedA
     (h₀ : μ {0} ≠ ⊤ := by finiteness) :
     Integrable f μ ↔ IntegrableOn f (Set.Ioi 0) μ := by
   refine ⟨Integrable.integrableOn, fun hfIoi ↦ ?_⟩
-  have hmp := (Measure.measurePreserving_neg μ).restrict_preimage_emb
-    measurableEmbedding_neg (Set.Iio (0 : ℝ))
-  rw [Set.neg_preimage, Set.neg_Iio, neg_zero] at hmp
-  have hfIio : IntegrableOn f (Set.Iio 0) μ :=
-    (hmp.integrable_comp_emb measurableEmbedding_neg).1
-      ((hfIoi.smul s).congr (hs.mono fun _ ht ↦ ht.symm))
   have hIic : IntegrableOn f (Set.Iic 0) μ := by
-    rw [← Set.Iio_union_right]
-    exact hfIio.union (integrableOn_singleton (hx := h₀.lt_top))
+    rw [integrableOn_Iic_iff_integrableOn_Iio' h₀,
+      ← (Measure.measurePreserving_neg μ).integrableOn_comp_preimage measurableEmbedding_neg]
+    simp only [Set.neg_preimage, Set.neg_Iio, neg_zero]
+    exact (hfIoi.smul s).congr (hs.mono fun _ ht ↦ ht.symm)
   have huniv : IntegrableOn f Set.univ μ := by
     rw [← Set.Iic_union_Ioi]
     exact hIic.union hfIoi

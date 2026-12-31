@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -447,14 +448,8 @@ theorem exists_pow_mul_norm_filter_le (γ : ℝ) (k : ℕ) :
 /-- `filter γ` is integrable for every `γ : ℝ`. -/
 theorem integrable_filter (γ : ℝ) : Integrable (filter γ) := by
   obtain ⟨C, _, hC⟩ := exists_pow_mul_norm_filter_le γ 2
-  have huniv : Integrable (fun t : ℝ ↦ (1 + |t|) ^ (-(2 : ℝ))) := by
-    simpa [Real.norm_eq_abs] using integrable_one_add_norm (E := ℝ) (r := 2) (by simp)
-  refine (huniv.const_mul C).mono' (aestronglyMeasurable_filter γ) (.of_forall fun t ↦ ?_)
-  have hpos : 0 < (1 + |t|) ^ 2 := by positivity
-  rw [show (1 + |t|) ^ (-(2 : ℝ)) = ((1 + |t|) ^ 2)⁻¹ by
-      rw [Real.rpow_neg (by positivity)]; norm_cast,
-    ← div_eq_mul_inv, le_div_iff₀ hpos, mul_comm]
-  exact hC t
+  exact TauCeti.integrable_of_one_add_abs_sq_mul_norm_le (aestronglyMeasurable_filter γ)
+    (.of_forall hC)
 
 /-- Superpolynomial decay of the tail integral `∫_{|t| > R} ‖filter γ t‖ dt` for arbitrary
 `γ : ℝ`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Algebra.Star.Grading.Clifford
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.SpectralFlow.Filter
 public import TauCeti.Analysis.Matrix.Eigenvalues.IsolatedBand
 public import TauCeti.Analysis.ODE.DysonSeries
@@ -683,33 +684,23 @@ section TwoLevelCheck
 def twoLevelH (s : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![0, (s : ℂ); (s : ℂ), 1]
 
-/-- The derivative `H₂' = [[0, 1], [1, 0]]` of `twoLevelH`. -/
-def twoLevelH' : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![0, 1; 1, 0]
-
 theorem twoLevelH_def (s : ℝ) : twoLevelH s = !![0, (s : ℂ); (s : ℂ), 1] := (rfl)
-
-theorem twoLevelH'_def : twoLevelH' = !![0, 1; 1, 0] := (rfl)
 
 theorem isHermitian_twoLevelH (s : ℝ) : (twoLevelH s).IsHermitian := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [twoLevelH, Matrix.conjTranspose_apply]
 
-theorem isHermitian_twoLevelH' : twoLevelH'.IsHermitian := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [twoLevelH', Matrix.conjTranspose_apply]
-
-theorem hasDerivAt_twoLevelH (s : ℝ) : HasDerivAt twoLevelH twoLevelH' s := by
+theorem hasDerivAt_twoLevelH (s : ℝ) : HasDerivAt twoLevelH TauCeti.Clifford₂.e₁ s := by
   refine Matrix.hasDerivAt_iff_entries.2 fun i j ↦ ?_
   fin_cases i <;> fin_cases j
-  · simpa [twoLevelH, twoLevelH'] using hasDerivAt_const s (0 : ℂ)
-  · simpa [twoLevelH, twoLevelH'] using (hasDerivAt_id s).ofReal_comp
-  · simpa [twoLevelH, twoLevelH'] using (hasDerivAt_id s).ofReal_comp
-  · simpa [twoLevelH, twoLevelH'] using hasDerivAt_const s (1 : ℂ)
+  · simpa [twoLevelH, TauCeti.Clifford₂.e₁_def] using hasDerivAt_const s (0 : ℂ)
+  · simpa [twoLevelH, TauCeti.Clifford₂.e₁_def] using (hasDerivAt_id s).ofReal_comp
+  · simpa [twoLevelH, TauCeti.Clifford₂.e₁_def] using (hasDerivAt_id s).ofReal_comp
+  · simpa [twoLevelH, TauCeti.Clifford₂.e₁_def] using hasDerivAt_const s (1 : ℂ)
 
 /-- General two-level diagonal generator formula for `diag(0, g)` and `0 < γ ≤ g`. -/
 theorem generator_diagonal_twoLevel {γ g : ℝ} (hγ : 0 < γ) (hg : γ ≤ g) :
-    generator γ (diagonal (Complex.ofReal ∘ ![0, g])) twoLevelH' =
+    generator γ (diagonal (Complex.ofReal ∘ ![0, g])) TauCeti.Clifford₂.e₁ =
       !![0, (g : ℂ)⁻¹; -(g : ℂ)⁻¹, 0] := by
   have hg_pos : 0 < g := lt_of_lt_of_le hγ hg
   have hpos : TauCeti.physFourier (filter γ) g = -(g : ℂ)⁻¹ :=
@@ -718,13 +709,13 @@ theorem generator_diagonal_twoLevel {γ g : ℝ} (hγ : 0 < γ) (hg : γ ≤ g) 
     have h := physFourier_filter hγ (ω := -g) (by rwa [abs_neg, abs_of_pos hg_pos])
     simpa using h
   ext i j
-  rw [generator_diagonal_apply γ ![0, g] twoLevelH' i j]
-  fin_cases i <;> fin_cases j <;> simp [twoLevelH', hpos, hneg]
+  rw [generator_diagonal_apply γ ![0, g] TauCeti.Clifford₂.e₁ i j]
+  fin_cases i <;> fin_cases j <;> simp [TauCeti.Clifford₂.e₁_def, hpos, hneg]
 
 /-- At `s = 0` with gap parameter `γ = 1 / 2`, the anti-Hermitian generator for `twoLevelH` is
 `!![0, 1; -1, 0]`. -/
 theorem generator_twoLevel_zero :
-    generator (1 / 2) (twoLevelH 0) twoLevelH' = !![0, 1; -1, 0] := by
+    generator (1 / 2) (twoLevelH 0) TauCeti.Clifford₂.e₁ = !![0, 1; -1, 0] := by
   have hdiag : twoLevelH 0 = diagonal (Complex.ofReal ∘ ![0, (1 : ℝ)]) := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [twoLevelH]
   rw [hdiag]
@@ -813,7 +804,7 @@ theorem bandProjector_twoLevelH_zero :
 equals `!![0, -1; -1, 0]`. -/
 theorem commutator_generator_bandProjector_twoLevel_zero :
     let P₀ := (twoLevelH 0).bandProjector (-(1 / 4)) (1 / 4)
-    let A := generator (1 / 2) (twoLevelH 0) twoLevelH'
+    let A := generator (1 / 2) (twoLevelH 0) TauCeti.Clifford₂.e₁
     A * P₀ - P₀ * A = !![0, -1; -1, 0] := by
   dsimp only
   rw [bandProjector_twoLevelH_zero, generator_twoLevel_zero]
@@ -841,7 +832,7 @@ theorem hasDerivAt_bandProjector_twoLevelH_zero :
     refine (hrinv.smul ((hcoef.smul_const (1 : Matrix (Fin 2) (Fin 2) ℂ)).sub
       (hasDerivAt_twoLevelH 0))).congr_deriv ?_
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [hr0, twoLevelH']
+    fin_cases i <;> fin_cases j <;> simp [hr0, TauCeti.Clifford₂.e₁_def]
   refine hclosed.congr_of_eventuallyEq ?_
   filter_upwards [Icc_mem_nhds (by norm_num : -(1 / 4 : ℝ) < 0) (by norm_num : (0 : ℝ) < 1 / 4)]
     with s hs
@@ -851,7 +842,7 @@ theorem hasDerivAt_bandProjector_twoLevelH_zero :
 `P₀ = (twoLevelH 0).bandProjector (-(1 / 4)) (1 / 4)` has the opposite sign `!![0, 1; 1, 0]`. -/
 theorem commutator_I_smul_D_bandProjector_twoLevel_zero :
     let P₀ := (twoLevelH 0).bandProjector (-(1 / 4)) (1 / 4)
-    let D := Complex.I • generator (1 / 2) (twoLevelH 0) twoLevelH'
+    let D := Complex.I • generator (1 / 2) (twoLevelH 0) TauCeti.Clifford₂.e₁
     D.IsHermitian ∧ (Complex.I • D) * P₀ - P₀ * (Complex.I • D) = !![0, 1; 1, 0] := by
   dsimp only
   rw [bandProjector_twoLevelH_zero, generator_twoLevel_zero]
