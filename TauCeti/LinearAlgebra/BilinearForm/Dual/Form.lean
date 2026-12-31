@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
@@ -134,8 +135,8 @@ theorem dualForm_comp_comp {f : V →ₗ[K] V} (hf : Q.IsOrthogonal f) (ξ η : 
     Q.dualForm hQ (ξ ∘ₗ f) (η ∘ₗ f) = Q.dualForm hQ ξ η := by
   have key (w : V) : Q.toDual hQ (f w) ∘ₗ f = Q.toDual hQ w :=
     LinearMap.ext fun v ↦ by rw [LinearMap.comp_apply, toDual_def, toDual_def, hf w v]
-  have hsurj : Function.Surjective f := LinearMap.injective_iff_surjective.1 fun a b hab ↦
-    (Q.toDual hQ).injective (by rw [← key a, ← key b, hab])
+  have hsurj : Function.Surjective f :=
+    (TauCeti.BilinForm.IsIsometry.bijective hQ.1 (TauCeti.BilinForm.isIsometry_iff.2 hf)).surjective
   obtain ⟨w, rfl⟩ := ((Q.toDual hQ).surjective.comp hsurj) η
   rw [Function.comp_apply, key, dualForm_apply_toDual_right, dualForm_apply_toDual_right,
     LinearMap.comp_apply]

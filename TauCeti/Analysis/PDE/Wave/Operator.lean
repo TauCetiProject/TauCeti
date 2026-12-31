@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 
@@ -29,6 +31,8 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 ## Main statements
 
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
+* `TauCeti.fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient`: the joint differential of a real
+  function `φ` of `(t, x)` in the direction `(s, y)` is `s ∂ₜφ + ⟪∇φ, y⟫`.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
 * `TauCeti.waveOp_comp_neg`: the wave operator commutes with time reversal, `u ↦ (t ↦ u (-t))`.
@@ -51,7 +55,7 @@ public section
 noncomputable section
 
 open Filter
-open scoped ContDiff Laplacian Topology
+open scoped ContDiff Laplacian RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -74,6 +78,15 @@ theorem timeDeriv_def (u : ℝ → E → F) (t : ℝ) (x : E) :
 theorem timeDeriv_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
     timeDeriv (fun s ↦ u (a + s)) t x = timeDeriv u (a + t) x := by
   rw [timeDeriv_def, timeDeriv_def, deriv_comp_const_add (fun s ↦ u s x) a t]
+
+/-- The differential of a real function of `(t, x)`, jointly differentiable there, in the direction
+`(s, y)` is `s ∂ₜφ + ⟪∇φ, y⟫`. -/
+theorem fderiv_uncurry_apply_eq_timeDeriv_add_inner_gradient {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] {φ : ℝ → E → ℝ} {t : ℝ} {x : E}
+    (hφ : DifferentiableAt ℝ (Function.uncurry φ) (t, x)) (p : ℝ × E) :
+    fderiv ℝ (Function.uncurry φ) (t, x) p =
+      p.1 * timeDeriv φ t x + ⟪gradient (φ t) x, p.2⟫ := by
+  rw [fderiv_uncurry_apply hφ, smul_eq_mul, inner_gradient_left, timeDeriv_def]
 
 end TimeDeriv
 
