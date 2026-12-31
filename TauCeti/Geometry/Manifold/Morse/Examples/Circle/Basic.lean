@@ -56,7 +56,8 @@ and its minimum `π` (`TauCeti.mem_criticalPoints_circleCos_iff`), labelled as c
 (`TauCeti.manifoldMorseIndex_circleCos_zero`, `TauCeti.manifoldMorseIndex_circleCos_pi`), and
 a point at which it takes the value `a ∈ [-1, 1]` is `± arccos a`
 (`TauCeti.eq_or_eq_neg_arccos_of_circleCos_eq`). Its differential at the class of `t` is
-multiplication by `-sin t` (`TauCeti.mvfderiv_circleCos_coe`).
+multiplication by `-sin t` (`TauCeti.mvfderiv_circleCos_coe`). The height function and its negative
+(`TauCeti.fintypeCriticalPointsNegCircleCos`) have finitely many critical points.
 
 ## References
 
@@ -204,6 +205,11 @@ theorem coe_circleCosMinCrit : (circleCosMinCrit : AddCircle (2 * π)) = (π : �
 noncomputable instance : Fintype (criticalPoints 𝓘(ℝ) circleCos) :=
   ((Set.toFinite ({0, ((π : ℝ) : AddCircle (2 * π))} : Set (AddCircle (2 * π)))).subset fun _ hx ↦
     mem_criticalPoints_circleCos_iff.1 hx).fintype
+
+/-- The negated height function `-circleCos` of the circle has finitely many critical points. -/
+noncomputable instance fintypeCriticalPointsNegCircleCos :
+    Fintype (criticalPoints 𝓘(ℝ) (-circleCos)) :=
+  Fintype.ofEquiv _ (Set.equivOfEq criticalPoints_neg).symm
 
 /-- The cosine has exactly two critical points, its maximum and its minimum. -/
 theorem eq_circleCosMaxCrit_or_eq_circleCosMinCrit (x : criticalPoints 𝓘(ℝ) circleCos) :

@@ -19,31 +19,24 @@ formula `φ_* φ_! = deg(φ) · Id` of DG Morse homology to `φ_c`:
 
 * **The mapping degree is `2`.** For every orientation `o` of the circle, used on both sides,
   `deg(φ_c) = 2` (`TauCeti.continuousDegree_circleDoubleCover`). The point `c` is a regular value
-  whose fibre is `{0, π}`, and `φ_c` has derivative `2` everywhere, so it preserves `o` at both
+  whose fiber is `{0, π}`, and `φ_c` has derivative `2` everywhere, so it preserves `o` at both
   points.
 * **`φ_c` is Morse–Smale for the height function on both sides.** Let `X₀` and `X₁` be
   pseudo-gradients adapted to the height function `circleCos`, with its maximum at `0` and its
   minimum at `π`. When `c ≠ 0`, `φ_c` is a Morse–Smale map for `(X₀, X₁)`
   (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_circleDoubleCover`). When `c ≠ π`, it is one
-  for `(-X₀, -X₁)` (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_neg_circleDoubleCover`).
+  for `(-X₀, -X₁)` (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_circleDoubleCover_neg`).
 
   Both conditions hold for `c = π / 2`. Without a rotation, `φ_0` sends the minimum `π` of the
   source to the maximum `0` of the target. There the unstable manifold `{π}` and the stable
   manifold `{0}` are points, and the condition fails.
-
-The proof of the Morse–Smale condition reads off the four stable and unstable manifolds of the
-height function. Away from the minimum, `W^u(0)` is open. Its image under `φ_c`, whose derivative is
-invertible, then spans the tangent line. At the minimum, `W^u(π) = {π}` is sent to `c`. This point
-lies in the open stable manifold `W^s(π) = S¹ ∖ {0}`, and not in `W^s(0) = {0}`. For `(-X₀, -X₁)`
-the roles of stable and unstable manifolds are exchanged
-(`TauCeti.IsAdaptedPseudoGradient.unstableSet_eq_stableSet_neg`).
 
 ## Main results
 
 * `TauCeti.circleDoubleCover`: the double cover `x ↦ 2 • x + c`.
 * `TauCeti.continuousDegree_circleDoubleCover`: it has mapping degree `2`.
 * `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_circleDoubleCover` and
-  `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_neg_circleDoubleCover`: it is Morse–Smale for
+  `TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_circleDoubleCover_neg`: it is Morse–Smale for
   the height function on both sides, and for the negated pseudo-gradients.
 
 ## References
@@ -75,6 +68,7 @@ theorem circleDoubleCover_apply (c x : AddCircle (2 * π)) :
   rfl
 
 /-- The double cover has derivative `2` at every point. -/
+@[simp]
 theorem mfderiv_circleDoubleCover (c x : AddCircle (2 * π)) :
     mfderiv 𝓘(ℝ) 𝓘(ℝ) (circleDoubleCover c) x = (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ := by
   obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective c
@@ -92,11 +86,12 @@ theorem surjective_mfderiv_circleDoubleCover (c x : AddCircle (2 * π)) :
   rw [mfderiv_circleDoubleCover]
   intro v
   refine ⟨(2 : ℝ)⁻¹ • v, ?_⟩
+  -- Both tangent spaces are `ℝ` by definition; `change` identifies them to evaluate the map.
   change (2 : ℝ) • ((2 : ℝ)⁻¹ • v) = v
   rw [smul_smul]
   norm_num
 
-/-- The fibre of the double cover over `c` is `{0, π}`. -/
+/-- The fiber of the double cover over `c` is `{0, π}`. -/
 theorem circleDoubleCover_eq_iff {c x : AddCircle (2 * π)} :
     circleDoubleCover c x = c ↔ x = 0 ∨ x = (π : ℝ) := by
   rw [circleDoubleCover_apply, add_eq_right]
@@ -104,6 +99,7 @@ theorem circleDoubleCover_eq_iff {c x : AddCircle (2 * π)} :
 
 /-- The double cover preserves every orientation of the circle, used on both sides, at every
 point. -/
+@[simp]
 theorem orientationSign_circleDoubleCover
     (o : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin 1))
     (c x : AddCircle (2 * π)) :
@@ -121,6 +117,7 @@ theorem orientationSign_circleDoubleCover
 /-- **The double cover of the circle has mapping degree `2`**, for every orientation `o` of the
 circle used on both sides. The point `c` is a regular value with the two preimages `0` and `π`, at
 both of which the double cover preserves `o`. -/
+@[simp]
 theorem continuousDegree_circleDoubleCover
     (o : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin 1)) (c : AddCircle (2 * π)) :
     continuousDegree o o (circleDoubleCover c) = 2 := by
@@ -186,7 +183,7 @@ include hX₀ hX₁ in
 `x ↦ 2 • x + c` is a Morse–Smale map for `(-X₀, -X₁)` when `c ≠ π`: it does not send the maximum
 `0`, whose stable manifold for `X₀` is a point, to the minimum `π`, whose unstable manifold for `X₁`
 is a point. -/
-theorem isMorseSmaleMap_neg_circleDoubleCover {c : AddCircle (2 * π)}
+theorem isMorseSmaleMap_circleDoubleCover_neg {c : AddCircle (2 * π)}
     (hc : c ≠ ((π : ℝ) : AddCircle (2 * π))) :
     IsMorseSmaleMap (hX₀.neg isMorse_circleCos) (hX₁.neg isMorse_circleCos)
       (circleDoubleCover c) := by
