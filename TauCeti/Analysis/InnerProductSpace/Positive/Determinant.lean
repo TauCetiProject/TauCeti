@@ -31,6 +31,8 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
 
 * `LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank`: a positive operator of
   determinant one and trace at most `n` is the identity.
+* `LinearMap.IsPositive.det_le_trace_div_finrank_pow`: `det A ≤ (tr A / n) ^ n` for a positive
+  operator `A` on a real space of dimension `n`.
 * `ContinuousLinearMap.IsPositive.det_nonneg`: a positive continuous linear operator on a
   finite-dimensional space has nonnegative determinant.
 * `LinearMap.IsPositive.re_det_mul_norm_sq_le`: `det A * ‖x‖² ≤ ⟪A x, x⟫ * (tr A) ^ (n - 1)`.
@@ -193,3 +195,13 @@ theorem LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank {�
     (by rwa [hNtr, Fintype.card_fin])
   exact (LinearMap.toMatrix b.toBasis b.toBasis).injective
     (hN.trans (LinearMap.toMatrix_one b.toBasis).symm)
+
+/-- **The determinant–trace inequality for a positive operator.** On a real inner product space of
+finite dimension `n`, a positive operator `A` satisfies `det A ≤ (tr A / n) ^ n`: the geometric mean
+of the eigenvalues is at most their arithmetic mean. For `n = 0` both sides are `1`. -/
+theorem LinearMap.IsPositive.det_le_trace_div_finrank_pow {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : E →ₗ[ℝ] E} (hA : A.IsPositive) :
+    A.det ≤ (LinearMap.trace ℝ E A / finrank ℝ E) ^ finrank ℝ E := by
+  let b := stdOrthonormalBasis ℝ E
+  have h := ((LinearMap.posSemidef_toMatrix_iff b).2 hA).det_le_trace_div_card_pow
+  rwa [LinearMap.det_toMatrix, ← LinearMap.trace_eq_matrix_trace, Fintype.card_fin] at h
