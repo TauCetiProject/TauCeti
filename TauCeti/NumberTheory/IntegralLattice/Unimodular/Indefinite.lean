@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
+public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
@@ -66,6 +67,8 @@ even of rank `16`.
   `W = ⟨1⟩ ⊕ ⟨-1⟩` on the space of the hyperbolic plane `U`, with the same form, and its
   reflection in `(1, -1/2)`; for `Y` even, the even sublattice of `W ⊕ Y` lies in `U ⊕ Y`
   (`TauCeti.IntegralLattice.evenSublattice_carrier_le_hyperbolicPlane_orthogonalSum`).
+* `TauCeti.IntegralLattice.oddPlaneEquivRankOneOrthogonalSum`: the explicit isometry between the
+  odd plane and `⟨1⟩ ⊕ ⟨-1⟩`.
 * `TauCeti.IntegralLattice.nonempty_isometry_of_isUnimodular_of_isEven_of_isIndefinite`: even
   unimodular lattices with equal signatures, one of them indefinite, are isometric.
 
@@ -87,9 +90,7 @@ variable {V : Type u} {W : Type v} [AddCommGroup V] [Module ℚ V] [AddCommGroup
 
 /-- **The rational form of a unimodular lattice is standard.** A unimodular lattice `L` of
 signature `(t₊, 0, t₋)`, of either parity and not necessarily indefinite, has rational norm form
-isometric to that of `I_{t₊,t₋} = ⟨1⟩ ^ t₊ ⊕ ⟨-1⟩ ^ t₋`. The odd unimodular lattices `L ⊕ ⟨1⟩` and
-`I_{t₊,t₋} ⊕ ⟨1⟩` have one signature, hence lie in one genus, so the Hasse–Minkowski theorem makes
-their rational forms isometric, and Witt cancellation removes `⟨1⟩`. -/
+isometric to that of `I_{t₊,t₋} = ⟨1⟩ ^ t₊ ⊕ ⟨-1⟩ ^ t₋`. -/
 theorem IsUnimodular.norm_equivalent_unitLattice_orthogonalSum_neg {L : IntegralLattice V}
     (hL : L.IsUnimodular) :
     L.norm.Equivalent
@@ -117,8 +118,7 @@ theorem IsUnimodular.norm_equivalent_unitLattice_orthogonalSum_neg {L : Integral
   exact equivalent_of_equivalent_prod_right (nondegenerate_norm _) hequiv
 
 /-- **An indefinite unimodular lattice is isotropic over `ℚ`**: its rational norm form vanishes
-at some nonzero vector. Its rational form is that of `I_{t₊,t₋}`, which contains the isotropic
-vector `e₊ + e₋`. -/
+at some nonzero vector. -/
 theorem IsUnimodular.not_anisotropic_norm {L : IntegralLattice V} (hL : L.IsUnimodular)
     (hind : L.IsIndefinite) : ¬L.norm.Anisotropic := by
   obtain ⟨hpos, hneg⟩ := L.isIndefinite_iff_sigPos_pos_and_sigNeg_pos.mp hind
@@ -254,11 +254,13 @@ noncomputable def oddPlane : IntegralLattice (Fin 2 → ℚ) :=
       exacts [⟨1, by norm_num⟩, ⟨0, by norm_num⟩, ⟨0, by norm_num⟩, ⟨-1, by norm_num⟩]
 
 /-- The odd plane carries the form of the hyperbolic plane. -/
+@[simp]
 theorem oddPlane_form : oddPlane.form = hyperbolicPlane.form :=
   ofBasis_form _ _ _ _
 
 /-- In the coordinates `a = x₀` and `b = 2x₁`, the odd plane is the set of integral `(a, b)` with
 `a + b` even. -/
+@[simp]
 theorem mem_oddPlane_carrier_iff (x : Fin 2 → ℚ) :
     x ∈ oddPlane.carrier ↔ ∃ a b : ℤ, x 0 = a ∧ 2 * x 1 = b ∧ Even (a + b) := by
   rw [oddPlane, ofBasis_carrier, Submodule.mem_span_range_iff_exists_fun,
@@ -293,6 +295,52 @@ theorem isUnimodular_oddPlane : oddPlane.IsUnimodular := by
   · push_cast
     linarith
 
+/-- The odd plane is nondegenerate. -/
+instance instIsNondegenerateOddPlane : oddPlane.IsNondegenerate :=
+  ⟨isUnimodular_oddPlane.nondegenerate⟩
+
+/-- The odd plane is isometric to `⟨1⟩ ⊕ ⟨-1⟩`: the isometry sends its basis vectors `(1, 1/2)`
+and `(1, -1/2)` to `(1, 0)` and `(0, 1)`. -/
+noncomputable def oddPlaneEquivRankOneOrthogonalSum :
+    Isometry oddPlane ((rankOne 1).orthogonalSum (rankOne (-1))) where
+  toIsometryEquiv :=
+    { toLinearEquiv :=
+        { toFun := fun x ↦ (x 0 / 2 + x 1, x 0 / 2 - x 1)
+          invFun := fun p ↦ ![p.1 + p.2, (p.1 - p.2) / 2]
+          left_inv := fun x ↦ by ext i; fin_cases i <;> simp
+          right_inv := fun p ↦ by ext <;> simp <;> ring
+          map_add' := fun x y ↦ by ext <;> simp <;> ring
+          map_smul' := fun c x ↦ by ext <;> simp <;> ring }
+      map_app' := fun x y ↦ by simp; ring }
+  map_carrier := by
+    ext p
+    rw [Submodule.mem_map_equiv]
+    -- The inverse of the scalar-restricted equivalence is `invFun` by definition.
+    change ![p.1 + p.2, (p.1 - p.2) / 2] ∈ oddPlane.carrier ↔
+      p ∈ ((rankOne 1).orthogonalSum (rankOne (-1))).carrier
+    rw [mem_oddPlane_carrier_iff, orthogonalSum_carrier, Submodule.mem_prod,
+      mem_rankOne_carrier_iff, mem_rankOne_carrier_iff]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    constructor
+    · rintro ⟨a, b, ha, hb, k, hk⟩
+      have hk' : (a : ℚ) + b = k + k := by exact_mod_cast hk
+      exact ⟨⟨k, by linarith⟩, ⟨k - b, by push_cast; linarith⟩⟩
+    · rintro ⟨⟨s, hs⟩, ⟨t, ht⟩⟩
+      exact ⟨s + t, s - t, by push_cast; linarith, by push_cast; linarith, ⟨s, by ring⟩⟩
+
+/-- The isometry `W ≅ ⟨1⟩ ⊕ ⟨-1⟩`, evaluated: `(x₀, x₁) ↦ (x₀/2 + x₁, x₀/2 - x₁)`. -/
+@[simp]
+theorem oddPlaneEquivRankOneOrthogonalSum_apply (x : Fin 2 → ℚ) :
+    oddPlaneEquivRankOneOrthogonalSum x = (x 0 / 2 + x 1, x 0 / 2 - x 1) :=
+  (rfl)
+
+/-- The inverse isometry `⟨1⟩ ⊕ ⟨-1⟩ ≅ W`, evaluated: `(s, t) ↦ (s + t, (s - t)/2)`. -/
+@[simp]
+theorem oddPlaneEquivRankOneOrthogonalSum_symm_apply (p : ℚ × ℚ) :
+    oddPlaneEquivRankOneOrthogonalSum.symm p = ![p.1 + p.2, (p.1 - p.2) / 2] := by
+  rw [Isometry.coe_symm]
+  rfl
+
 /-- The basis vector `(1, -1/2)` lies in the odd plane. -/
 private theorem mem_oddPlane_carrier_negBasisVector :
     (![1, -1 / 2] : Fin 2 → ℚ) ∈ oddPlane.carrier :=
@@ -311,6 +359,7 @@ theorem not_isEven_oddPlane : ¬oddPlane.IsEven :=
     (by rw [integralNorm_oddPlane_negBasisVector]; decide)
 
 /-- The odd plane has signature `(1, 0, 1)`. -/
+@[simp]
 theorem oddPlane_signature : oddPlane.signature = (1, 0, 1) :=
   (signature_eq_of_equivalent (L := oddPlane) (M := hyperbolicPlane)
     (by rw [oddPlane_form]; exact ⟨.refl _⟩)).trans hyperbolicPlane_signature
@@ -327,8 +376,7 @@ private theorem even_mul_of_norm_orthogonalSum_eq_two_mul {Y : IntegralLattice V
   have : (a : ℚ) * b = z - w + (z - w) := by rw [← ha, ← hb]; linarith
   exact_mod_cast this
 
-/-- The even sublattice of `W ⊕ Y`, for `Y` even, lies in `U ⊕ Y`: in the coordinates `a = x₀` and
-`b = 2x₁` of the plane component, `a + b` and `ab` are both even, so `a` and `b` are. -/
+/-- The even sublattice of `W ⊕ Y`, for `Y` even, lies in `U ⊕ Y`. -/
 theorem evenSublattice_carrier_le_hyperbolicPlane_orthogonalSum {Y : IntegralLattice V}
     (hY : Y.IsEven) :
     (oddPlane.orthogonalSum Y).evenSublattice.carrier ≤
@@ -352,14 +400,15 @@ theorem evenSublattice_carrier_le_hyperbolicPlane_orthogonalSum {Y : IntegralLat
   · exact ⟨k, by push_cast at hb; simp; linarith⟩
 
 /-- The swap `(a, b) ↦ (b, a)` of the coordinates `a = x₀` and `b = 2x₁` of the odd plane: the
-reflection in its basis vector `(1, -1/2)` of norm `-1`, obtained as the reflection in a vector of
-norm `-2` of the odd plane scaled by `2`. -/
+reflection in its basis vector `(1, -1/2)` of norm `-1`. -/
 noncomputable def oddPlaneSwap : Isometry oddPlane oddPlane :=
+  -- The reflection in a vector of norm `-2` of the odd plane scaled by `2`.
   (negRootReflection (L := (2 : ℤ) • oddPlane) ⟨_, mem_oddPlane_carrier_negBasisVector⟩
     (by rw [integralNorm_smul_apply, integralNorm_oddPlane_negBasisVector]; norm_num)).ofSmul
     two_ne_zero
 
 /-- The swap of the odd plane, evaluated: `(x₀, x₁) ↦ (2x₁, x₀/2)`. -/
+@[simp]
 theorem oddPlaneSwap_apply (x : Fin 2 → ℚ) : oddPlaneSwap x = ![2 * x 1, x 0 / 2] := by
   rw [oddPlaneSwap, Isometry.ofSmul_apply, negRootReflection_apply, smul_form]
   ext i
