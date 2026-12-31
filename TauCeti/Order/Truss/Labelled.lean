@@ -534,6 +534,10 @@ variable {C : Type u} [Category.{v} C]
 /-- The coordinate 1-truss underlying a labelled object. -/
 noncomputable abbrev truss (X : LBord C) : OneTruss X.toTBord.Carrier := X.toTBord.truss
 
+/-- The underlying 1-truss of a labelled object is the 1-truss of its underlying object. -/
+theorem truss_def (X : LBord C) : X.truss = X.toTBord.truss :=
+  (rfl)
+
 /-- A morphism of labelled coordinate 1-trusses: a labelled bordism. -/
 @[ext] structure Hom (X Y : LBord C) where
   /-- The underlying relation. -/
@@ -881,6 +885,11 @@ namespace LBord
 where `Fin 2` is the walking arrow `0 ⟶ 1`. -/
 abbrev constLabelled (X : TBord) (c : Fin 2) : LBord (Fin 2) :=
   ⟨X, { obj := fun _ => c, map := fun _ => 𝟙 c }⟩
+
+/-- A constantly labelled 1-truss is the 1-truss with the constant labelling functor. -/
+theorem constLabelled_def (X : TBord) (c : Fin 2) :
+    constLabelled X c = ⟨X, { obj := fun _ => c, map := fun _ => 𝟙 c }⟩ :=
+  (rfl)
 
 /-- Every element of a constantly labelled 1-truss has the chosen label. -/
 @[simp] lemma constLabelled_label_obj (X : TBord) (c : Fin 2) (a : X.Carrier) :
