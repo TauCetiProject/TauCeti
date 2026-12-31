@@ -26,7 +26,9 @@ measurable set that is invariant up to null sets is again invariant
 (`SMulInvariantMeasure.cond`); for a measure-preserving action, invariance up to null sets
 passes to every set almost everywhere equal to an almost invariant one
 (`preimage_smul_ae_eq_self_of_ae_eq`); for a transitive isometric action all balls of one radius
-have the same invariant measure (`measure_ball_eq_measure_ball`), and on a finite measure space with
+have the same invariant measure (`measure_ball_eq_measure_ball`); a set covered by the translates
+`f • B`, `f ∈ F`, of a set `B` under a group action has invariant measure at most `#F * μ B`
+(`measure_le_card_mul_of_subset_biUnion_smul`); and on a finite measure space with
 measurable singletons every atom has a finite orbit (`finite_orbit_of_measure_singleton_ne_zero`).
 Continuous scalar maps that preserve the measure also preserve its support
 (`Measure.orbit_subset_support`). If a subgroup orbit contains the support, each larger
@@ -69,7 +71,7 @@ public section
 
 open Metric Set
 
-open scoped Pointwise ProbabilityTheory
+open scoped Finset Pointwise ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -131,6 +133,17 @@ theorem preimage_smul_ae_eq_self_of_ae_eq [MeasurableConstSMul G X] [SMulInvaria
     hts.symm
 
 end Restrict
+
+/-- For a measure invariant under a group action, a set covered by the finitely many translates
+`f • B`, `f ∈ F`, has measure at most `#F * μ B`. No measurability is assumed. -/
+@[to_additive measure_le_card_mul_of_subset_biUnion_vadd
+/-- For a measure invariant under an additive group action, a set covered by the finitely many
+translates `f +ᵥ B`, `f ∈ F`, has measure at most `#F * μ B`. No measurability is assumed. -/]
+theorem measure_le_card_mul_of_subset_biUnion_smul {G α : Type*} [Group G] [MulAction G α]
+    [MeasurableSpace α] {μ : Measure α} [SMulInvariantMeasure G α μ] {A B : Set α} {F : Finset G}
+    (h : A ⊆ ⋃ f ∈ F, f • B) : μ A ≤ #F * μ B :=
+  calc μ A ≤ ∑ f ∈ F, μ (f • B) := (measure_mono h).trans (measure_biUnion_finset_le F _)
+    _ = #F * μ B := by simp [measure_smul]
 
 section Ball
 

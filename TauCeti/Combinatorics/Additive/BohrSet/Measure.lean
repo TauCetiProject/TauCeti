@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Analysis.Normed.Module.CoveringNumber
-import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Action
 
 /-!
 # The size of Bohr sets
@@ -141,7 +141,7 @@ theorem measure_univ_le_mul_measure_chordSet (hB : ∀ ψ, 0 < B.ewidth ψ) :
     μ Set.univ ≤
       ENNReal.ofReal (∏ ψ ∈ B.frequencies, (1 + 2 / B.width ψ : ℝ) ^ 2) * μ B.chordSet := by
   obtain ⟨F, hcard, hF⟩ := exists_finset_biUnion_vadd_chordSet_eq_univ hB
-  refine (Measure.measure_le_card_mul_of_subset_biUnion_vadd hF.ge).trans ?_
+  refine (measure_le_card_mul_of_subset_biUnion_vadd hF.ge).trans ?_
   gcongr
   simpa using ENNReal.ofReal_le_ofReal hcard
 
@@ -179,7 +179,7 @@ measure of its chord set by at most `(1 + 2 ρ) ^ (2 * rank B)`. -/
 theorem measure_chordSet_smul_le (ρ : ℝ≥0) (B : BohrSet G) :
     μ (ρ • B).chordSet ≤ ENNReal.ofReal ((1 + 2 * ρ : ℝ) ^ (2 * B.rank)) * μ B.chordSet := by
   obtain ⟨F, -, hcard, hF⟩ := exists_finset_chordSet_smul_subset ρ B
-  refine (Measure.measure_le_card_mul_of_subset_biUnion_vadd hF).trans ?_
+  refine (measure_le_card_mul_of_subset_biUnion_vadd hF).trans ?_
   gcongr
   simpa using ENNReal.ofReal_le_ofReal hcard
 
