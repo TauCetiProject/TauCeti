@@ -43,6 +43,8 @@ the edge is one-sided interlacing,
   (lower bound) or exceeds them all (upper bound), if the real part of a quadratic form is positive.
 * `TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`: eventually as many eigenvalues
   as points `ρ i` exceed `x`, under hypotheses at the single point `x`, which is none of the `ρ i`.
+* `TauCeti.eventually_forall_eigenvalues_ne_of_tendsto_resolvent`: eventually no number near a point
+  `x > b` with `1 + θ i * s x ≠ 0` for all `i` is an eigenvalue, if `s` is continuous at `x`.
 * `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a closed set above `b`
   without points `ρ i` eventually contains no eigenvalue.
 * `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, at the
@@ -212,6 +214,13 @@ variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [
 
 /-! ### Counting the eigenvalues beyond a point -/
 
+/-- If at least as many values of `f` exceed `b` as exceed `a ≤ b`, then none lies in `(a, b]`. -/
+private theorem notMem_Ioc_of_card_le_card {α : Type*} [Fintype α] {f : α → ℝ} {a b : ℝ}
+    (hab : a ≤ b) (h : #{j | a < f j} ≤ #{j | b < f j}) (j : α) : f j ∉ Set.Ioc a b := fun hj ↦ by
+  have heq := eq_of_subset_of_card_le
+    (monotone_filter_right univ fun j _ (h : b < f j) ↦ hab.trans_lt h) h
+  exact hj.2.not_gt (by simpa using heq.ge ((mem_filter_univ j).2 hj.1))
+
 variable {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
   {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜}
   {θ : m → ℝ} {b x σ : ℝ} {s : ℝ → ℝ}
@@ -316,6 +325,40 @@ theorem eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent {ρ : m → �
       (hk₂.trans (card_le_card (monotone_filter_right _ fun i _ ↦ hle i))))
     ((card_le_card (monotone_filter_right _ fun i _ ↦ hneg i)).trans hk₁)
 
+include hH in
+/-- **No eigenvalues near a point that solves no secular equation.** Let the eigenvalues of the
+Hermitian matrices `H k` eventually lie below some `y < x`, let `Uᴴ (H k - t)⁻¹ U` tend to `s t • 1`
+at every real `t` in a neighbourhood of `x`, and let `s` be continuous at `x`. If `1 + θ i * s x` is
+not `0` for any `i`, then eventually no real number near `x` is an eigenvalue of `H k + U Θ Uᴴ`,
+`Θ = diagonal θ`. -/
+theorem eventually_forall_eigenvalues_ne_of_tendsto_resolvent {y : ℝ} (hyx : y < x)
+    (hy : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ᶠ t : ℝ in 𝓝 x,
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (t : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s t : 𝕜) • 1)))
+    (hs : ContinuousAt s x) (hne : ∀ i, 1 + θ i * s x ≠ 0) :
+    ∀ᶠ p : κ × ℝ in l ×ˢ 𝓝 x, ∀ j, (hB p.1).eigenvalues j ≠ p.2 := by
+  -- Choose `t₁ < x < t₂` so close to `x` that the secular functions have the same signs there.
+  have hnhds : ∀ᶠ t in 𝓝 x, (y < t ∧ Tendsto (fun k ↦ (U k)ᴴ * (H k - (t : 𝕜) • 1)⁻¹ * U k) l
+      (𝓝 ((s t : 𝕜) • 1))) ∧ ∀ i, 0 < (1 + θ i * s x) * (1 + θ i * s t) :=
+    ((eventually_gt_nhds hyx).and hiso).and (eventually_all.2 fun i ↦
+      (((hs.const_mul (θ i)).const_add 1).const_mul _).eventually_const_lt
+        (mul_self_pos.2 (hne i)))
+  obtain ⟨t₁, ⟨⟨hyt₁, ht₁⟩, hsgn₁⟩, hlt₁⟩ :=
+    ((hnhds.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Iio x))).exists
+  obtain ⟨t₂, ⟨⟨hyt₂, ht₂⟩, hsgn₂⟩, hlt₂⟩ :=
+    ((hnhds.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi x))).exists
+  have hle : #{i | 1 + θ i * s t₁ ≤ 0} ≤ #{i | 1 + θ i * s t₂ < 0} :=
+    card_le_card (monotone_filter_right _ fun i _ h ↦ (neg_iff_neg_of_mul_pos (hsgn₂ i)).1
+      ((neg_iff_neg_of_mul_pos (hsgn₁ i)).2 (h.lt_of_ne (right_ne_zero_of_mul (hsgn₁ i).ne'))))
+  -- So eventually as many eigenvalues are greater than `t₂` as are at least `t₁`.
+  refine (((eventually_card_le_eigenvalues₀_le_of_tendsto_resolvent hH hB
+    (hy.mono fun k hk j ↦ (hk j).trans hyt₁) ht₁).and
+      (eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent hH hB
+        (hy.mono fun k hk j ↦ (hk j).trans hyt₂) ht₂)).prod_mk (Ioo_mem_nhds hlt₁ hlt₂)).mono ?_
+  rintro ⟨k, t⟩ ⟨⟨hk₁, hk₂⟩, hlt, hgt⟩ j hj
+  rw [← hj, ← (hB k).eigenvalues₀_equivOfCardEq_symm] at hlt hgt
+  exact notMem_Ioc_of_card_le_card (hlt₁.trans hlt₂).le ((card_le_card (monotone_filter_right _
+    fun _ _ h ↦ le_of_lt h)).trans (hk₁.trans (hle.trans hk₂))) _ ⟨hlt, hgt.le⟩
+
 /-! ### Locating the outliers
 
 Now the limits `s x` of the isotropic resolvents are known at all real `x > b`, and the secular
@@ -371,9 +414,7 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
       (hneg · _ hby₁) (hpos · _ hby₁) hρy₁,
     eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb _ hby₂) (hiso _ hby₂)
       (hneg · _ hby₂) (hpos · _ hby₂) hρy₂] with k hk₁ hk₂ j hj
-  have heq := eq_of_subset_of_card_le (monotone_filter_right univ
-    fun j _ (h : x + ε < (hB k).eigenvalues₀ j) ↦ hlt.trans h) (by rw [hk₁, hk₂, hρ])
-  exact hj.2.not_gt (by simpa using heq.ge ((mem_filter_univ j).2 hj.1))
+  exact notMem_Ioc_of_card_le_card hlt.le (by rw [hk₁, hk₂, hρ]) j ⟨hj.1, hj.2.le⟩
 
 /-- **The ordered eigenvalues of a finite-rank perturbation** (Benaych-Georges–Nadakuditi,
 Theorem 2.1). Under the hypotheses on `H k`, `U k` and `ρ` of

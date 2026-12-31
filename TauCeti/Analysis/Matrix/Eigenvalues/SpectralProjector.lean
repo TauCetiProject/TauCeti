@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenvector
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -54,6 +55,8 @@ the projector and `A - ρ`. For `ρ ∈ Ω` the complementary projector is the p
   spectral projector on `O` is `v vᴴ` for a unit eigenvector `v` with this eigenvalue.
 * `Matrix.IsHermitian.l2_opNorm_cfc_indicator_le`, `Matrix.tendsto_l2_opNorm_cfc_indicator`: the
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
+* `Matrix.cfc_indicator_one_mul_cfc`: the product of the spectral projector on `Ω` and `cfc f A` is
+  `cfc (Ω.indicator f) A`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
   `Matrix.IsHermitian.sub_smul_one_mul_cfc_indicator_one`,
   `Matrix.IsHermitian.one_sub_cfc_indicator_one`: products of the projectors with `A - ρ`.
@@ -175,15 +178,18 @@ theorem l2_opNorm_cfc_indicator_le (hA : A.IsHermitian) {Ω : Set ℝ} {f : ℝ 
   · simpa only [Set.indicator_of_mem hj, Real.norm_eq_abs] using h j hj
   · rwa [Set.indicator_of_notMem hj, norm_zero]
 
+/-- The product of the spectral projector on `Ω` and the function `f` of a matrix `A` is the
+function `f` of `A`, cut off outside `Ω`. No continuity is needed, since the spectrum is finite. -/
+theorem _root_.Matrix.cfc_indicator_one_mul_cfc (A : Matrix n n 𝕜) (Ω : Set ℝ) (f : ℝ → ℝ) :
+    cfc (Ω.indicator 1) A * cfc f A = cfc (Ω.indicator f) A :=
+  TauCeti.cfc_indicator_one_mul_cfc A (A.finite_real_spectrum.continuousOn _)
+    (A.finite_real_spectrum.continuousOn _)
+
 /-- The product of the spectral projector on `Ω` and the shift `A - ρ` is the function `x ↦ x - ρ`
 of `A`, cut off outside `Ω`. -/
 theorem cfc_indicator_one_mul_sub_smul_one (hA : A.IsHermitian) (Ω : Set ℝ) (ρ : ℝ) :
     cfc (Ω.indicator 1) A * (A - (ρ : 𝕜) • 1) = cfc (Ω.indicator fun x ↦ x - ρ) A := by
-  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
-  rw [hA.sub_smul_one_eq_cfc, ← _root_.cfc_mul _ _ A (hc _) (hc _)]
-  congr 1
-  ext x
-  by_cases hx : x ∈ Ω <;> simp [hx]
+  rw [hA.sub_smul_one_eq_cfc, cfc_indicator_one_mul_cfc]
 
 /-- The product of the shift `A - ρ` and the spectral projector on `Ω`, in this order, is the
 function `x ↦ x - ρ` of `A`, cut off outside `Ω`. By

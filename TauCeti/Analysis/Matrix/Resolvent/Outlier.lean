@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
+import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
@@ -29,8 +33,8 @@ matrices, for an arbitrary limiting transform `s`:
 * for `θ ≥ 0`, the largest eigenvalue of `H k + θ u uᴴ` tends to the point `ρ ≥ b` at which the
   limiting secular function `1 + θ s(x)` changes sign from negative to positive, and to the edge `b`
   itself if `1 + θ s(x)` is positive above `b`;
-* for `θ ≠ 0`, if eigenvalues of `H k + θ u uᴴ` tend to `ρ > b` and `s'` is continuous and nonzero
-  at `ρ`, then the squared overlap of their unit eigenvectors with `u` tends to `(θ² s'(ρ))⁻¹`;
+* if eigenvalues of `H k + θ u uᴴ` tend to `ρ > b` and `s` has a nonzero derivative `s'(ρ)` at `ρ`,
+  then the squared overlap of their unit eigenvectors with `u` tends to `(θ² s'(ρ))⁻¹`;
 * for `θ ≠ 0`, if top eigenvalues of `H k + θ u uᴴ` tend to the edge `b` and `s'(x) → +∞` as `x`
   decreases to `b`, then the squared overlap of their unit eigenvectors with `u` tends to `0`.
 
@@ -43,15 +47,17 @@ law `μ`, and the isotropic law is usually proved off the real axis, where the r
 above the edge: near such a point the resolvents are eventually Lipschitz in the spectral parameter
 with a common constant, since every eigenvalue eventually stays away from it.
 
-The limit of the largest eigenvalue is the case of a single column in the finite-rank theorem
-`TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`.
+Two of the limits are cases of a single column in finite-rank theorems: that of the largest
+eigenvalue in `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, and that of the overlap above the
+edge in `TauCeti.tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le`. For the
+latter, the spectral projector of `H k + θ u uᴴ` on a window `[y, ∞)` around `ρ` is eventually
+`e eᴴ` for the unit eigenvector `e`, since this window contains at most one eigenvalue.
 
 The vectors `u k` need not be unit vectors, which matters for spiked sample covariance matrices,
 where they are the random rows of the data matrix. An application consists of the convergence of the
 largest eigenvalue of the unperturbed matrices, of the isotropic law, and of the calculus of `s`.
-The secular-sum and overlap arguments are those of the semicircle case,
-`TauCeti.Probability.Distributions.Semicircle.Spike`, for an arbitrary limiting transform `s`; the
-Marchenko–Pastur case is `TauCeti.Probability.Distributions.MarchenkoPastur.Spike`.
+This is carried out for the semicircle law in `TauCeti.Probability.Distributions.Semicircle.Spike`
+and for the Marchenko–Pastur law in `TauCeti.Probability.Distributions.MarchenkoPastur.Spike`.
 
 ## Main results
 
@@ -59,9 +65,8 @@ Marchenko–Pastur case is `TauCeti.Probability.Distributions.MarchenkoPastur.Sp
   point above the edge follows from the isotropic law at nearby spectral parameters.
 * `TauCeti.tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent`: the limit of the
   largest eigenvalue.
-* `TauCeti.tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent`: for `θ ≠ 0`, the limit of the
-  squared overlap for eigenvalues that converge to a point above the edge at which `s'` is
-  continuous and nonzero.
+* `TauCeti.tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent`: the limit of the squared overlap
+  for eigenvalues that converge to a point above the edge at which `s` has a nonzero derivative.
 * `TauCeti.tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent`: for `θ ≠ 0` and `s' → +∞` at
   the edge, the squared overlap vanishes in the limit for top eigenvalues that converge to the edge.
 
@@ -94,14 +99,14 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.I
 private def secSum₂ (u : n → 𝕜) (y : ℝ) : ℝ :=
   ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 / (hA.eigenvalues j - y) ^ 2
 
-include hA in
-/-- Above the spectrum, the derivative of the secular sum is antitone. -/
-private theorem secSum₂_le_secSum₂ (u : n → 𝕜) {y y' : ℝ} (hy : ∀ j, hA.eigenvalues j < y)
-    (hyy : y ≤ y') : secSum₂ hA u y' ≤ secSum₂ hA u y :=
-  Finset.sum_le_sum fun j _ ↦ div_le_div_of_nonneg_left (by positivity)
-    (by nlinarith [hy j]) (by nlinarith [hy j])
-
 end Fixed
+
+/-- A rank-one perturbation in the form of a finite-rank perturbation, with a single column. -/
+private theorem add_smul_vecMulVec_eq {n : Type*} (A : Matrix n n 𝕜) (u : n → 𝕜) (θ : ℝ) :
+    A + (θ : 𝕜) • vecMulVec u (star u) =
+      A + replicateCol Unit u * diagonal (fun _ ↦ (θ : 𝕜)) * (replicateCol Unit u)ᴴ := by
+  rw [← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+    conjTranspose_replicateCol, ← vecMulVec_eq]
 
 /-! ### Sequences of matrices with a limiting isotropic resolvent -/
 
@@ -187,11 +192,7 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent
     (hpos : ∀ x, ρ < x → 0 < 1 + θ * s x)
     (hB : ∀ k, (H k + (θ : 𝕜) • vecMulVec (u k) (star (u k))).IsHermitian) :
     Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) l (𝓝 ρ) := by
-  -- The perturbation has the single column `u k`.
-  have hU (k : κ) : H k + (θ : 𝕜) • vecMulVec (u k) (star (u k)) = H k +
-      replicateCol Unit (u k) * diagonal (fun _ ↦ (θ : 𝕜)) * (replicateCol Unit (u k))ᴴ := by
-    rw [← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
-      conjTranspose_replicateCol, ← vecMulVec_eq]
+  have hU (k : κ) := add_smul_vecMulVec_eq (H k) (u k) θ
   have hB' (k : κ) := (hU k) ▸ hB k
   -- Along the nonempty matrices this is the eigenvalue with index `0`.
   have key : Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) (l ⊓ 𝓟 {k | Nonempty (ι k)}) (𝓝 ρ) := by
@@ -226,48 +227,82 @@ theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent
   have := not_nonempty_iff.1 hk
   rw [Real.iSup_of_isEmpty, hρ₀]
 
+/-- Under the hypotheses of `TauCeti.tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent`, written
+for the single column `u k`, some window `[y, ∞)` around `ρ` eventually contains `μ k`, and at most
+one eigenvalue. -/
+private theorem exists_eventually_card_eigenvalues_mem_Ici_le_one
+    (hB : ∀ k, (H k + replicateCol Unit (u k) * diagonal (fun _ ↦ (θ : 𝕜)) *
+      (replicateCol Unit (u k))ᴴ).IsHermitian)
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ,
+      Tendsto (fun k ↦ (replicateCol Unit (u k))ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * replicateCol Unit (u k))
+        l (𝓝 ((s x : 𝕜) • 1)))
+    (hρ : b < ρ) {μ : κ → ℝ} (hμ : Tendsto μ l (𝓝 ρ)) :
+    ∃ y, b < y ∧ y < ρ ∧ ∀ᶠ k in l, y ≤ μ k ∧
+      Finset.card {j | (hB k).eigenvalues j ∈ Ici y} ≤ 1 := by
+  obtain ⟨y, hisoy, hby, hyρ⟩ :=
+    ((hiso.filter_mono nhdsWithin_le_nhds).and (Ioo_mem_nhdsLT hρ)).exists
+  refine ⟨y, hby, hyρ, ?_⟩
+  filter_upwards [hμ.eventually_const_le hyρ,
+    eventually_card_le_eigenvalues₀_le_of_tendsto_resolvent hH hB (hb y hby) hisoy] with k hk hk'
+  rw [← Fintype.card_subtype, (hB k).card_eigenvalues_eq_card_eigenvalues₀ (· ∈ Ici y)]
+  exact ⟨hk, hk'.trans (Finset.card_le_univ _)⟩
+
 /-- **The overlap of an outlier eigenvector in the limit** (Benaych-Georges–Nadakuditi,
 Theorem 2.2). Let the eigenvalues of the Hermitian matrices `H k` eventually lie below every
-`y > b`, and let the isotropic resolvents `uᴴ (H k - x)⁻¹ u` tend to `s x` at every real `x > b`. If
-`e k` are unit eigenvectors of `H k + θ u uᴴ`, `θ ≠ 0`, for eigenvalues `μ k` that tend to a point
-`ρ > b` at which `s'` is continuous and nonzero, then the squared overlap `‖uᴴ e k‖ ^ 2` tends to
-`(θ ^ 2 * s'(ρ))⁻¹`. -/
+`y > b`, let the isotropic resolvents `uᴴ (H k - x)⁻¹ u` tend to `s x` at every real `x` in a
+neighbourhood of `ρ > b`, and let `s` have derivative `s' ≠ 0` at `ρ`. If `e k` are unit
+eigenvectors of `H k + θ u uᴴ` for eigenvalues `μ k` that tend to `ρ`, then the squared overlap
+`‖uᴴ e k‖ ^ 2` tends to `(θ ^ 2 * s')⁻¹`. If the filter `l` is not trivial, these hypotheses imply
+`1 + θ * s ρ = 0`, hence `θ ≠ 0`. -/
 theorem tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent
-    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
-    (hiso : ∀ x : ℝ, b < x → Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l
-      (𝓝 (s x : 𝕜)))
-    (hθ : θ ≠ 0) (hρ : b < ρ) (hs' : ContinuousAt (deriv s) ρ) (hs₀ : deriv s ρ ≠ 0)
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ᶠ x : ℝ in 𝓝 ρ,
+      Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l (𝓝 (s x : 𝕜)))
+    (hρ : b < ρ) {s' : ℝ} (hs : HasDerivAt s s' ρ) (hs' : s' ≠ 0)
     {μ : κ → ℝ} (hμ : Tendsto μ l (𝓝 ρ)) {e : ∀ k, ι k → 𝕜}
     (he : ∀ᶠ k in l,
       (H k + (θ : 𝕜) • vecMulVec (u k) (star (u k))) *ᵥ e k = (μ k : 𝕜) • e k)
     (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
-    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) l (𝓝 (θ ^ 2 * deriv s ρ)⁻¹) := by
-  have hs : ∀ᶠ x in 𝓝 ρ, DifferentiableAt ℝ s x :=
-    (hs'.eventually_ne hs₀).mono fun _ hx ↦ differentiableAt_of_deriv_ne_zero hx
-  -- Eventually the outlier lies above the spectrum of `H k`.
-  have hsep : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < μ k := by
-    obtain ⟨y, hby, hyρ⟩ := exists_between hρ
-    filter_upwards [hb y hby, hμ.eventually (lt_mem_nhds hyρ)] with k hk hk' j
-    exact (hk j).trans hk'
-  -- The derivative of the secular sum at the outlier tends to `s'(ρ)`, by monotonicity.
-  have hQ : Tendsto (fun k ↦ secSum₂ (hH k) (u k) (μ k)) l (𝓝 (deriv s ρ)) := by
-    refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-    · obtain ⟨y, ⟨hay, hys⟩, hy⟩ := ((((hs'.eventually (lt_mem_nhds ha)).and hs).filter_mono
-        nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi ρ))).exists
-      filter_upwards [hsep, hμ.eventually (gt_mem_nhds (mem_Ioi.1 hy)),
-        (tendsto_secSum₂ hH hb hiso (hρ.trans hy) hys).eventually (lt_mem_nhds hay)]
-        with k hk hk' hk''
-      exact hk''.trans_le (secSum₂_le_secSum₂ (hH k) (u k) hk hk'.le)
-    · obtain ⟨y, ⟨hay, hys⟩, hy⟩ := ((((hs'.eventually (gt_mem_nhds ha)).and hs).filter_mono
-        nhdsWithin_le_nhds).and (Ioo_mem_nhdsLT hρ)).exists
-      filter_upwards [hb y hy.1,
-        hμ.eventually (lt_mem_nhds hy.2),
-        (tendsto_secSum₂ hH hb hiso hy.1 hys).eventually (gt_mem_nhds hay)] with k hk hk' hk''
-      exact (secSum₂_le_secSum₂ (hH k) (u k) hk hk'.le).trans_lt hk''
-  refine ((tendsto_const_nhds.mul hQ).inv₀ (mul_ne_zero (pow_ne_zero 2 hθ) hs₀)).congr' ?_
-  filter_upwards [hsep, he, he₁] with k hk hek hek₁
-  rw [(hH k).norm_star_dotProduct_sq_eq_inv θ ((hH k).notMem_spectrum_of_forall_eigenvalues_lt hk)
-    hek hek₁, secSum₂]
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) l (𝓝 (θ ^ 2 * s')⁻¹) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  -- The perturbation has the single column `u k`.
+  have hB (k : κ) : (H k + replicateCol Unit (u k) * diagonal (fun _ ↦ (θ : 𝕜)) *
+      (replicateCol Unit (u k))ᴴ).IsHermitian :=
+    (hH k).add (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
+  replace hiso := hiso.mono fun x hx ↦ hx.smul_const (1 : Matrix Unit Unit 𝕜)
+  simp_rw [← conjTranspose_replicateCol_mul_mul_replicateCol] at hiso
+  simp_rw [add_smul_vecMulVec_eq] at he
+  have hμB : ∀ᶠ k in l, ∃ j, (hB k).eigenvalues j = μ k := by
+    filter_upwards [he, he₁] with k hk hk₁
+    rw [← Set.mem_range, ← (hB k).spectrum_real_eq_range_eigenvalues,
+      ← spectrum.algebraMap_mem_iff 𝕜, mem_spectrum_iff_exists_mulVec_eq_smul]
+    exact ⟨e k, fun h ↦ by simp [h] at hk₁, hk⟩
+  obtain ⟨y, hby, hyρ, hy⟩ :=
+    exists_eventually_card_eigenvalues_mem_Ici_le_one hH hB hb hiso hρ hμ
+  -- Since eigenvalues tend to `ρ`, it solves the secular equation.
+  have hsec : 1 + θ * s ρ = 0 := by
+    by_contra h
+    obtain ⟨k, hk, j, hj⟩ := (((tendsto_id.prodMk hμ).eventually
+      (eventually_forall_eigenvalues_ne_of_tendsto_resolvent hH hB hyρ (hb y hby) hiso
+        hs.continuousAt fun _ ↦ h)).and hμB).exists
+    exact hk j hj
+  -- The spectral projector on `[y, ∞)` is eventually `e k (e k)ᴴ`.
+  have key := (RCLike.continuous_re.tendsto _).comp (tendsto_iff_tendsto_apply.1
+    (tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le hH hB (sub_pos.2 hyρ)
+      ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by
+        linarith [hk j]) hiso hs hs' (Ici_mem_nhds hyρ) (fun ε hε ↦ ?_) (f := 1)
+          continuousAt_const) () ())
+  · rw [diagonal_apply_eq, ite_eq_left hsec, RCLike.ofReal_re, Pi.one_apply, one_div] at key
+    refine key.congr' ?_
+    filter_upwards [hy, he, he₁] with k ⟨hyk, hk⟩ hek hek₁
+    rw [Function.comp_apply, (hB k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hyk hk,
+      conjTranspose_replicateCol_mul_mul_replicateCol, vecMulVec_mulVec, op_smul_eq_smul,
+      dotProduct_smul, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, smul_eq_mul,
+      star_dotProduct, RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  · filter_upwards [hy, hμB, hμ.eventually (Metric.closedBall_mem_nhds ρ hε)]
+      with k ⟨hyk, hk⟩ ⟨i, hi⟩ hμk j hj
+    rwa [Finset.card_le_one.1 hk j ((Finset.mem_filter_univ j).2 hj) i
+      ((Finset.mem_filter_univ i).2 (hi.symm ▸ hyk)), hi, ← Real.dist_eq]
 
 /-- **The overlap of a top eigenvector at the edge in the limit** (Benaych-Georges–Nadakuditi,
 Theorem 2.3). Let the isotropic resolvents `uᴴ (H k - x)⁻¹ u` of the Hermitian matrices `H k` tend

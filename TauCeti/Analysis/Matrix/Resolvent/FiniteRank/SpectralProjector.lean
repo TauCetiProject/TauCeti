@@ -304,13 +304,9 @@ private theorem cfc_indicator_mul_eq {n : Type*} [Fintype n] [DecidableEq n] (A 
     (Ω : Set ℝ) (f : ℝ → ℝ) (U : Matrix n m 𝕜) :
     cfc (Ω.indicator f) A * U = cfc (Ω.indicator f) A * (cfc (Ω.indicator 1) A * U) ∧
       Uᴴ * cfc (Ω.indicator f) A = (cfc (Ω.indicator 1) A * U)ᴴ * cfc (Ω.indicator f) A := by
-  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
   have hP : (cfc (Ω.indicator 1) A).IsHermitian := cfc_predicate _ _
   have h : cfc (Ω.indicator 1) A * cfc (Ω.indicator f) A = cfc (Ω.indicator f) A := by
-    rw [← cfc_mul _ _ A (hc _) (hc _)]
-    congr 1
-    ext x
-    by_cases hx : x ∈ Ω <;> simp [hx]
+    rw [cfc_indicator_one_mul_cfc, Set.indicator_indicator, Set.inter_self]
   constructor
   · rw [← Matrix.mul_assoc, (cfc_commute_cfc _ _ A).eq, h]
   · rw [conjTranspose_mul, hP.eq, Matrix.mul_assoc, h]
