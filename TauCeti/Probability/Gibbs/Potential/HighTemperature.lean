@@ -42,6 +42,8 @@ of its conditional laws at different boundaries.
 * `TauCeti.Potential.gibbsSet_subsingleton_smul`: the same for `βΦ` when it is admissible for `ρ`.
 * `TauCeti.Potential.existsUnique_isGibbs_of_oscillation`: existence and uniqueness of the Gibbs
   measure under the criterion on a standard Borel spin space.
+* `TauCeti.Potential.existsUnique_isGibbs_of_weighted_supNorm` gives existence and uniqueness
+  for admissible `βΦ` under a weighted sup-norm bound.
 * `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature` gives the finite-spin corollary
   under a weighted sup-norm bound.
 
@@ -122,6 +124,53 @@ theorem existsUnique_isGibbs_of_oscillation [StandardBorelSpace E]
   exact congrArg ProbabilityMeasure.toMeasure (gibbsSet_subsingleton_of_oscillation Γ _ hosc
     (Specification.mem_gibbsSet_iff (μ := ⟨ν, inferInstance⟩).2 hν) hμ)
 
+/-- A weighted sup-norm bound `b` gives existence and uniqueness for an admissible `βΦ`
+when `|β| b < 1`. Only interactions involving at least two sites need to be bounded,
+since the weight of a singleton is zero. -/
+theorem existsUnique_isGibbs_of_weighted_supNorm [StandardBorelSpace E] {b β : ℝ}
+    (hΦ : (Φ.smul β).IsAdmissible ρ)
+    (hbdd : ∀ B : Finset I, B.Nontrivial → BddAbove (range fun ω ↦ |Φ B ω|))
+    (hsum : ∀ i : I, Summable fun B : {B : Finset I // i ∈ B} ↦
+      (((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)
+    (hb : ∀ i : I,
+      ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card : ℝ) - 1) * Φ.supNorm B ≤ b)
+    (hβb : |β| * b < 1) :
+    ∃! μ : Measure (⊤ : Subshift Γ I E), IsProbabilityMeasure μ ∧
+      (gibbsSpecificationWith Γ hΦ).IsGibbs μ := by
+  refine existsUnique_isGibbs_of_oscillation Γ hΦ ?_
+  refine (iSup_le fun i ↦ ?_).trans_lt
+    (ENNReal.ofReal_lt_ofNat.2 (by linarith : 2 * |β| * b < 2))
+  have hc (B : {B : Finset I // i ∈ B}) : (0 : ℝ) ≤ ((B : Finset I).card : ℝ) - 1 :=
+    sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩))
+  have hnn (B : {B : Finset I // i ∈ B}) :
+      0 ≤ 2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) :=
+    mul_nonneg (by positivity) (mul_nonneg (hc B) (Φ.supNorm_nonneg B))
+  calc ∑' B : {B : Finset I // i ∈ B},
+        (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * (Φ.smul β).oscENNReal B
+      ≤ ∑' B : {B : Finset I // i ∈ B},
+          ENNReal.ofReal (2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)) := by
+        refine tsum_le_tsum fun B ↦ ?_
+        rcases Finset.eq_singleton_or_nontrivial B.property with h | h
+        · simp [h]
+        rw [oscENNReal_smul, Φ.oscENNReal_eq_ofReal_osc (hbdd B h),
+          ← ENNReal.ofReal_mul (abs_nonneg β),
+          ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+          Nat.cast_sub (Finset.one_le_card.2 ⟨i, B.property⟩), Nat.cast_one]
+        refine ENNReal.ofReal_le_ofReal ?_
+        calc (((B : Finset I).card : ℝ) - 1) * (|β| * Φ.osc B)
+            ≤ (((B : Finset I).card : ℝ) - 1) * (|β| * (2 * Φ.supNorm B)) := by
+              gcongr
+              · exact hc B
+              · exact Φ.osc_le_two_mul_supNorm B
+          _ = _ := by ring
+    _ = ENNReal.ofReal (∑' B : {B : Finset I // i ∈ B},
+          2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)) :=
+        (ENNReal.ofReal_tsum_of_nonneg hnn ((hsum i).mul_left _)).symm
+    _ ≤ ENNReal.ofReal (2 * |β| * b) := by
+        rw [tsum_mul_left]
+        gcongr
+        exact hb i
+
 section FiniteSpin
 
 variable {S : Type*} {Φ : Potential I S} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S]
@@ -147,36 +196,8 @@ theorem existsUnique_isGibbs_of_highTemperature [Nonempty S] {b β : ℝ}
   classical
   have hΦ := isAbsSummable_of_weighted_summable hsum
   rw [← gibbsSpecificationWith_count Γ (hΦ.smul β)]
-  refine existsUnique_isGibbs_of_oscillation Γ (hΦ.smul β).isAdmissible_count ?_
-  refine (iSup_le fun i ↦ ?_).trans_lt
-    (ENNReal.ofReal_lt_ofNat.2 (by linarith : 2 * |β| * b < 2))
-  have hc (B : {B : Finset I // i ∈ B}) : (0 : ℝ) ≤ ((B : Finset I).card : ℝ) - 1 :=
-    sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩))
-  have hnn (B : {B : Finset I // i ∈ B}) :
-      0 ≤ 2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) :=
-    mul_nonneg (by positivity) (mul_nonneg (hc B) (Φ.supNorm_nonneg B))
-  calc ∑' B : {B : Finset I // i ∈ B},
-        (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * (Φ.smul β).oscENNReal B
-      ≤ ∑' B : {B : Finset I // i ∈ B},
-          ENNReal.ofReal (2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)) := by
-        refine tsum_le_tsum fun B ↦ ?_
-        rw [(Φ.smul β).oscENNReal_eq_ofReal_osc ((Φ.smul β).bddAbove_range_abs_apply B),
-          ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
-          Nat.cast_sub (Finset.one_le_card.2 ⟨i, B.property⟩), Nat.cast_one, osc_smul]
-        refine ENNReal.ofReal_le_ofReal ?_
-        calc (((B : Finset I).card : ℝ) - 1) * (|β| * Φ.osc B)
-            ≤ (((B : Finset I).card : ℝ) - 1) * (|β| * (2 * Φ.supNorm B)) := by
-              gcongr
-              · exact hc B
-              · exact Φ.osc_le_two_mul_supNorm B
-          _ = _ := by ring
-    _ = ENNReal.ofReal (∑' B : {B : Finset I // i ∈ B},
-          2 * |β| * ((((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)) :=
-        (ENNReal.ofReal_tsum_of_nonneg hnn ((hsum i).mul_left _)).symm
-    _ ≤ ENNReal.ofReal (2 * |β| * b) := by
-        rw [tsum_mul_left]
-        gcongr
-        exact hb i
+  exact existsUnique_isGibbs_of_weighted_supNorm Γ (hΦ.smul β).isAdmissible_count
+    (fun B _ ↦ Φ.bddAbove_range_abs_apply B) hsum hb hβb
 
 end FiniteSpin
 

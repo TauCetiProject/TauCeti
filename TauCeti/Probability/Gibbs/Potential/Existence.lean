@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Probability.Gibbs.LocalLimit
 import TauCeti.Probability.Gibbs.Potential.Compactness
+import TauCeti.Probability.Gibbs.Potential.MarginalBounds
 import TauCeti.Probability.Gibbs.Potential.Quasilocal
 import TauCeti.Dynamics.SymbolicDynamics.Subshift.LocalConvergence
 
@@ -76,15 +77,10 @@ private theorem map_restrict_le_of_crossing_oscillation (hΦ : Φ.IsAdmissible �
       ENNReal.ofReal (Real.exp (2 *
         (∑' B : {B : Finset I // ¬Disjoint B D ∧ ¬B ⊆ D}, Φ.oscENNReal B).toReal)) •
         (Φ.gibbsDistributionWith ρ D ω).map (D.restrict (π := fun _ ↦ E)) := by
-  refine Measure.le_iff.2 fun A hA ↦ ?_
+  refine map_restrict_le_of_bind_kernel_eq_of_forall hΦ hμ fun η ↦
+    Measure.le_iff.2 fun A hA ↦ ?_
   have hm := D.measurable_restrict (X := fun _ ↦ E)
-  rw [Measure.map_apply (hm.comp measurable_subtypeVal) hA, preimage_comp,
-    _root_.smul_apply, smul_eq_mul, Measure.map_apply hm hA]
-  have hA' := measurable_subtypeVal (hm hA) (p := fun x ↦ x ∈ (⊤ : Subshift Γ I E))
-  rw [← hμ, Measure.bind_apply hA'
-    ((gibbsSpecificationWith Γ hΦ).measurable_kernel D).aemeasurable]
-  simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
-  refine lintegral_le_const (Eventually.of_forall fun η ↦ ?_)
+  rw [Measure.map_apply hm hA, _root_.smul_apply, smul_eq_mul, Measure.map_apply hm hA]
   refine gibbsDistributionWith_apply_le_mul ρ (Λ := D) ?_ (hm hA) ?_
   · intro ζ
     refine (ENNReal.ofReal_le_iff_le_toReal hD).mp

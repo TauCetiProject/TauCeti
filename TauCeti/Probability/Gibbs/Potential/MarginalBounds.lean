@@ -102,6 +102,26 @@ public theorem map_restrict_gibbsDistributionWith_le {ω : I → E} {C : ℝ}
       unfold P
       ac_rfl
 
+/-- A common upper bound for the conditional marginals on `D` also bounds the marginal
+of any probability measure invariant under the kernel on `D`. -/
+public theorem map_restrict_le_of_bind_kernel_eq_of_forall [Countable I]
+    [SigmaFinite ρ] [NeZero ρ] {Γ : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+    (hΦ : Φ.IsAdmissible ρ) {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ]
+    (hμ : μ.bind ((gibbsSpecificationWith Γ hΦ).kernel D) = μ)
+    {ν : Measure (D → E)}
+    (hν : ∀ ω, (Φ.gibbsDistributionWith ρ D ω).map (D.restrict (π := fun _ ↦ E)) ≤ ν) :
+    μ.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤ ν := by
+  refine Measure.le_iff.2 fun A hA ↦ ?_
+  have hD := D.measurable_restrict (X := fun _ ↦ E)
+  rw [Measure.map_apply (hD.comp measurable_subtypeVal) hA, preimage_comp]
+  have hA' := measurable_subtypeVal (hD hA) (p := fun ω ↦ ω ∈ (⊤ : Subshift Γ I E))
+  rw [← hμ, Measure.bind_apply hA'
+    ((gibbsSpecificationWith Γ hΦ).measurable_kernel D).aemeasurable]
+  simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
+  refine lintegral_le_const (ae_of_all _ fun ω ↦ ?_)
+  have h := hν ω.val A
+  rwa [Measure.map_apply hD hA] at h
+
 /-- A probability measure invariant under the kernel `γ_D` of an admissible potential has the same
 finite-window marginal bound on `D` as the conditional laws, when the Hamiltonian is bounded
 uniformly in the boundary: its marginal is the average of these conditional laws. -/
@@ -112,20 +132,8 @@ public theorem map_restrict_le_of_bind_kernel_eq [Countable I]
     (hH : ∀ x, |Φ.hamiltonian D x| ≤ C) :
     μ.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤
       aprioriMarginalBound ρ D C := by
-  refine Measure.le_iff.2 fun A hA ↦ ?_
-  have hD := D.measurable_restrict (X := fun _ ↦ E)
-  rw [Measure.map_apply (hD.comp measurable_subtypeVal) hA, preimage_comp]
-  have hA' := measurable_subtypeVal (hD hA) (p := fun ω ↦ ω ∈ (⊤ : Subshift Γ I E))
-  rw [← hμ, Measure.bind_apply hA'
-    ((gibbsSpecificationWith Γ hΦ).measurable_kernel D).aemeasurable]
-  simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
-  calc
-    _ ≤ ∫⁻ _ : (⊤ : Subshift Γ I E), aprioriMarginalBound ρ D C A ∂μ := by
-      refine lintegral_mono fun ω ↦ ?_
-      have h := map_restrict_gibbsDistributionWith_le (ρ := ρ) (ω := ω.val)
-        (fun ζ ↦ hH (updateFinset ω.val D ζ)) A
-      rwa [Measure.map_apply hD hA] at h
-    _ = _ := by simp only [lintegral_const, measure_univ, mul_one]
+  exact map_restrict_le_of_bind_kernel_eq_of_forall hΦ hμ fun ω ↦
+    map_restrict_gibbsDistributionWith_le fun ζ ↦ hH (updateFinset ω D ζ)
 
 /-- A Gibbs probability measure has the same finite-window marginal bound as its
 conditional laws when the Hamiltonian is bounded uniformly in the boundary. -/
