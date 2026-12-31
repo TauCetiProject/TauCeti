@@ -39,7 +39,11 @@ exactly when almost all its velocities are null, and the length of a timelike cu
   `TauCeti.IsOrientedReparametrization.lorentzianLength_eq`: invariance under oriented changes of
   parameter.
 * `TauCeti.Manifold.lorentzianLength_comp_const_sub` and
-  `TauCeti.Manifold.lorentzianLength_comp_neg`: reversal.
+  `TauCeti.Manifold.lorentzianLength_comp_neg`: reversal, and
+  `TauCeti.Manifold.lorentzianLength_comp_add_right`: translation.
+* `exists_lorentzianLength_eq_add`, in the namespace
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve`: concatenating two causal
+  curves adds their lengths.
 * `lorentzianLength_eq_zero_iff` and `lorentzianLength_pos`, in the namespaces
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausalCurve` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeLipschitzCurve`: vanishing and
@@ -109,6 +113,15 @@ theorem lorentzianLength_comp_const_sub (g : LorentzianMetric I M k) (γ : ℝ �
     fun t ↦ √(-g (γ t) (curveVelocity I γ t) (curveVelocity I γ t))]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   simp only [curveVelocity_comp_const_sub, map_neg, neg_apply, neg_neg]
+
+/-- **Translation** of the parameter preserves the Lorentzian length. -/
+@[simp]
+theorem lorentzianLength_comp_add_right (g : LorentzianMetric I M k) (γ : ℝ → M) (a b c : ℝ) :
+    lorentzianLength g (fun t ↦ γ (t + c)) a b = lorentzianLength g γ (a + c) (b + c) := by
+  rw [lorentzianLength_def, lorentzianLength_def, ← intervalIntegral.integral_comp_add_right
+    fun t ↦ √(-g (γ t) (curveVelocity I γ t) (curveVelocity I γ t))]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  simp only [curveVelocity_comp_add_right]
 
 /-- **Reversal** preserves the Lorentzian length. -/
 @[simp]
@@ -251,6 +264,27 @@ theorem IsFutureTimelikeLipschitzCurve.lorentzianLength_pos
   obtain ⟨t, ht, ht'⟩ := (hnull.and (isFutureTimelikeLipschitzCurve_iff.1 h).2.2).exists
   exact (LinearMap.BilinForm.isTimelike_iff.1 ht'.isTimelike).ne
     (LinearMap.BilinForm.isNull_iff.1 ht).1
+
+/-- **Concatenation of causal curves adds their lengths**: a future-directed causal curve `γ` on
+`[a, b]`, followed by a future-directed causal curve `δ` on `[c, d]` starting at `δ c = γ b`, gives
+a future-directed causal curve from `γ a` to `δ d` whose length is the sum of the two lengths. -/
+theorem IsFutureCausalCurve.exists_lorentzianLength_eq_add
+    (hγ : τ.IsFutureCausalCurve γ a b) (hδ : τ.IsFutureCausalCurve δ c d) (h : γ b = δ c) :
+    ∃ η a' b', η a' = γ a ∧ η b' = δ d ∧ τ.IsFutureCausalCurve η a' b' ∧
+      lorentzianLength g η a' b' = lorentzianLength g γ a b + lorentzianLength g δ c d := by
+  -- Translate the parameter of `δ` so that it starts where `γ` ends.
+  have hδ' : τ.IsFutureCausalCurve (fun t ↦ δ (t + (c - b))) b (b + (d - c)) :=
+    (isFutureCausalCurve_comp_add_right_iff _).2 (by convert hδ using 2 <;> ring)
+  have hbd : b ≤ b + (d - c) := by linarith [hδ.lt]
+  refine ⟨fun t ↦ if t ≤ b then γ t else δ (t + (c - b)), a, b + (d - c), by simp [hγ.lt.le],
+    ?_, hγ.if_le hδ' (by simp [h]), ?_⟩
+  · simp only [show ¬b + (d - c) ≤ b by linarith [hδ.lt], ite_false]
+    exact congrArg δ (by ring)
+  · rw [lorentzianLength_if_le g hγ.lt.le hbd
+      hγ.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn
+      hδ'.isLocallyLipschitzCurveOn.isLocallyAbsolutelyContinuousCurveOn,
+      lorentzianLength_comp_add_right]
+    congr 2 <;> ring
 
 /-- **The length of a future-directed timelike piecewise `C¹` curve is positive.** -/
 theorem IsFutureTimelikeCurve.lorentzianLength_pos (h : τ.IsFutureTimelikeCurve γ a b) :
