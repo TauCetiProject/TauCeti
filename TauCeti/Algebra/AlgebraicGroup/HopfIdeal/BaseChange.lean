@@ -168,7 +168,9 @@ theorem baseChangeHopfIdeal_toIdeal (J : HopfIdeal k H) :
   rw [Ideal.Quotient.mkₐ_ker k J.toIdeal]
 
 /-- **The kernel of a surjective morphism commutes with base change.** If `π : H → L` presents a
-closed subgroup of `Spec H`, then `id ⊗ π : K ⊗ H → K ⊗ L` presents its base change. -/
+closed subgroup of `Spec H`, then `id ⊗ π : K ⊗ H → K ⊗ L` presents its base change. The version
+read through isomorphisms with the base changes of `H` and `L` is
+`TauCeti.CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective`. -/
 theorem baseChangeHopfIdeal_kerOfSurjective {L : Type*} [Ring L] [HopfAlgebra k L]
     (π : H →ₐc[k] L) (hπ : Function.Surjective π) :
     baseChangeHopfIdeal (K := K) (HopfIdeal.kerOfSurjective π hπ) =
@@ -590,7 +592,8 @@ theorem map_baseChangeHopfIdeal_of_quotientIso
 
 /-- An ambient base-change isomorphism carries the base change of the kernel of a surjective
 morphism `f` onto the kernel of a surjective morphism `f'`, when `f'` is the base change of `f`
-read through `e` and `t`. -/
+read through `e` and `t`. Without such isomorphisms, use
+`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_kerOfSurjective`. -/
 theorem map_baseChangeHopfIdeal_kerOfSurjective
     {T : _root_.CommHopfAlgCat.{v} k} {H' T' : _root_.CommHopfAlgCat.{max w v} K}
     (e : baseChange (K := K) H ≅ H') (t : baseChange (K := K) T ≅ T')

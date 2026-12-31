@@ -53,8 +53,8 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugat
     (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R q).comp π)).toIdeal ≤
       RingHom.ker (x.toAlgHom : H →+* SymmetricAlgebra R R) :=
   (centralizerHopfIdeal_le_ker_iff _ (toConv x.toAlgHom)).mpr fun B _ _ φ t ↦ by
-    rw [mapValue_toConv_toAlgHom, commute_iff_eq, mapDomain_comp, MonoidHom.comp_apply,
-      h.mapDomain_mul_mapDomain]
+    rw [mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm, commute_iff_eq, mapDomain_comp,
+      MonoidHom.comp_apply, h.mapDomain_mul_mapDomain]
     simp [hq, ← MonoidAlgebra.one_def]
 
 /-- **Centralization is triviality of the character.** Let the base ring be nonzero, let the
@@ -76,8 +76,8 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
   -- As `t x(1) = x(α(t)) t`, this gives `x(α(t)) = x(1)`.
   have hpt : x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (MonoidAlgebra.single (q α) (1 : R)))) =
       x.mapDomain (gaPointsMulEquiv.symm (.ofAdd 1)) := by
-    rw [mapValue_toConv_toAlgHom, mapDomain_comp, MonoidHom.comp_apply,
-      h.mapDomain_mul_mapDomain] at hcomm
+    rw [mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm, mapDomain_comp,
+      MonoidHom.comp_apply, h.mapDomain_mul_mapDomain] at hcomm
     simpa using (mul_right_cancel hcomm).symm
   have hone : MonoidAlgebra.single (q α) (1 : R) = 1 :=
     Multiplicative.ofAdd.injective (gaPointsMulEquiv.symm.injective

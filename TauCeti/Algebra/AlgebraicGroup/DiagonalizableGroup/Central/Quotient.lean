@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
-import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
@@ -134,8 +133,7 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
   let Z := CommHopfAlgCat.quotientPointsSubgroup G (π.diagonalizableKernel hπ p) A
   let U := (x.mapDomain (A := A)).range
   have hZ : Z = ((π.diagonalizableKernelMap p).mapDomain (A := A)).range :=
-    (congrArg (CommHopfAlgCat.quotientPointsSubgroup G · A) (π.diagonalizableKernel_def hπ p)).trans
-      (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ _ A)
+    π.quotientPointsSubgroup_diagonalizableKernel hπ p A
   have : Z.Normal := CommHopfAlgCat.quotientPointsSubgroup_normal G _ h A
   -- `Z` normalizes `U`, because `D(X)` acts on `x` through `α`.
   have hZU : Z ≤ Subgroup.normalizer (U : Set (HopfAlgebra.points (R := R) (H := H) A)) := by
@@ -167,7 +165,7 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
       Z := by
     rw [hZ, diagonalizableKernelMap_def]
     exact ⟨t, rfl⟩
-  rw [mapValue_toConv_toAlgHom]
+  rw [mapValue_toConv_toAlgHom_eq_mapDomain_gaPointsMulEquiv_symm]
   exact Subgroup.mem_centralizer_iff.mp (le_centralizer_of_le_normalizer_of_inf_eq_bot hZU
     Subgroup.le_normalizer_of_normal hinf ht) _ ⟨_, rfl⟩
 
@@ -232,18 +230,14 @@ private theorem existsUnique_comp_mapDomainBialgHom_eq
     ∃! ρ : CommHopfAlgCat.coinvariants hI ⟶ _root_.CommHopfAlgCat.of R (MonoidAlgebra R Y),
       ρ ≫ _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p) =
         CommHopfAlgCat.coinvariantsι hI ≫ _root_.CommHopfAlgCat.ofHom π := by
-  have hker := kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p (QuotientGroup.mk' p.range)
-    (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm
   refine (CommHopfAlgCat.existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)) _
     (isShortExact_mapDomainBialgHom R p (QuotientGroup.mk' p.range) hp
       (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm).faithfullyFlat).mpr ?_
-  rw [CommHopfAlgCat.kernelHopfIdeal_comp, hker]
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp]
   refine (HopfIdeal.map_mono _ (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_le hI)).trans ?_
-  rw [HopfIdeal.map_le_iff]
-  intro h hh
-  rw [mem_diagonalizableKernel, diagonalizableKernelMap_apply] at hh
-  exact (HopfIdeal.mem_kerOfSurjective _ _).mpr hh
+  rw [diagonalizableKernel_eq_comapOfSurjective_kernelHopfIdeal]
+  exact (HopfIdeal.map_comapOfSurjective _ _ hπ).le
 
 /-- The coordinate map of the homomorphism `D(Y) → G ⧸ D(X ⧸ p(Y))` whose composite with
 `D(X) → D(Y)` is `D(X) → G → G ⧸ D(X ⧸ p(Y))`. -/

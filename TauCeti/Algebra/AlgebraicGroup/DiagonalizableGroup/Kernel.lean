@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
@@ -30,7 +31,10 @@ diagonalizable groups, including inseparable isogenies.
 If `D(N)` is itself a closed subgroup of an affine group `G`, with surjective coordinate map
 `π : H → R[N]`, then `BialgHom.diagonalizableKernel π` is the kernel `D(N / range p)` as a closed
 subgroup of `G`. It is cut out by the kernel of the surjection
-`BialgHom.diagonalizableKernelMap π p` from `H` onto `R[N / range p]`. It commutes with base change
+`BialgHom.diagonalizableKernelMap π p` from `H` onto `R[N / range p]`; equivalently, it is the
+inverse image in `H` of the ideal of the kernel of `D(N) → D(M)`
+(`BialgHom.diagonalizableKernel_eq_comapOfSurjective_kernelHopfIdeal`). Its points are described by
+`BialgHom.quotientPointsSubgroup_diagonalizableKernel`. It commutes with base change
 (`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`).
 
 ## References
@@ -146,6 +150,8 @@ end TauCeti.DiagonalizableGroup
 
 namespace BialgHom
 
+universe u v
+
 open TauCeti
 
 section Bialgebra
@@ -195,6 +201,31 @@ theorem diagonalizableKernel_def :
 theorem mem_diagonalizableKernel {h : H} :
     h ∈ π.diagonalizableKernel hπ p ↔ π.diagonalizableKernelMap p h = 0 :=
   HopfIdeal.mem_kerOfSurjective _ _
+
+/-- As a closed subgroup of `G`, the group `D(X ⧸ p(Y))` is the kernel of the homomorphism
+`D(X) → D(Y)` given by `p`. -/
+theorem diagonalizableKernel_eq_comapOfSurjective_kernelHopfIdeal {R : Type u} {H : Type*}
+    {X Y : Type v} [CommRing R] [Ring H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+    (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X) :
+    π.diagonalizableKernel hπ p =
+      (CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom
+        (MonoidAlgebra.mapDomainBialgHom R p))).comapOfSurjective π hπ := by
+  ext h
+  rw [mem_diagonalizableKernel, diagonalizableKernelMap_apply, HopfIdeal.mem_comapOfSurjective,
+    DiagonalizableGroup.kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p _
+      (QuotientGroup.mk'_surjective _) (QuotientGroup.ker_mk' _).symm]
+  exact (HopfIdeal.mem_kerOfSurjective _ _).symm
+
+/-- The points of `G` which lie in the closed subgroup `D(X ⧸ p(Y))` are the images of the points of
+`D(X ⧸ p(Y))`. -/
+theorem quotientPointsSubgroup_diagonalizableKernel {R H X Y : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (p : Y →* X) (A : CommAlgCat R) :
+    CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
+        (π.diagonalizableKernel hπ p) A =
+      ((π.diagonalizableKernelMap p).mapDomain (A := A)).range := by
+  rw [diagonalizableKernel_def]
+  exact HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ _ A
 
 /-- The subgroup `D(X ⧸ p(Y))` is contained in `D(X)`. -/
 theorem kerOfSurjective_le_diagonalizableKernel :
