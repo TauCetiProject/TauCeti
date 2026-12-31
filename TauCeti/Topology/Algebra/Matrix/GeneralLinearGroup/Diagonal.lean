@@ -31,6 +31,8 @@ real diagonal factor in the matrix Iwasawa decomposition.
 * `TauCeti.isEmbedding_diagGL`: the diagonal embedding is a topological embedding.
 * `TauCeti.isClosedEmbedding_diagGL`: over a semiring with closed points, it is a closed
   embedding.
+* `TauCeti.isClosed_diagonalTorus`: over a semiring with closed points, the diagonal torus is
+  closed.
 * `TauCeti.compactSpace_comap_diagGL`: the families of units whose diagonal matrix lies in a
   compact subgroup form a compact group.
 * `TauCeti.isClosed_posDiagonalSubgroup`: positive diagonal matrices are closed among units.
@@ -84,6 +86,13 @@ theorem isClosedEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [S
   rw [hrange]
   exact (Matrix.isClosed_setOfPred_forall_apply_eq (fun i j ↦ i ≠ j) 0).preimage
     Units.continuous_val
+
+/-- Over a semiring with closed points, the diagonal torus is closed in the general linear group. -/
+instance isClosed_diagonalTorus {k : Type*} [Semiring k] [TopologicalSpace k] [T1Space k] {n : ℕ} :
+    IsClosed (diagonalTorus k n : Set (GL (Fin n) k)) := by
+  convert (isClosedEmbedding_diagGL (ι := Fin n) (k := k)).isClosed_range
+  ext g
+  exact mem_diagonalTorus_iff_exists_diagGL
 
 /-- If a subgroup `H` of `GL ι k` is compact, then so is the group of families of units whose
 diagonal matrix lies in `H`. -/

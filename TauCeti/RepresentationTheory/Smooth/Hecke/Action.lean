@@ -62,6 +62,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
   translation representation of the test functions is left convolution.
 * `TauCeti.HaarMeasureWithValues.map_integratedAction`: intertwining maps commute with the
   integrated action.
+* `TauCeti.HaarMeasureWithValues.integratedAction_eq_zero_of_subquotient`: a test function that acts
+  by zero on a representation acts by zero on its subquotients.
 * `TauCeti.HaarMeasureWithValues.integratedAction_mem`: a submodule stable under `G` is stable
   under the integrated action.
 * `TauCeti.HaarMeasureWithValues.integratedAction_eq_sum`: on the vectors fixed by an open
@@ -185,6 +187,20 @@ theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
   ext g
   simp only [compactlySupported.map_apply, orbitIntegrand_apply, map_smul,
     IntertwiningMap.toLinearMap_apply, φ.isIntertwining]
+
+variable {μ ρ} in
+/-- A test function that acts by zero on `ρ` acts by zero on every subquotient of `ρ`, that is, on
+every quotient `τ` of a representation `σ` that embeds into `ρ`. -/
+theorem integratedAction_eq_zero_of_subquotient {W U : Type*} [AddCommMonoid W] [Module A W]
+    [AddCommMonoid U] [Module A U] {σ : Representation A G W} {τ : Representation A G U}
+    [σ.IsSmooth] [τ.IsSmooth] {f : compactlySupported A G A} (hf : integratedAction μ ρ f = 0)
+    {i : σ.IntertwiningMap ρ} (hi : Function.Injective i) {p : σ.IntertwiningMap τ}
+    (hp : Function.Surjective p) : integratedAction μ τ f = 0 := by
+  ext u
+  obtain ⟨w, rfl⟩ := hp u
+  have hw : integratedAction μ σ f w = 0 := hi <| by
+    rw [map_integratedAction, map_zero, hf, LinearMap.zero_apply]
+  rw [← map_integratedAction, hw, map_zero, LinearMap.zero_apply]
 
 /-- The integrated action on a subrepresentation is the restriction of the integrated action. -/
 @[simp]
