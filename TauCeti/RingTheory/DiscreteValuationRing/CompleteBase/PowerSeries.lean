@@ -37,21 +37,33 @@ open scoped PowerSeries.WithPiTopology
 
 namespace TauCeti
 
-variable {p : ℕ} {k : Type*} [Field k] [TopologicalSpace k] [DiscreteTopology k]
+variable {p : ℕ} {k : Type*} [Field k]
 
-/-- Power series over a discrete field are a complete discrete valuation base exactly when the
-field is perfect of the given characteristic. -/
+/-- If power series over a field are a complete discrete valuation base for residue
+characteristic `p`, for any topology on them, then the field is perfect of characteristic `p`. -/
+theorem IsCompleteDVRBase.charP_and_perfectField_of_powerSeries [TopologicalSpace k⟦X⟧]
+    (h : IsCompleteDVRBase p k⟦X⟧) : CharP k p ∧ PerfectField k :=
+  have := h.perfect_residue
+  ⟨(residueFieldOfPowerSeries.toRingHom.charP_iff residueFieldOfPowerSeries.injective p).mp
+    h.charP_residue, PerfectField.of_ringEquiv residueFieldOfPowerSeries⟩
+
+variable [TopologicalSpace k] [DiscreteTopology k]
+
+/-- Power series over a discrete field, with the coefficientwise topology
+(`open scoped PowerSeries.WithPiTopology`), are a complete discrete valuation base exactly when
+the field is perfect of the given characteristic. -/
 @[simp]
 theorem isCompleteDVRBase_powerSeries_iff :
     IsCompleteDVRBase p k⟦X⟧ ↔ CharP k p ∧ PerfectField k := by
+  refine ⟨IsCompleteDVRBase.charP_and_perfectField_of_powerSeries, fun ⟨hc, _⟩ ↦ ?_⟩
   rw [isCompleteDVRBase_iff_of_irreducible (irreducible_X (R := k)),
     residueFieldOfPowerSeries.toRingHom.charP_iff residueFieldOfPowerSeries.injective p]
-  refine ⟨fun ⟨_, _, hc, _⟩ ↦ ⟨hc, PerfectField.of_ringEquiv residueFieldOfPowerSeries⟩,
-    fun ⟨hc, _⟩ ↦ ⟨WithPiTopology.isAdic_span_X, inferInstance, hc,
-      PerfectField.of_ringEquiv residueFieldOfPowerSeries.symm⟩⟩
+  exact ⟨WithPiTopology.isAdic_span_X, inferInstance, hc,
+    PerfectField.of_ringEquiv residueFieldOfPowerSeries.symm⟩
 
-/-- Power series over a discrete perfect field of characteristic `p` are a complete discrete
-valuation base for residue characteristic `p`. -/
+/-- Power series over a discrete perfect field of characteristic `p`, with the coefficientwise
+topology (`open scoped PowerSeries.WithPiTopology`), are a complete discrete valuation base for
+residue characteristic `p`. -/
 theorem isCompleteDVRBase_powerSeries [CharP k p] [PerfectField k] : IsCompleteDVRBase p k⟦X⟧ :=
   isCompleteDVRBase_powerSeries_iff.mpr ⟨inferInstance, inferInstance⟩
 
@@ -60,11 +72,9 @@ discrete valuation base for residue characteristic `p`, whatever their topology:
 `F(s)` either does not have characteristic `p` or is imperfect. -/
 theorem not_isCompleteDVRBase_powerSeries_ratFunc {F : Type*} [Field F] [Fact p.Prime]
     [TopologicalSpace (RatFunc F)⟦X⟧] : ¬ IsCompleteDVRBase p (RatFunc F)⟦X⟧ := fun h ↦ by
-  have hc : CharP (RatFunc F) p := (residueFieldOfPowerSeries.toRingHom.charP_iff
-    residueFieldOfPowerSeries.injective p).mp h.charP_residue
+  obtain ⟨hc, _⟩ := h.charP_and_perfectField_of_powerSeries
   have : CharP F p :=
     ((algebraMap F (RatFunc F)).charP_iff (algebraMap F (RatFunc F)).injective p).mpr hc
-  have := h.perfect_residue
-  exact not_perfectField_ratFunc F p (PerfectField.of_ringEquiv residueFieldOfPowerSeries)
+  exact not_perfectField_ratFunc F p inferInstance
 
 end TauCeti
