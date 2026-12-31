@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Field.WithAbs
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
@@ -28,10 +29,9 @@ action on the finite adeles of `L` is by automorphisms of `K`-algebras
 (`TauCeti.GlobalNumberFields.finiteAdeleGaloisActionAlgEquiv`). Transport of finite adeles preserves
 the integral finite adeles (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_mem_integralAdeles_iff`),
 inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`. Transport along
-automorphisms of `K` and `L` compatible with `K → L` commutes with the extension of adeles
-(`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`); for finite adeles this also holds
-along isomorphisms `K ≃+* K'` and `L ≃+* L'`
-(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
+isomorphisms `K ≃+* K'` and `L ≃+* L'` compatible with `K → L` and `K' → L'` commutes with the
+extension of adeles (`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`,
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
 polynomials over the finite adeles of `K` at finite adeles of `L`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`).
 
@@ -57,6 +57,9 @@ An automorphism of `L` over `K` preserves the place of `K` below a place of `L`
 (`IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`), so its transport fixes
 the indicator of the places above a set of places of `K`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne_primesAbove`).
+
+At the infinite places the components of the transport are likewise given by the isomorphisms of
+completions that extend `e` (`TauCeti.GlobalNumberFields.infiniteAdeleEquiv_apply_eq_congr`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -139,6 +142,28 @@ theorem infiniteAdeleEquiv_apply (e : K ≃+* L) (a : InfiniteAdeleRing K)
         (a (w.comap (algebraMap K L))) := by
   let := e.toRingHom.toAlgebra
   exact infiniteAdeleExtension_apply a w
+
+variable {K L} in
+/-- **Transport of infinite adeles at a place.** If the field isomorphism `e : K ≃+* L` carries the
+absolute value of `w` to that of `w'`, then the component at `w'` of the transport of an infinite
+adele `a` is the image of its component `a_w` under the isomorphism `K_w ≃ L_{w'}` extending `e`. -/
+theorem infiniteAdeleEquiv_apply_eq_congr (e : K ≃+* L) {w : InfinitePlace K}
+    {w' : InfinitePlace L} (h : ∀ x, w' (e x) = w x) (a : InfiniteAdeleRing K) :
+    infiniteAdeleEquiv K L e a w' = AbsoluteValue.Completion.congr e h (a w) := by
+  let := e.toRingHom.toAlgebra
+  have he (x : K) : algebraMap K L x = e x := by
+    rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+  obtain rfl : w = w'.comap (algebraMap K L) := InfinitePlace.ext _ _ fun x ↦ by
+    rw [InfinitePlace.comap_apply, he, h]
+  -- The map of completions is continuous and extends `e`.
+  refine (infiniteAdeleEquiv_apply K L e a w').trans <| congr_fun
+    (AbsoluteValue.Completion.eq_congr_of_continuous h (f := AbsoluteValue.Completion.map
+      (w'.comap (algebraMap K L)).val w'.val) (AbsoluteValue.Completion.continuous_map _ _)
+      fun x ↦ ?_) _
+  have hx := (infiniteAdeleEquiv_apply K L e (algebraMap K _ x) w').symm.trans
+    (congr_fun (infiniteAdeleEquiv_algebraMap K L e x) w')
+  simpa only [InfiniteAdeleRing.algebraMap_apply,
+    ← InfinitePlace.Completion.algebraMap_apply_eq_coe] using hx
 
 /-- Transport of infinite adeles along the identity field isomorphism is the identity. -/
 @[simp]
@@ -719,18 +744,19 @@ theorem finiteAdeleEquiv_aeval [NumberField K] {K' L' : Type*} [Field K'] [Numbe
         (finiteAdeleEquiv_finiteAdeleExtension K L hef a).symm
   exact Polynomial.map_aeval_eq_aeval_map h q y
 
-/-- **Transport commutes with extension of adeles.** If ring automorphisms `e` of `K` and `f` of
-`L` are compatible with `K → L`, then transporting the extension of an adele `a` along `f` is
-extending the transport of `a` along `e`. -/
-theorem adeleEquiv_adeleExtension [NumberField K] {e : K ≃+* K} {f : L ≃+* L}
-    (hef : ∀ x, f (algebraMap K L x) = algebraMap K L (e x)) (a : AdeleRing (𝓞 K) K) :
-    adeleEquiv L L f (adeleExtension (𝓞 K) K (𝓞 L) L a) =
-      adeleExtension (𝓞 K) K (𝓞 L) L (adeleEquiv K K e a) := by
+/-- **Transport commutes with extension of adeles.** If ring isomorphisms `e : K ≃+* K'` and
+`f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the extension of an
+adele `a` along `f` is extending the transport of `a` along `e`. -/
+theorem adeleEquiv_adeleExtension [NumberField K] {K' L' : Type*} [Field K'] [NumberField K']
+    [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (a : AdeleRing (𝓞 K) K) :
+    adeleEquiv L L' f (adeleExtension (𝓞 K) K (𝓞 L) L a) =
+      adeleExtension (𝓞 K') K' (𝓞 L') L' (adeleEquiv K K' e a) := by
   refine RingHom.congr_fun (AdeleRing.ringHom_ext (𝓞 K) K
-    (f := (adeleEquiv L L f).toRingHom.comp (adeleExtension (𝓞 K) K (𝓞 L) L))
-    (g := (adeleExtension (𝓞 K) K (𝓞 L) L).comp (adeleEquiv K K e).toRingHom)
-    ((continuous_adeleEquiv L L f).comp (continuous_adeleExtension ..))
-    ((continuous_adeleExtension ..).comp (continuous_adeleEquiv K K e)) (fun x ↦ ?_)
+    (f := (adeleEquiv L L' f).toRingHom.comp (adeleExtension (𝓞 K) K (𝓞 L) L))
+    (g := (adeleExtension (𝓞 K') K' (𝓞 L') L').comp (adeleEquiv K K' e).toRingHom)
+    ((continuous_adeleEquiv L L' f).comp (continuous_adeleExtension ..))
+    ((continuous_adeleExtension ..).comp (continuous_adeleEquiv K K' e)) (fun x ↦ ?_)
     fun b h₁ h₂ ↦ ?_) a
   · simp [adeleEquiv_algebraMap, adeleExtension_algebraMap, hef]
   · refine Prod.ext ?_ ?_ <;> simp [adeleEquiv_fst, adeleEquiv_snd, h₁, h₂]

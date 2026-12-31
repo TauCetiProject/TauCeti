@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.Analysis.Asymptotics.RapidDecay
 import Mathlib.Analysis.Normed.Group.Continuity
@@ -47,6 +48,10 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   `TauCeti.GroupHeight.hasModerateGrowth_comp_inv`: a height is polynomially dominated by its
   translates and by its composition with inversion. By `TauCeti.HasRapidDecay.comp`, translations
   and inversion therefore preserve the functions of rapid decay with respect to a height.
+* `TauCeti.GroupHeight.hasModerateGrowth_self_comp_inv`: conversely, the composition with inversion
+  is polynomially dominated by the height.
+* `TauCeti.GroupHeight.exists_mul_rpow_le`: `H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M)` for every real
+  exponent `N`, with `M` depending on `N`.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_le`: multiplication by a compact set changes a height
   by a bounded factor.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
@@ -55,7 +60,7 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace TauCeti
 
@@ -111,6 +116,60 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
   obtain ⟨C, N, hC⟩ := H.exists_inv_le'
   exact ⟨max C 1, N, by positivity, fun x ↦ (hC x).trans <|
     mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg x) N)⟩
+
+/-- Right translation by a fixed element changes every real power of a height, also a negative one,
+by at most a constant factor: the translate is `O` of that power, on the whole group. -/
+theorem isBigO_rpow_comp_mul_right (N : ℝ) (y : G) :
+    (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H x ^ N := by
+  obtain ⟨C, -, h⟩ := H.exists_mul_le
+  have hle (z : G) : (fun x ↦ H (x * z)) =O[⊤] H := isBigO_of_le' ⊤ (c := C * H z) fun x ↦ by
+    rw [Real.norm_of_nonneg (H.nonneg _), Real.norm_of_nonneg (H.nonneg _)]
+    exact (h x z).trans_eq (by ring)
+  have hge : H =O[⊤] fun x ↦ H (x * y) := by
+    simpa [Function.comp_def] using
+      (hle y⁻¹).comp_tendsto (tendsto_top (f := fun x ↦ x * y) (l := ⊤))
+  exact (IsTheta.rpow (.of_forall fun x ↦ H.nonneg _) (.of_forall H.nonneg) ⟨hle y, hge⟩).isBigO
+
+/-- **Real powers of a height at a product.** For every real exponent `N`, also a negative one, the
+function `H (x * y) ^ N` is bounded by `H x ^ N`, with the same exponent, times a power of `H y`. -/
+theorem exists_mul_rpow_le (N : ℝ) :
+    ∃ (C : ℝ) (M : ℕ), 0 < C ∧ ∀ x y, H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M) := by
+  obtain ⟨C, hC, hmul⟩ := H.exists_mul_le
+  obtain ⟨C', k, hC', hinv⟩ := H.exists_inv_le
+  have hle {t : ℝ} {n : ℕ} (h : t ≤ n) (y : G) : H y ^ t ≤ H y ^ n := by
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le (H.one_le y) h
+  rcases le_total 0 N with hN | hN
+  · refine ⟨C ^ N, ⌈N⌉₊, by positivity, fun x y ↦ ?_⟩
+    refine (Real.rpow_le_rpow (H.nonneg _) (hmul x y) hN).trans ?_
+    rw [Real.mul_rpow hC.le (mul_nonneg (H.nonneg x) (H.nonneg y)),
+      Real.mul_rpow (H.nonneg x) (H.nonneg y)]
+    have := Real.rpow_nonneg (H.nonneg x) N
+    gcongr
+    exact hle (Nat.le_ceil N) y
+  · -- For a negative exponent use `H x ≤ C * H (x * y) * H y⁻¹`.
+    have hx (x y : G) : H x ≤ C * C' * H y ^ k * H (x * y) := calc
+      H x ≤ C * (H (x * y) * H y⁻¹) := by simpa using hmul (x * y) y⁻¹
+      _ ≤ C * (H (x * y) * (C' * H y ^ k)) := by
+        have := H.nonneg (x * y)
+        gcongr
+        exact hinv y
+      _ = _ := by ring
+    refine ⟨(C * C') ^ (-N), ⌈k * -N⌉₊, by positivity, fun x y ↦ ?_⟩
+    have hxy := H.pos (x * y)
+    have hy := H.pos y
+    have h := Real.rpow_le_rpow_of_nonpos (H.pos x) (hx x y) hN
+    rw [Real.mul_rpow (by positivity) hxy.le, Real.mul_rpow (by positivity) (by positivity)] at h
+    calc H (x * y) ^ N
+        = (C * C') ^ (-N) *
+            (((C * C') ^ N * (H y ^ k) ^ N * H (x * y) ^ N) * (H y ^ k) ^ (-N)) := by
+          rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
+          field_simp
+      _ ≤ (C * C') ^ (-N) * (H x ^ N * H y ^ ⌈k * -N⌉₊) := by
+        have := Real.rpow_nonneg (H.nonneg x) N
+        gcongr
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hy.le]
+        exact hle (Nat.le_ceil _) y
 
 /-! ### Examples -/
 
@@ -231,6 +290,20 @@ theorem hasModerateGrowth_comp_inv : HasModerateGrowth (fun x ↦ H x⁻¹) H :=
   refine (HasModerateGrowth.iff_nat fun x ↦ H.one_le x⁻¹).2 ⟨C, N, fun x ↦ ?_⟩
   rw [Real.norm_of_nonneg (H.nonneg x)]
   simpa using hC x⁻¹
+
+/-- The composition of a height with inversion is polynomially dominated by the height. -/
+theorem hasModerateGrowth_self_comp_inv : HasModerateGrowth H fun x ↦ H x⁻¹ := by
+  obtain ⟨C, N, -, hC⟩ := H.exists_inv_le
+  exact (HasModerateGrowth.iff_nat H.one_le).2 ⟨C, N, fun x ↦ by
+    simpa only [Real.norm_of_nonneg (H.nonneg x⁻¹)] using hC x⟩
+
+/-- Polynomial domination of heights on a product passes to their restrictions to the first
+factor. -/
+theorem hasModerateGrowth_restrictFst {G' : Type*} [TopologicalSpace G'] [Group G']
+    {K K' : GroupHeight (G × G')} (h : HasModerateGrowth ⇑K ⇑K') :
+    HasModerateGrowth ⇑K.restrictFst ⇑K'.restrictFst := by
+  obtain ⟨n, hn, C, hC, h⟩ := hasModerateGrowth_iff.1 h
+  exact hasModerateGrowth_iff.2 ⟨n, hn, C, hC, fun x ↦ by simpa using h (x, 1)⟩
 
 /-- On a compact group every height is polynomially dominated by every other: heights on a compact
 group are bounded. -/

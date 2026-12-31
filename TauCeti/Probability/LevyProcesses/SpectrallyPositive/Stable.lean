@@ -6,57 +6,140 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.LogLaplace
-public import TauCeti.Probability.LevyProcesses.CadlagLaw
-public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Basic
+public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
+public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Support
+import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.LevyProcesses.PathLaw
-import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 import TauCeti.Probability.LevyProcesses.Subordinator
-import TauCeti.Probability.Moments.Tilted.Determinacy
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Interior
 
 /-!
-# Spectrally positive stable Lévy processes
+# The spectrally positive stable Lévy process
 
-We normalize the process by `log E exp (-s X₁) = s ^ α` for `s ≥ 0`. For `1 < α ≤ 2`,
-this fixes the scale and location in Nolan's `S₀` parametrization and determines a unique
-law on the Skorokhod space. At `α = 2` the normalization gives Brownian motion with
-variance parameter two.
+For `1 < α ≤ 2`, the **spectrally positive `α`-stable Lévy process** is the spectrally positive Lévy
+process `X` with Laplace exponent `ψ(s) = s ^ α`, that is `E e^{-s X_t} = e^{t s ^ α}` for
+`s, t ≥ 0` (`TauCeti.IsStableSpectrallyPositive`). For `α = 2`, `X 1` has the normal law `N(0, 2)`,
+so `X` has the law of `√2` times a standard Brownian motion. Through its height process, it codes
+the genealogy of the `α`-stable continuous-state branching process (Duquesne and Le Gall).
 
-* `TauCeti.isStableSpectrallyPositive_iff` characterizes the process among Lévy processes
-  by the law of `X₁`. The Lévy measure is supported on the positive half-line, while
-  the marginal itself has full support.
-* `TauCeti.IsStableSpectrallyPositive.map_scale` gives self-similarity of the path law.
-* `TauCeti.IsStableSpectrallyPositive.map_eq_withDensity` identifies the densities used
-  in first-passage and bridge formulas.
-* `TauCeti.existsUnique_isStableSpectrallyPositive` gives the canonical path law.
+This file proves:
+
+* `TauCeti.isStableSpectrallyPositive_iff`: for `1 < α ≤ 2`, a Lévy process is spectrally positive
+  `α`-stable if and only if `X 1` has Nolan's stable law `S₀(α, 1, s_α, m_α)`, with the scale
+  `s_α = (-cos (π α / 2)) ^ (1 / α)` (`TauCeti.Probability.stableScale`) and the location
+  `m_α = s_α tan (π α / 2)` (`TauCeti.Probability.stableLocation`);
+* `TauCeti.IsStableSpectrallyPositive.logLaplaceRightInv_eq`: the right inverse of the Laplace
+  exponent is `Φ(q) = q ^ (1 / α)`;
+* `TauCeti.IsStableSpectrallyPositive.map_eq_stableMeasure`: `X t` has the law of
+  `t ^ (1 / α) X 1`;
+* `TauCeti.IsStableSpectrallyPositive.map_eq_withDensity`: for `t > 0`, `X t` has the density
+  `p_t(y) = t ^ (-1 / α) p_1(t ^ (-1 / α) y)` (`TauCeti.Probability.stableDensity`);
+* `TauCeti.IsStableSpectrallyPositive.map_scale`: **self-similarity**, for `c > 0` the process
+  `t ↦ c ^ (-1 / α) X (c t)` has the law of `X`;
+* `TauCeti.existsUnique_isStableSpectrallyPositive`: there is exactly one law on the Skorokhod space
+  `D([0, ∞); ℝ)` under which the coordinate process is spectrally positive `α`-stable.
+
+A law on `ℝ` is determined by its Laplace exponent on `(0, ∞)`
+(`TauCeti.Measure.ext_of_eqOn_logLaplace`), and the law of a Lévy process by the law of `X 1`
+(`TauCeti.IsLevyProcessInLaw.map_path_eq`), so the exponent `s ^ α` determines the law of `X`.
+Conversely, the Lévy measure of `S₀(α, 1, s_α, m_α)` is carried by `(0, ∞)`, and the law
+itself has full support. Thus a Lévy process with this marginal has no negative jumps and
+is not a subordinator. Below index two, its Gaussian variance vanishes and its jump density
+on the positive half-line is `x ^ (-(α + 1)) / Γ(-α)`.
 
 ## References
 
 * I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
-  Galton–Watson trees*, Séminaire de Probabilités XLV (2013), §2.1, p. 546, (6)–(7).
-* J. Bertoin, *Lévy Processes*, Cambridge University Press, 1996, §VIII.4.
+  Galton–Watson trees*, Séminaire de Probabilités XLV, Lecture Notes in Math. 2078, Springer,
+  2013, (6)–(7), p. 546.
+* J. P. Nolan, *Univariate Stable Distributions: Models for Heavy Tailed Data*, Springer, 2020,
+  chapter 1.
+* T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching
+  processes*, Astérisque 281, 2002, §1.1.
+* J. Bertoin, *Lévy Processes*, Cambridge Tracts in Mathematics 121, Cambridge University Press,
+  1996, chapters VII and VIII (for the dual process `-X`).
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Filter
+open MeasureTheory ProbabilityTheory Set Filter TauCeti.Probability
 open scoped NNReal
 
 namespace TauCeti
 
-open Probability
-
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {α : ℝ}
 
-/-- A spectrally positive Lévy process with Laplace exponent `s ↦ s ^ α`.
-The stable range `1 < α ≤ 2` is specified separately. -/
+/-- A real process `X` on `(Ω, P)` is a **spectrally positive `α`-stable Lévy process** when it is
+a spectrally positive Lévy process with Laplace exponent `ψ(s) = s ^ α`: `E e^{-s X 1} = e^{s ^ α}`
+for every `s ≥ 0`. For `1 < α ≤ 2` these are the Lévy processes with `X 1 ∼ S₀(α, 1, s_α, m_α)`
+(`TauCeti.isStableSpectrallyPositive_iff`). -/
 structure IsStableSpectrallyPositive (α : ℝ) (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : Prop where
-  /-- The process has no negative jumps and is not a subordinator. -/
+  /-- The process is a spectrally positive Lévy process. -/
   isSpectrallyPositive : IsSpectrallyPositive X P
-  /-- The Laplace exponent at time one fixes the normalization. -/
-  logLaplace_eq : ∀ s : ℝ, 0 ≤ s → logLaplace (P.map (X 1)) s = s ^ α
+  /-- Its Laplace exponent is `s ↦ s ^ α` on `[0, ∞)`. -/
+  logLaplace_eq : ∀ s, 0 ≤ s → logLaplace (P.map (X 1)) s = s ^ α
+
+namespace IsStableSpectrallyPositive
+
+variable (hX : IsStableSpectrallyPositive α X P)
+include hX
+
+/-- A spectrally positive stable process is a Lévy process. -/
+theorem isLevyProcess : IsLevyProcess X P :=
+  hX.isSpectrallyPositive.isLevyProcess
+
+/-- **The Laplace exponent at time `t`**: `E e^{-s X t} = e^{t s ^ α}` for `s, t ≥ 0`. -/
+theorem logLaplace_map (t : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
+    logLaplace (P.map (X t)) s = t * s ^ α := by
+  rw [hX.isSpectrallyPositive.logLaplace_map t hs, hX.logLaplace_eq s hs]
+
+/-- The index of a spectrally positive stable process is nonzero: `ψ(0) = 0`, while `0 ^ 0 = 1`. -/
+private theorem ne_zero : α ≠ 0 := by
+  rintro rfl
+  have := hX.isLevyProcess.isProbabilityMeasure
+  have : IsProbabilityMeasure (P.map (X 1)) :=
+    (Measure.isProbabilityMeasure_map_iff (hX.isLevyProcess.aemeasurable 1)).2 ‹_›
+  simpa using hX.logLaplace_eq 0 le_rfl
+
+/-- **The right inverse of the Laplace exponent** is `Φ(q) = q ^ (1 / α)` for `q ≥ 0`. -/
+theorem logLaplaceRightInv_eq {q : ℝ} (hq : 0 ≤ q) :
+    logLaplaceRightInv (P.map (X 1)) q = q ^ α⁻¹ :=
+  logLaplaceRightInv_of_eq_rpow hX.ne_zero hX.logLaplace_eq hq
+
+/-- At positive times the rescaled marginal `t ^ (-1 / α) X_t` has the law of `X₁`. -/
+theorem map_const_mul {t : ℝ≥0} (ht : 0 < t) :
+    P.map (fun ω ↦ (t : ℝ) ^ (-1 / α) * X t ω) = P.map (X 1) := by
+  have hL := hX.isLevyProcess
+  have := hL.isProbabilityMeasure
+  have hmgf (u : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) : mgf (X u) P (-s) = Real.exp (u * s ^ α) := by
+    rw [← hX.logLaplace_map u hs, logLaplace_eq_log_mgf, mgf_id_map (hL.aemeasurable u),
+      Real.exp_log (mgf_pos (hX.isSpectrallyPositive.integrable_exp_neg_mul u hs))]
+  symm
+  apply Measure.ext_of_mgf_of_mem_interior (c := -1)
+  · refine interior_maximal ?_ isOpen_Iio (mem_Iio.mpr (neg_one_lt_zero : (-1 : ℝ) < 0))
+    intro s hs
+    simpa only [integrableExpSet, mem_ofPred_eq, neg_neg, id_eq] using
+      hX.isSpectrallyPositive.integrable_exp_neg_mul_map 1 (neg_nonneg.mpr (mem_Iio.mp hs).le)
+  filter_upwards [gt_mem_nhds (neg_one_lt_zero : (-1 : ℝ) < 0)] with s hs
+  have hs' := neg_nonneg.mpr hs.le
+  have ht' := NNReal.coe_pos.2 ht
+  have hm := (hL.measurable t).const_mul ((t : ℝ) ^ (-1 / α))
+  have hpow : ((t : ℝ) ^ (-1 / α)) ^ α = (t : ℝ)⁻¹ := by
+    rw [neg_div, one_div, Real.rpow_neg_eq_inv_rpow, Real.rpow_inv_rpow (by positivity) hX.ne_zero]
+  rw [mgf_id_map (hL.aemeasurable 1), mgf_id_map hm.aemeasurable, mgf_const_mul,
+    ← neg_neg s, mul_neg, hmgf 1 hs', hmgf t (by positivity),
+    Real.mul_rpow (by positivity) hs', hpow, mul_inv_cancel_left₀ ht'.ne',
+    NNReal.coe_one, one_mul]
+
+/-- **Self-similarity.** For `c > 0`, the process `t ↦ c ^ (-1 / α) X (c t)` has the law of `X`. -/
+theorem map_scale {c : ℝ≥0} (hc : 0 < c) :
+    P.map (fun ω t ↦ (c : ℝ) ^ (-1 / α) * X (c * t) ω) = P.map (fun ω t ↦ X t ω) :=
+  hX.isLevyProcess.map_path_scale (hX.map_const_mul hc)
+
+end IsStableSpectrallyPositive
 
 /-- A Lévy process whose marginal at time one has full positive skewness, positive scale and
 index at least one is spectrally positive, for any location parameter. -/
@@ -83,8 +166,9 @@ theorem IsLevyProcess.isSpectrallyPositive_of_map_one_eq_stableMeasure
       exact mem_univ _
     exact ((Measure.mem_support_iff_forall _).mp hmem _ (Iio_mem_nhds neg_one_lt_zero)).ne'
 
-/-- **The law at time one.** For a Lévy process, the normalized stable marginal implies
-spectral positivity as well as the Laplace exponent formula. -/
+/-- **The spectrally positive stable process through its law at time one.** For `1 < α ≤ 2`, a
+Lévy process `X` is spectrally positive `α`-stable if and only if `X 1` has the stable law
+`S₀(α, 1, s_α, m_α)`. -/
 theorem isStableSpectrallyPositive_iff (hα : α ∈ Ioc 1 2) (hX : IsLevyProcess X P) :
     IsStableSpectrallyPositive α X P ↔
       P.map (X 1) = stableMeasure α 1 (stableScale α) (stableLocation α) := by
@@ -101,55 +185,18 @@ theorem gaussVar_eq_zero (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ 
     {T : LevyTriplet}
     (hT : HasLevyTriplet (P.map (X 1)) T) : T.gaussVar = 0 := by
   have h := Ioo_subset_Ioc_self hα
-  rw [(isStableSpectrallyPositive_iff h hX.isSpectrallyPositive.isLevyProcess).1 hX] at hT
+  rw [(isStableSpectrallyPositive_iff h hX.isLevyProcess).1 hX] at hT
   exact hT.gaussVar_eq_zero_of_stableMeasure hα.2
 
-/-- The Laplace exponent at time `t` is `s ↦ t s ^ α`. -/
-theorem logLaplace_map (hX : IsStableSpectrallyPositive α X P) (t : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) :
-    logLaplace (P.map (X t)) s = t * s ^ α := by
-  rw [hX.isSpectrallyPositive.logLaplace_map t hs, hX.logLaplace_eq s hs]
+variable (hX : IsStableSpectrallyPositive α X P)
+include hX
 
-/-- At positive times the rescaled marginal `t ^ (-1 / α) X_t` has the law of `X₁`. -/
-theorem map_const_mul (hX : IsStableSpectrallyPositive α X P) {t : ℝ≥0} (ht : 0 < t) :
-    P.map (fun ω ↦ (t : ℝ) ^ (-1 / α) * X t ω) = P.map (X 1) := by
-  have hL := hX.isSpectrallyPositive.isLevyProcess
-  have := hL.isProbabilityMeasure
-  have hα : α ≠ 0 := by
-    rintro rfl
-    simpa using hX.logLaplace_eq 0 le_rfl
-  have hmgf (u : ℝ≥0) {s : ℝ} (hs : 0 ≤ s) : mgf (X u) P (-s) = Real.exp (u * s ^ α) := by
-    rw [← hX.logLaplace_map u hs, logLaplace_eq_log_mgf, mgf_id_map (hL.aemeasurable u),
-      Real.exp_log (mgf_pos (hX.isSpectrallyPositive.integrable_exp_neg_mul u hs))]
-  symm
-  apply Measure.ext_of_mgf_eq_nhds (t := -1)
-  · refine interior_maximal ?_ isOpen_Iio (mem_Iio.mpr (neg_one_lt_zero : (-1 : ℝ) < 0))
-    intro s hs
-    simpa only [integrableExpSet, mem_ofPred_eq, neg_neg, id_eq] using
-      hX.isSpectrallyPositive.integrable_exp_neg_mul_map 1 (neg_nonneg.mpr (mem_Iio.mp hs).le)
-  filter_upwards [gt_mem_nhds (neg_one_lt_zero : (-1 : ℝ) < 0)] with s hs
-  have hs' := neg_nonneg.mpr hs.le
-  have ht' := NNReal.coe_pos.2 ht
-  have hm := (hL.measurable t).const_mul ((t : ℝ) ^ (-1 / α))
-  have hpow : ((t : ℝ) ^ (-1 / α)) ^ α = (t : ℝ)⁻¹ := by
-    rw [neg_div, one_div, Real.rpow_neg_eq_inv_rpow, Real.rpow_inv_rpow (by positivity) hα]
-  rw [mgf_id_map (hL.aemeasurable 1), mgf_id_map hm.aemeasurable, mgf_const_mul,
-    ← neg_neg s, mul_neg, hmgf 1 hs', hmgf t (by positivity),
-    Real.mul_rpow (by positivity) hs', hpow, mul_inv_cancel_left₀ ht'.ne',
-    NNReal.coe_one, one_mul]
-
-/-- **Self-similarity.** For `c > 0`, the rescaled process `c ^ (-1 / α) X_{ct}` and `X`
-have the same law on the product space of all paths. -/
-theorem map_scale (hX : IsStableSpectrallyPositive α X P) {c : ℝ≥0} (hc : 0 < c) :
-    P.map (fun ω t ↦ (c : ℝ) ^ (-1 / α) * X (c * t) ω) = P.map (fun ω t ↦ X t ω) :=
-  hX.isSpectrallyPositive.isLevyProcess.map_path_scale (hX.map_const_mul hc)
-
-/-- The marginal at time `t` is Nolan's stable law with both scale and location
-multiplied by `t ^ (1 / α)`. -/
-theorem map_eq_stableMeasure (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ Ioc 1 2)
-    (t : ℝ≥0) :
+/-- **The law at time `t`.** For `1 < α ≤ 2`, `X t` has the law `S₀(α, 1, t^{1/α} s_α, t^{1/α} m_α)`
+of `t ^ (1 / α) X 1`. At `t = 0` this is the point mass at `0`. -/
+theorem map_eq_stableMeasure (hα : α ∈ Ioc 1 2) (t : ℝ≥0) :
     P.map (X t) = stableMeasure α 1 (Real.toNNReal ((t : ℝ) ^ α⁻¹) * stableScale α)
       ((t : ℝ) ^ α⁻¹ * stableLocation α) := by
-  have hL := hX.isSpectrallyPositive.isLevyProcess
+  have hL := hX.isLevyProcess
   rcases eq_zero_or_pos t with rfl | ht
   · have hα0 := zero_lt_one.trans hα.1
     simp [hL.map_eval_zero, Real.zero_rpow (inv_ne_zero hα0.ne'),
@@ -163,30 +210,29 @@ theorem map_eq_stableMeasure (hX : IsStableSpectrallyPositive α X P) (hα : α 
   simpa only [Function.comp_def, zero_add, one_mul, neg_div, one_div, Real.rpow_neg t.coe_nonneg,
     mul_inv_cancel_left₀ ht'.ne'] using h
 
-/-- **Stable transition density from zero.** For `t > 0` the law of `X_t` has density
-`p_t(y) = t ^ (-1 / α) p₁(t ^ (-1 / α) y)` with respect to Lebesgue measure. -/
-theorem map_eq_withDensity (hX : IsStableSpectrallyPositive α X P) (hα : α ∈ Ioc 1 2)
-    {t : ℝ≥0} (ht : 0 < t) :
+/-- **The density at time `t`.** For `1 < α ≤ 2` and `t > 0`, `X t` has the density
+`p_t(y) = t ^ (-1 / α) p_1(t ^ (-1 / α) y)`, where `p_1` is the density of `S₀(α, 1, s_α, m_α)`. -/
+theorem map_eq_withDensity (hα : α ∈ Ioc 1 2) {t : ℝ≥0} (ht : 0 < t) :
     P.map (X t) = volume.withDensity fun y ↦ ENNReal.ofReal (stableDensity α t y) := by
-  have hpos := Real.toNNReal_pos.mpr (Real.rpow_pos_of_pos (NNReal.coe_pos.2 ht) α⁻¹)
-  rw [hX.map_eq_stableMeasure hα t,
-    stableMeasure_eq_withDensity_ofReal _ _ (mul_pos hpos (stableScale_pos hα))]
-  congr 1
-  funext y
-  simpa using congrArg ENNReal.ofReal (stablePDFReal_rpow_inv_mul_stableScale t.coe_nonneg α 0 y)
+  have hs : 0 < Real.toNNReal ((t : ℝ) ^ α⁻¹) * stableScale α :=
+    mul_pos (Real.toNNReal_pos.2 (Real.rpow_pos_of_pos ht _)) (stableScale_pos hα)
+  rw [hX.map_eq_stableMeasure hα t, stableMeasure_eq_withDensity_ofReal α 1 hs]
+  congr with y
+  rw [← zero_add ((t : ℝ) ^ α⁻¹ * stableLocation α),
+    stablePDFReal_rpow_inv_mul_stableScale t.coe_nonneg α 0 y, sub_zero]
 
 end IsStableSpectrallyPositive
 
-/-- **Existence and uniqueness on path space.** Exactly one law on real càdlàg paths makes
-the coordinate process spectrally positive stable with Laplace exponent `s ↦ s ^ α`. -/
+/-- **The law of the spectrally positive stable process on the Skorokhod space.** For
+`1 < α ≤ 2`, there is exactly one measure on `D([0, ∞); ℝ)` under which the coordinate process is
+spectrally positive `α`-stable. -/
 theorem existsUnique_isStableSpectrallyPositive (hα : α ∈ Ioc 1 2) :
     ∃! Q : Measure (Cadlag ℝ), IsStableSpectrallyPositive α Cadlag.coord Q := by
   rw [Cadlag.coord_def]
-  have h := isStableLawWithIndex_stableMeasure (α := α) ⟨zero_lt_one.trans hα.1, hα.2⟩
-    (β := 1) (by simp) (stableScale_pos hα) (stableLocation α)
-  obtain ⟨Q, ⟨hQ, h1⟩, hu⟩ := h.isStableLaw.isInfinitelyDivisible.existsUnique_levyLaw
-  refine ⟨Q, (isStableSpectrallyPositive_iff hα hQ).2 h1, fun R hR ↦ hu R ?_⟩
-  have hL := hR.isSpectrallyPositive.isLevyProcess
-  exact ⟨hL, (isStableSpectrallyPositive_iff hα hL).1 hR⟩
+  have hID := (isStableLawWithIndex_stableMeasure ⟨zero_lt_one.trans hα.1, hα.2⟩ (β := 1)
+    (by simp) (stableScale_pos hα) (stableLocation α)).isStableLaw.isInfinitelyDivisible
+  obtain ⟨Q, hQ, huniq⟩ := hID.existsUnique_levyLaw
+  exact ⟨Q, (isStableSpectrallyPositive_iff hα hQ.1).2 hQ.2, fun Q' hQ' ↦
+    huniq Q' ⟨hQ'.isLevyProcess, (isStableSpectrallyPositive_iff hα hQ'.isLevyProcess).1 hQ'⟩⟩
 
 end TauCeti

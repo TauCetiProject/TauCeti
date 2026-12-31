@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GKModule.Compatible
+public import TauCeti.RepresentationTheory.GKModule.Contragredient
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Tensor.Basic
 public import TauCeti.RepresentationTheory.GKModule.Trivial
 public import TauCeti.RepresentationTheory.GKModule.Twist
+public import TauCeti.RepresentationTheory.GKModule.Twist.PairCharacter
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RepresentationTheory.GKModule.Contragredient.Biduality
 
 /-!
 # Constructions on compatible `(𝔤, K)`-modules
@@ -22,7 +26,9 @@ spanning set, and it passes along injective and surjective morphisms. Hence `(�
 quotients and direct sums of compatible modules are compatible. The twist of a compatible module
 by a character `χ` of `K` is compatible when `χ` is smooth with zero differential at `1`, in
 particular when `χ` is locally constant: a twist changes the action of `K` but not that of `𝔤`, so
-the differential of `χ` has to vanish.
+the differential of `χ` has to vanish. More generally, the twist by a character of the pair `(𝔤, K)`
+is compatible when the character of `K` is smooth and its differential at `1` is the character of
+`𝔤` composed with `ι`.
 
 ## Main statements
 
@@ -33,10 +39,12 @@ the differential of `χ` has to vanish.
   one.
 * `TauCeti.GKModule.IsCompatible.submodule`, `TauCeti.GKModule.IsCompatible.quotient`,
   `TauCeti.GKModule.IsCompatible.directSum`: submodules, quotients and direct sums.
+* `TauCeti.GKModule.IsCompatible.contragredient`: the contragredient.
 * `TauCeti.GKModule.isCompatible_trivial` gives compatibility for every `ι`.
 * `TauCeti.GKModule.IsCompatible.tensor`: tensor products with the diagonal action.
 * `TauCeti.GKModule.IsCompatible.charTwist`,
   `TauCeti.GKModule.IsCompatible.charTwist_of_isLocallyConstant`: twists by characters of `K`.
+* `TauCeti.GKModule.IsCompatible.twist`: twists by characters of the pair `(𝔤, K)`.
 
 ## References
 
@@ -102,6 +110,14 @@ private theorem HasDifferential.const (a : k) :
 private theorem HasDifferential.const_mul {φ : K → k} {c : GroupLieAlgebra I K → k} (a : k)
     (hφ : HasDifferential φ c) : HasDifferential (fun g ↦ a * φ g) fun X ↦ a * c X := by
   simpa using (HasDifferential.const a).mul hφ
+
+private theorem HasDifferential.sum {n : Type*} (s : Finset n) {φ : n → K → k}
+    {c : n → GroupLieAlgebra I K → k} (h : ∀ i, HasDifferential (φ i) (c i)) :
+    HasDifferential (fun g ↦ ∑ i ∈ s, φ i g) fun X ↦ ∑ i ∈ s, c i X := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using HasDifferential.const (I := I) (K := K) (0 : k)
+  | insert i s hi hs => simpa only [Finset.sum_insert hi] using (h i).add hs
 
 private theorem isCompatible_iff_hasDifferential :
     M.IsCompatible ι ↔ ∀ (f : Module.Dual k V) (v : V),
@@ -183,11 +199,114 @@ theorem IsCompatible.submodule (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.submodule P).IsCompatible ι :=
   hM.of_injective P.incl P.incl_injective
 
+omit [NormedAlgebra ℝ k] [Module ℝ 𝔤] [TopologicalSpace K] in
+variable (M) in
+/-- Every vector lies in a `K`-stable subspace with a finite basis whose coordinates are
+restrictions of linear forms on `V`. -/
+private theorem exists_basis_forall_dual_apply_eq (v : V) :
+    ∃ (P : Subrepresentation M.ρ) (n : ℕ) (b : Module.Basis (Fin n) k P.toSubmodule)
+      (c : Fin n → Module.Dual k V), v ∈ P ∧ ∀ i (w : P.toSubmodule), c i w = b.repr w i := by
+  obtain ⟨P, hP, hv⟩ := (M.ρ.isGFinite_iff_exists_subrepresentation v).1 (M.isGFinite v)
+  let b := Module.finBasis k P.toSubmodule
+  choose c hc using fun i ↦ (b.coord i).exists_extend
+  refine ⟨P, _, b, c, hv, fun i w ↦ ?_⟩
+  rw [← b.coord_apply, ← hc, LinearMap.comp_apply, Submodule.subtype_apply]
+
+/-- The matrix coefficients of a compatible `(𝔤, K)`-module composed with inversion are smooth. The
+inversion of `K` need not be smooth. -/
+private theorem IsCompatible.contMDiff_inv (hM : M.IsCompatible ι) (f : Module.Dual k V) (v : V) :
+    ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ f (M.ρ g⁻¹ v) := by
+  -- On a finite-dimensional `K`-stable subspace, `g⁻¹` acts by the inverse matrix.
+  obtain ⟨P, n, b, c, hv, hc⟩ := exists_basis_forall_dual_apply_eq M v
+  let A (g : K) := LinearMap.toMatrix b b (P.toRepresentation g)
+  have hA (i j) : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ A g i j := by
+    have h (g : K) : c i (M.ρ g (b j)) = A g i j := by
+      simp only [A, LinearMap.toMatrix_apply, ← hc, P.coe_toRepresentation_apply]
+    simpa only [h] using hM.contMDiff (c i) (b j)
+  have hmul (g : K) : A g⁻¹ * A g = 1 := by
+    rw [← LinearMap.toMatrix_mul, ← map_mul, inv_mul_cancel, map_one, LinearMap.toMatrix_one]
+  let F (B : Fin n → Fin n → k) : k :=
+    ∑ i, (∑ j, (Matrix.of B)⁻¹ i j * b.repr ⟨v, hv⟩ j) * f (b i)
+  have hF (g : K) : ContDiffAt ℝ ∞ F (Matrix.of.symm (A g)) := by
+    refine .sum fun i _ ↦ .mul (.sum fun j _ ↦ .mul ?_ contDiffAt_const) contDiffAt_const
+    refine ContDiffAt.matrix_inv_apply (fun i j ↦ ?_) ?_ i j
+    · simpa only [Matrix.of_apply] using
+        (contDiff_apply_apply (𝕜 := ℝ) (E := k) i j).contDiffAt
+    · rw [Equiv.apply_symm_apply]
+      exact (Matrix.isUnit_det_of_left_inverse (hmul g)).ne_zero
+  have hfF (g : K) : f (M.ρ g⁻¹ v) = F (Matrix.of.symm (A g)) := by
+    have h (i) : ∑ j, (A g)⁻¹ i j * b.repr ⟨v, hv⟩ j =
+        b.repr (P.toRepresentation g⁻¹ ⟨v, hv⟩) i := by
+      rw [← Matrix.mulVec_apply_eq_sum, Matrix.inv_eq_left_inv (hmul g),
+        LinearMap.toMatrix_mulVec_repr]
+    rw [← P.coe_toRepresentation_apply g⁻¹ ⟨v, hv⟩,
+      ← b.sum_repr (P.toRepresentation g⁻¹ ⟨v, hv⟩)]
+    simp only [F, Equiv.apply_symm_apply, h, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul,
+      map_sum, map_smul, smul_eq_mul]
+  have hAof : ContMDiff I 𝓘(ℝ, Fin n → Fin n → k) ∞ fun g ↦ Matrix.of.symm (A g) :=
+    contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ by
+      simpa only [Matrix.of_symm_apply] using hA i j
+  simp only [hfF]
+  exact fun g ↦ ContMDiffAt.comp (g := F) g (hF g).contMDiffAt (hAof g)
+
+/-- The matrix coefficients of a compatible `(𝔤, K)`-module composed with inversion: the
+differential at `1` changes its sign. -/
+private theorem IsCompatible.hasDifferential_inv (hM : M.IsCompatible ι) (f : Module.Dual k V)
+    (v : V) : HasDifferential (I := I) (fun g ↦ f (M.ρ g⁻¹ v)) fun X ↦ -f ⁅ι X, v⁆ := by
+  obtain ⟨P, n, b, c, hv, hc⟩ := exists_basis_forall_dual_apply_eq M v
+  have hsum (w : P.toSubmodule) : ∑ i, c i w • (b i : V) = w := by
+    simpa only [hc, AddSubmonoidClass.coe_finsetSum, SetLike.val_smul] using
+      congrArg Subtype.val (b.sum_repr w)
+  have hinv (g : K) : ∑ i, c i (M.ρ g⁻¹ v) • (b i : V) = M.ρ g⁻¹ v := by
+    simpa only [P.coe_toRepresentation_apply] using hsum (P.toRepresentation g⁻¹ ⟨v, hv⟩)
+  -- Differentiate `f v = ∑ i, f (M.ρ g (b i)) * c i (M.ρ g⁻¹ v)`.
+  let d (i) (X : GroupLieAlgebra I K) : k := mfderiv I 𝓘(ℝ, k) (fun g ↦ c i (M.ρ g⁻¹ v)) 1 X
+  have hd (i) : HasDifferential (I := I) (fun g ↦ c i (M.ρ g⁻¹ v)) (d i) :=
+    ⟨hM.contMDiff_inv (c i) v, fun _ ↦ rfl⟩
+  have h1 := HasDifferential.sum Finset.univ fun i ↦ (hd i).const_mul (f (b i))
+  have h2 := HasDifferential.sum Finset.univ fun i ↦
+    (isCompatible_iff_hasDifferential.1 hM f (b i)).mul (hd i)
+  have e1 : (fun g ↦ ∑ i, f (b i) * c i (M.ρ g⁻¹ v)) = fun g ↦ f (M.ρ g⁻¹ v) :=
+    funext fun g ↦ by
+      simpa only [map_sum, map_smul, smul_eq_mul, mul_comm] using congr(f $(hinv g))
+  have e2 : (fun g ↦ ∑ i, f (M.ρ g (b i)) * c i (M.ρ g⁻¹ v)) = fun _ ↦ f v := funext fun g ↦ by
+    simpa only [map_sum, map_smul, smul_eq_mul, mul_comm, Representation.self_inv_apply] using
+      congr(f (M.ρ g $(hinv g)))
+  have e3 (X) : ∑ i, f ⁅ι X, (b i : V)⁆ * c i v = f ⁅ι X, v⁆ := by
+    simpa only [lie_sum, lie_smul, map_sum, map_smul, smul_eq_mul, mul_comm] using
+      congr(f ⁅ι X, $(hsum ⟨v, hv⟩)⁆)
+  rw [e1] at h1
+  rw [e2] at h2
+  refine ⟨h1.1, fun X ↦ (h1.2 X).trans ?_⟩
+  have h3 : ∑ i, (f (M.ρ 1 (b i)) • d i X + c i (M.ρ 1⁻¹ v) • f ⁅ι X, (b i : V)⁆) = 0 :=
+    (h2.2 X).symm.trans ((HasDifferential.const (f v)).2 X)
+  have h4 : ∑ i, f (b i) * d i X = -f ⁅ι X, v⁆ := by
+    simp only [map_one, inv_one, one_apply_eq_self, smul_eq_mul, Finset.sum_add_distrib,
+      mul_comm (c _ v), e3] at h3
+    exact eq_neg_of_add_eq_zero_left h3
+  exact h4
+
+/-- **The contragredient of a compatible `(𝔤, K)`-module is compatible.** As for the other
+constructions, `K` need not be a Lie group. -/
+theorem IsCompatible.contragredient [FiniteDimensional k 𝔤] (hM : M.IsCompatible ι) :
+    M.contragredient.IsCompatible ι := by
+  -- The evaluations at vectors separate the linear forms, and for them the matrix coefficients are
+  -- `g ↦ f (M.ρ g⁻¹ v)`.
+  let S : Set (Module.Dual k M.contragredientSubmodule) :=
+    Set.range fun v ↦ (M.contragredientEval v : Module.Dual k M.contragredientSubmodule)
+  have key : ∀ l ∈ S, ∀ f : M.contragredientSubmodule,
+      HasDifferential (I := I) (fun g ↦ l (M.contragredient.ρ g f)) fun X ↦ l ⁅ι X, f⁆ := by
+    rintro _ ⟨v, rfl⟩ f
+    simpa [Module.Dual.transpose_apply] using hM.hasDifferential_inv (f : Module.Dual k V) v
+  refine .of_separating (S := S) (fun f hf ↦ ?_) (fun l hl f ↦ (key l hl f).1)
+    fun l hl f ↦ (key l hl f).2
+  by_contra! h
+  exact hf (Subtype.ext (LinearMap.ext fun v ↦ by simpa using h _ ⟨v, rfl⟩))
+
 /-- The quotient of a compatible `(𝔤, K)`-module by a `(𝔤, K)`-submodule is compatible. -/
 theorem IsCompatible.quotient (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.quotient P).IsCompatible ι :=
-  hM.of_surjective ⟨LieSubmodule.Quotient.mk' P.toLieSubmodule,
-    fun g v ↦ (M.quotient_ρ_apply_mk P g v).symm⟩ (LieSubmodule.Quotient.surjective_mk' _)
+  hM.of_surjective P.mkQ P.mkQ_surjective
 
 open DirectSum in
 /-- A direct sum of compatible `(𝔤, K)`-modules, over any index set, is compatible. -/
@@ -217,18 +336,35 @@ theorem IsCompatible.directSum {J : Type*} {V : J → Type*} [∀ j, AddCommGrou
   · rintro f _ ⟨_, ⟨j, rfl⟩, v, rfl⟩
     exact (key f j v).2
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **Twists of compatible modules by characters of the pair**: the twist by `χ` is compatible if
+the character of `K` is smooth and its differential at `1` is the character of `𝔤` composed with
+`ι`. -/
+theorem IsCompatible.twist (hM : M.IsCompatible ι) {χ : PairCharacter Ad}
+    (hχ : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ (χ.toMonoidHom g : k))
+    (hχ' : ∀ X : GroupLieAlgebra I K,
+      mfderiv I 𝓘(ℝ, k) (fun g ↦ (χ.toMonoidHom g : k)) 1 X = χ.toLieCharacter (ι X)) :
+    (M.twist χ).IsCompatible ι := by
+  refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
+  let f' : Module.Dual k V :=
+    f ∘ₗ (LieCharacterTwist.linearEquiv χ.toLieCharacter V).symm.toLinearMap
+  have hf (w : LieCharacterTwist χ.toLieCharacter V) : f w = f' w.ofTwist := by simp [f']
+  have hχd : HasDifferential (I := I) (fun g ↦ (χ.toMonoidHom g : k))
+      fun X ↦ χ.toLieCharacter (ι X) := ⟨hχ, hχ'⟩
+  simpa [hf, mul_comm] using hχd.mul (isCompatible_iff_hasDifferential.1 hM f' v.ofTwist)
+
 /-- **Twists of compatible modules**: the twist by a character `χ` of `K` is compatible if `χ` is
 smooth with zero differential at `1`. The twist does not change the action of `𝔤`, so the
 differential of `χ` has to vanish. -/
 theorem IsCompatible.charTwist (hM : M.IsCompatible ι) {χ : K →* kˣ}
     (hχ : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ (χ g : k))
     (hχ' : mfderiv I 𝓘(ℝ, k) (fun g ↦ (χ g : k)) 1 = 0) : (M.charTwist χ).IsCompatible ι := by
-  refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
-  have h := isCompatible_iff_hasDifferential.1 hM f v
-  simp only [charTwist_ρ, Representation.charTwist_apply_apply, map_smul, smul_eq_mul]
-  have hχd : HasDifferential (I := I) (fun g ↦ (χ g : k)) fun _ ↦ 0 := ⟨hχ, fun X ↦
-    (DFunLike.congr_fun hχ' X).trans (zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X)⟩
-  simpa using hχd.mul h
+  rw [← PairCharacter.toMonoidHom_ofMonoidHom (Ad := Ad) χ] at hχ hχ'
+  refine (hM.twist (χ := .ofMonoidHom χ) hχ fun X ↦ ?_).of_surjective
+    (M.twistOfMonoidHom χ) (M.twistOfMonoidHom_bijective χ).2
+  exact (DFunLike.congr_fun hχ' X).trans
+    ((zero_apply (F := TangentSpace I (1 : K) →L[ℝ] k) X).trans (by simp))
 
 /-- The twist of a compatible module by a locally constant character of `K` is compatible. For
 `K = O(2)` this applies to the determinant. -/

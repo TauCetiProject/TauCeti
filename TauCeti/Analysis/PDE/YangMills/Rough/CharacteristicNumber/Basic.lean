@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Product
 import TauCeti.Analysis.PDE.YangMills.InvariantForm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!

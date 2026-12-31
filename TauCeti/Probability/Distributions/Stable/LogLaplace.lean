@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.RightInverse
-import TauCeti.Probability.Moments.Tilted.Determinacy
 
 /-!
 # Identifying the spectrally positive stable law by its Laplace exponent
@@ -25,7 +24,7 @@ conditioned Galton–Watson trees*, Séminaire de Probabilités XLV (2013), p. 5
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Filter Topology
+open MeasureTheory ProbabilityTheory Set
 open scoped Real
 
 namespace TauCeti.Probability
@@ -45,40 +44,37 @@ theorem eq_stableMeasure_iff_logLaplace {μ : Measure ℝ} (hα : α ∈ Ioc 1 2
     simpa [logLaplace_def] using h 1 one_pos⟩
   have := isProbabilityMeasure_stableMeasure (α := α) ⟨zero_lt_one.trans hα.1, hα.2⟩
     (β := 1) (by simp) (stableScale α) (stableLocation α)
-  -- Both transforms are finite on the negative half-line. Tilt inside that half-line.
-  symm
-  apply Measure.ext_of_mgf_eq_nhds (t := -1)
-  · refine interior_maximal ?_ isOpen_Iio (mem_Iio.mpr (neg_one_lt_zero : (-1 : ℝ) < 0))
-    intro t ht
-    exact mem_integrableExpSet_id_stableMeasure abs_one _ _ (by simpa using (mem_Iio.mp ht).le)
-  · filter_upwards [gt_mem_nhds (neg_one_lt_zero : (-1 : ℝ) < 0)] with t ht
-    have heq : cgf id μ t = (-t) ^ α := by
-      simpa only [logLaplace_def, neg_neg] using h (-t) (neg_pos.mpr ht)
-    have hint : Integrable (fun x ↦ Real.exp (t * id x)) μ := by
-      by_contra hn
-      exact (Real.rpow_pos_of_pos (neg_pos.mpr ht) α).ne (by rw [← heq, cgf_undef hn])
-    have hstable := cgf_id_stableMeasure_stableScale hα (neg_nonneg.mpr ht.le)
-    rw [neg_neg] at hstable
-    rw [← exp_cgf hint, heq, ← hstable]
-    exact (exp_cgf (X := id) (integrable_exp_mul_stableMeasure abs_one _ _
-      (by simpa using ht.le))).symm
+  refine Measure.ext_of_eqOn_logLaplace (fun s hs ↦ ?_)
+    (fun s hs ↦ integrable_exp_mul_stableMeasure abs_one _ _ (by linarith)) ?_
+  · by_contra hn
+    have he := h s hs
+    rw [logLaplace_def, cgf_undef (X := id) hn] at he
+    exact (Real.rpow_pos_of_pos hs α).ne he
+  · intro s hs
+    rw [h s hs, logLaplace_def, cgf_id_stableMeasure_stableScale hα (mem_Ioi.mp hs).le]
 
-/-- The largest nonnegative root of the normalized stable Laplace exponent at `q ≥ 0`
-is `q ^ (1 / α)`, including at `q = 0`. -/
-theorem logLaplaceRightInv_stableMeasure (hα : α ∈ Ioc 1 2) {q : ℝ} (hq : 0 ≤ q) :
-    logLaplaceRightInv (stableMeasure α 1 (stableScale α) (stableLocation α)) q = q ^ α⁻¹ := by
-  have hα0 := (zero_lt_one.trans hα.1).ne'
+/-- For a power Laplace exponent, the nonnegative root is unique. -/
+theorem _root_.TauCeti.logLaplaceRightInv_of_eq_rpow {μ : Measure ℝ} (hα : α ≠ 0)
+    (h : ∀ s : ℝ, 0 ≤ s → logLaplace μ s = s ^ α) {q : ℝ} (hq : 0 ≤ q) :
+    logLaplaceRightInv μ q = q ^ α⁻¹ := by
   rw [logLaplaceRightInv_def, ← csSup_singleton (q ^ α⁻¹)]
   congr 1
   ext s
   simp only [mem_ofPred_eq, mem_singleton_iff]
   refine ⟨fun ⟨hs, he⟩ ↦ ?_, ?_⟩
-  · rw [logLaplace_def, cgf_id_stableMeasure_stableScale hα hs] at he
-    exact (Real.eq_rpow_inv hs hq hα0).2 he
+  · rw [h s hs] at he
+    exact (Real.eq_rpow_inv hs hq hα).2 he
   · rintro rfl
     have hs := Real.rpow_nonneg hq α⁻¹
-    exact ⟨hs, by rw [logLaplace_def, cgf_id_stableMeasure_stableScale hα hs,
-      Real.rpow_inv_rpow hq hα0]⟩
+    exact ⟨hs, by rw [h _ hs, Real.rpow_inv_rpow hq hα]⟩
+
+/-- The largest nonnegative root of the normalized stable Laplace exponent at `q ≥ 0`
+is `q ^ (1 / α)`, including at `q = 0`. -/
+theorem logLaplaceRightInv_stableMeasure (hα : α ∈ Ioc 1 2) {q : ℝ} (hq : 0 ≤ q) :
+    logLaplaceRightInv (stableMeasure α 1 (stableScale α) (stableLocation α)) q = q ^ α⁻¹ := by
+  refine logLaplaceRightInv_of_eq_rpow (zero_lt_one.trans hα.1).ne' ?_ hq
+  intro s hs
+  rw [logLaplace_def, cgf_id_stableMeasure_stableScale hα hs]
 
 /-- Euler's reflection formula gives the normalization of the positive jump density. -/
 private theorem stableScale_rpow_mul_levyCoeff (hα : α ∈ Ioc 1 2) :

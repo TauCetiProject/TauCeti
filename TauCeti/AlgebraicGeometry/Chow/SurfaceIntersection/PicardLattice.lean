@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Picard
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
@@ -20,9 +18,9 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 /-!
 # Picard lattices of the projective plane and point blow-up towers
 
-On an integral projective scheme `X` of dimension at most two over a field `k` with factorial
-local rings whose Picard group `Additive (LineBundleClass X)` is finite and free over `ℤ`, the
-surface intersection pairing defines the **Picard lattice** `picardLattice k hdim`.
+On a proper scheme `X` of dimension at most two over a field `k` whose Picard group
+`Additive (LineBundleClass X)` is finite and free over `ℤ`, the surface intersection pairing
+defines the **Picard lattice** `picardLattice k hdim`.
 
 ## Main declarations
 
@@ -56,12 +54,11 @@ namespace TauCeti.AlgebraicGeometry.Chow
 section PicardLattice
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] [IsIntegral X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+  [IsProper (X ↘ Spec (.of k))]
   [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
 
-/-- The Picard lattice of an integral projective scheme of dimension at most two over a field
-with factorial local rings and finite free Picard group. -/
+/-- The Picard lattice of a proper scheme of dimension at most two over a field with finite free
+Picard group. -/
 noncomputable def picardLattice (hdim : topologicalKrullDim X ≤ 2) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass X)) :=
   IntegralLattice.ofIntegralForm (classIntersectionForm k hdim)
@@ -101,17 +98,14 @@ section ProjectivePlane
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
 -- The lattice and its carrier equivalence unpack the same conjunction below. And-eta
--- identifies it with the tuple of its projections even when the proof is opaque. All
--- three fields are propositions, so proof irrelevance makes the resulting lattice
+-- identifies it with the tuple of its projections even when the proof is opaque. Both
+-- fields are propositions, so proof irrelevance makes the resulting lattice
 -- definitionally equal to the one built from the instances in picardLatticeProjectivePlane_eq.
 private theorem projectivePlaneInstances (hV : Module.finrank k V = 3) :
-    IsRegular (Proj (homogeneousSubmodule k V)) ∧
     Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
     Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
-  ⟨IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)),
-    moduleFree_picard_proj (k := k) (V := V) (by omega),
+  ⟨moduleFree_picard_proj (k := k) (V := V) (by omega),
     moduleFinite_picard_proj (k := k) (V := V) (by omega)⟩
 
 /-- Picard lattice of the projective plane on a three-dimensional space. -/
@@ -119,12 +113,11 @@ noncomputable def picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  let ⟨_, _, _⟩ := projectivePlaneInstances hV
+  let ⟨_, _⟩ := projectivePlaneInstances hV
   picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
 
 /-- Rewrite the plane lattice using any available instances for its Picard group. -/
 theorem picardLatticeProjectivePlane_eq (hV : Module.finrank k V = 3)
-    [IsRegular (Proj (homogeneousSubmodule k V))]
     [Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
     [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))] :
     have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
@@ -138,7 +131,7 @@ noncomputable def picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finrank 
       ≃ₗ[ℤ] picardLatticeProjectivePlane hV :=
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  let ⟨_, _, _⟩ := projectivePlaneInstances hV
+  let ⟨_, _⟩ := projectivePlaneInstances hV
   picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
 
 @[simp]
@@ -148,7 +141,7 @@ theorem coe_picardLatticeProjectivePlaneCarrierEquiv_apply (hV : Module.finrank 
       ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) = 1 ⊗ₜ[ℤ] a :=
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  let ⟨_, _, _⟩ := projectivePlaneInstances hV
+  let ⟨_, _⟩ := projectivePlaneInstances hV
   coe_picardLatticeCarrierEquiv_apply k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a
 
 @[simp]
@@ -160,7 +153,7 @@ theorem integralForm_picardLatticeProjectivePlaneCarrierEquiv (hV : Module.finra
       classIntersectionNumber k (Proj (homogeneousSubmodule k V)) a.toMul b.toMul :=
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  let ⟨_, _, _⟩ := projectivePlaneInstances hV
+  let ⟨_, _⟩ := projectivePlaneInstances hV
   integralForm_picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a b
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
@@ -221,28 +214,29 @@ variable [Module.Free ℤ (Additive (LineBundleClass X))]
   [Module.Finite ℤ (Additive (LineBundleClass X))]
 
 -- As for the plane, And-eta lets both constructions unpack this opaque conjunction.
--- Projectivity, integrality, regularity, freeness and finiteness are all propositions.
+-- Properness, freeness and finiteness are all propositions.
 -- By proof irrelevance the same carrier and pairing formulas therefore apply with
 -- any proofs of these properties, as in picardLatticeTower_eq.
 private theorem towerInstances (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) :
-    Y.IsProjectiveOver k ∧ IsIntegral Y ∧ IsRegular Y ∧
+    IsProper (Y ↘ Spec (.of k)) ∧
     Module.Free ℤ (Additive (LineBundleClass Y)) ∧ Module.Finite ℤ (Additive (LineBundleClass Y)) :=
   haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  ⟨T.isProjectiveOver k, hT.isIntegral, hT.isRegular, hT.moduleFree_picard, hT.moduleFinite_picard⟩
+  haveI : Y.IsProjectiveOver k := T.isProjectiveOver k
+  ⟨inferInstance, hT.moduleFree_picard, hT.moduleFinite_picard⟩
 
 /-- Picard lattice on the top surface of a regular point tower. -/
 noncomputable def picardLatticeTower (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
     IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)) :=
-  let ⟨_, _, _, _, _⟩ := towerInstances k hT
+  let ⟨_, _, _⟩ := towerInstances k hT
   picardLattice k hdimY
 
 /-- Rewrite the tower lattice using any available instances on the top surface. -/
 theorem picardLatticeTower_eq (hdimY : topologicalKrullDim Y ≤ 2)
-    [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
+    [IsProper (Y ↘ Spec (.of k))]
     [Module.Free ℤ (Additive (LineBundleClass Y))]
     [Module.Finite ℤ (Additive (LineBundleClass Y))] :
     picardLatticeTower k hT hdimY = picardLattice k hdimY := by rfl
@@ -252,7 +246,7 @@ noncomputable def picardLatticeTowerCarrierEquiv (k : Type u) [Field k] [X.Over 
     [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hT : BlowupTower.IsRegularPointTower X T) (hdimY : topologicalKrullDim Y ≤ 2) :
     Additive (LineBundleClass Y) ≃ₗ[ℤ] picardLatticeTower k hT hdimY :=
-  let ⟨_, _, _, _, _⟩ := towerInstances k hT
+  let ⟨_, _, _⟩ := towerInstances k hT
   picardLatticeCarrierEquiv k hdimY
 
 @[simp]
@@ -260,7 +254,7 @@ theorem coe_picardLatticeTowerCarrierEquiv_apply (hdimY : topologicalKrullDim Y 
     (a : Additive (LineBundleClass Y)) :
     (picardLatticeTowerCarrierEquiv k hT hdimY a :
       ℚ ⊗[ℤ] Additive (LineBundleClass Y)) = 1 ⊗ₜ[ℤ] a :=
-  let ⟨_, _, _, _, _⟩ := towerInstances k hT
+  let ⟨_, _, _⟩ := towerInstances k hT
   coe_picardLatticeCarrierEquiv_apply k hdimY a
 
 @[simp]
@@ -270,7 +264,7 @@ theorem integralForm_picardLatticeTowerCarrierEquiv (hdimY : topologicalKrullDim
         (picardLatticeTowerCarrierEquiv k hT hdimY a)
         (picardLatticeTowerCarrierEquiv k hT hdimY b) =
       classIntersectionNumber k Y a.toMul b.toMul :=
-  let ⟨_, _, _, _, _⟩ := towerInstances k hT
+  let ⟨_, _, _⟩ := towerInstances k hT
   integralForm_picardLatticeCarrierEquiv k hdimY a b
 
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has

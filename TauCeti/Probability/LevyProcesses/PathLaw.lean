@@ -89,7 +89,7 @@ theorem map_path_scale (hX : IsLevyProcessInLaw X P) {a : ℝ} {c : ℝ≥0}
     (h : P.map (fun ω ↦ a * X c ω) = P.map (X 1)) :
     P.map (fun ω t ↦ a * X (c * t) ω) = P.map (fun ω t ↦ X t ω) := by
   have hY : IsLevyProcessInLaw (fun t ω ↦ a * X (c * t) ω) P := by
-    simpa using (hX.comp_const_mul c).affine 0 a
+    simpa using (hX.comp_mul_left c).affine 0 a
   exact hY.map_path_eq hX (by simpa using h)
 
 end TauCeti.IsLevyProcessInLaw

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.DeformationRetract
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Topology.VectorBundle.Smul
 
@@ -27,9 +28,12 @@ complementary-coordinate atlas, both independent of that metric.
 
 Projecting the tubular neighbourhood to the base gives a smooth retraction of an open
 neighbourhood of the image onto the embedded manifold
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`). Applied to a Euclidean embedding of a
-neighbourhood of a nonempty compact set, this gives a smooth map `Φ` of the manifold into a
-Euclidean space and a smooth retraction back near the compact set
+(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`). If the image is closed, any smooth map
+`Φ` of the ambient manifold into a normed space can therefore be changed away from the image to a
+smooth map sending a whole neighbourhood of the image into the values of `Φ` on it
+(`TauCeti.SmoothEmbedding.exists_contMDiffMap_eqOn_range_forall_mem_image`). Applied to a Euclidean
+embedding of a neighbourhood of a nonempty compact set, the retraction gives a smooth map `Φ` of the
+manifold into a Euclidean space and a smooth retraction back near the compact set
 (`IsCompact.exists_euclidean_retraction`).
 
 The tubular neighbourhood also supplies `TauCeti.IsTubularNeighborhood` data on the whole normal
@@ -123,6 +127,34 @@ theorem exists_contMDiffOn_retraction [Nonempty M] (f : SmoothEmbedding I J ∞ 
   · have h : Φ.symm ⟨f x, hfW x⟩ = zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x :=
       Φ.symm_apply_eq.2 (Subtype.ext (hΦ x).symm)
     rw [hrW ⟨f x, hfW x⟩, h, zeroSection_proj]
+
+/-- **Collapsing a neighbourhood of a closed embedded submanifold.** Let `f : M → N` be a smooth
+embedding with closed image and let `Φ` be a `C^n` map from `N` to a normed space. Then there is a
+`C^n` map `ρ` on `N` which agrees with `Φ` on the image of `f` and sends an open neighbourhood of
+the image into `Φ (range f)`. -/
+theorem exists_contMDiffMap_eqOn_range_forall_mem_image {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {n : ℕ∞} (f : SmoothEmbedding I J ∞ M N) (hf : IsClosed (range f))
+    {Φ : N → F} (hΦ : ContMDiff J 𝓘(ℝ, F) n Φ) :
+    ∃ (ρ : C^n⟮J, N; 𝓘(ℝ, F), F⟯) (U : Set N), IsOpen U ∧ range f ⊆ U ∧ EqOn ρ Φ (range f) ∧
+      ∀ x ∈ U, ρ x ∈ Φ '' range f := by
+  obtain hM | hM := isEmpty_or_nonempty M
+  · exact ⟨⟨Φ, hΦ⟩, ∅, isOpen_empty, by simp only [range_eq_empty, subset_rfl], fun _ _ ↦ rfl,
+      fun _ hx ↦ hx.elim⟩
+  have : LocallyCompactSpace G := J.locallyCompactSpace
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
+  obtain ⟨W, hW, hfW, -, r, hr, hrf⟩ := f.exists_contMDiffOn_retraction isOpen_univ (subset_univ _)
+  -- Extend `Φ ∘ f ∘ r` from the closure of a neighbourhood `U` of the image, inside `W`.
+  obtain ⟨U, hU, hfU, hUW⟩ := normal_exists_closure_subset hf hW hfW
+  obtain ⟨ρ, hρ, -⟩ := isClosed_closure.exists_contMDiffMap_eqOn (I := J) (n := n)
+    (g := Φ ∘ f ∘ r) isOpen_univ (subset_univ (closure U)) fun x hx ↦
+      ⟨W, hW.mem_nhds (hUW hx), Φ ∘ f ∘ r, hΦ.comp_contMDiffOn
+        ((f.contMDiff.comp_contMDiffOn hr).of_le (mod_cast le_top)), fun _ _ ↦ rfl⟩
+  refine ⟨ρ, U, hU, hfU, ?_, fun x hx ↦ ?_⟩
+  · rintro _ ⟨y, rfl⟩
+    rw [hρ (subset_closure (hfU (mem_range_self y)))]
+    simp only [Function.comp_apply, hrf]
+  · rw [hρ (subset_closure hx)]
+    exact mem_image_of_mem Φ (mem_range_self (r x))
 
 /-- **Smooth tubular neighbourhoods as tubular-neighbourhood data.** The entire intrinsic normal
 bundle of a smooth embedding parametrizes, as `TauCeti.IsTubularNeighborhood` data, an open

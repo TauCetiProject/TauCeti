@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.UpperLower.Basic
-public import TauCeti.Combinatorics.Young.PlanePartition.Basic
+public import TauCeti.Combinatorics.Young.PlanePartition.Order
+public import TauCeti.Order.UpperLower.Finite
 import TauCeti.Data.Finset.Range
 
 /-!
@@ -15,7 +15,11 @@ import TauCeti.Data.Finset.Range
 A plane partition `π` is a stack of unit cubes, `π (i, j)` cubes high over the cell `(i, j)`. The
 cubes are the points `(i, j, k)` of `ℕ × ℕ × ℕ` with `k < π (i, j)`. They form the solid diagram of
 `π`, a finite lower set for the componentwise order with as many points as the size of `π`, and
-every finite lower set of `ℕ × ℕ × ℕ` is the solid diagram of exactly one plane partition.
+every finite lower set of `ℕ × ℕ × ℕ` is the solid diagram of exactly one plane partition. The
+entrywise order becomes the inclusion of solid diagrams, and the entrywise maximum and minimum
+become the union and the intersection, so the lattice of plane partitions is the lattice
+`TauCeti.finiteLowerSets (ℕ × ℕ × ℕ)`. For Young diagrams and the finite lower sets of `ℕ × ℕ` this
+is `YoungDiagram.orderIsoFiniteLowerSets`.
 
 In the solid diagram the entries, the rows and the columns of a plane partition play the same role:
 exchanging two of the three coordinates takes one plane partition to another of the same size. The
@@ -29,11 +33,16 @@ conjugate partition, and exchanges the number of columns with the largest part.
 * `TauCeti.PlanePartition.ofSolid`: the plane partition with a given finite lower set as its solid
   diagram.
 * `TauCeti.PlanePartition.solidEquiv`: plane partitions are the finite lower sets of `ℕ × ℕ × ℕ`.
+* `TauCeti.PlanePartition.orderIsoFiniteLowerSets`: the order isomorphism from the plane
+  partitions onto the lattice of finite lower sets of `ℕ × ℕ × ℕ`.
 * `TauCeti.PlanePartition.rowConj`: row conjugation.
 
 ## Main results
 
 * `TauCeti.PlanePartition.card_solid`: the solid diagram has as many points as the size.
+* `TauCeti.PlanePartition.range_solid`: the solid diagrams are the finite lower sets.
+* `TauCeti.PlanePartition.solid_sup`, `TauCeti.PlanePartition.solid_inf`: the lattice operations
+  are the union and the intersection of solid diagrams.
 * `TauCeti.PlanePartition.lt_rowConj_apply`: the entry of `π.rowConj` at `(i, k)` exceeds `j` if
   and only if the entry of `π` at `(i, j)` exceeds `k`.
 * `TauCeti.PlanePartition.rowConj_apply`: the entry of `π.rowConj` at `(i, k)` is the number of
@@ -84,16 +93,38 @@ theorem isLowerSet_solid (π : PlanePartition) : IsLowerSet (π.solid : Set (ℕ
   simp only [mem_coe, mem_solid] at h ⊢
   exact hk.trans_lt (h.trans_le (π.antitone ⟨hi, hj⟩))
 
+/-- One solid diagram is contained in another if and only if the plane partitions are so ordered
+entry by entry. -/
+@[simp]
+theorem solid_subset_solid : π.solid ⊆ ρ.solid ↔ π ≤ ρ := by
+  simp only [subset_iff, Prod.forall, mem_solid, le_def]
+  exact forall₂_congr fun _ _ => forall_lt_iff_le
+
 /-- A plane partition is determined by its solid diagram. -/
-theorem solid_injective : Function.Injective solid := fun π ρ h =>
-  ext fun i j => eq_of_forall_lt_iff fun k => by rw [← mem_solid, h, mem_solid]
+theorem solid_injective : Function.Injective solid := fun _ _ h =>
+  le_antisymm (solid_subset_solid.1 h.le) (solid_subset_solid.1 h.ge)
 
 @[simp]
 theorem solid_inj : π.solid = ρ.solid ↔ π = ρ := solid_injective.eq_iff
 
 @[simp]
-theorem solid_zero : (0 : PlanePartition).solid = ∅ := by
-  rw [← card_eq_zero, card_solid, size_zero]
+theorem solid_eq_empty : π.solid = ∅ ↔ π = 0 := by
+  rw [← card_eq_zero, card_solid, size_eq_zero]
+
+@[simp]
+theorem solid_zero : (0 : PlanePartition).solid = ∅ := solid_eq_empty.2 rfl
+
+@[simp]
+theorem solid_sup (π ρ : PlanePartition) : (π ⊔ ρ).solid = π.solid ∪ ρ.solid := by
+  ext ⟨i, j, k⟩
+  simp
+
+@[simp]
+theorem solid_inf (π ρ : PlanePartition) : (π ⊓ ρ).solid = π.solid ∩ ρ.solid := by
+  ext ⟨i, j, k⟩
+  simp
+
+/-! ### Plane partitions from finite lower sets -/
 
 /-- The plane partition whose solid diagram is a given finite lower set `s` of `ℕ × ℕ × ℕ`: its
 entry at `(i, j)` is the number of points of `s` over `(i, j)`. -/
@@ -118,6 +149,15 @@ theorem lt_ofSolid_apply {s : Finset (ℕ × ℕ × ℕ)} {hs : IsLowerSet (s : 
   refine (mem_iff_lt_card_of_isLowerSet hlower).symm.trans ?_
   exact mem_filter.trans (and_iff_right_of_imp fun h => mem_image.2 ⟨_, h, rfl⟩)
 
+/-- The entry of `ofSolid s hs` at `(i, j)` is the number of points of `s` over `(i, j)`. -/
+theorem ofSolid_apply {s : Finset (ℕ × ℕ × ℕ)} (hs : IsLowerSet (s : Set (ℕ × ℕ × ℕ))) (i j : ℕ) :
+    ofSolid s hs (i, j) = #{x ∈ s | x.1 = i ∧ x.2.1 = j} := by
+  have h : {x ∈ s | x.1 = i ∧ x.2.1 = j} = {i} ×ˢ {j} ×ˢ range (ofSolid s hs (i, j)) := by
+    ext ⟨i', j', k⟩
+    simp only [mem_filter, mem_product, mem_singleton, mem_range, lt_ofSolid_apply]
+    grind
+  simp [h]
+
 /-- The solid diagram of `ofSolid s hs` is `s`. -/
 @[simp]
 theorem solid_ofSolid (s : Finset (ℕ × ℕ × ℕ)) (hs : IsLowerSet (s : Set (ℕ × ℕ × ℕ))) :
@@ -128,6 +168,21 @@ theorem solid_ofSolid (s : Finset (ℕ × ℕ × ℕ)) (hs : IsLowerSet (s : Set
 @[simp]
 theorem ofSolid_solid (π : PlanePartition) : ofSolid π.solid π.isLowerSet_solid = π :=
   solid_injective (solid_ofSolid _ _)
+
+@[simp]
+theorem size_ofSolid (s : Finset (ℕ × ℕ × ℕ)) (hs : IsLowerSet (s : Set (ℕ × ℕ × ℕ))) :
+    (ofSolid s hs).size = #s := by
+  rw [← card_solid, solid_ofSolid]
+
+@[simp]
+theorem ofSolid_inj {s t : Finset (ℕ × ℕ × ℕ)} (hs : IsLowerSet (s : Set (ℕ × ℕ × ℕ)))
+    (ht : IsLowerSet (t : Set (ℕ × ℕ × ℕ))) : ofSolid s hs = ofSolid t ht ↔ s = t := by
+  rw [← solid_inj, solid_ofSolid, solid_ofSolid]
+
+/-- The solid diagrams are exactly the finite lower sets of `ℕ × ℕ × ℕ`. -/
+theorem range_solid :
+    Set.range solid = {s : Finset (ℕ × ℕ × ℕ) | IsLowerSet (s : Set (ℕ × ℕ × ℕ))} :=
+  Set.ext fun _ => ⟨by rintro ⟨π, rfl⟩; exact π.isLowerSet_solid, fun h => ⟨_, solid_ofSolid _ h⟩⟩
 
 /-- **Plane partitions are the finite lower sets of `ℕ × ℕ × ℕ`**, through their solid diagrams. -/
 noncomputable def solidEquiv :
@@ -144,6 +199,36 @@ theorem val_solidEquiv_apply (π : PlanePartition) : (solidEquiv π).val = π.so
 theorem solidEquiv_symm_apply
     (s : {s : Finset (ℕ × ℕ × ℕ) // IsLowerSet (s : Set (ℕ × ℕ × ℕ))}) :
     solidEquiv.symm s = ofSolid s.val s.property := (rfl)
+
+/-- The lattice form of `TauCeti.PlanePartition.solidEquiv`: the solid diagram is an order
+isomorphism from the plane partitions, ordered entry by entry, onto the finite lower sets, ordered
+by inclusion. -/
+noncomputable def orderIsoFiniteLowerSets : PlanePartition ≃o finiteLowerSets (ℕ × ℕ × ℕ) where
+  toFun π := ⟨⟨π.solid, π.isLowerSet_solid⟩, mem_finiteLowerSets.2 π.solid.finite_toSet⟩
+  invFun s := ofSolid (finiteLowerSets.finite_coe s).toFinset (by simp)
+  left_inv π := solid_injective (by ext; simp)
+  right_inv s := by ext; simp
+  map_rel_iff' := coe_subset.trans solid_subset_solid
+
+/-- The finite lower set of a plane partition is its solid diagram. -/
+@[simp]
+theorem coe_orderIsoFiniteLowerSets_apply (π : PlanePartition) :
+    ((orderIsoFiniteLowerSets π : LowerSet (ℕ × ℕ × ℕ)) : Set (ℕ × ℕ × ℕ)) = π.solid :=
+  (rfl)
+
+/-- A cube belongs to the finite lower set of a plane partition exactly when it belongs to the
+solid diagram. -/
+@[simp]
+theorem mem_orderIsoFiniteLowerSets_apply {x : ℕ × ℕ × ℕ} :
+    x ∈ (orderIsoFiniteLowerSets π : LowerSet (ℕ × ℕ × ℕ)) ↔ x ∈ π.solid :=
+  (Iff.rfl)
+
+/-- The solid diagram of the plane partition of a finite lower set consists of the elements of that
+set. -/
+@[simp]
+theorem coe_solid_orderIsoFiniteLowerSets_symm_apply (s : finiteLowerSets (ℕ × ℕ × ℕ)) :
+    ((orderIsoFiniteLowerSets.symm s).solid : Set (ℕ × ℕ × ℕ)) = (s : LowerSet (ℕ × ℕ × ℕ)) := by
+  rw [← coe_orderIsoFiniteLowerSets_apply, OrderIso.apply_symm_apply]
 
 /-- Transposition exchanges the first two coordinates of the solid diagram. -/
 theorem solid_transpose (π : PlanePartition) : π.transpose.solid = π.solid.map

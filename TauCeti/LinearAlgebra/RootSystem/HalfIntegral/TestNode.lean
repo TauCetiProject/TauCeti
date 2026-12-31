@@ -12,8 +12,6 @@ import Mathlib.RingTheory.Int.Basic
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
 import TauCeti.LinearAlgebra.Matrix.RowLattice
-import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
-import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # The test nodes of a Dynkin type
@@ -32,7 +30,8 @@ weights. In the Bourbaki numbering `1, …, n` the list is
 * `7` in type `E₇`, the representation of dimension `56`,
 
 and it is empty in types `E₆`, `E₈`, `F₄` and `G₂`: there, and in type `Aₙ` for `n` even,
-half-integrality on the roots suffices.
+half-integrality on the roots suffices. For a root datum with several components see
+`TauCeti/LinearAlgebra/RootSystem/HalfIntegral/TestRoot.lean`.
 The nodes `TauCeti.DynkinType.IsTestNode` are those of `TauCeti.DynkinType.cartanMatrix`, numbered
 from `0`; in type `D` that numbering is the reverse of Bourbaki's.
 
@@ -274,46 +273,8 @@ theorem map_eq_zero_of_forall_isTestNode_halfIntegral (b : P.Base) {t : DynkinTy
     (hhalf : ∀ i ∈ b.support, ∃ n : ℤ, 2 * ν (P.root i) = n)
     (htest : ∀ i, ∃ n : ℤ, 2 * ν (ω i) = n) {x : M}
     (hx : x ∈ P.flip.coweightLattice) : ν x = 0 := by
-  classical
-  refine b.map_eq_zero_of_forall_halfIntegral hnonneg hle hne (fun x hx ↦ ?_) hx
-  -- `Φ` sends `m` to a weight with the value `mⱼ` at the `j`-th simple coroot. The `m` for which
-  -- `ν` is half-integral at `Φ m` form a subgroup `S`, containing the rows of the Cartan matrix,
-  -- the coordinate vectors of the test nodes and twice every vector.
-  choose ϖ hϖ using fun i ↦ b.flip.exists_forall_root'_eq fun j ↦ if j = e i then (1 : R) else 0
-  let Φ : (Fin t.rank → ℤ) →ₗ[ℤ] M := Fintype.linearCombination ℤ ϖ
-  have hΦ (m : Fin t.rank → ℤ) (j : Fin t.rank) : P.coroot' (e j) (Φ m) = m j := by
-    have hϖ' (i : Fin t.rank) : P.coroot' (e j) (ϖ i) = if j = i then 1 else 0 := by
-      simpa [Subtype.val_inj] using hϖ i (e j) (e j).property
-    simp only [Φ, Fintype.linearCombination_apply, map_sum, map_zsmul, hϖ']
-    simp
-  have hint {x : M} {m : Fin t.rank → ℤ} (h : ∀ j, P.coroot' (e j) x = m j) :
-      x ∈ P.flip.coweightLattice := b.flip.mem_coweightLattice_iff.2 fun k ↦ by
-    obtain ⟨j, rfl⟩ := (e.trans b.flipSupportEquiv.symm).surjective k
-    exact ⟨m j, by simpa using h j⟩
-  have hquarter {x : M} (hx : x ∈ P.flip.coweightLattice) : ∃ n : ℤ, 2 * ν (2 • x) = n :=
-    b.exists_two_mul_map_two_nsmul_eq_intCast hhalf hx (hw _ hx)
-  let S : AddSubgroup (Fin t.rank → ℤ) :=
-    ((Int.castAddHom 𝕜).range.comap (2 • ν)).comap Φ.toAddMonoidHom
-  have hS {m : Fin t.rank → ℤ} {x : M} (h : ∀ j, P.coroot' (e j) x = m j) :
-      m ∈ S ↔ ∃ n : ℤ, 2 * ν x = n := by
-    have h0 := b.flip.map_eq_of_forall_root'_eq (ψ := 4 • ν) (x := x) (y := Φ m)
-      (fun y hy ↦ (hquarter hy).imp fun n hn ↦ by rw [← hn]; simp; ring) fun i hi ↦ by
-        obtain ⟨j, hj⟩ := e.surjective ⟨i, hi⟩
-        obtain rfl : (e j : ι) = i := congrArg Subtype.val hj
-        rw [flip_root', h, hΦ]
-    have hx : ν x = ν (Φ m) := by simpa using h0
-    simp only [S, hx, AddSubgroup.mem_comap, AddMonoidHom.mem_range]
-    exact exists_congr fun n ↦ by simp [two_mul, two_nsmul, eq_comm]
-  have htop : S = ⊤ := by
-    refine DynkinType.eq_top_of_forall_isTestNode_single_mem (t := t) (fun i ↦ ?_) (fun m ↦ ?_)
-      fun i hi ↦ (hS fun j ↦ ?_).2 (htest ⟨i, hi⟩)
-    · refine (hS fun j ↦ ?_).2 (hhalf (e i) (e i).property)
-      rw [b.root_coroot'_eq_cartanMatrix, he]
-    · refine (hS fun j ↦ ?_).2 (hquarter (hint (hΦ m)))
-      rw [map_nsmul, hΦ]
-      simp
-    · simp [hω ⟨i, hi⟩, Pi.single_apply]
-  choose m hm using fun j ↦ P.flip.mem_coweightLattice.1 hx (e j)
-  exact (hS fun j ↦ by simpa using hm j).1 (htop ▸ AddSubgroup.mem_top m)
+  exact b.map_eq_zero_of_forall_mem_halfIntegral e (J := {i | t.IsTestNode i})
+    (fun S hrow h2 htest ↦ DynkinType.eq_top_of_forall_isTestNode_single_mem
+      (fun i ↦ by simpa only [he] using hrow i) h2 htest) hω hnonneg hle hne hw hhalf htest hx
 
 end RootPairing.Base

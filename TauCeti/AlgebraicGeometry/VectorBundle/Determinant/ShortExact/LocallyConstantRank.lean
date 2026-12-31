@@ -36,12 +36,21 @@ of `X` by pairwise disjoint opens, along which these isomorphisms glue
 (`Scheme.Modules.isoOfClopenCover`); the glued isomorphism restricts to them
 (`FiniteLocallyFreeSheaf.pullback_map_detShortExactIso_hom`).
 
+The isomorphism is natural for isomorphisms of short exact sequences
+(`FiniteLocallyFreeSheaf.detShortExactIso_naturality`). A morphism of invertible sheaves is
+determined by its restrictions to the loci `{rank E = a} ∩ {rank G = b}`, and on each of them
+naturality is that of the constant-rank determinant `determinantShortExactIso_naturality`, read
+through the restricted identifications `pullbackDetIsoDeterminant`, which are natural
+(`pullbackDetIsoDeterminant_naturality`).
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.restrictDetShortExactIso`: over an open where
   `E` and `G` have constant ranks, the determinant of the restricted extension;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.detShortExactIso`: the isomorphism
   `det E ⊗ det G ≅ det F` of invertible sheaves;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.detShortExactIso_naturality`: it is natural for
+  isomorphisms of short exact sequences;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_shortExact`: the class of `det F` in the
   Picard group is the product of the classes of `det E` and `det G`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_toFiniteLocallyFree`: a line bundle `L`, viewed
@@ -51,6 +60,7 @@ of `X` by pairwise disjoint opens, along which these isomorphisms glue
 
 * [R. Hartshorne, *Algebraic Geometry*][hartshorne1977], Chapter II, Exercise 5.16(d)
 * [The Stacks Project, Tag 0FJB](https://stacks.math.columbia.edu/tag/0FJB)
+* [The Stacks Project, Tag 0FJC](https://stacks.math.columbia.edu/tag/0FJC)
 -/
 
 public noncomputable section
@@ -196,6 +206,130 @@ theorem pullback_map_detShortExactIso_hom (h : (ShortComplex.mk f g hz).ShortExa
   rw [InvertibleSheaf.pullback_map, ← NatIso.naturality_1 (restrictFunctorIsoPullback _),
     detShortExactIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, hglue]
   simp [restrictRankPairLocusIso, pullbackRankPairLocusIso_hom]
+
+/-- The characterization `pullback_map_detShortExactIso_hom`, over any open equal to the locus
+`{rank E = a} ∩ {rank G = b}`. -/
+private lemma pullback_map_detShortExactIso_hom_of_eq (h : (ShortComplex.mk f g hz).ShortExact)
+    {U : X.Opens} {a b : ℕ} (hU : U = (E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens)
+    (ha : ∀ x ∈ U, E.rank x = a) (hb : ∀ x ∈ U, G.rank x = b) :
+    (InvertibleSheaf.pullback U.ι).map (detShortExactIso h).hom =
+      (restrictDetShortExactIso h U ha hb).hom := by
+  subst hU
+  exact pullback_map_detShortExactIso_hom h a b
+
+/-- Morphisms of invertible sheaves agreeing after pullback to each locus
+`{rank E = a} ∩ {rank G = b}` are equal, since these loci form an open cover of `X`. -/
+private lemma hom_ext_of_pullback_rankPairLocus (E G : FiniteLocallyFreeSheaf X)
+    {L M : InvertibleSheaf X} {φ ψ : L ⟶ M}
+    (h : ∀ a b : ℕ,
+      (InvertibleSheaf.pullback
+          (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map φ =
+        (InvertibleSheaf.pullback
+          (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map ψ) :
+    φ = ψ :=
+  ObjectProperty.hom_ext _ <| (Scheme.Modules.jointlyFaithful_pullback_of_isOpenCover_opensRange
+    (fun p ↦ (rankPairLocus E G p).ι) (.mk (by
+      simpa only [Scheme.Opens.opensRange_ι] using iSup_rankPairLocus E G))).map_injective
+    fun p ↦ (InvertibleSheaf.pullback_map_eq_pullback_map_iff _).1 (h p.down.1 p.down.2)
+
+section Naturality
+
+variable {E₁ F₁ G₁ E₂ F₂ G₂ : FiniteLocallyFreeSheaf X}
+  {f₁ : E₁.obj ⟶ F₁.obj} {g₁ : F₁.obj ⟶ G₁.obj} {hz₁ : f₁ ≫ g₁ = 0}
+  {f₂ : E₂.obj ⟶ F₂.obj} {g₂ : F₂.obj ⟶ G₂.obj} {hz₂ : f₂ ≫ g₂ = 0}
+
+/-- Over an open of constant ranks, the restricted determinants of extensions are natural for
+isomorphisms of short exact sequences. -/
+private theorem restrictDetShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
+    (h₂ : (ShortComplex.mk f₂ g₂ hz₂).ShortExact) (eE : E₁ ≅ E₂) (eF : F₁ ≅ F₂) (eG : G₁ ≅ G₂)
+    (h₁₂ : eE.hom.hom ≫ f₂ = f₁ ≫ eF.hom.hom) (h₂₃ : eF.hom.hom ≫ g₂ = g₁ ≫ eG.hom.hom)
+    (U : X.Opens) {a b : ℕ} (ha₁ : ∀ x ∈ U, E₁.rank x = a) (hb₁ : ∀ x ∈ U, G₁.rank x = b)
+    (ha₂ : ∀ x ∈ U, E₂.rank x = a) (hb₂ : ∀ x ∈ U, G₂.rank x = b) :
+    (InvertibleSheaf.pullback U.ι).map
+        ((InvertibleSheaf.tensorProductCongrLeft (detCongr eE)).hom ≫
+          (InvertibleSheaf.tensorProductCongrRight (detCongr eG)).hom) ≫
+        (restrictDetShortExactIso h₂ U ha₂ hb₂).hom =
+      (restrictDetShortExactIso h₁ U ha₁ hb₁).hom ≫
+        (InvertibleSheaf.pullback U.ι).map (detCongr eF).hom := by
+  have hF₁ : ∀ x : U, F₁.rank (U.ι x) = a + b := fun x ↦ (rank_apply_of_shortExact h₁ _).trans
+    (congrArg₂ (· + ·) (ha₁ _ x.property) (hb₁ _ x.property))
+  have hF₂ : ∀ x : U, F₂.rank (U.ι x) = a + b := fun x ↦ (rank_apply_of_shortExact h₂ _).trans
+    (congrArg₂ (· + ·) (ha₂ _ x.property) (hb₂ _ x.property))
+  -- The isomorphisms of determinants restrict to the top exterior powers of the restrictions,
+  -- where the constant-rank naturality applies.
+  have sF := congrArg Iso.hom
+    (pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant U.ι eF hF₁ hF₂)
+  simp only [Iso.trans_hom, Functor.mapIso_hom] at sF
+  have sF' : (determinant U (a + b)).map (pullbackFixedRankIso U.ι eF hF₁ hF₂).hom ≫
+      (pullbackDetIsoDeterminant U.ι F₂ hF₂).inv =
+      (pullbackDetIsoDeterminant U.ι F₁ hF₁).inv ≫
+        (InvertibleSheaf.pullback U.ι).map (detCongr eF).hom := by
+    rw [Iso.comp_inv_eq, Category.assoc, sF, Iso.inv_hom_id_assoc]
+  -- On modules, the restricted isomorphisms are the pullbacks of the given ones.
+  have hpull {A B : FiniteLocallyFreeSheaf X} (e : A ≅ B) {r : ℕ}
+      (hA : ∀ x : U.toScheme, A.rank (U.ι x) = r) (hB : ∀ x : U.toScheme, B.rank (U.ι x) = r) :
+      (pullbackFixedRankIso U.ι e hA hB).hom.hom.hom =
+        (Scheme.Modules.pullback U.ι).map e.hom.hom := by
+    rw [pullbackFixedRankIso_hom, pullbackFixedRankMap_hom_hom]
+  have s₂ := determinantShortExactIso_naturality (h₁.map_of_exact (Scheme.Modules.pullback U.ι))
+    (h₂.map_of_exact (Scheme.Modules.pullback U.ι))
+    (pullbackFixedRankIso U.ι eE (fun x ↦ ha₁ _ x.property) (fun x ↦ ha₂ _ x.property))
+    (pullbackFixedRankIso U.ι eF hF₁ hF₂)
+    (pullbackFixedRankIso U.ι eG (fun x ↦ hb₁ _ x.property) (fun x ↦ hb₂ _ x.property))
+    ((congrArg (· ≫ _) (hpull eE _ _)).trans <|
+      ((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans <| (congrArg _ h₁₂).trans <|
+        ((Scheme.Modules.pullback U.ι).map_comp _ _).trans
+          (congrArg (_ ≫ ·) (hpull eF _ _).symm))
+    ((congrArg (· ≫ _) (hpull eF _ _)).trans <|
+      ((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans <| (congrArg _ h₂₃).trans <|
+        ((Scheme.Modules.pullback U.ι).map_comp _ _).trans
+          (congrArg (_ ≫ ·) (hpull eG _ _).symm))
+  -- Transports through the two tensor factors commute with each other and compose.
+  rw [restrictDetShortExactIso_hom, restrictDetShortExactIso_hom, Functor.map_comp,
+    Category.assoc, InvertibleSheaf.pullbackTensorProductIso_hom_naturality_right_assoc,
+    InvertibleSheaf.pullbackTensorProductIso_hom_naturality_left_assoc,
+    ← InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrRight_hom_assoc,
+    InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrLeft_hom_assoc,
+    InvertibleSheaf.tensorProductCongrRight_hom_comp_tensorProductCongrRight_hom_assoc,
+    pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant U.ι eE (fun x ↦ ha₁ _ x.property),
+    pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant U.ι eG (fun x ↦ hb₁ _ x.property),
+    InvertibleSheaf.tensorProductCongrLeft_trans, InvertibleSheaf.tensorProductCongrRight_trans]
+  simp only [Iso.trans_hom, Category.assoc]
+  rw [InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrRight_hom_assoc,
+    reassoc_of% s₂, sF']
+
+/-- **Naturality of the determinant of an extension of vector bundles.** Isomorphisms
+`E₁ ≅ E₂`, `F₁ ≅ F₂` and `G₁ ≅ G₂` of finite locally free sheaves, of locally constant ranks, that
+form an isomorphism from the short exact sequence `0 → E₁ → F₁ → G₁ → 0` to the short exact
+sequence `0 → E₂ → F₂ → G₂ → 0` intertwine the isomorphisms `det E₁ ⊗ det G₁ ≅ det F₁` and
+`det E₂ ⊗ det G₂ ≅ det F₂` of `detShortExactIso`. -/
+@[reassoc]
+theorem detShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
+    (h₂ : (ShortComplex.mk f₂ g₂ hz₂).ShortExact) (eE : E₁ ≅ E₂) (eF : F₁ ≅ F₂) (eG : G₁ ≅ G₂)
+    (h₁₂ : eE.hom.hom ≫ f₂ = f₁ ≫ eF.hom.hom) (h₂₃ : eF.hom.hom ≫ g₂ = g₁ ≫ eG.hom.hom) :
+    (InvertibleSheaf.tensorProductCongrLeft (detCongr eE)).hom ≫
+        (InvertibleSheaf.tensorProductCongrRight (detCongr eG)).hom ≫ (detShortExactIso h₂).hom =
+      (detShortExactIso h₁).hom ≫ (detCongr eF).hom := by
+  have hE := rank_eq_of_iso ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso eE)
+  have hG := rank_eq_of_iso ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso eG)
+  -- Both sides are compared on the loci where `E₁` and `G₁`, hence also `E₂` and `G₂`, have
+  -- constant ranks.
+  refine hom_ext_of_pullback_rankPairLocus E₁ G₁ fun a b ↦ ?_
+  have hEa : E₁.rankLocus a = E₂.rankLocus a := by
+    ext x
+    simp only [SetLike.mem_coe, mem_rankLocus, hE]
+  have hGb : G₁.rankLocus b = G₂.rankLocus b := by
+    ext x
+    simp only [SetLike.mem_coe, mem_rankLocus, hG]
+  rw [← Category.assoc, Functor.map_comp, Functor.map_comp _ (detShortExactIso h₁).hom,
+    pullback_map_detShortExactIso_hom h₁,
+    pullback_map_detShortExactIso_hom_of_eq h₂
+      (U := (E₁.rankLocus a).toOpens ⊓ (G₁.rankLocus b).toOpens) (by rw [hEa, hGb])
+      (fun x hx ↦ (congrArg (· x) hE).symm.trans (mem_rankLocus.1 hx.1))
+      (fun x hx ↦ (congrArg (· x) hG).symm.trans (mem_rankLocus.1 hx.2))]
+  exact restrictDetShortExactIso_naturality h₁ h₂ eE eF eG h₁₂ h₂₃ _ _ _ _ _
+
+end Naturality
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

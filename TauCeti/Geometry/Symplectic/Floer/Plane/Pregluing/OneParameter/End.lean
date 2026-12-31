@@ -43,8 +43,9 @@ through all intermediate orbits `x` are counted by `∑ₓ n(x) #M(x, x₁) = n(
 gives the ends needed for `n ∘ d = 0`: each broken plane is one end of the one-dimensional space of
 planes asymptotic to `x₁`. That there are no other ends is a matter of compactness, and is not
 proved here. The unit of Floer homology counts negative planes instead; the theorem reaches it
-only after the reversal `H ↦ -H(-t)`, `v ↦ v(-s, -t)`
-(`TauCeti.Floer.PSSPlane.perturbation_negative`), which is not carried out here.
+after the reversal `H ↦ -H(-t)`, `v ↦ v(-s, -t)`
+(`TauCeti.Floer.PSSPlane.perturbation_negative`), which is carried out in
+`TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Gluing`.
 
 The planes `G_R = w_R + ξ_R` are those of
 `TauCeti.SymplecticForm.exists_continuousOn_endConstraint_eq_zero_ae_floerConformal`. Their
@@ -334,7 +335,7 @@ private theorem exists_nhds_forall_exists_eq_preglueEnd_add_continuousValue (hp 
       hKH hH hB hJt hJeq' ((hK 1).of_le (hle (n := 3))) ((hK Complex.I).of_le (hle (n := 3)))
       (hJ.of_le (hle (n := 2)))).2) hwu
     (IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq' (hK 1) (hK Complex.I) hJ hw
-      hu.contDiff fun z ↦ hwu.tendsto_at z) hwv
+      fun z ↦ hwu.tendsto_at z) hwv
     (IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add hKH hH hB hJt hJeq' (hK 1)
       (hK Complex.I) hJ (.of_forall hw) (hR.const_mul_atTop two_pos)
       fun z ↦ hwv.tendsto_at z)
