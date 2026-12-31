@@ -19,6 +19,10 @@ an automorphism permuting coordinates; the case of a permutation of the coordina
 `MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr`. No characteristic assumption
 is needed for this statement about points.
 
+For a power `ι → T` of an arbitrary commutative group, an endomorphism `f` of `T` twisted by a
+permutation `σ` of the coordinates with `σ ^ n = 1` has surjective Lang map as soon as the `n`-th
+iterate of `f` has (`MonoidHom.surjective_commutatorMap_compLeft_comp_arrowCongr`).
+
 Consequently, if an equivariant surjection has this torus as its kernel, every fixed
 point in the target has a fixed lift. For a torus normalizer mapping to its Weyl group,
 this is the torus-correction step: one must still identify the torus, prove its
@@ -33,7 +37,30 @@ public section
 
 namespace MonoidHom
 
-variable {K ι : Type*} [Field K] [IsAlgClosed K]
+variable {ι : Type*}
+
+/-- **Lang maps on a twisted power.** Let `σ` be a permutation of `ι` with `σ ^ n = 1` and `f` an
+endomorphism of a commutative group `T`. If the Lang map of the `n`-th iterate of `f` is surjective
+on `T`, then the Lang map of `f` on the coordinates followed by the permutation `σ` of the
+coordinates is surjective on `ι → T`. -/
+theorem surjective_commutatorMap_compLeft_comp_arrowCongr {T : Type*} [CommGroup T]
+    (σ : Equiv.Perm ι) (f : T →* T) {n : ℕ} (hn : σ ^ n = 1)
+    (hf : Function.Surjective (commutatorMap f^[n])) :
+    Function.Surjective (commutatorMap ((f.compLeft ι).comp
+      (MulEquiv.arrowCongr σ (MulEquiv.refl T)).toMonoidHom)) := by
+  apply surjective_commutatorMap_of_iterate _ n
+  have hcomm : Function.Commute (f.compLeft ι) (MulEquiv.arrowCongr σ (MulEquiv.refl T)) :=
+    fun _ ↦ rfl
+  have hpi (m : ℕ) (s : ι → T) (i : ι) : (f.compLeft ι)^[m] s i = f^[m] (s i) :=
+    Function.Semiconj.iterate_right (f := fun s : ι → T ↦ s i) (fun _ ↦ rfl) m s
+  intro s
+  choose r hr using fun i ↦ hf (s i)
+  refine ⟨r, funext fun i ↦ ?_⟩
+  rw [coe_comp, MulEquiv.coe_toMonoidHom, commutatorMap_apply, hcomm.comp_iterate,
+    Function.comp_apply, MulEquiv.iterate_arrowCongr_refl, hn]
+  simpa [commutatorMap_apply, hpi] using hr i
+
+variable {K : Type*} [Field K] [IsAlgClosed K]
 
 /-- A power-map iterate of exponent greater than one makes the Lang map surjective
 on the points of a split torus over an algebraically closed field. -/

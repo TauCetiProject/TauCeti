@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Borel
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Dominant
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
@@ -42,6 +44,11 @@ exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`.
   `⟨l, μ_a⟩ ≤ ⟨l', w μ_a⟩ ≤ ⟨l', μ_a⟩` for a Weyl-group element `w`. By symmetry
   `⟨l, μ_a⟩ = ⟨l', μ_a⟩` for all `a`, and the weights `μ_a` separate cocharacters.
 
+The first part of the existence proof only multiplies by points of `𝒢(O)` that the Iwasawa
+decompositions provide. So it applies to a subgroup `H` of `𝒢(K)` that contains the unipotent
+factors of its points in the big cell and has the two Iwasawa decompositions with integral factor in
+`H`: every point of `H` is a product `k t k'` with `t ∈ T(K)` and `k`, `k'` in `𝒢(O) ∩ H`.
+
 ## Main definitions
 
 * `TauCeti.DynkinType.ChevalleyDatum.dominantCocharactersEquivDoubleCosetQuotient`: the bijection
@@ -49,6 +56,8 @@ exactly on the big cell `U⁻ T U`, and which have dominant weights `μ_a`.
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.exists_eq_map_mul_torusPoints_mul_map_of_mem`: the
+  decomposition `g = k t k'` of a point of a subgroup `H` with Iwasawa decompositions.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_eq_map_mul_torusPoints_zpow_mul_map`: the decomposition
   `g = k π^l k'` of a point of `𝒢(K)`, with `k` and `k'` in `𝒢(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.eq_of_map_mul_torusPoints_zpow_mul_map_eq`: the dominant
@@ -334,49 +343,56 @@ private theorem exists_forall_algebraMap_eq_mul_minorProd (g : D.points K) :
   exact congrArg Matrix.det (Matrix.ext fun _ _ ↦ by
     simp only [Matrix.toBlock_apply, Matrix.smul_apply])
 
-/-- In every double coset of `𝒢(O)` in `𝒢(K)` the product of the minors takes a nonzero value that
-divides all its other values. -/
-private theorem exists_minorProd_ne_zero_forall_dvd (g : D.points K) :
-    ∃ k k' : D.points O, Δ(φ k * g * φ k') ≠ 0 ∧
-      ∀ e e' : D.points O, ∃ c : O, Δ(φ e * (φ k * g * φ k') * φ e') =
-        algebraMap O K c * Δ(φ k * g * φ k') := by
+/-- Let `H` be a subgroup of `𝒢(K)` with an Iwasawa decomposition for `U⁻`. In every double coset of
+`𝒢(O) ∩ H` in `H` the product of the minors takes a nonzero value that divides all its other
+values. -/
+private theorem exists_minorProd_ne_zero_forall_dvd {H : Subgroup (D.points K)}
+    (hopp : ∀ g ∈ H, ∃ v ∈ D.negativePoints K, ∃ s : Fin t.rank → Kˣ, ∃ e : D.points O,
+      φ e ∈ H ∧ v * D.torusPoints K s * φ e = g) {g : D.points K} (hg : g ∈ H) :
+    ∃ k k' : D.points O, φ k ∈ H ∧ φ k' ∈ H ∧ Δ(φ k * g * φ k') ≠ 0 ∧
+      ∀ e e' : D.points O, φ e ∈ H → φ e' ∈ H → ∃ c : O,
+        Δ(φ e * (φ k * g * φ k') * φ e') = algebraMap O K c * Δ(φ k * g * φ k') := by
   obtain ⟨b, hb, hint⟩ := D.exists_forall_algebraMap_eq_mul_minorProd (O := O) g
   have hb' : algebraMap O K b ≠ 0 := by simpa using hb
   -- Take a value of least valuation.
-  obtain ⟨c, ⟨k, k', hc⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun c : O ↦
-    ∃ k k' : D.points O, algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k'))
-    (IsDiscreteValuationRing.addVal O) ((hint 1 1).imp fun c hc ↦ ⟨1, 1, hc⟩)
-  have hmul (e e' : D.points O) : ∃ d : O, Δ(φ e * g * φ e') =
-        algebraMap O K d * Δ(φ k * g * φ k') := by
+  obtain ⟨c, ⟨k, k', hk, hk', hc⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun c : O ↦
+    ∃ k k' : D.points O, φ k ∈ H ∧ φ k' ∈ H ∧
+      algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k'))
+    (IsDiscreteValuationRing.addVal O)
+    ((hint 1 1).imp fun c hc ↦ ⟨1, 1, by simp [one_mem], by simp [one_mem], hc⟩)
+  have hmul (e e' : D.points O) (he : φ e ∈ H) (he' : φ e' ∈ H) :
+      ∃ d : O, Δ(φ e * g * φ e') = algebraMap O K d * Δ(φ k * g * φ k') := by
     obtain ⟨c', hc'⟩ := hint e e'
     obtain ⟨d, rfl⟩ := IsDiscreteValuationRing.addVal_le_iff_dvd.mp
-      ((le_total _ _).elim id (hmin ⟨e, e', hc'⟩))
+      ((le_total _ _).elim id (hmin ⟨e, e', he, he', hc'⟩))
     exact ⟨d, mul_left_cancel₀ hb' (by rw [← hc', map_mul, hc]; ring)⟩
-  refine ⟨k, k', fun h0 ↦ ?_, fun e e' ↦ ?_⟩
+  refine ⟨k, k', hk, hk', fun h0 ↦ ?_, fun e e' he he' ↦ ?_⟩
   · -- By the Iwasawa decomposition the product of the minors is nonzero somewhere.
-    obtain ⟨v, hv, s, e, -, hge⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O g
-    obtain ⟨d, hd⟩ := hmul 1 e⁻¹
+    obtain ⟨v, hv, s, e, he, hge⟩ := hopp g hg
+    obtain ⟨d, hd⟩ := hmul 1 e⁻¹ (by simp [one_mem]) (by simpa using he)
     rw [h0, mul_zero, ← hge, map_one, one_mul, map_inv, mul_inv_cancel_right,
       D.minorProd_negativePoints_mul hv, minorProd_torusPoints] at hd
     exact Units.ne_zero _ hd
-  · obtain ⟨d, hd⟩ := hmul (e * k) (k' * e')
+  · obtain ⟨d, hd⟩ := hmul (e * k) (k' * e') (by simpa using mul_mem he hk)
+      (by simpa using mul_mem hk' he')
     exact ⟨d, by rw [← hd, map_mul, map_mul]; simp only [mul_assoc]⟩
 
-omit [IsDiscreteValuationRing O] in
+omit [IsDomain O] [IsDiscreteValuationRing O] in
 /-- Suppose that the product of the minors at a point `v t u` of the big cell divides all its values
-on the double coset. Then `v` is integral, by the Iwasawa decomposition of `v⁻¹`. -/
-private theorem negativePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : D.points K}
-    {s : Fin t.rank → Kˣ}
+on the double coset. Then `v` is integral, by the Iwasawa decomposition of `v⁻¹` in `H`. -/
+private theorem negativePoints_mem_range_of_forall_dvd {H : Subgroup (D.points K)}
+    {v u : D.points K} {s : Fin t.rank → Kˣ}
+    (hB : ∃ b ∈ D.borelSubgroup K, ∃ e : D.points O, φ e ∈ H ∧ b * φ e = v⁻¹)
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K)
-    (hdvd : ∀ e e' : D.points O, ∃ c : O,
+    (hdvd : ∀ e e' : D.points O, φ e ∈ H → φ e' ∈ H → ∃ c : O,
       Δ(φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
     v ∈ (φ).range := by
-  obtain ⟨b, hb, e, -, h⟩ := D.exists_mem_borelSubgroup_mul_map_eq O v⁻¹
+  obtain ⟨b, hb, e, he, h⟩ := hB
   obtain ⟨u₁, hu₁, s₁, rfl⟩ := (D.mem_borelSubgroup_iff K).mp hb
   replace h : v = (φ e)⁻¹ * (D.torusPoints K s₁)⁻¹ * u₁⁻¹ := by
     rw [← inv_inv v, ← h]
     group
-  obtain ⟨c, hc⟩ := hdvd e 1
+  obtain ⟨c, hc⟩ := hdvd e 1 he (by simp [one_mem])
   rw [positivePoints_def] at hu₁
   obtain ⟨u₂, hu₂, h₂⟩ := D.exists_mem_subsystemPoints_mul_torusPoints_eq hu₁ s₁
   obtain ⟨u₃, hu₃, h₃⟩ := D.exists_mem_subsystemPoints_mul_torusPoints_eq (inv_mem hu₁) s
@@ -393,17 +409,19 @@ private theorem negativePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : 
       D.minorProd_of_mem_positivePoints (mul_mem hu₃ hu), mul_one, minorChar_inv] at hc
     exact (mul_right_cancel₀ (Units.ne_zero _) hc).symm
 
-omit [IsDiscreteValuationRing O] in
+omit [IsDomain O] [IsDiscreteValuationRing O] in
 /-- Suppose that the product of the minors at a point `v t u` of the big cell divides all its values
-on the double coset. Then `u` is integral, by the opposite Iwasawa decomposition of `u`. -/
-private theorem positivePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : D.points K}
-    {s : Fin t.rank → Kˣ}
+on the double coset. Then `u` is integral, by the opposite Iwasawa decomposition of `u` in `H`. -/
+private theorem positivePoints_mem_range_of_forall_dvd {H : Subgroup (D.points K)}
+    {v u : D.points K} {s : Fin t.rank → Kˣ}
+    (hopp : ∃ v ∈ D.negativePoints K, ∃ s : Fin t.rank → Kˣ, ∃ e : D.points O,
+      φ e ∈ H ∧ v * D.torusPoints K s * φ e = u)
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K)
-    (hdvd : ∀ e e' : D.points O, ∃ c : O,
+    (hdvd : ∀ e e' : D.points O, φ e ∈ H → φ e' ∈ H → ∃ c : O,
       Δ(φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
     u ∈ (φ).range := by
-  obtain ⟨v₁, hv₁, s₁, e, -, h⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O u
-  obtain ⟨c, hc⟩ := hdvd 1 e⁻¹
+  obtain ⟨v₁, hv₁, s₁, e, he, h⟩ := hopp
+  obtain ⟨c, hc⟩ := hdvd 1 e⁻¹ (by simp [one_mem]) (by simpa using he)
   rw [negativePoints_def] at hv₁
   obtain ⟨v₂, hv₂, h₂⟩ := D.exists_mem_subsystemPoints_torusPoints_mul_eq (inv_mem hv₁) s₁⁻¹
   obtain ⟨v₃, hv₃, h₃⟩ := D.exists_mem_subsystemPoints_torusPoints_mul_eq hv₁ s
@@ -421,27 +439,53 @@ private theorem positivePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : 
     rw [minorChar_inv, inv_inv]
     exact mul_right_cancel₀ (D.minorChar s).ne_zero (hc.symm.trans (mul_comm _ _))
 
-/-- Every double coset of `𝒢(O)` in `𝒢(K)` contains a torus point at which the product of the minors
-divides all its other values on the double coset. -/
-private theorem exists_eq_map_mul_torusPoints_mul_map_forall_dvd (g : D.points K) :
-    ∃ s : Fin t.rank → Kˣ, (∃ k k' : D.points O, g = φ k * D.torusPoints K s * φ k') ∧
-      ∀ e e' : D.points O, ∃ c : O,
+/-- Let `H` be a subgroup of `𝒢(K)` as in `exists_eq_map_mul_torusPoints_mul_map_of_mem`. Every
+double coset of `𝒢(O) ∩ H` in `H` contains a torus point at which the product of the minors divides
+all its other values on the double coset. -/
+private theorem exists_eq_map_mul_torusPoints_mul_map_forall_dvd {H : Subgroup (D.points K)}
+    (hcell : ∀ v ∈ D.negativePoints K, ∀ (s : Fin t.rank → Kˣ), ∀ u ∈ D.positivePoints K,
+      v * D.torusPoints K s * u ∈ H → v ∈ H ∧ u ∈ H)
+    (hB : ∀ g ∈ H, ∃ b ∈ D.borelSubgroup K, ∃ e : D.points O, φ e ∈ H ∧ b * φ e = g)
+    (hopp : ∀ g ∈ H, ∃ v ∈ D.negativePoints K, ∃ s : Fin t.rank → Kˣ, ∃ e : D.points O,
+      φ e ∈ H ∧ v * D.torusPoints K s * φ e = g) {g : D.points K} (hg : g ∈ H) :
+    ∃ s : Fin t.rank → Kˣ, (∃ k k' : D.points O, φ k ∈ H ∧ φ k' ∈ H ∧
+        g = φ k * D.torusPoints K s * φ k') ∧
+      ∀ e e' : D.points O, φ e ∈ H → φ e' ∈ H → ∃ c : O,
         Δ(φ e * D.torusPoints K s * φ e') = algebraMap O K c * D.minorChar s := by
-  obtain ⟨k, k', hne, hdvd⟩ := D.exists_minorProd_ne_zero_forall_dvd (O := O) g
+  obtain ⟨k, k', hk, hk', hne, hdvd⟩ := D.exists_minorProd_ne_zero_forall_dvd hopp hg
   obtain ⟨v, hv, s, u, hu, hvu⟩ := D.mem_range_bigCellMul_iff.mp
     (D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.mpr hne.isUnit)
   have hF : Δ(v * D.torusPoints K s * u) = D.minorChar s := by
     rw [D.minorProd_mul_positivePoints _ hu, D.minorProd_negativePoints_mul hv,
       minorProd_torusPoints]
+  obtain ⟨hvH, huH⟩ := hcell v hv s u hu (hvu ▸ mul_mem (mul_mem hk hg) hk')
   rw [← hvu, hF] at hdvd
-  obtain ⟨v₀, rfl⟩ := D.negativePoints_mem_range_of_forall_dvd hv hu hdvd
-  obtain ⟨u₀, rfl⟩ := D.positivePoints_mem_range_of_forall_dvd hv hu hdvd
-  refine ⟨s, ⟨k⁻¹ * v₀, u₀ * k'⁻¹, ?_⟩, fun e e' ↦ ?_⟩
+  obtain ⟨v₀, rfl⟩ := D.negativePoints_mem_range_of_forall_dvd (hB _ (inv_mem hvH)) hv hu hdvd
+  obtain ⟨u₀, rfl⟩ := D.positivePoints_mem_range_of_forall_dvd (hopp _ huH) hv hu hdvd
+  refine ⟨s, ⟨k⁻¹ * v₀, u₀ * k'⁻¹, by simpa using mul_mem (inv_mem hk) hvH,
+    by simpa using mul_mem huH (inv_mem hk'), ?_⟩, fun e e' he he' ↦ ?_⟩
   · have hg' : g = (φ k)⁻¹ * (φ k * g * φ k') * (φ k')⁻¹ := by group
     rw [hg', ← hvu]
     simp [mul_assoc]
-  · obtain ⟨c, hc⟩ := hdvd (e * v₀⁻¹) (u₀⁻¹ * e')
+  · obtain ⟨c, hc⟩ := hdvd (e * v₀⁻¹) (u₀⁻¹ * e') (by simpa using mul_mem he (inv_mem hvH))
+      (by simpa using mul_mem (inv_mem huH) he')
     exact ⟨c, by rw [← hc]; simp [mul_assoc]⟩
+
+/-- **The Cartan decomposition of a subgroup, up to the torus.** Let `H` be a subgroup of `𝒢(K)`
+that contains the factors `v ∈ U⁻(K)` and `u ∈ U(K)` of each of its points `v T(s) u` of the big
+cell, and that has the Iwasawa decompositions `H ⊆ B(K) (𝒢(O) ∩ H)` and `H ⊆ U⁻(K) T(K) (𝒢(O) ∩ H)`.
+Then every point of `H` is a product `k T(s) k'` with `k` and `k'` in `𝒢(O) ∩ H`. For `H = 𝒢(K)`
+the hypotheses hold by the Iwasawa decomposition. They also hold for the fixed points of suitable
+endomorphisms of `𝒢(K)`. -/
+theorem exists_eq_map_mul_torusPoints_mul_map_of_mem {H : Subgroup (D.points K)}
+    (hcell : ∀ v ∈ D.negativePoints K, ∀ (s : Fin t.rank → Kˣ), ∀ u ∈ D.positivePoints K,
+      v * D.torusPoints K s * u ∈ H → v ∈ H ∧ u ∈ H)
+    (hB : ∀ g ∈ H, ∃ b ∈ D.borelSubgroup K, ∃ e : D.points O, φ e ∈ H ∧ b * φ e = g)
+    (hopp : ∀ g ∈ H, ∃ v ∈ D.negativePoints K, ∃ s : Fin t.rank → Kˣ, ∃ e : D.points O,
+      φ e ∈ H ∧ v * D.torusPoints K s * φ e = g) {g : D.points K} (hg : g ∈ H) :
+    ∃ s : Fin t.rank → Kˣ, ∃ k k' : D.points O, φ k ∈ H ∧ φ k' ∈ H ∧
+      g = φ k * D.torusPoints K s * φ k' :=
+  (D.exists_eq_map_mul_torusPoints_mul_map_forall_dvd hcell hB hopp hg).imp fun _ h ↦ h.1
 
 /-- **The Cartan decomposition: existence.** Let `π` be a uniformizer of a discrete valuation ring
 `O` with fraction field `K`. Every point of `𝒢(K)` is a product `k π^l k'` with `l` a dominant
@@ -450,8 +494,16 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
     (hπ : (π : K) = algebraMap O K p) (g : D.points K) :
     ∃ l ∈ D.dominantCocharacters, ∃ k k' : D.points O,
       g = φ k * D.torusPoints K (fun i ↦ π ^ l i) * φ k' := by
-  obtain ⟨s, ⟨k, k', hgs⟩, hdvd⟩ :=
-    D.exists_eq_map_mul_torusPoints_mul_map_forall_dvd (O := O) g⁻¹
+  obtain ⟨s, ⟨k, k', -, -, hgs⟩, hdvd⟩ :=
+    D.exists_eq_map_mul_torusPoints_mul_map_forall_dvd (O := O) (H := ⊤)
+      (fun _ _ _ _ _ _ ↦ ⟨Subgroup.mem_top _, Subgroup.mem_top _⟩)
+      (fun g _ ↦
+        have ⟨b, hb, e, _, h⟩ := D.exists_mem_borelSubgroup_mul_map_eq O g
+        ⟨b, hb, e, Subgroup.mem_top _, h⟩)
+      (fun g _ ↦
+        have ⟨v, hv, s, e, _, h⟩ := D.exists_mem_negativePoints_mul_torusPoints_mul_map_eq O g
+        ⟨v, hv, s, e, Subgroup.mem_top _, h⟩)
+      (Subgroup.mem_top g⁻¹)
   -- Split `s` into a power of the uniformizer and units of `O`.
   have hs (i : Fin t.rank) : ∃ (n : ℤ) (u : Oˣ), s i = π ^ n * Units.map (algebraMap O K) u := by
     obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hp
@@ -460,7 +512,8 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map {p : O} (hp : Irreducible p) 
   choose l r hr using hs
   obtain rfl : s = (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap O K) (r i) := funext hr
   refine ⟨-l, D.mem_dominantCocharacters_iff.mpr fun i ↦ ?_, k'⁻¹, D.torusPoints O r⁻¹ * k⁻¹, ?_⟩
-  · obtain ⟨n, hn, c, hc⟩ := D.exists_map_eq_torusCharacter_simpleRoot_zpow_neg hdvd i
+  · obtain ⟨n, hn, c, hc⟩ := D.exists_map_eq_torusCharacter_simpleRoot_zpow_neg
+      (fun e e' ↦ hdvd e e' (Subgroup.mem_top _) (Subgroup.mem_top _)) i
     rw [torusCharacter_mul, torusCharacter_zpow, ← dotProduct, ← map_torusCharacter, mul_zpow,
       ← zpow_mul, ← map_zpow] at hc
     -- Up to a unit `w` of `O`, the integral element `c` is `π ^ (⟨l, α_i⟩ * -n)`.

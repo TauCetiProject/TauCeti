@@ -59,6 +59,10 @@ representative in `N` fixed by `F` exactly when it is fixed by the diagram autom
   induces the action of the diagram automorphism.
 * `TauCeti.DynkinType.map_range_torusPoints_chevalleyGraphAut_comp_frobenius`: over a perfect
   ring the graph–Frobenius map maps `T` onto itself.
+* `TauCeti.DynkinType.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff`:
+  for `F = γ_σ ∘ G(φ)`, over any nontrivial commutative ring on which the Lang map of `F` is
+  surjective on the torus, the Weyl group elements with a fixed representative are the invariant
+  ones.
 * `TauCeti.DynkinType.chevalleyGraphAut_frobenius_mem_normalizer_range_torusPoints_iff`: over a
   perfect ring the graph–Frobenius map preserves the normalizer of `T` in the whole point group.
 * `TauCeti.DynkinType.exists_torusPoints_div_chevalleyGraphAut_frobenius_eq`: Lang's theorem for
@@ -226,6 +230,81 @@ theorem weylProjection_weylSubgroupGraphAut (hσ : σ ∈ t.diagramSymmetry) (K 
       weylSubgroupGraphAut_simpleWeylLift, ChevalleyDatum.weylProjection_simpleWeylLift,
       RootPairing.Equiv.weylGroupEquiv_ofIdx, diagramAut_indexEquiv, diagramRootPerm_simpleIndex]
 
+/-- **The graph automorphism induces the diagram automorphism on the Weyl group** over every
+nontrivial commutative ring: the identification of the Weyl quotient with the Weyl group intertwines
+the graph automorphism of the Weyl subgroup with conjugation by the diagram automorphism of the root
+datum. -/
+theorem weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut (hσ : σ ∈ t.diagramSymmetry)
+    (A : Type v) [CommRing A] [Nontrivial A] (n : (t.scChevalleyDatum ht).weylSubgroup A) :
+    (t.scChevalleyDatum ht).weylSubgroupQuotientMulEquiv A
+        (QuotientGroup.mk (t.weylSubgroupGraphAut ht hσ A n)) =
+      (t.diagramAut ht hσ).weylGroupEquiv
+        ((t.scChevalleyDatum ht).weylSubgroupQuotientMulEquiv A (QuotientGroup.mk n)) := by
+  -- Reduce modulo a maximal ideal.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal A
+  let _ : Field (A ⧸ m) := Ideal.Quotient.field m
+  have h : (t.scChevalleyDatum ht).weylSubgroupMap A (Ideal.Quotient.mk m)
+      (t.weylSubgroupGraphAut ht hσ A n) = t.weylSubgroupGraphAut ht hσ (A ⧸ m)
+        ((t.scChevalleyDatum ht).weylSubgroupMap A (Ideal.Quotient.mk m) n) :=
+    Subtype.ext (by
+      simpa only [coe_weylSubgroupGraphAut, ChevalleyDatum.coe_weylSubgroupMap] using
+        t.map_chevalleyGraphAut ht hσ (Ideal.Quotient.mk m) (n : (t.scChevalleyDatum ht).points A))
+  rw [← ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap _ A (Ideal.Quotient.mk m),
+    ← ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap _ A (Ideal.Quotient.mk m) n,
+    h, ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk,
+    ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk,
+    weylProjection_weylSubgroupGraphAut]
+
+/-! ### Fixed Weyl representatives of a graph–field map -/
+
+/-- **Fixed Weyl representatives.** Let `φ` be an endomorphism of a nontrivial commutative ring `A`
+and `F = γ_σ ∘ G(φ)`, and let the Lang map of `F` be surjective on the torus. A Weyl group element
+`w` is represented by a point of the Weyl subgroup fixed by `F` if and only if `w` is fixed by the
+diagram automorphism. -/
+theorem exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff
+    (hσ : σ ∈ t.diagramSymmetry) {A : Type v} [CommRing A] [Nontrivial A] (φ : A →+* A)
+    (hφ : Function.Surjective (MonoidHom.commutatorMap
+      (((Units.map (φ : A →* A)).compLeft (Fin t.rank)).comp
+        (MulEquiv.arrowCongr σ (MulEquiv.refl Aˣ)).toMonoidHom)))
+    {w : (t.simplyConnectedRootDatum ht).weylGroup} :
+    (∃ n : (t.scChevalleyDatum ht).weylSubgroup A,
+        t.chevalleyGraphAut ht hσ A (((t.scChevalleyDatum ht).pointsPresentation A).map
+          ((t.scChevalleyDatum ht).pointsPresentation A) φ n) = n ∧
+        (t.scChevalleyDatum ht).weylSubgroupQuotientMulEquiv A (QuotientGroup.mk n) = w) ↔
+      (t.diagramAut ht hσ).weylGroupEquiv w = w := by
+  -- The graph–field map restricted to the Weyl subgroup, and its effect on the Weyl group.
+  let F : (t.scChevalleyDatum ht).weylSubgroup A →* (t.scChevalleyDatum ht).weylSubgroup A :=
+    (t.weylSubgroupGraphAut ht hσ A).toMonoidHom.comp
+      ((t.scChevalleyDatum ht).weylSubgroupMap A φ)
+  have hF (n : (t.scChevalleyDatum ht).weylSubgroup A) : (F n : (t.scChevalleyDatum ht).points A) =
+      t.chevalleyGraphAut ht hσ A (((t.scChevalleyDatum ht).pointsPresentation A).map
+        ((t.scChevalleyDatum ht).pointsPresentation A) φ n) := by
+    simp only [F, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_weylSubgroupGraphAut,
+      ChevalleyDatum.coe_weylSubgroupMap]
+  let q := MonoidHom.comp
+    (MonoidHom.ofClass ((t.scChevalleyDatum ht).weylSubgroupQuotientMulEquiv A))
+    (QuotientGroup.mk' _)
+  have hq (n : (t.scChevalleyDatum ht).weylSubgroup A) :
+      q (F n) = (t.diagramAut ht hσ).weylGroupEquiv (q n) :=
+    (t.weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut ht hσ A _).trans
+      (congrArg _ (ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap _ A φ n))
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact (hq n).symm.trans (congrArg q (Subtype.ext ((hF n).trans hn)))
+  · intro hw
+    -- The torus is the kernel of the projection to the Weyl group.
+    obtain ⟨n, hn, hnw⟩ := MonoidHom.exists_fixed_lift_of_surjective_commutatorMap q
+      (((t.scChevalleyDatum ht).torusPoints A).codRestrict _
+        ((t.scChevalleyDatum ht).torusPoints_mem_weylSubgroup A))
+      (MonoidHom.mulExact_iff.mpr ((MonoidHom.ker_mulEquiv_comp _ _).trans
+        ((QuotientGroup.ker_mk' _).trans (MonoidHom.subgroupOf_range_eq_of_le _
+          ((t.scChevalleyDatum ht).range_torusPoints_le_weylSubgroup A)))))
+      _ F (t.diagramAut ht hσ).weylGroupEquiv.toMonoidHom hq
+      (fun s => Subtype.ext ((hF _).trans (t.chevalleyGraphAut_map_torusPoints ht hσ φ s))) hφ
+      ((((t.scChevalleyDatum ht).weylSubgroupQuotientMulEquiv A).surjective.comp
+        (QuotientGroup.mk'_surjective _)) w) hw
+    exact ⟨n, (hF n).symm.trans (congrArg Subtype.val hn), hnw⟩
+
 /-! ### The graph–Frobenius map and its fixed Weyl representatives -/
 
 /-- **The graph–Frobenius map preserves the Weyl subgroup.** -/
@@ -379,39 +458,15 @@ theorem exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff (hq : 1 
         t.chevalleyGraphAut ht hσ K ((t.scChevalleyDatum ht).frobenius p k K n) = n ∧
           (t.scChevalleyDatum ht).weylProjection K n = w) ↔
       (t.diagramAut ht hσ).weylGroupEquiv w = w := by
-  -- The graph–Frobenius map restricted to the Weyl subgroup.
-  let F : (t.scChevalleyDatum ht).weylSubgroup K →* (t.scChevalleyDatum ht).weylSubgroup K :=
-    (t.weylSubgroupGraphAut ht hσ K).toMonoidHom.comp
-      ((t.scChevalleyDatum ht).weylSubgroupMap K (iterateFrobenius K p k))
-  have hF (n : (t.scChevalleyDatum ht).weylSubgroup K) :
-      (F n : (t.scChevalleyDatum ht).points K) =
-        t.chevalleyGraphAut ht hσ K ((t.scChevalleyDatum ht).frobenius p k K n) := by
-    simp only [F, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_weylSubgroupGraphAut,
-      ChevalleyDatum.coe_weylSubgroupMap, ChevalleyDatum.frobenius_def]
-  have hproj (n : (t.scChevalleyDatum ht).weylSubgroup K) :
-      (t.scChevalleyDatum ht).weylProjection K (F n) =
-        (t.diagramAut ht hσ).weylGroupEquiv ((t.scChevalleyDatum ht).weylProjection K n) :=
-    (congrArg _ (Subtype.ext (hF n))).trans
-      (t.weylProjection_chevalleyGraphAut_frobenius ht hσ p k K n)
-  constructor
-  · rintro ⟨n, hn, rfl⟩
-    rw [← hproj, show F n = n from Subtype.ext ((hF n).trans hn)]
-  · intro hw
-    -- The torus is the kernel of the Weyl projection, and its Lang map is surjective.
-    obtain ⟨n, hn, hnw⟩ := MonoidHom.exists_fixed_lift_of_surjective_commutatorMap
-      ((t.scChevalleyDatum ht).weylProjection K)
-      (((t.scChevalleyDatum ht).torusPoints K).codRestrict _
-        ((t.scChevalleyDatum ht).torusPoints_mem_weylSubgroup K))
-      (MonoidHom.mulExact_iff.mpr (by
-        rw [ChevalleyDatum.ker_weylProjection]
-        exact MonoidHom.subgroupOf_range_eq_of_le _
-          ((t.scChevalleyDatum ht).range_torusPoints_le_weylSubgroup K)))
-      _ F (t.diagramAut ht hσ).weylGroupEquiv.toMonoidHom hproj
-      (fun s => Subtype.ext
-        ((hF _).trans (t.chevalleyGraphAut_frobenius_torusPoints_eq_twist ht hσ p k K s)))
-      (MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr σ hq)
-      ((t.scChevalleyDatum ht).weylProjection_surjective K w) hw
-    exact ⟨n, (hF n).symm.trans (congrArg Subtype.val hn), hnw⟩
+  have hφ : ((Units.map (iterateFrobenius K p k : K →* K)).compLeft (Fin t.rank)).comp
+      (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom =
+      (powMonoidHom (p ^ k)).comp (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom :=
+    MonoidHom.ext fun s => funext fun j => Units.ext (iterateFrobenius_def p k _)
+  have h := t.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff ht hσ
+    (iterateFrobenius K p k)
+    (hφ ▸ MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr σ hq) (w := w)
+  simpa only [← ChevalleyDatum.frobenius_def,
+    ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk] using h
 
 end AlgClosed
 
