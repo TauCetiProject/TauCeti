@@ -149,20 +149,11 @@ theorem IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq {u : X ≃* Y}
     ∃ g : WithConv (H →ₐ[R] R), ∀ ψ : Y →* Multiplicative ℤ,
       (ρ.cocharacter ψ).conjCocharacter g = π.cocharacter (ψ.comp u.toMonoidHom) := by
   obtain ⟨g, hg⟩ := h
-  refine ⟨g, fun ψ ↦ BialgHom.ext fun x ↦ ?_⟩
-  have hx := AlgHom.congr_fun hg x
-  rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom,
-    MonoidAlgebra.domCongrBialgEquiv_toBialgHom] at hx
-  simp only [AlgHom.comp_apply, coe_toAlgHom] at hx
-  -- Compare the two sides in the group algebra of `Multiplicative ℤ`.
-  have hρ := DFunLike.congr_fun (ρ.toMultiplicativeBialgEquiv_comp_cocharacter ψ)
-    (HopfAlgebra.pointConjugationAlgHom g x)
-  have hπ := DFunLike.congr_fun
-    (π.toMultiplicativeBialgEquiv_comp_cocharacter (ψ.comp u.toMonoidHom)) x
-  simp only [comp_apply, BialgEquiv.coe_toBialgHom] at hρ hπ
-  rw [conjCocharacter_apply, ← EmbeddingLike.apply_eq_iff_eq
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ), hρ, hπ, hx,
-    MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom]
+  refine ⟨g, fun ψ ↦ ?_⟩
+  rw [conjCocharacter_def]
+  refine cocharacter_comp_of_comp_eq _ (coe_toAlgHom_injective ?_) ψ
+  rw [comp_toAlgHom, comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, hg,
+    ← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
 
 end Cocharacter
 

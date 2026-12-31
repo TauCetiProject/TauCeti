@@ -250,7 +250,7 @@ theorem dominantCocharacter_mem_dominantChamber
   (D.cocharacterClassEquivDominantChamber C).property
 
 /-- The dominant element of a conjugacy class belongs to this class. -/
-@[simp]
+@[simp↓] -- Otherwise simp first rewrites the dominant element, as for a conjugate class.
 theorem cocharacterClass_dominantCocharacter
     (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
     D.cocharacterClass (D.dominantCocharacter C) = C := by

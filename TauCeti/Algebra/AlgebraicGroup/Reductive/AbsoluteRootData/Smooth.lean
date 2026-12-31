@@ -22,8 +22,9 @@ are therefore smooth (`Representation.IsSmooth`).
 * `TauCeti.AbsoluteRootData.isSmooth_dualGaloisRepresentation_galoisAction` and
   `TauCeti.AbsoluteRootData.isSmooth_dualGaloisRepresentation_galoisAction_comp`: the
   representations of the absolute Galois group and of `Γ` on the cocharacter lattice are smooth.
-* `TauCeti.AbsoluteRootData.isSmooth_fundamentalGroupRepresentation_comp`: the representation on
-  `π₁(G)` is smooth.
+* `TauCeti.AbsoluteRootData.isSmooth_fundamentalGroupRepresentation` and
+  `TauCeti.AbsoluteRootData.isSmooth_fundamentalGroupRepresentation_comp`: the representations of
+  the absolute Galois group and of `Γ` on `π₁(G)` are smooth.
 -/
 
 public section
@@ -43,6 +44,11 @@ instance isSmooth_dualGaloisRepresentation_galoisAction :
     IsSmooth (D.rootDatum.dualGaloisRepresentation D.galoisAction) :=
   isSmooth_dualGaloisRepresentation_of_isOpen_ker _ _ D.isOpen_ker_galoisAction
 
+/-- The representation of the absolute Galois group on the algebraic fundamental group is smooth. -/
+instance isSmooth_fundamentalGroupRepresentation : IsSmooth D.fundamentalGroupRepresentation := by
+  rw [fundamentalGroupRepresentation_eq_galoisAction]
+  infer_instance
+
 variable [Group Γ] [TopologicalSpace Γ] (f : Γ →ₜ* Field.absoluteGaloisGroup k)
 
 /-- The representation of `Γ` on the cocharacter lattice given by the based root datum is smooth. -/
@@ -53,8 +59,7 @@ instance isSmooth_dualGaloisRepresentation_galoisAction_comp :
 
 /-- The representation of `Γ` on the algebraic fundamental group is smooth. -/
 instance isSmooth_fundamentalGroupRepresentation_comp :
-    IsSmooth (D.fundamentalGroupRepresentation.comp f.toMonoidHom) := by
-  rw [fundamentalGroupRepresentation_eq_galoisAction]
-  exact IsSmooth.comp f.continuous_toFun
+    IsSmooth (D.fundamentalGroupRepresentation.comp f.toMonoidHom) :=
+  IsSmooth.comp f.continuous_toFun
 
 end TauCeti.AbsoluteRootData

@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
-public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
-import TauCeti.Algebra.Bialgebra.Hom.Descend
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -297,14 +297,15 @@ theorem exists_cocharacter_eq_iff [PreconnectedSpace (PrimeSpectrum R)]
   · have := Module.subsingleton R (LaurentPolynomial R)
     exact ⟨1, BialgHom.ext fun x ↦ Subsingleton.elim _ _⟩
   have : ConnectedSpace (PrimeSpectrum R) := ⟨inferInstance⟩
-  -- The cocharacter `l` descends to `D(X)`, where homomorphisms come from the character groups.
-  have hl (a b : H) (hab : π a = π b) : l a = l b := by
-    rw [← sub_eq_zero, ← map_sub]
-    exact h _ (by rw [map_sub, hab, sub_self])
-  refine ⟨MonoidAlgebra.mapDomainBialgHomPreimage R
-    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.descend hπ l hl)), ?_⟩
-  ext x : 1
-  simp [cocharacter]
+  -- In the group algebra of `Multiplicative ℤ`, the cocharacter `l` descends to a homomorphism of
+  -- the character groups.
+  let E := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  obtain ⟨ψ, hψ, -⟩ := existsUnique_monoidHom_mapDomainBialgHom_comp_eq_of_surjective
+    (E.toBialgHom.comp l) π hπ fun a b hab ↦ congrArg E <| by
+      rw [← sub_eq_zero, ← map_sub]
+      exact h _ (by rw [map_sub, hab, sub_self])
+  rw [← toMultiplicativeBialgEquiv_comp_cocharacter] at hψ
+  exact ⟨ψ, BialgHom.ext fun x ↦ E.injective (DFunLike.congr_fun hψ x)⟩
 
 /-- **The cocharacters of a diagonalizable group separate the functions on it.** Suppose that `1` is
 the only character of `D(X)` on which all cocharacters are trivial, as for a torus. Then two

@@ -22,9 +22,9 @@ are the Weyl orbits of cocharacters of `T`: every cocharacter of `G` is conjugat
 two cocharacters of `T` are conjugate in `G` exactly when they are conjugate under `W`. The group
 need not be connected, reduced or reductive.
 
-For the second statement, let `g` conjugate `ψ'` to `ψ`. The centralizer of `ψ` contains the maximal
-tori `T` and `g T g⁻¹` of `G`, so one of its points `b` carries `g T g⁻¹` to `T`. Then `b g`
-normalizes `T` and conjugates `ψ'` to `ψ`.
+For the second statement, let `g` conjugate `ψ'` to `ψ`, and let `Z` be the centralizer of `ψ'`.
+Since `T` lies in `Z` and in `g Z g⁻¹`, some point `n` of the normalizer of `T` satisfies
+`n Z = g Z`, and it conjugates `ψ'` to `ψ`. This uses the conjugacy of the maximal tori of `Z`.
 
 ## Main results
 
@@ -81,23 +81,22 @@ theorem exists_conjCocharacter_cocharacter_eq_iff
   simp only [mem_weylGroup_iff_exists_normalizerCharacterHom_eq]
   constructor
   · rintro ⟨g, hg⟩
-    -- Both `T` and `g T g⁻¹` lie in the centralizer of `ψ`.
+    -- Let `Z` be the centralizer of `ψ'`. Then `T` lies in `Z` and in `g Z g⁻¹`, so a point `n` of
+    -- the normalizer of `T` maps the coset of `1` modulo `Z` to that of `g`.
     have hle (ψ : X →* Multiplicative ℤ) :
         leviDefiningHopfIdeal (π.cocharacter ψ) ≤ HopfIdeal.kerOfSurjective π hπ := fun _ hx ↦
       (HopfIdeal.mem_kerOfSurjective π hπ).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
         π.leviDefiningHopfIdeal_cocharacter_le_ker ψ (HopfIdeal.mem_toIdeal.mpr hx)
-    have hle' : leviDefiningHopfIdeal (π.cocharacter ψ) ≤
-        (HopfIdeal.kerOfSurjective π hπ).conjugate g := by
-      rw [← hg, leviDefiningHopfIdeal_conjCocharacter]
-      exact HopfIdeal.conjugate_mono g (hle ψ')
-    obtain ⟨b, hb, hbI⟩ := (hT.conjugate g).exists_mem_quotientPointsSubgroup_conjugate_eq hT hle'
-      (hle ψ)
-    rw [quotientPointsSubgroup_leviDefiningHopfIdeal] at hb
-    let n : normalizerPoints π hπ := ⟨b * g, by
-      rw [mem_normalizerPoints, HopfIdeal.conjugate_mul, hbI]⟩
-    refine ⟨_, ⟨n⁻¹, rfl⟩, cocharacter_injective hπ ?_⟩
-    rw [← conjCocharacter_cocharacter, ← conjCocharacter_conjCocharacter, hg]
-    exact (conjCocharacter_eq_self_iff _ b).mpr hb
+    obtain ⟨n, hn, h⟩ := hT.exists_mem_stabilizer_smul_mk_eq
+      (B := leviDefiningHopfIdeal (π.cocharacter ψ')) (g₁ := 1) (g₂ := g)
+      (by rw [HopfIdeal.conjugate_one]; exact hle ψ')
+      (by rw [← leviDefiningHopfIdeal_conjCocharacter, hg]; exact hle ψ)
+    rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one, eq_comm, QuotientGroup.eq,
+      quotientPointsSubgroup_leviDefiningHopfIdeal, ← conjCocharacter_eq_self_iff] at h
+    rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate, ← mem_normalizerPoints] at hn
+    refine ⟨_, ⟨(⟨n, hn⟩ : normalizerPoints π hπ)⁻¹, rfl⟩, cocharacter_injective hπ ?_⟩
+    rw [← conjCocharacter_cocharacter, ← hg]
+    conv_rhs => rw [← h, conjCocharacter_conjCocharacter, mul_inv_cancel_left]
   · rintro ⟨_, ⟨n, rfl⟩, rfl⟩
     exact ⟨_, (conjCocharacter_cocharacter π hπ n⁻¹ ψ').trans (by rw [inv_inv])⟩
 
