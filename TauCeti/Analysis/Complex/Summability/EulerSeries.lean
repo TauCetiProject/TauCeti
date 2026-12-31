@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
+public import TauCeti.Analysis.Complex.Summability.Convolution
 public import TauCeti.Analysis.Complex.Summability.KSummable
 public import TauCeti.Analysis.LaplaceTransform.Ray
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
@@ -83,6 +83,17 @@ theorem eulerCoeff_zero : eulerCoeff 0 = 0 := by simp [eulerCoeff]
 /-- The coefficient of `xⁿ⁺¹` in the Euler series is `(-1)ⁿ n!`. -/
 @[simp]
 theorem eulerCoeff_succ (n : ℕ) : eulerCoeff (n + 1) = (-1) ^ n * (n ! : ℂ) := by simp [eulerCoeff]
+
+/-- The minor of the Euler series has alternating unit coefficients. -/
+@[simp]
+theorem minor_eulerCoeff (n : ℕ) : minor eulerCoeff n = (-1) ^ n := by
+  rw [minor_def, eulerCoeff_succ, mul_div_cancel_right₀ _ (by positivity)]
+
+/-- On the open unit disc, the Euler minor sums to the kernel of the ray integral. -/
+theorem hasSum_minor_eulerCoeff {ξ : ℂ} (hξ : ‖ξ‖ < 1) :
+    HasSum (fun n ↦ minor eulerCoeff n * ξ ^ n) (1 + ξ)⁻¹ := by
+  simpa only [minor_eulerCoeff, ← mul_pow, neg_one_mul, sub_neg_eq_add] using
+    (hasSum_geometric_of_norm_lt_one (show ‖-ξ‖ < 1 by simpa using hξ))
 
 /-! ### The Euler sum and its differential equation -/
 
@@ -244,18 +255,39 @@ theorem isGevreyAsymp_eulerSum (ρ : ℝ) :
 
 /-! ### Summability -/
 
-/-- The Euler series is not Gevrey of order `0`: it diverges for every `x ≠ 0`. -/
-theorem not_isGevrey_zero_eulerCoeff : ¬ IsGevrey 0 eulerCoeff := fun h ↦ by
-  obtain ⟨C, A, hCA⟩ := isGevrey_zero_iff.1 h
-  obtain ⟨n, hn, hlt⟩ := ((eventually_gt_atTop 0).and
-    (FloorSemiring.eventually_mul_pow_lt_factorial_sub C A 1)).exists
-  exact hlt.not_ge (by simpa [eulerCoeff_def, hn.ne'] using hCA n)
+/-- The shifted coefficients have norm `n!`, ruling out every Gevrey order below one. -/
+theorem not_isGevrey_eulerCoeff {s : ℝ} (hs : s < 1) : ¬ IsGevrey s eulerCoeff := by
+  intro h
+  obtain ⟨C, A, hC, hA, hbound⟩ := h.succ.exists_nonneg_one_le
+  have ht := sub_pos.mpr hs
+  obtain ⟨n, hn⟩ := (FloorSemiring.eventually_mul_pow_lt_factorial_sub
+    (C ^ (1 - s)⁻¹) (A ^ (1 - s)⁻¹) 0).exists
+  have hfac : (n ! : ℝ) ^ (1 - s) ≤ C * A ^ n := by
+    rw [Real.rpow_sub (by positivity), Real.rpow_one, div_le_iff₀ (by positivity)]
+    simpa using hbound n
+  apply hn.not_ge
+  rw [Nat.sub_zero, Real.rpow_pow_comm (by positivity), ← Real.mul_rpow hC (by positivity)]
+  simpa only [Real.rpow_rpow_inv (Nat.cast_nonneg (n !)) ht.ne'] using
+    Real.rpow_le_rpow (by positivity) hfac (inv_pos.mpr ht).le
 
 /-- The Euler series is `1`-summable in every direction `θ ∈ (-π, π)`, with sum `eulerSum`. -/
 theorem isKSumOn_eulerSum {θ : ℝ} (hθ : θ ∈ Ioo (-π) π) :
     IsKSumOn 1 (θ - π / 2) (θ + π / 2) eulerCoeff eulerSum :=
   IsGevreyAsymp.isKSumOn (ρ := 1) (by simpa using isGevreyAsymp_eulerSum 1) (le_of_eq (by ring))
     (by linarith [hθ.1]) (by linarith [hθ.2]) one_pos
+
+/-- The exact Gevrey orders of the Euler series. In particular, order zero is excluded. -/
+theorem isGevrey_eulerCoeff_iff {s : ℝ} : IsGevrey s eulerCoeff ↔ 1 ≤ s := by
+  refine ⟨fun h ↦ le_of_not_gt fun hs ↦ not_isGevrey_eulerCoeff hs h, fun hs ↦ ?_⟩
+  have h := isKSumOn_eulerSum (θ := 0) ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos⟩
+  exact (h.isGevrey zero_le_one).mono (by simpa using hs)
+
+/-- The jump of the Euler sum under a clockwise full turn on the logarithmic plane. -/
+theorem eulerSum_sub_eulerSum_sub_two_pi_mul_I (ζ : ℂ) :
+    eulerSum ζ - eulerSum (ζ - 2 * π * I) = 2 * π * I * cexp (cexp (-ζ)) := by
+  have hturn : -(ζ - 2 * π * I) = -ζ + 2 * π * I := by ring
+  simp [eulerSum_def, hturn, exp_periodic (-ζ), expIntegralELog_add_two_pi_I]
+  ring
 
 /-- The Euler series is not `1`-summable in the direction `π`: its sums on the two sides of the
 negative real axis would agree, contradicting the nonzero jump of the exponential integral. -/
@@ -285,11 +317,9 @@ theorem not_isKSummable_eulerCoeff_pi : ¬ IsKSummable 1 π eulerCoeff := by
   have he := (h₁ (x := ζ) (mem_logSector.2 ⟨hre, max_lt (by linarith) (by linarith),
     by linarith⟩)).symm.trans (h₂ (mem_logSector.2 ⟨hre, by linarith,
       lt_min (by linarith) (by linarith)⟩))
-  change eulerSum ζ = eulerSum (ζ - 2 * π * I) at he
-  have hturn : -(ζ - 2 * π * I) = -ζ + 2 * π * I := by ring
-  simp only [eulerSum_def, hturn, exp_periodic (-ζ), expIntegralELog_add_two_pi_I] at he
-  rw [mul_right_inj' (exp_ne_zero _)] at he
-  simp [Real.pi_ne_zero] at he
+  have hjump := eulerSum_sub_eulerSum_sub_two_pi_mul_I ζ
+  rw [sub_eq_zero.mpr he] at hjump
+  simp [Real.pi_ne_zero] at hjump
 
 /-- **Summability of the Euler series** (Loday-Richaud, Example 1.1.4 and Comments 5.1.5 and 5.1.9):
 it is `1`-summable in every direction of `(-π, π)` and not in the direction `π`. -/
