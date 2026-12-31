@@ -25,7 +25,7 @@ change and satisfies fpqc descent
 holds for `v` exactly when it holds for `u`. This module shows the same for étaleness over
 an open `U` of `B`, expressed by the disjointness of the preimage of `U` from the non-étale locus
 (`AlgebraicGeometry.disjoint_preimage_nonEtaleLocus_iff_of_overPullback_map_comp_eq`). This
-rests on the descent of étaleness over an open along a faithfully flat quasi-compact base change,
+rests on the descent of étaleness over an open along an fpqc cover, such as `Spec L ⟶ Spec E`,
 `CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`.
 
 Combined with the descent of morphisms to finitely generated intermediate fields

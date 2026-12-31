@@ -47,7 +47,9 @@ Conversely, since `Spec L ⟶ Spec E` is surjective, flat and quasi-compact, a m
 `v : A_E ⟶ B_E` over `Spec E` whose base change to `L` is `u` has every property of morphisms
 stable under base change and satisfying fpqc descent, such as being finite, étale, smooth or
 proper, exactly when `u` has it
-(`CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`).
+(`CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`). This instantiates, for the
+triangle `Spec L ⟶ Spec E ⟶ Spec E₀`, the reflection of properties of morphisms along any base
+change along which they descend (`CategoryTheory.MorphismProperty.iff_of_pullback_map_comp_eq`).
 
 ## Main results
 
@@ -342,15 +344,12 @@ theorem _root_.CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq
     (heq : (Over.pullback (Spec.algebraMap E L)).map v ≫
         (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app B =
       (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app A ≫ u) :
-    P v.left ↔ P u.left := by
-  -- The base change `v_L` of `v` to `L` is a common base change of `v` and `u`, along the fpqc
-  -- projection `Spec L ⟶ Spec E` and along the comparison isomorphisms respectively.
-  exact (MorphismProperty.iff_of_isPullback (P := P) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-      (Over.isPullback_pullback_map_left (Spec.algebraMap E L) v)
-      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩).symm.trans
-    (MorphismProperty.iff_of_isPullback (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-      (Over.isPullback_of_pullback_map_comp_eq _ heq).flip
-      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩)
+    P v.left ↔ P u.left :=
+  -- At default transparency, stability of the nested intersection needs an explicit witness.
+  have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat) := .inf
+  have : MorphismProperty.IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) := .inf
+  MorphismProperty.iff_of_pullback_map_comp_eq _ P (@Surjective ⊓ @Flat ⊓ @QuasiCompact)
+    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ heq
 
 end Reflection
 

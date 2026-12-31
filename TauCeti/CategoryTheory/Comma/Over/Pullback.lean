@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.EqToHom
@@ -51,7 +52,10 @@ base change along `d`, coherently for three composable morphisms
 which agree after base change along `b` agree after base change along `d`
 (`CategoryTheory.Over.pullback_map_eq_map_of_comp_eq`). If base change along `a` takes
 `f : b^* A ⟶ b^* B` to `u : d^* A ⟶ d^* B` up to these identifications, then the square they form
-with the identifications is cartesian (`CategoryTheory.Over.isPullback_of_pullback_map_comp_eq`).
+with the identifications is cartesian (`CategoryTheory.Over.isPullback_of_pullback_map_comp_eq`),
+so `f` and `u` have the same properties of morphisms `P` stable under base change and descending
+along a class of morphisms containing `a`
+(`CategoryTheory.MorphismProperty.iff_of_pullback_map_comp_eq`).
 For a cone `c` over a diagram `D`, the predicate `CategoryTheory.Limits.Cone.LiftsAlong` says that
 a morphism between base changes to the cone point is, up to these identifications, the base change
 of a morphism between base changes to a member of `D`. Lifts are stable under passage to later
@@ -667,6 +671,25 @@ theorem isPullback_of_pullback_map_comp_eq (h : a ≫ b = d) {A B : Over Z}
     IsPullback ((pullbackCompIsoOfEq h).hom.app A).left ((pullback a).map v).left u.left
       ((pullbackCompIsoOfEq h).hom.app B).left :=
   IsPullback.of_horiz_isIso ⟨by rw [← Over.comp_left, ← heq, Over.comp_left]⟩
+
+/-- **Base change along a descent morphism reflects properties of morphisms.** For a commuting
+triangle `a ≫ b = d`, let base change along `a` take `v : b^* A ⟶ b^* B` to
+`u : d^* A ⟶ d^* B` up to the comparison isomorphisms. If `P` and `Q` are properties of morphisms
+stable under base change, `P` descends along `Q`, and `a` satisfies `Q`, then `v` has `P` exactly
+when `u` does. -/
+theorem _root_.CategoryTheory.MorphismProperty.iff_of_pullback_map_comp_eq (h : a ≫ b = d)
+    {A B : Over Z} {v : (pullback b).obj A ⟶ (pullback b).obj B}
+    {u : (pullback d).obj A ⟶ (pullback d).obj B} (P Q : MorphismProperty C)
+    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChange] [P.DescendsAlong Q] (ha : Q a)
+    (heq : (pullback a).map v ≫ (pullbackCompIsoOfEq h).hom.app B =
+      (pullbackCompIsoOfEq h).hom.app A ≫ u) :
+    P v.left ↔ P u.left := by
+  -- The base change `a^* v` of `v` along `a` is a base change of `v` along a base change of `a`,
+  -- and agrees with `u` up to the comparison isomorphisms.
+  rw [← MorphismProperty.iff_of_isPullback (P := P) (Q := Q) (isPullback_pullback_map_left a v)
+      (Q.pullback_fst _ _ ha), ← P.cancel_right_of_respectsIso _
+      ((pullbackCompIsoOfEq h).hom.app B).left, ← Over.comp_left, heq, Over.comp_left,
+    P.cancel_left_of_respectsIso]
 
 end Triangle
 
