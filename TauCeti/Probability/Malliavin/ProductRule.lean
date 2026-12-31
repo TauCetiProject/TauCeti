@@ -219,10 +219,10 @@ private theorem memLp_smul_of_ae_bound_left {u : Ω → ℝ} {v : Ω → H} {C :
 
 /-! ### The product rule on the closed graph -/
 
-/-- **Product rule on the closed graph.** On a finite measure space, if `(F, DF)` lies in the graph
+/-- **Product rule on the closed graph.** If `(F, DF)` lies in the graph
 of the Malliavin derivative and `G` is a compactly supported smooth cylinder functional, then
 `(FG, F DG + G DF)` lies in the graph. -/
-theorem mk_mem_malliavinGraph_mul_cylinder [IsFiniteMeasure P]
+theorem mk_mem_malliavinGraph_mul_cylinder
     {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) {n : ℕ} {k : Fin n → H}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
     {G : Lp ℝ 2 P} {DG : Lp H 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
@@ -284,7 +284,7 @@ theorem mk_mem_malliavinGraph_mul_cylinder [IsFiniteMeasure P]
       (g := (fun ω ↦ G ω • (y m).2 ω) - fun ω ↦ G ω • x.2 ω) one_le_two
 
 /-- Almost-everywhere bounds for a compactly supported cylinder and its gradient. -/
-private theorem ae_bound_cylinder [IsFiniteMeasure P] {n : ℕ} {k : Fin n → H}
+private theorem ae_bound_cylinder {n : ℕ} {k : Fin n → H}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
     {G : Lp ℝ 2 P} {DG : Lp H 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
     (hDG : DG =ᵐ[P] cylinderGrad W k f) :
@@ -603,7 +603,7 @@ private theorem integrable_bounded_mul {a b : Ω → ℝ} {C : ℝ}
 
 /-- To identify a divergence it suffices to test the duality on compactly supported smooth
 cylinder functionals. -/
-private theorem isDivergence_of_forall_hasCompactSupport [CompleteSpace H]
+private theorem isDivergence_of_forall_hasCompactSupport
     (hW : IsIsonormal W P) {u : Lp H 2 P} {R : Lp ℝ 2 P}
     (h : ∀ (n : ℕ) (k : Fin n → H) (f : EuclideanSpace ℝ (Fin n) → ℝ),
       ContDiff ℝ (⊤ : ℕ∞) f → HasCompactSupport f →
