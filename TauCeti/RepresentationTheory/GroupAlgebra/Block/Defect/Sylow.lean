@@ -43,6 +43,11 @@ a defect class (`TauCeti.IsBlockIdempotent.exists_isDefectClass`).
 * `TauCeti.IsBlockIdempotent.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero`: if
   `λ_B(K_C) ≠ 0` for the class `C` of `x`, then `e_B ∈ Tr_S^G(k[G]^S)` for every Sylow
   `p`-subgroup `S` of `C_G(x)`.
+* `TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero`,
+  `TauCeti.IsBlockIdempotent.exists_map_sylow_le_conj_of_coeff_ne_zero`: the Min–Max theorem. If
+  `λ_B(K_C) ≠ 0` for the class `C` of `x`, a defect group lies in a conjugate of every Sylow
+  `p`-subgroup of `C_G(x)`; if the coefficient of `e_B` at `x` is nonzero, every such Sylow
+  subgroup lies in a conjugate of a defect group.
 * `TauCeti.IsBlockIdempotent.apply_eq_zero_of_brauerProjection_eq_zero`: `φ` vanishes at every
   central element with no coefficient on the centralizer of a defect group.
 * `TauCeti.IsDefectClass.isDefectGroup_map_sylow`: for `x` in a defect class, every Sylow
@@ -52,8 +57,8 @@ a defect class (`TauCeti.IsBlockIdempotent.exists_isDefectClass`).
 
 ## References
 
-* A. Martínez, *Modular representation theory of finite groups*, Definition 3.2, p. 17, and
-  Theorem 4.3, p. 24.
+* A. Martínez, *Modular representation theory of finite groups*, Definition 3.2, p. 17,
+  Theorem 3.3, p. 18, and Theorem 4.3, p. 24.
 -/
 
 public section
@@ -130,6 +135,37 @@ theorem IsBlockIdempotent.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero [Dec
   rw [hb']
   exact Ideal.mul_mem_right _ _ hK
 
+/-- **The Min–Max theorem, first inclusion** (Martínez, Theorem 3.3, p. 18). Let `e_B` be a block
+idempotent of `k[G]`, `k` a field of characteristic `p`, `φ : Z(k[G]) → k` a `k`-algebra
+homomorphism with `φ(e_B) = 1` and `D` a defect group of `e_B`. If `φ(K_C) ≠ 0` for the class `C`
+of `x`, then `D` lies in a conjugate of every Sylow `p`-subgroup of `C_G(x)`. -/
+theorem IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero [DecidableEq G]
+    {φ : Subalgebra.center k (MonoidAlgebra k G) →ₐ[k] k}
+    {b : Subalgebra.center k (MonoidAlgebra k G)} (hb : IsBlockIdempotent b) (hφ : φ b = 1)
+    {D : Subgroup G} (hD : IsDefectGroup k p (b : MonoidAlgebra k G) D)
+    {x : G} (hx : φ (classSumCenter (ConjClasses.mk x)) ≠ 0)
+    (S : Sylow p (Subgroup.centralizer {x})) :
+    ∃ g : G, D ≤ MulAut.conj g •
+      (S : Subgroup (Subgroup.centralizer {x})).map (Subgroup.subtype _) :=
+  exists_le_conj_of_mem_relTraceIdeal
+    (hb.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero hφ hx S) hD.isPGroup
+    hD.brauerProjection_ne_zero
+
+omit [Fintype G] [Field k] [CharP k p] in
+/-- **The Min–Max theorem, second inclusion** (Martínez, Theorem 3.3, p. 18, over an algebraically
+closed field). Let `e_B` be a block idempotent of `R[G]`, `R` an Artinian ring of characteristic
+`p`, and `D` a defect group of `e_B`. If the coefficient of `e_B` at `x` is nonzero, then every
+Sylow `p`-subgroup of `C_G(x)` lies in a conjugate of `D`. -/
+theorem IsBlockIdempotent.exists_map_sylow_le_conj_of_coeff_ne_zero {R : Type*} [CommRing R]
+    [IsArtinianRing R] [CharP R p] [Finite G] {b : Subalgebra.center R (MonoidAlgebra R G)}
+    (hb : IsBlockIdempotent b) {D : Subgroup G}
+    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) {x : G}
+    (hx : (b : MonoidAlgebra R G).coeff x ≠ 0) (S : Sylow p (Subgroup.centralizer {x})) :
+    ∃ g : G, (S : Subgroup (Subgroup.centralizer {x})).map (Subgroup.subtype _) ≤
+      MulAut.conj g • D :=
+  (hb.brauerProjection_ne_zero_iff_exists_le_conj hD (S.isPGroup.map _)).1
+    (brauerProjection_ne_zero_of_le_centralizer_singleton (Subgroup.map_subtype_le _) hx)
+
 omit [Fintype G] in
 /-- **Central characters only see the centralizer of a defect group.** Let `e_B` be a block
 idempotent of `k[G]`, `k` a field of characteristic `p`, `φ : Z(k[G]) → k` a `k`-algebra
@@ -151,12 +187,9 @@ theorem IsBlockIdempotent.apply_eq_zero_of_brauerProjection_eq_zero [Finite G]
   rw [map_smul, classSumBasis_apply, smul_eq_mul]
   by_cases hx : φ (classSumCenter (ConjClasses.mk x)) = 0
   · rw [hx, mul_zero]
-  -- `e_B ∈ Tr_S^G(k[G]^S)` for a Sylow `p`-subgroup `S` of `C_G(x)`, so `D` lies in a conjugate
-  -- of `S`.
+  -- `D` lies in a conjugate of a Sylow `p`-subgroup `S` of `C_G(x)`.
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := Subgroup.centralizer {x})
-  have hmem := hb.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero hφ hx S
-  obtain ⟨g, hg⟩ := exists_le_conj_of_mem_relTraceIdeal hmem hD.isPGroup
-    hD.brauerProjection_ne_zero
+  obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_ne_zero hφ hD hx S
   -- `D` centralizes `y = g x g⁻¹`, so `a_w(C) = w_y = 0`.
   have hy : g * x * g⁻¹ ∈ Subgroup.centralizer (D : Set G) := by
     rw [Subgroup.mem_centralizer_iff]
@@ -185,15 +218,9 @@ theorem IsDefectClass.isDefectGroup_map_sylow [DecidableEq G]
       ((S : Subgroup (Subgroup.centralizer {x})).map (Subgroup.subtype _)) := by
   set P : Subgroup G := (S : Subgroup (Subgroup.centralizer {x})).map (Subgroup.subtype _)
   have hPp : IsPGroup p P := S.isPGroup.map _
-  -- `x` centralizes `P`, and the coefficient of `Br_P(b)` at `x` is that of `b`.
-  have hxP : x ∈ Subgroup.centralizer (P : Set G) := by
-    rw [Subgroup.mem_centralizer_iff]
-    rintro _ ⟨y, -, rfl⟩
-    exact (Subgroup.mem_centralizer_singleton_iff.1 y.property).eq
-  have hBr : brauerProjection P (b : MonoidAlgebra k G) ≠ 0 := fun h => by
-    have := congrArg (fun y => y.coeff (⟨x, hxP⟩ : Subgroup.centralizer (P : Set G))) h
-    simp only [coeff_brauerProjection] at this
-    exact hC.coeff_ne_zero this
+  have hBr : brauerProjection P (b : MonoidAlgebra k G) ≠ 0 :=
+    brauerProjection_ne_zero_of_le_centralizer_singleton (Subgroup.map_subtype_le _)
+      hC.coeff_ne_zero
   have hmem := hb.mem_relTraceIdeal_of_apply_classSumCenter_ne_zero hφ
     hC.apply_classSumCenter_ne_zero S
   exact TauCeti.isDefectGroup_iff.2 ⟨hPp, hBr, fun Q hQ hQb hPQ =>

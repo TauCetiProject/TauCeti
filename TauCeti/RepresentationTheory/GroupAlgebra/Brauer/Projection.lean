@@ -63,6 +63,7 @@ is nonzero; this is not formalized here.
 * `TauCeti.coeff_mapDomainRingHom_brauerProjection`: pushed forward to `R[G]`, `Br_P(x)` keeps
   the coefficients of `x` on `C_G(P)`.
 * `TauCeti.brauerProjection_eq_zero_iff`: `Br_P(x) = 0` exactly when `x` vanishes on `C_G(P)`.
+* `TauCeti.brauerProjection_ne_zero_of_le`: if `Br_P(x) ≠ 0`, then `Br_Q(x) ≠ 0` for `Q ≤ P`.
 * `TauCeti.brauerProjection_mapRingHom`: `Br_P` commutes with a change of coefficients
   `f : R →+* S`, and `TauCeti.brauerProjection_mapRingHom_eq_zero_iff`: for injective `f`,
   `Br_P(f x) = 0 ↔ Br_P(x) = 0`.
@@ -148,6 +149,20 @@ theorem brauerProjection_eq_zero_iff {P : Subgroup G} {x : MonoidAlgebra R G} :
   · intro h
     ext c
     simpa using h c c.property
+
+/-- If `Br_P(x) ≠ 0`, then `Br_Q(x) ≠ 0` for every subgroup `Q ≤ P`, since `C_G(P) ≤ C_G(Q)`. -/
+theorem brauerProjection_ne_zero_of_le {Q P : Subgroup G} (hQP : Q ≤ P) {x : MonoidAlgebra R G}
+    (hx : brauerProjection P x ≠ 0) : brauerProjection Q x ≠ 0 :=
+  mt (fun h ↦ brauerProjection_eq_zero_iff.2 fun c hc ↦
+    brauerProjection_eq_zero_iff.1 h c (Subgroup.centralizer_le hQP hc)) hx
+
+/-- If `x` has a nonzero coefficient at `g`, then `Br_P(x) ≠ 0` for every subgroup `P` that
+centralizes `g`. -/
+theorem brauerProjection_ne_zero_of_le_centralizer_singleton {P : Subgroup G} {g : G}
+    (hP : P ≤ Subgroup.centralizer {g}) {x : MonoidAlgebra R G} (hx : x.coeff g ≠ 0) :
+    brauerProjection P x ≠ 0 :=
+  mt (fun h ↦ brauerProjection_eq_zero_iff.1 h g (Subgroup.centralizer_le hP
+    (Set.subset_centralizer_centralizer (Set.mem_singleton g)))) hx
 
 -- `simp` rewrites `mapDomainRingHom R H.subtype x` to `mapDomain Subtype.val x`. The simp lemmas on
 -- the inclusion `R[C_G(P)] → R[G]` are therefore stated with `mapDomain Subtype.val`.
