@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGro
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
+import TauCeti.RepresentationTheory.Langlands.SatakeParameter.LinearCharacter
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -53,6 +54,8 @@ Hecke character along that homomorphism.
   others.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
   parameter of `μ` at an unramified place is its value at the prime idele class.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_iff`: the same as a statement about
+  conjugacy classes in `GL_n(ℂ)`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -244,5 +247,25 @@ theorem not_eventually_glnHeckePolynomial_detRepresentation_eq (hn : n ≠ 0)
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     (v.adicCompletionIntegers K) (v.adicCompletion K)
   exact glnHeckePolynomial_detRepresentation_ne_prod_nsmul hn χ hθ hϖ hπ (h ϖ π hϖ hπ)
+
+/-- **The Satake parameters of `μ ∘ det` as conjugacy classes.** The representation `μ ∘ det` of
+`GL_{n + 1}` has the Satake parameter `t` at `v` exactly if `μ` is unramified at `v` and `t` is
+semisimple with eigenvalues `heckeSatake v {(μ, n)}`, that is `μ(ϖ_v) q_v^{n / 2 - j}` for
+`0 ≤ j ≤ n`. -/
+theorem hasSatakeParameterAt_detRepresentation_iff {t : GL (Fin (n + 1)) ℂ} :
+    (μ.detRepresentation (Fin (n + 1))).HasSatakeParameterAt v t ↔
+      μ.conductorExponent v = 0 ∧ Module.End.IsSemisimple t.val.mulVecLin ∧
+        t.val.charpoly.roots = heckeSatake v {(μ, n)} := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
+    (v.adicCompletionIntegers K) (v.adicCompletion K)
+  have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
+    hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  rw [Representation.hasSatakeParameterAt_iff,
+    HeckeCharacter.detRepresentation_comp_ofAdicCompletionGL,
+    Representation.hasSatakeParameter_ofLinearCharacter_comp_det_iff hϖ hπ,
+    μ.integralGL_le_ker_finiteComponent_comp_det_iff]
+  refine and_congr_right fun hv ↦ ?_
+  rw [heckeSatake_singleton, v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K),
+    ← HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hval, MonoidHom.coe_ofClass]
 
 end TauCeti.Langlands

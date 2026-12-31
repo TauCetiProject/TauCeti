@@ -151,17 +151,11 @@ theorem prod_map_heckeSatake_singleton (v : HeightOneSpectrum (𝓞 K)) (μ : He
     Complex.ofReal_ne_zero.2 (one_pos.trans v.one_lt_sqrt_absNorm).ne'
   have hq : (Ideal.absNorm v.asIdeal : ℂ) = (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ 2 := by
     rw [Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
-  -- the weight `n - 2 j`, scaled by `(√q) ^ n`, is `q ^ (n - j)`
-  have hpow {j : ℕ} (hj : j ≤ n) : (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ n *
-      (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ ((n : ℤ) - 2 * j) =
-        (Ideal.absNorm v.asIdeal : ℂ) ^ (n - j) := by
-    have he : (n : ℤ) + (n - 2 * j) = (2 * (n - j) : ℕ) := by omega
-    rw [hq, ← pow_mul, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hq0, he]
-  rw [heckeSatake_singleton, twistString_def, Multiset.map_map, Multiset.map_map,
-    ← Finset.range_val, Finset.prod_map_val, ← Finset.prod_range_reflect (fun i ↦ X - C _)]
-  refine Finset.prod_congr rfl fun j hj ↦ ?_
-  simp only [Function.comp_apply, Nat.add_sub_cancel]
-  rw [mul_left_comm, hpow (Finset.mem_range_succ_iff.1 hj)]
+  have key := congrArg (Multiset.map fun z ↦ X - C z)
+    (map_pow_mul_mul_zpow_twistString hq0 (μ (primeIdeleClass K v) : ℂ) n)
+  simp only [Multiset.map_map, Function.comp_def, ← hq] at key
+  simp only [heckeSatake_singleton, Multiset.map_map, Function.comp_def,
+    Finset.prod_eq_multiset_prod, Finset.range_val, key]
 
 /-- **A block of dimension at least two is never scalar.** For `n ≥ 1` the parameters of the block
 `(μ, n)` at any finite place `v` differ from `n + 1` copies of `χ(ϖ_v)`: they contain
