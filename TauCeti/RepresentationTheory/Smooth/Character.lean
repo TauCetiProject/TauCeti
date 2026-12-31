@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Category
 public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
@@ -32,6 +33,9 @@ as an object of the smooth category.
 * `TauCeti.IsSmoothCharacter.isSmooth_charTwist`,
   `TauCeti.IsSmoothCharacter.isSmooth_charTwist_iff`: the twist of a representation by a smooth
   character is smooth exactly when the representation is.
+* `TauCeti.IsSmoothCharacter.isAdmissible_charTwist`,
+  `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_iff`: over a noetherian ring, the same for
+  admissibility.
 
 ## References
 
@@ -93,6 +97,33 @@ theorem IsSmoothCharacter.isSmooth_charTwist_iff {χ : G →* Aˣ} (hχ : IsSmoo
   rwa [charTwist_charTwist, show χ⁻¹ * χ = 1 by ext; simp, charTwist_one] at this
 
 end Semiring
+
+section Admissible
+
+variable {A G V : Type*} [CommRing A] [IsNoetherianRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
+
+/-- Over a noetherian ring, the twist of an admissible representation by a smooth character is
+admissible: it has the same invariants under every subgroup of the kernel of the character. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    (ρ : Representation A G V) [IsAdmissible ρ] : IsAdmissible (charTwist χ ρ) := by
+  have := hχ.isSmooth_charTwist ρ
+  let N : OpenSubgroup G := ⟨χ.ker, isSmoothCharacter_iff.1 hχ⟩
+  refine .of_forall_le (p := fun K : OpenSubgroup G ↦ IsCompact (K : Set G) ∧ K ≤ N)
+    (U := fun K ↦ K) (fun K hK ↦ ⟨K ⊓ N, ⟨hK.inter_right N.isClosed, inf_le_right⟩, inf_le_left⟩) ?_
+  rintro K ⟨hK, hKN⟩
+  have := IsAdmissible.finite_invariants (ρ := ρ) K hK
+  rw [charTwist_comp_subtype_of_le_ker χ ρ hKN]
+  infer_instance
+
+/-- Over a noetherian ring, twisting by a smooth character preserves and reflects admissibility. -/
+@[simp]
+theorem IsSmoothCharacter.isAdmissible_charTwist_iff {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    (ρ : Representation A G V) : IsAdmissible (charTwist χ ρ) ↔ IsAdmissible ρ := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ hχ.isAdmissible_charTwist ρ⟩
+  simpa using hχ.inv.isAdmissible_charTwist (charTwist χ ρ)
+
+end Admissible
 
 universe u
 
