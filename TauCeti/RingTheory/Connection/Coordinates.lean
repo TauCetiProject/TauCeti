@@ -49,20 +49,6 @@ theorem apply_eq_zero_iff_contract_coord {R A Ω M : Type*} [CommSemiring R] [Co
   ext i
   simp [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent, ← contract_apply, h]
 
-/-- Two connections on `M` are equal precisely when their contractions against the coordinate
-functionals of a basis of `Ω` agree. -/
-theorem eq_iff_contract_coord {R A Ω M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-    [AddCommMonoid Ω] [Module R Ω] [Module A Ω] {d : Derivation R A Ω}
-    [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
-    (c₁ c₂ : ModuleConnection d M) {ι : Type*} (b : Module.Basis ι A Ω) :
-    c₁ = c₂ ↔ ∀ i, c₁.contract (b.coord i) = c₂.contract (b.coord i) := by
-  refine ⟨fun h i ↦ h ▸ rfl, fun h ↦ ModuleConnection.ext fun m ↦ ?_⟩
-  classical
-  apply (TensorProduct.equivFinsuppOfBasisRight b (M := M)).injective
-  ext i
-  simp only [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent, ← contract_apply]
-  exact congrArg (fun f ↦ f m) (h i)
-
 /-- A linear map `f : M →ₗ[A] N` is horizontal precisely when it commutes with contraction against
 the coordinate functionals of a basis of `Ω`. -/
 theorem isHorizontal_iff_contract_coord {R A Ω M N : Type*} [CommSemiring R] [CommSemiring A]
@@ -79,6 +65,18 @@ theorem isHorizontal_iff_contract_coord {R A Ω M N : Type*} [CommSemiring R] [C
   simp only [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent, ← contract_apply,
     LinearMap.rTensor, LinearMap.tensorComponent_map, LinearMap.comp_id]
   exact h i m
+
+/-- Two connections on `M` are equal precisely when their contractions against the coordinate
+functionals of a basis of `Ω` agree. -/
+theorem eq_iff_contract_coord {R A Ω M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid Ω] [Module R Ω] [Module A Ω] {d : Derivation R A Ω}
+    [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+    (c₁ c₂ : ModuleConnection d M) {ι : Type*} (b : Module.Basis ι A Ω) :
+    c₁ = c₂ ↔ ∀ i, c₁.contract (b.coord i) = c₂.contract (b.coord i) := by
+  have h : c₂.IsHorizontal c₁ LinearMap.id ↔ c₁ = c₂ := by
+    simp [isHorizontal_iff, ModuleConnection.ext_iff]
+  simpa only [h, LinearMap.id_apply, LinearMap.ext_iff] using
+    c₂.isHorizontal_iff_contract_coord c₁ LinearMap.id b
 
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
