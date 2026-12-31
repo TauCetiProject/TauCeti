@@ -24,8 +24,8 @@ itself:
   (`TauCeti.ComplexConvexityExamples.not_convex_sphere`);
 * the closed unit disc is not closed under complex affine combinations: the combination
   `(1 + i) • 1 + (-i) • (-1) = 1 + 2 i` of two of its points lies outside it
-  (`TauCeti.ComplexConvexityExamples.add_smul_notMem_closedBall`). Convexity read as closure under
-  all complex affine combinations would make the disc fail to be convex.
+  (`TauCeti.ComplexConvexityExamples.smul_add_smul_notMem_closedBall`). Convexity read as closure
+  under all complex affine combinations would make the disc fail to be convex.
 -/
 
 public section
@@ -50,7 +50,7 @@ theorem not_convex_sphere : ¬Convex ℂ (sphere (0 : ℂ) 1) := fun h ↦ by
 /-- The closed unit disc of `ℂ` is not closed under complex affine combinations: the coefficients
 `1 + i` and `-i` sum to `1`, and the combination `(1 + i) • 1 + (-i) • (-1) = 1 + 2 i` of the
 points `1` and `-1` of the disc lies outside it. -/
-theorem add_smul_notMem_closedBall :
+theorem smul_add_smul_notMem_closedBall :
     (1 + I) + (-I) = 1 ∧ (1 + I) • (1 : ℂ) + (-I) • (-1 : ℂ) ∉ closedBall (0 : ℂ) 1 := by
   refine ⟨by ring, fun h ↦ ?_⟩
   have him := abs_im_le_norm ((1 + I) • (1 : ℂ) + (-I) • (-1 : ℂ))
