@@ -84,22 +84,26 @@ theorem _root_.TauCeti.SimpleProcess.measure_lt_iSup_eNorm_integral_le_integralT
   integralTail_le_iff.1 le_rfl W hW
 
 /-- The uniform tail decreases with the level. -/
-theorem integralTail_anti (h : δ ≤ ε) :
+theorem integralTail_anti (B : E →L[ℝ] F →L[ℝ] G) (h : δ ≤ ε) :
     integralTail B X 𝓕 P c T ε ≤ integralTail B X 𝓕 P c T δ :=
   iSup₂_mono fun _ _ ↦ measure_mono fun _ hω ↦ h.trans_lt hω
 
 /-- The uniform tail increases with the time horizon. -/
-theorem integralTail_mono {S : ι} (h : S ≤ T) :
+theorem integralTail_mono (B : E →L[ℝ] F →L[ℝ] G) {S : ι} (h : S ≤ T) :
     integralTail B X 𝓕 P c S ε ≤ integralTail B X 𝓕 P c T ε :=
   iSup₂_mono fun _ _ ↦ measure_mono fun _ (hω : ε < _) ↦
     hω.trans_le (biSup_mono fun _ ht ↦ ht.trans h)
 
-/-- Indistinguishable integrators have the same uniform tails. -/
-theorem integralTail_congr (h : X ≡ᵐ[P] Y) :
+/-- The uniform tail up to `T` depends only on the increments of the integrator from the time `⊥` up
+to `T`, almost surely. In particular, indistinguishable integrators have the same uniform tails. -/
+theorem integralTail_congr (B : E →L[ℝ] F →L[ℝ] G)
+    (h : ∀ᵐ ω ∂P, ∀ t ≤ T, X t ω - X ⊥ ω = Y t ω - Y ⊥ ω) :
     integralTail B X 𝓕 P c T ε = integralTail B Y 𝓕 P c T ε := by
   refine iSup_congr fun W ↦ iSup_congr fun _ ↦ measure_congr ?_
   filter_upwards [h] with ω hω
-  have h_eq (t : ι) : (W ●[B] X) t ω = (W ●[B] Y) t ω := W.integral_apply_congr fun s _ ↦ hω s
+  have h_eq : (⨆ t ≤ T, ‖(W ●[B] X) t ω‖ₑ) = ⨆ t ≤ T, ‖(W ●[B] Y) t ω‖ₑ :=
+    biSup_congr fun t ht ↦ by
+      rw [W.integral_apply_eq_of_sub_bot fun s hs ↦ hω s (hs.trans ht)]
   simp only [h_eq]
 
 /-- The uniform tail vanishes for an integrator constant in time. -/
@@ -153,7 +157,7 @@ theorem integralTail_le_of_intertwining {B' : E →L[ℝ] F' →L[ℝ] G'} (L : 
   exact M.le_opENorm_of_le (le_iSup₂_of_le t ht le_rfl)
 
 /-- The uniform tail of a scalar multiple of the integrator. -/
-theorem integralTail_smul_le (a : ℝ) :
+theorem integralTail_smul_le (B : E →L[ℝ] F →L[ℝ] G) (a : ℝ) :
     integralTail B (a • X) 𝓕 P c T ε ≤ integralTail B X 𝓕 P c T (ε / ‖a‖ₑ) := by
   have h_eq : a • X = fun t ω ↦ (a • ContinuousLinearMap.id ℝ F) (X t ω) := by
     ext t ω
@@ -163,7 +167,7 @@ theorem integralTail_smul_le (a : ℝ) :
     exact mul_le_of_le_one_right (norm_nonneg a) norm_id_le
   rw [h_eq]
   exact (integralTail_le_of_intertwining _ (a • ContinuousLinearMap.id ℝ G) fun e x ↦ by simp).trans
-    (integralTail_anti (ENNReal.div_le_div_left h_norm ε))
+    (integralTail_anti B (ENNReal.div_le_div_left h_norm ε))
 
 /-- If the uniform tails of the differences `X a - Y a` tend to `0` at every level, then so do those
 of the differences of the images of `X a` and `Y a` by a continuous linear map `L`, for `L` and `M`

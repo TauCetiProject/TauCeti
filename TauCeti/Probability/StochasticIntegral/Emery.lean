@@ -54,9 +54,9 @@ integrator, compatibility with stopping, and compatibility with continuous linea
 * `MeasureTheory.Filtration.CauchyEmery.tendsto_measure_iSup_sub`: the increments `Y n - Y n ⊥` of a
   Cauchy sequence are Cauchy uniformly on compacts in probability.
 * `MeasureTheory.Filtration.tendstoEmery_of_tendstoInMeasure_variationProcess`: if the differences
-  `Y n - Z` are strongly adapted and of finite variation, `Y n ⊥` converges to `Z ⊥` in probability,
-  and for every `T` the variation of `Y n - Z` on `[⊥, T]` converges to `0` in probability, then
-  `Y n` converges to `Z`.
+  `Y n - Z` are of finite variation with almost everywhere strongly measurable values, `Y n ⊥`
+  converges to `Z ⊥` in probability, and for every `T` the variation of `Y n - Z` on `[⊥, T]`
+  converges to `0` in probability, then `Y n` converges to `Z`. No control process is assumed.
 
 ## References
 
@@ -213,7 +213,8 @@ theorem congr_ae (h : TendstoEmery 𝓕 P Y Z)
   rw [tendstoEmery_iff_integralTail hYZ] at h
   rw [tendstoEmery_iff_integralTail fun n ↦ (hYZ n).congr (h_eq n)]
   exact ⟨h.1.congr (fun n ↦ (hYY' n).mono fun _ hω ↦ hω ⊥) (hZZ'.mono fun _ hω ↦ hω ⊥),
-    fun T ε hε ↦ (h.2 T ε hε).congr fun n ↦ integralTail_congr (h_eq n)⟩
+    fun T ε hε ↦ (h.2 T ε hε).congr fun n ↦ integralTail_congr _ <|
+      (h_eq n).mono fun _ hω t _ ↦ by rw [hω t, hω ⊥]⟩
 
 /-- **Comparison with ucp.** Convergence in the Émery topology implies convergence uniformly on
 compacts in probability. -/
@@ -315,10 +316,11 @@ protected theorem sub (h : TendstoEmery 𝓕 P Y Z) (h' : TendstoEmery 𝓕 P Y'
 
 /-! ### Stopping and locality -/
 
-/-- Stopping at a stopping time preserves the convergence in the Émery topology. -/
+/-- Stopping at an almost everywhere measurable random time, in particular at a stopping time,
+preserves the convergence in the Émery topology. -/
 protected theorem stoppedProcess (h : TendstoEmery 𝓕 P Y Z)
     (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) {τ : Ω → WithTop ι}
-    (hτ : IsStoppingTime 𝓕 τ) :
+    (hτ : AEMeasurable τ P) :
     TendstoEmery 𝓕 P (fun n ↦ stoppedProcess (Y n) τ) (stoppedProcess Z τ) := by
   rw [tendstoEmery_iff_integralTail hYZ] at h
   rw [tendstoEmery_iff_integralTail fun n ↦ by
@@ -343,7 +345,7 @@ theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stopped
   obtain ⟨k, hk⟩ := (ENNReal.tendsto_nhds_zero.1 (hσ.tendsto_measure_le T) _ hδ₂).exists
   have h_tail := ((tendstoEmery_iff_integralTail fun n ↦ by
     simpa only [stoppedProcess_sub] using
-      (hYZ n).stoppedProcess (hσ.isStoppingTime k)).1 (h k)).2 T ε hε
+      (hYZ n).stoppedProcess (hσ.isStoppingTime k).measurable'.aemeasurable).1 (h k)).2 T ε hε
   filter_upwards [ENNReal.tendsto_nhds_zero.1 h_tail _ hδ₂] with n hn
   calc (lsmul ℝ ℝ).integralTail (Y n - Z) 𝓕 P 1 T ε
       ≤ (lsmul ℝ ℝ).integralTail (stoppedProcess (Y n - Z) (σ k)) 𝓕 P 1 T ε +
@@ -368,7 +370,8 @@ theorem congr_ae (h : CauchyEmery 𝓕 P Y)
   rw [cauchyEmery_iff_integralTail hY] at h
   rw [cauchyEmery_iff_integralTail fun n m ↦ (hY n m).congr (h_eq n m)]
   refine ⟨fun ε hε ↦ (h.1 ε hε).congr fun p ↦ measure_congr ?_,
-    fun T ε hε ↦ (h.2 T ε hε).congr fun p ↦ integralTail_congr (h_eq p.1 p.2)⟩
+    fun T ε hε ↦ (h.2 T ε hε).congr fun p ↦ integralTail_congr _ <|
+      (h_eq p.1 p.2).mono fun _ hω t _ ↦ by rw [hω t, hω ⊥]⟩
   filter_upwards [hYY' p.1, hYY' p.2] with ω h₁ h₂
   simp only [h₁ ⊥, h₂ ⊥]
 
@@ -404,18 +407,24 @@ end CauchyEmery
 /-! ### Processes of finite variation -/
 
 /-- **Convergence in variation implies convergence in the Émery topology.** Let the differences
-`Y n - Z` be strongly adapted processes of finite variation. If `Y n ⊥ → Z ⊥` in probability and,
-for every `T`, the variation of `Y n - Z` on `[⊥, T]` tends to `0` in probability, then `Y n → Z` in
-the Émery topology. -/
+`Y n - Z` be processes of finite variation with almost everywhere strongly measurable values. If
+`Y n ⊥ → Z ⊥` in probability and, for every `T`, the variation of `Y n - Z` on `[⊥, T]` tends to `0`
+in probability, then `Y n → Z` in the Émery topology. The differences need not be adapted: the
+integrals against a difference which has no control process are `0`. -/
 theorem tendstoEmery_of_tendstoInMeasure_variationProcess
-    (hYZ : ∀ n, HasFiniteVariation (Y n - Z)) (hYZ_adapted : ∀ n, StronglyAdapted 𝓕 (Y n - Z))
+    (hYZ : ∀ n, HasFiniteVariation (Y n - Z))
+    (hYZ_meas : ∀ n t, AEStronglyMeasurable ((Y n - Z) t) P)
     (h_bot : TendstoInMeasure P (fun n ↦ Y n ⊥) atTop (Z ⊥))
     (h : ∀ T, TendstoInMeasure P (fun n ↦ variationProcess (Y n - Z) ⊥ T) atTop 0) :
     TendstoEmery 𝓕 P Y Z := by
-  refine (tendstoEmery_iff_integralTail fun n ↦
-    (hYZ n).isControlledIntegrator (hYZ_adapted n) _ P).2 ⟨h_bot, fun T ε hε ↦ ?_⟩
-  refine tendsto_const_nhds.squeeze (h T ε hε) (fun _ ↦ zero_le) fun n ↦ ?_
-  refine integralTail_le_iff.2 fun W hW ↦ measure_mono fun ω (hω : ε < _) ↦ ?_
+  refine tendstoEmery_iff.2 ⟨h_bot, fun T ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hδε⟩ := exists_between hε
+  refine tendsto_const_nhds.squeeze (h T δ hδ) (fun _ ↦ zero_le) fun n ↦ ?_
+  have h_tail := iSup_measure_le_iSup_eNorm_stochIntegral_le (𝓕 := 𝓕) (lsmul ℝ ℝ) (hYZ_meas n)
+    (ae_of_all P (hYZ n).isRightContinuous) 1 T hδε
+  simp only [Real.norm_eq_abs] at h_tail
+  refine h_tail.trans ?_
+  refine integralTail_le_iff.2 fun W hW ↦ measure_mono fun ω (hω : δ < _) ↦ ?_
   have hX : BoundedVariationOn ((Y n - Z) · ω) (Iic T) := by
     simpa only [univ_inter, Icc_bot] using
       (hYZ n).locallyBoundedVariationOn ω ⊥ T (mem_univ _) (mem_univ _)
@@ -424,7 +433,7 @@ theorem tendstoEmery_of_tendstoInMeasure_variationProcess
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_one.2 opNorm_lsmul_le
   rw [ENNReal.ofReal_one, mul_one] at h_le
-  calc ε ≤ ‖(lsmul ℝ ℝ : ℝ →L[ℝ] G →L[ℝ] G)‖ₑ *
+  calc δ ≤ ‖(lsmul ℝ ℝ : ℝ →L[ℝ] G →L[ℝ] G)‖ₑ *
         ENNReal.ofReal (variationProcess (Y n - Z) ⊥ T ω) := hω.le.trans h_le
     _ ≤ ENNReal.ofReal (variationProcess (Y n - Z) ⊥ T ω) := mul_le_of_le_one_left' h_norm
     _ ≤ edist (variationProcess (Y n - Z) ⊥ T ω) ((0 : Ω → ℝ) ω) := by

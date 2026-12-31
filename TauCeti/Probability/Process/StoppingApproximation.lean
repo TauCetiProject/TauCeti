@@ -51,6 +51,14 @@ Finite stopping times for the right-continuation of the filtration are delayed a
 are rounded, and so become stopping times for the filtration itself
 (`MeasureTheory.Filtration.exists_seq_forall_isStoppingTime_comp_of_rightCont`).
 
+A measurable random time is a stopping time for the constant filtration, so the approximation also
+applies to it. Hence, on a second-countable linear order, the value at an almost everywhere
+measurable random time of a process with almost everywhere strongly measurable values is almost
+everywhere strongly measurable, if the paths are almost surely right-continuous at that time when it
+is finite (`AEMeasurable.aestronglyMeasurable_stoppedValue_of_continuousWithinAt`). If the paths are
+almost surely right-continuous, then the values of the stopped process are almost everywhere
+strongly measurable (`AEMeasurable.aestronglyMeasurable_stoppedProcess`).
+
 Stopped-value convergence is asserted only at finite times: the native value at infinity
 is a fallback, not a terminal path limit.
 
@@ -497,3 +505,50 @@ theorem Filtration.exists_seq_forall_isStoppingTime_comp_of_rightCont
     exact (hτ.add_const_of_rightCont (ha k)).dyadicCeilTime (k + 1)
 
 end MeasureTheory
+
+namespace AEMeasurable
+
+variable {Ω ι E : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+  {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : Ω → WithTop ι} {X : ι → Ω → E}
+
+/-- Let `X` be a process with almost everywhere strongly measurable values and `τ` an almost
+everywhere measurable random time. If the paths of `X` are almost surely right-continuous at the
+time `τ` when it is finite, then the value of `X` at `τ` is almost everywhere strongly measurable.
+No filtration is involved, and `τ` may be infinite. -/
+theorem aestronglyMeasurable_stoppedValue_of_continuousWithinAt (hτ : AEMeasurable τ P)
+    (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, τ ω ≠ ⊤ →
+      ContinuousWithinAt (X · ω) (Ici (τ ω).untopA) (τ ω).untopA) :
+    AEStronglyMeasurable (stoppedValue X τ) P := by
+  -- a measurable version of `τ` is a stopping time for the constant filtration
+  have hρ : IsStoppingTime (Filtration.const ι mΩ le_rfl) (hτ.mk τ) := fun _ ↦
+    hτ.measurable_mk measurableSet_Iic
+  obtain ⟨σ, hσ, hfin, -, hle, hlim⟩ := hρ.exists_seq_antitone_finite_range_tendsto
+  refine aestronglyMeasurable_of_tendsto_ae atTop (f := fun n ↦ stoppedValue X (σ n))
+    (fun n ↦ (hσ n).measurable'.aemeasurable.aestronglyMeasurable_stoppedValue_of_countable_range
+      hX (hfin n).countable) ?_
+  filter_upwards [hX_rc, hτ.ae_eq_mk] with ω hω h_eq
+  have h_val : stoppedValue X τ ω = stoppedValue X (hτ.mk τ) ω := by
+    simp only [stoppedValue, h_eq]
+  rw [h_eq] at hω
+  rw [h_val]
+  by_cases h_top : hτ.mk τ ω = ⊤
+  · -- the approximating times are infinite as well
+    have h (n : ℕ) : stoppedValue X (σ n) ω = stoppedValue X (hτ.mk τ) ω := by
+      simp only [stoppedValue, h_top, top_le_iff.1 (h_top.symm.trans_le (hle n ω))]
+    simpa only [h] using tendsto_const_nhds
+  · exact TauCeti.tendsto_stoppedValue_of_tendsto_of_le X h_top (hlim ω) (.of_forall (hle · ω))
+      (hω h_top)
+
+/-- A process with almost everywhere strongly measurable values and almost surely right-continuous
+paths keeps almost everywhere strongly measurable values when it is stopped at an almost everywhere
+measurable random time. No filtration is involved. -/
+theorem aestronglyMeasurable_stoppedProcess (hτ : AEMeasurable τ P)
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (t : ι) :
+    AEStronglyMeasurable (stoppedProcess X τ t) P := by
+  rw [stoppedProcess_eq_stoppedValue]
+  exact (aemeasurable_const.min hτ).aestronglyMeasurable_stoppedValue_of_continuousWithinAt hX
+    (hX_rc.mono fun _ hω _ ↦ continuousWithinAt_Ioi_iff_Ici.1 (hω _))
+
+end AEMeasurable
