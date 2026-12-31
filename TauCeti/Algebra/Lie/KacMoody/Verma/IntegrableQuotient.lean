@@ -93,11 +93,9 @@ theorem isIntegrable_quotient_of_integrabilitySubmodule_le
     lieSpan_apply_eq_top_of_lieSpan_eq_top
       (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _)
       (LieSubmodule.Quotient.surjective_mk' N)
-  refine isIntegrable_iff.mpr ⟨iSup_weightSpace_eq_top hv hgen, fun i => ?_, fun i => ?_⟩
-  · apply locallyNilpotent_positiveGenerator_of_highestWeight hgen
-    rw [← q.map_lie, lie_positiveGenerator_vermaGenerator, map_zero]
-  · apply locallyNilpotent_negativeGenerator_of_pow_eq_zero hgen (k := n i + 1)
-    rw [toEnd_pow_apply_map]
+  refine isIntegrable_of_highestWeight hgen hv (fun i => ?_) fun i => ⟨n i + 1, ?_⟩
+  · rw [← q.map_lie, lie_positiveGenerator_vermaGenerator, map_zero]
+  · rw [toEnd_pow_apply_map]
     exact (LieSubmodule.Quotient.mk_eq_zero (N := N)).mpr (integrabilitySubmodule_le_iff.mp hN i)
 
 /-- For dominant integral `λ`, the quotient of `M(λ)` by `N` is integrable exactly when `N`
@@ -138,14 +136,28 @@ theorem integrabilitySubmodule_le_maximalSubmodule [CharZero K]
     (irreducibleGenerator_mem_weightSpace R lam)
     (lie_positiveGenerator_irreducibleGenerator R lam) (hn i)
 
+/-- A nonzero Verma generator of dominant integral weight survives in the integrable quotient. -/
+theorem mk_vermaGenerator_integrabilitySubmodule_ne_zero_of_ne_zero [CharZero K]
+    (hdiag : ∀ i, A i i = 2) (hv0 : vermaGenerator R lam ≠ 0)
+    (hn : ∀ i, lam (R.coroot i) = (n i : K)) :
+    LieSubmodule.Quotient.mk' (integrabilitySubmodule R lam n) (vermaGenerator R lam) ≠ 0 := by
+  have hgen := UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal R lam)
+  have hmax : IsCoatom (maximalSubmodule R lam) := by
+    rw [maximalSubmodule_def]
+    exact isCoatom_sSup_setOf_ne_top (vermaGenerator_mem_weightSpace R lam)
+      (lie_positiveGenerator_vermaGenerator R lam) hgen hv0
+  intro h
+  exact (notMem_iff_ne_top_of_lieSpan_eq_top hgen).mpr hmax.1
+    (integrabilitySubmodule_le_maximalSubmodule hdiag hn
+      ((LieSubmodule.Quotient.mk_eq_zero (N := integrabilitySubmodule R lam n)).mp h))
+
 /-- The highest vector survives in the integrable quotient for a dominant integral weight. -/
 theorem mk_vermaGenerator_integrabilitySubmodule_ne_zero [CharZero K]
     (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
     (hzero : ∀ i j, A i j = 0 → A j i = 0) (hn : ∀ i, lam (R.coroot i) = (n i : K)) :
     LieSubmodule.Quotient.mk' (integrabilitySubmodule R lam n) (vermaGenerator R lam) ≠ 0 :=
-  fun h => vermaGenerator_notMem_maximalSubmodule lam hdiag hneg hzero
-    (integrabilitySubmodule_le_maximalSubmodule hdiag hn
-      ((LieSubmodule.Quotient.mk_eq_zero (N := integrabilitySubmodule R lam n)).mp h))
+  mk_vermaGenerator_integrabilitySubmodule_ne_zero_of_ne_zero hdiag
+    (vermaGenerator_ne_zero lam hdiag hneg hzero) hn
 
 /-- Imposing the simple lowering powers gives an object of integrable category O. -/
 theorem isIntegrableO_quotient_integrabilitySubmodule [CharZero K] (n : I → ℕ) :
