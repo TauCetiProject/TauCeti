@@ -16,7 +16,7 @@ import TauCeti.Data.Rat.ZMultiples
 The `ℤ`-module `ℚ` is torsion-free and locally cyclic: two fractions `a / b` and `c / d` are
 integer multiples of `1 / (b d)`. It is countable and, not being projective
 (`TauCeti.not_projective_int_rat`), it is not cyclic. So it has projective dimension `1`
-(`TauCeti.projectiveDimension_eq_one_of_directed`).
+(`Directed.projectiveDimension_eq_one`).
 -/
 
 public section
@@ -37,7 +37,7 @@ example : projectiveDimension (ModuleCat.of ℤ ℚ) = 1 := by
         ← AddSubgroup.mem_zmultiples_iff, Rat.mem_zmultiples_inv_natCast_iff hD]
     · exact dvd_mul_right _ _
     · exact dvd_mul_left _ _
-  exact projectiveDimension_eq_one_of_directed h Set.countable_univ Submodule.span_univ
-    fun hp ↦ not_projective_int_rat ((Module.Projective.iff_isPrincipal_top_of_directed h).mpr hp)
+  exact h.projectiveDimension_eq_one Set.countable_univ Submodule.span_univ
+    fun hp ↦ not_projective_int_rat (h.projective_iff_isPrincipal_top.mpr hp)
 
 end TauCeti

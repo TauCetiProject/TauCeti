@@ -6,45 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
-public import Mathlib.Algebra.Module.Torsion.Free
-public import Mathlib.Data.Set.Countable
 public import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.Order.Directed
+public import TauCeti.LinearAlgebra.Span.LocallyCyclic
+import TauCeti.RingTheory.Finiteness.Projective
 
 /-!
 # Projective locally cyclic modules
 
 A module `M` over a semiring `A` is *locally cyclic* when its cyclic submodules `A ∙ x` form a
-directed family, that is, when every finitely generated submodule of `M` lies in a cyclic one.
-For instance, a module that is the union of a chain of cyclic submodules is locally cyclic
-(`Submodule.directed_span_singleton_of_iSup_eq_top`), and so is the fraction field of a
-commutative domain.
+directed family (see `TauCeti.LinearAlgebra.Span.LocallyCyclic`).
 
 Over a semiring without zero divisors, a nonzero linear functional on a locally cyclic module
 vanishes at no nonzero element (`LinearMap.eq_zero_of_apply_eq_zero_of_directed`). So in a dual
 basis of a projective locally cyclic module, the coordinate functionals that do not vanish at a
-fixed nonzero element are the only nonzero ones. Hence the module is finitely generated, and then
-cyclic (`Module.Projective.isPrincipal_top_of_directed`). Conversely, a cyclic module `A ∙ x` that
+fixed nonzero element are the only nonzero ones. Hence the module is finitely generated
+(`Module.Finite.of_projective_of_forall_comp_eq_zero`), and then cyclic
+(`Directed.isPrincipal_top_of_projective`). Conversely, a cyclic module `A ∙ x` that
 is torsion-free over a domain is free of rank at most one (`Submodule.free_span_singleton`),
 hence projective (`Module.Projective.of_free`).
 So a torsion-free locally cyclic module over a domain is projective exactly when it is cyclic
-(`Module.Projective.iff_isPrincipal_top_of_directed`). This is the projective dimension `0` case
-of Osofsky's computation of the projective dimension of such modules from the number of
-generators they need.
+(`Directed.projective_iff_isPrincipal_top`). For nonzero modules, this is the projective
+dimension `0` case of Osofsky's computation of the projective dimension of such modules from the
+number of generators they need.
 
 ## Main results
 
-* `Submodule.directed_span_singleton_of_iSup_eq_top`: a directed union of cyclic submodules is
-  locally cyclic.
-* `Submodule.exists_monotone_iSup_span_singleton_eq_top_of_directed`: a countably generated
-  locally cyclic module is the union of an increasing sequence of cyclic submodules.
-* `LinearMap.eq_zero_of_apply_eq_zero_of_directed`: over a semiring without zero divisors, a
-  linear functional on a locally cyclic module that vanishes at a nonzero element is zero.
-* `Module.Projective.isPrincipal_top_of_directed`: over a semiring without zero divisors, a
-  projective locally cyclic module is cyclic.
-* `Module.Projective.iff_isPrincipal_top_of_directed`: a torsion-free locally cyclic module over a
-  domain is projective if and only if it is cyclic.
+* `Directed.isPrincipal_top_of_projective`: over a semiring without zero divisors, a projective
+  locally cyclic module is cyclic.
+* `Directed.projective_iff_isPrincipal_top`: a torsion-free locally cyclic module over a domain is
+  projective if and only if it is cyclic.
 
 ## References
 
@@ -59,115 +49,33 @@ public section
 
 variable {A M : Type*}
 
-namespace Submodule
-
-section Semiring
-
-variable [Semiring A] [AddCommMonoid M] [Module A M]
-
-/-- If `M` is the union of a directed family of cyclic submodules `A ∙ a i`, for instance of a
-chain of them, then `M` is locally cyclic: its cyclic submodules form a directed family. -/
-theorem directed_span_singleton_of_iSup_eq_top {ι : Type*} {a : ι → M}
-    (hdir : Directed (· ≤ ·) fun i ↦ A ∙ a i) (htop : ⨆ i, A ∙ a i = ⊤) :
-    Directed (· ≤ ·) fun x : M ↦ A ∙ x := by
-  cases isEmpty_or_nonempty ι
-  · -- Over an empty family `M` is zero, so any element bounds any two.
-    have h0 (x : M) : x = 0 := by
-      simpa using (htop ▸ mem_top : x ∈ ⨆ i, A ∙ a i)
-    exact fun x y ↦ ⟨x, le_rfl, by rw [h0 x, h0 y]⟩
-  have hmem (x : M) : ∃ i, x ∈ A ∙ a i :=
-    (mem_iSup_of_directed _ hdir).mp (htop ▸ mem_top)
-  exact hdir.of_forall_exists
-    (fun x ↦ (hmem x).imp fun _ hx ↦ (span_singleton_le_iff_mem _ _).mpr hx)
-    (fun i ↦ ⟨a i, le_rfl⟩)
-
-/-- A countably generated locally cyclic module is the union of an increasing sequence of cyclic
-submodules. -/
-theorem exists_monotone_iSup_span_singleton_eq_top_of_directed
-    (h : Directed (· ≤ ·) fun x : M ↦ A ∙ x) {s : Set M} (hs : s.Countable)
-    (hspan : span A s = ⊤) :
-    ∃ z : ℕ → M, Monotone (fun n ↦ A ∙ z n) ∧ ⨆ n, A ∙ z n = ⊤ := by
-  obtain ⟨g, hg⟩ := (hs.insert 0).exists_eq_range (Set.insert_nonempty 0 s)
-  have h' : ∀ x y : M, ∃ w, A ∙ x ≤ A ∙ w ∧ A ∙ y ≤ A ∙ w := h
-  choose w hw₁ hw₂ using h'
-  -- `z (n + 1)` bounds `z n` and the generator `g (n + 1)`.
-  let z : ℕ → M := fun n ↦ Nat.rec (g 0) (fun n zn ↦ w zn (g (n + 1))) n
-  have hz (n : ℕ) : z (n + 1) = w (z n) (g (n + 1)) := rfl
-  have hg_le (n : ℕ) : A ∙ g n ≤ A ∙ z n := by
-    cases n with
-    | zero => exact le_rfl
-    | succ n => exact hz n ▸ hw₂ _ _
-  refine ⟨z, monotone_nat_of_le_succ fun n ↦ hz n ▸ hw₁ _ _,
-    top_le_iff.mp (hspan ▸ span_le.mpr fun x hx ↦ ?_)⟩
-  obtain ⟨n, rfl⟩ : x ∈ Set.range g := hg ▸ Set.mem_insert_of_mem 0 hx
-  exact mem_iSup_of_mem n (hg_le n (mem_span_singleton_self _))
-
-end Semiring
-
-end Submodule
-
-namespace LinearMap
-
-variable [Semiring A] [AddCommMonoid M] [Module A M]
-
-/-- Over a semiring without zero divisors, a linear functional on a locally cyclic module that
-vanishes at a nonzero element is zero: a nonzero linear functional on such a module vanishes only
-at zero. -/
-theorem eq_zero_of_apply_eq_zero_of_directed [NoZeroDivisors A] (f : M →ₗ[A] A)
-    (h : Directed (· ≤ ·) fun x : M ↦ A ∙ x) {x : M} (hx : x ≠ 0) (hfx : f x = 0) : f = 0 := by
-  ext y
-  -- Write `x = a • z` and `y = b • z` for a common `z`; then `0 = f x = a * f z` with `a ≠ 0`.
-  obtain ⟨z, hxz, hyz⟩ := h x y
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp
-    ((Submodule.span_singleton_le_iff_mem _ _).mp hxz)
-  obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp
-    ((Submodule.span_singleton_le_iff_mem _ _).mp hyz)
-  have ha : a ≠ 0 := by rintro rfl; simp at hx
-  have hfz : f z = 0 := (mul_eq_zero.mp (by simpa using hfx)).resolve_left ha
-  simp [hfz]
-
-end LinearMap
-
-namespace Module.Projective
-
-section Semiring
-
-variable [Semiring A] [AddCommMonoid M] [Module A M]
+namespace Directed
 
 open Submodule in
 /-- Over a semiring without zero divisors, a projective locally cyclic module is cyclic. -/
-theorem isPrincipal_top_of_directed [NoZeroDivisors A] [Module.Projective A M]
+theorem isPrincipal_top_of_projective [Semiring A] [AddCommMonoid M] [Module A M]
+    [NoZeroDivisors A] [Module.Projective A M]
     (h : Directed (· ≤ ·) fun x : M ↦ A ∙ x) : (⊤ : Submodule A M).IsPrincipal := by
   obtain _ | _ := subsingleton_or_nontrivial M
   · exact ⟨0, Subsingleton.elim _ _⟩
   obtain ⟨x, hx⟩ := exists_ne (0 : M)
-  classical
-  obtain ⟨s, hs⟩ := Module.projective_def.mp ‹_›
-  -- The coordinate functionals `y ↦ s y m` that vanish at `x` vanish identically, so every
-  -- element `y = ∑ s y m • m` lies in the span of the finite support `T` of `s x`.
-  let T := (s x).support
-  have hT : ⊤ ≤ span A (T : Set M) := by
-    intro y _
-    rw [← hs y]
-    refine linearCombination_mem_of_forall_mem_support _ fun m hm ↦ subset_span ?_
-    by_contra hmT
-    have hf := (FunLike.evalLinearMap A (M →₀ A) m ∘ₗ s).eq_zero_of_apply_eq_zero_of_directed
-      h hx (Finsupp.notMem_support_iff.mp hmT)
-    exact Finsupp.mem_support_iff.mp hm (by simpa using LinearMap.congr_fun hf y)
-  -- The finitely many elements of `T` lie in one cyclic submodule `A ∙ z`.
+  -- A functional that vanishes on `A ∙ x` is zero, so `M` is finitely generated.
+  have : Module.Finite A M :=
+    .of_projective_of_forall_comp_eq_zero (LinearMap.toSpanSingleton A M x) fun φ hφ ↦
+      φ.eq_zero_of_apply_eq_zero_of_directed h hx (by simpa using LinearMap.congr_fun hφ 1)
+  obtain ⟨T, hT⟩ := Module.finite_def.mp this
+  -- The finitely many generators in `T` lie in one cyclic submodule `A ∙ z`.
   obtain ⟨z, hz⟩ := h.finset_le T
-  refine ⟨z, (top_le_iff.mp (hT.trans (span_le.mpr fun m hm ↦ ?_))).symm⟩
-  exact hz m hm (mem_span_singleton_self m)
-
-end Semiring
+  exact ⟨z, (top_le_iff.mp
+    (hT ▸ span_le.mpr fun m hm ↦ hz m hm (mem_span_singleton_self m))).symm⟩
 
 /-- A torsion-free locally cyclic module over a domain is projective if and only if it is
 cyclic. -/
-theorem iff_isPrincipal_top_of_directed [Ring A] [IsDomain A] [AddCommGroup M] [Module A M]
+theorem projective_iff_isPrincipal_top [Ring A] [IsDomain A] [AddCommGroup M] [Module A M]
     [Module.IsTorsionFree A M]
     (h : Directed (· ≤ ·) fun x : M ↦ A ∙ x) :
     Module.Projective A M ↔ (⊤ : Submodule A M).IsPrincipal :=
-  ⟨fun _ ↦ isPrincipal_top_of_directed h, fun ⟨_, hz⟩ ↦
+  ⟨fun _ ↦ h.isPrincipal_top_of_projective, fun ⟨_, hz⟩ ↦
     .of_equiv' ((LinearEquiv.ofEq _ _ hz).symm.trans Submodule.topEquiv)⟩
 
-end Module.Projective
+end Directed
