@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.RingTheory.Ideal.LiesOver
@@ -349,22 +350,12 @@ theorem apply_eq_self_of_mem_inertia_of_mod_four_eq_one {x : K} {c : ℤ}
     (hx : x ^ 2 = algebraMap ℤ K c) (hc : c % 4 = 1) (Q : Ideal (𝓞 K))
     [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K} (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) :
     τ x = x := by
-  -- `τ x = ± x`; we rule out `τ x = -x`.
-  refine (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq τ hx).resolve_right fun hneg => ?_
-  -- The half-generator `w = (1 + x) / 2` is integral, and `τ • w - w = -x`.
-  let w : 𝓞 K := ⟨(1 + x) / 2, isIntegral_one_add_div_two_of_sq_eq hx hc⟩
-  have hw : algebraMap (𝓞 K) K w = (1 + x) / 2 := RingOfIntegers.map_mk _ _
-  have hwsq : (τ • w - w) ^ 2 = algebraMap ℤ (𝓞 K) c := by
-    apply FaithfulSMul.algebraMap_injective (𝓞 K) K
-    rw [map_pow, map_sub, algebraMap_smul_eq_apply, hw,
-      ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K, ← hx]
-    simp only [map_div₀, map_add, map_one, map_ofNat, hneg]
-    ring
-  -- `τ` acts trivially modulo `Q`, so `c = (τ • w - w) ^ 2` lies in `Q`, and `2 ∣ c`.
-  have hmem : algebraMap ℤ (𝓞 K) c ∈ Q :=
-    hwsq ▸ Q.pow_mem_of_mem ((Ideal.mem_inertia.mp hτ) w) 2 two_pos
-  have h2 : (2 : ℤ) ∣ c := (Ideal.algebraMap_mem_iff_dvd_of_liesOver Q _).mp hmem
-  omega
+  refine TauCeti.NumberField.apply_eq_self_of_mem_inertia_of_isIntegral ?_ Q hτ (by simp [hx])
+  obtain ⟨m, rfl⟩ : ∃ m, c = 4 * m + 1 := ⟨c / 4, by omega⟩
+  convert isIntegral_algebraMap (R := ℤ) (A := K) (x := -m) using 1
+  rw [hx, eq_intCast, eq_intCast]
+  push_cast
+  ring
 
 /-- **`2` has trivial inertia when every radicand is `1` modulo `4`.** Let `K` be generated over
 `ℚ` by square roots `r i` of integers `d i ≡ 1 (mod 4)`, and let `Q` be a prime of `𝓞 K` above

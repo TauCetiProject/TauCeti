@@ -33,6 +33,9 @@ probability measure carried by `K` that minimizes `logarithmicEnergy`, so that
 * `IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity` (in namespace
   `MeasureTheory.ProbabilityMeasure`): any equilibrium measure of a compact set `K` satisfies
   `exp (-I(μ)) = logarithmicCapacity K`.
+* `IsEquilibriumMeasure.logarithmicEnergy_eq_neg_log_logarithmicCapacity` (in namespace
+  `MeasureTheory.ProbabilityMeasure`): the same statement for the energy,
+  `I(μ) = -log (logarithmicCapacity K)`.
 * `IsCompact.exists_exp_neg_logarithmicEnergy_eq_logarithmicCapacity`: every nonempty compact set
   carries a probability measure attaining `TauCeti.logarithmicCapacity K`.
 
@@ -81,6 +84,13 @@ theorem IsEquilibriumMeasure.exp_neg_logarithmicEnergy_eq_logarithmicCapacity {K
     have hνK : (ν : Measure α) Kᶜ = 0 :=
       measure_mono_null (compl_subset_compl.mpr hLK) hνL
     exact EReal.exp_monotone (EReal.neg_le_neg_iff.mpr ((isEquilibriumMeasure_iff.mp hμ).2 ν hνK))
+
+/-- The energy of an equilibrium measure of a compact set `K` is `-log (logarithmicCapacity K)`,
+which is `⊤` when the capacity is zero. -/
+theorem IsEquilibriumMeasure.logarithmicEnergy_eq_neg_log_logarithmicCapacity {K : Set α}
+    {μ : ProbabilityMeasure α} (hK : IsCompact K) (hμ : IsEquilibriumMeasure K μ) :
+    μ.logarithmicEnergy = -ENNReal.log (TauCeti.logarithmicCapacity K) := by
+  rw [← hμ.exp_neg_logarithmicEnergy_eq_logarithmicCapacity hK, EReal.log_exp, neg_neg]
 
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
   [SecondCountableTopology X]

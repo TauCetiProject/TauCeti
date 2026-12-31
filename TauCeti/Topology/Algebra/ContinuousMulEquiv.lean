@@ -78,6 +78,10 @@ equivalences, taking the inverse commutes with forgetting the topologies
   `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
   `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
   `continuousMonoidHomCongrRightEquiv_apply_apply`.
+* `ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv`: the equivalence
+  `(M →ₜ* N) ≃ (M' →ₜ* N)` given by precomposition with the inverse of `M ≃ₜ* M'` (with additive
+  version `ContinuousAddEquiv.continuousAddMonoidHomCongrLeftEquiv`), with its evaluation lemma
+  `continuousMonoidHomCongrLeftEquiv_apply_apply`.
 * `ContinuousMulEquiv.inv`: inversion `G ≃ₜ* G` on a commutative topological group (with
   additive version `ContinuousAddEquiv.neg`), with its evaluation lemmas `inv_apply` and
   `symm_inv`.
@@ -330,8 +334,8 @@ end ULift
 
 section HomCongr
 
-variable {M N N' : Type*} [Monoid M] [Monoid N] [Monoid N'] [TopologicalSpace M]
-  [TopologicalSpace N] [TopologicalSpace N']
+variable {M M' N N' : Type*} [Monoid M] [Monoid M'] [Monoid N] [Monoid N'] [TopologicalSpace M]
+  [TopologicalSpace M'] [TopologicalSpace N] [TopologicalSpace N']
 
 /-- The equivalence `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with a topological
 isomorphism `e : N ≃ₜ* N'`. This is `MulEquiv.monoidHomCongrRightEquiv` for continuous
@@ -355,6 +359,30 @@ theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply
 theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N ≃ₜ* N') :
     (e.continuousMonoidHomCongrRightEquiv : (M →ₜ* N) ≃ (M →ₜ* N')).symm =
       e.symm.continuousMonoidHomCongrRightEquiv :=
+  (rfl)
+
+/-- The equivalence `(M →ₜ* N) ≃ (M' →ₜ* N)` given by precomposition with the inverse of a
+topological isomorphism `e : M ≃ₜ* M'`. This is `MulEquiv.monoidHomCongrLeftEquiv` for continuous
+homomorphisms. -/
+@[to_additive /-- The equivalence `(M →ₜ+ N) ≃ (M' →ₜ+ N)` given by precomposition with the inverse
+of a topological isomorphism `e : M ≃ₜ+ M'`. This is `AddEquiv.addMonoidHomCongrLeftEquiv` for
+continuous homomorphisms. -/]
+def _root_.ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv (e : M ≃ₜ* M') :
+    (M →ₜ* N) ≃ (M' →ₜ* N) where
+  toFun φ := φ.comp e.symm.toContinuousMonoidHom
+  invFun φ := φ.comp e.toContinuousMonoidHom
+  left_inv φ := ContinuousMonoidHom.ext fun _ ↦ congrArg φ (e.symm_apply_apply _)
+  right_inv φ := ContinuousMonoidHom.ext fun _ ↦ congrArg φ (e.apply_symm_apply _)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv_apply_apply (e : M ≃ₜ* M')
+    (φ : M →ₜ* N) (x : M') : e.continuousMonoidHomCongrLeftEquiv φ x = φ (e.symm x) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv_symm (e : M ≃ₜ* M') :
+    (e.continuousMonoidHomCongrLeftEquiv : (M →ₜ* N) ≃ (M' →ₜ* N)).symm =
+      e.symm.continuousMonoidHomCongrLeftEquiv :=
   (rfl)
 
 end HomCongr

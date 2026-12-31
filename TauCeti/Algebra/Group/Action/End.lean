@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.End
+public import Mathlib.Algebra.Group.Action.Pretransitive
+public import Mathlib.Data.Set.Operations
 
 /-!
-# Actions of `MulAut`: conjugation laws, coordinates of `mulAutArrow` and the dual action
+# Actions of `MulAut` and `Equiv.Perm`
+
+This file collects laws for the actions of the automorphisms of a monoid and of the permutations of
+a type: conjugation, the coordinates of `mulAutArrow`, the dual action and the tautological action.
 
 A group `G` acts on any type `α` with an action of `MulAut G` through the inner automorphisms,
 `s ↦ MulAut.conj s • (-)`. This file records the laws making this an action of `G` in the form
@@ -22,6 +27,8 @@ arbitrary-action permutation wreath products.
 An action of a monoid `Γ` by automorphisms of a monoid `M` gives the dual action on the
 homomorphisms `M →* A` to a commutative monoid.
 
+A permutation of `α` acts on `α` by itself.
+
 ## Main definitions
 
 * `MonoidHom.dualAction`: the action on `M →* A` that is dual to an action on `M`.
@@ -33,6 +40,9 @@ homomorphisms `M →* A` to a commutative monoid.
 * `TauCeti.mulAutArrow_apply_apply_eq_apply_inv_smul`: `mulAutArrow g f a = f (g⁻¹ • a)`.
 * `TauCeti.arrowAction_smul_eq_comp`, `TauCeti.arrowAction_smul_apply`: under Mathlib's
   `arrowAction`, `g • x = x ∘ (g⁻¹ • ·)`, that is `(g • x) a = x (g⁻¹ • a)`.
+* `TauCeti.forall_arrowAction_smul_eq_iff`: if `G` acts transitively on `A`, the functions `A → B`
+  fixed under `arrowAction` are the constant ones.
+* `Equiv.Perm.toPerm_eq_self`: the permutation by which `σ : Equiv.Perm α` acts on `α` is `σ`.
 -/
 
 public section
@@ -61,6 +71,15 @@ theorem dualAction_one (A : Type*) [CommMonoid A] : (1 : Γ →* MulAut M).dualA
   simp [MulAut.one_def]
 
 end MonoidHom
+
+namespace Equiv.Perm
+
+/-- The permutation of `α` by which `σ : Perm α` acts on `α` is `σ` itself. -/
+@[simp]
+theorem toPerm_eq_self {α : Type*} (σ : Perm α) : MulAction.toPerm σ = σ :=
+  Equiv.ext fun a ↦ by rw [MulAction.toPerm_apply, Perm.smul_def]
+
+end Equiv.Perm
 
 namespace TauCeti
 
@@ -101,6 +120,20 @@ theorem arrowAction_smul_apply (g : G) (x : A → B) (a : A) :
     letI := arrowAction (G := G) (A := A) (B := B)
     (g • x) a = x (g⁻¹ • a) :=
   (rfl)
+
+/-- If `G` acts transitively on `A`, the words `w : A → B` fixed by permuting the letters are the
+constant ones. -/
+theorem forall_arrowAction_smul_eq_iff [MulAction.IsPretransitive G A] [Nonempty A] {w : A → B} :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    (∀ g : G, g • w = w) ↔ w ∈ Set.range (Function.const A) := by
+  let := arrowAction (G := G) (A := A) (B := B)
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨a⟩ := ‹Nonempty A›
+    refine ⟨w a, funext fun a' ↦ ?_⟩
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G a a'
+    rw [Function.const_apply, ← congrFun (h g) (g • a), arrowAction_smul_apply, inv_smul_smul]
+  · rintro ⟨b, rfl⟩ g
+    exact arrowAction_smul_eq_comp g _
 
 end ArrowAction
 

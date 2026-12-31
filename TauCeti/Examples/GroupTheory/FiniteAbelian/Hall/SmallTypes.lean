@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
 import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
 import TauCeti.Combinatorics.Enumerative.Partition.Small
-import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 import TauCeti.GroupTheory.FiniteAbelian.TypeCount
 
@@ -63,7 +62,7 @@ private theorem eq_of_fst_eq_two {A : FinAbPGroupClass} (h : A.1 = 2) :
   exact hμ.imp (congrArg _) fun h ↦ by rw [h, columnClass_def]
 
 /-- The classes of size `3` are `(3)`, `(2, 1)` and `(1, 1, 1)`. -/
-private theorem eq_of_fst_eq_three {A : FinAbPGroupClass} (h : A.1 = 3) :
+theorem eq_of_fst_eq_three {A : FinAbPGroupClass} (h : A.1 = 3) :
     A = ⟨3, .indiscrete 3⟩ ∨ A = ⟨3, Nat.Partition.singletonSecondRow 1⟩ ∨ A = columnClass 3 := by
   obtain ⟨n, μ⟩ := A
   subst h
@@ -98,6 +97,13 @@ theorem hallCoeff_oneOne_one_one {p : ℕ} (hp : p.Prime) :
   rw [hallCoeff_columnClass_one hp (by simp), columnClass_def 1,
     natCard_addSubgroup_addEquiv_toGroup_ones hp]
   simp [gaussianBinomial_succ_succ, add_comm]
+
+/-- `G^{(1,1)}_{(1)(1)}(p)` is `3`, `4` and `6` at `p = 2, 3, 5`. -/
+example : hallCoeff 2 (columnClass 2) (columnClass 1) (columnClass 1) = 3 ∧
+    hallCoeff 3 (columnClass 2) (columnClass 1) (columnClass 1) = 4 ∧
+    hallCoeff 5 (columnClass 2) (columnClass 1) (columnClass 1) = 6 :=
+  ⟨hallCoeff_oneOne_one_one Nat.prime_two, hallCoeff_oneOne_one_one Nat.prime_three,
+    hallCoeff_oneOne_one_one Nat.prime_five⟩
 
 /-- `G^{(3)}_{(1)(2)}(p) = 1`. -/
 theorem hallCoeff_three_one_two {p : ℕ} (hp : p.Prime) :
@@ -149,7 +155,7 @@ theorem hallCoeff_oneOneOne_one_oneOne {p : ℕ} (hp : p.Prime) :
 /-- `G^{(2,2)}_{(2)(2)}(p) = p² + p`, that is `6` for `p = 2` and `12` for `p = 3`: every cyclic
 subgroup of order `p ^ 2` of `(ZMod (p ^ 2)) ^ 2` has a cyclic quotient, since `(2, 2) / (2)` is not
 a vertical strip. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_twoTwo_two_two {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ ⟨2, .indiscrete 2⟩ =
       p ^ 2 + p := by
   have : NeZero p := ⟨hp.ne_zero⟩
@@ -167,7 +173,7 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- `G^{(2,1,1)}_{(1,1)(2)}(p) = p²`: a cyclic subgroup of `ZMod (p ^ 2) × (ZMod p) ^ 2` cannot have
 a cyclic quotient, since the group has rank `3`. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_twoOneOne_oneOne_two {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, ⟨{2, 1, 1}, by simp, rfl⟩⟩ (columnClass 2) ⟨2, .indiscrete 2⟩ = p ^ 2 := by
   rw [hallCoeff_eq_natCard_addSubgroup_of_forall_eq hp fun κ hκ ↦ ?_,
     natCard_addSubgroup_addEquiv_toGroup hp _ _ (N := 2) (by simp [rowLen_ofPartition])]
@@ -179,7 +185,7 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- `G^{(3,1)}_{(2)(1,1)}(p) = 1`: the only subgroup of type `(1, 1)` of `ZMod (p ^ 3) × ZMod p` is
 its `p`-torsion, and the quotient by it is cyclic. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallCoeff_threeOne_two_oneOne {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨4, Nat.Partition.singletonSecondRow 2⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) = 1 := by
   rw [hallCoeff_eq_natCard_addSubgroup_of_forall_eq hp fun κ hκ ↦ ?_, columnClass_def 2,
     natCard_addSubgroup_addEquiv_toGroup_ones hp]
@@ -212,14 +218,14 @@ private theorem single_apply_of_fst_ne {A L : FinAbPGroupClass} (h : L.1 ≠ A.1
   Finsupp.single_eq_of_ne fun hL ↦ h (congrArg Sigma.fst hL)
 
 /-- The classes `(2, 1)` and `(1, 1, 1)` are different. -/
-private theorem twoOne_ne_oneOneOne :
+theorem twoOne_ne_oneOneOne :
     (⟨3, Nat.Partition.singletonSecondRow 1⟩ : FinAbPGroupClass) ≠ columnClass 3 := by
   intro h
   have := congrArg (fun A : FinAbPGroupClass ↦ Multiset.card A.2.parts) h
   simp at this
 
 /-- `u_{(1)} u_{(1)} = u_{(2)} + (p + 1) u_{(1,1)}`. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallMul_one_one {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 1) 1) (single (columnClass 1) 1) =
       single ⟨2, .indiscrete 2⟩ 1 + single (columnClass 2) (p + 1 : ℤ) := by
   refine hallMul_single_one_single_one_eq hp (fun L hL ↦ ?_) fun L hL ↦ ?_
@@ -232,7 +238,7 @@ example {p : ℕ} (hp : p.Prime) :
     simp [single_apply_of_fst_ne, hL]
 
 /-- `u_{(1)} u_{(2)} = u_{(3)} + p u_{(2,1)}`. -/
-example {p : ℕ} (hp : p.Prime) :
+theorem hallMul_one_two {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 1) 1) (single ⟨2, .indiscrete 2⟩ 1) =
       single ⟨3, .indiscrete 3⟩ 1 + single ⟨3, Nat.Partition.singletonSecondRow 1⟩ (p : ℤ) := by
   refine hallMul_single_one_single_one_eq hp (fun L hL ↦ ?_) fun L hL ↦ ?_

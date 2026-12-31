@@ -22,6 +22,11 @@ isolated on the right, at which right-continuity gives no information.
 
 Similarly, if at each fixed time `X` is almost surely in a closed set, for example nonnegative, then
 almost surely it is in this set at all times.
+
+At a single time `s` that is not isolated on the right and whose right neighbourhoods are countably
+generated, almost sure right-continuity at `s` gives one sequence of times `u n > s` tending to `s`,
+the same for all paths, along which almost surely `X (u n)` tends to `X s`
+(`Filter.Eventually.exists_seq_ae_tendsto_eval`).
 -/
 
 public section
@@ -61,5 +66,20 @@ theorem ae_forall_mem_of_isClosed_of_isRightContinuous {Ω ι β : Type*} [Measu
   filter_upwards [hrc, (ae_ball_iff hDc).2 fun t _ ↦ hX t] with ω hrcω h t
   exact hrcω.mk_mem_of_isClosed (fun s ↦ hD s (mem_univ s)) (hC.preimage continuous_fst)
     (fun s hs _ _ _ ↦ h s hs) (le_refl t)
+
+/-- **A common sequence of times.** If almost every path of `X` is continuous from the right at the
+time `s`, then there are times `u n > s` tending to `s`, not depending on the path, such that almost
+surely `X (u n)` tends to `X s`. The time `s` must not be isolated on the right, since otherwise
+there are no such times, and the filter `𝓝[>] s` must be countably generated, as it is in a
+first-countable time order. -/
+theorem _root_.Filter.Eventually.exists_seq_ae_tendsto_eval {Ω ι β : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [Preorder ι] [TopologicalSpace ι] [TopologicalSpace β] {X : ι → Ω → β} {s : ι}
+    [(𝓝[>] s).NeBot] [(𝓝[>] s).IsCountablyGenerated]
+    (hX : ∀ᵐ ω ∂P, ContinuousWithinAt (X · ω) (Ioi s) s) :
+    ∃ u : ℕ → ι, (∀ n, s < u n) ∧ Tendsto u atTop (𝓝 s) ∧
+      ∀ᵐ ω ∂P, Tendsto (fun n ↦ X (u n) ω) atTop (𝓝 (X s ω)) := by
+  obtain ⟨u, hu, hsu⟩ := exists_seq_forall_of_frequently
+    (eventually_mem_nhdsWithin (a := s) (s := Ioi s)).frequently
+  exact ⟨u, hsu, hu.mono_right nhdsWithin_le_nhds, hX.mono fun _ hω ↦ hω.tendsto.comp hu⟩
 
 end TauCeti.Probability

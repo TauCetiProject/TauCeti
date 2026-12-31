@@ -68,6 +68,9 @@ reconstruction of pseudoholomorphic curves from Seiberg–Witten solutions.
 
 * `TauCeti.contMDiff_orderedFlowOf_comp`: a `C^n` map from a normed space moved by the flows of
   compactly supported `C^n` fields is a `C^n` family of maps.
+* `TauCeti.exists_contMDiff_homotopy_orderedFlowOf_comp`: a `C^n` map followed by the ordered flow
+  of complete `C^n` fields is `C^n`, and homotopic to the map through the ordered flows for the
+  fractions of the times.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_comp`: the flow family of a map has an onto derivative
   at the times zero over the points where the fields span.
 * `TauCeti.eventually_isSubmersionAt_orderedFlowOf_comp`: the flow family of a smooth map is a
@@ -124,6 +127,29 @@ theorem contMDiff_orderedFlowOf_comp [CompleteSpace E] {X : Type*} [NormedAddCom
   rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
   exact (contMDiff_orderedFlowOf_uncurry hn hV hc).comp
     (contMDiff_fst.prodMk (hf.comp contMDiff_snd))
+
+/-- **A map followed by an ordered flow is homotopic to the map.** Let `g : N → M` be a `C^n` map,
+`1 ≤ n`, into a Hausdorff boundaryless manifold, and `V` finitely many complete `C^n` vector fields
+on `M`. For all times `t`, the map `φ = orderedFlowOf V t ∘ g` is `C^n`, and
+`(s, x) ↦ orderedFlowOf V (s • t) (g x)` is a homotopy from `g` to `φ`. -/
+theorem exists_contMDiff_homotopy_orderedFlowOf_comp [CompleteSpace E] {n : ℕ∞} (hn : 1 ≤ n)
+    [IsManifold I n M] (hV : ∀ i, ContMDiff I I.tangent n fun y ↦ (⟨y, V i y⟩ : TangentBundle I M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) {g : C(N, M)} (hg : ContMDiff J I n g)
+    (t : Fin k → ℝ) :
+    ∃ (φ : C(N, M)) (H : g.Homotopy φ), ContMDiff J I n φ ∧
+      (φ : N → M) = (fun x ↦ orderedFlowOf V t (g x)) ∧
+      ∀ s x, H (s, x) = orderedFlowOf V ((s : ℝ) • t) (g x) := by
+  have hΨ := contMDiff_orderedFlowOf_uncurry hn hV hc
+  have h0 (x : M) : orderedFlowOf V 0 x = x := congrFun (orderedFlowOf_zero V) x
+  let φ : C(N, M) := ⟨fun x ↦ orderedFlowOf V t (g x),
+    hΨ.continuous.comp (continuous_const.prodMk g.continuous)⟩
+  let H : g.Homotopy φ :=
+    { toFun p := orderedFlowOf V ((p.1 : ℝ) • t) (g p.2)
+      continuous_toFun := hΨ.continuous.comp
+        (f := fun p : unitInterval × N ↦ ((p.1 : ℝ) • t, g p.2)) (by fun_prop)
+      map_zero_left x := by simp [h0]
+      map_one_left x := by simp [φ] }
+  exact ⟨φ, H, hΨ.comp (contMDiff_const.prodMk hg), rfl, fun _ _ ↦ rfl⟩
 
 /-- **The flow family of a map has an onto derivative at time zero.** For complete `C¹` fields
 whose values at `f z` span its tangent space, the derivative of the family

@@ -91,9 +91,8 @@ private theorem exists_gramPoly_eq_hookNumber_smul_gramPoly_mul {γ κ ν : Youn
   obtain ⟨ζ, hζ⟩ := exists_gramPoly_eq_hookNumber_smul hνN hνn hmem
   refine ⟨ζ, hζ, fun x ↦ (schurMatrix_mulVec_eq_smul_iff_gramPoly hνn (diagonal x) ζ _).mpr ?_⟩
   -- `ζ` is a weight vector since both factors are.
-  have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ := by
-    have := schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec (hhw γ hγN) σ x
-    rwa [schurMatrix_mulVec_single_highestWeight] at this
+  have hwt : schurMatrix γ (diagonal x) *ᵥ eγ = (∏ a, x a ^ γ.rowLen (σ a)) • eγ :=
+    schurMatrix_diagonal_mulVec_evalVector_permMatrix (R := ℤ) hγN σ x
   rw [hζ, map_smul, map_mul, ← gramPoly_schurMatrix_mulVec, ← gramPoly_schurMatrix_mulVec,
     hwt, hhw κ hκN, map_smul, map_smul, smul_mul_smul_comm, smul_comm]
   simp only [pow_add, Finset.prod_mul_distrib, eκ]

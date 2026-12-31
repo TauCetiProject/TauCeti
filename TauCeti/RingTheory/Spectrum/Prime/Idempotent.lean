@@ -7,11 +7,13 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Topology.Sets.Clopens
+public import TauCeti.Topology.Spectral.WLocal.Basic
+import TauCeti.RingTheory.Idempotents.Comparable
 import Mathlib.RingTheory.Ideal.IdempotentFG
 import Mathlib.Tactic.Ring
 
 /-!
-# Idempotents along maps of prime spectra
+# Idempotents and clopen subsets of prime spectra
 
 Idempotents of a commutative ring correspond to clopen subsets of its prime spectrum
 (`PrimeSpectrum.isIdempotentElemEquivClopens`), and a ring homomorphism `f : R →+* S` sends the
@@ -34,6 +36,10 @@ The zero locus of a finitely generated idempotent ideal is open and closed
 The second statement in the list is the mechanism by which universal homeomorphisms preserve
 idempotent lifting, and hence henselian pairs.
 
+If any two elements of the ring become comparable for divisibility after partitioning by an
+idempotent, every open cover of the prime spectrum splits into clopen pieces
+(`PrimeSpectrum.openCoversSplit_of_idempotent_comparability`).
+
 ## References
 
 * [Stacks Project, Lemma 10.21.3](https://stacks.math.columbia.edu/tag/00EE), idempotents and
@@ -45,6 +51,30 @@ public section
 namespace PrimeSpectrum
 
 open TopologicalSpace
+
+/-- The prime spectrum has split open covers if any two elements of the ring become comparable
+for divisibility after partitioning by an idempotent. -/
+theorem openCoversSplit_of_idempotent_comparability {R : Type*} [CommRing R]
+    (hcomp : ∀ a b : R, ∃ e : R, IsIdempotentElem e ∧ a ∣ e * b ∧ b ∣ (1 - e) * a) :
+    TauCeti.OpenCoversSplit (PrimeSpectrum R) := by
+  apply (TauCeti.openCoversSplit_iff _).mpr
+  intro x
+  obtain ⟨y, hy, hyclosed⟩ :=
+    isClosed_connectedComponent.exists_closed_singleton ⟨x, mem_connectedComponent⟩
+  refine ⟨y, ⟨hy, hyclosed⟩, ?_⟩
+  rintro z ⟨hz, hzclosed⟩
+  by_contra hzy
+  have hzmax := (isClosed_singleton_iff_isMaximal z).mp hzclosed
+  have hnot : ¬ z.asIdeal ≤ y.asIdeal := fun hle ↦
+    hzy (PrimeSpectrum.ext (hzmax.eq_of_le y.isPrime.ne_top hle))
+  obtain ⟨g, hgz, hgm⟩ := not_le_iff_exists_mem_notMem.mp hnot
+  obtain ⟨e, he', he, hge⟩ := TauCeti.exists_dvd_idempotent_of_notMem hcomp
+    ((isClosed_singleton_iff_isMaximal y).mp hyclosed) hgm
+  have hclopen : IsClopen (basicOpen e : Set (PrimeSpectrum R)) := isClopen_iff.mpr ⟨e, he, rfl⟩
+  have hye : y ∈ basicOpen e := (mem_basicOpen e y).mpr he'
+  have hze : z ∈ basicOpen e := hclopen.connectedComponent_subset hye
+    (by rwa [← connectedComponent_eq hy])
+  exact (mem_basicOpen e z).mp hze (z.asIdeal.mem_of_dvd hge hgz)
 
 /-- The zero locus of a finitely generated idempotent ideal is open and closed. -/
 theorem isClopen_zeroLocus_of_isIdempotentElem {R : Type*} [CommRing R] {I : Ideal R} (hfg : I.FG)
