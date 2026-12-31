@@ -26,6 +26,9 @@ that the radical contains the maximal ideal.
   power of each element of the maximal ideal.
 * `TauCeti.IsLocalRing.exists_mem_maximalIdeal_mem_nonZeroDivisors`: the maximal ideal of a local
   domain of positive dimension contains a non-zero-divisor.
+* `TauCeti.IsLocalRing.exists_pow_maximalIdeal_associated_of_ringKrullDim_le_one`: if the maximal
+  ideal is finitely generated, elements close enough to a non-zero-divisor in the topology of the
+  maximal ideal are associates of it.
 -/
 
 public section
@@ -82,17 +85,16 @@ theorem exists_mem_maximalIdeal_mem_nonZeroDivisors {R : Type*} [CommRing R] [Is
   obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
   exact ⟨t, ht, mem_nonZeroDivisors_of_ne_zero ht0⟩
 
-/-- In a local domain of dimension at most one with finitely generated maximal ideal, sufficiently
-high maximal-ideal adic approximations to a nonzero element are associates of that element. -/
+/-- In a local ring of dimension at most one with finitely generated maximal ideal, sufficiently
+high maximal-ideal adic approximations to a non-zero-divisor are associates of that element. -/
 theorem exists_pow_maximalIdeal_associated_of_ringKrullDim_le_one {R : Type*} [CommRing R]
-    [IsLocalRing R] [IsDomain R] (hdim : ringKrullDim R ≤ 1)
-    (hfg : (maximalIdeal R).FG) (a : R) (ha : a ≠ 0) :
+    [IsLocalRing R] (hdim : ringKrullDim R ≤ 1) (hfg : (maximalIdeal R).FG) (a : R)
+    (ha : a ∈ nonZeroDivisors R) :
     ∃ n : ℕ, ∀ c : R, c - a ∈ maximalIdeal R ^ n → Associated a c := by
   apply Ideal.exists_pow_associated_of_le_radical_span_singleton _ hfg
     (ringJacobson_eq_maximalIdeal R).ge
   by_cases ham : a ∈ maximalIdeal R
-  · rw [TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim ham
-      (mem_nonZeroDivisors_of_ne_zero ha)]
+  · rw [TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim ham ha]
   · have hu : IsUnit a := notMem_maximalIdeal.mp ham
     rw [Ideal.span_singleton_eq_top.mpr hu, Ideal.radical_top]
     exact le_top
