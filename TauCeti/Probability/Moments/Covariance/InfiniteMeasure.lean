@@ -22,6 +22,8 @@ means are nonzero.
   integrable over an infinite measure when `X ∈ Lᵖ`, `Y ∈ L^q` with `0 < p, q < ∞` and `a, b ≠ 0`.
 * `ProbabilityTheory.covariance_eq_zero_of_not_isFiniteMeasure`: over an infinite measure, the
   covariance of two functions with nonzero means is `0`.
+* `ProbabilityTheory.abs_covariance_le_abs_integral_mul_of_not_isFiniteMeasure`: over an infinite
+  measure, the covariance of two square-integrable functions is at most `|∫ X Y|` in absolute value.
 -/
 
 public section
@@ -75,5 +77,22 @@ theorem covariance_eq_zero_of_not_isFiniteMeasure (hP : ¬IsFiniteMeasure P) (hX
     |>.not_integrable_sub_const_mul_sub_const one_ne_zero ENNReal.one_ne_top
       (memLp_one_iff_integrable.2 (Integrable.of_integral_ne_zero hY)) one_ne_zero
       ENNReal.one_ne_top hP hX hY
+
+/-- Over a measure of infinite mass, the covariance of two square-integrable functions is at most
+`|∫ X Y|` in absolute value. -/
+theorem abs_covariance_le_abs_integral_mul_of_not_isFiniteMeasure (hP : ¬IsFiniteMeasure P)
+    (hX : MemLp X 2 P) (hY : MemLp Y 2 P) : |cov[X, Y; P]| ≤ |∫ ω, X ω * Y ω ∂P| := by
+  by_cases hab : P[X] ≠ 0 ∧ P[Y] ≠ 0
+  · simp [covariance_eq_zero_of_not_isFiniteMeasure hP hab.1 hab.2]
+  by_cases h : Integrable (fun ω ↦ (X ω - P[X]) * (Y ω - P[Y])) P
+  swap
+  · simp [covariance, integral_undef h]
+  -- One of the means is zero, so the terms of first order integrate to zero.
+  have hXY : Integrable (fun ω ↦ X ω * Y ω) P := hX.integrable_mul hY
+  have h0 : ∫ ω, (X ω * Y ω - (X ω - P[X]) * (Y ω - P[Y])) ∂P = 0 := by
+    rcases not_and_or.1 hab with h' | h' <;>
+      simp [not_not.1 h', mul_sub, sub_mul, integral_const_mul, integral_mul_const]
+  rw [integral_sub hXY h, sub_eq_zero] at h0
+  rw [covariance, h0]
 
 end ProbabilityTheory

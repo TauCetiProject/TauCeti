@@ -84,6 +84,8 @@ continuous linear map with its rectangle formula.
   rectangle formula.
 * `MeasureTheory.MemLp.exists_memLp_prod_ae_ae_eq`: a function in `Lᵖ(μ; Lᵖ(ν; E))` with values
   represented by functions `g x` comes from a function in `Lᵖ(μ ⊗ ν; E)` with sections `g x`.
+* `MeasureTheory.MemLp.memLp_prod_of_ae_ae_eq`: a jointly a.e. strongly measurable function whose
+  sections represent an element of `Lᵖ(μ; Lᵖ(ν; E))` is in `Lᵖ(μ ⊗ ν; E)`, for `1 ≤ p ≤ ∞`.
 * `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq`: an a.e. strongly
   measurable family of `Lᵖ` functions over an s-finite measure has a jointly strongly measurable
   representative, even without integrability in the parameter.
@@ -656,6 +658,20 @@ theorem MemLp.exists_memLp_prod_ae_ae_eq {α β E : Type*} [MeasurableSpace α] 
   refine ⟨F, Lp.memLp F, hF, ?_⟩
   rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (Lp.aestronglyMeasurable F),
     eLpNorm_congr_ae (hF.mono fun x hx ↦ eLpNorm_congr_ae hx)]
+
+/-- A jointly a.e. strongly measurable function whose sections represent an `Lᵖ` family of `Lᵖ`
+functions, `1 ≤ p ≤ ∞`, is in `Lᵖ` of the product. -/
+theorem MemLp.memLp_prod_of_ae_ae_eq {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} [SFinite ν] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {G : α → Lp E p ν} (hG : MemLp G p μ) {f : α × β → E}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) (h : ∀ᵐ x ∂μ, G x =ᵐ[ν] fun y ↦ f (x, y)) :
+    MemLp f p (μ.prod ν) := by
+  refine (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 ?_
+  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf]
+  refine (eLpNorm_congr_eNorm_ae hf.eLpNorm_prod_right hG.aestronglyMeasurable ?_).trans_lt
+    hG.eLpNorm_lt_top
+  filter_upwards [h] with x hx
+  rw [← eLpNorm_congr_ae hx, eNorm_eq_self, Lp.eNorm_def]
 
 /-- A family of `Lᵖ` functions that is a.e. strongly measurable in the parameter has a
 jointly strongly measurable representative for `1 ≤ p < ∞`. No bound on the norms of the
