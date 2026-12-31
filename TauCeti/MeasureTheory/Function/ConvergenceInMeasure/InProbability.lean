@@ -45,6 +45,9 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
+* `TauCeti.TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong`: for finite measures,
+  continuous semilinear maps that tend to `0` in probability, applied to vectors bounded in
+  probability, give vectors that tend to `0` in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing`:
   for finite measures, if `Y` is bounded in probability and, for every interval `[s, t]` with
   `s < t`, the events that `X i` and `Y i` lie on opposite sides of it have vanishing measure,
@@ -313,6 +316,25 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
     fun i ↦ measure_mono fun ω hω ↦ ?_
   simp only [Set.mem_ofPred_eq, dist_zero_right, div_le_iff₀' hC] at hω ⊢
   exact hω.2.trans ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hω.1 (norm_nonneg _)))
+
+/-- For finite measures, if the continuous semilinear maps `T i` tend to `0` in probability in
+operator norm and the vectors `X i` are bounded in probability, then `T i (X i) → 0` in
+probability. -/
+theorem TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong {𝕜 𝕜₂ E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    [∀ i, IsFiniteMeasure (μ i)]
+    {T : ∀ i, Ω i → E →SL[σ] F} {X : ∀ i, Ω i → E} (hT : TendstoInProbability μ T l 0)
+    (hX : IsBoundedInProbabilityAlong μ X l) :
+    TendstoInProbability μ (fun i ω ↦ T i ω (X i ω)) l 0 := by
+  have hT' := hT.continuousAt_comp continuous_norm.continuousAt
+  rw [norm_zero] at hT'
+  have hX' : IsBoundedInProbabilityAlong μ (fun i ω ↦ ‖X i ω‖) l :=
+    hX.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le)
+  refine (hX'.smul_tendstoInProbability_zero hT').of_dist_le (.of_forall fun i ↦ .of_forall
+    fun ω ↦ ?_)
+  simpa only [dist_zero_right, smul_eq_mul, norm_mul, norm_norm, mul_comm] using
+    (T i ω).le_opNorm (X i ω)
 
 /-- If `|y| ≤ C` and `|x - y| ≥ 2 η`, then `x` and `y` are separated by two neighbouring points of
 the grid `-C + k η`, where the index `k` is at most `⌊2 C / η⌋`. -/

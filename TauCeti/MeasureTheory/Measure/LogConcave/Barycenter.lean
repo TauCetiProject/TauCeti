@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.EssSup
 public import TauCeti.MeasureTheory.Measure.LogConcave
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.SpecialFunctions.Log.RpowTendsto
@@ -47,6 +48,8 @@ moment measures.
 * `TauCeti.LogConcave.lintegral_mul_log_iSup_div_le`: `∫ f log (sup f / f) ≤ n ∫ f`.
 * `TauCeti.LogConcave.apply_le_exp_finrank_mul_apply_average`: Fradelizi's inequality
   `f x ≤ e ^ n * f b`.
+* `TauCeti.LogConcave.exp_neg_finrank_mul_essSup_le`: if `f μ` has barycenter `0`, then
+  `e ^ (-n) * ess sup f ≤ f 0`.
 * `TauCeti.logConcave_and_apply_neg_one_eq_exp_one_mul_apply_average`: equality holds for
   `f (t) = e ^ (-(t + 1))` on `[-1, ∞)`, whose integral is `1`
   (`TauCeti.lintegral_indicator_Ici_exp_neg_add_one`) and whose barycenter is `0`
@@ -332,6 +335,29 @@ theorem apply_le_exp_finrank_mul_apply_average (hf : LogConcave f)
     _ = ENNReal.ofReal M := (ENNReal.ofReal_toReal hS).symm
     _ ≤ ENNReal.ofReal (Real.exp (finrank ℝ E) * F b) := ENNReal.ofReal_le_ofReal hMb
     _ = _ := by rw [ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_toReal (hfne b)]
+
+/-- **The density at the barycenter.** Let `f` be a log-concave function on a finite-dimensional
+real normed space `E` with finite integral against an additive Haar measure `μ`, such that the
+measure `f μ` has barycenter `0`. Then `e ^ (-finrank E) * ess sup f ≤ f 0`. This is Fradelizi's
+inequality `TauCeti.LogConcave.apply_le_exp_finrank_mul_apply_average` for the essential supremum;
+the integral of `f` may be `0` here, since the essential supremum is then `0`. On `ℝ`, equality
+holds for exponential densities translated to their barycenter
+(`TauCeti.Probability.exponentialPDF_inv_eq_exp_neg_one_mul_essSup`). -/
+theorem exp_neg_finrank_mul_essSup_le (hf : LogConcave f) (htop : ∫⁻ x, f x ∂μ ≠ ∞)
+    (hbar : ∫ x, x ∂μ.withDensity f = 0) :
+    ENNReal.ofReal (Real.exp (-finrank ℝ E)) * essSup f μ ≤ f 0 := by
+  rcases eq_or_ne (∫⁻ x, f x ∂μ) 0 with h0 | h0
+  · simp [ENNReal.essSup_eq_zero_iff.2 ((lintegral_eq_zero_iff' hf.aemeasurable).1 h0)]
+  have hb : ⨍ x, x ∂μ.withDensity f = 0 := by rw [average_eq, hbar, smul_zero]
+  calc ENNReal.ofReal (Real.exp (-finrank ℝ E)) * essSup f μ
+      ≤ ENNReal.ofReal (Real.exp (-finrank ℝ E)) *
+          (ENNReal.ofReal (Real.exp (finrank ℝ E)) * f 0) := by
+        gcongr
+        exact essSup_le_of_ae_le _ (.of_forall fun x ↦
+          hb ▸ hf.apply_le_exp_finrank_mul_apply_average h0 htop x)
+    _ = f 0 := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+        simp
 
 end TauCeti.LogConcave
 

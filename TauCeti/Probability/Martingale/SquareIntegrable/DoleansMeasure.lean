@@ -61,8 +61,8 @@ theorem MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral
     (huv : u ≤ v) (hv : MemLp (M v) 2 P) {S : Set Ω} (hS : MeasurableSet[𝓕 u] S) :
     P.doleansMeasureOfMono A (Ioc u v ×ˢ S) = ∫⁻ ω in S, ‖M v ω - M u ω‖ₑ ^ 2 ∂P := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  have hA (t : ι) : Measurable (A t) := (hMA.stronglyMeasurable_of_sub
-    (fun t ↦ ((hM.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
+  have hA (t : ι) : Measurable (A t) :=
+    (hM.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA t).mono (𝓕.le t) le_rfl
   have hMvu : Integrable (fun ω ↦ ‖M v ω‖ ^ 2 - ‖M u ω‖ ^ 2) P :=
     hv.norm.integrable_sq.sub (hM.memLp_of_le huv one_le_two hv).norm.integrable_sq
   have hA_int : Integrable (fun ω ↦ A v ω - A u ω) P :=
@@ -99,8 +99,8 @@ theorem MeasureTheory.Martingale.setLIntegral_doleansMeasureOfMono
     ∫⁻ p in s ×ˢ S, f p ∂P.doleansMeasureOfMono A
       = ∫⁻ ω in S, ∫⁻ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  have hA (t : ι) : Measurable (A t) := (hMA.stronglyMeasurable_of_sub
-    (fun t ↦ ((hM.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
+  have hA (t : ι) : Measurable (A t) :=
+    (hM.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA t).mono (𝓕.le t) le_rfl
   exact Measure.setLIntegral_doleansMeasureOfMono
     (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) hs hS hf
 
@@ -112,8 +112,8 @@ theorem TauCeti.IsSquareIntegrable.isFiniteMeasure_doleansMeasureOfMono
     (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
     IsFiniteMeasure (P.doleansMeasureOfMono A) := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  have hA (t : ι) : Measurable (A t) := (hMA.stronglyMeasurable_of_sub
-    (fun t ↦ ((hM.martingale.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
+  have hA (t : ι) : Measurable (A t) :=
+    (hM.martingale.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA t).mono (𝓕.le t) le_rfl
   have hC := hM.iSup_eLpNorm_lt_top
   set C := ⨆ t, eLpNorm (M t) 2 P
   refine ⟨?_⟩

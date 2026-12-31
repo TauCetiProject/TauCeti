@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
+public import TauCeti.RepresentationTheory.Induction.Mackey.OrbitUnion
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey.Basic
 
 /-!
 # Examples for the Mackey decomposition of compact induction
@@ -17,6 +18,10 @@ orbit representations of a trivial representation are trivial. In `GL₂`, the c
 element which defines the orbit representation exchanges the entries of a diagonal matrix. When `H`
 and `Q` have a single double coset, every vector of the compact induction from `Q ∩ H` to `Q`
 extends uniquely to one from `H` to `G`.
+
+If a closed subgroup `B` has exactly two double cosets `B w B` and `B` in `G`, as a Borel subgroup
+of `GL₂` has, then listing the big cell first gives open unions of orbits, as the Mackey filtration
+of the restriction to `B` of a representation induced from `B` requires.
 -/
 
 public section
@@ -84,5 +89,40 @@ example (hQ : IsOpen (Q : Set G)) [Subsingleton (DoubleCoset.Quotient (Q : Set G
     simpa [e] using (hf q).trans h.symm
 
 end SingleCoset
+
+section TwoDoubleCosets
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {B : Subgroup G}
+  {w : G}
+
+/-- If `B` is closed and `B w B` and `B` are the double cosets of `B` in `G`, the numbering which
+lists the big cell first has open unions of orbits. -/
+example (hB : IsClosed (B : Set G))
+    (hw : Bijective fun i ↦ DoubleCoset.mk B B (![w, 1] i)) (n : ℕ) :
+    IsOpen (mackeyOrbitUnion B B ![w, 1] n : Set (G ⧸ B)) := by
+  match n with
+  | 0 => simp
+  | 1 =>
+    -- The big cell is the complement of the base point.
+    have h := range_mackeyCoset_eq_sdiff hw.injective 1
+    have h₂ : mackeyOrbitUnion B B ![w, 1] (((1 : Fin 2) : ℕ) + 1) = ⊤ :=
+      mackeyOrbitUnion_eq_top hw.surjective le_rfl
+    have h₁ : range (mackeyCoset (![w, 1] 1) B B) = {((1 : G) : G ⧸ B)} := by
+      refine Subset.antisymm ?_ (singleton_subset_iff.2 ⟨((1 : B) : B ⧸ _), by
+        rw [mackeyCoset_mk]
+        simp⟩)
+      rintro _ ⟨u, rfl⟩
+      induction u using QuotientGroup.induction_on with | H u =>
+      simp
+    rw [h₂, h₁, SubMulAction.coe_top, ← compl_eq_univ_sdiff, Fin.val_one] at h
+    -- `G ⧸ B` is a T1 space because `B` is closed.
+    have := hB
+    rw [← isClosed_compl_iff, ← h]
+    exact isClosed_singleton
+  | n + 2 =>
+    rw [mackeyOrbitUnion_eq_top hw.surjective (by lia)]
+    simp
+
+end TwoDoubleCosets
 
 end TauCeti

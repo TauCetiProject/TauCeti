@@ -108,8 +108,8 @@ theorem preimage_left_eq_top_of_mem_infinitesimalPoints {G : Over S} [GrpObj G]
     {X X' : Scheme.{u}} {t : X ⟶ S} {i : X' ⟶ X} [Surjective i] {U : G.left.Opens}
     (hU : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ U = ⊤) {y : Over.mk t ⟶ G}
     (hy : y ∈ infinitesimalPoints G i t) : y.left ⁻¹ᵁ U = ⊤ := by
-  refine Scheme.Hom.preimage_eq_top_of_comp_of_surjective i y.left ?_
-  rw [mem_infinitesimalPoints_iff_left.1 hy, Scheme.Hom.comp_preimage, hU,
-    Scheme.Hom.preimage_top]
+  refine (i.preimage_eq_top_iff_of_surjective (y.left ⁻¹ᵁ U)).mp ?_
+  rw [← Scheme.Hom.comp_preimage, mem_infinitesimalPoints_iff_left.1 hy,
+    Scheme.Hom.comp_preimage, hU, Scheme.Hom.preimage_top]
 
 end TauCeti.GroupScheme

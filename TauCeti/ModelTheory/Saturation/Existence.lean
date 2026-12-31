@@ -234,15 +234,10 @@ private theorem isSaturated_limit (M : Type w) [L.Structure M] [Nonempty (Limit 
   let r : L.Formula (ι ⊕ Unit) → L.Formula ((stage (L := L) M n).1 ⊕ Unit) :=
     fun φ => φ.relabel (Sum.map b id)
   obtain ⟨z, hz⟩ := stageEmb_exists_realize M n (r '' Φ) fun s hs => by
-    classical
-    obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
-    obtain ⟨y, hy⟩ := Formula.exists_forall_realize_of_forall_realize_imp
-      (fun φ => ((limitEmb M n).map_formula φ b).1) t (by
-        obtain ⟨x, hx⟩ := hΦ t ht
-        exact ⟨fun _ => x, hx⟩)
-    refine ⟨y (), fun φ hφ => ?_⟩
-    obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.1 hφ
-    simpa [r, Formula.realize_relabel, Sum.elim_comp_map] using hy ψ hψ
+    obtain ⟨y, hy⟩ := Formula.exists_forall_realize_image_relabel_of_forall_realize_imp (b := id)
+      (fun φ => ((limitEmb M n).map_formula φ b).1)
+      (fun t ht => let ⟨x, hx⟩ := hΦ t ht; ⟨fun _ => x, hx⟩) s hs
+    exact ⟨y (), hy⟩
   refine ⟨limitEmb M (n + 1) z, fun φ hφ => ?_⟩
   have h := ((limitEmb M (n + 1)).map_formula (r φ) _).2 (hz _ ⟨φ, hφ, rfl⟩)
   rw [Formula.realize_relabel] at h

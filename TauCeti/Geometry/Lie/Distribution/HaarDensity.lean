@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Distribution.Basic
-public import TauCeti.RepresentationTheory.Compact.Haar
-import TauCeti.RepresentationTheory.Compact.Averaging
+public import TauCeti.RepresentationTheory.Compact.Convolution
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
+import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 
 /-!
 # Densities on a compact subgroup as distributions
@@ -26,6 +28,11 @@ translate of `a`.
 * `TauCeti.CompactlySupportedDistribution.haarDensity_mem_supportedOn`: it is supported on `K`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_haarDensity`,
   `TauCeti.CompactlySupportedDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
+* `TauCeti.CompactlySupportedDistribution.haarDensity_mul_apply`,
+  `TauCeti.CompactlySupportedDistribution.mul_haarDensity_apply`: convolution with a density
+  averages the translates of a distribution.
+* `TauCeti.CompactlySupportedDistribution.haarDensity_mul_haarDensity`: densities multiply by
+  convolution on `K`.
 
 ## References
 
@@ -104,6 +111,47 @@ theorem haarDensity_mul_delta (a : C(K, ℂ)) (k : K) :
   congr 1
   ext
   simp [restrict_apply]
+
+/-- Convolving a distribution on the left with a density averages its left translates:
+`((a · dk) * T) f = ∫ a(k) (δ_k * T) f dk`. -/
+theorem haarDensity_mul_apply (a : C(K, ℂ)) (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (haarDensity I K a * T) f = ∫ k : K,
+      a k * (delta (k : G) * T : CompactlySupportedDistribution I G) f ∂haarProb K := by
+  simp
+
+/-- Convolving a distribution on the right with a density averages its right translates:
+`(T * (a · dk)) f = ∫ a(k) (T * δ_k) f dk`. -/
+theorem mul_haarDensity_apply (T : CompactlySupportedDistribution I G) (a : C(K, ℂ))
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (T * haarDensity I K a) f = ∫ k : K,
+      a k * (T * delta (k : G) : CompactlySupportedDistribution I G) f ∂haarProb K := by
+  let _ : UniformSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := IsTopologicalAddGroup.rightUniformSpace _
+  have : IsUniformAddGroup C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
+  have hR : Continuous fun g : G ↦ f.comp (𝑹 I g) :=
+    ContMDiff.continuous_manifoldWeakWhitney
+      (f.contMDiff.comp ((contMDiff_mul I ∞).comp (contMDiff_snd.prodMk contMDiff_fst)))
+  -- The right translates `a(k) f(· k)` form a continuous family of smooth functions, whose integral
+  -- is `(a · dk) · f`. The functional `T` commutes with the integral.
+  let F : C(K, C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :=
+    ⟨fun k ↦ a k • f.comp (𝑹 I (k : G)), a.continuous.smul (hR.comp continuous_subtypeVal)⟩
+  have hF : convolutionOperator (haarDensity I K a) f = F.compactIntegral (haarProb K) := by
+    ext x
+    rw [← ContMDiffMap.evalCLM_apply x (F.compactIntegral _),
+      ContinuousLinearMap.apply_compactIntegral]
+    simp [F]
+  rw [mul_apply, hF]
+  refine (T.ofConv.apply_compactIntegral F).trans ?_
+  simp [F]
+
+/-- **The densities on `K` multiply by convolution on `K`.** -/
+theorem haarDensity_mul_haarDensity (a b : C(K, ℂ)) :
+    haarDensity I K a * haarDensity I K b =
+      haarDensity I K (convolutionCLM a (ContinuousMap.toLp 2 (haarProb K) ℂ b)) := by
+  ext f
+  simpa using (integral_convolutionCLM_toLp_smul a b
+    (f.contMDiff.continuous.comp continuous_subtypeVal)).symm
 
 end Translation
 

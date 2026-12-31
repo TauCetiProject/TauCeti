@@ -36,8 +36,8 @@ second, closing a finitely generated subgroup under division keeps it finitely g
 The degree function on homomorphisms is not used.
 
 The rank of `Hom(A, B)` is bounded here by `rank T_ℓ A * rank T_ℓ B`, in terms of the ranks of the
-Tate modules. The classical value `2 dim A` of the rank of `T_ℓ A` turns this into the bound
-`4 dim A dim B`.
+Tate modules. The value `2 dim A` of the rank of `T_ℓ A` (`AbelianVariety.finrank_tateModule`)
+turns this into the bound `4 dim A dim B`.
 
 ## Main results
 

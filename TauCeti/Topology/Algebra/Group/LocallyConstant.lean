@@ -24,7 +24,9 @@ additive form). Such a homomorphism whose kernel is open is locally constant, ev
 is only a `MulOneClass` (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open
 kernels are preserved by composition with a homomorphism out of the codomain
 (`MonoidHom.isOpen_ker_comp_left`, with its additive form) and by taking integer multiples of
-additive homomorphisms into an additive commutative group. On a compact group a homomorphism with
+additive homomorphisms into an additive commutative group. Composition with a continuous open
+homomorphism into the domain preserves and reflects open kernels (`MonoidHom.isOpen_ker_comp_iff`,
+with its additive form). On a compact group a homomorphism with
 open kernel has finite range (`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a
 commutative monoid it has finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a
 compact subgroup is finite when the kernel is open relative to it
@@ -102,6 +104,16 @@ that of `f`. -/]
 theorem isOpen_ker_comp_left {B : Type*} [MulOneClass A] [MulOneClass B] {f : G →* A}
     (hf : IsOpen (f.ker : Set G)) (g : A →* B) : IsOpen ((g.comp f).ker : Set G) :=
   Subgroup.isOpen_mono (fun x hx ↦ by simp [mem_ker.mp hx]) hf
+
+/-- The composite of a homomorphism `χ` with a continuous open homomorphism `f` into its domain has
+open kernel exactly when `χ` does. -/
+@[to_additive /-- The composite of an additive homomorphism `χ` with a continuous open additive
+homomorphism `f` into its domain has open kernel exactly when `χ` does. -/]
+theorem isOpen_ker_comp_iff {G' : Type*} [Group G'] [TopologicalSpace G'] [MulOneClass A]
+    (χ : G →* A) {f : G' →* G} (hf : Continuous f) (hf' : IsOpenMap f) :
+    IsOpen ((χ.comp f).ker : Set G') ↔ IsOpen (χ.ker : Set G) := by
+  rw [← comap_ker]
+  exact ⟨fun h ↦ Subgroup.isOpen_mono (Subgroup.map_comap_le _ _) (hf' _ h), fun h ↦ h.preimage hf⟩
 
 /-- A homomorphism with open kernel is locally constant. -/
 @[to_additive /-- An additive homomorphism with open kernel is locally constant. -/]
