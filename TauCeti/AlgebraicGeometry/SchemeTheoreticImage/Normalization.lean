@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Components
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 /-!
 # Normalizations of scheme-theoretic images
