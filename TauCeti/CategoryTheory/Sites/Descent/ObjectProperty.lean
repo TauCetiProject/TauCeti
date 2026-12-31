@@ -65,6 +65,11 @@ class IsLocal (P : F.ObjectProperty) (J : GrothendieckTopology C) : Prop where
     (h : ∀ ⦃V : C⦄ (f : V ⟶ U), R f → P.prop _ ((F.map f.op.toLoc).toFunctor.obj M)) :
     P.prop _ M
 
+/-- A property which is local for a topology is local for every coarser topology. -/
+lemma IsLocal.of_le {P : F.ObjectProperty} {J K : GrothendieckTopology C} (h : J ≤ K)
+    [P.IsLocal K] : P.IsLocal J where
+  prop_of_covering hR := prop_of_covering (h _ hR)
+
 variable (P : F.ObjectProperty) (J : GrothendieckTopology C) [P.IsClosedUnderMapObj]
 
 /-- A local property which is stable under pullback can be tested on a covering sieve. -/

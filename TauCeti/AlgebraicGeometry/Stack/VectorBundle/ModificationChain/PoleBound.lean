@@ -25,10 +25,11 @@ Let `Y` be a scheme over `S`, and let `I_j` and `J_j` be ideal sheaves on `Y`. O
 rank `n`, consider the points over `T` for which the poles of `E_j ⤳ E_{j + 1}` are bounded by the
 inverse image of `I_j` in `T ×_S Y`, and those of its inverse by the inverse image of `J_j`. If the
 `I_j` and `J_j` define relative effective Cartier divisors, this condition is stable under base
-change, and if the modifications are defined on complements of such divisors, it is local for the
-fppf topology. It is a closed condition if in addition `Y ⟶ S` is quasi-compact and locally of
-finite presentation, and the divisors are finite over `S`: for a point over an affine scheme `T`, it
-holds exactly over a closed subscheme of `T`.
+change. If the modifications are defined on opens with quasi-compact inclusions which contain the
+complements of such divisors, it is local for the fpqc topology. It is a closed condition if in
+addition `Y ⟶ S` is quasi-compact and locally of finite presentation, and the latter divisors are
+finite over `S`: for a point over an affine scheme `T`, it holds exactly over a closed subscheme of
+`T`.
 
 The case of a curve and the graphs of its legs is treated in
 `TauCeti.AlgebraicGeometry.Stack.VectorBundle.GlobalHecke.PoleBound`.
@@ -39,7 +40,7 @@ The case of a curve and the graphs of its legs is treated in
   chains of modifications with bounded poles;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.isClosedUnderMapObj_isPoleBounded`,
   `TauCeti.AlgebraicGeometry.modificationChainStack.isLocal_isPoleBounded`: base change and descent
-  for the fppf topology;
+  for the fpqc topology;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.isClosed_ofObjectProperty_isPoleBounded`: the
   points with bounded poles form a closed substack.
 -/
@@ -124,6 +125,8 @@ lemma isPoleBounded_prop_map_iff (g : T' ⟶ T) (x : (modificationChainStack n U
     rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
     exact Over.fiberProduct_obj_map_comp_fiberProductSnd Y g
   rw [isPoleBounded_prop_iff, funext fun j ↦ hcomap (I j), funext fun j ↦ hcomap (J j)]
+  -- The chain on the right is the object of the composite functor in `mapObjEquivIso`, by definition
+  -- of `Functor.comp`, `Functor.core` and `Core.inclusion`.
   exact (ModificationChain.isPoleBounded _ _).prop_iff_of_iso
     ((Core.inclusion _).mapIso ((modificationChainStack.mapObjEquivIso n U g).app x))
 
@@ -142,19 +145,22 @@ theorem isClosedUnderMapObj_isPoleBounded (hI : ∀ j, (I j).IsRelativeEffective
     have := fun j ↦ key (hI j)
     have := fun j ↦ key (hJ j)
     exact (isPoleBounded_prop_map_iff g.as.unop x).mpr
-      (ModificationChain.isPoleBounded.pullback hx _ _)
+      (ModificationChain.isPoleBounded.pullback
+        ((isPoleBounded_prop_iff (T := T.as.unop) x).mp hx) _ _)
 
-/-- **Bounds on poles are local for the fppf topology.** -/
+/-- **Bounds on poles are local for the fpqc topology**, if the inclusions of the opens `U_j` are
+quasi-compact, and each `U_j` contains the complement of a relative effective Cartier divisor `D_j`
+over `S`. The ideals `I_j` and `J_j` are arbitrary. -/
 theorem isLocal_isPoleBounded [∀ j, QuasiCompact (U j).ι]
     (hD : ∀ j, (D j).IsRelativeEffectiveCartier Y.hom) (hU : ∀ j, (D j).support.compl ≤ U j) :
-    (isPoleBounded n U I J).IsLocal (Scheme.fppfTopology.over S) where
+    (isPoleBounded n U I J).IsLocal (Scheme.fpqcTopology.over S) where
   prop_of_covering {T x R} hR h := by
     have := fun j ↦ (hD j).isSchemeTheoreticallyDominant_preimage_ι
       (IsPullback.of_hasPullback T.hom Y.hom).flip (hU j)
     -- Every point `z` of `T ×_S Y` lies in the image of the base change of a flat arrow of `R`.
     choose Z g₀ hflat hg₀ y hy using fun z : ↥(pullback T.hom Y.hom) ↦
-      Scheme.exists_flat_mem_range_of_mem_fpqcTopology (Scheme.fppfTopology_le_fpqcTopology _
-        ((GrothendieckTopology.mem_over_iff _ _).mp hR)) (pullback.fst T.hom Y.hom z)
+      Scheme.exists_flat_mem_range_of_mem_fpqcTopology
+        ((GrothendieckTopology.mem_over_iff _ _).mp hR) (pullback.fst T.hom Y.hom z)
     let g (z) : Over.mk (g₀ z ≫ T.hom) ⟶ T := Over.homMk (g₀ z)
     have hg (z) : R (g z) := (Sieve.overEquiv_iff _ _).mp (hg₀ z)
     have sq (z) := Over.isPullback_fiberProduct_obj_map Y (g z)
@@ -176,9 +182,11 @@ theorem isLocal_isPoleBounded [∀ j, QuasiCompact (U j).ι]
     exact (isPoleBounded_prop_map_iff (g z) x).mp (h (g z) (hg z))
 
 /-- **Bounds on poles are closed conditions.** Let `Y` be quasi-compact and locally of finite
-presentation over `S`. If the modifications are defined on the complements of relative effective
-Cartier divisors `D_j` which are finite over `S`, then the bounded points form a closed substack of
-the stack of chains of modifications. -/
+presentation over `S`. Suppose that the inclusions of the opens `U_j` are quasi-compact, and that
+each `U_j` contains the complement of a relative effective Cartier divisor `D_j` which is finite
+over `S`. If the bounds given by the `I_j` and `J_j` are stable under base change and local for the
+fppf topology, for instance by `isClosedUnderMapObj_isPoleBounded` and `isLocal_isPoleBounded`, then
+the bounded points form a closed substack of the stack of chains of modifications. -/
 theorem isClosed_ofObjectProperty_isPoleBounded [QuasiCompact Y.hom]
     [LocallyOfFinitePresentation Y.hom] [∀ j, QuasiCompact (U j).ι]
     [hDfin : ∀ j, IsFinite ((D j).subschemeι ≫ Y.hom)]
@@ -199,14 +207,11 @@ theorem isClosed_ofObjectProperty_isPoleBounded [QuasiCompact Y.hom]
     (fun j ↦ (hD' j).isEffectiveCartier.fg_ideal)
     fun j ↦ ((D j).compl_support_comap _).le.trans (Scheme.Hom.preimage_mono _ (hU j))).exists
   have hpow (j : Fin k) := isRelativeEffectiveCartier_pow (hD' j) m
-  have (j : Fin k) : LocallyOfFinitePresentation
+  have hfp (j : Fin k) : LocallyOfFinitePresentation
       ((D' j ^ m).subschemeι ≫ pullback.fst T.hom Y.hom) :=
     locallyOfFinitePresentation_subschemeι_comp_of_isEffectiveCartier (hpow j).isEffectiveCartier
-  have (j : Fin k) : IsFinite ((D' j ^ m).subschemeι ≫ pullback.fst T.hom Y.hom) := by
-    have h := this j
-    have hj := (D j).isFinite_comap_subschemeι_comp_of_isPullback sq
-    rw [← Finset.card_fin m, ← Finset.prod_const] at h ⊢
-    exact isFinite_prod_subschemeι_comp _ fun _ _ ↦ hj
+  have hfin (j : Fin k) : IsFinite ((D' j ^ m).subschemeι ≫ pullback.fst T.hom Y.hom) :=
+    isFinite_pow_subschemeι_comp m ((D j).isFinite_comap_subschemeι_comp_of_isPullback sq)
   obtain ⟨K, hK⟩ := ModificationChain.exists_forall_isPoleBounded_pullback_iff
     (I := fun j ↦ (I j).comap (pullback.snd T.hom Y.hom))
     (J := fun j ↦ (J j).comap (pullback.snd T.hom Y.hom)) hpow hpow

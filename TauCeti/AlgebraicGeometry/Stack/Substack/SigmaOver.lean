@@ -72,15 +72,18 @@ private lemma prop_map_lift_iff (P : F.ObjectProperty) [P.IsClosedUnderMapObj]
 with the property `P`. -/
 def ofObjectProperty (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedUnderIsomorphisms]
     [P.IsLocal (Scheme.fppfTopology.over S)] : Substack (sigmaOver F) where
+  -- The fibre of `(sigmaOver F).toSchPseudofunctor` over `T` is `Obj F T` by definition
+  -- (`sigmaOver_toSchPseudofunctor`), and the object of `F` in the pullback of `x` along `g` is the
+  -- pullback of `x.fiber` along `lift g x.base` (`map_obj_fiber`). The fields below use both.
   prop T := fun x : Obj F T.as.unop ↦ P.prop _ x.fiber
   isClosedUnderMapObj := ⟨fun {_ _ x} hx g ↦
     P.map_obj hx (Pseudofunctor.sigmaOver.lift g.as.unop (Obj.base x)).op.toLoc⟩
   isClosedUnderIsomorphisms := ⟨fun T ↦ ⟨fun {x y} (e : (x : Obj F T.as.unop) ≅ y) hx ↦ by
     obtain ⟨a, x⟩ := x
     obtain ⟨b, y⟩ := y
-    obtain ⟨h, φ⟩ := e.hom
-    obtain rfl : a = b := h
-    exact (P.prop _).prop_of_iso (asIso φ ≪≫ pullId F _ (vert_rfl a) y) hx⟩⟩
+    obtain rfl : a = b := Pseudofunctor.sigmaOver.Hom.base_eq e.hom
+    exact (P.prop _).prop_of_iso
+      (asIso (Pseudofunctor.sigmaOver.Hom.fiber e.hom) ≪≫ pullId F _ (vert_rfl a) y) hx⟩⟩
   isLocal := ⟨fun {T x R} hR h ↦ by
     refine Pseudofunctor.ObjectProperty.IsLocal.prop_of_covering (P := P)
       (J := Scheme.fppfTopology.over S) (R := (Sieve.overEquiv (Over.mk (Obj.base x))).symm R)
@@ -96,6 +99,17 @@ variable (P : F.ObjectProperty) [P.IsClosedUnderMapObj] [P.IsClosedUnderIsomorph
 lemma ofObjectProperty_prop_iff {T : Scheme.{u}}
     (x : (sigmaOver F).toSchPseudofunctor.obj (.mk (op T))) :
     (ofObjectProperty P).prop _ x ↔ P.prop _ (Obj.fiber x) := Iff.rfl
+
+/-- The pullback of a pair along `r` belongs to the substack given by `P` if and only if the
+pullback of its object of `F` along `sigmaOver.lift r _` has `P`. -/
+private lemma ofObjectProperty_prop_map_iff {T T' : Scheme.{u}} (r : T' ⟶ T)
+    (x : (sigmaOver F).toSchPseudofunctor.obj (.mk (op T))) :
+    (ofObjectProperty P).prop _
+        (((sigmaOver F).toSchPseudofunctor.map r.op.toLoc).toFunctor.obj x) ↔
+      P.prop _ ((F.map (Pseudofunctor.sigmaOver.lift r (Obj.base x)).op.toLoc).toFunctor.obj
+        (Obj.fiber x)) :=
+  -- The object of `F` in the pullback is the pullback on the right by definition (`map_obj_fiber`).
+  ofObjectProperty_prop_iff P _
 
 /-- The substack given by `P` is contained in the one given by `Q` if `P` implies `Q`. -/
 lemma ofObjectProperty_le_iff {Q : F.ObjectProperty} [Q.IsClosedUnderMapObj]
@@ -113,11 +127,15 @@ theorem isClosed_ofObjectProperty_iff : (ofObjectProperty P).IsClosed ↔
         P.prop _ ((F.map r.op.toLoc).toFunctor.obj x) ↔ K ≤ r.left.ker := by
   rw [isClosed_iff_forall_exists_le_ker]
   refine ⟨fun h T _ x ↦ ?_, fun h T (_ : IsAffine T) x ↦ ?_⟩
-  · obtain ⟨K, hK⟩ := h (T := T.left) ⟨T.hom, x⟩
-    exact ⟨K, fun T' r ↦ (prop_map_lift_iff P r x).symm.trans (hK r.left)⟩
+  · -- The pair `(T.hom, x)` is an object of `sigmaOver F` over `T.left` by definition of its fibres.
+    let z : Obj F T.left := ⟨T.hom, x⟩
+    obtain ⟨K, hK⟩ := h (T := T.left) z
+    exact ⟨K, fun T' r ↦ (prop_map_lift_iff P r x).symm.trans
+      ((ofObjectProperty_prop_map_iff P r.left z).symm.trans (hK r.left))⟩
   · have : IsAffine (Over.mk (Obj.base x)).left := ‹IsAffine T›
     obtain ⟨K, hK⟩ := h (T := Over.mk (Obj.base x)) (Obj.fiber x)
-    exact ⟨K, fun T' r ↦ hK (Pseudofunctor.sigmaOver.lift r (Obj.base x))⟩
+    exact ⟨K, fun T' r ↦ (ofObjectProperty_prop_map_iff P r x).trans
+      (hK (Pseudofunctor.sigmaOver.lift r (Obj.base x)))⟩
 
 /-- Taking the substack given by a property is compatible with inverse images along morphisms of
 stacks over `S`. -/

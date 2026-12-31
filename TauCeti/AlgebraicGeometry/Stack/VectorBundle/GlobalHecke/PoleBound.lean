@@ -82,9 +82,12 @@ instance : (isPoleBounded p n x a b).IsClosedUnderMapObj :=
   modificationChainStack.isClosedUnderMapObj_isPoleBounded
     (isRelativeEffectiveCartier_legsIdeal p x a) (isRelativeEffectiveCartier_legsIdeal p x b)
 
-instance : (isPoleBounded p n x a b).IsLocal (Scheme.fppfTopology.over S.left) :=
+instance : (isPoleBounded p n x a b).IsLocal (Scheme.fpqcTopology.over S.left) :=
   modificationChainStack.isLocal_isPoleBounded (isRelativeEffectiveCartier_legsIdeal p x 1)
     fun j ↦ (compl_support_legsIdeal_one p x j).le
+
+instance : (isPoleBounded p n x a b).IsLocal (Scheme.fppfTopology.over S.left) :=
+  .of_le (GrothendieckTopology.over_mono Scheme.fppfTopology_le_fpqcTopology S.left)
 
 /-- **Points of the bounded Hecke stack.** A point of the Hecke stack over `t : T ⟶ S` has bounded
 poles if and only if the corresponding chain of modifications on `T ×_B X` has poles bounded by the

@@ -335,13 +335,14 @@ theorem hasPolesBoundedBy_iff_of_flat [QuasiCompact j] [QuasiSeparated j] [N.IsQ
         (pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N) =
       (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
         ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app N) := by
-    simpa [Adjunction.homEquiv_id] using key (𝟙 _)
+    simpa only [Adjunction.homEquiv_id, CategoryTheory.Functor.map_id, Functor.comp_obj,
+      Category.comp_id] using key (𝟙 _)
   have ha' : a ≫ (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
         ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app N) =
       (I.comap (g i)).tensorSheafι _ ≫ (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
         ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app M ≫ (pullback (g' i)).map φ) := by
     rw [Adjunction.homEquiv_unit, reassoc_of% ha, ← Adjunction.homEquiv_naturality_right]
-    simp
+    simp only [Category.assoc, Iso.hom_inv_id_app, Functor.comp_obj, Category.comp_id]
   refine ⟨e.hom ≫ a, (cancel_mono
     ((pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N))).mp ?_⟩
   simp only [Functor.map_comp, Category.assoc, hu, ha', key, reassoc_of% he]
