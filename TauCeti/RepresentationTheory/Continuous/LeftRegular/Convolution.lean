@@ -15,14 +15,16 @@ import Mathlib.MeasureTheory.Group.Integral
 
 Let `μ` be a measure on a group `G` that is invariant under left translation and inversion. For
 `f` and `g` in `L²(μ)` the convolution is a coefficient of the left regular representation, read at
-the inverse: `(f ⋆ₘ[μ] g) x = ⟪g', L_{x⁻¹} f⟫` with `g' y = conj (g y⁻¹)`. Strong continuity of the
-regular representation therefore makes `f ⋆ₘ[μ] g` a continuous function.
+the inverse: `(f ⋆ₘ[μ] g) x = ⟪g', L_{x⁻¹} f⟫` with `g' y = conj (g y⁻¹)`. If `G` is a
+topological group and `μ` is moreover locally finite and inner regular for compact sets on sets of
+finite measure, strong continuity of the regular representation makes `f ⋆ₘ[μ] g` continuous.
 
 ## Main statements
 
 * `MeasureTheory.mconvolution_apply_eq_inner_leftRegular`: the coefficient formula.
-* `MeasureTheory.MemLp.continuous_mconvolution`: the convolution of two `L²` functions is
-  continuous.
+* `MeasureTheory.MemLp.continuous_mconvolution`: on a topological group, the convolution of two `L²`
+  functions is continuous when `μ` is also locally finite and inner regular for compact sets on sets
+  of finite measure.
 
 ## References
 

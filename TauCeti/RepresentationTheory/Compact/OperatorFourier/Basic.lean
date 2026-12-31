@@ -32,7 +32,8 @@ Parseval's identity for functions in `L²(G)` is in
 `TauCeti/RepresentationTheory/Compact/OperatorFourier/Parseval.lean`. Fourier inversion is in
 `TauCeti/RepresentationTheory/Compact/OperatorFourier/Inversion.lean`: a convolution `f ⋆ g` of
 functions in `L²(G)` is at every point `x` the sum over a skeleton of the unitary dual of
-`dim m * trace (m.fourierCoeff g ∘ m.fourierCoeff f ∘ m.rep x)`.
+`dim m * trace (m.fourierCoeff g ∘ m.fourierCoeff f ∘ m.rep x)`. Both results need the scalar field
+to be algebraically closed; the formal properties in this file do not.
 
 ## Main definitions
 
@@ -122,39 +123,42 @@ theorem fourierCoeff_eq_integratedOperator (F : C(G, 𝕜)) :
 
 /-! ### Linearity and the `L¹` bound -/
 
+-- In the proofs below `simp` finds the module instance for `add_smul` and its analogues only when
+-- the operator `m.rep _` is given explicitly.
+
 /-- The Fourier coefficient only depends on the almost everywhere class of the function. -/
-theorem fourierCoeff_congr_ae (h : f =ᵐ[haarProb G] g) : m.fourierCoeff f = m.fourierCoeff g :=
-  integral_congr_ae (h.mono fun y hy ↦ by simp only [hy])
+theorem fourierCoeff_congr_ae (h : f =ᵐ[haarProb G] g) : m.fourierCoeff f = m.fourierCoeff g := by
+  simp only [fourierCoeff_def]
+  exact integral_congr_ae (h.mono fun y hy ↦ by simp only [hy])
 
 @[simp]
-theorem fourierCoeff_zero : m.fourierCoeff (0 : G → 𝕜) = 0 :=
-  (integral_congr_ae (.of_forall fun y ↦ zero_smul 𝕜 (m.rep y⁻¹))).trans
-    (integral_zero G _)
+theorem fourierCoeff_zero : m.fourierCoeff (0 : G → 𝕜) = 0 := by
+  simp only [fourierCoeff_def, Pi.zero_apply, zero_smul 𝕜 (m.rep _), integral_zero]
 
 theorem fourierCoeff_add (hf : Integrable f (haarProb G)) (hg : Integrable g (haarProb G)) :
-    m.fourierCoeff (f + g) = m.fourierCoeff f + m.fourierCoeff g :=
-  (integral_congr_ae (.of_forall fun y ↦ add_smul (f y) (g y) (m.rep y⁻¹))).trans
-    (integral_add (m.integrable_smul_rep_inv hf) (m.integrable_smul_rep_inv hg))
+    m.fourierCoeff (f + g) = m.fourierCoeff f + m.fourierCoeff g := by
+  simp only [fourierCoeff_def, Pi.add_apply, add_smul _ _ (m.rep _)]
+  exact integral_add (m.integrable_smul_rep_inv hf) (m.integrable_smul_rep_inv hg)
 
 theorem fourierCoeff_sub (hf : Integrable f (haarProb G)) (hg : Integrable g (haarProb G)) :
-    m.fourierCoeff (f - g) = m.fourierCoeff f - m.fourierCoeff g :=
-  (integral_congr_ae (.of_forall fun y ↦ sub_smul (f y) (g y) (m.rep y⁻¹))).trans
-    (integral_sub (m.integrable_smul_rep_inv hf) (m.integrable_smul_rep_inv hg))
+    m.fourierCoeff (f - g) = m.fourierCoeff f - m.fourierCoeff g := by
+  simp only [fourierCoeff_def, Pi.sub_apply, sub_smul _ _ (m.rep _)]
+  exact integral_sub (m.integrable_smul_rep_inv hf) (m.integrable_smul_rep_inv hg)
 
 @[simp]
-theorem fourierCoeff_neg (f : G → 𝕜) : m.fourierCoeff (-f) = -m.fourierCoeff f :=
-  (integral_congr_ae (.of_forall fun y ↦ neg_smul (f y) (m.rep y⁻¹))).trans (integral_neg _)
+theorem fourierCoeff_neg (f : G → 𝕜) : m.fourierCoeff (-f) = -m.fourierCoeff f := by
+  simp only [fourierCoeff_def, Pi.neg_apply, neg_smul _ (m.rep _), integral_neg]
 
 @[simp]
 theorem fourierCoeff_smul (c : 𝕜) (f : G → 𝕜) :
-    m.fourierCoeff (c • f) = c • m.fourierCoeff f :=
-  (integral_congr_ae (.of_forall fun y ↦ smul_assoc c (f y) (m.rep y⁻¹))).trans
-    (integral_smul c _)
+    m.fourierCoeff (c • f) = c • m.fourierCoeff f := by
+  simp only [fourierCoeff_def, Pi.smul_apply, smul_assoc, integral_smul]
 
 /-- **The Fourier coefficient is bounded by the `L¹` norm.** -/
 theorem norm_fourierCoeff_le (f : G → 𝕜) : ‖m.fourierCoeff f‖ ≤ ∫ y, ‖f y‖ ∂haarProb G := by
   have : Nontrivial (EuclideanSpace 𝕜 (Fin m.dim)) :=
     Representation.IsIrreducible.nontrivial m.isIrreducible
+  rw [fourierCoeff_def]
   refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun y ↦ ?_))
   simp only [norm_smul, m.isUnitary.norm_eq_one, mul_one]
 
@@ -200,6 +204,7 @@ theorem fourierCoeff_conj_comp_inv (f : G → 𝕜) :
     m.fourierCoeff (fun y ↦ conj (f y⁻¹)) = ContinuousLinearMap.adjoint (m.fourierCoeff f) := by
   have h := (starL' ℝ : (EuclideanSpace 𝕜 (Fin m.dim) →L[𝕜] EuclideanSpace 𝕜 (Fin m.dim)) ≃L[ℝ]
     _).integral_comp_comm (μ := haarProb G) fun y ↦ f y • m.rep y⁻¹
+  simp only [starL'_apply, ← fourierCoeff_def] at h
   rw [← ContinuousLinearMap.star_eq_adjoint, fourierCoeff_def, ← integral_inv_eq_self]
   refine Eq.trans (integral_congr_ae (.of_forall fun y ↦ ?_)) h
   simp [ContinuousLinearMap.star_eq_adjoint, m.isUnitary.adjoint_eq_inv]
@@ -216,6 +221,7 @@ theorem exists_fourierCoeff_eq_of_unitarilyEquivalent {m' : IrrepModel 𝕜 G}
             (e.symm : EuclideanSpace 𝕜 (Fin m'.dim) →L[𝕜] EuclideanSpace 𝕜 (Fin m.dim)) := by
   obtain ⟨e, he⟩ := ContRepresentation.unitarilyEquivalent_iff.1 h
   refine ⟨e, fun f ↦ ?_⟩
+  simp only [fourierCoeff_def]
   refine Eq.trans (integral_congr_ae (.of_forall fun y ↦ ?_))
     (e.toContinuousLinearEquiv.integral_comp_comp e.symm.toContinuousLinearEquiv _)
   ext1 v
@@ -289,8 +295,9 @@ theorem fourierCoeff_mconvolution_of_memLp_two (hf : MemLp f 2 (haarProb G))
   have hint : Integrable (fun x ↦ φ x • leftRegularLp 𝕜 G x F) (haarProb G) :=
     integrable_continuousMap G ⟨_, φ.continuous.smul (continuous_leftRegularLp_apply F)⟩
   calc ⟪w, m.fourierCoeff (f ⋆ₘ[haarProb G] g) v⟫_𝕜
-      = ∫ x, (f ⋆ₘ[haarProb G] g) x * φ x⁻¹ ∂haarProb G :=
-        m.inner_fourierCoeff_apply (integrable_continuousMap G
+      = ∫ x, (f ⋆ₘ[haarProb G] g) x * φ x⁻¹ ∂haarProb G := by
+        simp only [hφ]
+        exact m.inner_fourierCoeff_apply (integrable_continuousMap G
           ⟨_, hf.continuous_mconvolution hg⟩) w v
     _ = ∫ x, ⟪g', φ x • leftRegularLp 𝕜 G x F⟫_𝕜 ∂haarProb G := by
         rw [← integral_inv_eq_self]

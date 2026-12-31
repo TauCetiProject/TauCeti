@@ -13,9 +13,10 @@ import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Trace
 /-!
 # Fourier inversion for coefficients of the regular representation
 
-Let `G` be a compact group and let `models` be a skeleton of its unitary dual. A coefficient
-`x ↦ ⟪u, L_x v⟫` of the left regular representation on `L²(G)`, where `(L_x v) y = v (x⁻¹ * y)`, is
-a continuous function. This file proves that it is the sum of its Fourier series
+Let `G` be a compact group, let `𝕜` be an algebraically closed `RCLike` field, and let `models` be
+a skeleton of the unitary dual of `G` over `𝕜`. A coefficient `x ↦ ⟪u, L_x v⟫` of the left regular
+representation on `L²(G)`, where `(L_x v) y = v (x⁻¹ * y)`, is a continuous function. This file
+proves that it is the sum of its Fourier series
 
 `⟪u, L_x v⟫ = ∑ i, dim i * trace ((fourierCoeff u)† ∘ fourierCoeff v ∘ rep x⁻¹)`,
 
@@ -24,8 +25,10 @@ coefficient, read at `x⁻¹`, so it is continuous and is recovered at every poi
 coefficients `fourierCoeff g ∘ fourierCoeff f`
 (`TauCeti.IrrepModel.fourierCoeff_mconvolution_of_memLp_two`).
 
-Neither second countability of `G` nor measurability of the multiplication `G × G → G` for the
-product `σ`-algebra is assumed.
+The field must be algebraically closed because the result rests on Parseval's identity, hence on
+Schur orthogonality: over `ℝ` the weights `dim i` are wrong for irreducible representations whose
+commutant is larger than `ℝ`. Neither second countability of `G` nor measurability of the
+multiplication `G × G → G` for the product `σ`-algebra is assumed.
 
 ## Main statements
 
@@ -81,7 +84,7 @@ private theorem norm_traceCoeff_adjoint_comp_apply_le (m : IrrepModel 𝕜 G)
   exact ContinuousLinearMap.norm_traceCLM_adjoint_comp_le _ _
 
 /-- **Absolute convergence of the Fourier series of a regular coefficient**, in the supremum norm
-of `C(G, 𝕜)`. -/
+of `C(G, 𝕜)`, for an algebraically closed `𝕜`. -/
 theorem summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp (h : IsIrrepSkeleton models)
     (u v : Lp 𝕜 2 (haarProb G)) :
     Summable fun i ↦ ‖((models i).dim : 𝕜) •
@@ -99,8 +102,9 @@ theorem summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp (h : IsIrrep
   nlinarith [two_mul_le_add_sq ((models i).fourierCoeff u).hilbertSchmidtNorm
     ((models i).fourierCoeff v).hilbertSchmidtNorm]
 
-/-- **Fourier inversion for coefficients of the regular representation.** For `u` and `v` in
-`L²(G)`, the continuous function `x ↦ ⟪u, L_x v⟫` is the uniformly convergent sum of the functions
+/-- **Fourier inversion for coefficients of the regular representation.** For an algebraically
+closed `𝕜` and `u`, `v` in `L²(G)`, the continuous function `x ↦ ⟪u, L_x v⟫` is the uniformly
+convergent sum of the functions
 `x ↦ dim i * trace ((fourierCoeff u)† ∘ fourierCoeff v ∘ rep x⁻¹)`. -/
 theorem hasSum_dim_smul_traceCoeff_adjoint_fourierCoeff_comp (h : IsIrrepSkeleton models)
     (u v : Lp 𝕜 2 (haarProb G)) :
@@ -112,8 +116,9 @@ theorem hasSum_dim_smul_traceCoeff_adjoint_fourierCoeff_comp (h : IsIrrepSkeleto
   have hsum := (summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp h u v).of_norm.hasSum
   convert hsum using 1
   ext x
-  exact (hasSum_dim_mul_traceCoeff_apply h u v x).unique
-    (hsum.mapL (ContinuousMap.evalCLM 𝕜 x))
+  refine (hasSum_dim_mul_traceCoeff_apply h u v x).unique ?_
+  simpa only [ContinuousMap.evalCLM_apply, smul_apply, smul_eq_mul] using
+    hsum.mapL (ContinuousMap.evalCLM 𝕜 x)
 
 end RegularCoefficient
 
@@ -123,8 +128,9 @@ section Convolution
 
 variable {f g : G → 𝕜}
 
-/-- **Fourier inversion for a convolution.** For `f` and `g` in `L²(G)`, the convolution `f ⋆ g` is
-at every point `x` the sum of `dim i * trace (fourierCoeff g ∘ fourierCoeff f ∘ rep x)`. -/
+/-- **Fourier inversion for a convolution.** For an algebraically closed `𝕜` and `f`, `g` in
+`L²(G)`, the convolution `f ⋆ g` is at every point `x` the sum of
+`dim i * trace (fourierCoeff g ∘ fourierCoeff f ∘ rep x)`. -/
 theorem hasSum_dim_mul_trace_fourierCoeff_comp [IsAlgClosed 𝕜] {models : ι → IrrepModel 𝕜 G}
     (h : IsIrrepSkeleton models) (hf : MemLp f 2 (haarProb G)) (hg : MemLp g 2 (haarProb G))
     (x : G) :
