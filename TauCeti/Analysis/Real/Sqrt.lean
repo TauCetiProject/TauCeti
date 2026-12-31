@@ -74,8 +74,8 @@ The modular `√(1 + t²) - 1` is at most `|t|` and `t² / 2` and is locally Lip
 `y ↦ √(1 - y²) / y` recovers `|t|` from `1 / √(1 + t²)`, and `(√(1 + x²))⁻¹` is a strictly
 decreasing function of `|x|`. For `d ≠ 0` and `0 ≤ c`, a square
 factor cancels against its absolute value, `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`, as in changes of
-variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto
-`(0, ∞)`, and for `c > 0` the map `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. For
+variables. For `p > 0` the function `t ↦ t + √(t² + p)` is positive, and for `c > 0` the map
+`y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. For
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
@@ -169,8 +169,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.abs_mul_inv_sqrt_sq_mul_mul`: for `d ≠ 0` and `0 ≤ c`,
   `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`.
 * `Real.inv_sqrt_two_sq_add_inv_sqrt_two_sq`: `((√2)⁻¹)² + ((√2)⁻¹)² = 1`.
-* `Real.add_sqrt_sq_add_pos`, `Real.image_add_sqrt_sq_add_eq_Ioi`: for `p > 0`, the substitution
-  `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto `(0, ∞)`.
+* `Real.add_sqrt_sq_add_pos`: for `p > 0`, `t + √(t² + p)` is positive.
 * `Real.strictMono_mul_sqrt_sq_add_sub`: for `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly
   increasing on `ℝ`.
 * `Real.setOf_sq_le_eq_Icc`: for `0 ≤ a`, `{x | x² ≤ a} = [-√a, √a]`.
@@ -221,8 +220,7 @@ Sources for the reduced-action development:
 the [AIQ DKPS formalization](https://github.com/AIQ-Kitware/aiq-dkps-formalization),
 `ForTauCeti/Analysis/SpecialFunctions/Sqrt.lean`.
 
-`Real.add_sqrt_sq_add_pos` and `Real.image_add_sqrt_sq_add_eq_Ioi` are extracted from, and their
-proofs adapted from, Jeremy Tan's
+`Real.add_sqrt_sq_add_pos` is extracted from, and its proof adapted from, Jeremy Tan's
 [Mathlib PR #34397](https://github.com/leanprover-community/mathlib4/pull/34397), commit
 `376352b6e080265bc0380074baaf9aafa0b70a80`.
 
@@ -896,22 +894,6 @@ theorem add_sqrt_sq_add_pos {p : ℝ} (hp : 0 < p) (t : ℝ) : 0 < t + √(t ^ 2
   rw [← neg_lt_iff_pos_add']
   nth_rw 1 [← abs_of_nonpos ht.le, ← sqrt_sq_eq_abs, ← add_zero (t ^ 2)]
   gcongr
-
-/-- For `0 < p`, the map `t ↦ t + √(t² + p)` sends `ℝ` onto `(0, ∞)`. -/
-theorem image_add_sqrt_sq_add_eq_Ioi {p : ℝ} (hp : 0 < p) :
-    (fun t : ℝ ↦ t + √(t ^ 2 + p)) '' Set.univ = Set.Ioi 0 := by
-  ext x
-  rw [Set.image_univ, Set.mem_range, Set.mem_Ioi]
-  refine ⟨fun ⟨t, ht⟩ ↦ ht.symm ▸ add_sqrt_sq_add_pos hp t, fun hx ↦ ?_⟩
-  use (x ^ 2 - p) / (2 * x)
-  have hradicand : ((x ^ 2 - p) / (2 * x)) ^ 2 + p = ((x ^ 2 + p) / (2 * x)) ^ 2 := by
-    field_simp
-    ring
-  have hsqrt : √(((x ^ 2 - p) / (2 * x)) ^ 2 + p) = (x ^ 2 + p) / (2 * x) := by
-    rw [hradicand, sqrt_sq (by positivity)]
-  rw [hsqrt]
-  field_simp
-  ring
 
 /-- For `c > 0`, `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. -/
 theorem strictMono_mul_sqrt_sq_add_sub {c : ℝ} (hc : 0 < c) :
