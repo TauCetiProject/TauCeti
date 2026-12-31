@@ -80,20 +80,12 @@ theorem hom_vec_zero_eq_coordinate_smul (hq : IsGenericQuantumParameter q) (hμ 
     {n : ℕ} (hν : ν = (q⁻¹ ^ 2) ^ n * μ)
     (φ : VermaModule q ν →ₗ[UqSl2 q] VermaModule q μ) :
     φ (vec q ν 0) = (basis hq.ne_zero hμ).repr (φ (vec q ν 0)) n • vec q μ n := by
-  subst ν
-  classical
-  rw [← coe_basis hq.ne_zero hμ]
-  apply (basis hq.ne_zero hμ).eq_smul_of_repr_support_subset_singleton
-  intro i hi
-  apply Finset.mem_singleton.mpr
-  by_contra hin
-  have hw := φ.verma_vec_zero_mem_weightSpace
-  rw [weightSpace_def] at hw
-  have hz := ((basis hq.ne_zero hμ).mem_eigenspace_iff_of_apply_eq_smul
-    (f := Algebra.lsmul ℂ ℂ (VermaModule q μ) (k q))
-    (a := fun i => (q⁻¹ ^ 2) ^ i * μ) (fun i => by simp)).mp hw i
-    (((hq.inv.pow two_pos).pow_mul_injective hμ).ne hin)
-  exact Finsupp.mem_support_iff.mp hi hz
+  rcases eq_or_ne φ 0 with rfl | hφ
+  · simp
+  obtain ⟨m, c, _, hm, hx, _⟩ := exists_hom_vec_zero_eq_smul hq hφ
+  obtain rfl : m = n := (hq.inv.pow two_pos).pow_mul_injective hμ (hm.trans hν)
+  rw [hx, ← coe_basis hq.ne_zero hμ, map_smul, Module.Basis.repr_self]
+  simp
 
 /-- Every map with a singular source weight is its canonical coordinate times `singularMap`. -/
 theorem hom_eq_coordinate_smul_singularMap (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
@@ -113,9 +105,9 @@ def homCoordinateEquiv (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
     (by
       apply LinearMap.ext
       intro c
-      simp only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply]
-      change (basis hq.ne_zero hμ).repr ((c • singularMap he) (vec q _ 0)) n = c
-      simp only [LinearMap.smul_apply, singularMap_vec, zero_add]
+      simp only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply,
+        Module.Basis.coord_apply, LinearMap.applyₗ'_apply_apply, LinearMap.smul_apply,
+        singularMap_vec, zero_add]
       rw [← coe_basis hq.ne_zero hμ, map_smul, smul_apply, Module.Basis.repr_self]
       simp)
     (by
@@ -340,7 +332,7 @@ theorem isomorphism_iff_and_finrank_hom (hq : IsGenericQuantumParameter q) (hμ 
         exact h ((exists_nonzero_hom_iff_and_disjoint hq hμ).1.mp ⟨φ, hφ⟩)
       refine ⟨hz, ?_⟩
       have : Subsingleton (VermaModule q ν →ₗ[UqSl2 q] VermaModule q μ) :=
-        ⟨fun φ ψ => (hz φ).trans (hz ψ).symm⟩
+        subsingleton_of_forall_eq 0 hz
       exact Module.finrank_eq_zero_of_subsingleton _ _
 
 end TauCeti.UqSl2.VermaModule

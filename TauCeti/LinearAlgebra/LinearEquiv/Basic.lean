@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -273,9 +274,8 @@ theorem apply_smul_symm_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module
 linear equivalence `e : M ≃ₗ[R] R`. -/
 theorem existsUnique_eq_smul_symm_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (e : M ≃ₗ[R] R) (x : M) : ∃! c : R, x = c • e.symm 1 := by
-  have normalize (c : R) : c • e.symm 1 = e.symm c := by
-    rw [← e.symm.map_smul, smul_eq_mul, mul_one]
-  simpa only [normalize, eq_comm] using e.symm.bijective.existsUnique x
+  simpa only [eq_comm] using
+    (e.bijective_smul_of_isUnit_apply (x := e.symm 1) (by simp)).existsUnique x
 
 end LinearEquiv
 

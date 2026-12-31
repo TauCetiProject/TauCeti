@@ -187,7 +187,7 @@ theorem zero_weight_eq_zero (x : VermaModule q 0) : x = 0 := by
   rw [mk_eq_smul_vec_zero, hv, smul_zero]
 
 instance (q : ℂ) : Subsingleton (VermaModule q 0) :=
-  ⟨fun x y ↦ (zero_weight_eq_zero x).trans (zero_weight_eq_zero y).symm⟩
+  subsingleton_of_forall_eq 0 zero_weight_eq_zero
 
 /-- The action of `E`: `E v_(j + 1) = [j + 1]_q (q^(-j) μ - q^j μ⁻¹) / (q - q⁻¹) v_j`. -/
 @[simp]
