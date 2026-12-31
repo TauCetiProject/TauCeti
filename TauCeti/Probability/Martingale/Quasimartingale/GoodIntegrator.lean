@@ -22,13 +22,13 @@ integrator for the integrands with values in the dual of `H`, paired by evaluati
 (`ContinuousLinearMap.IsGoodIntegrator`). This file shows that, up to an event of small probability,
 `X - X ⊥` is on `[⊥, T]` a quasimartingale plus a process with a single jump.
 
-More precisely, let `τ` be the infimum of the times at which the norm of `X - X ⊥` exceeds a large
-level, with `τ = ⊤` if there are none. The process `Y = (X - X ⊥)^{τ-}`, stopped strictly before
-`τ`, is bounded, whatever the size of the jump of `X` at `τ`, and it is still a good integrator. A
-bounded good integrator is a quasimartingale once stopped at `ρ ∧ T`, for a stopping time `ρ` such
-that the event `ρ ≤ T` has arbitrarily small measure: this is Theorem 2.1 of Beiglböck and Siorpaes.
-This reduces the Bichteler–Dellacherie theorem, that good integrators are semimartingales, to the
-fact that càdlàg quasimartingales are semimartingales.
+More precisely, there is a stopping time `τ`, with `τ ≤ T` on an event of arbitrarily small measure,
+before which the norm of `X - X ⊥` is at most some large level. The process `Y = (X - X ⊥)^{τ-}`,
+stopped strictly before `τ`, is bounded, whatever the size of the jump of `X` at `τ`, and it is
+still a good integrator. A bounded good integrator is a quasimartingale once stopped at `ρ ∧ T`, for
+a stopping time `ρ` such that the event `ρ ≤ T` has arbitrarily small measure: this is Theorem 2.1
+of Beiglböck and Siorpaes. This reduces the Bichteler–Dellacherie theorem, that good integrators are
+semimartingales, to the fact that càdlàg quasimartingales are semimartingales.
 
 ## Main statements
 
@@ -104,7 +104,7 @@ theorem exists_isStoppingTime_isQuasimartingale_stoppedProcessBefore {X : ι →
   set Z : ι → Ω → H := fun t ω ↦ X t ω - X ⊥ ω
   have hZa : StronglyAdapted 𝓕 Z := fun t ↦ (hXa t).sub ((hXa ⊥).mono (𝓕.mono bot_le))
   have hZcad (ω : Ω) : IsCadlag (Z · ω) := (hcad ω).sub .const
-  -- `τ` is the first passage of `‖Z‖` above a level which it exceeds with small probability
+  -- before `τ`, `‖Z‖` is at most `K + 1`, a level reached by time `T` with small probability
   obtain ⟨K, hK₀, hK⟩ := exists_measure_exists_lt_norm_le T
     (fun t _ ↦ ((hZa t).mono (𝓕.le t)).aestronglyMeasurable.eNorm) (ae_of_all P hZcad) hε
   obtain ⟨τ, hτ, hreach, hlt⟩ :=

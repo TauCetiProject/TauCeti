@@ -43,12 +43,18 @@ of its value at `ρ` if `ρ ≤ t` (`MeasureTheory.biSup_eNorm_stoppedProcess_le
 the jumps is assumed: the value at `ρ` may exceed `K`.
 
 Let time be a second countable, conditionally complete linear order with a least element and its
-order topology. For a strongly adapted right-continuous process, the infimum of the times at which
-its norm exceeds a level `a` is a stopping time for every right-continuous filtration, which need
-not be complete (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`). If almost
-surely the norm at time `⊥` is at most `a + c` and the paths have left values and jumps of norm at
-most `c` on `(⊥, T]`, then almost surely the norm is at most `a + c` up to and including that
-infimum, and up to time `T` (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`).
+order topology. Take a strongly adapted right-continuous process, a level `a`, and a
+right-continuous filtration, which need not be complete. There is a stopping time `ρ` before which
+the norm of the process is at most `a`, and which can only occur by a time `t` if the norm reaches
+`a` by time `t` (`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`). Suppose that
+almost surely the norm at time `⊥` is at most `a + c` and the paths have left values and jumps of
+norm at most `c` on `(⊥, T]`. Then there is a stopping time `ρ` before which the norm is at most
+`a`, which can only occur by time `T` if the norm reaches `a` by time `T`, and such that almost
+surely the norm is at most `a + c` up to and including `ρ`, and up to time `T`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`). These statements only assert
+that `ρ` exists. The proof takes the infimum of the times at which the norm exceeds `a`; that this
+specific hitting time is a stopping time is
+`MeasureTheory.Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous`.
 
 Likewise, take a nondecreasing sequence of levels tending to infinity and, for each level, the
 infimum of the times, from a given date on, at which a real adapted process with càdlàg paths is
@@ -81,11 +87,13 @@ least element, but time is second countable there.
   the running supremum of the norm of a process with almost surely càdlàg paths and almost
   everywhere measurable norms is bounded in probability.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`: for second countable time and
-  a right-continuous filtration, the first passage above a level of a strongly adapted
-  right-continuous process.
-* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: under the same assumptions, the
-  first passage above a level when, almost surely, the initial value is bounded and the path has
-  left values on `(⊥, T]` and jumps from them of bounded norm.
+  a right-continuous filtration, existence of a stopping time before which the norm of a strongly
+  adapted right-continuous process is at most a given level, and which can only occur once the norm
+  has reached that level.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: under the same assumptions,
+  existence of such a stopping time up to and including which the norm is almost surely bounded,
+  when, almost surely, the initial value is bounded and the path has left values on `(⊥, T]` and
+  jumps from them of bounded norm.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: if moreover the measure is
   finite and the process almost surely vanishes at `⊥`, an integrable bound on its squared norm up
   to a stopping time, in terms of the probability of reaching the level.
@@ -205,10 +213,12 @@ theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι →
 variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω} [ℱ.IsRightContinuous]
 
-/-- **The first passage above a level.** Let time be a second countable, conditionally complete
-linear order with a least element and its order topology. For a right-continuous filtration and a
-strongly adapted process `V` with right-continuous paths, there is a stopping time `ρ` before which
-`‖V‖ ≤ a`, and which can only occur by a time `t` if `‖V‖` reaches `a` by time `t`. -/
+/-- **A stopping time before which a process is bounded by a level.** Let time be a second
+countable, conditionally complete linear order with a least element and its order topology. For a
+right-continuous filtration and a strongly adapted process `V` with right-continuous paths, there is
+a stopping time `ρ` before which `‖V‖ ≤ a`, and which can only occur by a time `t` if `‖V‖` reaches
+`a` by time `t`. The proof takes for `ρ` the infimum of the times at which `‖V‖` exceeds `a`, but
+the statement does not identify `ρ`. -/
 theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopology ι]
     [SeminormedAddGroup E] {V : ι → Ω → E} (hV : StronglyAdapted ℱ V)
     (hVc : ∀ ω, IsRightContinuous (V · ω)) (a : ℝ) :
@@ -224,7 +234,7 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopo
   rw [closure_Ioi] at hmem
   exact ⟨u, WithTop.coe_le_coe.1 (hu.symm.trans_le hω), hmem⟩
 
-/-- **The first passage above a level of a process with bounded jumps.** Let `V` be a strongly
+/-- **A stopping time up to which a process with bounded jumps is bounded.** Let `V` be a strongly
 adapted process with right-continuous paths, for a right-continuous filtration indexed by a second
 countable, conditionally complete linear order with a least element and its order topology. Suppose
 that almost surely `‖V ⊥‖ ≤ a + c` and, at every time `s` of `(⊥, T]`, the path has a left value
