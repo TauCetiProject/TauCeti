@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.DifferentialPolynomial.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
@@ -34,6 +35,8 @@ If `k` contains `ℚ` and `V` is the algebra of functions on the jets of an affi
 * `Derivation.ModeFamily D S`: the mode families of `(V, D)` with values in `S`.
 * `Derivation.ModeFamily.map`, `Derivation.ModeFamily.comp`: the image under a continuous
   homomorphism `S → S'`, and the restriction along a homomorphism `W → V` of differential algebras.
+* `Derivation.ModeFamily.ofLaurent`: the mode family of a homomorphism of differential algebras to
+  the Laurent series over `S`, for any topology on `S`.
 * `Derivation.ModeFamily.laurentEquiv`: the mode families with values in a discrete algebra are the
   homomorphisms of differential algebras to its Laurent series.
 
@@ -41,8 +44,8 @@ If `k` contains `ℚ` and `V` is the algebra of functions on the jets of an affi
 
 * `Derivation.ModeFamily.mode_mem_of_mem_adjoin`: the modes of the elements of a differential
   subalgebra lie in every closed subalgebra which contains the modes of its generators.
-* `Derivation.ModeFamily.ext_of_adjoin_eq_top`: a mode family is determined by the modes of
-  generators of the differential algebra.
+* `Derivation.ModeFamily.ext_of_adjoin_eq_top`: a mode family with values in a Hausdorff
+  algebra is determined by the modes of generators of the differential algebra.
 
 ## References
 
@@ -108,24 +111,24 @@ theorem mode_mem_of_mem_adjoin (Y : ModeFamily D S) {B : Subalgebra k S}
     (hB : IsClosed (B : Set S)) (hy : ∀ i m, Y.mode m (y i) ∈ B) {v : V}
     (hv : v ∈ Algebra.adjoin k (Set.range fun p : ι × ℕ ↦ D^[p.2] (y p.1))) (m : ℤ) :
     Y.mode m v ∈ B := by
-  induction hv using Algebra.adjoin_induction generalizing m with
-  | mem v hv =>
-    obtain ⟨⟨i, n⟩, rfl⟩ := hv
-    induction n generalizing m with
-    | zero => exact hy i m
-    | succ n ih =>
-      simp only [Function.iterate_succ_apply', mode_deriv]
-      exact neg_mem (zsmul_mem (ih _) m)
-  | algebraMap r =>
-    rw [mode_algebraMap]
+  rw [← TauCeti.DifferentialPolynomial.range_lift, AlgHom.mem_range] at hv
+  obtain ⟨P, rfl⟩ := hv
+  induction P using TauCeti.DifferentialPolynomial.induction_on_deriv generalizing m with
+  | C r =>
+    rw [MvPolynomial.algHom_C, mode_algebraMap]
     split_ifs
     exacts [B.algebraMap_mem r, B.zero_mem]
-  | add u v _ _ hu hv =>
-    rw [map_add]
-    exact add_mem (hu m) (hv m)
-  | mul u v _ _ hu hv =>
-    exact hB.mem_of_tendsto (Y.hasSum_mode_mul m u v) <|
-      .of_forall fun _ ↦ sum_mem fun _ _ ↦ mul_mem (hu _) (hv _)
+  | X i => simpa using hy i m
+  | add P Q hP hQ =>
+    rw [map_add, map_add]
+    exact add_mem (hP m) (hQ m)
+  | mul P Q hP hQ =>
+    rw [map_mul]
+    exact hB.mem_of_tendsto (Y.hasSum_mode_mul m _ _) <|
+      .of_forall fun _ ↦ sum_mem fun _ _ ↦ mul_mem (hP _) (hQ _)
+  | deriv P hP =>
+    rw [TauCeti.DifferentialPolynomial.lift_deriv, mode_deriv]
+    exact neg_mem (zsmul_mem (hP _) m)
 
 /-- Two mode families with values in a Hausdorff algebra are equal if they have the same values at
 elements `y i` which generate `V` as a differential algebra. -/
@@ -133,18 +136,16 @@ theorem ext_of_adjoin_eq_top [T2Space S] {Y Z : ModeFamily D S}
     (hy : Algebra.adjoin k (Set.range fun p : ι × ℕ ↦ D^[p.2] (y p.1)) = ⊤)
     (h : ∀ i m, Y.mode m (y i) = Z.mode m (y i)) : Y = Z := by
   ext m v
-  have hv : v ∈ Algebra.adjoin k (Set.range fun p : ι × ℕ ↦ D^[p.2] (y p.1)) :=
-    hy ▸ Algebra.mem_top
-  induction hv using Algebra.adjoin_induction generalizing m with
-  | mem v hv =>
-    obtain ⟨⟨i, n⟩, rfl⟩ := hv
-    induction n generalizing m with
-    | zero => exact h i m
-    | succ n ih => simp only [Function.iterate_succ_apply', mode_deriv, ih]
-  | algebraMap r => simp only [mode_algebraMap]
-  | add u v _ _ hu hv => rw [map_add, map_add, hu, hv]
-  | mul u v _ _ hu hv =>
-    exact (Y.hasSum_mode_mul m u v).unique <| by simpa only [hu, hv] using Z.hasSum_mode_mul m u v
+  rw [← TauCeti.DifferentialPolynomial.range_lift, AlgHom.range_eq_top] at hy
+  obtain ⟨P, rfl⟩ := hy v
+  induction P using TauCeti.DifferentialPolynomial.induction_on_deriv generalizing m with
+  | C r => simp only [MvPolynomial.algHom_C, mode_algebraMap]
+  | X i => simpa using h i m
+  | add P Q hP hQ => simp only [map_add, hP, hQ]
+  | mul P Q hP hQ =>
+    rw [map_mul]
+    exact (Y.hasSum_mode_mul m _ _).unique <| by simpa only [hP, hQ] using Z.hasSum_mode_mul m _ _
+  | deriv P hP => simp only [TauCeti.DifferentialPolynomial.lift_deriv, mode_deriv, hP]
 
 end Generators
 
@@ -187,16 +188,27 @@ theorem map_comp (φ : S →A[k] T) (Y : ModeFamily D S) (ψ : W →ₐ[k] V)
     (hψ : ∀ w, ψ (E w) = D (ψ w)) : (Y.comp ψ hψ).map φ = (Y.map φ).comp ψ hψ := by
   ext; simp
 
-/-! ### Mode families with values in a discrete algebra -/
+/-! ### Mode families and Laurent series -/
 
 section Laurent
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
+/-- The product rule for the coefficients of Laurent series, indexed as modes: the mode with index
+`m` is the coefficient of `t^(-m-1)`. -/
+private theorem hasSum_coeff_neg_one_sub_mul (f g : S⸨X⸩) (m : ℤ) :
+    HasSum (fun j ↦ f.coeff (-1 - j) * g.coeff (-1 - (m - 1 - j))) ((f * g).coeff (-1 - m)) := by
+  refine ((Equiv.subLeft (-1 : ℤ)).hasSum_iff.2
+    (LaurentSeries.hasSum_coeff_mul f g (-1 - m))).congr_fun fun j ↦ ?_
+  rw [Function.comp_apply, Equiv.subLeft_apply]
+  congr 2
+  ring
+
 /-- The modes of a homomorphism of differential algebras to the Laurent series over `S`: the mode
-`v[m]` is the coefficient of `t^(-m-1)` in the image of `v`. -/
-private def ofLaurent (φ : V →ₐ[k] S⸨X⸩)
+`v[m]` is the coefficient of `t^(-m-1)` in the image of `v`. The topology on `S` is arbitrary. If it
+is discrete, every mode family is of this form (`Derivation.ModeFamily.laurentEquiv`). -/
+def ofLaurent (φ : V →ₐ[k] S⸨X⸩)
     (hφ : ∀ v, φ (D v) = TauCeti.relativeLaurentSeriesDerivation k S (φ v)) : ModeFamily D S where
   mode m :=
     { toFun v := (φ v).coeff (-1 - m)
@@ -214,12 +226,13 @@ private def ofLaurent (φ : V →ₐ[k] S⸨X⸩)
     filter_upwards [eventually_gt_atTop (-1 - (φ v).order)] with m hm
     exact (HahnSeries.coeff_eq_zero_of_lt_order (by omega)).symm
   hasSum_mode_mul m u v := by
-    have h := LaurentSeries.hasSum_coeff_mul (φ u) (φ v) (-1 - m)
-    rw [← map_mul, ← (Equiv.subLeft (-1 : ℤ)).hasSum_iff] at h
-    refine h.congr_fun fun j ↦ ?_
-    simp only [Function.comp_apply, Equiv.subLeft_apply, LinearMap.coe_mk, AddHom.coe_mk]
-    congr 2
-    ring
+    simpa using hasSum_coeff_neg_one_sub_mul (φ u) (φ v) m
+
+@[simp]
+theorem ofLaurent_mode (φ : V →ₐ[k] S⸨X⸩)
+    (hφ : ∀ v, φ (D v) = TauCeti.relativeLaurentSeriesDerivation k S (φ v)) (m : ℤ) (v : V) :
+    (ofLaurent φ hφ).mode m v = (φ v).coeff (-1 - m) :=
+  (rfl)
 
 variable [DiscreteTopology S]
 
@@ -237,13 +250,10 @@ private theorem coeff_toLaurent (Y : ModeFamily D S) (v : V) (j : ℤ) :
 private theorem toLaurent_mul (Y : ModeFamily D S) (u v : V) :
     toLaurent Y (u * v) = toLaurent Y u * toLaurent Y v := by
   ext n
-  have h := LaurentSeries.hasSum_coeff_mul (toLaurent Y u) (toLaurent Y v) n
-  rw [← (Equiv.subLeft (-1 : ℤ)).hasSum_iff] at h
+  have h := hasSum_coeff_neg_one_sub_mul (toLaurent Y u) (toLaurent Y v) (-1 - n)
+  simp only [coeff_toLaurent, sub_sub_cancel] at h
   rw [coeff_toLaurent]
-  refine (Y.hasSum_mode_mul (-1 - n) u v).unique (h.congr_fun fun j ↦ ?_)
-  simp only [Function.comp_apply, Equiv.subLeft_apply, coeff_toLaurent, sub_sub_cancel]
-  congr 3
-  ring
+  exact (Y.hasSum_mode_mul (-1 - n) u v).unique h
 
 /-- **Mode families with values in a discrete algebra** `S` are the homomorphisms of differential
 algebras from `V` to the Laurent series over `S`. The mode `v[m]` is the coefficient of `t^(-m-1)`
@@ -267,10 +277,10 @@ def laurentEquiv : ModeFamily D S ≃
   invFun φ := ofLaurent φ.val φ.property
   left_inv Y := by
     ext m v
-    simp [ofLaurent, coeff_toLaurent]
+    simp [coeff_toLaurent]
   right_inv φ := by
     ext v j
-    simp [ofLaurent, coeff_toLaurent]
+    simp [coeff_toLaurent]
 
 @[simp]
 theorem coeff_laurentEquiv (Y : ModeFamily D S) (v : V) (j : ℤ) :
@@ -281,7 +291,7 @@ theorem coeff_laurentEquiv (Y : ModeFamily D S) (v : V) (j : ℤ) :
 theorem laurentEquiv_symm_mode
     (φ : {φ : V →ₐ[k] S⸨X⸩ // ∀ v, φ (D v) = TauCeti.relativeLaurentSeriesDerivation k S (φ v)})
     (m : ℤ) (v : V) : (laurentEquiv.symm φ).mode m v = (φ.val v).coeff (-1 - m) :=
-  (rfl)
+  ofLaurent_mode φ.val φ.property m v
 
 end Laurent
 

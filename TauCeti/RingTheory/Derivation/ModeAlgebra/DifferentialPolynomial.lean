@@ -63,17 +63,10 @@ open scoped LaurentSeries
 namespace TauCeti.DifferentialPolynomial
 
 open LaurentCoordinateAlgebra (algHom_ext_of_continuous algebraicIndependent_coord
-  closure_span_coord_eq_ker_proj continuous_eval continuous_lift coord eval exists_isPoleBound
+  closure_span_coord_eq_ker_proj continuous_lift coord eval eval_apply_eq_eval exists_isPoleBound
   lift_coord proj)
 
 variable {k ι : Type*} [CommRing k]
-
-variable (k ι) in
-/-- The indeterminates generate the algebra of differential polynomials as a differential
-algebra. -/
-theorem adjoin_range_iterate_deriv_X :
-    Algebra.adjoin k (Set.range fun p : ι × ℕ ↦ (deriv k ι)^[p.2] (X (p.1, 0))) = ⊤ := by
-  simp
 
 variable (k ι) in
 /-- The modes `P[m] : q ↦ Res tᵐ P(q) dt` of differential polynomials form a mode family with values
@@ -205,23 +198,11 @@ theorem eval_modeAlgebraEquiv_map {μ R : Type*} [Finite μ] [CommRing R] [Algeb
     eval q (exists_isPoleBound q) (modeAlgebraEquiv k μ (ModeAlgebra.map ψ hψ x)) =
       eval (fun i ↦ lift (relativeLaurentSeriesDerivation k R) q (ψ (X (i, 0))))
         (exists_isPoleBound _) (modeAlgebraEquiv k ι x) := by
-  let _ : TopologicalSpace R := ⊥
-  have : DiscreteTopology R := ⟨rfl⟩
-  let ε : LaurentCoordinateAlgebra μ k →A[k] R :=
-    ⟨eval q (exists_isPoleBound q), continuous_eval _⟩
-  let ε' : LaurentCoordinateAlgebra ι k →A[k] R :=
-    ⟨eval (fun i ↦ lift (relativeLaurentSeriesDerivation k R) q (ψ (X (i, 0))))
-      (exists_isPoleBound _), continuous_eval _⟩
-  suffices h : (ε.comp (modeAlgebraEquiv k μ : _ →A[k] _)).comp (ModeAlgebra.map ψ hψ) =
-      ε'.comp (modeAlgebraEquiv k ι : _ →A[k] _) from DFunLike.congr_fun h x
-  ext m P
-  suffices eval q (exists_isPoleBound q) (mode m (ψ P)) =
-      eval _ (exists_isPoleBound _) (mode m P) by
-    simpa [ε, ε']
-  rw [eval_mode, eval_mode]
-  congr 1
-  exact DFunLike.congr_fun (eq_lift (φ := (lift (relativeLaurentSeriesDerivation k R) q).comp ψ)
-    (fun P ↦ by simp [hψ]) fun _ ↦ rfl) P
+  let φ : LaurentCoordinateAlgebra ι k →A[k] LaurentCoordinateAlgebra μ k :=
+    ((modeAlgebraEquiv k μ : _ →A[k] _).comp (ModeAlgebra.map ψ hψ)).comp
+      ((modeAlgebraEquiv k ι).symm : _ →A[k] _)
+  simpa [φ] using eval_apply_eq_eval (exists_isPoleBound q) (exists_isPoleBound _) φ.continuous
+    (fun i j ↦ by simp [φ]) (modeAlgebraEquiv k ι x)
 
 end Eval
 
