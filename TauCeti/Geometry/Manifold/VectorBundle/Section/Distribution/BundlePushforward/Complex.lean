@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ConstSMul
 

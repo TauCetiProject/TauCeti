@@ -29,7 +29,9 @@ topologies,
 when `f` is proper on `C` and `Γ` is a cone of nonzero covectors over `C`, closed in the complement
 of the zero section (`TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.mapPushforwardCLM`), and
 that these pushforwards compose
-(`TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.inclusionCLM_comp_mapPushforwardCLM_comp`).
+(`TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.inclusionCLM_comp_mapPushforwardCLM_comp`),
+which is modelled on the scalar theorem
+`TauCeti.BundleTest.DensityWaveFrontSpace.inclusionCLM_comp_pushforwardCLM_comp`.
 The first step, precomposition with a complex-linear smooth bundle map over a manifold, is
 continuous on `𝓓'_Γ` for every `Γ`
 (`TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.precompMapCLM`).
@@ -44,9 +46,6 @@ pushforward along `f` alone, `Γ` need not be symmetric under `ξ ↦ -ξ`.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.precompMapCLM` and
-  `TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.precompMapSupportedInCLM`: precomposition
-  with a complex-linear smooth bundle map, on `𝓓'_Γ` and on its members supported in a set.
 * `TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.mapPushforwardCLM` and
   `TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.mapPushforwardSupportedInCLM`: the
   pushforward through a morphism of complex bundles, without and with the support of its values.
@@ -71,94 +70,6 @@ open Bundle CompactConvergenceCLM Set
 open scoped ContDiff Manifold CompactConvergenceCLM
 
 namespace TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace
-
-/-! ### Precomposition with a complex-linear smooth bundle map -/
-
-section Precomp
-
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] [LindelofSpace M]
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
-  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)]
-  [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)] [∀ x, Module ℂ (V₁ x)]
-  [∀ x, IsScalarTower ℝ ℂ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)]
-  [FiberBundle F₁ V₁] [VectorBundle ℝ F₁ V₁] [VectorBundle ℂ F₁ V₁]
-  [ContMDiffVectorBundle ∞ F₁ V₁ I]
-  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
-  {V₂ : M → Type*} [TopologicalSpace (TotalSpace F₂ V₂)]
-  [∀ x, AddCommGroup (V₂ x)] [∀ x, Module ℝ (V₂ x)] [∀ x, Module ℂ (V₂ x)]
-  [∀ x, IsScalarTower ℝ ℂ (V₂ x)] [∀ x, TopologicalSpace (V₂ x)]
-  [FiberBundle F₂ V₂] [VectorBundle ℝ F₂ V₂] [VectorBundle ℂ F₂ V₂]
-  [ContMDiffVectorBundle ∞ F₂ V₂ I]
-  {Γ : Set (CotangentBundle I M)} {C : Set M}
-  (ϕ : ∀ x, V₁ x →ₗ[ℝ] V₂ x)
-  (hϕ : ContMDiff (I.prod 𝓘(ℝ, F₁)) (I.prod 𝓘(ℝ, F₂)) ∞
-    (fun p : TotalSpace F₁ V₁ ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F₂ V₂)))
-  (hϕI : ∀ x v, ϕ x (Complex.I • v) = Complex.I • ϕ x v)
-
-include hϕI in
-/-- The functional `(T ∘ ϕ)_ℂ = T_ℂ ∘ ϕ` is that of the precomposition of `T_ℂ` with `ϕ` on
-Hörmander's space of complex-valued functionals. -/
-private theorem extendComplexCLM_precomp_toFunctional
-    (u : ComplexBundleDensityWaveFrontSpace F₂ V₂ Γ) :
-    extendComplexCLM ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ u.toFunctional) =
-      (BundleDensityWaveFrontSpace.precompMapCLM ϕ hϕ
-        u.toBundleDensityWaveFrontSpace).toFunctional := by
-  rw [extendComplexCLM_precompCompactConvergenceCLM_mapCLM hϕ hϕI,
-    BundleDensityWaveFrontSpace.toFunctional_precompMapCLM,
-    toFunctional_toBundleDensityWaveFrontSpace]
-
-/-- **Precomposition with a complex-linear smooth bundle map is continuous in the normal topology.**
-For a smooth family of complex-linear maps `ϕ x : V₁ x → V₂ x`, the map `T ↦ T ∘ ϕ` is a continuous
-complex-linear map from `𝓓'_Γ(M; V₂)` to `𝓓'_Γ(M; V₁)`. For `V₁ = B₂*`, `V₂ = B₁*` and
-`ϕ x τ = τ ∘ A x` this is the action of a smooth map `A` of complex bundles from `B₁` to `B₂` on the
-distribution densities with values in `B₁`. -/
-def precompMapCLM :
-    ComplexBundleDensityWaveFrontSpace F₂ V₂ Γ →L[ℂ] ComplexBundleDensityWaveFrontSpace F₁ V₁ Γ :=
-  clmOfToBundleDensityWaveFrontSpaceEq
-    (fun u ↦ mk ((mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ u.toFunctional)
-      (extendComplexCLM_precomp_toFunctional ϕ hϕ hϕI u ▸
-        BundleDensityWaveFrontSpace.waveFrontSet_toFunctional_subset _))
-    (BundleDensityWaveFrontSpace.precompMapCLM ϕ hϕ ∘L toBundleDensityWaveFrontSpace) fun u ↦
-      BundleDensityWaveFrontSpace.ext (by
-        rw [toFunctional_toBundleDensityWaveFrontSpace, toFunctional_mk,
-          extendComplexCLM_precomp_toFunctional ϕ hϕ hϕI, ContinuousLinearMap.comp_apply])
-
-/-- The functional underlying `precompMapCLM ϕ hϕ hϕI u` is `T ∘ ϕ`, for the functional `T` of
-`u`. -/
-@[simp]
-theorem toFunctional_precompMapCLM (u : ComplexBundleDensityWaveFrontSpace F₂ V₂ Γ) :
-    (precompMapCLM ϕ hϕ hϕI u).toFunctional =
-      (mapCLM ϕ hϕ).precompCompactConvergenceCLM ℝ u.toFunctional := by
-  rw [precompMapCLM, coe_clmOfToBundleDensityWaveFrontSpaceEq, toFunctional_mk]
-
-/-- Precomposition with a complex-linear bundle map commutes with `T ↦ T_ℂ`:
-`(T ∘ ϕ)_ℂ = T_ℂ ∘ ϕ`. -/
-@[simp]
-theorem toBundleDensityWaveFrontSpace_precompMapCLM
-    (u : ComplexBundleDensityWaveFrontSpace F₂ V₂ Γ) :
-    (precompMapCLM ϕ hϕ hϕI u).toBundleDensityWaveFrontSpace =
-      BundleDensityWaveFrontSpace.precompMapCLM ϕ hϕ u.toBundleDensityWaveFrontSpace :=
-  BundleDensityWaveFrontSpace.ext (by
-    rw [toFunctional_toBundleDensityWaveFrontSpace, toFunctional_precompMapCLM,
-      extendComplexCLM_precomp_toFunctional ϕ hϕ hϕI])
-
-/-- Precomposition with a complex-linear smooth bundle map `ϕ` from `V₁` to `V₂`, as a continuous
-complex-linear map between the members of `𝓓'_Γ` supported in a fixed set `C`: the support of
-`T ∘ ϕ` lies in that of `T`. -/
-def precompMapSupportedInCLM : supportedIn F₂ V₂ Γ C →L[ℂ] supportedIn F₁ V₁ Γ C :=
-  (precompMapCLM ϕ hϕ hϕI).restrict fun u hu ↦ mem_supportedIn.2 <| by
-    rw [toFunctional_precompMapCLM]
-    exact (dsupport_precompCompactConvergenceCLM_mapCLM_subset ϕ hϕ _).trans (mem_supportedIn.1 hu)
-
-@[simp]
-theorem coe_precompMapSupportedInCLM (u : supportedIn F₂ V₂ Γ C) :
-    (precompMapSupportedInCLM ϕ hϕ hϕI u : ComplexBundleDensityWaveFrontSpace F₁ V₁ Γ) =
-      precompMapCLM ϕ hϕ hϕI u :=
-  (rfl)
-
-end Precomp
 
 /-! ### The pushforward through a morphism of complex bundles -/
 
@@ -217,6 +128,17 @@ theorem toFunctional_mapPushforwardCLM (u : supportedIn G U Γ C) :
   rw [mapPushforwardCLM_apply, toFunctional_pushforwardCLM, Pullback.mapPushforward_eq_pushforward]
   simp only [coe_precompMapSupportedInCLM, toFunctional_precompMapCLM]
 
+/-- Through the identity maps of the fibres `(f*V) x = V (f x)`, the pushforward is the pushforward
+`TauCeti.BundleTest.ComplexBundleDensityWaveFrontSpace.pushforwardCLM` of functionals on the tests
+of `f*V`. -/
+theorem mapPushforwardCLM_linearMapId :
+    mapPushforwardCLM (F := F) (V := V) (G := F) (U := (ContinuousMap.ofClass f) *ᵖ V)
+        (f := f) hΓ hcone hΓ0 (fun _ ↦ LinearMap.id) contMDiff_id (fun _ _ ↦ rfl) hC hΓC =
+      pushforwardCLM hΓ hcone hΓ0 f hC hΓC := by
+  refine ContinuousLinearMap.ext fun u ↦ ext ?_
+  rw [toFunctional_mapPushforwardCLM, toFunctional_pushforwardCLM,
+    Pullback.mapPushforward_linearMapId_eq_pushforward]
+
 /-- The pushforward through a morphism of complex bundles commutes with `T ↦ T_ℂ` on Hörmander's
 spaces: `(f_*^ϕ T)_ℂ = f_*^ϕ (T_ℂ)`, where the right-hand side is the pushforward of complex-valued
 functionals on the tests of the underlying real bundle. -/
@@ -270,7 +192,8 @@ topologies.** Let `f : X → Y` and `g : Y → Z` be smooth maps, let `g ∘ f` 
 `θ x = ϕ x ∘ ψ (f x)`. Then `g_*^ψ ∘ f_*^ϕ = (g ∘ f)_*^θ` as continuous complex-linear maps from the
 members of `𝓓'_Γ(X; U)` supported in `C` to `𝓓'_{(g ∘ f)_* (Γ, C)}(Z; V')`. The left side takes
 values in `𝓓'_{g_* (f_* (Γ, C), f(C))}(Z; V')`, which is the same space by
-`ContMDiffMap.covectorPushforward_comp`. -/
+`ContMDiffMap.covectorPushforward_comp`. The scalar model is
+`TauCeti.BundleTest.DensityWaveFrontSpace.inclusionCLM_comp_pushforwardCLM_comp`. -/
 theorem inclusionCLM_comp_mapPushforwardCLM_comp {g : C^∞⟮J, Y; K, Z⟯}
     (ψ : ∀ y, ((ContinuousMap.ofClass g) *ᵖ V') y →ₗ[ℝ] V y)
     (hψ : ContMDiff (J.prod 𝓘(ℝ, F')) (J.prod 𝓘(ℝ, F)) ∞
