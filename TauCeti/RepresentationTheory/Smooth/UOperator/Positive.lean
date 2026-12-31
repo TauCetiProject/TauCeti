@@ -30,8 +30,8 @@ coset operators `[K φ(a) K]`, for which `K` need not be compact, are in
   positive `a` with `a K_M a⁻¹ ⊆ K_M`.
 * `Representation.eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid`: for
   positive `a` with `a K_M a⁻¹ ⊆ K_M` such that the powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly
-  to the identity, every vector `v` and all large `k` (depending on `v`), the average of
-  `ρ(φ(a) ^ k) v` over `K` lies in the range of a given power of `U_a`.
+  to the identity, and for each fixed exponent `j` and vector `v`, the average of `ρ(φ(a) ^ k) v`
+  over `K` lies in the range of `U_a ^ j` for all large `k` (depending on `j` and `v`).
 * `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero_of_mem_positiveSubmonoid`: for
   positive `a` with `a K_M a⁻¹ ⊆ K_M`, a `K`-invariant smooth linear form `l` is killed by the
   `k`-th power of the operator of `φ(a)⁻¹` on the smooth dual if `l ∘ ρ(φ(a) ^ k)` vanishes on
@@ -110,10 +110,11 @@ theorem invariantsUOperator_pow_of_forall_mul_mul_inv_mem (hK : TauCeti.HasUnitP
 
 /-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let `a` be a positive element that
 conjugates `φ⁻¹(K)` into itself, such that the powers of `φ(a)⁻¹` contract `K ∩ N'` uniformly to the
-identity, for instance a strictly positive element
-(`Subgroup.IsStrictlyPositive.eventually_forall_inv_pow_mul_mul_mem`). For every vector `v` and all
-large `k` (depending on `v`), the average of `ρ (φ(a) ^ k) v` over `K` lies in the range of any
-given power of `U = e_K ∘ ρ(φ a)` on `V^K`. -/
+identity. A strictly positive element contracts in this way
+(`Subgroup.IsStrictlyPositive.eventually_forall_inv_pow_mul_mul_mem`), but that it conjugates
+`φ⁻¹(K)` into itself is a separate condition. Let `U = e_K ∘ ρ(φ a)` on `V^K`. For each fixed
+exponent `j` and vector `v`, the average of `ρ (φ(a) ^ k) v` over `K` lies in the range of `U ^ j`
+for all large `k` (depending on `j` and `v`). -/
 theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid
     (hK : TauCeti.HasUnitProOrder A K)
     (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n')
@@ -127,7 +128,7 @@ theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmon
       (L := (K ⊓ N' : Subgroup G)) hcon)
   filter_upwards [eventually_ge_atTop (j + i)] with k hk
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hk
-  -- `ρ (φ(a) ^ j)` does not see the average of `ρ (φ(a) ^ (i + r)) v` over `K`.
+  -- `e_K ∘ ρ (φ(a) ^ j)` has the same value at `ρ (φ(a) ^ (i + r)) v` and at its average over `K`.
   have hfac : ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a ^ j * x * (φ a ^ j)⁻¹ ∈ K ∧
       ρ y (ρ (φ a ^ (i + r)) v) = ρ (φ a ^ (i + r)) v := fun c hc ↦ by
     obtain ⟨n, hn, m, hm, n', hn', h⟩ := hdec c hc

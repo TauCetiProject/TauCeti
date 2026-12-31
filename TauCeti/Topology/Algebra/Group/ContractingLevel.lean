@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Contracting levels for a pair of subgroups
@@ -93,12 +92,9 @@ theorem HasCofinalContractingLevels.hasCofinalUnitProOrder
 /-- Conjugation by the powers of `φ a` contracts every element of `N` to `1`. -/
 theorem HasCofinalContractingLevels.tendsto_pow_conj_nhds_one
     (h : HasCofinalContractingLevels A N N' φ a) {n : G} (hn : n ∈ N) :
-    Tendsto (fun k : ℕ ↦ φ a ^ k * n * (φ a ^ k)⁻¹) atTop (𝓝 1) := fun U hU ↦ by
-  obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  obtain ⟨j, hj⟩ := hK.exists_pow_mul_mul_inv_mem n hn
-  exact (eventually_ge_atTop j).mono fun k hk ↦
-    hKU (Subgroup.mem_inf.1 (Set.pow_mul_mul_inv_mem_of_le
-      (Subgroup.mem_positiveSubmonoid_iff.1 hK.mem_positiveSubmonoid).1 hk hj)).1
+    Tendsto (fun k : ℕ ↦ φ a ^ k * n * (φ a ^ k)⁻¹) atTop (𝓝 1) := fun U hU ↦
+  let ⟨_, _, _, hKU, hK⟩ := h U hU
+  (hK.eventually_pow_mul_mul_inv_mem hn).mono fun _ hk ↦ hKU (Subgroup.mem_inf.1 hk).1
 
 /-- **Uniform contraction on compact sets.** If `N` and `N'` have cofinally many contracting levels
 for `a`, then for every compact set `K` and every neighbourhood of the identity, the conjugates by
@@ -106,22 +102,10 @@ for `a`, then for every compact set `K` and every neighbourhood of the identity,
 theorem HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem
     [SeparatelyContinuousMul G] (h : HasCofinalContractingLevels A N N' φ a) {K : Set G}
     (hK : IsCompact K) {U : Set G} (hU : U ∈ 𝓝 1) :
-    ∀ᶠ k : ℕ in atTop, ∀ n ∈ K ∩ N, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ U := by
-  obtain ⟨L, -, -, hLU, hL⟩ := h U hU
-  have hc := hK.eventually_forall_apply_mem (H := N) (W := L) (L := L.toSubgroup.toSubmonoid)
-    (f := fun k : ℕ ↦ (MulAut.conj (φ a ^ k)).toMonoidHom) (l := atTop)
-    (.of_forall fun k n hn ↦ by
-      simpa only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
-        Subgroup.mem_toSubmonoid, OpenSubgroup.mem_toSubgroup, SetLike.mem_coe] using
-        (Subgroup.mem_inf.1 (Subgroup.pow_mul_mul_inv_mem_of_mem_positiveSubmonoid
-          hL.mem_positiveSubmonoid k hn)).1)
-    fun n hn ↦ by
-      simpa only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
-        Subgroup.mem_toSubmonoid, OpenSubgroup.mem_toSubgroup, SetLike.mem_coe] using
-        (h.tendsto_pow_conj_nhds_one hn.2).eventually_mem L.mem_nhds_one
-  simp only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
-    Subgroup.mem_toSubmonoid, OpenSubgroup.mem_toSubgroup] at hc
-  exact hc.mono fun k hk n hn ↦ hLU (hk n hn)
+    ∀ᶠ k : ℕ in atTop, ∀ n ∈ K ∩ N, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ U :=
+  let ⟨L, _, _, hLU, hL⟩ := h U hU
+  (hL.eventually_forall_pow_mul_mul_inv_mem L.isOpen hK).mono fun _ hk n hn ↦
+    hLU (Subgroup.mem_inf.1 (hk n hn)).1
 
 /-- **The opposite pair.** Let `N` and `N'` have cofinally many contracting levels for `a`. If the
 conjugates of every element of `N'` by the powers of `φ(a)⁻¹` converge to the identity within `N'`,

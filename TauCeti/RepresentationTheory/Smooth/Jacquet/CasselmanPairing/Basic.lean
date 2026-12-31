@@ -133,7 +133,8 @@ theorem casselmanPairing_apply_apply (w : W) (l : ρ.dual.smoothVectors.toSubmod
       (pr.casselmanMap hsurj hker hφ ha hl l : Dual A W) w := by
   rw [casselmanPairing_apply, casselmanEquiv_apply]
 
-/-- **Casselman's pairing computes matrix coefficients asymptotically.** -/
+/-- **Casselman's pairing computes matrix coefficients asymptotically**: its value at
+`a ^ k (pr v)` and `pr' l` is `l (φ(a) ^ k v)` for all large `k` (depending on `v` and `l`). -/
 theorem eventually_casselmanPairing_apply_eq (v : V) (l : ρ.dual.smoothVectors.toSubmodule) :
     ∀ᶠ k : ℕ in atTop,
       pr.casselmanPairing hsurj hker hφ ha hl hN' pr' hker' hsurj' (J (a ^ k) (pr v)) (pr' l) =

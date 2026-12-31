@@ -88,21 +88,23 @@ variable {A G M V W W' : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V
   [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
   {φ : M →* G} {J : Representation A M W} [TopologicalSpace G] {N N' : Subgroup G} {a : M}
 
-/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let `a` be strictly positive. Let the
-linear map `f` on `W` be invariant under `φ⁻¹(K)`. For each `v` and all large `k` (depending on
-`v`), averaging `ρ (φ(a) ^ k) v` over `K` does not change the value of `f ∘ pr`. -/
+/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, and let the powers of `φ(a)⁻¹` contract
+`K ∩ N'` uniformly to the identity. Let the linear form `f` on `W` be invariant under `φ⁻¹(K)`. For
+each `v` and all large `k` (depending on `v`), averaging `ρ (φ(a) ^ k) v` over `K` does not change
+the value of `f ∘ pr`. -/
 private theorem eventually_apply_uOperator_pow_apply_eq [SeparatelyContinuousMul G] [IsSmooth ρ]
     (pr : IntertwiningMap (ρ.comp φ) J)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     {K : Subgroup G} [CompactSpace K] (hK : HasUnitProOrder A K)
     (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n')
-    (ha : K.IsStrictlyPositive N N' φ a) {f : Dual A W}
+    (hcon : ∀ U ∈ 𝓝 (1 : G), ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U)
+    {f : Dual A W}
     (hf : ∀ m ∈ K.comap φ, ∀ w, f (J m w) = f w) (v : V) :
     ∀ᶠ k : ℕ in atTop, f (pr (ρ.uOperator K hK (φ a ^ k) v)) = f (J (a ^ k) (pr v)) := by
   simp only [← map_pow φ]
   exact pr.eventually_apply_uOperator_apply_eq (L := (K ⊓ N' : Subgroup G)) hN hK
-    (Subgroup.exists_mem_eq_mul hdec) (fun _ hU ↦ by
-      simpa only [map_pow, SetLike.mem_coe] using ha.eventually_forall_inv_pow_mul_mul_mem hU) hf v
+    (Subgroup.exists_mem_eq_mul hdec)
+    (fun U hU ↦ by simpa only [map_pow, SetLike.mem_coe] using hcon U hU) hf v
 
 section StableRange
 
@@ -183,10 +185,11 @@ theorem exists_smoothDual_of_isStrictlyPositive (pr : IntertwiningMap (ρ.comp �
     (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 haK m).1 hm) hdec ha hU l
   obtain ⟨c, hc⟩ := hU.eventually_iInf_range_pow_eq.exists
   refine ⟨μ, fun v ↦ ?_, hμ⟩
-  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hdec ha hμK v,
+  have hcon := fun U hU ↦ ha.eventually_forall_inv_pow_mul_mul_mem (U := U) hU
+  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hdec hcon hμK v,
     ρ.eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid hK hdec
       ha.mem_positiveSubmonoid (fun m hm ↦ (Subgroup.mem_normalizer_iff.1 haK m).1 hm)
-      (fun _ ↦ ha.eventually_forall_inv_pow_mul_mul_mem) c v] with k hk ⟨y, hy⟩
+      hcon c v] with k hk ⟨y, hy⟩
   rw [← hk, ← hy, hμ _ (hc.ge ⟨y, rfl⟩), hy, uOperator_apply, map_pow φ]
   exact map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK l
     (v := ρ (φ a ^ k) v) fun c ↦ hlK c c.property _
@@ -232,7 +235,7 @@ theorem dual_ext_of_forall_exists_openSubgroup [IsNoetherianRing A] [IsAdmissibl
       filter_upwards [h x] with k hk
       simp only [F, LinearMap.comp_apply, Submodule.subtype_apply, toLinearMap_apply,
         LinearMap.sub_apply, LinearMap.zero_apply, hk, sub_self]
-  -- For large `n`, the form `F 1` is in the kernel and in the range of the same power of `U`.
+  -- For large `n`, the form `F 1` is in the kernel and in the range of `U.dualMap ^ n`.
   obtain ⟨n, hn, hdisj⟩ :=
     (hF0.and (Module.End.eventually_disjoint_ker_pow_range_pow U.dualMap)).exists
   have h0 : F 1 = 0 := Submodule.disjoint_def.1 hdisj _
@@ -341,7 +344,7 @@ noncomputable def casselmanMap : IntertwiningMap (ρ.smoothDual.comp φ) J.smoot
       smoothDual_apply_coe, ← map_inv φ, hJ, hρ, h₁]
 
 /-- The defining property of `casselmanMap`: the value of the linear form `casselmanMap l` at
-`a ^ k (pr v)` is `l (φ(a) ^ k v)` for all large `k`. -/
+`a ^ k (pr v)` is `l (φ(a) ^ k v)` for all large `k` (depending on `v` and `l`). -/
 theorem eventually_casselmanMap_apply_eq (l : ρ.dual.smoothVectors.toSubmodule) (v : V) :
     ∀ᶠ k : ℕ in atTop, (pr.casselmanMap hsurj hker hφ ha hl l : Dual A W) (J (a ^ k) (pr v)) =
       (l : Dual A V) (ρ (φ (a ^ k)) v) :=
@@ -387,7 +390,7 @@ theorem casselmanMap_surjective : Function.Surjective (pr.casselmanMap hsurj hke
     ρ.comp_smoothAverage_mem_smoothVectors_dual K hK _⟩,
     pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl fun v ↦ ?_⟩
   filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hKl.exists_eq_mul
-    hKl.toIsStrictlyPositive (f := (μ : Dual A W))
+    (fun _ ↦ hKl.eventually_forall_inv_pow_mul_mul_mem) (f := (μ : Dual A W))
     (fun m hm ↦ mem_stabilizer_smoothDual_iff.1 (hUμ (hKU hm))) v] with k hk
   rw [← hk, uOperator_apply, map_pow φ]
   simp only [LinearMap.comp_apply, toLinearMap_apply]

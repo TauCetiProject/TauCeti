@@ -48,7 +48,8 @@ supplied by `BialgHom.isClosed_levi`, `BialgHom.pointsHom_mem_center_levi`,
   of the model for `V`.
 * `Representation.IntertwiningMap.exists_forall_casselmanPairing_pointsHom_apply_eq`: Casselman's
   pairing for `λ(ϖ)`, where `ϖ ≠ 0` is any element of the maximal ideal, computes matrix
-  coefficients at `λ(t)` for all small `t`, without this assumption.
+  coefficients at `λ(t)` for all small `t` (depending on the vector and the linear form), without
+  this assumption.
 * `Representation.exists_nondegenerate_jacquet_pairing`: existence for the spaces of coinvariants,
   under the same assumptions; over a field it suffices that `p ≠ 0`.
 * `Representation.jacquet_pairing_ext`: uniqueness for the spaces of coinvariants.
