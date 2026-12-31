@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import Mathlib.Algebra.Lie.IdealOperations
 
 /-!
 # Commuting actions on a `(𝔤, K)`-module

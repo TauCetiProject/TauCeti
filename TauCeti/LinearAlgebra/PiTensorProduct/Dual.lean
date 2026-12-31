@@ -27,7 +27,6 @@ Over a ring with zero divisors this fails: over `ℤ/4`, the tensor square of `�
 
 ## Main results
 
-* `PiTensorProduct.exists_tprod_ne_zero`: a nonzero tensor product contains a nonzero pure tensor.
 * `PiTensorProduct.eq_of_forall_dualDistrib_eq`: tensors of finitely many projective modules are
   equal if all product forms agree on them.
 * `PiTensorProduct.tprod_ne_zero`: a pure tensor of nonzero vectors of finitely many projective
@@ -42,14 +41,6 @@ namespace PiTensorProduct
 
 open Module
 open scoped TensorProduct
-
-/-- A nonzero tensor product, over any index type, contains a nonzero pure tensor. -/
-theorem exists_tprod_ne_zero {ι : Type*} (R : Type*) [CommSemiring R] (M : ι → Type*)
-    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [Nontrivial (⨂[R] i, M i)] :
-    ∃ v : ∀ i, M i, tprod R v ≠ 0 := by
-  by_contra! h
-  exact top_ne_bot (span_tprod_eq_top.symm.trans
-    (Submodule.span_eq_bot.2 (by rintro _ ⟨v, rfl⟩; exact h v)))
 
 variable {ι R : Type*} [Finite ι] [CommSemiring R]
   {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Projective R (M i)]

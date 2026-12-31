@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.GKModule.PiTensorProduct.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.RepresentationTheory.GKModule.Schur
 import TauCeti.RepresentationTheory.Tensor.Pi.Admissible
@@ -163,7 +164,7 @@ theorem isIrreducible_tensor (hc : Surjective p.compact) (hl : Surjective p.lie)
     { toSubmodule := N
       apply_mem_toSubmodule := fun f x hx ↦ by
         rw [Representation.piExternalTensor_apply]
-        -- By definition `slotRep N i` sends an element of the stabilizer to its underlying operator.
+        -- By definition `slotRep N i` sends an element to its underlying operator.
         exact mapsTo_map_of_mapsTo_map_update (fun i ↦ mem_slotStabilizer.1 (f i).property) hx }
   have hS (x : ⨂[k] i, V i) : x ∈ S ↔ x ∈ P := Iff.rfl
   refine GKSubmodule.ext fun x ↦ ?_

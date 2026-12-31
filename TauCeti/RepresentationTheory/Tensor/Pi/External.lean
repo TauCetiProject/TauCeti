@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 public import TauCeti.RepresentationTheory.Tensor.Pi.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.RepresentationTheory.Irreducible

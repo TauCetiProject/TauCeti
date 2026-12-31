@@ -64,7 +64,8 @@ theorem mem_mapStabilizer {P : Set (⨂[R] i, V i)} {f : ∀ i, Module.End R (V 
 
 variable [DecidableEq ι]
 
-/-- The endomorphisms of `V i` which preserve a set `P` of tensors when they act in the slot `i`. -/
+/-- The endomorphisms of `V i` which preserve a set `P` of tensors when they act in the slot `i`:
+those for which the family with the identity in the other slots is in `mapStabilizer P`. -/
 def slotStabilizer (P : Set (⨂[R] i, V i)) (i : ι) : Submonoid (Module.End R (V i)) :=
   (mapStabilizer P).comap (MonoidHom.mulSingle (fun i ↦ Module.End R (V i)) i)
 
@@ -80,8 +81,7 @@ theorem mapsTo_map_of_mapsTo_map_update [Finite ι] {f : ∀ i, V i →ₗ[R] V 
     (h : ∀ i, Set.MapsTo (map (update (fun _ ↦ LinearMap.id) i (f i))) P P) :
     Set.MapsTo (map f) P P := by
   refine mem_mapStabilizer.1 (Submonoid.pi_mem_of_mulSingle_mem f fun i ↦ ?_)
-  have := mem_slotStabilizer.2 (h i)
-  rwa [slotStabilizer, Submonoid.mem_comap, MonoidHom.mulSingle_apply] at this
+  simpa [Pi.mulSingle, Pi.one_def, Module.End.one_eq_id] using h i
 
 /-- The action of an endomorphism in the slot `j` on a given tensor depends only on its values at
 finitely many vectors. -/
