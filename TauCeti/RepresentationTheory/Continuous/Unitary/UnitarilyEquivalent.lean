@@ -32,6 +32,8 @@ to a coefficient of a vector of the same norm.
 * `ContRepresentation.UnitarilyEquivalent.refl`, `.symm` and `.trans`.
 * `ContRepresentation.UnitarilyEquivalent.nonempty_equiv`: unitarily equivalent representations
   are equivalent as continuous representations.
+* `ContRepresentation.UnitarilyEquivalent.restrict`: unitary equivalence is preserved by restriction
+  along a monoid homomorphism.
 * `ContRepresentation.UnitarilyEquivalent.isUnitary_iff`,
   `ContRepresentation.UnitarilyEquivalent.continuous_apply_iff` and
   `ContRepresentation.UnitarilyEquivalent.isTopologicallyIrreducible_iff`: the invariance of
@@ -109,6 +111,12 @@ protected theorem comm : π.UnitarilyEquivalent ρ ↔ ρ.UnitarilyEquivalent π
 theorem nonempty_equiv (h : π.UnitarilyEquivalent ρ) : Nonempty (π.Equiv ρ) := by
   obtain ⟨e, rfl⟩ := h
   exact ⟨π.congrEquiv e.toContinuousLinearEquiv⟩
+
+/-- Unitary equivalence is preserved by restriction along a monoid homomorphism. -/
+theorem restrict {H : Type*} [Monoid H] (h : π.UnitarilyEquivalent ρ) (φ : H →* G) :
+    (π.restrict φ).UnitarilyEquivalent (ρ.restrict φ) := by
+  obtain ⟨e, he⟩ := unitarilyEquivalent_iff.1 h
+  exact unitarilyEquivalent_iff.2 ⟨e, fun g ↦ by simpa using he (φ g)⟩
 
 /-- Unitarily equivalent representations are unitary simultaneously. -/
 theorem isUnitary_iff (h : π.UnitarilyEquivalent ρ) : π.IsUnitary ↔ ρ.IsUnitary := by

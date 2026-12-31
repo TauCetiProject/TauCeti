@@ -24,7 +24,9 @@ invariant subspace. The definition applies to monoid actions by continuous linea
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
 vector has dense scalar orbit span. The closed span of the orbit of a vector is the smallest closed
 invariant subspace containing it (`ContRepresentation.topologicalClosure_span_range_le`), so a
-closed invariant subspace containing a cyclic vector is the whole space. Restriction along a
+closed invariant subspace containing a cyclic vector is the whole space. A continuous intertwining
+map out of a topologically irreducible representation is determined by its value at one nonzero
+vector (`ContRepresentation.IsTopologicallyIrreducible.eq_of_apply_eq`). Restriction along a
 surjective homomorphism preserves and reflects topological irreducibility
 (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an idempotent
 operator commuting with a topologically irreducible representation is `0` or `1`, since its range is
@@ -203,6 +205,16 @@ theorem IsTopologicallyIrreducible.topologicalClosure_span_eq_top
     (h : π.IsTopologicallyIrreducible) {v : V} (hv : v ≠ 0) :
     (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure = ⊤ :=
   Submodule.dense_iff_topologicalClosure_eq_top.mp (h.dense_span hv)
+
+/-- A continuous intertwining map out of a topologically irreducible representation is determined by
+its value at one nonzero vector. -/
+theorem IsTopologicallyIrreducible.eq_of_apply_eq {W : Type*} [AddCommGroup W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [T2Space W] [Module R W] {ρ : ContRepresentation R G W}
+    (h : π.IsTopologicallyIrreducible) {A B : ContIntertwiningMap π ρ} {v : V} (hv : v ≠ 0)
+    (hAB : A v = B v) : A = B := by
+  refine ContIntertwiningMap.ext (ContinuousLinearMap.ext_on (h.dense_span hv) ?_)
+  rintro _ ⟨g, rfl⟩
+  simp [ContIntertwiningMap.isIntertwining, hAB]
 
 end Orbit
 

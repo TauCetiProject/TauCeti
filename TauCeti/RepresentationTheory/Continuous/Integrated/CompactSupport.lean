@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import TauCeti.Analysis.VonNeumannAlgebra.Adjoin
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
@@ -50,6 +51,8 @@ operator is `ContRepresentation.integratedOperatorL1`.
   a topological group and a left-invariant measure.
 * `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
   representation and an inversion-invariant measure.
+* `ContRepresentation.integratedOperatorCc_mem_adjoin_range`: on a Hilbert space, the operators
+  `π(f)` lie in the von Neumann algebra that the operators `π g` generate.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
 
 ## References
@@ -220,6 +223,20 @@ theorem IsUnitary.adjoint_integratedOperatorCc [Group G] [MeasurableInv G] [μ.I
   rw [← inner_conj_symm, inner_integratedOperatorCc_apply, inner_integratedOperatorCc_apply,
     ← integral_conj, ← integral_inv_eq_self (fun g ↦ f g * ⟪w, π g v⟫_𝕜)]
   simp [hf', hu.inner_map_left]
+
+/-- The integrated operators of a representation on a Hilbert space lie in the von Neumann algebra
+that its operators generate. -/
+theorem integratedOperatorCc_mem_adjoin_range {G V : Type*} [Monoid G] [TopologicalSpace G]
+    [MeasurableSpace G] [OpensMeasurableSpace G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [CompleteSpace V] (π : ContRepresentation ℂ G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (f : C_c(G, ℂ)) :
+    integratedOperatorCc π hπ μ f ∈ VonNeumannAlgebra.adjoin (Set.range π) := by
+  rw [← (VonNeumannAlgebra.adjoin (Set.range π)).commutant_commutant,
+    VonNeumannAlgebra.mem_commutant_iff]
+  intro T hT
+  let T' : π →ⁱL π := ⟨T, fun g ↦
+    (VonNeumannAlgebra.mem_commutant_iff.1 hT _ (VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩)).symm⟩
+  exact T'.comp_integratedOperatorCc μ hπ hπ f
 
 end Unitary
 

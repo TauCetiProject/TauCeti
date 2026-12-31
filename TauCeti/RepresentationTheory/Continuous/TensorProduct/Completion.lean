@@ -53,12 +53,17 @@ index (`ContIntertwiningMap.equivariantIndex`) in the representation ring of `G 
   completed tensor product.
 * `ContIntertwiningMap.externalTensorCompletion`: the tensor product `A ⊗ B` of two intertwining
   maps, an intertwining map of the external tensor products.
+* `ContIntertwiningMap.externalTensorInl`, `ContIntertwiningMap.externalTensorInr`: the
+  intertwining maps `v ↦ v ⊗ w` and `w ↦ v ⊗ w` from each factor into the restriction of `π ⊠̂ ρ`
+  to that factor.
 * `ContIntertwiningMap.externalProductBlockCompletion`: the external product block of two
   intertwining maps between unitary representations, as an intertwining map of representations of
   `G × H`.
 
 ## Main statements
 
+* `ContRepresentation.isUnitary_externalTensorCompletion_iff`: on nonzero spaces, an external tensor
+  product is unitary exactly when both factors are.
 * `ContRepresentation.IsUnitary.externalTensorCompletion`: the external tensor product of unitary
   representations is unitary.
 * `ContRepresentation.commute_mapLCompletion_externalTensorCompletion`: `Γ ⊗ Γ'` commutes with
@@ -134,6 +139,18 @@ theorem IsUnitary.externalTensorCompletion (hπ : π.IsUnitary) (hρ : ρ.IsUnit
     simpa using TensorProduct.norm_map
       (((π g.1) : V →ₗ[𝕜] V).isometryOfInner (hπ.inner_map_map g.1))
       (((ρ g.2) : W →ₗ[𝕜] W).isometryOfInner (hρ.inner_map_map g.2)) a
+
+/-- On nonzero spaces, an external tensor product is unitary exactly when both factors are. -/
+theorem isUnitary_externalTensorCompletion_iff [Nontrivial V] [Nontrivial W] :
+    (π.externalTensorCompletion ρ).IsUnitary ↔ π.IsUnitary ∧ ρ.IsUnitary := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.1.externalTensorCompletion h.2⟩
+  rw [isUnitary_iff_norm_map] at h
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨w, hw⟩ := exists_ne (0 : W)
+  exact ⟨(isUnitary_iff_norm_map π).2 fun g x ↦ by
+      simpa [hw] using h (g, 1) ((x ⊗ₜ[𝕜] w : V ⊗[𝕜] W) : Completion (V ⊗[𝕜] W)),
+    (isUnitary_iff_norm_map ρ).2 fun g y ↦ by
+      simpa [hv] using h (1, g) ((v ⊗ₜ[𝕜] y : V ⊗[𝕜] W) : Completion (V ⊗[𝕜] W))⟩
 
 /-- **The external tensor product of strongly continuous representations is strongly continuous**,
 when the operators of both factors are uniformly bounded, for instance for unitary
@@ -213,6 +230,30 @@ theorem lTensorCompletion_comp_externalTensorCompletion (B : ρ₀ →ⁱL ρ₁
   simpa only [toContinuousLinearMap_externalTensorCompletion, toContinuousLinearMap_id,
     ← ContinuousLinearMap.lTensorCompletion_eq_mapLCompletion] using
     ((ContIntertwiningMap.id : π →ⁱL π).externalTensorCompletion B).isIntertwining' g
+
+/-- **A vector of the second factor embeds the first one.** For `w` in the space of `ρ`, the map
+`v ↦ v ⊗ w` intertwines `π` with the restriction of `π ⊠̂ ρ` to the first factor `G` of `G × H`. -/
+def externalTensorInl (π : ContRepresentation 𝕜 G V₀) (ρ : ContRepresentation 𝕜 H W₀) (w : W₀) :
+    π →ⁱL (π.externalTensorCompletion ρ).restrict (.inl G H) where
+  toContinuousLinearMap := (tmulCLM 𝕜 V₀ W₀).flip w
+  isIntertwining' g := by ext v; simp
+
+@[simp]
+theorem externalTensorInl_apply (π : ContRepresentation 𝕜 G V₀) (ρ : ContRepresentation 𝕜 H W₀)
+    (w : W₀) (v : V₀) : externalTensorInl π ρ w v = (v ⊗ₜ[𝕜] w : V₀ ⊗[𝕜] W₀) :=
+  tmulCLM_apply v w
+
+/-- **A vector of the first factor embeds the second one.** For `v` in the space of `π`, the map
+`w ↦ v ⊗ w` intertwines `ρ` with the restriction of `π ⊠̂ ρ` to the second factor `H` of `G × H`. -/
+def externalTensorInr (π : ContRepresentation 𝕜 G V₀) (ρ : ContRepresentation 𝕜 H W₀) (v : V₀) :
+    ρ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H) where
+  toContinuousLinearMap := tmulCLM 𝕜 V₀ W₀ v
+  isIntertwining' h := by ext w; simp
+
+@[simp]
+theorem externalTensorInr_apply (π : ContRepresentation 𝕜 G V₀) (ρ : ContRepresentation 𝕜 H W₀)
+    (v : V₀) (w : W₀) : externalTensorInr π ρ v w = (v ⊗ₜ[𝕜] w : V₀ ⊗[𝕜] W₀) :=
+  tmulCLM_apply v w
 
 end Monoid
 
