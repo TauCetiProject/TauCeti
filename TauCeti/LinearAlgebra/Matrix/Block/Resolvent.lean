@@ -56,7 +56,7 @@ theorem Matrix.resolvent_fromBlocks_zero₂₁_of_mem_resolventSet_iff {R m : Ty
     resolvent (fromBlocks A H 0 D) z =
       fromBlocks (resolvent A z) (resolvent A z * H * resolvent D z) 0 (resolvent D z) := by
   simp only [spectrum.mem_resolventSet_iff] at hz
-  simp only [resolvent, ← nonsing_inv_eq_ringInverse, algebraMap_sub_fromBlocks_zero₂₁]
+  simp only [resolvent, ← nonsing_inv_eq_ringInverse, algebraMap_sub_fromBlocks, neg_zero]
   rw [inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ hz, Matrix.mul_neg, Matrix.neg_mul, neg_neg]
 
 /-- With equal diagonal blocks, the upper right block of the resolvent inserts `H` between

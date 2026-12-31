@@ -35,21 +35,21 @@ namespace Matrix
 variable {R S m n : Type*} [CommSemiring R] [CommRing S] [Algebra R S] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
 
-/-- Subtracting a block upper triangular matrix from a scalar matrix shifts the diagonal
-blocks and negates the upper right block. -/
-theorem algebraMap_sub_fromBlocks_zero₂₁ {T : Type*} [Ring T] [Algebra R T]
-    (A : Matrix m m T) (B : Matrix m n T) (D : Matrix n n T) (x : R) :
-    algebraMap R (Matrix (m ⊕ n) (m ⊕ n) T) x - fromBlocks A B 0 D =
-      fromBlocks (algebraMap R _ x - A) (-B) 0 (algebraMap R _ x - D) := by
+/-- Subtracting a block matrix from a scalar matrix subtracts each diagonal block from
+the corresponding scalar matrix and negates both off-diagonal blocks. -/
+theorem algebraMap_sub_fromBlocks {T : Type*} [Ring T] [Algebra R T]
+    (A : Matrix m m T) (B : Matrix m n T) (C : Matrix n m T) (D : Matrix n n T) (x : R) :
+    algebraMap R (Matrix (m ⊕ n) (m ⊕ n) T) x - fromBlocks A B C D =
+      fromBlocks (algebraMap R _ x - A) (-B) (-C) (algebraMap R _ x - D) := by
   simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero,
-    sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, zero_add, add_zero]
+    sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, zero_add]
 
 /-- The spectrum of a block upper triangular matrix `fromBlocks A B 0 D` over a commutative ring
 is the union of the spectra of its diagonal blocks `A` and `D`. -/
 theorem spectrum_fromBlocks_zero₂₁ (A : Matrix m m S) (B : Matrix m n S) (D : Matrix n n S) :
     spectrum R (fromBlocks A B 0 D) = spectrum R A ∪ spectrum R D := by
   ext x
-  simp only [spectrum.mem_iff, Set.mem_union, algebraMap_sub_fromBlocks_zero₂₁,
+  simp only [spectrum.mem_iff, Set.mem_union, algebraMap_sub_fromBlocks, neg_zero,
     isUnit_fromBlocks_zero₂₁, not_and_or]
 
 /-- The spectrum of a finite block diagonal matrix is contained in the union of the block
