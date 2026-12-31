@@ -11,9 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RepresentationBounded.Bas
 /-!
 # Loops of `GLₙ` with bounded determinant
 
-The determinant representation of `GLₙ` has rank one, and its matrix coefficients are the multiples
-of the determinant. So a bound on the poles of a loop of `GLₙ` in this representation is a bound on
-its determinant.
+The determinant representation of `GLₙ` has rank one. So a bound on the poles of a loop of `GLₙ` in
+this representation is a bound on the value of the loop at the character, which is its determinant.
 
 ## Main results
 
@@ -44,13 +43,8 @@ theorem mem_representationBoundedLoops_determinantComodule_iff {n : ℕ} {a : �
     g ∈ representationBoundedLoops k (GeneralLinear.coordinateHopfAlgebra k n) k R a ↔
       (GeneralLinear.pointToGeneralLinear n g : Matrix (Fin n) (Fin n) R⸨X⸩).det ∈
         lattice k R a := by
-  rw [← GeneralLinear.point_apply_determinantGroupLike, mem_representationBoundedLoops_iff]
-  have h (φ : Module.Dual k k) (v : k) : g.ofConv (matrixCoefficient φ v) =
-      φ v • g.ofConv (GeneralLinear.determinantGroupLike k n :
-        GeneralLinear.coordinateHopfAlgebra k n) := by
-    rw [matrixCoefficient_def, GeneralLinear.determinantComodule_coact]
-    simp
-  exact ⟨fun hg ↦ by simpa [h] using hg LinearMap.id 1,
-    fun hg φ v ↦ h φ v ▸ Submodule.smul_mem _ _ hg⟩
+  rw [← GeneralLinear.point_apply_determinantGroupLike]
+  exact mem_representationBoundedLoops_iff_of_coact_eq
+    (GeneralLinear.determinantComodule_coact k n k)
 
 end TauCeti.HopfAlgebra
