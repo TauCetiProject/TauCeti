@@ -26,8 +26,9 @@ commutant is `Submodule.familyInvariant V`.
 
 * `DirectSum.IsInternal.blockDiagonalAlgHom`,
   `DirectSum.IsInternal.blockDiagonalAlgHom_apply_of_mem`,
-  `DirectSum.IsInternal.blockDiagonalAlgHom_injective`: the block-diagonal algebra homomorphism, its
-  action on summands, and injectivity.
+  `DirectSum.IsInternal.blockDiagonalAlgHom_injective`,
+  `DirectSum.IsInternal.toSubmodule_range_blockDiagonalAlgHom`: the block-diagonal algebra
+  homomorphism, its action on summands, injectivity, and its image `Submodule.familyInvariant V`.
 * `DirectSum.IsInternal.diagonalAlgHom`, `DirectSum.IsInternal.diagonalAlgHom_apply_of_mem`,
   `DirectSum.IsInternal.diagonalAlgHom_single_one_mem`,
   `DirectSum.IsInternal.diagonalAlgHom_injective`: the diagonal algebra homomorphism, its action
@@ -90,6 +91,23 @@ theorem blockDiagonalAlgHom_injective (hV : DirectSum.IsInternal V) :
     Function.Injective hV.blockDiagonalAlgHom := fun s t hst ↦
   funext fun i ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
     simpa [hV.blockDiagonalAlgHom_apply_of_mem _ v.property] using LinearMap.congr_fun hst v
+
+/-- The endomorphism `hV.blockDiagonalAlgHom t` preserves every summand. -/
+theorem blockDiagonalAlgHom_mem_familyInvariant (hV : DirectSum.IsInternal V)
+    (t : ∀ i, Module.End R (V i)) : hV.blockDiagonalAlgHom t ∈ Submodule.familyInvariant V :=
+  Submodule.mem_familyInvariant.mpr fun _ _ hv ↦
+    hV.blockDiagonalAlgHom_apply_of_mem t hv ▸ Subtype.property _
+
+/-- The image of `hV.blockDiagonalAlgHom` consists of the endomorphisms of `M` which preserve every
+summand. -/
+theorem toSubmodule_range_blockDiagonalAlgHom (hV : DirectSum.IsInternal V) :
+    Subalgebra.toSubmodule hV.blockDiagonalAlgHom.range = Submodule.familyInvariant V := by
+  refine le_antisymm ?_ fun f hf ↦ ?_
+  · rintro _ ⟨t, rfl⟩
+    exact hV.blockDiagonalAlgHom_mem_familyInvariant t
+  · refine ⟨fun i ↦ f.restrict (Submodule.mem_familyInvariant.mp hf i),
+      Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ ?_⟩
+    exact (hV.blockDiagonalAlgHom_apply_of_mem _ hv).trans (LinearMap.coe_restrict_apply _ _)
 
 /-- The `R`-algebra homomorphism `(ι → R) →ₐ[R] Module.End R M` acting as `t i • ·` on `V i`. -/
 noncomputable def diagonalAlgHom (hV : DirectSum.IsInternal V) : (ι → R) →ₐ[R] Module.End R M :=

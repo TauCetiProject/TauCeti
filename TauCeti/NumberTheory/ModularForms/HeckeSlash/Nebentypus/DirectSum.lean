@@ -88,8 +88,10 @@ variable {k} in
 theorem heckeRingHomModularForm_apply_mem_modFormCharSpace {χ : (ZMod N)ˣ →* ℂˣ}
     (T : 𝕋 (Delta0 N) ((Gamma0 N).map (mapGL ℚ)) ℤ)
     {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ modFormCharSpace k χ) :
-    heckeRingHomModularForm k T f ∈ modFormCharSpace k χ :=
-  heckeRingHomModularForm_apply_of_mem T hf ▸ Subtype.property _
+    heckeRingHomModularForm k T f ∈ modFormCharSpace k χ := by
+  classical
+  exact Submodule.mem_familyInvariant.mp
+    ((isInternal_modFormCharSpace k).blockDiagonalAlgHom_mem_familyInvariant _) χ f hf
 
 /-- The Hecke ring commutes with the diamond operators. -/
 theorem commute_heckeRingHomModularForm_diamondOp
@@ -208,8 +210,10 @@ variable {k} in
 theorem heckeRingHomCuspForm_apply_mem_cuspFormCharSpace {χ : (ZMod N)ˣ →* ℂˣ}
     (T : 𝕋 (Delta0 N) ((Gamma0 N).map (mapGL ℚ)) ℤ)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) :
-    heckeRingHomCuspForm k T f ∈ cuspFormCharSpace k χ :=
-  heckeRingHomCuspForm_apply_of_mem T hf ▸ Subtype.property _
+    heckeRingHomCuspForm k T f ∈ cuspFormCharSpace k χ := by
+  classical
+  exact Submodule.mem_familyInvariant.mp
+    ((isInternal_cuspFormCharSpace k).blockDiagonalAlgHom_mem_familyInvariant _) χ f hf
 
 variable {k} in
 /-- On cusp forms, the two actions of the Hecke ring agree. -/
