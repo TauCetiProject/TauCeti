@@ -121,7 +121,7 @@ theorem UnitarilyEquivalent.hilbertSum {κ : Type*} {K : κ → Type*}
       map_add' y y' := by ext i; simp
       map_smul' c y := by ext i; simp
       norm_map' y := lp.norm_eq_of_forall_norm_eq_comp_equiv e fun i ↦ by simp }
-  have hT (y : lp K 2) (i : ι) : T y i = (V i).symm (y (e i)) := rfl
+  have hT (y : lp K 2) (i : ι) : T y i = (V i).symm (y (e i)) := by simp [T]
   have hsurj : Function.Surjective T := fun x ↦ by
     let y : ∀ j, K j := Equiv.piCongrLeft K e fun i ↦ V i (x i)
     have hy (i : ι) : y (e i) = V i (x i) := Equiv.piCongrLeft_apply_apply K e _ i

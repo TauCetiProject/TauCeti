@@ -18,11 +18,14 @@ import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 Let `π` be a strongly continuous representation on a Hilbert space, and let `π(f)` be the operator
 by which `f ∈ C_c(G, 𝕜)` acts (`ContRepresentation.integratedOperatorCc`). A unitary equivalence
 between `π` and `ρ` conjugates `π(f)` into `ρ(f)`, so the two operators are Hilbert–Schmidt
-simultaneously and have the same Hilbert–Schmidt norm. If `π` is unitary, then `‖π(f)‖_HS²` is the
-value of the character of `π` at `f^* ⋆ f`, that is, the trace of `π(f^* ⋆ f)`.
+simultaneously and have the same Hilbert–Schmidt norm. If `G` is a group, `π` is unitary and the
+measure is left invariant and inversion invariant, then `‖π(f)‖_HS²` is the value of the character
+of `π` at `f^* ⋆ f`, that is, the trace of `π(f^* ⋆ f)`.
 
-If `∑ᵢ ‖πᵢ(f)‖_HS²` converges for every `f`, then the family `(πᵢ)` contains each representation on
-a nonzero space only finitely often up to unitary equivalence.
+Let `(πᵢ)` be a family of representations and let `f` be a function with `‖ρ(f)‖_HS ≠ 0`. If
+`∑ᵢ cᵢ ‖πᵢ(f)‖_HS²` converges, then the coefficients `cᵢ` of the members equivalent to `ρ` are
+summable. In particular only finitely many members are equivalent to `ρ` if `∑ᵢ ‖πᵢ(f)‖_HS²`
+converges.
 
 ## Main results
 
@@ -33,6 +36,8 @@ a nonzero space only finitely often up to unitary equivalence.
   of the Hilbert–Schmidt norm and of the Hilbert–Schmidt property.
 * `ContRepresentation.IsUnitary.trace_integratedOperatorCc_of_mconvolution`:
   `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`.
+* `ContRepresentation.summable_unitarilyEquivalent_of_summable_mul_sq_hilbertSchmidtNorm`:
+  summability of the coefficients of an equivalence class.
 * `ContRepresentation.finite_setOf_unitarilyEquivalent_of_summable`: finiteness of multiplicities.
 -/
 
@@ -98,7 +103,8 @@ left invariant and inversion invariant. If `F = f' ⋆ f`, where `f' g = conj (f
 `tr π(F) = ‖π(f)‖_HS²`. If `π(f)` is not Hilbert–Schmidt, then `π(F)` is not of trace class, and
 both sides take the value `0`. -/
 theorem IsUnitary.trace_integratedOperatorCc_of_mconvolution [Group G] [IsTopologicalGroup G]
-    [BorelSpace G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] {π : ContRepresentation 𝕜 G V}
+    [OpensMeasurableSpace G] [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] {π : ContRepresentation 𝕜 G V}
     (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) {f f' F : C_c(G, 𝕜)}
     (hf' : ∀ g, f' g = starRingEnd 𝕜 (f g⁻¹)) (hF : ∀ g, F g = (f' ⋆ₘ[μ] f) g) :
     (integratedOperatorCc π hπ μ F).trace =
@@ -110,42 +116,44 @@ theorem IsUnitary.trace_integratedOperatorCc_of_mconvolution [Group G] [IsTopolo
     ContinuousLinearMap.positiveTrace_adjoint_comp_self _ b,
     ContinuousLinearMap.sq_hilbertSchmidtNorm _ b]
 
+section Family
+
+variable [Monoid G] [OpensMeasurableSpace G] [NormedSpace ℝ W] [CompleteSpace W]
+  {ι : Type*} {H : ι → Type*} [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace 𝕜 (H i)]
+  [∀ i, NormedSpace ℝ (H i)] [∀ i, CompleteSpace (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
+  {ρ : ContRepresentation 𝕜 G W}
+
+/-- **Summability on equivalence classes.** Let `(πᵢ)` be a family of strongly continuous
+representations on Hilbert spaces, `(cᵢ)` a family of scalars and `f` a function for which
+`∑ᵢ cᵢ ‖πᵢ(f)‖_HS²` converges. If `‖ρ(f)‖_HS ≠ 0` for a strongly continuous representation `ρ`,
+then the `cᵢ` for which `πᵢ` is unitarily equivalent to `ρ` are summable. -/
+theorem summable_unitarilyEquivalent_of_summable_mul_sq_hilbertSchmidtNorm
+    (hπ : ∀ i v, Continuous fun g ↦ π i g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) {c : ι → 𝕜}
+    {f : C_c(G, 𝕜)} (hs : Summable fun i ↦
+      c i * ((integratedOperatorCc (π i) (hπ i) μ f).hilbertSchmidtNorm : 𝕜) ^ 2)
+    (hf : (integratedOperatorCc ρ hρ μ f).hilbertSchmidtNorm ≠ 0) :
+    Summable fun i : {i // (π i).UnitarilyEquivalent ρ} ↦ c i := by
+  -- All members equivalent to `ρ` have the same nonzero factor in the series.
+  refine (summable_mul_right_iff (pow_ne_zero 2 (RCLike.ofReal_ne_zero.2 hf))).1
+    ((hs.comp_injective Subtype.val_injective).congr fun i ↦ ?_)
+  rw [Function.comp_apply, i.property.hilbertSchmidtNorm_integratedOperatorCc μ (hπ i) hρ]
+
 /-- **Finite multiplicities.** Let `(πᵢ)` be a family of strongly continuous representations on
-Hilbert spaces such that all operators `πᵢ(f)` are Hilbert–Schmidt and `∑ᵢ ‖πᵢ(f)‖_HS²` converges
-for every `f`. Then only finitely many `πᵢ` are unitarily equivalent to a given representation `ρ`
-on a nonzero space. -/
-theorem finite_setOf_unitarilyEquivalent_of_summable [Monoid G] [OpensMeasurableSpace G]
-    [RegularSpace G] [LocallyCompactSpace G] [μ.IsOpenPosMeasure] {ι : Type*} {H : ι → Type*}
-    [∀ i, NormedAddCommGroup (H i)] [∀ i, InnerProductSpace 𝕜 (H i)] [∀ i, NormedSpace ℝ (H i)]
-    [∀ i, CompleteSpace (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
-    [Nontrivial W] (ρ : ContRepresentation 𝕜 G W) (hπ : ∀ i v, Continuous fun g ↦ π i g v)
-    (hHS : ∀ f i, integratedOperatorCc (π i) (hπ i) μ f ∈
-      ((hilbertSchmidt 𝕜).operatorGauge (H i) (H i)).finiteSubmodule)
-    (hs : ∀ f, Summable fun i ↦
-      (integratedOperatorCc (π i) (hπ i) μ f).hilbertSchmidtNorm ^ 2) :
+Hilbert spaces and `f` a function for which `∑ᵢ ‖πᵢ(f)‖_HS²` converges. If `‖ρ(f)‖_HS ≠ 0` for a
+strongly continuous representation `ρ`, then only finitely many `πᵢ` are unitarily equivalent
+to `ρ`. -/
+theorem finite_setOf_unitarilyEquivalent_of_summable
+    (hπ : ∀ i v, Continuous fun g ↦ π i g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    {f : C_c(G, 𝕜)}
+    (hs : Summable fun i ↦ (integratedOperatorCc (π i) (hπ i) μ f).hilbertSchmidtNorm ^ 2)
+    (hf : (integratedOperatorCc ρ hρ μ f).hilbertSchmidtNorm ≠ 0) :
     {i | (π i).UnitarilyEquivalent ρ}.Finite := by
-  obtain h | ⟨i, hi⟩ := {i | (π i).UnitarilyEquivalent ρ}.eq_empty_or_nonempty
-  · simp [h]
-  obtain ⟨e, -⟩ := unitarilyEquivalent_iff.1 hi
-  have := e.toIsometryEquiv.completeSpace_iff.1 inferInstance
-  let _ : NormedSpace ℝ W := .restrictScalars ℝ 𝕜 W
-  have hρ := hi.continuous_apply (hπ i)
-  obtain ⟨v, hv⟩ := exists_ne (0 : W)
-  obtain ⟨f, hf⟩ := exists_integratedOperatorCc_apply_ne_zero ρ hρ μ hv
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 W
-  have hmem := (hi.integratedOperatorCc_mem_hilbertSchmidt_iff μ (hπ i) hρ f).2 (hHS f i)
-  have hpos : 0 < (integratedOperatorCc ρ hρ μ f).hilbertSchmidtNorm :=
-    (norm_pos_iff.2 fun h ↦ hf (by simp [h])).trans_le <|
-      ContinuousLinearMap.norm_le_hilbertSchmidtNorm _ b
-        ((mem_finiteSubmodule_hilbertSchmidt_iff _ b).1 hmem)
-  -- The members equivalent to `ρ` all contribute the same positive term.
-  have hconst : Summable fun _ : {i | (π i).UnitarilyEquivalent ρ} ↦
-      (integratedOperatorCc ρ hρ μ f).hilbertSchmidtNorm ^ 2 :=
-    ((hs f).comp_injective Subtype.val_injective).congr fun j ↦ by
-      rw [UnitarilyEquivalent.hilbertSchmidtNorm_integratedOperatorCc μ j.property (hπ j) hρ,
-        Function.comp_apply]
+  have h := summable_unitarilyEquivalent_of_summable_mul_sq_hilbertSchmidtNorm μ hπ hρ
+    (c := fun _ ↦ 1) (by simpa using (RCLike.summable_ofReal 𝕜).2 hs) hf
   by_contra hinf
-  have : Infinite {i | (π i).UnitarilyEquivalent ρ} := Set.infinite_coe_iff.2 hinf
-  exact (pow_pos hpos 2).ne' ((summable_const_iff _).1 hconst)
+  have : Infinite {i // (π i).UnitarilyEquivalent ρ} := Set.infinite_coe_iff.2 hinf
+  exact one_ne_zero ((summable_const_iff _).1 h)
+
+end Family
 
 end ContRepresentation

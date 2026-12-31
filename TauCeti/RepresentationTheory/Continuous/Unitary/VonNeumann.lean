@@ -82,7 +82,8 @@ theorem apply_eq_zero_of_forall_inner_apply_eq_zero (hπ : IsUnitary π) {T : H 
     fun _ hw ↦
     closure_minimal (t := {w | ⟪w, T w⟫_ℂ = 0}) h0 (isClosed_eq (by fun_prop) continuous_const) hw
   have hzero : T.toLinearMap.restrict hTW = 0 :=
-    (inner_map_self_eq_zero _).1 fun w ↦ inner_eq_zero_symm.1 (hform w w.property)
-  exact congr(($hzero ⟨v, W.le_topologicalClosure hv⟩ : H))
+    (inner_map_self_eq_zero _).1 fun w ↦
+      inner_eq_zero_symm.1 (by simpa using hform w w.property)
+  simpa using congr(($hzero ⟨v, W.le_topologicalClosure hv⟩ : H))
 
 end ContRepresentation.IsUnitary

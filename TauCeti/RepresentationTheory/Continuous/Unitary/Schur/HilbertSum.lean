@@ -57,7 +57,10 @@ theorem mapCLM_smul_one_mem_adjoin_range_hilbertSum (hπ : ∀ i, (π i).IsUnita
       isIntertwining' g := by
         ext w
         simpa [mul_apply_eq_comp] using (congr($(hA g) (lp.single 2 j w) i)).symm }
-  have hT (w : H j) : A (lp.single 2 j w) i = T w := rfl
+  have hT (w : H j) : A (lp.single 2 j w) i = T w := by
+    rw [← ContIntertwiningMap.toContinuousLinearMap_apply]
+    simp only [T, ContinuousLinearMap.comp_apply, lp.evalCLM_apply,
+      lp.singleContinuousLinearMap_apply]
   have hdT : d j • T v = d i • T v := by
     by_cases h0 : T = 0
     · simp [h0]
