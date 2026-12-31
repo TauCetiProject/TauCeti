@@ -146,6 +146,9 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral`: if `f` is locally integrable
+  and almost everywhere nonnegative on an interval `s`, then its primitive based at a point of `s`
+  is nondecreasing on `s`.
 * `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
   interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
@@ -1178,6 +1181,18 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- Let `f` be locally integrable on an interval `s` and nonnegative at almost every point of `s`.
+Its primitive based at a point of `s` is nondecreasing on `s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral {f : ℝ → ℝ} {μ : Measure ℝ}
+    {s : Set ℝ} {t₀ : ℝ} (hf : LocallyIntegrableOn f s μ) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s)
+    (hnonneg : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ f x) :
+    MonotoneOn (fun x ↦ ∫ r in t₀..x, f r ∂μ) s := fun x hx y hy hxy ↦ by
+  rw [← sub_nonneg, intervalIntegral.integral_interval_sub_left
+    (hf.intervalIntegrable (hs.uIcc_subset ht₀ hy)) (hf.intervalIntegrable (hs.uIcc_subset ht₀ hx))]
+  refine intervalIntegral.integral_nonneg_of_ae_restrict hxy ?_
+  rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
+  exact hnonneg.mono fun r hr hrs ↦ hr (hs.out hx hy hrs)
 
 /-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
 theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]
