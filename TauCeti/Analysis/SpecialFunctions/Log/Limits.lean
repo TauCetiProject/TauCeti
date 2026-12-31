@@ -187,7 +187,6 @@ theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V :
   filter_upwards [hV, habs.eventually_gt_atTop 1] with x hx hxlarge
   exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
 
-
 /-- For any filter `l`, `B → ∞` along `l`, and `y`, `-B i * log (1 - y / B i) → y`. -/
 theorem tendsto_neg_mul_log_one_sub_div {ι : Type*} {l : Filter ι} {B : ι → ℝ} {y : ℝ}
     (hB : Tendsto B l atTop) : Tendsto (fun i => -B i * Real.log (1 - y / B i)) l (𝓝 y) := by
@@ -197,5 +196,4 @@ theorem tendsto_neg_mul_log_one_sub_div {ι : Type*} {l : Filter ι} {B : ι →
   simp only [Function.comp_apply]
   rw [show (1 : ℝ) + (-y) / B i = 1 - y / B i by ring]
   ring
-
 end TauCeti

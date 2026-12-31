@@ -11,14 +11,10 @@ public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
 /-!
 # The generating-function defect and its Laplace limit
-
-If the centered sums divided by an eventually positive norming `B n` converge to the spectrally
-positive `α`-stable law `S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then the generating-function
-defect `D u = f (1 - u) - (1 - u)` satisfies `n D (y / B n) → y ^ α` for `y > 0`. Criticality of
-the offspring law is derived in `offspringMean_eq_one_of_tendstoInDistribution`.
-
+If the centered sums divided by an eventually positive norming `B n` converge to
+`S₀(α, 1, s_α, m_α)` with `1 < α < 2`, then `D u = f (1 - u) - (1 - u)` satisfies
+`n D (y / B n) → y ^ α` for `y > 0`.
 ## References
-
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
   theorem `Survival.tendsto_realGF_expansion`; earlier Lean formalization, proof here independent.
 -/
@@ -28,8 +24,6 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- For critical probability `ν`, `B ≠ 0` and `0 < u < 1`, `D u` is `(1 - u)` times the integral
-of the exponential remainder at scale `B` of the centered coordinate `ω 0 - 1`. -/
 private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {B u : ℝ} (hB : B ≠ 0) (hu0 : 0 < u) (hu1 : u < 1) :
     ν.pgfDefect u = (1 - u) * ∫ ω : ℕ → ℕ,
@@ -70,24 +64,30 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hQstable : IsStableLawWithIndex α Q := by
     simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
   let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
-  obtain ⟨hindep, hident, hconvQ⟩ :=
-    iIndepFun_identDistrib_tendstoInDistribution_centered_infinitePi (ν := ν) (Q := Q)
-      (by simpa only [Q] using hconv)
+  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
+  have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
+  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
+    simpa only [P, X] using hhiid.identDistrib i 0
+  have hconvQ := tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q)
+    (by simpa only [Q] using hconv)
+  have hconvQ0 : TendstoInDistribution
+      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id
+      (fun _ : ℕ => P) Q := by
+    simpa only [P, X, sub_zero] using hconvQ
   have hBtop : Tendsto B atTop atTop :=
     tendsto_norming_atTop_centered_infinitePi hQstable.not_isDegenerate hB
       (by simpa only [Q] using hconv)
   have hX0int : Integrable (X 0) P :=
-    iIndepFun.integrable_of_tendstoInDistribution hindep hident hQstable hα.1 hconvQ
+    iIndepFun.integrable_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ))
+      hindep hident hQstable hα.1 hconvQ0 0
   have hcrit : ν.offspringMean = 1 :=
     offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
-  have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω :=
-    ae_of_all _ fun ω => by
+  have hlower : ∀ᵐ ω ∂P, -1 ≤ X 0 ω := ae_of_all _ fun ω => by
       simp only [X]
       have : (0 : ℝ) ≤ (ω 0 : ℝ) := Nat.cast_nonneg _
       linarith
   -- Stage 2: truncated Laplace integral and its monotonicity in the scale variable.
-  let T : ℕ → ℝ → ℝ := fun n z =>
-    (n : ℝ) * ∫ ω, expNegRemainder z (X 0 ω / B n) ∂P
+  let T : ℕ → ℝ → ℝ := fun n z => (n : ℝ) * ∫ ω, expNegRemainder z (X 0 ω / B n) ∂P
   have hphi : ∀ z : ℝ, 0 < z → Tendsto (fun n : ℕ => T n z) atTop (𝓝 (z ^ α)) := by
     intro z hz
     have h := ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_expNegRemainder hindep
@@ -107,7 +107,7 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
     have hle : (∫ ω, expNegRemainder z (X 0 ω / B n) ∂P) ≤
         (∫ ω, expNegRemainder w (X 0 ω / B n) ∂P) :=
       integral_mono_ae hzint hwint (Eventually.of_forall fun ω =>
-        monotoneOn_expNegRemainder (X 0 ω / B n) hz0.le hw0.le hzw)
+        monotoneOn_expNegRemainder_left (X 0 ω / B n) hz0.le hw0.le hzw)
     dsimp only [T]
     exact mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg n)
   -- Stage 3: change variable to z n = -B n log (1 - y / B n) and use the moving-point limit.
@@ -115,11 +115,9 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
     filter_upwards [hBtop.eventually_gt_atTop y] with n hn
     have hBn : 0 < B n := lt_trans hy hn
     exact ⟨div_pos hy hBn, (div_lt_one hBn).2 hn⟩
-  have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop hBtop
+  have hu0 : Tendsto (fun n : ℕ => y / B n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hBtop
   let z : ℕ → ℝ := fun n => -B n * Real.log (1 - y / B n)
-  have hzlim : Tendsto z atTop (𝓝 y) :=
-    TauCeti.tendsto_neg_mul_log_one_sub_div hBtop
+  have hzlim : Tendsto z atTop (𝓝 y) := TauCeti.tendsto_neg_mul_log_one_sub_div hBtop
   have hTz : Tendsto (fun n : ℕ => T n (z n)) atTop (𝓝 (y ^ α)) := by
     let F : ℝ → ℕ → ℝ := fun z n => T n z
     have hI : Set.Ioo (y / 2) (2 * y) ∈ 𝓝 y := Ioo_mem_nhds (by linarith) (by linarith)

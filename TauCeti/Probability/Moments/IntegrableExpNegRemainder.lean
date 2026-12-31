@@ -8,10 +8,8 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
 /-!
 # Integrability of the exponential remainder
-
-For a finite measure `P`, an integrable `X` almost surely bounded below by a constant `b`, and
-`y ≥ 0`, the function `ω ↦ expNegRemainder y (X ω)` is integrable.
--/
+For a finite measure `P`, `X` integrable and a.e. bounded below, and `y ≥ 0`, the function
+`ω ↦ expNegRemainder y (X ω)` is integrable. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology

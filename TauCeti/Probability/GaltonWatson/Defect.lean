@@ -10,12 +10,9 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.ExpNegRemainder
 public import TauCeti.Probability.Moments.IntegrableExpMul
 /-!
 # The generating-function defect
-
-For a probability offspring law `ν`, the defect is `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`.
-This module gives its continuity and convexity for finite measures, nonnegativity and monotonicity
-under `ν.offspringMean ≤ 1`, positivity on `(0, 1]` when `ν ≠ δ₁`, the critical Laplace expansion,
-monotonicity of `D u / u`, and the iterate recurrence.
--/
+The defect is `D u = f (1 - u) - (1 - u)` with `f = pgf id ν`. This module gives its continuity,
+convexity, nonnegativity and monotonicity under `ν.offspringMean ≤ 1`, positivity on `(0, 1]`
+when `ν ≠ δ₁`, the critical Laplace expansion, and the iterate recurrence. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -23,14 +20,17 @@ open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace MeasureTheory.Measure
 /-- The defect `D u = f (1 - u) - (1 - u)` of the offspring generating function `f = pgf id ν`. -/
-def pgfDefect (ν : Measure ℕ) (u : ℝ) : ℝ :=
-  pgf id ν (1 - u) - (1 - u)
+def pgfDefect (ν : Measure ℕ) (u : ℝ) : ℝ := pgf id ν (1 - u) - (1 - u)
 /-- The defining equation of the generating-function defect. -/
 theorem pgfDefect_def (ν : Measure ℕ) (u : ℝ) : pgfDefect ν u = pgf id ν (1 - u) - (1 - u) := (rfl)
 /-- The defect of a probability offspring law vanishes at `u = 0`. -/
 @[simp]
 theorem pgfDefect_zero (ν : Measure ℕ) [IsProbabilityMeasure ν] : pgfDefect ν 0 = 0 := by
   simp [pgfDefect]
+/-- The defect of a probability offspring law at `u = 1` is its mass at `0`. -/
+@[simp]
+theorem pgfDefect_one (ν : Measure ℕ) : pgfDefect ν 1 = ν.real {0} := by
+  simp [pgfDefect, pgf_zero]
 /-- The defect is continuous on `[0, 1]` for a finite offspring measure. -/
 theorem continuousOn_pgfDefect (ν : Measure ℕ) [IsFiniteMeasure ν] :
     ContinuousOn (pgfDefect ν) (Icc (0 : ℝ) 1) := by
@@ -92,8 +92,7 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
   rcases hle.lt_or_eq with hlt | heq
   · simpa only [pgfDefect] using sub_pos.mpr hlt
   · have hfix := Measure.eq_extinctionProb_of_pgf_eq_self (ν := ν) h1 hs0 hs1 heq.symm
-    have hext : ν.extinctionProb = 1 :=
-      Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
+    have hext : ν.extinctionProb = 1 := Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
 /-- Critical `ν`, `0 < u < 1`: `D u = (1 - u) * ∫ k, expNegRemainder (-log (1 - u)) (k - 1) ∂ν`. -/
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
@@ -105,8 +104,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
   have htu : Real.exp (-t) = 1 - u := by rw [ht_def, neg_neg, Real.exp_log h1u]
   have hintk : Integrable (fun k : ℕ => (k : ℝ)) ν :=
     MeasureTheory.Measure.integrable_natCast_of_offspringMean_eq_one hcrit
-  have hint_lin : Integrable (fun k : ℕ => (k : ℝ) - 1) ν :=
-    hintk.sub (integrable_const (1 : ℝ))
+  have hint_lin : Integrable (fun k : ℕ => (k : ℝ) - 1) ν := hintk.sub (integrable_const (1 : ℝ))
   have hlin0 : ∫ k : ℕ, t * ((k : ℝ) - 1) ∂ν = 0 := by
     rw [integral_const_mul, integral_sub hintk (integrable_const (1 : ℝ))]
     rw [MeasureTheory.Measure.integral_natCast_eq_one_of_offspringMean_eq_one hcrit]
@@ -118,8 +116,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     TauCeti.integrable_exp_mul_of_ge (-t) (-1) (by linarith) hXmeas
       (ae_of_all _ fun k => by linarith [Nat.cast_nonneg (α := ℝ) k])
   -- Stage 2: identify the exponential integral with the generating function at `1 - u`.
-  have hmgf_exp : ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν =
-      Real.exp t * pgf id ν (1 - u) := by
+  have hmgf_exp : ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν = Real.exp t * pgf id ν (1 - u) := by
     have hsub := ProbabilityTheory.mgf_sub_const (μ := ν) (X := fun k : ℕ => (k : ℝ))
       (t := -t) 1
     calc ∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν

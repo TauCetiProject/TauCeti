@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
-public import TauCeti.Probability.Distributions.Stable.Classification
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Zero
 public import TauCeti.Probability.Distributions.Pareto.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Triplet calculations for the spectrally positive stable law
-
-The triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent, truncated moments and
-affine scalings.
--/
+The triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent and affine scalings. -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
@@ -37,7 +33,6 @@ theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ 
   exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
 /-- The Lévy measure is `s_α ^ α` times `stableLevyMeasure α 1`. -/
-@[simp]
 theorem spectrallyPositiveStableTriplet_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
     (spectrallyPositiveStableTriplet α hα).levyMeasure =
       ENNReal.ofReal ((stableScale α : ℝ) ^ α) • stableLevyMeasure α 1 := by
@@ -53,8 +48,7 @@ theorem ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet {α : ℝ} (hα : 
       norm_num)] with r hr
     linarith
   refine (Measure.ae_ennreal_smul_measure_iff ?_).2 hsupp
-  have hpos : 0 < (stableScale α : ℝ) ^ α :=
-    Real.rpow_pos_of_pos (coe_stableScale_pos hα1) α
+  have hpos : 0 < (stableScale α : ℝ) ^ α := Real.rpow_pos_of_pos (coe_stableScale_pos hα1) α
   exact (ENNReal.ofReal_pos.mpr hpos).ne'
 /-- The Gaussian variance of `spectrallyPositiveStableTriplet α hα` vanishes. -/
 @[simp]
@@ -70,12 +64,6 @@ theorem tripletLogLaplace_spectrallyPositiveStableTriplet {α : ℝ} (hα : α �
   rw [← hT.logLaplace_eq (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα) hy,
     TauCeti.logLaplace_def]
   exact cgf_id_stableMeasure_stableScale hα1 hy
-/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
-theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
-    IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-  have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  exact isStableLawWithIndex_stableMeasure hα0 (by simp)
-    (stableScale_pos hα) (stableLocation α)
 /-- For `c > 0`, `id` is integrable against the stable Lévy measure over `(c, ∞)`. -/
 theorem integrableOn_id_spectrallyPositiveStableTriplet_Ioi {α c : ℝ} (hα : α ∈ Ioo 1 2)
     (hc : 0 < c) : IntegrableOn (fun r : ℝ => r) (Ioi c)
@@ -88,8 +76,7 @@ theorem integrableOn_id_spectrallyPositiveStableTriplet_Ioi {α c : ℝ} (hα : 
     rw [stableLevyMeasure_restrict_Ioi hα0 (by simp) hc]
     exact hpar.smul_measure ENNReal.ofReal_ne_top
   have hscaled : Integrable (fun x : ℝ => x) (ENNReal.ofReal ((stableScale α : ℝ) ^ α) •
-    (stableLevyMeasure α 1).restrict (Ioi c)) :=
-    hsmall.smul_measure ENNReal.ofReal_ne_top
+    (stableLevyMeasure α 1).restrict (Ioi c)) := hsmall.smul_measure ENNReal.ofReal_ne_top
   rw [IntegrableOn, hT.levyMeasure_of_stableMeasure, Measure.restrict_smul]
   exact hscaled
 /-- The drift is minus the first moment of the Lévy measure over `(1, ∞)`. -/
@@ -125,11 +112,11 @@ theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : 
   rw [h, habs, spectrallyPositiveStableTriplet_drift_eq hα]
   field_simp [hc.ne']
   ring
-/-- The exponential remainder is integrable for `0 ≤ y`. -/
+/-- For `y ≥ 0`, `r ↦ expNegRemainder y r` is integrable against the Lévy measure of
+`spectrallyPositiveStableTriplet α hα`. -/
 theorem integrable_expNegRemainder_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2)
     {y : ℝ} (hy : 0 ≤ y) : Integrable (fun r : ℝ => expNegRemainder y r)
-      (spectrallyPositiveStableTriplet α hα).levyMeasure :=
-  LevyTriplet.integrable_expNegRemainder _
+      (spectrallyPositiveStableTriplet α hα).levyMeasure := LevyTriplet.integrable_expNegRemainder _
     (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα)
     (integrableOn_id_spectrallyPositiveStableTriplet_Ioi hα one_pos) hy
 /-- The integral of the exponential remainder against the stable Lévy measure is `y ^ α`. -/

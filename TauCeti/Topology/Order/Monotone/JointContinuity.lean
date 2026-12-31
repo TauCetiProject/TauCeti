@@ -153,7 +153,6 @@ theorem tendsto_comp_nhds_of_monotoneOn {ι κ : Type*} {l : Filter ι} {l' : Fi
     (hpoint.filter_mono nhdsWithin_le_nhds).frequently
     (hpoint.filter_mono nhdsWithin_le_nhds).frequently).comp
       (hx.prodMk hn)).congr fun _ => rfl
-
 /-- **Moving-point limit of eventually antitone functions.** Dual of the monotone version. -/
 theorem tendsto_comp_nhds_of_antitoneOn {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
     {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ} [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
@@ -165,5 +164,4 @@ theorem tendsto_comp_nhds_of_antitoneOn {ι κ : Type*} {l : Filter ι} {l' : Fi
     (hpoint.filter_mono nhdsWithin_le_nhds).frequently
     (hpoint.filter_mono nhdsWithin_le_nhds).frequently).comp
       (hx.prodMk hn)).congr fun _ => rfl
-
 end TauCeti

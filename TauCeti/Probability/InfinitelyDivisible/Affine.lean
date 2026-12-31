@@ -182,10 +182,8 @@ theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
         (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) ∂T.levyMeasure := by
     rw [LevyTriplet.mapAffine_drift]
   -- Stage 2: rewrite the drift correction as a difference of tail moments.
-  have hae : ∀ᵐ x ∂T.levyMeasure,
-      x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
-          (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) =
-        (Ioi (1 : ℝ)).indicator (fun x : ℝ => x) x -
+  have hae : ∀ᵐ x ∂T.levyMeasure, x * ((Icc (-|a|⁻¹) |a|⁻¹).indicator (1 : ℝ → ℝ) x -
+          (Icc (-1 : ℝ) 1).indicator (1 : ℝ → ℝ) x) = (Ioi (1 : ℝ)).indicator (fun x : ℝ => x) x -
           (Ioi |a|⁻¹).indicator (fun x : ℝ => x) x := by
     filter_upwards [hν] with x hx
     have hc_id := Real.truncate_add_indicator_Ioi_eq_self_of_nonneg |a|⁻¹ hx
@@ -201,7 +199,6 @@ theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     simp only [integral_indicator measurableSet_Ioi]
   rw [hformula, hint_eq]
   ring
-
 /-- The Gaussian variance of `T.mapAffine ha d` is `a² σ²`, with `a²` as a nonnegative real. -/
 theorem mapAffine_gaussVar :
     (T.mapAffine ha d).gaussVar = (a ^ 2).toNNReal * T.gaussVar :=

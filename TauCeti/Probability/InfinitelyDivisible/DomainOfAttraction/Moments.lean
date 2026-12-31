@@ -299,6 +299,13 @@ theorem exists_eLpNorm_le_of_tendstoInDistribution (hindep : iIndepFun X P)
   rw [← ENNReal.coe_toNNReal (hfin n).eLpNorm_ne_top, ENNReal.coe_le_coe]
   exact hC' (mem_range_self n)
 
+/-- Stable convergence of centered sums with `α > 1` makes each summand `X i` integrable. -/
+theorem integrable_of_tendstoInDistribution
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν) (hα : 1 < α)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (i : ℕ) : Integrable (X i) P := memLp_one_iff_integrable.mp <| by
+    simpa using hindep.memLp_of_tendstoInDistribution hident hν hconv hα i
 /-- **Convergence of the normalized means.** Let `X 0, X 1, …` be independent
 identically distributed real random variables with sums `S n`. If `(S n - b n) / a n` converges in
 distribution to a stable law `ν` with index `α > 1`, then the expectation `(n E X 0 - b n) / a n` of
@@ -310,8 +317,8 @@ theorem tendsto_mul_integral_sub_div_of_tendstoInDistribution (hindep : iIndepFu
     Tendsto (fun n ↦ (n * P[X 0] - b n) / a n) atTop (𝓝 (∫ x, x ∂ν)) := by
   obtain ⟨p, hp1, hpα⟩ := exists_between hα
   obtain ⟨C, hC⟩ := hindep.exists_eLpNorm_le_of_tendstoInDistribution hident hν hconv hpα
-  have hint (i : ℕ) : Integrable (X i) P := memLp_one_iff_integrable.1 <| by
-    simpa using hindep.memLp_of_tendstoInDistribution hident hν hconv hα i
+  have hint (i : ℕ) : Integrable (X i) P :=
+    hindep.integrable_of_tendstoInDistribution hident hν hα hconv i
   refine (hconv.tendsto_integral_comp_of_bound continuous_id hp1 (.of_forall hC)).congr fun n ↦ ?_
   simp only [id_eq]
   rw [integral_div, integral_sub (integrable_finsetSum _ fun i _ ↦ hint i) (integrable_const _),
@@ -454,19 +461,6 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
       hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
   simp [Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- Stable convergence of uncentered sums with `α > 1` makes the summand `X 0` integrable. -/
-theorem integrable_of_tendstoInDistribution
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    (hν : IsStableLawWithIndex α ν) (hα : 1 < α) {B : ℕ → ℝ}
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) ν) : Integrable (X 0) P := by
-  have hconv0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
-    simpa only [sub_zero] using hconv
-  have h := hindep.memLp_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ)) hident
-    hν hconv0 (q := (1 : ℝ)) hα 0
-  exact memLp_one_iff_integrable.mp (by simpa using h)
-
 /-- Stable convergence of uncentered sums with `α > 1` makes the summand `X 0` have zero mean. -/
 theorem integral_eq_zero_of_tendstoInDistribution
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
@@ -476,7 +470,8 @@ theorem integral_eq_zero_of_tendstoInDistribution
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
     simpa only [sub_zero] using hconv
-  have hX0int := hindep.integrable_of_tendstoInDistribution hident hν hα hconv
+  have hX0int := hindep.integrable_of_tendstoInDistribution (a := B)
+    (b := fun _ : ℕ => (0 : ℝ)) hident hν hα hconv0 0
   have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := B)
     (b := fun _ : ℕ => (0 : ℝ)) (fun _ _ hij => hindep.indepFun hij) hident hX0int
     hν.not_isDegenerate hconv0

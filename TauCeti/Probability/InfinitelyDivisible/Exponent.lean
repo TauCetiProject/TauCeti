@@ -10,6 +10,7 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 public import TauCeti.Data.Real.Truncation
 public import TauCeti.MeasureTheory.Integral.DominatedConvergence
+public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
@@ -309,7 +310,11 @@ theorem integrable_indicator_sq (T : LevyTriplet) :
 /-- The truncated second moment of the Lévy measure of any Lévy triplet vanishes as the
 truncation shrinks. -/
 theorem tendsto_integral_sq_levyMeasure_Icc_zero (T : LevyTriplet) :
-    Tendsto (fun c : ℝ => ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    Tendsto (fun c : ℝ => truncSecondMoment T.levyMeasure c) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+  have hfun : (fun c : ℝ => truncSecondMoment T.levyMeasure c) =
+      fun c : ℝ => ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure :=
+    funext fun c => truncSecondMoment_def _ _
+  rw [hfun]
   have hf : IntegrableOn (fun r : ℝ => r ^ 2) (Icc (-1 : ℝ) 1) T.levyMeasure :=
     (integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq
   have hmeas : ∀ᶠ c : ℝ in 𝓝[>] (0 : ℝ), MeasurableSet (Icc (-c) c) :=
@@ -339,7 +344,6 @@ theorem tendsto_integral_sq_levyMeasure_Icc_zero (T : LevyTriplet) :
   have h := hf.tendsto_setIntegral_of_eventually_mem_iff (l := 𝓝[>] (0 : ℝ))
     measurableSet_Icc hmeas (measurableSet_singleton 0) hmem hsub
   simpa only [setIntegral_measure_zero _ T.measure_zero] using h
-
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
     Tendsto (fun r ↦ r ^ 2 * T.levyMeasure.real {x | r < |x|}) (𝓝[>] 0) (𝓝 0) :=

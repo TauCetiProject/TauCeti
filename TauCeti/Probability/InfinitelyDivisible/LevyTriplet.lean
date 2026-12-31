@@ -247,7 +247,6 @@ theorem integrableOn_id_Ioi (T : LevyTriplet)
     have hunion : IntegrableOn (fun r : ℝ => r) (Set.Ioc c 1 ∪ Set.Ioi 1) T.levyMeasure :=
       hIoc.union hint
     rwa [Set.Ioc_union_Ioi_eq_Ioi hc1.le] at hunion
-
 /-- A Lévy measure gives finite mass to `(-∞, -r)` for every `r > 0`. -/
 theorem measure_Iio_neg_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     T.levyMeasure (Set.Iio (-r)) < ∞ :=

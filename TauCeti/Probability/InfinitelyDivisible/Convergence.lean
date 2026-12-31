@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Probability.InfinitelyDivisible.Affine
+public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 import TauCeti.Probability.InfinitelyDivisible.Existence
 
 /-!
@@ -384,11 +385,11 @@ theorem truncVar_nonneg : 0 ≤ T.truncVar :=
   add_nonneg T.gaussVar.coe_nonneg (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
 
 /-- For any Lévy triplet `T`, the truncated variance of the affine image by `x ↦ a x + d` is
-`a ^ 2 * (σ² + ∫_{[-|a|⁻¹, |a|⁻¹]} r ^ 2 dν)`, where `σ²` is the Gaussian variance. -/
+`a ^ 2 * (σ² + truncSecondMoment ν |a|⁻¹)`, where `σ²` is the Gaussian variance. -/
 theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) : (T.mapAffine ha d).truncVar =
-      a ^ 2 * (T.gaussVar + ∫ r in Icc (-|a|⁻¹) |a|⁻¹, r ^ 2 ∂T.levyMeasure) := by
+      a ^ 2 * (T.gaussVar + truncSecondMoment T.levyMeasure |a|⁻¹) := by
   rw [LevyTriplet.truncVar_def, LevyTriplet.coe_mapAffine_gaussVar,
-    LevyTriplet.mapAffine_levyMeasure]
+    LevyTriplet.mapAffine_levyMeasure, truncSecondMoment_def]
   have hmeas : Measurable (fun x : ℝ => a * x) := measurable_const.mul measurable_id
   have hval : (∫ x in Icc (-1) 1, x ^ 2 ∂T.levyMeasure.map (a * ·)) =
       a ^ 2 * ∫ r in Icc (-|a|⁻¹) |a|⁻¹, r ^ 2 ∂T.levyMeasure := by
@@ -409,7 +410,6 @@ theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) : (T.mapAffine ha 
     rw [hfun, integral_const_mul]
   rw [hval]
   ring
-
 private theorem integrable_indicator_one_of_subset {s : Set ℝ} (hs : MeasurableSet s)
     (hs1 : s ⊆ {x | 1 < |x|}) : Integrable (s.indicator (1 : ℝ → ℝ)) T.levyMeasure :=
   (integrable_indicator_iff hs).2 (integrableOn_const ((measure_mono (hs1.trans

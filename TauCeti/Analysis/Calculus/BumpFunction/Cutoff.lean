@@ -1111,14 +1111,14 @@ supported `χ : E → ℝ` equals `1` on the annulus `r ≤ ‖ξ‖ ≤ R` and 
 theorem exists_contDiff_cutoff_annulus [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {r : ℝ}
     (hr : 0 < r) (R : ℝ) :
     ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ (∀ ξ, ‖ξ‖ < r / 2 → χ ξ = 0) ∧
-      (∀ ξ, χ (-ξ) = χ ξ) ∧ ∀ ξ, r ≤ ‖ξ‖ → ‖ξ‖ ≤ R → χ ξ = 1 := by
+      (∀ ξ, χ (-ξ) = χ ξ) ∧ (∀ ξ, r ≤ ‖ξ‖ → ‖ξ‖ ≤ R → χ ξ = 1) ∧ ∀ ξ, χ ξ ∈ Icc (0 : ℝ) 1 := by
   set a : ℝ := r ^ 2
   set b : ℝ := (|R| + 2 * r) ^ 2
   have ha : 0 < a := by positivity
   have hab : a < b := pow_lt_pow_left₀ (by linarith [abs_nonneg R]) hr.le two_ne_zero
   let ρ : ContDiffBump ((a + b) / 2) := ⟨(b - a) / 2, b / 2, by linarith, by linarith⟩
   refine ⟨fun ξ ↦ ρ (‖ξ‖ ^ 2), ρ.contDiff.comp (contDiff_norm_sq ℝ), ?_, fun ξ hξ ↦ ?_,
-    fun ξ ↦ by simp, fun ξ h₁ h₂ ↦ ?_⟩
+    fun ξ ↦ by simp, fun ξ h₁ h₂ ↦ ?_, fun _ ↦ ⟨ρ.nonneg, ρ.le_one⟩⟩
   · refine HasCompactSupport.intro (isCompact_closedBall (0 : E) (2 * (|R| + 2 * r)))
       fun ξ hξ ↦ ρ.zero_of_le_dist ?_
     have hξ' : 2 * (|R| + 2 * r) < ‖ξ‖ := by simpa using hξ

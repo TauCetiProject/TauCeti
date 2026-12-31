@@ -280,7 +280,6 @@ theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
 theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_le_one (j : ℕ) :
     1 - (pgf id ν)^[j] 0 ≤ 1 := by
   linarith [(iterate_pgf_zero_mem_Icc (ν := ν) j).1]
-
 /-- For mean at most `1` and `ν ≠ δ₁`, the survival probability `1 - f^[j] 0` tends to `0`. -/
 theorem _root_.TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero (hmean : ν.offspringMean ≤ 1)
     (h1 : ν {1} ≠ 1) : Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝 0) := by
@@ -299,7 +298,6 @@ theorem _root_.TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero (hmean : ν.
     have h : Tendsto (fun j : ℕ => 1 - (pgf id ν)^[j] 0) atTop (𝓝 (1 - 1)) :=
       (tendsto_const_nhds (x := (1 : ℝ))).sub hs_iter_one
     simpa using h
-
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=

@@ -253,7 +253,7 @@ theorem exists_norm_littlewoodPaleyBlockLp_heatSemigroup_le :
       (c : (d → ℤ) → ℂ),
       ‖littlewoodPaleyBlockLp φ p j (heatSemigroup d t c)‖ ≤
         C * rexp (-(κ * ((4 ^ j - 1) * t))) * ‖littlewoodPaleyBlockLp φ p j c‖ := by
-  obtain ⟨χ, hχ, hχc, hχ0, -, hχ1⟩ :=
+  obtain ⟨χ, hχ, hχc, hχ0, -, hχ1, -⟩ :=
     exists_contDiff_cutoff_annulus (E := EuclideanSpace ℝ d) φ.rIn_pos (2 * φ.rOut)
   obtain ⟨C₀, hC₀⟩ := exists_integral_norm_fourierInv_mul_exp_le hχ hχc (half_pos φ.rIn_pos) hχ0
   have hκ : 0 < π ^ 2 * φ.rIn ^ 2 / 16 := by
