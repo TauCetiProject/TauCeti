@@ -84,14 +84,6 @@ theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_reductive
       simplyConnectedSemisimpleCommHopfAlgProperty k ⟨_, hH.semisimple_derived⟩ :=
   ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨_, h⟩⟩
 
-/-- Two isomorphic semisimple groups are simultaneously simply connected, for isomorphisms of the
-underlying groups of finite type. -/
-private theorem simplyConnected_iff_of_iso {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (e : H ≅ K)
-    (hH : semisimpleCommHopfAlgProperty k H) (hK : semisimpleCommHopfAlgProperty k K) :
-    simplyConnectedSemisimpleCommHopfAlgProperty k ⟨H, hH⟩ ↔
-      simplyConnectedSemisimpleCommHopfAlgProperty k ⟨K, hK⟩ :=
-  (simplyConnectedSemisimpleCommHopfAlgProperty k).prop_iff_of_iso (ObjectProperty.isoMk _ e)
-
 /-- Having a simply connected derived subgroup is invariant under isomorphism. -/
 instance (k : Type u) [Field k] :
     (derivedSimplyConnectedCommHopfAlgProperty k).IsClosedUnderIsomorphisms where
@@ -102,7 +94,7 @@ instance (k : Type u) [Field k] :
         CommHopfAlgCat.derivedFunctor.mapIso ((finiteTypeCommHopfAlgProperty k).ι.mapIso e) ≪≫
           eqToIso (CommHopfAlgCat.derivedFunctor_obj K.obj))
     have hK := (semisimpleCommHopfAlgProperty k).prop_of_iso e' h
-    exact ⟨hK, (simplyConnected_iff_of_iso e' h hK).1 hsc⟩
+    exact ⟨hK, (simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso e' h hK).1 hsc⟩
 
 /-- **A semisimple group has simply connected derived subgroup exactly when it is simply
 connected**, over a field of characteristic zero, because it is its own derived subgroup. -/
@@ -111,7 +103,7 @@ theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_semisimple [CharZero k]
     derivedSimplyConnectedCommHopfAlgProperty k H.obj ↔
       simplyConnectedSemisimpleCommHopfAlgProperty k H := by
   rw [derivedSimplyConnectedCommHopfAlgProperty_iff_of_reductive H.property.reductive]
-  refine simplyConnected_iff_of_iso (eqToIso ?_ ≪≫ FiniteTypeCommHopfAlgCat.quotientBotIso H.obj)
+  refine simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso (eqToIso ?_ ≪≫ FiniteTypeCommHopfAlgCat.quotientBotIso H.obj)
     _ _
   rw [H.property.derivedDefiningIdeal_eq_bot]
 

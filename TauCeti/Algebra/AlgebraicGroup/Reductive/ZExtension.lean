@@ -35,6 +35,7 @@ is the closed subgroup of `Gt` cut out by `TauCeti.CommHopfAlgCat.kernelHopfIdea
 
 * `TauCeti.IsZExtension`: z-extensions.
 * `TauCeti.IsZExtension.kernelTorus`: the kernel of a z-extension, as a torus.
+* `TauCeti.IsZExtension.kernelι`: the coordinate map of its inclusion.
 
 ## Main results
 
@@ -131,6 +132,21 @@ theorem isInduced_kernelTorus : h.kernelTorus.IsInduced :=
 /-- The coordinate map of the inclusion of the kernel `Z → Gt` of a z-extension. -/
 noncomputable def kernelι : Gt.obj ⟶ h.kernelTorus.obj.obj :=
   CommHopfAlgCat.mkQuotient Gt.obj (CommHopfAlgCat.kernelHopfIdeal f.hom)
+
+/-- The coordinate map of the inclusion of the kernel of a z-extension is the quotient map by the
+kernel Hopf ideal, followed by the presentation `kernelTorus_obj` of the kernel. -/
+theorem kernelι_def : h.kernelι =
+    CommHopfAlgCat.mkQuotient Gt.obj (CommHopfAlgCat.kernelHopfIdeal f.hom) ≫
+      eqToHom (congrArg (·.obj) h.kernelTorus_obj.symm) :=
+  (Category.comp_id _).symm
+
+/-- Under the presentation `kernelTorus_obj` of the kernel of a z-extension, the coordinate map of
+its inclusion is the quotient map by the kernel Hopf ideal. -/
+@[reassoc (attr := simp)]
+theorem kernelι_comp_eqToHom :
+    h.kernelι ≫ eqToHom (congrArg (·.obj) h.kernelTorus_obj) =
+      CommHopfAlgCat.mkQuotient Gt.obj (CommHopfAlgCat.kernelHopfIdeal f.hom) := by
+  simp [kernelι_def]
 
 /-- A z-extension is a short exact sequence `1 → Z → Gt → G → 1`. -/
 theorem isShortExact : CommHopfAlgCat.IsShortExact f.hom h.kernelι :=

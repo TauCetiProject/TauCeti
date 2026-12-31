@@ -37,6 +37,8 @@ every central-isogeny coordinate map out of it is surjective.
 * `TauCeti.SimplyConnectedSemisimpleCommHopfAlgCat`: the corresponding full subcategory.
 * `TauCeti.simplyConnectedSemisimpleCommHopfAlgProperty_iff_forall_surjective`: the coordinate
   surjectivity criterion.
+* `TauCeti.simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso`: invariance under isomorphisms
+  of the underlying groups of finite type.
 * `TauCeti.simplyConnectedSemisimpleCommHopfAlgProperty_of_isCocomm`: the trivial group is simply
   connected.
 
@@ -157,6 +159,15 @@ instance (k : Type u) [Field k] :
           ((AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map e.hom.hom.hom.op)).mpr hf
     let _ : IsIso (e.hom ≫ f) := hH L (e.hom ≫ f) hcomp
     exact IsIso.of_isIso_comp_left e.hom f
+
+/-- Two isomorphic semisimple groups are simultaneously simply connected, for isomorphisms of the
+underlying groups of finite type. -/
+theorem simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso
+    {H K : FiniteTypeCommHopfAlgCat.{u, u} k} (e : H ≅ K)
+    (hH : semisimpleCommHopfAlgProperty k H) (hK : semisimpleCommHopfAlgProperty k K) :
+    simplyConnectedSemisimpleCommHopfAlgProperty k ⟨H, hH⟩ ↔
+      simplyConnectedSemisimpleCommHopfAlgProperty k ⟨K, hK⟩ :=
+  (simplyConnectedSemisimpleCommHopfAlgProperty k).prop_iff_of_iso (ObjectProperty.isoMk _ e)
 
 /-- The category of simply connected semisimple finite-type commutative Hopf algebras over a
 field. -/

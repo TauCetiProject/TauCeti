@@ -29,7 +29,6 @@ any separably closed field: the fibre over a point is a nonempty smooth scheme.
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct
 
 namespace TauCeti.GaloisPoints
 
@@ -62,19 +61,9 @@ theorem map_surjective_of_smooth [IsSepClosed L] (f : A ⟶ B)
     Function.Surjective (map L f.hom) := by
   intro y
   obtain ⟨p, rfl⟩ := (equiv k A L).surjective y
-  let := f.hom.toAlgHom.toAlgebra
-  let := p.ofConv.toAlgebra
-  have : Algebra.Smooth A B := hf
-  have : Module.FaithfullyFlat A B := hflat
-  have : IsScalarTower k A B := .of_algebraMap_eq fun r ↦ (f.hom.toAlgHom.commutes r).symm
-  have : IsScalarTower k A L := .of_algebraMap_eq fun r ↦ (p.ofConv.commutes r).symm
-  -- The fibre `L ⊗[A] B` over the point is a nonzero smooth `L`-algebra, so it has an `L`-point.
-  have : Nontrivial (L ⊗[A] B) := Module.FaithfullyFlat.rTensor_nontrivial A B L
-  obtain ⟨q, -⟩ :=
-    Algebra.Smooth.exists_algHom_apply_ne_zero (k := L) (A := L ⊗[A] B) L one_ne_zero
-  let q' : B →ₐ[A] L := (q.restrictScalars A).comp Algebra.TensorProduct.includeRight
-  refine ⟨equiv k B L (toConv (q'.restrictScalars k)), ?_⟩
+  obtain ⟨q, hq⟩ := AlgHom.surjective_comp_right_of_smooth f.hom.toAlgHom hflat hf p.ofConv
+  refine ⟨equiv k B L (toConv q), ?_⟩
   rw [map_equiv, BialgHom.mapDomain_apply, ofConv_toConv]
-  exact congrArg (equiv k A L) (WithConv.ofConv_injective (AlgHom.ext q'.commutes))
+  exact congrArg (equiv k A L) (WithConv.ofConv_injective hq)
 
 end TauCeti.GaloisPoints

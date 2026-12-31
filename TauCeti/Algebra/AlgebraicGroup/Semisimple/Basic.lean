@@ -183,7 +183,8 @@ theorem semisimpleCommHopfAlgProperty_trivial (k : Type u) [Field k] :
     geometricallyConnectedCommHopfAlgProperty_trivial k, fun I _ _ _ _ ↦ ?_⟩
   have h : (⊥ : HopfIdeal k (FiniteTypeCommHopfAlgCat.of k k)) = HopfIdeal.augmentation k _ :=
     le_antisymm bot_le fun _ hx ↦
-      (HopfIdeal.mem_bot (R := k)).2 ((HopfIdeal.mem_augmentation k _).1 hx)
+      (HopfIdeal.mem_bot (R := k)).2 <| by
+        simpa only [CommSemiring.counit_apply] using (HopfIdeal.mem_augmentation k _).1 hx
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_eq_augmentation_iff (K := AlgebraicClosure k),
     CommHopfAlgCat.baseChangeHopfIdeal_bot] at h
   exact le_antisymm (HopfIdeal.le_augmentation _ _ I) (h.symm.trans_le bot_le)
