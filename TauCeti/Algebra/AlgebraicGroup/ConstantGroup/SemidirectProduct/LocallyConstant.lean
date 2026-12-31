@@ -167,8 +167,9 @@ theorem semidirectPointsEquivLocallyConstant_right
 theorem semidirectPointsEquivLocallyConstant_mapDomain_coordinateInl (n : WithConv (H →ₐ[R] A)) :
     semidirectPointsEquivLocallyConstant ρ A
       (BialgHom.mapDomain (action ρ).coordinateInl.hom n) = SemidirectProduct.inl n := by
-  rw [semidirectPointsEquivLocallyConstant, MulEquiv.trans_apply]
-  refine (congrArg _ ((action ρ).pointMulEquiv_mapDomain_coordinateInl (.of R A) n)).trans ?_
+  have h := (action ρ).pointMulEquiv_mapDomain_coordinateInl (.of R A) n
+  rw [← MulEquiv.eq_symm_apply] at h
+  rw [h, semidirectPointsEquivLocallyConstant, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
   ext <;> simp
 
 /-- The inclusion of the acting factor, on points. -/
@@ -177,8 +178,9 @@ theorem semidirectPointsEquivLocallyConstant_mapDomain_coordinateInr
     semidirectPointsEquivLocallyConstant ρ A
       (BialgHom.mapDomain (action ρ).coordinateInr.hom g) =
         SemidirectProduct.inr (pointsEquivLocallyConstant g) := by
-  rw [semidirectPointsEquivLocallyConstant, MulEquiv.trans_apply]
-  refine (congrArg _ ((action ρ).pointMulEquiv_mapDomain_coordinateInr (.of R A) g)).trans ?_
+  have h := (action ρ).pointMulEquiv_mapDomain_coordinateInr (.of R A) g
+  rw [← MulEquiv.eq_symm_apply] at h
+  rw [h, semidirectPointsEquivLocallyConstant, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
   ext <;> simp
 
 /-- The value of the point with components `n` and `c` at a function from `Γ` to `H`: on the piece
@@ -189,22 +191,23 @@ theorem ofConv_semidirectPointsEquivLocallyConstant_symm_apply [Fintype Γ]
     ((semidirectPointsEquivLocallyConstant ρ A).symm x).ofConv f =
       ∑ γ, fiberIdempotent x.right.isLocallyConstant γ *
         x.left.ofConv (semidirectProductAlgEquiv ρ f γ) := by
-  have h := (action ρ).ofConv_pointMulEquiv_symm (.of R A)
-    ⟨(CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of R A))).symm x.left,
-      (CommHopfAlgCat.grpObjPointsMulEquiv (.of R (coordinateRing R Γ)) (op (.of R A))).symm
-        ((pointsEquivLocallyConstant (R := R)).symm x.right)⟩
-  have h' := DFunLike.congr_fun h f
-  rw [AlgHom.comp_apply, lift_eq_sum] at h'
-  refine Eq.trans (congrArg
-    (fun p : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A) ↦ p.ofConv f) ?_) (h'.trans ?_)
-  · rw [semidirectPointsEquivLocallyConstant, MulEquiv.symm_trans_apply]
-    refine congrArg _ (SemidirectProduct.ext ?_ ?_) <;> simp
-  · refine Finset.sum_congr rfl fun γ _ ↦ ?_
-    rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-      CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply,
-      semidirectProductAlgEquiv_apply]
-    simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom,
-      LocallyConstant.ofConv_pointsEquivLocallyConstant_symm_delta, AlgEquiv.toAlgHom_apply]
+  let _ := (action ρ).semidirectProductGrpObj
+  have hx : (semidirectPointsEquivLocallyConstant ρ A).symm x =
+      ((CommHopfAlgCat.grpObjPointsMulEquiv (action ρ).coordinateHopfAlgebra
+          (op (CommAlgCat.of R A))).symm.trans
+        ((action ρ).pointMulEquiv (op (CommAlgCat.of R A)))).symm
+        ⟨(CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of R A))).symm x.left,
+          (CommHopfAlgCat.grpObjPointsMulEquiv (.of R (coordinateRing R Γ)) (op (.of R A))).symm
+            ((pointsEquivLocallyConstant (R := R)).symm x.right)⟩ := by
+    rw [MulEquiv.symm_apply_eq, semidirectPointsEquivLocallyConstant, MulEquiv.trans_apply,
+      MulEquiv.apply_symm_apply]
+    ext <;> simp
+  rw [hx, (action ρ).ofConv_pointMulEquiv_symm, AlgHom.comp_apply, lift_eq_sum]
+  refine Finset.sum_congr rfl fun γ _ ↦ ?_
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
+    LocallyConstant.ofConv_pointsEquivLocallyConstant_symm_delta, semidirectProductAlgEquiv_apply,
+    AlgEquiv.toAlgHom_apply]
 
 /-- The component in `H(A)` of a point is its restriction to the constant functions from `Γ` to `H`.
 -/

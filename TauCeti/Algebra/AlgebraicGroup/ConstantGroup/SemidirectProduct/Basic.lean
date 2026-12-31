@@ -222,9 +222,8 @@ theorem ofConv_grpObjPointsMulEquiv_action_act (ρ : Γ →* Aut H) (A : CommAlg
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n))).ofConv =
       (Algebra.TensorProduct.productMap g.ofConv n.ofConv).comp (coaction ρ) := by
   rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
-  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom]
 
 /-- **The action of an element.** On points, an element `γ` of `Γ` acts by composition with the
 automorphism of `γ⁻¹`. -/

@@ -110,8 +110,7 @@ theorem ofConv_semidirectPoint_apply (x : WithConv (H →ₐ[R] A) ⋊[pointsAct
   congr 2 <;>
     simp only [SemidirectProduct.map_left, SemidirectProduct.map_right, MulEquiv.toMonoidHom_eq_coe,
       MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply, toPoints_apply] <;>
-    rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, Quiver.Hom.unop_op,
-      CommAlgCat.hom_ofHom]
+    rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom]
 
 /-- The points of the semidirect product are natural in the algebra of values. -/
 theorem mapValue_semidirectPoint {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
@@ -205,13 +204,20 @@ theorem map_semidirectProductAlgEquiv_comul (f : (action ρ).coordinateHopfAlgeb
   have h := congrArg (fun p ↦ p.ofConv f) (map_mul (semidirectPoint ρ (H ⊗[R] H)) x y)
   simp only [ofConv_semidirectPoint_apply, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
     AlgHom.convMul_apply] at h
-  refine Eq.trans ?_ (h.symm.trans ?_)
-  · refine DFunLike.congr_fun (Algebra.TensorProduct.ext' fun a b ↦ ?_) _
-    rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lift_tmul,
-      ofConv_semidirectPoint_apply, ofConv_semidirectPoint_apply]
-    simp [x, y]
-  · refine DFunLike.congr_fun (Algebra.TensorProduct.ext' fun a b ↦ ?_) _
-    simp [x, y, pointsAction_apply]
+  have hl : Algebra.TensorProduct.map
+        ((Pi.evalAlgHom R (fun _ ↦ H) γ).comp (semidirectProductAlgEquiv ρ).toAlgHom)
+        ((Pi.evalAlgHom R (fun _ ↦ H) γ').comp (semidirectProductAlgEquiv ρ).toAlgHom) =
+      Algebra.TensorProduct.lift (semidirectPoint ρ (H ⊗[R] H) x).ofConv
+        (semidirectPoint ρ (H ⊗[R] H) y).ofConv fun _ _ ↦ .all _ _ :=
+    Algebra.TensorProduct.ext' fun a b ↦ by
+      rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lift_tmul,
+        ofConv_semidirectPoint_apply, ofConv_semidirectPoint_apply]
+      simp [x, y]
+  have hr : Algebra.TensorProduct.map (AlgHom.id R H) ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) =
+      Algebra.TensorProduct.lift x.left.ofConv (pointsAction ρ (H ⊗[R] H) x.right y.left).ofConv
+        fun _ _ ↦ .all _ _ :=
+    Algebra.TensorProduct.ext' fun a b ↦ by simp [x, y, pointsAction_apply]
+  rw [hl, hr, h]
 
 /-- **The antipode** of the semidirect product, in components. This is the inverse
 `(n, γ)⁻¹ = (γ⁻¹ n⁻¹, γ⁻¹)`. -/

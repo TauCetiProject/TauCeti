@@ -419,8 +419,7 @@ theorem coordinateRightHom_comp_coordinateInr_comp
   rw [BialgHom.comp_apply, BialgHom.comp_apply, coordinateRightHom_apply,
     AlgEquiv.apply_symm_apply, ← A.map_coordinateInl_coordinateInr_comul,
     Bialgebra.comulAlgHom_apply, ← CoalgHomClass.map_comp_comul_apply]
-  refine Eq.trans ?_ (key _).symm
-  rw [Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul]
+  rw [key, Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul]
 
 /-- On coordinate algebras, the inclusion of the normal factor is evaluation of the right tensor
 factor at the identity. -/
