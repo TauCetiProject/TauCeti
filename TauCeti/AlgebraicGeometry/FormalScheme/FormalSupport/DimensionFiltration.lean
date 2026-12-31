@@ -153,33 +153,14 @@ theorem mem_cohSupportedK0DimFiltration_iff_exists_mem_range [𝒥.toSheafOfModu
         x ∈ (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) :
           AbelianK0.{w'} 𝒦.cohSupported.FullSubcategory →+
             AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range := by
-  -- the closed formal subschemes of `Y` of dimension at most `i` form a directed system
-  let ι := {𝒦 : X.IdealSheafData //
-    𝒥 ≤ 𝒦 ∧ 𝒦.toSheafOfModules.IsFiniteType ∧ 𝒦.subschemeDim < ((i + 1).toNat : ℕ)}
-  have : Nonempty ι :=
-    ⟨⊤, le_top, inferInstance, subschemeDim_top.trans_lt (WithBot.bot_lt_natCast _)⟩
-  have hdir : Directed (· ≤ ·) fun 𝒦 : ι ↦
-      (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti 𝒦.property.1)) :
-        AbelianK0.{w'} 𝒦.val.cohSupported.FullSubcategory →+
-          AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range := by
-    rintro ⟨𝒦₁, h₁, _, hi₁⟩ ⟨𝒦₂, h₂, _, hi₂⟩
-    obtain ⟨𝒰, h, hle₁, hle₂, hft, hdim, -⟩ :=
-      exists_isFiniteType_subschemeDim_eq_max_subschemeCodim_eq_min h₁ h₂
-    refine ⟨⟨𝒰, h, hft, hdim.trans_lt (max_lt hi₁ hi₂)⟩, ?_, ?_⟩
-    · rintro _ ⟨x, rfl⟩
-      exact ⟨AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti hle₁)) x,
-        by rw [AbelianK0.map_ιOfLE_map_ιOfLE]⟩
-    · rintro _ ⟨x, rfl⟩
-      exact ⟨AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti hle₂)) x,
-        by rw [AbelianK0.map_ιOfLE_map_ιOfLE]⟩
-  have hsup : cohSupportedK0DimFiltration.{w} 𝒥 i = ⨆ 𝒦 : ι,
-      (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti 𝒦.property.1)) :
-        AbelianK0.{w'} 𝒦.val.cohSupported.FullSubcategory →+
-          AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range := by
-    simp only [cohSupportedK0DimFiltration_eq_iSup_range.{w, w'}, ι, iSup_subtype, iSup_and]
-  rw [hsup, AddSubgroup.mem_iSup_of_directed hdir]
-  exact ⟨fun ⟨⟨𝒦, h, hft, hi⟩, hx⟩ ↦ ⟨𝒦, h, hft, hi, hx⟩,
-    fun ⟨𝒦, h, hft, hi, hx⟩ ↦ ⟨⟨𝒦, h, hft, hi⟩, hx⟩⟩
+  rw [cohSupportedK0DimFiltration_eq_iSup_range.{w, w'}]
+  refine mem_iSup_iff_exists_mem_of_antitone (P := (·.subschemeDim < ((i + 1).toNat : ℕ)))
+    (subschemeDim_top.trans_lt (WithBot.bot_lt_natCast _))
+    (fun h h' hi hi' ↦ (subschemeDim_mul_sup h h').trans_lt (max_lt hi hi'))
+    fun h h' ↦ ?_
+  rintro _ ⟨x, rfl⟩
+  exact ⟨AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h')) x,
+    by rw [AbelianK0.map_ιOfLE_map_ιOfLE]⟩
 
 /-- **The dimension filtration is ascending.** -/
 theorem cohSupportedK0DimFiltration_monotone (𝒥 : X.IdealSheafData)

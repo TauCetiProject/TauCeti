@@ -141,25 +141,13 @@ theorem mem_strictK0CodimFiltration_iff_exists_mem_range [𝒥.toSheafOfModules.
     x ∈ strictK0CodimFiltration.{w} 𝒥 r ↔ ∃ (𝒦 : X.IdealSheafData) (h : 𝒥 ≤ 𝒦),
       𝒦.toSheafOfModules.IsFiniteType ∧ (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim ∧
         x ∈ (strictK0Enlarge.{w', w} h).range := by
-  -- the closed formal subschemes of `Y` of codimension at least `r` form a directed system
-  let ι := {𝒦 : X.IdealSheafData //
-    𝒥 ≤ 𝒦 ∧ 𝒦.toSheafOfModules.IsFiniteType ∧ (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim}
-  have : Nonempty ι := ⟨⊤, le_top, inferInstance, le_top.trans_eq subschemeCodim_top.symm⟩
-  have hdir : Directed (· ≤ ·) fun 𝒦 : ι ↦ (strictK0Enlarge.{w', w} 𝒦.property.1).range := by
-    rintro ⟨𝒦₁, h₁, _, hr₁⟩ ⟨𝒦₂, h₂, _, hr₂⟩
-    obtain ⟨𝒰, h, hle₁, hle₂, hft, -, hcodim⟩ :=
-      exists_isFiniteType_subschemeDim_eq_max_subschemeCodim_eq_min h₁ h₂
-    refine ⟨⟨𝒰, h, hft, (le_min hr₁ hr₂).trans_eq hcodim.symm⟩, ?_, ?_⟩
-    · rintro _ ⟨x, rfl⟩
-      exact ⟨strictK0Enlarge hle₁ x, by rw [strictK0Enlarge_strictK0Enlarge]⟩
-    · rintro _ ⟨x, rfl⟩
-      exact ⟨strictK0Enlarge hle₂ x, by rw [strictK0Enlarge_strictK0Enlarge]⟩
-  have hsup : strictK0CodimFiltration.{w} 𝒥 r =
-      ⨆ 𝒦 : ι, (strictK0Enlarge.{w', w} 𝒦.property.1).range := by
-    simp only [strictK0CodimFiltration_eq_iSup_range.{w, w'}, ι, iSup_subtype, iSup_and]
-  rw [hsup, AddSubgroup.mem_iSup_of_directed hdir]
-  exact ⟨fun ⟨⟨𝒦, h, hft, hr⟩, hx⟩ ↦ ⟨𝒦, h, hft, hr, hx⟩,
-    fun ⟨𝒦, h, hft, hr, hx⟩ ↦ ⟨⟨𝒦, h, hft, hr⟩, hx⟩⟩
+  rw [strictK0CodimFiltration_eq_iSup_range.{w, w'}]
+  refine mem_iSup_iff_exists_mem_of_antitone (P := ((r.toNat : ℕ∞) ≤ ·.subschemeCodim))
+    (le_top.trans_eq subschemeCodim_top.symm)
+    (fun h h' hr hr' ↦ (le_min hr hr').trans_eq (subschemeCodim_mul_sup h h').symm)
+    fun h h' ↦ ?_
+  rintro _ ⟨x, rfl⟩
+  exact ⟨strictK0Enlarge h' x, by rw [strictK0Enlarge_strictK0Enlarge]⟩
 
 /-- **Membership in the codimension filtration.** If `𝒥` is of finite type, the
 elements of `Fʳ K₀^Y(X)` are the classes of the strict complexes with support in a closed formal
