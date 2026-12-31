@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -19,8 +21,9 @@ import TauCeti.Topology.LocallyConstant.Compact
 
 Let `ρ` be a smooth representation of a topological group `G` on `V`. The *matrix coefficient* of a
 linear form `l` and a vector `v` is the function `g ↦ l (ρ(g) v)` on `G`
-(`Representation.matrixCoefficient`); for a topological group, replacing `g` by `g⁻¹` does not
-affect any of the conditions below. The representation is *compact*
+(`Representation.matrixCoefficient`). If `l` is smooth, the support of this function is a union of
+cosets of an open subgroup, so replacing `g` by `g⁻¹` does not affect any of the conditions below,
+even if the inversion of `G` is not continuous. The representation is *compact*
 (`Representation.HasCompactMatrixCoefficients`) when the matrix coefficients of all smooth linear
 forms are compactly supported, and *compact modulo the centre*
 (`Representation.HasCompactMatrixCoefficientsModCenter`) when the support of every such coefficient
@@ -49,6 +52,8 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
 
 ## Main results
 
+* `Representation.isOpen_stabilizer_support_matrixCoefficient`: the support of the matrix
+  coefficient of a smooth linear form is stable under left translation by an open subgroup.
 * `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
   description by the functions `g ↦ e_K (ρ(g) v)`.
 * `Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk` and
@@ -92,7 +97,7 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
 public section
 
 open Function Module Set
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra Pointwise
 
 namespace Representation
 
@@ -175,15 +180,30 @@ end SmoothDual
 
 section ModCenter
 
-variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+
+variable {ρ} in
+/-- The left translation stabilizer of the support of a matrix coefficient is open if the linear
+form is smooth: it contains the stabilizer of the linear form. -/
+theorem isOpen_stabilizer_support_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
+    (v : V) : IsOpen (MulAction.stabilizer G (support (ρ.matrixCoefficient l v)) : Set G) := by
+  refine Subgroup.isOpen_mono (H₁ := ρ.dual.stabilizer l) (fun k hk ↦ ?_)
+    (mem_smoothVectors_iff.1 hl)
+  refine MulAction.mem_stabilizer_set.2 fun g ↦ ?_
+  simp_rw [mem_support, smul_eq_mul, matrixCoefficient_apply, map_mul, mul_apply_eq_comp,
+    mem_stabilizer_dual_iff.1 hk]
 
 /-- A compact representation is compact modulo the centre. -/
 instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
     [HasCompactMatrixCoefficients ρ] : HasCompactMatrixCoefficientsModCenter ρ :=
-  ⟨fun hl v ↦
-    ((HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hl v).isCompact.image
-      QuotientGroup.continuous_mk).closure_of_subset (image_mono subset_closure)⟩
+  ⟨fun hl v ↦ by
+    have h := isOpen_stabilizer_support_matrixCoefficient hl v
+    have hc := HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hl v
+    rw [HasCompactSupport, tsupport, (IsClopen.of_isOpen_stabilizer h).isClosed.closure_eq] at hc
+    rw [(IsClopen.of_isOpen_stabilizer
+      (QuotientGroup.isOpen_stabilizer_image_mk h)).isClosed.closure_eq]
+    exact hc.image QuotientGroup.continuous_mk⟩
 
 end ModCenter
 
@@ -428,14 +448,6 @@ theorem hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage [IsSmoo
   ⟨fun _ K _ hK v ↦ HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage K hK v,
     fun h ↦ .of_hasCompactSupport_smoothAverage hU₀ hA h⟩
 
-end Field
-
-section Dual
-
-variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [ContinuousInv G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
-
 /-- **The smooth dual of an admissible compact representation is compact**, over a field in which
 some compact open subgroup of `G` has invertible pro-order. -/
 theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ] [IsAdmissible ρ]
@@ -445,13 +457,19 @@ theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ
     -- The smooth linear form `b` is the evaluation at a vector `v`.
     obtain ⟨v, hv⟩ := ρ.smoothDualEval_surjective hU₀ hA ⟨b, hb⟩
     obtain rfl : (ρ.smoothDualEval v : Dual k _) = b := congrArg Subtype.val hv
-    have he : ρ.smoothDual.matrixCoefficient (ρ.smoothDualEval v : Dual k _) f =
-        ρ.matrixCoefficient (f : Dual k V) v ∘ Homeomorph.inv G :=
-      funext (ρ.matrixCoefficient_smoothDual_smoothDualEval f v)
-    rw [he]
-    exact (hasCompactSupport_matrixCoefficient f.property v).comp_homeomorph (Homeomorph.inv G)
+    have he : support (ρ.smoothDual.matrixCoefficient (ρ.smoothDualEval v : Dual k _) f) =
+        (support (ρ.matrixCoefficient (f : Dual k V) v))⁻¹ := by
+      ext g
+      simp
+    -- Both supports are closed, as they are stable under left translation by open subgroups.
+    have h := isOpen_stabilizer_support_matrixCoefficient f.property v
+    have hc := hasCompactSupport_matrixCoefficient f.property v
+    rw [HasCompactSupport, tsupport, (IsClopen.of_isOpen_stabilizer h).isClosed.closure_eq] at hc
+    rw [HasCompactSupport, tsupport, (IsClopen.of_isOpen_stabilizer
+      (isOpen_stabilizer_support_matrixCoefficient hb f)).isClosed.closure_eq, he]
+    exact hc.inv_of_isOpen_stabilizer h
 
-end Dual
+end Field
 
 section Coset
 

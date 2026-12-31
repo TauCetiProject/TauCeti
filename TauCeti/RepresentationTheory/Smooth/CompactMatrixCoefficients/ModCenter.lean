@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
@@ -73,7 +74,7 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGro
 every open subgroup `K` and every `v`, the vector `ρ(g) v` lies in `V(K)` for all `g` outside the
 product of a compact set and the centre, then the representation is compact modulo the centre. -/
 theorem HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKer
-    [SeparatelyContinuousMul G] [R1Space (G ⧸ Subgroup.center G)]
+    [SeparatelyContinuousMul G]
     (h : ∀ (K : OpenSubgroup G) (v : V), ∃ C : Set G, IsCompact C ∧ ∀ g ∉
       C * (Subgroup.center G : Set G), ρ g v ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype)) :
     HasCompactMatrixCoefficientsModCenter ρ where
@@ -82,7 +83,13 @@ theorem HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKe
     obtain ⟨K, hK⟩ :=
       (ρ.mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le).1 hl
     obtain ⟨C, hC, h⟩ := h K v
-    refine hC.closure_image_mk_of_subset_mul (support_subset_iff'.2 fun g hg ↦ ?_)
+    -- The image of the support is stable under left translation by an open subgroup, so closed.
+    have hcl := (IsClopen.of_isOpen_stabilizer (QuotientGroup.isOpen_stabilizer_image_mk
+      (N := Subgroup.center G) (isOpen_stabilizer_support_matrixCoefficient hl v))).isClosed
+    rw [hcl.closure_eq]
+    refine (hC.image QuotientGroup.continuous_mk).of_isClosed_subset hcl (image_subset_iff.2 ?_)
+    rw [QuotientGroup.preimage_image_mk_eq_mul]
+    refine support_subset_iff'.2 fun g hg ↦ ?_
     rw [matrixCoefficient_apply, LinearMap.mem_ker.1 (hK (h g hg))]
 
 /-- Suppose that some compact open subgroup of `G` has invertible pro-order in `A`. If, for every
@@ -108,8 +115,7 @@ end Average
 section SmoothDual
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [ContinuousInv (G ⧸ Subgroup.center G)] [AddCommMonoid V]
-  [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
+  [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
 /-- The coefficient of the smooth dual at the evaluation at `v` and a smooth linear form `f` is
 supported in a set that is relatively compact modulo the centre exactly when the coefficient of `f`
@@ -121,13 +127,25 @@ private theorem isCompact_closure_image_support_smoothDual_iff
         (ρ.smoothDualEval v : Dual A ρ.dual.smoothVectors.toSubmodule) f))) ↔
       IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
         support (ρ.matrixCoefficient (f : Dual A V) v))) := by
-  have he : support (ρ.smoothDual.matrixCoefficient
-      (ρ.smoothDualEval v : Dual A ρ.dual.smoothVectors.toSubmodule) f) =
-        (support (ρ.matrixCoefficient (f : Dual A V) v))⁻¹ := by
+  have he : (QuotientGroup.mk : G → G ⧸ Subgroup.center G) '' support
+      (ρ.smoothDual.matrixCoefficient
+        (ρ.smoothDualEval v : Dual A ρ.dual.smoothVectors.toSubmodule) f) =
+      ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
+        support (ρ.matrixCoefficient (f : Dual A V) v))⁻¹ := by
+    rw [← QuotientGroup.coe_mk', ← Set.image_inv]
+    congr 1
     ext g
     simp
-  rw [he, ← QuotientGroup.coe_mk', Set.image_inv, ← inv_closure]
-  exact ⟨fun h ↦ by simpa using h.inv, IsCompact.inv⟩
+  -- Both images are stable under left translation by open subgroups, so they are closed, and if
+  -- they are compact, so are their inverses.
+  have h := QuotientGroup.isOpen_stabilizer_image_mk (N := Subgroup.center G)
+    (isOpen_stabilizer_support_matrixCoefficient f.property v)
+  have h' := QuotientGroup.isOpen_stabilizer_image_mk (N := Subgroup.center G)
+    (isOpen_stabilizer_support_matrixCoefficient (ρ.smoothDualEval v).property f)
+  rw [(IsClopen.of_isOpen_stabilizer h).isClosed.closure_eq,
+    (IsClopen.of_isOpen_stabilizer h').isClosed.closure_eq]
+  exact ⟨fun hc ↦ by simpa [he] using hc.inv_of_isOpen_stabilizer h',
+    fun hc ↦ he ▸ hc.inv_of_isOpen_stabilizer h⟩
 
 /-- A smooth representation is compact modulo the centre if its smooth dual is. -/
 theorem HasCompactMatrixCoefficientsModCenter.of_smoothDual
@@ -222,8 +240,8 @@ modulo the centre**, over a field in which some compact open subgroup of `G` has
 pro-order. The analogue for compact representations is
 `Representation.HasCompactMatrixCoefficients.smoothDual`. -/
 theorem HasCompactMatrixCoefficientsModCenter.smoothDual
-    [ContinuousInv (G ⧸ Subgroup.center G)] [HasCompactMatrixCoefficientsModCenter ρ]
-    [IsAdmissible ρ] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    [HasCompactMatrixCoefficientsModCenter ρ] [IsAdmissible ρ]
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (hA : TauCeti.HasUnitProOrder k U₀) :
     HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
   isCompact_closure_image_support_matrixCoefficient {b} hb f := by
@@ -236,8 +254,8 @@ theorem HasCompactMatrixCoefficientsModCenter.smoothDual
 /-- An admissible representation is compact modulo the centre if and only if its smooth dual is,
 over a field in which some compact open subgroup of `G` has invertible pro-order. -/
 theorem hasCompactMatrixCoefficientsModCenter_smoothDual_iff
-    [ContinuousInv (G ⧸ Subgroup.center G)] [IsAdmissible ρ]
-    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
+    [IsAdmissible ρ] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder k U₀) :
     HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔
       HasCompactMatrixCoefficientsModCenter ρ :=
   ⟨fun _ ↦ .of_smoothDual, fun _ ↦ .smoothDual hU₀ hA⟩
