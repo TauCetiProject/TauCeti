@@ -60,6 +60,8 @@ question, not addressed here.
 * `TauCeti.HopfIdeal.IsComplement.isComplement'_quotientPointsSubgroup`: when `N` is cut out by
   its invariant functions, every point of `G` is uniquely a product of a point of `L` and a point
   of `N`.
+* `TauCeti.HopfIdeal.isComplement_of_isComplement'_quotientPointsSubgroup`: conversely, such a
+  factorization of points, over every value algebra, makes `L` a complement.
 * `TauCeti.HopfIdeal.IsComplement.conjugate`: conjugates of complements are complements.
 * `TauCeti.HopfIdeal.IsNormal.mem_centralizerPoints_of_le_conjugate`: a rational point of `N`
   normalizing a closed subgroup that meets `N` trivially centralizes it.
@@ -258,6 +260,52 @@ theorem IsComplement.isComplement'_quotientPointsSubgroup [Module.Flat R H]
     -- So `l⁻¹ g` lies in `N`.
     exact ⟨l, hl, l⁻¹ * g, (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq
       (H := _root_.CommHopfAlgCat.of R H) hI l g).mpr hgl, mul_inv_cancel_left l g⟩
+
+/-- **Complements are detected on points.** If for every commutative algebra `A` each point of
+`G(A)` is in a unique way a product `l n` with `l` in `L(A)` and `n` in `N(A)`, then the closed
+subgroup `L` cut out by `J` is a complement of the closed subgroup `N` cut out by `I`. Here `N` need
+not be normal, and the base ring is arbitrary. -/
+theorem isComplement_of_isComplement'_quotientPointsSubgroup
+    (h : ∀ A : CommAlgCat.{v} R, Subgroup.IsComplement'
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J A)
+      (CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I A)) :
+    I.IsComplement J := by
+  let G := _root_.CommHopfAlgCat.of R H
+  -- Write the universal point of `G` as `l * n`, with `l` in `L` and `n` in `N`.
+  obtain ⟨⟨⟨l, hl⟩, n, hn⟩, hln : l * n = toConv (AlgHom.id R H)⟩ :=
+    (h (CommAlgCat.of R H)).2 (toConv (AlgHom.id R H))
+  -- The point `g` of `G` specializes `l` to its component in `L`.
+  have hcomponent {A : CommAlgCat.{v} R} {a b : HopfAlgebra.points (R := R) (H := G) A}
+      (ha : a ∈ CommHopfAlgCat.quotientPointsSubgroup G J A)
+      (hb : b ∈ CommHopfAlgCat.quotientPointsSubgroup G I A) :
+      AlgHom.mapValue (a * b).ofConv l = a := by
+    have hspec : AlgHom.mapValue (a * b).ofConv l * AlgHom.mapValue (a * b).ofConv n = a * b := by
+      rw [← map_mul, hln, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+    exact congrArg (fun p ↦ (p.1 : HopfAlgebra.points (R := R) (H := G) A)) <|
+      (h A).1 (a₁ := (⟨_, CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup G J _ hl⟩,
+        ⟨_, CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup G I _ hn⟩))
+        (a₂ := (⟨a, ha⟩, ⟨b, hb⟩)) hspec
+  have hmap {A : CommAlgCat.{v} R} (g : HopfAlgebra.points (R := R) (H := G) A) (x : H) :
+      g.ofConv (l.ofConv x) = (AlgHom.mapValue g.ofConv l).ofConv x := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+  -- An invariant function `x` satisfies `l(x) = x`.
+  have hfix {x : H} (hx : x ∈ I.coinvariants) : l.ofConv x = x := by
+    rw [← ofConv_mul_apply_of_mem_coinvariants (H := G) hx l hn, hln, ofConv_toConv,
+      AlgHom.id_apply]
+  refine isComplement_iff.mpr ⟨fun x y hxy ↦ Subtype.ext ?_, fun y ↦ ?_⟩
+  · -- `l` vanishes on `J`, so an invariant function is determined by its restriction to `L`.
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, Subalgebra.coe_val, mkₐ_eq_mkₐ_iff] at hxy
+    have h0 := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff G J _ l).mp hl _ hxy
+    rwa [map_sub, hfix x.property, hfix y.property, sub_eq_zero] at h0
+  · -- The function `l(x) : g ↦ x(l(g))` is invariant under `N` and restricts to `x` on `L`.
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective R _ y
+    refine ⟨⟨l.ofConv x, (mem_coinvariants_iff_forall_mul (H := G)).mpr fun A g m hm ↦ ?_⟩, ?_⟩
+    · obtain ⟨⟨⟨a, ha⟩, b, hb⟩, rfl : a * b = g⟩ := (h A).2 g
+      rw [hmap, hmap, hcomponent ha hb, mul_assoc, hcomponent ha (mul_mem hb hm)]
+    · have hu := hcomponent (G.universalPoint_mem_quotientPointsSubgroup J) (one_mem _)
+      rw [mul_one] at hu
+      rw [AlgHom.comp_apply, Subalgebra.coe_val, mkₐ_eq_mkₐ_iff,
+        ← G.universalPoint_apply_eq_zero_iff J, map_sub, hmap, hu, sub_self]
 
 /-- **The stabilizer of a complement is its centralizer.** Let `N` be a normal closed subgroup
 and `L` a closed subgroup with `N ∩ L` trivial, cut out by `I` and `J`. Under conjugation by the

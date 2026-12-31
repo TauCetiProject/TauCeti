@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Linearity
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
@@ -38,6 +39,8 @@ unipotent radical.
 * `TauCeti.HopfIdeal.IsNormal.conjPoints_mapDomain`: a point of the subgroup acts by conjugation
   in the subgroup.
 * `TauCeti.HopfIdeal.IsNormal.mapValue_conjPoints`: it is natural in the value algebra.
+* `TauCeti.HopfIdeal.IsNormal.isCentralPoint_conjPoints`: it preserves the central points of the
+  subgroup.
 * `TauCeti.HopfIdeal.IsNormal.conjLinearAut`: over a `ℚ`-algebra, conjugation on a normal vector
   subgroup, as `A`-linear automorphisms of its points.
 * `TauCeti.HopfIdeal.IsNormal.conjLinearAut_apply`: these automorphisms are conjugation.
@@ -127,6 +130,19 @@ theorem IsNormal.mapValue_conjPoints (hI : I.IsNormal) {A : Type w} [CommRing A]
   apply mapDomain_mkBialgHom_injective
   rw [BialgHom.mapDomain_mapValue_apply, hI.mapDomain_conjPoints, hI.mapDomain_conjPoints,
     BialgHom.mapDomain_mapValue_apply, map_mul, map_mul, map_inv]
+
+/-- **Conjugation preserves the centre of a normal closed subgroup.** If a point `n` of the normal
+closed subgroup `N` is central in `N`, in the sense of `TauCeti.HopfAlgebra.IsCentralPoint`, then so
+is its conjugate by every point of the ambient group. -/
+theorem IsNormal.isCentralPoint_conjPoints (hI : I.IsNormal) {A : Type w} [CommRing A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A)) {n : WithConv ((H ⧸ I.toIdeal) →ₐ[R] A)}
+    (hn : HopfAlgebra.IsCentralPoint n) : HopfAlgebra.IsCentralPoint (hI.conjPoints A g n) := by
+  refine (HopfAlgebra.isCentralPoint_def _).mpr fun B _ _ φ h ↦ ?_
+  -- Conjugation by the image of `g` in `G(B)` is an automorphism of `N(B)`, so it maps the
+  -- commuting pair of `φ(n)` and `g⁻¹ h g` to a commuting pair.
+  let c := hI.conjPoints B (AlgHom.mapValue φ g)
+  have hc := (hn.commute_mapValue φ (c.symm h)).map c
+  rwa [MulEquiv.apply_symm_apply, ← hI.mapValue_conjPoints] at hc
 
 end Conjugation
 

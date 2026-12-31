@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.TensorIdeal
 
@@ -40,6 +40,8 @@ over every commutative value algebra, not only over fields.
   central series in Mathlib's sense.
 * `TauCeti.HopfIdeal.IsDescendingCentralSeries.isNormal`: the members of a central series are
   normal.
+* `TauCeti.HopfIdeal.IsDescendingCentralSeries.isCentral`: the last member before the trivial
+  subgroup is central.
 * `TauCeti.HopfIdeal.IsDescendingCentralSeries.isNilpotent_points`: if a descending central
   series reaches the trivial subgroup, every group of points is nilpotent.
 
@@ -174,6 +176,19 @@ theorem IsDescendingCentralSeries.isDescendingCentralSeries_quotientPointsSubgro
   rw [← commutatorElement_inv]
   exact inv_mem (hI.commutator_quotientPointsSubgroup_le n A
     (Subgroup.commutator_mem_commutator (Subgroup.mem_top g) hh))
+
+/-- If the member after `I n` of a descending central series is the augmentation ideal, that is, the
+trivial closed subgroup, then `I n` cuts out a central subgroup. -/
+theorem IsDescendingCentralSeries.isCentral (hI : IsDescendingCentralSeries I) {n : ℕ}
+    (hn : I (n + 1) = HopfIdeal.augmentation R H) : (I n).IsCentral := by
+  refine (isCentral_iff_forall_isCentralPoint H _).mpr fun A h hh ↦
+    (HopfAlgebra.isCentralPoint_def h).mpr fun B _ _ φ g ↦ ?_
+  have hcomm := hI.commutator_quotientPointsSubgroup_le n (CommAlgCat.of R B)
+    (Subgroup.commutator_mem_commutator (Subgroup.mem_top g)
+      (mapValue_mem_quotientPointsSubgroup H (I n) φ hh))
+  rw [hn] at hcomm
+  exact (commutatorElement_eq_one_iff_commute.mp
+    (eq_one_of_mem_quotientPointsSubgroup_augmentation H _ hcomm)).symm
 
 /-- If a descending central series of Hopf ideals reaches the augmentation ideal, that is, the
 trivial closed subgroup, then the group of points over every commutative value algebra is
