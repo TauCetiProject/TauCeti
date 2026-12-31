@@ -96,7 +96,8 @@ theorem exists_eq_smul_killingForm_restrict (D : CartanInvolution I G)
       ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp k.property) hX
   have hT (k : D.fixedSubgroup) (X : 𝔭) :
       T k X = ⟨Ad (I := I) (k : G) X,
-        ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp k.property) X.property⟩ :=
+        ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp k.property)
+          X.property⟩ :=
     (rfl)
   refine LinearMap.BilinForm.exists_eq_smul_of_forall_mapsTo (S := Set.range T)
     ((LinearMap.BilinForm.isSymm_iff.2 (LieModule.traceForm_isSymm ℝ _ _)).restrict 𝔭)
