@@ -1,6 +1,6 @@
 /-
 Copyright (c) 2026 Fedor K. Popov. All rights reserved.
-Released under the Apache 2.0 license; see the LICENSE file.
+Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fedor K. Popov, jcguu95
 -/
 module
