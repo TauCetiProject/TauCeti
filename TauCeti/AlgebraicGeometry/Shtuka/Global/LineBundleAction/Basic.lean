@@ -24,7 +24,9 @@ This file proves that `L ↦ L_S ⊗ E` is an action of the monoidal category of
 
 A line bundle on `X` is a `𝔾_m`-bundle, and `𝔾_m` is the centre of `GL_n`. On the category of
 shtukas over a fixed `S`, the autoequivalences `L ⊙ₗ -` are the central translations of the stack of
-shtukas for `GL_n`. Their compatibility with base change in `S` is not treated here.
+shtukas for `GL_n`. Their compatibility with pullback of shtukas, in particular with base change in
+`S`, is in `TauCeti/AlgebraicGeometry/Shtuka/Global/LineBundleAction/Pullback.lean`, and their
+action on level structures in `TauCeti/AlgebraicGeometry/Shtuka/Global/LineBundleAction/Level.lean`.
 
 ## Main declarations
 
