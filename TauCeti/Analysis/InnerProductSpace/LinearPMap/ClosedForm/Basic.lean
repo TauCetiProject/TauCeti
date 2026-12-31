@@ -134,7 +134,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 
 ## References
 
-* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3, Theorem 2.13.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3, Theorem 2.14.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1,
   Theorems 2.1 and 2.5.
 * J. K. Hunter, *Notes on Partial Differential Equations*, Chapter 4, §4.8 and §4.10
@@ -969,7 +969,7 @@ end CompleteTarget
 
 end Representation
 
-/-- **First representation theorem for closed Hermitian forms** (Teschl, Theorem 2.13; Kato,
+/-- **First representation theorem for closed Hermitian forms** (Teschl, Theorem 2.14; Kato,
 Chapter VI, Theorem 2.1). A bounded Hermitian sesquilinear form `q` on a complete inner-product
 space `V`, with a continuous injective dense inclusion `j : V →L[𝕜] H` into a Hilbert space `H`
 and a positive shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (q u u) + α * ‖j u‖ ^ 2` (`0 < c`),
