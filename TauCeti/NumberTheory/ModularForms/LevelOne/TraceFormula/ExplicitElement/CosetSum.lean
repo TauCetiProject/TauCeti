@@ -61,13 +61,11 @@ private theorem eq_of_mem_T₃ {m a b c d : ℤ} (hm : 0 < m) (hdet : a * d - b 
     (hcb : c ≤ -b) :
     m = 1 ∧ a = 0 ∧ b = -1 ∧ c = 1 ∧ (d = 0 ∨ d = -1) := by
   obtain ⟨c', rfl⟩ := hc
-  have hc' : 1 ≤ c' := by
-    by_contra! h
-    nlinarith
+  have hc' : 0 < c' := pos_of_mul_pos_right hc0 hm.le
   -- `m = ad + (-b) c ≥ c² ≥ m²`
   have h₁ : 0 ≤ a * d := mul_nonneg_of_nonpos_of_nonpos ha (by linarith)
   have h₂ : m * c' * (m * c') ≤ -b * (m * c') := mul_le_mul_of_nonneg_right hcb hc0.le
-  have hmc : m ≤ m * c' := by nlinarith
+  have hmc : m ≤ m * c' := le_mul_of_one_le_right hm.le (by omega)
   have h₃ : m * m ≤ m * c' * (m * c') := mul_le_mul hmc hmc hm.le (by linarith)
   have hm1 : m = 1 := by nlinarith
   subst hm1
@@ -86,12 +84,8 @@ private theorem eq_of_mem_T₄ {m a b c d : ℤ} (hm : 0 < m) (hdet : a * d - b 
     b = -1 ∧ c = m ∧ (d = 0 ∧ (a = 0 ∨ a = 1) ∨ m = 1 ∧ a = 0 ∧ d = -1) := by
   obtain ⟨c', rfl⟩ := hc
   obtain ⟨d', rfl⟩ := hd
-  have hc' : 1 ≤ c' := by
-    by_contra! h
-    nlinarith
-  have hd' : d' ≤ 0 := by
-    by_contra! h
-    nlinarith
+  have hc' : 0 < c' := pos_of_mul_pos_right (hb.trans_le hbc) hm.le
+  have hd' : d' ≤ 0 := nonpos_of_mul_nonpos_right hd0 hm
   rcases hd'.lt_or_eq with hd' | rfl
   · -- `d ≤ -m`: then `a ≥ 0`, as otherwise `m = ad + (-b) c ≥ m + m`, and
     -- `m = ad + (-b) c ≥ ad + (a - d)² ≥ d² ≥ m²`
@@ -106,14 +100,14 @@ private theorem eq_of_mem_T₄ {m a b c d : ℤ} (hm : 0 < m) (hdet : a * d - b 
       have hd1 : d' = -1 := by nlinarith
       subst hd1
       have hbc1 : -b * c' = 1 := by linarith
-      have hb1 : -b = 1 := by nlinarith
-      have hc1 : c' = 1 := by nlinarith
+      have hb1 : -b = 1 := Int.eq_one_of_mul_eq_one_right hb.le hbc1
+      have hc1 : c' = 1 := Int.eq_one_of_mul_eq_one_left hc'.le hbc1
       subst hc1
       omega
   · -- `d = 0`: then `(-b) c = m` with `-b ≥ 1` and `c ≥ m`
-    have hbc1 : -b * c' = 1 := by nlinarith
-    have hb1 : -b = 1 := by nlinarith
-    have hc1 : c' = 1 := by nlinarith
+    have hbc1 : -b * c' = 1 := mul_left_cancel₀ hm.ne' (by linear_combination hdet)
+    have hb1 : -b = 1 := Int.eq_one_of_mul_eq_one_right hb.le hbc1
+    have hc1 : c' = 1 := Int.eq_one_of_mul_eq_one_left hc'.le hbc1
     subst hc1
     omega
 
@@ -180,15 +174,15 @@ private theorem finsum_weight₃₄_cosetMatrices_one {m : ℤ} (hm : 0 < m) :
   have hA : weight₃₄ !![0, -1; m, 0] = 6 := by
     rw [weight₃₄_of]
     simp only [weight₃, weight₄, chainWeight₄]
-    split_ifs <;> omega
+    grind
   have hB : weight₃₄ !![1, -1; m, 0] = if m = 1 then 2 else 6 := by
     rw [weight₃₄_of]
     simp only [weight₃, weight₄, chainWeight₄]
-    split_ifs <;> omega
+    grind
   have hC : weight₃₄ !![0, -1; m, -m] = if m = 1 then 4 else 0 := by
     rw [weight₃₄_of]
     simp only [weight₃, weight₄, chainWeight₄]
-    split_ifs <;> omega
+    grind
   rw [cosetT₃₄, Finset.sum_insert (by simp only [Finset.mem_insert, Finset.mem_singleton]; tauto),
     Finset.sum_insert (by simp [h₃]), Finset.sum_singleton, hA, hB, hC]
   split_ifs <;> rfl
