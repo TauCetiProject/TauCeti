@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 public import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.Data.Nat.GCD
+import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.InertiaDegree
 import TauCeti.NumberTheory.LocalField.Teichmuller
@@ -185,14 +186,11 @@ theorem mem_inertiaSubgroup_iff_forall_pow_eq_one {σ : Gal(AlgebraicClosure K/K
     fun h ↦ mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self.2 fun x f hf hx ↦ ?_⟩
   rcases eq_or_ne x 0 with rfl | hx0
   · exact map_zero _
-  have hN : Nat.card 𝓀[K] ^ f ≠ 0 := pow_ne_zero _ Nat.card_pos.ne'
-  refine h (Nat.card 𝓀[K] ^ f - 1) ?_ x ?_
-  · -- `q ^ f − 1` is prime to `p`, since `q` is a power of `p`.
-    let _ := Fintype.ofFinite 𝓀[K]
-    obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
-    rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
-    exact (Nat.coprime_pow_sub_one hp.ne_zero (mul_ne_zero n.ne_zero hf)).symm
-  · exact mul_right_cancel₀ hx0 (by rw [pow_sub_one_mul hN, one_mul, hx])
+  -- `q ^ f − 1` is prime to `p`, since it is a unit in `𝒪[K]`.
+  have hcop : (Nat.card 𝓀[K] ^ f - 1).Coprime (ringChar 𝓀[K]) :=
+    ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.2 <|
+      IsLocalRing.isUnit_natCast_iff_not_dvd.1 (isUnit_natCast_natCard_pow_sub_one K hf)).symm
+  exact h _ hcop x (pow_sub_one_eq_one_of_pow_eq_self hx0 hx)
 
 /-- **The inertia subgroup is closed** in the Krull topology. -/
 theorem isClosed_inertiaSubgroup :

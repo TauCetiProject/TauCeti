@@ -21,14 +21,11 @@ centralizer of `I_K` in `G_K` is contained in `I_K`.
 Two consequences, due to Chenevier, follow. A normal subgroup `H` of `G_K` with `H ∩ I_K = 1`
 commutes elementwise with `I_K`, so it lies in `I_K` and is trivial. Dually, if `L` is a normal
 subextension of `K^{alg}/K` whose compositum with the maximal unramified extension `K^{ur}` is all
-of `K^{alg}`, then `L = K^{alg}`, provided `K^{alg}/K` is Galois (for instance in characteristic
-`0`). This is how one shows that a Galois extension of a `p`-adic field is all of `K^{alg}` once
-its compositum with `K^{ur}` is.
+of `K^{alg}`, then `L = K^{alg}`. This is how one shows that a Galois extension of a `p`-adic field
+is all of `K^{alg}` once its compositum with `K^{ur}` is.
 
 ## Main results
 
-* `TauCeti.mem_inertiaSubgroup_iff_forall_smul_eq`: `I_K` is the subgroup of `G_K` acting
-  trivially on `ℤ̂^{(p')}(1)`.
 * `TauCeti.centralizer_tameInertia`: tame inertia is its own centralizer in the tame quotient.
 * `TauCeti.centralizer_inertiaSubgroup_le`: the centralizer of `I_K` in `G_K` lies in `I_K`.
 * `TauCeti.eq_bot_of_inf_inertiaSubgroup_eq_bot`: a normal subgroup of `G_K` meeting `I_K`
@@ -50,34 +47,6 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-/-- **Inertia is the kernel of the action on the prime-to-`p` Tate module**: an automorphism of
-`K^{alg}` lies in the inertia subgroup exactly when it fixes every point of `ℤ̂^{(p')}(1)`. -/
-theorem mem_inertiaSubgroup_iff_forall_smul_eq {σ : Gal(AlgebraicClosure K/K)} :
-    σ ∈ inertiaSubgroup K ↔
-      ∀ x : PrimeToPTateModule (ringChar 𝓀[K]) (AlgebraicClosure K), σ • x = x := by
-  refine ⟨fun hσ x ↦ PrimeToPTateModule.ext fun m ↦ Subtype.ext (Units.ext ?_), fun h ↦ ?_⟩
-  · have hx : ((PrimeToPTateModule.proj m x : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) ^
-        (m : ℕ) = 1 := by
-      simpa using congrArg Units.val
-        ((mem_rootsOfUnity _ _).1 (PrimeToPTateModule.proj m x).property)
-    rw [PrimeToPTateModule.coe_proj_smul, AlgEquiv.smul_def,
-      apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one hσ m.property.2 hx]
-  refine mem_inertiaSubgroup_iff_forall_pow_eq_one.2 fun m hm ζ hζ ↦ ?_
-  -- `m ≠ 0`, since the residue characteristic is not `1`.
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    exact (CharP.prime_ringChar 𝓀[K]).ne_one (Nat.coprime_zero_left _ |>.1 hm)
-  have : NeZero m := ⟨hm0⟩
-  -- The root of unity `ζ` is the level-`m` component of a point of the Tate module.
-  obtain ⟨τ, hτ⟩ := proj_inertiaTameCharacter_surjective K ⟨m, hm0, hm⟩
-    (rootsOfUnity.mkOfPowEq ζ hζ)
-  dsimp only at hτ
-  have hζτ : ((PrimeToPTateModule.proj ⟨m, hm0, hm⟩ (inertiaTameCharacter K τ) :
-      (AlgebraicClosure K)ˣ) : AlgebraicClosure K) = ζ := by
-    rw [hτ, rootsOfUnity.coe_mkOfPowEq]
-  have hσζ := PrimeToPTateModule.coe_proj_smul σ (inertiaTameCharacter K τ) ⟨m, hm0, hm⟩
-  rwa [h, hζτ, AlgEquiv.smul_def, eq_comm] at hσζ
 
 /-- **Tame inertia is its own centralizer** in the tame quotient `G_K^t = G_K / P_K`: an element of
 `G_K^t` acting trivially by conjugation on tame inertia lies in tame inertia. -/
@@ -124,22 +93,24 @@ open TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
-/-- **Chenevier's lemma** (Lemma 4 (i)): let `L` be a normal subextension of `K^{alg}/K` whose
-compositum with the maximal unramified extension `K^{ur}` is all of `K^{alg}`. If `K^{alg}/K` is
-Galois (for instance in characteristic `0`), then `L = K^{alg}`. -/
-theorem eq_top_of_maximalUnramifiedExtension_sup_eq_top [IsGalois K (AlgebraicClosure K)]
+/-- **Chenevier's lemma** (Lemma 4 (i)): a normal subextension `L` of `K^{alg}/K` whose compositum
+with the maximal unramified extension `K^{ur}` is all of `K^{alg}` is itself `K^{alg}`. -/
+theorem eq_top_of_maximalUnramifiedExtension_sup_eq_top
     (L : IntermediateField K (AlgebraicClosure K)) [Normal K L]
     (h : maximalUnramifiedExtension K (AlgebraicClosure K) ⊔ L = ⊤) : L = ⊤ := by
-  have : IsGalois K L :=
-    { to_isSeparable := Algebra.isSeparable_tower_bot_of_isSeparable K L (AlgebraicClosure K) }
+  -- `Field.absoluteGaloisGroup K` is a type synonym for `Gal(K^{alg}/K)` whose group structure is
+  -- not reducibly the same. So normality of `L.fixingSubgroup` and the computation of `⊓` and `⊥`
+  -- are stated on `Gal(K^{alg}/K)`, and `exact` identifies the two by definition.
+  have hN : L.fixingSubgroup.Normal := L.fixingSubgroup_normal
   have hsup : L.fixingSubgroup ⊓
       (maximalUnramifiedExtension K (AlgebraicClosure K)).fixingSubgroup = ⊥ := by
     rw [inf_comm, ← fixingSubgroup_sup, h, fixingSubgroup_top]
-  -- The normality instance lives on `Gal(K^{alg}/K)`, not on its synonym `G_K`.
-  have hN : L.fixingSubgroup.Normal := inferInstance
   have hL : L.fixingSubgroup = ⊥ := eq_bot_of_inf_inertiaSubgroup_eq_bot (hH := hN) <| by
     rw [inertiaSubgroup_def]
     exact hsup
-  rw [← InfiniteGalois.fixedField_fixingSubgroup L, hL, fixedField_bot]
+  -- `K^{ur}/K` is separable, so `L` contains it as soon as `L.fixingSubgroup` fixes it.
+  have hle : maximalUnramifiedExtension K (AlgebraicClosure K) ≤ L :=
+    (fixingSubgroup_le_iff_of_le_separableClosure (le_separableClosure K _ _)).1 (hL ▸ bot_le)
+  rwa [sup_eq_right.2 hle] at h
 
 end IntermediateField
