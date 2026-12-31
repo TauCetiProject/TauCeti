@@ -32,9 +32,10 @@ ball minus its centre, which is a `ν`-null set.
 ## Main declarations
 
 * `TauCeti.lowerSemicontinuous_rieszPotential`: the Riesz potential is lower semicontinuous.
-* `TauCeti.tendsto_setLAverage_rieszPotential`: for `0 < α ≤ n`, the means of the potential of an
-  arbitrary measure over balls shrinking to a point, taken with respect to an additive Haar measure,
-  converge to its value there (Frostman's theorem on spatial means); the dominating bound is
+* `TauCeti.tendsto_setLAverage_rieszPotential`: for `0 < α ≤ n`, the means of the potential, with
+  respect to an arbitrary measure, of a function with a.e.-measurable extended norm, over balls
+  shrinking to a point and taken with respect to an additive Haar measure, converge to its value
+  there (Frostman's theorem on spatial means); the dominating bound is
   `TauCeti.setLAverage_ball_enorm_sub_rpow_le_ofReal_mul`.
 * `TauCeti.rieszPotential_eq_liminf_nhdsNE`: the potential equals its punctured lower limit.
 
@@ -77,10 +78,10 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [BorelSpace E] [ENorm F]
 
 /-- **Convergence of ball means of a Riesz potential** (Frostman; Landkof, Theorem 1.11,
-pp. 72–73). Let `0 < α ≤ n`, where `n = finrank ℝ E`, let `μ` be any measure and `ν` an additive
-Haar measure. The means with respect to `ν` of the Riesz potential of `f` with respect to `μ`, over
-balls centred at a point, converge to its value there as the radius tends to zero from the right,
-also when that value is infinite. -/
+pp. 72–73). Let `0 < α ≤ n`, where `n = finrank ℝ E`, let `μ` be any measure, let `‖f‖ₑ` be
+a.e.-measurable with respect to `μ`, and let `ν` be an additive Haar measure. The means with respect
+to `ν` of the Riesz potential of `f` with respect to `μ`, over balls centred at a point, converge to
+its value there as the radius tends to zero from the right, also when that value is infinite. -/
 theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure]
     {μ : Measure E} {α : ℝ} (hα : 0 < α) (hαn : α ≤ Module.finrank ℝ E) (x : E) {f : E → F}
     (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) :
@@ -100,13 +101,14 @@ theorem tendsto_setLAverage_rieszPotential {ν : Measure E} [ν.IsAddHaarMeasure
     sigmaFinite_of_lintegral_edist_rpow_ne_top (sub_nonpos.2 hαn) (x := x)
       (by simpa only [eDist_eq_eNorm_sub] using hU)
   let C : ℝ := finrank ℝ E * 4 ^ finrank ℝ E / α
-  have hm : Measurable (Function.uncurry fun z y : E ↦
-      ‖y - z‖ₑ ^ (α - Module.finrank ℝ E)) := by fun_prop
   have hmeas : ∀ᶠ r in 𝓝[>] (0 : ℝ), AEMeasurable
       (fun z ↦ ⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν)
       (μ.withDensity fun y ↦ ‖f y‖ₑ) := by
-    simp only [laverage]
-    exact .of_forall fun r ↦ hm.lintegral_prod_right'.aemeasurable
+    refine .of_forall fun r ↦ Measurable.aemeasurable ?_
+    have h := measurable_rieszPotential (α := α) (f := fun _ : E ↦ (1 : ℝ)) measurable_const
+      (μ := (ν.restrict (Metric.ball x r) Set.univ)⁻¹ • ν.restrict (Metric.ball x r))
+    rw [funext (rieszPotential_def _ α _)] at h
+    simpa only [laverage, eNorm_one, mul_one, eNorm_sub_rev] using h
   have hb : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᵐ z ∂(μ.withDensity fun y ↦ ‖f y‖ₑ),
       (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
         ENNReal.ofReal C * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) :=

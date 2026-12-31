@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Log.Max
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
@@ -118,8 +119,7 @@ private theorem exists_ball_integral_lt_zero [PseudoMetricSpace Θ] [CompactSpac
     exact max_le_max (ciSup_le fun t ↦
       hle x hx k t (Metric.ball_subset_ball (hr_anti.antitone hkm) t.property)) le_rfl
   have hshrink : Tendsto (fun k ↦ Metric.ball θ (r k)) atTop (𝓝 θ).smallSets :=
-    ((tendsto_closedBall_smallSets θ).comp hr_lim).smallSets_mono
-      (.of_forall fun _ ↦ Metric.ball_subset_closedBall)
+    (TauCeti.tendsto_ball_smallSets θ).comp hr_lim
   have hlim : ∀ᵐ x ∂P₀, Tendsto (fun k ↦ Z k x) atTop
       (𝓝 (max (Real.log (p θ x) - Real.log (p θ₀ x)) (-1))) := by
     filter_upwards [husc] with x hx

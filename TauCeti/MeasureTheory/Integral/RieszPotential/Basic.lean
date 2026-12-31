@@ -106,10 +106,14 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * `TauCeti.eLpNorm_setLIntegral_enorm_sub_rpow_mul_le`: the `Lᵖ`-`L^q` bound for the potential on
   a set of finite measure.
 * `TauCeti.rieszPotential`: the Riesz potential `I_α f` of order `α` on the whole space.
-* `TauCeti.rieszPotential_eq_rieszPotential_withDensity`: `I_α f` is the potential of the measure
-  with density `‖f‖ₑ`.
-* `TauCeti.setLAverage_rieszPotential`: a mean of a potential is the integral of the means of its
-  kernel.
+* `TauCeti.rieszPotential_eq_rieszPotential_withDensity`: if `‖f‖ₑ` is a.e.-measurable, `I_α f` is
+  the potential of the measure with density `‖f‖ₑ`.
+* `TauCeti.measurable_rieszPotential`: if `‖f‖ₑ` is measurable and `μ` is s-finite, `I_α f` is
+  measurable.
+* `TauCeti.lintegral_rieszPotential_comm`: for s-finite `μ` and `ν`, the integral against `μ` of the
+  potential of `ν` is the integral against `ν` of the potential of `μ`.
+* `TauCeti.setLAverage_rieszPotential`: if `‖f‖ₑ` is a.e.-measurable and the measure with density
+  `‖f‖ₑ` is s-finite, a mean of `I_α f` is the integral of the means of its kernel.
 * `TauCeti.rieszPotential_zero`, `TauCeti.rieszPotential_add_le`,
   `TauCeti.rieszPotential_const_smul`: `I_α` is sublinear.
 * `TauCeti.exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow`: Hedberg's
@@ -464,8 +468,9 @@ theorem rieszPotential_eq_zero_of_subsingleton [Subsingleton E] (μ : Measure E)
   simp [rieszPotential_def, Subsingleton.elim (x - _) 0, finrank_zero_of_subsingleton,
     ENNReal.zero_rpow_of_pos hα]
 
-/-- The Riesz potential of `f` with respect to `μ` is the potential of the constant function `1`
-with respect to the measure `‖f‖ₑ μ` with density `‖f‖ₑ`. -/
+/-- If `‖f‖ₑ` is a.e.-measurable with respect to `μ`, the Riesz potential of `f` with respect to `μ`
+is the potential of the constant function `1` with respect to the measure `‖f‖ₑ μ` with density
+`‖f‖ₑ`. -/
 theorem rieszPotential_eq_rieszPotential_withDensity [OpensMeasurableSpace E] (μ : Measure E)
     (α : ℝ) {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) :
     rieszPotential μ α f =
@@ -477,20 +482,54 @@ theorem rieszPotential_eq_rieszPotential_withDensity [OpensMeasurableSpace E] (�
   rw [lintegral_withDensity_eq_lintegral_mul₀ hf hk.measurable.aemeasurable]
   exact lintegral_congr fun y ↦ mul_comm _ _
 
-/-- **Means of a Riesz potential.** If the measure `‖f‖ₑ μ` with density `‖f‖ₑ` is s-finite, the
-mean over any set `s`, with respect to any measure `ν`, of the Riesz potential of `f` with respect
-to `μ` is the integral against `‖f‖ₑ μ` of the means of its kernel. -/
-theorem setLAverage_rieszPotential [SecondCountableTopology E] [OpensMeasurableSpace E]
-    {ν : Measure E} (μ : Measure E) (α : ℝ) {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ)
+section Measurable
+
+variable [SecondCountableTopology E] [OpensMeasurableSpace E]
+
+/-- The Riesz kernel is jointly measurable. -/
+private theorem measurable_enorm_sub_rpow (α : ℝ) :
+    Measurable fun z : E × E ↦ ‖z.1 - z.2‖ₑ ^ (α - finrank ℝ E) := by
+  simpa only [eDist_eq_eNorm_sub] using
+    (measurable_edist : Measurable fun z : E × E ↦ edist z.1 z.2).pow_const (α - finrank ℝ E)
+
+/-- The Riesz potential of a function whose norm is almost everywhere measurable is almost
+everywhere measurable. -/
+theorem aemeasurable_rieszPotential [SFinite μ] (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) :
+    AEMeasurable (rieszPotential μ α f) μ := by
+  rw [funext (rieszPotential_def μ α f)]
+  exact ((measurable_enorm_sub_rpow α).aemeasurable.mul hf.comp_snd).lintegral_prod_right'
+
+/-- The Riesz potential of a function with measurable norm with respect to an s-finite measure is
+measurable. -/
+theorem measurable_rieszPotential [SFinite μ] (hf : Measurable fun y => ‖f y‖ₑ) :
+    Measurable (rieszPotential μ α f) := by
+  rw [funext (rieszPotential_def μ α f)]
+  exact ((measurable_enorm_sub_rpow α).mul (hf.comp measurable_snd)).lintegral_prod_right'
+
+/-- **Reciprocity for Riesz potentials.** For s-finite measures `μ` and `ν`, the integral against
+`μ` of the potential of `ν` is the integral against `ν` of the potential of `μ`. -/
+theorem lintegral_rieszPotential_comm (α : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
+    ∫⁻ x, rieszPotential ν α (fun _ : E ↦ (1 : ℝ)) x ∂μ =
+      ∫⁻ y, rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) y ∂ν := by
+  simp only [rieszPotential_def, eNorm_one, mul_one]
+  exact (lintegral_lintegral_swap (measurable_enorm_sub_rpow α).aemeasurable).trans
+    (by simp only [eNorm_sub_rev])
+
+/-- **Means of a Riesz potential.** Let `‖f‖ₑ` be a.e.-measurable with respect to `μ`, and let the
+measure `‖f‖ₑ μ` with density `‖f‖ₑ` be s-finite. Then the mean over any set `s`, with respect to
+any measure `ν`, of the Riesz potential of `f` with respect to `μ` is the integral against `‖f‖ₑ μ`
+of the means of its kernel. -/
+theorem setLAverage_rieszPotential {ν : Measure E} (μ : Measure E) (α : ℝ) {f : E → F}
+    (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ)
     [SFinite (μ.withDensity fun y ↦ ‖f y‖ₑ)] (s : Set E) :
     ⨍⁻ y in s, rieszPotential μ α f y ∂ν =
       ∫⁻ z, ⨍⁻ y in s, ‖y - z‖ₑ ^ (α - finrank ℝ E) ∂ν ∂(μ.withDensity fun y ↦ ‖f y‖ₑ) := by
-  have hm : Measurable (Function.uncurry fun y z : E ↦ ‖y - z‖ₑ ^ (α - finrank ℝ E)) := by
-    simpa only [Function.uncurry_def, eDist_eq_eNorm_sub] using
-      (measurable_edist : Measurable fun p : E × E ↦ edist p.1 p.2).pow_const (α - finrank ℝ E)
   rw [rieszPotential_eq_rieszPotential_withDensity μ α hf]
-  simp only [rieszPotential_def, eNorm_one, mul_one, laverage]
-  exact lintegral_lintegral_swap hm.aemeasurable
+  simp only [laverage]
+  rw [lintegral_rieszPotential_comm]
+  simp only [rieszPotential_def, eNorm_one, mul_one, eNorm_sub_rev]
+
+end Measurable
 
 end Definition
 
@@ -546,22 +585,6 @@ private theorem setLIntegral_shell_le (hα : α ≤ finrank ℝ E) {r : ℝ} (hr
     _ ≤ _ := by
         gcongr
         exact sdiff_subset
-
-/-- The Riesz potential of a function whose norm is almost everywhere measurable is almost
-everywhere measurable. -/
-theorem aemeasurable_rieszPotential [FiniteDimensional ℝ E] [SFinite μ]
-    (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) : AEMeasurable (rieszPotential μ α f) μ := by
-  have hk : Measurable fun z : E × E => ‖z.1 - z.2‖ₑ ^ (α - finrank ℝ E) := by fun_prop
-  rw [funext (rieszPotential_def μ α f)]
-  exact (hk.aemeasurable.mul hf.comp_snd).lintegral_prod_right'
-
-/-- The Riesz potential of a function with measurable norm with respect to an s-finite measure is
-measurable. -/
-theorem measurable_rieszPotential [FiniteDimensional ℝ E] [SFinite μ]
-    (hf : Measurable fun y => ‖f y‖ₑ) : Measurable (rieszPotential μ α f) := by
-  have hk : Measurable fun z : E × E => ‖z.1 - z.2‖ₑ ^ (α - finrank ℝ E) := by fun_prop
-  rw [funext (rieszPotential_def μ α f)]
-  exact (hk.mul (hf.comp measurable_snd)).lintegral_prod_right'
 
 /-- **The dyadic shell decomposition** of the Riesz potential: for every radius `R > 0`,
 `I_α f (x)` is at most the sum over `k ∈ ℤ` of `(R 2ᵏ) ^ (α - n)` times the integral of `‖f‖`
