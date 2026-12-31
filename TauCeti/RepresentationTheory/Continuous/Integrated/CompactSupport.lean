@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 
 /-!
@@ -230,13 +231,10 @@ theorem integratedOperatorCc_mem_adjoin_range {G V : Type*} [Monoid G] [Topologi
     [MeasurableSpace G] [OpensMeasurableSpace G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     [CompleteSpace V] (π : ContRepresentation ℂ G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
     (μ : Measure G) [IsFiniteMeasureOnCompacts μ] (f : C_c(G, ℂ)) :
-    integratedOperatorCc π hπ μ f ∈ VonNeumannAlgebra.adjoin (Set.range π) := by
-  rw [← (VonNeumannAlgebra.adjoin (Set.range π)).commutant_commutant,
-    VonNeumannAlgebra.mem_commutant_iff]
-  intro T hT
-  let T' : π →ⁱL π := ⟨T, fun g ↦
-    (VonNeumannAlgebra.mem_commutant_iff.1 hT _ (VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩)).symm⟩
-  exact T'.comp_integratedOperatorCc μ hπ hπ f
+    integratedOperatorCc π hπ μ f ∈ VonNeumannAlgebra.adjoin (Set.range π) :=
+  -- By definition, `integratedOperatorCc` is an `orbitIntegralCLM`.
+  VonNeumannAlgebra.orbitIntegralCLM_mem _ _ (integrable_compactlySupported_smul π hπ μ f)
+    (.of_forall fun g ↦ SMulMemClass.smul_mem _ (VonNeumannAlgebra.subset_adjoin _ ⟨g, rfl⟩))
 
 end Unitary
 

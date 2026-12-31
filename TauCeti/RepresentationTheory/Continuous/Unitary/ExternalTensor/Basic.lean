@@ -96,13 +96,12 @@ theorem UnitarilyEquivalent.externalTensorCompletion (hπ : π.UnitarilyEquivale
     (π.externalTensorCompletion ρ).UnitarilyEquivalent (π'.externalTensorCompletion ρ') := by
   obtain ⟨e, he⟩ := unitarilyEquivalent_iff.1 hπ
   obtain ⟨f, hf⟩ := unitarilyEquivalent_iff.1 hρ
-  refine unitarilyEquivalent_iff.2 ⟨(congrIsometry e f).completion, fun g u ↦ ?_⟩
-  induction u using Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih u =>
-    induction u with
-    | add x y hx hy => simp only [Completion.coe_add, map_add, hx, hy]
-    | tmul v w => simp [he, hf]
+  let E := (congrIsometry e f).completion.toContinuousLinearEquiv.toContinuousLinearMap
+  have hE (g : G × H) : E ∘L π.externalTensorCompletion ρ g =
+      π'.externalTensorCompletion ρ' g ∘L E :=
+    completion_ext fun v w ↦ by simp [E, he, hf]
+  exact unitarilyEquivalent_iff.2 ⟨(congrIsometry e f).completion, fun g u ↦ by
+    simpa [E] using DFunLike.congr_fun (hE g) u⟩
 
 variable (π ρ) in
 /-- The flip `v ⊗ w ↦ w ⊗ v` identifies `π ⊠̂ ρ` with `ρ ⊠̂ π`, up to the exchange of the two

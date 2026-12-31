@@ -105,21 +105,19 @@ theorem exists_linearIsometry_externalTensorCompletion
   have hB (w : W) (m : M.toSubmodule) (w' : W) (m' : M.toSubmodule) :
       ⟪B w m, B w' m'⟫_ℂ = ⟪w, w'⟫_ℂ * ⟪m, m'⟫_ℂ := by
     simp only [B, LinearMap.mk₂_apply, hinner, hE, Submodule.coe_inner]
-  refine ⟨M, hirr.isClosed_range_evalLinearMap hσ hτ u, liftIsometryCompletion B hB,
-    fun p x ↦ ?_, fun A w ↦ ⟨((w ⊗ₜ[ℂ] E A : W ⊗[ℂ] M.toSubmodule) : Completion _), by simp [B]⟩⟩
-  induction x using Completion.induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | ih x =>
-    induction x with
-    | add x y hx hy => simp only [Completion.coe_add, map_add, hx, hy]
-    | tmul w m =>
-      have hm : E.symm ((π.restrict (.inr G H)).subrepresentation M.toSubmodule
-          M.contRepresentation_apply_mem_toSubmodule p.2 m) =
-            (π.inrIntertwiner p.2).comp (E.symm m) := by
-        refine E.symm_apply_eq.2 (Subtype.ext ?_)
-        rw [LinearEquiv.ofInjective_apply, hev]
-        simp [hE]
-      simp [B, hm, ContIntertwiningMap.apply_restrict_inl _ p]
+  let J := liftIsometryCompletion B hB
+  let ρ := (π.restrict (.inr G H)).subrepresentation M.toSubmodule
+    M.contRepresentation_apply_mem_toSubmodule
+  have hρ (h : H) (m : M.toSubmodule) : E.symm (ρ h m) = (π.inrIntertwiner h).comp (E.symm m) := by
+    refine E.symm_apply_eq.2 (Subtype.ext ?_)
+    rw [LinearEquiv.ofInjective_apply, hev]
+    simp [ρ, hE]
+  have hJ (p : G × H) : J.toContinuousLinearMap ∘L σ.externalTensorCompletion ρ p =
+      π p ∘L J.toContinuousLinearMap :=
+    completion_ext fun w m ↦ by simp [J, B, hρ, ContIntertwiningMap.apply_restrict_inl _ p]
+  exact ⟨M, hirr.isClosed_range_evalLinearMap hσ hτ u, J,
+    fun p x ↦ by simpa using DFunLike.congr_fun (hJ p) x,
+    fun A w ↦ ⟨((w ⊗ₜ[ℂ] E A : W ⊗[ℂ] M.toSubmodule) : Completion _), by simp [J, B]⟩⟩
 
 /-- **An irreducible unitary representation of `G × H` whose restriction to `G` contains an
 irreducible representation `σ` is an external tensor product `σ ⊠̂ ρ`**, with `ρ` an irreducible

@@ -916,23 +916,20 @@ a Hilbert space with `⟪B x y, B x' y'⟫ = ⟪x, x'⟫ ⟪y, y'⟫` extends to
 def liftIsometryCompletion (B : E →ₗ[𝕜] F →ₗ[𝕜] K)
     (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) :
     Completion (E ⊗[𝕜] F) →ₗᵢ[𝕜] K :=
-  (lift B).extendOfIsometry (e := Completion.toComplₗᵢ.toLinearMap) Completion.denseRange_coe
-    fun u ↦ by
-    have h (u v : E ⊗[𝕜] F) : ⟪lift B u, lift B v⟫_𝕜 = ⟪u, v⟫_𝕜 := by
-      induction u with
-      | add u₁ u₂ h₁ h₂ => simp only [map_add, inner_add_left, h₁, h₂]
-      | tmul x y =>
-        induction v with
-        | add v₁ v₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
-        | tmul x' y' => simp [hB]
-    simpa using ((lift B).isometryOfInner h).norm_map u
+  ((lift B).isometryOfInner fun u v ↦ by
+    induction u with
+    | add u₁ u₂ h₁ h₂ => simp only [map_add, inner_add_left, h₁, h₂]
+    | tmul x y =>
+      induction v with
+      | add v₁ v₂ h₁ h₂ => simp only [map_add, inner_add_right, h₁, h₂]
+      | tmul x' y' => simp [hB]).fromCompletion
 
 /-- On the algebraic tensor product, `liftIsometryCompletion B hB` is the linear map `lift B`. -/
 @[simp]
 theorem liftIsometryCompletion_coe {B : E →ₗ[𝕜] F →ₗ[𝕜] K}
     (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) (u : E ⊗[𝕜] F) :
     liftIsometryCompletion B hB u = lift B u :=
-  LinearMap.extendOfIsometry_eq _ _ _ _
+  LinearIsometry.fromCompletion_apply_coe _ u
 
 theorem liftIsometryCompletion_coe_tmul {B : E →ₗ[𝕜] F →ₗ[𝕜] K}
     (hB : ∀ x y x' y', ⟪B x y, B x' y'⟫_𝕜 = ⟪x, x'⟫_𝕜 * ⟪y, y'⟫_𝕜) (x : E) (y : F) :

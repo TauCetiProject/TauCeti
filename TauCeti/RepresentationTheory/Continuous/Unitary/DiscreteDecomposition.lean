@@ -513,14 +513,8 @@ theorem finiteDimensional_contIntertwiningMap (hπ : π.IsUnitary)
     (FunLike.evalLinearMap ℂ (σ →ⁱL π) w₀).codRestrict _ hB
   have hev (B : σ →ⁱL π) : (ev B : H) = B w₀ :=
     (LinearMap.codRestrict_apply _ _ _).trans (FunLike.evalLinearMap_apply ℂ (σ →ⁱL π) w₀ B)
-  refine FiniteDimensional.of_injective ev ((injective_iff_map_eq_zero ev).2 fun B hBw ↦ ?_)
-  have hBw₀ : B w₀ = 0 := by rw [← hev, hBw, ZeroMemClass.coe_zero]
-  have hker := eq_top_of_cyclic_mem (hirr.topologicalClosure_span_eq_top hw₀)
-    B.toContinuousLinearMap.isClosed_ker
-    (fun g _ hv ↦ B.toIntertwiningMap.ker.apply_mem_toSubmodule g hv)
-    (LinearMap.mem_ker.2 (by simpa using hBw₀))
-  ext w
-  exact LinearMap.mem_ker.1 (hker.ge (Submodule.mem_top (x := w)))
+  exact FiniteDimensional.of_injective ev fun A B h ↦
+    hirr.eq_of_apply_eq hw₀ (by rw [← hev, ← hev, h])
 
 end IsUnitary
 
