@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.EuclideanCone.Basic
-public import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import Mathlib.Analysis.Normed.Group.AddTorsor
 
 /-!
 # Antipodes near a cone vertex
 
-A local isometry chart at the vertex into a real seminormed space forces each direction
-to have an opposite direction. In particular, a nonempty link of diameter less than π
-rules out a locally Euclidean vertex.
+A local isometry chart at the vertex into a torsor over a seminormed abelian group, such as a
+Euclidean space, forces each direction to have another at distance at least `π`. In particular, a
+nonempty link of diameter less than `π` rules out a locally Euclidean vertex.
 -/
 
 public section
@@ -25,49 +25,37 @@ namespace TauCeti.EuclideanCone
 
 variable {Z : Type*} [PseudoMetricSpace Z]
 
-/-- The path via the vertex realizes the distance between two positive-radius points
-exactly when the distance between their directions is at least π. -/
-theorem dist_mk_mk_eq_add_iff {r s : ℝ} (hr : 0 < r) (hs : 0 < s) {z w : Z} :
-    dist (mk r z) (mk s w) = r + s ↔ π ≤ dist z w := by
-  refine ⟨fun h => ?_, dist_mk_mk_of_pi_le hr.le hs.le⟩
-  have he := dist_mk_mk_sq hr.le hs.le z w
-  rw [h] at he
-  have hc : cos (min π (dist z w)) = -1 := by
-    apply mul_left_cancel₀ (mul_pos hr hs).ne'
-    nlinarith
-  have hπ : min π (dist z w) = π :=
-    injOn_cos ⟨le_min pi_nonneg dist_nonneg, min_le_left _ _⟩ ⟨pi_nonneg, le_rfl⟩
-      (hc.trans cos_pi.symm)
-  exact min_eq_left_iff.mp hπ
-
-/-- If a neighbourhood of the vertex embeds isometrically into a real seminormed space
-and its image contains a neighbourhood of the image vertex, every direction has an
-antipode for the angular metric capped at π. -/
+/-- If a neighbourhood of the vertex embeds isometrically into a torsor over a seminormed abelian
+group, for example a real normed space or an affine space over one, and its image contains a
+neighbourhood of the image vertex, then every direction has another at distance at least `π`. -/
 theorem exists_pi_le_dist_of_isometry_at_vertex
-    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {U : Set (EuclideanCone Z)} (hU : U ∈ 𝓝 vertex) {f : U → E} (hf : Isometry f)
+    {E P : Type*} [SeminormedAddCommGroup E] [PseudoMetricSpace P] [NormedAddTorsor E P]
+    {U : Set (EuclideanCone Z)} (hU : U ∈ 𝓝 vertex) {f : U → P} (hf : Isometry f)
     (hV : Set.range f ∈ 𝓝 (f ⟨vertex, mem_of_mem_nhds hU⟩)) (z : Z) :
     ∃ w, π ≤ dist z w := by
   let o : U := ⟨vertex, mem_of_mem_nhds hU⟩
   obtain ⟨a, ha, hA⟩ := Metric.mem_nhds_iff.mp hU
   obtain ⟨b, hb, hB⟩ := Metric.mem_nhds_iff.mp hV
-  obtain ⟨r, hr, hr'⟩ := exists_between (lt_min ha hb)
-  have hd : dist (mk r z) vertex = r := by rw [dist_vertex_right, radius_mk, max_eq_left hr.le]
-  let x : U := ⟨mk r z, hA (mem_ball.mpr (hd.trans_lt (lt_min_iff.mp hr').1))⟩
-  have hx : dist (f o) (f x) = r := by rw [dist_comm, hf.dist_eq]; exact hd
-  obtain ⟨y, hy⟩ := hB (mem_ball.mpr (show dist (Equiv.pointReflection (f o) (f x)) (f o) < b by
-    rw [dist_pointReflection_left, hx]
-    exact (lt_min_iff.mp hr').2))
-  have hy' : dist (y : EuclideanCone Z) vertex = r := by
-    change dist y o = r
-    rw [← hf.dist_eq, hy, dist_pointReflection_left, hx]
-  have hxy : dist (mk r z) (y : EuclideanCone Z) = r + r := by
-    change dist x y = r + r
-    rw [← hf.dist_eq, hy, dist_right_pointReflection ℝ, Real.norm_two, hx, two_mul]
+  obtain ⟨r, hr, hr'⟩ := exists_between (lt_min (half_pos ha) hb)
+  obtain ⟨hra, hrb⟩ := lt_min_iff.mp hr'
+  have hd {t : ℝ} (ht : 0 ≤ t) : dist (mk t z) vertex = t := by
+    rw [dist_vertex_right, radius_mk, max_eq_left ht]
+  let p : U := ⟨mk r z, hA (mem_ball.mpr (by rw [hd hr.le]; linarith))⟩
+  let q : U := ⟨mk (r + r) z, hA (mem_ball.mpr (by rw [hd (by positivity)]; linarith))⟩
+  -- The isometry `x ↦ (f p -ᵥ x) +ᵥ f o` swaps `f o` and `f p`; it sends `f q` to an antipode.
+  have ho : dist ((f p -ᵥ f q) +ᵥ f o) (f o) = r := by
+    rw [dist_vadd_left, ← dist_eq_norm_vsub, hf.dist_eq, Subtype.dist_eq,
+      dist_mk_mk_same hr.le (by positivity), sub_add_cancel_left, abs_neg, abs_of_pos hr]
+  have hp : dist (f p) ((f p -ᵥ f q) +ᵥ f o) = r + r := by
+    nth_rw 1 [← vsub_vadd (f p) (f o)]
+    rw [dist_vadd_cancel_right, dist_vsub_cancel_left, dist_comm, hf.dist_eq, Subtype.dist_eq,
+      hd (by positivity)]
+  obtain ⟨y, hy⟩ := hB (mem_ball.mpr (ho.trans_lt hrb))
+  rw [← hy, hf.dist_eq, Subtype.dist_eq] at ho hp
   let : Nonempty Z := ⟨z⟩
   obtain ⟨s, hs, w, hw⟩ := exists_eq_mk (y : EuclideanCone Z)
-  rw [hw, dist_vertex_right, radius_mk, max_eq_left hs] at hy'
-  rw [hw, hy'] at hxy
-  exact ⟨w, (dist_mk_mk_eq_add_iff hr hr).mp hxy⟩
+  rw [hw, dist_vertex_right, radius_mk, max_eq_left hs] at ho
+  rw [hw, ho] at hp
+  exact ⟨w, (dist_mk_mk_eq_add_iff hr hr).mp hp⟩
 
 end TauCeti.EuclideanCone
