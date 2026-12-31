@@ -264,7 +264,7 @@ theorem RightModBalancedHom.regularAction_hom_unmop (M : Mod Cᴹᵒᵖ (mop A.X
 /-- Tensoring with the regular bimodule corresponds to its action on the module. -/
 @[simp]
 theorem rightModTensorBalancedHomEquiv_regular :
-    rightModTensorBalancedHomEquiv ((rightModTensorRegularIso A).hom.app M) =
+    rightModTensorBalancedHomEquiv (N := M) ((rightModTensorRegularIso A).hom.app M) =
       RightModBalancedHom.regularAction M := by
   apply RightModBalancedHom.ext
   apply Mod.hom_ext
