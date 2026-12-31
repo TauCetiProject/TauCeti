@@ -86,7 +86,7 @@ theorem spechtModule_iso_iff (μ ν : n.Partition) (h2 : 2 ≤ n → (2 : R) ≠
   · rintro ⟨i⟩
     rcases n with _ | _ | n
     · exact Subsingleton.elim _ _
-    · exact Subsingleton.elim _ _
+    · exact Subsingleton.elim (α := Nat.Partition 1) _ _
     have h := h2 (Nat.le_add_left 2 n)
     exact (dominates_of_spechtModule_iso h i).antisymm (dominates_of_spechtModule_iso h i.symm)
   · rintro rfl
