@@ -37,6 +37,8 @@ unitriangular matrices, the triangular input to the Borel component of a pinning
   a root has positive, respectively negative, degree exactly when it is positive, respectively
   negative; `TauCeti.DynkinType.neg_weightDegree_root_pos_iff` restates the second for the
   negated degree.
+* `TauCeti.DynkinType.exists_forall_pos_imp_pos_and_neg`: if a degree is not positive on a root, some
+  degree is negative on it and still positive on the roots on which the given one is.
 * `TauCeti.DynkinType.weightDegree_cartanMatrix_row`: every simple-root Cartan row has degree one.
 
 ## References
@@ -108,6 +110,29 @@ theorem weightDegree_root_ne_zero (γ : Fin t.numRoots) :
     t.weightDegree ht ((t.simplyConnectedRootDatum ht).root γ) ≠ 0 :=
   (mem_posRoots_or_mem_negRoots _ _ γ).elim (fun h ↦ (t.weightDegree_root_pos ht h).ne')
     fun h ↦ (t.weightDegree_root_neg ht h).ne
+
+/-- **A degree can be made negative on a root on which it is not positive.** For a degree on the
+weights and a root `γ` on which it is not positive, there is a degree which is negative on `γ` and
+still positive on every root on which the given one is positive. -/
+theorem exists_forall_pos_imp_pos_and_neg (degree : (Fin t.rank → ℤ) →+ ℚ) {γ : Fin t.numRoots}
+    (hγ : degree ((t.simplyConnectedRootDatum ht).root γ) ≤ 0) :
+    ∃ degree' : (Fin t.rank → ℤ) →+ ℚ,
+      (∀ δ, 0 < degree ((t.simplyConnectedRootDatum ht).root δ) →
+        0 < degree' ((t.simplyConnectedRootDatum ht).root δ)) ∧
+      degree' ((t.simplyConnectedRootDatum ht).root γ) < 0 := by
+  -- Add a large multiple of the given degree to the height or its negative.
+  obtain ⟨f, hf⟩ : ∃ f : (Fin t.rank → ℤ) →+ ℚ, f ((t.simplyConnectedRootDatum ht).root γ) < 0 :=
+    (t.weightDegree_root_ne_zero ht γ).lt_or_gt.elim (⟨_, ·⟩)
+      fun h ↦ ⟨-t.weightDegree ht, neg_neg_of_pos h⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ δ, 0 < degree ((t.simplyConnectedRootDatum ht).root δ) →
+      -f ((t.simplyConnectedRootDatum ht).root δ) <
+        n * degree ((t.simplyConnectedRootDatum ht).root δ) :=
+    (Filter.eventually_all.mpr fun δ ↦ Filter.eventually_imp_distrib_left.mpr fun hδ ↦
+      (tendsto_natCast_atTop_atTop.atTop_mul_const hδ).eventually_gt_atTop _).exists
+  refine ⟨n • degree + f, fun δ hδ ↦ ?_, ?_⟩
+  · simpa [nsmul_eq_mul] using neg_lt_iff_pos_add.mp (hn δ hδ)
+  · simpa [nsmul_eq_mul] using add_neg_of_nonpos_of_neg
+      (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg hγ) hf
 
 /-- A root has positive degree for the negated weight degree exactly when it is negative. -/
 theorem neg_weightDegree_root_pos_iff {γ : Fin t.numRoots} :

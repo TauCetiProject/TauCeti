@@ -188,7 +188,8 @@ lemma reflectionPerm_self_involutive : Function.Involutive fun i : ι ↦ P.refl
 /-- **Half of the roots on which an additive map does not vanish are positive for it.** For an
 additive map `f` from the weight space of a finite root pairing to a linearly ordered group, twice
 the number of roots positive for `f`, plus the number of roots on which `f` vanishes, is the number
-of roots. In particular all positive systems have the same number of roots. -/
+of roots. In particular, any two additive maps that vanish on no root are positive on the same
+number of roots, namely half of them. -/
 theorem _root_.RootPairing.two_mul_ncard_setOf_pos_add_ncard_setOf_eq_zero [Finite ι]
     {A : Type*} [AddCommGroup A] [LinearOrder A] [IsOrderedAddMonoid A] (f : M →+ A) :
     2 * {i | 0 < f (P.root i)}.ncard + {i | f (P.root i) = 0}.ncard = Nat.card ι := by
