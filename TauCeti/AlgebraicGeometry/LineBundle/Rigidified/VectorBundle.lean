@@ -30,10 +30,11 @@ same restriction to `S × N`.
 ## Main declarations
 
 * `RigidifiedLineBundle.pullbackRigidificationIso`: the trivialization of `g^* L_Q`.
-* `RigidifiedLineBundle.pullbackTensorIso`: the isomorphism `g^* (L_Q ⊗ A) ≅ g^* A`. It is natural
-  in `A` and in `L`, compatible with the trivial line bundle and with tensor products
-  (`pullbackTensorIso_trivial_hom`, `pullbackTensorIso_tensorProduct_hom`), and with restriction of
-  the rigidification along `v' : X'' ⟶ X'` (`pullback_map_pullbackTensorIso_hom`).
+* `RigidifiedLineBundle.pullbackRigidifiedTensorIso`: the isomorphism `g^* (L_Q ⊗ A) ≅ g^* A`. It is
+  natural in `A` and in `L`, compatible with the trivial line bundle and with tensor products
+  (`pullbackRigidifiedTensorIso_trivial_hom`, `pullbackRigidifiedTensorIso_tensorProduct_hom`), and
+  with restriction of the rigidification along `v' : X'' ⟶ X'`
+  (`pullback_map_pullbackRigidifiedTensorIso_hom`).
 -/
 
 public section
@@ -154,81 +155,85 @@ theorem pullback_map_pullbackRigidificationIso_hom {g' : R ⟶ P} {X'' : Scheme.
 
 /-- If `L` is trivialized along `v`, tensoring with `L_Q` does not change the pullback along `g`:
 the canonical isomorphism `g^* (L_Q ⊗ A) ≅ g^* A`. -/
-def pullbackTensorIso (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
+def pullbackRigidifiedTensorIso (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
     (FiniteLocallyFreeSheaf.pullback g).obj
         ((pullbackToFiniteLocallyFree q).obj L.lineBundle ⊗ A) ≅
       (FiniteLocallyFreeSheaf.pullback g).obj A :=
   Functor.tensorObjIso (FiniteLocallyFreeSheaf.pullback g) (𝟭 _) (L.pullbackRigidificationIso sq)
     (Iso.refl _) ≪≫ λ_ _
 
-/-- The isomorphism `pullbackTensorIso` followed by a morphism `b` is the tensor product of the
-trivialization of `g^* L_Q` with `b`. -/
+/-- The isomorphism `pullbackRigidifiedTensorIso` followed by a morphism `b` is the tensor product
+of the trivialization of `g^* L_Q` with `b`. -/
 @[reassoc]
-theorem pullbackTensorIso_hom_comp (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q)
-    {B : FiniteLocallyFreeSheaf P} (b : (FiniteLocallyFreeSheaf.pullback g).obj A ⟶ B) :
-    (L.pullbackTensorIso sq A).hom ≫ b =
+theorem pullbackRigidifiedTensorIso_hom_comp (L : RigidifiedLineBundle v)
+    (A : FiniteLocallyFreeSheaf Q) {B : FiniteLocallyFreeSheaf P}
+    (b : (FiniteLocallyFreeSheaf.pullback g).obj A ⟶ B) :
+    (L.pullbackRigidifiedTensorIso sq A).hom ≫ b =
       Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
         (L.pullbackRigidificationIso sq).hom b ≫ (λ_ B).hom := by
-  rw [pullbackTensorIso, Iso.trans_hom, Functor.tensorObjIso_hom, Iso.refl_hom, Category.assoc,
-    ← leftUnitor_naturality, Functor.tensorObjHom_id_comp_whiskerLeft_assoc, Category.id_comp]
+  rw [pullbackRigidifiedTensorIso, Iso.trans_hom, Functor.tensorObjIso_hom, Iso.refl_hom,
+    Category.assoc, ← leftUnitor_naturality, Functor.tensorObjHom_id_comp_whiskerLeft_assoc,
+    Category.id_comp]
 
-/-- The isomorphism `pullbackTensorIso` in terms of `Functor.tensorObjHom`. -/
-theorem pullbackTensorIso_hom (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
-    (L.pullbackTensorIso sq A).hom =
+/-- The isomorphism `pullbackRigidifiedTensorIso` in terms of `Functor.tensorObjHom`. -/
+theorem pullbackRigidifiedTensorIso_hom (L : RigidifiedLineBundle v)
+    (A : FiniteLocallyFreeSheaf Q) :
+    (L.pullbackRigidifiedTensorIso sq A).hom =
       Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
         (L.pullbackRigidificationIso sq).hom (𝟙 _) ≫ (λ_ _).hom := by
-  rw [← pullbackTensorIso_hom_comp, Category.comp_id]
+  rw [← pullbackRigidifiedTensorIso_hom_comp, Category.comp_id]
 
-/-- The inverse form of `pullbackTensorIso_hom`. -/
-theorem pullbackTensorIso_inv (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
-    (L.pullbackTensorIso sq A).inv = (λ_ _).inv ≫
+/-- The inverse form of `pullbackRigidifiedTensorIso_hom`. -/
+theorem pullbackRigidifiedTensorIso_inv (L : RigidifiedLineBundle v)
+    (A : FiniteLocallyFreeSheaf Q) :
+    (L.pullbackRigidifiedTensorIso sq A).inv = (λ_ _).inv ≫
       Functor.tensorObjHom (𝟭 _) (FiniteLocallyFreeSheaf.pullback g)
         (L.pullbackRigidificationIso sq).inv (𝟙 _) := by
-  rw [pullbackTensorIso, Iso.trans_inv, Functor.tensorObjIso_inv, Iso.refl_inv]
+  rw [pullbackRigidifiedTensorIso, Iso.trans_inv, Functor.tensorObjIso_inv, Iso.refl_inv]
   -- The identity on the left is that of `(𝟭 _).obj (g^* A)`, which is `g^* A` by definition.
   rfl
 
-/-- The isomorphism `pullbackTensorIso` is the isomorphism `g^* (L_Q ⊗ A) ≅ (v^* L)_P ⊗ g^* A`
-followed by the rigidification of `L`. -/
-theorem pullbackTensorIsoOfCommSq_hom_comp_eq_pullbackTensorIso_hom (L : RigidifiedLineBundle v)
-    (A : FiniteLocallyFreeSheaf Q) :
+/-- The isomorphism `pullbackRigidifiedTensorIso` is the isomorphism
+`g^* (L_Q ⊗ A) ≅ (v^* L)_P ⊗ g^* A` followed by the rigidification of `L`. -/
+theorem pullbackTensorIsoOfCommSq_hom_comp_eq_pullbackRigidifiedTensorIso_hom
+    (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
     (pullbackTensorIsoOfCommSq sq L.lineBundle A).hom ≫
         (pullbackToFiniteLocallyFree q').map L.rigidificationIso.hom ▷ _ ≫
           η (pullbackToFiniteLocallyFree q') ▷ _ ≫ (λ_ _).hom =
-      (L.pullbackTensorIso sq A).hom := by
-  rw [pullbackTensorIso_hom, InvertibleSheaf.pullbackTensorIsoOfCommSq_hom,
+      (L.pullbackRigidifiedTensorIso sq A).hom := by
+  rw [pullbackRigidifiedTensorIso_hom, InvertibleSheaf.pullbackTensorIsoOfCommSq_hom,
     Functor.tensorObjHom_id_comp_whiskerRight_assoc,
     Functor.tensorObjHom_id_comp_whiskerRight_assoc, pullbackRigidificationIso_hom, Category.assoc]
 
-/-- The isomorphism `pullbackTensorIso` is natural in the vector bundle. -/
+/-- The isomorphism `pullbackRigidifiedTensorIso` is natural in the vector bundle. -/
 @[reassoc]
-theorem pullbackTensorIso_hom_naturality (L : RigidifiedLineBundle v)
+theorem pullbackRigidifiedTensorIso_hom_naturality (L : RigidifiedLineBundle v)
     {A B : FiniteLocallyFreeSheaf Q} (b : A ⟶ B) :
     (FiniteLocallyFreeSheaf.pullback g).map
         ((pullbackToFiniteLocallyFree q).obj L.lineBundle ◁ b) ≫
-        (L.pullbackTensorIso sq B).hom =
-      (L.pullbackTensorIso sq A).hom ≫ (FiniteLocallyFreeSheaf.pullback g).map b := by
-  rw [pullbackTensorIso_hom_comp, pullbackTensorIso_hom, ← id_tensorHom,
+        (L.pullbackRigidifiedTensorIso sq B).hom =
+      (L.pullbackRigidifiedTensorIso sq A).hom ≫ (FiniteLocallyFreeSheaf.pullback g).map b := by
+  rw [pullbackRigidifiedTensorIso_hom_comp, pullbackRigidifiedTensorIso_hom, ← id_tensorHom,
     Functor.map_tensorHom_comp_tensorObjHom_assoc, CategoryTheory.Functor.map_id, Category.id_comp,
     Category.comp_id]
 
-/-- The isomorphism `pullbackTensorIso` is natural in the rigidified line bundle. -/
+/-- The isomorphism `pullbackRigidifiedTensorIso` is natural in the rigidified line bundle. -/
 @[reassoc]
-theorem pullback_map_whiskerRight_comp_pullbackTensorIso_hom {L M : RigidifiedLineBundle v}
-    (e : RigidifiedIso L M) (A : FiniteLocallyFreeSheaf Q) :
+theorem pullback_map_whiskerRight_comp_pullbackRigidifiedTensorIso_hom
+    {L M : RigidifiedLineBundle v} (e : RigidifiedIso L M) (A : FiniteLocallyFreeSheaf Q) :
     (FiniteLocallyFreeSheaf.pullback g).map
         ((pullbackToFiniteLocallyFree q).map
-          (ObjectProperty.homMk e.iso.hom) ▷ A) ≫ (M.pullbackTensorIso sq A).hom =
-      (L.pullbackTensorIso sq A).hom := by
-  rw [pullbackTensorIso_hom, pullbackTensorIso_hom,
+          (ObjectProperty.homMk e.iso.hom) ▷ A) ≫ (M.pullbackRigidifiedTensorIso sq A).hom =
+      (L.pullbackRigidifiedTensorIso sq A).hom := by
+  rw [pullbackRigidifiedTensorIso_hom, pullbackRigidifiedTensorIso_hom,
     Functor.map_whiskerRight_comp_tensorObjHom_assoc,
     pullback_map_comp_pullbackRigidificationIso_hom]
 
-/-- For the canonically rigidified structure sheaf, `pullbackTensorIso` is the pullback of the
-isomorphism `𝒪_Q ⊗ A ≅ A`. -/
+/-- For the canonically rigidified structure sheaf, `pullbackRigidifiedTensorIso` is the pullback of
+the isomorphism `𝒪_Q ⊗ A ≅ A`. -/
 @[simp]
-theorem pullbackTensorIso_trivial_hom (A : FiniteLocallyFreeSheaf Q) :
-    ((trivial v).pullbackTensorIso sq A).hom =
+theorem pullbackRigidifiedTensorIso_trivial_hom (A : FiniteLocallyFreeSheaf Q) :
+    ((trivial v).pullbackRigidifiedTensorIso sq A).hom =
       (FiniteLocallyFreeSheaf.pullback g).map
         (η (pullbackToFiniteLocallyFree q) ▷ A ≫ (λ_ A).hom) := by
   have h : Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
@@ -238,37 +243,38 @@ theorem pullbackTensorIso_trivial_hom (A : FiniteLocallyFreeSheaf Q) :
         (η (pullbackToFiniteLocallyFree q) ▷ A ≫ (λ_ A).hom) := by
     rw [Functor.tensorObjHom_id_right, tensorHom_id, comp_whiskerRight, Category.assoc,
       Category.assoc, δ_natural_left_assoc, left_unitality_hom, Functor.map_comp]
-  rw [pullbackTensorIso_hom, pullbackRigidificationIso_trivial_hom]
+  rw [pullbackRigidifiedTensorIso_hom, pullbackRigidificationIso_trivial_hom]
   -- The unit of line bundles in `h` is the line bundle of `trivial v`, by definition.
   exact h
 
-/-- For a tensor product of rigidified line bundles, `pullbackTensorIso` removes the two factors one
-after the other. -/
-theorem pullbackTensorIso_tensorProduct_hom (L M : RigidifiedLineBundle v)
+/-- For a tensor product of rigidified line bundles, `pullbackRigidifiedTensorIso` removes the two
+factors one after the other. -/
+theorem pullbackRigidifiedTensorIso_tensorProduct_hom (L M : RigidifiedLineBundle v)
     (A : FiniteLocallyFreeSheaf Q) :
-    ((L.tensorProduct M).pullbackTensorIso sq A).hom =
+    ((L.tensorProduct M).pullbackRigidifiedTensorIso sq A).hom =
       (FiniteLocallyFreeSheaf.pullback g).map
           ((pullbackToFiniteLocallyFree q).map
             (tensorProductIsoTensor L.lineBundle M.lineBundle).hom ▷ A ≫
               δ (pullbackToFiniteLocallyFree q) _ _ ▷ A ≫ (α_ _ _ A).hom) ≫
-        (L.pullbackTensorIso sq _).hom ≫ (M.pullbackTensorIso sq A).hom := by
-  rw [pullbackTensorIso_hom_comp, pullbackTensorIso_hom, pullbackTensorIso_hom,
+        (L.pullbackRigidifiedTensorIso sq _).hom ≫ (M.pullbackRigidifiedTensorIso sq A).hom := by
+  rw [pullbackRigidifiedTensorIso_hom_comp, pullbackRigidifiedTensorIso_hom,
+    pullbackRigidifiedTensorIso_hom,
     pullbackRigidificationIso_tensorProduct_hom, ← Functor.map_whiskerRight_comp_tensorObjHom_assoc,
     Functor.tensorObjHom_id_comp_leftUnitor_hom_comp_leftUnitor_hom, comp_whiskerRight]
   simp only [Functor.map_comp, Category.assoc]
 
-/-- For two commutative squares next to each other, the pullback of `pullbackTensorIso` along `g'`
-is the isomorphism for the outer rectangle and the restricted rigidification. -/
-theorem pullback_map_pullbackTensorIso_hom {g' : R ⟶ P} {X'' : Scheme.{u}} {r : R ⟶ X''}
+/-- For two commutative squares next to each other, the pullback of `pullbackRigidifiedTensorIso`
+along `g'` is the isomorphism for the outer rectangle and the restricted rigidification. -/
+theorem pullback_map_pullbackRigidifiedTensorIso_hom {g' : R ⟶ P} {X'' : Scheme.{u}} {r : R ⟶ X''}
     {v' : X'' ⟶ X'} {gg : R ⟶ Q} {vv : X'' ⟶ X} (sq' : CommSq g' r q' v')
     (hg : g' ≫ g = gg) (hv : v' ≫ v = vv) (sq'' : CommSq gg r q vv) (L : RigidifiedLineBundle v)
     (A : FiniteLocallyFreeSheaf Q) :
-    (FiniteLocallyFreeSheaf.pullback g').map (L.pullbackTensorIso sq A).hom ≫
+    (FiniteLocallyFreeSheaf.pullback g').map (L.pullbackRigidifiedTensorIso sq A).hom ≫
         (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).hom.app A =
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).hom.app _ ≫
-        ((L.restrict v' hv).pullbackTensorIso sq'' A).hom := by
+        ((L.restrict v' hv).pullbackRigidifiedTensorIso sq'' A).hom := by
   have h := pullback_map_pullbackRigidificationIso_hom sq sq' hg hv sq'' L
-  rw [pullbackTensorIso_hom, pullbackTensorIso_hom,
+  rw [pullbackRigidifiedTensorIso_hom, pullbackRigidifiedTensorIso_hom,
     Functor.map_tensorObjHom_id_comp_leftUnitor_hom_comp, Functor.app_comp_tensorObjHom_assoc, ← h,
     CategoryTheory.Functor.map_id, Category.comp_id]
   -- What remains is `𝟙 ≫ f = f`, inside `Functor.tensorObjHom`. Rewriting with `Category.id_comp`
@@ -276,19 +282,20 @@ theorem pullback_map_pullbackTensorIso_hom {g' : R ⟶ P} {X'' : Scheme.{u}} {r 
   -- `(pullback g').obj ((pullback g).obj A)`, and these agree only by unfolding `Functor.comp_obj`.
   exact congrArg (Functor.tensorObjHom _ _ _ · ≫ _) (Category.id_comp _)
 
-/-- The form of `pullback_map_pullbackTensorIso_hom` with the inverse canonical isomorphisms. -/
+/-- The form of `pullback_map_pullbackRigidifiedTensorIso_hom` with the inverse canonical
+isomorphisms. -/
 @[reassoc]
-theorem pullbackCompIsoOfEq_inv_app_comp_map_pullbackTensorIso_hom {g' : R ⟶ P} {X'' : Scheme.{u}}
-    {r : R ⟶ X''} {v' : X'' ⟶ X'} {gg : R ⟶ Q} {vv : X'' ⟶ X} (sq' : CommSq g' r q' v')
-    (hg : g' ≫ g = gg) (hv : v' ≫ v = vv) (sq'' : CommSq gg r q vv) (L : RigidifiedLineBundle v)
-    (A : FiniteLocallyFreeSheaf Q) :
+theorem pullbackCompIsoOfEq_inv_app_comp_map_pullbackRigidifiedTensorIso_hom
+    {g' : R ⟶ P} {X'' : Scheme.{u}} {r : R ⟶ X''} {v' : X'' ⟶ X'} {gg : R ⟶ Q} {vv : X'' ⟶ X}
+    (sq' : CommSq g' r q' v') (hg : g' ≫ g = gg) (hv : v' ≫ v = vv) (sq'' : CommSq gg r q vv)
+    (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).inv.app _ ≫
-        (FiniteLocallyFreeSheaf.pullback g').map (L.pullbackTensorIso sq A).hom =
-      ((L.restrict v' hv).pullbackTensorIso sq'' A).hom ≫
+        (FiniteLocallyFreeSheaf.pullback g').map (L.pullbackRigidifiedTensorIso sq A).hom =
+      ((L.restrict v' hv).pullbackRigidifiedTensorIso sq'' A).hom ≫
         (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).inv.app A :=
   (CommSq.vert_inv (g := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).app _)
     (h := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).app A)
-    ⟨L.pullback_map_pullbackTensorIso_hom sq sq' hg hv sq'' A⟩).w.symm
+    ⟨L.pullback_map_pullbackRigidifiedTensorIso_hom sq sq' hg hv sq'' A⟩).w.symm
 
 end RigidifiedLineBundle
 

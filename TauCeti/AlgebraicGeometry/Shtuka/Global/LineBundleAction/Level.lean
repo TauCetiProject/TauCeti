@@ -86,7 +86,7 @@ given by the trivialization of `P`, followed by the trivializations of `φ`. -/
 @[simp]
 theorem trivialization_tensor_hom (j : Fin (m + 1)) :
     (trivialization (tensor P φ) j).hom =
-      (P.pullbackTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).hom ≫
+      (P.pullbackRigidifiedTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).hom ≫
         (trivialization φ j).hom := by
   rw [trivialization_hom, trivialization_hom]
   -- Components of a composite of morphisms of shtukas are composites of components, by definition.
@@ -96,7 +96,7 @@ theorem trivialization_tensor_hom (j : Fin (m + 1)) :
 @[simp]
 theorem trivialization_tensor_inv (j : Fin (m + 1)) :
     (trivialization (tensor P φ) j).inv = (trivialization φ j).inv ≫
-      (P.pullbackTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).inv := by
+      (P.pullbackRigidifiedTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).inv := by
   rw [trivialization_inv, trivialization_inv]
   -- Components of a composite of morphisms of shtukas are composites of components, by definition.
   exact congrArg (_ ≫ ·) (pullbackRigidifiedActionIso_inv_hom_hom_app _ _ P E j)
@@ -234,7 +234,7 @@ theorem tensor_tensorEquiv_symm (ψ : LevelStructure h (P.lineBundle ⊙ₗ E)) 
 theorem trivialization_tensorEquiv_symm_hom (ψ : LevelStructure h (P.lineBundle ⊙ₗ E))
     (j : Fin (m + 1)) :
     (trivialization ((tensorEquiv P).symm ψ) j).hom =
-      (P.pullbackTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).inv ≫
+      (P.pullbackRigidifiedTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).inv ≫
         (trivialization ψ j).hom := by
   obtain ⟨φ, rfl⟩ := (tensorEquiv P).surjective ψ
   rw [Equiv.symm_apply_apply, tensorEquiv_apply, trivialization_tensor_hom, Iso.inv_hom_id_assoc]
@@ -244,7 +244,7 @@ theorem trivialization_tensorEquiv_symm_hom (ψ : LevelStructure h (P.lineBundle
 theorem trivialization_tensorEquiv_symm_inv (ψ : LevelStructure h (P.lineBundle ⊙ₗ E))
     (j : Fin (m + 1)) :
     (trivialization ((tensorEquiv P).symm ψ) j).inv = (trivialization ψ j).inv ≫
-      (P.pullbackTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).hom := by
+      (P.pullbackRigidifiedTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).hom := by
   obtain ⟨φ, rfl⟩ := (tensorEquiv P).surjective ψ
   rw [Equiv.symm_apply_apply, tensorEquiv_apply]
   exact ((Iso.eq_comp_inv _).mp (trivialization_tensor_inv P φ j)).symm
@@ -258,8 +258,8 @@ theorem restrict_tensor (u : N' ⟶ N) (hu : u ≫ i = i') (h' : LegsAvoid c x i
     (tensor P φ).restrict u hu h' =
       tensor (P.restrict u.left (congrArg Over.Hom.left hu)) (φ.restrict u hu h') := by
   refine ext_of_trivialization 0 (Iso.ext ?_)
-  have := P.pullbackCompIsoOfEq_inv_app_comp_map_pullbackTensorIso_hom_assoc (levelMap_commSq S i)
-    (levelMap_commSq S (i := (u : N' ⟶ Over.mk N.hom))) (levelMap_comp hu)
+  have := P.pullbackCompIsoOfEq_inv_app_comp_map_pullbackRigidifiedTensorIso_hom_assoc
+    (levelMap_commSq S i) (levelMap_commSq S (i := (u : N' ⟶ Over.mk N.hom))) (levelMap_comp hu)
     (congrArg Over.Hom.left hu) (levelMap_commSq S i') (E.chain.bundle 0).obj
     ((FiniteLocallyFreeSheaf.pullback (levelMap S u)).map (trivialization φ 0).hom ≫
           (FiniteLocallyFreeSheaf.pullbackFreeIso (levelMap S u) _).hom)

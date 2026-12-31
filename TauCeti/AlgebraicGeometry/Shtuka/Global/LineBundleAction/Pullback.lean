@@ -165,16 +165,17 @@ def pullbackRigidifiedActionIso (P : RigidifiedLineBundle v) (E : GlobalShtuka h
 
 variable (P : RigidifiedLineBundle v)
 
-/-- On bundles, `pullbackRigidifiedActionIso` is `RigidifiedLineBundle.pullbackTensorIso`. -/
+/-- On bundles, `pullbackRigidifiedActionIso` is
+`RigidifiedLineBundle.pullbackRigidifiedTensorIso`. -/
 @[simp]
 theorem pullbackRigidifiedActionIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 1)) :
     (pullbackRigidifiedActionIso hΦ h sq P E).hom.hom.hom.app j =
-      (P.pullbackTensorIso sq (E.chain.bundle j).obj).hom := by
+      (P.pullbackRigidifiedTensorIso sq (E.chain.bundle j).obj).hom := by
   -- The definition, with the functor `actionRight` unfolded.
   have h₁ : (pullbackRigidifiedActionIso hΦ h sq P E).hom =
       (pullbackActionIso hΦ h sq P.lineBundle E).hom ≫
         P.rigidificationIso.hom ⊵ₗ (GlobalShtuka.pullback Φ hΦ h).obj E ≫ (λₗ _).hom := rfl
-  rw [h₁, ← P.pullbackTensorIsoOfCommSq_hom_comp_eq_pullbackTensorIso_hom]
+  rw [h₁, ← P.pullbackTensorIsoOfCommSq_hom_comp_eq_pullbackRigidifiedTensorIso_hom]
   simp only [comp_hom_hom_app, pullbackActionIso_hom_hom_hom_app, actionHomLeft_hom_hom,
     ModificationChain.actionHomLeft_app, actionUnitIso_hom_hom_hom_app]
   -- The two sides differ in `(Φ^* E).chain.bundle j`, which is the pullback of `E.chain.bundle j`.
@@ -184,7 +185,7 @@ theorem pullbackRigidifiedActionIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) 
 @[simp]
 theorem pullbackRigidifiedActionIso_inv_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 1)) :
     (pullbackRigidifiedActionIso hΦ h sq P E).inv.hom.hom.app j =
-      (P.pullbackTensorIso sq (E.chain.bundle j).obj).inv :=
+      (P.pullbackRigidifiedTensorIso sq (E.chain.bundle j).obj).inv :=
   inv_hom_hom_app_eq _ j _ (pullbackRigidifiedActionIso_hom_hom_hom_app h sq P E j)
 
 /-- The isomorphism `pullbackRigidifiedActionIso` is natural in the shtuka. -/
@@ -196,7 +197,7 @@ theorem pullbackRigidifiedActionIso_hom_naturality {E F : GlobalShtuka ha c n x}
   hom_ext fun j ↦ by
     simp only [comp_hom_hom_app, pullbackRigidifiedActionIso_hom_hom_hom_app,
       actionHomRight_hom_hom, pullback_map_hom_hom]
-    exact P.pullbackTensorIso_hom_naturality sq _
+    exact P.pullbackRigidifiedTensorIso_hom_naturality sq _
 
 /-- The isomorphism `pullbackRigidifiedActionIso` is natural in the rigidified line bundle. -/
 @[reassoc]
@@ -208,7 +209,7 @@ theorem pullback_map_comp_pullbackRigidifiedActionIso_hom {P Q : RigidifiedLineB
   hom_ext fun j ↦ by
     simp only [comp_hom_hom_app, pullbackRigidifiedActionIso_hom_hom_hom_app,
       actionHomLeft_hom_hom, pullback_map_hom_hom]
-    exact RigidifiedLineBundle.pullback_map_whiskerRight_comp_pullbackTensorIso_hom sq e _
+    exact RigidifiedLineBundle.pullback_map_whiskerRight_comp_pullbackRigidifiedTensorIso_hom sq e _
 
 /-- For the canonically rigidified structure sheaf, `pullbackRigidifiedActionIso` is the pullback of
 the isomorphism `𝒪 ⊙ₗ E ≅ E`. -/
@@ -218,7 +219,7 @@ theorem pullbackRigidifiedActionIso_trivial_hom (E : GlobalShtuka ha c n x) :
       (GlobalShtuka.pullback Φ hΦ h).map (λₗ[InvertibleSheaf X] E).hom :=
   hom_ext fun j ↦ by
     simp only [pullbackRigidifiedActionIso_hom_hom_hom_app, pullback_map_hom_hom]
-    exact (RigidifiedLineBundle.pullbackTensorIso_trivial_hom sq _).trans
+    exact (RigidifiedLineBundle.pullbackRigidifiedTensorIso_trivial_hom sq _).trans
       (congrArg _ (actionUnitIso_hom_hom_hom_app E j).symm)
 
 /-- For a tensor product of rigidified line bundles, `pullbackRigidifiedActionIso` removes the two
@@ -237,7 +238,7 @@ theorem pullbackRigidifiedActionIso_tensorProduct_hom (P Q : RigidifiedLineBundl
       pullbackRigidifiedActionIso_hom_hom_hom_app, pullbackRigidifiedActionIso_hom_hom_hom_app,
       pullback_map_hom_hom, ModificationChain.pullback_map_app, comp_hom_hom_app,
       actionHomLeft_hom_hom, ModificationChain.actionHomLeft_app, actionAssocIso_hom_hom_hom_app]
-    exact RigidifiedLineBundle.pullbackTensorIso_tensorProduct_hom sq P Q _
+    exact RigidifiedLineBundle.pullbackRigidifiedTensorIso_tensorProduct_hom sq P Q _
 
 end Rigidified
 

@@ -27,7 +27,9 @@ associativity and unit isomorphisms of the actions.
   natural in the line bundle and compatible with tensor products and the unit
   (`ModificationChain.pullbackActionIso_tensor`, `ModificationChain.pullbackActionIso_unit`).
 * `ModificationChain.pullbackActionIsoOfCommSq`: the same for a line bundle on a base `X`, pulled
-  back to the schemes of a commutative square over `v : X' ⟶ X`.
+  back to the schemes of a commutative square over `v : X' ⟶ X`, with
+  `ModificationChain.pullbackActionIsoOfCommSq_tensor` and
+  `ModificationChain.pullbackActionIsoOfCommSq_unit`.
 -/
 
 public section
@@ -343,8 +345,8 @@ lemma pullbackActionIsoOfCommSq_inv_app_app (L : InvertibleSheaf X) (C : Modific
     (j : Fin (k + 1)) :
     ((pullbackActionIsoOfCommSq h sq L).inv.app C).app j =
       (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).inv :=
-  -- Components of composites are composites, and those of the identity are identities, by definition
-  -- (`comp_app`, `id_app`).
+  -- Components of composites are composites, and those of the identity are identities, by
+  -- definition (`comp_app`, `id_app`).
   (Iso.inv_ext ((congrArg (· ≫ _) (pullbackActionIsoOfCommSq_hom_app_app h sq L C j).symm).trans
     (congrArg (fun φ ↦ Hom.app φ j)
       (Iso.hom_inv_id_app (pullbackActionIsoOfCommSq h sq L) C)))).symm
@@ -364,6 +366,50 @@ lemma pullbackActionIsoOfCommSq_hom_naturality {L M : InvertibleSheaf X} (u : L 
     ((congrArg (_ ≫ ·) (pullbackActionIsoOfCommSq_hom_app_app h sq M C j)).trans
       (InvertibleSheaf.pullbackTensorIsoOfCommSq_hom_naturality_left sq u (C.bundle j).obj)).trans
         (congrArg (· ≫ _) (pullbackActionIsoOfCommSq_hom_app_app h sq L C j).symm)
+
+/-- The comparison `pullbackActionIsoOfCommSq` is compatible with tensor products of line
+bundles. -/
+lemma pullbackActionIsoOfCommSq_tensor (L M : InvertibleSheaf X) (C : ModificationChain n U) :
+    (pullbackActionIsoOfCommSq h sq (L ⊗ M)).hom.app C ≫
+        (InvertibleSheaf.pullback q').map (δ (InvertibleSheaf.pullback v) L M) ⊵ₗ _ ≫
+          δ (InvertibleSheaf.pullback q') _ _ ⊵ₗ (pullback g h).obj C ≫ (αₗ _ _ _).hom =
+      (pullback g h).map (δ (InvertibleSheaf.pullback q) L M ⊵ₗ C ≫ (αₗ _ _ C).hom) ≫
+        (pullbackActionIsoOfCommSq h sq L).hom.app ((InvertibleSheaf.pullback q).obj M ⊙ₗ C) ≫
+          (InvertibleSheaf.pullback q').obj ((InvertibleSheaf.pullback v).obj L) ⊴ₗ
+            (pullbackActionIsoOfCommSq h sq M).hom.app C :=
+  hom_ext fun j ↦ by
+    have e (L : InvertibleSheaf X) (C : ModificationChain n U) :=
+      pullbackActionIsoOfCommSq_hom_app_app h sq L C j
+    have h' := InvertibleSheaf.pullbackTensorIsoOfCommSq_tensor sq L M (C.bundle j).obj
+    rw [comp_δ (InvertibleSheaf.pullback q), comp_δ (InvertibleSheaf.pullback q'),
+      InvertibleSheaf.toFiniteLocallyFree_δ, InvertibleSheaf.toFiniteLocallyFree_δ,
+      Category.comp_id, Category.comp_id] at h'
+    -- As in `pullbackActionIso_tensor`, the components of a composite are composites, by
+    -- definition.
+    exact (congrArg₂ (· ≫ ·) (e (L ⊗ M) C) (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j)
+      (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j) (actionAssocIso_hom_app _ _ _ j)))).trans <|
+        h'.trans (congrArg₂ (· ≫ ·) (congrArg (FiniteLocallyFreeSheaf.pullback g).map
+          (congrArg₂ (· ≫ ·) (actionHomLeft_app _ C j) (actionAssocIso_hom_app _ _ C j)))
+            (congrArg₂ (· ≫ ·) (e L _) (congrArg (_ ◁ ·) (e M C)))).symm
+
+/-- The comparison `pullbackActionIsoOfCommSq` is compatible with the action of the trivial line
+bundle. -/
+lemma pullbackActionIsoOfCommSq_unit (C : ModificationChain n U) :
+    (pullbackActionIsoOfCommSq h sq (𝟙_ (InvertibleSheaf X))).hom.app C ≫
+        (InvertibleSheaf.pullback q').map (η (InvertibleSheaf.pullback v)) ⊵ₗ _ ≫
+          η (InvertibleSheaf.pullback q') ⊵ₗ (pullback g h).obj C ≫ (λₗ _).hom =
+      (pullback g h).map (η (InvertibleSheaf.pullback q) ⊵ₗ C ≫ (λₗ C).hom) :=
+  hom_ext fun j ↦ by
+    have h' := InvertibleSheaf.pullbackTensorIsoOfCommSq_unit sq (C.bundle j).obj
+    rw [comp_η (InvertibleSheaf.pullback q), comp_η (InvertibleSheaf.pullback q'),
+      InvertibleSheaf.toFiniteLocallyFree_η, InvertibleSheaf.toFiniteLocallyFree_η,
+      Category.comp_id, Category.comp_id] at h'
+    -- As in `pullbackActionIsoOfCommSq_tensor`.
+    exact (congrArg₂ (· ≫ ·) (pullbackActionIsoOfCommSq_hom_app_app h sq _ C j)
+      (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j)
+        (congrArg₂ (· ≫ ·) (actionHomLeft_app _ _ j) (actionUnitIso_hom_app _ j)))).trans <|
+          h'.trans (congrArg (FiniteLocallyFreeSheaf.pullback g).map
+            (congrArg₂ (· ≫ ·) (actionHomLeft_app _ C j) (actionUnitIso_hom_app C j))).symm
 
 end CommSq
 
