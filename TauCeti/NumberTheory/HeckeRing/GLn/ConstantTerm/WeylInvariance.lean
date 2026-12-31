@@ -122,7 +122,7 @@ private theorem prod_ennAbs_mul_tsum_kernel_comp_perm_of_injective
   rw [h ht]
   refine (h (ht.comp σ.injective)).trans ?_
   rw [tsum_kernel_self_diagonal_comp_perm fun g _ ↦ hκ g]
-  exact congrArg (· * _) (prod_filter_lt_comp_perm (fun i j ↦ ennAbs O K (t i - t j)) σ
+  exact congrArg (· * _) (prod_filter_lt_comp_equiv (fun i j ↦ ennAbs O K (t i - t j)) σ
     fun i j ↦ by simpa using ennAbs_neg O (t j - t i : K))
 
 /-- **Twisted Weyl invariance of constant terms.** Let `κ` be an invariant kernel on
