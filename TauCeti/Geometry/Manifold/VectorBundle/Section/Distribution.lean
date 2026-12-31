@@ -276,6 +276,11 @@ theorem smul_apply_of_normedAlgebra (c : 𝕜) (s : BundleTest I F V) (x : M) :
     (c • s) x = c • s x :=
   (rfl)
 
+/-- The closed support of the multiple `c s` of a bundle test lies in that of `s`. -/
+theorem tsupport_smul_subset_of_normedAlgebra (c : 𝕜) (s : BundleTest I F V) :
+    closure {x | (c • s) x ≠ 0} ⊆ closure {x | s x ≠ 0} :=
+  closure_mono fun x hx h ↦ hx (by rw [smul_apply_of_normedAlgebra, h, smul_zero])
+
 /-- Low-priority `Module 𝕜` instance on the bundle tests of a bundle carrying compatible `ℝ`- and
 `𝕜`-vector-bundle structures, in particular for `𝕜 = ℂ`. -/
 instance (priority := low) instModuleOfNormedAlgebra : Module 𝕜 (BundleTest I F V) where

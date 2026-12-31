@@ -15,6 +15,8 @@ import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.Order.Rolle
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Intervals in order topologies
@@ -98,6 +100,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   interval gives eventual relative neighborhoods away from that endpoint.
 * `TauCeti.tendsto_sub_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ b - δ` tends to `b` within `[a, b]`
   as `δ → 0⁺`.
+* `TauCeti.tendsto_const_add_nhdsGT_nhdsWithin_Icc` — the curve `δ ↦ a + δ` tends to `a` within
+  `[a, b]` as `δ → 0⁺`.
 * `TauCeti.continuous_neg_Ioo` — negation maps the symmetric open interval `(-a, a)` continuously
   to itself.
 * `TauCeti.homeomorphNegIoo`: negation as a homeomorphism of the symmetric open interval
@@ -109,6 +113,9 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
   interval around it.
+* `IsOpen.exists_Ioo_subset_of_isLUB` — an open order-connected set contains an open interval
+  around each of its points with right endpoint its least upper bound.
+  `IsOpen.exists_Ioo_subset_of_isGLB` is the version with left endpoint its greatest lower bound.
 * `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
 * `Set.OrdConnected.injOn_of_forall_lt_or_lt` — a continuous function on an interval which at
@@ -528,6 +535,28 @@ theorem _root_.IsOpen.exists_Ioo_subset_of_uIcc_subset {α : Type*} [LinearOrder
   · exact hds ⟨hu₂, hu.2⟩
   exact h ⟨hu₁.le, hu₂.le⟩
 
+/-- An open order-connected set `s` in a densely ordered space, with least upper bound `b`,
+contains an open interval around any of its points `x` with right endpoint `b`. -/
+theorem _root_.IsOpen.exists_Ioo_subset_of_isLUB {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α} (hs : IsOpen s)
+    (hc : s.OrdConnected) {x b : α} (hx : x ∈ s) (hb : IsLUB s b) :
+    ∃ a < x, x < b ∧ Ioo a b ⊆ s := by
+  have hn : ∀ᶠ y in 𝓝 x, y ∈ s := hs.mem_nhds hx
+  obtain ⟨a, hax, ha⟩ := hn.exists_lt
+  obtain ⟨c, hxc, hc'⟩ := hn.exists_gt
+  exact ⟨a, hax, hxc.trans_le (hb.1 hc'), Ioo_subset_Ico_self.trans (hc.Ico_subset_of_isLUB ha hb)⟩
+
+/-- An open order-connected set `s` in a densely ordered space, with greatest lower bound `a`,
+contains an open interval around any of its points `x` with left endpoint `a`. -/
+theorem _root_.IsOpen.exists_Ioo_subset_of_isGLB {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α} (hs : IsOpen s)
+    (hc : s.OrdConnected) {x a : α} (hx : x ∈ s) (ha : IsGLB s a) :
+    ∃ b > x, a < x ∧ Ioo a b ⊆ s := by
+  have hn : ∀ᶠ y in 𝓝 x, y ∈ s := hs.mem_nhds hx
+  obtain ⟨b, hxb, hb⟩ := hn.exists_gt
+  obtain ⟨c, hcx, hc'⟩ := hn.exists_lt
+  exact ⟨b, hxb, (ha.1 hc').trans_lt hcx, Ioo_subset_Ioc_self.trans (hc.Ioc_subset_of_isGLB hb ha)⟩
+
 /-- A closed order-connected set which is not bounded on both sides is a right half-line, a left
 half-line, or the whole space. -/
 theorem _root_.Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ
@@ -684,6 +713,14 @@ theorem tendsto_sub_nhdsGT_nhdsWithin_Icc {G : Type*} [AddCommGroup G] [LinearOr
       nhdsWithin_le_nhds
   · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hab)] with δ hδ
     exact ⟨le_sub_comm.1 hδ.2.le, sub_le_self _ hδ.1.le⟩
+
+/-- The curve `δ ↦ a + δ` tends to `a` within `[a, b]` as `δ → 0⁺`. No subtraction is needed, so
+this applies to `ℝ≥0`. -/
+theorem tendsto_const_add_nhdsGT_nhdsWithin_Icc {G : Type*} [AddZeroClass G] [LinearOrder G]
+    [AddLeftStrictMono G] [TopologicalSpace G] [ContinuousAdd G] [ClosedIciTopology G] {a b : G}
+    (hab : a < b) :
+    Tendsto (fun δ : G ↦ a + δ) (𝓝[>] 0) (𝓝[Icc a b] a) :=
+  (tendsto_const_add_nhdsGT_zero a).mono_right (nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab))
 
 /-- Negation `v ↦ -v` maps the symmetric open interval `(-a, a)` continuously to itself. -/
 theorem continuous_neg_Ioo {G : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G]

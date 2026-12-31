@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -22,8 +21,6 @@ Consequently a finite-dimensional inner product space `E` embeds isometrically i
 product space `F` with `dim E ≤ dim F`, complete or not
 (`TauCeti.nonempty_linearIsometry_of_finrank_le_rank`), and in particular into every
 infinite-dimensional one (`TauCeti.nonempty_linearIsometry_of_not_finiteDimensional`).
-Likewise, two complementary orthogonal decompositions of equal dimensions are intertwined by a
-linear isometric equivalence (`TauCeti.exists_linearIsometryEquiv_orthogonal`).
 -/
 
 public section
@@ -64,33 +61,5 @@ theorem nonempty_linearIsometry_of_not_finiteDimensional (hF : ¬FiniteDimension
     Nonempty (E →ₗᵢ[𝕜] F) :=
   nonempty_linearIsometry_of_finrank_le_rank
     (Cardinal.natCast_lt_aleph0.le.trans (not_lt.1 (mt rank_lt_aleph0_iff.1 hF)))
-
-/-- Given two complementary orthogonal decompositions `V₁ = E₁ ⊕ F₁` and `V₂ = E₂ ⊕ F₂` of
-finite-dimensional inner product spaces over `𝕜` whose corresponding summands have equal
-dimensions, there exists a linear isometric equivalence `V₁ ≃ₗᵢ[𝕜] V₂` carrying `E₁` onto
-`E₂` and `F₁` onto `F₂`. -/
-theorem exists_linearIsometryEquiv_orthogonal
-    {V₁ V₂ : Type*} [NormedAddCommGroup V₁] [InnerProductSpace 𝕜 V₁] [FiniteDimensional 𝕜 V₁]
-    [NormedAddCommGroup V₂] [InnerProductSpace 𝕜 V₂] [FiniteDimensional 𝕜 V₂]
-    {E₁ F₁ : Submodule 𝕜 V₁} {E₂ F₂ : Submodule 𝕜 V₂}
-    (h1 : E₁ᗮ = F₁) (h2 : E₂ᗮ = F₂)
-    (hE : finrank 𝕜 E₁ = finrank 𝕜 E₂)
-    (hF : finrank 𝕜 F₁ = finrank 𝕜 F₂) :
-    ∃ e : V₁ ≃ₗᵢ[𝕜] V₂,
-      (∀ v : E₁, e (v : V₁) ∈ E₂) ∧ (∀ w : F₁, e (w : V₁) ∈ F₂) ∧
-      (∀ v : E₂, e.symm (v : V₂) ∈ E₁) ∧ (∀ w : F₂, e.symm (w : V₂) ∈ F₁) := by
-  subst h1; subst h2
-  let eE : E₁ ≃ₗᵢ[𝕜] E₂ := LinearIsometryEquiv.ofFinrankEq hE
-  let eF : E₁ᗮ ≃ₗᵢ[𝕜] E₂ᗮ := LinearIsometryEquiv.ofFinrankEq hF
-  let e : V₁ ≃ₗᵢ[𝕜] V₂ :=
-    E₁.orthogonalDecomposition.trans
-      ((LinearIsometryEquiv.withLpProdCongr 2 eE eF).trans E₂.orthogonalDecomposition.symm)
-  refine ⟨e, fun v ↦ ?_, fun w ↦ ?_, fun v ↦ ?_, fun w ↦ ?_⟩
-  · simp [e,
-      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (E₁.le_orthogonal_orthogonal v.property)]
-  · simp [e, Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.property]
-  · simp [e,
-      Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (E₂.le_orthogonal_orthogonal v.property)]
-  · simp [e, Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.property]
 
 end TauCeti

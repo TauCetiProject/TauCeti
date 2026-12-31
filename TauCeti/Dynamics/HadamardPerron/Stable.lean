@@ -254,7 +254,7 @@ theorem exists_isHadamardPerronStableFamily_of_rateConditions {E F : Submodule �
       ∀ χ, IsHadamardPerronStableFamily E F r γ (stableRate θ γ δ) (unstableRate κ γ δ)
         Φ χ → ∀ n, EqOn (χ n) (ψ n) (ball 0 r) := by
   have hFE : Fᗮ = E := hEF ▸ E.orthogonal_orthogonal
-  obtain ⟨φ, hφ, huniq⟩ := exists_isHadamardPerronFamily_of_rateConditions hFE h
+  obtain ⟨φ, hφ, huniq⟩ := h.exists_isHadamardPerronFamily hFE h.strict_cone_gap
     (A := fun n ↦ B' (-n - 1)) (B := fun n ↦ A' (-n - 1))
     (f := fun n ↦ (Φ (-n - 1)).symm) (fun n ↦ hΦ _) (fun n ↦ hB' _)
   refine ⟨fun n ↦ φ (-n),

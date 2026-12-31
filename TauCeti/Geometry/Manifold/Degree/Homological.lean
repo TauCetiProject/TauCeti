@@ -93,6 +93,10 @@ disc.
 
 * `TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation`: at a point of invertible
   derivative the local index is the orientation sign.
+* `TauCeti.Manifold.Orientation.localIndex_toHomologicalOrientation_of_isOrientationPreservingAt`:
+  at an orientation-preserving point the local index is `1`.
+* `TauCeti.Manifold.Orientation.comap_subtypeVal_toHomologicalOrientation`: the homological
+  orientation of `o` restricts on an open subset to that of the restriction of `o`.
 * `TauCeti.Manifold.Orientation.localDegree_toHomologicalOrientation`: the local degree of a proper
   map at a regular value is the signed count of preimages.
 * `TauCeti.Manifold.Orientation.`
@@ -320,6 +324,27 @@ theorem localIndex_toHomologicalOrientation (f : C(M, N)) {x : M}
     rwa [toHomologicalOrientation_neg, HomologicalOrientation.localIndex_neg_right,
       orientationSign_neg_right, neg_inj] at h
 
+/-- **The local index at an orientation-preserving point is one.** If a continuous map `f : M → N`
+preserves the orientations `o` and `o'` at `x`, its local index at `x` with respect to the
+homological orientations of `o` and `o'` is `1`. -/
+theorem localIndex_toHomologicalOrientation_of_isOrientationPreservingAt (f : C(M, N)) {x : M}
+    (hf : IsOrientationPreservingAt o o' f x) :
+    (o.toHomologicalOrientation hE).localIndex (o'.toHomologicalOrientation hF) f x = 1 := by
+  rw [localIndex_toHomologicalOrientation hE hF o o' f hf.isInvertible_mfderiv,
+    orientationSign_of_isOrientationPreservingAt hf]
+
+/-- **The homological orientation restricts to open subsets.** Restricting the homological
+orientation of `o` to an open subset `U` gives the homological orientation of the restriction of `o`
+to `U`. -/
+@[simp]
+theorem comap_subtypeVal_toHomologicalOrientation {U : TopologicalSpace.Opens M}
+    (hj : IsOpenEmbedding (Subtype.val : U → M)) :
+    (o.toHomologicalOrientation hE).comap hj = (o.restrict U).toHomologicalOrientation hE :=
+  (HomologicalOrientation.comap_eq_iff_localIndex_eq_one _ _ hE
+    (j := ⟨Subtype.val, continuous_subtypeVal⟩) hj).2 fun x ↦
+    localIndex_toHomologicalOrientation_of_isOrientationPreservingAt hE hE _ o _
+      (o.isOrientationPreservingAt_restrict U x)
+
 /-- **Orientation-preserving maps carry local orientations to local orientations.** If `f`
 preserves the orientations at `x`, the only point of `M` sent to `y = f x`, then `f` carries the
 local orientation of `M` at `x` to the local orientation of `N` at `y` in
@@ -330,10 +355,8 @@ theorem localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt (
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f h (n + 1)
         ((o.toHomologicalOrientation hE) x).val =
       ((o'.toHomologicalOrientation hF) y).val := by
-  obtain ⟨e, he, -⟩ := (isOrientationPreservingAt_iff o o' f x).1 hf
-  have hi := localIndex_toHomologicalOrientation hE hF o o' f ⟨e, he⟩
-  rw [orientationSign_of_isOrientationPreservingAt hf,
-    HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
+  have hi := localIndex_toHomologicalOrientation_of_isOrientationPreservingAt hE hF o o' f hf
+  rw [HomologicalOrientation.localIndex_eq_iff_of_preimage_subset _ _ hF f hxy h] at hi
   rw [hi, one_smul]
 
 /-- **The local degree is the signed count of preimages.** For a proper map `f : M → N` and a

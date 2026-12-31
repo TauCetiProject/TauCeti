@@ -13,7 +13,9 @@ import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.InnerProductSpace.PointSpectrum.Kernel
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.ODE.CenterEquation.Index
+import TauCeti.Analysis.ODE.CenterEquation.SemiFredholm
 import TauCeti.Analysis.ODE.CenterEquation.TailEstimateDirection
+import TauCeti.Analysis.ODE.CenterEquation.Truncation
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
@@ -32,6 +34,13 @@ point, in the reversed coordinate `s ↦ -s` of `TauCeti.Analysis.ODE.CenterEqua
   (`TauCeti.DegenerateEndWeight.linearizedCLM_reflectWeightedSobolev`). This holds for any slowly
   varying weight data. So the two operators have corresponding kernels and ranges, and one is
   Fredholm exactly when the other is, with the same index.
+* **The end at `-∞` for general weight data.** Read in the reversed coordinate, the semi-Fredholm
+  estimate near a fold end and the membership in `W_u` of the smooth sections that vanish on a right
+  half-line and decay like the velocity hold at `-∞`, for any weight data that near `-∞` are those
+  of the trajectory
+  (`TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_fold_atBot`,
+  `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_of_eventuallyEq_atBot`). They apply also when the
+  end at `+∞` is degenerate, see `TauCeti.Analysis.ODE.CenterEquation.BothEnds.Index`.
 * **A fold end at `-∞`.** Suppose that `B` tends at `-∞` to an operator `B₀` whose kernel is the
   line of the limiting direction of the velocity, with `‖v‖ = Θ(s⁻²)` and `v' = O(|s|⁻³)`, and at
   `+∞` to an injective operator `B₁`. The reversed velocity `s ↦ v (-s)` solves the equation of the
@@ -52,6 +61,10 @@ point, in the reversed coordinate `s ↦ -s` of `TauCeti.Analysis.ODE.CenterEqua
 * `TauCeti.DegenerateEndWeight.isFredholm_linearizedCLM_reflect_iff`,
   `TauCeti.DegenerateEndWeight.index_linearizedCLM_reflect`: the Fredholm property and the index are
   unchanged.
+* `TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_fold_atBot`: the
+  semi-Fredholm estimate near a fold end at `-∞`.
+* `TauCeti.DegenerateEndWeight.exists_evalCLM_eq_of_eventuallyEq_atBot`: smooth sections that
+  vanish on a right half-line and decay like the velocity at `-∞` lie in `W_u`.
 * `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev_ofVelocityAtBot`: along a degenerate
   end at `-∞`, the linearized operator is `ξ ↦ ξ' + B ξ` on test functions.
 * `TauCeti.DegenerateEndWeight.isFredholm_linearizedCLM_ofVelocityAtBot`: it is Fredholm at a fold
@@ -224,6 +237,95 @@ theorem finrank_ker_linearizedCLM_reflect (hB : ContDiff ℝ ∞ B) (hB' : ContD
     linearizedCLM_reflectWeightedSobolev hB hB' hBB' hρ hP hBK hPB]
 
 end Reflect
+
+/-! ### The end at `-∞` for general weight data -/
+
+section AtBot
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {v : ℝ → E} {e : E}
+  {B : ℝ → E →L[ℝ] E} {B₀ : E →L[ℝ] E} (q : ℝ≥0∞) [Fact (1 ≤ q)]
+
+/-- The reflection `ξ ↦ ξ (-·)` of test functions on the line. -/
+local notation:max "𝓡" => ContinuousLinearEquiv.transportTestFunction (V := (⊤ : Opens ℝ))
+  (Ω := (⊤ : Opens ℝ)) (F := E) ℝ (ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ) (Set.mapsTo_univ _ _)
+
+/-- **The semi-Fredholm estimate near a fold end at `-∞`.** Let the velocity `v = u_s` of a
+trajectory in a finite-dimensional space be `C¹`, with the fold estimates `‖v s‖ ≍ s⁻²` and
+`v' = O(|s|⁻³)` at `-∞` and with directions `v s / ‖v s‖` converging to `e`, and let `w` be weight
+data that near `-∞` has the weight `‖v‖⁻¹` and the longitudinal projections onto the lines
+`ℝ ∙ v s`. Let `B` be a smooth family of operators that near `-∞` are symmetric and solved by the
+velocity, `v' + B v = 0`, and whose limit at `-∞` has its kernel in the line spanned by `e`. Then
+for `1 < q < ∞` there are `b` and `C` with `‖ξ‖_{W_u} ≤ C ‖ξ' + B ξ‖_{L_u}` for every test function
+`ξ` supported in `(-∞, b)`. -/
+theorem exists_forall_norm_toWeightedSobolev_le_of_fold_atBot [FiniteDimensional ℝ E]
+    (w : DegenerateEndWeight E) (hw : w.weight =ᶠ[atBot] fun s ↦ ‖v s‖⁻¹)
+    (hwP : w.proj =ᶠ[atBot] fun s ↦ (ℝ ∙ v s).starProjection)
+    (hv : ContDiff ℝ 1 v) (hB : ContDiff ℝ ∞ B)
+    (hBsymm : ∀ᶠ s in atBot, (B s : E →ₗ[ℝ] E).IsSymmetric)
+    (hBv : ∀ᶠ s in atBot, B s (v s) = -deriv v s)
+    (hfold : (fun s ↦ ‖v s‖) =Θ[atBot] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atBot (𝓝 e)) (hbot : Tendsto B atBot (𝓝 B₀))
+    (hker : B₀.ker ≤ ℝ ∙ e) (hq : 1 < q) (hq' : q ≠ ⊤) :
+    ∃ b C : ℝ, ∀ ξ : 𝓓((⊤ : Opens ℝ), E), tsupport ξ ⊆ Iio b →
+      ‖w.toWeightedSobolev q ξ‖ ≤ C * ‖w.toWeightedLp q
+        (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ)‖ := by
+  have hB' : ContDiff ℝ ∞ fun s ↦ -B (-s) := (hB.comp contDiff_neg).neg
+  obtain ⟨b, C, h⟩ := exists_forall_norm_toWeightedSobolev_le_of_fold q (v := fun s ↦ v (-s))
+    (B₀ := -B₀) w.reflect
+    ((tendsto_neg_atTop_atBot.eventually hw).mono fun s hs ↦ by simpa using hs)
+    ((tendsto_neg_atTop_atBot.eventually hwP).mono fun s hs ↦ by simpa using hs)
+    (hv.comp contDiff_neg) hB'
+    ((tendsto_neg_atTop_atBot.eventually hBsymm).mono fun s hs ↦ hs.neg)
+    ((tendsto_neg_atTop_atBot.eventually hBv).mono fun s hs ↦ apply_eq_neg_deriv_comp_neg hs)
+    (by simpa [Function.comp_def] using hfold.comp_tendsto tendsto_neg_atTop_atBot)
+    (isBigO_deriv_comp_neg_of_fold_atBot hfold.2 hfold').2 (he.comp tendsto_neg_atTop_atBot)
+    (hbot.comp tendsto_neg_atTop_atBot).neg (fun x hx ↦ hker (by simpa using hx)) hq hq'
+  refine ⟨-b, C, fun ξ hξ ↦ ?_⟩
+  -- the reflected test function is supported in `(b, ∞)`
+  have hsupp : tsupport (𝓡 ξ) ⊆ Ioi b := by
+    rw [show (𝓡 ξ : ℝ → E) = ξ ∘ Homeomorph.neg ℝ from funext fun s ↦ by simp,
+      tsupport_comp_eq_preimage]
+    exact fun s hs ↦ neg_lt_neg_iff.1 (hξ hs)
+  have hD : ∂_{(1 : ℝ)} (𝓡 ξ) + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB'
+      (𝓡 ξ) = -𝓡 (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB
+        ξ) := by
+    ext s
+    simp [add_comm]
+  rw [← (w.reflectWeightedSobolev q).norm_map, ← (w.reflectWeightedLp q).norm_map,
+    reflectWeightedSobolev_toWeightedSobolev, reflectWeightedLp_toWeightedLp]
+  simpa only [hD, map_neg, norm_neg] using h _ hsupp
+
+/-- **Sections of translation order at a degenerate end at `-∞` lie in `W_u`.** Let the velocity `v`
+of a trajectory be differentiable near `-∞`, with the fold estimates `s⁻² = O(‖v s‖)` and
+`v' = O(|s|⁻³)` there, and let `w` be weight data that near `-∞` has the weight `‖v‖⁻¹` and the
+longitudinal projections onto the lines `ℝ ∙ v s`. Then, for `1 < q < ∞`, every smooth `f` vanishing
+on `(b, ∞)` with `f = O(s⁻²)` and `f' = O(|s|⁻³)` at `-∞` is the section of an element of `W_u`.
+This is `TauCeti.DegenerateEndWeight.exists_mem_weightedSobolev_of_eventuallyEq_atTop` in the
+reversed coordinate. -/
+theorem exists_evalCLM_eq_of_eventuallyEq_atBot [CompleteSpace E] (hq : 1 < q) (hq' : q ≠ ⊤)
+    (w : DegenerateEndWeight E) (hw : w.weight =ᶠ[atBot] fun s ↦ ‖v s‖⁻¹)
+    (hwP : w.proj =ᶠ[atBot] fun s ↦ (ℝ ∙ v s).starProjection)
+    (hv : ∀ᶠ s in atBot, DifferentiableAt ℝ v s)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) {f : ℝ → E} (hf : ContDiff ℝ ∞ f)
+    {b : ℝ} (hfb : ∀ s > b, f s = 0) (hfO : f =O[atBot] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hf'O : deriv f =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = f s := by
+  obtain ⟨hfold₁, hfold₁'⟩ := isBigO_deriv_comp_neg_of_fold_atBot hfold hfold'
+  have hf₁ : ContDiff ℝ ∞ fun s ↦ f (-s) := hf.comp contDiff_neg
+  obtain ⟨x, hx, hx₀, -⟩ := exists_mem_weightedSobolev_of_eventuallyEq_atTop q hq hq' w.reflect
+    (v := fun s ↦ v (-s))
+    ((tendsto_neg_atTop_atBot.eventually hw).mono fun s hs ↦ by simpa using hs)
+    ((tendsto_neg_atTop_atBot.eventually hwP).mono fun s hs ↦ by simpa using hs)
+    ((tendsto_neg_atTop_atBot.eventually hv).mono fun s hs ↦ hs.comp s (differentiable_neg s))
+    hfold₁ hfold₁' hf₁ (b := -b) (fun s hs ↦ hfb _ (lt_neg.1 hs))
+    (by simpa [Function.comp_def] using hfO.comp_tendsto tendsto_neg_atTop_atBot)
+    (isBigO_deriv_comp_neg_atTop_iff.2 hf'O)
+  exact ⟨(w.reflectWeightedSobolev q).symm ⟨x, hx⟩, fun s ↦ by
+    rw [evalCLM_reflectWeightedSobolev_symm, evalCLM_eq_of_ae_eq _ q hf₁.continuous hx₀, neg_neg]⟩
+
+end AtBot
 
 /-! ### The index along a trajectory with a degenerate end at `-∞` -/
 
@@ -478,10 +580,9 @@ theorem index_linearizedCLM_ofVelocityAtBot (hv : ContDiff ℝ ∞ v) (hne : ∀
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm)
   have hB₁ : (B₁ : E →ₗ[ℝ] E).IsSymmetric :=
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
-  have hk : Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 := by
-    rw [← LinearMap.ker_neg, ← ContinuousLinearMap.toLinearMap_neg]
-    exact finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv', neg_neg]) hfold₁.2 hfold₁'
-      hbot' he' hker'
+  have hk : Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 :=
+    finrank_ker_eq_one_of_fold_atBot (.of_forall fun s ↦ by rw [hBv, neg_neg]) hfold.2 hfold' hbot
+      he hker
   have h₀ :=
     hB₀.finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
   have h₁ := hB₁.finrank_pointSpectralSubspace_Iio_zero_add_finrank_pointSpectralSubspace_Ioi_zero
