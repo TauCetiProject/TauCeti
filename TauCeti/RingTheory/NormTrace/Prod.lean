@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Norm.Defs
-import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Group.Units.Prod
 import TauCeti.LinearAlgebra.Determinant.Projective.Operations
+import TauCeti.RingTheory.Idempotents.Product
 
 /-!
 # Norms of binary products
@@ -83,11 +83,12 @@ theorem Algebra.exists_unit_norm_eq_of_ker_eq_span {L A B : Type*} [CommRing L]
     ∃ y : Aˣ, p y = x ∧ Algebra.norm L (y : A) = Algebra.norm L (x : B) := by
   -- The unit `y` is `1` on the complementary factor `C`, which need not be free over `L`.
   let C := A ⧸ Ideal.span {1 - e}
-  let f : A ≃ₐ[L] B × C :=
-    (AlgEquiv.prodQuotientOfIsIdempotentElem L he he.one_sub (by simp)
-      (by simp [mul_sub, he.eq])).trans <| AlgEquiv.prodCongr
-        ((Ideal.quotientEquivAlgOfEq L hker.symm).trans (Ideal.quotientKerAlgEquivOfSurjective hp))
-        .refl
+  have hbij : Function.Bijective (p.prod (Ideal.Quotient.mkₐ L (Ideal.span {1 - e}))) :=
+    he.bijective_prod_of_ker_le (p : A →+* B) (Ideal.Quotient.mk _)
+      (RingHom.mem_ker.1 (hker ▸ Ideal.mem_span_singleton_self e))
+      (Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _)) hp
+      Ideal.Quotient.mk_surjective hker.le Ideal.mk_ker.le
+  let f : A ≃ₐ[L] B × C := .ofBijective _ hbij
   have hf (a : A) : (f a).1 = p a := by simp [f]
   let y : Aˣ := Units.mapEquiv f.symm.toMulEquiv (MulEquiv.prodUnits.symm (x, 1))
   have hy : f y = ((x : B), (1 : C)) := by simp [y]

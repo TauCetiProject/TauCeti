@@ -33,6 +33,10 @@ For a tuple `μ` of integers, it follows that the class of `t` maps to the basic
 `B(GL_n, {μ})` exactly when the order of the norm of `t` is `∑ i, μ i`, and that this basic element
 always lies in the image.
 
+The formula for the Kottwitz invariant holds for `Res_{B/E} 𝔾ₘ` with any finite commutative
+`E`-algebra `B`, and the image consists of basic classes if `0` and `1` are the only idempotents of
+`B`.
+
 ## Main results
 
 All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
@@ -61,55 +65,64 @@ namespace TauCeti.MaxUnramifiedCompletion.KottwitzSet
 
 universe u
 
-variable {E K : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] [Field K] [Algebra E K] [Module.Finite E K] {n : ℕ}
-  (b : Module.Basis (Fin n) E K)
+variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] {n : ℕ}
 
-/-- **The Kottwitz invariant of a class from `Res_{K/E} 𝔾ₘ`.** The image in `B(GL_n)` of the class
-of a point `t` of `Res_{K/E} 𝔾ₘ` over `Breve E` has as Kottwitz invariant the order of the norm of
-the unit of `Breve E ⊗[E] K` attached to `t`. -/
+section CommRing
+
+variable {B : Type u} [CommRing B] [Algebra E B] [Module.Finite E B] (b : Module.Basis (Fin n) E B)
+
+/-- **The Kottwitz invariant of a class from `Res_{B/E} 𝔾ₘ`.** The image in `B(GL_n)` of the class
+of a point `t` of `Res_{B/E} 𝔾ₘ` over `Breve E` has as Kottwitz invariant the order of the norm of
+the unit of `Breve E ⊗[E] B` attached to `t`. -/
 theorem kottwitzInvariant_mapDomain_multiplicativeGroupComodule
-    (t : WithConv (WeilRestriction E K K[T;T⁻¹] →ₐ[E] Breve E)) :
-    letI := WeilRestriction.multiplicativeGroupComodule E K
+    (t : WithConv (WeilRestriction E B B[T;T⁻¹] →ₐ[E] Breve E)) :
+    letI := WeilRestriction.multiplicativeGroupComodule E B
     kottwitzInvariant E (Fin n) (GeneralLinear.twistedConjClassesEquiv n
       (frobenius E : Breve E →ₐ[E] Breve E) (AlgHom.TwistedConjClasses.mapDomain _
-        (Comodule.coordinateBialgHom b) (.mk _ t : KottwitzSet E (WeilRestriction E K K[T;T⁻¹])))) =
+        (Comodule.coordinateBialgHom b) (.mk _ t : KottwitzSet E (WeilRestriction E B B[T;T⁻¹])))) =
       (valuation (Breve E)).discreteNormalization.ord (Algebra.norm (Breve E)
-        ((Algebra.TensorProduct.comm E (Breve E) K).symm
-          (WeilRestriction.multiplicativeGroupPoints E K (Breve E) t))) := by
-  let _ := WeilRestriction.multiplicativeGroupComodule E K
+        ((Algebra.TensorProduct.comm E (Breve E) B).symm
+          (WeilRestriction.multiplicativeGroupPoints E B (Breve E) t))) := by
+  let _ := WeilRestriction.multiplicativeGroupComodule E B
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, GeneralLinear.twistedConjClassesEquiv_mk]
   refine (MonoidHom.TwistedConjClasses.kottwitzInvariant_mk _ _).trans ?_
   rw [WeilRestriction.det_pointsMulEquiv_multiplicativeGroupComodule]
 
-/-- **The image of `B(Res_{K/E} 𝔾ₘ)` in `B(GL_n)` consists of basic classes.** -/
+/-- **The image of `B(Res_{B/E} 𝔾ₘ)` in `B(GL_n)` consists of basic classes** if `0` and `1` are the
+only idempotents of `B`, for instance if `B` is a field. -/
 theorem isBasic_mapDomain_multiplicativeGroupComodule
-    (x : KottwitzSet E (WeilRestriction E K K[T;T⁻¹])) :
-    letI := WeilRestriction.multiplicativeGroupComodule E K
+    (hB : ∀ e : B, IsIdempotentElem e → e = 0 ∨ e = 1)
+    (x : KottwitzSet E (WeilRestriction E B B[T;T⁻¹])) :
+    letI := WeilRestriction.multiplicativeGroupComodule E B
     IsBasic (AlgHom.TwistedConjClasses.mapDomain _ (Comodule.coordinateBialgHom b) x :
       KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) := by
-  let _ := WeilRestriction.multiplicativeGroupComodule E K
+  let _ := WeilRestriction.multiplicativeGroupComodule E B
   exact forall_isBasic_mapDomain_iff_isAnisotropicModCenter.2
-    (WeilRestriction.isAnisotropicModCenter_multiplicativeGroupComodule
-      (fun _ ↦ IsIdempotentElem.iff_eq_zero_or_one.1) b) x
+    (WeilRestriction.isAnisotropicModCenter_multiplicativeGroupComodule hB b) x
 
-/-- **Acceptable classes from `Res_{K/E} 𝔾ₘ`.** The image in `B(GL_n)` of a class of
-`B(Res_{K/E} 𝔾ₘ)` lies in `B(GL_n, {μ})` if and only if its Kottwitz invariant is `∑ i, μ i`. The
-image is basic, so it is then the unique basic element of `B(GL_n, {μ})`
-(`existsUnique_isBasic_mem_acceptableClasses`). -/
+/-- **Acceptable classes from `Res_{B/E} 𝔾ₘ`.** Let `0` and `1` be the only idempotents of `B`. The
+image in `B(GL_n)` of a class of `B(Res_{B/E} 𝔾ₘ)` lies in `B(GL_n, {μ})` if and only if its
+Kottwitz invariant is `∑ i, μ i`. The image is basic, so it is then the unique basic element of
+`B(GL_n, {μ})` (`existsUnique_isBasic_mem_acceptableClasses`). -/
 theorem mapDomain_multiplicativeGroupComodule_mem_acceptableClasses_iff {π : 𝒪[E]}
-    (hπ : Irreducible π) {μ : Fin n → ℤ} (x : KottwitzSet E (WeilRestriction E K K[T;T⁻¹])) :
-    letI := WeilRestriction.multiplicativeGroupComodule E K
+    (hB : ∀ e : B, IsIdempotentElem e → e = 0 ∨ e = 1) (hπ : Irreducible π) {μ : Fin n → ℤ}
+    (x : KottwitzSet E (WeilRestriction E B B[T;T⁻¹])) :
+    letI := WeilRestriction.multiplicativeGroupComodule E B
     GeneralLinear.twistedConjClassesEquiv n (frobenius E : Breve E →ₐ[E] Breve E)
         (AlgHom.TwistedConjClasses.mapDomain _ (Comodule.coordinateBialgHom b) x) ∈
         GeneralLinear.acceptableClasses _ (algebraMap E (Breve E) π) μ ↔
       kottwitzInvariant E (Fin n) (GeneralLinear.twistedConjClassesEquiv n
         (frobenius E : Breve E →ₐ[E] Breve E) (AlgHom.TwistedConjClasses.mapDomain _
           (Comodule.coordinateBialgHom b) x)) = ∑ i, μ i := by
-  let _ := WeilRestriction.multiplicativeGroupComodule E K
+  let _ := WeilRestriction.multiplicativeGroupComodule E B
   exact ((isBasic_iff_isBasic_twistedConjClassesEquiv hπ _).1
-    (isBasic_mapDomain_multiplicativeGroupComodule b x)).mem_acceptableClasses_iff
+    (isBasic_mapDomain_multiplicativeGroupComodule b hB x)).mem_acceptableClasses_iff
       (discreteNormalization_frobenius E) (discreteNormalization_algebraMap_of_irreducible hπ)
+
+end CommRing
+
+variable {K : Type u} [Field K] [Algebra E K] [Module.Finite E K] (b : Module.Basis (Fin n) E K)
 
 /-- **Every integer is the Kottwitz invariant of a class from `Res_{K/E} 𝔾ₘ`.** -/
 theorem exists_kottwitzInvariant_mapDomain_multiplicativeGroupComodule_eq (m : ℤ) :
@@ -143,7 +156,8 @@ theorem exists_mapDomain_multiplicativeGroupComodule_mem_acceptableClasses {π :
         (AlgHom.TwistedConjClasses.mapDomain _ (Comodule.coordinateBialgHom b) x) ∈
         GeneralLinear.acceptableClasses _ (algebraMap E (Breve E) π) μ :=
   (exists_kottwitzInvariant_mapDomain_multiplicativeGroupComodule_eq b (∑ i, μ i)).imp fun x hx ↦
-    (mapDomain_multiplicativeGroupComodule_mem_acceptableClasses_iff b hπ x).2 hx
+    (mapDomain_multiplicativeGroupComodule_mem_acceptableClasses_iff b
+      (fun _ ↦ IsIdempotentElem.iff_eq_zero_or_one.1) hπ x).2 hx
 
 /-- **The basic classes of `GL_n` are the classes from `Res_{K/E} 𝔾ₘ`.** Let `K/E` be a finite
 extension of a nonarchimedean local field `E`, and let `b` be a basis with `n` elements. The image
@@ -156,6 +170,7 @@ theorem range_mapDomain_multiplicativeGroupComodule :
         {x : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n) | x.IsBasic} := by
   let _ := WeilRestriction.multiplicativeGroupComodule E K
   have hbasic := isBasic_mapDomain_multiplicativeGroupComodule b
+    fun _ ↦ IsIdempotentElem.iff_eq_zero_or_one.1
   refine (Set.range_subset_iff.2 hbasic).antisymm fun x hx ↦ ?_
   have : NeZero n := ⟨fun h ↦ (Fin.pos_iff_nonempty.2 b.index_nonempty).ne' h⟩
   obtain ⟨y, hy⟩ := exists_kottwitzInvariant_mapDomain_multiplicativeGroupComodule_eq b _

@@ -127,7 +127,7 @@ namespace ValuativeExtension
 
 section Tower
 
-variable (A B C : Type*) [CommRing A] [CommRing B] [CommRing C]
+variable (A B C : Type*) [CommRing A] [CommRing B] [Ring C]
   [ValuativeRel A] [ValuativeRel B] [ValuativeRel C]
   [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
   [ValuativeExtension A B] [ValuativeExtension B C] [ValuativeExtension A C]
