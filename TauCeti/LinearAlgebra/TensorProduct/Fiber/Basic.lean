@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.GroupAction.AlgHom.Stabilizer
 public import TauCeti.LinearAlgebra.TensorProduct.SemilinearTensor
 
+import TauCeti.RingTheory.Ideal.Operations
+
 /-!
 # Fibres of modules at points, and modules over split algebras
 
@@ -174,27 +176,23 @@ on the fibre. -/
 theorem toFiber_smul (g : ψ.stabilizer G) (v : V) : ψ.toFiber V (g • v) = g • ψ.toFiber V v := by
   simp [Subgroup.smul_def]
 
-/-- Translation by `g` carries `(ker ψ) • V` into `(ker (ψ ∘ g⁻¹)) • V`. -/
-private theorem smul_mem_ker_smul_top {ψ : A →ₐ[k] k} (g : G) {v : V}
-    (hv : v ∈ RingHom.ker (ψ : A →+* k) • (⊤ : Submodule A V)) :
-    g • v ∈ RingHom.ker ((MulOpposite.op g⁻¹ • ψ : A →ₐ[k] k) : A →+* k) •
-      (⊤ : Submodule A V) := by
-  refine Submodule.smul_induction_on hv (fun a ha w _ ↦ ?_) fun x y hx hy ↦ by
-    rw [smul_add]
-    exact add_mem hx hy
-  rw [smul_distrib_smul]
-  refine Submodule.smul_mem_smul ?_ Submodule.mem_top
-  rw [RingHom.mem_ker, AlgHom.coe_toRingHom] at ha ⊢
-  rw [AlgHom.op_smul_apply, inv_smul_smul, ha]
-
 /-- A translate `g • v` vanishes in the fibre at `ψ` if and only if `v` vanishes in the fibre at
 `ψ ∘ g`. -/
 theorem toFiber_smul_eq_zero_iff (g : G) (v : V) :
     ψ.toFiber V (g • v) = 0 ↔ (MulOpposite.op g • ψ).toFiber V v = 0 := by
+  -- translation by `h` carries `(ker φ) • V` into `(ker (φ ∘ h⁻¹)) • V`
+  have key (h : G) (φ : A →ₐ[k] k) :
+      RingHom.ker (φ : A →+* k) • (⊤ : Submodule A V) ≤
+        (RingHom.ker ((MulOpposite.op h⁻¹ • φ : A →ₐ[k] k) : A →+* k) • ⊤ : Submodule A V).comap
+          (DistribMulAction.toSemilinearMap A V h) :=
+    Submodule.smul_top_le_comap_smul_topₛₗ (Ideal.map_le_iff_le_comap.2 fun a ha ↦ by
+      rw [RingHom.mem_ker, AlgHom.coe_toRingHom] at ha
+      rw [Ideal.mem_comap, MulSemiringAction.toRingHom_apply, RingHom.mem_ker,
+        AlgHom.coe_toRingHom, op_smul_apply, inv_smul_smul, ha]) _
   simp only [toFiber_eq_zero_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa using smul_mem_ker_smul_top g⁻¹ h
-  · simpa [smul_smul, ← MulOpposite.op_mul] using smul_mem_ker_smul_top g h
+  · simpa using key g⁻¹ _ h
+  · simpa [smul_smul, ← MulOpposite.op_mul] using key g _ h
 
 end Fiber
 
