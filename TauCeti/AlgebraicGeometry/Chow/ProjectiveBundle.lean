@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.Chow.Degree
 import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Numerical
 import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Total
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ProjectiveSpace
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 
 /-!
 # Chow groups of projective bundles: the classes `p_* (c₁(𝒪(1))^i ∩ p^* α)`
