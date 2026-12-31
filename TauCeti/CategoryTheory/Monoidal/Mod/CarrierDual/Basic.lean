@@ -36,9 +36,17 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
 
 /-- The mixed right-left comparison respects the native left-dual tensor comparison. -/
 theorem rightDualLeftDualIso_leftDualTensorIso_hom (X Y : C) :
+    let : HasRightDual (ᘁX : C) := RightRigidCategory.rightDual (ᘁX : C)
+    let : HasRightDual (ᘁY : C) := RightRigidCategory.rightDual (ᘁY : C)
+    let : HasRightDual (ᘁ(X ⊗ Y) : C) := RightRigidCategory.rightDual (ᘁ(X ⊗ Y) : C)
+    let : HasRightDual ((ᘁY : C) ⊗ (ᘁX : C)) := RightRigidCategory.rightDual _
     (leftDualTensorIso X Y).homᘁ ≫ (rightDualLeftDualIso C).hom.app (X ⊗ Y) =
       (rightDualTensorIso (ᘁY : C) (ᘁX : C)).hom ≫
         ((rightDualLeftDualIso C).hom.app X ⊗ₘ (rightDualLeftDualIso C).hom.app Y) := by
+  let : HasRightDual (ᘁX : C) := RightRigidCategory.rightDual (ᘁX : C)
+  let : HasRightDual (ᘁY : C) := RightRigidCategory.rightDual (ᘁY : C)
+  let : HasRightDual (ᘁ(X ⊗ Y) : C) := RightRigidCategory.rightDual (ᘁ(X ⊗ Y) : C)
+  let : HasRightDual ((ᘁY : C) ⊗ (ᘁX : C)) := RightRigidCategory.rightDual _
   have hμ : Functor.LaxMonoidal.μ (rightDualLeftDualFunctor C) X Y =
       (rightDualTensorIso (ᘁY : C) (ᘁX : C)).inv ≫ (leftDualTensorIso X Y).homᘁ := by
     rw [rightDualLeftDualFunctor_μ]
@@ -47,21 +55,44 @@ theorem rightDualLeftDualIso_leftDualTensorIso_hom (X Y : C) :
     rfl
   have hm := NatTrans.IsMonoidal.tensor (τ := (rightDualLeftDualIso C).hom) X Y
   rw [hμ, Functor.LaxMonoidal.id_μ, Category.comp_id] at hm
+  simp only [rightDualLeftDualIso_hom_app] at hm
+  -- Normalize the composite functor objects to the same chosen duals before reassociation.
+  change ((rightDualTensorIso (ᘁY : C) (ᘁX : C)).inv ≫
+    (leftDualTensorIso X Y).homᘁ) ≫
+      (rightDualIso (RightRigidCategory.rightDual (ᘁ(X ⊗ Y) : C)).exact
+        (LeftRigidCategory.leftDual (X ⊗ Y)).exact).hom =
+    (rightDualIso (RightRigidCategory.rightDual (ᘁX : C)).exact
+        (LeftRigidCategory.leftDual X).exact).hom ⊗ₘ
+      (rightDualIso (RightRigidCategory.rightDual (ᘁY : C)).exact
+        (LeftRigidCategory.leftDual Y).exact).hom at hm
   rw [Category.assoc] at hm
-  exact (Iso.inv_comp_eq (rightDualTensorIso (ᘁY : C) (ᘁX : C))).mp hm
+  simpa only [rightDualLeftDualIso_hom_app] using
+    (Iso.inv_comp_eq (rightDualTensorIso (ᘁY : C) (ᘁX : C))).mp hm
 
 /-- The mixed right-left comparison respects the native left-dual unit comparison. -/
 theorem rightDualLeftDualIso_leftDualUnitIso_hom :
+    let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual (𝟙_ C)
+    let : HasRightDual (ᘁ(𝟙_ C) : C) := RightRigidCategory.rightDual (ᘁ(𝟙_ C) : C)
+    let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
     (leftDualUnitIso C).homᘁ ≫ (rightDualLeftDualIso C).hom.app (𝟙_ C) =
       (rightDualUnitIso C).hom := by
+  let : HasLeftDual (𝟙_ C) := LeftRigidCategory.leftDual (𝟙_ C)
+  let : HasRightDual (ᘁ(𝟙_ C) : C) := RightRigidCategory.rightDual (ᘁ(𝟙_ C) : C)
+  let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
   have hε : Functor.LaxMonoidal.ε (rightDualLeftDualFunctor C) =
       (rightDualUnitIso C).inv ≫ (leftDualUnitIso C).homᘁ := by
     rw [rightDualLeftDualFunctor_ε, rightDualUnitIso_inv, leftDualUnitIso_hom,
       rightAdjointMate_eq_rightMate, ExactPairing.rightDualIso_inv,
       ← ExactPairing.comp_rightMate, Category.comp_id]
   have hu := NatTrans.IsMonoidal.unit (τ := (rightDualLeftDualIso C).hom)
-  rw [hε, Functor.LaxMonoidal.id_ε, Category.assoc] at hu
-  exact (Iso.inv_comp_eq_id (rightDualUnitIso C)).mp hu
+  rw [hε, Functor.LaxMonoidal.id_ε] at hu
+  simp only [rightDualLeftDualIso_hom_app] at hu
+  -- Normalize the composite functor unit to the chosen dual used by the unit comparison.
+  change ((rightDualUnitIso C).inv ≫ (leftDualUnitIso C).homᘁ) ≫
+    (rightDualIso (RightRigidCategory.rightDual (ᘁ(𝟙_ C) : C)).exact
+      (LeftRigidCategory.leftDual (𝟙_ C)).exact).hom = 𝟙 (𝟙_ C) at hu
+  rw [Category.assoc] at hu
+  simpa only [rightDualLeftDualIso_hom_app] using (Iso.inv_comp_eq_id (rightDualUnitIso C)).mp hu
 
 end TauCeti
 
@@ -202,20 +233,32 @@ theorem leftDualSmul_evaluation (N : Mod Cᴹᵒᵖ (mop A)) [HasLeftDual N.X.un
     N.X.unmop ◁ leftDualSmul N ≫ ε_ (ᘁN.X.unmop) N.X.unmop =
       (α_ N.X.unmop A (ᘁN.X.unmop)).inv ≫ N.mod.smul.unmop ▷ (ᘁN.X.unmop) ≫
         ε_ (ᘁN.X.unmop) N.X.unmop := by
-  simpa [leftDualSmul] using congrArg Quiver.Hom.unmop (rightDualSmul_evaluation N)
+  have h := congrArg Quiver.Hom.unmop (rightDualSmul_evaluation N)
+  -- Unwrap the monoidal-opposite carrier and tensor operations to the chosen left dual.
+  change N.X.unmop ◁ leftDualSmul N ≫ ε_ (ᘁN.X.unmop) N.X.unmop =
+      (α_ N.X.unmop A (ᘁN.X.unmop)).inv ≫ N.mod.smul.unmop ▷ (ᘁN.X.unmop) ≫
+        ε_ (ᘁN.X.unmop) N.X.unmop at h
+  exact h
 
 /-- The reflected action satisfies the left unit law. -/
 @[reassoc (attr := simp)]
 theorem leftDualSmul_one (N : Mod Cᴹᵒᵖ (mop A)) [HasLeftDual N.X.unmop] :
     η[A] ▷ (ᘁN.X.unmop) ≫ leftDualSmul N = (λ_ (ᘁN.X.unmop : C)).hom := by
-  simpa [leftDualSmul] using congrArg Quiver.Hom.unmop (rightDualSmul_one N)
+  have h := congrArg Quiver.Hom.unmop (rightDualSmul_one N)
+  -- Unwrap the monoidal-opposite carrier and tensor operations to the chosen left dual.
+  change η[A] ▷ (ᘁN.X.unmop) ≫ leftDualSmul N = (λ_ (ᘁN.X.unmop : C)).hom at h
+  exact h
 
 /-- The reflected action satisfies the left multiplication law. -/
 @[reassoc (attr := simp)]
 theorem leftDualSmul_mul (N : Mod Cᴹᵒᵖ (mop A)) [HasLeftDual N.X.unmop] :
     μ[A] ▷ (ᘁN.X.unmop) ≫ leftDualSmul N =
       (α_ A A (ᘁN.X.unmop)).hom ≫ A ◁ leftDualSmul N ≫ leftDualSmul N := by
-  simpa [leftDualSmul] using congrArg Quiver.Hom.unmop (rightDualSmul_mul N)
+  have h := congrArg Quiver.Hom.unmop (rightDualSmul_mul N)
+  -- Unwrap the monoidal-opposite carrier and tensor operations to the chosen left dual.
+  change μ[A] ▷ (ᘁN.X.unmop) ≫ leftDualSmul N =
+      (α_ A A (ᘁN.X.unmop)).hom ≫ A ◁ leftDualSmul N ≫ leftDualSmul N at h
+  exact h
 
 /-- The left dual of a right internal module, with the reflected action. -/
 abbrev leftDual (N : Mod Cᴹᵒᵖ (mop A)) [HasLeftDual N.X.unmop] : Mod C A where
@@ -317,9 +360,14 @@ theorem rightDual_leftDual_smul (N : Mod Cᴹᵒᵖ (mop A)) [HasLeftDual N.X.un
           (HasLeftDual.exact (Y := N.X.unmop))).hom =
       (rightDualIso (HasRightDual.exact (X := (ᘁN.X.unmop : C)))
         (HasLeftDual.exact (Y := N.X.unmop))).hom ▷ A ≫ N.mod.smul.unmop := by
-  -- Monoidal opposite exchanges the two chosen duals and their comparison isomorphisms.
-  simpa [leftDual, rightDual, leftDualSmul, leftDualIso, rightDualIso] using
-    congrArg Quiver.Hom.unmop (leftDual_rightDual_smul N)
+  have h := congrArg Quiver.Hom.unmop (leftDual_rightDual_smul N)
+  -- Unwrap both opposite dual carriers and their canonical comparison to the right module.
+  change (rightDual (leftDual N)).mod.smul.unmop ≫
+        (rightDualIso (HasRightDual.exact (X := (ᘁN.X.unmop : C)))
+          (HasLeftDual.exact (Y := N.X.unmop))).hom =
+      (rightDualIso (HasRightDual.exact (X := (ᘁN.X.unmop : C)))
+        (HasLeftDual.exact (Y := N.X.unmop))).hom ▷ A ≫ N.mod.smul.unmop at h
+  exact h
 
 /-- The canonical mixed-dual comparison lifts to an isomorphism of right internal modules. -/
 def rightDualLeftDualModuleIso (N : Mod Cᴹᵒᵖ (mop A)) [HasLeftDual N.X.unmop]
@@ -560,7 +608,7 @@ theorem rightDualLeftDualTensorModuleIso_hom_hom_unmop (M : Mod C A) (X : C) :
     letI := rightModLeftAction (C := C) (A := A)
     (rightDualLeftDualTensorModuleIso M X).hom.hom.unmop =
       ((TauCeti.rightDualLeftDualIso C).hom.app X) ▷ M.Xᘁ := by
-  letI := rightModLeftAction (C := C) (A := A)
+  let := rightModLeftAction (C := C) (A := A)
   dsimp only [rightDualLeftDualTensorModuleIso, Functor.mapIso]
   exact rightModLeftAction_actionHomLeft_hom _ _
 
@@ -570,7 +618,7 @@ theorem rightDualLeftDualTensorModuleIso_inv_hom_unmop (M : Mod C A) (X : C) :
     letI := rightModLeftAction (C := C) (A := A)
     (rightDualLeftDualTensorModuleIso M X).inv.hom.unmop =
       ((TauCeti.rightDualLeftDualIso C).inv.app X) ▷ M.Xᘁ := by
-  letI := rightModLeftAction (C := C) (A := A)
+  let := rightModLeftAction (C := C) (A := A)
   dsimp only [rightDualLeftDualTensorModuleIso, Functor.mapIso]
   exact rightModLeftAction_actionHomLeft_hom _ _
 
@@ -671,7 +719,8 @@ theorem carrierDualLineator_tensor (M : Mod C A) (X Y : C) :
   rw [← reassoc_of% ha']
   simp only [Category.assoc, whiskerLeft_comp]
   rw [← whisker_exchange_assoc]
-  simpa only [tensorHom_def, id_whiskerRight, whiskerLeft_id, Category.id_comp,
+  simpa only [rightModLeftAction_actionObj_X, rightDual, Functor.id_obj,
+    tensorHom_def, id_whiskerRight, whiskerLeft_id, Category.id_comp,
     Category.comp_id, comp_whiskerRight, whiskerLeft_comp, Category.assoc] using
     congrArg (fun k => (rightDualTensorIso (M.X ⊗ (ᘁY : C)) (ᘁX : C)).hom ≫
       ((ᘁX : C)ᘁ) ◁ (rightDualTensorIso M.X (ᘁY : C)).hom ≫ k)
