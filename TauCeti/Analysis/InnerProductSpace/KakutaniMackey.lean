@@ -9,25 +9,29 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.InnerProductSpace.TwoDim
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Analysis.InnerProductSpace.Variational.EnergySpace
 import TauCeti.Analysis.LocallyConvex.Polar.Basic
 import TauCeti.Analysis.Normed.Module.Annihilator
+import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Analysis.Normed.Operator.HyperplanePreserving
 import TauCeti.Analysis.RCLike.SesquilinearForm
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Projectivization.FundamentalTheorem
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Complex
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.LinearAlgebra.SesquilinearForm.Reflexive
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 
 /-!
 # The Kakutani–Mackey Hilbertization theorems
@@ -206,10 +210,6 @@ private lemma perp_bot (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) : perp ⊥ = ⊤ :=
   congrArg OrderDual.ofDual (perpOrderIso hanti hinv).map_bot
 
-private lemma perp_top (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
-    (hinv : ∀ X, perp (perp X) = X) : perp ⊤ = ⊥ :=
-  congrArg OrderDual.ofDual (perpOrderIso hanti hinv).map_top
-
 private lemma perp_closedPair (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (x y : B) :
     perp (closedPair 𝕜 x y) = perp (closedLine 𝕜 x) ⊓ perp (closedLine 𝕜 y) := by
@@ -227,34 +227,28 @@ private lemma exists_ne_zero_perp_closedKer (hanti : ∀ X Y, X ≤ Y → perp Y
     ext y
     exact mem_closedKer_iff.mp (htop.symm ▸ ClosedSubmodule.mem_top)
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  have hfx : f.toLinearMap x ≠ 0 := fun h0 ↦ hx0 (hdisj (closedKer 𝕜 f) x h0 hx)
-  refine ⟨x, hx0, le_antisymm (fun y hy ↦ ?_) (closedLine_le_iff.mpr hx)⟩
+  have hfx : f.toLinearMap x ≠ 0 :=
+    fun h0 ↦ hx0 (hdisj (closedKer 𝕜 f) x (mem_closedKer_iff.mpr h0) hx)
   have hsup := LinearMap.span_singleton_sup_ker_eq_top f.toLinearMap hfx
-  obtain ⟨u, hu, w, hw, rfl⟩ := Submodule.mem_sup.mp (hsup.symm ▸ Submodule.mem_top (x := y))
-  have hup : u ∈ perp (closedKer 𝕜 f) := (closedLine_le_iff.mpr hx) hu
-  have hw0 : w = 0 := hdisj (closedKer 𝕜 f) w hw (by
-    simpa [sub_eq_add_neg] using sub_mem hy hup)
-  rw [hw0, add_zero]
-  exact hu
+  have hdisj' : Disjoint (LinearMap.ker f.toLinearMap) (perp (closedKer 𝕜 f)).toSubmodule :=
+    Submodule.disjoint_def.mpr fun v hv hvp ↦
+      hdisj (closedKer 𝕜 f) v (mem_closedKer_iff.mpr (LinearMap.mem_ker.mp hv)) hvp
+  have heq : (𝕜 ∙ x) = (perp (closedKer 𝕜 f)).toSubmodule :=
+    (le_iff_eq_of_codisjoint_of_disjoint (codisjoint_iff.mpr hsup) hdisj').mp
+      ((Submodule.span_singleton_le_iff_mem x _).mpr hx)
+  exact ⟨x, hx0, ClosedSubmodule.toSubmodule_injective heq.symm⟩
 
 private lemma exists_dual_ker_eq_perp_line (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0)
     {x : B} (hx0 : x ≠ 0) :
     ∃ f : StrongDual 𝕜 B, f ≠ 0 ∧ perp (closedLine 𝕜 x) = closedKer 𝕜 f := by
-  have hne : perp (closedLine 𝕜 x) ≠ ⊤ := fun h ↦ hx0 <| by
-    have hbot : closedLine 𝕜 x = ⊥ := by
-      rw [← hinv (closedLine 𝕜 x), h, perp_top hanti hinv]
-    have hxmem : x ∈ closedLine 𝕜 x := Submodule.mem_span_singleton_self x
-    rw [hbot] at hxmem
-    exact ClosedSubmodule.mem_bot.mp hxmem
-  obtain ⟨w, -, hw⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hne)
-  have hw' : w ∉ (perp (closedLine 𝕜 x)).toSubmodule.topologicalClosure := by
-    rwa [(perp (closedLine 𝕜 x)).isClosed.submodule_topologicalClosure_eq]
-  rw [Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero] at hw'
-  push Not at hw'
-  obtain ⟨f, hfv, hfw⟩ := hw'
-  have hf : f ≠ 0 := fun h ↦ hfw (by simp [h])
-  have hle : perp (closedLine 𝕜 x) ≤ closedKer 𝕜 f := fun y hy ↦ hfv y hy
+  have hxnot : x ∉ (perp (closedLine 𝕜 x)).toSubmodule := fun hx ↦
+    hx0 (hdisj (closedLine 𝕜 x) x (Submodule.mem_span_singleton_self x) hx)
+  obtain ⟨f, hfv, hfx⟩ := Submodule.exists_dual_forall_mem_eq_zero_eq_one
+    (perp (closedLine 𝕜 x)).isClosed hxnot
+  have hf : f ≠ 0 := fun h ↦ by simp [h] at hfx
+  have hle : perp (closedLine 𝕜 x) ≤ closedKer 𝕜 f :=
+    fun y hy ↦ mem_closedKer_iff.mpr (hfv y hy)
   obtain ⟨z, hz0, hz⟩ := exists_ne_zero_perp_closedKer hanti hinv hdisj hf
   have hzx : closedLine 𝕜 z = closedLine 𝕜 x := by
     refine closedLine_eq_of_mem_of_ne_zero ?_ hz0
@@ -344,13 +338,12 @@ private lemma polarity_hyperplane (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp 
   obtain ⟨u, _, hu⟩ := exists_ne_zero_perp_closedKer hanti hinv hdisj hf
   refine ⟨ContinuousLinearMap.apply 𝕜 𝕜 u, ?_⟩
   have himg := image_eq_orthogonalBilin_perp hanti hinv hSsurj hSker (closedKer 𝕜 f)
-  rw [hu] at himg
+  rw [hu, ← ClosedSubmodule.coe_toSubmodule, toSubmodule_closedKer] at himg
+  rw [himg]
   ext ψ
-  refine (Set.ext_iff.mp himg ψ).trans ?_
-  rw [SetLike.mem_coe, toSubmodule_closedLine,
-    Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker, LinearMap.flip_apply,
-    topDualPairing_apply, SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.apply_apply]
+  simp only [SetLike.mem_coe, toSubmodule_closedLine, Submodule.orthogonalBilin_span_singleton,
+    LinearMap.mem_ker, LinearMap.flip_apply, topDualPairing_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply]
 
 private lemma exists_polarity_semilinearEquiv (hrank : 3 ≤ Module.rank 𝕜 B)
     (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X) (hinv : ∀ X, perp (perp X) = X)
@@ -449,20 +442,17 @@ private lemma exists_hilbert_of_hermitian_leftInverse {𝕜 : Type*} {B : Type u
 private lemma not_ringHom_id_of_anisotropic {B : Type*} [NormedAddCommGroup B] [NormedSpace ℂ B]
     {σ : ℂ ≃+* ℂ} {S : B →ₛₗ[(σ : ℂ →+* ℂ)] StrongDual ℂ B}
     (hσid : (σ : ℂ →+* ℂ) = RingHom.id ℂ) (hdef : ∀ x, S x x = 0 ↔ x = 0)
-    {v : Fin 2 → B} (hv : LinearIndependent ℂ v) : False := by
+    (hrank : 2 ≤ Module.rank ℂ B) : False := by
   let h₀ : B →ₗ[ℂ] StrongDual ℂ B :=
     { toFun := S, map_add' := S.map_add', map_smul' := fun c x ↦ by simp [hσid] }
   let h : B →ₗ[ℂ] B →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp h₀
   have hh_apply (x y : B) : h x y = S x y := by
     simp [h, h₀, ContinuousLinearMap.coeLM_apply]
-  let W : Submodule ℂ B := Submodule.span ℂ (Set.range v)
-  have hfin : Module.finrank ℂ W = 2 := by rw [finrank_span_eq_card hv, Fintype.card_fin]
   have hQ₀ : (LinearMap.BilinMap.toQuadraticMap h).Anisotropic := fun x hx ↦ by
     rw [LinearMap.BilinMap.toQuadraticMap_apply, hh_apply] at hx
     exact (hdef x).mp hx
-  exact QuadraticForm.not_anisotropic_of_isAlgClosed
-    ((LinearMap.BilinMap.toQuadraticMap h).comp W.subtype) hfin.ge
-    (hQ₀.comp W.subtype W.injective_subtype)
+  exact QuadraticForm.not_anisotropic_of_two_le_rank_of_isAlgClosed
+    (LinearMap.BilinMap.toQuadraticMap h) hrank hQ₀
 
 private lemma exists_hermitian_of_conjEquiv {B : Type*} [NormedAddCommGroup B] [NormedSpace ℂ B]
     {perp : ClosedSubmodule ℂ B → ClosedSubmodule ℂ B}
@@ -499,9 +489,9 @@ private lemma exists_hermitian_of_conjEquiv {B : Type*} [NormedAddCommGroup B] [
       rw [hS₁_apply]
       exact mul_ne_zero hα0 (mt (hdef x).mp hx),
     fun x ↦ by
-      rw [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_smul, Pi.smul_apply,
-        hS₀_apply, hT₀_apply, map_smulₛₗ, smul_smul, starRingEnd_apply,
-        inv_mul_cancel₀ (star_ne_zero.mpr hα0), one_smul, E'.symm_apply_apply],
+      simp only [FunLike.coe_smul, Pi.smul_apply, hS₀_apply, hT₀_apply, map_smulₛₗ,
+        starRingEnd_apply, smul_smul]
+      rw [mul_inv_cancel₀ (star_ne_zero.mpr hα0), one_smul, E'.symm_apply_apply],
     fun x y ↦ by
       rw [hS₁_apply, mul_eq_zero, or_iff_right hα0]
       exact hker x y⟩
@@ -521,8 +511,6 @@ theorem kakutaniMackey_complex {B : Type u} [NormedAddCommGroup B] [NormedSpace 
   obtain ⟨v₀, hv₀⟩ := Module.exists_linearIndependent_nat_of_not_finite hB
   have hrank : 3 ≤ Module.rank ℂ B :=
     (by norm_num : (3 : Cardinal) ≤ Cardinal.aleph0).trans hv₀.aleph0_le_rank
-  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank (n := 2)
-    ((by norm_num : (2 : Cardinal) ≤ 3).trans hrank)
   obtain ⟨σ, S, hSbij, hker, hrefl, hdef, hhyp⟩ :=
     exists_polarity_semilinearEquiv hrank hanti hinv hdisj
   have := RingHomInvPair.of_ringEquiv σ
@@ -531,7 +519,8 @@ theorem kakutaniMackey_complex {B : Type u} [NormedAddCommGroup B] [NormedSpace 
   obtain ⟨hσ, hcont, hcont_symm⟩ :=
     E.ringHom_eq_id_or_conj_and_continuous_and_continuous_symm hB hhyp
   have hσ_conj : (σ : ℂ →+* ℂ) = starRingEnd ℂ :=
-    hσ.resolve_left fun hσid ↦ not_ringHom_id_of_anisotropic hσid hdef hv
+    hσ.resolve_left fun hσid ↦
+      not_ringHom_id_of_anisotropic hσid hdef ((by norm_num : (2 : Cardinal) ≤ 3).trans hrank)
   let E' : B ≃ₗ⋆[ℂ] StrongDual ℂ B :=
     { toFun := E, invFun := E.symm, left_inv := E.left_inv, right_inv := E.right_inv,
       map_add' := E.map_add',
@@ -592,18 +581,10 @@ section Sharpness
 
 private abbrev R2 := Fin 2 → ℝ
 
-private def dotBilin : R2 →ₗ[ℝ] R2 →ₗ[ℝ] ℝ := dotProductBilin ℝ ℝ
+private abbrev dotBilin : R2 →ₗ[ℝ] R2 →ₗ[ℝ] ℝ := dotProductBilin ℝ ℝ
 
 private def euclidPerp (X : ClosedSubmodule ℝ R2) : ClosedSubmodule ℝ R2 :=
   ⟨X.toSubmodule.orthogonalBilin dotBilin, Submodule.isClosed_of_finiteDimensional _⟩
-
-private lemma dotBilin_isRefl : dotBilin.IsRefl :=
-  fun u v h ↦ by
-    simpa only [dotBilin, dotProductBilin_apply_apply, dotProduct_comm] using h
-
-private lemma dotBilin_separatingLeft : dotBilin.SeparatingLeft :=
-  fun u hu ↦ dotProduct_self_eq_zero.mp
-    (by simpa only [dotBilin, dotProductBilin_apply_apply] using hu u)
 
 private lemma euclidPerp_disj (X : ClosedSubmodule ℝ R2) (v : R2) (hv : v ∈ X)
     (hvp : v ∈ euclidPerp X) : v = 0 :=
@@ -612,26 +593,18 @@ private lemma euclidPerp_disj (X : ClosedSubmodule ℝ R2) (v : R2) (hv : v ∈ 
 private lemma euclidPerp_closedLine_eq {u w : R2} (hu0 : u ≠ 0) (hw0 : w ≠ 0)
     (horth : dotBilin u w = 0) :
     euclidPerp (closedLine ℝ u) = closedLine ℝ w := by
-  have aux {K : Type} [Field K]
-      (B : (Fin 2 → K) →ₛₗ[(RingEquiv.refl K).toRingHom] (Fin 2 → K) →ₗ[K] K)
-      (hB : B.SeparatingLeft) {x y : Fin 2 → K} (hx0 : x ≠ 0) (hy0 : y ≠ 0)
-      (hxy : B x y = 0) : (K ∙ x).orthogonalBilin B = K ∙ y := by
-    have hle : K ∙ y ≤ (K ∙ x).orthogonalBilin B := by
-      rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_orthogonalBilin_span]
-      rintro _ rfl
-      exact hxy
-    have h := Submodule.finrank_add_finrank_orthogonalBilin (σ := RingEquiv.refl K)
-      (B := B) (K ∙ x) hB
-    rw [finrank_span_singleton hx0, Module.finrank_fin_fun] at h
-    have hfin : Module.finrank K ((K ∙ x).orthogonalBilin B) = 1 := by omega
-    exact (Submodule.eq_of_le_of_finrank_eq hle ((finrank_span_singleton hy0).trans hfin.symm)).symm
-  exact ClosedSubmodule.toSubmodule_injective <|
-    aux dotBilin dotBilin_separatingLeft hu0 hw0 horth
+  apply ClosedSubmodule.toSubmodule_injective
+  simp only [euclidPerp, toSubmodule_closedLine, Submodule.orthogonalBilin_span_singleton]
+  refine LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one
+    (LinearMap.surjective_iff_ne_zero.mpr fun h0 ↦ hu0 ?_) (by simp [R2])
+    (LinearMap.mem_ker.mpr horth) hw0
+  exact Matrix.separatingLeft_dotProductBilin u (LinearMap.congr_fun h0)
 
 private lemma euclidPerp_inv (X : ClosedSubmodule ℝ R2) : euclidPerp (euclidPerp X) = X :=
   ClosedSubmodule.toSubmodule_injective <|
-    Submodule.orthogonalBilin_orthogonalBilin_eq (σ := RingEquiv.refl ℝ)
-      (B := dotBilin) X.toSubmodule dotBilin_isRefl dotBilin_separatingLeft
+    Submodule.orthogonalBilin_orthogonalBilin_eq (σ := RingEquiv.refl ℝ) (B := dotBilin)
+      X.toSubmodule (TauCeti.isSymm_dotProductBilin (R := ℝ) (ι := Fin 2)).isRefl
+      Matrix.separatingLeft_dotProductBilin
 
 private lemma closedLine_ne_of_det {u v : R2} (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) :
     closedLine ℝ u ≠ closedLine ℝ v := fun h ↦ by
@@ -703,16 +676,6 @@ private lemma twistedPerp_bot : twistedPerp ⊥ = ⊤ := by
   rw [twistedPerp_of_ne (hne r2_10_ne) (hne r2_11_ne) (hne r2_01_ne) (hne r2_1m1_ne)]
   ext v; simp [euclidPerp, dotBilin]
 
-private lemma twistedPerp_top : twistedPerp ⊤ = ⊥ := by
-  have hne {u : R2} (hu : u ≠ 0) : (⊤ : ClosedSubmodule ℝ R2) ≠ closedLine ℝ u := fun h ↦ by
-    have h1 : Module.finrank ℝ (closedLine ℝ u).toSubmodule = 1 := finrank_span_singleton hu
-    have h2 : Module.finrank ℝ (⊤ : ClosedSubmodule ℝ R2).toSubmodule = 2 := by simp [R2]
-    rw [h] at h2; omega
-  rw [twistedPerp_of_ne (hne r2_10_ne) (hne r2_11_ne) (hne r2_01_ne) (hne r2_1m1_ne)]
-  ext v
-  exact ⟨fun hv ↦ euclidPerp_disj ⊤ v ClosedSubmodule.mem_top hv,
-    fun h u _ ↦ by simp [ClosedSubmodule.mem_bot.mp h]⟩
-
 private lemma twistedPerp_inv (X : ClosedSubmodule ℝ R2) : twistedPerp (twistedPerp X) = X := by
   by_cases h0 : X = closedLine ℝ ![1, 0]
   · rw [h0, twistedPerp_line_10, twistedPerp_line_11]
@@ -726,15 +689,18 @@ private lemma twistedPerp_inv (X : ClosedSubmodule ℝ R2) : twistedPerp (twiste
     euclidPerp_closedLine_eq r2_10_ne r2_01_ne (by simp [dotBilin, dotProduct])
   have e1 : euclidPerp (closedLine ℝ (![1, 1] : R2)) = closedLine ℝ ![1, -1] :=
     euclidPerp_closedLine_eq r2_11_ne r2_1m1_ne (by simp [dotBilin, dotProduct])
-  have e2 : euclidPerp (closedLine ℝ (![0, 1] : R2)) = closedLine ℝ ![1, 0] :=
-    euclidPerp_closedLine_eq r2_01_ne r2_10_ne (by simp [dotBilin, dotProduct])
-  have e3 : euclidPerp (closedLine ℝ (![1, -1] : R2)) = closedLine ℝ ![1, 1] :=
-    euclidPerp_closedLine_eq r2_1m1_ne r2_11_ne (by simp [dotBilin, dotProduct])
+  have e2 : euclidPerp (closedLine ℝ (![0, 1] : R2)) = closedLine ℝ ![1, 0] := by
+    rw [← e0, euclidPerp_inv]
+  have e3 : euclidPerp (closedLine ℝ (![1, -1] : R2)) = closedLine ℝ ![1, 1] := by
+    rw [← e1, euclidPerp_inv]
   rw [twistedPerp_of_ne h0 h1 h2 h3, twistedPerp_of_ne
     (fun h ↦ h2 (by rw [← euclidPerp_inv X, h, e0]))
     (fun h ↦ h3 (by rw [← euclidPerp_inv X, h, e1]))
     (fun h ↦ h0 (by rw [← euclidPerp_inv X, h, e2]))
     (fun h ↦ h1 (by rw [← euclidPerp_inv X, h, e3])), euclidPerp_inv]
+
+private lemma twistedPerp_top : twistedPerp ⊤ = ⊥ := by
+  simpa only [twistedPerp_bot] using twistedPerp_inv ⊥
 
 private lemma twistedPerp_anti (X Y : ClosedSubmodule ℝ R2) (h : X ≤ Y) :
     twistedPerp Y ≤ twistedPerp X := by
@@ -742,17 +708,13 @@ private lemma twistedPerp_anti (X Y : ClosedSubmodule ℝ R2) (h : X ≤ Y) :
   · subst hX; rw [twistedPerp_bot]; exact le_top
   by_cases hY : Y = ⊤
   · subst hY; rw [twistedPerp_top]; exact bot_le
-  have hXpos : 0 < Module.finrank ℝ X.toSubmodule :=
-    Nat.pos_of_ne_zero fun h0 ↦ hX (ClosedSubmodule.toSubmodule_injective
-      (Submodule.finrank_eq_zero.mp h0))
+  have hXpos : 1 ≤ Module.finrank ℝ X.toSubmodule :=
+    Submodule.one_le_finrank_iff.mpr fun h0 ↦ hX (ClosedSubmodule.toSubmodule_eq_bot.mp h0)
   have hYlt : Module.finrank ℝ Y.toSubmodule < 2 := by
-    have hle : Module.finrank ℝ Y.toSubmodule ≤ 2 := by
-      simpa [R2] using Submodule.finrank_mono (le_top : Y.toSubmodule ≤ ⊤)
-    refine lt_of_le_of_ne hle fun h2 ↦ hY (ClosedSubmodule.toSubmodule_injective ?_)
-    exact Submodule.eq_top_of_finrank_eq (by simpa [R2] using h2)
+    have htop : Y.toSubmodule ≠ ⊤ := fun h0 ↦ hY (ClosedSubmodule.toSubmodule_injective h0)
+    simpa [R2] using Submodule.finrank_lt htop
   have hle_sub := ClosedSubmodule.toSubmodule_le_toSubmodule.mpr h
-  have hle_fin := Submodule.finrank_mono hle_sub
-  rw [ClosedSubmodule.toSubmodule_injective (Submodule.eq_of_le_of_finrank_eq hle_sub (by omega))]
+  rw [ClosedSubmodule.toSubmodule_injective (Submodule.eq_of_le_of_finrank_le hle_sub (by omega))]
 
 private lemma twistedPerp_disj (X : ClosedSubmodule ℝ R2) (v : R2) (hv : v ∈ X)
     (hvp : v ∈ twistedPerp X) : v = 0 := by
@@ -777,30 +739,18 @@ private lemma exists_ortho_map_fin_two {H : Type} [NormedAddCommGroup H]
       v ∈ twistedPerp X ↔ ∀ u ∈ X, inner ℝ (e u) (e v) = 0) :
     ∃ J : R2 →ₗ[ℝ] R2,
       (∀ v, J v ∈ twistedPerp (closedLine ℝ v)) ∧ (∀ v, v ≠ 0 → J v ≠ 0) := by
-  let e0 : R2 := ![1, 0]
-  let e1 : R2 := ![0, 1]
-  have expand (v : R2) : v = v 0 • e0 + v 1 • e1 := by ext i; fin_cases i <;> simp [e0, e1]
-  have hinner (v w : R2) :
-      inner ℝ (e v) (e w) = w 0 * inner ℝ (e v) (e e0) + w 1 * inner ℝ (e v) (e e1) := by
-    conv_lhs => rw [expand w]
-    simp [map_add, map_smul, inner_add_right, inner_smul_right]
-  let J : R2 →ₗ[ℝ] R2 :=
-    { toFun v := ![inner ℝ (e v) (e e1), -inner ℝ (e v) (e e0)]
-      map_add' u v := by
-        ext i; fin_cases i
-        · simp [inner_add_left]
-        · simp [inner_add_left, add_comm]
-      map_smul' r v := by ext i; fin_cases i <;> simp [inner_smul_left] }
-  refine ⟨J, fun v ↦ ?_, fun v hv h0 ↦ hv <| e.injective ?_⟩
-  · rw [he]; intro u hu
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu
-    rw [map_smul, inner_smul_left, hinner v (J v)]
-    simp only [J, LinearMap.coe_mk, AddHom.coe_mk, Matrix.cons_val_zero, Matrix.cons_val_one,
-      RCLike.conj_to_real]; ring
-  · have h1 : inner ℝ (e v) (e e1) = 0 := by simpa [J] using congrFun h0 0
-    have h2 : inner ℝ (e v) (e e0) = 0 := neg_eq_zero.mp (by simpa [J] using congrFun h0 1)
-    have hself : inner ℝ (e v) (e v) = 0 := by rw [hinner v v, h1, h2]; ring
-    simpa using inner_self_eq_zero.mp hself
+  have : Fact (Module.finrank ℝ H = 2) :=
+    ⟨e.toLinearEquiv.finrank_eq.symm.trans (by simp [R2])⟩
+  let o : Orientation ℝ H (Fin 2) := ((Pi.basisFun ℝ (Fin 2)).map e.toLinearEquiv).orientation
+  let J : R2 ≃ₗ[ℝ] R2 :=
+    e.toLinearEquiv.trans (o.rightAngleRotation.toLinearEquiv.trans e.toLinearEquiv.symm)
+  refine ⟨J.toLinearMap, fun v ↦ ?_, fun v hv ↦ (map_ne_zero_iff J J.injective).mpr hv⟩
+  rw [he]
+  intro u hu
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu
+  have hJv : e (J v) = o.rightAngleRotation (e v) := e.apply_symm_apply _
+  rw [LinearEquiv.coe_toLinearMap, map_smul, inner_smul_left, hJv, real_inner_comm,
+    o.inner_rightAngleRotation_self, mul_zero]
 
 private lemma not_realized_twistedPerp {H : Type} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] (e : R2 ≃L[ℝ] H)

@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Dimension.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
+import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.FieldTheory.IsCi.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Scalar representation and isotropy over algebraically closed fields
 
 Every nonzero quadratic form over an algebraically closed field represents every scalar, and every
-quadratic form on a space of dimension at least two is isotropic. For a finite-dimensional
+quadratic form on a space of dimension (or rank) at least two is isotropic. For a
+finite-dimensional
 nondegenerate form, a scalar is represented exactly when it is zero or its space has positive
 dimension. These results apply in every characteristic and justify omitting complex places from
 local-to-global scalar-representation predicates.
@@ -81,5 +85,16 @@ theorem not_anisotropic_of_isAlgClosed
     {K W : Type*} [Field K] [IsAlgClosed K] [AddCommGroup W] [Module K W]
     (Q : QuadraticForm K W) (h : 2 ≤ Module.finrank K W) : ¬ Q.Anisotropic :=
   TauCeti.isCi_zero_of_isAlgClosed.not_anisotropic Q h
+
+/-- Every quadratic form on a space of rank at least two (finite- or infinite-dimensional) over an
+algebraically closed field (of arbitrary characteristic) is isotropic. -/
+theorem not_anisotropic_of_two_le_rank_of_isAlgClosed
+    {K W : Type*} [Field K] [IsAlgClosed K] [AddCommGroup W] [Module K W]
+    (Q : QuadraticForm K W) (h : 2 ≤ Module.rank K W) : ¬ Q.Anisotropic := fun hQ ↦ by
+  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank (n := 2) h
+  let U : Submodule K W := Submodule.span K (Set.range v)
+  have hfin : Module.finrank K U = 2 := by rw [finrank_span_eq_card hv, Fintype.card_fin]
+  exact not_anisotropic_of_isAlgClosed (Q.comp U.subtype) hfin.ge
+    (hQ.comp U.subtype U.injective_subtype)
 
 end QuadraticForm

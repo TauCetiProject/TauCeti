@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.Ring.Involution
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
@@ -19,15 +18,16 @@ classification of reflexive forms, without any restriction on the characteristic
 
 * `LinearMap.IsRefl.map_mul_eq`: for any `x, y, z`, `σ (B x y) * B z x = σ (B x z) * B y x`.
 * `LinearMap.IsRefl.apply_self_mul_map_eq`: over a commutative ring without zero divisors with an
-  involutive ring endomorphism `σ`, any pivot `p` with `B p p ≠ 0` satisfies
+  involutive ring endomorphism `σ`, any pivot `p` satisfies
   `B p p * σ (B x y) = σ (B p p) * B y x` for all `x, y`.
 * `LinearMap.IsRefl.isSymm_or_isAlt`: over a commutative ring without zero divisors, every
   reflexive bilinear form is either symmetric or alternating.
+* `LinearMap.IsRefl.exists_smul_isSymm`: over a commutative ring without zero divisors with a
+  non-identity involutive ring endomorphism `σ`, some nonzero scalar multiple of `B` is
+  `σ`-Hermitian (`LinearMap.IsSymm`).
 * `LinearMap.IsRefl.exists_mul_map_eq`: over a field with an involutive ring endomorphism `σ`,
   every reflexive `σ`-sesquilinear form satisfies `B y x = c * σ (B x y)` for a nonzero scalar `c`
   with `c * σ c = 1`.
-* `LinearMap.IsRefl.exists_smul_isSymm`: when in addition `σ ≠ RingHom.id K`, some nonzero
-  scalar multiple of `B` is `σ`-Hermitian (`LinearMap.IsSymm`).
 
 These results turn the polarity-induced orthogonality relation `h x y = 0 ↔ h y x = 0` into a
 symmetric or Hermitian form in the proofs of the real and complex Kakutani–Mackey theorems.
@@ -61,11 +61,13 @@ theorem IsRefl.map_mul_eq (hB : B.IsRefl) (x y z : M) :
   exact sub_eq_zero.mp h'
 
 /-- **Fixed-pivot identity for reflexive forms.** Over a commutative ring without zero divisors
-with an involutive ring endomorphism `σ`, if `B` is reflexive and `B p p ≠ 0`, then
+with an involutive ring endomorphism `σ`, if `B` is reflexive, then every pivot `p` satisfies
 `B p p * σ (B x y) = σ (B p p) * B y x` for all `x, y`. -/
 theorem IsRefl.apply_self_mul_map_eq [NoZeroDivisors R] (hσ : Function.Involutive σ)
-    (hB : B.IsRefl) {p : M} (hp : B p p ≠ 0) (x y : M) :
+    (hB : B.IsRefl) (p x y : M) :
     B p p * σ (B x y) = σ (B p p) * B y x := by
+  by_cases hp : B p p = 0
+  · simp [hp]
   have hp_row (z : M) : B p p * σ (B p z) = σ (B p p) * B z p := by
     simpa [mul_comm] using hB.map_mul_eq p z p
   have h_ne {u : M} (hu : B p u ≠ 0) (v : M) :
@@ -95,7 +97,27 @@ theorem IsRefl.isSymm_or_isAlt [NoZeroDivisors R] {B : M →ₗ[R] M →ₗ[R] R
   by_cases halt : B.IsAlt
   · exact Or.inr halt
   obtain ⟨p, hp⟩ : ∃ p : M, B p p ≠ 0 := by by_contra! h; exact halt h
-  exact Or.inl ⟨fun x y ↦ mul_left_cancel₀ hp (hB.apply_self_mul_map_eq (fun _ ↦ rfl) hp x y)⟩
+  exact Or.inl ⟨fun x y ↦ mul_left_cancel₀ hp (hB.apply_self_mul_map_eq (fun _ ↦ rfl) p x y)⟩
+
+/-- Over a commutative ring without zero divisors with a non-identity involutive ring
+endomorphism `σ`, every reflexive `σ`-sesquilinear form becomes `σ`-Hermitian after scaling by a
+nonzero scalar. -/
+theorem IsRefl.exists_smul_isSymm [NoZeroDivisors R] (hσ : Function.Involutive σ)
+    (hσne : σ ≠ RingHom.id R) (hB : B.IsRefl) :
+    ∃ α : R, α ≠ 0 ∧ (α • B).IsSymm := by
+  obtain ⟨z, hz⟩ : ∃ z : R, σ z ≠ z := by
+    by_contra! hz; exact hσne (RingHom.ext hz)
+  by_cases hB0 : B = 0
+  · have : Nontrivial R := ⟨⟨σ z, z, hz⟩⟩
+    exact ⟨1, one_ne_zero, ⟨fun x y ↦ by simp [hB0]⟩⟩
+  have hz' : z - σ z ∈ nonZeroDivisors R :=
+    mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr hz.symm)
+  obtain ⟨p, hp⟩ : ∃ p : M, B p p ≠ 0 := by
+    by_contra! h
+    exact hB0 (eq_zero_of_forall_apply_self_eq_zero hz' h)
+  refine ⟨σ (B p p), (map_ne_zero_iff σ hσ.injective).mpr hp, ⟨fun x y ↦ ?_⟩⟩
+  simp only [LinearMap.smul_apply, smul_eq_mul, map_mul, hσ _]
+  exact hB.apply_self_mul_map_eq hσ p x y
 
 end CommRing
 
@@ -128,22 +150,7 @@ theorem IsRefl.exists_mul_map_eq (hσ : Function.Involutive σ) (hB : B.IsRefl) 
   · simp only [map_div₀, hσ _]
     field_simp [hp, hσp]
   · rw [div_mul_eq_mul_div, eq_div_iff hσp, mul_comm (B y x)]
-    exact (hB.apply_self_mul_map_eq hσ hp x y).symm
-
-/-- Over a field (of arbitrary characteristic) with a non-identity involutive ring endomorphism
-`σ`, every reflexive `σ`-sesquilinear form becomes `σ`-Hermitian after scaling by a nonzero
-scalar. -/
-theorem IsRefl.exists_smul_isSymm (hσ : Function.Involutive σ) (hσne : σ ≠ RingHom.id K)
-    (hB : B.IsRefl) :
-    ∃ α : K, α ≠ 0 ∧ (α • B).IsSymm := by
-  obtain ⟨c, -, hc1, hswap⟩ := hB.exists_mul_map_eq hσ
-  obtain ⟨d, hd⟩ : ∃ d : K, σ d ≠ d := by
-    by_contra! hd; exact hσne (RingHom.ext hd)
-  obtain ⟨y, hy0, hy⟩ :=
-    TauCeti.exists_ne_zero_mul_apply_eq_of_apply_mul_self_eq_one hσ hd (by rwa [mul_comm])
-  refine ⟨σ y, (map_ne_zero_iff σ hσ.injective).mpr hy0, ⟨fun x y' ↦ ?_⟩⟩
-  simp only [LinearMap.smul_apply, smul_eq_mul, map_mul, hσ _, hswap x y']
-  rw [← mul_assoc, mul_comm (σ y) c, hy]
+    exact (hB.apply_self_mul_map_eq hσ p x y).symm
 
 end Field
 
