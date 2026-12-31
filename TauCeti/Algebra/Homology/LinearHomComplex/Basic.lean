@@ -32,6 +32,8 @@ complexes.
 
 ## Main definitions
 
+* `TauCeti.cochainPrecomp`: precomposition with a cochain of degree `0`, as a linear map of
+  cochain modules.
 * `TauCeti.linearHomComplexPrecomp` and `TauCeti.linearHomComplexPostcomp`: precomposition and
   postcomposition by a morphism of cochain complexes, as morphisms of `R`-linear Hom complexes.
 * `TauCeti.linearHomComplexFunctor`: the two variances bundled into a bifunctor, contravariant in
@@ -41,9 +43,9 @@ complexes.
 
 ## Main results
 
-* `TauCeti.isIso_linearHomComplexPrecomp_f`: precomposition by a morphism of complexes is bijective
-  on cochains of a given degree into `G` as soon as the morphism is an isomorphism in the degrees
-  that `G` does not kill.
+* `TauCeti.isIso_linearHomComplexPrecomp_f`: precomposition by a morphism `φ` of complexes is
+  bijective on cochains of degree `n` into `G` as soon as `φ` is an isomorphism in every degree `p`
+  with `G.X (p + n)` nonzero.
 * `TauCeti.forget₂LinearHomComplexIso`: forgetting the `R`-module structure degreewise recovers
   Mathlib's `CochainComplex.HomComplex`.
 * `TauCeti.linearHomComplexPrecomp_linearHomComplexMap` and
@@ -120,11 +122,28 @@ section Functoriality
 
 variable {F₁ F₂ F₃ G₁ G₂ G₃ : CochainComplex C ℤ}
 
-private def cochainPrecomp (φ : F₁ ⟶ F₂) (G : CochainComplex C ℤ) (n : ℤ) :
+/-- Precomposition with a cochain `z` of degree `0` from `F₁` to `F₂`, as an `R`-linear map from
+the cochains of degree `n` out of `F₂` to those out of `F₁`. For `z = Cochain.ofHom φ` it is the
+degree-`n` component of `TauCeti.linearHomComplexPrecomp`. -/
+def cochainPrecomp (z : Cochain F₁ F₂ 0) (G : CochainComplex C ℤ) (n : ℤ) :
     Cochain F₂ G n →ₗ[R] Cochain F₁ G n where
-  toFun z := (Cochain.ofHom φ).comp z (zero_add n)
-  map_add' z z' := Cochain.comp_add _ z z' (zero_add n)
-  map_smul' r z := Cochain.comp_smul _ r z (zero_add n)
+  toFun γ := z.comp γ (zero_add n)
+  map_add' γ γ' := Cochain.comp_add z γ γ' (zero_add n)
+  map_smul' r γ := Cochain.comp_smul z r γ (zero_add n)
+
+variable {R} in
+@[simp]
+lemma cochainPrecomp_apply (z : Cochain F₁ F₂ 0) (G : CochainComplex C ℤ) (n : ℤ)
+    (γ : Cochain F₂ G n) : cochainPrecomp R z G n γ = z.comp γ (zero_add n) :=
+  (rfl)
+
+variable {R} in
+/-- The components of the precomposition of `γ` with a cochain `z` of degree `0` are the
+compositions of the components of `z` and `γ`. -/
+lemma cochainPrecomp_apply_v (z : Cochain F₁ F₂ 0) (G : CochainComplex C ℤ) (n : ℤ)
+    (γ : Cochain F₂ G n) (p q : ℤ) (hpq : p + n = q) :
+    (cochainPrecomp R z G n γ).v p q hpq = z.v p p (add_zero p) ≫ γ.v p q hpq :=
+  Cochain.zero_cochain_comp_v _ _ _ _ _
 
 private def cochainPostcomp (F : CochainComplex C ℤ) (ψ : G₁ ⟶ G₂) (n : ℤ) :
     Cochain F G₁ n →ₗ[R] Cochain F G₂ n where
@@ -137,7 +156,7 @@ Hom complexes.  It commutes with the differentials because `φ` is a cocycle, so
 term of the Leibniz rule for `δ` vanishes. -/
 def linearHomComplexPrecomp (φ : F₁ ⟶ F₂) (G : CochainComplex C ℤ) :
     linearHomComplex R F₂ G ⟶ linearHomComplex R F₁ G where
-  f n := ModuleCat.ofHom (cochainPrecomp R φ G n)
+  f n := ModuleCat.ofHom (cochainPrecomp R (Cochain.ofHom φ) G n)
   comm' _ m _ := ModuleCat.hom_ext (LinearMap.ext fun z => δ_ofHom_comp φ z m)
 
 /-- Postcomposition by a morphism `ψ : G₁ ⟶ G₂` of cochain complexes, as a morphism of `R`-linear
@@ -251,10 +270,35 @@ lemma linearHomComplexPrecomp_f_apply_v (φ : F₁ ⟶ F₂) (G : CochainComplex
     (z : Cochain F₂ G n) (p q : ℤ) (hpq : p + n = q) :
     (((linearHomComplexPrecomp R φ G).f n).hom z : Cochain F₁ G n).v p q hpq =
       φ.f p ≫ z.v p q hpq := by
-  -- `linearHomComplexPrecomp_f_apply` is stated on `ModuleCat.of R (Cochain F₂ G n)`, which is the
-  -- term of the Hom complex only after unfolding `linearHomComplex_X`.
-  erw [linearHomComplexPrecomp_f_apply]
-  rw [Cochain.zero_cochain_comp_v, Cochain.ofHom_v]
+  rw [linearHomComplexPrecomp, ModuleCat.hom_ofHom, cochainPrecomp_apply_v, Cochain.ofHom_v]
+
+variable {R} in
+/-- In degree `n`, postcomposition by `ψ : G₁ ⟶ G₂` composes each component of a cochain with the
+corresponding component of `ψ`. -/
+lemma linearHomComplexPostcomp_f_apply_v (F : CochainComplex C ℤ) (ψ : G₁ ⟶ G₂) (n : ℤ)
+    (z : Cochain F G₁ n) (p q : ℤ) (hpq : p + n = q) :
+    (((linearHomComplexPostcomp R F ψ).f n).hom z : Cochain F G₂ n).v p q hpq =
+      z.v p q hpq ≫ ψ.f q := by
+  rw [linearHomComplexPostcomp, ModuleCat.hom_ofHom]
+  exact (Cochain.comp_zero_cochain_v _ _ _ _ _).trans (by rw [Cochain.ofHom_v])
+
+variable {R} in
+/-- Transport of cochains along an equality of degrees does not change their components. -/
+lemma linearHomComplex_XIsoOfEq_inv_apply_v {F G : CochainComplex C ℤ} {i j : ℤ} (h : i = j)
+    (γ : Cochain F G j) (p q : ℤ) (hpq : p + i = q) :
+    ((((linearHomComplex R F G).XIsoOfEq h).inv.hom γ : Cochain F G i)).v p q hpq =
+      γ.v p q (by omega) := by
+  subst h
+  rfl
+
+variable {R} in
+/-- Transport of cochains along an equality of degrees does not change their components. -/
+lemma linearHomComplex_XIsoOfEq_hom_apply_v {F G : CochainComplex C ℤ} {i j : ℤ} (h : i = j)
+    (γ : Cochain F G i) (p q : ℤ) (hpq : p + j = q) :
+    ((((linearHomComplex R F G).XIsoOfEq h).hom.hom γ : Cochain F G j)).v p q hpq =
+      γ.v p q (by omega) := by
+  subst h
+  rfl
 
 /-- Precomposition by `φ : F₁ ⟶ F₂` is bijective on cochains of degree `n` into `G` as soon as `φ`
 is an isomorphism in every degree `p` in which `G` does not vanish in degree `p + n`: the

@@ -42,8 +42,8 @@ object `ω` of the derived category it descends to the biduality map `L ⟶ RHom
 derived category, `TauCeti.derivedBidual`. When `M` is bounded and the homothety
 `R[0] ⟶ Hom(M, M)` is a quasi-isomorphism, the signed evaluation is a quasi-isomorphism for every
 complex `K` of finite free modules (`CochainComplex.quasiIso_linearHomComplexEval_of_finite_free`);
-this gives biduality for a dualizing complex on pseudo-coherent objects (Stacks, Lemma 47.15.3
-(0A7D)), `TauCeti.DualizingComplex.biduality`.
+this gives biduality for a dualizing complex on pseudo-coherent objects, the pseudo-coherent case
+of Stacks, Lemma 47.15.3 (0A7D), `TauCeti.DualizingComplex.biduality`.
 
 ## References
 

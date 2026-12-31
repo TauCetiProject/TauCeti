@@ -40,34 +40,11 @@ noncomputable section
 
 open CategoryTheory Limits CochainComplex.HomComplex
 
-namespace TauCeti
-
-universe v u w
-
-section Precomp
-
-variable (R : Type w) [Ring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
-
-/-- Precomposition with a cochain of degree `0`, as a linear map of cochain modules. -/
-private def cochainPrecompLinearMap {K₁ K₂ : CochainComplex C ℤ} (z : Cochain K₁ K₂ 0)
-    (M : CochainComplex C ℤ) (n : ℤ) : Cochain K₂ M n →ₗ[R] Cochain K₁ M n where
-  toFun γ := z.comp γ (zero_add n)
-  map_add' _ _ := Cochain.comp_add _ _ _ _
-  map_smul' _ _ := Cochain.comp_smul _ _ _ _
-
-private lemma cochainPrecompLinearMap_apply_v {K₁ K₂ : CochainComplex C ℤ}
-    (z : Cochain K₁ K₂ 0) (M : CochainComplex C ℤ) (n : ℤ) (γ : Cochain K₂ M n) (p q : ℤ)
-    (hpq : p + n = q) :
-    (cochainPrecompLinearMap R z M n γ).v p q hpq = z.v p p (add_zero p) ≫ γ.v p q hpq :=
-  Cochain.zero_cochain_comp_v _ _ _ _ _
-
-end Precomp
-
-end TauCeti
-
 namespace CategoryTheory.ShortComplex
 
 open TauCeti
+
+universe v u w
 
 variable (R : Type w) [Ring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
 
@@ -87,35 +64,63 @@ variable {R}
 
 /-- A splitting of a short complex `S` of cochain complexes in each degree induces a splitting in
 each degree of the short complex of Hom complexes into `M`: its retraction and its section are
-precomposition with the sections and with the retractions of `S`. -/
+precomposition with the sections and with the retractions of `S`
+(`CategoryTheory.ShortComplex.linearHomComplexSplitting_r_apply_v`,
+`CategoryTheory.ShortComplex.linearHomComplexSplitting_s_apply_v`). -/
 def linearHomComplexSplitting (S : ShortComplex (CochainComplex C ℤ))
     (σ : ∀ i, (S.map (HomologicalComplex.eval C (.up ℤ) i)).Splitting) (M : CochainComplex C ℤ)
     (n : ℤ) :
     ((S.linearHomComplex R M).map (HomologicalComplex.eval _ (.up ℤ) n)).Splitting where
-  r := ModuleCat.ofHom (cochainPrecompLinearMap R (Cochain.ofHoms fun p ↦ (σ p).s) M n)
-  s := ModuleCat.ofHom (cochainPrecompLinearMap R (Cochain.ofHoms fun p ↦ (σ p).r) M n)
+  r := ModuleCat.ofHom (cochainPrecomp R (Cochain.ofHoms fun p ↦ (σ p).s) M n)
+  s := ModuleCat.ofHom (cochainPrecomp R (Cochain.ofHoms fun p ↦ (σ p).r) M n)
+  -- In the three fields below, `r` and `s` are `ModuleCat.ofHom` of maps of cochain modules while
+  -- the maps of `S` are components of Hom complexes, so the composites are not syntactically
+  -- `ModuleCat.ofHom` of a composite and `ModuleCat.hom_comp` does not rewrite them. `change`
+  -- restates each side as an application to `γ`, which is definitionally the same.
   f_r := ModuleCat.hom_ext <| LinearMap.ext fun (γ : Cochain S.X₃ M n) ↦
     Cochain.ext _ _ fun p q hpq ↦ by
-      change (cochainPrecompLinearMap R _ M n
+      change (cochainPrecomp R _ M n
         (((linearHomComplexPrecomp R S.g M).f n).hom γ)).v p q hpq = γ.v p q hpq
-      rw [cochainPrecompLinearMap_apply_v, linearHomComplexPrecomp_f_apply_v, Cochain.ofHoms_v]
+      rw [cochainPrecomp_apply_v, linearHomComplexPrecomp_f_apply_v, Cochain.ofHoms_v]
       exact (σ p).s_g_assoc _
   s_g := ModuleCat.hom_ext <| LinearMap.ext fun (γ : Cochain S.X₁ M n) ↦
     Cochain.ext _ _ fun p q hpq ↦ by
       change (((linearHomComplexPrecomp R S.f M).f n).hom
-        (cochainPrecompLinearMap R _ M n γ) : Cochain S.X₁ M n).v p q hpq = γ.v p q hpq
-      rw [linearHomComplexPrecomp_f_apply_v, cochainPrecompLinearMap_apply_v, Cochain.ofHoms_v]
+        (cochainPrecomp R _ M n γ) : Cochain S.X₁ M n).v p q hpq = γ.v p q hpq
+      rw [linearHomComplexPrecomp_f_apply_v, cochainPrecomp_apply_v, Cochain.ofHoms_v]
       exact (σ p).f_r_assoc _
   id := ModuleCat.hom_ext <| LinearMap.ext fun (γ : Cochain S.X₂ M n) ↦
     Cochain.ext _ _ fun p q hpq ↦ by
       change (((linearHomComplexPrecomp R S.g M).f n).hom
-          (cochainPrecompLinearMap R _ M n γ) : Cochain S.X₂ M n).v p q hpq +
-        (cochainPrecompLinearMap R _ M n
+          (cochainPrecomp R _ M n γ) : Cochain S.X₂ M n).v p q hpq +
+        (cochainPrecomp R _ M n
           (((linearHomComplexPrecomp R S.f M).f n).hom γ)).v p q hpq = γ.v p q hpq
-      rw [linearHomComplexPrecomp_f_apply_v, cochainPrecompLinearMap_apply_v,
-        cochainPrecompLinearMap_apply_v, linearHomComplexPrecomp_f_apply_v, Cochain.ofHoms_v,
-        Cochain.ofHoms_v, ← Category.assoc, ← Category.assoc, ← Preadditive.add_comp, add_comm]
+      rw [linearHomComplexPrecomp_f_apply_v, cochainPrecomp_apply_v, cochainPrecomp_apply_v,
+        linearHomComplexPrecomp_f_apply_v, Cochain.ofHoms_v, Cochain.ofHoms_v, ← Category.assoc,
+        ← Category.assoc, ← Preadditive.add_comp, add_comm]
       exact ((σ p).id =≫ _).trans (Category.id_comp _)
+
+/-- The retraction of `CategoryTheory.ShortComplex.linearHomComplexSplitting` precomposes each
+component of a cochain with the corresponding section of `S`. -/
+lemma linearHomComplexSplitting_r_apply_v (S : ShortComplex (CochainComplex C ℤ))
+    (σ : ∀ i, (S.map (HomologicalComplex.eval C (.up ℤ) i)).Splitting) (M : CochainComplex C ℤ)
+    (n : ℤ) (γ : Cochain S.X₂ M n) (p q : ℤ) (hpq : p + n = q) :
+    ((S.linearHomComplexSplitting (R := R) σ M n).r.hom γ : Cochain S.X₃ M n).v p q hpq =
+      (σ p).s ≫ γ.v p q hpq :=
+  -- The retraction and the section are `ModuleCat.ofHom` of `TauCeti.cochainPrecomp` by
+  -- definition.
+  (cochainPrecomp_apply_v _ M n γ p q hpq).trans (by rw [Cochain.ofHoms_v])
+
+/-- The section of `CategoryTheory.ShortComplex.linearHomComplexSplitting` precomposes each
+component of a cochain with the corresponding retraction of `S`. -/
+lemma linearHomComplexSplitting_s_apply_v (S : ShortComplex (CochainComplex C ℤ))
+    (σ : ∀ i, (S.map (HomologicalComplex.eval C (.up ℤ) i)).Splitting) (M : CochainComplex C ℤ)
+    (n : ℤ) (γ : Cochain S.X₁ M n) (p q : ℤ) (hpq : p + n = q) :
+    ((S.linearHomComplexSplitting (R := R) σ M n).s.hom γ : Cochain S.X₂ M n).v p q hpq =
+      (σ p).r ≫ γ.v p q hpq :=
+  -- The retraction and the section are `ModuleCat.ofHom` of `TauCeti.cochainPrecomp` by
+  -- definition.
+  (cochainPrecomp_apply_v _ M n γ p q hpq).trans (by rw [Cochain.ofHoms_v])
 
 /-- If a short complex of cochain complexes is split in each degree, the short complex of its Hom
 complexes into any complex `M` is short exact. -/

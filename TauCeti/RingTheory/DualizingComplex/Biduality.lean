@@ -20,7 +20,9 @@ every `K` represented by a bounded above complex of finite free modules
 (`TauCeti.DerivedDeRham.IsPseudoCoherent`). Over a Noetherian ring these are the objects with
 bounded above cohomology and finite cohomology modules
 (`TauCeti.DualizingComplex.isIso_derivedBidual_app_of_isLE`); in particular biduality holds on
-`D^b_Coh(A)`. This is Stacks, Lemma 47.15.3 (0A7D).
+`D^b_Coh(A)`. This is the pseudo-coherent case of Stacks, Lemma 47.15.3 (0A7D), which over a
+Noetherian ring is its case `D^-_Coh(A)`; the lemma itself also covers `D^+_Coh(A)` and shows that
+the duality functor is an anti-equivalence of `D_Coh(A)`, which is not proved here.
 
 Only two of the three conditions defining a dualizing complex are used: finite injective
 dimension and the homothety isomorphism `A ≅ RHom_A(ω, ω)`
@@ -99,8 +101,8 @@ theorem isIso_derivedBidual_app (h : DualizingComplex A ω) {K : DerivedCategory
   isIso_derivedBidual_app_of_isPseudoCoherent h.hasFiniteInjectiveDimension
     h.isIso_derivedHomothety hK
 
-/-- **Biduality** (Stacks, Lemma 47.15.3 (0A7D)). For a dualizing complex `ω`, every
-pseudo-coherent object `K` of `D(A)` is isomorphic to its double dual
+/-- **Biduality** (the pseudo-coherent case of Stacks, Lemma 47.15.3 (0A7D)). For a dualizing
+complex `ω`, every pseudo-coherent object `K` of `D(A)` is isomorphic to its double dual
 `RHom_A(RHom_A(K, ω), ω)`, by the biduality map. -/
 def biduality (h : DualizingComplex A ω) {K : DerivedCategory (ModuleCat.{u} A)}
     (hK : IsPseudoCoherent A K) :
