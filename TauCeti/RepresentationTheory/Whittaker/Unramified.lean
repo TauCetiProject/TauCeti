@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 public import TauCeti.RepresentationTheory.Whittaker.Function
 public import TauCeti.RepresentationTheory.Whittaker.Spherical
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
@@ -101,15 +100,9 @@ private theorem adjacentChar_eq_one_of_mul_diagonal_eq (hπ : algebraMap R K ϖ 
       GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k) :
     UpperUnitriangularGroup.adjacentChar ψ 1 u = 1 := by
   obtain ⟨k, rfl⟩ := hk
-  have hu (i : Fin n) : (u : GL (Fin (n + 1)) K) i.castSucc i.succ =
-      algebraMap R K (ϖ ^ (a i.castSucc - a i.succ).toNat * k i.castSucc i.succ) := by
-    have hent := congrArg (fun g : GL (Fin (n + 1)) K ↦ g i.castSucc i.succ) h
-    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul,
-      GeneralLinearGroup.map_apply] at hent
-    rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ
-      (sub_nonneg.2 (ha i.castSucc_lt_succ.le)), ← mul_left_inj' (π ^ a i.succ).ne_zero, hent,
-      mul_right_comm, ← Units.val_mul, ← _root_.zpow_add, sub_add_cancel]
-  simp only [UpperUnitriangularGroup.adjacentChar_apply, Pi.one_apply, one_mul, hu, ← map_sum, hψ]
+  rw [UpperUnitriangularGroup.adjacentChar_apply, eq_mul_inv_of_mul_eq h]
+  simp only [Pi.one_apply, one_mul, diagGL_mul_mul_inv_apply]
+  rw [sum_zpow_mul_map_apply_mul_zpow_inv hπ ha, hψ]
 
 variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K]
 

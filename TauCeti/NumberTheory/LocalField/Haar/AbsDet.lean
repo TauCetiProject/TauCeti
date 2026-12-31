@@ -68,7 +68,8 @@ theorem absDet_diagonal_zpow_cpow {π : Fˣ} (hπ : IsUniformizer F π) (a : ι 
   rw [h, ← Complex.cpow_int_mul]
   push_cast
   rw [← Complex.cpow_int_mul' (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])]
+  congr 1
   push_cast
-  ring_nf
+  ring
 
 end Matrix.GeneralLinearGroup

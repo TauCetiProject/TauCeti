@@ -279,8 +279,9 @@ private theorem unequalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π
   rw [unequalRankIntegrand_def, blockEmbedding_diagGL_mul, hdiag, hW.apply_mul_of_mem _ hk',
     hW'.apply_mul_of_mem _ hk, map_mul, absDet_eq_one_of_mem_integralGL hk, mul_one,
     absDet_diagonal_zpow_cpow hπ, hpow]
+  congr 3
   push_cast
-  ring_nf
+  ring
 
 private theorem integrable_and_integral_unequalRankIntegrand_eq
     [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
