@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Centering
 public import TauCeti.Probability.Martingale.SquareIntegrable.SingleJump
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Probability.Martingale.SquareIntegrable.Complete
 
 /-!
 # Modifying centered jumps from a stopping time on
@@ -23,10 +22,14 @@ jump on `{τ ≤ S}` by a random variable known strictly before `S`, chosen so t
 
 `E‖ξ' 1_{S < ∞}‖² ≤ E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])]`.
 
-Applied to each term of a series of centered jumps at times with disjoint graphs, this gives a
-square-integrable martingale which coincides with the series strictly before `τ`, and whose norm
-depends only on the jumps strictly before `τ`. This is the main step of the maximal inequality
-strictly before a stopping time
+Let the filtration be complete, and let `w` be the sum of a series, convergent in `ℳ²(E)`, of
+centered jumps `ξ_n` at countably many stopping times `S_n` with disjoint graphs. Modifying each
+term gives a series which converges in `ℳ²(E)` to a martingale `W` which coincides with `w` strictly
+before `τ`, with
+
+`‖W‖² ≤ ∑ n, E[1_{S_n < τ} (‖ξ_n‖² + E[‖ξ_n‖² | 𝓕_{S_n−}])]`.
+
+This is the main step of the maximal inequality strictly before a stopping time
 (`TauCeti.Probability.Martingale.SquareIntegrable.StrictMaximalInequality`).
 
 When `ξ` is the jump at a predictable time `S` of a square-integrable martingale `M`, the
@@ -37,9 +40,7 @@ variation `⟨M⟩`.
 
 * `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt`: the modification of one jump.
 * `MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le`: the right side of the inequality above
-  is at most `2 E‖ξ 1_{S < ∞}‖²`, for every `ξ` in `L²`.
-* `TauCeti.SquareIntegrable.ae_eq_of_lt_of_hasSum_toSquareIntegrable`: two series of centered jumps
-  at the same times coincide strictly before `τ` if their jumps do.
+  is at most `2 E‖ξ 1_{S < ∞}‖²`, for every random variable `ξ`.
 * `TauCeti.IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt`: the modification of a series
   of jumps.
 
@@ -52,11 +53,10 @@ variation `⟨M⟩`.
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne, declarations
-`IsSquareIntegrable.exists_isCenteredJump_eq_on_lt`, `ae_coe_tsum_toSquareIntegrable_eq_of_lt` and
+`IsSquareIntegrable.exists_isCenteredJump_eq_on_lt` and
 `IsSquareIntegrable.exists_modified_predictableJumpPart`.
-There the first and the last are stated for the jumps of a square-integrable martingale at
-predictable times, with the jumps of its predictable quadratic variation in place of the conditional
-second moments.
+There they are stated for the jumps of a square-integrable martingale at predictable times, with the
+jumps of its predictable quadratic variation in place of the conditional second moments.
 -/
 
 public section
@@ -73,32 +73,36 @@ section OneJump
 
 variable {S τ : Ω → WithTop ι} {ξ : Ω → E}
 
-/-- For a stopping time `S`, a random variable `ξ` in `L²` and any random time `τ`,
-`E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])] ≤ 2 E‖ξ 1_{S < ∞}‖²`. For a centered jump `ξ`, this
-shows that the bound of `TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
+omit [IsFiniteMeasure P] in
+/-- For a stopping time `S`, a random variable `ξ` and any random time `τ`,
+`E[1_{S < τ} (‖ξ‖² + E[‖ξ‖² | 𝓕_{S−}])] ≤ 2 E‖ξ 1_{S < ∞}‖²`, where the right side can be
+infinite. For a centered jump `ξ`, which is in `L²`, this shows that the bound of
+`TauCeti.IsCenteredJump.exists_isCenteredJump_eq_on_lt` is finite. -/
 theorem _root_.MeasureTheory.IsStoppingTime.setLIntegral_add_condExp_le
-    [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S) (hξ2 : MemLp ξ 2 P)
-    (τ : Ω → WithTop ι) :
+    [(atTop : Filter ι).IsCountablyGenerated] (hS : IsStoppingTime 𝓕 S)
+    (hξm : AEStronglyMeasurable ξ P) (τ : Ω → WithTop ι) :
     ∫⁻ ω in {ω | S ω < τ ω}, (‖ξ ω‖ₑ ^ 2 +
         ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω)) ∂P ≤
       2 * eLpNorm ({ω | S ω < ⊤}.indicator ξ) 2 P ^ 2 := by
   have hm := hS.leftMeasurableSpace_le_ambient
   have hB : MeasurableSet[𝓕.leftMeasurableSpace S] {ω | S ω < ⊤} :=
     𝓕.measurableSet_leftMeasurableSpace_lt_top S
-  have hsq : Integrable (fun ω ↦ ‖ξ ω‖ ^ 2) P := hξ2.integrable_norm_pow two_ne_zero
-  have hξ : AEStronglyMeasurable ξ (P.restrict {ω | S ω < ⊤}) :=
-    hξ2.aestronglyMeasurable.restrict
+  have hξ : AEStronglyMeasurable ξ (P.restrict {ω | S ω < ⊤}) := hξm.restrict
   have hcond : ∫⁻ ω in {ω | S ω < ⊤},
-      ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω) ∂P =
+      ENNReal.ofReal ((P[fun ω ↦ ‖ξ ω‖ ^ 2 | 𝓕.leftMeasurableSpace S]) ω) ∂P ≤
         ∫⁻ ω in {ω | S ω < ⊤}, ‖ξ ω‖ₑ ^ 2 ∂P := by
     rw [← ofReal_integral_eq_lintegral_ofReal integrable_condExp.integrableOn
-      (ae_restrict_of_ae (condExp_nonneg (.of_forall fun ω ↦ by positivity))),
-      setIntegral_condExp hm hsq hB, hsq.integrableOn.lintegral_enorm_pow_eq_ofReal_integral]
+      (ae_restrict_of_ae (condExp_nonneg (.of_forall fun ω ↦ by positivity)))]
+    refine (ENNReal.ofReal_le_ofReal (setIntegral_condExp_le_of_ae_nonneg hB
+      (.of_forall fun ω ↦ by positivity))).trans ?_
+    refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans_eq ?_
+    simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hsub : {ω | S ω < τ ω} ⊆ {ω | S ω < ⊤} := ofPred_subset_ofPred.2 fun _ ↦ lt_top_of_lt
   refine (lintegral_mono_set hsub).trans ?_
-  rw [lintegral_add_left' (hξ.eNorm.pow_const 2), hcond, ← two_mul,
+  rw [lintegral_add_left' (hξ.eNorm.pow_const 2),
     eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hB).nullMeasurableSet,
-    eLpNorm_two_sq_eq_lintegral hξ]
+    eLpNorm_two_sq_eq_lintegral hξ, two_mul]
+  gcongr
 
 variable [NormedSpace ℝ E] [CompleteSpace E] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι]
@@ -166,34 +170,14 @@ end OneJump
 section Series
 
 variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [CompleteSpace E] {κ : Type*} {S : κ → Ω → WithTop ι} {ξ ξ' : κ → Ω → E} {τ : Ω → WithTop ι}
-
-/-- Let `w` and `w'` be the sums in `ℳ²(E)` of two series of centered jumps at the same times `S n`.
-If the jumps almost surely coincide on `{S n < τ}`, then almost surely `w` and `w'`
-coincide strictly before `τ`. -/
-theorem SquareIntegrable.ae_eq_of_lt_of_hasSum_toSquareIntegrable [NormedSpace ℝ E]
-    [Countable κ] {w w' : SquareIntegrable E P 𝓕} (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
-    (h' : ∀ n, IsCenteredJump (S n) (ξ' n) 𝓕 P) (hw : HasSum (fun n ↦ (h n).toSquareIntegrable) w)
-    (hw' : HasSum (fun n ↦ (h' n).toSquareIntegrable) w')
-    (heq : ∀ n, ∀ᵐ ω ∂P, S n ω < τ ω → ξ' n ω = ξ n ω) :
-    ∀ᵐ ω ∂P, ∀ t : ι, t < τ ω → w' t ω = w t ω := by
-  filter_upwards [hw'.ae_apply_eq_of_forall_eq hw, ae_all_iff.2 heq,
-    ae_all_iff.2 fun n ↦ (h n).coeFn_toSquareIntegrable,
-    ae_all_iff.2 fun n ↦ (h' n).coeFn_toSquareIntegrable] with ω hω heqω h₁ h₂ t ht
-  refine hω t fun n ↦ ?_
-  rw [h₁ n t, h₂ n t]
-  rcases le_or_gt (S n ω) t with hn | hn
-  · rw [singleJump_of_le hn, singleJump_of_le hn, heqω n (hn.trans_lt ht)]
-  · rw [singleJump_of_lt hn, singleJump_of_lt hn]
+  [CompleteSpace E] {κ : Type*} {S : κ → Ω → WithTop ι} {ξ : κ → Ω → E} {τ : Ω → WithTop ι}
 
 /-- **Modifying a series of centered jumps from a stopping time on** (Métivier 19.5). Let `w` be the
 sum in `ℳ²(E)` of a series of centered jumps `ξ n` at stopping times `S n` which almost surely are
 pairwise different where they are finite, and let `τ` be a stopping time. There is a series of
 centered jumps at the same times, with a sum `W` in `ℳ²(E)`, which almost surely coincides with `w`
 strictly before `τ` and satisfies
-`‖W‖² ≤ ∑ n, E[1_{S n < τ} (‖ξ n‖² + E[‖ξ n‖² | 𝓕_{S n −}])]`.
-
-Every martingale orthogonal to the centered jumps at the times `S n` is orthogonal to `W`. -/
+`‖W‖² ≤ ∑ n, E[1_{S n < τ} (‖ξ n‖² + E[‖ξ n‖² | 𝓕_{S n −}])]`. -/
 theorem IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt [InnerProductSpace ℝ E]
     [𝓕.IsComplete P] [Countable κ] {w : SquareIntegrable E P 𝓕}
     (h : ∀ n, IsCenteredJump (S n) (ξ n) 𝓕 P)
@@ -206,7 +190,8 @@ theorem IsCenteredJump.exists_hasSum_toSquareIntegrable_eq_of_lt [InnerProductSp
         ENNReal.ofReal ((P[fun ω ↦ ‖ξ n ω‖ ^ 2 | 𝓕.leftMeasurableSpace (S n)]) ω)) ∂P := by
   choose ξ' h' heq hle using fun n ↦ (h n).exists_isCenteredJump_eq_on_lt hτ
   have hterm (n : κ) : ‖(h' n).toSquareIntegrable‖ ^ 2 ≤ 2 * ‖(h n).toSquareIntegrable‖ ^ 2 := by
-    have hn := (hle n).trans ((h n).isStoppingTime.setLIntegral_add_condExp_le (h n).memLp_two τ)
+    have hn := (hle n).trans <| (h n).isStoppingTime.setLIntegral_add_condExp_le
+      (h n).memLp_two.aestronglyMeasurable τ
     rw [← (h' n).eNorm_toSquareIntegrable, ← (h n).eNorm_toSquareIntegrable] at hn
     simpa using ENNReal.toReal_mono (by finiteness) hn
   have hsum : Summable fun n ↦ (h' n).toSquareIntegrable :=

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -334,11 +335,7 @@ theorem add_sum_singleJump_eq [AddCommGroup E] {M ζ : ℕ → Ω → E} {ω : �
     · rw [← h k hk]
       exact singleJump_of_le (WithTop.coe_le_coe.2 hk)
     · exact singleJump_of_lt (WithTop.coe_lt_coe.2 (Nat.lt_succ_of_le (not_lt.1 hk)))
-  have hfilter : (Finset.range n).filter (· < t) = Finset.range t := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
   simp_rw [hterm]
-  rw [← Finset.sum_filter, hfilter, Finset.sum_range_sub (M · ω), add_sub_cancel]
+  rw [Finset.sum_range_ite_lt _ htn, Finset.sum_range_sub (M · ω), add_sub_cancel]
 
 end MeasureTheory

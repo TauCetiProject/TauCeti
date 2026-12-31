@@ -18,7 +18,8 @@ For a square-integrable martingale `M` and a stopping time `τ`, Doob's inequali
 `E sup_{t ≤ τ} ‖M_t‖²` by `4 E‖M_τ‖²`, which involves the jump of `M` at `τ`. For the theory of
 stochastic integration with respect to semimartingales, one needs a bound of the supremum
 _strictly_ before `τ` by quantities known strictly before `τ`. The inequality of Métivier and
-Pellaumail provides it. In discrete time, for a martingale `M` in `L²` with `M_0 = 0`, it reads
+Pellaumail provides it. In discrete time, for a martingale `M` with `M_0 = 0` and increments in
+`L²`, it reads
 
 `E sup_{k < τ} ‖M_k‖² ≤ 4 E ∑_{k + 1 < τ} (‖ΔM_{k+1}‖² + E[‖ΔM_{k+1}‖² | 𝓕_k])`.
 
@@ -128,30 +129,38 @@ end Series
 /-- The maximal inequality of `MeasureTheory.Martingale.lintegral_iSup_lt_le_tsum`, for the supremum
 over the times `k ≤ n`. -/
 private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ → Ω → E}
-    {τ : Ω → WithTop ℕ} (hM : Martingale M 𝓕 P) (hM2 : ∀ n, MemLp (M n) 2 P)
+    {τ : Ω → WithTop ℕ} (hM : Martingale M 𝓕 P) (hM2 : ∀ n, MemLp (M (n + 1) - M n) 2 P)
     (hτ : IsStoppingTime 𝓕 τ) (n : ℕ) :
     ∫⁻ ω, ⨆ (k : ℕ) (_ : k < min (τ ω) (n + 1 : ℕ)), ‖M k ω‖ₑ ^ 2 ∂P ≤
       4 * (∫⁻ ω in {ω | 0 < τ ω}, ‖M 0 ω‖ₑ ^ 2 ∂P +
         ∑' k : ℕ, ∫⁻ ω in {ω | (k + 1 : ℕ) < τ ω}, (‖M (k + 1) ω - M k ω‖ₑ ^ 2 +
           ENNReal.ofReal ((P[fun ω ↦ ‖M (k + 1) ω - M k ω‖ ^ 2 | 𝓕 k]) ω)) ∂P) := by
+  have hA : MeasurableSet[𝓕 0] {ω | 0 < τ ω} := hτ.measurableSet_gt 0
+  have hM0 : AEStronglyMeasurable (M 0) P := (hM.integrable 0).aestronglyMeasurable
+  -- If `M_0 1_{0 < τ}` is not in `L²`, the right side is infinite.
+  rcases eq_or_ne (∫⁻ ω in {ω | 0 < τ ω}, ‖M 0 ω‖ₑ ^ 2 ∂P) ⊤ with htop | hfin
+  · simp [htop]
   have h (k : ℕ) :
       IsCenteredJump (fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) (M (k + 1) - M k) 𝓕 P :=
-    hM.isCenteredJump_sub_of_covBy (Order.covBy_add_one k) (hM2 (k + 1))
+    hM.isCenteredJump_sub_of_covBy (Order.covBy_add_one k) (hM2 k)
   choose ζ hζ heq hle using fun k ↦ (h k).exists_isCenteredJump_eq_on_lt hτ
   have hleft (k : ℕ) : (𝓕.leftMeasurableSpace fun _ ↦ ((k + 1 : ℕ) : WithTop ℕ)) = 𝓕 k :=
     Filtration.leftMeasurableSpace_const_of_covBy (Order.covBy_add_one k)
   simp only [hleft, Pi.sub_apply] at hle
   -- The martingale `N` constant in time, equal to `M_0` on `{0 < τ}`.
-  have hA : MeasurableSet[𝓕 0] {ω | 0 < τ ω} := hτ.measurableSet_gt 0
-  have hN2 : MemLp ({ω | 0 < τ ω}.indicator (M 0)) 2 P :=
-    (hM2 0).indicator (𝓕.le 0 _ hA).nullMeasurableSet
+  have hNsq : eLpNorm ({ω | 0 < τ ω}.indicator (M 0)) 2 P ^ 2 =
+      ∫⁻ ω in {ω | 0 < τ ω}, ‖M 0 ω‖ₑ ^ 2 ∂P := by
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict (𝓕.le 0 _ hA).nullMeasurableSet,
+      eLpNorm_two_sq_eq_lintegral hM0.restrict]
+  have hN2 : MemLp ({ω | 0 < τ ω}.indicator (M 0)) 2 P := by
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, lt_top_iff_ne_top]
+    rw [← hNsq] at hfin
+    exact fun h0 ↦ hfin (by simp [h0])
   have hNs : IsAESquareIntegrable (fun _ : ℕ ↦ {ω | 0 < τ ω}.indicator (M 0)) 𝓕 P :=
     (((hM.stronglyAdapted 0).indicator hA).isSquareIntegrable_const_fun hN2).isAESquareIntegrable
   set N : SquareIntegrable E P 𝓕 := .mk _ hNs
   have hNnorm : ‖N‖ₑ ^ 2 = ∫⁻ ω in {ω | 0 < τ ω}, ‖M 0 ω‖ₑ ^ 2 ∂P := by
-    rw [SquareIntegrable.eNorm_mk, iSup_const,
-      eLpNorm_indicator_eq_eLpNorm_restrict (𝓕.le 0 _ hA).nullMeasurableSet,
-      eLpNorm_two_sq_eq_lintegral (hM2 0).aestronglyMeasurable.restrict]
+    rw [SquareIntegrable.eNorm_mk, iSup_const, hNsq]
   -- The sum of the first `n` modified jumps.
   have hw := hasSum_fintype fun k : Fin n ↦ (hζ k).toSquareIntegrable
   have hdisj : Pairwise fun i j : Fin n ↦ ∀ᵐ _ω ∂P,
@@ -176,15 +185,15 @@ private theorem lintegral_iSup_lt_min_le {𝓕 : Filtration ℕ mΩ} {M : ℕ �
     heq k ω ((WithTop.coe_le_coe.2 hk).trans_lt htτ)).symm
 
 /-- **The maximal inequality strictly before a stopping time, in discrete time** (Métivier and
-Pellaumail). Let `M` be a martingale indexed by `ℕ` with values in a Hilbert space, such that every
-`M n` is in `L²`, and let `τ` be a stopping time. Then
+Pellaumail). Let `M` be a martingale indexed by `ℕ` with values in a Hilbert space, with every
+increment `M_{k+1} - M_k` in `L²`, and let `τ` be a stopping time. Then
 `E sup_{k < τ} ‖M_k‖² ≤
   4 (E[1_{0 < τ} ‖M_0‖²] + ∑ k, E[1_{k + 1 < τ} (‖ΔM_{k+1}‖² + E[‖ΔM_{k+1}‖² | 𝓕_k])])`,
 where `ΔM_{k+1} = M_{k+1} - M_k`. The right side does not involve the jump of `M` at time `τ`. Both
-sides can be infinite. -/
+sides can be infinite, for instance if `M_0 1_{0 < τ}` is not in `L²`. -/
 theorem _root_.MeasureTheory.Martingale.lintegral_iSup_lt_le_tsum {𝓕 : Filtration ℕ mΩ}
-    {M : ℕ → Ω → E} {τ : Ω → WithTop ℕ} (hM : Martingale M 𝓕 P) (hM2 : ∀ n, MemLp (M n) 2 P)
-    (hτ : IsStoppingTime 𝓕 τ) :
+    {M : ℕ → Ω → E} {τ : Ω → WithTop ℕ} (hM : Martingale M 𝓕 P)
+    (hM2 : ∀ n, MemLp (M (n + 1) - M n) 2 P) (hτ : IsStoppingTime 𝓕 τ) :
     ∫⁻ ω, ⨆ (k : ℕ) (_ : k < τ ω), ‖M k ω‖ₑ ^ 2 ∂P ≤
       4 * (∫⁻ ω in {ω | 0 < τ ω}, ‖M 0 ω‖ₑ ^ 2 ∂P +
         ∑' k : ℕ, ∫⁻ ω in {ω | (k + 1 : ℕ) < τ ω}, (‖M (k + 1) ω - M k ω‖ₑ ^ 2 +
