@@ -339,7 +339,7 @@ theorem matching_e_val_apply_eq_add_one_iff (n : ℕ) (i : Fin (n + 1)) {p : ℕ
 
 /-- The partners in a diagram `f : n → m` with a straight strand added on its right.
 A boundary point `i` before `n` keeps its label, and a point from `n` on moves up by two. -/
-theorem coe_matching_tensor_id_one (f : TLDiagram n m) (i : Fin (n + m))
+theorem coe_tensor_id_one_matching_val_apply (f : TLDiagram n m) (i : Fin (n + m))
     (x : Fin ((n + 1) + (m + 1)))
     (hx : (x : ℕ) = if (i : ℕ) < n then (i : ℕ) else (i : ℕ) + 2) :
     ((f.tensor (id 1)).matching.val.val x : ℕ) =
@@ -355,19 +355,23 @@ theorem coe_matching_tensor_id_one (f : TLDiagram n m) (i : Fin (n + m))
 
 /-- A straight strand added on the right of `f : n → m` joins the new bottom-right point
 `n` to the new top-right point, whose cyclic label is `n + 1`. -/
-theorem coe_matching_tensor_id_one_last (f : TLDiagram n m) :
+theorem coe_tensor_id_one_matching_val_apply_last (f : TLDiagram n m) :
     ((f.tensor (id 1)).matching.val.val ⟨n, by omega⟩ : ℕ) = n + 1 := by
-  rw [matching_tensor_id_one, coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
-  simp
-  omega
+  let a : Fin (n + m + 1) := ⟨n, by omega⟩
+  have he : (⟨n, by omega⟩ : Fin ((n + 1) + (m + 1))) =
+      Fin.cast (show n + m + 2 = (n + 1) + (m + 1) by omega) a.castSucc := Fin.ext rfl
+  rw [matching_tensor_id_one, he, cast_apply_val_apply, Fin.val_cast,
+    insertArc_val_castSucc, Fin.val_succ]
 
 /-- The added rightmost straight strand, read from its top endpoint, returns to its bottom
 endpoint. -/
-theorem coe_matching_tensor_id_one_last_top (f : TLDiagram n m) :
+theorem coe_tensor_id_one_matching_val_apply_last_top (f : TLDiagram n m) :
     ((f.tensor (id 1)).matching.val.val ⟨n + 1, by omega⟩ : ℕ) = n := by
-  rw [matching_tensor_id_one, coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
-  simp
-  omega
+  let a : Fin (n + m + 1) := ⟨n, by omega⟩
+  have he : (⟨n + 1, by omega⟩ : Fin ((n + 1) + (m + 1))) =
+      Fin.cast (show n + m + 2 = (n + 1) + (m + 1) by omega) a.succ := Fin.ext rfl
+  rw [matching_tensor_id_one, he, cast_apply_val_apply, Fin.val_cast,
+    insertArc_val_succ, Fin.val_castSucc]
 
 /-- Adding a straight strand on the right adds one through strand. -/
 @[simp]
@@ -385,9 +389,9 @@ theorem through_tensor_id_one (f : TLDiagram n m) :
           (⟨n, by omega⟩ : Fin ((n + 1) + (m + 1))) := Fin.ext rfl
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert_self,
         iff_true]
-      rw [hlast, coe_matching_tensor_id_one_last]
+      rw [hlast, coe_tensor_id_one_matching_val_apply_last]
     · have hj := j.isLt
-      have h := coe_matching_tensor_id_one f (j.castAdd m) (j.castSucc.castAdd (m + 1))
+      have h := coe_tensor_id_one_matching_val_apply f (j.castAdd m) (j.castSucc.castAdd (m + 1))
         (by simp [hj])
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_map, Fin.castSuccEmb_apply, Fin.castSucc_ne_last, false_or, s]
