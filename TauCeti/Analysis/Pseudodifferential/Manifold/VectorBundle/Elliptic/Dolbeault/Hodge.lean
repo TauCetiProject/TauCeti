@@ -445,14 +445,66 @@ theorem disjoint_range_delBarCodifferentialType_ker_delBarType (hkl : p + q + 1 
   refine Subtype.ext ?_
   simpa using congrArg (complexifiedFormSectionEquiv I₀ M (p + q)) h
 
+omit [T2Space M] [CompactSpace M] in
+/-- A section killed by `∂bar*` and `∂bar` gives a form killed by `∂bar*` and `∂bar`. -/
+private theorem delBarCodifferential_eq_zero_and_delBar_eq_zero_of_mem_ker_inf_ker
+    (hkl : k + 1 + l = 2 * d)
+    {h : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯}
+    (hh : h ∈ LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+      LinearMap.ker (J.delBarSection (k + 1))) :
+    J.delBarCodifferential o hkl (complexifiedFormSectionEquiv I₀ M (k + 1) h) = 0 ∧
+      J.delBar (complexifiedFormSectionEquiv I₀ M (k + 1) h) = 0 := by
+  constructor
+  · rw [← complexifiedFormSectionEquiv_delBarCodifferentialSection,
+      LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).1, map_zero]
+  · rw [← complexifiedFormSectionEquiv_delBarSection,
+      LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2, map_zero]
+
+omit [T2Space M] [CompactSpace M] in
+include hJ in
+/-- The component of type `(p, q + 1)` of a form killed by `∂bar*` and `∂bar` is a harmonic form of
+type `(p, q + 1)`. -/
+private theorem typeProjection_mem_delBarHarmonicTypeForms (hkl : p + q + 1 + l = 2 * d)
+    {h : SmoothForm I₀ M ℂ (p + q + 1)} (hh₁ : J.delBarCodifferential o hkl h = 0)
+    (hh₂ : J.delBar h = 0) :
+    (⟨J.typeProjection p (q + 1) h, (J.mem_typeForms p (q + 1) _).2
+      (J.isOfType_typeProjection rfl _)⟩ : J.typeForms (F := ℂ) p (q + 1)) ∈
+      J.delBarHarmonicTypeForms o hkl :=
+  (J.mem_delBarHarmonicTypeForms o hkl _).2
+    ⟨(J.typeProjection_delBarCodifferential o hkl hJ p q h).symm.trans (by rw [hh₁, map_zero]),
+      (J.typeProjection_delBar p (q + 1) h).symm.trans (by rw [hh₂, map_zero])⟩
+
+include hJ in
+/-- Every smooth `(k + 1)`-form, `0 < k + 1 < 2d`, is `∂bar ρ + h + ∂bar* γ` with `h` killed by
+`∂bar*` and `∂bar`. -/
+private theorem exists_delBar_add_add_delBarCodifferential_eq (hkl : k + 1 + (l + 1) = 2 * d)
+    (hkl' : k + 1 + 1 + l = 2 * d) (φ : SmoothForm I₀ M ℂ (k + 1)) :
+    ∃ (ρ : SmoothForm I₀ M ℂ k) (h : SmoothForm I₀ M ℂ (k + 1))
+      (γ : SmoothForm I₀ M ℂ (k + 1 + 1)), J.delBarCodifferential o hkl h = 0 ∧
+        J.delBar h = 0 ∧ J.delBar ρ + h + J.delBarCodifferential o hkl' γ = φ := by
+  have hmem : (complexifiedFormSectionEquiv I₀ M (k + 1)).symm φ ∈
+      LinearMap.range (J.delBarSection k) ⊔
+          (LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
+            LinearMap.ker (J.delBarSection (k + 1))) ⊔
+        LinearMap.range (J.delBarCodifferentialSection o hkl') := by
+    rw [J.range_delBarSection_sup_ker_inf_ker_sup_range_eq_top o hJ hkl hkl']
+    exact Submodule.mem_top
+  obtain ⟨_, hy, _, ⟨γ, rfl⟩, hsum⟩ := Submodule.mem_sup.1 hmem
+  obtain ⟨_, ⟨ρ, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1 hy
+  obtain ⟨hh₁, hh₂⟩ :=
+    J.delBarCodifferential_eq_zero_and_delBar_eq_zero_of_mem_ker_inf_ker o hkl hh
+  exact ⟨complexifiedFormSectionEquiv I₀ M k ρ, _, complexifiedFormSectionEquiv I₀ M (k + 1 + 1) γ,
+    hh₁, hh₂, by simpa using congrArg (complexifiedFormSectionEquiv I₀ M (k + 1)) hsum⟩
+
 include hJ in
 /-- **The Hodge decomposition in each bidegree.** On a compact oriented Riemannian manifold of real
 dimension `2d`, with a smooth almost complex structure `J` skew-adjoint for the metric at every
 point, every smooth form of type `(p, q + 1)`, `p + q + 1 < 2d`, is the sum of `∂bar` of a form of
 type `(p,q)`, a harmonic form of type `(p, q + 1)`, killed by `∂bar*` and `∂bar`, and `∂bar*` of a
-form of type `(p, q + 2)`. No integrability of `J` is needed. For integrable `J` the sum is direct
-(`TauCeti.SmoothAlmostComplexStructure.isCompl_ker_delBarType_range_delBarCodifferentialType`,
-`TauCeti.SmoothAlmostComplexStructure.ker_delBarType_eq_range_sup_delBarHarmonicTypeForms`). -/
+form of type `(p, q + 2)`. No integrability of `J` is needed. For integrable `J` the sum is direct,
+by `disjoint_range_delBarType_delBarHarmonicTypeForms` and
+`disjoint_range_delBarType_sup_delBarHarmonicTypeForms_range_delBarCodifferentialType`. -/
 theorem range_delBarType_sup_delBarHarmonicTypeForms_sup_range_delBarCodifferentialType_eq_top
     (hkl : p + q + 1 + (l + 1) = 2 * d) (hkl' : p + (q + 1) + 1 + l = 2 * d) :
     LinearMap.range (J.delBarType (F := ℂ) p q) ⊔ J.delBarHarmonicTypeForms o hkl ⊔
@@ -460,45 +512,21 @@ theorem range_delBarType_sup_delBarHarmonicTypeForms_sup_range_delBarCodifferent
   -- Decompose `β = ∂bar ρ + h + ∂bar* γ` without regard to types, and project to the type
   -- `(p, q + 1)`. As in `ker_delBarType_eq_range_sup_delBarHarmonicTypeForms`, the degrees
   -- `p + (q + 1)` and `p + q + 1` agree definitionally but not syntactically.
-  set e := complexifiedFormSectionEquiv I₀ M (p + q)
-  set e' := complexifiedFormSectionEquiv I₀ M (p + q + 1)
-  set e'' := complexifiedFormSectionEquiv I₀ M (p + q + 1 + 1)
   refine eq_top_iff.2 fun β _ ↦ ?_
-  have hmem : e'.symm (β : SmoothForm I₀ M ℂ (p + (q + 1))) ∈
-      LinearMap.range (J.delBarSection (p + q)) ⊔
-          (LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
-            LinearMap.ker (J.delBarSection (p + q + 1))) ⊔
-        LinearMap.range (J.delBarCodifferentialSection o hkl') := by
-    rw [J.range_delBarSection_sup_ker_inf_ker_sup_range_eq_top o hJ hkl hkl']
-    exact Submodule.mem_top
-  obtain ⟨_, hy, _, ⟨γ, rfl⟩, hsum⟩ := Submodule.mem_sup.1 hmem
-  obtain ⟨_, ⟨ρ, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1 hy
-  have hh₁ : J.delBarCodifferential o hkl (e' h) = 0 := by
-    rw [← complexifiedFormSectionEquiv_delBarCodifferentialSection,
-      LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).1, map_zero]
-  have hh₂ : J.delBar (e' h) = 0 := by
-    rw [← complexifiedFormSectionEquiv_delBarSection,
-      LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2, map_zero]
-  have hsum' : J.delBar (e ρ) + e' h + J.delBarCodifferential o hkl' (e'' γ) =
-      (β : SmoothForm I₀ M ℂ (p + (q + 1))) := by
-    simpa [e, e', e''] using congrArg e' hsum
+  obtain ⟨ρ, h, γ, hh₁, hh₂, hsum⟩ := J.exists_delBar_add_add_delBarCodifferential_eq o hJ hkl hkl'
+    (β : SmoothForm I₀ M ℂ (p + (q + 1)))
   refine Submodule.mem_sup.2 ⟨_, Submodule.mem_sup.2
-      ⟨J.delBarType p q ⟨J.typeProjection p q (e ρ), (J.mem_typeForms p q _).2
+      ⟨J.delBarType p q ⟨J.typeProjection p q ρ, (J.mem_typeForms p q _).2
           (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
-        ⟨J.typeProjection p (q + 1) (e' h), (J.mem_typeForms p (q + 1) _).2
-          (J.isOfType_typeProjection rfl _)⟩,
-        (J.mem_delBarHarmonicTypeForms o hkl _).2 ⟨?_, ?_⟩, rfl⟩,
-      J.delBarCodifferentialType o hJ hkl' ⟨J.typeProjection p (q + 1 + 1) (e'' γ),
+        _, J.typeProjection_mem_delBarHarmonicTypeForms o hJ hkl hh₁ hh₂, rfl⟩,
+      J.delBarCodifferentialType o hJ hkl' ⟨J.typeProjection p (q + 1 + 1) γ,
         (J.mem_typeForms p (q + 1 + 1) _).2 (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
       Subtype.ext ?_⟩
-  · exact (J.typeProjection_delBarCodifferential o hkl hJ p q (e' h)).symm.trans
-      (by rw [hh₁, map_zero])
-  · exact (J.typeProjection_delBar p (q + 1) (e' h)).symm.trans (by rw [hh₂, map_zero])
-  · refine Eq.trans ?_ ((congrArg (J.typeProjection p (q + 1)) hsum').trans
-      ((J.mem_typeForms p (q + 1) _).1 β.property).typeProjection_self)
-    rw [map_add, map_add, J.typeProjection_delBar,
-      J.typeProjection_delBarCodifferential o hkl' hJ, Submodule.coe_add, Submodule.coe_add,
-      coe_delBarType, coe_delBarCodifferentialType]
+  refine Eq.trans ?_ ((congrArg (J.typeProjection p (q + 1)) hsum).trans
+    ((J.mem_typeForms p (q + 1) _).1 β.property).typeProjection_self)
+  rw [map_add, map_add, J.typeProjection_delBar,
+    J.typeProjection_delBarCodifferential o hkl' hJ, Submodule.coe_add, Submodule.coe_add,
+    coe_delBarType, coe_delBarCodifferentialType]
 
 include hJ in
 /-- Every smooth `p`-form, `p < 2d`, is `σ + h + ∂bar* γ` with `∂bar h = 0` and `σ` without
@@ -522,22 +550,9 @@ private theorem exists_add_add_delBarCodifferential_eq (hkl : p + 0 + 1 + l = 2 
     · simpa using congrArg (complexifiedFormSectionEquiv I₀ M 0) hsum
   | succ k =>
     -- In positive degree, `φ = ∂bar ρ + h + ∂bar* γ` with `h` harmonic.
-    have hmem : (complexifiedFormSectionEquiv I₀ M (k + 1)).symm φ ∈
-        LinearMap.range (J.delBarSection k) ⊔
-            (LinearMap.ker (J.delBarCodifferentialSection o (by omega : k + 1 + (l + 1) = 2 * d))
-              ⊓ LinearMap.ker (J.delBarSection (k + 1))) ⊔
-          LinearMap.range (J.delBarCodifferentialSection o hkl) := by
-      rw [J.range_delBarSection_sup_ker_inf_ker_sup_range_eq_top o hJ _ hkl]
-      exact Submodule.mem_top
-    obtain ⟨_, hy, _, ⟨γ, rfl⟩, hsum⟩ := Submodule.mem_sup.1 hmem
-    obtain ⟨_, ⟨ρ, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1 hy
-    refine ⟨J.delBar (complexifiedFormSectionEquiv I₀ M k ρ),
-      complexifiedFormSectionEquiv I₀ M (k + 1) h,
-      complexifiedFormSectionEquiv I₀ M (k + 1 + 1) γ,
-      J.typeProjection_zero_right_delBar_eq_zero (k + 1) _, ?_, ?_⟩
-    · rw [← complexifiedFormSectionEquiv_delBarSection,
-        LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2, map_zero]
-    · simpa using congrArg (complexifiedFormSectionEquiv I₀ M (k + 1)) hsum
+    obtain ⟨ρ, h, γ, -, hh, hsum⟩ := J.exists_delBar_add_add_delBarCodifferential_eq o hJ
+      (by omega : k + 1 + (l + 1) = 2 * d) hkl φ
+    exact ⟨J.delBar ρ, h, γ, J.typeProjection_zero_right_delBar_eq_zero (k + 1) _, hh, hsum⟩
 
 include hJ in
 /-- **The Hodge decomposition in bidegree `(p, 0)`.** On a compact oriented Riemannian manifold of
@@ -591,23 +606,14 @@ theorem ker_delBarType_eq_range_sup_delBarHarmonicTypeForms (hkl : p + q + 1 + l
       (complexifiedFormSectionEquiv I₀ M (p + q + 1 + 1)).injective (by simpa [e'] using hβ')
     rw [J.ker_delBarSection_eq_range_sup_ker_inf_ker o hJ hN hkl] at hmem
     obtain ⟨_, ⟨ρ, rfl⟩, h, hh, hsum⟩ := Submodule.mem_sup.1 hmem
-    have hh₁ : J.delBarCodifferential o hkl (e' h) = 0 := by
-      rw [← complexifiedFormSectionEquiv_delBarCodifferentialSection,
-        LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).1, map_zero]
-    have hh₂ : J.delBar (e' h) = 0 := by
-      rw [← complexifiedFormSectionEquiv_delBarSection,
-        LinearMap.mem_ker.1 (Submodule.mem_inf.1 hh).2, map_zero]
+    obtain ⟨hh₁, hh₂⟩ :=
+      J.delBarCodifferential_eq_zero_and_delBar_eq_zero_of_mem_ker_inf_ker o hkl hh
     have hsum' : J.delBar (e ρ) + e' h = (β : SmoothForm I₀ M ℂ (p + (q + 1))) := by
       simpa [e, e'] using congrArg e' hsum
     refine Submodule.mem_sup.2
       ⟨J.delBarType p q ⟨J.typeProjection p q (e ρ), (J.mem_typeForms p q _).2
           (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
-        ⟨J.typeProjection p (q + 1) (e' h), (J.mem_typeForms p (q + 1) _).2
-          (J.isOfType_typeProjection rfl _)⟩, (J.mem_delBarHarmonicTypeForms o hkl _).2 ⟨?_, ?_⟩,
-        Subtype.ext ?_⟩
-    · exact (J.typeProjection_delBarCodifferential o hkl hJ p q (e' h)).symm.trans
-        (by rw [hh₁, map_zero])
-    · exact (J.typeProjection_delBar p (q + 1) (e' h)).symm.trans (by rw [hh₂, map_zero])
+        _, J.typeProjection_mem_delBarHarmonicTypeForms o hJ hkl hh₁ hh₂, Subtype.ext ?_⟩
     · refine Eq.trans ?_ ((congrArg (J.typeProjection p (q + 1)) hsum').trans
         ((J.mem_typeForms p (q + 1) _).1 β.property).typeProjection_self)
       rw [map_add, J.typeProjection_delBar, Submodule.coe_add, coe_delBarType]
