@@ -142,7 +142,9 @@ theorem repFactorProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (i : I)
     ((repFactorProjectivePullbackIso R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id :=
   -- `repFactorProjectivePullbackIso` is an instance of `corestrictProjectiveCompIsoOfEq`, by
   -- definition. This is also used in the next two proofs.
-  BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap _ _ _ V
+  (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_hom _ _
+    (hom_reindex_comp_includeFactor R H f i) V)).trans
+      (BialgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _ _ V.obj)
 
 /-- The inverse of `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
@@ -150,7 +152,9 @@ modules. -/
 theorem repFactorProjectivePullbackIso_inv_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
     ((repFactorProjectivePullbackIso R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id :=
-  BialgHom.corestrictProjectiveCompIsoOfEq_inv_app_toLinearMap _ _ _ V
+  (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_inv_app_hom _ _
+    (hom_reindex_comp_includeFactor R H f i) V)).trans
+      (BialgHom.corestrictCompIsoOfEq_inv_app_toLinearMap _ _ _ V.obj)
 
 /-- The comparison `repFactorProjectivePullbackIso` is monoidal. -/
 instance isMonoidal_repFactorProjectivePullbackIso_hom (f : I → J) (i : I) :

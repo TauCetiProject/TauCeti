@@ -293,44 +293,35 @@ def corestrictProjectiveCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k
     (h : g.comp f = k) :
     corestrictProjective.{u, v, w, u} f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom ≅
       corestrictProjective k.toCoalgHom :=
-  (f.corestrictProjectiveCompIso g).symm ≪≫
-    corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom h)
+  ((isProjective R E).fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.isoWhiskerLeft (isProjective R C).ι (f.corestrictCompIsoOfEq g h))
 
-/-- The comparison `corestrictProjectiveCompIsoOfEq` acts by the identity on the underlying
-modules. -/
+/-- On underlying comodules, `corestrictProjectiveCompIsoOfEq` is `corestrictCompIsoOfEq`. -/
 @[simp]
-theorem corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+theorem corestrictProjectiveCompIsoOfEq_hom_app_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
-    ((f.corestrictProjectiveCompIsoOfEq g h).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
-  have h₁ := (congrArg (·.hom.toLinearMap) (f.corestrictProjectiveCompIso_inv_app_hom g V)).trans
-    (f.corestrictCompIso_inv_app_toLinearMap g V.obj)
-  have h₂ := (congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_hom_app_hom
-    (congrArg BialgHom.toCoalgHom h) V)).trans (corestrictCongr_hom_app_toLinearMap _ V.obj)
-  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
-  exact (toLinearMap_comp _ _).trans
-    ((congrArg₂ LinearMap.comp h₂ h₁).trans (LinearMap.id_comp _))
+    ((f.corestrictProjectiveCompIsoOfEq g h).hom.app V).hom =
+      (f.corestrictCompIsoOfEq g h).hom.app V.obj :=
+  (rfl)
 
-/-- The inverse of `corestrictProjectiveCompIsoOfEq` acts by the identity on the underlying
-modules. -/
+/-- On underlying comodules, the inverse of `corestrictProjectiveCompIsoOfEq` is the inverse of
+`corestrictCompIsoOfEq`. -/
 @[simp]
-theorem corestrictProjectiveCompIsoOfEq_inv_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+theorem corestrictProjectiveCompIsoOfEq_inv_app_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
-    ((f.corestrictProjectiveCompIsoOfEq g h).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
-  have h₁ := (congrArg (·.hom.toLinearMap) (f.corestrictProjectiveCompIso_hom_app_hom g V)).trans
-    (f.corestrictCompIso_hom_app_toLinearMap g V.obj)
-  have h₂ := (congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_inv_app_hom
-    (congrArg BialgHom.toCoalgHom h) V)).trans (corestrictCongr_inv_app_toLinearMap _ V.obj)
-  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
-  exact (toLinearMap_comp _ _).trans
-    ((congrArg₂ LinearMap.comp h₁ h₂).trans (LinearMap.id_comp _))
+    ((f.corestrictProjectiveCompIsoOfEq g h).inv.app V).hom =
+      (f.corestrictCompIsoOfEq g h).inv.app V.obj :=
+  (rfl)
 
 /-- The comparison `corestrictProjectiveCompIsoOfEq` is monoidal. -/
 instance isMonoidal_corestrictProjectiveCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) :
-    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom := by
-  have := isMonoidal_corestrictProjectiveCongr_hom h
-  rw [corestrictProjectiveCompIsoOfEq, Iso.trans_hom, Iso.symm_hom]
-  infer_instance
+    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom :=
+  .of_tensor _ fun X Y ↦ ObjectProperty.hom_ext _ <|
+    (congrArg (· ≫ _) (congrArg₂ (· ≫ ·) (g.corestrictProjective_μ_hom _ _)
+      (congrArg (corestrict g.toCoalgHom).map (f.corestrictProjective_μ_hom X Y)))).trans <|
+        (NatTrans.IsMonoidal.tensor (τ := (f.corestrictCompIsoOfEq g h).hom) X.obj Y.obj).trans <|
+          congrArg (_ ≫ ·) (k.corestrictProjective_μ_hom X Y).symm
 
 end BialgHom
 

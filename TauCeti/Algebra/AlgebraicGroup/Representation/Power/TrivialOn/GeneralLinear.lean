@@ -19,7 +19,8 @@ which controls the triviality of actions on the values of representations of `GL
 noetherian `𝔟`-adic `R`-algebras `B` with `𝔟` in the Jacobson radical. Let `T` be a coherent action
 of the representations of the powers of `GLₙ` over `B` on a triangulated category `C` with a
 t-structure, and let `P` be the image of a group whose pro-order is invertible in `B`. Suppose that
-`V ↦ T_V(A)` is equivariantly exact, that the action on its values is continuous, and that these
+`V ↦ T_V(A)` is equivariantly exact, that the group acts FG-continuously on its values, that is, by
+FG-continuous maps to the `B`-modules of endomorphisms (`TauCeti.FGContinuous`), and that these
 values are uniformly bounded above for the `V` with weights in a finite set. If `P` acts trivially
 on `T_{B ⊗ U}(A)`, then `P` acts trivially on `T_V(A)` for each finite projective representation `V`
 of `GLₙ` over `B` such that `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
@@ -62,7 +63,7 @@ the representations of the powers of `GLₙ` over `B` on `C`, and let `A` be an 
 that
 
 * `V ↦ T_V(A)` is equivariantly exact on the representations with one leg,
-* `K` acts continuously on `T_V(A)` for all representations `V` with one leg,
+* `K` acts FG-continuously on `T_V(A)` for all representations `V` with one leg,
 * for every finite set `S` of weights along `π`, for example for the diagonal torus, the objects
   `T_V(A)` for the representations `V` with weights in `S` are uniformly bounded above.
 

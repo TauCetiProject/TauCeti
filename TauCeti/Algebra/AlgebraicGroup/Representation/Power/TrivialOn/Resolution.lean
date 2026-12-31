@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.TrivialOn.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.TrivialAction
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.EquivariantlyExact.TrivialAction
+import TauCeti.CategoryTheory.ObjectProperty.Map
 
 /-!
 # Reduction of trivial actions to a tensor generator
@@ -16,9 +17,11 @@ Let `G` be an affine group over `R`, let `C` be a triangulated `R`-linear catego
 `T : PowerRepAction R H Γ (C ⥤ C)` be a coherent action of the representations of the powers of `G`
 on `C`. Let `A` be an object of `C`, and let `P` be the image in `Γ` of a group `K`. We assume that
 `R` is a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, that the pro-order of `K` is
-invertible in `R`, and that `K` acts continuously on the objects `T_V(A)`. We also assume that
-`V ↦ T_V(A)` is equivariantly exact, that is, that it takes exact sequences of representations to
-distinguished triangles with equivariant connecting morphisms.
+invertible in `R`, and that `K` acts FG-continuously on the objects `T_V(A)` through each leg: for
+each leg, the map from `K` to the `R`-module of endomorphisms of `T_V(A)` is FG-continuous
+(`TauCeti.FGContinuous`). We also assume that `V ↦ T_V(A)` is equivariantly exact, that is, that it
+takes exact sequences of representations to distinguished triangles with equivariant connecting
+morphisms.
 
 `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn` reduces the triviality of the action
 of `P^I` on `T_V(A)` to a representation `U` of `G` with one leg, if `V` is a direct summand of a
@@ -63,8 +66,8 @@ variable [TopologicalSpace R] [IsNoetherianRing R] {𝔞 : Ideal R} {K : Type*} 
   [TopologicalSpace K] {φ : K →* Γ}
 
 omit [Finite I] in
-/-- Let `K` act continuously on `M` through each leg. Then the elements of `K`, for all legs, act on
-`M` with finite orders which are invertible in the endomorphisms. -/
+/-- Let `K` act FG-continuously on `M` through each leg. Then the elements of `K`, for all legs, act
+on `M` with finite orders which are invertible in the endomorphisms. -/
 private theorem exists_isUnit_ρ_mulSingle_pow_eq_one [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {M : Action C (I → Γ)}
     (hφ : ∀ i, FGContinuous R fun x ↦ M.ρ (Pi.mulSingle i (φ x))) :
@@ -80,7 +83,7 @@ variable [HasZeroObject C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Add
 /-- **The representations with trivial action form a thick class.** Let `R` be a noetherian
 `𝔞`-adic ring with `𝔞` in the Jacobson radical, and let `K` be a group whose pro-order is invertible
 in `R`. Suppose that `V ↦ T_V(A)` is equivariantly exact on the representations of `G^I`, and that
-`K` acts continuously on all `T_V(A)` through each leg. Let `P` be the image of `K`. The class of
+`K` acts FG-continuously on all `T_V(A)` through each leg. Let `P` be the image of `K`. The class of
 the representations `V` of `G^I` such that `P^I` acts trivially on `T_V(A)` is closed under
 retracts, and contains all three terms of a linearly split exact sequence as soon as it contains two
 of them. -/
@@ -112,8 +115,8 @@ theorem tensorThickHull_le_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic �
 /-- **Reduction to a tensor generator.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the
 Jacobson radical, and let `K` be a group whose pro-order is invertible in `R`. Suppose that
 `V ↦ T_V(A)` is equivariantly exact on the representations with one leg, and that `K` acts
-continuously on all these `T_V(A)`. Let `P` be the image of `K`, and let `U` be a representation of
-`G` such that `P` acts trivially on `T_U(A)`. Let `V` be a representation of `G` with a left
+FG-continuously on all these `T_V(A)`. Let `P` be the image of `K`, and let `U` be a representation
+of `G` such that `P` acts trivially on `T_U(A)`. Let `V` be a representation of `G` with a left
 resolution `X` whose terms are in the thick tensor hull of `U`. Suppose that, for a t-structure on
 `C`,
 
@@ -158,8 +161,8 @@ theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAd
     exact hF.isLinearlySplitThick_trivialOnSet hfin
   have hUQ : tensorThickHull U.obj ≤ Q.map (FGComoduleCat.isProjective R _).ι :=
     tensorThickHull_le_iff.mpr (Q.prop_map_obj (FGComoduleCat.isProjective R _).ι hU)
-  have h := hF.trivialOnSet_of_isLeftResolution_of_isLE hε (fun n ↦ hQ ▸ hUQ _ (hX n)) (hfin V) t
-    a b ha hb
+  choose hXp hXt using fun n ↦ ObjectProperty.prop_map_ι_iff.mp (hQ ▸ hUQ _ (hX n))
+  have h := hF.trivialOnSet_of_isLeftResolution_of_isLE hε hXp hXt (hfin V) t a b ha hb
   rwa [isTrivialOn_mrange_eq]
 
 end Continuous

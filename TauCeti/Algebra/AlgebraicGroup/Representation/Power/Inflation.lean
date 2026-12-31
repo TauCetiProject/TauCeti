@@ -123,8 +123,9 @@ modules. -/
 @[simp]
 theorem repInflateProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (M : PowerRep R K I) :
     ((repInflateProjectivePullbackIso R p f).hom.app M).hom.hom.toLinearMap = LinearMap.id := by
-  have h₁ := BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap _ _
-    (hom_reindex_map R p f) M
+  have h₁ := (congrArg (·.hom.toLinearMap)
+    (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_hom _ _ (hom_reindex_map R p f) M)).trans
+      (BialgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _ _ M.obj)
   have h₂ := (congrArg (·.hom.toLinearMap)
     (BialgHom.corestrictProjectiveCompIso_hom_app_hom (iteratedTensorProductMap R fun _ : I ↦ p).hom
       (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom M)).trans

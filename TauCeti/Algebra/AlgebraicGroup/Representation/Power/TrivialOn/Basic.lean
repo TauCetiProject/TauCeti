@@ -38,8 +38,9 @@ then `P^I` acts trivially on `T_V(A)` for all retracts `V` of finite sums of ten
 There are also two criteria in a triangulated category `C`. They apply if `R` is a noetherian
 `𝔞`-adic ring with `𝔞` in the Jacobson radical, for example `ℤ_ℓ`, and `P` is the image of a group
 whose pro-order is invertible in `R`. In the first, `T_V(A)` is the middle of a distinguished
-triangle, and the group acts continuously on it through each leg. In the second, `T_V(A)` is compact
-and a homotopy colimit of stages on which the group acts continuously through each leg. The
+triangle, and the group acts FG-continuously on it through each leg: for each leg, the map from the
+group to the `R`-module of endomorphisms is FG-continuous (`TauCeti.FGContinuous`). In the second,
+`T_V(A)` is compact and a homotopy colimit of stages on which the group acts in this way. The
 triangles and the homotopy colimit are hypotheses: this file does not assume that `T` is exact, and
 it does not construct them from an extension or from a resolution of `V`. For equivariantly exact
 `T` see `TauCeti.Algebra.AlgebraicGroup.Representation.Power.TrivialOn.Resolution`.
@@ -65,13 +66,13 @@ it does not construct them from an extension or from a resolution of `V`. For eq
 * `TauCeti.PowerRepAction.isTrivialOn_repFactorProjective_iff`: for a representation of a factor of
   `G^I`, only the leg of this factor matters.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang`: under these hypotheses on `R` and `P`,
-  if `V' ⟶ V ⟶ V''` gives a distinguished triangle on the values at `A`, the action on `T_V(A)` is
-  continuous, and `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
-  `T_V(A)`.
+  if `V' ⟶ V ⟶ V''` gives a distinguished triangle on the values at `A`, the action on `T_V(A)`
+  through each leg is FG-continuous, and `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then
+  it acts trivially on `T_V(A)`.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: under the same hypotheses on `R` and
-  `P`, let `T_V(A)` be compact and a homotopy colimit of stages on which the action is continuous
-  and whose successive cones are shifts of `T_{W n}(A)`. If `P^I` acts trivially on the first stage
-  and on each `T_{W n}(A)`, then it acts trivially on `T_V(A)`.
+  `P`, let `T_V(A)` be compact and a homotopy colimit of stages on which the action through each leg
+  is FG-continuous, and whose successive cones are shifts of `T_{W n}(A)`. If `P^I` acts trivially
+  on the first stage and on each `T_{W n}(A)`, then it acts trivially on `T_V(A)`.
 * `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn`: the reduction to one leg.
 
 ## References
@@ -308,8 +309,8 @@ variable [TopologicalSpace R] [IsNoetherianRing R] [HasZeroObject C] [HasShift C
 /-- **Distinguished triangles.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson
 radical, and let `K` be a group whose pro-order is invertible in `R`. Let `V' ⟶ V ⟶ V''` be
 morphisms of representations which give the first two morphisms of a distinguished triangle on the
-values at `A`. Suppose that `K` acts continuously on `T_V(A)` through each leg. Let `P` be the image
-of `K`. If `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
+values at `A`. Suppose that `K` acts FG-continuously on `T_V(A)` through each leg. Let `P` be the
+image of `K`. If `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
 `T_V(A)`. -/
 theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {V' V'' : PowerRep R H I}
@@ -325,8 +326,8 @@ theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
 
 /-- **Compact homotopy colimits.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson
 radical, and let `K` be a group whose pro-order is invertible in `R`. Let `T_V(A)` be compact and a
-homotopy colimit of a sequential diagram `D` of objects on which `K` acts continuously through each
-leg, with equivariant morphisms `D.obj n ⟶ T_V(A)`. Suppose that the cone of
+homotopy colimit of a sequential diagram `D` of objects on which `K` acts FG-continuously through
+each leg, with equivariant morphisms `D.obj n ⟶ T_V(A)`. Suppose that the cone of
 `D.obj n ⟶ D.obj (n + 1)` is a shift of `T_{W n}(A)` for a representation `W n`. Let `P` be the
 image of `K`. If `P^I` acts trivially on the first stage `D.obj 0` and on each `T_{W n}(A)`, then it
 acts trivially on `T_V(A)`. -/
