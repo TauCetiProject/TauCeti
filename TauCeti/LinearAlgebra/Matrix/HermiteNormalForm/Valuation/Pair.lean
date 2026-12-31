@@ -298,9 +298,9 @@ variable {R K ι : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] 
   [IsFractionRing R K] [Fintype ι] [DecidableEq ι]
 
 variable (R) in
-/-- **Iwasawa decomposition over the fraction field of a valuation ring.** For a valuation ring `R`
-with fraction field `K`, every square matrix `M` over `K` and every `b : ι → α` into a preorder,
-some `k : GL ι R` makes `M * k` block triangular for `b`. -/
+/-- **Block triangular reduction over the fraction field of a valuation ring.** For a valuation
+ring `R` with fraction field `K`, every square matrix `M` over `K` and every `b : ι → α` into a
+preorder, some `k : GL ι R` makes `M * k` block triangular for `b`. -/
 theorem exists_mul_map_blockTriangular {α : Type*} [Preorder α] (b : ι → α) (M : Matrix ι ι K) :
     ∃ k : GL ι R, (M * (GeneralLinearGroup.map (algebraMap R K) k).val).BlockTriangular b := by
   have hsub : (valuation R K).valuationSubring.toSubring = (valuation R K).integer := by

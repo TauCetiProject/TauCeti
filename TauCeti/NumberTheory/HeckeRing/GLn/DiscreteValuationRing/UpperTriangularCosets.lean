@@ -84,13 +84,13 @@ private theorem apply_eq_of_mul_diagonal_eq {ϖ : A} {I J : Finset ι}
       inversionUnipotent J y c b * (if b ∈ J then ϖ else 1) = k c b := by
     rw [hentry c, sum_eq_single c (fun d _ hd ↦ ?_) (by simp)]
     · simp [hc]
-    · simp [inversionUnipotent_apply_of_notMem_left, hd.symm, hc]
+    · simp [hd.symm, hc]
   rw [hentry a, ← add_sum_erase _ _ (mem_univ a)]
   congr 1
   · simp [ha]
   · refine sum_congr rfl fun c hc ↦ ?_
     by_cases hcI : c ∈ I
-    · simp [inversionUnipotent_apply_of_mem_right, (ne_of_mem_erase hc).symm, hcI]
+    · simp [(ne_of_mem_erase hc).symm, hcI]
     · rw [hrow hcI, ite_eq_right hcI, mul_one]
 
 /-- If `u_J(y) D_J = u_I(x) D_I k` with `ϖ` not a unit, then `I ⊆ J`. -/
@@ -108,8 +108,8 @@ private theorem subset_of_mul_diagonal_eq {ϖ : A} (hϖ : ¬ IsUnit ϖ) {I J : F
   · simpa [haJ] using hsum.symm
   · have hca := ne_of_mem_erase hc
     rcases lt_or_gt_of_ne hca with hlt | hlt
-    · simp [inversionUnipotent_apply_of_notMem, hca.symm, hlt.not_gt]
-    · simp [inversionUnipotent_apply_of_notMem, hca, hlt.not_gt]
+    · simp [hca.symm, hlt.not_gt]
+    · simp [hca, hlt.not_gt]
 
 /-- If `u_I(y) D_I = u_I(x) D_I k`, then `x` and `y` are congruent modulo `ϖ`. -/
 private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
@@ -118,7 +118,7 @@ private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
       inversionUnipotent I x * diagonal (fun a ↦ if a ∈ I then ϖ else 1) * k)
     (p : univ.inversions fun i ↦ decide (i ∈ I)) : ϖ ∣ y p - x p := by
   obtain ⟨⟨a, b⟩, hp⟩ := p
-  obtain ⟨hab, ha, hb⟩ : a < b ∧ a ∈ I ∧ b ∉ I := by simpa [Bool.lt_iff, and_comm] using hp
+  obtain ⟨hab, ha, hb⟩ : a < b ∧ a ∈ I ∧ b ∉ I := mem_univ_inversions_decide_mem.1 hp
   -- the entry at `(a, b)` reads `y (a, b) = ϖ * k a b + x (a, b)`
   have hsum := apply_eq_of_mul_diagonal_eq h ha b
   rw [sum_eq_single b (fun c hc hcb ↦ ?_) (by simp [hab.ne'])] at hsum
@@ -127,8 +127,8 @@ private theorem dvd_sub_of_mul_diagonal_eq {ϖ : A} {I : Finset ι}
       inversionUnipotent_apply_self, ite_eq_right hb, mul_one, mul_one, mul_one] at hsum
     rw [hsum, add_sub_cancel_right]
   · by_cases hcI : c ∈ I
-    · simp [inversionUnipotent_apply_of_mem_right, (ne_of_mem_erase hc).symm, hcI]
-    · simp [inversionUnipotent_apply_of_notMem_left, hcb, hcI]
+    · simp [(ne_of_mem_erase hc).symm, hcI]
+    · simp [hcb, hcI]
 
 end Relations
 

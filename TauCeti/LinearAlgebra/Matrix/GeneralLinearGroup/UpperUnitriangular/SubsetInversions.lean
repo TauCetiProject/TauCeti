@@ -31,6 +31,8 @@ minuscule diagonal matrices over a discrete valuation ring.
 
 ## Main results
 
+* `Finset.mem_univ_inversions_decide_mem`: the inversions of `i ↦ decide (i ∈ I)` are the pairs
+  `a < b` with `a ∈ I` and `b ∉ I`.
 * `TauCeti.inversionUnipotent_apply_self`, `TauCeti.inversionUnipotent_apply_of_mem`,
   `TauCeti.inversionUnipotent_apply_of_notMem`: the entries of `u_I(x)`.
 * `TauCeti.inversionUnipotent_eq_radicalHom`: `u_I(x)` as an element of the unipotent radical
@@ -43,6 +45,13 @@ minuscule diagonal matrices over a discrete valuation ring.
 public section
 
 open Finset Matrix
+
+/-- The inversions of the word `i ↦ decide (i ∈ I)` are the pairs `a < b` with `a ∈ I` and
+`b ∉ I`. -/
+theorem Finset.mem_univ_inversions_decide_mem {ι : Type*} [Fintype ι] [LinearOrder ι]
+    {I : Finset ι} {p : ι × ι} :
+    p ∈ univ.inversions (fun i ↦ decide (i ∈ I)) ↔ p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I := by
+  simp [Bool.lt_iff, and_comm]
 
 namespace TauCeti
 
@@ -60,7 +69,8 @@ upper right block of size `j × (n - j)`. -/
 noncomputable def inversionUnipotent (I : Finset ι)
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) : GL ι A :=
   (isUpperUnitriangular_unitDiagonalMatrixOfEntries
-    (· ∈ univ.inversions fun i ↦ decide (i ∈ I)) (fun _ h ↦ (mem_inversions.1 h).2.2.1) x).toGL
+    (· ∈ univ.inversions fun i ↦ decide (i ∈ I))
+    (fun _ h ↦ (mem_univ_inversions_decide_mem.1 h).1) x).toGL
 
 -- Not `@[simp]`: the entries of `u_I(x)` are given by the `inversionUnipotent_apply` lemmas.
 /-- The matrix of `u_I(x)`. -/
@@ -80,34 +90,39 @@ theorem inversionUnipotent_mem_upperUnitriangularGroup (I : Finset ι)
 /-- The diagonal entries of `u_I(x)` are `1`. -/
 @[simp]
 theorem inversionUnipotent_apply_self (I : Finset ι)
-    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) (a : ι) : inversionUnipotent I x a a = 1 := by
+    (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) (a : ι) :
+    inversionUnipotent I x a a = 1 := by
   rw [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_self]
 
 /-- The entry of `u_I(x)` at an inversion `p` of `I` is `x p`. -/
+@[simp]
 theorem inversionUnipotent_apply_of_mem {I : Finset ι}
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι}
     (h : (a, b) ∈ univ.inversions fun i ↦ decide (i ∈ I)) :
     inversionUnipotent I x a b = x ⟨(a, b), h⟩ := by
   rw [coe_inversionUnipotent,
-    unitDiagonalMatrixOfEntries_apply_of_mem _ _ (mem_inversions.1 h).2.2.1.ne h]
+    unitDiagonalMatrixOfEntries_apply_of_mem _ _ (mem_univ_inversions_decide_mem.1 h).1.ne h]
 
 /-- The entries of `u_I(x)` off the diagonal and off the inversions of `I` are `0`. -/
+@[simp]
 theorem inversionUnipotent_apply_of_notMem {I : Finset ι}
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b)
     (h : (a, b) ∉ univ.inversions fun i ↦ decide (i ∈ I)) : inversionUnipotent I x a b = 0 := by
   rw [coe_inversionUnipotent, unitDiagonalMatrixOfEntries_apply_of_notMem _ _ hab h]
 
 /-- The rows of `u_I(x)` outside `I` are those of the identity matrix. -/
+@[simp]
 theorem inversionUnipotent_apply_of_notMem_left {I : Finset ι}
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b) (ha : a ∉ I) :
     inversionUnipotent I x a b = 0 :=
-  inversionUnipotent_apply_of_notMem x hab (by simp [Bool.lt_iff, ha])
+  inversionUnipotent_apply_of_notMem x hab fun h ↦ ha (mem_univ_inversions_decide_mem.1 h).2.1
 
 /-- The columns of `u_I(x)` in `I` are those of the identity matrix. -/
+@[simp]
 theorem inversionUnipotent_apply_of_mem_right {I : Finset ι}
     (x : (univ.inversions fun i ↦ decide (i ∈ I)) → A) {a b : ι} (hab : a ≠ b) (hb : b ∈ I) :
     inversionUnipotent I x a b = 0 :=
-  inversionUnipotent_apply_of_notMem x hab (by simp [Bool.lt_iff, hb])
+  inversionUnipotent_apply_of_notMem x hab fun h ↦ (mem_univ_inversions_decide_mem.1 h).2.2 hb
 
 /-- The matrix `u_I(x)` is the element `1 + e X (1 - e)` of the unipotent radical attached to the
 projection `e` to the coordinates in `I`, where `X` has the entries `x` at the inversions of `I` and
@@ -122,7 +137,7 @@ theorem inversionUnipotent_eq_radicalHom (I : Finset ι)
     unitDiagonalMatrixOfEntries_apply, Matrix.mul_sub, Matrix.mul_one, Matrix.add_apply,
     Matrix.sub_apply, mul_diagonal, diagonal_mul, Matrix.one_apply, Matrix.of_apply]
   by_cases h : (a, b) ∈ univ.inversions fun i ↦ decide (i ∈ I)
-  · obtain ⟨hab, hb, ha⟩ : a < b ∧ b ∉ I ∧ a ∈ I := by simpa [Bool.lt_iff] using h
+  · obtain ⟨hab, ha, hb⟩ : a < b ∧ a ∈ I ∧ b ∉ I := mem_univ_inversions_decide_mem.1 h
     simp [hab.ne, h, ha, hb]
   · simp [h]
 
