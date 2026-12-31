@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.BooleanCube.Walsh
+public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import Mathlib.MeasureTheory.Function.FactorsThrough
 
 /-!
 # Walsh coefficients of a finite observation
@@ -71,5 +73,41 @@ theorem walshCoeff_eq_integral_of_condExp_eq_comp
       integral_congr_ae (condExp_smul_of_aestronglyMeasurable_left
         hs.aestronglyMeasurable hsf hf).symm
     _ = _ := integral_condExp hm
+
+/-- The first-order projection of a function pulled back along a uniform Boolean observation
+is the pullback of its Rademacher projection, pointwise. -/
+theorem sum_walsh_smul_integral_comp_eq_rademacherProjection
+    {r : Ω → (ι → ZMod 2)} (hr : MeasurePreserving r μ (uniformOn Set.univ))
+    (g : (ι → ZMod 2) → E) (ω : Ω) :
+    ∑ i, walsh {i} (r ω) • ∫ η, walsh {i} (r η) • g (r η) ∂μ =
+      rademacherProjection g (r ω) := by
+  rw [rademacherProjection_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [walshCoeff_eq_integral]
+  exact congrArg (walsh {i} (r ω) • ·)
+    (hr.hasLaw.integral_comp (f := fun x ↦ walsh {i} x • g x) .of_discrete)
+
+/-- A bound for the Rademacher projection on the cube holds along every uniform Boolean
+observation, with the same constant, even for inputs depending on additional randomness. -/
+theorem eLpNorm_sum_walsh_smul_integral_le_of_rademacherProjection_bound
+    {r : Ω → (ι → ZMod 2)} (hr : MeasurePreserving r μ (uniformOn Set.univ))
+    {p C : ℝ≥0∞} (hp : 1 ≤ p)
+    (hC : ∀ g : (ι → ZMod 2) → E, eLpNorm (rademacherProjection g) p (uniformOn Set.univ) ≤
+      C * eLpNorm g p (uniformOn Set.univ)) {f : Ω → E} (hf : Integrable f μ) :
+    eLpNorm (fun ω ↦ ∑ i, walsh {i} (r ω) •
+      ∫ η, walsh {i} (r η) • f η ∂μ) p μ ≤ C * eLpNorm f p μ := by
+  obtain ⟨g, -, hg⟩ :=
+    (stronglyMeasurable_condExp : StronglyMeasurable[MeasurableSpace.comap r inferInstance]
+      (μ[f | MeasurableSpace.comap r inferInstance])).exists_eq_measurable_comp
+  have hcoeff (i : ι) := walshCoeff_eq_integral_of_condExp_eq_comp hr hf hg {i}
+  have heq : (fun ω ↦ ∑ i, walsh {i} (r ω) •
+      ∫ η, walsh {i} (r η) • f η ∂μ) = rademacherProjection g ∘ r := by
+    ext ω
+    simp only [Function.comp_apply, rademacherProjection_apply, hcoeff]
+  rw [heq, eLpNorm_comp_measurePreserving .of_discrete hr]
+  refine (hC g).trans ?_
+  gcongr
+  rw [← eLpNorm_comp_measurePreserving (.of_discrete : AEStronglyMeasurable g _) hr, ← hg]
+  exact eLpNorm_condExp_le_eLpNorm f hp
 
 end TauCeti
