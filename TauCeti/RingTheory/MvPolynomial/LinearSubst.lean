@@ -16,11 +16,12 @@ public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Rescale
-import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Linear changes of variables in multivariate polynomials
@@ -105,6 +106,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   the coefficient vector.
 * `TauCeti.polynomialAction_blockDiagonal_rename`: a block diagonal matrix acts on polynomials in
   a single block's variables through that block.
+* `TauCeti.coeff_polynomialAction_blockDiagonal_monomial`: the coefficients of the image of a
+  monomial under a block diagonal matrix factor over the blocks.
 * `MvPolynomial.IsHomogeneous.polynomialAction_scalar`: the scalar matrix `c` multiplies a form of
   degree `n` by `cⁿ`.
 * `Matrix.toMvPolynomial_eq_sum_smul_X` writes a row polynomial as a sum of scalar multiples of
@@ -551,7 +554,7 @@ theorem LinearMap.compMvPolynomial_toAffineMap {R σ : Type*} [CommRing R] [Fint
 
 namespace TauCeti
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 section Action
 
@@ -681,6 +684,40 @@ theorem polynomialAction_blockDiagonal_rename {m o S : Type*} [Fintype m] [Finty
         polynomialAction_X, map_sum]
       exact Finset.sum_congr rfl fun a _ ↦ by rw [map_mul, rename_C, rename_X]
   exact AlgHom.congr_fun h g
+
+/-- The coefficients of the image of a monomial under a block diagonal substitution are the
+products over the blocks `s` of the coefficients at the slices of the exponents in block `s`. -/
+theorem coeff_polynomialAction_blockDiagonal_monomial {m o S : Type*} [Fintype m] [Fintype o]
+    [DecidableEq o] [CommSemiring S] (M : o → Matrix m m S) (α β : m × o →₀ ℕ) :
+    (polynomialAction (Matrix.blockDiagonal M) (monomial β 1)).coeff α =
+      ∏ s : o, (polynomialAction (M s)
+        (monomial (Finsupp.equivFunOnFinite.symm fun i : m ↦ β (i, s)) 1)).coeff
+        (Finsupp.equivFunOnFinite.symm fun i : m ↦ α (i, s)) := by
+  have hcurry (s : o) : (β.mapDomain Prod.swap).curry s =
+      Finsupp.equivFunOnFinite.symm fun i : m ↦ β (i, s) := by
+    ext i
+    rw [Finsupp.curry_apply, ← Prod.swap_prod_mk,
+      Finsupp.mapDomain_apply_of_injective Prod.swap_injective,
+      Finsupp.equivFunOnFinite_symm_apply_apply]
+  have hmono : (monomial β (1 : S)) = ∏ s : o, MvPolynomial.rename (fun i : m ↦ (i, s))
+      (monomial (Finsupp.equivFunOnFinite.symm fun i : m ↦ β (i, s)) 1) := by
+    have h := congrArg (rename Prod.swap)
+      (MvPolynomial.monomial_eq_prod_rename_curry (R := S) (β.mapDomain Prod.swap))
+    rw [rename_monomial, ← Finsupp.mapDomain_comp, Prod.swap_swap_eq, Finsupp.mapDomain_id,
+      map_prod] at h
+    simpa only [rename_rename, hcurry, Function.comp_def, Prod.swap_prod_mk] using h
+  rw [hmono, map_prod]
+  simp_rw [polynomialAction_blockDiagonal_rename]
+  let e : m × o ≃ Σ _ : o, m := (Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm
+  have he (i : m) (s : o) : e (i, s) = ⟨s, i⟩ := by simp [e]
+  have he' (s : o) : ⇑e ∘ (fun i : m ↦ (i, s)) = Sigma.mk (β := fun _ : o ↦ m) s := by
+    funext i; rw [Function.comp_apply, he]
+  rw [← MvPolynomial.coeff_rename_mapDomain e e.injective, map_prod]
+  simp_rw [rename_rename, he']
+  rw [MvPolynomial.coeff_prod_rename]
+  refine Finset.prod_congr rfl fun s _ ↦ congrArg _ (Finsupp.ext fun i ↦ ?_)
+  rw [Finsupp.sigmaFinsuppEquivPiFinsupp_apply, ← he, Finsupp.mapDomain_apply_of_injective
+    e.injective, Finsupp.equivFunOnFinite_symm_apply_apply]
 
 /-- The block diagonal matrix of identity matrices acts trivially. -/
 @[simp]

@@ -89,8 +89,7 @@ theorem mem_integralSourceForms_iff_forall_rep
     {φ : D.sourceForms} :
     φ ∈ D.integralSourceForms p j ↔ ∀ q A, (φ.val.val (c q)).coords A ∈ 𝒪 :=
   (Φ).mem_integralFormsOfLevel_iff_forall_rep D.sourceWeightDiagram 0 p j
-    (D.isUnitaryLevel_sourceLevel.le_integralAdelicUnitaryGroup.trans
-      (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _)) hc hcp
+    (D.sourceLevel_le_integralOn _) hc hcp
 
 /-- **The integral source forms are a full lattice** in the source forms. In particular, if `b` is
 an `𝒪`-basis of them, then `b.extendOfIsFullLattice ℂ` is the same family as a complex basis of the
@@ -138,7 +137,6 @@ theorem range_sourceFormOfIntegralValues
       (j.comp (ComplexEmbedding.conjugate ((Φ).embedding τ))).padicPrime p)) :
     (D.sourceFormOfIntegralValues j hc).range = D.integralSourceForms p j :=
   (Φ).range_formOfIntegralValues D.sourceWeightDiagram 0 p j _ hc _
-    (D.isUnitaryLevel_sourceLevel.le_integralAdelicUnitaryGroup.trans
-      (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _)) hcp
+    (D.sourceLevel_le_integralOn _) hcp
 
 end TauCeti.OneSidedBound.AdmissibleData

@@ -15,10 +15,8 @@ import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # The twisted action of a Frobenius cycle on forms, and conditions on translates
@@ -493,42 +491,7 @@ theorem blockLetterRep_eq_prod_coeff [NeZero N] (n : ℕ)
       ∏ s : ZMod N, (polynomialAction (M s)
         (monomial (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s)) 1)).coeff
         (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ α.val (i, s)) := by
-  classical
-  rw [blockLetterRep_apply]
-  have hcurry (s : ZMod N) :
-      (β.val.mapDomain Prod.swap).curry s =
-        Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s) := by
-    ext i
-    rw [Finsupp.curry_apply, show (s, i) = Prod.swap (i, s) from rfl,
-      Finsupp.mapDomain_apply_of_injective Prod.swap_injective]
-    simp
-  have hmono : (monomial β.val (1 : S)) =
-      ∏ s : ZMod N, MvPolynomial.rename (fun i : Fin k ↦ (i, s))
-        (monomial (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s)) 1) := by
-    have h := congrArg (rename Prod.swap)
-      (MvPolynomial.monomial_eq_prod_rename_curry (R := S) (β.val.mapDomain Prod.swap))
-    rw [rename_monomial, ← Finsupp.mapDomain_comp,
-      show Prod.swap ∘ Prod.swap = id from funext Prod.swap_swap, Finsupp.mapDomain_id,
-      map_prod] at h
-    refine h.trans (Finset.prod_congr rfl fun s _ ↦ ?_)
-    rw [← AlgHom.comp_apply, rename_comp_rename, hcurry s]
-    exact congrArg (fun f ↦ rename f _) (funext fun _ ↦ rfl)
-  rw [hmono, map_prod]
-  simp_rw [polynomialAction_blockDiagonal_rename]
-  let e : Fin k × ZMod N ≃ Σ _ : ZMod N, Fin k :=
-    (Equiv.prodComm (Fin k) (ZMod N)).trans (Equiv.sigmaEquivProd (ZMod N) (Fin k)).symm
-  rw [← MvPolynomial.coeff_rename_mapDomain e e.injective, map_prod]
-  have hren (s : ZMod N) (p : MvPolynomial (Fin k) S) :
-      rename e (rename (fun i : Fin k ↦ (i, s)) p) = rename (Sigma.mk s) p := by
-    rw [← AlgHom.comp_apply, rename_comp_rename]
-    exact congrArg (fun f ↦ rename f p) (funext fun i ↦ by simp [e])
-  simp_rw [hren]
-  rw [MvPolynomial.coeff_prod_rename]
-  refine Finset.prod_congr rfl fun s _ ↦ congrArg _ (Finsupp.ext fun i ↦ ?_)
-  have he : (⟨s, i⟩ : Σ _ : ZMod N, Fin k) = e (i, s) := by simp [e]
-  rw [Finsupp.sigmaFinsuppEquivPiFinsupp_apply, he,
-    Finsupp.mapDomain_apply_of_injective e.injective]
-  simp
+  rw [blockLetterRep_apply, coeff_polynomialAction_blockDiagonal_monomial]
 
 /-- If every entry of each `M s` is a polynomial of total degree at most `D`, then every entry of
 `blockLetterRep n M` has total degree at most `N * n * D`. -/

@@ -12,6 +12,9 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitP
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 
 import TauCeti.Data.Finset.Image
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Uniformizer
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Marked sets of induced primes
@@ -42,6 +45,8 @@ from every such pair, so the induced primes number at most twice the members of 
   split.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.natCast_mem_asIdeal`: every prime of a marked set
   at `p` contains `p`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.irreducible_natCast_adicCompletionIntegers`: `p`
+  is a uniformizer at every prime of a marked set at `p`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.card_le`: a marked set has at most
   `towerDeg (22 * D.e)` members.
 * `TauCeti.OneSidedBound.AdmissibleData.IsFullMark.image_subset`: the primes induced by the
@@ -109,6 +114,20 @@ theorem IsMarked.natCast_mem_asIdeal {D : AdmissibleData P vacuumBound x} {p : �
     (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by
   obtain ⟨τ, -, rfl⟩ := h.exists_mem_aPlaces l hl
   exact P.natCast_mem_hostPadicPrime (22 * D.e) ι τ
+
+/-- The rational prime `p` is a uniformizer of the completion at every member of a marked set. -/
+theorem IsMarked.irreducible_natCast_adicCompletionIntegers {D : AdmissibleData P vacuumBound x}
+    {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+    {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))} (h : D.IsMarked p ι Λ)
+    {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
+    Irreducible (p : l.adicCompletionIntegers (P.hostField (22 * D.e))) := by
+  have : l.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := by
+    obtain ⟨τ, -, rfl⟩ := h.exists_mem_aPlaces l hl
+    infer_instance
+  exact (Valuation.irreducible_iff_isUniformizer _ _).2 <|
+    TauCeti.isUniformizer_adicCompletion_iff.mpr <|
+      P.valued_natCast_hostField_eq_exp_neg_one_of_legendreSym_eq_neg_one
+        h.isExceptional.legendreSym_eq_neg_one l
 
 /-- A marked set has at most as many members as there are a-places, since every member is
 induced by one. -/

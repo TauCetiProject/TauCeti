@@ -52,6 +52,9 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   over the parahoric cosets, with the points obtained by replacing the component at `w`.
 * `TauCeti.FramedHermitianSpace.proj_splitEdgeRationalPart_inv_mul_mem`: the rational part of an
   edge differs from the component at `w` of its point by a matrix integral at `w`.
+* `TauCeti.FramedHermitianSpace.proj_splitEdgeRationalPart_mem_of_ne`: the rational part of an
+  edge is integral at every place other than `w` and `conj w` at which the level and the
+  representatives are integral.
 * `TauCeti.FramedHermitianSpace.map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul`,
   `TauCeti.FramedHermitianSpace.map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv`: if the
   point of an edge is `g η_j` at `w` with `g ∈ GL_n(𝒪_w)`, then
@@ -143,6 +146,22 @@ theorem proj_splitEdgeRationalPart_inv_mul_mem
     map_mul, map_mul, mul_assoc, inv_mul_cancel_left]
   exact mul_mem (mem_integralOn_iff.mp hco w rfl)
     (mem_integralOn_iff.mp (hJw (V.splitEdgeLevelPart J c hc hw x t b).property) w rfl)
+
+/-- **The rational part away from `w`.** If `J` and the representatives of the class `x` and of the
+origin are integral at a place `v` other than `w` and its conjugate, then the rational part of the
+edge `(x, b)` is integral at `v`: the point of the edge is `c(x)` there. -/
+theorem proj_splitEdgeRationalPart_mem_of_ne {v : HeightOneSpectrum (𝓞 E)} (hvw : v ≠ w)
+    (hvc : v ≠ w.conjPlace) (hcx : c x ∈ integralOn E ι {v})
+    (hco : c (V.splitEdgeOrigin J c hw x t b) ∈ integralOn E ι {v})
+    (hJv : J ≤ integralOn E ι {v}) :
+    proj E ι v (V.finiteRationalEmbedding (V.splitEdgeRationalPart J c hc hw x t b)) ∈
+      (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers E).subtype).range := by
+  have h := congrArg (proj E ι v) (V.rep_mul_ofSplitPlace_eq J c hc hw x t b)
+  rw [map_mul, map_mul, map_mul, proj_ofSplitPlace_of_ne hw hvw hvc, mul_one, mul_assoc] at h
+  rw [eq_mul_inv_of_mul_eq h.symm]
+  exact mul_mem (mem_integralOn_iff.mp hcx v rfl) (inv_mem (mul_mem
+    (mem_integralOn_iff.mp hco v rfl)
+    (mem_integralOn_iff.mp (hJv (V.splitEdgeLevelPart J c hc hw x t b).property) v rfl)))
 
 /-- The **change of basis at the origin** of the edge `(x, b)`, for a level `J` and a
 representative `c(origin(x, b))` of the origin that are integral at `w`: the matrix in `GL_n(𝒪_w)`

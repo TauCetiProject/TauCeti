@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimes.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.ScalingExponent
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LetterEmbedding
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
-public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimes.ResidueField
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.APlaceOrbit
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ConjugateFixed
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 import TauCeti.RingTheory.Ideal.LiesOver
@@ -51,9 +50,14 @@ orbit), three times its divisor constant is bounded by
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.isEven_iff_hostPadicPrime_eq`: for a matching
   Frobenius cycle at a marked prime `l`, a letter `s` is even if and only if its infinite place
   induces `l`.
-* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.heckeScalingExponent_eq_mul_card_isEven`: for a
-  matching Frobenius cycle at a marked prime `l`, `D.heckeScalingExponent p ι l` equals
-  `x * D.b` times the number of even letters.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.exists_frobeniusCycle`: at a marked prime `l` there
+  is a Frobenius cycle whose letters are the a-places inducing `l` or `l.conjPlace`, with letter
+  maps the embeddings of the CM type or their conjugates.
+* `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.card_filter_hostPadicPrime_conjPlace`: as many
+  a-places induce a prime as induce its conjugate.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.heckeScalingExponent_eq_mul_card_isEven`: for any
+  Frobenius cycle whose letters index the a-places inducing a marked prime `l` or `l.conjPlace`,
+  `D.heckeScalingExponent p ι l` equals `x * D.b` times the number of even letters.
 * `TauCeti.OneSidedBound.AdmissibleData.three_mul_divisorConstant_le_of_heckeScalingExponent`: the
   divisor-constant bound in terms of `D.heckeScalingExponent`.
 
@@ -150,7 +154,7 @@ at a marked prime `l ∈ Λ`, if the letter map `T.ι s` agrees with `Φ.embeddi
 and its complex conjugate when `s` is odd (where `Φ = P.hostCMType (22 * D.e)`), then `s` is even
 if and only if the infinite place `τ` induces `l`. -/
 theorem IsMarked.isEven_iff_hostPadicPrime_eq {D : AdmissibleData P vacuumBound x} {F : Type*}
-    [NormedField F] [IsUltrametricDist F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    [NormedDivisionRing F] [IsUltrametricDist F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
     {ι : ℂ →+* F} {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))}
     (h : D.IsMarked p ι Λ) {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ)
     {N : ℕ} (T : FrobeniusCycle (Localization.AtPrime l.asIdeal) ι.integralScalarSubring N)
@@ -161,91 +165,113 @@ theorem IsMarked.isEven_iff_hostPadicPrime_eq {D : AdmissibleData P vacuumBound 
           (algebraMap (Localization.AtPrime l.asIdeal) (P.hostField (22 * D.e)) y)) :
     T.isEven s = true ↔
       P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l := by
-  let E := P.hostField (22 * D.e)
-  have hTp : T.p = p := h.frobeniusCycle_p_eq hl T
-  have hle : ∀ (ψ : E →+* ℂ),
-      (∀ y : Localization.AtPrime l.asIdeal,
-        (T.ι s y : ℂ) = ψ (algebraMap (Localization.AtPrime l.asIdeal) E y)) →
-      (ι.comp ψ).padicPrime p = l := fun ψ hψ ↦ by
-    have hsub : l.asIdeal ≤ ((ι.comp ψ).padicPrime p).asIdeal := fun z hz ↦ by
-      have hz_max : algebraMap (𝓞 E) (Localization.AtPrime l.asIdeal) z ∈
-          IsLocalRing.maximalIdeal (Localization.AtPrime l.asIdeal) := by
-        rw [← IsLocalization.AtPrime.map_eq_maximalIdeal l.asIdeal]
-        exact Ideal.mem_map_of_mem _ hz
-      obtain ⟨u, hu⟩ := T.dvd_ι_of_mem_maximalIdeal hz_max s
-      rw [RingHom.mem_padicPrime_iff, RingHom.comp_apply, RingOfIntegers.coe_eq_algebraMap,
-        IsScalarTower.algebraMap_apply (𝓞 E) (Localization.AtPrime l.asIdeal) E, ← hψ, hu,
-        Subring.coe_mul, Subring.coe_natCast, hTp, map_mul, map_natCast, norm_mul]
-      have hp_lt : ‖(p : F)‖ < 1 := by
-        have hmem := (RingHom.mem_padicPrime_iff (σ := ι.comp ψ) (p := p)).mp
-          ((ι.comp ψ).natCast_p_mem_padicPrime p)
-        simpa only [RingOfIntegers.coe_eq_algebraMap, map_natCast] using hmem
-      exact (mul_le_of_le_one_right (norm_nonneg _)
-        (RingHom.mem_integralScalarSubring.mp u.property)).trans_lt hp_lt
-    exact HeightOneSpectrum.ext_iff.mpr
-      ((l.isMaximal.eq_of_le ((ι.comp ψ).padicPrime p).isPrime.ne_top hsub).symm)
-  have hprime_eq : P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) =
+  have hprime := RingHom.padicPrime_comp_eq_of_localization p (T.ι s) fun z ↦ by
+    rw [hι, ← IsScalarTower.algebraMap_apply]
+  have hτ : P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) =
       (ι.comp ((P.hostCMType (22 * D.e)).embedding τ)).padicPrime p := by
-    simp only [Parameters.hostPadicPrime_def, Parameters.embedding_hostCMType]
-    -- `AlgHom.toRingHom` and the coercion to `RingHom` are definitionally equal
-    rfl
+    rw [P.hostPadicPrime_def, P.embedding_hostCMType, AlgHom.toRingHom_eq_coe]
+  rw [hτ]
   cases hs : T.isEven s
-  · simp only [Bool.false_eq_true, false_iff]
-    have hconj : (ι.comp (ComplexEmbedding.conjugate
-        ((P.hostCMType (22 * D.e)).embedding τ))).padicPrime p = l :=
-      hle _ fun y ↦ by simpa only [hs, Bool.false_eq_true, ↓reduceIte] using hι y
-    rw [RingHom.padicPrime_comp_star, ← hprime_eq] at hconj
-    intro heq
-    exact h.conjPlace_ne hl (heq ▸ hconj)
-  · simp only [true_iff, hprime_eq]
-    exact hle _ fun y ↦ by simpa only [hs, ↓reduceIte] using hι y
+  · simp only [hs, Bool.false_eq_true, ↓reduceIte, RingHom.padicPrime_comp_star] at hprime
+    simp only [Bool.false_eq_true, false_iff]
+    exact fun heq ↦ h.conjPlace_ne hl (heq ▸ hprime)
+  · simpa only [hs, ↓reduceIte, true_iff] using hprime
 
-/-- For a Frobenius cycle `T` at a marked prime `l ∈ Λ` whose letters index via `t` the a-places
-inducing `l` or `l.conjPlace` and whose letter maps agree with `Φ.embedding (t s)` (even `s`) and
-its complex conjugate (odd `s`), the Hecke scaling exponent `D.heckeScalingExponent p ι l` equals
+/-- **The Frobenius cycle of a marked prime.** At a marked prime `l ∈ Λ` there is a Frobenius cycle
+over `Localization.AtPrime l.asIdeal` and `ι.integralScalarSubring` whose letters are the a-places
+inducing `l` or `l.conjPlace`, with letter maps the embeddings of `P.hostCMType (22 * D.e)` at even
+letters and their complex conjugates at odd letters. -/
+theorem IsMarked.exists_frobeniusCycle {D : AdmissibleData P vacuumBound x} {F : Type*}
+    [NormedField F] [IsUltrametricDist F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    {ι : ℂ →+* F} {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))}
+    (h : D.IsMarked p ι Λ) {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
+    ∃ (N : ℕ) (T : FrobeniusCycle (Localization.AtPrime l.asIdeal) ι.integralScalarSubring N)
+      (t : ZMod N ≃ {τ : InfinitePlace (P.hostField (22 * D.e)) //
+        P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces ∧
+          (P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l ∨
+            P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l.conjPlace)}),
+      ∀ (s : ZMod N) (y : Localization.AtPrime l.asIdeal),
+        (T.ι s y : ℂ) = (if T.isEven s then (P.hostCMType (22 * D.e)).embedding (t s).val
+          else ComplexEmbedding.conjugate ((P.hostCMType (22 * D.e)).embedding (t s).val))
+            (algebraMap (Localization.AtPrime l.asIdeal) (P.hostField (22 * D.e)) y) := by
+  obtain ⟨τ, hτ, rfl⟩ := h.exists_mem_aPlaces l hl
+  obtain ⟨t, -, ht_inj, ht_succ, ht_range⟩ := D.exists_aPlaces_orbit ι
+    h.isExceptional.legendreSym_eq_neg_one h.isExceptional.odd_o₀ hτ
+  obtain ⟨T, -, -, hT_even, hT_ι⟩ := h.isExceptional.exists_frobeniusCycle ι
+    (by rw [orderOf_pow_of_dvd h.isExceptional.odd_o₀.pos.ne'
+        (P.o₀_dvd_orderOf_placeOfInt _ p), Nat.mul_div_cancel' (P.o₀_dvd_orderOf_placeOfInt _ p)])
+    ht_succ fun i ↦ ((ht_range (t i)).mp ⟨i, rfl⟩).2
+  -- Read the orbit of labels as an orbit of infinite places.
+  let t' := (Equiv.ofInjective t ht_inj).trans
+    ((P.hostPlaceEquiv (22 * D.e)).subtypeEquiv (q := (· ∈ Set.range t))
+      fun σ ↦ (ht_range _).symm).symm
+  have ht' (s) : P.hostPlaceEquiv (22 * D.e) (t' s).val = t s := by simp [t']
+  refine ⟨_, T, t', fun s y ↦ ?_⟩
+  rw [P.embedding_hostCMType, ht', hT_ι, P.coe_letterEmbedding]
+  by_cases hs : P.hostPadicPrime (22 * D.e) p ι (t s) = P.hostPadicPrime (22 * D.e) p ι τ
+  · rw [P.embeddingToward_of_eq _ hs, ite_eq_left ((hT_even s).mpr hs), AlgHom.toRingHom_eq_coe]
+  · rw [P.embeddingToward_of_ne _ hs, ite_eq_right (mt (hT_even s).mp hs),
+      AlgHom.toRingHom_eq_coe]
+
+open Classical in
+private theorem card_filter_hostPadicPrime_le_conjPlace {D : AdmissibleData P vacuumBound x}
+    {F : Type*} [NormedDivisionRing F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    (h : D.IsExceptional p) (ι : ℂ →+* F) (l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))) :
+    #{σ ∈ D.aPlaces | P.hostPadicPrime (22 * D.e) p ι σ = l} ≤
+      #{σ ∈ D.aPlaces | P.hostPadicPrime (22 * D.e) p ι σ = l.conjPlace} := by
+  refine Finset.card_le_card_of_injOn
+    (P.placeOfInt (22 * D.e) (-((p : ℤ) ^ P.o₀ p)) * ·) (fun σ hσ ↦ ?_)
+    (mul_right_injective _).injOn
+  simp only [Finset.coe_filter, Set.mem_ofPred_eq, D.mem_aPlaces] at hσ ⊢
+  rw [P.hostPadicPrime_placeOfInt_neg_pow_mul_eq_conjPlace _ ι σ h.legendreSym_eq_neg_one h.odd_o₀,
+    hσ.2, map_mul, hσ.1, mul_one, P.placeOfInt_neg_pow _ _ h.odd_o₀, map_pow,
+    P.o₀_eq_orderOf_unitsMap_placeOfInt (22 * D.e), pow_orderOf_eq_one]
+  exact ⟨rfl, rfl⟩
+
+open Classical in
+/-- At an exceptional prime, as many a-places induce a prime `l` as induce its conjugate: the
+multiplication by the signed Frobenius label `u(-p ^ o₀(p))` exchanges them. -/
+theorem IsExceptional.card_filter_hostPadicPrime_conjPlace {D : AdmissibleData P vacuumBound x}
+    {F : Type*} [NormedDivisionRing F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+    (h : D.IsExceptional p) (ι : ℂ →+* F) (l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))) :
+    #{σ ∈ D.aPlaces | P.hostPadicPrime (22 * D.e) p ι σ = l.conjPlace} =
+      #{σ ∈ D.aPlaces | P.hostPadicPrime (22 * D.e) p ι σ = l} :=
+  ((card_filter_hostPadicPrime_le_conjPlace h ι l.conjPlace).trans_eq
+    (by rw [conjPlace_conjPlace])).antisymm (card_filter_hostPadicPrime_le_conjPlace h ι l)
+
+/-- For any Frobenius cycle `T` with as many letters as there are a-places inducing a marked prime
+`l ∈ Λ` or `l.conjPlace`, the Hecke scaling exponent `D.heckeScalingExponent p ι l` equals
 `x * D.b` times the number of even letters. -/
 theorem IsMarked.heckeScalingExponent_eq_mul_card_isEven {D : AdmissibleData P vacuumBound x}
-    {F : Type*} [NormedField F] [IsUltrametricDist F] {p : ℕ} [Fact p.Prime]
-    [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+    {F : Type*} [NormedDivisionRing F] {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
     {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))}
     (h : D.IsMarked p ι Λ) {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ)
-    {N : ℕ} (T : FrobeniusCycle (Localization.AtPrime l.asIdeal) ι.integralScalarSubring N)
+    {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N : ℕ} (T : FrobeniusCycle W R N)
     {Q : InfinitePlace (P.hostField (22 * D.e)) → Prop}
     (hQ : ∀ τ : InfinitePlace (P.hostField (22 * D.e)),
       Q τ ↔ P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces ∧
         (P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l ∨
           P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l.conjPlace))
-    (t : ZMod N ≃ Subtype Q)
-    (hι : ∀ (s : ZMod N) (y : Localization.AtPrime l.asIdeal),
-      (T.ι s y : ℂ) = (if T.isEven s then (P.hostCMType (22 * D.e)).embedding (t s).val
-        else ComplexEmbedding.conjugate ((P.hostCMType (22 * D.e)).embedding (t s).val))
-          (algebraMap (Localization.AtPrime l.asIdeal) (P.hostField (22 * D.e)) y)) :
+    (t : ZMod N ≃ Subtype Q) :
     letI := T.neZero
     D.heckeScalingExponent p ι l =
       x * D.b * (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = true).card := by
   have := T.neZero
   classical
+  have hN : N = #{σ ∈ D.aPlaces | P.hostPadicPrime (22 * D.e) p ι σ = l ∨
+      P.hostPadicPrime (22 * D.e) p ι σ = l.conjPlace} := by
+    rw [← ZMod.card N, Fintype.card_congr (t.trans
+      ((P.hostPlaceEquiv (22 * D.e)).subtypeEquiv (q := fun σ ↦ σ ∈ D.aPlaces ∧
+        (P.hostPadicPrime (22 * D.e) p ι σ = l ∨ P.hostPadicPrime (22 * D.e) p ι σ = l.conjPlace))
+        hQ)), Fintype.card_subtype]
+    exact congrArg Finset.card (by ext; simp)
+  rw [Finset.filter_or, Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr
+    fun _ _ h₁ h₂ ↦ h.conjPlace_ne hl (h₂.symm.trans h₁)),
+    h.isExceptional.card_filter_hostPadicPrime_conjPlace ι l] at hN
+  have := T.two_mul_card_filter_isEven
   rw [D.heckeScalingExponent_def]
   congr 1
-  refine Finset.card_bij
-    (fun σ hσ ↦ t.symm ⟨(P.hostPlaceEquiv (22 * D.e)).symm σ, (hQ _).mpr ?_⟩)
-    (fun σ hσ ↦ ?_) (fun σ₁ h₁ σ₂ h₂ heq ↦ ?_) (fun s hs ↦ ?_)
-  · simp only [Finset.mem_filter] at hσ
-    simpa only [Equiv.apply_symm_apply] using ⟨hσ.1, Or.inl hσ.2⟩
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-    rw [h.isEven_iff_hostPadicPrime_eq hl T _ (t _).val (hι _), Equiv.apply_symm_apply,
-      Equiv.apply_symm_apply]
-    exact hσ.2
-  · have := congrArg (fun s ↦ P.hostPlaceEquiv (22 * D.e) (t s).val) heq
-    simpa only [Equiv.apply_symm_apply] using this
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs
-    refine ⟨P.hostPlaceEquiv (22 * D.e) (t s).val, ?_, ?_⟩
-    · simp only [Finset.mem_filter]
-      exact ⟨((hQ (t s).val).mp (t s).property).1,
-        (h.isEven_iff_hostPadicPrime_eq hl T s (t s).val (hι s)).mp hs⟩
-    · apply t.injective
-      ext
-      simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+  omega
 
 /-- **Divisor-constant bound from the a-place count.** For any Frobenius cycle `T` with `T.p = p`
 whose even letters count the a-places inducing `l`, three times the divisor constant at the source

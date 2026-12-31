@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.InducedPrime
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Localization
+public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SignedFrobenius
@@ -41,6 +42,8 @@ is odd, advancing `σ` by the signed label `u(-p ^ e)` swaps `l` and `l.conjPlac
 
 ## Main results
 
+* `TauCeti.OneSidedBound.Parameters.coe_letterEmbedding`: `letterEmbedding` is the restriction of
+  `embeddingToward` to the local ring at `l`.
 * `TauCeti.OneSidedBound.Parameters.padicPrime_comp_embeddingToward`: if `σ` induces `l` or its
   conjugate, then `embeddingToward` induces `l`.
 * `TauCeti.OneSidedBound.Parameters.natCast_dvd_letterEmbedding_sub_pow`: the Frobenius congruence
@@ -174,6 +177,21 @@ theorem coe_letterEmbedding_algebraMap (P : Parameters) (s : ℕ) (ι : ℂ →+
       P.embeddingToward s p ι l σ (algebraMap (𝓞 (P.hostField s)) (P.hostField s) z) := by
   simp only [letterEmbedding, RingHom.comp_apply, Localization.localRingHom_to_map,
     RingHom.id_apply, RingHom.coe_localizationToIntegralScalars_algebraMap]
+
+/-- On all of `Localization.AtPrime l.asIdeal`, `letterEmbedding` agrees with `embeddingToward`. -/
+theorem coe_letterEmbedding (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    {l : HeightOneSpectrum (𝓞 (P.hostField s))} {σ : (ZMod (P.q₁ s))ˣ}
+    (hσ : P.hostPadicPrime s p ι σ = l ∨ P.hostPadicPrime s p ι σ = l.conjPlace)
+    (y : Localization.AtPrime l.asIdeal) :
+    (P.letterEmbedding s p ι l σ hσ y : ℂ) =
+      P.embeddingToward s p ι l σ (algebraMap (Localization.AtPrime l.asIdeal) _ y) := by
+  have hhom : ι.integralScalarSubring.subtype.comp (P.letterEmbedding s p ι l σ hσ) =
+      (P.embeddingToward s p ι l σ).comp
+        (algebraMap (Localization.AtPrime l.asIdeal) (P.hostField s)) :=
+    IsLocalization.ringHom_ext l.asIdeal.primeCompl <| RingHom.ext fun z ↦ by
+      simp only [RingHom.comp_apply, Subring.coe_subtype, P.coe_letterEmbedding_algebraMap,
+        ← IsScalarTower.algebraMap_apply]
+  exact RingHom.congr_fun hhom y
 
 /-- On fractions `z / t`, `letterEmbedding` sends `z / t` to
 `embeddingToward z / embeddingToward t`. -/

@@ -9,8 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
 
-import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.ParahoricLift
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 
 /-!
@@ -22,8 +21,6 @@ ring and the ring of integers of the completion `K_v`, connected by the local ho
 `v.localizationToCompletionIntegers : R_v →+* 𝒪_v`.
 
 This file lifts general linear matrices and parahoric cosets from `𝒪_v` to `R_v`:
-* every matrix in `GL_n(𝒪_v)` lifts to `GL_n(R_v)` with the same residue-field reduction
-  (`IsDedekindDomain.HeightOneSpectrum.exists_gl_localization_residue_eq`),
 * the natural map on parahoric coset spaces `GL_n(R_v) / P_τ(R_v) → GL_n(𝒪_v) / P_τ(𝒪_v)` is a
   bijection (`IsDedekindDomain.HeightOneSpectrum.parahoricCosetsEquivCompletion`), and
 * a matrix in `GL_n(K)` whose image in `GL_n(K_v)` lies in `GL_n(𝒪_v)` descends to `GL_n(R_v)`
@@ -36,8 +33,6 @@ This file lifts general linear matrices and parahoric cosets from `𝒪_v` to `R
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.exists_gl_localization_residue_eq`: lifting from `GL_n(𝒪_v)`
-  to `GL_n(R_v)` modulo the maximal ideal.
 * `IsDedekindDomain.HeightOneSpectrum.parahoricCosetsEquivCompletion_mk`: value of
   `parahoricCosetsEquivCompletion` on a coset representative.
 * `IsDedekindDomain.HeightOneSpectrum.exists_gl_localization_of_map_eq`: descending a matrix in
@@ -53,25 +48,11 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R]
   [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- Every element of `GL n 𝒪_v` has a lift to `GL n R_v` with the same residue-field reduction. -/
-theorem exists_gl_localization_residue_eq (v : HeightOneSpectrum R)
-    {n : Type*} [Fintype n] [DecidableEq n]
-    (g' : GL n (v.adicCompletionIntegers K)) :
-    ∃ g : GL n (Localization.AtPrime v.asIdeal),
-      (GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := K)) g).val.map
-        (residue _) = g'.val.map (residue _) := by
-  let φ := algebraMap (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers K)
-  have hsurj : Function.Surjective ((residue (v.adicCompletionIntegers K)).comp φ) := fun y ↦ by
-    obtain ⟨r, hr⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) y
-    exact ⟨algebraMap R _ r, by simpa [φ] using hr⟩
-  have : IsLocalHom ((residue (v.adicCompletionIntegers K)).comp φ) :=
-    RingHom.isLocalHom_comp _ _
-  obtain ⟨g, hg⟩ := GeneralLinearGroup.map_surjective
-    ((residue (v.adicCompletionIntegers K)).comp φ) hsurj (GeneralLinearGroup.map (residue _) g')
-  rw [GeneralLinearGroup.map_comp, MonoidHom.comp_apply] at hg
-  exact ⟨g, by
-    simpa only [φ, v.algebraMap_localization_adicCompletionIntegers (K := K),
-      GeneralLinearGroup.val_map_apply] using congrArg Units.val hg⟩
+private theorem residue_comp_algebraMap_localization_surjective (v : HeightOneSpectrum R) :
+    Function.Surjective ((residue (v.adicCompletionIntegers K)).comp
+      (algebraMap (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers K))) := fun y ↦ by
+  obtain ⟨r, hr⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) y
+  exact ⟨algebraMap R _ r, by rwa [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]⟩
 
 /-- The natural map on parahoric cosets induced by `R_v → 𝒪_v` is a bijection. -/
 def parahoricCosetsEquivCompletion (v : HeightOneSpectrum R)
@@ -80,34 +61,9 @@ def parahoricCosetsEquivCompletion (v : HeightOneSpectrum R)
         parahoricSubgroup τ (maximalIdeal (Localization.AtPrime v.asIdeal)) ≃
       GL n (v.adicCompletionIntegers K) ⧸
         parahoricSubgroup τ (maximalIdeal (v.adicCompletionIntegers K)) :=
-  let f : GL n (Localization.AtPrime v.asIdeal) →* GL n (v.adicCompletionIntegers K) :=
-    GeneralLinearGroup.map
-      (algebraMap (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers K))
-  have hcomap :
-      parahoricSubgroup τ (maximalIdeal (Localization.AtPrime v.asIdeal)) =
-        (parahoricSubgroup τ (maximalIdeal (v.adicCompletionIntegers K))).comap f := by
-    ext g
-    simp only [Subgroup.mem_comap, mem_parahoricSubgroup, f, GeneralLinearGroup.val_map_apply,
-      Matrix.map_apply, mem_maximalIdeal, mem_nonunits_iff, _root_.isUnit_map_iff]
-  have hsurj : Function.Surjective fun g : GL n (Localization.AtPrime v.asIdeal) ↦
-      (QuotientGroup.mk (f g) : GL n (v.adicCompletionIntegers K) ⧸
-        parahoricSubgroup τ (maximalIdeal (v.adicCompletionIntegers K))) := by
-    intro b
-    obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective b
-    obtain ⟨g, hfg⟩ := v.exists_gl_localization_residue_eq (K := K) g'
-    refine ⟨g, QuotientGroup.eq.mpr ((mem_parahoricSubgroup _ _).mpr ?_)⟩
-    intro a c hac
-    rw [← residue_eq_zero_iff]
-    have hres_inv : (((f g)⁻¹ * g').val).map (residue _) = 1 := by
-      rw [Units.val_mul, Matrix.map_mul, ← hfg,
-        ← v.algebraMap_localization_adicCompletionIntegers (K := K),
-        ← Matrix.map_mul, ← Units.val_mul, inv_mul_cancel,
-        Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
-    have := congrFun (congrFun hres_inv a) c
-    simpa only [Matrix.map_apply, Matrix.one_apply,
-      show a ≠ c from fun h ↦ by subst h; exact hac.ne rfl, ↓reduceIte] using this
-  (Subgroup.quotientEquivOfEq hcomap).trans
-    (TauCeti.QuotientGroup.congrComapOfSurjectiveMk f _ hsurj)
+  parahoricCosetsEquivOfIsLocalHom
+    (algebraMap (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers K))
+    v.residue_comp_algebraMap_localization_surjective τ
 
 /-- `parahoricCosetsEquivCompletion` sends the coset of `g` to the coset of its image in
 `GL n 𝒪_v`. -/
@@ -118,9 +74,8 @@ theorem parahoricCosetsEquivCompletion_mk (v : HeightOneSpectrum R)
     v.parahoricCosetsEquivCompletion (K := K) τ (QuotientGroup.mk g) =
       QuotientGroup.mk
         (GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := K)) g) := by
-  simp only [parahoricCosetsEquivCompletion, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk]
-  rw [← v.algebraMap_localization_adicCompletionIntegers (K := K)]
-  exact TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk _ _ _ g
+  rw [parahoricCosetsEquivCompletion, parahoricCosetsEquivOfIsLocalHom_mk,
+    v.algebraMap_localization_adicCompletionIntegers (K := K)]
 
 /-- If a matrix in `GL n K` has completion image lying in `GL n 𝒪_v`, it lifts to `GL n R_v`. -/
 theorem exists_gl_localization_of_map_eq (v : HeightOneSpectrum R)

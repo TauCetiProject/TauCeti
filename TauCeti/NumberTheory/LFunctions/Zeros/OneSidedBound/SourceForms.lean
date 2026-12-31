@@ -10,7 +10,11 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FreeLeve
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Source
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
+
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.OneRow
 
 /-!
 # The source forms of an admissible datum
@@ -33,11 +37,19 @@ semistandard tableaux of the source diagrams.
 * `TauCeti.OneSidedBound.AdmissibleData.sourceWeightRep`: the coefficient representation of the
   source weight in tableau coordinates.
 * `TauCeti.OneSidedBound.AdmissibleData.sourceForms`: the source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.sourceWeightPlaceEquivSym`: the tableaux of the source
+  diagram at an a-place as multisets of size `x * D.b`.
 
 ## Main results
 
 * `TauCeti.OneSidedBound.AdmissibleData.mem_sourceForms_iff`: a coinduced function is a source form
   exactly when it is invariant under right translation by the source level.
+* `TauCeti.OneSidedBound.AdmissibleData.sourceForms_eq_weightSpace`: the source forms are the
+  invariants of the source level.
+* `TauCeti.OneSidedBound.AdmissibleData.sourceLevel_le_integralOn`: the source level is integral at
+  every set of places.
+* `TauCeti.OneSidedBound.AdmissibleData.schurRep_sourceWeightDiagram_of_notMem_aPlaces`: the source
+  weight is trivial outside the a-places.
 * `TauCeti.OneSidedBound.AdmissibleData.mackeySubgroup_sourceLevel_eq_bot`: the source level is
   free.
 * `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_sourceLevel`: the source level has finitely
@@ -94,6 +106,12 @@ theorem isUnitaryLevel_sourceLevel : IsUnitaryLevel D.sourceLevel :=
     (span_singleton_eq_bot.not.mpr D.auxiliaryLevelFactor_ne_zero)
     (span_singleton_eq_bot.not.mpr D.πN_ne_zero)
 
+/-- The source level is integral at every set of places. -/
+theorem sourceLevel_le_integralOn (S : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E))) :
+    D.sourceLevel ≤ finiteAdelicUnitaryGroup.integralOn E (Fin n₀) S :=
+  D.isUnitaryLevel_sourceLevel.le_integralAdelicUnitaryGroup.trans
+    (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S)
+
 /-- **The source level is free**: all its class stabilizers on the definite source space are
 trivial, as it imposes trivial reduction at an auxiliary place. -/
 @[simp]
@@ -115,6 +133,37 @@ instance finite_quotient_sourceLevel : Finite (DoubleCoset.Quotient
   (D.finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnitaryLevel_le
     (by simp only [Fintype.card_fin]; omega) D.principalUnitaryLevel_le_sourceLevel).1
 
+/-! ### The source weight at one place -/
+
+/-- Outside the a-places the untwisted Schur representation of the source weight is trivial, over
+every commutative ring. -/
+theorem schurRep_sourceWeightDiagram_of_notMem_aPlaces {τ : InfinitePlace E}
+    [DecidableEq (BoundedSSYT n₀ (D.sourceWeightDiagram τ))]
+    (hτ : P.hostPlaceEquiv (22 * D.e) τ ∉ D.aPlaces) {R : Type*} [CommRing R]
+    (g : Matrix.GeneralLinearGroup (Fin n₀) R) : schurRep (D.sourceWeightDiagram τ) 0 g = 1 := by
+  have h := D.sourceWeightDiagram_eq_bot_of_notMem_aPlaces hτ
+  generalize D.sourceWeightDiagram τ = μ at *
+  subst h
+  exact schurRep_bot_zero g
+
+/-- At an a-place `τ`, the bounded semistandard tableaux of the source diagram are the multisets of
+size `x * D.b` on `Fin n₀`: a tableau with one row is the multiset of its entries. -/
+def sourceWeightPlaceEquivSym {τ : InfinitePlace E}
+    (hτ : P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces) :
+    BoundedSSYT n₀ (D.sourceWeightDiagram τ) ≃ Sym (Fin n₀) (x * D.b) :=
+  (BoundedSSYT.rowMultisetEquiv (D.colLen_sourceWeightDiagram_le_one τ 0)).trans
+    (Sym.cast (D.card_sourceWeightDiagram_of_mem_aPlaces hτ))
+
+/-- The multiplicity of `i` in the multiset of a tableau is the weight of the tableau at `i`. -/
+@[simp]
+theorem count_sourceWeightPlaceEquivSym {τ : InfinitePlace E}
+    (hτ : P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces)
+    (A : BoundedSSYT n₀ (D.sourceWeightDiagram τ)) (i : Fin n₀) :
+    Multiset.count i (D.sourceWeightPlaceEquivSym hτ A : Multiset (Fin n₀)) = A.weight i := by
+  simp only [sourceWeightPlaceEquivSym, Equiv.trans_apply, Sym.coe_cast,
+    BoundedSSYT.rowMultisetEquiv_apply_coe, ← Multiset.toFinsupp_apply,
+    BoundedSSYT.weight_eq_toFinsupp (D.colLen_sourceWeightDiagram_le_one τ 0)]
+
 /-! ### The source forms -/
 
 variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
@@ -134,15 +183,20 @@ abbrev sourceForms : Submodule ℂ (Representation.coindV (X₀).finiteRationalE
     ((X₀).coefficientRep D.sourceWeightRep)) :=
   (X₀).algebraicModularFormsOfLevel D.sourceWeightRep D.sourceLevel 1
 
+/-- The source forms are the invariants of the source level in the space of coinduced functions:
+smoothness is automatic, the level being open. -/
+theorem sourceForms_eq_weightSpace : D.sourceForms =
+    Representation.weightSpace ((Representation.coind (X₀).finiteRationalEmbedding
+      ((X₀).coefficientRep D.sourceWeightRep)).comp D.sourceLevel.subtype) 1 :=
+  (X₀).algebraicModularFormsOfLevel_one_of_isOpen _ D.isUnitaryLevel_sourceLevel.isOpen
+
 /-- **Membership in the source forms.** A coinduced function is a source form exactly when it is
 invariant under right translation by the source level: smoothness is automatic, the level being
 open. -/
 theorem mem_sourceForms_iff {φ : Representation.coindV (X₀).finiteRationalEmbedding
     ((X₀).coefficientRep D.sourceWeightRep)} :
     φ ∈ D.sourceForms ↔ ∀ (u : D.sourceLevel) (g), φ.val (g * u) = φ.val g := by
-  rw [sourceForms,
-    (X₀).algebraicModularFormsOfLevel_one_of_isOpen _ D.isUnitaryLevel_sourceLevel.isOpen,
-    Representation.mem_weightSpace_coind_comp_subtype_iff]
+  rw [D.sourceForms_eq_weightSpace, Representation.mem_weightSpace_coind_comp_subtype_iff]
   simp only [one_apply, one_smul]
 
 /-- **The dimension of the source forms** is the number of rational classes of the source level

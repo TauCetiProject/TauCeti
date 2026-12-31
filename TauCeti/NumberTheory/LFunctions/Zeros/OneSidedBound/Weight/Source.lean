@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ShortSourceBudget
 
 /-!
@@ -63,6 +62,25 @@ theorem colLen_sourceWeightDiagram_of_mem {v : InfinitePlace (P.hostField (22 * 
     (D.sourceWeightDiagram v).colLen c.2 = 1 := by
   rw [D.sourceWeightDiagram_def] at hc ⊢
   rw [YoungDiagram.colLen_rect, ite_eq_left (YoungDiagram.mem_rect.mp hc).2]
+
+/-- The source diagram has at most one row at every place. -/
+theorem colLen_sourceWeightDiagram_le_one (v : InfinitePlace (P.hostField (22 * D.e))) (j : ℕ) :
+    (D.sourceWeightDiagram v).colLen j ≤ 1 := by
+  rw [D.sourceWeightDiagram_def, YoungDiagram.colLen_rect]
+  split_ifs <;> omega
+
+/-- At an a-place the source diagram has `x * D.b` boxes. -/
+theorem card_sourceWeightDiagram_of_mem_aPlaces {v : InfinitePlace (P.hostField (22 * D.e))}
+    (hv : P.hostPlaceEquiv (22 * D.e) v ∈ D.aPlaces) :
+    (D.sourceWeightDiagram v).card = x * D.b := by
+  rw [D.sourceWeightDiagram_def, ite_eq_left (D.mem_aPlaces.mp hv), YoungDiagram.card_rect, one_mul]
+
+/-- Outside the a-places the source diagram is empty. -/
+theorem sourceWeightDiagram_eq_bot_of_notMem_aPlaces
+    {v : InfinitePlace (P.hostField (22 * D.e))}
+    (hv : P.hostPlaceEquiv (22 * D.e) v ∉ D.aPlaces) : D.sourceWeightDiagram v = ⊥ := by
+  rw [D.sourceWeightDiagram_def, ite_eq_right (by rwa [← D.mem_aPlaces]),
+    YoungDiagram.rect_zero_right]
 
 /-- The initial definite rank is greater than one, so no column of the source weight has
 full height. -/

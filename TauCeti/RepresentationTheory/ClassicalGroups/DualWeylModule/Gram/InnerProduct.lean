@@ -147,8 +147,8 @@ theorem coords_rat_smul (q : ℚ) (x : WeylCoord N μ) : (q • x).coords = q �
 /-- The coordinates of a finite sum are the sum of the coordinates. -/
 @[simp]
 theorem coords_sum {ι : Type*} (s : Finset ι) (f : ι → WeylCoord N μ) :
-    (∑ i ∈ s, f i).coords = ∑ i ∈ s, (f i).coords :=
-  map_sum (toCoords N μ) f s
+    (∑ i ∈ s, f i).coords = ∑ i ∈ s, (f i).coords := by
+  simpa only [toCoords_apply] using map_sum (toCoords N μ) f s
 
 /-- `WeylCoord N μ` is finite dimensional over `ℂ`. -/
 instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
