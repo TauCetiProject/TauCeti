@@ -57,8 +57,8 @@ scalars along the first-order automorphism `1 + e (S ⊗ D_ξ)` is an equivarian
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_eq_of_hasSum`: its sum determines `b (g, ξ)`.
 * `isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift`, in the namespace
   `TauCeti.CurrentAlgebra`: the conjugation formula and the product law. The versions with the
-  suffixes `_loop` and `_specialLinear` are for all loops of a group whose loops fix the center, and
-  for `SLₙ`.
+  suffixes `_loop` and `_specialLinear` are for all loops of a group, if they fix the functions
+  `ψ y` on `PGL₂`-opers, and for `SLₙ`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie_loop`: for a group whose loops fix the
   center and form a perfect group, the elements `b (g, ·)` turn the bracket
   `⁅D_ξ, D_η⁆ = D_ζ + ad c` into the correction of `D_ζ` changed by `c`. The version for `SLₙ` is
@@ -320,12 +320,12 @@ local notation "DS[" ξ "]" => derivationLieAlgebra.baseChange S (D₀ ξ : deri
 local notation "b[" ξ "]" => baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ
 
 /-- **The inner correction of `D_ξ` under all loops with coefficients in `S`**, for a group `G`
-whose loops with coefficients in `S` fix `1 ⊗ z` for every `z` in the center of `Û`. Conjugating the
-extension of `D_ξ` to `S ⊗[K] Û` by a loop `g` adds the inner derivation of `b (g, ξ)`, and
-`b (g g', ξ) = b (g, ξ) + g · b (g', ξ)`. -/
+whose loops with coefficients in `S` fix `1 ⊗ ψ y` for every function `y` on `PGL₂`-opers.
+Conjugating the extension of `D_ξ` to `S ⊗[K] Û` by a loop `g` adds the inner derivation of
+`b (g, ξ)`, and `b (g g', ξ) = b (g, ξ) + g · b (g', ξ)`. -/
 theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_loop
-    (hfix : ∀ g (z : Subalgebra.center K Û),
-      baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g (1 ⊗ₜ (z : Û)) = 1 ⊗ₜ (z : Û))
+    (hfix : ∀ g y, baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g (1 ⊗ₜ (ψ y : Û)) =
+      1 ⊗ₜ (ψ y : Û))
     (ξ : CompletedDifferential Unit K) :
     derivationLieAlgebra.IsInnerCorrection (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
       DS[ξ] b[ξ] := by
@@ -352,7 +352,7 @@ theorem baseChangeLoopOperCorrection_lie_loop
       b[ζ] g + (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g c - c) := by
   have hb (ξ : CompletedDifferential Unit K) :=
     isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_loop h
-      (fun g z ↦ hfix g _ (Algebra.TensorProduct.tmul_mem_center_baseChange 1 z.property)) ξ
+      (fun g y ↦ hfix g _ (Algebra.TensorProduct.tmul_mem_center_baseChange 1 (ψ y).property)) ξ
   have hζ := (hb ζ).add_innerDerivation c
   rw [← hc] at hζ
   rw [← Ring.lie_def]
@@ -385,9 +385,9 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
       (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û))
       (baseChangeLoopOperCorrection S h ξ) :=
   isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_loop h
-    (fun g z ↦
+    (fun g y ↦
       baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
-        hΦ hΦs a g 1 z.property) ξ
+        hΦ hΦs a g 1 (sugawaraOperHom hΦ hΦs h y).property) ξ
 
 local notation "DS[" ξ "]" => derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û)
 local notation "b[" ξ "]" => baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
@@ -48,7 +48,9 @@ the image of the Lie algebra of `G_D`. The two have the same dimension, since th
 * `TauCeti.DynkinType.ChevalleyDatum.tangentMatrix_tangentLieEquiv`: the isomorphism over `ℚ` in
   terms of matrices.
 * `TauCeti.DynkinType.ChevalleyDatum.tangentLieEquiv_rootGenerator`: it sends the simple root
-  generators to the normalized root vectors.
+  generators to the normalized root vectors; `tangentLieEquiv_lieBasis_e` and
+  `tangentLieEquiv_lieBasis_f`, in the same namespace, are its cases for the raising and lowering
+  generators.
 * `TauCeti.DynkinType.ChevalleyDatum.dualCotangentSpaceLieEquiv_tmul`: the isomorphism over `K` in
   terms of the one over `ℚ`.
 * `TauCeti.DynkinType.ChevalleyDatum.isKilling_dual_cotangentSpace`: the Lie algebra of `G_D` over
@@ -92,10 +94,10 @@ theorem finrank_dual_cotangentSpace :
   rw [e.finrank_eq]
   simp
 
-/-- The matrix of a tangent vector to `G_D` over `ℚ`. -/
-private noncomputable def tangentMatrixHom : 𝔤ℚ →ₗ⁅ℚ⁆ Matrix (Fin D.dim) (Fin D.dim) ℚ :=
-  (GeneralLinear.tangentLieEquivMatrix (R := ℤ) (B := ℚ) D.dim).toLieHom.comp
-    (HopfIdeal.quotientLieHom (B := ℚ) _)
+/-- The matrix of a tangent vector to `G_D` over `ℚ`: an abbreviation for
+`TauCeti.GeneralLinear.tangentMatrixLieHom` at the closed immersion of `G_D` in `GLₙ`. -/
+private noncomputable abbrev tangentMatrixHom : 𝔤ℚ →ₗ⁅ℚ⁆ Matrix (Fin D.dim) (Fin D.dim) ℚ :=
+  GeneralLinear.tangentMatrixLieHom (Bialgebra.Quotient.mkBialgHom (HopfIdeal.toIdeal _))
 
 /-- The matrix of the action of the pinned Lie algebra, in the weight basis. -/
 private noncomputable def repMatrixHom :
@@ -103,23 +105,20 @@ private noncomputable def repMatrixHom :
   ((LinearMap.toMatrixAlgEquiv D.rationalBasis).toAlgHom.toLieHom).comp
     (D.representation.toLieHom.comp (_root_.UniversalEnvelopingAlgebra.ι ℚ))
 
-private theorem tangentMatrixHom_apply (d : 𝔤ℚ) :
-    D.tangentMatrixHom d =
-      GeneralLinear.tangentMatrix D.dim (HopfIdeal.quotientLieHom (B := ℚ) _ d) := by
-  simp [tangentMatrixHom]
-
 private theorem repMatrixHom_apply (x : t.lieAlgebra ht) :
     D.repMatrixHom x = LinearMap.toMatrix D.rationalBasis D.rationalBasis
       (D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) := by
   ext i j
-  exact (LinearMap.toMatrixAlgEquiv_apply _ _ _ _).trans (LinearMap.toMatrix_apply _ _ _ _ _).symm
+  rw [repMatrixHom, LieHom.comp_apply, LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.coe_toLieHom,
+    AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
 
 private theorem tangentMatrixHom_injective : Function.Injective D.tangentMatrixHom :=
-  (GeneralLinear.tangentLieEquivMatrix (R := ℤ) (B := ℚ) D.dim).injective.comp
-    (HopfIdeal.quotientLieHom_injective (B := ℚ) _)
+  GeneralLinear.tangentMatrixLieHom_injective_of_surjective _ Ideal.Quotient.mk_surjective
 
-private theorem repMatrixHom_injective : Function.Injective D.repMatrixHom :=
-  (LinearMap.toMatrixAlgEquiv D.rationalBasis).injective.comp D.injective_representation_ι
+private theorem repMatrixHom_injective : Function.Injective D.repMatrixHom := by
+  intro x y hxy
+  rw [repMatrixHom_apply, repMatrixHom_apply] at hxy
+  exact D.injective_representation_ι ((LinearMap.toMatrix _ _).injective hxy)
 
 /-- The simple root generators act by the matrices of the normalized root vectors. -/
 private theorem repMatrixHom_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :
@@ -127,7 +126,8 @@ private theorem repMatrixHom_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :
       D.tangentMatrixHom (kostantToralRootVector (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
         D.representation D.lattice D.representation_mem_lattice
         D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight (B := ℚ) i) := by
-  rw [tangentMatrixHom_apply, tangentMatrix_kostantToralRootVector, repMatrixHom_apply]
+  rw [GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply, tangentMatrix_kostantToralRootVector,
+    repMatrixHom_apply]
   ext r s
   rw [LinearMap.toMatrix_apply, Matrix.map_apply, kostantRootGeneratorIntMatrix_apply,
     ← D.rationalBasis_repr_coe, coe_kostantRootOperator_apply, D.rationalBasis_apply]
@@ -147,9 +147,10 @@ private theorem range_repMatrixHom : D.repMatrixHom.range = D.tangentMatrixHom.r
     · exact ⟨_, by simpa using (D.repMatrixHom_rootGenerator (.inr i)).symm⟩
   rw [← LieSubalgebra.toSubmodule_inj]
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
-  exact (LinearMap.finrank_range_of_inj D.repMatrixHom_injective).trans
-    (((t.finrank_lieAlgebra ht).trans D.finrank_tangent.symm).trans
-      (LinearMap.finrank_range_of_inj D.tangentMatrixHom_injective).symm)
+  rw [LieHom.range_toSubmodule, LieHom.range_toSubmodule,
+    LinearMap.finrank_range_of_inj D.repMatrixHom_injective,
+    LinearMap.finrank_range_of_inj D.tangentMatrixHom_injective, t.finrank_lieAlgebra ht,
+    D.finrank_tangent]
 
 /-- **The pinned Lie algebra is the Lie algebra of the Chevalley group over `ℚ`.** An element `x`
 corresponds to the tangent vector whose matrix is the action of `x` in the weight basis
@@ -166,21 +167,43 @@ theorem tangentMatrix_tangentLieEquiv (x : t.lieAlgebra ht) :
     GeneralLinear.tangentMatrix D.dim (HopfIdeal.quotientLieHom (B := ℚ) _ (D.tangentLieEquiv x)) =
       LinearMap.toMatrix D.rationalBasis D.rationalBasis
         (D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ x)) := by
-  rw [← tangentMatrixHom_apply, ← repMatrixHom_apply]
-  exact congrArg Subtype.val ((LieEquiv.ofInjective _ D.tangentMatrixHom_injective).apply_symm_apply
-    (LieEquiv.ofEq _ _ (congrArg _ D.range_repMatrixHom)
-      (LieEquiv.ofInjective _ D.repMatrixHom_injective x)))
+  rw [← GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply, ← repMatrixHom_apply, tangentLieEquiv,
+    LieEquiv.trans_apply, LieEquiv.trans_apply,
+    ← LieEquiv.ofInjective_apply D.tangentMatrixHom D.tangentMatrixHom_injective,
+    LieEquiv.apply_symm_apply, LieEquiv.ofEq_apply, LieEquiv.ofInjective_apply]
 
-/-- The simple root generators correspond to the normalized root vectors of `G_D`. -/
-@[simp]
+/-- The simple root generators correspond to the normalized root vectors of `G_D`. This is tagged
+`simp↓` to match before `(t.lieBasis ht).rootGenerator` is rewritten in terms of the raising and
+lowering generators. -/
+@[simp↓]
 theorem tangentLieEquiv_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :
     D.tangentLieEquiv ((t.lieBasis ht).rootGenerator i) =
       kostantToralRootVector (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
         D.representation D.lattice D.representation_mem_lattice
         D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight (B := ℚ) i :=
   D.tangentMatrixHom_injective <| by
-    rw [← repMatrixHom_rootGenerator, repMatrixHom_apply, tangentMatrixHom_apply,
-      tangentMatrix_tangentLieEquiv]
+    rw [← repMatrixHom_rootGenerator, repMatrixHom_apply,
+      GeneralLinear.tangentMatrixLieHom_mkBialgHom_apply, tangentMatrix_tangentLieEquiv]
+
+/-- The simple raising generators correspond to the normalized positive root vectors of `G_D`. -/
+@[simp]
+theorem tangentLieEquiv_lieBasis_e (i : Fin t.rank) :
+    D.tangentLieEquiv ((t.lieBasis ht).e i) =
+      kostantToralRootVector (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+        D.representation D.lattice D.representation_mem_lattice
+        D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight (B := ℚ)
+          (.inl i) := by
+  rw [← tangentLieEquiv_rootGenerator, LieAlgebra.Basis.rootGenerator_inl]
+
+/-- The simple lowering generators correspond to the normalized negative root vectors of `G_D`. -/
+@[simp]
+theorem tangentLieEquiv_lieBasis_f (i : Fin t.rank) :
+    D.tangentLieEquiv ((t.lieBasis ht).f i) =
+      kostantToralRootVector (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
+        D.representation D.lattice D.representation_mem_lattice
+        D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight (B := ℚ)
+          (.inr i) := by
+  rw [← tangentLieEquiv_rootGenerator, LieAlgebra.Basis.rootGenerator_inr]
 
 /-- **The Lie algebra of the Chevalley group over a commutative `ℚ`-algebra `K`** is the extension
 of scalars of the pinned Lie algebra. -/
