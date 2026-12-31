@@ -92,6 +92,7 @@ included. -/
 def selmerSections : Set (SectionClasses p hx hy) :=
   {c | ∀ v : Place k, ∃ a : Points (R := v.Completion) p, RestrictsTo c a}
 
+/-- A class is Selmer if and only if it restricts to a point of `X(k_v)` at every place `v`. -/
 theorem mem_selmerSections_iff {c : SectionClasses p hx hy} :
     c ∈ selmerSections p hx hy ↔
       ∀ v : Place k, ∃ a : Points (R := v.Completion) p, RestrictsTo c a :=

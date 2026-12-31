@@ -12,8 +12,8 @@ import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 /-!
 # The place below a place in an extension of number fields
 
-Let `L/K` be an extension of number fields. A place `w` of `L`, finite or infinite, lies over exactly
-one place `w.under K` of `K`, and `K → L` extends to a homomorphism of completions
+Let `L/K` be an extension of number fields. A place `w` of `L`, finite or infinite, lies over
+exactly one place `w.under K` of `K`, and `K → L` extends to a homomorphism of completions
 `K_{w.under K} → L_w`. This file puts Mathlib's constructions for finite and for infinite places
 together for the type `TauCeti.GlobalNumberFields.Place` of all places, as needed for local
 conditions that range over all places.
