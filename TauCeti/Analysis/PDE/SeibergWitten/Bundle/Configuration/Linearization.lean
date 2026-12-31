@@ -46,8 +46,9 @@ the data which orient the determinant line of `ℒ`.
 * `TauCeti.SpinCStructure.gaugeFixedPotentialSection_circleSMulSectionEquiv`: gauge covariance of
   the zeroth-order part of `ℒ`.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_smul`: gauge covariance of `ℒ`.
-* `TauCeti.SpinCStructure.bijective_gaugeFixedLinearizationSection_smul_iff`: gauge transformations
-  preserve nondegeneracy.
+* `TauCeti.SpinCStructure.bijective_gaugeFixedLinearizationSection_smul_iff`,
+  `TauCeti.SpinCStructure.surjective_gaugeFixedLinearizationSection_smul_iff`: gauge transformations
+  preserve nondegeneracy and surjectivity of `ℒ`.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection_smul`: gauge covariance of `L_t`.
 
 ## References
@@ -324,6 +325,19 @@ theorem bijective_gaugeFixedLinearizationSection_smul_iff (u : C^∞⟮IB, B; �
   refine ((s.variationGaugeEquiv o hQ b ρ hρ u).bijective.of_comp_iff _).symm.trans
     (.trans (iff_of_eq (congrArg _ (funext fun σ ↦ ?_)))
       ((s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u).bijective.of_comp_iff' _))
+  exact gaugeFixedLinearizationSection_smul hs u c σ
+
+/-- **Gauge transformations preserve regularity**: the gauge-fixed linearization is surjective at
+`u • c` if and only if it is surjective at `c`. -/
+theorem surjective_gaugeFixedLinearizationSection_smul_iff (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+    (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
+    Function.Surjective (s.gaugeFixedLinearizationSection hs (u • c).connection.isConnectionForm
+        (u • c).spinor) ↔
+      Function.Surjective (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm
+        c.spinor) := by
+  refine ((s.variationGaugeEquiv o hQ b ρ hρ u).surjective.of_comp_iff _).symm.trans
+    (.trans (iff_of_eq (congrArg _ (funext fun σ ↦ ?_)))
+      ((s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u).comp_surjective _))
   exact gaugeFixedLinearizationSection_smul hs u c σ
 
 variable {oB : Manifold.Orientation IB B (Fin (2 + 2))} {j : SmoothAlmostComplexStructure IB B}
