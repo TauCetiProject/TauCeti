@@ -13,17 +13,16 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # Integer rectifiability is a local property
 
-The multiplicity and the orientation of a frame current `ω ↦ ∫ θ(x) ω_x(τ(x)) dμHE[k](x)` are
-determined by the current: two frame currents on `Ω` are equal only if the fields of `k`-vectors
-`θ τ₁ ∧ ⋯ ∧ τₖ` agree almost everywhere on `Ω`
-(`Distribution.ae_frameDensity_eq_of_frameCurrent_eq`).
+A frame current `ω ↦ ∫ θ(x) ω_x(τ(x)) dμHE[k](x)` determines its field of `k`-vectors
+`θ τ₁ ∧ ⋯ ∧ τₖ`: two frame currents on `Ω` are equal only if these fields agree almost everywhere
+on `Ω` (`Distribution.ae_frameDensity_eq_of_frameCurrent_eq`).
 
 Hence integer rectifiability is local: a current on `Ω` is integer-rectifiable as soon as every
 point of `Ω` has an open neighbourhood on which its restriction is
 (`Distribution.IsIntegerRectifiable.of_forall_exists_comp_monoCLM`). The multiplicities and frames
 of countably many of these restrictions are glued along a measurable choice of the neighbourhood;
-by uniqueness, near a point of one neighbourhood the glued data agree almost everywhere with the
-data given there, which gives local integrability and the approximate tangent planes.
+on one neighbourhood the field of `k`-vectors of the glued data agrees almost everywhere with the
+field given there, which gives local integrability and the approximate tangent planes.
 
 ## Main results
 

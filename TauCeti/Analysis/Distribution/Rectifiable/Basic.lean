@@ -277,8 +277,8 @@ theorem frameCurrent_eq_of_ae {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
     locallyIntegrableOn_zero hτ' (fun _ h ↦ absurd rfl h)
     (h.mono fun x hx hxΩ ω ↦ by simp [hx hxΩ ω])
 
-/-- **The data of a frame current are determined by the current.** If the frame currents of two
-locally integrable multiplicities with measurable orthonormal frames agree on `Ω`, the fields of
+/-- **A frame current determines its field of `k`-vectors.** If the frame currents of two locally
+integrable multiplicities with measurable orthonormal frames agree on `Ω`, the fields of
 `k`-vectors `θ τ₁ ∧ ⋯ ∧ τₖ` agree almost everywhere on `Ω`. -/
 theorem ae_frameDensity_eq_of_frameCurrent_eq {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
     (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
