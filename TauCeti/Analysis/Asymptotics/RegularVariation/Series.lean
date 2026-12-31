@@ -18,8 +18,9 @@ import TauCeti.Analysis.SumIntegralComparisons.NatFloor
 # Tails of regularly varying series
 
 Let `a` be a regularly varying sequence with index `ρ < -1`, in the sense that its extension
-`x ↦ a ⌈x⌉₊` to the real line is regularly varying. Then `a` is summable, and its tails satisfy the
-discrete form of Karamata's theorem,
+`x ↦ a ⌈x⌉₊` to the real line is regularly varying. Then `a` is summable
+(`TauCeti.IsRegularlyVarying.summable_of_natCeil`), and its tails satisfy the discrete form of
+Karamata's theorem,
 
 ```text
 ∑_{j ≥ k} a j ∼ k a k / (-(ρ + 1))     as k → ∞.
@@ -32,8 +33,6 @@ limit theorems and the analysis of a single large jump use.
 
 ## Main results
 
-* `TauCeti.IsRegularlyVarying.summable_of_natCeil`: a regularly varying sequence of index `ρ < -1`
-  is summable.
 * `TauCeti.IsRegularlyVarying.tendsto_tsum_nat_add_div_of_natCeil`: **Karamata's theorem for
   tails of series**, `(∑' j, a (j + k)) / (k a k) → (-(ρ + 1))⁻¹`.
 
@@ -59,18 +58,8 @@ namespace TauCeti
 
 variable {ρ : ℝ} {a : ℕ → ℝ}
 
-/-- A regularly varying sequence with index `ρ < -1` is summable. -/
-theorem IsRegularlyVarying.summable_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
-    (hρ : ρ < -1) : Summable a := by
-  have hε : 0 < (-1 - ρ) / 2 := by linarith
-  refine Summable.of_norm_bounded_eventually_nat
-    (Real.summable_nat_rpow.2 (show ρ + (-1 - ρ) / 2 < -1 by linarith)) ?_
-  filter_upwards [h.eventually_rpow_le_and_le_rpow_of_natCeil hε] with n hn
-  rw [Real.norm_of_nonneg ((Real.rpow_nonneg (Nat.cast_nonneg n) _).trans hn.1)]
-  exact hn.2
-
 /-- The rescaled step function `t ↦ a ⌊k t⌋₊ / a k` on `(1, ∞)` is dominated, for all large `k`,
-by `C 2 ^ (-σ) t ^ σ`, for any `σ > ρ` and `C > 1`. -/
+by `C 2 ^ (-σ) t ^ σ`, for any `ρ < σ ≤ 0` and `C > 1`. -/
 private theorem eventually_forall_norm_div_le (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
     {σ C : ℝ} (hσ : ρ < σ) (hσ0 : σ ≤ 0) (hC : 1 < C) :
     ∀ᶠ k : ℕ in atTop, ∀ t ∈ Ioi (1 : ℝ),
@@ -125,7 +114,11 @@ theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_natCeil
     refine h.tendsto_div_of_natCeil (Or.inl ht0.ne') tendsto_id ?_
     simpa [Function.comp_def, mul_comm] using
       (tendsto_nat_floor_mul_div_atTop ht0.le).comp tendsto_natCast_atTop_atTop
-  rw [integral_Ioi_rpow_of_lt hρ one_pos, Real.one_rpow, neg_div, ← div_neg, one_div] at hlim
+  have hval : ∫ t in Ioi (1 : ℝ), t ^ ρ = (-(ρ + 1))⁻¹ := by
+    have hρ1 : ρ + 1 ≠ 0 := by linarith
+    rw [integral_Ioi_rpow_of_lt hρ one_pos, Real.one_rpow]
+    field_simp
+  rw [hval] at hlim
   -- For large `k`, each integral is the normalized tail.
   refine hlim.congr' ?_
   have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
@@ -140,7 +133,7 @@ theorem IsRegularlyVarying.tendsto_tsum_nat_add_div_of_natCeil
     simp only [F, mul_div_cancel₀ _ hak.ne']
   simp only [F, integral_div]
   rw [integral_comp_mul_left_Ioi (fun t ↦ a ⌊t⌋₊) 1 hk0, mul_one,
-    integral_Ioi_natFloor_eq_tsum k (by simpa using hi), smul_eq_mul, div_eq_mul_inv,
-    div_eq_mul_inv, mul_inv, mul_comm (k : ℝ)⁻¹, mul_assoc]
+    integral_Ioi_natFloor_eq_tsum k (by simpa using hi), smul_eq_mul]
+  field_simp
 
 end TauCeti

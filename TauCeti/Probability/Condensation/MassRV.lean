@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.Series
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
 # Regularly varying mass functions on `ℕ`
@@ -32,9 +33,10 @@ is subexponential. For `θ > 0` the tail `μ (k, ∞)` is comparable with the si
 asymptotic to `k p k / θ`, and the moments of order `r` are finite for `r < θ` and infinite for
 `r > θ`.
 
-The definition and the statements on ratios of masses and on tails are for an arbitrary measure on
-`ℕ` and an arbitrary real `θ`. Subexponentiality asks for total mass `1`, and finiteness of the
-moments asks for finite masses at all integers, that is, for `μ` to be σ-finite.
+The definition and the statements on ratios of masses are for an arbitrary measure on `ℕ` and an
+arbitrary real `θ`; the tail statements are for an arbitrary measure and `θ > 0`.
+Subexponentiality asks for total mass `1`, and finiteness of the moments asks for finite masses at
+all integers, that is, for `μ` to be σ-finite.
 
 ## Main definitions
 
@@ -59,8 +61,8 @@ moments asks for finite masses at all integers, that is, for `μ` to be σ-finit
   `a ≠ 0`, then `ν` has regularly varying masses with the slow factor `a * L`.
 * `TauCeti.Condensation.MassRV.tendsto_measureReal_Ioi_div_natCast_mul`: for `θ > 0`, the tail
   `μ (k, ∞)` is asymptotic to `k μ {k} / θ`.
-  `TauCeti.Condensation.MassRV.tendsto_measureReal_Ioi_div_div_mul_rpow`: it is also asymptotic to
-  `L k / (θ k ^ θ)`.
+* `TauCeti.Condensation.MassRV.tendsto_measureReal_Ioi_div_div_mul_rpow`: the tail is also
+  asymptotic to `L k / (θ k ^ θ)`.
 * `TauCeti.Condensation.MassRV.integrable_rpow` and
   `TauCeti.Condensation.MassRV.not_integrable_rpow`: `k ↦ k ^ r` is integrable for `r < θ`, when
   `μ` is σ-finite, and not integrable for `r > θ`.
@@ -228,20 +230,9 @@ theorem tendsto_measureReal_Ioi_div_natCast_mul (h : MassRV μ θ L) (hθ : 0 < 
   -- masses beyond `k`.
   have htail : ∀ k ≥ K, μ.real (Set.Ioi k) = ∑' j, p (j + (k + 1)) := by
     intro k hk
-    have hfin (x : ℕ) : (Set.Ioi k).indicator (fun x ↦ μ {x}) x ≠ ⊤ := by
-      by_cases hx : x ∈ Set.Ioi k
-      · rw [Set.indicator_of_mem hx]
-        exact (ENNReal.toReal_pos_iff.1 (hK x (hk.trans (Set.mem_Ioi.1 hx).le))).2.ne
-      · simp [hx]
-    have hind : (fun x ↦ ((Set.Ioi k).indicator (fun x ↦ μ {x}) x).toReal) =
-        (Set.Ioi k).indicator p := by
-      ext x
-      by_cases hx : x ∈ Set.Ioi k <;> simp [hx, p, measureReal_def]
-    rw [measureReal_def, ← μ.tsum_indicator_apply_singleton _ .of_discrete,
-      ENNReal.tsum_toReal_eq hfin, hind, ← (hs.indicator _).sum_add_tsum_nat_add (k + 1),
-      Finset.sum_eq_zero fun i hi ↦ Set.indicator_of_notMem
-        (by simpa using Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) _, zero_add]
-    exact tsum_congr fun j ↦ Set.indicator_of_mem (Set.mem_Ioi.2 (by omega)) _
+    rw [measureReal_def, Measure.measure_Ioi_eq_tsum_singleton,
+      ENNReal.tsum_toReal_eq fun i ↦ (ENNReal.toReal_pos_iff.1 (hK _ (by omega))).2.ne]
+    exact tsum_congr fun j ↦ by simp only [p, measureReal_def, add_assoc]
   -- The series of the masses from `k` on is `p k` plus the tail.
   have hsplit (k : ℕ) : ∑' j, p (j + k) = p k + ∑' j, p (j + (k + 1)) := by
     rw [((summable_nat_add_iff k).2 hs).tsum_eq_zero_add, zero_add]
