@@ -138,14 +138,13 @@ private theorem exists_eventually_mul_le_norm_sub (a₀ : ℂ) : ∃ c : ℝ, 0 
     rw [Real.norm_of_nonneg (by positivity), one_mul]
     nlinarith [sq_abs (m : ℝ), norm_nonneg a₀]
   obtain ⟨B, hB, hbound⟩ := Asymptotics.bound_of_isBigO_cofinite hO
-  let c := B⁻¹
-  have hc : 0 < c := by positivity
+  have hc : 0 < B⁻¹ := by positivity
   have hcm (m : ℤ) (hm : a₀ ≠ 4 * (m : ℂ) ^ 2) :
-      c * ((m : ℝ) ^ 2 + 1) ≤ ‖a₀ - 4 * (m : ℂ) ^ 2‖ := by
-    rw [show c = B⁻¹ from rfl, inv_mul_le_iff₀ hB]
+      B⁻¹ * ((m : ℝ) ^ 2 + 1) ≤ ‖a₀ - 4 * (m : ℂ) ^ 2‖ := by
+    rw [inv_mul_le_iff₀ hB]
     simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ (m : ℝ) ^ 2 + 1)] using
       hbound (x := m) (sub_ne_zero.2 hm)
-  refine ⟨c / 2, half_pos hc, ?_⟩
+  refine ⟨B⁻¹ / 2, half_pos hc, ?_⟩
   filter_upwards [Metric.ball_mem_nhds a₀ (half_pos hc)] with a ha m hm
   have h1 := norm_sub_le_norm_sub_add_norm_sub a₀ a (4 * (m : ℂ) ^ 2)
   rw [Metric.mem_ball, dist_comm, dist_eq_norm] at ha
