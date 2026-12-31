@@ -32,10 +32,12 @@ standard complex of `N` to the relative differential
 (`TauCeti.LieAlgebra.relativeStandardComplex.equivOfIsCompl_d`). In other words, restricted to
 `U(N)`, the relative standard complex of `(L, H)` is the standard complex of `N`. The latter is
 exact in positive degrees (`TauCeti.LieAlgebra.standardComplex.exact_d`), hence so is the former.
+With exactness in degree zero (`TauCeti.LieAlgebra.relativeStandardComplex.exact_d_zero_ε`), the
+augmented relative standard complex is then a resolution of the trivial module `R`.
 
 The relative standard complex of `(𝔤, 𝔟)`, tensored with a finite-dimensional irreducible module, is
 the standard resolution from which the weak Bernstein–Gelfand–Gelfand resolution is cut out by its
-central character.
+central character (`TauCeti.Algebra.Lie.Cohomology.Relative.StandardComplex.Tensor`).
 
 ## Main definitions
 

@@ -35,6 +35,8 @@ the submodule.
 
 * `LieModuleHom.generalizedCharacterMap`: the restriction of a homomorphism of Lie modules to the
   generalized `χ`-eigenspaces.
+* `LieModuleEquiv.generalizedCharacterEquiv`: the restriction of an isomorphism of Lie modules to
+  the generalized `χ`-eigenspaces.
 
 ## Main results
 
@@ -194,6 +196,30 @@ theorem _root_.LieModuleHom.generalizedCharacterMap_injective {f : M →ₗ⁅R,
   intro m m' h
   refine Subtype.ext (hf ?_)
   simpa only [LieModuleHom.coe_generalizedCharacterMap_apply] using congrArg Subtype.val h
+
+/-- **An isomorphism of Lie modules restricts to the generalized `χ`-eigenspaces of the centre.** -/
+noncomputable def _root_.LieModuleEquiv.generalizedCharacterEquiv (e : M ≃ₗ⁅R,L⁆ N)
+    (χ : Subalgebra.center R U →ₐ[R] R) :
+    generalizedCharacter R L M χ ≃ₗ⁅R,L⁆ generalizedCharacter R L N χ :=
+  { e.toLieModuleHom.generalizedCharacterMap χ with
+    invFun := e.symm.toLieModuleHom.generalizedCharacterMap χ
+    left_inv := fun m ↦ Subtype.ext (e.symm_apply_apply m)
+    right_inv := fun n ↦ Subtype.ext (e.apply_symm_apply n) }
+
+/-- The restriction of `e` to the generalized `χ`-eigenspaces of the centre sends `m` to `e m`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.coe_generalizedCharacterEquiv_apply (e : M ≃ₗ⁅R,L⁆ N)
+    (χ : Subalgebra.center R U →ₐ[R] R) (m : generalizedCharacter R L M χ) :
+    (e.generalizedCharacterEquiv χ m : N) = e m :=
+  (rfl)
+
+/-- The inverse of the restriction of `e` to the generalized `χ`-eigenspaces of the centre is the
+restriction of `e.symm`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.generalizedCharacterEquiv_symm (e : M ≃ₗ⁅R,L⁆ N)
+    (χ : Subalgebra.center R U →ₐ[R] R) :
+    (e.generalizedCharacterEquiv χ).symm = e.symm.generalizedCharacterEquiv χ :=
+  (rfl)
 
 /-- Over a domain, if `N` is torsion-free, the generalized `χ`-eigenvectors in the image of
 `⨆ ψ, M_ψ` are the images of the generalized `χ`-eigenvectors. -/
