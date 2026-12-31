@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Flow.Monotone.OrbitClosure
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.OmegaLimit
 import TauCeti.Dynamics.OmegaLimit
-import TauCeti.Topology.Algebra.ConstMulAction
 import Mathlib.Topology.Connected.Clopen
 
 /-!
@@ -147,7 +146,15 @@ private theorem all_or_none (H : LimitOrder ψ D) (hl : l = atTop ∨ l = atBot)
 private def core (ψ : Flow ℝ Y) (D : Set (Y × Y)) : Set Y :=
   {p | ∀ t, ψ t p ∈ {z | ∀ q, (z, q) ∈ D}}
 
+private theorem mem_core : p ∈ core ψ D ↔ ∀ t q, (ψ t p, q) ∈ D := by
+  simp only [core, mem_ofPred_eq]
+
+private theorem rel_of_mem_core (hq : q ∈ core ψ D) (p : Y) : (q, p) ∈ D := by
+  rw [core] at hq
+  exact mem_ofPred.1 (setOf_forall_apply_mem_subset hq) p
+
 private theorem core_closed (H : LimitOrder ψ D) : IsClosed (core ψ D) := by
+  rw [core]
   apply isClosed_setOf_forall_apply_mem
   rw [ofPred_forall]
   exact isClosed_iInter fun q ↦ H.closed.preimage (by fun_prop)
@@ -155,12 +162,12 @@ private theorem core_closed (H : LimitOrder ψ D) : IsClosed (core ψ D) := by
 private theorem core_of_related (H : LimitOrder ψ D) {A : Set Y}
     (hA : IsClosed A) (hi : IsInvariant ψ A) (ha : a ∉ A) (h : ∀ b ∈ A, (a, b) ∈ D) :
     A ⊆ core ψ D :=
-  fun _ hb t ↦ H.absorb hA hi ha h _ (hi t hb)
+  fun _ hb ↦ mem_core.2 fun t ↦ H.absorb hA hi ha h _ (hi t hb)
 
 private theorem interior_of_mem_core (H : LimitOrder ψ D) (hq : q ∈ core ψ D) (hne : p ≠ q) :
     (p, q) ∈ interior D := by
   have hn : ψ (-1) p ≠ ψ (-1) q := (ψ.toHomeomorph (-1)).injective.ne hne
-  simpa using H.strong hn (H.symm (hq (-1) (ψ (-1) p))) zero_lt_one
+  simpa using H.strong hn (H.symm (mem_core.1 hq (-1) (ψ (-1) p))) zero_lt_one
 
 /-- Every orbit closure outside the core contains the core (Feng–Wang–Wu, Proposition 4.4). -/
 private theorem core_subset (H : LimitOrder ψ D) (ha : a ∉ core ψ D) :
@@ -170,7 +177,7 @@ private theorem core_subset (H : LimitOrder ψ D) (ha : a ∉ core ψ D) :
   have hi : IsInvariant ψ (closure (ψ.orbit a)) :=
     fun t ↦ (ψ.isInvariant_orbit a t).closure (ψ.continuous_toFun t)
   exact ha (H.core_of_related isClosed_closure hi hn
-    (fun z _ ↦ by simpa using hb 0 z) (subset_closure (ψ.mem_orbit_self a)))
+    (fun z _ ↦ rel_of_mem_core hb z) (subset_closure (ψ.mem_orbit_self a)))
 
 /-- If two unrelated orbits have the same backward limit along a filter, it is fixed
 (Feng–Wang–Wu, Lemma 4.3(ii)). -/
@@ -196,8 +203,8 @@ private theorem eq_of_backward_limit (H : LimitOrder ψ D) (hne : (core ψ D).No
     apply hab
     simpa using H.related_of_backward_limit h 0 (by simpa using hpq) (by simpa using hr)
   obtain ⟨z, hz⟩ := hne
-  have hzq := H.core_subset (a := q) (fun hq ↦ hn (H.symm (by simpa using hq 0 p))) hz
-  have hpz : p ≠ z := fun he ↦ hn (by simpa [he] using hz 0 q)
+  have hzq := H.core_subset (a := q) (fun hq ↦ hn (H.symm (rel_of_mem_core hq p))) hz
+  have hpz : p ≠ z := fun he ↦ hn (he ▸ rel_of_mem_core hz q)
   have hnear : {y | (p, y) ∈ D} ∈ 𝓝 z :=
     (continuous_const.prodMk continuous_id).continuousAt
       (mem_interior_iff_mem_nhds.1 (H.interior_of_mem_core hz hpz))
@@ -235,7 +242,7 @@ private theorem backward (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
 Advancing both points shows that the forward limit set is related to `b`. -/
 private theorem forward (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty)
     (hab : (a, b) ∉ D) : ω atTop ψ {a} ⊆ core ψ D := by
-  have ha : a ∉ core ψ D := fun ha ↦ hab (by simpa using ha 0 b)
+  have ha : a ∉ core ψ D := fun ha ↦ hab (rel_of_mem_core ha b)
   have hsub : ω atBot ψ {b} ⊆ {z | (a, z) ∈ interior D} := by
     intro z hz
     have hzc := (H.backward hne (fun h ↦ hab (H.symm h)) hz).1
@@ -260,7 +267,7 @@ Both limit sets are unchanged by the shift. -/
 private theorem limits (H : LimitOrder ψ D) (hne : (core ψ D).Nonempty) (ha : a ∉ core ψ D) :
     ω atBot ψ {a} ⊆ core ψ D ∧ ω atTop ψ {a} ⊆ core ψ D ∧
       ∀ p ∈ ω atBot ψ {a}, ∀ t, ψ t p = p := by
-  simp only [core, mem_ofPred_eq, not_forall] at ha
+  simp only [mem_core, not_forall] at ha
   obtain ⟨s, b, hab⟩ := ha
   have hbot := ψ.omegaLimit_image_eq atBot {a}
     (fun t ↦ tendsto_atBot_add_const_right _ t tendsto_id) s
@@ -286,24 +293,24 @@ private theorem mem_closure_of_related (H : LimitOrder ψ D) (hem : core ψ D = 
     (ψ.orbit b) (by rw [orbit_eq_range]; exact range_mem_map)
   have hi (z : Y) : IsInvariant ψ (closure (ψ.orbit z)) :=
     fun t ↦ (ψ.isInvariant_orbit z t).closure (ψ.continuous_toFun t)
-  let := ψ.toAddAction
-  have := ψ.continuousVAdd
   have hsub {z w : Y} (hz : z ∈ closure (ψ.orbit w)) :
-      closure (ψ.orbit z) ⊆ closure (ψ.orbit w) :=
-    AddAction.closure_orbit_subset_closure_orbit (M := ℝ) hz
+      closure (ψ.orbit z) ⊆ closure (ψ.orbit w) := by
+    rw [ψ.orbit_eq_range z]
+    exact closure_minimal (range_subset_iff.2 fun t ↦ hi w t hz) isClosed_closure
+  rw [eq_empty_iff_forall_notMem] at hem
   have hn : p ∉ closure (ψ.orbit q) := by
     intro hpq
     have hin := H.core_of_related isClosed_closure (hi p)
       (fun h' ↦ ha (hsub hq (hsub hpq h')))
       (fun z hz ↦ H.ordered a _ (subset_closure (ψ.mem_orbit_self a)) z (hsub hp hz))
-    exact (hem ▸ hin (subset_closure (ψ.mem_orbit_self p)) : p ∈ (∅ : Set Y))
+    exact hem p (hin (subset_closure (ψ.mem_orbit_self p)))
   have hpq : (p, q) ∈ D := by
     refine H.closed.mem_of_mapClusterPt h ?_
     filter_upwards [eventually_ge_atTop 0] with t ht
     exact H.later ht (by simpa using hab)
   have hall := H.all_or_none (.inl rfl) h ⟨0, by simpa using hpq⟩
   have hin := H.core_of_related isClosed_closure (hi q) hn hall
-  exact (hem ▸ hin (subset_closure (ψ.mem_orbit_self q)) : q ∈ (∅ : Set Y))
+  exact hem q (hin (subset_closure (ψ.mem_orbit_self q)))
 
 /-- For an empty core, the orbit closure of a moving point is open as well as closed,
 so it fills the connected limit space (Feng–Wang–Wu, Proposition 4.8). -/
@@ -408,12 +415,14 @@ public theorem omegaLimit_trichotomy (hφ : IsStronglyMonotoneWrt φ e C) (he : 
     have heq : ψ.orbit ⟨q, hq⟩ = {⟨q, hq⟩} := by simp [orbit_eq_range, hf]
     rw [heq, closure_singleton, mem_singleton_iff] at hm
     exact hpq (congrArg Subtype.val hm)
-  · refine .inr ⟨_, fun p hp q _ ↦ ?_, isInvariant_setOf_forall_apply_mem, hne,
+  · refine .inr ⟨LimitOrder.core ψ D, fun p hp q _ ↦ ?_, ?_, hne,
       H.core_closed, ?_, fun _ hp ↦ H.limits hne hp⟩
-    · simpa [D] using hp 0 q
+    · exact mem_ofPred.1 (LimitOrder.rel_of_mem_core hp q)
+    · rw [LimitOrder.core]
+      exact isInvariant_setOf_forall_apply_mem
     · exact fun h ↦ hall fun p q ↦ by
         have hp : p ∈ LimitOrder.core ψ D := eq_univ_iff_forall.1 h p
-        simpa using hp 0 q
+        exact LimitOrder.rel_of_mem_core hp q
 
 /-- A precompact pseudo-ordered forward orbit has an ordered ω-limit set if the semiflow
 extends to a flow without fixed points there (Feng–Wang–Wu, corollary of Theorem B). -/
