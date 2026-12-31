@@ -18,7 +18,8 @@ import Mathlib.Tactic.Zify
 
 The factorial of a natural number is nonzero. Registering this fact as an instance
 also lets `NeZero.charZero` infer nonvanishing of factorials cast to characteristic-zero
-scalars, so constructions requiring an invertible factorial apply automatically there.
+scalars. In a division ring of characteristic zero these casts are therefore invertible. In a ring
+that is not a division ring they need not be: `2!` is not invertible in `ℤ`.
 
 The file also records `Nat.sq_eq_descFactorial_two_add`, the expansion `n ^ 2 = (n)₂ + n` of a
 square into falling factorials, which converts second factorial moments into second moments;
@@ -244,7 +245,8 @@ theorem pow_dvd_factorial_of_mul_le {p m j : ℕ} (hp : 0 < p) (h : p * m ≤ j)
     simpa using Nat.prod_factorial_dvd_factorial_sum (Finset.range m) (fun _ ↦ p)
   exact h1.trans (h2.trans (Nat.factorial_dvd_factorial (by rwa [Nat.mul_comm] at h)))
 
-/-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. -/
+/-- Factorial divisibility under Euclidean division: `(i / d)! * (j / d)! ∣ ((i + j) / d)!`. For
+`d = 0` all three quotients are `0` by convention, and this says `1 ∣ 1`. -/
 theorem factorial_div_mul_factorial_div_dvd (d i j : ℕ) :
     (i / d)! * (j / d)! ∣ ((i + j) / d)! :=
   Nat.dvd_trans (factorial_mul_factorial_dvd_factorial_add (i / d) (j / d))
