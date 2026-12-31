@@ -44,7 +44,8 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   and `TauCeti.SymplecticForm.finite_connectingModuliSpace_of_floerDegree_eq_add_one` in terms of
   the degree), so the entry is a true count. The entries depend only on the Hamiltonian
   vector fields, the almost complex structures on `K` and the loops of the orbits
-  (`TauCeti.SymplecticForm.floerMatrix_congr`).
+  (`TauCeti.SymplecticForm.floerMatrix_congr`). So the matrix of `H + c(t)`, for a function `c` of
+  time, is that of `H` (`TauCeti.SymplecticForm.floerMatrix_submatrix_addConst`).
 * **Degree and action.** A nonzero entry raises the degree by one
   (`TauCeti.SymplecticForm.floerDegree_eq_add_one_of_floerMatrix_ne_zero`) and strictly raises the
   symplectic action (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`). So the
@@ -164,6 +165,15 @@ theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostCom
   rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS,
     floerDegree_congr hH hH' h hx,
     floerDegree_congr hH hH' h hy]
+
+/-- The Floer matrix of `H + c(t)` is that of `H`, on the same orbits. -/
+theorem floerMatrix_submatrix_addConst {c : ℝ → ℝ} (hH : ContDiff ℝ 2 (uncurry H))
+    (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) :
+    (ω.floerMatrix J K hHc).submatrix (periodicOrbitsIn.addConst c)
+      (periodicOrbitsIn.addConst c) = ω.floerMatrix J K hH :=
+  Matrix.ext fun x y ↦ floerMatrix_congr hH
+    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (fun _ ↦ eqOn_refl _ _)
+    (periodicOrbitsIn.coe_addConst c x) (periodicOrbitsIn.coe_addConst c y)
 
 /-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
 orbit, which is a one-periodic orbit in `K`. -/

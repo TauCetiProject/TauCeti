@@ -46,29 +46,9 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-! ### The orbits, their actions and degrees, and the Floer matrix -/
+/-! ### The actions of the orbits -/
 
 variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {K : Set V} {c : ℝ → ℝ}
-
-/-- **Adding a function of time to the Hamiltonian**: the one-periodic orbits of `H` in `K` are
-those of `H + c(t)`, for a function `c` of time. This is the bijection that keeps every loop. -/
-def periodicOrbitsIn.addConst (c : ℝ → ℝ) :
-    ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K :=
-  Equiv.subtypeEquivRight fun x ↦ by
-    simp only [mem_periodicOrbitsIn, hamiltonianVectorField_add_const]
-
-/-- The bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
-@[simp]
-theorem periodicOrbitsIn.coe_addConst (c : ℝ → ℝ) (x : ω.periodicOrbitsIn H K) :
-    (periodicOrbitsIn.addConst c x : ℝ → V) = x :=
-  (rfl)
-
-/-- The inverse of the bijection between the orbits of `H` and of `H + c(t)` keeps the loops. -/
-@[simp]
-theorem periodicOrbitsIn.coe_addConst_symm (c : ℝ → ℝ)
-    (y : ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K) :
-    ((periodicOrbitsIn.addConst c).symm y : ℝ → V) = y :=
-  (rfl)
 
 /-- **Adding `c(t)` to the Hamiltonian lowers the action `𝒜_H = -A` of every orbit by exactly
 `∫₀¹ c`.** -/
@@ -80,22 +60,6 @@ theorem hamiltonianAction_addConst (hH : Continuous (uncurry H))
   exact ω.hamiltonianAction_add_const (Continuous.intervalIntegrable
     (hH.comp (continuous_id.prodMk (periodicOrbitsIn.continuous x)) :
       Continuous fun t ↦ H t (x.val t)) 0 1) hc
-
-/-- The degree of an orbit is the same for `H + c(t)` as for `H`. -/
-theorem floerDegree_addConst (hH : ContDiff ℝ 2 (uncurry H))
-    (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) (x : ω.periodicOrbitsIn H K) :
-    floerDegree hHc (periodicOrbitsIn.addConst c x) = floerDegree hH x :=
-  floerDegree_congr hHc hH
-    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (periodicOrbitsIn.coe_addConst ..)
-
-/-- The Floer matrix of `H + c(t)` is that of `H`, on the same orbits. -/
-theorem floerMatrix_submatrix_addConst {J : ℝ → V → AlmostComplexStructure V}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) :
-    (ω.floerMatrix J K hHc).submatrix (periodicOrbitsIn.addConst c)
-      (periodicOrbitsIn.addConst c) = ω.floerMatrix J K hH :=
-  Matrix.ext fun x y ↦ floerMatrix_congr hH
-    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (fun _ ↦ eqOn_refl _ _)
-    (periodicOrbitsIn.coe_addConst c x).symm (periodicOrbitsIn.coe_addConst c y).symm
 
 /-! ### The Floer complex -/
 
