@@ -16,7 +16,7 @@ import TauCeti.Topology.Connected.Basic
 /-!
 # Extending lifts through finite maps over a discrete set
 
-Let `K` be a regular space, `Y` a Hausdorff space and `v : K → Y` a finite map, that is, a
+Let `K` be a regular Hausdorff space, `Y` a Hausdorff space and `v : K → Y` a finite map, that is, a
 continuous closed map with finite fibres, for example a continuous map with finite fibres from a
 compact Hausdorff space to a Hausdorff one. Let `w : X → Y` be a continuous map from a manifold of
 real dimension greater than one. A continuous lift of `w` through `v` defined off a closed discrete
@@ -37,7 +37,7 @@ open Filter Set Topology
 namespace TauCeti
 
 /-- **A lift through a finite map extends over a closed discrete set.** Let `X` be a manifold
-modelled on a real normed space of dimension greater than one, `K` a regular space, `Y` a
+modelled on a real normed space of dimension greater than one, `K` a regular Hausdorff space, `Y` a
 Hausdorff space, `v : K → Y` a continuous closed map with finite fibres, and `w : X → Y`
 continuous. If `φ` is continuous on a codiscrete set `A`, with
 `v ∘ φ = w` on `A`, then some continuous `ψ : X → K` agrees with `φ` on `A` and satisfies

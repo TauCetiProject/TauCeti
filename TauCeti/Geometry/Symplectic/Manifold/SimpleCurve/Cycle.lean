@@ -42,8 +42,9 @@ positive multiplicities in the same class.
   pairwise disjoint, the cycle is a configuration of embedded curves of the kind counted by Taubes
   (`TauCeti.simpleImageCycle_mem_embeddedCurveConfigurations`).
 * **As a family of simple curves.** Hence every such family can be replaced by finitely many simple
-  curves with pairwise distinct images and positive multiplicities, with the same images and
-  the same class (`TauCeti.exists_simplePseudoholomorphicCurve_family_sum_eq`).
+  curves with pairwise distinct images and positive multiplicities, whose images are those of the
+  nonconstant curves with `m i ≠ 0`, and with the same class
+  (`TauCeti.exists_simplePseudoholomorphicCurve_family_sum_eq`).
 
 Cycles of images are finitely supported functions, so the union of two cycles, with the
 multiplicities of common images added, is their sum.
@@ -82,7 +83,8 @@ open Classical in
 /-- The **covering multiplicity** of a map `g : S → X` from a Riemann surface to an almost complex
 manifold: the degree of a finite holomorphic map `φ` with `g = C ∘ φ` for a simple pseudoholomorphic
 curve `C`, and `0` if there is no such factorization. The value is only meaningful for closed
-curves: for a compact Hausdorff `S` it does not depend on the factorization
+curves: when `X` is Hausdorff, modelled on a finite-dimensional space without boundary, and `S`
+is compact and Hausdorff, it does not depend on the factorization
 (`TauCeti.coveringMultiplicity_comp`), and for a closed pseudoholomorphic curve it is `0` exactly
 when the curve is constant (`TauCeti.coveringMultiplicity_ne_zero_iff`). -/
 def coveringMultiplicity {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] (g : S → X) : ℕ :=
