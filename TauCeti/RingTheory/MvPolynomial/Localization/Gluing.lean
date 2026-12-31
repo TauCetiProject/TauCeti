@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.MvPolynomial.Localization
+public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.RingTheory.Localization.Away.Gluing
-import Mathlib.RingTheory.Localization.Ideal
+public import TauCeti.RingTheory.MvPolynomial.Localization.Basic
+import TauCeti.Algebra.MvPolynomial.Map
 
 /-!
 # Polynomials over a cover of the coefficient ring by basic opens
@@ -19,14 +20,18 @@ open subsets `D(fᵢ)` cover `Spec R`, and let `Sᵢ` be the localization `R[1/f
 * a polynomial over `R` lies in an ideal `I` of `R[σ]` as soon as its image over each `Sᵢ` lies
   in the extension of `I` to `Sᵢ[σ]` (`MvPolynomial.mem_of_forall_map_mem_map_away`);
 * polynomials over the `Sᵢ` whose images over every `R[1/(fᵢfⱼ)]` agree are the images of a
-  unique polynomial over `R` (`MvPolynomial.existsUnique_map_eq_of_span_eq_top`).
+  unique polynomial over `R` (`MvPolynomial.existsUnique_map_eq_of_span_eq_top`);
+* for a monomial order, a polynomial over a nontrivial `R` that is monic with leading exponent `e`
+  over every nonzero `Sᵢ` is monic with leading exponent `e`
+  (`MonomialOrder.monic_and_degree_eq_of_span_eq_top`).
 
-Both reduce to the corresponding statements for the ring `R[σ]` and the family of constants
-`C fᵢ`, because `Sᵢ[σ]` is the localization of `R[σ]` away from `C fᵢ`
+The first two reduce to the corresponding statements for the ring `R[σ]` and the family of
+constants `C fᵢ`, because `Sᵢ[σ]` is the localization of `R[σ]` away from `C fᵢ`
 (`MvPolynomial.isLocalization_away_C`). The first rests on the
 description of the contraction of an extended polynomial ideal from a localization of the
 coefficients (`MvPolynomial.map_mem_map_iff_exists_C_mul_mem`): a polynomial over `R` lies in the
 extension of `I` exactly when some constant from the inverted submonoid multiplies it into `I`.
+The third reads off the coefficients at `e` and above over the `Sᵢ`.
 
 These are the local tests used to check that polynomial data given on a cover of the parameter
 space, such as reduced Gröbner bases on charts, comes from data over `R`.
@@ -38,35 +43,8 @@ namespace MvPolynomial
 
 attribute [local instance] algebraMvPolynomial
 
-variable {σ R : Type*} [CommRing R]
-
-/-- Let `S` be the localization of `R` at `M`. A polynomial over `R` lies in the extension of an
-ideal `I` of `R[σ]` to `S[σ]` exactly when its product with a constant from `M` lies in `I`. -/
-theorem map_mem_map_iff_exists_C_mul_mem {S : Type*} [CommRing S] [Algebra R S] (M : Submonoid R)
-    [IsLocalization M S] (I : Ideal (MvPolynomial σ R)) (p : MvPolynomial σ R) :
-    map (algebraMap R S) p ∈ I.map (map (algebraMap R S)) ↔ ∃ r ∈ M, C r * p ∈ I := by
-  rw [← algebraMap_def, IsLocalization.algebraMap_mem_map_algebraMap_iff (M.map C)]
-  simp [Submonoid.mem_map]
-
-/-- If `T` is the localization of `R` away from `a`, then `T[σ]` is the localization of `R[σ]`
-away from the constant `C a`. This is `MvPolynomial.isLocalization` for the powers of `a`. -/
-theorem isLocalization_away_C (a : R) (T : Type*) [CommRing T] [Algebra R T]
-    [IsLocalization.Away a T] :
-    IsLocalization.Away (C a : MvPolynomial σ R) (MvPolynomial σ T) := by
-  have := isLocalization (σ := σ) (Submonoid.powers a) T
-  rwa [Submonoid.map_powers] at this
-
-/-- A coefficient map compatible with the maps from `R` is compatible with the maps from `R[σ]`. -/
-private theorem map_algebraMap_mvPolynomial {T T' : Type*} [CommRing T] [CommRing T'] [Algebra R T]
-    [Algebra R T'] {ρ : T →+* T'} (hρ : ∀ r, ρ (algebraMap R T r) = algebraMap R T' r)
-    (q : MvPolynomial σ R) :
-    map ρ (algebraMap (MvPolynomial σ R) (MvPolynomial σ T) q) =
-      algebraMap (MvPolynomial σ R) (MvPolynomial σ T') q := by
-  rw [algebraMap_def, algebraMap_def, map_map]
-  exact congrArg (map · q) (RingHom.ext hρ)
-
-variable {ι : Type*} {f : ι → R} {S : ι → Type*} [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)]
-  [∀ i, IsLocalization.Away (f i) (S i)]
+variable {σ R : Type*} [CommRing R] {ι : Type*} {f : ι → R} {S : ι → Type*}
+  [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)] [∀ i, IsLocalization.Away (f i) (S i)]
 
 /-- **Ideal membership is local on the coefficients.** Let `(fᵢ)` generate the unit ideal of `R`
 and let `Sᵢ` be the localization `R[1/fᵢ]`. A polynomial over `R` whose image over each `Sᵢ` lies
@@ -103,7 +81,43 @@ theorem existsUnique_map_eq_of_span_eq_top (hf : Ideal.span (Set.range f) = ⊤)
     IsLocalization.Away.existsUnique_algebraMap_eq_of_span_eq_top
       (Bi := fun i ↦ MvPolynomial σ (S i)) (Bij := fun i j ↦ MvPolynomial σ (Sij i j))
       (ρl := fun i j ↦ map (ρl i j)) (ρr := fun i j ↦ map (ρr i j))
-      (fun i j ↦ map_algebraMap_mvPolynomial (hρl i j))
-      (fun i j ↦ map_algebraMap_mvPolynomial (hρr i j)) hC p hp
+      (fun i j ↦ map_map_of_comp_eq (RingHom.ext (hρl i j)))
+      (fun i j ↦ map_map_of_comp_eq (RingHom.ext (hρr i j))) hC p hp
 
 end MvPolynomial
+
+namespace MonomialOrder
+
+open MvPolynomial
+
+variable {σ R : Type*} [CommRing R] {m : MonomialOrder σ} {ι : Type*} {f : ι → R}
+  {S : ι → Type*} [∀ i, CommRing (S i)] [∀ i, Algebra R (S i)]
+  [∀ i, IsLocalization.Away (f i) (S i)]
+
+/-- **Leading exponents and monicity are local on the coefficients.** Let `(fᵢ)` generate the
+unit ideal of a nontrivial ring `R` and let `Sᵢ = R[1/fᵢ]`. A polynomial over `R` that is monic
+with leading exponent `e` over every nonzero `Sᵢ` is monic with leading exponent `e`: its
+coefficients at `e` and above can be read off over the `Sᵢ`. -/
+theorem monic_and_degree_eq_of_span_eq_top [Nontrivial R]
+    (hf : Ideal.span (Set.range f) = ⊤) {p : MvPolynomial σ R} {e : σ →₀ ℕ}
+    (h : ∀ i, Nontrivial (S i) →
+      m.Monic (map (algebraMap R (S i)) p) ∧ m.degree (map (algebraMap R (S i)) p) = e) :
+    m.Monic p ∧ m.degree p = e := by
+  have hcoeff : p.coeff e = 1 := by
+    refine IsLocalization.Away.eq_of_span_eq_top (S := S) hf fun i ↦ ?_
+    rcases subsingleton_or_nontrivial (S i) with hS | hS
+    · exact Subsingleton.elim _ _
+    have h1 := (h i hS).1.coeff_degree
+    rwa [(h i hS).2, coeff_map, ← map_one (algebraMap R (S i))] at h1
+  have hdeg : m.degree p = e := by
+    refine m.toSyn.injective (le_antisymm (m.degree_le_iff.2 fun d hd ↦ ?_)
+      (m.le_degree (by simp [mem_support_iff, hcoeff])))
+    obtain ⟨i, hi⟩ : ∃ i, algebraMap R (S i) (p.coeff d) ≠ 0 := by
+      by_contra! h'
+      exact mem_support_iff.1 hd (IsLocalization.Away.eq_zero_of_span_eq_top hf h')
+    have hS : Nontrivial (S i) := nontrivial_of_ne _ _ hi
+    rw [← (h i hS).2]
+    exact m.le_degree (by rwa [mem_support_iff, coeff_map])
+  exact ⟨by rw [Monic, leadingCoeff, hdeg, hcoeff], hdeg⟩
+
+end MonomialOrder
