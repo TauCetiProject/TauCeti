@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.IteratedTensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Product
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Product

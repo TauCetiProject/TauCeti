@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 import TauCeti.LinearAlgebra.Pi.SigmaSingle
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Orthogonal sums of root pairings
@@ -137,8 +138,7 @@ factor, extended by zero, with the coroot of `Q` with the corresponding index. -
 @[simp]
 theorem Equiv.coweightEquiv_symm_single_coroot (e : (pi P).Equiv Q) (k : κ) (i : ι k) :
     e.coweightEquiv.symm (Pi.single k ((P k).coroot i)) = Q.coroot (e.indexEquiv ⟨k, i⟩) := by
-  rw [LinearEquiv.symm_apply_eq, Equiv.coweightEquiv_apply, Hom.coroot_coweightMap_apply,
-    Equiv.symm_apply_apply, coroot_pi]
+  rw [← coroot_pi P ⟨k, i⟩, Equiv.coweightEquiv_symm_coroot]
 
 end Hom
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The factors of a finite product of affine groups
@@ -122,8 +123,7 @@ theorem projectFactor_hom_includeFactor_hom_of_ne {i j : ι} (h : j ≠ i) (x : 
     (projectFactor R H i).hom ((includeFactor R H j).hom x) =
       algebraMap R (H i) (Coalgebra.counit x) := by
   rw [← BialgHom.comp_apply, ← hom_comp, includeFactor_projectFactor_of_ne R H h, hom_ofHom,
-    BialgHom.comp_apply, Bialgebra.counitBialgHom_apply]
-  exact AlgHomClass.commutes (Bialgebra.unitBialgHom R (H i)) _
+    BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, Bialgebra.unitBialgHom_apply]
 
 /-- **The embedding of a factor on points**: it sends `g` to the tuple with `g` at the place `i` and
 the identity at the other places. -/
