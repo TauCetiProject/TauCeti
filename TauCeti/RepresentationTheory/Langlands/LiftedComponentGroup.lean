@@ -81,6 +81,11 @@ elements of `H` whose image in `L` commutes with the values of `ψ`. -/
 def liftedCentralizer : Subgroup H :=
   (Subgroup.centralizer (Set.range ψ)).comap p
 
+/-- The lifted centralizer is the preimage of the centralizer of the values of `ψ`. -/
+theorem liftedCentralizer_def :
+    ψ.liftedCentralizer p = (Subgroup.centralizer (Set.range ψ)).comap p :=
+  (rfl)
+
 variable {ψ p} in
 @[simp]
 theorem mem_liftedCentralizer_iff {h : H} :
@@ -102,8 +107,8 @@ theorem comap_center_le_liftedCentralizer :
 centre. -/
 theorem liftedCentralizer_eq_comap_center
     (hψ : Subgroup.centralizer (Set.range ψ) = Subgroup.center L) :
-    ψ.liftedCentralizer p = (Subgroup.center L).comap p :=
-  congrArg (Subgroup.comap p) hψ
+    ψ.liftedCentralizer p = (Subgroup.center L).comap p := by
+  rw [liftedCentralizer_def, hψ]
 
 /-- The lifted centralizer is closed if `p` is continuous and `L` is Hausdorff. -/
 theorem isClosed_liftedCentralizer [TopologicalSpace H] [TopologicalSpace L]
@@ -249,8 +254,8 @@ theorem liftedComponentGroupMap_comp {H'' : Type*} [Group H''] [TopologicalSpace
     ψ.liftedComponentGroupMap p (q := q.comp r) (hq.comp hr) =
       (ψ.liftedComponentGroupMap p hq).comp (ψ.liftedComponentGroupMap (p.comp q) hr) := by
   ext x
-  simp only [comp_apply, QuotientGroup.mk'_apply]
-  rfl
+  simp only [comp_apply, QuotientGroup.mk'_apply, liftedComponentGroupMap_mk]
+  exact congrArg _ (Subtype.ext (by simp only [coe_liftedCentralizerMap, comp_apply]))
 
 /-- The map of lifted component groups for `q : H' → H` sends the image in `π₀(S_ψ⁺)` of a class in
 `π₀(Z⁺)` to the image of its class under `q`. -/
@@ -285,7 +290,13 @@ theorem ker_liftedComponentGroupMap (hq : Continuous q)
 
 end Covering
 
-/-! ### Conjugation -/
+/-! ### Conjugation
+
+This section is adapted from the conjugation section of
+`TauCeti.RepresentationTheory.Langlands.EnhancementGroup`: the definitions
+`MonoidHom.liftedCentralizerConj` and `MonoidHom.liftedComponentGroupConj` and their lemmas are
+modelled on `MonoidHom.centralizerConj`, `MonoidHom.enhancementGroupConj` and the lemmas there. The
+two constructions are compared in `MonoidHom.liftedComponentGroupToEnhancementGroup_conj`. -/
 
 section Conjugation
 
@@ -322,6 +333,12 @@ theorem liftedCentralizerConj_self (c : ψ.liftedCentralizer p)
   ext z
   simp
 
+/-- Conjugation by the identity is the identity of the lifted centralizer. -/
+@[simp]
+theorem liftedCentralizerConj_one (hψ : (MulAut.conj (p 1)).toMonoidHom.comp ψ = ψ) :
+    liftedCentralizerConj p 1 hψ = ContinuousMulEquiv.refl (ψ.liftedCentralizer p) :=
+  (liftedCentralizerConj_self p 1 hψ).trans (map_one _)
+
 /-- Conjugation by `h` and then by `h'` is conjugation by `h' * h` on lifted centralizers. -/
 theorem liftedCentralizerConj_trans (h h' : H)
     (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ')
@@ -339,7 +356,8 @@ theorem liftedCentralizerConj_symm (h : H) (hψ : (MulAut.conj (p h)).toMonoidHo
   simp
 
 /-- If `ψ'` is the conjugate of `ψ` by `p h`, conjugation by `h` as an isomorphism of lifted
-component groups. So `π₀(S_ψ⁺)` depends, up to isomorphism, only on the conjugacy class of `ψ`. -/
+component groups. So `π₀(S_ψ⁺)` depends, up to isomorphism, only on the conjugacy class of `ψ` under
+the image of `p`, which is the dual group `G^∨` in the cases of the module docstring. -/
 def liftedComponentGroupConj (h : H) (hψ : (MulAut.conj (p h)).toMonoidHom.comp ψ = ψ') :
     ψ.LiftedComponentGroup p ≃* ψ'.LiftedComponentGroup p :=
   QuotientGroup.congr _ _ (liftedCentralizerConj p h hψ).toMulEquiv
@@ -378,6 +396,13 @@ theorem liftedComponentGroupConj_self (c : ψ.liftedCentralizer p)
   | H z =>
     rw [liftedComponentGroupConj_mk, liftedCentralizerConj_self, TauCeti.ContinuousAut.conj_apply,
       MulAut.conj_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
+
+/-- Conjugation by the identity is the identity of the lifted component group. -/
+@[simp]
+theorem liftedComponentGroupConj_one (hψ : (MulAut.conj (p 1)).toMonoidHom.comp ψ = ψ) :
+    liftedComponentGroupConj p 1 hψ = MulEquiv.refl (ψ.LiftedComponentGroup p) :=
+  (liftedComponentGroupConj_self p 1 hψ).trans (by
+    rw [QuotientGroup.mk_one, map_one, MulAut.one_def])
 
 /-- Conjugation by `h` and then by `h'` is conjugation by `h' * h` on lifted component groups. -/
 theorem liftedComponentGroupConj_trans (h h' : H)

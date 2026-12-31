@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
 -- Non-public: `Matrix.GeneralLinearGroup.coe_mul_scalar` is used only in proofs.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Solvable
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.KleinFour
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Algebra.Ring.Units
 
@@ -244,6 +244,7 @@ theorem mk_comp_quaternionLift (i : k) (hi : i * i = -1) :
     fin_cases x <;> fin_cases y <;> simp
 
 /-- The image of `quaternionLiftSL i hi x` in `PGL₂(k)` is `q (π x)`. -/
+@[simp]
 theorem toPGL_quaternionLiftSL (i : k) (hi : i * i = -1) (x : QuaternionGroup 2) :
     SpecialLinearGroup.toPGL (quaternionLiftSL i hi x) = q (quaternionProj x) := by
   rw [← MonoidHom.comp_apply q, ← mk_comp_quaternionLift i hi, quaternionLift,

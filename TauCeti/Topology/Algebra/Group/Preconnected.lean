@@ -97,15 +97,15 @@ theorem MonoidHom.comap_center_le_center {G M : Type*} [Group G] [TopologicalSpa
     [TotallyDisconnectedSpace f.ker] : (Subgroup.center M).comap f ≤ Subgroup.center G := by
   intro z hz
   -- The commutator with `z` is a continuous map from `G` to the kernel, so it is constant.
-  have hker (g : G) : g * z * g⁻¹ * z⁻¹ ∈ f.ker := by
-    rw [mem_ker, map_mul, map_mul, map_mul, Subgroup.mem_center_iff.mp hz (f g), map_inv, map_inv,
-      mul_inv_cancel_right, mul_inv_cancel]
-  let c (g : G) : f.ker := ⟨g * z * g⁻¹ * z⁻¹, hker g⟩
-  have hc : Continuous c := by fun_prop
+  have hker (g : G) : ⁅g, z⁆ ∈ f.ker := by
+    rw [mem_ker, map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
+    exact Subgroup.mem_center_iff.mp hz (f g)
+  let c (g : G) : f.ker := ⟨⁅g, z⁆, hker g⟩
+  have hc : Continuous c := by simp only [c, commutatorElement_def]; fun_prop
   refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
-  have h : g * z * g⁻¹ * z⁻¹ = 1 * z * 1⁻¹ * z⁻¹ :=
+  have h : ⁅g, z⁆ = ⁅(1 : G), z⁆ :=
     congrArg Subtype.val ((isPreconnected_range hc).subsingleton ⟨g, rfl⟩ ⟨1, rfl⟩)
-  rwa [one_mul, inv_one, mul_one, mul_inv_cancel, mul_inv_eq_one, mul_inv_eq_iff_eq_mul] at h
+  rwa [commutatorElement_one_left, commutatorElement_eq_one_iff_mul_comm] at h
 
 /-- **The complement of a proper subgroup of a preconnected group is dense.** -/
 @[to_additive /-- **The complement of a proper additive subgroup of a preconnected additive group is
