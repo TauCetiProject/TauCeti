@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Connected
 
@@ -18,10 +17,11 @@ among the parabolic subgroups of `G` other than `G`. On defining Hopf ideals inc
 and `G` is cut out by `⊥`, so this is minimality among the nonzero Hopf ideals that define parabolic
 subgroups.
 
-For a reductive group in characteristic zero, every proper parabolic subgroup `P` is contained in a
-maximal one. The reason is that parabolic subgroups are smooth and connected
-(`TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`), and a smooth connected closed subgroup has
-larger dimension than every smooth closed subgroup properly contained in it.
+In a smooth connected affine group over any field, for instance a reductive group, every proper
+parabolic subgroup `P` is contained in a maximal one. The reason is that parabolic subgroups are
+smooth and connected (`TauCeti.HopfIdeal.IsParabolic.geometricallyConnected`), and a smooth
+connected closed subgroup has larger dimension than every smooth closed subgroup properly contained
+in it.
 
 ## Main declarations
 
@@ -105,14 +105,14 @@ theorem isMaximalParabolic_conjugate_iff (I : HopfIdeal k H) (g : WithConv (H �
 
 end Conjugation
 
-variable {k : Type u} [Field k] [CharZero k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k G]
   {P : HopfIdeal k G}
 
-/-- **Every proper parabolic subgroup is contained in a maximal one**, for a reductive group over a
-field of characteristic zero. On defining Hopf ideals, inclusions are reversed and the whole group
-is `⊥`. -/
+/-- **Every proper parabolic subgroup is contained in a maximal one**, for a smooth
+geometrically connected affine group over any field, for instance a reductive group. On defining
+Hopf ideals, inclusions are reversed and the whole group is `⊥`. -/
 theorem IsParabolic.exists_isMaximalParabolic_le (hP : IsParabolic k G.obj P) (hP' : P ≠ ⊥)
-    (hG : reductiveCommHopfAlgProperty k G) :
+    (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) :
     ∃ Q ≤ P, IsMaximalParabolic k G.obj Q := by
   obtain ⟨Q, ⟨⟨hQ, hQP⟩, hmin⟩⟩ := exists_minimal_of_smooth_of_connected
     (fun Q : HopfIdeal k G ↦ (IsParabolic k G.obj Q ∧ Q ≠ ⊥) ∧ Q ≤ P)

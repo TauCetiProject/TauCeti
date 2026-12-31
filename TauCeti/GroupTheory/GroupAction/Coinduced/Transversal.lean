@@ -22,6 +22,11 @@ these coordinates `W` acts by
 which is the action of the wreath product `MulAut A ≀ Sym(W ⧸ H)` through the monomial homomorphism
 of `H`.
 
+More generally, for any family `r : ι → W` such that every right coset `H x` contains exactly one
+of the elements `r i`, an element `b` of the coinduced group is determined by its values `b (r i)`,
+and these values can be prescribed. For example, `r i = w ^ i` with `i < m`, when every right coset
+contains exactly one of `1, w, …, w ^ (m - 1)`.
+
 ## Main definitions
 
 * `MonoidHom.coindEquivPi α s`: the isomorphism from the coinduced group to `W ⧸ H → A` for a left
@@ -30,6 +35,8 @@ of `H`.
 ## Main results
 
 * `MonoidHom.coindEquivPi_coindAction`: the action of `W` in these coordinates.
+* `MonoidHom.bijective_coindSubgroup_apply_of_forall_existsUnique`: the coinduced group in the
+  coordinates `b ↦ (b (r i))ᵢ` for a family `r` of representatives of the right cosets.
 
 ## References
 
@@ -88,5 +95,34 @@ theorem coindEquivPi_coindAction (w : W) (b : α.coindSubgroup) :
       WreathProduct.map α (H.monomialHom s w) • α.coindEquivPi s b := by
   ext t
   simp [WreathProduct.product_smul, ← coindSubgroup_apply_mul, lWord_def]
+
+variable {α} in
+/-- **The coinduced group in the coordinates given by representatives of the right cosets.** If
+every right coset of `H` contains exactly one of the elements `r i`, then an element `b` of the
+coinduced group is determined by its values `b (r i)`, and these values can be prescribed. -/
+theorem bijective_coindSubgroup_apply_of_forall_existsUnique {ι : Type*} {r : ι → W}
+    (hr : ∀ x : W, ∃! i, x * (r i)⁻¹ ∈ H) :
+    Function.Bijective fun (b : α.coindSubgroup) i ↦ (b : W → A) (r i) := by
+  choose j hj hj' using hr
+  -- The value at `x` is determined by the value at the representative `r (j x)` of `H x`.
+  have hval (b : α.coindSubgroup) (x : W) :
+      (b : W → A) x = α ⟨_, hj x⟩ ((b : W → A) (r (j x))) := by
+    rw [← coindSubgroup_apply_mul, inv_mul_cancel_right]
+  have hjr (i : ι) : j (r i) = i := (hj' _ i (by simp)).symm
+  refine ⟨fun b c hbc ↦ Subtype.ext (funext fun x ↦ ?_), fun p ↦ ?_⟩
+  · rw [hval b, hval c]
+    exact congrArg _ (congrFun hbc (j x))
+  · have hjmul (h : H) (x : W) : j (h * x) = j x := by
+      refine (hj' _ _ ?_).symm
+      simpa only [mul_assoc] using H.mul_mem h.property (hj x)
+    refine ⟨⟨fun x ↦ α ⟨_, hj x⟩ (p (j x)), mem_coindSubgroup.2 fun h x ↦ ?_⟩,
+      funext fun i ↦ ?_⟩
+    · rw [← MulAut.mul_apply, ← map_mul]
+      exact congrArg₂ (fun (u : H) a ↦ α u a)
+        (Subtype.ext (by simp only [Subgroup.coe_mul, hjmul, mul_assoc]))
+        (congrArg p (hjmul h x))
+    · beta_reduce
+      exact (congrArg₂ (fun (u : H) a ↦ α u a) (Subtype.ext (a2 := (1 : H)) (by simp [hjr]))
+        (congrArg p (hjr i))).trans (by simp)
 
 end MonoidHom

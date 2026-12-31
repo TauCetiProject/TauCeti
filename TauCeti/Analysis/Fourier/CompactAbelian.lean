@@ -85,11 +85,12 @@ section CompactAbelian
 
 variable {G I : Type*} [AddGroup G] [TopologicalSpace G]
 
-/-- **Stone–Weierstrass density for a separating character family.** On a compact topological
-additive group `G`, if an additive family `χ : AddChar I (AddChar G Circle)` of continuous
-characters separates points of `G`, then the `ℂ`-linear span of `{x ↦ (χ i x : ℂ) | i : I}` is
-dense in `C(G, ℂ)`. -/
-theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
+/-- **Stone–Weierstrass density for a separating character family.** Let `G` be an additive group
+with a topology. If an additive family `χ : AddChar I (AddChar G Circle)` of continuous characters
+separates points of `G`, then the `ℂ`-linear span of `{x ↦ (χ i x : ℂ) | i : I}` is dense in
+`C(G, ℂ)` for uniform convergence on compact sets, which is uniform convergence if `G` is
+compact. -/
+theorem dense_span_range_addCharContinuousMap [AddGroup I]
     (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
     (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
     Dense (span ℂ (range (addCharContinuousMap χ hcont)) : Set C(G, ℂ)) := by

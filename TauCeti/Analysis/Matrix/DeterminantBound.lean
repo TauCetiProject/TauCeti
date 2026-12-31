@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -144,6 +145,22 @@ theorem norm_det_le_prod_sum_norm_of_nonempty {R : Type*} [SeminormedCommRing R]
         sum_le_sum_of_injOn (⇑) DFunLike.coe_injective.injOn (subset_univ _)
           (fun _ _ ↦ le_rfl) fun _ _ _ ↦ prod_nonneg fun _ _ ↦ norm_nonneg _
     _ = ∏ i, ∑ j, ‖A i j‖ := (Fintype.prod_sum fun i j ↦ ‖A i j‖).symm
+
+/-- **Hadamard's bound for principal minors.** If the row sums of norms on the nonempty
+submatrix indexed by `s` are bounded by `r`, the minor has norm at most `∏ i ∈ s, r i`. -/
+theorem norm_principalMinor_le_prod_of_nonempty {ι R : Type*} [DecidableEq ι]
+    [SeminormedCommRing R] (A : Matrix ι ι R)
+    {r : ι → ℝ} {s : Finset ι}
+    (hr : ∀ i ∈ s, ∑ j ∈ s, ‖A i j‖ ≤ r i)
+    (hs : s.Nonempty) : ‖A.principalMinor s‖ ≤ ∏ i ∈ s, r i := by
+  have : Nonempty s := hs.to_subtype
+  rw [principalMinor_def]
+  refine (norm_det_le_prod_sum_norm_of_nonempty _).trans ?_
+  rw [← prod_coe_sort s r]
+  refine prod_le_prod₀ (fun i _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
+  simp only [submatrix_apply]
+  rw [sum_coe_sort s fun j ↦ ‖A i j‖]
+  exact hr i i.property
 
 end Matrix
 

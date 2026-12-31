@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 
@@ -49,9 +52,13 @@ projective.
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
 * `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
   not `π` is surjective.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
+  `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
+* `BialgHom.existsUnique_groupLike_liftBialgHom_eq_single`: if `D(X) → G` is a closed immersion with
+  image `Z_G(λ)`, then every character of `D(X)` extends uniquely to a character of `P_G(λ)`.
 * `BialgHom.exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero`: over a semisimple base ring,
   if the image of `D(X)` contains `Z_G(λ)`, the function `p ↦ f(lim p)` on `P_G(-λ)`, with the limit
   taken under `-λ`, depends linearly on the restriction of the function `f` to `D(X)`.
@@ -131,7 +138,72 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
   · rintro ⟨t, u, hu, rfl⟩
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
+open AdditiveGroup Cocharacter LaurentPolynomial in
+/-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup
+that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of `D(X)`. The point
+`x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A] [Algebra R A]
+    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
+    (ψ : X →* Multiplicative ℤ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
+      DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
+  have hconst : constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
+      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
+    rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
+      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
+  have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
+  have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
+    rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
+    tauto
+  rw [mem_levi_iff, conjugate_apply, hconst, genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
+    (mapDomain_injective_of_surjective x hx).eq_iff]
+  simp [hT]
+
 end Levi
+
+section Character
+
+variable {R H : Type u} {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ψ : X →* Multiplicative ℤ}
+
+/-- **Characters of `D(X)` extend to the dynamic parabolic subgroup.** Let `D(X)` be a closed
+diagonalizable subgroup of `G`, let `ψ` be a cocharacter of `D(X)` and `λ = π.cocharacter ψ`.
+Suppose that `D(X)` contains `Z_G(λ)`: the functions that vanish on `D(X)` vanish on `Z_G(λ)`. Then
+every character `x` of `D(X)` is the restriction of a unique character of `P_G(λ)`. For a Borel
+subgroup `B = P_G(λ)` with maximal torus `T = D(X)` this is `X(B) = X(T)`. -/
+theorem existsUnique_groupLike_liftBialgHom_eq_single (hπ : Function.Surjective π)
+    (hψ : ∀ h, π h = 0 → h ∈ Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)) (x : X) :
+    ∃! χ : GroupLike R (H ⧸ (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ)).toIdeal),
+      Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ)
+        χ.val = MonoidAlgebra.single x 1 := by
+  -- Restriction to `D(X)` is an isomorphism from `Z_G(λ)`.
+  let r := Bialgebra.Quotient.liftBialgHom _ π (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)
+  have hr (h : H) : r (Ideal.Quotient.mk _ h) = π h := Bialgebra.Quotient.liftBialgHom_mk _ _ _ h
+  have hinj : Function.Injective r := Bialgebra.Quotient.liftBialgHom_injective _ π _ fun h hh ↦
+    HopfIdeal.mem_toIdeal.mpr (hψ h (BialgHom.mem_ker_toAlgHom_toRingHom.mp hh))
+  have hbij : Function.Bijective r := ⟨hinj, fun y ↦ (hπ y).imp' _ fun h hh ↦ (hr h).trans hh⟩
+  let e := BialgEquiv.ofBijective r hbij
+  -- The characters of `P_G(λ)` are those of `Z_G(λ)`, compatibly with the restriction to `D(X)`.
+  have hres (χ : GroupLike R
+      (H ⧸ (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ)).toIdeal)) :
+      Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ)
+        χ.val = r ((π.cocharacter ψ).parabolicCharacterEquivLevi χ).val := by
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective χ.val
+    rw [parabolicCharacterEquivLevi_apply, val_mapGroupLike, ← ha, ← Ideal.Quotient.mkₐ_eq_mk R,
+      CommHopfAlgCat.quotientMapOfLe_mk]
+    simp [r]
+  let χ₀ := e.symm.mapGroupLike (MonoidAlgebra.groupLikeOf R X x)
+  have hχ₀ : r χ₀.val = MonoidAlgebra.single x 1 := by
+    rw [← BialgEquiv.coe_ofBijective r hbij]
+    simp [χ₀, e]
+  refine ⟨(π.cocharacter ψ).parabolicCharacterEquivLevi.symm χ₀, ?_, fun χ hχ ↦ ?_⟩
+  · simp only [hres, MulEquiv.apply_symm_apply, hχ₀]
+  · rw [MulEquiv.eq_symm_apply]
+    exact GroupLike.val_injective (hinj (by rw [← hres, hχ, hχ₀]))
+
+end Character
 
 section Limit
 

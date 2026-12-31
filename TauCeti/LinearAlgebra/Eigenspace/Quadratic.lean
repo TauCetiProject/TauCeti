@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 -- Proof-only: kernels of coprime polynomials in an endomorphism.
@@ -53,6 +54,9 @@ dim (eigenspace f ρ₂) * ρ₂`.
   in finite dimension, when `ρ₁ ≠ ρ₂`, their dimensions add up to the dimension of the space.
 * `Module.End.trace_eq_of_sub_smul_one_mul_eq_zero`: over a field in finite dimension, when
   `ρ₁ ≠ ρ₂`, the trace of `f` is `dim (eigenspace f ρ₁) * ρ₁ + dim (eigenspace f ρ₂) * ρ₂`.
+* `Module.End.eq_smul_one_of_sub_smul_one_mul_eq_zero`: over a field of characteristic zero with a
+  subfield `F`, if `(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` with `ρ₁ ∉ F`, `ρ₂ ∈ F`, and `trace f ∈ F`,
+  then `f = ρ₂ • 1`.
 -/
 
 public section
@@ -182,6 +186,28 @@ theorem trace_eq_of_sub_smul_one_mul_eq_zero
       (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp (eigenspace_mem_invtSubmodule f ρ₂)),
     restrict_eigenspace, restrict_eigenspace]
   simp [mul_comm]
+
+/-- Over a field `K` of characteristic zero with a subfield `F`, if an endomorphism `f` of a
+finite-dimensional `K`-vector space satisfies `(f - ρ₁ • 1) * (f - ρ₂ • 1) = 0` with `ρ₁ ∉ F`,
+`ρ₂ ∈ F`, and `LinearMap.trace K V f ∈ F`, then `f = ρ₂ • 1`. In other words, an endomorphism
+annihilated by `(X - ρ₁)(X - ρ₂)` with `ρ₂ ∈ F` whose trace lies in `F` cannot have eigenvalue
+`ρ₁ ∉ F`. -/
+theorem eq_smul_one_of_sub_smul_one_mul_eq_zero [CharZero K] (F : Subfield K)
+    (hρ₁ : ρ₁ ∉ F) (hρ₂ : ρ₂ ∈ F) (htr : LinearMap.trace K V f ∈ F)
+    (h : (f - ρ₁ • 1) * (f - ρ₂ • 1) = 0) : f = ρ₂ • 1 := by
+  by_contra hf
+  have hρ : ρ₁ ≠ ρ₂ := fun h' ↦ hρ₁ (h' ▸ hρ₂)
+  have hm0 : Module.finrank K (f.eigenspace ρ₁) ≠ 0 := by
+    rw [ne_eq, Submodule.finrank_eq_zero]
+    exact hasEigenvalue_of_sub_smul_one_mul_eq_zero h hf
+  have hm : (Module.finrank K (f.eigenspace ρ₁) : K) ≠ 0 := Nat.cast_ne_zero.mpr hm0
+  have htrace := trace_eq_of_sub_smul_one_mul_eq_zero h hρ
+  have hρ₁_eq : ρ₁ = (LinearMap.trace K V f -
+      (Module.finrank K (f.eigenspace ρ₂) : K) * ρ₂) /
+      (Module.finrank K (f.eigenspace ρ₁) : K) := by
+    rw [htrace, add_sub_cancel_right, mul_div_cancel_left₀ _ hm]
+  exact hρ₁ (hρ₁_eq ▸ F.div_mem (F.sub_mem htr (F.mul_mem (natCast_mem F _) hρ₂))
+    (natCast_mem F _))
 
 end Field
 
