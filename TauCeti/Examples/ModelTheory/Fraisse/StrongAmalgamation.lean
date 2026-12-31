@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.ModelTheory.Graph.StrongAmalgamation
-import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
+public import TauCeti.ModelTheory.Graph.StrongAmalgamation
+public import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
 
 /-!
 # Regression examples: strong amalgamation
