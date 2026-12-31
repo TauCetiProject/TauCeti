@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Plumbing.E8
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Unimodular
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
+public import TauCeti.LinearAlgebra.Matrix.Cartan.EChainOrder
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.LinearAlgebra.Matrix.LU
@@ -16,14 +17,17 @@ public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 public import TauCeti.LowDimTopology.Plumbing.EdgeSign
 import all TauCeti.LowDimTopology.Plumbing.IntersectionForm
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-!
 # The marked E₈ plumbing form
 
-The plumbing labels are the chain `0,…,6`, with `7` attached to `2`. The positive root
-lattice uses the Bourbaki labels. The marking below identifies the negative of the plumbing
+The plumbing labels are the chain `0,…,6`, with `7` attached to `2`: this is the chain order
+of `CartanMatrix.eChain 8`. The positive root lattice uses the Bourbaki labels, and the marking
+is the existing chain-to-Bourbaki relabelling `CartanMatrix.eChainEquiv 8`, which reads
+`0,2,3,4,5,6,7,1`. The marking below identifies the negative of the plumbing
 form with its integral form, retaining the labelled generators. Changing only the signs of
 edges instead retains the negative diagonal and is an integral diagonal congruence; this is the
 `E₈` case of the general plumbing statement
@@ -48,44 +52,26 @@ namespace TauCeti
 
 open Matrix IntegralLattice
 
-/-- The plumbing-to-Bourbaki relabelling: `0,2,3,4,5,6,7,1`. -/
-def e8PlumbingRootPermutation : Fin 8 ≃ Fin 8 :=
-  { toFun := ![0, 2, 3, 4, 5, 6, 7, 1]
-    invFun := ![0, 7, 1, 2, 3, 4, 5, 6]
-    left_inv := by decide
-    right_inv := by decide }
-
-/-- The marking sends core `i` to the Bourbaki label in the displayed table. -/
-@[simp]
-theorem e8PlumbingRootPermutation_apply (i : Fin 8) :
-    e8PlumbingRootPermutation i = ![0, 2, 3, 4, 5, 6, 7, 1] i :=
-  (rfl)
-
-/-- The inverse marking reads the displayed table backwards. -/
-@[simp]
-theorem e8PlumbingRootPermutation_symm_apply (i : Fin 8) :
-    e8PlumbingRootPermutation.symm i = ![0, 7, 1, 2, 3, 4, 5, 6] i :=
-  (rfl)
-
 /-- The positive Cartan matrix in the marked plumbing order. -/
 theorem e8Plumbing_cartan_submatrix :
-    (CartanMatrix.E 8).submatrix e8PlumbingRootPermutation e8PlumbingRootPermutation =
+    (CartanMatrix.E 8).submatrix (CartanMatrix.eChainEquiv 8) (CartanMatrix.eChainEquiv 8) =
       -e8Plumbing.intersectionMatrix := by
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    norm_num [e8PlumbingRootPermutation, CartanMatrix.E,
-      PlumbingGraph.intersectionMatrix_apply, e8Plumbing_weight, e8Plumbing_adj]
+  rw [submatrix_apply, CartanMatrix.E_eChainEquiv_apply, CartanMatrix.eChain_apply,
+    Matrix.neg_apply, PlumbingGraph.intersectionMatrix_apply]
+  fin_cases i <;> fin_cases j <;> norm_num [e8Plumbing_weight, e8Plumbing_adj]
 
 /-- The linear marking sends plumbing coordinates to the positive native root lattice. -/
 noncomputable def e8PlumbingRootEquiv : (Fin 8 → ℤ) ≃ₗ[ℤ] typeE₈RootLattice :=
-  (LinearEquiv.piCongrLeft ℤ (fun _ : Fin 8 ↦ ℤ) e8PlumbingRootPermutation).trans
+  (LinearEquiv.piCongrLeft ℤ (fun _ : Fin 8 ↦ ℤ) (CartanMatrix.eChainEquiv 8)).trans
     typeE₈CoordinateEquiv
 
-/-- The marking sends the `i`-th core to the simple root with label `p(i)`. -/
+/-- The marking sends the `i`-th core to the simple root with Bourbaki label
+`CartanMatrix.eChainEquiv 8 i`. -/
 @[simp]
 theorem e8PlumbingRootEquiv_single (i : Fin 8) :
     e8PlumbingRootEquiv (Pi.single i 1) =
-      typeE₈SimpleRootBasis (e8PlumbingRootPermutation i) := by
+      typeE₈SimpleRootBasis (CartanMatrix.eChainEquiv 8 i) := by
   rw [typeE₈SimpleRootBasis_apply, e8PlumbingRootEquiv, LinearEquiv.trans_apply,
     LinearEquiv.piCongrLeft_single]
 
@@ -113,7 +99,7 @@ theorem e8Plumbing_marked_entries :
   norm_num [PlumbingGraph.intersectionMatrix_apply, e8Plumbing_weight, e8Plumbing_adj]
 
 /-- The same marked entries in the positive form have the opposite signs. -/
-theorem e8Plumbing_positive_marked_entries :
+example :
     (-e8Plumbing.intersectionMatrix) 2 7 = -1 ∧
       (-e8Plumbing.intersectionMatrix) 5 6 = -1 ∧
         (-e8Plumbing.intersectionMatrix) 0 2 = 0 := by
@@ -138,33 +124,17 @@ theorem e8Plumbing_isPerfPair_intersectionForm : e8Plumbing.intersectionForm.IsP
     Matrix.isUnit_iff_isUnit_det, e8Plumbing_intersectionMatrix_det]
   exact isUnit_one
 
-private theorem e8Plumbing_adj_chain (i j : Fin 7) :
-    e8Plumbing.toSimpleGraph.Adj (Fin.castLE (by decide : 7 ≤ 8) i)
-      (Fin.castLE (by decide : 7 ≤ 8) j) ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val := by
-  fin_cases i <;> fin_cases j <;> norm_num [e8Plumbing_adj]
-
 /-- Before the off-chain leaf 7 is included, the positive block is the native chain Cartan
 matrix. -/
 theorem e8Plumbing_neg_leadingBlock_eq_A (k : ℕ) (hk : k ≤ 7) :
     -e8Plumbing.intersectionMatrix.leadingBlock k (hk.trans (by decide)) = CartanMatrix.A k := by
   ext i j
-  by_cases hij : i = j
-  · subst j
-    simp [Matrix.leadingBlock_apply, PlumbingGraph.intersectionMatrix_diag,
-      e8Plumbing_weight, CartanMatrix.A]
-  · have hc : Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i ≠
-        Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j :=
-      (Fin.castLE_injective _).ne hij
-    have ha : e8Plumbing.toSimpleGraph.Adj
-        (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i)
-        (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j) ↔
-        i.val + 1 = j.val ∨ j.val + 1 = i.val := by
-      simpa only [Fin.castLE_castLE, Fin.val_castLE] using
-        e8Plumbing_adj_chain (Fin.castLE hk i) (Fin.castLE hk j)
-    simp only [Matrix.neg_apply, Matrix.leadingBlock_apply,
-      e8Plumbing.intersectionMatrix_apply_of_ne hc, ha, CartanMatrix.A,
-      Matrix.of_apply, ite_eq_right hij]
-    split_ifs <;> norm_num
+  have h := congrFun (congrFun e8Plumbing_cartan_submatrix (Fin.castLE hk i).castSucc)
+    (Fin.castLE hk j).castSucc
+  rw [submatrix_apply, CartanMatrix.E_eChainEquiv_castSucc_apply,
+    ← TauCeti.chainEntry_eq_cartanMatrix_A, Fin.val_castLE, Fin.val_castLE, Matrix.neg_apply] at h
+  rw [Matrix.neg_apply, Matrix.leadingBlock_apply, ← TauCeti.chainEntry_eq_cartanMatrix_A]
+  exact h.symm
 
 /-- The positive leading determinants, including the empty block. -/
 theorem e8Plumbing_neg_leadingBlock_det (k : ℕ) (hk : k ≤ 7) :
@@ -235,8 +205,7 @@ theorem e8PlumbingNegativeEdgeMatrix_marked_entries :
       e8PlumbingNegativeEdgeMatrix 2 7 = -1 ∧
         e8PlumbingNegativeEdgeMatrix 5 6 = -1 ∧
           e8PlumbingNegativeEdgeMatrix 0 2 = 0 := by
-  norm_num [e8PlumbingNegativeEdgeMatrix, Matrix.diagonal_apply,
-    SimpleGraph.adjMatrix_apply, e8Plumbing_weight, e8Plumbing_adj]
+  norm_num [e8PlumbingNegativeEdgeMatrix_apply, e8Plumbing_weight, e8Plumbing_adj]
 
 /-- Transport a covector's evaluation along the inverse marking and represent it by the
 positive lattice's integral perfect pairing. This is a linear equivalence on all covectors. -/
@@ -297,21 +266,9 @@ theorem e8PlumbingCharacteristicEquiv_symm_apply_coe
     ((e8PlumbingCharacteristicEquiv.symm w : Fin 8 → ℤ)) = e8PlumbingCovectorRootEquiv.symm w :=
   (rfl)
 
-/-- The characteristic-subtype comparison retains the marked evaluation identity. -/
-theorem integralForm_e8PlumbingCharacteristicEquiv
-    (k : e8Plumbing.characteristicVectors) (x : Fin 8 → ℤ) :
-    typeE₈RootLattice.integralForm (e8PlumbingCharacteristicEquiv k).val
-      (e8PlumbingRootEquiv x) = ∑ i, k.val i * x i := by
-  rw [e8PlumbingCharacteristicEquiv_apply_coe, integralForm_e8PlumbingCovectorRootEquiv]
-
 /-- The zero plumbing covector is characteristic, since the root lattice is even. -/
 theorem e8Plumbing_zero_isCharacteristicVector : e8Plumbing.IsCharacteristicVector 0 := by
   rw [← e8PlumbingCovectorRootEquiv_isCharacteristicVector_iff, map_zero]
   exact (typeE₈RootLattice.isEven_iff_isCharacteristicVector_zero).mp isEven_typeE₈RootLattice
-
-/-- The comparison sends the zero characteristic covector to zero. -/
-theorem e8PlumbingCharacteristicEquiv_zero :
-    (e8PlumbingCharacteristicEquiv ⟨0, e8Plumbing_zero_isCharacteristicVector⟩).val = 0 := by
-  rw [e8PlumbingCharacteristicEquiv_apply_coe, map_zero]
 
 end TauCeti
