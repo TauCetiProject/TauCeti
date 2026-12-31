@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.GroupTheory.DoubleCoset.RightCoset
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
@@ -33,7 +34,7 @@ Adapted from
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace Subgroup
 
@@ -49,11 +50,16 @@ theorem measure_mul_tsum_le_lintegral_mul_right {G ι : Type*} [Group G] [Measur
     (hlH : ∀ θ, l₀ * (l θ)⁻¹ ∈ H) (h_sep : ∀ θ θ', l θ * (l θ')⁻¹ ∈ K → θ = θ') :
     μ K * ∑' θ, I (l θ) ≤ ∫⁻ g, I (g * l₀) ∂μ := by
   rw [mul_comm]
+  have hpre (θ : ι) : (fun g ↦ g * (l₀ * (l θ)⁻¹)) ⁻¹' (K : Set G) =
+      (· * l₀) ⁻¹' (MulOpposite.op (l θ) • (K : Set G)) := by
+    ext g
+    simp [mem_rightCoset_iff, mul_assoc]
   refine tsum_mul_measure_le_lintegral_of_measurePreserving (T := fun θ g ↦ g * (l₀ * (l θ)⁻¹))
     (fun θ ↦ hμ_right _ (hlH θ)) hK
-    (fun θ θ' hne ↦ (Set.disjoint_left.2 fun g hθ hθ' ↦ hne (h_sep θ θ' ?_)).aedisjoint)
+    (fun θ θ' hne ↦ by
+      simp only [Function.onFun, hpre]
+      exact ((K.pairwise_disjoint_rightCoset h_sep hne).preimage (· * l₀)).aedisjoint)
     fun θ ↦ hμ_ae.mono fun g hg hθ ↦ ?_
-  · simpa [mul_assoc] using K.mul_mem (K.inv_mem hθ) hθ'
-  · simpa [mul_assoc] using (hI _ ⟨H.mul_mem hg (hlH θ), hθ⟩ (l θ)).ge
+  simpa [mul_assoc] using (hI _ ⟨H.mul_mem hg (hlH θ), hθ⟩ (l θ)).ge
 
 end Subgroup

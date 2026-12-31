@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -347,7 +346,11 @@ Adapted from `New.Floors.PlaceData.headSumNormSq_nonneg` in
 theorem sum_mul_dotProduct_nonneg {n α A : Type*} [Fintype n] [Fintype α] [CommRing A]
     [PartialOrder A] [StarRing A] [IsOrderedAddMonoid A] {R : Matrix n n A} (hR : R.PosSemidef)
     (c : n → α → A) : 0 ≤ ∑ a, ∑ b, R a b * (star (c a) ⬝ᵥ c b) := by
-  rw [R.sum_mul_dotProduct_eq_sum_dotProduct_mulVec (fun a ↦ star (c a)) c]
+  have h : ∑ a, ∑ b, R a b * (star (c a) ⬝ᵥ c b) =
+      ∑ x, star (fun a ↦ c a x) ⬝ᵥ R *ᵥ fun b ↦ c b x := by
+    simpa [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm] using
+      Matrix.trace_mul_cycle' R (Matrix.of c) (Matrix.of fun x a ↦ star (c a x))
+  rw [h]
   exact Finset.sum_nonneg fun x _ ↦ hR.dotProduct_mulVec_nonneg fun a ↦ c a x
 
 /-- The sum of all entries of a finite positive-semidefinite matrix `M` is nonnegative,
