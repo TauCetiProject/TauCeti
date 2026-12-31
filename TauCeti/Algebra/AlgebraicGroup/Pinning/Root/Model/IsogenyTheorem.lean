@@ -87,19 +87,39 @@ variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGr
   {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.FiniteType k H'] {r r' : ℕ}
 
-omit [CharZero k] [Algebra.FiniteType k H] [Algebra.FiniteType k H'] in
-/-- The differential of a homomorphism on left-invariant derivations is given by `θ` if and only if
-its differential on the duals of the cotangent spaces is `θ`. -/
-private theorem derivationCompLieHom_eq_iff (φ : H ⟶ H')
-    (θ : Dual k (Bialgebra.CotangentSpace k H') →ₗ⁅k⁆ Dual k (Bialgebra.CotangentSpace k H)) :
-    derivationCompLieHom (B := k) φ.hom = Derivation.cotangentDualLieEquiv.toLieHom.comp
-        (θ.comp Derivation.cotangentDualLieEquiv.symm.toLieHom) ↔
-      ∀ x, Derivation.dualCotangentMap φ.hom x = θ x := by
-  rw [LieHom.ext_iff, (Derivation.cotangentDualLieEquiv (R := k) (H := H')).surjective.forall]
-  refine forall_congr' fun x ↦ ?_
-  rw [← (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective.eq_iff,
-    Derivation.cotangentLinearEquiv_dualCotangentMap]
-  simp
+omit [CharZero k] in
+/-- A homomorphism `θ` of Lie algebras which is given on the torus vectors by `u` restricts to the
+Lie algebra of the torus as the differential of the homomorphism of tori given by `u`. -/
+private theorem comp_derivationCompLieHom_coordinateMap {T : SplitMaximalTorus k H r}
+    {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
+    (M : T.RootModel B b) (M' : T'.RootModel B' b')
+    (θ : Dual k (Bialgebra.CotangentSpace k H') →ₗ⁅k⁆ Dual k (Bialgebra.CotangentSpace k H))
+    (u : X →ₗ[ℤ] X') (hθ : ∀ v, θ (M'.torusVector v) = M.torusVector (v ∘ₗ u)) :
+    (Derivation.cotangentDualLieEquiv.toLieHom.comp
+        (θ.comp Derivation.cotangentDualLieEquiv.symm.toLieHom)).comp
+          (derivationCompLieHom (B := k) T'.coordinateMap.hom) =
+      derivationCompLieHom (B := k) (T.coordinateMap ≫ _root_.CommHopfAlgCat.ofHom
+        (MonoidAlgebra.mapDomainBialgHom k (M'.characterEquiv.toLinearMap ∘ₗ u ∘ₗ
+          M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative)).hom := by
+  set f := (M'.characterEquiv.toLinearMap ∘ₗ u ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom
+  refine LieHom.ext fun d ↦ ?_
+  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
+    (ULift.{u} (Fin r') →₀ ℤ) k).symm.surjective d
+  have h := congrArg (Derivation.cotangentLinearEquiv (B := k))
+    (hθ (c ∘ₗ M'.characterEquiv.toLinearMap))
+  have hc : ((c ∘ₗ M'.characterEquiv.toLinearMap) ∘ₗ u) ∘ₗ M.characterEquiv.symm.toLinearMap =
+      c ∘ₗ f.toIntLinearMap := by ext; simp [f]
+  have hc' : (c ∘ₗ M'.characterEquiv.toLinearMap) ∘ₗ M'.characterEquiv.symm.toLinearMap = c := by
+    ext; simp
+  rw [torusVector_apply, torusVector_apply, hc, hc',
+    ← BialgHom.tangentVector_mapDomainBialgHom_comp,
+    BialgHom.cotangentLinearEquiv_tangentVector] at h
+  rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply,
+    _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, ← h]
+  have hd := (LinearEquiv.symm_apply_eq _).mpr
+    (BialgHom.cotangentLinearEquiv_tangentVector (X := ULift.{u} (Fin r') →₀ ℤ)
+      T'.coordinateMap.hom c).symm
+  simp [hd]
 
 /-- **Integrating a homomorphism of Lie algebras which comes from the tori.** Let `G` and `G'` be
 groups over a field of characteristic zero with root models `M` and `M'` on split maximal tori, and
@@ -116,36 +136,12 @@ theorem existsUnique_hom_of_lieHom {T : SplitMaximalTorus k H r} {T' : SplitMaxi
           M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative).comp
             T.coordinateMap.hom ∧
       ∀ x, Derivation.dualCotangentMap φ.hom x = θ x := by
-  set f := (M'.characterEquiv.toLinearMap ∘ₗ u ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom
-  let e := Derivation.cotangentDualLieEquiv (R := k) (H := H)
-  let e' := Derivation.cotangentDualLieEquiv (R := k) (H := H')
-  let θ' := e.toLieHom.comp (θ.comp e'.symm.toLieHom)
-  obtain ⟨φ, hφ, huniq⟩ := T'.existsUnique_derivationCompLieHom_eq hH' θ'
-    (T.coordinateMap ≫ _root_.CommHopfAlgCat.ofHom
-      (MonoidAlgebra.mapDomainBialgHom k f.toMultiplicative)) <| by
-    refine LieHom.ext fun d ↦ ?_
-    obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
-      (ULift.{u} (Fin r') →₀ ℤ) k).symm.surjective d
-    have h := congrArg (Derivation.cotangentLinearEquiv (B := k))
-      (hθ (c ∘ₗ M'.characterEquiv.toLinearMap))
-    have hc : ((c ∘ₗ M'.characterEquiv.toLinearMap) ∘ₗ u) ∘ₗ M.characterEquiv.symm.toLinearMap =
-        c ∘ₗ f.toIntLinearMap := by ext; simp [f]
-    have hc' : (c ∘ₗ M'.characterEquiv.toLinearMap) ∘ₗ M'.characterEquiv.symm.toLinearMap = c := by
-      ext; simp
-    rw [torusVector_apply, torusVector_apply, hc, hc',
-      ← BialgHom.tangentVector_mapDomainBialgHom_comp,
-      BialgHom.cotangentLinearEquiv_tangentVector] at h
-    rw [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply,
-      _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, ← h]
-    have hd : Derivation.cotangentLinearEquiv.symm (derivationComp (B := k)
-        T'.coordinateMap.hom ((DiagonalizableGroup.tangentLinearEquiv k
-          (ULift.{u} (Fin r') →₀ ℤ) k).symm c)) =
-        BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c := by
-      rw [← BialgHom.cotangentLinearEquiv_tangentVector, LinearEquiv.symm_apply_apply]
-    simp [θ', e, e', hd]
+  obtain ⟨φ, hφ, huniq⟩ := T'.existsUnique_derivationCompLieHom_eq hH' _ _
+    (comp_derivationCompLieHom_coordinateMap M M' θ u hθ)
   exact ⟨φ, ⟨congrArg _root_.CommHopfAlgCat.Hom.hom hφ.2,
-    (derivationCompLieHom_eq_iff φ θ).mp hφ.1⟩, fun ψ hψ ↦
-      huniq ψ ⟨(derivationCompLieHom_eq_iff ψ θ).mpr hψ.2, _root_.CommHopfAlgCat.hom_ext hψ.1⟩⟩
+    (Derivation.derivationCompLieHom_eq_iff φ.hom θ).mp hφ.1⟩, fun ψ hψ ↦
+      huniq ψ ⟨(Derivation.derivationCompLieHom_eq_iff ψ.hom θ).mpr hψ.2,
+        _root_.CommHopfAlgCat.hom_ext hψ.1⟩⟩
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
   (M : p.torus.RootModel p.borel b) (M' : p'.torus.RootModel p'.borel b')
@@ -172,7 +168,8 @@ theorem existsUnique_hom (u : X →ₗ[ℤ] X') (σ : b'.support → b.support)
     (fun j ↦ by ext x; simp [LinearMap.lcomp_apply', hcoroot]) (fun j v ↦ by
       simp [LinearMap.lcomp_apply', hroot])
   obtain ⟨φ, ⟨hφ, hφ'⟩, -⟩ := M.existsUnique_hom_of_lieHom M'
-    p'.reductive.reductiveCommHopfAlgProperty θ u h
+    p'.reductive.reductiveCommHopfAlgProperty θ u
+      fun v ↦ by simpa only [LinearMap.lcomp_apply'] using h v
   refine ⟨φ, ⟨hφ, fun j ↦ (hφ' _).trans (h' j)⟩, fun ψ ⟨hψ, hψ'⟩ ↦
     p'.hom_ext (_root_.CommHopfAlgCat.hom_ext (hψ.trans hφ.symm)) fun ⟨α, hα⟩ ↦ ?_⟩
   obtain ⟨j, hj, rfl⟩ := (M'.isSimpleRoot_iff α).mp hα
@@ -229,9 +226,10 @@ theorem exists_isCentralIsogeny (u : X →ₗ[ℤ] X') (σ : b'.support ≃ b.su
       root_map j v := by simp [LinearMap.lcomp_apply', hroot] }
   obtain ⟨θ, ⟨h, h'⟩, -⟩ := hF'.existsUnique_lieEquiv_of_finiteDimensional hF (by simp) e
   obtain ⟨φ, ⟨hφ, hφ'⟩, -⟩ := M.existsUnique_hom_of_lieHom M'
-    p'.reductive.reductiveCommHopfAlgProperty θ.toLieHom u h
+    p'.reductive.reductiveCommHopfAlgProperty θ.toLieHom u
+      fun v ↦ by simpa [e, LinearMap.lcomp_apply'] using h v
   have hbij : Function.Bijective (derivationCompLieHom (B := k) φ.hom) := by
-    rw [(derivationCompLieHom_eq_iff φ θ.toLieHom).mpr hφ']
+    rw [(Derivation.derivationCompLieHom_eq_iff φ.hom θ.toLieHom).mpr hφ']
     exact (LieEquiv.bijective _).comp (θ.bijective.comp (LieEquiv.bijective _))
   refine ⟨φ, ?_, hφ, fun j ↦ (hφ' _).trans (h' j)⟩
   exact (CommHopfAlgCat.isIsogeny_of_injective_of_derivationCompLieHom_injective
@@ -244,30 +242,15 @@ section RootDatum
 
 variable (f : P.Hom P') (hf : ∀ i, f.indexEquiv i ∈ b'.support ↔ i ∈ b.support)
 
-/-- The bijection of simple roots given by a morphism of based root data. -/
-private def supportEquiv : b'.support ≃ b.support :=
-  (f.indexEquiv.subtypeEquiv fun i ↦ (hf i).symm).symm
-
-/-- The map of weights carries the simple root corresponding to `j` to the simple root `j`. -/
-private theorem root_supportEquiv (j : b'.support) :
-    f.weightMap (P.root (supportEquiv f hf j)) = P'.root j := by
-  simp [RootPairing.Hom.root_weightMap_apply, supportEquiv]
-
-/-- The map of weights matches the simple coroot corresponding to `j` with the simple coroot `j`. -/
-private theorem coroot'_supportEquiv (j : b'.support) (x : X) :
-    P'.coroot' j (f.weightMap x) = P.coroot' (supportEquiv f hf j) x := by
-  rw [← f.coroot'_weightMap]
-  simp [supportEquiv]
-
 omit [CharZero k] in
 /-- The condition on simple root vectors in terms of the bijection of all roots. -/
 private theorem forall_supportEquiv_iff {φ : H ⟶ H'} :
     (∀ j, Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) =
-        M.simpleRootVector (supportEquiv f hf j)) ↔
+        M.simpleRootVector ((f.supportEquiv hf).symm j)) ↔
       ∀ (i : b.support) (j : b'.support), f.indexEquiv i = j →
         Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
-  refine ⟨fun h i j hij ↦ ?_, fun h j ↦ h _ _ (by simp [supportEquiv])⟩
-  rw [h, show supportEquiv f hf j = i from Subtype.ext (by simp [supportEquiv, ← hij])]
+  refine ⟨fun h i j hij ↦ ?_, fun h j ↦ h _ _ (by simp)⟩
+  rw [h, show (f.supportEquiv hf).symm j = i from Subtype.ext (by simp [← hij])]
 
 include hf in
 /-- **Every morphism of based root data is induced by a unique homomorphism of pinned groups.** Let
@@ -285,8 +268,8 @@ theorem existsUnique_hom_of_rootPairingHom :
       ∀ (i : b.support) (j : b'.support), f.indexEquiv i = j →
         Derivation.dualCotangentMap φ.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
   simp only [← M.forall_supportEquiv_iff M' f hf]
-  obtain ⟨φ, ⟨h, h'⟩, huniq⟩ := M.existsUnique_hom M' f.weightMap (supportEquiv f hf)
-    (root_supportEquiv f hf) (coroot'_supportEquiv f hf)
+  obtain ⟨φ, ⟨h, h'⟩, huniq⟩ := M.existsUnique_hom M' f.weightMap (f.supportEquiv hf).symm
+    (by simp [RootPairing.Hom.root_weightMap_apply]) (by simp [← f.coroot'_weightMap])
   exact ⟨φ, ⟨h, fun _ ↦ hom_mem_borel h h', h'⟩, fun ψ hψ ↦ huniq ψ ⟨hψ.1, hψ.2.2⟩⟩
 
 include hf in
@@ -308,8 +291,8 @@ theorem exists_isCentralIsogeny_of_rootPairingHom (hw : Function.Injective f.wei
   have : Module.Finite ℤ X' := .equiv M'.characterEquiv.symm
   have := (RootPairingIsogeny.ofHom f hw hc).weightMap_finiteIndex
   rw [RootPairingIsogeny.ofHom_weightMap] at this
-  obtain ⟨φ, hcentral, h, h'⟩ := M.exists_isCentralIsogeny M' f.weightMap (supportEquiv f hf)
-    (root_supportEquiv f hf) (coroot'_supportEquiv f hf) hw
+  obtain ⟨φ, hcentral, h, h'⟩ := M.exists_isCentralIsogeny M' f.weightMap (f.supportEquiv hf).symm
+    (by simp [RootPairing.Hom.root_weightMap_apply]) (by simp [← f.coroot'_weightMap]) hw
   exact ⟨φ, hcentral, h, fun _ ↦ hom_mem_borel h h', (M.forall_supportEquiv_iff M' f hf).mp h'⟩
 
 end RootDatum

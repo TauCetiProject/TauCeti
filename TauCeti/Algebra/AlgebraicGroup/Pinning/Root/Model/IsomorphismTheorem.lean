@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsogenyTheorem
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
@@ -97,7 +96,13 @@ private theorem exists_hom :
   rw [_root_.CommHopfAlgCat.hom_comp, hφ, _root_.CommHopfAlgCat.hom_comp,
     SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
   -- Both homomorphisms of character lattices are `x ↦ N.characterEquiv (M.characterEquiv.symm x)`.
-  congr 2
+  have h : (N.characterEquiv.toLinearMap ∘ₗ LinearMap.id ∘ₗ
+      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative =
+        (AddEquiv.toMultiplicative
+          (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).toMonoidHom := by
+    ext
+    simp
+  rw [h]
 
 /-- Homomorphisms which match the pinnings in opposite directions are inverse to each other. -/
 private theorem comp_eq_id {φ : H ⟶ L} {ψ : L ⟶ H}

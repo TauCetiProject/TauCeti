@@ -150,6 +150,10 @@ theorem negative_ne_zero (h : IsPinning R φ E F) (i : I) : F i ≠ 0 := fun h0 
   R.coroot_linearIndependent.ne_zero i <| h.injective <| by
     rw [← h.lie_positive_negative_self, h0, lie_zero, map_zero]
 
+/-- A pinning of a finite-dimensional Lie algebra has finitely many nodes. -/
+theorem finite_index [FiniteDimensional K L] (h : IsPinning R φ E F) : Finite I :=
+  (R.coroot_linearIndependent.map' φ (LinearMap.ker_eq_bot.2 h.injective)).finite
+
 /-- The homomorphism from the presented algebra to a pinned Lie algebra is surjective. -/
 theorem lift_surjective (h : IsPinning R φ E F) :
     Function.Surjective (lift h.toSatisfiesRelations) := by

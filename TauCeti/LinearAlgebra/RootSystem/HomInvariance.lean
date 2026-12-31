@@ -74,6 +74,8 @@ weight-space vectors.
   preserves coroot values and intertwines the reflection at a root with the reflection at its
   image. These generalise Mathlib's `RootPairing.Equiv.coroot'_weightEquiv` and
   `RootPairing.Equiv.weightEquiv_reflection` from equivalences to morphisms.
+* `RootPairing.Hom.supportEquiv`: the bijection of simple roots given by a homomorphism which
+  matches the simple roots of two bases.
 * `RootPairing.smul_eq_self_of_mem_ker_indexHom`: an automorphism fixing every root index fixes
   the root span pointwise.
 
@@ -204,6 +206,30 @@ theorem bijective_weightMap_iff_coweightMap (f : P.Hom P₂) :
     Bijective f.weightMap ↔ Bijective f.coweightMap :=
   ⟨fun h ↦ by simpa using f.flip.bijective_weightMap_of_coweightMap (by simpa using h),
     f.bijective_weightMap_of_coweightMap⟩
+
+section Support
+
+variable (f : P.Hom P₂) {b : P.Base} {b₂ : P₂.Base}
+  (hf : ∀ i, f.indexEquiv i ∈ b₂.support ↔ i ∈ b.support)
+
+/-- The bijection of simple roots given by a homomorphism of root pairings which matches the simple
+roots of two bases. -/
+def supportEquiv : b.support ≃ b₂.support :=
+  f.indexEquiv.subtypeEquiv fun i ↦ (hf i).symm
+
+/-- The bijection of simple roots acts on indices as the index bijection. -/
+@[simp]
+theorem coe_supportEquiv_apply (i : b.support) : (f.supportEquiv hf i : ι₂) = f.indexEquiv i := by
+  simp [supportEquiv]
+
+/-- The inverse of the bijection of simple roots acts on indices as the inverse of the index
+bijection. -/
+@[simp]
+theorem coe_supportEquiv_symm_apply (j : b₂.support) :
+    ((f.supportEquiv hf).symm j : ι) = f.indexEquiv.symm j := by
+  simp [supportEquiv]
+
+end Support
 
 /-- If the target of a homomorphism of root pairings is reduced, then so is the source. The weight
 map need not be injective. For the other direction see `RootPairing.Hom.isReduced`. -/

@@ -211,16 +211,13 @@ theorem hasCentralRadical (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
 
 end FiniteType
 
-omit [CharZero K] in
-/-- A pinning of a finite-dimensional Lie algebra has finitely many nodes. -/
-theorem finite_index [FiniteDimensional K L] (h : IsPinning R φ E F) : Finite I :=
-  (R.coroot_linearIndependent.map' φ (LinearMap.ker_eq_bot.2 h.injective)).finite
-
 /-- **Homomorphisms out of a split reductive Lie algebra.** Let `L` be a finite-dimensional Lie
 algebra over a field of characteristic zero, pinned along a realization `R` of an integral matrix
-with diagonal entries `2`. A linear map `ψ` of Cartan spaces which matches the simple coroots and
-the simple roots of `R` with some of those of `S` extends uniquely to a homomorphism from `L` to
-every Lie algebra with data satisfying the relations of `S`. -/
+with diagonal entries `2`. Let `ψ` be a linear map of Cartan spaces which matches the simple
+coroots and the simple roots of `R` with those of `S` along a map `σ` of the nodes, and let
+`(φ', E', F')` be data in a Lie algebra `L'` satisfying the relations of `S`. Then exactly one
+homomorphism `L → L'` restricts to `φ' ∘ ψ` and matches the raising and the lowering generators
+along `σ`. -/
 theorem existsUnique_lieHom_of_finiteDimensional [FiniteDimensional K L]
     (h : IsPinning R φ E F) (h' : SatisfiesRelations S φ' E' F') (hdiag : ∀ i, A i i = 2)
     {ψ : H →ₗ[K] H'} {σ : I → J} (hcoroot : ∀ i, ψ (R.coroot i) = S.coroot (σ i))

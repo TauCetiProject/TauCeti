@@ -148,8 +148,10 @@ theorem LinearMap.lcomp_bijective_of_finiteIndex {M N R : Type*} [AddCommGroup M
     simpa only [LinearMap.range_toAddSubgroup] using ‹f.range.toAddSubgroup.FiniteIndex›
   have hf' : Function.Injective f.toAddMonoidHom := hf
   let e := f.toAddMonoidHom.rationalDualExtendEquiv (R := R) S hf'
-  have he (v : N →ₗ[ℤ] R) : e.symm v.toAddMonoidHom = (f.lcomp S R v).toAddMonoidHom :=
-    f.toAddMonoidHom.rationalDualExtendEquiv_symm_apply hf' _
+  have he (v : N →ₗ[ℤ] R) : e.symm v.toAddMonoidHom = (f.lcomp S R v).toAddMonoidHom := by
+    rw [AddMonoidHom.rationalDualExtendEquiv_symm_apply]
+    ext
+    simp
   refine ⟨fun v w h ↦ LinearMap.toAddMonoidHom_injective <| e.symm.injective <| by rw [he, he, h],
     fun v ↦ ⟨(e v.toAddMonoidHom).toIntLinearMap, LinearMap.toAddMonoidHom_injective ?_⟩⟩
   rw [← he]
