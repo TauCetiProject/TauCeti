@@ -77,10 +77,14 @@ when there are no mutable indices. -/
 def symmetrizerLcm : ℕ :=
   Finset.univ.lcm fun k ↦ (B.symmetrizer k).toNat
 
+/-- Unfolding lemma for `symmetrizerLcm`. -/
+theorem symmetrizerLcm_def :
+    B.symmetrizerLcm = Finset.univ.lcm fun k ↦ (B.symmetrizer k).toNat := (rfl)
+
 /-- The least common multiple divides exactly the common multiples of the symmetrizer. -/
 theorem symmetrizerLcm_dvd_iff {n : ℕ} :
     B.symmetrizerLcm ∣ n ↔ ∀ k, B.symmetrizer k ∣ n := by
-  simp only [symmetrizerLcm, Finset.lcm_dvd_iff, Finset.mem_univ, true_implies]
+  simp only [symmetrizerLcm_def, Finset.lcm_dvd_iff, Finset.mem_univ, true_implies]
   refine forall_congr' fun k ↦ ?_
   rw [← Int.natCast_dvd_natCast, Int.toNat_of_nonneg (B.symmetrizer_pos k).le]
 
@@ -91,7 +95,7 @@ theorem symmetrizer_dvd_symmetrizerLcm (k : K) : B.symmetrizer k ∣ B.symmetriz
 /-- With no mutable indices the least common multiple of the symmetrizer is one. -/
 @[simp]
 theorem symmetrizerLcm_eq_one_of_isEmpty [IsEmpty K] : B.symmetrizerLcm = 1 := by
-  simp [symmetrizerLcm]
+  simp [symmetrizerLcm_def]
 
 /-- The least common multiple of the symmetrizer is positive. -/
 theorem symmetrizerLcm_pos : 0 < B.symmetrizerLcm :=
@@ -143,7 +147,7 @@ multiple. -/
 private theorem latticeWeight_comp_coe :
     (fun k : {i // i ∈ U} ↦ B.latticeWeight k) =
       fun k ↦ (Finset.univ.lcm fun l ↦ (B.symmetrizer l).toNat) / (B.symmetrizer k).toNat :=
-  funext fun k ↦ B.latticeWeight_of_mem k.property
+  funext fun k ↦ by rw [B.latticeWeight_of_mem k.property, symmetrizerLcm_def]
 
 /-- When there is a mutable index, the mutable weights of the lattice presentation are
 coprime. -/
@@ -382,13 +386,29 @@ theorem fzToLattice_exchangeMatrix_of_notMem_of_notMem {i j : I} (hi : i ∉ U) 
     B.fzToLattice.exchangeMatrix i j = 0 := by
   rw [fzToLattice_exchangeMatrix_apply, B.latticeForm_apply_of_notMem_of_notMem hi hj, zero_mul]
 
-/-- The round trip through the lattice presentation recovers the extended exchange matrix. -/
+/-- The round trip through the lattice presentation recovers the matrix of the extended exchange
+matrix; its symmetrizer is recovered only up to division by its greatest common divisor
+(`latticeToFZ_fzToLattice_symmetrizer`). -/
 @[simp]
 theorem latticeToFZ_fzToLattice_matrix : B.fzToLattice.latticeToFZ.matrix = B.matrix := by
   ext i k
   apply Int.cast_injective (α := ℚ)
   rw [SkewLatticeDatum.AdaptedBasis.intCast_latticeToFZ_matrix,
     B.fzToLattice_exchangeMatrix_of_mem k.property, Subtype.coe_eta]
+
+/-- With a nonempty mutable set, the least common multiple of the mutable weights of the lattice
+presentation is `L / gcd(s)`, the least common multiple of the symmetrizer divided by its greatest
+common divisor. -/
+@[simp]
+theorem unfrozenWeightLcm_fzToLattice (hU : U.Nonempty) :
+    B.fzToLattice.unfrozenWeightLcm =
+      B.symmetrizerLcm / Finset.univ.gcd fun k ↦ (B.symmetrizer k).toNat := by
+  rw [symmetrizerLcm_def, ← Finset.lcm_lcm_div_eq_lcm_div_gcd
+    (Finset.univ_nonempty_iff.mpr hU.to_subtype), ← B.latticeWeight_comp_coe]
+  exact Nat.dvd_antisymm
+    (B.fzToLattice.unfrozenWeightLcm_dvd_iff.mpr fun (l : {i // i ∈ U}) ↦
+      Finset.dvd_lcm (Finset.mem_univ l))
+    (Finset.lcm_dvd fun l _ ↦ B.fzToLattice.weight_dvd_unfrozenWeightLcm l)
 
 /-- The round trip through the lattice presentation divides the symmetrizer by its greatest
 common divisor. -/
@@ -400,13 +420,8 @@ theorem latticeToFZ_fzToLattice_symmetrizer (k : {i // i ∈ U}) :
     Int.toNat_of_nonneg (B.symmetrizer_pos l).le
   set G := Finset.univ.gcd f
   -- The least common multiple of the mutable weights `L / s_l` is `L / G`.
-  have hM : B.fzToLattice.unfrozenWeightLcm = Finset.univ.lcm f / G := by
-    rw [← Finset.lcm_lcm_div_eq_lcm_div_gcd (Finset.univ_nonempty_iff.mpr ⟨k⟩),
-      ← B.latticeWeight_comp_coe]
-    exact Nat.dvd_antisymm
-      (B.fzToLattice.unfrozenWeightLcm_dvd_iff.mpr fun (l : {i // i ∈ U}) ↦
-        Finset.dvd_lcm (Finset.mem_univ l))
-      (Finset.lcm_dvd fun l _ ↦ B.fzToLattice.weight_dvd_unfrozenWeightLcm l)
+  have hM : B.fzToLattice.unfrozenWeightLcm = Finset.univ.lcm f / G :=
+    B.unfrozenWeightLcm_fzToLattice ⟨k, k.property⟩
   have hG : Finset.univ.gcd B.symmetrizer = (G : ℤ) := by
     rw [Finset.natCast_gcd]
     exact congrArg _ (funext fun l ↦ (hf l).symm)

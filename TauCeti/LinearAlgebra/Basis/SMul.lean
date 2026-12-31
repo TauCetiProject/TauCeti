@@ -75,9 +75,7 @@ theorem dvd_repr_of_mem_span_smul {S N : Type*} [CommSemiring S] [AddCommMonoid 
     obtain ⟨j, rfl⟩ := hy
     classical
     rw [map_smul, repr_self, _root_.smul_apply, smul_eq_mul, Finsupp.single_apply]
-    split_ifs with h
-    · exact h ▸ Dvd.intro 1 rfl
-    · exact (mul_zero (w j)).symm ▸ dvd_zero _
+    split_ifs with h <;> simp [h]
   | zero => simp
   | add y z _ _ hy hz => simpa using dvd_add hy hz
   | smul r y _ hy => simpa using hy.mul_left r
