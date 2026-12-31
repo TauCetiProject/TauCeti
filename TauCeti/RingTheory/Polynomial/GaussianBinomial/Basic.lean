@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.Data.Int.Interval
+public import TauCeti.Data.Nat.Choose.IntIndex
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
@@ -868,7 +870,23 @@ theorem gaussianBinomialInt_succ' (t : R) (n : ℕ) (k : ℤ) :
     simp only [gaussianBinomialInt_natCast]
     exact gaussianBinomial_succ_succ' t n k
 
+/-- Each row of Gaussian binomial coefficients indexed by `ℤ` has finite support. -/
+theorem hasFiniteSupport_gaussianBinomialInt (t : R) (n : ℕ) :
+    (gaussianBinomialInt t n).HasFiniteSupport := by
+  refine (Set.finite_Icc (0 : ℤ) n).subset fun k hk ↦ ?_
+  exact ⟨le_of_not_gt fun h ↦ hk (gaussianBinomialInt_of_neg t n h),
+    le_of_not_gt fun h ↦ hk (gaussianBinomialInt_eq_zero_of_lt t h)⟩
+
 end IntegerIndex
+
+/-- At parameter one, the Gaussian coefficient with integer lower index is the cast of
+`Nat.binom`. -/
+theorem _root_.Nat.gaussianBinomialInt_one {R : Type*} [Semiring R] (n : ℕ) (k : ℤ) :
+    gaussianBinomialInt (1 : R) n k = n.binom k := by
+  obtain hk | hk := lt_or_ge k 0
+  · rw [gaussianBinomialInt_of_neg _ _ hk, Nat.binom_of_neg _ hk, Nat.cast_zero]
+  lift k to ℕ using hk
+  rw [gaussianBinomialInt_natCast, gaussianBinomial_one, Nat.binom_natCast]
 
 section Bounds
 
