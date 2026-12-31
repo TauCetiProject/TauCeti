@@ -67,19 +67,16 @@ theorem ker_homologyMap_cokernel_π_le_pow_smul_top
       simp only [map_zero]
       exact (map_zero ((cokernel φ).moduleCatKerHomologyClass rfl)).symm))
   rw [sub_zero] at he
-  let t := Submodule.inclusion (K.range_d_le_ker_d i (c.prev i) (c.next i))
-    ⟨_, LinearMap.mem_range_self _ e⟩
-  have ht : K.moduleCatKerHomologyClass (n := i) rfl t = 0 :=
-    (K.exact_inclusion_moduleCatKerHomologyClass rfl rfl t).mpr ⟨_, rfl⟩
-  have hz : (z - t).val ∈ LinearMap.range (φ.f i).hom := he
   let d := (K.d i (c.next i)).hom
+  have hcycle : z.val - K.d (c.prev i) i e ∈ d.ker :=
+    sub_mem z.property (K.range_d_le_ker_d i _ _ (LinearMap.mem_range_self _ e))
   have hsub := LinearMap.comap_pow_smul_top_le_of_bounded_torsion
     d.ker.injective_subtype d.exact_subtype_ker_map.rangeRestrict ha n
-  rw [← sub_zero (K.moduleCatKerHomologyClass _ z), ← ht, ← map_sub]
+  rw [← K.moduleCatKerHomologyClass_sub_d rfl rfl z.val e hcycle z.property]
   apply Submodule.smul_top_le_comap_smul_top _ (K.moduleCatKerHomologyClass rfl)
   apply hsub
   rw [Submodule.mem_comap, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff]
-  obtain ⟨y, hy⟩ := hz
+  obtain ⟨y, hy⟩ := he
   exact ⟨y, by simpa [φ] using hy⟩
 
 /-- The stable image of the transition to exponent `n` is the image of integral homology.
