@@ -10,7 +10,7 @@ public import Mathlib.Order.Filter.Finite
 public import Mathlib.RingTheory.Finiteness.Defs
 
 /-!
-# Eventual equalities on a finitely generated span
+# Eventual equalities of linear maps at finitely many vectors
 
 `Filter.eventually_forall_apply_eq_of_subset_span` extracts a common filter event
 for a finite set of vectors by choosing finitely many generators for their expressions.
@@ -19,8 +19,8 @@ finitely generated module: if they eventually agree at each vector, they are eve
 
 ## Provenance
 
-Generalized from the inertia argument in Tau Ceti's period ring theory, adapted from
-`grh-lean` (https://github.com/lsernau/grh-lean, commit
+`Filter.eventually_forall_apply_eq_of_subset_span` is generalized from the inertia argument in Tau
+Ceti's period ring theory, adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 `src/Lib/PadicHodge/Crystalline/Regularity.lean`.
 -/

@@ -54,13 +54,13 @@ positive roots.
 * `Subgroup.mul_mul_mem_iff_of_injective`: if products `u * a * v` from three subgroups have unique
   factors and a subgroup `K` is the product of its intersections with them, then `u * a * v` lies in
   `K` exactly when its factors do.
-* `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: a factorization `K = (K ∩ N) φ(φ⁻¹(K)) L` that
-  is stable under conjugation writes each element of `K` as a product `x * y` such that `φ(a)`
-  conjugates `x` into `K` and every power of `φ(a)⁻¹` conjugates `y` into `K`.
 * `Subgroup.mem_left_of_forall_exists_inv_mul_mem` and
   `Subgroup.mem_right_of_forall_exists_inv_mul_mem`: in the same situation, for a family of
   subgroups `K i` with trivial intersection, an element that agrees modulo every `K i` with an
   element of the first (or the last) of the three subgroups lies in that subgroup.
+* `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: a factorization `K = (K ∩ N) φ(φ⁻¹(K)) L` that
+  is stable under conjugation writes each element of `K` as a product `x * y` such that `φ(a)`
+  conjugates `x` into `K` and every power of `φ(a)⁻¹` conjugates `y` into `K`.
 * `TauCeti.exists_list_prod_mul_eq_mul_list_prod_mul`: an element whose commutators with the
   factors of a product lie in a subgroup `Z` normalized by those factors moves from the right of
   the product to its left, at the cost of a right factor in `Z`.

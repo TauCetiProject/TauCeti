@@ -26,9 +26,9 @@ studies the powers of the operator `U = e_K ∘ ρ(φ a)` on `V^K`.
 * `Representation.eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel`: for
   every vector `v` and all large `k`, the average of `ρ(φ(a) ^ k) v` over `K` lies in the range of
   a given power of `U`.
-* `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero`: a `K`-invariant smooth linear
-  form `l` is killed by the `k`-th power of the operator of `φ(a⁻¹)` on the smooth dual if
-  `l ∘ ρ(φ(a) ^ k)` vanishes on `V^K`.
+* `Representation.invariantsUOperator_smoothDual_pow_apply_eq_zero`: for open `K`, a
+  `K`-invariant smooth linear form `l` is killed by the `k`-th power of the operator of `φ(a⁻¹)` on
+  the smooth dual if `l ∘ ρ(φ(a) ^ k)` vanishes on `V^K`.
 
 ## References
 
@@ -104,9 +104,10 @@ theorem eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel
 
 end Compact
 
-/-- Let `K` be a contracting level for `N`, `N'` and `a`, let conjugation by `a` preserve `φ⁻¹(K)`,
-and let `l` be a smooth linear form that is invariant under `K`. If `l ∘ ρ(φ(a) ^ k)` vanishes on
-`V^K`, then the `k`-th power of `e_K ∘ ρ^∨(φ a⁻¹)` kills `l`. -/
+/-- Let `K` be a compact open contracting level for `N`, `N'` and `a` of invertible pro-order, let
+conjugation by `a` preserve `φ⁻¹(K)`, and let `l` be a smooth linear form that is invariant under
+`K`. If `l ∘ ρ(φ(a) ^ k)` vanishes on `V^K`, then the `k`-th power of `e_K ∘ ρ^∨(φ a⁻¹)` kills
+`l`. -/
 theorem invariantsUOperator_smoothDual_pow_apply_eq_zero {K : OpenSubgroup G}
     [CompactSpace K.toSubgroup] (hK : HasUnitProOrder A K.toSubgroup)
     (hl : K.toSubgroup.IsContractingLevel N N' φ a)

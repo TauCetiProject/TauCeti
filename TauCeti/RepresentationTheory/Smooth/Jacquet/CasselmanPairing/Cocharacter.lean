@@ -12,9 +12,11 @@ public import TauCeti.RepresentationTheory.Smooth.Jacquet.CasselmanPairing.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Smooth.Basic
+import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+import TauCeti.RingTheory.Length
 
 /-!
 # Casselman's pairing for the parabolic pair of a cocharacter
@@ -106,12 +108,12 @@ theorem exists_forall_casselmanPairing_pointsHom_apply_eq [IsArtinianRing k]
   have hϖ₀ : ϖ ≠ 0 := by
     rintro rfl
     exact t₀.ne_zero (ht₀.symm.trans (map_zero _))
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.associated_pow_irreducible (pow_ne_zero c hϖ₀) hπ
+  have := isArtinianRing_quotient_span_singleton 𝒪[E] (pow_ne_zero c hϖ₀)
+  obtain ⟨n, hn⟩ :=
+    IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient (Ideal.span {ϖ ^ c})
   refine ⟨n, fun x hx t hxt ↦ ?_⟩
   -- Write `x = ϖ ^ c * y`; then `λ(t) = λ(ϖ) ^ c * λ(y)`, and `λ(y)⁻¹` maps `K ∩ U(-λ)` to `K`.
-  rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx
-  obtain ⟨y, rfl⟩ := hn.dvd.trans hx
+  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 (hn hx)
   let s : Eˣ := (t₀ ^ c)⁻¹ * t
   have hs : algebraMap 𝒪[E] E y = s := by
     simp [s, ← hxt, ht₀]

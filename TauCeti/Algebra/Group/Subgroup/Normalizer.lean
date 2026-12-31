@@ -373,13 +373,13 @@ theorem Subgroup.mem_normalizer_sdiff_singleton (hg : g ∈ Subgroup.normalizer 
 
 /-- Conjugation by a central element maps every set into itself. -/
 theorem Subgroup.mul_mul_inv_mem_of_mem_center {s : Set G} (hg : g ∈ Subgroup.center G) :
-    ∀ x ∈ s, g * x * g⁻¹ ∈ s := fun x hx ↦ by
-  rwa [← Subgroup.mem_center_iff.1 hg x, mul_inv_cancel_right]
+    ∀ x ∈ s, g * x * g⁻¹ ∈ s := fun x ↦
+  (Subgroup.mem_set_normalizer_iff.1 (Subgroup.center_le_normalizer s hg) x).1
 
 /-- Conjugation by the inverse of a central element maps every set into itself. -/
 theorem Subgroup.inv_mul_mul_mem_of_mem_center {s : Set G} (hg : g ∈ Subgroup.center G) :
-    ∀ x ∈ s, g⁻¹ * x * g ∈ s := by
-  simpa using Subgroup.mul_mul_inv_mem_of_mem_center (inv_mem hg)
+    ∀ x ∈ s, g⁻¹ * x * g ∈ s := fun x ↦
+  (Subgroup.mem_set_normalizer_iff''.1 (Subgroup.center_le_normalizer s hg) x).1
 
 end NormalizerSet
 
