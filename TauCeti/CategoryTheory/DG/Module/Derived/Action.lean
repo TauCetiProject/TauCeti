@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Linear
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.CategoryTheory.DG.Module.Action
 public import TauCeti.CategoryTheory.DG.Module.Derived.Yoneda
 
@@ -101,6 +103,38 @@ theorem evaluationMap_app_homOf (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X Y)
     (exists_homOf_eq R (homOf R f hf)).choose_spec.choose_spec, actionOfCycle_app]
   simp
 
+/-- The zero class acts by zero on derived evaluation. -/
+@[simp]
+theorem evaluationMap_zero : evaluationMap R (0 : of R X ⟶ of R Y) = 0 := by
+  ext M
+  obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
+  apply (cancel_mono (evaluationObjIso R X M).hom).1
+  erw [← homOf_zero R X Y, evaluationMap_app_homOf, actionChainMap_zero]
+  simp
+
+/-- The derived action preserves sums of homotopy classes. -/
+@[simp]
+theorem evaluationMap_add (f g : of R X ⟶ of R Y) :
+    evaluationMap R (f + g) = evaluationMap R f + evaluationMap R g := by
+  obtain ⟨f, hf, rfl⟩ := exists_homOf_eq R f
+  obtain ⟨g, hg, rfl⟩ := exists_homOf_eq R g
+  ext M
+  obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
+  apply (cancel_mono (evaluationObjIso R X M).hom).1
+  erw [← homOf_add, evaluationMap_app_homOf, actionChainMap_add R M ⟨f, hf⟩ ⟨g, hg⟩]
+  simp [Preadditive.add_comp, Preadditive.comp_add]
+
+/-- The derived action preserves scalar multiples of homotopy classes. -/
+@[simp]
+theorem evaluationMap_smul (r : R) (f : of R X ⟶ of R Y) :
+    evaluationMap R (r • f) = r • evaluationMap R f := by
+  obtain ⟨f, hf, rfl⟩ := exists_homOf_eq R f
+  ext M
+  obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
+  apply (cancel_mono (evaluationObjIso R X M).hom).1
+  erw [← homOf_smul, evaluationMap_app_homOf, actionChainMap_smul R M r ⟨f, hf⟩]
+  simp [Linear.smul_comp, Linear.comp_smul]
+
 /-- Identity classes act trivially. -/
 @[simp]
 theorem evaluationMap_id (X : C) : evaluationMap R (𝟙 (of R X)) = 𝟙 (evaluation R X) := by
@@ -188,5 +222,13 @@ def evaluationFunctor (C : Type v) [DGCategory R C] :
   map_id X := evaluationMap_id R (underlying R X.unop)
   map_comp {X Y Z} f g := evaluationMap_comp R (X := underlying R Z.unop)
     (Y := underlying R Y.unop) (Z := underlying R X.unop) g.unop f.unop
+
+instance : (evaluationFunctor R C).Additive where
+  map_add {X Y} f g := evaluationMap_add R (X := underlying R Y.unop)
+    (Y := underlying R X.unop) f.unop g.unop
+
+instance : (evaluationFunctor R C).Linear R where
+  map_smul {X Y} f r := evaluationMap_smul R (X := underlying R Y.unop)
+    (Y := underlying R X.unop) r f.unop
 
 end TauCeti.DGModule.DerivedCategory

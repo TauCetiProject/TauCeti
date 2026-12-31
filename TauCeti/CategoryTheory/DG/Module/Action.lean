@@ -28,38 +28,47 @@ open CategoryTheory Opposite CochainComplex.HomComplex
 
 namespace TauCeti
 
-universe v
+universe v u
 
 variable (R : Type v) [CommRing R] {C : Type v} [DGCategory R C] {X Y : C}
-  (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))
-
-/-- Precomposing a homogeneous map from a representable by the Yoneda image of an arrow
-acts on its value by the right module structure, in Mathlib's enriched composition order. -/
-theorem dgRepresentableHomEquiv_dgComp_dgPostcompHom {p n q : ℤ} (f : DGHom R p X Y)
-    (g : DGHom R n (⟨dgRepresentable R Y⟩ :
-      DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) M) (h : p + n = q) :
-    dgRepresentableHomEquiv R X M.toEnrichedFunctor q
-        (dgComp R (dgPostcompHom R X Y p f) g h) =
-      ((M.toEnrichedFunctor.dgMap p (X := op Y) (Y := op X) f :
-        Cochain _ _ p).v n q ((add_comm n p).trans h)).hom
-          (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n g) := by
-  rw [dgRepresentableHomEquiv_apply, DGFunctor.dgApp_dgComp, dgComp_linearHomComplex,
-    Cochain.units_smul_v, Cochain.comp_v _ _ h 0 p q (zero_add p) h,
-    dgApp_dgPostcompHom]
-  -- Evaluation at the identity identifies the representable component with the Hom module.
-  erw [ModuleCat.hom_smul, ModuleCat.hom_comp, LinearMap.smul_apply, LinearMap.comp_apply,
-    dgPostcomp_v R X f, zero_mul, Int.negOnePow_zero, one_smul, dgId_dgComp]
-  erw [← (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n).symm_apply_apply g,
-    dgApp_dgRepresentableHomEquiv_symm_v, LinearEquiv.apply_symm_apply, smul_smul,
-    Int.units_mul_self, one_smul]
 
 namespace DGModule
+
+variable {A : Type u} [Category.{v} A] [Preadditive A] [Linear R A]
+  (M : DGFunctor R Cᵒᵖ (CochainComplex A ℤ))
 
 /-- A closed degree-zero arrow acts contravariantly by a chain map on a right module. -/
 def actionChainMap (f : dgCycles R X Y) :
     M.toEnrichedFunctor.obj (op Y) ⟶ M.toEnrichedFunctor.obj (op X) :=
   (cochainHomLinearEquivDGCycles R _ _).symm
     ⟨_, M.toEnrichedFunctor.dgMap_mem_dgCycles (opDGCycle f).property⟩
+
+/-- The zero arrow acts by the zero chain map. -/
+@[simp]
+theorem actionChainMap_zero : actionChainMap R M (0 : dgCycles R X Y) = 0 := by
+  rw [actionChainMap, LinearEquiv.map_eq_zero_iff]
+  apply Subtype.ext
+  simp [opDGCycle_val]
+
+/-- The chain action preserves addition of cycles. -/
+@[simp]
+theorem actionChainMap_add (f g : dgCycles R X Y) :
+    actionChainMap R M (f + g) = actionChainMap R M f + actionChainMap R M g := by
+  unfold actionChainMap
+  rw [← map_add]
+  apply congrArg
+  apply Subtype.ext
+  simp [opDGCycle_val]
+
+/-- The chain action preserves scalar multiples of cycles. -/
+@[simp]
+theorem actionChainMap_smul (r : R) (f : dgCycles R X Y) :
+    actionChainMap R M (r • f) = r • actionChainMap R M f := by
+  unfold actionChainMap
+  rw [← map_smul]
+  apply congrArg
+  apply Subtype.ext
+  simp [opDGCycle_val]
 
 /-- The components of the action are those of the cochain assigned to the opposite arrow. -/
 @[simp]
@@ -72,7 +81,7 @@ theorem actionChainMap_f (f : dgCycles R X Y) (n : ℤ) :
 /-- A closed module map commutes with the right action of a closed arrow. -/
 @[reassoc]
 theorem actionChainMap_naturality (f : dgCycles R X Y)
-    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex A ℤ)}
     (g : DGHom R 0 M N) (hg : g ∈ dgCycles R M N) :
     actionChainMap R M f ≫ DGFunctor.evaluationChainMap R (op X) g hg =
       DGFunctor.evaluationChainMap R (op Y) g hg ≫ actionChainMap R N f := by
@@ -126,6 +135,8 @@ theorem actionChainMap_comp {Z : C} (f : DGHom R 0 X Y) (g : DGHom R 0 Y Z)
     congrArg (fun z : Cochain _ _ 0 ↦ z.v n n (add_zero n)) h
 
 end DGModule
+
+variable (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))
 
 /-- The Yoneda isomorphism intertwines precomposition by a closed arrow on representables
 with the contravariant action on the module. -/

@@ -437,6 +437,27 @@ theorem dgRepresentableHomEquiv_dgPostcompHom {X X' : C} {n : ℤ} (u : DGHom R 
     (dgPostcomp_v R X u 0 n (zero_add n) (dgId R X)).trans <| by
       rw [zero_mul, Int.negOnePow_zero, one_smul, dgId_dgComp]
 
+/-- Precomposing a homogeneous map from a representable by the Yoneda image of an arrow
+acts on its value by the right module structure, in Mathlib's enriched composition order. -/
+theorem dgRepresentableHomEquiv_dgComp_dgPostcompHom {X Y : C}
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) {p n q : ℤ}
+    (f : DGHom R p X Y)
+    (g : DGHom R n (⟨dgRepresentable R Y⟩ :
+      DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) M) (h : p + n = q) :
+    dgRepresentableHomEquiv R X M.toEnrichedFunctor q
+        (dgComp R (dgPostcompHom R X Y p f) g h) =
+      ((M.toEnrichedFunctor.dgMap p (X := op Y) (Y := op X) f :
+        Cochain _ _ p).v n q ((add_comm n p).trans h)).hom
+          (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n g) := by
+  have hId := dgRepresentableHomEquiv_dgPostcompHom R f
+  rw [dgRepresentableHomEquiv_apply] at hId
+  rw [dgRepresentableHomEquiv_apply, DGFunctor.dgApp_dgComp, dgComp_linearHomComplex,
+    Cochain.units_smul_v, Cochain.comp_v _ _ h 0 p q (zero_add p) h]
+  erw [ModuleCat.hom_smul, ModuleCat.hom_comp, LinearMap.smul_apply, LinearMap.comp_apply, hId]
+  erw [← (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n).symm_apply_apply g,
+    dgApp_dgRepresentableHomEquiv_symm_v]
+  simp only [LinearEquiv.apply_symm_apply, smul_smul, Int.units_mul_self, one_smul]
+
 /-- Postcomposition is a bijection from morphisms `X ⟶ X'` of degree `n` to morphisms of right
 DG modules `Hom(-, X) ⟶ Hom(-, X')` of degree `n`, inverse to the Yoneda bijection. -/
 private theorem bijective_dgPostcompHom (X X' : C) (n : ℤ) :
