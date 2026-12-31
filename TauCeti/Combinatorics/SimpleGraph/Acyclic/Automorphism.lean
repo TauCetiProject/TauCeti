@@ -17,8 +17,8 @@ inverts an edge, that is, swaps its two ends. The two cases exclude each other, 
 that inverts an edge inverts only that one.
 
 The finite set is used through the largest distance from a vertex to its points. A vertex `v` where
-this is smallest is either fixed or moved to a neighbour: otherwise the first vertex on the way from
-`v` to its image would be closer to all the points of the set.
+this is smallest is either fixed or moved to a neighbour: otherwise the largest distance would be
+smaller at the first vertex on the way from `v` to its image.
 
 ## Main results
 
@@ -69,7 +69,8 @@ theorem IsTree.exists_apply_eq_or_exists_adj_swap (hG : G.IsTree) (φ : G ≃g G
         (hG.connected s v).dist_eq_zero_iff.1 (by have := hle (v := v) hs; omega)
       have hvS : v ∈ S := hd hS₀.some_mem ▸ hS₀.some_mem
       exact hfix v (hd (hφ hvS))
-    -- Otherwise the first vertex `p` on the way from `v` to `w` is closer to all of `S`.
+    -- Otherwise every point of `S` is at distance less than `e v` from the first vertex `p` on the
+    -- way from `v` to `w`.
     refine (hv p).not_gt ((Finset.sup_lt_iff hpos).2 fun s hs ↦ ?_)
     rw [hS.mem_toFinset] at hs
     rcases hG.isAcyclic.dist_eq_dist_add_one_of_adj_of_reachable s hvp (hG.connected _ _)
@@ -108,7 +109,7 @@ theorem IsTree.eq_and_eq_or_of_adj_swap (hG : G.IsTree) (φ : G ≃g G) {a b x y
     rw [dist_eq_one_iff_adj.2 hab.symm] at hbp
     have hxb : x ≠ b := by
       rintro rfl
-      simp at h2
+      rw [dist_self] at h2
       omega
     have := (hG.isAcyclic.existsUnique_adj_dist_lt (hG.connected b x) hxb).unique
       ⟨hxp, by omega⟩ ⟨hxy, by omega⟩

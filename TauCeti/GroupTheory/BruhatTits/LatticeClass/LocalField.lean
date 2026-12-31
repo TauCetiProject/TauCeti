@@ -25,8 +25,9 @@ constant, and the stabilizers are compact modulo the centre.
 ## Main results
 
 * `TauCeti.LatticeClass.isLocallyConstant_glToGraphIso_apply`: the orbit maps are locally constant.
-* `TauCeti.LatticeClass.isCompact_setOf_glToGraphIso_apply_eq`: the elements which carry one lattice
-  class to another and have determinant of a given valuation form a compact set.
+* `TauCeti.LatticeClass.isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq`: the
+  elements which carry one lattice class to another and have determinant of a given valuation form a
+  compact set.
 
 ## References
 
@@ -65,7 +66,8 @@ theorem isLocallyConstant_glToGraphIso_apply (x : LatticeClass 𝒪[F] F (ι →
 
 /-- The elements of `GL_n(F)` which carry one lattice class to another and have determinant of a
 given valuation form a compact set. -/
-theorem isCompact_setOf_glToGraphIso_apply_eq (x y : LatticeClass 𝒪[F] F (ι → F)) (n : ℤ) :
+theorem isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq
+    (x y : LatticeClass 𝒪[F] F (ι → F)) (n : ℤ) :
     IsCompact {g : GL ι F | glToGraphIso 𝒪[F] F ι g x = y ∧
       normalizedValuation F (det g) = .ofAdd n} := by
   cases isEmpty_or_nonempty ι

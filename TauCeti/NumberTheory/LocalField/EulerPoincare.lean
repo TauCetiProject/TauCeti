@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.LocalField.EllipticCentralizer
 import TauCeti.NumberTheory.LocalField.GeneralLinear
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ClosedConjugacy
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # The Euler–Poincaré function of `GL₂` over a local field at elliptic elements
@@ -37,14 +38,14 @@ is that of the character of the Steinberg representation at elliptic elements.
 
 The input from the geometry of the tree is that `γ` preserves a finite set of vertices, an orbit of
 its centralizer. This follows from the compactness of `T` modulo the centre
-(`TauCeti.isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq`). The
-conjugacy class of `γ` is closed, so its orbital measure is finite on compact sets.
+(`TauCeti.isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq`).
+The conjugacy class of `γ` is closed, so its orbital measure is finite on compact sets.
 
 ## Main results
 
-* `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_pos`,
-  `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top`: the volume of the stabilizer of an
-  oriented edge modulo the powers of a scalar uniformizer is positive and finite.
+* `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
+  `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
+  stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_of_irreducible`: the orbital integral of
   the Euler–Poincaré function at an elliptic element.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_neg_of_irreducible`: it is negative.
@@ -82,7 +83,8 @@ theorem orbitalMeasure_setOf_glToGraphIso_apply_eq_ne_top
     [IsFiniteMeasureOnCompacts (μ.orbitalMeasure ν hH)]
     (x y : LatticeClass 𝒪[F] F (ι → F)) :
     μ.orbitalMeasure ν hH {g | glToGraphIso 𝒪[F] F ι g x = y} ≠ ⊤ := by
-  have hK := isCompact_setOf_glToGraphIso_apply_eq x y (normalizedValuation F (det γ)).toAdd
+  have hK := isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq x y
+    (normalizedValuation F (det γ)).toAdd
   refine ne_of_eq_of_ne ?_ (hK.measure_ne_top (μ := μ.orbitalMeasure ν hH))
   rw [orbitalMeasure_apply _ _ _
     ((isLocallyConstant_glToGraphIso_apply x).isOpen_fiber y).measurableSet,
@@ -93,7 +95,7 @@ theorem orbitalMeasure_setOf_glToGraphIso_apply_eq_ne_top
 
 /-- The elements fixing two lattice classes have positive volume in the quotient of `GL_n(F)` by the
 powers of the scalar matrix `ϖ`. -/
-theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_pos [μ.IsHaarMeasure] {ϖ : Fˣ}
+theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos [μ.IsHaarMeasure] {ϖ : Fˣ}
     (hϖ : IsUniformizer F ϖ) :
     0 < (Subgroup.zpowers (scalar ι ϖ)).cutoffMeasure μ
       {x | glToGraphIso 𝒪[F] F ι x v = v ∧ glToGraphIso 𝒪[F] F ι x w = w} := by
@@ -102,19 +104,18 @@ theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_pos [μ.IsHaarMeasure] {ϖ : F
     hasOrbitCutoff_of_properSMul
   have hopen := isOpen_setOf_apply_apply (ρ := glToGraphIso 𝒪[F] F ι)
     isLocallyConstant_glToGraphIso_apply v w fun a b ↦ a = v ∧ b = w
-  rw [pos_iff_ne_zero, ne_eq, ← compl_compl {x | _ ∧ _}, ← mem_ae_iff]
+  rw [pos_iff_ne_zero]
   intro h
-  have := (ae_cutoffMeasure_iff (H := Subgroup.zpowers (scalar ι ϖ)) (ν := count) (μ := μ)
+  -- The set is invariant under the powers of `ϖ`, so it would be a null set for `μ` as well.
+  have hμ := (ae_cutoffMeasure_iff (H := Subgroup.zpowers (scalar ι ϖ)) (ν := count) (μ := μ)
     (p := fun x ↦ ¬(glToGraphIso 𝒪[F] F ι x v = v ∧ glToGraphIso 𝒪[F] F ι x w = w))
-    hopen.measurableSet.compl ?_).1 h
-  · refine (hopen.measure_pos μ ⟨1, by simp⟩).ne' ?_
-    simpa [ae_iff] using this
-  · rintro ⟨_, k, rfl⟩ x
-    simp [Subgroup.smul_def]
+    hopen.measurableSet.compl (by rintro ⟨_, k, rfl⟩ x; simp [Subgroup.smul_def])).1
+      (measure_eq_zero_iff_ae_notMem.1 h)
+  exact (hopen.measure_pos μ ⟨1, by simp⟩).ne' (measure_eq_zero_iff_ae_notMem.2 hμ)
 
 /-- The elements fixing two lattice classes have finite volume in the quotient of `GL_n(F)` by the
 powers of the scalar matrix `ϖ`. -/
-theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top [μ.IsHaarMeasure] {ϖ : Fˣ}
+theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top [μ.IsHaarMeasure] {ϖ : Fˣ}
     (hϖ : IsUniformizer F ϖ) :
     (Subgroup.zpowers (scalar ι ϖ)).cutoffMeasure μ
       {x | glToGraphIso 𝒪[F] F ι x v = v ∧ glToGraphIso 𝒪[F] F ι x w = w} < ⊤ := by
@@ -123,7 +124,7 @@ theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top [μ.IsHaarMeasure] {ϖ 
     hasOrbitCutoff_of_properSMul
   obtain ⟨C, -, hC, hvC⟩ := exists_isCompact_subset_zpowers_scalar_mul hϖ
     (S := {g | glToGraphIso 𝒪[F] F ι g v = v}) (by rintro _ ⟨k, rfl⟩ g hg; simpa using hg)
-    (isCompact_setOf_glToGraphIso_apply_eq v v)
+    (isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq v v)
   refine cutoffMeasure_lt_top_of_forall_exists_smul_mem hC fun x hx ↦ ?_
   obtain ⟨a, ha, c, hc, rfl⟩ := hvC hx.1
   exact ⟨⟨a, ha⟩⁻¹, by simpa [Subgroup.smul_def] using hc⟩
@@ -141,12 +142,10 @@ theorem finite_image_glToGraphIso_centralizer (hγ : Irreducible γ.val.charpoly
       (Subgroup.centralizer {γ} : Set (GL (Fin 2) F))).Finite := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
   obtain ⟨C, -, hC, hTC⟩ := exists_isCompact_centralizer_subset_zpowers_scalar_mul hγ hϖ
-  have := isCompact_iff_compactSpace.1 hC
-  refine ((isLocallyConstant_glToGraphIso_apply x).comp_continuous
-    (continuous_subtypeVal (p := (· ∈ C)))).range_finite.subset ?_
+  refine ((isLocallyConstant_glToGraphIso_apply x).finite_image_of_isCompact hC).subset ?_
   rintro _ ⟨h, hh, rfl⟩
   obtain ⟨_, ⟨k, rfl⟩, c, hc, rfl⟩ := hTC hh
-  exact ⟨⟨c, hc⟩, by simp⟩
+  exact ⟨c, hc, by simp⟩
 
 variable [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)] (μ : Measure (GL (Fin 2) F))
   [μ.IsHaarMeasure] {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
@@ -189,8 +188,9 @@ element of `GL₂(F)` with irreducible characteristic polynomial and centralizer
 be adjacent lattice classes, and let `Γ` be the group of powers of a scalar uniformizer. The orbital
 integral at `γ` is `-vol(Γ \ S) / vol(Γ \ T)`, where `S` is the stabilizer of the oriented edge
 `(v, w)`; the numerator does not depend on `γ`. Both volumes are finite
-(`cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top`, `isFiniteMeasure_cutoffMeasure_centralizer`)
-and nonzero (`cutoffMeasure_setOf_glToGraphIso_apply_eq_pos` for the numerator). -/
+(`cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`,
+`isFiniteMeasure_cutoffMeasure_centralizer`) and nonzero
+(`cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos` for the numerator). -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_of_irreducible
     (hγ : Irreducible γ.val.charpoly) {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
     (ν : Measure (Subgroup.centralizer {γ})) [ν.IsHaarMeasure]
@@ -230,8 +230,9 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_neg_of_irreducible
     (Subgroup.centralizer {γ})
   have := isFiniteMeasure_cutoffMeasure_centralizer hγ hϖ ν
   rw [integral_orbitalMeasure_eulerPoincareFunction_of_irreducible μ hγ hϖ ν hvw, neg_lt_zero]
-  exact div_pos (ENNReal.toReal_pos (cutoffMeasure_setOf_glToGraphIso_apply_eq_pos μ hϖ).ne'
-    (cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top μ hϖ).ne) measureReal_univ_pos
+  exact div_pos (ENNReal.toReal_pos
+    (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ hϖ).ne'
+    (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top μ hϖ).ne) measureReal_univ_pos
 
 end Elliptic
 
