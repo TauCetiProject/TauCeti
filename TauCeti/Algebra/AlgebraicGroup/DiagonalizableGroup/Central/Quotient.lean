@@ -70,7 +70,7 @@ namespace BialgHom
 
 universe u
 
-section Invariants
+section Subgroup
 
 /-! ### Functions invariant under the subgroup -/
 
@@ -96,16 +96,8 @@ instance flat_quotient_coinvariants_diagonalizableKernel [Module.Flat R H] :
   rw [diagonalizableKernel_def]
   exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
 
-end Invariants
-
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
-
-section Central
-
 /-! ### Centrality -/
 
-variable {X Y : Type*} [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X)
-  (hπ : Function.Surjective π) (p : Y →* X)
 variable {ι : Sort*} {x : ι → H →ₐc[R] SymmetricAlgebra R R} {α : ι → X}
 
 /-- **Centrality of `D(X ⧸ p(Y))`.** Suppose that `D(X)` normalizes homomorphisms `x i : 𝔾ₐ → G`
@@ -132,12 +124,13 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
     (QuotientGroup.mk' p.range)).mp <|
       (centralizerHopfIdeal_le_ker_iff _ (.toConv x.toAlgHom)).mpr fun B _ _ φ t ↦ ?_
   let A := CommAlgCat.of R B
-  let Z := CommHopfAlgCat.quotientPointsSubgroup H (π.diagonalizableKernel hπ p) A
+  let G := _root_.CommHopfAlgCat.of R H
+  let Z := CommHopfAlgCat.quotientPointsSubgroup G (π.diagonalizableKernel hπ p) A
   let U := (x.mapDomain (A := A)).range
   have hZ : Z = ((π.diagonalizableKernelMap p).mapDomain (A := A)).range :=
-    (congrArg (CommHopfAlgCat.quotientPointsSubgroup H · A) (π.diagonalizableKernel_def hπ p)).trans
+    (congrArg (CommHopfAlgCat.quotientPointsSubgroup G · A) (π.diagonalizableKernel_def hπ p)).trans
       (HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ _ A)
-  have : Z.Normal := CommHopfAlgCat.quotientPointsSubgroup_normal H _ h A
+  have : Z.Normal := CommHopfAlgCat.quotientPointsSubgroup_normal G _ h A
   -- `Z` normalizes `U`, because `D(X)` acts on `x` through `α`.
   have hZU : Z ≤ Subgroup.normalizer (U : Set (HopfAlgebra.points (R := R) (H := H) A)) := by
     rw [hZ, Subgroup.le_normalizer_iff]
@@ -150,10 +143,14 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
   have hinf : Z ⊓ U = ⊥ := by
     refine eq_bot_iff.mpr ?_
     rintro _ ⟨hz, a, rfl⟩
-    have ha := (CommHopfAlgCat.mem_quotientPointsSubgroup_map_iff (_root_.CommHopfAlgCat.ofHom x)
-      _ A a).mpr hz
-    rw [_root_.CommHopfAlgCat.hom_ofHom,
-      diagonalizableKernel_def, HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
+    have ha : a ∈ CommHopfAlgCat.quotientPointsSubgroup
+        (_root_.CommHopfAlgCat.of R (SymmetricAlgebra R R))
+        ((π.diagonalizableKernel hπ p).map x) A := by
+      rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, HopfIdeal.map_toIdeal,
+        Ideal.map_le_iff_le_comap]
+      intro y hy
+      simpa using (CommHopfAlgCat.mem_quotientPointsSubgroup_iff G _ A _).mp hz y hy
+    rw [diagonalizableKernel_def, HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
         (groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _)] at ha
     rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A ha, map_one]
     exact one_mem _
@@ -165,11 +162,12 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
   exact Subgroup.mem_centralizer_iff.mp (le_centralizer_of_le_normalizer_of_inf_eq_bot hZU
     Subgroup.le_normalizer_of_normal hinf ht) _ ⟨_, rfl⟩
 
-end Central
+end Subgroup
 
 /-! ### The quotient and its torus -/
 
-variable [Module.Flat R H] {X Y : Type u} [CommGroup X] [CommGroup Y]
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} [Module.Flat R H]
+  {X Y : Type u} [CommGroup X] [CommGroup Y]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
