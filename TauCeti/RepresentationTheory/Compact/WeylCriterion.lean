@@ -17,9 +17,10 @@ import TauCeti.RepresentationTheory.Continuous.Invariants
 /-!
 # The Weyl criterion on conjugacy classes of a compact group
 
-For finite samples of group elements, the classes converge in distribution to the image of
-Haar probability exactly when the averages of all nontrivial irreducible characters vanish
-in the limit. The samples are indexed, so a class can occur with multiplicity.
+Suppose the finite samples of group elements are eventually nonempty. Their conjugacy classes
+converge in distribution to the image of Haar probability exactly when the averages of all
+nontrivial irreducible characters tend to zero. The samples are indexed, so a class can occur
+with multiplicity.
 
 Following K. S. Kedlaya, *Notes on analytic number theory*, §24.2, we test convergence with
 characters. We adapt the sample functionals of `TauCeti.SU2.tendsto_expect_classFunction_iff`
@@ -102,8 +103,9 @@ private theorem tendsto_expect_integral_conj
     exact tendsto_expect_integral_conj_matrixCoeff _ (h i.model) v w
   simpa only [hA, H, haarAverage_apply] using ht
 
-/-- **Weyl criterion for compact groups.** The sampled conjugacy classes tend to the Haar
-class law if and only if every nontrivial irreducible character has limiting mean zero.
+/-- **Weyl criterion for compact groups.** Suppose the finite samples `s k` are eventually
+nonempty along `l`. The sampled conjugacy classes tend to the Haar class law if and only if
+every nontrivial irreducible character has limiting mean zero.
 The representatives `x i` enter both sides only through their conjugacy classes. -/
 theorem tendsto_expect_conjClasses_iff (s : κ → Finset ι) (x : ι → G)
     (hs : ∀ᶠ k in l, (s k).Nonempty) :
