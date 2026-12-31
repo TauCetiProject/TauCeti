@@ -179,7 +179,7 @@ include D in
 /-- **After every base change, the nontrivial weights of `T` on `Lie G` are roots of `P`**, if `T`
 has a system of root groups. -/
 theorem nontrivialAdjointWeights_baseChange_subset_range_root (S : Type u) [CommRing S]
-    [Algebra R S] [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))] :
+    [Algebra R S] :
     Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom ⊆
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i) :=
   (Derivation.nontrivialAdjointWeights_baseChange_subset _ _
