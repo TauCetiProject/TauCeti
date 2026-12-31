@@ -56,6 +56,24 @@ public section
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
+/-- Away from the endpoint values, a curve injective on the interior visits each point
+of its trace exactly once. -/
+private theorem Set.InjOn.ae_encard_fiber_eq_indicator {V : Type*} [EMetricSpace V]
+    [MeasurableSpace V] [BorelSpace V] {γ : ℝ → V} {a b : ℝ} (hinj : InjOn γ (Ioo a b)) :
+    (fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)) =ᵐ[μHE[1]] (γ '' Icc a b).indicator 1 := by
+  rw [Measure.euclideanHausdorffMeasure_one]
+  have := Measure.nullSingletonClass_hausdorff V zero_lt_one
+  filter_upwards [μH[1].ae_ne (γ a), μH[1].ae_ne (γ b)] with y ha hb
+  have hf : InjOn γ (Icc a b ∩ γ ⁻¹' {y}) := by
+    apply hinj.mono
+    rintro t ⟨ht, hty⟩
+    rw [mem_preimage, mem_singleton_iff] at hty
+    refine ⟨ht.1.lt_of_ne ?_, ht.2.lt_of_ne ?_⟩ <;> rintro rfl
+    · exact ha hty.symm
+    · exact hb hty.symm
+  rw [← hf.encard_image, image_inter_preimage]
+  by_cases hy : y ∈ γ '' Icc a b <;> simp [hy]
+
 namespace LipschitzOnWith
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -117,34 +135,6 @@ theorem map_withDensity_enorm_deriv_eq_withDensity_encard (hγ : LipschitzOnWith
   simp only [hty, ENNReal.tsum_set_const]
   by_cases hy : y ∈ S <;> simp [w, hy]
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- Away from the two endpoints `γ a` and `γ b`, injectivity on `(a, b)` collapses the fiber sum of
-the indicator of `Icc a b ∩ γ ⁻¹' S` to the indicator of `γ '' Icc a b ∩ S`. -/
-private theorem ae_tsum_fiber_indicator_eq (hinj : InjOn γ (Ioo a b)) (S : Set V) :
-    (fun y => ∑' t : ↥(Icc a b ∩ γ ⁻¹' {y}),
-      (Icc a b ∩ γ ⁻¹' S).indicator (1 : ℝ → ℝ≥0∞) t) =ᵐ[μHE[1]]
-      (γ '' Icc a b ∩ S).indicator (1 : V → ℝ≥0∞) := by
-  have := Measure.nullSingletonClass_hausdorff V zero_lt_one
-  have hnull : μHE[1] ({γ a, γ b} : Set V) = 0 := by
-    rw [Measure.euclideanHausdorffMeasure_one]
-    exact (toFinite {γ a, γ b}).measure_zero μH[1]
-  filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with y hy
-  by_cases hyCS : y ∈ γ '' Icc a b ∩ S
-  · rw [indicator_of_mem hyCS]
-    rcases hyCS with ⟨⟨t₀, ht₀, rfl⟩, hyS⟩
-    have hIoo {t : ℝ} (ht : t ∈ Icc a b ∩ γ ⁻¹' {γ t₀}) : t ∈ Ioo a b := by
-      have hty : γ t = γ t₀ := ht.2
-      refine ⟨ht.1.1.lt_of_ne ?_, ht.1.2.lt_of_ne ?_⟩ <;> rintro rfl <;> simp [hty] at hy
-    let _ : Unique ↥(Icc a b ∩ γ ⁻¹' {γ t₀}) :=
-      { default := ⟨t₀, ht₀, rfl⟩
-        uniq := fun ⟨t, ht⟩ => Subtype.ext (hinj (hIoo ht) (hIoo ⟨ht₀, rfl⟩) ht.2) }
-    rw [tsum_fintype, Fintype.sum_unique]
-    exact indicator_of_mem (⟨ht₀, hyS⟩ : t₀ ∈ Icc a b ∩ γ ⁻¹' S) _
-  · rw [indicator_of_notMem hyCS]
-    exact tsum_eq_zero_iff.2 fun ⟨t, htIcc, hty⟩ =>
-      indicator_of_notMem (fun (htA : t ∈ Icc a b ∩ γ ⁻¹' S) =>
-        hyCS ⟨⟨t, htIcc, hty⟩, hty ▸ htA.2⟩) _
-
 /-- For a Lipschitz curve on `[a, b]` injective on `(a, b)` (such as an injective arc or a simple
 closed curve), pushing forward the speed-weighted measure `(‖deriv γ ·‖ₑ) dt` on `[a, b]` along `γ`
 yields `μHE[1]` restricted to `γ '' Icc a b`. -/
@@ -152,38 +142,9 @@ theorem map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict
     (hγ : LipschitzOnWith K γ (Icc a b)) (hinj : InjOn γ (Ioo a b)) :
     ((volume.restrict (Icc a b)).withDensity fun t => ‖deriv γ t‖ₑ).map γ =
       μHE[1].restrict (γ '' Icc a b) := by
-  have haem : AEMeasurable γ (volume.restrict (Icc a b)) :=
-    hγ.continuousOn.aemeasurable measurableSet_Icc
-  have haem' : AEMeasurable γ ((volume.restrict (Icc a b)).withDensity fun t => ‖deriv γ t‖ₑ) :=
-    haem.mono_ac (withDensity_absolutelyContinuous _ _)
-  refine Measure.ext fun S hS => ?_
-  set A : Set ℝ := Icc a b ∩ γ ⁻¹' S
-  have hAeq : A = ((↑) : Icc a b → ℝ) '' ((Icc a b).domRestrict γ ⁻¹' S) := by
-    ext t
-    exact ⟨fun ⟨ht, hS'⟩ => ⟨⟨t, ht⟩, hS', rfl⟩, by rintro ⟨⟨x, hx⟩, hxS, rfl⟩; exact ⟨hx, hxS⟩⟩
-  have hAm : MeasurableSet A := hAeq ▸ (MeasurableEmbedding.subtypeVal measurableSet_Icc
-    |>.measurableSet_image.2 ((continuousOn_iff_continuous_domRestrict.1 hγ.continuousOn).measurable
-      hS))
-  have harea := hγ.lintegral_enorm_deriv_mul_eq_lintegral_tsum
-    ((measurable_one : Measurable (1 : ℝ → ℝ≥0∞)).indicator hAm)
-  have hlhs : (((volume.restrict (Icc a b)).withDensity fun t => ‖deriv γ t‖ₑ).map γ) S =
-      ∫⁻ t in Icc a b, ‖deriv γ t‖ₑ * A.indicator (1 : ℝ → ℝ≥0∞) t := by
-    rw [Measure.map_apply_of_aemeasurable haem' hS,
-      withDensity_apply₀ _ (haem.nullMeasurable hS)]
-    have hres : (volume.restrict (Icc a b)).restrict (γ ⁻¹' S) =
-        (volume.restrict (Icc a b)).restrict A := by
-      rw [Measure.restrict_restrict₀ (haem.nullMeasurable hS), Measure.restrict_restrict hAm]
-      congr 1; ext t; simp only [A, mem_inter_iff]; tauto
-    rw [hres, ← lintegral_indicator hAm fun t => ‖deriv γ t‖ₑ]
-    exact setLIntegral_congr_fun measurableSet_Icc fun t _ => by
-      by_cases htS : t ∈ A <;> simp [htS]
-  have hrhs : (∫⁻ y, ∑' t : ↥(Icc a b ∩ γ ⁻¹' {y}), A.indicator (1 : ℝ → ℝ≥0∞) t ∂μHE[1]) =
-      (μHE[1].restrict (γ '' Icc a b)) S :=
-    (lintegral_congr_ae (ae_tsum_fiber_indicator_eq hinj S)).trans <| by
-      rw [lintegral_indicator_one
-        ((isCompact_Icc.image_of_continuousOn hγ.continuousOn).measurableSet.inter hS),
-        Measure.restrict_apply hS, inter_comm]
-  exact hlhs.trans (harea.trans hrhs)
+  rw [hγ.map_withDensity_enorm_deriv_eq_withDensity_encard,
+    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
+    withDensity_indicator_one (isCompact_Icc.image_of_continuousOn hγ.continuousOn).measurableSet]
 
 end LipschitzOnWith
 
@@ -192,15 +153,15 @@ namespace HasConstantSpeedOnWith
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {l : ℝ≥0} {γ : ℝ → V} {a b : ℝ}
 
-/-- For a curve of constant speed `l` on `[a, b]` injective on `(a, b)`, `l` times the pushforward
-of Lebesgue measure on `[a, b]` equals `μHE[1]` restricted to `γ '' Icc a b`. -/
-theorem smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict
-    (hγ : HasConstantSpeedOnWith γ (Icc a b) l) (hinj : InjOn γ (Ioo a b)) :
-    (l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b) := by
+/-- For a curve of constant speed `l`, the pushforward of Lebesgue measure scaled by `l`
+is one-dimensional Hausdorff measure weighted by the number of visits to each point. -/
+theorem smul_map_restrict_Icc_eq_withDensity_encard (hγ : HasConstantSpeedOnWith γ (Icc a b) l) :
+    (l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ =
+      μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
   rcases lt_or_ge b a with hab | hab
   · simp [Icc_eq_empty_of_lt hab]
   have hγu : HasConstantSpeedOnWith γ (uIcc a b) l := by rwa [uIcc_of_le hab]
-  rw [← hγ.lipschitzOnWith.map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict hinj,
+  rw [← hγ.lipschitzOnWith.map_withDensity_enorm_deriv_eq_withDensity_encard,
     ← Measure.map_smul _ (hγ.lipschitzOnWith.continuousOn.aemeasurable measurableSet_Icc)]
   congr 1
   have hae : (fun t => ‖deriv γ t‖ₑ) =ᵐ[volume.restrict (Icc a b)] fun _ => (l : ℝ≥0∞) := by
@@ -209,6 +170,16 @@ theorem smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict
     filter_upwards [hnorm] with t ht
     rw [← ofReal_norm, ht.2, ENNReal.ofReal_coe_nnreal]
   rw [withDensity_congr_ae hae, withDensity_const]
+
+/-- For a curve of constant speed `l` on `[a, b]` injective on `(a, b)`, `l` times the pushforward
+of Lebesgue measure on `[a, b]` equals `μHE[1]` restricted to `γ '' Icc a b`. -/
+theorem smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict
+    (hγ : HasConstantSpeedOnWith γ (Icc a b) l) (hinj : InjOn γ (Ioo a b)) :
+    (l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b) := by
+  rw [hγ.smul_map_restrict_Icc_eq_withDensity_encard,
+    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
+    withDensity_indicator_one
+      (isCompact_Icc.image_of_continuousOn hγ.lipschitzOnWith.continuousOn).measurableSet]
 
 end HasConstantSpeedOnWith
 
@@ -223,17 +194,7 @@ measure weighted by the number of visits to each point. -/
 theorem map_restrict_Icc_eq_withDensity_encard (hγ : HasUnitSpeedOn γ (Icc a b)) :
     (volume.restrict (Icc a b)).map γ =
       μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
-  rcases le_or_gt a b with hab | hba
-  case inr => simp [Icc_eq_empty_of_lt hba]
-  have hu : HasUnitSpeedOn γ (uIcc a b) := by rwa [uIcc_of_le hab]
-  have hae := HasConstantSpeedOnWith.ae_norm_deriv_eq hu
-  rw [uIcc_of_le hab] at hae
-  have hone : (fun t ↦ ‖deriv γ t‖ₑ) =ᵐ[volume.restrict (Icc a b)] (1 : ℝ → ℝ≥0∞) := by
-    filter_upwards [hae] with t ht
-    rw [← ofReal_norm, ht.2]
-    simp
-  rw [← hγ.lipschitzOnWith.map_withDensity_enorm_deriv_eq_withDensity_encard,
-    withDensity_congr_ae hone, withDensity_one]
+  simpa using hγ.smul_map_restrict_Icc_eq_withDensity_encard
 
 /-- Integrating an arbitrary nonnegative density along a unit-speed curve counts every
 traversal, with an infinite fibre counted by infinity. -/
