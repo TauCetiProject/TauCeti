@@ -9,11 +9,15 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Hyperplane
 import TauCeti.Analysis.Convex.Radial.Planar
+import TauCeti.Analysis.Convex.Zonotope.MeanWidth
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
+import TauCeti.Analysis.Normed.Affine.Collinear
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
+import TauCeti.Topology.Algebra.Affine.Span
 import TauCeti.Topology.EMetricSpace.CurveLength
 
 /-!
@@ -25,8 +29,14 @@ interior, the length of its boundary is `π` times its mean width:
 `μHE[1] (frontier K) = π * meanWidth K` (`Convex.euclideanHausdorffMeasure_frontier`).
 
 The interior cannot be dropped: a segment of length `ℓ` is its own frontier, while `π` times its
-mean width is `2 ℓ`. If the width of `K` is the same number `w` in every direction, then the
-length of the boundary is `π w`, the perimeter of a disc of diameter `w`
+mean width is `2 ℓ`. A bounded convex set with empty interior is empty or, up to closure, a segment,
+so its boundary has half the length given by the formula
+(`Convex.two_mul_euclideanHausdorffMeasure_frontier_of_interior_eq_empty`). The inequality `≤`
+therefore holds for all bounded convex sets
+(`Convex.euclideanHausdorffMeasure_frontier_le_pi_mul_meanWidth`).
+
+If the width of `K` is the same number `w` in every direction, then the length of the boundary is
+`π w`, the perimeter of a disc of diameter `w`
 (`Convex.euclideanHausdorffMeasure_frontier_of_widthFunction_eq`, **Barbier's theorem**).
 
 The proof projects the boundary onto lines. A line that meets the interior of `K` meets the frontier
@@ -41,6 +51,10 @@ this variation is the integral of `|⟪γ' t, u⟫|`, whose average over the uni
 * `Convex.eVariationOn_inner_eq_ofReal_two_mul_widthFunction`: the projection of the boundary
   curve to the direction `u` has variation `2 * widthFunction K u`.
 * `Convex.euclideanHausdorffMeasure_frontier`: Cauchy's perimeter formula.
+* `Convex.two_mul_euclideanHausdorffMeasure_frontier_of_interior_eq_empty`: its form for sets with
+  empty interior.
+* `Convex.euclideanHausdorffMeasure_frontier_le_pi_mul_meanWidth`: the boundary is at most `π`
+  times the mean width, with no condition on the interior.
 * `Convex.euclideanHausdorffMeasure_frontier_of_widthFunction_eq`: Barbier's theorem.
 
 ## References
@@ -154,6 +168,48 @@ theorem Convex.euclideanHausdorffMeasure_frontier (hK : Convex ℝ K) (hE : finr
         rw [havg, ← ENNReal.ofReal_mul (by positivity)]
         congr 1
         ring
+
+/-- In a two-dimensional real inner product space, twice the length of the boundary of a bounded
+convex set with empty interior is `π` times its mean width. Such a set is empty or, up to closure,
+a segment. Traversing the segment once in each direction gives a closed curve whose length is twice
+the Hausdorff measure of the segment. -/
+theorem Convex.two_mul_euclideanHausdorffMeasure_frontier_of_interior_eq_empty (hK : Convex ℝ K)
+    (hE : finrank ℝ E = 2) (hb : IsBounded K) (hint : interior K = ∅) :
+    2 * μHE[1] (frontier K) = ENNReal.ofReal (Real.pi * meanWidth K) := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  -- The affine span of `K` is not the whole plane, so `closure K` lies on a line.
+  have hcol : Collinear ℝ (closure K) := by
+    rw [collinear_iff_finrank_le_one, ← direction_affineSpan, TauCeti.affineSpan_closure]
+    have hdir : (affineSpan ℝ K).direction ≠ ⊤ := by
+      rw [Ne, AffineSubspace.direction_eq_top_iff_of_nonempty (hne.affineSpan ℝ),
+        ← hK.interior_nonempty_iff_affineSpan_eq_top, hint]
+      exact not_nonempty_empty
+    have := Submodule.finrank_lt hdir
+    omega
+  obtain ⟨x, -, y, -, hxy⟩ :=
+    hcol.exists_eq_segment hK.closure hb.isCompact_closure hne.closure
+  have hfr : μHE[1] (frontier K) = ENNReal.ofReal ‖x - y‖ := by
+    simp [frontier, hint, hxy, Measure.euclideanHausdorffMeasure_one, edist_dist, dist_eq_norm]
+  have hmean : meanWidth K = 2 / Real.pi * ‖x - y‖ := by
+    rw [← meanWidth_closure, hxy, meanWidth_segment, hE, sphereAbsMean_two]
+  calc 2 * μHE[1] (frontier K) = ENNReal.ofReal (2 * ‖x - y‖) := by
+        rw [hfr, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+    _ = ENNReal.ofReal (Real.pi * meanWidth K) := by
+        rw [hmean]
+        congr 1
+        field_simp
+
+/-- In a two-dimensional real inner product space, the length of the boundary of a bounded convex
+set is at most `π` times its mean width. Equality holds if the interior is nonempty, by
+`Convex.euclideanHausdorffMeasure_frontier`. -/
+theorem Convex.euclideanHausdorffMeasure_frontier_le_pi_mul_meanWidth (hK : Convex ℝ K)
+    (hE : finrank ℝ E = 2) (hb : IsBounded K) :
+    μHE[1] (frontier K) ≤ ENNReal.ofReal (Real.pi * meanWidth K) := by
+  rcases (interior K).eq_empty_or_nonempty with hint | hint
+  · rw [← hK.two_mul_euclideanHausdorffMeasure_frontier_of_interior_eq_empty hE hb hint, two_mul]
+    exact le_self_add
+  · exact (hK.euclideanHausdorffMeasure_frontier hE hb hint).le
 
 /-- **Barbier's theorem.** In a two-dimensional real inner product space, a bounded convex set of
 constant width `w` has boundary length `π w`. The set may be empty or a point, with `w = 0`. -/
