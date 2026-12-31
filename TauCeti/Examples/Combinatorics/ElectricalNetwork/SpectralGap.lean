@@ -8,11 +8,9 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.SpectralGap
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Flow
-public import TauCeti.Examples.Combinatorics.ElectricalNetwork.HittingTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell
 import TauCeti.Examples.Combinatorics.ElectricalNetwork.BirthDeath
 import TauCeti.Examples.Combinatorics.ElectricalNetwork.DirichletEigenvalue
-import TauCeti.Examples.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 import TauCeti.Examples.Combinatorics.ElectricalNetwork.SaddleLimit
 
 /-!
@@ -104,8 +102,8 @@ theorem le_spectralGap_triangle :
   rw [← ENNReal.ofReal_mul Kernel.spectralGap_nonneg, ENNReal.one_le_ofReal] at h'
   linarith
 
-/-- **The Poincaré inequality for the potential `(1, 0, 0)`** on the triangle: its weighted average
-is `3 / 13` and its weighted sum of squared deviations is `30 / 13`. -/
+/-- On the triangle the weighted sum of squared deviations of the potential `(1, 0, 0)` from its
+weighted average is `30 / 13`. -/
 theorem sum_weight_mul_sub_sq_triangle :
     ∑ x, triangle.weight x * ((![1, 0, 0] : Fin 3 → ℝ) x -
       (∑ y, triangle.weight y * (![1, 0, 0] : Fin 3 → ℝ) y) / triangle.totalWeight) ^ 2 =
@@ -165,8 +163,8 @@ theorem spectralGap_triangle :
     have hc := eq_of_eigenfunction_triangle hq.ne' h
     exact hxy ((hc x).trans (hc y).symm)
 
-/-- The bound `γ * π(B) ≤ λ_B` on the triangle for `B = {2}`: the stationary mass of `2` is
-`6 / 13`. -/
+/-- On the triangle the product `γ * π(B)` for `B = {2}` is `(17 - √3) / 26`. It is compared with
+`λ_B` in `spectralGap_mul_measureReal_lt_dirichletEigenvalue_triangle`. -/
 theorem spectralGap_mul_measureReal_triangle :
     triangle.walk.spectralGap triangle.stationaryMeasure * triangle.stationaryMeasure.real {2} =
       (17 - √3) / 26 := by
@@ -220,7 +218,8 @@ private theorem eq_of_eigenfunction_twoWell {l : ℝ} {f : Fin 5 → ℝ} (hl : 
       4851 / 10 * l ^ 4) * f 0 := by
     rw [h2, h3] at e3
     linear_combination -e3
-  -- The equation at `4` fails below the least positive root of this polynomial.
+  -- The equation at `4` says that this polynomial times `l * f 0` is `0`. The polynomial is
+  -- positive for `l < 3 / 1000`, so `l * f 0 = 0`, which leaves only the constants.
   have hp : 0 < 171 / 5 - 112287 / 10 * l + 330099 / 10 * l ^ 2 - 63945 / 2 * l ^ 3 +
       101871 / 10 * l ^ 4 := by
     have h4 : 0 ≤ l ^ 4 := by positivity
@@ -252,9 +251,11 @@ theorem spectralGap_twoWell_mem_Icc :
     exact hxy ((hc x).trans (hc y).symm)
   · -- The Rayleigh quotient of the equilibrium potential of the two wells.
     have h := twoWell.spectralGap_mul_sum_weight_mul_sub_sq_le_dirichletEnergy
-      ![1, 41 / 42, 1 / 2, 1 / 42, 0]
-    norm_num [Fin.sum_univ_five, totalWeight_def, weight_twoWell, dirichletEnergy_def,
-      twoWell_cond] at h
+      (twoWell.hitBefore {0} {4})
+    have hcap := twoWell.capacity_eq_dirichletEnergy (A := {0}) (B := {4}) (by simp)
+    rw [Finset.coe_singleton, Finset.coe_singleton, capacity_twoWell_zero_four] at hcap
+    rw [← hcap, hitBefore_twoWell] at h
+    norm_num [Fin.sum_univ_five, totalWeight_def, weight_twoWell] at h
     norm_num
     linarith
 
@@ -279,9 +280,10 @@ theorem dirichletEigenvalue_div_measureReal_twoWell_mem_Icc :
     norm_num
     linarith
   · -- The Rayleigh quotient of the equilibrium potential of the two wells.
-    have h := twoWell.dirichletEigenvalue_mul_le (B := {4})
-      (f := ![1, 41 / 42, 1 / 2, 1 / 42, 0]) (by simp)
-    norm_num [Fin.sum_univ_five, weight_twoWell, dirichletEnergy_def, twoWell_cond] at h
+    have h := dirichletEigenvalue_mul_sum_weight_mul_hitBefore_singleton_sq_le_capacity
+      (N := twoWell) (B := {4}) 0
+    rw [Finset.coe_singleton, hitBefore_twoWell, capacity_twoWell_zero_four] at h
+    norm_num [Fin.sum_univ_five, weight_twoWell] at h
     norm_num
     linarith
 

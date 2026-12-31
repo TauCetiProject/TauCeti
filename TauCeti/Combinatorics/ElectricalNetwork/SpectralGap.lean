@@ -11,7 +11,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 public import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Data.ENNReal.Operations
 import TauCeti.Probability.MarkovChain.MeanHittingTime.SpectralGap
-import TauCeti.Probability.MarkovChain.SpectralGapEigenvalue
+import TauCeti.Probability.MarkovChain.Spectral.GapEigenvalue
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -50,9 +50,10 @@ then `π(B) = 1`, the gap can be positive, and `λ_B` is the junk value `0`.
 * `TauCeti.ElectricalNetwork.variance_stationaryMeasure`: the variance under `π`.
 * `TauCeti.ElectricalNetwork.spectralGap_mul_sum_weight_mul_sub_sq_le_dirichletEnergy`:
   `γ * ∑ x, c x * (f x - m) ^ 2 ≤ D(f)`.
-* `TauCeti.ElectricalNetwork.isLeast_spectralGap` and
-  `TauCeti.ElectricalNetwork.isLeast_spectralGap_of_preconnected`: `γ` is the least eigenvalue
-  with an eigenfunction that is not constant.
+* `TauCeti.ElectricalNetwork.isLeast_spectralGap`: if two vertices have positive weight, `γ` is the
+  least eigenvalue with an eigenfunction that is not constant on the vertices of positive weight.
+* `TauCeti.ElectricalNetwork.isLeast_spectralGap_of_preconnected`: on a preconnected network with at
+  least two vertices, `γ` is the least eigenvalue with a nonconstant eigenfunction.
 * `TauCeti.ElectricalNetwork.sum_weight_mul_sq_le_iSup_meanHittingTime_mul`:
   `∑ x, c x * f x ^ 2 ≤ (max_y E_y τ_B) * D(f)` for `f` vanishing on `B`.
 * `TauCeti.ElectricalNetwork.sum_weight_mul_sq_le_meanHittingTime_mul`: the Poincaré inequality
@@ -112,17 +113,8 @@ theorem variance_stationaryMeasure_ne_zero_iff :
   rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
   · simp [variance_stationaryMeasure, N.totalWeight_eq_zero_iff.1 h0.symm]
   have := N.isProbabilityMeasure_stationaryMeasure hpos
-  have hae (c : ℝ) : (f =ᵐ[N.stationaryMeasure] fun _ => c) ↔ ∀ x, 0 < N.weight x → f x = c := by
-    refine ae_iff_of_countable.trans (forall_congr' fun x => imp_congr_left ?_)
-    rw [stationaryMeasure_singleton, ENNReal.ofReal_ne_zero_iff, div_pos_iff_of_pos_right hpos]
-  rw [← not_iff_not, not_not]
-  push Not
-  refine ⟨fun h0 x y hx hy => ?_, fun h => ?_⟩
-  · have h1 := (hae _).1 (ae_eq_integral_of_variance_eq_zero .of_discrete h0)
-    exact (h1 x hx).trans (h1 y hy).symm
-  · obtain ⟨x, hx⟩ := N.totalWeight_pos_iff.1 hpos
-    rw [variance_congr ((hae (f x)).2 fun y hy => h y x hy hx)]
-    simp [variance_eq_sub (memLp_const _)]
+  simp only [variance_ne_zero_iff_exists_ne, stationaryMeasure_singleton,
+    ENNReal.ofReal_ne_zero_iff, div_pos_iff_of_pos_right hpos]
 
 /-! ### Weighted sums of squares and the energy -/
 

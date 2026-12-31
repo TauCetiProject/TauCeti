@@ -26,7 +26,9 @@ For a kernel `κ` on a finite state space `S` and a measure `π`, the Dirichlet 
 `f : S → ℝ` is its energy along the transitions of the chain,
 `E(f) = ½ Σ_{x,y} (f x - f y)² π {x} κ x {y}`. The spectral gap `γ = Kernel.spectralGap κ π` is
 the infimum of the Rayleigh quotients `E(f) / Var_π f` over the functions of nonzero variance; it
-is the junk value `0` when every function has variance `0`, as happens when `π` is a point mass.
+is the junk value `0` when every function has variance `0`, as happens when `π` is a point mass. It
+is also `0` for a finite measure `π` whose total mass is not `1`: then `π = 0` or the constants, of
+energy `0`, have nonzero variance.
 
 The bilinear Dirichlet form `E(f, g) = ½ Σ_{x,y} (f x - f y) (g x - g y) π {x} κ x {y}` is the
 symmetric bilinear form whose diagonal is `E(f)`. For a nonnegative `g` and `q ≥ 1` it satisfies
@@ -76,6 +78,8 @@ reversible chain and Cheeger's inequality.
   `E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
   that is almost everywhere constant under an invariant measure has zero Dirichlet form.
+* `ProbabilityTheory.Kernel.spectralGap_eq_zero_of_measureReal_univ_ne_one`: `γ = 0` for a finite
+  measure `π` of total mass different from `1`.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.spectralGap_mul_measureReal_mul_integral_sq_le_dirichletForm`:
@@ -701,6 +705,19 @@ theorem spectralGap_eq_zero_of_forall_dirichletForm_eq_zero
       spectralGap_nonneg
   · push Not at h'
     exact spectralGap_eq_zero_of_forall_variance_eq_zero h'
+
+/-- The spectral gap for a finite measure of total mass different from `1` is `0`: either the
+measure is zero, or the constant `1` has nonzero variance and Dirichlet form `0`. -/
+theorem spectralGap_eq_zero_of_measureReal_univ_ne_one [IsFiniteMeasure π]
+    (hπ : π.real Set.univ ≠ 1) : κ.spectralGap π = 0 := by
+  rcases eq_or_ne π 0 with rfl | h0
+  · exact spectralGap_eq_zero_of_forall_variance_eq_zero fun f => by simp
+  · have h1 : Var[fun _ : S => (1 : ℝ); π] ≠ 0 := by
+      have := NeZero.mk h0
+      rw [TauCeti.variance_const, one_pow, one_mul]
+      exact mul_ne_zero measureReal_univ_ne_zero (pow_ne_zero 2 (sub_ne_zero.2 hπ.symm))
+    exact le_antisymm (by simpa using spectralGap_le_dirichletForm_div_variance (κ := κ) h1)
+      spectralGap_nonneg
 
 /-- **Poincaré inequality**: every function satisfies `γ Var_π f ≤ E(f)`. -/
 theorem spectralGap_mul_variance_le_dirichletForm (f : S → ℝ) :
