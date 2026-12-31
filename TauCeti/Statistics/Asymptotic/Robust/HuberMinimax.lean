@@ -361,7 +361,7 @@ theorem integrable_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 < k) 
   have heven : (fun x ↦ huberLeastFavorableDensity ε k |x|) = huberLeastFavorableDensity ε k :=
     funext fun x ↦ by
       rcases abs_choice x with h | h <;> simp [h]
-  exact heven ▸ TauCeti.MeasureTheory.integrable_comp_abs hpos
+  exact heven ▸ hpos.integrable_comp_abs
 
 /-- For `k > 0`, the total integral of Huber's least favourable density is
 `(1 - ε) (1 - 2 Φ(-k) + 2 φ(k) / k)`. -/

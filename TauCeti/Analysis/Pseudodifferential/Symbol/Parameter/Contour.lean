@@ -12,7 +12,6 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Contour integrals of parameter-dependent symbols
@@ -244,7 +243,7 @@ private theorem halfLineWeight_le_and_integrableOn {σ μ B : ℝ} (hσ : -1 < �
 
 private theorem integrable_lineWeight {σ μ B : ℝ} (hσ : -1 < σ) (hμ : μ ≤ 0)
     (hσμ : σ + μ / 2 < -1) (hB : 1 ≤ B) : Integrable (lineWeight σ μ B) :=
-  TauCeti.MeasureTheory.integrable_comp_abs (halfLineWeight_le_and_integrableOn hσ hμ hσμ hB).2.2
+  (halfLineWeight_le_and_integrableOn hσ hμ hσμ hB).2.2.integrable_comp_abs
 
 /-- **The weighted integral on the line.** For `-1 < σ`, `μ ≤ 0` and `σ + μ / 2 < -1` there is
 `K` with `∫ (|t| ^ σ + (1 + |t|) ^ σ) (√B + √(1 + |t|)) ^ μ dt ≤ K B ^ (σ + μ / 2 + 1)` for every

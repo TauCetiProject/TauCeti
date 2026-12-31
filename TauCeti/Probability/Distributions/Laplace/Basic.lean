@@ -13,7 +13,6 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -484,7 +483,7 @@ theorem integrable_pow_abs_sub_laplaceMeasure (μ : ℝ) (n : ℕ) :
         (fun t _ => ?_) measurableSet_Ioi
       rw [neg_div_eq_neg_inv_mul]
       ring
-    have habs := TauCeti.MeasureTheory.integrable_comp_abs hIoi
+    have habs := hIoi.integrable_comp_abs
     refine (habs.comp_sub_right μ).congr (ae_of_all _ fun y => ?_)
     simp only [laplacePDFReal_of_pos hb]
     ring

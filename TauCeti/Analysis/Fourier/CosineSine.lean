@@ -15,7 +15,6 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.HalfLine
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -291,7 +290,7 @@ extension. -/
 theorem fourierCos_eq_fourier (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
     fourierCos f ξ = 𝓕 (fun x : ℝ ↦ f |x|) ξ := by
   have heven : Function.Even fun x : ℝ ↦ f |x| := fun x ↦ by simp only [abs_neg]
-  rw [← heven.fourierCos_eq_fourier (MeasureTheory.integrable_comp_abs hf)]
+  rw [← heven.fourierCos_eq_fourier hf.integrable_comp_abs]
   refine congrFun (fourierCos_congr_ae ?_) ξ
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   rw [abs_of_pos hx]
@@ -333,7 +332,7 @@ theorem norm_fourierSin_le (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
 /-- The cosine transform of a function integrable on `(0, ∞)` is continuous. -/
 theorem continuous_fourierCos (hf : IntegrableOn f (Ioi 0)) : Continuous (fourierCos f) := by
   rw [funext (fourierCos_eq_fourier hf)]
-  exact (MeasureTheory.integrable_comp_abs hf).continuous_fourier
+  exact hf.integrable_comp_abs.continuous_fourier
 
 /-- The sine transform of a function integrable on `(0, ∞)` is continuous. -/
 theorem continuous_fourierSin (hf : IntegrableOn f (Ioi 0)) : Continuous (fourierSin f) := by
@@ -379,8 +378,8 @@ theorem fourierCos_cosineConvolution (hf : IntegrableOn f (Ioi 0)) (hg : Integra
     fourierCos (fun x ↦ ∫ y in Ioi (0 : ℝ), f y * (g (x + y) + g |x - y|)) ξ =
       fourierCos f ξ * fourierCos g ξ := by
   rw [fourierCos_eq_fourier hf, fourierCos_eq_fourier hg]
-  refine fourierCos_eq_fourier_mul_fourier (MeasureTheory.integrable_comp_abs hf)
-    (MeasureTheory.integrable_comp_abs hg) (fun x ↦ ?_) (fun x hx ↦ ?_) ξ
+  refine fourierCos_eq_fourier_mul_fourier hf.integrable_comp_abs
+    hg.integrable_comp_abs (fun x ↦ ?_) (fun x hx ↦ ?_) ξ
   · exact convolution_neg_of_neg_eq _ (.of_forall fun x ↦ by simp only [abs_neg])
       (.of_forall fun x ↦ by simp only [abs_neg])
   · refine setIntegral_congr_fun measurableSet_Ioi fun y (hy : 0 < y) ↦ ?_

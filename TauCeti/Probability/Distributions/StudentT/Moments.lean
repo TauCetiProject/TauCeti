@@ -10,7 +10,6 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.StudentT.WeightedIntegral
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
@@ -145,7 +144,7 @@ theorem integrable_abs_rpow_studentTMeasure_iff (hν : 0 < ν) (hq : -1 < q) :
     rw [integrable_studentTMeasure_iff]
     simp_rw [smul_eq_mul]
     have hIoi := (integrableOn_pow_mul_studentTPDFReal_Ioi_iff hν hq).2 hqν
-    have habs := TauCeti.MeasureTheory.integrable_comp_abs hIoi
+    have habs := hIoi.integrable_comp_abs
     simpa only [studentTPDFReal_abs] using habs
 
 /-- A natural power is integrable under a nondegenerate Student t law exactly when its degree is

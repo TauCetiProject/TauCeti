@@ -11,7 +11,6 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Function.Sign
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 
@@ -44,7 +43,7 @@ on the real line. -/
 theorem memLp_fourierCos_two (hf : IntegrableOn f (Ioi 0))
     (hf₂ : MemLp f 2 (volume.restrict (Ioi 0))) : MemLp (fourierCos f) 2 := by
   rw [funext (fourierCos_eq_fourier hf)]
-  exact (MeasureTheory.integrable_comp_abs hf).memLp_fourier_two
+  exact hf.integrable_comp_abs.memLp_fourier_two
     (hf₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
 
 /-- The Fourier sine transform of a function in `L¹ ∩ L²` on `(0, ∞)` is square integrable
@@ -61,9 +60,9 @@ theorem integral_Ioi_fourierCos_mul_conj (hf : IntegrableOn f (Ioi 0))
     (hg₂ : MemLp g 2 (volume.restrict (Ioi 0))) :
     ∫ ξ in Ioi (0 : ℝ), fourierCos f ξ * conj (fourierCos g ξ) =
       ∫ x in Ioi (0 : ℝ), f x * conj (g x) := by
-  have h := (MeasureTheory.integrable_comp_abs hg).integral_inner_fourier_fourier
+  have h := hg.integrable_comp_abs.integral_inner_fourier_fourier
     (hg₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
-    (MeasureTheory.integrable_comp_abs hf)
+    hf.integrable_comp_abs
     (hf₂.comp_abs_of_measure_singleton_ne_top measure_singleton_lt_top.ne)
   simp only [RCLike.inner_apply, ← fourierCos_eq_fourier hf, ← fourierCos_eq_fourier hg] at h
   have heven : Function.Even (fun ξ ↦ fourierCos f ξ * conj (fourierCos g ξ)) := fun ξ ↦ by simp

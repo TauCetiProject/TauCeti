@@ -56,17 +56,11 @@ theorem MemLp.comp_abs_of_measure_singleton_ne_top {E : Type*}
     exact (memLp_dirac hf0.lt_top).smul_measure h0
   simpa only [piecewise_same] using MemLp.piecewise measurableSet_Ioi.nullMeasurableSet hpos hzero
 
-end MeasureTheory
-
-namespace TauCeti.MeasureTheory
-
-open _root_.MeasureTheory
-
 /-- An even function obtained by composing with absolute value is integrable on the whole real
 line whenever the original function is integrable on the positive half-line, for any
 reflection-invariant measure with finite mass at zero, provided the value at zero has finite
 extended norm. -/
-theorem integrable_comp_abs {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+theorem IntegrableOn.integrable_comp_abs {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
     {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
     (hf : IntegrableOn f (Set.Ioi 0) μ)
     (h0 : μ {0} ≠ ∞ := by exact isCompact_singleton.measure_lt_top.ne)
@@ -75,4 +69,4 @@ theorem integrable_comp_abs {E : Type*} [TopologicalSpace E] [ESeminormedAddMono
   exact memLp_one_iff_integrable.mp
     ((memLp_one_iff_integrable.mpr hf).comp_abs_of_measure_singleton_ne_top h0 hf0)
 
-end TauCeti.MeasureTheory
+end MeasureTheory
