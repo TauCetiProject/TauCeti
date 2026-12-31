@@ -106,7 +106,8 @@ theorem exists_crossedCocycle_map_eq_of_subsingleton_H2 {H H' : Type*} [Group H]
       rw [h, add_comm]
   obtain ⟨x, hx⟩ := (H2π_eq_zero_iff (⟨_, hF'⟩ : cocycles₂ M)).1 (Subsingleton.elim _ _)
   refine ⟨fun γ ↦ e (.ofAdd (-x γ)), fun γ δ ↦ ?_⟩
-  have h : M.ρ γ (x δ) - x (γ * δ) + x γ = (e.symm (F γ δ)).toAdd := congrFun hx (γ, δ)
+  have h : M.ρ γ (x δ) - x (γ * δ) + x γ = (e.symm (F γ δ)).toAdd := by
+    simpa only [d₁₂_hom_apply, cocycles₂.coe_mk] using congrFun hx (γ, δ)
   refine e.symm.injective (Multiplicative.toAdd.injective ?_)
   simp only [map_mul, toAdd_mul, he', MulEquiv.symm_apply_apply, toAdd_ofAdd, map_neg, ← h]
   abel

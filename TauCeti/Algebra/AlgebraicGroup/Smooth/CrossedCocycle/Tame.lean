@@ -83,9 +83,11 @@ theorem exists_formallySmooth_away_of_forall_dual_eq_zero {K : Type u} [Field K]
     ∃ f : A, x f ≠ 0 ∧ Algebra.FormallySmooth k (Localization.Away f) := by
   algebraize [(x : A →+* K)]
   have : IsScalarTower k A K := .of_algHom x
+  -- The algebra structure of `K` over `A` is defined by `x`.
+  have hxA : IsScalarTower.toAlgHom k A K = x := rfl
   obtain ⟨cA, hcA⟩ : ∃ cA : CrossedCocycle (pointsAction ρ A), e.homEquiv (𝟙 A) = cA := ⟨_, rfl⟩
-  obtain rfl : cA.map _ (mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A K)) = c :=
-    (e.homEquiv_eq_map_of_homEquiv_id_eq hcA (CommAlgCat.ofHom x)).symm.trans hc
+  obtain rfl : cA.map _ (mapValue_pointsAction ρ (IsScalarTower.toAlgHom k A K)) = c := by
+    rw [hxA, ← hc, e.homEquiv_eq_map_of_homEquiv_id_eq hcA, CommAlgCat.hom_ofHom]
   let χA : W ⧸ P →* Aˣ := (Units.map (algebraMap k A : k →* A)).comp χ
   obtain ⟨f, hf, h⟩ := exists_algebraMap_ne_zero_smul_mem_coinvariantsKer (K := K)
       (charTwist (χA.comp (QuotientGroup.mk' P))⁻¹ cA.adjointRepresentation) <| by
@@ -102,9 +104,10 @@ theorem exists_formallySmooth_away_of_forall_dual_eq_zero {K : Type u} [Field K]
     exact LinearMap.ext fun u ↦ by simpa using LinearMap.congr_fun h (E u)
   have hPA : IsUnit (Nat.card P : A) := by simpa using hP.map (algebraMap k A)
   have := finite_invariants_of_isUnit hPA (cA.adjointRepresentation.comp P.subtype)
-  exact ⟨f, hf, e.formallySmooth_away_of_subsingleton_H2 hcA fun N _ _ hN ↦
-    TameCohomology.subsingleton_H2_tprod_of_smul_mem_coinvariantsKer t hPA (χ := χA)
-      (by simp [χA, hF]) (by simp [χA, hτ]) cA.adjointRepresentation h hN.surjective⟩
+  exact ⟨f, by rwa [← hxA, IsScalarTower.coe_toAlgHom'],
+    e.formallySmooth_away_of_subsingleton_H2 hcA fun N _ _ hN ↦
+      TameCohomology.subsingleton_H2_tprod_of_smul_mem_coinvariantsKer_charTwist_inv t hPA (χ := χA)
+        (by simp [χA, hF]) (by simp [χA, hτ]) cA.adjointRepresentation h hN.surjective⟩
 
 /-- **Formal smoothness near a point, for the crossed cocycles that are trivial on a normal
 subgroup.** Let `N` be a normal subgroup of `Γ` that acts trivially on the group, such that `Γ ⧸ N`

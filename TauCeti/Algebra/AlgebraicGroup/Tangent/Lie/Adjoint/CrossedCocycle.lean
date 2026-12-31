@@ -21,12 +21,15 @@ the adjoint representation of the semidirect product gives a representation of `
 representation of `G(A) ⋊ Γ` along `γ ↦ (c γ, γ)`. For the crossed cocycle of a Langlands parameter
 `φ` this is the representation that is written `Ad φ`.
 
-This representation commutes with changes of the coefficients.
+This representation commutes with changes of the coefficients. Crossed cocycles that are gauge
+equivalent have isomorphic adjoint representations.
 
 ## Main definitions
 
 * `TauCeti.CrossedCocycle.adjointRepresentation`: the adjoint representation of a crossed cocycle.
 * `TauCeti.CrossedCocycle.adjointRepresentationBaseChangeEquiv`: change of coefficients.
+* `TauCeti.CrossedCocycle.adjointRepresentationSMulEquiv`: the isomorphism `Ad(g)` from the adjoint
+  representation of `c` to that of `g • c`.
 
 ## References
 
@@ -42,6 +45,8 @@ open CategoryTheory TensorProduct TauCeti.CommHopfAlgCat
 universe u v
 
 namespace TauCeti.CrossedCocycle
+
+attribute [local instance] Derivation.adjointComodule
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Monoid Γ]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
@@ -79,6 +84,46 @@ theorem adjointRepresentation_eq_of_apply_eq {Γ' : Type*} [Monoid Γ'] {ρ' : �
     (h : c γ = c' γ') : c.adjointRepresentation γ = c'.adjointRepresentation γ' := by
   rw [adjointRepresentation_eq_semidirectAdjoint_id, hρ, h,
     adjointRepresentation_eq_semidirectAdjoint_id]
+
+/-- The adjoint representation of the unit crossed cocycle is the action of `Γ` on the Lie
+algebra. -/
+@[simp]
+theorem adjointRepresentation_one (γ : Γ) :
+    (1 : CrossedCocycle (pointsAction ρ A)).adjointRepresentation γ =
+      (tangentAction ρ γ).baseChange A := by
+  refine LinearMap.ext fun z ↦ ?_
+  simp [adjointRepresentation_eq_semidirectAdjoint_id, tangentAction_apply]
+
+/-- **Gauge transformations conjugate the adjoint representation**: `γ` acts in the adjoint
+representation of `g • c` as `Ad(g) ∘ Ad(c)(γ) ∘ Ad(g⁻¹)`. -/
+theorem adjointRepresentation_smul (g : WithConv (H →ₐ[k] A)) (γ : Γ) :
+    (g • c).adjointRepresentation γ =
+      Comodule.endOfPoint 𝔤 g.ofConv ∘ₗ c.adjointRepresentation γ ∘ₗ
+        Comodule.endOfPoint 𝔤 (g⁻¹).ofConv := by
+  simp only [adjointRepresentation_eq_semidirectAdjoint_id,
+    ← semidirectAdjoint_inl (.id (Aut H)), ← Module.End.mul_eq_comp, ← map_mul]
+  have h : pointsAction (.id (Aut H)) A (ρ γ) g = pointsAction ρ A γ g := by
+    simp only [pointsAction_apply, MonoidHom.id_apply]
+  exact congrArg _ (SemidirectProduct.ext (by simp [h, mul_assoc]) (by simp))
+
+/-- **Gauge equivalent crossed cocycles have isomorphic adjoint representations**: `Ad(g)` is an
+isomorphism from the adjoint representation of `c` to that of `g • c`. -/
+def adjointRepresentationSMulEquiv (g : WithConv (H →ₐ[k] A)) :
+    c.adjointRepresentation.Equiv (g • c).adjointRepresentation :=
+  .mk (.ofLinearMap (Comodule.endOfPoint 𝔤 g.ofConv) (Comodule.endOfPoint 𝔤 (g⁻¹).ofConv)
+    (Comodule.endOfPoint_comp_inv 𝔤 g) (Comodule.endOfPoint_inv_comp 𝔤 g)) fun γ ↦ by
+      rw [adjointRepresentation_smul, LinearEquiv.toLinearMap_ofLinearMap, LinearMap.comp_assoc,
+        LinearMap.comp_assoc, Comodule.endOfPoint_inv_comp, LinearMap.comp_id]
+
+@[simp]
+theorem adjointRepresentationSMulEquiv_apply (g : WithConv (H →ₐ[k] A)) (z : A ⊗[k] 𝔤) :
+    c.adjointRepresentationSMulEquiv g z = Comodule.endOfPoint 𝔤 g.ofConv z := by
+  simp [adjointRepresentationSMulEquiv]
+
+@[simp]
+theorem adjointRepresentationSMulEquiv_symm_apply (g : WithConv (H →ₐ[k] A)) (z : A ⊗[k] 𝔤) :
+    (c.adjointRepresentationSMulEquiv g).symm z = Comodule.endOfPoint 𝔤 (g⁻¹).ofConv z := by
+  simp [adjointRepresentationSMulEquiv, Representation.Equiv.mk_symm]
 
 /-- The adjoint representation is natural in the coefficients. -/
 theorem rTensor_adjointRepresentation {B : Type*} [CommRing B] [Algebra k B] (f : A →ₐ[k] B)

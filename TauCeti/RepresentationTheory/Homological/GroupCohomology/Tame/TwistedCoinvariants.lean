@@ -28,11 +28,17 @@ representation on a finite `k`-module. Suppose that `a : k` annihilates the coin
 surjective on `N`. The module `N` need not be finite or flat. This is the form in which obstruction
 groups occur in the infinitesimal criterion for smoothness.
 
+## Main definitions
+
+* `TauCeti.TameCohomology.H2EquivCoinvariantsCharTwistInv`: the isomorphism of `H²(Γ, V)` with
+  the coinvariants of `V ⊗ χ⁻¹`.
+
 ## Main results
 
-* `TauCeti.TameCohomology.range_d₁_eq_coinvariantsKer`: the range of the second differential.
-* `TauCeti.TameCohomology.subsingleton_H2_tprod_of_smul_mem_coinvariantsKer`: vanishing of
-  `H²(W, N ⊗ V)`.
+* `TauCeti.TameCohomology.range_d₁_eq_coinvariantsKer_charTwist_inv`: the range of the second
+  differential.
+* `TauCeti.TameCohomology.subsingleton_H2_tprod_of_smul_mem_coinvariantsKer_charTwist_inv`:
+  vanishing of `H²(W, N ⊗ V)`.
 
 ## References
 
@@ -58,8 +64,9 @@ elements `τ` and `F` with `F * τ = τ ^ q * F`, for example the tame group. Le
 representation of `Γ` on a finite `k`-module `V`, and let `χ` be a character with `χ F = q` and
 `χ τ = 1`. The range of the second differential of the complex `V → V × V → V` is the kernel of the
 projection from `V` to the coinvariants of `V ⊗ χ⁻¹`. -/
-theorem range_d₁_eq_coinvariantsKer {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module k V]
-    [Module.Finite k V] {F τ : Γ} (hΓ : Subgroup.closure {τ, F} = ⊤) (h : F * τ = τ ^ q * F)
+theorem range_d₁_eq_coinvariantsKer_charTwist_inv {Γ V : Type*} [Group Γ] [AddCommGroup V]
+    [Module k V] [Module.Finite k V] {F τ : Γ} (hΓ : Subgroup.closure {τ, F} = ⊤)
+    (h : F * τ = τ ^ q * F)
     {χ : Γ →* kˣ} (hF : (χ F : k) = q) (hτ : χ τ = 1) (ρ : Representation k Γ V) :
     LinearMap.range (d₁ q (ρ F) (ρ τ)) = Coinvariants.ker (charTwist χ⁻¹ ρ) := by
   have hrel : ρ F * ρ τ = ρ τ ^ q * ρ F := by rw [← map_mul, h, map_mul, map_pow]
@@ -72,6 +79,63 @@ theorem range_d₁_eq_coinvariantsKer {Γ V : Type*} [Group Γ] [AddCommGroup V]
   · simpa [hF, Nat.cast_smul_eq_nsmul, ← Module.End.one_eq_id] using
       (range_charTwist_sub_one χ⁻¹ ρ F).symm
 
+section H2
+
+variable {Γ : Type u} [Group Γ] (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* Γ)
+  {χ : Γ →* kˣ} (hF : (χ (e (.of true)) : k) = q) (hτ : χ (e (.of false)) = 1)
+  (A : Rep.{u} k Γ) [Module.Finite k A]
+
+/-- **The second cohomology of the tame group is a module of twisted coinvariants**: for the
+character `χ` with `χ F = q` and `χ τ = 1`, and a representation on a finite `k`-module `V`, it is
+the module of coinvariants of `V ⊗ χ⁻¹`. -/
+def H2EquivCoinvariantsCharTwistInv : H2 A ≃ₗ[k] (charTwist χ⁻¹ A.ρ).Coinvariants :=
+  (groupCohomologyIso₂ e A).toLinearEquiv ≪≫ₗ Submodule.quotEquivOfEq _ _
+    (range_d₁_eq_coinvariantsKer_charTwist_inv (closure_pair_eq_top e) (of_true_mul_of_false e)
+      hF hτ A.ρ)
+
+/-- The isomorphism `H2EquivCoinvariantsCharTwistInv` sends the class in `H²` of a vector `v`,
+for the description of `H²` as a cokernel, to the class of `v`.
+
+This is not a `simp` lemma: `simp` does not match its left side, in which the quotient module is an
+object of `ModuleCat`. -/
+theorem H2EquivCoinvariantsCharTwistInv_groupCohomologyIso₂_inv_mk (v : A) :
+    H2EquivCoinvariantsCharTwistInv e hF hτ A
+        ((groupCohomologyIso₂ e A).inv (Submodule.Quotient.mk v)) =
+      Coinvariants.mk _ v := by
+  have h := range_d₁_eq_coinvariantsKer_charTwist_inv (closure_pair_eq_top e)
+    (of_true_mul_of_false e) hF hτ A.ρ
+  -- By definition, the coinvariants are a quotient module and `Coinvariants.mk` is its projection.
+  exact (congrArg (Submodule.quotEquivOfEq _ _ h)
+    (Iso.inv_hom_id_apply (groupCohomologyIso₂ e A) _)).trans (Submodule.quotEquivOfEq_mk _ _ h v)
+
+@[simp]
+theorem H2EquivCoinvariantsCharTwistInv_symm_mk (v : A) :
+    (H2EquivCoinvariantsCharTwistInv e hF hτ A).symm (Coinvariants.mk _ v) =
+      (groupCohomologyIso₂ e A).inv (Submodule.Quotient.mk v) := by
+  rw [LinearEquiv.symm_apply_eq, H2EquivCoinvariantsCharTwistInv_groupCohomologyIso₂_inv_mk]
+
+variable {A} in
+/-- The isomorphism `H2EquivCoinvariantsCharTwistInv` is natural in the representation. -/
+theorem H2EquivCoinvariantsCharTwistInv_map {B : Rep.{u} k Γ} [Module.Finite k B] (φ : A ⟶ B)
+    (x : H2 A) :
+    H2EquivCoinvariantsCharTwistInv e hF hτ B (groupCohomology.map (MonoidHom.id Γ) φ 2 x) =
+      Coinvariants.map _ _ (IntertwiningMap.charTwistLinearEquiv χ⁻¹ φ.hom)
+        (H2EquivCoinvariantsCharTwistInv e hF hτ A x) := by
+  obtain ⟨v, rfl⟩ : ∃ v, (groupCohomologyIso₂ e A).inv (Submodule.Quotient.mk v) = x := by
+    obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ ((groupCohomologyIso₂ e A).hom x)
+    exact ⟨v, by rw [hv, Iso.hom_inv_id_apply]⟩
+  have h := ConcreteCategory.congr_hom (groupCohomologyIso₂_hom_naturality e φ)
+    ((groupCohomologyIso₂ e A).inv (Submodule.Quotient.mk v))
+  simp only [ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, ConcreteCategory.hom_ofHom,
+    Submodule.mapQ_apply] at h
+  have h' := congrArg (groupCohomologyIso₂ e B).inv h
+  rw [Iso.hom_inv_id_apply] at h'
+  rw [h', H2EquivCoinvariantsCharTwistInv_groupCohomologyIso₂_inv_mk,
+    H2EquivCoinvariantsCharTwistInv_groupCohomologyIso₂_inv_mk, Coinvariants.map_mk,
+    IntertwiningMap.coe_charTwistLinearEquiv, IntertwiningMap.coe_toLinearMap]
+
+end H2
+
 variable {W V : Type u} [Group W] {P : Subgroup W} [P.Normal]
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P)
 
@@ -81,8 +145,8 @@ variable {W V : Type u} [Group W] {P : Subgroup W} [P.Normal]
 are finite over `k`. This holds if `V` is finite (`Representation.finite_invariants_of_isUnit`).
 Suppose that `a : k` annihilates the coinvariants of `V ⊗ χ⁻¹`. If multiplication by `a` is
 surjective on the `k`-module `N`, then `H²(W, N ⊗ V) = 0`, where `W` acts trivially on `N`. -/
-theorem subsingleton_H2_tprod_of_smul_mem_coinvariantsKer [AddCommGroup V] [Module k V]
-    (hP : IsUnit (Nat.card P : k)) {χ : W ⧸ P →* kˣ} (hF : (χ (e (.of true)) : k) = q)
+theorem subsingleton_H2_tprod_of_smul_mem_coinvariantsKer_charTwist_inv [AddCommGroup V]
+    [Module k V] (hP : IsUnit (Nat.card P : k)) {χ : W ⧸ P →* kˣ} (hF : (χ (e (.of true)) : k) = q)
     (hτ : χ (e (.of false)) = 1) (ρ : Representation k W V)
     [Module.Finite k (invariants (ρ.comp P.subtype))]
     {a : k} (ha : ∀ v, a • v ∈ Coinvariants.ker (charTwist (χ.comp (QuotientGroup.mk' P))⁻¹ ρ))
@@ -105,11 +169,12 @@ theorem subsingleton_H2_tprod_of_smul_mem_coinvariantsKer [AddCommGroup V] [Modu
   let π := (isProj_averageMap (ρ.comp P.subtype)).codRestrict
   have hπ (v : V) : a • π v ∈ LinearMap.range (d₁ q (ρ.quotientToInvariants P (e (.of true)))
       (ρ.quotientToInvariants P (e (.of false)))) := by
-    rw [range_d₁_eq_coinvariantsKer (closure_pair_eq_top e) (of_true_mul_of_false e) hF hτ,
-      ← map_smul, ← Submodule.mem_comap]
+    rw [range_d₁_eq_coinvariantsKer_charTwist_inv (closure_pair_eq_top e) (of_true_mul_of_false e)
+      hF hτ, ← map_smul, ← Submodule.mem_comap]
     refine coinvariantsKer_charTwist_inv_le_iff.2 (fun g v ↦ ?_) (ha v)
-    have h : π (ρ g v) = ρ.quotientToInvariants P g (π v) :=
-      Subtype.ext (averageMap_comp_subtype_apply ρ P g v)
+    have h : π (ρ g v) = ρ.quotientToInvariants P g (π v) := Subtype.ext <| by
+      simp only [π, LinearMap.IsProj.codRestrict_apply, coe_quotientToInvariants_mk_apply,
+        averageMap_comp_subtype_apply]
     rw [Submodule.mem_comap, map_sub, map_smul, h]
     exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv (χ := χ) (g : W ⧸ P) (π v)
   -- So the averages of the elements `(a • n) ⊗ v` are in the range `R` for `N ⊗ V`.
@@ -135,8 +200,6 @@ theorem subsingleton_H2_tprod_of_smul_mem_coinvariantsKer [AddCommGroup V] [Modu
           Submodule.subtype_apply]
         rw [ht, tmulIntertwiningMap_apply_apply]
       exact hφ ▸ range_d₁_le_comap (q := q) φ (e (.of true)) (e (.of false)) (hπ v)
-  intro x _
-  have hx : πB x = x := (isProj_averageMap (B.ρ.comp P.subtype)).codRestrict_apply_cod x
-  exact hx ▸ h x
+  exact fun x _ ↦ (isProj_averageMap (B.ρ.comp P.subtype)).codRestrict_apply_cod x ▸ h x
 
 end TauCeti.TameCohomology
