@@ -45,6 +45,9 @@ factorization is surjective on points.
 * `AlgebraicGeometry.Scheme.Hom.isProper_toImage` and
   `AlgebraicGeometry.Scheme.Hom.isFinite_toImage`: the factorization of a proper or finite morphism
   through its scheme-theoretic image is again proper or finite.
+* `AlgebraicGeometry.Scheme.Hom.isIso_of_isPullback_toImage`: a quasi-compact morphism which becomes
+  a closed immersion after a flat base change becomes an isomorphism onto the base change of its
+  scheme-theoretic image.
 * `AlgebraicGeometry.Scheme.Hom.isIso_toImage_morphismRestrict`: a quasi-compact morphism which is a
   closed immersion over an open `U` of its target is an isomorphism onto its scheme-theoretic image
   over `U`.
@@ -241,6 +244,18 @@ instance isFinite_toImage [IsFinite f] : IsFinite f.toImage :=
   have : IsFinite (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
   .of_comp f.toImage f.imageι
 
+/-- Let `f : X ⟶ Y` be quasi-compact and let `g ≫ i` be the base change of the factorization
+`X ⟶ f.image ⟶ Y` of `f` along a flat morphism `u : Y' ⟶ Y`. If `g ≫ i` is a closed immersion, then
+`g` is an isomorphism: over `Y'`, the source of `f` is its scheme-theoretic image. -/
+theorem isIso_of_isPullback_toImage [QuasiCompact f] {X' Z Y' : Scheme.{u}} {u : Y' ⟶ Y} [Flat u]
+    {a : X' ⟶ X} {g : X' ⟶ Z} {b : Z ⟶ f.image} {i : Z ⟶ Y'} (hg : IsPullback a g f.toImage b)
+    (hi : IsPullback b i f.imageι u) (h : IsClosedImmersion (g ≫ i)) : IsIso g := by
+  have : Flat b := MorphismProperty.of_isPullback hi.flip ‹_›
+  have : IsClosedImmersion i := MorphismProperty.of_isPullback hi inferInstance
+  have : IsSchemeTheoreticallyDominant g := .of_isPullback hg
+  have := IsClosedImmersion.of_comp_isClosedImmersion g i
+  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr g.ker_eq_bot
+
 /-- If a quasi-compact morphism `f : X ⟶ Y` is a closed immersion over an open `U` of `Y`, then the
 morphism from `X` to the scheme-theoretic image of `f` is an isomorphism over `U`. -/
 theorem isIso_toImage_morphismRestrict [QuasiCompact f] (U : Y.Opens)
@@ -249,11 +264,8 @@ theorem isIso_toImage_morphismRestrict [QuasiCompact f] (U : Y.Opens)
       (X.isoOfEq (by rw [← Scheme.Hom.comp_preimage, f.toImage_imageι])).hom ≫ f ∣_ U := by
     rw [← cancel_mono U.ι]
     simp
-  have : IsClosedImmersion (f.toImage ∣_ f.imageι ⁻¹ᵁ U ≫ f.imageι ∣_ U) := h ▸ inferInstance
-  have := IsClosedImmersion.of_comp_isClosedImmersion (f.toImage ∣_ f.imageι ⁻¹ᵁ U) (f.imageι ∣_ U)
-  have : IsSchemeTheoreticallyDominant (f.toImage ∣_ f.imageι ⁻¹ᵁ U) :=
-    .of_isPullback (isPullback_morphismRestrict f.toImage _).flip
-  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (Scheme.Hom.ker_eq_bot _)
+  exact f.isIso_of_isPullback_toImage (isPullback_morphismRestrict f.toImage _).flip
+    (isPullback_morphismRestrict f.imageι U).flip (h ▸ inferInstance)
 
 /-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
 theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]

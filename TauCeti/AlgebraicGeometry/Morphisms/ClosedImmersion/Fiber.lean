@@ -18,7 +18,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.ClosedFiber
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Fiber
-import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalProperties.Fiber
@@ -154,11 +153,8 @@ theorem isClosedImmersion_iff_pullback_closedFiber {R : Type u} [CommRing R] [Is
   refine (isClosedImmersion_iff_forall_fiberToSpecResidueField f).mpr fun y ↦ ?_
   by_cases hy : y ∈ Set.range f
   · obtain ⟨x, rfl⟩ := hy
-    obtain ⟨x₀, hx₀, hx⟩ : ∃ x₀, (f ≫ g) x₀ = closedPoint R ∧ x ⤳ x₀ := by
-      by_contra! hc
-      have := (f ≫ g).eq_top_of_closedFiber_subset ⟨(closure {x})ᶜ, isClosed_closure.isOpen_compl⟩
-        fun x₀ hx₀ hm ↦ hc x₀ hx₀ (specializes_iff_mem_closure.mpr hm)
-      exact (this.ge (Set.mem_univ x)) (subset_closure rfl)
+    obtain ⟨x₀, hx, hx₀⟩ :=
+      (f ≫ g).isClosedMap.specializingMap (specializes_closedPoint ((f ≫ g) x))
     refine isClosedImmersion_fiberToSpecResidueField_of_specializes f (hx.map f.continuous) ?_
     refine f.fiberToSpecResidueField_mem_of_pullback_fiberι @IsClosedImmersion g _ ?_
     rwa [← Scheme.Hom.comp_apply, hx₀]

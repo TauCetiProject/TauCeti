@@ -341,8 +341,6 @@ homeomorphism. -/
 instance _root_.AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage (f : X ⟶ Y)
     [UniversallyClosed f] [UniversallyInjective f] : IsUniversalHomeomorphism f.toImage :=
   have : UniversallyInjective (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
-  have : UniversallyClosed (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
-  have : UniversallyClosed f.toImage := .of_comp_of_isSeparated f.toImage f.imageι
   (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective _).mpr
     ⟨inferInstance, .of_comp f.toImage f.imageι, .of_universallyClosed_of_isDominant f.toImage⟩
 

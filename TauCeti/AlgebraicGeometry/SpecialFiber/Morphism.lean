@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
@@ -19,8 +20,8 @@ import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 Let `f : X ⟶ Y` be a morphism of schemes over a local ring `R` with residue field `k`, and let `f_k`
 be its scalar extension to `k`, the morphism of special fibres. If `X` is proper over `R` and `Y` is
-separated over `R`, then `f` is finite as soon as `f_k` is universally injective, that is, injective
-on geometric points; and `f` is a closed immersion exactly when `f_k` is.
+separated over `R`, then `f` is finite as soon as `f_k` is locally quasi-finite, for instance
+injective on geometric points; and `f` is a closed immersion exactly when `f_k` is.
 
 Let now `R` be a domain of dimension at most one with fraction field `K`, for instance a discrete
 valuation ring. Every point of `Y` lies in the generic or in the special fibre. So a property stable
@@ -34,8 +35,8 @@ of `f` along an arbitrary `R`-algebra.
 
 * `TauCeti.fiberToSpecResidueField_mem_of_genericFiber_of_specialFiber`: the fibres of `f` inherit
   base-change-stable properties from `f_K` and `f_k`.
-* `TauCeti.universallyInjective_iff_genericFiber_specialFiber`: universal injectivity.
-* `TauCeti.isFinite_of_universallyInjective_specialFiber`: finiteness from the special fibre.
+* `TauCeti.universallyInjective_iff_genericFiber_and_specialFiber`: universal injectivity.
+* `TauCeti.isFinite_of_locallyQuasiFinite_specialFiber`: finiteness from the special fibre.
 * `TauCeti.isClosedImmersion_iff_specialFiber`: closed immersions are detected on the special fibre.
 -/
 
@@ -101,7 +102,7 @@ end Fibers
 
 /-- **Universal injectivity over a local domain of dimension at most one** is detected on the
 generic and the special fibre. -/
-theorem universallyInjective_iff_genericFiber_specialFiber [IsDomain R] [IsLocalRing R]
+theorem universallyInjective_iff_genericFiber_and_specialFiber [IsDomain R] [IsLocalRing R]
     [Ring.DimensionLEOne R] (K : Type u) [CommRing K] [Algebra R K] [IsFractionRing R K] :
     UniversallyInjective f ↔ UniversallyInjective (genericFiberMapOfHom R K f hf) ∧
       UniversallyInjective (genericFiberMapOfHom R (ResidueField R) f hf) :=
@@ -112,14 +113,15 @@ theorem universallyInjective_iff_genericFiber_specialFiber [IsDomain R] [IsLocal
 
 variable [IsLocalRing R] [IsProper q] [IsSeparated p]
 
-/-- **Finiteness from injectivity on the special fibre.** Let `f : X ⟶ Y` be a morphism over a local
-ring `R`, with `X` proper and `Y` separated over `R`. If the morphism of special fibres is
-universally injective, that is, injective on geometric points, then `f` is finite. -/
-theorem isFinite_of_universallyInjective_specialFiber
-    (hk : UniversallyInjective (genericFiberMapOfHom R (ResidueField R) f hf)) : IsFinite f := by
+/-- **Finiteness is detected on the special fibre.** Let `f : X ⟶ Y` be a morphism over a local
+ring `R`, with `X` proper and `Y` separated over `R`. If the morphism of special fibres is locally
+quasi-finite, then `f` is finite. The morphism of special fibres is locally of finite type, so it is
+locally quasi-finite if it is universally injective, that is, injective on geometric points. -/
+theorem isFinite_of_locallyQuasiFinite_specialFiber
+    (hk : LocallyQuasiFinite (genericFiberMapOfHom R (ResidueField R) f hf)) : IsFinite f := by
   subst hf
   have := IsProper.of_comp f p
-  have := (pullback_snd_fiberι_closedPoint_mem_iff f rfl @UniversallyInjective).mpr hk
+  have := (pullback_snd_fiberι_closedPoint_mem_iff f rfl @LocallyQuasiFinite).mpr hk
   exact f.isFinite_of_isFinite_pullback_closedFiber p (.of_isProper_of_locallyQuasiFinite _)
 
 /-- **Closed immersions are detected on the special fibre.** Let `f : X ⟶ Y` be a morphism over a

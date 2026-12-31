@@ -19,14 +19,16 @@ This holds in particular for locally noetherian sources, even when disconnected.
 An integral modification `q : X ⟶ Y` with normal source is the normalization of `Y`: if `Y` is
 locally Noetherian, the lift of `q` to the normalization of `Y` in its generic residue fields is an
 isomorphism. Neither finiteness of the normalization nor reducedness of `Y` is assumed. If the
-target is normal instead, `q` itself is an isomorphism, as soon as its source is reduced.
+target is normal instead, `q` itself is an isomorphism, as soon as its source is reduced and the
+inclusion of its iso locus is quasi-compact, for instance if `Y` is locally Noetherian.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_iso_of_isNormalScheme_of_isModification`: uniqueness
   of integral modifications with normal source.
 * `TauCeti.AlgebraicGeometry.IsModification.isIso_of_isIntegralHom`: an integral modification with
-  reduced source and normal target is an isomorphism.
+  reduced source and normal target is an isomorphism, if the inclusion of its iso locus is
+  quasi-compact.
 * `TauCeti.AlgebraicGeometry.IsModification.isIso_normalizationLift`: an integral modification with
   normal source is the normalization of its target.
 -/
@@ -83,7 +85,7 @@ isomorphism. The target may be disconnected; for integral `Y` and finite `q` see
 `TauCeti.AlgebraicGeometry.IsModification.isIso_of_isFinite`. -/
 theorem isIso_of_isIntegralHom [IsReduced X] [IsNormalScheme Y] (q : X ⟶ Y) [IsModification q]
     [IsIntegralHom q] [QuasiCompact q.isoLocus.ι] : IsIso q := by
-  have : QuasiCompact ((𝟙 Y) ⁻¹ᵁ q.isoLocus).ι := ‹_›
+  have : QuasiCompact ((𝟙 Y) ⁻¹ᵁ q.isoLocus).ι := by rwa [Scheme.Hom.id_preimage]
   -- the identity of `Y` lifts to a section `s` of `q`
   obtain ⟨s, hs, -⟩ := Scheme.Hom.existsUnique_comp_eq_of_isNormalScheme_of_isModification (𝟙 Y) q
   refine ⟨s, q.ext_of_dense_preimage_isoLocus (by simp [hs]) ?_, hs⟩

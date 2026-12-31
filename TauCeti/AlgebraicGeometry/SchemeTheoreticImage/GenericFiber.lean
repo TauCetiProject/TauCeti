@@ -34,9 +34,9 @@ the canonical model of `V(J)` over `S`.
   applied to `V(J) ⟶ X_η ⟶ X`): the sections of the closure embed into sections of `V(J)`, on
   which the nonzero sections of `S` act invertibly through the function field.
 
-*Images of morphisms.* If a morphism `f` of schemes over a ring `R` becomes a closed immersion after
-extension of scalars to a flat `R`-algebra `K`, for instance the fraction field of a domain, then
-its source and its scheme-theoretic image have the same scalar extension to `K`
+*Images of morphisms.* If a quasi-compact morphism `f` of schemes over a ring `R` becomes a closed
+immersion after extension of scalars to a flat `R`-algebra `K`, for instance the fraction field of a
+domain, then its source and its scheme-theoretic image have the same scalar extension to `K`
 (`TauCeti.isIso_genericFiberMapOfHom_toImage`).
 
 On points, a prime of `𝒪_{X,x}` over the zero ideal of `𝒪_{S,p x}` is a generization of `x` in the
@@ -217,18 +217,10 @@ theorem isIso_genericFiberMapOfHom_toImage {X Y : Scheme.{u}} {R K : Type u} [Co
     {q : X ⟶ Spec (.of R)} (hf : f ≫ p = q) [QuasiCompact f]
     (hK : IsClosedImmersion (genericFiberMapOfHom R K f hf)) :
     IsIso (genericFiberMapOfHom R K f.toImage ((f.toImage_imageι_assoc p).trans hf)) := by
-  -- `f_K` is the composite of `g`, the scalar extension of `X ⟶ f.image`, and of `i`
-  let g := genericFiberMapOfHom R K f.toImage ((f.toImage_imageι_assoc p).trans hf)
-  let i := genericFiberMapOfHom R K f.imageι (toBase := p) rfl
   have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
     Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
-  have : IsSchemeTheoreticallyDominant g :=
-    .of_isPullback (isPullback_genericFiberMapOfHom R K f.toImage _).flip
-  have : IsClosedImmersion (g ≫ i) := by
-    simpa only [g, i, ← genericFiberMapOfHom_comp, f.toImage_imageι]
-  have : IsClosedImmersion i := MorphismProperty.of_isPullback
-    (isPullback_genericFiberMapOfHom R K f.imageι rfl).flip inferInstance
-  have := IsClosedImmersion.of_comp_isClosedImmersion g i
-  exact IsClosedImmersion.isIso_iff_ker_eq_bot.mpr g.ker_eq_bot
+  refine f.isIso_of_isPullback_toImage (isPullback_genericFiberMapOfHom R K f.toImage _).flip
+    (isPullback_genericFiberMapOfHom R K f.imageι rfl).flip ?_
+  simpa only [← genericFiberMapOfHom_comp, f.toImage_imageι]
 
 end TauCeti
