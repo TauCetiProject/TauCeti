@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
+import TauCeti.Probability.Process.SimpleProcess.NormalForm
 import TauCeti.Probability.StochasticIntegral.ControlProcess.Measure
 
 /-!
@@ -38,6 +40,8 @@ paths, and the values of the integrals are in a complete space for the convergen
 ## Main statements
 
 * `ContinuousLinearMap.IsControlProcess.exists_isApproxSeq`: existence of approximating sequences.
+* `ContinuousLinearMap.IsApproxSeq.exists_norm_le`: a process bounded by `c` which has an
+  approximating sequence has one made of simple processes bounded by `c`.
 * `ContinuousLinearMap.IsControlProcess.ae_tendstoUniformlyOn_of_controlNormSq_le`: if the squared
   control seminorms at `τ` of the increments of `W` are at most `C 4⁻ⁿ`, then almost surely the
   elementary integrals converge uniformly on `{t | t < τ}`.
@@ -284,6 +288,31 @@ theorem _root_.TauCeti.SimpleProcess.isApproxSeq_const (hA : B.IsControlProcess 
   toIsControlIntegrable := U.isControlIntegrable
   isControlProcess := hA
   exists_controlNormSq_le k := ⟨0, ENNReal.zero_ne_top, fun n ↦ by simp⟩
+
+/-- **Approximation with the same bound.** If a process bounded by `c` has an approximating
+sequence, then it has one made of simple processes bounded by `c`: retract the values of the simple
+processes radially onto the closed ball of radius `c`. -/
+theorem exists_norm_le (h : B.IsApproxSeq X A V W P) {c : ℝ} (hV : ∀ t ω, ‖V t ω‖ ≤ c) :
+    ∃ W' : ℕ → SimpleProcess E 𝓕, B.IsApproxSeq X A V W' P ∧ ∀ n t ω, ‖W' n t ω‖ ≤ c := by
+  rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨ω₀⟩⟩
+  · exact ⟨W, h, fun _ _ ω ↦ hΩ.elim ω⟩
+  have hc : 0 ≤ c := (norm_nonneg _).trans (hV ⊥ ω₀)
+  have h_le (x : E) : ‖radialRetraction c x‖ ≤ c := by
+    simpa using radialRetraction_mem_closedBall hc x
+  choose W' hW' using fun n ↦ (W n).exists_coe_eq_comp
+    (lipschitzWith_radialRetraction (E := E) hc).continuous (by simp)
+    ⟨c, fun t ω ↦ h_le _⟩
+  refine ⟨W', ⟨h.toIsControlIntegrable, h.isControlProcess, fun k ↦ ?_⟩, fun n t ω ↦ by
+    simpa only [hW'] using h_le _⟩
+  obtain ⟨C, hC, hCW⟩ := h.exists_controlNormSq_le k
+  refine ⟨‖(2 : ℝ)‖ₑ ^ 2 * C, by finiteness, fun n ↦ ?_⟩
+  rw [mul_assoc]
+  refine le_trans ?_ (mul_le_mul_right (hCW n) _)
+  rw [← Measure.controlNormSq_smul]
+  refine Measure.controlNormSq_mono_process (ae_of_all _ fun ω t _ _ ↦ ?_)
+  simp only [Pi.sub_apply, Pi.smul_apply, hW', eNorm_le_iff_norm_le, norm_smul, Real.norm_ofNat]
+  simpa only [dist_eq_norm, radialRetraction_of_norm_le (hV t ω), NNReal.coe_ofNat] using
+    (lipschitzWith_radialRetraction hc).dist_le_mul (W n t ω) (V t ω)
 
 section Convergence
 

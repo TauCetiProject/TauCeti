@@ -51,6 +51,8 @@ pairwise disjoint and its heights are values of the process of `V`.
 * `TauCeti.SimpleProcess.coe_normalForm`, `TauCeti.SimpleProcess.integral_normalForm`,
   `TauCeti.SimpleProcess.pairwiseDisjoint_normalForm`: the normal form has the same process and the
   same elementary integrals, and pairwise disjoint intervals.
+* `TauCeti.SimpleProcess.exists_coe_eq_comp`: the image of a simple process by a continuous map
+  which vanishes at `0`, with bounded values, is a simple process.
 
 ## References
 
@@ -533,5 +535,51 @@ theorem normalForm_normalForm (V : SimpleProcess E 𝓕) :
     · rw [value_normalForm_of_mem_support ((key p).2 hp), value_normalForm_of_mem_support hp,
         coe_normalForm]
     · rw [Finsupp.notMem_support_iff.1 hp, Finsupp.notMem_support_iff.1 (mt (key p).1 hp)]
+
+/-! ### Images by continuous maps -/
+
+/-- **Image of a simple process by a continuous map** `Φ` which need not be linear: if `Φ 0 = 0` and
+the values of `Φ ∘ V` are bounded, then `Φ ∘ V` is the process of a simple process. The heights are
+the images of those of the disjoint normal form of `V`. -/
+theorem exists_coe_eq_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    (V : SimpleProcess E 𝓕) {Φ : E → E'} (hΦ : Continuous Φ) (hΦ_zero : Φ 0 = 0)
+    (hΦ_bdd : ∃ C, ∀ t ω, ‖Φ (V t ω)‖ ≤ C) :
+    ∃ W : SimpleProcess E' 𝓕, ⇑W = fun t ω ↦ Φ (V t ω) := by
+  obtain ⟨C, hC⟩ := hΦ_bdd
+  let v : ι × ι →₀ (Ω → E') := V.normalForm.value.mapRange (fun f ω ↦ Φ (f ω)) (by ext; simpa)
+  have hv (p : ι × ι) (ω : Ω) : v p ω = Φ (V.normalForm.value p ω) := rfl
+  have hv_supp : v.support ⊆ V.normalForm.value.support := Finsupp.support_mapRange
+  let W : SimpleProcess E' 𝓕 :=
+    { valueBot := fun ω ↦ Φ (V.valueBot ω)
+      value := v
+      le_of_mem_support_value := fun p hp ↦ V.normalForm.le_of_mem_support_value p (hv_supp hp)
+      stronglyMeasurable_valueBot := hΦ.comp_stronglyMeasurable V.stronglyMeasurable_valueBot
+      stronglyMeasurable_value' := fun p _ ↦
+        hΦ.comp_stronglyMeasurable (V.normalForm.stronglyMeasurable_value p)
+      bounded_valueBot := ⟨C, fun ω ↦ by simpa using hC ⊥ ω⟩
+      bounded_value := ⟨C, fun p hp ω ↦ by
+        rw [hv, value_normalForm_of_mem_support (hv_supp hp)]
+        exact hC p.2 ω⟩ }
+  refine ⟨W, ?_⟩
+  ext t ω
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · simp [W]
+  have hW : W t ω = ∑ p ∈ V.normalForm.value.support,
+      (Set.Ioc p.1 p.2).indicator (fun _ ↦ Φ (V.normalForm.value p ω)) t := by
+    rw [apply_of_ne_bot _ ht]
+    refine Finset.sum_subset hv_supp fun p _ hp ↦ ?_
+    simp [W, Finsupp.notMem_support_iff.1 hp]
+  rw [hW, ← V.coe_normalForm, apply_of_ne_bot _ ht]
+  -- at most one interval of the normal form contains `t`
+  by_cases h : ∃ p ∈ V.normalForm.value.support, t ∈ Set.Ioc p.1 p.2
+  · obtain ⟨p, hp, htp⟩ := h
+    have hne : ∀ q ∈ V.normalForm.value.support, q ≠ p → t ∉ Set.Ioc q.1 q.2 := fun q hq hqp htq ↦
+      Set.disjoint_left.1 (V.pairwiseDisjoint_normalForm hq hp hqp) htq htp
+    rw [Finset.sum_eq_single_of_mem p hp fun q hq hqp ↦ Set.indicator_of_notMem (hne q hq hqp) _,
+      Finset.sum_eq_single_of_mem p hp fun q hq hqp ↦ Set.indicator_of_notMem (hne q hq hqp) _,
+      Set.indicator_of_mem htp, Set.indicator_of_mem htp]
+  · push Not at h
+    rw [Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _,
+      Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _, hΦ_zero]
 
 end TauCeti.SimpleProcess

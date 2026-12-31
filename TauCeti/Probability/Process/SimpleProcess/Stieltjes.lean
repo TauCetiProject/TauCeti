@@ -60,6 +60,8 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
   bounded variation.
 * `TauCeti.SimpleProcess.iSup_eNorm_integral_sq_le`: the same bound for the supremum over the times
   strictly before a time `τ`, in which only the values of `|X|` strictly before `τ` enter.
+* `TauCeti.SimpleProcess.iSup_eNorm_integral_le_variationProcess`: if `‖V‖ ≤ c`, then
+  `sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_T`.
 
 ## References
 
@@ -325,6 +327,31 @@ theorem iSup_eNorm_integral_sq_le (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F 
   · exact le_iSup₂ (f := fun (t : ι) (_ : (t : WithTop ι) < τ) ↦
       ENNReal.ofReal (variationProcess X ⊥ t ω)) t ht
   · exact fun u hu ↦ ⟨hu.1, (WithTop.coe_le_coe.2 hu.2).trans_lt ht⟩
+
+/-- For a right-continuous path of locally bounded variation with cumulative variation `|X|`, and a
+simple process with `‖V‖ ≤ c` along this path, `sup_{t ≤ T} ‖(V ●[B] X) t‖ ≤ ‖B‖ c |X|_T`. -/
+theorem iSup_eNorm_integral_le_variationProcess (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
+    (hX : LocallyBoundedVariationOn (X · ω) univ) (hX_rc : IsRightContinuous (X · ω)) {c : ℝ}
+    (hV : ∀ t, ‖V t ω‖ ≤ c) (T : ι) :
+    ⨆ t ≤ T, ‖(V ●[B] X) t ω‖ₑ ≤
+      ‖B‖ₑ * ENNReal.ofReal c * ENNReal.ofReal (variationProcess X ⊥ T ω) := by
+  set m := stieltjesMeasureOfMono (variationProcess X ⊥ · ω) with hm
+  have hmT : m (Ioc ⊥ T) = ENNReal.ofReal (variationProcess X ⊥ T ω) := by
+    rw [hm, (hX.monotone_variationProcess ⊥).stieltjesMeasureOfMono_Ioc
+      (hX.isRightContinuous_variationProcess hX_rc ⊥), variationProcess_self, Pi.zero_apply,
+      sub_zero]
+  refine iSup₂_le fun t ht ↦ ?_
+  have h := V.eNorm_integral_apply_sub_le_lintegral B (bot_le (a := t)) fun _ _ _ huv _ ↦
+    eNorm_sub_le_stieltjesMeasureOfMono hX hX_rc huv
+  rw [integral_bot, Pi.zero_apply, sub_zero] at h
+  calc ‖(V ●[B] X) t ω‖ₑ
+      ≤ ‖B‖ₑ * ∫⁻ u in Ioc ⊥ t, ‖V u ω‖ₑ ∂m := h
+    _ ≤ ‖B‖ₑ * ∫⁻ _ in Ioc ⊥ T, ENNReal.ofReal c ∂m := by
+        gcongr with u
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (hV u)
+    _ = ‖B‖ₑ * ENNReal.ofReal c * ENNReal.ofReal (variationProcess X ⊥ T ω) := by
+        rw [setLIntegral_const, hmT, mul_assoc]
 
 end Variation
 
