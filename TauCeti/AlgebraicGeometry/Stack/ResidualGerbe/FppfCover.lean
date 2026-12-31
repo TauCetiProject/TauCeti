@@ -128,7 +128,7 @@ theorem isFppfCoveredBySpecField_ofScheme_iff {S : Scheme.{u}} :
 
 /-- The stack of the spectrum of a field is fppf covered by the spectrum of a field, through the
 identity. -/
-theorem isFppfCoveredBySpecField_ofScheme_spec (K : Type u) [Field K] :
+theorem isFppfCoveredBySpecField_ofScheme_Spec (K : Type u) [Field K] :
     IsFppfCoveredBySpecField (ofScheme (Spec (.of K))).toSchPseudofunctor :=
   isFppfCoveredBySpecField_ofScheme_iff.2 ⟨K, _, 𝟙 _, inferInstance, inferInstance, inferInstance⟩
 

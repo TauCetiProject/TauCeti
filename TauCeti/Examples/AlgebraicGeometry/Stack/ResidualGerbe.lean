@@ -47,18 +47,18 @@ theorem ofMono_residuePoint_ne_top : Substack.ofMono (residuePoint K) ≠ ⊤ :=
   simpa using congr(TrivSqZeroExt.snd $hε)
 
 /-- The residual gerbe of `Spec K[ε]` at its point is `Spec K`. -/
-theorem residualGerbe_specDualNumber (t : Spec (.of K))
+theorem residualGerbe_Spec_dualNumber (t : Spec (.of K))
     (h : ResidualGerbeExists (X := ofScheme (Spec (.of (DualNumber K))))
       (schemeEquivPointSet _ (residuePoint K t))) :
     residualGerbe h = Substack.ofMono (residuePoint K) :=
   residualGerbe_eq_ofMono (residuePoint K) rfl h
 
 /-- `Spec K[ε]` is not fppf covered by the spectrum of a field, although it has a single point. -/
-theorem not_isFppfCoveredBySpecField_ofScheme_specDualNumber :
+theorem not_isFppfCoveredBySpecField_ofScheme_Spec_dualNumber :
     ¬ IsFppfCoveredBySpecField (ofScheme (Spec (.of (DualNumber K)))).toSchPseudofunctor := by
   intro hX
   have h := (isResidualGerbe_ofSheafMap_yoneda_map (residuePoint K) default).residualGerbeExists
-  exact ofMono_residuePoint_ne_top K ((residualGerbe_specDualNumber K _ h).symm.trans
+  exact ofMono_residuePoint_ne_top K ((residualGerbe_Spec_dualNumber K _ h).symm.trans
     ((residualGerbe_eq_top_iff h).2 ⟨.ofScheme _, hX⟩))
 
 end DualNumber

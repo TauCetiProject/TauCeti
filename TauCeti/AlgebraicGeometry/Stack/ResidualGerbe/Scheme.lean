@@ -45,7 +45,7 @@ theorem isResidualGerbe_ofSheafMap_yoneda_map {S : Scheme.{u}} {K : Type u} [Fie
       (ofSheafMap (Scheme.fppfTopology.yoneda.map j)) (schemeEquivPointSet S (j t)) where
   isAlgebraicStack := .ofScheme _
   isMonomorphism := (isMonomorphism_ofSheafMap_yoneda_map_iff j).2 inferInstance
-  isFppfCoveredBySpecField := isFppfCoveredBySpecField_ofScheme_spec K
+  isFppfCoveredBySpecField := isFppfCoveredBySpecField_ofScheme_Spec K
   mem_range :=
     -- `ofScheme` is by definition the stack of the represented sheaf.
     let f : (ofScheme (Spec (.of K))).Hom (ofScheme S) :=
