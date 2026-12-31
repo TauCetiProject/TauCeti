@@ -70,7 +70,8 @@ noncomputable def constantsEquiv (h : Nonempty (K ≃ₐ[k] RatFunc k)) :
     MilnorK.degree k 2 ≃ₗ[ℤ] tameKernel k K :=
   ((AddMonoidHom.ofInjective (f := (MilnorK.degreeMap (algebraMap k K) 2).toAddMonoidHom) <| by
       obtain ⟨e⟩ := h
-      exact ((Place.infty k).map e.symm).degreeMap_algebraMap_injective (by simp) 2).trans
+      exact MilnorK.degreeMap_algebraMap_injective_of_degree_eq_one
+        ((Place.infty k).map e.symm) (by simp) 2).trans
     (AddEquiv.addSubgroupCongr (tameKernel_eq_range_degreeMap_algebraMap h).symm)).toIntLinearEquiv
 
 /-- `TauCeti.tameKernel.constantsEquiv` is the map induced by the inclusion of the constants. -/
