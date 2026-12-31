@@ -290,6 +290,7 @@ theorem toSignTwist_ofSignTwist (m : SignTwist D q σ M) :
 
 omit [Module K M] in
 /-- `ofSignTwist` is semilinear for `τ_σ`. -/
+@[simp]
 theorem ofSignTwist_smul (u : QuantizedEnvelopingAlgebra D q) (m : SignTwist D q σ M) :
     ofSignTwist D q σ M (u • m) = signTwist D q σ u • ofSignTwist D q σ M m :=
   (ofSignTwist D q σ M).map_smulₛₗ u m
