@@ -7,8 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Normalization.IsIso
-import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Localization.AlgHom
 import TauCeti.RingTheory.Localization.Integral
 import TauCeti.Algebra.Category.Ring.Pushout
@@ -79,7 +77,7 @@ variable {X S Y : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] 
 
 /-- Over an affine open `V ⊆ g⁻¹ U` with `Γ(Y, V)` a localization of `Γ(S, U)`, the comparison
 morphism `f.normalizationPullback g` is an isomorphism. -/
-private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization [Flat g] {U : S.Opens}
+private lemma isIso_morphismRestrict_normalizationPullback_of_isLocalization {U : S.Opens}
     (hU : IsAffineOpen U) {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
     (M : Submonoid Γ(S, U))
     (hM : letI := (g.appLE U V hVU).hom.toAlgebra; IsLocalization M Γ(Y, V)) :
@@ -140,14 +138,6 @@ theorem isIso_normalizationPullback_of_forall_isLocalization
       (e : V.val ≤ g ⁻¹ᵁ U.val) (M : Submonoid Γ(S, U)),
         letI := (g.appLE U V e).hom.toAlgebra; IsLocalization M Γ(Y, V)) :
     IsIso (f.normalizationPullback g) := by
-  have : Flat g := by
-    rw [HasRingHomProperty.iff_exists_appLE (P := @Flat) (Q := RingHom.Flat)
-      (RingHom.Flat.stableUnderComposition.stableUnderCompositionWithLocalizationAway
-        RingHom.Flat.holdsForLocalizationAway).1]
-    intro y
-    obtain ⟨U, V, hy, e, M, hM⟩ := H y
-    let := (g.appLE U V e).hom.toAlgebra
-    exact ⟨U, V, hy, e, IsLocalization.flat _ M⟩
   refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict (P := .isomorphisms _)
     fun x ↦ ?_
   obtain ⟨U, V, hy, e, M, hM⟩ := H (pullback.snd f.fromNormalization g x)
