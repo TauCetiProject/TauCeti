@@ -324,8 +324,8 @@ theorem sq_eq_sq_of_forall_eq_steinbergProjectorDifference_mul
     linear_combination h3 - (η c ^ 2 : 𝕜ˣ) * h1
   simpa using (inv_mul_eq_one.1 (Units.ext h4)).symm
 
-/-- The function `ζ_χ · (η ∘ det)` descends to the quotient by the centre exactly when `η² = χ²`, that
-is when `η ∘ det` and `χ ∘ det` have the same central character. -/
+/-- The function `ζ_χ · (η ∘ det)` descends to the quotient by the centre exactly when `η² = χ²`,
+that is when `η ∘ det` and `χ ∘ det` have the same central character. -/
 theorem exists_forall_eq_steinbergProjectorDifference_mul_iff :
     (∃ f : GL (Fin 2) F ⧸ 𝓩 → 𝕜, ∀ g : GL (Fin 2) F,
       f g = steinbergProjectorDifference μ χ g * η (GeneralLinearGroup.det g)) ↔ η ^ 2 = χ ^ 2 :=

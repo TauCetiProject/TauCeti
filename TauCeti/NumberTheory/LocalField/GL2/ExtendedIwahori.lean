@@ -228,13 +228,17 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_mem_center_sup_map_iwahori {k g : GL
     have := congr_arg Matrix.trace h''
     rw [trace_units_conj', trace_fin_two] at this
     rw [this]
-    simp [trace_fin_two, Matrix.mul_apply]
+    simp only [scalar_apply, trace_fin_two, Fin.isValue, Matrix.mul_apply, Fin.sum_univ_two,
+      diagonal_apply_eq, ne_eq, zero_ne_one, not_false_eq_true, diagonal_apply_ne, zero_mul,
+      add_zero, of_apply, cons_val', cons_val_zero, cons_val_fin_one, mul_zero, cons_val_one,
+      mul_one, zero_add, one_ne_zero]
     field
   have hd : g 0 0 * g 1 1 = (c / ϖ) ^ 2 * -(ϖ * i.val.det) := by
     have := congr_arg Matrix.det h''
     rw [det_units_conj', det_fin_two, hg, mul_zero, sub_zero] at this
     rw [this, det_mul, det_mul, det_fin_two_of]
-    simp
+    simp only [scalar_apply, det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+      mul_zero, mul_one, zero_sub, mul_neg, neg_inj]
     field
   have hc : (c / ϖ : F) ≠ 0 := div_ne_zero c.ne_zero ϖ.ne_zero
   refine valuation_mul_ne_uniformizer (a := g 0 0 / (c / ϖ)) (b := g 1 1 / (c / ϖ)) ?_ ?_
@@ -273,7 +277,12 @@ theorem inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL {k : GL (Fin 2) F}
       ext i j
       fin_cases i <;> fin_cases j <;> simp [hm, Matrix.mul_apply]
     rw [Units.val_mul, Units.val_mul, coe_units_inv, inv_def, adjugate_fin_two, hmval]
-    simp [Matrix.mul_apply, Fin.sum_univ_two]
+    simp only [Ring.inverse_eq_inv', Fin.isValue, smul_of, smul_cons, smul_eq_mul, mul_neg,
+      smul_empty, cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, vecMul_cons, head_cons, mul_one,
+      tail_cons, neg_smul, mul_zero, neg_cons, neg_zero, neg_empty, empty_vecMul, add_zero,
+      add_cons, empty_add_empty, Matrix.symm_of, empty_mul, coe_rowEquiv, row_of, Matrix.mul_apply,
+      of_apply, cons_val', cons_val_fin_one, cons_val_one, Fin.sum_univ_two, cons_val_zero,
+      neg_mul]
     ring
   rw [diagGL_mul_upperRightHom_eq_scalar_mul, ← hm,
     show k⁻¹ * (GeneralLinearGroup.scalar (Fin 2) (t 0) * m) * k =
