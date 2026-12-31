@@ -10,7 +10,6 @@ public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
-public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Interval.Set.Infinite
 public import Mathlib.Order.Preorder.Finite
 

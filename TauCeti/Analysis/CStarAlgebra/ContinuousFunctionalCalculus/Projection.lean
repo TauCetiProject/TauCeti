@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Topology.Algebra.Indicator
 
 /-!
@@ -96,28 +97,16 @@ theorem cfc_indicator_mul_cfc_indicator (a : A) {Ω Ω' : Set R}
 theorem mul_cfc_indicator_zero (a : A) :
     a * cfc (Set.indicator {0} (1 : R → R)) a = 0 := by
   by_cases h : p a ∧ ContinuousOn (Set.indicator {0} (1 : R → R)) (spectrum R a)
-  · calc
-      a * cfc (Set.indicator {0} (1 : R → R)) a
-          = cfc (fun x : R ↦ x) a * cfc (Set.indicator {0} (1 : R → R)) a := by
-              rw [cfc_id' R a h.1]
-      _ = cfc (fun x : R ↦ x * Set.indicator {0} (1 : R → R) x) a :=
-            (cfc_mul _ _ a continuousOn_id h.2).symm
-      _ = cfc (0 : R → R) a := cfc_congr fun x _ ↦ by by_cases hx : x = 0 <;> simp [hx]
-      _ = 0 := cfc_zero R a
+  · rw [← cfc_id_mul _ a h.2 h.1, ← cfc_zero R a]
+    exact cfc_congr fun x _ ↦ by by_cases hx : x = 0 <;> simp [hx]
   · rw [cfc_apply_of_not_and a h, mul_zero]
 
 /-- Every element annihilates its zero spectral projector on the right. -/
 theorem cfc_indicator_zero_mul (a : A) :
     cfc (Set.indicator {0} (1 : R → R)) a * a = 0 := by
   by_cases h : p a ∧ ContinuousOn (Set.indicator {0} (1 : R → R)) (spectrum R a)
-  · calc
-      cfc (Set.indicator {0} (1 : R → R)) a * a
-          = cfc (Set.indicator {0} (1 : R → R)) a * cfc (fun x : R ↦ x) a := by
-              rw [cfc_id' R a h.1]
-      _ = cfc (fun x : R ↦ Set.indicator {0} (1 : R → R) x * x) a :=
-            (cfc_mul _ _ a h.2 continuousOn_id).symm
-      _ = cfc (0 : R → R) a := cfc_congr fun x _ ↦ by by_cases hx : x = 0 <;> simp [hx]
-      _ = 0 := cfc_zero R a
+  · rw [← cfc_mul_id _ a h.2 h.1, ← cfc_zero R a]
+    exact cfc_congr fun x _ ↦ by by_cases hx : x = 0 <;> simp [hx]
   · rw [cfc_apply_of_not_and a h, zero_mul]
 
 /-- The spectral projector `cfc ({μ}.indicator 1) a` is nonzero if and only if `μ` lies in the
