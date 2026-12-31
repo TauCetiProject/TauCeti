@@ -18,8 +18,8 @@ by `0` or `1`.
 ## Main results
 
 * `TauCeti.prefixSum_add_intCast`: adding an integer tuple adds its partial sums.
-* `TauCeti.prefixSum_eq_zero_or_of_forall_le_one`: if the partial sums of an integer tuple and their
-  differences lie between `-1` and `1`, the partial sums are all `0` or `1`, or all `0` or `-1`.
+* `TauCeti.forall_prefixSum_iff`: a relation between all partial sums of two tuples of length `n`
+  can be checked on the partial sums of lengths `1, …, n`.
 * `OrderEmbedding.forall_prefixSum_comp_iff`: a relation between all partial sums of two tuples can
   be checked after deleting coordinates at which both tuples vanish.
 -/
@@ -38,33 +38,16 @@ theorem prefixSum_add_intCast {R : Type*} [AddCommGroupWithOne R] (k : ℕ) (x :
   rw [prefixSum_add, Int.cast_prefixSum]
   rfl
 
-/-- If the partial sums of an integer tuple and their differences lie between `-1` and `1`, the
-partial sums are all `0` or `1`, or all `0` or `-1`. -/
-theorem prefixSum_eq_zero_or_of_forall_le_one {d : Fin n → ℤ}
-    (h₁ : ∀ j : Fin n, -1 ≤ prefixSum (j.val + 1) d ∧ prefixSum (j.val + 1) d ≤ 1)
-    (h₂ : ∀ i j : Fin n, prefixSum (i.val + 1) d - prefixSum (j.val + 1) d ≤ 1) :
-    (∀ k, prefixSum k d = 0 ∨ prefixSum k d = 1) ∨
-      ∀ k, prefixSum k d = 0 ∨ prefixSum k d = -1 := by
-  have hidx (k : ℕ) : prefixSum k d = 0 ∨ ∃ j : Fin n, prefixSum k d = prefixSum (j.val + 1) d := by
-    obtain rfl | hk := k.eq_zero_or_pos
-    · exact .inl (prefixSum_zero _)
-    obtain hkn | hkn := le_or_gt k n
-    · exact .inr ⟨⟨k - 1, by omega⟩, by congr 1; simp only; omega⟩
-    obtain rfl | hn := n.eq_zero_or_pos
-    · exact .inl (by simp [prefixSum_def])
-    · refine .inr ⟨⟨n - 1, by omega⟩, ?_⟩
-      rw [prefixSum_of_le hkn.le, prefixSum_of_le (by simp only; omega)]
-  by_cases hpos : ∃ i : Fin n, prefixSum (i.val + 1) d = 1
-  · obtain ⟨i, hi⟩ := hpos
-    refine .inl fun k ↦ (hidx k).elim .inl fun ⟨j, hj⟩ ↦ ?_
-    have := h₁ j
-    have := h₂ i j
-    omega
-  · push Not at hpos
-    refine .inr fun k ↦ (hidx k).elim .inl fun ⟨j, hj⟩ ↦ ?_
-    have := h₁ j
-    have := hpos j
-    omega
+/-- A relation between all partial sums of two tuples of length `n` that holds for empty sums can be
+checked on the partial sums of lengths `1, …, n`. -/
+theorem forall_prefixSum_iff {M : Type*} [AddCommMonoid M] {r : M → M → Prop} (hr : r 0 0)
+    {x y : Fin n → M} : (∀ k, r (prefixSum k x) (prefixSum k y)) ↔
+      ∀ j : Fin n, r (prefixSum (j.val + 1) x) (prefixSum (j.val + 1) y) := by
+  refine ⟨fun h j ↦ h _, fun h k ↦ ?_⟩
+  rw [← prefixSum_min k x, ← prefixSum_min k y]
+  obtain hk | hk := (min k n).eq_zero_or_pos
+  · simpa only [hk, prefixSum_zero] using hr
+  · simpa only [Nat.sub_add_cancel hk] using h ⟨min k n - 1, by omega⟩
 
 /-- If two tuples vanish off the range of an increasing map `e`, a relation between all their
 partial sums can be checked on the partial sums of their restrictions along `e`. -/

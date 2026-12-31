@@ -30,17 +30,18 @@ partial sums of their midpoint down and up gives `x + e` and `x + (d - e)`, whos
 smaller by at least `2` (`TauCeti.TopologicalCombinatorics.exists_kuhnHeight_add_add_two_le`).
 
 Conversely, for the exact heights the points of a maximal chain with this property form a lower
-face, because they are cut out by slabs of width `1` in the partial sums and their differences. The
-affine functions `TauCeti.TopologicalCombinatorics.partialSumFunction` and the proof by slabs are
-adapted from `TauCeti/Combinatorics/TopologicalCombinatorics/Regular.lean`, where they show that the
-faces of the Kuhn triangulation are lower faces of its vertices
+face, because they are cut out by slabs of width `1` in the partial sums and their differences. This
+holds for any positive weights of the squares. The affine functions
+`TauCeti.TopologicalCombinatorics.prefixSumAffineMap` and the proof by slabs are adapted from
+`TauCeti/Combinatorics/TopologicalCombinatorics/Regular.lean`, which applies the weighted statement
+to the vertices of the Kuhn triangulation
 (`TauCeti.TopologicalCombinatorics.isLowerFace_of_mem_faces_kuhnComplex`).
 
 ## Main definitions
 
 * `TauCeti.TopologicalCombinatorics.kuhnHeight`: the sum of the squares of the partial sums and of
   their differences.
-* `TauCeti.TopologicalCombinatorics.partialSumFunction`: the partial sums and their differences, as
+* `TauCeti.TopologicalCombinatorics.prefixSumAffineMap`: the partial sums and their differences, as
   affine functions.
 
 ## Main statements
@@ -48,8 +49,10 @@ faces of the Kuhn triangulation are lower faces of its vertices
 * `TauCeti.TopologicalCombinatorics.exists_kuhnHeight_add_add_two_le`: discrete midpoint convexity.
 * `Set.IsLowerFace.prefixSum_eq_zero_or_of_abs_sub_kuhnHeight_lt`: the partial sums of the
   difference of two points of a lower face are all `0` or `1`, or all `0` or `-1`.
-* `Set.isLowerFace_kuhnHeight_of_forall_mem_iff`: maximal chains of points with this property are
-  lower faces.
+* `Set.isLowerFace_sum_mul_sq_prefixSumAffineMap_of_forall_mem_iff`: maximal chains of points with
+  this property are lower faces for every combination of the squares with positive weights.
+* `Set.isLowerFace_kuhnHeight_of_forall_mem_iff`: in particular, they are lower faces for the Kuhn
+  heights.
 * `OrderEmbedding.isLowerFace_kuhnHeight_image_extend_kuhnCellVertices`: so the staircase cells of a
   face of the simplex are lower faces of the integer points of that face.
 
@@ -84,18 +87,18 @@ variable (R) in
 /-- The partial sums `zⱼ = prefixSum (j + 1) x` for `j < m` and their differences `zᵢ - zⱼ`, as
 affine functions of the tuple `x : Fin n → R`. Here `zⱼ` is the sum of the first `j + 1` entries of
 `x`, and the sum of all entries if `n ≤ j`. -/
-def partialSumFunction [CommRing R] {m : ℕ} : Fin m ⊕ Fin m × Fin m → (Fin n → R) →ᵃ[R] R :=
+def prefixSumAffineMap [Ring R] {m : ℕ} : Fin m ⊕ Fin m × Fin m → (Fin n → R) →ᵃ[R] R :=
   let z (j : Fin m) : (Fin n → R) →ₗ[R] R :=
     IsLinearMap.mk' (prefixSum (j.val + 1)) ⟨prefixSum_add _, prefixSum_smul _⟩
   Sum.elim (fun j ↦ (z j).toAffineMap) fun p ↦ (z p.1 - z p.2).toAffineMap
 
 @[simp]
-theorem partialSumFunction_inl [CommRing R] {m : ℕ} (j : Fin m) (x : Fin n → R) :
-    partialSumFunction R (.inl j) x = prefixSum (j.val + 1) x := (rfl)
+theorem prefixSumAffineMap_inl_apply [Ring R] {m : ℕ} (j : Fin m) (x : Fin n → R) :
+    prefixSumAffineMap R (.inl j) x = prefixSum (j.val + 1) x := (rfl)
 
 @[simp]
-theorem partialSumFunction_inr [CommRing R] {m : ℕ} (i j : Fin m) (x : Fin n → R) :
-    partialSumFunction R (.inr (i, j)) x =
+theorem prefixSumAffineMap_inr_apply [Ring R] {m : ℕ} (i j : Fin m) (x : Fin n → R) :
+    prefixSumAffineMap R (.inr (i, j)) x =
       prefixSum (i.val + 1) x - prefixSum (j.val + 1) x := (rfl)
 
 /-- Moving `x` and `x + d` towards each other by `e` lowers their total height by a sum of integers
@@ -265,6 +268,81 @@ theorem Set.IsLowerFace.prefixSum_eq_zero_or_of_abs_sub_kuhnHeight_lt {𝕜 : Ty
   simp only [mul_add] at hle
   linarith
 
+/-- Integers between `-1` and `1` whose differences are at most `1` are all `0` or `1`, or all `0`
+or `-1`. -/
+private theorem forall_eq_zero_or_of_forall_sub_le_one {ι : Type*} {z : ι → ℤ}
+    (h₁ : ∀ j, -1 ≤ z j ∧ z j ≤ 1) (h₂ : ∀ i j, z i - z j ≤ 1) :
+    (∀ j, z j = 0 ∨ z j = 1) ∨ ∀ j, z j = 0 ∨ z j = -1 := by
+  refine or_iff_not_imp_left.2 fun h j ↦ ?_
+  push Not at h
+  obtain ⟨i, hi⟩ := h
+  have := h₁ i
+  have := h₁ j
+  have := h₂ j i
+  omega
+
+/-- **Maximal staircase chains are lower faces for weighted heights.** Let the points of `A` differ
+by integer vectors, and write `zⱼ` for the sum of the first `j + 1` coordinates of a point, where
+`j < m`. Let `s` consist of the points `x` of `A` such that, for every `y` in `s`, all sums `zⱼ` of
+one of `x` and `y` exceed those of the other by `0` or `1`. Then `s` is a lower face of `A` for
+every combination with positive weights of the squares `zⱼ ^ 2` and `(zᵢ - zⱼ) ^ 2`. -/
+theorem Set.isLowerFace_sum_mul_sq_prefixSumAffineMap_of_forall_mem_iff {𝕜 : Type*} [CommRing 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {m n : ℕ} {A : Set (Fin n → 𝕜)}
+    {s : Finset (Fin n → 𝕜)} {w : Fin m ⊕ Fin m × Fin m → 𝕜} (hw : ∀ a, 0 < w a) (hsA : ↑s ⊆ A)
+    (hA : ∀ x ∈ A, ∀ y ∈ A, ∃ d : Fin n → ℤ, x = y + Int.cast ∘ d)
+    (hs : ∀ x ∈ A, x ∈ s ↔ ∀ y ∈ s,
+      (∀ j : Fin m, prefixSum (j.val + 1) x = prefixSum (j.val + 1) y ∨
+        prefixSum (j.val + 1) x = prefixSum (j.val + 1) y + 1) ∨
+      ∀ j : Fin m, prefixSum (j.val + 1) y = prefixSum (j.val + 1) x ∨
+        prefixSum (j.val + 1) y = prefixSum (j.val + 1) x + 1) :
+    A.IsLowerFace (fun x ↦ ∑ a, w a * prefixSumAffineMap 𝕜 a x ^ 2) s := by
+  obtain rfl | hne := s.eq_empty_or_nonempty
+  · exact isLowerFace_iff.2
+      ⟨hsA, 0, by simp, fun x hx _ ↦ absurd ((hs x hx).2 (by simp)) (by simp)⟩
+  let f : Fin m ⊕ Fin m × Fin m → (Fin n → 𝕜) →ᵃ[𝕜] 𝕜 := prefixSumAffineMap 𝕜
+  have hinl (j x) : f (.inl j) x = _ := prefixSumAffineMap_inl_apply j x
+  have hinr (i j x) : f (.inr (i, j)) x = _ := prefixSumAffineMap_inr_apply i j x
+  -- On `s` each of these functions stays between its minimum on `s` and the minimum plus `1`.
+  have hle {x y} (hx : x ∈ s) (hy : y ∈ s) (a) : f a x ≤ f a y + 1 := by
+    obtain j | ⟨i, j⟩ := a
+    · rw [hinl, hinl]
+      obtain h | h := (hs x (hsA hx)).1 hx y hy <;> obtain h | h := h j <;> linarith
+    · rw [hinr, hinr]
+      obtain h | h := (hs x (hsA hx)).1 hx y hy <;> obtain h₁ | h₁ := h i <;>
+        obtain h₂ | h₂ := h j <;> linarith
+  have hslab (x) (hx : x ∈ s) (a) : f a x ∈ Set.Icc (s.inf' hne (f a)) (s.inf' hne (f a) + 1) := by
+    obtain ⟨y, hy, hya⟩ := s.exists_mem_eq_inf' hne (f a)
+    exact ⟨s.inf'_le _ hx, hya ▸ hle hx hy a⟩
+  refine isLowerFace_sum_mul_sq (f := f) (l := fun a ↦ s.inf' hne (f a))
+    (u := fun a ↦ s.inf' hne (f a) + 1) hw (fun a ↦ le_add_of_nonneg_right zero_le_one) hsA
+    (fun x hx a ↦ ?_) fun x hx ↦ ⟨hslab x, fun h ↦ (hs x hx).2 fun y hy ↦ ?_⟩
+  · -- The values on `A` differ from the minimum by integers.
+    obtain ⟨y, hy, hya⟩ := s.exists_mem_eq_inf' hne (f a)
+    obtain ⟨d, rfl⟩ := hA x hx y (hsA hy)
+    obtain ⟨q, hq⟩ : ∃ q : ℤ, f a (y + Int.cast ∘ d) = f a y + q := by
+      obtain j | ⟨i, j⟩ := a
+      · exact ⟨_, by rw [hinl, hinl, prefixSum_add_intCast]⟩
+      · refine ⟨prefixSum (i.val + 1) d - prefixSum (j.val + 1) d, ?_⟩
+        rw [hinr, hinr, prefixSum_add_intCast, prefixSum_add_intCast, Int.cast_sub]
+        ring
+    rw [hya, hq, add_le_iff_nonpos_right, add_le_add_iff_left, Int.cast_nonpos,
+      ← Int.cast_one (R := 𝕜), Int.cast_le]
+    omega
+  · obtain ⟨d, rfl⟩ := hA x hx y (hsA hy)
+    have h' (a) := hslab y hy a
+    simp only [Set.mem_Icc, Sum.forall, Prod.forall, hinl, hinr, prefixSum_add_intCast] at h h'
+    -- The partial sums of `d` and their differences lie between `-1` and `1`.
+    have h₁ (j : Fin m) : -1 ≤ prefixSum (j.val + 1) d ∧ prefixSum (j.val + 1) d ≤ 1 := by
+      rw [← Int.cast_le (R := 𝕜), ← Int.cast_le (R := 𝕜), Int.cast_neg, Int.cast_one]
+      constructor <;> linarith [(h.1 j).1, (h.1 j).2, (h'.1 j).1, (h'.1 j).2]
+    have h₂ (i j : Fin m) : prefixSum (i.val + 1) d - prefixSum (j.val + 1) d ≤ 1 := by
+      rw [← Int.cast_le (R := 𝕜), Int.cast_sub, Int.cast_one]
+      linarith [(h.2 i j).2, (h'.2 i j).1]
+    simp only [prefixSum_add_intCast]
+    exact (forall_eq_zero_or_of_forall_sub_le_one h₁ h₂).imp
+      (fun hd j ↦ (hd j).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h])
+      fun hd j ↦ (hd j).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h]
+
 /-- **Maximal staircase chains are lower faces for the Kuhn heights.** Let the points of `A` differ
 by integer vectors, and let `s` consist of the points `x` of `A` such that, for every `y` in `s`,
 all partial sums of one of `x` and `y` exceed those of the other by `0` or `1`. Then `s` is a lower
@@ -276,56 +354,14 @@ theorem Set.isLowerFace_kuhnHeight_of_forall_mem_iff {𝕜 : Type*} [CommRing �
       (∀ k, prefixSum k x = prefixSum k y ∨ prefixSum k x = prefixSum k y + 1) ∨
         ∀ k, prefixSum k y = prefixSum k x ∨ prefixSum k y = prefixSum k x + 1) :
     A.IsLowerFace kuhnHeight s := by
-  obtain rfl | hne := s.eq_empty_or_nonempty
-  · exact isLowerFace_iff.2
-      ⟨hsA, 0, by simp, fun x hx _ ↦ absurd ((hs x hx).2 (by simp)) (by simp)⟩
-  let f : Fin n ⊕ Fin n × Fin n → (Fin n → 𝕜) →ᵃ[𝕜] 𝕜 := partialSumFunction 𝕜
-  have hinl (j x) : f (.inl j) x = _ := partialSumFunction_inl j x
-  have hinr (i j x) : f (.inr (i, j)) x = _ := partialSumFunction_inr i j x
-  -- On `s` each of these functions stays between its minimum on `s` and the minimum plus `1`.
-  have hle {x y} (hx : x ∈ s) (hy : y ∈ s) (a) : f a x ≤ f a y + 1 := by
-    obtain j | ⟨i, j⟩ := a
-    · rw [hinl, hinl]
-      obtain h | h := (hs x (hsA hx)).1 hx y hy <;> obtain h | h := h (j.val + 1) <;> linarith
-    · rw [hinr, hinr]
-      obtain h | h := (hs x (hsA hx)).1 hx y hy <;> obtain h₁ | h₁ := h (i.val + 1) <;>
-        obtain h₂ | h₂ := h (j.val + 1) <;> linarith
-  have hslab (x) (hx : x ∈ s) (a) : f a x ∈ Set.Icc (s.inf' hne (f a)) (s.inf' hne (f a) + 1) := by
-    obtain ⟨y, hy, hya⟩ := s.exists_mem_eq_inf' hne (f a)
-    exact ⟨s.inf'_le _ hx, hya ▸ hle hx hy a⟩
-  have key := isLowerFace_sum_mul_sq (A := A) (s := s) (f := f) (w := fun _ ↦ 1)
-    (l := fun a ↦ s.inf' hne (f a)) (u := fun a ↦ s.inf' hne (f a) + 1) (fun _ ↦ one_pos)
-    (fun a ↦ le_add_of_nonneg_right zero_le_one) hsA (fun x hx a ↦ ?_)
-    fun x hx ↦ ⟨hslab x, fun h ↦ (hs x hx).2 fun y hy ↦ ?_⟩
-  · simpa only [one_mul, Fintype.sum_sum_type, Fintype.sum_prod_type, hinl, hinr,
-      ← kuhnHeight_def] using key
-  · -- The values on `A` differ from the minimum by integers.
-    obtain ⟨y, hy, hya⟩ := s.exists_mem_eq_inf' hne (f a)
-    obtain ⟨d, rfl⟩ := hA x hx y (hsA hy)
-    obtain ⟨m, hm⟩ : ∃ m : ℤ, f a (y + Int.cast ∘ d) = f a y + m := by
-      obtain j | ⟨i, j⟩ := a
-      · exact ⟨_, by rw [hinl, hinl, prefixSum_add_intCast]⟩
-      · refine ⟨prefixSum (i.val + 1) d - prefixSum (j.val + 1) d, ?_⟩
-        rw [hinr, hinr, prefixSum_add_intCast, prefixSum_add_intCast, Int.cast_sub]
-        ring
-    rw [hya, hm, add_le_iff_nonpos_right, add_le_add_iff_left, Int.cast_nonpos,
-      ← Int.cast_one (R := 𝕜), Int.cast_le]
-    omega
-  · obtain ⟨d, rfl⟩ := hA x hx y (hsA hy)
-    have h' (a) := hslab y hy a
-    simp only [Set.mem_Icc, Sum.forall, Prod.forall, hinl, hinr, prefixSum_add_intCast] at h h'
-    have hd := prefixSum_eq_zero_or_of_forall_le_one (d := d)
-      (fun j ↦ ⟨(Int.cast_le (R := 𝕜)).1 ?_, (Int.cast_le (R := 𝕜)).1 ?_⟩)
-      fun i j ↦ (Int.cast_le (R := 𝕜)).1 ?_
-    · simp only [prefixSum_add_intCast]
-      exact hd.imp (fun hd k ↦ (hd k).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h])
-        fun hd k ↦ (hd k).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h]
-    · rw [Int.cast_neg, Int.cast_one]
-      linarith [(h.1 j).1, (h'.1 j).2]
-    · rw [Int.cast_one]
-      linarith [(h.1 j).2, (h'.1 j).1]
-    · rw [Int.cast_one, Int.cast_sub]
-      linarith [(h.2 i j).2, (h'.2 i j).1]
+  have hr : (0 : 𝕜) = 0 ∨ (0 : 𝕜) = 0 + 1 := .inl rfl
+  have key := isLowerFace_sum_mul_sq_prefixSumAffineMap_of_forall_mem_iff
+    (w := fun _ : Fin n ⊕ Fin n × Fin n ↦ (1 : 𝕜)) (fun _ ↦ one_pos) hsA hA fun x hx ↦
+      (hs x hx).trans <| forall₂_congr fun y _ ↦ or_congr
+        (forall_prefixSum_iff (r := fun a b ↦ a = b ∨ a = b + 1) hr)
+        (forall_prefixSum_iff (r := fun a b ↦ a = b ∨ a = b + 1) hr)
+  simpa only [one_mul, Fintype.sum_sum_type, Fintype.sum_prod_type, prefixSumAffineMap_inl_apply,
+    prefixSumAffineMap_inr_apply, ← kuhnHeight_def] using key
 
 /-- **Staircase cells of a face are lower faces for the Kuhn heights.** Let `e` be an increasing map
 of the coordinates. The vertices of the staircase cell `c`, extended by zero along `e`, form a lower

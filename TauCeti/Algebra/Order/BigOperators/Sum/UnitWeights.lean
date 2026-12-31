@@ -32,9 +32,9 @@ that are at least `c ≥ 0` on `s`, give a weighted sum at most the sum of the v
 correction term for the indices outside `s` is added. This is the scalar core of Ky Fan's trace
 inequality for projections.
 
-Weights strictly between `0` and `1` whose sum is a natural number cannot sit at a single index. For
-the barycentric weights of a lattice point in a lattice simplex, this shows that a face with such a
-point in its interior has at least two vertices.
+Weights strictly between `0` and `1` whose sum is a natural number cannot sit at a single index. The
+weights of a non-degenerate box point of a face of a lattice simplex, reduced modulo `1`, have these
+properties, so such a face has at least two vertices.
 
 ## Main results
 

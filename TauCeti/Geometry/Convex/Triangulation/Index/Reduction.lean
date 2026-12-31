@@ -475,8 +475,9 @@ private theorem exists_refinement_zero [DecidableEq E] {P : Set E}
       (∀ k, ∀ v ∈ K.orderedSimplices w k, ∀ a ∈ kuhnCells k 0,
         ((kuhnCellVertices a).image fun x ↦ ∑ i, x i • v i) ∈ K'.faces) ∧
       ∀ t ∈ K'.faces, #t = 1 := by
-  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_smul_forall_isLowerFace (c := 0) (A := {0})
-    (Set.finite_singleton 0) (by simp) (Set.smul_set_subset_iff.2 fun _ _ ↦ by simp) 0
+  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_isLatticeTriangulation_smul_forall_isLowerFace
+    (c := 0) (A := {0}) (Set.finite_singleton 0) (by simp)
+    (Set.smul_set_subset_iff.2 fun _ _ ↦ by simp) 0
   refine ⟨K', ω, hK', hsub, fun s hs t ht hts ↦ ((h s hs).1 t ht hts).1.mono
     (Set.inter_subset_inter_left _ hvert) (Set.subset_inter
       (fun x hx ↦ SimplicialComplex.mem_vertices_of_mem_faces ht hx) hts), fun k v hv a ha ↦ ?_,
@@ -561,7 +562,7 @@ theorem IsLatticeTriangulation.exists_latticeIndex_lt [DecidableEq E] [L.IsLatti
     have := h₅ t ht
     omega
   obtain ⟨ω₀, hω₀⟩ := exists_heights hw hwK hTK hT' hM hc hcT
-  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_smul_forall_isLowerFace
+  obtain ⟨K', ω, hK', hsub, hvert, h⟩ := hK.exists_isLatticeTriangulation_smul_forall_isLowerFace
     (A := (fun x : Fin n' → ℝ ↦ ∑ i, x i • w' i) '' boxWeights K w' T M c)
     ((finite_boxWeights (hK.finite_faces.subset hTK)).image _)
     (Set.image_subset_iff.2 fun _ ↦ sum_smul_mem_of_mem_boxWeights hK.vertices_subset hM)

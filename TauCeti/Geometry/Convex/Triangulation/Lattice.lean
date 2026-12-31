@@ -35,8 +35,8 @@ vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertic
   triangulation with vertices in `L` is a lattice triangulation. Any heights on a finite set of
   lattice points containing the original vertices have a generic refinement that gives one
   (`Geometry.SimplicialComplex.exists_isSubdivision_forall_isLowerFace`).
-* `Submodule.IsLatticeTriangulation.exists_smul_forall_isLowerFace`: this construction for the
-  dilate of a lattice triangulation by a natural number.
+* `Submodule.IsLatticeTriangulation.exists_isLatticeTriangulation_smul_forall_isLowerFace`: this
+  construction for the dilate of a lattice triangulation by a natural number.
 * `Submodule.IsLatticePolytope.exists_isRegular_vertices_eq`: for `[L.IsLattice 𝕜]`, every
   lattice polytope has a regular lattice triangulation whose vertices are exactly its lattice
   points.
@@ -99,8 +99,8 @@ vertices in `A` whose faces lie in the dilates of faces of `K`, such that, for e
   and lies in a lower face for `ω₀` of these points;
 * every nonempty affinely independent lower face for `ω₀` of the points of `A` in the dilate of `s`
   is a face of `K'`. -/
-theorem IsLatticeTriangulation.exists_smul_forall_isLowerFace [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E}
+theorem IsLatticeTriangulation.exists_isLatticeTriangulation_smul_forall_isLowerFace [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Module 𝕜 E] {K : SimplicialComplex 𝕜 E}
     (hK : L.IsLatticeTriangulation K P) {c : ℕ} {A : Set E} (hA : A.Finite)
     (hAL : A ⊆ L) (hKA : (c : 𝕜) • K.vertices ⊆ A) (ω₀ : E → 𝕜) :
     ∃ (K' : SimplicialComplex 𝕜 E) (ω : E → 𝕜), L.IsLatticeTriangulation K' ((c : 𝕜) • P) ∧
