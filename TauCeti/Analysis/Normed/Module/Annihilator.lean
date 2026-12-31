@@ -32,7 +32,10 @@ is dense exactly when its annihilator is zero. The dual distance formula
 subspace whose annihilator is finite-dimensional has finite codimension
 (`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). Dually, a
 finite-dimensional subspace of the strong dual is the continuous annihilator of its
-preannihilator. In finite dimension, a functional vanishing on an intersection splits into
+preannihilator. The preannihilator of the range of a continuous linear map into the strong dual is
+the kernel of the flipped map
+(`ContinuousLinearMap.orthogonalBilin_range_topDualPairing_eq_ker_flip`). In finite dimension, a
+functional vanishing on an intersection splits into
 functionals vanishing on the two subspaces (`Submodule.exists_add_eq_of_forall_mem_inf`).
 As an application, `ContinuousLinearMap.surjective_smul_add_apply_iff`
 characterizes surjectivity of `(τ, ξ) ↦ τ • w + H ξ` onto the dual of a finite-dimensional
@@ -217,6 +220,23 @@ theorem exists_add_eq_of_forall_mem_inf (V : Submodule 𝕜 E) {W : Submodule �
   simpa using LinearMap.congr_fun hsum a
 
 end Submodule
+
+namespace ContinuousLinearMap
+
+/-- The preannihilator of the range of a map `B` into the dual of `E` is the kernel of the flipped
+map: it consists of the `x` with `B w x = 0` for all `w`. -/
+theorem orthogonalBilin_range_topDualPairing_eq_ker_flip {𝕜 E W : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (B : W →L[𝕜] StrongDual 𝕜 E) :
+    (LinearMap.range B.toLinearMap).orthogonalBilin (topDualPairing 𝕜 E) =
+      LinearMap.ker B.flip.toLinearMap := by
+  ext x
+  rw [Submodule.mem_orthogonalBilin, LinearMap.mem_ker]
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun w ↦ h _ ⟨w, rfl⟩, ?_⟩
+  rintro h _ ⟨w, rfl⟩
+  exact DFunLike.congr_fun h w
+
+end ContinuousLinearMap
 
 /-! ### Maps onto the dual of a finite-dimensional space -/
 

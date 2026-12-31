@@ -46,6 +46,8 @@ For sums, `Submodule.orthogonalBilin_sup` gives the annihilator and preannihilat
   closed.
 * `Submodule.map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure`: the annihilator of
   the preannihilator of a subspace of the dual is its weak-star closure.
+* `Submodule.orthogonalBilin_flip_orthogonalBilin_topDualPairing_eq_self`: a weak-star closed
+  subspace of the dual is the annihilator of its preannihilator.
 * `Submodule.isClosed_iff_isClosed_map_toWeakDual_of_surjective_applyₗ`: a subspace of the dual
   is strongly closed if and only if it is weak-star closed when canonical evaluation into the
   strong bidual is surjective.
@@ -136,6 +138,15 @@ theorem map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure
   · exact H.topologicalClosure_minimal
       (map_mono (G.le_orthogonalBilin_flip_orthogonalBilin (B := topDualPairing 𝕜 E)))
       (G.orthogonalBilin (topDualPairing 𝕜 E)).isClosed_map_orthogonalBilin_topDualPairing_flip
+
+/-- A weak-star closed subspace of the dual is the annihilator of its preannihilator. -/
+theorem orthogonalBilin_flip_orthogonalBilin_topDualPairing_eq_self
+    {G : Submodule 𝕜 (StrongDual 𝕜 E)}
+    (hG : IsClosed (G.map StrongDual.toWeakDual.toLinearMap : Set (WeakDual 𝕜 E))) :
+    (G.orthogonalBilin (topDualPairing 𝕜 E)).orthogonalBilin (topDualPairing 𝕜 E).flip = G := by
+  refine map_injective_of_injective StrongDual.toWeakDual.injective ?_
+  rw [map_orthogonalBilin_flip_orthogonalBilin_eq_topologicalClosure,
+    hG.submodule_topologicalClosure_eq]
 
 /-- In the dual of a topological vector space whose canonical evaluation into the strong bidual is
 surjective, a subspace is strongly closed if and only if it is weak-star closed. -/
