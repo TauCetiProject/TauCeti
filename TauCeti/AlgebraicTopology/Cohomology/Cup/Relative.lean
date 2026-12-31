@@ -110,16 +110,15 @@ universe w v u
 attribute [local instance] hasFiniteCoproducts_of_hasCoproducts
 attribute [local instance] HasFiniteBiproducts.of_hasFiniteCoproducts
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C] [MonoidalCategory C]
-  [MonoidalPreadditive C] {R S T M N L : C}
-
 namespace TopPair
 
 /-! ### The action of absolute cohomology on relative cohomology -/
 
 section Cochain
 
-variable {k : Type*} [CommSemiring k] [Linear k C] [MonoidalLinear k C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C] [MonoidalCategory C]
+  [MonoidalPreadditive C] {R S T M N L : C} {k : Type*} [CommSemiring k] [Linear k C]
+  [MonoidalLinear k C]
 
 /-- Precomposed with the quotient map to relative chains, the cup product of an absolute cochain
 `φ` with a relative cochain `ψ` along the right relative Alexander–Whitney diagonal is the absolute
@@ -179,7 +178,19 @@ lemma d_comp_cupCochain_rightAlexanderWhitneyDiagonal (P : TopPair.{w}) (u : T �
         (((TopCat.toSSet.obj P.fst).chainComplex R).d (p + 1) p ≫ φ) ψ := by
   rw [TauCeti.ChainComplex.d_comp_cupCochain, hψ, map_zero, smul_zero, add_zero]
 
-variable {R₁ R₂ T₁₂ T₂₃ M₁ M₂ M₃ M₁₂ M₂₃ : C}
+end Cochain
+
+end TopPair
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C] [MonoidalCategory C]
+  [MonoidalPreadditive C] {R S T M N L : C}
+
+namespace TopPair
+
+section Cochain
+
+variable {k : Type*} [CommSemiring k] [Linear k C] [MonoidalLinear k C]
+  {R₁ R₂ T₁₂ T₂₃ M₁ M₂ M₃ M₁₂ M₂₃ : C}
 
 /-- **Associativity of the action of absolute cochains on relative cochains**:
 `(φ₁ ⌣ φ₂) ⌣ ψ = φ₁ ⌣ (φ₂ ⌣ ψ)` for absolute cochains `φ₁`, `φ₂` and a relative cochain `ψ`, under

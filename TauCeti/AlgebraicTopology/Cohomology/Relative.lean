@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.Empty
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
 public import TauCeti.AlgebraicTopology.Singular.Relative
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # Relative singular cohomology and the long exact sequence of a pair
@@ -63,9 +64,12 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
 * `TopPair.singularCohomologyδ`: the connecting morphism `Hⁿ(A) ⟶ Hᵐ(X, A)` for `n + 1 = m`, with
   the three exactness statements `TopPair.singularCohomology_exact_relative`,
   `TopPair.singularCohomology_exact_space` and `TopPair.singularCohomology_exact_subspace`, and its
-  naturality `TopPair.singularCohomologyδ_naturality`.
+  naturality `TopPair.singularCohomologyδ_naturality`. On cochains, `δ b` is the coboundary of a
+  lift to `X` of a cocycle of `b` (`TopPair.exists_cochain_of_singularCohomologyδ`).
 * `TopPair.isIso_singularCohomologyMap_map_of_isZero`: if `Hⁿ(X, A)` and `Hⁿ⁺¹(X, A)` vanish,
   restriction `Hⁿ(X) ⟶ Hⁿ(A)` is an isomorphism.
+* `TopPair.shortExact_singularCohomology_of_injective`: the long exact sequence of a pair splits
+  where relative cohomology injects into absolute cohomology.
 * `TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap`: the map to absolute cohomology
   is natural under maps of pairs induced by continuous maps.
 * `TopPair.singularCohomologyChainCoefficientMap`: the change of chain coefficients
@@ -626,6 +630,24 @@ lemma isIso_singularCohomologyMap_map_of_isZero {n : ℕ}
     (P.singularCohomology_exact_subspace R k M n (n + 1)).epi_f (h₁.eq_of_tgt _ _)
   isIso_of_mono_of_epi _
 
+/-- **Splitting the long exact sequence of a pair.** If relative cohomology injects into the
+cohomology of the ambient space of `P = (X, A)` in degrees `n` and `n + 1`, then
+`0 → Hⁿ(X, A) → Hⁿ(X) → Hⁿ(A) → 0` is exact. -/
+theorem shortExact_singularCohomology_of_injective {n : ℕ}
+    (h : Function.Injective (P.singularCohomologyπ R k M n))
+    (h' : Function.Injective (P.singularCohomologyπ R k M (n + 1))) :
+    (ShortComplex.mk (P.singularCohomologyπ R k M n) (TopCat.singularCohomologyMap P.map n)
+      (P.singularCohomologyπ_comp_singularCohomologyMap R k M n)).ShortExact := by
+  have := (ModuleCat.mono_iff_injective _).2 h
+  have := (ModuleCat.mono_iff_injective _).2 h'
+  -- The connecting morphism vanishes, since it is followed by an injective map to zero.
+  have hδ : P.singularCohomologyδ R k M n (n + 1) = 0 :=
+    zero_of_comp_mono (P.singularCohomologyπ R k M (n + 1))
+      (P.singularCohomologyδ_comp_singularCohomologyπ R k M n (n + 1))
+  exact { exact := P.singularCohomology_exact_space R k M n
+          mono_f := ‹_›
+          epi_g := (P.singularCohomology_exact_subspace R k M n (n + 1)).epi_f hδ }
+
 variable {P R k M}
 
 /-- The morphism of cochain sequences `C*(Y, B) ⟶ C*(Y) ⟶ C*(B)` to `C*(X, A) ⟶ C*(X) ⟶ C*(A)`
@@ -739,6 +761,32 @@ lemma singularCohomologyδ_naturality {P P' : TopPair.{w}} (f : P ⟶ P') (n m :
   HomologicalComplex.HomologySequence.δ_naturality (singularCochainComplexShortComplexMap f)
     (P'.shortExact_singularCochainComplexShortComplex R k M)
     (P.shortExact_singularCochainComplexShortComplex R k M) n m (by simpa)
+
+/-- A class `b ∈ Hⁿ(A)` and its image `δ b ∈ Hⁿ⁺¹(X, A)` are represented by cocycles `β` and `ζ`
+such that `β` is the restriction to `A` of a cochain `x` on `X`, and `ζ`, read on `X`, is the
+coboundary of `x`. -/
+lemma exists_cochain_of_singularCohomologyδ (P : TopPair.{w}) (n : ℕ)
+    (b : P.snd.singularCohomology R k M n) :
+    ∃ (x : ((TopCat.toSSet.obj P.fst).chainComplex R).X n ⟶ M)
+      (β : (P.snd.singularCochainComplex R k M).cycles n)
+      (ζ : (P.singularCochainComplex R k M).cycles (n + 1)),
+      (P.snd.singularCochainComplex R k M).homologyπ n β = b ∧
+        (P.singularCochainComplex R k M).homologyπ (n + 1) ζ =
+          P.singularCohomologyδ R k M n (n + 1) rfl b ∧
+        ((P.singularCochainComplexShortComplex R k M).g.f n).hom x =
+          (P.snd.singularCochainComplex R k M).iCycles n β ∧
+        (P.singularChainComplexπ R).f (n + 1) ≫
+            (P.singularCochainComplex R k M).iCycles (n + 1) ζ =
+          ((TopCat.toSSet.obj P.fst).chainComplex R).d (n + 1) n ≫ x := by
+  obtain ⟨ζ, hζ⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ (n + 1)
+    (P.singularCohomologyδ R k M n (n + 1) rfl b)
+  obtain ⟨x, β, hdx, hgx, hβ⟩ :=
+    (P.shortExact_singularCochainComplexShortComplex R k M).moduleCat_exists_d_eq_of_δ_eq
+      n (n + 1) rfl b ζ hζ.symm
+  -- `hdx` read on cochains: both maps of cochain modules act by precomposition, by definition
+  -- (`TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply` and
+  -- `TauCeti.ChainComplex.linearYonedaObj_d_apply`, both proved by `rfl`).
+  exact ⟨x, β, ζ, hβ, hζ, hgx, hdx.symm⟩
 
 /-- For subsets `S' ⊆ S` of `X`, the map `Hⁿ(X, S) ⟶ Hⁿ(X)` factors through `Hⁿ(X, S') ⟶ Hⁿ(X)`,
 via the map induced by the identity of `X` as a map of pairs `(X, S') ⟶ (X, S)`. -/

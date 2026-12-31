@@ -65,33 +65,6 @@ namespace TopPair
 
 variable (k : Type*) [CommRing k] [Linear k C] [MonoidalLinear k C]
 
-omit [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear k C] in
-/-- A class `b ∈ Hⁿ(A)` and its image `δ b ∈ Hⁿ⁺¹(X, A)` are represented by cocycles `β` and `ζ`
-such that `β` is the restriction to `A` of a cochain `x` on `X`, and `ζ`, read on `X`, is the
-coboundary of `x`. -/
-private lemma exists_cochain_of_singularCohomologyδ (P : TopPair.{w}) (n : ℕ)
-    (b : P.snd.singularCohomology R k M n) :
-    ∃ (x : ((TopCat.toSSet.obj P.fst).chainComplex R).X n ⟶ M)
-      (β : (P.snd.singularCochainComplex R k M).cycles n)
-      (ζ : (P.singularCochainComplex R k M).cycles (n + 1)),
-      (P.snd.singularCochainComplex R k M).homologyπ n β = b ∧
-        (P.singularCochainComplex R k M).homologyπ (n + 1) ζ =
-          P.singularCohomologyδ R k M n (n + 1) rfl b ∧
-        ((P.singularCochainComplexShortComplex R k M).g.f n).hom x =
-          (P.snd.singularCochainComplex R k M).iCycles n β ∧
-        (P.singularChainComplexπ R).f (n + 1) ≫
-            (P.singularCochainComplex R k M).iCycles (n + 1) ζ =
-          ((TopCat.toSSet.obj P.fst).chainComplex R).d (n + 1) n ≫ x := by
-  obtain ⟨ζ, hζ⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ (n + 1)
-    (P.singularCohomologyδ R k M n (n + 1) rfl b)
-  obtain ⟨x, β, hdx, hgx, hβ⟩ :=
-    (P.shortExact_singularCochainComplexShortComplex R k M).moduleCat_exists_d_eq_of_δ_eq
-      n (n + 1) rfl b ζ hζ.symm
-  -- `hdx` read on cochains: both maps of cochain modules act by precomposition, by definition
-  -- (`TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply` and
-  -- `TauCeti.ChainComplex.linearYonedaObj_d_apply`, both proved by `rfl`).
-  exact ⟨x, β, ζ, hβ, hζ, hgx, hdx.symm⟩
-
 /-- **The connecting morphism of a pair is linear over absolute cohomology, up to sign.** For a
 pair `(X, A)`, `a ∈ Hᵖ(X)` and `b ∈ H^q(A)`, the connecting morphism
 `δ : Hⁿ(A) ⟶ Hⁿ⁺¹(X, A)` sends the cup product `a|_A ⌣ b` to `(-1)ᵖ a ⌣ δ b`, where `a ⌣ δ b` is the
@@ -106,7 +79,7 @@ theorem singularCohomologyδ_singularCup (P : TopPair.{w}) (u : T ⟶ R ⊗ S) (
   subst hq hm h
   -- Represent `a` by a cocycle `α` and `δ b` by the coboundary `ζ` of a cochain `x` on `X`.
   obtain ⟨α, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ p a
-  obtain ⟨x, β, ζ, rfl, hζ, hgx, hdx⟩ := exists_cochain_of_singularCohomologyδ k P q b
+  obtain ⟨x, β, ζ, rfl, hζ, hgx, hdx⟩ := P.exists_cochain_of_singularCohomologyδ q b
   rw [← hζ, TopCat.singularCohomologyMap,
     TauCeti.ChainComplex.homologyMap_linearYonedaFunctor_map_homologyπ_apply,
     TopCat.singularCup_homologyπ, singularCup_homologyπ, ← map_zsmul]
@@ -153,7 +126,7 @@ theorem singularCohomologyδ_singularCup_right (P : TopPair.{w}) (u : T ⟶ R �
   subst hp hm h
   -- Represent `a` by a cocycle `α` and `δ b` by the coboundary `ζ` of a cochain `x` on `X`.
   obtain ⟨α, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ q a
-  obtain ⟨x, β, ζ, rfl, hζ, hgx, hdx⟩ := exists_cochain_of_singularCohomologyδ k P p b
+  obtain ⟨x, β, ζ, rfl, hζ, hgx, hdx⟩ := P.exists_cochain_of_singularCohomologyδ p b
   rw [← hζ, TopCat.singularCohomologyMap,
     TauCeti.ChainComplex.homologyMap_linearYonedaFunctor_map_homologyπ_apply,
     TopCat.singularCup_homologyπ]
