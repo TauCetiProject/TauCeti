@@ -41,7 +41,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
 * `TauCeti.PDE.matrixBilinearFormLinear`: the coefficient matrix-to-bilinear-form map as a
   continuous linear map.
 * `TauCeti.PDE.aestronglyMeasurable_norm_matrixBilinearForm_sub`: the deviation
-  `x ↦ ‖a(x) - A‖` of a measurable coefficient field from a constant matrix is measurable.
+  `x ↦ ‖a(x) - A‖` of an a.e. strongly measurable coefficient field from a constant matrix is a.e.
+  strongly measurable.
 * `TauCeti.PDE.continuousOn_of_continuousOn_matrixBilinearForm` and
   `TauCeti.PDE.continuous_of_continuous_matrixBilinearForm`: a coefficient field whose
   bilinear forms vary continuously is continuous.
@@ -60,8 +61,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   standard orthonormal basis.
 * `TauCeti.PDE.matrixBilinearForm_eq_sum_inner_transpose`: expansion of the second argument,
   `ηᵀ A ξ = ∑ⱼ ⟪η, cⱼ⟫ ξⱼ` with `cⱼ` the columns of `A`.
-* `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
-  `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
+* `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: for a nonempty index type, two-sided
+  bounds `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
 * `TauCeti.PDE.norm_matrixBilinearForm_smul`: the operator norm is absolutely homogeneous in
@@ -559,8 +560,8 @@ lemma toQuadraticForm'_coefficientSymmetricPart (A : Matrix n n ℝ) (ξ : Eucli
   rw [toQuadraticForm'_apply, toQuadraticForm'_apply, dotProduct_coefficientSymmetricPart_mulVec]
 
 /-- A pointwise absorption estimate for matrix bilinear forms. If the quadratic form is
-bounded below at `g` by `λ ‖g‖²` and the bilinear form at `(q, g)` is bounded by
-`Λ ‖q‖ ‖g‖`, then the cross term in `A(g, z²g + 2zwq)` is absorbed by half of the
+bounded below at `g` by `λ ‖g‖²`, with `λ > 0`, and the bilinear form at `(q, g)` is bounded in
+absolute value by `Λ ‖q‖ ‖g‖`, then the cross term in `A(z²g + 2zwq, g)` is absorbed by half of the
 elliptic term and a multiple of `w²‖q‖²`. -/
 theorem mul_sq_mul_norm_sq_le_matrixBilinearForm_add {A : Matrix n n ℝ} {lam Lam : ℝ}
     (hlam : 0 < lam) (z w : ℝ) (g q : EuclideanSpace ℝ n)
