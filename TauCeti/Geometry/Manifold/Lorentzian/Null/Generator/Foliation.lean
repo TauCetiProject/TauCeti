@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.LineField
+public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Basic
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Screen
 import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
-import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IntegralCurve.Velocity
 import TauCeti.Geometry.Manifold.VectorField.Immersion
 
@@ -89,25 +89,18 @@ variable [IsManifold J (n + 1) S]
 of class `C^(n+1)`, for a metric of class `C^k` with `1 ≤ n ≤ k`, whose tangent line at `y` is the
 null line, the radical of the induced form. -/
 def generatorFoliation (hF : g.IsNullHypersurface J F) (hF1 : ContMDiff J I (n + 1) F)
-    (hn : 1 ≤ n) (hnk : n ≤ k) : Foliation J n S 1 where
-  one_le := hn
-  distribution y := LinearMap.ker (g.inducedForm J F y)
-  isContMDiffDistribution := hF.isContMDiffDistribution_ker_inducedForm hF1 hnk
-  isInvolutiveDistribution := by
-    have : FiniteDimensional ℝ E := .of_finrank_pos (hF.finrank_add_one ▸ Nat.succ_pos _)
-    have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
-    have : IsManifold J 2 S := .of_le (n := n + 1) (by rw [← one_add_one_eq_two]; gcongr)
-    refine isInvolutiveDistribution_iff.mpr fun U hU V W hV hW hVD hWD y hy ↦ ?_
-    have := hF.isImmersion.completeSpace y
-    exact isInvolutiveDistribution_iff.mp
-      (isInvolutiveDistribution_of_finrank_eq_one hF.finrank_ker_inducedForm) hU hV hW hVD hWD y hy
+    (hn : 1 ≤ n) (hnk : n ≤ k) : Foliation J n S 1 :=
+  Foliation.ofLineField (fun y ↦ LinearMap.ker (g.inducedForm J F y))
+    (hF.isContMDiffDistribution_ker_inducedForm hF1 hnk) hn fun y ↦
+      have : FiniteDimensional ℝ E := .of_finrank_pos (hF.finrank_add_one ▸ Nat.succ_pos _)
+      hF.isImmersion.completeSpace y
 
 /-- The tangent line of the generator foliation is the radical of the induced form. -/
 @[simp]
 theorem generatorFoliation_distribution (hF : g.IsNullHypersurface J F)
     (hF1 : ContMDiff J I (n + 1) F) (hn : 1 ≤ n) (hnk : n ≤ k) (y : S) :
     (hF.generatorFoliation hF1 hn hnk).distribution y = LinearMap.ker (g.inducedForm J F y) :=
-  (rfl)
+  Foliation.ofLineField_distribution _ _ _ _ y
 
 end IsNullHypersurface
 
@@ -162,7 +155,8 @@ theorem exists_isFoliationChart_generatorFoliation [IsManifold J (n + 1) S] {Q :
   have h2 : (2 : ℕ∞ω) ≤ n + 1 := by rw [← one_add_one_eq_two]; gcongr
   have : IsManifold J 2 S := .of_le (n := n + 1) h2
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have := hF.finiteDimensional_model y
+  -- The model space `E'` is the tangent space at `y`.
+  have : FiniteDimensional ℝ E' := hF.isImmersion.finiteDimensional_tangentSpace y one_ne_zero
   -- Restrict the normal to the interior of `U`.
   replace hL := hL.mono (interior_subset (s := U))
   replace hLm := hLm.mono (interior_subset (s := U))
@@ -208,7 +202,8 @@ theorem exists_leaf_generatorFoliation_eq_image [IsManifold J (n + 1) S] [T2Spac
   have h2 : (2 : ℕ∞ω) ≤ n + 1 := by rw [← one_add_one_eq_two]; gcongr
   have : IsManifold J 2 S := .of_le (n := n + 1) h2
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have := hF.finiteDimensional_model y
+  -- The model space `E'` is the tangent space at `y`.
+  have : FiniteDimensional ℝ E' := hF.isImmersion.finiteDimensional_tangentSpace y one_ne_zero
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   have hF2 := (hF1.of_le h2).contMDiffOn (s := univ)
   obtain ⟨X, hX⟩ := hL.exists_mfderiv_eq hF
@@ -256,7 +251,8 @@ theorem IsNormalOn.exists_leaf_generatorFoliation_interior_eq_image [IsManifold 
     (hL1 : ContMDiffOn J I.tangent 1
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) (J.interior S))
     (y : J.interior S) :
-    letI := hF.finiteDimensional_model y
+    letI : FiniteDimensional ℝ E' :=
+      hF.isImmersion.finiteDimensional_tangentSpace (y : S) one_ne_zero
     ∃ (τ : ℝ → J.interior S) (u : Set ℝ), IsOpen u ∧ u.OrdConnected ∧ 0 ∈ u ∧ τ 0 = y ∧
       ContinuousOn τ u ∧
       (hF.comp_subtypeVal_interior.generatorFoliation
@@ -265,7 +261,8 @@ theorem IsNormalOn.exists_leaf_generatorFoliation_interior_eq_image [IsManifold 
       curveVelocityLift I (fun t ↦ F (τ t)) 0 = TotalSpace.mk' E (F y) (L y) ∧
       ∀ t ∈ u, (g (F (τ t))).toBilinForm.IsNull (curveVelocity I (fun t ↦ F (τ t)) t) ∧
         ∃ c : ℝ, 0 < c ∧ curveVelocity I (fun t ↦ F (τ t)) t = c • L (τ t) :=
-  letI := hF.finiteDimensional_model y
+  letI : FiniteDimensional ℝ E' :=
+    hF.isImmersion.finiteDimensional_tangentSpace (y : S) one_ne_zero
   (hL.comp_subtypeVal_interior.mono fun z _ ↦ z.property).exists_leaf_generatorFoliation_eq_image
     hF.comp_subtypeVal_interior hcov (hF1.comp J.contMDiff_subtypeVal_interior) hn hnk
     (hL1.comp_contMDiff J.contMDiff_subtypeVal_interior fun z ↦ z.property) y

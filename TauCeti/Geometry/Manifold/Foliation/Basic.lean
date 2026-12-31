@@ -97,28 +97,33 @@ theorem distribution_eq_span_singleton {F : Foliation I n M 1} {x : M} {w : Tang
 
 section LineField
 
-variable [CompleteSpace E] [SeparatingDual 𝕜 E]
+variable [SeparatingDual 𝕜 E]
 
 /-- The `C^n` foliation of rank one, for `1 ≤ n`, whose tangent distribution is a given `C^n` line
-field. -/
+field. The model space has to be complete only if `M` has a point; for a complete model space the
+argument `hE` is found automatically. -/
 def ofLineField (D : Π x : M, Submodule 𝕜 (TangentSpace I x))
     (hD : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n) : Foliation I n M 1 where
+      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n)
+    (hE : M → CompleteSpace E := by infer_instance) : Foliation I n M 1 where
   one_le := hn
   distribution := D
   isContMDiffDistribution := hD
   isInvolutiveDistribution :=
     have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
     have : IsManifold I 2 M := .of_le (n := n + 1) (by rw [← one_add_one_eq_two]; gcongr)
-    isInvolutiveDistribution_of_finrank_eq_one hD.finrank_eq
+    isInvolutiveDistribution_iff.mpr fun _ hU _ _ hV hW hVD hWD x hx ↦
+      have := hE x
+      (isInvolutiveDistribution_of_finrank_eq_one hD.finrank_eq).mlieBracket_mem
+        hU hV hW hVD hWD hx
 
 /-- The tangent distribution of the foliation of a line field is the line field. -/
 @[simp]
 theorem ofLineField_distribution
     (D : Π x : M, Submodule 𝕜 (TangentSpace I x))
     (hD : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n) (x : M) :
-    (ofLineField D hD hn).distribution x = D x :=
+      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n) (hE : M → CompleteSpace E) (x : M) :
+    (ofLineField D hD hn hE).distribution x = D x :=
   (rfl)
 
 end LineField

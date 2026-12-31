@@ -150,10 +150,6 @@ theorem finrank_screenSpace_add_one (y : S) :
   rw [← hF.finrank_ker_inducedForm y, Submodule.finrank_quotient_add_finrank]
   exact finrank_tangentSpace y
 
-/-- The model space of a null hypersurface which has a point is finite-dimensional. -/
-theorem finiteDimensional_model (y : S) : FiniteDimensional ℝ E' :=
-  .of_finrank_pos (hF.finrank_screenSpace_add_one y ▸ Nat.succ_pos _)
-
 omit [FiniteDimensional ℝ E] in
 /-- The null lines of a null hypersurface of class `C^(n+1)`, for a metric of class `C^k` with
 `n ≤ k`, form a `C^n` line field. -/
@@ -164,7 +160,8 @@ theorem isContMDiffDistribution_ker_inducedForm {n : ℕ∞ω} [IsManifold J (n 
   have : FiniteDimensional ℝ E := .of_finrank_pos (hF.finrank_add_one ▸ Nat.succ_pos _)
   have : IsManifold J 1 S := .of_le (n := n + 1) le_add_self
   refine isContMDiffDistribution_iff.mpr fun y ↦ ?_
-  have := hF.finiteDimensional_model y
+  -- The model space `E'` is the tangent space at `y`.
+  have : FiniteDimensional ℝ E' := hF.isImmersion.finiteDimensional_tangentSpace y one_ne_zero
   exact isContMDiffDistribution_iff.mp
     (g.isContMDiffDistribution_ker_inducedForm hF1 hnk hF.finrank_ker_inducedForm) y
 
