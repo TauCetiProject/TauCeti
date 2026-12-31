@@ -8,24 +8,16 @@ module
 public import TauCeti.LinearAlgebra.End.ScalarExtension
 
 /-!
-# Base change of linear equivalences and automorphisms of a scalar extension
+# Base change of automorphisms of a scalar extension
 
-For `R`-modules `M` and `N` and an `R`-algebra map `f : A → B`, `LinearMap.mapValue` extends an
-`A`-linear map `A ⊗[R] M → A ⊗[R] N` to a `B`-linear map `B ⊗[R] M → B ⊗[R] N`. This file gives the
-same extension for linear equivalences, and for `M = N` the homomorphism of automorphism groups,
-the form in which groups of isometries and similitudes are defined. It is the functor of points of
-`GL(M)` on commutative `R`-algebras.
+For an `R`-module `M` and an `R`-algebra map `f : A → B`, `LinearEquiv.mapValue`
+(`TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.MapValue`) extends an `A`-linear equivalence
+`A ⊗[R] M ≃ A ⊗[R] N` to a `B`-linear equivalence `B ⊗[R] M ≃ B ⊗[R] N`. This file gives, for
+`M = N`, the resulting homomorphism of automorphism groups, the form in which groups of isometries
+and similitudes are defined. It is the functor of points of `GL(M)` on commutative `R`-algebras.
 
 ## Main declarations
 
-* `LinearEquiv.mapValue`: the extension of a linear equivalence `A ⊗[R] M ≃ A ⊗[R] N`, with
-  underlying linear map `LinearMap.mapValue` (`LinearEquiv.coe_mapValue`), and inverse the
-  extension of the inverse (`LinearEquiv.coe_mapValue_symm`).
-* `LinearEquiv.mapValue_refl`, `LinearEquiv.mapValue_symm`, `LinearEquiv.mapValue_trans`,
-  `LinearEquiv.mapValue_id`, `LinearEquiv.mapValue_comp`: functoriality in the equivalence and in
-  the value algebra.
-* `LinearEquiv.eq_mapValue_iff`: the extension is characterized by its values on the image of
-  `A ⊗[R] M`.
 * `Module.End.mapValueAut`: the group homomorphism `Aut_A (A ⊗[R] M) → Aut_B (B ⊗[R] M)`, given by
   `LinearEquiv.mapValue` (`Module.End.mapValueAut_apply`).
 * `Module.End.mapValueAut_tmul`: its values on pure tensors.
@@ -37,100 +29,6 @@ the form in which groups of isometries and similitudes are defined. It is the fu
 public section
 
 open scoped TensorProduct
-
-namespace LinearEquiv
-
-variable {R A B C M N P : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B] [CommSemiring C]
-  [Algebra R C] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P]
-  [Module R P]
-
-section Semiring
-
-variable [Semiring A] [Algebra R A]
-
-/-- The `B`-linear extension `B ⊗[R] M ≃ B ⊗[R] N` of an `A`-linear equivalence
-`e : A ⊗[R] M ≃ A ⊗[R] N`, along an `R`-algebra map `f : A → B`: the extension
-`LinearMap.mapValue` of `e` and of its inverse. -/
-noncomputable def mapValue (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
-    B ⊗[R] M ≃ₗ[B] B ⊗[R] N :=
-  .ofLinearMap (LinearMap.mapValue f e.toLinearMap) (LinearMap.mapValue f e.symm.toLinearMap)
-    (by rw [← LinearMap.mapValue_linearMap_comp, comp_symm, LinearMap.mapValue_linearMap_id])
-    (by rw [← LinearMap.mapValue_linearMap_comp, symm_comp, LinearMap.mapValue_linearMap_id])
-
-@[simp]
-theorem coe_mapValue (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
-    (e.mapValue f : B ⊗[R] M →ₗ[B] B ⊗[R] N) = LinearMap.mapValue f e.toLinearMap :=
-  (rfl)
-
-@[simp]
-theorem mapValue_apply (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) (x : B ⊗[R] M) :
-    e.mapValue f x = LinearMap.mapValue f e.toLinearMap x :=
-  (rfl)
-
-@[simp]
-theorem mapValue_symm (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
-    e.symm.mapValue f = (e.mapValue f).symm :=
-  (rfl)
-
-@[simp]
-theorem coe_mapValue_symm (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
-    ((e.mapValue f).symm : B ⊗[R] N →ₗ[B] B ⊗[R] M) = LinearMap.mapValue f e.symm.toLinearMap :=
-  (rfl)
-
-@[simp]
-theorem mapValue_symm_apply (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) (x : B ⊗[R] N) :
-    (e.mapValue f).symm x = LinearMap.mapValue f e.symm.toLinearMap x :=
-  (rfl)
-
-/-- **The extension is characterized by its values on the image of `A ⊗[R] M`.** -/
-theorem eq_mapValue_iff {f : A →ₐ[R] B} {e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N}
-    {e' : B ⊗[R] M ≃ₗ[B] B ⊗[R] N} :
-    e' = e.mapValue f ↔ ∀ x, e' (f.toLinearMap.rTensor M x) = f.toLinearMap.rTensor N (e x) :=
-  ⟨fun h x ↦ h ▸ LinearMap.mapValue_rTensor_apply f e.toLinearMap x,
-    fun h ↦ toLinearMap_injective (LinearMap.eq_mapValue f _ _ (LinearMap.ext h))⟩
-
-@[simp]
-theorem mapValue_refl (f : A →ₐ[R] B) :
-    (refl A (A ⊗[R] M)).mapValue f = refl B (B ⊗[R] M) :=
-  toLinearMap_injective <| by
-    rw [coe_mapValue, refl_toLinearMap, LinearMap.mapValue_linearMap_id, refl_toLinearMap]
-
-@[simp]
-theorem mapValue_trans (f : A →ₐ[R] B) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N)
-    (e' : A ⊗[R] N ≃ₗ[A] A ⊗[R] P) :
-    (e.trans e').mapValue f = (e.mapValue f).trans (e'.mapValue f) :=
-  toLinearMap_injective <| by
-    rw [coe_mapValue, coe_trans, LinearMap.mapValue_linearMap_comp, coe_trans, coe_mapValue,
-      coe_mapValue]
-
-/-- Extension along a composite of morphisms of value algebras is the composite of extensions. -/
-@[simp]
-theorem mapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
-    e.mapValue (g.comp f) = (e.mapValue f).mapValue g :=
-  toLinearMap_injective <| by
-    rw [coe_mapValue, coe_mapValue, coe_mapValue, LinearMap.mapValue_comp]
-
-/-- The extension of the scalar extension to `A` of an `R`-linear equivalence `u : M ≃ N` is its
-scalar extension to `B`. -/
-@[simp]
-theorem mapValue_baseChange (f : A →ₐ[R] B) (u : M ≃ₗ[R] N) :
-    (u.baseChange R A M N).mapValue f = u.baseChange R B M N :=
-  toLinearMap_injective <| by
-    rw [coe_mapValue, coe_baseChange, coe_baseChange, LinearMap.mapValue_baseChange]
-
-end Semiring
-
-section CommSemiring
-
-variable [CommSemiring A] [Algebra R A]
-
-@[simp]
-theorem mapValue_id (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) : e.mapValue (AlgHom.id R A) = e :=
-  toLinearMap_injective <| by rw [coe_mapValue, LinearMap.mapValue_id]
-
-end CommSemiring
-
-end LinearEquiv
 
 namespace Module.End
 
@@ -159,7 +57,7 @@ theorem mapValueAut_apply (f : A →ₐ[R] B) (g : A ⊗[R] M ≃ₗ[A] A ⊗[R]
 @[simp]
 theorem coe_mapValueAut (f : A →ₐ[R] B) (g : A ⊗[R] M ≃ₗ[A] A ⊗[R] M) :
     (mapValueAut f g).toLinearMap = LinearMap.mapValue f g.toLinearMap :=
-  (rfl)
+  LinearEquiv.coe_mapValue f g
 
 /-- Evaluation of the extended automorphism on a pure tensor. -/
 @[simp]

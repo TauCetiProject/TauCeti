@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Polarized.Chain
-public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.MapValue
 
 /-!
 # Extension of scalars of isomorphisms of polarized chains along maps of algebras

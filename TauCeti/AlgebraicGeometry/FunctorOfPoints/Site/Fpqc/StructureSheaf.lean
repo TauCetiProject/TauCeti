@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.MapValue
 import Mathlib.Algebra.Category.AlgCat.Limits
 import Mathlib.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Category.CommAlgCat.Basic
