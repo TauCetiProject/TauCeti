@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocyc
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Character
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ZeroLeft
 import TauCeti.RepresentationTheory.Rep.TensorInvariant
 
@@ -45,6 +46,8 @@ cocycle is the cocycle of two-periodicity (`TauCeti.ContCohomology.characterCarr
 
 ## Main results
 
+* `TauCeti.groupCohomology.H2π_characterCarryCocycles₂_of_eq_sum`: for a `2`-cocycle `a`, the carry
+  class of `χ` and `∑ h, a(h, g)` is a multiple of the class of `a`.
 * `TauCeti.TateCohomology.characterConnectingClass_eq_H2π`: `δχ` is the class of the integer
   carry cocycle of `χ`.
 * `TauCeti.TateCohomology.cup_characterConnectingClass_eq_H2π`: `a ∪ δχ` is the class of the
@@ -81,6 +84,23 @@ theorem characterCarryCocycles₂_apply (χ : Additive G →+ AddCircle (1 : ℚ
     (a : A.ρ.invariants) (g h : G) :
     characterCarryCocycles₂ χ A a (g, h) = ContCohomology.characterCarry χ g h • (a : A) :=
   (rfl)
+
+/-- **The carry class at a sum of cocycle values.** Let `a` be a `2`-cocycle of a finite group `G`
+with values in `A`, and suppose that `x = ∑ h, a(h, g)` is invariant. Then the class of the carry
+cocycle of a character `χ` and `x` is the multiple of the class of `a` by the sum of the carries of
+`χ` against `g`, which is `#G * χ'(g)` (`TauCeti.ContCohomology.intCast_sum_characterCarry`). -/
+theorem H2π_characterCarryCocycles₂_of_eq_sum [Fintype G]
+    (χ : Additive G →+ AddCircle (1 : ℚ)) {A : Rep ℤ G} (a : cocycles₂ A) (g : G)
+    {x : A.ρ.invariants} (hx : (x : A) = ∑ h, a (h, g)) :
+    H2π A (characterCarryCocycles₂ χ A x) =
+      (∑ h, ContCohomology.characterCarry χ h g) • H2π A a := by
+  have hc (s t : G) : characterCarryCocycles₂ χ (Rep.trivial ℤ G ℤ) ⟨(1 : ℤ), fun _ ↦ rfl⟩ (s, t) =
+      ContCohomology.characterCarry χ s t := by
+    rw [characterCarryCocycles₂_apply, smul_eq_mul, mul_one]
+  rw [H2π_eq_sum_smul_H2π a _ g fun s t ↦ by
+    rw [characterCarryCocycles₂_apply, hc, hx]; exact (int_smul_eq_zsmul _ _ _).symm]
+  simp only [hc]
+  exact int_smul_eq_zsmul _ _ _
 
 end TauCeti.groupCohomology
 
