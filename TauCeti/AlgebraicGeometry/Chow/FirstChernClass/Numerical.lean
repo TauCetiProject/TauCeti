@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.Total
 public import TauCeti.AlgebraicGeometry.Chow.FundamentalClass
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
+import TauCeti.AlgebraicGeometry.Birational.KrullDimension
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Cycle
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
@@ -19,7 +20,6 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.CartierDivisor
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Component
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.ProjectionFormula
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Projective
 
 /-!
@@ -257,7 +257,8 @@ private theorem comparison (r : ℕ) : Comparison κ r := by
     have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian p
     have hY : genericPoint Y ∈ pointsOfDimension Y (d + 1) :=
       genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq
-        (IsModification.topologicalKrullDim_eq_of_locallyOfFiniteType p (X ↘ Spec (.of κ))) hX
+        ((IsModification.birational p).topologicalKrullDim_eq_of_locallyOfFiniteType
+          (Y ↘ Spec (.of κ)) (X ↘ Spec (.of κ))) hX
     have hdim : topologicalKrullDim Y ≤ Fintype.card (Fin (r + 1)) := by
       rw [Fintype.card_fin]
       exact (genericPoint_mem_pointsOfDimension_iff.mp (by rwa [hd] at hY)).le
