@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Residual
-import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 
 /-!
 # Finiteness of the residual stabilizer of a connection

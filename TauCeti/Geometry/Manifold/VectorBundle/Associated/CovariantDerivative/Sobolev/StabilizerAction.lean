@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
+import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.Stabilizer
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The stabilizer of a connection acting on the connections of class `H^s`
@@ -19,13 +21,18 @@ on the Lie algebra `𝔤`, and let `Θ` be a smooth connection form on `P`. The 
 in the gauge group acts linearly on the space `H^s(T*M ⊗ ad P)` of one-forms of class `H^s`
 (`TauCeti.AssociatedBundle.sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer`). This
 file shows that it acts by uniformly bounded operators, so that `0` has arbitrarily small open
-neighbourhoods invariant under `Z_Θ`.
+neighbourhoods invariant under `Z_Θ`, and that, without any assumption on the norm of `𝔤`, the
+operator of `u ∈ Z_Θ` depends smoothly on the value `u(x₀)` at a point `x₀` of `P`.
 
 ## Main results
 
 * `TauCeti.AssociatedBundle.ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM`:
   every linear relation between the operators `Ad(u(x₀))` holds between the actions of the `u` on
   `H^s(T*M ⊗ ad P)`.
+* `TauCeti.AssociatedBundle.exists_forall_apply_adjointContinuousLinearMap_eq_sobolevMapCLM`: the
+  operator of `u` on `H^s(T*M ⊗ ad P)` is a fixed linear image of `Ad(u(x₀))`.
+* `TauCeti.AssociatedBundle.contMDiff_sobolevMapCLM_gaugeActionOneForm`: the operators depend
+  smoothly on `u(x₀)`, in the operator norm.
 * `TauCeti.AssociatedBundle.exists_forall_norm_sobolevGaugeTransform_le`: the stabilizer of `Θ` acts
   on `H^s(T*M ⊗ ad P)` by uniformly bounded operators.
 * `TauCeti.AssociatedBundle.exists_isOpen_forall_sobolevGaugeTransform_mem_subset`: `0` has
@@ -150,6 +157,40 @@ theorem ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM
   rw [LinearMap.mem_ker.1 hc, map_zero] at h
   exact (congrArg (fun F ↦ Finsupp.linearCombination ℝ F c) (funext fun u ↦ (hev _).symm)).trans
     h.symm
+
+include hΘ in
+/-- **The action of the stabilizer on `H^s` is a linear image of the adjoint action**: the operator
+by which `u` in the stabilizer of `Θ` acts on `H^s(T*M ⊗ ad P)` is the image of `Ad(u(x₀))` under a
+continuous linear map on `End(𝔤)`, for a point `x₀` of `P`. -/
+theorem exists_forall_apply_adjointContinuousLinearMap_eq_sobolevMapCLM
+    (x₀ : ManifoldTotalSpace G P) :
+    ∃ L : (EG →L[ℝ] EG) →L[ℝ] B.sobolevSpace s →L[ℝ] B.sobolevSpace s,
+      ∀ u : gaugeStabilizer Θ, L (Lie.adjointContinuousLinearMap (I := IG)
+        (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀)) =
+          B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G)
+            (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s :=
+  exists_forall_apply_eq_of_ker_linearCombination_le
+    (ker_linearCombination_adjointContinuousLinearMap_le_sobolevMapCLM hΘ B s x₀)
+
+include hΘ in
+/-- **The action of the stabilizer on `H^s` is smooth.** Let `f` be a map from a manifold to the
+stabilizer of `Θ` whose value `f(·)(x₀)` in `G` at a point `x₀` of `P` is of class `C^n`, for
+`n ≤ ∞`. Then the operators by which `f` acts on `H^s(T*M ⊗ ad P)` are of class `C^n` in the
+parameter, for the operator norm. -/
+theorem contMDiff_sobolevMapCLM_gaugeActionOneForm
+    {EK : Type*} [NormedAddCommGroup EK] [NormedSpace ℝ EK] {HK : Type*} [TopologicalSpace HK]
+    {IK : ModelWithCorners ℝ EK HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
+    {n : ℕ∞} {f : K → gaugeStabilizer Θ}
+    {x₀ : ManifoldTotalSpace G P} (hf : ContMDiff IK IG n fun k ↦
+      ((f k : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀) :
+    ContMDiff IK 𝓘(ℝ, B.sobolevSpace s →L[ℝ] B.sobolevSpace s) n fun k ↦
+      B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G)
+        (f k : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s := by
+  obtain ⟨L, hL⟩ := exists_forall_apply_adjointContinuousLinearMap_eq_sobolevMapCLM hΘ B s x₀
+  simp only [← hL]
+  exact (ContinuousLinearMap.contMDiff (𝕜 := ℝ) (E := EG →L[ℝ] EG)
+    (F := B.sobolevSpace s →L[ℝ] B.sobolevSpace s) L).comp
+      ((Lie.contMDiff_adjointContinuousLinearMap.of_le (mod_cast le_top)).comp hf)
 
 /-- **The stabilizer of a connection acts on `H^s` by uniformly bounded operators**, over a
 connected base and for an `Ad`-invariant norm on the Lie algebra. -/
