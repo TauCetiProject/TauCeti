@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.PowerSeries.Dwork.Congruence
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
-import TauCeti.Algebra.Algebra.Units.Div
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.BigOperators.Ring.Parity
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
@@ -61,9 +61,9 @@ which reduce to `1` over the residue field of `R` when `r ≥ 1`.
 * `TauCeti.exists_besselCoeff_div_besselCoeff_eq` and
   `TauCeti.exists_besselCoeff_div_besselCoeff_sub_eq`: the Dwork conditions for `F`, and the
   analogous statements for the ratios `G / G`, `F / G` and `G / F`.
-* `TauCeti.besselCoeff_dwork_congruence`: the signed `2`-adic Dwork congruence for `F`.
+* `TauCeti.besselCoeff_signed_dwork_congruence`: the signed `2`-adic Dwork congruence for `F`.
 * `TauCeti.orthogonalBesselCoeff_dwork_congruence`: Dwork's congruence for `G` when `r` is odd.
-* `TauCeti.besselCoeff_orthogonalBesselCoeff_dwork_congruence`: the signed congruence for the
+* `TauCeti.besselCoeff_orthogonalBesselCoeff_signed_dwork_congruence`: the signed congruence for the
   alternating datum `F, G, F, G, …`.
 
 ## Implementation notes
@@ -208,18 +208,18 @@ variable (K : Type*) [Field K]
 solution series. -/
 theorem besselCoeff_succ (r j : ℕ) :
     besselCoeff K r (j + 1) = (-2) ^ r / ((j + 1 : K)) ^ r * besselCoeff K r j := by
-  rw [besselCoeff_def, besselCoeff_def, div_mul_div_comm, Nat.factorial_succ, Nat.cast_mul,
-    mul_pow, Nat.cast_add_one, ← pow_add, mul_add_one, add_comm r]
+  rw [besselCoeff_def, besselCoeff_def, Nat.factorial_succ]
+  push_cast [mul_pow]
+  ring
 
 /-- The recurrence `G(j + 1) = 2^r (2j + 1) / (j + 1)^r · G(j)` for the coefficients of the odd
 orthogonal Bessel solution series. -/
 theorem orthogonalBesselCoeff_succ (r j : ℕ) :
     orthogonalBesselCoeff K r (j + 1) =
       2 ^ r * (2 * j + 1) / ((j + 1 : K)) ^ r * orthogonalBesselCoeff K r j := by
-  rw [orthogonalBesselCoeff_def, orthogonalBesselCoeff_def, div_mul_div_comm, Nat.factorial_succ,
-    Nat.cast_mul, mul_pow, Nat.cast_add_one, show 2 * (j + 1) - 1 = 2 * j + 1 by omega,
-    Nat.doubleFactorial_add_one]
-  push_cast
+  rw [orthogonalBesselCoeff_def, orthogonalBesselCoeff_def, Nat.factorial_succ,
+    show 2 * (j + 1) - 1 = 2 * j + 1 by omega, Nat.doubleFactorial_add_one]
+  push_cast [mul_pow]
   ring
 
 end Recurrence
@@ -515,7 +515,8 @@ private lemma intCast_units_ite (s k : ℕ) :
 domain with fraction field `K` in which `2` is nonzero and not a unit, for instance a discrete
 valuation ring of mixed characteristic `(0, 2)`. Then every coefficient of
 `F(X) F_{m,s}(X²) - F_{m,s+1}(X) F(X²)` lies in `2^s F(m) R`. -/
-theorem besselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R)) (r m s N : ℕ) :
+theorem besselCoeff_signed_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
+    (r m s N : ℕ) :
     ∃ c : R, coeff N (mk (besselCoeff K r) *
           expand 2 two_ne_zero (dworkBlock 2 (besselCoeff K r) m s)
         - dworkBlock 2 (besselCoeff K r) m (s + 1) * expand 2 two_ne_zero (mk (besselCoeff K r)))
@@ -564,7 +565,7 @@ theorem orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsU
 be a local domain with fraction field `K` in which `2` is nonzero and not a unit. Then every
 coefficient of `F(X) G_{m,s}(X²) - F_{m,s+1}(X) G(X²)` lies in `2^s B⁽ˢ⁺¹⁾(m) R`, where
 `B⁽ⁱ⁾` is `F` for even `i` and `G` for odd `i`. -/
-theorem besselCoeff_orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0)
+theorem besselCoeff_orthogonalBesselCoeff_signed_dwork_congruence (h2R : (2 : R) ≠ 0)
     (h2 : ¬IsUnit (2 : R)) (r m s N : ℕ) :
     ∃ c : R, coeff N (mk (besselCoeff K r) *
           expand 2 two_ne_zero (dworkBlock 2 (orthogonalBesselCoeff K r) m s)
