@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 

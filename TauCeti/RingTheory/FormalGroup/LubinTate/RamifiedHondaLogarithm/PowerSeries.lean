@@ -10,36 +10,36 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Ba
 public import TauCeti.RingTheory.FormalGroup.LubinTate.TwistedLog
 public import TauCeti.RingTheory.PowerSeries.Additive
 public import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Basic
-import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # The power series `∑ X ^ qⁿ / πⁿ`
 
-Over a ring in which `π` becomes a unit `ϖ`, the logarithm `ℓ = ∑ₙ ϖ⁻ⁿ X ^ qⁿ` is a power series
-(`Units.ramifiedHondaLogSeries`). The condition `TauCeti.HasRamifiedHondaLog` on a series `g` is
+Let `q > 1`. Over a ring in which `π` becomes a unit `ϖ`, the logarithm `ℓ = ∑ₙ ϖ⁻ⁿ X ^ qⁿ` is a
+power series (`Units.ramifiedHondaLogSeries`). For `q ≤ 1` the exponents `qⁿ` are not distinct, and
+the series is `X` by convention. The condition `TauCeti.HasRamifiedHondaLog` on a series `g` is
 stated without denominators, over a ring in which `π` need not be a unit. This file shows that over
 a ring in which `π` is a unit, and for `q > 1`, it is the equation `ℓ(g(X)) = π ℓ(X)`.
 
 ## Main definitions
 
 * `Units.ramifiedHondaLogSeries ϖ q`: the power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ`, with coefficients
-  `Units.coeff_ramifiedHondaLogSeries`.
+  `Units.coeff_ramifiedHondaLogSeries`, for `q > 1`; for `q ≤ 1` it is `X`.
 
 ## Main results
 
 * `TauCeti.hasRamifiedHondaLog_iff_subst_eq`: for `q > 1`, a series `g` satisfies
   `TauCeti.HasRamifiedHondaLog` for the unit `ϖ` exactly when it has no constant term and
   `ℓ(g(X)) = ϖ ℓ(X)`.
-* `Units.ramifiedHondaLog_eq_tsum_coeff_mul_pow`: the logarithm `Units.ramifiedHondaLog` is the
-  value of the series.
+* `Units.ramifiedHondaLog_eq_tsum_coeff_mul_pow`: for `q > 1`, the logarithm
+  `Units.ramifiedHondaLog` is the value of the series.
 * `Units.ramifiedHondaLogSeries_eq_linearizedSeries`: the series is the linearized series
-  `TauCeti.linearizedSeries` with coefficients `ϖ⁻ⁿ`.
-* `TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` and `q = pʰ` the series is
-  Honda's logarithm `TauCeti.hondaLog`.
+  `TauCeti.linearizedSeries` with coefficients `ϖ⁻ⁿ`, for every `q`.
+* `Units.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` and `q = pʰ` with `h ≥ 1`
+  the series is Honda's logarithm `TauCeti.hondaLog`.
 * `TauCeti.twistedLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` in a field, and any `q > 1`, it is the
   logarithm `TauCeti.twistedLog` in one variable.
-* `Units.ramifiedHondaLogSeries_one`: for `ϖ = 1` it is `PowerSeries.sumXPowPow`.
+* `Units.ramifiedHondaLogSeries_one`: for `ϖ = 1` and `q ≠ 0` it is `PowerSeries.sumXPowPow`.
 
 ## References
 
@@ -61,8 +61,9 @@ for `n = Nat.log q k` if `q ^ n = k`, and `0` otherwise, so for `q ≤ 1` it is 
 noncomputable def ramifiedHondaLogSeries (q : ℕ) : R⟦X⟧ :=
   linearizedSeries q fun n ↦ ((ϖ⁻¹ ^ n : Rˣ) : R)
 
-/-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is a linearized series. So, if `q` is a prime number which vanishes
-in `R`, the series is additive, by `TauCeti.subst_add_linearizedSeries`. -/
+/-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is a linearized series. So, if `R` is a commutative ring and `q` is a
+prime number which vanishes in `R`, the series is additive, by
+`TauCeti.subst_add_linearizedSeries`. -/
 theorem ramifiedHondaLogSeries_eq_linearizedSeries (q : ℕ) :
     ϖ.ramifiedHondaLogSeries q = linearizedSeries q fun n ↦ ((ϖ⁻¹ ^ n : Rˣ) : R) :=
   (rfl)
@@ -194,8 +195,8 @@ theorem hasRamifiedHondaLog_iff_subst_eq {R : Type*} [CommRing R] {ϖ : Rˣ} {q 
 
 /-- For a prime number `p`, or any natural number which is a unit `ϖ` of the `ℚ`-algebra `K`,
 Honda's logarithm of height `h` is the series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` with `q = pʰ`. -/
-theorem toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries {K : Type*} [CommRing K] [Algebra ℚ K]
-    {p : ℕ} (h : ℕ+) {ϖ : Kˣ} (hϖ : (ϖ : K) = p) :
+theorem _root_.Units.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries {K : Type*} [CommRing K]
+    [Algebra ℚ K] (ϖ : Kˣ) {p : ℕ} (hϖ : (ϖ : K) = p) (h : ℕ+) :
     (hondaLog p h K).toPowerSeries = ϖ.ramifiedHondaLogSeries (p ^ (h : ℕ)) := by
   have hh : (h : ℕ) ≠ 0 := h.ne_zero
   rcases p.eq_zero_or_pos with rfl | hp₀

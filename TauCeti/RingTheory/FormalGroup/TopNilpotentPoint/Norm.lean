@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Ideal
-import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
-import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # Norms of the coordinates of formal-group points
@@ -38,13 +36,7 @@ difference of their coordinates: the two differ by a unit. -/
 theorem _root_.FormalGroup.TopNilpotentPoint.norm_map_val_sub {B E : Type*} [SeminormedRing B]
     [FunLike E A B] [RingHomClass E A B] {φ : E} (hφ : ∀ a, ‖φ a‖ ≤ 1)
     (x y : F.TopNilpotentPoint A) : ‖φ (x - y).val‖ = ‖φ (x.val - y.val)‖ := by
-  -- For `z = x - y` in the formal group, the coordinates of `x = z + y` and `y` differ by
-  -- `z (1 + y c)` for some `c`.
-  obtain ⟨c, hc⟩ := FormalGroup.TopNilpotentPoint.exists_val_add_eq F (x - y) y
-  rw [sub_add_cancel] at hc
-  have := IsLinearTopology.nonarchimedeanAddGroup A (M := A)
-  have hu : IsUnit (1 + y.val * c) := (y.hasEval.mul_right c).isUnit_one_add
-  have h : Associated (x - y).val (x.val - y.val) := ⟨hu.unit, by rw [hu.unit_spec, hc]; ring⟩
+  have h := FormalGroup.TopNilpotentPoint.associated_val_sub F x y
   exact le_antisymm
     (norm_map_le_norm_map_of_mem_span_singleton (φ := (φ : A →+* B)) hφ
       (Ideal.mem_span_singleton.2 h.symm.dvd))

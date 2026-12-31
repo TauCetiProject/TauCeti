@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Algebra.Module.Rat
-import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Order

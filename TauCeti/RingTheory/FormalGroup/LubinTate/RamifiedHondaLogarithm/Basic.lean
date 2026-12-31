@@ -50,6 +50,8 @@ between the formal and the ordinary sum of two points are of second order. So th
   homomorphism `f` of formal groups satisfies `ℓ(f(X)) = π ℓ(X)`, then `ℓ(f(x)) = ϖ ℓ(x)` at
   every point `x` with `‖ι(x)‖ < 1`.
 * `Units.norm_ramifiedHondaLog_sub_le`: `‖ℓ(b) - b‖ ≤ c⁻¹ ‖b‖²` for `‖b‖ ≤ c`.
+* `TauCeti.FormalModule.norm_ramifiedHondaLogPointHom_sub_le`: points whose coordinates are
+  congruent modulo the ball of radius `c` have logarithms congruent modulo this ball.
 
 ## References
 
@@ -83,6 +85,13 @@ theorem ramifiedHondaLog_def (ϖ : Bˣ) (q : ℕ) (b : B) :
 theorem ramifiedHondaLog_zero (hq : q ≠ 0) : ϖ.ramifiedHondaLog q 0 = 0 := by
   simp [ramifiedHondaLog_def, hq]
 
+omit [TopologicalSpace B] in
+/-- The terms of `ℓ(b)` after the first are `ϖ⁻¹` times the terms of `ℓ(b ^ q)`. -/
+private theorem inv_pow_succ_mul_pow_pow_succ (n : ℕ) :
+    ((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ q ^ (n + 1) =
+      ((ϖ⁻¹ : Bˣ) : B) * (((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) := by
+  rw [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← pow_mul, ← pow_succ']
+
 /-- **The recursion for the logarithm**, `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`, if the series `ℓ(b ^ q)`
 converges. In a complete normed ring this holds for `q > 1` and `‖b‖ < 1`
 (`Units.ramifiedHondaLog_eq_add`). -/
@@ -90,19 +99,16 @@ theorem ramifiedHondaLog_eq_add_of_summable [T2Space B] [ContinuousAdd B]
     [SeparatelyContinuousMul B]
     (h : Summable fun n : ℕ ↦ ((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) :
     ϖ.ramifiedHondaLog q b = b + ((ϖ⁻¹ : Bˣ) : B) * ϖ.ramifiedHondaLog q (b ^ q) := by
-  have hterm (n : ℕ) : ((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ q ^ (n + 1) =
-      ((ϖ⁻¹ : Bˣ) : B) * (((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) := by
-    rw [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← pow_mul, ← pow_succ']
   -- Multiplication by `ϖ⁻¹` is continuous, although multiplication need not be jointly continuous.
   have hs := h.hasSum.map (AddMonoidHom.mulLeft ((ϖ⁻¹ : Bˣ) : B)) (continuous_const_mul _)
   simp only [Function.comp_def, AddMonoidHom.coe_mulLeft] at hs
   simp only [ramifiedHondaLog_def]
-  rw [tsum_eq_zero_add' (by simpa only [hterm] using hs.summable)]
-  simp only [hterm, hs.tsum_eq, pow_zero, Units.val_one, one_mul, pow_one]
+  rw [tsum_eq_zero_add' (by simpa only [inv_pow_succ_mul_pow_pow_succ] using hs.summable)]
+  simp only [inv_pow_succ_mul_pow_pow_succ, hs.tsum_eq, pow_zero, Units.val_one, one_mul, pow_one]
 
 end Topological
 
-variable {B : Type*} [NormedRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ} {b : B}
+variable {B : Type*} [NormedRing B] {ϖ : Bˣ} {q : ℕ} {b : B}
 
 /-- For `q > 1` the logarithm series `∑ₙ ϖ⁻ⁿ b ^ qⁿ` converges for `‖b‖ < 1`. -/
 theorem summable_ramifiedHondaLog {B : Type*} [SeminormedRing B] [CompleteSpace B] (ϖ : Bˣ) {b : B}
@@ -122,37 +128,14 @@ theorem ramifiedHondaLog_eq_add [CompleteSpace B] (hq : 1 < q) (hb : ‖b‖ < 1
   ramifiedHondaLog_eq_add_of_summable <| summable_ramifiedHondaLog ϖ hq <|
     (norm_pow_le' b (by omega)).trans_lt (pow_lt_one₀ (norm_nonneg b) hb (by omega))
 
-/-- The logarithm is the identity to first order: `‖ℓ(b) - b‖ ≤ c⁻¹ ‖b‖²` for `‖b‖ ≤ c`, if left
-multiplication by `ϖ` multiplies all norms by at least `c`, with `c < 1`. -/
-theorem norm_ramifiedHondaLog_sub_le [IsUltrametricDist B] [CompleteSpace B] (hc : c < 1)
-    (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ ≤ c) :
-    ‖ϖ.ramifiedHondaLog q b - b‖ ≤ c⁻¹ * ‖b‖ ^ 2 := by
-  rcases ((norm_nonneg b).trans hb).eq_or_lt with rfl | hc₀
-  · obtain rfl := norm_le_zero_iff.1 hb
-    simp [show q ≠ 0 by omega]
-  rw [ramifiedHondaLog_def, (summable_ramifiedHondaLog ϖ hq (hb.trans_lt hc)).tsum_eq_zero_add]
-  simp only [pow_zero, Units.val_one, one_mul, pow_one, add_sub_cancel_left]
-  refine norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
-  refine (NormedRing.norm_units_inv_pow_mul_le hc₀ hϖ _ _).trans ?_
-  obtain ⟨m, hm⟩ : ∃ m, q ^ (n + 1) = n + 2 + m :=
-    Nat.exists_eq_add_of_le (Nat.lt_pow_self (n := n + 1) hq)
-  calc c⁻¹ ^ (n + 1) * ‖b ^ q ^ (n + 1)‖
-      ≤ c⁻¹ ^ (n + 1) * ‖b‖ ^ q ^ (n + 1) := by
-        gcongr
-        exact norm_pow_le' b (pow_pos (by omega) _)
-    _ = c⁻¹ ^ (n + 1) * (‖b‖ ^ n * ‖b‖ ^ m) * ‖b‖ ^ 2 := by rw [hm]; ring
-    _ ≤ c⁻¹ ^ (n + 1) * (c ^ n * 1) * ‖b‖ ^ 2 := by
-        gcongr
-        exact pow_le_one₀ (norm_nonneg b) (hb.trans hc.le)
-    _ = c⁻¹ * ‖b‖ ^ 2 := by rw [inv_pow]; field_simp; ring
+section Seminormed
 
-/-- The logarithm maps the ball of radius `c` to itself, if left multiplication by `ϖ` multiplies
-all norms by at least `c`, with `c ≤ 1`. -/
-theorem norm_ramifiedHondaLog_le {B : Type*} [SeminormedRing B] [IsUltrametricDist B] {ϖ : Bˣ}
-    {b : B} (hc : c ≤ 1) (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q)
-    (hb : ‖b‖ ≤ c) : ‖ϖ.ramifiedHondaLog q b‖ ≤ c := by
-  rw [ramifiedHondaLog_def]
-  refine norm_tsum_le_of_forall_le_of_nonneg ((norm_nonneg b).trans hb) fun n ↦ ?_
+variable {B : Type*} [SeminormedRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ} {b : B}
+
+/-- If left multiplication by `ϖ` multiplies all norms by at least `c`, with `c ≤ 1`, then the terms
+of `ℓ(b)` have norm at most `c` for `‖b‖ ≤ c`. -/
+private theorem norm_inv_pow_mul_pow_pow_le (hc : c ≤ 1) (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖)
+    (hq : 1 < q) (hb : ‖b‖ ≤ c) (n : ℕ) : ‖((ϖ⁻¹ ^ n : Bˣ) : B) * b ^ q ^ n‖ ≤ c := by
   have hbn : ‖b ^ q ^ n‖ ≤ c ^ q ^ n :=
     (norm_pow_le' b (pow_pos (by omega) n)).trans (pow_le_pow_left₀ (norm_nonneg b) hb _)
   rcases ((norm_nonneg b).trans hb).eq_or_lt with rfl | hc₀
@@ -164,6 +147,45 @@ theorem norm_ramifiedHondaLog_le {B : Type*} [SeminormedRing B] [IsUltrametricDi
         gcongr
         exact hbn.trans (pow_le_pow_of_le_one hc₀.le hc (Nat.lt_pow_self hq))
     _ = c := by rw [pow_succ, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hc₀.ne', one_pow, one_mul]
+
+/-- The logarithm maps the ball of radius `c` to itself, if left multiplication by `ϖ` multiplies
+all norms by at least `c`, with `c ≤ 1`. -/
+theorem norm_ramifiedHondaLog_le [IsUltrametricDist B] (hc : c ≤ 1)
+    (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ ≤ c) :
+    ‖ϖ.ramifiedHondaLog q b‖ ≤ c := by
+  rw [ramifiedHondaLog_def]
+  exact norm_tsum_le_of_forall_le_of_nonneg ((norm_nonneg b).trans hb)
+    (norm_inv_pow_mul_pow_pow_le hc hϖ hq hb)
+
+/-- The logarithm is the identity to first order: `‖ℓ(b) - b‖ ≤ c⁻¹ ‖b‖²` for `‖b‖ ≤ c`, if left
+multiplication by `ϖ` multiplies all norms by at least `c`, with `c < 1`. -/
+theorem norm_ramifiedHondaLog_sub_le [IsUltrametricDist B] [CompleteSpace B] (hc : c < 1)
+    (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ ≤ c) :
+    ‖ϖ.ramifiedHondaLog q b - b‖ ≤ c⁻¹ * ‖b‖ ^ 2 := by
+  have hc₀ := (norm_nonneg b).trans hb
+  have hb₁ := hb.trans hc.le
+  -- The terms of `ℓ(b) - b` are `ϖ⁻¹` times those of `ℓ(b ^ q)`, and `‖b ^ q‖ ≤ ‖b‖²`.
+  have hsq : ‖b‖ ^ 2 ≤ c := (pow_le_of_le_one (norm_nonneg b) hb₁ two_ne_zero).trans hb
+  have hterm (n : ℕ) : ‖((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ q ^ (n + 1)‖ ≤ c⁻¹ * ‖b‖ ^ 2 := by
+    have h := norm_inv_pow_mul_pow_pow_le (hsq.trans hc.le)
+      (fun b ↦ (mul_le_mul_of_nonneg_right hsq (norm_nonneg b)).trans (hϖ b)) hq
+      ((norm_pow_le' b (by omega)).trans (pow_le_pow_of_le_one (norm_nonneg b) hb₁ hq)) n
+    rw [inv_pow_succ_mul_pow_pow_succ]
+    rcases hc₀.eq_or_lt with rfl | hc₀
+    · rw [hb.antisymm (norm_nonneg b), zero_pow two_ne_zero] at h ⊢
+      rw [mul_zero]
+      exact (norm_mul_le _ _).trans (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) h)
+    · have h' := NormedRing.norm_units_inv_pow_mul_le hc₀ hϖ 1
+        (((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n)
+      rw [pow_one, pow_one] at h'
+      exact h'.trans (by gcongr)
+  have hs := (hasSum_nat_add_iff' 1).2 (summable_ramifiedHondaLog ϖ hq (hb.trans_lt hc)).hasSum
+  simp only [Finset.sum_range_one, pow_zero, Units.val_one, one_mul, pow_one,
+    ← ramifiedHondaLog_def] at hs
+  exact le_of_tendsto' hs.norm fun s ↦
+    norm_sum_le_of_forall_le_of_nonneg (by positivity) fun n _ ↦ hterm n
+
+end Seminormed
 
 end Units
 
@@ -369,6 +391,18 @@ noncomputable def ramifiedHondaLogPointHom :
 theorem ramifiedHondaLogPointHom_apply (x : F.TopNilpotentPoint S) :
     ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB x = ϖ.ramifiedHondaLog q (ι x.val) :=
   (rfl)
+
+/-- If the coordinates of two points agree under `ι` modulo the ball of radius `c`, then so do their
+logarithms. -/
+theorem norm_ramifiedHondaLogPointHom_sub_le {x y : F.TopNilpotentPoint S}
+    (hxy : ‖ι x.val - ι y.val‖ ≤ c) :
+    ‖ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB x -
+      ρ.ramifiedHondaLogPointHom hπ hι hq hc hϖ hρ hB y‖ ≤ c := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  rw [← map_sub, ramifiedHondaLogPointHom_apply]
+  refine Units.norm_ramifiedHondaLog_le hc.2.le (fun b ↦ (hϖ b).ge) hq ?_
+  rwa [FormalGroup.TopNilpotentPoint.norm_map_val_sub hι, map_sub]
 
 end FormalModule
 

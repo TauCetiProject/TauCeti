@@ -76,7 +76,7 @@ variable {O : Type*} [CommRing O]
 
 /-- For `q > 1`, the series `g` satisfies `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`. For `π = p`
 and `q = pʰ` with `h ≥ 1`, this `ℓ` is Honda's logarithm `TauCeti.hondaLog`
-(`TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`). To avoid denominators
+(`Units.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`). To avoid denominators
 the equation is expressed through partial sums: for every `N`, the series `∑ₖ πᴺ⁻ᵏ g ^ qᵏ` and
 `πᴺ⁺¹ X + ∑ₖ πᴺ⁻ᵏ X ^ qᵏ⁺¹`, over `k ≤ N`, agree modulo `X ^ qᴺ⁺¹`. For `q ≤ 1` these congruences
 are the definition, but they do not express an equation for `ℓ`: they are modulo `1` for `q = 0` and

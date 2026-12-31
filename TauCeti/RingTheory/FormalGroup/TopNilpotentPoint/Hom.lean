@@ -22,9 +22,9 @@ series `∑ fₙ xⁿ`. Zero constant term ensures that this value is again topo
 These maps preserve identities and composition and commute with continuous algebra maps.
 Consequently, a formal group isomorphism induces a natural additive equivalence on points.
 A homomorphism whose series becomes `X ^ q` over `A` raises coordinates to the `q`-th power
-(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`). If `q ≠ 0` and
-every topologically nilpotent element of `A` has exactly one topologically nilpotent `q`-th root,
-the induced map is bijective
+(`TauCeti.FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow`). If every
+topologically nilpotent element of `A` has exactly one topologically nilpotent `q`-th root, the
+induced map is bijective
 (`TauCeti.FormalGroupHom.bijective_toTopNilpotentPointHom_of_map_eq_X_pow`).
 To first order, a homomorphism is multiplication by its linear coefficient
 (`TauCeti.FormalGroupHom.exists_val_toTopNilpotentPointHom_eq`).
@@ -119,12 +119,11 @@ theorem val_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G) {q :
     ← PowerSeries.eval₂_map continuous_id continuous_of_discreteTopology x.hasEval, h,
     ← Polynomial.coe_X, ← Polynomial.coe_pow, PowerSeries.eval₂_coe, Polynomial.eval₂_X_pow]
 
-/-- If the series of `f` becomes `X ^ q` over `A`, with `q` positive, and every topologically
-nilpotent element of `A` has exactly one topologically nilpotent `q`-th root, then `f` acts
-bijectively on the points over `A`. -/
+/-- If the series of `f` becomes `X ^ q` over `A`, and every topologically nilpotent
+element of `A` has exactly one topologically nilpotent `q`-th root, then `f` acts bijectively on the
+points over `A`. -/
 theorem bijective_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G)
-    {q : ℕ} (hq : q ≠ 0)
-    (h : f.toPowerSeries.map (algebraMap R A) = PowerSeries.X ^ q)
+    {q : ℕ} (h : f.toPowerSeries.map (algebraMap R A) = PowerSeries.X ^ q)
     (hinj : Set.InjOn (fun t : A ↦ t ^ q) {t | IsTopologicallyNilpotent t})
     (hsurj : ∀ x : A, IsTopologicallyNilpotent x → ∃ t, t ^ q = x) :
     Function.Bijective (f.toTopNilpotentPointHom A) := by
@@ -132,8 +131,12 @@ theorem bijective_toTopNilpotentPointHom_of_map_eq_X_pow (f : FormalGroupHom F G
   · simpa only [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h] using
       congrArg FormalGroup.TopNilpotentPoint.val hxy
   · obtain ⟨t, ht : t ^ q = x.val⟩ := hsurj x.val x.hasEval
-    refine ⟨⟨t, (isTopologicallyNilpotent_pow_iff hq).1 (ht ▸ x.hasEval)⟩,
-      FormalGroup.TopNilpotentPoint.ext ?_⟩
+    -- For `q = 0` the root `t` need not be topologically nilpotent, but then `x` is itself a root.
+    obtain ⟨t, htn, ht⟩ : ∃ t, IsTopologicallyNilpotent t ∧ t ^ q = x.val := by
+      rcases eq_or_ne q 0 with rfl | hq
+      · exact ⟨x.val, x.hasEval, by simpa using ht⟩
+      · exact ⟨t, (isTopologicallyNilpotent_pow_iff hq).1 (ht ▸ x.hasEval), ht⟩
+    refine ⟨⟨t, htn⟩, FormalGroup.TopNilpotentPoint.ext ?_⟩
     rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ h]
     exact ht
 

@@ -91,12 +91,8 @@ theorem range_val_idealPointSubgroup (F : FormalGroup R) (I : Ideal A) :
 coordinates congruent modulo `I`. The ideal need not be closed. -/
 theorem val_sub_val_mem_of_sub_mem_idealPointSubgroup (F : FormalGroup R) {I : Ideal A}
     {x y : F.TopNilpotentPoint A} (h : x - y ∈ F.idealPointSubgroup I) : x.val - y.val ∈ I := by
-  -- As `x = (x - y) + y`, the coordinates of `x` and `y` differ by a multiple of that of `x - y`.
-  obtain ⟨c, hc⟩ := TopNilpotentPoint.exists_val_add_eq F (x - y) y
-  rw [sub_add_cancel] at hc
-  have hx : x.val - y.val = (x - y).val * (1 + y.val * c) := by linear_combination hc
-  rw [hx]
-  exact I.mul_mem_right _ ((F.mem_idealPointSubgroup I _).1 h)
+  exact I.mem_of_dvd (TopNilpotentPoint.associated_val_sub F x y).dvd
+    ((F.mem_idealPointSubgroup I _).1 h)
 
 end FormalGroup
 

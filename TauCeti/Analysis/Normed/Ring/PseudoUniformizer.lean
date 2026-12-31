@@ -473,7 +473,12 @@ def reductionAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.to
 @[simp]
 theorem reductionAlgHom_apply (a : S) :
     ϖ.reductionAlgHom hτ hadd halg a =
-      Ideal.Quotient.mk _ ⟨τ a, Subring.mem_unitClosedBall.2 (hτ a)⟩ := (rfl)
+      Ideal.Quotient.mk _ ⟨τ a, Subring.mem_unitClosedBall.2 (hτ a)⟩ := by
+  -- `RingHom.mk'` has no coercion lemma, so its value is unfolded by definition.
+  have h : ϖ.reductionAlgHom hτ hadd halg a = (Ideal.Quotient.mk _).toMonoidHom.comp
+    (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)) a := rfl
+  rw [h, MonoidHom.comp_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  congr 1
 
 end ReductionAlgHom
 

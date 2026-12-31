@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Topology
 public import Mathlib.RingTheory.Henselian
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.MulAction
@@ -56,7 +55,7 @@ the valuation ring of a nonarchimedean field.
   unit ball lie in it.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
-* `TauCeti.norm_map_lt_one_of_isTopologicallyNilpotent`: a multiplicative map with values of norm
+* `IsPowMul.norm_map_lt_one_of_isTopologicallyNilpotent`: a multiplicative map with values of norm
   less than one near zero has such values at topologically nilpotent elements, when the target
   seminorm is power-multiplicative.
 * `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving multiplicative map continuous
@@ -215,9 +214,9 @@ theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [Semino
 /-- Let `f` be a multiplicative map to a seminormed ring with power-multiplicative seminorm. If the
 values of `f` near zero have norm less than one, then so does its value at every topologically
 nilpotent element. -/
-theorem norm_map_lt_one_of_isTopologicallyNilpotent {R S F : Type*} [MonoidWithZero R]
-    [TopologicalSpace R] [SeminormedRing S] [FunLike F R S] [MulHomClass F R S] {f : F}
-    (hS : IsPowMul (‖·‖ : S → ℝ)) (hf : ∀ᶠ x in 𝓝 0, ‖f x‖ < 1) {x : R}
+theorem _root_.IsPowMul.norm_map_lt_one_of_isTopologicallyNilpotent {R S F : Type*}
+    [MonoidWithZero R] [TopologicalSpace R] [SeminormedRing S] [FunLike F R S]
+    [MulHomClass F R S] {f : F} (hS : IsPowMul (‖·‖ : S → ℝ)) (hf : ∀ᶠ x in 𝓝 0, ‖f x‖ < 1) {x : R}
     (hx : IsTopologicallyNilpotent x) : ‖f x‖ < 1 :=
   (hS.comp (MulHomClass.isPowMul f)).apply_lt_one_of_isTopologicallyNilpotent hf hx
 
@@ -226,7 +225,7 @@ elements of norm less than one when the target seminorm is power-multiplicative.
 theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] [SeminormedRing S]
     [FunLike F R S] [MulHomClass F R S] [ZeroHomClass F R S] {f : F}
     (hS : IsPowMul (‖·‖ : S → ℝ)) (hf : ContinuousAt f 0) {x : R} (hx : ‖x‖ < 1) : ‖f x‖ < 1 := by
-  refine norm_map_lt_one_of_isTopologicallyNilpotent hS ?_
+  refine hS.norm_map_lt_one_of_isTopologicallyNilpotent ?_
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
   exact hf.norm.eventually_lt_const (by simp)
 

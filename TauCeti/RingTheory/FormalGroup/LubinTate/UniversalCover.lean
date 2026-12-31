@@ -81,8 +81,7 @@ theorem bijective_toTopNilpotentPointHom {O : Type*} [CommRing O] [IsLocalRing O
     (hinj : Set.InjOn (fun x : S ↦ x ^ q) {x | IsTopologicallyNilpotent x})
     (hroot : ∀ x : S, IsTopologicallyNilpotent x → ∃ y, y ^ q = x) :
     Function.Bijective (f.toTopNilpotentPointHom S) :=
-  f.bijective_toTopNilpotentPointHom_of_map_eq_X_pow hf.exponent_ne_zero (hf.map_eq_X_pow hker)
-    hinj hroot
+  f.bijective_toTopNilpotentPointHom_of_map_eq_X_pow (hf.map_eq_X_pow hker) hinj hroot
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
   {g : PowerSeries O}
