@@ -732,7 +732,8 @@ private lemma isReciprocal_diagonalClass :
     IsReciprocal 1 fun t : Fin (n + 1) → k ↦ diagonalClass k n (simplexPointCycle k t) where
   eq_zero h := by rw [simplexPointCycle_eq_zero h, map_zero]
   sum_eq_zero {t} ht hT hT' {s} hs hne := by
-    obtain ⟨C, hC⟩ := exists_simplicialFace_eq_sum_simplexPointCycle (e := laurentEval (R := k))
+    classical
+    obtain ⟨C, -, hC⟩ := exists_simplicialFace_eq_sum_simplexPointCycle (e := laurentEval (R := k))
       ringKrullDim_laurentPolynomial ker_laurentEval (ht.trans (map_one _))
       (top_le_iff.mp (LaurentPolynomial.adjoin_T_one_T_neg_one k ▸
         Algebra.adjoin_le (Set.insert_subset hT (Set.singleton_subset_iff.mpr hT')))) hs hne
