@@ -64,6 +64,8 @@ Kac.
   from skew-symmetry on the indeterminates.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracket`: a homomorphism of differential rings
   preserves brackets if it does so on the indeterminates.
+* `TauCeti.DifferentialPolynomial.lambdaBracket_eq_map_of_leftInverse`: a formula for the brackets
+  of the indeterminates in terms of a differential retraction holds for all brackets.
 
 ## References
 
@@ -252,6 +254,32 @@ theorem map_lambdaBracket {H' : Matrix κ κ (deriv K κ).OperatorRing}
   | add a c ha hc => simp [ha, hc]
   | mul a c ha hc => simp [ha, hc]
   | deriv a ha => simp [hφ, ha]
+
+/-- **λ-brackets and differential retractions.** Let `ψ` be a homomorphism of differential rings
+with a left inverse `φ`. If the λ-bracket of `G` is computed on the indeterminates by applying `φ`
+to the λ-bracket of `H` for their images under `ψ`, then it is computed in this way for all
+differential polynomials. Neither `φ` nor `ψ` has to preserve λ-brackets. -/
+theorem lambdaBracket_eq_map_of_leftInverse {G : Matrix κ κ (deriv K κ).OperatorRing}
+    {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hφ : ∀ a, φ (deriv k ι a) = deriv K κ (φ a))
+    {ψ : DifferentialPolynomial K κ →+* DifferentialPolynomial k ι}
+    (hψ : ∀ a, ψ (deriv K κ a) = deriv k ι (ψ a)) (hφψ : Function.LeftInverse φ ψ)
+    (hG : ∀ i j, G i j = map φ hφ (lambdaBracket H (ψ (X (i, 0))) (ψ (X (j, 0)))))
+    (a b : DifferentialPolynomial K κ) :
+    lambdaBracket G a b = map φ hφ (lambdaBracket H (ψ a) (ψ b)) := by
+  have hC (r : K) : deriv k ι (ψ (C r)) = 0 := by rw [← hψ]; simp
+  induction a using induction_on_deriv with
+  | C r => simp [lambdaBracket_eq_zero_left H (hC r)]
+  | X i =>
+    induction b using induction_on_deriv with
+    | C r => simp [lambdaBracket_eq_zero_right H _ (hC r)]
+    | X j => simp [hG]
+    | add b c hb hc => simp [hb, hc]
+    | mul b c hb hc => simp [smul_eq_C_mul, hb, hc, hφψ _]
+    | deriv b hb => simp [hψ, hb]
+  | add a c ha hc => simp [ha, hc]
+  | mul a c ha hc => simp [ha, hc, hφψ _]
+  | deriv a ha => simp [hψ, ha]
 
 /-- The λ-bracket commutes with a change of the ring of constants. -/
 theorem map_lambdaBracket_map (ψ : k →+* K) (a b : DifferentialPolynomial k ι) :

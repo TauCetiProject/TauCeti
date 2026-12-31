@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Data.Finset.NatAntidiagonal
+public import Mathlib.Data.Nat.Choose.Basic
 
 /-!
 # Products over finitely supported functions
@@ -23,6 +25,9 @@ nonzero terms, which is `0` by convention, stays one.
 
 It also evaluates a nested product over a family of finitely supported functions `g a`, restricted
 to a finite set of pairs, as a product over these pairs (`Finsupp.prod_prod_ite_mem`).
+
+Finally, it computes the coefficients of the polynomial `p λⁱ (λ + μ)ʲ` in two variables, written
+as a finitely supported function (`Finsupp.sum_single_antidiagonal_apply`).
 -/
 
 public section
@@ -75,5 +80,29 @@ theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [D
     have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh])
     have h1 : f a ≠ 0 := fun h0 ↦ h2 (by simp [hg a h0])
     exact ⟨⟨a, b⟩, by simp_all, hne, rfl⟩
+
+open Finset.HasAntidiagonal (antidiagonal mem_antidiagonal) in
+/-- **The coefficient of `λᵐ μⁿ` in `p λⁱ (λ + μ)ʲ`** is `j.choose n • p` if `i + j = m + n`, and
+zero otherwise. A polynomial in `λ` and `μ` is written as the finitely supported function of its
+coefficients, and `(λ + μ)ʲ` is expanded by the binomial theorem. -/
+theorem sum_single_antidiagonal_apply {M : Type*} [AddCommMonoid M] (i j m n : ℕ) (p : M) :
+    ∑ q ∈ antidiagonal j, single (i + q.1, q.2) (j.choose q.1 • p) (m, n) =
+      if i + j = m + n then j.choose n • p else 0 := by
+  classical
+  simp only [single_apply, Prod.mk.injEq]
+  split_ifs with h
+  · rcases le_or_gt n j with hn | hn
+    · rw [Finset.sum_eq_single_of_mem (j - n, n) (by simp [hn]) fun q hq hne ↦
+          ite_eq_right fun h' ↦ hne ?_,
+        ite_eq_left ⟨by dsimp only; omega, rfl⟩, Nat.choose_symm hn]
+      rw [mem_antidiagonal] at hq
+      ext <;> dsimp only <;> omega
+    · rw [Nat.choose_eq_zero_of_lt hn, zero_smul]
+      refine Finset.sum_eq_zero fun q hq ↦ ite_eq_right ?_
+      rw [mem_antidiagonal] at hq
+      omega
+  · refine Finset.sum_eq_zero fun q hq ↦ ite_eq_right ?_
+    rw [mem_antidiagonal] at hq
+    omega
 
 end Finsupp

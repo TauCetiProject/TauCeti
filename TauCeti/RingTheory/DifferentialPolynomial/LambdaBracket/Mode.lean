@@ -55,9 +55,10 @@ identity from the Poisson bracket.
   `TauCeti.DifferentialPolynomial.IsModeBracket.matrix_unique`: a matrix `H` has at most one such
   `ρ`, and `ρ` comes from at most one matrix if `k` is torsion-free.
 * `TauCeti.DifferentialPolynomial.IsModeBracket.map_lambdaBracket`: a homomorphism which preserves
-  the Poisson brackets of the modes of `a` and `b` preserves `{a_λ b}`.
+  the Poisson brackets of the modes of `a` and `b` preserves `{a_λ b}`, if the constants of the
+  target are torsion-free.
 * `TauCeti.DifferentialPolynomial.IsModeBracket.coeff_lambdaBracket_jacobi`: the Jacobi identity for
-  a λ-bracket which has a mode bracket.
+  a λ-bracket which has a mode bracket, if `k` is torsion-free.
 
 ## References
 
@@ -186,13 +187,21 @@ theorem mapDerivation_mode (m : ℤ) (a b : DifferentialPolynomial k ι) :
     rw [← h.residue_coeff, coeff_mapDerivation, coeff_ofLaurentSeries_single_mul, one_smul,
       mode_apply]
 
+/-- The coefficients of the values of `{a_λ b}` at the monomials are brackets of modes: the
+coefficient of `tⁿ` in `∑ pᵣ(q) (d/dt)ʳ tᵐ`, for `{a_λ b} = ∑ pᵣ λʳ`, is `{a[m], b[-n-1]}`. -/
+theorem coeff_universalOperator_lambdaBracket_smul_single (m n : ℤ)
+    (a b : DifferentialPolynomial k ι) :
+    coeff n (universalOperator k ι (lambdaBracket H a b) • ofLaurentSeries ι k (single m 1)) =
+      ρ (mode m a) (mode (-1 - n) b) := by
+  rw [← h.mapDerivation_mode, coeff_mapDerivation, coeff_universalValue]
+
 /-- **The bracket of two modes** is given by the λ-bracket `{a_λ b} = ∑ pᵣ λʳ`:
 `{a[m], b[n]} = ∑ᵣ m (m - 1) ⋯ (m - r + 1) pᵣ[m + n - r]`. -/
 theorem mode_mode (m n : ℤ) (a b : DifferentialPolynomial k ι) :
     ρ (mode m a) (mode n b) = ∑ r ∈ (lambdaBracket H a b).toFinsupp.support,
       (descPochhammer ℤ r).eval m •
         mode (m + n - r) (OreExtension.coeff (lambdaBracket H a b) r) := by
-  simpa only [one_smul, ← h.mapDerivation_mode, coeff_mapDerivation, ← mode_apply] using
+  simpa only [one_smul, h.coeff_universalOperator_lambdaBracket_smul_single, sub_sub_cancel] using
     coeff_universalOperator_smul_single (lambdaBracket H a b) m n 1
 
 /-- The bracket of the zeroth mode `a[0] = Res a(q) dt` with a mode of `b` is the mode of the
@@ -233,33 +242,37 @@ Poisson bracket of the modes imply identities for the λ-bracket. -/
 
 namespace IsModeBracket
 
-variable [HasUniqueDiv k] {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
+variable {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
 
-/-- A Poisson bracket is the mode bracket of at most one matrix `H`. -/
-theorem matrix_unique {H' : Matrix ι ι (deriv k ι).OperatorRing} (h : IsModeBracket H ρ)
-    (h' : IsModeBracket H' ρ) : H = H' :=
+/-- If `k` is torsion-free as an abelian group, then a Poisson bracket is the mode bracket of at
+most one matrix `H`. -/
+theorem matrix_unique [HasUniqueDiv k] {H' : Matrix ι ι (deriv k ι).OperatorRing}
+    (h : IsModeBracket H ρ) (h' : IsModeBracket H' ρ) : H = H' :=
   Matrix.ext fun i j ↦ universalOperator_ext fun m ↦ CompletedLaurentSeries.ext fun n ↦
     (h.coord_coord i j m n).symm.trans (h'.coord_coord i j m n)
 
 /-- **From brackets of modes to λ-brackets.** Let `φ` be a homomorphism of differential algebras
 between differential polynomials and `Φ` the corresponding homomorphism between the algebras of
-functions. If `Φ` maps the brackets of the modes of `a` and `b` to those of the modes of `a'` and
-`b'`, then `φ` maps the λ-bracket of `a` and `b` to that of `a'` and `b'`. Neither `Φ` nor `φ` has
-to preserve the brackets of other elements. Usually `a'` is `φ a` and `b'` is `φ b`. -/
-theorem map_lambdaBracket {κ : Type*} {G : Matrix κ κ (deriv k κ).OperatorRing}
-    {σ : PoissonBracket k (LaurentCoordinateAlgebra κ k)} (h : IsModeBracket H ρ)
-    (h' : IsModeBracket G σ) {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial k κ}
-    (hφ : ∀ P, φ (deriv k ι P) = deriv k κ (φ P))
-    {Φ : LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra κ k}
+functions. The rings of constants `k` and `K` may differ; the abelian group `K` has to be
+torsion-free, and `Φ` only has to be additive. If `Φ` maps the brackets of the modes of `a` and `b`
+to those of the modes of `a'` and `b'`, then `φ` maps the λ-bracket of `a` and `b` to that of `a'`
+and `b'`. Neither `Φ` nor `φ` has to preserve the brackets of other elements. Usually `a'` is `φ a`
+and `b'` is `φ b`. -/
+theorem map_lambdaBracket {K κ F : Type*} [CommRing K] [HasUniqueDiv K]
+    {G : Matrix κ κ (deriv K κ).OperatorRing}
+    {σ : PoissonBracket K (LaurentCoordinateAlgebra κ K)} (h : IsModeBracket H ρ)
+    (h' : IsModeBracket G σ) {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
+    [FunLike F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
+    [AddMonoidHomClass F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : F}
     (hΦ : ∀ m P, Φ (mode m P) = mode m (φ P)) {a b : DifferentialPolynomial k ι}
-    {a' b' : DifferentialPolynomial k κ}
+    {a' b' : DifferentialPolynomial K κ}
     (hab : ∀ m n, Φ (ρ (mode m a) (mode n b)) = σ (mode m a') (mode n b')) :
-    map φ hφ (lambdaBracket H a b) = lambdaBracket G a' b' := by
-  refine universalOperator_ext fun m ↦ CompletedLaurentSeries.ext fun n ↦ ?_
-  obtain ⟨n, rfl⟩ : ∃ n', n = -1 - n' := ⟨-1 - n, (sub_sub_cancel _ _).symm⟩
-  rw [← map_coeff_universalOperator_smul_single hφ hΦ, ← h.mapDerivation_mode,
-    ← h'.mapDerivation_mode, coeff_mapDerivation, coeff_mapDerivation, ← mode_apply, ← mode_apply,
-    hab]
+    map φ hφ (lambdaBracket H a b) = lambdaBracket G a' b' :=
+  universalOperator_ext fun m ↦ CompletedLaurentSeries.ext fun n ↦ by
+    rw [← map_coeff_universalOperator_smul_single hφ hΦ,
+      h.coeff_universalOperator_lambdaBracket_smul_single,
+      h'.coeff_universalOperator_lambdaBracket_smul_single, hab]
 
 end IsModeBracket
 
@@ -269,71 +282,14 @@ open Finset.HasAntidiagonal (antidiagonal mem_antidiagonal)
 
 variable {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
 
-/-- The value `∑ p_(r,s)(q) x⁽ʳ⁾ y⁽ˢ⁾` at the universal tuple `q` and two completed Laurent series
-`x` and `y` of a polynomial `∑ p_(r,s) λʳ μˢ` in two variables, given by its coefficients. -/
-private def pairSum (x y : ℱ) : (ℕ × ℕ →₀ DifferentialPolynomial k ι) →+ ℱ :=
-  Finsupp.liftAddHom fun p ↦ (AddMonoidHom.mulRight
-    ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y)).comp
-      (universalValue k ι : DifferentialPolynomial k ι →+ ℱ)
-
-private theorem pairSum_single (x y : ℱ) (p : ℕ × ℕ) (a : DifferentialPolynomial k ι) :
-    pairSum x y (.single p a) =
-      universalValue k ι a * ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) := by
-  simp [pairSum]
-
-/-- The polynomial in `λ` and `μ` is determined by its values at the monomials `tᵐ` and `tⁿ`. -/
-private theorem eq_zero_of_pairSum [HasUniqueDiv k] {Z : ℕ × ℕ →₀ DifferentialPolynomial k ι}
-    (h : ∀ m n : ℤ,
-      pairSum (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1)) Z = 0) :
-    Z = 0 := by
-  classical
-  have h' (m n : ℤ) : ∑ s ∈ Z.support.image Prod.snd, (∑ r ∈ Z.support.image Prod.fst,
-      universalValue k ι (Z (r, s)) * (derivative ι k)^[r] (ofLaurentSeries ι k (single m 1))) *
-        (derivative ι k)^[s] (ofLaurentSeries ι k (single n 1)) = 0 := by
-    rw [← h m n, pairSum, Finsupp.liftAddHom_apply, Finsupp.sum_of_support_subset Z
-      (s := Z.support.image Prod.fst ×ˢ Z.support.image Prod.snd) Finset.subset_product _ (by simp),
-      Finset.sum_product_right]
-    simp [Finset.sum_mul, mul_assoc]
-  ext1 ⟨r, s⟩
-  by_contra hZ
-  have hmem : (r, s) ∈ Z.support := Finsupp.mem_support_iff.2 hZ
-  refine hZ (universalValue_injective k ι ?_)
-  rw [zero_apply, map_zero]
-  -- The differential operators in `y`, and then those in `x`, are determined by these values.
-  exact eq_zero_of_forall_sum_mul_iterate_derivative_single
-    (x := fun r ↦ universalValue k ι (Z (r, s))) (fun m ↦
-      eq_zero_of_forall_sum_mul_iterate_derivative_single (h' m) (Finset.mem_image_of_mem _ hmem))
-    (Finset.mem_image_of_mem _ hmem)
-
-/-- The coefficient of `λᵐ μⁿ` in `p λⁱ (λ + μ)ʲ`. -/
-private theorem sum_single_antidiagonal_apply {M : Type*} [AddCommMonoid M] (i j m n : ℕ) (p : M) :
-    ∑ q ∈ antidiagonal j, Finsupp.single (i + q.1, q.2) (j.choose q.1 • p) (m, n) =
-      if (i, j) ∈ antidiagonal (m + n) then j.choose n • p else 0 := by
-  classical
-  simp only [Finsupp.single_apply, Prod.mk.injEq, mem_antidiagonal]
-  split_ifs with h
-  · rcases le_or_gt n j with hn | hn
-    · rw [Finset.sum_eq_single_of_mem (j - n, n) (by simp [hn]) fun q hq hne ↦
-          ite_eq_right fun h' ↦ hne ?_,
-        ite_eq_left ⟨by dsimp only; omega, rfl⟩, Nat.choose_symm hn]
-      rw [mem_antidiagonal] at hq
-      ext <;> dsimp only <;> omega
-    · rw [Nat.choose_eq_zero_of_lt hn, zero_smul]
-      refine Finset.sum_eq_zero fun q hq ↦ ite_eq_right ?_
-      rw [mem_antidiagonal] at hq
-      omega
-  · refine Finset.sum_eq_zero fun q hq ↦ ite_eq_right ?_
-    rw [mem_antidiagonal] at hq
-    omega
-
 namespace IsModeBracket
 
 variable (h : IsModeBracket H ρ)
 include h
 
 /-- The value of `{a_λ {b_μ c}}` at `x = tᵐ` and `y = tⁿ` is `{a[m], {b[n], c(q)}}`. -/
-private theorem pairSum_nested (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
-    pairSum (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1))
+private theorem universalBidifferential_nested (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
+    universalBidifferential (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1))
       ((lambdaBracket H b c).toFinsupp.sum fun s g ↦ (lambdaBracket H a g).toFinsupp.sum fun r p ↦
         .single (r, s) p) =
     mapDerivation (ρ (mode m a)) (h.continuous_apply _)
@@ -347,23 +303,23 @@ private theorem pairSum_nested (m n : ℤ) (a b c : DifferentialPolynomial k ι)
   rw [Derivation.leibniz, hy, smul_zero, zero_add, h.mapDerivation_mode, map_finsuppSum,
     universalOperator_smul_eq_sum, smul_eq_mul, Finsupp.mul_sum]
   refine Finsupp.sum_congr fun r _ ↦ ?_
-  rw [pairSum_single]
+  rw [universalBidifferential_single]
   ring
 
 /-- The value of `{b_μ {a_λ c}}` at `x = tᵐ` and `y = tⁿ` is `{b[n], {a[m], c(q)}}`. -/
-private theorem pairSum_nested' (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
-    pairSum (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1))
+private theorem universalBidifferential_nested' (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
+    universalBidifferential (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1))
       ((lambdaBracket H a c).toFinsupp.sum fun r g ↦ (lambdaBracket H b g).toFinsupp.sum fun s p ↦
         .single (r, s) p) =
     mapDerivation (ρ (mode n b)) (h.continuous_apply _)
       (mapDerivation (ρ (mode m a)) (h.continuous_apply _) (universalValue k ι c)) := by
-  rw [← h.pairSum_nested]
-  simp only [map_finsuppSum, pairSum_single, mul_comm]
+  rw [← h.universalBidifferential_nested]
+  simp only [map_finsuppSum, universalBidifferential_single, mul_comm]
 
 /-- The value of `{{a_λ b}_{λ+μ} c}` at `x = tᵐ` and `y = tⁿ` is `{{a[m], b[n]}, c(q)}`: the
 operator `(λ + μ)ʲ` stands for the `j`-th derivative of a product, by the Leibniz rule. -/
-private theorem pairSum_comp (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
-    pairSum (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1))
+private theorem universalBidifferential_comp (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
+    universalBidifferential (ofLaurentSeries ι k (single m 1)) (ofLaurentSeries ι k (single n 1))
       ((lambdaBracket H a b).toFinsupp.sum fun i g ↦ (lambdaBracket H g c).toFinsupp.sum fun j p ↦
         ∑ q ∈ antidiagonal j, .single (i + q.1, q.2) (j.choose q.1 • p)) =
     mapDerivation (ρ (ρ (mode m a) (mode n b))) (h.continuous_apply _) (universalValue k ι c) := by
@@ -391,15 +347,16 @@ private theorem pairSum_comp (m n : ℤ) (a b c : DifferentialPolynomial k ι) :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [map_mul (ofLaurentSeries ι k), ← hD, hL, Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [pairSum_single, ← Function.iterate_add_apply, add_comm q.1, map_nsmul, mul_smul_comm,
-    smul_mul_assoc]
+  rw [universalBidifferential_single, ← Function.iterate_add_apply, add_comm q.1, map_nsmul,
+    mul_smul_comm, smul_mul_assoc]
 
 /-- **The Jacobi identity for a λ-bracket with a mode bracket.** Let the λ-bracket be given by any
 matrix `H`, whose entries may have nonconstant coefficients. If it computes the brackets of modes
-for a Poisson bracket on the functions on tuples of Laurent series, then it satisfies the identity
+for a Poisson bracket on the functions on tuples of Laurent series, and if `k` is torsion-free as an
+abelian group, then it satisfies the identity
 `{a_λ {b_μ c}} - {b_μ {a_λ c}} = {{a_λ b}_{λ+μ} c}`. The statement compares the coefficients of
 `λᵐ μⁿ`, as in `TauCeti.DifferentialPolynomial.coeff_lambdaBracket_jacobi`, which is the case of a
-skew-adjoint matrix with constant coefficients, over any ring `k`. -/
+skew-adjoint matrix with constant coefficients, and needs no hypothesis on `k`. -/
 theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
     (a b c : DifferentialPolynomial k ι) :
     OreExtension.coeff (lambdaBracket H a (OreExtension.coeff (lambdaBracket H b c) n)) m -
@@ -407,14 +364,15 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
       ∑ p ∈ antidiagonal (m + n),
         p.2.choose n • OreExtension.coeff
           (lambdaBracket H (OreExtension.coeff (lambdaBracket H a b) p.1) c) p.2 := by
-  have key := eq_zero_of_pairSum (k := k) (ι := ι) (Z :=
+  have key := universalBidifferential_ext (k := k) (ι := ι) (Z :=
     ((lambdaBracket H b c).toFinsupp.sum fun s g ↦ (lambdaBracket H a g).toFinsupp.sum fun r p ↦
         .single (r, s) p) -
     ((lambdaBracket H a c).toFinsupp.sum fun r g ↦ (lambdaBracket H b g).toFinsupp.sum fun s p ↦
-        .single (r, s) p) -
-    ((lambdaBracket H a b).toFinsupp.sum fun i g ↦ (lambdaBracket H g c).toFinsupp.sum fun j p ↦
-        ∑ q ∈ antidiagonal j, .single (i + q.1, q.2) (j.choose q.1 • p))) fun m n ↦ by
-    rw [map_sub, map_sub, h.pairSum_nested, h.pairSum_nested', h.pairSum_comp]
+        .single (r, s) p)) (W :=
+    (lambdaBracket H a b).toFinsupp.sum fun i g ↦ (lambdaBracket H g c).toFinsupp.sum fun j p ↦
+        ∑ q ∈ antidiagonal j, .single (i + q.1, q.2) (j.choose q.1 • p)) fun m n ↦ by
+    rw [map_sub, h.universalBidifferential_nested, h.universalBidifferential_nested',
+      h.universalBidifferential_comp]
     refine CompletedLaurentSeries.ext fun l ↦ ?_
     simp [ρ.map_apply, Derivation.commutator_apply]
   replace key := DFunLike.congr_fun key (m, n)
@@ -426,10 +384,11 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
   have h₂ (r s : ℕ) (p : DifferentialPolynomial k ι) : Finsupp.single (r, s) p (m, n) =
       if (r, s) ∈ ({(m, n)} : Finset (ℕ × ℕ)) then p else 0 := by
     simp [Finsupp.single_apply, eq_comm]
+  have h₃ (i j : ℕ) : i + j = m + n ↔ (i, j) ∈ antidiagonal (m + n) := by rw [mem_antidiagonal]
   have hs {P : ℕ →₀ DifferentialPolynomial k ι} {Q : ℕ → ℕ →₀ DifferentialPolynomial k ι} :=
     Finsupp.sum_sum_ite_mem (N := DifferentialPolynomial k ι) (f := P) (g := Q)
   simp only [Finsupp.sum] at hs
-  simp only [sub_apply, zero_apply, Finsupp.sum, sum_apply, sum_single_antidiagonal_apply] at key
+  simp only [sub_apply, Finsupp.sum, sum_apply, Finsupp.sum_single_antidiagonal_apply, h₃] at key
   simp only [h₁ _ _ ((lambdaBracket H a _).toFinsupp _),
     h₂ _ _ ((lambdaBracket H b _).toFinsupp _)] at key
   rw [hs (Q := fun i ↦ (lambdaBracket H ((lambdaBracket H a b).toFinsupp i) c).toFinsupp)
@@ -437,7 +396,7 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
     hs (Q := fun i ↦ (lambdaBracket H a ((lambdaBracket H b c).toFinsupp i)).toFinsupp)
       (by simp +contextual) _ (h := fun _ _ q ↦ q) (by simp),
     hs (Q := fun i ↦ (lambdaBracket H b ((lambdaBracket H a c).toFinsupp i)).toFinsupp)
-      (by simp +contextual) _ (h := fun _ _ q ↦ q) (by simp), sub_eq_zero] at key
+      (by simp +contextual) _ (h := fun _ _ q ↦ q) (by simp)] at key
   simpa only [Finset.sum_singleton, ← OreExtension.coeff_def] using key
 
 end IsModeBracket

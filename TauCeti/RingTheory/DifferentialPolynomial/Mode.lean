@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLauren
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 import Mathlib.Order.Filter.AtTopBot.Group
 import TauCeti.RingTheory.LaurentSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Modes of differential polynomials
@@ -38,6 +37,8 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
 * `TauCeti.DifferentialPolynomial.mode m`: the `m`-th mode, a `k`-linear map to `A`.
 * `TauCeti.DifferentialPolynomial.universalOperator`: the evaluation of the coefficients of a
   differential operator at the universal tuple.
+* `TauCeti.DifferentialPolynomial.universalBidifferential x y`: the value at `x` and `y` of a
+  bidifferential operator, with coefficients evaluated at the universal tuple.
 
 ## Main results
 
@@ -52,12 +53,16 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
   coordinate algebras which correspond on the indeterminates correspond on all modes.
 * `TauCeti.DifferentialPolynomial.universalValue_injective`: a differential polynomial is determined
   by its modes, if `k` is torsion-free as an abelian group.
+* `TauCeti.DifferentialPolynomial.lift_ofPowerSeries`: the value of a differential polynomial at a
+  tuple of power series is a power series.
 * `TauCeti.DifferentialPolynomial.mode_mem_regularIdeal`: the modes `P[m]` with `m ≥ 0` vanish at
   tuples of power series.
 * `TauCeti.DifferentialPolynomial.coeff_universalOperator_smul_single`: the values of a differential
   operator at the monomials, in terms of modes.
 * `TauCeti.DifferentialPolynomial.universalOperator_ext`: a differential operator is determined by
   these values, if `k` is torsion-free as an abelian group.
+* `TauCeti.DifferentialPolynomial.universalBidifferential_ext`: the same for bidifferential
+  operators and pairs of monomials.
 
 ## References
 
@@ -213,8 +218,9 @@ theorem eval_mode (q : ι → R⸨X⸩) (hq : ∃ N, IsPoleBound q N) (m : ℤ)
       (lift (relativeLaurentSeriesDerivation k R) q P).coeff (-1 - m) := by
   rw [← mapCoeff_eval_universalValue q hq, CompletedLaurentSeries.coeff_mapCoeff, mode_apply]
 
-/-- The value of a differential polynomial at a tuple of power series is a power series. -/
-private theorem lift_ofPowerSeries (q : ι → PowerSeries R) (P : DifferentialPolynomial k ι) :
+/-- **The value of a differential polynomial at a tuple of power series is a power series**: the
+evaluation is compatible with the inclusion of the power series in the Laurent series. -/
+theorem lift_ofPowerSeries (q : ι → PowerSeries R) (P : DifferentialPolynomial k ι) :
     lift (relativeLaurentSeriesDerivation k R) (fun i ↦ (q i : R⸨X⸩)) P =
       (lift (PowerSeries.derivative.restrictScalars k) q P : R⸨X⸩) := by
   simpa only [HahnSeries.coe_ofPowerSeriesAlg] using
@@ -358,20 +364,80 @@ theorem universalOperator_ext [HasUniqueDiv k] {P Q : (deriv k ι).OperatorRing}
 
 /-- **The values of a differential operator at the monomials are natural.** If a homomorphism `Φ`
 sends the modes of every `P` to those of `φ P`, then it sends the coefficients of the values of an
-operator to those of its image under `φ`. -/
-theorem map_coeff_universalOperator_smul_single {κ : Type*}
-    {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial k κ}
-    (hφ : ∀ P, φ (deriv k ι P) = deriv k κ (φ P))
-    {Φ : LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAlgebra κ k}
+operator to those of its image under `φ`. The rings of constants may differ, and `Φ` only has to be
+additive. -/
+theorem map_coeff_universalOperator_smul_single {K κ F : Type*} [CommRing K]
+    {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
+    [FunLike F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
+    [AddMonoidHomClass F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : F}
     (hΦ : ∀ m P, Φ (mode m P) = mode m (φ P)) (P : (deriv k ι).OperatorRing) (m n : ℤ) :
     Φ (coeff n (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single m 1))) =
-      coeff n (universalOperator k κ (Derivation.OperatorRing.map φ hφ P) •
-        ofLaurentSeries κ k (HahnSeries.single m 1)) := by
+      coeff n (universalOperator K κ (Derivation.OperatorRing.map φ hφ P) •
+        ofLaurentSeries κ K (HahnSeries.single m 1)) := by
   obtain ⟨n, rfl⟩ : ∃ n', n = -1 - n' := ⟨-1 - n, (sub_sub_cancel _ _).symm⟩
   simp only [coeff_universalOperator_smul_single, Derivation.OperatorRing.toFinsupp_map, map_sum,
-    map_zsmul, one_smul, hΦ, Derivation.OperatorRing.coeff_map]
-  refine (Finset.sum_subset Finsupp.support_mapRange fun r _ hr ↦ ?_).symm
-  rw [Finsupp.notMem_support_iff, Finsupp.mapRange_apply, ← OreExtension.coeff_def] at hr
-  rw [hr, map_zero, smul_zero]
+    map_zsmul, one_smul, hΦ, OreExtension.coeff_def]
+  exact (Finsupp.sum_mapRange_index (f := φ) (hf := map_zero φ) (g := P.toFinsupp)
+    (h := fun r a ↦ (descPochhammer ℤ r).eval m • mode (m + n - r) a) (by simp)).symm
+
+/-! ### Bidifferential operators at the universal tuple -/
+
+/-- **The value of a bidifferential operator at the universal tuple.** A finitely supported family
+of differential polynomials `p_(r,s)` stands for the polynomial `∑ p_(r,s) λʳ μˢ` in two variables,
+or for the bidifferential operator `(x, y) ↦ ∑ p_(r,s) x⁽ʳ⁾ y⁽ˢ⁾`. Its value at two completed
+Laurent series `x` and `y` is `∑ p_(r,s)(q) x⁽ʳ⁾ y⁽ˢ⁾`, where `q` is the universal tuple. -/
+def universalBidifferential (x y : CompletedLaurentSeries ι k) :
+    (ℕ × ℕ →₀ DifferentialPolynomial k ι) →ₗ[k] CompletedLaurentSeries ι k :=
+  Finsupp.lsum k fun p ↦
+    LinearMap.mulRight k ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) ∘ₗ
+      (universalValue k ι).toLinearMap
+
+/-- The value of a bidifferential operator as a sum over its coefficients. -/
+theorem universalBidifferential_apply (x y : CompletedLaurentSeries ι k)
+    (Z : ℕ × ℕ →₀ DifferentialPolynomial k ι) :
+    universalBidifferential x y Z = Z.sum fun p a ↦
+      universalValue k ι a * ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) :=
+  (rfl)
+
+/-- The value of the bidifferential operator `(x, y) ↦ a x⁽ʳ⁾ y⁽ˢ⁾`. -/
+@[simp]
+theorem universalBidifferential_single (x y : CompletedLaurentSeries ι k) (p : ℕ × ℕ)
+    (a : DifferentialPolynomial k ι) :
+    universalBidifferential x y (.single p a) =
+      universalValue k ι a * ((derivative ι k)^[p.1] x * (derivative ι k)^[p.2] y) := by
+  simp [universalBidifferential_apply]
+
+/-- **A bidifferential operator is determined by its values at the pairs of monomials** `tᵐ` and
+`tⁿ` at the universal tuple. As in `TauCeti.DifferentialPolynomial.universalOperator_ext`, the
+abelian group `k` has to be torsion-free. -/
+theorem universalBidifferential_ext [HasUniqueDiv k]
+    {Z W : ℕ × ℕ →₀ DifferentialPolynomial k ι}
+    (h : ∀ m n : ℤ, universalBidifferential (ofLaurentSeries ι k (HahnSeries.single m 1))
+        (ofLaurentSeries ι k (HahnSeries.single n 1)) Z =
+      universalBidifferential (ofLaurentSeries ι k (HahnSeries.single m 1))
+        (ofLaurentSeries ι k (HahnSeries.single n 1)) W) : Z = W := by
+  classical
+  rw [← sub_eq_zero]
+  set Y := Z - W with hY
+  have h' (m n : ℤ) : ∑ s ∈ Y.support.image Prod.snd, (∑ r ∈ Y.support.image Prod.fst,
+      universalValue k ι (Y (r, s)) *
+        (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single m 1))) *
+          (derivative ι k)^[s] (ofLaurentSeries ι k (HahnSeries.single n 1)) = 0 := by
+    rw [← sub_eq_zero.2 (h m n), ← map_sub, ← hY, universalBidifferential_apply,
+      Finsupp.sum_of_support_subset Y (s := Y.support.image Prod.fst ×ˢ Y.support.image Prod.snd)
+        Finset.subset_product _ (by simp), Finset.sum_product_right]
+    simp [Finset.sum_mul, mul_assoc]
+  ext1 ⟨r, s⟩
+  by_contra hne
+  have hmem : (r, s) ∈ Y.support := Finsupp.mem_support_iff.2 hne
+  refine hne (universalValue_injective k ι ?_)
+  rw [zero_apply, map_zero]
+  -- The differential operators in `y`, and then those in `x`, are determined by these values.
+  exact CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single
+    (x := fun r ↦ universalValue k ι (Y (r, s))) (fun m ↦
+      CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single (h' m)
+        (Finset.mem_image_of_mem _ hmem))
+    (Finset.mem_image_of_mem _ hmem)
 
 end TauCeti.DifferentialPolynomial

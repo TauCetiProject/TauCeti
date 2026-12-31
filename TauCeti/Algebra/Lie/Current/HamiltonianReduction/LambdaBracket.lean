@@ -12,25 +12,28 @@ public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Virasoro
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.LambdaBracket
 import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Virasoro
-import TauCeti.Algebra.OreExtension.FormalAdjoint
 
 /-!
 # The λ-bracket of the Drinfeld–Sokolov reduction
 
 Let `𝔤` be a split semisimple Lie algebra over a field `K` of characteristic zero with principal
 `sl₂` triple `(2ρ^∨, e, f)`, let `κ` be a nondegenerate invariant form on `𝔤`, and let `p` be a
-basis of `ker (ad e)`. The Drinfeld–Sokolov coordinates `q_j` of a connection are the coefficients
-of its normal form `d + (f + ∑ j, q_j(t) ⊗ p_j) dt`, and the functions of tuples `q` carry the
-Drinfeld–Sokolov bracket `TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson`, a Poisson bracket on
-the topological algebra `TauCeti.LaurentCoordinateAlgebra ν K`. This file constructs a λ-bracket on
-the differential polynomials in the `q_j` and proves that it computes the Drinfeld–Sokolov brackets
-of all modes, the functions `q ↦ Res tᵐ P(q) dt` of differential polynomials `P`.
+basis of `ker (ad e)`. A connection `d + A dt` for which `A - f` has nonnegative weight for
+`ad (2ρ^∨)`, that is, a connection in the level set of the reduction, has a normal form
+`d + (f + ∑ j, q_j(t) ⊗ p_j) dt`. Its coefficients `q_j` are the Drinfeld–Sokolov coordinates of the
+connection, and the functions of tuples `q` carry the Drinfeld–Sokolov bracket
+`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson`, a Poisson bracket on the topological algebra
+`TauCeti.LaurentCoordinateAlgebra ν K`. This file constructs a λ-bracket on the differential
+polynomials in the `q_j` and proves that it computes the Drinfeld–Sokolov brackets of all modes, the
+functions `q ↦ Res tᵐ P(q) dt` of differential polynomials `P`.
 
-**Construction.** The reduction of a connection to its normal form makes sense over every
-commutative differential `K`-algebra. Over the differential polynomials in the coordinates
+**Construction.** The reduction of a connection in the level set to its normal form makes sense over
+every commutative differential `K`-algebra. Over the differential polynomials in the coordinates
 `y_i = κ(A, c_i)` of a connection `d + A dt`, for a basis `c` of `𝔤`, there is a connection of which
-all others are specializations (`TauCeti.CurrentAlgebra.polynomialConnection`). The coordinates of
-its normal form are differential polynomials `Q_j` in the `y_i`. Conversely, a differential
+all others are specializations (`TauCeti.CurrentAlgebra.polynomialConnection`). It does not lie in
+the level set, so it is first projected there, by a linear projection of `𝔤` onto the part of
+nonnegative weight (`Submodule.sliceProjection`). The coordinates of the normal form of the
+projected connection are differential polynomials `Q_j` in the `y_i`. Conversely, a differential
 polynomial in the `y_i` restricts to the slice of the normal forms, where `y_i` is
 `κ(f, c_i) + ∑ l, κ(p_l, c_i) q_l`. The λ-bracket of the generators is
 
@@ -103,19 +106,28 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 section Restrict
 
-variable {ι ν K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν]
-  (c : Basis ι K V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
+section Semiring
+
+variable {ι ν K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V] [Fintype ν]
+  (c : ι → V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
 
 /-- **Restriction of differential polynomials to the slice** `d + (f + ∑ j, q j ⊗ p j) dt`. A
-differential polynomial in the coordinates `y_i = κ(A, c i)` of the connections `d + A dt` restricts
-to one in the `q j`, by the substitution of `κ(f, c i) + ∑ l, κ(p l, c i) q l` for `y_i`. -/
+differential polynomial in the functions `y_i = κ(A, c i)` of the connections `d + A dt`, for any
+family `c`, restricts to one in the `q j`, by the substitution of `κ(f, c i) + ∑ l, κ(p l, c i) q l`
+for `y_i`. -/
 def restrictSlicePolynomial : DifferentialPolynomial K ι →ₐ[K] DifferentialPolynomial K ν :=
   lift (deriv K ν) fun i ↦ C (κ f (c i)) + ∑ l, κ (p l) (c i) • X (l, 0)
 
+/-- Restriction to the slice is a substitution. -/
+theorem restrictSlicePolynomial_def : restrictSlicePolynomial c κ f p =
+    lift (deriv K ν) fun i ↦ C (κ f (c i)) + ∑ l, κ (p l) (c i) • X (l, 0) :=
+  (rfl)
+
+/-- The restrictions of the derivatives of the indeterminates. -/
 @[simp]
-theorem restrictSlicePolynomial_X_zero (i : ι) :
-    restrictSlicePolynomial c κ f p (X (i, 0)) = C (κ f (c i)) + ∑ l, κ (p l) (c i) • X (l, 0) :=
-  lift_X _ _ (i, 0)
+theorem restrictSlicePolynomial_X (q : ι × ℕ) : restrictSlicePolynomial c κ f p (X q) =
+    (deriv K ν)^[q.2] (C (κ f (c q.1)) + ∑ l, κ (p l) (c q.1) • X (l, 0)) :=
+  lift_X _ _ q
 
 /-- Restriction to the slice commutes with translation. -/
 @[simp]
@@ -129,7 +141,13 @@ coefficients: the coefficients are restricted. The values of λ-brackets are suc
 def restrictSliceOperator : (deriv K ι).OperatorRing →+* (deriv K ν).OperatorRing :=
   Derivation.OperatorRing.map
     (restrictSlicePolynomial c κ f p : DifferentialPolynomial K ι →+* DifferentialPolynomial K ν)
-    fun P ↦ by simp
+    (restrictSlicePolynomial_deriv c κ f p)
+
+/-- Restriction of differential operators to the slice is `Derivation.OperatorRing.map`. -/
+theorem restrictSliceOperator_def : restrictSliceOperator c κ f p = Derivation.OperatorRing.map
+    (restrictSlicePolynomial c κ f p : DifferentialPolynomial K ι →+* DifferentialPolynomial K ν)
+    (restrictSlicePolynomial_deriv c κ f p) :=
+  (rfl)
 
 @[simp]
 theorem coeff_restrictSliceOperator (P : (deriv K ι).OperatorRing) (r : ℕ) :
@@ -147,6 +165,11 @@ theorem restrictSliceOperator_C (P : DifferentialPolynomial K ι) :
 theorem restrictSliceOperator_X :
     restrictSliceOperator c κ f p OreExtension.X = OreExtension.X :=
   Derivation.OperatorRing.map_X ..
+
+end Semiring
+
+variable {ι ν K V : Type*} [CommRing K] [AddCommMonoid V] [Module K V] [Fintype ν]
+  (c : ι → V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
 
 /-- Restriction to the slice commutes with formal adjoints. -/
 theorem formalAdjoint_restrictSliceOperator (P : (deriv K ι).OperatorRing) :
@@ -183,35 +206,6 @@ end RestrictMode
 
 /-! ### Invariant extensions of differential polynomials -/
 
-section Universal
-
-variable {ι K V : Type*} [Fintype ι] [CommRing K]
-
-/-- **The universal connection over the differential polynomials** in the coordinates `y_i`: the
-connection `∑ i, y_i ⊗ c' i`, for the basis `c'` of `V` which is dual to `c` with respect to `κ`. -/
-def polynomialConnection [AddCommGroup V] [Module K V] (c : Basis ι K V)
-    {κ : LinearMap.BilinForm K V} (hκb : Function.Bijective κ) :
-    DifferentialPolynomial K ι ⊗[K] V :=
-  ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i)
-
-theorem polynomialConnection_def [AddCommGroup V] [Module K V] (c : Basis ι K V)
-    {κ : LinearMap.BilinForm K V} (hκb : Function.Bijective κ) : polynomialConnection c hκb =
-      ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i) :=
-  (rfl)
-
-/-- **Every connection is a specialization of the universal one**, along the substitution of its
-coordinates `κ(A, c i)` for the indeterminates `y_i`. -/
-theorem map_polynomialConnection [LieRing V] [LieAlgebra K V] (c : Basis ι K V)
-    {κ : LinearMap.BilinForm K V} (hκb : Function.Bijective κ) {S : Type*} [CommRing S]
-    [Algebra K S] (A : S⸨X⸩ ⊗[K] V) :
-    ExtendScalars.map (lift (relativeLaurentSeriesDerivation K S) (connectionCoordinates c κ A))
-      LieHom.id (polynomialConnection c hκb) = A := by
-  classical
-  refine (connectionCoordinates_bijective c hκb).injective (funext fun i ↦ ?_)
-  simp [polynomialConnection, Finsupp.single_apply]
-
-end Universal
-
 section Extend
 
 variable {ι ν K 𝔤 : Type*} [Fintype ι] [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
@@ -225,13 +219,23 @@ functions `TauCeti.CurrentAlgebra.extendSlice`, the connection is first projecte
 where the normal form is defined. -/
 def extendSlicePolynomial : DifferentialPolynomial K ν →ₐ[K] DifferentialPolynomial K ι :=
   lift (deriv K ι) (t.normalFormCoordinates (deriv K ι) p
-    (sliceProjection ((LieFiltration.ofEigenspaceAd K h).layer 0) f (polynomialConnection c hκb)))
+    (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f (polynomialConnection c hκb)))
 
-theorem extendSlicePolynomial_X_zero (j : ν) :
-    extendSlicePolynomial c hκb t p (X (j, 0)) = t.normalFormCoordinates (deriv K ι) p
-      (sliceProjection ((LieFiltration.ofEigenspaceAd K h).layer 0) f
-        (polynomialConnection c hκb)) j :=
-  lift_X _ _ (j, 0)
+/-- The invariant extension is a substitution. -/
+theorem extendSlicePolynomial_def : extendSlicePolynomial c hκb t p =
+    lift (deriv K ι) (t.normalFormCoordinates (deriv K ι) p
+      (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f
+        (polynomialConnection c hκb))) :=
+  (rfl)
+
+/-- The invariant extensions of the derivatives of the coordinates `q_j` are the derivatives of the
+differential polynomials `Q_j`. -/
+@[simp]
+theorem extendSlicePolynomial_X (q : ν × ℕ) : extendSlicePolynomial c hκb t p (X q) =
+    (deriv K ι)^[q.2] (t.normalFormCoordinates (deriv K ι) p
+      (((LieFiltration.ofEigenspaceAd K h).layer 0).sliceProjection f
+        (polynomialConnection c hκb)) q.1) :=
+  lift_X _ _ q
 
 /-- The invariant extension commutes with translation. -/
 @[simp]
@@ -250,11 +254,13 @@ theorem extendSlice_mode (m : ℤ) (P : DifferentialPolynomial K ν) :
   -- Specialize the universal connection to `A`; normal forms are natural.
   have h := t.normalFormCoordinates_map p
     (lift (relativeLaurentSeriesDerivation K K) (connectionCoordinates c κ A))
-    (fun b ↦ (lift_deriv _ _ b).symm) (sliceProjection_sub_mem _ f (polynomialConnection c hκb))
-  rw [map_sliceProjection, map_polynomialConnection] at h
+    (fun b ↦ (lift_deriv _ _ b).symm)
+    (Submodule.sliceProjection_sub_mem _ f (polynomialConnection c hκb))
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, Submodule.rTensor_sliceProjection,
+    rTensor_lift_connectionCoordinates_polynomialConnection] at h
   rw [evalConnection_extendSlice_eq_eval_sliceProjection, eval_coord,
     evalConnection_eq_eval c κ rfl (exists_isPoleBound_connectionCoordinates c κ A), eval_mode,
-    extendSlicePolynomial_X_zero, h]
+    extendSlicePolynomial_X, Function.iterate_zero_apply, h]
 
 /-- The restriction to the slice of the invariant extension of `P` is `P`. -/
 @[simp]
@@ -288,6 +294,24 @@ theorem formalAdjoint_drinfeldSokolovMatrix (hκs : κ.IsSymm) (i j : ν) :
     formalAdjoint_lambdaBracket (formalAdjoint_affineMatrix c hκs), map_neg,
     drinfeldSokolovMatrix_apply]
 
+/-- **The Drinfeld–Sokolov λ-bracket in terms of invariant extensions.** The formula which defines
+`{q_i λ q_j}` holds for all differential polynomials `P` and `Q` in the Drinfeld–Sokolov
+coordinates: `{P λ Q}` is the restriction to the slice of the affine λ-bracket of their invariant
+extensions. The restriction itself does not preserve the λ-brackets of arbitrary differential
+polynomials. -/
+theorem lambdaBracket_drinfeldSokolovMatrix (P Q : DifferentialPolynomial K ν) :
+    lambdaBracket (drinfeldSokolovMatrix c hκb t p) P Q =
+      restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤)) (lambdaBracket (affineMatrix c κ)
+        (extendSlicePolynomial c hκb t p P) (extendSlicePolynomial c hκb t p Q)) :=
+  lambdaBracket_eq_map_of_leftInverse
+    (φ := (restrictSlicePolynomial c κ f fun j ↦ (p j : 𝔤) :
+      DifferentialPolynomial K ι →+* DifferentialPolynomial K ν))
+    (ψ := (extendSlicePolynomial c hκb t p :
+      DifferentialPolynomial K ν →+* DifferentialPolynomial K ι))
+    (restrictSlicePolynomial_deriv _ κ f _) (extendSlicePolynomial_deriv c hκb t p)
+    (restrictSlicePolynomial_extendSlicePolynomial c hκb t p)
+    (drinfeldSokolovMatrix_apply c hκb t p) P Q
+
 end Extend
 
 section Mode
@@ -310,12 +334,12 @@ theorem isModeBracket_drinfeldSokolovOperPoisson :
   continuous_apply u := (continuous_drinfeldSokolovOperPoisson c hκ _ hκb t p).comp
     (.prodMk_right u)
   coord_coord i j m n := by
-    have h := isModeBracket_affinePoisson c hκ hκ.isSymm_of_isKilling
-    -- Write the coordinates as modes, and take the affine bracket of their extensions.
-    rw [← mode_X_zero, drinfeldSokolovOperPoisson_apply, extendSlice_mode, ← sub_sub_cancel (-1) n,
-      ← mode_X_zero, extendSlice_mode, mode_apply (-1 - n),
-      ← CompletedLaurentSeries.coeff_mapDerivation _ (h.continuous_apply _), h.mapDerivation_mode,
-      restrictSlice_coeff_universalOperator_smul_single, drinfeldSokolovMatrix_apply]
+    -- The coordinates are modes of the indeterminates.
+    have hn : coord j n = mode (k := K) (-1 - n) (X (j, 0)) := by rw [mode_X_zero, sub_sub_cancel]
+    rw [← mode_X_zero, hn, drinfeldSokolovOperPoisson_apply, extendSlice_mode, extendSlice_mode,
+      drinfeldSokolovMatrix_apply, ← restrictSlice_coeff_universalOperator_smul_single,
+      (isModeBracket_affinePoisson c hκ
+        hκ.isSymm_of_isKilling).coeff_universalOperator_lambdaBracket_smul_single]
 
 /-- **The λ-bracket of restrictions of invariant differential polynomials.** Let all modes of `P`
 and `Q` be invariant functions, that is, let them lie in the normalizer of the ideal of the level
@@ -336,24 +360,6 @@ theorem lambdaBracket_drinfeldSokolovMatrix_restrictSlicePolynomial
     (restrictSlice_mode c κ f fun j ↦ (p j : 𝔤)) fun m n ↦ by
       rw [← drinfeldSokolovOperPoisson_restrictSlice c hκ _ hκb t p (hP m) (hQ n),
         restrictSlice_mode, restrictSlice_mode]).symm
-
-include hκ in
-/-- **The Drinfeld–Sokolov λ-bracket in terms of invariant extensions.** The formula which defines
-`{q_i λ q_j}` holds for all differential polynomials `P` and `Q` in the Drinfeld–Sokolov
-coordinates: `{P λ Q}` is the restriction to the slice of the affine λ-bracket of their invariant
-extensions. The restriction itself does not preserve the λ-brackets of arbitrary differential
-polynomials. -/
-theorem lambdaBracket_drinfeldSokolovMatrix (P Q : DifferentialPolynomial K ν) :
-    lambdaBracket (drinfeldSokolovMatrix c hκb t p) P Q =
-      restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤)) (lambdaBracket (affineMatrix c κ)
-        (extendSlicePolynomial c hκb t p P) (extendSlicePolynomial c hκb t p Q)) := by
-  have h (P : DifferentialPolynomial K ν) (m : ℤ) :
-      mode m (extendSlicePolynomial c hκb t p P) ∈
-        (affinePoisson c hκ hκ.isSymm_of_isKilling).normalizer
-          (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)) :=
-    extendSlice_mode c hκb t p m P ▸ extendSlice_mem_normalizer c hκ _ hκb t p _
-  simpa only [restrictSlicePolynomial_extendSlicePolynomial] using
-    lambdaBracket_drinfeldSokolovMatrix_restrictSlicePolynomial c hκ hκb t p (h P) (h Q)
 
 include hκ in
 /-- **The Jacobi identity for the Drinfeld–Sokolov λ-bracket**

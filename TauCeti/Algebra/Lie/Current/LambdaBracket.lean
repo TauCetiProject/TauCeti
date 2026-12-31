@@ -30,6 +30,15 @@ functions on tuples are evaluated at the connection through them. The value of t
 dual, then connections correspond to tuples, and the result describes the brackets of functions on
 the space of connections. For other forms, such as `κ = 0`, a tuple need not come from a connection.
 
+If `κ` identifies `L` with its dual, there is also a universal connection over the differential
+polynomials, whose coordinates are the indeterminates `yᵢ`. Every connection over a commutative
+differential `k`-algebra is a specialization of it. This holds for every module `L` with a finite
+basis, and does not use a Lie bracket.
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.polynomialConnection`: the universal connection.
+
 ## Main results
 
 * `TauCeti.CurrentAlgebra.mode_currentPolynomial`: the modes of `J_x` are the linear functions of
@@ -37,6 +46,8 @@ the space of connections. For other forms, such as `κ = 0`, a tuple need not co
 * `TauCeti.CurrentAlgebra.isModeBracket_affinePoisson`: the affine Poisson bracket is the mode
   bracket of the affine λ-bracket. The formulas for the brackets of modes follow, for example
   `TauCeti.DifferentialPolynomial.IsModeBracket.mode_mode`.
+* `TauCeti.CurrentAlgebra.rTensor_polynomialConnection`: every connection is a specialization of the
+  universal connection.
 
 ## References
 
@@ -50,6 +61,7 @@ public section
 
 open HahnSeries (single)
 open Module
+open MvPolynomial (X)
 open scoped LaurentSeries TensorProduct
 
 namespace TauCeti.CurrentAlgebra
@@ -86,5 +98,67 @@ theorem isModeBracket_affinePoisson (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
     obtain rfl | hn := eq_or_ne m (n + 1)
     · simp [Algebra.smul_def, mul_comm, add_comm, show n + (-1 - (n + 1)) = -2 by ring]
     · simp [show ¬n - m + 1 = 0 by omega, show ¬-1 - m + n = -2 by omega]
+
+/-! ### The universal connection -/
+
+section Universal
+
+section Semiring
+
+variable {ι k V : Type*} [Fintype ι] [CommSemiring k] [AddCommMonoid V] [Module k V]
+  (c : Basis ι k V) {κ : LinearMap.BilinForm k V} (hκb : Function.Bijective κ)
+
+/-- **The universal connection over the differential polynomials** in the coordinates `y_i`: the
+connection `∑ i, y_i ⊗ c' i`, for the basis `c'` of `V` which is dual to `c` with respect to `κ`. -/
+noncomputable def polynomialConnection : DifferentialPolynomial k ι ⊗[k] V :=
+  ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i)
+
+/-- The defining formula of the universal connection. -/
+theorem polynomialConnection_def : polynomialConnection c hκb =
+    ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i) :=
+  (rfl)
+
+/-- **Every connection is a specialization of the universal one.** Let `B` be a commutative
+`k`-algebra with a derivation `D`, and `A` a connection with coefficients in `B`. The substitution
+of the coordinates `κ(A, c i)` for the indeterminates `y_i` carries the universal connection
+to `A`. -/
+theorem rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
+    (D : Derivation k B B) (A : B ⊗[k] V) :
+    (DifferentialPolynomial.lift D fun i ↦
+      LinearMap.BilinForm.baseChange B κ A (1 ⊗ₜ c i)).toLinearMap.rTensor V
+        (polynomialConnection c hκb) = A := by
+  simp only [polynomialConnection, map_sum, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+    lift_X, Function.iterate_zero_apply]
+  induction A using TensorProduct.inductionOn with
+  | add A A' hA hA' =>
+    simp only [map_add, LinearMap.add_apply, TensorProduct.add_tmul, Finset.sum_add_distrib, hA,
+      hA']
+  | tmul s x =>
+    -- The coefficients of `x` in the basis dual to `c` are `κ(x, c i)`.
+    have hx : ∑ i, κ x (c i) • (LinearEquiv.ofBijective κ hκb).symm (c.coord i) = x := by
+      simp_rw [← map_smul, ← map_sum]
+      rw [c.sum_dual_apply_smul_coord (κ x), LinearEquiv.symm_apply_eq,
+        LinearEquiv.ofBijective_apply]
+    simp only [LinearMap.BilinForm.baseChange_tmul, mul_one, TensorProduct.smul_tmul,
+      ← TensorProduct.tmul_sum, hx]
+
+end Semiring
+
+variable {ι k V : Type*} [Fintype ι] [CommRing k] [AddCommGroup V] [Module k V] (c : Basis ι k V)
+  {κ : LinearMap.BilinForm k V} (hκb : Function.Bijective κ)
+
+-- The coefficientwise algebra structure matches the module used by the tensor product.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- Every formal connection `d + A dt` is a specialization of the universal connection, along the
+substitution of its coordinates for the indeterminates. -/
+theorem rTensor_lift_connectionCoordinates_polynomialConnection {S : Type*} [CommRing S]
+    [Algebra k S] (A : S⸨X⸩ ⊗[k] V) :
+    (DifferentialPolynomial.lift (relativeLaurentSeriesDerivation k S)
+      (connectionCoordinates c κ A)).toLinearMap.rTensor V (polynomialConnection c hκb) = A := by
+  rw [_root_.funext (connectionCoordinates_apply c κ A)]
+  exact rTensor_polynomialConnection c hκb _ A
+
+end Universal
 
 end TauCeti.CurrentAlgebra

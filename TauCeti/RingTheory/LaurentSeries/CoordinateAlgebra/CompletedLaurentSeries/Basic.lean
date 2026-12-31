@@ -56,7 +56,7 @@ The following are in the namespace `TauCeti.LaurentCoordinateAlgebra.CompletedLa
   of `t⁻¹`, vanishes on derivatives and satisfies integration by parts.
 * `coeff_iterate_derivative`, `iterate_derivative_ofLaurentSeries_single`: iterated derivatives.
 * `eq_zero_of_forall_sum_mul_iterate_derivative_single`: a differential operator with coefficients
-  in the ring vanishes if it kills all monomials `tᵐ`.
+  in the ring vanishes if it kills all monomials `tᵐ` and `k` is torsion-free as an abelian group.
 * `mapCoeff_derivative`, `mapCoeff_comp`: specialisation commutes with the derivatives and is
   natural in the algebra of values.
 * `mapCoeff_eval_universalTuple`: every tuple of Laurent series with bounded poles is a
