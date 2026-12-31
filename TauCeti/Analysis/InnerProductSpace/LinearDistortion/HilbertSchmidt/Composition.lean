@@ -44,7 +44,7 @@ theorem hilbertSchmidtDistortion_comp_le_outerDistortion_mul (hn : 0 < n) (A : V
     (B : W →ₗ[ℝ] X) :
     oV.hilbertSchmidtDistortion oX (B ∘ₗ A) ≤
       oW.outerDistortion oX B * oV.hilbertSchmidtDistortion oW A := by
-  refine oV.le_mul_of_forall_orientedJacobian_pos oW oX
+  refine oV.le_mul_of_orientedJacobian_pos_imp oW oX
     (fun h ↦ h ▸ oV.hilbertSchmidtDistortion_zero oX hn)
     (oV.hilbertSchmidtDistortion_eq_zero_iff oW hn).not.mpr (oW.outerDistortion_ne_zero oX)
     (oV.hilbertSchmidtDistortion_of_nonpos oW) (oW.outerDistortion_of_nonpos oX) fun hJA hJB ↦ ?_
@@ -62,7 +62,7 @@ theorem hilbertSchmidtDistortion_comp_le_mul_outerDistortion (hn : 0 < n) (A : V
     (B : W →ₗ[ℝ] X) :
     oV.hilbertSchmidtDistortion oX (B ∘ₗ A) ≤
       oW.hilbertSchmidtDistortion oX B * oV.outerDistortion oW A := by
-  refine oV.le_mul_of_forall_orientedJacobian_pos oW oX
+  refine oV.le_mul_of_orientedJacobian_pos_imp oW oX
     (fun h ↦ h ▸ oV.hilbertSchmidtDistortion_zero oX hn) (oV.outerDistortion_ne_zero oW)
     (oW.hilbertSchmidtDistortion_eq_zero_iff oX hn).not.mpr (oV.outerDistortion_of_nonpos oW)
     (oW.hilbertSchmidtDistortion_of_nonpos oX) fun hJA hJB ↦ ?_

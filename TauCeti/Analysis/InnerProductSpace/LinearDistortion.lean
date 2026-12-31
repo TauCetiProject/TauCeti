@@ -49,7 +49,7 @@ both at least `σ₁ / σₙ = ‖A‖ / ℓ(A) ≥ 1`.
   least `‖A‖ / ℓ(A)`, and so is the inner distortion when `J(A) > 0`.
 * `Orientation.one_le_outerDistortion`, `Orientation.one_le_innerDistortion`: both distortions are
   at least `1` when `J(A) > 0`.
-* `Orientation.le_mul_of_forall_orientedJacobian_pos`: a bound `q(B ∘ A) ≤ q(B) q(A)` for
+* `Orientation.le_mul_of_orientedJacobian_pos_imp`: a bound `q(B ∘ A) ≤ q(B) q(A)` for
   distortions need only be proved when `J(A)` and `J(B)` are positive.
 * `Orientation.outerDistortion_linearIsometry_comp`,
   `Orientation.outerDistortion_comp_linearIsometryEquiv`, `Orientation.outerDistortion_smul`
@@ -200,7 +200,7 @@ omit [FiniteDimensional ℝ V] in
 /-- A bound `qBA ≤ qB * qA` for distortions of `B ∘ A`, `B` and `A` need only be proved when `J(A)`
 and `J(B)` are positive, if `qBA` vanishes for `B ∘ A = 0` and each of `qA` and `qB` is nonzero for
 a nonzero map and infinite for a nonzero map with nonpositive Jacobian. -/
-theorem le_mul_of_forall_orientedJacobian_pos {A : V →ₗ[ℝ] W} {B : W →ₗ[ℝ] X}
+theorem le_mul_of_orientedJacobian_pos_imp {A : V →ₗ[ℝ] W} {B : W →ₗ[ℝ] X}
     {qBA qB qA : ℝ≥0∞} (hBA : B ∘ₗ A = 0 → qBA = 0) (hA : A ≠ 0 → qA ≠ 0) (hB : B ≠ 0 → qB ≠ 0)
     (hA' : oV.orientedJacobian oW A ≤ 0 → A ≠ 0 → qA = ⊤)
     (hB' : oW.orientedJacobian oX B ≤ 0 → B ≠ 0 → qB = ⊤)

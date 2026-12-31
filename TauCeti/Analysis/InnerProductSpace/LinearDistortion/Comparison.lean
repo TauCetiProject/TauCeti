@@ -89,7 +89,7 @@ fails for two orientation-reversing maps, which have `q_O = 0` while their compo
 `q_O = 1`. -/
 theorem outerDistortion_comp_le (hn : 0 < n) (A : V →ₗ[ℝ] W) (B : W →ₗ[ℝ] X) :
     oV.outerDistortion oX (B ∘ₗ A) ≤ oW.outerDistortion oX B * oV.outerDistortion oW A := by
-  refine oV.le_mul_of_forall_orientedJacobian_pos oW oX
+  refine oV.le_mul_of_orientedJacobian_pos_imp oW oX
     (fun h ↦ h ▸ oV.outerDistortion_zero oX hn) (oV.outerDistortion_ne_zero oW)
     (oW.outerDistortion_ne_zero oX) (oV.outerDistortion_of_nonpos oW)
     (oW.outerDistortion_of_nonpos oX) fun hJA hJB ↦ ?_
