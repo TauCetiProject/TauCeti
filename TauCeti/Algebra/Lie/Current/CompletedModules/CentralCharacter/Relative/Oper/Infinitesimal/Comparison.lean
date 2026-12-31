@@ -39,8 +39,8 @@ commutators over `K[ε, η]/(ε², η²)` are not treated.
   infinitesimal arrows over `K[ε]`, the pullback of its value
   `TauCeti.RelativeEquivariantLift.twistLift` for the twisting action.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: the first-order comparisons.
-* `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.firstOrderTransportIso`: the resulting
-  equivariant isomorphisms of transport functors.
+* `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.firstOrderTransportIso`: the
+  resulting equivariant isomorphisms of transport functors.
 
 ## Main results
 
@@ -176,7 +176,8 @@ theorem firstOrderTransportIso_eq : firstOrderTransportIso φ f =
 /-- The identification of the transport functors is equivariant for the loops of `SL₂` with
 coefficients in `K[ε]`. -/
 instance isLeftLinear_firstOrderTransportIso_hom :
-    NatTrans.IsLeftLinear (firstOrderTransportIso φ f).hom (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) := by
+    NatTrans.IsLeftLinear (firstOrderTransportIso φ f).hom
+      (Discrete (Derivation.adjointFormStabilizer K[ε]⸨X⸩ Φ)) := by
   rw [firstOrderTransportIso_eq, Iso.trans_hom]
   infer_instance
 

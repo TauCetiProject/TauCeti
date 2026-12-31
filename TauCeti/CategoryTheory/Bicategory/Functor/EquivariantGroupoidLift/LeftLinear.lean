@@ -263,34 +263,52 @@ of `H`. The isomorphisms commuting transport with the actions are given by the l
   transportComp_associativity := assoc
   transportComp_left_unitality := left_unit
   transportComp_right_unitality := right_unit
-  -- The values of the classifying pseudofunctors are `C p` and `actionLeft` by definition, so the
-  -- coherence conditions of the lineators in `C p` apply to them.
-  transportCommIso_comp {p q r} g h gh hgh a X :=
-    (congrArg₂ (fun s t ↦ (E h).map s ≫ t ≫ (actionLeft (C r) (Discrete.mk a)).map
-        ((μ g h gh hgh).hom.app X)) ((E g).commActionLeftIso_hom_app (Discrete.mk a) X)
-      ((E h).commActionLeftIso_hom_app (Discrete.mk a) ((E g).obj X))).trans
-        (((Category.assoc _ _ _).symm.trans
-          (NatTrans.IsLeftLinear.app_comp_δₗ (μ g h gh hgh).hom (⟨a⟩ : Discrete H) X).symm).trans
-            (congrArg (_ ≫ ·) ((E gh).commActionLeftIso_hom_app (Discrete.mk a) X).symm))
+  -- The values of the classifying pseudofunctors are `C p` and `actionLeft` only by definition, so
+  -- rewriting in the goals does not apply. Each condition is first stated for objects of `C p`,
+  -- where it is a coherence of the lineators.
+  transportCommIso_comp {p q r} g h gh hgh a X := by
+    have key (Y : C p) : (E h).map (((E g).commActionLeftIso (Discrete.mk a)).hom.app Y) ≫
+          ((E h).commActionLeftIso (Discrete.mk a)).hom.app ((E g).obj Y) ≫
+            (Discrete.mk a : Discrete H) ⊴ₗ (μ g h gh hgh).hom.app Y =
+        (μ g h gh hgh).hom.app ((Discrete.mk a : Discrete H) ⊙ₗ Y) ≫
+          ((E gh).commActionLeftIso (Discrete.mk a)).hom.app Y := by
+      rw [Functor.commActionLeftIso_hom_app, Functor.commActionLeftIso_hom_app,
+        Functor.commActionLeftIso_hom_app]
+      -- This is the equivariance of `μ g h gh hgh`: the lineators of `E g ⋙ E h` are the composites
+      -- on the left, by definition.
+      exact (Category.assoc _ _ _).symm.trans
+        (NatTrans.IsLeftLinear.app_comp_δₗ (μ g h gh hgh).hom (Discrete.mk a : Discrete H) Y).symm
+    exact key X
   transportCommIso_actComp {p q} g a b ab hab X := by
     subst hab
-    exact (congr (congrArg₂ (fun f s t ↦ (E g).map f ≫ s ≫ (actionLeft (C q) (Discrete.mk b)).map t)
-        (actComp_pseudofunctor_hom_app p a b X)
-        ((E g).commActionLeftIso_hom_app (Discrete.mk b) (Discrete.mk a ⊙ₗ X)))
-      ((E g).commActionLeftIso_hom_app (Discrete.mk a) X)).trans
-        ((δₗ_associativity (E g) (⟨b⟩ : Discrete H) ⟨a⟩ X).symm.trans
-          (congrArg₂ (· ≫ ·) ((E g).commActionLeftIso_hom_app (Discrete.mk (a ≫ b)) X).symm
-            (actComp_pseudofunctor_hom_app q a b _).symm))
-  transportCommIso_id p a X :=
-    (congrArg (· ≫ (actionLeft (C p) (Discrete.mk a)).map ((η p).hom.app X))
-      ((E (𝟙 p)).commActionLeftIso_hom_app (Discrete.mk a) X)).trans
-        ((NatTrans.IsLeftLinear.app_comp_δₗ (η p).hom (⟨a⟩ : Discrete H) X).symm.trans
-          (Category.comp_id _))
-  transportCommIso_actId {p q} g X :=
-    (congrArg₂ (· ≫ ·) ((E g).commActionLeftIso_hom_app (𝟙_ (Discrete H)) X)
-      (actId_pseudofunctor_hom_app q _)).trans
-        ((δₗ_unitality_hom (C := Discrete H) (E g) X).trans
-          (congrArg (E g).map (actId_pseudofunctor_hom_app p X).symm))
+    have key (Y : C p) :
+        (E g).map ((actComp (fun p ↦ pseudofunctor H (C p)) p a b _ rfl).hom.app Y) ≫
+          ((E g).commActionLeftIso (Discrete.mk b)).hom.app ((Discrete.mk a : Discrete H) ⊙ₗ Y) ≫
+            (Discrete.mk b : Discrete H) ⊴ₗ ((E g).commActionLeftIso (Discrete.mk a)).hom.app Y =
+        ((E g).commActionLeftIso (Discrete.mk b ⊗ Discrete.mk a)).hom.app Y ≫
+          (actComp (fun p ↦ pseudofunctor H (C p)) q a b _ rfl).hom.app ((E g).obj Y) := by
+      rw [actComp_pseudofunctor_hom_app, actComp_pseudofunctor_hom_app,
+        Functor.commActionLeftIso_hom_app, Functor.commActionLeftIso_hom_app,
+        Functor.commActionLeftIso_hom_app]
+      exact (δₗ_associativity (E g) _ _ Y).symm
+    exact key X
+  transportCommIso_id p a X := by
+    have key (Y : C p) : ((E (𝟙 p)).commActionLeftIso (Discrete.mk a)).hom.app Y ≫
+          (Discrete.mk a : Discrete H) ⊴ₗ (η p).hom.app Y =
+        (η p).hom.app ((Discrete.mk a : Discrete H) ⊙ₗ Y) := by
+      rw [Functor.commActionLeftIso_hom_app]
+      -- This is the equivariance of `η p`: the lineators of the identity functor are identities, by
+      -- definition.
+      exact (NatTrans.IsLeftLinear.app_comp_δₗ (η p).hom _ Y).symm.trans (Category.comp_id _)
+    exact key X
+  transportCommIso_actId {p q} g X := by
+    have key (Y : C p) : ((E g).commActionLeftIso (𝟙_ (Discrete H))).hom.app Y ≫
+          (actId (fun p ↦ pseudofunctor H (C p)) q).hom.app ((E g).obj Y) =
+        (E g).map ((actId (fun p ↦ pseudofunctor H (C p)) p).hom.app Y) := by
+      rw [actId_pseudofunctor_hom_app, actId_pseudofunctor_hom_app,
+        Functor.commActionLeftIso_hom_app]
+      exact δₗ_unitality_hom (E g) Y
+    exact key X
 
 @[simp]
 lemma ofLeftLinear_transport {p q : Γ} (g : p ⟶ q) :
