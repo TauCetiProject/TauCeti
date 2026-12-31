@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DiagonalModification
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gauge
@@ -47,6 +48,8 @@ product `z` with `‖j z‖ ≤ 1`.
   at the conjugate embeddings `σ τ ∘ conj` are the transposes of the components of `g`.
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_inv_comp_conj`: the same for embeddings
   `j ∘ φ τ` that factor through `ℂ`, with the conjugation of `ℂ`.
+* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_diagonalModification`: the components of a
+  diagonal modification at each embedding.
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_mem_range_iff`: the points with integral
   components.
 * `TauCeti.finiteAdelicUnitaryGroup.weylGauge_padicComponents_finiteRationalEmbedding_mul`,
@@ -136,6 +139,24 @@ theorem padicComponents_inv_comp_conj (j : ℂ →+* F) (φ : T → E →+* ℂ)
     ext x
     simp only [RingHom.comp_apply, RingHom.coe_coe, IsCMField.complexEmbedding_complexConj]
   simp only [hcomp, padicComponents_inv_comp_complexConj]
+
+open Classical in
+/-- The `p`-adic component of a diagonal modification at `τ` is the diagonal matrix scaling
+coordinate `l` by `a` if the prime induced by `σ τ` lies in `S`, and by `a⁻¹` if its conjugate
+lies in `S`. -/
+theorem padicComponents_diagonalModification
+    (S : Finset (HeightOneSpectrum (𝓞 E))) (a : ℚˣ) (l : ι) (τ : T) :
+    (padicComponents p σ (diagonalModification S a l) τ).val =
+      Matrix.diagonal fun i ↦ if i = l then
+        (if (σ τ).padicPrime p ∈ S then ((a : ℚ) : F) else 1) /
+          (if ((σ τ).padicPrime p).conjPlace ∈ S then ((a : ℚ) : F) else 1)
+      else 1 := by
+  ext i k
+  rw [padicComponents_apply, GeneralLinearGroup.map_apply, RingHom.finiteAdeleRingExtension_apply]
+  have hproj := congrFun (congrFun (coe_proj_diagonalModification S a l ((σ τ).padicPrime p)) i) k
+  simp only [proj_apply, Matrix.diagonal_apply] at hproj
+  rw [hproj, Matrix.diagonal_apply]
+  simp only [apply_ite ((σ τ).adicCompletionExtension p), map_div₀, map_ratCast, map_one, map_zero]
 
 /-- The component at `τ` is an invertible matrix over the closed unit ball exactly when the point is
 integral at the prime that `σ τ` induces. -/

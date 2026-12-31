@@ -100,22 +100,34 @@ open Classical in
 theorem diagonalModification_inv (S : Finset (HeightOneSpectrum (𝓞 E))) (a : ℚˣ) (l : ι) :
     (diagonalModification S a l)⁻¹ = diagonalModification S a⁻¹ l := by
   classical
-  refine ext_proj fun w ↦ ?_
-  rw [map_inv]
-  refine inv_eq_of_mul_eq_one_right (Units.ext ?_)
-  rw [Units.val_mul, coe_proj_diagonalModification, coe_proj_diagonalModification,
-    Matrix.diagonal_mul_diagonal]
-  ext i j
-  simp only [Matrix.diagonal_apply, Units.val_inv_eq_inv_val, Rat.cast_inv]
-  by_cases hij : i = j
-  · subst hij
-    by_cases hi : i = l
-    · subst hi
-      simp only [ite_true]
-      by_cases hw : w ∈ S <;> by_cases hwc : w.conjPlace ∈ S <;>
-        simp [hw, hwc, Units.ne_zero]
-    · simp [hi]
-  · simp [hij]
+  refine ext_proj fun w ↦ Units.ext ?_
+  rw [map_inv, coe_inv_of_coe_eq_diagonal (coe_proj_diagonalModification S a l w),
+    coe_proj_diagonalModification]
+  congr 1
+  funext i
+  simp only [Pi.inv_apply, Units.val_inv_eq_inv_val, Rat.cast_inv]
+  split_ifs <;> simp
+
+open Classical in
+/-- Multiplying a diagonal modification by `a⁻¹` on `S \ T` by the diagonal modification by `a`
+on `S` gives the diagonal modification by `a` on `S ∩ T`. -/
+theorem diagonalModification_sdiff_inv_mul (S T : Finset (HeightOneSpectrum (𝓞 E)))
+    (a : ℚˣ) (l : ι) :
+    diagonalModification (S \ T) a⁻¹ l * diagonalModification S a l =
+      diagonalModification (S ∩ T) a l := by
+  classical
+  refine ext_proj fun w ↦ Units.ext ?_
+  rw [map_mul, Units.val_mul, coe_proj_diagonalModification, coe_proj_diagonalModification,
+    coe_proj_diagonalModification, Matrix.diagonal_mul_diagonal]
+  congr 1
+  funext i
+  simp only [Units.val_inv_eq_inv_val, Rat.cast_inv, Finset.mem_sdiff, Finset.mem_inter]
+  by_cases hi : i = l
+  · subst hi
+    by_cases hw : w ∈ S <;> by_cases hwc : w.conjPlace ∈ S <;>
+      by_cases hT : w ∈ T <;> by_cases hTc : w.conjPlace ∈ T <;>
+      simp [hw, hwc, hT, hTc, Units.ne_zero]
+  · simp [hi]
 
 open Classical in
 /-- In the standard local frame, the lattice obtained by a diagonal modification consists of

@@ -212,16 +212,11 @@ private theorem padicComponents_diagonalModification_of_subset
             (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime D.N ∈ S
         then ((a : ℚ) : F) else 1
       else 1 := by
-  let w := (j.comp (ComplexEmbedding.conjugate
-    (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime D.N
-  have hw : w ∈ Σ_N := D.padicPrime_conj_embedding_mem j τ
-  have hwc : w.conjPlace ∉ S := fun h ↦ D.conjPlace_notMem_conjInducedLevelPlaces hw (hS h)
-  ext i k
-  rw [padicComponents_apply, GeneralLinearGroup.map_apply, RingHom.finiteAdeleRingExtension_apply]
-  have hproj := congrFun (congrFun (coe_proj_diagonalModification S a D.sourceRow w) i) k
-  simp only [proj_apply, Matrix.diagonal_apply, hwc, ite_false, div_one] at hproj
-  rw [hproj, Matrix.diagonal_apply]
-  split_ifs <;> simp
+  have hwc : ((j.comp (ComplexEmbedding.conjugate
+      (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime D.N).conjPlace ∉ S :=
+    fun h ↦ D.conjPlace_notMem_conjInducedLevelPlaces (D.padicPrime_conj_embedding_mem j τ) (hS h)
+  rw [padicComponents_diagonalModification]
+  simp only [hwc, ite_false, div_one]
 
 /-- **Inclusion of ordinary integral source forms in mirror-shifted integral source forms.**
 Every source form integral at `1` is integral at `δ₀^∨`: the inverse of `δ₀^∨` acts integrally

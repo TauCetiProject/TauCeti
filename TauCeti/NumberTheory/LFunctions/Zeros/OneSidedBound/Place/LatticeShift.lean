@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPri
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DiagonalModification
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Factorization
 
@@ -155,24 +156,8 @@ theorem levelLatticeDualShift_mul_diagonalModification_eq_levelLatticeShift
       finiteAdelicUnitaryGroup.diagonalModification S
         (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) l =
       D.levelLatticeShift S l := by
-  have hN_ne (w : HeightOneSpectrum (𝓞 E)) : (D.N : w.adicCompletion E) ≠ 0 :=
-    Nat.cast_ne_zero.mpr D.prime_N.ne_zero
-  refine finiteAdelicUnitaryGroup.ext_proj fun w ↦ Units.ext ?_
-  rw [map_mul, Units.val_mul, D.coe_proj_levelLatticeDualShift,
-    finiteAdelicUnitaryGroup.coe_proj_diagonalModification, D.coe_proj_levelLatticeShift,
-    Matrix.diagonal_mul_diagonal]
-  ext a b
-  simp only [Matrix.diagonal_apply, Units.val_mk0, Rat.cast_natCast]
-  by_cases hab : a = b
-  · subst hab
-    by_cases ha : a = l
-    · subst ha
-      simp only [ite_true]
-      by_cases hw : w ∈ S <;> by_cases hwc : w.conjPlace ∈ S <;>
-        by_cases hπ : w ∈ D.levelPrimePlaces <;> by_cases hπc : w.conjPlace ∈ D.levelPrimePlaces <;>
-        simp [hw, hwc, hπ, hπc, hN_ne w]
-    · simp [ha]
-  · simp [hab]
+  rw [levelLatticeDualShift_def, levelLatticeShift_def,
+    finiteAdelicUnitaryGroup.diagonalModification_sdiff_inv_mul]
 
 /-- Helper: off-diagonal entry in row `l` of `N⁻¹ * proj w k` is integral at
 `w ∈ D.levelPrimePlaces` for `k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l`. -/
@@ -231,10 +216,40 @@ private theorem coe_proj_levelLatticeShift_inv_of_mem {S : Finset (HeightOneSpec
     (finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l)⁻¹ :
       Matrix ι ι (w.adicCompletion E)) =
     Matrix.diagonal fun i ↦ if i = l then (D.N : w.adicCompletion E)⁻¹ else 1 := by
-  have hπc : w.conjPlace ∉ D.levelPrimePlaces := D.conjPlace_notMem_levelPrimePlaces hπ
-  rw [D.levelLatticeShift_def, finiteAdelicUnitaryGroup.diagonalModification_inv,
-    finiteAdelicUnitaryGroup.coe_proj_diagonalModification]
-  congr 1; funext i; simp [hw, hπ, hπc]
+  rw [map_inv, coe_inv_of_coe_eq_diagonal (D.coe_proj_levelLatticeShift_of_mem l hw hπ)]
+  congr 1; funext i; simp only [Pi.inv_apply]; split_ifs <;> simp
+
+open Classical in
+/-- Helper: entrywise integrality of `(levelLatticeShift S l)⁻¹ * k * levelLatticeShift S l` at
+`w ∈ S ∩ D.levelPrimePlaces` for `k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l`. -/
+private theorem proj_inv_levelLatticeShift_mul_mul_entry_mem_integers
+    {S : Finset (HeightOneSpectrum (𝓞 E))} {M : Ideal (𝓞 E)} {l : ι}
+    {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ S) (hπ : w ∈ D.levelPrimePlaces) (a b : ι) :
+    (finiteAdelicUnitaryGroup.proj E ι w
+      ((D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l) :
+        Matrix ι ι (w.adicCompletion E)) a b ∈ w.adicCompletionIntegers E := by
+  have hk_entry (i i' : ι) :
+      (finiteAdelicUnitaryGroup.proj E ι w k : Matrix ι ι (w.adicCompletion E)) i i' ∈
+        w.adicCompletionIntegers E := by
+    rw [finiteAdelicUnitaryGroup.proj_apply]
+    exact finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn
+      (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn Set.univ
+        (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι M
+          (rowUnitaryLevel_le_principalUnitaryLevel M _ l hk))) (Set.mem_univ w) i i'
+  rw [map_mul, map_mul, Units.val_mul, Units.val_mul,
+    D.coe_proj_levelLatticeShift_inv_of_mem l hw hπ,
+    D.coe_proj_levelLatticeShift_of_mem l hw hπ, Matrix.mul_diagonal, Matrix.diagonal_mul]
+  by_cases ha : a = l <;> by_cases hb : b = l
+  · subst ha hb; simpa only [ite_true, mul_right_comm,
+      inv_mul_cancel₀ (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : w.adicCompletion E) ≠ 0),
+      one_mul] using hk_entry _ _
+  · subst ha; simpa only [ite_true, hb, ite_false, mul_one] using
+      D.inv_N_mul_proj_row_mem_integers hk hπ hb
+  · subst hb; simpa only [ha, ite_false, one_mul, ite_true] using
+      mul_mem (hk_entry _ _) (natCast_mem (w.adicCompletionIntegers E) D.N)
+  · simpa only [ha, hb, ite_false, one_mul, mul_one] using hk_entry _ _
 
 open Classical in
 /-- **Integrality of a conjugated row level.** Conjugating any element of
@@ -246,49 +261,28 @@ theorem inv_levelLatticeShift_mul_mul_mem_integralAdelicUnitaryGroup
     (hk : k ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l) :
     (D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l ∈
       integralAdelicUnitaryGroup E ι := by
-  have h_entry {k' : finiteAdelicUnitaryGroup E ι}
-      (hk' : k' ∈ rowUnitaryLevel E M (Ideal.span {D.πN}) l)
-      {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ S) (hπ : w ∈ D.levelPrimePlaces) (a b : ι) :
-      (finiteAdelicUnitaryGroup.proj E ι w
-        ((D.levelLatticeShift S l)⁻¹ * k' * D.levelLatticeShift S l) :
-          Matrix ι ι (w.adicCompletion E)) a b ∈ w.adicCompletionIntegers E := by
-    have hk_entry (i i' : ι) :
-        (finiteAdelicUnitaryGroup.proj E ι w k' : Matrix ι ι (w.adicCompletion E)) i i' ∈
-          w.adicCompletionIntegers E := by
-      rw [finiteAdelicUnitaryGroup.proj_apply]
-      exact finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn
-        (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn Set.univ
-          (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι M
-            (rowUnitaryLevel_le_principalUnitaryLevel M _ l hk'))) (Set.mem_univ w) i i'
-    rw [map_mul, map_mul, Units.val_mul, Units.val_mul,
-      D.coe_proj_levelLatticeShift_inv_of_mem l hw hπ,
-      D.coe_proj_levelLatticeShift_of_mem l hw hπ, Matrix.mul_diagonal, Matrix.diagonal_mul]
-    by_cases ha : a = l <;> by_cases hb : b = l
-    · subst ha hb; simpa only [ite_true, mul_right_comm,
-        inv_mul_cancel₀ (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : w.adicCompletion E) ≠ 0),
-        one_mul] using hk_entry _ _
-    · subst ha; simpa only [ite_true, hb, ite_false, mul_one] using
-        D.inv_N_mul_proj_row_mem_integers hk' hπ hb
-    · subst hb; simpa only [ha, ite_false, one_mul, ite_true] using
-        mul_mem (hk_entry _ _) (natCast_mem (w.adicCompletionIntegers E) D.N)
-    · simpa only [ha, hb, ite_false, one_mul, mul_one] using hk_entry _ _
+  -- Integrality on `S ∩ D.levelPrimePlaces`, checked via both `k` and `k⁻¹`.
   have hSπ : (D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l ∈
       finiteAdelicUnitaryGroup.integralOn E ι ((S ∩ D.levelPrimePlaces : Finset _) : Set _) := by
     refine finiteAdelicUnitaryGroup.mem_integralOn_iff.mpr fun w hw ↦ ?_
     obtain ⟨hwS, hwπ⟩ := Finset.mem_inter.mp hw
     refine (Matrix.GeneralLinearGroup.mem_range_map_subtype_iff
-      (w.adicCompletionIntegers E).toSubring).2 ⟨h_entry hk hwS hwπ, fun a b ↦ ?_⟩
+      (w.adicCompletionIntegers E).toSubring).2
+      ⟨D.proj_inv_levelLatticeShift_mul_mul_entry_mem_integers hk hwS hwπ, fun a b ↦ ?_⟩
     rw [← map_inv, show ((D.levelLatticeShift S l)⁻¹ * k * D.levelLatticeShift S l)⁻¹ =
       (D.levelLatticeShift S l)⁻¹ * k⁻¹ * D.levelLatticeShift S l by group]
-    exact h_entry (inv_mem hk) hwS hwπ a b
+    exact D.proj_inv_levelLatticeShift_mul_mul_entry_mem_integers (inv_mem hk) hwS hwπ a b
   rw [← finiteAdelicUnitaryGroup.integralOn_univ, finiteAdelicUnitaryGroup.mem_integralOn_iff]
   intro w _
   by_cases hw : w ∈ S ∩ D.levelPrimePlaces
-  · exact finiteAdelicUnitaryGroup.mem_integralOn_iff.mp hSπ w hw
+  · -- Places in `S ∩ D.levelPrimePlaces`: covered directly by `hSπ`.
+    exact finiteAdelicUnitaryGroup.mem_integralOn_iff.mp hSπ w hw
   · by_cases hwc : w.conjPlace ∈ S ∩ D.levelPrimePlaces
-    · rw [← finiteAdelicUnitaryGroup.integralOn_preimage_conjPlace] at hSπ
+    · -- Conjugate places: transfer integrality from `w.conjPlace` via unitarity.
+      rw [← finiteAdelicUnitaryGroup.integralOn_preimage_conjPlace] at hSπ
       exact finiteAdelicUnitaryGroup.mem_integralOn_iff.mp hSπ w hwc
-    · have hδ : finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l) = 1 := by
+    · -- Elsewhere `D.levelLatticeShift S l` is `1`, so the conjugate equals `k`.
+      have hδ : finiteAdelicUnitaryGroup.proj E ι w (D.levelLatticeShift S l) = 1 := by
         refine Units.ext ?_; rw [D.coe_proj_levelLatticeShift]
         ext i i'; simp [hw, hwc, Matrix.diagonal_apply, Matrix.one_apply]
       simp only [map_mul, map_inv, hδ, inv_one, one_mul, mul_one]
