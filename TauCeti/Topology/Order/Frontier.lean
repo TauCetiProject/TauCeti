@@ -23,9 +23,6 @@ topology, every subset `s : Set R` with finite topological frontier is a finite 
 open intervals with endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`
 (`TauCeti.finite_frontier_iff_exists_finset_Ioo`): every gap between consecutive frontier points is
 an open order-connected set avoiding `frontier s`, hence contained in `s` or disjoint from `s`.
-The finite-endpoint partition argument is factored into
-`Finset.exists_eq_setOf_mem_or_exists_lt_lt`, adapted from `TauCeti.isSemialgebraic_fin_one_iff` in
-`TauCeti/Geometry/RealAlgebraic/Semialgebraic/OMinimal.lean`.
 
 ## Main results
 
@@ -63,8 +60,7 @@ theorem _root_.Finset.finite_frontier_setOf_mem_or_exists_lt_lt {R : Type*} [Lin
 
 /-- In a densely ordered conditionally complete linear order with the order topology, a subset has
 finite topological frontier if and only if it is a finite union of points and open intervals with
-endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`. The finite-endpoint partition is provided by
-`Finset.exists_eq_setOf_mem_or_exists_lt_lt`, adapted from `TauCeti.isSemialgebraic_fin_one_iff`. -/
+endpoints in `R ∪ {-∞}` and `R ∪ {+∞}`. -/
 theorem finite_frontier_iff_exists_finset_Ioo {R : Type*} [ConditionallyCompleteLinearOrder R]
     [DenselyOrdered R] [TopologicalSpace R] [OrderTopology R] {s : Set R} :
     (frontier s).Finite ↔ ∃ (F : Finset R) (J : Finset (WithBot R × WithTop R)),

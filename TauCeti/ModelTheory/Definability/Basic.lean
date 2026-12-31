@@ -179,20 +179,18 @@ theorem definable_setOf_realize {L' : FirstOrder.Language} [L'.Structure M]
     {v : β → (γ → M) → M} (hv : ∀ i, A.DefinableFun L (v i))
     {w : Fin k → (γ → M) → M} (hw : ∀ j, A.DefinableFun L (w j)) :
     A.Definable L {x : γ → M | φ.Realize (fun i => v i x) fun j => w j x} := by
+  have hterm {k : ℕ} {γ : Type _} {v : β → (γ → M) → M} (hv : ∀ i, A.DefinableFun L (v i))
+      {w : Fin k → (γ → M) → M} (hw : ∀ j, A.DefinableFun L (w j))
+      (t : L'.Term (β ⊕ Fin k)) :
+      A.DefinableFun L fun x => t.realize (Sum.elim (fun i => v i x) fun j => w j x) := by
+    convert definableFun_term_realize hfun t (v := Sum.elim v w) (Sum.forall.2 ⟨hv, hw⟩) using 3
+    ext (i | j) <;> simp
   induction φ generalizing γ with
   | falsum => simp [BoundedFormula.Realize]
   | equal t₁ t₂ =>
-    have hterm (t : L'.Term _) :
-        A.DefinableFun L fun x => t.realize (Sum.elim (fun i => v i x) fun j => w j x) := by
-      convert definableFun_term_realize hfun t (v := Sum.elim v w) (Sum.forall.2 ⟨hv, hw⟩) using 3
-      ext (i | j) <;> simp
-    simpa [BoundedFormula.Realize] using (hterm t₁).ofPred_eq (hterm t₂)
+    simpa [BoundedFormula.Realize] using (hterm hv hw t₁).ofPred_eq (hterm hv hw t₂)
   | rel r ts =>
-    have hterm (t : L'.Term _) :
-        A.DefinableFun L fun x => t.realize (Sum.elim (fun i => v i x) fun j => w j x) := by
-      convert definableFun_term_realize hfun t (v := Sum.elim v w) (Sum.forall.2 ⟨hv, hw⟩) using 3
-      ext (i | j) <;> simp
-    simpa [BoundedFormula.Realize] using (hrel r).preimage_map (fun i => hterm (ts i))
+    simpa [BoundedFormula.Realize] using (hrel r).preimage_map (fun i => hterm hv hw (ts i))
   | imp φ ψ ihφ ihψ =>
     simpa only [BoundedFormula.realize_imp] using (ihφ hv hw).ofPred_imp (ihψ hv hw)
   | @all k φ ih =>
@@ -214,7 +212,7 @@ theorem definable_setOf_realize {L' : FirstOrder.Language} [L'.Structure M]
 /-- If every function symbol of `L'` is interpreted by an `L`-definable function with parameters
 in `A` and every relation symbol of `L'` defines an `L`-definable set with parameters in `A`, then
 every subset definable in `L'` with parameters in `A` is definable in `L` with parameters in `A`.
-Adapts `TauCeti.OMinimalStructure.definable_of_setDefinable` to general first-order definability.
+The analogue for `OMinimalStructure` is `TauCeti.OMinimalStructure.definable_of_setDefinable`.
 -/
 theorem Definable.of_definable_symbols {L' : FirstOrder.Language} [L'.Structure M]
     {s : Set (α → M)} (hs : A.Definable L' s)

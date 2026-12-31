@@ -65,8 +65,9 @@ endpoints, so that every fibre of a band is infinite.
   nowhere dense.
 * `TauCeti.OMinimalStructure.IsCell.exists_eq_graph_or_exists_isOpen`: a cell is a graph over its
   projection or open in the cylinder over its projection.
-* `TauCeti.OMinimalStructure.IsCell.map_tail_nhdsWithin`: the projection of a cell onto its image is
-  an open map.
+* `TauCeti.OMinimalStructure.IsCell.map_tail_nhdsWithin`,
+  `TauCeti.OMinimalStructure.IsCell.isOpenMap_imageFactorization_tail`: the projection of a cell
+  onto its image is an open map.
 * `TauCeti.OMinimalStructure.isCell_univ`, `TauCeti.OMinimalStructure.isCell_singleton`: the whole
   space is a cell of dimension `n`, and a point is a cell of dimension `0`.
 * `TauCeti.OMinimalStructure.exists_band_section`: over a nontrivial ordered abelian group with the
@@ -350,6 +351,17 @@ theorem map_tail_nhdsWithin {C : Set (Fin (n + 1) → R)} (h : S.IsCell (n + 1) 
     filter_upwards [self_mem_nhdsWithin, hl', hu'] with y hy hly huy
     simpa using ⟨hy, hly, huy⟩
 
+/-- The projection of a cell onto its image, forgetting coordinate `0`, is an open map. -/
+theorem isOpenMap_imageFactorization_tail {C : Set (Fin (n + 1) → R)}
+    (h : S.IsCell (n + 1) d C) :
+    IsOpenMap (C.imageFactorization Fin.tail) := by
+  rw [isOpenMap_iff_nhds_le]
+  intro z
+  refine (Filter.map_le_map_iff Subtype.val_injective).mp ?_
+  rw [map_nhds_subtypeVal, Filter.map_map, imageFactorization_eq, ← Filter.map_map,
+    map_nhds_subtypeVal]
+  exact (h.map_tail_nhdsWithin z.property).ge
+
 end Topology
 
 section Interior
@@ -402,9 +414,7 @@ theorem exists_band_section {R : Type*} [AddCommGroup R] [LinearOrder R] [IsOrde
     (hlu : ∀ f ∈ l, ∀ g ∈ u, ∀ y ∈ D, f y < g y) :
     ∃ s : (Fin n → R) → R, S.DefinableFunOn s D ∧ ContinuousOn s D ∧
       ∀ y ∈ D, (∀ f ∈ l, f y < s y) ∧ ∀ g ∈ u, s y < g y := by
-  obtain ⟨c, hc⟩ := exists_ne (0 : R)
-  obtain ⟨a, ha⟩ : ∃ a : R, 0 < a :=
-    (lt_or_gt_of_ne hc).elim (fun h => ⟨-c, neg_pos.2 h⟩) fun h => ⟨c, h⟩
+  obtain ⟨a, ha⟩ := exists_zero_lt (α := R)
   cases l with
   | none =>
     cases u with

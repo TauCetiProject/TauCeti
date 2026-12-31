@@ -22,8 +22,8 @@ Let `S` be an o-minimal structure on a linearly ordered field `R` equipped with 
 in which addition and the restriction of every fixed scalar multiplication to `[0, 1]` are
 definable. Then every cell is definably path connected
 (`TauCeti.OMinimalStructure.IsCell.exists_definableMapOn_Icc`), and by combining this with curve
-selection every connected definable set is definably path connected
-(`TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected`).
+selection every definably connected definable set is definably path connected
+(`TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc`).
 
 Over `ℝ`, the connected-definable-set results are exported directly in the namespace
 `FirstOrder.Language.IsOMinimalExpansion` for any first-order o-minimal expansion of the real field.
@@ -32,7 +32,7 @@ Over `ℝ`, the connected-definable-set results are exported directly in the nam
 
 * `TauCeti.OMinimalStructure.IsCell.exists_definableMapOn_Icc`: cells are definably path
   connected.
-* `TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected`: connected
+* `TauCeti.OMinimalStructure.Definable.exists_definableMapOn_Icc`: definably connected
   definable sets are definably path connected.
 * `FirstOrder.Language.IsOMinimalExpansion.exists_definableMap_Icc_of_isPreconnected`,
   `FirstOrder.Language.IsOMinimalExpansion.isPathConnected_of_isConnected`: definable path
@@ -258,14 +258,16 @@ private theorem exists_definablePath_of_closure_adj
     exact ⟨q, hqA, p, hpB, _, hsym.1, hsym.2.1,
       hsym.2.2.1.mono_right (insert_subset (hBX hpB) hAX), hsym.2.2.2⟩
 
-/-- **Connected definable sets are definably path connected.** Over an ordered field carrying an
-o-minimal structure in which addition and the restriction of every fixed scalar multiplication to
-`[0, 1]` are definable, any two points of a connected definable set `X` are joined by a continuous
-definable path `γ : [0, 1] → X`. -/
-theorem Definable.exists_definableMapOn_Icc_of_isPreconnected
+/-- **Definably connected definable sets are definably path connected.** Over an ordered field
+carrying an o-minimal structure in which addition and the restriction of every fixed scalar
+multiplication to `[0, 1]` are definable, any two points of a definably connected definable set `X`
+are joined by a continuous definable path `γ : [0, 1] → X`. -/
+theorem Definable.exists_definableMapOn_Icc
     (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     (hsmul : ∀ s : R, S.DefinableFunOn (fun x : Fin 1 → R => s * x 0) {t | t 0 ∈ Icc 0 1})
-    {X : Set (Fin n → R)} (hX : S.Definable n X) (hXc : IsPreconnected X)
+    {X : Set (Fin n → R)} (hX : S.Definable n X)
+    (hXc : ∀ U, S.Definable n U → IsClopen (Subtype.val ⁻¹' U : Set X) →
+      (X ∩ U).Nonempty → X ⊆ U)
     {a b : Fin n → R} (ha : a ∈ X) (hb : b ∈ X) :
     ∃ γ : R → Fin n → R,
       S.DefinableMapOn (fun t : Fin 1 → R => γ (t 0)) {t | t 0 ∈ Icc 0 1} ∧
@@ -274,18 +276,26 @@ theorem Definable.exists_definableMapOn_Icc_of_isPreconnected
   let 𝒟₀ : Set (Set (Fin n → R)) := {C ∈ 𝒟 | C ⊆ X}
   have hcover : ⋃₀ 𝒟₀ = X := h𝒟.sUnion_sep_subset fun C hC => hsub C hC ()
   obtain ⟨Ca, hCa, haCa⟩ := mem_sUnion.1 (hcover.symm ▸ ha)
-  obtain ⟨Cb, hCb, hbCb⟩ := mem_sUnion.1 (hcover.symm ▸ hb)
-  have hchain :=
-    (h𝒟.finite.subset (sep_subset _ _)).reflTransGen_closure_inter_of_isPreconnected_sUnion
-      (hcover.symm ▸ hXc) hCa hCb ⟨a, haCa⟩ ⟨b, hbCb⟩
+  let adj : Set (Fin n → R) → Set (Fin n → R) → Prop :=
+    fun A B => A ∈ 𝒟₀ ∧ B ∈ 𝒟₀ ∧ ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)
+  let 𝒞 : Set (Set (Fin n → R)) := {B ∈ 𝒟₀ | Relation.ReflTransGen adj Ca B}
+  have hUdef : S.Definable n (⋃₀ 𝒞) := by
+    rw [sUnion_eq_biUnion]
+    exact Definable.biUnion (h𝒟.finite.subset ((sep_subset _ _).trans (sep_subset _ _)))
+      fun B hB => h𝒟.definable hB.1.1
+  have hUclopen : IsClopen (Subtype.val ⁻¹' ⋃₀ 𝒞 : Set X) := by
+    let : Finite 𝒟₀ := (h𝒟.finite.subset (sep_subset _ _)).to_subtype
+    exact ((locallyFinite_of_finite _).isClopen_preimage_sUnion_reflTransGen_closure_inter
+      Ca).preimage (Homeomorph.setCongr hcover.symm).continuous
+  have hXU : X ⊆ ⋃₀ 𝒞 := hXc (⋃₀ 𝒞) hUdef hUclopen
+    ⟨a, ha, mem_sUnion.2 ⟨Ca, ⟨hCa, .refl⟩, haCa⟩⟩
+  obtain ⟨Cb, ⟨_, hchain⟩, hbCb⟩ := mem_sUnion.1 (hXU hb)
   have hjoinCell {A : Set (Fin n → R)} (hA : A ∈ 𝒟₀) {x y : Fin n → R} (hx : x ∈ A) (hy : y ∈ A) :
       ∃ γ : R → Fin n → R, IsDefinablePath S X x y γ := by
     obtain ⟨_, hd⟩ := h𝒟.exists_isCell hA.1
     obtain ⟨γ, hγ1, hγ2, hγ3, hγ4, hγ5⟩ := hd.exists_definableMapOn_Icc hadd hsmul hx hy
     exact ⟨γ, hγ1, hγ2, hγ3.mono_right hA.2, hγ4, hγ5⟩
-  have hwalk : ∀ {C : Set (Fin n → R)},
-      Relation.ReflTransGen (fun A B => A ∈ 𝒟₀ ∧ B ∈ 𝒟₀ ∧
-        ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) Ca C →
+  have hwalk : ∀ {C : Set (Fin n → R)}, Relation.ReflTransGen adj Ca C →
       ∀ y ∈ C, ∃ γ : R → Fin n → R, IsDefinablePath S X a y γ := by
     intro C hC
     induction hC with
@@ -326,10 +336,17 @@ theorem exists_definableMap_Icc_of_isPreconnected (hL : L.IsOMinimalExpansion)
       hL.definable_mul_toOMinimalStructure
       (OMinimalStructure.definableFunOn_apply (S.definable_univ 1) 0)).mono
       (S.definable_setOf_mem_Icc 0 0 1) (subset_univ _)
+  have hXdc : ∀ U, S.Definable n U → IsClopen (Subtype.val ⁻¹' U : Set X) →
+      (X ∩ U).Nonempty → X ⊆ U := by
+    intro U _ hUcl ⟨x, hxX, hxU⟩
+    let : PreconnectedSpace X := isPreconnected_iff_preconnectedSpace.1 hXc
+    have h := (isClopen_iff.1 hUcl).resolve_left fun hemp =>
+      by simpa [hemp] using (show (⟨x, hxX⟩ : X) ∈ Subtype.val ⁻¹' U from hxU)
+    exact fun y hy => (show (⟨y, hy⟩ : X) ∈ Subtype.val ⁻¹' U from h ▸ mem_univ _)
   obtain ⟨γ, hγdef, hγcont, hγmaps, hγ0, hγ1⟩ :=
-    OMinimalStructure.Definable.exists_definableMapOn_Icc_of_isPreconnected
+    OMinimalStructure.Definable.exists_definableMapOn_Icc
       hL.definable_add_toOMinimalStructure hsmul
-      (hL.definable_toOMinimalStructure_iff.2 hX) hXc ha hb
+      (hL.definable_toOMinimalStructure_iff.2 hX) hXdc ha hb
   have hex : ∀ i : Fin n, ∃ g : ℝ → ℝ, S.DefinableFunOn (fun t : Fin 1 → ℝ => g (t 0)) univ ∧
       EqOn g (fun t => γ t i) (Icc 0 1) := fun i =>
     (hγdef.definableFunOn_apply i).exists_eqOn_univ_one

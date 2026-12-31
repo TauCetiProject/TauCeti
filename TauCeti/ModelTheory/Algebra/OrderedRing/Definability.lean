@@ -59,7 +59,9 @@ theorem Definable.of_definable_lt_add_mul {R : Type*} [NonAssocRing R]
       convert hlt.union ((DefinableFun.proj L (i := (0 : Fin 2))).ofPred_eq
         (DefinableFun.proj L (i := (1 : Fin 2)))) using 1
       ext x
-      have hrel := OrderedStructure.relMap_leSymb (L := Language.ring.sum Language.order) (M := R) x
-      exact hrel.trans le_iff_lt_or_eq
+      have hsymb : (Sum.inr .le : (Language.ring.sum Language.order).Relations 2) =
+          (leSymb : (Language.ring.sum Language.order).Relations 2) := rfl
+      simp only [mem_ofPred_eq, mem_union, hsymb, relMap_leSymb]
+      exact le_iff_lt_or_eq
 
 end Set

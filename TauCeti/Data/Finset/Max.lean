@@ -118,8 +118,7 @@ theorem exists_lt_lt_forall_notMem_uIcc {α : Type*} [LinearOrder α] {Z : Finse
 
 /-- If membership in a set `s` of a linear order propagates across every closed interval
 `uIcc t u` avoiding a finite set `Z`, then `s` is a finite union of points and open intervals
-with endpoints in `α ∪ {-∞}` and `α ∪ {+∞}`. Factored from the finite-endpoint partition
-argument of `TauCeti.isSemialgebraic_fin_one_iff`. -/
+with endpoints in `α ∪ {-∞}` and `α ∪ {+∞}`. -/
 theorem exists_eq_setOf_mem_or_exists_lt_lt {α : Type*} [LinearOrder α] (Z : Finset α)
     {s : Set α} (h : ∀ ⦃t u : α⦄, (∀ z ∈ Z, z ∉ Set.uIcc t u) → t ∈ s → u ∈ s) :
     ∃ (F : Finset α) (J : Finset (WithBot α × WithTop α)),

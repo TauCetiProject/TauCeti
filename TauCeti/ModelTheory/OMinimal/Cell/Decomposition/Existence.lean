@@ -865,10 +865,10 @@ theorem Definable.isNowhereDense_setOf_infinite {W : Set (Fin (n + 1) → R)}
     exact hI.isNowhereDense_setOf_infinite hII hW h
 
 /-- **Fibre cell decomposition.** A definable subset `A` of `Rᵐ⁺ⁿ` is a finite union of definable
-sets `C` whose projections to `Rᵐ` belong to one cell decomposition of `Rᵐ`, each obtained by a
-coordinate permutation from a cell of dimension `e + c` whose projection is a cell of dimension `e`
-and whose nonempty fibres over its projection are cells of dimension `c`. Factored from the
-dimension-independent core of `TauCeti/ModelTheory/OMinimal/Dimension/Fiber.lean`. -/
+sets `C` whose projections to `Rᵐ` belong to one cell decomposition of `Rᵐ`. For each `C`, there
+are `e`, `c`, and a coordinate permutation carrying `C` to a cell of dimension `e + c`; the
+projection of `C` to the first `m` coordinates is a cell of dimension `e`, and the fibres of `C`
+over the points of this projection are cells of dimension `c`. -/
 theorem Definable.exists_isCellDecomposition_fiber {m : ℕ} {A : Set (Fin (m + n) → R)}
     (hA : S.Definable (m + n) A) :
     ∃ (𝒟 : Set (Set (Fin m → R))) (𝒞 : Set (Set (Fin (m + n) → R))),

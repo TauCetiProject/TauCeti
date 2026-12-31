@@ -98,11 +98,9 @@ theorem IsCell.subset_or_subset {C : Set (Fin n → R)} (h : S.IsCell n d C) {U 
     -- The projections of `C ∩ U` and `C ∩ V` separate the projection of `C`.
     have hopen {W : Set (Fin (n + 1) → R)} (hW : IsOpen (Subtype.val ⁻¹' W : Set C)) :
         IsOpen (Subtype.val ⁻¹' (Fin.tail '' (C ∩ W)) : Set (Fin.tail '' C)) := by
-      rw [isOpen_iff_mem_nhds]
-      rintro ⟨_, _⟩ ⟨z, ⟨hzC, hzW⟩, rfl⟩
-      rw [preimage_coe_mem_nhds_subtype, ← h.map_tail_nhdsWithin hzC]
-      exact image_mem_map (inter_mem self_mem_nhdsWithin
-        ((preimage_coe_mem_nhds_subtype (a := ⟨z, hzC⟩)).1 (hW.mem_nhds hzW)))
+      convert h.isOpenMap_imageFactorization_tail _ hW
+      ext ⟨_, _⟩
+      simp [Set.imageFactorization, Subtype.ext_iff, and_comm]
     have hor := ih hD (h.definable.inter hU).image_tail (hopen hUo) (V := Fin.tail '' (C ∩ V))
       (hopen hVo) ?_ ?_
     · refine hor.imp (fun hor z hz => ?_) fun hor z hz => ?_
@@ -152,9 +150,21 @@ end TauCeti.OMinimalStructure
 
 namespace TauCeti.OMinimalStructure
 
+private theorem image_val_preimage_imageFactorization_tail {α : Type*} {n : ℕ}
+    (C : Set (Fin (n + 1) → α)) (y : Fin.tail '' C) :
+    Subtype.val '' (C.imageFactorization Fin.tail ⁻¹' {y}) =
+      (fun t : α => Fin.cons t y.val) '' {t : α | Fin.cons t y.val ∈ C} := by
+  ext x
+  constructor
+  · rintro ⟨⟨x, hxC⟩, hx, rfl⟩
+    have hxt : Fin.tail x = y.val := congrArg Subtype.val hx
+    exact ⟨x 0, by rw [mem_ofPred_eq, ← hxt, Fin.cons_self_tail]; exact hxC,
+      by dsimp only; rw [← hxt, Fin.cons_self_tail]⟩
+  · rintro ⟨t, htC, rfl⟩
+    exact ⟨⟨Fin.cons t y.val, htC⟩, Subtype.ext (by simp [Set.imageFactorization]), rfl⟩
+
 /-- Every cell of an o-minimal structure on a conditionally complete densely ordered linear order
-without endpoints is connected. The projection-openness step adapts
-`TauCeti.OMinimalStructure.IsCell.subset_or_subset`. -/
+without endpoints is connected. -/
 theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [DenselyOrdered R]
     [NoMinOrder R] [NoMaxOrder R] [TopologicalSpace R] [OrderTopology R]
     {S : OMinimalStructure R} {n d : ℕ} {C : Set (Fin n → R)}
@@ -167,32 +177,15 @@ theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [Den
     obtain ⟨_, hD, -⟩ := h.exists_image_tail
     have hDconn : IsPreconnected (univ : Set (Fin.tail '' C)) :=
       (isPreconnected_iff_preconnectedSpace.1 (ih hD).isPreconnected).isPreconnected_univ
-    have hopen : IsOpenMap (C.imageFactorization Fin.tail) := by
-      rw [isOpenMap_iff_nhds_le]
-      intro z
-      refine (Filter.map_le_map_iff Subtype.val_injective).mp ?_
-      rw [map_nhds_subtypeVal, Filter.map_map, imageFactorization_eq, ← Filter.map_map,
-        map_nhds_subtypeVal]
-      exact (h.map_tail_nhdsWithin z.property).ge
     have hfib : ∀ y ∈ (univ : Set (Fin.tail '' C)),
         IsPreconnected (C.imageFactorization Fin.tail ⁻¹' {y}) := by
       intro y _
-      rw [← Topology.IsInducing.subtypeVal.isPreconnected_image]
-      have heq : Subtype.val '' (C.imageFactorization Fin.tail ⁻¹' {y}) =
-          (fun t : R => Fin.cons t y.val) '' {t : R | Fin.cons t y.val ∈ C} := by
-        ext x
-        constructor
-        · rintro ⟨⟨x, hxC⟩, hx, rfl⟩
-          have hxt : Fin.tail x = y.val := congrArg Subtype.val hx
-          exact ⟨x 0, by rw [mem_ofPred_eq, ← hxt, Fin.cons_self_tail]; exact hxC,
-            by dsimp only; rw [← hxt, Fin.cons_self_tail]⟩
-        · rintro ⟨t, htC, rfl⟩
-          exact ⟨⟨Fin.cons t y.val, htC⟩, Subtype.ext (by simp [Set.imageFactorization]), rfl⟩
-      rw [heq]
+      rw [← Topology.IsInducing.subtypeVal.isPreconnected_image,
+        image_val_preimage_imageFactorization_tail]
       exact (h.ordConnected_setOf_cons_mem y.val).isPreconnected.image _ (by fun_prop)
     have hpre : IsPreconnected (univ : Set C) := by
       simpa only [preimage_univ] using
-        hopen.isPreconnected_preimage hfib hDconn
+        h.isOpenMap_imageFactorization_tail.isPreconnected_preimage hfib hDconn
           (imageFactorization_surjective.range_eq.symm ▸ Subset.rfl)
     exact ⟨h.nonempty,
       isPreconnected_iff_preconnectedSpace.mpr (preconnectedSpace_iff_univ.mpr hpre)⟩

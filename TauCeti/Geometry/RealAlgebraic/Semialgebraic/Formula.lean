@@ -158,8 +158,7 @@ namespace TauCeti
 Over a commutative ring carrying a linear order, which need not be compatible with the ring
 operations, every semialgebraic subset of `σ → R` is definable with parameters in any first-order
 structure on `R` in which `<`, `+`, and `*` are definable with parameters. This is the first-order
-counterpart of `TauCeti.OMinimalStructure.definable_of_isSemialgebraic`, obtained by combining
-`TauCeti.IsSemialgebraic.definable` and `Set.Definable.of_definable_lt_add_mul`. -/
+counterpart of `TauCeti.OMinimalStructure.definable_of_isSemialgebraic`. -/
 theorem IsSemialgebraic.definable_of_definable_lt_add_mul {R : Type*} [CommRing R]
     [LinearOrder R] {L : FirstOrder.Language} [L.Structure R] {σ : Type*} {s : Set (σ → R)}
     (hs : IsSemialgebraic s)

@@ -80,7 +80,7 @@ theorem Definable.finite_image_connectedComponentIn {A : Set (Fin n → R)} (hA 
     (fun C hC => let ⟨_, hd⟩ := h𝒟.exists_isCell hC.1; hd.isConnected.isPreconnected)
     (hcover ▸ Subset.rfl)
 
-/-- A definable set has finitely many connected components, as a `Finite` instance. -/
+/-- The space of connected components of a definable set is finite. -/
 theorem Definable.finite_connectedComponents {A : Set (Fin n → R)} (hA : S.Definable n A) :
     Finite (ConnectedComponents A) :=
   finite_connectedComponents_iff_finite_image_connectedComponentIn.2
@@ -118,15 +118,7 @@ theorem Definable.exists_natCard_connectedComponents_fiber_le {A : Set (Fin (m +
     (hA : S.Definable (m + n) A) :
     ∃ N : ℕ, ∀ x : Fin m → R,
       Nat.card (ConnectedComponents {y : Fin n → R | Fin.append x y ∈ A}) ≤ N := by
-  obtain ⟨N, hN⟩ := hA.exists_ncard_image_connectedComponentIn_fiber_le
-  refine ⟨N, fun x => ?_⟩
-  let s := {y : Fin n → R | Fin.append x y ∈ A}
-  have hrange : range (ConnectedComponents.carrierIn (s := s)) =
-      _root_.connectedComponentIn s '' s := by
-    rw [← (ConnectedComponents.surjective_coe (X := s)).range_comp ConnectedComponents.carrierIn,
-      image_eq_range]
-    simp [Function.comp_def]
-  rw [← Set.ncard_range_of_injective ConnectedComponents.carrierIn_injective, hrange]
-  exact hN x
+  simpa only [natCard_connectedComponents_eq_ncard_image_connectedComponentIn] using
+    hA.exists_ncard_image_connectedComponentIn_fiber_le
 
 end TauCeti.OMinimalStructure

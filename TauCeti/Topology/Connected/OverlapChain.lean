@@ -28,10 +28,9 @@ in the component of `x` (`TauCeti.subset_connectedComponentIn_biUnion_of_reflTra
 When the union is connected and the cover finite, one can build up the union by adjoining
 one overlapping member at a time (`IsConnected.induction_on_finite_iUnion`).
 
-For a locally finite cover `𝒞` whose union is preconnected (without assuming openness), any two
-nonempty members are linked by a finite chain of members where consecutive members meet in closure
-(`LocallyFinite.reflTransGen_closure_inter_of_isPreconnected_sUnion`, specialized to finite covers
-as `Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion`).
+In a locally finite family `𝒞`, the union of the members reached from a given set `C` by finite
+chains of members where consecutive members meet in closure is clopen in `⋃₀ 𝒞`
+(`LocallyFinite.isClopen_preimage_sUnion_reflTransGen_closure_inter`).
 
 The component characterizations, except `TauCeti.connectedComponentIn_biUnion_eq`, are adapted from
 the unmerged Tau Ceti pull request 62474 by the GitHub user blakeyoung1983.
@@ -106,44 +105,46 @@ theorem connectedComponentIn_biUnion_eq (hso : ∀ i ∈ t, IsOpen (s i))
   obtain rfl | ⟨_, _, _, hj, _⟩ := h.cases_tail
   exacts [hi, hj]
 
-/-- **Closure-adjacency chains in a locally finite cover of a preconnected set.** If a locally
-finite family `𝒞` has preconnected union, then any two nonempty members of `𝒞` are linked by a
-finite chain in `𝒞` whose consecutive members satisfy
-`(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`. -/
-theorem _root_.LocallyFinite.reflTransGen_closure_inter_of_isPreconnected_sUnion
-    {𝒞 : Set (Set α)} (h𝒞 : LocallyFinite (fun A : 𝒞 => A.val))
-    (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
-    (hCne : C.Nonempty) (hDne : D.Nonempty) :
-    ReflTransGen (fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧
-      ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) C D := by
-  let s : 𝒞 → Set (⋃₀ 𝒞) := fun A => Subtype.val ⁻¹' closure A.val
-  have hcov : (⋃ A : 𝒞, s A) = univ := eq_univ_of_forall fun ⟨x, hx⟩ => by
-    obtain ⟨A, hA, hxA⟩ := mem_sUnion.1 hx
-    exact mem_iUnion.2 ⟨⟨A, hA⟩, subset_closure hxA⟩
-  have hpre : IsPreconnected (⋃ A : 𝒞, s A) :=
-    hcov.symm ▸ (isPreconnected_iff_preconnectedSpace.1 hconn).isPreconnected_univ
-  have hne {A : Set α} (hA : A ∈ 𝒞) (hAne : A.Nonempty) : (s ⟨A, hA⟩).Nonempty :=
-    let ⟨x, hx⟩ := hAne; ⟨⟨x, mem_sUnion.2 ⟨A, hA, hx⟩⟩, subset_closure hx⟩
-  have hchain := (hpre.transGen_of_iUnion_of_isClosed
-    (h𝒞.closure.preimage_continuous continuous_subtypeVal)
-    (fun A => isClosed_closure.preimage continuous_subtypeVal)
-    ⟨C, hC⟩ ⟨D, hD⟩ (hne hC hCne) (hne hD hDne)).to_reflTransGen
-  refine hchain.lift' Subtype.val fun A B ⟨⟨x, hx⟩, hxA, hxB⟩ => ?_
-  obtain ⟨E, hE, hxE⟩ := mem_sUnion.1 hx
-  exact (ReflTransGen.single ⟨A.property, hE, .inr ⟨x, hxE, hxA⟩⟩).tail
-    ⟨hE, B.property, .inl ⟨x, hxE, hxB⟩⟩
-
-/-- **Closure-adjacency chains in a finite cover of a preconnected set.** If a finite family `𝒞`
-has preconnected union, then any two nonempty members of `𝒞` are linked by a finite chain in `𝒞`
-whose consecutive members satisfy `(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`. -/
-theorem _root_.Set.Finite.reflTransGen_closure_inter_of_isPreconnected_sUnion {𝒞 : Set (Set α)}
-    (h𝒞 : 𝒞.Finite) (hconn : IsPreconnected (⋃₀ 𝒞)) {C D : Set α} (hC : C ∈ 𝒞) (hD : D ∈ 𝒞)
-    (hCne : C.Nonempty) (hDne : D.Nonempty) :
-    ReflTransGen (fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧
-      ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) C D :=
-  letI : Finite 𝒞 := h𝒞.to_subtype
-  (locallyFinite_of_finite _).reflTransGen_closure_inter_of_isPreconnected_sUnion
-    hconn hC hD hCne hDne
+/-- **Closure-adjacency components of a locally finite cover are clopen.** In a locally finite
+family `𝒞`, the union of the members reached from a given set `C` by finite chains in `𝒞` whose
+consecutive members meet in closure (`(A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty`) is
+clopen in `⋃₀ 𝒞`. -/
+theorem _root_.LocallyFinite.isClopen_preimage_sUnion_reflTransGen_closure_inter
+    {𝒞 : Set (Set α)} (h𝒞 : LocallyFinite (fun A : 𝒞 => A.val)) (C : Set α) :
+    IsClopen (Subtype.val ⁻¹' ⋃₀ {B ∈ 𝒞 | ReflTransGen
+      (fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧ ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)) C B} :
+      Set (⋃₀ 𝒞)) := by
+  let adj : Set α → Set α → Prop :=
+    fun A B => A ∈ 𝒞 ∧ B ∈ 𝒞 ∧ ((A ∩ closure B).Nonempty ∨ (B ∩ closure A).Nonempty)
+  let 𝒞' : Set (Set α) := {B ∈ 𝒞 | ReflTransGen adj C B}
+  have hcl (𝒮 : Set (Set α)) (h𝒮 : 𝒮 ⊆ 𝒞)
+      (hclosed : ∀ A ∈ 𝒮, ∀ B ∈ 𝒞, (B ∩ closure A).Nonempty → B ∈ 𝒮) :
+      IsClosed (Subtype.val ⁻¹' ⋃₀ 𝒮 : Set (⋃₀ 𝒞)) := by
+    have heq : (Subtype.val ⁻¹' ⋃₀ 𝒮 : Set (⋃₀ 𝒞)) = Subtype.val ⁻¹' ⋃ A : 𝒮, closure A.val := by
+      ext ⟨x, hx⟩
+      simp only [mem_preimage, mem_sUnion, mem_iUnion, Subtype.exists]
+      refine ⟨fun ⟨A, hA, hxA⟩ => ⟨A, hA, subset_closure hxA⟩, fun ⟨A, hA, hxA⟩ => ?_⟩
+      obtain ⟨B, hB, hxB⟩ := mem_sUnion.1 hx
+      exact ⟨B, hclosed A hA B hB ⟨x, hxB, hxA⟩, hxB⟩
+    rw [heq]
+    have hlf : LocallyFinite (fun A : 𝒮 => closure A.val) :=
+      LocallyFinite.comp_injective (f := fun A : 𝒞 => closure A.val)
+        (g := fun A : 𝒮 => ⟨A.val, h𝒮 A.property⟩) h𝒞.closure
+        fun _ _ h => Subtype.ext (by simpa using congrArg Subtype.val h)
+    exact (hlf.isClosed_iUnion fun _ => isClosed_closure).preimage continuous_subtypeVal
+  have hUclosed : IsClosed (Subtype.val ⁻¹' ⋃₀ 𝒞' : Set (⋃₀ 𝒞)) :=
+    hcl 𝒞' (sep_subset _ _) fun A hA B hB hBA => ⟨hB, hA.2.tail ⟨hA.1, hB, .inr hBA⟩⟩
+  have hVclosed : IsClosed (Subtype.val ⁻¹' ⋃₀ (𝒞 \ 𝒞') : Set (⋃₀ 𝒞)) :=
+    hcl (𝒞 \ 𝒞') sdiff_subset fun A hA B hB hBA =>
+      ⟨hB, fun hB' => hA.2 ⟨hA.1, hB'.2.tail ⟨hB, hA.1, .inl hBA⟩⟩⟩
+  have hcompl : (Subtype.val ⁻¹' ⋃₀ 𝒞' : Set (⋃₀ 𝒞))ᶜ = Subtype.val ⁻¹' ⋃₀ (𝒞 \ 𝒞') := by
+    ext ⟨x, hx⟩
+    simp only [mem_compl_iff, mem_preimage, mem_sUnion, mem_sdiff, not_exists, not_and]
+    refine ⟨fun hxU => ?_, fun ⟨B, ⟨hB, hBn⟩, hxB⟩ A hA hxA =>
+      hBn ⟨hB, hA.2.tail ⟨hA.1, hB, .inl ⟨x, hxA, subset_closure hxB⟩⟩⟩⟩
+    obtain ⟨B, hB, hxB⟩ := mem_sUnion.1 hx
+    exact ⟨B, ⟨hB, fun hB' => hxU B hB' hxB⟩, hxB⟩
+  exact ⟨hUclosed, isClosed_compl_iff.1 (hcompl ▸ hVclosed)⟩
 
 end TauCeti
 

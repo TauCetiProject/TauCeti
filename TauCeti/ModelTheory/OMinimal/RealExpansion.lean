@@ -9,7 +9,6 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.RingLanguage
 public import TauCeti.ModelTheory.OMinimal.FirstOrder
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
-import TauCeti.ModelTheory.Algebra.OrderedRing.Definability
 import TauCeti.ModelTheory.Algebra.Ring.Definability
 import TauCeti.ModelTheory.OMinimal.Connected
 import TauCeti.ModelTheory.OMinimal.OneVariable
@@ -29,9 +28,8 @@ Consequently `IsOMinimalExpansion` agrees with the interval formulation
 (`FirstOrder.Language.isOMinimalExpansion_iff_exists_finset_Ioo`), produces an
 `OMinimalStructure ℝ` with the same definable sets, functions, and maps
 (`FirstOrder.Language.IsOMinimalExpansion.toOMinimalStructure`), and forces every semialgebraic
-set (equivalently, every set definable in the ordered field `ℝ`) to be `L`-definable
-(`FirstOrder.Language.IsOMinimalExpansion.definable_of_isSemialgebraic`,
-`FirstOrder.Language.IsOMinimalExpansion.definable_of_definable_orderedRing`).
+set to be `L`-definable
+(`FirstOrder.Language.IsOMinimalExpansion.definable_of_isSemialgebraic`).
 
 The predicate is preserved by passing to a reduct in which `+` and `*` remain definable (the
 strict order is then definable as well: `FirstOrder.Language.IsOMinimalExpansion.reduct`), and is
@@ -57,8 +55,7 @@ and the ordered field `ℝ`; every countable definable subset of `ℝ` is finite
   `FirstOrder.Language.IsOMinimalExpansion.definableFunOn_univ_toOMinimalStructure_iff`,
   `FirstOrder.Language.IsOMinimalExpansion.definableMapOn_univ_toOMinimalStructure_iff`:
   identification of definable sets, functions, and maps with those of `toOMinimalStructure`.
-* `FirstOrder.Language.IsOMinimalExpansion.definable_of_isSemialgebraic`,
-  `FirstOrder.Language.IsOMinimalExpansion.definable_of_definable_orderedRing`: every
+* `FirstOrder.Language.IsOMinimalExpansion.definable_of_isSemialgebraic`: every
   semialgebraic set in any coordinate type `σ → ℝ` is definable in every o-minimal expansion of
   `ℝ`.
 * `FirstOrder.Language.IsOMinimalExpansion.reduct`: preservation under reducts defining `+` and
@@ -198,18 +195,6 @@ theorem definable_of_isSemialgebraic (hL : L.IsOMinimalExpansion) {σ : Type*}
     (univ : Set ℝ).Definable L s :=
   hs.definable_of_definable_lt_add_mul hL.definable_lt hL.definable_add hL.definable_mul
 
-/-- Every subset of `σ → ℝ` definable with real parameters in the ordered field `ℝ` is definable in
-any o-minimal expansion of `ℝ`. -/
-theorem definable_of_definable_orderedRing (hL : L.IsOMinimalExpansion) {σ : Type*}
-    {s : Set (σ → ℝ)}
-    (hs : letI := FirstOrder.Ring.compatibleRingOfRing ℝ
-      letI := Language.orderStructure ℝ
-      (univ : Set ℝ).Definable (Language.ring.sum Language.order) s) :
-    (univ : Set ℝ).Definable L s :=
-  letI := FirstOrder.Ring.compatibleRingOfRing ℝ
-  letI := Language.orderStructure ℝ
-  hs.of_definable_lt_add_mul hL.definable_lt hL.definable_add hL.definable_mul
-
 /-- Every countable unary subset of `ℝ` definable in an o-minimal expansion of `ℝ` is finite. -/
 theorem finite_of_countable (hL : L.IsOMinimalExpansion) {A : Set ℝ}
     (hA : (univ : Set ℝ).Definable L {x : Fin 1 → ℝ | x 0 ∈ A}) (hAc : A.Countable) : A.Finite :=
@@ -314,8 +299,8 @@ theorem isOMinimalExpansion_ring_sum_order :
 end TauCeti
 
 /-- A reduct of an o-minimal expansion of `ℝ` in which `+` and `*` remain definable with real
-parameters is again an o-minimal expansion of `ℝ`; the strict order transfers from the real field
-`Language.ring` via `Set.Definable.of_definable_add_mul`. -/
+parameters is again an o-minimal expansion of `ℝ`. Definability of `<` need not be assumed, since it
+follows from that of `+` and `*`. -/
 theorem _root_.FirstOrder.Language.IsOMinimalExpansion.reduct
     {L : FirstOrder.Language} [L.Structure ℝ] (hL : L.IsOMinimalExpansion)
     {L' : FirstOrder.Language} [L'.Structure ℝ] (φ : L' →ᴸ L) [φ.IsExpansionOn ℝ]
