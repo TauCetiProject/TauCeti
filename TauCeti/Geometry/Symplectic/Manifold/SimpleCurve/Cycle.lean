@@ -249,7 +249,7 @@ theorem coveringMultiplicity_toFun (C : SimplePseudoholomorphicCurve J) :
 
 /-- **The class of a closed curve** is its covering multiplicity times the class of its image:
 `g_*[S] = coveringMultiplicity J g • [g(S)]`. Both sides vanish if `g` is constant. -/
-theorem mapFundamentalClass_eq_coveringMultiplicity_nsmul [Nonempty S] {g : C(S, X)}
+theorem mapFundamentalClass_eq_coveringMultiplicity_nsmul {g : C(S, X)}
     (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g) (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) :
     (complexHomologicalOrientation S).mapFundamentalClass Complex.finrank_real_complex g =
       coveringMultiplicity J g • simpleCurveClass J (range g) := by
@@ -266,7 +266,8 @@ theorem mapFundamentalClass_eq_coveringMultiplicity_nsmul [Nonempty S] {g : C(S,
       φ.mapFundamentalClass_complexHomologicalOrientation_comp, natCast_zsmul]
   · rw [not_not.1 (mt (coveringMultiplicity_ne_zero_iff hg hJg).1 hne), zero_smul]
     push Not at hne
-    obtain ⟨x⟩ : Nonempty S := inferInstance
+    obtain hS | ⟨⟨x⟩⟩ := isEmpty_or_nonempty S
+    · exact HomologicalOrientation.mapFundamentalClass_of_isEmpty _ _ _
     have hconst : g = ContinuousMap.const S (g x) := ContinuousMap.ext fun x' ↦ hne x' x
     rw [hconst]
     exact HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero _
@@ -304,7 +305,7 @@ theorem isSimplePseudoholomorphicImage_of_mem_support_simpleImageCycle
 
 /-- **Combining equal images preserves the class**: the cycle of images of a family of closed
 pseudoholomorphic curves `u i` with multiplicities `m i` represents `∑ m i • (u i)_*[S i]`. -/
-theorem linearCombination_simpleCurveClass_simpleImageCycle [∀ i, Nonempty (S i)]
+theorem linearCombination_simpleCurveClass_simpleImageCycle
     (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i)) :
     Finsupp.linearCombination ℕ (simpleCurveClass J) (simpleImageCycle J u m) =
@@ -316,7 +317,7 @@ theorem linearCombination_simpleCurveClass_simpleImageCycle [∀ i, Nonempty (S 
 
 /-- If the images occurring in the cycle of images are embedded and pairwise disjoint, then the
 cycle is a configuration of embedded curves in the class of the family. -/
-theorem simpleImageCycle_mem_embeddedCurveConfigurations [∀ i, Nonempty (S i)]
+theorem simpleImageCycle_mem_embeddedCurveConfigurations
     (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
     (hemb : ∀ T ∈ (simpleImageCycle J u m).support, IsEmbeddedPseudoholomorphicImage J T)
@@ -334,7 +335,7 @@ family of closed pseudoholomorphic curves `u i` with multiplicities `m i`, there
 simple curves `C k` with pairwise distinct images and positive multiplicities `n k` such that the
 images of the `C k` are those of the nonconstant `u i` with `m i ≠ 0`, and
 `∑ n k • [C k] = ∑ m i • (u i)_*[S i]`. -/
-theorem exists_simplePseudoholomorphicCurve_family_sum_eq [∀ i, Nonempty (S i)]
+theorem exists_simplePseudoholomorphicCurve_family_sum_eq
     (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i)) (m : ι → ℕ) :
     ∃ (κ : Type) (_ : Fintype κ) (C : κ → SimplePseudoholomorphicCurve J) (n : κ → ℕ),

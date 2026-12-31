@@ -26,8 +26,9 @@ makes the extension continuous at `x`; no regularity of `K` is needed.
 The connectedness hypothesis holds on manifolds modelled on a real normed space of dimension
 greater than one (`TauCeti.exists_mem_nhds_subset_isConnected_sdiff_singleton`), hence on Riemann
 surfaces, where the extension of a holomorphic lift is holomorphic by the removable singularity
-theorem. It is used both for maps of Riemann surfaces into a common image and for lifting
-homeomorphisms of glued nodal curves to their normalizations.
+theorem. It is used for maps of Riemann surfaces into a common image, for lifting homeomorphisms of
+glued nodal curves to their normalizations, and for extending maps between the unbranched parts of
+topological branched covers of the sphere.
 -/
 
 public section
