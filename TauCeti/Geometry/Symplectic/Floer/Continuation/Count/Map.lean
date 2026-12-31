@@ -8,9 +8,11 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 public import TauCeti.RingTheory.NovikovModule.Grading
 public import TauCeti.RingTheory.NovikovModule.KernelMap
 public import TauCeti.RingTheory.NovikovModule.Topology
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -243,16 +245,14 @@ theorem floerContinuationKernel_comp_snd [DecidableEq (CappedOrbit a c
         ⇑u = fun z ↦ x₀.val z.2 := by
     obtain ⟨hu, h₀, hA⟩ := mem_rigidContinuationCylinderSpace.1 hu
     have hw := (isFloerTrajectory_iff_isFiniteEnergyContinuationCylinder hω hH₁ hJ x₁.property).2 hu
-    obtain ⟨hx, huw⟩ := hw.eq_of_forall_apply_eq
-      (hreg hw κ₀ κ₁ ((hw.index_isFiniteEnergyContinuationCylinder hσ hc hH₁ κ₀ κ₁).symm.trans h₀))
+    obtain ⟨hx, huw⟩ := hw.eq_of_forall_apply_eq (hreg hw κ₀ κ₁
+      ((hw.index_def hσ hc hH₁ κ₀ κ₁).trans ((hu.index_def hσ hc hH₁ hH₁ κ₀ κ₁).symm.trans h₀)))
     obtain rfl : x₀ = x₁ := Subtype.ext hx
     refine ⟨?_, huw⟩
-    have hA' := (hw.cylinderClass_isFiniteEnergyContinuationCylinder κ₀ κ₁).symm.trans hA
+    have hA' : hw.cylinderClass κ₀ κ₁ = 0 := hA
     generalize ⇑u = v at hw huw hA'
     subst huw
-    rw [IsFloerTrajectory.cylinderClass_comp_snd, OrbitCapClass.vsub_def, neg_eq_zero,
-      SphericalCapClass.vsub_eq_zero_iff_eq, OrbitCapClass.toSphericalCapClass.injective.eq_iff]
-      at hA'
+    rw [IsFloerTrajectory.cylinderClass_comp_snd hw, OrbitCapClass.vsub_eq_zero_iff_eq] at hA'
     rw [hA']
   rw [floerContinuationKernel_def, continuationCylinderCount_def]
   split_ifs with h
@@ -263,13 +263,12 @@ theorem floerContinuationKernel_comp_snd [DecidableEq (CappedOrbit a c
       ((mem_contractiblePeriodicSolutions_iff_exists_isCap
         (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hH₁) hx).1 x₁.property)
     rw [ncard_eq_one.2 ⟨⟨_, hw.contMDiff_one.continuous⟩, eq_singleton_iff_unique_mem.2
-      ⟨mem_rigidContinuationCylinderSpace.2 ⟨hw.isFiniteEnergyContinuationCylinder, ?_, ?_⟩,
+      ⟨mem_rigidContinuationCylinderSpace.2 ⟨hw.toIsFiniteEnergyContinuationCylinder, ?_, ?_⟩,
         fun u hu ↦ ContinuousMap.ext (congrFun (key hu).2)⟩⟩,
       Nat.cast_one]
-    · exact (hw.index_isFiniteEnergyContinuationCylinder hσ hc hH₁ κ₁ κ₁).trans
-        (hw.index_comp_snd hσ hc hH₁ κ₁ κ₁)
-    · exact (hw.cylinderClass_isFiniteEnergyContinuationCylinder κ₁ κ₁).trans
-        ((IsFloerTrajectory.cylinderClass_comp_snd hw κ₁ κ₁).trans (OrbitCapClass.vsub_self _))
+    · exact (hw.toIsFiniteEnergyContinuationCylinder.index_def hσ hc hH₁ hH₁ κ₁ κ₁).trans
+        ((hw.index_def hσ hc hH₁ κ₁ κ₁).symm.trans (hw.index_comp_snd hσ hc hH₁ κ₁ κ₁))
+    · exact (IsFloerTrajectory.cylinderClass_comp_snd hw κ₁ κ₁).trans (OrbitCapClass.vsub_self _)
   · rw [eq_empty_of_forall_notMem fun u hu ↦ h (key hu).1, ncard_empty, Nat.cast_zero]
 
 end Kernel
@@ -465,7 +464,9 @@ omit hnd₀ [Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1)] in
 /-- **The continuation map of constant regular data is the identity.** Let the data `H_t` and `J_t`
 not depend on `s`, and suppose that Floer trajectories of index `0` are stationary, as for regular
-data. Then the continuation map is the identity of the Floer chains. -/
+data. Then the continuation map is the identity of the Floer chains. Smooth periodic tame data
+`H_t` and `J_t` give the hypothesis `hD` by
+`TauCeti.SmoothTwoForm.isContinuationData_comp_snd`. -/
 theorem floerContinuationMap_comp_snd
     (hD : IsContinuationData hσ.isNondegenerate H₁ H₁ J₁ J₁ (fun z ↦ H₁ z.2) fun z ↦ J₁ z.2)
     (hreg : ∀ ⦃y₀ y₁ : contractiblePeriodicSolutions

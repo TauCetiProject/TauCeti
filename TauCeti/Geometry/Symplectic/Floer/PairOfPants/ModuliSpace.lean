@@ -559,9 +559,9 @@ private theorem exists_isFloerTrajectory_of_tendsto {u : ℕ → ℝ × ℝ → 
       ((B.countable_toSet.dense_compl ℝ).prod dense_univ) hv.continuous fun z hz ↦
         (heq (hn.comp hψ.tendsto_atTop) hpt' hz.1 z.2).trans (hvw hz.1 z.2).symm
     exact ⟨ψ, hψ, hpt', fun r ↦ (hact' r).2⟩
-  refine ⟨⟨v, hv.continuous⟩, ⟨hv.of_le one_le_two, hvper, hvfl, hvint, ⟨0, (hact 0).1⟩,
+  refine ⟨⟨v, hv.continuous⟩, ⟨⟨hv.of_le one_le_two, hvper, hvfl, hvint,
     hend (atBot_le_cofinite B.finite_toSet.compl_mem_cofinite) ha hbot,
-    hend (atTop_le_cofinite B.finite_toSet.compl_mem_cofinite) hb htop⟩,
+    hend (atTop_le_cofinite B.finite_toSet.compl_mem_cofinite) hb htop⟩, ⟨0, (hact 0).1⟩⟩,
     fun z ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_,
     fun r ↦ tendsto_of_subseq_tendsto fun n hn ↦ ?_⟩
   · obtain ⟨ψ, hψ, h, -⟩ := key' (tendsto_fst.comp hns)

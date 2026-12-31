@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
+public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
+public import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction
-import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # Continuation cylinders of finite energy in a closed manifold
@@ -31,8 +30,10 @@ period one in time. **Continuation data** between `(H₀, J₀)` and `(H₁, J�
 and whose loops converge to `x₀` as `s → -∞` and to `x₁` as `s → ∞`
 (`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder`).
 
-For data that do not depend on `s`, these are the Floer trajectories
-(`TauCeti.SmoothTwoForm.IsFloerTrajectory`). In general the translations along `s` do not preserve
+Data that do not depend on `s` are continuation data from their end data to themselves
+(`TauCeti.SmoothTwoForm.isContinuationData_comp_snd`), and their continuation cylinders with
+contractible loops are the Floer trajectories (`TauCeti.SmoothTwoForm.IsFloerTrajectory`), which
+are defined as such. In general the translations along `s` do not preserve
 the equation, so continuation cylinders are not taken up to translation.
 
 This file shows that continuation cylinders are smooth, that the loops at their ends are
@@ -56,12 +57,11 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `isContinuationData_comp_snd`: data that do not depend on `s` are continuation data.
 * `isContinuationData_continuationHomotopy`: the linear homotopy of two Hamiltonians, cut off in
   `s`, gives continuation data.
 * `IsContinuationData.exists_forall_abs_setIntegral_hamiltonianCurvature_le`: the integrated
   curvature is bounded, uniformly over all continuous maps to `M`.
-* `isFloerTrajectory_iff_isFiniteEnergyContinuationCylinder`: for data independent of `s`,
-  continuation cylinders between contractible orbits are Floer trajectories.
 * `IsFiniteEnergyContinuationCylinder.contMDiff`: continuation cylinders are smooth.
 * `IsFiniteEnergyContinuationCylinder.left_mem_periodicSolutions`,
   `IsFiniteEnergyContinuationCylinder.right_mem_periodicSolutions`: the ends are one-periodic
@@ -122,6 +122,23 @@ structure IsContinuationData (hω : ω.IsNondegenerate) (H₀ H₁ : ℝ → M �
 variable {hω : ω.IsNondegenerate} {H₀ H₁ : ℝ → M → ℝ}
   {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {H : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+/-- **Data independent of `s`.** Smooth Hamiltonians `H₀` and smooth almost complex structures `J₀`
+tamed by `ω`, of period one, are continuation data from `(H₀, J₀)` to itself. -/
+theorem isContinuationData_comp_snd (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H₀)) (hHper : Periodic H₀ 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J₀)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J₀ 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J₀ t x)) :
+    IsContinuationData hω H₀ H₀ J₀ J₀ (fun z ↦ H₀ z.2) fun z ↦ J₀ z.2 where
+  contMDiff := hH.comp (contDiff_snd.contMDiff.prodMap contMDiff_id)
+  apply_add_one _ t := hHper t
+  contDiffOn_almostComplex α := contDiffOn_almostComplexInChartAt_comp (hJ α) contDiff_snd
+    fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+  almostComplex_add_one _ t := hJper t
+  tames z := hJt z.2
+  eventually_atBot := .of_forall fun _ _ ↦ ⟨rfl, rfl⟩
+  eventually_atTop := .of_forall fun _ _ ↦ ⟨rfl, rfl⟩
 
 /-- **The continuation homotopy.** For smooth Hamiltonians `H₀` and `H₁` and a smooth family of tame
 almost complex structures `J_t`, all of period one, the linear homotopy from `H₀` to `H₁`, cut off
@@ -312,18 +329,6 @@ structure IsFiniteEnergyContinuationCylinder (ω : SmoothTwoForm I M) (H : ℝ �
 
 variable {ω : SmoothTwoForm I M} {x₀ x₁ : ℝ → M} {u : ℝ × ℝ → M}
 
-/-- A Floer trajectory is a continuation cylinder for the data that do not depend on `s`. -/
-theorem IsFloerTrajectory.isFiniteEnergyContinuationCylinder {H : ℝ → M → ℝ}
-    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    IsFiniteEnergyContinuationCylinder ω (fun z ↦ H z.2) (fun z ↦ J z.2) x₀ x₁ u where
-  contMDiff_one := hu.contMDiff_one
-  apply_add_one := hu.apply_add_one
-  isComplexLinearMap := hu.isComplexLinearMap
-  integrableOn := hu.integrableOn
-  tendsto_atBot := hu.tendsto_atBot
-  tendsto_atTop := hu.tendsto_atTop
-
 namespace IsFiniteEnergyContinuationCylinder
 
 variable {H : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -456,22 +461,5 @@ theorem tendsto_tangentBundle_mfderiv_atBot (hD : IsContinuationData hω H₀ H�
     ((hu.comp_neg hD.apply_add_one).asymptotics_atTop hD.comp_neg).2 t w
 
 end IsFiniteEnergyContinuationCylinder
-
-/-- **Continuation cylinders of data independent of `s` are Floer trajectories.** Let `H_t` and
-`J_t` be smooth. The continuation cylinders of the constant data from `x₀` to `x₁`, where `x₁` is a
-contractible one-periodic orbit of `H`, are the Floer trajectories from `x₀` to `x₁`. The
-contractibility is needed, since the loops of a Floer trajectory are contractible by definition. -/
-theorem isFloerTrajectory_iff_isFiniteEnergyContinuationCylinder [FiniteDimensional ℝ E]
-    [I.Boundaryless] [T2Space M] (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
-    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
-    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
-      (univ ×ˢ (extChartAt I α).target))
-    (hx₁ : x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
-    IsFloerTrajectory ω H J x₀ x₁ u ↔
-      IsFiniteEnergyContinuationCylinder ω (fun z ↦ H z.2) (fun z ↦ J z.2) x₀ x₁ u :=
-  ⟨IsFloerTrajectory.isFiniteEnergyContinuationCylinder, fun hu ↦
-    .of_right_mem_contractiblePeriodicSolutions hω hH hJ hu.contMDiff_one hu.apply_add_one
-      hu.isComplexLinearMap hu.integrableOn hu.tendsto_atBot hu.tendsto_atTop hx₁⟩
 
 end TauCeti.SmoothTwoForm

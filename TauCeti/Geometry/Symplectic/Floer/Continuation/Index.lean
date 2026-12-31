@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.FiniteEnergyCylinder
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
+public import TauCeti.Topology.Homotopy.CylinderLoops
+import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.CapClass
 
 /-!
@@ -36,7 +39,9 @@ for the capped actions `𝒜`. The last term is bounded for all `u`, so the ener
 the area of its class, and the action does not increase by more than a constant from `(x₁, κ₁)` to
 `(x₀, κ₀)` if `A = 0`.
 
-For data that do not depend on `s` the class and the index are those of a Floer trajectory.
+For data that do not depend on `s` these are the class and the index of a Floer trajectory
+(`TauCeti.SmoothTwoForm.IsFloerTrajectory.index`), and the energy identity is that of a Floer
+trajectory, in which the curvature vanishes.
 
 ## Main definitions
 
@@ -50,15 +55,11 @@ For data that do not depend on `s` the class and the index are those of a Floer 
 In the namespace `TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder`:
 
 * `hasLoopLimit_atTop`, `hasLoopLimit_atBot`: the loops converge to the ends in `C¹`.
+* `cylinderClass_eq_zero_iff`: the class vanishes exactly when the cap classes correspond.
 * `cylinderClass_sub_cylinderClass`, `cylinderClass_vadd_vadd`: the recapping laws of the class.
 * `index_eq_index`: the index does not depend on the cap classes.
 * `setIntegral_floerEnergyDensity_eq_action_sub_action_add_area_sub`: the energy identity.
 * `hamiltonianAction_le_add_area_cylinderClass_add`: the action bound.
-
-In the namespace `TauCeti.SmoothTwoForm.IsFloerTrajectory`:
-
-* `cylinderClass_isFiniteEnergyContinuationCylinder`, `index_isFiniteEnergyContinuationCylinder`:
-  agreement with the class and the index of a Floer trajectory.
 
 ## References
 
@@ -186,8 +187,7 @@ theorem cylinderClass_def (hu : IsFiniteEnergyContinuationCylinder σ H J x₀.v
 theorem cylinderClass_eq_zero_iff (hu : IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u)
     {κ₀ : OrbitCapClass a c x₀} {κ₁ : OrbitCapClass a c x₁} :
     hu.cylinderClass κ₀ κ₁ = 0 ↔ κ₀ = OrbitCapClass.transportAlong hu.loopHomotopy κ₁ := by
-  rw [cylinderClass_def, OrbitCapClass.vsub_def, neg_eq_zero, SphericalCapClass.vsub_eq_zero_iff_eq,
-    OrbitCapClass.toSphericalCapClass.injective.eq_iff]
+  rw [cylinderClass_def, OrbitCapClass.vsub_eq_zero_iff_eq]
 
 /-- **The recapping law.** The classes of a continuation cylinder relative to two choices of cap
 classes of its ends differ by the class by which the caps of `x₀` differ, minus that by which the
@@ -210,18 +210,6 @@ theorem cylinderClass_vadd_vadd [PathConnectedSpace M]
     (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁) :
     hu.cylinderClass (B₀ +ᵥ κ₀) (B₁ +ᵥ κ₁) = hu.cylinderClass κ₀ κ₁ + B₀ - B₁ := by
   rw [add_sub_assoc, ← sub_eq_iff_eq_add', cylinderClass_sub_cylinderClass, vadd_vsub, vadd_vsub]
-
-/-- For data that do not depend on `s`, the class of a Floer trajectory as a continuation cylinder
-is its class as a Floer trajectory. -/
-@[simp]
-theorem
-    _root_.TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass_isFiniteEnergyContinuationCylinder
-    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
-    (hu : IsFloerTrajectory σ H₁ J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
-    (κ₁ : OrbitCapClass a c x₁) :
-    hu.isFiniteEnergyContinuationCylinder.cylinderClass κ₀ κ₁ = hu.cylinderClass κ₀ κ₁ := by
-  rw [cylinderClass_def, IsFloerTrajectory.cylinderClass_def]
 
 end Class
 
@@ -279,17 +267,6 @@ theorem index_eq_index (hu : IsFiniteEnergyContinuationCylinder σ H J x₀.val 
   linear_combination 2 * hA -
     CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH₀ κ₀ κ₀' +
     CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading hσ hc hH₁ κ₁ κ₁'
-
-/-- For data that do not depend on `s`, the index of a Floer trajectory as a continuation cylinder
-is its index as a Floer trajectory. -/
-@[simp]
-theorem _root_.TauCeti.SmoothTwoForm.IsFloerTrajectory.index_isFiniteEnergyContinuationCylinder
-    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
-    (hu : IsFloerTrajectory σ H₁ J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
-    (κ₁ : OrbitCapClass a c x₁) :
-    hu.isFiniteEnergyContinuationCylinder.index hσ hc hH₁ hH₁ κ₀ κ₁ = hu.index hσ hc hH₁ κ₀ κ₁ := by
-  rw [index_def, IsFloerTrajectory.index_def, hu.cylinderClass_isFiniteEnergyContinuationCylinder]
 
 /-- **The energy identity.** The energy of a continuation cylinder from `x₀` to `x₁` is
 `𝒜_{H₁}(x₁, κ₁) - 𝒜_{H₀}(x₀, κ₀) + σ(A) - ∫ ∂ₛH(u)`, where `A` is the class of the cylinder relative

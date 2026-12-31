@@ -17,9 +17,9 @@ Let `(M, σ)` be a closed symplectic manifold, `H` a smooth Hamiltonian of perio
 smooth periodic family of almost complex structures tamed by `σ`. The Floer trajectories from a
 contractible orbit `x₀` to a contractible orbit `x₁` are sorted by their class in the period group,
 relative to cap classes `κ₀` and `κ₁` of the orbits
-(`TauCeti.SmoothTwoForm.IsFloerTrajectory.cylinderClass`). By the energy identity the areas of these
-classes are bounded below. This file shows that, if the one-periodic orbits of `H` are
-nondegenerate, only finitely many classes have area less than a given `L`. So a count of
+(`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.cylinderClass`). By the energy identity
+the areas of these classes are bounded below. This file shows that, if the one-periodic orbits of
+`H` are nondegenerate, only finitely many classes have area less than a given `L`. So a count of
 trajectories, class by class, is a series in the completed coefficient ring of Floer homology.
 
 The bound on the area alone does not give this finiteness: the area may take infinitely many values
@@ -121,7 +121,8 @@ theorem finite_setOf_cylinderClass_eq_and_setIntegral_floerEnergyDensity_le
   rintro _ ⟨u, hu', rfl, hE'⟩
   refine ⟨_, ⟨⟨u, hu', hE'⟩, rfl⟩, ?_⟩
   dsimp only
-  rw [IsFloerTrajectory.cylinderClass_def, ← OrbitCapClass.toSphericalCapClass_transportAlong,
+  rw [IsFiniteEnergyContinuationCylinder.cylinderClass_def,
+    ← OrbitCapClass.toSphericalCapClass_transportAlong,
     Equiv.symm_apply_apply]
 
 /-- **Finitely many classes of Floer trajectories below every area level.** Let `a` be the integral
