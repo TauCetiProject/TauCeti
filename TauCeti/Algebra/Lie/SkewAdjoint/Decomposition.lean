@@ -68,12 +68,15 @@ theorem lie_mem_selfAdjointSubmodule (hX : X ∈ L.skewAdjointSubalgebra)
 
 variable [Invertible (2 : R)]
 
+/-- When 2 is invertible in the scalar ring, only zero is both skew-adjoint and self-adjoint. -/
 theorem disjoint_skewAdjointSubalgebra_selfAdjointSubmodule (L : LieSubalgebra R A) :
     Disjoint L.skewAdjointSubalgebra.toSubmodule L.selfAdjointSubmodule :=
   Submodule.disjoint_def.mpr fun _ hK hP ↦
     (mem_selfAdjointSubmodule.mp hP).2.eq_zero_of_mem_skewAdjoint R
       (skewAdjoint.mem_iff.mpr (mem_skewAdjointSubalgebra.mp hK).2)
 
+/-- When 2 is invertible in the scalar ring, a star-stable Lie subalgebra is the sum of its
+skew-adjoint and self-adjoint parts. -/
 theorem skewAdjointSubalgebra_sup_selfAdjointSubmodule (hL : ∀ X ∈ L, star X ∈ L) :
     L.skewAdjointSubalgebra.toSubmodule ⊔ L.selfAdjointSubmodule = L.toSubmodule := by
   refine le_antisymm (sup_le (fun _ h ↦ h.1) (fun _ h ↦ h.1)) fun X hX ↦ ?_
@@ -89,44 +92,48 @@ theorem skewAdjointSubalgebra_sup_selfAdjointSubmodule (hL : ∀ X ∈ L, star X
 
 /-- When 2 is invertible in the scalar ring, addition identifies the product of the
 skew-adjoint and self-adjoint parts with the star-stable Lie subalgebra. -/
-def cartanEquiv (hL : ∀ X ∈ L, star X ∈ L) :
+def skewAdjointProdSelfAdjointEquiv (hL : ∀ X ∈ L, star X ∈ L) :
     (L.skewAdjointSubalgebra.toSubmodule × L.selfAdjointSubmodule) ≃ₗ[R] L.toSubmodule :=
   (Submodule.prodEquivSupOfDisjoint _ _ L.disjoint_skewAdjointSubalgebra_selfAdjointSubmodule).trans
     (LinearEquiv.ofEq _ _ (skewAdjointSubalgebra_sup_selfAdjointSubmodule hL))
 
 @[simp]
-theorem coe_cartanEquiv_apply (hL : ∀ X ∈ L, star X ∈ L)
+theorem coe_skewAdjointProdSelfAdjointEquiv_apply (hL : ∀ X ∈ L, star X ∈ L)
     (p : L.skewAdjointSubalgebra.toSubmodule × L.selfAdjointSubmodule) :
-    (cartanEquiv hL p : A) = (p.1 : A) + (p.2 : A) :=
+    (skewAdjointProdSelfAdjointEquiv hL p : A) = (p.1 : A) + (p.2 : A) :=
   Submodule.coe_prodEquivSupOfDisjoint_apply _ _
     L.disjoint_skewAdjointSubalgebra_selfAdjointSubmodule p
 
 @[simp]
-theorem coe_cartanEquiv_symm_apply_fst (hL : ∀ X ∈ L, star X ∈ L) (X : L.toSubmodule) :
-    (((cartanEquiv hL).symm X).1 : A) = (skewAdjointPart R X.val : A) := by
-  obtain ⟨⟨K, P⟩, rfl⟩ := (cartanEquiv hL).surjective X
-  rw [LinearEquiv.symm_apply_apply, coe_cartanEquiv_apply, map_add,
+theorem coe_skewAdjointProdSelfAdjointEquiv_symm_apply_fst (hL : ∀ X ∈ L, star X ∈ L)
+    (X : L.toSubmodule) :
+    (((skewAdjointProdSelfAdjointEquiv hL).symm X).1 : A) = (skewAdjointPart R X.val : A) := by
+  obtain ⟨⟨K, P⟩, rfl⟩ := (skewAdjointProdSelfAdjointEquiv hL).surjective X
+  rw [LinearEquiv.symm_apply_apply, coe_skewAdjointProdSelfAdjointEquiv_apply, map_add,
     (mem_selfAdjointSubmodule.mp P.property).2.skewAdjointPart_apply R, add_zero]
   exact (skewAdjoint.coe_skewAdjointPart_apply R
     (skewAdjoint.mem_iff.mpr (mem_skewAdjointSubalgebra.mp K.property).2)).symm
 
 @[simp]
-theorem coe_cartanEquiv_symm_apply_snd (hL : ∀ X ∈ L, star X ∈ L) (X : L.toSubmodule) :
-    (((cartanEquiv hL).symm X).2 : A) = (selfAdjointPart R X.val : A) := by
-  apply add_left_cancel (a := (((cartanEquiv hL).symm X).1 : A))
-  rw [← coe_cartanEquiv_apply hL, LinearEquiv.apply_symm_apply, coe_cartanEquiv_symm_apply_fst,
-    add_comm, StarModule.selfAdjointPart_add_skewAdjointPart]
+theorem coe_skewAdjointProdSelfAdjointEquiv_symm_apply_snd (hL : ∀ X ∈ L, star X ∈ L)
+    (X : L.toSubmodule) :
+    (((skewAdjointProdSelfAdjointEquiv hL).symm X).2 : A) = (selfAdjointPart R X.val : A) := by
+  apply add_left_cancel (a := (((skewAdjointProdSelfAdjointEquiv hL).symm X).1 : A))
+  rw [← coe_skewAdjointProdSelfAdjointEquiv_apply hL, LinearEquiv.apply_symm_apply,
+    coe_skewAdjointProdSelfAdjointEquiv_symm_apply_fst, add_comm,
+    StarModule.selfAdjointPart_add_skewAdjointPart]
 
-/-- The two summands of the Cartan decomposition are unique as ambient elements. -/
+/-- When 2 is invertible in the scalar ring, every element of a star-stable Lie subalgebra is the
+sum of a skew-adjoint and a self-adjoint element of it in exactly one way. -/
 theorem existsUnique_add_skewAdjoint_selfAdjoint (hL : ∀ X ∈ L, star X ∈ L) (hX : X ∈ L) :
     ∃! p : A × A, p.1 ∈ L.skewAdjointSubalgebra ∧ p.2 ∈ L.selfAdjointSubmodule ∧
       X = p.1 + p.2 := by
-  obtain ⟨⟨K, P⟩, hp, hu⟩ := (cartanEquiv hL).bijective.existsUnique ⟨X, hX⟩
+  obtain ⟨⟨K, P⟩, hp, hu⟩ := (skewAdjointProdSelfAdjointEquiv hL).bijective.existsUnique ⟨X, hX⟩
   refine ⟨(K, P), ⟨K.property, P.property, ?_⟩, ?_⟩
-  · simpa only [coe_cartanEquiv_apply] using (congrArg Subtype.val hp).symm
+  · simpa only [coe_skewAdjointProdSelfAdjointEquiv_apply] using (congrArg Subtype.val hp).symm
   rintro ⟨Y, Z⟩ ⟨hY, hZ, hYZ⟩
   have heq := hu (⟨Y, hY⟩, ⟨Z, hZ⟩) (by
-    simpa only [Subtype.ext_iff, coe_cartanEquiv_apply] using hYZ.symm)
+    simpa only [Subtype.ext_iff, coe_skewAdjointProdSelfAdjointEquiv_apply] using hYZ.symm)
   exact congrArg (fun p ↦ (p.1.val, p.2.val)) heq
 
 end LieSubalgebra

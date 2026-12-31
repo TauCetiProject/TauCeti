@@ -14,7 +14,11 @@ import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 # Self-dual and symmetric cones
 
 The inner product identifies the dual cone in the same space. Self-duality makes the
-setwise stabilizer stable under the adjoint. See Faraut and Korányi, Chapter I.
+setwise stabilizer stable under the adjoint.
+
+The predicates `Set.IsSelfDualCone` and `Set.IsSymmetricCone` are about the closed cone `C`.
+Faraut and Korányi, *Analysis on Symmetric Cones*, Chapter I, call an open cone `Ω` symmetric. For
+a symmetric cone here, their `Ω` is `interior C`, and `C` is the closure of `Ω`.
 -/
 
 public section
@@ -26,14 +30,27 @@ open MulAction
 
 namespace Set
 
+/-- An invertible operator lies in the stabilizer of a set exactly when the corresponding linear
+equivalence maps the set onto itself. -/
+theorem mem_stabilizer_iff_unitsEquiv_image_eq {R M : Type*} [Semiring R] [TopologicalSpace M]
+    [AddCommMonoid M] [Module R M] [ContinuousAdd M] {C : Set M} {g : (M →L[R] M)ˣ} :
+    g ∈ stabilizer (M →L[R] M)ˣ C ↔
+      (ContinuousLinearEquiv.unitsEquiv R M g).toLinearEquiv '' C = C := by
+  have h : ⇑(ContinuousLinearEquiv.unitsEquiv R M g).toLinearEquiv = (g • ·) := by
+    ext v
+    rw [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply,
+      Units.smul_def, ContinuousLinearMap.smul_def]
+  rw [mem_stabilizer_iff, ← image_smul, h]
+
 variable {V : Type*} [NormedAddCommGroup V]
 
 section Duality
 
 variable [InnerProductSpace ℝ V] {C : Set V}
 
-/-- A set equal to its dual for the real inner product. The algebraic dual cone also
-works in an incomplete space. -/
+/-- A set equal to its dual for the real inner product. Such a set is a closed convex cone, see
+`IsSelfDualCone.isClosed`, `IsSelfDualCone.convex` and `IsSelfDualCone.smul_mem`. The algebraic
+dual cone also works in an incomplete space. -/
 def IsSelfDualCone (C : Set V) : Prop :=
   (PointedCone.dual (innerₗ V) C : Set V) = C
 
@@ -46,6 +63,7 @@ theorem isSelfDualCone_iff :
     simp only [innerₗ_apply_apply, real_inner_comm x]
     exact Iff.comm
 
+/-- In a complete space self-duality is equality with the proper dual cone. -/
 theorem isSelfDualCone_iff_innerDual_eq [CompleteSpace V] :
     IsSelfDualCone C ↔ (ProperCone.innerDual C : Set V) = C :=
   Iff.rfl
@@ -75,8 +93,9 @@ theorem IsSelfDualCone.eq_zero_of_mem_of_neg_mem (hC : IsSelfDualCone C) {x : V}
   have h := (isSelfDualCone_iff.mp hC x).mp hx (-x) hnx
   rwa [inner_neg_right, neg_nonneg, real_inner_self_nonpos] at h
 
-/-- A self-dual cone with nonempty interior on which the linear automorphisms
-act transitively. -/
+/-- A self-dual, hence closed, cone with nonempty interior on which the linear automorphisms act
+transitively. In the convention of Faraut and Korányi the symmetric cone is the open cone
+`interior C`, whose closure is `C`. -/
 structure IsSymmetricCone (C : Set V) : Prop where
   /-- Self-duality for the given inner product. -/
   selfDual : C.IsSelfDualCone
@@ -95,11 +114,16 @@ theorem isSymmetricCone_iff_linearEquiv [FiniteDimensional ℝ V] :
   · intro h
     refine ⟨h.selfDual, h.nonempty_interior, fun x hx y hy ↦ ?_⟩
     obtain ⟨g, hg, hxy⟩ := h.transitive x hx y hy
-    exact ⟨(e g).toLinearEquiv, mem_stabilizer_iff.mp hg, hxy⟩
+    refine ⟨(e g).toLinearEquiv, mem_stabilizer_iff_unitsEquiv_image_eq.mp hg, ?_⟩
+    rwa [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply]
   · rintro ⟨hs, hn, ht⟩
     refine ⟨hs, hn, fun x hx y hy ↦ ?_⟩
     obtain ⟨g, hg, hxy⟩ := ht x hx y hy
-    exact ⟨e.symm g.toContinuousLinearEquiv, mem_stabilizer_iff.mpr hg, hxy⟩
+    have he : (e (e.symm g.toContinuousLinearEquiv)).toLinearEquiv = g := by
+      rw [MulEquiv.apply_symm_apply, LinearEquiv.toLinearEquiv_toContinuousLinearEquiv]
+    refine ⟨e.symm g.toContinuousLinearEquiv,
+      mem_stabilizer_iff_unitsEquiv_image_eq.mpr (by rwa [he]), ?_⟩
+    rwa [← ContinuousLinearEquiv.unitsEquiv_apply, ← ContinuousLinearEquiv.coe_toLinearEquiv, he]
 
 /-- Taking the Hilbert adjoint preserves the automorphism group of a self-dual cone. -/
 theorem IsSelfDualCone.star_mem_stabilizer [CompleteSpace V] (hC : IsSelfDualCone C)
@@ -114,11 +138,9 @@ theorem IsSelfDualCone.star_mem_stabilizer [CompleteSpace V] (hC : IsSelfDualCon
   rw [TauCeti.mem_stabilizer_set_iff_mapsTo, ← star_inv]
   exact ⟨hs g hg, hs _ ((stabilizer _ C).inv_mem hg)⟩
 
-
 /-- A segment in a self-dual cone has half-length at most the norm of its midpoint. -/
 theorem IsSelfDualCone.norm_le_of_add_mem_of_sub_mem (hC : IsSelfDualCone C)
-    {e z : V}
-    (ha : e + z ∈ C) (hs : e - z ∈ C) : ‖z‖ ≤ ‖e‖ := by
+    {e z : V} (ha : e + z ∈ C) (hs : e - z ∈ C) : ‖z‖ ≤ ‖e‖ := by
   have h := (isSelfDualCone_iff.mp hC _).mp ha _ hs
   rw [inner_add_left, inner_sub_right, inner_sub_right, real_inner_comm z e,
     real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h

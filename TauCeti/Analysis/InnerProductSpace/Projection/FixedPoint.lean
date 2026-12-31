@@ -25,15 +25,16 @@ As an application, let a linear isometry `g` of a finite-dimensional space with 
 form permute a finite set `S` of linear forms. If the open chamber where all of `S` is positive is
 nonempty, then `g` fixes a point of it: the shortest vector `x` with `1 ≤ γ(x)` for `γ ∈ S`.
 
-Likewise all linear isometries preserving a convex set with nonempty interior in a real Hilbert
-space fix a common interior point: the shortest among the centers of the balls of a fixed radius
-contained in the closure.
+Likewise all invertible linear isometries mapping a convex set with nonempty interior in a real
+Hilbert space into itself fix a common interior point: the shortest among the centers of the balls
+of a fixed radius contained in the closure.
 
 ## Main results
 
 * `Convex.exists_mem_forall_apply_eq_self_of_norm_le`: the common fixed point.
 * `Convex.exists_mem_apply_eq_self_of_norm_le`: the fixed point of one map.
-* `Convex.exists_mem_interior_fixed_of_isometry`: the common fixed point in the interior.
+* `Convex.exists_mem_interior_forall_apply_eq_self_of_isometry`: the common fixed point in the
+  interior.
 * `LinearMap.BilinForm.exists_apply_eq_self_forall_pos`: the fixed point in an open chamber.
 -/
 
@@ -68,12 +69,12 @@ theorem Convex.exists_mem_apply_eq_self_of_norm_le (hK : Convex ℝ K) (hne : K.
 
 /-! ### Common fixed points in the interior -/
 
-/-- Every convex set with nonempty interior in a real Hilbert space has an interior point
-fixed by all linear isometries preserving the set. Choose the center of least norm among
-balls of the same positive radius contained in its closure. -/
-theorem Convex.exists_mem_interior_fixed_of_isometry [CompleteSpace F]
+/-- Every convex set with nonempty interior in a real Hilbert space has an interior point fixed by
+all invertible linear isometries that map the set into itself. -/
+theorem Convex.exists_mem_interior_forall_apply_eq_self_of_isometry [CompleteSpace F]
     (hK : Convex ℝ K) (hn : (interior K).Nonempty) :
-    ∃ e ∈ interior K, ∀ g : F ≃ₗ[ℝ] F, g '' K = K → Isometry g → g e = e := by
+    ∃ e ∈ interior K, ∀ g : F ≃ₗ[ℝ] F, Set.MapsTo g K K → Isometry g → g e = e := by
+  -- Take the center of least norm among the balls of a fixed radius contained in the closure.
   obtain ⟨x, hx⟩ := hn
   obtain ⟨r, hr, hb⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
   let S := ⋂ z ∈ Metric.ball (0 : F) r, (fun y ↦ y + z) ⁻¹' closure K
@@ -91,8 +92,7 @@ theorem Convex.exists_mem_interior_fixed_of_isometry [CompleteSpace F]
     fun g hg hi ↦ hfix g (fun y hy ↦ (hS _).mpr ?_) fun y _ ↦
       (hi.norm_map_of_map_zero (map_zero g) y).le⟩
   rw [← g.surjective.preimage_subset_preimage_iff, hi.preimage_ball]
-  exact ((hS y).mp hy).trans
-    ((Set.mapsTo_iff_image_subset.mpr hg.subset).closure hi.continuous).subset_preimage
+  exact ((hS y).mp hy).trans (hg.closure hi.continuous).subset_preimage
 
 /-! ### Fixed points in open chambers -/
 

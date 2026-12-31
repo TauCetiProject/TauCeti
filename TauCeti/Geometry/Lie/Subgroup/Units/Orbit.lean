@@ -58,7 +58,7 @@ theorem _root_.TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_orbitMap_units
     ContinuousLinearMap.apply_apply, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
 
 /-- A nonmeagre orbit of a closed linear group has surjective infinitesimal evaluation. -/
-theorem surjective_domRestrict_apply_of_not_isMeagre_orbit
+theorem surjective_eval_linearLieSubalgebra_of_not_isMeagre_orbit
     (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) {x : V}
     (hx : ¬ IsMeagre (orbit G x)) :
     Function.Surjective
@@ -77,13 +77,21 @@ theorem surjective_domRestrict_apply_of_not_isMeagre_orbit
   have : ProperSpace (V →L[ℝ] V) := FiniteDimensional.proper ℝ _
   have : SecondCountableTopology (V →L[ℝ] V)ˣ :=
     Units.isOpenEmbedding_val.isInducing.secondCountableTopology
-  apply hx
-  refine hf.isMeagre_range_of_finrank_mfderiv_lt le_rfl fun g ↦ ?_
+  have horbit : orbit G x = Set.range f := by
+    ext y
+    simp only [mem_orbit_iff, Set.mem_range, Subgroup.smul_def, Units.smul_def,
+      ContinuousLinearMap.smul_def, f]
+  rw [horbit] at hx
+  refine hx (hf.isMeagre_range_of_finrank_mfderiv_lt le_rfl fun g ↦ ?_)
   have hr : Module.finrank ℝ (mvfderiv 𝓘(ℝ, E) f g).range =
       Module.finrank ℝ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, V) f g).range := by
     rw [TauCeti.range_mvfderiv]
     exact (fromTangentSpace (f g)).toLinearEquiv.finrank_map_eq _
-  rw [← hr, d.range_mvfderiv_orbitMap_units x g]
-  exact ((ContinuousLinearEquiv.unitsEquiv ℝ V g.val).toLinearEquiv.finrank_map_eq _).trans_lt hlt
+  have hg : ((g : (V →L[ℝ] V)ˣ) : V →L[ℝ] V).toLinearMap =
+      (ContinuousLinearEquiv.unitsEquiv ℝ V g.val).toLinearEquiv.toLinearMap := by
+    ext v
+    rw [ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply]
+  rwa [← hr, d.range_mvfderiv_orbitMap_units x g, hg, LinearEquiv.finrank_map_eq]
 
 end Subgroup

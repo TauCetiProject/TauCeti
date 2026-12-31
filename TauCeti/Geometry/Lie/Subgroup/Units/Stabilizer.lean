@@ -15,10 +15,10 @@ import TauCeti.Geometry.Lie.Exponential.Unitary
 /-!
 # Infinitesimal stabilizers of vectors and sets
 
-Exponential lines describe the set stabilizer. In a real Hilbert space, when the stabilizer
-of a vector consists exactly of the isometries in the group, the generators annihilating
-that vector are precisely the skew-adjoint ones. In finite dimension this identifies the
-kernel of evaluation in the Lie algebra.
+Exponential lines describe the Lie algebra of the stabilizer of a set. In a real Hilbert space,
+when the stabilizer of a vector consists exactly of the isometries in the group, the generators
+annihilating that vector are precisely the skew-adjoint ones. In finite dimension this identifies
+the kernel of evaluation in the Lie algebra.
 -/
 
 public section
@@ -150,12 +150,16 @@ theorem mem_skewAdjointSubalgebra_iff_apply_eq_zero_of_isometry
   rw [LieSubalgebra.mem_skewAdjointSubalgebra, and_iff_right hX]
   exact star_eq_neg_iff_apply_eq_zero_of_isometry hstab (mem_linearLieSubalgebra_iff.mp hX)
 
+/-- If every element of the group fixing `e` is an isometry, then evaluation at `e` is injective on
+the self-adjoint part of the Lie algebra. -/
 theorem injective_eval_selfAdjointSubmodule_of_isometry
     (hstab : ∀ g ∈ G, (g : V →L[ℝ] V) e = e → Isometry (g : V →L[ℝ] V)) :
     Function.Injective
       ((ContinuousLinearMap.apply ℝ V e).toLinearMap.domRestrict 𝔭) := by
   rw [injective_iff_map_eq_zero]
   intro P hP
+  rw [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.apply_apply] at hP
   exact Subtype.ext (Submodule.disjoint_def.mp
     (𝔤).disjoint_skewAdjointSubalgebra_selfAdjointSubmodule _
     (mem_skewAdjointSubalgebra_of_apply_eq_zero hstab

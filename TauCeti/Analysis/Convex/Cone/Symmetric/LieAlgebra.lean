@@ -20,7 +20,7 @@ import TauCeti.Topology.Algebra.ConstMulAction
 
 The self-adjoint part evaluates bijectively at every interior point. Its inverse at a
 fixed point gives the multiplication operators for the Jordan product. The proof uses
-the spectral theorem and a common fixed point obtained by metric projection.
+the spectral theorem and an interior point fixed by every isometry preserving the cone.
 
 See Faraut and Korányi, *Analysis on Symmetric Cones*, Chapter I and Theorem III.3.1.
 -/
@@ -46,13 +46,14 @@ section Complete
 
 variable [CompleteSpace V]
 
-/-- A real eigenvector of a generator fixing an interior point cannot have nonzero
-eigenvalue. The exponential line would stretch a segment centered at the point to
-arbitrarily large length inside the cone. -/
+/-- If an infinitesimal automorphism of a self-dual cone annihilates an interior point, then zero is
+its only possible real eigenvalue. -/
 theorem IsSelfDualCone.eq_zero_of_apply_eq_zero_of_hasEigenvalue (hC : IsSelfDualCone C)
     (he : e ∈ interior C) (hX : X ∈ (G).linearLieAlgebra) (hXe : X e = 0) {μ : ℝ}
     (hμ : Module.End.HasEigenvalue X.toLinearMap μ) : μ = 0 := by
   by_contra hne
+  -- Otherwise the exponential line stretches a segment centered at `e` to length more than `2 ‖e‖`
+  -- inside the cone.
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
   obtain ⟨r, hr, hb⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp he)
   let z := (r / 2 / ‖v‖) • v
@@ -100,6 +101,7 @@ theorem IsSelfDualCone.star_mem_linearLieSubalgebra (hC : IsSelfDualCone C)
     (hX : X ∈ 𝔤) : star X ∈ 𝔤 :=
   Subgroup.star_mem_linearLieSubalgebra (fun _ hg ↦ hC.star_mem_stabilizer hg) hX
 
+/-- The identity is a self-adjoint infinitesimal automorphism of a self-dual cone. -/
 theorem IsSelfDualCone.one_mem_selfAdjointSubmodule (hC : IsSelfDualCone C) :
     1 ∈ 𝔭 :=
   LieSubalgebra.mem_selfAdjointSubmodule.mpr
@@ -115,6 +117,8 @@ theorem IsSelfDualCone.injective_eval_selfAdjointSubmodule (hC : IsSelfDualCone 
   have : ProperSpace V := FiniteDimensional.proper ℝ V
   rw [injective_iff_map_eq_zero]
   intro P hP
+  rw [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.apply_apply] at hP
   obtain ⟨hX, hs⟩ := LieSubalgebra.mem_selfAdjointSubmodule.mp P.property
   exact Subtype.ext ((ContinuousLinearMap.eq_zero_of_forall_hasEigenvalue_eq_zero
     (isCompactOperator_of_locallyCompactSpace_dom P.val) hs.isSymmetric).mp
@@ -133,20 +137,26 @@ theorem IsSelfDualCone.mem_skewAdjointSubalgebra_iff_apply_eq_zero (hC : IsSelfD
       (fun _ hx ↦ hC.star_mem_linearLieSubalgebra hx) hX
   have hk0 := Subgroup.apply_eq_zero_of_mem_skewAdjointSubalgebra hfix hk
   rw [add_apply, hk0, zero_add] at h
-  have hP : (⟨P, hp⟩ : 𝔭) = 0 :=
-    (LinearMap.map_eq_zero_iff _ (hC.injective_eval_selfAdjointSubmodule he)).mp h
-  have h0 : P = 0 := congrArg Subtype.val hP
-  rwa [h0, add_zero]
+  have hP : (⟨P, hp⟩ : 𝔭) = 0 := by
+    refine (LinearMap.map_eq_zero_iff _ (hC.injective_eval_selfAdjointSubmodule he)).mp ?_
+    rwa [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply]
+  rwa [(Submodule.mk_eq_zero _ hp).mp hP, add_zero]
 
 /-- There is an interior point where the skew-adjoint subalgebra is exactly the kernel
 of evaluation. -/
-theorem IsSelfDualCone.exists_mem_interior_skewAdjointSubalgebra_iff_apply_eq_zero
+theorem IsSelfDualCone.exists_mem_interior_forall_mem_skewAdjointSubalgebra_iff_apply_eq_zero
     (hC : IsSelfDualCone C) (hn : (interior C).Nonempty) :
     ∃ x ∈ interior C, ∀ X ∈ 𝔤, X ∈ 𝔨 ↔ X x = 0 := by
-  obtain ⟨x, hx, hf⟩ := hC.convex.exists_mem_interior_fixed_of_isometry hn
-  refine ⟨x, hx, fun _ hX ↦ hC.mem_skewAdjointSubalgebra_iff_apply_eq_zero hx ?_ hX⟩
-  exact fun g hg ↦ hf (ContinuousLinearEquiv.unitsEquiv ℝ V g).toLinearEquiv
-    (mem_stabilizer_iff.mp hg)
+  obtain ⟨x, hx, hf⟩ := hC.convex.exists_mem_interior_forall_apply_eq_self_of_isometry hn
+  refine ⟨x, hx, fun _ hX ↦
+    hC.mem_skewAdjointSubalgebra_iff_apply_eq_zero hx (fun g hg hi ↦ ?_) hX⟩
+  have hg' : ⇑(ContinuousLinearEquiv.unitsEquiv ℝ V g).toLinearEquiv = (g : V →L[ℝ] V) := by
+    ext v
+    rw [ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.unitsEquiv_apply]
+  have h := hf _ (mapsTo_iff_image_subset.mpr
+    (mem_stabilizer_iff_unitsEquiv_image_eq.mp hg).subset)
+  rw [hg'] at h
+  exact h hi
 
 /-! ### Evaluation for symmetric cones -/
 
@@ -157,19 +167,22 @@ theorem surjective_eval_linearLieSubalgebra (hC : IsSymmetricCone C) (he : e ∈
     Function.Surjective
       ((ContinuousLinearMap.apply ℝ V e).toLinearMap.domRestrict (𝔤).toSubmodule) := by
   have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  refine Subgroup.surjective_domRestrict_apply_of_not_isMeagre_orbit
-    (hC.selfDual.isClosed.stabilizer
-      (fun _ _ ↦ Units.continuous_val.clm_apply continuous_const)) fun hm ↦ ?_
+  refine Subgroup.surjective_eval_linearLieSubalgebra_of_not_isMeagre_orbit
+    (hC.selfDual.isClosed.stabilizer fun x _ ↦ ?_) fun hm ↦ ?_
+  · simpa only [Units.smul_def, ContinuousLinearMap.smul_def] using
+      Units.continuous_val.clm_apply (continuous_const (y := x))
   refine not_isMeagre_of_isOpen isOpen_interior ⟨e, he⟩ (hm.mono fun y hy ↦ ?_)
   obtain ⟨g, hg, hgy⟩ := hC.transitive e he y hy
-  exact ⟨⟨g, hg⟩, hgy⟩
+  exact mem_orbit_iff.mpr
+    ⟨⟨g, hg⟩, by rwa [Subgroup.mk_smul, Units.smul_def, ContinuousLinearMap.smul_def]⟩
 
 /-- The self-adjoint part of the infinitesimal automorphism algebra of a symmetric cone
 has the same dimension as the ambient space. -/
 theorem finrank_selfAdjointSubmodule (hC : IsSymmetricCone C) :
     Module.finrank ℝ 𝔭 = Module.finrank ℝ V := by
   obtain ⟨x, hx, hkx⟩ :=
-    hC.selfDual.exists_mem_interior_skewAdjointSubalgebra_iff_apply_eq_zero hC.nonempty_interior
+    hC.selfDual.exists_mem_interior_forall_mem_skewAdjointSubalgebra_iff_apply_eq_zero
+      hC.nonempty_interior
   refine (LinearEquiv.ofBijective _
     ⟨hC.selfDual.injective_eval_selfAdjointSubmodule hx, ?_⟩).finrank_eq
   intro y
@@ -178,10 +191,10 @@ theorem finrank_selfAdjointSubmodule (hC : IsSymmetricCone C) :
     LieSubalgebra.existsUnique_add_skewAdjoint_selfAdjoint
       (fun _ h ↦ hC.selfDual.star_mem_linearLieSubalgebra h) hX
   refine ⟨⟨P, hp⟩, ?_⟩
-  have h : X x = y := hxy
-  rw [heq, add_apply, (hkx K (LieSubalgebra.mem_skewAdjointSubalgebra.mp hk).1).mp hk,
-    zero_add] at h
-  exact h
+  simp only [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.apply_apply] at hxy ⊢
+  rwa [heq, add_apply, (hkx K (LieSubalgebra.mem_skewAdjointSubalgebra.mp hk).1).mp hk,
+    zero_add] at hxy
 
 /-- Evaluation at an interior point identifies the self-adjoint part with the ambient space. -/
 def selfAdjointEvalEquiv (hC : IsSymmetricCone C) (he : e ∈ interior C) : 𝔭 ≃ₗ[ℝ] V :=
@@ -217,7 +230,7 @@ theorem existsUnique_mem_selfAdjointSubmodule_apply_eq (hC : IsSymmetricCone C)
 part plus the dimension of the space. -/
 theorem finrank_linearLieSubalgebra (hC : IsSymmetricCone C) :
     Module.finrank ℝ (𝔤).toSubmodule = Module.finrank ℝ (𝔨).toSubmodule + Module.finrank ℝ V := by
-  have h := (LieSubalgebra.cartanEquiv
+  have h := (LieSubalgebra.skewAdjointProdSelfAdjointEquiv
     (fun _ hx ↦ hC.selfDual.star_mem_linearLieSubalgebra hx)).symm.finrank_eq
   rwa [Module.finrank_prod, hC.finrank_selfAdjointSubmodule] at h
 
