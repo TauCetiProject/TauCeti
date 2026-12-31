@@ -21,8 +21,7 @@ at most the sum of the squares of the two dimensions. This also applies after
 division by a fixed scalar, as used to normalize a nonzero difference.
 
 Over a Noetherian commutative ring, a nonzero `finsum` of the values of a character forces
-the group to be finite (`Representation.finite_of_finsum_character_ne_zero`). This uses
-finite generation of the module containing the translates, not a dimension bound.
+the group to be finite (`Representation.finite_of_finsum_character_ne_zero`).
 -/
 
 public section
@@ -96,13 +95,15 @@ theorem exists_submodule_translate_sub_character_div (c : K) :
 
 end Field
 
-/-- Over a Noetherian commutative ring, a group is finite if some representation has nonzero
-character `finsum`. A nonzero trace gives a finite basis, so the translates lie in a finitely
-generated module. Finitely many evaluations then detect whether a translate vanishes, and every
-left translate of this finite test set must meet the finite support of the character. -/
+/-- A group is finite if it has a representation over a Noetherian commutative ring whose
+character has nonzero `finsum`. In Clifford theory, this shows that if an irreducible character
+of `G` lies over an irreducible character of `N` in the sense of
+`TauCeti.irreducibleCharactersOver`, then `N` is finite. -/
 theorem finite_of_finsum_character_ne_zero {K H V : Type*} [CommRing K] [IsNoetherianRing K]
     [Group H] [AddCommGroup V] [Module K V] (τ : Representation K H V)
     (h : ∑ᶠ g, τ.character g ≠ 0) : Finite H := by
+  -- A nonzero trace gives a finite basis, so the translates lie in a finitely generated module.
+  -- A finite test set `S` detects nonzero translates, so every `g * S` meets the finite support.
   have hfin : (Function.support τ.character).Finite := hasFiniteSupport_of_finsum_ne_zero h
   obtain ⟨g₀, hg₀⟩ := TauCeti.exists_ne_zero_of_finsum_ne_zero h
   rw [character] at hg₀
