@@ -7,15 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.RingTheory.MvPolynomial.Dunkl.Pairing
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Positivity of the Dunkl pairing
 
-Over an ordered field `R` and for a multiplicity `0 ≤ k`, the Dunkl pairing
+Over an ordered commutative ring `R` and for a multiplicity `0 ≤ k`, the Dunkl pairing
 `[p, q]_k = (p(D) q)(0)` is positive definite: `0 < [p, p]_k` for every nonzero polynomial `p`.
 At `k = 0` it is the Fischer pairing. Positivity makes the Dunkl pairing an inner product on the
 real polynomials, the setting for orthogonal bases such as the Jack polynomials and for the
@@ -30,10 +30,11 @@ definite in degree `n + 1` by the induction hypothesis in degree `n`, once one k
 constants are killed by all Dunkl operators. Since `β` is invariant under transpositions,
 `β(q - s q, q) = β(q - s q, q - s q) / 2 ≥ 0`, so `β(E q, q) ≥ (n + 1) β(q, q)`. Adjointness of
 `Xᵢ` and `Dᵢ` gives `[E q, E q]_k = β(E q, q)`, which is therefore positive for `q ≠ 0`. Hence `E`
-is injective, so bijective, in degree `n + 1`, and `[p, p]_k > 0` for every nonzero `p` of that
-degree. The kernel statement, `TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`, follows from
-the same estimate for the Fischer pairing, the case `k = 0`, whose positivity is
-`TauCeti.jetPairing_self_pos`; it uses no division, so it holds over any ordered commutative ring.
+is injective in degree `n + 1`, so its determinant `d` there is nonzero. By Cramer's rule
+`d p = E q` for some `q`, nonzero when `p` is, so `d² [p, p]_k = [E q, E q]_k > 0` and
+`[p, p]_k > 0`. No division is used. The kernel statement,
+`TauCeti.eq_zero_of_forall_dunkl_eq_zero_of_nonneg`, follows from the same estimate for the
+Fischer pairing, the case `k = 0`, whose positivity is `TauCeti.jetPairing_self_pos`.
 
 ## Main results
 
@@ -108,17 +109,9 @@ theorem eq_zero_of_forall_dunkl_eq_zero_of_nonneg (hk : 0 ≤ k) {m : ℕ} {q : 
   have h3 : (0 : R) < (n + 1 : ℕ) := by positivity
   nlinarith
 
-end OrderedCommRing
-
-section OrderedField
-
-variable {R σ : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ]
-  [DecidableEq σ] {k : R}
-
-omit [IsStrictOrderedRing R] in
 /-- Positivity in degree `n + 1` from positivity on the image of the Dunkl Euler operator
 `E = ∑ᵢ Xᵢ Dᵢ`: if `0 < [E q, E q]_k` for every nonzero `q` of degree `n + 1`, then `E` is
-injective, hence bijective, in that degree. -/
+injective in that degree, and Cramer's rule writes `d p = E q` for its determinant `d ≠ 0`. -/
 private theorem dunklPairing_self_pos_of_sum_X_mul_dunkl {n : ℕ}
     (hE : ∀ q : MvPolynomial σ R, q.IsHomogeneous (n + 1) → q ≠ 0 →
       0 < dunklPairing k (∑ i, X i * dunkl k i q) (∑ i, X i * dunkl k i q))
@@ -140,14 +133,20 @@ private theorem dunklPairing_self_pos_of_sum_X_mul_dunkl {n : ℕ}
     refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
     by_contra hq0
     have h := hE q ((mem_homogeneousSubmodule _ _).1 q.property) fun h ↦ hq0 (Subtype.ext h)
-    have h0 : E q = 0 := congrArg Subtype.val hq
+    have h0 : E q = 0 := by rw [← LinearMap.coe_restrict_apply hmaps, hq, Submodule.coe_zero]
     simp [h0] at h
+  set d := LinearMap.det (E.restrict hmaps)
+  have hd : d ≠ 0 := fun h ↦
+    LinearMap.det_eq_zero_iff_ker_ne_bot.1 h (LinearMap.ker_eq_bot.2 hinj)
   obtain ⟨q, hq⟩ :=
-    LinearMap.injective_iff_surjective.1 hinj ⟨p, (mem_homogeneousSubmodule _ _).2 hp⟩
-  have hpq : E q = p := congrArg Subtype.val hq
-  rw [← hpq]
-  refine hE q ((mem_homogeneousSubmodule _ _).1 q.property) fun h ↦ hp0 ?_
-  rw [← hpq, h, map_zero]
+    LinearMap.det_smul_mem_range (E.restrict hmaps) ⟨p, (mem_homogeneousSubmodule _ _).2 hp⟩
+  have hpq : E q = d • p := by
+    rw [← LinearMap.coe_restrict_apply hmaps, hq, Submodule.coe_smul]
+  have hq0 : (q : MvPolynomial σ R) ≠ 0 := fun h ↦
+    smul_ne_zero hd hp0 (by rw [← hpq, h, map_zero])
+  have h := hE q ((mem_homogeneousSubmodule _ _).1 q.property) hq0
+  simp only [hpq, map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc] at h
+  exact pos_of_mul_pos_right h (mul_self_nonneg d)
 
 /-- The induction step: positivity in degree `n` gives positivity in degree `n + 1`. -/
 private theorem dunklPairing_self_pos_succ (hk : 0 ≤ k) {n : ℕ}
@@ -210,17 +209,12 @@ private theorem dunklPairing_self_pos_of_isHomogeneous (hk : 0 ≤ k) {n : ℕ}
 theorem dunklPairing_self_pos (hk : 0 ≤ k) {p : MvPolynomial σ R} :
     0 < dunklPairing k p p ↔ p ≠ 0 := by
   refine ⟨fun h hp ↦ by simp [hp] at h, fun hp ↦ ?_⟩
-  obtain ⟨m, hm⟩ : ∃ m, homogeneousComponent m p ≠ 0 := by
-    by_contra! h
-    exact hp (by rw [← sum_homogeneousComponent p]; simp [h])
   rw [dunklPairing_eq_sum_homogeneousComponent]
-  refine Finset.sum_pos'
+  exact Finset.sum_pos'
     (fun a _ ↦ self_nonneg_of_pos (fun r hr hr0 ↦ dunklPairing_self_pos_of_isHomogeneous hk hr hr0)
       (homogeneousComponent_isHomogeneous a p))
-    ⟨m, Finset.mem_range.2 (Nat.lt_succ_of_le ?_),
-      dunklPairing_self_pos_of_isHomogeneous hk (homogeneousComponent_isHomogeneous m p) hm⟩
-  by_contra! h
-  exact hm (homogeneousComponent_eq_zero m p h)
+    ⟨p.totalDegree, Finset.self_mem_range_succ _, dunklPairing_self_pos_of_isHomogeneous hk
+      (homogeneousComponent_isHomogeneous _ p) (homogeneousComponent_totalDegree_ne_zero p hp)⟩
 
 /-- For `0 ≤ k` the Dunkl pairing of a polynomial with itself is nonnegative. -/
 theorem dunklPairing_self_nonneg (hk : 0 ≤ k) (p : MvPolynomial σ R) :
@@ -238,8 +232,10 @@ theorem dunklPairing_self_eq_zero (hk : 0 ≤ k) {p : MvPolynomial σ R} :
 /-- **The Dunkl pairing is positive definite** for `0 ≤ k`. -/
 theorem posDef_toQuadraticMap_dunklPairing (hk : 0 ≤ k) :
     (LinearMap.BilinMap.toQuadraticMap (dunklPairing (σ := σ) k)).PosDef :=
-  fun _ hp ↦ (dunklPairing_self_pos hk).2 hp
+  fun _ hp ↦ by
+    rw [LinearMap.BilinMap.toQuadraticMap_apply]
+    exact (dunklPairing_self_pos hk).2 hp
 
-end OrderedField
+end OrderedCommRing
 
 end TauCeti
