@@ -13,8 +13,9 @@ import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.RelativeInva
 /-!
 # Examples of relative invariants
 
-These examples check `WithConv.IsStronglyRegular` and
-`WithConv.IsStronglyRegular.relativeInvariantEquiv`:
+These examples check `WithConv.IsStronglyRegular`,
+`WithConv.IsStronglyRegular.relativeInvariantEquiv`, `TauCeti.GaloisPoints.conjInvariant` and
+`TauCeti.MaxUnramifiedCompletion.galoisH1ToKottwitzSet`:
 
 * the bijection applies with stable conjugacy over an algebraic closure of `Breve E`, and it is
   surjective onto the fibre;
@@ -22,8 +23,9 @@ These examples check `WithConv.IsStronglyRegular` and
 * a diagonal matrix in `GL_n(E)` with distinct entries is strongly regular, so an element of
   `GL_n(Breve E)` that is conjugate to it over the algebraic closure is conjugate to it over
   `Breve E`;
-* for `b = 1` and a strongly regular element of `SL_n(E)` with centralizer `T`, every torsion class
-  of `B(T)` is the image of the invariant `inv(g, g')` of some `g'` in `SL_n(E)`.
+* for a strongly regular element `g` of `SL_n(E)` with centralizer `T`, every torsion class of
+  `B(T)` is the image of the invariant `inv(g, g')` of some `g'` in `SL_n(E)` under the map
+  `H¹(E, T) → B(T)`.
 -/
 
 open TauCeti TauCeti.HopfIdeal TauCeti.MaxUnramifiedCompletion WithConv

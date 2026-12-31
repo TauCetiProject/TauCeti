@@ -33,6 +33,10 @@ with trivial Newton point, which is the torsion subgroup of `B(T)`. Under the is
 with the coinvariants of the Galois group on the cocharacters of `T`, this is the torsion subgroup
 of a finitely generated group. So `H¹(E, T)` is finite.
 
+For a homomorphism from `T` to an affine group `G`, the results on `H¹(E, T) → H¹(E, G)` assume that
+the action of `Gal(E^{ur}/E)` on the discrete group `G(E^{ur})` is continuous. This holds if `G` is
+of finite type.
+
 ## Main definitions
 
 The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
@@ -147,8 +151,10 @@ variable {T} {H : Type*} [Semiring H] [HopfAlgebra E H]
   (φ : H →ₐc[E] T.obj)
 
 /-- **The kernel of `H¹(E, T) → H¹(E, G)` inside `B(T)`.** Let `T → G` be a homomorphism from a
-torus to an affine group, given by a morphism `φ` of coordinate rings. A class in `H¹(E, T)` becomes
-trivial in `H¹(E, G)` exactly when its image in `B(T)` maps to the class of `1` in `B(G)`. -/
+torus to an affine group, given by a morphism `φ` of coordinate rings. The Galois action on
+`G(E^{ur})` is assumed to be continuous, which holds if `G` is of finite type. A class in `H¹(E, T)`
+becomes trivial in `H¹(E, G)` exactly when its image in `B(T)` maps to the class of `1` in
+`B(G)`. -/
 theorem mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff {z : GaloisH1 E T.obj} :
     AlgHom.TwistedConjClasses.mapDomain _ φ (galoisH1ToKottwitzSet T z) = .mk _ 1 ↔
       GaloisH1.map φ z = 1 := by
@@ -163,7 +169,8 @@ variable {φ}
 
 /-- **The fibre of `B(T) → B(G)` over the class of `1`**, for a closed subgroup `T` of `G` that is a
 torus, is the image of the kernel of `H¹(E, T) → H¹(E, G)`. A homomorphism `T → G` with a nontrivial
-kernel can have a larger fibre: for `G = 1` it is all of `B(T)`. -/
+kernel can have a larger fibre: for `G = 1` it is all of `B(T)`. The Galois action on `G(E^{ur})` is
+assumed to be continuous, which holds if `G` is of finite type. -/
 theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one (hφ : Function.Surjective φ) :
     galoisH1ToKottwitzSet T '' {z | GaloisH1.map φ z = 1} =
       {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} := by
@@ -180,7 +187,8 @@ theorem image_galoisH1ToKottwitzSet_setOf_map_eq_one (hφ : Function.Surjective 
     exact ⟨z, (mapDomain_galoisH1ToKottwitzSet_eq_mk_one_iff φ).1 hc, rfl⟩
 
 /-- If `H¹(E, G)` is trivial, for instance for `G = SL_n`, the fibre of `B(T) → B(G)` over the class
-of `1` is the torsion subgroup of `B(T)`, for every closed subgroup `T` of `G` that is a torus. -/
+of `1` is the torsion subgroup of `B(T)`, for every closed subgroup `T` of `G` that is a torus. The
+Galois action on `G(E^{ur})` is assumed to be continuous, which holds if `G` is of finite type. -/
 theorem setOf_mapDomain_eq_mk_one_eq_torsion [Subsingleton (GaloisH1 E H)]
     (hφ : Function.Surjective φ) :
     {c | AlgHom.TwistedConjClasses.mapDomain _ φ c = .mk _ 1} =
@@ -213,7 +221,9 @@ variable {T} {M L : Type u} [Field M] [Algebra E M] [Normal E M] [FiniteDimensio
 /-- **The Galois cohomology of a torus is the torsion of the coinvariants of its cocharacters.** Let
 the torus `T` split over the finite normal extension `M` of `E`. The map from `H¹(E, T)` to `B(T)`,
 followed by the Kottwitz map, is an isomorphism onto the torsion subgroup of the coinvariants of
-`Gal(M/E)` on the cocharacters of `T` over `M`. -/
+`Gal(M/E)` on the cocharacters of `T` over `M`. The Kottwitz map `torusNormKottwitzMulEquiv` is
+computed in a finite Galois extension `L` of `Breve E` that contains `M` and to which Frobenius
+extends. -/
 noncomputable def galoisH1MulEquivTorsionCoinvariants :
     GaloisH1 E T.obj ≃*
       CommGroup.torsion (Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) :=

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Inflation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
-import TauCeti.Algebra.Group.Conj
+public import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 
@@ -17,17 +17,19 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjCl
 Let `G = Spec H` be an affine group over a commutative ring `R`, let `L` be a commutative
 `R`-algebra, for instance a Galois extension of a field `R`, and let `g` and `g'` be elements of
 `G(R)` that are conjugate in `G(L)`, say `y * g * y⁻¹ = g'`. The elements `y⁻¹ * γ(y)`, for `γ` in
-`Gal(L/R)`, centralize `g`, and they form a cocycle. Its class
+`Gal(L/R)`, centralize `g`, and they form a cocycle. The action of `Gal(L/R)` on the discrete group
+`G(L)` is assumed to be continuous, that is, each point is fixed by an open subgroup. This holds if
+`L` is an algebraic extension of a field `R` and `H` is of finite type. The class of the cocycle
 
 `inv(g, g') ∈ H¹(Gal(L/R), Z(L))`,
 
 for the centralizer `Z` of `g` in `G`, does not depend on `y`. In the notation `g' = x⁻¹ * g * x` it
 is the class of `γ ↦ x * γ(x)⁻¹`.
 
-If `R` is the ring of invariants of `Gal(L/R)` in `L`, then `inv(g, -)` is a bijection from the
-conjugacy classes of `G(R)` in the conjugacy class of `g` in `G(L)` to the kernel of
-`H¹(Gal(L/R), Z(L)) → H¹(Gal(L/R), G(L))`. The invariant is compatible with inflation to a larger
-extension.
+If `R → L` is injective and `R` is the ring of invariants of `Gal(L/R)` in `L`, then `inv(g, -)` is
+a bijection from the conjugacy classes of `G(R)` in the conjugacy class of `g` in `G(L)` to the
+kernel of `H¹(Gal(L/R), Z(L)) → H¹(Gal(L/R), G(L))`. The invariant is compatible with
+inflation to a larger extension.
 
 This is the case of points of affine groups of the results on `TauCeti.NonabelianH1.conjInvariant`
 for a group with a continuous action.
@@ -111,14 +113,16 @@ variable [TopologicalSpace Gal(L/R)] [ContinuousSMul Gal(L/R) (GaloisPoints R H 
 variable (g g') in
 /-- **The invariant** `inv(g, g')` of two elements `g` and `g'` of `G(R)` that are conjugate in
 `G(L)`: the class of the cocycle `γ ↦ y⁻¹ * γ(y)` in the centralizer of `g`, for any `y` with
-`y * g * y⁻¹ = g'` (`TauCeti.GaloisPoints.conjInvariant_eq_mk`). -/
+`y * g * y⁻¹ = g'` (`TauCeti.GaloisPoints.conjInvariant_eq_mk`). The action of `Gal(L/R)` on `G(L)`
+is assumed to be continuous. -/
 noncomputable def conjInvariant
     (h : IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) g')) :
     NonabelianH1 Gal(L/R)
       (GaloisPoints R (CommHopfAlgCat.quotient (.of R H) (pointCentralizer {g})) L) :=
   NonabelianH1.conjInvariant (fun γ ↦ smul_ofRational γ g) (range_map_mkPointCentralizer g L)
-    -- This is `map_smul`. The bare term has a type with `γ` in place of `ContinuousMonoidHom.id _ γ`,
-    -- and then `rw` does not recognize `NonabelianH1.conjInvariant` in the proofs below.
+    -- This is `map_smul`. The bare term has a type with `γ` in place of
+    -- `ContinuousMonoidHom.id _ γ`, and then `rw` does not recognize
+    -- `NonabelianH1.conjInvariant` in the proofs below.
     (fun γ x ↦ by simp) (isEmbedding_map_mkPointCentralizer g L)
     ⟨_, ofRational_mem_fixedConjClass h⟩
 
@@ -202,16 +206,6 @@ theorem exists_conjInvariant_eq {z : NonabelianH1 Gal(L/R)
   rw [ofRational_apply, ofRational_apply, (equiv R H L).isConj_apply_iff] at hconj
   exact ⟨g', hconj, rfl⟩
 
-omit [TopologicalSpace Gal(L/R)] [ContinuousSMul Gal(L/R) (GaloisPoints R H L)]
-  [FaithfulSMul R L] [Algebra.IsInvariant R L Gal(L/R)] in
-/-- A representative of a rational class that maps to the class of `g` is conjugate to `g` over
-`L`. -/
-private theorem isConj_mapValue_out {q : ConjClasses (WithConv (H →ₐ[R] R))}
-    (hq : ConjClasses.map (AlgHom.mapValue (Algebra.ofId R L)) q =
-      .mk (AlgHom.mapValue (Algebra.ofId R L) g)) :
-    IsConj (AlgHom.mapValue (Algebra.ofId R L) g) (AlgHom.mapValue (Algebra.ofId R L) q.out) :=
-  ConjClasses.mk_eq_mk_iff_isConj.1 (hq.symm.trans (by rw [← ConjClasses.map_mk, q.mk_out]))
-
 variable (L g) in
 /-- **Rational classes inside a conjugacy class of `G(L)`.** The invariant is a bijection from the
 conjugacy classes of `G(R)` that map to the class of `g` in `G(L)` to the kernel of the map from the
@@ -225,28 +219,28 @@ noncomputable def conjClassesEquivKerMap :
       NonabelianH1.map (.id _) (map L (mkPointCentralizer {g})) (fun γ x ↦ map_smul _ γ x) z =
         1} :=
   Equiv.ofBijective
-    (fun q ↦ ⟨conjInvariant g q.val.out (isConj_mapValue_out q.property), map_conjInvariant _⟩)
+    (fun q ↦ ⟨conjInvariant g q.val.out (ConjClasses.map_eq_mk_iff_isConj_out.1 q.property),
+      map_conjInvariant _⟩)
     ⟨fun q q' hq ↦ Subtype.ext <| by
-      have h := (conjInvariant_eq_conjInvariant_iff (isConj_mapValue_out q.property)
-        (isConj_mapValue_out q'.property)).1 (congrArg Subtype.val hq)
+      have h := (conjInvariant_eq_conjInvariant_iff
+        (ConjClasses.map_eq_mk_iff_isConj_out.1 q.property)
+        (ConjClasses.map_eq_mk_iff_isConj_out.1 q'.property)).1 (congrArg Subtype.val hq)
       rwa [← ConjClasses.mk_eq_mk_iff_isConj, ConjClasses.mk_out, ConjClasses.mk_out] at h,
     fun ⟨z, hz⟩ ↦ by
       obtain ⟨g', h, rfl⟩ := exists_conjInvariant_eq hz
-      have hq : ConjClasses.map (AlgHom.mapValue (Algebra.ofId R L)) (.mk g') =
-          .mk (AlgHom.mapValue (Algebra.ofId R L) g) := by
-        rwa [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm]
-      refine ⟨⟨.mk g', hq⟩,
-        Subtype.ext ((conjInvariant_eq_conjInvariant_iff (isConj_mapValue_out hq) h).2 ?_)⟩
+      have hq := ConjClasses.map_mk_eq_mk_iff_isConj.2 h
+      refine ⟨⟨.mk g', hq⟩, Subtype.ext ((conjInvariant_eq_conjInvariant_iff
+        (ConjClasses.map_eq_mk_iff_isConj_out.1 hq) h).2 ?_)⟩
       rw [← ConjClasses.mk_eq_mk_iff_isConj, ConjClasses.mk_out]⟩
 
 /-- The bijection sends the class of `g'` to the invariant `inv(g, g')`. -/
+@[simp]
 theorem coe_conjClassesEquivKerMap_mk
     (hq : ConjClasses.map (AlgHom.mapValue (Algebra.ofId R L)) (.mk g') =
       .mk (AlgHom.mapValue (Algebra.ofId R L) g)) :
     (conjClassesEquivKerMap L g ⟨.mk g', hq⟩ : NonabelianH1 Gal(L/R) _) =
-      conjInvariant g g' (by
-        rwa [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm] at hq) := by
-  refine (conjInvariant_eq_conjInvariant_iff (isConj_mapValue_out hq) _).2 ?_
+      conjInvariant g g' (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq) := by
+  refine (conjInvariant_eq_conjInvariant_iff (ConjClasses.map_eq_mk_iff_isConj_out.1 hq) _).2 ?_
   rw [← ConjClasses.mk_eq_mk_iff_isConj, ConjClasses.mk_out]
 
 end IsInvariant

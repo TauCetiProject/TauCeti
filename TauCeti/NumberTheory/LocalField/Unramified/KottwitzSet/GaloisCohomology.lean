@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.NumberTheory.LocalField.Unramified.Points
 import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 
@@ -51,8 +52,6 @@ of finite type over `E`.
   `TauCeti.MaxUnramifiedCompletion`: each value of the map is the class of some `b` with
   `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`, also if the action is not continuous.
 * `TauCeti.MaxUnramifiedCompletion.mapDomain_nonabelianH1ToKottwitzSet`: naturality in `G`.
-* `TauCeti.MaxUnramifiedCompletion.mapValue_frobenius_mapValue_unramified`: the map from `G(E^{ur})`
-  to `G(Breve E)` commutes with the Frobenius automorphisms.
 * `TauCeti.MaxUnramifiedCompletion.isOfFinOrder_nonabelianH1ToKottwitzSetHom`: for commutative `G`,
   the values of the map have finite order.
 * `TauCeti.MaxUnramifiedCompletion.range_nonabelianH1ToKottwitzSet_generalLinear`: for `G = GL_n`,
@@ -104,19 +103,6 @@ private theorem periodicPts_subset_range_pointsInclusion :
     exact UniformSpace.Completion.coe_injective _
   · rw [coe_toAlgHom]
     exact (periodicPts_frobenius E).subset
-
-/-- The map `G(E^{ur}) → G(Breve E)` carries the action of the arithmetic Frobenius of `E^{ur}` to
-that of the Frobenius of `Breve E`. -/
-theorem mapValue_frobenius_mapValue_unramified (x : WithConv (H →ₐ[E] Unramified E)) :
-    mapValue (frobenius E : Breve E →ₐ[E] Breve E)
-        (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) x) =
-      mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))
-        (mapValue (unramifiedFrobenius E : Unramified E →ₐ[E] Unramified E) x) := by
-  rw [mapValue_mapValue, mapValue_mapValue]
-  congr 2
-  ext x
-  simp only [AlgHom.comp_apply, coe_toAlgHom]
-  exact frobenius_coe x
 
 variable (E H) in
 /-- The inclusion of points intertwines the Frobenius endomorphisms. -/
