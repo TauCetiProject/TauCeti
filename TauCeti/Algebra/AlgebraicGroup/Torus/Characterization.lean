@@ -65,25 +65,27 @@ theorem splitTorusCommHopfAlgProperty_coordinateRing (K : Type u) [CommRing K]
       ((AddEquiv.toMultiplicative ((Finsupp.domCongr Equiv.ulift).trans
         (Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin n)).toAddEquiv)).trans e.symm))⟩⟩
 
+/-- The characters of a split torus span its coordinate algebra as a module. -/
+theorem splitTorusCommHopfAlgProperty.span_groupLike_eq_top
+    {k : Type u} [CommRing k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : splitTorusCommHopfAlgProperty k H) :
+    Submodule.span k (Set.range (_root_.GroupLike.val (R := k) (A := H))) = ⊤ := by
+  obtain ⟨n, ⟨e⟩⟩ := (splitTorusCommHopfAlgProperty_iff k H).mp hH
+  let e' := (finiteTypeCommHopfAlgProperty k).ι.mapIso e
+  apply Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
+  exact (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+    (_root_.CommHopfAlgCat.ofIso e').toCoalgEquiv).mp
+      (MonoidAlgebra.groupLikeSetSpan_eq_top k _)
+
 /-- **Every split torus is diagonalizable:** its coordinate Hopf algebra is spanned by its
 group-like elements. -/
 @[grind →]
 theorem splitTorusCommHopfAlgProperty.groupLikeSpanned
     (k : Type u) [Field k] (H : FiniteTypeCommHopfAlgCat.{u, u} k)
     (hH : splitTorusCommHopfAlgProperty k H) :
-    DiagonalizableGroup.groupLikeSpannedProperty k H := by
-  obtain ⟨n, ⟨e⟩⟩ := (splitTorusCommHopfAlgProperty_iff k H).mp hH
-  exact (DiagonalizableGroup.groupLikeSpannedProperty k).prop_of_iso e
-    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr
-      (MonoidAlgebra.groupLikeSetSpan_eq_top (R := k) _))
-
-/-- The characters of a split torus span its coordinate algebra as a vector space. -/
-theorem splitTorusCommHopfAlgProperty.span_groupLike_eq_top
-    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    (hH : splitTorusCommHopfAlgProperty k H) :
-    Submodule.span k (Set.range (_root_.GroupLike.val (R := k) (A := H))) = ⊤ :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
-    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mp (hH.groupLikeSpanned k H))
+    DiagonalizableGroup.groupLikeSpannedProperty k H :=
+  (DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mpr
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hH.span_groupLike_eq_top)
 
 namespace torusCommHopfAlgProperty
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
+public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import TauCeti.RepresentationTheory.WeilDeligne.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.Restriction
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
@@ -77,6 +78,8 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
   Frobenius lift of a pure parameter of weight `w` are a monodromy grading of `N` centred at `w`.
 * `TauCeti.WeilDeligneParameter.IsPure.of_surjective_of_injective`: a quotient of a parameter pure
   of weight `w` that embeds in another one is pure of weight `w`.
+* `TauCeti.WeilDeligneParameter.Iso.isMonodromyGrading_iotaWeightPart_iff`: for the weights at one
+  embedding of the coefficients into `ℂ`, the monodromy grading is invariant under isomorphism.
 * `TauCeti.WeilDeligneParameter.isPure_restrict_iff`: with finite inertia image, purity is invariant
   under restriction to the Weil group of a finite extension.
 * `TauCeti.WeilDeligneParameter.isPure_iff_forall_restrict_zpowersHom`: with no assumption on the
@@ -277,6 +280,25 @@ theorem IsPure.of_surjective_of_injective {V₁ V₂ : Type*} [AddCommGroup V₁
   (h₁.isMonodromyGrading hΦ).of_surjective_of_injective (h₂.isMonodromyGrading hΦ) hp p.comp_N
     (fun _ ↦ LinearMap.map_weightPart_le _ (p.comp_r Φ).symm) hi i.comp_N
     fun _ ↦ LinearMap.map_weightPart_le _ (i.comp_r Φ).symm
+
+omit [Algebra ℚ E] in
+private theorem isMonodromyGrading_iotaWeightPart_of_iso
+    {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') {ι : E →+* ℂ} {x : W}
+    (h : D.N.IsMonodromyGrading w fun k ↦ iotaWeightPart ι q k (D.r x)) :
+    D'.N.IsMonodromyGrading w fun k ↦ iotaWeightPart ι q k (D'.r x) :=
+  h.of_surjective_of_injective h f.toLinearEquiv.surjective f.comp_N
+    (fun _ ↦ LinearMap.map_iotaWeightPart_le _ (f.comp_r x).symm) f.symm.toLinearEquiv.injective
+    f.symm.comp_N fun _ ↦ LinearMap.map_iotaWeightPart_le _ (f.symm.comp_r x).symm
+
+omit [Algebra ℚ E] in
+/-- **Weights at one embedding are invariant under isomorphism.** Let `ι : E → ℂ` be an embedding
+and let `x` be an element of the group. The `ι`-weight parts of the action of `x` at the integers
+are a monodromy grading of `N` for a parameter exactly when they are for an isomorphic one. -/
+theorem Iso.isMonodromyGrading_iotaWeightPart_iff {D' : WeilDeligneParameter E W V' deg q}
+    (f : Iso D D') (ι : E →+* ℂ) (x : W) :
+    (D.N.IsMonodromyGrading w fun k ↦ iotaWeightPart ι q k (D.r x)) ↔
+      D'.N.IsMonodromyGrading w fun k ↦ iotaWeightPart ι q k (D'.r x) :=
+  ⟨isMonodromyGrading_iotaWeightPart_of_iso f, isMonodromyGrading_iotaWeightPart_of_iso f.symm⟩
 
 /-- **Purity in terms of weights.** A parameter with finite inertia image is pure of weight `w`
 exactly when, for one geometric Frobenius lift `Φ`, the parts of `V` on which `r(Φ)` has weight `k`

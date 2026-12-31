@@ -22,6 +22,7 @@ import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # The ordinary hypergeometric function on the unit ball
@@ -695,7 +696,43 @@ end Scalar
 
 section FormalGaussEquation
 
-open PowerSeries
+open _root_.PowerSeries
+
+/-- For any lower parameter, the square of a formal solution of Gauss's equation
+satisfies a third-order equation quadratic in `X`, with Euler operator `θ = X * d⁄dX`.
+The certificate follows B. Braams, lean-DLMF, GeneralizedHypergeometric/GeneralSquare.lean. -/
+theorem symmetricSquareEquation_of_gaussEquation {K : Type*} [CommRing K] {a b c : K}
+    {u : K⟦X⟧}
+    (hu : X * d⁄dX (X * d⁄dX u) + C (c - 1) * (X * d⁄dX u) =
+      X * (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u)) :
+    let θ := fun f : K⟦X⟧ => X * d⁄dX f
+    θ (θ (θ (u ^ 2))) + C (3 * (c - 1)) * θ (θ (u ^ 2)) +
+        C (2 * (c - 1) ^ 2) * θ (u ^ 2) -
+      X * (C 2 * θ (θ (θ (u ^ 2))) + C (3 * (a + b + c - 1)) * θ (θ (u ^ 2)) +
+        C (4 * a * b + 4 * a * c + 4 * b * c - 3 * a - 3 * b - c + 1) * θ (u ^ 2) +
+        C (2 * a * b * (2 * c - 1)) * u ^ 2) +
+      X * (X * (θ (θ (θ (u ^ 2))) + C (3 * (a + b)) * θ (θ (u ^ 2)) +
+        C (2 * (a + b) ^ 2 + 4 * (a * b)) * θ (u ^ 2) +
+        C (4 * (a * b) * (a + b)) * u ^ 2)) = 0 := by
+  dsimp only
+  -- The Euler operator `θ = X * d⁄dX`, as a derivation `D`
+  obtain ⟨D, hD⟩ : ∃ D : Derivation K K⟦X⟧ K⟦X⟧, ∀ f, X * d⁄dX f = D f :=
+    ⟨(X : K⟦X⟧) • d⁄dX, fun f => by rw [smul_apply, smul_eq_mul]⟩
+  have hDC (k : K) : D (C k) = 0 := by rw [← hD, derivative_C, mul_zero]
+  have hDX : D X = X := by rw [← hD, derivative_X, mul_one]
+  simp only [hD] at hu ⊢
+  have hu' := congrArg D hu
+  simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC, hDX, mul_zero, add_zero] at hu'
+  have h1 : D (u ^ 2) = C 2 * (u * D u) := by
+    rw [sq, Derivation.leibniz, smul_eq_mul, map_ofNat]; ring
+  have h2 : D (D (u ^ 2)) = C 2 * (D u ^ 2 + u * D (D u)) := by
+    rw [h1]; simp only [Derivation.leibniz, smul_eq_mul, hDC]; ring
+  have h3 : D (D (D (u ^ 2))) = C 2 * (3 * D u * D (D u) + u * D (D (D u))) := by
+    rw [h2, sq]; simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC]; ring
+  rw [h3, h2, h1]
+  simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hu hu' ⊢
+  linear_combination (2 * (1 - X) * u) * hu' +
+    (6 * (1 - X) * D u + (4 * (C c - 1 - X * (C a + C b)) + 2 * X) * u) * hu
 
 variable {K : Type*} [Field K] [CharZero K]
 
@@ -767,7 +804,7 @@ theorem taylorSeries_ordinaryHypergeometric {𝕂 : Type*} [RCLike 𝕂] (a b c 
 
 section CentralBinomSq
 
-open PowerSeries
+open _root_.PowerSeries
 
 section Semiring
 
@@ -855,5 +892,25 @@ theorem hasSum_centralBinom_sq_mul_pow {𝕂 : Type*} [RCLike 𝕂] {x : 𝕂} (
     smul_eq_mul, mul_comm (16 ^ n), mul_assoc, ← mul_pow]
 
 end CentralBinomSq
+
+open _root_.PowerSeries in
+/-- A formal identity for a power of the Gauss series gives a convergent expansion of
+the corresponding power of the Gauss function on the open unit ball. -/
+theorem hasSum_ordinaryHypergeometric_pow_of_mk_eq {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedRing 𝔸]
+    [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a b c : 𝕂} {k : ℕ} {f : ℕ → 𝕂}
+    (h : mk (ordinaryHypergeometricCoefficient a b c) ^ k = mk f) {x : 𝔸} (hx : ‖x‖ < 1) :
+    HasSum (fun n ↦ f n • x ^ n) (₂F₁ a b c x ^ k) := by
+  let F := mk (ordinaryHypergeometricCoefficient a b c)
+  have hF : Summable fun n ↦ ‖coeff n F • x ^ n‖ := by
+    apply summable_norm_smul_pow_of_summable_norm_mul_pow
+    have hr : ‖(‖x‖ : 𝕂)‖ < 1 := by simpa using hx
+    simpa only [F, coeff_mk, norm_smul, norm_pow, RCLike.norm_ofReal, Real.norm_eq_abs,
+      abs_norm] using summable_norm_ordinaryHypergeometricCoefficient_smul_pow a b c hr
+  have he : F.evalAt x = ₂F₁ a b c x := by
+    simp only [evalAt_def, F, coeff_mk, ordinaryHypergeometric_eq_tsum,
+      ordinaryHypergeometricCoefficient]
+  have hs := hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hF k)
+  rw [evalAt_pow_of_summable_norm hF, he] at hs
+  simpa only [F, h, coeff_mk] using hs
 
 end TauCeti

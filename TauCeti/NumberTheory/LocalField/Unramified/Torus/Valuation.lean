@@ -54,7 +54,7 @@ theorem valuationCocharacter_eq {L : Type*} [Field L] [ValuativeRel L] [Topologi
   let E := Classical.choice hT.nonempty_unramifiedSplittingField
   have : TauCeti.IsUnramified k E.field.val := E.field.isUnramified
   exact T.toMultiplicativeTypeCommHopfAlgCat.valuationCocharacter_eq
-    E.split.span_groupLike_eq_top hL
+    E.split.span_groupLike_eq_top hL (by simp)
 
 /-- The defining valuation comparison for all geometric characters. This test takes
 place in the algebraic closure and makes no choice of splitting field. -/
@@ -72,7 +72,8 @@ theorem characterCocharacterPairing_valuationCocharacter_eq_iff
   have : TauCeti.IsUnramified k E.field.val := E.field.isUnramified
   rw [hT.valuationCocharacter_eq E.split.span_groupLike_eq_top,
     MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing_valuationCocharacter,
-    Multiplicative.toAdd.injective.eq_iff, geometricCharacterValuation_eq_iff]
+    Multiplicative.toAdd.injective.eq_iff, geometricCharacterValuation_eq_iff,
+    TauCeti.IsUnramified.ramificationIndex_eq_one, pow_one]
 
 open CategoryTheory MultiplicativeTypeCommHopfAlgCat in
 /-- Pushing a point from one unramified torus to another transports its valuation
@@ -85,8 +86,9 @@ theorem valuationCocharacter_mapDomain {S : TorusCommHopfAlgCat k}
   let F := Classical.choice hS.nonempty_unramifiedSplittingField
   have : TauCeti.IsUnramified k E.field.val := E.field.isUnramified
   have : TauCeti.IsUnramified k F.field.val := F.field.isUnramified
-  exact T.toMultiplicativeTypeCommHopfAlgCat.valuationCocharacter_mapDomain_of_isUnramified
-    E.split.span_groupLike_eq_top (toMultiplicativeTypeMap f) F.split.span_groupLike_eq_top x
+  exact T.toMultiplicativeTypeCommHopfAlgCat.valuationCocharacter_mapDomain_of_ramificationIndex_eq
+    E.split.span_groupLike_eq_top (toMultiplicativeTypeMap f) F.split.span_groupLike_eq_top
+    (by simp) x
 
 /-- The contragredient Galois representation fixes a rational point's valuation. -/
 @[simp]

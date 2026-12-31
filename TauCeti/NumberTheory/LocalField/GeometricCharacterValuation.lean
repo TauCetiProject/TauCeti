@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue.BaseChange
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
-public import TauCeti.NumberTheory.LocalField.Unramified.Basic
+public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Tower
@@ -18,11 +18,10 @@ import TauCeti.Topology.Algebra.PointTopology.Group
 /-!
 # Valuation against all geometric characters
 
-If all geometric characters descend to an unramified extension, a rational point
-gives a Galois-fixed integral functional on its geometric characters. Evaluate a character over
-that field and take the normalized valuation, giving a uniformizer value +1. To compare two fields,
-compare the valuation of the geometric character with that of a base-field element in the
-algebraic closure. The fields may have different degrees and need not be nested.
+If all geometric characters descend to a local extension, a rational point gives a Galois-fixed
+integral functional on its geometric characters. Evaluate a character over that field and take
+the normalized valuation, giving a uniformizer value +1. Fields of definition with the same
+ramification index give the same functional. They need not be nested or have the same degree.
 -/
 
 public noncomputable section
@@ -108,33 +107,35 @@ theorem geometricCharacterValuation_eq_iff_of_extension [ValuativeRel (Algebraic
 
 variable [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
 
-variable [IsUnramified k L]
-
-/-- Compare with a nonzero base-field element in the algebraic closure. A uniformizer of
-the base field is also a uniformizer of an unramified extension. -/
+/-- Test the functional against a base-field element in the algebraic closure. Raising
+the character value to the ramification index compensates for the change of normalization. -/
 theorem geometricCharacterValuation_eq_iff [ValuativeRel (AlgebraicClosure k)]
     [ValuativeExtension k (AlgebraicClosure k)] (x : WithConv (H →ₐ[k] k))
     (χ : _root_.GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H)) (a : kˣ) :
     geometricCharacterValuation hL x χ = normalizedValuation k a ↔
       valuation (AlgebraicClosure k)
-        (χ.characterValue _ (AlgHom.pointsBaseChange (AlgebraicClosure k) x) : AlgebraicClosure k) =
+        (χ.characterValue _ (AlgHom.pointsBaseChange (AlgebraicClosure k) x) : AlgebraicClosure k) ^
+          ramificationIndex k L =
       valuation (AlgebraicClosure k) (algebraMap k (AlgebraicClosure k) a) := by
   have := ValuativeExtension.of_isNonarchimedeanLocalField k L
   have := ValuativeExtension.of_isNonarchimedeanLocalField_tower
     (N := AlgebraicClosure k) k L
-  rw [← IsUnramified.normalizedValuation_algebraMap (L := L) a,
-    geometricCharacterValuation_eq_iff_of_extension, Units.coe_map, MonoidHom.coe_ofClass,
-    IsScalarTower.algebraMap_apply k L (AlgebraicClosure k)]
+  have h := geometricCharacterValuation_eq_iff_of_extension hL (x ^ ramificationIndex k L) χ
+    (Units.map (algebraMap k L : k →* L) a)
+  simpa only [map_pow, pow_apply, normalizedValuation_algebraMap,
+    pow_left_inj (ramificationIndex_pos (K := k) (L := L)).ne', Units.val_pow_eq_pow_val,
+    Units.coe_map, MonoidHom.coe_ofClass, ← IsScalarTower.algebraMap_apply k L (AlgebraicClosure k)]
+    using h
 
 /-- Valuation commutes with transport of a point even when the geometric characters
-of the two groups descend to different unramified extensions of the ground field. -/
-theorem _root_.BialgHom.geometricCharacterValuation_mapDomain_of_isUnramified
+of the two groups descend to fields with the same ramification index. -/
+theorem _root_.BialgHom.geometricCharacterValuation_mapDomain_of_ramificationIndex_eq
     {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' →ₐc[k] H)
     [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
     [Algebra k M] [Algebra M (AlgebraicClosure k)] [IsScalarTower k M (AlgebraicClosure k)]
-    [IsUnramified k M]
     (hM : Function.Surjective (groupLikeScalarTowerHom (k := k)
-      (K := AlgebraicClosure k) (L := M) (A := H'))) (x : WithConv (H →ₐ[k] k)) :
+      (K := AlgebraicClosure k) (L := M) (A := H')))
+    (he : ramificationIndex k L = ramificationIndex k M) (x : WithConv (H →ₐ[k] k)) :
     geometricCharacterValuation hM (φ.mapDomain x) =
       (geometricCharacterValuation hL x).comp
         (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure k) (AlgebraicClosure k))
@@ -146,22 +147,22 @@ theorem _root_.BialgHom.geometricCharacterValuation_mapDomain_of_isUnramified
     (geometricCharacterValuation hM (φ.mapDomain x) χ)
   refine ha.symm.trans (Eq.symm ?_)
   rw [MonoidHom.comp_apply, geometricCharacterValuation_eq_iff hL,
-    ← _root_.GroupLike.characterValue_mapDomain, BialgHom.mapDomain_pointsBaseChange]
+    ← _root_.GroupLike.characterValue_mapDomain, BialgHom.mapDomain_pointsBaseChange, he]
   exact (geometricCharacterValuation_eq_iff hM _ χ a).mp ha.symm
 
-/-- Independence of the unramified fields of definition and their embeddings. -/
+/-- Independence of the field of definition and embedding at fixed ramification index. -/
 theorem geometricCharacterValuation_eq [Field M] [ValuativeRel M] [TopologicalSpace M]
     [IsNonarchimedeanLocalField M] [Algebra k M] [Algebra M (AlgebraicClosure k)]
-    [IsScalarTower k M (AlgebraicClosure k)] [IsUnramified k M]
+    [IsScalarTower k M (AlgebraicClosure k)]
     (hM : Function.Surjective (groupLikeScalarTowerHom (k := k)
-      (K := AlgebraicClosure k) (L := M) (A := H))) :
+      (K := AlgebraicClosure k) (L := M) (A := H)))
+    (he : ramificationIndex k L = ramificationIndex k M) :
     geometricCharacterValuation hL = geometricCharacterValuation hM := by
   refine MonoidHom.ext fun x ↦ ?_
   simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply, TauCeti.Bialgebra.TensorProduct.map_id,
     BialgHom.mapGroupLike_id, MonoidHom.comp_id] using
-    (BialgHom.id k H).geometricCharacterValuation_mapDomain_of_isUnramified hM hL x
+    (BialgHom.id k H).geometricCharacterValuation_mapDomain_of_ramificationIndex_eq hM hL he.symm x
 
-omit [IsUnramified k L] in
 /-- The functional of a rational point is fixed by the absolute Galois group. -/
 @[simp]
 theorem geometricCharacterValuation_smul (x : WithConv (H →ₐ[k] k))
@@ -248,18 +249,18 @@ theorem valuationCocharacter_eq_one_of_isCompact [TopologicalSpace k]
   simp
 
 variable [ValuativeRel k] [TopologicalSpace k] [IsNonarchimedeanLocalField k]
-  [IsUnramified k L]
 
 open CategoryTheory in
 /-- The valuation cocharacter commutes with a morphism of groups of multiplicative type
-that split over possibly different unramified extensions. -/
-theorem valuationCocharacter_mapDomain_of_isUnramified {S : MultiplicativeTypeCommHopfAlgCat k}
+that split over extensions with the same ramification index. -/
+theorem valuationCocharacter_mapDomain_of_ramificationIndex_eq
+    {S : MultiplicativeTypeCommHopfAlgCat k}
     (f : S ⟶ T) {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M]
     [IsNonarchimedeanLocalField M] [Algebra k M] [Algebra M (AlgebraicClosure k)]
-    [IsScalarTower k M (AlgebraicClosure k)] [IsUnramified k M]
+    [IsScalarTower k M (AlgebraicClosure k)]
     (hM : Submodule.span M
       (Set.range (_root_.GroupLike.val (R := M) (A := M ⊗[k] S.obj.obj))) = ⊤)
-    (x : WithConv (T.obj.obj →ₐ[k] k)) :
+    (he : ramificationIndex k L = ramificationIndex k M) (x : WithConv (T.obj.obj →ₐ[k] k)) :
     (S.valuationCocharacter hM (f.hom.hom.hom.mapDomain x)).toAdd =
       cocharacterMap f (T.valuationCocharacter hL x).toAdd := by
   apply cocharacterLattice_ext
@@ -268,23 +269,23 @@ theorem valuationCocharacter_mapDomain_of_isUnramified {S : MultiplicativeTypeCo
     cocharacterLatticeLinearEquivDual_valuationCocharacter,
     cocharacterLatticeLinearEquivDual_valuationCocharacter,
     CommHopfAlgCat.toMul_additiveCharacterMap_eq_mapGroupLike,
-    BialgHom.geometricCharacterValuation_mapDomain_of_isUnramified
-      (groupLikeScalarTowerHom_surjective hL), MonoidHom.comp_apply]
+    BialgHom.geometricCharacterValuation_mapDomain_of_ramificationIndex_eq
+      (groupLikeScalarTowerHom_surjective hL) _ _ he, MonoidHom.comp_apply]
 
-/-- The cocharacter is unchanged by a change of unramified splitting field. -/
+/-- Splitting fields with equal ramification indices give the same valuation cocharacter. -/
 theorem valuationCocharacter_eq {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M]
     [IsNonarchimedeanLocalField M] [Algebra k M] [Algebra M (AlgebraicClosure k)]
-    [IsScalarTower k M (AlgebraicClosure k)] [IsUnramified k M]
+    [IsScalarTower k M (AlgebraicClosure k)]
     (hM : Submodule.span M
-      (Set.range (_root_.GroupLike.val (R := M) (A := M ⊗[k] T.obj.obj))) = ⊤) :
+      (Set.range (_root_.GroupLike.val (R := M) (A := M ⊗[k] T.obj.obj))) = ⊤)
+    (he : ramificationIndex k L = ramificationIndex k M) :
     T.valuationCocharacter hL = T.valuationCocharacter hM := by
   refine MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective (cocharacterLattice_ext fun χ ↦ ?_)
   rw [cocharacterLatticeLinearEquivDual_valuationCocharacter,
     cocharacterLatticeLinearEquivDual_valuationCocharacter,
     geometricCharacterValuation_eq (groupLikeScalarTowerHom_surjective hL)
-      (groupLikeScalarTowerHom_surjective hM)]
+      (groupLikeScalarTowerHom_surjective hM) he]
 
-omit [IsUnramified k L] in
 /-- The valuation cocharacter of a rational point is Galois fixed. -/
 @[simp]
 theorem cocharacterGaloisRepresentation_valuationCocharacter
