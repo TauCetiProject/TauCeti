@@ -271,8 +271,7 @@ theorem baseChange_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[E] E)) :
 theorem baseChange_congrAction {Q' : Type*} [Group Q'] [Finite Q'] [TopologicalSpace Q']
     {ρ' : Q' →* Aut H} {η' : WeilGroup K →ₜ* Q'} (h : ∀ w, ρ' (η' w) = ρ (η w)) :
     (congrAction h D).baseChange E' = congrAction
-      (fun w ↦ by rw [baseChangeAction, baseChangeAction, MonoidHom.comp_apply,
-        MonoidHom.comp_apply, h]) (D.baseChange E') := by
+      (fun w ↦ baseChangeAction_congr E' (h w)) (D.baseChange E') := by
   refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ ?_) ?_
   · rw [cocycle_congrAction_apply, cocycle_baseChange_apply, cocycle_baseChange_apply,
       cocycle_congrAction_apply]
@@ -297,7 +296,7 @@ theorem restrict_baseChange {W' : Type*} [Group W'] [TopologicalSpace W']
     {deg' : W' →* Multiplicative ℤ} {ι : W' →* WeilGroup K} {hι : Continuous ι} {f : ℕ}
     {hf : ∀ w, (weilDegree K (ι w)).toAdd = f * (deg' w).toAdd} (hρ : ∀ w, ρ (η (ι w)) = 1) :
     (D.baseChange E').restrict ι hι f hf
-        (fun w ↦ by rw [baseChangeAction, MonoidHom.comp_apply, hρ, map_one]) =
+        (fun w ↦ baseChangeAction_eq_one E' (hρ w)) =
       (D.restrict ι hι f hf hρ).baseChange E' := by
   refine GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [restrict_φ_apply, cocycle_baseChange_apply, GroupWeilDeligneParameter.baseChange_φ,
@@ -321,7 +320,7 @@ theorem isPure_baseChange_iff : (D.baseChange E').IsPure ↔ D.IsPure := by
   have hn : Nat.card Q ≠ 0 := Nat.card_pos.ne'
   have h : ρ (η (Φ ^ Nat.card Q)) = 1 := by rw [map_pow, pow_card_eq_one', map_one]
   rw [isPure_iff_isPure_restrict_zpowersHom hΦ hn h, isPure_iff_isPure_restrict_zpowersHom hΦ hn
-    (by rw [baseChangeAction, MonoidHom.comp_apply, h, map_one]), restrict_baseChange,
+    (baseChangeAction_eq_one E' h), restrict_baseChange,
     GroupWeilDeligneParameter.isPure_baseChange_iff]
 
 variable (E E' H) in
