@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!

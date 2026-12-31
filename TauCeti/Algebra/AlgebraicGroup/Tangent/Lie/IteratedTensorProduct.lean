@@ -33,7 +33,7 @@ that of each of its components is.
   `CommHopfAlgCat.derivationPiLieEquiv_symm_apply`: the differential of the embedding of a factor,
   and the inverse isomorphism as a sum of these.
 * `CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor` and
-  `CommHopfAlgCat.dualCotangentMap_ext_of_includeFactor`: the components of the image of a tangent
+  `CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor`: the components of the image of a tangent
   vector to a factor, and extensionality by components, for tangent vectors as functionals on the
   cotangent space.
 * `CommHopfAlgCat.iSup_range_dualCotangentMap_projectFactor`: the differentials of the embeddings of
@@ -178,7 +178,7 @@ theorem dualCotangentMap_projectFactor_injective (i : ι) :
 variable {R H} in
 /-- Tangent vectors of a finite product agree when their images under the projections to the factors
 do. -/
-theorem dualCotangentMap_ext_of_includeFactor
+theorem dual_cotangentSpace_ext_of_includeFactor
     {x y : Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct R H))}
     (h : ∀ i, Derivation.dualCotangentMap (includeFactor R H i).hom x =
       Derivation.dualCotangentMap (includeFactor R H i).hom y) : x = y := by

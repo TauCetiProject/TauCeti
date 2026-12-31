@@ -80,7 +80,7 @@ theorem _root_.BialgHom.mem_adjointWeightSpace_iff_forall_includeFactor {M : Typ
   refine ⟨fun hx i ↦ BialgHom.dualCotangentMap_mem_adjointWeightSpace _ π α hx, fun hx ↦ ?_⟩
   -- The differentials of the projections commute with the projections onto the weight spaces.
   rw [← Submodule.projection_eq_self_iff (π.isCompl_adjointWeightSpace α)]
-  refine _root_.CommHopfAlgCat.dualCotangentMap_ext_of_includeFactor fun i ↦ ?_
+  refine _root_.CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor fun i ↦ ?_
   rw [← BialgHom.projection_dualCotangentMap, Submodule.projection_eq_self_iff]
   exact hx i
 
@@ -132,7 +132,7 @@ theorem adjointWeightSpace_eq_map_dualCotangentMap_projectFactor
     have h0 : ⨆ β ∈ q j ⁻¹' {q i α}, adjointWeightSpace (ρ j) β = ⊥ :=
       iSup₂_eq_bot.2 fun β hβ ↦ (hd j h ⟨β, hβ⟩).elim
     simpa only [h0, Submodule.mem_bot] using hx j
-  refine ⟨_, hi, _root_.CommHopfAlgCat.dualCotangentMap_ext_of_includeFactor fun j ↦ ?_⟩
+  refine ⟨_, hi, _root_.CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor fun j ↦ ?_⟩
   rw [_root_.CommHopfAlgCat.dualCotangentMap_includeFactor_dualCotangentMap_projectFactor]
   obtain rfl | h := eq_or_ne j i
   · exact Pi.single_eq_same ..
@@ -153,7 +153,7 @@ theorem mem_nontrivialAdjointWeights_iff_exists_factor
     contrapose! hbot
     -- If `χ` is not a weight of any factor, then all components of a weight vector vanish.
     refine (Submodule.eq_bot_iff _).2 fun x hx ↦
-      _root_.CommHopfAlgCat.dualCotangentMap_ext_of_includeFactor fun i ↦ ?_
+      _root_.CommHopfAlgCat.dual_cotangentSpace_ext_of_includeFactor fun i ↦ ?_
     have hxi := (π.mem_adjointWeightSpace_iff_forall_includeFactor χ x).1 hx i
     rw [hπ, adjointWeightSpace_mapDomainBialgHom_comp] at hxi
     rw [map_zero, ← Submodule.mem_bot R]
