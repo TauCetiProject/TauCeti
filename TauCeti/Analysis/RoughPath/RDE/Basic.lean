@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.RoughPath.RoughIntegral.ContinuousIntegrand
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.MetricSpace.Holder
@@ -24,7 +24,8 @@ equation* `dY = f(Y) dX`, `Y 0 = ξ`, on `[0, T]` when `(Y, f(Y))` is controlled
 
 When the driver is the canonical lift of a `C¹` path `X`, this is the ordinary differential
 equation `Y' t = f(Y t) (X' t)`, with one-sided derivatives at the ends of `[0, T]`. Both
-directions are proved for locally Lipschitz `f` and without completeness of `W`. For the direction
+directions only require `f` to be locally Lipschitz at points of the trajectory and allow
+incomplete `W`. For the direction
 from the rough equation to the ordinary one, the rough integral is the Riemann integral
 `∫_0^t f(Y r) (X' r) dr`, because `f(Y)` is continuous and `Df(Y) ∘ f(Y)` is bounded on `[0, T]`,
 and the fundamental theorem of calculus applies. If `W` is not complete, this integral is taken in
@@ -56,6 +57,7 @@ public section
 
 noncomputable section
 
+open scoped NNReal
 open Filter Set Topology UniformSpace UniformSpace.Completion
 
 namespace TauCeti
@@ -131,15 +133,19 @@ theorem IsRDESolution.apply_zero (hY : IsRDESolution α T f X XX ξ Y) (hT : 0 �
     (hXX : XX 0 0 = 0) : Y 0 = ξ := by
   rw [hY.eq_add_roughIntegral (left_mem_Icc.2 hT), roughIntegral_self hXX, add_zero]
 
-/-- For a locally Lipschitz `f`, `rdeDeriv f Y` is bounded on `[0, T]` along a path `Y` that is
-continuous there. -/
-private theorem exists_norm_rdeDeriv_le (hf : LocallyLipschitz f) (hY : ContinuousOn Y (Icc 0 T)) :
-    ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C := by
+variable {X' : ℝ → Vec d}
+
+/-- A field locally Lipschitz at each point of a continuous trajectory is continuous along
+that trajectory and its Gubinelli derivative is bounded there. -/
+private theorem continuousOn_and_exists_norm_rdeDeriv_le
+    (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
+    (hY : ContinuousOn Y (Icc 0 T)) :
+    ContinuousOn (fun s ↦ f (Y s)) (Icc 0 T) ∧ ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C := by
   obtain ⟨K, U, hU, hK⟩ :=
-    (isCompact_Icc.image_of_continuousOn hY).exists_mem_nhdsSet_lipschitzOnWith fun y _ ↦ hf y
-  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    (hf.continuous.comp_continuousOn hY)
-  refine ⟨K * D, fun s hs ↦ ?_⟩
+    (isCompact_Icc.image_of_continuousOn hY).exists_mem_nhdsSet_lipschitzOnWith hf
+  have hc := hK.continuousOn.comp hY (mapsTo_image Y _ |>.mono_right (subset_of_mem_nhdsSet hU))
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
+  refine ⟨hc, K * D, fun s hs ↦ ?_⟩
   rw [rdeDeriv_def]
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul
     (norm_fderiv_le_of_lipschitzOn ℝ (mem_nhdsSet_iff_forall.1 hU _ (mem_image_of_mem Y hs)) hK)
@@ -148,11 +154,13 @@ private theorem exists_norm_rdeDeriv_le (hf : LocallyLipschitz f) (hY : Continuo
 /-- For a solution of the rough differential equation driven by the canonical lift of a `C¹` path,
 let `I r = ∫_0^r f(Y) dX`, with values in the completion of `W`. If `I r` lies in `W`, then
 `Y r = ξ + I r`, and at all other times `Y r` has the same value `c`. -/
-private theorem IsRDESolution.exists_eq_const_of_ne (hf : LocallyLipschitz f)
-    (hX : ContDiff ℝ 1 X) (hY : IsRDESolution α T f X (canonicalLift X) ξ Y)
-    (hYc : ContinuousOn Y (Icc 0 T)) :
+private theorem IsRDESolution.exists_eq_const_of_ne
+    (hfc : ContinuousOn (fun s ↦ f (Y s)) (Icc 0 T))
+    (hb : ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C)
+    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
+    (hX' : ContinuousOn X' (Icc 0 T)) (hY : IsRDESolution α T f X (canonicalLift X) ξ Y) :
     let J : W →ₗᵢ[ℝ] Completion W := toComplₗᵢ
-    let I : ℝ → Completion W := fun r ↦ ∫ u in 0..r, J (f (Y u) (deriv X u))
+    let I : ℝ → Completion W := fun r ↦ ∫ u in 0..r, J (f (Y u) (X' u))
     ∃ c, ∀ r ∈ Icc 0 T, (∀ w, J w = I r → J (Y r) = J ξ + I r) ∧
       (J (Y r) ≠ J ξ + I r → Y r = c) := by
   intro J I
@@ -160,9 +168,10 @@ private theorem IsRDESolution.exists_eq_const_of_ne (hf : LocallyLipschitz f)
   -- The dyadic sums over `[0, r]` converge to `I r` in the completion, so they converge in `W` if
   -- and only if `I r` lies in `W`.
   have hsub : Icc 0 r ⊆ Icc 0 T := Icc_subset_Icc_right hr.2
-  obtain ⟨C, hC⟩ := exists_norm_rdeDeriv_le hf hYc
-  have hlim := tendsto_map_dyadicSum_roughIncrement_canonicalLift J.toContinuousLinearMap hX hr.1
-    ((hf.continuous.comp_continuousOn hYc).mono hsub) ⟨C, fun u hu ↦ hC u (hsub hu)⟩
+  obtain ⟨C, hC⟩ := hb
+  have hlim := tendsto_map_dyadicSum_roughIncrement_canonicalLift J.toContinuousLinearMap hr.1
+    (fun u hu ↦ (hX u (hsub hu)).mono hsub) (hX'.mono hsub) (hfc.mono hsub)
+    ⟨C, fun u hu ↦ hC u (hsub hu)⟩
   have hmem (w : W) (hw : J w = I r) : J (Y r) = J ξ + I r := by
     have h : Tendsto (dyadicSum (roughIncrement X (canonicalLift X) (fun s ↦ f (Y s))
         (rdeDeriv f Y)) 0 r) atTop (𝓝 w) :=
@@ -175,17 +184,19 @@ private theorem IsRDESolution.exists_eq_const_of_ne (hf : LocallyLipschitz f)
 
 /-- A solution of the rough differential equation driven by the canonical lift of a `C¹` path
 satisfies the integral equation, with the integral taken in the completion of `W`. -/
-private theorem IsRDESolution.toCompl_eq_add_integral (hf : LocallyLipschitz f)
-    (hX : ContDiff ℝ 1 X) (hY : IsRDESolution α T f X (canonicalLift X) ξ Y)
+private theorem IsRDESolution.toCompl_eq_add_integral
+    (hfc : ContinuousOn (fun s ↦ f (Y s)) (Icc 0 T))
+    (hb : ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C)
+    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
+    (hX' : ContinuousOn X' (Icc 0 T)) (hY : IsRDESolution α T f X (canonicalLift X) ξ Y)
     (hYc : ContinuousOn Y (Icc 0 T)) {t : ℝ} (ht : t ∈ Icc 0 T) :
     let J : W →ₗᵢ[ℝ] Completion W := toComplₗᵢ
-    J (Y t) = J ξ + ∫ r in 0..t, J (f (Y r) (deriv X r)) := by
+    J (Y t) = J ξ + ∫ r in 0..t, J (f (Y r) (X' r)) := by
   intro J
-  obtain ⟨c, hc⟩ := hY.exists_eq_const_of_ne hf hX hYc
-  have hJc : ContinuousOn (fun r ↦ J (f (Y r) (deriv X r))) (Icc 0 T) :=
-    J.continuous.comp_continuousOn ((hf.continuous.comp_continuousOn hYc).clm_apply
-      (hX.continuous_deriv le_rfl).continuousOn)
-  set I : ℝ → Completion W := fun r ↦ ∫ u in 0..r, J (f (Y u) (deriv X u))
+  obtain ⟨c, hc⟩ := hY.exists_eq_const_of_ne hfc hb hX hX'
+  have hJc : ContinuousOn (fun r ↦ J (f (Y r) (X' r))) (Icc 0 T) :=
+    J.continuous.comp_continuousOn (hfc.clm_apply hX')
+  set I : ℝ → Completion W := fun r ↦ ∫ u in 0..r, J (f (Y u) (X' u))
   have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 (ht.1.trans ht.2)
   have ht' : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2
   have hIc : ContinuousOn I (Icc 0 T) := fun r hr ↦
@@ -209,73 +220,79 @@ private theorem IsRDESolution.toCompl_eq_add_integral (hf : LocallyLipschitz f)
     (fun r hr ↦ (hc r (hsub (Ioc_subset_Icc_self hr))).2 fun h ↦ hr.1.not_ge
       (le_csSup hSb ⟨⟨haI.1.trans hr.1.le, hr.2⟩, sub_eq_zero.2 h⟩))
     (hYc.mono hsub) continuousOn_const Ioc_subset_Icc_self (closure_Ioc hat.ne).ge
-  have hint : ∫ u in a..t, J (f (Y u) (deriv X u)) = J (f c (X t)) - J (f c (X a)) := by
-    rw [intervalIntegral.integral_congr (g := fun u ↦ J (f c (deriv X u))) fun u hu ↦ by
+  have hint : ∫ u in a..t, J (f (Y u) (X' u)) = J (f c (X t)) - J (f c (X a)) := by
+    rw [intervalIntegral.integral_congr (g := fun u ↦ J (f c (X' u))) fun u hu ↦ by
       simp only [hconst (uIcc_of_le hat.le ▸ hu)]]
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun u _ ↦ (J.toContinuousLinearMap.comp (f c)).hasFDerivAt.comp_hasDerivAt u
-        (hX.differentiable one_ne_zero u).hasDerivAt)
-      (((J.toContinuousLinearMap.comp (f c)).continuous.comp
-        (hX.continuous_deriv le_rfl)).intervalIntegrable _ _)
+    let L := J.toContinuousLinearMap.comp (f c)
+    exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (f := fun u ↦ L (X u)) hat.le
+      (L.continuous.comp_continuousOn ((HasDerivWithinAt.continuousOn hX).mono hsub))
+      (fun u hu ↦ L.hasFDerivAt.comp_hasDerivAt u (((hX u (hsub (Ioo_subset_Icc_self hu))).mono
+        hsub).hasDerivAt (Icc_mem_nhds hu.1 hu.2)))
+      ((L.continuous.comp_continuousOn hX').mono (uIcc_subset_Icc (ht' haI) ht)).intervalIntegrable
   have hadd := intervalIntegral.integral_add_adjacent_intervals (μ := MeasureTheory.volume)
     (hJc.mono (uIcc_subset_Icc h0 (ht' haI))).intervalIntegrable
     (hJc.mono (uIcc_subset_Icc (ht' haI) ht)).intervalIntegrable
   refine hne ((hc t ht).1 (Y a - ξ + (f c (X t) - f c (X a))) ?_)
-  rw [map_add, map_sub, map_sub, haS, ← hint, add_sub_cancel_left]
-  exact hadd
+  rw [map_add, map_sub, map_sub, haS, ← hint, add_sub_cancel_left, hadd]
 
 /-- **Consistency of rough and ordinary differential equations.** A solution of the rough
-differential equation driven by the canonical lift of a `C¹` path `X`, for a locally Lipschitz `f`,
-solves the ordinary differential equation `Y' t = f(Y t) (X' t)` on `[0, T]`. -/
-theorem hasDerivWithinAt_of_isRDESolution_canonicalLift (hα : 0 < α) (hf : LocallyLipschitz f)
-    (hX : ContDiff ℝ 1 X) (hY : IsRDESolution α T f X (canonicalLift X) ξ Y) :
-    ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (deriv X t)) (Icc 0 T) t := by
+differential equation driven by the canonical lift of a `C¹` path `X`, for `f` locally Lipschitz
+along `Y`, solves the ordinary differential equation `Y' t = f(Y t) (X' t)` on `[0, T]`. -/
+theorem hasDerivWithinAt_of_isRDESolution_canonicalLift (hα : 0 < α)
+    (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
+    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
+    (hX' : ContinuousOn X' (Icc 0 T)) (hY : IsRDESolution α T f X (canonicalLift X) ξ Y) :
+    ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t := by
   intro t ht
+  obtain ⟨_, hLip⟩ :=
+    (convex_Icc 0 T).exists_lipschitzOnWith_of_hasDerivWithinAt isCompact_Icc hX hX'
   -- `Y` is Hölder with exponent `min α 1`, hence continuous.
   obtain ⟨C, hC⟩ := (hY.isControlled.of_exponent_le (min_le_left α 1)).exists_norm_sub_le
-    (by positivity) (isHolderRoughPath_canonicalLift (min_le_right α 1) hX).1.holder
+    (by positivity) (holder_bounds_canonicalLift (min_le_right α 1) hLip).1
   have hYc : ContinuousOn Y (Icc 0 T) := continuousOn_of_norm_sub_le_mul_rpow (by positivity) hC
+  obtain ⟨hfc, hb⟩ := continuousOn_and_exists_norm_rdeDeriv_le hf hYc
   let J : W →ₗᵢ[ℝ] Completion W := toComplₗᵢ
-  have hJ : HasDerivWithinAt (fun r ↦ J (Y r)) (J (f (Y t) (deriv X t))) (Icc 0 T) t :=
-    (((J.continuous.comp_continuousOn ((hf.continuous.comp_continuousOn hYc).clm_apply
-      (hX.continuous_deriv le_rfl).continuousOn)).hasDerivWithinAt_integral
+  have hJ : HasDerivWithinAt (fun r ↦ J (Y r)) (J (f (Y t) (X' t))) (Icc 0 T) t :=
+    (((J.continuous.comp_continuousOn (hfc.clm_apply hX')).hasDerivWithinAt_integral
         (left_mem_Icc.2 (ht.1.trans ht.2)) ht).const_add (J ξ)).congr_of_mem
-          (fun r hr ↦ hY.toCompl_eq_add_integral hf hX hYc hr) ht
+          (fun r hr ↦ hY.toCompl_eq_add_integral hfc hb hX hX' hYc hr) ht
   -- The embedding `J` of `W` in its completion is isometric, so `Y` itself is differentiable.
   rw [hasDerivWithinAt_iff_isLittleO] at hJ ⊢
   refine (hJ.norm_left.congr_left fun r ↦ ?_).of_norm_left
   rw [← map_smul, ← map_sub, ← map_sub, J.norm_map]
 
 /-- A solution of the ordinary differential equation `Y' t = f(Y t) (X' t)` on `[0, T]`, for a `C¹`
-path `X` and a locally Lipschitz `f`, is controlled by `X` with Gubinelli derivative `f(Y)`, for
-every exponent `α ≤ 1`. -/
-private theorem isControlled_of_hasDerivWithinAt (hα : α ≤ 1) (hf : LocallyLipschitz f)
-    (hX : ContDiff ℝ 1 X)
-    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (deriv X t)) (Icc 0 T) t) :
-    IsControlled α T X Y fun s ↦ f (Y s) := by
+path `X` and `f` locally Lipschitz along `Y`, is controlled by `X` with Gubinelli derivative `f(Y)`
+at exponent one. -/
+private theorem isControlled_of_hasDerivWithinAt
+    (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
+    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
+    (hX' : ContinuousOn X' (Icc 0 T))
+    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t) :
+    IsControlled 1 T X Y fun s ↦ f (Y s) := by
   have hYc : ContinuousOn Y (Icc 0 T) := fun t ht ↦ (hY t ht).continuousWithinAt
-  have hX' : ContinuousOn (deriv X) (Icc 0 T) := (hX.continuous_deriv le_rfl).continuousOn
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hX'
   -- `Y` has a bounded derivative on `[0, T]`, so `Y` and `f(Y)` are Lipschitz there.
+  obtain ⟨K, U, hU, hKU⟩ :=
+    (isCompact_Icc.image_of_continuousOn hYc).exists_mem_nhdsSet_lipschitzOnWith hf
+  have hK := hKU.mono (subset_of_mem_nhdsSet hU)
   obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    ((hf.continuous.comp_continuousOn hYc).clm_apply hX')
-  obtain ⟨K, hK⟩ := (hf.locallyLipschitzOn (s := Y '' Icc 0 T)).exists_lipschitzOnWith_of_compact
-    (isCompact_Icc.image_of_continuousOn hYc)
+    ((hK.continuousOn.comp hYc (mapsTo_image Y _)).clm_apply hX')
   have hLip (s : ℝ) (hs : s ∈ Icc 0 T) (t : ℝ) (ht : t ∈ Icc 0 T) :
       ‖f (Y t) - f (Y s)‖ ≤ K * N * |t - s| := by
     rw [mul_assoc]
     exact (hK.norm_sub_le (mem_image_of_mem Y ht) (mem_image_of_mem Y hs)).trans
       (mul_le_mul_of_nonneg_left
         ((convex_Icc 0 T).norm_image_sub_le_of_norm_hasDerivWithin_le hY hN hs ht) K.coe_nonneg)
-  refine IsControlled.of_exponent_le (α := 1) ⟨⟨K * N, by simpa using hLip⟩, K * N * M,
-    fun s hs t ht ↦ ?_⟩ hα
+  refine ⟨⟨K * N, by simpa using hLip⟩, K * N * M,
+    fun s hs t ht ↦ ?_⟩
   have hsub : uIcc s t ⊆ Icc 0 T := uIcc_subset_Icc hs ht
   have hL0 : 0 ≤ K * N := mul_nonneg K.coe_nonneg ((norm_nonneg _).trans (hN s hs))
   -- The remainder `r ↦ Y r - f(Y s) (X r)` has derivative `(f(Y r) - f(Y s)) (X' r)`.
   have h := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := fun r ↦ Y r - f (Y s) (X r)) (C := K * N * |t - s| * M)
     (fun r hr ↦ ((hY r (hsub hr)).mono hsub).sub ((f (Y s)).hasFDerivAt.comp_hasDerivWithinAt r
-      (hX.differentiable one_ne_zero r).hasDerivAt.hasDerivWithinAt))
+      ((hX r (hsub hr)).mono hsub)))
     (fun r hr ↦ by
       rw [← sub_apply]
       refine (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul ((hLip s hs r (hsub hr)).trans
@@ -288,16 +305,22 @@ private theorem isControlled_of_hasDerivWithinAt (hα : α ≤ 1) (hf : LocallyL
     _ = K * N * M * |t - s| ^ 2 := by ring
 
 /-- A solution of the ordinary differential equation `Y' t = f(Y t) (X' t)`, `Y 0 = ξ`, on
-`[0, T]`, for a `C¹` path `X` and a locally Lipschitz `f`, solves the rough differential equation
-driven by the canonical lift of `X`, for every exponent `α ≤ 1`. -/
-theorem isRDESolution_canonicalLift_of_hasDerivWithinAt (hα : α ≤ 1) (hf : LocallyLipschitz f)
-    (hX : ContDiff ℝ 1 X) (hY₀ : Y 0 = ξ)
-    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (deriv X t)) (Icc 0 T) t) :
+`[0, T]`, for a `C¹` path `X` and `f` locally Lipschitz along `Y`, solves the rough differential
+equation driven by the canonical lift of `X`, for every exponent `α ≤ 1`. -/
+theorem isRDESolution_canonicalLift_of_hasDerivWithinAt (hα : α ≤ 1)
+    (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
+    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
+    (hX' : ContinuousOn X' (Icc 0 T)) (hY₀ : Y 0 = ξ)
+    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t) :
     IsRDESolution α T f X (canonicalLift X) ξ Y := by
-  refine isRDESolution_iff.2 ⟨isControlled_of_hasDerivWithinAt hα hf hX hY, fun t ht ↦ ?_⟩
-  obtain ⟨R, hR⟩ := (isControlled_of_hasDerivWithinAt le_rfl hf hX hY).remainder
-  obtain ⟨K, hK⟩ := (isHolderRoughPath_canonicalLift (T := T) le_rfl hX).1.holder₂
-  obtain ⟨C, hC⟩ := exists_norm_rdeDeriv_le hf fun t ht ↦ (hY t ht).continuousWithinAt
+  have hctrl := isControlled_of_hasDerivWithinAt hf hX hX' hY
+  refine isRDESolution_iff.2 ⟨hctrl.of_exponent_le hα, fun t ht ↦ ?_⟩
+  obtain ⟨R, hR⟩ := hctrl.remainder
+  obtain ⟨_, hLip⟩ :=
+    (convex_Icc 0 T).exists_lipschitzOnWith_of_hasDerivWithinAt isCompact_Icc hX hX'
+  obtain ⟨K, hK⟩ := (holder_bounds_canonicalLift le_rfl hLip).2
+  obtain ⟨_, C, hC⟩ := continuousOn_and_exists_norm_rdeDeriv_le hf
+    (HasDerivWithinAt.continuousOn hY)
   -- The increments of `Y` are additive and within `O((v - u) ^ 2)` of the compensated ones.
   rw [roughIntegral_def, ← eq_sewing (I := fun u v ↦ Y v - Y u) (a := 0) (b := T) (γ := 2 * 1)
     (K := R + d ^ 2 * C * K) (by norm_num) (fun u v w _ _ _ _ ↦ by abel) (fun u v hu huv hv ↦ ?_)
@@ -313,15 +336,17 @@ theorem isRDESolution_canonicalLift_of_hasDerivWithinAt (hα : α ≤ 1) (hf : L
   gcongr
   exact hC u huI
 
-/-- For `0 < α ≤ 1`, a `C¹` path `X` and a locally Lipschitz `f`, the solutions of the rough
-differential equation driven by the canonical lift of `X` are the solutions of the ordinary
+/-- For `0 < α ≤ 1`, a `C¹` path `X` and `f` locally Lipschitz along `Y`, the solutions of the
+rough differential equation driven by the canonical lift of `X` are the solutions of the ordinary
 differential equation `Y' t = f(Y t) (X' t)`, `Y 0 = ξ`, on `[0, T]`. -/
 theorem isRDESolution_canonicalLift_iff (hα : 0 < α) (hα1 : α ≤ 1) (hT : 0 ≤ T)
-    (hf : LocallyLipschitz f) (hX : ContDiff ℝ 1 X) :
+    (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
+    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
+    (hX' : ContinuousOn X' (Icc 0 T)) :
     IsRDESolution α T f X (canonicalLift X) ξ Y ↔
-      Y 0 = ξ ∧ ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (deriv X t)) (Icc 0 T) t :=
+      Y 0 = ξ ∧ ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t :=
   ⟨fun h ↦ ⟨h.apply_zero hT (canonicalLift_self X 0),
-    hasDerivWithinAt_of_isRDESolution_canonicalLift hα hf hX h⟩,
-    fun h ↦ isRDESolution_canonicalLift_of_hasDerivWithinAt hα1 hf hX h.1 h.2⟩
+    hasDerivWithinAt_of_isRDESolution_canonicalLift hα hf hX hX' h⟩,
+    fun h ↦ isRDESolution_canonicalLift_of_hasDerivWithinAt hα1 hf hX hX' h.1 h.2⟩
 
 end TauCeti

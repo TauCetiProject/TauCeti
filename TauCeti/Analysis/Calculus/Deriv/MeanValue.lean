@@ -39,6 +39,8 @@ equating it with a derivative value, and covers `u = v`.
 
 ## Main results
 
+* `Convex.exists_lipschitzOnWith_of_hasDerivWithinAt`: a continuous derivative within
+  a compact convex set gives a Lipschitz bound there.
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
 * `TauCeti.antitoneOn_of_hasDerivAt_nonpos`: antitonicity from a nonpositive derivative.
 * `TauCeti.le_of_hasDerivAt_le`: if `f` and `g` are continuous on a convex set, `f' ≤ g'` on its
@@ -102,6 +104,15 @@ public section
 
 open Filter Set
 open scoped Topology
+
+/-- A function with continuous derivative within a compact convex set
+is Lipschitz there. -/
+theorem Convex.exists_lipschitzOnWith_of_hasDerivWithinAt {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {s : Set 𝕜} {f f' : 𝕜 → E}
+    (hs : Convex ℝ s) (hc : IsCompact s) (hf : ∀ x ∈ s, HasDerivWithinAt f (f' x) s x)
+    (hf' : ContinuousOn f' s) : ∃ K, LipschitzOnWith K f s := by
+  obtain ⟨K, hK⟩ := hc.bddAbove_image hf'.nnNorm
+  exact ⟨K, hs.lipschitzOnWith_of_nnNorm_hasDerivWithin_le hf fun _ hx ↦ hK (mem_image_of_mem _ hx)⟩
 
 namespace TauCeti
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RoughPath.RoughIntegral.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Analysis.RoughPath.RoughIntegral.ContinuousIntegrand
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -69,7 +70,9 @@ theorem roughIntegral_canonicalLift_add_smul {α T : ℝ} (hα : 0 < α)
   obtain ⟨C, hC⟩ := hYβ.exists_norm_sub_le hβ.le hXβ
   obtain ⟨D, hD⟩ := hY.deriv_holder
   have hsub := Icc_subset_Icc hs ht
-  exact roughIntegral_canonicalLift_add_smul_of_continuousOn hX hst
+  exact roughIntegral_canonicalLift_add_smul_of_continuousOn hst
+    (fun r _ ↦ (hX.differentiable one_ne_zero r).hasDerivAt.hasDerivWithinAt)
+    (hX.continuous_deriv le_rfl).continuousOn
     ((continuousOn_of_norm_sub_le_mul_rpow hβ hC).mono hsub)
     ((continuousOn_of_norm_sub_le_mul_rpow hα hD).mono hsub) A
 
